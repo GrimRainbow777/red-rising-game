@@ -18,7 +18,7 @@ public static class Balance
     public static int ClaimRegions(MatchConfig c)
     {
         double usual = c.Map switch { MapSize.Mars => 40, MapSize.Luna => 60, MapSize.Core => 80, _ => 100 };
-        return (int)Math.Round(Provinces(c) * (c.Seats.Count switch { <= 2 => .54, 3 => .46, 4 => .38, 5 => .34, _ => .31 }) * Math.Clamp(Math.Pow(c.Turns / usual, .22), .8, 1.2));
+        return (int)Math.Round(Provinces(c) * (c.Seats.Count switch { <= 2 => .54, 3 => .43, 4 => .36, 5 => .31, _ => .28 }) * Math.Clamp(Math.Pow(c.Turns / usual, .22), .8, 1.2));
     }
     public static int ClaimHold(MatchConfig c) => Math.Clamp((int)Math.Round(5 * c.Turns / 40.0), 3, 10);
 
@@ -110,7 +110,7 @@ public static class Balance
         return new(cr * pace, he * pace, inf * pace, (Math.Max(0, troops - 3 * count) * .8 + GoverningCost(count)) * pace);
     }
     /// <summary>Credits a turn to govern a large realm, before the pace of the match. Each province beyond the fifth costs more than the one before.</summary>
-    public static double GoverningCost(int provinces) => provinces <= 5 ? 0 : .5 * (provinces - 5) * (provinces - 4);
+    public static double GoverningCost(int provinces) => provinces <= 5 ? 0 : .3 * (provinces - 5) * (provinces - 4);
     /// <summary>Standing drifts toward this value. People look up to whoever sits on the throne, or rules a whole world.</summary>
     public static double NaturalStanding(House h, bool throne) => 40 + (throne ? 12 : 0) + 4 * h.Worlds.Count;
     public static Income IncomeOf(PlayerView v) => IncomeOf(v.Me, v.Mine.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), v.Pace);

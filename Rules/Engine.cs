@@ -441,7 +441,7 @@ public sealed class Engine
                 g += h.Quota switch { Quota.Merciful => -.7, Quota.Brutal => 1.6, _ => 0 };
                 g -= (h.Has("lungs") ? .7 : 0) + (h.Has("sky") ? 1.2 : 0);
                 if (h.Id == HouseId.Augustus && g > 0) g *= 1.1;
-                g += .25 * Math.Max(0, Held(h).Count() - Balance.EasyRule(S.Config));
+                g += .2 * Math.Max(0, Held(h).Count() - Balance.EasyRule(S.Config));
                 if (h.Claiming) g += 1.2;
             }
             else g *= .55;

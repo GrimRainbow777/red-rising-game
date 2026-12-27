@@ -24,7 +24,7 @@ static class Sim
     public sealed class Match
     {
         public required GameState S; public int[] Start = []; public int HalfLeader = -1; public bool WorldHeld, RebelsHeld; public int Changes, Wars, Crossings, Rains, Throne, Uprisings, Claims, Collapsed, NeutralHalf, Fallen;
-        public double CommandsUsed, CommandsHad; public Dictionary<OrderKind, int> Kinds = []; public int[] LandHalf = [];
+        public double CommandsUsed, CommandsHad; public Dictionary<OrderKind, int> Kinds = []; public int[] LandHalf = []; public int ThroneTurns; public Dictionary<string, int> Blocks = [];
     }
     public static Match Run(MatchConfig c)
     {
@@ -34,6 +34,13 @@ static class Sim
         while (!s.Over)
         {
             var all = AllAi(e);
+            if (s.Regions[throne].Owner is >= 0 and var king && !s.Houses[king].Claiming)
+            {
+                // What keeps the House on the throne from claiming the seat this turn.
+                var v = e.View(king); m.ThroneTurns++;
+                string why = Checker.ClaimProblem(v) is { } p ? p.Contains("provinces") ? "land" : p.Contains("standing") ? "standing" : "Golds" : all[king].Any(o => o.Kind == OrderKind.PressClaim) ? "claims" : v.Turn + v.ClaimHold > v.Turns ? "too late" : v.Me.Influence < Balance.PriceOf(v.Me, new Order(OrderKind.PressClaim)).Influence ? "influence" : "caution";
+                m.Blocks[why] = m.Blocks.GetValueOrDefault(why) + 1;
+            }
             foreach (var h in s.Houses.Where(h => h.Alive))
             {
                 m.CommandsHad += Balance.Commands(h, s.Regions[throne].Owner == h.Seat, s.Regions.Count(r => r.Owner == h.Seat));
@@ -63,6 +70,8 @@ static class Sim
     {
         Console.WriteLine($"{n} matches a row, {d}. Endings, half-time leader and the rest in %. Houses and starts: 100 = fair share of the matches a House won.");
         Console.WriteLine("map    turns H start | claim limit conq rise | len half-leader | neutral half/end | rebels world | throne hands wars claims fail rains cross upris cmd | Aug Bel Jul Lun Tel Raa | starts");
+        // Averages over every length and House count of a map, which are far less noisy than one line.
+        var sums = new SortedDictionary<(MapSize, bool), (Dictionary<HouseId, (double W, double E)> Houses, Dictionary<int, (double W, double E)> Places)>();
         foreach (var (map, t, h) in Standard(only))
         {
             if (turns > 0 && t != turns || houses > 0 && h != houses) continue;
@@ -74,12 +83,21 @@ static class Sim
                 double won = all.Count(m => m.S.Winner >= 0), fair = Math.Max(1e-9, won / n / h);
                 string end(Outcome o) => $"{Share(m => m.S.Outcome == o),4:0}";
                 var starts = all.SelectMany(m => m.Start.Select((p, seat) => (p, Won: m.S.Winner == seat))).GroupBy(x => x.p).OrderBy(g => g.Key);
+                if (!sums.TryGetValue((map, at), out var sum)) sums[(map, at)] = sum = ([], []);
+                foreach (var m in all) foreach (var x in m.S.Houses)
+                {
+                    double w = m.S.Winner == x.Seat ? 1 : 0; var a = sum.Houses.GetValueOrDefault(x.Id); sum.Houses[x.Id] = (a.W + w, a.E + fair);
+                    var b = sum.Places.GetValueOrDefault(m.Start[x.Seat]); sum.Places[m.Start[x.Seat]] = (b.W + w, b.E + fair);
+                }
                 Console.WriteLine($"{map,-6} {t,5} {h} {(at ? "home " : "random")}|{end(Outcome.Claim)}  {end(Outcome.Standing)}  {end(Outcome.Conquest)} {end(Outcome.Rising)} | {Avg(m => m.S.Turn),3:0} {Pct(all.Count(m => m.S.Winner >= 0 && m.S.Winner == m.HalfLeader), won),10:0} | {Avg(m => m.NeutralHalf),7:0.0} {Avg(m => m.S.Regions.Count(r => r.Owner == Region.Minor)),6:0.0}   | {Share(m => m.RebelsHeld),5:0} {Share(m => m.WorldHeld),5:0} |"
                     + $" {Avg(m => m.Throne),5:0.0} {Avg(m => m.Changes),5:0.0} {Avg(m => m.Wars),4:0.0} {Avg(m => m.Claims),5:0.0} {Avg(m => m.Collapsed),5:0.0} {Avg(m => m.Rains),5:0.0} {Avg(m => m.Crossings),5:0.0} {Avg(m => m.Uprisings),5:0.0} {Pct(all.Sum(m => m.CommandsUsed), all.Sum(m => m.CommandsHad)),4:0} |"
                     + string.Concat(Ids.Select(id => { var games = all.Where(m => m.S.Houses.Any(x => x.Id == id)).ToList(); return $" {(games.Count == 0 ? 0 : 100.0 * games.Count(m => m.S.Winner >= 0 && m.S.Houses[m.S.Winner].Id == id) / games.Count / fair),3:0}"; }))
                     + " | " + string.Join(" ", starts.Select(g => $"{g.Key}:{100.0 * g.Count(x => x.Won) / g.Count() / fair:0}")));
             }
         }
+        Console.WriteLine("\nAll lengths and House counts together");
+        foreach (var ((map, at), sum) in sums)
+            Console.WriteLine($"{map,-6} {(at ? "home  " : "random")} | " + string.Join("  ", sum.Houses.OrderBy(x => x.Key).Select(x => $"{x.Key} {100 * x.Value.W / x.Value.E:0}")) + " | " + string.Join("  ", sum.Places.OrderBy(x => x.Key).Select(x => $"{Lore.Regions[x.Key].Name} {100 * x.Value.W / x.Value.E:0}")));
     }
 
     static readonly HouseId[] Ids = Enum.GetValues<HouseId>();
@@ -119,6 +137,7 @@ static class Sim
             Console.WriteLine($"  land of the best House at half time {Avg(m => m.LandHalf.Max()):0.0}, worst {Avg(m => m.LandHalf.Min()):0.0}, at the end best {Avg(m => m.S.Houses.Max(h => m.S.Regions.Count(r => r.Owner == h.Seat))):0.0}; standing {Avg(m => m.S.Houses.Average(h => h.Standing)):0}, credits {Avg(m => m.S.Houses.Average(h => h.Credits)):0}, helium {Avg(m => m.S.Houses.Average(h => h.Helium)):0}, influence {Avg(m => m.S.Houses.Average(h => h.Influence)):0}, legions {Avg(m => m.S.Regions.Where(r => r.Owner >= 0).Sum(r => r.Troops) / (double)Math.Max(1, m.S.Houses.Count(h => h.Alive))):0}");
             Console.WriteLine("  mean loyalty at the end: " + string.Join(", ", Enum.GetValues<Color>().Select(c => $"{c} {Avg(m => m.S.Houses.Where(h => h.Alive).Select(h => h.Mood(c).Loyalty).DefaultIfEmpty(0).Average()):0}")) + $"; the Rising in their provinces {Avg(m => m.S.Regions.Where(r => r.Owner >= 0).Select(r => r.Rising).DefaultIfEmpty(0).Average()):0}");
             Console.WriteLine("  land at half time by start: " + string.Join("  ", all.SelectMany(m => m.Start.Select((p, seat) => (p, Land: m.LandHalf[seat]))).GroupBy(x => x.p).OrderBy(g => g.Key).Select(g => $"{Lore.Regions[g.Key].Name} {g.Average(x => x.Land):0.0}")));
+            Console.WriteLine($"  the throne is held without a claim for {Avg(m => m.ThroneTurns):0.0} turns, because of: " + string.Join(", ", all.SelectMany(m => m.Blocks).GroupBy(b => b.Key).OrderByDescending(g => g.Sum(x => x.Value)).Select(g => $"{g.Key} {g.Sum(x => x.Value) / (double)n:0.0}")));
             Console.WriteLine("  mean hold at the end: " + string.Join(", ", Enum.GetValues<Color>().Select(c => $"{c} {Avg(m => m.S.Houses.Where(h => h.Alive).Select(h => h.Mood(c).Hold).DefaultIfEmpty(0).Average()):0}")));
         }
     }

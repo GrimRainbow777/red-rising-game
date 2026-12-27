@@ -49,8 +49,8 @@ sealed class Planner
             if (r.Alive && (leader == null || Weight(r) > Weight(leader))) leader = r;
         }
         // Whoever sits on the throne is close to a claim, so they count as larger than they are.
-        double Weight(RivalView r) => r.Regions + (v.Regions[v.Throne].Owner == r.Seat ? 2.5 : 0) + r.Standing / 100;
-        if (leader != null && Weight(leader) <= held + (v.IsMine(v.Throne) ? 2.5 : 0)) leader = null;
+        double Weight(RivalView r) => r.Regions + (v.Regions[v.Throne].Owner == r.Seat ? 1 : 0) + r.Standing / 100;
+        if (leader != null && Weight(leader) <= held + (v.IsMine(v.Throne) ? 1 : 0)) leader = null;
 
         threat = new double[v.Regions.Count]; need = new int[threat.Length]; keep = new int[threat.Length];
         foreach (var r in mine)
@@ -104,7 +104,7 @@ sealed class Planner
         if (gentle) return w + (t.Id == v.Throne ? 14 : 0);
         int toClaim = v.ClaimRegions - held;
         if (t.Id == v.Throne) w += toClaim <= 3 ? 55 : 28;
-        else if (toClaim is > 0 and <= 3) w += 12;
+        else if (toClaim is > 0 and <= 4) w += v.IsMine(v.Throne) ? 30 : 10;
         else if (toClaim < -2) w -= 10;
         // The last provinces of a world bring its bonus with them.
         int missing = v.On(info.World).Count(r => r.Owner != v.Seat), size = v.On(info.World).Count();
@@ -117,7 +117,7 @@ sealed class Planner
                 int spareLand = r.Regions - v.ClaimRegions;
                 w += t.Id == v.Throne ? 110 : spareLand <= 0 ? 110 : spareLand == 1 ? 60 : 35;
             }
-            else if (r == leader) w += harsh ? 14 : 8;
+            else if (r == leader) w += harsh ? 12 : 5;
             if (r.Worlds.Contains(info.World)) w += 10;
         }
         return w;
@@ -322,7 +322,8 @@ sealed class Planner
         w *= room ? .75 : 1.15;
         if (r.HasCause) w *= 1.3;
         else if (me.Standing < 30) w *= .6;
-        if (r == leader) w *= harsh ? 1.3 : 1.15;
+        if (r == leader) w *= harsh ? 1.3 : 1.08;
+        if (v.IsMine(v.Throne) && held < v.ClaimRegions && !gentle) w *= 1.35; // only land is missing
         if (wars > 0) w *= gentle ? .8 : .45;
         if (progress < .12) w *= .5;
         return w;
