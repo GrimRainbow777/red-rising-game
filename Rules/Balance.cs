@@ -103,7 +103,7 @@ public static class Balance
             var info = Lore.Regions[r.Id]; count++;
             cr += info.Credits + 2 * r.Markets; he += info.Helium + 1.5 * r.Mines; inf += info.Influence; troops += r.Troops;
         }
-        cr *= h.Mood(Color.Silver).Output * (h.Id == HouseId.Julii ? 1.2 : 1) * (h.Has("charter") ? 1.15 : 1);
+        cr *= h.Mood(Color.Silver).Output * (h.Id == HouseId.Julii ? 1.25 : 1) * (h.Has("charter") ? 1.15 : 1);
         he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.15 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
             * (h.Quota switch { Quota.Merciful => .7, Quota.Brutal => 1.4, _ => 1 });
         inf = inf * (.4 + .6 * h.Mood(Color.Copper).Output) + h.Standing / 25;
