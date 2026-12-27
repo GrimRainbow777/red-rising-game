@@ -47,6 +47,7 @@ public static class Balance
             OrderKind.OfferTruce => new(0, 0, 0, R(5 * inf)),
             OrderKind.Reform => new(1, 0, 0, R((Lore.Reforms.FirstOrDefault(r => r.Key == o.Key)?.Cost ?? 0) * inf)),
             OrderKind.PressClaim => new(1, 0, 0, R(30 * inf)),
+            OrderKind.Answer => me.Decisions.Find(d => d.Id == o.Decision) is { } dec && Events.Of(dec.Key).Options is var options && o.Choice >= 0 && o.Choice < options.Length ? options[o.Choice].Price : default,
             _ => new(0),
         };
     }
@@ -165,10 +166,12 @@ public static class Checker
             OrderKind.Suborn => v.Rival(o.House) is not { Alive: true } r1 || r1.Circle.All(p => p.Id != o.Person) ? "Unknown person."
                 : queued.Any(q => q.Kind == OrderKind.Suborn) ? "One plot each turn." : null,
             OrderKind.Duel => v.Rival(o.House) is not { Alive: true } ? "Unknown House." : queued.Any(q => q.Kind == OrderKind.Duel) ? "One challenge each turn."
+                : me.DuelReady > v.Turn ? $"Your champion rests until turn {me.DuelReady}."
                 : v.Rival(o.House)!.Relation == Relation.Truce ? "Not while a truce holds." : null,
             OrderKind.DeclareWar => v.Rival(o.House) is not { Alive: true } r2 ? "Unknown House." : r2.Relation == Relation.War ? "Already at war."
                 : r2.Relation == Relation.Truce ? $"A truce holds until turn {r2.TruceEnds}." : queued.Any(q => q.Kind == OrderKind.DeclareWar && q.House == o.House) ? "Already ordered." : null,
             OrderKind.OfferTruce => v.Rival(o.House) is not { Alive: true } r3 ? "Unknown House." : r3.Relation != Relation.War ? "You are not at war."
+                : me.Claiming || r3.Claiming ? "No truce is possible while either of you claims the Sovereign's seat."
                 : queued.Any(q => q.Kind == OrderKind.OfferTruce && q.House == o.House) ? "Already offered." : null,
             OrderKind.Sell => o.Amount is < 1 or > MaxSale ? $"You can sell up to {MaxSale} helium-3 a turn." : queued.Any(q => q.Kind == OrderKind.Sell) ? "One sale each turn." : null,
             OrderKind.Reform => Lore.Reforms.All(r => r.Key != o.Key) ? "Unknown reform." : me.Has(o.Key) ? "Already law." : queued.Any(q => q.Kind == OrderKind.Reform) ? "One reform each turn." : null,

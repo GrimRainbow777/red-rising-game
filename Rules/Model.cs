@@ -101,6 +101,20 @@ public sealed class Decision
 public enum NewsKind { Info, Good, Bad, War, Rising, Politics }
 public sealed record News(int Turn, NewsKind Kind, string Text, int Region = -1);
 
+public enum HappeningKind { Battle, IronRain, Uprising, Joined, Claimed, Duel, Betrayal, WarDeclared, Truce, WorldTaken, Fallen }
+/// <summary>
+/// One public event of the last resolved turn, for the screen to animate. It never holds more than the news told everyone.
+/// Region and From are province numbers. Attacker and Defender are seats, Region.Minor or Region.Rebels. -1 means it does not apply.
+/// Battle, IronRain: Success when the attacker takes the province; From is where the largest column started.
+/// Uprising: the attacker is Region.Rebels; Success when the province falls.
+/// Joined: a province came over to Attacker without a fight, from Defender (Region.Minor or Region.Rebels).
+/// Claimed: Success when Attacker begins a claim, false when that claim collapses. Region is the throne.
+/// Duel: Attacker is the challenger; Success when the challenger wins or is refused.
+/// Betrayal: Defender is the House betrayed, Attacker the House that profits, or -1.
+/// WorldTaken: Attacker holds all of a world; Region is that world's first province. Fallen: Defender is the House that fell.
+/// </summary>
+public sealed record Happening(int Turn, HappeningKind Kind, int Region, int From, int Attacker, int Defender, bool Success, string Text);
+
 public sealed class House
 {
     public int Seat { get; set; }
@@ -124,6 +138,8 @@ public sealed class House
     /// <summary>Turn until which informants report on each province.</summary>
     public int[] Watched { get; set; } = [];
     public int RainReady { get; set; }
+    /// <summary>First turn on which this House may send another challenge to a duel.</summary>
+    public int DuelReady { get; set; }
     /// <summary>Worlds where this House holds every province. Each gives a lasting bonus.</summary>
     public List<World> Worlds { get; set; } = [];
     public int ClaimTurns { get; set; }
@@ -159,6 +175,8 @@ public sealed class GameState
     public bool RisingPublic { get; set; }
     public Outcome Outcome { get; set; }
     public int Winner { get; set; } = -1;
+    /// <summary>What everyone saw happen in the last resolved turn, in order.</summary>
+    public List<Happening> Happenings { get; set; } = [];
     [JsonIgnore] public bool Over => Outcome != Outcome.None;
     public int[] Links(int region) => Lore.Links(region, Regions.Count);
 }

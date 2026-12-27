@@ -81,6 +81,19 @@ public sealed class Engine
     IEnumerable<House> Alive => S.Houses.Where(h => h.Alive);
     void Tell(House h, NewsKind k, string text, int region = -1) => h.News.Add(new News(S.Turn, k, text, region));
     void TellAll(NewsKind k, string text, int region = -1) { foreach (var h in S.Houses) Tell(h, k, text, region); }
+    /// <summary>Public news that the screen may also want to animate.</summary>
+    void Show(HappeningKind kind, NewsKind news, string text, int region = -1, int from = -1, int attacker = -1, int defender = -1, bool success = true)
+    {
+        TellAll(news, text, region);
+        S.Happenings.Add(new Happening(S.Turn, kind, region, from, attacker, defender, success, text));
+    }
+    /// <summary>Gives back the price of an order that lost its purpose before it could be carried out.</summary>
+    void Refund(House h, Order o, string why)
+    {
+        var p = Balance.PriceOf(h, o);
+        h.Credits += p.Credits; h.Helium += p.Helium; h.Influence += p.Influence;
+        Tell(h, NewsKind.Info, why + " What you paid has been returned.", o.Region);
+    }
     void Honor(House h, double d) => h.Standing = Math.Clamp(h.Standing + d, 0, 100);
     public void Shame(House h, double d) => h.Standing = Math.Clamp(h.Standing - d * (h.Id == HouseId.Lune ? 1.25 : 1), 0, 100);
 
@@ -104,12 +117,14 @@ public sealed class Engine
     public void Resolve(IReadOnlyList<IReadOnlyList<Order>> submitted)
     {
         if (S.Over) return;
+        S.Happenings.Clear();
         var orders = new List<(House H, Order O)>();
         foreach (var h in Alive)
         {
             var view = View(h.Seat); var ok = new List<Order>();
-            foreach (var o in h.Seat < submitted.Count ? submitted[h.Seat] : [])
-                if (Checker.Problem(view, ok, o) == null) ok.Add(o);
+            // No honest player needs more than this many orders. The limit keeps a broken client from stalling the host.
+            foreach (var o in (h.Seat < submitted.Count ? submitted[h.Seat] ?? [] : []).Take(200))
+                if (o != null && Checker.Problem(view, ok, o) == null) ok.Add(o);
             orders.AddRange(ok.Select(o => (h, o)));
         }
         // Pay first, using the prices each player was shown.
@@ -137,7 +152,9 @@ public sealed class Engine
 
     void AnswerDecisions(List<(House H, Order O)> orders)
     {
-        foreach (var h in Alive.ToList())
+        // Duels can kill a champion, so nobody may always answer first.
+        var order = Alive.ToList(); rng.Shuffle(order);
+        foreach (var h in order)
         {
             var pending = h.Decisions; h.Decisions = [];
             foreach (var d in pending)
@@ -151,11 +168,11 @@ public sealed class Engine
 
     void DeclareWar(House a, House b)
     {
-        if (a.Relations[b.Seat] != Relation.Peace) return;
+        if (a.Relations[b.Seat] != Relation.Peace) return; // the other side was faster, or a truce was just signed
         if (!a.Cause[b.Seat]) { Shame(a, 8); a.Mood(Color.Gold).AddLoyalty(-4); }
         a.Cause[b.Seat] = b.Cause[a.Seat] = false;
         a.Relations[b.Seat] = b.Relations[a.Seat] = Relation.War;
-        TellAll(NewsKind.War, $"{NameOf(a)} has declared war on {NameOf(b)}.");
+        Show(HappeningKind.WarDeclared, NewsKind.War, $"{NameOf(a)} has declared war on {NameOf(b)}.", attacker: a.Seat, defender: b.Seat);
     }
 
     void Politics(House h, Order o)
@@ -195,15 +212,18 @@ public sealed class Engine
                 var r = S.Regions[o.Region]; double power = h.Has("quality") ? 38 : 26;
                 red.AddFear(8);
                 if (r.Rising >= 20) { r.Rising = Math.Max(0, r.Rising - power); red.AddLoyalty(-3); Tell(h, NewsKind.Good, $"The crackdown in {Place(r.Id)} broke several rebel cells.", r.Id); }
-                else { r.Rising += 9; red.AddLoyalty(-7); Tell(h, NewsKind.Bad, $"The crackdown in {Place(r.Id)} found almost nobody guilty. It made rebels of the innocent.", r.Id); }
+                else { r.Rising = Math.Min(100, r.Rising + 9); red.AddLoyalty(-7); Tell(h, NewsKind.Bad, $"The crackdown in {Place(r.Id)} found almost nobody guilty. It made rebels of the innocent.", r.Id); }
                 break;
             }
             case OrderKind.Relief: S.Regions[o.Region].Rising = Math.Max(0, S.Regions[o.Region].Rising - 12); red.AddLoyalty(4); break;
-            case OrderKind.Court: Court(h, S.Regions[o.Region]); break;
+            case OrderKind.Court:
+                if (S.Regions[o.Region].Owner == Region.Minor) Court(h, S.Regions[o.Region]);
+                else Refund(h, o, $"{Place(o.Region)} knelt to someone else before your envoys arrived.");
+                break;
             case OrderKind.Parley:
             {
-                var r = S.Regions[o.Region]; if (r.Owner != Region.Rebels) break;
-                if (rng.Chance((red.Loyalty - 30) / 60)) { r.Owner = h.Seat; r.Rising = 20; r.Troops = Math.Max(2, r.Troops / 2); red.AddLoyalty(6); h.Mood(Color.Gold).AddLoyalty(-6); TellAll(NewsKind.Rising, $"{Place(r.Id)} lays down its arms after {NameOf(h)} grants its people terms.", r.Id); }
+                var r = S.Regions[o.Region]; if (r.Owner != Region.Rebels) { Refund(h, o, $"The rebels in {Place(r.Id)} had already made terms with someone else."); break; }
+                if (rng.Chance((red.Loyalty - 30) / 60)) { r.Owner = h.Seat; r.Rising = 20; r.Troops = Math.Max(2, r.Troops / 2); red.AddLoyalty(6); h.Mood(Color.Gold).AddLoyalty(-6); Show(HappeningKind.Joined, NewsKind.Rising, $"{Place(r.Id)} lays down its arms after {NameOf(h)} grants its people terms.", r.Id, attacker: h.Seat, defender: Region.Rebels); }
                 else Tell(h, NewsKind.Bad, $"The rebels in {Place(r.Id)} heard your terms and did not believe them.", r.Id);
                 break;
             }
@@ -211,17 +231,23 @@ public sealed class Engine
             {
                 var p = h.Circle.Find(x => x.Id == o.Person); if (p == null) break;
                 var old = h.Holder(o.Office); var vacated = p.Office; p.Office = o.Office;
-                p.AddLoyalty(o.Office == p.Wants ? 16 : -4);
+                // Leaving an office they wanted hurts as much as losing it, so moving people back and forth gains nothing.
+                p.AddLoyalty(o.Office == p.Wants ? 16 : vacated == p.Wants ? -18 : -4);
                 if (old != null) { old.Office = vacated; old.AddLoyalty(vacated == old.Wants ? 10 : old.Wants == o.Office ? -18 : -7); }
                 Tell(h, NewsKind.Politics, $"{p.Name} is now your {o.Office}." + (old != null ? $" {old.Name} becomes {vacated}." : ""));
                 break;
             }
             case OrderKind.Reward:
+                if (h.Circle.All(p => p.Id != o.Person)) { Refund(h, o, "The person you meant to reward is no longer with you."); break; }
                 foreach (var p in h.Circle) p.AddLoyalty(p.Id == o.Person ? 16 : p.Trait == Trait.Proud ? -4 : -1);
                 break;
-            case OrderKind.Suborn: Suborn(h, S.Houses[o.House], o.Person, spy); break;
+            case OrderKind.Suborn:
+                if (S.Houses[o.House].Circle.Any(p => p.Id == o.Person)) Suborn(h, S.Houses[o.House], o.Person, spy);
+                else Refund(h, o, "The person you meant to bribe is no longer there.");
+                break;
             case OrderKind.Duel:
                 S.Houses[o.House].Decisions.Add(new Decision { Id = S.NextId++, Key = "duel", FromHouse = h.Seat });
+                h.DuelReady = S.Turn + Math.Max(3, (int)Math.Round(5 / pace));
                 Tell(h, NewsKind.Politics, $"Your challenge has reached {NameOf(S.Houses[o.House])}.");
                 break;
             case OrderKind.Sell: h.Credits += o.Amount * Balance.HeliumPrice; break;
@@ -238,9 +264,14 @@ public sealed class Engine
                 break;
             }
             case OrderKind.PressClaim:
-                h.Claiming = true; h.ClaimTurns = 0;
-                foreach (var other in Alive.Where(x => x != h)) other.Cause[h.Seat] = true;
-                TellAll(NewsKind.Politics, $"{NameOf(h)} claims the Sovereign's seat. It will be theirs in {Balance.ClaimHold(S.Config)} turns unless someone stops it.");
+                h.Claiming = true; h.ClaimTurns = -1; // the turn of the claim itself does not count
+                foreach (var other in Alive.Where(x => x != h))
+                {
+                    other.Cause[h.Seat] = true;
+                    // Otherwise a House could sign a truce and then claim the seat with nobody allowed to stop it.
+                    if (h.Relations[other.Seat] == Relation.Truce) h.Relations[other.Seat] = other.Relations[h.Seat] = Relation.Peace;
+                }
+                Show(HappeningKind.Claimed, NewsKind.Politics, $"{NameOf(h)} claims the Sovereign's seat. It will be theirs in {Balance.ClaimHold(S.Config)} turns unless someone stops it. Every truce with them is void.", Lore.Throne(S.Regions.Count), attacker: h.Seat);
                 break;
         }
     }
@@ -252,7 +283,7 @@ public sealed class Engine
         for (int i = 0; i < r.Favor.Length; i++) if (i != h.Seat) r.Favor[i] = Math.Max(0, r.Favor[i] - 12);
         if (r.Favor[h.Seat] < 100) return;
         r.Owner = h.Seat; Array.Clear(r.Favor); Honor(h, 2);
-        TellAll(NewsKind.Politics, $"The minor House of {Place(r.Id)} kneels to {NameOf(h)}.", r.Id);
+        Show(HappeningKind.Joined, NewsKind.Politics, $"The minor House of {Place(r.Id)} kneels to {NameOf(h)}.", r.Id, attacker: h.Seat, defender: Region.Minor);
     }
 
     void Suborn(House h, House target, int person, int cunning)
@@ -281,22 +312,24 @@ public sealed class Engine
         Honor(w, 9); w.Influence += 8; w.Mood(Color.Gold).AddLoyalty(4); pw.AddLoyalty(5);
         Shame(l, 8); FearBreaks(l, 8);
         bool dies = rng.Chance(.35);
-        TellAll(NewsKind.Politics, $"{pw.Name} defeats {pl.Name} in a duel" + (dies ? ", and it ends in a death." : ". The loser yields."));
+        Show(HappeningKind.Duel, NewsKind.Politics, $"{pw.Name} defeats {pl.Name} in a duel" + (dies ? ", and it ends in a death." : ". The loser yields."), attacker: a.Seat, defender: b.Seat, success: aWins);
         if (dies) Replace(l, pl);
     }
     public void RefuseDuel(int challenger, int defender)
     {
         House a = S.Houses[challenger], b = S.Houses[defender];
+        if (!a.Alive || !b.Alive) return;
         Shame(b, b.Id == HouseId.Bellona ? 14 : 7); Honor(a, 3); a.Cause[defender] = true;
-        TellAll(NewsKind.Politics, $"{NameOf(b)} refuses to duel {NameOf(a)}. People will remember.");
+        Show(HappeningKind.Duel, NewsKind.Politics, $"{NameOf(b)} refuses to duel {NameOf(a)}. People will remember.", attacker: a.Seat, defender: b.Seat);
     }
     public void AcceptTruce(int from, int to)
     {
         House a = S.Houses[from], b = S.Houses[to];
-        if (a.Relations[to] != Relation.War) return;
+        if (!a.Alive || !b.Alive || a.Relations[to] != Relation.War) return;
+        if (a.Claiming || b.Claiming) { foreach (var h in new[] { a, b }) Tell(h, NewsKind.War, $"No truce between {NameOf(a)} and {NameOf(b)}. One of them claims the Sovereign's seat."); return; }
         int ends = S.Turn + Math.Max(4, S.Config.Turns / 5);
         a.Relations[to] = b.Relations[from] = Relation.Truce; a.TruceEnds[to] = b.TruceEnds[from] = ends;
-        TellAll(NewsKind.Politics, $"{NameOf(a)} and {NameOf(b)} agree to a truce until turn {ends}.");
+        Show(HappeningKind.Truce, NewsKind.Politics, $"{NameOf(a)} and {NameOf(b)} agree to a truce until turn {ends}.", attacker: from, defender: to);
     }
     public void RefuseTruce(int from, int to) => Tell(S.Houses[from], NewsKind.War, $"{NameOf(S.Houses[to])} refuses your truce.");
 
@@ -315,7 +348,12 @@ public sealed class Engine
     void March(List<(House H, Order O)> orders)
     {
         var moves = orders.Where(x => x.O.Kind is OrderKind.March or OrderKind.IronRain).ToList();
-        foreach (var (_, o) in moves) S.Regions[o.From].Troops -= o.Amount;
+        foreach (var (h, o) in moves)
+        {
+            S.Regions[o.From].Troops -= o.Amount;
+            // The fleet has to refit even when the target joined or made peace before the first ship arrived.
+            if (o.Kind == OrderKind.IronRain) h.RainReady = S.Turn + Math.Max(3, (int)Math.Round(5 / pace));
+        }
         foreach (var (h, o) in moves.Where(x => S.Regions[x.O.Region].Owner == x.H.Seat)) S.Regions[o.Region].Troops += o.Amount;
         var attacks = moves.Where(x => S.Regions[x.O.Region].Owner != x.H.Seat).ToList();
         // Columns sent to the same place by the same House fight as one army.
@@ -327,7 +365,6 @@ public sealed class Engine
     {
         int n = columns.Sum(o => o.Amount);
         bool rain = columns.Any(o => o.Kind == OrderKind.IronRain);
-        if (rain) a.RainReady = S.Turn + Math.Max(3, (int)Math.Round(5 / pace));
         if (r.Owner == a.Seat) { r.Troops += n; return; }
         var d = r.Owner >= 0 ? S.Houses[r.Owner] : null;
         // Peace may have been agreed while the column was on the road.
@@ -336,14 +373,17 @@ public sealed class Engine
         double quality = Balance.TroopQuality(a);
         double ap = columns.Sum(o => o.Amount * (o.Kind == OrderKind.IronRain ? Balance.RainBonus : 1)) * quality * rng.Range(.85, 1.15);
         double dp = Balance.DefensePower(r.Troops, r.Forts, d == null ? 1 : Balance.TroopQuality(d) * Balance.LastStand(Held(d).Count()) * Balance.HomeGround(d.Id)) * rng.Range(.85, 1.15);
-        string defender = Lore.OwnerName(S, r.Owner), how = rain ? "An Iron Rain falls on" : "Battle at";
+        int oldOwner = r.Owner;
+        string defender = Lore.OwnerName(S, r.Owner), start = Place(columns.MaxBy(o => o.Amount)!.From);
+        string how = rain ? $"An Iron Rain from {start} falls on {Place(r.Id)}: {NameOf(a)}" : $"Battle at {Place(r.Id)}: {NameOf(a)} attacks from {start} and";
+        void Report(bool won, string text) => Show(rain ? HappeningKind.IronRain : HappeningKind.Battle, NewsKind.War, text, r.Id, columns.MaxBy(o => o.Amount)!.From, a.Seat, oldOwner, won);
         if (a.Holder(Office.Praetor)?.Trait == Trait.Ruthless) r.Rising = Math.Min(100, r.Rising + 6);
         if (ap > dp)
         {
             int left = Math.Max(1, (int)Math.Round(n * (1 - .6 * dp / ap)));
-            int oldOwner = r.Owner, retreat = (int)(r.Troops * .3);
+            int retreat = (int)(r.Troops * .3);
             r.Owner = a.Seat; r.Troops = left; r.Forts = Math.Max(0, r.Forts - 1); Array.Clear(r.Favor);
-            TellAll(NewsKind.War, $"{how} {Place(r.Id)}: {NameOf(a)} takes it from {defender}.", r.Id);
+            Report(true, $"{how} takes it from {defender}.");
             if (oldOwner == Region.Rebels) { r.Rising = 35; Honor(a, 4); a.Mood(Color.Red).AddFear(10); a.Mood(Color.Red).AddLoyalty(-6); }
             else if (d == null) { Shame(a, 5); a.Mood(Color.Gold).AddLoyalty(-3); r.Rising = Math.Min(100, r.Rising + 14); }
             else
@@ -358,7 +398,7 @@ public sealed class Engine
             int back = (int)(n * .35);
             r.Troops = Math.Max(1, (int)Math.Round(r.Troops * (1 - .5 * ap / dp)));
             ReturnHome(a, columns, back);
-            TellAll(NewsKind.War, $"{how} {Place(r.Id)}: {defender} throws back {NameOf(a)}.", r.Id);
+            Report(false, $"{how} is thrown back by {defender}.");
             Shame(a, 4); FearBreaks(a, 9); a.Mood(Color.Gray).AddLoyalty(-4);
             if (d != null) Honor(d, 4);
         }
@@ -368,9 +408,19 @@ public sealed class Engine
         foreach (var o in columns)
         {
             int k = total < 0 ? o.Amount : Math.Min(o.Amount, total); if (total >= 0) total -= k;
-            var home = S.Regions[o.From].Owner == a.Seat ? S.Regions[o.From] : Held(a).FirstOrDefault();
-            if (home != null) home.Troops += k;
+            if (Nearest(a, o.From) is { } home) home.Troops += k;
         }
+    }
+    /// <summary>The closest province of this House, counted in roads and lanes, or null when it has none left.</summary>
+    Region? Nearest(House h, int start)
+    {
+        var seen = new HashSet<int> { start }; var queue = new Queue<int>([start]);
+        while (queue.TryDequeue(out int i))
+        {
+            if (S.Regions[i].Owner == h.Seat) return S.Regions[i];
+            foreach (int l in S.Links(i)) if (seen.Add(l)) queue.Enqueue(l);
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------- the Rising
@@ -417,13 +467,13 @@ public sealed class Engine
         if (rebels > guards)
         {
             r.Owner = Region.Rebels; r.Troops = Math.Max(3, (int)(force * .7)); r.Rising = 100; Array.Clear(r.Favor);
-            TellAll(NewsKind.Rising, $"{Place(r.Id)} rises. The garrison is overrun and the mines fly a rebel banner.", r.Id);
+            Show(HappeningKind.Uprising, NewsKind.Rising, $"{Place(r.Id)} rises. The garrison is overrun and the mines fly a rebel banner.", r.Id, attacker: Region.Rebels, defender: h?.Seat ?? Region.Minor);
             if (h != null) { Shame(h, 7); FearBreaks(h, 12); }
         }
         else
         {
             r.Troops = Math.Max(1, r.Troops - (int)Math.Round(force * .35)); r.Rising = 30;
-            TellAll(NewsKind.Rising, $"An uprising in {Place(r.Id)} is put down.", r.Id);
+            Show(HappeningKind.Uprising, NewsKind.Rising, $"An uprising in {Place(r.Id)} is put down.", r.Id, attacker: Region.Rebels, defender: h?.Seat ?? Region.Minor, success: false);
             if (h != null) { h.Mood(Color.Red).AddFear(10); h.Mood(Color.Red).AddLoyalty(-5); }
         }
     }
@@ -435,7 +485,8 @@ public sealed class Engine
         foreach (var h in S.Houses)
         {
             var now = Lore.WorldsIn(S.Regions.Count).Where(w => S.Regions.Where(r => Lore.Regions[r.Id].World == w).All(r => r.Owner == h.Seat)).ToList();
-            foreach (var w in now.Except(h.Worlds)) TellAll(NewsKind.Politics, $"{NameOf(h)} now holds every province of {Lore.Of(w).Name}.");
+            foreach (var w in now.Except(h.Worlds)) Show(HappeningKind.WorldTaken, NewsKind.Politics, $"{NameOf(h)} now holds every province of {Lore.Of(w).Name}.", S.Regions.First(r => Lore.Regions[r.Id].World == w).Id, attacker: h.Seat);
+            foreach (var w in h.Worlds.Except(now)) if (h.Alive) Tell(h, NewsKind.Bad, $"You no longer hold every province of {Lore.Of(w).Name}. Its bonus is gone.");
             h.Worlds = now;
         }
     }
@@ -450,8 +501,10 @@ public sealed class Engine
             h.Credits += inc.Credits * edge - inc.Upkeep; h.Helium += inc.Helium * edge; h.Influence += inc.Influence * edge;
             if (h.Credits < 0)
             {
+                // Every 6 credits of unpaid wages send one more legion home, so a huge army can't be kept for free.
+                int leave = 1 + (int)(-h.Credits / 6);
                 h.Credits = 0; h.Mood(Color.Gray).AddLoyalty(-6);
-                var big = Held(h).MaxBy(r => r.Troops); if (big is { Troops: > 1 }) big.Troops--;
+                for (int i = 0; i < leave; i++) if (Held(h).MaxBy(r => r.Troops) is { Troops: > 1 } big) big.Troops--;
                 Tell(h, NewsKind.Bad, "You cannot pay your legions. Some have gone home.");
             }
             foreach (var c in Enum.GetValues<Color>())
@@ -488,8 +541,8 @@ public sealed class Engine
         if (p.Office == Office.Praetor)
         {
             var r = Held(h).MaxBy(x => x.Troops)!; int lost = r.Troops / 2; r.Troops -= lost;
-            text = $"{p.Name}, Praetor of {NameOf(h)}, deserts and takes {lost} legions along.";
-            if (rival != null && Held(rival).FirstOrDefault() is { } camp) { camp.Troops += lost; text += $" They now march for {NameOf(rival)}."; }
+            text = $"{p.Name}, Praetor of {NameOf(h)}, deserts" + (lost > 1 ? $" and takes {lost} legions along." : lost == 1 ? " and takes a legion along." : ".");
+            if (lost > 0 && rival != null && Nearest(rival, r.Id) is { } camp) { camp.Troops += lost; text += $" They now march for {NameOf(rival)}."; }
         }
         else if (p.Office == Office.Spymaster)
         {
@@ -498,7 +551,7 @@ public sealed class Engine
             text = $"{p.Name}, Spymaster of {NameOf(h)}, sells every secret of the House" + (rival != null ? $" to {NameOf(rival)}." : ".");
         }
         else { Shame(h, 14); h.Mood(Color.Gold).AddLoyalty(-10); text = $"{p.Name}, Heir of {NameOf(h)}, denounces the House in public."; }
-        TellAll(NewsKind.Politics, text);
+        Show(HappeningKind.Betrayal, NewsKind.Politics, text, attacker: p.Office == Office.Heir || rival == null ? -1 : rival.Seat, defender: h.Seat);
         FearBreaks(h, 8); Replace(h, p);
     }
 
@@ -513,12 +566,18 @@ public sealed class Engine
     {
         foreach (var h in S.Houses)
         {
-            if (h.Alive && !Held(h).Any()) { h.Alive = false; h.Claiming = false; h.Decisions.Clear(); TellAll(NewsKind.War, $"{NameOf(h)} has lost its last province and falls."); }
+            if (h.Alive && !Held(h).Any())
+            {
+                h.Alive = false; h.Claiming = false; h.Decisions.Clear(); h.Worlds.Clear();
+                // The survivors are no longer at war with anyone here, and stop paying for it.
+                foreach (var o in S.Houses) o.Relations[h.Seat] = h.Relations[o.Seat] = Relation.Peace;
+                Show(HappeningKind.Fallen, NewsKind.War, $"{NameOf(h)} has lost its last province and falls.", defender: h.Seat);
+            }
             if (!h.Claiming) continue;
             // Standing and Gold support are needed to begin a claim. Only land is needed to keep it.
             if (S.Regions[Lore.Throne(S.Regions.Count)].Owner == h.Seat && Held(h).Count() >= Balance.ClaimRegions(S.Config)) { h.ClaimTurns++; continue; }
             h.Claiming = false; h.ClaimTurns = 0; Shame(h, 12); FearBreaks(h, 10);
-            TellAll(NewsKind.Politics, $"The claim of {NameOf(h)} has collapsed.");
+            Show(HappeningKind.Claimed, NewsKind.Politics, $"The claim of {NameOf(h)} has collapsed.", Lore.Throne(S.Regions.Count), attacker: h.Seat, success: false);
         }
     }
 

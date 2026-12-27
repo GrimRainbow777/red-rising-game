@@ -1,7 +1,39 @@
 using RedRising.Rules;
 
-// dotnet run --project Tests            checks the rules
-// dotnet run --project Tests -- sim 400 also has the computer play itself, to show balance
+using static Sim;
+
+// dotnet run --project Tests -c Release                    checks the rules
+// dotnet run --project Tests -c Release -- sim 200         has the computer play itself on every map, to show balance
+//     options: a map (mars, luna, core, system), turns=80, houses=4, home or random, gentle or harsh, wide
+// dotnet run --project Tests -c Release -- neglect 100     shows what happens to Houses that ignore their Colors (same options)
+// dotnet run --project Tests -c Release -- skill 200 core  lets one difficulty play against another
+// dotnet run --project Tests -c Release -- speed           times the computer opponent
+
+if (args.Length > 1 && args[0] == "export-worlds")
+{
+    // Gives the province positions to tools/bake_worlds.py, which paints the planets.
+    File.WriteAllText(args[1], System.Text.Json.JsonSerializer.Serialize(Lore.Regions.Select(r => new { r.Id, World = r.World.ToString(), r.Name, r.Kind, r.Lat, r.Lon, r.Satellite, r.Links }), new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+    return 0;
+}
+if (args.Length > 0 && args[0] is "sim" or "neglect" or "skill" or "speed")
+{
+    int n = args.Skip(1).Select(a => int.TryParse(a, out int x) ? x : 0).FirstOrDefault(x => x > 0);
+    int Number(string name) => args.FirstOrDefault(a => a.StartsWith(name)) is { } a ? int.Parse(a[name.Length..]) : 0;
+    T? Named<T>() where T : struct, Enum => args.Skip(1).Select(a => !int.TryParse(a, out _) && Enum.TryParse<T>(a, true, out var x) ? x : (T?)null).FirstOrDefault(x => x != null);
+    var map = Named<MapSize>(); int turns = Number("turns="), houses = Number("houses=");
+    if (args[0] == "sim") Sim.Report(n > 0 ? n : 200, map, turns, houses, args.Contains("home") ? true : args.Contains("random") ? false : null, Named<Difficulty>() ?? Difficulty.Fair, args.Contains("wide"));
+    if (args[0] == "skill") Sim.Skill(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3);
+    if (args[0] == "speed") { var (mean, worst) = Sim.Speed(); Console.WriteLine($"One decision on the System map: {mean:0.00} ms on average, 99% are under {worst:0.00} ms."); }
+    if (args[0] == "neglect")
+    {
+        foreach (var (m, t, h) in Sim.Standard(map).Where(x => (turns == 0 || x.Turns == turns) && (houses == 0 || x.Houses == houses)))
+        {
+            var one = Sim.Neglect(n > 0 ? n : 100, m, t, h); var all = Sim.Neglect(n > 0 ? n : 100, m, t, h, everyone: true);
+            Console.WriteLine($"{m} {t} turns, {h} Houses: a House that ignores its Colors wins {one.Wins:0}% (a fair share is {100 / h}%) and loses land to the Rising in {one.Rebels:0}% of matches. If every House does it, the Rising wins {all.Lost:0}%.");
+        }
+    }
+    return 0;
+}
 
 int failed = 0;
 void Check(string name, Func<bool> test)
@@ -11,14 +43,6 @@ void Check(string name, Func<bool> test)
     if (!ok) failed++;
     Console.WriteLine((ok ? "ok    " : "FAIL  ") + name + note);
 }
-MatchConfig Config(ulong seed, int turns = 40, int houses = 2, Difficulty d = Difficulty.Fair, MapSize map = MapSize.Mars, bool home = false)
-{
-    var ids = Enum.GetValues<HouseId>().ToList(); new Rng(seed * 31).Shuffle(ids);
-    return new MatchConfig { Seed = seed, Turns = turns, Difficulty = d, Map = map, HomeStarts = home, Seats = ids.Take(houses).Select(i => new Seat(i, false)).ToList() };
-}
-List<IReadOnlyList<Order>> AllAi(Engine e) => e.S.Houses.Select(h => (IReadOnlyList<Order>)Ai.Decide(e.View(h.Seat), e.S.Config.Seed)).ToList();
-Engine Play(MatchConfig c, Action<Engine>? each = null) { var e = Engine.NewMatch(c); while (!e.S.Over) { e.Resolve(AllAi(e)); each?.Invoke(e); } return e; }
-
 Check("Every road runs both ways", () => Lore.Regions.All(r => r.Links.All(l => Lore.Regions[l].Links.Contains(r.Id))));
 Check("Same seed and orders give the same match", () => Save.Write(Play(Config(7)).S) == Save.Write(Play(Config(7)).S));
 Check("A match continues identically after saving and loading", () =>
@@ -111,49 +135,5 @@ Check("300 matches of every size and length finish with sane numbers", () =>
     return true;
 });
 
-if (args.Length > 1 && args[0] == "export-worlds")
-{
-    // Gives the province positions to tools/bake_worlds.py, which paints the planets.
-    File.WriteAllText(args[1], System.Text.Json.JsonSerializer.Serialize(Lore.Regions.Select(r => new { r.Id, World = r.World.ToString(), r.Name, r.Kind, r.Lat, r.Lon, r.Satellite, r.Links }), new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
-    return 0;
-}
-if (args.Length > 0 && args[0] == "neglect")
-{
-    // How a House fares if it plays normally but ignores its people.
-    OrderKind[] care = [OrderKind.Favor, OrderKind.Intimidate, OrderKind.SetQuota, OrderKind.Relief, OrderKind.Crackdown, OrderKind.Informants];
-    int wins = 0, rebel = 0; const int n = 200;
-    for (int i = 0; i < n; i++)
-    {
-        var e = Engine.NewMatch(Config((ulong)(5000 + i))); bool seen = false;
-        while (!e.S.Over) { var o = AllAi(e); o[0] = o[0].Where(x => !care.Contains(x.Kind)).ToList(); e.Resolve(o); seen |= e.S.Houses[0].News.Any(x => x.Kind == NewsKind.Rising && x.Text.Contains("rises.")); }
-        wins += e.S.Winner == 0 ? 1 : 0; rebel += seen ? 1 : 0;
-    }
-    Console.WriteLine($"A House that ignores its Colors wins {100 * wins / n}% against one equal rival. A province fell to the Rising in {100 * rebel / n}% of those matches.");
-}
-if (args.Length > 0 && args[0] == "sim")
-{
-    int n = args.Length > 1 ? int.Parse(args[1]) : 300;
-    foreach (var (houses, turns) in new[] { (2, 40), (3, 40), (4, 40), (2, 20), (2, 80), (4, 150) })
-    {
-        var wins = new Dictionary<HouseId, (int W, int G)>(); var outs = new Dictionary<Outcome, int>(); double len = 0, wars = 0, rebels = 0, uprisings = 0, minor = 0; var kinds = new Dictionary<OrderKind, int>();
-        for (int i = 0; i < n; i++)
-        {
-            bool war = false; int ups = 0;
-            var e = Engine.NewMatch(Config((ulong)(i + 1), turns, houses));
-            while (!e.S.Over)
-            {
-                var o = AllAi(e); foreach (var x in o.SelectMany(x => x)) kinds[x.Kind] = kinds.GetValueOrDefault(x.Kind) + 1;
-                e.Resolve(o); war |= e.S.Houses[0].Relations.Any(r => r == Relation.War);
-                ups += e.S.Regions.Count(r => r.Owner == Region.Rebels) > 0 ? 1 : 0;
-            }
-            foreach (var h in e.S.Houses) { var (w, g) = wins.GetValueOrDefault(h.Id); wins[h.Id] = (w + (e.S.Winner == h.Seat ? 1 : 0), g + 1); }
-            outs[e.S.Outcome] = outs.GetValueOrDefault(e.S.Outcome) + 1; len += e.S.Turn; wars += war ? 1 : 0; rebels += e.S.Regions.Count(r => r.Owner == Region.Rebels); uprisings += ups > 0 ? 1 : 0; minor += e.S.Regions.Count(r => r.Owner == Region.Minor);
-        }
-        Console.WriteLine($"\n{houses} Houses, {turns} turns: average length {len / n:0.0}, war in {100 * wars / n:0}%, rebels held land in {100 * uprisings / n:0}%, rebel provinces at end {rebels / n:0.0}, minor {minor / n:0.0}");
-        Console.WriteLine("  endings: " + string.Join(", ", outs.OrderByDescending(x => x.Value).Select(x => $"{x.Key} {100.0 * x.Value / n:0}%")));
-        Console.WriteLine("  win rate: " + string.Join(", ", wins.OrderBy(x => x.Key).Select(x => $"{x.Key} {100.0 * x.Value.W / x.Value.G:0}%")));
-        if (turns == 40) Console.WriteLine("  orders per match: " + string.Join(", ", kinds.OrderByDescending(x => x.Value).Select(x => $"{x.Key} {x.Value / (double)n:0.0}")));
-    }
-}
 Console.WriteLine(failed == 0 ? "\nAll checks passed." : $"\n{failed} checks failed.");
 return failed == 0 ? 0 : 1;

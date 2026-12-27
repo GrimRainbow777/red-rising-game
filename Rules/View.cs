@@ -24,6 +24,10 @@ public sealed class PlayerView
     public required Outcome Outcome { get; init; }
     public required int Winner { get; init; }
     public required IReadOnlyList<double> Scores { get; init; }
+    /// <summary>What everyone saw happen in the last resolved turn, for the screen to animate.</summary>
+    public IReadOnlyList<Happening> Happenings { get; init; } = [];
+    public Difficulty Difficulty { get; init; } = Difficulty.Fair;
+    public MapSize Map { get; init; }
     public bool Over => Outcome != Outcome.None;
     public int Seat => Me.Seat;
     public RivalView? Rival(int seat) => Rivals.FirstOrDefault(r => r.Seat == seat);
@@ -56,6 +60,7 @@ public sealed class PlayerView
             Turn = s.Turn, Turns = s.Config.Turns, Pace = Balance.Pace(s.Config), Me = Copy(h), Regions = regions, Rivals = rivals,
             RisingPublic = s.RisingPublic, RebelRegions = s.Regions.Count(r => r.Owner == Region.Rebels), RebelLimit = Balance.RebelLimit(s.Config),
             ClaimRegions = Balance.ClaimRegions(s.Config), ClaimHold = Balance.ClaimHold(s.Config), Outcome = s.Outcome, Winner = s.Winner,
+            Happenings = [.. s.Happenings], Difficulty = s.Config.Difficulty, Map = s.Config.Map,
             Scores = s.Over ? s.Houses.Select(o => Engine.Score(s, o)).ToList() : [],
         };
     }
@@ -65,6 +70,6 @@ public sealed class PlayerView
         Seat = h.Seat, Id = h.Id, Human = h.Human, Alive = h.Alive, Credits = h.Credits, Helium = h.Helium, Influence = h.Influence, Standing = h.Standing,
         Quota = h.Quota, Moods = h.Moods.Select(m => m.Copy()).ToArray(), Circle = h.Circle.Select(p => p.Copy()).ToList(), Reforms = [.. h.Reforms],
         Decisions = [.. h.Decisions], News = [.. h.News], Relations = [.. h.Relations], TruceEnds = [.. h.TruceEnds], Cause = [.. h.Cause],
-        Watched = [.. h.Watched], Worlds = [.. h.Worlds], RainReady = h.RainReady, ClaimTurns = h.ClaimTurns, Claiming = h.Claiming, SeenEvents = [],
+        Watched = [.. h.Watched], Worlds = [.. h.Worlds], RainReady = h.RainReady, DuelReady = h.DuelReady, ClaimTurns = h.ClaimTurns, Claiming = h.Claiming, SeenEvents = [],
     };
 }
