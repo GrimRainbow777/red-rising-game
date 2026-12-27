@@ -17,10 +17,10 @@ public static class Balance
     /// <summary>Provinces needed for a claim: fewer with many Houses, more in matches that are long for their map.</summary>
     public static int ClaimRegions(MatchConfig c)
     {
-        double usual = c.Map switch { MapSize.Mars => 40, MapSize.Luna => 60, MapSize.Core => 80, _ => 100 };
+        double usual = c.Map switch { MapSize.Mars => 40, MapSize.Luna => 70, MapSize.Core => 80, _ => 95 };
         return (int)Math.Round(Provinces(c) * (c.Seats.Count switch { <= 2 => .54, 3 => .43, 4 => .36, 5 => .31, _ => .28 }) * Math.Clamp(Math.Pow(c.Turns / usual, .45), .7, 1.3));
     }
-    public static int ClaimHold(MatchConfig c) => Math.Clamp((int)Math.Round(c.Turns / 10.0), 3, 8);
+    public static int ClaimHold(MatchConfig c) => Math.Clamp((int)Math.Round(c.Turns / 10.0), 3, 12);
 
     public static int Commands(PlayerView v) => Commands(v.Me, v.IsMine(v.Throne), v.Mine.Count());
     public static int Commands(House h, bool throne, int provinces) => 4 + (throne ? 1 : 0) + provinces / 7 - (h.Mood(Color.Copper).Obedience >= Obedience.Striking ? 1 : 0);
@@ -63,7 +63,7 @@ public static class Balance
         * (h.Holder(Office.Praetor)?.Trait == Trait.Ruthless ? 1.08 : 1)
         * (h.Id == HouseId.Bellona ? 1.08 : 1) * (h.Has("merit") ? 1.1 : 1) * (h.Worlds.Contains(World.Jupiter) ? 1.1 : 1);
     /// <summary>Extra strength a House has only on its own ground.</summary>
-    public static double HomeGround(HouseId h) => h == HouseId.Raa ? 1.15 : 1;
+    public static double HomeGround(HouseId h) => h == HouseId.Raa ? 1.2 : 1;
 
     public const double RainBonus = 1.25;
     /// <summary>A House down to its last provinces fights for its life.</summary>

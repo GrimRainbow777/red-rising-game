@@ -39,16 +39,16 @@ public static class Lore
         new(6, World.Mars, "Acidalia", "Shipyards", 48, -25, false, 5, 3, 0, 1, 4, [1, 5, 18], "Orange crews and Blue captains keep the northern yards running."),
         new(7, World.Mars, "Argyre", "Garrison basin", -40, 7, false, 9, 3, 0, 1, 4, [3, 4, 9], "Gray barracks fill the old crater from wall to wall."),
         new(8, World.Mars, "Syrtis", "Helium-3 mines", 12, 64, false, 4, 5, 0, 1, 7, [5, 9, 10, 11], "Dark plains over rich seams. The shafts here have a history of silence."),
-        new(9, World.Mars, "Hellas", "Foundries", -32, 74, false, 9, 3, 0, 1, 4, [7, 8, 10, 35], "The great southern basin, lit all night by its furnaces."),
+        new(9, World.Mars, "Hellas", "Foundries", -32, 74, false, 10, 3, 0, 1, 4, [7, 8, 10, 35], "The great southern basin, lit all night by its furnaces."),
         new(10, World.Mars, "Elysium", "Highland cities", 2, 131, false, 5, 1, 1, 1, 4, [8, 9, 11, 27], "White cities on the eastern rise, proud and expensive."),
         new(11, World.Mars, "Utopia", "Mines and plains", 43, 107, false, 2, 4, 0, 0, 4, [1, 8, 10], "The name is an old joke among the people who dig there."),
         new(12, World.Mars, "Phobos", "Moon of docks", 0, 0, true, 7, 3, 1, 1, 5, [4, 5, 17, 18, 31], "A hollowed moon ringed with trade docks. Most of the helium-3 on Mars leaves through its towers."),
 
         new(13, World.Luna, "The Citadel", "The Sovereign's seat", 8, -8, false, 6, 0, 5, 3, 15, [14, 15], "Gardens, guards and long marble halls. Whoever sits here speaks for the Society."),
         new(14, World.Luna, "Hyperion", "City of layers", -16, 38, false, 9, 0, 3, 1, 9, [13, 15, 16, 18], "The greatest city of the Society. Every level down is darker, poorer and louder."),
-        new(15, World.Luna, "Sea of Serenity", "Estates and lakes", 40, 14, false, 6, 1, 2, 0, 6, [13, 14, 16, 17], "Water where there was dust. The old families keep their summer houses here."),
-        new(16, World.Luna, "Mare Anguis", "Industrial quarter", 22, 74, false, 6, 2, 0, 0, 5, [14, 15, 17], "The Serpent Sea, ringed by factories that never quite stop."),
-        new(17, World.Luna, "Far Side", "Refineries", 10, 160, false, 5, 3, 0, 0, 5, [12, 15, 16, 18], "The half of Luna that visitors are not shown."),
+        new(15, World.Luna, "Sea of Serenity", "Estates and lakes", 40, 14, false, 6, 1, 2, 0, 5, [13, 14, 16, 17], "Water where there was dust. The old families keep their summer houses here."),
+        new(16, World.Luna, "Mare Anguis", "Industrial quarter", 22, 74, false, 7, 3, 0, 0, 5, [14, 15, 17], "The Serpent Sea, ringed by factories that never quite stop."),
+        new(17, World.Luna, "Far Side", "Refineries", 10, 160, false, 6, 3, 0, 0, 5, [12, 15, 16, 18], "The half of Luna that visitors are not shown."),
         new(18, World.Luna, "Flaminius Docks", "Orbital dock", 0, 0, true, 6, 1, 2, 1, 7, [14, 17, 6, 12, 19, 27], "Every ship bound for the capital stops here to be searched."),
 
         new(19, World.Earth, "Africa", "Spaceports", 6, 20, false, 7, 1, 1, 0, 7, [20, 21, 23, 5, 18], "The great elevators and launch fields stand near the equator, where the climb is shortest."),
@@ -58,13 +58,13 @@ public static class Lore
         new(23, World.Earth, "Europe", "Old capitals", 52, 14, false, 6, 0, 2, 1, 7, [19, 20, 21], "Ruins kept as monuments, so that nobody forgets who lost."),
 
         new(24, World.Venus, "Ishtar", "Highland palaces", 58, -10, false, 7, 0, 2, 1, 9, [25, 27], "Cool heights above the warm sea, where fortunes come to rest."),
-        new(25, World.Venus, "Aphrodite", "Island cities", -5, 70, false, 6, 1, 1, 0, 5, [24, 26, 27], "A long chain of white beaches, reefs and pleasure cities."),
-        new(26, World.Venus, "Lada", "Reef mines", -52, -20, false, 3, 4, 0, 0, 5, [25], "Low islands in the southern sea, with deep shafts beneath the coral."),
+        new(25, World.Venus, "Aphrodite", "Island cities", -5, 70, false, 7, 1, 1, 0, 5, [24, 26, 27], "A long chain of white beaches, reefs and pleasure cities."),
+        new(26, World.Venus, "Lada", "Reef mines", -52, -20, false, 4, 4, 0, 0, 5, [25], "Low islands in the southern sea, with deep shafts beneath the coral."),
         new(27, World.Venus, "Venusian Shipyards", "Orbital shipyards", 0, 0, true, 6, 2, 0, 1, 9, [24, 25, 10, 18, 28], "Hulls hang here in rows, half finished, with their ribs open to the stars."),
 
         new(28, World.Mercury, "Caloris", "Crater cities", 28, -40, false, 7, 2, 1, 1, 8, [27, 29, 30], "Glass towers inside the widest crater on the planet."),
-        new(29, World.Mercury, "Borealis", "Polar plains", 62, 60, false, 4, 3, 0, 0, 5, [28, 30], "Smooth northern plains where the shade lasts long enough to work."),
-        new(30, World.Mercury, "Discovery", "Metal mines", -38, 48, false, 4, 3, 0, 0, 5, [28, 29], "A cliff longer than some countries, cut open for its iron."),
+        new(29, World.Mercury, "Borealis", "Polar plains", 62, 60, false, 5, 3, 0, 0, 5, [28, 30], "Smooth northern plains where the shade lasts long enough to work."),
+        new(30, World.Mercury, "Discovery", "Metal mines", -38, 48, false, 5, 3, 0, 0, 5, [28, 29], "A cliff longer than some countries, cut open for its iron."),
 
         new(31, World.Jupiter, "Ganymede Dockyards", "The great ring", 0, 0, true, 7, 2, 0, 2, 9, [12, 32, 35], "A metal ring around a whole moon. The Rim's fleets are born here."),
         new(32, World.Jupiter, "Ganymede", "Forests and oceans", 0, 0, true, 7, 1, 1, 0, 9, [31, 33, 34, 35], "The largest moon of all, blue and green and glowing with cities."),
@@ -100,7 +100,7 @@ public static class Lore
     {
         MapSize.Mars => [[0, 1], [10, 11], [9, 7], [6, 5]],
         MapSize.Luna => [[0, 1, 2], [10, 11, 8], [9, 7], [17, 16]],
-        MapSize.Core => [[0, 1, 2], [6, 5, 12], [9, 7, 3], [17, 16], [21, 22], [26, 25], [30, 29]],
+        MapSize.Core => [[0, 1, 2], [6, 5, 12], [9, 7], [17, 16], [21, 22], [26, 25], [30, 29]],
         _ => [[0, 1, 2], [6, 5, 12], [9, 7, 3], [17, 16], [21, 22], [26, 25], [30, 29], [33, 34], [37, 38]],
     };
     /// <summary>Where each House comes from, or null when that world is not on this map.</summary>
@@ -109,7 +109,7 @@ public static class Lore
         bool wide = m != MapSize.Mars;
         int[] home = h switch
         {
-            HouseId.Augustus => wide ? [0, 1, 2] : [0, 1], HouseId.Bellona => wide ? [10, 11, 8] : [10, 11], HouseId.Telemanus => m is MapSize.Core or MapSize.System ? [9, 7, 3] : [9, 7],
+            HouseId.Augustus => wide ? [0, 1, 2] : [0, 1], HouseId.Bellona => m == MapSize.System ? [10, 8, 5] : wide ? [10, 11, 8] : [10, 11], HouseId.Telemanus => m == MapSize.System ? [9, 7, 3] : [9, 7],
             // Beyond Luna the Julii run their trade from Venus, which leaves more room on Mars.
             HouseId.Julii => m is MapSize.Core or MapSize.System ? [26, 25] : wide ? [6, 5, 12] : [6, 5], HouseId.Lune => [17, 16], _ => [33, 34],
         };
@@ -123,7 +123,7 @@ public static class Lore
         new(HouseId.Julii, "Julii", "Masters of trade", "Provinces give 25% more credits.", "Few trust you. Everything bought with influence costs 20% more."),
         new(HouseId.Lune, "Lune", "Kin of the Sovereign", "You start with 8 more standing and earn 2 extra influence each turn.", "Losses of standing hurt 25% more."),
         new(HouseId.Telemanus, "Telemanus", "The fox at the door", "Your inner circle starts 12 more loyal, and their loyalty does not wear away. Legions cost 1 fewer credit.", "Too honest to scheme. Your bribes are caught twice as often."),
-        new(HouseId.Raa, "Raa", "First of the Moon Lords", "Your provinces defend 15% better.", "Luna has never trusted the Rim. You start with 8 less standing."),
+        new(HouseId.Raa, "Raa", "First of the Moon Lords", "Your provinces defend 20% better.", "Luna has never trusted the Rim. You start with 8 less standing."),
     ];
     public static HouseInfo Of(HouseId id) => Houses[(int)id];
 
