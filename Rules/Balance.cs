@@ -10,7 +10,7 @@ public static class Balance
     /// <summary>If the Rising holds this many provinces, every House loses.</summary>
     public static int RebelLimit(MatchConfig c) => (int)Math.Round(Provinces(c) * .46);
     public const int MaxWorks = 3;
-    public const double ClaimStanding = 40;
+    public const double ClaimStanding = 35;
 
     /// <summary>Above 1 in short matches and below 1 in long ones: income, unrest and politics all move at this speed.</summary>
     public static double Pace(MatchConfig c) => Math.Clamp(Math.Sqrt(40.0 / c.Turns), .5, 1.6);
@@ -18,9 +18,9 @@ public static class Balance
     public static int ClaimRegions(MatchConfig c)
     {
         double usual = c.Map switch { MapSize.Mars => 40, MapSize.Luna => 60, MapSize.Core => 80, _ => 100 };
-        return (int)Math.Round(Provinces(c) * (c.Seats.Count switch { <= 2 => .54, 3 => .43, 4 => .36, 5 => .31, _ => .28 }) * Math.Clamp(Math.Pow(c.Turns / usual, .22), .8, 1.2));
+        return (int)Math.Round(Provinces(c) * (c.Seats.Count switch { <= 2 => .54, 3 => .43, 4 => .36, 5 => .31, _ => .28 }) * Math.Clamp(Math.Pow(c.Turns / usual, .45), .7, 1.3));
     }
-    public static int ClaimHold(MatchConfig c) => Math.Clamp((int)Math.Round(5 * c.Turns / 40.0), 3, 10);
+    public static int ClaimHold(MatchConfig c) => Math.Clamp((int)Math.Round(c.Turns / 10.0), 3, 8);
 
     public static int Commands(PlayerView v) => Commands(v.Me, v.IsMine(v.Throne), v.Mine.Count());
     public static int Commands(House h, bool throne, int provinces) => 4 + (throne ? 1 : 0) + provinces / 7 - (h.Mood(Color.Copper).Obedience >= Obedience.Striking ? 1 : 0);

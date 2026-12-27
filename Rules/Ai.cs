@@ -22,7 +22,7 @@ sealed class Planner
     readonly RivalView?[] rivals;
     readonly double[] rivalForce;
     readonly List<RegionView> mine;
-    readonly int[] keep, need;
+    readonly int[] keep, need, steps;
     readonly double[] threat;
     readonly double quality, home, aggression, slack;
     readonly int held, wars;
@@ -51,6 +51,11 @@ sealed class Planner
         // Whoever sits on the throne is close to a claim, so they count as larger than they are.
         double Weight(RivalView r) => r.Regions + (v.Regions[v.Throne].Owner == r.Seat ? 1 : 0) + r.Standing / 100;
         if (leader != null && Weight(leader) <= held + (v.IsMine(v.Throne) ? 1 : 0)) leader = null;
+
+        // Steps from every province to the throne, over roads and lanes.
+        steps = new int[v.Regions.Count]; Array.Fill(steps, 99); steps[v.Throne] = 0;
+        var queue = new Queue<int>([v.Throne]);
+        while (queue.TryDequeue(out int i)) foreach (int l in v.Links(i)) if (steps[l] == 99) { steps[l] = steps[i] + 1; queue.Enqueue(l); }
 
         threat = new double[v.Regions.Count]; need = new int[threat.Length]; keep = new int[threat.Length];
         foreach (var r in mine)
@@ -104,8 +109,13 @@ sealed class Planner
         if (gentle) return w + (t.Id == v.Throne ? 14 : 0);
         int toClaim = v.ClaimRegions - held;
         if (t.Id == v.Throne) w += toClaim <= 3 ? 55 : 28;
-        else if (toClaim is > 0 and <= 4) w += v.IsMine(v.Throne) ? 30 : 10;
-        else if (toClaim < -2) w -= 10;
+        else if (v.IsMine(v.Throne)) w += toClaim is > 0 and <= 5 ? 30 : toClaim < -2 ? -10 : 0;
+        else
+        {
+            // Every step toward the throne counts, and counts double once there is enough land for a claim.
+            w += Math.Max(0, 20 - 5 * steps[t.Id]) * (toClaim <= 2 ? 2 : 1);
+            if (toClaim < 0) w -= 10;
+        }
         // The last provinces of a world bring its bonus with them.
         int missing = v.On(info.World).Count(r => r.Owner != v.Seat), size = v.On(info.World).Count();
         if (size <= 6 ? missing <= 2 : missing <= 3) w += missing == 1 ? 24 : 12;
@@ -143,7 +153,7 @@ sealed class Planner
         People(); War(); Land(); Court(); Laws(); Diplomacy();
 
         // Fuel worth keeping for the fleets. The rest is worth more as credits.
-        double fuel = gentle ? 25 : v.Worlds.Count() > 1 ? 45 : 32;
+        double fuel = gentle ? 25 : v.Worlds.Count() == 1 ? 32 : held >= v.ClaimRegions - 2 && !v.IsMine(v.Throne) ? 75 : 45;
         if (me.Helium > fuel + 5) Try(new Order(OrderKind.Sell) { Amount = (int)Math.Min(Checker.MaxSale, me.Helium - fuel) });
 
         double savings = Savings();
