@@ -684,8 +684,15 @@ def rays(g, items, seed=0):
 def polyline(g, pts, warp=None):
     """(distance in degrees to a polyline of (lat, lon, value), interpolated value)."""
     X, Y, Z = warp if warp is not None else (g.X, g.Y, g.Z)
-    v = vec([p[0] for p in pts], [p[1] for p in pts]).T.astype(F32)
-    val = np.array([p[2] if len(p) > 2 else 1.0 for p in pts], F32)
+    v = vec([p[0] for p in pts], [p[1] for p in pts]).T
+    val = [p[2] if len(p) > 2 else 1.0 for p in pts]
+    fv, fval = [v[0]], [val[0]]
+    for a in range(len(v) - 1):                  # long legs follow the curve of the globe
+        k = int(np.linalg.norm(v[a + 1] - v[a]) / (3 * D2R)) + 1
+        for t in np.arange(1, k + 1) / k:
+            q = lerp(v[a], v[a + 1], t)
+            fv.append(q / np.linalg.norm(q)); fval.append(lerp(val[a], val[a + 1], t))
+    v, val = np.array(fv, F32), np.array(fval, F32)
     return _poly(X, Y, Z, v, val)
 
 
@@ -965,7 +972,7 @@ def mars(W):
     for p in seeds_of("mars"):
         near = np.maximum(near, 1 - smooth(2, 11, g.dist(p["Lat"], p["Lon"], w) + 4 * a2))
     temp = 1 - smooth(48, 66, np.abs(g.LAT) + 5 * a2)
-    wet = 1.5 * seam + 1.5 * seaw + 0.9 * rw * (0.3 + low) + 0.6 * x["can"] * low + 0.30 * near - 0.17
+    wet = 1.5 * seam + 1.8 * seaw + 0.9 * rw * (0.3 + low) + 0.6 * x["can"] * low + 0.34 * near + 0.16 * smooth(8, 30, g.LAT) * low - 0.14
     wet = wet * (0.25 + low) * temp + 0.42 * a2 * smooth(0, .25, wet) + 0.10 * fine
     wet -= 0.25 * smooth(.06, .3, slope)
     g1 = smooth(0.10, 0.62, wet) * land
@@ -1033,6 +1040,7 @@ def earth_land(w=8192):
         for off in (-360, 0, 360):
             if c[:, 0].max() + off > -180 and c[:, 0].min() + off < 180:
                 dr.polygon([((x + off + 180) / 360 * w - 0.5, (90 - y) / 360 * w - 0.5) for x, y in c], fill=v)
+    lk = np.random.default_rng(8)
     # the great lakes and other inland water, which a land outline does not carry
     for pts, r in ((((46.8, -91), (47.6, -87.5), (46.8, -85)), .75), (((45.6, -87), (42.2, -87)), .75), (((45.8, -83.5), (43.6, -82)), .8),
                    (((41.6, -83), (42.7, -79.4)), .42), (((43.4, -79), (43.8, -76.6)), .38), (((52.2, -97.5), (50.8, -96.8)), .4),
@@ -1040,13 +1048,20 @@ def earth_land(w=8192):
                    (((-9.8, 34.2), (-14, 34.9)), .28), (((51.6, 104), (53.2, 107.6), (55.6, 109.6)), .28), (((60.6, 31.2), (61.2, 31.8)), .75), (((46.6, 74.5), (46.4, 78.5)), .22),
                    (((13.2, 14.2),(13.0, 14.4)), .35), (((-15.6, -69.8), (-16.2, -69)), .3), (((45.2, 59.2), (44.8, 59.4)), .7), (((61.8, 35.2), (61.4, 35.8)), .5), (((42.4, 77.2), (42.4, 77.6)), .25)):
         for a, b in zip(pts, pts[1:]):
-            for u in np.linspace(0, 1, 60):
+            for u in np.linspace(0, 1, 24):
                 la, lo = lerp(a[0], b[0], u), lerp(a[1], b[1], u)
                 q = r * (0.72 + 0.28 * math.sin(u * 9 + la) + 0.2 * math.sin(u * 23 + lo)) * (0.45 + 0.55 * math.sin(math.pi * min(1, max(0, u * .9 + .05))) if len(pts) == 2 else 1)
                 rx = q / math.cos(la * D2R)
                 x, y = (lo + 180) / 360 * w, (90 - la) / 360 * w
                 k = w / 360
-                dr.ellipse([x - rx * k, y - q * k, x + rx * k, y + q * k], fill=0)
+                for _ in range(4):                        # ragged shores
+                    ox, oy, s = lk.normal() * .34, lk.normal() * .34, lk.uniform(.45, .8)
+                    dr.ellipse([x + (ox - s) * rx * k, y + (oy - s) * q * k, x + (ox + s) * rx * k, y + (oy + s) * q * k], fill=0)
+    # the Yucatan shelf, raised above the sea: the seat of The Americas stands on it
+    for _ in range(26):
+        la, lo, r = lk.normal(21.75, .30), lk.normal(-88.2, .55), lk.uniform(.45, .85)
+        x, y, k = (lo + 180) / 360 * w, (90 - la) / 360 * w, w / 360
+        dr.ellipse([x - r * k, y - r * k * .8, x + r * k, y + r * k * .8], fill=255)
     return np.asarray(im, F32) / 255
 
 
@@ -1131,7 +1146,7 @@ def earth_macro(g):
         mt = np.maximum(mt, b)
     h += mt * (0.30 + 1.15 * rg) * smooth(-0.1, 1.0, inl)
     # Greenland and Antarctica are ice domes
-    ice = np.maximum(smooth(59, 63, g.LAT) * (g.LON > -58) * (g.LON < -20) * (1 - smooth(82.6, 84.5, g.LAT)) * smooth(-74, -62, g.LON + 0.0 * n1) * (1 - ((g.LON < -44) & (g.LAT > 75.5 + (g.LON + 60) * -.02) & (g.LON < -61))),
+    ice = np.maximum(smooth(59, 63, g.LAT) * (g.LON > -58) * (g.LON < -20) * (1 - smooth(82.6, 84.5, g.LAT)),
                      smooth(-61, -64, g.LAT))
     ice = ice * smooth(5, 7, g.dist(65, -18))
     h = lerp(h, 0.05 + 0.32 * (1 - np.exp(-inl / 4)) + 0.35 * mt * rg, ice * (inl > 0))
@@ -1179,7 +1194,7 @@ def earth(W):
                         (34, 5, 2.4, 10, -.3), (38, 34, 2.6, 5, -.3), (52, 60, 5, 10, -.25), (72, -90, 12, 40, -.2), (16.5, 77, 5, 3, -.3)))
     wet = blobs(g, wj, ((-4, -62, 9, 11, .55), (6, -73, 6, 5, .3), (1, 20, 6, 10, .5), (7, -9, 3, 6, .4), (1, 113, 8, 12, .5), (-5, 141, 5, 7, .5), (24, 95, 5, 5, .55), (14, 104, 7, 6, .4), (27, 113, 6, 8, .55), (36, 137, 6, 5, .5),
                         (34, -84, 6, 8, .65), (45, -74, 6, 9, .4), (50, -124, 9, 3.4, .5), (52, 5, 8, 12, .3), (-27, -51, 6, 6, .5), (-20, -47, 6, 6, .2), (-44, -73, 8, 1.6, .7), (-42, 171, 6, 4, .6), (-34, 151, 6, 2.6, .5), (-16, 146, 5, 1.6, .4),
-                        (-18, 48.6, 7, 1.6, .5), (43, 42, 2, 5, .3), (22, 88, 4, 5, .3), (12, 75.4, 6, 1.2, .5), (22, 81, 5, 5, .45), (13, 79, 5, 3, .25), (26, 84, 2.5, 8, .4), (29, 77, 3, 4, .45), (31, 73, 3, 3, .5), (17, -90, 4, 5, .5), (10, -84, 3, 3, .4), (9, 38, 3, 3, .5), (56, 100, 7, 30, .15), (-30, 30, 4, 2.4, .3)))
+                        (-18, 48.6, 7, 1.6, .5), (43, 42, 2, 5, .3), (22, 88, 4, 5, .3), (12, 75.4, 6, 1.2, .5), (20, -76, 4, 8, .55), (15, 122, 5, 4, .6), (23.5, 121, 2.4, 2, .7), (20, 110, 3, 3, .5), (32, 131, 3, 3, .3), (22, 81, 5, 5, .45), (13, 79, 5, 3, .25), (26, 84, 2.5, 8, .4), (29, 77, 3, 4, .45), (31, 73, 3, 3, .5), (17, -90, 4, 5, .5), (10, -84, 3, 3, .4), (9, 38, 3, 3, .5), (56, 100, 7, 30, .15), (-30, 30, 4, 2.4, .3)))
     mo = 0.42 + belt + dry + wet + 0.24 * n1 + 0.26 * n2 + 0.10 * fine + 0.10 * np.exp(-np.maximum(x["sd"], 0) / 1.5)
     river = np.clip(np.log10(np.maximum(A, 1e-3) / 0.8) / 1.7, 0, 1) * land
     rw = np.clip(g.blur(river.astype(F32), 0.12) * 1.6, 0, 1)
@@ -1348,7 +1363,6 @@ def jupiter(W):
         lat = (90 - (np.arange(rows.start * sub, rows.stop * sub) + .5) / (g.H * sub) * 180).astype(F32)
         la0 = np.repeat(lat[:, None], g.W, 1)
         lo0 = np.repeat(g.lon[None], len(lat), 0)
-        # long slow waves, so that no band edge is ruler straight
         L1, O1 = _trace(la0, lo0, U, V, F32(.0045), 130)
         L2, O2 = _trace(la0, lo0, U[::-1].copy() * F32(.8), V[::-1].copy() * F32(1.25), F32(.0032), 60)
 
@@ -1359,7 +1373,7 @@ def jupiter(W):
         def n(p, fr, octs, sd, gain=.5, sy=3.0):
             return _fbm(p[0], p[1] * F32(sy), p[2], F32(fr), octs, F32(gain), F32(2), sd, 0)
         a1 = n(A, 3.0, 4, 920); a2 = n(A, 9, 3, 921, .6); b1 = n(B, 8, 4, 922, .6); b2 = n(B, 26, 3, 923, .6)
-        # the source latitude carries the band pattern
+        # the source latitude carries the band pattern; a long slow wave keeps the edges from being ruler straight
         s = L1 * F32(.70) + L2 * F32(.30) + 2.2 * a1 + 1.1 * b1 + 1.3 * n(Z, 2.6, 2, 933, .5, .6)
         stops = [(-90, (104, 98, 104)), (-74, (120, 112, 112)), (-69, (146, 134, 126)), (-65, (118, 106, 104)), (-60, (160, 144, 130)), (-56, (134, 114, 102)), (-52, (182, 164, 144)), (-48, (142, 116, 100)), (-45, (190, 168, 144)), (-42, (140, 110, 92)), (-39, (196, 176, 152)), (-35.5, (164, 132, 108)), (-31, (150, 112, 86)),
                  (-28, (214, 194, 166)), (-24, (238, 226, 204)), (-21, (226, 200, 166)), (-19, (160, 98, 66)), (-16, (136, 78, 52)), (-12, (176, 118, 82)), (-9.5, (140, 84, 58)), (-7, (206, 168, 128)), (-4, (240, 228, 204)), (0, (232, 212, 178)), (4, (240, 228, 206)),
@@ -1406,7 +1420,7 @@ def jupiter(W):
         return img.reshape(-1, sub, g.W, 3).mean(1)
     out = np.concatenate([paint(slice(k, k + 256), 2) for k in range(0, g.H, 256)])
     # keep the poles free of the stretched trace
-    save_webp("jupiter_albedo.webp", out, 90)
+    save_webp("jupiter_albedo.webp", out, 92)
 
 
 def saturn(W):
@@ -1554,8 +1568,8 @@ def clouds(world, W):
         st = n(A, 2.2, 6, sd + 47, .56, 3.2)
         thin = n(B, 5, 6, sd + 48, .60, 3.4)
         x = cover + .62 * st + .20 * n(A, 8, 5, sd + 49, .6, 2.4) + .10 * det
-        c = smooth(-.12, .80, x) ** 1.1 * (.86 + .25 * det)
-        c = 1 - (1 - np.clip(c, 0, 1)) * (1 - .42 * smooth(-.30, .75, thin + .4 * st))
+        c = smooth(.0, .95, x) ** 1.15 * (.86 + .25 * det)
+        c = 1 - (1 - np.clip(c, 0, 1)) * (1 - .30 * smooth(-.15, .85, thin + .4 * st))
         c = np.clip(c, 0, 1) * .95
     elif world == "mars":
         cover = -.20 + .22 * np.exp(-((al - 58) / 12) ** 2) + .16 * np.exp(-(g.dist(18, -128) / 11) ** 2) + .14 * np.exp(-(g.dist(-1, -112) / 12) ** 2) + .10 * smooth(130, 170, np.abs(g.LON))
@@ -1567,7 +1581,7 @@ def clouds(world, W):
         c = np.clip(smooth(-.06, .75, x) * (.85 + .5 * det), 0, 1) * .55
         c = 1 - (1 - c) * (1 - .28 * smooth(-.05, .95, n(A, 5, 7, sd + 46, .62, 2.4)))
     img = np.repeat(np.clip(c, 0, 1)[..., None] * 255, 3, 2)
-    save_webp(f"{world}_clouds.webp", img, 88)
+    save_webp(f"{world}_clouds.webp", img, 92)
 
 
 # ---------------------------------------------------------------- stars
@@ -1597,7 +1611,7 @@ def stars(W):
     img += (red * 46)[..., None] * np.array((1.0, .42, .40), F32)
     # unresolved star dust in the band
     grain = rng.random((g.H, g.W), F32)
-    img += (np.clip(band, 0, 2) * 34 * np.clip(grain - .86, 0, 1) / .14 * (np.minimum(1, g.cos[:, None] * 1.0 + rng.random((g.H, g.W), F32) * 0) ** .5))[..., None]
+    img += (np.clip(band, 0, 2) * 34 * np.clip(grain - .86, 0, 1) / .14 * np.sqrt(g.cos)[:, None])[..., None]
     # catalogue stars, brighter ones rarer; more of them near the band
     N = int(52000 * (W / 4096) ** 1)
     v = rng.normal(size=(N * 2, 3)); v /= np.linalg.norm(v, axis=1)[:, None]
@@ -1613,7 +1627,7 @@ def stars(W):
     _stars(img, ((90 - lat) / 180 * g.H - .5), ((lo + 180) / 360 * g.W - .5), flux, cols, np.maximum(np.cos(lat * D2R), .01), W / 4096)
     x = np.maximum(img, 0)
     x = np.where(x < 160, x, 160 + 95 * (1 - np.exp(-(x - 160) / 95)))            # soft shoulder keeps colour in bright cores
-    save_webp("stars.webp", x, 93)
+    save_webp("stars.webp", x, 95)
 
 
 @njit(cache=True, fastmath=True)
@@ -1760,7 +1774,7 @@ def lights_for(world, r, n, seed, big_r=1.6, coast=1.0, river=.6, seat=14, base=
 
 # ---------------------------------------------------------------- Luna
 
-def city_grid(g, lat, lon, radius, seed, cell=3.2, wob=0.35):
+def city_grid(g, lat, lon, radius, seed, cell=2.5, wob=0.35):
     """Street plan around a city: (density 0..1, street lines 0..1, block tone 0..1, tall 0..1).
 
     Works on a tangent plane; districts are Voronoi cells that each have their own
@@ -1775,7 +1789,7 @@ def city_grid(g, lat, lon, radius, seed, cell=3.2, wob=0.35):
     sprawl = g.fbm(5, 20, 0.6, seed=seed) * wob * 2 + g.fbm(18, 20, 0.62, seed=seed + 1) * wob
     q = d / radius + sprawl
     dens = 1 - smooth(0.35, 1.0, q)
-    street, tone, tall = _streets(x, y, F32(360 / g.W), F32(cell), F32(radius), seed)
+    street, tone, tall = _streets(x, y, F32(360 / g.W), F32(cell * max(1, g.W / 2048)), F32(radius), seed)
     m = d < radius * 1.8
     return dens * m, street * m, tone * m, tall * m
 
@@ -1812,7 +1826,7 @@ def _streets(X, Y, px, cell, radius, seed):
                 c2 = c * (1.0 + 0.6 * (((hid >> 13) & 255) / 255.0))
                 fu = u / c - math.floor(u / c); fv = v / c2 - math.floor(v / c2)
                 du = min(fu, 1 - fu) * c; dv = min(fv, 1 - fv) * c2
-                w = px * (0.95 if lev == 0 else 0.62)
+                w = px * (1.25 if lev == 0 else 0.80)
                 l = max(0.0, 1 - min(du, dv) / w)
                 best = max(best, l * (1.0 if lev == 0 else 0.55))
                 if lev == 1:
@@ -1913,8 +1927,8 @@ def luna(W):
         m = np.clip(dens * 1.25 * gain + .15 * core, 0, 1) * land
         breakup = smooth(-.35, .15, f(14, 20, .6, seed=6500 + sd) + 1.1 * core + .5 * (dens - .5))
         m = m * breakup
-        steel = ramp(tone * .75 + .25 * core + .25 * tall, [(0, (70, 76, 86)), (.45, (108, 114, 124)), (.8, (150, 154, 160)), (1.1, (206, 204, 196))])
-        steel = mix(steel, (190, 164, 118), tall * core * .7)                       # gilded towers
+        steel = ramp(tone * .75 + .25 * core + .25 * tall, [(0, (54, 60, 72)), (.45, (86, 94, 108)), (.8, (128, 134, 144)), (1.1, (198, 196, 188))])
+        steel = mix(steel, (204, 170, 112), tall * core * .8)                       # gilded towers
         steel = mix(steel, (38, 42, 52), st * .50)
         img = mix(img, steel, m * .93)
         metal = np.maximum(metal, m)
@@ -1936,9 +1950,9 @@ def luna(W):
 # ---------------------------------------------------------------- moons
 
 def moon_out(name, g, img, h, strength):
-    save_webp(f"{name}_albedo.webp", img, 88)
+    save_webp(f"{name}_albedo.webp", img, 91)
     q = Grid(g.W // 2)
-    save_webp(f"{name}_normal.webp", normals(q, shrink(h.astype(F32), q.W), strength), 91)
+    save_webp(f"{name}_normal.webp", normals(q, shrink(h.astype(F32), q.W), strength), 93)
 
 
 def moon_base(g, seed, relief=.16, ncr=9000, rmin=.35, rmax=14, slope=1.85, depth=.10, age=(0, .85), nbig=260):
@@ -1959,7 +1973,7 @@ def phobos(W):
     h, n1, n2, fine, fr, fl = moon_base(g, 2000, .30, 7000, .4, 9, 1.8, .13)
     d = g.dist(4, -46, g.warp(.03, 4, 5, 2010)); q = d / 21
     bowl = 1 - np.clip((q - .30) / .70, 0, 1) ** 1.7
-    h = lerp(h, h * .35 - 1.7 + .12 * n2, bowl) + .52 * np.exp(-(np.maximum(q - 1.02, 0) / .22) ** 1.2) * smooth(.9, 1.02, q) * (.8 + .8 * n2)
+    h = lerp(h, h * .35 - 3.6 + .16 * n2, bowl) + 1.1 * np.exp(-(np.maximum(q - 1.02, 0) / .26) ** 1.2) * smooth(.9, 1.02, q) * (.8 + .8 * n2)
     # grooves fanning out from Stickney
     f0 = vec(4, -46); e0 = np.array([math.cos(-46 * D2R), 0, -math.sin(-46 * D2R)]); m0 = np.cross(f0, e0)
     ax = g.X * e0[0] + g.Z * e0[2]; ay = g.X * m0[0] + g.Y * m0[1] + g.Z * m0[2]
@@ -1968,13 +1982,19 @@ def phobos(W):
     cv = cavs(g, h, .8)
     img = ramp(.5 + .45 * n1 + .25 * n2 + .14 * fine, [(0, (62, 53, 47)), (.4, (96, 84, 74)), (.7, (128, 113, 99)), (1.1, (166, 150, 134))])
     img = mix(img, (112, 118, 130), .40 * smooth(.0, .4, n1 + .4 * n2) * np.exp(-(g.dist(10, -20) / 34) ** 2))
-    img *= (1 + .20 * cv - .14 * gr - .20 * bowl * smooth(.2, .8, q))[..., None]
+    img *= (1 + .20 * cv - .14 * gr - .16 * bowl)[..., None]
     img = mix(img, (182, 170, 156), .35 * smooth(.6, 1, fr) * smooth(.0, .5, fine + .3))
+    # pale streaks run down the walls of Stickney
+    wall = smooth(.42, .7, q) * (1 - smooth(.98, 1.08, q))
+    az = np.arctan2(ay, ax)
+    st_ = g.fbm(7, 5, .6, seed=2015, warp=(np.cos(az).astype(F32), np.sin(az).astype(F32), (q * .16).astype(F32)))
+    img = mix(img, (176, 168, 162), wall * smooth(-.05, .45, st_) * .55); img = mix(img, (58, 50, 46), wall * smooth(.05, .5, -st_) * .45)
+    img = mix(img, (150, 140, 130), .5 * np.exp(-((q - 1.04) / .07) ** 2) * smooth(-.3, .4, n2))
     # docks: seams of metal with lit bays, along great circles and round Stickney
     seam = np.zeros_like(h); lamp = np.zeros_like(h)
     for pts in (((-12, -28), (-6, -2), (0, 24), (6, 52), (2, 82)), ((22, -30), (30, 0), (26, 34), (14, 60)), ((-6, -2), (-26, 8), (-44, 20)), ((0, 24), (30, 0)), ((2, 82), (-6, 118), (4, 150), (0, 178)), ((4, -68), (0, -100), (-8, -140), (0, -178))):
         D, _ = polyline(g, pts, g.warp(.010, 6, 3, 2020))
-        seam = np.maximum(seam, 1 - smooth(.35, .75, D)); lamp = np.maximum(lamp, (1 - smooth(.08, .20, np.abs(D - .30))))
+        seam = np.maximum(seam, 1 - smooth(.55, .95, D)); lamp = np.maximum(lamp, (1 - smooth(.10, .26, np.abs(D - .42))))
     arc = smooth(-.15, .25, g.fbm(1.6, 3, .5, seed=2021))                # broken gantries along the rim
     seam = np.maximum(seam, (1 - smooth(.25, .6, np.abs(d - 21.6))) * arc * .8); lamp = np.maximum(lamp, (1 - smooth(.08, .20, np.abs(np.abs(d - 21.6) - .3))) * arc)
     for a, o, r, s in ((4, -46, 9, 1), (0, 24, 6, 2), (2, 82, 5, 3), (26, 34, 4, 4), (-44, 20, 4, 5), (-8, -140, 5, 6)):
@@ -1982,7 +2002,7 @@ def phobos(W):
         m = dens * smooth(-.3, .1, n2 + .4)
         img = mix(img, mix(ramp(tone, [(0, (66, 70, 78)), (.6, (120, 124, 130)), (1, (172, 172, 170))]), (34, 36, 42), st * .55), m * .92)
         lamp = np.maximum(lamp, m * smooth(.86, .95, tone) * .9)
-    img = mix(img, ramp(.5 + fine, [(0, (84, 88, 96)), (1, (142, 146, 152))]), seam * .9)
+    img = mix(img, ramp(.5 + fine, [(0, (50, 57, 70)), (1, (104, 114, 130))]), seam * .92)
     bays = (np.random.default_rng(5).random(h.shape) > .72)
     img = mix(img, (255, 214, 150), np.clip(lamp * bays, 0, 1) * .85)
     moon_out("phobos", g, img, h * (1 - .4 * seam) + .012 * seam, 46)
@@ -2223,6 +2243,9 @@ def ganymede(W):
 
 # ---------------------------------------------------------------- Venus
 
+VENUS_LEVEL = -0.215         # raises or lowers the land: about 38 percent of the planet
+
+
 def venus_macro(g):
     w = g.warp(0.22, 1.4, 8, 701, 0.55)
     n1 = g.fbm(1.5, 20, 0.53, seed=702, warp=w)
@@ -2233,7 +2256,7 @@ def venus_macro(g):
     fold2 = 1 - np.abs(g.fbm(3.1, 20, 0.45, seed=706, warp=g.warp(0.22, 2.2, 6, 707, .5))) * 2.6
     # (the crest rises and sinks along its length, so that chains break into islands)
     chain = np.maximum(smooth(.25, .95, fold) * smooth(-.30, .25, g.fbm(3.4, 5, .55, seed=716)), .85 * smooth(.35, .95, fold2) * smooth(-.12, .35, g.fbm(4.2, 5, .55, seed=717)))
-    h = -0.42 + 0.50 * chain + 0.24 * n1 + 0.14 * n2
+    h = VENUS_LEVEL + 0.50 * chain + 0.24 * n1 + 0.14 * n2
     for a, o, r, k in ((60, -8, 17, .62), (66, 26, 12, .42), (52, -38, 9, .34), (-6, 66, 13, .55), (-9, 92, 12, .5), (-4, 118, 9, .36), (-2, 45, 8, .36), (-54, -22, 14, .55), (-62, 14, 10, .42), (-46, -50, 9, .38),
                        (24, -78, 9, .30), (-22, 158, 9, .28), (30, 150, 8, .28), (-30, 10, 6, .26), (10, -140, 9, .26), (-55, 120, 9, .3), (62, 110, 9, .3), (-24, -100, 8, .26)):
         h += k * np.exp(-(g.dist(a, o, w) / r) ** 2)
@@ -2246,12 +2269,12 @@ def venus_macro(g):
         mt = np.maximum(mt, z * np.exp(-(D / V) ** 2))
     h += mt * (.25 + 1.0 * rg) + 0.12 * (rg - .35) * smooth(-.1, .3, h)
     for p in seeds_of("venus"):
-        h = lerp(h, np.maximum(h, 0.10 + .05 * n2), 1 - smooth(4, 10, g.dist(p["Lat"], p["Lon"], w)))
+        h = lerp(h, np.maximum(h, 0.10 + .05 * n2), 1 - smooth(4, 10, g.dist(p["Lat"], p["Lon"]) + 6 * n2))
     h = np.where(h > 0, h * .85, h)
     # atolls: drowned crater rims in the shallows
     rng = np.random.default_rng(70)
     s = sampler(g, ((h < -0.10) & (h > -0.45)).astype(F32))
-    C = crater_list(rng, 1500, 0.45, 2.6, 1.8, 0.055, lambda v, r: s(v), (0.0, 0.5), 9)
+    C = crater_list(rng, 620, 0.40, 2.2, 1.9, 0.055, lambda v, r: s(v), (0.0, 0.5), 9)
     C[:, 5] = 0.30 * (1 - .5 * C[:, 6]); C[:, 4] = 0.03
     h, _, _ = stamp(g, h.astype(F32), C[C[:, 3] / D2R > 540 / g.W], 71)
     K = 0.012 + 0.05 * mt + 0.02 * smooth(0, .3, n1)
@@ -2278,7 +2301,7 @@ def venus(W):
     img = mix(img, (246, 236, 208), np.clip(beach * 1.05, 0, 1) * .92)
     img = mix(img, (40, 128, 130), smooth(.45, .8, river) * .7 * (1 - smooth(.25, .5, h)))
     d = -np.minimum(h, 0) + .035 * n2 * smooth(0, .10, -h) + .02 * fine * smooth(0, .08, -h)
-    sea = ramp(np.maximum(d, 0), [(0, (170, 216, 198)), (.014, (112, 192, 184)), (.045, (56, 154, 164)), (.11, (28, 120, 146)), (.28, (16, 92, 126)), (.55, (10, 62, 98)), (.9, (8, 46, 80))])
+    sea = ramp(np.maximum(d, 0), [(0, (170, 216, 198)), (.014, (112, 192, 184)), (.045, (56, 154, 164)), (.11, (30, 128, 146)), (.28, (20, 104, 130)), (.55, (14, 76, 108)), (.9, (10, 56, 90))])
     reef = smooth(.12, .5, f(26, 5, .62, seed=720) + .5 * n2) * smooth(.004, .02, d) * (1 - smooth(.05, .13, d))
     sea = mix(sea, (94, 150, 128), reef * .5)
     sea = mix(sea, (206, 232, 208), smooth(.3, .6, f(14, 6, .6, seed=721, warp=g.warp(.05, 6, 4, 722))) * (1 - smooth(.03, .10, d)) * .5)
@@ -2342,7 +2365,7 @@ def mercury(W):
     img = mix(img, ramp(.5 + n2 + .3 * fine, [(0, (78, 60, 50)), (1, (124, 98, 78))]), plains * .75)                 # warm dark plains
     lrm = smooth(.12, .42, f(2.8, 20, .6, seed=808, warp=w) + .15 * n2)
     img = mix(img, ramp(.5 + n2, [(0, (62, 66, 76)), (1, (108, 112, 122))]), lrm * .62 * (1 - inside))                 # blue-grey metal rich ground
-    img = mix(img, ramp(.5 + .8 * n2 + .4 * fine, [(0, (128, 100, 78)), (1, (186, 154, 120))]), (1 - smooth(.70, 1.02, q + .12 * n2)) * (.62 + .3 * n1))          # Caloris floor
+    img = mix(img, ramp(.5 + .8 * n2 + .4 * fine, [(0, (112, 90, 74)), (1, (178, 150, 120))]), np.clip((1 - smooth(.62, 1.06, q + .22 * n2)) * (.58 + .9 * n1), 0, .85))          # Caloris floor
     img = mix(img, (74, 66, 62), .55 * smooth(.98, 1.1, q) * (1 - smooth(1.25, 1.75, q + .3 * n2)))
     for a, o, r in ((22, -52, 2.2), (30, -28, 1.6), (18, -36, 1.4), (-22, 96, 2), (51, 40, 1.8), (-44, 66, 1.8)):    # pyroclastic halos
         img = mix(img, (206, 150, 92), .6 * np.exp(-(g.dist(a, o, w) / r) ** 2))
@@ -2356,8 +2379,8 @@ def mercury(W):
         dens, st, tone, tall = city_grid(g, a, o, r, 8400 + sd * 13)
         core = np.exp(-(g.dist(a, o) / (r * .42)) ** 2)
         m = np.clip(dens * 1.2 * gain + .2 * core, 0, 1) * smooth(-.3, .2, f(15, 20, .6, seed=8500 + sd) + core)
-        steel = ramp(tone * .8 + .2 * core + .35 * tall, [(0, (70, 74, 82)), (.4, (112, 112, 116)), (.75, (156, 156, 158)), (1.1, (226, 232, 236))])
-        steel = mix(steel, (150, 204, 214), smooth(.6, 1, tone) * .55); steel = mix(steel, (222, 178, 112), tall * .6); steel = mix(steel, (36, 36, 42), st * .5)
+        steel = ramp(tone * .8 + .2 * core + .35 * tall, [(0, (66, 70, 78)), (.4, (98, 100, 106)), (.75, (134, 136, 140)), (1.15, (206, 212, 216))])
+        steel = mix(steel, (150, 204, 214), smooth(.6, 1, tone) * .40); steel = mix(steel, (222, 178, 112), tall * .6); steel = mix(steel, (36, 36, 42), st * .5)
         img = mix(img, steel, m * .92)
         metal = np.maximum(metal, m)
         lights = np.maximum(lights, np.clip(m * (.18 + .85 * st + .5 * tone ** 3 + .5 * tall) * (.45 + .75 * core), 0, 1))
@@ -2373,8 +2396,8 @@ def mercury(W):
     return r
 def finish(world, r, helpers=(), warp_seed=0, amp=1.0):
     g = r["g"]
-    save_webp(f"{world}_albedo.webp", r["img"], 88)
-    save_webp(f"{world}_normal.webp", r["normal"], 90)
+    save_webp(f"{world}_albedo.webp", r["img"], 94)
+    save_webp(f"{world}_normal.webp", r["normal"], 95)
     idx, d, ps = provinces(g, world, helpers, warp_seed, amp)
     lights = r.get("lights")
     if lights is None:
