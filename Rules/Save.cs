@@ -9,7 +9,7 @@ public static class Save
     public static GameState Read(string json)
     {
         var s = JsonSerializer.Deserialize<GameState>(json, Options) ?? throw new InvalidDataException("Empty save.");
-        if (s.Version != 1 || s.Regions.Count != Lore.Regions.Length || s.Houses.Count != s.Config.Seats.Count) throw new InvalidDataException("This save does not fit this version of the game.");
+        if (s.Version != GameState.CurrentVersion || s.Regions.Count != Lore.Count(s.Config.Map) || s.Houses.Count != s.Config.Seats.Count) throw new InvalidDataException("This save does not fit this version of the game.");
         return s;
     }
     // Orders travel in this form too, once there is a network to send them over.

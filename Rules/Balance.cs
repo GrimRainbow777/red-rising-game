@@ -6,17 +6,19 @@ public readonly record struct Income(double Credits, double Helium, double Influ
 /// <summary>Every tunable number and formula that the screen also needs to show.</summary>
 public static class Balance
 {
-    public const int RebelLimit = 6;
+    static int Provinces(MatchConfig c) => Lore.Count(c.Map);
+    /// <summary>If the Rising holds this many provinces, every House loses.</summary>
+    public static int RebelLimit(MatchConfig c) => (int)Math.Round(Provinces(c) * .46);
     public const int MaxWorks = 3;
     public const double ClaimStanding = 45;
 
     /// <summary>Above 1 in short matches and below 1 in long ones: income, unrest and politics all move at this speed.</summary>
     public static double Pace(MatchConfig c) => Math.Clamp(Math.Sqrt(40.0 / c.Turns), .5, 1.6);
-    public static int ClaimRegions(MatchConfig c) => c.Seats.Count <= 2 ? 7 : c.Seats.Count == 3 ? 6 : 5;
+    public static int ClaimRegions(MatchConfig c) => (int)Math.Round(Provinces(c) * (c.Seats.Count switch { <= 2 => .54, 3 => .46, 4 => .38, 5 => .33, _ => .29 }));
     public static int ClaimHold(MatchConfig c) => Math.Clamp((int)Math.Round(5 * c.Turns / 40.0), 3, 10);
 
-    public static int Commands(PlayerView v) => Commands(v.Me, v.IsMine(Lore.Agea));
-    public static int Commands(House h, bool agea) => 4 + (agea ? 1 : 0) - (h.Mood(Color.Copper).Obedience >= Obedience.Striking ? 1 : 0);
+    public static int Commands(PlayerView v) => Commands(v.Me, v.IsMine(v.Throne), v.Mine.Count());
+    public static int Commands(House h, bool throne, int provinces) => 4 + (throne ? 1 : 0) + provinces / 7 - (h.Mood(Color.Copper).Obedience >= Obedience.Striking ? 1 : 0);
 
     public static Price PriceOf(House me, Order o)
     {
@@ -26,9 +28,10 @@ public static class Balance
         {
             OrderKind.Favor => new(1, 12),
             OrderKind.Intimidate => new(1),
-            OrderKind.Recruit => new(1, o.Amount * (me.Has("pension") ? 7 : 9), o.Amount * 3),
-            OrderKind.March => new(1),
-            OrderKind.IronRain => new(1, 10, R((12 + 2 * o.Amount) * (me.Has("sect") ? .67 : 1))),
+            OrderKind.Recruit => new(1, o.Amount * ((me.Has("pension") ? 7 : 9) - (me.Worlds.Contains(World.Mercury) ? 2 : 0)), o.Amount * 3),
+            // Between worlds, legions travel by ship and burn helium-3.
+            OrderKind.March => new(1, 0, Lore.Crosses(o.From, o.Region) ? o.Amount : 0),
+            OrderKind.IronRain => new(1, 10, R((12 + 2 * o.Amount) * (me.Has("sect") ? .67 : 1) * (me.Worlds.Contains(World.Venus) ? .5 : 1) * (Lore.Crosses(o.From, o.Region) ? 1.5 : 1))),
             OrderKind.Build => new(1, 20, 6),
             OrderKind.Informants => new(1, 0, 0, R(6 * inf * (me.Has("census") ? .5 : 1))),
             OrderKind.Crackdown => new(1, 5),
@@ -52,13 +55,15 @@ public static class Balance
         (1 + .05 * ((h.Holder(Office.Praetor)?.Command ?? 3) - 5))
         * (.7 + .3 * h.Mood(Color.Gold).Output) * (.7 + .3 * h.Mood(Color.Gray).Output)
         * (h.Holder(Office.Praetor)?.Trait == Trait.Ruthless ? 1.08 : 1)
-        * (h.Id == HouseId.Bellona ? 1.08 : 1) * (h.Has("merit") ? 1.1 : 1);
+        * (h.Id == HouseId.Bellona ? 1.08 : 1) * (h.Has("merit") ? 1.1 : 1) * (h.Worlds.Contains(World.Jupiter) ? 1.1 : 1);
+    /// <summary>Extra strength a House has only on its own ground.</summary>
+    public static double HomeGround(HouseId h) => h == HouseId.Raa ? 1.15 : 1;
 
     public const double RainBonus = 1.25;
     /// <summary>A House down to its last provinces fights for its life.</summary>
     public static double LastStand(int provinces) => provinces <= 1 ? 1.7 : provinces == 2 ? 1.4 : provinces == 3 ? 1.15 : 1;
     /// <summary>Provinces beyond this many are hard to govern, and rebels do well in them.</summary>
-    public const int EasyRule = 4;
+    public static int EasyRule(MatchConfig c) => Math.Max(4, Provinces(c) / (c.Seats.Count + 1));
     public static double DefensePower(int troops, int forts, double quality) => (troops + 1.5) * (1 + .2 * forts) * quality;
 
     /// <summary>Chance that an attack of this power beats that defense, given both sides roll 85% to 115%.</summary>
@@ -78,13 +83,14 @@ public static class Balance
         static double Weight(Order x) => x.Amount * (x.Kind == OrderKind.IronRain ? RainBonus : 1);
         var t = v.Regions[o.Region];
         if (t.Troops is not int troops) return null;
-        double stand = v.Rival(t.Owner) is { } r ? LastStand(r.Regions) : 1;
+        double stand = v.Rival(t.Owner) is { } r ? LastStand(r.Regions) * HomeGround(r.Id) : 1;
         return WinChance((Weight(o) + (queued ?? []).Where(q => (q.Kind is OrderKind.March or OrderKind.IronRain) && q.Region == o.Region).Sum(Weight)) * TroopQuality(v.Me), DefensePower(troops, t.Forts, stand));
     }
 
     public static Income IncomeOf(House h, IEnumerable<(int Id, int Mines, int Markets, int Troops)> regions, double pace)
     {
-        double cr = 6, he = 1, inf = 3 + (h.Id == HouseId.Lune ? 2 : 0) + (h.Has("census") ? 2 : 0) + h.Circle.Count(p => p.Trait == Trait.Beloved);
+        double cr = 6, he = 1, inf = 3 + (h.Id == HouseId.Lune ? 2 : 0) + (h.Has("census") ? 2 : 0) + h.Circle.Count(p => p.Trait == Trait.Beloved) + (h.Worlds.Contains(World.Luna) ? 5 : 0);
+        if (h.Worlds.Contains(World.Earth)) cr += 12;
         double troops = 0; int count = 0;
         foreach (var r in regions)
         {
@@ -92,7 +98,7 @@ public static class Balance
             cr += info.Credits + 2 * r.Markets; he += info.Helium + 1.5 * r.Mines; inf += info.Influence; troops += r.Troops;
         }
         cr *= h.Mood(Color.Silver).Output * (h.Id == HouseId.Julii ? 1.2 : 1) * (h.Has("charter") ? 1.15 : 1);
-        he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.15 : 1)
+        he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.15 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
             * (h.Quota switch { Quota.Merciful => .7, Quota.Brutal => 1.4, _ => 1 });
         inf = inf * (.4 + .6 * h.Mood(Color.Copper).Output) + h.Standing / 25;
         return new(cr * pace, he * pace, inf * pace, Math.Max(0, troops - 3 * count) * .8 * pace);
@@ -101,7 +107,7 @@ public static class Balance
 
     /// <summary>Credits paid on Luna for one unit of helium-3.</summary>
     public const double HeliumPrice = .8;
-    public static double CourtGain(House h, int region) => (30 + h.Standing / 5) * (region == Lore.Agea ? .6 : 1);
+    public static double CourtGain(House h, int region) => (30 + h.Standing / 5) * (region == Lore.Citadel ? .45 : region == Lore.Agea ? .6 : 1);
     public static double FavorGain(Mood m) => 13 / (1 + m.Spoiled);
     /// <summary>The Color that resents a favor to another.</summary>
     public static Color Resents(Color favored) => favored switch
@@ -190,8 +196,13 @@ public static class Checker
             if (o.Amount > Checker.Free(v, queued, o.From)) return "Not enough legions there.";
             int owner = v.Regions[o.Region].Owner;
             if (owner >= 0 && owner != v.Seat && !war(owner)) return "You are not at war with " + "House " + Lore.Of(v.Rival(owner)!.Id).Name + ".";
-            if (o.Kind == OrderKind.March) return Lore.Regions[o.From].Links.Contains(o.Region) ? null : "Too far to march. Only the Iron Rain reaches that far.";
+            if (o.Kind == OrderKind.March) 
+            {
+                if (!v.Links(o.From).Contains(o.Region)) return "Too far to march. Only the Iron Rain reaches that far.";
+                return Lore.Crosses(o.From, o.Region) && me.Mood(Color.Blue).Obedience >= Obedience.Striking ? "The Blues refuse to fly." : null;
+            }
             if (owner == v.Seat) return "The Iron Rain is for provinces you do not hold.";
+            if (Lore.Crosses(o.From, o.Region) && !Lore.Lane(Lore.Regions[o.From].World, Lore.Regions[o.Region].World)) return "That world is too far even for the Iron Rain.";
             if (me.RainReady > v.Turn) return $"The fleet is refitting until turn {me.RainReady}.";
             if (queued.Any(q => q.Kind == OrderKind.IronRain)) return "One Iron Rain at a time.";
             return me.Mood(Color.Blue).Obedience >= Obedience.Striking ? "The Blues refuse to fly." : null;
@@ -200,7 +211,7 @@ public static class Checker
 
     public static string? ClaimProblem(PlayerView v)
     {
-        if (!v.IsMine(Lore.Agea)) return "You must hold Agea.";
+        if (!v.IsMine(v.Throne)) return $"You must hold {Lore.Regions[v.Throne].Name}.";
         int n = v.Mine.Count();
         if (n < v.ClaimRegions) return $"You need {v.ClaimRegions} provinces and hold {n}.";
         if (v.Me.Standing < Balance.ClaimStanding) return $"You need {Balance.ClaimStanding:0} standing.";

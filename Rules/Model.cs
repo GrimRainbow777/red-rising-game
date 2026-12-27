@@ -5,7 +5,10 @@ namespace RedRising.Rules;
 // the same rules run in the game, in the tests, and later on a multiplayer host.
 
 public enum Color { Gold, Silver, Copper, Blue, Gray, Red }
-public enum HouseId { Augustus, Bellona, Julii, Lune }
+public enum HouseId { Augustus, Bellona, Julii, Lune, Telemanus, Raa }
+public enum World { Mars, Luna, Earth, Venus, Mercury, Jupiter, Saturn }
+/// <summary>How much of the Solar System a match covers. Each size contains all the smaller ones.</summary>
+public enum MapSize { Mars, Luna, Core, System }
 public enum Office { Praetor, Spymaster, Heir }
 public enum Trait { Proud, Devoted, Ruthless, Beloved, Patient }
 public enum Relation { Peace, War, Truce }
@@ -121,6 +124,8 @@ public sealed class House
     /// <summary>Turn until which informants report on each province.</summary>
     public int[] Watched { get; set; } = [];
     public int RainReady { get; set; }
+    /// <summary>Worlds where this House holds every province. Each gives a lasting bonus.</summary>
+    public List<World> Worlds { get; set; } = [];
     public int ClaimTurns { get; set; }
     public bool Claiming { get; set; }
     public List<string> SeenEvents { get; set; } = [];
@@ -134,13 +139,17 @@ public sealed class MatchConfig
     public ulong Seed { get; set; } = 1;
     public int Turns { get; set; } = 40;
     public Difficulty Difficulty { get; set; } = Difficulty.Fair;
+    public MapSize Map { get; set; } = MapSize.Mars;
+    /// <summary>Houses begin on the worlds they come from. Otherwise starting places are dealt at random.</summary>
+    public bool HomeStarts { get; set; }
     public List<Seat> Seats { get; set; } = [];
 }
 public sealed record Seat(HouseId House, bool Human);
 
 public sealed class GameState
 {
-    public int Version { get; set; } = 1;
+    public const int CurrentVersion = 2;
+    public int Version { get; set; } = CurrentVersion;
     public MatchConfig Config { get; set; } = new();
     public int Turn { get; set; } = 1;
     public ulong RngState { get; set; }
@@ -151,6 +160,7 @@ public sealed class GameState
     public Outcome Outcome { get; set; }
     public int Winner { get; set; } = -1;
     [JsonIgnore] public bool Over => Outcome != Outcome.None;
+    public int[] Links(int region) => Lore.Links(region, Regions.Count);
 }
 
 /// <summary>Small random source whose whole state is one number, so a saved match continues exactly as it would have.</summary>

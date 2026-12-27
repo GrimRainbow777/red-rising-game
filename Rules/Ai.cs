@@ -10,7 +10,7 @@ public static class Ai
         var rng = new Rng(seed ^ (ulong)(v.Turn * 7919 + v.Seat * 104729));
         var me = v.Me;
         bool Try(Order o) { if (Checker.Problem(v, orders, o) != null) return false; orders.Add(o); return true; }
-        double aggression = me.Id switch { HouseId.Bellona => 1.2, HouseId.Julii => .85, HouseId.Lune => .95, _ => 1.05 };
+        double aggression = me.Id switch { HouseId.Bellona => 1.2, HouseId.Julii => .85, HouseId.Lune => .95, HouseId.Raa => .95, _ => 1.05 };
 
         foreach (var d in me.Decisions) Try(Answer(v, d, rng));
 
@@ -48,26 +48,26 @@ public static class Ai
             else if (v.Turn > v.Turns / 6) Idea(26 + info.Helium * 2 + (v.RisingPublic ? 14 : 0), new Order(OrderKind.Informants) { Region = r.Id });
             if (me.Credits > 35 && me.Helium > 10) Idea(40 - 6 * (r.Mines + r.Markets), new Order(OrderKind.Build) { Region = r.Id, Works = me.Helium < 25 ? Works.Mines : Works.Markets });
 
-            bool front = info.Links.Any(l => v.Regions[l].Owner is Region.Rebels || v.Rival(v.Regions[l].Owner) is { Relation: Relation.War });
-            int troops = r.Troops ?? 0, want = (front ? 7 : 3) + (r.Id == Lore.Agea ? 3 : 0) + (r.Rising > 50 ? 3 : 0);
+            bool front = v.Links(r.Id).Any(l => v.Regions[l].Owner is Region.Rebels || v.Rival(v.Regions[l].Owner) is { Relation: Relation.War });
+            int troops = r.Troops ?? 0, want = (front ? 7 : 3) + (r.Id == v.Throne ? 3 : 0) + (r.Rising > 50 ? 3 : 0);
             int buy = (int)Math.Min(5, Math.Min(me.Credits / 9.0, me.Helium / 3.0));
             if (troops < want + 4 && buy > 0) Idea((front ? 50 : 27) + (want - troops) * 5, new Order(OrderKind.Recruit) { Region = r.Id, Amount = buy });
             if (!front && troops > 3)
-                foreach (int l in info.Links.Where(v.IsMine))
-                    if (Lore.Regions[l].Links.Any(x => !v.IsMine(x))) Idea(12 + troops * 2 - (v.Regions[l].Troops ?? 0), new Order(OrderKind.March) { From = r.Id, Region = l, Amount = troops - 2 });
+                foreach (int l in v.Links(r.Id).Where(v.IsMine))
+                    if (v.Links(l).Any(x => !v.IsMine(x))) Idea(12 + troops * 2 - (v.Regions[l].Troops ?? 0), new Order(OrderKind.March) { From = r.Id, Region = l, Amount = troops - 2 });
         }
 
         int held = v.Mine.Count();
         foreach (var t in v.Regions.Where(t => t.Owner != v.Seat))
         {
             var info = Lore.Regions[t.Id];
-            double worth = 34 + info.Credits + info.Helium * 1.5 + info.Influence * 3 + (t.Id == Lore.Agea ? 32 : 0) + (held >= v.ClaimRegions - 2 ? 15 : 0);
+            double worth = 34 + info.Credits + info.Helium * 1.5 + info.Influence * 3 + (t.Id == v.Throne ? 32 : 0) + (held >= v.ClaimRegions - 2 ? 15 : 0);
             var rival = v.Rival(t.Owner);
-            if (rival is { Claiming: true }) worth += t.Id == Lore.Agea ? 90 : 60;
+            if (rival is { Claiming: true }) worth += t.Id == v.Throne ? 90 : 60;
             if (t.Owner == Region.Minor) Idea(worth * .85 + t.Favor * .3, new Order(OrderKind.Court) { Region = t.Id });
             if (t.Owner == Region.Rebels) Idea(worth, new Order(OrderKind.Parley) { Region = t.Id });
             if (rival != null && rival.Relation != Relation.War) continue;
-            foreach (int f in info.Links.Where(v.IsMine))
+            foreach (int f in v.Links(t.Id).Where(v.IsMine))
             {
                 int send = (v.Regions[f].Troops ?? 0) - 2; if (send < 2) continue;
                 var o = new Order(OrderKind.March) { From = f, Region = t.Id, Amount = send };
@@ -75,7 +75,7 @@ public static class Ai
                 if (odds > .62) Idea(worth * odds * aggression * 1.15, o);
             }
             var best = v.Mine.MaxBy(r => r.Troops);
-            if (best is { Troops: > 5 } && (t.Id == Lore.Agea || rival != null))
+            if (best is { Troops: > 5 } && (t.Id == v.Throne || rival != null))
             {
                 var o = new Order(OrderKind.IronRain) { From = best.Id, Region = t.Id, Amount = best.Troops.Value - 2 };
                 double odds = Balance.Forecast(v, o) ?? 0;

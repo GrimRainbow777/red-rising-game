@@ -11,10 +11,10 @@ void Check(string name, Func<bool> test)
     if (!ok) failed++;
     Console.WriteLine((ok ? "ok    " : "FAIL  ") + name + note);
 }
-MatchConfig Config(ulong seed, int turns = 40, int houses = 2, Difficulty d = Difficulty.Fair)
+MatchConfig Config(ulong seed, int turns = 40, int houses = 2, Difficulty d = Difficulty.Fair, MapSize map = MapSize.Mars, bool home = false)
 {
     var ids = Enum.GetValues<HouseId>().ToList(); new Rng(seed * 31).Shuffle(ids);
-    return new MatchConfig { Seed = seed, Turns = turns, Difficulty = d, Seats = ids.Take(houses).Select(i => new Seat(i, false)).ToList() };
+    return new MatchConfig { Seed = seed, Turns = turns, Difficulty = d, Map = map, HomeStarts = home, Seats = ids.Take(houses).Select(i => new Seat(i, false)).ToList() };
 }
 List<IReadOnlyList<Order>> AllAi(Engine e) => e.S.Houses.Select(h => (IReadOnlyList<Order>)Ai.Decide(e.View(h.Seat), e.S.Config.Seed)).ToList();
 Engine Play(MatchConfig c, Action<Engine>? each = null) { var e = Engine.NewMatch(c); while (!e.S.Over) { e.Resolve(AllAi(e)); each?.Invoke(e); } return e; }
@@ -111,6 +111,12 @@ Check("300 matches of every size and length finish with sane numbers", () =>
     return true;
 });
 
+if (args.Length > 1 && args[0] == "export-worlds")
+{
+    // Gives the province positions to tools/bake_worlds.py, which paints the planets.
+    File.WriteAllText(args[1], System.Text.Json.JsonSerializer.Serialize(Lore.Regions.Select(r => new { r.Id, World = r.World.ToString(), r.Name, r.Kind, r.Lat, r.Lon, r.Satellite, r.Links }), new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+    return 0;
+}
 if (args.Length > 0 && args[0] == "neglect")
 {
     // How a House fares if it plays normally but ignores its people.

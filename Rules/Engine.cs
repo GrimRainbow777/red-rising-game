@@ -16,33 +16,41 @@ public sealed class Engine
 
     public static Engine NewMatch(MatchConfig c)
     {
-        if (c.Seats.Count is < 2 or > 4) throw new ArgumentException("A match needs 2 to 4 Houses.");
+        if (c.Seats.Count < 2 || c.Seats.Count > Lore.MaxHouses(c.Map)) throw new ArgumentException($"This map takes 2 to {Lore.MaxHouses(c.Map)} Houses.");
         if (c.Seats.Select(x => x.House).Distinct().Count() != c.Seats.Count) throw new ArgumentException("Each House can only be played once.");
         var s = new GameState { Config = c, RngState = c.Seed };
         var e = new Engine(s);
         int n = c.Seats.Count;
-        foreach (var info in Lore.Regions)
+        int count = Lore.Count(c.Map);
+        foreach (var info in Lore.Regions.Take(count))
             s.Regions.Add(new Region
             {
-                Id = info.Id, Owner = Region.Minor, Forts = info.Forts, Troops = info.Id == Lore.Agea ? 10 : 4 + e.rng.Int(2),
+                Id = info.Id, Owner = Region.Minor, Forts = info.Forts, Troops = info.Guard + e.rng.Int(2),
                 Rising = e.rng.Range(2, 12) + info.Helium, Favor = new double[n],
             });
         var names = Lore.FirstNames.ToList(); e.rng.Shuffle(names);
-        // Which House starts where is random, so no House owns the better corner.
-        var starts = Lore.Starts.Take(n).ToList(); e.rng.Shuffle(starts);
+        var places = Lore.Starts(c.Map).ToList();
+        // On Mars alone, two Houses always begin far apart. Otherwise places are dealt at random, so no House owns the better corner.
+        if (c.Map == MapSize.Mars) places = places.Take(n).ToList();
+        e.rng.Shuffle(places);
+        var starts = new int[n][];
+        for (int i = 0; i < n; i++) if (c.HomeStarts && Lore.Home(c.Seats[i].House, c.Map) is { } home) starts[i] = home;
+        for (int i = 0; i < n; i++) starts[i] ??= places.First(p => !starts.Any(t => t != null && t.Intersect(p).Any()));
         for (int seat = 0; seat < n; seat++)
         {
             var h = new House
             {
                 Seat = seat, Id = c.Seats[seat].House, Human = c.Seats[seat].Human, Credits = 55, Helium = 25, Influence = 25,
-                Standing = c.Seats[seat].House == HouseId.Lune ? 52 : 40,
+                Standing = c.Seats[seat].House switch { HouseId.Lune => 52, HouseId.Raa => 32, _ => 40 },
                 Moods = [new() { Loyalty = 60, Fear = 10 }, new() { Loyalty = 55, Fear = 15 }, new() { Loyalty = 55, Fear = 20 }, new() { Loyalty = 50, Fear = 25 }, new() { Loyalty = 55, Fear = 25 }, new() { Loyalty = 32, Fear = 55 }],
-                Relations = new Relation[n], TruceEnds = new int[n], Cause = new bool[n], Watched = new int[Lore.Regions.Length],
+                Relations = new Relation[n], TruceEnds = new int[n], Cause = new bool[n], Watched = new int[count],
             };
             s.Houses.Add(h);
-            foreach (var o in Enum.GetValues<Office>()) h.Circle.Add(e.NewPerson(names[seat * 3 + (int)o], h.Id, o));
+            foreach (var o in Enum.GetValues<Office>()) h.Circle.Add(e.NewPerson(names[(seat * 3 + (int)o) % names.Count], h.Id, o));
             foreach (int r in starts[seat]) { s.Regions[r].Owner = seat; s.Regions[r].Troops = 5; }
-            e.Tell(h, NewsKind.Politics, $"The ArchGovernor of Mars is dead and Agea has no master. Whoever takes this planet can take the Sovereign's seat.");
+            e.Tell(h, NewsKind.Politics, c.Map == MapSize.Mars
+                ? "The ArchGovernor of Mars is dead and Agea has no master. Whoever takes this planet can take the Sovereign's seat."
+                : "The Sovereign is dead and no heir is accepted. Whoever takes the Citadel on Luna, and holds enough worlds to defend it, will rule the Society.");
         }
         s.RngState = e.rng.State;
         return e;
@@ -55,7 +63,7 @@ public sealed class Engine
         {
             Id = S.NextId++, Name = $"{first} au {Lore.Of(house).Name}", Office = office, Wants = rng.Chance(.5) ? Office.Heir : (Office)rng.Int(3),
             Trait = (Trait)rng.Int(5), Command = Stat(office == Office.Praetor), Cunning = Stat(office == Office.Spymaster), Blade = Stat(office == Office.Heir),
-            Loyalty = rng.Int(16) + 50,
+            Loyalty = rng.Int(16) + 50 + (house == HouseId.Telemanus ? 12 : 0),
         };
     }
     string FreshName()
@@ -87,7 +95,7 @@ public sealed class Engine
     {
         if (!h.Alive) return 0;
         var mine = s.Regions.Where(r => r.Owner == h.Seat).ToList();
-        return Math.Round(mine.Count * 6 + (mine.Any(r => r.Id == Lore.Agea) ? 12 : 0) + h.Standing * .4 + h.Moods.Average(m => m.Loyalty) * .3 + h.Reforms.Count * 2);
+        return Math.Round(mine.Count * 6 + (mine.Any(r => r.Id == Lore.Throne(s.Regions.Count)) ? 12 : 0) + h.Worlds.Count * 5 + h.Standing * .4 + h.Moods.Average(m => m.Loyalty) * .3 + h.Reforms.Count * 2);
     }
 
     // ---------------------------------------------------------------- a turn
@@ -118,6 +126,7 @@ public sealed class Engine
         foreach (var (h, o) in orders) Politics(h, o);
         March(orders);
         TheRising();
+        WholeWorlds();
         Upkeep();
         Claims();
         Circles();
@@ -177,7 +186,7 @@ public sealed class Engine
             {
                 int until = S.Turn + 4 + spy / 3;
                 h.Watched[o.Region] = until;
-                foreach (int l in Lore.Regions[o.Region].Links) h.Watched[l] = Math.Max(h.Watched[l], until - 2);
+                foreach (int l in S.Links(o.Region)) h.Watched[l] = Math.Max(h.Watched[l], until - 2);
                 Tell(h, NewsKind.Info, $"Informants report from {Place(o.Region)} and the lands around it.", o.Region);
                 break;
             }
@@ -231,7 +240,7 @@ public sealed class Engine
             case OrderKind.PressClaim:
                 h.Claiming = true; h.ClaimTurns = 0;
                 foreach (var other in Alive.Where(x => x != h)) other.Cause[h.Seat] = true;
-                TellAll(NewsKind.Politics, $"{NameOf(h)} claims the Sovereign's seat. Its fleets sail for Luna in {Balance.ClaimHold(S.Config)} turns unless someone stops it.");
+                TellAll(NewsKind.Politics, $"{NameOf(h)} claims the Sovereign's seat. It will be theirs in {Balance.ClaimHold(S.Config)} turns unless someone stops it.");
                 break;
         }
     }
@@ -253,7 +262,7 @@ public sealed class Engine
         double hit = Math.Max(4, 16 + 2 * (cunning - guard));
         p.AddLoyalty(-hit);
         Tell(h, NewsKind.Info, p.Loyalty < 30 ? $"{p.Name} took your gift, and is close to breaking." : $"{p.Name} took your gift and said nothing.");
-        if (!rng.Chance(Math.Clamp(.3 + .05 * (guard - cunning) + (target.Has("quality") ? .25 : 0), .05, .9))) return;
+        if (!rng.Chance(Math.Clamp(.3 + .05 * (guard - cunning) + (target.Has("quality") ? .25 : 0), .05, .9) * (h.Id == HouseId.Telemanus ? 2 : 1))) return;
         Shame(h, 6); target.Cause[h.Seat] = true;
         Tell(h, NewsKind.Bad, $"Your agents were caught bribing {p.Name}.");
         Tell(target, NewsKind.Politics, $"{NameOf(h)} was caught bribing {p.Name}. You have a just cause for war.");
@@ -326,7 +335,7 @@ public sealed class Engine
 
         double quality = Balance.TroopQuality(a);
         double ap = columns.Sum(o => o.Amount * (o.Kind == OrderKind.IronRain ? Balance.RainBonus : 1)) * quality * rng.Range(.85, 1.15);
-        double dp = Balance.DefensePower(r.Troops, r.Forts, d == null ? 1 : Balance.TroopQuality(d) * Balance.LastStand(Held(d).Count())) * rng.Range(.85, 1.15);
+        double dp = Balance.DefensePower(r.Troops, r.Forts, d == null ? 1 : Balance.TroopQuality(d) * Balance.LastStand(Held(d).Count()) * Balance.HomeGround(d.Id)) * rng.Range(.85, 1.15);
         string defender = Lore.OwnerName(S, r.Owner), how = rain ? "An Iron Rain falls on" : "Battle at";
         if (a.Holder(Office.Praetor)?.Trait == Trait.Ruthless) r.Rising = Math.Min(100, r.Rising + 6);
         if (ap > dp)
@@ -339,8 +348,8 @@ public sealed class Engine
             else if (d == null) { Shame(a, 5); a.Mood(Color.Gold).AddLoyalty(-3); r.Rising = Math.Min(100, r.Rising + 14); }
             else
             {
-                Honor(a, 5); Shame(d, 5); r.Rising = Math.Min(100, r.Rising + 16); r.Mines = Math.Max(0, r.Mines - 1); r.Markets = Math.Max(0, r.Markets - 1); FearBreaks(d, r.Id == Lore.Agea ? 22 : 13);
-                var refuge = Lore.Regions[r.Id].Links.Select(i => S.Regions[i]).FirstOrDefault(x => x.Owner == d.Seat);
+                Honor(a, 5); Shame(d, 5); r.Rising = Math.Min(100, r.Rising + 16); r.Mines = Math.Max(0, r.Mines - 1); r.Markets = Math.Max(0, r.Markets - 1); FearBreaks(d, r.Id == Lore.Throne(S.Regions.Count) ? 22 : 13);
+                var refuge = S.Links(r.Id).Select(i => S.Regions[i]).FirstOrDefault(x => x.Owner == d.Seat);
                 if (refuge != null) refuge.Troops += retreat;
             }
         }
@@ -382,13 +391,13 @@ public sealed class Engine
                 g += h.Quota switch { Quota.Merciful => -.7, Quota.Brutal => 1.6, _ => 0 };
                 g -= (h.Has("lungs") ? .7 : 0) + (h.Has("sky") ? 1.2 : 0);
                 if (h.Id == HouseId.Augustus && g > 0) g *= 1.1;
-                g += .25 * Math.Max(0, Held(h).Count() - Balance.EasyRule);
+                g += .25 * Math.Max(0, Held(h).Count() - Balance.EasyRule(S.Config));
                 if (h.Claiming) g += 1.2;
             }
             else g *= .55;
             if (S.RisingPublic) g += .5;
             if (claim) g += .3;
-            g += .9 * info.Links.Count(rebelsBefore.Contains);
+            g += .9 * S.Links(r.Id).Count(rebelsBefore.Contains);
             r.Rising = Math.Clamp(r.Rising + g * pace, 0, 100);
         }
         foreach (var r in S.Regions.Where(r => !rebelsBefore.Contains(r.Id)).ToList())
@@ -396,7 +405,7 @@ public sealed class Engine
         if (!S.RisingPublic && (S.Regions.Any(r => r.Owner == Region.Rebels) || S.Turn > S.Config.Turns * .6))
         {
             S.RisingPublic = true;
-            TellAll(NewsKind.Rising, $"A pirate broadcast fills every screen on Mars. The Rising is no longer hidden. If it holds {Balance.RebelLimit} provinces, every House loses.");
+            TellAll(NewsKind.Rising, $"A pirate broadcast fills every screen from here to Luna. The Rising is no longer hidden. If it holds {Balance.RebelLimit(S.Config)} provinces, every House loses.");
         }
     }
 
@@ -421,6 +430,16 @@ public sealed class Engine
 
     // ---------------------------------------------------------------- end of turn
 
+    void WholeWorlds()
+    {
+        foreach (var h in S.Houses)
+        {
+            var now = Lore.WorldsIn(S.Regions.Count).Where(w => S.Regions.Where(r => Lore.Regions[r.Id].World == w).All(r => r.Owner == h.Seat)).ToList();
+            foreach (var w in now.Except(h.Worlds)) TellAll(NewsKind.Politics, $"{NameOf(h)} now holds every province of {Lore.Of(w).Name}.");
+            h.Worlds = now;
+        }
+    }
+
     void Upkeep()
     {
         foreach (var h in Alive)
@@ -438,7 +457,7 @@ public sealed class Engine
             foreach (var c in Enum.GetValues<Color>())
             {
                 var m = h.Mood(c);
-                m.AddFear(-1.5 * pace);
+                m.AddFear(-1.5 * pace * (h.Worlds.Contains(World.Saturn) ? .5 : 1));
                 m.AddLoyalty((m.Loyalty > 45 ? -.45 : m.Loyalty < 25 ? .4 : 0) * pace);
                 m.Spoiled = Math.Max(0, m.Spoiled - .12 * pace);
             }
@@ -454,7 +473,8 @@ public sealed class Engine
         foreach (var h in Alive.ToList())
             foreach (var p in h.Circle.ToList())
             {
-                p.AddLoyalty((p.Office == p.Wants ? .5 : p.Wants == Office.Heir ? -.7 : -.35) * pace);
+                double drift = p.Office == p.Wants ? .5 : p.Wants == Office.Heir ? -.7 : -.35;
+                p.AddLoyalty((h.Id == HouseId.Telemanus ? Math.Max(0, drift) : drift) * pace);
                 if (p.Trait == Trait.Patient && p.Loyalty < 55) p.AddLoyalty(1 * pace);
                 if (p.Loyalty >= 25 || (p.Trait == Trait.Devoted && p.Loyalty > 0) || !rng.Chance(.2 * pace)) continue;
                 Betray(h, p);
@@ -496,7 +516,7 @@ public sealed class Engine
             if (h.Alive && !Held(h).Any()) { h.Alive = false; h.Claiming = false; h.Decisions.Clear(); TellAll(NewsKind.War, $"{NameOf(h)} has lost its last province and falls."); }
             if (!h.Claiming) continue;
             // Standing and Gold support are needed to begin a claim. Only land is needed to keep it.
-            if (S.Regions[Lore.Agea].Owner == h.Seat && Held(h).Count() >= Balance.ClaimRegions(S.Config)) { h.ClaimTurns++; continue; }
+            if (S.Regions[Lore.Throne(S.Regions.Count)].Owner == h.Seat && Held(h).Count() >= Balance.ClaimRegions(S.Config)) { h.ClaimTurns++; continue; }
             h.Claiming = false; h.ClaimTurns = 0; Shame(h, 12); FearBreaks(h, 10);
             TellAll(NewsKind.Politics, $"The claim of {NameOf(h)} has collapsed.");
         }
@@ -506,13 +526,14 @@ public sealed class Engine
     {
         void End(Outcome o, int winner, string text) { S.Outcome = o; S.Winner = winner; TellAll(NewsKind.Politics, text); }
         var alive = Alive.ToList();
-        if (S.Regions.Count(r => r.Owner == Region.Rebels) >= Balance.RebelLimit || alive.Count == 0) { End(Outcome.Rising, -1, "Mars belongs to the Rising. The Houses are finished here."); return; }
+        if (S.Regions.Count(r => r.Owner == Region.Rebels) >= Balance.RebelLimit(S.Config) || alive.Count == 0) { End(Outcome.Rising, -1, S.Config.Map == MapSize.Mars ? "Mars belongs to the Rising. The Houses are finished here." : "World after world belongs to the Rising. The age of the Houses is over."); return; }
         var done = alive.Where(h => h.Claiming && h.ClaimTurns >= Balance.ClaimHold(S.Config)).OrderByDescending(h => Score(S, h)).FirstOrDefault();
-        if (done != null) { End(Outcome.Claim, done.Seat, $"The fleets of {NameOf(done)} reach Luna with all of Mars behind them. The Sovereign's seat is theirs."); return; }
-        if (alive.Count == 1) { End(Outcome.Conquest, alive[0].Seat, $"{NameOf(alive[0])} has no rivals left on Mars. The road to the Sovereign's seat is open."); return; }
+        if (done != null) { End(Outcome.Claim, done.Seat, S.Config.Map == MapSize.Mars ? $"The fleets of {NameOf(done)} reach Luna with all of Mars behind them. The Sovereign's seat is theirs."
+            : $"{NameOf(done)} has held the Citadel against everyone who came for it. The Society has a new Sovereign."); return; }
+        if (alive.Count == 1) { End(Outcome.Conquest, alive[0].Seat, $"{NameOf(alive[0])} has no rivals left. The road to the Sovereign's seat is open."); return; }
         if (S.Turn < S.Config.Turns) return;
         var best = alive.OrderByDescending(h => Score(S, h)).ThenByDescending(h => h.Standing).ThenBy(h => h.Seat).First();
-        End(Outcome.Standing, best.Seat, $"The Summit on Luna will wait no longer. It names {NameOf(best)} master of Mars, first in line for the Sovereign's seat.");
+        End(Outcome.Standing, best.Seat, $"The Summit will wait no longer. It names {NameOf(best)} first among the Houses, and first in line for the Sovereign's seat.");
     }
 
     void NewDecisions()
