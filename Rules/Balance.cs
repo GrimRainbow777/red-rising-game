@@ -33,7 +33,7 @@ public static class Balance
         {
             OrderKind.Favor => new(1, 12),
             OrderKind.Intimidate => new(1),
-            OrderKind.Recruit => new(1, o.Amount * ((me.Has("pension") ? 7 : 9) - (me.Worlds.Contains(World.Mercury) ? 2 : 0)), o.Amount * 3),
+            OrderKind.Recruit => new(1, o.Amount * ((me.Has("pension") ? 7 : 9) - (me.Worlds.Contains(World.Mercury) ? 2 : 0) - (me.Id == HouseId.Telemanus ? 1 : 0)), o.Amount * 3),
             // Between worlds, legions travel by ship and burn helium-3.
             OrderKind.March => new(1, 0, Lore.Crosses(o.From, o.Region) ? o.Amount : 0),
             OrderKind.IronRain => new(1, 10, R((12 + 2 * o.Amount) * (me.Has("sect") ? .67 : 1) * (me.Worlds.Contains(World.Venus) ? .5 : 1) * (Lore.Crosses(o.From, o.Region) ? 1.5 : 1))),
