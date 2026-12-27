@@ -435,7 +435,7 @@ public sealed class Engine
             var h = r.Owner >= 0 ? S.Houses[r.Owner] : null;
             var info = Lore.Regions[r.Id];
             double red = h?.Mood(Color.Red).Loyalty ?? 38;
-            double g = (58 - red) / 58 * 2.6 + info.Helium * .22 + .95;
+            double g = (60 - red) / 60 * 3.2 + info.Helium * .2 + .9 + 1.4 * S.Turn / S.Config.Turns;
             if (h != null)
             {
                 g += h.Quota switch { Quota.Merciful => -.7, Quota.Brutal => 1.6, _ => 0 };
@@ -511,13 +511,13 @@ public sealed class Engine
             {
                 var m = h.Mood(c);
                 m.AddFear(-1.5 * pace * (h.Worlds.Contains(World.Saturn) ? .5 : 1));
-                m.AddLoyalty((m.Loyalty > 45 ? -.45 : m.Loyalty < 25 ? .4 : 0) * pace);
+                m.AddLoyalty((m.Loyalty > 45 ? -.6 : m.Loyalty < 25 ? .4 : 0) * pace);
                 m.Spoiled = Math.Max(0, m.Spoiled - .12 * pace);
             }
-            h.Mood(Color.Red).AddLoyalty(h.Quota switch { Quota.Merciful => 1.2, Quota.Brutal => -1.8, _ => -.35 } * pace);
+            h.Mood(Color.Red).AddLoyalty(h.Quota switch { Quota.Merciful => 1.2, Quota.Brutal => -1.8, _ => -.4 } * pace);
             // A long war wears on everyone who has to fight it or pay for it.
             if (h.Relations.Contains(Relation.War)) foreach (var c in new[] { Color.Silver, Color.Blue, Color.Gray, Color.Red }) h.Mood(c).AddLoyalty(-.45 * pace);
-            Honor(h, (40 - h.Standing) * .01 * pace);
+            Honor(h, (Balance.NaturalStanding(h, S.Regions[Lore.Throne(S.Regions.Count)].Owner == h.Seat) - h.Standing) * .03 * pace);
         }
     }
 

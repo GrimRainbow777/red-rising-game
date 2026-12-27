@@ -46,9 +46,11 @@ sealed class Planner
             rivals[r.Seat] = r; rivalForce[r.Seat] = Force(r);
             if (r.Claiming) claimant = r;
             if (r.Alive && r.Relation == Relation.War && !r.Claiming) wars++;
-            if (r.Alive && (leader == null || r.Regions + r.Standing / 100 > leader.Regions + leader.Standing / 100)) leader = r;
+            if (r.Alive && (leader == null || Weight(r) > Weight(leader))) leader = r;
         }
-        if (leader != null && leader.Regions <= held) leader = null;
+        // Whoever sits on the throne is close to a claim, so they count as larger than they are.
+        double Weight(RivalView r) => r.Regions + (v.Regions[v.Throne].Owner == r.Seat ? 2.5 : 0) + r.Standing / 100;
+        if (leader != null && Weight(leader) <= held + (v.IsMine(v.Throne) ? 2.5 : 0)) leader = null;
 
         threat = new double[v.Regions.Count]; need = new int[threat.Length]; keep = new int[threat.Length];
         foreach (var r in mine)
@@ -132,7 +134,7 @@ sealed class Planner
         foreach (var d in me.Decisions) if (!Try(new Order(OrderKind.Answer) { Decision = d.Id, Choice = Choose(d) })) Try(new Order(OrderKind.Answer) { Decision = d.Id, Choice = Events.Of(d.Key).Options.Length - 1 });
 
         var red = me.Mood(Color.Red);
-        var quota = red.Loyalty < (gentle ? 38 : 47) ? Quota.Merciful : red.Loyalty > 64 && me.Helium < 30 ? Quota.Brutal : Quota.Standard;
+        var quota = red.Loyalty < (gentle ? 38 : 47) ? Quota.Merciful : red.Loyalty > (me.Helium < 30 ? 64 : 74) ? Quota.Brutal : Quota.Standard;
         if (quota != me.Quota) Try(new Order(OrderKind.SetQuota) { Quota = quota });
 
         if (claimant != null && claimant.Relation == Relation.Peace && !(gentle && claimant.ClaimTurns < v.ClaimHold / 2)) Try(new Order(OrderKind.DeclareWar) { House = claimant.Seat });

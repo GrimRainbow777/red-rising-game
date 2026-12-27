@@ -10,11 +10,16 @@ public static class Balance
     /// <summary>If the Rising holds this many provinces, every House loses.</summary>
     public static int RebelLimit(MatchConfig c) => (int)Math.Round(Provinces(c) * .46);
     public const int MaxWorks = 3;
-    public const double ClaimStanding = 45;
+    public const double ClaimStanding = 40;
 
     /// <summary>Above 1 in short matches and below 1 in long ones: income, unrest and politics all move at this speed.</summary>
     public static double Pace(MatchConfig c) => Math.Clamp(Math.Sqrt(40.0 / c.Turns), .5, 1.6);
-    public static int ClaimRegions(MatchConfig c) => (int)Math.Round(Provinces(c) * (c.Seats.Count switch { <= 2 => .54, 3 => .46, 4 => .38, 5 => .33, _ => .29 }));
+    /// <summary>Provinces needed for a claim: fewer with many Houses, more in matches that are long for their map.</summary>
+    public static int ClaimRegions(MatchConfig c)
+    {
+        double usual = c.Map switch { MapSize.Mars => 40, MapSize.Luna => 60, MapSize.Core => 80, _ => 100 };
+        return (int)Math.Round(Provinces(c) * (c.Seats.Count switch { <= 2 => .54, 3 => .46, 4 => .38, 5 => .34, _ => .31 }) * Math.Clamp(Math.Pow(c.Turns / usual, .22), .8, 1.2));
+    }
     public static int ClaimHold(MatchConfig c) => Math.Clamp((int)Math.Round(5 * c.Turns / 40.0), 3, 10);
 
     public static int Commands(PlayerView v) => Commands(v.Me, v.IsMine(v.Throne), v.Mine.Count());
@@ -90,7 +95,7 @@ public static class Balance
 
     public static Income IncomeOf(House h, IEnumerable<(int Id, int Mines, int Markets, int Troops)> regions, double pace)
     {
-        double cr = 6, he = 1, inf = 3 + (h.Id == HouseId.Lune ? 2 : 0) + (h.Has("census") ? 2 : 0) + h.Circle.Count(p => p.Trait == Trait.Beloved) + (h.Worlds.Contains(World.Luna) ? 5 : 0);
+        double cr = 9, he = 2, inf = 3 + (h.Id == HouseId.Lune ? 2 : 0) + (h.Has("census") ? 2 : 0) + h.Circle.Count(p => p.Trait == Trait.Beloved) + (h.Worlds.Contains(World.Luna) ? 5 : 0);
         if (h.Worlds.Contains(World.Earth)) cr += 12;
         double troops = 0; int count = 0;
         foreach (var r in regions)
@@ -102,13 +107,19 @@ public static class Balance
         he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.15 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
             * (h.Quota switch { Quota.Merciful => .7, Quota.Brutal => 1.4, _ => 1 });
         inf = inf * (.4 + .6 * h.Mood(Color.Copper).Output) + h.Standing / 25;
-        return new(cr * pace, he * pace, inf * pace, Math.Max(0, troops - 3 * count) * .8 * pace);
+        return new(cr * pace, he * pace, inf * pace, (Math.Max(0, troops - 3 * count) * .8 + GoverningCost(count)) * pace);
     }
+    /// <summary>Credits a turn to govern a large realm, before the pace of the match. Each province beyond the fifth costs more than the one before.</summary>
+    public static double GoverningCost(int provinces) => provinces <= 5 ? 0 : .5 * (provinces - 5) * (provinces - 4);
+    /// <summary>Standing drifts toward this value. People look up to whoever sits on the throne, or rules a whole world.</summary>
+    public static double NaturalStanding(House h, bool throne) => 40 + (throne ? 12 : 0) + 4 * h.Worlds.Count;
     public static Income IncomeOf(PlayerView v) => IncomeOf(v.Me, v.Mine.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), v.Pace);
 
     /// <summary>Credits paid on Luna for one unit of helium-3.</summary>
     public const double HeliumPrice = .8;
-    public static double CourtGain(House h, int region) => (30 + h.Standing / 5) * (region == Lore.Citadel ? .45 : region == Lore.Agea ? .6 : 1);
+    public static double CourtGain(House h, int region) => (30 + h.Standing / 5) * CourtEase(region);
+    /// <summary>Well guarded minor Houses take longer to win over: 1 for a guard of 4 legions, about half for the Citadel.</summary>
+    public static double CourtEase(int region) => 1 / (1 + .11 * Math.Max(0, Lore.Regions[region].Guard - 4));
     public static double FavorGain(Mood m) => 13 / (1 + m.Spoiled);
     /// <summary>The Color that resents a favor to another.</summary>
     public static Color Resents(Color favored) => favored switch

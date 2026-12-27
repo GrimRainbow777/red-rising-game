@@ -58,6 +58,30 @@ static class Sim
         return m;
     }
 
+    /// <summary>One line per map, length, House count and kind of start. This is the table to look at after changing a number.</summary>
+    public static void Table(int n, MapSize? only, int turns, int houses, bool? home, Difficulty d)
+    {
+        Console.WriteLine($"{n} matches a row, {d}. Endings, half-time leader and the rest in %. Houses and starts: 100 = fair share of the matches a House won.");
+        Console.WriteLine("map    turns H start | claim limit conq rise | len half-leader | neutral half/end | rebels world | throne hands wars claims fail rains cross upris cmd | Aug Bel Jul Lun Tel Raa | starts");
+        foreach (var (map, t, h) in Standard(only))
+        {
+            if (turns > 0 && t != turns || houses > 0 && h != houses) continue;
+            foreach (bool at in new[] { false, true })
+            {
+                if (home != null && home != at) continue;
+                var all = new Match[n]; Parallel.For(0, n, Threads, i => all[i] = Run(Config((ulong)(i + 1), t, h, d, map, at)));
+                double Avg(Func<Match, double> f) => all.Average(f); double Share(Func<Match, bool> f) => Pct(all.Count(f), n);
+                double won = all.Count(m => m.S.Winner >= 0), fair = Math.Max(1e-9, won / n / h);
+                string end(Outcome o) => $"{Share(m => m.S.Outcome == o),4:0}";
+                var starts = all.SelectMany(m => m.Start.Select((p, seat) => (p, Won: m.S.Winner == seat))).GroupBy(x => x.p).OrderBy(g => g.Key);
+                Console.WriteLine($"{map,-6} {t,5} {h} {(at ? "home " : "random")}|{end(Outcome.Claim)}  {end(Outcome.Standing)}  {end(Outcome.Conquest)} {end(Outcome.Rising)} | {Avg(m => m.S.Turn),3:0} {Pct(all.Count(m => m.S.Winner >= 0 && m.S.Winner == m.HalfLeader), won),10:0} | {Avg(m => m.NeutralHalf),7:0.0} {Avg(m => m.S.Regions.Count(r => r.Owner == Region.Minor)),6:0.0}   | {Share(m => m.RebelsHeld),5:0} {Share(m => m.WorldHeld),5:0} |"
+                    + $" {Avg(m => m.Throne),5:0.0} {Avg(m => m.Changes),5:0.0} {Avg(m => m.Wars),4:0.0} {Avg(m => m.Claims),5:0.0} {Avg(m => m.Collapsed),5:0.0} {Avg(m => m.Rains),5:0.0} {Avg(m => m.Crossings),5:0.0} {Avg(m => m.Uprisings),5:0.0} {Pct(all.Sum(m => m.CommandsUsed), all.Sum(m => m.CommandsHad)),4:0} |"
+                    + string.Concat(Ids.Select(id => { var games = all.Where(m => m.S.Houses.Any(x => x.Id == id)).ToList(); return $" {(games.Count == 0 ? 0 : 100.0 * games.Count(m => m.S.Winner >= 0 && m.S.Houses[m.S.Winner].Id == id) / games.Count / fair),3:0}"; }))
+                    + " | " + string.Join(" ", starts.Select(g => $"{g.Key}:{100.0 * g.Count(x => x.Won) / g.Count() / fair:0}")));
+            }
+        }
+    }
+
     static readonly HouseId[] Ids = Enum.GetValues<HouseId>();
     static double Pct(double a, double b) => b == 0 ? 0 : 100 * a / b;
 
@@ -93,6 +117,8 @@ static class Sim
             double seats = all.Sum(m => (double)m.S.Turn * houses);
             Console.WriteLine("  orders per House and turn: " + string.Join(", ", kinds.OrderByDescending(x => x.Value).Select(x => $"{x.Key} {x.Value / seats:0.00}")));
             Console.WriteLine($"  land of the best House at half time {Avg(m => m.LandHalf.Max()):0.0}, worst {Avg(m => m.LandHalf.Min()):0.0}, at the end best {Avg(m => m.S.Houses.Max(h => m.S.Regions.Count(r => r.Owner == h.Seat))):0.0}; standing {Avg(m => m.S.Houses.Average(h => h.Standing)):0}, credits {Avg(m => m.S.Houses.Average(h => h.Credits)):0}, helium {Avg(m => m.S.Houses.Average(h => h.Helium)):0}, influence {Avg(m => m.S.Houses.Average(h => h.Influence)):0}, legions {Avg(m => m.S.Regions.Where(r => r.Owner >= 0).Sum(r => r.Troops) / (double)Math.Max(1, m.S.Houses.Count(h => h.Alive))):0}");
+            Console.WriteLine("  mean loyalty at the end: " + string.Join(", ", Enum.GetValues<Color>().Select(c => $"{c} {Avg(m => m.S.Houses.Where(h => h.Alive).Select(h => h.Mood(c).Loyalty).DefaultIfEmpty(0).Average()):0}")) + $"; the Rising in their provinces {Avg(m => m.S.Regions.Where(r => r.Owner >= 0).Select(r => r.Rising).DefaultIfEmpty(0).Average()):0}");
+            Console.WriteLine("  land at half time by start: " + string.Join("  ", all.SelectMany(m => m.Start.Select((p, seat) => (p, Land: m.LandHalf[seat]))).GroupBy(x => x.p).OrderBy(g => g.Key).Select(g => $"{Lore.Regions[g.Key].Name} {g.Average(x => x.Land):0.0}")));
             Console.WriteLine("  mean hold at the end: " + string.Join(", ", Enum.GetValues<Color>().Select(c => $"{c} {Avg(m => m.S.Houses.Where(h => h.Alive).Select(h => h.Mood(c).Hold).DefaultIfEmpty(0).Average()):0}")));
         }
     }
@@ -130,6 +156,27 @@ static class Sim
             if (e.S.Winner == 0) Interlocked.Increment(ref wins); if (seen) Interlocked.Increment(ref rebel); if (e.S.Outcome == Outcome.Rising) Interlocked.Increment(ref lost);
         });
         return (Pct(wins, n), Pct(rebel, n), Pct(lost, n));
+    }
+
+    /// <summary>Who holds each province as the match goes on, for matches where a House starts at each place. Useful for judging the map.</summary>
+    public static void Map(int n, MapSize map, int turns, int houses, bool home)
+    {
+        int count = Lore.Count(map); var marks = new[] { turns / 8, turns / 4, turns / 2, turns * 3 / 4 }; var tally = new System.Collections.Concurrent.ConcurrentDictionary<(int Mark, int Region, int Start), int>(); var games = new System.Collections.Concurrent.ConcurrentDictionary<(int Mark, int Start), int>();
+        Parallel.For(0, n, Threads, i =>
+        {
+            var e = Engine.NewMatch(Config((ulong)(i + 1), turns, houses, Difficulty.Fair, map, home)); var start = e.S.Houses.Select(h => e.S.Regions.First(r => r.Owner == h.Seat).Id).ToArray();
+            while (!e.S.Over)
+            {
+                if (marks.Contains(e.S.Turn)) { foreach (int p in start) games.AddOrUpdate((e.S.Turn, p), 1, (_, x) => x + 1); foreach (var r in e.S.Regions) tally.AddOrUpdate((e.S.Turn, r.Id, r.Owner < 0 ? r.Owner : start[r.Owner]), 1, (_, x) => x + 1); }
+                e.Resolve(AllAi(e));
+            }
+        });
+        var places = games.Keys.Select(k => k.Start).Distinct().Order().ToList();
+        foreach (int m in marks)
+        {
+            Console.WriteLine($"\nturn {m}: holder of each province in % of the matches with that start (column = lowest province of the start)\n{"",-22}" + string.Concat(places.Select(p => $"{p,5}")) + "  minor rebel");
+            for (int r = 0; r < count; r++) Console.WriteLine($"{r,2} {Lore.Regions[r].Name,-19}" + string.Concat(places.Select(p => $"{Pct(tally.GetValueOrDefault((m, r, p)), games.GetValueOrDefault((m, p))),5:0}")) + $"{Pct(tally.GetValueOrDefault((m, r, Region.Minor)), n),7:0}{Pct(tally.GetValueOrDefault((m, r, Region.Rebels)), n),6:0}");
+        }
     }
 
     /// <summary>Slowest and average time of one decision, on the largest map.</summary>
