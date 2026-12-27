@@ -14,7 +14,7 @@ ICONS = {
     "lock": "padlock", "endturn": "hourglass", "help": "white-book", "exit": "exit-door", "ship": "spaceship", "dock": "space-needle", "check": "check-mark", "close": "cancel",
     "sell": "receive-money", "world": "ringed-planet", "minor": "greek-temple", "hidden": "one-eyed", "undo": "return-arrow", "load": "load", "play": "play-button",
     "gold": "crown", "silver": "scales", "copper": "quill-ink", "blue": "ship-wheel", "gray": "spartan-helmet", "red": "mining-helmet",
-    "sigil_augustus": "lion", "sigil_bellona": "eagle-emblem", "sigil_julii": "striped-sun", "sigil_lune": "moon", "sigil_telemanus": "fox-head", "sigil_raa": "ringed-planet",
+    "sigil_augustus": "lion", "sigil_bellona": "eagle-emblem", "sigil_julii": "barbed-sun", "sigil_lune": "moon", "sigil_telemanus": "fox-head", "sigil_raa": "ringed-planet",
 }
 src = json.load(open(sys.argv[1]))["icons"]; out = pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
 for name, key in ICONS.items():
