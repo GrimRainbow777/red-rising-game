@@ -18,7 +18,7 @@ public partial class MapSolar : Node3D
 {
     public sealed class Planet
     {
-        public World? World; public string Name = ""; public MapBody Body = null!; public float Orbit, Angle, Tall, Size, Sway, Spin, MinPx; public ShaderMaterial? Line; public Planet? Around;
+        public World? World; public string Name = ""; public MapBody Body = null!; public float Orbit, Angle, Tall, Broad, Size, Sway, Spin, MinPx; public ShaderMaterial? Line; public Planet? Around;
         public Vector3 Centre; public float Radius, Hover, Px; public Vector2 Screen; public double Lon; public float Lat = .32f; public bool InMatch = true;
         /// <summary>Set during a flight: where the globe is being turned to.</summary>
         public float Hold;
@@ -35,7 +35,7 @@ public partial class MapSolar : Node3D
         Add(World.Mercury, "Mercury", 3.4f, 22, .46f, 16, tall: 8); Add(World.Venus, "Venus", 5.2f, 155, .82f, 24, tall: 200); var earth = Add(World.Earth, "Earth", 7.4f, 70, .90f, 26, tall: 38);
         Add(World.Luna, "Luna", 2.2f, -24, .42f, 16).Around = earth; Add(World.Mars, "Mars", 9.6f, 126, .78f, 24, tall: 128);
         Add(World.Jupiter, "Jupiter", 13.6f, 24, 1.80f, 44, tall: 66); Add(World.Saturn, "Saturn", 16.4f, 168, 1.30f, 30, tall: 222);
-        Add(null, "Uranus", 20.5f, 312, .80f, 11, MapArt.Uranus); Add(null, "Neptune", 24f, 246, .82f, 10, MapArt.Neptune);
+        Add(null, "Uranus", 20.5f, 312, .80f, 11, MapArt.Uranus); Add(null, "Neptune", 24f, 246, .82f, 10, MapArt.Neptune).Broad = MapGeo.Rad(-34);
         AddChild(belt = Belt(520));
     }
     Planet Add(World? w, string name, float orbit, float angle, float size, float minPx, BodyLook? look = null, float? tall = null)
@@ -57,7 +57,7 @@ public partial class MapSolar : Node3D
     /// <summary>The standing view, chosen so that every playable world fits into the free part of the screen.</summary>
     public Pose View(Vector2 view, Rect2 clear, float azimuth, float lift, float zoom)
     {
-        float aspect = clear.Size.X / Math.Max(clear.Size.Y, 1), tilt = Math.Clamp(Mathf.Lerp(.95f, .56f, MapGeo.Smooth(.8f, 2.2f, aspect)) + lift, .25f, 1.25f), far = 44; narrow = MapGeo.Smooth(1.75f, 1.15f, aspect);
+        float aspect = clear.Size.X / Math.Max(clear.Size.Y, 1), tilt = Math.Clamp(Mathf.Lerp(.95f, .56f, MapGeo.Smooth(.8f, 2.2f, aspect)) + lift, .25f, 1.25f), far = 44; narrow = MapGeo.Smooth(1.75f, 1.15f, aspect); broad = MapGeo.Smooth(1.9f, 2.4f, aspect);
         var facing = Basis.FromEuler(new Vector3(-tilt, azimuth, 0)); var pose = new Pose { Facing = facing, At = facing.Z * far };
         var back = facing.Transposed(); Vector2 lo = Vector2.Inf, hi = -Vector2.Inf; float top = 1e9f;
         foreach (var p in Planets)
@@ -70,10 +70,10 @@ public partial class MapSolar : Node3D
         var room = new Rect2(clear.Position + new Vector2(46, 26), (clear.Size - new Vector2(92, 104)).Max(new Vector2(80, 80))); float focal = Math.Min(room.Size.X / (hi.X - lo.X), room.Size.Y / (hi.Y - lo.Y)) * zoom;
         pose.Lens = new Lens { View = view, Focal = focal, Centre = room.GetCenter() - (lo + hi) / 2 * focal }; return pose;
     }
-    float narrow;
+    float narrow, broad;   // 0 to 1: how much the free space is too narrow, or too low, for the usual places
     Vector3 Spot(Planet p)
     {
-        float a = p.Angle + (p.Tall - p.Angle) * narrow + p.Sway * MathF.Sin(time * .11f + p.Orbit); var v = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * p.Orbit;
+        float a = p.Angle + (p.Tall - p.Angle) * narrow + p.Broad * broad + p.Sway * MathF.Sin(time * .11f + p.Orbit); var v = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * p.Orbit;
         return p.Around is { } o ? Spot(o) + (v + new Vector3(0, .55f, 0)) * Math.Max(1, o.Radius / o.Size) : v;
     }
 

@@ -195,6 +195,12 @@ public partial class MapStage
         if (bulge != 0) { var d = way[n - 1] - way[0]; var side = new Vector2(d.Y, -d.X); if (side.Y > 0) side = -side; for (int i = 0; i < n; i++) { float t = i / (n - 1f); way[i] += side * (bulge * 4 * t * (1 - t)); } }
         return n;
     }
+    /// <summary>Makes a path one even curve through its middle. Near the edge of the globe the points crowd together, and the head of an arrow would fold up there.</summary>
+    void Curve(int n)
+    {
+        if (n < 3) return; float limit = lens.Focal * .22f; if (turn.Bend < .9) for (int i = 1; i < n; i++) if (way[i].DistanceTo(way[i - 1]) > limit) return;   // it goes around the edge of the flat map
+        Vector2 a = way[0], b = way[n - 1], c = (way[(n - 1) / 2] + way[n / 2]) - (a + b) / 2; for (int i = 0; i < n; i++) { float t = i / (n - 1f); way[i] = a * ((1 - t) * (1 - t)) + c * (2 * t * (1 - t)) + b * (t * t); }
+    }
     /// <summary>Cuts the ends off a path so that it stops at the edge of the markers.</summary>
     static int Trim(Vector2[] w, float[] f, int n, float start, float end)
     {
@@ -248,7 +254,7 @@ public partial class MapStage
             if (rain && wb == Current) { Rain(l, o); continue; }
             if (wa == Current && wb == Current)
             {
-                int n = Path(o.From, o.Region, .15f, .16f); n = Trim(way, fade, n, gapA - 3, gapB + 1); if (n == 0) continue; Ribbon(l, n, 14, tint, false); notes.Add((way[n / 2], Number(o.Amount), attack, fade[n / 2]));
+                int n = Path(o.From, o.Region, .15f, .16f); Curve(n); n = Trim(way, fade, n, gapA - 3, gapB + 1); if (n == 0) continue; Ribbon(l, n, 14, tint, false); notes.Add((way[n / 2], Number(o.Amount), attack, fade[n / 2]));
             }
             else if (wa == Current || wb == Current)
             {
