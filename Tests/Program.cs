@@ -412,6 +412,11 @@ Check("A stronger difficulty plays better, not just richer", () =>
     return harsh > n * .25 && gentle < n * .15 ? true : throw new Exception($"Harsh wins {harsh} of {n}, Gentle {gentle} of {n}");
 });
 Check("A House that ignores its Colors almost never wins", () => Neglect(40, MapSize.Mars, 40, 3).Wins <= 5 && Neglect(40, MapSize.System, 80, 5).Wins <= 5);
+Check("On Gentle the Rising does not decide the match by itself", () =>
+{
+    int lost = 0; Parallel.For(0, 40, Threads, i => { if (Play(Config((ulong)(300 + i), i % 2 == 0 ? 60 : 80, 4, Difficulty.Gentle, i % 2 == 0 ? MapSize.Core : MapSize.System)).S.Outcome == Outcome.Rising) Interlocked.Increment(ref lost); });
+    return lost <= 4 ? true : throw new Exception($"{lost} of 40");
+});
 Check("One decision of the computer takes well under 5 ms on the System map", () => { Speed(20); var (mean, _) = Speed(); return mean < 5 ? true : throw new Exception($"{mean} ms"); });
 Check("Every size and House count plays to the end with sane numbers", () =>
 {

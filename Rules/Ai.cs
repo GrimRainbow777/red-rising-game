@@ -6,7 +6,7 @@ public static class Ai
     /// <summary>Plans a turn with the skill that the match was set to.</summary>
     public static List<Order> Decide(PlayerView v, ulong seed) => Decide(v, seed, v.Difficulty);
     /// <summary>
-    /// Plans a turn. Gentle misjudges odds, attacks with one column at a time, leaves borders thin and is slow to stop a claim.
+    /// Plans a turn. Gentle looks after its people, but misjudges odds, attacks with one column at a time, leaves borders thin and is slow to stop a claim.
     /// Fair plans with several columns and guards what matters. Harsh wastes nothing, invests early in laws and works, and goes after whoever leads.
     /// </summary>
     public static List<Order> Decide(PlayerView v, ulong seed, Difficulty skill) => v.Over || !v.Me.Alive ? [] : new Planner(v, seed, skill).Run();
@@ -144,7 +144,7 @@ sealed class Planner
         foreach (var d in me.Decisions) if (!Try(new Order(OrderKind.Answer) { Decision = d.Id, Choice = Choose(d) })) Try(new Order(OrderKind.Answer) { Decision = d.Id, Choice = Events.Of(d.Key).Options.Length - 1 });
 
         var red = me.Mood(Color.Red);
-        var quota = red.Loyalty < (gentle ? 38 : 47) ? Quota.Merciful : red.Loyalty > (me.Helium < 30 ? 64 : 74) ? Quota.Brutal : Quota.Standard;
+        var quota = red.Loyalty < 47 ? Quota.Merciful : red.Loyalty > (me.Helium < 30 ? 64 : 74) ? Quota.Brutal : Quota.Standard;
         if (quota != me.Quota) Try(new Order(OrderKind.SetQuota) { Quota = quota });
 
         if (claimant != null && claimant.Relation == Relation.Peace && !(gentle && claimant.ClaimTurns < v.ClaimHold / 2)) Try(new Order(OrderKind.DeclareWar) { House = claimant.Seat });
@@ -196,13 +196,13 @@ sealed class Planner
         foreach (var c in Enum.GetValues<Color>())
         {
             var m = me.Mood(c); double weight = c is Color.Red or Color.Silver or Color.Gray ? 1.2 : c == Color.Gold && v.IsMine(v.Throne) ? 1.2 : 1;
-            double lack = (gentle ? 60 : 67) - m.Hold;
+            double lack = (gentle ? 63 : 67) - m.Hold;
             if (lack > 0)
             {
                 Idea((22 + lack * 2) * weight, new Order(OrderKind.Favor) { Color = c });
-                if (lack > 10) Idea((10 + lack * 2) * weight * (c == Color.Red ? gentle ? 1.1 : .7 : 1) * (me.Credits < 12 ? 1.6 : .8), new Order(OrderKind.Intimidate) { Color = c });
+                if (lack > 10) Idea((10 + lack * 2) * weight * (c == Color.Red ? .7 : 1) * (me.Credits < 12 ? 1.6 : .8), new Order(OrderKind.Intimidate) { Color = c });
             }
-            else if (!gentle && c == Color.Red && m.Loyalty < 58) Idea(30, new Order(OrderKind.Favor) { Color = c });
+            else if (c == Color.Red && m.Loyalty < 58) Idea(30, new Order(OrderKind.Favor) { Color = c });
         }
         foreach (var p in me.Circle)
         {
@@ -215,10 +215,10 @@ sealed class Planner
             var info = Lore.Regions[r.Id];
             if (r.Rising is double rise)
             {
-                if (rise > 45) Idea(rise * (gentle ? .9 : 1.3), new Order(OrderKind.Crackdown) { Region = r.Id });
-                if (rise > 25) Idea(rise * (gentle ? .6 : .95), new Order(OrderKind.Relief) { Region = r.Id });
+                if (rise > 45) Idea(rise * 1.3, new Order(OrderKind.Crackdown) { Region = r.Id });
+                if (rise > 25) Idea(rise * .95, new Order(OrderKind.Relief) { Region = r.Id });
             }
-            else if (progress > .15) Idea((gentle ? 12 : harsh ? 5 : 19) + info.Helium * 2 + (v.RisingPublic ? 14 : 0) + v.Links(r.Id).Count(v.IsMine) * 2, new Order(OrderKind.Informants) { Region = r.Id });
+            else if (progress > .15) Idea((harsh ? 5 : 19) + info.Helium * 2 + (v.RisingPublic ? 14 : 0) + v.Links(r.Id).Count(v.IsMine) * 2, new Order(OrderKind.Informants) { Region = r.Id });
         }
     }
 
@@ -430,7 +430,7 @@ sealed class Planner
                 double gain = Balance.CourtGain(me, t.Id), visits = Math.Ceiling((100 - t.Favor) / gain);
                 Idea(Worth(t) * (harsh ? .7 : .82) + t.Favor * .35 - visits * 3, new Order(OrderKind.Court) { Region = t.Id }, t.Id);
             }
-            else if (t.Owner == Region.Rebels) Idea(Worth(t) * (gentle ? .8 : 1.05), new Order(OrderKind.Parley) { Region = t.Id }, t.Id);
+            else if (t.Owner == Region.Rebels) Idea(Worth(t) * 1.05, new Order(OrderKind.Parley) { Region = t.Id }, t.Id);
         }
     }
 

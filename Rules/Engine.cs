@@ -446,7 +446,7 @@ public sealed class Engine
                 g += .2 * Math.Max(0, Held(h).Count() - Balance.EasyRule(S.Config));
                 if (h.Claiming) g += 1.2;
             }
-            else g *= .55;
+            else g *= .32; // minor Houses live closer to their people
             if (S.RisingPublic) g += .5;
             if (claim) g += .3;
             g += .9 * S.Links(r.Id).Count(rebelsBefore.Contains);
