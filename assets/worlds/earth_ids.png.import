@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://s4e0cr4dmk4f"
+path="res://.godot/imported/earth_ids.png-0a5fd4ee06bb64d6a7dbaa8c3c453aee.image"
+
+[deps]
+
+source_file="res://assets/worlds/earth_ids.png"
+dest_files=["res://.godot/imported/earth_ids.png-0a5fd4ee06bb64d6a7dbaa8c3c453aee.image"]
+
+[params]
+

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cq0rgom6od8u5"
+path="res://.godot/imported/venus_ids.png-c5a28a8a92c4197e359d39d88b9b89c1.image"
+
+[deps]
+
+source_file="res://assets/worlds/venus_ids.png"
+dest_files=["res://.godot/imported/venus_ids.png-c5a28a8a92c4197e359d39d88b9b89c1.image"]
+
+[params]
+

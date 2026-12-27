@@ -1,0 +1,41 @@
+using Godot;
+
+namespace RedRising;
+
+/// <summary>The background: the Milky Way, and sharp single stars in front of it. It has its own wide view, so it does not grow when the player zooms in on a planet.</summary>
+public partial class MapSky : Node3D
+{
+    const float Depth = 380, Wide = .78f;
+    readonly MeshInstance3D back, points; readonly ShaderMaterial far = MapArt.Material("sky", -100), near = MapArt.Material("starpoints", -99); bool loaded;
+    public MapSky()
+    {
+        far.SetShaderParameter(Param.Stars, MapArt.Plain(new("04060c")));
+        AddChild(back = new MeshInstance3D { Mesh = new QuadMesh { Size = new(2, 2) }, MaterialOverride = far, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        AddChild(points = new MeshInstance3D { Mesh = Stars(1500), MaterialOverride = near, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new(new(-2, -2, -2), new(4, 4, 4)) });
+    }
+    /// <param name="turn">From the camera to the sky.</param>
+    public void Show(Lens lens, Basis turn, float light)
+    {
+        if (!loaded && MapArt.Get<Texture2D>(MapArt.Path("stars.webp")) is { } t) { loaded = true; far.SetShaderParameter(Param.Stars, t); }
+        var half = lens.View / 2 / lens.Focal * Depth; var mid = lens.At(lens.View / 2, Depth); back.Position = points.Position = mid; back.Scale = new(half.X, half.Y, 1);
+        // The points are placed by their shader, which gets the size of the far plane instead of a scale.
+        points.Scale = Vector3.One; points.CustomAabb = new(new(-half.X, -half.Y, -1), new(half.X * 2, half.Y * 2, 2));
+        var span = new Vector2(lens.View.X / lens.View.Y * Wide, Wide);
+        far.SetShaderParameter(Param.Turn, turn); far.SetShaderParameter(Param.Span, span); far.SetShaderParameter(Param.Light, light);
+        near.SetShaderParameter(Param.Turn, turn.Transposed()); near.SetShaderParameter(Param.Span, span); near.SetShaderParameter(Param.Square, half); near.SetShaderParameter(Param.Grain, 2f / GetViewport().GetVisibleRect().Size.Y); near.SetShaderParameter(Param.Light, light);
+    }
+    static ArrayMesh Stars(int count)
+    {
+        var rng = new Random(7); var v = new Vector3[count * 4]; var uv = new Vector2[v.Length]; var c = new Color[v.Length]; var ix = new int[count * 6];
+        Color[] tints = [new("ffffff"), new("cfe0ff"), new("a9c6ff"), new("ffe9c9"), new("ffc794")];
+        for (int i = 0; i < count; i++)
+        {
+            float y = (float)rng.NextDouble() * 2 - 1, a = (float)rng.NextDouble() * MathF.Tau, r = MathF.Sqrt(1 - y * y); var d = new Vector3(r * MathF.Cos(a), y, r * MathF.Sin(a));
+            var tint = tints[rng.Next(tints.Length)]; tint.A = MathF.Pow((float)rng.NextDouble(), 5) * .92f + .06f;
+            for (int k = 0; k < 4; k++) { v[i * 4 + k] = d; uv[i * 4 + k] = new(k is 1 or 2 ? 1 : 0, k > 1 ? 1 : 0); c[i * 4 + k] = tint; }
+            int o = i * 4, j = i * 6; ix[j] = o; ix[j + 1] = o + 1; ix[j + 2] = o + 2; ix[j + 3] = o; ix[j + 4] = o + 2; ix[j + 5] = o + 3;
+        }
+        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.TexUV] = uv; arr[(int)Mesh.ArrayType.Color] = c; arr[(int)Mesh.ArrayType.Index] = ix;
+        var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr); return m;
+    }
+}
