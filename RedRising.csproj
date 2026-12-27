@@ -1,0 +1,16 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>RedRising</RootNamespace>
+    <AssemblyName>RedRising</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Rules/**;Tests/**" />
+    <EmbeddedResource Remove="Rules/**;Tests/**" />
+    <None Remove="Rules/**;Tests/**" />
+    <ProjectReference Include="Rules/RedRising.Rules.csproj" />
+  </ItemGroup>
+</Project>

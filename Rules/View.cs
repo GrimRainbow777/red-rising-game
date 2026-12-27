@@ -1,0 +1,65 @@
+namespace RedRising.Rules;
+
+public sealed record RegionView(int Id, int Owner, int? Troops, int Forts, int Mines, int Markets, double? Rising, double Favor);
+public sealed record RivalView(int Seat, HouseId Id, bool Alive, bool Human, double Standing, int Regions, Relation Relation, int TruceEnds,
+    bool HasCause, bool Claiming, int ClaimTurns, IReadOnlyList<Person> Circle, IReadOnlyList<string> Reforms);
+
+/// <summary>
+/// Exactly what one player is allowed to know. The screen and the computer opponents only ever get this,
+/// so a multiplayer host can send it to a client without leaking rival plans or the hidden Rising.
+/// </summary>
+public sealed class PlayerView
+{
+    public required int Turn { get; init; }
+    public required int Turns { get; init; }
+    public required double Pace { get; init; }
+    public required House Me { get; init; }
+    public required IReadOnlyList<RegionView> Regions { get; init; }
+    public required IReadOnlyList<RivalView> Rivals { get; init; }
+    public required bool RisingPublic { get; init; }
+    public required int RebelRegions { get; init; }
+    public required int RebelLimit { get; init; }
+    public required int ClaimRegions { get; init; }
+    public required int ClaimHold { get; init; }
+    public required Outcome Outcome { get; init; }
+    public required int Winner { get; init; }
+    public required IReadOnlyList<double> Scores { get; init; }
+    public bool Over => Outcome != Outcome.None;
+    public int Seat => Me.Seat;
+    public RivalView? Rival(int seat) => Rivals.FirstOrDefault(r => r.Seat == seat);
+    public IEnumerable<RegionView> Mine => Regions.Where(r => r.Owner == Me.Seat);
+    public bool IsMine(int region) => region >= 0 && region < Regions.Count && Regions[region].Owner == Me.Seat;
+    public bool Borders(int region) => Lore.Regions[region].Links.Any(IsMine);
+
+    public static PlayerView For(GameState s, int seat)
+    {
+        var h = s.Houses[seat];
+        bool mine(int r) => s.Regions[r].Owner == seat;
+        var regions = s.Regions.Select(r =>
+        {
+            bool watched = h.Watched[r.Id] >= s.Turn;
+            bool sees = s.Over || mine(r.Id) || watched || r.Owner == Region.Minor || Lore.Regions[r.Id].Links.Any(mine);
+            bool feels = s.Over || watched || r.Owner == Region.Rebels || (s.RisingPublic && mine(r.Id) && r.Rising >= 50);
+            return new RegionView(r.Id, r.Owner, sees ? r.Troops : null, r.Forts, r.Mines, r.Markets, feels ? r.Rising : null, r.Favor[seat]);
+        }).ToList();
+        var rivals = s.Houses.Where(o => o.Seat != seat).Select(o => new RivalView(o.Seat, o.Id, o.Alive, o.Human, o.Standing,
+            s.Regions.Count(r => r.Owner == o.Seat), h.Relations[o.Seat], h.TruceEnds[o.Seat], h.Cause[o.Seat], o.Claiming, o.ClaimTurns,
+            // A rival's people are public. How loyal they are is not.
+            o.Circle.Select(p => { var c = p.Copy(); c.Loyalty = -1; return c; }).ToList(), o.Reforms.ToList())).ToList();
+        return new PlayerView
+        {
+            Turn = s.Turn, Turns = s.Config.Turns, Pace = Balance.Pace(s.Config), Me = Copy(h), Regions = regions, Rivals = rivals,
+            RisingPublic = s.RisingPublic, RebelRegions = s.Regions.Count(r => r.Owner == Region.Rebels), RebelLimit = Balance.RebelLimit,
+            ClaimRegions = Balance.ClaimRegions(s.Config), ClaimHold = Balance.ClaimHold(s.Config), Outcome = s.Outcome, Winner = s.Winner,
+            Scores = s.Over ? s.Houses.Select(o => Engine.Score(s, o)).ToList() : [],
+        };
+    }
+
+    static House Copy(House h) => new()
+    {
+        Seat = h.Seat, Id = h.Id, Human = h.Human, Alive = h.Alive, Credits = h.Credits, Helium = h.Helium, Influence = h.Influence, Standing = h.Standing,
+        Quota = h.Quota, Moods = h.Moods.Select(m => m.Copy()).ToArray(), Circle = h.Circle.Select(p => p.Copy()).ToList(), Reforms = [.. h.Reforms],
+        Decisions = [.. h.Decisions], News = [.. h.News], Relations = [.. h.Relations], TruceEnds = [.. h.TruceEnds], Cause = [.. h.Cause],
+        Watched = [.. h.Watched], RainReady = h.RainReady, ClaimTurns = h.ClaimTurns, Claiming = h.Claiming, SeenEvents = [],
+    };
+}

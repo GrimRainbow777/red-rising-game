@@ -1,0 +1,210 @@
+namespace RedRising.Rules;
+
+public readonly record struct Price(int Command, double Credits = 0, double Helium = 0, double Influence = 0);
+public readonly record struct Income(double Credits, double Helium, double Influence, double Upkeep);
+
+/// <summary>Every tunable number and formula that the screen also needs to show.</summary>
+public static class Balance
+{
+    public const int RebelLimit = 6;
+    public const int MaxWorks = 3;
+    public const double ClaimStanding = 45;
+
+    /// <summary>Above 1 in short matches and below 1 in long ones: income, unrest and politics all move at this speed.</summary>
+    public static double Pace(MatchConfig c) => Math.Clamp(Math.Sqrt(40.0 / c.Turns), .5, 1.6);
+    public static int ClaimRegions(MatchConfig c) => c.Seats.Count <= 2 ? 7 : c.Seats.Count == 3 ? 6 : 5;
+    public static int ClaimHold(MatchConfig c) => Math.Clamp((int)Math.Round(5 * c.Turns / 40.0), 3, 10);
+
+    public static int Commands(PlayerView v) => Commands(v.Me, v.IsMine(Lore.Agea));
+    public static int Commands(House h, bool agea) => 4 + (agea ? 1 : 0) - (h.Mood(Color.Copper).Obedience >= Obedience.Striking ? 1 : 0);
+
+    public static Price PriceOf(House me, Order o)
+    {
+        double inf = me.Id == HouseId.Julii ? 1.2 : 1;
+        double R(double x) => Math.Round(x);
+        return o.Kind switch
+        {
+            OrderKind.Favor => new(1, 12),
+            OrderKind.Intimidate => new(1),
+            OrderKind.Recruit => new(1, o.Amount * (me.Has("pension") ? 7 : 9), o.Amount * 3),
+            OrderKind.March => new(1),
+            OrderKind.IronRain => new(1, 10, R((12 + 2 * o.Amount) * (me.Has("sect") ? .67 : 1))),
+            OrderKind.Build => new(1, 20, 6),
+            OrderKind.Informants => new(1, 0, 0, R(6 * inf * (me.Has("census") ? .5 : 1))),
+            OrderKind.Crackdown => new(1, 5),
+            OrderKind.Relief => new(1, 14),
+            OrderKind.Court => new(1, 0, 0, R(12 * inf)),
+            OrderKind.Parley => new(1, 10, 0, R(20 * inf)),
+            OrderKind.Appoint => new(1),
+            OrderKind.Reward => new(1, 10, 0, R(4 * inf)),
+            OrderKind.Suborn => new(1, 0, 0, R(14 * inf)),
+            OrderKind.Duel => new(1, 0, 0, R(8 * inf)),
+            OrderKind.DeclareWar => new(0, 0, 0, o.House >= 0 && o.House < me.Cause.Length && me.Cause[o.House] ? 0 : R(15 * inf)),
+            OrderKind.Sell => new(0, 0, o.Amount),
+            OrderKind.OfferTruce => new(0, 0, 0, R(5 * inf)),
+            OrderKind.Reform => new(1, 0, 0, R((Lore.Reforms.FirstOrDefault(r => r.Key == o.Key)?.Cost ?? 0) * inf)),
+            OrderKind.PressClaim => new(1, 0, 0, R(30 * inf)),
+            _ => new(0),
+        };
+    }
+
+    public static double TroopQuality(House h) =>
+        (1 + .05 * ((h.Holder(Office.Praetor)?.Command ?? 3) - 5))
+        * (.7 + .3 * h.Mood(Color.Gold).Output) * (.7 + .3 * h.Mood(Color.Gray).Output)
+        * (h.Holder(Office.Praetor)?.Trait == Trait.Ruthless ? 1.08 : 1)
+        * (h.Id == HouseId.Bellona ? 1.08 : 1) * (h.Has("merit") ? 1.1 : 1);
+
+    public const double RainBonus = 1.25;
+    /// <summary>A House down to its last provinces fights for its life.</summary>
+    public static double LastStand(int provinces) => provinces <= 1 ? 1.7 : provinces == 2 ? 1.4 : provinces == 3 ? 1.15 : 1;
+    /// <summary>Provinces beyond this many are hard to govern, and rebels do well in them.</summary>
+    public const int EasyRule = 4;
+    public static double DefensePower(int troops, int forts, double quality) => (troops + 1.5) * (1 + .2 * forts) * quality;
+
+    /// <summary>Chance that an attack of this power beats that defense, given both sides roll 85% to 115%.</summary>
+    public static double WinChance(double attack, double defense)
+    {
+        int wins = 0; const int n = 24;
+        for (int i = 0; i < n; i++) for (int j = 0; j < n; j++)
+            if (attack * (.85 + .3 * (i + .5) / n) > defense * (.85 + .3 * (j + .5) / n)) wins++;
+        return wins / (double)(n * n);
+    }
+    /// <summary>
+    /// What the player's own staff would estimate, counting other columns already ordered to the same place.
+    /// Null when nobody knows the garrison.
+    /// </summary>
+    public static double? Forecast(PlayerView v, Order o, IEnumerable<Order>? queued = null)
+    {
+        static double Weight(Order x) => x.Amount * (x.Kind == OrderKind.IronRain ? RainBonus : 1);
+        var t = v.Regions[o.Region];
+        if (t.Troops is not int troops) return null;
+        double stand = v.Rival(t.Owner) is { } r ? LastStand(r.Regions) : 1;
+        return WinChance((Weight(o) + (queued ?? []).Where(q => (q.Kind is OrderKind.March or OrderKind.IronRain) && q.Region == o.Region).Sum(Weight)) * TroopQuality(v.Me), DefensePower(troops, t.Forts, stand));
+    }
+
+    public static Income IncomeOf(House h, IEnumerable<(int Id, int Mines, int Markets, int Troops)> regions, double pace)
+    {
+        double cr = 6, he = 1, inf = 3 + (h.Id == HouseId.Lune ? 2 : 0) + (h.Has("census") ? 2 : 0) + h.Circle.Count(p => p.Trait == Trait.Beloved);
+        double troops = 0; int count = 0;
+        foreach (var r in regions)
+        {
+            var info = Lore.Regions[r.Id]; count++;
+            cr += info.Credits + 2 * r.Markets; he += info.Helium + 1.5 * r.Mines; inf += info.Influence; troops += r.Troops;
+        }
+        cr *= h.Mood(Color.Silver).Output * (h.Id == HouseId.Julii ? 1.2 : 1) * (h.Has("charter") ? 1.15 : 1);
+        he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.15 : 1)
+            * (h.Quota switch { Quota.Merciful => .7, Quota.Brutal => 1.4, _ => 1 });
+        inf = inf * (.4 + .6 * h.Mood(Color.Copper).Output) + h.Standing / 25;
+        return new(cr * pace, he * pace, inf * pace, Math.Max(0, troops - 3 * count) * .8 * pace);
+    }
+    public static Income IncomeOf(PlayerView v) => IncomeOf(v.Me, v.Mine.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), v.Pace);
+
+    /// <summary>Credits paid on Luna for one unit of helium-3.</summary>
+    public const double HeliumPrice = .8;
+    public static double CourtGain(House h, int region) => (30 + h.Standing / 5) * (region == Lore.Agea ? .6 : 1);
+    public static double FavorGain(Mood m) => 13 / (1 + m.Spoiled);
+    /// <summary>The Color that resents a favor to another.</summary>
+    public static Color Resents(Color favored) => favored switch
+    {
+        Color.Gold => Color.Copper, Color.Silver => Color.Gold, Color.Copper => Color.Silver,
+        Color.Blue => Color.Gray, Color.Gray => Color.Blue, _ => Color.Gold,
+    };
+}
+
+/// <summary>Decides whether an order is legal, using only what the player can see. The host runs the same check again.</summary>
+public static class Checker
+{
+    public const int MaxSale = 20;
+    public static (int Command, double Credits, double Helium, double Influence) Left(PlayerView v, IEnumerable<Order> queued)
+    {
+        int c = Balance.Commands(v); double cr = v.Me.Credits, he = v.Me.Helium, inf = v.Me.Influence;
+        foreach (var q in queued) { var p = Balance.PriceOf(v.Me, q); c -= p.Command; cr -= p.Credits; he -= p.Helium; inf -= p.Influence; }
+        return (c, cr, he, inf);
+    }
+    public static int Free(PlayerView v, IEnumerable<Order> queued, int region) =>
+        (v.Regions[region].Troops ?? 0) - queued.Where(q => q.From == region && (q.Kind is OrderKind.March or OrderKind.IronRain)).Sum(q => q.Amount);
+
+    /// <summary>Returns null when the order is fine, or a sentence that says why not.</summary>
+    public static string? Problem(PlayerView v, IReadOnlyList<Order> queued, Order o)
+    {
+        if (v.Over) return "The match is over.";
+        if (!v.Me.Alive) return "Your House has fallen.";
+        var me = v.Me;
+        bool regionOk = o.Region >= 0 && o.Region < v.Regions.Count;
+        bool Same(OrderKind k) => queued.Any(q => q.Kind == k && q.Region == o.Region);
+        bool war(int seat) => v.Rival(seat) is { } r && (r.Relation == Relation.War || queued.Any(q => q.Kind == OrderKind.DeclareWar && q.House == seat));
+
+        string? why = o.Kind switch
+        {
+            OrderKind.Favor or OrderKind.Intimidate =>
+                !Enum.IsDefined(o.Color) ? "Unknown Color." :
+                queued.Any(q => q.Kind is OrderKind.Favor or OrderKind.Intimidate && q.Color == o.Color) ? "You already have an order for this Color." : null,
+            OrderKind.SetQuota => Enum.IsDefined(o.Quota) ? null : "Unknown quota.",
+            OrderKind.Recruit => !regionOk || !v.IsMine(o.Region) ? "You can only recruit in your own provinces." : o.Amount is < 1 or > 5 ? "Recruit 1 to 5 legions at a time."
+                : Same(OrderKind.Recruit) ? "Already recruiting here." : me.Mood(Color.Gray).Obedience >= Obedience.Striking ? "The Grays refuse to enlist." : null,
+            OrderKind.March or OrderKind.IronRain => Attack(),
+            OrderKind.Build => !regionOk || !v.IsMine(o.Region) ? "You can only build in your own provinces." : Same(OrderKind.Build) ? "Already building here."
+                : !Enum.IsDefined(o.Works) ? "Unknown works."
+                : (o.Works switch { Works.Forts => v.Regions[o.Region].Forts, Works.Mines => v.Regions[o.Region].Mines, _ => v.Regions[o.Region].Markets }) >= Balance.MaxWorks ? "Already fully built." : null,
+            OrderKind.Informants => !regionOk ? "Pick a province." : Same(OrderKind.Informants) ? "Informants are already on their way." : null,
+            OrderKind.Crackdown or OrderKind.Relief => !regionOk || !v.IsMine(o.Region) ? "Only possible in your own provinces."
+                : Same(OrderKind.Crackdown) || Same(OrderKind.Relief) ? "This province already has such an order." : null,
+            OrderKind.Court => !regionOk || v.Regions[o.Region].Owner != Region.Minor ? "Only minor Houses can be courted." : !v.Borders(o.Region) ? "You need a province next to it."
+                : Same(OrderKind.Court) ? "Already courting this House." : null,
+            OrderKind.Parley => !regionOk || v.Regions[o.Region].Owner != Region.Rebels ? "Only provinces held by the Rising can be parleyed with." : !v.Borders(o.Region) ? "You need a province next to it."
+                : me.Mood(Color.Red).Loyalty < 55 ? "The Rising will only talk if your Reds are at 55 loyalty or more." : Same(OrderKind.Parley) ? "Already talking." : null,
+            OrderKind.Appoint => me.Circle.Find(p => p.Id == o.Person) is not { } a ? "Unknown person." : !Enum.IsDefined(o.Office) ? "Unknown office." : a.Office == o.Office ? "Already holds this office."
+                : queued.Any(q => q.Kind == OrderKind.Appoint) ? "One appointment each turn." : null,
+            OrderKind.Reward => me.Circle.All(p => p.Id != o.Person) ? "Unknown person." : queued.Any(q => q.Kind == OrderKind.Reward && q.Person == o.Person) ? "Already being rewarded." : null,
+            OrderKind.Suborn => v.Rival(o.House) is not { Alive: true } r1 || r1.Circle.All(p => p.Id != o.Person) ? "Unknown person."
+                : queued.Any(q => q.Kind == OrderKind.Suborn) ? "One plot each turn." : null,
+            OrderKind.Duel => v.Rival(o.House) is not { Alive: true } ? "Unknown House." : queued.Any(q => q.Kind == OrderKind.Duel) ? "One challenge each turn."
+                : v.Rival(o.House)!.Relation == Relation.Truce ? "Not while a truce holds." : null,
+            OrderKind.DeclareWar => v.Rival(o.House) is not { Alive: true } r2 ? "Unknown House." : r2.Relation == Relation.War ? "Already at war."
+                : r2.Relation == Relation.Truce ? $"A truce holds until turn {r2.TruceEnds}." : queued.Any(q => q.Kind == OrderKind.DeclareWar && q.House == o.House) ? "Already ordered." : null,
+            OrderKind.OfferTruce => v.Rival(o.House) is not { Alive: true } r3 ? "Unknown House." : r3.Relation != Relation.War ? "You are not at war."
+                : queued.Any(q => q.Kind == OrderKind.OfferTruce && q.House == o.House) ? "Already offered." : null,
+            OrderKind.Sell => o.Amount is < 1 or > MaxSale ? $"You can sell up to {MaxSale} helium-3 a turn." : queued.Any(q => q.Kind == OrderKind.Sell) ? "One sale each turn." : null,
+            OrderKind.Reform => Lore.Reforms.All(r => r.Key != o.Key) ? "Unknown reform." : me.Has(o.Key) ? "Already law." : queued.Any(q => q.Kind == OrderKind.Reform) ? "One reform each turn." : null,
+            OrderKind.PressClaim => me.Claiming ? "Your claim already stands." : ClaimProblem(v),
+            OrderKind.Answer => me.Decisions.Find(d => d.Id == o.Decision) is not { } dec ? "That moment has passed." : queued.Any(q => q.Kind == OrderKind.Answer && q.Decision == o.Decision) ? "Already answered."
+                : o.Choice < 0 || o.Choice >= Events.Of(dec.Key).Options.Length ? "Unknown answer." : null,
+            _ => "Unknown order.",
+        };
+        if (why != null) return why;
+        if (o.Kind == OrderKind.SetQuota && queued.Any(q => q.Kind == OrderKind.SetQuota)) return "Quota already changed this turn.";
+
+        var left = Left(v, queued); var price = Balance.PriceOf(me, o);
+        if (price.Command > left.Command) return "No commands left this turn.";
+        // The small margin stops rounding on screen from disagreeing with the rules.
+        if (price.Credits > left.Credits + 1e-6 && price.Credits > 0) return "Not enough credits.";
+        if (price.Helium > left.Helium + 1e-6 && price.Helium > 0) return "Not enough helium-3.";
+        if (price.Influence > left.Influence + 1e-6 && price.Influence > 0) return "Not enough influence.";
+        return null;
+
+        string? Attack()
+        {
+            if (!regionOk || o.From < 0 || o.From >= v.Regions.Count || !v.IsMine(o.From)) return "Troops must leave from one of your provinces.";
+            if (o.From == o.Region) return "They are already there.";
+            if (o.Amount < 1) return "Send at least one legion.";
+            if (o.Amount > Checker.Free(v, queued, o.From)) return "Not enough legions there.";
+            int owner = v.Regions[o.Region].Owner;
+            if (owner >= 0 && owner != v.Seat && !war(owner)) return "You are not at war with " + "House " + Lore.Of(v.Rival(owner)!.Id).Name + ".";
+            if (o.Kind == OrderKind.March) return Lore.Regions[o.From].Links.Contains(o.Region) ? null : "Too far to march. Only the Iron Rain reaches that far.";
+            if (owner == v.Seat) return "The Iron Rain is for provinces you do not hold.";
+            if (me.RainReady > v.Turn) return $"The fleet is refitting until turn {me.RainReady}.";
+            if (queued.Any(q => q.Kind == OrderKind.IronRain)) return "One Iron Rain at a time.";
+            return me.Mood(Color.Blue).Obedience >= Obedience.Striking ? "The Blues refuse to fly." : null;
+        }
+    }
+
+    public static string? ClaimProblem(PlayerView v)
+    {
+        if (!v.IsMine(Lore.Agea)) return "You must hold Agea.";
+        int n = v.Mine.Count();
+        if (n < v.ClaimRegions) return $"You need {v.ClaimRegions} provinces and hold {n}.";
+        if (v.Me.Standing < Balance.ClaimStanding) return $"You need {Balance.ClaimStanding:0} standing.";
+        if (v.Me.Mood(Color.Gold).Obedience != Obedience.Willing) return "Your Golds are not behind you.";
+        return null;
+    }
+}

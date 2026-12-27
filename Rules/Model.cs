@@ -1,0 +1,174 @@
+using System.Text.Json.Serialization;
+namespace RedRising.Rules;
+
+// Everything in this library is plain C#. It must never reference Godot:
+// the same rules run in the game, in the tests, and later on a multiplayer host.
+
+public enum Color { Gold, Silver, Copper, Blue, Gray, Red }
+public enum HouseId { Augustus, Bellona, Julii, Lune }
+public enum Office { Praetor, Spymaster, Heir }
+public enum Trait { Proud, Devoted, Ruthless, Beloved, Patient }
+public enum Relation { Peace, War, Truce }
+public enum Quota { Merciful, Standard, Brutal }
+public enum Works { Forts, Mines, Markets }
+public enum Difficulty { Gentle, Fair, Harsh }
+public enum Obedience { Willing, Slowing, Striking, Defiant }
+public enum Outcome { None, Claim, Conquest, Standing, Rising }
+
+public enum OrderKind
+{
+    Favor, Intimidate, SetQuota,
+    Recruit, March, IronRain, Build,
+    Informants, Crackdown, Relief, Court, Parley,
+    Appoint, Reward, Suborn, Duel,
+    DeclareWar, OfferTruce, Sell, Reform, PressClaim, Answer,
+}
+
+/// <summary>One instruction from a player. Unused fields stay at their defaults, which keeps orders easy to save and send.</summary>
+public sealed record Order(OrderKind Kind)
+{
+    public Color Color { get; init; }
+    public int Region { get; init; } = -1;
+    public int From { get; init; } = -1;
+    public int Amount { get; init; }
+    public int House { get; init; } = -1;
+    public int Person { get; init; } = -1;
+    public Office Office { get; init; }
+    public Quota Quota { get; init; }
+    public Works Works { get; init; }
+    public string Key { get; init; } = "";
+    public int Decision { get; init; } = -1;
+    public int Choice { get; init; }
+}
+
+public sealed class Mood
+{
+    public double Loyalty { get; set; }
+    public double Fear { get; set; }
+    /// <summary>Repeated favors to the same Color are worth less for a while.</summary>
+    public double Spoiled { get; set; }
+    /// <summary>Either loyalty or fear is enough on its own; together they overlap.</summary>
+    [JsonIgnore] public double Hold => 100 - (100 - Loyalty) * (100 - Fear) / 100;
+    [JsonIgnore] public Obedience Obedience => Hold >= 60 ? Obedience.Willing : Hold >= 45 ? Obedience.Slowing : Hold >= 30 ? Obedience.Striking : Obedience.Defiant;
+    [JsonIgnore] public double Output => Obedience switch { Obedience.Willing => 1, Obedience.Slowing => .65, Obedience.Striking => .3, _ => 0 };
+    public void AddLoyalty(double d) => Loyalty = Math.Clamp(Loyalty + d, 0, 100);
+    public void AddFear(double d) => Fear = Math.Clamp(Fear + d, 0, 100);
+    public Mood Copy() => (Mood)MemberwiseClone();
+}
+
+public sealed class Person
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public Office Office { get; set; }
+    public Office Wants { get; set; }
+    public Trait Trait { get; set; }
+    public int Command { get; set; }
+    public int Cunning { get; set; }
+    public int Blade { get; set; }
+    public double Loyalty { get; set; }
+    public void AddLoyalty(double d) => Loyalty = Math.Clamp(Loyalty + (d < 0 && Trait == Trait.Proud ? d * 1.6 : d), 0, 100);
+    public Person Copy() => (Person)MemberwiseClone();
+}
+
+public sealed class Region
+{
+    public int Id { get; set; }
+    /// <summary>Seat number of the owner, or one of the constants below.</summary>
+    public int Owner { get; set; }
+    public int Troops { get; set; }
+    public int Forts { get; set; }
+    public int Mines { get; set; }
+    public int Markets { get; set; }
+    public double Rising { get; set; }
+    /// <summary>How far each House has won over the minor House that holds this province.</summary>
+    public double[] Favor { get; set; } = [];
+    public const int Minor = -1;
+    public const int Rebels = -2;
+}
+
+public sealed class Decision
+{
+    public int Id { get; set; }
+    public string Key { get; set; } = "";
+    public int FromHouse { get; set; } = -1;
+    public int Region { get; set; } = -1;
+}
+
+public enum NewsKind { Info, Good, Bad, War, Rising, Politics }
+public sealed record News(int Turn, NewsKind Kind, string Text, int Region = -1);
+
+public sealed class House
+{
+    public int Seat { get; set; }
+    public HouseId Id { get; set; }
+    public bool Human { get; set; }
+    public bool Alive { get; set; } = true;
+    public double Credits { get; set; }
+    public double Helium { get; set; }
+    public double Influence { get; set; }
+    public double Standing { get; set; }
+    public Quota Quota { get; set; } = Quota.Standard;
+    public Mood[] Moods { get; set; } = [];
+    public List<Person> Circle { get; set; } = [];
+    public List<string> Reforms { get; set; } = [];
+    public List<Decision> Decisions { get; set; } = [];
+    public List<News> News { get; set; } = [];
+    public Relation[] Relations { get; set; } = [];
+    public int[] TruceEnds { get; set; } = [];
+    /// <summary>Just causes for war, by rival seat.</summary>
+    public bool[] Cause { get; set; } = [];
+    /// <summary>Turn until which informants report on each province.</summary>
+    public int[] Watched { get; set; } = [];
+    public int RainReady { get; set; }
+    public int ClaimTurns { get; set; }
+    public bool Claiming { get; set; }
+    public List<string> SeenEvents { get; set; } = [];
+    public Mood Mood(Color c) => Moods[(int)c];
+    public Person? Holder(Office o) => Circle.Find(p => p.Office == o);
+    public bool Has(string reform) => Reforms.Contains(reform);
+}
+
+public sealed class MatchConfig
+{
+    public ulong Seed { get; set; } = 1;
+    public int Turns { get; set; } = 40;
+    public Difficulty Difficulty { get; set; } = Difficulty.Fair;
+    public List<Seat> Seats { get; set; } = [];
+}
+public sealed record Seat(HouseId House, bool Human);
+
+public sealed class GameState
+{
+    public int Version { get; set; } = 1;
+    public MatchConfig Config { get; set; } = new();
+    public int Turn { get; set; } = 1;
+    public ulong RngState { get; set; }
+    public int NextId { get; set; } = 1;
+    public List<House> Houses { get; set; } = [];
+    public List<Region> Regions { get; set; } = [];
+    public bool RisingPublic { get; set; }
+    public Outcome Outcome { get; set; }
+    public int Winner { get; set; } = -1;
+    [JsonIgnore] public bool Over => Outcome != Outcome.None;
+}
+
+/// <summary>Small random source whose whole state is one number, so a saved match continues exactly as it would have.</summary>
+public sealed class Rng(ulong state)
+{
+    public ulong State { get; private set; } = state;
+    public ulong Next()
+    {
+        State += 0x9E3779B97F4A7C15UL;
+        ulong z = State;
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+        return z ^ (z >> 31);
+    }
+    public double Unit() => (Next() >> 11) / (double)(1UL << 53);
+    public int Int(int n) => (int)(Unit() * n);
+    public double Range(double a, double b) => a + Unit() * (b - a);
+    public bool Chance(double p) => Unit() < p;
+    public T Pick<T>(IReadOnlyList<T> list) => list[Int(list.Count)];
+    public void Shuffle<T>(IList<T> list) { for (int i = list.Count - 1; i > 0; i--) { int j = Int(i + 1); (list[i], list[j]) = (list[j], list[i]); } }
+}
