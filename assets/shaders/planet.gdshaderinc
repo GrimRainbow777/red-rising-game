@@ -22,8 +22,8 @@ vec3 stretch(vec3 pos) { return vec3(pos.x, pos.y * mix(tall, 1.0, bend), pos.z)
 
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
-// Keeps bright places from clipping to flat white.
-vec3 film(vec3 c) { return c * (1.0 + c * 0.12) / (1.0 + c * 0.42); }
+// Keeps bright places from clipping to flat white: nearly straight up to the middle, then a soft shoulder.
+vec3 film(vec3 c) { c = max(c, vec3(0.0)); return c / pow(1.0 + c * c * c, vec3(0.3333)); }
 
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p) {

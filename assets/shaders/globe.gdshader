@@ -51,14 +51,14 @@ void fragment() {
 	float px = max(length(fwidth(uv) * vec2(360.0 * mix(1.0, sin(uv.y * PI), bend), 180.0)) * 0.7, 0.02);   // degrees in one pixel
 	if (land < 1.0) {
 		vec2 at = uv * vec2(360.0, 180.0), wave = vec2(0.0);
-		float bow = noise(at * 0.9 + TIME * 0.05) * 5.0, turn = 0.4, size = 7.0;
+		float bow = noise(at * 1.3 + TIME * 0.05) * 11.0, turn = 0.4, size = 7.0;
 		for (int i = 0; i < 4; i++) {
 			vec2 way = vec2(cos(turn), sin(turn));
 			wave += way * cos(dot(way, at) * size + bow + TIME * (0.7 + 0.2 * float(i))) * smoothstep(3.0, 0.8, size * px);
 			turn += 1.9; size *= 1.55; bow *= 1.3;
 		}
 		float patchy = noise(at * 0.35 + vec2(TIME * 0.02, 3.0));
-		slope += (wave * 0.022 * (0.4 + patchy) + (vec2(noise(at * 0.5), noise(at.yx * 0.5 + 7.0)) - 0.5) * 0.05) * (1.0 - land) * detail;
+		slope += (wave * 0.015 * (0.2 + 1.3 * patchy) + (vec2(noise(at * 0.5), noise(at.yx * 0.5 + 7.0)) - 0.5) * 0.05) * (1.0 - land) * detail;
 	}
 	vec3 n = bend_normal(slope, east, north, up);
 
@@ -70,7 +70,7 @@ void fragment() {
 	float shade = 1.0;
 	if (cloud_amount > 0.0) {
 		vec2 off = vec2(dot(sun, east), -dot(sun, north) * 2.0) * 0.0035;
-		shade = 1.0 - texture(clouds, uv + off + vec2(cloud_shift, 0.0)).r * cloud_amount * 0.55;
+		shade = 1.0 - smoothstep(0.04, 0.92, texture(clouds, uv + off + vec2(cloud_shift, 0.0), 2.6).r * 1.2) * cloud_amount * 0.55;
 	}
 	vec3 light = warm * (direct * 1.42 * shade + 0.20) * day + mix(vec3(0.075, 0.095, 0.150), vec3(0.11, 0.12, 0.15), 1.0 - bend) + air * 0.03;
 
@@ -96,7 +96,7 @@ void fragment() {
 	vec3 h = normalize(sun + look);
 	float water = (1.0 - land) * gloss * detail;
 	float spark = max(dot(n, h), 0.001);   // never 0, which some drivers turn into black specks
-	float glint = pow(spark, 120.0) * 0.75 + pow(spark, 16.0) * 0.17;
+	float glint = (pow(spark, 120.0) * 0.75 + pow(spark, 16.0) * 0.17) * mix(0.05, 1.0, smoothstep(0.1, 0.9, bend));   // no hot spot on the flat map
 	float grazing = 1.0 - max(dot(up, look), 0.0);
 	grazing = mix(1.0, grazing, smoothstep(0.55, 1.0, bend)) * smoothstep(0.55, 1.0, bend);
 	col += warm * glint * water * day * shade;

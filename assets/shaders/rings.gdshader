@@ -21,6 +21,7 @@ void fragment() {
 	float miss = length(v_at - sun * along);
 	float shadow = along < 0.0 ? smoothstep(0.96, 1.05, miss) : 1.0;
 	float glare = 1.0 + 0.35 * pow(max(dot(normalize(v_at), normalize(vec3(sun.x, 0.0, sun.z))), 0.0), 3.0);
-	ALBEDO = c.rgb * (0.06 + 1.12 * shadow * glare) * light * dim;
+	vec3 col = c.rgb * (0.05 + 1.08 * shadow * glare) * light;
+	ALBEDO = col / pow(1.0 + col * col * col, vec3(0.3333)) * dim;
 	ALPHA = c.a;
 }

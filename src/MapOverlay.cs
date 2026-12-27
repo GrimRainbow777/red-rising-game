@@ -168,9 +168,10 @@ public partial class MapStage
     }
 
     /// <summary>Fills way and fade with a path between two provinces of this world. High is how far it rises above the ground, and bulge how far it bows to the side on the screen.</summary>
+    float gapA, gapB;
     int Path(int from, int to, float high, float bulge, int n = 28)
     {
-        var a = Lore.Regions[from]; var b = Lore.Regions[to]; var ma = MarkOf(from); var mb = MarkOf(to);
+        var a = Lore.Regions[from]; var b = Lore.Regions[to]; var ma = MarkOf(from); var mb = MarkOf(to); bool nested = from is Dockyards or GanymedeMoon && to is Dockyards or GanymedeMoon; gapA = gapB = 24;
         if (!a.Satellite && !b.Satellite)
         {
             float far = MathF.Acos(Math.Clamp(Projection.Unit(MapGeo.Rad(a.Lat), MapGeo.Rad(a.Lon)).Dot(Projection.Unit(MapGeo.Rad(b.Lat), MapGeo.Rad(b.Lon))), -1, 1)); Vector2 sa = ma != null ? ma.At - ma.Spot : default, sb = mb != null ? mb.At - mb.Spot : default;
@@ -182,8 +183,13 @@ public partial class MapStage
         }
         else
         {
-            Vector2 End(RegionInfo r, Mark? m, out float vis) { if (m != null) { vis = m.Vis; return m.At; } Project(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out var p, out vis); return p; }
-            var p0 = End(a, ma, out var va); var p1 = End(b, mb, out var vb); if (va <= 0 || vb <= 0) return 0; bulge += .10f;
+            // Lanes end at the ring around a moon or station. Ganymede sits inside its Dockyards, so its lanes end at its marker, below both.
+            Vector2 End(RegionInfo r, Mark? m, ref float gap, out float vis)
+            {
+                if (m == null) { Project(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out var p, out vis); return p; }
+                vis = m.Vis; if (!m.Fixed || m.Region == GanymedeMoon || nested) return m.At; foreach (var s in sats) if (s.Region == m.Region) gap = s.Unit * s.Extent * (s.Works != null ? 1.03f : 1.22f) + 7; return m.Spot;
+            }
+            var p0 = End(a, ma, ref gapA, out var va); var p1 = End(b, mb, ref gapB, out var vb); if (va <= 0 || vb <= 0) return 0; bulge += .10f;
             for (int i = 0; i < n; i++) { float t = i / (n - 1f); way[i] = p0.Lerp(p1, t); fade[i] = va + (vb - va) * t; }
         }
         if (bulge != 0) { var d = way[n - 1] - way[0]; var side = new Vector2(d.Y, -d.X); if (side.Y > 0) side = -side; for (int i = 0; i < n; i++) { float t = i / (n - 1f); way[i] += side * (bulge * 4 * t * (1 - t)); } }
@@ -214,7 +220,7 @@ public partial class MapStage
         for (int i = 0; i < count; i++) if (Lore.Regions[i].World == w) foreach (int j in Lore.Regions[i].Links)
         {
             if (j < i || j >= count || Lore.Regions[j].World != w) continue; bool hot = Selected == i || Selected == j; if (i == Dockyards && j == GanymedeMoon) continue;
-            int n = Trim(way, fade, Path(i, j, .02f, 0), 24, 24); if (n > 0) Ribbon(l, n, 4, (hot ? Ui.Accent.Lerp(Colors.White, .35f) : new Color("d5def0")).Alpha(hot ? .95f : .34f), true);
+            int n = Path(i, j, .02f, 0); n = Trim(way, fade, n, gapA, gapB); if (n > 0) Ribbon(l, n, 4, (hot ? Ui.Accent.Lerp(Colors.White, .35f) : new Color("d5def0")).Alpha(hot ? .95f : .34f), true);
         }
     }
     /// <summary>The fleet lane between two worlds in the Solar System view, as a curve in way.</summary>
@@ -242,7 +248,7 @@ public partial class MapStage
             if (rain && wb == Current) { Rain(l, o); continue; }
             if (wa == Current && wb == Current)
             {
-                int n = Trim(way, fade, Path(o.From, o.Region, .15f, .16f), 21, 25); if (n == 0) continue; Ribbon(l, n, 14, tint, false); notes.Add((way[n / 2], Number(o.Amount), attack, fade[n / 2]));
+                int n = Path(o.From, o.Region, .15f, .16f); n = Trim(way, fade, n, gapA - 3, gapB + 1); if (n == 0) continue; Ribbon(l, n, 14, tint, false); notes.Add((way[n / 2], Number(o.Amount), attack, fade[n / 2]));
             }
             else if (wa == Current || wb == Current)
             {
@@ -334,7 +340,7 @@ public partial class MapStage
     void Stubs(Layer l, Mark m, RegionInfo info, float a)
     {
         if (a < .3f) return; int count = View?.Regions.Count ?? Lore.Regions.Length, seen = 0, all = 0; foreach (int j in info.Links) if (j < count && Lore.Regions[j].World != info.World && (seen & 1 << (int)Lore.Regions[j].World) == 0) { seen |= 1 << (int)Lore.Regions[j].World; all++; }
-        if (all == 0) return; float x = 0, y = m.At.Y + (m.Low + 12); if (info.Satellite) { float total = -8; for (int k = 0; k < 7; k++) if ((seen & 1 << k) != 0) total += Width(Ui.CondSemi, toWorld[k], 15) + 40; x = m.At.X - total / 2; if (m.Region == Dockyards) { x = m.At.X + 54; y = m.At.Y; } }
+        if (all == 0) return; float x = 0, y = m.At.Y + (m.Low + 12); if (info.Satellite) { float total = -8; for (int k = 0; k < 7; k++) if ((seen & 1 << k) != 0) total += Width(Ui.CondSemi, toWorld[k], 15) + 40; x = Math.Max(Math.Min(m.At.X - total / 2, room.End.X - total - 8), room.Position.X + 8); if (m.Region == Dockyards) { x = m.At.X + 54; y = m.At.Y; } }
         for (int k = 0; k < 7; k++)
         {
             if ((seen & 1 << k) == 0) continue; float w = Width(Ui.CondSemi, toWorld[k], 15) + 32; Vector2 at;
@@ -363,7 +369,7 @@ public partial class MapStage
             {
                 if (Lore.Regions[r.Id].World != w) continue; var c = OwnerColor(r.Owner); var q = new Vector2(x, at.Y + 12); x += gap; l.DrawCircle(q, 5, Night.Alpha(.75f), true, -1, true);
                 if (r.Owner == Region.Minor) l.DrawCircle(q, 3, c.Alpha(.8f), false, 1.2f, true); else l.DrawCircle(q, 3.7f, c, true, -1, true);
-                if (r.Id == View.Throne) { l.DrawTextureRect(MapArt.Smooth(Ui.Icon("claim")), new Rect2(q.X - 22, q.Y - 8, 15, 15), false, Crown); }
+                if (r.Id == View.Throne) l.DrawTextureRect(MapArt.Smooth(Ui.Icon("claim")), new Rect2(at.X - (n - 1) * gap / 2 - 23, q.Y - 8, 15, 15), false, Crown);   // in front of the row
             }
         }
         foreach (var n in notes) Note(l, n.At, n.Text, n.Attack ? new Color("ff8a4c") : new Color("dfe8f7"), n.Vis);

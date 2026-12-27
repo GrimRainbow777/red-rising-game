@@ -17,8 +17,8 @@ public static class MapArt
     [
         new("mars", new("ff9a68"), .85f, .85f, .30f, 1.15f, FlatLon: 0),
         new("luna", new("a9c4ff"), .60f, .55f, .20f, 1.1f, FlatLon: 72),
-        new("earth", new("5fa8ff"), 1f, 1f, .42f, 1.15f, FlatLon: 22),
-        new("venus", new("ffd9a0"), .95f, .95f, .38f, 1f, FlatLon: 25),
+        new("earth", new("5fa8ff"), 1f, 1f, .50f, 1.15f, FlatLon: 22),
+        new("venus", new("ffd9a0"), .95f, .95f, .30f, 1f, FlatLon: 25),
         new("mercury", new("ffc98f"), .22f, .20f, 0, 1.25f, FlatLon: 5),
         new("jupiter", new("ffd2a4"), .55f, .45f, Gas: 1, Roll: -.10f),
         new("saturn", new("ffe3ae"), .55f, .40f, Gas: .6f, Roll: -.20f),
