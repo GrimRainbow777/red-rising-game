@@ -47,7 +47,7 @@ public static class Lore
         new(13, World.Luna, "The Citadel", "The Sovereign's seat", 8, -8, false, 6, 0, 5, 3, 15, [14, 15], "Gardens, guards and long marble halls. Whoever sits here speaks for the Society."),
         new(14, World.Luna, "Hyperion", "City of layers", -16, 38, false, 9, 0, 3, 1, 9, [13, 15, 16, 18], "The greatest city of the Society. Every level down is darker, poorer and louder."),
         new(15, World.Luna, "Sea of Serenity", "Estates and lakes", 40, 14, false, 6, 1, 2, 0, 5, [13, 14, 16, 17], "Water where there was dust. The old families keep their summer houses here."),
-        new(16, World.Luna, "Mare Anguis", "Industrial quarter", 22, 74, false, 7, 3, 0, 0, 5, [14, 15, 17], "The Serpent Sea, ringed by factories that never quite stop."),
+        new(16, World.Luna, "Mare Anguis", "Industrial quarter", 22, 74, false, 6, 3, 0, 0, 5, [14, 15, 17], "The Serpent Sea, ringed by factories that never quite stop."),
         new(17, World.Luna, "Far Side", "Refineries", 10, 160, false, 6, 3, 0, 0, 5, [12, 15, 16, 18], "The half of Luna that visitors are not shown."),
         new(18, World.Luna, "Flaminius Docks", "Orbital dock", 0, 0, true, 6, 1, 2, 1, 7, [14, 17, 6, 12, 19, 27], "Every ship bound for the capital stops here to be searched."),
 
@@ -58,7 +58,7 @@ public static class Lore
         new(23, World.Earth, "Europe", "Old capitals", 52, 14, false, 6, 0, 2, 1, 7, [19, 20, 21], "Ruins kept as monuments, so that nobody forgets who lost."),
 
         new(24, World.Venus, "Ishtar", "Highland palaces", 58, -10, false, 7, 0, 2, 1, 9, [25, 27], "Cool heights above the warm sea, where fortunes come to rest."),
-        new(25, World.Venus, "Aphrodite", "Island cities", -5, 70, false, 7, 1, 1, 0, 5, [24, 26, 27], "A long chain of white beaches, reefs and pleasure cities."),
+        new(25, World.Venus, "Aphrodite", "Island cities", -5, 70, false, 8, 1, 0, 0, 5, [24, 26, 27], "A long chain of white beaches, reefs and pleasure cities."),
         new(26, World.Venus, "Lada", "Reef mines", -52, -20, false, 4, 4, 0, 0, 5, [25], "Low islands in the southern sea, with deep shafts beneath the coral."),
         new(27, World.Venus, "Venusian Shipyards", "Orbital shipyards", 0, 0, true, 6, 2, 0, 1, 9, [24, 25, 10, 18, 28], "Hulls hang here in rows, half finished, with their ribs open to the stars."),
 
@@ -94,13 +94,13 @@ public static class Lore
 
     /// <summary>
     /// Starting places used when they are dealt at random. The first two are on opposite sides of Mars.
-    /// On the larger maps Mars is the crowded world, so most Houses that begin there hold a third province.
+    /// On the larger maps Mars is the crowded world, so some Houses that begin there hold a third province, or a fourth.
     /// </summary>
     public static int[][] Starts(MapSize m) => m switch
     {
         MapSize.Mars => [[0, 1], [10, 11], [9, 7], [6, 5]],
         MapSize.Luna => [[0, 1, 2], [10, 11, 8], [9, 7], [17, 16]],
-        MapSize.Core => [[0, 1, 2], [6, 5, 12], [9, 7], [17, 16], [21, 22], [26, 25], [30, 29]],
+        MapSize.Core => [[0, 1], [6, 5, 12], [9, 7], [17, 16], [21, 22], [26, 25], [30, 29]],
         _ => [[0, 1, 2], [6, 5, 12], [9, 7, 3], [17, 16], [21, 22], [26, 25], [30, 29], [33, 34], [37, 38]],
     };
     /// <summary>Where each House comes from, or null when that world is not on this map.</summary>
@@ -109,7 +109,7 @@ public static class Lore
         bool wide = m != MapSize.Mars;
         int[] home = h switch
         {
-            HouseId.Augustus => wide ? [0, 1, 2] : [0, 1], HouseId.Bellona => m == MapSize.System ? [10, 8, 5] : wide ? [10, 11, 8] : [10, 11], HouseId.Telemanus => m == MapSize.System ? [9, 7, 3] : [9, 7],
+            HouseId.Augustus => m is MapSize.Luna or MapSize.System ? [0, 1, 2] : [0, 1], HouseId.Bellona => m == MapSize.System ? [10, 11, 8, 5] : wide ? [10, 11, 8] : [10, 11], HouseId.Telemanus => m == MapSize.System ? [9, 7, 3] : [9, 7],
             // Beyond Luna the Julii run their trade from Venus, which leaves more room on Mars.
             HouseId.Julii => m is MapSize.Core or MapSize.System ? [26, 25] : wide ? [6, 5, 12] : [6, 5], HouseId.Lune => [17, 16], _ => [33, 34],
         };

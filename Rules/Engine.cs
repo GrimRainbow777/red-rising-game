@@ -137,7 +137,8 @@ public sealed class Engine
 
         AnswerDecisions(orders);
         rng.Shuffle(orders);
-        foreach (var (h, o) in orders.Where(x => x.O.Kind == OrderKind.DeclareWar)) DeclareWar(h, S.Houses[o.House]);
+        foreach (var (h, o) in orders.Where(x => x.O.Kind == OrderKind.DeclareWar))
+            DeclareWar(h, S.Houses[o.House], both: orders.Any(x => x.O.Kind == OrderKind.DeclareWar && x.H.Seat == o.House && x.O.House == h.Seat));
         foreach (var (h, o) in orders) Politics(h, o);
         March(orders);
         TheRising();
@@ -166,10 +167,11 @@ public sealed class Engine
         }
     }
 
-    void DeclareWar(House a, House b)
+    /// <summary>When both sides declare in the same turn, neither is blamed for breaking the peace.</summary>
+    void DeclareWar(House a, House b, bool both)
     {
         if (a.Relations[b.Seat] != Relation.Peace) return; // the other side was faster, or a truce was just signed
-        if (!a.Cause[b.Seat]) { Shame(a, 8); a.Mood(Color.Gold).AddLoyalty(-4); }
+        if (!a.Cause[b.Seat] && !both) { Shame(a, 8); a.Mood(Color.Gold).AddLoyalty(-4); }
         a.Cause[b.Seat] = b.Cause[a.Seat] = false;
         a.Relations[b.Seat] = b.Relations[a.Seat] = Relation.War;
         Show(HappeningKind.WarDeclared, NewsKind.War, $"{NameOf(a)} has declared war on {NameOf(b)}.", attacker: a.Seat, defender: b.Seat);
