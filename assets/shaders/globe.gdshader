@@ -128,7 +128,7 @@ void fragment() {
 
 	// ---- borders, hover and selection
 	float seam = 1.0 - smoothstep(0.04 + px * 0.30, 0.04 + px * 1.5, edge);
-	float thin = max(px * 1.0, 0.05), stripe = smoothstep(thin * 0.9, thin * 1.7, deep) * (1.0 - smoothstep(thin * 3.6, thin * 4.8, deep));
+	float thin = clamp(px * 1.6, 0.05, 0.6), stripe = smoothstep(thin * 0.9, thin * 1.7, deep) * (1.0 - smoothstep(thin * 3.6, thin * 4.8, deep));
 	col = mix(col, own.rgb * (0.62 + 0.30 * day), stripe * wash * outer * 0.92);
 	col *= 1.0 - seam * mix(0.32, mix(0.50, 0.86, own.a), outer) * on;
 	col += (terrain * 0.30 + mix(vec3(0.030), own.rgb * 0.07, own.a)) * hot * on * (0.5 + 0.5 * day);
@@ -137,7 +137,7 @@ void fragment() {
 	if (near > 0.0) {
 		// Quiet slanted strokes along the border of land that can be reached.
 		float slant = abs(fract((uv.x * 360.0 * sin(uv.y * PI) + uv.y * 180.0) * 0.55) - 0.5) * 2.0, soft = fwidth(uv.y) * 180.0 * 1.3;
-		float hatch = smoothstep(0.52 - soft, 0.52 + soft, slant) * exp(-max(edge - 0.4, 0.0) * 1.0) * (1.0 - smoothstep(2.0, 2.9, edge)) * smoothstep(thin * 2.6, thin * 4.4, edge);
+		float hatch = smoothstep(0.52 - soft, 0.52 + soft, slant) * exp(-max(edge - 0.7, 0.0) * 0.9) * (1.0 - smoothstep(2.0, 2.9, edge)) * smoothstep(thin * 2.0, thin * 3.0, edge);
 		col = mix(col, near > 1.5 ? vec3(1.0, 0.50, 0.26) : vec3(0.86, 0.93, 1.0), hatch * 0.80 * selected_on * on);
 	}
 	if (id == selected && selected_on > 0.0) {
