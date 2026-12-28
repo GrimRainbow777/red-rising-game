@@ -71,7 +71,7 @@ Size is width (x), height (y) and depth (z) in meters.
 | tower_d | 44.1 x 138 x 44.1 | 1520 | 297 | wall, glow | yes |
 | tower_e | 54 x 108.6 x 32 | 1776 | 248 | wall, glow | yes |
 | tower_f | 34 x 121.4 x 34 | 1420 | 352 | wall, glow | yes |
-| block_a | 46 x 36.1 x 46 | 1788 | 118 | wall, glow | yes |
+| block_a | 46 x 36.1 x 46 | 1786 | 116 | wall, glow | yes |
 | block_b | 42 x 32.1 x 30 | 716 | 104 | wall, glow | yes |
 | block_c | 40 x 40.7 x 38 | 606 | 117 | wall, glow | yes |
 | block_d | 34 x 41 x 34 | 656 | 102 | wall, glow | yes |
@@ -124,7 +124,7 @@ Size is width (x), height (y) and depth (z) in meters.
 ### worlds
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |
-| ice_dome | 74.2 x 29.7 x 74.2 | 3864 | 604 | wall, glass | yes |
+| ice_dome | 74.2 x 29.7 x 74.2 | 3864 | 1164 | wall, glass | yes |
 | cliff_house | 54.8 x 57.7 x 41.6 | 1140 | 216 | wall | yes |
 | sea_platform | 50.3 x 55.2 x 54.1 | 1344 | 567 | wall | yes |
 | pier | 10 x 10.1 x 35.7 | 414 |  | wall, glow | yes |

@@ -96,6 +96,7 @@ def tower_d(m):
     """Glass tower that turns as it rises."""
     m.lathe([(17, 0), (17, 5), (15, 5.4), (14, 5.4)], 20, "shops", smooth=False)
     k = 14 if not m.far else 5
+    sec = [(ngon(14.5 - 4.5 * i / k, 8, math.radians(i * 60 / k)), 5.4 + i * 112 / k) for i in range(k + 1)]
     m.loft(sec, "curtain", True, "roof")
     for i in (k // 3, 2 * k // 3):
         m.ledge(sec[i][0], sec[i][1], .5, .9, "steel")
