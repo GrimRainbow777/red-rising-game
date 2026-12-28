@@ -154,9 +154,9 @@ public partial class Dev : Node
             case "pick": GD.Print(G!.Map.PickTest()); break;
             case "settle": { int n = 0; do { await Frames(3); n += 3; } while (G is { } g && g.Map.Visible && (g.Map.Flying || !g.Map.Ready4Test) && n < 400); await Frames(20); break; }
             case "shot": await Frames(2); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(a[1]); break;
+            case "quit": GetTree().Quit(); break;
             // Plays the tutorial: lesson <good|wrong|early|leave|help|sizes> [first chapter, or 0 to go on] [last chapter] [folder for pictures]
             case "lesson": { var t = this.Add(new TutorialTest { Main = Main, Way = a[1], Chapter = a.Length > 2 ? int.Parse(a[2]) - 1 : 0, Shots = a.Length > 4 && a[4] != "talk" ? a[4] : "", Talk = a.Contains("talk") }); await t.Play(a.Length > 3 ? int.Parse(a[3]) : 99); break; }
-            case "quit": GetTree().Quit(); break;
             default: GD.PushError("unknown command " + a[0]); break;
         }
     }

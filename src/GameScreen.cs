@@ -31,11 +31,7 @@ public partial class GameScreen : Control
     public Main Main = null!; public LocalMatch Match = null!;
     public PlayerView V { get; private set; } = null!; public int Seat { get; private set; } public List<Order> Orders { get; } = []; public int Selected { get; private set; } = -1;
     public MapStage Map = null!;
-    /// <summary>Leads through the tutorial match. There is none in any other match.</summary>
-    public Guide? Guide { get; private set; }
-    /// <summary>What the guide needs on the left side of a window for itself.</summary>
-    public int Aside { get; set { field = value; FitWindow(); } }
-    readonly HashSet<int> done = []; readonly List<GamePanel> panels = []; Control layer = null!, modal = null!; Control? folded, windowFrame, centre; GameWindow? window; Container? windowBody, purse; ScrollContainer? windowScroll;
+    readonly HashSet<int> done = []; readonly List<GamePanel> panels = []; Control layer = null!, modal = null!; Control? folded, windowFrame; GameWindow? window; Container? windowBody, purse; ScrollContainer? windowScroll;
 
     // The layout, in the 1600 x 900 space of the interface.
     public const int Edge = 12, TopHeight = 56, LeftWidth = 272, RightWidth = 384, BottomHeight = 90, OrdersWidth = 592, EndWidth = 240;
@@ -119,8 +115,6 @@ public partial class GameScreen : Control
 
     /// <summary>Selects a province, or nothing with -1. With focus the map also turns to it.</summary>
     public void Select(int region, bool focus = false) { Selected = region; if (focus && region >= 0) Map.Focus(region); Refresh(); }
-    /// <summary>Reads the match again after the tutorial has prepared something in it.</summary>
-    public void Reload() { V = Match.View(Seat); var plans = Orders.ToList(); Orders.Clear(); foreach (var o in plans) if (Why(o) == null) Orders.Add(o); Refresh(); }
     public string? Why(Order o) => Checker.Problem(V, Orders, o);
     public void Give(Order o) { if (Why(o) != null) return; Orders.Add(o); Refresh(); }
     public void Cancel(Order o)
@@ -236,4 +230,14 @@ public partial class GameScreen : Control
     {
         NewsKind.Good => ("check", Ui.Good), NewsKind.Bad => ("fear", Ui.Bad), NewsKind.War => ("attack", new Color("ff9a5c")), NewsKind.Rising => ("rising", Ui.RebelRed.Lightened(.25f)), NewsKind.Politics => ("influence", Ui.Warn), _ => ("informants", Ui.Dim),
     };
+
+    // ------------------------------------------------------------ the tutorial
+
+    /// <summary>Leads through the tutorial match. There is none in any other match.</summary>
+    public Guide? Guide { get; private set; }
+    /// <summary>What the guide needs on the left side of a window for itself.</summary>
+    public int Aside { get; set { field = value; FitWindow(); } }
+    /// <summary>Reads the match again after the tutorial has prepared something in it.</summary>
+    public void Reload() { V = Match.View(Seat); var plans = Orders.ToList(); Orders.Clear(); foreach (var o in plans) if (Why(o) == null) Orders.Add(o); Refresh(); }
+    Control? centre;
 }
