@@ -104,7 +104,7 @@ public static class Hud
     }
 
     /// <summary>A copy of a House, with everything its income and its troops depend on, for asking "what if".</summary>
-    public static House Copy(House h) => new() { Seat = h.Seat, Id = h.Id, Standing = h.Standing, Quota = h.Quota, Moods = [.. h.Moods.Select(m => m.Copy())], Circle = h.Circle, Reforms = [.. h.Reforms], Worlds = h.Worlds };
+    public static House Copy(House h) => new() { Seat = h.Seat, Id = h.Id, Standing = h.Standing, Quota = h.Quota, Moods = [.. h.Moods.Select(m => m.Copy())], Circle = [.. h.Circle.Select(p => p.Copy())], Reforms = [.. h.Reforms], Worlds = h.Worlds };
     /// <summary>The same House if one Color were at full strength.</summary>
     public static House Loyal(House h, Caste c) { var x = Copy(h); x.Mood(c).Loyalty = 100; return x; }
     /// <summary>What the House and its land will be like when the income is counted, if every planned order with a certain result is carried out.</summary>
@@ -115,6 +115,11 @@ public static class Hud
         {
             case OrderKind.Favor: { var m = h.Mood(o.Color); m.AddLoyalty(Balance.FavorGain(m)); m.Spoiled += .5; h.Mood(Balance.Resents(o.Color)).AddLoyalty(-Resentment); break; }
             case OrderKind.Intimidate: h.Mood(o.Color).AddFear(Threat); h.Mood(o.Color).AddLoyalty(-Hurt); break;
+            case OrderKind.Appoint when h.Circle.Find(p => p.Id == o.Person) is { } p: { if (h.Holder(o.Office) is { } old) old.Office = p.Office; p.Office = o.Office; break; }
+            case OrderKind.Answer when v.Me.Decisions.Find(d => d.Id == o.Decision) is { } d:
+                foreach (var e in DecideDialog.Effects(Events.Of(d.Key).Options[o.Choice])) foreach (var c in Enum.GetValues<Caste>())
+                    if (e.Name == $"{c} loyalty") h.Mood(c).AddLoyalty(double.Parse(e.Value)); else if (e.Name == $"{c} fear") h.Mood(c).AddFear(double.Parse(e.Value));
+                break;
             case OrderKind.SetQuota: h.Quota = o.Quota; break;
             case OrderKind.Reform: h.Reforms.Add(o.Key); foreach (var (c, l) in Lore.Reform(o.Key).Effects) h.Mood(c).AddLoyalty(l); break;
             case OrderKind.Recruit: { var r = land[o.Region]; land[o.Region] = r with { Troops = r.Troops + o.Amount }; break; }

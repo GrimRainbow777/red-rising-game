@@ -82,15 +82,15 @@ public static class Balance
     }
     /// <summary>
     /// What the player's own staff would estimate, counting other columns already ordered to the same place.
-    /// Null when nobody knows the garrison.
+    /// Null when nobody knows the garrison. Me is the House as it will be when the battle begins, if other orders of the turn change its mood.
     /// </summary>
-    public static double? Forecast(PlayerView v, Order o, IEnumerable<Order>? queued = null)
+    public static double? Forecast(PlayerView v, Order o, IEnumerable<Order>? queued = null, House? me = null)
     {
         static double Weight(Order x) => x.Amount * (x.Kind == OrderKind.IronRain ? RainBonus : 1);
         var t = v.Regions[o.Region];
         if (t.Troops is not int troops) return null;
         double stand = v.Rival(t.Owner) is { } r ? LastStand(r.Regions) * HomeGround(r.Id) : 1;
-        return WinChance((Weight(o) + (queued ?? []).Where(q => (q.Kind is OrderKind.March or OrderKind.IronRain) && q.Region == o.Region).Sum(Weight)) * TroopQuality(v.Me), DefensePower(troops, t.Forts, stand));
+        return WinChance((Weight(o) + (queued ?? []).Where(q => (q.Kind is OrderKind.March or OrderKind.IronRain) && q.Region == o.Region).Sum(Weight)) * TroopQuality(me ?? v.Me), DefensePower(troops, t.Forts, stand));
     }
 
     public static Income IncomeOf(House h, IEnumerable<(int Id, int Mines, int Markets, int Troops)> regions, double pace)
