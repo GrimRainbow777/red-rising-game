@@ -33,7 +33,7 @@ public partial class HudTop : GamePanel
     /// <summary>One resource: icon, amount, and the change that the next turn brings.</summary>
     Tile Item(Control row, string key, string icon, string caption, string number, string of, double? change, Func<Control> ledger, bool alarm = false, Action? press = null)
     {
-        var t = row.Add(new Tile(press ?? (() => { }), " ", 10, 4, alarm ? new Color(Ui.Bad, .16f) : null) { Ledger = ledger }).Mid(); if (press == null) t.MouseDefaultCursorShape = CursorShape.Help;
+        var t = row.Add(new Tile(press ?? (() => { }), " ", 10, 4, alarm ? new Color(Ui.Bad, .16f) : null) { Ledger = ledger, Name = key }).Mid(); if (press == null) t.MouseDefaultCursorShape = CursorShape.Help;
         var r = t.Body.Add(Kit.Row(9)); r.Add(Kit.Icon(alarm ? "fear" : icon, 24, alarm ? Ui.Bad : Ui.Dim)); var col = r.Add(Kit.Col(-6)).Mid(); var top = col.Add(Kit.Row(5));
         var big = top.Add(Kit.Label(number, 25, alarm ? Ui.Bad : Ui.Text, Ui.CondBold)); if (of != "") top.Add(Kit.Label(of, 17, Ui.Dim, Ui.CondSemi)); if (change is { } c && Math.Abs(c) >= .05 && !Game.V.Over) top.Add(Kit.Label(Hud.Signed(c), 17, Hud.Shade(c), Ui.CondSemi));
         col.Add(Kit.Label(caption, 14, Ui.Dim, Ui.Cond));
@@ -116,7 +116,7 @@ public partial class HudTop : GamePanel
         Open("news", "N", "News", fresh > 0 ? $"{fresh} new since your last turn." : "What has happened in the last turns.", fresh, Ui.Accent, () => new NewsWindow());
         void Open(string icon, string key, string name, string tip, int count, Color tone, Func<GameWindow> make)
         {
-            var w = make(); bool on = Game.Window?.GetType() == w.GetType(); var t = row.Add(new Tile(() => Game.Toggle(make()), $"{name}\n{tip}", 9, 7, lit: on)).Mid(); var r = t.Body.Add(Kit.Row(7)); r.Add(Kit.Icon(icon, 26, on ? Ui.Accent : count > 0 ? Ui.Text : Ui.Dim)); r.Add(Hud.Key(key));
+            if (Game.Guide?.Shows(icon) == false) return; var w = make(); bool on = Game.Window?.GetType() == w.GetType(); var t = row.Add(new Tile(() => Game.Toggle(make()), $"{name}\n{tip}", 9, 7, lit: on)).Mid(); var r = t.Body.Add(Kit.Row(7)); r.Add(Kit.Icon(icon, 26, on ? Ui.Accent : count > 0 ? Ui.Text : Ui.Dim)); r.Add(Hud.Key(key));
             if (count == 0) return;
             var b = t.Add(Hud.Count($"{count}", tone)); b.Position = new(22, -3);
         }

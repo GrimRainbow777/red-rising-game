@@ -10,6 +10,8 @@ namespace RedRising;
 public partial class HudColors : GamePanel
 {
     public static readonly Color Love = new("6fd0a4"), Dread = new("c56f94");
+    /// <summary>The Color whose row is open.</summary>
+    public Caste? Open => open;
     Caste? open; bool opening; int fresh, seat = -1; ScrollContainer scroll = null!; VBoxContainer list = null!;
 
     /// <summary>Opens the row of a Color, for buttons elsewhere.</summary>

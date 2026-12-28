@@ -29,6 +29,8 @@ public sealed class Step
     public bool EndsTurn, OnDialog, NoCard; public string Next = "", Title = "", Gift = "";
     /// <summary>Whether the globe and the panel on the right stay bright and open to clicks beside the thing itself.</summary>
     public bool Globe, Panel;
+    /// <summary>The turn on which the player did it, or 0.</summary>
+    public int At;
 }
 
 /// <summary>
@@ -38,7 +40,7 @@ public sealed class Step
 public partial class Guide : Control
 {
     /// <summary>In the first chapters only what a step needs can be clicked. From this one on the player is free.</summary>
-    const int Free = 4;
+    const int Open = 4;
     readonly GameScreen g = null!; readonly List<Step> steps = []; Step? step; Lesson L => g.Match.Lesson!; PlayerView V => g.V;
     readonly GuideShade shade = new(); readonly GuideCard card = new(); readonly GuideArrow arrow = new(); readonly PanelContainer waiting = new(), caption = new();
     int turn, selected = -1; double sinceTick, sinceStep, remarkLeft; int slips; string said = "", remark = "", gift = ""; Way? way; Control? target, seen; Vector2 at; bool placed;
@@ -50,22 +52,24 @@ public partial class Guide : Control
         this.Fill(); shade.Blocked = Blocked; this.Add(shade).Fill(); shade.GuiInput += Slip; this.Add(arrow).Visible = false; this.Add(card).Visible = false; g.Aside = GuideCard.Wide + 24;
         this.Add(waiting).Visible = false; waiting.AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); this.Add(caption).Quiet().Visible = false; var s = Kit.Glass(0); s.ContentMarginLeft = s.ContentMarginRight = 18; s.ContentMarginTop = s.ContentMarginBottom = 9; caption.AddThemeStyleboxOverride("panel", s);
         caption.Add(Kit.Label("This is what happened when the turn ended. Watch, or click to skip it.", 17, Ui.Text, Ui.Medium)).Quiet();
-        turn = V.Turn; if (L.PlansTurn == V.Turn) foreach (var o in L.Plans.Where(o => g.Why(o) == null).ToList()) g.Orders.Add(o);
+        turn = V.Turn; if (L.PlansTurn == V.Turn) foreach (var o in L.Plans.ToList()) if (g.Why(o) == null) g.Orders.Add(o);
+        if (g.Orders.Any(o => o.Kind == OrderKind.Answer) && !g.Map.Playing) g.NextDecision();
         Go(Math.Max(0, steps.FindIndex(x => x.Id == L.Step) is >= 0 and var n ? n : steps.FindIndex(x => x.Chapter == L.Chapter)), resumed: L.Step != "");
     }
 
     // ------------------------------------------------------------ from step to step
 
     /// <summary>Which parts of the interface the lessons have reached. The others stay out of the way.</summary>
-    public bool Shows(string part) => L.Paused || V.Over || part switch { "colors" => L.Chapter >= 3, "goal" => L.Chapter >= 4, "hint" => L.Chapter >= 4, "news" => V.Turn > 1 && L.Chapter >= 3, "reform" => L.Chapter >= 5, "circle" => L.Chapter >= 6, "rivals" => L.Chapter >= 7, _ => true };
-    bool Strict => step != null && step.Chapter < Free && !step.OnDialog;
-    public Step? Now => step; public string Chapter(int n) => Chapters[n].Name; public int Count => Chapters.Length;
+    public bool Shows(string part) => L.Paused || V.Over || part switch { "colors" => L.Chapter >= 3, "goal" => L.Chapter >= 4, "hint" => false, "news" => V.Turn > 1 && L.Chapter >= 3, "reform" => L.Chapter >= 5, "circle" => L.Chapter >= 6, "rivals" => L.Chapter >= 7, _ => true };
+    bool Strict => step != null && step.Chapter < Open && !step.OnDialog;
+    public Step? Now => step; public Way? NowWay => way; public Rect2? NowAt => Aimed(); public GuideCard Card => card;
+    public string Chapter(int n) => Chapters[n].Name; public int Count => Chapters.Length;
 
     void Go(int n, bool resumed = false)
     {
         // Nothing to do here, or already done.
         while (n < steps.Count && !resumed && steps[n].Skip?.Invoke() == true) n++;
-        if (n >= steps.Count) { step = null; card.Visible = arrow.Visible = false; L.Learned = [.. Enumerable.Range(0, Chapters.Length)]; Keep(); return; }
+        if (n >= steps.Count) { step = null; card.Visible = arrow.Visible = false; L.Learned = [.. Enumerable.Range(0, Chapters.Length)]; Teach.Done = true; Keep(); return; }
         bool other = step?.Chapter != steps[n].Chapter; step = steps[n]; L.Step = step.Id; L.Chapter = step.Chapter; if (!resumed) L.Since = V.Turn; for (int i = 0; i < step.Chapter; i++) if (!L.Learned.Contains(i)) L.Learned.Add(i); if (step.Title != "" && !L.Learned.Contains(step.Chapter)) L.Learned.Add(step.Chapter);
         sinceStep = remarkLeft = 0; slips = 0; way = null; target = seen = null; placed &= !other; selected = g.Selected; hovered = 0; dragged = 0; wheeled = 0; gift = "";
         Arrange(); Keep(); if (other) g.Refresh(); if (Ways().FirstOrDefault(w => w.Province >= 0) is { } p && g.Window == null && g.Selected != p.Province) g.Map.Focus(p.Province);
@@ -109,7 +113,7 @@ public partial class Guide : Control
             turn = V.Turn; bool early = !step.EndsTurn && step.Done != null; if (!Settled()) { Arrange(); if (early) Remark("The turn is over, and no harm is done. We simply go on from here."); }
         }
         if (step.Back?.Invoke() is { } id) { Return(id); return; }
-        if (Settled()) { Next(); return; }
+        if (Settled()) { step.At = V.Turn; Next(); return; }
         if (step.Remark?.Invoke() is { } r) Remark(r);
         if (g.Selected != selected) { selected = g.Selected; if (selected >= 0 && Ways().FirstOrDefault(w => w.Province >= 0) is { } p && p.Province != selected && Current()?.Province == p.Province) Remark($"That is {Lore.InText(selected)}. Worth a look, but I meant {Lore.InText(p.Province)}."); }
         way = Current(); var was = target; target = way?.Where?.Invoke();
@@ -135,8 +139,8 @@ public partial class Guide : Control
         if (GetIndex() != g.GetChildCount() - 1 && !g.GetChildren().OfType<Popover>().Any()) MoveToFront();
         bool replay = g.Map.Playing; caption.Visible = replay && V.Turn <= 2 && !L.Paused; if (caption.Visible) { caption.ResetSize(); caption.Position = new((g.Size.X - caption.Size.X) / 2, g.Size.Y - 80); }
         g.Get<HudColors>().Visible = Shows("colors"); g.Get<HudGoal>().Visible = Shows("goal");
-        bool quiet = replay || V.Over || Aside || step == null; Wait(L.Paused && !g.Busy && !replay && !V.Over);
-        if (quiet || L.Paused) { card.Visible = arrow.Visible = false; shade.Hole = shade.Open = null; shade.Dark = 0; shade.Move(dt); return; }
+        if (V.Over && !Teach.Done) Teach.Done = true; bool quiet = replay || V.Over || Aside || step == null || step.NoCard; Wait(L.Paused && !g.Busy && !replay && !V.Over);
+        if (quiet || L.Paused) { card.Visible = arrow.Visible = false; shade.Hole = shade.Open = null; shade.Dark = 0; shade.Move(dt); if (step != null && !replay && !V.Over && !L.Paused && (step.NoCard || V.Turn != turn)) Tick(); return; }
         sinceStep += delta; sinceTick += delta; if (remarkLeft > 0 && (remarkLeft -= delta) <= 0) remark = ""; if (remarkLeft <= 0) remark = "";
         if (sinceTick > .1) { sinceTick = 0; Tick(); if (step == null) return; }
         Speak(); Point(dt);
@@ -149,9 +153,11 @@ public partial class Guide : Control
         card.Show(new($"Chapter {step.Chapter + 1} of {Chapters.Length}: {c.Name}", mine.IndexOf(step), mine.Count, remark != "" ? remark : said, words, step.Done == null ? step.Next == "" ? "Next" : step.Next : "", step.Title == "" ? null : step.Title, gift != "" ? gift : step.Gift == "" ? null : step.Gift, stuck ? step.Help != null || step.Plan != null || step.EndsTurn ? "Do it for me" : "Go on without it" : null, remark != ""), Next, Assist, () => LessonDialog.Show(g));
         card.Visible = true;
     }
+    /// <summary>For the tests: as if the player had waited for a long time.</summary>
+    public void Hurry() => sinceStep = 99;
     void Assist()
     {
-        if (step == null) return; if (step.Help != null) step.Help(); else if (step.EndsTurn) g.EndTurn(); else if (step.Plan?.Invoke() is { } o && g.Why(o) == null) g.Give(o); else { Next(); return; }
+        if (step == null) return; if (step.Help != null) step.Help(); else if (step.EndsTurn) { g.CloseWindow(); g.EndTurn(); } else if (step.Plan?.Invoke() is { } o && g.Why(o) == null) g.Give(o); else { Next(); return; }
         sinceStep = 0; slips = 0;
     }
     /// <summary>While the lessons rest, Oswin waits in a corner.</summary>

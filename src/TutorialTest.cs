@@ -1,0 +1,95 @@
+#if DEBUG
+using Godot;
+using RedRising.Rules;
+
+namespace RedRising;
+
+/// <summary>
+/// Plays the tutorial with a real pointer and real keys. "good" does what the guide asks for. The other ways do something else first: "wrong" clicks and presses at random,
+/// "early" ends the turn before every step, "leave" leaves the match and comes back at every step, "help" only ever presses "Do it for me", "sizes" changes the window at every step.
+/// </summary>
+public partial class TutorialTest : Node
+{
+    public Main Main = null!; public string Way = "good", Shots = ""; public int Chapter; public bool Talk; readonly Random dice = new(11); int tries, all, count; string last = "";
+    GameScreen G => (GameScreen)Main.Screen!; Guide? Guide => G.Guide;
+    async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
+    static readonly Vector2I[] sizes = [new(1600, 900), new(1100, 680), new(2200, 900), new(1280, 720)];
+
+    public async Task Play(int until = 99)
+    {
+        Main.Start(Chapter < 0 ? LocalMatch.Load(LocalMatch.LessonSave) : Teach.Lesson(Chapter)); await Frames(12); var clock = System.Diagnostics.Stopwatch.StartNew(); string where = "";
+        while (!G.V.Over && Guide?.Now is { } s && s.Chapter < until)
+        {
+            if (count > 130) { GD.Print("BAD: going around in circles"); return; }
+            if (clock.Elapsed.TotalSeconds > 95) { Guide.Keep(); GD.Print("TIME, go on with chapter 0"); return; }
+            if (G.Map.Playing) { G.Map.Skip(); await Frames(4); continue; }
+            if (s.Id != last)
+            {
+                last = s.Id; tries = 0; count++; await Frames(3); GD.Print($"{count,3} {s.Chapter + 1} turn {G.V.Turn,2} {s.Id,-14} {clock.Elapsed.TotalSeconds,5:0} s  words {Guide!.Now!.Say().Split(' ').Length,2}  c{G.V.Me.Credits:0} h{G.V.Me.Helium:0} i{G.V.Me.Influence:0} p{G.V.Mine.Count()} s{G.V.Me.Standing:0} left {Checker.Left(G.V, G.Orders).Command}");
+                if (Shots != "") { await Frames(14); await Shot($"{Shots}/{count:00}_{s.Id}.png"); if (Guide?.Now != s) continue; }
+                if (Way == "leave") { var plans = G.Orders.Count; var screen = G; Guide!.Keep(); Main.Start(LocalMatch.Load(LocalMatch.LessonSave)); await Frames(8); while (G.Map.Playing) { G.Map.Skip(); await Frames(4); } if (Guide?.Now?.Id != s.Id) GD.Print($"    BAD: came back to {Guide?.Now?.Id}"); if (G.Orders.Count != plans) GD.Print($"    BAD: {plans} plans before, {G.Orders.Count} after"); continue; }
+                if (Way == "sizes") { GetWindow().Size = sizes[count % sizes.Length]; await Frames(6); }
+                if (Way == "early" && !G.Busy) { G.EndTurn(); await Frames(5); continue; }
+                if (Way == "wrong") { for (int i = 0; i < 7; i++) await Wrong(); while (G.Map.Playing) { G.Map.Skip(); await Frames(4); } continue; }
+            }
+            if (++tries > 40) { GD.Print($"STUCK at {s.Id}: “{Guide!.NowWay?.Do}”, aim {Guide.NowAt}, hovered {GetViewport().GuiGetHoveredControl()}, screen {G.Size}, world {G.Map.Current}, busy {G.Busy}, flying {G.Map.Flying}, selected {G.Selected}, window {G.Window}, orders {string.Join(" | ", G.Orders)}"); if (DisplayServer.GetName() != "headless") await Shot($"/tmp/v3_tutorial/stuck_{Way}_{s.Id}.png"); return; }
+            string now = $"{Guide!.NowWay?.Do}"; if (now != where) { where = now; if (Talk) GD.Print($"      {now}"); } all++; await Right(s);
+        }
+        GD.Print($"END {Way}: turn {G.V.Turn}, over {G.V.Over}, winner {G.V.Winner}, outcome {G.V.Outcome}, {count} steps, {all} actions, {clock.Elapsed.TotalSeconds:0} s");
+    }
+    async Task Shot(string file) { await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(file); }
+
+    // ------------------------------------------------------------ what the guide asks for
+
+    async Task Right(Step s)
+    {
+        var guide = Guide!; Button? Said(string text) => guide.Card.FindChildren("*", "", true, false).OfType<Button>().FirstOrDefault(b => b.Text == text && b.IsVisibleInTree());
+        if (Way == "help" && s.Done != null) { if ((Said("Do it for me") ?? Said("Go on without it")) is { } b) await Click(b.GetGlobalRect().GetCenter()); else { guide.Hurry(); await Frames(8); } return; }
+        if (s.OnDialog && G.Busy && Main.FindChildren("*", "", true, false).OfType<RichButton>().LastOrDefault(b => b.GetType().Name == "AnswerRow" && b.IsVisibleInTree() && !b.Disabled) is { } answer) { await Click(answer.GetGlobalRect().GetCenter()); return; }
+        // Whoever opened something else has to close it first.
+        if (G.Busy && G.Window == null) { await Key(Godot.Key.Escape); return; }
+        if (s.Done == null) { if (guide.Card.FindChildren("*", "", true, false).OfType<Button>().LastOrDefault(b => b.IsVisibleInTree()) is { Text: not "" } next) await Click(next.GetGlobalRect().GetCenter()); else await Frames(4); return; }
+        switch (s.Id)
+        {
+            case "turn": { var c = G.Map.Clear.GetCenter(); await Drag(c, c + new Vector2(230, 20)); return; }
+            case "zoom": for (int i = 0; i < 4; i++) { foreach (bool down in new[] { true, false }) Send(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = down }, G.Map.Clear.GetCenter()); await Frames(3); } return;
+        }
+        if (guide.NowAt is { } at)
+        {
+            var p = at.GetCenter(); if (guide.NowWay!.Province >= 0) p = at.GetCenter() - new Vector2(0, 6);
+            if (s.Id == "credits") { Send(new InputEventMouseMotion(), p); GetViewport().WarpMouse(p); await Frames(30); return; }
+            await Click(p);
+        }
+        else { if (tries > 25 && tries % 5 == 0 && guide.NowWay is { Province: >= 0 } w) G.Map.Focus(w.Province); await Frames(6); }
+    }
+    void Send(InputEventMouse e, Vector2 at) { var p = GetViewport().GetScreenTransform() * at; e.Position = e.GlobalPosition = p; Input.ParseInputEvent(e); }
+    async Task Click(Vector2 at)
+    {
+        Send(new InputEventMouseMotion(), at); await Frames(1); foreach (bool down in new[] { true, false }) { Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = down, ButtonMask = down ? MouseButtonMask.Left : 0 }, at); await Frames(2); } await Frames(4);
+    }
+    async Task Drag(Vector2 a, Vector2 b)
+    {
+        Send(new InputEventMouseMotion(), a); await Frames(1); Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, ButtonMask = MouseButtonMask.Left }, a);
+        for (int i = 1; i <= 10; i++) { Send(new InputEventMouseMotion { Relative = (b - a) / 10, ButtonMask = MouseButtonMask.Left }, a.Lerp(b, i / 10f)); await Frames(1); } Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false }, b); await Frames(3);
+    }
+    async Task Key(Key k) { foreach (bool down in new[] { true, false }) { Input.ParseInputEvent(new InputEventKey { Keycode = k, Pressed = down }); await Frames(2); } await Frames(2); }
+
+    // ------------------------------------------------------------ what it does not ask for
+
+    async Task Wrong()
+    {
+        // A dialog other than the lesson's would lead out of the match. Everything on it is tested elsewhere.
+        if (G.Busy && G.Window == null && Guide?.Now?.OnDialog != true) { await Key(Godot.Key.Escape); return; }
+        switch (dice.Next(9))
+        {
+            case 0: await Key(new[] { Godot.Key.Escape, Godot.Key.Enter, Godot.Key.R, Godot.Key.C, Godot.Key.F, Godot.Key.N, Godot.Key.M, Godot.Key.S, Godot.Key.Key3, Godot.Key.Key4 }[dice.Next(10)]); break;
+            case 1: { var c = G.Map.Clear; await Drag(c.Position + new Vector2(dice.NextSingle(), dice.NextSingle()) * c.Size, c.GetCenter()); break; }
+            case 2: if (G.V.Regions.Where(r => G.Map.Where(r.Id) != null).ToList() is { Count: > 0 } seen && !G.Busy) await Click(G.Map.Where(seen[dice.Next(seen.Count)].Id)!.Value); break;
+            case 3: if (!G.Busy && dice.Next(3) == 0) { await Key(Godot.Key.Enter); } break;
+            default:
+                var some = G.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.IsVisibleInTree() && !b.Disabled && !Guide!.Card.IsAncestorOf(b) && b.Text is not ("Quit game" or "Leave to menu" or "Main menu" or "New match" or "Save game" or "Full screen")).ToList();
+                if (some.Count > 0) await Click(some[dice.Next(some.Count)].GetGlobalRect().GetCenter()); break;
+        }
+    }
+}
+#endif

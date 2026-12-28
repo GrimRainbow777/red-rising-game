@@ -93,6 +93,8 @@ public static class Tutorial
         // Unrest and grudges grow as usual, but stop before the point where they would cost the player a province.
         foreach (var r in s.Regions.Where(r => r.Owner != Region.Rebels)) r.Rising = Math.Min(r.Rising, Simmer);
         foreach (var p in me.Circle.Concat(foe.Circle)) p.Loyalty = Math.Max(p.Loyalty, Balance.Breaking + 2);
+        // A Color may slow down, but it never strikes in the middle of a lesson about something else.
+        foreach (var c in Enum.GetValues<Color>()) while (me.Mood(c).Obedience >= Obedience.Striking) me.Mood(c).AddLoyalty(1);
         me.Decisions.Clear(); foe.Decisions.RemoveAll(d => d.FromHouse < 0);
         switch (l.Step)
         {
@@ -159,5 +161,14 @@ public static class Tutorial
         var r = s.Regions[region]; int troops = r.Troops, forts = r.Forts; double Stand() => r.Owner >= 0 ? Balance.TroopQuality(s.Houses[r.Owner]) * Balance.LastStand(s.Regions.Count(x => x.Owner == r.Owner)) * Balance.HomeGround(s.Houses[r.Owner].Id) : 1;
         while (Balance.WinChance(attack, Balance.DefensePower(r.Troops, r.Forts, Stand())) < .97 && r.Troops + r.Forts > 1) if (r.Troops > 1) r.Troops--; else r.Forts--;
         return troops != r.Troops || forts != r.Forts;
+    }
+    /// <summary>Makes sure that an Iron Rain on a province of the rival can win, and that it starts from a province where nobody will miss the legions. Returns where that is and how many had to be added.</summary>
+    public static (int From, int More) Cloud(GameState s, int region, int border)
+    {
+        var me = s.Houses[Me]; double q = Balance.TroopQuality(me) * Balance.RainBonus; var mine = s.Regions.Where(r => r.Owner == Me).ToList(); Weaken(s, region, 3 * q); var t = s.Regions[region];
+        double Stand() => Balance.TroopQuality(s.Houses[t.Owner]) * Balance.LastStand(s.Regions.Count(x => x.Owner == t.Owner)) * Balance.HomeGround(s.Houses[t.Owner].Id);
+        // The screen counts the legions that the rival could still raise.
+        int need = Enumerable.Range(1, 14).First(n => n == 14 || Balance.WinChance(n * q, Balance.DefensePower(t.Troops + Balance.MostRecruits, t.Forts, Stand())) >= .96);
+        var from = mine.Where(r => r.Id != border).DefaultIfEmpty(mine[0]).MaxBy(r => r.Troops)!; int was = from.Troops; from.Troops = Math.Max(was, Math.Max(need + 3, mine.Where(r => r != from).Select(r => r.Troops).DefaultIfEmpty(0).Max() + 1)); return (from.Id, from.Troops - was);
     }
 }

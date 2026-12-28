@@ -54,7 +54,7 @@ public sealed class RivalsWindow : GameWindow
         head.Add(Kit.Spring()); if (r.HasCause && r.Relation != Relation.War) head.Add(Chip("claim", "You have a just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
         head.Add(Bond(r)); head.Add(new Control().Quiet().Min(8)); head.Add(Kit.Stat("standing", $"{r.Standing:0}", "standing", "How the Society sees this House")); head.Add(Kit.Stat("map", $"{r.Regions}", r.Regions == 1 ? "province" : "provinces", ""));
 
-        var parts = c.Add(Kit.Row(24)); Nature(parts.Add(Kit.Col(8)).Min(250), r);
+        var parts = c.Add(Kit.Row(24)); if (Game.Aside == 0) Nature(parts.Add(Kit.Col(8)).Min(250), r);   // the tutorial needs the room
         var circle = parts.Add(Kit.Col(8)).Grow(); var people = circle.Add(Kit.Row(16)); foreach (var p in r.Circle.OrderBy(p => p.Office)) Someone(people.Add(Kit.Col(8)).Grow(), r, p);
         double caught = Odds.Caught(V.Me, r); circle.Add(Line("cunning", $"{Percent(caught)} of your bribes to this House would be caught.", caught > .5 ? Ui.Warn : Ui.Dim, size: 14, tip: "Bribes\nThe Cunning of both Spymasters decides how well a bribe works and how often it is found out."));
         var acts = parts.Add(Kit.Col(6)).Min(330); War(acts, r); Duel(acts, r); Gains(c, r);

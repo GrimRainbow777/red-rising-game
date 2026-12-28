@@ -79,7 +79,7 @@ public sealed class MatchSetup
 
     // ------------------------------------------------------------ the file
 
-    const string File = "user://last_match.json";
+    public const string File = "user://last_match.json";
     static readonly JsonSerializerOptions options = new() { WriteIndented = true, IgnoreReadOnlyProperties = true, Converters = { new JsonStringEnumConverter() } };
     public void Remember() { using var f = FileAccess.Open(File, FileAccess.ModeFlags.Write); f?.StoreString(JsonSerializer.Serialize(this, options)); }
     /// <summary>The choices of the last match, or the usual ones when there are none or when they make no sense.</summary>

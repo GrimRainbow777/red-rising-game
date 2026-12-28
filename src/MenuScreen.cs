@@ -71,7 +71,7 @@ public abstract partial class MenuPage : Control
         return days == 0 ? "Today, " + time : days == 1 ? "Yesterday, " + time : days is > 1 and < 7 ? t.ToString("dddd", c) + ", " + time : t.ToString("MMMM d, yyyy", c);
     }
     protected static HouseId Player(MatchConfig c) => c.Seats.First(s => s.Human).House;
-    protected static string TurnOf(SaveInfo s) => s.Over ? $"finished on turn {s.Turn}" : $"turn {s.Turn} of {s.Config!.Turns}";
+    protected static string TurnOf(SaveInfo s) => s is { Over: false, Lesson: { } l } ? $"chapter {l.Chapter + 1} of {Guide.Chapters.Length}" : s.Over ? $"finished on turn {s.Turn}" : $"turn {s.Turn} of {s.Config!.Turns}";
 }
 
 /// <summary>A card that can be pressed as a whole. What is in Body never catches the mouse, except for buttons.</summary>

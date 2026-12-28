@@ -33,6 +33,7 @@ public partial class HudOrders : GamePanel
     /// <summary>With nothing planned yet: what is worth a look first. A click goes there.</summary>
     void Hint(Container col)
     {
+        if (Game.Guide?.Shows("hint") == false) { col.Add(Kit.Label("What you plan for this turn stands here.", 16, Ui.Dim)).Grow(true, true); return; }
         var v = Game.V; var worst = Enum.GetValues<Caste>().MinBy(c => v.Me.Mood(c).Hold); var state = v.Me.Mood(worst).Obedience; (string Icon, Color Ink, string Text, Action Go)? hint = null;
         // Slow Golds stand in the way of the claim. The others can wait until they strike.
         void People(Caste c, string how) => hint = (c.ToString().ToLower(), Ui.Of(c), $"Your {c}s {how}. Pick them on the left to win them back.", () => Game.Get<HudColors>().Show(c));

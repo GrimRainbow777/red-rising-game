@@ -31,7 +31,11 @@ public partial class GameScreen : Control
     public Main Main = null!; public LocalMatch Match = null!;
     public PlayerView V { get; private set; } = null!; public int Seat { get; private set; } public List<Order> Orders { get; } = []; public int Selected { get; private set; } = -1;
     public MapStage Map = null!;
-    readonly HashSet<int> done = []; readonly List<GamePanel> panels = []; Control layer = null!, modal = null!; Control? folded, windowFrame; GameWindow? window; Container? windowBody, purse; ScrollContainer? windowScroll;
+    /// <summary>Leads through the tutorial match. There is none in any other match.</summary>
+    public Guide? Guide { get; private set; }
+    /// <summary>What the guide needs on the left side of a window for itself.</summary>
+    public int Aside { get; set { field = value; FitWindow(); } }
+    readonly HashSet<int> done = []; readonly List<GamePanel> panels = []; Control layer = null!, modal = null!; Control? folded, windowFrame, centre; GameWindow? window; Container? windowBody, purse; ScrollContainer? windowScroll;
 
     // The layout, in the 1600 x 900 space of the interface.
     public const int Edge = 12, TopHeight = 56, LeftWidth = 272, RightWidth = 384, BottomHeight = 90, OrdersWidth = 592, EndWidth = 240;
@@ -54,7 +58,9 @@ public partial class GameScreen : Control
         // Under a window or dialog, Tab must not reach the buttons of the panels.
         modal.VisibilityChanged += () => layer.FocusBehaviorRecursive = modal.Visible ? FocusBehaviorRecursiveEnum.Disabled : FocusBehaviorRecursiveEnum.Inherited;
         Resized += Room; Resized += FitWindow; Room();
+        if (Match.Lesson != null) Guide = new Guide(this);
         if (humans.Count > 1 && !V.Over) Dialogs.Handover(this, Seat, () => BeginTurn(Seat)); else BeginTurn(Seat);
+        if (Guide != null) this.Add(Guide); else if (Hints.Wanted(this)) this.Add(new Hints(this));
     }
     void Place(GamePanel p, float al, float at, float ar, float ab, float l, float t, float r, float b, GrowDirection grow = GrowDirection.End)
     {
@@ -75,7 +81,7 @@ public partial class GameScreen : Control
         Map.View = V; Map.Watch(Seat, V.Mine.FirstOrDefault() is { } home ? Lore.Regions[home.Id].World : null); ShowMap();
         // The panels leave thousands of small engine objects behind, which .NET takes for a few bytes each. This is the moment when a few milliseconds go unnoticed.
         GC.Collect(2, GCCollectionMode.Forced, false);
-        Replay(V.Happenings, () => { if (V.Over) Dialogs.End(this); else if (V.Turn == 1) Dialogs.Help(this, true, NextDecision); else NextDecision(); });
+        Replay(V.Happenings, () => { if (V.Over) Dialogs.End(this); else if (V.Turn == 1 && Guide == null) Dialogs.Help(this, true, NextDecision); else NextDecision(); });
     }
     /// <summary>Plays a turn back with nothing but the map on the screen. The panels return with the new numbers when it is over, so that they never tell the end first.</summary>
     public void Replay(IReadOnlyList<Happening> what, Action then)
@@ -113,6 +119,8 @@ public partial class GameScreen : Control
 
     /// <summary>Selects a province, or nothing with -1. With focus the map also turns to it.</summary>
     public void Select(int region, bool focus = false) { Selected = region; if (focus && region >= 0) Map.Focus(region); Refresh(); }
+    /// <summary>Reads the match again after the tutorial has prepared something in it.</summary>
+    public void Reload() { V = Match.View(Seat); var plans = Orders.ToList(); Orders.Clear(); foreach (var o in plans) if (Why(o) == null) Orders.Add(o); Refresh(); }
     public string? Why(Order o) => Checker.Problem(V, Orders, o);
     public void Give(Order o) { if (Why(o) != null) return; Orders.Add(o); Refresh(); }
     public void Cancel(Order o)
@@ -137,12 +145,12 @@ public partial class GameScreen : Control
     {
         CloseModal(); window = w; w.Game = this; modal.Visible = true;
         var shade = modal.Add(new ColorRect { Color = new(.01f, .015f, .03f, .6f) }).Fill(); shade.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) CloseWindow(); };
-        var centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = windowFrame = centre.Add(new PanelContainer()); FitWindow(); frame.AddThemeStyleboxOverride("panel", Kit.Glass(0));
+        centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = windowFrame = centre.Add(new PanelContainer()); FitWindow(); frame.AddThemeStyleboxOverride("panel", Kit.Glass(0));
         var col = frame.Add(Kit.Col(0)); var head = col.Add(Kit.Pad(24, 16, 14, 12)).Add(Kit.Row(12)); head.Add(Kit.Icon(w.Icon, 26, Ui.Accent)); head.Add(Kit.Label(w.Title, 26, Ui.Text, Ui.Title)).Grow(); purse = head.Add(Kit.Row(18)); head.Add(Kit.Gap(0)); head.Add(Kit.IconButton("close", CloseWindow, "Close\nEsc")); col.Add(Kit.Rule());
         windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(24, 18, 24, 22)).Grow(true, true); frame.Appear(); Refresh();
     }
     /// <summary>A window never sticks out of the screen, also when the screen shrinks while it is open.</summary>
-    void FitWindow() { if (window != null) windowFrame!.CustomMinimumSize = new(Math.Min(window.Size.X, Size.X - 40), Math.Min(window.Size.Y, Size.Y - 40)); }
+    void FitWindow() { if (window == null) return; windowFrame!.CustomMinimumSize = new(Math.Min(window.Size.X, Size.X - Aside - 40), Math.Min(window.Size.Y, Size.Y - 40)); centre!.OffsetLeft = Aside; }
     /// <summary>What is left to spend, in the title bar of every window where something can be bought.</summary>
     void Purse()
     {

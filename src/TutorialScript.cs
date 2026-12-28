@@ -23,7 +23,7 @@ public partial class Guide
         ("The claim", "claim", "Take Agea, claim the Sovereign's seat, and hold it.", "Land, Agea, standing and willing Golds. Then hold on."),
     ];
     /// <summary>What the end of a chapter brings. It pays for what the next one asks for.</summary>
-    static readonly Dictionary<int, Price> Gifts = new() { [1] = new(0, 25), [2] = new(0, 20, 5), [3] = new(0, 20), [4] = new(0, 0, 0, 15), [5] = new(0, 20, 0, 10), [6] = new(0, 30, 10, 10), [7] = new(0, 80, 25, 15) };
+    static readonly Dictionary<int, Price> Gifts = new() { [1] = new(0, 15), [2] = new(0, 10, 5), [3] = new(0, 10), [4] = new(0, 0, 0, 15), [5] = new(0, 0, 0, 10), [6] = new(0, 0, 5, 10), [7] = new(0, 20, 0, 15) };
 
     // ------------------------------------------------------------ what the steps are made of
 
@@ -40,7 +40,7 @@ public partial class Guide
     Step End(string id, string say, params string[] needs) => Put(new()
     {
         Id = id, Say = () => say, EndsTurn = true, Done = () => V.Turn > L.Since, Ways = () => [Leave(), new("Press End turn.", () => EndButton)],
-        Back = () => V.Turn > L.Since ? null : needs.FirstOrDefault(n => steps.Find(s => s.Id == n) is { } s && s.Done!() == false && s.Skip?.Invoke() != true),
+        Back = () => V.Turn > L.Since ? null : needs.FirstOrDefault(n => steps.Find(s => s.Id == n) is { } s && s.At == V.Turn && !s.Done!() && s.Skip?.Invoke() != true),
     });
     /// <summary>The last word of a chapter.</summary>
     void Close(string id, string say, string gift = "") => Put(new() { Id = id, Say = () => say, Title = Chapters[making].Name + ": done", Gift = gift, Next = making == Chapters.Length - 1 ? "Finish" : "Go on" });
@@ -64,7 +64,7 @@ public partial class Guide
     double Odds(int target) => g.Orders.Any(o => Army(o) && o.Region == target) ? Balance.Forecast(V, new(OrderKind.March) { Region = target }, g.Orders, Hud.Ahead(V, g.Orders).Me) ?? 0 : 0;
     IEnumerable<int> Doors(int target) => V.Links(target).Where(Mine).OrderByDescending(r => Checker.Free(V, g.Orders, r));
     /// <summary>Makes sure that the legions next door are enough: fresh ones join them, and the guard over there is smaller than people say.</summary>
-    bool Ready(GameState s, int target, int least)
+    bool Muster(GameState s, int target, int least)
     {
         var doors = s.Links(target).Select(r => s.Regions[r]).Where(r => r.Owner == V.Seat).OrderByDescending(r => r.Troops).ToList(); if (doors.Count == 0) return false; int have = doors.Sum(r => r.Troops), more = Math.Max(0, least - have);
         if (more > 0) { doors[0].Troops += more; gift = $"{(more == 1 ? "A legion has" : $"{more} legions have")} come to {Lore.InText(doors[0].Id)} to help."; } return Weaken(s, target, (have + more) * Balance.TroopQuality(s.Houses[V.Seat])) || more > 0;
@@ -73,12 +73,12 @@ public partial class Guide
     bool Won(int target) => Mine(target);
     Step Attack(string id, Func<string> say, Func<int> target, int least) => Put(new()
     {
-        Id = id, Say = say, Panel = true, Skip = () => target() < 0 || Won(target()), Done = () => target() < 0 || Won(target()) || Odds(target()) >= .9, Set = s => target() >= 0 && !g.Orders.Any(o => o.Region == target()) && Ready(s, target(), least), Help = () => Send(target()),
+        Id = id, Say = say, Panel = true, Skip = () => target() < 0 || Won(target()), Done = () => target() < 0 || Won(target()) || Odds(target()) >= .9, Set = s => target() >= 0 && !g.Orders.Any(o => o.Region == target()) && Muster(s, target(), least), Help = () => Send(target()),
         Ways = () => target() is var t && t < 0 ? [] : [Leave(), On(t), new(Press("Attack with", Panel) is Button b ? $"Press “{b.Text}”." : "", () => Press("Attack with", Panel), () => Press("Attack with", Panel) != null), new("Choose where to march from.", () => Press("Attack from", Panel) ?? Press("Attack", Panel))],
         Remark = () => g.Orders.Any(o => o.Region == target()) && Odds(target()) is var p && p < .9 && remarkLeft <= 0 ? $"{p * 100:0}% is brave. I prefer dull and certain. Send more legions along." : null,
     });
     /// <summary>Raises legions in a province, a few of them for the asking.</summary>
-    Step Raise(string id, Func<string> say, Func<int> where, int most = 5) => Give(id, say, () => new(OrderKind.Recruit) { Region = where(), Amount = most }, o => o.Kind == OrderKind.Recruit && o.Region == where(), () => At(where(), "Army", "Raise ", "Press the button to raise legions."));
+    Step Raise(string id, Func<string> say, Func<int> where, int most = 5) => Give(id, say, () => Enumerable.Range(1, most).Reverse().Select(n => new Order(OrderKind.Recruit) { Region = where(), Amount = n }).FirstOrDefault(o => g.Why(o) == null, new(OrderKind.Recruit) { Region = where(), Amount = 1 }), o => o.Kind == OrderKind.Recruit && o.Region == where(), () => At(where(), "Army", "Raise ", "Press the button to raise legions."));
 
     // ------------------------------------------------------------ the city view, which other hands build
 
@@ -112,7 +112,7 @@ public partial class Guide
         var taken = Tell("taken", "Tharsis is yours. Force cost us a few legions and some standing, which is our good name. There are kinder ways. I will come to them.", new Way("", Province: Tharsis)); taken.Back = () => Won(Tharsis) ? null : "odds";
         Raise("raise", () => "All your legions left Arcadia. An empty province is an invitation, and people here accept invitations.", () => Own(Arcadia));
         End("raise-end", "Raised legions cost credits and helium-3. They stand guard as soon as the turn ends.", "raise");
-        Close("take-done", "Your first province. They will mention it in Agea, over dinner, with raised eyebrows.", "The House of Tharsis pays its respects: 25 credits.");
+        Close("take-done", "Your first province. They will mention it in Agea, over dinner, with raised eyebrows.", "The House of Tharsis pays its respects: 15 credits.");
 
         Chapter(2);
         Try("credits", "Credits pay for almost everything. The small green number is what the next turn brings.", () => Rested(Find(g.Get<HudTop>(), c => c.Name == "credits")), new Way("Rest the pointer here, and the number explains itself.", () => Find(g.Get<HudTop>(), c => c.Name == "credits")));
@@ -120,7 +120,7 @@ public partial class Guide
         Give("mine", () => "Selling helps today. A mine digs more helium-3 on every turn from now on, so early is better than late.", () => new(OrderKind.Build) { Region = Own(Tharsis), Works = Works.Mines }, o => o is { Kind: OrderKind.Build, Works: Works.Mines }, () => At(Own(Tharsis), "Build", "Mines", "Press Mines."));
         Give("market", () => "A market does the same for credits. Olympus Mons has wide streets and bored merchants.", () => new(OrderKind.Build) { Region = Own(Olympus), Works = Works.Markets }, o => o is { Kind: OrderKind.Build, Works: Works.Markets }, () => At(Own(Olympus), "Build", "Markets", "Press Markets."));
         End("vault-end", "One building each turn in a province, and three of a kind at most. That is enough for today.", "sell", "mine", "market");
-        Close("vault-done", "The vaults are filling. I can hear the difference when I knock.", "The merchants of Olympus Mons send 20 credits and 5 helium-3.");
+        Close("vault-done", "The vaults are filling. I can hear the difference when I knock.", "The merchants of Olympus Mons send 10 credits and 5 helium-3.");
 
         Chapter(3);
         Tell("colors", "Everyone is born into a Color. Golds lead, Silvers earn, Coppers file, Blues fly, Grays fight, Reds dig. If one of them stops, so does its work.", new Way("", () => g.Get<HudColors>()));
@@ -131,7 +131,7 @@ public partial class Guide
         var quota = Give("quota", () => "Reds dig your helium-3, and the quota says how hard. A merciful one brings less of it, and fewer Reds who sing at night.", () => new(OrderKind.SetQuota) { Quota = Quota.Merciful }, o => o.Kind == OrderKind.SetQuota && o.Quota == Quota.Merciful, () => Person(Caste.Red, "Merciful", "Choose Merciful.")); quota.Panel = false; quota.Skip = () => V.Me.Quota == Quota.Merciful; quota.Remark = () => g.Orders.Any(o => o is { Kind: OrderKind.SetQuota, Quota: Quota.Brutal }) && remarkLeft <= 0 ? "Brutal? They will dig faster, and they will remember who asked. Merciful, for now." : null;
         End(AfterColors, "The bars already show what your orders will change. Now let it happen.", "favor", "fear", "quota");
         var tunnel = Try("event", "Some matters do not wait. Every answer says what it costs and what it brings. No answer is free, and none is wrong.", () => V.Me.Decisions.All(d => g.Orders.Any(o => o.Kind == OrderKind.Answer && o.Decision == d.Id)), new Way("Go back to the question.", () => Press("Return to the decision"), () => Press("Return to the decision") != null), new Way("Choose an answer.")); tunnel.OnDialog = true; tunnel.Help = () => { if (V.Me.Decisions.FirstOrDefault() is { } d) { g.Give(new(OrderKind.Answer) { Decision = d.Id, Choice = Events.Of(d.Key).Options.Length - 1 }); g.NextDecision(); } };
-        Put(new() { Id = "colors-done", Say = () => (g.Orders.Any(o => o is { Kind: OrderKind.Answer, Choice: 0 }) ? "They are digging. I will have soup sent down." : "As you wish. They will remember it, and so shall I.") + " From here on every button is open to you. I will only point.", Title = Chapters[3].Name + ": done", Gift = "The Coppers have found 20 credits in the wrong drawer.", Next = "Go on" });
+        Put(new() { Id = "colors-done", Say = () => (g.Orders.Any(o => o is { Kind: OrderKind.Answer, Choice: 0 }) ? "They are digging. I will have soup sent down." : "As you wish. They will remember it, and so shall I.") + " From here on every button is open to you. I will only point.", Title = Chapters[3].Name + ": done", Gift = "The Coppers have found 10 credits in the wrong drawer.", Next = "Go on" });
 
         Chapter(4);
         Give("spies", () => "Reds who are treated badly stop singing and start planning. We call it the Rising. It hides, and only informants find it.", () => new(OrderKind.Informants) { Region = Bread }, o => o.Kind == OrderKind.Informants, () => At(Bread, "People", "Informants", "Press Informants."));
@@ -151,40 +151,40 @@ public partial class Guide
         Give("reform", () => "Influence also makes laws. Each reform lasts for the whole match. It pleases some Colors and offends others.", () => Lore.Reforms.FirstOrDefault(r => r.Key == "laurel" && !V.Me.Has(r.Key)) is { } law ? new(OrderKind.Reform) { Key = law.Key } : null, o => o.Kind == OrderKind.Reform,
             () => [new("Open Reforms.", () => Press("Reforms", g.Get<HudTop>()), () => g.Window == null), Wrong<ReformsWindow>(), new($"Proclaim the {Lore.Reform("laurel").Name}. It suits a House with mines.", () => Find(g, c => c is ActionRow && c.TooltipText.Contains(Lore.Reform("laurel").Text)))]).Panel = false;
         End("friends-end", "A friend and a law, and nobody had to bleed for either.", "court", "reform");
-        Close("friends-done", "A minor House kneels, and brings its garrison along. This was the kinder way I spoke of.", "New friends bring gifts: 20 credits and 10 influence.");
+        Close("friends-done", "A minor House kneels, and brings its garrison along. This was the kinder way I spoke of.", "New friends bring gifts: 10 influence.");
 
         Chapter(6);
         Try("circle", "You rule through three people. They are gifted, well dressed and armed. Let us have a look at them.", () => g.Window is CircleWindow, Wrong<CircleWindow>(), new Way("Open the Inner circle.", () => Press("Inner circle", g.Get<HudTop>()))).Help = () => g.Open(new CircleWindow());
-        Tell("offices", "Each office needs one skill, and it is the bright bar: Command for the Praetor, who leads your legions, Cunning for the Spymaster, Blade for the Heir, who fights your duels.", Circle(), new Way("", () => Find(g, c => c is RichBox && c.TooltipText.StartsWith("Praetor"))));
+        Tell("offices", "Each office needs one skill, and it is the bright bar: Command for the Praetor, who leads your legions, Cunning for the Spymaster, Blade for the Heir, who fights your duels.", Circle(new Way("", () => Find(g, c => c is RichBox && c.TooltipText.StartsWith("Praetor")))));
         Give("offices-swap", () => $"{First(V.Me.Holder(Office.Praetor))} is a duelist who leads your legions. {First(V.Me.Holder(Office.Heir))} is a commander who fights your duels. Each wants the other's office.", () => Swap is { } p ? new(OrderKind.Appoint) { Person = p.Id, Office = Office.Praetor } : null, o => o.Kind == OrderKind.Appoint,
-            () => [Circle(), new($"Make {First(Swap)} your Praetor.", () => Find(g, c => c is ActionRow && c.TooltipText.StartsWith("Make Praetor") && Swap is { } p && c.TooltipText.Contains(p.Name + " and")))]).Panel = false;
+            () => Circle(new Way($"Make {First(Swap)} your Praetor.", () => Find(g, c => c is ActionRow && c.TooltipText.StartsWith("Make Praetor") && Swap is { } p && c.TooltipText.Contains(p.Name + " and"))))).Panel = false;
         var reward = Give("reward", () => $"{Sad?.Name} feels forgotten: loyalty {Sad?.Loyalty:0}. Below {Balance.Breaking:0}, people in this room begin to sell things. A reward helps, and the others notice it.", () => Sad is { } p ? new(OrderKind.Reward) { Person = p.Id } : null, o => o.Kind == OrderKind.Reward,
-            () => [Circle(), new($"Reward {First(Sad)}.", () => Find(g, c => c is ActionRow && c.TooltipText.Contains("A public honor for " + Sad?.Name)))]); reward.Panel = false; reward.Set = s => { if (s.Houses[V.Seat].Holder(Office.Spymaster) is not { } p || !L.Once("neglected")) return false; p.Loyalty = Math.Min(p.Loyalty, 31); return true; };
+            () => Circle(new Way($"Reward {First(Sad)}.", () => Find(g, c => c is ActionRow && c.TooltipText.Contains("A public honor for " + Sad?.Name))))); reward.Panel = false; reward.Set = s => { if (s.Houses[V.Seat].Holder(Office.Spymaster) is not { } p || !L.Once("neglected")) return false; p.Loyalty = Math.Min(p.Loyalty, 31); return true; };
         End(AfterCircle, "Our people are happy, or polite enough to pretend. Not every House takes such care.", "offices-swap", "reward");
         var sold = Tell("betrayal", () => $"There it is. The Spymaster of {Them} has sold every secret to us. We now see all their garrisons, and they see an empty chair.", Leave(), new Way("", Province: Their)); sold.Skip = () => Their < 0;
-        Close("circle-done", "That is what a neglected Spymaster does. Look in on yours now and then.", "The secrets sell well: 30 credits, 10 helium-3 and 10 influence.");
+        Close("circle-done", "That is what a neglected Spymaster does. Look in on yours now and then.", "The secrets sell well: 5 helium-3 and 10 influence.");
 
         Chapter(7);
         Try("rivals", () => $"{Them} wants what you want, and one of you will be disappointed. Know them first.", () => g.Window is RivalsWindow, Wrong<RivalsWindow>(), new Way("Open Rival Houses.", () => Press("Rival Houses", g.Get<HudTop>()))).Help = () => g.Open(new RivalsWindow());
-        Tell("standing", $"Standing is your good name. Victories raise it, scandals and unjust wars lower it. Without {Balance.ClaimStanding:0} of it, nobody takes a claim seriously.", Rivals(), new Way("", () => Find(g, c => c is RichBox && c.TooltipText.StartsWith("Standing\nHow"))));
-        var duel = Give("duel", () => $"Their champion has a Blade of {Champion?.Blade}, and yours has {V.Me.Holder(Office.Heir)?.Blade}. The winner gains standing and influence. It would be rude not to ask.", () => Rival.Alive && Champion != null && Rival.Relation != Relation.Truce && V.Me.DuelReady <= V.Turn ? new(OrderKind.Duel) { House = Rival.Seat } : null, o => o.Kind == OrderKind.Duel, () => [Rivals(), new("Press Challenge to a duel.", () => Press("Challenge to a duel"))]); duel.Panel = false;
+        Tell("standing", $"Standing is your good name. Victories raise it, scandals and unjust wars lower it. Without {Balance.ClaimStanding:0} of it, nobody takes a claim seriously.", Rivals(new Way("", () => Find(g, c => c is RichBox && c.TooltipText.StartsWith("Standing\nHow")))));
+        var duel = Give("duel", () => $"Their champion has a Blade of {Champion?.Blade}, and yours has {V.Me.Holder(Office.Heir)?.Blade}. The winner gains standing and influence. It would be rude not to ask.", () => Rival.Alive && Champion != null && Rival.Relation != Relation.Truce && V.Me.DuelReady <= V.Turn ? new(OrderKind.Duel) { House = Rival.Seat } : null, o => o.Kind == OrderKind.Duel, () => Rivals(new Way("Press Challenge to a duel.", () => Press("Challenge to a duel")))); duel.Panel = false;
         duel.Set = s => { var mine = s.Houses[V.Seat].Holder(Office.Heir); var theirs = s.Houses[1].Holder(Office.Heir); if (mine == null || theirs == null || mine.Blade >= theirs.Blade + 6) return false; mine.Blade = Math.Max(mine.Blade, 9); theirs.Blade = Math.Min(theirs.Blade, 3); return true; };
-        Give("bribe", () => $"Their people can be bought. Below {Balance.Breaking:0} loyalty they may turn on their House. If your agents are caught, it costs standing and gives {Them} a just cause for war.", () => Rival.Alive && Rival.Circle.Count > 0 ? new(OrderKind.Suborn) { House = Rival.Seat, Person = Rival.Circle[0].Id } : null, o => o.Kind == OrderKind.Suborn, () => [Rivals(), new("Bribe one of them.", () => Press("Bribe"))]).Panel = false;
+        Give("bribe", () => $"Their people can be bought. Below {Balance.Breaking:0} loyalty they may turn on their House. If your agents are caught, it costs standing and gives {Them} a just cause for war.", () => Rival.Alive && Rival.Circle.Count > 0 ? new(OrderKind.Suborn) { House = Rival.Seat, Person = Rival.Circle[0].Id } : null, o => o.Kind == OrderKind.Suborn, () => Rivals(new Way("Bribe one of them.", () => Press("Bribe")))).Panel = false;
         Give("fort", () => "They live next door. A fort makes defenders stronger, and the time to build one is before it is needed.", () => Fort < 0 ? null : new(OrderKind.Build) { Region = Fort, Works = Works.Forts }, o => o is { Kind: OrderKind.Build, Works: Works.Forts }, () => At(Fort, "Build", "Forts", "Press Forts."));
         End(AfterRivals, "A challenge, a bribe and a wall. My mother would have called that a good day.", "duel", "bribe", "fort");
         var war = Give("war", () => Rival.HasCause ? "Look at that: we caught them bribing one of ours. That is a just cause. War now costs you nothing, and nobody will blame you." : "You can only attack a House you are at war with. Without a just cause a war costs influence, standing and the good will of your Golds.", () => Rival.Alive && Rival.Relation == Relation.Peace ? new(OrderKind.DeclareWar) { House = Rival.Seat } : null, o => o.Kind == OrderKind.DeclareWar,
-            () => [new("Open Rival Houses.", () => Press("Rival Houses", g.Get<HudTop>()), () => g.Window == null), Wrong<RivalsWindow>(), new("Press Declare war.", () => Press("Declare war"))]); war.Panel = false; war.Set = s => { if (!L.Once("cause")) return false; s.Houses[V.Seat].Cause[1] = true; return true; };
+            () => Rivals(new Way("Press Declare war.", () => Press("Declare war")))); war.Panel = false; war.Set = s => { if (!L.Once("cause")) return false; s.Houses[V.Seat].Cause[1] = true; return true; };
         Raise("guard", () => $"They will come to {Lore.InText(Border)} first. Put more legions behind your walls.", () => Border);
         End("war-end", "War tires your people a little every turn. Start it when you are ready, and end it when you have what you wanted.", "war", "guard");
         var fought = Tell("duelled", () => V.Happenings.FirstOrDefault(h => h.Kind == HappeningKind.Duel) is { } h ? (h.Success == (h.Attacker == V.Seat) ? "Your champion has won, and all of Mars has watched. That is what an Heir is for." : "Your champion has lost. It happens to the best, and apparently to ours. Standing returns with time.") : "", Leave()); fought.Skip = () => V.Happenings.All(h => h.Kind != HappeningKind.Duel);
         var rain = Put(new() { Id = "rain", Panel = true, Say = () => $"No road leads to {Lore.InText(Prey)}. The Iron Rain needs none. Your legions fall from orbit and fight {(Balance.RainBonus - 1) * 100:0}% better. It burns helium-3, and the fleet must rest afterwards.",
             Plan = () => Prey >= 0 && Rival.Relation == Relation.War && V.Me.RainReady <= V.Turn && Launch(6) is { Amount: > 0 } o ? o : null, Ways = () => [Leave(), On(Prey), new(Press("Launch ", Panel) is Button b && b.Text != "" ? $"Press “{b.Text}”." : "", () => Find(Panel, c => c is Button x && x.Text.StartsWith("Launch ")), () => Find(Panel, c => c is Button x && x.Text.StartsWith("Launch ")) != null), new("Open the Iron Rain.", () => Press("Iron Rain", Panel), () => Press("Iron Rain", Panel) != null), new("Open the Attack tab.", () => Press("Attack", Panel))] });
-        rain.Skip = () => rain.Plan() == null; rain.Done = () => g.Orders.Any(o => o.Kind == OrderKind.IronRain); rain.Set = s => { if (Prey < 0 || g.Orders.Any(o => o.Kind == OrderKind.IronRain)) return false; var from = s.Regions[Launch(9).From]; int more = Math.Max(0, 6 - from.Troops); from.Troops += more; if (more > 0) gift = $"{more} legions have come to {Lore.InText(from.Id)} to help."; return Weaken(s, Prey, 4 * Balance.RainBonus * Balance.TroopQuality(s.Houses[V.Seat])) || more > 0; };
+        rain.Skip = () => rain.Plan!() == null; rain.Done = () => g.Orders.Any(o => o.Kind == OrderKind.IronRain); rain.Set = s => { if (Prey < 0 || g.Orders.Any(o => o.Kind == OrderKind.IronRain)) return false; var (from, more) = Cloud(s, Prey, Border); if (more > 0) gift = $"{(more == 1 ? "A legion has" : $"{more} legions have")} come to {Lore.InText(from)} to help."; return true; };
         End(AfterRain, $"The sky will be loud tonight. {Lore.InText(Arcadia)} should expect visitors as well.", "rain");
         var fended = Tell("fended", () => V.Happenings.Any(h => h.Kind == HappeningKind.Battle && h.Defender == V.Seat && !h.Success) ? "They came for us, and the walls held. Whoever attacks a fort counts twice, and buries the difference." : "They thought better of it. That is the other thing a fort is for.", Leave()); fended.Skip = () => Rival.Relation != Relation.War;
-        Give("truce", () => "You have what you wanted, and your people are tired. The best moment to offer a truce is right after a victory.", () => Rival.Alive && Rival.Relation == Relation.War && !V.Me.Claiming && !Rival.Claiming ? new(OrderKind.OfferTruce) { House = Rival.Seat } : null, o => o.Kind == OrderKind.OfferTruce, () => [new("Open Rival Houses.", () => Press("Rival Houses", g.Get<HudTop>()), () => g.Window == null), Wrong<RivalsWindow>(), new("Press Offer a truce.", () => Press("Offer a truce"))]).Panel = false;
+        Give("truce", () => "You have what you wanted, and your people are tired. The best moment to offer a truce is right after a victory.", () => Rival.Alive && Rival.Relation == Relation.War && !V.Me.Claiming && !Rival.Claiming ? new(OrderKind.OfferTruce) { House = Rival.Seat } : null, o => o.Kind == OrderKind.OfferTruce, () => Rivals(new Way("Press Offer a truce.", () => Press("Offer a truce")))).Panel = false;
         End("truce-end", "They answer on the next turn. I expect them to be gracious. It is so much cheaper.", "truce");
-        Close("rival-done", "You have fought a war and stopped in time. Most of the portraits upstairs managed only the first part.", "The spoils: 80 credits, 25 helium-3 and 15 influence.");
+        Close("rival-done", "You have fought a war and stopped in time. Most of the portraits upstairs managed only the first part.", "The spoils: 20 credits and 15 influence.");
 
         Chapter(8);
         Tell("four", () => $"A claim needs four things: {V.ClaimRegions} provinces, Agea among them, {Balance.ClaimStanding:0} standing, and willing Golds. This line keeps count. Click it later for every way to win or lose.", Leave(), new Way("", () => g.Get<HudGoal>()));
@@ -230,6 +230,6 @@ public partial class Guide
     IEnumerable<Way> Person(Caste c, string button, string say) => [Leave(), new(say, () => Press(button, g.Get<HudColors>()), () => g.Get<HudColors>().Open == c), new($"Click {c}.", () => Press($"{c}: "))];
     /// <summary>Another window than the one that is needed stands open.</summary>
     Way Wrong<T>() where T : GameWindow => new("Close this window.", () => Press("Close"), () => g.Window is not (null or T));
-    Way Circle() => new("Open the Inner circle.", () => Press("Inner circle", g.Get<HudTop>()), () => g.Window is not CircleWindow);
-    Way Rivals() => new("Open Rival Houses.", () => Press("Rival Houses", g.Get<HudTop>()), () => g.Window is not RivalsWindow);
+    Way[] Circle(params Way[] then) => [Wrong<CircleWindow>(), new("Open the Inner circle.", () => Press("Inner circle", g.Get<HudTop>()), () => g.Window == null), .. then];
+    Way[] Rivals(params Way[] then) => [Wrong<RivalsWindow>(), new("Open Rival Houses.", () => Press("Rival Houses", g.Get<HudTop>()), () => g.Window == null), .. then];
 }
