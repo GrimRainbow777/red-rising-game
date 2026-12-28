@@ -26,6 +26,8 @@ public partial class HudColors : GamePanel
     /// <summary>The panel is as high as its rows. When many orders lie below it there is less room, and it scrolls.</summary>
     public override void _Process(double delta)
     {
+        // With friends at the same computer the match opens with a question, before there is anything to show.
+        if (list == null) return;
         // Wrapped texts know their height only after one layout.
         if (fresh > 0) { fresh--; return; }
         float want = Math.Min(list.GetCombinedMinimumSize().Y, Game.Get<HudOrders>().Position.Y - Position.Y - GameScreen.Edge - 16); if (Math.Abs(scroll.CustomMinimumSize.Y - want) > .5f) scroll.CustomMinimumSize = new(0, want);

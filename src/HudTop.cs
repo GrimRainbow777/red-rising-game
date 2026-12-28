@@ -19,7 +19,7 @@ public partial class HudTop : GamePanel
         title.Add(Kit.Label("House " + info.Name, 20, Ui.Accent, Ui.Title)); title.Add(Kit.Label(info.Words, 14, Ui.Dim)); Cut(row, 10);
 
         var left = Checker.Left(v, Game.Orders); var (then, land) = Hud.Ahead(v, Game.Orders); var next = Balance.IncomeOf(then, land, v.Pace);
-        Credits(row, left.Credits, next, then, land); Helium(row, left.Helium, next, then, land); Influence(row, left.Influence, next, then, land); Standing(row); Commands(row, left.Command);
+        Credits(row, left.Credits, next, then, land); Helium(row, left.Helium, next, then, land); Influence(row, left.Influence, next, then, land); Standing(row); if (!v.Over) Commands(row, left.Command);
 
         row.Add(Kit.Spring()); Turn(row); Cut(row, 6); Windows(row); Cut(row, 6);
         row.Add(Kit.IconButton("help", () => Dialogs.Help(Game, false, () => { Game.CloseModal(); Game.Refresh(); }), "How to play", 40)).Mid().FocusMode = FocusModeEnum.None;
@@ -58,8 +58,8 @@ public partial class HudTop : GamePanel
         var plain = Hud.Copy(then); plain.Quota = Quota.Standard; double full = Full(plain, land, Caste.Red).Helium, usual = Full(then, land, Caste.Red).Helium;
         helium = Item(row, "helium", "helium", "helium-3", Whole(have), "", next.Helium, () => Hud.Ledger("Helium-3",
             [(full, "dug by your Reds"), (usual - full, $"from the {then.Quota.ToString().ToLower()} quota"), (next.Helium - usual, Slack(then, Caste.Red))],
-            Whole(have + next.Helium), "Needed to raise legions, to build, and to move fleets between worlds.\nClick to sell some of it for credits."), press: () => sale = Popover.Toggle(sale, Game, 340, () => IsInstanceValid(helium) ? helium : null, Sale));
-        ((HBoxContainer)helium.Body.GetChild(0)).Add(Hud.Key("Sell", sale.Showing() ? Ui.Accent : Ui.Dim));
+            Whole(have + next.Helium), "Needed to raise legions, to build, and to move fleets between worlds.\nClick to sell some of it for credits."), press: Game.V.Over ? null : () => sale = Popover.Toggle(sale, Game, 340, () => IsInstanceValid(helium) ? helium : null, Sale));
+        if (!Game.V.Over) ((HBoxContainer)helium.Body.GetChild(0)).Add(Hud.Key("Sell", sale.Showing() ? Ui.Accent : Ui.Dim));
     }
     void Influence(Control row, double have, Income next, House then, List<(int, int, int, int)> land)
     {

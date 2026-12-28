@@ -67,11 +67,12 @@ public partial class GameScreen : Control
 
     void BeginTurn(int who)
     {
+        if (Seat != who) layer.Modulate = new(1, 1, 1, 0);   // the panels still show what only the player before may know
         Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); Remember(); Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
         Map.View = V; if (V.Turn == 1 && !V.Over) Map.ShowWorld(Lore.Regions[V.Mine.First().Id].World, true); else if (Map.Current == null && V.Turn > 1 && first && V.Mine.Any()) Map.ShowWorld(Lore.Regions[V.Mine.First().Id].World, true);
         void Then() { if (V.Over) Dialogs.End(this); else if (V.Turn == 1) Dialogs.Help(this, true, NextDecision); else NextDecision(); }
         if (first) { Refresh(); first = false; }
-        if (V.Turn > 1 && V.Happenings.Count > 0) { ShowMap(); Replay(V.Happenings, Then); } else { Refresh(); Then(); }
+        if (V.Turn > 1 && V.Happenings.Count > 0) { ShowMap(); Replay(V.Happenings, Then); } else { Veil(false); Refresh(); Then(); }
     }
     bool first = true; Tween? veil;
     /// <summary>Plays a turn back with nothing but the map on the screen. The panels return with the new numbers when it is over, so that they never tell the end first.</summary>
