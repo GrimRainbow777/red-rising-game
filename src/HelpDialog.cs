@@ -174,7 +174,7 @@ public static partial class HelpDialog
         Fact(f, "reward", "Reward", $"+{Balance.RewardMood(new Person(), true):0} loyalty for {Money(v, a)}. The others notice, and the proud ones mind.");
         Fact(f, "appoint", "Offices", "Whoever holds the office they want grows more loyal. Whoever does not drifts away, and an Heir in waiting drifts fastest.");
         Fact(f, "bribe", "Bribes", $"For {Money(v, new Order(OrderKind.Suborn))} your Spymaster works on someone else's circle. If they are caught, you lose {Shame(v, Balance.BribeShame)} standing and hand that House a just cause for war.");
-        Fact(f, "duel", "Duels", $"A challenge costs {Money(v, new Order(OrderKind.Duel))}. The winner gains {Balance.DuelFame:0} standing and {Balance.DuelInfluence:0} influence. The loser drops {Shame(v, Balance.DuelShame)} standing, and 1 in {1 / Balance.DuelDeath:0} does not survive it. If you refuse a challenge, you lose {Odds.Refusal(v.Me.Id):0.#}.");
+        Fact(f, "duel", "Duels", $"Golds settle insults with the razor, a blade that is also a whip. A challenge costs {Money(v, new Order(OrderKind.Duel))}. The winner gains {Balance.DuelFame:0} standing and {Balance.DuelInfluence:0} influence. The loser drops {Shame(v, Balance.DuelShame)} standing, and 1 in {1 / Balance.DuelDeath:0} does not survive it. If you refuse a challenge, you lose {Odds.Refusal(v.Me.Id):0.#}.");
         Fact(f, "reform", "Reforms", "Lasting laws, bought with influence. Each one wins some Colors, offends others, and changes how your House works.");
         Fact(f, "court", "Minor Houses", $"Court them with influence. At {Balance.CourtGoal:0} trust a province joins you with its garrison, and nobody has to die. Each visit also costs your rivals {Balance.CourtRivalry:0} trust there.");
     }
@@ -188,7 +188,7 @@ public static partial class HelpDialog
         Fact(f, "fort", "Defense", $"Each fort makes the defenders {Percent(Balance.FortBonus)} stronger, up to {Balance.MaxWorks} forts. A province that is taken loses one.");
         Fact(f, "attack", "After the battle", $"Winners bury people too. A failed attack costs {Shame(v, Balance.DefeatShame)} standing, breaks fear at home, and brings back about a third of the legions.");
         Fact(f, "praetor", "The last stand", $"A House with few provinces fights harder. Down to its last one, its troops are {Percent(Balance.LastStand(1) - 1)} stronger.");
-        Fact(f, "rain", "The Iron Rain", $"Legions fall from orbit on any province of the same world, or of a world next to it by fleet lane. They fight {Percent(Balance.RainBonus - 1)} better. Blues must be willing to fly, and the fleet then refits for {Balance.RestTurns(v.Pace)} turns.");
+        Fact(f, "rain", "The Iron Rain", $"Legions fall from orbit in starShells, on any province of the same world, or of a world next to it by fleet lane. They fight {Percent(Balance.RainBonus - 1)} better. Blues must be willing to fly, and the fleet then refits for {Balance.RestTurns(v.Pace)} turns.");
         Fact(f, "parley", "Truce", $"Either side can offer one for {Money(v, new Order(OrderKind.OfferTruce))}. It holds for {Balance.TruceTurns(v.Turns)} turns. While either of you claims the Sovereign's seat, there is none.");
     }
     static void Rising(VBoxContainer c, GameScreen g)

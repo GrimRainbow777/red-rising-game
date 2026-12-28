@@ -65,6 +65,17 @@ public static partial class DecideDialog
             "ambition" => new("Your inner circle", restless?.Office.ToString().ToLowerInvariant() ?? "circle", dust, Scene.Over(seat, Scene.Low)),
             "dockstrike" => new("A report from the docks", "dock", Ui.Of(Caste.Silver), Scene.Over(trade, Scene.Behind) with { Rise = .5f, Shift = -.2f, Lamps = 2, Dawn = .6f }),
             "deserter" => new("Word from the cells", "lock", red.Lightened(.2f), Scene.Over(mine, Scene.Night) with { Lamps = 1.6f, Wash = new(red, .45f) }),
+            "laurel" => new("A report from the mines", "red", Ui.Of(Caste.Red).Lightened(.1f), Scene.Over(mine, Scene.Low)),
+            "pitvipers" => new("A question from the overseers", "mine", Ui.Of(Caste.Red).Lightened(.1f), Scene.Over(mine, Scene.Night) with { Lamps = 1.8f }),
+            "carver" => new("A quiet word from your Grays", "hidden", Ui.Of(Caste.Copper).Lightened(.1f), Scene.Over(trade, Scene.Night) with { Lamps = 2.4f }),
+            "institute" => new("From the parents of the brightest", "gold", Ui.Of(Caste.Gold), Scene.Over(seat, Scene.Day)),
+            "obsidians" => new("A ship from the ice", "fear", Ui.Text, Scene.Over(seat, Scene.Behind) with { Dawn = .8f, Lamps = 1 }),
+            "bloodprice" => new("A family in mourning", "blade", Ui.Of(Caste.Gold), Scene.Over(seat, Scene.Low)),
+            "shortweight" => new("A report from the docks", "dock", Ui.Of(Caste.Silver), Scene.Over(trade, Scene.Behind) with { Rise = .5f, Shift = -.2f, Lamps = 2, Dawn = .6f }),
+            "sect" => new("A report from the fleet", "blue", Ui.Of(Caste.Blue), Scene.Over(trade, Scene.Behind) with { Rise = .5f, Shift = .2f, Lamps = 2, Dawn = .6f }),
+            "opera" => new("An evening at the opera", "song", Ui.Of(Caste.Gold), Scene.Over(seat, Scene.Night) with { Lamps = 2.6f, Wash = new(Ui.Of(Caste.Gold), .2f) }),
+            "fever" => new("Your Yellows need an answer", "relief", dust, Scene.Over(mine, Scene.Night) with { Lamps = 2.2f }),
+            "slingblades" => new("A report from the streets", "rising", red.Lightened(.2f), Scene.Over(trade, Scene.Low) with { Wash = new(red, .45f) }),
             _ => new("Your House must answer", "news", dust, Scene.Over(seat, Scene.Day)),
         };
     }
@@ -81,7 +92,7 @@ public static partial class DecideDialog
     static Control Champions(PlayerView v, RivalView r)
     {
         Person? a = v.Me.Holder(Office.Heir), b = r.Circle.FirstOrDefault(p => p.Office == Office.Heir);
-        Control Blade(Person? p, HouseId h) { var row = Kit.Row(6).Tip(h == HouseId.Bellona ? Lore.Of(h).Strength : "Blade and luck decide a duel."); row.Add(Kit.Icon("blade", 16)); row.Add(Kit.Label(p == null ? "No champion" : $"Blade {p.Blade}" + (h == HouseId.Bellona ? " +1" : ""), 16, Ui.Dim)); return row; }
+        Control Blade(Person? p, HouseId h) { var row = Kit.Row(6).Tip(h == HouseId.Bellona ? Lore.Of(h).Strength : "Skill with the razor, and luck, decide a duel."); row.Add(Kit.Icon("blade", 16)); row.Add(Kit.Label(p == null ? "No champion" : $"Blade {p.Blade}" + (h == HouseId.Bellona ? " +1" : ""), 16, Ui.Dim)); return row; }
         return Facing("duel", Kit.Badge(v.Me.Id, 46), a?.Name ?? "Your House", Blade(a, v.Me.Id), Kit.Badge(r.Id, 46), b?.Name ?? "House " + Lore.Of(r.Id).Name, Blade(b, r.Id));
     }
     static Control Houses(PlayerView v, RivalView r)

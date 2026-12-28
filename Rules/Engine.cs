@@ -28,7 +28,6 @@ public sealed class Engine
                 Id = info.Id, Owner = Region.Minor, Forts = info.Forts, Troops = info.Guard + e.rng.Int(2),
                 Rising = e.rng.Range(2, 12) + info.Helium, Favor = new double[n],
             });
-        var names = Lore.FirstNames.ToList(); e.rng.Shuffle(names);
         var places = Lore.Starts(c.Map).ToList();
         // On Mars alone, two Houses always begin far apart. Otherwise places are dealt at random, so no House owns the better corner.
         if (c.Map == MapSize.Mars) places = places.Take(n).ToList();
@@ -46,7 +45,7 @@ public sealed class Engine
                 Relations = new Relation[n], TruceEnds = new int[n], Cause = new bool[n], Watched = new int[count],
             };
             s.Houses.Add(h);
-            foreach (var o in Enum.GetValues<Office>()) h.Circle.Add(e.NewPerson(names[(seat * 3 + (int)o) % names.Count], h.Id, o));
+            foreach (var o in Enum.GetValues<Office>()) h.Circle.Add(e.NewPerson(e.FreshName(h), h.Id, o));
             foreach (int r in starts[seat]) { s.Regions[r].Owner = seat; s.Regions[r].Troops = 5; }
             e.Tell(h, NewsKind.Politics, c.Map == MapSize.Mars
                 ? "The ArchGovernor of Mars is dead and Agea has no master. Whoever takes this planet can take the Sovereign's seat."
@@ -66,11 +65,7 @@ public sealed class Engine
             Loyalty = rng.Int(16) + 50 + (house == HouseId.Telemanus ? 12 : 0),
         };
     }
-    string FreshName()
-    {
-        var used = S.Houses.SelectMany(h => h.Circle).Select(p => p.Name.Split(' ')[0]).ToHashSet();
-        return rng.Pick(Lore.FirstNames.Where(f => !used.Contains(f)).ToList());
-    }
+    string FreshName(House h) => rng.Pick(Lore.Names(h.Id).Where(f => h.Circle.All(p => p.Name.Split(' ')[0] != f)).ToList());
 
     // ---------------------------------------------------------------- helpers
 
@@ -573,8 +568,8 @@ public sealed class Engine
 
     void Replace(House h, Person p)
     {
-        h.Circle.Remove(p);
-        var next = NewPerson(FreshName(), h.Id, p.Office); h.Circle.Add(next);
+        // Named before the old one is gone, so that nobody is followed by their own name.
+        var next = NewPerson(FreshName(h), h.Id, p.Office); h.Circle.Remove(p); h.Circle.Add(next);
         Tell(h, NewsKind.Politics, $"{next.Name} takes over as {next.Office}.");
     }
 
@@ -608,7 +603,7 @@ public sealed class Engine
         if (alive.Count == 1) { End(Outcome.Conquest, alive[0].Seat, $"{NameOf(alive[0])} has no rivals left. The road to the Sovereign's seat is open."); return; }
         if (S.Turn < S.Config.Turns) return;
         var best = alive.OrderByDescending(h => Score(S, h)).ThenByDescending(h => h.Standing).ThenBy(h => h.Seat).First();
-        End(Outcome.Standing, best.Seat, $"The Summit will wait no longer. It names {NameOf(best)} first among the Houses, and first in line for the Sovereign's seat.");
+        End(Outcome.Standing, best.Seat, $"The Senate will wait no longer. It names {NameOf(best)} first among the Houses, and hails them as the next Sovereign.");
     }
 
     void NewDecisions()
