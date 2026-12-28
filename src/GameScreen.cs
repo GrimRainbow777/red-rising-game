@@ -17,6 +17,8 @@ public abstract class GameWindow
     public abstract string Title { get; }
     public abstract string Icon { get; }
     public virtual Vector2 Size => new(1080, 700);
+    /// <summary>Whether orders can be given here. Then the title shows what is left to pay for them, because the window covers the bar at the top.</summary>
+    public virtual bool Spends => true;
     public abstract void Build(Container body);
 }
 
@@ -29,7 +31,7 @@ public partial class GameScreen : Control
     public Main Main = null!; public LocalMatch Match = null!;
     public PlayerView V { get; private set; } = null!; public int Seat { get; private set; } public List<Order> Orders { get; } = []; public int Selected { get; private set; } = -1;
     public MapStage Map = null!;
-    readonly HashSet<int> done = []; readonly List<GamePanel> panels = []; Control layer = null!, modal = null!; Control? folded; GameWindow? window; Container? windowBody; ScrollContainer? windowScroll;
+    readonly HashSet<int> done = []; readonly List<GamePanel> panels = []; Control layer = null!, modal = null!; Control? folded; GameWindow? window; Container? windowBody, purse; ScrollContainer? windowScroll;
 
     // The layout, in the 1600 x 900 space of the interface.
     public const int Edge = 12, TopHeight = 56, LeftWidth = 272, RightWidth = 384, BottomHeight = 90, OrdersWidth = 592, EndWidth = 240;
@@ -126,10 +128,15 @@ public partial class GameScreen : Control
         CloseModal(); window = w; w.Game = this; modal.Visible = true;
         var shade = modal.Add(new ColorRect { Color = new(.01f, .015f, .03f, .6f) }).Fill(); shade.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) CloseWindow(); };
         var centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = centre.Add(new PanelContainer()).Min(Math.Min(w.Size.X, Size.X - 40), Math.Min(w.Size.Y, Size.Y - 40)); frame.AddThemeStyleboxOverride("panel", Kit.Glass(0));
-        var col = frame.Add(Kit.Col(0)); var head = col.Add(Kit.Pad(24, 16, 14, 12)).Add(Kit.Row(12)); head.Add(Kit.Icon(w.Icon, 26, Ui.Accent)); head.Add(Kit.Label(w.Title, 26, Ui.Text, Ui.Title)).Grow(); head.Add(Kit.IconButton("close", CloseWindow, "Close\nEsc")); col.Add(Kit.Rule());
+        var col = frame.Add(Kit.Col(0)); var head = col.Add(Kit.Pad(24, 16, 14, 12)).Add(Kit.Row(12)); head.Add(Kit.Icon(w.Icon, 26, Ui.Accent)); head.Add(Kit.Label(w.Title, 26, Ui.Text, Ui.Title)).Grow(); purse = head.Add(Kit.Row(18)); head.Add(Kit.Gap(0)); head.Add(Kit.IconButton("close", CloseWindow, "Close\nEsc")); col.Add(Kit.Rule());
         windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(24, 18, 24, 22)).Grow(true, true); FillWindow(); frame.Appear(); Refresh();
     }
-    void FillWindow() { int y = windowScroll!.ScrollVertical; windowBody!.Clear(); window!.Build(windowBody!); var s = windowScroll; Callable.From(() => { if (IsInstanceValid(s)) s.ScrollVertical = y; }).CallDeferred(); }
+    void Purse()
+    {
+        purse!.Clear(); if (!window!.Spends || V.Over) return; var left = Checker.Left(V, Orders);
+        foreach (var (icon, n, name) in new[] { ("credits", left.Credits, "credits"), ("helium", left.Helium, "helium-3"), ("influence", left.Influence, "influence"), ("command", left.Command, left.Command == 1 ? "command" : "commands") }) { var x = purse!.Add(Kit.Row(6)); x.Add(Kit.Icon(icon, 20)); x.Add(Kit.Label($"{Math.Floor(n + 1e-6):0}", 20, Ui.Text, Ui.CondBold)); x.Add(Kit.Label(name, 15, Ui.Dim, Ui.Cond)); }
+    }
+    void FillWindow() { Purse(); int y = windowScroll!.ScrollVertical; windowBody!.Clear(); window!.Build(windowBody!); var s = windowScroll; Callable.From(() => { if (IsInstanceValid(s)) s.ScrollVertical = y; }).CallDeferred(); }
     public void CloseWindow() { if (window == null) return; CloseModal(); Refresh(); }
 
     /// <summary>Shows a dialog that must be answered. Returns the column to fill.</summary>

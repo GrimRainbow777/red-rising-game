@@ -142,6 +142,11 @@ public static class Hud
     /// <summary>What a favor costs with the Color that resents it, and what a threat does. The engine uses the same numbers.</summary>
     public const double Resentment = 3, Threat = 24, Hurt = 6;
 
+    /// <summary>The mood in which a Color will begin the next turn, if nothing unforeseen happens.</summary>
+    public static Mood Next(PlayerView v, House then, Caste c)
+    {
+        var m = then.Mood(c).Copy(); foreach (var (fear, by, _) in Drift(v, then, c).ToList()) if (fear) m.AddFear(by); else m.AddLoyalty(by); return m;
+    }
     /// <summary>What moves the mood of a Color at the end of every turn, as the engine does it.</summary>
     public static IEnumerable<(bool Fear, double By, string Why)> Drift(PlayerView v, House h, Caste c)
     {

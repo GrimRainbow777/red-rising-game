@@ -140,7 +140,7 @@ public static partial class HelpDialog
         Fact(f, "command", "Commands", $"What you can do in one turn. You have {usual}, 1 more for {throne} and 1 more for every 7 provinces. Striking Coppers cost you 1.");
         Fact(f, "credits", "Credits", "Your provinces earn them, as long as the Silvers are willing. Three legions for each province serve for free, and the rest want pay. Provinces beyond the fifth are costly to govern.");
         Fact(f, "helium", "Helium-3", $"Dug by Reds. Raises legions, builds works and moves ships. Luna pays {Balance.HeliumPrice:0.#} credits for each, and buys up to {Checker.MaxSale} a turn.");
-        Fact(f, "influence", "Influence", "Favors owed to you. Great cities, standing and willing Coppers bring it. It pays for informants, courting minor Houses, reforms, bribes and claims.");
+        Fact(f, "influence", "Influence", "What others owe you. Great cities, standing and willing Coppers bring it. It pays for informants, courting minor Houses, reforms, bribes and claims.");
         Fact(f, "standing", "Standing", $"How the Society sees you. Victories raise it. Defeats, scandals and unjust wars lower it. Left alone, it drifts toward {Balance.NaturalStanding(new House(), false):0}.");
         Fact(f, "check", "Orders without a command", "Changing the mine quota, selling helium-3, declaring war, offering a truce, and answering whoever stands in front of you.");
         Part(c, "When the turn ends", "endturn"); var line = c.Add(Kit.Row(6)); int n = 0;
@@ -176,7 +176,7 @@ public static partial class HelpDialog
         Fact(f, "bribe", "Bribes", $"For {Money(v, new Order(OrderKind.Suborn))} your Spymaster works on someone else's circle. If they are caught, you lose {Shame(v, 6)} standing and hand that House a just cause for war.");
         Fact(f, "duel", "Duels", $"A challenge costs {Money(v, new Order(OrderKind.Duel))}. The winner gains 9 standing and 8 influence. The loser drops {Shame(v, 8)} standing, and one in three does not survive it. If you refuse a challenge, you lose {Odds.Refusal(v.Me.Id):0.#}.");
         Fact(f, "reform", "Reforms", "Lasting laws, bought with influence. Each one wins some Colors, offends others, and changes how your House works.");
-        Fact(f, "court", "Minor Houses", "Court them with influence. At 100 favor a province joins you with its garrison, and nobody has to die. Rivals lose favor there each time.");
+        Fact(f, "court", "Minor Houses", "Court them with influence. At 100 trust a province joins you with its garrison, and nobody has to die. Each visit also costs your rivals 12 trust there.");
     }
     static void War(VBoxContainer c, GameScreen g)
     {

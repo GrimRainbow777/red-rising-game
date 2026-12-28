@@ -202,12 +202,13 @@ public partial class ActionRow : RichButton
     public ActionRow() { }
     public ActionRow(string icon, string title, string effect, Price price, string? problem, string tip, Action press, GameScreen? g, Color? tint = null)
     {
-        Disabled = problem != null; TooltipText = title + (tip == "" ? "" : "\n" + tip) + "\nCost: " + Kit.CostText(price) + (problem == null ? "" : "\n!" + problem); Pressed += press;
+        // The reason why not takes the place of the effect on the row, so the tooltip has to name the effect.
+        Disabled = problem != null; TooltipText = title + (problem == null || effect == "" ? "" : "\n" + effect.Replace("\n", ", ").TrimEnd('.') + ".") + (tip == "" ? "" : "\n" + tip) + "\nCost: " + Kit.CostText(price) + (problem == null ? "" : "\n!" + problem); Pressed += press;
         foreach (var s in new[] { "normal", "hover", "pressed", "disabled" }) { var b = Ui.Box(s switch { "hover" => Ui.Hover, "pressed" => Ui.Faint, "disabled" => new Color(Ui.Raised, .35f), _ => Ui.Raised }, 0, s is "hover" or "pressed" ? Ui.Accent : null, 1, 5); AddThemeStyleboxOverride(s, b); }
         var pad = this.Add(Kit.Pad(10, 6, 10, 6).Quiet()).Fill(); var row = pad.Add(Kit.Row(10).Quiet());
         row.Add(Kit.Icon(icon, 22, problem != null ? Ui.Mute : tint ?? Ui.Accent)); var col = row.Add(Kit.Col(-2).Quiet()).Grow().Mid();
         col.Add(Kit.Label(title, 16, problem != null ? Ui.Dim : Ui.Text, Ui.Medium)).Quiet(); string sub = problem ?? effect;
-        if (sub != "") { var l = col.Add(Kit.Label(sub, 14, problem != null ? Ui.Mute : Ui.Dim, wrap: true)).Quiet(); l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; l.MaxLinesVisible = 2; }
+        if (sub != "") { var l = col.Add(Kit.Label(sub, 14, Ui.Dim, wrap: true)).Quiet(); l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; l.MaxLinesVisible = 2; }
         row.Add(Kit.Cost(price, g)).Mid(); this.pad = pad; pad.MinimumSizeChanged += Fit; Fit();
     }
     readonly MarginContainer? pad;

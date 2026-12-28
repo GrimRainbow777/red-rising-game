@@ -65,7 +65,7 @@ public partial class HudTop : GamePanel
     {
         double full = Full(then, land, Caste.Copper).Influence, fame = then.Standing / 25 * Game.V.Pace, change = next.Influence + then.Influence;
         Item(row, "influence", "influence", "influence", Whole(have), "", change, () => Hud.Ledger("Influence",
-            [(full - fame, "favors owed to your House"), (fame, $"for your standing of {then.Standing:0}"), (then.Influence, "from your answers"), (next.Influence - full, Slack(then, Caste.Copper))],
+            [(full - fame, "earned by your House and provinces"), (fame, $"for your standing of {then.Standing:0}"), (then.Influence, "from your answers"), (next.Influence - full, Slack(then, Caste.Copper))],
             Whole(have + change), "Pays for informants, courting minor Houses, reforms, bribes, and the claim to the Sovereign's seat."));
     }
     void Standing(Control row, House then)

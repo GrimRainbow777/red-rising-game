@@ -10,6 +10,7 @@ public sealed class NewsWindow : GameWindow
 {
     public override string Title => "News";
     public override string Icon => "news";
+    public override bool Spends => false;
     // As tall as the news needs, so that the first turns do not leave an empty page.
     public override Vector2 Size => new(1040, Math.Clamp(180 + 34 * Game.V.Me.News.Count + 24 * Game.V.Me.News.GroupBy(n => n.Turn).Count(), 340, 800));
 

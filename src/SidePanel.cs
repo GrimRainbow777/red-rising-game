@@ -114,7 +114,7 @@ public partial class SidePanel : GamePanel
         top.Add(Rich(income, (mine ? "Income\nWhat this province adds each turn" : "Income\nWhat this province would add each turn") + ", with your bonuses and the mood of your Colors."
             + (rule > .04 ? $"\nGoverning {(mine ? "it" : "one more province")} costs {rule:0.#} credits a turn. Every province after the fifth costs more than the one before." : "")));
 
-        if (kind == Kind.Minor) Bar("court", "Favor", r.Favor, Ui.Accent, $"{r.Favor:0}", Ui.Text, "Favor\nHow far you have won this minor House over. At 100 it joins you and brings its garrison. When a rival courts it, you lose 12.");
+        if (kind == Kind.Minor) Bar("court", "Trust", r.Favor, Ui.Accent, $"{r.Favor:0}", Ui.Text, "Trust\nHow far you have won this minor House over. At 100 it joins you and brings its garrison. Each time a rival courts it, you lose 12.");
         var (word, tone, tip) = kind == Kind.Rebels ? ("In control", Ui.RebelRed.Lightened(.2f), "The rebels rule here. They gather legions slowly, and spread to the provinces next to them.")
             : r.Rising is double x1 ? ($"{x1:0}%", Heat(x1), x1 >= 65 ? "It can rise up on any turn now." : x1 >= 20 ? "Relief calms it. A crackdown breaks it." : "All is quiet.")
             : mine && V.RisingPublic ? ("Below 50%", Ui.Dim, "Nobody knows exactly. Informants would.") : ("Unknown", Ui.Dim, "Rebels gather in secret. Informants can find out.");

@@ -203,7 +203,7 @@ public partial class SidePanel
         if (kind == Kind.Minor)
         {
             double gain = Balance.CourtGain(V.Me, region); int times = (int)Math.Ceiling(Math.Max(1, 100 - Here.Favor) / gain);
-            Act("court", "Court this House", times <= 1 ? "One more visit wins them over" : $"Favor +{gain:0}. It takes about {times} visits", new Order(OrderKind.Court) { Region = region }, "At 100 favor this House joins you and brings its garrison. Your visit also costs every rival 12 favor here.\nHigher standing wins favor faster. Well guarded Houses take longer.");
+            Act("court", "Court this House", times <= 1 ? "One more visit wins them over" : $"Trust +{gain:0}. It takes about {times} visits", new Order(OrderKind.Court) { Region = region }, "At 100 trust this House joins you and brings its garrison. Your visit also costs every rival 12 trust here.\nHigher standing wins trust faster. Well guarded Houses take longer.");
         }
         else if (kind == Kind.Rebels)
         {

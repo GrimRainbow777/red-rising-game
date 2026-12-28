@@ -33,23 +33,29 @@ public partial class HudColors : GamePanel
     string Rebels() => $"The Rising holds {Count(Game.V.RebelRegions)}\nRebels gather in secret where Reds are treated badly. If they hold {Game.V.RebelLimit} provinces, every House loses.";
     static string Count(int n) => n == 0 ? "no province" : n == 1 ? "1 province" : $"{n} provinces";
 
-    Tile Head(Container on, Caste c, int air)
+    Tile Head(Container on, Caste c, House then, int air)
     {
-        var m = Game.V.Me.Mood(c); return on.Add(new Tile(() => { open = open == c ? null : c; opening = true; Refresh(); }, $"{c}: {Hud.State(m.Obedience).Word.ToLower()}\n{Lore.ColorJob(c)}\nLoyalty {m.Loyalty:0}, fear {m.Fear:0}. Together they hold {m.Hold:0} of 100, and it takes 60 to keep them willing.", 8, air));
+        var m = Game.V.Me.Mood(c); var next = Hud.Next(Game.V, then, c).Obedience; string turns = next == m.Obedience || Game.V.Over ? "" : $"\nThey will be {Hud.State(next).Word.ToLower()} next turn, unless something changes.";
+        return on.Add(new Tile(() => { open = open == c ? null : c; opening = true; Refresh(); }, $"{c}: {Hud.State(m.Obedience).Word.ToLower()}\n{Lore.ColorJob(c)}\nLoyalty {m.Loyalty:0}, fear {m.Fear:0}. Together they hold {m.Hold:0} of 100, and it takes 60 to keep them willing.{turns}", 8, air));
+    }
+    /// <summary>How a Color behaves now, or how it will behave next turn when that is about to change.</summary>
+    (string Word, Color Tone) Behavior(Caste c, House then)
+    {
+        var now = Game.V.Me.Mood(c).Obedience; var next = Hud.Next(Game.V, then, c).Obedience; return next == now || Game.V.Over ? Hud.State(now) : ("Soon " + Hud.State(next).Word.ToLower(), Hud.State(next).Tone);
     }
     Order? Planned(Caste c) => Game.Orders.Find(o => o.Kind is OrderKind.Favor or OrderKind.Intimidate && o.Color == c);
     /// <summary>One line for a Color while the row of another one is open.</summary>
     void Slim(Caste c, House then)
     {
-        var m = Game.V.Me.Mood(c); var after = then.Mood(c); var (word, tone) = Hud.State(m.Obedience); var row = Head(list, c, 4).Body.Add(Kit.Row(8)); row.Add(Kit.Icon(c.ToString().ToLower(), 20, Ui.Of(c)));
+        var m = Game.V.Me.Mood(c); var after = then.Mood(c); var (word, tone) = Behavior(c, then); var row = Head(list, c, then, 4).Body.Add(Kit.Row(8)); row.Add(Kit.Icon(c.ToString().ToLower(), 20, Ui.Of(c)));
         row.Add(Kit.Label(c.ToString(), 15, Ui.Text, Ui.Medium)); if (Planned(c) != null) row.Add(Kit.Icon("check", 13, Ui.Accent)); row.Add(Kit.Spring()); var bars = row.Add(Kit.Col(4)).Mid().Min(50); bars.Add(new Change(m.Loyalty, after.Loyalty, Love)); bars.Add(new Change(m.Fear, after.Fear, Dread));
-        var l = row.Add(Kit.Label(word, 15, tone)).Min(56); l.HorizontalAlignment = HorizontalAlignment.Right;
+        var l = row.Add(Kit.Label(word, 15, tone)).Min(88); l.HorizontalAlignment = HorizontalAlignment.Right;
     }
     void Row(Caste c, House then)
     {
-        var v = Game.V; var m = v.Me.Mood(c); bool on = open == c; var (word, tone) = Hud.State(m.Obedience);
+        var v = Game.V; var m = v.Me.Mood(c); bool on = open == c; var (word, tone) = Behavior(c, then);
         var card = list.Add(new PanelContainer()); card.AddThemeStyleboxOverride("panel", Ui.Box(on ? new Color("121b2e") : Colors.Transparent, 0, null, 0, 6)); var all = card.Add(Kit.Col(0));
-        var row = Head(all, c, 7).Body.Add(Kit.Row(11)); row.Add(Kit.Icon(c.ToString().ToLower(), 26, Ui.Of(c))); var side = row.Add(Kit.Col(4)).Grow().Mid();
+        var row = Head(all, c, then, 7).Body.Add(Kit.Row(11)); row.Add(Kit.Icon(c.ToString().ToLower(), 26, Ui.Of(c))); var side = row.Add(Kit.Col(4)).Grow().Mid();
         var top = side.Add(Kit.Row(6)); top.Add(Kit.Label(c.ToString(), 17, Ui.Text, Ui.Semi)); if (Planned(c) != null) top.Add(Kit.Icon("check", 14, Ui.Accent)); top.Add(Kit.Spring()); top.Add(Kit.Label(word, 15, tone, Ui.Medium));
         var after = then.Mood(c); var bars = side.Add(Kit.Row(8));
         foreach (var (icon, now, soon, fill) in new[] { ("loyalty", m.Loyalty, after.Loyalty, Love), ("fear", m.Fear, after.Fear, Dread) }) { var b = bars.Add(Kit.Row(4)).Grow(); b.Add(Kit.Icon(icon, 13, fill)); b.Add(new Change(now, soon, fill)).Grow(); }
@@ -82,7 +88,7 @@ public partial class HudColors : GamePanel
     void Choices(VBoxContainer col, Caste c, Mood m)
     {
         var other = Balance.Resents(c); double gain = Balance.FavorGain(m);
-        col.Add(Kit.Action(Game, "loyalty", "Favor", $"Loyalty +{gain:0}, {other}s −{Hud.Resentment:0}", new Order(OrderKind.Favor) { Color = c }, $"Every favor offends another Color. The {other}s resent this one, and lose {Hud.Resentment:0} loyalty.\nRepeating it soon is worth less.", Love));
+        col.Add(Kit.Action(Game, "loyalty", "Favor", $"Loyalty +{gain:0}\n{other}s −{Hud.Resentment:0}", new Order(OrderKind.Favor) { Color = c }, $"Every favor offends another Color. The {other}s resent this one, and lose {Hud.Resentment:0} loyalty.\nRepeating it soon is worth less.", Love));
         col.Add(Kit.Action(Game, "fear", "Intimidate", $"Fear +{Hud.Threat:0}, loyalty −{Hud.Hurt:0}", new Order(OrderKind.Intimidate) { Color = c }, "Fear is quick, but it fades, and a public defeat can break it everywhere at once.\n" + (c == Caste.Red ? "It feeds the Rising in all your provinces." : "It feeds the Rising a little."), Dread));
     }
 
