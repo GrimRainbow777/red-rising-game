@@ -27,10 +27,10 @@ void fragment() {
 	vec3 way = vec3(v_at.x * span.x, -v_at.y * span.y, -1.0), d = turn * normalize(way);
 	vec2 uv = vec2(atan(d.x, d.z) / TAU + 0.5, 0.5 - asin(clamp(d.y, -1.0, 1.0)) / PI);
 	vec3 haze = textureLod(stars, uv, 0.0).rgb; float dense = clamp(dot(haze, vec3(0.33)) * 3.0, 0.0, 1.0);
-	vec3 col = haze * haze * 0.75 + haze * 0.030;
+	vec3 col = haze * haze * 0.34 + haze * 0.026;
 	float px = grain * span.y / length(way);
 	col += dust(d, 58.0, 0.34 + 0.4 * dense, px);
-	if (map_quality > 0.5) col += dust(d, 135.0, 0.10 + 0.8 * dense, px) * 0.60;
-	if (map_quality > 1.5) col += dust(d, 260.0, 0.7 * dense, px) * 0.55;
+	if (map_quality > 0.5) col += dust(d, 135.0, 0.10 + 0.9 * dense, px) * 0.60;
+	if (map_quality > 1.5) col += (dust(d, 260.0, dense, px) * 0.75 + dust(d, 430.0, dense * 1.2, px) * 0.55) * (0.4 + dense);
 	ALBEDO = col * light;
 }

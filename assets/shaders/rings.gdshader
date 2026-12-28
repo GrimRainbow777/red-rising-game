@@ -22,7 +22,7 @@ void fragment() {
 	vec4 c = texture(ring_tex, vec2(x, 0.5));
 	// The planet has radius 1. How far does the ray to the sun pass from its centre? The edge of the shadow is soft and a little red from its air.
 	float along = dot(v_at, sun), miss = length(v_at - sun * along);
-	vec3 shadow = along < 0.0 ? smoothstep(vec3(0.985, 0.990, 0.994), vec3(1.030, 1.034, 1.038), vec3(miss)) : vec3(1.0);
+	vec3 shadow = along < 0.0 ? smoothstep(vec3(0.985, 0.987, 0.989), vec3(1.022, 1.024, 1.026), vec3(miss)) : vec3(1.0);
 	vec3 look = normalize(eye - v_at);
 	// Seen from the lit side ice throws the light back, and from the other side only the thin parts shine through.
 	float back = pow(max(dot(look, sun), 0.0), 6.0), through = sign(look.y) == sign(sun.y) ? 1.0 : 0.35 * (1.0 - c.a * 0.7);

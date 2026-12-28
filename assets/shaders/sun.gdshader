@@ -37,5 +37,5 @@ void fragment() {
 	heat *= 0.42 + 0.58 * pow(limb, 0.55);
 	vec3 c = vec3(1.55, 0.50, 0.085) * heat + vec3(0.55, 1.05, 0.62) * pow(max(heat, 0.0), 2.4);
 	c += vec3(1.3, 0.34, 0.06) * pow(1.0 - limb, 4.0);   // the thin red shell around it
-	ALBEDO = c * 1.25 * light;
+	ALBEDO = c * 0.92 * light;
 }

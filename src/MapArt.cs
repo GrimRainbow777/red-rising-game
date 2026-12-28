@@ -21,10 +21,10 @@ public static class MapArt
     public static readonly BodyLook Uranus = new("uranus", new("9fe6ee"), .8f, .5f, Gas: .4f, Roll: 1.4f) { Fine = new(.05f, .12f, .14f), Dust = new(.05f, .07f, .07f) }, Neptune = new("neptune", new("5c8dff"), .9f, .6f, Gas: .7f, Roll: -.4f) { Fine = new(.04f, .09f, .22f), Dust = new(.03f, .04f, .06f) };
     static readonly BodyLook[] worlds =
     [
-        new("mars", new("ff9a68"), .55f, 1, .42f, 1f, FlatLon: 0) { Fine = new(.030f, .055f, .115f), Dust = new(.110f, .076f, .050f), High = .0075f },
+        new("mars", new("ff9a68"), .55f, 1, .42f, 1f, FlatLon: 0) { Fine = new(.016f, .028f, .054f), Dust = new(.105f, .072f, .048f), High = .0075f },
         new("luna", new("a9c4ff"), .50f, 1, .30f, 1.1f, FlatLon: 72) { Fine = new(.028f, .062f, .150f), Dust = new(.012f, .013f, .015f), High = .0060f, Coat = "regolith" },
-        new("earth", new("5fa8ff"), .85f, 1, .55f, 1.05f, FlatLon: 22) { Fine = new(.050f, .118f, .290f), Dust = new(.030f, .030f, .030f), High = .0080f },
-        new("venus", new("ffd9a0"), .75f, 1, .48f, 1f, FlatLon: 25) { Fine = new(.040f, .075f, .130f), Dust = new(.170f, .138f, .090f), High = .0100f },
+        new("earth", new("5fa8ff"), .85f, 1, .55f, 1.05f, FlatLon: 22) { Fine = new(.028f, .070f, .180f), Dust = new(.022f, .022f, .022f), High = .0080f },
+        new("venus", new("ffd9a0"), .75f, 1, .48f, 1f, FlatLon: 25) { Fine = new(.022f, .044f, .082f), Dust = new(.088f, .070f, .044f), High = .0085f },
         new("mercury", new("ffc98f"), .22f, 1, 0, 1.2f, FlatLon: 5) { Fine = new(.004f, .005f, .008f), Dust = new(.020f, .015f, .010f), High = .0050f, Coat = "regolith", Coarse = 1.25f },
         new("jupiter", new("ffd2a4"), .55f, 1, Gas: 1, Roll: -.10f) { Fine = new(.014f, .018f, .028f), Dust = new(.040f, .032f, .024f), High = .004f },
         new("saturn", new("ffe3ae"), .55f, 1, Gas: .6f, Roll: -.20f) { Fine = new(.014f, .020f, .028f), Dust = new(.045f, .038f, .026f), High = .005f },

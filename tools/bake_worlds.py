@@ -1424,9 +1424,12 @@ def jupiter(W):
 
 
 def saturn(W):
-    q = Grid(W // 2 if W >= 2048 else W); g = Grid(W // 2)
+    q = Grid(min(2048, W)); g = Grid(W)
     zon = (60 * np.exp(-(q.lat / 14) ** 2) * 1.6 + 22 * np.sin(q.lat * D2R * 9)).astype(F32)
-    ps = sum(a * q.fbm(f, 1, seed=1000 + f, warp=(q.X, q.Y * 2.5, q.Z)) for f, a in ((6, 16), (15, 9), (33, 5)))
+    ps = sum(a * q.fbm(f, 1, seed=1000 + f, warp=(q.X, q.Y * 2.5, q.Z)) for f, a in ((6, 20), (15, 14), (33, 9), (60, 4)))
+    spots = [(38, -60, 3.2, 1.7, 1), (37, -20, 2.0, 1.2, 1), (-41, 80, 3.4, 1.9, 1), (-43, 130, 2.2, 1.3, 1), (62, 40, 2.4, 1.6, 1), (-12, -110, 5.0, 2.2, .7), (-58, -60, 2.0, 1.5, 1)]
+    for a, o, rx, ry, k in spots:
+        ps = ps + (1 if a < 0 else -1) * 40 * k * ry * np.exp(-(oval(q, a, o, rx, ry) / 1.05) ** 4)
     u, v = flow(q, ps, zon)
     L, O = _trace(g.LAT.copy(), g.LON.copy(), u[None], v[None], F32(.005), 80)
     A = unit(L, O)
@@ -1435,7 +1438,12 @@ def saturn(W):
     img = ramp(s, [(-90, (150, 138, 112)), (-70, (178, 160, 122)), (-58, (196, 174, 130)), (-52, (184, 160, 118)), (-44, (206, 184, 140)), (-38, (194, 168, 122)), (-30, (214, 192, 146)), (-24, (200, 172, 124)), (-17, (222, 200, 152)), (-11, (206, 176, 124)), (-6, (234, 214, 170)),
                    (0, (240, 222, 180)), (6, (236, 216, 172)), (10, (210, 180, 128)), (16, (224, 202, 154)), (22, (202, 174, 128)), (28, (216, 194, 148)), (35, (196, 172, 128)), (42, (208, 188, 146)), (50, (186, 166, 126)), (58, (194, 178, 140)), (66, (170, 160, 130)), (76, (152, 150, 130)), (82, (130, 136, 126)), (90, (112, 122, 120))])
     fineb = np.interp(s, np.linspace(-90, 90, 900), ndimage.gaussian_filter1d(np.random.default_rng(3).normal(size=900), 1.3))
-    img *= (1 + .028 * fineb + .03 * n1)[..., None]
+    n2 = _fbm(A[0], A[1] * F32(7), A[2], F32(14), 6, F32(.6), F32(2), 1011, 0)
+    img = (img / 200) ** 1.35 * 176                                              # deeper colors between the bright zones
+    img *= (1 + .045 * fineb + .06 * n1 + .11 * n2)[..., None]
+    for a, o, rx, ry, k in spots:
+        e = oval(g, a, o, rx, ry) + .25 * n2
+        img = mix(img, (236, 222, 190), (1 - smooth(.45, 1.05, e)) * .42 * k); img = mix(img, (128, 108, 78), .32 * k * np.exp(-((e - 1.1) / .2) ** 2))
     # the hexagon round the north pole
     lon6 = (g.LON % 60) - 30
     hexr = 13.2 * math.cos(math.pi / 6) / np.cos(lon6 * D2R)
@@ -1472,7 +1480,7 @@ def neptune(W):
 
 
 def rings():
-    n = 2048
+    n = 4096
     x = np.arange(n) / (n - 1)
     r = 1.11 + x * (2.27 - 1.11)                 # in Saturn radii, D ring to A ring edge
     rng = np.random.default_rng(12)
@@ -1493,7 +1501,7 @@ def rings():
         op += a * np.exp(-((r - c) / w) ** 2)
     op = np.clip(op, 0, 1)
     tone = np.clip(.62 + .10 * fine + np.interp(r, [1.11, 1.24, 1.52, 1.6, 1.9, 1.96, 2.03, 2.27], [-.34, -.30, -.16, .04, .14, -.12, .02, -.02]), 0, 1.2)
-    col = ramp(tone, [(0, (70, 62, 56)), (.35, (140, 122, 102)), (.65, (206, 184, 150)), (.9, (236, 220, 190)), (1.2, (250, 240, 220))])
+    col = ramp(tone, [(0, (66, 60, 56)), (.35, (130, 118, 105)), (.65, (194, 179, 156)), (.9, (229, 218, 199)), (1.2, (248, 242, 230))])
     img = np.concatenate([col, op[:, None] * 255], 1)
     Image.fromarray(np.repeat(to8(img)[None], 8, 0), "RGBA").save(path("saturn_rings.png"), optimize=True)
 
@@ -1598,18 +1606,18 @@ def stars(W):
     n1 = g.fbm(3, 8, .55, seed=1710, warp=w); n2 = g.fbm(9, 20, .62, seed=1711, warp=w); n3 = g.fbm(26, 20, .62, seed=1712)
     wide = 5.5 + 9.0 * toward
     disc = np.exp(-(np.abs(b) / wide) ** 1.35) * (.62 + .22 * np.cos(lon) ** 2 + .60 * toward); bulge = np.exp(-(np.hypot(lon / D2R, b * 1.5) / 15) ** 1.5)
-    clumps = np.clip(1 + 1.0 * n1 + .8 * n2 + .45 * n3, .1, 2.4)
-    light = disc * clumps + .85 * bulge * (1 + .4 * n2)
+    clumps = np.clip(1 + .40 * n1 + .42 * n2 + .40 * n3, .3, 1.9)
+    light = disc * clumps + .70 * bulge * (1 + .25 * n2 + .25 * n3)
     # lanes of dust along the middle, torn into threads that hang out of it
-    q = g.warp(.10, 3, 7, 1713, .6); lane = g.ridged(3.1, 20, .58, seed=1714, warp=q)
-    mid = np.exp(-((b + 1.0 + 4.5 * n1) / (2.4 + 3.4 * toward)) ** 2)
-    dust = np.clip(smooth(.18, .62, lane + .22 * n2) * np.exp(-(b / (wide * .95)) ** 2) + smooth(.15, .8, mid * (1 + 1.4 * n2 + .7 * n1)) * .95, 0, 1)
+    q = g.warp(.07, 5, 7, 1713, .6); lane = g.ridged(6.5, 20, .62, seed=1714, warp=q)
+    mid = np.exp(-((b + .8 + 3.2 * n1 + 1.6 * n2) / (1.3 + 1.7 * toward)) ** 2)
+    dust = np.clip(smooth(.30, .78, lane + .20 * n2) * np.exp(-(b / (wide * .8)) ** 2) * .75 + smooth(.12, .8, mid * (1 + 1.6 * n2 + 1.0 * n3)) * .9, 0, 1)
     warm = np.clip(toward * 1.05 + .5 * dust, 0, 1)[..., None]
-    tone = lerp(np.array((.74, .84, 1.06), F32), np.array((1.16, .93, .70), F32), warm)
+    tone = lerp(np.array((.74, .84, 1.06), F32), np.array((1.10, .96, .82), F32), warm)
     img = (light * (1 - .90 * dust))[..., None] * tone * 116
-    img = img + (light * dust * 15)[..., None] * np.array((1.25, .74, .46), F32)                       # the dust itself is brown
+    img = img + (light * dust * 15)[..., None] * np.array((1.12, .84, .64), F32)                       # the dust itself is brown
     rose = g.blur(np.clip(g.fbm(11, 20, .6, seed=1717, warp=w) - .30, 0, 1) * np.exp(-(b / 5) ** 2), .35)              # clouds of glowing hydrogen
-    img = img + (rose * 95)[..., None] * np.array((1.0, .42, .52), F32)
+    img = img + (rose * 40)[..., None] * np.array((1.0, .42, .52), F32)
     blue = np.clip(g.fbm(2.0, 20, .58, seed=1715, warp=g.warp(.2, 2, 6, 1716)) - .12, 0, 1) ** 1.3       # very faint light far from the band
     img = img + (blue * 17)[..., None] * np.array((.42, .66, 1.0), F32) + np.array((7, 9, 14), F32)
     for a, o, r, k in ((-62, 20, 5.2, 1.0), (-52, 52, 3.0, .62)):                                       # two small galaxies beside ours

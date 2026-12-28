@@ -75,7 +75,7 @@ void fragment() {
 	// Clouds of a gas giant are soft: light seeps a little way around the edge of the day.
 	float direct = max(dot(n, sun), 0.0); direct = mix(direct, max((facing + 0.12) / 1.12, 0.0), gas * 0.6);
 	vec3 white = gas > 0.0 ? mix(vec3(1.0, 0.45, 0.22), vec3(1.0), smoothstep(-0.06, 0.26, facing)) * smoothstep(-0.14, 0.05, facing) : sunlight(facing);
-	vec3 lit = ground * (white * direct * shade * SUNLIGHT + (air_fine * 1.3 + air_dust + 0.012) * day + vec3(0.014, 0.018, 0.030));
+	vec3 lit = ground * (white * direct * shade * SUNLIGHT + (air_fine * 1.3 + air_dust + 0.012) * day + vec3(0.020, 0.025, 0.040));
 	vec3 h = normalize(sun + look);
 	if (lived > 0.0) {
 		vec4 f = texture(fields, uv); float water = (1.0 - smoothstep(0.49, 0.515, f.g)) * lived;

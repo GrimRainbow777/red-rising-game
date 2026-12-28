@@ -17,4 +17,5 @@ vec3 agx(vec3 c) {
 }
 
 // What the screen shows for this much light. Very bright places go past 1, and only that part feeds the glow.
-vec3 expose(vec3 c) { return agx(c) + max(c - 5.0, vec3(0.0)) * 0.12; }
+// The limit matters: the glow would spread a single broken pixel over half the screen.
+vec3 expose(vec3 c) { c = clamp(c, vec3(0.0), vec3(24.0)); return agx(c) + max(c - 5.0, vec3(0.0)) * 0.12; }

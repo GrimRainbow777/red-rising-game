@@ -36,5 +36,5 @@ vec3 scatter(vec3 from, vec3 way, float far, vec3 to_sun, out vec3 left) {
 	left = exp(-thick * depth);
 	float c = dot(way, to_sun), g = 0.72;
 	float fine = 0.75 * (1.0 + c * c), dust = 0.35 + 0.65 * (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);
-	return sum * (air_fine * fine + air_dust * dust) / air_high * SUNLIGHT * 0.30 * air_light;
+	return sum * (air_fine * fine + air_dust * dust) / air_high * SUNLIGHT * 0.26 * air_light;
 }

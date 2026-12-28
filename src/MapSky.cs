@@ -13,9 +13,20 @@ public partial class MapSky : Node3D
         AddChild(back = new MeshInstance3D { Mesh = new QuadMesh { Size = new(2, 2) }, MaterialOverride = far, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         AddChild(points = new MeshInstance3D { Mesh = Stars(1700), MaterialOverride = near, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new(new(-2, -2, -2), new(4, 4, 4)) });
     }
+    /// <summary>Turns the sky so that the Milky Way crosses the picture behind the worlds, with its bright middle at the upper left.</summary>
+    static readonly Basis Hang = Hanging();
+    static Basis Hanging()
+    {
+        static Vector3 Sky(float lat, float lon) => Projection.Unit(MapGeo.Rad(lat), MapGeo.Rad(lon)); var pole = Sky(38, -62); var core = pole.Cross(Sky(10, 20)).Normalized(); var along = pole.Cross(core);
+        // What the camera of the menu looks at, and the line on which the band shall lie there.
+        var cam = Basis.FromEuler(new(.25f, .7f, 0)); var line = (cam * new Vector3(-.86f, .50f, 0)).Normalized(); var ahead = cam * new Vector3(0, 0, -1);
+        var far = core * MathF.Cos(.72f) - along * MathF.Sin(.72f); var way = core * MathF.Sin(.72f) + along * MathF.Cos(.72f);
+        return new Basis(far, way, far.Cross(way)) * new Basis(ahead, line, ahead.Cross(line)).Transposed();
+    }
     /// <param name="turn">From the camera to the sky.</param>
     public void Show(Lens lens, Basis turn, float light)
     {
+        turn = Hang * turn;
         if (!loaded && MapArt.Get<Texture2D>(MapArt.Path("stars.webp")) is { } t) { loaded = true; far.SetShaderParameter(Param.Stars, t); }
         var half = lens.View / 2 / lens.Focal * Depth; var mid = lens.At(lens.View / 2, Depth); back.Position = points.Position = mid; back.Scale = new(half.X, half.Y, 1);
         // The points are placed by their shader, which gets the size of the far plane instead of a scale.

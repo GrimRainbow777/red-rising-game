@@ -9,5 +9,5 @@ void vertex() { v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_n = mat3(MOD
 void fragment() {
 	vec3 n = normalize(v_n), l = normalize(-v_world), v = normalize(CAMERA_POSITION_WORLD - v_world);
 	float d = max(dot(n, normalize(l + v * 0.7)), 0.0);
-	ALBEDO = agx(COLOR.rgb * (d * 1.5 + 0.03) * light);
+	ALBEDO = agx(COLOR.rgb * (d * 0.55 + 0.012) * light);
 }

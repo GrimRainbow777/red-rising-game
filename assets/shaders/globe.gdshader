@@ -131,12 +131,12 @@ void fragment() {
 	vec3 h = normalize(sun + look);
 	float water = (1.0 - land) * detail, level = max(dot(up, look), 0.0);
 	if (water > 0.0) {
-		float mirror = 0.02 + 0.98 * pow(1.0 - max(dot(n, look), 0.0), 5.0), a2 = rough * rough; a2 *= a2;
-		float nh = max(dot(n, h), 0.0), bright = a2 / (PI * pow(nh * nh * (a2 - 1.0) + 1.0, 2.0));
-		float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(look, h), 0.0), 5.0);
+		float mirror = 0.02 + 0.98 * pow(1.0 - clamp(dot(n, look), 0.0, 1.0), 5.0), a2 = rough * rough; a2 *= a2;
+		float nh = clamp(dot(n, h), 0.0, 1.0), wide = nh * nh * (a2 - 1.0) + 1.0, bright = a2 / (PI * wide * wide);
+		float fresnel = 0.02 + 0.98 * pow(1.0 - clamp(dot(look, h), 0.0, 1.0), 5.0);
 		// On the flat map the sun would leave one white spot, so there it only gives a little sheen.
 		lit += white * water * shade * min(bright * fresnel * 0.25, 1.6) * direct * SUNLIGHT * mix(0.04, 1.0, round_on);
-		lit = mix(lit, (air_fine * 2.2 + air_dust * 1.6) * day * SUNLIGHT * 0.35, water * mirror * round_on * 0.7);
+		lit = mix(lit, (air_fine * 1.6 + air_dust * 1.2) * day * SUNLIGHT * 0.30, water * mirror * round_on * 0.7);
 	}
 
 	// ---- cities: the large map says how many lights there are, a repeating picture of streets says where

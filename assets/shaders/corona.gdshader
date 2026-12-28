@@ -24,10 +24,10 @@ void fragment() {
 	if (map_quality > 0.5 && h < 0.45) {
 		// Arcs of fire that stand on the edge and lean over.
 		for (int i = 0; i < 6; i++) {
-			float k = float(i), life = t * 0.013 + k * 0.37, born = floor(life), age = fract(life), seat = hash(vec2(k, born)) * TAU, size = 0.05 + 0.10 * hash(vec2(k + 9.0, born));
+			float k = float(i), life = t * 0.013 + k * 0.37, born = floor(life), age = fract(life), seat = hash(vec2(k, born)) * TAU, size = 0.03 + 0.07 * hash(vec2(k + 9.0, born));
 			vec2 up = vec2(cos(seat), sin(seat)), q = v_at - up; q = vec2(dot(q, vec2(-up.y, up.x)), dot(q, up)); q.x *= 1.0 + 0.5 * hash(vec2(k, born + 4.0));
-			float w = length(q * vec2(1.0, 0.72)) - size * (0.6 + 0.4 * age); w += (ring(atan(q.y, q.x) + PI, 11.0, t * 0.2 + k) - 0.5) * size * 0.35;
-			c += vec3(1.0, 0.27, 0.07) * (exp(-w * w * 9000.0) * 1.3 + exp(-abs(w) * 60.0) * 0.30) * sin(age * PI) * smoothstep(-0.02, 0.02, r - 1.0);
+			float w = length(q * vec2(0.75, 1.0)) - size * (0.6 + 0.4 * age); w += (ring(atan(q.y, q.x) + PI, 11.0, t * 0.2 + k) - 0.5) * size * 0.35;
+			c += vec3(1.0, 0.27, 0.07) * (exp(-w * w * 14000.0) * 0.55 + exp(-abs(w) * 55.0) * 0.22) * sin(age * PI) * smoothstep(-0.02, 0.02, r - 1.0);
 		}
 	}
 	// A restrained glare: six thin rays and a short streak.
