@@ -111,7 +111,7 @@ public partial class SidePanel
         var line = words.Add(Kit.Row()); var first = line.Add(Kit.Label("", 16, Ui.Text, Ui.Medium)).Grow(); var cost = line.Add(Kit.Row(0)); var second = words.Add(Kit.Label("", 14, Ui.Dim, wrap: true));
         // Rivals give their orders at the same moment, so today's garrison is not the whole truth.
         var third = words.Add(Kit.Row(5)); third.Add(Kit.Label($"If they raise {Help(to)} legions first:", 14, Ui.Dim)); var worst = third.Add(Kit.Label("", 16, null, Ui.CondSemi)); third.Visible = attack && Help(to) > 0 && V.Regions[to].Troops != null;
-        if (V.Regions[to].Owner == Region.Minor) { var price = box.Add(Kit.Row(7)); price.Add(Kit.Icon("standing", 15, Ui.Warn)); price.Add(Kit.Label($"Taking it by force costs {Balance.Shame(V.Me.Id, Balance.MinorShame):0.#} standing and {Balance.MinorGold:0} Gold loyalty", 14, Ui.Warn)); }
+        if (V.Regions[to].Owner == Region.Minor) { var price = box.Add(Kit.Row(7)); price.Add(Kit.Icon("standing", 15, Ui.Warn)); price.Add(Kit.Label($"Force costs {Balance.Shame(V.Me.Id, Balance.MinorShame):0.#} standing and {Balance.MinorGold:0} Gold loyalty", 14, Ui.Warn, wrap: true)); }
         RichButton Send(Look look) => box.Add(Kit.Button("", Give, look: look, icon: kind == OrderKind.IronRain ? "rain" : attack ? "attack" : "march"));
         // An attack that will probably fail does not get the bright button.
         var good = Send(kind == OrderKind.IronRain ? Look.Danger : Look.Primary); var poor = Send(Look.Normal);
