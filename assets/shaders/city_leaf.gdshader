@@ -22,11 +22,12 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(leaves, UV);
-	ALBEDO = c.rgb * tint * mix(.45, 1.05, inner);
+	vec3 leaf = mix(vec3(dot(c.rgb, vec3(.3, .6, .1))), c.rgb, .78);
+	ALBEDO = leaf * tint * mix(.42, .95, inner);
 	ALPHA = clamp((c.a - .42) / max(fwidth(c.a), .0001) + .5, 0., 1.);
 	ALPHA_SCISSOR_THRESHOLD = .5;
 	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);      // the engine turns the back sides, but a crown has none
 	ROUGHNESS = .75;
 	SPECULAR = .25;
-	BACKLIGHT = c.rgb * tint * .45;
+	BACKLIGHT = c.rgb * tint * .22;
 }
