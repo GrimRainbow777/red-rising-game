@@ -8,7 +8,8 @@ public partial class MapStage
     /// <summary>True once the pictures of the world on the screen are loaded and shown.</summary>
     public bool Ready4Test => Current == null || !surface || detail > .98f;
 
-    public string State4Test => $"ink {ink} drawn {drawn} modulate {tokens.Modulate.A} unroll {unroll} marks {string.Join(" ", marks.Select(m => $"{m.Region}:{m.Vis:0.00}"))}";
+    /// <summary>What the map shows, in one line for the test log.</summary>
+    public string State4Test => $"at {Current?.ToString() ?? "the Sun"}, {(Flat ? "flat" : "globe")}, {(Playing ? "playing" : "idle")}{(Flying ? ", flying" : "")}, {was.Count} old owners, zoom {toZoom:0.00}";
     /// <summary>Projects every province to the screen and picks it again, on the globe from all sides and on the flat map.</summary>
     public string PickTest()
     {

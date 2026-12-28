@@ -65,7 +65,8 @@ public partial class GameScreen : Control
         Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
         Map.View = V; if (V.Turn == 1 && !V.Over) Map.ShowWorld(Lore.Regions[V.Mine.First().Id].World, true); else if (Map.Current == null && V.Turn > 1 && first && V.Mine.Any()) Map.ShowWorld(Lore.Regions[V.Mine.First().Id].World, true);
         first = false; Refresh();
-        void Then() { if (V.Over) Dialogs.End(this); else if (V.Turn == 1) Dialogs.Help(this, true, NextDecision); else NextDecision(); }
+        // The map also calls back when the whole screen is closing. Then there is nothing left to go on with.
+        void Then() { if (IsQueuedForDeletion()) return; if (V.Over) Dialogs.End(this); else if (V.Turn == 1) Dialogs.Help(this, true, NextDecision); else NextDecision(); }
         if (V.Turn > 1 && V.Happenings.Count > 0) Map.Play(V.Happenings, Then); else Then();
     }
     bool first = true;
