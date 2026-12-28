@@ -57,5 +57,6 @@ public partial class CityField : Node3D
         }
         return true;
     }
-    public void Refresh() => stale = true;
+    /// <summary>Marks what has burned: 0 for untouched, up to 3 for ruins.</summary>
+    public void Burn(Func<Vector3, int> harm) { foreach (var k in kinds) for (int i = 0; i < k.Count; i++) { int o = i * Stride + 19; k.All[o] = k.All[o] % 1 + (k.Growth ? 0 : harm(k.At[i])); } stale = true; }
 }

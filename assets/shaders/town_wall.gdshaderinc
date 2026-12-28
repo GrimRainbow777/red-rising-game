@@ -88,7 +88,11 @@ void fragment() {
 	if (lamp) {
 		// Small signs and lamps glow by day a little and by night strongly.
 		vec3 g = layer == 30 ? c.rgb * 1.4 : c.rgb;
-		light = mix(g, g * owner * 2.0, COLOR.a) * d.a * mix(0.7, 2.6, max(night, gloom)); col *= 0.4;
+		light = mix(g, g * owner * 2.0, COLOR.a) * d.a * mix(0.7, 2.6, max(night, gloom));
+#ifdef MOVING
+		light *= 0.55;
+#endif
+	 col *= 0.4;
 	}
 	light += c.rgb * max(COLOR.b, 0.0) * mix(0.5, 2.2, night);
 	// The street lamps throw their light on the foot of every house.

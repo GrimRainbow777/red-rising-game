@@ -10,6 +10,8 @@ public partial class CityScene : Node3D
     public CityPlan Plan = null!; public CitySky Sky = null!; public CityField Field = null!; public CityLife Life = null!; public bool Low;
     ArrayMesh[] ground = []; ArrayMesh built = null!; Image plan = null!, depths = null!; ArrayMesh? roof;
 
+    /// <summary>What the city has to show of the match when it opens.</summary>
+    public CityState.Facts Facts = null!;
     /// <summary>How long each part took, in milliseconds.</summary>
     public string Times4Test = "";
 
@@ -103,8 +105,8 @@ public partial class CityScene : Node3D
         foreach (var name in new[] { "wall", "built", "ground", "water", "leaf", "flag", "pool", "glass", "figure", "move", "smoke", "glow", "drift" }) CityParts.Look(name);
         var l = Plan.Look; Sky = this.Add(new CitySky(l, Plan.Region, Low)); yield return "sky";
         var planTexture = ImageTexture.CreateFromImage(plan); foreach (var name in new[] { "ground" }) { var m = CityParts.Look(name); Tint(m, planTexture); }
-        foreach (var g in ground) this.Add(new MeshInstance3D { Mesh = g, MaterialOverride = CityParts.Look("ground"), CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); if (roof != null) this.Add(new MeshInstance3D { Mesh = roof, MaterialOverride = CityParts.Look("ground"), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); yield return "land";
-        if (Plan.Plates.Count > 0) { var deck = (ShaderMaterial)CityParts.Look("ground").Duplicate(); deck.SetShaderParameter("deck", 1f); decks.Add(deck); foreach (var k in Plan.Plates) { var v = k.Rim.Select(p => new Vector3(p.X, k.Y, p.Y)).ToArray(); this.Add(new MeshInstance3D { Mesh = Mesh(v, [.. v.Select(_ => Vector3.Up)], [.. Enumerable.Range(1, v.Length - 2).SelectMany(i => new[] { 0, i, i + 1 })]), MaterialOverride = deck, CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); } }
+        foreach (var g in ground) this.Add(new MeshInstance3D { Mesh = g, MaterialOverride = CityParts.Look("ground"), CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); if (roof != null) this.Add(new MeshInstance3D { Mesh = roof, MaterialOverride = Copy("ceiling"), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); yield return "land";
+        if (Plan.Plates.Count > 0) { var deck = Copy("deck"); foreach (var k in Plan.Plates) { var v = k.Rim.Select(p => new Vector3(p.X, k.Y, p.Y)).ToArray(); this.Add(new MeshInstance3D { Mesh = Mesh(v, [.. v.Select(_ => Vector3.Up)], [.. Enumerable.Range(1, v.Length - 2).SelectMany(i => new[] { 0, i, i + 1 })]), MaterialOverride = deck, CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); } }
         if (Plan.Water > -1000)
         {
             var w = CityParts.Look("water"); w.SetShaderParameter("depths", ImageTexture.CreateFromImage(depths)); w.SetShaderParameter("span", Plan.R * 2.6f); w.SetShaderParameter("water", l.Water); w.SetShaderParameter("hot", l.Fluid == Fluid.Lava ? 1f : 0f); w.SetShaderParameter("ice", l.Fluid == Fluid.Ice ? 1f : 0f); w.SetShaderParameter("storm", l.Site == Site.Platforms ? .9f : .3f);
@@ -112,12 +114,14 @@ public partial class CityScene : Node3D
         }
         this.Add(new MeshInstance3D { Mesh = built, CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); yield return "bridges";
         Field = this.Add(new CityField { Low = Low, Shadows = Low ? 380 : 900 }); int n = 0; foreach (var (name, list) in Plan.Things) { Field.Add(name, list); if (++n % 12 == 0) yield return "houses"; }
-        yield return "houses"; Life.Raise(l); yield return "done";
+        yield return "houses"; State = this.Add(new CityState(this)); State.Show(Facts); yield return "done";
     }
-    readonly List<ShaderMaterial> decks = [];
+    /// <summary>The material of the ground with one thing changed.</summary>
+    ShaderMaterial Copy(string what) { var m = (ShaderMaterial)CityParts.Look("ground").Duplicate(); m.SetShaderParameter(what, 1f); decks.Add(m); return m; }
+    readonly List<ShaderMaterial> decks = []; public IEnumerable<ShaderMaterial> Floors => decks.Append(CityParts.Look("ground")); public CityState State = null!;
     void Tint(ShaderMaterial m, Texture2D plan)
     {
         var l = Plan.Look; foreach (var (k, v) in new (string, Variant)[] { ("plan", plan), ("span", Plan.Half), ("soil", l.Soil), ("rock", l.Rock), ("green", l.Green), ("paving", l.Paving), ("street", l.Street), ("lush", l.Lush), ("water", Plan.Water), ("snow", Plan.Region == 37 ? 2f : l.Site == Site.Ice ? 1f : 0f), ("dwellings", l.Site is Site.Cavern or Site.Canyon or Site.Layers ? 1f : 0f), ("strata", l.Site is Site.Canyon or Site.Cliff ? 1f : .2f) }) m.SetShaderParameter(k, v);
     }
-    public void Show(Camera3D cam, float dt, float clock) { Sky.Show(clock); foreach (var d in decks) foreach (var k in new[] { "night", "sky_high", "sky_low", "sun_at", "sun_tint", "sun_power", "fill", "lamp_tint", "land", "owner" }) d.SetShaderParameter(k, CityParts.Look("ground").GetShaderParameter(k)); bool moved = Field.Look(cam); Life.Look(cam, moved, Sky.Night, cam.GlobalPosition.Y - Math.Max(Plan.Y(new(cam.GlobalPosition.X, cam.GlobalPosition.Z)), Plan.Water)); }
+    public void Show(Camera3D cam, float dt, float clock) { Sky.Show(clock); foreach (var d in decks) foreach (var k in new[] { "night", "sky_high", "sky_low", "sun_at", "sun_tint", "sun_power", "fill", "lamp_tint", "land", "owner" }) d.SetShaderParameter(k, CityParts.Look("ground").GetShaderParameter(k)); bool moved = Field.Look(cam); State.Look(cam, moved); Life.Look(cam, moved, Sky.Night, cam.GlobalPosition.Y - Math.Max(Plan.Y(new(cam.GlobalPosition.X, cam.GlobalPosition.Z)), Plan.Water)); }
 }

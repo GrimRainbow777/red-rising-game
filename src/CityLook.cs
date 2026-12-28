@@ -93,14 +93,14 @@ public sealed record CityLook
         var jupiter = new SkyBody("jupiter", 34, 8, 19, .16f, .05f);
         return region switch
         {
-            0 => mars with { Site = Site.Slope, Size = 1000, High = .62f, Middle = .85f, Lush = .75f, Green = new("5f7a3e"), Zenith = new("3f6aa0"), Horizon = new("e6cdb0"), Clouds = .75f, ViewAz = 330, ViewDown = 11, ViewAway = 1050, Hour = 8.1f, SunAz = 210, Sight = 15000, Bodies = [new("phobos", 2.2f, 345, 17, .3f)] },
+            0 => mars with { Site = Site.Slope, Size = 1000, Soil = new("8a6a45"), High = .62f, Middle = .85f, Lush = .75f, Green = new("5f7a3e"), Zenith = new("3f6aa0"), Horizon = new("e6cdb0"), Clouds = .75f, ViewAz = 330, ViewDown = 11, ViewAway = 1050, Hour = 8.1f, SunAz = 210, Sight = 15000, Bodies = [new("phobos", 2.2f, 345, 17, .3f)] },
             1 => mars with { Size = 820, High = .16f, Middle = .45f, Lush = .95f, Green = new("6f8a3c"), Soil = new("94603f"), Horizon = new("e3cba6"), ViewAz = 20, Hour = 8.6f },
             2 => mars with { Site = Site.Crater, Size = 760, High = .12f, Middle = .38f, Lush = .1f, Rock = new("5d352a"), Soil = new("7d4632"), Horizon = new("dba67c"), Zenith = new("7b7e92"), Round = false, ViewAz = 40, Hour = 16.6f, Sight = 7000 },
             3 => mars with
             {
-                Site = Site.Cavern, Under = true, Size = 430, High = 0, Middle = .18f, Lush = 0, Soil = new("5e3b2f"), Rock = new("4b2e26"), Paving = new("7a5a4a"), Street = new("4a3530"), Lamp = new("ffa348"), Trim = new("a8683c"), Tall = .55f,
+                Site = Site.Cavern, Under = true, Size = 430, Light = 0, High = 0, Middle = .18f, Lush = 0, Soil = new("5e3b2f"), Rock = new("4b2e26"), Paving = new("7a5a4a"), Street = new("4a3530"), Lamp = new("ffa348"), Trim = new("a8683c"), Tall = .55f,
                 HighWalls = [new("8a6a55")], MiddleWalls = [new("7a5a49"), new("6d5247")], LowWalls = [new("6e4c3e"), new("5b4038"), new("7d5a45")],
-                Zenith = new("120a08"), Horizon = new("3a2118"), NightSky = new("0c0706"), NightGlow = new("2a1811"), Sight = 1500, ViewAz = 25, ViewDown = 15, ViewAway = 520, Clouds = 0, Drift = Drift.Dust,
+                Zenith = new("3a2016"), Horizon = new("6a3c28"), NightSky = new("0c0706"), NightGlow = new("2a1811"), Sight = 1500, ViewAz = 25, ViewDown = 15, ViewAway = 520, Clouds = 0, Drift = Drift.Dust,
             },
             4 => mars with { Site = Site.Canyon, Size = 1250, Tall = 1.35f, High = .42f, Middle = .74f, Lush = .55f, Rock = new("8a4a32"), Fluid = Fluid.Sea, Water = new("2f6b73"), Horizon = new("ecc39a"), Zenith = new("5d84b2"), ViewAz = 82, ViewDown = 12, ViewAway = 1150, Hour = 7.9f, SunAz = 150, Sight = 8500, Bodies = [new("phobos", 2, 78, 15, .35f)] },
             5 => mars with { Site = Site.Coast, Fluid = Fluid.Sea, Water = new("2b5f66"), Size = 950, High = .22f, Middle = .62f, Tall = 1.1f, ViewAz = 340, Hour = 9f, Bodies = [new("phobos", 2, 350, 15, .35f)] },

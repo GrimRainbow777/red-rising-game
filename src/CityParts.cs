@@ -22,7 +22,7 @@ public static class CityParts
         ["high_tower"] = ["spire_a", "spire_b", "spire_c", "spire_d"], ["high_hall"] = ["dome", "garden_terrace"], ["high_house"] = ["villa_a", "villa_b", "villa_c"], ["palace"] = ["palace_a", "palace_b"],
         ["mid_tower"] = ["tower_a", "tower_b", "tower_c", "tower_d", "tower_e", "tower_f"], ["mid_house"] = ["block_a", "block_b", "block_c", "block_d", "block_e", "block_f"],
         ["low_tower"] = ["stacks", "tenement_a", "tenement_b"], ["low_house"] = ["tenement_a", "tenement_b", "tenement_c", "tenement_d", "workshop_a"], ["works"] = ["workshop_a", "workshop_b", "workshop_c", "refinery"],
-        ["clutter"] = ["pipes", "water_tank"], ["crops"] = ["farm_field"], ["tree_palm"] = ["palm"], ["tree_neat"] = ["cypress"], ["tree_tall"] = ["cypress", "tree_d"], ["tree_round"] = ["tree_a", "tree_b", "tree_c"], ["rock"] = ["rock_a", "rock_b", "rock_c", "rock_d"], ["fountain"] = ["plaza"],
+        ["clutter"] = ["pipes", "water_tank"], ["crops"] = ["farm_field"], ["tree_palm"] = ["palm"], ["tree_neat"] = ["cypress"], ["tree_tall"] = ["cypress", "tree_d"], ["tree_round"] = ["tree_a", "tree_b", "tree_c"], ["rock"] = ["rock_a", "rock_b", "rock_c", "rock_d"], ["boulder"] = ["rock_a", "rock_b", "rock_c"],
     };
     static string[] Serving(string role) => roles.TryGetValue(role, out var l) ? l : [role];
     public static string Any(string role, Random rng) { var l = Serving(role); return l[rng.Next(l.Length)]; }
@@ -54,6 +54,7 @@ public static class CityParts
             // Something plain stands in for a model that is missing.
             var plain = new CityMesh(); plain.Box(new(0, 9, 0), new(18, 18, 18), Vector2.Down, "grid", "roof"); var stand = plain.Done(); pieces[""] = new(stand, stand, new(18, 18, 18), 12, 12);
             var box = new CityMesh { Mark = new(1, .4f, 0, 0) }; box.Box(new(0, 1.3f, 0), new(2.4f, 2.6f, 6), Vector2.Down, "corrugated"); var crate = box.Done(); pieces["crate"] = new(crate, crate, new(2.4f, 2.6f, 6), 12, 12);
+            var stick = new CityMesh(); stick.Bar(new(0, 0, 0), new(0, .75f, 0), .05f, .05f, "rust"); stick.Mark = new(1, 0, 3, 0); stick.Box(new(0, .85f, 0), new(.14f, .26f, .14f), Vector2.Down, "lampred"); var torch = stick.Done(); pieces["torch"] = new(torch, torch, new(.2f, 1, .2f), 40, 40);
             foreach (var (name, mesh) in found)
             {
                 // The light that lamps throw on the ground reaches past the walls, so the sizes come from a list that leaves it out.

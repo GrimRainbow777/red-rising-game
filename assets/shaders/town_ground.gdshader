@@ -18,6 +18,7 @@ uniform float snow = 0.0;                                    // 1 for ice worlds
 uniform float dwellings = 0.0;                               // lit openings in steep rock
 uniform float deck = 0.0;                                    // 1 for a floor that somebody built
 uniform float strata = 0.0;
+uniform float ceiling = 0.0;                                 // 1 for the rock above a cavern
 varying vec3 v_at;
 varying vec3 v_n;
 
@@ -46,19 +47,19 @@ void fragment() {
 	vec3 light = vec3(0.0); vec3 col = land_c; float metal = 0.0;
 	if (dwellings > 0.0 && up < 0.72) {
 		// Homes and galleries cut into the rock.
-		vec2 q = vec2(abs(v_n.x) > abs(v_n.z) ? p.y : p.x, v_at.y) / vec2(4.2, 5.0), cell = floor(q), f = fract(q); float where = smoothstep(0.52, 0.72, texture(noise, cell * vec2(0.011, 0.021)).r) * step(6.0, v_at.y - water) * smoothstep(210.0, 120.0, v_at.y - water);
+		vec2 q = vec2(abs(v_n.x) > abs(v_n.z) ? p.y : p.x, v_at.y) / vec2(4.2, 5.0), cell = floor(q), f = fract(q); float where = smoothstep(0.52, 0.72, texture(noise, cell * vec2(0.011, 0.021)).r) * step(6.0, v_at.y - max(water, 0.0)) * smoothstep(210.0, 120.0, v_at.y - max(water, 0.0)) * (1.0 - ceiling);
 		float open = step(0.28, f.x) * step(f.x, 0.72) * step(0.2, f.y) * step(f.y, 0.75) * step(0.35, hash(cell)) * where, soft = smoothstep(0.35, 1.2, px / 3.0);
 		open = mix(open, 0.17 * where, soft); col = mix(col, vec3(0.02), open * 0.8); light += lamp_tint * open * step(0.35, fract(hash(cell) * 13.0)) * mix(0.35, 1.5, max(night, gloom));
 	}
 
 	// The city.
-	vec2 uv = p / (2.0 * span) + 0.5; float road_at = -16.0, seen = step(abs(uv.x - 0.5), 0.499) * step(abs(uv.y - 0.5), 0.499); vec4 t = texture(plan, uv);
+	vec2 uv = p / (2.0 * span) + 0.5; float road_at = -16.0, seen = step(abs(uv.x - 0.5), 0.499) * step(abs(uv.y - 0.5), 0.499) * (1.0 - ceiling); vec4 t = texture(plan, uv);
 	float d = (t.r * 255.0 - 128.0) / 8.0, w = (t.b * 255.0 - 128.0) / 8.0, blur = max(px, 0.12);
 	float inside = smoothstep(-blur, blur, d), town = seen * max(smoothstep(-15.4, -12.0, d), deck), way = seen * smoothstep(-blur, blur, w) * (1.0 - inside), kerb = seen * smoothstep(-2.6 - blur, -2.6 + blur, d) * (1.0 - inside);
 	float near = smoothstep(260.0, 60.0, away), close = smoothstep(60.0, 12.0, away);
 	// Pavement slabs, only as fine as the eye can follow.
 	vec2 slab = fract(p / 1.5) - 0.5, plate = fract(p / 6.0) - 0.5; float joint = max(line(abs(slab.x), 0.5, 0.012, px / 1.5), line(abs(slab.y), 0.5, 0.012, px / 1.5)) * close, seam = max(line(abs(plate.x), 0.5, 0.006, px / 6.0), line(abs(plate.y), 0.5, 0.006, px / 6.0)) * near;
-	vec3 road = street * (0.80 + 0.36 * mid.r) * (0.9 + 0.2 * fine.a) * (1.0 - 0.30 * seam);
+	vec3 road = street * (0.80 + 0.36 * mid.r) * (0.9 + 0.2 * fine.a) * (1.0 - 0.12 * seam);
 	vec3 walk = paving * 0.70 * (0.90 + 0.14 * mid.a) * (0.92 + 0.14 * hash(floor(p / 1.5))) * (1.0 - 0.35 * joint);
 	vec3 yard = mix(mix(soil, street, 0.55) * (0.75 + 0.45 * mid.g), walk, smoothstep(0.15, 0.6, t.a));
 	float mosaic = smoothstep(0.92, 0.99, t.a) * inside; vec2 m = fract(p / 12.0) - 0.5; float star = min(abs(abs(m.x) + abs(m.y) - 0.5), abs(max(abs(m.x), abs(m.y)) - 0.32));
@@ -72,7 +73,7 @@ void fragment() {
 	if (way > 0.0) col = mix(col, road, way * (1.0 - kerb) * (1.0 - smoothstep(-15.0, -13.0, d) * 0.0));
 
 	// Lamps make pools of light along the pavements, and thin lines of light run along the kerbs.
-	float dark = max(night, gloom), lit = cover * (smoothstep(-9.0, -1.0, d) * (1.0 - inside) * (0.55 + 0.75 * mid.r) + inside * 0.35 * smoothstep(7.0, 0.0, d) + mosaic * 0.5 + way * 0.15);
+	float dark = max(night, gloom), lit = cover * (smoothstep(-9.0, -1.0, d) * (1.0 - inside) * (0.55 + 0.75 * mid.r) + inside * 0.35 * smoothstep(7.0, 0.0, d) + mosaic * 0.5 + way * 0.15 + 0.16 * (1.0 - inside));
 	light += col * lamp_tint * lit * dark * 1.25 + lamp_tint * line(d, -2.9, 0.09, px) * (1.0 - smoothstep(400.0, 1500.0, away)) * dark * smoothstep(0.55, 0.9, t.a + 0.3) * 0.9 * town;
 
 	float scar = texture(scars, uv).r * seen; col *= 1.0 - 0.86 * scar; rough = mix(rough, 1.0, scar); light = light * (1.0 - scar) + vec3(1.0, 0.25, 0.04) * smoothstep(0.8, 1.0, scar) * smoothstep(0.6, 0.95, fine.g) * 1.4;

@@ -98,12 +98,12 @@ public sealed partial class CityPlan
 
     void Square(Block b)
     {
-        float s = Math.Min(b.Wide, b.Deep); bool main = b.Mid.DistanceTo(Centre) < 4; if (s > 66) Put("plaza", b.Mid, Face(-Ahead), Math.Min(1.5f, s / 80)); else Put("statue", b.Mid, Face(-Ahead), Math.Min(1, s / 40));
+        float s = Math.Min(b.Wide, b.Deep); bool main = b.Mid.DistanceTo(Centre) < 4; if (Look.Under) Put("water_tank", b.Mid, Face(-Ahead)); else if (s > 66) Put("plaza", b.Mid, Face(-Ahead), Math.Min(1.5f, s / 80)); else Put("statue", b.Mid, Face(-Ahead), Math.Min(1, s / 40));
         Spots.Add(new(Zone.Plaza, At(b.Mid), s * .5f, main ? 24 : 9)); Roofs.Add((b.Mid, Ahead, 11, 11, Y(b.Mid) + 20));
         if (s < 50) return;
         for (int i = 0; i < 4; i++)
         {
-            var c = b.Corners[i].Lerp(b.Mid, .42f); if (main) Put("statue", c, Face(b.Mid - c), 1);
+            var c = b.Corners[i].Lerp(b.Mid, .42f); if (main && !Look.Under) Put("statue", c, Face(b.Mid - c), 1);
             var p = b.Corners[i]; var q = b.Corners[(i + 1) % 4]; for (float t = .12f; t < .95f; t += 11 / p.DistanceTo(q)) { var e = p.Lerp(q, t).Lerp(b.Mid, .085f); if (Math.Abs(t - .5f) < .1f) continue; if (Look.Lush > .15f) Tree(e, .75f, true); else Put("lamp", e, 0); }
         }
     }
@@ -141,12 +141,14 @@ public sealed partial class CityPlan
     /// <summary>Rows of trees and lamps along the wide avenues.</summary>
     void Trees()
     {
+        // A promenade runs along the edge of every raised floor.
+        foreach (var k in Plates) for (int i = 0; i < k.Rim.Length; i++) { var a = k.Rim[i]; var b = k.Rim[(i + 1) % k.Rim.Length]; var d = (b - a).Normalized(); var o = new Vector2(-d.Y, d.X) * 7; float len = a.DistanceTo(b); int n = 0; for (float t = 8; t < len - 6; t += 11, n++) { var p = a + d * t + o; if (Blocked(p) || Math.Abs(Y(p) - k.Y) > 1 || Bridges.Any(q => q.From.DistanceTo(p) < 16 || q.To.DistanceTo(p) < 16)) continue; if (n % 4 == 0) Put("lamp", p, Face(o)); else if (Look.Lush > .05f) Tree(p, .8f, n % 2 == 0); } }
         foreach (var s in Streets)
         {
             if (s.Width < 19) continue; float walk = 0; for (int i = 0; i + 1 < s.Line.Length; i++)
             {
                 var a = s.Line[i]; var d = s.Line[i + 1] - a; float len = d.Length(); d /= Math.Max(len, .01f); var n = Side(d) * (s.Width / 2 - 1.4f);
-                for (float t = 12 - walk % 12; t < len; t += 12) for (int e = -1; e <= 1; e += 2) { var p = a + d * t + n * e; if (Blocked(p)) continue; if ((int)((walk + t) / 12) % 3 == 0) Put("lamp", p, Face(-n * e), 1); else if (Look.Lush > .12f && Rand() < Look.Lush + .3f) Tree(p, .8f, true); }
+                for (float t = 12 - walk % 12; t < len; t += 12) for (int e = -1; e <= 1; e += 2) { var p = a + d * t + n * e; if (Blocked(p)) continue; int k = (int)((walk + t) / 12); if (k % 3 == 0) Put("lamp", p, Face(-n * e), 1); else if (s.Width > 30 && k % 6 == 4) Put("flag_pole", p, Face(Side(d)), .8f); else if (Look.Lush > .12f && Rand() < Look.Lush + .3f) Tree(p, .8f, true); }
                 walk += len;
             }
         }
@@ -165,14 +167,14 @@ public sealed partial class CityPlan
     {
         if (!Ground || Look.Under) return;
         // Woods, rocks and lonely farms, fewer with distance. They stop where nobody could make them out.
-        int woods = (int)(2600 * Look.Lush); for (int i = 0; i < woods; i++)
+        int woods = (int)((Look.Site == Site.Slope ? 4200 : 2600) * Look.Lush); for (int i = 0; i < woods; i++)
         {
-            float a = Rand(0, MathF.Tau), d = R * (1.0f + 2.4f * MathF.Pow(Rand(), 1.4f)); var p = Centre + Vector2.FromAngle(a) * d; if (Inside(p) || Bare(p) < Water + 2 || Slope(p) > .75f || noise.At(p.X / 210, p.Y / 210) < .42f) continue; Tree(p, Rand(1, 1.9f));
+            float a = Rand(0, MathF.Tau), d = R * (Look.Site == Site.Slope ? .15f + 2.4f * Rand() : 1.0f + 2.4f * MathF.Pow(Rand(), 1.4f)); var p = Centre + Vector2.FromAngle(a) * d; if (Inside(p) && !(Look.Site is Site.Slope or Site.Cliff && Slope(p) is > .2f and < .6f) || Bare(p) < Water + 2 || Slope(p) > .75f || noise.At(p.X / 210, p.Y / 210) < .42f) continue; Tree(p, Rand(1, 1.9f));
         }
-        for (int i = 0; i < 520; i++)
+        for (int i = 0; i < (Look.Lush > .4f ? 180 : 520); i++)
         {
             float a = Rand(0, MathF.Tau), d = R * (1.05f + 2.6f * MathF.Pow(Rand(), 1.3f)); var p = Centre + Vector2.FromAngle(a) * d; float y = Bare(p); if (Inside(p) || y < Water - 3) continue;
-            float s = Rand(.8f, 2.4f) * (1 + d / R * .5f); Put(CityParts.Any("rock", rng), p, Rand(0, 6.28f), new Vector3(s * Rand(.8f, 1.3f), s * Rand(.7f, 1.2f), s), Look.Rock.Lerp(Look.Soil, Rand(0, .5f)), y - .4f);
+            float s = Rand(.8f, 2.4f) * (1 + d / R * .5f); Put(CityParts.Any(d < R * 1.5f || Look.Lush > .4f ? "boulder" : "rock", rng), p, Rand(0, 6.28f), new Vector3(s * Rand(.8f, 1.3f), s * Rand(.7f, 1.2f), s), Look.Rock.Lerp(Look.Soil, Rand(0, .5f)), y - .4f);
         }
         for (int i = 0; i < 60; i++) { var p = Centre + Vector2.FromAngle(Rand(0, MathF.Tau)) * R * Rand(1.12f, 2.4f); if (Inside(p) || Bare(p) < Water + 3 || Slope(p) > .10f) continue; var f = Vector2.FromAngle(Rand(0, MathF.Tau)); for (int k = 0; k < 4; k++) { var q = p + Side(f) * (k - 1.5f) * 24 + f * Rand(-6, 6); if (Slope(q) < .12f && Bare(q) > Water + 3) Solid(CityParts.Any(Look.Site == Site.Moon || Look.Lush < .1f ? "works" : "low_house", rng), q, f, Rand(.7f, 1), Wall(Zone.Low)); } }
     }
