@@ -50,6 +50,11 @@ def tenement_a(m):
         m.tube([(12.4, -4, 0), (12.4, -4, 24)], .22, 6, "rust")
         m.clutter(20, 14, 29.6, 5, poor=True)
         m.box(5, .4, 2.2, 6, -8.5, 4, "signs")
+    m.awnings(-12, 12, -8.05, 3.5, 4.5)
+    m.spill(rect(24, 16))
+    for i, (x, z, w, h) in enumerate(((-10, 9, 1.6, 6), (9.5, 14, 1.8, 7), (1, 4.3, 4, 1.8))):
+        m.sign(w, h, x, -8.9 if w < 2 else -8.3, z, 0, i * 5 + 2)
+    m.sign(5, 5, -5, 1, 40, 0, 7) if not m.far else None
 
 
 @far
@@ -70,6 +75,11 @@ def tenement_b(m):
             m.clutter(9, 12, 29.4, 4, poor=True)
         with m.on(own=1):
             m.box(3, .2, 7, -7, -7.2, 26, "cloth")
+    m.awnings(-13, 12, -7.05, 3.4, 4)
+    m.spill(rect(25, 14, -.3))
+    m.sign(1.7, 8, -12, -8, 8, 0, 4)
+    m.sign(1.5, 5, 11.6, -8, 12, 0, 9)
+    m.sign(4, 2, 7.5, -7.4, 4, 0, 12)
 
 
 @far
@@ -84,6 +94,11 @@ def tenement_c(m):
                 shacks(m, w, 10, h + 3.6, 2, i)
         m.tube([(-17.4, -6.5, 3), (-6, -6.5, 3.2), (-6, -6.5, 15), (6, -6.5, 15), (6, -6.5, 4), (17.4, -6.5, 4)], .4, 6, "rust")
         m.clutter(30, 8, 20, 4, poor=True, high=False)
+    m.awnings(-17, 17, -6.05, 3.5, 4.4)
+    m.spill(rect(34, 12))
+    m.sign(1.7, 6, -16, -7, 8, 0, 6)
+    m.sign(1.7, 9, 5, -6.9, 12, 0, 1)
+    m.sign(4.4, 2, 12, -6.7, 4.2, 0, 13)
 
 
 @far
@@ -107,6 +122,9 @@ def tenement_d(m):
         m.box(2.4, 5, 3.2, -10.6, 0, 15, "corrugated", base=True)
         with m.on(own=1):
             m.box(5.6, .2, 2.4, 0, -5.8, 18.3, "paint")
+    m.sign(1.6, 7, 8.6, -6.4, 10, 0, 3)
+    m.sign(5, 3, -6, -6.2, 25, 0, 10)
+    m.spill(rect(19, 11), 4, power=.6)
 
 
 @far
@@ -143,6 +161,7 @@ def workshop_a(m):
         with m.on(own=1):
             m.box(5, .2, 2, 11, -9.1, 3, "paint")
         m.lathe([(.8, 6), (.8, 14), (1.1, 14.2), (1.1, 15), (0, 15.2)], 8, "rust", 10, 6)
+    m.spill(rect(30, 18), 5, power=.5)
 
 
 @far
@@ -158,6 +177,7 @@ def workshop_b(m):
         m.tube([(-10, 0, 9), (-14, 0, 9), (-14, -8, 9), (-14, -8, 0)], .7, 8, "rust")
         with m.on(own=1):
             m.box(12, .2, 1.4, 0, -14.35, 7.6, "paint")
+    m.pool(13, 0, -16, power=1.3, layer="lampred")
 
 
 @far
@@ -175,6 +195,8 @@ def workshop_c(m):
             m.box(3.4, 2.4, 2.2, x, y, 1, ("corrugated", "rust", "paint")[i])
         m.quad((-2.4, -8, 1.02), (-2.4, 8, 1.02), (-2.45, 8, 4.5), (-2.45, -8, 4.5), [(0, 0), (1, 0), (1, 1), (0, 1)], "shops")
         m.lights([(8, 6, 18.4)], .4, "lampred")
+    m.sign(3.6, 1.8, -7.5, -10.3, 7.6, 0, 8)
+    m.pool(9, 6, -4, 1.1)
 
 
 def pipes(m):
@@ -213,6 +235,7 @@ def lamp(m):
     m.beam((0, 0, 6.3), (0, -1.5, 6.8), .12, "rust")
     m.lathe([(.14, 7.05), (.5, 6.75), (.5, 6.65)][::-1], 8, "rust", 0, -1.6)
     m.lathe([(0, 6.45), (.42, 6.66), (0, 6.7)], 8, "lamp", 0, -1.6)
+    m.pool(8.5, 0, -1.6)
 
 
 MODELS = dict(tenement_a=tenement_a, tenement_b=tenement_b, tenement_c=tenement_c, tenement_d=tenement_d, stacks=stacks, workshop_a=workshop_a, workshop_b=workshop_b,

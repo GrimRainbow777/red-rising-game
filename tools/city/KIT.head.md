@@ -7,7 +7,7 @@ This file is written by `tools/city/build.py`: change `tools/city/KIT.head.md` i
 - `CityKit.Get("tower_a")` gives a `Mesh` with its materials, `CityKit.Far("tower_a")` the simple version for far away (or the same mesh when there is none). `CityKit.Load()` may run on another thread first.
 - `CityKit.Many(mesh, transforms, custom, color, reach)` makes a `MultiMeshInstance3D`. Give walkers and traffic a `reach` as long as their way, or they vanish at the edge of the picture. Split large cities into chunks of 200 to 400 m, so that culling and the automatic levels of detail work.
 - One unit is one meter, the origin is on the ground in the middle, +Y is up, the front looks to +Z. Vehicles and people move to +Z.
-- `CityKit.Owner(color, emblem)`, `CityKit.Night(0..1, share of lit windows)`, `CityKit.Wind(0..3)`, `CityKit.Rooms(bool)` (rooms behind near windows, off for Low) set all materials at once.
+- `CityKit.Owner(color, emblem)`, `CityKit.Night(0..1, share of lit windows)`, `CityKit.Street(0..3)` (light from lamps and shops), `CityKit.Wind(0..3)`, `CityKit.Rooms(bool)` (rooms behind near windows, off for Low) set all materials at once.
 
 ## Materials (at most one draw call each per model)
 | Surface | What it is |
@@ -16,6 +16,7 @@ This file is written by `tools/city/build.py`: change `tools/city/KIT.head.md` i
 | glass | clear domes and vaults (UV2.y = 0) and still water (UV2.y = 2) |
 | leaf | leaves on cards, moved by the wind |
 | flag | cloth in the color of the owner with the emblem, moved by the wind |
+| glow | light that lamps and shops throw on the ground, by night only. It lies 0.1 m over the origin, so keep the ground around a building at the height of its origin |
 | figure | people; the walk is made in the vertex shader |
 
 Vehicles use `Traffic`, which is the wall material that can also drive along a lane.

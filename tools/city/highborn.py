@@ -42,6 +42,7 @@ def spire_a(m):
         z, r = z + h, r * .82
     m.dome(r, r * .9, z, 16, 5, "gold", ribs=8)
     needle(m, z + r * .85, 26)
+    m.spill(ngon(19, 8, math.pi / 8), 8, 5.1, .8)
 
 
 @far
@@ -68,6 +69,7 @@ def spire_b(m):
         m.box(4.5, .5, 60, 0, 8.7, 84, "paint", bevel=.2)
     m.prism(cut(8, 12, 2), 158, 166, "gold", cap="gold", bevel=1)
     needle(m, 166, 30, 1.4)
+    m.spill(cut(42, 28, 5), 5, 4.1, .8)
 
 
 @far
@@ -90,6 +92,7 @@ def spire_c(m):
     m.lathe([(8.2, z), (8.2, z + 7)], 24, "curtain", smooth=False)
     m.dome(9.0, 8, z + 7, 24, 6, "gold", ribs=12)
     needle(m, z + 14.6, 22)
+    m.spill(ngon(18, 24), 6, 4.6, .8)
 
 
 @far
@@ -111,6 +114,7 @@ def spire_d(m):
         m.loft([(cut(11.6, 11.6, 2.4), 150), (cut(11.6, 11.6, 2.4), 154)], "paint", cap="marble")
     m.loft([(cut(11, 11, 2.4), 154), (cut(8, 8, 1.8), 162), (cut(.6, .6, .1), 184)], "gold", cap="gold")
     crown(m, 7.0, 14, 153, 8, 22.5)
+    m.spill(rect(22, 22), 5, 6.1, .8)
 
 
 def portico(m, w, h, n, d, x=0, y=0, z=0, gable=5.0, roof="tiles", pediment="marble"):
@@ -154,6 +158,7 @@ def palace_a(m):
     m.lathe([(1.8, 43), (1.8, 46.5), (2.2, 46.6), (0, 49.5)], 10, "marble", 0, 3)
     for s in (-1, 1):
         m.flag(3, 9, s * 13, -13.4 - 9.4, 20, 0)
+    m.spill(rect(74, 34, 0, 1), 6, 4.1)
 
 
 def palace_b(m):
@@ -181,6 +186,8 @@ def palace_b(m):
     with m.on(mat="glass", layer="marble", extra=2):
         m.face([(-10, -10, 3.75), (10, -10, 3.75), (10, 10, 3.75), (-10, 10, 3.75)], [(0, 0), (1, 0), (1, 1), (0, 1)])
     m.lathe([(2, 3.7), (2, 5), (3.4, 5.4), (3.4, 5.8), (.7, 5.6), (.5, 8), (1.6, 8.3), (0, 9.4)], 14, "marble")
+    m.spill(rect(62, 62), 5, 3.1)
+    m.pool(14, 0, 0, 3.9)
 
 
 def villa_a(m):
@@ -200,6 +207,7 @@ def villa_a(m):
             m.box(5, .3, .8, s * 8.75, -10.1, 6.0, "paint")
         m.column(4, .22, s * 4.4, -9.6, .8, 8)
     m.box(10, .8, .7, 0, -9.6, 4.8, "marble")
+    m.pool(9, 0, -4, 1.2, .8)
 
 
 def villa_b(m):
@@ -217,6 +225,7 @@ def villa_b(m):
         m.box(.6, 9, 9.5, -12.4, 4, 1, "paint", bevel=.15)
     with m.on(mat="glass", layer="marble", extra=2):
         m.face([(-9, -10, 1.15), (4, -10, 1.15), (4, -6, 1.15), (-9, -6, 1.15)], [(0, 0), (1, 0), (1, 1), (0, 1)])
+    m.pool(12, 0, -4, 1.2, .8)
 
 
 def villa_c(m):
@@ -234,6 +243,7 @@ def villa_c(m):
         m.box(12, 8, 5, s * 16, 3, 0, "palace", "marble", fit=True)
         m.ledge(rect(12, 8, s * 16, 3), 4.8, .6, .7)
         m.hip(12, 8, 2.2, s * 16, 3, 5.5, "tiles", .3)
+    m.spill(ngon(8, 16), 6, 1.95)
 
 
 @far
@@ -255,6 +265,7 @@ def dome(m):
     for k in range(4):
         with m.at(0, 0, 0, k * 90):
             m.stairs(12, 4.5, 7, 12, 0, -34, 0)
+    m.spill(ngon(25, 24), 6, 4.6)
 
 
 def colonnade(m):
@@ -299,6 +310,7 @@ def statue(m):
             p = lambda t, r, z: (r * math.cos(t), r * math.sin(t) * .8, z)
             m.quad(p(b, 2.3, .3), p(a, 2.3, .3), p(a, 1.55, 8.2), p(b, 1.55, 8.2))
             m.quad(p(a, 2.2, .3), p(b, 2.2, .3), p(b, 1.45, 8.2), p(a, 1.45, 8.2))
+    m.pool(8, 0, 0, .15)
 
 
 def bush(m, x, y, z, r, h=None):
@@ -333,6 +345,8 @@ def garden_terrace(m):
         bush(m, s * 5.4, -17.8, 5, 1.0)
         with m.on(own=1):
             m.box(1.6, .1, 1.8, s * 10, -20.06, .7, "paint")
+    m.pool(8, 0, 13, 9.75, .8)
+    m.pool(7, 0, -5, 6.5, .8)
 
 
 @far
@@ -403,6 +417,14 @@ def citadel(m):
         z, r = z + h, r * .78
     m.dome(r, r, z, 16, 5, "gold", ribs=8)
     needle(m, z + r * .9, 42, 2)
+    m.spill(ngon(80, 16, math.pi / 16), 22, 28.2, 1.2)
+    for i, r in enumerate((106, 120)):
+        m.spill(ngon(r, 16, math.pi / 16), 10, (18, 9)[i] + .2, .8)
+    for k in range(4):                                                   # fire bowls on the first terrace
+        with m.at(0, 0, 28, 22.5 + k * 90):
+            for x in (-14, 14):
+                m.lathe([(1.6, 0), (1.2, .5), (.8, 5), (2.6, 6.4), (2.4, 6.6), (0, 6.2)], 12, "gold", x, -90)
+                m.lathe([(1.8, 6.4), (1.4, 7.6), (0, 10)], 7, "lampred", x, -90)
 
 
 MODELS = dict(spire_a=spire_a, spire_b=spire_b, spire_c=spire_c, spire_d=spire_d, palace_a=far(palace_a), palace_b=far(palace_b), villa_a=far(villa_a), villa_b=far(villa_b),

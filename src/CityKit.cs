@@ -13,7 +13,8 @@ public static class CityKit
     public static ShaderMaterial Wall { get; } = Make("city_wall"); public static ShaderMaterial Traffic { get; } = Make("city_traffic");
     public static ShaderMaterial Glass { get; } = Make("city_glass"); public static ShaderMaterial Leaf { get; } = Make("city_leaf");
     public static ShaderMaterial Figure { get; } = Make("city_figure"); public static ShaderMaterial Flag { get; } = Make("city_flag");
-    static ShaderMaterial[] All => [Wall, Traffic, Glass, Leaf, Figure, Flag];
+    public static ShaderMaterial Glow { get; } = Make("city_glow");
+    static ShaderMaterial[] All => [Wall, Traffic, Glass, Leaf, Figure, Flag, Glow];
     static ShaderMaterial Make(string name)
     {
         var m = new ShaderMaterial { Shader = GD.Load<Shader>($"res://assets/shaders/{name}.gdshader") };
@@ -34,7 +35,7 @@ public static class CityKit
                 var root = GD.Load<PackedScene>($"res://assets/city/{group}.glb").Instantiate();
                 foreach (var n in root.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>())
                 {
-                    for (int i = 0; i < n.Mesh.GetSurfaceCount(); i++) n.Mesh.SurfaceSetMaterial(i, n.Mesh.SurfaceGetMaterial(i).ResourceName switch { "glass" => Glass, "leaf" => Leaf, "flag" => Flag, "figure" => Figure, _ => group == "vehicles" ? Traffic : Wall });
+                    for (int i = 0; i < n.Mesh.GetSurfaceCount(); i++) n.Mesh.SurfaceSetMaterial(i, n.Mesh.SurfaceGetMaterial(i).ResourceName switch { "glass" => Glass, "leaf" => Leaf, "flag" => Flag, "figure" => Figure, "glow" => Glow, _ => group == "vehicles" ? Traffic : Wall });
                     meshes[n.Name] = n.Mesh;
                 }
                 root.Free();
@@ -61,6 +62,8 @@ public static class CityKit
     public static void Owner(Godot.Color color, Texture2D? emblem = null) { Set("owner_color", color); if (emblem != null) Flag.SetShaderParameter("emblem", emblem); }
     /// <summary>0 by day, 1 by night. lit is the share of the windows with light.</summary>
     public static void Night(float night, float lit = .42f) { Set("night", night); Set("lit", lit); }
+    /// <summary>How strongly lamps and shops light the ground and the lower floors by night. 1 is a normal street, 2 a market, 0 a blackout.</summary>
+    public static void Street(float strength) => Set("street", strength);
     /// <summary>0 still air, 1 a breeze, 3 a storm.</summary>
     public static void Wind(float wind) => Set("wind", wind);
     /// <summary>Rooms behind the windows cost a little on every near wall. The Low graphics setting leaves them out.</summary>

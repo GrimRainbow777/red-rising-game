@@ -413,6 +413,66 @@ class Model:
         for x, y, z in pts:
             self.lathe([(0, z - s), (s, z), (0, z + s)], 5, layer, x, y, smooth=False)
 
+    # ---------------------------------------------------------- the life on a building
+
+    def sign(self, w, h, x, y, z, turn=0.0, cell=None):
+        """One glowing board, facing -y. cell picks one of 16 pictures."""
+        c = self.rnd.randrange(16) if cell is None else cell
+        with self.at(x, y, z, turn):
+            self.box(w, .22, h, 0, .12, 0, "rust", base=True)
+            u, v = (c % 4) / 4, (c // 4) / 4
+            self.quad((-w / 2, 0, 0), (w / 2, 0, 0), (w / 2, 0, h), (-w / 2, 0, h), [(u, v), (u + .25, v), (u + .25, v + .25), (u, v + .25)], "signs")
+
+    def awnings(self, x0, x1, y, z, step, own=.4, out=1.7, layer="cloth"):
+        """Cloth over the shop windows of a wall that faces -y."""
+        n = max(1, int((x1 - x0) // step))
+        for i in range(n if not self.far else 0):
+            if self.rnd.random() < .72:
+                a, b = x0 + (i + .12) * (x1 - x0) / n, x0 + (i + .88) * (x1 - x0) / n
+                with self.on(own=1 if self.rnd.random() < own else 0):
+                    p = [(a, y - out, z - .8), (b, y - out, z - .8), (b, y, z), (a, y, z)]
+                    self.quad(*p, None, layer)
+                    self.quad(*p[::-1], None, layer)
+
+    def decks(self, x0, x1, y, z0, floors, step=3.75, deep=1.5, every=1, share=1.0, glass=True):
+        """Neat balconies on a wall that faces -y: a slab with a rail on every floor."""
+        for f in range(0, floors if not self.far else 0, every):
+            if self.rnd.random() > share:
+                continue
+            z = z0 + f * step
+            self.box(x1 - x0, deep, .28, (x0 + x1) / 2, y - deep / 2, z, "concrete", base=True)
+            self.box(x1 - x0, .08, .95, (x0 + x1) / 2, y - deep + .05, z + .28, "steel" if glass else "concrete")
+
+    def canopy(self, w, x, y, z=3.6, out=3.0):
+        """A roof over the entrance, with light under it."""
+        self.box(w, out, .35, x, y - out / 2, z, "steel", base=True)
+        self.box(w - .5, out - .5, .06, x, y - out / 2, z - .06, "lamp", base=True)
+        for s in (-1, 1) if not self.far else ():
+            self.box(.25, .25, z, x + s * (w / 2 - .3), y - out + .3, 0, "steel")
+
+    def green(self, w, d, x, y, z, n=6, edge="concrete"):
+        """A bed of green on a roof or a terrace."""
+        self.box(w, d, .55, x, y, z, edge, "leaf")
+        for i in range(n if not self.far else 0):
+            r = self.rnd.uniform(.7, 1.3)
+            a, b = x + self.rnd.uniform(-.42, .42) * w, y + self.rnd.uniform(-.4, .4) * d
+            self.lathe([(r * .6, z + .5), (r, z + .5 + r * .6), (r * .7, z + .5 + r * 1.3), (0, z + .5 + r * 1.7)], 6, "leaf", a, b, i)
+
+    def spill(self, o, reach=5.0, z=.1, power=1.0, layer="lamp"):
+        """Light that falls from a lit wall onto the street around it. It is only there by night."""
+        with self.on(mat="glow", layer=layer, extra=power):
+            q = grow(o, reach)
+            for i in range(len(o)):
+                j = (i + 1) % len(o)
+                self.face([(*o[i], z), (*q[i], z), (*q[j], z), (*o[j], z)], [(0, 0), (0, 1), (1, 1), (1, 0)])
+
+    def pool(self, r, x=0, y=0, z=.12, power=1.0, layer="lamp", n=14):
+        """The round light of a lamp on the ground."""
+        with self.on(mat="glow", layer=layer, extra=power):
+            for i in range(n):
+                a, b = i * TAU / n, (i + 1) * TAU / n
+                self.face([(x, y, z), (x + r * math.cos(a), y + r * math.sin(a), z), (x + r * math.cos(b), y + r * math.sin(b), z)], [(0, 0), (0, 1), (1, 1)])
+
     def flag(self, w, h, x, y, z, turn=0.0, drop=True):
         """Cloth with the emblem. It hangs down from z (drop), or flies from a pole at x. Moves in the shader:
         COLOR.b is how far a point may swing. Its own material shows both sides."""
@@ -485,7 +545,7 @@ class Model:
         for f in self.faces:
             if f[8] not in mats:
                 mats.append(f[8])
-        mats.sort(key=["wall", "glass", "leaf", "flag", "figure"].index)
+        mats.sort(key=["wall", "glass", "leaf", "flag", "figure", "glow"].index)
         for name in mats:
             me.materials.append(bpy.data.materials.get(name) or bpy.data.materials.new(name))
         uv, uv2 = me.uv_layers.new(name="UVMap"), me.uv_layers.new(name="UV2")

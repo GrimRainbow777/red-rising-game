@@ -11,12 +11,12 @@ namespace RedRising;
 public partial class CitySheet : Node3D
 {
     static readonly Dictionary<string, string[]> groups = [];
-    readonly Random dice = new(7);
+    readonly Random dice = new(7); bool fog;
     public override async void _Ready()
     {
         var a = OS.GetCmdlineUserArgs(); string light = a[1]; float night = light == "night" ? 1 : light == "dusk" ? .7f : 0;
         foreach (var m in new[] { CityKit.Wall, CityKit.Traffic }) foreach (var n in new[] { "color_tex", "data_tex" }) m.SetShaderParameter(n, Plain(n));
-        CityKit.Night(night); CityKit.Owner(new("9c1f1a")); Light(light);
+        CityKit.Night(night); CityKit.Owner(new("9c1f1a")); fog = a[2] is "high" or "mid" or "low"; Light(light);
         try
         {
             if (a[2] == "sheet") Sheet(a[3..]);
@@ -40,9 +40,9 @@ public partial class CitySheet : Node3D
     void Light(string light)
     {
         bool day = light == "day", dusk = light == "dusk";
-        var sky = new ProceduralSkyMaterial { SkyTopColor = day ? new("4a78b4") : dusk ? new("28304e") : new("060911"), SkyHorizonColor = day ? new("c4cdd2") : dusk ? new("c07a58") : new("161c2a"), GroundBottomColor = day ? new("5a5148") : new("0c0b0c"), GroundHorizonColor = day ? new("b0a898") : dusk ? new("8a5a48") : new("141822"), SunAngleMax = 3 };
-        AddChild(new WorldEnvironment { Environment = new() { BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new() { SkyMaterial = sky }, AmbientLightSource = Godot.Environment.AmbientSource.Sky, AmbientLightEnergy = day ? .9f : 1.1f, TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapExposure = day ? 1.15f : 1.2f, SsaoEnabled = true, SsaoRadius = 3, SsaoIntensity = 2.5f, GlowEnabled = true, GlowIntensity = .5f, GlowBloom = .02f, GlowHdrThreshold = 1.1f, FogEnabled = true, FogLightColor = day ? new("aebccb") : dusk ? new("7a5a58") : new("10141f"), FogDensity = .00035f, FogSkyAffect = 0 } });
-        AddChild(new DirectionalLight3D { RotationDegrees = new(day ? -46 : dusk ? -9 : -50, -52, 0), LightEnergy = day ? 1.5f : dusk ? .9f : .10f, LightColor = day ? new("fff0da") : dusk ? new("ff9a5c") : new("9ab4ff"), ShadowEnabled = true, DirectionalShadowMaxDistance = 900, ShadowBias = .06f, ShadowNormalBias = 1.5f });
+        var sky = new ProceduralSkyMaterial { SkyTopColor = day ? new("4a78b4") : dusk ? new("28304e") : new("0a1222"), SkyHorizonColor = day ? new("c4cdd2") : dusk ? new("c07a58") : new("26304a"), GroundBottomColor = day ? new("5a5148") : new("0c0b0c"), GroundHorizonColor = day ? new("b0a898") : dusk ? new("8a5a48") : new("141822"), SunAngleMax = 3 };
+        AddChild(new WorldEnvironment { Environment = new() { BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new() { SkyMaterial = sky }, AmbientLightSource = Godot.Environment.AmbientSource.Sky, AmbientLightEnergy = day ? .9f : 1.1f, TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapExposure = day ? 1.15f : 1.2f, SsaoEnabled = true, SsaoRadius = 3, SsaoIntensity = 2.5f, GlowEnabled = true, GlowIntensity = .5f, GlowBloom = .02f, GlowHdrThreshold = 1.1f, FogEnabled = fog, FogLightColor = day ? new("aebccb") : dusk ? new("7a5a58") : new("10141f"), FogDensity = .00035f, FogSkyAffect = 0 } });
+        AddChild(new DirectionalLight3D { RotationDegrees = new(day ? -46 : dusk ? -9 : -50, -52, 0), LightEnergy = day ? 1.5f : dusk ? .9f : .35f, LightColor = day ? new("fff0da") : dusk ? new("ff9a5c") : new("9ab4ff"), ShadowEnabled = true, DirectionalShadowMaxDistance = 900, ShadowBias = .06f, ShadowNormalBias = 1.5f });
     }
     void Eye(Vector3 at, float far, float turn, float tilt)
     {
@@ -57,7 +57,7 @@ public partial class CitySheet : Node3D
     {
         Ground(4000, "6d675e"); var all = CityKit.Names.ToList();
         foreach (var g in wanted) if (ResourceLoader.Exists($"res://assets/city/{g}.glb")) { var root = GD.Load<PackedScene>($"res://assets/city/{g}.glb").Instantiate(); groups[g] = [.. root.FindChildren("*", "MeshInstance3D", true, false).Select(n => n.Name.ToString()).Where(n => !n.EndsWith("_far"))]; root.Free(); }
-        var names = wanted.SelectMany(w => groups.GetValueOrDefault(w) ?? [w]).ToList();
+        var names = wanted.SelectMany(w => groups.GetValueOrDefault(w) ?? [w]).OrderByDescending(n => CityKit.Get(n).GetAabb().Size.Y).ToList();
         var size = names.Select(n => CityKit.Get(n).GetAabb().Size).ToList(); float gap = Math.Max(.6f, size.Average(s => s.X) * .22f), wide = MathF.Sqrt(size.Sum(s => (s.X + gap) * (s.Z + gap + s.Y * .55f)) * 1.75f), x = 0, z = 0, deep = 0, most = 0; var spots = new List<Vector3>(); var row = new List<int>();
         void Close() { foreach (var i in row) spots[i] = new(spots[i].X - x / 2, 0, z + deep / 2); z += deep + gap; most = Math.Max(most, x); x = 0; row.Clear(); }
         for (int i = 0; i < names.Count; i++)
@@ -66,7 +66,12 @@ public partial class CitySheet : Node3D
         }
         Close(); float unit = most / 90;
         for (int i = 0; i < names.Count; i++) { var b = CityKit.Get(names[i]).GetAabb(); Add(names[i], spots[i] - new Vector3(b.GetCenter().X, Math.Min(0, b.Position.Y), b.GetCenter().Z)); AddChild(new Label3D { Text = names[i], PixelSize = unit * .022f, FontSize = 64, OutlineSize = 16, Position = spots[i] + new Vector3(0, unit * .4f, size[i].Z / 2 + unit * 1.6f), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true }); }
-        float far = Math.Max(most * .86f, z * 1.25f) + size.Max(s => s.Y) * .7f; Eye(new(0, size.Max(s => s.Y) * .22f, z * .5f), far, 0, 38);
+        // the nearest place from which the camera sees every corner of every model
+        var turn = Basis.FromEuler(new(-Mathf.DegToRad(32), 0, 0)); var back = turn.Inverse(); float up = Mathf.Tan(Mathf.DegToRad(20)), side = up * 16 / 9, l = 1e9f, r = -1e9f, t = 1e9f, o = -1e9f; var corners = new List<Vector3>();
+        for (int i = 0; i < names.Count; i++) for (int k = 0; k < 8; k++) corners.Add(back * (spots[i] + new Vector3((k & 1) - .5f, k >> 1 & 1, (k >> 2) - .5f) * size[i] + new Vector3(0, 0, (k >> 2) * unit * 3)));
+        foreach (var c in corners) { l = Math.Min(l, c.X); r = Math.Max(r, c.X); t = Math.Min(t, c.Y); o = Math.Max(o, c.Y); }
+        var mid = new Vector3((l + r) / 2, (t + o) / 2, 0); float away = 0; for (int k = 0; k < 4; k++) { away = corners.Max(c => c.Z + Math.Max(Math.Abs(c.X - mid.X) / side, Math.Abs(c.Y - mid.Y) / up)); float lo = corners.Min(c => (c.Y - mid.Y) / (away - c.Z)), hi = corners.Max(c => (c.Y - mid.Y) / (away - c.Z)); mid.Y += (lo + hi) / 2 * away * .8f; }
+        var cam = new Camera3D { Fov = 40, Far = 6000, Near = .2f, Transform = new(turn, turn * new Vector3(mid.X, mid.Y, away * 1.03f)) }; AddChild(cam); cam.MakeCurrent();
     }
 
     // ---------------------------------------------------------------- a small quarter, only to see the models together
@@ -76,7 +81,7 @@ public partial class CitySheet : Node3D
     {
         Ground(4000, kind == "low" ? "3a3632" : "8a8478"); var spots = new Dictionary<string, List<Transform3D>>(); void Put(string n, float x, float z, float turn = 0, float y = 0) { if (!spots.TryGetValue(n, out var l)) spots[n] = l = []; l.Add(At(x, y, z, turn)); }
         string[] big = kind switch { "high" => ["palace_a", "spire_a", "palace_b", "spire_c", "villa_c", "dome", "spire_d", "garden_terrace", "spire_b"], "mid" => ["tower_a", "block_a", "tower_b", "block_c", "tower_c", "block_f", "tower_d", "block_b", "tower_e", "block_d", "tower_f", "block_e", "market_hall"], _ => ["tenement_a", "tenement_c", "workshop_a", "tenement_b", "stacks", "tenement_d", "workshop_b", "water_tank", "workshop_c"] };
-        float step = kind == "high" ? 110 : kind == "mid" ? 62 : 44; int n = kind == "high" ? 4 : 7, k = 0;
+        float step = kind == "high" ? 110 : kind == "mid" ? 62 : 44; int n = kind == "high" ? 2 : 4, k = 0;
         for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++)
         {
             if (i == 0 && j == 0) { Put(kind == "low" ? "lamp" : "plaza", 0, 0); if (kind == "high") Put("statue", 0, -34); continue; }
@@ -94,11 +99,11 @@ public partial class CitySheet : Node3D
         string[] dress = kind switch { "high" => ["Gold", "Silver", "Copper", "White", "Pink", "Gold"], "mid" => ["Copper", "Silver", "White", "Orange", "Violet", "Blue", "Brown"], _ => ["Red", "Orange", "Brown", "Red", "Gray"] }; string[] build = kind == "high" ? ["noble", "person_b", "person_a", "person_c"] : ["person_a", "person_b", "person_c"];
         foreach (var b in build)
         {
-            var at = new List<Transform3D>(); int people = 9000 / build.Length;
+            var at = new List<Transform3D>(); int people = 3000 / build.Length;
             for (int i = 0; i < people; i++) { if (i % 6 == 0) at.Add(At(dice.NextSingle() * 44 - 22, kind == "low" ? 0 : .3f, dice.NextSingle() * 44 - 22, dice.Next(360))); else { float line = (dice.Next(-n, n) + .5f) * step + (dice.Next(2) * 2 - 1) * (4.5f + dice.NextSingle() * 3), along = (dice.NextSingle() * 2 - 1) * n * step; at.Add(dice.Next(2) == 0 ? At(line, 0, along, dice.Next(2) * 180) : At(along, 0, line, dice.Next(2) * 180 + 90)); } }
             AddChild(CityKit.Many(CityKit.Get(b), at, i => CityKit.Walk(dice.NextSingle(), i % 6 == 0 ? (i % 12 == 0 ? 0 : 9) : 60, i % 12 == 0 ? 0 : 1 + dice.NextSingle() * .6f), i => CityKit.Clothes(dress[dice.Next(dress.Length)], i), 70));
         }
-        foreach (var (car, count) in new[] { ("hover_car", 260), ("hauler", kind == "low" ? 90 : 20), ("shuttle", 8), ("patrol_craft", 8) })
+        foreach (var (car, count) in new[] { ("hover_car", 90), ("hauler", kind == "low" ? 40 : 10), ("shuttle", 8), ("patrol_craft", 8) })
         {
             var at = new List<Transform3D>(); bool air = car is "shuttle" or "patrol_craft"; float len = n * step * 2;
             for (int i = 0; i < count; i++) { float line = (dice.Next(-n, n) + .5f) * step; int s = dice.Next(2) * 2 - 1; at.Add(dice.Next(2) == 0 ? At(line + s * 1.9f, air ? 60 + dice.Next(90) : .3f, -s * len / 2, s > 0 ? 0 : 180) : At(s * len / 2, air ? 60 + dice.Next(90) : .3f, line + s * 1.9f, s > 0 ? -90 : 90)); }

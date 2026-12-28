@@ -3,78 +3,84 @@
   {
    "name": "spire_a",
    "size": [
-    42.3,
+    51.1,
     175.0,
-    42.3
+    51.1
    ],
-   "tris": 2850,
+   "tris": 2866,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "spire_a_far",
    "size": [
-    42.3,
+    51.1,
     175.0,
-    42.3
+    51.1
    ],
-   "tris": 271,
+   "tris": 287,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": false
   },
   {
    "name": "spire_b",
    "size": [
-    51.2,
+    52.0,
     196.5,
-    37.2
+    38.0
    ],
-   "tris": 960,
+   "tris": 976,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "spire_b_far",
    "size": [
-    51.2,
+    52.0,
     196.5,
-    37.2
+    38.0
    ],
-   "tris": 293,
+   "tris": 309,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "spire_c",
    "size": [
-    48.0,
+    48.1,
     155.6,
-    48.0
+    48.1
    ],
-   "tris": 5010,
+   "tris": 5058,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "spire_c_far",
    "size": [
-    48.0,
+    48.1,
     155.6,
-    48.0
+    48.1
    ],
-   "tris": 731,
+   "tris": 779,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -85,9 +91,10 @@
     184.0,
     33.2
    ],
-   "tris": 602,
+   "tris": 610,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -98,9 +105,10 @@
     184.0,
     33.2
    ],
-   "tris": 386,
+   "tris": 394,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -111,10 +119,11 @@
     49.5,
     57.8
    ],
-   "tris": 4960,
+   "tris": 4968,
    "mats": [
     "wall",
-    "flag"
+    "flag",
+    "glow"
    ],
    "owner": true
   },
@@ -125,38 +134,41 @@
     49.5,
     57.8
    ],
-   "tris": 783,
+   "tris": 791,
    "mats": [
     "wall",
-    "flag"
+    "flag",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "palace_b",
    "size": [
-    70.8,
+    72.0,
     40.0,
-    75.4
+    76.0
    ],
-   "tris": 5506,
+   "tris": 5528,
    "mats": [
     "wall",
-    "glass"
+    "glass",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "palace_b_far",
    "size": [
-    70.8,
+    72.0,
     40.0,
-    75.4
+    76.0
    ],
-   "tris": 1937,
+   "tris": 1959,
    "mats": [
     "wall",
-    "glass"
+    "glass",
+    "glow"
    ],
    "owner": true
   },
@@ -165,12 +177,13 @@
    "size": [
     28.0,
     14.0,
-    24.0
+    24.8
    ],
-   "tris": 572,
+   "tris": 586,
    "mats": [
     "wall",
-    "glass"
+    "glass",
+    "glow"
    ],
    "owner": true
   },
@@ -179,12 +192,13 @@
    "size": [
     28.0,
     14.0,
-    24.0
+    24.8
    ],
-   "tris": 256,
+   "tris": 270,
    "mats": [
     "wall",
-    "glass"
+    "glass",
+    "glow"
    ],
    "owner": true
   },
@@ -193,12 +207,13 @@
    "size": [
     30.0,
     11.2,
-    22.0
+    26.7
    ],
-   "tris": 186,
+   "tris": 200,
    "mats": [
     "wall",
-    "glass"
+    "glass",
+    "glow"
    ],
    "owner": true
   },
@@ -207,12 +222,13 @@
    "size": [
     30.0,
     11.2,
-    22.0
+    26.7
    ],
-   "tris": 127,
+   "tris": 141,
    "mats": [
     "wall",
-    "glass"
+    "glass",
+    "glow"
    ],
    "owner": true
   },
@@ -223,9 +239,10 @@
     17.6,
     34.0
    ],
-   "tris": 2790,
+   "tris": 2822,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -236,9 +253,10 @@
     17.4,
     33.1
    ],
-   "tris": 478,
+   "tris": 510,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -249,9 +267,10 @@
     60.0,
     68.0
    ],
-   "tris": 7122,
+   "tris": 7170,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -262,9 +281,10 @@
     60.0,
     68.0
    ],
-   "tris": 1326,
+   "tris": 1374,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -297,13 +317,14 @@
   {
    "name": "statue",
    "size": [
-    9.0,
+    16.0,
     21.2,
-    9.0
+    15.6
    ],
-   "tris": 658,
+   "tris": 672,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -312,12 +333,13 @@
    "size": [
     48.8,
     15.4,
-    45.4
+    45.8
    ],
-   "tris": 1738,
+   "tris": 1766,
    "mats": [
     "wall",
-    "glass"
+    "glass",
+    "glow"
    ],
    "owner": true
   },
@@ -326,12 +348,13 @@
    "size": [
     48.0,
     15.4,
-    45.0
+    45.8
    ],
-   "tris": 724,
+   "tris": 752,
    "mats": [
     "wall",
-    "glass"
+    "glass",
+    "glow"
    ],
    "owner": true
   },
@@ -342,10 +365,11 @@
     329.5,
     300.0
    ],
-   "tris": 18736,
+   "tris": 19864,
    "mats": [
     "wall",
-    "flag"
+    "flag",
+    "glow"
    ],
    "owner": true
   },
@@ -356,10 +380,11 @@
     329.5,
     300.0
    ],
-   "tris": 2873,
+   "tris": 3521,
    "mats": [
     "wall",
-    "flag"
+    "flag",
+    "glow"
    ],
    "owner": true
   }
@@ -368,338 +393,364 @@
   {
    "name": "tower_a",
    "size": [
-    29.6,
+    38.0,
     117.3,
-    29.6
+    38.0
    ],
-   "tris": 740,
+   "tris": 1680,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "tower_a_far",
    "size": [
-    28.0,
+    38.0,
     117.3,
-    28.0
+    38.0
    ],
-   "tris": 150,
+   "tris": 190,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "tower_b",
    "size": [
-    45.3,
+    54.4,
     92.0,
-    17.2
+    26.0
    ],
-   "tris": 694,
+   "tris": 1618,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "tower_b_far",
    "size": [
-    44.1,
+    54.4,
     92.0,
-    17.2
+    26.0
    ],
-   "tris": 126,
+   "tris": 196,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "tower_c",
    "size": [
-    33.4,
+    42.0,
     124.4,
-    33.4
+    42.0
    ],
-   "tris": 490,
+   "tris": 750,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "tower_c_far",
    "size": [
-    33.4,
+    42.0,
     124.4,
-    33.4
+    42.0
    ],
-   "tris": 294,
+   "tris": 350,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "tower_d",
    "size": [
-    34.0,
+    44.1,
     138.0,
-    34.0
+    44.1
    ],
-   "tris": 572,
+   "tris": 1520,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "tower_d_far",
    "size": [
-    34.0,
+    44.1,
     138.0,
-    32.3
+    44.1
    ],
-   "tris": 213,
+   "tris": 297,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "tower_e",
    "size": [
-    45.6,
+    54.0,
     108.6,
-    23.6
+    32.0
    ],
-   "tris": 530,
+   "tris": 1776,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "tower_e_far",
    "size": [
-    44.0,
+    54.0,
     101.4,
-    22.0
+    32.0
    ],
-   "tris": 190,
+   "tris": 248,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "tower_f",
    "size": [
-    24.0,
+    34.0,
     121.4,
-    24.0
+    34.0
    ],
-   "tris": 960,
+   "tris": 1420,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "tower_f_far",
    "size": [
-    24.0,
+    34.0,
     116.2,
-    24.0
+    34.0
    ],
-   "tris": 312,
+   "tris": 352,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "block_a",
    "size": [
-    37.2,
+    46.0,
     36.1,
-    37.2
+    46.0
    ],
-   "tris": 404,
+   "tris": 1788,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "block_a_far",
    "size": [
-    36.0,
+    46.0,
     28.6,
-    36.0
+    46.0
    ],
-   "tris": 86,
+   "tris": 118,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "block_b",
    "size": [
-    33.0,
+    42.0,
     32.1,
-    21.9
+    30.0
    ],
-   "tris": 334,
+   "tris": 716,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "block_b_far",
    "size": [
-    32.0,
+    42.0,
     32.1,
-    20.0
+    30.0
    ],
-   "tris": 72,
+   "tris": 104,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "block_c",
    "size": [
-    30.0,
+    40.0,
     40.7,
-    28.0
+    38.0
    ],
-   "tris": 550,
+   "tris": 606,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "block_c_far",
    "size": [
-    30.0,
+    40.0,
     37.2,
-    28.0
+    38.0
    ],
-   "tris": 85,
+   "tris": 117,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "block_d",
    "size": [
-    25.0,
+    34.0,
     41.0,
-    25.0
+    34.0
    ],
-   "tris": 252,
+   "tris": 656,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "block_d_far",
    "size": [
-    24.6,
+    34.0,
     40.2,
-    24.4
+    34.0
    ],
-   "tris": 70,
+   "tris": 102,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "block_e",
    "size": [
-    36.5,
+    46.0,
     31.6,
-    15.7
+    24.0
    ],
-   "tris": 312,
+   "tris": 584,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "block_e_far",
    "size": [
-    36.5,
+    46.0,
     31.6,
-    15.7
+    24.0
    ],
-   "tris": 184,
+   "tris": 192,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "block_f",
    "size": [
-    37.5,
+    46.0,
     32.3,
-    23.4
+    34.0
    ],
-   "tris": 626,
+   "tris": 648,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "block_f_far",
    "size": [
-    35.6,
+    46.0,
     32.3,
-    22.2
+    34.0
    ],
-   "tris": 288,
+   "tris": 310,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "market_hall",
    "size": [
-    52.0,
+    66.0,
     20.2,
-    26.0
+    40.0
    ],
-   "tris": 2294,
+   "tris": 2362,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "market_hall_far",
    "size": [
-    52.0,
+    66.0,
     20.2,
-    26.0
+    40.0
    ],
-   "tris": 896,
+   "tris": 964,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -746,14 +797,15 @@
   {
    "name": "plaza",
    "size": [
-    48.0,
+    59.5,
     7.6,
-    48.0
+    59.5
    ],
-   "tris": 1164,
+   "tris": 1220,
    "mats": [
     "wall",
-    "glass"
+    "glass",
+    "glow"
    ],
    "owner": true
   },
@@ -801,104 +853,112 @@
   {
    "name": "tenement_a",
    "size": [
-    24.7,
-    44.1,
-    18.5
+    34.0,
+    45.0,
+    26.0
    ],
-   "tris": 1100,
+   "tris": 1180,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "tenement_a_far",
    "size": [
-    24.7,
+    34.0,
     44.1,
-    16.7
+    26.0
    ],
-   "tris": 128,
+   "tris": 178,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": false
   },
   {
    "name": "tenement_b",
    "size": [
-    25.5,
+    35.0,
     44.2,
-    15.2
+    24.0
    ],
-   "tris": 964,
+   "tris": 1030,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "tenement_b_far",
    "size": [
-    25.5,
+    35.0,
     44.2,
-    14.3
+    24.0
    ],
-   "tris": 132,
+   "tris": 182,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "tenement_c",
    "size": [
-    34.8,
+    44.0,
     34.6,
-    13.2
+    22.0
    ],
-   "tris": 522,
+   "tris": 592,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": false
   },
   {
    "name": "tenement_c_far",
    "size": [
-    34.8,
+    44.0,
     34.6,
-    13.1
+    22.0
    ],
-   "tris": 162,
+   "tris": 212,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": false
   },
   {
    "name": "tenement_d",
    "size": [
-    21.3,
+    27.0,
     36.3,
-    11.6
+    19.0
    ],
-   "tris": 506,
+   "tris": 542,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "tenement_d_far",
    "size": [
-    21.1,
+    27.0,
     36.3,
-    11.6
+    19.0
    ],
-   "tris": 398,
+   "tris": 434,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -931,26 +991,28 @@
   {
    "name": "workshop_a",
    "size": [
-    30.0,
+    40.0,
     15.2,
-    18.7
+    28.0
    ],
-   "tris": 146,
+   "tris": 154,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "workshop_a_far",
    "size": [
-    30.0,
+    40.0,
     15.2,
-    18.7
+    28.0
    ],
-   "tris": 125,
+   "tris": 133,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -959,11 +1021,12 @@
    "size": [
     32.5,
     26.0,
-    26.9
+    41.2
    ],
-   "tris": 246,
+   "tris": 260,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -972,37 +1035,40 @@
    "size": [
     32.5,
     26.0,
-    26.9
+    41.2
    ],
-   "tris": 156,
+   "tris": 170,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "workshop_c",
    "size": [
-    26.0,
+    28.0,
     18.8,
-    22.0
+    23.8
    ],
-   "tris": 862,
+   "tris": 890,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": false
   },
   {
    "name": "workshop_c_far",
    "size": [
-    26.0,
+    28.0,
     18.8,
-    22.0
+    23.8
    ],
-   "tris": 190,
+   "tris": 218,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": false
   },
@@ -1048,13 +1114,14 @@
   {
    "name": "lamp",
    "size": [
-    1.0,
+    17.0,
     7.1,
-    2.4
+    16.6
    ],
-   "tris": 102,
+   "tris": 116,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": false
   }
@@ -1063,130 +1130,140 @@
   {
    "name": "headframe",
    "size": [
-    14.8,
+    32.0,
     47.9,
-    54.2
+    66.5
    ],
-   "tris": 3614,
+   "tris": 3642,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "headframe_far",
    "size": [
-    14.8,
+    32.0,
     47.9,
-    54.2
+    66.5
    ],
-   "tris": 678,
+   "tris": 706,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "drill_rig",
    "size": [
-    21.9,
+    32.0,
     38.0,
-    21.9
+    31.2
    ],
-   "tris": 2210,
+   "tris": 2224,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "drill_rig_far",
    "size": [
-    21.9,
+    32.0,
     38.0,
-    21.9
+    31.2
    ],
-   "tris": 590,
+   "tris": 604,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "refinery",
    "size": [
-    46.0,
+    63.0,
     51.0,
-    34.0
+    50.0
    ],
-   "tris": 3207,
+   "tris": 3229,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "refinery_far",
    "size": [
-    46.0,
+    63.0,
     51.0,
-    34.0
+    50.0
    ],
-   "tris": 825,
+   "tris": 847,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "helium_tank",
    "size": [
-    18.6,
+    28.0,
     20.6,
-    18.6
+    27.3
    ],
-   "tris": 1040,
+   "tris": 1054,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "helium_tank_far",
    "size": [
-    18.6,
+    28.0,
     20.6,
-    18.6
+    27.3
    ],
-   "tris": 481,
+   "tris": 495,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "conveyor",
    "size": [
-    5.1,
+    16.0,
     17.1,
-    36.1
+    42.8
    ],
-   "tris": 806,
+   "tris": 820,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "conveyor_far",
    "size": [
-    5.1,
+    16.0,
     17.1,
-    36.1
+    42.8
    ],
-   "tris": 214,
+   "tris": 228,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -1195,11 +1272,12 @@
    "size": [
     66.1,
     29.1,
-    53.8
+    60.2
    ],
-   "tris": 350,
+   "tris": 364,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -1208,11 +1286,12 @@
    "size": [
     66.1,
     29.1,
-    53.8
+    60.2
    ],
-   "tris": 286,
+   "tris": 300,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -1249,11 +1328,12 @@
    "size": [
     24.6,
     18.6,
-    10.7
+    21.8
    ],
-   "tris": 210,
+   "tris": 238,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -1262,39 +1342,42 @@
    "size": [
     24.6,
     18.6,
-    10.7
+    21.8
    ],
-   "tris": 162,
+   "tris": 190,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "fort_gate",
    "size": [
-    40.0,
+    56.0,
     32.0,
-    18.0
+    34.0
    ],
-   "tris": 542,
+   "tris": 550,
    "mats": [
     "wall",
-    "flag"
+    "flag",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "fort_gate_far",
    "size": [
-    40.0,
+    56.0,
     32.0,
-    18.0
+    34.0
    ],
-   "tris": 274,
+   "tris": 282,
    "mats": [
     "wall",
-    "flag"
+    "flag",
+    "glow"
    ],
    "owner": true
   },
@@ -1327,54 +1410,58 @@
   {
    "name": "barracks",
    "size": [
-    32.6,
+    42.0,
     21.4,
-    25.9
+    36.0
    ],
-   "tris": 450,
+   "tris": 458,
    "mats": [
     "wall",
-    "flag"
+    "flag",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "barracks_far",
    "size": [
-    32.6,
+    42.0,
     21.4,
-    25.9
+    36.0
    ],
-   "tris": 290,
+   "tris": 298,
    "mats": [
     "wall",
-    "flag"
+    "flag",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "shield_generator",
    "size": [
-    28.0,
+    48.0,
     31.4,
-    28.2
+    46.8
    ],
-   "tris": 962,
+   "tris": 976,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "shield_generator_far",
    "size": [
-    28.0,
+    48.0,
     31.4,
-    28.2
+    46.8
    ],
-   "tris": 491,
+   "tris": 505,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -1383,12 +1470,13 @@
    "size": [
     62.1,
     11.6,
-    40.0
+    48.1
    ],
-   "tris": 762,
+   "tris": 770,
    "mats": [
     "wall",
-    "flag"
+    "flag",
+    "glow"
    ],
    "owner": true
   },
@@ -1503,13 +1591,14 @@
   {
    "name": "pier",
    "size": [
-    7.1,
+    10.0,
     10.1,
-    30.0
+    35.7
    ],
-   "tris": 372,
+   "tris": 414,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -1544,11 +1633,12 @@
    "size": [
     65.6,
     74.0,
-    63.1
+    69.7
    ],
-   "tris": 942,
+   "tris": 956,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -1557,91 +1647,98 @@
    "size": [
     64.7,
     74.0,
-    63.5
+    70.1
    ],
-   "tris": 574,
+   "tris": 588,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "space_elevator_base",
    "size": [
-    92.0,
+    116.1,
     400.0,
-    92.0
+    116.1
    ],
-   "tris": 1682,
+   "tris": 1802,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "space_elevator_base_far",
    "size": [
-    92.0,
+    116.1,
     400.0,
-    90.6
+    116.1
    ],
-   "tris": 847,
+   "tris": 967,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "greenhouse",
    "size": [
-    30.3,
+    40.0,
     6.2,
-    12.1
+    22.0
    ],
-   "tris": 894,
+   "tris": 902,
    "mats": [
     "wall",
-    "glass"
+    "glass",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "greenhouse_far",
    "size": [
-    30.3,
+    40.0,
     6.2,
-    12.1
+    22.0
    ],
-   "tris": 224,
+   "tris": 232,
    "mats": [
     "wall",
-    "glass"
+    "glass",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "dock_crane",
    "size": [
-    14.4,
+    36.0,
     44.9,
     49.4
    ],
-   "tris": 1924,
+   "tris": 1938,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
   {
    "name": "dock_crane_far",
    "size": [
-    14.4,
+    36.0,
     44.9,
     49.4
    ],
-   "tris": 380,
+   "tris": 394,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -1676,11 +1773,12 @@
    "size": [
     46.0,
     27.7,
-    21.5
+    31.1
    ],
-   "tris": 794,
+   "tris": 808,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -1689,11 +1787,12 @@
    "size": [
     46.0,
     27.7,
-    21.5
+    31.1
    ],
-   "tris": 482,
+   "tris": 496,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   },
@@ -1715,11 +1814,12 @@
    "size": [
     28.8,
     12.0,
-    12.3
+    21.9
    ],
-   "tris": 156,
+   "tris": 170,
    "mats": [
-    "wall"
+    "wall",
+    "glow"
    ],
    "owner": true
   }

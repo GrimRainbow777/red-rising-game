@@ -1,6 +1,7 @@
 """Traffic. Every vehicle drives to the front; hovering ones have their underside at 0."""
 import math
 
+from layers import INDEX
 from kit import TAU, cut, far, grow, ngon, rect
 
 
@@ -112,4 +113,14 @@ def patrol_craft(m):
     m.lights([(3.5, .6, 2.3)], .16, "lampcool")
 
 
+def panes(make):
+    """Windows of vehicles are clear: every point takes the middle of one pane, without the bars between them."""
+    def build(m):
+        make(m)
+        i = INDEX["curtain"]
+        m.faces = [(f[0], [(.0625 + .02 * (u % 1 - .5), .15 + .03 * (v % 1)) for u, v in f[1]], *f[2:]) if f[2] == i else f for f in m.faces]
+    return far(build)
+
+
 MODELS = dict(hover_car=hover_car, hauler=hauler, tram=tram, shuttle=shuttle, patrol_craft=patrol_craft)
+MODELS = {name: panes(make) for name, make in MODELS.items()}

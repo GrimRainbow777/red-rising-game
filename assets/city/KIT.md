@@ -7,7 +7,7 @@ This file is written by `tools/city/build.py`: change `tools/city/KIT.head.md` i
 - `CityKit.Get("tower_a")` gives a `Mesh` with its materials, `CityKit.Far("tower_a")` the simple version for far away (or the same mesh when there is none). `CityKit.Load()` may run on another thread first.
 - `CityKit.Many(mesh, transforms, custom, color, reach)` makes a `MultiMeshInstance3D`. Give walkers and traffic a `reach` as long as their way, or they vanish at the edge of the picture. Split large cities into chunks of 200 to 400 m, so that culling and the automatic levels of detail work.
 - One unit is one meter, the origin is on the ground in the middle, +Y is up, the front looks to +Z. Vehicles and people move to +Z.
-- `CityKit.Owner(color, emblem)`, `CityKit.Night(0..1, share of lit windows)`, `CityKit.Wind(0..3)`, `CityKit.Rooms(bool)` (rooms behind near windows, off for Low) set all materials at once.
+- `CityKit.Owner(color, emblem)`, `CityKit.Night(0..1, share of lit windows)`, `CityKit.Street(0..3)` (light from lamps and shops), `CityKit.Wind(0..3)`, `CityKit.Rooms(bool)` (rooms behind near windows, off for Low) set all materials at once.
 
 ## Materials (at most one draw call each per model)
 | Surface | What it is |
@@ -16,6 +16,7 @@ This file is written by `tools/city/build.py`: change `tools/city/KIT.head.md` i
 | glass | clear domes and vaults (UV2.y = 0) and still water (UV2.y = 2) |
 | leaf | leaves on cards, moved by the wind |
 | flag | cloth in the color of the owner with the emblem, moved by the wind |
+| glow | light that lamps and shops throw on the ground, by night only. It lies 0.1 m over the origin, so keep the ground around a building at the height of its origin |
 | figure | people; the walk is made in the vertex shader |
 
 Vehicles use `Traffic`, which is the wall material that can also drive along a lane.
@@ -46,78 +47,78 @@ Size is width (x), height (y) and depth (z) in meters.
 ### highborn
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |
-| spire_a | 42.3 x 175 x 42.3 | 2850 | 271 | wall | yes |
-| spire_b | 51.2 x 196.5 x 37.2 | 960 | 293 | wall | yes |
-| spire_c | 48 x 155.6 x 48 | 5010 | 731 | wall | yes |
-| spire_d | 33.2 x 184 x 33.2 | 602 | 386 | wall | yes |
-| palace_a | 93.6 x 49.5 x 57.8 | 4960 | 783 | wall, flag | yes |
-| palace_b | 70.8 x 40 x 75.4 | 5506 | 1937 | wall, glass | yes |
-| villa_a | 28 x 14 x 24 | 572 | 256 | wall, glass | yes |
-| villa_b | 30 x 11.2 x 22 | 186 | 127 | wall, glass | yes |
-| villa_c | 45.2 x 17.6 x 34 | 2790 | 478 | wall | yes |
-| dome | 68 x 60 x 68 | 7122 | 1326 | wall | yes |
+| spire_a | 51.1 x 175 x 51.1 | 2866 | 287 | wall, glow | yes |
+| spire_b | 52 x 196.5 x 38 | 976 | 309 | wall, glow | yes |
+| spire_c | 48.1 x 155.6 x 48.1 | 5058 | 779 | wall, glow | yes |
+| spire_d | 33.2 x 184 x 33.2 | 610 | 394 | wall, glow | yes |
+| palace_a | 93.6 x 49.5 x 57.8 | 4968 | 791 | wall, flag, glow | yes |
+| palace_b | 72 x 40 x 76 | 5528 | 1959 | wall, glass, glow | yes |
+| villa_a | 28 x 14 x 24.8 | 586 | 270 | wall, glass, glow | yes |
+| villa_b | 30 x 11.2 x 26.7 | 200 | 141 | wall, glass, glow | yes |
+| villa_c | 45.2 x 17.6 x 34 | 2822 | 510 | wall, glow | yes |
+| dome | 68 x 60 x 68 | 7170 | 1374 | wall, glow | yes |
 | colonnade | 25 x 10.8 x 7.6 | 1762 | 168 | wall | yes |
-| statue | 9 x 21.2 x 9 | 658 |  | wall | yes |
-| garden_terrace | 48.8 x 15.4 x 45.4 | 1738 | 724 | wall, glass | yes |
-| citadel | 300 x 329.5 x 300 | 18736 | 2873 | wall, flag | yes |
+| statue | 16 x 21.2 x 15.6 | 672 |  | wall, glow | yes |
+| garden_terrace | 48.8 x 15.4 x 45.8 | 1766 | 752 | wall, glass, glow | yes |
+| citadel | 300 x 329.5 x 300 | 19864 | 3521 | wall, flag, glow | yes |
 
 ### midtown
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |
-| tower_a | 29.6 x 117.3 x 29.6 | 740 | 150 | wall | yes |
-| tower_b | 45.3 x 92 x 17.2 | 694 | 126 | wall | yes |
-| tower_c | 33.4 x 124.4 x 33.4 | 490 | 294 | wall | yes |
-| tower_d | 34 x 138 x 34 | 572 | 213 | wall | yes |
-| tower_e | 45.6 x 108.6 x 23.6 | 530 | 190 | wall | yes |
-| tower_f | 24 x 121.4 x 24 | 960 | 312 | wall | yes |
-| block_a | 37.2 x 36.1 x 37.2 | 404 | 86 | wall | yes |
-| block_b | 33 x 32.1 x 21.9 | 334 | 72 | wall | yes |
-| block_c | 30 x 40.7 x 28 | 550 | 85 | wall | yes |
-| block_d | 25 x 41 x 25 | 252 | 70 | wall | yes |
-| block_e | 36.5 x 31.6 x 15.7 | 312 | 184 | wall | yes |
-| block_f | 37.5 x 32.3 x 23.4 | 626 | 288 | wall | yes |
-| market_hall | 52 x 20.2 x 26 | 2294 | 896 | wall | yes |
+| tower_a | 38 x 117.3 x 38 | 1680 | 190 | wall, glow | yes |
+| tower_b | 54.4 x 92 x 26 | 1618 | 196 | wall, glow | yes |
+| tower_c | 42 x 124.4 x 42 | 750 | 350 | wall, glow | yes |
+| tower_d | 44.1 x 138 x 44.1 | 1520 | 297 | wall, glow | yes |
+| tower_e | 54 x 108.6 x 32 | 1776 | 248 | wall, glow | yes |
+| tower_f | 34 x 121.4 x 34 | 1420 | 352 | wall, glow | yes |
+| block_a | 46 x 36.1 x 46 | 1788 | 118 | wall, glow | yes |
+| block_b | 42 x 32.1 x 30 | 716 | 104 | wall, glow | yes |
+| block_c | 40 x 40.7 x 38 | 606 | 117 | wall, glow | yes |
+| block_d | 34 x 41 x 34 | 656 | 102 | wall, glow | yes |
+| block_e | 46 x 31.6 x 24 | 584 | 192 | wall, glow | yes |
+| block_f | 46 x 32.3 x 34 | 648 | 310 | wall, glow | yes |
+| market_hall | 66 x 20.2 x 40 | 2362 | 964 | wall, glow | yes |
 | arcade | 24.8 x 11.9 x 22.8 | 518 |  | wall, glass | yes |
 | bridge | 60 x 20.4 x 12.2 | 1090 | 802 | wall | yes |
-| plaza | 48 x 7.6 x 48 | 1164 |  | wall, glass | yes |
+| plaza | 59.5 x 7.6 x 59.5 | 1220 |  | wall, glass, glow | yes |
 | elevated_track | 24 x 10.3 x 4.4 | 112 | 112 | wall | yes |
 | landing_pad | 22.1 x 11 x 28.1 | 438 |  | wall | yes |
 
 ### lowtown
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |
-| tenement_a | 24.7 x 44.1 x 18.5 | 1100 | 128 | wall | yes |
-| tenement_b | 25.5 x 44.2 x 15.2 | 964 | 132 | wall | yes |
-| tenement_c | 34.8 x 34.6 x 13.2 | 522 | 162 | wall |  |
-| tenement_d | 21.3 x 36.3 x 11.6 | 506 | 398 | wall | yes |
+| tenement_a | 34 x 45 x 26 | 1180 | 178 | wall, glow | yes |
+| tenement_b | 35 x 44.2 x 24 | 1030 | 182 | wall, glow | yes |
+| tenement_c | 44 x 34.6 x 22 | 592 | 212 | wall, glow |  |
+| tenement_d | 27 x 36.3 x 19 | 542 | 434 | wall, glow | yes |
 | stacks | 26 x 60.6 x 16.5 | 976 | 584 | wall | yes |
-| workshop_a | 30 x 15.2 x 18.7 | 146 | 125 | wall | yes |
-| workshop_b | 32.5 x 26 x 26.9 | 246 | 156 | wall | yes |
-| workshop_c | 26 x 18.8 x 22 | 862 | 190 | wall |  |
+| workshop_a | 40 x 15.2 x 28 | 154 | 133 | wall, glow | yes |
+| workshop_b | 32.5 x 26 x 41.2 | 260 | 170 | wall, glow | yes |
+| workshop_c | 28 x 18.8 x 23.8 | 890 | 218 | wall, glow |  |
 | pipes | 24 x 7.7 x 5.6 | 572 |  | wall | yes |
 | water_tank | 10.4 x 24.1 x 10.1 | 344 | 225 | wall | yes |
-| lamp | 1 x 7.1 x 2.4 | 102 |  | wall |  |
+| lamp | 17 x 7.1 x 16.6 | 116 |  | wall, glow |  |
 
 ### mines
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |
-| headframe | 14.8 x 47.9 x 54.2 | 3614 | 678 | wall | yes |
-| drill_rig | 21.9 x 38 x 21.9 | 2210 | 590 | wall | yes |
-| refinery | 46 x 51 x 34 | 3207 | 825 | wall | yes |
-| helium_tank | 18.6 x 20.6 x 18.6 | 1040 | 481 | wall | yes |
-| conveyor | 5.1 x 17.1 x 36.1 | 806 | 214 | wall | yes |
-| tunnel_mouth | 66.1 x 29.1 x 53.8 | 350 | 286 | wall | yes |
+| headframe | 32 x 47.9 x 66.5 | 3642 | 706 | wall, glow | yes |
+| drill_rig | 32 x 38 x 31.2 | 2224 | 604 | wall, glow | yes |
+| refinery | 63 x 51 x 50 | 3229 | 847 | wall, glow | yes |
+| helium_tank | 28 x 20.6 x 27.3 | 1054 | 495 | wall, glow | yes |
+| conveyor | 16 x 17.1 x 42.8 | 820 | 228 | wall, glow | yes |
+| tunnel_mouth | 66.1 x 29.1 x 60.2 | 364 | 300 | wall, glow | yes |
 | slag_heap | 45.5 x 13.5 x 45 | 220 | 45 | wall |  |
 
 ### military
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |
-| fort_wall | 24.6 x 18.6 x 10.7 | 210 | 162 | wall | yes |
-| fort_gate | 40 x 32 x 18 | 542 | 274 | wall, flag | yes |
+| fort_wall | 24.6 x 18.6 x 21.8 | 238 | 190 | wall, glow | yes |
+| fort_gate | 56 x 32 x 34 | 550 | 282 | wall, flag, glow | yes |
 | fort_tower | 18 x 41.4 x 18 | 480 | 253 | wall | yes |
-| barracks | 32.6 x 21.4 x 25.9 | 450 | 290 | wall, flag | yes |
-| shield_generator | 28 x 31.4 x 28.2 | 962 | 491 | wall | yes |
-| parade_ground | 62.1 x 11.6 x 40 | 762 |  | wall, flag | yes |
+| barracks | 42 x 21.4 x 36 | 458 | 298 | wall, flag, glow | yes |
+| shield_generator | 48 x 31.4 x 46.8 | 976 | 505 | wall, glow | yes |
+| parade_ground | 62.1 x 11.6 x 48.1 | 770 |  | wall, flag, glow | yes |
 | gun_tower | 22 x 25.8 x 30.3 | 458 | 279 | wall | yes |
 
 ### worlds
@@ -126,17 +127,17 @@ Size is width (x), height (y) and depth (z) in meters.
 | ice_dome | 74.2 x 29.7 x 74.2 | 3864 | 604 | wall, glass | yes |
 | cliff_house | 54.8 x 57.7 x 41.6 | 1140 | 216 | wall | yes |
 | sea_platform | 50.3 x 55.2 x 54.1 | 1344 | 567 | wall | yes |
-| pier | 7.1 x 10.1 x 30 | 372 |  | wall | yes |
+| pier | 10 x 10.1 x 35.7 | 414 |  | wall, glow | yes |
 | sail_barge | 7 x 22.1 x 26 | 144 |  | wall | yes |
 | ferry | 10 x 14.2 x 34 | 110 |  | wall | yes |
-| volcano_hold | 65.6 x 74 x 63.1 | 942 | 574 | wall | yes |
-| space_elevator_base | 92 x 400 x 92 | 1682 | 847 | wall | yes |
-| greenhouse | 30.3 x 6.2 x 12.1 | 894 | 224 | wall, glass | yes |
-| dock_crane | 14.4 x 44.9 x 49.4 | 1924 | 380 | wall | yes |
+| volcano_hold | 65.6 x 74 x 69.7 | 956 | 588 | wall, glow | yes |
+| space_elevator_base | 116.1 x 400 x 116.1 | 1802 | 967 | wall, glow | yes |
+| greenhouse | 40 x 6.2 x 22 | 902 | 232 | wall, glass, glow | yes |
+| dock_crane | 36 x 44.9 x 49.4 | 1938 | 394 | wall, glow | yes |
 | station_deck | 120 x 5.2 x 40 | 438 | 410 | wall | yes |
-| station_module | 46 x 27.7 x 21.5 | 794 | 482 | wall | yes |
+| station_module | 46 x 27.7 x 31.1 | 808 | 496 | wall, glow | yes |
 | farm_field | 60 x 3.5 x 40 | 90 |  | wall |  |
-| farm_barn | 28.8 x 12 x 12.3 | 156 |  | wall | yes |
+| farm_barn | 28.8 x 12 x 21.9 | 170 |  | wall, glow | yes |
 
 ### nature
 | Name | Size | Triangles | Far | Surfaces | Owner's color |

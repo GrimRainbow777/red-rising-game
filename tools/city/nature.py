@@ -8,13 +8,13 @@ from kit import TAU, far
 def tree(m, h, r, seed, lobes, color=0):
     """A broad tree: a trunk with limbs, and clouds of leaf cards."""
     q = random.Random(seed)
-    m.tube([(0, 0, -.3), (q.uniform(-.2, .2), 0, h * .3), (q.uniform(-.4, .4), q.uniform(-.4, .4), h * .6)], h * .035, 6, "rust", r1=h * .016)
+    m.tube([(0, 0, -.3), (q.uniform(-.2, .2), 0, h * .3), (q.uniform(-.4, .4), q.uniform(-.4, .4), h * .6)], h * .035, 6, "rock", r1=h * .016)
     cards = []
     for i in range(lobes):
         a, d = i * 2.4 + q.uniform(-.4, .4), r * .62 * math.sqrt((i + .3) / lobes)
         c = (d * math.cos(a), d * math.sin(a), h * (.66 + .22 * (1 - d / r)) + q.uniform(-.06, .06) * h)
         if i % 2 == 0:
-            m.tube([(0, 0, h * .38), (c[0] * .6, c[1] * .6, c[2] - r * .15)], h * .014, 4, "rust", r1=h * .006)
+            m.tube([(0, 0, h * .38), (c[0] * .6, c[1] * .6, c[2] - r * .15)], h * .014, 4, "rock", r1=h * .006)
         s = r * q.uniform(.85, 1.1)
         for k in range(3 if not m.far else 2):
             cards.append((c, s, s * .92, q.uniform(0, 180) + k * 60, q.uniform(-25, 25), color + q.randrange(2)))
@@ -40,7 +40,7 @@ def tree_d(m): tree(m, 17, 7.0, 4, 16)
 @far
 def palm(m):
     p = [(0, 0, -.2), (.25, 0, 3), (.8, 0, 6), (1.6, 0, 9)]
-    m.tube(p, .26, 7, "rust", r1=.17)
+    m.tube(p, .26, 7, "rock", r1=.17)
     q = random.Random(9)
     n = 11 if not m.far else 6
     with m.on(mat="leaf", layer="leaf"):
@@ -55,7 +55,7 @@ def palm(m):
 
 @far
 def cypress(m):
-    m.tube([(0, 0, -.2), (0, 0, 2)], .22, 6, "rust")
+    m.tube([(0, 0, -.2), (0, 0, 2)], .22, 6, "rock")
     with m.on(mat="leaf", layer="leaf"):
         for i in range(4 if not m.far else 2):
             with m.at(0, 0, 0, i * 180 / (4 if not m.far else 2)):

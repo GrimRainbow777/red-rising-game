@@ -113,10 +113,10 @@ class Face:
         self.c = self.c * (k[..., None] if isinstance(k, np.ndarray) else k)
         return self
 
-    def glass(self, mask, seed=1, blue=(38, 50, 64)):
-        """Window glass: dark, smooth, and marked in the light channel."""
-        g = tone(*blue) * (1 + .25 * noise(seed, 1, 6)[..., None] * .4)
-        return self.put(mask, g, .09, .55, 1.0)
+    def glass(self, mask, seed=1, blue=(92, 116, 138), metal=.8):
+        """Coated window glass: it mirrors the sky, and it is marked in the light channel."""
+        g = tone(*blue) * (1 + .10 * noise(seed, 1, 6)[..., None])
+        return self.put(mask, g, .10, metal, 1.0)
 
 
 GOLD = (214, 168, 84)
@@ -199,7 +199,7 @@ def palace():
 def curtain():
     f = Face(tone(34, 44, 56), .08, .7)
     c, r, u, v = cells(8, 4)
-    f.glass(np.ones((N, N)), 41, (40, 54, 70))
+    f.glass(np.ones((N, N)), 41, (104, 134, 158))
     f.shade(pick(3, c, r, .82, 1.15))
     span = box(u, v, -1, 2, -1, .20)
     f.put(span, (58, 60, 64), .3, .7, 0.0)
@@ -315,7 +315,7 @@ def slum():
     edge = box(u, v, w0 - .035, w1 + .035, v0 - .04, v1 + .04)
     f.put(edge, (84, 80, 76), .6, .4)
     f.h += edge * .010 - win * .03
-    f.glass(win, 112, (34, 36, 38))
+    f.glass(win, 112, (58, 62, 64), .6)
     f.put(box(np.abs(u - (w0 + w1) / 2), v, -1, .014, v0, v1), (60, 58, 56), .7, .4, 0)
     board = win * (pc > .86)
     f.put(board, tone(96, 72, 50) * (1 + .1 * noise(113, 2, 100, .3, .2, 4))[..., None], .9, 0, 0)
@@ -347,7 +347,7 @@ def patch():
     win = box(u, v, .24, .68, .36, .76) * has
     f.put(box(u, v, .20, .72, .31, .81) * has, (66, 64, 62), .6, .6)
     f.h += box(u, v, .20, .72, .31, .81) * has * .012 - win * .028
-    f.glass(win, 122, (32, 34, 36))
+    f.glass(win, 122, (54, 58, 60), .6)
     f.put(box(np.abs(u - .46), v, -1, .014, .36, .76) * has, (52, 50, 48), .7, .4, 0)
     f.shade(np.clip(1 + (f.h - blur(f.h, .012)) * 12, .45, 1.06))
     return dirt(f, 123, .8, (46, 34, 26))
@@ -388,7 +388,7 @@ def shops():
     f.h += pier * .03
     win = box(u, v, .07, .68, .10, .70)
     door = box(u, v, .73, .92, .02, .70)
-    f.glass(np.maximum(win, door), 152, (46, 44, 42))
+    f.glass(np.maximum(win, door), 152, (64, 62, 58), .5)
     f.put(box(np.abs((u * 6.5) % 1 - .5), v, -1, .028, .08, .70), (54, 50, 46), .5, .6, 0)
     # goods behind the glass
     goods = step(noise(153, 14, 60, .4), .4, 1.0) * box(u, v, .08, .67, .11, .36)

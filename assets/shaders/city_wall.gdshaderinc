@@ -11,6 +11,7 @@ uniform float night : hint_range(0, 1) = 0.;    // 0 day, 1 night: windows and l
 uniform float lit : hint_range(0, 1) = .42;     // share of the windows with light
 uniform float glow = 2.2;                       // strength of lamps and windows
 uniform float rooms : hint_range(0, 1) = 1.;    // 1 shows rooms behind lit windows that are near
+uniform float street : hint_range(0, 3) = 1.;    // light from the street on the lower floors
 uniform float grime : hint_range(0, 2) = 1.;
 uniform float wet : hint_range(0, 1) = 0.;
 
@@ -21,11 +22,15 @@ const vec2 CELLS[32] = {
 	vec2(0.), vec2(0.), vec2(0.), vec2(0.), vec2(0.), vec2(0.), vec2(0.), vec2(0.),
 	vec2(0.), vec2(0.), vec2(0.), vec2(0.), vec2(0.), vec2(0.), vec2(0.), vec2(0.) };
 
+// plaster and stone of the common houses come in these tones
+const vec3 PLASTER[6] = { vec3(1.), vec3(1.06, .96, .82), vec3(1.04, .86, .72), vec3(.88, .94, 1.), vec3(1.05, 1.02, .94), vec3(.86, .82, .78) };
+
 varying flat float layer;
 varying flat float seed;
 varying flat vec4 inst;
 varying vec3 world;
 varying vec3 up_side;
+varying flat float base;
 
 #ifdef TRAFFIC
 const vec3 PAINT[8] = { vec3(.82, .80, .76), vec3(.10, .11, .13), vec3(.40, .06, .05), vec3(.07, .13, .24), vec3(.42, .40, .36), vec3(.60, .42, .14), vec3(.10, .20, .16), vec3(.28, .30, .33) };
@@ -43,6 +48,7 @@ void vertex() {
 	}
 	VERTEX.y += sin(TIME * 1.7 + seed * 40.) * .06;
 #endif
+	base = MODEL_MATRIX[3].y;
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	up_side = (MODEL_MATRIX * vec4(NORMAL, 0.)).xyz;
 }
@@ -78,6 +84,7 @@ void fragment() {
 
 	vec3 col = c.rgb;
 	col *= mix(vec3(1.), mix(vec3(.93, .95, 1.), vec3(1.05, 1., .93), seed), 1. - c.a * .7) * (.94 + .12 * hash1(seed * 91.));
+	if (li == 5 || li == 6 || li == 11 || li == 12) col *= mix(PLASTER[int(seed * 5.99)], vec3(1.), d.a);
 	col *= .86 + .28 * m.r;
 	float dirt = clamp(COLOR.g * grime * (.25 + 1.2 * smoothstep(.42, .72, mix(s.g, m.r, flat_top))), 0., 1.);
 	col = mix(col, col * vec3(.42, .36, .30), dirt * .8);
@@ -90,7 +97,7 @@ void fragment() {
 #else
 	if (inst.r + inst.g + inst.b > 0.) col *= inst.rgb;
 #endif
-	col = mix(col, mine * (.55 + .55 * dot(c.rgb, vec3(.333))), COLOR.a);
+	col = mix(col, mine * (.25 + .55 * dot(c.rgb, vec3(.333))), COLOR.a);
 
 	vec3 light = vec3(0.);
 	if (cells.x > 0. && d.a > .02) {
@@ -102,8 +109,8 @@ void fragment() {
 		float on = mix(step(h, share), share, far);
 		float dim = mix(.35 + .65 * h2, .62, far);
 		vec3 tone = mix(lamp_tone(fract(h * 17. + seed)), vec3(1., .78, .50), far);
-		float blind = step(.80, h2) * (1. - far) * d.a;
-		col = mix(col, vec3(.52, .49, .44), blind * .6);
+		float blind = step(.88, h2) * (1. - far) * d.a;
+		col = mix(col, vec3(.40, .38, .34), blind * .55);
 		rough = mix(rough, .35, blind * .6); metal *= 1. - blind * .7;
 		vec3 inside = vec3(.62);
 		if (rooms > .5 && !shop && VERTEX.z > -170. && night > .02) {
@@ -112,11 +119,13 @@ void fragment() {
 			inside = mix(room(f, local, h), inside, max(far, smoothstep(110., 170., -VERTEX.z)));
 		}
 		light = tone * inside * on * dim * d.a * night * (1. - blind * .45);
-		if (shop) light = c.rgb * 1.6 * d.a * max(night, .10) + tone * .5 * d.a * night;
+		if (shop) light = c.rgb * .75 * d.a * max(night, .15) + tone * (.12 + .5 * smoothstep(.85, .2, f.y)) * .35 * d.a * night;
 	} else if (lamp) {
 		float power = li == 24 || li == 30 ? .9 : 1.7;
 		light = c.rgb * d.a * mix(.22, power, night);
 	}
+	// lamps and shops light the lower floors from the street
+	light += col * vec3(1., .66, .38) * street * night * exp(-max(world.y - base, 0.) / 11.) * (.35 + .9 * m.r) * (.55 + .45 * COLOR.r) * .30;
 #ifndef TRAFFIC
 	light *= 1. - inst.a;
 #endif

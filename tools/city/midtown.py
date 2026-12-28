@@ -29,6 +29,16 @@ def tower_a(m):
     m.clutter(12, 12, z, 5)
     m.beam((0, 0, z + 4), (0, 0, z + 18), .4, "steel")
     m.lights([(0, 0, z + 18)], .4, "lampred")
+    m.canopy(9, 0, -14)
+    m.spill(rect(28, 28))
+    for k in range(4 if not m.far else 0):
+        with m.at(0, 0, 0, k * 90):
+            for x in (-9.75, -3.25, 3.25, 9.75):                     # stone piers up to the first step
+                m.box(.9, .7, 45, x, -13.2, 5.2, "ashlar")
+            for x in (-5.2, 5.2):
+                m.box(.8, .6, 30, x, -10.7, 50.2, "ashlar")
+            m.green(14, 1.8, 0, -11.7, 50.3, 5)
+    m.loft([(rect(7.3, 7.3), z + 3.2), (rect(7.3, 7.3), z + 3.7)], "lamp")
 
 
 @far
@@ -45,6 +55,13 @@ def tower_b(m):
     m.clutter(26, 8, 80, 7)
     for z in (30, 55):
         m.ledge(o, z, .5, .8, "steel")
+    m.canopy(10, 6, -8.2)
+    m.spill(grow(o, 1))
+    m.decks(0, 13, -7, 8.75, 19, share=.9)
+    with m.at(0, 0, 0, 180):
+        m.decks(-13, 13, -7, 8.75, 19, every=2)
+    m.green(12, 6, 10, 0, 80.1, 8)
+    m.loft([(rect(5.3, 17.3, -4), 90.2), (rect(5.3, 17.3, -4), 90.9)], "lamp")
 
 
 @far
@@ -63,6 +80,15 @@ def tower_c(m):
     m.clutter(12, 12, 104.6, 5)
     m.beam((3, 3, 104), (3, 3, 124), .35, "steel")
     m.lights([(3, 3, 124)], .4, "lampred")
+    m.canopy(8, 0, -16)
+    m.spill(cross(32, 32, 7))
+    for k in range(4 if not m.far else 0):
+        with m.at(0, 0, 0, k * 90):
+            m.decks(-10.4, -6.6, -6, 8.4, 0)
+            for z in (28, 52, 76):
+                m.box(12.6, .9, 1.1, 0, -15.3, z, "steel", base=True)
+            m.box(1.2, .25, 88, 0, -15.12, 8, "steel")
+    m.loft([(rect(14.3, 14.3), 103.4), (rect(14.3, 14.3), 104.0)], "lampcool")
 
 
 @far
@@ -76,6 +102,11 @@ def tower_d(m):
         m.ledge(sec[i][0], sec[i][1], .5, .9, "steel")
     band(m, sec[-1][0], 113, 5.5, .4)
     m.lathe([(6, 118.5), (5, 121), (1, 122), (.3, 123), (.2, 136), (0, 138)], 8, "steel")
+    m.spill(ngon(17, 20))
+    m.canopy(8, 0, -16.6)
+    m.lathe([(10.6, 112.4), (10.75, 112.7), (10.6, 113)], 8, "lamp", turn=math.radians(60), smooth=False)
+    for i in range(1, k, 1 if not m.far else 99):                       # a thin edge on every turn
+        m.ledge(sec[i][0], sec[i][1] - .15, .22, .3, "steel")
 
 
 @far
@@ -93,6 +124,15 @@ def tower_e(m):
         m.box(12, 6, 4.4, 0, 0, z, "curtain", "roof", fit=True, base=True)
         m.beam((-6, 0, z - 4), (6, 0, z), .5, "steel")
         m.beam((6, 0, z - 4), (-6, 0, z), .5, "steel")
+    m.canopy(12, 0, -11)
+    m.spill(rect(44, 22))
+    m.green(9, 14, 0, 0, 9.3, 9)
+    for s, f in ((-1, 22), (1, 17)):
+        with m.at(s * 13, 0):
+            m.decks(-4, 4, -8.5, 13.25, f, every=1)
+            for x in (-4.6, 4.6):
+                m.box(.5, 1.9, f * 3.75 + 1, x, -9.2, 11, "steel") if not m.far else None
+    m.loft([(cut(15.2, 17.2, 2.5, -13), 100.2), (cut(15.2, 17.2, 2.5, -13), 100.7)], "lamp")
 
 
 @far
@@ -116,6 +156,14 @@ def tower_f(m):
         for s in (-1, 1):
             m.box(3, .3, 40, s * 6, -11.1, z - 42, "paint")
     m.clutter(20, 20, z, 8)
+    m.canopy(8, 0, -12)
+    m.spill(rect(24, 24))
+    m.loft([(rect(22.2, 22.2), z + .5), (rect(22.2, 22.2), z + .9)], "lamp")
+    for i in range(5 if not m.far else 0):                              # frames around the garden floors
+        for k in range(4):
+            with m.at(0, 0, 4.6 + i * 22.95, k * 90):
+                m.box(.7, .5, 18.75, -10.9, -11.1, 0, "steel")
+                m.box(.7, .5, 18.75, 0, -11.1, 0, "steel")
 
 
 def block(m, w, d, floors, layer, roofs, cornice="concrete", shops=True, seed=0):
@@ -149,6 +197,14 @@ def block_a(m):
         with m.at(0, 0, 0, k * 90):
             m.clutter(30, 8, z + 22.5, 3, 0, -12.5, k)
     band(m, rect(35, 35), z + 18.9, .7, .2)
+    m.spill(rect(36, 36))
+    for k in range(4):
+        with m.at(0, 0, 0, k * 90):
+            m.awnings(-17, 17, -18.05, 4.3, 5, .3)
+            m.decks(-16, -9, -17.5, 8.35, 6)
+            m.decks(9, 16, -17.5, 8.35, 6)
+    m.green(12, 12, 0, 0, 0, 8)
+    m.sign(5, 2.2, 0, -18.2, 5.2, 0, 14)
 
 
 @far
@@ -159,6 +215,10 @@ def block_b(m):
     if not m.far:
         for i in range(5):
             m.box(4.4, 1.6, .25, -12 + i * 6, -10.6, 3.4, "cloth")
+    m.spill(rect(32, 20))
+    m.decks(-15, 15, -9.8, 8.35, 5, every=1, share=.8)
+    m.green(10, 12, 8, 0, 27.1, 8)
+    m.sign(2, 9, -15.4, -11.4, 9, 0, 5)
 
 
 @far
@@ -176,6 +236,9 @@ def block_c(m):
                 m.lathe([(.9, z), (1.1, z + .8), (0, z + 2)], 6, "leaf", -11 + k * 5.5, y - d / 2 + 2)
     band(m, rect(29, 9, 0, 9), z - 3, 1.6)
     m.clutter(24, 7, z, 4, 0, 9)
+    m.spill(rect(30, 28))
+    m.awnings(-14, 14, -14.05, 4.3, 5, .3)
+    m.canopy(5, 0, -14)
 
 
 @far
@@ -185,6 +248,10 @@ def block_d(m):
         m.box(.4, 8, 16, 12.1, 0, z - 18, "paint")
         m.box(.4, 8, 16, -12.1, 0, z - 18, "paint")
     m.box(9, .5, 9, 0, -12.2, z - 12, "signs", "steel")
+    m.spill(rect(24, 24))
+    m.canopy(7, 0, -12)
+    for x in (-8, 8):
+        m.decks(x - 3, x + 3, -11.8, 8.35, 8)
 
 
 @far
@@ -201,6 +268,10 @@ def block_e(m):
         m.box(1.2, 1.2, 4, x + 2.6, 3, 5 + h[i], "concrete")
         with m.on(own=1 if i == 2 else 0):
             m.box(7, 1.8, .2, x, -7.6, 3.6, "cloth")
+    m.spill(rect(36, 14))
+    for i in range(4):
+        x = -13.5 + i * 9
+        m.decks(x - 2.4, x + 2.4, -6.8, 8.35, int(h[i] // 3.75) - 1, deep=1.1, share=.8)
 
 
 @far
@@ -217,6 +288,8 @@ def block_f(m):
     band(m, rect(34, 22), 22.6, .9)
     m.clutter(5, 18, 25.75, 3, 13.5, 0)
     m.clutter(5, 18, 25.75, 3, -13.5, 0, 1)
+    m.spill(rect(34, 22), 6)
+    m.sign(8, 2.4, 0, -11.3, 26, 0, 11)
 
 
 @far
@@ -242,6 +315,8 @@ def market_hall(m):
         with m.at(-24 + i * 6, 0, 0, 90):
             m.strip([(x, 0, z) for x, z in p], .5, .4, "steel")
     m.box(48, 2.4, 1.6, 0, 0, 18.6, "vent", "steel")
+    m.spill(rect(52, 26), 7)
+    m.lights([(x, 0, 11) for x in range(-20, 21, 8)], .5)
 
 
 def arcade(m):
@@ -303,6 +378,7 @@ def plaza(m):
                 m.box(4, .9, .5, x, -14, .3, "marble", bevel=.05)
             m.lathe([(.5, .3), (.3, .8), (.14, 1), (.12, 5.4), (.4, 5.6)], 8, "steel", -11, -21)
             m.lathe([(0, 5.5), (.5, 5.9), (0, 6.4)], 8, "lamp", -11, -21)
+            m.pool(9, -11, -21, .36)
             with m.on(own=1):
                 m.box(6, .15, 1, 0, -23.8, .0, "paint")
 

@@ -32,6 +32,8 @@ def headframe(m):
             m.box(7.2, .2, 3, 0, -2.1, 40, "paint")
         m.lights([(s * 4.6, y, 39.6) for s in (-1, 1) for y in (-5, 5)], .4)
         m.lights([(0, 1, 47)], .5, "lampred")
+    m.pool(16, 0, 0)
+    m.pool(12, 0, -30)
 
 
 @far
@@ -62,6 +64,7 @@ def drill_rig(m):
             m.prism(cut(12.2, 12.2, 3), 15, 16.2, "paint")
         m.lights([(0, 0, 37.6)], .45, "lampred")
         m.lights([(5 * math.cos(a), 5 * math.sin(a), 12.8) for a in (.8, 2.4, 3.9, 5.5)], .4)
+    m.pool(16)
 
 
 @far
@@ -91,6 +94,8 @@ def refinery(m):
         m.lathe([(.5, 42), (1.0, 43), (1.0, 43.6)], 8, "rust", 20, -12)
         m.lathe([(.7, 43.6), (1.4, 46), (.6, 49), (0, 51)], 7, "lampred", 20, -12)
         m.lights([(x, -14.2, 7) for x in (-19, -12, -5)], .4)
+    m.spill(rect(46, 34), 8)
+    m.pool(12, 20, -12, .95, 1.2, "lampred")
 
 
 @far
@@ -112,6 +117,7 @@ def helium_tank(m):
     m.tube([(0, 0, 0), (0, 0, 3)], .8, 8, "steel")
     m.tube([(6, -6, 0), (6, -6, 17), (1, -1, 19)], .25, 6, "steel")
     m.lights([(0, 0, 20.2)], .35, "lampcool")
+    m.pool(14, layer="lampcool")
 
 
 @far
@@ -133,6 +139,7 @@ def conveyor(m):
         with m.on(own=1):
             m.box(5.1, .1, 1, 0, -18.05, 1.6, "paint")
         m.lights([(0, -14, 4), (0, 15, 16.4)], .4)
+    m.pool(8, 0, -17)
 
 
 @far
@@ -164,6 +171,7 @@ def tunnel_mouth(m):
                     m.face([a, c, d])
                 a, b = g[i][0], g[i + 1][0]
                 m.quad((a[0], a[1], -1), (b[0], b[1], -1), b, a)
+    m.pool(22, 0, -12, power=1.3)
 
 
 @far

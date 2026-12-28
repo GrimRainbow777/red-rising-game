@@ -111,6 +111,8 @@ def pier(m):
             m.box(.1, 30, .3, s * 3.05, 0, 1.5, "paint")
     for x, y in ((1.6, 5), (-1.7, -4), (1.8, -8)):
         m.box(1.4, 1.2, 1.1, x, y, 2, "corrugated")
+    for y in (-13, 0, 13):
+        m.pool(5, 0, y, 2.06)
 
 
 def hull(m, l, w, h, layer, z=0, n=8):
@@ -183,6 +185,7 @@ def volcano_hold(m):
             with m.on(own=1):
                 m.box(5, .3, 9, 0, -11.9, 32, "paint")
     m.stairs(7, 22, 20, 30, 0, -34, 0, "concrete")
+    m.pool(15, 0, -26, 22.2, 1.3, "lampred")
 
 
 @far
@@ -213,6 +216,8 @@ def space_elevator_base(m):
         with m.at(0, 0, 0, k * 120):
             m.box(14, 14, 15, 0, -34, 5, "strip", "roof", fit=True)
             m.clutter(13, 13, 20, 4, 0, -34, k)
+    m.spill(ngon(24, 24), 12, 9.15, 1.2)
+    m.spill(ngon(46, 36), 12, .15)
 
 
 @far
@@ -238,6 +243,7 @@ def greenhouse(m):
                 m.lathe([(.5, .8), (.9, 1.6), (0, 2.6 + (i % 3) * .3)], 6, "leaf", -13 + i * 3.2, y, i)
     with m.on(own=1):
         m.box(30.1, 12.1, .3, 0, 0, .4, "paint")
+    m.spill(rect(30, 12), 5, layer="lampcool")
 
 
 @far
@@ -265,6 +271,7 @@ def dock_crane(m):
             m.beam((s, -22, 32), (s, -22, 14), .12, "steel")
         m.box(3, 8, 3, 0, -22, 11, "corrugated", base=True)
         m.lights([(0, 3, 44.4), (0, -34, 35)], .4, "lampred")
+    m.pool(18, 0, -6)
 
 
 @far
@@ -308,6 +315,7 @@ def station_module(m):
     m.lights([(6, 0, 27)], .4, "lampred")
     m.box(5, 5, 5, 0, -9.4, 0, "armor", "steel", bevel=.5)
     m.box(2.6, .3, 3, 0, -12, .2, "lampcool")
+    m.pool(9, 0, -13, .1, 1, "lampcool")
 
 
 def farm_field(m):
@@ -331,6 +339,7 @@ def farm_barn(m):
     for x in (12, 17):
         m.lathe([(2.2, 0), (2.2, 10), (1.4, 11.6), (0, 12)], 12, "steel", x, 1)
     m.lights([(0, -5.9, 5.4)], .3)
+    m.pool(8, 0, -8)
 
 
 MODELS = dict(ice_dome=ice_dome, cliff_house=cliff_house, sea_platform=sea_platform, pier=pier, sail_barge=sail_barge, ferry=ferry, volcano_hold=volcano_hold, space_elevator_base=space_elevator_base,

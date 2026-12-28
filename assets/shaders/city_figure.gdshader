@@ -61,9 +61,8 @@ void vertex() {
 }
 
 void fragment() {
-	if (!FRONT_FACING) NORMAL = -NORMAL;
 	ALBEDO = color;
 	METALLIC = metal;
 	ROUGHNESS = mix(.85, .35, metal);
-	EMISSION = color * .05 * night;
+	EMISSION = color * vec3(1., .72, .45) * .14 * night;
 }

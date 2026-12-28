@@ -25,6 +25,8 @@ def fort_wall(m):
     for s in (-1, 1):        # closes the ends
         p = [(s * 12, -5, 0), (s * 12, 5, 0), (s * 12, 3.2, 15.6), (s * 12, -3.2, 15.6)]
         m.quad(*(p if s > 0 else p[::-1]), None, "concrete")
+    for x in (-4, 4):
+        m.pool(8, x, -9)
 
 
 @far
@@ -45,6 +47,7 @@ def fort_gate(m):
     m.box(15, 10, 2, 0, 0, 22, "concrete", "paving", bevel=.3)
     with m.on(own=1):
         m.box(10, .2, 2.4, 0, -4.7, 18.8, "paint")
+    m.spill(rect(40, 18), 8)
 
 
 def gun(m, s=1.0, own=1.0):
@@ -94,6 +97,7 @@ def barracks(m):
     m.beam((0, 0, 11), (0, 0, 21), .3, "steel")
     m.lights([(0, 0, 21)], .35, "lampred")
     m.flag(5, 3, .15, 0, 20, drop=False)
+    m.spill(rect(32, 26), 5)
 
 
 @far
@@ -117,6 +121,7 @@ def shield_generator(m):
         m.lathe([(3.8, z - .3), (4.3, z), (3.8, z + .3), (3.4, z), (3.8, z - .3)], 18, "gold")
     m.lathe([(1.2, 19.6), (.5, 24), (0, 31)], 8, "steel")
     m.lights([(0, 0, 31)], .4, "lampcool")
+    m.pool(24, 0, 0, .15, 1.2, "lampcool")
 
 
 def parade_ground(m):
@@ -136,6 +141,7 @@ def parade_ground(m):
             m.beam((x, y, .3), (x, y, 11), .16, "steel")
             m.flag(3.4, 2.2, x + .1, y, 10.8, drop=False)
             m.lathe([(0, 10.9), (.25, 11.2), (0, 11.6)], 6, "gold", x, y)
+    m.spill(rect(16, 1, 0, 18.6), 9, .36)
 
 
 @far

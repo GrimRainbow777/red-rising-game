@@ -25,8 +25,7 @@ void fragment() {
 	ALBEDO = c.rgb * tint * mix(.45, 1.05, inner);
 	ALPHA = clamp((c.a - .42) / max(fwidth(c.a), .0001) + .5, 0., 1.);
 	ALPHA_SCISSOR_THRESHOLD = .5;
-	if (!FRONT_FACING) NORMAL = -NORMAL;
-	NORMAL = normalize(NORMAL * (FRONT_FACING ? 1. : -1.));
+	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);      // the engine turns the back sides, but a crown has none
 	ROUGHNESS = .75;
 	SPECULAR = .25;
 	BACKLIGHT = c.rgb * tint * .45;
