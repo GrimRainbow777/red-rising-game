@@ -17,6 +17,7 @@ public static class Dialogs
         var throne = Scene.Over(v.Throne, Scene.Eclipse); g.Backdrop(new Vista(throne with { Lat = throne.Lat + 9, Lon = throne.Lon - 30, Dawn = 1, Lamps = 2.6f, Wash = new(tone, .3f), Radius = 900 }).Behind(badge, c.GetParent<Control>()));
         c.Add(Kit.Label("The screen belongs to", 20, tone, Ui.Semi).Centred().Shadowed()); c.Add(Kit.Label("House " + Lore.Of(v.Me.Id).Name, 60, Ui.Text, Ui.Title).Centred().Shadowed());
         c.Add(Kit.Gap(6)); c.Add(Kit.Label($"Turn {v.Turn} of {v.Turns}. Everyone else, find something to look at that is not this.", 19, Ui.Text).Centred().Shadowed()); c.Add(Kit.Gap(34));
+        // No key for this one: the Enter that ended the last turn must not open the next player's screen as well.
         var go = c.Add(Kit.Button("Ready", ready, look: Look.Primary)).Min(220, 52); go.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; go.AddThemeFontSizeOverride("font_size", 20);
     }
     /// <summary>With first the introduction to a new match, otherwise the full reference. Calls then once it is closed.</summary>

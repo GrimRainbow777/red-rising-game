@@ -32,13 +32,13 @@ public static partial class DecideDialog
         var answers = body.Add(Kit.Col(8));
         void Choose(int i)
         {
-            // The click that skipped last turn's battles must not answer a question that has only just appeared.
-            var o = new Order(OrderKind.Answer) { Decision = d.Id, Choice = i }; if (i >= ev.Options.Length || g.Why(o) != null || Time.GetTicksMsec() - opened < 200) return; g.Give(o); g.NextDecision();
+            // A second click on Ready, or on the battles of last turn, must not answer a question that has only just appeared.
+            var o = new Order(OrderKind.Answer) { Decision = d.Id, Choice = i }; if (i >= ev.Options.Length || g.Why(o) != null || Time.GetTicksMsec() - opened < 350) return; g.Give(o); g.NextDecision();
         }
         for (int i = 0; i < ev.Options.Length; i++) { int n = i; answers.Add(new AnswerRow(g, d, ev.Options[i], n, () => Choose(n))); }
-        void Look() => g.Fold(look.Icon, look.Tint, ev.Title, "Return to the decision", g.NextDecision);
-        var foot = body.Add(Kit.Row()); foot.Add(Kit.Button("Look at the map first", Look, tip: "Look at the map first\nThe question waits in a small bar until you return to it. The turn cannot end before you have answered.\nEsc", look: global::RedRising.Look.Ghost, icon: "map"));
-        body.Add(new Keys(k => { if (k == Key.Escape) Look(); else if (k is >= Key.Key1 and <= Key.Key4) Choose((int)(k - Key.Key1)); else if (k is >= Key.Kp1 and <= Key.Kp4) Choose((int)(k - Key.Kp1)); else return false; return true; }));
+        void Aside() => g.Fold(look.Icon, look.Tint, ev.Title, "Return to the decision", g.NextDecision);
+        var foot = body.Add(Kit.Row()); foot.Add(Kit.Button("Look at the map first", Aside, tip: "Look at the map first\nThe question waits in a small bar until you return to it. The turn cannot end before you have answered.\nEsc", look: Look.Ghost, icon: "map"));
+        body.Add(new Keys(k => { if (k == Key.Escape) Aside(); else if (k is >= Key.Key1 and <= Key.Key4) Choose((int)(k - Key.Key1)); else if (k is >= Key.Kp1 and <= Key.Kp4) Choose((int)(k - Key.Kp1)); else return false; return true; }));
     }
 
     static Setting Of(GameScreen g, Decision d, RivalView? rival, Person? restless)

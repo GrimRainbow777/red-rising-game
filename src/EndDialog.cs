@@ -23,10 +23,10 @@ public static class EndDialog
 
         var panel = c.Add(new PanelContainer()); panel.AddThemeStyleboxOverride("panel", Kit.Glass(20)); var halves = panel.Add(Kit.Row(32)); Table(halves.Add(Kit.Col(4)).Grow(), g); Story(halves.Add(Kit.Col(10)).Min(430), g); c.Add(Kit.Gap(20));
 
-        void Look() => g.Fold(rising ? "rising" : "sigil_" + g.HouseOf(v.Winner).ToString().ToLowerInvariant(), tone, title, "Return to the result", () => Show(g));
+        void Aside() => g.Fold(rising ? "rising" : "sigil_" + g.HouseOf(v.Winner).ToString().ToLowerInvariant(), tone, title, "Return to the result", () => Show(g));
         var row = c.Add(Kit.Row(12)); row.Alignment = BoxContainer.AlignmentMode.Center;
-        foreach (var b in new[] { Kit.Button("Look at the map", Look, icon: "map", tip: "Look at the map\nNothing is hidden any more: every garrison and the whole Rising are open to see.\nEsc"), Kit.Button("New match", () => g.Main.ShowMenu(), look: RedRising.Look.Primary, icon: "claim"), Kit.Button("Quit", () => g.GetTree().Quit(), icon: "exit") }) row.Add(b).Min(0, 48);
-        c.Add(new Keys(k => { if (k == Key.Escape) { Look(); return true; } return false; })); Ui.Accent = mine;
+        foreach (var b in new[] { Kit.Button("Look at the map", Aside, icon: "map", tip: "Look at the map\nNothing is hidden any more: every garrison and the whole Rising are open to see.\nEsc"), Kit.Button("New match", () => g.Main.ShowMenu(), look: Look.Primary, icon: "claim"), Kit.Button("Quit", () => g.GetTree().Quit(), icon: "exit") }) row.Add(b).Min(0, 48);
+        c.Add(new Keys(k => { if (k == Key.Escape) { Aside(); return true; } return false; })); Ui.Accent = mine;
     }
 
     /// <summary>Headline and text. When several people share the screen nobody is "you".</summary>

@@ -175,7 +175,7 @@ public static partial class HelpDialog
         Fact(f, "bribe", "Bribes", $"For {Money(v, new Order(OrderKind.Suborn))} your Spymaster works on someone else's circle. If that is discovered, you lose 6 standing and hand them a just cause for war.");
         Fact(f, "duel", "Duels", $"A challenge costs {Money(v, new Order(OrderKind.Duel))}. The winner gains 9 standing and 8 influence. The loser is shamed, and one in three does not survive it. A refusal costs 7 standing.");
         Fact(f, "reform", "Reforms", "Laws are permanent. Each one wins some Colors, offends others, and changes how your House works.");
-        Fact(f, "court", "Minor Houses", $"Court them with influence. At 100 favor a province joins you with its garrison, and nobody has to die. Rivals lose favor there each time.");
+        Fact(f, "court", "Minor Houses", "Court them with influence. At 100 favor a province joins you with its garrison, and nobody has to die. Rivals lose favor there each time.");
     }
     static void War(VBoxContainer c, GameScreen g)
     {
@@ -201,7 +201,7 @@ public static partial class HelpDialog
         Fact(f, "informants", "Informants", $"For {Money(v, here with { Kind = OrderKind.Informants })} they report on a province and the lands around it for several turns. A cunning Spymaster keeps them there longer.");
         Fact(f, "relief", "Relief", $"-12 in one province and +4 Red loyalty, for {Money(v, here)}.");
         Fact(f, "crackdown", "Crackdown", $"-{(v.Me.Has("quality") ? 38 : 26)} where the Rising is at 20 or more, for {Money(v, here with { Kind = OrderKind.Crackdown })}. Where it is weaker you punish the innocent, and it grows by 9.");
-        Fact(f, "parley", "Parley", $"Rebel provinces next to yours may join you without a fight, if your Reds are at 55 loyalty or more. The Golds will not like it.");
+        Fact(f, "parley", "Parley", "Rebel provinces next to yours may join you without a fight, if your Reds are at 55 loyalty or more. The Golds will not like it.");
     }
     static void Worlds(VBoxContainer c, GameScreen g)
     {
