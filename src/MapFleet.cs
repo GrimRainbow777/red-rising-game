@@ -87,7 +87,7 @@ public partial class MapStage
         {
             if (s.Pop < 1) continue; var info = Lore.Regions[s.Region]; float R = s.Unit * s.Extent; int seed = s.Region * 97; bool dock = s.Works != null;
             // Small craft around the docks: they come out, fly a wide curve and dock again somewhere else.
-            for (int i = 0; i < (dock ? 7 : 3); i++)
+            for (int i = 0; i < (dock ? 7 : 3) / (Settings.LowGraphics ? 2 : 1); i++)
             {
                 double beat = clock / (11 + 5 * Dice(seed, i)) + Dice(seed, i + 40); int round = seed + i * 13 + (int)beat * 7; float u = (float)(beat % 1), a = Dice(round) * MathF.Tau, b = a + 1.2f + 2.2f * Dice(round, 1), r0 = dock ? .62f : .98f, r1 = (dock ? .95f : 1.35f) + .25f * Dice(round, 2); if (s.Region == Dockyards) { r0 = .80f; r1 = 1.08f; }
                 Vector3 On(float t) { float c = a + (b - a) * t, r = Mathf.Lerp(r0, r1, MathF.Sin(MathF.PI * t)); return new Vector3(MathF.Cos(c), MathF.Sin(c) * .42f + .12f * MathF.Sin(MathF.PI * t) * (i % 2 * 2 - 1), .45f + .5f * MathF.Sin(MathF.PI * t)) * r; }
@@ -99,7 +99,7 @@ public partial class MapStage
                 if (other < s.Region || other >= View!.Regions.Count || Lore.Regions[other].World != info.World || !Lore.Regions[other].Satellite) continue; int n = Path(s.Region, other, 0, 0); if (n == 0) continue;
                 for (int i = 0; i < 2; i++)
                 {
-                    float u = (float)((clock / 34 + i * .47 + Dice(other, s.Region)) % 1); bool home = i == 1; float t = home ? 1 - u : u; var p = Along(way.AsSpan(0, n), t); var q = Along(way.AsSpan(0, n), t + (home ? -.02f : .02f)); if (p.DistanceTo(way[0]) < gapA || p.DistanceTo(way[n - 1]) < gapB) continue; float vis = Clear4Ships(p);
+                    float u = (float)((clock / 34 + i * .47 + Dice(other, s.Region)) % 1); bool home = i == 1; float t = home ? 1 - u : u; var p = Along(way.AsSpan(0, n), t); var q = Along(way.AsSpan(0, n), t + (home ? -.02f : .02f)); if (p.DistanceTo(way[0]) < gapA || p.DistanceTo(way[n - 1]) < gapB) continue; float vis = InOpen(p);
                     var fly = (q - p).Normalized(); fleet!.Ship(i == 0 ? ShipKind.Hauler : ShipKind.Torchship, lens.At(p, SatDepth + .1f), new Vector3(fly.X, -fly.Y, .25f), new Vector3(0, .75f, .65f), Units((i == 0 ? 32 : 28) * vis * seen, SatDepth), i == 0 ? Trade : Civil, .9f);
                 }
             }
@@ -118,16 +118,16 @@ public partial class MapStage
             if (m.Fixed || m.Vis < .35f) continue; var r = Lore.Regions[m.Region]; bool near = r.Links.Contains(port.Region); turn.Place(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out var ground, out _); float d1 = Math.Max(MapGeo.Away - 1 - ground.Z - .03f, 1.2f);
             for (int i = 0; i < (near ? 2 : 1); i++, k++)
             {
-                float u = (float)((clock / (near ? 17 : 26) + i * .5 + Dice(m.Region, 5)) % 1); bool down1 = i == 1 || m.Region % 2 == 0; float t = down1 ? 1 - u : u; Vector2 a = m.Spot, b = port.At + (a - port.At).LimitLength(port.Unit * port.Extent * .85f), side = new Vector2(b.Y - a.Y, a.X - b.X) * .16f * (side1(k)); static float side1(int k) => k % 2 == 0 ? 1 : -1;
+                float u = (float)((clock / (near ? 17 : 26) + i * .5 + Dice(m.Region, 5)) % 1); bool landing = i == 1 || m.Region % 2 == 0; float t = landing ? 1 - u : u; Vector2 a = m.Spot, b = port.At + (a - port.At).LimitLength(port.Unit * port.Extent * .85f), side = new Vector2(b.Y - a.Y, a.X - b.X) * .16f * (k % 2 == 0 ? 1 : -1);
                 Vector3 On(float x) { x = Math.Clamp(x, 0, 1); var p = a.Lerp(b, x) + side * (4 * x * (1 - x)); return lens.At(p, MapGeo.LogMix(d1, SatDepth, MapGeo.Smooth(-.25f, 1, x))); }
-                var p0 = On(t); var p1 = On(t + (down1 ? -.015f : .015f)); fleet!.Ship(near && i == 0 ? ShipKind.Hauler : ShipKind.Shuttle, p0, p1 - p0, new Vector3(0, .6f, .8f), Units((near && i == 0 ? 26 : 15) * Ends(u) * seen * m.Vis, -p0.Z), near && i == 0 ? Trade : Civil, 1.1f);
+                var p0 = On(t); var p1 = On(t + (landing ? -.015f : .015f)); fleet!.Ship(near && i == 0 ? ShipKind.Hauler : ShipKind.Shuttle, p0, p1 - p0, new Vector3(0, .6f, .8f), Units((near && i == 0 ? 26 : 15) * Ends(u) * seen * m.Vis, -p0.Z), near && i == 0 ? Trade : Civil, 1.1f);
             }
         }
     }
     /// <summary>Ships grow at the start of their way and shrink at its end, as if they came from inside.</summary>
     static float Ends(float u) => MapGeo.Smooth(0, .07f, u) * MapGeo.Smooth(1, .93f, u);
     /// <summary>0 behind a gas giant and next to moons, 1 in the open.</summary>
-    float Clear4Ships(Vector2 p) => Beside(p) * (surface ? 1 : MapGeo.Smooth(lens.Focal * MapGeo.LimbScale * .98f, lens.Focal * MapGeo.LimbScale * 1.05f, p.DistanceTo(lens.Centre)));
+    float InOpen(Vector2 p) => Beside(p) * (surface ? 1 : MapGeo.Smooth(lens.Focal * MapGeo.LimbScale * .98f, lens.Focal * MapGeo.LimbScale * 1.05f, p.DistanceTo(lens.Centre)));
 
     // ------------------------------------------------------------ planned marches
 
@@ -146,7 +146,7 @@ public partial class MapStage
                     var off = new Vector2((i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * 62, (i + 1) / 2 * -17 + 2.5f * MathF.Sin((float)clock * .5f + i * 2)); fleet!.Ship(ships[i], lens.At(path[0] + off, deep), new Vector3(-.90f, -.06f, .42f), new Vector3(0, .95f, .3f), Units(Pixels(ships[i]) * 1.55f * ink * seen, deep), tint, .4f); continue;
                 }
                 float u = (float)((clock / 7 + n * .37) % 1), t = Math.Clamp(.05f + .85f * u - .11f * i, 0, 1); var p = Along(path, t); var fly = (Along(path, Math.Min(t + .03f, 1)) - Along(path, t - .03f)).Normalized(); if (fly == default) continue; var side = new Vector2(-fly.Y, fly.X) * ((i % 2 == 0 ? 1 : -1) * (i == 0 ? 0 : 15));
-                fleet!.Ship(ships[i], lens.At(p + side - fly * 0, deep), new Vector3(fly.X, -fly.Y, .22f), new Vector3(0, .55f, .83f), Units(Pixels(ships[i]) * .72f * MapGeo.Smooth(0, .12f, u) * MapGeo.Smooth(1, .86f, u) * ink * seen, deep), tint, 1.2f);
+                fleet!.Ship(ships[i], lens.At(p + side, deep), new Vector3(fly.X, -fly.Y, .22f), new Vector3(0, .55f, .83f), Units(Pixels(ships[i]) * .72f * MapGeo.Smooth(0, .12f, u) * MapGeo.Smooth(1, .86f, u) * ink * seen, deep), tint, 1.2f);
             }
         }
     }

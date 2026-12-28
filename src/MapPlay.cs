@@ -156,9 +156,9 @@ public partial class MapStage
 
     // ------------------------------------------------------------ effects
 
-    enum Fx { Flash, Ring, Sparks, Rays, Pulse, Wave, Shield, Fire, Column, Ship, Shade }
+    enum Fx { Flash, Ring, Sparks, Rays, Pulse, Wave, Shield, Column, Shade }
     static void Put(Layer l, Fx kind, Vector2 mid, float radius, Color tint, float time, int seed = 0) => Put(l, kind, mid, new Vector2(radius, 0), new Vector2(0, radius), tint, time, seed);
-    static void Put(Layer l, Fx kind, Vector2 mid, Vector2 x, Vector2 y, Color tint, float time, int seed = 0) { if (time > 0 && time < 1 || kind is Fx.Fire or Fx.Column or Fx.Ship or Fx.Shade) l.Quad(mid, x, y, new Color(tint.R, tint.G, tint.B, Math.Clamp(time, 0, 1)), new Vector2((int)kind * 4, seed * 4)); }
+    static void Put(Layer l, Fx kind, Vector2 mid, Vector2 x, Vector2 y, Color tint, float time, int seed = 0) { if (time > 0 && time < 1 || kind is Fx.Column or Fx.Shade) l.Quad(mid, x, y, new Color(tint.R, tint.G, tint.B, Math.Clamp(time, 0, 1)), new Vector2((int)kind * 4, seed * 4)); }
     static float Part(float t, float from, float length) => (t - from) / length;
 
     /// <summary>The middle of the province on the canvas, how large an effect there may be, and how flat the ground lies there.</summary>

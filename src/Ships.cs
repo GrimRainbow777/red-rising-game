@@ -69,10 +69,12 @@ public partial class Fleet : Node3D
     readonly Crowd?[] ships = new Crowd?[16]; readonly Crowd lights; readonly ShaderMaterial[] skins = new ShaderMaterial[8];
     /// <summary>Canvas pixels per unit at distance 1. It decides which ships are far away.</summary>
     public float Focal = 1000;
+    /// <summary>Ships below this length in pixels use the simple copy.</summary>
+    static float Simple => Settings.LowGraphics ? 250 : 120;
 
     public Fleet(int lightsAtMost = 900)
     {
-foreach (var k in Enum.GetValues<ShipKind>())
+        foreach (var k in Enum.GetValues<ShipKind>())
         {
             var skin = skins[(int)k] = Ships.Skin(k, true); for (int far = 0; far < (Ships.HasFar(k) ? 2 : 1); far++) AddChild((ships[(int)k + far * 8] = new Crowd(Ships.Of(k, far > 0), skin, k switch { ShipKind.Starshell or ShipKind.Droppod => 160, _ => 64 }, far > 0 ? 1 : k is ShipKind.Dreadnought or ShipKind.Destroyer ? .16f : .05f)).Node);
         }
@@ -88,7 +90,7 @@ foreach (var k in Enum.GetValues<ShipKind>())
     /// <param name="power">0 for dead engines, 1 for cruising, up to 2 for a full burn.</param>
     public void Ship(ShipKind k, Vector3 at, Vector3 ahead, Vector3 up, float length, Color house, float power = .5f)
     {
-        bool far = Ships.HasFar(k) && length * Focal < 120 * Math.Abs(at.Z); var f = ships[(int)k + (far ? 8 : 0)]!.Next(); if (f.IsEmpty) return; var z = -ahead.Normalized(); var x = up.Cross(z); x = x.LengthSquared() < 1e-6f ? Vector3.Right : x.Normalized(); var y = z.Cross(x); Place(f, x * length, y * length, z * length, at); var c = house.SrgbToLinear(); f[12] = f[13] = f[14] = f[15] = 1; f[16] = c.R; f[17] = c.G; f[18] = c.B; f[19] = .15f + power * .85f;
+        bool far = Ships.HasFar(k) && length * Focal < Simple * Math.Abs(at.Z); var f = ships[(int)k + (far ? 8 : 0)]!.Next(); if (f.IsEmpty) return; var z = -ahead.Normalized(); var x = up.Cross(z); x = x.LengthSquared() < 1e-6f ? Vector3.Right : x.Normalized(); var y = z.Cross(x); Place(f, x * length, y * length, z * length, at); var c = house.SrgbToLinear(); f[12] = f[13] = f[14] = f[15] = 1; f[16] = c.R; f[17] = c.G; f[18] = c.B; f[19] = .15f + power * .85f;
         if (power <= .02f) return; var (wide, back) = Ships.Jet(k); var stern = at + z * (length * back);
         Light(Glow.Jet, stern - z * (length * .02f), stern + z * (length * (.10f + .42f * power)), length * wide * 1.5f, new Color(.45f, .72f, 1) * (.5f + .6f * power), 0, k switch { ShipKind.Hauler => 3, ShipKind.Torchship => 5, _ => at.X * 7 });
     }

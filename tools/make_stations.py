@@ -35,8 +35,7 @@ def craft(m, long, paint, kind=0):
     else:
         m.loft([s(-.42, .075, .07, .055), s(-.30, .105, .085, .065), s(.05, .085, .062, .05), s(.5, .006, .006, .006)], [paint, paint, DARK, DARK, DARK, paint])
         with m.at(move(0, -.26 * long, .095 * long)): m.box((.06 * long, .18 * long, .07 * long), LIT, taper=(.6, .6))
-        with m.both() if False else m.at(Matrix()):
-            for x in (1, -1): m.face([(x * .08 * long, -.12 * long, 0), (x * .22 * long, -.42 * long, -.01 * long), (x * .08 * long, -.36 * long, 0)][::x], paint); m.face([(x * .08 * long, -.12 * long, 0), (x * .22 * long, -.42 * long, -.01 * long), (x * .08 * long, -.36 * long, 0)][::-x], STEEL)
+        for x in (1, -1): m.face([(x * .08 * long, -.12 * long, 0), (x * .22 * long, -.42 * long, -.01 * long), (x * .08 * long, -.36 * long, 0)][::x], paint); m.face([(x * .08 * long, -.12 * long, 0), (x * .22 * long, -.42 * long, -.01 * long), (x * .08 * long, -.36 * long, 0)][::-x], STEEL)
         w = .05
     for x in (-w, w):
         with m.at(move(x * long, -.475 * long if kind else -.43 * long, .01 * long)): m.box((.06 * long, .015 * long, .06 * long), COLD)
@@ -179,7 +178,7 @@ def flaminius():
     m.lathe([(.50, z - .035), (.525, z - .06), (.60, z - .06), (.625, z - .03), (.625, z + .03), (.60, z + .06), (.525, z + .06), (.50, z + .035)], [IVORY, STEEL, GOLD, HALL, GOLD, IVORY, IVORY, HALL], n, smooth=False, closed=True); m.ring(.497, .008, .018, WARM, n, z); m.ring(.5625, .035, .010, GOLD, n, z + .062); m.ring(.627, .006, .012, WARM, n, z)
     for i in range(6):
         with m.at(turn(i * TAU / 6)):
-            m.tube((.10, 0, z), (.51, 0, z), .026, .020, IVORY, 8, (False, False)); m.tube((.12, 0, z + .13), (.51, 0, z + .04), .007, .007, GOLD, 5, (False, False)); m.tube((.12, 0, z - .11), (.51, 0, z - .04), .007, .007, STEEL, 5, (False, False)); m.lathe([(.2, 0)] * 0 or [(.0, 0), (.0, 0)], IVORY, 3) if False else None
+            m.tube((.10, 0, z), (.51, 0, z), .026, .020, IVORY, 8, (False, False)); m.tube((.12, 0, z + .13), (.51, 0, z + .04), .007, .007, GOLD, 5, (False, False)); m.tube((.12, 0, z - .11), (.51, 0, z - .04), .007, .007, STEEL, 5, (False, False))
             with m.at(move(.5625, 0, z + .06)): m.lathe([(.040, 0), (.034, .035), (.045, .045), (.030, .070), (.006, .085), (.002, .16)], [HALL, GOLD, IVORY, IVORY, GOLD], 12); beacon(m, (0, 0, .16), .006)
         with m.at(spin((i + .5) * TAU / 6, .5625, z + .058)): m.ball(.044, GLASS, 14, True)
     # The wheel of docks.

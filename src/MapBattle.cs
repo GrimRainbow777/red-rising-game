@@ -51,7 +51,7 @@ public partial class MapStage
         (Vector2 At, float Near, bool Alive) Place(int team, int i)
         {
             var s = (team == 0 ? strike : guard)[i]; bool lost = h.Success == (team == 1); var p = mid + Off(s) + new Vector2(0, sway * (i % 2 * 2 - 1)); float dir = team == 0 ? side : -side, enter = MathF.Pow(1 - Math.Clamp(Part(t, -.08f - i * .02f, .72f + i * .05f), 0, 1), 3);
-            if (team == 0) p += new Vector2(-side * -1, -.28f) * (720 * tall * enter); else p.X += -side * -26 * tall * (1 - MapGeo.Smooth(0, 1, t));
+            if (team == 0) p += new Vector2(side, -.28f) * (720 * tall * enter); else p.X += side * 26 * tall * (1 - MapGeo.Smooth(0, 1, t));
             // The survivors of the losing side turn their engines up and leave.
             if (lost && s.Dies > 8 && t > end - .2f) { float go = t - end + .2f; p += new Vector2(dir, -.35f) * (260 * go * go * tall); }
             else if (!lost) p.X -= dir * 34 * tall * MapGeo.Smooth(end - .1f, end + .9f, t);
@@ -62,7 +62,7 @@ public partial class MapStage
             var ships = team == 0 ? strike : guard; var tint = team == 0 ? mine : theirs; bool lost = h.Success == (team == 1); float dir = team == 0 ? -side : side;
             for (int i = 0; i < ships.Length; i++)
             {
-                var s = ships[i]; var (p, near, alive) = Place(team, i); var ahead = new Vector3(dir, -.05f + .05f * (i % 3), .30f - .10f * (i % 2)); var up = new Vector3(0, .92f, .40f); float grown = team == 0 ? 1 : MapGeo.Smooth(0, .22f, t), power = team == 0 ? Mathf.Lerp(2, .5f, MapGeo.Smooth(.3f, .9f, t)) : .5f, long1 = Long(s.Long) * grown * fade;
+                var s = ships[i]; var (p, near, alive) = Place(team, i); var ahead = new Vector3(dir, -.05f + .05f * (i % 3), .30f - .10f * (i % 2)); var up = new Vector3(0, .92f, .40f); float grown = team == 0 ? 1 : MapGeo.Smooth(0, .22f, t), power = team == 0 ? Mathf.Lerp(2, .5f, MapGeo.Smooth(.3f, .9f, t)) : .5f, length = Long(s.Long) * grown * fade;
                 if (lost && s.Dies > 8 && t > end - .2f) { float back = MapGeo.Smooth(end - .2f, end + .3f, t); ahead = ahead.Rotated(Vector3.Up, MathF.PI * back * .8f); power = 2; }
                 if (lost && s.Dies < 8 && t > s.Dies - .45f)
                 {
@@ -76,7 +76,7 @@ public partial class MapStage
                         fleet!.Light(Fleet.Glow.Beam, Spot(a, near), Spot(a - way * .10f * (1 - fly), near), Long(1.6f + 2 * Dice(d, 4)), new Color(1, .45f, .14f, 0) * ((1 - fly) * 1.3f));
                     }
                 }
-                if (alive || t < s.Dies) fleet!.Ship(s.Kind, Spot(p, near), ahead, up, long1, tint, power);
+                if (alive || t < s.Dies) fleet!.Ship(s.Kind, Spot(p, near), ahead, up, length, tint, power);
             }
         }
         // Guns. Heavy beams cut from ship to ship, and swarms of slower shots fill the space between them.
@@ -145,7 +145,7 @@ public partial class MapStage
         // The defenders shoot back into the sky.
         for (int n = 0; n < 90; n++)
         {
-            float when = .75f + 2.1f * Dice(n, 31), life = Part(t, when, .42f); if (life is <= 0 or >= 1 || !h.Success is false && when > act.Turn - .1f) continue; var a = at + new Vector2((Dice(n % 9, 32) - .5f) * size * .9f, (Dice(n % 9, 33) - .5f) * size * .35f); var to = at + new Vector2((Dice(n, 34) - .5f) * 900, -300 - 160 * Dice(n, 35)) * tall; float tail = Math.Max(0, life - .10f);
+            float when = .75f + 2.1f * Dice(n, 31), life = Part(t, when, .42f); if (life is <= 0 or >= 1 || h.Success && when > act.Turn - .1f) continue; var a = at + new Vector2((Dice(n % 9, 32) - .5f) * size * .9f, (Dice(n % 9, 33) - .5f) * size * .35f); var to = at + new Vector2((Dice(n, 34) - .5f) * 900, -300 - 160 * Dice(n, 35)) * tall; float tail = Math.Max(0, life - .10f);
             fleet!.Light(Fleet.Glow.Beam, Spot(a.Lerp(to, tail), high * tail), Spot(a.Lerp(to, life), high * life), Long(2.1f), theirs * (1.5f * (1 - life * .6f)));
             if (n % 6 == 0 && life > .85f) { var c = Spot(to, high); fleet.Light(Fleet.Glow.Star, c, c, Long(22), new Color(1, .7f, .4f, 0)); }
         }
