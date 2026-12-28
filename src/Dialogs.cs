@@ -12,9 +12,9 @@ public static class Dialogs
     {
         // This player's own screen still lies underneath. The picture shows the seat everybody wants, because it gives nothing away.
         var v = g.Match.View(seat); var tone = Ui.Accent = Ui.Of(v.Me.Id); var c = g.Dialog(700, solid: true); c.Bare(); c.AddThemeConstantOverride("separation", 0);
-        // The lights of the city stay beside the words.
-        var throne = Scene.Over(v.Throne, Scene.Eclipse); g.Backdrop(new Vista(throne with { Lat = throne.Lat + 9, Lon = throne.Lon - 30, Rise = .62f, Dawn = 1, Lamps = 2.6f, Wash = new(tone, .3f), Radius = 900 }));
         var badge = c.Add(Kit.Badge(v.Me.Id, 168)); badge.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; c.Add(Kit.Gap(18));
+        // The lights of the city stay beside the words.
+        var throne = Scene.Over(v.Throne, Scene.Eclipse); g.Backdrop(new Vista(throne with { Lat = throne.Lat + 9, Lon = throne.Lon - 30, Dawn = 1, Lamps = 2.6f, Wash = new(tone, .3f), Radius = 900 }).Behind(badge, c.GetParent<Control>()));
         c.Add(Kit.Label("The screen belongs to", 20, tone, Ui.Semi).Centred().Shadowed()); c.Add(Kit.Label("House " + Lore.Of(v.Me.Id).Name, 60, Ui.Text, Ui.Title).Centred().Shadowed());
         c.Add(Kit.Gap(6)); c.Add(Kit.Label($"Turn {v.Turn} of {v.Turns}. Everyone else, find something to look at that is not this.", 19, Ui.Text).Centred().Shadowed()); c.Add(Kit.Gap(34));
         var go = c.Add(Kit.Button("Ready", ready, look: Look.Primary)).Min(220, 52); go.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; go.AddThemeFontSizeOverride("font_size", 20);

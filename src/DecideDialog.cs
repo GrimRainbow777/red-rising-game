@@ -93,7 +93,7 @@ public static partial class DecideDialog
     static Control Adviser(Person p)
     {
         var card = Kit.Card(out var col, 14, bg: new Color(Ui.Raised, .6f)); var row = col.Add(Kit.Row(14)); row.Add(Kit.Icon("loyalty", 26, p.Loyalty < 25 ? Ui.Bad : p.Loyalty < 50 ? Ui.Warn : Ui.Good));
-        var words = row.Add(Kit.Col(4)).Grow().Mid(); words.Add(Kit.Label($"Loyalty {p.Loyalty:0}. {Lore.TraitText(p.Trait)}", 16, Ui.Text)); words.Add(new Meter(p.Loyalty, p.Loyalty < 25 ? Ui.Bad : p.Loyalty < 50 ? Ui.Warn : Ui.Good, 6, 25)); return card;
+        var words = row.Add(Kit.Col(4)).Grow().Mid(); words.Add(Kit.Label($"Loyalty {p.Loyalty:0}. {p.Trait}. {Lore.TraitText(p.Trait)}", 16, Ui.Text)); words.Add(new Meter(p.Loyalty, p.Loyalty < 25 ? Ui.Bad : p.Loyalty < 50 ? Ui.Warn : Ui.Good, 6, 25)); return card;
     }
 
     // ------------------------------------------------------------ what an answer does

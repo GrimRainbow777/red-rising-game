@@ -82,16 +82,16 @@ public partial class GameScreen : Control
     public void EndTurn()
     {
         if (V.Over || modal.Visible) return; CloseWindow();
-        if (folded != null) { NextDecision(); return; }
+        if (folded != null && Waiting != null) { NextDecision(); return; }
         if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = Match.HumanSeats.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
         done.Clear(); var humans = Match.HumanSeats; int who = humans.Count > 0 ? humans[0] : Seat;
         if (humans.Count > 1 && !Match.View(who).Over) Dialogs.Handover(this, who, () => BeginTurn(who)); else BeginTurn(who);
     }
+    Decision? Waiting => V.Me.Decisions.FirstOrDefault(d => Orders.All(o => o.Kind != OrderKind.Answer || o.Decision != d.Id));
     /// <summary>Asks the next open question of this turn, if there is one.</summary>
     public void NextDecision()
     {
-        Unfold(); var d = V.Me.Decisions.FirstOrDefault(d => Orders.All(o => o.Kind != OrderKind.Answer || o.Decision != d.Id));
-        if (d == null || V.Over) { CloseModal(); Refresh(); } else Dialogs.Decide(this, d);
+        Unfold(); if (V.Over || Waiting is not { } d) { CloseModal(); Refresh(); } else Dialogs.Decide(this, d);
     }
 
     // ------------------------------------------------------------ selection and orders

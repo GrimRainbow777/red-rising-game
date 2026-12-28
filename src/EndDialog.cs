@@ -15,9 +15,8 @@ public static class EndDialog
         // Everything on this screen wears the winner's color, buttons included. The player's own color returns with the map.
         var mine = Ui.Accent; var tone = Ui.Accent = rising ? Ui.RebelRed.Lightened(.2f) : Ui.Of(g.HouseOf(v.Winner)); var (title, text) = Words(v, rising ? "" : g.HouseName(v.Winner), won, shared);
         var c = g.Dialog(1080); g.Unfold(); c.Bare(); c.AddThemeConstantOverride("separation", 0);
-        var seat = Scene.Over(v.Throne, Scene.Eclipse); g.Backdrop(new Vista(seat with { Lat = seat.Lat + 10, Rise = .8f, Radius = 900, Wash = new(tone, rising ? .8f : .35f), Lamps = rising ? 5 : 3, Dawn = rising ? .5f : 1.3f }).Appear(.7f));
-
         var badge = c.Add(rising ? Kit.Badge("rising", tone, 132) : Kit.Badge(g.HouseOf(v.Winner), 132)); badge.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; c.Add(Kit.Gap(12));
+        var seat = Scene.Over(v.Throne, Scene.Eclipse); g.Backdrop(new Vista(seat with { Lat = seat.Lat + 10, Radius = 900, Wash = new(tone, rising ? .8f : .35f), Lamps = rising ? 5 : 3, Dawn = rising ? .5f : 1.3f }).Behind(badge, c.GetParent<Control>()).Appear(.7f));
         c.Add(Kit.Label((shared ? "The match is over" : won ? "Victory" : "Defeat") + $", turn {v.Turn} of {v.Turns}", 19, tone, Ui.Semi).Centred().Shadowed());
         c.Add(Kit.Label(title, 50, Ui.Text, Ui.Title, true).Centred().Shadowed()); c.Add(Kit.Gap(6));
         var says = c.Add(Kit.Label(text, 20, Ui.Text, wrap: true).Centred().Shadowed()); says.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; says.CustomMinimumSize = new(800, 0); says.AddThemeConstantOverride("line_spacing", 4); c.Add(Kit.Gap(22));
