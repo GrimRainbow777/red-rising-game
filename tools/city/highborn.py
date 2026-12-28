@@ -107,7 +107,8 @@ def spire_d(m):
         m.ledge(grow(b, .1), z1 - 1, 1.1, 1.6, "gold")
     for k in range(4):
         with m.at(0, 0, 0, k * 90):
-            m.quad((-1.1, -10.35, 9), (1.1, -10.35, 9), (.8, -5.75, 148), (-.8, -5.75, 148), None, "lamp")
+            m.quad((-1.2, -10.3, 9), (1.2, -10.3, 9), (.9, -5.7, 148), (-.9, -5.7, 148), None, "gold")
+            m.quad((-.32, -10.36, 9), (.32, -10.36, 9), (.24, -5.76, 148), (-.24, -5.76, 148), None, "lamp")
             for s in (-1, 1):
                 m.beam((s * 1.7, -10.4, 6), (s * 1.3, -5.7, 150), .9, "marble")
     with m.on(own=1):
@@ -168,7 +169,6 @@ def palace_b(m):
         with m.at(0, 0, 0, k * 90):
             m.box(60, 12, 13, 0, -24, 3, "palace", "roof", fit=True)
             m.ledge(rect(60, 12, 0, -24), 15.5, .9, 1.1)
-            m.gable(12, 58, 4.4, 0, 0, 0) if False else None
             m.arcade(34, 9, 7, 3, .24, 0, -17.6, 3)
             m.parapet(rect(60, 12, 0, -24), 16.6, 1.1, .4, "marble")
             with m.at(-25, -25):

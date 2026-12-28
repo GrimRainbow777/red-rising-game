@@ -50,7 +50,7 @@ Size is width (x), height (y) and depth (z) in meters.
 | spire_a | 51.1 x 175 x 51.1 | 2866 | 287 | wall, glow | yes |
 | spire_b | 52 x 196.5 x 38 | 976 | 309 | wall, glow | yes |
 | spire_c | 48.1 x 155.6 x 48.1 | 5058 | 779 | wall, glow | yes |
-| spire_d | 33.2 x 184 x 33.2 | 610 | 394 | wall, glow | yes |
+| spire_d | 33.2 x 184 x 33.2 | 618 | 402 | wall, glow | yes |
 | palace_a | 93.6 x 49.5 x 57.8 | 4984 | 755 | wall, flag, glow | yes |
 | palace_b | 72 x 40 x 76 | 5528 | 1959 | wall, glass, glow | yes |
 | villa_a | 28 x 14 x 24.8 | 586 | 270 | wall, glass, glow | yes |
@@ -166,11 +166,11 @@ Size is width (x), height (y) and depth (z) in meters.
 ### people
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |
-| person_a | 0.6 x 1.8 x 0.3 | 336 | 32 | figure |  |
-| person_b | 0.6 x 1.7 x 0.4 | 380 | 32 | figure |  |
-| person_c | 0.8 x 1.7 x 0.3 | 336 | 32 | figure |  |
-| noble | 0.7 x 2.1 x 0.4 | 412 | 32 | figure |  |
-| soldier | 0.8 x 2 x 0.4 | 408 | 32 | figure |  |
+| person_a | 0.6 x 1.8 x 0.3 | 372 | 32 | figure |  |
+| person_b | 0.5 x 1.7 x 0.4 | 416 | 32 | figure |  |
+| person_c | 0.7 x 1.7 x 0.3 | 372 | 32 | figure |  |
+| noble | 0.7 x 2.1 x 0.4 | 448 | 32 | figure |  |
+| soldier | 0.7 x 2 x 0.4 | 468 | 32 | figure |  |
 | crowd | 2.2 x 1.9 x 0 | 18 |  | figure |  |
 
 ### banners

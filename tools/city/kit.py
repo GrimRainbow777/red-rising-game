@@ -506,7 +506,7 @@ class Model:
         with self.on(mat="glass", layer="steel"):
             self.dome(r, h, z, n, rings, "steel", x, y)
         if self.far:
-            return
+            ribs, hoops = ribs // 2, 1
         for k in range(ribs):
             with self.at(x, y, 0, k * 360 / ribs):
                 self.strip([(r * math.cos(i / 8 * math.pi / 2), 0, z + h * math.sin(i / 8 * math.pi / 2)) for i in range(9)], r * .03, r * .02, frame)

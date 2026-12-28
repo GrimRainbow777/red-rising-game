@@ -48,14 +48,14 @@ def person(m, h=1.78, w=1.0, robe=False, hair=True, armor=False, cape=False):
         d.part([(s * .10 * w, -.03, 0, .055 * w, .13), (s * .10 * w, 0, .10 * k, .055 * w, .075)], BOOT, l, hip)
         d.part([(s * .10 * w, 0, .10 * k, .055 * w, .065), (s * .10 * w, 0, .48 * k, .068 * w, .075), (s * .09 * w, 0, hip, .09 * w, .10)], METAL if armor else TRIM if not robe else CLOTH, l, hip)
         a = 3 if s < 0 else 4
-        d.part([(s * .285 * w, -.02, .84 * k, .042 * w, .05), (s * .27 * w, 0, 1.14 * k, .05 * w, .056), (s * .235 * w, 0, 1.45 * k, .068 * w, .075)], METAL if armor else CLOTH, a, shoulder - .04)
-        d.part([(s * .287 * w, -.03, .74 * k, .035, .045), (s * .285 * w, -.02, .84 * k, .035, .04)], SKIN if not armor else METAL, a, shoulder - .04, 4)
+        d.part([(s * .262 * w, -.03, .84 * k, .036 * w, .044), (s * .25 * w, .01, 1.14 * k, .043 * w, .050), (s * .212 * w, 0, 1.40 * k, .056 * w, .066), (s * .185 * w, 0, 1.47 * k, .035 * w, .05)], METAL if armor else CLOTH, a, shoulder - .04)
+        d.part([(s * .262 * w, -.045, .74 * k, .028, .042), (s * .262 * w, -.03, .84 * k, .030, .036)], SKIN if not armor else METAL, a, shoulder - .04, 4)
         if armor:
-            d.part([(s * .27 * w, 0, 1.36 * k, .10, .11), (s * .24 * w, 0, 1.54 * k, .06, .08)], METAL, 0)
+            d.part([(s * .25 * w, 0, 1.33 * k, .085, .10), (s * .225 * w, 0, 1.46 * k, .085, .10), (s * .19 * w, 0, 1.53 * k, .04, .06)], METAL, 0)
     if robe:
         d.part([(0, 0, .12 * k, .25 * w, .23), (0, 0, .55 * k, .20 * w, .18), (0, 0, 1.0 * k, .155 * w, .125)], CLOTH, 0, n=8)
         d.part([(0, 0, .98 * k, .165 * w, .135), (0, 0, 1.05 * k, .162 * w, .132)], METAL, 0)
-    d.part([(0, 0, .86 * k, .165 * w, .12), (0, 0, 1.06 * k, .145 * w, .105), (0, 0, 1.34 * k, .21 * w, .13), (0, 0, 1.50 * k, .15 * w, .09)], METAL if armor else CLOTH)
+    d.part([(0, 0, .86 * k, .165 * w, .12), (0, 0, 1.06 * k, .145 * w, .105), (0, 0, 1.33 * k, .195 * w, .125), (0, 0, 1.44 * k, .175 * w, .105), (0, 0, 1.51 * k, .075 * w, .07)], METAL if armor else CLOTH)
     if not robe:
         d.part([(0, 0, .93 * k, .168 * w, .125), (0, 0, .99 * k, .163 * w, .122)], TRIM)
     d.part([(0, 0, 1.48 * k, .055, .06), (0, 0, 1.56 * k, .05, .055)], SKIN, n=5)

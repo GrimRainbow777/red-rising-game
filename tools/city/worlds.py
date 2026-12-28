@@ -200,7 +200,6 @@ def space_elevator_base(m):
     for k in range(6):
         with m.at(0, 0, 0, k * 60 + 30):
             m.loft([(rect(5, 4, 34), 6), (rect(4, 3, 22), 44), (rect(3, 2.4, 9), 84), (rect(2, 2, 5), 110)], "armor", cap="steel")
-            m.lights([(34, 0, 13)], .5) if False else None
             m.box(1, .6, 10, 36.9, 0, 8, "lamp")
     m.lathe([(10, 28), (8, 34), (7, 78), (9, 84), (9, 92), (5, 96), (4, 112), (2, 114)], 20, "steel")
     m.lathe([(9.05, 86), (9.05, 90)], 20, "lamp")
@@ -323,8 +322,6 @@ def farm_field(m):
     m.box(60, 40, .25, 0, 0, 0, "crops", "crops")
     for x in (-24, -8, 8, 24):
         m.beam((x, 0, .2), (x, 0, 3.4), .2, "steel")
-        for s in (-1, 1):
-            m.lathe([(0, 0), (.7, .3), (0, .6)], 8, "steel", x, s * .4) if False else None
     m.beam((-28, 0, 3.4), (28, 0, 3.4), .25, "steel")
     m.box(.4, 40, .4, -29.8, 0, .1, "concrete")
     m.box(60, .4, .4, 0, -19.8, .1, "concrete")
