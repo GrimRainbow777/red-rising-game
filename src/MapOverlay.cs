@@ -377,7 +377,7 @@ public partial class MapStage
             bool seen = MarkOf(o.From) is { Vis: > .1f }, there = MarkOf(o.Region) is { Vis: > .1f }, near = wa == Current && wb == Current;
             if (near && seen && there)
             {
-                int n = Path(o.From, o.Region, .15f, .16f); Curve(n); n = Trim(way, fade, n, gapA - 3, gapB + 1); if (n == 0) continue; Ribbon(l, n, 14, tint, Line.Arrow); Mid(n, icon, Number(o.Amount), attack);
+                int n = Arc(o.From, o.Region); if (n == 0) continue; Ribbon(l, n, 14, tint, Line.Arrow); Mid(n, icon, Number(o.Amount), attack);
             }
             else if (wa == Current || wb == Current)
             {
@@ -390,6 +390,15 @@ public partial class MapStage
                 notes.Add(new(outer, icon, where, attack, m.Vis));
             }
         }
+    }
+    static readonly float[] bulges = [.16f, .34f, -.36f];
+    /// <summary>The way of an arrow inside this world. It bows to the side where it runs over the fewest markers of other provinces.</summary>
+    int Arc(int from, int to)
+    {
+        int best = 0, least = int.MaxValue;
+        for (int i = 0; i < bulges.Length; i++) { int n = Lay(i), cost = i * 2; for (int k = 0; k < n; k++) foreach (var t in taken) if (t.HasPoint(way[k])) cost++; if (cost < least) { least = cost; best = i; } }
+        return Lay(best);
+        int Lay(int i) { int n = Path(from, to, .15f, bulges[i]); Curve(n); return Trim(way, fade, n, gapA - 3, gapB + 1); }
     }
     /// <summary>The icon of an order that is carried out inside a province, or null for all others.</summary>
     static string? PlanIcon(Order o) => o.Kind switch

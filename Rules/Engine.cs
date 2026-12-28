@@ -385,8 +385,8 @@ public sealed class Engine
         void Report(bool won, string text, int fell, int lost, string rest = "")
         {
             Show(rain ? HappeningKind.IronRain : HappeningKind.Battle, NewsKind.War, text, r.Id, from[0], a.Seat, oldOwner, won, from[1..]);
-            Tell(a, won ? NewsKind.Good : NewsKind.Bad, $"You sent {Legions(n)} against {(walls == "" ? $"{guard}" : Legions(guard))}{walls}, and lost {fell}.", r.Id);
-            if (d != null) Tell(d, won ? NewsKind.Bad : NewsKind.Good, $"You had {Legions(guard)}{walls} against {n}, and lost {lost}.{rest}", r.Id);
+            Tell(a, won ? NewsKind.Good : NewsKind.Bad, $"You sent {Legions(n)} against {(guard == 0 ? "an empty province" : walls == "" ? $"{guard}" : Legions(guard))}{(guard == 0 ? walls.Replace("and", "with") : walls)}, and lost {fell}.", r.Id);
+            if (d != null) Tell(d, won ? NewsKind.Bad : NewsKind.Good, guard == 0 ? $"You had no legions there. {Legions(n)} marched in." : $"You had {Legions(guard)}{walls} against {n}, and lost {lost}.{rest}", r.Id);
         }
         if (a.Holder(Office.Praetor)?.Trait == Trait.Ruthless) r.Rising = Math.Min(100, r.Rising + 6);
         if (ap > dp)
