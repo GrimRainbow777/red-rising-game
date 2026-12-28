@@ -67,7 +67,7 @@ public static class Events
             Opt("Hunt the broadcasters", "-8 influence, the Rising -4, Copper loyalty -3", (e, h) => { Rising(e, h, -4); h.Mood(Color.Copper).AddLoyalty(-3); }, influence: 8),
             Opt("Pretend it never happened", "The Rising +6 in your provinces", (e, h) => Rising(e, h, 6)),
         ]),
-        new("quarterly", "Luna wants more", "A Copper from Luna arrives with a sealed letter. The Sovereign's fleets need helium-3, and Mars will provide it.", null,
+        new("quarterly", "Luna wants more", "A Copper from Luna arrives with a sealed letter. The Sovereign's fleets need helium-3, and your House will provide it.", null,
         [
             Opt("Pay in full", "-14 helium-3, +7 standing", (e, h) => h.Standing = Math.Min(100, h.Standing + 7), helium: 14),
             Opt("Send excuses", "-6 standing, Copper loyalty +4", (e, h) => { e.Shame(h, 6); h.Mood(Color.Copper).AddLoyalty(4); }),
