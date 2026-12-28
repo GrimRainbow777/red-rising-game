@@ -11,21 +11,22 @@ public partial class CreditsPage : MenuPage
         ("minor", "Icons", ["game-icons.net, licensed under CC BY 3.0 (creativecommons.org/licenses/by/3.0). The icons were made white and given a new size.", "Icons made by Lorc, Delapouite, Skoll, DarkZaitzev, Willdabeast, Sbed and Guard13007."]),
         ("copper", "Fonts", ["Cinzel, © 2020 The Cinzel Project Authors.", "Barlow and Barlow Condensed, © 2017 The Barlow Project Authors.", "Both are licensed under the SIL Open Font License 1.1."]),
         ("globe", "Worlds", ["The coasts of Earth come from Natural Earth, which is in the public domain.", "Every other surface was painted by a program written for this game."]),
-        ("menu", "Engine", ["Made with Godot Engine, © 2014 Godot Engine contributors, © 2007 Juan Linietsky and Ariel Manzur, under the MIT License.", "Runs on .NET, © .NET Foundation and contributors, under the MIT License."]),
+        ("menu", "Engine", ["Made with Godot Engine, © 2014 to present Godot Engine contributors, © 2007 to 2014 Juan Linietsky and Ariel Manzur, under the MIT License.", "Runs on .NET, © .NET Foundation and contributors, under the MIT License."]),
     ];
 
+    bool license;
     public override void _Ready() => Show(false);
-    void Show(bool license)
+    public override void Back() { if (license) Show(false); else base.Back(); }
+    void Show(bool full)
     {
-        this.Clear(); var col = Frame(license ? "License of Godot Engine" : "Credits");
-        var panel = col.Add(new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkBegin }).Min(Wide); panel.AddThemeStyleboxOverride("panel", Kit.Glass(28));
-        if (license) { panel.Add(Kit.Label(Engine.GetLicenseText().Trim(), 16, Ui.Dim, wrap: true)); return; }
-        var body = panel.Add(Kit.Col(22));
+        license = full; this.Clear(); var col = Frame(license ? "License of Godot Engine" : "Credits");
+        var body = Plate(col, 28); body.AddThemeConstantOverride("separation", 22); var panel = body.GetParent<Control>().Min(Wide); panel.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        if (license) { body.Add(Kit.Label(Engine.GetLicenseText().Trim(), 16, Ui.Dim, wrap: true)); return; }
         foreach (var (icon, title, lines) in parts)
         {
             var row = body.Add(Kit.Row(16)); row.Add(Kit.Icon(icon, 24, Ui.Accent)).SizeFlagsVertical = SizeFlags.ShrinkBegin; row.Add(Kit.Label(title, 20, Ui.Text, Ui.Semi)).Min(130).SizeFlagsVertical = SizeFlags.ShrinkBegin;
             var text = row.Add(Kit.Col(4)).Grow(); foreach (var l in lines) text.Add(Kit.Label(l, 16, new("cdd6e4"), wrap: true));
         }
-        body.Add(Kit.Button("Read the license of Godot Engine", () => Show(true), look: Look.Ghost)).SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        body.Add(Kit.Button("Read the license of Godot Engine", () => Show(true))).SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
     }
 }

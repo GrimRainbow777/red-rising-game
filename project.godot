@@ -19,6 +19,7 @@ window/size/viewport_height=900
 window/size/mode=2
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+mouse_cursor/tooltip_position_offset=Vector2(14, 22)
 
 [dotnet]
 

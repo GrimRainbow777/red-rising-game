@@ -23,7 +23,7 @@ public sealed class MatchSetup
     static readonly string[] names = ["Short", "Standard", "Long", "Epic"];
     static int[] LengthsOf(MapSize m) => m switch { MapSize.Mars => [20, 40, 80, 150], MapSize.Luna => [30, 60, 100, 160], MapSize.Core => [40, 80, 120, 180], _ => [50, 100, 150, 200] };
     /// <summary>Lengths that suit the map: a larger one needs more turns before the Houses meet.</summary>
-    [JsonIgnore] public IEnumerable<(int Turns, string Name)> Lengths => LengthsOf(Map).Zip(names);
+    public IEnumerable<(int Turns, string Name)> Lengths => LengthsOf(Map).Zip(names);
 
     // ------------------------------------------------------------ choices
 
@@ -80,7 +80,7 @@ public sealed class MatchSetup
     // ------------------------------------------------------------ the file
 
     const string File = "user://last_match.json";
-    static readonly JsonSerializerOptions options = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
+    static readonly JsonSerializerOptions options = new() { WriteIndented = true, IgnoreReadOnlyProperties = true, Converters = { new JsonStringEnumConverter() } };
     public void Remember() { using var f = FileAccess.Open(File, FileAccess.ModeFlags.Write); f?.StoreString(JsonSerializer.Serialize(this, options)); }
     /// <summary>The choices of the last match, or the usual ones when there are none or when they make no sense.</summary>
     public static MatchSetup Last()

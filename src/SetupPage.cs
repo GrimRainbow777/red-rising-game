@@ -14,7 +14,7 @@ public partial class SetupPage : MenuPage
     public override Color Tint => Ui.Of(m.House);
     public override World World => m.HomeOf(m.House);
     /// <summary>Right of the choices and above the panel with the button.</summary>
-    public override Rect2 Sky(Vector2 size) { float d = Math.Min(size.Y * .60f, (size.X - Beside) * 1.22f); return new((Beside + size.X - d) / 2 + 6, -d * .09f, d, d); }
+    public override Rect2 Sky(Vector2 size) { float d = Math.Min(size.Y * .60f, (size.X - Beside) * 1.22f); return new((Beside + size.X - d) / 2 + 6, -d * .04f, d, d); }
 
     public override void _Ready() => Build();
     /// <summary>Applies a choice and shows the page again.</summary>
@@ -23,12 +23,10 @@ public partial class SetupPage : MenuPage
     void Build()
     {
         this.Clear(); var left = Frame("New match", 16); left.GetParent<Control>().AnchorRight = 0; left.GetParent<Control>().OffsetRight = Edge * 2 + Choices;
-        Houses(left); Maps(left); var row = left.Add(Kit.Row(12)); Rivals(Plate(row).Grow()); Settings(Plate(row).Min(536));
+        Houses(left); Maps(left); var row = left.Add(Kit.Row(12)); Rivals(Plate(row)); Settings(Plate(row).Min(536));
         Side();
     }
-    /// <summary>A panel in the style of the cards.</summary>
-    static VBoxContainer Plate(Container into) { var p = into.Add(new PanelContainer()).Grow(); p.AddThemeStyleboxOverride("panel", Ui.Box(Ui.Glass, 16, Ui.Faint, 1, 8)); return p.Add(Kit.Col(8)); }
-    static Container Head(Container into, string text, string icon) { var r = into.Add(Kit.Row(10)); r.Add(Kit.Heading(text, icon)).Grow(); return r; }
+    static Container Head(Container into, string text, string icon, int high = 0) { var r = into.Add(Kit.Row(10)).Min(0, high); r.Add(Kit.Heading(text, icon)).Grow().Mid(); return r; }
 
     // ------------------------------------------------------------ the choices
 
@@ -61,7 +59,7 @@ public partial class SetupPage : MenuPage
 
     void Rivals(Container into)
     {
-        int most = Lore.MaxHouses(m.Map) - 1; var head = Head(into, "Rival Houses", "rivals"); head.Add(Kit.Label($"{m.Rivals.Count} of up to {most}", 15, Ui.Text, Ui.CondSemi));
+        int most = Lore.MaxHouses(m.Map) - 1; var head = Head(into, "Rival Houses", "rivals", 28); head.Add(Kit.Label($"{m.Rivals.Count} of up to {most}", 15, Ui.Text, Ui.CondSemi));
         head.Add(Kit.IconButton("dice", () => Set(m.Shuffle), "Deal other rivals\nPicks new computer Houses at random. Friends keep theirs.", 28));
         foreach (var h in Lore.Houses.Where(h => h.Id != m.House))
         {
@@ -73,15 +71,17 @@ public partial class SetupPage : MenuPage
 
     void Settings(Container into)
     {
-        length = Head(into, "Match length", "endturn").Add(Kit.Label("", 15, Ui.Text, Ui.CondSemi)); length.Tip("Match length\n"); presets = into.Add(Kit.Col(0));
+        length = Head(into, "Match length", "endturn", 28).Add(Kit.Label("", 15, Ui.Text, Ui.CondSemi)); length.Tip("Match length\n"); presets = into.Add(Kit.Col(0));
         var slide = into.Add(new HSlider { MinValue = MatchSetup.Shortest, MaxValue = MatchSetup.Longest, Step = 5, Value = m.Turns }).Grow(); slide.ValueChanged += v => { m.Turns = (int)v; Length(); };
         into.Add(Kit.Gap(2)); var pair = into.Add(Kit.Row(20));
         var a = pair.Add(Kit.Col(8)).Grow(); Head(a, "Computer Houses", "cunning"); a.Add(Kit.Choice([(Difficulty.Gentle, "Gentle", ""), (Difficulty.Fair, "Fair", ""), (Difficulty.Harsh, "Harsh", "")], m.Difficulty, d => Set(() => m.Difficulty = d)));
-        a.Add(Kit.Label(m.Difficulty switch { Difficulty.Gentle => "They earn 20% less and seldom plan ahead.", Difficulty.Harsh => "They earn 25% more and miss few chances.", _ => "They earn what you earn and play to win." }, 14, Ui.Dim, wrap: true));
+        // Both notes keep room for two lines, so that nothing moves when a choice changes.
+        void Note(Container into, string text) { var l = into.Add(Kit.Label(text, 14, Ui.Dim, wrap: true)).Min(60, 40); l.VerticalAlignment = VerticalAlignment.Top; }
+        Note(a, m.Difficulty switch { Difficulty.Gentle => "They earn 20% less and seldom plan ahead.", Difficulty.Harsh => "They earn 25% more and miss few chances.", _ => "They earn what you earn and play to win." });
         var b = pair.Add(Kit.Col(8)).Grow(); Head(b, "Starting places", "map"); b.Add(Kit.Choice([(true, "Home worlds", ""), (false, "Random", "")], m.HomeStarts, x => Set(() => m.HomeStarts = x)));
-        b.Add(Kit.Label(m.HomeStarts ? "Houses start where they come from, if the map has it." : "Every House is dealt a place by chance.", 14, Ui.Dim, wrap: true));
+        Note(b, m.HomeStarts ? "Houses start where they come from, if the map has it." : "Every House is dealt a place by chance.");
         a.Min(258); b.Min(258);
-        var row = into.Add(Kit.Row(10)); if (!more) { row.Add(Kit.Button("More", () => { more = true; Build(); }, look: Look.Ghost, icon: "menu", tip: "More\nThe seed of the match.")); row.Add(Kit.Spring()); return; }
+        var row = into.Add(Kit.Row(10)).Min(0, 34); if (!more) { row.Add(Kit.Button("More", () => { more = true; Build(); }, look: Look.Ghost, icon: "menu", tip: "More\nThe seed of the match.")); row.Add(Kit.Spring()); return; }
         row.Add(Kit.Label("Seed", 15, Ui.Dim)); var seed = row.Add(new LineEdit { Text = m.Seed, PlaceholderText = "New every time", MaxLength = 40 }).Grow().Tip("The same seed with the same choices gives the same start and the same luck."); Field(seed);
         seed.TextChanged += t => m.Seed = t; seed.TextSubmitted += _ => Enter();
     }
@@ -111,8 +111,9 @@ public partial class SetupPage : MenuPage
     {
         length.Text = $"{m.Turns} turns, {m.Time}"; length.TooltipText = $"Match length\nCounted at {m.Minutes:0.#} minutes for a turn on this map{(m.People > 1 ? $", for each of the {m.People} players" : "")}.\nA House that holds its claim to the throne ends the match sooner.";
         presets.Clear(); presets.Add(Kit.Choice(m.Lengths.Select(l => (l.Turns, l.Name, $"{l.Name}\n{l.Turns} turns.")), m.Turns, t => Set(() => m.Turns = t)));
-        int friends = m.People - 1, computers = m.Rivals.Count - friends; string C(int n, string one, string many) => n == 1 ? "one " + one : $"{n} {many}";
-        summary.Text = $"{Lore.NameOf(m.Map)}, against {string.Join(" and ", new[] { friends > 0 ? C(friends, "friend", "friends") : "", computers > 0 || friends == 0 ? C(computers, "computer House", "computer Houses") : "" }.Where(s => s != ""))}, for {m.Turns} turns.";
+        int friends = m.People - 1, computers = m.Rivals.Count - friends; string C(int n, string one, string many) => n == 0 ? "" : n == 1 ? "1 " + one : $"{n} {many}";
+        summary.Text = m.Problem ?? $"{Lore.NameOf(m.Map)}, against {string.Join(" and ", new[] { C(friends, "friend", "friends"), C(computers, "computer House", "computer Houses") }.Where(s => s != ""))}, for {m.Turns} turns.";
+        summary.AddThemeColorOverride("font_color", m.Problem == null ? Ui.Dim : Ui.Warn);
     }
 
     public override void Enter()

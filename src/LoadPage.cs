@@ -22,11 +22,17 @@ public partial class LoadPage : MenuPage
     }
 
     void Build() { list.Clear(); foreach (var s in saves) list.Add(s.Name == doomed ? Sure(s) : Row(s)); }
+    /// <summary>The full name, which may be too long for the row, and who takes part.</summary>
+    static string Tip(SaveInfo s)
+    {
+        string All(bool human) => string.Join(", ", s.Config!.Seats.Where(x => x.Human == human).Select(x => Lore.Of(x.House).Name)); if (s.Config is not { } c) return "";
+        return $"{NameOf(s)}\nPlayed by you{(c.Seats.Count(x => x.Human) > 1 ? " and friends" : "")}: {All(true)}.{(c.Seats.All(x => x.Human) ? "" : $"\nPlayed by the computer: {All(false)}.")}\nComputer Houses: {c.Difficulty}.";
+    }
     static string NameOf(SaveInfo s) => s.Name == LocalMatch.AutoSave ? "Automatic save" : s.Name;
 
     Control Row(SaveInfo s)
     {
-        var tile = new Tile(() => Open(s), tint: s.Config is { } k ? Ui.Of(Player(k)) : null) { Disabled = s.Problem != null }; var row = tile.Body.Add(Kit.Row(16));
+        var tile = new Tile(() => Open(s), Tip(s), tint: s.Config is { } k ? Ui.Of(Player(k)) : null) { Disabled = s.Problem != null }; var row = tile.Body.Add(Kit.Row(16));
         row.Add(s.Config is { } c ? Kit.Badge(Player(c), 48) : Kit.Badge("lock", Ui.Mute, 48));
         var col = row.Add(Kit.Col(0)).Grow().Mid(); var name = col.Add(Kit.Label(NameOf(s), 18, s.Problem == null ? Ui.Text : Ui.Dim, Ui.Semi)); name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         col.Add(Kit.Label(s.Problem ?? $"House {Lore.Of(Player(s.Config!)).Name}, {TurnOf(s)}, {Lore.NameOf(s.Config!.Map)}", 15, s.Problem == null ? Ui.Dim : Ui.Bad));
@@ -37,9 +43,10 @@ public partial class LoadPage : MenuPage
     /// <summary>The same row, asking for a second click before the file is gone.</summary>
     Control Sure(SaveInfo s)
     {
-        var tile = new Tile { Disabled = true }; var row = tile.Body.Add(Kit.Row(10)); row.Add(Kit.Badge("trash", Ui.Bad, 48)); row.Add(Kit.Gap(0)).Min(-4);
+        var tile = new Tile { Disabled = true }; var row = tile.Body.Add(Kit.Row(16)); row.Add(Kit.Badge("trash", Ui.Bad, 48));
         var col = row.Add(Kit.Col(0)).Grow().Mid(); var name = col.Add(Kit.Label($"Delete “{NameOf(s)}”?", 18, Ui.Text, Ui.Semi)); name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; col.Add(Kit.Label("It cannot be brought back.", 15, Ui.Dim));
-        row.Add(Kit.Button("Keep it", () => { doomed = null; Build(); })).Mid(); row.Add(Kit.Button("Delete", () => { LocalMatch.Delete(s.Name); Menu.Go(new LoadPage()); }, look: Look.Danger, icon: "trash")).Mid(); return tile;
+        // The safe answer lies under the pointer, so a double click on the trash can deletes nothing.
+        var answers = row.Add(Kit.Row(8)).Mid(); answers.Add(Kit.Button("Delete", () => { LocalMatch.Delete(s.Name); Menu.Go(new LoadPage()); }, look: Look.Danger, icon: "trash")); answers.Add(Kit.Button("Keep it", () => { doomed = null; Build(); })); return tile;
     }
     void Open(SaveInfo s) { if (Menu.Open(s.Name) is { } problem) { saves[saves.IndexOf(s)] = s with { Config = null, Problem = problem }; Build(); } }
 

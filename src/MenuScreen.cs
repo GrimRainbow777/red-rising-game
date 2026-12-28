@@ -58,6 +58,9 @@ public abstract partial class MenuPage : Control
         head.Add(Kit.IconButton("undo", Back, "Back\nEsc", 40)); head.Add(Kit.Label(title, 30, Ui.Text, Ui.Title)); return col;
     }
 
+    /// <summary>A panel in the style of the cards.</summary>
+    protected static VBoxContainer Plate(Container into, int pad = 16) { var p = into.Add(new PanelContainer()).Grow(); p.AddThemeStyleboxOverride("panel", Ui.Box(Ui.Glass, pad, Ui.Faint, 1, 8)); return p.Add(Kit.Col(8)); }
+
     /// <summary>When the player last touched a save, in words.</summary>
     protected static string When(DateTime t)
     {
@@ -78,7 +81,7 @@ public partial class Tile : RichButton
         TooltipText = tip; Pressed += press; var line = tint ?? Ui.Accent;
         foreach (var s in new[] { "normal", "hover", "pressed" })
             AddThemeStyleboxOverride(s, Ui.Box(on ? Ui.Panel.Lerp(line, .12f) : s == "normal" ? Ui.Glass : Ui.Raised, 0, on ? line : s == "normal" ? Ui.Faint : new Color(line, .6f), on ? 2 : 1, 8));
-        AddThemeStyleboxOverride("disabled", Ui.Box(new Color(Ui.Glass, .6f), 0, Ui.Faint, 1, 8));
+        AddThemeStyleboxOverride("disabled", Ui.Box(new Color(Ui.Space, .85f), 0, Ui.Faint, 1, 8));
         Body = this.Add(Kit.Pad(pad, pad - 4, pad, pad - 4)).Fill(); Body.MinimumSizeChanged += Fit;
     }
     void Fit() => CustomMinimumSize = new(CustomMinimumSize.X, Body.GetCombinedMinimumSize().Y);
