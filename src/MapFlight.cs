@@ -38,7 +38,7 @@ public struct Shot
     /// <summary>The same picture, measured from another thing in front of the camera.</summary>
     public readonly Shot Onto(in Shot other)
     {
-        var axis = Turn * Vector3.Back; float deep = Math.Max((Camera - other.At).Dot(axis), other.Solid * 1.01f); return this with { At = Camera - axis * deep, Solid = other.Solid, Rise = MathF.Log(deep - other.Solid) };
+        var axis = Turn * Vector3.Back; float deep = Math.Max(Camera.DistanceTo(other.At), other.Solid * 1.01f); return this with { At = Camera - axis * deep, Solid = other.Solid, Rise = MathF.Log(deep - other.Solid) };
     }
     public readonly Lens Lens(Vector2 view) => new() { View = view, Centre = Centre, Focal = MathF.Exp(Zoom) };
 }

@@ -210,7 +210,7 @@ public partial class MapStage
     void Clouds(float dt)
     {
         if (shroud < 0) { cover.Show(0, 0, default); return; }
-        float high = now.Rise - MathF.Log(TownSize(shroud)), amount = MapGeo.Smooth(MathF.Log(3.4f), MathF.Log(.95f), high); cover.Dress(shroud); cover.Show(amount, high, room.GetCenter() - Origin, dt); if (amount <= 0 && diving < 0 && trip == null) shroud = -1;
+        var town = Below(shroud); float high = MathF.Log(Math.Max(now.Camera.DistanceTo(town.At) - town.Solid, 1e-4f) / TownSize(shroud)), amount = MapGeo.Smooth(MathF.Log(3.4f), MathF.Log(.95f), high); cover.Dress(shroud); cover.Show(amount, high, room.GetCenter() - Origin, dt); if (amount <= 0 && diving < 0 && trip == null) shroud = -1;
     }
 
     /// <summary>Where the banner stands. While a turn is played back the panels are away, so it has the whole width and stands higher.</summary>
