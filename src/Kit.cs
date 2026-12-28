@@ -14,9 +14,14 @@ public static class Kit
 {
     // ------------------------------------------------------------ theme
 
+    static readonly Dictionary<Color, Theme> themes = []; static readonly Dictionary<(string, Color), StyleBox> shared = []; static readonly Dictionary<(Look, Color), (List<(string Name, StyleBox Box)> Boxes, List<(string Name, Color Tint)> Colors)> looks = [];
+    /// <summary>A box that all buttons of one kind use together, made once for each accent. The panels are rebuilt after every click, and making hundreds of boxes each time costs a good part of that. Nobody may change one of them.</summary>
+    public static StyleBox Shared(string name, Func<StyleBox> make) => shared.TryGetValue((name, Ui.Accent), out var s) ? s : shared[(name, Ui.Accent)] = make();
+
+    /// <summary>The theme for the accent of the moment.</summary>
     public static Theme MakeTheme()
     {
-        var t = new Theme { DefaultFont = Ui.Body, DefaultFontSize = 16 };
+        if (themes.TryGetValue(Ui.Accent, out var t)) return t; t = themes[Ui.Accent] = new Theme { DefaultFont = Ui.Body, DefaultFontSize = 16 };
         t.SetColor("font_color", "Label", Ui.Text);
         foreach (var cls in new[] { "Button", "OptionButton" })
         {
@@ -102,9 +107,8 @@ public static class Kit
     /// <summary>A flat card on a panel. An accent color draws a thin line along its left edge.</summary>
     public static PanelContainer Card(out VBoxContainer body, int pad = 12, Color? edge = null, Color? bg = null, int gap = 6)
     {
-        var p = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Pass }; var s = Ui.Box(bg ?? Ui.Raised, pad, null, 0, 6);
-        if (edge is { } e) { s.BorderColor = e; s.BorderWidthLeft = 3; }
-        p.AddThemeStyleboxOverride("panel", s); body = p.Add(Col(gap)); return p;
+        var p = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        p.AddThemeStyleboxOverride("panel", Shared($"card {bg?.ToRgba32()} {edge?.ToRgba32()} {pad}", () => { var s = Ui.Box(bg ?? Ui.Raised, pad, null, 0, 6); if (edge is { } e) { s.BorderColor = e; s.BorderWidthLeft = 3; } return s; })); body = p.Add(Col(gap)); return p;
     }
     /// <summary>A disc with a House emblem in its color.</summary>
     public static Control Badge(HouseId h, int size) => new Disc { Picture = Ui.Sigil(h), Tint = Ui.Of(h) }.Min(size, size).Mid().Quiet();
@@ -120,15 +124,21 @@ public static class Kit
         b.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps; b.Pressed += press; Style(b, look);
         return b;
     }
-    public static void Style(Button b, Look look) { if (look == Look.Normal) return; Paint(look, (n, s) => b.AddThemeStyleboxOverride(n, s), (n, c) => b.AddThemeColorOverride(n, c)); if (look == Look.Primary) b.AddThemeFontOverride("font", Ui.Semi); }
+    /// <summary>Whoever wants to change a box of such a button takes a Duplicate of it first.</summary>
+    public static void Style(Button b, Look look)
+    {
+        if (look == Look.Normal) return; if (!looks.TryGetValue((look, Ui.Accent), out var l)) { l = looks[(look, Ui.Accent)] = ([], []); Paint(look, (n, s) => l.Boxes.Add((n, s)), (n, c) => l.Colors.Add((n, c))); }
+        foreach (var (n, s) in l.Boxes) b.AddThemeStyleboxOverride(n, s); foreach (var (n, c) in l.Colors) b.AddThemeColorOverride(n, c); if (look == Look.Primary) b.AddThemeFontOverride("font", Ui.Semi);
+    }
     static string Explain(string tip, string? problem) => problem == null ? tip : (tip == "" ? "" : tip + "\n") + "!" + problem;
     public static RichButton IconButton(string icon, Action press, string tip, int size = 36, string? problem = null, bool lit = false)
     {
         var b = Button("", press, problem, tip, Look.Ghost, icon); b.CustomMinimumSize = new(size, size); b.IconAlignment = HorizontalAlignment.Center; b.AddThemeConstantOverride("icon_max_width", size * 6 / 10);
-        foreach (var s in new[] { "normal", "hover", "pressed", "disabled" }) { var x = (StyleBoxFlat)b.GetThemeStylebox(s).Duplicate(); x.SetContentMarginAll(2); if (lit && s != "disabled") { x.BgColor = new(Ui.Accent, .18f); x.BorderColor = Ui.Accent; x.SetBorderWidthAll(1); } b.AddThemeStyleboxOverride(s, x); }
+        foreach (var s in States) b.AddThemeStyleboxOverride(s, Shared($"icon {s} {lit}", () => { var x = (StyleBoxFlat)b.GetThemeStylebox(s).Duplicate(); x.SetContentMarginAll(2); if (lit && s != "disabled") { x.BgColor = new(Ui.Accent, .18f); x.BorderColor = Ui.Accent; x.SetBorderWidthAll(1); } return x; }));
         if (lit) b.AddThemeColorOverride("icon_normal_color", Ui.Accent);
         return b;
     }
+    public static readonly string[] States = ["normal", "hover", "pressed", "disabled"];
     /// <summary>A row of buttons of which one is chosen.</summary>
     public static Control Choice<T>(IEnumerable<(T Value, string Name, string Tip)> items, T chosen, Action<T> pick, string? problem = null, int font = 15)
     {
@@ -136,7 +146,7 @@ public static class Kit
         foreach (var (value, name, tip) in items)
         {
             bool on = EqualityComparer<T>.Default.Equals(value, chosen); var b = row.Add(Button(name, () => pick(value), problem, tip, Look.Ghost)).Grow(); b.AddThemeFontSizeOverride("font_size", font);
-            foreach (var s in new[] { "normal", "hover", "pressed", "disabled" }) { var x = Ui.Box(on ? new Color(Ui.Accent, .22f) : s == "hover" ? new Color(1, 1, 1, .06f) : Colors.Transparent, 0, on ? Ui.Accent : null, 1, 4); x.ContentMarginLeft = x.ContentMarginRight = 8; x.ContentMarginTop = x.ContentMarginBottom = 5; b.AddThemeStyleboxOverride(s, x); }
+            foreach (var s in States) b.AddThemeStyleboxOverride(s, Shared($"choice {s} {on}", () => { var x = Ui.Box(on ? new Color(Ui.Accent, .22f) : s == "hover" ? new Color(1, 1, 1, .06f) : Colors.Transparent, 0, on ? Ui.Accent : null, 1, 4); x.ContentMarginLeft = x.ContentMarginRight = 8; x.ContentMarginTop = x.ContentMarginBottom = 5; return x; }));
             if (on) b.AddThemeColorOverride("font_color", Ui.Text);
         }
         return frame;
@@ -203,7 +213,7 @@ public partial class ActionRow : RichButton
     public ActionRow(string icon, string title, string effect, Price price, string? problem, string tip, Action press, GameScreen? g, Color? tint = null)
     {
         Disabled = problem != null; TooltipText = title + (tip == "" ? "" : "\n" + tip) + "\nCost: " + Kit.CostText(price) + (problem == null ? "" : "\n!" + problem); Pressed += press;
-        foreach (var s in new[] { "normal", "hover", "pressed", "disabled" }) { var b = Ui.Box(s switch { "hover" => Ui.Hover, "pressed" => Ui.Faint, "disabled" => new Color(Ui.Raised, .35f), _ => Ui.Raised }, 0, s is "hover" or "pressed" ? Ui.Accent : null, 1, 5); AddThemeStyleboxOverride(s, b); }
+        foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared("action " + s, () => Ui.Box(s switch { "hover" => Ui.Hover, "pressed" => Ui.Faint, "disabled" => new Color(Ui.Raised, .35f), _ => Ui.Raised }, 0, s is "hover" or "pressed" ? Ui.Accent : null, 1, 5)));
         var pad = this.Add(Kit.Pad(10, 6, 10, 6).Quiet()).Fill(); var row = pad.Add(Kit.Row(10).Quiet());
         row.Add(Kit.Icon(icon, 22, problem != null ? Ui.Mute : tint ?? Ui.Accent)); var col = row.Add(Kit.Col(-2).Quiet()).Grow().Mid();
         col.Add(Kit.Label(title, 16, problem != null ? Ui.Dim : Ui.Text, Ui.Medium)).Quiet(); string sub = problem ?? effect;

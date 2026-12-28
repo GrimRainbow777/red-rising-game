@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>The end of a match: who won and how, the final table, and the course of the match.</summary>
 public static class EndDialog
 {
-    sealed record Row(int Seat, HouseId Id, bool Alive, double Standing, int Provinces, int Worlds, double Score);
+    sealed record Row(int Seat, HouseId Id, bool Human, bool Alive, double Standing, int Provinces, int Worlds, double Score);
 
     public static void Show(GameScreen g)
     {
@@ -48,7 +48,7 @@ public static class EndDialog
     static void Table(VBoxContainer c, GameScreen g)
     {
         var v = g.V; bool shared = v.Rivals.Any(r => r.Human);
-        var rows = v.Rivals.Select(r => new Row(r.Seat, r.Id, r.Alive, r.Standing, r.Regions, r.Worlds.Count, v.Scores[r.Seat])).Append(new(v.Seat, v.Me.Id, v.Me.Alive, v.Me.Standing, v.Mine.Count(), v.Me.Worlds.Count, v.Scores[v.Seat]))
+        var rows = v.Rivals.Select(r => new Row(r.Seat, r.Id, r.Human, r.Alive, r.Standing, r.Regions, r.Worlds.Count, v.Scores[r.Seat])).Append(new(v.Seat, v.Me.Id, true, v.Me.Alive, v.Me.Standing, v.Mine.Count(), v.Me.Worlds.Count, v.Scores[v.Seat]))
             .OrderByDescending(r => r.Seat == v.Winner).ThenByDescending(r => r.Score).ThenByDescending(r => r.Alive).ToList();
         Label Number(Container to, string text, int size, Color color, Font font) { var l = to.Add(Kit.Label(text, size, color, font)).Min(86); l.HorizontalAlignment = HorizontalAlignment.Right; return l; }
         var head = c.Add(Kit.Pad(12, 0, 14, 2)).Add(Kit.Row(0)); head.Add(Kit.Label("House", 15, Ui.Dim, Ui.Cond)).Grow(); foreach (var h in new[] { "Provinces", "Standing", "Score" }) Number(head, h, 15, Ui.Dim, Ui.Cond);
@@ -57,7 +57,7 @@ public static class EndDialog
             bool first = r.Seat == v.Winner; var box = c.Add(new RichBox()); box.TooltipText = $"House {Lore.Of(r.Id).Name}\n{Lore.Of(r.Id).Words}." + (r.Worlds > 0 ? $"\nHeld {(r.Worlds == 1 ? "a whole world" : r.Worlds + " whole worlds")} at the end." : "") + "\nThe score counts provinces, whole worlds, the seat, standing, loyal Colors and reforms.";
             var card = box.Add(new PanelContainer().Quiet()); var s = Ui.Box(first ? new Color(Ui.Of(r.Id), .15f) : Colors.Transparent, 6, null, 0, 5); s.ContentMarginLeft = 12; s.ContentMarginRight = 14; card.AddThemeStyleboxOverride("panel", s);
             var row = card.Add(Kit.Row(0).Quiet()); row.Add(Kit.Badge(r.Id, 32)); row.Add(new Control().Quiet()).Min(12); var name = row.Add(Kit.Row(8).Quiet()).Grow(); name.Add(Kit.Label("House " + Lore.Of(r.Id).Name, 18, r.Alive ? Ui.Text : Ui.Dim, Ui.Semi)).Quiet();
-            string note = !r.Alive ? "fallen" : r.Seat == v.Seat && !shared ? "you" : ""; if (note != "") name.Add(Kit.Label(note, 16, Ui.Dim)).Quiet();
+            string note = !r.Alive ? "fallen" : shared && r.Human ? "at this table" : r.Seat == v.Seat && !shared ? "you" : ""; if (note != "") name.Add(Kit.Label(note, 16, Ui.Dim)).Quiet();
             Number(row, r.Alive ? $"{r.Provinces}" : "-", 18, r.Alive ? Ui.Text : Ui.Dim, Ui.CondSemi).Quiet(); Number(row, r.Alive ? $"{r.Standing:0}" : "-", 18, r.Alive ? Ui.Text : Ui.Dim, Ui.CondSemi).Quiet(); Number(row, $"{r.Score:0}", 22, r.Alive ? Ui.Text : Ui.Dim, Ui.CondBold).Quiet();
         }
         if (v.Winner >= 0 && rows[0].Score < rows.Max(r => r.Score)) c.Add(Kit.Pad(12, 4, 0, 0)).Add(Kit.Label("The seat was won. Scores were not asked for.", 15, Ui.Dim, wrap: true));

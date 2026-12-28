@@ -11,7 +11,8 @@ namespace RedRising;
 /// replay [KIND [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft (first line only: unpacks the pictures of the map, many times faster without a graphics card) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
 /// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N (the computer plays N turns for every person, handovers included)
-/// time COMMAND.. (how long a command and the frame after it take) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen)
+/// time COMMAND.. (how long a command and the frame after it take) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
+/// repeat N COMMAND.. | tour (opens every window once)
 /// size W H | click X Y | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
 /// </summary>
 public partial class Dev : Node
@@ -67,23 +68,33 @@ public partial class Dev : Node
                 int n = int.Parse(a[3]), people = int.Parse(a[4]); var me = a.Length > 6 ? Enum.Parse<HouseId>(a[6]) : HouseId.Augustus;
                 Main.Start(LocalMatch.New(new MatchConfig { Map = Enum.Parse<MapSize>(a[1]), Turns = int.Parse(a[2]), Seed = ulong.Parse(a[5]), Seats = [.. Enum.GetValues<HouseId>().OrderBy(h => h != me).Take(n).Select((h, i) => new Seat(h, i < people))] })); break;
             }
-            case "ready": Main.FindChildren("*", "", true, false).OfType<Button>().FirstOrDefault(b => b.Text == "Ready" && b.IsVisibleInTree())?.EmitSignal(BaseButton.SignalName.Pressed); break;
+            case "ready": while (Main.FindChildren("*", "", true, false).OfType<Button>().FirstOrDefault(b => b.Text is "Ready" or "Continue" && b.IsVisibleInTree()) is { } b) b.EmitSignal(BaseButton.SignalName.Pressed); break;
             case "play":
             {
                 var spent = new List<double>(); int end = G!.V.Turn + int.Parse(a[1]);
                 while (!G!.V.Over && G.V.Turn < end)
                 {
                     await Do(["ready"]); await Do(["orders"]); int turn = G.V.Turn; var w = System.Diagnostics.Stopwatch.StartNew(); G.EndTurn(); await Do(["ready"]); if (G.V.Turn > turn || G.V.Over) spent.Add(w.Elapsed.TotalMilliseconds);
-                    await Frames(1); G.Map.Skip(); await Frames(1);
+                    if (G.V.Turn > turn || G.V.Over) await Frames(1); G.Map.Skip();
                 }
                 if (spent.Count > 0) GD.Print($"played to turn {G.V.Turn}, over {G.V.Over} ({G.V.Outcome}), end of turn: middle {spent.Order().ElementAt(spent.Count / 2):0} ms, worst {spent.Max():0} ms"); break;
             }
             case "time": { var w = System.Diagnostics.Stopwatch.StartNew(); await Do(a[1..]); double own = w.Elapsed.TotalMilliseconds; await Frames(1); w.Restart(); await Frames(1); GD.Print($"time {string.Join(' ', a.Skip(1))}: {own:0.0} ms, frame after it {w.Elapsed.TotalMilliseconds:0.0} ms"); break; }
+            case "bench":
+            {
+                int n = a.Length > 1 ? int.Parse(a[1]) : 15; var g = G!;
+                void Take(string name, Action run) { var t = new List<double>(); double made = Performance.GetMonitor(Performance.Monitor.ObjectCount); long was = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < n; i++) { long at = System.Diagnostics.Stopwatch.GetTimestamp(); run(); t.Add(System.Diagnostics.Stopwatch.GetElapsedTime(at).TotalMilliseconds); } GD.Print($"bench {name,-14} {t.Order().ElementAt(n / 2),6:0.00} ms, {(GC.GetAllocatedBytesForCurrentThread() - was) / 1024 / n,5} KB"); }
+                foreach (var p in g.FindChildren("*", "", true, false).OfType<GamePanel>().ToList()) { if (p is SidePanel side) Take("SidePanel", () => { side.Forget4Test(); side.Refresh(); }); else Take(p.GetType().Name, p.Refresh); }
+                Take("map", g.Map.Refresh); Take("theme", () => g.Theme = Kit.MakeTheme()); Take("all", g.Refresh); foreach (var name in new[] { "circle", "rivals", "reforms", "news" }) { Take(name, () => _ = Do(["window", name])); g.CloseModal(); }
+                break;
+            }
             case "mem":
             {
-                await Frames(2); for (int i = 0; i < 3; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); await Frames(1); } double M(Performance.Monitor m) => Performance.GetMonitor(m);
+                await Frames(2); GD.Print($"mem before cleaning up: {Performance.GetMonitor(Performance.Monitor.ObjectCount)} objects, engine {Performance.GetMonitor(Performance.Monitor.MemoryStatic) / 1e6:0.0} MB, process {System.Environment.WorkingSet / 1e6:0} MB, collections {GC.CollectionCount(0)} {GC.CollectionCount(1)} {GC.CollectionCount(2)}"); for (int i = 0; i < 3; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); await Frames(1); } double M(Performance.Monitor m) => Performance.GetMonitor(m);
                 GD.Print($"mem {string.Join(' ', a.Skip(1))}: {M(Performance.Monitor.ObjectNodeCount)} nodes, {M(Performance.Monitor.ObjectOrphanNodeCount)} orphans, {M(Performance.Monitor.ObjectResourceCount)} resources, {M(Performance.Monitor.ObjectCount)} objects, engine {M(Performance.Monitor.MemoryStatic) / 1e6:0.0} MB, C# {GC.GetTotalMemory(false) / 1e6:0.0} MB, textures {M(Performance.Monitor.RenderTextureMemUsed) / 1e6:0} MB, buffers {M(Performance.Monitor.RenderBufferMemUsed) / 1e6:0} MB, process {System.Environment.WorkingSet / 1e6:0} MB"); break;
             }
+            case "repeat": for (int i = 0; i < int.Parse(a[1]); i++) await Do(a[2..]); break;
+            case "tour": foreach (var w in new[] { "circle", "rivals", "reforms", "news" }) { await Do(["window", w]); await Frames(1); G!.CloseWindow(); } break;
             case "auto": for (int i = 0; i < int.Parse(a[1]) && !G!.V.Over; i++) { await Do(["orders"]); G!.EndTurn(); await Frames(2); } break;
             case "orders": G!.CloseModal(); G.Orders.Clear(); foreach (var o in Ai.Decide(G.V, 5)) G.Give(o); break;
             case "replay": Replay(a); break;

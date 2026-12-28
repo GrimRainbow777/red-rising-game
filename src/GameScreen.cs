@@ -71,6 +71,8 @@ public partial class GameScreen : Control
         Map.View = V; Map.Watch(Seat, V.Mine.FirstOrDefault() is { } home ? Lore.Regions[home.Id].World : null); Refresh();
         // The map also calls back when the whole screen is closing. Then there is nothing left to go on with.
         void Then() { if (IsQueuedForDeletion()) return; if (V.Over) Dialogs.End(this); else if (V.Turn == 1) Dialogs.Help(this, true, NextDecision); else NextDecision(); }
+        // The panels leave thousands of small engine objects behind, which .NET takes for a few bytes each. This is the moment when a few milliseconds go unnoticed.
+        GC.Collect(2, GCCollectionMode.Forced, false);
         if (V.Turn > 1 && V.Happenings.Count > 0) Map.Play(V.Happenings, Then); else Then();
     }
 
@@ -91,7 +93,7 @@ public partial class GameScreen : Control
     /// <summary>Asks the next open question of this turn, if there is one.</summary>
     public void NextDecision()
     {
-        Unfold(); if (V.Over || Waiting is not { } d) { CloseModal(); Refresh(); } else Dialogs.Decide(this, d);
+        Unfold(); if (!V.Over && Waiting is { } d) Dialogs.Decide(this, d); else if (Busy) { CloseModal(); Refresh(); }
     }
 
     // ------------------------------------------------------------ selection and orders
@@ -123,7 +125,7 @@ public partial class GameScreen : Control
         var shade = modal.Add(new ColorRect { Color = new(.01f, .015f, .03f, .6f) }).Fill(); shade.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) CloseWindow(); };
         var centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = centre.Add(new PanelContainer()).Min(Math.Min(w.Size.X, Size.X - 40), Math.Min(w.Size.Y, Size.Y - 40)); frame.AddThemeStyleboxOverride("panel", Kit.Glass(0));
         var col = frame.Add(Kit.Col(0)); var head = col.Add(Kit.Pad(24, 16, 14, 12)).Add(Kit.Row(12)); head.Add(Kit.Icon(w.Icon, 26, Ui.Accent)); head.Add(Kit.Label(w.Title, 26, Ui.Text, Ui.Title)).Grow(); head.Add(Kit.IconButton("close", CloseWindow, "Close\nEsc")); col.Add(Kit.Rule());
-        windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(24, 18, 24, 22)).Grow(true, true); FillWindow(); frame.Appear(); Refresh();
+        windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(24, 18, 24, 22)).Grow(true, true); frame.Appear(); Refresh();
     }
     void FillWindow() { int y = windowScroll!.ScrollVertical; windowBody!.Clear(); window!.Build(windowBody!); var s = windowScroll; Callable.From(() => { if (IsInstanceValid(s)) s.ScrollVertical = y; }).CallDeferred(); }
     public void CloseWindow() { if (window == null) return; CloseModal(); Refresh(); }
