@@ -67,7 +67,7 @@ public partial class SidePanel : GamePanel
 
     void Province()
     {
-        var kind = KindOf(region); Header(kind); Facts(kind);
+        var kind = KindOf(region); Header(kind); Facts(kind); if (V.Over) return;
         (Tab Value, string Name, string Tip)[] all = kind == Kind.Mine
             ? [(Tab.Army, "Army", "Raise legions, move them or attack"), (Tab.Build, "Build", "Mines, markets and forts"), (Tab.People, "People", "Informants, relief and crackdowns")]
             : [(Tab.Attack, "Attack", "March on it, or call down the Iron Rain"), kind switch { Kind.Minor => (Tab.Talk, "Win over", "Court this House until it joins you"), Kind.Rebels => (Tab.Talk, "Parley", "Offer the rebels terms"), _ => (Tab.Talk, "Diplomacy", "War, truces and duels") }];
@@ -84,7 +84,7 @@ public partial class SidePanel : GamePanel
         names.Add(Rich(Kit.Label($"{world.Name}  ·  {info.Kind}", 14, Ui.Dim, Ui.Cond), $"{world.Name}, {char.ToLower(world.Title[0])}{world.Title[1..]}\n{world.Text}\nYou hold {land.Count(r => V.IsMine(r.Id))} of its {land.Count} provinces. All of them together: {char.ToLower(world.BonusText[0])}{world.BonusText[1..]}\n{string.Join("\n", home)}"));
         // The longest names get a smaller size, so that none is cut.
         int size = 24; while (size > 17 && Ui.Title.GetStringSize(info.Name, fontSize: size).X > 236) size--;
-        names.Add(Kit.Label(info.Name, size, Ui.Text, Ui.Title));
+        names.Add(Kit.Label(info.Name, size, Ui.Text, Ui.Title)).Min(0, Ui.Title.GetHeight(24));
         string state = V.Rival(owner) is not { } r ? "" : kind == Kind.Foe ? r.Relation == Relation.War ? ", at war with you" : ", war is planned" : r.Relation == Relation.Truce ? $", truce until turn {r.TruceEnds}" : ", at peace with you";
         names.Add(Kit.Label(Game.OwnerName(owner) + state, 15, color, Ui.Semi));
         head.Add(Kit.IconButton("close", () => Game.Select(-1), "Close\nEsc", 32)).SizeFlagsVertical = SizeFlags.ShrinkBegin;
@@ -131,7 +131,9 @@ public partial class SidePanel : GamePanel
     /// <summary>A named meter with its value in words. Returns the row, for a button at its end.</summary>
     HBoxContainer Bar(string icon, string name, double value, Color fill, string word, Color tone, string tip, params double[] marks)
     {
-        var row = Kit.Row(8); row.Add(Kit.Icon(icon, 18)); row.Add(Kit.Label(name, 15, Ui.Dim)).Min(42); var track = row.Add(new PanelContainer { MouseFilter = MouseFilterEnum.Pass }).Grow().Mid(); track.AddThemeStyleboxOverride("panel", Ui.Box(Ui.Line, 1, null, 0, 5)); track.Add(new Meter(value, fill, 8, marks)); row.Add(Kit.Label(word, 16, tone, Ui.CondSemi));
+        var row = Kit.Row(8); row.Add(Kit.Icon(icon, 18)); row.Add(Kit.Label(name, 15, Ui.Dim)).Min(42);
+        // A thin outline, so that an empty meter still looks like one.
+        var track = row.Add(new PanelContainer { MouseFilter = MouseFilterEnum.Pass }).Grow().Mid(); track.AddThemeStyleboxOverride("panel", Ui.Box(Ui.Line, 1, null, 0, 5)); track.Add(new Meter(value, fill, 8, marks)); row.Add(Kit.Label(word, 16, tone, Ui.CondSemi));
         top.Add(Rich(row, tip)).Min(0, 26); return row;
     }
     static RichBox Rich(Control inside, string tip) { var b = new RichBox { TooltipText = tip, MouseFilter = MouseFilterEnum.Pass }; b.Add(inside); return b; }
@@ -147,7 +149,7 @@ public partial class SidePanel : GamePanel
         title.Add(new Chevron { Down = !folded }); if (folded) return;
 
         if (urgent.Count > 0) Group("Needs attention", "fear", urgent.Select(x => (x.Id, x.Care!.Value.Words, x.Care!.Value.Tone, x.Care!.Value.Foe)));
-        var targets = V.Regions.Where(r => r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && planned.All(o => o.Region != r.Id))
+        bool act = !V.Over && Checker.Left(V, planned).Command > 0; var targets = V.Regions.Where(r => act && r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && planned.All(o => o.Region != r.Id))
             .Select(r => (r.Id, Odds: Together(r.Id) ?? 0)).Where(x => x.Odds >= .6).OrderByDescending(x => x.Odds).ThenByDescending(x => Lore.Regions[x.Id].Credits).Take(3).ToList();
         if (targets.Count > 0) Group("Within reach", "attack", targets.Select(x => (x.Id, $"{x.Odds * 100:0}% to take", Tone(x.Odds), V.Regions[x.Id].Owner)));
         if (mine.Count > urgent.Count) Group(urgent.Count > 0 ? "All quiet" : "Yours", "check", mine.Where(x => x.Care == null).Select(x => (x.Id, $"{Free(x.Id)} {(Free(x.Id) == 1 ? "legion" : "legions")}", Ui.Dim, V.Seat)));
@@ -157,7 +159,7 @@ public partial class SidePanel : GamePanel
             var col = body.Add(Kit.Col(3)); col.Add(Kit.Heading(name, icon));
             foreach (var (id, words, tone, who) in items)
             {
-                var row = col.Add(new RowButton(() => Game.Select(id, true), $"{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? $"{Game.HouseName(who)} has more legions next door than you have here." : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes.")}")).Row;
+                var row = col.Add(new RowButton(() => Game.Select(id, true), $"{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? $"{Game.HouseName(who)} could take it with the legions next door." : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes.")}")).Row;
                 row.Add(Kit.Label(Place(id), 15, Ui.Text, Ui.Medium)).Grow(); row.Add(Kit.Label(words, 15, tone, Ui.CondSemi)); if (who != V.Seat) row.Add(OwnerBadge(who, 20));
             }
         }
@@ -165,7 +167,7 @@ public partial class SidePanel : GamePanel
     /// <summary>Why a province of the player needs care, worst first, or null when it does not.</summary>
     (double Rank, string Words, Color Tone, int Foe)? Care(RegionView r)
     {
-        int troops = Free(r.Id) + planned.Where(o => o.Region == r.Id && o.Kind is OrderKind.Recruit or OrderKind.March).Sum(o => o.Amount);
+        if (V.Over) return null; int troops = Free(r.Id) + planned.Where(o => o.Region == r.Id && o.Kind is OrderKind.Recruit or OrderKind.March).Sum(o => o.Amount);
         double guard = Balance.DefensePower(troops, r.Forts, Balance.TroopQuality(V.Me) * Stand(r));
         var foe = V.Links(r.Id).Select(l => V.Regions[l]).Where(x => V.Rival(x.Owner)?.Relation == Relation.War).GroupBy(x => x.Owner).Select(g => (g.Key, Troops: g.Sum(x => x.Troops ?? 0), Odds: Balance.WinChance(g.Sum(x => x.Troops ?? 0), guard))).OrderByDescending(x => x.Odds).FirstOrDefault();
         if (r.Rising >= 65) return (0, "May rise up any turn", Ui.Bad, V.Seat);
