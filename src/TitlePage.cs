@@ -41,9 +41,9 @@ public partial class TitlePage : MenuPage
     void Continue() { if (Menu.Open(last!.Name) is { } problem) Menu.Go(new LoadPage { Broken = last with { Config = null, Problem = problem } }); }
 
     /// <summary>The card that leads back into the last match.</summary>
-    Tile Resume(SaveInfo s)
+    MenuCard Resume(SaveInfo s)
     {
-        var h = Player(s.Config!); var tile = new Tile(Continue, on: true, tint: Ui.Of(h)).Min(452); var row = tile.Body.Add(Kit.Row(16)); row.Add(Kit.Badge(h, 54)); var col = row.Add(Kit.Col(0)).Grow().Mid();
+        var h = Player(s.Config!); var tile = new MenuCard(Continue, on: true, tint: Ui.Of(h)).Min(452); var row = tile.Body.Add(Kit.Row(16)); row.Add(Kit.Badge(h, 54)); var col = row.Add(Kit.Col(0)).Grow().Mid();
         var top = col.Add(Kit.Row(8)); top.Add(Kit.Label("Continue", 22, Ui.Text, Ui.Semi)).Grow(); top.Add(Kit.Label(When(s.When), 14, Ui.Dim)).Mid();
         col.Add(Kit.Label($"House {Lore.Of(h).Name}, {TurnOf(s)}, {Lore.NameOf(s.Config!.Map)}", 15, Ui.Dim)); return tile;
     }

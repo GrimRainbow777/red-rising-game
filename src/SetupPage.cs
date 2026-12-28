@@ -44,7 +44,7 @@ public partial class SetupPage : MenuPage
         foreach (var h in Lore.Houses)
         {
             var home = m.HomeOf(h.Id); string start = Lore.Home(h.Id, m.Map) == null ? $"{Lore.Of(home).Name} is not on this map." : $"Comes from {Lore.Of(home).Name}.";
-            var tile = grid.Add(new Tile(() => Set(() => m.Play(h.Id)), $"House {h.Name}\n{h.Strength}\n{h.Problem}\n{start}", m.House == h.Id, Ui.Of(h.Id))).Grow(true, true);
+            var tile = grid.Add(new MenuCard(() => Set(() => m.Play(h.Id)), $"House {h.Name}\n{h.Strength}\n{h.Problem}\n{start}", m.House == h.Id, Ui.Of(h.Id))).Grow(true, true);
             var row = tile.Body.Add(Kit.Row(14)); row.Add(Kit.Badge(h.Id, 60)); var col = row.Add(Kit.Col(0)).Grow().Mid().Min(0, 112);   // as high as the longest text, so that the names line up
             var top = col.Add(Kit.Row(6)); top.Add(Kit.Label(h.Name, 22, Ui.Of(h.Id), Ui.Title)).Grow(); top.Add(new WorldIcon(home, 16)); top.Add(Kit.Label(Lore.Of(home).Name, 14, Ui.Dim)).Mid();
             col.Add(Kit.Label(h.Words, 14, Ui.Dim)); col.Add(Kit.Gap(4)); col.Add(Kit.Label(h.Strength, 15, Ui.Text, wrap: true));
@@ -57,7 +57,7 @@ public partial class SetupPage : MenuPage
         foreach (var map in Enum.GetValues<MapSize>())
         {
             int count = Lore.Count(map); var worlds = Lore.WorldsIn(count).ToList();
-            var tile = row.Add(new Tile(() => Set(() => m.PlayOn(map)), $"{Lore.NameOf(map)}\n{string.Join(", ", worlds.Select(w => Lore.Of(w).Name))}.\nThe throne is {Lore.Regions[Lore.Throne(count)].Name}.", m.Map == map)).Grow(true, true); tile.SizeFlagsStretchRatio = map == MapSize.System ? 1.16f : 1;
+            var tile = row.Add(new MenuCard(() => Set(() => m.PlayOn(map)), $"{Lore.NameOf(map)}\n{string.Join(", ", worlds.Select(w => Lore.Of(w).Name))}.\nThe throne is {Lore.Regions[Lore.Throne(count)].Name}.", m.Map == map)).Grow(true, true); tile.SizeFlagsStretchRatio = map == MapSize.System ? 1.16f : 1;
             var col = tile.Body.Add(Kit.Col(2)); var sky = col.Add(Kit.Row(map == MapSize.System ? 5 : 9)).Grow(true, true); sky.Alignment = BoxContainer.AlignmentMode.Center; float unit = map == MapSize.System ? .78f : map == MapSize.Core ? .92f : 1.1f;
             foreach (var w in worlds) sky.Add(new WorldIcon(w, unit * w switch { World.Mars => 38, World.Luna => 25, World.Earth => 44, World.Venus => 42, World.Mercury => 28, World.Jupiter => 60, _ => 34 }));
             var name = col.Add(Kit.Label(Lore.NameOf(map), 18, Ui.Text, Ui.Title)); name.HorizontalAlignment = HorizontalAlignment.Center; var info = col.Add(Kit.Label($"{count} provinces, up to {Lore.MaxHouses(map)} Houses", 15, Ui.Dim)); info.HorizontalAlignment = HorizontalAlignment.Center;

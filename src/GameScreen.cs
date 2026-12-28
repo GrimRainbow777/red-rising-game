@@ -157,7 +157,7 @@ public partial class GameScreen : Control
         if (window != null) { if (k.Keycode == Key.Escape) CloseWindow(); else if (WindowFor(k.Keycode) is { } other) Toggle(other); else return; }
         else if (modal.Visible) return;
         else if (k.Keycode == Key.Escape) { if (Selected >= 0) Select(-1); else Dialogs.Pause(this); }
-        else if (k.Keycode is Key.Enter or Key.KpEnter) EndTurn();
+        else if (k.Keycode is Key.Enter or Key.KpEnter) { if (GetViewport().GuiGetFocusOwner() is not BaseButton) EndTurn(); }
         else if (k.Keycode == Key.M) { Map.Flat = !Map.Flat; Refresh(); }
         else if (k.Keycode == Key.S) Map.ShowWorld(null);
         else if (k.Keycode >= Key.Key1 && k.Keycode <= Key.Key7) { var w = (World)(k.Keycode - Key.Key1); if (V.Worlds.Contains(w)) Map.ShowWorld(w); }

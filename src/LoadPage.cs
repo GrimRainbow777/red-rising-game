@@ -34,7 +34,7 @@ public partial class LoadPage : MenuPage
 
     Control Row(SaveInfo s)
     {
-        var tile = new Tile(() => Open(s), Tip(s), tint: s.Config is { } k ? Ui.Of(Player(k)) : null) { Disabled = s.Problem != null }; var row = tile.Body.Add(Kit.Row(16));
+        var tile = new MenuCard(() => Open(s), Tip(s), tint: s.Config is { } k ? Ui.Of(Player(k)) : null) { Disabled = s.Problem != null }; var row = tile.Body.Add(Kit.Row(16));
         row.Add(s.Config is { } c ? Kit.Badge(Player(c), 48) : Kit.Badge("lock", Ui.Mute, 48));
         var col = row.Add(Kit.Col(0)).Grow().Mid(); var name = col.Add(Kit.Label(NameOf(s), 18, s.Problem == null ? Ui.Text : Ui.Dim, Ui.Semi)); name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         col.Add(Kit.Label(s.Problem ?? $"House {Lore.Of(Player(s.Config!)).Name}, {TurnOf(s)}, {Lore.NameOf(s.Config!.Map)}", 15, s.Problem == null ? Ui.Dim : Ui.Bad));
@@ -45,7 +45,7 @@ public partial class LoadPage : MenuPage
     /// <summary>The same row, asking for a second click before the file is gone.</summary>
     Control Sure(SaveInfo s)
     {
-        var tile = new Tile { Disabled = true }; var row = tile.Body.Add(Kit.Row(16)); row.Add(Kit.Badge("trash", Ui.Bad, 48));
+        var tile = new MenuCard { Disabled = true }; var row = tile.Body.Add(Kit.Row(16)); row.Add(Kit.Badge("trash", Ui.Bad, 48));
         var col = row.Add(Kit.Col(0)).Grow().Mid(); var name = col.Add(Kit.Label($"Delete “{NameOf(s)}”?", 18, Ui.Text, Ui.Semi)); name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; col.Add(Kit.Label("It cannot be brought back.", 15, Ui.Dim));
         // The safe answer lies under the pointer, so a double click on the trash can deletes nothing.
         var answers = row.Add(Kit.Row(8)).Mid(); answers.Add(Kit.Button("Delete", () => { LocalMatch.Delete(s.Name); Menu.Go(new LoadPage()); }, look: Look.Danger, icon: "trash")); answers.Add(Kit.Button("Keep it", () => { doomed = null; Build(); })); return tile;

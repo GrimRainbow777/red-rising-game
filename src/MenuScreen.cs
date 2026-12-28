@@ -73,11 +73,11 @@ public abstract partial class MenuPage : Control
 }
 
 /// <summary>A card that can be pressed as a whole. What is in Body never catches the mouse, except for buttons.</summary>
-public partial class Tile : RichButton
+public partial class MenuCard : RichButton
 {
     public readonly MarginContainer Body;
-    public Tile() : this(() => { }) { }
-    public Tile(Action press, string tip = "", bool on = false, Color? tint = null, int pad = 14)
+    public MenuCard() : this(() => { }) { }
+    public MenuCard(Action press, string tip = "", bool on = false, Color? tint = null, int pad = 14)
     {
         TooltipText = tip; Pressed += press; var line = tint ?? Ui.Accent;
         foreach (var s in new[] { "normal", "hover", "pressed" })

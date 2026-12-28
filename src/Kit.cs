@@ -176,6 +176,8 @@ public static class Kit
 public partial class RichButton : Button
 {
     public override GodotObject _MakeCustomTooltip(string text) => RichTip.Make(text);
+    /// <summary>A click leaves no keyboard focus behind, so that Enter afterwards still means "end the turn" and not "press this again".</summary>
+    public override void _GuiInput(InputEvent e) { if (e is InputEventMouseButton { Pressed: false }) Callable.From(() => { if (IsInstanceValid(this) && HasFocus()) ReleaseFocus(); }).CallDeferred(); }
 }
 /// <summary>Any row or panel that needs the same tooltip as the buttons.</summary>
 public partial class RichBox : MarginContainer { public override GodotObject _MakeCustomTooltip(string text) => RichTip.Make(text); }
