@@ -20,6 +20,17 @@ public static class Dialogs
         // No key for this one: the Enter that ended the last turn must not open the next player's screen as well.
         var go = c.Add(Kit.Button("Ready", ready, look: Look.Primary)).Min(220, 52); go.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; go.AddThemeFontSizeOverride("font_size", 20);
     }
+    /// <summary>Tells the people at the table that one of them has lost the last province. It holds nothing that the news does not tell everyone.</summary>
+    public static void Fallen(GameScreen g, int seat, Action then)
+    {
+        var v = g.Match.View(seat); var tone = Ui.Accent = Ui.Of(v.Me.Id); var c = g.Dialog(760, solid: true); c.Bare(); c.AddThemeConstantOverride("separation", 0);
+        var badge = c.Add(Kit.Badge(v.Me.Id, 132)); badge.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; c.Add(Kit.Gap(18));
+        var throne = Scene.Over(v.Throne, Scene.Eclipse); g.Backdrop(new Vista(throne with { Lat = throne.Lat + 9, Lon = throne.Lon - 30, Dawn = .35f, Wash = new(tone, .3f), Radius = 900 }).Behind(badge, c.GetParent<Control>()));
+        c.Add(Kit.Label($"Turn {v.Turn} of {v.Turns}", 20, tone, Ui.Semi).Centred().Shadowed()); c.Add(Kit.Label($"House {Lore.Of(v.Me.Id).Name} has fallen", 50, Ui.Text, Ui.Title).Centred().Shadowed()); c.Add(Kit.Gap(6));
+        c.Add(Kit.Label("Its last province is gone, and its banners come down. The others play on without it. Nobody minds if you stay and watch, as long as you keep their secrets.", 19, Ui.Text, wrap: true).Centred().Shadowed()); c.Add(Kit.Gap(34));
+        // No key here either, for the same reason.
+        var go = c.Add(Kit.Button("Continue", then, look: Look.Primary)).Min(220, 52); go.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; go.AddThemeFontSizeOverride("font_size", 20);
+    }
     /// <summary>With first the introduction to a new match, otherwise the full reference. Calls then once it is closed.</summary>
     public static void Help(GameScreen g, bool first, Action then) { if (first) HelpDialog.Introduce(g, then); else HelpDialog.Reference(g, then); }
     public static void Pause(GameScreen g) => PauseDialog.Show(g);

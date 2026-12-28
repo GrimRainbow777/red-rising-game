@@ -30,7 +30,8 @@ public partial class SidePanel : GamePanel
         AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); MouseFilter = MouseFilterEnum.Ignore;
         frame = this.Add(new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkBegin }); frame.AddThemeStyleboxOverride("panel", Kit.Glass());
         var col = frame.Add(Kit.Col(10)); col.Add(top); col.Add(scroll).Add(body).Grow();
-        top.MinimumSizeChanged += Fit; body.MinimumSizeChanged += Fit; Resized += Fit;
+        // A full list holds the panel open when the window shrinks, so its own size does not tell. The screen does.
+        top.MinimumSizeChanged += Fit; body.MinimumSizeChanged += Fit; Resized += Fit; Game.Resized += () => Callable.From(Fit).CallDeferred();
     }
     /// <summary>The panel grows with its content until the space between the bars is used up. Only then the lower part scrolls.</summary>
     void Fit()
@@ -48,6 +49,10 @@ public partial class SidePanel : GamePanel
         (seen, planned) = (V, [.. Game.Orders]); if (moved) Suggest();
         Rebuild(moved);
     }
+#if DEBUG
+    /// <summary>Makes the next Refresh rebuild the panel even without news, to see how long that takes.</summary>
+    public void Forget4Test() => seen = null;
+#endif
     void Rebuild(bool moved = false)
     {
         int y = moved ? 0 : scroll.ScrollVertical; top.Clear(); body.Clear(); Visible = region >= 0 || V.Mine.Any(); if (!Visible) return;
@@ -185,8 +190,8 @@ public partial class RowButton : RichButton
     public RowButton(Action press, string tip, bool lit = false, int height = 30, bool bare = false)
     {
         TooltipText = tip; Pressed += press; FocusMode = FocusModeEnum.None; this.height = height;
-        foreach (var s in new[] { "normal", "hover", "pressed", "disabled" })
-            AddThemeStyleboxOverride(s, bare ? new StyleBoxEmpty() : Ui.Box(lit ? new Color(Ui.Accent, .18f) : s switch { "hover" => Ui.Hover, "pressed" => Ui.Faint, "disabled" => new Color(Ui.Raised, .35f), _ => new Color(Ui.Raised, .7f) }, 0, lit || s is "hover" or "pressed" ? Ui.Accent : null, 1, 5));
+        foreach (var s in Kit.States)
+            AddThemeStyleboxOverride(s, Kit.Shared($"row {s} {lit} {bare}", () => bare ? new StyleBoxEmpty() : Ui.Box(lit ? new Color(Ui.Accent, .18f) : s switch { "hover" => Ui.Hover, "pressed" => Ui.Faint, "disabled" => new Color(Ui.Raised, .35f), _ => new Color(Ui.Raised, .7f) }, 0, lit || s is "hover" or "pressed" ? Ui.Accent : null, 1, 5)));
         int side = bare ? 0 : 8; pad = this.Add(Kit.Pad(side, 0, side, 0).Quiet()).Fill(); pad.Add(Row); pad.MinimumSizeChanged += Fit;
     }
     public override void _Ready() => Fit();

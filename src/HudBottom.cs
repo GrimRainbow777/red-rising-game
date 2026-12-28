@@ -8,7 +8,7 @@ namespace RedRising;
 /// <summary>The orders planned for this turn, each in its own chip. The panel grows upward with them.</summary>
 public partial class HudOrders : GamePanel
 {
-    const int Chip = 30, Gap = 5, Rows = 3; ScrollContainer? scroll; int last;
+    const int Chip = 30, Gap = 5, Rows = 4; ScrollContainer? scroll; int last;
 
     public override void Refresh()
     {

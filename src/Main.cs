@@ -8,13 +8,15 @@ public partial class Main : Control
 {
     public override void _Ready()
     {
-        MouseFilter = MouseFilterEnum.Ignore; Theme = Kit.MakeTheme(); GetWindow().MinSize = new Vector2I(1100, 680);
+        MouseFilter = MouseFilterEnum.Ignore; Theme = Kit.MakeTheme(); GetWindow().MinSize = new Vector2I(1100, 680); Settings.Load(GetViewport());
 #if DEBUG
         // Developers can drive the game from a script: godot --path . -- script.txt. See Dev.cs.
         if (OS.GetCmdlineUserArgs() is [var file, ..]) { this.Add(new Dev { Main = this, File = file }); return; }
 #endif
         ShowMenu();
     }
+    /// <summary>Lets go of everything the panels have thrown away. If the engine has to do that itself while it shuts down, it sometimes crashes.</summary>
+    public override void _ExitTree() { GC.Collect(); GC.WaitForPendingFinalizers(); }
     public Control? Screen { get; private set; }
     void Show(Control next) { Screen?.QueueFree(); Screen = this.Add(next).Fill(); }
     public void ShowMenu() => Show(new MenuScreen { Main = this });

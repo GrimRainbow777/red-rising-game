@@ -94,6 +94,13 @@ public partial class MapStage : Control
         }
         WorldChanged?.Invoke();
     }
+    /// <summary>Gives the map to a player. People who share the screen each come back to where they were looking, and never see what the one before them was looking at.</summary>
+    public void Watch(int seat, World? start)
+    {
+        if (watcher == seat) return; Skip(); Land(); if (watcher >= 0) looks[watcher] = (Current, new(kept)); watcher = seat;
+        var (at, old) = looks.GetValueOrDefault(seat, (start, [])); ShowWorld(null, true); kept.Clear(); foreach (var (w, look) in old) kept[w] = look; ShowWorld(at, true); turnX = turnY = 0; near = toNear = 1;
+    }
+    int watcher = -1; readonly Dictionary<int, (World? At, Dictionary<World, (double Lon, double Lat)> Kept)> looks = [];
     /// <summary>Ends a running flight at once.</summary>
     void Land() { while (leg != null) { Begin(leg); End(leg); leg = legs.Count > 0 ? legs.Dequeue() : null; } }
 

@@ -57,7 +57,7 @@ public partial class SetupPage : MenuPage
         foreach (var map in Enum.GetValues<MapSize>())
         {
             int count = Lore.Count(map); var worlds = Lore.WorldsIn(count).ToList();
-            var tile = row.Add(new MenuCard(() => Set(() => m.PlayOn(map)), $"{Lore.NameOf(map)}\n{string.Join(", ", worlds.Select(w => Lore.Of(w).Name))}.\nThe throne is {Lore.Regions[Lore.Throne(count)].Name}.", m.Map == map)).Grow(true, true); tile.SizeFlagsStretchRatio = map == MapSize.System ? 1.16f : 1;
+            var tile = row.Add(new MenuCard(() => Set(() => m.PlayOn(map)), $"{Lore.NameOf(map)}\n{string.Join(", ", worlds.Select(w => Lore.Of(w).Name))}.\nThe throne is {Lore.InText(Lore.Throne(count))}.", m.Map == map)).Grow(true, true); tile.SizeFlagsStretchRatio = map == MapSize.System ? 1.16f : 1;
             var col = tile.Body.Add(Kit.Col(2)); var sky = col.Add(Kit.Row(map == MapSize.System ? 5 : 9)).Grow(true, true); sky.Alignment = BoxContainer.AlignmentMode.Center; float unit = map == MapSize.System ? .78f : map == MapSize.Core ? .92f : 1.1f;
             foreach (var w in worlds) sky.Add(new WorldIcon(w, unit * w switch { World.Mars => 38, World.Luna => 25, World.Earth => 44, World.Venus => 42, World.Mercury => 28, World.Jupiter => 60, _ => 34 }));
             var name = col.Add(Kit.Label(Lore.NameOf(map), 18, Ui.Text, Ui.Title)); name.HorizontalAlignment = HorizontalAlignment.Center; var info = col.Add(Kit.Label($"{count} provinces, up to {Lore.MaxHouses(map)} Houses", 15, Ui.Dim)); info.HorizontalAlignment = HorizontalAlignment.Center;
@@ -112,7 +112,7 @@ public partial class SetupPage : MenuPage
     }
     /// <summary>In a very wide window the panel stays narrow and stands under the middle of the planet.</summary>
     void Fit() { int spare = Math.Max(0, (int)(Size.X - Beside - Edge - 480) / 2); beside.AddThemeConstantOverride("margin_left", Beside + spare); beside.AddThemeConstantOverride("margin_right", Edge + spare); }
-    string StartOf(HouseInfo h) => !m.HomeStarts ? "You start at a random place." : Lore.Home(h.Id, m.Map) is { } home ? $"You start with {And(home.Select(r => Lore.Regions[r].Name))}." : $"{Lore.Of(m.HomeOf(h.Id)).Name} is not on this map, so you start at a random place.";
+    string StartOf(HouseInfo h) => !m.HomeStarts ? "You start at a random place." : Lore.Home(h.Id, m.Map) is { } home ? $"You start with {And(home.Select(Lore.InText))}." : $"{Lore.Of(m.HomeOf(h.Id)).Name} is not on this map, so you start at a random place.";
     static string And(IEnumerable<string> names) { var n = names.ToList(); return n.Count == 1 ? n[0] : string.Join(", ", n.SkipLast(1)) + " and " + n[^1]; }
 
     /// <summary>Shows a new length without making the page again, because the player may still be holding the slider.</summary>

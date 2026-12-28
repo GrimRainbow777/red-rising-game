@@ -29,15 +29,15 @@ public partial class GameScreen : Control
     public Main Main = null!; public LocalMatch Match = null!;
     public PlayerView V { get; private set; } = null!; public int Seat { get; private set; } public List<Order> Orders { get; } = []; public int Selected { get; private set; } = -1;
     public MapStage Map = null!;
-    readonly HashSet<int> done = []; readonly List<GamePanel> panels = []; Control layer = null!, modal = null!; Control? folded; GameWindow? window; Container? windowBody; ScrollContainer? windowScroll;
+    readonly HashSet<int> done = []; readonly List<GamePanel> panels = []; Control layer = null!, modal = null!; Control? folded, windowFrame; GameWindow? window; Container? windowBody; ScrollContainer? windowScroll;
 
     // The layout, in the 1600 x 900 space of the interface.
     public const int Edge = 12, TopHeight = 56, LeftWidth = 272, RightWidth = 384, BottomHeight = 90, OrdersWidth = 592, EndWidth = 240;
 
     public override void _Ready()
     {
-        var humans = Match.HumanSeats; Seat = humans.Count > 0 ? humans[0] : 0; V = Match.View(Seat); Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
-        Map = this.Add(new MapStage()).Fill(); Map.Picked += r => Select(r); Map.WorldChanged += () => { if (IsInsideTree()) Refresh(); };
+        var humans = Match.HumanSeats; V = Match.View(humans[0]); if (V.Over) V = Match.View(Best(V, humans)); Seat = V.Seat; Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
+        Map = this.Add(new MapStage()).Fill(); Map.Picked += r => Select(r); Map.WorldChanged += () => { if (IsInsideTree()) Get<HudWorlds>().Refresh(); };
         layer = this.Add(new Control()).Fill().Quiet();
         int under = Edge * 2 + TopHeight, foot = Edge * 2 + BottomHeight;
         Place(new HudTop(), 0, 0, 1, 0, Edge, Edge, -Edge, Edge + TopHeight);
@@ -51,7 +51,7 @@ public partial class GameScreen : Control
         modal = this.Add(new Control { Visible = false }).Fill();
         // Under a window or dialog, Tab must not reach the buttons of the panels.
         modal.VisibilityChanged += () => layer.FocusBehaviorRecursive = modal.Visible ? FocusBehaviorRecursiveEnum.Disabled : FocusBehaviorRecursiveEnum.Inherited;
-        Resized += Room; Room();
+        Resized += Room; Resized += FitWindow; Room();
         if (humans.Count > 1 && !V.Over) Dialogs.Handover(this, Seat, () => BeginTurn(Seat)); else BeginTurn(Seat);
     }
     void Place(GamePanel p, float al, float at, float ar, float ab, float l, float t, float r, float b, GrowDirection grow = GrowDirection.End)
@@ -67,35 +67,33 @@ public partial class GameScreen : Control
 
     void BeginTurn(int who)
     {
-        Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); Remember(); Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
-        Map.View = V; if (V.Turn == 1 && !V.Over) Map.ShowWorld(Lore.Regions[V.Mine.First().Id].World, true); else if (Map.Current == null && V.Turn > 1 && first && V.Mine.Any()) Map.ShowWorld(Lore.Regions[V.Mine.First().Id].World, true);
-        first = false; Refresh();
+        Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
+        Map.View = V; Map.Watch(Seat, V.Mine.FirstOrDefault() is { } home ? Lore.Regions[home.Id].World : null); Refresh();
         // The map also calls back when the whole screen is closing. Then there is nothing left to go on with.
         void Then() { if (IsQueuedForDeletion()) return; if (V.Over) Dialogs.End(this); else if (V.Turn == 1) Dialogs.Help(this, true, NextDecision); else NextDecision(); }
+        // The panels leave thousands of small engine objects behind, which .NET takes for a few bytes each. This is the moment when a few milliseconds go unnoticed.
+        GC.Collect(2, GCCollectionMode.Forced, false);
         if (V.Turn > 1 && V.Happenings.Count > 0) Map.Play(V.Happenings, Then); else Then();
-    }
-    bool first = true;
-    /// <summary>How many provinces each seat held, turn by turn, and last the Rising. It starts when this screen opens, because a save does not hold it.</summary>
-    public List<(int Turn, int[] Held)> History { get; } = [];
-    void Remember()
-    {
-        if (History.Count > 0 && History[^1].Turn == V.Turn && !V.Over) return;
-        History.Add((V.Turn, [.. Enumerable.Range(0, V.Rivals.Count + 1).Append(Region.Rebels).Select(o => V.Regions.Count(r => r.Owner == o))]));
     }
 
     public void EndTurn()
     {
         if (V.Over || modal.Visible) return; CloseWindow();
         if (folded != null && Waiting != null) { NextDecision(); return; }
-        if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = Match.HumanSeats.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
-        done.Clear(); var humans = Match.HumanSeats; int who = humans.Count > 0 ? humans[0] : Seat;
-        if (humans.Count > 1 && !Match.View(who).Over) Dialogs.Handover(this, who, () => BeginTurn(who)); else BeginTurn(who);
+        var before = Match.HumanSeats; if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = before.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
+        done.Clear(); var humans = Match.HumanSeats; var now = Match.View(Seat);
+        if (now.Over) { BeginTurn(Best(now, humans)); return; }
+        // Someone who falls hears of it, and never gets to see the screen of the next player.
+        var fallen = new Queue<int>(before.Except(humans)); Next();
+        void Next() { if (fallen.TryDequeue(out int f)) Dialogs.Fallen(this, f, Next); else if (humans.Count > 1 || humans[0] != Seat) Dialogs.Handover(this, humans[0], () => BeginTurn(humans[0])); else BeginTurn(Seat); }
     }
+    /// <summary>The result is for everyone at the table, so it is shown from the side of whoever did best among them.</summary>
+    static int Best(PlayerView v, IReadOnlyList<int> humans) => humans.Contains(v.Winner) ? v.Winner : humans.MaxBy(s => v.Scores[s]);
     Decision? Waiting => V.Me.Decisions.FirstOrDefault(d => Orders.All(o => o.Kind != OrderKind.Answer || o.Decision != d.Id));
     /// <summary>Asks the next open question of this turn, if there is one.</summary>
     public void NextDecision()
     {
-        Unfold(); if (V.Over || Waiting is not { } d) { CloseModal(); Refresh(); } else Dialogs.Decide(this, d);
+        Unfold(); if (!V.Over && Waiting is { } d) Dialogs.Decide(this, d); else if (Busy) { CloseModal(); Refresh(); }
     }
 
     // ------------------------------------------------------------ selection and orders
@@ -125,23 +123,28 @@ public partial class GameScreen : Control
     {
         CloseModal(); window = w; w.Game = this; modal.Visible = true;
         var shade = modal.Add(new ColorRect { Color = new(.01f, .015f, .03f, .6f) }).Fill(); shade.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) CloseWindow(); };
-        var centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = centre.Add(new PanelContainer()).Min(Math.Min(w.Size.X, Size.X - 40), Math.Min(w.Size.Y, Size.Y - 40)); frame.AddThemeStyleboxOverride("panel", Kit.Glass(0));
+        var centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = windowFrame = centre.Add(new PanelContainer()); FitWindow(); frame.AddThemeStyleboxOverride("panel", Kit.Glass(0));
         var col = frame.Add(Kit.Col(0)); var head = col.Add(Kit.Pad(24, 16, 14, 12)).Add(Kit.Row(12)); head.Add(Kit.Icon(w.Icon, 26, Ui.Accent)); head.Add(Kit.Label(w.Title, 26, Ui.Text, Ui.Title)).Grow(); head.Add(Kit.IconButton("close", CloseWindow, "Close\nEsc")); col.Add(Kit.Rule());
-        windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(24, 18, 24, 22)).Grow(true, true); FillWindow(); frame.Appear(); Refresh();
+        windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(24, 18, 24, 22)).Grow(true, true); frame.Appear(); Refresh();
     }
+    /// <summary>A window never sticks out of the screen, also when the screen shrinks while it is open.</summary>
+    void FitWindow() { if (window != null) windowFrame!.CustomMinimumSize = new(Math.Min(window.Size.X, Size.X - 40), Math.Min(window.Size.Y, Size.Y - 40)); }
     void FillWindow() { int y = windowScroll!.ScrollVertical; windowBody!.Clear(); window!.Build(windowBody!); var s = windowScroll; Callable.From(() => { if (IsInstanceValid(s)) s.ScrollVertical = y; }).CallDeferred(); }
     public void CloseWindow() { if (window == null) return; CloseModal(); Refresh(); }
 
     /// <summary>Shows a dialog that must be answered. Returns the column to fill.</summary>
     public VBoxContainer Dialog(int width, bool solid = false)
     {
-        CloseModal(); Map.Hush(); modal.Visible = true; modal.Add(new ColorRect { Color = solid ? Ui.Space : new(.01f, .015f, .03f, .62f) }).Fill();
+        CloseModal(); Map.Hush(); if (solid) Curtain(); modal.Visible = true; modal.Add(new ColorRect { Color = solid ? Ui.Space : new(.01f, .015f, .03f, .62f) }).Fill();
         var card = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill().Add(new PanelContainer()).Min(width); card.AddThemeStyleboxOverride("panel", Kit.Glass(28)); card.Appear(); return card.Add(Kit.Col(14));
     }
-    public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; }
+    public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; if (curtain) { curtain = false; Map.Visible = mapWas; layer.Visible = true; } }
+    /// <summary>Between two players nothing of the match is drawn at all. That keeps every secret, and it spares the graphics card a planet that nobody sees.</summary>
+    void Curtain() { if (curtain) return; curtain = true; mapWas = Map.Visible; Map.Visible = layer.Visible = false; }
+    bool curtain, mapWas;
     public bool Busy => modal.Visible;
-    /// <summary>Puts a picture behind the dialog that is open now, over the map.</summary>
-    public void Backdrop(Control c) { modal.Add(c).Fill(); modal.MoveChild(c, 1); }
+    /// <summary>Puts a picture behind the dialog that is open now, over the map. The map is not drawn any more once the picture has faded in.</summary>
+    public void Backdrop(Control c, float fade = 0) { modal.Add(c).Fill(); modal.MoveChild(c, 1); if (fade > 0) { c.Appear(fade); var t = c.CreateTween(); t.TweenInterval(fade); t.TweenCallback(Callable.From(Curtain)); } }
     /// <summary>Folds the dialog away to a small bar over the map, so that the player can look around first. The bar leads back to it.</summary>
     public void Fold(string icon, Color tint, string text, string back, Action open)
     {

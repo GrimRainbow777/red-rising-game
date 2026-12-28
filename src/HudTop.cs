@@ -12,7 +12,7 @@ public partial class HudTop : GamePanel
 
     public override void Refresh()
     {
-        this.Clear(); var v = Game.V; var me = v.Me; if (seat != v.Seat) { seat = v.Seat; before.Clear(); } var glass = Kit.Glass(0); glass.ContentMarginLeft = 8; glass.ContentMarginRight = 10; AddThemeStyleboxOverride("panel", glass);
+        this.Clear(); var v = Game.V; var me = v.Me; if (seat != v.Seat) { seat = v.Seat; before.Clear(); amount = 10; } var glass = Kit.Glass(0); glass.ContentMarginLeft = 8; glass.ContentMarginRight = 10; AddThemeStyleboxOverride("panel", glass);
         var row = this.Add(Kit.Row(4)); var info = Lore.Of(me.Id);
 
         var who = row.Add(new RichBox()).Mid().Tip($"House {info.Name}\n{info.Strength}\n{info.Problem}"); var name = who.Add(Kit.Row(10)); name.Add(Kit.Badge(me.Id, 42)); var title = name.Add(Kit.Col(-4)).Mid();

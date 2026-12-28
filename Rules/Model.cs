@@ -125,6 +125,9 @@ public sealed record Happening(int Turn, HappeningKind Kind, int Region, int Fro
     public IEnumerable<int> Origins() => Enumerable.Range(0, 64).Where(r => (Also >> r & 1) != 0).Prepend(From);
 }
 
+/// <summary>How many provinces each seat holds at the start of a turn, and last the Rising. The match ends with one more, for its last turn.</summary>
+public sealed record Census(int Turn, int[] Held);
+
 public sealed class House
 {
     public int Seat { get; set; }
@@ -187,6 +190,8 @@ public sealed class GameState
     public int Winner { get; set; } = -1;
     /// <summary>What everyone saw happen in the last resolved turn, in order.</summary>
     public List<Happening> Happenings { get; set; } = [];
+    /// <summary>How the map has changed hands since the first turn, for the last page of the match.</summary>
+    public List<Census> History { get; set; } = [];
     [JsonIgnore] public bool Over => Outcome != Outcome.None;
     public int[] Links(int region) => Lore.Links(region, Regions.Count);
 }

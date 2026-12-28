@@ -290,7 +290,7 @@ public static class Checker
                 : (o.Works switch { Works.Forts => v.Regions[o.Region].Forts, Works.Mines => v.Regions[o.Region].Mines, _ => v.Regions[o.Region].Markets }) >= Balance.MaxWorks ? "Already fully built." : null,
             OrderKind.Informants => !regionOk ? "Pick a province." : Same(OrderKind.Informants) ? "Informants are already on their way." : null,
             OrderKind.Crackdown or OrderKind.Relief => !regionOk || !v.IsMine(o.Region) ? "Only possible in your own provinces."
-                : Same(OrderKind.Crackdown) || Same(OrderKind.Relief) ? "This province already has such an order." : null,
+                : Same(OrderKind.Crackdown) || Same(OrderKind.Relief) ? "Only one relief or crackdown a turn in each province." : null,
             OrderKind.Court => !regionOk || v.Regions[o.Region].Owner != Region.Minor ? "Only minor Houses can be courted." : !v.Borders(o.Region) ? "You need a province next to it."
                 : Same(OrderKind.Court) ? "Already courting this House." : null,
             OrderKind.Parley => !regionOk || v.Regions[o.Region].Owner != Region.Rebels ? "Only provinces held by the Rising can be parleyed with." : !v.Borders(o.Region) ? "You need a province next to it."
@@ -349,7 +349,7 @@ public static class Checker
 
     public static string? ClaimProblem(PlayerView v)
     {
-        if (!v.IsMine(v.Throne)) return $"You must hold {Lore.Regions[v.Throne].Name}.";
+        if (!v.IsMine(v.Throne)) return $"You must hold {Lore.InText(v.Throne)}.";
         int n = v.Mine.Count();
         if (n < v.ClaimRegions) return $"You need {v.ClaimRegions} provinces and hold {n}.";
         if (v.Me.Standing < Balance.ClaimStanding) return $"You need {Balance.ClaimStanding:0} standing.";
