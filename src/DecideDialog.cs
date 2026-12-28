@@ -54,7 +54,7 @@ public static partial class DecideDialog
         return d.Key switch
         {
             "collapse" => new("A report from the mines", "mine", Ui.Of(Caste.Red).Lightened(.1f), Scene.Over(mine, Scene.Low)),
-            "song" => new("A report from the commons", "song", Ui.Of(Caste.Red).Lightened(.1f), Scene.Over(mine, Scene.Night) with { Lamps = 2.4f }),
+            "song" => new("A report from the common", "song", Ui.Of(Caste.Red).Lightened(.1f), Scene.Over(mine, Scene.Night) with { Lamps = 2.4f }),
             "ledger" => new("Your Coppers ask for an hour", "silver", Ui.Of(Caste.Copper).Lightened(.1f), Scene.Over(trade, Scene.Day)),
             "captain" => new("A report from the fleet", "blue", Ui.Of(Caste.Blue), Scene.Over(trade, Scene.Behind) with { Rise = .5f, Shift = .2f, Lamps = 2, Dawn = .6f }),
             "barracks" => new("A visitor from the barracks", "legion", Ui.Of(Caste.Gray).Lightened(.1f), Scene.Over(seat, Scene.Low with { X = .85f })),

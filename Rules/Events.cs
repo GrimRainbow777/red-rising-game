@@ -135,7 +135,7 @@ public static class Events
             Opt("Attend, and applaud", "+10 influence, Gold loyalty -5", (e, h) => { h.Influence += 10; h.Mood(Color.Gold).AddLoyalty(-5); }),
             Opt("Close the opera house", "Gold loyalty +4, Silver loyalty -5", (e, h) => { h.Mood(Color.Gold).AddLoyalty(4); h.Mood(Color.Silver).AddLoyalty(-5); }),
         ]),
-        new("fever", "Enough for everyone who matters", "A fever is climbing up from the lowest level. The Yellows have enough medicine for everyone who matters, and they would like to know who that is.", null,
+        new("fever", "A fever below", "A fever is climbing up from the lowest level. The Yellows have enough medicine for everyone who matters, and they would like to know who that is.", null,
         [
             Opt("Buy enough for all of them", "-22 credits, Red loyalty +8, the Rising -4 in your provinces", (e, h) => { h.Mood(Color.Red).AddLoyalty(8); Rising(e, h, -4); }, credits: 22),
             Opt("Start at the top", "Silver loyalty +5, Red loyalty -7, the Rising +4 in your provinces", (e, h) => { h.Mood(Color.Silver).AddLoyalty(5); h.Mood(Color.Red).AddLoyalty(-7); Rising(e, h, 4); }),

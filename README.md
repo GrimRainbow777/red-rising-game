@@ -39,6 +39,8 @@ Good places to change things:
 
 - `Rules/Lore.cs`: worlds, provinces, Houses, reforms and their text
 - `Rules/Events.cs`: the moments that ask the player to choose
+- `Rules/Places.cs`: the buildings of a city and a line about each
+- `docs/LORE.md`: what the game says about its world, checked against the books
 - `Rules/Balance.cs`: prices, income and battle odds
 - `Rules/Ai.cs`: how computer Houses think
 - `src/Ui.cs` and `src/Kit.cs`: colors, fonts, buttons and cards for every screen
