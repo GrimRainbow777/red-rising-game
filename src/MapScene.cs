@@ -128,7 +128,7 @@ public partial class MapStage
                 if (r <= best) continue; best = r; p.R = r; p.Globe = mid + new Vector2(-(right - 1) / 2, (top - 1) / 2) * r; spotsGlobe[0] = new(p.Globe.X + x * r, p.Globe.Y - y * r, size * r / s.Extent);
             }
             // The flat map: the station stands above its right end, or beside it on a wide screen.
-            float v = Math.Clamp(S * .10f, 42, 90), label = 98, above = Math.Min(W * .97f, (H - 2 * v - label - 26) * Shape), beside = Math.Min((W - 2 * Math.Max(v, 62) - 34) * .985f, H * .95f * Shape);
+            float v = Math.Clamp(S * .10f, 42, 90), label = 116, above = Math.Min(W * .97f, (H - 2 * v - label - 26) * Shape), beside = Math.Min((W - 2 * Math.Max(v, 62) - 34) * .985f, H * .95f * Shape);
             if (above >= beside) { p.Wide = above; p.Tall = Stretch(H - 2 * v - label - 26, above); float high = above / Shape * p.Tall, tall = 2 * v + label + high; p.Map = new(mid.X, mid.Y - tall / 2 + 2 * v + label + high / 2); spotsMap[0] = new(mid.X + above / 2 - Math.Max(v, 62) - 6, mid.Y - tall / 2 + v, v / s.Extent); }
             else { p.Wide = beside; p.Tall = Stretch(H * .95f, beside); float side = 2 * Math.Max(v, 62) + 34; p.Map = new(mid.X - side / 2, mid.Y); spotsMap[0] = new(p.Map.X + beside / 2 + side / 2 + 4, mid.Y - 34, v / s.Extent); }
             return p;

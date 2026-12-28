@@ -104,9 +104,9 @@ void fragment() {
 	float deep = mix(inner, edge, outer);
 
 	// Land keeps its own look under a light tint. The color gathers in a band along the edge of the realm, on land and on water.
-	float band = exp(-max(deep - 0.1, 0.0) * 0.72);
+	float band = exp(-max(deep - 0.1, 0.0) * 0.55);
 	vec3 paint = own.rgb * (0.10 + 1.05 * pow(luma(ground) + 0.001, 0.62));
-	vec3 terrain = mix(ground, paint, wash * (mix(0.17, 0.13, land) + mix(0.42, 0.55, land) * band));
+	vec3 terrain = mix(ground, paint, wash * (mix(0.24, 0.30, land) + mix(0.44, 0.48, land) * band));
 	vec3 col = terrain * light;
 	// The band glows a little by itself, so that ownership can be read on the night side as well.
 	col += own.rgb * wash * (band * 0.13 + 0.012) * mix(1.0, 0.45, day);
@@ -130,14 +130,14 @@ void fragment() {
 	float seam = 1.0 - smoothstep(0.04 + px * 0.30, 0.04 + px * 1.5, edge);
 	float thin = max(px * 1.0, 0.05), stripe = smoothstep(thin * 0.9, thin * 1.7, deep) * (1.0 - smoothstep(thin * 3.6, thin * 4.8, deep));
 	col = mix(col, own.rgb * (0.62 + 0.30 * day), stripe * wash * outer * 0.92);
-	col *= 1.0 - seam * mix(0.30, 0.86, outer) * on;
+	col *= 1.0 - seam * mix(0.32, mix(0.50, 0.86, own.a), outer) * on;
 	col += (terrain * 0.30 + mix(vec3(0.030), own.rgb * 0.07, own.a)) * hot * on * (0.5 + 0.5 * day);
 	col += mark * hot * on * 0.55 * smoothstep(px * 0.5, px * 1.2, edge) * (1.0 - smoothstep(px * 2.0, px * 3.0, edge));
 	if (near > 0.0) {
 		// Quiet slanted strokes along the border of land that can be reached.
 		float slant = abs(fract((uv.x * 360.0 * sin(uv.y * PI) + uv.y * 180.0) * 0.55) - 0.5) * 2.0, soft = fwidth(uv.y) * 180.0 * 1.3;
-		float hatch = smoothstep(0.52 - soft, 0.52 + soft, slant) * exp(-max(edge - 0.3, 0.0) * 1.15) * (1.0 - smoothstep(2.0, 2.9, edge)) * smoothstep(thin * 4.0, thin * 6.0, edge);
-		col = mix(col, near > 1.5 ? vec3(1.0, 0.50, 0.26) : vec3(0.86, 0.93, 1.0), hatch * 0.50 * selected_on * on);
+		float hatch = smoothstep(0.52 - soft, 0.52 + soft, slant) * exp(-max(edge - 0.4, 0.0) * 1.0) * (1.0 - smoothstep(2.0, 2.9, edge)) * smoothstep(thin * 2.6, thin * 4.4, edge);
+		col = mix(col, near > 1.5 ? vec3(1.0, 0.50, 0.26) : vec3(0.86, 0.93, 1.0), hatch * 0.80 * selected_on * on);
 	}
 	if (id == selected && selected_on > 0.0) {
 		float beat = 0.5 + 0.5 * sin(TIME * 2.6);

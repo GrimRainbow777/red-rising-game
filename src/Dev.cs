@@ -7,8 +7,8 @@ namespace RedRising;
 /// <summary>
 /// Drives the game from a text file, one command per line, for tests and screenshots. Not part of release builds.
 /// menu | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
-/// window circle|rivals|reforms|news | dialog help|pause|end|decide KEY | orders (computer fills in your orders) | reveal | endturn | close
-/// still (hide the slow 3D map and show /tmp/still.png instead) | fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | stats LABEL (prints the draw calls) | size W H | click X Y | move X Y | key NAME | wait FRAMES | settle | shot PATH.png | quit
+/// window circle|rivals|reforms|news | dialog help|pause|end|decide KEY | orders (computer fills in your orders) | replay [KIND [REGION]] (plays a made-up turn back: one happening of every kind, or a single one) | reveal | endturn | close
+/// still (hide the slow 3D map and show /tmp/still.png instead) | fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | stats LABEL (prints the draw calls) | size W H | click X Y | move X Y | key NAME | wait FRAMES | settle | pick (checks that every province can be clicked) | shot PATH.png | quit
 /// </summary>
 public partial class Dev : Node
 {
@@ -25,6 +25,28 @@ public partial class Dev : Node
         }
     }
     static List<IReadOnlyList<Order>> All(RedRising.Rules.Engine e) => e.S.Houses.Select(h => (IReadOnlyList<Order>)(h.Alive ? Ai.Decide(e.View(h.Seat), e.S.Config.Seed) : [])).ToList();
+    /// <summary>Happenings that end in the state on the screen, so that whoever owns a province now took it from somebody in this story.</summary>
+    void Replay(string[] a)
+    {
+        var v = G!.V; int me = v.Seat, foe = v.Rivals.First(r => r.Alive).Seat; int Of(int seat, bool moon = false) => v.Regions.FirstOrDefault(r => r.Owner == seat && Lore.Regions[r.Id].Satellite == moon)?.Id ?? v.Throne; string Name(int seat) => seat switch { Region.Minor => "a minor House", Region.Rebels => "the Rising", _ => G.HouseName(seat) };
+        Happening Make(HappeningKind k, int region)
+        {
+            int owner = v.Regions[region].Owner, other = owner == me ? foe : me, from = v.Links(region).OrderBy(l => Lore.Crosses(l, region)).First(); string at = Lore.Regions[region].Name; bool won = owner >= 0, held = owner == Region.Rebels;
+            return k switch
+            {
+                HappeningKind.Battle => new(v.Turn, k, region, from, won ? owner : me, won ? other : owner, won, $"Battle at {at}: {Name(won ? owner : me)} attacks from {Lore.Regions[from].Name} and {(won ? "takes it from" : "is thrown back by")} {Name(won ? other : owner)}."),
+                HappeningKind.IronRain => new(v.Turn, k, region, from, won ? owner : me, won ? other : owner, won, $"An Iron Rain from {Lore.Regions[from].Name} falls on {at}: {Name(won ? owner : me)} {(won ? "takes it from" : "is thrown back by")} {Name(won ? other : owner)}."),
+                HappeningKind.Uprising => new(v.Turn, k, region, -1, Region.Rebels, held ? me : owner, held, held ? $"{at} rises. The garrison is overrun and the mines fly a rebel banner." : $"An uprising in {at} is put down."),
+                HappeningKind.Joined => new(v.Turn, k, region, -1, won ? owner : me, Region.Minor, true, $"The minor House of {at} kneels to {Name(won ? owner : me)}."),
+                HappeningKind.Claimed => new(v.Turn, k, v.Throne, -1, foe, -1, true, $"{Name(foe)} claims the Sovereign's seat. It will be theirs in 4 turns unless someone stops it. Every truce with them is void."),
+                HappeningKind.Duel => new(v.Turn, k, -1, -1, me, foe, true, "Calista defeats Corvin in a duel, and it ends in a death."), HappeningKind.Betrayal => new(v.Turn, k, -1, -1, foe, me, true, "Septimus, a Praetor of " + Name(me) + ", has sold the fleet's codes to " + Name(foe) + "."),
+                HappeningKind.WarDeclared => new(v.Turn, k, -1, -1, foe, me, true, $"{Name(foe)} has declared war on {Name(me)}."), HappeningKind.Truce => new(v.Turn, k, -1, -1, me, foe, true, $"{Name(me)} and {Name(foe)} agree to a truce until turn {v.Turn + 5}."),
+                HappeningKind.WorldTaken => new(v.Turn, k, v.On(Lore.Regions[region].World).First().Id, -1, foe, -1, true, $"{Name(foe)} now holds every province of {Lore.Of(Lore.Regions[region].World).Name}."), _ => new(v.Turn, k, -1, -1, -1, foe, true, $"{Name(foe)} has lost its last province and falls."),
+            };
+        }
+        var kinds = a.Length > 1 ? [Enum.Parse<HappeningKind>(a[1])] : Enum.GetValues<HappeningKind>();
+        G.Map.Play(kinds.Select(k => Make(k, a.Length > 2 ? int.Parse(a[2]) : k is HappeningKind.IronRain or HappeningKind.WorldTaken ? Of(foe) : k == HappeningKind.Uprising ? Of(Region.Rebels) : Of(me))).ToList(), () => GD.Print("replay done"));
+    }
     async Task Do(string[] a)
     {
         switch (a[0])
@@ -38,6 +60,7 @@ public partial class Dev : Node
             }
             case "auto": for (int i = 0; i < int.Parse(a[1]) && !G!.V.Over; i++) { await Do(["orders"]); G!.EndTurn(); await Frames(2); } break;
             case "orders": G!.CloseModal(); G.Orders.Clear(); foreach (var o in Ai.Decide(G.V, 5)) G.Give(o); break;
+            case "replay": Replay(a); break;
             case "endturn": G!.EndTurn(); break;
             case "select": G!.Select(int.Parse(a[1])); break;
             case "focus": G!.Select(int.Parse(a[1]), true); break;
@@ -58,6 +81,7 @@ public partial class Dev : Node
             case "click": foreach (bool down in new[] { true, false }) { var p = new Vector2(float.Parse(a[1]), float.Parse(a[2])); Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = down }); await Frames(2); } break;
             case "key": Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = true }); await Frames(2); break;
             case "wait": await Frames(int.Parse(a[1])); break;
+            case "pick": GD.Print(G!.Map.PickTest()); break;
             case "settle": { int n = 0; do { await Frames(3); n += 3; } while (G is { } g && g.Map.Visible && (g.Map.Flying || !g.Map.Ready4Test) && n < 400); await Frames(20); break; }
             case "shot": await Frames(2); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(a[1]); break;
             case "quit": GetTree().Quit(); break;

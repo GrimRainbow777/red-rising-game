@@ -208,7 +208,7 @@ public partial class MapStage
                 for (int i = 0; i <= n; i++)
                 {
                     float t = i * MathF.Tau / n; var e = new Vector2(MathF.Cos(t) * rad, MathF.Sin(t) * rad * q); var p = c + e.Rotated(slant); bool behind = e.Y < 0;
-                    at[i] = p; fades[i] = behind && p.DistanceTo(c) < R * 1.01f ? 0 : p.DistanceTo(s.At) < s.Unit * s.Extent * 1.25f ? 0 : behind ? .5f : p.DistanceTo(c) < R ? .4f : 1;
+                    at[i] = p; fades[i] = behind && p.DistanceTo(c) < R * 1.01f ? 0 : Beside(p) * (behind ? .5f : p.DistanceTo(c) < R ? .4f : 1);
                 }
                 l.Ribbon(at, fades, 4, Ui.Neutral.Alpha(a * (1 - flat)), Line.Plain);
             }
@@ -263,16 +263,18 @@ public partial class MapStage
         {
             // Between two moons the way leads around the planet, if there is a way around it at all.
             if (side.Dot((way[0] + way[n - 1]) / 2 - lens.Centre) < 0) side = -side; for (int k = 0; k < 5 && Crossing(); k++) bulge += .09f;
-            bool Crossing() { for (int i = 0; i < n; i++) if (Shown(Bent(i)) < 1) return true; return false; }
+            bool Crossing() { for (int i = 0; i < n; i++) { var p = Bent(i); if (p.DistanceTo(way[0]) > gapA + 9 && p.DistanceTo(way[n - 1]) > gapB + 9 && Shown(p) < 1) return true; } return false; }
         }
         for (int i = 0; i < n; i++) way[i] = Bent(i);
         return n;
         Vector2 Bent(int i) { float t = i / (n - 1f); return way[i] + side * (bulge * 4 * t * (1 - t)); }
     }
+    /// <summary>0 on a moon or station and 1 next to it, for lines that pass behind them.</summary>
+    float Beside(Vector2 p) { float seen = 1; foreach (var s in sats) { float r = s.Unit * s.Extent * (s.Works != null ? 1.05f : 1.24f); seen = Math.Min(seen, MapGeo.Smooth(r, r + 8, p.DistanceTo(s.At))); } return seen; }
     /// <summary>How much can be seen of a line in the space behind a gas giant: nothing behind the planet, and a little through its rings.</summary>
     float Shown(Vector2 p)
     {
-        if (surface) return 1; var q = (p - lens.Centre).Rotated(body?.Look.Roll ?? 0); float R = lens.Focal * MapGeo.LimbScale, seen = MapGeo.Smooth(R, R + 14, q.Length());
+        if (surface) return 1; var q = (p - lens.Centre).Rotated(body?.Look.Roll ?? 0); float R = lens.Focal * MapGeo.LimbScale, seen = Math.Min(MapGeo.Smooth(R, R + 14, q.Length()), Beside(p));
         if (Current == World.Saturn) seen = Math.Min(seen, .25f + .75f * MapGeo.Smooth(2.27f, 2.36f, new Vector2(q.X, q.Y / Math.Max(MathF.Sin(Math.Abs((float)lat)), .05f)).Length() / R)); return seen;
     }
     /// <summary>Makes a path one even curve through its middle. Near the edge of the globe the points crowd together, and the head of an arrow would fold up there.</summary>
@@ -300,7 +302,7 @@ public partial class MapStage
         {
             foreach (var a in Lore.Worlds) foreach (var b in Lore.Worlds) if (a.Id < b.Id && Open(a.Id) && Open(b.Id) && Lore.Lane(a.Id, b.Id))
             {
-                int k = Lane(a.Id, b.Id); bool hot = hover.World == a.Id || hover.World == b.Id; for (int i = 0; i < k; i++) fade[i] = Clearance(way[i]); if (k > 0) l.Ribbon(way.AsSpan(0, k), fade.AsSpan(0, k), 4, Sky.Alpha(hot ? .95f : .42f), Line.Dashed);
+                int k = Lane(a.Id, b.Id); bool hot = hover.World == a.Id || hover.World == b.Id; for (int i = 0; i < k; i++) fade[i] = Clearance(way[i], 7); if (k > 0) l.Ribbon(way.AsSpan(0, k), fade.AsSpan(0, k), 4, Sky.Alpha(hot ? .95f : .42f), Line.Dashed);
             }
             return;
         }
@@ -311,26 +313,30 @@ public partial class MapStage
             if (j < i || j >= count || Lore.Regions[j].World != w || i == Dockyards && j == GanymedeMoon) continue;
             // The roads out of the selected province tell what its legions could do there.
             int other = Selected == i ? j : Selected == j ? i : -1; bool hot = other >= 0; float to = hot ? targets[other] : 0; var tint = to > 1.5f ? Strike : to > .5f ? Colors.White : new Color("d5def0");
-            int n = Path(i, j, .02f, 0); for (int k = 0; k < n; k++) fade[k] *= Shown(way[k]); n = Trim(way, fade, n, gapA, gapB); if (n > 0) Ribbon(l, n, 4, tint.Alpha(to > 0 ? .95f : hot ? .6f : .32f), Line.Dashed);
+            int n = Path(i, j, .02f, 0); n = Trim(way, fade, n, gapA, gapB); if (!surface) for (int k = 0; k < n; k++) fade[k] *= Shown(way[k]); if (n > 0) Ribbon(l, n, 4, tint.Alpha(to > 0 ? .95f : hot ? .6f : .32f), Line.Dashed);
         }
-        foreach (var c in chips) if (!c.Mark.Fixed) { var to = new Vector2(c.Mark.At.X < c.Box.Position.X ? c.Box.Position.X : c.Mark.At.X > c.Box.End.X ? c.Box.End.X : c.Mark.At.X, Math.Clamp(c.Mark.At.Y, c.Box.Position.Y, c.Box.End.Y)); l.Stroke(c.Mark.At + (to - c.Mark.At).Normalized() * 20, to, Sky.Alpha(.7f * c.Mark.Vis), Line.Dashed); }
+        Mark? done = null; foreach (var c in chips) if (!c.Mark.Fixed && c.Mark != done)
+        {
+            done = c.Mark; var to = new Vector2(c.Mark.At.X < c.Box.Position.X ? c.Box.Position.X : c.Mark.At.X > c.Box.End.X ? c.Box.End.X : c.Mark.At.X, Math.Clamp(c.Mark.At.Y, c.Box.Position.Y, c.Box.End.Y)); l.Stroke(c.Mark.At + (to - c.Mark.At).Normalized() * 20, to, Sky.Alpha(.7f * c.Mark.Vis), Line.Dashed);
+        }
     }
     readonly Dictionary<(World, World), float> bows = []; static readonly float[] bends = [.16f, -.16f, .28f, -.28f, .05f, .42f, -.42f];
     /// <summary>The fleet lane between two worlds in the Solar System view, as a curve in way. It bends to the side where it meets the fewest planets and names.</summary>
     int Lane(World a, World b)
     {
         var p = solar.Of(a); var q = solar.Of(b); var d = q.Screen - p.Screen; float len = d.Length(), r0 = p.Px + 9, r1 = q.Px + 9; if (len < r0 + r1 + 8) return 0; var side = new Vector2(d.Y, -d.X) / len; if (side.Y > 0) side = -side; const int n = 40;
-        float best = .16f, least = 1e9f, last = bows.GetValueOrDefault((a, b), 9); foreach (float bow in bends) { float cost = MathF.Abs(bow) * 6 - (bow == last ? 3 : 0); for (int i = 0; i < n; i++) cost += 1 - Clearance(At(i, bow)); if (cost < least) { least = cost; best = bow; } }
+        float best = .16f, least = 1e9f, last = bows.GetValueOrDefault((a, b), 9); foreach (float bow in bends) { float cost = MathF.Abs(bow) * 6 - (bow == last ? 3 : 0); for (int i = 0; i < n; i++) cost += 1 - Clearance(At(i, bow), 34, p, q); if (cost < least) { least = cost; best = bow; } }
         bows[(a, b)] = best; for (int i = 0; i < n; i++) { way[i] = At(i, best); fade[i] = 1; } return n;
         Vector2 At(int i, float bow) { float at = (r0 + (len - r0 - r1) * i / (n - 1)) / len; return p.Screen + d * at + side * (Math.Clamp(len * bow, -170, 170) * 4 * at * (1 - at)); }
     }
     /// <summary>How much can be seen of a lane at a point: nothing behind a planet or the Sun, little behind a name.</summary>
-    float Clearance(Vector2 p)
+    /// <param name="room">Over how many pixels beside a planet the lane fades in.</param>
+    float Clearance(Vector2 p, float room, MapSolar.Planet? a = null, MapSolar.Planet? b = null)
     {
         float seen = MapGeo.Smooth(1.05f, 1.35f, p.DistanceTo(solar.SunAt) / solar.SunPx);
         foreach (var x in solar.Planets)
         {
-            var q = p - x.Screen; seen = Math.Min(seen, MapGeo.Smooth(x.Px * 1.02f, x.Px * 1.02f + 7, q.Length())); if (x.World != World.Saturn) continue;
+            if (x == a || x == b) continue; var q = p - x.Screen; seen = Math.Min(seen, MapGeo.Smooth(x.Px * 1.02f, x.Px * 1.02f + room, q.Length())); if (x.World != World.Saturn) continue;
             q = q.Rotated(x.Body.Look.Roll); seen = Math.Min(seen, MapGeo.Smooth(1, 1.08f, new Vector2(q.X / 2.27f, q.Y / .75f).Length() / x.Px));
         }
         foreach (var x in names) if (x.Box.HasPoint(p)) seen = Math.Min(seen, .12f); return seen;

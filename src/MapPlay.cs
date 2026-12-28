@@ -47,7 +47,7 @@ public partial class MapStage
     }
     /// <summary>Ends the playback at once and shows how things stand now.</summary>
     public void Skip() { if (Playing) Finish(true); }
-    public override void _ExitTree() { if (after is { } then) { after = null; act = null; program.Clear(); was.Clear(); then(); } }
+    public override void _ExitTree() { MapArt.Collect(); if (after is { } then) { after = null; act = null; program.Clear(); was.Clear(); then(); } }
 
     // ------------------------------------------------------------ what is worth showing
 

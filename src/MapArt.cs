@@ -60,6 +60,9 @@ public static class MapArt
     }
     public static void Drop(string path) { if (loaded.Remove(path, out var r)) { asked.Remove(path); r?.Dispose(); } }
 
+    /// <summary>Takes in everything that is still being loaded. The engine never frees a picture that was asked for and not picked up.</summary>
+    public static void Collect() { foreach (var path in asked) if (!loaded.ContainsKey(path)) loaded[path] = ResourceLoader.LoadThreadedGet(path); }
+
     public static string Path(string file) => "res://assets/worlds/" + file;
     /// <summary>The planet at low resolution, for the Solar System view and for the moment before the large picture is there.</summary>
     public static string SmallPath(string art) => ResourceLoader.Exists(Path($"small/{art}.webp")) ? Path($"small/{art}.webp") : Path($"{art}_albedo.webp");
