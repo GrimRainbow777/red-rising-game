@@ -1,0 +1,238 @@
+using Godot;
+using RedRising.Rules;
+using Color = Godot.Color;
+
+namespace RedRising;
+
+public enum Look { Normal, Primary, Ghost, Danger }
+
+/// <summary>
+/// The building blocks every panel and window is made of. Spacing follows steps of 4. Panels are glass over the map,
+/// cards sit on panels, and only one Primary button is shown at a time in any panel.
+/// </summary>
+public static class Kit
+{
+    // ------------------------------------------------------------ theme
+
+    public static Theme MakeTheme()
+    {
+        var t = new Theme { DefaultFont = Ui.Body, DefaultFontSize = 16 };
+        t.SetColor("font_color", "Label", Ui.Text);
+        foreach (var cls in new[] { "Button", "OptionButton" })
+        {
+            Paint(Look.Normal, (n, s) => t.SetStylebox(n, cls, s), (n, c) => t.SetColor(n, cls, c)); t.SetFont("font", cls, Ui.Medium); t.SetConstant("h_separation", cls, 8);
+        }
+        t.SetStylebox("panel", "PanelContainer", Glass());
+        var tip = Ui.Box(new Color("070b14"), 0, new Color("3b4d73"), 1, 6); tip.ContentMarginLeft = tip.ContentMarginRight = 14; tip.ContentMarginTop = tip.ContentMarginBottom = 10; tip.ShadowColor = new(0, 0, 0, .5f); tip.ShadowSize = 10;
+        t.SetStylebox("panel", "TooltipPanel", tip); t.SetColor("font_color", "TooltipLabel", Ui.Text); t.SetFontSize("font_size", "TooltipLabel", 15);
+        foreach (var (n, c, h) in new[] { ("slider", Ui.Line, 2), ("grabber_area", Ui.Accent, 2), ("grabber_area_highlight", Ui.Accent, 2) }) { var s = Ui.Box(c, 0, null, 0, 2); s.ContentMarginTop = s.ContentMarginBottom = h; t.SetStylebox(n, "HSlider", s); }
+        foreach (var bar in new[] { "VScrollBar", "HScrollBar" })
+        {
+            var track = Ui.Box(Colors.Transparent, 0, null, 0, 3); track.ContentMarginLeft = track.ContentMarginRight = 3; t.SetStylebox("scroll", bar, track);
+            t.SetStylebox("grabber", bar, Ui.Box(Ui.Line, 0, null, 0, 3)); t.SetStylebox("grabber_highlight", bar, Ui.Box(Ui.Mute, 0, null, 0, 3)); t.SetStylebox("grabber_pressed", bar, Ui.Box(Ui.Dim, 0, null, 0, 3));
+        }
+        t.SetConstant("separation", "VBoxContainer", 8); t.SetConstant("separation", "HBoxContainer", 8);
+        return t;
+    }
+
+    /// <summary>The translucent panel that floats over the map.</summary>
+    public static StyleBoxFlat Glass(int pad = 16)
+    {
+        var s = Ui.Box(Ui.Glass, pad, Ui.Faint, 1, 8); s.ShadowColor = new(0, 0, 0, .35f); s.ShadowSize = 14; return s;
+    }
+
+    static void Paint(Look look, Action<string, StyleBox> box, Action<string, Color> color)
+    {
+        StyleBoxFlat B(Color bg, Color? line) { var s = Ui.Box(bg, 0, line, 1, 5); s.ContentMarginLeft = s.ContentMarginRight = 14; s.ContentMarginTop = s.ContentMarginBottom = 7; return s; }
+        var clear = Colors.Transparent; var a = Ui.Accent;
+        var (n, h, p, line, text) = look switch
+        {
+            Look.Primary => (a, a.Lightened(.18f), a.Darkened(.15f), (Color?)null, new Color("0a0f1a")),
+            Look.Ghost => (clear, new Color(1, 1, 1, .07f), new Color(1, 1, 1, .12f), null, Ui.Dim),
+            Look.Danger => (new Color("3a1620"), new Color("571d2b"), new Color("2a1018"), new Color("8a2f3f"), new Color("ffb3a8")),
+            _ => (Ui.Raised, Ui.Hover, Ui.Faint, Ui.Line, Ui.Text),
+        };
+        box("normal", B(n, line)); box("hover", B(h, look == Look.Normal ? a : line)); box("pressed", B(p, look == Look.Normal ? a : line)); box("hover_pressed", B(p, line));
+        box("disabled", B(look == Look.Ghost ? clear : new Color("121a2b"), look == Look.Ghost ? null : Ui.Faint)); var f = Ui.Box(clear, 0, a, 2, 6); f.DrawCenter = false; f.SetExpandMarginAll(2); box("focus", f);
+        color("font_color", text); color("font_hover_color", look == Look.Primary ? text : look == Look.Ghost ? Ui.Text : text); color("font_pressed_color", text); color("font_focus_color", text); color("font_hover_pressed_color", text); color("font_disabled_color", Ui.Mute);
+        color("icon_normal_color", text); color("icon_hover_color", look == Look.Ghost ? Ui.Text : text); color("icon_pressed_color", text); color("icon_focus_color", text); color("icon_hover_pressed_color", text); color("icon_disabled_color", Ui.Mute);
+    }
+
+    // ------------------------------------------------------------ text and layout
+
+    public static T Add<T>(this Node parent, T child) where T : Node { parent.AddChild(child); return child; }
+    public static T Grow<T>(this T c, bool x = true, bool y = false) where T : Control { if (x) c.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill; if (y) c.SizeFlagsVertical = Control.SizeFlags.ExpandFill; return c; }
+    public static T Mid<T>(this T c) where T : Control { c.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter; return c; }
+    public static T Fill<T>(this T c) where T : Control { c.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); return c; }
+    /// <summary>Lets the mouse through, so that a decoration never swallows a click meant for the map or a button behind it.</summary>
+    public static T Quiet<T>(this T c) where T : Control { c.MouseFilter = Control.MouseFilterEnum.Ignore; return c; }
+    public static T Tip<T>(this T c, string tip) where T : Control { c.TooltipText = tip; if (c.MouseFilter == Control.MouseFilterEnum.Ignore) c.MouseFilter = Control.MouseFilterEnum.Pass; return c; }
+    public static T Min<T>(this T c, float w, float h = 0) where T : Control { c.CustomMinimumSize = new(w, h); return c; }
+    public static void Clear(this Node n) { foreach (var c in n.GetChildren()) { n.RemoveChild(c); c.QueueFree(); } }
+    public static VBoxContainer Col(int gap = 8) { var v = new VBoxContainer(); v.AddThemeConstantOverride("separation", gap); return v.Pass(); }
+    public static HBoxContainer Row(int gap = 8) { var v = new HBoxContainer(); v.AddThemeConstantOverride("separation", gap); return v.Pass(); }
+    public static HFlowContainer Flow(int gap = 6) { var v = new HFlowContainer(); v.AddThemeConstantOverride("h_separation", gap); v.AddThemeConstantOverride("v_separation", gap); return v.Pass(); }
+    static T Pass<T>(this T c) where T : Control { c.MouseFilter = Control.MouseFilterEnum.Pass; return c; }
+    public static MarginContainer Pad(int l, int t, int r, int b) { var m = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Pass }; m.AddThemeConstantOverride("margin_left", l); m.AddThemeConstantOverride("margin_top", t); m.AddThemeConstantOverride("margin_right", r); m.AddThemeConstantOverride("margin_bottom", b); return m; }
+    public static Control Gap(int h) => new Control { CustomMinimumSize = new(0, h) }.Quiet();
+    public static Control Spring() => new Control().Quiet().Grow();
+    public static Control Rule(Color? c = null) => new ColorRect { Color = c ?? Ui.Faint, CustomMinimumSize = new(0, 1) }.Quiet();
+
+    public static Label Label(string text, int size = 16, Color? color = null, Font? font = null, bool wrap = false)
+    {
+        var l = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Pass, VerticalAlignment = VerticalAlignment.Center };
+        l.AddThemeFontSizeOverride("font_size", size); if (color is { } c) l.AddThemeColorOverride("font_color", c); if (font != null) l.AddThemeFontOverride("font", font);
+        if (wrap) { l.AutowrapMode = TextServer.AutowrapMode.WordSmart; l.Grow().Min(60); }
+        return l;
+    }
+    static readonly Font spaced = new FontVariation { BaseFont = Ui.CondSemi, SpacingGlyph = 1 };
+    /// <summary>A quiet heading above a group, with a hairline running to the edge.</summary>
+    public static Control Heading(string text, string icon = "")
+    {
+        var r = Row(8); if (icon != "") r.Add(Icon(icon, 16, Ui.Accent)); r.Add(Label(text, 15, Ui.Accent, spaced)); r.Add(Rule()).Grow().Mid(); return r;
+    }
+    public static TextureRect Icon(string name, int size = 18, Color? tint = null) => Picture(Ui.Icon(name), size, tint);
+    public static TextureRect Picture(Texture2D t, int size, Color? tint = null) => new TextureRect
+    {
+        Texture = t, SelfModulate = tint ?? Ui.Dim, CustomMinimumSize = new(size, size), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+        TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+    }.Quiet().Mid();
+
+    /// <summary>A flat card on a panel. An accent color draws a thin line along its left edge.</summary>
+    public static PanelContainer Card(out VBoxContainer body, int pad = 12, Color? edge = null, Color? bg = null, int gap = 6)
+    {
+        var p = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Pass }; var s = Ui.Box(bg ?? Ui.Raised, pad, null, 0, 6);
+        if (edge is { } e) { s.BorderColor = e; s.BorderWidthLeft = 3; }
+        p.AddThemeStyleboxOverride("panel", s); body = p.Add(Col(gap)); return p;
+    }
+    /// <summary>A disc with a House emblem in its color.</summary>
+    public static Control Badge(HouseId h, int size) => new Disc { Picture = Ui.Sigil(h), Tint = Ui.Of(h) }.Min(size, size).Mid().Quiet();
+    public static Control Badge(string icon, Color tint, int size) => new Disc { Picture = Ui.Icon(icon), Tint = tint }.Min(size, size).Mid().Quiet();
+
+    // ------------------------------------------------------------ buttons
+
+    /// <summary>A button that explains itself: when <paramref name="problem"/> is set it is disabled and says why on hover.</summary>
+    public static RichButton Button(string text, Action press, string? problem = null, string tip = "", Look look = Look.Normal, string icon = "")
+    {
+        var b = new RichButton { Text = text, Disabled = problem != null, TooltipText = Explain(tip, problem) };
+        if (icon != "") { b.Icon = Ui.Icon(icon); b.AddThemeConstantOverride("icon_max_width", 18); }
+        b.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps; b.Pressed += press; Style(b, look);
+        return b;
+    }
+    public static void Style(Button b, Look look) { if (look == Look.Normal) return; Paint(look, (n, s) => b.AddThemeStyleboxOverride(n, s), (n, c) => b.AddThemeColorOverride(n, c)); if (look == Look.Primary) b.AddThemeFontOverride("font", Ui.Semi); }
+    static string Explain(string tip, string? problem) => problem == null ? tip : (tip == "" ? "" : tip + "\n") + "!" + problem;
+    public static RichButton IconButton(string icon, Action press, string tip, int size = 36, string? problem = null, bool lit = false)
+    {
+        var b = Button("", press, problem, tip, Look.Ghost, icon); b.CustomMinimumSize = new(size, size); b.IconAlignment = HorizontalAlignment.Center; b.AddThemeConstantOverride("icon_max_width", size * 6 / 10);
+        foreach (var s in new[] { "normal", "hover", "pressed", "disabled" }) { var x = (StyleBoxFlat)b.GetThemeStylebox(s).Duplicate(); x.SetContentMarginAll(2); if (lit && s != "disabled") { x.BgColor = new(Ui.Accent, .18f); x.BorderColor = Ui.Accent; x.SetBorderWidthAll(1); } b.AddThemeStyleboxOverride(s, x); }
+        if (lit) b.AddThemeColorOverride("icon_normal_color", Ui.Accent);
+        return b;
+    }
+    /// <summary>A row of buttons of which one is chosen.</summary>
+    public static Control Choice<T>(IEnumerable<(T Value, string Name, string Tip)> items, T chosen, Action<T> pick, string? problem = null, int font = 15)
+    {
+        var frame = new PanelContainer(); frame.AddThemeStyleboxOverride("panel", Ui.Box(new Color("0a101c"), 3, Ui.Faint, 1, 6)); var row = frame.Add(Row(3));
+        foreach (var (value, name, tip) in items)
+        {
+            bool on = EqualityComparer<T>.Default.Equals(value, chosen); var b = row.Add(Button(name, () => pick(value), problem, tip, Look.Ghost)).Grow(); b.AddThemeFontSizeOverride("font_size", font);
+            foreach (var s in new[] { "normal", "hover", "pressed", "disabled" }) { var x = Ui.Box(on ? new Color(Ui.Accent, .22f) : s == "hover" ? new Color(1, 1, 1, .06f) : Colors.Transparent, 0, on ? Ui.Accent : null, 1, 4); x.ContentMarginLeft = x.ContentMarginRight = 8; x.ContentMarginTop = x.ContentMarginBottom = 5; b.AddThemeStyleboxOverride(s, x); }
+            if (on) b.AddThemeColorOverride("font_color", Ui.Text);
+        }
+        return frame;
+    }
+
+    /// <summary>
+    /// The standard row for one thing a player can order: icon, name, what it does, and its price as chips on the right.
+    /// It is disabled with the reason written on it whenever the rules refuse the order.
+    /// </summary>
+    public static ActionRow Action(GameScreen g, string icon, string title, string effect, Order o, string tip = "", Color? tint = null) => new(icon, title, effect, Balance.PriceOf(g.V.Me, o), g.Why(o), tip, () => g.Give(o), g, tint);
+
+    /// <summary>Prices as small icon and number pairs. What the player cannot pay is red.</summary>
+    public static Control Cost(Price p, GameScreen? g = null, int size = 15)
+    {
+        var r = Row(8).Quiet(); var left = g == null ? default : Checker.Left(g.V, g.Orders);
+        void C(string icon, double n, double have, string name) { if (n <= 0) return; bool poor = g != null && n > have + 1e-6; var x = r.Add(Row(3).Quiet()); x.Add(Icon(icon, size, poor ? Ui.Bad : Ui.Dim)); x.Add(Label($"{n:0}", size, poor ? Ui.Bad : Ui.Text, Ui.CondSemi)).Quiet(); }
+        C("credits", p.Credits, left.Credits, "credits"); C("helium", p.Helium, left.Helium, "helium-3"); C("influence", p.Influence, left.Influence, "influence"); C("command", p.Command, left.Command, "command");
+        return r;
+    }
+    public static string CostText(Price p)
+    {
+        var parts = new List<string>(); void P(double n, string one, string many) { if (n > 0) parts.Add($"{n:0} {(n == 1 ? one : many)}"); }
+        P(p.Credits, "credit", "credits"); P(p.Helium, "helium-3", "helium-3"); P(p.Influence, "influence", "influence"); P(p.Command, "command", "commands"); return parts.Count == 0 ? "Free" : string.Join(", ", parts);
+    }
+
+    /// <summary>A number with an icon and a small caption.</summary>
+    public static Control Stat(string icon, string value, string caption, string tip = "", Color? tint = null)
+    {
+        var r = Row(8).Tip(tip); r.Add(Icon(icon, 20, tint)); var c = r.Add(Col(-3)); c.Add(Label(value, 19, Ui.Text, Ui.CondBold)); c.Add(Label(caption, 13, Ui.Dim, Ui.Cond)); return r;
+    }
+
+    /// <summary>Fades and slides a control into place.</summary>
+    public static T Appear<T>(this T c, float seconds = .16f) where T : Control { c.Modulate = new(1, 1, 1, 0); c.TreeEntered += Go; if (c.IsInsideTree()) Go(); return c; void Go() { c.TreeEntered -= Go; c.CreateTween().TweenProperty(c, "modulate:a", 1f, seconds).SetEase(Tween.EaseType.Out); } }
+}
+
+/// <summary>A button whose tooltip has a bright first line, plain text below it, and lines starting with "!" as reasons why not.</summary>
+public partial class RichButton : Button
+{
+    public override GodotObject _MakeCustomTooltip(string text) => RichTip.Make(text);
+}
+/// <summary>Any row or panel that needs the same tooltip as the buttons.</summary>
+public partial class RichBox : MarginContainer { public override GodotObject _MakeCustomTooltip(string text) => RichTip.Make(text); }
+public static class RichTip
+{
+    public static Control Make(string text)
+    {
+        var col = Kit.Col(4); bool first = true;
+        foreach (var line in text.Split('\n').Where(l => l.Trim() != ""))
+        {
+            bool no = line.StartsWith('!'); var l = Kit.Label(no ? line[1..] : line, first && !no ? 16 : 15, no ? Ui.Bad : first ? Ui.Text : Ui.Dim, first && !no ? Ui.Semi : Ui.Body);
+            float w = l.GetThemeFont("font").GetStringSize(l.Text, fontSize: 16).X; if (w > 330) { l.AutowrapMode = TextServer.AutowrapMode.WordSmart; l.CustomMinimumSize = new(330, 0); }
+            col.Add(l); first = false;
+        }
+        return col;
+    }
+}
+
+/// <summary>See Kit.Action.</summary>
+public partial class ActionRow : RichButton
+{
+    public ActionRow() { }
+    public ActionRow(string icon, string title, string effect, Price price, string? problem, string tip, Action press, GameScreen? g, Color? tint = null)
+    {
+        Disabled = problem != null; TooltipText = title + (tip == "" ? "" : "\n" + tip) + "\nCost: " + Kit.CostText(price) + (problem == null ? "" : "\n!" + problem); Pressed += press;
+        foreach (var s in new[] { "normal", "hover", "pressed", "disabled" }) { var b = Ui.Box(s switch { "hover" => Ui.Hover, "pressed" => Ui.Faint, "disabled" => new Color(Ui.Raised, .35f), _ => Ui.Raised }, 0, s is "hover" or "pressed" ? Ui.Accent : null, 1, 5); AddThemeStyleboxOverride(s, b); }
+        var pad = this.Add(Kit.Pad(10, 6, 10, 6).Quiet()).Fill(); var row = pad.Add(Kit.Row(10).Quiet());
+        row.Add(Kit.Icon(icon, 22, problem != null ? Ui.Mute : tint ?? Ui.Accent)); var col = row.Add(Kit.Col(-2).Quiet()).Grow().Mid();
+        col.Add(Kit.Label(title, 16, problem != null ? Ui.Dim : Ui.Text, Ui.Medium)).Quiet(); string sub = problem ?? effect;
+        if (sub != "") { var l = col.Add(Kit.Label(sub, 14, problem != null ? Ui.Mute : Ui.Dim, wrap: true)).Quiet(); l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; l.MaxLinesVisible = 2; }
+        row.Add(Kit.Cost(price, g)).Mid(); this.pad = pad; pad.MinimumSizeChanged += Fit; Fit();
+    }
+    readonly MarginContainer? pad;
+    void Fit() { if (pad != null) CustomMinimumSize = new(0, Math.Max(44, pad.GetCombinedMinimumSize().Y)); }
+}
+
+/// <summary>A dark disc with a ring and a picture in one color.</summary>
+public partial class Disc : Control
+{
+    public Texture2D? Picture; public Color Tint = Colors.White;
+    public Disc() => TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+    public override void _Draw()
+    {
+        float r = Math.Min(Size.X, Size.Y) / 2; var c = Size / 2; DrawCircle(c, r, new Color("0a101c"), true, -1, true); DrawCircle(c, r - 1, new(Tint, .16f), true, -1, true); DrawArc(c, r - 1, 0, Mathf.Tau, 48, Tint, Math.Max(1.5f, r * .07f), true);
+        if (Picture != null) { float s = r * 1.24f; DrawTextureRect(Picture, new Rect2(c - new Vector2(s, s) / 2, new(s, s)), false, Tint); }
+    }
+}
+
+/// <summary>A slim bar from 0 to 100, with optional marks where something changes.</summary>
+public partial class Meter : Control
+{
+    public double Value; public Color Fill = Colors.White; public double[] Marks = [];
+    public Meter() { }
+    public Meter(double value, Color fill, int height = 6, params double[] marks) { Value = value; Fill = fill; Marks = marks; CustomMinimumSize = new(30, height); SizeFlagsVertical = SizeFlags.ShrinkCenter; MouseFilter = MouseFilterEnum.Pass; }
+    public override void _Draw()
+    {
+        float r = Size.Y / 2; DrawStyleBox(Ui.Box(new Color("070b14"), 0, null, 0, (int)r), new Rect2(Vector2.Zero, Size));
+        float w = Size.X * (float)Math.Clamp(Value / 100, 0, 1); if (w > 1) DrawStyleBox(Ui.Box(Fill, 0, null, 0, (int)r), new Rect2(0, 0, Math.Max(w, Size.Y), Size.Y));
+        foreach (var m in Marks) DrawRect(new Rect2(Size.X * (float)m / 100, 0, 1, Size.Y), new(1, 1, 1, .45f));
+    }
+}

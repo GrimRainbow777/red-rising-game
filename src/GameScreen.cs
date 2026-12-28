@@ -1,0 +1,181 @@
+using Godot;
+using RedRising.Rules;
+using Color = Godot.Color;
+
+namespace RedRising;
+
+/// <summary>A part of the match screen. It is told when anything changed and rebuilds itself from Game.V and Game.Orders.</summary>
+public abstract partial class GamePanel : PanelContainer
+{
+    public GameScreen Game = null!;
+    public abstract void Refresh();
+}
+/// <summary>A large window over the map. Title and close button are drawn by the screen; Build fills the body and runs again after every change.</summary>
+public abstract class GameWindow
+{
+    public GameScreen Game = null!;
+    public abstract string Title { get; }
+    public abstract string Icon { get; }
+    public virtual Vector2 Size => new(1080, 700);
+    public abstract void Build(Container body);
+}
+
+/// <summary>
+/// The match screen: it owns the player's view, the planned orders and the selection, and lays out the map, panels, windows and dialogs.
+/// Nothing here changes the match. Only ending the turn does, by handing the orders to IMatch.
+/// </summary>
+public partial class GameScreen : Control
+{
+    public Main Main = null!; public LocalMatch Match = null!;
+    public PlayerView V { get; private set; } = null!; public int Seat { get; private set; } public List<Order> Orders { get; } = []; public int Selected { get; private set; } = -1;
+    public MapStage Map = null!;
+    readonly HashSet<int> done = []; readonly List<GamePanel> panels = []; Control layer = null!, modal = null!; GameWindow? window; Container? windowBody; ScrollContainer? windowScroll;
+
+    // The layout, in the 1600 x 900 space of the interface.
+    public const int Edge = 12, TopHeight = 56, LeftWidth = 272, RightWidth = 384, BottomHeight = 84;
+
+    public override void _Ready()
+    {
+        var humans = Match.HumanSeats; Seat = humans.Count > 0 ? humans[0] : 0; V = Match.View(Seat); Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
+        Map = this.Add(new MapStage()).Fill(); Map.Picked += r => Select(r); Map.WorldChanged += () => { if (IsInsideTree()) Refresh(); };
+        layer = this.Add(new Control()).Fill().Quiet();
+        int under = Edge * 2 + TopHeight, foot = Edge * 2 + BottomHeight;
+        Place(new HudTop(), 0, 0, 1, 0, Edge, Edge, -Edge, Edge + TopHeight);
+        Place(new HudColors(), 0, 0, 0, 0, Edge, under, Edge + LeftWidth, under + 10);
+        Place(new HudGoal(), .5f, 0, .5f, 0, -1, under, 1, under + 10, GrowDirection.Both);
+        Place(new HudOrders(), 0, 1, 0, 1, Edge, -foot + Edge, Edge + 520, -Edge);
+        Place(new HudWorlds(), .5f, 1, .5f, 1, -1, -foot + Edge, 1, -Edge, GrowDirection.Both);
+        Place(new HudEndTurn(), 1, 1, 1, 1, -Edge - 268, -foot + Edge, -Edge, -Edge);
+        Place(new SidePanel(), 1, 0, 1, 1, -Edge - RightWidth, under, -Edge, -foot);
+        modal = this.Add(new Control { Visible = false }).Fill();
+        Resized += Room; Room();
+        if (humans.Count > 1 && !V.Over) Dialogs.Handover(this, Seat, () => BeginTurn(Seat)); else BeginTurn(Seat);
+    }
+    void Place(GamePanel p, float al, float at, float ar, float ab, float l, float t, float r, float b, GrowDirection grow = GrowDirection.End)
+    {
+        p.Game = this; layer.Add(p); (p.AnchorLeft, p.AnchorTop, p.AnchorRight, p.AnchorBottom) = (al, at, ar, ab); (p.OffsetLeft, p.OffsetTop, p.OffsetRight, p.OffsetBottom) = (l, t, r, b); p.GrowHorizontal = grow; panels.Add(p);
+    }
+    /// <summary>Tells the map which part of the window the panels leave free.</summary>
+    void Room() => Map.Clear = new Rect2(LeftWidth + Edge * 2, TopHeight + Edge * 2 + 44, Math.Max(200, Size.X - LeftWidth - RightWidth - Edge * 4), Math.Max(200, Size.Y - TopHeight - BottomHeight - Edge * 4 - 52));
+
+    // ------------------------------------------------------------ turn flow
+
+    void BeginTurn(int who)
+    {
+        Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
+        Map.View = V; if (V.Turn == 1 && !V.Over) Map.ShowWorld(Lore.Regions[V.Mine.First().Id].World, true); else if (Map.Current == null && V.Turn > 1 && first && V.Mine.Any()) Map.ShowWorld(Lore.Regions[V.Mine.First().Id].World, true);
+        first = false; Refresh();
+        void Then() { if (V.Over) Dialogs.End(this); else if (V.Turn == 1) Dialogs.Help(this, true, NextDecision); else NextDecision(); }
+        if (V.Turn > 1 && V.Happenings.Count > 0) Map.Play(V.Happenings, Then); else Then();
+    }
+    bool first = true;
+
+    public void EndTurn()
+    {
+        if (V.Over || modal.Visible) return; CloseWindow();
+        if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = Match.HumanSeats.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
+        done.Clear(); var humans = Match.HumanSeats; int who = humans.Count > 0 ? humans[0] : Seat;
+        if (humans.Count > 1 && !Match.View(who).Over) Dialogs.Handover(this, who, () => BeginTurn(who)); else BeginTurn(who);
+    }
+    /// <summary>Asks the next open question of this turn, if there is one.</summary>
+    public void NextDecision()
+    {
+        var d = V.Me.Decisions.FirstOrDefault(d => Orders.All(o => o.Kind != OrderKind.Answer || o.Decision != d.Id));
+        if (d == null || V.Over) { CloseModal(); Refresh(); } else Dialogs.Decide(this, d);
+    }
+
+    // ------------------------------------------------------------ selection and orders
+
+    /// <summary>Selects a province, or nothing with -1. With focus the map also turns to it.</summary>
+    public void Select(int region, bool focus = false) { Selected = region; if (focus && region >= 0) Map.Focus(region); Refresh(); }
+    public string? Why(Order o) => Checker.Problem(V, Orders, o);
+    public void Give(Order o) { if (Why(o) != null) return; Orders.Add(o); Refresh(); }
+    public void Cancel(Order o)
+    {
+        // Taking one order back can make a later one impossible, so check the rest again.
+        Orders.Remove(o); var rest = Orders.ToList(); Orders.Clear(); foreach (var x in rest) if (Why(x) == null) Orders.Add(x); Refresh();
+    }
+
+    public void Refresh()
+    {
+        Map.View = V; Map.Orders = Orders; Map.Selected = Selected; Map.Refresh();
+        foreach (var p in panels) p.Refresh();
+        if (window != null) FillWindow();
+    }
+
+    // ------------------------------------------------------------ windows and dialogs
+
+    public GameWindow? Window => window;
+    public void Toggle(GameWindow w) { if (window?.GetType() == w.GetType()) CloseWindow(); else Open(w); }
+    public void Open(GameWindow w)
+    {
+        CloseModal(); window = w; w.Game = this; modal.Visible = true;
+        var shade = modal.Add(new ColorRect { Color = new(.01f, .015f, .03f, .6f) }).Fill(); shade.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) CloseWindow(); };
+        var centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = centre.Add(new PanelContainer()).Min(Math.Min(w.Size.X, Size.X - 40), Math.Min(w.Size.Y, Size.Y - 40)); frame.AddThemeStyleboxOverride("panel", Kit.Glass(0));
+        var col = frame.Add(Kit.Col(0)); var head = col.Add(Kit.Pad(24, 16, 14, 12)).Add(Kit.Row(12)); head.Add(Kit.Icon(w.Icon, 26, Ui.Accent)); head.Add(Kit.Label(w.Title, 26, Ui.Text, Ui.Title)).Grow(); head.Add(Kit.IconButton("close", CloseWindow, "Close\nEsc")); col.Add(Kit.Rule());
+        windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(24, 18, 24, 22)).Grow(true, true); FillWindow(); frame.Appear(); Refresh();
+    }
+    void FillWindow() { int y = windowScroll!.ScrollVertical; windowBody!.Clear(); window!.Build(windowBody!); var s = windowScroll; Callable.From(() => { if (IsInstanceValid(s)) s.ScrollVertical = y; }).CallDeferred(); }
+    public void CloseWindow() { if (window == null) return; CloseModal(); Refresh(); }
+
+    /// <summary>Shows a dialog that must be answered. Returns the column to fill.</summary>
+    public VBoxContainer Dialog(int width, bool solid = false)
+    {
+        CloseModal(); modal.Visible = true; modal.Add(new ColorRect { Color = solid ? Ui.Space : new(.01f, .015f, .03f, .62f) }).Fill();
+        var card = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill().Add(new PanelContainer()).Min(width); card.AddThemeStyleboxOverride("panel", Kit.Glass(28)); card.Appear(); return card.Add(Kit.Col(14));
+    }
+    public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; }
+    public bool Busy => modal.Visible;
+
+    public override void _UnhandledKeyInput(InputEvent e)
+    {
+        if (e is not InputEventKey { Pressed: true, Echo: false } k) return;
+        if (window != null) { if (k.Keycode == Key.Escape) CloseWindow(); else if (WindowFor(k.Keycode) is { } other) Toggle(other); else return; }
+        else if (modal.Visible) return;
+        else if (k.Keycode == Key.Escape) { if (Selected >= 0) Select(-1); else Dialogs.Pause(this); }
+        else if (k.Keycode is Key.Enter or Key.KpEnter) EndTurn();
+        else if (k.Keycode == Key.M) { Map.Flat = !Map.Flat; Refresh(); }
+        else if (k.Keycode == Key.S) Map.ShowWorld(null);
+        else if (k.Keycode >= Key.Key1 && k.Keycode <= Key.Key7) { var w = (World)(k.Keycode - Key.Key1); if (V.Worlds.Contains(w)) Map.ShowWorld(w); }
+        else if (WindowFor(k.Keycode) is { } w) Toggle(w);
+        else return;
+        GetViewport().SetInputAsHandled();
+    }
+    static GameWindow? WindowFor(Key k) => k switch { Key.C => new CircleWindow(), Key.R => new RivalsWindow(), Key.F => new ReformsWindow(), Key.N => new NewsWindow(), _ => null };
+
+    // ------------------------------------------------------------ words shared by the panels
+
+    public static string Place(int r) => Lore.Regions[r].Name;
+    public HouseId HouseOf(int seat) => seat == Seat ? V.Me.Id : V.Rival(seat)!.Id;
+    public string HouseName(int seat) => "House " + Lore.Of(HouseOf(seat)).Name;
+    /// <summary>"Yours", "A minor House", "The Rising" or a House name.</summary>
+    public string OwnerName(int owner) => owner == Seat ? "Yours" : owner switch { Region.Minor => "A minor House", Region.Rebels => "The Rising", _ => HouseName(owner) };
+    public string PersonName(int id) => V.Me.Circle.Concat(V.Rivals.SelectMany(r => r.Circle)).FirstOrDefault(p => p.Id == id)?.Name ?? "someone";
+    public string Describe(Order o) => o.Kind switch
+    {
+        OrderKind.Favor => $"Favor {o.Color}", OrderKind.Intimidate => $"Intimidate {o.Color}", OrderKind.SetQuota => $"{o.Quota} quota",
+        OrderKind.Recruit => $"{o.Amount} to {Place(o.Region)}", OrderKind.March => $"{o.Amount}: {Place(o.From)} to {Place(o.Region)}",
+        OrderKind.IronRain => $"{o.Amount} on {Place(o.Region)}", OrderKind.Build => $"{o.Works} in {Place(o.Region)}",
+        OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Court or OrderKind.Parley => Place(o.Region),
+        OrderKind.Appoint => $"{PersonName(o.Person)} as {o.Office}", OrderKind.Reward or OrderKind.Suborn => PersonName(o.Person),
+        OrderKind.Duel or OrderKind.DeclareWar or OrderKind.OfferTruce => HouseName(o.House), OrderKind.Sell => $"Sell {o.Amount} helium-3",
+        OrderKind.Reform => Lore.Reform(o.Key).Name, OrderKind.PressClaim => "Claim the Sovereign's seat",
+        OrderKind.Answer => V.Me.Decisions.Find(d => d.Id == o.Decision) is { } d ? Events.Of(d.Key).Options[o.Choice].Label : "Answer", _ => o.Kind.ToString(),
+    };
+    /// <summary>What an order is, for tooltips and headings.</summary>
+    public string NameOf(Order o) => o.Kind switch
+    {
+        OrderKind.Recruit => "Raise legions", OrderKind.March => V.IsMine(o.Region) ? "Move legions" : "Attack", OrderKind.IronRain => "Iron Rain", OrderKind.Suborn => "Bribe", OrderKind.Duel => "Challenge", OrderKind.DeclareWar => "Declare war",
+        OrderKind.OfferTruce => "Offer truce", OrderKind.PressClaim => "Claim", OrderKind.SetQuota => "Mine quota", OrderKind.Answer => "Your answer", _ => o.Kind.ToString(),
+    };
+    public string IconOf(Order o) => o.Kind switch
+    {
+        OrderKind.Favor => "loyalty", OrderKind.Intimidate => "fear", OrderKind.SetQuota => "mine", OrderKind.Recruit => "recruit", OrderKind.March => V.IsMine(o.Region) ? "march" : "attack", OrderKind.IronRain => "rain",
+        OrderKind.Build => o.Works switch { Works.Forts => "fort", Works.Mines => "mine", _ => "market" }, OrderKind.Informants => "informants", OrderKind.Crackdown => "crackdown", OrderKind.Relief => "relief", OrderKind.Court => "court", OrderKind.Parley => "parley",
+        OrderKind.Appoint => "appoint", OrderKind.Reward => "reward", OrderKind.Suborn => "bribe", OrderKind.Duel => "duel", OrderKind.DeclareWar => "war", OrderKind.OfferTruce => "parley", OrderKind.Sell => "sell", OrderKind.Reform => "reform", OrderKind.PressClaim => "claim", _ => "check",
+    };
+    public static (string Icon, Color Tone) Tone(NewsKind k) => k switch
+    {
+        NewsKind.Good => ("check", Ui.Good), NewsKind.Bad => ("fear", Ui.Bad), NewsKind.War => ("attack", new Color("ff9a5c")), NewsKind.Rising => ("rising", Ui.RebelRed.Lightened(.25f)), NewsKind.Politics => ("influence", Ui.Warn), _ => ("informants", Ui.Dim),
+    };
+}
