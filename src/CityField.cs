@@ -11,7 +11,7 @@ namespace RedRising;
 public partial class CityField : Node3D
 {
     sealed class Kind { public Piece Piece = null!; public float[] All = []; public Vector3[] At = []; public float[] Size = []; public MultiMeshInstance3D Near = null!, Far = null!; public int NearSum, FarSum, Count; public float[] Scratch = []; public float Reach; public bool Small, Growth; }
-    readonly List<Kind> kinds = []; const int Stride = 16; Vector3 was, looked; float wasFov; bool stale;
+    readonly List<Kind> kinds = []; const int Stride = 20; Vector3 was, looked; float wasFov; bool stale;
     public bool Low; public float Shadows = 700; public int Shown, Triangles;
     static readonly Aabb Huge = new(new(-20000, -5000, -20000), new(40000, 10000, 40000));
 
@@ -24,12 +24,13 @@ public partial class CityField : Node3D
         {
             var t = list[i]; var (s, c) = MathF.SinCos(t.Yaw); int o = i * Stride; var q = t.Scale; var a = k.All;
             (a[o], a[o + 1], a[o + 2], a[o + 3]) = (c * q.X, 0, s * q.Z, t.At.X); (a[o + 4], a[o + 5], a[o + 6], a[o + 7]) = (0, q.Y, 0, t.At.Y); (a[o + 8], a[o + 9], a[o + 10], a[o + 11]) = (-s * q.X, 0, c * q.Z, t.At.Z);
-            (a[o + 12], a[o + 13], a[o + 14], a[o + 15]) = (t.Tint.R, t.Tint.G, t.Tint.B, Math.Min(t.Seed, .98f) + MathF.Floor(t.Harm)); k.At[i] = t.At + new Vector3(0, p.Size.Y * q.Y / 2, 0); k.Size[i] = big * Math.Max(q.X, Math.Max(q.Y, q.Z)) * .5f;
+            (a[o + 12], a[o + 13], a[o + 14], a[o + 15]) = (1, 1, 1, 1); (a[o + 16], a[o + 17], a[o + 18], a[o + 19]) = (t.Tint.R, t.Tint.G, t.Tint.B, Math.Min(t.Seed, .98f) + MathF.Floor(t.Harm)); k.At[i] = t.At + new Vector3(0, p.Size.Y * q.Y / 2, 0); k.Size[i] = big * Math.Max(q.X, Math.Max(q.Y, q.Z)) * .5f;
         }
         k.Scratch = new float[k.All.Length]; k.Near = Make(p.Near, true); k.Far = Make(p.Far, !k.Small && !tree && !rock); kinds.Add(k); stale = true;
         MultiMeshInstance3D Make(Mesh mesh, bool shade)
         {
-            var m = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = mesh, InstanceCount = list.Count, VisibleInstanceCount = 0 }; return this.Add(new MultiMeshInstance3D { Multimesh = m, CustomAabb = Huge, CastShadow = shade ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, Visible = false });
+            // Without colors of their own the copies would get random ones in the Compatibility renderer.
+            var m = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, UseColors = true, Mesh = mesh, InstanceCount = list.Count, VisibleInstanceCount = 0 }; return this.Add(new MultiMeshInstance3D { Multimesh = m, CustomAabb = Huge, CastShadow = shade ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, Visible = false });
         }
     }
 

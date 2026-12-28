@@ -95,20 +95,20 @@ public sealed partial class CityPlan
 
     void Square(Block b)
     {
-        float s = Math.Min(b.Wide, b.Deep); bool main = b.Mid.DistanceTo(Centre) < 4; Put(main ? CityParts.Any("monument", rng) : CityParts.Any("statue", rng), b.Mid, Face(-Ahead), main ? Math.Min(1.3f, s / 90) : 1);
+        float s = Math.Min(b.Wide, b.Deep); bool main = b.Mid.DistanceTo(Centre) < 4; if (s > 66) Put("plaza", b.Mid, Face(-Ahead), Math.Min(1.5f, s / 80)); else Put("statue", b.Mid, Face(-Ahead), Math.Min(1, s / 40));
         Spots.Add(new(Zone.Plaza, At(b.Mid), s * .5f, main ? 24 : 9)); Roofs.Add((b.Mid, Ahead, 11, 11, Y(b.Mid) + 20));
         if (s < 50) return;
         for (int i = 0; i < 4; i++)
         {
-            var c = b.Corners[i].Lerp(b.Mid, .42f); if (main) Put(CityParts.Any(i % 2 == 0 ? "fountain" : "statue", rng), c, Face(b.Mid - c), 1);
+            var c = b.Corners[i].Lerp(b.Mid, .42f); if (main) Put("statue", c, Face(b.Mid - c), 1);
             var p = b.Corners[i]; var q = b.Corners[(i + 1) % 4]; for (float t = .12f; t < .95f; t += 11 / p.DistanceTo(q)) { var e = p.Lerp(q, t).Lerp(b.Mid, .085f); if (Math.Abs(t - .5f) < .1f) continue; if (Look.Lush > .15f) Tree(e, .75f, true); else Put("lamp", e, 0); }
         }
     }
     void Park(Block b)
     {
-        float area = b.Wide * b.Deep; int n = (int)(area / 120 * Math.Clamp(Look.Lush * 1.3f, .15f, 1)); if (Chance(.5f)) Put(CityParts.Any("fountain", rng), b.Mid, 0, 1); else Put(CityParts.Any("statue", rng), b.Mid, Rand(0, 6));
-        for (int i = 0; i < n; i++) { float s = Rand(.05f, .95f), t = Rand(.05f, .95f); if (Math.Abs(s - .5f) < 3 / b.Wide + .02f || Math.Abs(t - .5f) < 3 / b.Deep + .02f || new Vector2((s - .5f) * b.Wide, (t - .5f) * b.Deep).Length() < 12) continue; Tree(b.At(s, t), Rand(.7f, 1.25f)); }
-        for (int i = 0; i < 8; i++) Put("bench", b.At(.5f + (i % 2 * 2 - 1) * 3.2f / b.Wide, .15f + i * .1f), MathF.PI / 2 * (i % 2 * 2 - 1) + Face(b.Corners[3] - b.Corners[0]), 1);
+        float area = b.Wide * b.Deep; int n = (int)(area / 120 * Math.Clamp(Look.Lush * 1.3f, .15f, 1)); bool basin = Math.Min(b.Wide, b.Deep) > 90; if (basin) Put("plaza", b.Mid, Face(b.Corners[1] - b.Corners[0]), 1); else Put("statue", b.Mid, Rand(0, 6), .7f);
+        for (int i = 0; i < n; i++) { float s = Rand(.05f, .95f), t = Rand(.05f, .95f); if (Math.Abs(s - .5f) < 3 / b.Wide + .02f || Math.Abs(t - .5f) < 3 / b.Deep + .02f || new Vector2((s - .5f) * b.Wide, (t - .5f) * b.Deep).Length() < (basin ? 34 : 12)) continue; Tree(b.At(s, t), Rand(.7f, 1.25f)); }
+        for (int i = 0; i < 8; i++) Put("shrub", b.At(.5f + (i % 2 * 2 - 1) * 3.4f / b.Wide, .12f + i / 2 * .06f), i, 1.2f);
         if (area > 24000) Spots.Add(new(Zone.Park, At(b.Mid), Math.Min(b.Wide, b.Deep) * .4f, 8));
     }
     void Fields(Block b)
@@ -122,7 +122,7 @@ public sealed partial class CityPlan
         // The seat of whoever rules here looks down the avenue to the main square, with gardens at its feet.
         var front = (Centre - b.Mid).Normalized(); if (Math.Abs(front.Dot(Ahead)) > .9f) front = -Ahead; var side = Side(front); float s = Math.Min(b.Wide, b.Deep); var piece = CityParts.Any(Region is 13 or 4 or 0 ? "citadel" : "palace", rng); var size = CityParts.Size(piece); float k = Math.Clamp(s * .74f / Math.Max(size.X, size.Z), .4f, 2.4f); var at = b.Mid - front * s * .10f;
         Solid(piece, at, front, k, Look.HighWalls[0]); Spots.Add(new(Zone.Palace, At(b.Mid), s * .5f, size.Y * k * .8f));
-        for (int i = -1; i <= 1; i += 2) { Put(CityParts.Any("statue", rng), b.Mid + front * s * .38f + side * i * s * .14f, Face(front), 1.4f); for (int j = 0; j < 6; j++) Tree(b.Mid + front * s * (.42f - j * .15f) + side * i * s * .44f, 1, true); }
+        for (int i = -1; i <= 1; i += 2) { Put("statue", b.Mid + front * s * .38f + side * i * s * .14f, Face(front), 1.4f); for (int j = 0; j < 6; j++) Tree(b.Mid + front * s * (.42f - j * .15f) + side * i * s * .44f, 1, true); }
     }
 
     // ------------------------------------------------------------ plants

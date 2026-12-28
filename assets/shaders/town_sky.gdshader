@@ -18,7 +18,7 @@ uniform float sun_size = 0.006;
 varying vec3 v_ray;
 
 void vertex() {
-	POSITION = vec4(VERTEX.xy, 0.0, 1.0);
+	POSITION = vec4(VERTEX.xy, CLIP_SPACE_FAR, 1.0);
 	vec4 v = INV_PROJECTION_MATRIX * vec4(VERTEX.xy, 1.0, 1.0); v_ray = mat3(INV_VIEW_MATRIX) * (v.xyz / v.w);
 }
 
@@ -56,7 +56,7 @@ void fragment() {
 	float hidden = max(a.a, b.a), disc = smoothstep(cos(sun_size * 1.12), cos(sun_size), dot(d, sun_at)) * (1.0 - hidden); col += sun_tint * (disc * 9.0 + pow(s, 2200.0) * 1.2 * (1.0 - hidden * airless)) * step(0.01, sun_power);
 	if (cloud_amount > 0.01 && up > 0.005) {
 		vec2 p = d.xz / (up + 0.10) * 0.10 + vec2(clock * 0.0006, clock * 0.0002); float n = texture(noise, p).r * 0.55 + texture(noise, p * 2.7 + 0.3).g * 0.28 + texture(noise, p * 7.1).r * 0.17;
-		float thick = smoothstep(0.86 - cloud_amount * 0.62, 1.02 - cloud_amount * 0.30, n) * smoothstep(0.005, 0.12, up), body_n = texture(noise, p + sun_at.xz * 0.012).r; vec3 cloud = mix(sky_low * 1.12, sky_high * 0.5 + sky_low * 0.32, smoothstep(0.35, 0.95, body_n)); cloud = mix(cloud, glow * 1.1, dusk * (0.25 + 0.55 * toward)); cloud += sun_tint * sun_power * pow(s, 12.0) * 0.35 * (1.0 - thick * 0.6);
+		float thick = smoothstep(0.86 - cloud_amount * 0.62, 1.02 - cloud_amount * 0.30, n) * smoothstep(0.005, 0.12, up), body_n = texture(noise, p + sun_at.xz * 0.012).r; vec3 cloud = mix(sky_low * 1.12, sky_high * 0.5 + sky_low * 0.32, smoothstep(0.35, 0.95, body_n)); cloud = mix(cloud, low_glow * 1.1, dusk * (0.25 + 0.55 * toward)); cloud += sun_tint * sun_power * pow(s, 12.0) * 0.35 * (1.0 - thick * 0.6);
 		col = mix(col, cloud, thick * 0.9);
 	}
 	if (up < 0.0) col = mix(col, mix(sky_low * 0.9, col, airless), smoothstep(0.0, -0.03, up));

@@ -18,7 +18,7 @@ vec3 mirror_sky(vec3 d, float rough) {
 	float up = d.y, soft = mix(0.03, 0.5, rough);
 	vec3 c = mix(sky_low, sky_high, smoothstep(0.0, 0.7, up));
 	c = mix(land * (0.25 + 0.5 * luma(sky_low)), c, smoothstep(-soft, soft, up));
-	float s = max(dot(d, sun_at), 0.0);
+	float s = max(dot(d, sun_at), 0.01);
 	return c + sun_tint * sun_power * (pow(s, mix(900.0, 6.0, sqrt(rough))) * mix(2.2, 0.12, rough) + 0.10 * pow(s, 8.0));
 }
 
@@ -26,7 +26,7 @@ vec3 mirror_sky(vec3 d, float rough) {
 uniform float fill = 0.6;
 vec3 around(vec3 n) { vec3 up = mix(sky_low, sky_high, 0.45), down = land * (0.35 + 0.65 * luma(sky_low)) * mix(0.55, 1.0, sun_power); return mix(mix(down, sky_low * 0.85, smoothstep(-1.0, 0.0, n.y)), up, smoothstep(0.0, 1.0, n.y)) * fill; }
 
-uniform vec3 glow : source_color = vec3(1.0, 0.6, 0.3);      // the light around a low sun
+uniform vec3 low_glow : source_color = vec3(1.0, 0.6, 0.3);      // the light around a low sun
 uniform float dusk = 0.0;
 uniform float airless = 0.0;
 uniform float sight = 9000.0;                                // meters until things fade into the air
@@ -36,7 +36,7 @@ uniform float mist_top = 40.0;
 /** The color of the air in a direction, without sun, stars and clouds. The sky and the haze share it, so the land fades into the sky without a seam. */
 vec3 air(vec3 d) {
 	float rim = pow(1.0 - clamp(d.y, 0.0, 1.0), 3.4), toward = max(dot(normalize(d.xz + 1e-5), normalize(sun_at.xz + 1e-5)), 0.0), s = max(dot(d, sun_at), 0.0);
-	vec3 c = mix(sky_high, sky_low, rim); c = mix(c, glow * (0.8 + 0.5 * sun_power), dusk * rim * (0.18 + 0.72 * pow(toward, 3.0)) * (1.0 - airless)); c += glow * dusk * pow(s, 10.0) * 0.5 * (1.0 - airless);
+	vec3 c = mix(sky_high, sky_low, rim); c = mix(c, low_glow * (0.8 + 0.5 * sun_power), dusk * rim * (0.18 + 0.72 * pow(toward, 3.0)) * (1.0 - airless)); c += low_glow * dusk * pow(s, 10.0) * 0.5 * (1.0 - airless);
 	return c + sun_tint * sun_power * (pow(s, 6.0) * 0.07 + pow(s, 90.0) * 0.30) * (1.0 - airless * 0.9);
 }
 /** What the air between the eye and a point adds: its color and how much it hides. */

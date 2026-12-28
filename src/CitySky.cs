@@ -28,7 +28,7 @@ public partial class CitySky : Node3D
         env.GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Additive; env.SetGlowLevel(0, 0); env.SetGlowLevel(1, .4f); env.SetGlowLevel(2, 1); env.SetGlowLevel(3, 1); env.SetGlowLevel(4, .8f); env.SetGlowLevel(5, .5f);
         if (!low) { env.SsaoEnabled = true; env.SsaoRadius = 3.5f; env.SsaoIntensity = 2.2f; env.SsaoPower = 1.4f; env.SsaoLightAffect = .12f; }
         env.AdjustmentEnabled = true; env.AdjustmentSaturation = 1.12f; env.AdjustmentContrast = 1.06f; AddChild(new WorldEnvironment { Environment = env });
-        foreach (var (k, v) in new (StringName, Variant)[] { ("airless", airless ? 1f : 0f), ("glow", l.Dusk), ("sight", l.Sight), ("mist", l.Mist), ("mist_top", l.MistTop) }) { CityParts.Tell(k, v); air.SetShaderParameter(k, v); }
+        foreach (var (k, v) in new (StringName, Variant)[] { ("airless", airless ? 1f : 0f), ("low_glow", l.Dusk), ("sight", l.Sight), ("mist", l.Mist), ("mist_top", l.MistTop) }) { CityParts.Tell(k, v); air.SetShaderParameter(k, v); }
         CityParts.Tell(LampTint, l.Lamp); CityParts.Tell(Gloom, l.Under ? 1f : 0f); CityParts.Tell(Land, l.Soil); air.SetShaderParameter(LampTint, l.Lamp); air.SetShaderParameter(Land, l.Soil);
     }
     public static Vector3 Toward(float az, float el) { var c = CityPlan.Compass(az) * MathF.Cos(MapGeo.Rad(el)); return new(c.X, MathF.Sin(MapGeo.Rad(el)), c.Y); }
