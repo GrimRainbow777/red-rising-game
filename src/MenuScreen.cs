@@ -34,7 +34,8 @@ public partial class MenuScreen : Control
     public override void _UnhandledKeyInput(InputEvent e)
     {
         if (e is not InputEventKey { Pressed: true, Echo: false } k) return;
-        if (k.Keycode == Key.Escape) page.Back(); else if (k.Keycode is Key.Enter or Key.KpEnter) page.Enter(); else return;
+        // A button that has the focus presses itself, but Godot still sends the key on to here.
+        if (k.Keycode == Key.Escape) page.Back(); else if (k.Keycode is Key.Enter or Key.KpEnter && GetViewport().GuiGetFocusOwner() is not BaseButton) page.Enter(); else return;
         GetViewport().SetInputAsHandled();
     }
 }

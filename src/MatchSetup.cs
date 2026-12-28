@@ -23,7 +23,7 @@ public sealed class MatchSetup
     static readonly string[] names = ["Short", "Standard", "Long", "Epic"];
     static int[] LengthsOf(MapSize m) => m switch { MapSize.Mars => [20, 40, 80, 150], MapSize.Luna => [30, 60, 100, 160], MapSize.Core => [40, 80, 120, 180], _ => [50, 100, 150, 200] };
     /// <summary>Lengths that suit the map: a larger one needs more turns before the Houses meet.</summary>
-    public IEnumerable<(int Turns, string Name)> Lengths => LengthsOf(Map).Zip(names);
+    [JsonIgnore] public IEnumerable<(int Turns, string Name)> Lengths => LengthsOf(Map).Zip(names);
 
     // ------------------------------------------------------------ choices
 

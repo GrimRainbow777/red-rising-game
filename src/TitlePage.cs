@@ -38,7 +38,7 @@ public partial class TitlePage : MenuPage
         var foot = this.Add(Kit.Label($"Version {ProjectSettings.GetSetting("application/config/version")}  ·  A private fan project", 14, Ui.Dim)); foot.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight, LayoutPresetMode.Minsize, 24);
     }
     void New() => Menu.Go(new SetupPage());
-    void Continue() { if (Menu.Open(last!.Name) != null) Menu.Go(new LoadPage()); }
+    void Continue() { if (Menu.Open(last!.Name) is { } problem) Menu.Go(new LoadPage { Broken = last with { Config = null, Problem = problem } }); }
 
     /// <summary>The card that leads back into the last match.</summary>
     Tile Resume(SaveInfo s)

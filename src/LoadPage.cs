@@ -6,19 +6,21 @@ namespace RedRising;
 /// <summary>The saved matches, newest first.</summary>
 public partial class LoadPage : MenuPage
 {
-    List<SaveInfo> saves = []; string? doomed; VBoxContainer list = null!;
+    /// <summary>A save that has just turned out to be damaged, which its first lines do not show.</summary>
+    public SaveInfo? Broken; List<SaveInfo> saves = []; string? doomed; VBoxContainer list = null!;
 
     public override void _Ready()
     {
-        saves = LocalMatch.Saves(); var col = Frame("Load a match"); list = Kit.Col(8).Grow();
+        saves = LocalMatch.Saves(); if (Broken is { } b) saves = [.. saves.Select(s => s.Name == b.Name ? b : s)]; var col = Frame("Load a match"); list = Kit.Col(8).Grow();
         if (saves.Count == 0) { Nothing(col); return; }
         var scroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsHorizontal = SizeFlags.ShrinkBegin }).Min(Wide + 16); scroll.SizeFlagsVertical = SizeFlags.ExpandFill;
         var pad = scroll.Add(Kit.Pad(0, 0, 16, 0)).Grow(); pad.Add(list); Build();
     }
     void Nothing(Container col)
     {
-        col.Add(Kit.Label("There are no saved matches yet.", 18)); col.Add(Kit.Label("A match saves itself after every turn, and you can save it under a name of your own from the menu in the match.", 16, Ui.Dim));
-        col.Add(Kit.Button("New match", () => Menu.Go(new SetupPage()), look: Look.Primary)).SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        var box = Plate(col, 24); box.GetParent<Control>().Min(620).SizeFlagsHorizontal = SizeFlags.ShrinkBegin; box.Add(Kit.Label("There are no saved matches yet.", 20, Ui.Text, Ui.Semi));
+        box.Add(Kit.Label("A match saves itself after every turn, and you can save it under a name of your own from the menu in the match.", 16, Ui.Dim, wrap: true)); box.Add(Kit.Gap(4));
+        box.Add(Kit.Button("New match", () => Menu.Go(new SetupPage()), look: Look.Primary)).SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
     }
 
     void Build() { list.Clear(); foreach (var s in saves) list.Add(s.Name == doomed ? Sure(s) : Row(s)); }

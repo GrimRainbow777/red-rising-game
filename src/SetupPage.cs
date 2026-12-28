@@ -8,24 +8,31 @@ namespace RedRising;
 public partial class SetupPage : MenuPage
 {
     readonly MatchSetup m = MatchSetup.Last(); bool more;
-    Label length = null!, summary = null!; Container presets = null!;
+    Label length = null!, summary = null!; Container presets = null!; MarginContainer beside = null!; LineEdit? seed;
     const int Choices = 1088, Beside = Edge + Choices + 28;
 
     public override Color Tint => Ui.Of(m.House);
     public override World World => m.HomeOf(m.House);
     /// <summary>Right of the choices and above the panel with the button.</summary>
-    public override Rect2 Sky(Vector2 size) { float d = Math.Min(size.Y * .60f, (size.X - Beside) * 1.22f); return new((Beside + size.X - d) / 2 + 6, -d * .04f, d, d); }
+    public override Rect2 Sky(Vector2 size) { float d = Math.Min(size.Y * .60f, (size.X - Beside) * 1.22f); return new((Beside + size.X - Edge - d) / 2 + 24, -d * .04f, d, d); }
 
-    public override void _Ready() => Build();
+    public override void _Ready() { Resized += Fit; Build(); }
     /// <summary>Applies a choice and shows the page again.</summary>
     void Set(Action change) { change(); Menu.Paint(Tint); Menu.Room(); Build(); }
 
     void Build()
     {
-        this.Clear(); var left = Frame("New match", 16); left.GetParent<Control>().AnchorRight = 0; left.GetParent<Control>().OffsetRight = Edge * 2 + Choices;
+        var keys = Focused(); this.Clear(); var left = Frame("New match", 16); left.GetParent<Control>().AnchorRight = 0; left.GetParent<Control>().OffsetRight = Edge * 2 + Choices;
         Houses(left); Maps(left); var row = left.Add(Kit.Row(12)); Rivals(Plate(row)); Settings(Plate(row).Min(536));
-        Side();
+        Side(); Focus(keys);
     }
+    /// <summary>The place that the player reached with the keyboard, as child numbers, because building the page again replaces every control.</summary>
+    int[] Focused()
+    {
+        var at = new Stack<int>(); if (GetViewport().GuiGetFocusOwner() is { } f && f.HasFocus(true) && IsAncestorOf(f)) for (Node n = f; n != this; n = n.GetParent()) at.Push(n.GetIndex());
+        return [.. at];
+    }
+    void Focus(int[] at) { Node? n = this; foreach (int i in at) n = i < n?.GetChildCount() ? n.GetChild(i) : null; if (n is Control { FocusMode: FocusModeEnum.All } c) c.GrabFocus(); }
     static Container Head(Container into, string text, string icon, int high = 0) { var r = into.Add(Kit.Row(10)).Min(0, high); r.Add(Kit.Heading(text, icon)).Grow().Mid(); return r; }
 
     // ------------------------------------------------------------ the choices
@@ -81,8 +88,8 @@ public partial class SetupPage : MenuPage
         var b = pair.Add(Kit.Col(8)).Grow(); Head(b, "Starting places", "map"); b.Add(Kit.Choice([(true, "Home worlds", ""), (false, "Random", "")], m.HomeStarts, x => Set(() => m.HomeStarts = x)));
         Note(b, m.HomeStarts ? "Houses start where they come from, if the map has it." : "Every House is dealt a place by chance.");
         a.Min(258); b.Min(258);
-        var row = into.Add(Kit.Row(10)).Min(0, 34); if (!more) { row.Add(Kit.Button("More", () => { more = true; Build(); }, look: Look.Ghost, icon: "menu", tip: "More\nThe seed of the match.")); row.Add(Kit.Spring()); return; }
-        row.Add(Kit.Label("Seed", 15, Ui.Dim)); var seed = row.Add(new LineEdit { Text = m.Seed, PlaceholderText = "New every time", MaxLength = 40 }).Grow().Tip("The same seed with the same choices gives the same start and the same luck."); Field(seed);
+        var row = into.Add(Kit.Row(10)).Min(0, 34); if (!more) { row.Add(Kit.Button("More", () => { more = true; Build(); seed!.GrabFocus(); }, look: Look.Ghost, icon: "menu", tip: "More\nThe seed of the match.")); row.Add(Kit.Spring()); return; }
+        row.Add(Kit.Label("Seed", 15, Ui.Dim)); seed = row.Add(new LineEdit { Text = m.Seed, PlaceholderText = "New every time", MaxLength = 40 }).Grow().Tip("The same seed with the same choices gives the same start and the same luck."); Field(seed);
         seed.TextChanged += t => m.Seed = t; seed.TextSubmitted += _ => Enter();
     }
     static void Field(LineEdit e)
@@ -95,7 +102,7 @@ public partial class SetupPage : MenuPage
 
     void Side()
     {
-        var h = Lore.Of(m.House); var side = this.Add(Kit.Pad(Beside, 0, Edge, 32)).Fill().Quiet().Add(Kit.Col(16)).Quiet(); side.Alignment = BoxContainer.AlignmentMode.End;
+        var h = Lore.Of(m.House); beside = this.Add(Kit.Pad(Beside, 0, Edge, 32)).Fill().Quiet(); Fit(); var side = beside.Add(Kit.Col(16)).Quiet(); side.Alignment = BoxContainer.AlignmentMode.End;
         var name = side.Add(Kit.Label("House " + h.Name, 34, Ui.Text, Ui.Title)); name.HorizontalAlignment = HorizontalAlignment.Center; name.AddThemeColorOverride("font_outline_color", new Color(Ui.Space, .7f)); name.AddThemeConstantOverride("outline_size", 10);
         var panel = side.Add(new PanelContainer()); panel.AddThemeStyleboxOverride("panel", Kit.Glass(22)); var col = panel.Add(Kit.Col(12));
         void Line(string icon, Color tint, string text) { var r = col.Add(Kit.Row(12)); var i = r.Add(Kit.Icon(icon, 20, tint)); i.SizeFlagsVertical = SizeFlags.ShrinkBegin; r.Add(Kit.Label(text, 16, Ui.Text, wrap: true)); }
@@ -103,13 +110,15 @@ public partial class SetupPage : MenuPage
         summary = col.Add(Kit.Label("", 16, Ui.Dim, wrap: true)); Length();
         var begin = col.Add(Kit.Button("Begin", Enter, m.Problem, look: Look.Primary)).Min(0, 58); begin.AddThemeFontSizeOverride("font_size", 22);
     }
+    /// <summary>In a very wide window the panel stays narrow and stands under the middle of the planet.</summary>
+    void Fit() { int spare = Math.Max(0, (int)(Size.X - Beside - Edge - 480) / 2); beside.AddThemeConstantOverride("margin_left", Beside + spare); beside.AddThemeConstantOverride("margin_right", Edge + spare); }
     string StartOf(HouseInfo h) => !m.HomeStarts ? "You start at a random place." : Lore.Home(h.Id, m.Map) is { } home ? $"You start with {And(home.Select(r => Lore.Regions[r].Name))}." : $"{Lore.Of(m.HomeOf(h.Id)).Name} is not on this map, so you start at a random place.";
     static string And(IEnumerable<string> names) { var n = names.ToList(); return n.Count == 1 ? n[0] : string.Join(", ", n.SkipLast(1)) + " and " + n[^1]; }
 
     /// <summary>Shows a new length without making the page again, because the player may still be holding the slider.</summary>
     void Length()
     {
-        length.Text = $"{m.Turns} turns, {m.Time}"; length.TooltipText = $"Match length\nCounted at {m.Minutes:0.#} minutes for a turn on this map{(m.People > 1 ? $", for each of the {m.People} players" : "")}.\nA House that holds its claim to the throne ends the match sooner.";
+        length.Text = $"{m.Turns} turns, {m.Time}"; length.TooltipText = $"Match length\nCounted at {m.Minutes.ToString(System.Globalization.CultureInfo.InvariantCulture)} minutes for a turn on this map{(m.People > 1 ? $", for each of the {m.People} players" : "")}.\nA House that holds its claim to the throne ends the match sooner.";
         presets.Clear(); presets.Add(Kit.Choice(m.Lengths.Select(l => (l.Turns, l.Name, $"{l.Name}\n{l.Turns} turns.")), m.Turns, t => Set(() => m.Turns = t)));
         int friends = m.People - 1, computers = m.Rivals.Count - friends; string C(int n, string one, string many) => n == 0 ? "" : n == 1 ? "1 " + one : $"{n} {many}";
         summary.Text = m.Problem ?? $"{Lore.NameOf(m.Map)}, against {string.Join(" and ", new[] { C(friends, "friend", "friends"), C(computers, "computer House", "computer Houses") }.Where(s => s != ""))}, for {m.Turns} turns.";
