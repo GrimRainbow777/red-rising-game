@@ -29,8 +29,8 @@ public static class Ui
         Cond = F("barlow-condensed-latin-500"), CondSemi = F("barlow-condensed-latin-600"), CondBold = F("barlow-condensed-latin-700");
 
     static readonly Dictionary<string, Texture2D> icons = [];
-    /// <summary>A white icon from assets/icons, meant to be tinted.</summary>
-    public static Texture2D Icon(string name) => icons.TryGetValue(name, out var t) ? t : icons[name] = GD.Load<Texture2D>($"res://assets/icons/{name}.svg");
+    /// <summary>A white icon from assets/icons, meant to be tinted. It has mipmaps, so it stays clean at small sizes.</summary>
+    public static Texture2D Icon(string name) => icons.TryGetValue(name, out var t) ? t : icons[name] = MapArt.Smooth(GD.Load<Texture2D>($"res://assets/icons/{name}.svg"));
     public static Texture2D Sigil(HouseId h) => Icon("sigil_" + h.ToString().ToLowerInvariant());
 
     public static StyleBoxFlat Box(Color bg, int pad = 0, Color? border = null, int width = 1, int radius = 4)
