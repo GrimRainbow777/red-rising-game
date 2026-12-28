@@ -25,15 +25,16 @@ def engine(m, x, y, z, r, long=.06, n=14):
 
 
 def turrets(m, spots, size, up=1):
+    if m.far: return
     for x, y, z, lean in spots:
         with m.at(move(x, y, z) @ turn(lean, 'Y') @ scale(1, 1, up)):
             m.lathe([(size * .75, -size * .2), (size * .66, size * .30), (size * .3, size * .5), (.0001, size * .5)], DARK, 8, smooth=False)
             for s in (-1, 1): m.beam((s * size * .24, size * .2, size * .26), (s * size * .20, size * 2.1, size * .34), size * .16, STEEL)
 
 
-def dreadnought():
+def dreadnought(far=False):
     """The pride of a House: a double-edged blade, split down the middle of its bow, under a crest of layered armor."""
-    m = Model(3); m.bevel = .0011
+    m = Model(3, far); m.bevel = .0011
     side = [IVORY, IVORY, STEEL.but(windows=.42), STEEL, DARK, STEEL, STEEL.but(windows=.42), IVORY, IVORY, DARK]
     m.loft([section(-.44, .040, .040, .036), section(-.40, .062, .052, .046), section(-.22, .070, .056, .050), section(.02, .058, .046, .044), section(.14, .044, .036, .036)], side)
     # The two blades of the bow, with the long gun between them.
@@ -93,9 +94,9 @@ def dreadnought():
     return m
 
 
-def destroyer():
+def destroyer(far=False):
     """A dagger with a wide guard: a narrow prow, two swept wings and a heavy gun under each."""
-    m = Model(5); m.bevel = .0014
+    m = Model(5, far); m.bevel = .0014
     m.loft([section(-.42, .036, .044, .034), section(-.36, .058, .056, .044), section(-.12, .060, .052, .042), section(.16, .038, .034, .030), section(.38, .018, .017, .016), section(.50, .002, .002, .003, ridge=.5)], [IVORY, IVORY, STEEL.but(windows=.45), STEEL, DARK, STEEL, STEEL.but(windows=.45), IVORY, IVORY, HOUSE])
     with m.both():
         with m.at(move(.045, -.10, .004) @ turn(.10, 'Y')): m.blade([(0, -.22), (.14, -.34), (.165, -.33), (.150, -.20), (.045, .10), (0, .17)], .016, IVORY, .008, STEEL, GOLD)
@@ -121,9 +122,9 @@ def destroyer():
     return m
 
 
-def torchship():
+def torchship(far=False):
     """All neck and fire: a thin spear with a crew in its head, and one huge engine far behind them."""
-    m = Model(7); m.bevel = .0016
+    m = Model(7, far); m.bevel = .0016
     side = [IVORY, IVORY, STEEL.but(windows=.55), STEEL, DARK, STEEL, STEEL.but(windows=.55), IVORY, IVORY, HOUSE]
     m.loft([section(.10, .016, .016, .014), section(.15, .040, .036, .030), section(.28, .036, .032, .028), section(.42, .015, .015, .014), section(.50, .002, .002, .002, ridge=.5)], side)
     m.loft([section(-.30, .030, .030, .028), section(-.24, .024, .024, .022), section(-.02, .014, .014, .013), section(.12, .015, .015, .013)], [IVORY, STEEL, STEEL, DARK, DARK, DARK, STEEL, STEEL, IVORY, HOUSE])
@@ -171,9 +172,9 @@ def shuttle():
     return m
 
 
-def hauler():
+def hauler(far=False):
     """A freighter of the helium trade: a block of engines, a long spine hung with tanks, and a small bridge for its crew in front."""
-    m = Model(11); m.bevel = .002
+    m = Model(11, far); m.bevel = .002
     grime = [Style('5f6a78', .06), Style('77818c', .1), RUST, DARK]
     m.truss((0, -.30, 0), (0, .34, 0), .045, 14, STEEL, .14)
     for i in range(6):
@@ -254,6 +255,18 @@ def ripwing():
 
 
 SHIPS = {f.__name__: f for f in (dreadnought, destroyer, torchship, shuttle, hauler, starshell, droppod, ripwing)}
+FAR = ('dreadnought', 'destroyer', 'torchship', 'hauler')
+
+
+def simple(name):
+    """The copy for a ship that is seen from far away. The color of its House covers more of it."""
+    m = SHIPS[name](True)
+    for i, s in enumerate(m.styles):
+        if s is GOLD or s is DECK and name != 'hauler': m.styles[i] = HOUSE
+    nodes = m.finish(None, reach=.11, light=0); return {'far': nodes['body']}
+
+
 if __name__ == '__main__':
     for name in sys.argv[1:] or SHIPS:
-        print(name, SHIPS[name]().finish(os.path.join(OUT, name + '.glb'), reach=.11 if name in ('dreadnought', 'destroyer', 'torchship') else .22), 'triangles', flush=True)
+        more = simple(name) if name in FAR else {}
+        print(name, SHIPS[name]().finish(os.path.join(OUT, name + '.glb'), reach=.11 if name in FAR[:3] else .22, more=more), 'triangles, from far', len(more['far'][0]) // 3 if more else '-', flush=True)

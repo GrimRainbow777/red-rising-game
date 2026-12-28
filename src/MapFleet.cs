@@ -23,7 +23,7 @@ public partial class MapStage
     void ShowFleet(float dt, bool inWorld)
     {
         if (fleet == null) { if (showcase) return; space.AddChild(fleet = new Fleet()); }
-        fleet.Clear(); fleet.Transform = cam.Transform; bool quiet = act != null && arrived && act.Placed && act.What.Kind is HappeningKind.Battle or HappeningKind.IronRain; calm = MapGeo.Damp(calm, quiet ? 0 : 1, 6, dt);
+        fleet.Clear(); fleet.Transform = cam.Transform; fleet.Focal = lens.Focal; bool quiet = act != null && arrived && act.Placed && act.What.Kind is HappeningKind.Battle or HappeningKind.IronRain; calm = MapGeo.Damp(calm, quiet ? 0 : 1, 6, dt);
         if (!showcase && View != null && leg == null)
         {
             if (inWorld && built is { } w && stage!.Visible)
@@ -44,8 +44,8 @@ public partial class MapStage
         < 20 => [ShipKind.Dreadnought, ShipKind.Destroyer, ShipKind.Torchship, ShipKind.Torchship], _ => [ShipKind.Dreadnought, ShipKind.Destroyer, ShipKind.Destroyer, ShipKind.Torchship, ShipKind.Torchship],
     };
     /// <summary>Length on the screen in pixels, less different than in truth, so that the small ones can still be seen.</summary>
-    static float Pixels(ShipKind k) => k switch { ShipKind.Dreadnought => 62, ShipKind.Destroyer => 42, ShipKind.Torchship => 36, ShipKind.Hauler => 24, ShipKind.Shuttle => 11, _ => 9 };
-    static readonly Vector2[] echelon = [new(0, 0), new(-34, -11), new(33, -14), new(-8, -25), new(44, 6)];
+    static float Pixels(ShipKind k) => k switch { ShipKind.Dreadnought => 84, ShipKind.Destroyer => 58, ShipKind.Torchship => 50, ShipKind.Hauler => 24, ShipKind.Shuttle => 11, _ => 9 };
+    static readonly Vector2[] echelon = [new(0, 0), new(-38, -15), new(37, -19), new(-6, -33), new(56, 2)];
 
     void Standing(World w, float seen)
     {
@@ -60,16 +60,18 @@ public partial class MapStage
                 for (int i = 0; i < ships.Length; i++)
                 {
                     float a = (float)(clock * (.045 + .008 * (m.Region % 3))) + m.Region * 1.3f - i * .34f - (i > 2 ? 1.6f : 0); var (sin, cos) = MathF.SinCos(a); var flat = new Vector3(cos, sin * .30f, sin * .95f); var go = new Vector3(-sin, cos * .30f, cos * .95f); var turned = new Basis(Vector3.Back, slant); flat = turned * flat; go = turned * go;
-                    float px = Pixels(ships[i]) * .82f * Math.Clamp(moon.Unit * moon.Extent / 110, .9f, 1.5f); fleet!.Ship(ships[i], lens.At(moon.At, depth) + flat * Units(moon.Unit * R, depth), go, Vector3.Up, Units(px * s, depth), tint, .45f);
+                    float px = Pixels(ships[i]) * .66f * Math.Clamp(moon.Unit * moon.Extent / 110, .9f, 1.5f); fleet!.Ship(ships[i], lens.At(moon.At, depth) + flat * Units(moon.Unit * R, depth), go, Vector3.Up, Units(px * s, depth), tint, .45f);
                 }
                 continue;
             }
             // Over a province they hold their place above its marker, a little closer to the player than the ground.
-            var info = Lore.Regions[m.Region]; turn.Place(MapGeo.Rad(info.Lat), MapGeo.Rad(info.Lon), 0, out var ground, out var up); float far = MapGeo.Away - 1 - ground.Z, deep = Math.Max(far - .10f, 1.2f), roof = m.Top + 13 + 10 * k;
+            var info = Lore.Regions[m.Region]; turn.Place(MapGeo.Rad(info.Lat), MapGeo.Rad(info.Lon), 0, out var ground, out _); float far = MapGeo.Away - 1 - ground.Z, deep = Math.Max(far - .10f, 1.2f), roof = m.Top + 13 + 10 * k;
             for (int i = 0; i < ships.Length; i++)
             {
                 float sway = (float)(clock * .35) + m.Region * 2.1f + i * 1.7f; var at = m.At + new Vector2(-3, -roof) * Size01(m) + (echelon[i] + new Vector2(MathF.Sin(sway) * 1.6f, MathF.Cos(sway * .8f) * 1.1f)) * k; var ahead = new Vector3(.93f, .20f, .30f); if (m.Region % 2 == 1) ahead.X = -ahead.X;
-                fleet!.Ship(ships[i], lens.At(at, deep - i * .02f), ahead, new Vector3(0, .80f, .60f) + up * .3f, Units(Pixels(ships[i]) * k * s, deep), tint, .30f);
+                // Their shade on the ground lifts them off the busy land below.
+                float px = Pixels(ships[i]) * k; var shade = at + new Vector2(4, 11) * k; var half = new Vector2(ahead.X, -ahead.Y) * px * .36f; fleet!.Light(Fleet.Glow.Beam, lens.At(shade - half, deep + .06f), lens.At(shade + half, deep + .06f), Units(px * .17f, deep), new Color(0, 0, 0, .62f * s));
+                fleet.Ship(ships[i], lens.At(at, deep - i * .02f), ahead, new Vector3(0, .45f, .90f), Units(px * s, deep), tint, .45f);
             }
         }
     }

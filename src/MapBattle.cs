@@ -45,7 +45,7 @@ public partial class MapStage
 
     void SpaceBattle(Vector2 at, bool moon)
     {
-        var h = act!.What; float t = actTime, end = act.Turn, fade = MapGeo.Smooth(0, .15f, act.Length - t); var mine = SideColor(h.Attacker); var theirs = SideColor(h.Defender); var mid = at + new Vector2(0, moon ? -10 : -70) * tall; float side = mid.X < lens.View.X * .5f ? -1 : 1;
+        var h = act!.What; float t = actTime, end = act.Turn, fade = MapGeo.Smooth(0, .15f, act.Length - t); var mine = SideColor(h.Attacker); var theirs = SideColor(h.Defender); var mid = at + new Vector2(0, moon ? -10 : -70) * tall; float side = mid.X < lens.View.X * .5f ? 1 : -1; mid.X = Math.Clamp(mid.X, 400 * tall, lens.View.X - 400 * tall);
         // The attackers come from the side where there is more room.
         Vector2 Off(Rank s) => new Vector2(s.X * -side, s.Y) * tall; float sway = MathF.Sin((float)clock * .9f) * 3;
         (Vector2 At, float Near, bool Alive) Place(int team, int i)

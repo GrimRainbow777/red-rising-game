@@ -41,8 +41,9 @@ class Part:
 
 
 class Model:
-    def __init__(self, seed=1):
-        self.M, self.node, self.bevel, self.mirror, self.parts, self.styles, self.rng, self.extra = Matrix(), 'body', 0, False, {}, [], random.Random(seed), {}
+    def __init__(self, seed=1, far=False):
+        """Far makes the simple copy for a model that is only some dozen pixels long: small parts are left out, round ones get fewer sides, and no window is lit."""
+        self.far = far; self.M, self.node, self.bevel, self.mirror, self.parts, self.styles, self.rng, self.extra = Matrix(), 'body', 0, False, {}, [], random.Random(seed), {}
 
     # ---------------------------------------------------------------- the pen
 
@@ -87,6 +88,7 @@ class Model:
 
     def box(self, size, style, top=None, taper=(1, 1)):
         """A box around the origin. Taper shrinks its upper side."""
+        if self.far and max(size) < .045: return
         x, y, z = (s / 2 for s in size); a, b = taper
         c = [(-x, -y, -z), (x, -y, -z), (x, y, -z), (-x, y, -z), (-x * a, -y * b, z), (x * a, -y * b, z), (x * a, y * b, z), (-x * a, y * b, z)]
         for i, f in enumerate([(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]): self.face([c[k] for k in f], top if top and i == 1 else style)
@@ -108,11 +110,17 @@ class Model:
         self.shell(faces)
 
     def tube(self, a, b, ra, rb, style, n=12, caps=(True, True)):
+        if self.far:
+            if max(ra, rb) < .012: return
+            n = min(n, 6)
         a, b = Vector(a), Vector(b); axis = (b - a).normalized(); x = axis.orthogonal().normalized(); y = axis.cross(x)
         self.loft([[p + (x * math.cos(t) + y * math.sin(t)) * r for t in (i * math.tau / n for i in range(n))] for p, r in ((a, ra), (b, rb))], style, caps, True)
 
     def lathe(self, profile, style, n=48, start=0, end=math.tau, smooth=True, closed=False):
         """Turns an outline of (radius, height) around z. Style may be a list with one style for each piece of the outline. Closed joins the last point to the first."""
+        if self.far:
+            if max(r for r, _ in profile) < .012: return
+            n = min(n, 8)
         pts = list(profile) + ([profile[0]] if closed else []); styles = style if isinstance(style, (list, tuple)) else [style] * (len(pts) - 1); whole = abs(end - start - math.tau) < 1e-6; faces = []
         for k, ((r0, z0), (r1, z1)) in enumerate(zip(pts, pts[1:])):
             size = math.hypot(r1 - r0, z1 - z0); r = max(r0, r1)
@@ -162,11 +170,13 @@ class Model:
 
     def beam(self, a, b, wide, style, high=None):
         """A square bar without ends."""
+        if self.far and wide < .005: return
         a, b = Vector(a), Vector(b); axis = (b - a).normalized(); up = Vector((0, 0, 1)) if abs(axis.z) < .95 else Vector((0, 1, 0)); x = axis.cross(up).normalized() * wide / 2; y = x.normalized().cross(axis) * (high or wide) / 2
         self.loft([[p + x + y, p - x + y, p - x - y, p + x - y] for p in (a, b)], style, (False, False))
 
     def greeble(self, size, styles, count, tall=(.2, 1), lamp=None):
         """Small machines scattered over a rectangle in the xy plane. Size is its width, length and the height of the tallest machine."""
+        if self.far: return
         w, l, h = size
         for _ in range(count):
             a, b = self.rng.uniform(.06, .3) * min(w, l * .5), self.rng.uniform(.10, .5) * min(w * 1.6, l * .5); z = h * self.rng.uniform(*tall); x, y = self.rng.uniform(-1, 1) * (w - a) / 2, self.rng.uniform(-1, 1) * (l - b) / 2
@@ -176,26 +186,28 @@ class Model:
 
     # ---------------------------------------------------------------- baking and export
 
-    def finish(self, path, reach=.2, rays=40, light=1.0):
-        """Bevels, bakes and writes the model. Reach is how far ambient occlusion looks. Extra meshes in self.extra take part as they are."""
+    def finish(self, path, reach=.2, rays=40, light=1.0, more=None):
+        """Bevels, bakes and writes the model. Reach is how far ambient occlusion looks. Extra meshes in self.extra take part as they are.
+        Without a path it gives back the finished nodes, which more can then add to another model."""
         nodes = {}
         for (node, width), part in self.parts.items():
             m = bpy.data.meshes.new('part'); m.from_pydata(part.v, [], part.f); layer = m.uv_layers.new(name='uv'); layer.data.foreach_set('uv', [c for f in part.uv for p in f for c in p])
             m.attributes.new('style', 'INT', 'FACE').data.foreach_set('value', part.style); m.polygons.foreach_set('use_smooth', part.smooth)
             bm = bmesh.new(); bm.from_mesh(m); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6); bm.to_mesh(m); bm.free()
             m.set_sharp_from_angle(angle=math.radians(38)); ob = bpy.data.objects.new('part', m); bpy.context.scene.collection.objects.link(ob)
-            if width:
+            if width and not self.far:
                 mod = ob.modifiers.new('b', 'BEVEL'); mod.width = width; mod.segments = 1; mod.limit_method = 'ANGLE'; mod.angle_limit = math.radians(32); mod.harden_normals = True; mod.use_clamp_overlap = True
             done = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); nodes.setdefault(node, []).append(self._read(done)); bpy.data.objects.remove(ob)
         for node, arrays in self.extra.items(): nodes.setdefault(node, []).append(arrays)
         out = {node: [np.concatenate([a[k] for a in arrays]) for k in range(5)] for node, arrays in nodes.items()}
-        self._bake(out, reach, rays, light); write(path, {node: self._pack(a) for node, a in out.items()}); return sum(len(a[0]) for a in out.values())
+        self._bake(out, reach, rays, light); packed = {node: self._pack(a) for node, a in out.items()}; write(path, packed | (more or {})) if path else None
+        return packed if path is None else sum(len(a[0]) for a in out.values())
 
     def _read(self, m):
         """Triangles as positions, normals, uvs (n, 3, ...) and a style for each."""
         m.calc_loop_triangles(); t = len(m.loop_triangles); loops = np.zeros(t * 3, np.int32); verts = np.zeros(t * 3, np.int32); faces = np.zeros(t, np.int32); m.loop_triangles.foreach_get('loops', loops); m.loop_triangles.foreach_get('vertices', verts); m.loop_triangles.foreach_get('polygon_index', faces)
         co = np.zeros(len(m.vertices) * 3, np.float32); m.vertices.foreach_get('co', co); no = np.zeros(len(m.loops) * 3, np.float32); m.corner_normals.foreach_get('vector', no); uv = np.zeros(len(m.loops) * 2, np.float32); m.uv_layers[0].data.foreach_get('uv', uv); st = np.zeros(len(m.polygons), np.int32); m.attributes['style'].data.foreach_get('value', st)
-        table = np.array([[*s.paint, s.windows, s.house, s.lamp, s.blink, s.rock] for s in self.styles], np.float32)
+        table = np.array([[*s.paint, 0 if self.far else s.windows, s.house, s.lamp, s.blink, s.rock] for s in self.styles], np.float32)
         return co.reshape(-1, 3)[verts].reshape(-1, 3, 3), no.reshape(-1, 3)[loops].reshape(-1, 3, 3), uv.reshape(-1, 2)[loops].reshape(-1, 3, 2), np.repeat(table[st[faces]][:, None], 3, 1), np.ones((t, 3, 2), np.float32)
 
     def _bake(self, nodes, reach, rays, light):

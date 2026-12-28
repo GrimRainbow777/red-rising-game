@@ -18,15 +18,18 @@ public static class Ships
     /// <summary>The width of all engines together, and how far behind the middle they end.</summary>
     internal static (float Wide, float Back) Jet(ShipKind k) => k switch { ShipKind.Dreadnought => (.050f, .475f), ShipKind.Destroyer => (.052f, .455f), ShipKind.Torchship => (.060f, .46f), ShipKind.Hauler => (.085f, .46f), ShipKind.Ripwing => (.085f, .42f), ShipKind.Shuttle => (.12f, .47f), _ => (.10f, .46f) };
 
-    static string Path(ShipKind k) => $"res://assets/ships/{k.ToString().ToLowerInvariant()}.glb"; static readonly Mesh?[] meshes = new Mesh?[8];
+    static string Path(ShipKind k) => $"res://assets/ships/{k.ToString().ToLowerInvariant()}.glb"; static readonly Mesh?[] meshes = new Mesh?[16];
     /// <summary>Starts to load all models in the background.</summary>
     public static void Preload() { foreach (var k in Enum.GetValues<ShipKind>()) if (meshes[(int)k] == null) MapArt.Get<PackedScene>(Path(k)); }
-    public static Mesh Of(ShipKind k)
+    /// <param name="far">The simple copy of the larger ships, for lengths below 120 pixels. It stays clear where the full model would only shimmer.</param>
+    public static Mesh Of(ShipKind k, bool far = false)
     {
-        if (meshes[(int)k] is { } m) return m; var scene = MapArt.Now<PackedScene>(Path(k))!.Instantiate(); var found = scene.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>().First().Mesh; scene.Free(); return meshes[(int)k] = found;
+        far &= HasFar(k); int i = (int)k + (far ? 8 : 0); if (meshes[i] is { } m) return m;
+        var scene = MapArt.Now<PackedScene>(Path(k))!.Instantiate(); foreach (var part in scene.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()) meshes[(int)k + (part.Name == "far" ? 8 : 0)] = part.Mesh; scene.Free(); return meshes[i]!;
     }
+    internal static bool HasFar(ShipKind k) => k is ShipKind.Dreadnought or ShipKind.Destroyer or ShipKind.Torchship or ShipKind.Hauler;
     /// <param name="crowd">True when the color of the House and the power of the engines come with each instance.</param>
-    public static ShaderMaterial Skin(ShipKind k, bool crowd = false) { var m = MapArt.Material("hull"); m.SetShaderParameter(Param.Grain, Grain(k)); m.SetShaderParameter("crowd", crowd); m.SetShaderParameter(Param.Sun, MapGeo.Sun); return m; }
+    public static ShaderMaterial Skin(ShipKind k, bool crowd = false) { var m = MapArt.Material("hull"); m.SetShaderParameter(Param.Grain, Grain(k)); m.SetShaderParameter("crowd", crowd); if (crowd) m.SetShaderParameter("tinge", k is ShipKind.Hauler or ShipKind.Shuttle ? 0 : .15f); m.SetShaderParameter(Param.Sun, MapGeo.Sun); return m; }
 
     /// <summary>One ship as a node, for example a shuttle over a city. Its light comes from a fixed direction in the world.</summary>
     public static MeshInstance3D One(ShipKind k, Color house, Vector3 sun)
@@ -63,24 +66,29 @@ public partial class Fleet : Node3D
             if (count == 0 && sent == 0) return; if (count > 0) all.Buffer = data; if (count != sent) { all.VisibleInstanceCount = count; Node.Visible = count > 0; sent = count; }
         }
     }
-    readonly Crowd[] ships = new Crowd[8]; readonly Crowd lights; readonly ShaderMaterial[] skins = new ShaderMaterial[8];
+    readonly Crowd?[] ships = new Crowd?[16]; readonly Crowd lights; readonly ShaderMaterial[] skins = new ShaderMaterial[8];
+    /// <summary>Canvas pixels per unit at distance 1. It decides which ships are far away.</summary>
+    public float Focal = 1000;
 
     public Fleet(int lightsAtMost = 900)
     {
-        foreach (var k in Enum.GetValues<ShipKind>()) { ships[(int)k] = new Crowd(Ships.Of(k), skins[(int)k] = Ships.Skin(k, true), k switch { ShipKind.Starshell or ShipKind.Droppod => 160, _ => 48 }, k is ShipKind.Dreadnought or ShipKind.Destroyer ? .16f : .06f); AddChild(ships[(int)k].Node); }
+foreach (var k in Enum.GetValues<ShipKind>())
+        {
+            var skin = skins[(int)k] = Ships.Skin(k, true); for (int far = 0; far < (Ships.HasFar(k) ? 2 : 1); far++) AddChild((ships[(int)k + far * 8] = new Crowd(Ships.Of(k, far > 0), skin, k switch { ShipKind.Starshell or ShipKind.Droppod => 160, _ => 64 }, far > 0 ? 1 : k is ShipKind.Dreadnought or ShipKind.Destroyer ? .16f : .05f)).Node);
+        }
         lights = new Crowd(new QuadMesh { Size = new(2, 2) }, MapArt.Material("glow", 3), lightsAtMost, 1); AddChild(lights.Node);
     }
     /// <summary>The light on all ships: the direction of the sun, and the color and direction of what the ground below throws back. Directions are in the space of the camera.</summary>
     public void Shine(Vector3 sun, Color ground, Vector3 below) { var c = ground.SrgbToLinear(); foreach (var s in skins) { s.SetShaderParameter(Param.Sun, sun); s.SetShaderParameter("bounce", new Vector3(c.R, c.G, c.B)); s.SetShaderParameter("below", below); } }
 
-    public void Clear() { foreach (var s in ships) s.Clear(); lights.Clear(); }
-    public void Send() { foreach (var s in ships) s.Send(); lights.Send(); }
+    public void Clear() { foreach (var s in ships) s?.Clear(); lights.Clear(); }
+    public void Send() { foreach (var s in ships) s?.Send(); lights.Send(); }
 
     /// <param name="ahead">Where the bow points. Up is roughly where the deck points.</param>
     /// <param name="power">0 for dead engines, 1 for cruising, up to 2 for a full burn.</param>
     public void Ship(ShipKind k, Vector3 at, Vector3 ahead, Vector3 up, float length, Color house, float power = .5f)
     {
-        var f = ships[(int)k].Next(); if (f.IsEmpty) return; var z = -ahead.Normalized(); var x = up.Cross(z); x = x.LengthSquared() < 1e-6f ? Vector3.Right : x.Normalized(); var y = z.Cross(x); Place(f, x * length, y * length, z * length, at); var c = house.SrgbToLinear(); f[12] = f[13] = f[14] = f[15] = 1; f[16] = c.R; f[17] = c.G; f[18] = c.B; f[19] = .15f + power * .85f;
+        bool far = Ships.HasFar(k) && length * Focal < 120 * Math.Abs(at.Z); var f = ships[(int)k + (far ? 8 : 0)]!.Next(); if (f.IsEmpty) return; var z = -ahead.Normalized(); var x = up.Cross(z); x = x.LengthSquared() < 1e-6f ? Vector3.Right : x.Normalized(); var y = z.Cross(x); Place(f, x * length, y * length, z * length, at); var c = house.SrgbToLinear(); f[12] = f[13] = f[14] = f[15] = 1; f[16] = c.R; f[17] = c.G; f[18] = c.B; f[19] = .15f + power * .85f;
         if (power <= .02f) return; var (wide, back) = Ships.Jet(k); var stern = at + z * (length * back);
         Light(Glow.Jet, stern - z * (length * .02f), stern + z * (length * (.10f + .42f * power)), length * wide * 1.5f, new Color(.45f, .72f, 1) * (.5f + .6f * power), 0, k switch { ShipKind.Hauler => 3, ShipKind.Torchship => 5, _ => at.X * 7 });
     }

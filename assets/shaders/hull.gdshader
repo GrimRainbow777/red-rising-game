@@ -10,6 +10,7 @@ uniform mat3 upright = mat3(1.0);            // takes back the slant of a node t
 uniform vec3 bounce = vec3(0.0);            // light from the ground of the planet below, and where it comes from
 uniform vec3 below = vec3(0.0, -1.0, 0.0);
 uniform vec3 house : source_color = vec3(0.70, 0.72, 0.76);
+uniform float tinge = 0.0;                  // how much of the color of the House lies over the whole hull
 uniform bool crowd = false;                 // the color of the House and the power of the engines come from each instance
 uniform bool sun_in_world = false;          // for scenes in which the camera turns
 varying vec3 v_n;
@@ -32,7 +33,7 @@ void fragment() {
 		vec3 c = blink < 0.0 ? v_house.rgb * 1.2 + 0.08 : COLOR.rgb; ALBEDO = mix(c, vec3(1.0), 0.25 * step(3.0, kind)) * (kind - 1.0) * on * light * (kind > 4.0 && crowd ? v_house.a : 1.0);
 	} else {
 		float ao = COLOR.a, stone = step(kind, -0.5), mask = step(0.98, blink), glow = max(blink - mask, 0.0);
-		vec3 base = mix(COLOR.rgb, COLOR.rgb * v_house.rgb * 1.35, mask);
+		vec3 base = mix(COLOR.rgb, COLOR.rgb * v_house.rgb * 1.35, mask); base = mix(base, base * (v_house.rgb * 1.25 + 0.10), tinge * (1.0 - mask));
 		// Panels, in two sizes. Lines thinner than a pixel fade away instead of flickering.
 		vec2 cell = UV * grain * vec2(0.10, 0.20), at = fract(cell), wide = fwidth(cell); float fine = clamp(1.0 - max(wide.x, wide.y) * 1.3, 0.0, 1.0) * (1.0 - stone), tone = hash(floor(cell) + 3.0);
 		vec2 gap = smoothstep(vec2(0.0), wide * 1.1 + 0.018, min(at, 1.0 - at)); base *= mix(1.0, (0.84 + 0.28 * tone) * mix(0.66, 1.0, gap.x * gap.y), fine);
@@ -46,7 +47,7 @@ void fragment() {
 		// Windows. Those too small to see become an even glow.
 		vec2 wc = UV * grain * vec2(1.0, 0.8), wa = fract(wc); float ww = max(fwidth(wc.x), fwidth(wc.y)), room = step(1.0 - max(kind, 0.0), hash(floor(wc)));
 		float pane = step(0.16, wa.x) * step(wa.x, 0.84) * step(0.28, wa.y) * step(wa.y, 0.72); vec3 lamp = mix(vec3(1.0, 0.70, 0.36), vec3(0.72, 0.86, 1.0), step(0.82, hash(floor(wc) + 7.0)));
-		col += mix(lamp * room * pane * 1.9, vec3(1.0, 0.76, 0.46) * max(kind, 0.0) * 0.52, smoothstep(0.35, 1.0, ww)) * (0.30 + 0.70 * (1.0 - d));
+		col += mix(lamp * room * pane * 1.9, vec3(1.0, 0.76, 0.46) * max(kind, 0.0) * 0.52, smoothstep(0.20, 0.62, ww)) * (0.30 + 0.70 * (1.0 - d));
 		// Lamps nearby, baked into the vertices.
 		col += (base * 1.6 + 0.05) * vec3(1.0, 0.72, 0.42) * glow * 1.7;
 		col += (base * 0.35 + 0.03) * hover;

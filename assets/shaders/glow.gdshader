@@ -26,13 +26,13 @@ void fragment() {
 		// Star: a round light with a hard heart.
 		light = v_tint.rgb * (exp(-r * r * 9.0) * 0.55 + exp(-r * r * 70.0) * 1.6) * smoothstep(1.0, 0.7, r);
 	} else if (kind < 2.0) {
-		// Beam: a thin line of light with a soft glow, and round ends.
-		vec2 q = vec2(max(abs(p.x) * v_what.w - v_what.w + 1.0, 0.0), p.y); float d = length(q); light = (v_tint.rgb * exp(-d * d * 14.0) * 0.8 + mix(v_tint.rgb, vec3(1.0), 0.6) * exp(-d * d * 220.0) * 2.4) * smoothstep(1.0, 0.7, d);
+		// Beam: a thin line of light with a soft glow, and round ends. Without light, and with an alpha, it is the shade below a ship.
+		vec2 q = vec2(max(abs(p.x) * v_what.w - v_what.w + 1.0, 0.0), p.y); float d = length(q); light = (v_tint.rgb * exp(-d * d * 14.0) * 0.8 + mix(v_tint.rgb, vec3(1.0), 0.6 * step(0.001, v_tint.r + v_tint.b)) * exp(-d * d * 220.0) * 2.4) * smoothstep(1.0, 0.7, d); cover = v_tint.a * exp(-d * d * 3.0) * smoothstep(1.0, 0.7, d);
 	} else if (kind < 3.0) {
 		// Fire: a falling thing with a tail of flame. It flies towards b.
 		float x = p.x * 0.5 + 0.5, heat = noise(vec2(x * v_what.w * 0.9 + TIME * 14.0 + seed * 9.0, p.y * 2.0 + seed)), y = abs(p.y) * (1.0 + 0.5 * (heat - 0.5) * (1.0 - x));
-		float core = exp(-pow(y / (0.05 + 0.20 * x * x), 2.0)) * x * x, glow = exp(-y * 4.2) * x * x * x * 0.7; float head = exp(-pow(length(vec2((1.0 - x) * 2.0 * v_what.w - 1.0, p.y)) * 1.7, 2.0));
-		light = (mix(v_tint.rgb, vec3(1.0, 0.90, 0.70), smoothstep(0.3, 0.95, core)) * core * (0.6 + 0.7 * heat) * 1.9 + v_tint.rgb * glow + mix(v_tint.rgb, vec3(1.0, 0.94, 0.8), 0.7) * head * 1.6) * (1.0 - smoothstep(0.75, 1.0, abs(p.y))) * smoothstep(1.0, 0.985, abs(p.x));
+		float core = exp(-pow(y / (0.05 + 0.20 * x * x), 2.0)) * x * x, glow = exp(-y * 4.2) * x * x * x * 0.7; float from = length(vec2((1.0 - x) * 2.0 * v_what.w - 1.0, p.y)), head = exp(-from * from * 7.0) * smoothstep(1.0, 0.6, from);
+		light = (mix(v_tint.rgb, vec3(1.0, 0.90, 0.70), smoothstep(0.3, 0.95, core)) * core * (0.6 + 0.7 * heat) * 1.9 + v_tint.rgb * glow + mix(v_tint.rgb, vec3(1.0, 0.94, 0.8), 0.7) * head * 1.5) * (1.0 - smoothstep(0.75, 1.0, abs(p.y))) * smoothstep(1.0, 0.985, abs(p.x));
 	} else if (kind < 4.0) {
 		// Jet: the fire of an engine, from a to b.
 		float x = p.x * 0.5 + 0.5, y = abs(p.y), wide = mix(0.42, 0.10, x), flick = 0.86 + 0.14 * sin(TIME * 37.0 + seed * 5.0);
