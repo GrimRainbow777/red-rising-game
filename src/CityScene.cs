@@ -1,0 +1,119 @@
+using Godot;
+using RedRising.Rules;
+using Color = Godot.Color;
+
+namespace RedRising;
+
+/// <summary>Everything that one open city consists of. The heavy parts are made on another thread by Prepare, and Raise brings them into the scene over a few frames.</summary>
+public partial class CityScene : Node3D
+{
+    public CityPlan Plan = null!; public CitySky Sky = null!; public CityField Field = null!; public bool Low;
+    ArrayMesh[] ground = []; ArrayMesh built = null!; Image plan = null!, depths = null!; ArrayMesh? roof;
+
+    /// <summary>How long each part took, in milliseconds.</summary>
+    public string Times4Test = "";
+
+    // ------------------------------------------------------------ on the other thread
+
+    public void Prepare(int region, bool low)
+    {
+        var w = System.Diagnostics.Stopwatch.StartNew(); void Note(string what) { Times4Test += $"{what} {w.ElapsedMilliseconds}, "; w.Restart(); }
+        Low = low; CityParts.Load(); Note("kit"); Plan = new CityPlan(region); Note("plan");
+        var paint = Task.Run(() => Image.CreateFromData(CityPlan.Pixels, CityPlan.Pixels, false, Image.Format.Rgba8, Plan.Paint()));
+        ground = Plan.Ground ? Land() : []; if (Plan.Look.Under) roof = Cover(); built = Built(); depths = Depths(); plan = paint.Result; Note("meshes");
+    }
+
+    /// <summary>The land in sixteen pieces, so that those behind the camera cost nothing.</summary>
+    ArrayMesh[] Land()
+    {
+        const int parts = 4; int n = Plan.Lines.Length, step = Low ? 2 : 1; var l = Plan.Lines; var h = Plan.Heights; var made = new ArrayMesh[parts * parts];
+        for (int q = 0; q < parts * parts; q++)
+        {
+            int x0 = q % parts * (n - 1) / parts / 2 * 2, x1 = (q % parts + 1) * (n - 1) / parts / 2 * 2, z0 = q / parts * (n - 1) / parts / 2 * 2, z1 = (q / parts + 1) * (n - 1) / parts / 2 * 2; if (q % parts == parts - 1) x1 = n - 1; if (q / parts == parts - 1) z1 = n - 1; int w = x1 - x0 + 1, d = z1 - z0 + 1;
+            var v = new Vector3[w * d]; var nor = new Vector3[v.Length]; var ix = new int[(w - 1) * (d - 1) * 6];
+            for (int j = 0, i = 0; j < d; j++) for (int k = 0; k < w; k++, i++)
+            {
+                int x = x0 + k, z = z0 + j, a = Math.Max(x - 1, 0), b = Math.Min(x + 1, n - 1), c = Math.Max(z - 1, 0), e = Math.Min(z + 1, n - 1); v[i] = new(l[x], h[z * n + x], l[z]);
+                nor[i] = new Vector3(-(h[z * n + b] - h[z * n + a]) / (l[b] - l[a]), 1, -(h[e * n + x] - h[c * n + x]) / (l[e] - l[c])).Normalized();
+            }
+            for (int j = 0, i = 0; j < d - 1; j++) for (int k = 0; k < w - 1; k++) { int a = j * w + k; (ix[i++], ix[i++], ix[i++], ix[i++], ix[i++], ix[i++]) = (a, a + 1, a + w, a + 1, a + w + 1, a + w); }
+            made[q] = Mesh(v, nor, ix);
+        }
+        return made;
+    }
+    static ArrayMesh Mesh(Vector3[] v, Vector3[] n, int[] ix) { var a = new Godot.Collections.Array(); a.Resize((int)Godot.Mesh.ArrayType.Max); a[(int)Godot.Mesh.ArrayType.Vertex] = v; a[(int)Godot.Mesh.ArrayType.Normal] = n; a[(int)Godot.Mesh.ArrayType.Index] = ix; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, a); return m; }
+
+    /// <summary>The rock above a cavern, seen from below.</summary>
+    ArrayMesh Cover()
+    {
+        const int n = 141; float reach = Plan.R * 1.5f; var v = new Vector3[n * n]; var nor = new Vector3[v.Length]; var ix = new int[(n - 1) * (n - 1) * 6]; float H(int i, int j) => Plan.Roof(At(i, j)); Vector2 At(int i, int j) => new((i / (n - 1f) * 2 - 1) * reach, (j / (n - 1f) * 2 - 1) * reach);
+        for (int j = 0, i = 0; j < n; j++) for (int k = 0; k < n; k++, i++) { var p = At(k, j); v[i] = new(p.X, H(k, j), p.Y); float s = 2 * reach / (n - 1) * 2; nor[i] = new Vector3(Plan.Roof(p + new Vector2(s / 2, 0)) - Plan.Roof(p - new Vector2(s / 2, 0)), -s, Plan.Roof(p + new Vector2(0, s / 2)) - Plan.Roof(p - new Vector2(0, s / 2))).Normalized(); }
+        for (int j = 0, i = 0; j < n - 1; j++) for (int k = 0; k < n - 1; k++) { int a = j * n + k; (ix[i++], ix[i++], ix[i++], ix[i++], ix[i++], ix[i++]) = (a, a + n, a + 1, a + 1, a + n, a + n + 1); } return Mesh(v, nor, ix);
+    }
+
+    /// <summary>What has to fit the land exactly: bases of houses, floors with their edges, and bridges.</summary>
+    ArrayMesh Built()
+    {
+        var m = new CityMesh(); foreach (var b in Plan.Bases) m.Box(new(b.At.X, (b.Low + b.High) / 2, b.At.Y), new(b.W, b.High - b.Low, b.D), b.Front, "ashlar", "paving");
+        foreach (var k in Plan.Plates) Edge(m, k); foreach (var b in Plan.Bridges) Span(m, b.From, b.To, b.Width, b.YFrom, b.YTo); return m.Done();
+    }
+    void Edge(CityMesh m, Plate k)
+    {
+        var site = Plan.Look.Site; bool space = site == Site.Deck;
+        for (int i = 0; i < k.Rim.Length; i++)
+        {
+            var a = k.Rim[i]; var b = k.Rim[(i + 1) % k.Rim.Length]; var o = (b - a).Normalized(); o = new(o.Y, -o.X); m.Mark = new(1, .4f, 0, 0);
+            // A parapet with a line of light, and below it either the floors of a city inside the wall or the hull of a deck.
+            m.Wall(b, a, k.Y - .2f, k.Y + 1.1f, "concrete"); m.Wall(a + o * -.8f, b + o * -.8f, k.Y, k.Y + 1.1f, "concrete"); m.Quad(V(a, 1.1f), V(b, 1.1f), V(b - o * .8f, 1.1f), V(a - o * .8f, 1.1f), "marble");
+            if (site == Site.Layers) { m.Mark = new(.8f, .6f, 0, 0); float y = k.Y - .2f, to = Math.Min(Plan.Bare(a), Plan.Bare(b)) - 2; m.Wall(b, a, y - 5, y, "steel"); m.Wall(b, a, to, y - 5, k.Y > 100 ? "strip" : k.Y > 60 ? "grid" : "patch"); }
+            else
+            {
+                m.Wall(b, a, k.Y - 7, k.Y - .2f, space ? "armor" : "steel"); m.Mark = new(1, 0, .8f, 0); m.Wall(b + o * .15f, a + o * .15f, k.Y - 2.6f, k.Y - 2.1f, "lamp"); m.Mark = new(.8f, .5f, 0, 0);
+                Vector2 c = k.Mid + (a - k.Mid) * .82f, d = k.Mid + (b - k.Mid) * .82f, e = k.Mid + (a - k.Mid) * .42f, f = k.Mid + (b - k.Mid) * .42f; m.Quad(new(d.X, k.Y - 20, d.Y), new(c.X, k.Y - 20, c.Y), V(a, -7), V(b, -7), space ? "panel" : "rust");
+                float deep = space ? k.Reach * .35f : 34; m.Quad(new(f.X, k.Y - deep, f.Y), new(e.X, k.Y - deep, e.Y), new(c.X, k.Y - 20, c.Y), new(d.X, k.Y - 20, d.Y), space ? "armor" : "steel");
+            }
+            Vector3 V(Vector2 p, float up) => new(p.X, k.Y + up, p.Y);
+        }
+        if (site == Site.Platforms) for (int i = 0; i < 8; i++) { var p = k.Mid + Vector2.FromAngle(i * MathF.Tau / 8 + .3f) * k.Reach * .62f; m.Mark = new(.8f, .8f, 0, 0); m.Tube(new(p.X, -40, p.Y), 7, 6, k.Y + 26, 10, "concrete"); var q = k.Mid + Vector2.FromAngle((i + 1) * MathF.Tau / 8 + .3f) * k.Reach * .62f; m.Bar(new(p.X, 1, p.Y), new(q.X, k.Y - 20, q.Y), 1.6f, 1.6f, "rust"); }
+    }
+    void Span(CityMesh m, Vector2 a, Vector2 b, float wide, float ya, float yb)
+    {
+        var d = (b - a).Normalized(); var s = new Vector2(-d.Y, d.X) * wide / 2; a -= d * 3; b += d * 3; float len = a.DistanceTo(b); int parts = Math.Clamp((int)(len / 14), 3, 26); float rise = Math.Min(len * .035f, 9) * (Math.Abs(ya - yb) > 12 ? .2f : 1);
+        Vector3 At(float t, float side, float up) { var p = a + d * len * t + s * side; return new(p.X, Mathf.Lerp(ya, yb, t) + rise * 4 * t * (1 - t) + up + .06f, p.Y); }
+        for (int i = 0; i < parts; i++)
+        {
+            float t = i / (float)parts, u = (i + 1f) / parts; m.Mark = new(1, .3f, 0, 0); m.Quad(At(t, -1, 0), At(t, 1, 0), At(u, 1, 0), At(u, -1, 0), "paving"); foreach (int e in new[] { -1, 1 }) { m.Bar(At(t, e, .6f), At(u, e, .6f), .5f, 1.2f, "marble"); m.Bar(At(t, e * .96f, -1.4f), At(u, e * .96f, -1.4f), 1, 2.6f, "steel"); m.Mark = new(1, 0, .6f, 0); m.Bar(At(t, e * 1.06f, -.4f), At(u, e * 1.06f, -.4f), .14f, .2f, "lamp"); m.Mark = new(1, .3f, 0, 0); }
+            m.Quad(At(u, -1, -2.6f), At(u, 1, -2.6f), At(t, 1, -2.6f), At(t, -1, -2.6f), "steel");
+        }
+        // Long bridges hang from two pairs of masts, short ones rest on an arch.
+        if (len > 150) foreach (float t in new[] { .24f, .76f }) foreach (int e in new[] { -1, 1 }) { var foot = At(t, e * 1.12f, 0); float up = len * .16f; m.Bar(foot with { Y = foot.Y - 40 }, foot + new Vector3(0, up, 0), 2.4f, 2.4f, "marble"); for (int k = 1; k <= 5; k++) foreach (int g in new[] { -1, 1 }) m.Bar(foot + new Vector3(0, up * (.45f + k * .1f), 0), At(Math.Clamp(t + g * k * .045f, 0, 1), e, .6f), .22f, .22f, "steel"); }
+        else for (int i = 0; i < 8; i++) { float t = i / 8f, u = (i + 1) / 8f, deep = Math.Min(len * .16f, 16); Vector3 L(float x, float e) => At(x, e, -2.6f - deep * MathF.Pow(2 * x - 1, 2)); foreach (float e in new[] { -.7f, .7f }) m.Bar(L(t, e), L(u, e), 1.6f, 1.2f, "steel"); }
+    }
+    /// <summary>The height of the ground around the waterline, for the surf along the shore.</summary>
+    Image Depths() { const int n = 512; var b = new byte[n * n]; if (Plan.Water > -1000) Parallel.For(0, n, j => { for (int i = 0; i < n; i++) b[j * n + i] = (byte)Math.Clamp(127.5f + (Plan.Bare(new Vector2((i + .5f) / n * 2 - 1, (j + .5f) / n * 2 - 1) * Plan.R * 2.6f) - Plan.Water) * 9, 0, 255); }); return Image.CreateFromData(n, n, false, Image.Format.L8, b); }
+
+    // ------------------------------------------------------------ in the scene
+
+    /// <summary>Brings the city into the scene, one step for each frame.</summary>
+    public IEnumerable<string> Raise()
+    {
+        var l = Plan.Look; Sky = this.Add(new CitySky(l, Plan.Region, Low)); yield return "sky";
+        var planTexture = ImageTexture.CreateFromImage(plan); foreach (var name in new[] { "ground" }) { var m = CityParts.Look(name); Tint(m, planTexture); }
+        foreach (var g in ground) this.Add(new MeshInstance3D { Mesh = g, MaterialOverride = CityParts.Look("ground"), CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); if (roof != null) this.Add(new MeshInstance3D { Mesh = roof, MaterialOverride = CityParts.Look("ground"), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); yield return "land";
+        if (Plan.Plates.Count > 0) { var deck = (ShaderMaterial)CityParts.Look("ground").Duplicate(); deck.SetShaderParameter("deck", 1f); decks.Add(deck); foreach (var k in Plan.Plates) { var v = k.Rim.Select(p => new Vector3(p.X, k.Y, p.Y)).ToArray(); this.Add(new MeshInstance3D { Mesh = Mesh(v, [.. v.Select(_ => Vector3.Up)], [.. Enumerable.Range(1, v.Length - 2).SelectMany(i => new[] { 0, i, i + 1 })]), MaterialOverride = deck, CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); } }
+        if (Plan.Water > -1000)
+        {
+            var w = CityParts.Look("water"); w.SetShaderParameter("depths", ImageTexture.CreateFromImage(depths)); w.SetShaderParameter("span", Plan.R * 2.6f); w.SetShaderParameter("water", l.Water); w.SetShaderParameter("hot", l.Fluid == Fluid.Lava ? 1f : 0f); w.SetShaderParameter("ice", l.Fluid == Fluid.Ice ? 1f : 0f); w.SetShaderParameter("storm", l.Site == Site.Platforms ? .9f : .3f);
+            this.Add(new MeshInstance3D { Mesh = new PlaneMesh { Size = new(60000, 60000) }, Position = new(0, Plan.Water, 0), MaterialOverride = w, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        }
+        this.Add(new MeshInstance3D { Mesh = built, CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); yield return "bridges";
+        Field = this.Add(new CityField { Low = Low, Shadows = Low ? 380 : 900 }); int n = 0; foreach (var (name, list) in Plan.Things) { Field.Add(name, list); if (++n % 12 == 0) yield return "houses"; }
+        yield return "done";
+    }
+    readonly List<ShaderMaterial> decks = [];
+    void Tint(ShaderMaterial m, Texture2D plan)
+    {
+        var l = Plan.Look; foreach (var (k, v) in new (string, Variant)[] { ("plan", plan), ("span", Plan.Half), ("soil", l.Soil), ("rock", l.Rock), ("green", l.Green), ("paving", l.Paving), ("street", l.Street), ("lush", l.Lush), ("water", Plan.Water), ("snow", Plan.Region == 37 ? 2f : l.Site == Site.Ice ? 1f : 0f), ("dwellings", l.Site is Site.Cavern or Site.Canyon or Site.Layers ? 1f : 0f), ("strata", l.Site is Site.Canyon or Site.Cliff ? 1f : .2f) }) m.SetShaderParameter(k, v);
+    }
+    public void Show(Camera3D cam, float dt, float clock) { Sky.Show(clock); foreach (var d in decks) foreach (var k in new[] { "night", "sky_high", "sky_low", "sun_at", "sun_tint", "sun_power", "fill", "lamp_tint", "land", "owner" }) d.SetShaderParameter(k, CityParts.Look("ground").GetShaderParameter(k)); Field.Look(cam); }
+}

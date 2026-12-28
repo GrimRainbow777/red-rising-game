@@ -1,0 +1,118 @@
+// The look of every model of the city kit. All share one sheet of surfaces: UV is the place on a surface, UV2.x its number.
+// COLOR: R shade in corners, G dirt, B glow of its own, A part in the color of the owner.
+// INSTANCE_CUSTOM: RGB tint of the house, A a random number from 0 to 1, plus 1 to 3 for a house that has burned.
+#include "res://assets/shaders/town.gdshaderinc"
+
+
+uniform sampler2DArray sheet : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2DArray sheet_data : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+uniform vec3 owner : source_color = vec3(0.9, 0.7, 0.2);
+uniform float single = 0.0;                                  // 1 for a mesh that is not part of a crowd of copies
+uniform float anger = 0.0;                                   // how much the walls are painted with the signs of the Rising
+uniform float awake = 0.55;                                  // share of the windows that are lit at night
+varying vec4 v_own;
+varying vec3 v_at;
+varying vec3 v_up;
+varying float v_base;
+varying flat float v_layer;
+
+const float windows[32] = float[32](0., 0., 0., 2.02, 8.04, 4.04, 4.04, 4.04, 0., 0., 0., 4.04, 4.04, 0., 0., 3.01, 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 4.04, 0.);
+
+#ifdef MOVING
+#include "res://assets/shaders/town_path.gdshaderinc"
+#endif
+
+void vertex() {
+	v_own = mix(INSTANCE_CUSTOM, vec4(1.0, 1.0, 1.0, 0.5), single);
+	v_layer = UV2.x;
+	// The surfaces have no tangents of their own. Along a wall that is the level direction.
+	vec3 t = abs(NORMAL.y) < 0.9 ? normalize(cross(vec3(0.0, 1.0, 0.0), NORMAL)) : vec3(1.0, 0.0, 0.0);
+	TANGENT = t; BINORMAL = cross(NORMAL, t);
+#ifdef MOVING
+	mat3 turn; vec3 at; ride(MODEL_MATRIX, paths, clock, turn, at);
+	v_at = at + turn * VERTEX * MODEL_MATRIX[0].y; v_base = 20.0; v_up = turn * NORMAL;
+	VERTEX = (VIEW_MATRIX * vec4(v_at, 1.0)).xyz; mat3 view = mat3(VIEW_MATRIX) * turn; NORMAL = view * NORMAL; TANGENT = view * TANGENT; BINORMAL = view * BINORMAL;
+#else
+	v_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_base = v_at.y - mix(MODEL_MATRIX[3].y, 0.0, single);
+	v_up = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	float harm = floor(v_own.a);
+	// What has burned has lost its top.
+	if (harm > 0.5 && single < 0.5) { float h = VERTEX.y; float cut = 9.0 + 16.0 * fract(v_own.a * 7.3) + 5.0 * sin(VERTEX.x * 0.9 + v_own.a * 9.0) + 4.0 * sin(VERTEX.z * 1.3); if (h > cut) VERTEX.y = cut + (h - cut) * 0.05; }
+#endif
+}
+
+// Looks through a window into a box of a room. The direction is counted in cells: along, up, in.
+float room(vec2 at, vec3 d, float h) {
+	d.z = max(d.z, 0.05); vec3 p = vec3(at * 2.0 - 1.0, 0.0); float tx = abs(((d.x > 0.0 ? 1.0 : -1.0) - p.x) / d.x), ty = abs(((d.y > 0.0 ? 1.0 : -1.0) - p.y) / d.y), tz = 1.6 / d.z, t = min(min(tx, ty), tz); vec3 q = p + d * t;
+	float c = t == tz ? mix(0.55, 0.30, step(q.y, -0.25 + 0.5 * fract(floor(q.x * 2.5) * 0.37 + h * 50.0))) : t == ty ? (d.y > 0.0 ? 1.6 : 0.35) : 0.5; return c * (1.0 - 0.35 * q.z / 1.6);
+}
+
+void fragment() {
+	int layer = int(v_layer + 0.5);
+	vec4 c = texture(sheet, vec3(UV, float(layer)));
+	vec4 d = texture(sheet_data, vec3(UV, float(layer)));
+	float glass = d.a, metal = c.a, seed = fract(v_own.a), harm = floor(v_own.a);
+	bool lamp = layer >= 24 && layer <= 27 || layer == 30;
+	vec3 n = vec3((d.rg * 2.0 - 1.0) * vec2(1.0, 1.0), 0.0); n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
+	vec3 flat_n = NORMAL; NORMAL = normalize(TANGENT * n.x + BINORMAL * n.y + NORMAL * n.z);
+
+	vec3 tint = v_own.rgb; float soft = 1.0 - max(metal, glass * float(!lamp));
+	vec3 col = c.rgb * mix(vec3(1.0), tint * (0.62 / max(0.25, mix(luma(tint), 0.62, 0.35))), soft * 0.85);
+	col = mix(col, owner * (0.35 + 0.8 * luma(c.rgb)), COLOR.a * (lamp ? 1.0 : 0.85));
+	// Dust and rain on the walls, stronger near the ground.
+	float stain = texture(noise, vec2(v_at.x + v_at.z, v_at.y * 0.35) * 0.013 + seed).r;
+	float low = exp(-max(v_base, 0.0) * 0.16);
+	col *= mix(1.0, 0.72 + 0.36 * stain, 0.75);
+	col = mix(col, land * 0.55, clamp(COLOR.g * 0.5 * stain + low * 0.28 * (1.0 - glass) * step(abs(v_up.y), 0.7), 0.0, 0.7) * float(!lamp));
+	float shade = mix(1.0, COLOR.r, 0.9);
+
+	// Windows.
+	float w = windows[layer]; vec3 light = vec3(0.0);
+	if (w > 0.0 && glass > 0.02) {
+		vec2 grid = vec2(floor(w), round(fract(w) * 100.0)), cell = floor(UV * grid), span = fwidth(UV * grid);
+		float blur = smoothstep(0.5, 1.6, max(span.x, span.y));
+		float r = hash(cell + floor(seed * 91.0) + vec2(float(layer) * 7.0, 3.0)), s = hash(floor(cell / vec2(4.0, 3.0)) + seed * 37.0);
+		float on = step(1.0 - awake * mix(0.75, 1.25, seed), r);
+		on = mix(on, awake * (0.35 + 1.3 * s * s), blur);
+		if (blur < 0.9 && night > 0.05 && layer != 15) { vec2 g = UV * grid, f = g - cell; vec3 e = -VIEW; on *= mix(room(vec2(f.x, 1.0 - f.y), vec3(dot(e, TANGENT), dot(e, BINORMAL), -dot(e, flat_n)), r) * 1.5, 1.0, blur); }
+		vec3 warm = mix(lamp_tint, vec3(1.0, 0.86, 0.66), r * 0.7); warm = mix(warm, vec3(0.65, 0.82, 1.0), step(0.88, fract(r * 17.3)) * 0.8);
+		light = warm * on * glass * (0.55 + 0.9 * fract(r * 31.7)) * night * 1.5;
+	}
+	if (lamp) {
+		// Small signs and lamps glow by day a little and by night strongly.
+		vec3 g = layer == 30 ? c.rgb * 1.4 : c.rgb;
+		light = mix(g, g * owner * 2.0, COLOR.a) * d.a * mix(0.7, 2.6, max(night, gloom)); col *= 0.4;
+	}
+	light += c.rgb * max(COLOR.b, 0.0) * mix(0.5, 2.2, night);
+	// The street lamps throw their light on the foot of every house.
+	light += c.rgb * tint * lamp_tint * low * night * 0.30 * shade;
+
+	if (harm > 0.5) {
+		float soot = smoothstep(0.25, 0.75, texture(noise, v_at.xz * 0.021 + v_at.y * 0.017).g + harm * 0.18);
+		col *= mix(1.0, 0.13, soot); glass *= 1.0 - soot; light *= 0.0;
+		float ember = smoothstep(0.80, 0.97, texture(noise, vec2(v_at.x + v_at.z, v_at.y) * 0.05 + clock * 0.004).g) * step(1.5, harm);
+		light += vec3(1.0, 0.28, 0.05) * ember * 2.6; metal *= 1.0 - soot;
+	}
+	if (anger > 0.0 && abs(v_up.y) < 0.3 && v_base < 7.0 && !lamp) {
+		// Red paint: a rough stroke on some of the walls.
+		float along = dot(v_at.xz, vec2(-v_up.z, v_up.x)), field = floor(along / 9.0); vec2 q = vec2(fract(along / 9.0) - 0.5, (v_base - 2.4) / 9.0);
+		float pick = step(1.0 - anger * 0.75, hash(vec2(field, floor(seed * 50.0)))), wob = texture(noise, v_at.xz * 0.11 + v_at.y * 0.09).r - 0.5;
+		float a = abs(length(q - vec2(0.0, 0.02)) - 0.13 + wob * 0.03) - 0.018, b = max(abs(q.x + q.y * 0.9 + wob * 0.04) - 0.018, abs(q.y) - 0.17), e = max(abs(q.x - q.y * 0.9 + wob * 0.04) - 0.018, abs(q.y) - 0.17);
+		float drip = max(abs(fract(q.x * 9.0) - 0.5) - 0.07, max(q.y + 0.02, -0.22 - q.y + 0.1 * fract(sin(floor(q.x * 9.0) * 91.7) * 51.0)));
+		float mark = 1.0 - smoothstep(0.0, 0.012, min(min(a, min(b, e)), drip * 0.4)); float m = mark * pick * smoothstep(-0.1, 0.3, texture(noise, v_at.xy * 0.2).a);
+		col = mix(col, vec3(0.62, 0.02, 0.03), m); metal *= 1.0 - m; glass *= 1.0 - m; light *= 1.0 - m;
+	}
+
+	ALBEDO = col * shade;
+	METALLIC = metal * 0.9;
+	ROUGHNESS = clamp(d.b, 0.06, 1.0);
+	SPECULAR = 0.5;
+	AO = shade; AO_LIGHT_AFFECT = 0.25;
+	vec3 view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	RADIANCE = vec4(mirror_sky(reflect(-view, nw), ROUGHNESS) * mix(0.55, 1.0, shade) * mix(1.0, 0.7, glass), 1.0);
+	IRRADIANCE = vec4(around(nw), 1.0);
+	EMISSION = light;
+	FOG = haze(v_at, CAMERA_POSITION_WORLD);
+}

@@ -12,6 +12,7 @@ namespace RedRising;
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft (first line only: unpacks the pictures of the map, many times faster without a graphics card) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
 /// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N (the computer plays N turns for every person, handovers included)
 /// time COMMAND.. (how long a command and the frame after it take) | cost (what part of the work each part of the picture is) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
+/// city ID (opens the city view) | city view AZ DOWN AWAY [RIGHT AHEAD] (degrees from the first view, meters, parts of its radius) | city hour H | city off
 /// repeat N COMMAND.. | tour (opens every window once)
 /// follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
 /// </summary>
@@ -134,6 +135,16 @@ public partial class Dev : Node
             case "still":
             {
                 var s = Main.Screen!; s.GetChildren().OfType<MapStage>().First().Visible = false; var img = Image.LoadFromFile(a.Length > 1 ? a[1] : "/tmp/still.png"); var t = new TextureRect { Texture = ImageTexture.CreateFromImage(img), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered }; s.Add(t); s.MoveChild(t, 0); t.Fill(); break;
+            }
+            case "city":
+            {
+                // city ID (opens it) | city view AZ DOWN AWAY [RIGHT AHEAD] (parts of the radius) | city hour H | city off
+                var stage = G!.GetChildren().OfType<CityStage>().FirstOrDefault(); if (stage == null) { stage = G.Add(new CityStage()).Fill(); G.MoveChild(stage, 1); stage.Clear = G.Map.Clear; }
+                if (a[1] == "view") { var p = stage.Plan4Test!; var on = p.Local(a.Length > 5 ? float.Parse(a[5]) * p.R : 0, a.Length > 6 ? float.Parse(a[6]) * p.R : 0); stage.View4Test(float.Parse(a[2]) + p.Look.ViewAz, float.Parse(a[3]), float.Parse(a[4]), on.X, on.Y); await Frames(3); }
+                else if (a[1] == "hour") stage.Hour4Test(float.Parse(a[2])); else if (a[1] == "off") { stage.Close(); G.Map.Visible = true; }
+                else if (a[1] == "plan") { CityParts.Load(); var img = CityMap4Test.Draw(new CityPlan(int.Parse(a[2]))); img.SavePng(a[3]); }
+                else { G.Map.Visible = false; CityStage.Fast4Test = true; var w = System.Diagnostics.Stopwatch.StartNew(); stage.Open(G.V, G.Orders, int.Parse(a[1])); while (!stage.Ready4Test && w.Elapsed.TotalSeconds < 70 && stage.Region >= 0) await Frames(1); GD.Print($"city {a[1]} after {w.Elapsed.TotalSeconds:0.0} s: {stage.State4Test}"); }
+                break;
             }
             case "hud": foreach (var c in G!.GetChildren().OfType<Control>().Where(c => c != G.Map)) c.Visible = a[1] == "on" && c.GetChildCount() > 0; break;
             case "fast": { bool off = a.Length > 1 && a[1] == "off"; GetViewport().Msaa3D = off ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Disabled; GetViewport().Scaling3DScale = off ? 1 : a.Length > 1 ? float.Parse(a[1]) : .5f; break; }
