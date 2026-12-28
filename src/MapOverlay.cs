@@ -549,5 +549,8 @@ public partial class MapStage
             }
         }
         foreach (var n in notes) Note(l, n);
+        if (hover is not { From: { } from, World: { } end }) return;
+        // A lane under the pointer says where a click on it leads.
+        int k = Lane(from, end); if (k == 0) return; string to = toWorld[(int)end]; float wide = ChipWide((int)end); var at = way[k * 2 / 3]; var plate = new Rect2(at - new Vector2(wide, ChipHigh) / 2, new(wide, ChipHigh)); l.Plate(plate, Sky, 1); l.Write(Ui.CondSemi, new(plate.Position.X + 11, at.Y + 5.5f), to, 16, Colors.White); l.Write(Ui.CondBold, new(plate.End.X - 16, at.Y + 5), "›", 18, Sky);
     }
 }
