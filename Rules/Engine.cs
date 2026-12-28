@@ -95,13 +95,29 @@ public sealed class Engine
         Tell(h, NewsKind.Info, why + " What you paid has been returned.", o.Region);
     }
     void Honor(House h, double d) => h.Standing = Math.Clamp(h.Standing + d, 0, 100);
-    public void Shame(House h, double d) => h.Standing = Math.Clamp(h.Standing - d * (h.Id == HouseId.Lune ? 1.25 : 1), 0, 100);
+    public void Shame(House h, double d)
+    {
+        double before = h.Standing; h.Standing = Math.Clamp(before - d * (h.Id == HouseId.Lune ? 1.25 : 1), 0, 100);
+        shamed[h.Seat] = shamed.GetValueOrDefault(h.Seat) + before - h.Standing;
+    }
 
+    /// <summary>What setbacks took from each House this turn, by seat.</summary>
+    readonly Dictionary<int, double> shamed = [], shaken = [];
     /// <summary>Fear breaks all at once after a public defeat. Loyalty barely notices.</summary>
     void FearBreaks(House h, double by)
     {
+        shaken[h.Seat] = shaken.GetValueOrDefault(h.Seat) + Math.Min(by, h.Moods.Max(m => m.Fear));
         foreach (var m in h.Moods) m.AddFear(-by);
-        if (h.Moods.Any(m => m.Obedience >= Obedience.Striking)) Tell(h, NewsKind.Bad, "Word of the defeat spreads, and people who only feared you stop pretending.");
+    }
+    /// <summary>One line for all the setbacks of a turn, so that nobody has to guess why standing and fear fell.</summary>
+    void TellSetbacks()
+    {
+        foreach (var h in Alive.Where(h => shaken.ContainsKey(h.Seat)))
+        {
+            double fame = Math.Round(shamed.GetValueOrDefault(h.Seat)), fear = Math.Round(shaken[h.Seat]); if (fame + fear == 0) continue;
+            Tell(h, NewsKind.Bad, (fame == 0 ? $"After this turn's setbacks, every Color fears you {fear:0} less." : $"This turn's setbacks cost you {fame:0} standing" + (fear == 0 ? "." : $", and every Color fears you {fear:0} less."))
+                + (h.Moods.Any(m => m.Obedience >= Obedience.Striking) ? " People who only feared you stop pretending." : ""));
+        }
     }
 
     public static double Score(GameState s, House h)
@@ -117,7 +133,7 @@ public sealed class Engine
     public void Resolve(IReadOnlyList<IReadOnlyList<Order>> submitted)
     {
         if (S.Over) return;
-        S.Happenings.Clear();
+        S.Happenings.Clear(); shamed.Clear(); shaken.Clear();
         var orders = new List<(House H, Order O)>();
         foreach (var h in Alive)
         {
@@ -146,6 +162,7 @@ public sealed class Engine
         Upkeep();
         Claims();
         Circles();
+        TellSetbacks();
         CheckEnd();
         if (!S.Over) { S.Turn++; NewDecisions(); ExpireTruces(); }
         S.RngState = rng.State;
@@ -476,7 +493,7 @@ public sealed class Engine
         if (rebels > guards)
         {
             r.Owner = Region.Rebels; r.Troops = Math.Max(3, (int)(force * .7)); r.Rising = 100; Array.Clear(r.Favor);
-            Show(HappeningKind.Uprising, NewsKind.Rising, $"The Rising takes {Place(r.Id)}. The garrison is overrun, and a rebel banner flies over the mines.", r.Id, attacker: Region.Rebels, defender: h?.Seat ?? Region.Minor);
+            Show(HappeningKind.Uprising, NewsKind.Rising, $"The Rising takes {Place(r.Id)}. The garrison is overrun, and a rebel flag goes up.", r.Id, attacker: Region.Rebels, defender: h?.Seat ?? Region.Minor);
             if (h != null) { Shame(h, 7); FearBreaks(h, 12); }
         }
         else
@@ -546,7 +563,7 @@ public sealed class Engine
     void Betray(House h, Person p)
     {
         var rival = Alive.Where(o => o != h).OrderByDescending(o => h.Relations[o.Seat] == Relation.War).ThenByDescending(o => o.Standing).FirstOrDefault();
-        string text;
+        string text, cost = "";
         if (p.Office == Office.Praetor)
         {
             var r = Held(h).MaxBy(x => x.Troops)!; int lost = r.Troops / 2; r.Troops -= lost;
@@ -555,12 +572,13 @@ public sealed class Engine
         }
         else if (p.Office == Office.Spymaster)
         {
-            double lost = Math.Round(h.Influence * .5); h.Influence -= lost; if (lost > 0) Tell(h, NewsKind.Bad, $"{p.Name} is gone, and so is {lost:0} of your influence.");
-            if (rival != null) { rival.Influence += lost; foreach (var r in Held(h)) rival.Watched[r.Id] = S.Turn + 8; }
+            double lost = Math.Round(h.Influence * .5); h.Influence -= lost; if (lost > 0) cost = $" It costs you {lost:0} influence.";
+            if (rival != null) { rival.Influence += lost; foreach (var r in Held(h)) rival.Watched[r.Id] = S.Turn + 8; cost += $" {NameOf(rival)} will see into your provinces for 8 turns."; }
             text = $"{p.Name}, Spymaster of {NameOf(h)}, sells every secret of the House" + (rival != null ? $" to {NameOf(rival)}." : ".");
         }
         else { Shame(h, 14); h.Mood(Color.Gold).AddLoyalty(-10); text = $"{p.Name}, Heir of {NameOf(h)}, denounces the House in public."; }
         Show(HappeningKind.Betrayal, NewsKind.Politics, text, attacker: p.Office == Office.Heir || rival == null ? -1 : rival.Seat, defender: h.Seat);
+        h.News[^1] = new(S.Turn, NewsKind.Bad, $"{text}{cost} The loyalty of {p.Name.Split(' ')[0]} had fallen to {p.Loyalty:0}.");
         FearBreaks(h, 8); Replace(h, p);
     }
 

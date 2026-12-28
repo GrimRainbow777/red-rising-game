@@ -19,7 +19,7 @@ public partial class HudColors : GamePanel
         var was = IsInstanceValid(scroll) ? (scroll.CustomMinimumSize.Y, scroll.ScrollVertical) : (0, 0); this.Clear(); var v = Game.V; AddThemeStyleboxOverride("panel", Kit.Glass(8)); fresh = 2;
         scroll = this.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Min(0, was.Item1); list = scroll.Add(Kit.Col(2)).Grow(); var (then, _) = Hud.Ahead(v, Game.Orders);
         var head = list.Add(Kit.Pad(8, 2, 8, 4)).Add(Kit.Row(8)); head.Add(new RichBox().Tip("The Colors\nEveryone is born into a Color, and each one carries a part of your House.\nA Color works for you while it is loyal, afraid, or enough of both.")).Grow().Add(Kit.Label("The Colors", 16, Ui.Accent, Ui.Semi));
-        if (v.RisingPublic) { var r = head.Add(new RichBox()).Mid().Tip(Rebels()); var box = r.Add(Kit.Row(5)); box.Add(Kit.Icon("rising", 16, Hud.Rebel)); box.Add(Kit.Label($"{v.RebelRegions} of {v.RebelLimit}", 16, Hud.Rebel, Ui.CondSemi)); }
+        if (v.RisingPublic) { var r = head.Add(new RichBox()).Mid().Tip(Rebels()); var box = r.Add(Kit.Row(5)); box.Add(Kit.Icon("rising", 16, Hud.Rebel)); box.Add(Kit.Label($"Rising {v.RebelRegions} of {v.RebelLimit}", 16, Hud.Rebel, Ui.CondSemi)); }
         foreach (var c in Enum.GetValues<Caste>()) if (open == null || open == c) Row(c, then); else Slim(c, then);
         var s = scroll; Callable.From(() => { if (IsInstanceValid(s)) s.ScrollVertical = was.Item2; }).CallDeferred(); opening = false;
     }
@@ -59,7 +59,6 @@ public partial class HudColors : GamePanel
         var top = side.Add(Kit.Row(6)); top.Add(Kit.Label(c.ToString(), 17, Ui.Text, Ui.Semi)); if (Planned(c) != null) top.Add(Kit.Icon("check", 14, Ui.Accent)); top.Add(Kit.Spring()); top.Add(Kit.Label(word, 15, tone, Ui.Medium));
         var after = then.Mood(c); var bars = side.Add(Kit.Row(8));
         foreach (var (icon, now, soon, fill) in new[] { ("loyalty", m.Loyalty, after.Loyalty, Love), ("fear", m.Fear, after.Fear, Dread) }) { var b = bars.Add(Kit.Row(4)).Grow(); b.Add(Kit.Icon(icon, 13, fill)); b.Add(new Change(now, soon, fill)).Grow(); }
-        if (c == Caste.Red && v.RisingPublic) { var r = side.Add(Kit.Row(5)); r.Add(Kit.Icon("rising", 14, Hud.Rebel)); r.Add(Kit.Label(v.RebelRegions == 0 ? "The Rising is in the open" : $"The Rising holds {Count(v.RebelRegions)}", 14, Hud.Rebel)); }
         if (!on) return;
         var more = all.Add(Kit.Pad(10, 0, 10, 8)); if (opening) more.Appear(); Detail(more.Add(Kit.Col(6)), c, then);
     }
