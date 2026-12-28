@@ -1,5 +1,6 @@
 using Godot;
 using RedRising.Rules;
+using static RedRising.WindowParts;
 using Caste = RedRising.Rules.Color;
 using Color = Godot.Color;
 using Mood = RedRising.Rules.Mood;
@@ -117,7 +118,6 @@ public static partial class HelpDialog
     }
     static string Cost(PlayerView v, Order o) => Kit.CostText(Balance.PriceOf(v.Me, o)).Replace("1 command", "a command");
     static string Money(PlayerView v, Order o) => Kit.CostText(Balance.PriceOf(v.Me, o) with { Command = 0 }).Replace(", ", " and ");
-    static string Percent(double x) => $"{Math.Round(x * 100)}%";
     /// <summary>What a loss of standing comes to for this House.</summary>
     static string Shame(PlayerView v, double loss) => $"{Balance.Shame(v.Me.Id, loss):0.#}";
 
@@ -199,7 +199,7 @@ public static partial class HelpDialog
         Fact(f, "attack", $"From {Balance.UprisingFrom:0}% it can rise up", "Then legions, forts and willing Grays decide whether the garrison holds. The Rising grows faster next to a province that has fallen.", Rebel);
         Fact(f, "fear", "What it costs", $"A lost province takes {Shame(v, Balance.UprisingShame)} standing and a good part of the fear you live on. An uprising that is put down leaves the Reds frightened and bitter.", Rebel);
         Part(c, "What you can do", "command"); f = Facts(c); var here = new Order(OrderKind.Relief) { Region = v.Mine.FirstOrDefault()?.Id ?? 0 };
-        Fact(f, "informants", "Informants", $"For {Money(v, here with { Kind = OrderKind.Informants })} they report on a province for {Odds.InformantTurns(v.Me)} turns, and on its neighbors for {Odds.InformantTurns(v.Me) - 2}. A more cunning Spymaster keeps them there longer.");
+        Fact(f, "informants", "Informants", $"For {Money(v, here with { Kind = OrderKind.Informants })} they report on a province for {Balance.InformantTurns(v.Me)} turns, and on its neighbors for {Balance.InformantTurns(v.Me) - 2}. A more cunning Spymaster keeps them there longer.");
         Fact(f, "relief", "Relief", $"The Rising falls by {Balance.ReliefPower:0} in one province, and the Reds gain {Balance.ReliefLoyalty:0} loyalty, for {Money(v, here)}.");
         Fact(f, "crackdown", "Crackdown", $"The Rising falls by {Balance.CrackdownPower(v.Me):0} where it is at {Balance.CrackdownFrom:0}% or more, for {Money(v, here with { Kind = OrderKind.Crackdown })}. Where it is weaker you punish the innocent, and it grows by {Balance.CrackdownBackfire:0}.");
         Fact(f, "parley", "Parley", $"Rebel provinces next to yours may join you without a fight, if your Reds are at {Balance.ParleyLoyalty:0} loyalty or more. The Golds will not like it.");

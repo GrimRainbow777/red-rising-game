@@ -15,7 +15,7 @@ public sealed class CircleWindow : GameWindow
 
     public override void Build(Container body)
     {
-        var col = body.Add(Kit.Col(16)); col.Add(Kit.Label($"You rule through three people. Below {Odds.Breaking} loyalty, any of them may betray you.", 16, Ui.Dim, wrap: true));
+        var col = body.Add(Kit.Col(16)); col.Add(Kit.Label($"You rule through three people. Below {Balance.Breaking} loyalty, any of them may betray you.", 16, Ui.Dim, wrap: true));
         var row = col.Add(Kit.Row(16)).Grow(true, true); foreach (var o in Enum.GetValues<Office>()) Place(row, o, V.Me.Holder(o));
     }
 
@@ -35,10 +35,10 @@ public sealed class CircleWindow : GameWindow
         switch (o)
         {
             case Office.Praetor: return (Percent(Balance.TroopQuality(V.Me)), "troop strength", "Troop strength multiplies every legion in battle. It rises with Command, and it falls when Golds or Grays hold back.");
-            case Office.Spymaster: int n = Odds.InformantTurns(V.Me); return ($"{n} turns", "of informants' reports", "That is how long informants keep reporting. Cunning also makes your bribes work better and rivals' bribes work worse.");
+            case Office.Spymaster: int n = Balance.InformantTurns(V.Me); return ($"{n} turns", "of informants' reports", "That is how long informants keep reporting. Cunning also makes your bribes work better and rivals' bribes work worse.");
             default:
                 var champions = V.Rivals.Where(r => r.Alive).Select(r => (r.Id, Heir: r.Circle.FirstOrDefault(p => p.Office == Office.Heir))).Where(x => x.Heir != null).ToList();
-                int beaten = V.Me.Holder(Office.Heir) is { } mine ? champions.Count(x => Odds.Duel(V.Me.Id, mine, x.Id, x.Heir!) >= .5) : 0;
+                int beaten = V.Me.Holder(Office.Heir) is { } mine ? champions.Count(x => Balance.DuelChance(V.Me.Id, mine, x.Id, x.Heir!) >= .5) : 0;
                 return ($"{beaten} of {champions.Count}", "rivals likely beaten", "Your Heir fights every duel. This counts the rival champions they would beat more often than not.");
         }
     }
@@ -69,21 +69,21 @@ public sealed class CircleWindow : GameWindow
 
     void Loyalty(Container c, Person p)
     {
-        double drift = Odds.Drift(V, p); var tone = p.Loyalty < Odds.Breaking ? Ui.Bad : p.Loyalty < 40 ? Ui.Warn : Ui.Good;
-        var box = c.Add(new RichBox()).Tip($"Loyalty {p.Loyalty:0} of 100\nBelow {Odds.Breaking}, there is a {Percent(Odds.Betrayal(V))} chance of betrayal each turn.\nHolding the office they want keeps them loyal. Duels won and rewards help. Rivals can bribe them.").Add(Kit.Col(4)).Quiet();
+        double drift = Odds.Drift(V, p); var tone = p.Loyalty < Balance.Breaking ? Ui.Bad : p.Loyalty < 40 ? Ui.Warn : Ui.Good;
+        var box = c.Add(new RichBox()).Tip($"Loyalty {p.Loyalty:0} of 100\nBelow {Balance.Breaking}, there is a {Percent(Balance.BetrayalChance(V.Pace))} chance of betrayal each turn.\nHolding the office they want keeps them loyal. Duels won and rewards help. Rivals can bribe them.").Add(Kit.Col(4)).Quiet();
         var (icon, text, color) = Outlook(p, drift); var row = box.Add(Kit.Row(8)).Quiet(); row.Add(Kit.Icon("loyalty", 18, tone)); row.Add(Kit.Label("Loyalty", 16)).Quiet(); row.Add(Kit.Spring());
         if (Math.Abs(drift) >= .05) row.Add(Kit.Label($"{drift:+0.0;−0.0} each turn", 15, drift < 0 && color != Ui.Good ? color : Ui.Dim, Ui.Cond)).Quiet(); row.Add(Kit.Label($"{p.Loyalty:0}", 22, tone, Ui.CondBold)).Quiet();
-        box.Add(new Meter(p.Loyalty, tone, 8, Odds.Breaking)).Quiet(); c.Add(Line(icon, text, color, color == Ui.Good ? Ui.Dim : color));
+        box.Add(new Meter(p.Loyalty, tone, 8, Balance.Breaking)).Quiet(); c.Add(Line(icon, text, color, color == Ui.Good ? Ui.Dim : color));
     }
     /// <summary>The one thing the player should know about this person's loyalty now.</summary>
     (string Icon, string Text, Color Tone) Outlook(Person p, double drift)
     {
-        if (Odds.MayBetray(p)) return ("fear", "May betray you on any turn. " + p.Office switch { Office.Praetor => "Half of your largest garrison would go along.", Office.Spymaster => "Half of your influence and every secret would go along.", _ => "It would cost you standing and the trust of your Golds." }, Ui.Bad);
-        if (p.Loyalty < Odds.Breaking) return ("fear", "Only devotion keeps them here. It ends at 0.", Ui.Bad);
+        if (Balance.MayBetray(p)) return ("fear", "May betray you on any turn. " + p.Office switch { Office.Praetor => "Half of your largest garrison would go along.", Office.Spymaster => "Half of your influence and every secret would go along.", _ => "It would cost you standing and the trust of your Golds." }, Ui.Bad);
+        if (p.Loyalty < Balance.Breaking) return ("fear", "Only devotion keeps them here. It ends at 0.", Ui.Bad);
         if (drift >= 0) return ("check", p.Office == p.Wants ? "Safe, and growing on its own." : "Safe. It does not wear away on its own.", Ui.Good);
         if (p.Trait == Trait.Patient) return ("check", $"Wears away, but patience stops the fall near {Balance.PatientBelow:0}.", Ui.Good);
-        int turns = (int)Math.Ceiling((p.Loyalty - Odds.Breaking) / -drift); if (turns > V.Turns - V.Turn) return ("check", "Wears away, but will last until the match ends.", Ui.Good);
-        return ("endturn", $"Falls below {Odds.Breaking} in about {Count(turns, "turn", "turns")} if nothing changes.", turns <= 10 ? Ui.Warn : Ui.Dim);
+        int turns = (int)Math.Ceiling((p.Loyalty - Balance.Breaking) / -drift); if (turns > V.Turns - V.Turn) return ("check", "Wears away, but will last until the match ends.", Ui.Good);
+        return ("endturn", $"Falls below {Balance.Breaking} in about {Count(turns, "turn", "turns")} if nothing changes.", turns <= 10 ? Ui.Warn : Ui.Dim);
     }
 
     void Reward(Container c, Person p)

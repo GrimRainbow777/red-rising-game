@@ -136,6 +136,8 @@ public static class Balance
 
     /// <summary>Helium-3 that a mine adds and credits that a market adds, before bonuses. This many legions in each province serve without pay.</summary>
     public const double MineYield = 1.5, MarketYield = 2; public const int FreeLegions = 3;
+    /// <summary>Loyalty that the Grays lose in a turn when they are not paid.</summary>
+    public const double UnpaidHurt = 6;
     /// <summary>What the quota does to the helium-3 that the Reds dig.</summary>
     public static double QuotaYield(Quota q) => q switch { Quota.Merciful => .7, Quota.Brutal => 1.4, _ => 1 };
     public static Income IncomeOf(House h, IEnumerable<(int Id, int Mines, int Markets, int Troops)> regions, double pace)
@@ -219,8 +221,8 @@ public static class Balance
     public const double WarShame = 8, WarGold = 4, MinorShame = 5, MinorGold = 3;
     /// <summary>For a province won from a rival, one lost to a rival, a failed attack, and an attack thrown back.</summary>
     public const double VictoryFame = 5, LossShame = 5, DefeatShame = 4, DefenseFame = 4;
-    /// <summary>For a province lost to the Rising, one won back from it, a minor House won over, a claim that collapses, and an Heir who turns.</summary>
-    public const double UprisingShame = 7, ReturnFame = 4, CourtFame = 2, ClaimShame = 12, HeirShame = 14;
+    /// <summary>For a province lost to the Rising, one won back from it, a minor House won over, a claim that collapses, and an Heir who turns. The Heir also takes the trust of many Golds along.</summary>
+    public const double UprisingShame = 7, ReturnFame = 4, CourtFame = 2, ClaimShame = 12, HeirShame = 14, HeirGold = 10;
 
     // ---------------------------------------------------------------- duels, bribes and the inner circle
 

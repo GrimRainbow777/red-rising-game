@@ -94,7 +94,7 @@ public sealed class RivalsWindow : GameWindow
         var office = t.Add(Kit.Row(5)).Quiet(); office.Add(Kit.Icon(IconOf(p.Office), 14)); office.Add(Kit.Label(p.Office.ToString(), 15, Ui.Dim)).Quiet(); t.Add(Kit.Label(p.Trait + (restless ? ", restless" : ""), 14, restless ? Ui.Warn : Ui.Dim)).Quiet();
         var skills = t.Add(Kit.Row(4)).Quiet(); foreach (var (_, icon, needs, of) in Skills) { bool key = needs == p.Office; skills.Add(Kit.Icon(icon, 15, key ? Ui.Text : Ui.Dim)); skills.Add(Kit.Label($"{of(p)}", 16, key ? Ui.Text : Ui.Dim, Ui.CondSemi)).Quiet().Min(16); }
         double hit = Odds.Bribe(V.Me, r, p);
-        c.Add(Game.OrderButton("bribe", "Bribe", new Order(OrderKind.Suborn) { House = r.Seat, Person = p.Id }, $"Takes about {hit:0} loyalty to their House from {FirstName(p)}. Below {Odds.Breaking} they may betray it.\nIf you are caught, you lose {Odds.Shame(V.Me.Id, Balance.BribeShame):0.#} standing and give House {Lore.Of(r.Id).Name} a just cause for war."));
+        c.Add(Game.OrderButton("bribe", "Bribe", new Order(OrderKind.Suborn) { House = r.Seat, Person = p.Id }, $"Takes about {hit:0} loyalty to their House from {FirstName(p)}. Below {Balance.Breaking} they may betray it.\nIf you are caught, you lose {Balance.Shame(V.Me.Id, Balance.BribeShame):0.#} standing and give House {Lore.Of(r.Id).Name} a just cause for war."));
     }
 
     void War(Container c, RivalView r)
@@ -107,7 +107,7 @@ public sealed class RivalsWindow : GameWindow
     void Duel(Container c, RivalView r)
     {
         var mine = V.Me.Holder(Office.Heir); var theirs = r.Circle.FirstOrDefault(p => p.Office == Office.Heir); if (mine == null || theirs == null) return;
-        double win = Odds.Duel(V.Me.Id, mine, r.Id, theirs);
+        double win = Balance.DuelChance(V.Me.Id, mine, r.Id, theirs);
         c.Add(Game.Order("duel", "Challenge to a duel", $"{Percent(win)} to win: standing +{Balance.DuelFame:0} or −{Balance.Shame(V.Me.Id, Balance.DuelShame):0}", new Order(OrderKind.Duel) { House = r.Seat },
             $"{mine.Name}, Blade {mine.Blade}, against {theirs.Name}, Blade {theirs.Blade}. They answer next turn.\nThe winner gains {Balance.DuelFame:0} standing, {Balance.DuelInfluence:0} influence and {Balance.DuelGold:0} Gold loyalty.\nThe loser is shamed and less feared, and 1 time in {1 / Balance.DuelDeath:0} the champion dies.\nRefusing costs them {Odds.Refusal(r.Id):0.#} standing and gives you a just cause for war."));
         c.Add(Line("blade", $"{FirstName(mine)}, Blade {mine.Blade}, against {FirstName(theirs)}, Blade {theirs.Blade}", size: 14));

@@ -124,7 +124,7 @@ public static partial class DecideDialog
     {
         if (d.Key != "duel" || v.Rival(d.FromHouse) is not { } r) return o.Hint;
         if (n > 0) return $"You lose {Odds.Refusal(v.Me.Id):0.#} standing, and they gain a just cause for war.";
-        return v.Me.Holder(Office.Heir) is { } a && r.Circle.FirstOrDefault(p => p.Office == Office.Heir) is { } b ? $"{WindowParts.Percent(Odds.Duel(v.Me.Id, a, r.Id, b))} to win. " + o.Hint.Replace($"drops {Balance.DuelShame:0}", $"drops {Balance.Shame(v.Me.Id, Balance.DuelShame):0}") : o.Hint;
+        return v.Me.Holder(Office.Heir) is { } a && r.Circle.FirstOrDefault(p => p.Office == Office.Heir) is { } b ? $"{WindowParts.Percent(Balance.DuelChance(v.Me.Id, a, r.Id, b))} to win. " + o.Hint.Replace($"drops {Balance.DuelShame:0}", $"drops {Balance.Shame(v.Me.Id, Balance.DuelShame):0}") : o.Hint;
     }
 
     /// <summary>One answer: its number key, its words, what it does, and what it costs.</summary>

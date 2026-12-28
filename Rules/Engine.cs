@@ -522,7 +522,7 @@ public sealed class Engine
             {
                 // Every 6 credits of unpaid wages send one more legion home, so a huge army can't be kept for free.
                 int leave = 1 + (int)(-h.Credits / 6);
-                h.Credits = 0; h.Mood(Color.Gray).AddLoyalty(-6); int gone = 0;
+                h.Credits = 0; h.Mood(Color.Gray).AddLoyalty(-Balance.UnpaidHurt); int gone = 0;
                 for (int i = 0; i < leave; i++) if (Held(h).MaxBy(r => r.Troops) is { Troops: > 1 } big) { big.Troops--; gone++; }
                 Tell(h, NewsKind.Bad, "You could not pay your legions. " + (gone == 0 ? "" : gone == 1 ? "One has gone home. " : $"{gone} have gone home. ") + "Your Grays will not forget it.");
             }
@@ -565,7 +565,7 @@ public sealed class Engine
             if (rival != null) { rival.Influence += lost; foreach (var r in Held(h)) rival.Watched[r.Id] = S.Turn + 8; cost += $"{NameOf(rival)} will see into your provinces for 8 turns. "; }
             text = $"{p.Name}, Spymaster of {NameOf(h)}, sells every secret of the House" + (rival != null ? $" to {NameOf(rival)}." : ".");
         }
-        else { Shame(h, Balance.HeirShame); h.Mood(Color.Gold).AddLoyalty(-10); cost = "Your Golds lose 10 loyalty. "; text = $"{p.Name}, Heir of {NameOf(h)}, denounces the House in public."; }
+        else { Shame(h, Balance.HeirShame); h.Mood(Color.Gold).AddLoyalty(-Balance.HeirGold); cost = $"Your Golds lose {Balance.HeirGold} loyalty. "; text = $"{p.Name}, Heir of {NameOf(h)}, denounces the House in public."; }
         Show(HappeningKind.Betrayal, NewsKind.Politics, text, attacker: p.Office == Office.Heir || rival == null ? -1 : rival.Seat, defender: h.Seat);
         Tell(h, NewsKind.Bad, $"{cost}The loyalty of {p.Name.Split(' ')[0]} had fallen to {p.Loyalty:0}.");
         FearBreaks(h, 8); Replace(h, p);

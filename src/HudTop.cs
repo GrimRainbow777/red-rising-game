@@ -51,7 +51,7 @@ public partial class HudTop : GamePanel
         var v = Game.V; double full = Full(then, land, Caste.Silver).Credits, rule = Balance.GoverningCost(land.Count) * v.Pace, sold = Game.Orders.Where(o => o.Kind == OrderKind.Sell).Sum(o => o.Amount * Balance.HeliumPrice), change = next.Credits - next.Upkeep + sold + then.Credits; bool broke = have + change < 0 && !v.Over;
         Item(row, "credits", "credits", "credits", Whole(have), "", change, () => Hud.Ledger("Credits",
             [(full, "earned by your provinces"), (next.Credits - full, Slack(then, Caste.Silver)), (sold, "for the helium-3 you sell"), (then.Credits, "from your answers"), (rule - next.Upkeep, "to pay your legions"), (-rule, $"to govern {land.Count} provinces")],
-            Whole(Math.Max(0, have + change)), $"Pays for legions, buildings, favors and rewards.\nThe first {Balance.FreeLegions} legions for each province are free. Every province beyond the fifth costs more to govern than the one before.", broke ? "You cannot pay everyone next turn. Legions will go home, and the Grays will lose 6 loyalty." : null), broke);
+            Whole(Math.Max(0, have + change)), $"Pays for legions, buildings, favors and rewards.\nThe first {Balance.FreeLegions} legions for each province are free. Every province beyond the fifth costs more to govern than the one before.", broke ? $"You cannot pay everyone next turn. Legions will go home, and the Grays will lose {Balance.UnpaidHurt} loyalty." : null), broke);
     }
     void Helium(Control row, double have, Income next, House then, List<(int, int, int, int)> land)
     {

@@ -205,7 +205,7 @@ public partial class SidePanel
     }
     void Informants()
     {
-        int until = V.Me.Watched[region]; Act("informants", "Informants", until >= V.Turn ? $"They report from here until turn {until}" : "Count the garrison and find the Rising", new Order(OrderKind.Informants) { Region = region }, $"They show the Rising and the garrison here for {Odds.InformantTurns(V.Me)} turns, and next door for {Odds.InformantTurns(V.Me) - 2}.");
+        int until = V.Me.Watched[region]; Act("informants", "Informants", until >= V.Turn ? $"They report from here until turn {until}" : "Count the garrison and find the Rising", new Order(OrderKind.Informants) { Region = region }, $"They show the Rising and the garrison here for {Balance.InformantTurns(V.Me)} turns, and next door for {Balance.InformantTurns(V.Me) - 2}.");
     }
 
     // ------------------------------------------------------------ dealing with the owner
@@ -227,7 +227,7 @@ public partial class SidePanel
             var r = V.Rival(Here.Owner)!; string name = Game.HouseName(r.Seat); body.Add(Kit.Heading(name, "rivals"));
             if (r.Relation == Relation.War) Act("parley", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Math.Max(4, V.Turns / 5)} turns. If they refuse, the war goes on and nothing else is lost."); else War(r);
             Person? mine = V.Me.Holder(Office.Heir), theirs = r.Circle.FirstOrDefault(p => p.Office == Office.Heir);
-            Act("duel", "Challenge to a duel", mine == null || theirs == null ? "" : $"{Odds.Duel(V.Me.Id, mine, r.Id, theirs) * 100:0}% to win: standing +9 or −{Odds.Shame(V.Me.Id, 8):0}", new Order(OrderKind.Duel) { House = r.Seat }, $"{mine?.Name}, Blade {mine?.Blade}, against {theirs?.Name}, Blade {theirs?.Blade}. They answer next turn.\nThe winner gains standing and influence, and the loser may die. A House that refuses loses standing and gives you a just cause for war.");
+            Act("duel", "Challenge to a duel", mine == null || theirs == null ? "" : $"{Balance.DuelChance(V.Me.Id, mine, r.Id, theirs) * 100:0}% to win: standing +9 or −{Balance.Shame(V.Me.Id, 8):0}", new Order(OrderKind.Duel) { House = r.Seat }, $"{mine?.Name}, Blade {mine?.Blade}, against {theirs?.Name}, Blade {theirs?.Blade}. They answer next turn.\nThe winner gains standing and influence, and the loser may die. A House that refuses loses standing and gives you a just cause for war.");
             body.Add(Kit.Button($"More about {name}", () => Game.Open(new RivalsWindow()), look: Look.Ghost));
         }
         if (kind != Kind.Rebels || Here.Troops == null) { body.Add(Kit.Heading("Spy", "informants")); Informants(); }
