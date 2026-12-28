@@ -1,16 +1,202 @@
 using Godot;
 using RedRising.Rules;
+using Color = Godot.Color;
+
 namespace RedRising;
-/// <summary>SAMPLE that shows the kit in use. To be replaced by the province panel.</summary>
+
+/// <summary>
+/// The panel on the right. With nothing selected it lists the player's provinces, those that need care first. With a province selected
+/// it shows the facts and every order that makes sense there. This file holds the frame, the facts and the list. SideOrders.cs holds the orders.
+/// </summary>
 public partial class SidePanel : GamePanel
 {
+    enum Kind { Mine, Minor, Rebels, Peace, Foe }
+    enum Tab { Army, Build, People, Attack, Talk }
+
+    PlayerView? seen; int region = -2, before = -1; List<Order> planned = [];                       // what the panel shows now
+    readonly Dictionary<Kind, Tab> tabs = []; bool folded;                                           // kept from one province to the next, the tabs for one turn
+    (int From, int To)? march; bool rain; int rainFrom = -1;                                        // the attack or move being planned
+    readonly VBoxContainer top = Kit.Col(8), body = Kit.Col(8); readonly ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }; PanelContainer frame = null!;
+
+    PlayerView V => Game.V;
+    RegionView Here => V.Regions[region];
+    int Free(int r) => Checker.Free(V, Game.Orders, r);
+    static World WorldOf(int r) => Lore.Regions[r].World;
+    static string Place(int r) => GameScreen.Place(r);
+
+    public override void _Ready()
+    {
+        // The glass is only as tall as what it shows, and the map can be clicked below it.
+        AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); MouseFilter = MouseFilterEnum.Ignore;
+        frame = this.Add(new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkBegin }); frame.AddThemeStyleboxOverride("panel", Kit.Glass());
+        var col = frame.Add(Kit.Col(10)); col.Add(top); col.Add(scroll).Add(body).Grow();
+        top.MinimumSizeChanged += Fit; body.MinimumSizeChanged += Fit; Resized += Fit;
+    }
+    /// <summary>The panel grows with its content until the space between the bars is used up. Only then the lower part scrolls.</summary>
+    void Fit()
+    {
+        float room = GetParentAreaSize().Y + OffsetBottom - OffsetTop - 42 - top.GetCombinedMinimumSize().Y;
+        scroll.CustomMinimumSize = new(0, MathF.Ceiling(Math.Min(body.GetCombinedMinimumSize().Y, room)));
+    }
+
     public override void Refresh()
     {
-        this.Clear(); Visible = Game.Selected >= 0; if (!Visible) return; var r = Lore.Regions[Game.Selected];
-        var col = this.Add(Kit.Col(10)); var head = col.Add(Kit.Row(12)); head.Add(Kit.Badge(Game.V.Me.Id, 44)); var t = head.Add(Kit.Col(-2)).Grow().Mid(); t.Add(Kit.Label(r.Name, 24, Ui.Text, Ui.Title)); t.Add(Kit.Label(Lore.Of(r.World).Name + "  ·  " + r.Kind, 15, Ui.Dim)); head.Add(Kit.IconButton("close", () => Game.Select(-1), "Close\nEsc"));
-        var stats = col.Add(Kit.Row(20)); stats.Add(Kit.Stat("legion", "12", "legions")); stats.Add(Kit.Stat("fort", "2", "forts")); stats.Add(Kit.Stat("credits", "+14", "credits")); stats.Add(Kit.Stat("helium", "+3", "helium-3"));
-        col.Add(Kit.Heading("Orders", "command")); foreach (var k in new[] { OrderKind.Informants, OrderKind.Relief, OrderKind.Crackdown }) col.Add(Kit.Action(Game, k.ToString().ToLower(), k.ToString(), "What this does in a few words", new Order(k) { Region = r.Id }, "Longer explanation of what this does, in one or two full sentences."));
-        col.Add(Kit.Choice([(1, "Forts", ""), (2, "Mines", ""), (3, "Market", "")], 2, _ => { })); col.Add(new Meter(62, Ui.Good, 8, 35)); var row = col.Add(Kit.Row()); row.Add(Kit.Button("Primary", () => { }, look: Look.Primary, icon: "check")).Grow(); row.Add(Kit.Button("Normal", () => { })).Grow(); row.Add(Kit.Button("Danger", () => { }, look: Look.Danger)).Grow(); col.Add(Kit.Button("Refused", () => { }, "You need 3 more influence"));
-        col.Add(Kit.Card(out var b, edge: Ui.Accent)); b.Add(Kit.Label("A card with an edge", 16, Ui.Text, Ui.Semi)); b.Add(Kit.Label("Dim text that wraps over more than one line when there is a lot to say about a thing.", 15, Ui.Dim, wrap: true));
+        // Without news nothing is rebuilt, because that would end a drag on the slider.
+        bool moved = seen != V || region != Game.Selected; if (!moved && planned.SequenceEqual(Game.Orders)) return;
+        if (seen != V) tabs.Clear();
+        if (moved) { before = seen == V ? region : -1; region = Game.Selected; }
+        (seen, planned) = (V, [.. Game.Orders]); if (moved) Suggest();
+        Rebuild(moved);
     }
+    void Rebuild(bool moved = false)
+    {
+        int y = moved ? 0 : scroll.ScrollVertical; top.Clear(); body.Clear(); Visible = region >= 0 || V.Mine.Any(); if (!Visible) return;
+        if (region < 0) Overview(); else Province();
+        scroll.Visible = body.GetChildCount() > 0; Fit(); Callable.From(() => scroll.ScrollVertical = y).CallDeferred();
+        if (moved) { top.Appear(); body.Appear(); }
+    }
+
+    // ------------------------------------------------------------ a province
+
+    Kind KindOf(int r) => V.Regions[r].Owner switch
+    {
+        Region.Minor => Kind.Minor, Region.Rebels => Kind.Rebels, var o when o == V.Seat => Kind.Mine,
+        var o => V.Rival(o)!.Relation == Relation.War || Game.Orders.Any(q => q.Kind == OrderKind.DeclareWar && q.House == o) ? Kind.Foe : Kind.Peace,
+    };
+    Control OwnerBadge(int owner, int size) => owner switch { Region.Minor => Kit.Badge("minor", Ui.Neutral, size), Region.Rebels => Kit.Badge("rising", Ui.RebelRed, size), _ => Kit.Badge(Game.HouseOf(owner), size) };
+
+    void Province()
+    {
+        var kind = KindOf(region); Header(kind); Facts(kind); if (V.Over) return;
+        (Tab Value, string Name, string Tip)[] all = kind == Kind.Mine
+            ? [(Tab.Army, "Army", "Raise legions, move them or attack"), (Tab.Build, "Build", "Mines, markets and forts"), (Tab.People, "People", "Informants, relief and crackdowns")]
+            : [(Tab.Attack, "Attack", "March on it, or call down the Iron Rain"), kind switch { Kind.Minor => (Tab.Talk, "Win over", "Court this House until it joins you"), Kind.Rebels => (Tab.Talk, "Parley", "Offer the rebels terms"), _ => (Tab.Talk, "Diplomacy", "War, truces and duels") }];
+        var tab = tabs.GetValueOrDefault(kind, kind == Kind.Peace ? Tab.Talk : all[0].Value); top.Add(Kit.Choice(all, tab, t => { tabs[kind] = t; Rebuild(); }));
+        switch (tab) { case Tab.Army: Army(); break; case Tab.Build: Build(); break; case Tab.People: People(); break; case Tab.Attack: Attack(kind); break; default: Talk(kind); break; }
+    }
+
+    void Header(Kind kind)
+    {
+        var info = Lore.Regions[region]; var world = Lore.Of(info.World); int owner = Here.Owner; var color = Game.Map.OwnerColor(owner);
+        var head = top.Add(Kit.Row(12)); head.Add(OwnerBadge(owner, 54)); var names = head.Add(Kit.Col(-3)).Grow().Mid();
+
+        var land = V.On(info.World).ToList(); var home = V.Rivals.Select(r => r.Id).Append(V.Me.Id).Where(h => Lore.Home(h, V.Map)?.Contains(region) == true).Select(h => $"House {Lore.Of(h).Name} comes from here.");
+        names.Add(Rich(Kit.Label($"{world.Name}  ·  {info.Kind}", 14, Ui.Dim, Ui.Cond), $"{world.Name}, {char.ToLower(world.Title[0])}{world.Title[1..]}\n{world.Text}\nYou hold {land.Count(r => V.IsMine(r.Id))} of its {land.Count} provinces. All of them together: {char.ToLower(world.BonusText[0])}{world.BonusText[1..]}\n{string.Join("\n", home)}"));
+        // The longest names get a smaller size, so that none is cut.
+        int size = 24; while (size > 17 && Ui.Title.GetStringSize(info.Name, fontSize: size).X > 236) size--;
+        names.Add(Kit.Label(info.Name, size, Ui.Text, Ui.Title)).Min(0, Ui.Title.GetHeight(24));
+        string state = V.Rival(owner) is not { } r ? "" : kind == Kind.Foe ? r.Relation == Relation.War ? ", at war with you" : ", war is planned" : r.Relation == Relation.Truce ? $", truce until turn {r.TruceEnds}" : ", at peace with you";
+        names.Add(Kit.Label(Game.OwnerName(owner) + state, 15, color, Ui.Semi));
+        head.Add(Kit.IconButton("close", () => Game.Select(-1), "Close\nEsc", 32)).SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        top.Add(new ColorRect { Color = color }.Min(0, 2).Quiet());
+        // Orders take the place of the text, and both have room for two lines, so that the buttons below stay where they are.
+        var words = top.Add(Kit.Pad(0, 0, 0, 0)).Min(0, 38); words.Add(Plans() ?? Kit.Label(info.Text, 14, Ui.Dim, wrap: true)).Mid();
+        if (region != V.Throne) return;
+        var throne = Kit.Row(8); throne.Add(Kit.Icon("claim", 18, Ui.Warn)); throne.Add(Kit.Label("The Sovereign's seat is claimed from here.", 15, Ui.Warn, Ui.Medium));
+        top.Add(Rich(throne, $"The throne\nTo claim the Sovereign's seat, hold this province and {V.ClaimRegions} in all, with {Balance.ClaimStanding:0} standing and willing Golds. Then keep them for {V.ClaimHold} turns."));
+    }
+
+    void Facts(Kind kind)
+    {
+        var r = Here; var me = V.Me; bool mine = kind == Kind.Mine; int count = V.Mine.Count(); var stats = top.Add(Kit.Row(4));
+        void Stat(string icon, string n, string name, string tip) => stats.Add(Rich(Kit.Stat(icon, n, name), tip)).Grow();
+        Stat("legion", r.Troops?.ToString() ?? "?", r.Troops == 1 ? "legion" : "legions", r.Troops is not int t ? "Legions\nNobody knows how many. Send informants, or hold a province next to it."
+            : $"Legions\nWith its forts, the garrison defends like {Balance.DefensePower(t, r.Forts, Stand(r)) / (mine ? 1 : Balance.TroopQuality(me)):0} of your legions in the open.");
+        Stat("fort", $"{r.Forts}", r.Forts == 1 ? "fort" : "forts", $"Forts\nEach one makes defenders fight 20% better. A province can hold {Balance.MaxWorks}. One falls when the province is taken.");
+        Stat("mine", $"{r.Mines}", r.Mines == 1 ? "mine" : "mines", $"Mines\nEach one digs 1.5 more helium-3 a turn, before bonuses. A province can hold {Balance.MaxWorks}.");
+        Stat("market", $"{r.Markets}", r.Markets == 1 ? "market" : "markets", $"Markets\nEach one earns 2 more credits a turn, before bonuses. A province can hold {Balance.MaxWorks}.");
+
+        var with = mine ? Balance.IncomeOf(V) : IncomeOf(V.Mine.Append(r with { Troops = 0 })); var without = mine ? IncomeOf(V.Mine.Where(x => x.Id != region)) : Balance.IncomeOf(V);
+        double rule = (Balance.GoverningCost(mine ? count : count + 1) - Balance.GoverningCost(mine ? count - 1 : count)) * V.Pace;
+        var income = Kit.Row(14); income.Add(Kit.Label(mine ? "Each turn" : "Would give you", 15, Ui.Dim)).Grow();
+        foreach (var (icon, n) in new[] { ("credits", with.Credits - without.Credits), ("helium", with.Helium - without.Helium), ("influence", with.Influence - without.Influence) })
+        { var x = income.Add(Kit.Row(5)); x.Add(Kit.Icon(icon, 16)); x.Add(Kit.Label($"{n:+0.#;-0.#;0}", 17, n > .04 ? Ui.Text : Ui.Dim, Ui.CondSemi)); }
+        top.Add(Rich(income, (mine ? "Income\nWhat this province adds each turn" : "Income\nWhat this province would add each turn") + ", with your bonuses and the mood of your Colors."
+            + (rule > .04 ? $"\nGoverning {(mine ? "it" : "one more province")} costs {rule:0.#} credits a turn. Every province after the fifth costs more than the one before." : "")));
+
+        if (kind == Kind.Minor) Bar("court", "Favor", r.Favor, Ui.Accent, $"{r.Favor:0}", Ui.Text, "Favor\nHow far you have won this minor House over. At 100 it joins you and brings its garrison. When a rival courts it, you lose 12.");
+        var (word, tone, tip) = kind == Kind.Rebels ? ("In control", Ui.RebelRed.Lightened(.2f), "The rebels rule here. They gather legions slowly, and spread to the provinces next to them.")
+            : r.Rising is double x1 ? ($"{x1:0}%", Heat(x1), x1 >= 65 ? "It can rise up on any turn now." : x1 >= 20 ? "Relief calms it. A crackdown breaks it." : "All is quiet.")
+            : mine && V.RisingPublic ? ("Below 50%", Ui.Dim, "Nobody knows exactly. Informants would.") : ("Unknown", Ui.Dim, "Rebels gather in secret. Informants can find out.");
+        var bar = Bar("rising", "Rising", r.Rising ?? 0, tone, word, tone, $"The Rising\n{tip}\nFrom 20% a crackdown works. Below that it makes rebels of the innocent.\nFrom 65% the province can rise up.", 20, 65);
+        var spy = new Order(OrderKind.Informants) { Region = region }; string? no = Game.Why(spy);
+        if (me.Watched[region] >= V.Turn) bar.Add(Rich(Kit.Icon("informants", 18, Ui.Accent), $"Informants\nThey report from here until turn {me.Watched[region]}."));
+        else if (kind != Kind.Rebels || r.Troops == null) bar.Add(Kit.IconButton("informants", () => Game.Give(spy), $"Send informants\nThey show the Rising and the garrison, here and next door.\nCost: {Kit.CostText(Balance.PriceOf(me, spy))}", 26, no, no == null));
+    }
+    Income IncomeOf(IEnumerable<RegionView> land) => Balance.IncomeOf(V.Me, land.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), V.Pace);
+    /// <summary>Extra strength of the defenders that everybody can see, the same as in Balance.Forecast.</summary>
+    double Stand(RegionView r) => r.Owner == V.Seat ? Balance.LastStand(V.Mine.Count()) * Balance.HomeGround(V.Me.Id) : V.Rival(r.Owner) is { } o ? Balance.LastStand(o.Regions) * Balance.HomeGround(o.Id) : 1;
+    static Color Heat(double rising) => rising >= 65 ? Ui.Bad : rising >= 20 ? Ui.Warn : Ui.Good;
+
+    /// <summary>A named meter with its value in words. Returns the row, for a button at its end.</summary>
+    HBoxContainer Bar(string icon, string name, double value, Color fill, string word, Color tone, string tip, params double[] marks)
+    {
+        var row = Kit.Row(8); row.Add(Kit.Icon(icon, 18)); row.Add(Kit.Label(name, 15, Ui.Dim)).Min(42);
+        // A thin outline, so that an empty meter still looks like one.
+        var track = row.Add(new PanelContainer { MouseFilter = MouseFilterEnum.Pass }).Grow().Mid(); track.AddThemeStyleboxOverride("panel", Ui.Box(Ui.Line, 1, null, 0, 5)); track.Add(new Meter(value, fill, 8, marks)); row.Add(Kit.Label(word, 16, tone, Ui.CondSemi));
+        top.Add(Rich(row, tip)).Min(0, 26); return row;
+    }
+    static RichBox Rich(Control inside, string tip) { var b = new RichBox { TooltipText = tip, MouseFilter = MouseFilterEnum.Pass }; b.Add(inside); return b; }
+
+    // ------------------------------------------------------------ all provinces
+
+    void Overview()
+    {
+        var mine = V.Mine.Select(r => (r.Id, Care: Care(r))).OrderBy(x => x.Care?.Rank ?? 9).ToList(); var urgent = mine.Where(x => x.Care != null).ToList();
+        var title = top.Add(new RowButton(() => { folded = !folded; Rebuild(); }, folded ? "Show your provinces" : "Fold this list", height: 32, bare: true)).Row;
+        title.Add(Kit.Label("Your provinces", 18, Ui.Text, Ui.Semi)); title.Add(Kit.Label($"{mine.Count}", 18, Ui.Dim, Ui.CondSemi)).Grow();
+        if (urgent.Count > 0) { title.Add(Kit.Icon("fear", 16, Ui.Warn)); title.Add(Kit.Label($"{urgent.Count}", 17, Ui.Warn, Ui.CondSemi)); }
+        title.Add(new Chevron { Down = !folded }); if (folded) return;
+
+        if (urgent.Count > 0) Group("Needs attention", "fear", urgent.Select(x => (x.Id, x.Care!.Value.Words, x.Care!.Value.Tone, x.Care!.Value.Foe)));
+        bool act = !V.Over && Checker.Left(V, planned).Command > 0; var targets = V.Regions.Where(r => act && r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && planned.All(o => o.Region != r.Id))
+            .Select(r => (r.Id, Odds: Together(r.Id) ?? 0)).Where(x => x.Odds >= .6).OrderByDescending(x => x.Odds).ThenByDescending(x => Lore.Regions[x.Id].Credits).Take(3).ToList();
+        if (targets.Count > 0) Group("Within reach", "attack", targets.Select(x => (x.Id, $"{x.Odds * 100:0}% to take", Tone(x.Odds), V.Regions[x.Id].Owner)));
+        if (mine.Count > urgent.Count) Group(urgent.Count > 0 ? "All quiet" : "Yours", "check", mine.Where(x => x.Care == null).Select(x => (x.Id, $"{Free(x.Id)} {(Free(x.Id) == 1 ? "legion" : "legions")}", Ui.Dim, V.Seat)));
+
+        void Group(string name, string icon, IEnumerable<(int Id, string Words, Color Tone, int Who)> items)
+        {
+            var col = body.Add(Kit.Col(3)); col.Add(Kit.Heading(name, icon));
+            foreach (var (id, words, tone, who) in items)
+            {
+                var row = col.Add(new RowButton(() => Game.Select(id, true), $"{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? $"{Game.HouseName(who)} could take it with the legions next door." : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes.")}")).Row;
+                row.Add(Kit.Label(Place(id), 15, Ui.Text, Ui.Medium)).Grow(); row.Add(Kit.Label(words, 15, tone, Ui.CondSemi)); if (who != V.Seat) row.Add(OwnerBadge(who, 20));
+            }
+        }
+    }
+    /// <summary>Why a province of the player needs care, worst first, or null when it does not.</summary>
+    (double Rank, string Words, Color Tone, int Foe)? Care(RegionView r)
+    {
+        if (V.Over) return null; int troops = Free(r.Id) + planned.Where(o => o.Region == r.Id && o.Kind is OrderKind.Recruit or OrderKind.March).Sum(o => o.Amount);
+        double guard = Balance.DefensePower(troops, r.Forts, Balance.TroopQuality(V.Me) * Stand(r));
+        var foe = V.Links(r.Id).Select(l => V.Regions[l]).Where(x => V.Rival(x.Owner)?.Relation == Relation.War).GroupBy(x => x.Owner).Select(g => (g.Key, Troops: g.Sum(x => x.Troops ?? 0), Odds: Balance.WinChance(g.Sum(x => x.Troops ?? 0), guard))).OrderByDescending(x => x.Odds).FirstOrDefault();
+        if (r.Rising >= 65) return (0, "May rise up any turn", Ui.Bad, V.Seat);
+        if (foe.Odds >= .5) return (1 - foe.Odds, $"{troops} against {foe.Troops}", Ui.Bad, foe.Key);
+        if (troops < 1) return (2, "No legions", Ui.Warn, V.Seat);
+        return r.Rising >= 40 ? (3, $"Rising at {r.Rising:0}%", Ui.Warn, V.Seat) : null;
+    }
+}
+
+/// <summary>A button that holds a row of icons and labels, and is as large as they need.</summary>
+public partial class RowButton : RichButton
+{
+    public readonly HBoxContainer Row = Kit.Row(8).Quiet(); readonly MarginContainer? pad; readonly int height;
+    public RowButton() { }
+    public RowButton(Action press, string tip, bool lit = false, int height = 30, bool bare = false)
+    {
+        TooltipText = tip; Pressed += press; FocusMode = FocusModeEnum.None; this.height = height;
+        foreach (var s in new[] { "normal", "hover", "pressed", "disabled" })
+            AddThemeStyleboxOverride(s, bare ? new StyleBoxEmpty() : Ui.Box(lit ? new Color(Ui.Accent, .18f) : s switch { "hover" => Ui.Hover, "pressed" => Ui.Faint, "disabled" => new Color(Ui.Raised, .35f), _ => new Color(Ui.Raised, .7f) }, 0, lit || s is "hover" or "pressed" ? Ui.Accent : null, 1, 5));
+        int side = bare ? 0 : 8; pad = this.Add(Kit.Pad(side, 0, side, 0).Quiet()).Fill(); pad.Add(Row); pad.MinimumSizeChanged += Fit;
+    }
+    public override void _Ready() => Fit();
+    void Fit() { if (pad != null) CustomMinimumSize = new(pad.GetCombinedMinimumSize().X, Math.Max(height, pad.GetCombinedMinimumSize().Y)); }
+}
+
+/// <summary>A thin arrow that points right, or down.</summary>
+public partial class Chevron : Control
+{
+    public bool Down;
+    public Chevron() { CustomMinimumSize = new(12, 12); SizeFlagsVertical = SizeFlags.ShrinkCenter; MouseFilter = MouseFilterEnum.Ignore; }
+    public override void _Draw() => DrawPolyline(Down ? [new(2, 4), new(6, 8), new(10, 4)] : [new(4, 2), new(8, 6), new(4, 10)], Ui.Dim, 1.8f, true);
 }
