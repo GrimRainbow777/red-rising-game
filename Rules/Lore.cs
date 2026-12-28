@@ -78,6 +78,8 @@ public static class Lore
     ];
 
     public static int Count(MapSize m) => m switch { MapSize.Mars => 13, MapSize.Luna => 19, MapSize.Core => 31, _ => Regions.Length };
+    /// <summary>The name of a province inside a sentence: the Citadel, not The Citadel.</summary>
+    public static string Named(int region) => Regions[region].Name is var n && n.StartsWith("The ") ? "the" + n[3..] : n;
     public static string NameOf(MapSize m) => m switch { MapSize.Mars => "Mars", MapSize.Luna => "Mars and Luna", MapSize.Core => "The Core", _ => "The Solar System" };
     public static int MaxHouses(MapSize m) => m switch { MapSize.Mars => 4, MapSize.Luna => 4, MapSize.Core => 5, _ => 6 };
     /// <summary>The province a House must hold to claim the Sovereign's seat.</summary>

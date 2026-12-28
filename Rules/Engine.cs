@@ -76,7 +76,7 @@ public sealed class Engine
 
     public PlayerView View(int seat) => PlayerView.For(S, seat);
     static string NameOf(House h) => "House " + Lore.Of(h.Id).Name;
-    string Place(int r) => Lore.Regions[r].Name;
+    static string Place(int r) => Lore.Named(r);
     IEnumerable<Region> Held(House h) => S.Regions.Where(r => r.Owner == h.Seat);
     IEnumerable<House> Alive => S.Houses.Where(h => h.Alive);
     void Tell(House h, NewsKind k, string text, int region = -1) => h.News.Add(new News(S.Turn, k, text, region));
@@ -221,7 +221,7 @@ public sealed class Engine
             case OrderKind.Relief: S.Regions[o.Region].Rising = Math.Max(0, S.Regions[o.Region].Rising - 12); red.AddLoyalty(4); break;
             case OrderKind.Court:
                 if (S.Regions[o.Region].Owner == Region.Minor) Court(h, S.Regions[o.Region]);
-                else Refund(h, o, $"{Place(o.Region)} knelt to someone else before your envoys arrived.");
+                else Refund(h, o, $"{Lore.Regions[o.Region].Name} knelt to someone else before your envoys arrived.");
                 break;
             case OrderKind.Parley:
             {
@@ -470,7 +470,7 @@ public sealed class Engine
         if (rebels > guards)
         {
             r.Owner = Region.Rebels; r.Troops = Math.Max(3, (int)(force * .7)); r.Rising = 100; Array.Clear(r.Favor);
-            Show(HappeningKind.Uprising, NewsKind.Rising, $"{Place(r.Id)} rises. The garrison is overrun and the mines fly a rebel banner.", r.Id, attacker: Region.Rebels, defender: h?.Seat ?? Region.Minor);
+            Show(HappeningKind.Uprising, NewsKind.Rising, $"{Lore.Regions[r.Id].Name} rises. The garrison is overrun and the mines fly a rebel banner.", r.Id, attacker: Region.Rebels, defender: h?.Seat ?? Region.Minor);
             if (h != null) { Shame(h, 7); FearBreaks(h, 12); }
         }
         else

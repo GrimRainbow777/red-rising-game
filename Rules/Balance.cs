@@ -225,7 +225,7 @@ public static class Checker
 
     public static string? ClaimProblem(PlayerView v)
     {
-        if (!v.IsMine(v.Throne)) return $"You must hold {Lore.Regions[v.Throne].Name}.";
+        if (!v.IsMine(v.Throne)) return $"You must hold {Lore.Named(v.Throne)}.";
         int n = v.Mine.Count();
         if (n < v.ClaimRegions) return $"You need {v.ClaimRegions} provinces and hold {n}.";
         if (v.Me.Standing < Balance.ClaimStanding) return $"You need {Balance.ClaimStanding:0} standing.";
