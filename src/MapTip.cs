@@ -45,8 +45,13 @@ public partial class MapTip : PanelContainer
 public partial class MapBanner : VBoxContainer
 {
     /// <summary>How much of the free part it takes.</summary>
-    public const int High = 74; Tween? fade; Rect2 room; readonly PanelContainer plate; readonly Label hint; Control? words;
-    public MapBanner() { Visible = false; AddThemeConstantOverride("separation", 3); plate = this.Add(new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter }); hint = this.Add(Kit.Label("Click to skip", 15, Ui.Text, Ui.Cond)); hint.HorizontalAlignment = HorizontalAlignment.Center; hint.AddThemeConstantOverride("outline_size", 6); hint.AddThemeColorOverride("font_outline_color", new Color(.012f, .020f, .043f, .85f)); }
+    public const int High = 88; Tween? fade; Rect2 room; readonly PanelContainer plate, hint; Control? words;
+    public MapBanner()
+    {
+        Visible = false; AddThemeConstantOverride("separation", 4); plate = this.Add(new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter }); hint = this.Add(new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter }); hint.Add(Kit.Label("Click to skip", 15, Ui.Dim, Ui.Cond));
+        var s = Dark(Ui.Faint, 12); s.ContentMarginLeft = s.ContentMarginRight = 11; s.ContentMarginTop = s.ContentMarginBottom = 1; hint.AddThemeStyleboxOverride("panel", s);
+    }
+    static StyleBoxFlat Dark(Color edge, int round) { var s = Kit.Glass(0); s.BgColor = new(.030f, .044f, .078f, .94f); s.BorderColor = edge; s.SetCornerRadiusAll(round); return s; }
 
     public void Show(Happening h, MapStage map)
     {
@@ -57,7 +62,7 @@ public partial class MapBanner : VBoxContainer
             HappeningKind.Claimed => ([h.Attacker], "claim"), HappeningKind.Duel => ([h.Attacker, h.Defender], "duel"), HappeningKind.Betrayal => (h.Attacker < 0 ? [h.Defender] : [h.Defender, h.Attacker], "blade"), HappeningKind.WarDeclared => ([h.Attacker, h.Defender], "war"),
             HappeningKind.Truce => ([h.Attacker, h.Defender], "parley"), HappeningKind.WorldTaken => ([h.Attacker], "world"), _ => ([h.Defender], "fear"),
         };
-        var row = Begin(map.OwnerColor(sides[0])); row.Add(Side(map, sides[0])); row.Add(Kit.Icon(icon, 26, Ui.Text)); if (sides.Length > 1) row.Add(Side(map, sides[1]));
+        var row = Begin(map.OwnerColor(sides[0])); row.Add(Side(map, sides[0])); row.Add(Kit.Picture(MapArt.Smooth(Ui.Icon(icon)), 26, Ui.Text)); if (sides.Length > 1) row.Add(Side(map, sides[1]));
         // The first sentence is the news. Whatever follows explains it.
         int cut = h.Text.IndexOf(". ", StringComparison.Ordinal); Say(row, cut < 0 ? h.Text : h.Text[..(cut + 1)], cut < 0 ? "" : h.Text[(cut + 2)..]); hint.Visible = true; Come();
     }
@@ -67,7 +72,7 @@ public partial class MapBanner : VBoxContainer
 
     HBoxContainer Begin(Color edge)
     {
-        plate.Clear(); words = null; var s = Kit.Glass(0); s.BgColor = new(.030f, .044f, .078f, .94f); s.BorderColor = edge.Lerp(new Color("03050b"), .35f); s.SetCornerRadiusAll(28); s.ContentMarginLeft = 9; s.ContentMarginRight = 24; s.ContentMarginTop = s.ContentMarginBottom = 7; plate.AddThemeStyleboxOverride("panel", s); return plate.Add(Kit.Row(10));
+        plate.Clear(); words = null; var s = Dark(edge.Lerp(new Color("03050b"), .35f), 28); s.ContentMarginLeft = 9; s.ContentMarginRight = 24; s.ContentMarginTop = s.ContentMarginBottom = 7; plate.AddThemeStyleboxOverride("panel", s); return plate.Add(Kit.Row(10));
     }
     static Control Side(MapStage map, int side) => side switch { Region.Minor => Kit.Badge("minor", Ui.Neutral, 40), Region.Rebels => Kit.Badge("rising", Ui.RebelRed, 40), _ => Kit.Badge(side == map.View!.Seat ? map.View.Me.Id : map.View.Rival(side)!.Id, 40) };
     void Say(HBoxContainer row, string main, string more) { row.Add(Kit.Gap(40)); var col = row.Add(Kit.Col(-3)).Mid(); words = col; col.Add(Kit.Label(main, 18, Ui.Text, Ui.Semi)); if (more != "") col.Add(Kit.Label(more, 15, Ui.Dim)); }

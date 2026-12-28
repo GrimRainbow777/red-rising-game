@@ -162,7 +162,9 @@ public partial class MapStage
 
     void DrawAct(Layer l)
     {
-        if (act == null || !arrived || !act.Placed || leg != null) return; var h = act.What; float t = actTime; if (!Target(h.Region, out var at, out float size, out var x, out var y)) return; var mine = SideColor(h.Attacker); var theirs = SideColor(h.Defender);
+        if (act == null || !arrived || !act.Placed || leg != null) return; var h = act.What; float t = actTime; var mine = SideColor(h.Attacker); var theirs = SideColor(h.Defender);
+        if (h.Kind == HappeningKind.WorldTaken) { float R = lens.Focal * MapGeo.LimbScale; for (int i = 0; i < 3; i++) Put(l, i == 0 ? Fx.Wave : Fx.Ring, lens.Centre, R * (i == 0 ? 1.1f : 1.75f), i == 0 ? mine.Darkened(.45f) : mine, Part(t, i * .2f, .95f - .1f * i)); return; }
+        if (!Target(h.Region, out var at, out float size, out var x, out var y)) return;
         switch (h.Kind)
         {
             case HappeningKind.Battle:
@@ -173,8 +175,7 @@ public partial class MapStage
             case HappeningKind.Uprising:
                 Put(l, Fx.Pulse, at, x * size * 1.15f, y * size * 1.15f, Ui.RebelRed, Part(t, 0, 1.2f)); if (h.Success) Put(l, Fx.Sparks, at, size * .8f, Ui.RebelRed, Part(t, .40f, .7f), 3); else Put(l, Fx.Shield, at, x * size * .7f, y * size * .7f, theirs, Part(t, .45f, .7f)); Shade(l, at, t); break;
             case HappeningKind.Joined: for (int i = 0; i < 2; i++) Put(l, Fx.Wave, at, x * size * 1.15f, y * size * 1.15f, mine, Part(t, i * .24f, .84f)); break;
-            case HappeningKind.Claimed: if (h.Success) Put(l, Fx.Rays, at - new Vector2(0, 66), size * 1.5f, mine.Lerp(Crown, .5f), Part(t, 0, 1.35f), 2); else Put(l, Fx.Ring, at, x * size, y * size, Ui.Dim, Part(t, .45f, .6f)); Shade(l, at, t); break;
-            case HappeningKind.WorldTaken: { float R = lens.Focal * MapGeo.LimbScale; for (int i = 0; i < 2; i++) Put(l, Fx.Ring, lens.Centre, R * 1.75f, mine, Part(t, i * .22f, .95f)); break; }
+            case HappeningKind.Claimed: if (h.Success) Put(l, Fx.Rays, at - new Vector2(0, 66), size * 1.5f, mine.Lerp(Crown, .15f), Part(t, 0, 1.35f), 2); else Put(l, Fx.Ring, at, x * size, y * size, Ui.Dim, Part(t, .45f, .6f)); Shade(l, at, t); break;
         }
     }
     void Shade(Layer l, Vector2 at, float t) => Put(l, Fx.Shade, at - new Vector2(0, 66), 78, Colors.Black, Math.Min(Part(t, 0, .15f), Part(act!.Length - t, 0, .25f)));

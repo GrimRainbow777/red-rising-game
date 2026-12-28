@@ -33,7 +33,7 @@ void fragment() {
 		// 3: rays that turn slowly behind a crown.
 		float b = a * TAU, beam = pow(0.5 + 0.5 * cos(b * 9.0 + t * 1.6 + seed), 4.0) * 0.7 + pow(0.5 + 0.5 * cos(b * 14.0 - t * 2.2), 6.0) * 0.6 + 0.12;
 		float grown = smoothstep(0.0, 0.3, t) * smoothstep(0.0, 0.3, left), far = r / max(smoothstep(0.0, 0.4, t), 0.01);
-		light = (mix(tint, vec3(1.0, 0.95, 0.8), 0.35) * beam * exp(-far * 2.3) + tint * exp(-far * 5.0) * 0.8) * grown * 1.5 * end;
+		light = (mix(tint, vec3(1.0, 0.95, 0.8), 0.20) * beam * exp(-far * 2.3) + tint * exp(-far * 5.0) * 0.8) * grown * 1.5 * end;
 	} else if (kind < 4.5) {
 		// 4: the pulse of an uprising, like a heart: two beats, and a glow that stays a while.
 		float sum = exp(-r * 5.0) * smoothstep(0.0, 0.1, t) * smoothstep(0.0, 0.5, left) * 0.9;

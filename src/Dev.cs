@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>
 /// Drives the game from a text file, one command per line, for tests and screenshots. Not part of release builds.
 /// menu | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
-/// window circle|rivals|reforms|news | dialog help|pause|end|decide KEY | orders (computer fills in your orders) | replay [KIND [REGION]] (plays a made-up turn back: one happening of every kind, or a single one) | reveal | endturn | close
+/// window circle|rivals|reforms|news | dialog help|pause|end|decide KEY | orders (computer fills in your orders) | replay [KIND [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | reveal | endturn | close
 /// still (hide the slow 3D map and show /tmp/still.png instead) | fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | stats LABEL (prints the draw calls) | size W H | click X Y | move X Y | key NAME | wait FRAMES | settle | pick (checks that every province can be clicked) | shot PATH.png | quit
 /// </summary>
 public partial class Dev : Node
@@ -31,7 +31,7 @@ public partial class Dev : Node
         var v = G!.V; int me = v.Seat, foe = v.Rivals.First(r => r.Alive).Seat; int Of(int seat, bool moon = false) => v.Regions.FirstOrDefault(r => r.Owner == seat && Lore.Regions[r.Id].Satellite == moon)?.Id ?? v.Throne; string Name(int seat) => seat switch { Region.Minor => "a minor House", Region.Rebels => "the Rising", _ => G.HouseName(seat) };
         Happening Make(HappeningKind k, int region)
         {
-            int owner = v.Regions[region].Owner, other = owner == me ? foe : me, from = v.Links(region).OrderBy(l => Lore.Crosses(l, region)).First(); string at = Lore.Regions[region].Name; bool won = owner >= 0, held = owner == Region.Rebels;
+            int owner = v.Regions[region].Owner, other = owner == me ? foe : me, from = a.Length > 3 ? int.Parse(a[3]) : v.Links(region).OrderBy(l => Lore.Crosses(l, region)).First(); string at = Lore.Regions[region].Name; bool won = owner >= 0, held = owner == Region.Rebels;
             return k switch
             {
                 HappeningKind.Battle => new(v.Turn, k, region, from, won ? owner : me, won ? other : owner, won, $"Battle at {at}: {Name(won ? owner : me)} attacks from {Lore.Regions[from].Name} and {(won ? "takes it from" : "is thrown back by")} {Name(won ? other : owner)}."),
