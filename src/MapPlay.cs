@@ -106,7 +106,7 @@ public partial class MapStage
             travel += dt; if (travel > 5) { NextAct(); return; }   // whatever keeps the camera, the player must not wait for it
             if (leg != null || act.Placed && Current != act.World || travel < (act.Placed ? Travel : .15f) || act.Placed && surface && ids == null && travel < 3) return;
             arrived = true; if (act.What.Kind == HappeningKind.IronRain) Arm(act.What);
-            if (act.Placed && surface && !Lore.Regions[act.What.Region].Satellite && act.What.Kind != HappeningKind.WorldTaken) toZoom = Flat ? 1.5f : act.What.Kind == HappeningKind.IronRain ? 1.34f : 1.2f; else if (act.Placed) toZoom = 1;
+            if (act.Placed) toZoom = Flat || !surface || Lore.Regions[act.What.Region].Satellite || act.What.Kind == HappeningKind.WorldTaken ? 1 : act.What.Kind == HappeningKind.IronRain ? 1.34f : 1.2f;
         }
         actTime += dt; if (!turned && actTime >= act.Turn) Change(); Burn(dt); if (actTime >= act.Length) NextAct();
     }

@@ -344,8 +344,20 @@ public partial class MapStage
 
     // ------------------------------------------------------------ orders
 
-    readonly record struct Tag(Vector2 At, string Icon, string Text, bool Attack, float Vis);
+    /// <summary>A small plate on an arrow: how many legions march, or where they come from.</summary>
+    readonly record struct Tag(Vector2 At, string Icon, string Text, bool Attack, float Vis) { public Rect2 Box { get { float w = Width(Ui.CondBold, Text, 18) + (Icon == "" ? 20 : 44); return new(At.X - w / 2, At.Y - 13, w, 26); } } }
     readonly List<Tag> notes = [];
+    /// <summary>How much a box would hide or be hidden, in square pixels.</summary>
+    float Crowd(Rect2 box)
+    {
+        float sum = (box.Area - box.Intersection(room).Area) * 3; foreach (var n in notes) sum += n.Box.Intersection(box).Area; if (Current == null) foreach (var n in names) sum += n.Box.Intersection(box).Area; else foreach (var t in taken) sum += t.Intersection(box).Area; return sum;
+    }
+    /// <summary>Puts the plate of an arrow where it hides the least, as close to the middle of its way as possible.</summary>
+    void Mid(int n, string icon, string text, bool attack)
+    {
+        Tag best = default; float least = 1e9f; for (int i = 0; i < 9; i++) { int k = Math.Clamp((int)((.5f + (i + 1) / 2 * (i % 2 == 0 ? .075f : -.075f)) * n), 0, n - 1); var t = new Tag(way[k], icon, text, attack, fade[k]); float cost = Crowd(t.Box) + i * 12; if (cost < least) { least = cost; best = t; } }
+        notes.Add(best);
+    }
 
     void DrawArrows(Layer l)
     {
@@ -356,21 +368,22 @@ public partial class MapStage
             bool attack = !View.IsMine(o.Region), rain = o.Kind == OrderKind.IronRain; World wa = Lore.Regions[o.From].World, wb = Lore.Regions[o.Region].World; var tint = new Color(attack ? .25f : 0, 0, 0, 1); string icon = rain ? "rain" : attack ? "attack" : "march";
             if (Current == null)
             {
-                if (wa == wb) continue; int k = Lane(wa, wb); if (k == 0) continue; l.Ribbon(way.AsSpan(0, k), fade.AsSpan(0, k), 14, tint, Line.Arrow); notes.Add(new(way[k / 2], icon, Number(o.Amount), attack, 1)); continue;
+                if (wa == wb) continue; int k = Lane(wa, wb); if (k == 0) continue; l.Ribbon(way.AsSpan(0, k), fade.AsSpan(0, k), 14, tint, Line.Arrow); Mid(k, icon, Number(o.Amount), attack); continue;
             }
             if (rain && wb == Current) { Rain(l, o); continue; }
             if (wa == Current && wb == Current)
             {
-                int n = Path(o.From, o.Region, .15f, .16f); Curve(n); n = Trim(way, fade, n, gapA - 3, gapB + 1); if (n == 0) continue; Ribbon(l, n, 14, tint, Line.Arrow); notes.Add(new(way[n / 2], icon, Number(o.Amount), attack, fade[n / 2]));
+                int n = Path(o.From, o.Region, .15f, .16f); Curve(n); n = Trim(way, fade, n, gapA - 3, gapB + 1); if (n == 0) continue; Ribbon(l, n, 14, tint, Line.Arrow); Mid(n, icon, Number(o.Amount), attack);
             }
             else if (wa == Current || wb == Current)
             {
                 // The other end is on another world, so the arrow comes from outside the picture or leaves it.
-                bool leaving = wa == Current; var m = MarkOf(leaving ? o.From : o.Region); if (m == null) continue; var outer = Outside(m);
-                Vector2 a = leaving ? m.At : outer, b = leaving ? outer : m.At, d = b - a; var side = new Vector2(d.Y, -d.X) * .12f; if (side.Y > 0) side = -side;
+                bool leaving = wa == Current; var m = MarkOf(leaving ? o.From : o.Region); if (m == null) continue; var at = m.At; float gap = 23;
+                foreach (var s in sats) if (s.Region == m.Region) { at = m.Spot; gap = s.Unit * s.Extent * (s.Works != null ? 1.03f : 1.22f) + 5; }
+                string where = Number(o.Amount) + (leaving ? " to " : " from ") + Lore.Regions[leaving ? o.Region : o.From].Name; var outer = Outside(at, gap, new(default, icon, where, attack, m.Vis)); Vector2 a = leaving ? at : outer, b = leaving ? outer : at, d = b - a; var side = new Vector2(d.Y, -d.X) * .08f; if (side.Y > 0) side = -side;
                 for (int i = 0; i < 24; i++) { float t = i / 23f; way[i] = a.Lerp(b, t) + side * (4 * t * (1 - t)); fade[i] = m.Vis; }
-                int n = Trim(way, fade, 24, leaving ? 21 : 2, leaving ? 2 : 25); if (n > 0) l.Ribbon(way.AsSpan(0, n), fade.AsSpan(0, n), 14, tint, Line.Arrow);
-                notes.Add(new(way[n / 2], icon, Number(o.Amount), attack, m.Vis)); notes.Add(new(outer + new Vector2(0, (outer.Y < m.At.Y ? -1 : 1) * 17), "", (leaving ? "to " : "from ") + Lore.Regions[leaving ? o.Region : o.From].Name, attack, m.Vis));
+                float end = Reach(new Tag(outer, icon, where, attack, 1).Box, d.Normalized()) + 2; int n = Trim(way, fade, 24, leaving ? gap : end, leaving ? end : gap); if (n > 0) l.Ribbon(way.AsSpan(0, n), fade.AsSpan(0, n), 14, tint, Line.Arrow);
+                notes.Add(new(outer, icon, where, attack, m.Vis));
             }
         }
     }
@@ -381,17 +394,16 @@ public partial class MapStage
         OrderKind.Recruit => "recruit", OrderKind.Informants => "informants", OrderKind.Crackdown => "crackdown", OrderKind.Relief => "relief", OrderKind.Court => "court", OrderKind.Parley => "parley", _ => null,
     };
     IEnumerable<Order> Plans(int region) => showcase || View == null ? [] : Orders.Where(o => PlanIcon(o) != null && (o.Kind == OrderKind.PressClaim ? View.Throne : o.Region) == region);
-    /// <summary>A free spot near a marker where an arrow to another world can end: away from the planet if possible, inside the free part of the screen, and not on top of anything.</summary>
-    Vector2 Outside(Mark m)
+    /// <summary>How far it is from the middle of a box to its edge in a direction.</summary>
+    static float Reach(Rect2 box, Vector2 d) => Math.Min(box.Size.X / 2 / Math.Max(Math.Abs(d.X), .001f), box.Size.Y / 2 / Math.Max(Math.Abs(d.Y), .001f));
+    /// <summary>A free spot around a marker or station where an arrow to another world can end: away from the planet if possible, inside the free part of the screen, and not on top of anything.</summary>
+    Vector2 Outside(Vector2 from, float gap, Tag tag)
     {
-        var away = m.At - lens.Centre; away = away.Length() < 40 ? new(.8f, -.6f) : away.Normalized(); var best = m.At + away * 120; float least = 1e9f;
-        for (int i = 0; i < 24; i++) for (int far = 118; far <= 160; far += 42)
+        var away = from - lens.Centre; away = away.Length() < 40 ? new(.8f, -.6f) : away.Normalized(); var best = from + away * (gap + 100); float least = 1e9f;
+        for (int i = 0; i < 32; i++) for (int far = 66; far <= 126; far += 30)
         {
-            var d = Vector2.FromAngle(i * MathF.Tau / 24); var p = m.At + new Vector2(d.X * far * 1.15f, d.Y * far); var box = new Rect2(p - new Vector2(80, 26), new Vector2(160, 52)); float cost = (1 - d.Dot(away)) * 40 + (far - 118) * .1f;
-            var over = box.Intersection(room); cost += (1 - over.Area / box.Area) * 900; var mid = (p + m.At) / 2;
-            foreach (var s in sats) { float r = s.Unit * s.Extent; cost += Math.Max(0, r + 30 - s.At.DistanceTo(p)) * 5 + Math.Max(0, r + 4 - s.At.DistanceTo(mid)) * 5; }
-            foreach (var k in marks) if (k.Vis > .3f) { var body = new Rect2(k.At - new Vector2(k.Half + 4, 26), new Vector2(k.Half * 2 + 8, k.Low + (k.Fixed ? 56 : 30))); if (k != m) cost += body.Intersection(box).Area * .12f; if (body.HasPoint(mid)) cost += 160; if (k == m) cost += body.Intersection(box).Area * .12f; }
-            if (m.Fixed && (m.Region == Dockyards ? d.X > .3f : d.Y > .3f)) cost += 300;   // its links to other worlds are there
+            var d = Vector2.FromAngle(i * MathF.Tau / 32); var p = from + d * (gap + far + Reach(tag.Box, d)); float cost = (1 - d.Dot(away)) * 260 + (far - 66) * 4 + Crowd((tag with { At = p }).Box.Grow(4));
+            for (float t = .35f; t < 1; t += .2f) cost += Crowd(new Rect2(from + d * (gap + far * t) - new Vector2(11, 11), new Vector2(22, 22))) * .6f; foreach (var s in sats) cost += Math.Max(0, s.Unit * s.Extent + 40 - s.At.DistanceTo(p)) * 30;
             if (cost < least) { least = cost; best = p; }
         }
         return best;
@@ -408,7 +420,9 @@ public partial class MapStage
             for (int i = 0; i < n; i++) { float t = i / (n - 1f); way[i] = start.Lerp(end, t) + new Vector2(34 * t * (1 - t), 0); fade[i] = m.Vis * (s == 2 ? 1 : .72f); }
             l.Ribbon(way.AsSpan(0, n), fade.AsSpan(0, n), 14, new Color(.5f, 0, 0, 1), Line.Arrow);
         }
-        notes.Add(new(hit + new Vector2(-50, -150), "rain", Number(o.Amount), true, m.Vis));
+        // Its number stands beside the streaks, or beside the marker when there is no room above it.
+        Tag best = default; float least = 1e9f; foreach (var off in stackalloc Vector2[] { new(-50, -150), new(-44, -100), new(74, -70), new(-88, -58), new(94, -4), new(-94, -4) }) { var t = new Tag(hit + off, "rain", Number(o.Amount), true, m.Vis); float cost = Crowd(t.Box); if (cost < least) { least = cost; best = t; } }
+        notes.Add(best);
     }
 
     // ------------------------------------------------------------ markers
@@ -428,8 +442,8 @@ public partial class MapStage
     }
     static void Note(Layer l, Tag n)
     {
-        if (n.Vis < .1f) return; var c = n.Attack ? Strike : Calm; float text = Width(Ui.CondBold, n.Text, 18), w = text + (n.Icon == "" ? 20 : 44); l.Plate(new Rect2(n.At.X - w / 2, n.At.Y - 13, w, 26), c.Lerp(Night, .2f), n.Vis);
-        if (n.Icon != "") l.Stamp(n.Icon, n.At + new Vector2(-w / 2 + 18, 0), 8.5f, c.Alpha(n.Vis)); l.Write(Ui.CondBold, n.At + new Vector2(w / 2 - text - 10, 6.5f), n.Text, 18, c.Lerp(Colors.White, .5f).Alpha(n.Vis));
+        if (n.Vis < .1f) return; var c = n.Attack ? Strike : Calm; var box = n.Box; float text = Width(Ui.CondBold, n.Text, 18); l.Plate(box, c.Lerp(Night, .2f), n.Vis);
+        if (n.Icon != "") l.Stamp(n.Icon, new(box.Position.X + 18, n.At.Y), 8.5f, c.Alpha(n.Vis)); l.Write(Ui.CondBold, new(box.End.X - text - 10, n.At.Y + 6.5f), n.Text, 18, c.Lerp(Colors.White, .5f).Alpha(n.Vis));
     }
 
     void Token(Layer l, Mark m, RegionView? v)
@@ -440,7 +454,7 @@ public partial class MapStage
         // The garrison: its plate starts under the disc. Nobody counts legions while the battle for them is still being shown.
         if (v != null && !was.ContainsKey(m.Region))
         {
-            string n = v.Troops is { } t ? Number(t) : "?"; float w = Width(Ui.CondBold, n, 20); l.Plate(new Rect2(P(-2, -12.5f), new Vector2(35 + w, 25) * s), c.Lerp(Night, .35f), a); l.Write(Ui.CondBold, P(22.5f, 7), n, 20, (v.Troops == null ? Ui.Dim : Colors.White).Alpha(a), s);
+            string n = v.Troops is { } t ? Number(t) : "?"; float w = Width(Ui.CondBold, n, 20), on = sel || targets[m.Region] > 0 ? 4.5f : 0; l.Plate(new Rect2(P(-2, -12.5f), new Vector2(35 + on + w, 25) * s), c.Lerp(Night, .35f), a); l.Write(Ui.CondBold, P(22.5f + on, 7), n, 20, (v.Troops == null ? Ui.Dim : Colors.White).Alpha(a), s);
         }
         if (sel) { l.Stamp("disc", m.At, 23 * s, Night.Alpha(.7f * a)); l.Stamp("disc", m.At, 21.5f * s, Chosen.Alpha(a)); }
         else if (targets[m.Region] > 0) { l.Stamp("disc", m.At, 23 * s, Night.Alpha(.6f * a)); l.Stamp("dashes", m.At, 23 * s, (targets[m.Region] > 1.5f ? Strike : Calm).Alpha(.95f * a)); }

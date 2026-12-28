@@ -107,7 +107,7 @@ void fragment() {
 	// Land keeps its own look under a light tint. The color gathers in a band along the edge of the realm, on land and on water.
 	float band = exp(-max(deep - 0.1, 0.0) * 0.55);
 	vec3 paint = own.rgb * (0.10 + 1.05 * pow(luma(ground) + 0.001, 0.62));
-	vec3 terrain = mix(ground, paint, wash * (mix(0.24, 0.30, land) + mix(0.44, 0.48, land) * band));
+	vec3 terrain = mix(ground, paint, wash * (mix(0.21, 0.23, land) + mix(0.44, 0.48, land) * band));
 	vec3 col = terrain * light;
 	// The band glows a little by itself, so that ownership can be read on the night side as well.
 	col += own.rgb * wash * (band * 0.13 + 0.012) * mix(1.0, 0.45, day);
@@ -133,7 +133,8 @@ void fragment() {
 	col = mix(col, own.rgb * (0.62 + 0.30 * day), stripe * wash * outer * 0.92);
 	col *= 1.0 - seam * mix(0.32, mix(0.50, 0.86, own.a), outer) * on;
 	col += (terrain * 0.30 + mix(vec3(0.030), own.rgb * 0.07, own.a)) * hot * on * (0.5 + 0.5 * day);
-	col += mark * hot * on * 0.55 * smoothstep(px * 0.5, px * 1.2, edge) * (1.0 - smoothstep(px * 2.0, px * 3.0, edge));
+	float pen = min(px, 0.6);   // the distance is only known up to 3 degrees, so on a very small map the outlines get thinner
+	col += mark * hot * on * 0.55 * smoothstep(pen * 0.5, pen * 1.2, edge) * (1.0 - smoothstep(pen * 2.0, pen * 3.0, edge));
 	if (near > 0.0) {
 		// Quiet slanted strokes along the border of land that can be reached.
 		float slant = abs(fract((uv.x * 360.0 * sin(uv.y * PI) + uv.y * 180.0) * 0.55) - 0.5) * 2.0, soft = fwidth(uv.y) * 180.0 * 1.3;
@@ -142,7 +143,7 @@ void fragment() {
 	}
 	if (id == selected && selected_on > 0.0) {
 		float beat = 0.5 + 0.5 * sin(TIME * 2.6);
-		float rim = smoothstep(px * 0.4, px * 1.1, edge) * (1.0 - smoothstep(px * 3.4, px * 4.4, edge));
+		float rim = smoothstep(pen * 0.4, pen * 1.1, edge) * (1.0 - smoothstep(pen * 3.4, pen * 4.4, edge));
 		col += (mark * exp(-edge * 1.5) * (0.12 + 0.20 * beat) + terrain * 0.14) * selected_on * on;
 		col = mix(col, mark * 1.35, rim * selected_on * on);
 	}
