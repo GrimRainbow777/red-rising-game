@@ -9,14 +9,14 @@ namespace RedRising;
 public partial class HudColors : GamePanel
 {
     static readonly Color Love = new("6fd0a4"), Dread = new("c56f94");
-    Caste? open; bool opening; int fresh; ScrollContainer scroll = null!; VBoxContainer list = null!;
+    Caste? open; bool opening; int fresh, seat = -1; ScrollContainer scroll = null!; VBoxContainer list = null!;
 
     /// <summary>Opens the row of a Color, for buttons elsewhere.</summary>
     public void Show(Caste c) { open = c; opening = true; Refresh(); }
 
     public override void Refresh()
     {
-        var was = IsInstanceValid(scroll) ? (scroll.CustomMinimumSize.Y, scroll.ScrollVertical) : (0, 0); this.Clear(); var v = Game.V; AddThemeStyleboxOverride("panel", Kit.Glass(8)); fresh = 2;
+        var was = IsInstanceValid(scroll) ? (scroll.CustomMinimumSize.Y, scroll.ScrollVertical) : (0, 0); this.Clear(); var v = Game.V; AddThemeStyleboxOverride("panel", Kit.Glass(8)); fresh = 2; if (seat != v.Seat) { seat = v.Seat; open = null; }
         scroll = this.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Min(0, was.Item1); list = scroll.Add(Kit.Col(2)).Grow(); var (then, _) = Hud.Ahead(v, Game.Orders);
         var head = list.Add(Kit.Pad(8, 2, 8, 4)).Add(Kit.Row(8)); head.Add(new RichBox().Tip("The Colors\nEveryone is born into a Color, and each one carries a part of your House.\nA Color works for you while it is loyal, afraid, or enough of both.")).Grow().Add(Kit.Label("The Colors", 16, Ui.Accent, Ui.Semi));
         if (v.RisingPublic) { var r = head.Add(new RichBox()).Mid().Tip(Rebels()); var box = r.Add(Kit.Row(5)); box.Add(Kit.Icon("rising", 16, Hud.Rebel)); box.Add(Kit.Label($"{v.RebelRegions} of {v.RebelLimit}", 16, Hud.Rebel, Ui.CondSemi)); }
@@ -26,8 +26,8 @@ public partial class HudColors : GamePanel
     /// <summary>The panel is as high as its rows. When many orders lie below it there is less room, and it scrolls.</summary>
     public override void _Process(double delta)
     {
-        // Wrapped texts know their height only after one layout.
-        if (fresh > 0) { fresh--; return; }
+        // Before the first turn of a shared match there is nothing here yet. After that, wrapped texts know their height only after one layout.
+        if (list == null || fresh-- > 0) return; fresh = 0;
         float want = Math.Min(list.GetCombinedMinimumSize().Y, Game.Get<HudOrders>().Position.Y - Position.Y - GameScreen.Edge - 16); if (Math.Abs(scroll.CustomMinimumSize.Y - want) > .5f) scroll.CustomMinimumSize = new(0, want);
     }
     string Rebels() => $"The Rising holds {Count(Game.V.RebelRegions)}\nRebels gather in secret where Reds are treated badly. If they hold {Game.V.RebelLimit} provinces, every House loses.";

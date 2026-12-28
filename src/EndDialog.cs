@@ -65,7 +65,7 @@ public static class EndDialog
 
     static void Story(VBoxContainer c, GameScreen g)
     {
-        var v = g.V; bool told = g.History.Count > 3; c.Add(Kit.Label(told ? "Provinces, turn by turn" : "How the provinces ended", 15, Ui.Dim, Ui.Cond));
+        var v = g.V; bool told = v.History.Count > 3; c.Add(Kit.Label(told ? "Provinces, turn by turn" : "How the provinces ended", 15, Ui.Dim, Ui.Cond));
         if (told) c.Add(new Course(g)).Grow(true, true).Min(0, 220);
         // Without a history, as after loading a save, show who held what at the end.
         var parts = Enumerable.Range(0, v.Rivals.Count + 1).Select(s => (Name: g.HouseName(s), Tint: Ui.Of(g.HouseOf(s)), N: v.Regions.Count(r => r.Owner == s))).OrderByDescending(p => p.N)
@@ -89,7 +89,7 @@ public partial class Course : Control
     public Course() { }
     public Course(GameScreen g) { game = g; MouseFilter = MouseFilterEnum.Stop; TextureFilter = TextureFilterEnum.LinearWithMipmaps; MouseExited += () => { at = -1; QueueRedraw(); }; }
 
-    List<(int Turn, int[] Held)> Past => game!.History;
+    IReadOnlyList<Census> Past => game!.V.History;
     (string Name, Color Tint, Texture2D Icon) Who(int s) => s < Past[0].Held.Length - 1 ? (game!.HouseName(s), Ui.Of(game.HouseOf(s)), Ui.Sigil(game.HouseOf(s))) : ("The Rising", Ui.RebelRed.Lightened(.15f), Ui.Icon("rising"));
     float X(int i) => Left + (Size.X - Left - Right) * i / (Past.Count - 1);
 

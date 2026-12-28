@@ -9,7 +9,9 @@ namespace RedRising;
 /// menu | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
 /// window circle|rivals|reforms|news | dialog help|reference|pause|end|handover|decide KEY.. | load SAVE | print (turn and orders) | orders (computer fills in your orders) | endturn | close
 /// replay [KIND [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
-/// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
+/// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft (first line only: unpacks the pictures of the map, many times faster without a graphics card) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
+/// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N (the computer plays N turns for every person, handovers included)
+/// time COMMAND.. (how long a command and the frame after it take) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen)
 /// size W H | click X Y | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
 /// </summary>
 public partial class Dev : Node
@@ -60,6 +62,28 @@ public partial class Dev : Node
                 var seats = Enum.GetValues<HouseId>().Where(h => h != me).Take(n - 1).Select(h => new Seat(h, false)).Prepend(new Seat(me, true)).ToList();
                 var e = RedRising.Rules.Engine.NewMatch(new MatchConfig { Map = map, Seed = seed, Turns = Math.Max(40, turns * 2), Seats = seats }); for (int t = 0; t < turns && !e.S.Over; t++) e.Resolve(All(e)); Main.Start(new LocalMatch(e)); break;
             }
+            case "new":
+            {
+                int n = int.Parse(a[3]), people = int.Parse(a[4]); var me = a.Length > 6 ? Enum.Parse<HouseId>(a[6]) : HouseId.Augustus;
+                Main.Start(LocalMatch.New(new MatchConfig { Map = Enum.Parse<MapSize>(a[1]), Turns = int.Parse(a[2]), Seed = ulong.Parse(a[5]), Seats = [.. Enum.GetValues<HouseId>().OrderBy(h => h != me).Take(n).Select((h, i) => new Seat(h, i < people))] })); break;
+            }
+            case "ready": Main.FindChildren("*", "", true, false).OfType<Button>().FirstOrDefault(b => b.Text == "Ready" && b.IsVisibleInTree())?.EmitSignal(BaseButton.SignalName.Pressed); break;
+            case "play":
+            {
+                var spent = new List<double>(); int end = G!.V.Turn + int.Parse(a[1]);
+                while (!G!.V.Over && G.V.Turn < end)
+                {
+                    await Do(["ready"]); await Do(["orders"]); int turn = G.V.Turn; var w = System.Diagnostics.Stopwatch.StartNew(); G.EndTurn(); await Do(["ready"]); if (G.V.Turn > turn || G.V.Over) spent.Add(w.Elapsed.TotalMilliseconds);
+                    await Frames(1); G.Map.Skip(); await Frames(1);
+                }
+                if (spent.Count > 0) GD.Print($"played to turn {G.V.Turn}, over {G.V.Over} ({G.V.Outcome}), end of turn: middle {spent.Order().ElementAt(spent.Count / 2):0} ms, worst {spent.Max():0} ms"); break;
+            }
+            case "time": { var w = System.Diagnostics.Stopwatch.StartNew(); await Do(a[1..]); double own = w.Elapsed.TotalMilliseconds; await Frames(1); w.Restart(); await Frames(1); GD.Print($"time {string.Join(' ', a.Skip(1))}: {own:0.0} ms, frame after it {w.Elapsed.TotalMilliseconds:0.0} ms"); break; }
+            case "mem":
+            {
+                await Frames(2); for (int i = 0; i < 3; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); await Frames(1); } double M(Performance.Monitor m) => Performance.GetMonitor(m);
+                GD.Print($"mem {string.Join(' ', a.Skip(1))}: {M(Performance.Monitor.ObjectNodeCount)} nodes, {M(Performance.Monitor.ObjectOrphanNodeCount)} orphans, {M(Performance.Monitor.ObjectResourceCount)} resources, {M(Performance.Monitor.ObjectCount)} objects, engine {M(Performance.Monitor.MemoryStatic) / 1e6:0.0} MB, C# {GC.GetTotalMemory(false) / 1e6:0.0} MB, textures {M(Performance.Monitor.RenderTextureMemUsed) / 1e6:0} MB, buffers {M(Performance.Monitor.RenderBufferMemUsed) / 1e6:0} MB, process {System.Environment.WorkingSet / 1e6:0} MB"); break;
+            }
             case "auto": for (int i = 0; i < int.Parse(a[1]) && !G!.V.Over; i++) { await Do(["orders"]); G!.EndTurn(); await Frames(2); } break;
             case "orders": G!.CloseModal(); G.Orders.Clear(); foreach (var o in Ai.Decide(G.V, 5)) G.Give(o); break;
             case "replay": Replay(a); break;
@@ -92,6 +116,7 @@ public partial class Dev : Node
             }
             case "hud": foreach (var c in G!.GetChildren().OfType<Control>().Where(c => c != G.Map)) c.Visible = a[1] == "on" && c.GetChildCount() > 0; break;
             case "fast": { bool off = a.Length > 1 && a[1] == "off"; GetViewport().Msaa3D = off ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Disabled; GetViewport().Scaling3DScale = off ? 1 : a.Length > 1 ? float.Parse(a[1]) : .5f; break; }
+            case "soft": MapArt.Soft = true; break;
             case "stats": await Frames(2); GD.Print($"stats {string.Join(' ', a.Skip(1))}: {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} draw calls, {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} primitives, {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:0} ms, {G?.Map.State4Test}"); break;
             case "size": GetWindow().Size = new(int.Parse(a[1]), int.Parse(a[2])); await Frames(4); break;
             case "move": Input.WarpMouse(new(float.Parse(a[1]), float.Parse(a[2]))); Input.ParseInputEvent(new InputEventMouseMotion { Position = new(float.Parse(a[1]), float.Parse(a[2])), GlobalPosition = new(float.Parse(a[1]), float.Parse(a[2])) }); break;

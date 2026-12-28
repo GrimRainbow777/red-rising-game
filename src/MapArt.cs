@@ -32,6 +32,13 @@ public static class MapArt
     };
     public static BodyLook? Moon(int region) => moons.GetValueOrDefault(region);
 
+#if DEBUG
+    /// <summary>Unpacks pictures while they load. Without a graphics card, reading the packed ones takes most of the time of every frame. See "soft" in Dev.cs.</summary>
+    public static bool Soft;
+    static Resource Taken(Resource r) { if (!Soft || r is not Texture2D t || t.GetImage() is not { } i || !i.IsCompressed()) return r; i.Decompress(); if (i.GetWidth() > 2048) i.ShrinkX2(); return ImageTexture.CreateFromImage(i); }
+#else
+    static Resource Taken(Resource r) => r;
+#endif
     static readonly Dictionary<string, Resource?> loaded = []; static readonly HashSet<string> asked = [];
 
     /// <summary>The resource, or null while it is still loading or when it does not exist. Call it again later.</summary>
@@ -46,7 +53,7 @@ public static class MapArt
         switch (ResourceLoader.LoadThreadedGetStatus(path))
         {
             case ResourceLoader.ThreadLoadStatus.InProgress: return null;
-            case ResourceLoader.ThreadLoadStatus.Loaded: return (loaded[path] = ResourceLoader.LoadThreadedGet(path)) as T;
+            case ResourceLoader.ThreadLoadStatus.Loaded: return (loaded[path] = Taken(ResourceLoader.LoadThreadedGet(path))) as T;
             default: loaded[path] = null; return null;
         }
     }
@@ -55,13 +62,13 @@ public static class MapArt
     public static T? Now<T>(string path) where T : Resource
     {
         if (loaded.TryGetValue(path, out var r)) return r as T;
-        if (asked.Contains(path) && ResourceLoader.LoadThreadedGetStatus(path) is ResourceLoader.ThreadLoadStatus.InProgress or ResourceLoader.ThreadLoadStatus.Loaded) return (loaded[path] = ResourceLoader.LoadThreadedGet(path)) as T;
-        return (loaded[path] = ResourceLoader.Exists(path) ? ResourceLoader.Load(path) : null) as T;
+        if (asked.Contains(path) && ResourceLoader.LoadThreadedGetStatus(path) is ResourceLoader.ThreadLoadStatus.InProgress or ResourceLoader.ThreadLoadStatus.Loaded) return (loaded[path] = Taken(ResourceLoader.LoadThreadedGet(path))) as T;
+        return (loaded[path] = ResourceLoader.Exists(path) ? Taken(ResourceLoader.Load(path)) : null) as T;
     }
     public static void Drop(string path) { if (loaded.Remove(path, out var r)) { asked.Remove(path); r?.Dispose(); } }
 
     /// <summary>Takes in everything that is still being loaded. The engine never frees a picture that was asked for and not picked up.</summary>
-    public static void Collect() { foreach (var path in asked) if (!loaded.ContainsKey(path)) loaded[path] = ResourceLoader.LoadThreadedGet(path); }
+    public static void Collect() { foreach (var path in asked) if (!loaded.ContainsKey(path)) loaded[path] = Taken(ResourceLoader.LoadThreadedGet(path)); }
 
     public static string Path(string file) => "res://assets/worlds/" + file;
     /// <summary>The planet at low resolution, for the Solar System view and for the moment before the large picture is there.</summary>

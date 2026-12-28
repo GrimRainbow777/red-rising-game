@@ -36,8 +36,8 @@ public partial class GameScreen : Control
 
     public override void _Ready()
     {
-        var humans = Match.HumanSeats; Seat = humans.Count > 0 ? humans[0] : 0; V = Match.View(Seat); Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
-        Map = this.Add(new MapStage()).Fill(); Map.Picked += r => Select(r); Map.WorldChanged += () => { if (IsInsideTree()) Refresh(); };
+        var humans = Match.HumanSeats; V = Match.View(humans[0]); if (V.Over) V = Match.View(Best(V, humans)); Seat = V.Seat; Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
+        Map = this.Add(new MapStage()).Fill(); Map.Picked += r => Select(r); Map.WorldChanged += () => { if (IsInsideTree()) Get<HudWorlds>().Refresh(); };
         layer = this.Add(new Control()).Fill().Quiet();
         int under = Edge * 2 + TopHeight, foot = Edge * 2 + BottomHeight;
         Place(new HudTop(), 0, 0, 1, 0, Edge, Edge, -Edge, Edge + TopHeight);
@@ -67,30 +67,26 @@ public partial class GameScreen : Control
 
     void BeginTurn(int who)
     {
-        Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); Remember(); Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
-        Map.View = V; if (V.Turn == 1 && !V.Over) Map.ShowWorld(Lore.Regions[V.Mine.First().Id].World, true); else if (Map.Current == null && V.Turn > 1 && first && V.Mine.Any()) Map.ShowWorld(Lore.Regions[V.Mine.First().Id].World, true);
-        first = false; Refresh();
+        Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
+        Map.View = V; Map.Watch(Seat, V.Mine.FirstOrDefault() is { } home ? Lore.Regions[home.Id].World : null); Refresh();
         // The map also calls back when the whole screen is closing. Then there is nothing left to go on with.
         void Then() { if (IsQueuedForDeletion()) return; if (V.Over) Dialogs.End(this); else if (V.Turn == 1) Dialogs.Help(this, true, NextDecision); else NextDecision(); }
         if (V.Turn > 1 && V.Happenings.Count > 0) Map.Play(V.Happenings, Then); else Then();
-    }
-    bool first = true;
-    /// <summary>How many provinces each seat held, turn by turn, and last the Rising. It starts when this screen opens, because a save does not hold it.</summary>
-    public List<(int Turn, int[] Held)> History { get; } = [];
-    void Remember()
-    {
-        if (History.Count > 0 && History[^1].Turn == V.Turn && !V.Over) return;
-        History.Add((V.Turn, [.. Enumerable.Range(0, V.Rivals.Count + 1).Append(Region.Rebels).Select(o => V.Regions.Count(r => r.Owner == o))]));
     }
 
     public void EndTurn()
     {
         if (V.Over || modal.Visible) return; CloseWindow();
         if (folded != null && Waiting != null) { NextDecision(); return; }
-        if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = Match.HumanSeats.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
-        done.Clear(); var humans = Match.HumanSeats; int who = humans.Count > 0 ? humans[0] : Seat;
-        if (humans.Count > 1 && !Match.View(who).Over) Dialogs.Handover(this, who, () => BeginTurn(who)); else BeginTurn(who);
+        var before = Match.HumanSeats; if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = before.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
+        done.Clear(); var humans = Match.HumanSeats; var now = Match.View(Seat);
+        if (now.Over) { BeginTurn(Best(now, humans)); return; }
+        // Someone who falls hears of it, and never gets to see the screen of the next player.
+        var fallen = new Queue<int>(before.Except(humans)); Next();
+        void Next() { if (fallen.TryDequeue(out int f)) Dialogs.Fallen(this, f, Next); else if (humans.Count > 1 || humans[0] != Seat) Dialogs.Handover(this, humans[0], () => BeginTurn(humans[0])); else BeginTurn(Seat); }
     }
+    /// <summary>The result is for everyone at the table, so it is shown from the side of whoever did best among them.</summary>
+    static int Best(PlayerView v, IReadOnlyList<int> humans) => humans.Contains(v.Winner) ? v.Winner : humans.MaxBy(s => v.Scores[s]);
     Decision? Waiting => V.Me.Decisions.FirstOrDefault(d => Orders.All(o => o.Kind != OrderKind.Answer || o.Decision != d.Id));
     /// <summary>Asks the next open question of this turn, if there is one.</summary>
     public void NextDecision()
@@ -135,10 +131,12 @@ public partial class GameScreen : Control
     /// <summary>Shows a dialog that must be answered. Returns the column to fill.</summary>
     public VBoxContainer Dialog(int width, bool solid = false)
     {
-        CloseModal(); modal.Visible = true; modal.Add(new ColorRect { Color = solid ? Ui.Space : new(.01f, .015f, .03f, .62f) }).Fill();
+        CloseModal(); if (solid && !curtain) { curtain = true; mapWas = Map.Visible; Map.Visible = layer.Visible = false; } modal.Visible = true; modal.Add(new ColorRect { Color = solid ? Ui.Space : new(.01f, .015f, .03f, .62f) }).Fill();
         var card = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill().Add(new PanelContainer()).Min(width); card.AddThemeStyleboxOverride("panel", Kit.Glass(28)); card.Appear(); return card.Add(Kit.Col(14));
     }
-    public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; }
+    public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; if (curtain) { curtain = false; Map.Visible = mapWas; layer.Visible = true; } }
+    /// <summary>Between two players nothing of the match is drawn at all. That keeps every secret, and it spares the graphics card a planet that nobody sees.</summary>
+    bool curtain, mapWas;
     public bool Busy => modal.Visible;
     /// <summary>Puts a picture behind the dialog that is open now, over the map.</summary>
     public void Backdrop(Control c) { modal.Add(c).Fill(); modal.MoveChild(c, 1); }

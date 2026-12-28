@@ -52,7 +52,7 @@ public sealed class Engine
                 ? "The ArchGovernor of Mars is dead and Agea has no master. Whoever takes this planet can take the Sovereign's seat."
                 : "The Sovereign is dead and no heir is accepted. Whoever takes the Citadel on Luna, and holds enough worlds to defend it, will rule the Society.");
         }
-        s.RngState = e.rng.State;
+        s.RngState = e.rng.State; e.Count();
         return e;
     }
 
@@ -148,8 +148,9 @@ public sealed class Engine
         Circles();
         CheckEnd();
         if (!S.Over) { S.Turn++; NewDecisions(); ExpireTruces(); }
-        S.RngState = rng.State;
+        S.RngState = rng.State; Count();
     }
+    void Count() => S.History.Add(new(S.Turn, [.. S.Houses.Select(h => h.Seat).Append(Region.Rebels).Select(o => S.Regions.Count(r => r.Owner == o))]));
 
     void AnswerDecisions(List<(House H, Order O)> orders)
     {
