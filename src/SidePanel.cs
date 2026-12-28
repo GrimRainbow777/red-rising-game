@@ -152,7 +152,7 @@ public partial class SidePanel : GamePanel
         // Whatever went wrong last turn stands here, so that nobody has to look for the reason.
         var bad = V.Happenings.Where(x => x.Kind is not (HappeningKind.Betrayal or HappeningKind.Truce) && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(x => x.Text)
             .Concat(V.Me.News.Where(n => n.Kind == NewsKind.Bad && n.Turn == V.Turn - 1).Select(n => n.Region < 0 || n.Text.Contains(Hud.Place(n.Region)) ? n.Text : $"{Lore.Regions[n.Region].Name}: {n.Text}")).Distinct().ToList();
-        if (bad.Count > 0)
+        if (bad.Count > 0 && !V.Over)
         {
             var told = body.Add(Kit.Col(3)); told.Add(Kit.Heading("Bad news from last turn", "news")); told.Add(Kit.Card(out var words, 10, Ui.Bad, new Color(Ui.Raised, .7f), 8));
             foreach (var text in bad.TakeLast(4)) words.Add(Kit.Label(text, 15, Ui.Text, wrap: true));

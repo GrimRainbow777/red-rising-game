@@ -116,7 +116,7 @@ public static partial class HelpDialog
         var r = g.Add(Kit.Row(14)).Grow(); var i = r.Add(Kit.Icon(icon, 26, tint ?? Ui.Accent)); i.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; var c = r.Add(Kit.Col(1)).Grow(); c.Add(Kit.Label(title, 17, Ui.Text, Ui.Semi, true)); c.Add(Words(text));
     }
     static string Cost(PlayerView v, Order o) => Kit.CostText(Balance.PriceOf(v.Me, o)).Replace("1 command", "a command");
-    static string Money(PlayerView v, Order o) => Kit.CostText(Balance.PriceOf(v.Me, o) with { Command = 0 });
+    static string Money(PlayerView v, Order o) => Kit.CostText(Balance.PriceOf(v.Me, o) with { Command = 0 }).Replace(", ", " and ");
     static string Percent(double x) => $"{Math.Round(x * 100)}%";
     /// <summary>Standing lost by the House that is being played, because losses weigh more on some.</summary>
     static string Shame(PlayerView v, double loss) => $"{Odds.Shame(v.Me.Id, loss):0.#}";
@@ -139,10 +139,10 @@ public static partial class HelpDialog
         var f = Facts(c); int usual = Balance.Commands(new House { Moods = [.. Enum.GetValues<Caste>().Select(_ => new Mood { Loyalty = 100 })] }, false, 0);
         Fact(f, "command", "Commands", $"What you can do in one turn. You have {usual}, 1 more for {throne} and 1 more for every 7 provinces. Striking Coppers cost you 1.");
         Fact(f, "credits", "Credits", "Your provinces earn them, as long as the Silvers are willing. Three legions for each province serve for free, and the rest want pay. Provinces beyond the fifth are costly to govern.");
-        Fact(f, "helium", "Helium-3", $"Dug by Reds. Raises legions, builds works and moves ships. Luna pays {Balance.HeliumPrice:0.#} credits for each, and buys up to {Checker.MaxSale} a turn.");
+        Fact(f, "helium", "Helium-3", $"Dug by Reds. It raises legions, pays for buildings and moves ships. Luna pays {Balance.HeliumPrice:0.#} credits for each, and buys up to {Checker.MaxSale} a turn.");
         Fact(f, "influence", "Influence", "What others owe you. Great cities, standing and willing Coppers bring it. It pays for informants, courting minor Houses, reforms, bribes and claims.");
         Fact(f, "standing", "Standing", $"How the Society sees you. Victories raise it. Defeats, scandals and unjust wars lower it. Left alone, it drifts toward {Balance.NaturalStanding(new House(), false):0}.");
-        Fact(f, "check", "Orders without a command", "Changing the mine quota, selling helium-3, declaring war, offering a truce, and answering whoever stands in front of you.");
+        Fact(f, "check", "Orders without a command", "Changing the mine quota, selling helium-3, declaring war, offering a truce, and answering messages.");
         Part(c, "When the turn ends", "endturn"); var line = c.Add(Kit.Row(6)); int n = 0;
         foreach (var (icon, what) in new[] { ("news", "Answers to messages"), ("war", "Declarations of war"), ("influence", "Politics and building"), ("attack", "Marches and battles"), ("rising", "The Rising"), ("credits", "Income and wages"), ("claim", "Claims and betrayals") })
         {
@@ -217,7 +217,7 @@ public static partial class HelpDialog
         if (worlds.Count == 1) return;
         Part(c, "Fleet lanes", "ship"); var f = Facts(c); var hop = v.Regions.SelectMany(r => v.Links(r.Id).Select(l => (r.Id, l))).First(x => Lore.Crosses(x.Id, x.l));
         Fact(f, "ship", "Between worlds", $"Legions cross where a lane joins two provinces. Each one burns {Balance.PriceOf(v.Me, new Order(OrderKind.March) { From = hop.Id, Region = hop.l, Amount = 1 }).Helium:0} helium-3, and striking Blues do not fly.");
-        Fact(f, "rain", "Rain from another world", "An Iron Rain can follow a lane too. It does not need the exact province at the end of it, but it burns half as much helium-3 again.");
+        Fact(f, "rain", "Rain from another world", "An Iron Rain can follow a lane too. It does not need the exact province at the end of it, but it burns 50% more helium-3.");
     }
     static void Controls(VBoxContainer c, GameScreen g)
     {

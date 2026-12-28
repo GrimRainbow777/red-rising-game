@@ -60,7 +60,7 @@ public static class EndDialog
             string note = !r.Alive ? "fallen" : r.Seat == v.Seat && !shared ? "you" : ""; if (note != "") name.Add(Kit.Label(note, 16, Ui.Dim)).Quiet();
             Number(row, r.Alive ? $"{r.Provinces}" : "-", 18, r.Alive ? Ui.Text : Ui.Dim, Ui.CondSemi).Quiet(); Number(row, r.Alive ? $"{r.Standing:0}" : "-", 18, r.Alive ? Ui.Text : Ui.Dim, Ui.CondSemi).Quiet(); Number(row, $"{r.Score:0}", 22, r.Alive ? Ui.Text : Ui.Dim, Ui.CondBold).Quiet();
         }
-        if (v.Winner >= 0 && rows[0].Score < rows.Max(r => r.Score)) c.Add(Kit.Pad(12, 4, 0, 0)).Add(Kit.Label("The seat was won. Scores were not asked for.", 15, Ui.Dim, wrap: true));
+        if (v.Winner >= 0 && rows[0].Score < rows.Max(r => r.Score)) c.Add(Kit.Pad(12, 4, 0, 0)).Add(Kit.Label("The seat decided this match, not the score.", 15, Ui.Dim, wrap: true));
     }
 
     static void Story(VBoxContainer c, GameScreen g)

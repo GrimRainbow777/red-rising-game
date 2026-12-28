@@ -24,7 +24,7 @@ public static partial class DecideDialog
 
         string story = ev.Text.Replace("{house}", rival == null ? "A rival House" : g.HouseName(rival.Seat)).Replace("{ambitious}", restless == null ? "adviser" : $"{restless.Office}, {restless.Name},");
         // The same length as in Engine.AcceptTruce.
-        if (d.Key == "truce") story = story.Replace("for some time", $"until turn {v.Turn + Math.Max(4, v.Turns / 5)}");
+        if (d.Key == "truce") { int end = v.Turn + Math.Max(4, v.Turns / 5); story = story.Replace("for some time", end > v.Turns ? "for the rest of the match" : $"until turn {end}"); }
         var text = body.Add(Kit.Label(story, 20, Ui.Text, wrap: true)); text.AddThemeConstantOverride("line_spacing", 5);
         if (d.Key == "truce" && (v.Me.Claiming || rival?.Claiming == true)) body.Add(Kit.Label("One of you claims the Sovereign's seat. Until that is settled no truce can hold, whatever is signed here.", 16, Ui.Warn, wrap: true));
         if (rival != null) body.Add(d.Key == "duel" ? Champions(v, rival) : Houses(v, rival)); else if (d.Key == "ambition" && restless != null) body.Add(Adviser(restless));
