@@ -73,8 +73,8 @@ public partial class GameScreen : Control
     // ------------------------------------------------------------ down to a city and back
 
     /// <summary>The province whose city is on the screen, or -1.</summary>
-    public int City => inside ? city.Region : -1;
-    bool inside; Action? outside; Tween? change;
+    public int City => inside ? town : -1;
+    bool inside; int town = -1; Action? outside; Tween? change;
 
     /// <summary>Dives to the city of a province, through the clouds. The city opens as soon as nothing else can be seen.</summary>
     public void EnterCity(int region)
@@ -84,7 +84,7 @@ public partial class GameScreen : Control
     }
     void Arrive(int region)
     {
-        inside = true; city.Open(V, Orders, region); Panels(); Get<HudPath>().Refresh();
+        inside = true; town = region; city.Open(V, Orders, region); Panels(); Get<HudPath>().Refresh();
         // For a moment the clouds of the map and those of the city lie over each other, so that nobody sees where one ends.
         change?.Kill(); city.Modulate = new(1, 1, 1, 0); change = CreateTween(); change.TweenProperty(city, "modulate:a", 1f, .16f); change.TweenCallback(Callable.From(() => { if (inside) Map.Visible = false; }));
     }
@@ -96,7 +96,7 @@ public partial class GameScreen : Control
     }
     void OnLeft()
     {
-        if (!inside) return; int region = city.Region; inside = false; Map.Visible = true; Map.Climb(region); Panels(); Get<HudPath>().Refresh();
+        if (!inside) return; inside = false; Map.Visible = true; Map.Climb(town); Panels(); Get<HudPath>().Refresh();
         change?.Kill(); change = CreateTween(); change.TweenProperty(city, "modulate:a", 0f, .16f); change.TweenCallback(Callable.From(city.Close)); var then = outside; outside = null; then?.Invoke();
     }
     /// <summary>In a city, the panels that belong to the map step aside.</summary>

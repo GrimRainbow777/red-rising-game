@@ -96,7 +96,7 @@ public partial class MapStage
         bool late = trip == null || trip.T > .70f, ready = Current == null ? late : late && built == Current && hold > .6f && diving < 0; if (face != Current && ink == 0 && ready) { face = Current; hover = Hot.None; }
         float to = face == Current && ready && !showcase ? 1 : 0; ink = to >= ink ? Math.Min(to, ink + dt * 3.2f) : Math.Max(0, ink - dt * 6);
         bool solarView = face == null; foreach (var l in new[] { sparks, crests }) if (l.Visible = act != null && arrived && !Flying) { l.Position = -Origin; l.QueueRedraw(); }
-        foreach (var p in solar.Planets) p.Hover = MapGeo.Damp(p.Hover, solarView && p.World != null && hover.World == p.World && Current == null ? 1 : 0, 12, dt);
+        foreach (var p in solar.Planets) p.Hover = MapGeo.Damp(p.Hover, solarView && p.World is { } on && Current == null && (hover.World == on || hinted == on) ? 1 : 0, 12, dt);
         var h = new HashCode(); h.Add(lens.Focal); h.Add(lens.Centre); h.Add(lens.View); h.Add(turn.Lon); h.Add(turn.Lat); h.Add(turn.Bend); h.Add(turn.Tall); h.Add(ink); h.Add(room.Position); h.Add(room.Size); if (trip != null) h.Add(ball); ulong view = (ulong)h.ToHashCode();
         bool popping = false; foreach (var s in sats) popping |= s.Pop < 1;
         if (view != lastView || popping) dirty = true; lastView = view;
@@ -310,7 +310,7 @@ public partial class MapStage
         {
             foreach (var (a, b) in Lanes())
             {
-                int k = Lane(a, b); bool hot = hover.From is { } from ? (hover.World, from) == (a, b) || (hover.World, from) == (b, a) : hover.World == a || hover.World == b; for (int i = 0; i < k; i++) fade[i] = Clearance(way[i], 7); if (k > 0) l.Ribbon(way.AsSpan(0, k), fade.AsSpan(0, k), 4, Sky.Alpha(hot ? .95f : .42f), Line.Dashed);
+                int k = Lane(a, b); bool hot = hover.From is { } from ? (hover.World, from) == (a, b) || (hover.World, from) == (b, a) : (hover.World ?? hinted) is { } on && (on == a || on == b); for (int i = 0; i < k; i++) fade[i] = Clearance(way[i], 7); if (k > 0) l.Ribbon(way.AsSpan(0, k), fade.AsSpan(0, k), 4, Sky.Alpha(hot ? .95f : .42f), Line.Dashed);
             }
             return;
         }
@@ -538,7 +538,7 @@ public partial class MapStage
         foreach (var (p, box, n) in names)
         {
             float mid = box.GetCenter().X; if (p.World is not { } w) { Words(l, Ui.Head, new(mid, box.Position.Y + 16), p.Name, 14, Ui.Dim.Alpha(.7f), .6f); continue; }
-            bool open = Open(w), hot = hover.World == w;
+            bool open = Open(w), hot = hover.World == w || hinted == w;
             if (hot) { float r = p.Px * (w == World.Saturn ? 1.75f : 1.22f) + 5; for (int i = 0; i < 4; i++) l.DrawArc(p.Screen, r, i * MathF.PI / 2 + .35f, i * MathF.PI / 2 + 1.22f, 20, Ui.Accent.Lerp(Colors.White, .4f).Alpha(p.Hover), 2, true); }
             Words(l, Ui.Title, new(mid, box.Position.Y + 19), p.Name, 20, open ? hot ? Colors.White : Ui.Text : Ui.Mute.Alpha(.8f)); zones.Add((box, new(-1, w))); if (n == 0) continue;
             float x = mid - (n - 1) * Dot / 2, y = box.Position.Y + 32; l.Pill(new Rect2(x - 9, y - 8, (n - 1) * Dot + 18, 16), Night.Alpha(.6f));

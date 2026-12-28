@@ -116,6 +116,9 @@ public partial class MapStage
         var h = mouseIn ? HotAt(mouse) : Hot.None; if (h.World is { } w && !Open(w)) h = Hot.None;
         if (h != hover) { hover = h; hovering = 0; tip.Visible = false; dirty = true; } MouseDefaultCursorShape = h.Any ? CursorShape.PointingHand : CursorShape.Arrow;
     }
+    /// <summary>Lights up a world as if the pointer were on it, for its picture in the bar below.</summary>
+    public void Hint(World? w) { hinted = w; dirty = true; if (w is { } x) Preload(x); }
+    World? hinted;
     /// <summary>After a moment over the same thing, a card beside the pointer tells more about it. The pictures of a world are fetched as soon as somebody shows interest in it.</summary>
     void Point(float dt)
     {
