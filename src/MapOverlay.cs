@@ -392,11 +392,11 @@ public partial class MapStage
         }
     }
     static readonly float[] bulges = [.16f, .34f, -.36f];
-    /// <summary>The way of an arrow inside this world. It bows to the side where it runs over the fewest markers of other provinces.</summary>
+    /// <summary>The way of an arrow inside this world. It bows to the side where it runs over the fewest markers and does not go behind the panels.</summary>
     int Arc(int from, int to)
     {
         int best = 0, least = int.MaxValue;
-        for (int i = 0; i < bulges.Length; i++) { int n = Lay(i), cost = i * 2; for (int k = 0; k < n; k++) foreach (var t in taken) if (t.HasPoint(way[k])) cost++; if (cost < least) { least = cost; best = i; } }
+        for (int i = 0; i < bulges.Length; i++) { int n = Lay(i), cost = i * 2; for (int k = 0; k < n; k++) { if (!room.HasPoint(way[k])) cost += 2; foreach (var t in taken) if (t.HasPoint(way[k])) cost++; } if (cost < least) { least = cost; best = i; } }
         return Lay(best);
         int Lay(int i) { int n = Path(from, to, .15f, bulges[i]); Curve(n); return Trim(way, fade, n, gapA - 3, gapB + 1); }
     }
