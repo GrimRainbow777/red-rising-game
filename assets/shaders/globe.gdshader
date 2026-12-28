@@ -71,6 +71,10 @@ void fragment() {
 	slope += coat.slope * land * detail;
 	ground *= mix(1.0, 0.45 + 1.1 * coat.tone, land * detail);
 
+	// By day a city is gray blocks between darker streets.
+	float built = f.a * f.a * detail * land; vec2 net = vec2(0.0);
+	if (map_quality > 0.5 && f.a > 0.02) { net = streets(here, px); ground = mix(ground, vec3(0.17, 0.165, 0.16) * (0.55 + 0.9 * coat.tone) * (1.25 - 0.75 * clamp(net.x, 0.0, 1.0)), clamp(built * 1.6, 0.0, 0.62) * net.y); }
+
 	// ---- the sea: its color comes from the map, and waves come from a repeating picture that moves in two directions
 	float rough = 0.0;
 	if (land < 1.0) {
@@ -142,7 +146,7 @@ void fragment() {
 	// ---- cities: the large map says how many lights there are, a repeating picture of streets says where
 	float night = 1.0 - smoothstep(-0.10, 0.16, facing);
 	float lamps = f.a * on, town = lamps * lamps;
-	if (map_quality > 0.5) { vec2 net = streets(here, px); town = mix(town, town * 0.35 + lamps * net.x, net.y); }
+	town = mix(town, town * 0.35 + lamps * net.x, net.y);
 	lit += lamp * town * (night * 5.5 + 0.10) * mix(1.0, 0.5, 1.0 - round_on);
 
 	// ---- air
