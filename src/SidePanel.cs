@@ -14,7 +14,7 @@ public partial class SidePanel : GamePanel
     enum Tab { Army, Build, People, Attack, Talk }
 
     PlayerView? seen; int region = -2, before = -1; List<Order> planned = [];                       // what the panel shows now
-    readonly Dictionary<Kind, Tab> tabs = new() { [Kind.Peace] = Tab.Talk }; bool folded;           // kept from one province to the next
+    readonly Dictionary<Kind, Tab> tabs = []; bool folded;                                           // kept from one province to the next, the tabs for one turn
     (int From, int To)? march; bool rain; int rainFrom = -1;                                        // the attack or move being planned
     readonly VBoxContainer top = Kit.Col(8), body = Kit.Col(8); readonly ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }; PanelContainer frame = null!;
 
@@ -43,6 +43,7 @@ public partial class SidePanel : GamePanel
     {
         // Without news nothing is rebuilt, because that would end a drag on the slider.
         bool moved = seen != V || region != Game.Selected; if (!moved && planned.SequenceEqual(Game.Orders)) return;
+        if (seen != V) tabs.Clear();
         if (moved) { before = seen == V ? region : -1; region = Game.Selected; }
         (seen, planned) = (V, [.. Game.Orders]); if (moved) Suggest();
         Rebuild(moved);
@@ -70,7 +71,7 @@ public partial class SidePanel : GamePanel
         (Tab Value, string Name, string Tip)[] all = kind == Kind.Mine
             ? [(Tab.Army, "Army", "Raise legions, move them or attack"), (Tab.Build, "Build", "Mines, markets and forts"), (Tab.People, "People", "Informants, relief and crackdowns")]
             : [(Tab.Attack, "Attack", "March on it, or call down the Iron Rain"), kind switch { Kind.Minor => (Tab.Talk, "Win over", "Court this House until it joins you"), Kind.Rebels => (Tab.Talk, "Parley", "Offer the rebels terms"), _ => (Tab.Talk, "Diplomacy", "War, truces and duels") }];
-        var tab = tabs.GetValueOrDefault(kind, all[0].Value); top.Add(Kit.Choice(all, tab, t => { tabs[kind] = t; Rebuild(); }));
+        var tab = tabs.GetValueOrDefault(kind, kind == Kind.Peace ? Tab.Talk : all[0].Value); top.Add(Kit.Choice(all, tab, t => { tabs[kind] = t; Rebuild(); }));
         switch (tab) { case Tab.Army: Army(); break; case Tab.Build: Build(); break; case Tab.People: People(); break; case Tab.Attack: Attack(kind); break; default: Talk(kind); break; }
     }
 
@@ -91,7 +92,8 @@ public partial class SidePanel : GamePanel
         // Orders take the place of the text, and both have room for two lines, so that the buttons below stay where they are.
         var words = top.Add(Kit.Pad(0, 0, 0, 0)).Min(0, 38); words.Add(Plans() ?? Kit.Label(info.Text, 14, Ui.Dim, wrap: true)).Mid();
         if (region != V.Throne) return;
-        var throne = Kit.Row(8); throne.Add(Kit.Icon("claim", 18, Ui.Warn)); throne.Add(Kit.Label("Hold it to claim the Sovereign's seat.", 15, Ui.Warn, Ui.Medium)); top.Add(throne);
+        var throne = Kit.Row(8); throne.Add(Kit.Icon("claim", 18, Ui.Warn)); throne.Add(Kit.Label("The Sovereign's seat is claimed from here.", 15, Ui.Warn, Ui.Medium));
+        top.Add(Rich(throne, $"The throne\nTo claim the Sovereign's seat, hold this province and {V.ClaimRegions} in all, with {Balance.ClaimStanding:0} standing and willing Golds. Then keep them for {V.ClaimHold} turns."));
     }
 
     void Facts(Kind kind)
@@ -146,7 +148,7 @@ public partial class SidePanel : GamePanel
 
         if (urgent.Count > 0) Group("Needs attention", "fear", urgent.Select(x => (x.Id, x.Care!.Value.Words, x.Care!.Value.Tone, x.Care!.Value.Foe)));
         var targets = V.Regions.Where(r => r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && planned.All(o => o.Region != r.Id))
-            .Select(r => (r.Id, Odds: Balance.Forecast(V, new Order(OrderKind.March) { Region = r.Id, Amount = V.Links(r.Id).Where(V.IsMine).Sum(Free) }) ?? 0)).Where(x => x.Odds >= .6).OrderByDescending(x => x.Odds).ThenByDescending(x => Lore.Regions[x.Id].Credits).Take(3).ToList();
+            .Select(r => (r.Id, Odds: Together(r.Id) ?? 0)).Where(x => x.Odds >= .6).OrderByDescending(x => x.Odds).ThenByDescending(x => Lore.Regions[x.Id].Credits).Take(3).ToList();
         if (targets.Count > 0) Group("Within reach", "attack", targets.Select(x => (x.Id, $"{x.Odds * 100:0}% to take", Tone(x.Odds), V.Regions[x.Id].Owner)));
         if (mine.Count > urgent.Count) Group(urgent.Count > 0 ? "All quiet" : "Yours", "check", mine.Where(x => x.Care == null).Select(x => (x.Id, $"{Free(x.Id)} {(Free(x.Id) == 1 ? "legion" : "legions")}", Ui.Dim, V.Seat)));
 
