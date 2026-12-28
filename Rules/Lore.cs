@@ -30,19 +30,19 @@ public static class Lore
     // The order matters: every map size is the first part of this list, so a province keeps its number on every map.
     public static readonly RegionInfo[] Regions =
     [
-        new(0, World.Mars, "Olympus Mons", "Highland estates", 20, -131, false, 7, 1, 1, 1, 4, [1, 2], "The tallest mountain on Mars, crowned with the estates of old Gold families.", "on"),
+        new(0, World.Mars, "Olympus Mons", "Highland estates", 20, -131, false, 8, 1, 1, 1, 4, [1, 2], "The tallest mountain on Mars, crowned with the estates of old Gold families.", "on"),
         new(1, World.Mars, "Arcadia", "Mines and farmland", 47, -88, false, 5, 4, 0, 0, 4, [0, 2, 6, 11], "Green plains won from the dust by centuries of Red and Brown labor, with rich seams beneath."),
         new(2, World.Mars, "Tharsis", "Helium-3 mines", 3, -83, false, 4, 5, 0, 0, 4, [0, 1, 3, 4], "Deep volcanic shafts. The lowborn who work them are told the surface is still dead."),
         new(3, World.Mars, "Lykos", "Helium-3 mines", -34, -54, false, 2, 4, 0, 0, 4, [2, 4, 7], "One of the oldest mining colonies, far beneath the southern rock."),
         new(4, World.Mars, "Agea", "Capital of Mars", 0, -19, false, 9, 0, 3, 2, 10, [2, 3, 5, 7, 12], "The ArchGovernor's city in the Valles Marineris, behind walls two hundred meters high."),
         new(5, World.Mars, "Chryse", "Trade port", 25, 13, false, 8, 1, 1, 1, 4, [4, 6, 8, 12, 19], "Silver counting-houses and docks where helium-3 is weighed, sold and stolen."),
         new(6, World.Mars, "Acidalia", "Shipyards", 48, -25, false, 5, 3, 0, 1, 4, [1, 5, 18], "Orange crews and Blue captains keep the northern yards running."),
-        new(7, World.Mars, "Argyre", "Garrison basin", -40, 7, false, 9, 3, 0, 1, 4, [3, 4, 9], "Gray barracks fill the old crater from wall to wall."),
+        new(7, World.Mars, "Argyre", "Garrison basin", -40, 7, false, 9, 6, 0, 1, 4, [3, 4, 9], "Gray barracks fill the old crater, right above some of the richest seams of the south."),
         new(8, World.Mars, "Syrtis", "Helium-3 mines", 12, 64, false, 4, 5, 0, 1, 7, [5, 9, 10, 11], "Dark plains over rich seams. The shafts here have a history of silence."),
-        new(9, World.Mars, "Hellas", "Foundries", -32, 74, false, 10, 3, 0, 1, 4, [7, 8, 10, 35], "The great southern basin, lit all night by its furnaces."),
+        new(9, World.Mars, "Hellas", "Foundries", -32, 74, false, 10, 5, 0, 1, 4, [7, 8, 10, 35], "The great southern basin, lit all night by its furnaces."),
         new(10, World.Mars, "Elysium", "Highland cities", 2, 131, false, 5, 1, 1, 1, 4, [8, 9, 11, 27], "White cities on the eastern rise, proud and expensive."),
-        new(11, World.Mars, "Utopia", "Mines and plains", 43, 107, false, 2, 4, 0, 0, 4, [1, 8, 10], "The name is an old joke among the people who dig there."),
-        new(12, World.Mars, "Phobos", "Moon of docks", 0, 0, true, 7, 3, 1, 1, 5, [4, 5, 17, 18, 31], "A hollowed moon ringed with trade docks. Most of the helium-3 on Mars leaves through its towers."),
+        new(11, World.Mars, "Utopia", "Mines and plains", 43, 107, false, 1, 4, 0, 0, 4, [1, 8, 10], "The name is an old joke among the people who dig there."),
+        new(12, World.Mars, "Phobos", "Moon of docks", 0, 0, true, 5, 3, 1, 1, 9, [4, 5, 17, 18, 31], "A hollowed moon ringed with trade docks. Most of the helium-3 on Mars leaves through its towers."),
 
         new(13, World.Luna, "The Citadel", "The Sovereign's seat", 8, -8, false, 6, 0, 5, 3, 15, [14, 15], "Gardens, guards and long marble halls. Whoever sits here speaks for the Society.", "in the"),
         new(14, World.Luna, "Hyperion", "City of layers", -16, 38, false, 9, 0, 3, 1, 9, [13, 15, 16, 18], "The greatest city of the Society. Every level down is darker, poorer and louder."),
@@ -106,8 +106,8 @@ public static class Lore
     {
         MapSize.Mars => [[0, 1], [10, 11], [9, 7], [6, 5]],
         MapSize.Luna => [[0, 1, 2], [10, 11, 8], [9, 7], [17, 16]],
-        MapSize.Core => [[0, 1], [6, 5, 12], [9, 7], [17, 16], [21, 22], [26, 25], [30, 29]],
-        _ => [[0, 1, 2], [6, 5, 12], [9, 7, 3], [17, 16], [21, 22], [26, 25], [30, 29], [33, 34], [37, 38]],
+        MapSize.Core => [[0, 1], [6, 5, 12], [9, 7], [17, 16], [21, 22], [25, 24], [30, 29]],
+        _ => [[0, 1, 2], [6, 5, 12], [9, 7, 3], [17, 16], [21, 22], [25, 24], [30, 29], [33, 34], [37, 38]],
     };
     /// <summary>Where each House comes from, or null when that world is not on this map.</summary>
     public static int[]? Home(HouseId h, MapSize m)
@@ -115,9 +115,9 @@ public static class Lore
         bool wide = m != MapSize.Mars;
         int[] home = h switch
         {
-            HouseId.Augustus => m is MapSize.Luna or MapSize.System ? [0, 1, 2] : [0, 1], HouseId.Bellona => m == MapSize.System ? [10, 11, 8, 5] : wide ? [10, 11, 8] : [10, 11], HouseId.Telemanus => m == MapSize.System ? [9, 7, 3] : [9, 7],
-            // Beyond Luna the Julii run their trade from Venus, which leaves more room on Mars.
-            HouseId.Julii => m is MapSize.Core or MapSize.System ? [26, 25] : wide ? [6, 5, 12] : [6, 5], HouseId.Lune => [17, 16], _ => [33, 34],
+            HouseId.Augustus => wide ? [0, 1, 2] : [0, 1], HouseId.Bellona => m == MapSize.System ? [10, 11, 8, 5] : wide ? [10, 11, 8] : [10, 11], HouseId.Telemanus => m == MapSize.System ? [9, 7, 3] : [9, 7],
+            // Beyond Luna the Julii run their trade from Venus, which leaves more room on Mars. The Core gives them its richer half.
+            HouseId.Julii => m == MapSize.Core ? [25, 24] : m == MapSize.System ? [26, 25] : wide ? [6, 5, 12] : [6, 5], HouseId.Lune => [17, 16], _ => [33, 34],
         };
         return home.All(r => r < Count(m)) ? home : null;
     }
