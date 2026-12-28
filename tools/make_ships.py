@@ -5,8 +5,8 @@ from modelkit import Model, Style, move, scale, turn
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'ships')
 IVORY, STEEL, DARK, GUN = Style('d6d2c8', .10), Style('8a93a2', .16), Style('3a414e'), Style('20242c')
-GOLD, HOUSE, DECK = Style('d29a3a'), Style('b8b8b8', house=True), Style('767f8e', .55)
-JET, WARM, COLD, RED, LINE = Style('9fd0ff', lamp=3.2), Style('ffc070', lamp=1.6), Style('bfe0ff', lamp=1.5), Style('ff4a38', lamp=3, blink=.3), Style('ffffff', lamp=1.5, house=True)
+GOLD, HOUSE, DECK = Style('d9b05c'), Style('b8b8b8', house=True), Style('767f8e', .55)
+JET, WARM, COLD, RED, LINE = Style('9fd0ff', lamp=3.2), Style('ffcb90', lamp=1.5), Style('bfe0ff', lamp=1.5), Style('ff4a38', lamp=3, blink=.3), Style('ffffff', lamp=1.5, house=True)
 RUST, TANK, BAND = Style('8f5a40'), Style('d9dde0'), Style('e0a02c')
 
 
