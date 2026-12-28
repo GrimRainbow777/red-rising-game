@@ -113,7 +113,11 @@ public enum HappeningKind { Battle, IronRain, Uprising, Joined, Claimed, Duel, B
 /// Betrayal: Defender is the House betrayed, Attacker the House that profits, or -1.
 /// WorldTaken: Attacker holds all of a world; Region is that world's first province. Fallen: Defender is the House that fell.
 /// </summary>
-public sealed record Happening(int Turn, HappeningKind Kind, int Region, int From, int Attacker, int Defender, bool Success, string Text);
+public sealed record Happening(int Turn, HappeningKind Kind, int Region, int From, int Attacker, int Defender, bool Success, string Text)
+{
+    /// <summary>The other provinces that sent legions to the same battle. From is the one that sent the fleet or the most legions.</summary>
+    public int[] Also { get; init; } = [];
+}
 
 public sealed class House
 {

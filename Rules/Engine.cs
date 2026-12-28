@@ -82,10 +82,10 @@ public sealed class Engine
     void Tell(House h, NewsKind k, string text, int region = -1) => h.News.Add(new News(S.Turn, k, text, region));
     void TellAll(NewsKind k, string text, int region = -1) { foreach (var h in S.Houses) Tell(h, k, text, region); }
     /// <summary>Public news that the screen may also want to animate.</summary>
-    void Show(HappeningKind kind, NewsKind news, string text, int region = -1, int from = -1, int attacker = -1, int defender = -1, bool success = true)
+    void Show(HappeningKind kind, NewsKind news, string text, int region = -1, int from = -1, int attacker = -1, int defender = -1, bool success = true, int[]? also = null)
     {
         TellAll(news, text, region);
-        S.Happenings.Add(new Happening(S.Turn, kind, region, from, attacker, defender, success, text));
+        S.Happenings.Add(new Happening(S.Turn, kind, region, from, attacker, defender, success, text) { Also = also ?? [] });
     }
     /// <summary>Gives back the price of an order that lost its purpose before it could be carried out.</summary>
     void Refund(House h, Order o, string why)
@@ -376,13 +376,15 @@ public sealed class Engine
         double ap = columns.Sum(o => o.Amount * (o.Kind == OrderKind.IronRain ? Balance.RainBonus : 1)) * quality * rng.Range(.85, 1.15);
         double dp = Balance.DefensePower(r.Troops, r.Forts, d == null ? 1 : Balance.TroopQuality(d) * Balance.LastStand(Held(d).Count()) * Balance.HomeGround(d.Id)) * rng.Range(.85, 1.15);
         int oldOwner = r.Owner;
-        string defender = Lore.OwnerName(S, r.Owner), start = Place(columns.MaxBy(o => o.Amount)!.From);
-        string how = rain ? $"An Iron Rain from {start} falls on {Place(r.Id)}: {NameOf(a)}" : $"Battle at {Place(r.Id)}: {NameOf(a)} attacks from {start} and";
+        // The fleet comes first, then the column with the most legions.
+        int[] from = columns.OrderByDescending(o => o.Kind == OrderKind.IronRain).ThenByDescending(o => o.Amount).Select(o => o.From).Distinct().ToArray();
+        string defender = Lore.OwnerName(S, r.Owner), start = Place(from[0]), all = from.Length == 1 ? start : $"{string.Join(", ", from[..^1].Select(Place))} and {Place(from[^1])},";
+        string how = rain ? $"An Iron Rain from {start} falls on {Place(r.Id)}: {NameOf(a)}" : $"Battle at {Place(r.Id)}: {NameOf(a)} attacks from {all} and";
         int guard = r.Troops; string walls = r.Forts == 0 ? "" : r.Forts == 1 ? " and a fort" : $" and {r.Forts} forts";
         // Everyone hears who won. Only the two sides learn the numbers.
         void Report(bool won, string text, int fell, int lost, string rest = "")
         {
-            Show(rain ? HappeningKind.IronRain : HappeningKind.Battle, NewsKind.War, text, r.Id, columns.MaxBy(o => o.Amount)!.From, a.Seat, oldOwner, won);
+            Show(rain ? HappeningKind.IronRain : HappeningKind.Battle, NewsKind.War, text, r.Id, from[0], a.Seat, oldOwner, won, from[1..]);
             Tell(a, won ? NewsKind.Good : NewsKind.Bad, $"You sent {Legions(n)} against {(walls == "" ? $"{guard}" : Legions(guard))}{walls}, and lost {fell}.", r.Id);
             if (d != null) Tell(d, won ? NewsKind.Bad : NewsKind.Good, $"You had {Legions(guard)}{walls} against {n}, and lost {lost}.{rest}", r.Id);
         }

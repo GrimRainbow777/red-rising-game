@@ -139,7 +139,7 @@ public partial class SidePanel
     /// <summary>The chance to win, and the legions lost at average luck, counted over every column sent there. The shares lost are those of Engine.Battle.</summary>
     (double Chance, int Sent, int Won, int Lost)? Estimate(Order o)
     {
-        if (Balance.Forecast(V, o, Game.Orders) is not double chance) return null; var t = V.Regions[o.Region]; var all = planned.Where(IsArmy).Append(o).ToList(); int n = all.Sum(q => q.Amount);
+        if (Balance.Forecast(V, o, Game.Orders) is not double chance) return null; var t = V.Regions[o.Region]; var all = Game.Orders.Where(q => q.Kind is OrderKind.March or OrderKind.IronRain && q.Region == o.Region).Append(o).ToList(); int n = all.Sum(q => q.Amount);
         double attack = all.Sum(q => q.Amount * (q.Kind == OrderKind.IronRain ? Balance.RainBonus : 1)) * Balance.TroopQuality(V.Me), share = .6 * Math.Min(1, Balance.DefensePower(t.Troops!.Value, t.Forts, Stand(t)) / attack);
         return (chance, n, Math.Min(n - 1, (int)Math.Round(n * share)), n - (int)(n * .35));
     }
