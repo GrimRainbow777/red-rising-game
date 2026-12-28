@@ -13,7 +13,7 @@ uniform vec3 tint : source_color = vec3(1.0);
 // Soft bodies of cloud with ragged edges. From close by, noise eats into them where the picture has no more detail.
 float veil(vec2 uv, float bias, float torn) {
 	float soft = texture(clouds, uv, bias + 2.6).r, fine = texture(clouds, uv, bias).r;
-	return smoothstep(0.03, 1.10, soft * 0.45 + fine * (0.35 + 0.75 * soft) - torn * (1.0 - fine));
+	return smoothstep(0.13, 1.02, soft * 0.45 + fine * (0.35 + 0.75 * soft) - torn * (1.0 - fine));
 }
 
 varying vec3 v_pos;
