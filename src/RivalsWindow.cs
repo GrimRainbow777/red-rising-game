@@ -74,7 +74,7 @@ public sealed class RivalsWindow : GameWindow
 
     static void Nature(Container c, RivalView r)
     {
-        c.Add(Line("check", Theirs(Lore.Of(r.Id).Strength), Ui.Good)); c.Add(Line("fear", Theirs(Lore.Of(r.Id).Problem), Ui.Bad));
+        if (!r.Human) c.Add(Line("cunning", Character.Manner(r.Id), Ui.Dim)); c.Add(Line("check", Theirs(Lore.Of(r.Id).Strength), Ui.Good)); c.Add(Line("fear", Theirs(Lore.Of(r.Id).Problem), Ui.Bad));
     }
     /// <summary>Whole worlds it rules and reforms it has made, as tags along the foot of its card.</summary>
     static void Gains(Container c, RivalView r)

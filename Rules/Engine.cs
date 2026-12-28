@@ -25,7 +25,7 @@ public sealed class Engine
         foreach (var info in Lore.Regions.Take(count))
             s.Regions.Add(new Region
             {
-                Id = info.Id, Owner = Region.Minor, Forts = info.Forts, Troops = info.Guard + e.rng.Int(2),
+                Id = info.Id, Owner = Region.Minor, Forts = info.Forts, Troops = info.Guard - (int)Balance.T("guard", 1) + e.rng.Int(2),
                 Rising = e.rng.Range(2, 12) + info.Helium, Favor = new double[n],
             });
         var names = Lore.FirstNames.ToList(); e.rng.Shuffle(names);
@@ -42,7 +42,7 @@ public sealed class Engine
         {
             var h = new House
             {
-                Seat = seat, Id = c.Seats[seat].House, Human = c.Seats[seat].Human, Credits = 55, Helium = 25, Influence = 25,
+                Seat = seat, Id = c.Seats[seat].House, Human = c.Seats[seat].Human, Credits = 70, Helium = 25, Influence = 25,
                 Standing = c.Seats[seat].House switch { HouseId.Lune => 48, HouseId.Raa => 32, _ => 40 },
                 Moods = [Start(60, 10), Start(55, 15), Start(55, 20), Start(50, 25), Start(55, 25), new() { Loyalty = 32 + Balance.T("startred", 6), Fear = 55 }],
                 Relations = new Relation[n], TruceEnds = new int[n], Cause = new bool[n], Watched = new int[count],
@@ -136,7 +136,7 @@ public sealed class Engine
     public void Resolve(IReadOnlyList<IReadOnlyList<Order>> submitted)
     {
         if (S.Over) return;
-        S.Happenings.Clear(); shamed.Clear(); shaken.Clear();
+        S.Happenings.Clear(); shamed.Clear(); shaken.Clear(); Survey();
         var orders = new List<(House H, Order O)>();
         foreach (var h in Alive)
         {
@@ -171,10 +171,11 @@ public sealed class Engine
         if (!S.Over) { S.Turn++; NewDecisions(); ExpireTruces(); }
         S.RngState = rng.State; Count();
     }
+    void Survey() { foreach (var h in S.Houses) h.Realm = PlayerView.RealmOf(S, h.Seat); }
     void Count()
     {
         S.History.Add(new(S.Turn, [.. S.Houses.Select(h => h.Seat).Append(Region.Rebels).Select(o => S.Regions.Count(r => r.Owner == o))]));
-        foreach (var h in S.Houses) h.Land = S.History[^1].Held[h.Seat];
+        Survey();
     }
 
     void AnswerDecisions(List<(House H, Order O)> orders)
@@ -198,9 +199,10 @@ public sealed class Engine
     {
         if (a.Relations[b.Seat] != Relation.Peace) return; // the other side was faster, or a truce was just signed
         if (!a.Cause[b.Seat] && !both) { Shame(a, Balance.WarShame); a.Mood(Color.Gold).AddLoyalty(-Balance.WarGold); }
+        string why = both ? $" and {NameOf(b)} have declared war on each other." : $" has declared war on {NameOf(b)}" + (b.Claiming ? " to stop their claim." : a.Cause[b.Seat] ? ". They have a just cause." : ", without a just cause.");
         a.Cause[b.Seat] = b.Cause[a.Seat] = false;
         a.Relations[b.Seat] = b.Relations[a.Seat] = Relation.War;
-        Show(HappeningKind.WarDeclared, NewsKind.War, $"{NameOf(a)} has declared war on {NameOf(b)}.", attacker: a.Seat, defender: b.Seat);
+        Show(HappeningKind.WarDeclared, NewsKind.War, NameOf(a) + why, attacker: a.Seat, defender: b.Seat);
     }
 
     void Politics(House h, Order o)
@@ -420,10 +422,10 @@ public sealed class Engine
             r.Owner = a.Seat; r.Troops = left; r.Forts = Math.Max(0, r.Forts - 1); Array.Clear(r.Favor);
             Report(true, $"{how} takes it from {defender}.", n - left, guard - retreat, retreat == 0 ? "" : $" {retreat} escaped to {Place(refuge!.Id)}.");
             if (oldOwner == Region.Rebels) { r.Rising = 35; Honor(a, Balance.ReturnFame); a.Mood(Color.Red).AddFear(10); a.Mood(Color.Red).AddLoyalty(-6); }
-            else if (d == null) { Shame(a, Balance.MinorShame); a.Mood(Color.Gold).AddLoyalty(-Balance.MinorGold); r.Rising = Math.Min(100, r.Rising + 14); }
+            else if (d == null) { Shame(a, Balance.MinorShame); a.Mood(Color.Gold).AddLoyalty(-Balance.MinorGold); r.Rising = Math.Min(100, r.Rising + Balance.ConquestRising); }
             else
             {
-                Honor(a, Balance.VictoryFame); Shame(d, Balance.LossShame); r.Rising = Math.Min(100, r.Rising + 16); r.Mines = Math.Max(0, r.Mines - 1); r.Markets = Math.Max(0, r.Markets - 1); FearBreaks(d, r.Id == Lore.Throne(S.Regions.Count) ? 2 * Balance.LossFear : Balance.LossFear);
+                Honor(a, Balance.VictoryFame); Shame(d, Balance.LossShame); r.Rising = Math.Min(100, r.Rising + Balance.ConquestRising); FearBreaks(d, r.Id == Lore.Throne(S.Regions.Count) ? 2 * Balance.LossFear : Balance.LossFear);
                 if (refuge != null) refuge.Troops += retreat;
             }
         }

@@ -138,7 +138,7 @@ public static partial class HelpDialog
         var v = g.V; string throne = Seat(v); Lead(c, "Give your orders in any order, take back what you regret, and end the turn. All Houses move at the same time.");
         var f = Facts(c); int usual = Balance.Commands(new House { Moods = [.. Enum.GetValues<Caste>().Select(_ => new Mood { Loyalty = 100 })] }, false, 0);
         Fact(f, "command", "Commands", $"What you can do in one turn. You have {usual}, 1 more for {throne} and 1 more for every {Balance.ProvincesPerCommand} provinces. Striking Coppers cost you 1.");
-        Fact(f, "credits", "Credits", $"Your provinces earn them, as long as the Silvers are willing. Three legions for each province serve for free, and the rest want pay. Most things cost more in a larger realm, {Balance.RealmPrice(1) * 100 - 100:0}% for each province.");
+        Fact(f, "credits", "Credits", $"Your provinces earn them, as long as the Silvers are willing. Three legions for each province serve for free, and the rest want pay. Everything costs {Balance.PerProvince * 100:0}% more credits for each province you hold.");
         Fact(f, "helium", "Helium-3", $"Dug by Reds. It raises legions, pays for buildings and moves ships. Luna pays {Balance.HeliumPrice:0.#} credits for each.");
         Fact(f, "influence", "Influence", "What others owe you. Great cities, standing and willing Coppers bring it. It pays for informants, courting minor Houses, reforms, bribes and claims.");
         Fact(f, "standing", "Standing", $"How the Society sees you. Victories raise it. Defeats, scandals and unjust wars lower it. Left alone, it drifts toward {Balance.NaturalStanding(new House(), false):0}.");
@@ -175,7 +175,7 @@ public static partial class HelpDialog
         Fact(f, "appoint", "Offices", "Whoever holds the office they want grows more loyal. Whoever does not drifts away, and an Heir in waiting drifts fastest.");
         Fact(f, "bribe", "Bribes", $"For {Money(v, new Order(OrderKind.Suborn))} your Spymaster works on someone else's circle. If they are caught, you lose {Shame(v, Balance.BribeShame)} standing and hand that House a just cause for war.");
         Fact(f, "duel", "Duels", $"A challenge costs {Money(v, new Order(OrderKind.Duel))}. The winner gains {Balance.DuelFame:0} standing and {Balance.DuelInfluence:0} influence. The loser drops {Shame(v, Balance.DuelShame)} standing, and 1 in {1 / Balance.DuelDeath:0} does not survive it. If you refuse a challenge, you lose {Odds.Refusal(v.Me.Id):0.#}.");
-        Fact(f, "reform", "Reforms", "Lasting laws, bought with influence. Each one wins some Colors, offends others, and changes how your House works.");
+        Fact(f, "reform", "Reforms", $"Lasting laws, bought with influence. Each one wins some Colors, offends others, changes how your House works, and makes the next one {Balance.NextReform:0} influence dearer.");
         Fact(f, "court", "Minor Houses", $"Court them with influence. At {Balance.CourtGoal:0} trust a province joins you with its garrison, and nobody has to die. Each visit also costs your rivals {Balance.CourtRivalry:0} trust there.");
     }
     static void War(VBoxContainer c, GameScreen g)
@@ -202,7 +202,7 @@ public static partial class HelpDialog
         Fact(f, "informants", "Informants", $"For {Money(v, here with { Kind = OrderKind.Informants })} they report on a province for {Balance.InformantTurns(v.Me)} turns, and on its neighbors for {Balance.InformantTurns(v.Me) - 2}. A more cunning Spymaster keeps them there longer.");
         Fact(f, "relief", "Relief", $"The Rising falls by {Balance.ReliefPower:0} in one province, and the Reds gain {Balance.ReliefLoyalty:0} loyalty, for {Money(v, here)}.");
         Fact(f, "crackdown", "Crackdown", $"The Rising falls by {Balance.CrackdownPower(v.Me):0} where it is at {Balance.CrackdownFrom:0}% or more, for {Money(v, here with { Kind = OrderKind.Crackdown })}. Where it is weaker you punish the innocent, and it grows by {Balance.CrackdownBackfire:0}.");
-        Fact(f, "parley", "Parley", $"Rebel provinces next to yours may join you without a fight, if your Reds are at {Balance.ParleyLoyalty:0} loyalty or more. The Golds will not like it.");
+        Fact(f, "parley", "Parley", $"Rebel provinces next to yours may join you without a fight, if your Reds are above {Balance.ParleyLoyalty:0} loyalty. The more loyal they are, the better the chance. The Golds will not like it.");
     }
     static void Worlds(VBoxContainer c, GameScreen g)
     {
@@ -217,7 +217,7 @@ public static partial class HelpDialog
         if (worlds.Count == 1) return;
         Part(c, "Fleet lanes", "ship"); var f = Facts(c); var hop = v.Regions.SelectMany(r => v.Links(r.Id).Select(l => (r.Id, l))).First(x => Lore.Crosses(x.Id, x.l));
         Fact(f, "ship", "Between worlds", $"Legions cross where a lane joins two provinces. Each one burns {Balance.PriceOf(v.Me, new Order(OrderKind.March) { From = hop.Id, Region = hop.l, Amount = 1 }).Helium:0} helium-3, and striking Blues do not fly.");
-        Fact(f, "rain", "Rain from another world", "An Iron Rain can follow a lane too. It does not need the exact province at the end of it, but it burns 50% more helium-3.");
+        Fact(f, "rain", "Rain from another world", "An Iron Rain can follow a lane too. It does not need the exact province at the end of it.");
     }
     static void Controls(VBoxContainer c, GameScreen g)
     {

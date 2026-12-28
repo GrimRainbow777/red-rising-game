@@ -35,7 +35,7 @@ if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "ski
     if (args[0] == "curve") Measure.Curve(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3, Named<Player>() ?? Player.Beginner, Named<Difficulty>() ?? Difficulty.Fair);
     if (args[0] == "drama") foreach (var (m, t, h) in Sim.Standard(map)) if ((turns == 0 || t == turns) && (houses == 0 || h == houses)) Measure.Drama(n > 0 ? n : 200, m, t, h, Named<Difficulty>() ?? Difficulty.Fair);
     if (args[0] == "uses") Measure.Uses(new[] { "orders", "reforms", "people", "events" }.FirstOrDefault(args.Contains) ?? "all", n > 0 ? n : 1000, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3);
-    if (args[0] == "tune") Measure.Climb(args[1], int.Parse(args[2]), Difficulty.Harsh, double.Parse(args[3]));
+    if (args[0] == "tune") Measure.Evolve(args[1], int.Parse(args[2]), Difficulty.Harsh, double.Parse(args[3]));
     if (args[0] == "speed") { var (mean, worst) = Sim.Speed(); Console.WriteLine($"One decision on the System map: {mean:0.00} ms on average, 99% are under {worst:0.00} ms."); }
     if (args[0] == "neglect")
     {
@@ -178,6 +178,13 @@ Check("Orders cannot spend the same thing twice", () =>
     var q = new List<Order> { new(OrderKind.March) { From = f, Region = to, Amount = 4 } };
     return Checker.Problem(v, q, new Order(OrderKind.March) { From = f, Region = to, Amount = 2 }) != null;
 });
+Check("New legions and buildings are ready after the battles, and are paid back when the province is lost", () =>
+{
+    var e = Set(MapSize.Mars, [0, 9], [10], 9); e.S.Regions[9].Troops = 1; e.S.Regions[9].Forts = 0; War(e, 0, 1);
+    Order raise = new(OrderKind.Recruit) { Region = 9, Amount = 10 }, build = new(OrderKind.Build) { Region = 9, Works = Works.Forts }, safe = new(OrderKind.Recruit) { Region = 0, Amount = 3 }; var paid = Balance.PriceOf(e.S.Houses[0], safe); double income = 0;
+    e.S.Regions[0].Rising = 0; e.Resolve([[raise, build, safe], [new Order(OrderKind.March) { From = 10, Region = 9, Amount = 9 }]]); var h = e.S.Houses[0]; var next = Balance.IncomeOf(e.View(0)); income = next.Credits - next.Upkeep;
+    return e.S.Regions[9].Owner == 1 && e.S.Regions[9].Forts == 0 && e.S.Regions[0].Troops == 12 && Math.Abs(h.Credits - (300 - paid.Credits + income)) < 1 && h.News.Count(n => n.Text.EndsWith("What you paid has been returned.")) == 2;
+});
 Check("Attacking a rival needs a declared war", () =>
 {
     var e = Engine.NewMatch(Config(9)); e.S.Regions[0].Owner = 0; e.S.Regions[0].Troops = 9; e.S.Regions[1].Owner = 1;
@@ -215,6 +222,28 @@ Check("Every event can be answered every way", () =>
     return true;
 });
 
+Check("Every answer does exactly what its hint promises", () =>
+{
+    foreach (var ev in Events.All.Where(x => x.Key is not ("duel" or "truce"))) foreach (var o in ev.Options)
+    {
+        var e = Set(MapSize.Mars, [0, 1], [10]); var h = e.S.Houses[0]; foreach (var m in h.Moods) (m.Loyalty, m.Fear) = (50, 50); foreach (var p in h.Circle) (p.Loyalty, p.Trait) = (50, Trait.Devoted); foreach (int r in new[] { 0, 1 }) e.S.Regions[r].Rising = 50;
+        Dictionary<string, double> Now()
+        {
+            var d = new Dictionary<string, double> { ["credits"] = h.Credits, ["helium-3"] = h.Helium, ["influence"] = h.Influence, ["standing"] = h.Standing, ["the Rising"] = e.S.Regions[0].Rising, ["their loyalty"] = h.Circle.Sum(p => p.Loyalty) };
+            foreach (var c in Enum.GetValues<Color>()) { d[$"{c} loyalty"] = h.Mood(c).Loyalty; d[$"{c} fear"] = h.Mood(c).Fear; }
+            return d;
+        }
+        var before = Now(); h.Credits -= o.Price.Credits; h.Helium -= o.Price.Helium; h.Influence -= o.Price.Influence; o.Apply(e, h, new Decision { Key = ev.Key }); var after = Now();
+        foreach (string part in o.Hint.Replace(" in your provinces", "").Split(", "))
+        {
+            var word = part.Split(' ').First(w => w[0] is '+' or '-' || w == "see"); if (word == "see") continue; string name = part.Replace(word, "").Trim(); name = name.StartsWith("Their") || name.StartsWith("The ") ? char.ToLower(name[0]) + name[1..] : name;
+            if (Math.Abs(after[name] - before[name] - double.Parse(word)) > .01) throw new Exception($"{ev.Key}, {o.Label}: {part}, but {after[name] - before[name]}"); before[name] = after[name];
+        }
+        if (before.FirstOrDefault(x => Math.Abs(after[x.Key] - x.Value) > .01) is { Key: not null } more) throw new Exception($"{ev.Key}, {o.Label}: nothing is said about {more.Key}");
+    }
+    return true;
+});
+
 // ---------------------------------------------------------------- fleets between worlds
 
 Check("Marching to another world costs helium, and on the same world it does not", () =>
@@ -245,12 +274,12 @@ Check("After an Iron Rain the fleet refits, even if the target joined in the mea
 });
 Check("The bonus for a whole world comes and goes with its last province", () =>
 {
-    var e = Set(MapSize.Core, [28, 29, 30, 27], [0]); var o = new Order(OrderKind.Recruit) { Region = 28, Amount = 5 }; double before = Balance.PriceOf(e.S.Houses[0], o).Credits;
+    var e = Set(MapSize.Core, [28, 29, 30, 27], [0]); double PerLegion() => Balance.PriceOf(e.S.Houses[0], new Order(OrderKind.Recruit) { Region = 28, Amount = 5 }).Credits / 5 / Balance.RealmPrice(e.S.Houses[0].Land); double before = PerLegion();
     e.Resolve(First(e)); var h = e.S.Houses[0];
-    if (!h.Worlds.SequenceEqual([World.Mercury]) || Balance.PriceOf(h, o).Credits != before - 10 || !e.S.Happenings.Any(x => x.Kind == HappeningKind.WorldTaken && x.Attacker == 0 && x.Region == 28)) return false;
+    if (!h.Worlds.SequenceEqual([World.Mercury]) || Math.Abs(PerLegion() - before + 2) > .1 || !e.S.Happenings.Any(x => x.Kind == HappeningKind.WorldTaken && x.Attacker == 0 && x.Region == 28)) return false;
     e.Resolve(First(e)); if (e.S.Happenings.Any(x => x.Kind == HappeningKind.WorldTaken)) return false; // told once, not every turn
     e.S.Regions[30].Owner = Region.Minor; e.Resolve(First(e));
-    return h.Worlds.Count == 0 && Balance.PriceOf(h, o).Credits == before && !e.View(1).Rival(0)!.Worlds.Any();
+    return h.Worlds.Count == 0 && Math.Abs(PerLegion() - before) < .1 && !e.View(1).Rival(0)!.Worlds.Any();
 });
 
 // ---------------------------------------------------------------- what a player may know
@@ -348,9 +377,9 @@ Check("A champion cannot be sent out every turn", () =>
 Check("Answers that cost something must be paid for, and the last answer is always free", () =>
 {
     if (Events.All.Any(x => x.Options[^1].Price != default)) return false;
-    var e = Set(MapSize.Mars, [0], [10]); var h = e.S.Houses[0]; h.Decisions.Add(new Decision { Id = 900, Key = "barracks" }); h.Credits = 19;
+    var e = Set(MapSize.Mars, [0], [10]); var h = e.S.Houses[0]; h.Decisions.Add(new Decision { Id = 900, Key = "barracks" }); h.Credits = 14;
     var pay = new Order(OrderKind.Answer) { Decision = 900, Choice = 0 }; if (Why(e, pay) != "Not enough credits.") return false;
-    h.Credits = 32; return Why(e, pay) == null && Why(e, new Order(OrderKind.Favor) { Color = Color.Gold }, pay) == null && Why(e, new Order(OrderKind.Relief) { Region = 0 }, pay) == "Not enough credits.";
+    h.Credits = 30; return Why(e, pay) == null && Why(e, new Order(OrderKind.Favor) { Color = Color.Gold }, pay) == null && Why(e, new Order(OrderKind.Relief) { Region = 0 }, pay) == "Not enough credits.";
 });
 Check("Moving the same people back and forth earns no loyalty", () =>
 {
@@ -425,7 +454,8 @@ Check("Offers of a House that falls disappear with it", () =>
 });
 Check("An unpaid army goes home instead of staying for free", () =>
 {
-    var e = Set(MapSize.Mars, [0], [10], 100); e.S.Houses[0].Credits = 0; e.Resolve(First(e)); return e.S.Houses[0].Credits == 0 && e.S.Regions[0].Troops is > 70 and < 95;
+    var e = Set(MapSize.Mars, [0], [10], 100); e.S.Houses[0].Credits = 0; var income = Balance.IncomeOf(e.View(0)); e.Resolve(First(e)); if (e.S.Houses[0].Credits != 0 || e.S.Regions[0].Troops != 100 - Balance.Deserters(income.Upkeep - income.Credits)) return false;
+    for (int i = 0; i < 6; i++) e.Resolve(First(e)); return e.S.Regions[0].Troops is > 15 and < 45;
 });
 Check("After a failed attack the news says what it cost", () =>
 {
