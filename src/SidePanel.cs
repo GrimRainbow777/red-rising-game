@@ -149,6 +149,9 @@ public partial class SidePanel : GamePanel
         if (urgent.Count > 0) { title.Add(Kit.Icon("fear", 16, Ui.Warn)); title.Add(Kit.Label($"{urgent.Count}", 17, Ui.Warn, Ui.CondSemi)); }
         title.Add(new Chevron { Down = !folded }); if (folded) return;
 
+        // The map plays back what everybody saw. What only this player was told, and will not like, stands here.
+        var bad = V.Me.News.Where(n => n.Kind == NewsKind.Bad && n.Turn == V.Turn - 1).Select(n => n.Text).Distinct().Take(4).ToList();
+        if (bad.Count > 0) { var told = body.Add(Kit.Col(3)); told.Add(Kit.Heading("Bad news from last turn", "news")); told.Add(Kit.Card(out var words, 10, Ui.Bad, new Color(Ui.Raised, .7f), 8)); foreach (var text in bad) words.Add(Kit.Label(text, 15, Ui.Text, wrap: true)); }
         if (urgent.Count > 0) Group("Needs attention", "fear", urgent.Select(x => (x.Id, x.Care!.Value.Words, x.Care!.Value.Tone, x.Care!.Value.Foe)));
         bool act = !V.Over && Checker.Left(V, planned).Command > 0; var targets = V.Regions.Where(r => act && r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && planned.All(o => o.Region != r.Id))
             .Select(r => (r.Id, Odds: Together(r.Id) ?? 0)).Where(x => x.Odds >= .6).OrderByDescending(x => x.Odds).ThenByDescending(x => Lore.Regions[x.Id].Credits).Take(3).ToList();

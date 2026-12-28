@@ -77,19 +77,14 @@ public partial class HudColors : GamePanel
         if (Math.Abs(after.Loyalty - m.Loyalty) >= .05) Line(false, after.Loyalty - m.Loyalty, "Your choices this turn", Ui.Text); if (Math.Abs(after.Fear - m.Fear) >= .05) Line(true, after.Fear - m.Fear, "Your choices this turn", Ui.Text);
         foreach (var (fear, by, why) in Hud.Drift(v, then, c)) Line(fear, by, why, by > 0 ? Ui.Good : fear ? Ui.Dim : Ui.Bad);
 
-        if (Planned(c) is { } plan)
-        {
-            var row = col.Add(Kit.Row(8)); row.Add(Kit.Icon(Game.IconOf(plan), 20, plan.Kind == OrderKind.Favor ? Love : Dread)); row.Add(Kit.Label(plan.Kind == OrderKind.Favor ? "Favor planned" : "Threat planned", 15, Ui.Text, Ui.Medium)).Grow();
-            var back = row.Add(Kit.Button("Undo", () => Game.Cancel(plan), icon: "undo")); back.FocusMode = FocusModeEnum.None; back.AddThemeFontSizeOverride("font_size", 15);
-        }
-        else Choices(col, c, m);
+        Choices(col, c, m);
         if (c == Caste.Red) Mines(col, then.Quota);
     }
     void Choices(VBoxContainer col, Caste c, Mood m)
     {
         var other = Balance.Resents(c); double gain = Balance.FavorGain(m);
-        col.Add(Kit.Action(Game, "loyalty", "Favor", $"Loyalty +{gain:0}\n{other}s −{Hud.Resentment:0}", new Order(OrderKind.Favor) { Color = c }, $"Every favor offends another Color. The {other}s resent this one, and lose {Hud.Resentment:0} loyalty.\nRepeating it soon is worth less.", Love));
-        col.Add(Kit.Action(Game, "fear", "Intimidate", $"Fear +{Hud.Threat:0}, loyalty −{Hud.Hurt:0}", new Order(OrderKind.Intimidate) { Color = c }, "Fear is quick, but it fades, and a public defeat can break it everywhere at once.\n" + (c == Caste.Red ? "It feeds the Rising in all your provinces." : "It feeds the Rising a little."), Dread));
+        col.Add(Game.Order("loyalty", "Favor", $"Loyalty +{gain:0}\n{other}s −{Hud.Resentment:0}", new Order(OrderKind.Favor) { Color = c }, $"Every favor offends another Color. The {other}s resent this one, and lose {Hud.Resentment:0} loyalty.\nRepeating it soon is worth less.", Love));
+        col.Add(Game.Order("fear", "Intimidate", $"Fear +{Hud.Threat:0}, loyalty −{Hud.Hurt:0}", new Order(OrderKind.Intimidate) { Color = c }, "Fear is quick, but it fades, and a public defeat can break it everywhere at once.\n" + (c == Caste.Red ? "It feeds the Rising in all your provinces." : "It feeds the Rising a little."), Dread));
     }
 
     /// <summary>What it costs that a Color holds back, or nothing while it is willing.</summary>
@@ -107,9 +102,9 @@ public partial class HudColors : GamePanel
 
     void Mines(VBoxContainer col, Quota planned)
     {
-        var info = new[] { (Quota.Merciful, "70% helium-3. Reds slowly warm to you."), (Quota.Standard, "Normal helium-3. Reds slowly sour."), (Quota.Brutal, "140% helium-3. Reds grow to hate you.") };
+        var info = new[] { (Quota.Merciful, "70% of the usual helium-3", ", and the Rising grows slower"), (Quota.Standard, "The usual helium-3", ""), (Quota.Brutal, "140% of the usual helium-3", ", and the Rising grows faster") };
         var box = col.Add(Kit.Col(4)); box.Add(Kit.Heading("Mine quota", "mine"));
-        box.Add(Kit.Choice(info.Select(x => (x.Item1, x.Item1.ToString(), $"{x.Item1} quota\n{x.Item2}" + (x.Item1 == Quota.Brutal ? " The Rising grows faster." : x.Item1 == Quota.Merciful ? " The Rising grows slower." : "") + "\nIt takes no command and stays until you change it.")), planned, Set, Game.V.Over ? "The match is over." : null));
+        box.Add(Kit.Choice(info.Select(x => (x.Item1, x.Item1.ToString(), $"{x.Item1} quota\n{x.Item2}. The Reds change by {Hud.Signed(Hud.Mining(x.Item1) * Game.V.Pace)} loyalty each turn{x.Item3}.\nIt takes no command and stays until you change it.")), planned, Set, Game.V.Over ? "The match is over." : null));
     }
     void Set(Quota q) { Game.Orders.RemoveAll(o => o.Kind == OrderKind.SetQuota); if (q == Game.V.Me.Quota) Game.Refresh(); else Game.Give(new Order(OrderKind.SetQuota) { Quota = q }); }
 

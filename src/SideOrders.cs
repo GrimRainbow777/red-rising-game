@@ -171,7 +171,7 @@ public partial class SidePanel
 
     // ------------------------------------------------------------ the land and its people
 
-    void Act(string icon, string title, string effect, Order o, string tip) => body.Add(Kit.Action(Game, icon, title, effect, o, tip));
+    void Act(string icon, string title, string effect, Order o, string tip) => body.Add(Game.Order(icon, title, effect, o, tip));
 
     void Build()
     {
@@ -188,7 +188,7 @@ public partial class SidePanel
         Informants();
         Act("relief", "Relief", "Rising −12, Red loyalty +4", new Order(OrderKind.Relief) { Region = region }, "Food, medicine and rest for the people who need it most.");
         double? x = Here.Rising; int power = V.Me.Has("quality") ? 38 : 26; bool quiet = x < 20;
-        body.Add(Kit.Action(Game, "crackdown", "Crackdown", quiet ? "Too quiet here. It would backfire." : x == null ? "Works from 20% Rising, and backfires below" : $"Rising −{power}, Red fear +8, loyalty −3", new Order(OrderKind.Crackdown) { Region = region },
+        body.Add(Game.Order("crackdown", "Crackdown", quiet ? "Too quiet here. It would backfire." : x == null ? "Works from 20% Rising, and backfires below" : $"Rising −{power}, Red fear +8, loyalty −3", new Order(OrderKind.Crackdown) { Region = region },
             $"If the Rising here is at 20% or more: Rising −{power}, Red fear +8, Red loyalty −3.\nIf it is lower, you punish the innocent: Rising +9, Red fear +8, Red loyalty −7.", quiet ? Ui.Bad : null));
     }
     void Informants()

@@ -156,7 +156,7 @@ public static class Checker
         {
             OrderKind.Favor or OrderKind.Intimidate =>
                 !Enum.IsDefined(o.Color) ? "Unknown Color." :
-                queued.Any(q => q.Kind is OrderKind.Favor or OrderKind.Intimidate && q.Color == o.Color) ? "You already have an order for this Color." : null,
+                queued.Any(q => q.Kind is OrderKind.Favor or OrderKind.Intimidate && q.Color == o.Color) ? "One order a turn." : null,
             OrderKind.SetQuota => Enum.IsDefined(o.Quota) ? null : "Unknown quota.",
             OrderKind.Recruit => !regionOk || !v.IsMine(o.Region) ? "You can only raise legions in your own provinces." : o.Amount is < 1 or > 5 ? "Raise 1 to 5 legions at a time."
                 : Same(OrderKind.Recruit) ? "You are already raising legions here." : me.Mood(Color.Gray).Obedience >= Obedience.Striking ? "The Grays refuse to enlist." : null,

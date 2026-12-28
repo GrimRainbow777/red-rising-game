@@ -142,6 +142,8 @@ public static class Hud
     /// <summary>What a favor costs with the Color that resents it, and what a threat does. The engine uses the same numbers.</summary>
     public const double Resentment = 3, Threat = 24, Hurt = 6;
 
+    /// <summary>Red loyalty won or lost each turn by a mine quota, before the pace of the match. The engine uses the same numbers.</summary>
+    public static double Mining(Quota q) => q switch { Quota.Merciful => 1.2, Quota.Brutal => -1.8, _ => -.4 };
     /// <summary>The mood in which a Color will begin the next turn, if nothing unforeseen happens.</summary>
     public static Mood Next(PlayerView v, House then, Caste c)
     {
@@ -152,7 +154,7 @@ public static class Hud
     {
         var m = h.Mood(c);
         if (m.Loyalty > 45) yield return (false, -.6 * v.Pace, "Old favors are forgotten"); else if (m.Loyalty < 25) yield return (false, .4 * v.Pace, "Old anger cools");
-        if (c == Caste.Red) yield return (false, h.Quota switch { Quota.Merciful => 1.2, Quota.Brutal => -1.8, _ => -.4 } * v.Pace, $"{h.Quota} mine quota");
+        if (c == Caste.Red) yield return (false, Mining(h.Quota) * v.Pace, $"{h.Quota} mine quota");
         if (c is not (Caste.Gold or Caste.Copper) && h.Relations.Contains(Relation.War)) yield return (false, -.45 * v.Pace, "War wears them down");
         if (m.Fear > 0) yield return (true, -Math.Min(m.Fear, 1.5 * v.Pace * (h.Worlds.Contains(World.Saturn) ? .5 : 1)), "Fear fades");
     }

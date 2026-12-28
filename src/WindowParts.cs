@@ -15,7 +15,7 @@ public static class WindowParts
     public static Control Order(this GameScreen g, string icon, string title, string effect, Order o, string tip = "", Color? tint = null)
     {
         if (!g.Orders.Contains(o)) return Kit.Action(g, icon, title, effect, o, tip, tint);
-        var row = new ActionRow("undo", title, "Planned. Click to take it back.", default, null, "", () => g.Cancel(o), null) { TooltipText = title + "\nThis happens when you end the turn. Click to take the order back." };
+        var row = new ActionRow("undo", title, "Planned. Click to undo.", default, null, "", () => g.Cancel(o), null) { TooltipText = title + "\nThis happens when you end the turn. Click to take the order back." };
         Light(row, 0); return row;
     }
     /// <summary>The same as a button, for places too narrow for a row.</summary>
