@@ -14,45 +14,85 @@ public partial class MapStage
         /// <summary>Canvas position, canvas pixels per unit, and the size of the whole thing in units.</summary>
         public Vector2 At; public float Unit, Extent, Pop, Hover, Chosen, Spin, Flash; public Color Tint;
     }
-    Node3D? stage; MapBody? body; World? built; bool surface; readonly List<Sat> sats = []; float detail, reveal, chosen; byte[]? ids; int idsWide; Task<(Image Ids, Image Fields)>? standIn;
-    readonly float[] glowing = new float[40]; readonly List<World> recent = [];
+    // The globe stands before the camera. Its moons and stations keep their places in front of the camera at rest, so that the camera flies in between them.
+    readonly Node3D stage = new() { Visible = false }, moons = new() { Visible = false }; MapBody? body; World? built; bool surface; readonly List<Sat> sats = []; float hold, detail, reveal, chosen; byte[]? ids; int idsWide;
+    readonly float[] glowing = new float[40]; readonly List<World> recent = []; double nextLoad = 3;
+    const float MoonDepth = 2.3f;   // how far before the camera at rest the moons stand, where the middle of the globe is at 5
 
+    /// <summary>The pictures of a world that are not simple textures: who owns which pixel, for the shader and for the mouse, and how far it is to the next border.</summary>
+    sealed record Land(byte[] Ids, int Wide, Texture2D Picture, Texture2D? Fields);
+    static readonly Dictionary<World, Task<Land>> lands = [];
     static readonly string[] BigFiles = ["_albedo.webp", "_normal.webp", "_ids.png", "_fields.png", "_clouds.webp"];
     static IEnumerable<string> Files(World w) => BigFiles.Select(f => MapArt.Path(MapArt.Of(w).Art + f));
     static bool HasSurface(World w) => Lore.Regions.Any(r => r.World == w && !r.Satellite);
-    static void Preload(World w) { MapStation.Preload(Lore.Regions.Where(r => r.World == w && r.Satellite).Select(r => r.Id)); if (HasSurface(w)) foreach (var f in Files(w)) if (f.EndsWith("ids.png")) MapArt.Get<Image>(f); else MapArt.Get<Texture2D>(f); }
+    int[] MoonsOf(World w) => [.. Lore.Regions.Where(r => r.World == w && r.Satellite && (View == null || r.Id < View.Regions.Count)).Select(r => r.Id)];
+    /// <summary>The size of a whole station with its arms, compared with its body.</summary>
+    static float ExtentOf(int region) => region switch { 12 => 1.88f, 18 => 1.12f, 27 => 1.40f, Dockyards => 2.24f, _ => 1 };
 
-    /// <summary>Makes the 3D objects of a world. They stay hidden until the flight there ends.</summary>
+    /// <summary>Fetches the pictures of a world in the background. Those of all worlds stay in memory, unless the graphics card is a weak one.</summary>
+    void Preload(World w)
+    {
+        MapStation.Preload(MoonsOf(w)); if (!HasSurface(w)) return; if (recent.Count == 0 || recent[^1] != w) { recent.Remove(w); recent.Add(w); while (recent.Count > (Settings.LowGraphics ? 2 : 5) && recent[0] != built) { foreach (var f in Files(recent[0])) MapArt.Drop(f); lands.Remove(recent[0]); recent.RemoveAt(0); } }
+        string P(string f) => MapArt.Path(MapArt.Of(w).Art + f); foreach (var f in Files(w)) if (f.EndsWith("ids.png")) MapArt.Get<Resource>(f); else MapArt.Get<Texture2D>(f);
+        if (lands.ContainsKey(w) || !MapArt.Settled(P("_ids.png")) || !MapArt.Settled(P("_fields.png"))) return;
+        var map = MapArt.Get<Resource>(P("_ids.png")) is { } r ? r as Image ?? (r as Texture2D)?.GetImage() : null; var fields = MapArt.Get<Texture2D>(P("_fields.png"));
+        lands[w] = Task.Run(() =>
+        {
+            if (map == null || fields == null) { var own = MapArt.StandIn(w); map ??= own.Ids; fields ??= ImageTexture.CreateFromImage(own.Fields); }
+            if (map.GetFormat() != Image.Format.L8) { map = (Image)map.Duplicate(); map.Convert(Image.Format.L8); }
+            return new Land(map.GetData(), map.GetWidth(), ImageTexture.CreateFromImage(map), fields);
+        });
+    }
+    /// <summary>While nothing happens, the pictures of the other worlds of the match are fetched one after another. Then no flight has to wait.</summary>
+    void PreloadNext()
+    {
+        if (clock < nextLoad || trip != null || Playing || View == null || showcase || Settings.LowGraphics) return; nextLoad = clock + .7;
+        foreach (var w in Enum.GetValues<World>()) if (HasSurface(w) && Open(w) && w != Current && !lands.ContainsKey(w)) { Preload(w); if (Current is { } here && HasSurface(here)) { recent.Remove(here); recent.Add(here); } return; }
+    }
+
+    /// <summary>Makes the 3D objects of a world.</summary>
     void Build(World w)
     {
-        if (built == w) return; Unbuild(); built = w; surface = HasSurface(w);
-        space.AddChild(stage = new Node3D { Visible = false }); stage.AddChild(body = new MapBody(MapArt.Of(w), surface ? "globe" : "body", true) { Position = new(0, 0, -(MapGeo.Away - 1)) });
+        if (built == w) return; Unbuild(); built = w; surface = HasSurface(w); hold = 0; unroll.Set(0); var p = solar.Of(w);
+        stage.AddChild(body = new MapBody(MapArt.Of(w), surface ? "globe" : "body", true)); body.Follow(p.Body);
         body.Skin.SetShaderParameter(Param.Relief, surface ? MapArt.Of(w).Relief : 0f); detail = reveal = chosen = 0; Preload(w);
-        recent.Remove(w); recent.Add(w); while (recent.Count > 2) { foreach (var f in Files(recent[0])) MapArt.Drop(f); recent.RemoveAt(0); }
         if (surface)
         {
             body.Skin.SetShaderParameter(Param.Lamp, w == World.Luna ? new Color("ffe2b0") : new Color("ffb861")); body.Skin.SetShaderParameter(Param.AlbedoBig, MapArt.Plain(Colors.Black)); body.Skin.SetShaderParameter(Param.Clouds, MapArt.Plain(Colors.Black));
             body.Skin.SetShaderParameter(Param.NormalBig, MapArt.Plain(new Color(.5f, .5f, 1))); body.Skin.SetShaderParameter(Param.Ids, MapArt.Plain(Colors.White)); body.Skin.SetShaderParameter(Param.Realm, MapArt.Plain(Colors.White)); body.Skin.SetShaderParameter(Param.RealmWas, MapArt.Plain(Colors.White)); body.Skin.SetShaderParameter(Param.Fields, MapArt.Plain(new Color(1, 1, .5f, 0)));
         }
-        foreach (var r in Lore.Regions.Where(r => r.World == w && r.Satellite && (View == null || r.Id < View.Regions.Count)))
+        foreach (int id in MoonsOf(w))
         {
-            var s = new Sat { Region = r.Id, Node = new Node3D(), Aura = MapArt.Material("aura", -1), Spin = r.Id * 1.7f, Extent = r.Id switch { 12 => 1.88f, 18 => 1.12f, 27 => 1.40f, Dockyards => 2.24f, _ => 1 } };
-            stage.AddChild(s.Node); s.Node.AddChild(s.Ring = new MeshInstance3D { Mesh = new QuadMesh { Size = new(3.2f, 3.2f) }, MaterialOverride = s.Aura });
-            if (r.Id != 12 && MapArt.Moon(r.Id) is { } look) { s.Node.AddChild(s.Moon = new MapBody(look, moon: true) { }); }
-            if (MapStation.Of(r.Id) is { } model) { s.Node.AddChild(model); if (MapStation.Orbital(r.Id)) s.Works = model; else s.Towns = model; }
+            var s = new Sat { Region = id, Node = new Node3D(), Aura = MapArt.Material("aura", -1), Spin = id * 1.7f, Extent = ExtentOf(id) };
+            moons.AddChild(s.Node); s.Node.AddChild(s.Ring = new MeshInstance3D { Mesh = new QuadMesh { Size = new(3.2f, 3.2f) }, MaterialOverride = s.Aura });
+            if (id != 12 && MapArt.Moon(id) is { } look) { s.Node.AddChild(s.Moon = new MapBody(look, moon: true) { }); }
+            if (MapStation.Of(id) is { } model) { s.Node.AddChild(model); if (MapStation.Orbital(id)) s.Works = model; else s.Towns = model; }
             sats.Add(s);
         }
+        SetTurn(); dirty = true;
     }
-    void Unbuild() { stage?.QueueFree(); stage = null; body = null; built = null; sats.Clear(); ids = null; standIn = null; realm = coming = null; spreading = -1; fresh = true; }
+    void Unbuild() { body?.QueueFree(); foreach (var s in sats) s.Node.QueueFree(); body = null; built = null; sats.Clear(); ids = null; realm = coming = null; spreading = -1; fresh = true; }
 
-    void Enter(World w, Leg? l)
+    /// <summary>
+    /// Decides how the worlds are drawn. From far away a world is a simple planet. The one that the camera goes to turns into a detailed globe on the way, and back again once it is left.
+    /// Everything here follows from where the camera is and fades by itself, so that it is right however often the flight turns around.
+    /// </summary>
+    void Stages(float dt)
     {
-        Build(w); (lon, lat) = l != null ? (l.Lon1, l.Lat1) : Facing(w); toLon = toLat = null; spin = Vector2.Zero; zoom = toZoom = 1; unroll = 0; ink = 0; outward = 0; turn = new() { Bend = 1, Lon = lon, Lat = lat }; stage!.Visible = true; solar.Visible = false;
-        if (l == null) { foreach (var s in sats) s.Pop = 1; if (Flat && !showcase) { unroll = 1; lon = MapGeo.Rad(MapArt.Of(w).FlatLon); lat = 0; } }
-        else skyFrom = skyFrom * pose.Facing * Basis.FromEuler(new((float)-lat * .13f, (float)-lon * .13f, 0)).Transposed();
-        dirty = true;
+        foreach (var p in solar.Planets) if (p.World is { } w) p.Rest = WorldLens(w, w == built ? Unrolled : 0).Focal * MapGeo.LimbScale; solar.Look(here, lens);
+        if (built is { } b && b != Current)
+        {
+            // It stays detailed for as long as it is large, unless another one needs its place.
+            if (Unrolled < .02f && (Current != null || solar.Of(b).Close < .34f)) hold = Math.Max(0, hold - dt / .26f); if (hold == 0 && Current is { } next) Build(next);
+        }
+        else if (Current is { } w) { Build(w); hold = Math.Min(1, hold + dt / .3f); }
+        PreloadNext(); Sight(); SetTurn();
+
+        float close = built is { } k ? solar.Of(k).Close : 0; float want = 1 - MapGeo.Smooth(.62f, .95f, close); light = MapGeo.Damp(light, want, 14, dt); if (Math.Abs(light - want) < .004f) light = want; float seen = MapGeo.Ease(hold);
+        solar.Show(dt, here, lens, built, seen, surface, light, want); solar.Visible = light > 0 || want > 0 || seen < 1; stage.Visible = moons.Visible = seen > 0; stage.Transform = here;
+        if (seen > 0 && built is { } on) { var rest = Front(on, true); parked = new(new Basis(rest.Turn), rest.Camera); moons.Transform = parked; ShowStage(on, close, dt); }
     }
-    void Leave(World w) { if (!Flat) kept[w] = (Projection.Wrap(lon), lat); if (stage != null) stage.Visible = false; solar.Visible = true; ink = 0; hover = Hot.None; }
+    float light = 1;
 
     // ------------------------------------------------------------ who owns what
 
@@ -118,21 +158,21 @@ public partial class MapStage
     Plan Arrange(World w)
     {
         var c = room; var mid = c.GetCenter(); float W = c.Size.X, H = c.Size.Y, S = Math.Min(W, H); var p = new Plan { Globe = mid, Map = mid, R = S * .455f, Wide = Math.Min(W * .97f, H * .95f * Shape) }; p.Tall = Stretch(H * .95f, p.Wide);
-        if (showcase || sats.Count == 0) { if (w == World.Saturn) p.R = Math.Min(W * .205f, H * .36f); return p; }
+        var here = MoonsOf(w); if (showcase || here.Length == 0) { if (w == World.Saturn) p.R = Math.Min(W * .205f, H * .36f); return p; }
         if (HasSurface(w))
         {
             // One station beside the globe. Try some directions and keep the one that leaves the most room for the planet.
-            var s = sats[0]; float best = 0; const float size = .29f, gap = .06f;
+            float extent = ExtentOf(here[0]), best = 0; const float size = .29f, gap = .06f;
             for (float a = 12; a <= 56; a += 4)
             {
                 float d = 1 + gap + size, x = d * MathF.Cos(MapGeo.Rad(a)), y = d * MathF.Sin(MapGeo.Rad(a)), right = Math.Max(1, x + size + .03f), top = Math.Max(1, y + size + .03f), r = Math.Min(W * .965f / (1 + right), H * .955f / (1 + top));
-                if (r <= best) continue; best = r; p.R = r; p.Globe = mid + new Vector2(-(right - 1) / 2, (top - 1) / 2) * r; spotsGlobe[0] = new(p.Globe.X + x * r, p.Globe.Y - y * r, size * r / s.Extent);
+                if (r <= best) continue; best = r; p.R = r; p.Globe = mid + new Vector2(-(right - 1) / 2, (top - 1) / 2) * r; spotsGlobe[0] = new(p.Globe.X + x * r, p.Globe.Y - y * r, size * r / extent);
             }
             // The flat map: the station stands above its right end, or beside it on a wide screen.
             // Above the map its marker stands to the left of it, so that all the height is left for the map.
             float v = Math.Clamp(S * .10f, 42, 90), label = 26, above = Math.Min(W * .97f, (H - 2 * v - label - 14) * Shape), beside = Math.Min((W - 2 * Math.Max(v, 62) - 34) * .985f, H * .95f * Shape);
-            stacked = above >= beside; if (stacked) { p.Wide = above; p.Tall = Stretch(H - 2 * v - label - 14, above); float high = above / Shape * p.Tall, tall = 2 * v + label + high; p.Map = new(mid.X, mid.Y - tall / 2 + 2 * v + label + high / 2); spotsMap[0] = new(mid.X + above / 2 - Math.Max(v, 62) - 6, mid.Y - tall / 2 + v, v / s.Extent); }
-            else { p.Wide = beside; p.Tall = Stretch(H * .95f, beside); float side = 2 * Math.Max(v, 62) + 34; p.Map = new(mid.X - side / 2, mid.Y); spotsMap[0] = new(p.Map.X + beside / 2 + side / 2 + 4, mid.Y - 34, v / s.Extent); }
+            stacked = above >= beside; if (stacked) { p.Wide = above; p.Tall = Stretch(H - 2 * v - label - 14, above); float high = above / Shape * p.Tall, tall = 2 * v + label + high; p.Map = new(mid.X, mid.Y - tall / 2 + 2 * v + label + high / 2); spotsMap[0] = new(mid.X + above / 2 - Math.Max(v, 62) - 6, mid.Y - tall / 2 + v, v / extent); }
+            else { p.Wide = beside; p.Tall = Stretch(H * .95f, beside); float side = 2 * Math.Max(v, 62) + 34; p.Map = new(mid.X - side / 2, mid.Y); spotsMap[0] = new(p.Map.X + beside / 2 + side / 2 + 4, mid.Y - 34, v / extent); }
             return p;
         }
         // Moons around a gas giant, as fractions of the free space. The last number is the radius of the moon.
@@ -144,28 +184,28 @@ public partial class MapStage
         // The flat arrangement is a plain row, in the order of their orbits.
         int[] row = w == World.Jupiter ? [33, 34, GanymedeMoon, 35] : [38, 36, 37]; float step = W / (row.Length + 1.35f), size2 = Math.Min(step * (w == World.Jupiter ? .225f : .27f), H * .13f);
         p.Map = mid + new Vector2(-W / 2 + step * .20f, -H * .03f); p.Wide = Math.Min(step * .62f, H * .34f) * MathF.Tau;
-        for (int i = 0; i < sats.Count; i++)
+        for (int i = 0; i < here.Length; i++)
         {
-            var a = at.First(x => x.Id == sats[i].Region); spotsGlobe[i] = new(mid.X + a.X * W * (spare > 1.3f ? 1.3f / spare + .12f : 1), mid.Y + a.Y * H, a.R * S);
-            int k = Array.IndexOf(row, sats[i].Region == Dockyards ? GanymedeMoon : sats[i].Region); spotsMap[i] = new(mid.X - W / 2 + step * (k + 1.32f), mid.Y - H * .03f, size2);
+            var a = at.First(x => x.Id == here[i]); spotsGlobe[i] = new(mid.X + a.X * W * (spare > 1.3f ? 1.3f / spare + .12f : 1), mid.Y + a.Y * H, a.R * S);
+            int k = Array.IndexOf(row, here[i] == Dockyards ? GanymedeMoon : here[i]); spotsMap[i] = new(mid.X - W / 2 + step * (k + 1.32f), mid.Y - H * .03f, size2);
         }
         return p;
     }
 
-    Lens WorldLens(World w, float unrolled, float zoomed)
+    Lens WorldLens(World w, float unrolled)
     {
         var p = Arrange(w); float e = MapGeo.Ease(unrolled), globe = p.R / MapGeo.LimbScale;
         // Gas giants have no map to unroll. They only move aside.
         float flat = HasSurface(w) ? p.Wide / MathF.Tau * (MapGeo.Away - 1) : p.Wide / MathF.Tau / MapGeo.LimbScale;
-        return new Lens { View = GetViewportRect().Size, Centre = p.Globe.Lerp(p.Map, e), Focal = MapGeo.LogMix(globe, flat, e) * zoomed };
+        return new Lens { View = GetViewportRect().Size, Centre = p.Globe.Lerp(p.Map, e), Focal = MapGeo.LogMix(globe, flat, e) };
     }
 
-    void ShowStage(World w, float dt)
+    /// <param name="close">How near the camera is, where 1 is its place before this world.</param>
+    void ShowStage(World w, float close, float dt)
     {
-        if (stage == null || body == null) return; float e = MapGeo.Ease(unroll); LoadGlobe(w);
-        detail = MapGeo.Damp(detail, loadedAll ? 1 : 0, 6, dt); reveal = MapGeo.Damp(reveal, showcase || View == null ? 0 : 1, 7, dt); chosen = MapGeo.Damp(chosen, showcase ? 0 : 1, 6, dt);
-        body.Turn = surface ? turn : new Projection { Bend = 1, Lon = lon, Lat = lat }; var sun = MapGeo.Sun; if (!surface) lon -= dt * .02;
-        body.Basis = new Basis(Vector3.Back, body.Look.Roll);
+        if (body == null) return; float e = MapGeo.Ease(Unrolled); LoadGlobe(w); bool stays = w == Current;
+        detail = MapGeo.Damp(detail, loadedAll ? 1 : 0, 6, dt); reveal = MapGeo.Damp(reveal, showcase || View == null || !stays || close < .4f ? 0 : 1, stays ? 5 : 9, dt); chosen = MapGeo.Damp(chosen, showcase || !stays ? 0 : 1, 6, dt);
+        body.Turn = turn; var planet = solar.Of(w); body.Hover = planet.Hover; body.Stand(ball, ballSize, Transform3D.Identity); var sun = MapGeo.Sun;
         if (surface)
         {
             ShowOwners(body.Skin, dt); bool lit = fresh; for (int i = 0; i < 40; i++) { float to = hover.Region == i ? 1 : 0; if (glowing[i] != to) { glowing[i] = MapGeo.Damp(glowing[i], to, 14, dt); lit = true; } }
@@ -173,14 +213,14 @@ public partial class MapStage
             body.Skin.SetShaderParameter(Param.Detail, detail); body.Skin.SetShaderParameter(Param.Reveal, reveal);
             var sel = Selected >= 0 && Selected < Lore.Regions.Length ? Lore.Regions[Selected] : null; body.Skin.SetShaderParameter(Param.Selected, sel != null && sel.World == w && !sel.Satellite ? Selected : -1); body.Skin.SetShaderParameter(Param.SelectedOn, chosen);
         }
-        body.Show(sun, dt, surface ? e : 0);
+        body.Show(planet.Sun, dt, surface ? e : 0);
 
-        Arrange(w); const float depth = 2.3f; var even = sun.Lerp(new Vector3(-.25f, .3f, .92f), e * .7f).Normalized();
+        Arrange(w); var rest = WorldLens(w, Unrolled); float depth = MoonDepth * planet.Radius; var back = here.AffineInverse() * parked; var even = sun.Lerp(new Vector3(-.25f, .3f, .92f), e * .7f).Normalized();
         for (int i = 0; i < sats.Count; i++)
         {
-            var s = sats[i]; s.Pop = Math.Min(1, s.Pop + dt * (2.6f - i * .15f)); float pop = MapGeo.Ease(s.Pop) * (1 + .12f * MathF.Sin(MathF.PI * s.Pop)); s.Hover = MapGeo.Damp(s.Hover, hover.Region == s.Region ? 1 : 0, 14, dt); s.Chosen = MapGeo.Damp(s.Chosen, Selected == s.Region && !showcase ? 1 : 0, 10, dt);
-            var spot = spotsGlobe[i].Lerp(spotsMap[i], e); s.At = new(spot.X, spot.Y); s.Unit = Math.Max(spot.Z, 1); s.Node.Visible = !showcase; if (showcase) continue;
-            var centre = lens.At(s.At, depth); float scale = s.Unit * depth / lens.Focal * Math.Max(pop, .01f); s.Spin += dt * (s.Works != null ? .05f : .09f);
+            var s = sats[i]; s.Pop = stays && close > .3f ? Math.Min(1, s.Pop + dt * (2.0f - i * .15f)) : Math.Max(0, s.Pop - dt * 2.6f); float pop = MapGeo.Ease(s.Pop) * (1 + .12f * MathF.Sin(MathF.PI * s.Pop)); s.Hover = MapGeo.Damp(s.Hover, hover.Region == s.Region ? 1 : 0, 14, dt); s.Chosen = MapGeo.Damp(s.Chosen, Selected == s.Region && !showcase ? 1 : 0, 10, dt);
+            var spot = spotsGlobe[i].Lerp(spotsMap[i], e); s.Node.Visible = !showcase && s.Pop > 0; if (showcase) continue;
+            var centre = rest.At(new(spot.X, spot.Y), depth); float size = Math.Max(spot.Z, 1) * depth / rest.Focal, scale = size * Math.Max(pop, .01f); var seen = back * centre; s.At = lens.Screen(seen); s.Unit = size * lens.Focal / Math.Max(-seen.Z, .01f); s.Spin += dt * (s.Works != null ? .05f : .09f);
             if (s.Moon is { } m)
             {
                 m.Turn = new Projection { Bend = 1, Lon = -s.Spin * .6, Lat = .22 }; m.Hover = s.Hover * .6f; m.Stand(centre, scale, Transform3D.Identity); m.Show(even, dt);
@@ -192,10 +232,10 @@ public partial class MapStage
                 var tilt = s.Region switch { 12 => new Vector3(.36f, 0, -.30f), 18 => new Vector3(.40f, 0, .20f), 27 => new Vector3(.62f, 0, .22f), _ => new Vector3(.42f, 0, .32f) }; float a = s.Region == 27 ? .40f + .35f * MathF.Sin(s.Spin * 1.4f) : s.Spin;
                 works.Stand(centre, Basis.FromEuler(tilt, EulerOrder.Zxy) * new Basis(Vector3.Up, a), scale, even, s.Hover, dt);
             }
-            // The ring of its owner stands a little behind it.
+            // The ring of its owner stands a little behind it. It is a mark on the map, so it goes when the camera flies up close.
             float push = 1 + s.Extent * scale * 1.1f / depth, ring = (s.Works != null ? s.Extent * 1.05f : 1.24f) * scale * push; s.Ring.Basis = Basis.FromScale(Vector3.One * ring); s.Ring.Position = centre * push;
             s.Flash = MapGeo.Damp(s.Flash, 0, 3.5f, dt); int own = OwnerOf(s.Region); var tint = OwnerColor(own); s.Tint = s.Tint.A == 0 ? tint : s.Tint.Lerp(tint, 1 - MathF.Exp(-6 * dt));
-            s.Aura.SetShaderParameter(Param.Owner, s.Tint); s.Aura.SetShaderParameter(Param.Strength, ((own == Region.Minor ? .55f : 1.25f) + s.Flash * 2.5f) * pop); s.Aura.SetShaderParameter(Param.Hover, s.Hover); s.Aura.SetShaderParameter(Param.Selected, s.Chosen); s.Aura.SetShaderParameter(Param.Pixel, 1f / Math.Max(ring / depth * lens.Focal / push, 1));
+            float far = 1 - MapGeo.Smooth(1.5f, 2.6f, s.Unit / Math.Max(spot.Z, 1) / MathF.Exp((float)zoom.X)); s.Aura.SetShaderParameter(Param.Owner, s.Tint); s.Aura.SetShaderParameter(Param.Strength, ((own == Region.Minor ? .55f : 1.25f) + s.Flash * 2.5f) * pop * far); s.Aura.SetShaderParameter(Param.Hover, s.Hover); s.Aura.SetShaderParameter(Param.Selected, s.Chosen * far); s.Aura.SetShaderParameter(Param.Pixel, 1f / Math.Max(ring / depth * rest.Focal * MathF.Exp((float)zoom.X) / push, 1));
         }
     }
     bool loadedAll; Vector4 blaze = new(0, 0, 1, 0); float dusk;
@@ -204,17 +244,10 @@ public partial class MapStage
     void LoadGlobe(World w)
     {
         if (!surface) { loadedAll = true; return; }
-        if (ids != null) return; loadedAll = false; string art = MapArt.Of(w).Art; string P(string f) => MapArt.Path(art + f);
-        var albedo = MapArt.Get<Texture2D>(P("_albedo.webp")); var normal = MapArt.Get<Texture2D>(P("_normal.webp")); var picture = MapArt.Get<Resource>(P("_ids.png")); var fields = MapArt.Get<Texture2D>(P("_fields.png"));
-        foreach (var f in BigFiles) if (!f.StartsWith("_clouds") && !MapArt.Settled(P(f))) return;
-        var map = picture as Image ?? (picture as Texture2D)?.GetImage(); var field = fields;
-        if (map == null || field == null)
-        {
-            standIn ??= Task.Run(() => MapArt.StandIn(w)); if (!standIn.IsCompleted) return;
-            if (standIn.IsFaulted) map ??= Image.CreateEmpty(8, 4, false, Image.Format.L8); else { map ??= standIn.Result.Ids; field ??= ImageTexture.CreateFromImage(standIn.Result.Fields); }
-        }
-        if (map.GetFormat() != Image.Format.L8) { map = (Image)map.Duplicate(); map.Convert(Image.Format.L8); }
-        ids = map.GetData(); idsWide = map.GetWidth(); var skin = body!.Skin; skin.SetShaderParameter(Param.Ids, ImageTexture.CreateFromImage(map)); if (field != null) skin.SetShaderParameter(Param.Fields, field);
+        if (ids != null) return; loadedAll = false; Preload(w); string art = MapArt.Of(w).Art; string P(string f) => MapArt.Path(art + f);
+        var albedo = MapArt.Get<Texture2D>(P("_albedo.webp")); var normal = MapArt.Get<Texture2D>(P("_normal.webp")); if (!MapArt.Settled(P("_albedo.webp")) || !MapArt.Settled(P("_normal.webp"))) return;
+        if (!lands.TryGetValue(w, out var work) || !work.IsCompleted) return; if (work.IsFaulted) { GD.PushWarning(work.Exception!.ToString()); lands[w] = Task.FromResult(new Land(new byte[32], 8, MapArt.Plain(Colors.White), null)); return; }
+        var land = work.Result; ids = land.Ids; idsWide = land.Wide; var skin = body!.Skin; skin.SetShaderParameter(Param.Ids, land.Picture); if (land.Fields != null) skin.SetShaderParameter(Param.Fields, land.Fields);
         skin.SetShaderParameter(Param.AlbedoBig, albedo ?? MapArt.Get<Texture2D>(MapArt.SmallPath(art)) ?? MapArt.Plain(body.Look.Air.Darkened(.45f))); if (normal != null) skin.SetShaderParameter(Param.NormalBig, normal); loadedAll = dirty = true; PaintOwners();
     }
 

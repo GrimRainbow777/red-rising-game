@@ -78,12 +78,14 @@ public partial class Fleet : Node3D
         {
             var skin = skins[(int)k] = Ships.Skin(k, true); for (int far = 0; far < (Ships.HasFar(k) ? 2 : 1); far++) AddChild((ships[(int)k + far * 8] = new Crowd(Ships.Of(k, far > 0), skin, k switch { ShipKind.Starshell or ShipKind.Droppod => 160, _ => 64 }, far > 0 ? 1 : k is ShipKind.Dreadnought or ShipKind.Destroyer ? .16f : .05f)).Node);
         }
-        lights = new Crowd(new QuadMesh { Size = new(2, 2) }, MapArt.Material("glow", 3), lightsAtMost, 1); AddChild(lights.Node);
+        lights = new Crowd(new QuadMesh { Size = new(2, 2) }, MapArt.Material("glow", 3), lightsAtMost, 1); lights.Node.TopLevel = true; lights.Node.CustomAabb = new(new(-500, -500, -500), new(1000, 1000, 1000)); AddChild(lights.Node);
     }
     /// <summary>The light on all ships: the direction of the sun, and the color and direction of what the ground below throws back. Directions are in the space of the camera.</summary>
     public void Shine(Vector3 sun, Color ground, Vector3 below) { var c = ground.SrgbToLinear(); foreach (var s in skins) { s.SetShaderParameter(Param.Sun, sun); s.SetShaderParameter("bounce", new Vector3(c.R, c.G, c.B)); s.SetShaderParameter("below", below); } }
 
-    public void Clear() { foreach (var s in ships) s?.Clear(); lights.Clear(); }
+    /// <summary>Call it once this node stands where it should, because the lights are placed in the world.</summary>
+    public void Clear() { frame = GlobalTransform; size = frame.Basis.Scale.X; foreach (var s in ships) s?.Clear(); lights.Clear(); }
+    Transform3D frame; float size = 1;
     public void Send() { foreach (var s in ships) s?.Send(); lights.Send(); }
 
     /// <param name="ahead">Where the bow points. Up is roughly where the deck points.</param>
@@ -100,7 +102,7 @@ public partial class Fleet : Node3D
     /// <param name="life">How far it is on its way from 0 to 1, for those that change.</param>
     public void Light(Glow kind, Vector3 a, Vector3 b, float wide, Color tint, float life = 0, float seed = 0)
     {
-        var f = lights.Next(); if (f.IsEmpty) return; Place(f, a, b, new((int)kind, wide, 0), default); f[12] = tint.R; f[13] = tint.G; f[14] = tint.B; f[15] = tint.A; f[16] = life; f[17] = seed; f[18] = f[19] = 0;
+        var f = lights.Next(); if (f.IsEmpty) return; Place(f, frame * a, frame * b, new((int)kind, wide * size, 0), default); f[12] = tint.R; f[13] = tint.G; f[14] = tint.B; f[15] = tint.A; f[16] = life; f[17] = seed; f[18] = f[19] = 0;
     }
     static void Place(Span<float> f, Vector3 x, Vector3 y, Vector3 z, Vector3 at) { f[0] = x.X; f[1] = y.X; f[2] = z.X; f[3] = at.X; f[4] = x.Y; f[5] = y.Y; f[6] = z.Y; f[7] = at.Y; f[8] = x.Z; f[9] = y.Z; f[10] = z.Z; f[11] = at.Z; }
 }

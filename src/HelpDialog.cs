@@ -223,9 +223,9 @@ public static partial class HelpDialog
     {
         Lead(c, "Everything can be done with the mouse. These are for people in a hurry."); int worlds = g.V.Worlds.Count(); var grid = Facts(c);
         void K(string what, params string[] keys) { var r = grid.Add(Kit.Row(6)).Grow().Min(0, 32); var caps = r.Add(Kit.Row(5)).Min(132); foreach (var k in keys) caps.Add(k is "to" or "or" ? Kit.Label(k, 16, Ui.Dim) : Cap(k)); r.Add(Kit.Label(what, 16, Ui.Text)).Grow(); }
-        K("End the turn", "Enter"); K("Close, deselect, or pause", "Esc"); K("Globe or flat map", "M"); K("The Solar System", "S");
-        if (worlds > 1) K("Go to a world", "1", "to", $"{worlds}"); K("Answer a question", "1", "to", "4"); K("Inner circle", "C"); K("Rival Houses", "R"); K("Reforms", "F"); K("News", "N"); K("Full screen", "F11");
-        Part(c, "On the map", "map"); var f = Facts(c); Fact(f, "map", "Click", "Selects a province, a moon or a world. A double click also turns the map to it."); Fact(f, "globe", "Drag", "Turns the world under you."); Fact(f, "solar", "Mouse wheel", "Moves closer or away. Keep going out to see the whole Solar System.");
+        K("End the turn", "Enter"); K("Close, one level up, or pause", "Esc"); K("One level up", "Backspace"); K("Globe or flat map", "M"); K("Turn or move the view", "W", "A", "S", "D");
+        if (worlds > 1) { K("The Solar System", "0"); K("Go to a world", "1", "to", $"{worlds}"); K("Next world", "Q", "or", "E"); } K("Your home province", "Home"); K("Visit the city", "V"); K("Answer a question", "1", "to", "4"); K("Inner circle", "C"); K("Rival Houses", "R"); K("Reforms", "F"); K("News", "N"); K("Full screen", "F11");
+        Part(c, "On the map", "map"); var f = Facts(c); Fact(f, "map", "Click", "Selects a province, or flies to a world or along a lane. A double click moves closer, and a second one leads into the city."); Fact(f, "globe", "Drag", "Turns the world under you. With the right button you move the picture once you are closer."); Fact(f, "solar", "Mouse wheel", "Moves towards the pointer or away, from the Solar System to a world and down to a city, and all the way back.");
     }
     static Control Cap(string key) { var p = new PanelContainer().Mid(); var s = Ui.Box(new Color("0a101c"), 0, Ui.Line, 1, 5); s.ContentMarginLeft = s.ContentMarginRight = 9; s.ContentMarginTop = 2; s.ContentMarginBottom = 3; s.BorderWidthBottom = 3; p.AddThemeStyleboxOverride("panel", s); p.Add(Kit.Label(key, 16, Ui.Text, Ui.CondSemi).Centred()).Min(12); return p; }
 

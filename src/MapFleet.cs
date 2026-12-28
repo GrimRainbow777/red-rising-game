@@ -17,20 +17,24 @@ public partial class MapStage
 
     /// <summary>The place of a canvas point at a depth, and the length of a number of canvas pixels there.</summary>
     float Units(float px, float depth) => px * depth / lens.Focal;
+    /// <summary>How deep a place on the ground lies for the camera, in radii of the world.</summary>
+    float Deep(Vector3 ground) => -Seen(ground).Z / ballSize;
     static float Dice(int a, int b = 0) { uint h = (uint)(a * 374761393 + b * 668265263); h = (h ^ h >> 13) * 1274126177; return ((h ^ h >> 16) & 0xffffff) / 16777216f; }
 
     /// <summary>Draws all ships of this frame. Called once the picture of the world stands.</summary>
-    void ShowFleet(float dt, bool inWorld)
+    void ShowFleet(float dt)
     {
         if (fleet == null) { if (showcase) return; space.AddChild(fleet = new Fleet()); }
-        fleet.Clear(); fleet.Transform = cam.Transform; fleet.Focal = lens.Focal; bool quiet = act != null && arrived && act.Placed && act.What.Kind is HappeningKind.Battle or HappeningKind.IronRain; calm = MapGeo.Damp(calm, quiet ? 0 : 1, 6, dt);
-        if (!showcase && View != null && leg == null)
+        bool there = face != null && face == built; float unit = there ? ballSize : 1;
+        // Before a world, lengths and depths are counted in its radii.
+        fleet.Transform = here.ScaledLocal(Vector3.One * unit); fleet.Clear(); fleet.Focal = lens.Focal; bool quiet = act != null && arrived && act.Placed && act.What.Kind is HappeningKind.Battle or HappeningKind.IronRain; calm = MapGeo.Damp(calm, quiet ? 0 : 1, 6, dt);
+        if (!showcase && View != null && ink > 0)
         {
-            if (inWorld && built is { } w && stage!.Visible)
+            if (there)
             {
-                fleet.Shine(MapGeo.Sun, MapArt.Of(w).Air.Darkened(.35f), surface ? new Vector3(0, 0, -1) : Vector3.Down); Fountains(); if (calm > .01f) { Standing(w, calm); Traffic(calm); Squadrons(calm); } ShowBattle();
+                fleet.Shine(MapGeo.Sun, MapArt.Of(built!.Value).Air.Darkened(.35f), surface ? new Vector3(0, 0, -1) : Vector3.Down); Fountains(); if (calm > .01f) { float seen = calm * ink; Standing(seen); Traffic(seen); Squadrons(seen); } ShowBattle();
             }
-            else if (Current == null) { fleet.Shine(MapGeo.Sun, Colors.Black, Vector3.Down); Lanes(); Squadrons(1); }
+            else if (face == null) { fleet.Shine(MapGeo.Sun, Colors.Black, Vector3.Down); Highways(); Squadrons(ink); }
         }
         fleet.Send();
     }
@@ -47,9 +51,9 @@ public partial class MapStage
     static float Pixels(ShipKind k) => k switch { ShipKind.Dreadnought => 84, ShipKind.Destroyer => 58, ShipKind.Torchship => 50, ShipKind.Hauler => 24, ShipKind.Shuttle => 11, _ => 9 };
     static readonly Vector2[] echelon = [new(0, 0), new(-38, -15), new(37, -19), new(-6, -33), new(56, 2)];
 
-    void Standing(World w, float seen)
+    void Standing(float seen)
     {
-        float k = MathF.Pow(zoom, .85f);
+        float k = MathF.Exp((float)zoom.X * .85f);
         foreach (var m in marks)
         {
             var v = View!.Regions[m.Region]; int owner = OwnerOf(m.Region); if (owner < 0 || m.Vis < .05f) continue; var ships = Squadron(was.ContainsKey(m.Region) ? null : v.Troops); var tint = OwnerColor(owner); float s = m.Vis * seen;
@@ -65,7 +69,7 @@ public partial class MapStage
                 continue;
             }
             // Over a province they hold their place above its marker, a little closer to the player than the ground.
-            var info = Lore.Regions[m.Region]; turn.Place(MapGeo.Rad(info.Lat), MapGeo.Rad(info.Lon), 0, out var ground, out _); float far = MapGeo.Away - 1 - ground.Z, deep = Math.Max(far - .10f, 1.2f), roof = m.Top + 13 + 10 * k;
+            var info = Lore.Regions[m.Region]; turn.Place(MapGeo.Rad(info.Lat), MapGeo.Rad(info.Lon), 0, out var ground, out _); float far = Deep(ground), deep = Math.Max(far - .10f, 1.2f), roof = m.Top + 13 + 10 * k;
             for (int i = 0; i < ships.Length; i++)
             {
                 float sway = (float)(clock * .35) + m.Region * 2.1f + i * 1.7f; var at = m.At + new Vector2(-3, -roof) * Size01(m) + (echelon[i] + new Vector2(MathF.Sin(sway) * 1.6f, MathF.Cos(sway * .8f) * 1.1f)) * k; var ahead = new Vector3(.93f, .20f, .30f); if (m.Region % 2 == 1) ahead.X = -ahead.X;
@@ -106,16 +110,16 @@ public partial class MapStage
             // One long-distance hauler comes in or leaves for another world.
             if (info.Links.Any(l => l < View!.Regions.Count && Lore.Regions[l].World != info.World))
             {
-                double beat = clock / 19 + Dice(seed, 9); float u = (float)(beat % 1); bool leaving = (int)beat % 2 == 0; float t = leaving ? u : 1 - u, e = t * t; var away = (s.At - lens.Centre).Normalized() + new Vector2(0, -.55f); away = away.Normalized().Rotated((Dice(seed, (int)beat) - .5f) * .9f);
+                double beat = clock / 19 + Dice(seed, 9); float u = (float)(beat % 1); bool leaving = (int)beat % 2 == 0; float t = leaving ? u : 1 - u, e = t * t; var away = (s.At - Disc).Normalized() + new Vector2(0, -.55f); away = away.Normalized().Rotated((Dice(seed, (int)beat) - .5f) * .9f);
                 float deep = SatDepth + 5 * e; var p = s.At + away * (R * .9f + 360 * e); fleet!.Ship(ShipKind.Hauler, lens.At(p, deep), new Vector3(away.X, -away.Y, -.55f) * (leaving ? 1 : -1), new Vector3(0, .85f, .5f), Units(40 * MapGeo.Smooth(0, .06f, t) * MapGeo.Smooth(1, .8f, t) * seen, SatDepth), Trade, leaving ? 1.6f : .35f);
             }
         }
-        if (!surface || sats.Count == 0 || unroll > 0 && unroll < 1) return;
+        if (!surface || sats.Count == 0 || Unrolled > 0 && Unrolled < 1) return;
         // Shuttles between the towns and the station above them. The busiest road leads to the docks themselves.
         var port = sats[0]; int k = 0;
         foreach (var m in marks)
         {
-            if (m.Fixed || m.Vis < .35f) continue; var r = Lore.Regions[m.Region]; bool near = r.Links.Contains(port.Region); turn.Place(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out var ground, out _); float d1 = Math.Max(MapGeo.Away - 1 - ground.Z - .03f, 1.2f);
+            if (m.Fixed || m.Vis < .35f) continue; var r = Lore.Regions[m.Region]; bool near = r.Links.Contains(port.Region); turn.Place(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out var ground, out _); float d1 = Math.Max(Deep(ground) - .03f, 1.2f);
             for (int i = 0; i < (near ? 2 : 1); i++, k++)
             {
                 float u = (float)((clock / (near ? 17 : 26) + i * .5 + Dice(m.Region, 5)) % 1); bool landing = i == 1 || m.Region % 2 == 0; float t = landing ? 1 - u : u; Vector2 a = m.Spot, b = port.At + (a - port.At).LimitLength(port.Unit * port.Extent * .85f), side = new Vector2(b.Y - a.Y, a.X - b.X) * .16f * (k % 2 == 0 ? 1 : -1);
@@ -127,14 +131,14 @@ public partial class MapStage
     /// <summary>Ships grow at the start of their way and shrink at its end, as if they came from inside.</summary>
     static float Ends(float u) => MapGeo.Smooth(0, .07f, u) * MapGeo.Smooth(1, .93f, u);
     /// <summary>0 behind a gas giant and next to moons, 1 in the open.</summary>
-    float InOpen(Vector2 p) => Beside(p) * (surface ? 1 : MapGeo.Smooth(lens.Focal * MapGeo.LimbScale * .98f, lens.Focal * MapGeo.LimbScale * 1.05f, p.DistanceTo(lens.Centre)));
+    float InOpen(Vector2 p) => Beside(p) * (surface ? 1 : MapGeo.Smooth(DiscSize * .98f, DiscSize * 1.05f, p.DistanceTo(Disc)));
 
     // ------------------------------------------------------------ planned marches
 
     /// <summary>The squadrons of planned marches fly along their arrows again and again. Those of an Iron Rain gather above their target.</summary>
     void Squadrons(float seen)
     {
-        if (ink <= 0) return; var tint = Ui.Of(View!.Me.Id); float deep = Current == null ? 12 : SatDepth - .1f; int n = 0;
+        var tint = Ui.Of(View!.Me.Id); float deep = face == null ? 12 : SatDepth - .1f; int n = 0;
         foreach (var (path, legions, rain) in sailing)
         {
             var ships = Squadron(legions); n++;
@@ -143,18 +147,18 @@ public partial class MapStage
                 if (rain)
                 {
                     // The streaks of the planned rain begin at their bellies.
-                    var off = new Vector2((i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * 62, (i + 1) / 2 * -17 + 2.5f * MathF.Sin((float)clock * .5f + i * 2)); fleet!.Ship(ships[i], lens.At(path[0] + off, deep), new Vector3(-.90f, -.06f, .42f), new Vector3(0, .95f, .3f), Units(Pixels(ships[i]) * 1.55f * ink * seen, deep), tint, .4f); continue;
+                    var off = new Vector2((i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * 62, (i + 1) / 2 * -17 + 2.5f * MathF.Sin((float)clock * .5f + i * 2)); fleet!.Ship(ships[i], lens.At(path[0] + off, deep), new Vector3(-.90f, -.06f, .42f), new Vector3(0, .95f, .3f), Units(Pixels(ships[i]) * 1.55f * seen, deep), tint, .4f); continue;
                 }
                 float u = (float)((clock / 7 + n * .37) % 1), t = Math.Clamp(.05f + .85f * u - .11f * i, 0, 1); var p = Along(path, t); var fly = (Along(path, Math.Min(t + .03f, 1)) - Along(path, t - .03f)).Normalized(); if (fly == default) continue; var side = new Vector2(-fly.Y, fly.X) * ((i % 2 == 0 ? 1 : -1) * (i == 0 ? 0 : 15));
-                fleet!.Ship(ships[i], lens.At(p + side, deep), new Vector3(fly.X, -fly.Y, .22f), new Vector3(0, .55f, .83f), Units(Pixels(ships[i]) * .72f * MapGeo.Smooth(0, .12f, u) * MapGeo.Smooth(1, .86f, u) * ink * seen, deep), tint, 1.2f);
+                fleet!.Ship(ships[i], lens.At(p + side, deep), new Vector3(fly.X, -fly.Y, .22f), new Vector3(0, .55f, .83f), Units(Pixels(ships[i]) * .72f * MapGeo.Smooth(0, .12f, u) * MapGeo.Smooth(1, .86f, u) * seen, deep), tint, 1.2f);
             }
         }
     }
 
     /// <summary>Haulers on the lanes between the worlds, in the Solar System view.</summary>
-    void Lanes()
+    void Highways()
     {
-        if (ink <= 0) return; var open = Lore.WorldsIn(View!.Regions.Count).ToArray(); int k = 0;
+        var open = Lore.WorldsIn(View!.Regions.Count).ToArray(); int k = 0;
         for (int a = 0; a < open.Length; a++) for (int b = a + 1; b < open.Length; b++)
         {
             if (!Lore.Lane(open[a], open[b])) continue; k++; int n = Lane(open[a], open[b]); if (n == 0) continue; float len = 0; for (int i = 1; i < n; i++) len += way[i].DistanceTo(way[i - 1]); var p0 = solar.Of(open[a]); var p1 = solar.Of(open[b]);

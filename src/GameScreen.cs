@@ -30,7 +30,7 @@ public partial class GameScreen : Control
 {
     public Main Main = null!; public LocalMatch Match = null!;
     public PlayerView V { get; private set; } = null!; public int Seat { get; private set; } public List<Order> Orders { get; } = []; public int Selected { get; private set; } = -1;
-    public MapStage Map = null!;
+    public MapStage Map = null!; CityStage city = null!;
     readonly HashSet<int> done = []; readonly List<GamePanel> panels = []; Control layer = null!, modal = null!; Control? folded, windowFrame; GameWindow? window; Container? windowBody, purse; ScrollContainer? windowScroll;
 
     // The layout, in the 1600 x 900 space of the interface.
@@ -39,7 +39,7 @@ public partial class GameScreen : Control
     public override void _Ready()
     {
         var humans = Match.HumanSeats; V = Match.View(humans[0]); if (V.Over) V = Match.View(Best(V, humans)); Seat = V.Seat; Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
-        Map = this.Add(new MapStage()).Fill(); Map.Picked += r => Select(r); Map.WorldChanged += () => { if (IsInsideTree()) Get<HudWorlds>().Refresh(); };
+        Map = this.Add(new MapStage()).Fill(); Map.Picked += r => Select(r); Map.Visit += EnterCity; Map.WorldChanged += Moved; city = this.Add(new CityStage { Visible = false }).Fill(); city.Left += OnLeft;
         layer = this.Add(new Control()).Fill().Quiet();
         int under = Edge * 2 + TopHeight, foot = Edge * 2 + BottomHeight;
         Place(new HudTop(), 0, 0, 1, 0, Edge, Edge, -Edge, Edge + TopHeight);
@@ -48,11 +48,12 @@ public partial class GameScreen : Control
         Place(new HudGoal(), .5f, 0, .5f, 0, middle - 1, under, middle + 1, under + 10, GrowDirection.Both);
         Place(new HudOrders(), 0, 1, 0, 1, Edge, -foot + Edge, Edge + OrdersWidth, -Edge);
         Place(new HudWorlds(), .5f, 1, .5f, 1, between - 1, -foot + Edge, between + 1, -Edge, GrowDirection.Both);
+        Place(new HudPath(), .5f, 1, .5f, 1, between - 1, -foot + Edge - 34, between + 1, -foot + Edge - 6, GrowDirection.Both);
         Place(new HudEndTurn(), 1, 1, 1, 1, -Edge - EndWidth, -foot + Edge, -Edge, -Edge);
         Place(new SidePanel(), 1, 0, 1, 1, -Edge - RightWidth, under, -Edge, -foot);
         modal = this.Add(new Control { Visible = false }).Fill();
         // Under a window or dialog, Tab must not reach the buttons of the panels.
-        modal.VisibilityChanged += () => layer.FocusBehaviorRecursive = modal.Visible ? FocusBehaviorRecursiveEnum.Disabled : FocusBehaviorRecursiveEnum.Inherited;
+        modal.VisibilityChanged += () => { layer.FocusBehaviorRecursive = modal.Visible ? FocusBehaviorRecursiveEnum.Disabled : FocusBehaviorRecursiveEnum.Inherited; Steer(); };
         Resized += Room; Resized += FitWindow; Room();
         if (humans.Count > 1 && !V.Over) Dialogs.Handover(this, Seat, () => BeginTurn(Seat)); else BeginTurn(Seat);
     }
@@ -62,8 +63,51 @@ public partial class GameScreen : Control
     }
     /// <summary>One of the panels, for another one that wants to show something there.</summary>
     public T Get<T>() where T : GamePanel => panels.OfType<T>().First();
-    /// <summary>Tells the map which part of the window the panels leave free.</summary>
-    void Room() => Map.Clear = new Rect2(LeftWidth + Edge * 2, TopHeight + Edge * 2 + 44, Math.Max(200, Size.X - LeftWidth - RightWidth - Edge * 4), Math.Max(200, Size.Y - TopHeight - BottomHeight - Edge * 4 - 52));
+    /// <summary>Tells the map and the city which part of the window the panels leave free.</summary>
+    void Room()
+    {
+        float right = RightWidth + Edge * 2, top = TopHeight + Edge * 2 + 44, high = Math.Max(200, Size.Y - top - BottomHeight - Edge * 2 - 34);
+        Map.Clear = new Rect2(LeftWidth + Edge * 2, top, Math.Max(200, Size.X - LeftWidth - RightWidth - Edge * 4), high); city.Clear = new Rect2(Edge, top, Math.Max(200, Size.X - right - Edge), high);
+    }
+
+    // ------------------------------------------------------------ down to a city and back
+
+    /// <summary>The province whose city is on the screen, or -1.</summary>
+    public int City => inside ? town : -1;
+    bool inside; int town = -1; Action? outside; Tween? change;
+
+    /// <summary>Dives to the city of a province, through the clouds. The city opens as soon as nothing else can be seen.</summary>
+    public void EnterCity(int region)
+    {
+        if (region < 0 || region >= V.Regions.Count || inside || modal.Visible || Map.Playing || Map.Diving >= 0) return;
+        if (Selected != region) Select(region); Map.Dive(region, () => Arrive(region));
+    }
+    void Arrive(int region)
+    {
+        inside = true; town = region; city.Open(V, Orders, region); Panels(); Get<HudPath>().Refresh();
+        // For a moment the clouds of the map and those of the city lie over each other, so that nobody sees where one ends.
+        change?.Kill(); city.Modulate = new(1, 1, 1, 0); change = CreateTween(); change.TweenProperty(city, "modulate:a", 1f, .16f); change.TweenCallback(Callable.From(() => { if (inside) Map.Visible = false; }));
+    }
+    /// <summary>Rises from the city, or breaks off the dive to it, and then goes on with whatever had to wait for that.</summary>
+    public void LeaveCity(Action? then = null)
+    {
+        if (!inside) { if (Map.Diving >= 0) Map.Up(); then?.Invoke(); return; }
+        bool on = outside != null; outside += then; if (!on || then == null) city.Leave();
+    }
+    void OnLeft()
+    {
+        if (!inside) return; inside = false; Map.Visible = true; Map.Climb(town); Panels(); Get<HudPath>().Refresh();
+        change?.Kill(); change = CreateTween(); change.TweenProperty(city, "modulate:a", 0f, .16f); change.TweenCallback(Callable.From(city.Close)); var then = outside; outside = null; then?.Invoke();
+    }
+    /// <summary>In a city, the panels that belong to the map step aside.</summary>
+    void Panels()
+    {
+        aside?.Kill(); aside = CreateTween().SetParallel(); Steer();
+        foreach (var p in new GamePanel[] { Get<HudColors>(), Get<HudWorlds>() }) { if (!inside) p.Visible = true; aside.TweenProperty(p, "modulate:a", inside ? 0f : 1f, .2f); if (inside) aside.TweenCallback(Callable.From(p.Hide)).SetDelay(.2f); }
+    }
+    Tween? aside;
+    void Steer() => Map.Steering = !inside && !modal.Visible;
+    void Moved() { if (IsInsideTree()) { Get<HudWorlds>().Refresh(); Get<HudPath>().Refresh(); } }
 
     // ------------------------------------------------------------ turn flow
 
@@ -71,7 +115,7 @@ public partial class GameScreen : Control
     {
         // Behind a hand-over the panels still show what only the player before may know. They fade in again with the numbers of this one.
         if (Seat != who) layer.Modulate = new(1, 1, 1, 0);
-        Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
+        Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); if (inside) { inside = false; outside = null; city.Close(); Map.Visible = true; Panels(); } Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
         Map.View = V; Map.Watch(Seat, V.Mine.FirstOrDefault() is { } home ? Lore.Regions[home.Id].World : null); ShowMap();
         // The panels leave thousands of small engine objects behind, which .NET takes for a few bytes each. This is the moment when a few milliseconds go unnoticed.
         GC.Collect(2, GCCollectionMode.Forced, false);
@@ -93,6 +137,7 @@ public partial class GameScreen : Control
     {
         if (V.Over || modal.Visible) return; CloseWindow();
         if (folded != null && Waiting != null) { NextDecision(); return; }
+        if (inside || Map.Diving >= 0) { LeaveCity(EndTurn); return; }
         var before = Match.HumanSeats; if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = before.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
         done.Clear(); var humans = Match.HumanSeats; var now = Match.View(Seat);
         if (now.Over) { BeginTurn(Best(now, humans)); return; }
@@ -112,7 +157,10 @@ public partial class GameScreen : Control
     // ------------------------------------------------------------ selection and orders
 
     /// <summary>Selects a province, or nothing with -1. With focus the map also turns to it.</summary>
-    public void Select(int region, bool focus = false) { Selected = region; if (focus && region >= 0) Map.Focus(region); Refresh(); }
+    public void Select(int region, bool focus = false)
+    {
+        Selected = region; if (focus && region >= 0 && region != City) { if (inside) LeaveCity(() => Map.Focus(region)); else Map.Focus(region); } Refresh();
+    }
     public string? Why(Order o) => Checker.Problem(V, Orders, o);
     public void Give(Order o) { if (Why(o) != null) return; Orders.Add(o); Refresh(); }
     public void Cancel(Order o)
@@ -125,7 +173,7 @@ public partial class GameScreen : Control
     public void Refresh()
     {
         ShowMap(); if (Map.Playing) return;
-        foreach (var p in panels) p.Refresh();
+        foreach (var p in panels) p.Refresh(); if (inside) city.Refresh(V, Orders);
         if (window != null) FillWindow();
     }
 
@@ -169,7 +217,7 @@ public partial class GameScreen : Control
     public void Fold(string icon, Color tint, string text, string back, Action open)
     {
         CloseModal(); Unfold(); var bar = new PanelContainer(); bar.AddThemeStyleboxOverride("panel", Kit.Glass(10)); folded = layer.Add(bar);
-        (bar.AnchorLeft, bar.AnchorRight, bar.AnchorTop, bar.AnchorBottom) = (.5f, .5f, 1, 1); bar.OffsetLeft = bar.OffsetRight = (LeftWidth - RightWidth) / 2; bar.OffsetTop = bar.OffsetBottom = -Edge * 3 - BottomHeight; bar.GrowHorizontal = GrowDirection.Both; bar.GrowVertical = GrowDirection.Begin;
+        (bar.AnchorLeft, bar.AnchorRight, bar.AnchorTop, bar.AnchorBottom) = (.5f, .5f, 1, 1); bar.OffsetLeft = bar.OffsetRight = (LeftWidth - RightWidth) / 2; bar.OffsetTop = bar.OffsetBottom = -Edge * 3 - BottomHeight - 34; bar.GrowHorizontal = GrowDirection.Both; bar.GrowVertical = GrowDirection.Begin;
         var row = bar.Add(Kit.Row(12)); row.Add(Kit.Badge(icon, tint, 34)); row.Add(Kit.Label(text, 17, Ui.Text, Ui.Medium)); row.Add(Kit.Button(back, () => { Unfold(); open(); }, look: Look.Primary)); bar.Appear();
     }
     public void Unfold() { folded?.QueueFree(); folded = null; }
@@ -179,15 +227,27 @@ public partial class GameScreen : Control
         if (e is not InputEventKey { Pressed: true, Echo: false } k) return;
         if (window != null) { if (k.Keycode == Key.Escape) CloseWindow(); else if (WindowFor(k.Keycode) is { } other) Toggle(other); else return; }
         else if (modal.Visible) return;
-        else if (k.Keycode == Key.Escape) { if (Selected >= 0) Select(-1); else Dialogs.Pause(this); }
+        else if (k.Keycode == Key.Escape) { if (inside || Map.Diving >= 0) LeaveCity(); else if (Selected >= 0) Select(-1); else if (!Map.Up()) Dialogs.Pause(this); }
+        else if (k.Keycode == Key.Backspace) Rise();
         else if (k.Keycode is Key.Enter or Key.KpEnter) { if (GetViewport().GuiGetFocusOwner() is not BaseButton) EndTurn(); }
-        else if (k.Keycode == Key.M) { Map.Flat = !Map.Flat; Refresh(); }
-        else if (k.Keycode == Key.S) Map.ShowWorld(null);
-        else if (k.Keycode >= Key.Key1 && k.Keycode <= Key.Key7) { var w = (World)(k.Keycode - Key.Key1); if (V.Worlds.Contains(w)) Map.ShowWorld(w); }
+        else if (k.Keycode == Key.V) { if (inside) LeaveCity(); else EnterCity(Selected >= 0 ? Selected : Capital); }
+        else if (k.Keycode == Key.Home && Capital >= 0) Select(Capital, true);
+        else if (k.Keycode == Key.M && !inside) { Map.Flat = !Map.Flat; Refresh(); }
+        else if (k.Keycode is Key.Key0 or Key.Kp0) Visit(null);
+        else if (k.Keycode >= Key.Key1 && k.Keycode <= Key.Key7) { var w = (World)(k.Keycode - Key.Key1); if (V.Worlds.Contains(w)) Visit(w); }
+        else if (k.Keycode is Key.Q or Key.E or Key.Tab) Next(k.Keycode == Key.Q || k.ShiftPressed ? -1 : 1);
         else if (WindowFor(k.Keycode) is { } w) Toggle(w);
         else return;
         GetViewport().SetInputAsHandled();
     }
+    /// <summary>One level up: from the city to its world, and from there to the Solar System.</summary>
+    public void Rise() { if (inside || Map.Diving >= 0) LeaveCity(); else Map.Up(); }
+    /// <summary>Shows a world, or the Solar System. From a city it rises first.</summary>
+    public void Visit(World? w) => LeaveCity(() => Map.ShowWorld(w));
+    /// <summary>The next world in the order of the bar.</summary>
+    void Next(int way) { var all = V.Worlds.ToList(); int at = Map.Current is { } w ? all.IndexOf(w) : way > 0 ? -1 : all.Count; Visit(all[(at + way + all.Count) % all.Count]); }
+    /// <summary>The province that the player rules from: the first one of the House's home that is still theirs, or else the one with the most legions. -1 without land.</summary>
+    public int Capital => Lore.Home(V.Me.Id, V.Map)?.Cast<int?>().FirstOrDefault(r => V.IsMine(r!.Value)) ?? V.Mine.MaxBy(r => r.Troops ?? 0)?.Id ?? -1;
     static GameWindow? WindowFor(Key k) => k switch { Key.C => new CircleWindow(), Key.R => new RivalsWindow(), Key.F => new ReformsWindow(), Key.N => new NewsWindow(), _ => null };
 
     // ------------------------------------------------------------ words shared by the panels

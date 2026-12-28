@@ -15,13 +15,13 @@ public partial class MapStage
     static readonly Color Ember = new(1, .36f, .08f), Flame = new(1, .50f, .16f), Bolt = new(1, .62f, .30f), Dust = new(.10f, .075f, .06f, .8f);
 
     /// <summary>A canvas point, some pixels in front of the battle. The flat map is seen from close by, so things grow less there.</summary>
-    Vector3 Spot(Vector2 px, float near = 0) => lens.At(px, field / (1 + near * tall / lens.Focal * (1 - .4f * unroll)));
+    Vector3 Spot(Vector2 px, float near = 0) => lens.At(px, field / (1 + near * tall / lens.Focal * (1 - .4f * Unrolled)));
     float Long(float px) => Units(px * tall, field);
 
     void ShowBattle()
     {
         if (act == null || !arrived || !act.Placed || !Target(act.What.Region, out var at, out float size, out var x, out var y)) return; var r = Lore.Regions[act.What.Region]; tall = lens.View.Y / 900;
-        if (r.Satellite) field = SatDepth - .15f; else { turn.Place(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out var ground, out _); field = Math.Max(MapGeo.Away - 1 - ground.Z, 1.5f); }
+        if (r.Satellite) field = SatDepth - .15f; else { turn.Place(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out var ground, out _); field = Math.Max(Deep(ground), 1.5f); }
         switch (act.What.Kind)
         {
             case HappeningKind.IronRain: IronRain(at, size, r.Satellite); break;

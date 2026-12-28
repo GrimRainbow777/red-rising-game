@@ -19,7 +19,9 @@ public partial class MapSolar : Node3D
     public sealed class Planet
     {
         public World? World; public string Name = ""; public MapBody Body = null!; public float Orbit, Angle, Tall, Broad, Size, Sway, Spin, MinPx; public ShaderMaterial? Line; public Planet? Around;
-        public Vector3 Centre; public float Radius, Hover, Px; public Vector2 Screen; public double Lon; public float Lat = .32f; public bool InMatch = true;
+        public Vector3 Centre; public float Radius, Hover, Px; public Vector2 Screen; public double Lon; public float Lat = .32f, Drift, Here = 1; public bool InMatch = true;
+        /// <summary>Its radius on the canvas when the camera stands before it, how near it is to that now (1 when it is there), and the direction of its light for the camera.</summary>
+        public float Rest, Close; public Vector3 Sun = MapGeo.Sun, Seen;
     }
     public readonly List<Planet> Planets = []; readonly Dictionary<World, Planet> byWorld = [];
     readonly ShaderMaterial star = MapArt.Material("sun"), corona = MapArt.Material("corona", -2), rock = MapArt.Material("rock"); readonly MeshInstance3D sun, glow; readonly MultiMeshInstance3D belt; float time;
@@ -29,6 +31,7 @@ public partial class MapSolar : Node3D
 
     public MapSolar()
     {
+        starSolid = star.Shader; starFaint = MapBody.Sheer(starSolid);
         AddChild(sun = new MeshInstance3D { Mesh = new SphereMesh { Radius = SunSize, Height = SunSize * 2, RadialSegments = 64, Rings = 32 }, MaterialOverride = star });
         AddChild(glow = new MeshInstance3D { Mesh = new QuadMesh { Size = new(12.4f, 12.4f) }, MaterialOverride = corona, Scale = Vector3.One * SunSize });
         // Angles: 0 is right, 90 is towards the player, 180 is left. "tall" is the angle when the free space is not wider than high.
@@ -55,7 +58,7 @@ public partial class MapSolar : Node3D
     }
 
     /// <summary>The standing view, chosen so that every playable world fits into the free part of the screen.</summary>
-    public Pose View(Vector2 view, Rect2 clear, float azimuth, float lift, float zoom)
+    public Pose View(Vector2 view, Rect2 clear, float azimuth, float lift)
     {
         float aspect = clear.Size.X / Math.Max(clear.Size.Y, 1), tilt = Math.Clamp(Mathf.Lerp(.95f, .56f, MapGeo.Smooth(.8f, 2.2f, aspect)) + lift, .25f, 1.25f), far = 44; narrow = MapGeo.Smooth(1.75f, 1.15f, aspect); broad = MapGeo.Smooth(1.9f, 2.4f, aspect);
         var facing = Basis.FromEuler(new Vector3(-tilt, azimuth, 0)); var pose = new Pose { Facing = facing, At = facing.Z * far };
@@ -69,7 +72,7 @@ public partial class MapSolar : Node3D
         }
         lo.Y = Math.Min(lo.Y, top * 1.03f);   // the outer planets as well
         // Room for the names under the planets.
-        var room = new Rect2(clear.Position + new Vector2(46, 26), (clear.Size - new Vector2(92, 104)).Max(new Vector2(80, 80))); float focal = Math.Min(room.Size.X / (hi.X - lo.X), room.Size.Y / (hi.Y - lo.Y)) * zoom;
+        var room = new Rect2(clear.Position + new Vector2(46, 26), (clear.Size - new Vector2(92, 104)).Max(new Vector2(80, 80))); float focal = Math.Min(room.Size.X / (hi.X - lo.X), room.Size.Y / (hi.Y - lo.Y));
         pose.Lens = new Lens { View = view, Focal = focal, Centre = room.GetCenter() - (lo + hi) / 2 * focal }; return pose;
     }
     float narrow, broad;   // 0 to 1: how much the free space is too narrow, or too low, for the usual places
@@ -82,32 +85,36 @@ public partial class MapSolar : Node3D
     /// <summary>In a small window the planets grow a little compared with their orbits, so they never get too small to hit.</summary>
     public void Fit(in Pose cam) { foreach (var p in Planets) { p.Centre = Spot(p); p.Radius = Math.Max(p.Size, p.MinPx * (cam.At - p.Centre).Length() / cam.Lens.Focal); } }
 
-    /// <param name="orbits">Time for the planets to move on. It stands still during a flight, so that the target does not run away.</param>
-    /// <param name="sunMix">Rises to 1 while the camera flies to this world, to bring its light to the light of the globe view.</param>
-    public void Show(float orbits, float dt, in Pose cam, World? target, float sunMix, float light = 1)
+    /// <summary>The planets move on. They come softly to rest during a flight, so that the target does not run away.</summary>
+    public void Advance(float dt, bool free) { pace = MapGeo.Damp(pace, free ? 1 : 0, 3, dt); time += dt * pace; }
+    float pace = 1; readonly Shader starSolid, starFaint;
+
+    /// <summary>Works out where the camera sees every planet, and how large.</summary>
+    public void Look(in Transform3D cam, in Lens lens)
     {
-        time += orbits; star.SetShaderParameter(Param.Light, light); corona.SetShaderParameter(Param.Light, light); rock.SetShaderParameter(Param.Light, light);
-        glow.Basis = cam.Facing.Scaled(Vector3.One * SunSize); belt.Rotation = new(0, -time * .006f, 0);
-        var back = cam.Facing.Transposed(); var stand = new Transform3D(cam.Facing, cam.At);
-        var centre = back * -cam.At; SunAt = cam.Lens.Screen(centre); SunPx = SunSize * cam.Lens.Focal / -centre.Z;
+        var back = cam.AffineInverse(); var centre = back * Vector3.Zero; SunAt = lens.Screen(centre); SunPx = centre.Z < 0 ? SunSize * lens.Focal / -centre.Z : 0;
         foreach (var p in Planets)
         {
-            p.Centre = Spot(p); var seen = back * (p.Centre - cam.At);
-            bool chosen = target != null && p.World == target;
-            p.Px = p.Radius * cam.Lens.Focal / -seen.Z; p.Screen = cam.Lens.Screen(seen);
-            if (!chosen) p.Lon -= dt * p.Spin;
-            p.Body.Turn.Lon = p.Lon; p.Body.Turn.Lat = p.Lat; p.Body.Hover = p.Hover; p.Body.Dim = p.InMatch || p.World == null ? 1 : .34f; p.Body.Light = light;
-            p.Body.Stand(seen, p.Radius, stand);
-            // A planet between the player and the Sun would be black, so part of the light always comes from the player's side.
-            var real = (back * -p.Centre.Normalized() + new Vector3(0, .25f, .85f)).Normalized(); p.Body.Show(chosen ? real.Slerp(MapGeo.Sun, sunMix) : real, dt);
-            if (p.Line != null) { float a = MathF.Atan2(p.Centre.Z, p.Centre.X) / MathF.Tau; p.Line.SetShaderParameter(Param.Head, a - MathF.Floor(a)); p.Line.SetShaderParameter(Param.Gap, p.Radius / p.Orbit / MathF.Tau * 1.9f); p.Line.SetShaderParameter(Param.Light, light * (p.InMatch || p.World == null ? 1 : .5f)); }
+            p.Seen = back * p.Centre; p.Px = p.Seen.Z < 0 ? p.Radius * lens.Focal / -p.Seen.Z : 0; p.Screen = p.Px > 0 ? lens.Screen(p.Seen) : new(-9999, -9999); p.Close = p.Rest > 0 ? p.Radius * lens.Focal / Math.Max(p.Seen.Length(), .01f) / p.Rest : 0;
+            // A planet between the player and the Sun would be black, so part of the light always comes from the player's side. Before a world it comes from the upper left, as on every map.
+            p.Sun = (cam.Basis.Inverse() * -p.Centre.Normalized() + new Vector3(0, .25f, .85f)).Normalized().Slerp(MapGeo.Sun, MapGeo.Smooth(.15f, .8f, p.Close));
         }
     }
-    /// <summary>The same picture that the globe view shows at zoom 1, seen from inside the Solar System.</summary>
-    public Pose Arrival(World w, Vector3 from, Lens lens)
+    /// <param name="staged">The world that MapScene draws in detail. Over it lies its simple picture, which fades with seen. Without a surface both look the same, and the simple one is left out.</param>
+    /// <param name="light">Falls to 0 before a world, where nothing else of the Solar System shall be seen.</param>
+    public void Show(float dt, in Transform3D cam, in Lens lens, World? staged, float seen, bool surface, float light, float want)
     {
-        var p = Of(w); var z = (from - Spot(p)).Normalized(); var x = Vector3.Up.Cross(z).Normalized();
-        return new Pose { At = Spot(p) + z * p.Radius * MapGeo.Away, Facing = new Basis(x, z.Cross(x), z), Lens = lens };
+        var fire = light < .999f ? starFaint : starSolid; if (star.Shader != fire) star.Shader = fire; star.SetShaderParameter(MapBody.Presence, light); corona.SetShaderParameter(Param.Light, light); rock.SetShaderParameter(Param.Light, light); belt.Visible = sun.Visible = light > .02f;
+        glow.Basis = cam.Basis.Scaled(Vector3.One * SunSize); belt.Rotation = new(0, -time * .006f, 0);
+        foreach (var p in Planets)
+        {
+            bool chosen = staged != null && p.World == staged; if (!chosen || seen == 0) { p.Drift = MapGeo.Damp(p.Drift, p.Spin, 1.5f, dt); p.Lon -= dt * p.Drift; p.Lat = MapGeo.Damp(p.Lat, .32f, 1.5f, dt); } else p.Drift = 0;
+            // A world that was on the screen a moment ago is still there in full.
+            p.Here = chosen ? 1 : MapGeo.Damp(p.Here, want, 14, dt);
+            p.Body.Visible = chosen ? surface ? seen < 1 : seen == 0 : p.Here > .01f && p.Px > 0; if (p.Line != null) { float a = MathF.Atan2(p.Centre.Z, p.Centre.X) / MathF.Tau; p.Line.SetShaderParameter(Param.Head, a - MathF.Floor(a)); p.Line.SetShaderParameter(Param.Gap, p.Radius / p.Orbit / MathF.Tau * 1.9f); p.Line.SetShaderParameter(Param.Light, light * (p.InMatch || p.World == null ? 1 : .5f)); }
+            if (!p.Body.Visible) continue;
+            p.Body.Turn.Lon = p.Lon; p.Body.Turn.Lat = p.Lat; p.Body.Hover = p.Hover; p.Body.Dim = p.InMatch || p.World == null ? 1 : .34f; p.Body.Stand(p.Seen, p.Radius * (chosen && seen > 0 ? 1.003f : 1), cam); p.Body.Show(p.Sun, dt); p.Body.Fade(chosen ? 1 - seen : p.Here, chosen && seen > 0);
+        }
     }
 
     static ArrayMesh Circle(float r, int n)

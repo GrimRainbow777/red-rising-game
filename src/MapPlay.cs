@@ -22,7 +22,7 @@ public partial class MapStage
         public float Length => What.Kind switch { HappeningKind.IronRain => 3.9f, HappeningKind.Battle => Space ? 2.9f : 1.75f, HappeningKind.Uprising => 1.6f, HappeningKind.Claimed => 1.35f, HappeningKind.WorldTaken => 1.2f, HappeningKind.Joined => 1.1f, _ => 1.4f };
         public float Turn => What.Kind switch { HappeningKind.IronRain => 2.65f, HappeningKind.Battle => Space ? 1.95f : .85f, HappeningKind.Uprising => .60f, _ => .28f };
     }
-    const float Budget = 13, Travel = .42f, Flight = .85f, Hurry = .74f;
+    const float Budget = 13, Travel = .42f, Crossing = .90f, Hurry = .74f;
     readonly Queue<Act> program = []; Act? act; float actTime, travel, shake, lean; bool arrived, turned; int unseen; Action? after; Act? peak; World? home; float homeZoom; (double Lon, double Lat) homeAt;
     readonly List<Drop> drops = []; MapBanner banner = null!; Layer sparks = null!, crests = null!;
     /// <summary>One starshell or pod of an Iron Rain: where it lands, when, and how long it falls.</summary>
@@ -46,9 +46,9 @@ public partial class MapStage
     {
         Skip(); if (View == null || showcase || !IsVisibleInTree()) { then(); return; }
         var chosen = Choose(what); if (chosen.Count == 0) { then(); return; }
-        after = then; home = Current; homeZoom = toZoom; homeAt = (toLon ?? lon, toLat ?? lat); peak = Peak(chosen); unseen = what.Count - chosen.Count; foreach (var a in chosen) program.Enqueue(a);
+        after = then; home = Current; homeZoom = ZoomTo; homeAt = (lon.To, lat.To); peak = Peak(chosen); unseen = what.Count - chosen.Count; foreach (var a in chosen) program.Enqueue(a);
         foreach (var a in chosen) if (a.Before is { } o) was.TryAdd(a.What.Region, o);
-        hover = Hot.None; down = dragging = false; PaintOwners(); NextAct();
+        hover = Hot.None; grip = Grip.None; dragging = false; if (panX.X != 0 || panY.X != 0) { panning = true; panX.To = panY.To = 0; } PaintOwners(); NextAct();
     }
     /// <summary>Ends the playback at once and shows how things stand now.</summary>
     public void Skip() { if (Playing) Finish(true); }
@@ -91,7 +91,7 @@ public partial class MapStage
         {
             // One flight to every other world, and one back if the last thing to see happened on this one.
             int flights = some.Where(a => a.World != null && a.World != Current).Select(a => a.World).Distinct().Count(); if (flights > 0 && some.Any(a => a.World == Current) && (Peak(some)?.World ?? Current) == Current) flights++;
-            return some.Sum(a => a.Length / a.Pace + (a.Placed ? Travel : .15f)) + flights * (Flight - Travel);
+            return some.Sum(a => a.Length / a.Pace + (a.Placed ? Travel : .15f)) + flights * (Crossing - Travel);
         }
     }
 
@@ -112,9 +112,9 @@ public partial class MapStage
         if (!arrived)
         {
             travel += dt; if (travel > 5) { NextAct(); return; }   // whatever keeps the camera, the player must not wait for it
-            if (leg != null || act.Placed && Current != act.World || travel < (act.Placed ? Travel : .15f) || act.Placed && surface && ids == null && travel < 3) return;
+            if (trip != null || act.Placed && Current != act.World || travel < (act.Placed ? Travel : .15f) || act.Placed && surface && ids == null && travel < 3) return;
             arrived = true; if (act.What.Kind == HappeningKind.IronRain) Arm(act.What);
-            if (act.Placed) toZoom = Flat || !surface || Lore.Regions[act.What.Region].Satellite || act.What.Kind == HappeningKind.WorldTaken ? 1 : act.What.Kind == HappeningKind.IronRain ? 1.55f : 1.25f;
+            if (act.Placed) ZoomTo = Flat || !surface || Lore.Regions[act.What.Region].Satellite || act.What.Kind == HappeningKind.WorldTaken ? 1 : act.What.Kind == HappeningKind.IronRain ? 1.55f : 1.25f;
         }
         actTime += dt * act.Pace; if (!turned && actTime >= act.Turn) Change(); Burn(dt); if (actTime >= act.Length) NextAct();
     }
@@ -132,9 +132,9 @@ public partial class MapStage
     {
         var then = after!; var best = peak; after = null; act = null; peak = null; program.Clear(); drops.Clear(); was.Clear(); shake = 0; if (cut) { spreading = -1; turnover = 1; blaze.W = 0; } PaintOwners();
         if (unseen > 0 && !cut) banner.Rest(unseen); else banner.Leave();
-        bool back = cut || best?.World == null; if (back && home is { } h) { if (Current != h) kept[h] = homeAt; else if (leg == null) (toLon, toLat) = (lon + Projection.Wrap(homeAt.Lon - lon), homeAt.Lat); }
+        bool back = cut || best?.World == null; if (back && home is { } h) { if (Current != h) kept[h] = homeAt; else AimAt(homeAt.Lon, homeAt.Lat); }
         if (back && Current != home) Go(home); else if (!cut && best is { Placed: true } && best.What.Kind != HappeningKind.WorldTaken && Current == best.World) Aim(best.What.Region);
-        toZoom = Current == home ? homeZoom : 1; dirty = true; then();
+        ZoomTo = Current == home ? homeZoom : 1; dirty = true; then();
     }
 
     /// <summary>Takes the last line of the replay away, because something more important opens over it.</summary>
@@ -164,9 +164,9 @@ public partial class MapStage
     /// <summary>The middle of the province on the canvas, how large an effect there may be, and how flat the ground lies there.</summary>
     bool Target(int region, out Vector2 at, out float size, out Vector2 x, out Vector2 y)
     {
-        x = Vector2.Right; y = Vector2.Down; size = 100; at = default; var r = Lore.Regions[region]; if (Current != r.World || built != r.World) return false;
+        x = Vector2.Right; y = Vector2.Down; size = 100; at = default; var r = Lore.Regions[region]; if (face != r.World || built != r.World) return false;
         if (r.Satellite) { if (sats.Find(s => s.Region == region) is not { } s) return false; at = s.At; size = s.Unit * s.Extent * 1.7f; return true; }
-        if (!Project(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out at, out float vis) || vis < .05f) return false; size = Math.Clamp(lens.Focal * MapGeo.LimbScale * .55f, 90, 300);
+        if (!Project(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out at, out float vis) || vis < .05f) return false; size = Math.Clamp(DiscSize * .55f, 90, 300);
         // On a globe a ring on the ground looks like an ellipse near the edge.
         turn.Place(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out _, out var up); var lean = new Vector2(up.X, -up.Y); if (lean.Length() < .05f) return true; y = lean.Normalized(); x = new(-y.Y, y.X); y *= Math.Max(up.Z, .35f); return true;
     }
@@ -174,8 +174,8 @@ public partial class MapStage
 
     void DrawAct(Layer l)
     {
-        if (act == null || !arrived || !act.Placed || leg != null) return; var h = act.What; float t = actTime; var mine = SideColor(h.Attacker); var theirs = SideColor(h.Defender);
-        if (h.Kind == HappeningKind.WorldTaken) { float R = lens.Focal * MapGeo.LimbScale; for (int i = 0; i < 3; i++) Put(l, i == 0 ? Fx.Wave : Fx.Ring, lens.Centre, R * (i == 0 ? 1.1f : 1.75f), i == 0 ? mine.Darkened(.45f) : mine, Part(t, i * .2f, .95f - .1f * i)); return; }
+        if (act == null || !arrived || !act.Placed || Flying) return; var h = act.What; float t = actTime; var mine = SideColor(h.Attacker); var theirs = SideColor(h.Defender);
+        if (h.Kind == HappeningKind.WorldTaken) { float R = DiscSize; for (int i = 0; i < 3; i++) Put(l, i == 0 ? Fx.Wave : Fx.Ring, Disc, R * (i == 0 ? 1.1f : 1.75f), i == 0 ? mine.Darkened(.45f) : mine, Part(t, i * .2f, .95f - .1f * i)); return; }
         if (!Target(h.Region, out var at, out float size, out var x, out var y)) return;
         switch (h.Kind)
         {
@@ -252,7 +252,7 @@ public partial class MapStage
     /// <summary>The large emblem over an uprising or a claim.</summary>
     void DrawCrest(Layer l)
     {
-        if (act == null || !arrived || leg != null || act.What.Kind is not (HappeningKind.Uprising or HappeningKind.Claimed) || !Target(act.What.Region, out var at, out _, out _, out _)) return;
+        if (act == null || !arrived || Flying || act.What.Kind is not (HappeningKind.Uprising or HappeningKind.Claimed) || !Target(act.What.Region, out var at, out _, out _, out _)) return;
         var h = act.What; bool crown = h.Kind == HappeningKind.Claimed; float t = actTime, into = MapGeo.Smooth(0, .20f, t), gone = MapGeo.Smooth(act.Length, act.Length - .25f, t), fall = h.Success ? 0 : MapGeo.Smooth(.45f, act.Length, t); float r = (crown ? 40 : 36) * (1 + .8f * (1 - into)) * (1 + (crown ? 0 : .07f * MathF.Max(0, MathF.Sin(t * 12))));
         var c = crown ? Crown.Lightened(.15f) : Ui.RebelRed.Lightened(.12f); if (fall > 0) c = c.Lerp(Ui.Mute, Math.Min(1, fall * 1.6f)); l.DrawSetTransform(at + new Vector2(0, -66 + 34 * fall), fall * (crown ? .9f : .5f), Vector2.One); l.DrawTextureRect(MapArt.Smooth(Ui.Icon(crown ? "claim" : "rising")), new Rect2(-r, -r, 2 * r, 2 * r), false, c.Alpha(into * gone * (1 - .5f * fall))); l.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
