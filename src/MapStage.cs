@@ -155,7 +155,7 @@ public partial class MapStage : Control
     void Aim(int region)
     {
         if (region < 0 || region >= Lore.Regions.Length || (View != null && region >= View.Regions.Count)) return;
-        var r = Lore.Regions[region]; double a = MapGeo.Rad(r.Lon), b = Math.Clamp(MapGeo.Rad(r.Lat) * .85, -1.0, 1.0);
+        var r = Lore.Regions[region]; double a = MapGeo.Rad(r.Lon), b = Math.Clamp(MapGeo.Rad(r.Lat) * (lean > 0 ? 1 : .85) + lean, -1.0, lean > 0 ? 1.25 : 1.0);
         if (Current != r.World) { if (!r.Satellite) kept[r.World] = (a, b); Go(r.World); return; }
         if (r.Satellite) return;
         if (leg is { Kind: Move.In } l && l.Begun) { l.Lon1 = l.Lon0 + Projection.Wrap(a - l.Lon0); l.Lat1 = b; return; }

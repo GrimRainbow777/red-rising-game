@@ -14,15 +14,19 @@ public partial class MapStage
     sealed record Act(Happening What, float Weight, bool Placed, int? Before)
     {
         public World? World => Placed ? Lore.Regions[What.Region].World : null;
-        public float Length => What.Kind switch { HappeningKind.IronRain => 1.6f, HappeningKind.Battle or HappeningKind.Claimed => 1.35f, HappeningKind.Uprising or HappeningKind.WorldTaken => 1.2f, HappeningKind.Joined => 1.1f, _ => 1.4f };
-        /// <summary>When the new owner appears.</summary>
-        public float Turn => What.Kind switch { HappeningKind.IronRain => 1.0f, HappeningKind.Battle => .56f, HappeningKind.Uprising => .42f, _ => .28f };
+        /// <summary>True for a battle that fleets decide: over a moon or station, or against an enemy from another world.</summary>
+        public bool Space => What.Kind == HappeningKind.Battle && (Lore.Regions[What.Region].Satellite || Lore.Crosses(What.From, What.Region));
+        /// <summary>Wars between two others are shown faster than the player's own.</summary>
+        public float Pace => Weight < 60 ? 1.4f : 1;
+        /// <summary>How long it runs and when the new owner appears, at a pace of 1.</summary>
+        public float Length => What.Kind switch { HappeningKind.IronRain => 3.9f, HappeningKind.Battle => Space ? 2.9f : 1.75f, HappeningKind.Uprising => 1.6f, HappeningKind.Claimed => 1.35f, HappeningKind.WorldTaken => 1.2f, HappeningKind.Joined => 1.1f, _ => 1.4f };
+        public float Turn => What.Kind switch { HappeningKind.IronRain => 2.65f, HappeningKind.Battle => Space ? 1.95f : .85f, HappeningKind.Uprising => .60f, _ => .28f };
     }
-    const float Budget = 8, Travel = .42f, Flight = .85f, Hurry = .74f;
-    readonly Queue<Act> program = []; Act? act; float actTime, travel, shake; bool arrived, turned; int unseen; Action? after; Act? peak; World? home; float homeZoom; (double Lon, double Lat) homeAt;
+    const float Budget = 13, Travel = .42f, Flight = .85f, Hurry = .74f;
+    readonly Queue<Act> program = []; Act? act; float actTime, travel, shake, lean; bool arrived, turned; int unseen; Action? after; Act? peak; World? home; float homeZoom; (double Lon, double Lat) homeAt;
     readonly List<Drop> drops = []; MapBanner banner = null!; Layer sparks = null!, crests = null!;
-    /// <summary>One ship of an Iron Rain: where it lands, when, and how it falls.</summary>
-    readonly record struct Drop(double Lat, double Lon, Vector2 Spot, float At, float Fall, float Size, Vector2 From, int Seed);
+    /// <summary>One starshell or pod of an Iron Rain: where it lands, when, and how long it falls.</summary>
+    readonly record struct Drop(double Lat, double Lon, Vector2 Spot, float At, float Fall, float Size, int Seed);
 
     /// <summary>True while the last turn is being played back.</summary>
     public bool Playing => after != null;
@@ -87,7 +91,7 @@ public partial class MapStage
         {
             // One flight to every other world, and one back if the last thing to see happened on this one.
             int flights = some.Where(a => a.World != null && a.World != Current).Select(a => a.World).Distinct().Count(); if (flights > 0 && some.Any(a => a.World == Current) && (Peak(some)?.World ?? Current) == Current) flights++;
-            return some.Sum(a => a.Length + (a.Placed ? Travel : .15f)) + flights * (Flight - Travel);
+            return some.Sum(a => a.Length / a.Pace + (a.Placed ? Travel : .15f)) + flights * (Flight - Travel);
         }
     }
 
@@ -100,19 +104,19 @@ public partial class MapStage
     {
         if (!program.TryDequeue(out act)) { Finish(false); return; }
         arrived = turned = false; actTime = travel = 0; drops.Clear(); banner.Show(act.What, this);
-        if (act.Placed) { if (act.What.Kind == HappeningKind.WorldTaken) { if (Current != act.World) Go(act.World); } else Aim(act.What.Region); } dirty = true;
+        if (act.Placed) { if (act.What.Kind == HappeningKind.WorldTaken) { if (Current != act.World) Go(act.World); } else { lean = act.What.Kind == HappeningKind.IronRain && !Flat ? .40f : 0; Aim(act.What.Region); lean = 0; } } dirty = true;
     }
     void Direct(float dt)
     {
-        shake = Math.Max(0, shake - dt * 1.6f); dusk = MapGeo.Damp(dusk, act == null || !arrived || act.Length - actTime < .25f ? 0 : act.What.Kind switch { HappeningKind.IronRain => .52f, HappeningKind.Claimed => .42f, HappeningKind.Uprising => .34f, _ => 0 }, 9, dt); if (act == null) { blaze.W = MapGeo.Damp(blaze.W, 0, 5, dt); return; }
+        shake = Math.Max(0, shake - dt * 1.6f); dusk = MapGeo.Damp(dusk, act == null || !arrived || act.Length - actTime < .25f ? 0 : act.What.Kind switch { HappeningKind.IronRain => .60f, HappeningKind.Battle => act.Space ? .30f : .16f, HappeningKind.Claimed => .42f, HappeningKind.Uprising => .34f, _ => 0 }, 9, dt); if (act == null) { blaze.W = MapGeo.Damp(blaze.W, 0, 5, dt); return; }
         if (!arrived)
         {
             travel += dt; if (travel > 5) { NextAct(); return; }   // whatever keeps the camera, the player must not wait for it
             if (leg != null || act.Placed && Current != act.World || travel < (act.Placed ? Travel : .15f) || act.Placed && surface && ids == null && travel < 3) return;
             arrived = true; if (act.What.Kind == HappeningKind.IronRain) Arm(act.What);
-            if (act.Placed) toZoom = Flat || !surface || Lore.Regions[act.What.Region].Satellite || act.What.Kind == HappeningKind.WorldTaken ? 1 : act.What.Kind == HappeningKind.IronRain ? 1.34f : 1.2f;
+            if (act.Placed) toZoom = Flat || !surface || Lore.Regions[act.What.Region].Satellite || act.What.Kind == HappeningKind.WorldTaken ? 1 : act.What.Kind == HappeningKind.IronRain ? 1.55f : 1.25f;
         }
-        actTime += dt; if (!turned && actTime >= act.Turn) Change(); Burn(dt); if (actTime >= act.Length) NextAct();
+        actTime += dt * act.Pace; if (!turned && actTime >= act.Turn) Change(); Burn(dt); if (actTime >= act.Length) NextAct();
     }
     /// <summary>The province of the running act goes over to its new owner.</summary>
     void Change()
@@ -151,7 +155,6 @@ public partial class MapStage
     float Loud(int region) => act is { What.Kind: HappeningKind.IronRain } && arrived && region != act.What.Region ? .30f : 1;
 
     // ------------------------------------------------------------ effects
-    void ShowBattle() { }
 
     enum Fx { Flash, Ring, Sparks, Rays, Pulse, Wave, Shield, Fire, Column, Ship, Shade }
     static void Put(Layer l, Fx kind, Vector2 mid, float radius, Color tint, float time, int seed = 0) => Put(l, kind, mid, new Vector2(radius, 0), new Vector2(0, radius), tint, time, seed);
@@ -176,26 +179,29 @@ public partial class MapStage
         if (!Target(h.Region, out var at, out float size, out var x, out var y)) return;
         switch (h.Kind)
         {
+            case HappeningKind.Battle when act.Space:
+                // The fleets themselves are in MapBattle.cs. Here is only the wave that brings the new color, or the shield that held.
+                if (h.Success) { Put(l, Fx.Wave, at, x * size * 1.25f, y * size * 1.25f, mine, Part(t, act.Turn, .85f)); Put(l, Fx.Ring, at, x * size, y * size, mine, Part(t, act.Turn, .75f)); } else Put(l, Fx.Shield, at, x * size * .82f, y * size * .82f, theirs, Part(t, act.Turn - .1f, .95f)); break;
             case HappeningKind.Battle:
-                Columns(l, h, at, mine, t); Put(l, Fx.Flash, at, size * .62f, mine.Lerp(new Color("ffc080"), .5f), Part(t, .42f, .34f)); Put(l, Fx.Ring, at, x * size, y * size, mine, Part(t, .44f, .62f));
-                for (int i = 0; i < 6; i++) { var off = Vector2.FromAngle(i * 2.4f + h.Region) * size * (i == 0 ? 0 : .16f + .05f * i); Put(l, Fx.Sparks, at + off, size * (i == 0 ? 1.05f : .5f), i % 2 == 0 ? mine : theirs, Part(t, .42f + i * .055f, .62f), i + 1); if (i > 0) Put(l, Fx.Flash, at + off, size * .28f, new("ffb070"), Part(t, .42f + i * .055f, .22f)); }
-                if (!h.Success) Put(l, Fx.Shield, at, x * size * .82f, y * size * .82f, theirs, Part(t, .50f, .80f)); break;
+                Columns(l, h, at, mine, t); Put(l, Fx.Ring, at, x * size, y * size, mine, Part(t, .72f, .75f)); Put(l, Fx.Flash, at, x * size * .8f, y * size * .8f, mine.Lerp(new Color("ffc080"), .5f), Part(t, .70f, .40f));
+                for (int i = 0; i < 4; i++) Put(l, Fx.Sparks, at + Vector2.FromAngle(i * 2.4f + h.Region) * size * (i == 0 ? 0 : .16f + .05f * i), size * (i == 0 ? 1 : .5f), i % 2 == 0 ? mine : theirs, Part(t, .66f + i * .09f, .66f), i + 1);
+                if (!h.Success) Put(l, Fx.Shield, at, x * size * .82f, y * size * .82f, theirs, Part(t, .80f, .90f)); break;
             case HappeningKind.IronRain: Falling(l, h, at, size, x, y, t); break;
             case HappeningKind.Uprising:
-                Put(l, Fx.Pulse, at, x * size * 1.15f, y * size * 1.15f, Ui.RebelRed, Part(t, 0, 1.2f)); if (h.Success) Put(l, Fx.Sparks, at, size * .8f, Ui.RebelRed, Part(t, .40f, .7f), 3); else Put(l, Fx.Shield, at, x * size * .7f, y * size * .7f, theirs, Part(t, .45f, .7f)); Shade(l, at, t); break;
+                Put(l, Fx.Pulse, at, x * size * 1.15f, y * size * 1.15f, Ui.RebelRed, Part(t, 0, 1.6f)); if (h.Success) Put(l, Fx.Sparks, at, size * .8f, Ui.RebelRed, Part(t, .58f, .8f), 3); else Put(l, Fx.Shield, at, x * size * .7f, y * size * .7f, theirs, Part(t, .62f, .9f)); Shade(l, at, t); break;
             case HappeningKind.Joined: for (int i = 0; i < 2; i++) Put(l, Fx.Wave, at, x * size * 1.15f, y * size * 1.15f, mine, Part(t, i * .24f, .84f)); break;
             case HappeningKind.Claimed: if (h.Success) Put(l, Fx.Rays, at - new Vector2(0, 66), size * 1.5f, mine.Lerp(Crown, .15f), Part(t, 0, 1.35f), 2); else Put(l, Fx.Ring, at, x * size, y * size, Ui.Dim, Part(t, .45f, .6f)); Shade(l, at, t); break;
         }
     }
     void Shade(Layer l, Vector2 at, float t) => Put(l, Fx.Shade, at - new Vector2(0, 66), 78, Colors.Black, Math.Min(Part(t, 0, .15f), Part(act!.Length - t, 0, .25f)));
 
-    /// <summary>Three columns that set out side by side and meet at the target, one from each province if several attack together, or a squadron that comes in from another world.</summary>
+    /// <summary>Three columns that set out side by side and meet at the target, or one from each province if several attack together.</summary>
     void Columns(Layer l, Happening h, Vector2 at, Color tint, float t)
     {
-        float go = MapGeo.Ease(Part(t, 0, .50f)), on = 1 - MapGeo.Smooth(.50f, .80f, t); if (on <= 0) return; bool marched = false; Span<Vector2> roads = stackalloc Vector2[way.Length], parts = stackalloc Vector2[way.Length];
+        float go = MapGeo.Ease(Part(t, 0, .70f)), on = 1 - MapGeo.Smooth(.72f, 1.05f, t); if (on <= 0) return; Span<Vector2> roads = stackalloc Vector2[way.Length], parts = stackalloc Vector2[way.Length];
         foreach (int start in h.Origins())
         {
-            int n = start >= 0 && Lore.Regions[start].World == Current ? Path(start, h.Region, .15f, .12f) : 0; if (n <= 2 || fade[0] <= .02f) continue; marched = true;
+            int n = start >= 0 && Lore.Regions[start].World == Current ? Path(start, h.Region, .15f, .12f) : 0; if (n <= 2 || fade[0] <= .02f) continue;
             Curve(n); for (int i = 0; i < n; i++) way[i] += (at - way[n - 1]) * i / (n - 1f); var road = roads[..n]; var part = parts[..n]; var d = way[n - 1] - way[0]; float len = d.Length(); var side = new Vector2(-d.Y, d.X) / Math.Max(len, 1);
             int wide = h.Also != 0 ? 0 : 1; for (int k = -wide; k <= wide; k++)
             {
@@ -204,13 +210,6 @@ public partial class MapStage
                 l.Strip(part, 13, new Color(tint.R, tint.G, tint.B, on), (int)Fx.Column * 4, (int)(long0 / 4) * 4);
             }
         }
-        if (marched) return;
-        var away = at - lens.Centre; away = away.Length() < 30 ? new(.5f, -.86f) : (away.Normalized() + new Vector2(0, -.5f)).Normalized(); var across = new Vector2(-away.Y, away.X);
-        for (int k = 0; k < 7; k++)
-        {
-            float lag = Math.Abs(k - 3) * .055f, g = MathF.Pow(Math.Clamp(Part(t, lag * .6f, .52f), 0, 1), 1.5f); var from = at + away * 460 + across * ((k - 3) * 52); var to = at + across * ((k - 3) * 9) + away * (Math.Abs(k - 3) * 7); var p = from.Lerp(to, g); var fly = (to - from).Normalized(); var wing = new Vector2(-fly.Y, fly.X); float s = Mathf.Lerp(24, 13, g), seen = on * MapGeo.Smooth(0, .12f, g);
-            Put(l, Fx.Fire, p - fly * s * 3.2f, fly * s * 3, wing * s * .5f, tint, seen * .55f, k); Put(l, Fx.Ship, p, fly * s, wing * s, tint, seen);
-        }
     }
     static Vector2 Along(ReadOnlySpan<Vector2> road, float t) { float at = Math.Clamp(t, 0, 1) * (road.Length - 1); int i = Math.Min((int)at, road.Length - 2); return road[i].Lerp(road[i + 1], at - i); }
 
@@ -218,12 +217,12 @@ public partial class MapStage
     void Arm(Happening h)
     {
         var rng = new Random(h.Region * 31 + h.Turn); float N() => (float)rng.NextDouble(); var r = Lore.Regions[h.Region]; double la = MapGeo.Rad(r.Lat), lo = MapGeo.Rad(r.Lon), wide = r.Satellite ? 0 : Math.Min(ReachOf(h.Region), .75f);
-        for (int i = 0; i < 130; i++)
+        for (int i = 0; i < 260; i++)
         {
             double a = la, b = lo; var spot = Vector2.FromAngle(N() * MathF.Tau) * MathF.Sqrt(N());
             for (int k = 0; k < 6; k++) { float d = MathF.Pow(N(), .7f) * (float)wide, way = N() * MathF.Tau; a = Math.Clamp(la + d * MathF.Sin(way), -1.4, 1.4); b = lo + d * MathF.Cos(way) / Math.Max(Math.Cos(a), .3); if (r.Satellite || Ground(a, b) == h.Region) break; a = la; b = lo; }
             // A few large ones close to the player, many small ones far away.
-            float size = i % 11 == 0 ? 1.4f + N() * .8f : .28f + .8f * MathF.Pow(N(), 2); drops.Add(new(a, b, spot, .24f + 1.10f * N(), .30f + .30f * N(), size, new Vector2(-230 + (N() - .5f) * 760, -660 - N() * 180), i));
+            float size = i % 11 == 0 ? 1.3f + N() * .8f : .28f + .8f * MathF.Pow(N(), 2); drops.Add(new(a, b, spot, 1.20f + 2.05f * MathF.Pow(N(), .8f), .75f + .45f * N(), size, i));
         }
     }
     void Falling(Layer l, Happening h, Vector2 at, float size, Vector2 x, Vector2 y, float t)
@@ -231,25 +230,19 @@ public partial class MapStage
         bool moon = Lore.Regions[h.Region].Satellite; float over = MapGeo.Smooth(0, .25f, act!.Length - t);
         foreach (var d in drops)
         {
-            Vector2 to = at + d.Spot * size * .36f; if (!moon && !Project(d.Lat, d.Lon, 0, out to, out _)) continue; var from = at + d.From * (lens.View.Y / 900); float g = Part(t, d.At - d.Fall, d.Fall), hit = Part(t, d.At, .16f + .16f * d.Size);
-            if (g > 0 && hit < 1)
-            {
-                // The trail hangs in the sky for a moment after its ship has landed.
-                var fly = (to - from).Normalized(); var head = from.Lerp(to, MathF.Pow(Math.Min(g, 1), 1.35f)); float tail = Math.Min(170 + d.Size * 380, head.DistanceTo(from)), thick = 3 + 5 * d.Size, seen = over * (.55f + .30f * d.Size) * (hit > 0 ? (1 - hit) * .8f : 1);
-                Put(l, Fx.Fire, head - fly * tail / 2, fly * tail / 2, new Vector2(-fly.Y, fly.X) * thick, Colors.White, seen, d.Seed); if (g < 1) l.Quad(head, new(thick * 2.2f, 0), new(0, thick * 2.2f), new Color(1, .74f, .42f, .30f));
-            }
-            // On the ground: a flash, a flat ring of dust, and an ember that goes on burning.
+            Vector2 to = at + d.Spot * size * .42f; if (!moon && !Project(d.Lat, d.Lon, 0, out to, out _)) continue; float hit = Part(t, d.At, .16f + .16f * d.Size); if (hit <= 0) continue;
+            // What falls is in MapBattle.cs. On the ground stay a flash, a flat ring of dust, and an ember that goes on burning.
             Put(l, Fx.Flash, to, 17 + 16 * d.Size, new("ffa050"), hit); Put(l, Fx.Flash, to, x * (9 + 15 * d.Size), y * (9 + 15 * d.Size), new Color(1, .34f, .08f) * over, Part(t, d.At, 1.3f)); if (d.Size > 1.2f) Put(l, Fx.Ring, to, x * 40 * d.Size, y * 40 * d.Size, new Color(.75f, .34f, .14f), hit * .8f); if (d.Size > 1.4f) Put(l, Fx.Sparks, to, 48 * d.Size, new("ff8a3c"), Part(t, d.At, .5f), d.Seed);
         }
-        Put(l, Fx.Ring, at, x * size * 1.35f, y * size * 1.35f, new Color(.85f, .52f, .24f), Part(t, 1.0f, .6f)); Put(l, Fx.Flash, at, x * size * .95f, y * size * .95f, new("ff9a50"), Part(t, .97f, .45f)); Put(l, Fx.Sparks, at, size * 1.1f, new("ffa050"), Part(t, 1.0f, .6f), 5); if (!h.Success) Put(l, Fx.Shield, at, x * size * .9f, y * size * .9f, SideColor(h.Defender), Part(t, 1.0f, .6f));
+        Put(l, Fx.Ring, at, x * size * 1.35f, y * size * 1.35f, new Color(.85f, .52f, .24f), Part(t, act.Turn, .8f)); Put(l, Fx.Flash, at, x * size * .95f, y * size * .95f, new("ff9a50"), Part(t, act.Turn - .03f, .6f)); Put(l, Fx.Sparks, at, size * 1.1f, new("ffa050"), Part(t, act.Turn, .8f), 5); if (!h.Success) Put(l, Fx.Shield, at, x * size * .9f, y * size * .9f, SideColor(h.Defender), Part(t, act.Turn, .9f));
     }
     /// <summary>The light on the ground below an Iron Rain, and the shaking of its impacts.</summary>
     void Burn(float dt)
     {
         float to = 0; if (act is { What.Kind: HappeningKind.IronRain } && arrived)
         {
-            var r = Lore.Regions[act.What.Region]; var u = Projection.Unit(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon)); blaze.X = u.X; blaze.Y = u.Y; blaze.Z = u.Z; to = MapGeo.Smooth(.2f, .9f, actTime) * MapGeo.Smooth(act.Length, act.Length - .35f, actTime) * (r.Satellite ? 0 : 1); to *= .85f + .15f * MathF.Sin(actTime * 47) * MathF.Sin(actTime * 31);
-            foreach (var d in drops) if (d.At <= actTime && d.At > actTime - dt) shake = Math.Min(1, shake + .10f * d.Size);
+            var r = Lore.Regions[act.What.Region]; var u = Projection.Unit(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon)); blaze.X = u.X; blaze.Y = u.Y; blaze.Z = u.Z; to = MapGeo.Smooth(.8f, 2.0f, actTime) * MapGeo.Smooth(act.Length, act.Length - .35f, actTime) * (r.Satellite ? 0 : 1); to *= .85f + .15f * MathF.Sin(actTime * 47) * MathF.Sin(actTime * 31);
+            foreach (var d in drops) if (d.At <= actTime && d.At > actTime - dt) shake = Math.Min(1, shake + .07f * d.Size);
         }
         blaze.W = MapGeo.Damp(blaze.W, to, 14, dt);
     }

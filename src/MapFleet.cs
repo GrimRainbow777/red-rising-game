@@ -60,7 +60,7 @@ public partial class MapStage
                 for (int i = 0; i < ships.Length; i++)
                 {
                     float a = (float)(clock * (.045 + .008 * (m.Region % 3))) + m.Region * 1.3f - i * .34f - (i > 2 ? 1.6f : 0); var (sin, cos) = MathF.SinCos(a); var flat = new Vector3(cos, sin * .30f, sin * .95f); var go = new Vector3(-sin, cos * .30f, cos * .95f); var turned = new Basis(Vector3.Back, slant); flat = turned * flat; go = turned * go;
-                    float px = Pixels(ships[i]) * .60f * Math.Clamp(moon.Unit / 60, .8f, 1.6f); fleet!.Ship(ships[i], lens.At(moon.At, depth) + flat * Units(moon.Unit * R, depth), go, Vector3.Up, Units(px * s, depth), tint, .45f);
+                    float px = Pixels(ships[i]) * .82f * Math.Clamp(moon.Unit * moon.Extent / 110, .9f, 1.5f); fleet!.Ship(ships[i], lens.At(moon.At, depth) + flat * Units(moon.Unit * R, depth), go, Vector3.Up, Units(px * s, depth), tint, .45f);
                 }
                 continue;
             }
@@ -89,7 +89,7 @@ public partial class MapStage
             {
                 double beat = clock / (11 + 5 * Dice(seed, i)) + Dice(seed, i + 40); int round = seed + i * 13 + (int)beat * 7; float u = (float)(beat % 1), a = Dice(round) * MathF.Tau, b = a + 1.2f + 2.2f * Dice(round, 1), r0 = dock ? .62f : .98f, r1 = (dock ? .95f : 1.35f) + .25f * Dice(round, 2); if (s.Region == Dockyards) { r0 = .80f; r1 = 1.08f; }
                 Vector3 On(float t) { float c = a + (b - a) * t, r = Mathf.Lerp(r0, r1, MathF.Sin(MathF.PI * t)); return new Vector3(MathF.Cos(c), MathF.Sin(c) * .42f + .12f * MathF.Sin(MathF.PI * t) * (i % 2 * 2 - 1), .45f + .5f * MathF.Sin(MathF.PI * t)) * r; }
-                var p = On(u); var q = On(Math.Min(u + .01f, 1.01f)); float px = (i % 3 == 0 ? 14 : 9) * Math.Clamp(R / 100, .8f, 1.6f) * Ends(u) * seen, deep = SatDepth; fleet!.Ship(i % 3 == 0 ? ShipKind.Hauler : ShipKind.Shuttle, lens.At(s.At, deep) + p * Units(R, deep), q - p, new Vector3(0, .9f, .5f), Units(px, deep), i % 3 == 0 ? Trade : Civil, 1);
+                var p = On(u); var q = On(Math.Min(u + .01f, 1.01f)); float px = (i % 3 == 0 ? 20 : 12) * Math.Clamp(R / 100, .8f, 1.6f) * Ends(u) * seen, deep = SatDepth; fleet!.Ship(i % 3 == 0 ? ShipKind.Hauler : ShipKind.Shuttle, lens.At(s.At, deep) + p * Units(R, deep), q - p, new Vector3(0, .9f, .5f), Units(px, deep), i % 3 == 0 ? Trade : Civil, 1);
             }
             // Between moons the haulers follow the lanes on the map.
             foreach (int other in info.Links)
@@ -98,14 +98,14 @@ public partial class MapStage
                 for (int i = 0; i < 2; i++)
                 {
                     float u = (float)((clock / 34 + i * .47 + Dice(other, s.Region)) % 1); bool home = i == 1; float t = home ? 1 - u : u; var p = Along(way.AsSpan(0, n), t); var q = Along(way.AsSpan(0, n), t + (home ? -.02f : .02f)); if (p.DistanceTo(way[0]) < gapA || p.DistanceTo(way[n - 1]) < gapB) continue; float vis = Clear4Ships(p);
-                    var fly = (q - p).Normalized(); fleet!.Ship(i == 0 ? ShipKind.Hauler : ShipKind.Torchship, lens.At(p, SatDepth + .1f), new Vector3(fly.X, -fly.Y, .25f), new Vector3(0, .75f, .65f), Units((i == 0 ? 24 : 20) * vis * seen, SatDepth), i == 0 ? Trade : Civil, .9f);
+                    var fly = (q - p).Normalized(); fleet!.Ship(i == 0 ? ShipKind.Hauler : ShipKind.Torchship, lens.At(p, SatDepth + .1f), new Vector3(fly.X, -fly.Y, .25f), new Vector3(0, .75f, .65f), Units((i == 0 ? 32 : 28) * vis * seen, SatDepth), i == 0 ? Trade : Civil, .9f);
                 }
             }
             // One long-distance hauler comes in or leaves for another world.
             if (info.Links.Any(l => l < View!.Regions.Count && Lore.Regions[l].World != info.World))
             {
                 double beat = clock / 19 + Dice(seed, 9); float u = (float)(beat % 1); bool leaving = (int)beat % 2 == 0; float t = leaving ? u : 1 - u, e = t * t; var away = (s.At - lens.Centre).Normalized() + new Vector2(0, -.55f); away = away.Normalized().Rotated((Dice(seed, (int)beat) - .5f) * .9f);
-                float deep = SatDepth + 5 * e; var p = s.At + away * (R * .9f + 360 * e); fleet!.Ship(ShipKind.Hauler, lens.At(p, deep), new Vector3(away.X, -away.Y, -.55f) * (leaving ? 1 : -1), new Vector3(0, .85f, .5f), Units(30 * MapGeo.Smooth(0, .06f, t) * MapGeo.Smooth(1, .8f, t) * seen, SatDepth), Trade, leaving ? 1.6f : .35f);
+                float deep = SatDepth + 5 * e; var p = s.At + away * (R * .9f + 360 * e); fleet!.Ship(ShipKind.Hauler, lens.At(p, deep), new Vector3(away.X, -away.Y, -.55f) * (leaving ? 1 : -1), new Vector3(0, .85f, .5f), Units(40 * MapGeo.Smooth(0, .06f, t) * MapGeo.Smooth(1, .8f, t) * seen, SatDepth), Trade, leaving ? 1.6f : .35f);
             }
         }
         if (!surface || sats.Count == 0 || unroll > 0 && unroll < 1) return;
@@ -118,7 +118,7 @@ public partial class MapStage
             {
                 float u = (float)((clock / (near ? 17 : 26) + i * .5 + Dice(m.Region, 5)) % 1); bool down1 = i == 1 || m.Region % 2 == 0; float t = down1 ? 1 - u : u; Vector2 a = m.Spot, b = port.At + (a - port.At).LimitLength(port.Unit * port.Extent * .85f), side = new Vector2(b.Y - a.Y, a.X - b.X) * .16f * (side1(k)); static float side1(int k) => k % 2 == 0 ? 1 : -1;
                 Vector3 On(float x) { x = Math.Clamp(x, 0, 1); var p = a.Lerp(b, x) + side * (4 * x * (1 - x)); return lens.At(p, MapGeo.LogMix(d1, SatDepth, MapGeo.Smooth(-.25f, 1, x))); }
-                var p0 = On(t); var p1 = On(t + (down1 ? -.015f : .015f)); fleet!.Ship(near && i == 0 ? ShipKind.Hauler : ShipKind.Shuttle, p0, p1 - p0, new Vector3(0, .6f, .8f), Units((near && i == 0 ? 17 : 11) * Ends(u) * seen * m.Vis, -p0.Z), near && i == 0 ? Trade : Civil, 1.1f);
+                var p0 = On(t); var p1 = On(t + (down1 ? -.015f : .015f)); fleet!.Ship(near && i == 0 ? ShipKind.Hauler : ShipKind.Shuttle, p0, p1 - p0, new Vector3(0, .6f, .8f), Units((near && i == 0 ? 26 : 15) * Ends(u) * seen * m.Vis, -p0.Z), near && i == 0 ? Trade : Civil, 1.1f);
             }
         }
     }
@@ -159,7 +159,7 @@ public partial class MapStage
             for (int i = 0; i < 3; i++)
             {
                 float u = (float)((clock * 13 / Math.Max(len, 60) + i * .36 + Dice(k, i)) % 1); bool back = i == 1; float t = back ? 1 - u : u; var p = Along(way.AsSpan(0, n), t); var fly = (Along(way.AsSpan(0, n), Math.Min(t + .02f, 1)) - Along(way.AsSpan(0, n), Math.Max(t - .02f, 0))).Normalized() * (back ? -1 : 1);
-                fleet!.Ship(i == 2 ? ShipKind.Torchship : ShipKind.Hauler, lens.At(p + new Vector2(-fly.Y, fly.X) * 4, 12), new Vector3(fly.X, -fly.Y, .2f), new Vector3(0, .6f, .8f), Units((i == 2 ? 15 : 17) * Ends(u) * Clearance(p, 20, p0, p1) * ink, 12), i == 2 ? Civil : Trade, 1.3f);
+                fleet!.Ship(i == 2 ? ShipKind.Torchship : ShipKind.Hauler, lens.At(p + new Vector2(-fly.Y, fly.X) * 4, 12), new Vector3(fly.X, -fly.Y, .2f), new Vector3(0, .6f, .8f), Units((i == 2 ? 20 : 22) * Ends(u) * Clearance(p, 20, p0, p1) * ink, 12), i == 2 ? Civil : Trade, 1.3f);
             }
         }
     }

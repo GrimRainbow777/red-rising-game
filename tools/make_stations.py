@@ -296,7 +296,8 @@ def ground(lat, lon):
 def town(m, size, dome, wall, towers, lamp, tall=1, seed=0):
     """A cluster around one large dome or tower."""
     r = m.rng; r.seed(seed)
-    m.lathe([(size * 1.10, -.03), (size * 1.02, .008), (size * .88, .008), (size * .86, .0)], [wall, lamp, wall], 24)
+    m.lathe([(size * 1.14, -.03), (size * 1.02, .010), (size * .90, .014), (size * .30, .016)], [wall.but(windows=.1), wall.but(windows=.8), STEEL.but(windows=.7)], 20)
+    for i in range(6): beacon(m, (size * .98 * math.cos(i * TAU / 6 + seed), size * .98 * math.sin(i * TAU / 6 + seed), .02), size * .055, lamp)
     if dome: m.lathe([(size * .44, 0), (size * .44, size * .10), (size * .40, size * .11)], [wall, GOLD], 20); m.ball(size * .40, dome, 20, True)
     for i in range(towers):
         a = i * 2.4 + seed; d = size * (.55 + .32 * ((i * .37) % 1)); h = size * tall * r.uniform(.25, .95) * (1.5 if not dome and i == 0 else 1); w = size * r.uniform(.07, .13)
@@ -313,7 +314,7 @@ def moon(name):
         for i, (la, lo, s) in enumerate([(12, 8, .17), (-22, 62, .13), (34, 78, .14), (-8, 128, .16), (26, 170, .12), (-30, -150, .15), (10, -100, .17), (-28, -45, .14), (38, -52, .12), (-55, 20, .10)]):
             with m.at(ground(la, lo)): town(m, s, grass, white, 9, WARM, 1.0, i)
     elif name == 'io':
-        rockwall = Style('3a3330', .34)
+        rockwall = Style('5a4c46', .45)
         for i, (la, lo, s) in enumerate([(16, 12, .17), (-26, 58, .13), (30, 100, .14), (-14, 150, .16), (12, -150, .14), (-32, -100, .14), (22, -62, .16), (-18, -20, .12)]):
             with m.at(ground(la, lo)):
                 # A keep of black stone: walls in a square, a hall that leans inwards, and a fire inside.
@@ -322,7 +323,7 @@ def moon(name):
                     with m.at(spin(k * TAU / 4 + TAU / 8, s * 1.08)): m.lathe([(s * .20, -.01), (s * .15, s * .42), (s * .19, s * .46), (s * .16, s * .56), (.0001, s * .56)], [rockwall, rockwall, LAVA, rockwall], 6, smooth=False)
                 m.lathe([(s * .52, 0), (s * .34, s * .62), (s * .40, s * .66), (s * .26, s * .95), (s * .05, s * 1.15)], [rockwall.but(windows=.6), LAVA, rockwall, rockwall], 6, smooth=False)
         for la, lo in ((48, 40), (-46, 100), (4, 75), (50, -110), (-50, -50), (2, -115), (-5, 180)):
-            with m.at(ground(la, lo)): m.lathe([(.22, -.025), (.10, .055), (.055, .085), (.045, .070), (.0001, .066)], [Style('6b4b28', rock=True, smooth=True), Style('2c2320', rock=True, smooth=True), LAVA, LAVA], 20)
+            with m.at(ground(la, lo)): m.lathe([(.15, -.020), (.085, .035), (.045, .075), (.034, .062), (.0001, .058)], [Style('b08a3c', rock=True, smooth=True), Style('5a3c22', rock=True, smooth=True), LAVA, LAVA], 20)
     elif name == 'europa':
         for i, (la, lo, s) in enumerate([(10, 5, .15), (-24, 48, .12), (28, 70, .13), (-10, 115, .15), (30, 160, .11), (-26, -155, .13), (14, -105, .15), (-30, -60, .12), (36, -40, .11)]):
             with m.at(ground(la, lo)):
