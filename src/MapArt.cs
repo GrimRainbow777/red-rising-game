@@ -17,7 +17,7 @@ public static class MapArt
     [
         new("mars", new("ff9a68"), .85f, .85f, .30f, 1.15f, FlatLon: 0),
         new("luna", new("a9c4ff"), .60f, .55f, .20f, 1.1f, FlatLon: 72),
-        new("earth", new("5fa8ff"), 1f, 1f, .50f, 1.15f, FlatLon: 22),
+        new("earth", new("5fa8ff"), 1f, 1f, .34f, 1.15f, FlatLon: 22),
         new("venus", new("ffd9a0"), .95f, .95f, .30f, 1f, FlatLon: 25),
         new("mercury", new("ffc98f"), .22f, .20f, 0, 1.25f, FlatLon: 5),
         new("jupiter", new("ffd2a4"), .55f, .45f, Gas: 1, Roll: -.10f),
@@ -105,11 +105,11 @@ public static class MapArt
 /// <summary>Names of shader parameters, made once. Writing them as text would create a new object in every frame.</summary>
 public static class Param
 {
-    public static readonly StringName Air = "air", AirAmount = "air_amount", AlbedoBig = "albedo_big", Amount = "amount", Bend = "bend",
+    public static readonly StringName Air = "air", AirAmount = "air_amount", AlbedoBig = "albedo_big", Amount = "amount", Bend = "bend", Blaze = "blaze",
         CentreLat = "centre_lat", CentreLon = "centre_lon", CloudAmount = "cloud_amount", CloudShift = "cloud_shift", Clouds = "clouds",
-        Detail = "detail", Dim = "dim", Eye = "eye", Fields = "fields", Gap = "gap", Gas = "gas", Grain = "grain", Head = "head", Hover = "hover",
+        Detail = "detail", Dim = "dim", Eye = "eye", Fields = "fields", Front = "front", FrontAt = "front_at", Gap = "gap", Gas = "gas", Grain = "grain", Head = "head", Hover = "hover",
         Ids = "ids", Lamp = "lamp", Lift = "lift", Light = "light", Limb = "limb", Lump = "lump", NormalBig = "normal_big", Normals = "normals",
-        Owner = "owner", Owners = "owners", Pixel = "pixel", Relief = "relief", Reveal = "reveal", RingSize = "ring_size", RingTex = "ring_tex",
-        RingUp = "ring_up", Selected = "selected", SelectedOn = "selected_on", SelectedSeed = "selected_seed", Shift = "shift", Span = "span",
-        Square = "square", Stars = "stars", Strength = "strength", Sun = "sun", Tall = "tall", Tint = "tint", Turn = "turn";
+        Owner = "owner", Owners = "owners", OwnersWas = "owners_was", Pixel = "pixel", Reach = "reach", Realm = "realm", RealmWas = "realm_was", Relief = "relief", Reveal = "reveal", RingSize = "ring_size", RingTex = "ring_tex",
+        RingUp = "ring_up", Selected = "selected", SelectedOn = "selected_on", Shift = "shift", Span = "span",
+        Square = "square", Stars = "stars", Strength = "strength", Sun = "sun", Tall = "tall", Tint = "tint", Turn = "turn", Turnover = "turnover";
 }

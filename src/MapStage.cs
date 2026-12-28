@@ -57,14 +57,14 @@ public partial class MapStage : Control
         foreach (var p in solar.Planets) MapArt.Get<Texture2D>(MapArt.SmallPath(p.Body.Look.Art));
         Refresh();
     }
-    void OnVisible() { space.Visible = IsVisibleInTree(); if (space.Visible) cam.MakeCurrent(); }
+    void OnVisible() { space.Visible = IsVisibleInTree(); if (space.Visible) cam.MakeCurrent(); else Skip(); }
     Vector2 Origin => GetGlobalTransformWithCanvas().Origin;
 
     public void Refresh()
     {
         if (!IsInsideTree()) return;
         foreach (var p in solar.Planets) p.InMatch = p.World is not { } w || Open(w);
-        PaintOwners(); dirty = true;
+        PaintOwners(); MarkTargets(); dirty = true;
     }
     /// <summary>True for a world that is part of this match.</summary>
     bool Open(World w) => showcase || View == null || Lore.Regions.Take(View.Regions.Count).Any(r => r.World == w);
@@ -76,7 +76,8 @@ public partial class MapStage : Control
     Leg? leg; readonly Queue<Leg> legs = [];
 
     /// <summary>Flies to a world, or out to the Solar System when w is null.</summary>
-    public void ShowWorld(World? w, bool instant = false)
+    public void ShowWorld(World? w, bool instant = false) { Skip(); Go(w, instant); }
+    void Go(World? w, bool instant = false)
     {
         if (w is { } x && !Open(x)) return;
         everShown = true; Land(); if (w == Current) return;
@@ -141,11 +142,12 @@ public partial class MapStage : Control
     }
 
     /// <summary>Turns the globe so that a province faces the player, flying to its world first if needed.</summary>
-    public void Focus(int region)
+    public void Focus(int region) { Skip(); Aim(region); }
+    void Aim(int region)
     {
         if (region < 0 || region >= Lore.Regions.Length || (View != null && region >= View.Regions.Count)) return;
         var r = Lore.Regions[region]; double a = MapGeo.Rad(r.Lon), b = Math.Clamp(MapGeo.Rad(r.Lat) * .85, -1.0, 1.0);
-        if (Current != r.World) { if (!r.Satellite) kept[r.World] = (a, b); ShowWorld(r.World); return; }
+        if (Current != r.World) { if (!r.Satellite) kept[r.World] = (a, b); Go(r.World); return; }
         if (r.Satellite) return;
         if (leg is { Kind: Move.In } l && l.Begun) { l.Lon1 = l.Lon0 + Projection.Wrap(a - l.Lon0); l.Lat1 = b; return; }
         if (leg != null) { kept[r.World] = (a, b); return; }
@@ -159,21 +161,21 @@ public partial class MapStage : Control
         if (!space.Visible || Size.X < 2 || Size.Y < 2) return;
         // A slow frame must not make a flight jump.
         float dt = Math.Min((float)delta, .05f); clock += dt;
-        var o = Origin; var want = clear.Size.X > 40 && clear.Size.Y > 40 ? new Rect2(clear.Position + o, clear.Size) : new Rect2(o, Size); var half = want.Size / 2;
+        var o = Origin; var want = clear.Size.X > 40 && clear.Size.Y > 40 ? new Rect2(clear.Position + o, clear.Size) : new Rect2(o, Size); if (Playing) want = want.GrowSide(Side.Top, -MapBanner.High); var half = want.Size / 2;
         if (!placed) { room = want; placed = true; pose = Standing(); solar.Fit(pose); }
         else { var c = room.GetCenter(); var h = room.Size / 2; c = new(MapGeo.Damp(c.X, want.GetCenter().X, 9, dt), MapGeo.Damp(c.Y, want.GetCenter().Y, 9, dt)); h = new(MapGeo.Damp(h.X, half.X, 9, dt), MapGeo.Damp(h.Y, half.Y, 9, dt)); room = new(c - h, h * 2); }
 
-        if (leg != null) Fly(dt);
+        Direct(Math.Min((float)delta, .1f)); if (leg != null) Fly(dt);
         bool inWorld = Current != null && leg == null || leg?.Kind == Move.Roll;
         if (inWorld) TurnGlobe(dt);
         else if (leg == null) { near = MapGeo.Damp(near, toNear, 10, dt); if (!dragging) { turnX = MapGeo.Damp(turnX, 0, .5f, dt); turnY = MapGeo.Damp(turnY, 0, .5f, dt); } pose = Standing(); solar.Fit(pose); }
 
         solar.Visible = !inWorld; if (stage != null) stage.Visible = inWorld;
-        if (inWorld) { var w = leg?.World ?? Current!.Value; lens = WorldLens(w, unroll, zoom); cam.Transform = Transform3D.Identity; ShowStage(w, dt); }
+        if (inWorld) { var w = leg?.World ?? Current!.Value; lens = WorldLens(w, unroll, zoom); lens.Centre += Shaken; cam.Transform = Transform3D.Identity; ShowStage(w, dt); }
         else { lens = pose.Lens; cam.Transform = new(pose.Facing, pose.At); solar.Show(leg == null ? dt : 0, dt, pose, leg?.World, flightSun); }
         lens.View = GetViewportRect().Size; lens.Apply(cam); sky.Show(lens, SkyTurn(), 1);
-        if (mouseIn && leg == null && !dragging && !showcase && (dirty || Current == null || moved)) Hover();
-        UpdateOverlay(dt, inWorld);
+        if (mouseIn && leg == null && !dragging && !showcase && !Playing && (dirty || Current == null || moved)) Hover();
+        UpdateOverlay(dt, inWorld); Point(dt); if (banner.Visible) banner.Fit(new Rect2(clear.Size.X > 40 && clear.Size.Y > 40 ? clear.Position : default, clear.Size.X > 40 && clear.Size.Y > 40 ? clear.Size : Size));
     }
     double clock; bool moved;
     Basis SkyTurn() => solar.Visible || stage == null ? skyFrom * pose.Facing : skyFrom * Basis.FromEuler(new((float)-lat * .13f, (float)-lon * .13f, 0));
@@ -193,7 +195,7 @@ public partial class MapStage : Control
 
         // Zoom towards the pointer: whatever lies under it stays there.
         bool zooming = Math.Abs(zoom - toZoom) > .0005f; double hLat = 0, hLon = 0; bool held = false; var w = Current ?? leg!.World;
-        if (zooming && !showcase && mouseIn && toLon == null) { lens = WorldLens(w, unroll, zoom); held = PointAt(mouse, out hLat, out hLon); }
+        if (zooming && !showcase && !Playing && mouseIn && toLon == null) { lens = WorldLens(w, unroll, zoom); held = PointAt(mouse, out hLat, out hLon); }
         zoom = MapGeo.Damp(zoom, showcase ? 1 : toZoom, 12, dt);
         if (held) { lens = WorldLens(w, unroll, zoom); if (PointAt(mouse, out var nLat, out var nLon)) { lon += Projection.Wrap(hLon - nLon); lat += hLat - nLat; } }
 
@@ -214,7 +216,7 @@ public partial class MapStage : Control
 
     public override void _GuiInput(InputEvent e)
     {
-        if (showcase) return;
+        if (showcase || Playing) return;
         if (e is InputEventMouse m) { mouse = m.Position + Origin; mouseIn = true; }
         if (leg != null) { down = dragging = false; return; }
         switch (e)
@@ -245,7 +247,7 @@ public partial class MapStage : Control
     {
         if (Current == null) { toNear = Math.Clamp(toNear * MathF.Pow(1.12f, way * by), .85f, 1.7f); return; }
         // Three more notches at the widest view lead out to the Solar System.
-        if (way < 0 && toZoom <= 1.001f) { if (zoom < 1.02f && ++outward >= 4) { outward = 0; ShowWorld(null); } return; }
+        if (way < 0 && toZoom <= 1.001f) { if (zoom < 1.02f && ++outward >= 4) { outward = 0; Go(null); } return; }
         outward = 0; toZoom = Math.Clamp(toZoom * MathF.Pow(1.17f, way * by), 1, Flat ? 5 : 3.6f); toLon = toLat = null;
     }
     void Drag(Vector2 by)
@@ -256,18 +258,26 @@ public partial class MapStage : Control
     }
     void Click(Hot h)
     {
-        if (h.World is { } w) { if (Open(w)) ShowWorld(w); }
+        if (h.World is { } w) { if (Open(w)) Go(w); }
         else if (h.Region >= 0) Picked?.Invoke(h.Region);
     }
     void Hover()
     {
         var h = HotAt(mouse); if (h.World is { } w && !Open(w)) h = Hot.None;
-        if (h != hover) { hover = h; dirty = true; } MouseDefaultCursorShape = h.Any ? CursorShape.PointingHand : CursorShape.Arrow;
+        if (h != hover) { hover = h; hovering = 0; tip.Visible = false; dirty = true; } MouseDefaultCursorShape = h.Any ? CursorShape.PointingHand : CursorShape.Arrow;
     }
+    /// <summary>After a moment over the same thing, a card beside the pointer tells more about it.</summary>
+    void Point(float dt)
+    {
+        if (!hover.Any || down || !mouseIn || leg != null || Playing || showcase) { hovering = 0; tip.Visible = false; return; }
+        if (hovering >= Patience) return; hovering += dt; if (hovering < Patience) return; var all = new Rect2(room.Position - Origin, room.Size);
+        if (hover.World is { } w) tip.ShowWorld(this, w, all, mouse - Origin); else tip.ShowRegion(this, hover.Region, OwnerOf(hover.Region), View != null && hover.Region < View.Regions.Count ? View.Regions[hover.Region] : null, all, mouse - Origin);
+    }
+    const float Patience = .4f; float hovering; MapTip tip = null!;
     /// <summary>The province or world at a canvas point: first what is drawn on top, then moons and stations, then the ground.</summary>
     Hot HotAt(Vector2 at)
     {
-        if (leg != null) return Hot.None;
+        if (leg != null || Playing) return Hot.None;
         for (int i = zones.Count - 1; i >= 0; i--) if (zones[i].Area.HasPoint(at)) return zones[i].What;
         if (Current == null)
         {
