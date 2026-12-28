@@ -28,6 +28,7 @@ uniform float turnover = 1.0;             // runs from the old owners to the new
 uniform vec4 front = vec4(0.0, 0.0, 1.0, -1.0);   // a new color that spreads from a point: its direction, and how far it has come in radians
 uniform int front_at = -1;
 uniform vec4 blaze = vec4(0.0, 0.0, 1.0, 0.0);    // the light of an Iron Rain: direction and strength
+uniform float dusk = 0.0;                 // darkens everything, so that an effect stands out
 uniform float lift[40];                   // hover, 0 to 1
 uniform float reach[40];                  // from the selected province: 1 for own land next to it, 2 for land it can attack
 uniform int selected = -1;
@@ -92,7 +93,7 @@ void fragment() {
 			k = 1.0 - smoothstep(front.w - 0.012, front.w + 0.004, far);
 			if (id == front_at) heat = exp(-abs(far - front.w) * 38.0);
 		}
-		float away = acos(clamp(dot(spot, blaze.xyz), -1.0, 1.0)); fire = blaze.w * (exp(-away * 8.0) + 0.22 * exp(-away * 2.6));
+		float away = acos(clamp(dot(spot, blaze.xyz), -1.0, 1.0)); fire = blaze.w * (0.75 * exp(-away * away * 14.0) + 0.16 * exp(-away * 1.8));
 	}
 	vec4 own = vec4(0.0); float hot = 0.0, near = 0.0;
 	if (id < 40) { own = mix(owners_was[id], owners[id], k); hot = lift[id]; near = reach[id]; }
@@ -147,8 +148,8 @@ void fragment() {
 	}
 	// A new owner arrives, and fire falls from the sky.
 	col += mix(own.rgb, vec3(1.0), 0.45) * heat * 1.5 * on;
-	col *= 1.0 - 0.42 * min(blaze.w, 1.0) * exp(-fire * 2.0);
-	col += (terrain * 2.6 + 0.10) * vec3(1.0, 0.46, 0.16) * fire;
+	col *= 1.0 - dusk;
+	col += (terrain * 2.4 + 0.05) * vec3(1.0, 0.42, 0.13) * fire;
 
 	// ---- air, thickest at the edge of the disc
 	float haze = pow(grazing, 3.2) * air_amount;

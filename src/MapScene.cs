@@ -167,7 +167,7 @@ public partial class MapStage
         if (surface)
         {
             ShowOwners(body.Skin, dt); bool lit = fresh; for (int i = 0; i < 40; i++) { float to = hover.Region == i ? 1 : 0; if (glowing[i] != to) { glowing[i] = MapGeo.Damp(glowing[i], to, 14, dt); lit = true; } }
-            if (lit) body.Skin.SetShaderParameter(Param.Lift, glowing); if (fresh) body.Skin.SetShaderParameter(Param.Reach, targets); fresh = false; body.Skin.SetShaderParameter(Param.Blaze, blaze);
+            if (lit) body.Skin.SetShaderParameter(Param.Lift, glowing); if (fresh) body.Skin.SetShaderParameter(Param.Reach, targets); fresh = false; body.Skin.SetShaderParameter(Param.Blaze, blaze); body.Skin.SetShaderParameter(Param.Dusk, dusk);
             body.Skin.SetShaderParameter(Param.Detail, detail); body.Skin.SetShaderParameter(Param.Reveal, reveal);
             var sel = Selected >= 0 && Selected < Lore.Regions.Length ? Lore.Regions[Selected] : null; body.Skin.SetShaderParameter(Param.Selected, sel != null && sel.World == w && !sel.Satellite ? Selected : -1); body.Skin.SetShaderParameter(Param.SelectedOn, chosen);
         }
@@ -195,7 +195,7 @@ public partial class MapStage
             s.Aura.SetShaderParameter(Param.Owner, s.Tint); s.Aura.SetShaderParameter(Param.Strength, ((own == Region.Minor ? .55f : 1.25f) + s.Flash * 2.5f) * pop); s.Aura.SetShaderParameter(Param.Hover, s.Hover); s.Aura.SetShaderParameter(Param.Selected, s.Chosen); s.Aura.SetShaderParameter(Param.Pixel, 1f / Math.Max(ring / depth * lens.Focal / push, 1));
         }
     }
-    bool loadedAll; Vector4 blaze = new(0, 0, 1, 0);
+    bool loadedAll; Vector4 blaze = new(0, 0, 1, 0); float dusk;
 
     /// <summary>Hands the large pictures to the globe once all of them are there.</summary>
     void LoadGlobe(World w)

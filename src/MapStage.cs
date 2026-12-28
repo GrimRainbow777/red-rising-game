@@ -117,7 +117,7 @@ public partial class MapStage : Control
     }
     void Fly(float dt)
     {
-        var l = leg!; Begin(l); l.T += dt / l.Length; float t = Math.Clamp(l.T, 0, 1);
+        var l = leg!; Begin(l); l.T += dt / (l.Length * (Playing ? Hurry : 1)); float t = Math.Clamp(l.T, 0, 1);
         if (l.Kind == Move.Roll) { unroll = Math.Min(unroll, 1 - t); if (t >= 1) Next(); return; }
         bool through = l.Kind == Move.Out ? Current != null : legs.Count == 0 && l.Length < .6f;   // between two worlds the camera does not stop halfway
         float e = l.Kind == Move.Out ? through ? t * t : MapGeo.Ease(t) * .6f + MapGeo.Smooth(0, 1, t) * .4f : through ? 1 - (1 - t) * (1 - t) : MapGeo.Ease(t) * .6f + MapGeo.Smooth(0, 1, t) * .4f;

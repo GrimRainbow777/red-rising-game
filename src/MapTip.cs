@@ -42,10 +42,11 @@ public partial class MapTip : PanelContainer
 }
 
 /// <summary>The line at the top of the free part of the map that says what is being shown.</summary>
-public partial class MapBanner : PanelContainer
+public partial class MapBanner : VBoxContainer
 {
-    public const int High = 60; Tween? fade; Rect2 room; Control? words;
-    public MapBanner() { MouseFilter = MouseFilterEnum.Ignore; Visible = false; }
+    /// <summary>How much of the free part it takes.</summary>
+    public const int High = 74; Tween? fade; Rect2 room; readonly PanelContainer plate; readonly Label hint; Control? words;
+    public MapBanner() { Visible = false; AddThemeConstantOverride("separation", 3); plate = this.Add(new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter }); hint = this.Add(Kit.Label("Click to skip", 15, Ui.Text, Ui.Cond)); hint.HorizontalAlignment = HorizontalAlignment.Center; hint.AddThemeConstantOverride("outline_size", 6); hint.AddThemeColorOverride("font_outline_color", new Color(.012f, .020f, .043f, .85f)); }
 
     public void Show(Happening h, MapStage map)
     {
@@ -58,28 +59,27 @@ public partial class MapBanner : PanelContainer
         };
         var row = Begin(map.OwnerColor(sides[0])); row.Add(Side(map, sides[0])); row.Add(Kit.Icon(icon, 26, Ui.Text)); if (sides.Length > 1) row.Add(Side(map, sides[1]));
         // The first sentence is the news. Whatever follows explains it.
-        int cut = h.Text.IndexOf(". ", StringComparison.Ordinal); Say(row, cut < 0 ? h.Text : h.Text[..(cut + 1)], cut < 0 ? "" : h.Text[(cut + 2)..], "Click to skip"); Come();
+        int cut = h.Text.IndexOf(". ", StringComparison.Ordinal); Say(row, cut < 0 ? h.Text : h.Text[..(cut + 1)], cut < 0 ? "" : h.Text[(cut + 2)..]); hint.Visible = true; Come();
     }
     /// <summary>The last line: how much is left for the player to read. It goes away by itself.</summary>
-    public void Rest(int n) { var row = Begin(Ui.Line); row.Add(Kit.Icon("news", 24, Ui.Accent)); Say(row, n == 1 ? "1 more report in the news" : $"{n} more reports in the news", "", ""); Come(); fade!.TweenInterval(2.6); fade.TweenProperty(this, "modulate:a", 0f, .5f); fade.TweenCallback(Callable.From(Hide)); }
+    public void Rest(int n) { var row = Begin(Ui.Line); row.Add(Kit.Icon("news", 24, Ui.Accent)); Say(row, n == 1 ? "1 more report in the news" : $"{n} more reports in the news", ""); hint.Visible = false; Come(); fade!.TweenInterval(2.6); fade.TweenProperty(this, "modulate:a", 0f, .5f); fade.TweenCallback(Callable.From(Hide)); }
     public void Leave() { if (!Visible) return; fade?.Kill(); fade = CreateTween(); fade.TweenProperty(this, "modulate:a", 0f, .15f); fade.TweenCallback(Callable.From(Hide)); }
 
     HBoxContainer Begin(Color edge)
     {
-        this.Clear(); words = null; var s = Kit.Glass(0); s.BgColor = new(.030f, .044f, .078f, .94f); s.BorderColor = edge.Lerp(new Color("03050b"), .35f); s.SetCornerRadiusAll(High / 2); s.ContentMarginLeft = 12; s.ContentMarginRight = 26; s.ContentMarginTop = s.ContentMarginBottom = 8; AddThemeStyleboxOverride("panel", s); return this.Add(Kit.Row(12));
+        plate.Clear(); words = null; var s = Kit.Glass(0); s.BgColor = new(.030f, .044f, .078f, .94f); s.BorderColor = edge.Lerp(new Color("03050b"), .35f); s.SetCornerRadiusAll(28); s.ContentMarginLeft = 9; s.ContentMarginRight = 24; s.ContentMarginTop = s.ContentMarginBottom = 7; plate.AddThemeStyleboxOverride("panel", s); return plate.Add(Kit.Row(10));
     }
-    static Control Side(MapStage map, int side) => side switch { Region.Minor => Kit.Badge("minor", Ui.Neutral, 42), Region.Rebels => Kit.Badge("rising", Ui.RebelRed, 42), _ => Kit.Badge(side == map.View!.Seat ? map.View.Me.Id : map.View.Rival(side)!.Id, 42) };
-    void Say(HBoxContainer row, string main, string more, string hint)
-    {
-        var col = row.Add(Kit.Col(-2)).Mid(); words = col; col.Add(Kit.Label(main, 18, Ui.Text, Ui.Semi)); if (more != "") col.Add(Kit.Label(more, 15, Ui.Dim)); if (hint != "") row.Add(Kit.Label(hint, 14, Ui.Dim, Ui.Cond));
-    }
-    void Come() { foreach (var c in FindChildren("*", "Control", true, false)) ((Control)c).MouseFilter = MouseFilterEnum.Ignore; Visible = true; fade?.Kill(); Modulate = new(1, 1, 1, .15f); Fit(room); fade = CreateTween(); fade.TweenProperty(this, "modulate:a", 1f, .16f); }
+    static Control Side(MapStage map, int side) => side switch { Region.Minor => Kit.Badge("minor", Ui.Neutral, 40), Region.Rebels => Kit.Badge("rising", Ui.RebelRed, 40), _ => Kit.Badge(side == map.View!.Seat ? map.View.Me.Id : map.View.Rival(side)!.Id, 40) };
+    void Say(HBoxContainer row, string main, string more) { row.Add(Kit.Gap(40)); var col = row.Add(Kit.Col(-3)).Mid(); words = col; col.Add(Kit.Label(main, 18, Ui.Text, Ui.Semi)); if (more != "") col.Add(Kit.Label(more, 15, Ui.Dim)); }
+    void Come() { foreach (var c in FindChildren("*", "Control", true, false).Append(this)) ((Control)c).MouseFilter = MouseFilterEnum.Ignore; Visible = true; fade?.Kill(); Modulate = new(1, 1, 1, .15f); Fit(room, true); fade = CreateTween(); fade.TweenProperty(this, "modulate:a", 1f, .16f); }
 
-    /// <summary>Stays centred at the top of the free part of the map. Long sentences wrap when they do not fit.</summary>
-    public void Fit(Rect2 to)
+    /// <summary>Stays centred at the top of the free part of the map. A long sentence gets a little smaller first, and wraps if that is not enough.</summary>
+    public void Fit(Rect2 to, bool anew = false)
     {
-        room = to; if (!Visible || words == null) return; float most = to.Size.X - 16; var lines = words.GetChildren().OfType<Label>().ToList(); foreach (var l in lines) { l.AutowrapMode = TextServer.AutowrapMode.Off; l.CustomMinimumSize = default; }
-        float over = GetCombinedMinimumSize().X - most; if (over > 0) { float wide = words.GetCombinedMinimumSize().X - over; foreach (var l in lines) if (l.GetCombinedMinimumSize().X > wide) { l.AutowrapMode = TextServer.AutowrapMode.WordSmart; l.CustomMinimumSize = new(Math.Max(120, wide), 0); } }
-        Size = default; var size = GetCombinedMinimumSize(); Position = new Vector2(to.GetCenter().X - size.X / 2, to.Position.Y).Round(); Size = size;
+        if (to == room && !anew) return; room = to; if (!Visible || words == null) return; float most = to.Size.X - 8; var lines = words.GetChildren().OfType<Label>().ToList(); foreach (var l in lines) { l.AutowrapMode = TextServer.AutowrapMode.Off; l.CustomMinimumSize = default; }
+        lines[0].AddThemeFontSizeOverride("font_size", 18); if (Over() > 0) lines[0].AddThemeFontSizeOverride("font_size", 16);
+        if (Over() is > 0 and var over) { float wide = words.GetCombinedMinimumSize().X - over; foreach (var l in lines) if (l.GetCombinedMinimumSize().X > wide) { l.AutowrapMode = TextServer.AutowrapMode.WordSmart; l.CustomMinimumSize = new(Math.Max(120, wide), 0); } }
+        var size = GetCombinedMinimumSize(); Position = new Vector2(to.GetCenter().X - size.X / 2, to.Position.Y).Round(); Size = size;
+        float Over() => plate.GetCombinedMinimumSize().X - most;
     }
 }
