@@ -154,6 +154,7 @@ public partial class SidePanel
         {
             var (odds, note) = planned.Any(IsArmy) ? (Planning(region), "as planned") : from.Count(f => Free(f) > 0) > 1 ? (Together(region, 0), "together") : (null, ""); var head = list.Add(Kit.Heading("March from", "attack"));
             head.Add(odds is double p ? Kit.Label($"{p * 100:0}% {note}", 15, Tone(p), Ui.CondSemi) : Kit.Label("odds if all go", 15, Ui.Dim, Ui.Cond));
+            if (V.Rival(Here.Owner) is { } foe && Balance.LastStand(foe.Regions) is > 1 and var grit) list.Add(Kit.Label($"Down to {(foe.Regions == 1 ? "one province" : $"{foe.Regions} provinces")}, they fight {(grit - 1) * 100:0}% harder.", 14, Ui.Warn, wrap: true));
             foreach (int f in from) Road(list, f, region, f); if (march != null) Planned();
         }
         else list.Add(Kit.Label("You hold no province next to it.", 15, Ui.Dim, wrap: true));

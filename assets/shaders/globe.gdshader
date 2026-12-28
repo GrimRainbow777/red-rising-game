@@ -132,9 +132,9 @@ void fragment() {
 	col = mix(col, own.rgb * (0.62 + 0.30 * day), stripe * wash * outer * 0.92);
 	col *= 1.0 - seam * mix(0.32, mix(0.60, 0.86, own.a), outer) * on;
 	// Between two provinces of one House runs a thin line in its color, with a shadow that keeps it apart from the mountains.
-	float inside = wash * (1.0 - outer);
-	col *= 1.0 - 0.42 * inside * (1.0 - smoothstep(px * 1.0, px * 3.4, edge));
-	col = mix(col, own.rgb * (0.50 + 0.36 * day), 0.72 * inside * (1.0 - smoothstep(px * 0.55, px * 1.25, edge)));
+	float inside = wash * (1.0 - outer), nib = min(px, 0.3);
+	col *= 1.0 - 0.42 * inside * (1.0 - smoothstep(nib, nib * 3.4, edge));
+	col = mix(col, own.rgb * (0.50 + 0.36 * day), 0.72 * inside * (1.0 - smoothstep(nib * 0.55, nib * 1.25, edge)));
 	col += (terrain * 0.30 + mix(vec3(0.030), own.rgb * 0.07, own.a)) * hot * on * (0.5 + 0.5 * day);
 	float pen = min(px, 0.6);   // the distance is only known up to 3 degrees, so on a very small map the outlines get thinner
 	col += mark * hot * on * 0.55 * smoothstep(pen * 0.5, pen * 1.2, edge) * (1.0 - smoothstep(pen * 2.0, pen * 3.0, edge));

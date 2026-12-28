@@ -162,13 +162,15 @@ public partial class MapStage
     readonly record struct Chip(Rect2 Box, World To, Mark Mark);
     readonly List<Chip> chips = []; readonly List<Rect2> taken = [], marches = [], row = []; readonly Dictionary<int, int> chipSide = []; const float ChipHigh = 24;
 
-    /// <summary>Finds a place for the chips of every province that covers no marker, no moon and no other chip.</summary>
+    /// <summary>Finds a place for the chips of every province that covers no marker, no moon, no other chip and as little of the roads as possible.</summary>
     void PlaceChips()
     {
         chips.Clear(); taken.Clear(); marches.Clear(); if (showcase) return; int count = View?.Regions.Count ?? Lore.Regions.Length; Span<int> to = stackalloc int[7];
         foreach (var m in marks) if (m.Vis > .3f) { float s = Size01(m); taken.Add(new Rect2(m.At - new Vector2(20, m.Top) * s, new Vector2(66, m.Top + 14) * s)); taken.Add(new Rect2(m.At + new Vector2(-m.Half, 22) * s, new Vector2(m.Half * 2, m.Low - 22) * s)); }
         foreach (var s in sats) { float k = s.Unit * s.Extent * .92f; taken.Add(new Rect2(s.At - new Vector2(k, k), new(2 * k, 2 * k))); }
-        foreach (var o in Orders) if (o.Kind == OrderKind.March && MarkOf(o.From) is { Vis: > .3f } a && MarkOf(o.Region) is { Vis: > .3f } b) for (float t = .3f; t < .8f; t += .2f) marches.Add(new Rect2(a.At.Lerp(b.At, t) - new Vector2(24, 12), new(48, 24)));
+        void Busy(int from, int to) { if (MarkOf(from) is { Vis: > .3f } a && MarkOf(to) is { Vis: > .3f } b) for (float t = .3f; t < .8f; t += .2f) marches.Add(new Rect2(a.At.Lerp(b.At, t) - new Vector2(24, 12), new(48, 24))); }
+        foreach (var o in Orders) if (o.Kind == OrderKind.March) Busy(o.From, o.Region);
+        foreach (var m in marks) foreach (int j in Lore.Regions[m.Region].Links) if (j > m.Region && j < count) Busy(m.Region, j);
         for (int region = 0; region < count; region++)
         {
             if (MarkOf(region) is not { Vis: > .3f } m) continue; var info = Lore.Regions[region]; int n = 0; foreach (int j in info.Links) if (j < count && Lore.Regions[j].World != info.World && !to[..n].Contains((int)Lore.Regions[j].World)) to[n++] = (int)Lore.Regions[j].World;
@@ -314,7 +316,7 @@ public partial class MapStage
             if (j < i || j >= count || Lore.Regions[j].World != w || i == Dockyards && j == GanymedeMoon) continue;
             // The roads out of the selected province tell what its legions could do there.
             int other = Selected == i ? j : Selected == j ? i : -1; bool hot = other >= 0; float to = hot ? targets[other] : 0; var tint = to > 1.5f ? Strike : to > .5f ? Colors.White : new Color("d5def0");
-            int n = Path(i, j, .02f, 0); n = Trim(way, fade, n, gapA, gapB); if (!surface) for (int k = 0; k < n; k++) fade[k] *= Shown(way[k]); if (n > 0) Ribbon(l, n, 4, tint.Alpha(to > 0 ? .95f : hot ? .6f : .32f), Line.Dashed);
+            int n = Path(i, j, .02f, 0); n = Trim(way, fade, n, gapA, gapB); if (!surface) for (int k = 0; k < n; k++) fade[k] *= Shown(way[k]); if (n > 0) Ribbon(l, n, 4, tint.Alpha(to > 0 ? .95f : hot ? .65f : .44f), Line.Dashed);
         }
         Mark? done = null; foreach (var c in chips) if (!c.Mark.Fixed && c.Mark != done)
         {
