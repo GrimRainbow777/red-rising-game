@@ -29,7 +29,7 @@ public partial class GameScreen : Control
     public Main Main = null!; public LocalMatch Match = null!;
     public PlayerView V { get; private set; } = null!; public int Seat { get; private set; } public List<Order> Orders { get; } = []; public int Selected { get; private set; } = -1;
     public MapStage Map = null!;
-    readonly HashSet<int> done = []; readonly List<GamePanel> panels = []; Control layer = null!, modal = null!; GameWindow? window; Container? windowBody; ScrollContainer? windowScroll;
+    readonly HashSet<int> done = []; readonly List<GamePanel> panels = []; Control layer = null!, modal = null!; Control? folded; GameWindow? window; Container? windowBody; ScrollContainer? windowScroll;
 
     // The layout, in the 1600 x 900 space of the interface.
     public const int Edge = 12, TopHeight = 56, LeftWidth = 272, RightWidth = 384, BottomHeight = 90, OrdersWidth = 592, EndWidth = 240;
@@ -49,6 +49,8 @@ public partial class GameScreen : Control
         Place(new HudEndTurn(), 1, 1, 1, 1, -Edge - EndWidth, -foot + Edge, -Edge, -Edge);
         Place(new SidePanel(), 1, 0, 1, 1, -Edge - RightWidth, under, -Edge, -foot);
         modal = this.Add(new Control { Visible = false }).Fill();
+        // Under a window or dialog, Tab must not reach the buttons of the panels.
+        modal.VisibilityChanged += () => layer.FocusBehaviorRecursive = modal.Visible ? FocusBehaviorRecursiveEnum.Disabled : FocusBehaviorRecursiveEnum.Inherited;
         Resized += Room; Room();
         if (humans.Count > 1 && !V.Over) Dialogs.Handover(this, Seat, () => BeginTurn(Seat)); else BeginTurn(Seat);
     }
@@ -65,26 +67,34 @@ public partial class GameScreen : Control
 
     void BeginTurn(int who)
     {
-        Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
+        Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); Remember(); Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
         Map.View = V; if (V.Turn == 1 && !V.Over) Map.ShowWorld(Lore.Regions[V.Mine.First().Id].World, true); else if (Map.Current == null && V.Turn > 1 && first && V.Mine.Any()) Map.ShowWorld(Lore.Regions[V.Mine.First().Id].World, true);
         first = false; Refresh();
         void Then() { if (V.Over) Dialogs.End(this); else if (V.Turn == 1) Dialogs.Help(this, true, NextDecision); else NextDecision(); }
         if (V.Turn > 1 && V.Happenings.Count > 0) Map.Play(V.Happenings, Then); else Then();
     }
     bool first = true;
+    /// <summary>How many provinces each seat held, turn by turn, and last the Rising. It starts when this screen opens, because a save does not hold it.</summary>
+    public List<(int Turn, int[] Held)> History { get; } = [];
+    void Remember()
+    {
+        if (History.Count > 0 && History[^1].Turn == V.Turn && !V.Over) return;
+        History.Add((V.Turn, [.. Enumerable.Range(0, V.Rivals.Count + 1).Append(Region.Rebels).Select(o => V.Regions.Count(r => r.Owner == o))]));
+    }
 
     public void EndTurn()
     {
         if (V.Over || modal.Visible) return; CloseWindow();
+        if (folded != null && Waiting != null) { NextDecision(); return; }
         if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = Match.HumanSeats.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
         done.Clear(); var humans = Match.HumanSeats; int who = humans.Count > 0 ? humans[0] : Seat;
         if (humans.Count > 1 && !Match.View(who).Over) Dialogs.Handover(this, who, () => BeginTurn(who)); else BeginTurn(who);
     }
+    Decision? Waiting => V.Me.Decisions.FirstOrDefault(d => Orders.All(o => o.Kind != OrderKind.Answer || o.Decision != d.Id));
     /// <summary>Asks the next open question of this turn, if there is one.</summary>
     public void NextDecision()
     {
-        var d = V.Me.Decisions.FirstOrDefault(d => Orders.All(o => o.Kind != OrderKind.Answer || o.Decision != d.Id));
-        if (d == null || V.Over) { CloseModal(); Refresh(); } else Dialogs.Decide(this, d);
+        Unfold(); if (V.Over || Waiting is not { } d) { CloseModal(); Refresh(); } else Dialogs.Decide(this, d);
     }
 
     // ------------------------------------------------------------ selection and orders
@@ -129,6 +139,16 @@ public partial class GameScreen : Control
     }
     public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; }
     public bool Busy => modal.Visible;
+    /// <summary>Puts a picture behind the dialog that is open now, over the map.</summary>
+    public void Backdrop(Control c) { modal.Add(c).Fill(); modal.MoveChild(c, 1); }
+    /// <summary>Folds the dialog away to a small bar over the map, so that the player can look around first. The bar leads back to it.</summary>
+    public void Fold(string icon, Color tint, string text, string back, Action open)
+    {
+        CloseModal(); Unfold(); var bar = new PanelContainer(); bar.AddThemeStyleboxOverride("panel", Kit.Glass(10)); folded = layer.Add(bar);
+        (bar.AnchorLeft, bar.AnchorRight, bar.AnchorTop, bar.AnchorBottom) = (.5f, .5f, 1, 1); bar.OffsetLeft = bar.OffsetRight = (LeftWidth - RightWidth) / 2; bar.OffsetTop = bar.OffsetBottom = -Edge * 3 - BottomHeight; bar.GrowHorizontal = GrowDirection.Both; bar.GrowVertical = GrowDirection.Begin;
+        var row = bar.Add(Kit.Row(12)); row.Add(Kit.Badge(icon, tint, 34)); row.Add(Kit.Label(text, 17, Ui.Text, Ui.Medium)); row.Add(Kit.Button(back, () => { Unfold(); open(); }, look: Look.Primary)); bar.Appear();
+    }
+    public void Unfold() { folded?.QueueFree(); folded = null; }
 
     public override void _UnhandledKeyInput(InputEvent e)
     {

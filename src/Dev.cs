@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>
 /// Drives the game from a text file, one command per line, for tests and screenshots. Not part of release builds.
 /// menu | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
-/// window circle|rivals|reforms|news | dialog help|pause|end|decide KEY | orders (computer fills in your orders) | reveal | endturn | close
+/// window circle|rivals|reforms|news | dialog help|reference|pause|end|handover|decide KEY.. | load SAVE | print (turn and orders) | orders (computer fills in your orders) | reveal | endturn | close
 /// still (hide the slow 3D map and show /tmp/still.png instead) | fast (3D without smoothing, for quicker tests) | size W H | click X Y | move X Y | key NAME | wait FRAMES | settle | shot PATH.png | quit
 /// </summary>
 public partial class Dev : Node
@@ -44,7 +44,22 @@ public partial class Dev : Node
             case "world": G!.Map.ShowWorld(a[1] == "none" ? null : Enum.Parse<World>(a[1]), true); break;
             case "flat": G!.Map.Flat = a[1] == "on"; G.Refresh(); break;
             case "window": G!.Open(a[1] switch { "circle" => new CircleWindow(), "rivals" => new RivalsWindow(), "reforms" => new ReformsWindow(), _ => new NewsWindow() }); break;
-            case "dialog": if (a[1] == "help") Dialogs.Help(G!, true, () => { }); else if (a[1] == "pause") Dialogs.Pause(G!); else if (a[1] == "end") Dialogs.End(G!); else { var d = new Decision { Id = 9999, Key = a[2], FromHouse = G!.V.Rivals[0].Seat }; G.V.Me.Decisions.Add(d); Dialogs.Decide(G, d); } break;
+            case "dialog": switch (a[1])
+            {
+                case "help": Dialogs.Help(G!, true, () => { }); break;
+                case "reference": Dialogs.Help(G!, false, () => { }); break;
+                case "pause": Dialogs.Pause(G!); break;
+                case "end": Dialogs.End(G!); break;
+                case "handover": Dialogs.Handover(G!, G!.V.Rivals[0].Seat, () => GD.Print("ready")); break;
+                case "decide":
+                {
+                    // More than one key makes them wait in line, as they do in a match.
+                    G!.V.Me.Decisions.Clear(); G.Orders.RemoveAll(o => o.Kind == OrderKind.Answer); foreach (var key in a.Skip(2)) G.V.Me.Decisions.Add(new Decision { Id = 9000 + G.V.Me.Decisions.Count, Key = key, FromHouse = key is "duel" or "truce" ? G.V.Rivals[0].Seat : -1 });
+                    G.NextDecision(); break;
+                }
+            } break;
+            case "load": Main.Start(LocalMatch.Load(a[1])); break;
+            case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, orders: {string.Join(" | ", G.Orders)}"); break;
             case "close": G!.CloseModal(); break;
             case "still":
             {

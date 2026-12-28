@@ -1,0 +1,152 @@
+using System.Text.RegularExpressions;
+using Godot;
+using RedRising.Rules;
+using Caste = RedRising.Rules.Color;
+using Color = Godot.Color;
+
+namespace RedRising;
+
+/// <summary>An event at home, or a message from another House, that needs an answer.</summary>
+public static partial class DecideDialog
+{
+    /// <summary>How a moment looks: who brings it, an icon in a disc, and a place and light that fit the story.</summary>
+    sealed record Setting(string From, string Icon, Color Tint, Scene Scene);
+
+    public static void Show(GameScreen g, Decision d)
+    {
+        var v = g.V; var ev = Events.Of(d.Key); var rival = d.FromHouse >= 0 ? v.Rival(d.FromHouse) : null; var restless = v.Me.Circle.MinBy(p => p.Loyalty); var look = Of(g, d, rival, restless); ulong opened = Time.GetTicksMsec();
+        var (head, body) = Dialogs.Sheet(g, 820, 252, look.Scene);
+
+        var title = head.Add(Kit.Row(20)); title.Alignment = BoxContainer.AlignmentMode.Begin; title.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd; title.Add(rival != null ? Kit.Badge(rival.Id, 92) : Kit.Badge(look.Icon, look.Tint, 92));
+        var words = title.Add(Kit.Col(0)).Grow().Mid(); words.Add(Kit.Label(look.From, 17, look.Tint.Lightened(.15f), Ui.Semi).Shadowed()); words.Add(Kit.Label(ev.Title, 34, Ui.Text, Ui.Title, true).Shadowed());
+        int all = v.Me.Decisions.Count, nth = v.Me.Decisions.Count(x => g.Orders.Any(o => o.Kind == OrderKind.Answer && o.Decision == x.Id)) + 1;
+        if (all > 1) { var count = head.Add(Kit.Label($"{nth} of {all}", 17, Ui.Text, Ui.CondSemi).Shadowed()); count.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd; count.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; count.TooltipText = "More than one matter waits for your answer this turn."; }
+
+        string story = ev.Text.Replace("{house}", rival == null ? "A rival House" : g.HouseName(rival.Seat)).Replace("{ambitious}", restless == null ? "adviser" : $"{restless.Office}, {restless.Name},");
+        // The same length as in Engine.AcceptTruce.
+        if (d.Key == "truce") story = story.Replace("for some time", $"until turn {v.Turn + Math.Max(4, v.Turns / 5)}");
+        var text = body.Add(Kit.Label(story, 20, Ui.Text, wrap: true)); text.AddThemeConstantOverride("line_spacing", 5);
+        if (d.Key == "truce" && (v.Me.Claiming || rival?.Claiming == true)) body.Add(Kit.Label("One of you claims the Sovereign's seat. Until that is settled no truce can hold, whatever is signed here.", 16, Ui.Warn, wrap: true));
+        if (rival != null) body.Add(d.Key == "duel" ? Champions(v, rival) : Houses(v, rival)); else if (d.Key == "ambition" && restless != null) body.Add(Adviser(restless));
+        body.Add(Kit.Gap(2));
+        var answers = body.Add(Kit.Col(8));
+        void Choose(int i)
+        {
+            // A second click on Ready, or on the battles of last turn, must not answer a question that has only just appeared.
+            var o = new Order(OrderKind.Answer) { Decision = d.Id, Choice = i }; if (i >= ev.Options.Length || g.Why(o) != null || Time.GetTicksMsec() - opened < 350) return; g.Give(o); g.NextDecision();
+        }
+        for (int i = 0; i < ev.Options.Length; i++) { int n = i; answers.Add(new AnswerRow(g, d, ev.Options[i], n, () => Choose(n))); }
+        void Aside() => g.Fold(look.Icon, look.Tint, ev.Title, "Return to the decision", g.NextDecision);
+        var foot = body.Add(Kit.Row()); foot.Add(Kit.Button("Look at the map first", Aside, tip: "Look at the map first\nThe question waits in a small bar until you return to it. The turn cannot end before you have answered.\nEsc", look: Look.Ghost, icon: "map"));
+        body.Add(new Keys(k => { if (k == Key.Escape) Aside(); else if (k is >= Key.Key1 and <= Key.Key4) Choose((int)(k - Key.Key1)); else if (k is >= Key.Kp1 and <= Key.Kp4) Choose((int)(k - Key.Kp1)); else return false; return true; }));
+    }
+
+    static Setting Of(GameScreen g, Decision d, RivalView? rival, Person? restless)
+    {
+        var v = g.V; var dust = Ui.Of(v.Me.Id);
+        // The picture shows a province of the player that fits the story.
+        int Mine(Func<RegionInfo, double> best) => v.Mine.Select(r => Lore.Regions[r.Id]).OrderBy(r => r.Satellite).ThenByDescending(best).FirstOrDefault()?.Id ?? Lore.Agea;
+        if (rival != null)
+        {
+            var tint = Ui.Of(rival.Id); int home = v.Regions.FirstOrDefault(r => r.Owner == rival.Seat)?.Id ?? v.Throne; string name = g.HouseName(rival.Seat);
+            return d.Key == "duel" ? new(name + " calls you out", "duel", tint, Scene.Over(home, Scene.Low) with { Wash = new(tint, .5f) }) : new("An envoy from " + name, "parley", tint, Scene.Over(home, Scene.Behind) with { Wash = new(tint, .3f), Dawn = .9f, Lamps = 1 });
+        }
+        int mine = Mine(r => r.Helium), trade = Mine(r => r.Credits), seat = Mine(r => r.Influence); var red = Ui.RebelRed;
+        return d.Key switch
+        {
+            "collapse" => new("A report from the mines", "mine", Ui.Of(Caste.Red).Lightened(.1f), Scene.Over(mine, Scene.Low)),
+            "song" => new("A report from the commons", "song", Ui.Of(Caste.Red).Lightened(.1f), Scene.Over(mine, Scene.Night) with { Lamps = 2.4f }),
+            "ledger" => new("Your Coppers ask for an hour", "silver", Ui.Of(Caste.Copper).Lightened(.1f), Scene.Over(trade, Scene.Day)),
+            "captain" => new("A report from the fleet", "blue", Ui.Of(Caste.Blue), Scene.Over(trade, Scene.Behind) with { Rise = .5f, Shift = .2f, Lamps = 2, Dawn = .6f }),
+            "barracks" => new("A visitor from the barracks", "legion", Ui.Of(Caste.Gray).Lightened(.1f), Scene.Over(seat, Scene.Low with { X = .85f })),
+            "gala" => new("The old families of Mars", "gold", Ui.Of(Caste.Gold), Scene.Over(Lore.Agea, Scene.Night) with { Lamps = 2.6f, Wash = new(Ui.Of(Caste.Gold), .2f) }),
+            "heirloom" => new("A dispute in your hall", "circle", Ui.Of(Caste.Gold), Scene.Over(seat, Scene.Day)),
+            "pirate" => new("An unlawful broadcast", "signal", red.Lightened(.2f), Scene.Over(trade, Scene.Night) with { Lamps = 2.4f, Wash = new(red, .7f) }),
+            "quarterly" => new("A sealed letter from Luna", "influence", Ui.Text, Scene.Over(Lore.Citadel, Scene.Day)),
+            "ambition" => new("Your inner circle", restless?.Office.ToString().ToLowerInvariant() ?? "circle", dust, Scene.Over(seat, Scene.Low)),
+            "dockstrike" => new("A report from the docks", "dock", Ui.Of(Caste.Silver), Scene.Over(trade, Scene.Behind) with { Rise = .5f, Shift = -.2f, Lamps = 2, Dawn = .6f }),
+            "deserter" => new("Word from the cells", "lock", red.Lightened(.2f), Scene.Over(mine, Scene.Night) with { Lamps = 1.6f, Wash = new(red, .45f) }),
+            _ => new("Your House must answer", "news", dust, Scene.Over(seat, Scene.Day)),
+        };
+    }
+
+    // ------------------------------------------------------------ who it is about
+
+    /// <summary>The player on the left and a rival on the right, each with a name and one line of numbers.</summary>
+    static Control Facing(string icon, Control mine, string name, Control numbers, Control theirs, string otherName, Control otherNumbers)
+    {
+        var card = Kit.Card(out var col, 14, bg: new Color(Ui.Raised, .6f)); var row = col.Add(Kit.Row(14));
+        VBoxContainer Side(string n, Control x, HorizontalAlignment where) { var c = Kit.Col(0).Grow().Mid(); var l = c.Add(Kit.Label(n, 18, Ui.Text, Ui.Semi)); l.HorizontalAlignment = where; l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; x.SizeFlagsHorizontal = where == HorizontalAlignment.Left ? Control.SizeFlags.ShrinkBegin : Control.SizeFlags.ShrinkEnd; c.Add(x); return c; }
+        row.Add(mine); row.Add(Side(name, numbers, HorizontalAlignment.Left)); row.Add(Kit.Icon(icon, 34, Ui.Dim)); row.Add(Side(otherName, otherNumbers, HorizontalAlignment.Right)); row.Add(theirs); return card;
+    }
+    static Control Champions(PlayerView v, RivalView r)
+    {
+        Person? a = v.Me.Holder(Office.Heir), b = r.Circle.FirstOrDefault(p => p.Office == Office.Heir);
+        Control Blade(Person? p, HouseId h) { var row = Kit.Row(6).Tip(h == HouseId.Bellona ? Lore.Of(h).Strength : "Blade and luck decide a duel."); row.Add(Kit.Icon("blade", 16)); row.Add(Kit.Label(p == null ? "No champion" : $"Blade {p.Blade}" + (h == HouseId.Bellona ? " +1" : ""), 16, Ui.Dim)); return row; }
+        return Facing("duel", Kit.Badge(v.Me.Id, 46), a?.Name ?? "Your House", Blade(a, v.Me.Id), Kit.Badge(r.Id, 46), b?.Name ?? "House " + Lore.Of(r.Id).Name, Blade(b, r.Id));
+    }
+    static Control Houses(PlayerView v, RivalView r)
+    {
+        Control Power(int land, double standing) { var row = Kit.Row(14); foreach (var (i, n, what) in new[] { ("map", land, "provinces"), ("standing", (int)Math.Round(standing), "standing") }) { var x = row.Add(Kit.Row(6)); x.Add(Kit.Icon(i, 16)); x.Add(Kit.Label($"{n} {what}", 16, Ui.Dim)); } return row; }
+        return Facing("parley", Kit.Badge(v.Me.Id, 46), "Your House", Power(v.Mine.Count(), v.Me.Standing), Kit.Badge(r.Id, 46), "House " + Lore.Of(r.Id).Name, Power(r.Regions, r.Standing));
+    }
+    static Control Adviser(Person p)
+    {
+        var card = Kit.Card(out var col, 14, bg: new Color(Ui.Raised, .6f)); var row = col.Add(Kit.Row(14)); row.Add(Kit.Icon("loyalty", 26, p.Loyalty < 25 ? Ui.Bad : p.Loyalty < 50 ? Ui.Warn : Ui.Good));
+        var words = row.Add(Kit.Col(4)).Grow().Mid(); words.Add(Kit.Label($"Loyalty {p.Loyalty:0}. {p.Trait}. {Lore.TraitText(p.Trait)}", 16, Ui.Text)); words.Add(new Meter(p.Loyalty, p.Loyalty < 25 ? Ui.Bad : p.Loyalty < 50 ? Ui.Warn : Ui.Good, 6, 25)); return card;
+    }
+
+    // ------------------------------------------------------------ what an answer does
+
+    public sealed record Effect(string Icon, Color Tint, string Name, string Value, string Rest, Color Tone);
+    [GeneratedRegex(@"^(?:(?<name>[A-Za-z ]+?) (?<n>[+-]\d+)(?<rest> .+)?|(?<n>[+-]\d+) (?<name>[a-z0-9-]+))$")] private static partial Regex Change();
+
+    /// <summary>
+    /// Splits a hint such as "Red loyalty +7, Gold loyalty -5" into its parts, so that each gets its icon and tone. The price is left out, because it has its own chips.
+    /// A hint in full sentences comes back empty and is shown as it is.
+    /// </summary>
+    public static List<Effect> Effects(EventOption o)
+    {
+        if (o.Hint.EndsWith('.')) return []; var list = new List<Effect>(); (string, double)[] paid = [("credits", o.Price.Credits), ("helium-3", o.Price.Helium), ("influence", o.Price.Influence)];
+        foreach (var part in o.Hint.Split(", "))
+        {
+            var m = Change().Match(part); if (!m.Success) { list.Add(new("informants", Ui.Dim, part[..1].ToUpper() + part[1..], "", "", Ui.Text)); continue; }
+            string name = m.Groups["name"].Value, n = m.Groups["n"].Value; if (paid.Any(p => p.Item1 == name && p.Item2 > 0 && n == $"-{p.Item2:0}")) continue;
+            bool up = n[0] == '+', rebels = name == "the Rising" || name == "The Rising"; var caste = Enum.GetValues<Caste>().Cast<Caste?>().FirstOrDefault(c => name.StartsWith(c + " "));
+            list.Add(new(caste is { } c ? c.ToString()!.ToLowerInvariant() : rebels ? "rising" : name switch { "credits" => "credits", "helium-3" => "helium", "influence" => "influence", "standing" => "standing", _ => "loyalty" },
+                caste is { } t ? Ui.Of(t) : rebels ? Ui.RebelRed.Lightened(.2f) : Ui.Dim, name[..1].ToUpper() + name[1..], n, m.Groups["rest"].Value, name.EndsWith("fear") ? Ui.Warn : up != rebels ? Ui.Good : Ui.Bad));
+        }
+        return list;
+    }
+
+    /// <summary>One answer: its number key, its words, what it does, and what it costs.</summary>
+    sealed partial class AnswerRow : RichButton
+    {
+        readonly MarginContainer? pad;
+        public AnswerRow() { }
+        public AnswerRow(GameScreen g, Decision d, EventOption o, int n, Action press)
+        {
+            string? problem = g.Why(new Order(OrderKind.Answer) { Decision = d.Id, Choice = n }); bool no = problem != null; var effects = Effects(o); Disabled = no; Pressed += press; var lines = new List<string> { o.Label };
+            foreach (var c in Enum.GetValues<Caste>().Where(c => effects.Any(e => e.Name.StartsWith(c + " ")))) { var m = g.V.Me.Mood(c); lines.Add($"The {c}s are at {m.Loyalty:0} loyalty and {m.Fear:0} fear now."); }
+            if (d.Key == "duel" && n > 0 && g.V.Me.Id == HouseId.Bellona) lines.Add(Lore.Of(HouseId.Bellona).Problem);
+            if (o.Price != default) lines.Add("Cost: " + Kit.CostText(o.Price)); if (no) lines.Add("!" + problem); TooltipText = string.Join('\n', lines);
+            foreach (var s in new[] { "normal", "hover", "pressed", "disabled" }) AddThemeStyleboxOverride(s, Ui.Box(s switch { "hover" => Ui.Hover, "pressed" => Ui.Faint, "disabled" => new Color(Ui.Raised, .35f), _ => Ui.Raised }, 0, s is "hover" or "pressed" ? Ui.Accent : null, 1, 6));
+            pad = this.Add(Kit.Pad(14, 12, 18, 12).Quiet()).Fill(); var row = pad.Add(Kit.Row(16).Quiet());
+            var key = row.Add(new PanelContainer().Quiet()).Min(30, 30).Mid(); key.AddThemeStyleboxOverride("panel", Ui.Box(new Color("0a101c"), 0, no ? Ui.Faint : Ui.Line, 1, 5)); key.Add(Kit.Label($"{n + 1}", 17, no ? Ui.Mute : Ui.Accent, Ui.CondBold).Centred()).Quiet();
+            var col = row.Add(Kit.Col(2).Quiet()).Grow().Mid(); col.Add(Kit.Label(o.Label, 19, no ? Ui.Dim : Ui.Text, Ui.Semi, true)).Quiet();
+            if (effects.Count == 0 && o.Hint.EndsWith('.')) col.Add(Kit.Label(o.Hint, 16, Ui.Dim, wrap: true)).Quiet();
+            else
+            {
+                var flow = col.Add(Kit.Flow(18).Quiet()); flow.AddThemeConstantOverride("v_separation", 2);
+                foreach (var e in effects)
+                {
+                    var x = flow.Add(Kit.Row(5).Quiet()); x.Add(Kit.Icon(e.Icon, 17, no ? Ui.Mute : e.Tint)); x.Add(Kit.Label(e.Name, 16, Ui.Dim)).Quiet();
+                    if (e.Value != "") x.Add(Kit.Label(e.Value, 16, no ? Ui.Dim : e.Tone, Ui.Semi)).Quiet(); if (e.Rest != "") x.Add(Kit.Label(e.Rest.Trim(), 16, Ui.Dim)).Quiet();
+                }
+            }
+            if (no) col.Add(Kit.Label(problem!, 16, Ui.Bad, Ui.Medium, true)).Quiet();
+            row.Add(Kit.Cost(o.Price, g, 19)).Mid(); pad.MinimumSizeChanged += Fit; Fit();
+        }
+        void Fit() { if (pad != null) CustomMinimumSize = new(0, Math.Max(62, pad.GetCombinedMinimumSize().Y)); }
+    }
+}
