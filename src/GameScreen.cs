@@ -32,7 +32,7 @@ public partial class GameScreen : Control
     readonly HashSet<int> done = []; readonly List<GamePanel> panels = []; Control layer = null!, modal = null!; GameWindow? window; Container? windowBody; ScrollContainer? windowScroll;
 
     // The layout, in the 1600 x 900 space of the interface.
-    public const int Edge = 12, TopHeight = 56, LeftWidth = 272, RightWidth = 384, BottomHeight = 84;
+    public const int Edge = 12, TopHeight = 56, LeftWidth = 272, RightWidth = 384, BottomHeight = 90, OrdersWidth = 592, EndWidth = 240;
 
     public override void _Ready()
     {
@@ -42,10 +42,11 @@ public partial class GameScreen : Control
         int under = Edge * 2 + TopHeight, foot = Edge * 2 + BottomHeight;
         Place(new HudTop(), 0, 0, 1, 0, Edge, Edge, -Edge, Edge + TopHeight);
         Place(new HudColors(), 0, 0, 0, 0, Edge, under, Edge + LeftWidth, under + 10);
-        Place(new HudGoal(), .5f, 0, .5f, 0, -1, under, 1, under + 10, GrowDirection.Both);
-        Place(new HudOrders(), 0, 1, 0, 1, Edge, -foot + Edge, Edge + 520, -Edge);
-        Place(new HudWorlds(), .5f, 1, .5f, 1, -1, -foot + Edge, 1, -Edge, GrowDirection.Both);
-        Place(new HudEndTurn(), 1, 1, 1, 1, -Edge - 268, -foot + Edge, -Edge, -Edge);
+        int middle = (LeftWidth - RightWidth) / 2, between = (OrdersWidth - EndWidth) / 2;   // the centre of the map, and of the space between the orders and the end of the turn
+        Place(new HudGoal(), .5f, 0, .5f, 0, middle - 1, under, middle + 1, under + 10, GrowDirection.Both);
+        Place(new HudOrders(), 0, 1, 0, 1, Edge, -foot + Edge, Edge + OrdersWidth, -Edge);
+        Place(new HudWorlds(), .5f, 1, .5f, 1, between - 1, -foot + Edge, between + 1, -Edge, GrowDirection.Both);
+        Place(new HudEndTurn(), 1, 1, 1, 1, -Edge - EndWidth, -foot + Edge, -Edge, -Edge);
         Place(new SidePanel(), 1, 0, 1, 1, -Edge - RightWidth, under, -Edge, -foot);
         modal = this.Add(new Control { Visible = false }).Fill();
         Resized += Room; Room();
@@ -55,6 +56,8 @@ public partial class GameScreen : Control
     {
         p.Game = this; layer.Add(p); (p.AnchorLeft, p.AnchorTop, p.AnchorRight, p.AnchorBottom) = (al, at, ar, ab); (p.OffsetLeft, p.OffsetTop, p.OffsetRight, p.OffsetBottom) = (l, t, r, b); p.GrowHorizontal = grow; panels.Add(p);
     }
+    /// <summary>One of the panels, for another one that wants to show something there.</summary>
+    public T Get<T>() where T : GamePanel => panels.OfType<T>().First();
     /// <summary>Tells the map which part of the window the panels leave free.</summary>
     void Room() => Map.Clear = new Rect2(LeftWidth + Edge * 2, TopHeight + Edge * 2 + 44, Math.Max(200, Size.X - LeftWidth - RightWidth - Edge * 4), Math.Max(200, Size.Y - TopHeight - BottomHeight - Edge * 4 - 52));
 

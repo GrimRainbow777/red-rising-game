@@ -23,7 +23,8 @@ public static class Kit
             Paint(Look.Normal, (n, s) => t.SetStylebox(n, cls, s), (n, c) => t.SetColor(n, cls, c)); t.SetFont("font", cls, Ui.Medium); t.SetConstant("h_separation", cls, 8);
         }
         t.SetStylebox("panel", "PanelContainer", Glass());
-        var tip = Ui.Box(new Color("070b14"), 0, new Color("3b4d73"), 1, 6); tip.ContentMarginLeft = tip.ContentMarginRight = 14; tip.ContentMarginTop = tip.ContentMarginBottom = 10; tip.ShadowColor = new(0, 0, 0, .5f); tip.ShadowSize = 10;
+        // The shadow is part of the tooltip's window. It has to stay smaller than the 10 pixels between a tooltip and the mouse, or the tooltip swallows the next click.
+        var tip = Ui.Box(new Color("070b14"), 0, new Color("3b4d73"), 1, 6); tip.ContentMarginLeft = tip.ContentMarginRight = 14; tip.ContentMarginTop = tip.ContentMarginBottom = 10; tip.ShadowColor = new(0, 0, 0, .5f); tip.ShadowSize = 8;
         t.SetStylebox("panel", "TooltipPanel", tip); t.SetColor("font_color", "TooltipLabel", Ui.Text); t.SetFontSize("font_size", "TooltipLabel", 15);
         foreach (var (n, c, h) in new[] { ("slider", Ui.Line, 2), ("grabber_area", Ui.Accent, 2), ("grabber_area_highlight", Ui.Accent, 2) }) { var s = Ui.Box(c, 0, null, 0, 2); s.ContentMarginTop = s.ContentMarginBottom = h; t.SetStylebox(n, "HSlider", s); }
         foreach (var bar in new[] { "VScrollBar", "HScrollBar" })
