@@ -23,10 +23,14 @@ public partial class SidePanel
     const double Sure = .95;
     /// <summary>Legions that the defender could raise before the attack arrives. Only rivals do that.</summary>
     int Help(int r) => V.Rival(V.Regions[r].Owner) == null ? 0 : Balance.MostRecruits;
+    /// <summary>The House as it will be when the armies meet. Favors, laws, offices and answers of this turn come before the battles.</summary>
+    House Soon => Hud.Ahead(V, Game.Orders).Me;
+    /// <summary>The odds of one more column, together with those already ordered.</summary>
+    double? Chance(Order o, int more = 0) => Balance.Forecast(V, o, Game.Orders, Soon, more);
     /// <summary>The odds of the columns already ordered to attack a province.</summary>
-    double? Planning(int r, int more = 0) => Balance.Forecast(V, new Order(OrderKind.March) { Region = r }, planned, more);
+    double? Planning(int r, int more = 0) => Chance(new(OrderKind.March) { Region = r }, more);
     /// <summary>The odds when every free legion next door joins them. Unless told otherwise it expects a rival to raise more legions.</summary>
-    double? Together(int r, int? more = null) => Balance.Forecast(V, new Order(OrderKind.March) { Region = r, Amount = V.Links(r).Where(V.IsMine).Sum(Free) }, planned, more ?? Help(r));
+    double? Together(int r, int? more = null) => Chance(new(OrderKind.March) { Region = r, Amount = V.Links(r).Where(V.IsMine).Sum(Free) }, more ?? Help(r));
     bool IsArmy(Order o) => o.Kind is OrderKind.March or OrderKind.IronRain && o.Region == region;
 
     /// <summary>What is already ordered for this province or its owner. A click takes it back. Null when there is nothing.</summary>
@@ -41,7 +45,7 @@ public partial class SidePanel
                 OrderKind.Recruit => o.Amount == 1 ? "+1 legion" : $"+{o.Amount} legions", OrderKind.March => o.From == region ? $"{o.Amount} to {Lore.InText(o.Region)}" : $"{o.Amount} from {Lore.InText(o.From)}",
                 OrderKind.IronRain => o.From == region ? $"{o.Amount} fall on {Lore.InText(o.Region)}" : $"{o.Amount} from {Lore.InText(o.From)}", OrderKind.Build => $"+1 {GameScreen.One(o.Works)}", _ => Game.NameOf(o),
             };
-            var chip = flow.Add(new RowButton(() => Game.Cancel(o), $"{Game.NameOf(o)}\n{Game.Describe(o)}.{(o.Kind is OrderKind.March or OrderKind.IronRain && !V.IsMine(o.Region) && Planning(o.Region) is double p ? $" {p * 100:0}% to win as planned." : "")} Click to take this order back.", true, 28)).Row;
+            var chip = flow.Add(new RowButton(() => Game.Cancel(o), $"{Game.About(o)}\n{(o.Kind is OrderKind.March or OrderKind.IronRain && !V.IsMine(o.Region) && Planning(o.Region) is double p ? $"{p * 100:0}% to win as planned. " : "")}Click to take this order back.", true, 28)).Row;
             chip.Add(Kit.Icon(Game.IconOf(o), 16, Ui.Accent)); chip.Add(Kit.Label(text, 14, Ui.Text, Ui.Medium)); chip.Add(Kit.Label("×", 17, Ui.Dim));
         }
         return flow;
@@ -98,7 +102,7 @@ public partial class SidePanel
         int free = Free(from); bool attack = !V.IsMine(to); if (free < 1) { box.Add(Kit.Label($"No legions are free {Lore.Where(from)}.", 15, Ui.Dim, wrap: true)); return; }
         // An attack starts with just enough legions to be nearly sure of it.
         double all = attack ? Together(to, 0) ?? 0 : 0; bool help = all >= .6 && AllIn(from, to, kind) < .5; int max = Most(kind, from, to);
-        int start = attack ? Enumerable.Range(1, max).FirstOrDefault(n => Balance.Forecast(V, Make(n), Game.Orders, Help(to)) >= Sure, max) : Math.Max(1, max - 1);
+        int start = attack ? Enumerable.Range(1, max).FirstOrDefault(n => Chance(Make(n), Help(to)) >= Sure, max) : Math.Max(1, max - 1);
         // A move says in its own line who stays, and the Iron Rain on its button.
         var title = box.Add(Kit.Row()); title.Visible = attack && kind == OrderKind.March; var stay = Kit.Label("", 15, null, Ui.Cond);
         title.Add(Kit.Label($"{Place(from)} to {Lore.InText(to)}", 15, Ui.Text, Ui.Medium)).Grow().TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; title.Add(stay);
@@ -107,6 +111,7 @@ public partial class SidePanel
         var line = words.Add(Kit.Row()); var first = line.Add(Kit.Label("", 16, Ui.Text, Ui.Medium)).Grow(); var cost = line.Add(Kit.Row(0)); var second = words.Add(Kit.Label("", 14, Ui.Dim, wrap: true));
         // Rivals give their orders at the same moment, so today's garrison is not the whole truth.
         var third = words.Add(Kit.Row(5)); third.Add(Kit.Label($"If they raise {Help(to)} legions first:", 14, Ui.Dim)); var worst = third.Add(Kit.Label("", 16, null, Ui.CondSemi)); third.Visible = attack && Help(to) > 0 && V.Regions[to].Troops != null;
+        if (V.Regions[to].Owner == Region.Minor) { var price = box.Add(Kit.Row(7)); price.Add(Kit.Icon("standing", 15, Ui.Warn)); price.Add(Kit.Label($"Taking it by force costs {Balance.Shame(V.Me.Id, Balance.MinorShame):0.#} standing and {Balance.MinorGold:0} Gold loyalty", 14, Ui.Warn)); }
         RichButton Send(Look look) => box.Add(Kit.Button("", Give, look: look, icon: kind == OrderKind.IronRain ? "rain" : attack ? "attack" : "march"));
         // An attack that will probably fail does not get the bright button.
         var good = Send(kind == OrderKind.IronRain ? Look.Danger : Look.Primary); var poor = Send(Look.Normal);
@@ -119,7 +124,7 @@ public partial class SidePanel
             var o = Make(n); string? no = Game.Why(o); var e = attack ? Estimate(o) : null; string home = free == n ? "nobody stays" : free - n == 1 ? "1 stays" : $"{free - n} stay";
             stay.Text = home; stay.AddThemeColorOverride("font_color", free == n ? Ui.Warn : Ui.Dim); cost.Clear(); cost.Add(Kit.Cost(Balance.PriceOf(V.Me, o), Game));
             odds.Text = e is { } x ? $"{x.Chance * 100:0}%" : "?"; odds.AddThemeColorOverride("font_color", e is { } y ? Tone(y.Chance) : Ui.Dim);
-            double least = attack ? Balance.Forecast(V, o, Game.Orders, Help(to)) ?? 0 : 0; worst.Text = $"{least * 100:0}%"; worst.AddThemeColorOverride("font_color", Tone(least));
+            double least = attack ? Chance(o, Help(to)) ?? 0 : 0; worst.Text = $"{least * 100:0}%"; worst.AddThemeColorOverride("font_color", Tone(least));
             first.Text = !attack ? $"{n} go, {home}" : e is not { } z ? "Odds unknown" : z.Chance < .5 && help ? "Not enough alone" : z.Chance >= .8 && least < .8 ? "Good if no help comes" : Word(z.Chance);
             second.Text = no ?? (!attack ? "" : e is not { } w ? "Informants can count the garrison." : w.Chance < .5 && help ? $"Send the others next door too for {all * 100:0}%." : w.Chance > .99 ? $"You lose about {w.Won} of {w.Sent}."
                 : w.Chance < .01 ? $"You lose about {w.Lost} of {w.Sent}." : $"You lose about {w.Won} if you win, {w.Lost} if you fail.");
@@ -127,7 +132,7 @@ public partial class SidePanel
             var go = kind != OrderKind.IronRain && e?.Chance < .5 && !help ? poor : good; (good.Visible, poor.Visible) = (go == good, go == poor);
             go.Text = kind == OrderKind.IronRain ? $"Launch {n}, {home}" : attack ? $"Attack with {n}" : $"Move {n}";
             Explain(go, !attack ? "Move legions\nThey arrive this turn, before any battle there." : $"{(kind == OrderKind.IronRain ? "Iron Rain" : "Attack")}\nColumns sent to the same province fight together. The odds count those already ordered, the garrison as it stands now, and what everyone knows about a rival's commander and reforms. Rivals give their orders at the same moment as you.\nA failed attack costs {Balance.Shame(V.Me.Id, Balance.DefeatShame):0.#} standing and breaks fear at home."
-                + (V.Regions[to].Owner == Region.Minor ? $"\nTaking a minor House by force costs {Balance.Shame(V.Me.Id, Balance.MinorShame):0.#} standing and {Balance.MinorGold:0} Gold loyalty." : "") + (kind == OrderKind.IronRain ? "\nAfterwards the fleet needs several turns to refit." : ""), no);
+                + (kind == OrderKind.IronRain ? "\nAfterwards the fleet needs several turns to refit." : ""), no);
         }
     }
     static void Explain(Button b, string tip, string? no) { b.Disabled = no != null; b.TooltipText = no == null ? tip : $"{tip}\n!{no}"; }
@@ -135,12 +140,12 @@ public partial class SidePanel
     /// <summary>How many legions can go. Fuel can run out before legions do. When the order is refused for another reason, it is all of them.</summary>
     int Most(OrderKind kind, int from, int to) => Enumerable.Range(1, Free(from)).LastOrDefault(n => Game.Why(new Order(kind) { From = from, Region = to, Amount = n }) == null) is > 0 and var n ? n : Free(from);
     /// <summary>The odds when as many legions as possible go.</summary>
-    double? AllIn(int from, int to, OrderKind kind = OrderKind.March) => Free(from) < 1 ? null : Balance.Forecast(V, new Order(kind) { From = from, Region = to, Amount = Most(kind, from, to) }, Game.Orders);
+    double? AllIn(int from, int to, OrderKind kind = OrderKind.March) => Free(from) < 1 ? null : Chance(new(kind) { From = from, Region = to, Amount = Most(kind, from, to) });
     /// <summary>The chance to win, and the legions lost at average luck, counted over every column sent there.</summary>
     (double Chance, int Sent, int Won, int Lost)? Estimate(Order o)
     {
-        if (Balance.Forecast(V, o, Game.Orders) is not double chance) return null; var t = V.Regions[o.Region]; var all = Game.Orders.Where(q => IsArmy(q) && q.Region == o.Region).Append(o).ToList(); int n = all.Sum(q => q.Amount);
-        double attack = all.Sum(q => q.Amount * (q.Kind == OrderKind.IronRain ? Balance.RainBonus : 1)) * Balance.TroopQuality(V.Me), defense = Balance.DefensePower(t.Troops!.Value, t.Forts, Stand(t));
+        if (Chance(o) is not double chance) return null; var t = V.Regions[o.Region]; var all = Game.Orders.Where(q => q.Kind is OrderKind.March or OrderKind.IronRain && q.Region == o.Region).Append(o).ToList(); int n = all.Sum(q => q.Amount);
+        double attack = all.Sum(q => q.Amount * (q.Kind == OrderKind.IronRain ? Balance.RainBonus : 1)) * Balance.TroopQuality(Soon), defense = Balance.DefensePower(t.Troops!.Value, t.Forts, Stand(t));
         return (chance, n, n - Balance.Survivors(n, Math.Max(attack, defense), defense), n - Balance.Returning(n));
     }
     static Color Tone(double chance) => chance >= .8 ? Ui.Good : chance >= .5 ? Ui.Warn : Ui.Bad;

@@ -104,7 +104,7 @@ public static class Hud
     }
 
     /// <summary>A copy of a House, with everything its income and its troops depend on, for asking "what if".</summary>
-    public static House Copy(House h) => new() { Seat = h.Seat, Id = h.Id, Standing = h.Standing, Quota = h.Quota, Claiming = h.Claiming, Moods = [.. h.Moods.Select(m => m.Copy())], Circle = h.Circle, Reforms = [.. h.Reforms], Worlds = h.Worlds, Relations = [.. h.Relations] };
+    public static House Copy(House h) => new() { Seat = h.Seat, Id = h.Id, Standing = h.Standing, Quota = h.Quota, Claiming = h.Claiming, Moods = [.. h.Moods.Select(m => m.Copy())], Circle = [.. h.Circle.Select(p => p.Copy())], Reforms = [.. h.Reforms], Worlds = h.Worlds, Relations = [.. h.Relations] };
     /// <summary>The same House if one Color were at full strength.</summary>
     public static House Loyal(House h, Caste c) { var x = Copy(h); x.Mood(c).Loyalty = 100; return x; }
     /// <summary>
@@ -118,6 +118,7 @@ public static class Hud
         {
             case OrderKind.Favor: { var m = h.Mood(o.Color); m.AddLoyalty(Balance.FavorGain(m)); m.Spoiled += Balance.Spoiling; h.Mood(Balance.Resents(o.Color)).AddLoyalty(-Balance.Resentment); break; }
             case OrderKind.Intimidate: h.Mood(o.Color).AddFear(Balance.ThreatFear); h.Mood(o.Color).AddLoyalty(-Balance.ThreatHurt); break;
+            case OrderKind.Appoint when h.Circle.Find(p => p.Id == o.Person) is { } p: if (h.Holder(o.Office) is { } old) old.Office = p.Office; p.Office = o.Office; break;
             case OrderKind.SetQuota: h.Quota = o.Quota; break;
             case OrderKind.DeclareWar: h.Relations[o.House] = Relation.War; if (!v.Me.Cause[o.House]) { h.Standing = Math.Max(0, h.Standing - Balance.Shame(h.Id, Balance.WarShame)); h.Mood(Caste.Gold).AddLoyalty(-Balance.WarGold); } break;
             case OrderKind.Relief: h.Mood(Caste.Red).AddLoyalty(Balance.ReliefLoyalty); break;

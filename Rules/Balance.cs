@@ -123,14 +123,15 @@ public static class Balance
     }
     /// <summary>
     /// What the player's own staff would estimate, counting other columns already ordered to the same place.
-    /// Null when nobody knows the garrison. More is a number of legions that the defender might still add this turn.
+    /// Null when nobody knows the garrison. Me is the House as it will be when the battle begins, because other orders of the turn can change its mood first.
+    /// More is a number of legions that the defender might still add this turn.
     /// </summary>
-    public static double? Forecast(PlayerView v, Order o, IEnumerable<Order>? queued = null, int more = 0)
+    public static double? Forecast(PlayerView v, Order o, IEnumerable<Order> queued, House me, int more = 0)
     {
         static double Weight(Order x) => x.Amount * (x.Kind == OrderKind.IronRain ? RainBonus : 1);
         var t = v.Regions[o.Region];
         if (t.Troops is not int troops) return null;
-        return WinChance((Weight(o) + (queued ?? []).Where(q => (q.Kind is OrderKind.March or OrderKind.IronRain) && q.Region == o.Region).Sum(Weight)) * TroopQuality(v.Me), DefensePower(troops + more, t.Forts, KnownDefense(v, t)));
+        return WinChance((Weight(o) + queued.Where(q => (q.Kind is OrderKind.March or OrderKind.IronRain) && q.Region == o.Region).Sum(Weight)) * TroopQuality(me), DefensePower(troops + more, t.Forts, KnownDefense(v, t)));
     }
 
     /// <summary>Helium-3 that a mine adds and credits that a market adds, before bonuses. This many legions in each province serve without pay.</summary>

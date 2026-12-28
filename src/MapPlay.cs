@@ -19,7 +19,7 @@ public partial class MapStage
         public float Turn => What.Kind switch { HappeningKind.IronRain => 1.0f, HappeningKind.Battle => .56f, HappeningKind.Uprising => .42f, _ => .28f };
     }
     const float Budget = 8, Travel = .42f, Flight = .85f, Hurry = .74f;
-    readonly Queue<Act> program = []; Act? act; float actTime, travel, shake; bool arrived, turned; int unseen; Action? after; Act? peak; World? home; float homeZoom;
+    readonly Queue<Act> program = []; Act? act; float actTime, travel, shake; bool arrived, turned; int unseen; Action? after; Act? peak; World? home; float homeZoom; (double Lon, double Lat) homeAt;
     readonly List<Drop> drops = []; MapBanner banner = null!; Layer sparks = null!, crests = null!;
     /// <summary>One ship of an Iron Rain: where it lands, when, and how it falls.</summary>
     readonly record struct Drop(double Lat, double Lon, Vector2 Spot, float At, float Fall, float Size, Vector2 From, int Seed);
@@ -41,7 +41,7 @@ public partial class MapStage
     {
         Skip(); if (View == null || showcase || !IsVisibleInTree()) { then(); return; }
         var chosen = Choose(what); if (chosen.Count == 0) { then(); return; }
-        after = then; home = Current; homeZoom = toZoom; peak = Peak(chosen); unseen = what.Count - chosen.Count; foreach (var a in chosen) program.Enqueue(a);
+        after = then; home = Current; homeZoom = toZoom; homeAt = (toLon ?? lon, toLat ?? lat); peak = Peak(chosen); unseen = what.Count - chosen.Count; foreach (var a in chosen) program.Enqueue(a);
         foreach (var a in chosen) if (a.Before is { } o) was.TryAdd(a.What.Region, o);
         hover = Hot.None; down = dragging = false; PaintOwners(); NextAct();
     }
@@ -127,7 +127,8 @@ public partial class MapStage
     {
         var then = after!; var best = peak; after = null; act = null; peak = null; program.Clear(); drops.Clear(); was.Clear(); shake = 0; if (cut) { spreading = -1; turnover = 1; blaze.W = 0; } PaintOwners();
         if (unseen > 0 && !cut) banner.Rest(unseen); else banner.Leave();
-        if ((cut || best?.World == null) && Current != home) Go(home); else if (!cut && best is { Placed: true } && best.What.Kind != HappeningKind.WorldTaken && Current == best.World) Aim(best.What.Region);
+        bool back = cut || best?.World == null; if (back && home is { } h) { if (Current != h) kept[h] = homeAt; else if (leg == null) (toLon, toLat) = (lon + Projection.Wrap(homeAt.Lon - lon), homeAt.Lat); }
+        if (back && Current != home) Go(home); else if (!cut && best is { Placed: true } && best.What.Kind != HappeningKind.WorldTaken && Current == best.World) Aim(best.What.Region);
         toZoom = Current == home ? homeZoom : 1; dirty = true; then();
     }
 

@@ -94,11 +94,8 @@ public sealed class CircleWindow : GameWindow
     void Appoint(Container c, Person p, Office to)
     {
         var old = V.Me.Holder(to); var (gain, loss) = Odds.Appoint(p, to, old); string tip = old == null ? $"{p.Name} takes the empty office." : $"{p.Name} and {old.Name} change places. Whoever loses an office they wanted will resent it.";
-        if (to == Office.Praetor || p.Office == Office.Praetor)
-        {
-            var after = new House { Id = V.Me.Id, Moods = V.Me.Moods, Reforms = V.Me.Reforms, Worlds = V.Me.Worlds, Circle = V.Me.Circle.Select(x => x.Copy()).ToList() }; int from = after.Circle.FindIndex(x => x.Id == p.Id);
-            if (old != null) after.Circle.Find(x => x.Id == old.Id)!.Office = p.Office; after.Circle[from].Office = to; tip += $"\nTroop strength goes from {Percent(Balance.TroopQuality(V.Me))} to {Percent(Balance.TroopQuality(after))}.";
-        }
-        c.Add(Game.Order("appoint", $"Make {to}", $"Loyalty {gain:+0;−0}" + (old == null ? "" : $", {FirstName(old)} {loss:+0;−0}"), new Order(OrderKind.Appoint) { Person = p.Id, Office = to }, tip));
+        var order = new Order(OrderKind.Appoint) { Person = p.Id, Office = to }; string Strength(params Order[] orders) => Percent(Balance.TroopQuality(Hud.Ahead(V, orders).Me));
+        if (to == Office.Praetor || p.Office == Office.Praetor) tip += $"\nTroop strength goes from {Strength()} to {Strength(order)}.";
+        c.Add(Game.Order("appoint", $"Make {to}", $"Loyalty {gain:+0;−0}" + (old == null ? "" : $", {FirstName(old)} {loss:+0;−0}"), order, tip));
     }
 }

@@ -125,9 +125,9 @@ public static class Lore
     public static readonly HouseInfo[] Houses =
     [
         new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 40% more helium-3.", "The Rising grows 10% faster in your provinces."),
-        new(HouseId.Bellona, "Bellona", "The eagle of Mars", "Your troops fight 8% better, and your champion duels with +1 Blade.", "Refusing a duel costs you twice as much standing."),
+        new(HouseId.Bellona, "Bellona", "The eagle of Mars", "Your troops fight 8% better, and your champion has 1 more Blade in a duel.", "Refusing a duel costs you twice as much standing."),
         new(HouseId.Julii, "Julii", "Masters of trade", "Your provinces give 25% more credits.", "Few trust you. Everything bought with influence costs 20% more."),
-        new(HouseId.Lune, "Lune", "Kin of the Sovereign", "You start with 8 more standing and earn 2 extra influence each turn.", "Every scandal and defeat costs you 25% more standing."),
+        new(HouseId.Lune, "Lune", "Kin of the Sovereign", "You start with 8 more standing and earn 2 extra influence each turn.", "Whenever you lose standing, you lose 25% more."),
         new(HouseId.Telemanus, "Telemanus", "The fox at the door", "Your inner circle starts 12 more loyal, and their loyalty does not wear away. Legions cost 1 fewer credit.", "Too honest to scheme. Your bribes are caught twice as often."),
         new(HouseId.Raa, "Raa", "First of the Moon Lords", "Your provinces defend 20% better.", "Luna has never trusted the Rim. You start with 8 less standing."),
     ];

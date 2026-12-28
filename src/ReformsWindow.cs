@@ -76,8 +76,7 @@ public sealed class ReformsWindow : GameWindow
     /// <summary>What a reform would mean for this House today, worked out by comparing it with a copy that already has the reform.</summary>
     void Forecast(Container c, ReformInfo r)
     {
-        var me = V.Me; var then = new House { Seat = me.Seat, Id = me.Id, Standing = me.Standing, Quota = me.Quota, Circle = me.Circle, Worlds = me.Worlds, Reforms = [.. me.Reforms, r.Key], Moods = me.Moods.Select(m => m.Copy()).ToArray() };
-        foreach (var (k, n) in r.Effects) then.Mood(k).AddLoyalty(n);
+        var me = V.Me; var then = Hud.Ahead(V, [new(OrderKind.Reform) { Key = r.Key }]).Me;
         string Was(Order o, Func<Price, double> part) => $"{part(Balance.PriceOf(then, o)):0}, not {part(Balance.PriceOf(me, o)):0}";
         (string Icon, string Text)? change = r.Key switch
         {

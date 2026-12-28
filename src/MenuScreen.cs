@@ -10,9 +10,11 @@ public partial class MenuScreen : Control
     /// <summary>The color of the menu itself, for as long as no House is chosen.</summary>
     public static readonly Color Gold = new("e8b23a");
     public Main Main = null!; public MapStage Map = null!;
+    /// <summary>Opens on the New match page, for players who come from the end of a match.</summary>
+    public bool Setup;
     MenuPage page = null!;
 
-    public override void _Ready() { Map = this.Add(new MapStage { Showcase = true }).Fill().Quiet(); Resized += Room; Go(new TitlePage()); }
+    public override void _Ready() { Map = this.Add(new MapStage { Showcase = true }).Fill().Quiet(); Resized += Room; Go(Setup ? new SetupPage() : new TitlePage()); }
 
     public void Go(MenuPage next)
     {

@@ -9,7 +9,7 @@ namespace RedRising;
 /// <summary>The six Colors that carry the House. One row at a time opens in place and shows what can be done about it.</summary>
 public partial class HudColors : GamePanel
 {
-    static readonly Color Love = new("6fd0a4"), Dread = new("c56f94");
+    public static readonly Color Love = new("6fd0a4"), Dread = new("c56f94");
     Caste? open; bool opening; int fresh, seat = -1; ScrollContainer scroll = null!; VBoxContainer list = null!;
 
     /// <summary>Opens the row of a Color, for buttons elsewhere.</summary>

@@ -69,14 +69,25 @@ public partial class GameScreen : Control
 
     void BeginTurn(int who)
     {
+        // Behind a hand-over the panels still show what only the player before may know. They fade in again with the numbers of this one.
+        if (Seat != who) layer.Modulate = new(1, 1, 1, 0);
         Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
-        Map.View = V; Map.Watch(Seat, V.Mine.FirstOrDefault() is { } home ? Lore.Regions[home.Id].World : null); Refresh();
-        // The map also calls back when the whole screen is closing. Then there is nothing left to go on with.
-        void Then() { if (IsQueuedForDeletion()) return; if (V.Over) Dialogs.End(this); else if (V.Turn == 1) Dialogs.Help(this, true, NextDecision); else NextDecision(); }
+        Map.View = V; Map.Watch(Seat, V.Mine.FirstOrDefault() is { } home ? Lore.Regions[home.Id].World : null); ShowMap();
         // The panels leave thousands of small engine objects behind, which .NET takes for a few bytes each. This is the moment when a few milliseconds go unnoticed.
         GC.Collect(2, GCCollectionMode.Forced, false);
-        if (V.Turn > 1 && V.Happenings.Count > 0) Map.Play(V.Happenings, Then); else Then();
+        Replay(V.Happenings, () => { if (V.Over) Dialogs.End(this); else if (V.Turn == 1) Dialogs.Help(this, true, NextDecision); else NextDecision(); });
     }
+    /// <summary>Plays a turn back with nothing but the map on the screen. The panels return with the new numbers when it is over, so that they never tell the end first.</summary>
+    public void Replay(IReadOnlyList<Happening> what, Action then)
+    {
+        // The map also calls back when the whole screen is closing. Then there is nothing left to go on with.
+        Map.Play(what, () => { if (IsQueuedForDeletion()) return; Veil(false); Refresh(); then(); }); if (Map.Playing) Veil(true);
+    }
+    void Veil(bool on)
+    {
+        veil?.Kill(); veil = CreateTween(); layer.Visible = !curtain; veil.TweenProperty(layer, "modulate:a", on ? 0f : 1f, on ? .15f : .25f); if (on) veil.TweenCallback(Callable.From(layer.Hide));
+    }
+    Tween? veil;
 
     public void EndTurn()
     {
@@ -110,9 +121,10 @@ public partial class GameScreen : Control
         Orders.Remove(o); var rest = Orders.ToList(); Orders.Clear(); foreach (var x in rest) if (Why(x) == null) Orders.Add(x); Refresh();
     }
 
+    void ShowMap() { Map.View = V; Map.Orders = Orders; Map.Selected = Selected; Map.Refresh(); }
     public void Refresh()
     {
-        Map.View = V; Map.Orders = Orders; Map.Selected = Selected; Map.Refresh();
+        ShowMap(); if (Map.Playing) return;
         foreach (var p in panels) p.Refresh();
         if (window != null) FillWindow();
     }
@@ -146,7 +158,7 @@ public partial class GameScreen : Control
         CloseModal(); Map.Hush(); if (solid) Curtain(); modal.Visible = true; modal.Add(new ColorRect { Color = solid ? Ui.Space : new(.01f, .015f, .03f, .62f) }).Fill();
         var card = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill().Add(new PanelContainer()).Min(width); card.AddThemeStyleboxOverride("panel", Kit.Glass(28)); card.Appear(); return card.Add(Kit.Col(14));
     }
-    public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; if (curtain) { curtain = false; Map.Visible = mapWas; layer.Visible = true; } }
+    public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; if (curtain) { curtain = false; Map.Visible = mapWas; layer.Visible = !Map.Playing; } }
     /// <summary>Between two players nothing of the match is drawn at all. That keeps every secret, and it spares the graphics card a planet that nobody sees.</summary>
     void Curtain() { if (curtain) return; curtain = true; mapWas = Map.Visible; Map.Visible = layer.Visible = false; }
     bool curtain, mapWas;
@@ -189,15 +201,17 @@ public partial class GameScreen : Control
     public string Describe(Order o) => o.Kind switch
     {
         OrderKind.Favor => $"Favor {o.Color}", OrderKind.Intimidate => $"Intimidate {o.Color}", OrderKind.SetQuota => $"{o.Quota} quota",
-        OrderKind.Recruit => $"{o.Amount} {Lore.Where(o.Region)}", OrderKind.March => $"{o.Amount}: {Place(o.From)} to {Lore.InText(o.Region)}",
+        OrderKind.Recruit => $"+{o.Amount} {Lore.Where(o.Region)}", OrderKind.March => $"{o.Amount}: {Place(o.From)} to {Lore.InText(o.Region)}",
         OrderKind.IronRain => $"{o.Amount} on {Lore.InText(o.Region)}", OrderKind.Build => $"{char.ToUpper(One(o.Works)[0])}{One(o.Works)[1..]} {Lore.Where(o.Region)}",
-        OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Court or OrderKind.Parley => Place(o.Region),
-        OrderKind.Appoint => $"{PersonName(o.Person)} as {o.Office}", OrderKind.Reward or OrderKind.Suborn => PersonName(o.Person),
-        OrderKind.Duel or OrderKind.DeclareWar or OrderKind.OfferTruce => HouseName(o.House), OrderKind.Sell => $"Sell {o.Amount} helium-3",
+        OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Parley => $"{NameOf(o)} {Lore.Where(o.Region)}", OrderKind.Court => $"Court {Lore.InText(o.Region)}",
+        OrderKind.Appoint => $"{PersonName(o.Person)} as {o.Office}", OrderKind.Reward or OrderKind.Suborn => $"{NameOf(o)} {PersonName(o.Person)}",
+        OrderKind.Duel => $"Challenge {HouseName(o.House)}", OrderKind.DeclareWar => $"War on {HouseName(o.House)}", OrderKind.OfferTruce => $"Truce with {HouseName(o.House)}", OrderKind.Sell => $"Sell {o.Amount} helium-3",
         OrderKind.Reform => Lore.Reform(o.Key).Name, OrderKind.PressClaim => "Claim the Sovereign's seat",
         OrderKind.Answer => V.Me.Decisions.Find(d => d.Id == o.Decision) is { } d ? Events.Of(d.Key).Options[o.Choice].Label : "Answer", _ => o.Kind.ToString(),
     };
     public static string One(Works w) => w switch { Works.Forts => "fort", Works.Mines => "mine", _ => "market" };
+    /// <summary>The first lines of a tooltip about an order. The kind of order gets its own line unless the description already names it.</summary>
+    public string About(Order o) => Describe(o) is var d && d.StartsWith(NameOf(o)) ? d : $"{NameOf(o)}\n{d}";
     /// <summary>What an order is, for tooltips and headings.</summary>
     public string NameOf(Order o) => o.Kind switch
     {

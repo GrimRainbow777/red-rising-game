@@ -57,7 +57,7 @@ public partial class SidePanel : GamePanel
     {
         int y = moved ? 0 : scroll.ScrollVertical; top.Clear(); body.Clear(); Visible = region >= 0 || V.Mine.Any(); if (!Visible) return;
         if (region < 0) Overview(); else Province();
-        scroll.Visible = body.GetChildCount() > 0; Fit(); Callable.From(() => scroll.ScrollVertical = y).CallDeferred();
+        scroll.Visible = body.GetChildCount() > 0; Fit(); Callable.From(() => { if (IsInstanceValid(scroll)) scroll.ScrollVertical = y; }).CallDeferred();
         if (moved) { top.Appear(); body.Appear(); }
     }
 
@@ -172,8 +172,7 @@ public partial class SidePanel : GamePanel
             if (bad.Count > 4) words.Add(Kit.Label($"{bad.Count - 4} more in the News window.", 15, Ui.Dim, wrap: true));
         }
         if (urgent.Count > 0) Group("Needs attention", "fear", urgent.Select(x => (x.Id, x.Care!.Value.Words, x.Care!.Value.Tone, x.Care!.Value.Foe)));
-        bool act = !V.Over && Checker.Left(V, planned).Command > 0; var targets = V.Regions.Where(r => act && r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && planned.All(o => o.Region != r.Id))
-            .Select(r => (r.Id, Odds: Together(r.Id) ?? 0)).Where(x => x.Odds >= .6).OrderByDescending(x => x.Odds).ThenByDescending(x => Lore.Regions[x.Id].Credits).Take(3).ToList();
+        var targets = Reach();
         if (targets.Count > 0) Group("Within reach", "attack", targets.Select(x => (x.Id, $"{x.Odds * 100:0}% to take", Tone(x.Odds), V.Regions[x.Id].Owner)));
         if (mine.Count > urgent.Count) Group(urgent.Count > 0 ? "All quiet" : "Yours", "check", mine.Where(x => x.Care == null).Select(x => (x.Id, $"{Free(x.Id)} {(Free(x.Id) == 1 ? "legion" : "legions")}", Ui.Dim, V.Seat)));
 
@@ -182,16 +181,23 @@ public partial class SidePanel : GamePanel
             var col = body.Add(Kit.Col(3)); col.Add(Kit.Heading(name, icon));
             foreach (var (id, words, tone, who) in items)
             {
-                var row = col.Add(new RowButton(() => Game.Select(id, true), $"{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? $"{Game.HouseName(who)} could take it with the legions next door." : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes.")}")).Row;
+                var row = col.Add(new RowButton(() => { if (mine.Find(x => x.Id == id).Care is { } care) tabs[Kind.Mine] = care.Rank is 0 or 3 ? Tab.People : Tab.Army; Game.Select(id, true); }, $"{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? $"{Game.HouseName(who)} could take it with the legions next door." : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes.")}")).Row;
                 row.Add(Kit.Label(Place(id), 15, Ui.Text, Ui.Medium)).Grow(); row.Add(Kit.Label(words, 15, tone, Ui.CondSemi)); if (who != V.Seat) row.Add(OwnerBadge(who, 20));
             }
         }
+    }
+    /// <summary>The provinces that the player could take this turn with the legions next door, the surest first.</summary>
+    public List<(int Id, double Odds)> Reach()
+    {
+        bool act = !V.Over && Checker.Left(V, Game.Orders).Command > 0;
+        return V.Regions.Where(r => act && r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && Game.Orders.All(o => o.Region != r.Id))
+            .Select(r => (r.Id, Odds: Together(r.Id) ?? 0)).Where(x => x.Odds >= .6).OrderByDescending(x => x.Odds).ThenByDescending(x => Lore.Regions[x.Id].Credits).Take(3).ToList();
     }
     /// <summary>Why a province of the player needs care, worst first, or null when it does not.</summary>
     (double Rank, string Words, Color Tone, int Foe)? Care(RegionView r)
     {
         if (V.Over) return null; int troops = Free(r.Id) + planned.Where(o => o.Region == r.Id && o.Kind is OrderKind.Recruit or OrderKind.March).Sum(o => o.Amount);
-        double guard = Balance.DefensePower(troops, r.Forts, Balance.TroopQuality(V.Me) * Stand(r));
+        double guard = Balance.DefensePower(troops, r.Forts, Balance.TroopQuality(Soon) * Stand(r));
         var foe = V.Links(r.Id).Select(l => V.Regions[l]).Where(x => V.Rival(x.Owner)?.Relation == Relation.War).GroupBy(x => x.Owner).Select(g => (g.Key, Troops: g.Sum(x => x.Troops ?? 0), Odds: Balance.WinChance(g.Sum(x => x.Troops ?? 0) * Balance.KnownQuality(V.Rival(g.Key)!), guard))).OrderByDescending(x => x.Odds).FirstOrDefault();
         if (r.Rising >= Balance.UprisingFrom) return (0, "May rise up any turn", Ui.Bad, V.Seat);
         if (foe.Odds >= .5) return (1 - foe.Odds, $"{troops} against {foe.Troops}", Ui.Bad, foe.Key);

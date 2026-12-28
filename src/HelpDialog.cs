@@ -75,7 +75,7 @@ public static partial class HelpDialog
     {
         var m = v.Me.Mood(c); bool afraid = m.Fear > m.Loyalty; var card = Kit.Card(out var col, 14, bg: new Color(Ui.Raised, .7f), gap: 8).Grow(); card.Min(100);
         var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon(c.ToString().ToLowerInvariant(), 26, Ui.Of(c))); head.Add(Kit.Label($"Your {c}s", 18, Ui.Text, Ui.Semi)).Grow(); head.Add(Kit.Label(Hud.State(m.Obedience).Word, 16, Hud.State(m.Obedience).Tone, Ui.Semi));
-        foreach (var (icon, name, n, tint) in new[] { ("loyalty", "Loyalty", m.Loyalty, Ui.Good), ("fear", "Fear", m.Fear, Ui.Warn) }) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon(icon, 16, tint)); r.Add(Kit.Label(name, 16, Ui.Dim)).Min(64); r.Add(new Meter(n, tint, 8)).Grow(); r.Add(Kit.Label($"{n:0}", 17, Ui.Text, Ui.CondSemi)).Min(26); }
+        foreach (var (icon, name, n, tint) in new[] { ("loyalty", "Loyalty", m.Loyalty, HudColors.Love), ("fear", "Fear", m.Fear, HudColors.Dread) }) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon(icon, 16, tint)); r.Add(Kit.Label(name, 16, Ui.Dim)).Min(64); r.Add(new Meter(n, tint, 8)).Grow(); r.Add(Kit.Label($"{n:0}", 17, Ui.Text, Ui.CondSemi)).Min(26); }
         col.Add(Words(m.Obedience != Obedience.Willing ? "They need your attention." : afraid ? "They obey because they are afraid." : "They obey because they believe in you.")); return card;
     }
     /// <summary>The lowest hold at which people still behave like this.</summary>

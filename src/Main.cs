@@ -19,7 +19,7 @@ public partial class Main : Control
     public override void _ExitTree() { GC.Collect(); GC.WaitForPendingFinalizers(); }
     public Control? Screen { get; private set; }
     void Show(Control next) { Screen?.QueueFree(); Screen = this.Add(next).Fill(); }
-    public void ShowMenu() => Show(new MenuScreen { Main = this });
+    public void ShowMenu(bool setup = false) => Show(new MenuScreen { Main = this, Setup = setup });
     public void Start(LocalMatch m) => Show(new GameScreen { Main = this, Match = m });
     public override void _UnhandledKeyInput(InputEvent e)
     {

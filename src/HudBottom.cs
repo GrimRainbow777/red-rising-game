@@ -17,10 +17,10 @@ public partial class HudOrders : GamePanel
         var head = col.Add(Kit.Row(8)).Min(0, 22); head.Add(Kit.Label("Orders", 16, Ui.Accent, Ui.Semi)); if (!v.Over) head.Add(Kit.Label(used == all ? "all commands used" : $"{used} of {all} commands used", 15, Ui.Dim)); if (!v.Over) head.Add(new Pips(all, used)).Mid(); head.Add(Kit.Spring());
         var mine = orders.Where(o => o.Kind != OrderKind.Answer).ToList();
         if (mine.Count > 1) { var b = head.Add(Kit.IconButton("undo", () => { orders.RemoveAll(mine.Contains); Game.Refresh(); }, "Take back every order", 24)); b.FocusMode = FocusModeEnum.None; }
-        if (v.Over || orders.Count == 0) { col.Add(Kit.Label(v.Over ? "The match is over. You can still look around." : "Pick a province on the map or a Color on the left to give an order.", 16, Ui.Text)).Grow(true, true); last = 0; return; }
+        if (v.Over || orders.Count == 0) { last = 0; if (v.Over) col.Add(Kit.Label("The match is over. You can still look around.", 16, Ui.Text)).Grow(true, true); else Hint(col); return; }
 
         scroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); var flow = scroll.Add(Kit.Flow(Gap)).Grow();
-        foreach (var o in orders) flow.Add(Make(o));
+        foreach (var o in orders) flow.Add(Make(o)); if (mine.Count == 0) Hint(col);
         // As high as the chips need, up to a few rows. After that it scrolls, and shows the newest order.
         var s = scroll; bool more = orders.Count > last; last = orders.Count;
         flow.Resized += () =>
@@ -30,10 +30,24 @@ public partial class HudOrders : GamePanel
         };
     }
 
+    /// <summary>With nothing planned yet: what is worth a look first. A click goes there.</summary>
+    void Hint(Container col)
+    {
+        var v = Game.V; var worst = Enum.GetValues<Caste>().MinBy(c => v.Me.Mood(c).Hold); var state = v.Me.Mood(worst).Obedience; (string Icon, Color Ink, string Text, Action Go)? hint = null;
+        // Slow Golds stand in the way of the claim. The others can wait until they strike.
+        void People(Caste c, string how) => hint = (c.ToString().ToLower(), Ui.Of(c), $"Your {c}s {how}. Pick them on the left to win them back.", () => Game.Get<HudColors>().Show(c));
+        if (state >= Obedience.Striking) People(worst, state == Obedience.Striking ? "are on strike" : "defy you");
+        else if (Game.Get<SidePanel>().Reach() is [var weak, ..]) hint = ("attack", Ui.Accent, $"{GameScreen.Place(weak.Id)} can be taken this turn. Pick it on the map to attack.", () => Game.Select(weak.Id, true));
+        else if (v.Me.Mood(Caste.Gold).Obedience != Obedience.Willing) People(Caste.Gold, "are slowing down");
+        else if (v.Mine.OrderByDescending(r => r.Troops).FirstOrDefault(r => Game.Why(new Order(OrderKind.Recruit) { Region = r.Id, Amount = 3 }) == null) is { } home) hint = ("recruit", Ui.Accent, "No neighbor is weak enough to attack yet. Raise legions first.", () => Game.Select(home.Id, true));
+        if (hint is not { } h) { col.Add(Kit.Label("Pick a province on the map or a Color on the left to give an order.", 16, Ui.Text)).Grow(true, true); return; }
+        var t = col.Add(new Tile(h.Go, "Show me", 8, 0, Ui.Raised)); t.SizeFlagsHorizontal = SizeFlags.ShrinkBegin; var row = t.Body.Min(0, Chip).Add(Kit.Row(8)); row.Add(Kit.Icon(h.Icon, 18, h.Ink)); row.Add(Kit.Label(h.Text, 16, Ui.Text)).Mid();
+    }
+
     Tile Make(Order o)
     {
         bool answer = o.Kind == OrderKind.Answer; var price = Balance.PriceOf(Game.V.Me, o);
-        var t = new Tile(() => Look(o), $"{Game.NameOf(o)}\n{Game.Describe(o)}\nCost: {Kit.CostText(price)}", 8, 0, Ui.Raised); t.Body.Min(0, Chip); var r = t.Body.Add(Kit.Row(7)); r.Add(Kit.Icon(Game.IconOf(o), 17, Ink(o)));
+        var t = new Tile(() => Look(o), $"{Game.About(o)}\nCost: {Kit.CostText(price)}", 8, 0, Ui.Raised); t.Body.Min(0, Chip); var r = t.Body.Add(Kit.Row(7)); r.Add(Kit.Icon(Game.IconOf(o), 17, Ink(o)));
         var text = r.Add(Kit.Label(Game.Describe(o), 16, Ui.Text, Ui.Cond)).Mid(); float wide = Ui.Cond.GetStringSize(text.Text, fontSize: 16).X; if (wide > 250) { text.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; text.Min(250); }
         var x = r.Add(Kit.IconButton(answer ? "undo" : "close", () => { if (answer) { Game.Orders.Remove(o); Game.NextDecision(); } else Game.Cancel(o); }, answer ? "Answer differently" : "Take this order back", 22)).Mid(); x.FocusMode = FocusModeEnum.None; x.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Enabled;
         return t;
