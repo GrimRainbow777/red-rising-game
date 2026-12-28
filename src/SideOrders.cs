@@ -95,7 +95,7 @@ public partial class SidePanel
         Order Make(int n) => new(kind) { From = from, Region = to, Amount = n };
         int free = Free(from); bool attack = !V.IsMine(to); if (free < 1) { box.Add(Kit.Label($"No legions are free in {Place(from)}.", 15, Ui.Dim, wrap: true)); return; }
         // An attack starts with just enough legions to be nearly sure of it.
-        double all = attack ? Together(to) ?? 0 : 0; bool help = all >= .6; int max = Most(kind, from, to);
+        double all = attack ? Together(to) ?? 0 : 0; bool help = all >= .6 && AllIn(from, to, kind) < .5; int max = Most(kind, from, to);
         int start = attack ? Enumerable.Range(1, max).FirstOrDefault(n => Balance.Forecast(V, Make(n), Game.Orders) >= Sure, max) : Math.Max(1, max - 1);
         // A move says in its own line who stays, and the Iron Rain on its button.
         var title = box.Add(Kit.Row()); title.Visible = attack && kind == OrderKind.March; var stay = Kit.Label("", 15, null, Ui.Cond);
