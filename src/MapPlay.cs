@@ -41,7 +41,7 @@ public partial class MapStage
     {
         Skip(); if (View == null || showcase || !IsVisibleInTree()) { then(); return; }
         var chosen = Choose(what); if (chosen.Count == 0) { then(); return; }
-        after = then; home = Current; homeZoom = toZoom; peak = chosen.MaxBy(a => a.Weight)!; unseen = what.Count - chosen.Count; foreach (var a in chosen) program.Enqueue(a);
+        after = then; home = Current; homeZoom = toZoom; peak = Peak(chosen); unseen = what.Count - chosen.Count; foreach (var a in chosen) program.Enqueue(a);
         foreach (var a in chosen) if (a.Before is { } o) was.TryAdd(a.What.Region, o);
         hover = Hot.None; down = dragging = false; PaintOwners(); NextAct();
     }
@@ -57,7 +57,7 @@ public partial class MapStage
         int me = View!.Seat; bool mine = h.Attacker == me, hit = h.Defender == me, here = h.Region >= 0 && Lore.Regions[h.Region].World == Current, close = h.Region >= 0 && View.Borders(h.Region);
         float base0 = h.Kind switch
         {
-            HappeningKind.Battle or HappeningKind.IronRain => hit ? 95 : mine ? 90 : h.Attacker >= 0 && here && close ? 42 : here || close ? 34 : 0,
+            HappeningKind.Battle or HappeningKind.IronRain => hit ? 95 : mine ? 90 : !here ? 0 : close ? 42 : 34,   // nobody flies to another world for the war of two others
             HappeningKind.Uprising => hit ? 88 : here && close && h.Success ? 32 : 0,
             HappeningKind.Claimed => h.Success ? 98 : 84, HappeningKind.Betrayal => hit ? 92 : mine ? 74 : 0, HappeningKind.WarDeclared => hit ? 89 : mine ? 70 : 0, HappeningKind.Duel => hit || mine ? 78 : 0, HappeningKind.Truce => hit || mine ? 72 : 0,
             HappeningKind.Joined => mine ? 76 : close && here ? 31 : 0, HappeningKind.WorldTaken => mine ? 80 : 60, HappeningKind.Fallen => 66, _ => 0,
@@ -66,7 +66,7 @@ public partial class MapStage
     }
     /// <summary>
     /// Picks the most important happenings that fit into the time, and puts them in order: world by world, so that the camera never jumps back and forth.
-    /// The world of the most important one comes last, because the view stays there.
+    /// The world where the view will stay comes last.
     /// </summary>
     List<Act> Choose(IReadOnlyList<Happening> what)
     {
@@ -79,16 +79,19 @@ public partial class MapStage
         var chosen = new List<Act>(); foreach (var a in all.OrderByDescending(a => a.Weight)) { chosen.Add(a); if (Time(chosen) > Budget) chosen.Remove(a); }
         if (chosen.Count == 0) return chosen;
         // A province can change hands twice in one turn. If only one of the two fits, the owner before it is still the right one to start from.
-        var top = chosen.MaxBy(a => a.Weight)!; int Order(Act a) => a.World is not { } w ? 0 : w == top.World ? 3 : w == Current ? 1 : 2;
+        var last = Peak(chosen)?.World ?? Current; int Order(Act a) => a.World is not { } w ? 0 : w == last ? 3 : w == Current ? 1 : 2;
         return chosen.OrderBy(Order).ThenBy(a => a.World).ThenBy(a => all.IndexOf(a)).ToList();
 
         float Time(List<Act> some)
         {
-            // One flight to every other world, and one back if the most important thing happened on this one.
-            int flights = some.Where(a => a.World != null && a.World != Current).Select(a => a.World).Distinct().Count(); if (flights > 0 && some[0].World == Current) flights++;
+            // One flight to every other world, and one back if the last thing to see happened on this one.
+            int flights = some.Where(a => a.World != null && a.World != Current).Select(a => a.World).Distinct().Count(); if (flights > 0 && some.Any(a => a.World == Current) && (Peak(some)?.World ?? Current) == Current) flights++;
             return some.Sum(a => a.Length + (a.Placed ? Travel : .15f)) + flights * (Flight - Travel);
         }
     }
+
+    /// <summary>The most important thing that happened to the player. The view stays there. What others did among themselves is no reason to leave the player far from home.</summary>
+    Act? Peak(List<Act> some) => some.Where(a => a.What.Attacker == View!.Seat || a.What.Defender == View.Seat || a.What.Kind == HappeningKind.Claimed).MaxBy(a => a.Weight);
 
     // ------------------------------------------------------------ the run
 
@@ -124,7 +127,7 @@ public partial class MapStage
     {
         var then = after!; var best = peak; after = null; act = null; peak = null; program.Clear(); drops.Clear(); was.Clear(); shake = 0; if (cut) { spreading = -1; turnover = 1; blaze.W = 0; } PaintOwners();
         if (unseen > 0 && !cut) banner.Rest(unseen); else banner.Leave();
-        if (cut && Current != home) Go(home); else if (!cut && best is { Placed: true } && best.What.Kind != HappeningKind.WorldTaken && Current == best.World) Aim(best.What.Region);
+        if ((cut || best?.World == null) && Current != home) Go(home); else if (!cut && best is { Placed: true } && best.What.Kind != HappeningKind.WorldTaken && Current == best.World) Aim(best.What.Region);
         toZoom = Current == home ? homeZoom : 1; dirty = true; then();
     }
 

@@ -160,14 +160,15 @@ public partial class MapStage
 
     /// <summary>A button beside a province that has a lane to another world. A click on it flies there.</summary>
     readonly record struct Chip(Rect2 Box, World To, Mark Mark);
-    readonly List<Chip> chips = []; readonly List<Rect2> taken = [], row = []; readonly Dictionary<int, int> chipSide = []; const float ChipHigh = 24;
+    readonly List<Chip> chips = []; readonly List<Rect2> taken = [], marches = [], row = []; readonly Dictionary<int, int> chipSide = []; const float ChipHigh = 24;
 
     /// <summary>Finds a place for the chips of every province that covers no marker, no moon and no other chip.</summary>
     void PlaceChips()
     {
-        chips.Clear(); taken.Clear(); if (showcase) return; int count = View?.Regions.Count ?? Lore.Regions.Length; Span<int> to = stackalloc int[7];
+        chips.Clear(); taken.Clear(); marches.Clear(); if (showcase) return; int count = View?.Regions.Count ?? Lore.Regions.Length; Span<int> to = stackalloc int[7];
         foreach (var m in marks) if (m.Vis > .3f) { float s = Size01(m); taken.Add(new Rect2(m.At - new Vector2(20, m.Top) * s, new Vector2(66, m.Top + 14) * s)); taken.Add(new Rect2(m.At + new Vector2(-m.Half, 22) * s, new Vector2(m.Half * 2, m.Low - 22) * s)); }
         foreach (var s in sats) { float k = s.Unit * s.Extent * .92f; taken.Add(new Rect2(s.At - new Vector2(k, k), new(2 * k, 2 * k))); }
+        foreach (var o in Orders) if (o.Kind == OrderKind.March && MarkOf(o.From) is { Vis: > .3f } a && MarkOf(o.Region) is { Vis: > .3f } b) for (float t = .3f; t < .8f; t += .2f) marches.Add(new Rect2(a.At.Lerp(b.At, t) - new Vector2(24, 12), new(48, 24)));
         for (int region = 0; region < count; region++)
         {
             if (MarkOf(region) is not { Vis: > .3f } m) continue; var info = Lore.Regions[region]; int n = 0; foreach (int j in info.Links) if (j < count && Lore.Regions[j].World != info.World && !to[..n].Contains((int)Lore.Regions[j].World)) to[n++] = (int)Lore.Regions[j].World;
@@ -176,7 +177,7 @@ public partial class MapStage
             int best = 0; float least = 1e9f; int last = chipSide.GetValueOrDefault(region, -1);
             for (int way = 0; way < 8; way++)
             {
-                Lay(way, to[..n]); float cost = way * 90 - (way == last ? 260 : 0); foreach (var box in row) { cost += (box.Area - box.Intersection(room).Area) * 4; foreach (var t in taken) cost += box.Grow(3).Intersection(t).Area; }
+                Lay(way, to[..n]); float cost = way * 90 - (way == last ? 260 : 0); foreach (var box in row) { cost += (box.Area - box.Intersection(room).Area) * 4; foreach (var t in taken) cost += box.Grow(3).Intersection(t).Area; foreach (var t in marches) cost += box.Intersection(t).Area * .6f; }
                 if (cost < least) { least = cost; best = way; }
             }
             chipSide[region] = best; Lay(best, to[..n]); for (int i = 0; i < n; i++) { chips.Add(new(row[i], (World)to[i], m)); taken.Add(row[i]); }
