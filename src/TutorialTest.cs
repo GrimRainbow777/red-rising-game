@@ -5,19 +5,19 @@ using RedRising.Rules;
 namespace RedRising;
 
 /// <summary>
-/// Plays the tutorial with a real pointer and real keys. "good" does what the guide asks for. The other ways do something else first: "wrong" clicks and presses at random,
+/// Plays the tutorial with a real pointer and real keys. "good" does what the guide asks for. The other ways do something else first: "wrong" clicks and presses at random (any ending gives other dice),
 /// "early" ends the turn before every step, "leave" leaves the match and comes back at every step, "help" only ever presses "Do it for me", "sizes" changes the window at every step.
 /// </summary>
 public partial class TutorialTest : Node
 {
-    public Main Main = null!; public string Way = "good", Shots = ""; public int Chapter; public bool Talk; readonly Random dice = new(11); int tries, all, count; string last = "";
+    public Main Main = null!; public string Way = "good", Shots = ""; public int Chapter; public bool Talk; Random dice = new(); int tries, all, count; string last = "";
     GameScreen G => (GameScreen)Main.Screen!; Guide? Guide => G.Guide;
     async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
     static readonly Vector2I[] sizes = [new(1600, 900), new(1100, 680), new(2200, 900), new(1280, 720)];
 
     public async Task Play(int until = 99)
     {
-        Main.Start(Chapter < 0 ? LocalMatch.Load(LocalMatch.LessonSave) : Teach.Lesson(Chapter)); await Frames(12); var clock = System.Diagnostics.Stopwatch.StartNew(); string where = "";
+        dice = new(Way.Sum(c => c * 31)); Main.Start(Chapter < 0 ? LocalMatch.Load(LocalMatch.LessonSave) : Teach.Lesson(Chapter)); await Frames(12); var clock = System.Diagnostics.Stopwatch.StartNew(); string where = "";
         while (!G.V.Over && Guide?.Now is { } s && s.Chapter < until)
         {
             if (count > 130) { GD.Print("BAD: going around in circles"); return; }
@@ -26,11 +26,11 @@ public partial class TutorialTest : Node
             if (s.Id != last)
             {
                 last = s.Id; tries = 0; count++; await Frames(3); GD.Print($"{count,3} {s.Chapter + 1} turn {G.V.Turn,2} {s.Id,-14} {clock.Elapsed.TotalSeconds,5:0} s  words {Guide!.Now!.Say().Split(' ').Length,2}  c{G.V.Me.Credits:0} h{G.V.Me.Helium:0} i{G.V.Me.Influence:0} p{G.V.Mine.Count()} s{G.V.Me.Standing:0} left {Checker.Left(G.V, G.Orders).Command}");
-                if (Shots != "") { await Frames(14); await Shot($"{Shots}/{count:00}_{s.Id}.png"); if (Guide?.Now != s) continue; }
+                if (Shots != "") { await Frames(7); await Shot($"{Shots}/{s.Chapter + 1}_{s.Id}.png"); if (Guide?.Now != s) continue; }
                 if (Way == "leave") { var plans = G.Orders.Count; var screen = G; Guide!.Keep(); Main.Start(LocalMatch.Load(LocalMatch.LessonSave)); await Frames(8); while (G.Map.Playing) { G.Map.Skip(); await Frames(4); } if (Guide?.Now?.Id != s.Id) GD.Print($"    BAD: came back to {Guide?.Now?.Id}"); if (G.Orders.Count != plans) GD.Print($"    BAD: {plans} plans before, {G.Orders.Count} after"); continue; }
                 if (Way == "sizes") { GetWindow().Size = sizes[count % sizes.Length]; await Frames(6); }
                 if (Way == "early" && !G.Busy) { G.EndTurn(); await Frames(5); continue; }
-                if (Way == "wrong") { for (int i = 0; i < 7; i++) await Wrong(); while (G.Map.Playing) { G.Map.Skip(); await Frames(4); } continue; }
+                if (Way.StartsWith("wrong")) { for (int i = 0; i < 7; i++) await Wrong(); while (G.Map.Playing) { G.Map.Skip(); await Frames(4); } continue; }
             }
             if (++tries > 40) { GD.Print($"STUCK at {s.Id}: “{Guide!.NowWay?.Do}”, aim {Guide.NowAt}, hovered {GetViewport().GuiGetHoveredControl()}, screen {G.Size}, world {G.Map.Current}, busy {G.Busy}, flying {G.Map.Flying}, selected {G.Selected}, window {G.Window}, orders {string.Join(" | ", G.Orders)}"); if (DisplayServer.GetName() != "headless") await Shot($"/tmp/v3_tutorial/stuck_{Way}_{s.Id}.png"); return; }
             string now = $"{Guide!.NowWay?.Do}"; if (now != where) { where = now; if (Talk) GD.Print($"      {now}"); } all++; await Right(s);
@@ -56,11 +56,11 @@ public partial class TutorialTest : Node
         }
         if (guide.NowAt is { } at)
         {
-            var p = at.GetCenter(); if (guide.NowWay!.Province >= 0) p = at.GetCenter() - new Vector2(0, 6);
-            if (s.Id == "credits") { Send(new InputEventMouseMotion(), p); GetViewport().WarpMouse(p); await Frames(30); return; }
+            var p = at.GetCenter(); if (guide.NowWay!.Province is >= 0 and var r && G.Map.Where(r) is { } marker) p = marker;
+            if (s.Id == "credits") { Send(new InputEventMouseMotion(), p); GetViewport().WarpMouse(p); await ToSignal(GetTree().CreateTimer(2), SceneTreeTimer.SignalName.Timeout); var off = G.Map.Clear.GetCenter(); Send(new InputEventMouseMotion(), off); GetViewport().WarpMouse(off); await Frames(12); return; }
             await Click(p);
         }
-        else { if (tries > 25 && tries % 5 == 0 && guide.NowWay is { Province: >= 0 } w) G.Map.Focus(w.Province); await Frames(6); }
+        else await ToSignal(GetTree().CreateTimer(.15), SceneTreeTimer.SignalName.Timeout);
     }
     void Send(InputEventMouse e, Vector2 at) { var p = GetViewport().GetScreenTransform() * at; e.Position = e.GlobalPosition = p; Input.ParseInputEvent(e); }
     async Task Click(Vector2 at)

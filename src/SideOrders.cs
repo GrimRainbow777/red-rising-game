@@ -108,7 +108,7 @@ public partial class SidePanel
         title.Add(Kit.Label($"{Place(from)} to {Lore.InText(to)}", 15, Ui.Text, Ui.Medium)).Grow().TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; title.Add(stay);
         var amount = box.Add(new Amount(start, max)); if (max < free) box.Add(Kit.Label($"You have helium-3 for {max} of {free} legions.", 14, Ui.Warn, wrap: true));
         var row = box.Add(Kit.Row(10)); var odds = row.Add(Kit.Label("", 27, null, Ui.CondBold)).Min(50); odds.Visible = attack; var words = row.Add(Kit.Col(-2)).Grow().Mid();
-        var line = words.Add(Kit.Row()); var first = line.Add(Kit.Label("", 16, Ui.Text, Ui.Medium)).Grow(); var cost = line.Add(Kit.Row(0)); var second = words.Add(Kit.Label("", 14, Ui.Dim, wrap: true));
+        var line = words.Add(Kit.Row()); var first = line.Add(Kit.Label("", 16, Ui.Text, Ui.Medium)).Grow(); var why = line.Add(new Tile(() => { }, " ", 6, 0)).Mid(); why.MouseDefaultCursorShape = CursorShape.Help; why.Body.Add(Kit.Label("Why?", 14, Ui.Accent, Ui.Medium)); var cost = line.Add(Kit.Row(0)); var second = words.Add(Kit.Label("", 14, Ui.Dim, wrap: true));
         // Rivals give their orders at the same moment, so today's garrison is not the whole truth.
         var third = words.Add(Kit.Row(5)); third.Add(Kit.Label($"If they raise {Help(to)} legions first:", 14, Ui.Dim)); var worst = third.Add(Kit.Label("", 16, null, Ui.CondSemi)); third.Visible = attack && Help(to) > 0 && V.Regions[to].Troops != null;
         if (V.Regions[to].Owner == Region.Minor) { var price = box.Add(Kit.Row(7)); price.Add(Kit.Icon("standing", 15, Ui.Warn)); price.Add(Kit.Label($"Force costs {Balance.Shame(V.Me.Id, Balance.MinorShame):0.#} standing and {Balance.MinorGold:0} Gold loyalty", 14, Ui.Warn, wrap: true)); }
@@ -124,6 +124,7 @@ public partial class SidePanel
             var o = Make(n); string? no = Game.Why(o); var e = attack ? Estimate(o) : null; string home = free == n ? "nobody stays" : free - n == 1 ? "1 stays" : $"{free - n} stay";
             stay.Text = home; stay.AddThemeColorOverride("font_color", free == n ? Ui.Warn : Ui.Dim); cost.Clear(); cost.Add(Kit.Cost(Balance.PriceOf(V.Me, o), Game));
             odds.Text = e is { } x ? $"{x.Chance * 100:0}%" : "?"; odds.AddThemeColorOverride("font_color", e is { } y ? Tone(y.Chance) : Ui.Dim);
+            why.Visible = e != null; why.Ledger = () => Weigh(o);
             double least = attack ? Chance(o, Help(to)) ?? 0 : 0; worst.Text = $"{least * 100:0}%"; worst.AddThemeColorOverride("font_color", Tone(least));
             first.Text = !attack ? $"{n} go, {home}" : e is not { } z ? "Odds unknown" : z.Chance < .5 && help ? "Not enough alone" : z.Chance >= .8 && least < .8 ? "Good if no help comes" : Word(z.Chance);
             second.Text = no ?? (!attack ? "" : e is not { } w ? "Informants can count the garrison." : w.Chance < .5 && help ? $"Send the others next door too for {all * 100:0}%." : w.Chance > .99 ? $"You lose about {w.Won} of {w.Sent}."
@@ -147,6 +148,14 @@ public partial class SidePanel
         if (Chance(o) is not double chance) return null; var t = V.Regions[o.Region]; var all = Game.Orders.Where(q => q.Kind is OrderKind.March or OrderKind.IronRain && q.Region == o.Region).Append(o).ToList(); int n = all.Sum(q => q.Amount);
         double attack = all.Sum(q => q.Amount * (q.Kind == OrderKind.IronRain ? Balance.RainBonus : 1)) * Balance.TroopQuality(Soon), defense = Balance.DefensePower(t.Troops!.Value, t.Forts, Stand(t));
         return (chance, n, n - Balance.Survivors(n, Math.Max(attack, defense), defense), n - Balance.Returning(n));
+    }
+    /// <summary>The odds as a sum: what speaks for the attack, and what speaks against it.</summary>
+    Control Weigh(Order o)
+    {
+        var t = V.Regions[o.Region]; var all = Game.Orders.Where(q => q.Kind is OrderKind.March or OrderKind.IronRain && q.Region == o.Region).Append(o).ToList(); double n = all.Sum(q => q.Amount), rain = all.Where(q => q.Kind == OrderKind.IronRain).Sum(q => q.Amount) * (Balance.RainBonus - 1), skill = (n + rain) * (Balance.TroopQuality(Soon) - 1);
+        double guard = t.Troops ?? 0, walls = Balance.DefensePower(t.Troops ?? 0, t.Forts, 1) - Balance.DefensePower(t.Troops ?? 0, 0, 1), theirs = Balance.DefensePower(t.Troops ?? 0, t.Forts, Stand(t)), ground = theirs - guard - walls, lead = n + rain + skill - theirs;
+        return Hud.Ledger("Attack against defense", [(n, n == 1 ? "for your legion" : $"for your {n:0} legions"), (rain, "for falling from the sky"), (skill, "for your Praetor, your Golds and your Grays"), (-guard, guard == 1 ? "for the legion on guard" : $"for the {guard:0} legions on guard"), (-ground, "for knowing the ground" + (V.Rival(t.Owner) != null ? ", and for their commander" : "")), (-walls, t.Forts == 1 ? "for a fort" : $"for {t.Forts} forts")],
+            "", (Math.Abs(lead) < .05 ? "Both sides are equally strong." : lead > 0 ? $"You are stronger by {lead:0.#}." : $"They are stronger by {-lead:0.#}.") + "\nLuck moves each side up or down by as much as 15%.");
     }
     static Color Tone(double chance) => chance >= .8 ? Ui.Good : chance >= .5 ? Ui.Warn : Ui.Bad;
     static string Word(double chance) => chance switch { >= .95 => "Almost certain", >= .8 => "Very likely", >= .6 => "Likely", >= .4 => "Could go either way", >= .1 => "Unlikely", _ => "Hopeless" };

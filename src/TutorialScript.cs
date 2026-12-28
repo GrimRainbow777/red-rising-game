@@ -73,7 +73,7 @@ public partial class Guide
     bool Won(int target) => Mine(target);
     Step Attack(string id, Func<string> say, Func<int> target, int least) => Put(new()
     {
-        Id = id, Say = say, Panel = true, Skip = () => target() < 0 || Won(target()), Done = () => target() < 0 || Won(target()) || Odds(target()) >= .9, Set = s => target() >= 0 && !g.Orders.Any(o => o.Region == target()) && Muster(s, target(), least), Help = () => Send(target()),
+        Id = id, Say = say, Panel = true, Skip = () => target() < 0 || Won(target()), Done = () => target() < 0 || Won(target()) || Odds(target()) >= .9, Set = s => target() >= 0 && Muster(s, target(), least), Help = () => Send(target()),
         Ways = () => target() is var t && t < 0 ? [] : [Leave(), On(t), new(Press("Attack with", Panel) is Button b ? $"Press “{b.Text}”." : "", () => Press("Attack with", Panel), () => Press("Attack with", Panel) != null), new("Choose where to march from.", () => Press("Attack from", Panel) ?? Press("Attack", Panel))],
         Remark = () => g.Orders.Any(o => o.Region == target()) && Odds(target()) is var p && p < .9 && remarkLeft <= 0 ? $"{p * 100:0}% is brave. I prefer dull and certain. Send more legions along." : null,
     });
@@ -96,7 +96,7 @@ public partial class Guide
         Tell("goal", "The ArchGovernor of Mars is dead, and his city has no master. Whoever holds Agea and enough land may claim the Sovereign's seat. I have already dusted it for you.", new Way("", Province: Lore.Agea));
         Try("turn", "This is Mars. It turns for you, which is more than it did for most people.", () => dragged > 160, new Way("Hold the left mouse button and drag the globe.")).Globe = true;
         Try("zoom", "Come closer. The number beside a name counts the legions on guard there.", () => wheeled > 2, new Way("Turn the mouse wheel over the globe.")).Globe = true;
-        Try("worlds", "There are other worlds, and people fight over all of them. Take one look, so that you know what you are missing.", () => g.Map.Current == null, new Way("Click All worlds.", () => Press("The Solar System") ?? Press("All worlds")) ).Help = () => g.Map.ShowWorld(null);
+        Try("worlds", "There are other worlds, and people fight over all of them. Take one look, so that you know what you are missing.", () => g.Map.Current == null, new Way("Click All worlds.", () => Press("The Solar System", g.Get<HudWorlds>()))).Help = () => g.Map.ShowWorld(null);
         Try("back", "Large, is it not? In this match we only need the red one.", () => g.Map.Current == World.Mars && !g.Map.Flying, new Way("Click Mars to go back.", () => Press("Mars", g.Get<HudWorlds>()))).Help = () => g.Map.ShowWorld(World.Mars);
         Close("look-done", "You can find your way around. Half of the Golds I know keep a Blue for that.");
 
@@ -104,7 +104,7 @@ public partial class Guide
         Try("own", "The golden lion marks your land. You hold two provinces, and that is not many. Look at one of them.", () => g.Selected == Arcadia, On(Arcadia)).Help = () => g.Select(Arcadia, true);
         Tell("card", "This panel tells you everything about a province. The first number counts its legions. Legions hold land, and legions take land.", new Way("", () => Find(Panel, c => c is RichBox && c.TooltipText.StartsWith("Legions"))?.GetParent<Control>())).Panel = true;
         var visit = Try("visit", "Numbers are dull. People live here, most of them for you.", () => City(g) != null, On(Arcadia), new Way("Press Visit.", () => VisitButton)); visit.Skip = () => enter == null || g.Selected != Arcadia || VisitButton == null; visit.Help = () => enter!.Invoke(g, [Arcadia]); visit.Panel = true;
-        var home = Try("visited", "This is your city. Look around as long as you like. I will be upstairs.", () => City(g) == null, new Way("Go back up when you have seen enough.")); home.Skip = () => City(g) == null; home.NoCard = true; home.Help = () => City(g)?.Leave();
+        var home = Try("visited", "This is your city. Look around as long as you like. I will be upstairs.", () => City(g) == null, new Way("Go back to Mars when you have seen enough. Escape does it too.", () => Press("Mars\nBack"))); home.Skip = () => City(g) == null; home.Bright = true; home.Help = () => City(g)?.Leave();
         Try("target", "South of it lies Tharsis: rich in helium-3, the fuel of every fleet, and guarded by two tired legions.", () => g.Selected == Tharsis, On(Tharsis)).Help = () => g.Select(Tharsis, true);
         Attack("odds", () => "You always see the odds before you attack. The slider sends more legions, and more legions make better odds. 100% is my favorite number.", () => Tharsis, 5);
         Tell("plans", "Nothing has happened yet. This is only a plan, and the small cross takes it back. Most orders use one command, and you have four each turn.", new Way("", () => g.Get<HudOrders>()));
@@ -115,7 +115,7 @@ public partial class Guide
         Close("take-done", "Your first province. They will mention it in Agea, over dinner, with raised eyebrows.", "The House of Tharsis pays its respects: 15 credits.");
 
         Chapter(2);
-        Try("credits", "Credits pay for almost everything. The small green number is what the next turn brings.", () => Rested(Find(g.Get<HudTop>(), c => c.Name == "credits")), new Way("Rest the pointer here, and the number explains itself.", () => Find(g.Get<HudTop>(), c => c.Name == "credits")));
+        Try("credits", "Credits pay for almost everything. The small green number is what the next turn brings. Every number up here explains itself when you rest the pointer on it.", () => Rested(Find(g.Get<HudTop>(), c => c.Name == "credits")), new Way("Rest the pointer here for a moment, and read.", () => Find(g.Get<HudTop>(), c => c.Name == "credits"))).Hover = true;
         var sell = Give("sell", () => "Reds dig helium-3, and ships burn it. You have more than you need, and Luna always buys.", () => new(OrderKind.Sell) { Amount = 10 }, o => o.Kind == OrderKind.Sell, () => [new("Press the button to sell some.", () => Press("Sell for"), () => Press("Sell for") != null), new("Click helium-3.", () => Find(g.Get<HudTop>(), c => c.Name == "helium"))]); sell.Panel = false;
         Give("mine", () => "Selling helps today. A mine digs more helium-3 on every turn from now on, so early is better than late.", () => new(OrderKind.Build) { Region = Own(Tharsis), Works = Works.Mines }, o => o is { Kind: OrderKind.Build, Works: Works.Mines }, () => At(Own(Tharsis), "Build", "Mines", "Press Mines."));
         Give("market", () => "A market does the same for credits. Olympus Mons has wide streets and bored merchants.", () => new(OrderKind.Build) { Region = Own(Olympus), Works = Works.Markets }, o => o is { Kind: OrderKind.Build, Works: Works.Markets }, () => At(Own(Olympus), "Build", "Markets", "Press Markets."));
