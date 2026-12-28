@@ -13,6 +13,7 @@ namespace RedRising;
 /// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N (the computer plays N turns for every person, handovers included)
 /// time COMMAND.. (how long a command and the frame after it take) | cost (what part of the work each part of the picture is) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
 /// repeat N COMMAND.. | tour (opens every window once)
+/// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
 /// blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
 /// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | leave (rises from the city) | under X Y (the ground below a point)
 /// follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
@@ -171,6 +172,16 @@ public partial class Dev : Node
             case "pick": GD.Print(G!.Map.PickTest()); break;
             case "settle": { int n = 0; do { await Frames(3); n += 3; } while (G is { } g && g.Map.Visible && (g.Map.Flying || !g.Map.Ready4Test) && n < 400); await Frames(20); break; }
             case "shot": await Frames(2); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(a[1]); break;
+            case "film":
+            {
+                int n = int.Parse(a[2]), every = int.Parse(a[3]), across = a.Length > 4 ? int.Parse(a[4]) : 4, wide = 1920 / across; Image? sheet = null;
+                for (int i = 0; i < n; i++)
+                {
+                    await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var p = GetViewport().GetTexture().GetImage(); int high = wide * p.GetHeight() / p.GetWidth(); p.Resize(wide, high, Image.Interpolation.Bilinear); p.Convert(Image.Format.Rgb8);
+                    sheet ??= Image.CreateEmpty(1920, high * ((n + across - 1) / across), false, Image.Format.Rgb8); sheet.BlitRect(p, new(0, 0, wide, high), new(i % across * wide, i / across * high)); await Frames(every);
+                }
+                sheet!.SavePng(a[1]); break;
+            }
             case "quit": GetTree().Quit(); break;
             default: GD.PushError("unknown command " + a[0]); break;
         }

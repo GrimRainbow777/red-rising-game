@@ -58,7 +58,7 @@ public sealed class Flight
     {
         from = now; this.pace = pace; float k = dt > 0 ? 1 / dt : 0; slide = (now.At - before.At) * k; shift = (now.Centre - before.Centre) * k; solid = (now.Solid - before.Solid) * k; rise = (now.Rise - before.Rise) * k; zoom = (now.Zoom - before.Zoom) * k;
         var q = (now.Turn * before.Turn.Inverse()).Normalized(); if (q.W < 0) q = -q; float half = new Vector3(q.X, q.Y, q.Z).Length(); spin = half < 1e-6f ? default : new Vector3(q.X, q.Y, q.Z) / half * (2 * MathF.Atan2(half, q.W) * k);
-        float far = (to.At - now.At).Length(); bow = MapGeo.Smooth(1.5f, 9, far) * (pace == Pace.Glide ? .20f : 0); Length = Math.Clamp(.42f + .24f * (float)Way(now, to).Length, least, most);
+        float far = (to.At - now.At).Length(); bow = pace == Pace.Glide && Math.Abs(to.Rise - now.Rise) < 1.6f ? .17f * MapGeo.Smooth(1.5f, 9, far) : 0; Length = Math.Clamp(.50f + .27f * (float)Way(now, to).Length, least, most);
     }
     public void Step(float dt) { clock += dt; T = Math.Min(1, T + dt / Length); }
 
