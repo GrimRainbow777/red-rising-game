@@ -66,7 +66,7 @@ public partial class SidePanel : GamePanel
 
     void Province()
     {
-        var kind = KindOf(region); Header(kind); Facts(kind); Plans();
+        var kind = KindOf(region); Header(kind); Facts(kind);
         (Tab Value, string Name, string Tip)[] all = kind == Kind.Mine
             ? [(Tab.Army, "Army", "Raise legions, move them or attack"), (Tab.Build, "Build", "Mines, markets and forts"), (Tab.People, "People", "Informants, relief and crackdowns")]
             : [(Tab.Attack, "Attack", "March on it, or call down the Iron Rain"), kind switch { Kind.Minor => (Tab.Talk, "Win over", "Court this House until it joins you"), Kind.Rebels => (Tab.Talk, "Parley", "Offer the rebels terms"), _ => (Tab.Talk, "Diplomacy", "War, truces and duels") }];
@@ -88,7 +88,8 @@ public partial class SidePanel : GamePanel
         names.Add(Kit.Label(Game.OwnerName(owner) + state, 15, color, Ui.Semi));
         head.Add(Kit.IconButton("close", () => Game.Select(-1), "Close\nEsc", 32)).SizeFlagsVertical = SizeFlags.ShrinkBegin;
         top.Add(new ColorRect { Color = color }.Min(0, 2).Quiet());
-        top.Add(Kit.Label(info.Text, 14, Ui.Dim, wrap: true));
+        // Orders take the place of the text, and both have room for two lines, so that the buttons below stay where they are.
+        var words = top.Add(Kit.Pad(0, 0, 0, 0)).Min(0, 38); words.Add(Plans() ?? Kit.Label(info.Text, 14, Ui.Dim, wrap: true)).Mid();
         if (region != V.Throne) return;
         var throne = Kit.Row(8); throne.Add(Kit.Icon("claim", 18, Ui.Warn)); throne.Add(Kit.Label("Hold it to claim the Sovereign's seat.", 15, Ui.Warn, Ui.Medium)); top.Add(throne);
     }
@@ -145,7 +146,7 @@ public partial class SidePanel : GamePanel
 
         if (urgent.Count > 0) Group("Needs attention", "fear", urgent.Select(x => (x.Id, x.Care!.Value.Words, x.Care!.Value.Tone, x.Care!.Value.Foe)));
         var targets = V.Regions.Where(r => r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && planned.All(o => o.Region != r.Id))
-            .Select(r => (r.Id, Odds: V.Links(r.Id).Where(V.IsMine).Select(f => AllIn(f, r.Id) ?? 0).DefaultIfEmpty(0).Max())).Where(x => x.Odds >= .6).OrderByDescending(x => x.Odds).ThenByDescending(x => Lore.Regions[x.Id].Credits).Take(3).ToList();
+            .Select(r => (r.Id, Odds: Balance.Forecast(V, new Order(OrderKind.March) { Region = r.Id, Amount = V.Links(r.Id).Where(V.IsMine).Sum(Free) }) ?? 0)).Where(x => x.Odds >= .6).OrderByDescending(x => x.Odds).ThenByDescending(x => Lore.Regions[x.Id].Credits).Take(3).ToList();
         if (targets.Count > 0) Group("Within reach", "attack", targets.Select(x => (x.Id, $"{x.Odds * 100:0}% to take", Tone(x.Odds), V.Regions[x.Id].Owner)));
         if (mine.Count > urgent.Count) Group(urgent.Count > 0 ? "All quiet" : "Yours", "check", mine.Where(x => x.Care == null).Select(x => (x.Id, $"{Free(x.Id)} {(Free(x.Id) == 1 ? "legion" : "legions")}", Ui.Dim, V.Seat)));
 
@@ -154,7 +155,7 @@ public partial class SidePanel : GamePanel
             var col = body.Add(Kit.Col(3)); col.Add(Kit.Heading(name, icon));
             foreach (var (id, words, tone, who) in items)
             {
-                var row = col.Add(new RowButton(() => Game.Select(id, true), $"{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? $"{Game.HouseName(who)} has more legions next door than you have here." : "Click to go there.")}")).Row;
+                var row = col.Add(new RowButton(() => Game.Select(id, true), $"{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? $"{Game.HouseName(who)} has more legions next door than you have here." : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes.")}")).Row;
                 row.Add(Kit.Label(Place(id), 15, Ui.Text, Ui.Medium)).Grow(); row.Add(Kit.Label(words, 15, tone, Ui.CondSemi)); if (who != V.Seat) row.Add(OwnerBadge(who, 20));
             }
         }
