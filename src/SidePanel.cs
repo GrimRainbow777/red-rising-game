@@ -52,7 +52,7 @@ public partial class SidePanel : GamePanel
     {
         int y = moved ? 0 : scroll.ScrollVertical; top.Clear(); body.Clear(); Visible = region >= 0 || V.Mine.Any(); if (!Visible) return;
         if (region < 0) Overview(); else Province();
-        scroll.Visible = body.GetChildCount() > 0; Fit(); Callable.From(() => scroll.ScrollVertical = y).CallDeferred();
+        scroll.Visible = body.GetChildCount() > 0; Fit(); Callable.From(() => { if (IsInstanceValid(scroll)) scroll.ScrollVertical = y; }).CallDeferred();
         if (moved) { top.Appear(); body.Appear(); }
     }
 
