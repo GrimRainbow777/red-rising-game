@@ -64,7 +64,12 @@ public partial class MapBanner : VBoxContainer
         };
         var row = Begin(map.OwnerColor(sides[0])); row.Add(Side(map, sides[0])); row.Add(Kit.Picture(MapArt.Smooth(Ui.Icon(icon)), 26, Ui.Text)); if (sides.Length > 1) row.Add(Side(map, sides[1]));
         // The first sentence is the news. Whatever follows explains it.
-        int cut = h.Text.IndexOf(". ", StringComparison.Ordinal); Say(row, cut < 0 ? h.Text : h.Text[..(cut + 1)], cut < 0 ? "" : h.Text[(cut + 2)..]); hint.Visible = true; Come();
+        int cut = h.Text.IndexOf(". ", StringComparison.Ordinal); Say(row, cut < 0 ? h.Text : h.Text[..(cut + 1)], cut < 0 ? Numbers(h, map.View!.Me.News) : h.Text[(cut + 2)..]); hint.Visible = true; Come();
+    }
+    /// <summary>What a battle cost the player. Their own report follows the public one in the news, and nobody else gets it.</summary>
+    static string Numbers(Happening h, List<News> news)
+    {
+        int i = news.FindLastIndex(n => n.Turn == h.Turn && n.Text == h.Text); return i >= 0 && i + 1 < news.Count && news[i + 1] is { Kind: NewsKind.Good or NewsKind.Bad } own && own.Region == h.Region && h.Region >= 0 ? own.Text : "";
     }
     /// <summary>The last line: how much is left for the player to read. It goes away by itself.</summary>
     public void Rest(int n) { var row = Begin(Ui.Line); row.Add(Kit.Icon("news", 24, Ui.Accent)); Say(row, n == 1 ? "1 more report in the news" : $"{n} more reports in the news", ""); hint.Visible = false; Come(); fade!.TweenInterval(2.6); fade.TweenProperty(this, "modulate:a", 0f, .5f); fade.TweenCallback(Callable.From(Hide)); }

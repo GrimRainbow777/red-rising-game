@@ -124,8 +124,8 @@ public partial class SidePanel : GamePanel
         else if (kind != Kind.Rebels || r.Troops == null) bar.Add(Kit.IconButton("informants", () => Game.Give(spy), $"Send informants\nThey show the Rising and the garrison, here and next door.\nCost: {Kit.CostText(Balance.PriceOf(me, spy))}", 26, no, no == null));
     }
     Income IncomeOf(IEnumerable<RegionView> land) => Balance.IncomeOf(V.Me, land.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), V.Pace);
-    /// <summary>Extra strength of the defenders that everybody can see, the same as in Balance.Forecast.</summary>
-    double Stand(RegionView r) => r.Owner == V.Seat ? Balance.LastStand(V.Mine.Count()) * Balance.HomeGround(V.Me.Id) : V.Rival(r.Owner) is { } o ? Balance.LastStand(o.Regions) * Balance.HomeGround(o.Id) : 1;
+    /// <summary>Extra strength of the defenders, as far as the player can know, the same as in Balance.Forecast.</summary>
+    double Stand(RegionView r) => r.Owner == V.Seat ? Balance.LastStand(V.Mine.Count()) * Balance.HomeGround(V.Me.Id) : Balance.KnownDefense(V, r);
     static Color Heat(double rising) => rising >= 65 ? Ui.Bad : rising >= 20 ? Ui.Warn : Ui.Good;
 
     /// <summary>A named meter with its value in words. Returns the row, for a button at its end.</summary>
@@ -169,7 +169,7 @@ public partial class SidePanel : GamePanel
     {
         if (V.Over) return null; int troops = Free(r.Id) + planned.Where(o => o.Region == r.Id && o.Kind is OrderKind.Recruit or OrderKind.March).Sum(o => o.Amount);
         double guard = Balance.DefensePower(troops, r.Forts, Balance.TroopQuality(V.Me) * Stand(r));
-        var foe = V.Links(r.Id).Select(l => V.Regions[l]).Where(x => V.Rival(x.Owner)?.Relation == Relation.War).GroupBy(x => x.Owner).Select(g => (g.Key, Troops: g.Sum(x => x.Troops ?? 0), Odds: Balance.WinChance(g.Sum(x => x.Troops ?? 0), guard))).OrderByDescending(x => x.Odds).FirstOrDefault();
+        var foe = V.Links(r.Id).Select(l => V.Regions[l]).Where(x => V.Rival(x.Owner)?.Relation == Relation.War).GroupBy(x => x.Owner).Select(g => (g.Key, Troops: g.Sum(x => x.Troops ?? 0), Odds: Balance.WinChance(g.Sum(x => x.Troops ?? 0) * Balance.KnownQuality(V.Rival(g.Key)!), guard))).OrderByDescending(x => x.Odds).FirstOrDefault();
         if (r.Rising >= 65) return (0, "May rise up any turn", Ui.Bad, V.Seat);
         if (foe.Odds >= .5) return (1 - foe.Odds, $"{troops} against {foe.Troops}", Ui.Bad, foe.Key);
         if (troops < 1) return (2, "No legions", Ui.Warn, V.Seat);

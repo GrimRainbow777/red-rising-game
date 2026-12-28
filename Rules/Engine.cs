@@ -370,7 +370,7 @@ public sealed class Engine
         if (r.Owner == a.Seat) { r.Troops += n; return; }
         var d = r.Owner >= 0 ? S.Houses[r.Owner] : null;
         // Peace may have been agreed while the column was on the road.
-        if (d != null && a.Relations[d.Seat] != Relation.War) { ReturnHome(a, columns); return; }
+        if (d != null && a.Relations[d.Seat] != Relation.War) { ReturnHome(a, columns); Tell(a, NewsKind.Info, $"{Legions(n)} turned back from {Place(r.Id)}. {NameOf(d)} holds it, and you are not at war with them.", r.Id); return; }
 
         double quality = Balance.TroopQuality(a);
         double ap = columns.Sum(o => o.Amount * (o.Kind == OrderKind.IronRain ? Balance.RainBonus : 1)) * quality * rng.Range(.85, 1.15);
@@ -378,20 +378,27 @@ public sealed class Engine
         int oldOwner = r.Owner;
         string defender = Lore.OwnerName(S, r.Owner), start = Place(columns.MaxBy(o => o.Amount)!.From);
         string how = rain ? $"An Iron Rain from {start} falls on {Place(r.Id)}: {NameOf(a)}" : $"Battle at {Place(r.Id)}: {NameOf(a)} attacks from {start} and";
-        void Report(bool won, string text) => Show(rain ? HappeningKind.IronRain : HappeningKind.Battle, NewsKind.War, text, r.Id, columns.MaxBy(o => o.Amount)!.From, a.Seat, oldOwner, won);
+        string met = Legions(r.Troops) + (r.Forts == 0 ? "" : r.Forts == 1 ? " and a fort" : $" and {r.Forts} forts"); int guard = r.Troops;
+        // Everyone hears who won. Only the two sides learn the numbers.
+        void Report(bool won, string text, int fell, int lost, string rest = "")
+        {
+            Show(rain ? HappeningKind.IronRain : HappeningKind.Battle, NewsKind.War, text, r.Id, columns.MaxBy(o => o.Amount)!.From, a.Seat, oldOwner, won);
+            Tell(a, won ? NewsKind.Good : NewsKind.Bad, $"You sent {Legions(n)} against {met}, and lost {fell}.", r.Id);
+            if (d != null) Tell(d, won ? NewsKind.Bad : NewsKind.Good, $"You had {met} against {Legions(n)}, and lost {lost}.{rest}", r.Id);
+        }
         if (a.Holder(Office.Praetor)?.Trait == Trait.Ruthless) r.Rising = Math.Min(100, r.Rising + 6);
         if (ap > dp)
         {
             int left = Math.Max(1, (int)Math.Round(n * (1 - .6 * dp / ap)));
-            int retreat = (int)(r.Troops * .3);
+            var refuge = d == null ? null : S.Links(r.Id).Select(i => S.Regions[i]).FirstOrDefault(x => x.Owner == d.Seat);
+            int retreat = refuge == null ? 0 : (int)(r.Troops * .3);
             r.Owner = a.Seat; r.Troops = left; r.Forts = Math.Max(0, r.Forts - 1); Array.Clear(r.Favor);
-            Report(true, $"{how} takes it from {defender}.");
+            Report(true, $"{how} takes it from {defender}.", n - left, guard - retreat, retreat == 0 ? "" : $" {retreat} escaped to {Place(refuge!.Id)}.");
             if (oldOwner == Region.Rebels) { r.Rising = 35; Honor(a, 4); a.Mood(Color.Red).AddFear(10); a.Mood(Color.Red).AddLoyalty(-6); }
             else if (d == null) { Shame(a, 5); a.Mood(Color.Gold).AddLoyalty(-3); r.Rising = Math.Min(100, r.Rising + 14); }
             else
             {
                 Honor(a, 5); Shame(d, 5); r.Rising = Math.Min(100, r.Rising + 16); r.Mines = Math.Max(0, r.Mines - 1); r.Markets = Math.Max(0, r.Markets - 1); FearBreaks(d, r.Id == Lore.Throne(S.Regions.Count) ? 22 : 13);
-                var refuge = S.Links(r.Id).Select(i => S.Regions[i]).FirstOrDefault(x => x.Owner == d.Seat);
                 if (refuge != null) refuge.Troops += retreat;
             }
         }
@@ -400,11 +407,12 @@ public sealed class Engine
             int back = (int)(n * .35);
             r.Troops = Math.Max(1, (int)Math.Round(r.Troops * (1 - .5 * ap / dp)));
             ReturnHome(a, columns, back);
-            Report(false, $"{how} is thrown back by {defender}.");
+            Report(false, $"{how} is thrown back by {defender}.", n - back, guard - r.Troops);
             Shame(a, 4); FearBreaks(a, 9); a.Mood(Color.Gray).AddLoyalty(-4);
             if (d != null) Honor(d, 4);
         }
     }
+    static string Legions(int n) => n == 1 ? "1 legion" : $"{n} legions";
     void ReturnHome(House a, List<Order> columns, int total = -1)
     {
         foreach (var o in columns)

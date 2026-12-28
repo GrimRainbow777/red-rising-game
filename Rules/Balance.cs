@@ -62,9 +62,19 @@ public static class Balance
         * (.7 + .3 * h.Mood(Color.Gold).Output) * (.7 + .3 * h.Mood(Color.Gray).Output)
         * (h.Holder(Office.Praetor)?.Trait == Trait.Ruthless ? 1.08 : 1)
         * (h.Id == HouseId.Bellona ? 1.08 : 1) * (h.Has("merit") ? 1.1 : 1) * (h.Worlds.Contains(World.Jupiter) ? 1.1 : 1);
+    /// <summary>The same for a rival, from what everybody knows: their Praetor, their House, their reforms and their worlds. The mood of their Colors stays secret.</summary>
+    public static double KnownQuality(RivalView r)
+    {
+        var praetor = r.Circle.FirstOrDefault(p => p.Office == Office.Praetor);
+        return (1 + .05 * ((praetor?.Command ?? 3) - 5)) * (praetor?.Trait == Trait.Ruthless ? 1.08 : 1) * (r.Id == HouseId.Bellona ? 1.08 : 1) * (r.Reforms.Contains("merit") ? 1.1 : 1) * (r.Worlds.Contains(World.Jupiter) ? 1.1 : 1);
+    }
+    /// <summary>How well the garrison of a province that belongs to somebody else fights, as far as the player can know.</summary>
+    public static double KnownDefense(PlayerView v, RegionView t) => v.Rival(t.Owner) is { } r ? KnownQuality(r) * LastStand(r.Regions) * HomeGround(r.Id) : 1;
     /// <summary>Extra strength a House has only on its own ground.</summary>
     public static double HomeGround(HouseId h) => h == HouseId.Raa ? 1.2 : 1;
 
+    /// <summary>Most legions that one order can raise.</summary>
+    public const int MostRecruits = 5;
     public const double RainBonus = 1.25;
     /// <summary>A House down to its last provinces fights for its life.</summary>
     public static double LastStand(int provinces) => provinces <= 1 ? 1.7 : provinces == 2 ? 1.4 : provinces == 3 ? 1.15 : 1;
@@ -82,15 +92,14 @@ public static class Balance
     }
     /// <summary>
     /// What the player's own staff would estimate, counting other columns already ordered to the same place.
-    /// Null when nobody knows the garrison.
+    /// Null when nobody knows the garrison. More is a number of legions that the defender might still add this turn.
     /// </summary>
-    public static double? Forecast(PlayerView v, Order o, IEnumerable<Order>? queued = null)
+    public static double? Forecast(PlayerView v, Order o, IEnumerable<Order>? queued = null, int more = 0)
     {
         static double Weight(Order x) => x.Amount * (x.Kind == OrderKind.IronRain ? RainBonus : 1);
         var t = v.Regions[o.Region];
         if (t.Troops is not int troops) return null;
-        double stand = v.Rival(t.Owner) is { } r ? LastStand(r.Regions) * HomeGround(r.Id) : 1;
-        return WinChance((Weight(o) + (queued ?? []).Where(q => (q.Kind is OrderKind.March or OrderKind.IronRain) && q.Region == o.Region).Sum(Weight)) * TroopQuality(v.Me), DefensePower(troops, t.Forts, stand));
+        return WinChance((Weight(o) + (queued ?? []).Where(q => (q.Kind is OrderKind.March or OrderKind.IronRain) && q.Region == o.Region).Sum(Weight)) * TroopQuality(v.Me), DefensePower(troops + more, t.Forts, KnownDefense(v, t)));
     }
 
     public static Income IncomeOf(House h, IEnumerable<(int Id, int Mines, int Markets, int Troops)> regions, double pace)
