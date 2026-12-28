@@ -150,7 +150,7 @@ public partial class SidePanel : GamePanel
         title.Add(new Chevron { Down = !folded }); if (folded) return;
 
         // Whatever went wrong last turn stands here, so that nobody has to look for the reason.
-        var bad = V.Happenings.Where(x => x.Kind is not (HappeningKind.Betrayal or HappeningKind.Truce) && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(x => x.Text)
+        var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(x => x.Text)
             .Concat(V.Me.News.Where(n => n.Kind == NewsKind.Bad && n.Turn == V.Turn - 1).Select(n => n.Region < 0 || n.Text.Contains(Hud.Place(n.Region)) ? n.Text : $"{Lore.Regions[n.Region].Name}: {n.Text}")).Distinct().ToList();
         if (bad.Count > 0 && !V.Over)
         {

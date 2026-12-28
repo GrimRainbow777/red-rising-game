@@ -1,6 +1,6 @@
-# Red Rising: Mars
+# Red Rising: Sovereign
 
-The first playable version of the game: one planet, twelve provinces, two to four Houses.
+A turn-based game of politics and war for two to six Houses, on four maps: Mars, Mars and Luna, the Core, and the Solar System.
 A private fan project set in the world of Red Rising, books 1 to 3 only. No characters from the books appear.
 
 ## Play it
@@ -42,6 +42,5 @@ interface which sends views and orders over a network. The rules and screens can
 
 ## Not in this version
 
-Luna and the Summit, online play, the other Colors, the Institute, the Rim, sound, and finished art.
-The House emblems are simple placeholders.
+Online play, the other Colors, the Institute, and sound.
 Fonts are Cinzel and Barlow, both under the SIL Open Font License (see `assets/fonts`).

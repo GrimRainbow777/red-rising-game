@@ -100,7 +100,7 @@ public sealed class RivalsWindow : GameWindow
     void War(Container c, RivalView r)
     {
         var declare = new Order(OrderKind.DeclareWar) { House = r.Seat };
-        if (r.Relation == Relation.War) c.Add(Game.Order("parley", "Offer truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Math.Max(4, V.Turns / 5)} turns. If they refuse, the war goes on and nothing else is lost."));
+        if (r.Relation == Relation.War) c.Add(Game.Order("parley", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Math.Max(4, V.Turns / 5)} turns. If they refuse, the war goes on and nothing else is lost."));
         else c.Add(Game.Order("war", "Declare war", r.HasCause ? "You have a just cause" : $"Standing −{Odds.Shame(V.Me.Id, 8):0}, Golds −4", declare, r.HasCause ? "Nobody will blame you, so you lose no standing and no loyalty with your Golds." : "You have no just cause. The Society will think less of you, and so will your Golds. If they declare war on you in the same turn, nobody is blamed.", Ui.Bad));
     }
 

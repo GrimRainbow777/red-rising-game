@@ -360,6 +360,12 @@ Check("An unpaid army goes home instead of staying for free", () =>
 {
     var e = Set(MapSize.Mars, [0], [10], 100); e.S.Houses[0].Credits = 0; e.Resolve(First(e)); return e.S.Houses[0].Credits == 0 && e.S.Regions[0].Troops is > 70 and < 95;
 });
+Check("After a failed attack the news says what it cost", () =>
+{
+    var e = Set(MapSize.Mars, [0], [10], 3); var h = e.S.Houses[0]; foreach (var m in h.Moods) m.Fear = 50; e.S.Regions[1].Troops = 40; double before = h.Standing;
+    e.Resolve(First(e, new Order(OrderKind.March) { From = 0, Region = 1, Amount = 3 }));
+    return h.Standing < before && h.News.Any(n => n.Kind == NewsKind.Bad && n.Text.Contains("cost you 4 standing, and every Color fears you 9 less"));
+});
 Check("When a House falls, the survivors are no longer at war with it", () =>
 {
     var e = Set(MapSize.Luna, [0], [10], houses: 3); War(e, 0, 1); War(e, 1, 2); e.S.Regions[10].Owner = Region.Minor; e.Resolve(First(e));

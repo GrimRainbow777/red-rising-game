@@ -572,13 +572,13 @@ public sealed class Engine
         }
         else if (p.Office == Office.Spymaster)
         {
-            double lost = Math.Round(h.Influence * .5); h.Influence -= lost; if (lost > 0) cost = $" It costs you {lost:0} influence.";
-            if (rival != null) { rival.Influence += lost; foreach (var r in Held(h)) rival.Watched[r.Id] = S.Turn + 8; cost += $" {NameOf(rival)} will see into your provinces for 8 turns."; }
+            double lost = Math.Round(h.Influence * .5); h.Influence -= lost; if (lost > 0) cost = $"That costs you {lost:0} influence. ";
+            if (rival != null) { rival.Influence += lost; foreach (var r in Held(h)) rival.Watched[r.Id] = S.Turn + 8; cost += $"{NameOf(rival)} will see into your provinces for 8 turns. "; }
             text = $"{p.Name}, Spymaster of {NameOf(h)}, sells every secret of the House" + (rival != null ? $" to {NameOf(rival)}." : ".");
         }
-        else { Shame(h, 14); h.Mood(Color.Gold).AddLoyalty(-10); text = $"{p.Name}, Heir of {NameOf(h)}, denounces the House in public."; }
+        else { Shame(h, 14); h.Mood(Color.Gold).AddLoyalty(-10); cost = "Your Golds lose 10 loyalty. "; text = $"{p.Name}, Heir of {NameOf(h)}, denounces the House in public."; }
         Show(HappeningKind.Betrayal, NewsKind.Politics, text, attacker: p.Office == Office.Heir || rival == null ? -1 : rival.Seat, defender: h.Seat);
-        h.News[^1] = new(S.Turn, NewsKind.Bad, $"{text}{cost} The loyalty of {p.Name.Split(' ')[0]} had fallen to {p.Loyalty:0}.");
+        Tell(h, NewsKind.Bad, $"{cost}The loyalty of {p.Name.Split(' ')[0]} had fallen to {p.Loyalty:0}.");
         FearBreaks(h, 8); Replace(h, p);
     }
 

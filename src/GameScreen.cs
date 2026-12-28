@@ -198,7 +198,7 @@ public partial class GameScreen : Control
     public string NameOf(Order o) => o.Kind switch
     {
         OrderKind.Recruit => "Raise legions", OrderKind.March => V.IsMine(o.Region) ? "Move legions" : "Attack", OrderKind.IronRain => "Iron Rain", OrderKind.Suborn => "Bribe", OrderKind.Duel => "Challenge", OrderKind.DeclareWar => "Declare war",
-        OrderKind.OfferTruce => "Offer truce", OrderKind.PressClaim => "Claim", OrderKind.SetQuota => "Mine quota", OrderKind.Answer => "Your answer", _ => o.Kind.ToString(),
+        OrderKind.OfferTruce => "Offer a truce", OrderKind.PressClaim => "Claim", OrderKind.SetQuota => "Mine quota", OrderKind.Answer => "Your answer", _ => o.Kind.ToString(),
     };
     public string IconOf(Order o) => o.Kind switch
     {

@@ -178,8 +178,8 @@ public partial class SidePanel
         var r = Here; var now = IncomeOf(V.Mine); Income With(RegionView changed) => IncomeOf(V.Mine.Select(x => x.Id == region ? changed : x));
         void Works(Works w, string icon, string name, int have, string effect, string tip) => Act(icon, $"{name}  {have} of {Balance.MaxWorks}", effect, new Order(OrderKind.Build) { Region = region, Works = w }, tip);
         double quality = Balance.TroopQuality(V.Me) * Stand(r); int t = r.Troops ?? 0; double Guard(int forts) => Balance.DefensePower(t, forts, quality) / Balance.TroopQuality(V.Me);
-        Works(Rules.Works.Mines, "mine", "Mines", r.Mines, $"+{With(r with { Mines = r.Mines + 1 }).Helium - now.Helium:0.#} helium-3 a turn", "One more mine, which starts to dig this turn.");
-        Works(Rules.Works.Markets, "market", "Markets", r.Markets, $"+{With(r with { Markets = r.Markets + 1 }).Credits - now.Credits:0.#} credits a turn", "One more market, which starts to earn this turn.");
+        Works(Rules.Works.Mines, "mine", "Mines", r.Mines, $"+{With(r with { Mines = r.Mines + 1 }).Helium - now.Helium:0.#} helium-3 each turn", "One more mine, which starts to dig this turn.");
+        Works(Rules.Works.Markets, "market", "Markets", r.Markets, $"+{With(r with { Markets = r.Markets + 1 }).Credits - now.Credits:0.#} credits each turn", "One more market, which starts to earn this turn.");
         Works(Rules.Works.Forts, "fort", "Forts", r.Forts, $"Defense {Guard(r.Forts + 1):0.#}, up from {Guard(r.Forts):0.#}", "Defense says how many of your legions in the open the garrison is worth. A new fort stands before this turn's battles.");
     }
 
@@ -213,9 +213,9 @@ public partial class SidePanel
         else
         {
             var r = V.Rival(Here.Owner)!; string name = Game.HouseName(r.Seat); body.Add(Kit.Heading(name, "rivals"));
-            if (r.Relation == Relation.War) Act("parley", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, "If they accept, neither of you can attack the other for several turns."); else War(r);
+            if (r.Relation == Relation.War) Act("parley", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Math.Max(4, V.Turns / 5)} turns. If they refuse, the war goes on and nothing else is lost."); else War(r);
             Person? mine = V.Me.Holder(Office.Heir), theirs = r.Circle.FirstOrDefault(p => p.Office == Office.Heir);
-            Act("duel", "Challenge to a duel", $"Blade {mine?.Blade} against {theirs?.Blade}", new Order(OrderKind.Duel) { House = r.Seat }, $"{mine?.Name}, Blade {mine?.Blade}, against {theirs?.Name}, Blade {theirs?.Blade}. They answer next turn.\nThe winner gains standing and influence, and the loser may die. A House that refuses loses standing and gives you a just cause for war.");
+            Act("duel", "Challenge to a duel", mine == null || theirs == null ? "" : $"{Odds.Duel(V.Me.Id, mine, r.Id, theirs) * 100:0}% to win: standing +9 or −{Odds.Shame(V.Me.Id, 8):0}", new Order(OrderKind.Duel) { House = r.Seat }, $"{mine?.Name}, Blade {mine?.Blade}, against {theirs?.Name}, Blade {theirs?.Blade}. They answer next turn.\nThe winner gains standing and influence, and the loser may die. A House that refuses loses standing and gives you a just cause for war.");
             body.Add(Kit.Button($"More about {name}", () => Game.Open(new RivalsWindow()), look: Look.Ghost));
         }
         if (kind != Kind.Rebels || Here.Troops == null) { body.Add(Kit.Heading("Spy", "informants")); Informants(); }
