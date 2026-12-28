@@ -15,7 +15,6 @@ uniform float reveal = 1.0;      // fades the political map in
 uniform float cloud_amount = 0.0;
 uniform float cloud_shift = 0.0;
 uniform float relief = 1.0;
-uniform float gloss = 1.0;
 uniform vec3 air : source_color = vec3(0.4, 0.6, 1.0);
 uniform float air_amount = 1.0;
 uniform vec3 lamp : source_color = vec3(1.0, 0.72, 0.38);
@@ -114,7 +113,7 @@ void fragment() {
 
 	// ---- sea and sky
 	vec3 h = normalize(sun + look);
-	float water = (1.0 - land) * gloss * detail;
+	float water = (1.0 - land) * detail;
 	float spark = max(dot(n, h), 0.001);   // never 0, which some drivers turn into black specks
 	float glint = (pow(spark, 120.0) * 0.75 + pow(spark, 16.0) * 0.17) * mix(0.05, 1.0, smoothstep(0.1, 0.9, bend));   // no hot spot on the flat map
 	float grazing = 1.0 - max(dot(up, look), 0.0);

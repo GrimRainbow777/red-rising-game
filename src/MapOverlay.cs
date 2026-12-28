@@ -74,7 +74,7 @@ public partial class MapStage
     sealed class Mark { public int Region; public Vector2 Spot, At; public float Vis, Half, Top, Low; public bool Fixed; }
 
     Layer roads = null!, arrows = null!, tokens = null!; Layer[] layers = []; readonly List<Mark> marks = [], markPool = []; readonly List<(Rect2 Area, Hot What)> zones = [];
-    float ink; bool dirty = true; int drawn; ulong lastView;
+    float ink; bool dirty = true; ulong lastView;
     readonly Vector2[] way = new Vector2[40]; readonly float[] fade = new float[40];
 
     void MakeLayers()
@@ -97,7 +97,7 @@ public partial class MapStage
         if (view != lastView || popping) dirty = true; lastView = view;
         // The planets of the Solar System always move a little.
         if (!dirty && !(solarView && ink > 0)) return;
-        dirty = false; drawn++; if (inWorld) { PlaceMarks(); PlaceChips(); } else { marks.Clear(); chips.Clear(); if (solarView) PlaceNames(); }
+        dirty = false; if (inWorld) { PlaceMarks(); PlaceChips(); } else { marks.Clear(); chips.Clear(); if (solarView) PlaceNames(); }
         // The layers work in canvas coordinates.
         foreach (var l in layers) { l.Position = -Origin; l.Modulate = new(1, 1, 1, ink); l.Visible = ink > 0; if (l.Visible) l.QueueRedraw(); }
         if (ink <= 0) zones.Clear();

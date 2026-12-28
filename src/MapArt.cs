@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>How one planet or moon is drawn.</summary>
 /// <param name="Haze">Strength of the air over the disc. Halo is the glow around it.</param>
 /// <param name="FlatLon">Longitude in the middle of the flat map, chosen so that no province is cut in two.</param>
-public sealed record BodyLook(string Art, Color Air, float Haze, float Halo, float Clouds = 0, float Relief = 1, float Gas = 0, float Roll = 0, float FlatLon = 0, float Gloss = 1);
+public sealed record BodyLook(string Art, Color Air, float Haze, float Halo, float Clouds = 0, float Relief = 1, float Gas = 0, float Roll = 0, float FlatLon = 0);
 
 /// <summary>Pictures for the map. They load in the background, and everything here can cope with a picture that is not there yet, or not there at all.</summary>
 public static class MapArt

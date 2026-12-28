@@ -20,8 +20,6 @@ public partial class MapSolar : Node3D
     {
         public World? World; public string Name = ""; public MapBody Body = null!; public float Orbit, Angle, Tall, Broad, Size, Sway, Spin, MinPx; public ShaderMaterial? Line; public Planet? Around;
         public Vector3 Centre; public float Radius, Hover, Px; public Vector2 Screen; public double Lon; public float Lat = .32f; public bool InMatch = true;
-        /// <summary>Set during a flight: where the globe is being turned to.</summary>
-        public float Hold;
     }
     public readonly List<Planet> Planets = []; readonly Dictionary<World, Planet> byWorld = [];
     readonly ShaderMaterial star = MapArt.Material("sun"), corona = MapArt.Material("corona", -2), rock = MapArt.Material("rock"); readonly MeshInstance3D sun, glow; readonly MultiMeshInstance3D belt; float time;
