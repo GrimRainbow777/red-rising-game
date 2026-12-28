@@ -294,9 +294,12 @@ Check("The event stream covers every kind, holds one turn only and survives savi
         {
             kinds.AddOrUpdate(x.Kind, 1, (_, n) => n + 1); int turn = e.S.Over ? e.S.Turn : e.S.Turn - 1;
             if (x.Turn != turn || x.Region < -1 || x.Region >= e.S.Regions.Count || x.From < -1 || x.Attacker < -2 || x.Attacker >= 4 || x.Defender < -2 || x.Defender >= 4 || x.Text == "") throw new Exception(x.ToString());
-            if (x.Kind is HappeningKind.Battle or HappeningKind.IronRain && (x.From < 0 || x.Attacker < 0 || !x.Text.Contains(Lore.Regions[x.From].Name))) throw new Exception(x.ToString());
+            if (x.Kind is HappeningKind.Battle or HappeningKind.IronRain && (x.From < 0 || x.Attacker < 0 || !x.Text.Contains(Lore.Named(x.From)))) throw new Exception(x.ToString());
         }
         if (e.S.Turn == 20 && !Save.Read(Save.Write(e.S)).Happenings.SequenceEqual(e.S.Happenings)) throw new Exception("not saved");
+        // The history of the match: one entry for every turn, with the provinces as they are now in the last one.
+        var past = e.S.History; if (past.Count != e.S.Turn + (e.S.Over ? 1 : 0) || past[^1].Held[1] != e.S.Regions.Count(r => r.Owner == 1) || past[^1].Held[^1] != e.S.Regions.Count(r => r.Owner == Region.Rebels)) throw new Exception("history");
+        if (e.S.Turn == 20 && Save.Read(Save.Write(e.S)).History.Count != past.Count) throw new Exception("history not saved");
     }));
     return Enum.GetValues<HappeningKind>().All(k => kinds.ContainsKey(k)) ? true : throw new Exception("never seen: " + string.Join(", ", Enum.GetValues<HappeningKind>().Where(k => !kinds.ContainsKey(k))));
 });
