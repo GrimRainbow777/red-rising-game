@@ -20,10 +20,12 @@ void vertex() {
 	if (UV2.y > .5) {
 		w = sin(TIME * 1.6 + s - UV.y * 5. + UV.x * 1.5) * .6 + sin(TIME * 2.7 + s * 2. - UV.y * 9.) * .3;
 		VERTEX.z += w * free * free * .35 * wind;
+		NORMAL = normalize(vec3(.05, (cos(TIME * 1.6 + s - UV.y * 5. + UV.x * 1.5) * 3. + cos(TIME * 2.7 + s * 2. - UV.y * 9.) * 2.7) * free * .09 * wind, 1.));
 	} else {
 		w = sin(TIME * 5. + s - UV.x * 9. + UV.y * 1.2);
 		VERTEX.z += w * free * .38 * wind;
 		VERTEX.y -= free * free * .25;
+		NORMAL = normalize(vec3(cos(TIME * 5. + s - UV.x * 9. + UV.y * 1.2) * free * .75 * wind, 0., 1.));
 	}
 	fold = w * free;
 }
@@ -45,8 +47,6 @@ void fragment() {
 	ALBEDO = mix(owner_color * (.9 + .25 * fold), mark_color, k) * (1. - .12 * abs(fold));
 	ROUGHNESS = mix(.85, .5, k);
 	METALLIC = k * .25;
-	vec3 n = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
-	NORMAL = dot(n, VIEW) < 0. ? -n : n;
 	BACKLIGHT = owner_color * .35;
 	EMISSION = ALBEDO * .10 * night;
 }

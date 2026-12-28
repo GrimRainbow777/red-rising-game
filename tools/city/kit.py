@@ -476,7 +476,7 @@ class Model:
     def flag(self, w, h, x, y, z, turn=0.0, drop=True):
         """Cloth with the emblem. It hangs down from z (drop), or flies from a pole at x. Moves in the shader:
         COLOR.b is how far a point may swing. Its own material shows both sides."""
-        nx, ny = (2, 6) if drop else (7, 3)
+        nx, ny = ((2, 8) if drop else (10, 3)) if not self.far else (1, 3)
         old = (self.mat, self.layer, self.glow)
         with self.at(x, y, z, turn):
             for i in range(nx):
@@ -573,7 +573,7 @@ class Model:
                         if hit[0] is not None:
                             lost += 1 - (hit[3] / self.ao) ** .6
                     a = max(.12, 1 - lost / len(rays) * 1.15)
-                U[k], V[k] = uvs[i], (layer, extra)
+                U[k], V[k] = uvs[i], (layer, 1 - extra)          # the export turns v around, also here
                 g = glow
                 if mat == "flag":
                     a, g = 1.0, (1 - uvs[i][1]) if extra else uvs[i][0]

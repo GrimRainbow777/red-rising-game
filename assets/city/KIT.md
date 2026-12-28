@@ -51,7 +51,7 @@ Size is width (x), height (y) and depth (z) in meters.
 | spire_b | 52 x 196.5 x 38 | 976 | 309 | wall, glow | yes |
 | spire_c | 48.1 x 155.6 x 48.1 | 5058 | 779 | wall, glow | yes |
 | spire_d | 33.2 x 184 x 33.2 | 610 | 394 | wall, glow | yes |
-| palace_a | 93.6 x 49.5 x 57.8 | 4968 | 791 | wall, flag, glow | yes |
+| palace_a | 93.6 x 49.5 x 57.8 | 4984 | 755 | wall, flag, glow | yes |
 | palace_b | 72 x 40 x 76 | 5528 | 1959 | wall, glass, glow | yes |
 | villa_a | 28 x 14 x 24.8 | 586 | 270 | wall, glass, glow | yes |
 | villa_b | 30 x 11.2 x 26.7 | 200 | 141 | wall, glass, glow | yes |
@@ -60,7 +60,7 @@ Size is width (x), height (y) and depth (z) in meters.
 | colonnade | 25 x 10.8 x 7.6 | 1762 | 168 | wall | yes |
 | statue | 16 x 21.2 x 15.6 | 672 |  | wall, glow | yes |
 | garden_terrace | 48.8 x 15.4 x 45.8 | 1766 | 752 | wall, glass, glow | yes |
-| citadel | 300 x 329.5 x 300 | 19864 | 3521 | wall, flag, glow | yes |
+| citadel | 300 x 329.5 x 300 | 19928 | 3377 | wall, flag, glow | yes |
 
 ### midtown
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
@@ -114,11 +114,11 @@ Size is width (x), height (y) and depth (z) in meters.
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |
 | fort_wall | 24.6 x 18.6 x 21.8 | 238 | 190 | wall, glow | yes |
-| fort_gate | 56 x 32 x 34 | 550 | 282 | wall, flag, glow | yes |
+| fort_gate | 56 x 32 x 34 | 566 | 246 | wall, flag, glow | yes |
 | fort_tower | 18 x 41.4 x 18 | 480 | 253 | wall | yes |
-| barracks | 42 x 21.4 x 36 | 458 | 298 | wall, flag, glow | yes |
+| barracks | 42 x 21.4 x 36 | 476 | 262 | wall, flag, glow | yes |
 | shield_generator | 48 x 31.4 x 46.8 | 976 | 505 | wall, glow | yes |
-| parade_ground | 62.1 x 11.6 x 48.1 | 770 |  | wall, flag, glow | yes |
+| parade_ground | 62.1 x 11.6 x 48.1 | 950 |  | wall, flag, glow | yes |
 | gun_tower | 22 x 25.8 x 30.3 | 458 | 279 | wall | yes |
 
 ### worlds
@@ -176,7 +176,7 @@ Size is width (x), height (y) and depth (z) in meters.
 ### banners
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |
-| banner_small | 1.6 x 3.7 x 0.7 | 48 |  | wall, flag | yes |
-| banner_long | 6.8 x 24.2 x 0.2 | 36 |  | wall, flag | yes |
-| flag_pole | 5.1 x 12.6 x 1 | 106 |  | wall, flag | yes |
-| standard | 1.2 x 5.7 x 0.4 | 72 |  | wall, flag | yes |
+| banner_small | 1.6 x 3.7 x 0.7 | 56 |  | wall, flag | yes |
+| banner_long | 6.8 x 24.2 x 0.2 | 44 |  | wall, flag | yes |
+| flag_pole | 5.1 x 12.6 x 1 | 124 |  | wall, flag | yes |
+| standard | 1.2 x 5.7 x 0.4 | 80 |  | wall, flag | yes |

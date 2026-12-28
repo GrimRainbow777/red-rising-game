@@ -102,7 +102,7 @@ void fragment() {
 	vec3 light = vec3(0.);
 	if (cells.x > 0. && d.a > .02) {
 		vec2 g = UV * cells;
-		vec2 cell = floor(g), f = g - cell;
+		vec2 cell = floor(g), f = vec2(g.x - cell.x, 1. - g.y + cell.y);     // f.y counts from the floor up
 		float h = hash3(vec3(cell, layer + seed * 177.)), h2 = hash3(vec3(cell.yx + 7., seed * 91. + 3.));
 		float far = smoothstep(.35, 1.2, max(fwidth(g.x), fwidth(g.y)));
 		float share = shop ? .9 : lit * (.6 + .8 * seed);
