@@ -30,7 +30,8 @@ public partial class SidePanel : GamePanel
         AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); MouseFilter = MouseFilterEnum.Ignore;
         frame = this.Add(new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkBegin }); frame.AddThemeStyleboxOverride("panel", Kit.Glass());
         var col = frame.Add(Kit.Col(10)); col.Add(top); col.Add(scroll).Add(body).Grow();
-        top.MinimumSizeChanged += Fit; body.MinimumSizeChanged += Fit; Resized += Fit;
+        // A full list holds the panel open when the window shrinks, so its own size does not tell. The screen does.
+        top.MinimumSizeChanged += Fit; body.MinimumSizeChanged += Fit; Resized += Fit; Game.Resized += () => Callable.From(Fit).CallDeferred();
     }
     /// <summary>The panel grows with its content until the space between the bars is used up. Only then the lower part scrolls.</summary>
     void Fit()
