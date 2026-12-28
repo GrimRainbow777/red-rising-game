@@ -32,18 +32,21 @@ public static class EndDialog
     /// <summary>Headline and text. When several people share the screen nobody is "you".</summary>
     static (string Title, string Text) Words(PlayerView v, string winner, bool won, bool shared)
     {
-        bool mars = v.Map == MapSize.Mars; string fallen = v.Me.Alive || shared ? "" : " Your own House did not live to see it.";
+        bool mars = v.Map == MapSize.Mars; string fallen = v.Me.Alive || shared && v.Rivals.Any(r => r.Human && r.Alive) ? "" : shared ? " No House of this table lived to see it." : $" Your own House fell in turn {Fell(v, v.Seat)} and did not live to see it.";
         return v.Outcome switch
         {
             Outcome.Claim when won && !shared => ("The seat is yours", mars ? "Your fleets reach Luna with all of Mars behind them. The marble halls are very quiet. Nobody is left who would ask you to wait." : "You held the Citadel against everyone who came for it. The Society has a new Sovereign, and this morning every world is learning your name."),
-            Outcome.Claim => ($"{winner} takes the seat", "They said it aloud, and then they held on until it was true. The Society has a new Sovereign." + (shared ? "" : fallen != "" ? fallen : " You will be expected to kneel, and to look as if you meant it.")),
+            Outcome.Claim => ($"{winner} takes the seat", "They said it aloud, and then they held on until it was true. The Society has a new Sovereign." + (fallen != "" ? fallen : shared ? "" : " You will be expected to kneel, and to look as if you meant it.")),
             Outcome.Conquest when won && !shared => ("No one is left to object", "The last rival banner has come down. What remains is a very long table, set for one, and an open road to the Sovereign's seat."),
             Outcome.Conquest => ($"{winner} stands alone", "Every other banner has come down. The history of these years will be short, and they will write it." + fallen),
             Outcome.Standing when won && !shared => ("First among the Houses", "The Summit would wait no longer. It weighed land, names and loyalty, and it chose you. Smile. They will all want to be thanked."),
-            Outcome.Standing => ($"The Summit names {winner}", "It would wait no longer. It weighed land, names and loyalty, and made its choice." + (shared ? "" : fallen != "" ? fallen : " The others may applaud. It is noted who does it slowly.")),
+            Outcome.Standing => ($"The Summit names {winner}", "It would wait no longer. It weighed land, names and loyalty, and made its choice." + (fallen != "" ? fallen : shared ? "" : " The others may applaud. It is noted who does it slowly.")),
             _ => ("The chains are broken", (mars ? "Mars belongs to the people who dug it." : "World after world belongs to the people who built it.") + " There will be no Sovereign this year. Down in the tunnels they are singing the forbidden song, and nobody is left to forbid it."),
         };
     }
+
+    /// <summary>The turn in which a House lost its last province.</summary>
+    static int Fell(PlayerView v, int seat) => v.History.LastOrDefault(c => c.Held[seat] > 0) is { } last ? last.Turn + 1 : v.Turn;
 
     static void Table(VBoxContainer c, GameScreen g)
     {
@@ -54,10 +57,10 @@ public static class EndDialog
         var head = c.Add(Kit.Pad(12, 0, 14, 2)).Add(Kit.Row(0)); head.Add(Kit.Label("House", 15, Ui.Dim, Ui.Cond)).Grow(); foreach (var h in new[] { "Provinces", "Standing", "Score" }) Number(head, h, 15, Ui.Dim, Ui.Cond);
         foreach (var r in rows)
         {
-            bool first = r.Seat == v.Winner; var box = c.Add(new RichBox()); box.TooltipText = $"House {Lore.Of(r.Id).Name}\n{Lore.Of(r.Id).Words}." + (r.Worlds > 0 ? $"\nHeld {(r.Worlds == 1 ? "a whole world" : r.Worlds + " whole worlds")} at the end." : "") + "\nThe score counts provinces, whole worlds, the seat, standing, loyal Colors and reforms.";
+            bool first = r.Seat == v.Winner; var box = c.Add(new RichBox()); box.TooltipText = $"House {Lore.Of(r.Id).Name}\n{Lore.Of(r.Id).Words}." + (r.Alive ? "" : $"\nFell in turn {Fell(v, r.Seat)}.") + (r.Worlds > 0 ? $"\nHeld {(r.Worlds == 1 ? "a whole world" : r.Worlds + " whole worlds")} at the end." : "") + "\nThe score counts provinces, whole worlds, the seat, standing, loyal Colors and reforms.";
             var card = box.Add(new PanelContainer().Quiet()); var s = Ui.Box(first ? new Color(Ui.Of(r.Id), .15f) : Colors.Transparent, 6, null, 0, 5); s.ContentMarginLeft = 12; s.ContentMarginRight = 14; card.AddThemeStyleboxOverride("panel", s);
             var row = card.Add(Kit.Row(0).Quiet()); row.Add(Kit.Badge(r.Id, 32)); row.Add(new Control().Quiet()).Min(12); var name = row.Add(Kit.Row(8).Quiet()).Grow(); name.Add(Kit.Label("House " + Lore.Of(r.Id).Name, 18, r.Alive ? Ui.Text : Ui.Dim, Ui.Semi)).Quiet();
-            string note = !r.Alive ? "fallen" : shared && r.Human ? "at this table" : r.Seat == v.Seat && !shared ? "you" : ""; if (note != "") name.Add(Kit.Label(note, 16, Ui.Dim)).Quiet();
+            string note = shared && r.Human ? "at this table" : !r.Alive ? "fallen" : r.Seat == v.Seat && !shared ? "you" : ""; if (note != "") name.Add(Kit.Label(note, 16, Ui.Dim)).Quiet();
             Number(row, r.Alive ? $"{r.Provinces}" : "-", 18, r.Alive ? Ui.Text : Ui.Dim, Ui.CondSemi).Quiet(); Number(row, r.Alive ? $"{r.Standing:0}" : "-", 18, r.Alive ? Ui.Text : Ui.Dim, Ui.CondSemi).Quiet(); Number(row, $"{r.Score:0}", 22, r.Alive ? Ui.Text : Ui.Dim, Ui.CondBold).Quiet();
         }
         if (v.Winner >= 0 && rows[0].Score < rows.Max(r => r.Score)) c.Add(Kit.Pad(12, 4, 0, 0)).Add(Kit.Label("The seat was won. Scores were not asked for.", 15, Ui.Dim, wrap: true));

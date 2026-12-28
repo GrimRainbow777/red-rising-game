@@ -31,6 +31,8 @@ public sealed class LocalMatch(Engine engine) : IMatch
 
     public IReadOnlyList<int> HumanSeats => engine.S.Houses.Where(h => h.Human && (h.Alive || engine.S.Over)).Select(h => h.Seat).ToList();
     public PlayerView View(int seat) => engine.View(seat);
+    /// <summary>True while friends at this screen have handed in orders that wait for the others.</summary>
+    public bool HandedIn => waiting.Count > 0;
 
     public bool Submit(int seat, IReadOnlyList<Order> orders)
     {

@@ -13,7 +13,7 @@ namespace RedRising;
 /// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N (the computer plays N turns for every person, handovers included)
 /// time COMMAND.. (how long a command and the frame after it take) | cost (what part of the work each part of the picture is) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
 /// repeat N COMMAND.. | tour (opens every window once)
-/// size W H | click X Y | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
+/// follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
 /// </summary>
 public partial class Dev : Node
 {
@@ -23,11 +23,12 @@ public partial class Dev : Node
     public override async void _Ready()
     {
         await Frames(1);
-        foreach (var line in System.IO.File.ReadAllLines(File))
-        {
-            var a = line.Split(' ', StringSplitOptions.RemoveEmptyEntries); if (a.Length == 0 || a[0][0] == '#') continue; GD.Print("> ", line);
-            try { await Do(a); } catch (Exception e) { GD.PushError(e.ToString()); }
-        }
+        foreach (var line in System.IO.File.ReadAllLines(File)) await Run(line);
+    }
+    async Task Run(string line)
+    {
+        var a = line.Split(' ', StringSplitOptions.RemoveEmptyEntries); if (a.Length == 0 || a[0][0] == '#') return; GD.Print("> ", line);
+        try { await Do(a); } catch (Exception e) { GD.PushError(e.ToString()); }
     }
     static List<IReadOnlyList<Order>> All(RedRising.Rules.Engine e) => e.S.Houses.Select(h => (IReadOnlyList<Order>)(h.Alive ? Ai.Decide(e.View(h.Seat), e.S.Config.Seed) : [])).ToList();
     /// <summary>Happenings that end in the state on the screen, so that whoever owns a province now took it from somebody in this story.</summary>
@@ -141,8 +142,14 @@ public partial class Dev : Node
             case "size": GetWindow().Size = new(int.Parse(a[1]), int.Parse(a[2])); await Frames(4); break;
             case "move": Input.WarpMouse(new(float.Parse(a[1]), float.Parse(a[2]))); Input.ParseInputEvent(new InputEventMouseMotion { Position = new(float.Parse(a[1]), float.Parse(a[2])), GlobalPosition = new(float.Parse(a[1]), float.Parse(a[2])) }); break;
             case "click": foreach (bool down in new[] { true, false }) { var p = new Vector2(float.Parse(a[1]), float.Parse(a[2])); Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = down }); await Frames(2); } break;
+            case "press":
+            {
+                string text = string.Join(' ', a.Skip(1)); if (Main.FindChildren("*", "", true, false).OfType<Button>().LastOrDefault(b => b.IsVisibleInTree() && (b.Text == text || b.TooltipText.Split('\n')[0] == text)) is not { } b) { GD.PushError("no button " + text); break; }
+                var at = b.GetGlobalTransformWithCanvas() * (b.Size / 2) * GetViewport().GetFinalTransform().Scale; await Do(["click", $"{at.X}", $"{at.Y}"]); break;
+            }
             case "key": Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = true }); await Frames(2); break;
             case "type": foreach (char c in string.Join(' ', a.Skip(1))) { Input.ParseInputEvent(new InputEventKey { Unicode = c, Pressed = true }); await Frames(1); } break;
+            case "follow": for (int done = 0; ; await Frames(1)) if (System.IO.File.Exists(a[1])) foreach (var line in System.IO.File.ReadAllLines(a[1]).Skip(done)) { done++; await Run(line); }
             case "wait": await Frames(int.Parse(a[1])); break;
             case "pick": GD.Print(G!.Map.PickTest()); break;
             case "settle": { int n = 0; do { await Frames(3); n += 3; } while (G is { } g && g.Map.Visible && (g.Map.Flying || !g.Map.Ready4Test) && n < 400); await Frames(20); break; }

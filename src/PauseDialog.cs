@@ -39,7 +39,7 @@ public static class PauseDialog
         void Check()
         {
             string n = name.Text.Trim(); bool taken = n != "" && LocalMatch.Exists(n), own = n.Equals(LocalMatch.AutoSave, StringComparison.OrdinalIgnoreCase); save.Disabled = n == "" || own; save.Text = taken ? "Replace" : "Save"; save.TooltipText = n == "" ? "!A save needs a name." : "";
-            note.Text = own ? "The game keeps this name for itself." : taken ? "There is a save with this name. It will be replaced." : g.Orders.Count > 0 && !v.Over ? "The orders you have planned this turn are not part of the save." : "You will find it in the main menu.";
+            note.Text = own ? "The game keeps this name for itself." : taken ? "There is a save with this name. It will be replaced." : g.Match.HandedIn ? "The save holds the start of this turn. Orders given since are not part of it, also those of your friends." : g.Orders.Count > 0 && !v.Over ? "The orders you have planned this turn are not part of the save." : "You will find it in the main menu.";
         }
         void Write()
         {
@@ -52,8 +52,8 @@ public static class PauseDialog
     /// <summary>Asks once more when leaving now would lose something.</summary>
     static void Leave(GameScreen g, string question, string answer, Action go)
     {
-        var v = g.V; bool unsaved = v.Turn == 1 && kept != (g.Match, 1); int orders = g.Orders.Count; if (v.Over || !unsaved && orders == 0) { go(); return; }
-        var c = Page(g, question, unsaved ? "This is the first turn, and the match has not been saved yet. If you go now, it is gone." : $"The match is saved as it stood at the start of turn {v.Turn}. " + (orders == 1 ? "The order you have given since will be lost." : $"The {orders} orders you have given since will be lost."));
+        var v = g.V; bool unsaved = v.Turn == 1 && kept != (g.Match, 1); int orders = g.Orders.Count; bool friends = g.Match.HandedIn; if (v.Over || !unsaved && orders == 0 && !friends) { go(); return; }
+        var c = Page(g, question, unsaved ? "This is the first turn, and the match has not been saved yet. If you go now, it is gone." : $"The match is saved as it stood at the start of turn {v.Turn}. " + (friends ? "All orders given since will be lost, also those of the friends who played before you." : orders == 1 ? "The order you have given since will be lost." : $"The {orders} orders you have given since will be lost."));
         var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Stay", () => Show(g), look: Look.Primary)).Grow().Min(0, 44); if (unsaved) row.Add(Kit.Button("Save first", () => Save(g))).Grow().Min(0, 44); row.Add(Kit.Button(answer, go, look: Look.Danger)).Grow().Min(0, 44);
         c.Add(new Keys(k => { if (k == Key.Escape) { Show(g); return true; } return false; }));
     }
