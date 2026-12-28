@@ -129,7 +129,7 @@ public partial class MapStage
             {
                 int k = sats.FindIndex(s => s.Region == i); if (k < 0) { markPool.Add(m); continue; } var s = sats[k]; float size = s.Extent * s.Unit;
                 // The marker of the Dockyards goes above their ring, because the one of Ganymede is below it.
-                m.Spot = s.At; m.Vis = MapGeo.Ease(s.Pop * 1.4f - .4f); float under = i == GanymedeMoon ? s.Unit * 2.35f : s.Works != null ? size * 1.05f : size * 1.24f; m.At = i == Dockyards ? s.At - new Vector2(0, size * 1.05f + (rising ? 66 : 54)) : s.At + new Vector2(0, under + 26);
+                m.Spot = s.At; m.Vis = MapGeo.Ease(s.Pop * 1.4f - .4f); float under = i == GanymedeMoon ? s.Unit * 2.35f : s.Works != null ? size * 1.05f : size * 1.24f; m.At = i == Dockyards ? s.At - new Vector2(0, size * 1.05f + (rising ? 66 : 54)) : s.At + new Vector2(0, under + 26); if (surface && stacked) m.At = m.At.Lerp(s.At - new Vector2(size * 1.05f + m.Half + 14, 27), MapGeo.Ease(unroll));
             }
             else { Project(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out m.Spot, out m.Vis); m.At = m.Spot; if (m.Vis <= .01f) { markPool.Add(m); continue; } }
             marks.Add(m);
@@ -502,7 +502,7 @@ public partial class MapStage
                 if (cost < least) { least = cost; best = way; spot = box; }
                 float Cover(Vector2 c, float r) => box.Intersection(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r))).Area * 2;
             }
-            nameSide[p] = best; names.Add(new(p, spot, n));
+            nameSide[p] = best; if (n > 0 || room.Grow(6).Encloses(spot)) names.Add(new(p, spot, n));   // no half names beside the panels
         }
     }
 

@@ -269,7 +269,8 @@ public partial class MapStage : Control
     /// <summary>After a moment over the same thing, a card beside the pointer tells more about it.</summary>
     void Point(float dt)
     {
-        if (!hover.Any || down || !mouseIn || leg != null || Playing || showcase) { hovering = 0; tip.Visible = false; return; }
+        // The panel at the side already tells everything about the selected province.
+        if (!hover.Any || down || !mouseIn || leg != null || Playing || showcase || hover.Region >= 0 && hover.Region == Selected) { hovering = 0; tip.Visible = false; return; }
         if (hovering >= Patience) return; hovering += dt; if (hovering < Patience) return; var all = new Rect2(room.Position - Origin, room.Size);
         if (hover.World is { } w) tip.ShowWorld(this, w, all, mouse - Origin); else tip.ShowRegion(this, hover.Region, OwnerOf(hover.Region), View != null && hover.Region < View.Regions.Count ? View.Regions[hover.Region] : null, all, mouse - Origin);
     }

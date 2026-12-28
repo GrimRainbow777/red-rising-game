@@ -378,13 +378,13 @@ public sealed class Engine
         int oldOwner = r.Owner;
         string defender = Lore.OwnerName(S, r.Owner), start = Place(columns.MaxBy(o => o.Amount)!.From);
         string how = rain ? $"An Iron Rain from {start} falls on {Place(r.Id)}: {NameOf(a)}" : $"Battle at {Place(r.Id)}: {NameOf(a)} attacks from {start} and";
-        string met = Legions(r.Troops) + (r.Forts == 0 ? "" : r.Forts == 1 ? " and a fort" : $" and {r.Forts} forts"); int guard = r.Troops;
+        int guard = r.Troops; string walls = r.Forts == 0 ? "" : r.Forts == 1 ? " and a fort" : $" and {r.Forts} forts";
         // Everyone hears who won. Only the two sides learn the numbers.
         void Report(bool won, string text, int fell, int lost, string rest = "")
         {
             Show(rain ? HappeningKind.IronRain : HappeningKind.Battle, NewsKind.War, text, r.Id, columns.MaxBy(o => o.Amount)!.From, a.Seat, oldOwner, won);
-            Tell(a, won ? NewsKind.Good : NewsKind.Bad, $"You sent {Legions(n)} against {met}, and lost {fell}.", r.Id);
-            if (d != null) Tell(d, won ? NewsKind.Bad : NewsKind.Good, $"You had {met} against {Legions(n)}, and lost {lost}.{rest}", r.Id);
+            Tell(a, won ? NewsKind.Good : NewsKind.Bad, $"You sent {Legions(n)} against {(walls == "" ? $"{guard}" : Legions(guard))}{walls}, and lost {fell}.", r.Id);
+            if (d != null) Tell(d, won ? NewsKind.Bad : NewsKind.Good, $"You had {Legions(guard)}{walls} against {n}, and lost {lost}.{rest}", r.Id);
         }
         if (a.Holder(Office.Praetor)?.Trait == Trait.Ruthless) r.Rising = Math.Min(100, r.Rising + 6);
         if (ap > dp)
