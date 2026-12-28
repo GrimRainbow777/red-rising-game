@@ -7,35 +7,41 @@ namespace RedRising;
 /// <summary>How one planet or moon is drawn.</summary>
 /// <param name="Haze">Strength of the air over the disc. Halo is the glow around it.</param>
 /// <param name="FlatLon">Longitude in the middle of the flat map, chosen so that no province is cut in two.</param>
-public sealed record BodyLook(string Art, Color Air, float Haze, float Halo, float Clouds = 0, float Relief = 1, float Gas = 0, float Roll = 0, float FlatLon = 0);
+public sealed record BodyLook(string Art, Color Air, float Haze, float Halo, float Clouds = 0, float Relief = 1, float Gas = 0, float Roll = 0, float FlatLon = 0)
+{
+    /// <summary>What light goes through on its way straight down: how much of the red, green and blue the gas scatters, how much its dust does, and how high the air reaches, in radii. It is a few times higher than in truth, or nobody would see it.</summary>
+    public Vector3 Fine { get; init; } public Vector3 Dust { get; init; } public float High { get; init; } = .008f;
+    /// <summary>The close-up picture of bare ground, how strongly it shows, and how much frozen ground shines.</summary>
+    public string Coat { get; init; } = "rock"; public float Coarse { get; init; } = 1; public float Ice { get; init; }
+}
 
 /// <summary>Pictures for the map. They load in the background, and everything here can cope with a picture that is not there yet, or not there at all.</summary>
 public static class MapArt
 {
-    public static readonly BodyLook Uranus = new("uranus", new("9fe6ee"), .8f, .5f, Gas: .4f, Roll: 1.4f), Neptune = new("neptune", new("5c8dff"), .9f, .6f, Gas: .7f, Roll: -.4f);
+    public static readonly BodyLook Uranus = new("uranus", new("9fe6ee"), .8f, .5f, Gas: .4f, Roll: 1.4f) { Fine = new(.05f, .12f, .14f), Dust = new(.05f, .07f, .07f) }, Neptune = new("neptune", new("5c8dff"), .9f, .6f, Gas: .7f, Roll: -.4f) { Fine = new(.04f, .09f, .22f), Dust = new(.03f, .04f, .06f) };
     static readonly BodyLook[] worlds =
     [
-        new("mars", new("ff9a68"), .85f, .85f, .30f, 1.15f, FlatLon: 0),
-        new("luna", new("a9c4ff"), .60f, .55f, .20f, 1.1f, FlatLon: 72),
-        new("earth", new("5fa8ff"), 1f, 1f, .34f, 1.15f, FlatLon: 22),
-        new("venus", new("ffd9a0"), .95f, .95f, .30f, 1f, FlatLon: 25),
-        new("mercury", new("ffc98f"), .22f, .20f, 0, 1.25f, FlatLon: 5),
-        new("jupiter", new("ffd2a4"), .55f, .45f, Gas: 1, Roll: -.10f),
-        new("saturn", new("ffe3ae"), .55f, .40f, Gas: .6f, Roll: -.20f),
+        new("mars", new("ff9a68"), .55f, 1, .42f, 1f, FlatLon: 0) { Fine = new(.030f, .055f, .115f), Dust = new(.110f, .076f, .050f), High = .0075f },
+        new("luna", new("a9c4ff"), .50f, 1, .30f, 1.1f, FlatLon: 72) { Fine = new(.028f, .062f, .150f), Dust = new(.012f, .013f, .015f), High = .0060f, Coat = "regolith" },
+        new("earth", new("5fa8ff"), .85f, 1, .55f, 1.05f, FlatLon: 22) { Fine = new(.050f, .118f, .290f), Dust = new(.030f, .030f, .030f), High = .0080f },
+        new("venus", new("ffd9a0"), .75f, 1, .48f, 1f, FlatLon: 25) { Fine = new(.040f, .075f, .130f), Dust = new(.170f, .138f, .090f), High = .0100f },
+        new("mercury", new("ffc98f"), .22f, 1, 0, 1.2f, FlatLon: 5) { Fine = new(.004f, .005f, .008f), Dust = new(.020f, .015f, .010f), High = .0050f, Coat = "regolith", Coarse = 1.25f },
+        new("jupiter", new("ffd2a4"), .55f, 1, Gas: 1, Roll: -.10f) { Fine = new(.014f, .018f, .028f), Dust = new(.040f, .032f, .024f), High = .004f },
+        new("saturn", new("ffe3ae"), .55f, 1, Gas: .6f, Roll: -.20f) { Fine = new(.014f, .020f, .028f), Dust = new(.045f, .038f, .026f), High = .005f },
     ];
     public static BodyLook Of(World w) => worlds[(int)w];
     static readonly Dictionary<int, BodyLook> moons = new()
     {
-        [12] = new("phobos", new("c9b3a0"), .10f, 0, Relief: 1.4f), [32] = new("ganymede", new("8fd0ff"), .65f, .5f), [33] = new("io", new("ffe27a"), .40f, .35f, Relief: 1.2f),
-        [34] = new("europa", new("a8dcff"), .60f, .5f), [35] = new("callisto", new("c6b7a4"), .20f, .15f, Relief: 1.3f), [36] = new("titan", new("ffae42"), 1.15f, 1f, Relief: .5f),
-        [37] = new("iapetus", new("d8d0c4"), .15f, .1f, Relief: 1.3f), [38] = new("enceladus", new("d4f2ff"), .55f, .5f),
+        [12] = new("phobos", new("c9b3a0"), .10f, 0, Relief: 1.4f), [32] = new("ganymede", new("8fd0ff"), .65f, 1) { Fine = new(.040f, .095f, .230f), Dust = new(.02f, .02f, .02f), High = .010f }, [33] = new("io", new("ffe27a"), .40f, 1, Relief: 1.2f) { Fine = new(.010f, .012f, .012f), Dust = new(.040f, .034f, .016f), High = .010f },
+        [34] = new("europa", new("a8dcff"), .60f, 1) { Fine = new(.022f, .050f, .110f), Dust = new(.012f, .013f, .015f), High = .012f, Ice = .5f }, [35] = new("callisto", new("c6b7a4"), .20f, 1, Relief: 1.3f) { Dust = new(.014f, .012f, .010f) }, [36] = new("titan", new("ffae42"), 1.15f, 1f, Relief: .5f) { Fine = new(.030f, .040f, .110f), Dust = new(.330f, .210f, .075f), High = .020f },
+        [37] = new("iapetus", new("d8d0c4"), .15f, 0, Relief: 1.3f) { Ice = .2f }, [38] = new("enceladus", new("d4f2ff"), .55f, 1) { Fine = new(.014f, .026f, .046f), Dust = new(.012f, .013f, .014f), High = .012f, Ice = .6f },
     };
     public static BodyLook? Moon(int region) => moons.GetValueOrDefault(region);
 
 #if DEBUG
-    /// <summary>Unpacks pictures while they load. Without a graphics card, reading the packed ones takes most of the time of every frame. See "soft" in Dev.cs.</summary>
-    public static bool Soft;
-    static Resource Taken(Resource r) { if (!Soft || r is not Texture2D t || t.GetImage() is not { } i || !i.IsCompressed()) return r; i.Decompress(); if (i.GetWidth() > 2048) i.ShrinkX2(); return ImageTexture.CreateFromImage(i); }
+    /// <summary>Unpacks pictures while they load. Without a graphics card, reading the packed ones takes most of the time of every frame. See "soft" in Dev.cs. Large ones lose half their size, unless Whole is set.</summary>
+    public static bool Soft, Whole;
+    static Resource Taken(Resource r) { if (!Soft || r is not Texture2D t || t.GetImage() is not { } i || !i.IsCompressed()) return r; i.Decompress(); if (i.GetWidth() > 2048 && !Whole) i.ShrinkX2(); return ImageTexture.CreateFromImage(i); }
 #else
     static Resource Taken(Resource r) => r;
 #endif
@@ -57,6 +63,8 @@ public static class MapArt
             default: loaded[path] = null; return null;
         }
     }
+    /// <summary>The resource if somebody else has loaded it already. It never starts to load anything.</summary>
+    public static T? Have<T>(string path) where T : Resource => loaded.GetValueOrDefault(path) as T;
     /// <summary>True once Get will not change its answer any more.</summary>
     public static bool Settled(string path) => loaded.ContainsKey(path);
     public static T? Now<T>(string path) where T : Resource
@@ -115,10 +123,10 @@ public static class MapArt
 /// <summary>Names of shader parameters, made once. Writing them as text would create a new object in every frame.</summary>
 public static class Param
 {
-    public static readonly StringName Air = "air", AirAmount = "air_amount", AlbedoBig = "albedo_big", Amount = "amount", Bend = "bend", Blaze = "blaze",
-        CentreLat = "centre_lat", CentreLon = "centre_lon", CloudAmount = "cloud_amount", CloudShift = "cloud_shift", Clouds = "clouds",
-        Detail = "detail", Dim = "dim", Dusk = "dusk", Eye = "eye", Fields = "fields", Front = "front", FrontAt = "front_at", Gap = "gap", Gas = "gas", Grain = "grain", Head = "head", Hover = "hover",
-        Ids = "ids", Lamp = "lamp", Lift = "lift", Light = "light", Limb = "limb", Lump = "lump", NormalBig = "normal_big", Normals = "normals",
+    public static readonly StringName AirDust = "air_dust", AirFine = "air_fine", AirHigh = "air_high", AlbedoBig = "albedo_big", Amount = "amount", Bend = "bend", Blaze = "blaze",
+        CentreLat = "centre_lat", CentreLon = "centre_lon", CloudAmount = "cloud_amount", CloudShift = "cloud_shift", Clouds = "clouds", Coarse = "coarse",
+        Detail = "detail", Dim = "dim", Dusk = "dusk", Eye = "eye", Fields = "fields", Front = "front", FrontAt = "front_at", Gap = "gap", Gas = "gas", Grain = "grain", Head = "head", Hover = "hover", Ice = "ice",
+        Ids = "ids", Lamp = "lamp", Lift = "lift", Light = "light", Lived = "lived", Lump = "lump", NormalBig = "normal_big", Normals = "normals",
         Owner = "owner", Owners = "owners", OwnersWas = "owners_was", Pixel = "pixel", Reach = "reach", Realm = "realm", RealmWas = "realm_was", Relief = "relief", Reveal = "reveal", RingSize = "ring_size", RingTex = "ring_tex",
         RingUp = "ring_up", Selected = "selected", SelectedOn = "selected_on", Shift = "shift", Span = "span",
         Square = "square", Stars = "stars", Strength = "strength", Sun = "sun", Tall = "tall", Tint = "tint", Turn = "turn", Turnover = "turnover";

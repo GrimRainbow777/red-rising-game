@@ -14,7 +14,7 @@ public static class PauseDialog
         void Item(string text, string icon, Action press, Look look = Look.Normal, string tip = "") { var b = c.Add(Kit.Button(text, press, tip: tip == "" ? "" : text + "\n" + tip, look: look, icon: icon)).Min(0, 46); b.Alignment = HorizontalAlignment.Left; b.AddThemeConstantOverride("h_separation", 14); b.AddThemeFontSizeOverride("font_size", 18); }
         Item("Resume", "play", g.CloseModal, Look.Primary, "Esc");
         Item("Save game", "save", () => Save(g)); Item("How to play", "help", () => Dialogs.Help(g, false, () => Show(g, saved))); Item("Full screen", "fullscreen", Main.ToggleFullScreen, tip: "F11");
-        var graphics = c.Add(Kit.Pad(15, 0, 0, 0)).Add(Kit.Row(14)); graphics.Add(Kit.Icon("globe", 18, Ui.Text)); graphics.Add(Kit.Label("Graphics", 18, Ui.Text, Ui.Medium)).Grow(); graphics.Add(Kit.Choice(Settings.Graphics, Settings.LowGraphics, low => { Settings.LowGraphics = low; Show(g, saved); }, font: 16)).Min(200);
+        var graphics = c.Add(Kit.Pad(15, 0, 0, 0)).Add(Kit.Row(14)); graphics.Add(Kit.Icon("globe", 18, Ui.Text)); graphics.Add(Kit.Label("Graphics", 18, Ui.Text, Ui.Medium)).Grow(); graphics.Add(Kit.Choice(Settings.Graphics, Settings.Level, level => { Settings.Level = level; Show(g, saved); }, font: 16)).Min(270);
         Item("Leave to menu", "menu", () => Leave(g, "Leave the match?", "Leave", () => g.Main.ShowMenu())); Item("Quit game", "exit", () => Leave(g, "Quit the game?", "Quit", () => g.GetTree().Quit()));
         if (saved != "") Note(c, "check", Ui.Good, saved);
         else if (!v.Over && v.Turn > 1 && g.Match.Kept < v.Turn) Note(c, "fear", Ui.Bad, "The match could not save itself after the last turn. Try to save it under a name of your own.");
