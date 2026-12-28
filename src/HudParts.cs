@@ -116,6 +116,9 @@ public static class Hud
             case OrderKind.Favor: { var m = h.Mood(o.Color); m.AddLoyalty(Balance.FavorGain(m)); m.Spoiled += Balance.Spoiling; h.Mood(Balance.Resents(o.Color)).AddLoyalty(-Balance.Resentment); break; }
             case OrderKind.Intimidate: h.Mood(o.Color).AddFear(Balance.ThreatFear); h.Mood(o.Color).AddLoyalty(-Balance.ThreatHurt); break;
             case OrderKind.SetQuota: h.Quota = o.Quota; break;
+            case OrderKind.Relief: h.Mood(Caste.Red).AddLoyalty(Balance.ReliefLoyalty); break;
+            case OrderKind.Crackdown: h.Mood(Caste.Red).AddFear(Balance.CrackdownFear); h.Mood(Caste.Red).AddLoyalty(-(v.Regions[o.Region].Rising < Balance.CrackdownFrom ? Balance.BackfireHurt : Balance.CrackdownHurt)); break;
+            case OrderKind.DeclareWar when v.Rival(o.House) is { HasCause: false }: h.Mood(Caste.Gold).AddLoyalty(-Balance.WarGold); break;
             case OrderKind.Reform: h.Reforms.Add(o.Key); foreach (var (c, l) in Lore.Reform(o.Key).Effects) h.Mood(c).AddLoyalty(l); break;
             case OrderKind.Recruit: { var r = land[o.Region]; land[o.Region] = r with { Troops = r.Troops + o.Amount }; break; }
             case OrderKind.Build: { var r = land[o.Region]; land[o.Region] = o.Works switch { Works.Mines => r with { Mines = r.Mines + 1 }, Works.Markets => r with { Markets = r.Markets + 1 }, _ => r }; break; }

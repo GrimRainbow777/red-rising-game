@@ -91,9 +91,10 @@ public partial class Course : Control
 
     List<(int Turn, int[] Held)> Past => game!.History;
     (string Name, Color Tint, Texture2D Icon) Who(int s) => s < Past[0].Held.Length - 1 ? (game!.HouseName(s), Ui.Of(game.HouseOf(s)), Ui.Sigil(game.HouseOf(s))) : ("The Rising", Ui.RebelRed.Lightened(.15f), Ui.Icon("rising"));
-    float X(int i) => Left + (Size.X - Left - Right) * i / (Past.Count - 1);
+    /// <summary>Turns can be missing: once the last human House has fallen, the others play on without the screen.</summary>
+    float X(int i) => Left + (Size.X - Left - Right) * (Past[i].Turn - Past[0].Turn) / Math.Max(1, Past[^1].Turn - Past[0].Turn);
 
-    public override void _GuiInput(InputEvent e) { if (e is InputEventMouseMotion m) { int now = Math.Clamp((int)Math.Round((m.Position.X - Left) / (Size.X - Left - Right) * (Past.Count - 1)), 0, Past.Count - 1); if (now != at) { at = now; QueueRedraw(); } } }
+    public override void _GuiInput(InputEvent e) { if (e is InputEventMouseMotion m) { int now = Enumerable.Range(0, Past.Count).MinBy(i => Math.Abs(X(i) - m.Position.X)); if (now != at) { at = now; QueueRedraw(); } } }
     public override string _GetTooltip(Vector2 p) => at < 0 ? "" : $"Turn {Past[at].Turn}\n" + string.Join('\n', Past[at].Held.Select((n, s) => (n, s)).Where(x => x.n > 0).OrderByDescending(x => x.n).Select(x => $"{Who(x.s).Name}: {x.n}"));
     public override GodotObject _MakeCustomTooltip(string text) => RichTip.Make(text);
 

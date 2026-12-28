@@ -27,8 +27,8 @@ public partial class HudColors : GamePanel
     /// <summary>The panel is as high as its rows. When many orders lie below it there is less room, and it scrolls.</summary>
     public override void _Process(double delta)
     {
-        // Wrapped texts know their height only after one layout.
-        if (fresh > 0) { fresh--; return; }
+        // While the screen is handed to the first player there are no rows yet, and wrapped texts know their height only after one layout.
+        if (list == null) return; if (fresh > 0) { fresh--; return; }
         float want = Math.Min(list.GetCombinedMinimumSize().Y, Game.Get<HudOrders>().Position.Y - Position.Y - GameScreen.Edge - 16); if (Math.Abs(scroll.CustomMinimumSize.Y - want) > .5f) scroll.CustomMinimumSize = new(0, want);
     }
     string Rebels() => $"The Rising holds {Count(Game.V.RebelRegions)}\nRebels gather in secret where Reds are treated badly. If they hold {Game.V.RebelLimit} provinces, every House loses.";
@@ -92,7 +92,7 @@ public partial class HudColors : GamePanel
     {
         var v = Game.V; var m = v.Me.Mood(c); if (m.Obedience == Obedience.Willing) return ""; bool strike = m.Obedience >= Obedience.Striking;
         var calm = Hud.Loyal(v.Me, c); var land = v.Mine.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)).ToList(); Income now = Balance.IncomeOf(v.Me, land, v.Pace), full = Balance.IncomeOf(calm, land, v.Pace);
-        double Short(double a, double b) => Math.Round((1 - a / b) * 100); double weaker = Short(Balance.TroopQuality(v.Me), Balance.TroopQuality(calm));
+        double Short(double a, double b) => b > 0 ? Math.Round((1 - a / b) * 100) : 0; double weaker = Short(Balance.TroopQuality(v.Me), Balance.TroopQuality(calm));
         return c switch
         {
             Caste.Silver => $"You now earn {Short(now.Credits, full.Credits)}% fewer credits.", Caste.Copper => $"You now get {Short(now.Influence, full.Influence)}% less influence" + (strike ? " and one command less." : "."), Caste.Red => $"You now get {Short(now.Helium, full.Helium)}% less helium-3.",
