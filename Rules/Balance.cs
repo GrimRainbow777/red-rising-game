@@ -70,6 +70,26 @@ public static class Balance
     public static double LastStand(int provinces) => provinces <= 1 ? 1.7 : provinces == 2 ? 1.4 : provinces == 3 ? 1.15 : 1;
     /// <summary>Provinces beyond this many are hard to govern, and rebels do well in them.</summary>
     public static int EasyRule(MatchConfig c) => Math.Max(4, Provinces(c) / (c.Seats.Count + 1));
+    /// <summary>
+    /// How much the Rising grows in a province each turn, reason by reason, before the pace of the match. Land without a House belongs to a minor one.
+    /// Progress is the share of the match that is over, and rebels is the number of rebel provinces next door.
+    /// </summary>
+    public static List<(double By, string Why)> RisingGrowth(House? h, int region, int provinces, int easyRule, double progress, bool open, bool claim, int rebels)
+    {
+        double red = h?.Mood(Color.Red).Loyalty ?? 38;
+        List<(double By, string Why)> g = [((60 - red) / 60 * 3.2, red < 60 ? "unhappy Reds" : "loyal Reds"), (Lore.Regions[region].Helium * .2, "helium-3 to dig"), (.9 + 1.4 * progress, "time")];
+        if (h != null)
+        {
+            g.Add((h.Quota switch { Quota.Merciful => -.7, Quota.Brutal => 1.6, _ => 0 }, $"{h.Quota.ToString().ToLowerInvariant()} quota"));
+            g.Add((-((h.Has("lungs") ? .7 : 0) + (h.Has("sky") ? 1.2 : 0)), "your reforms"));
+            if (h.Id == HouseId.Augustus) g.Add((Math.Max(0, g.Sum(x => x.By)) * .1, "hatred of House Augustus"));
+            g.Add((.2 * Math.Max(0, provinces - easyRule), "too many provinces for one House"));
+            if (h.Claiming) g.Add((1.2, "your claim"));
+        }
+        else g = [.. g.Select(x => (x.By * .32, x.Why))]; // minor Houses live closer to their people
+        if (open) g.Add((.5, "a Rising in the open")); if (claim) g.Add((.3, "a claim to the Sovereign's seat")); if (rebels > 0) g.Add((.9 * rebels, "rebels next door"));
+        return g;
+    }
     public static double DefensePower(int troops, int forts, double quality) => (troops + 1.5) * (1 + .2 * forts) * quality;
 
     /// <summary>Chance that an attack of this power beats that defense, given both sides roll 85% to 115%.</summary>

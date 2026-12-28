@@ -459,21 +459,7 @@ public sealed class Engine
         {
             if (rebelsBefore.Contains(r.Id)) { r.Rising = 100; if (rng.Chance(.35 * pace)) r.Troops++; continue; }
             var h = r.Owner >= 0 ? S.Houses[r.Owner] : null;
-            var info = Lore.Regions[r.Id];
-            double red = h?.Mood(Color.Red).Loyalty ?? 38;
-            double g = (60 - red) / 60 * 3.2 + info.Helium * .2 + .9 + 1.4 * S.Turn / S.Config.Turns;
-            if (h != null)
-            {
-                g += h.Quota switch { Quota.Merciful => -.7, Quota.Brutal => 1.6, _ => 0 };
-                g -= (h.Has("lungs") ? .7 : 0) + (h.Has("sky") ? 1.2 : 0);
-                if (h.Id == HouseId.Augustus && g > 0) g *= 1.1;
-                g += .2 * Math.Max(0, Held(h).Count() - Balance.EasyRule(S.Config));
-                if (h.Claiming) g += 1.2;
-            }
-            else g *= .32; // minor Houses live closer to their people
-            if (S.RisingPublic) g += .5;
-            if (claim) g += .3;
-            g += .9 * S.Links(r.Id).Count(rebelsBefore.Contains);
+            double g = Balance.RisingGrowth(h, r.Id, h == null ? 0 : Held(h).Count(), Balance.EasyRule(S.Config), (double)S.Turn / S.Config.Turns, S.RisingPublic, claim, S.Links(r.Id).Count(rebelsBefore.Contains)).Sum(x => x.By);
             r.Rising = Math.Clamp(r.Rising + g * pace, 0, 100);
         }
         foreach (var r in S.Regions.Where(r => !rebelsBefore.Contains(r.Id)).ToList())

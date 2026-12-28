@@ -118,6 +118,12 @@ public partial class SidePanel : GamePanel
         var (word, tone, tip) = kind == Kind.Rebels ? ("In control", Ui.RebelRed.Lightened(.2f), "The rebels rule here. They gather legions slowly, and spread to the provinces next to them.")
             : r.Rising is double x1 ? ($"{x1:0}%", Heat(x1), x1 >= 65 ? "It can rise up on any turn now." : x1 >= 20 ? "Relief calms it. A crackdown breaks it." : "All is quiet.")
             : mine && V.RisingPublic ? ("Below 50%", Ui.Dim, "Nobody knows exactly. Informants would.") : ("Unknown", Ui.Dim, "Rebels gather in secret. Informants can find out.");
+        if (mine)
+        {
+            // The player knows every reason, even while nobody can say how strong the Rising already is.
+            var why = Balance.RisingGrowth(Hud.Ahead(V, planned).Me, region, count, Math.Max(4, V.Regions.Count / (V.Rivals.Count + 2)), (double)V.Turn / V.Turns, V.RisingPublic, me.Claiming || V.Rivals.Any(x => x.Claiming), V.Links(region).Count(x => V.Regions[x].Owner == Region.Rebels));
+            tip += $"\nEach turn {Hud.Signed(why.Sum(x => x.By) * V.Pace)}%: {string.Join(", ", why.Where(x => Math.Abs(x.By * V.Pace) >= .05).OrderByDescending(x => Math.Abs(x.By)).Select(x => $"{x.Why} {Hud.Signed(x.By * V.Pace)}"))}.";
+        }
         var bar = Bar("rising", "Rising", r.Rising ?? 0, tone, word, tone, $"The Rising\n{tip}\nFrom 20% a crackdown works. Below that it makes rebels of the innocent.\nFrom 65% the province can rise up.", 20, 65);
         var spy = new Order(OrderKind.Informants) { Region = region }; string? no = Game.Why(spy);
         if (me.Watched[region] >= V.Turn) bar.Add(Rich(Kit.Icon("informants", 18, Ui.Accent), $"Informants\nThey report from here until turn {me.Watched[region]}."));
