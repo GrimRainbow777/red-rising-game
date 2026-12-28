@@ -168,7 +168,7 @@ public static class Tutorial
         var me = s.Houses[Me]; double q = Balance.TroopQuality(me) * Balance.RainBonus; var mine = s.Regions.Where(r => r.Owner == Me).ToList(); Weaken(s, region, 3 * q); var t = s.Regions[region];
         double Stand() => Balance.TroopQuality(s.Houses[t.Owner]) * Balance.LastStand(s.Regions.Count(x => x.Owner == t.Owner)) * Balance.HomeGround(s.Houses[t.Owner].Id);
         // The screen counts the legions that the rival could still raise.
-        int need = Enumerable.Range(1, 14).First(n => n == 14 || Balance.WinChance(n * q, Balance.DefensePower(t.Troops + Balance.MostRecruits, t.Forts, Stand())) >= .96);
+        int need = Enumerable.Range(1, 40).First(n => n == 40 || Balance.WinChance(n * q, Balance.DefensePower(t.Troops + Balance.MostRecruits, t.Forts, Stand())) >= .96);
         var from = mine.Where(r => r.Id != border).DefaultIfEmpty(mine[0]).MaxBy(r => r.Troops)!; int was = from.Troops; from.Troops = Math.Max(was, Math.Max(need + 3, mine.Where(r => r != from).Select(r => r.Troops).DefaultIfEmpty(0).Max() + 1)); return (from.Id, from.Troops - was);
     }
 }

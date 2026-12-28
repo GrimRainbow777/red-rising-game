@@ -161,9 +161,9 @@ public partial class Guide : Control
     void Unfold(GamePanel p, string part) { if (!Shows(part)) { p.Visible = false; unfolded.Remove(part); } else if (unfolded.Add(part)) p.Visible = true; }
     void Speak()
     {
-        var c = Chapters[step!.Chapter]; var mine = steps.Where(s => s.Chapter == step.Chapter).ToList(); bool stuck = step.Done != null && (sinceStep > 25 || slips > 2);
+        var c = Chapters[step!.Chapter]; var mine = steps.Where(s => s.Chapter == step.Chapter).ToList(); bool late = sinceStep > 25 || slips > 2, stuck = step.Done != null && late;
         string words = way?.Do ?? ""; if (way is { Province: >= 0 } p && Spot() == null && !g.Map.Flying) words = $"Drag the globe until you see {Lore.InText(p.Province)}, and click it.";
-        card.Show(new($"Chapter {step.Chapter + 1} of {Chapters.Length}: {c.Name}", mine.IndexOf(step), mine.Count, remark != "" ? remark : said, words, step.Done == null ? step.Next == "" ? "Next" : step.Next : "", step.Title == "" ? null : step.Title, gift != "" ? gift : step.Gift == "" ? null : step.Gift, stuck ? step.Help != null || step.Plan != null || step.EndsTurn ? "Do it for me" : "Go on without it" : null, remark != ""), Next, Assist, () => LessonDialog.Show(g));
+        card.Show(new($"Chapter {step.Chapter + 1} of {Chapters.Length}: {c.Name}", mine.IndexOf(step), mine.Count, remark != "" ? remark : said, words, step.Done == null && (words == "" || late) ? step.Next == "" ? "Next" : step.Next : "", step.Title == "" ? null : step.Title, gift != "" ? gift : step.Gift == "" ? null : step.Gift, stuck ? step.Help != null || step.Plan != null || step.EndsTurn ? "Do it for me" : "Go on without it" : null, remark != ""), Next, Assist, () => LessonDialog.Show(g));
         card.Visible = true;
     }
     /// <summary>For the tests: as if the player had waited for a long time.</summary>
@@ -188,7 +188,7 @@ public partial class Guide : Control
     Rect2? Aimed()
     {
         // A province is framed with its name, which stands under the emblem.
-        if (way is { Province: >= 0 } p) { float half = Math.Max(Pin, Lore.Regions[p.Province].Name.Length * 6.6f + 14); return Spot() is { } m ? new Rect2(m - new Vector2(half, Pin - 14), new(2 * half, 2 * Pin - 6)) : null; }
+        if (way is { Province: >= 0 } p) { float half = Math.Max(Pin, Lore.Regions[p.Province].Name.Length * 6.6f + 14); return Spot() is { } m ? new Rect2(m - new Vector2(half, Pin - 14), new(2 * half, 2 * Pin + 8)) : null; }
         if (target == null || !IsInstanceValid(target) || !target.IsVisibleInTree()) return null; var r = target.GetGlobalRect();
         for (Node? n = target.GetParent(); n != null; n = n.GetParent()) if (n is ScrollContainer s) { r = r.Intersection(s.GetGlobalRect()); break; }
         return r.Size.X < 4 || r.Size.Y < 4 ? null : r;
@@ -201,7 +201,7 @@ public partial class Guide : Control
         shade.Open = pin ? null : step.Globe ? g.Map.Clear.Grow(20) : step.Panel && Side() is { } p ? p : null; shade.Move(dt); Place(hole, dt);
         arrow.Visible = hole != null && !step.OnDialog; if (hole is not { } f) return;
         // The arrow stands on the side of the frame that looks towards the card.
-        var from = card.GetGlobalRect().GetCenter(); var mid = f.GetCenter(); var d = from - mid; var at = card.GetGlobalRect(); bool wide = at.Position.X > f.End.X || at.End.X < f.Position.X; var side = wide ? new Vector2(Math.Sign(d.X), 0) : new Vector2(0, Math.Sign(d.Y));
+        var from = card.GetGlobalRect().GetCenter(); var mid = f.GetCenter(); var d = from - mid; var at = card.GetGlobalRect(); bool wide = (at.Position.X > f.End.X || at.End.X < f.Position.X) && at.Position.Y < f.End.Y && at.End.Y > f.Position.Y; var side = wide ? new Vector2(Math.Sign(d.X), 0) : new Vector2(0, Math.Sign(d.Y));
         arrow.Tip = mid + side * (f.Size / 2 + new Vector2(6, 6)); arrow.Way = -side; if (card.GetGlobalRect().Grow(-6).HasPoint(arrow.Tip + side * 12)) arrow.Visible = false;
     }
     Rect2? Side() { var p = g.Get<SidePanel>(); return p.Visible && p.GetChildCount() > 0 && p.GetChild(0) is Control { Visible: true } f ? f.GetGlobalRect() : null; }
@@ -241,7 +241,7 @@ public partial class Guide : Control
     }
     void Slip(InputEvent e)
     {
-        if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) return; slips++; shade.Nudge = 1; if (step!.Done == null) Remark(slips > 1 ? "I am not finished. I am old, so I speak slowly. Press Next when you are ready." : said); else if (slips == 2) Remark("All in good time. First the thing in the bright frame.");
+        if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) return; slips++; shade.Nudge = 1; if (step!.Done == null && way is not { Do: not "" }) Remark(slips > 1 ? "I am not finished. I am old, so I speak slowly. Press Next when you are ready." : said); else if (slips == 2) Remark("All in good time. First the thing in the bright frame.");
     }
     int dragged, wheeled; double hovered; bool held;
     public override void _Input(InputEvent e)
@@ -256,7 +256,7 @@ public partial class Guide : Control
     public override void _UnhandledKeyInput(InputEvent e)
     {
         if (e is not InputEventKey { Pressed: true, Echo: false } k || !card.Visible || g.Busy && step?.OnDialog != false) return; bool enter = k.Keycode is Key.Enter or Key.KpEnter;
-        if (enter && step!.Done == null) { Next(); GetViewport().SetInputAsHandled(); return; }
+        if (enter && step!.Done == null && way is not { Do: not "" }) { Next(); GetViewport().SetInputAsHandled(); return; }
         if (!Strict || g.Busy) return; if (enter && step!.EndsTurn || k.Keycode is not (Key.Enter or Key.KpEnter or Key.C or Key.R or Key.F or Key.N)) return;
         slips++; shade.Nudge = 1; GetViewport().SetInputAsHandled();
     }

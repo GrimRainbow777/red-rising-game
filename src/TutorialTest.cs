@@ -32,7 +32,7 @@ public partial class TutorialTest : Node
                 if (Way == "early" && !G.Busy) { G.EndTurn(); await Frames(5); continue; }
                 if (Way.StartsWith("wrong")) { for (int i = 0; i < 7; i++) await Wrong(); while (G.Map.Playing) { G.Map.Skip(); await Frames(4); } continue; }
             }
-            if (++tries > 40) { GD.Print($"STUCK at {s.Id}: “{Guide!.NowWay?.Do}”, aim {Guide.NowAt}, hovered {GetViewport().GuiGetHoveredControl()}, screen {G.Size}, world {G.Map.Current}, busy {G.Busy}, flying {G.Map.Flying}, selected {G.Selected}, window {G.Window}, orders {string.Join(" | ", G.Orders)}"); if (DisplayServer.GetName() != "headless") await Shot($"/tmp/v3_tutorial/stuck_{Way}_{s.Id}.png"); return; }
+            if (++tries > 40) { GD.Print($"STUCK at {s.Id}: “{Guide!.NowWay?.Do}”, aim {Guide.NowAt}, hovered {GetViewport().GuiGetHoveredControl()?.GetPath()}, turn {G.V.Turn}, since {G.Match.Lesson!.Since}, playing {G.Map.Playing}, screen {G.Size}, world {G.Map.Current}, busy {G.Busy}, flying {G.Map.Flying}, selected {G.Selected}, window {G.Window}, orders {string.Join(" | ", G.Orders)}"); if (DisplayServer.GetName() != "headless") await Shot($"/tmp/v3_tutorial/stuck_{Way}_{s.Id}.png"); return; }
             string now = $"{Guide!.NowWay?.Do}"; if (now != where) { where = now; if (Talk) GD.Print($"      {now}"); } all++; await Right(s);
         }
         GD.Print($"END {Way}: turn {G.V.Turn}, over {G.V.Over}, winner {G.V.Winner}, outcome {G.V.Outcome}, {count} steps, {all} actions, {clock.Elapsed.TotalSeconds:0} s");
@@ -48,7 +48,7 @@ public partial class TutorialTest : Node
         if (s.OnDialog && G.Busy && Main.FindChildren("*", "", true, false).OfType<RichButton>().LastOrDefault(b => b.GetType().Name == "AnswerRow" && b.IsVisibleInTree() && !b.Disabled) is { } answer) { await Click(answer.GetGlobalRect().GetCenter()); return; }
         // Whoever opened something else has to close it first.
         if (G.Busy && G.Window == null) { await Key(Godot.Key.Escape); return; }
-        if (s.Done == null) { if (guide.Card.FindChildren("*", "", true, false).OfType<Button>().LastOrDefault(b => b.IsVisibleInTree()) is { Text: not "" } next) await Click(next.GetGlobalRect().GetCenter()); else await Frames(4); return; }
+        if (s.Done == null && guide.NowWay is not { Do: not "" }) { if (guide.Card.FindChildren("*", "", true, false).OfType<Button>().LastOrDefault(b => b.IsVisibleInTree()) is { Text: not "" } next) await Click(next.GetGlobalRect().GetCenter()); else await Frames(4); return; }
         switch (s.Id)
         {
             case "turn": { var c = G.Map.Clear.GetCenter(); await Drag(c, c + new Vector2(230, 20)); return; }

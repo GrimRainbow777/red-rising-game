@@ -49,13 +49,13 @@ public static class LessonDialog
 {
     public static void Show(GameScreen g)
     {
-        var guide = g.Guide!; var l = g.Match.Lesson!; int now = l.Chapter; bool over = g.V.Over; var c = g.Dialog(780); c.AddThemeConstantOverride("separation", 16);
+        var guide = g.Guide!; var l = g.Match.Lesson!; int now = l.Chapter; bool over = g.V.Over; var c = g.Dialog(840); c.AddThemeConstantOverride("separation", 16);
         void Close() { g.CloseModal(); g.Refresh(); g.NextDecision(); }
         Teach.Says(c, "The lessons", "Leave whenever you like. I keep a list, and I have never lost one. The match and your plans will wait for you.", 76);
         Teach.Chapters(c, l.Learned, now, n => { if (n == now || over) { Close(); return; } g.CloseModal(); guide.SkipTo(n); }, "Click to go there. What you miss on the way is given to you.");
         var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Go on", () => { if (l.Paused) guide.Pause(false); Close(); }, look: Look.Primary, icon: "play")).Grow().Min(0, 46);
         if (!over && !l.Paused) row.Add(Kit.Button("Pause the lessons", () => { guide.Pause(true); Close(); }, tip: "Pause the lessons\nPlay on alone for a while. Oswin waits in a corner until you call him.", icon: "endturn")).Grow().Min(0, 46);
-        if (!over && now < Guide.Chapters.Length - 1) row.Add(Kit.Button("I know this", () => { g.CloseModal(); guide.SkipTo(now + 1); }, tip: "Skip this chapter\nGoes on with the next one. You still get what this one would have brought you.", icon: "check")).Grow().Min(0, 46);
+        if (!over && now < Guide.Chapters.Length - 1) row.Add(Kit.Button("I know this, skip it", () => { g.CloseModal(); guide.SkipTo(now + 1); }, tip: "Skip this chapter\nGoes on with the next one. You still get what this one would have brought you.", icon: "check")).Grow().Min(0, 46);
         row.Add(Kit.Button("Leave to menu", () => { guide.Keep(); g.Main.ShowMenu(); }, tip: "Leave to menu\nYou can go on from exactly here on another day.", icon: "menu")).Grow().Min(0, 46);
         c.Add(new Keys(k => { if (k == Key.Escape) { Close(); return true; } return false; }));
     }
