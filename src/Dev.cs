@@ -11,7 +11,7 @@ namespace RedRising;
 /// replay [KIND [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft (first line only: unpacks the pictures of the map, many times faster without a graphics card) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
 /// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N (the computer plays N turns for every person, handovers included)
-/// time COMMAND.. (how long a command and the frame after it take) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
+/// time COMMAND.. (how long a command and the frame after it take) | cost (what part of the work each part of the picture is) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
 /// repeat N COMMAND.. | tour (opens every window once)
 /// size W H | click X Y | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
 /// </summary>
@@ -80,6 +80,15 @@ public partial class Dev : Node
                 if (spent.Count > 0) GD.Print($"played to turn {G.V.Turn}, over {G.V.Over} ({G.V.Outcome}), end of turn: middle {spent.Order().ElementAt(spent.Count / 2):0} ms, worst {spent.Max():0} ms"); break;
             }
             case "time": { var w = System.Diagnostics.Stopwatch.StartNew(); await Do(a[1..]); double own = w.Elapsed.TotalMilliseconds; await Frames(1); w.Restart(); await Frames(1); GD.Print($"time {string.Join(' ', a.Skip(1))}: {own:0.0} ms, frame after it {w.Elapsed.TotalMilliseconds:0.0} ms"); break; }
+            case "cost":
+            {
+                // Without a graphics card the processor does all the drawing, so its time tells how much work there is in the shaders.
+                var me = System.Diagnostics.Process.GetCurrentProcess(); async Task<double> Cost() { await Frames(3); me.Refresh(); var was = me.TotalProcessorTime; await Frames(8); me.Refresh(); return (me.TotalProcessorTime - was).TotalMilliseconds / 8; }
+                double all = await Cost(); GD.Print($"cost of everything: {all:0} ms"); var bodies = G!.Map.FindChildren("*", "", true, false).OfType<MapBody>().Where(b => b.IsVisibleInTree()).ToList(); IEnumerable<Node3D> Part(int i) => bodies.SelectMany(b => b.GetChildren().OfType<MeshInstance3D>().Where((m, k) => k == i || i == 2 && k > 2)).Where(m => m.Visible);
+                async Task Without(string name, IEnumerable<Node> what) { var list = what.ToList(); void Turn(bool on) { foreach (var n in list) if (n is VisualInstance3D v) v.Layers = on ? 1u : 0; else n.Set("visible", on); } Turn(false); double left = await Cost(); Turn(true); GD.Print($"cost of {name}: {all - left:0} ms, {(all - left) / all * 100:0}%"); }
+                await Without("surfaces", Part(0)); await Without("glow of the air", Part(1)); await Without("clouds and rings", Part(2)); await Without("sky and stars", G.Map.FindChildren("*", "", true, false).OfType<MapSky>()); await Without("everything on the map", G.Map.GetChildren().OfType<Control>()); await Without("panels", G.GetChildren().OfType<Control>().Where(c => c != G.Map)); await Without("little globes", [G.Get<HudWorlds>()]);
+                Settings.LowGraphics = true; GD.Print($"cost with low graphics: {await Cost():0} ms"); Settings.LowGraphics = false; break;
+            }
             case "bench":
             {
                 int n = a.Length > 1 ? int.Parse(a[1]) : 15; var g = G!;

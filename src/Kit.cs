@@ -195,6 +195,8 @@ public static class RichTip
 {
     public static Control Make(string text)
     {
+        // Godot asks even where there is nothing to say, and would show an empty box.
+        if (text == "") return null!;
         var col = Kit.Col(4); bool first = true;
         foreach (var line in text.Split('\n').Where(l => l.Trim() != ""))
         {
