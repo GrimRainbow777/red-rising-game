@@ -15,15 +15,23 @@ uniform float reveal = 1.0;      // fades the political map in
 uniform float cloud_amount = 0.0;
 uniform float cloud_shift = 0.0;
 uniform float relief = 1.0;
-uniform float gloss = 1.0;
 uniform vec3 air : source_color = vec3(0.4, 0.6, 1.0);
 uniform float air_amount = 1.0;
 uniform vec3 lamp : source_color = vec3(1.0, 0.72, 0.38);
-uniform vec4 owners[40] : source_color;   // a = how strongly the province is colored
+// Who owns what, now and before the last change. a = how strongly the province is colored.
+uniform vec4 owners[40] : source_color;
+uniform vec4 owners_was[40] : source_color;
+uniform sampler2D realm : repeat_enable, filter_linear;       // how far it is to the edge of the owner's land, 1 for 6 degrees or more
+uniform sampler2D realm_was : repeat_enable, filter_linear;
+uniform float turnover = 1.0;             // runs from the old owners to the new ones
+uniform vec4 front = vec4(0.0, 0.0, 1.0, -1.0);   // a new color that spreads from a point: its direction, and how far it has come in radians
+uniform int front_at = -1;
+uniform vec4 blaze = vec4(0.0, 0.0, 1.0, 0.0);    // the light of an Iron Rain: direction and strength
+uniform float dusk = 0.0;                 // darkens everything, so that an effect stands out
 uniform float lift[40];                   // hover, 0 to 1
+uniform float reach[40];                  // from the selected province: 1 for own land next to it, 2 for land it can attack
 uniform int selected = -1;
 uniform float selected_on = 0.0;
-uniform vec2 selected_seed;               // uv of the selected province
 uniform vec3 mark : source_color = vec3(1.0, 0.95, 0.8);
 
 varying vec3 v_pos;
@@ -76,25 +84,36 @@ void fragment() {
 
 	// ---- who owns it
 	int id = int(texture(ids, uv).r * 255.0 + 0.5);
-	vec4 own = vec4(0.0); float hot = 0.0;
-	if (id < 40) { own = owners[id]; hot = lift[id]; }
-	float on = reveal * detail;
-	float edge = f.r * 3.0;                                              // degrees to the next province
-	float shore = mix(9.0, max(f.g - 0.502, 0.0) * 6.05, step(f.g, 0.995));   // degrees to the sea
-	float rim = min(edge, shore + 0.25);
-	float wash = own.a * on;
-	vec3 paint = own.rgb * own.rgb * 0.35 + own.rgb * 0.65; paint *= 0.07 + 1.12 * pow(luma(ground) + 0.001, 0.70);
-	float band = exp(-max(rim - 0.12, 0.0) * 0.85);
-	vec3 terrain = mix(ground, paint, wash * land * (0.52 + 0.40 * band));
-	terrain = mix(terrain, terrain * mix(vec3(1.0), own.rgb * 1.6, 0.35), wash * (1.0 - land) * exp(-edge * 0.9));
+	float k = turnover, heat = 0.0, fire = 0.0;
+	if (front.w >= 0.0 || blaze.w > 0.0) {
+		float la = (0.5 - uv.y) * PI, lo = (uv.x - 0.5) * TAU; vec3 spot = vec3(cos(la) * sin(lo), sin(la), cos(la) * cos(lo));
+		if (front.w >= 0.0) {
+			float far = acos(clamp(dot(spot, front.xyz), -1.0, 1.0)) + (noise(uv * vec2(180.0, 90.0)) - 0.5) * 0.05;
+			k = 1.0 - smoothstep(front.w - 0.012, front.w + 0.004, far);
+			if (id == front_at) heat = exp(-abs(far - front.w) * 38.0);
+		}
+		float away = acos(clamp(dot(spot, blaze.xyz), -1.0, 1.0)); fire = blaze.w * (0.75 * exp(-away * away * 14.0) + 0.16 * exp(-away * 1.8));
+	}
+	vec4 own = vec4(0.0); float hot = 0.0, near = 0.0;
+	if (id < 40) { own = mix(owners_was[id], owners[id], k); hot = lift[id]; near = reach[id]; }
+	float on = reveal * detail, wash = own.a * on;
+	float edge = f.r * 3.0;                                                              // degrees to the next province
+	float inner = mix(texture(realm_was, uv).r, texture(realm, uv).r, k) * 6.0;          // degrees to the edge of the realm
+	// The picture of the realm is coarse. Where the edge of the province is also the edge of the realm, the exact distance takes over.
+	float outer = (1.0 - smoothstep(0.35, 0.95, inner - edge)) * (1.0 - smoothstep(2.3, 2.9, edge));
+	float deep = mix(inner, edge, outer);
 
+	// Land keeps its own look under a light tint. The color gathers in a band along the edge of the realm, on land and on water.
+	float band = exp(-max(deep - 0.1, 0.0) * 0.55);
+	vec3 paint = own.rgb * (0.10 + 1.05 * pow(luma(ground) + 0.001, 0.62));
+	vec3 terrain = mix(ground, paint, wash * (mix(0.21, 0.23, land) + mix(0.44, 0.48, land) * band));
 	vec3 col = terrain * light;
 	// The band glows a little by itself, so that ownership can be read on the night side as well.
-	col += own.rgb * wash * land * (band * 0.24 + 0.030) * mix(1.0, 0.62, day);
+	col += own.rgb * wash * (band * 0.13 + 0.012) * mix(1.0, 0.45, day);
 
 	// ---- sea and sky
 	vec3 h = normalize(sun + look);
-	float water = (1.0 - land) * gloss * detail;
+	float water = (1.0 - land) * detail;
 	float spark = max(dot(n, h), 0.001);   // never 0, which some drivers turn into black specks
 	float glint = (pow(spark, 120.0) * 0.75 + pow(spark, 16.0) * 0.17) * mix(0.05, 1.0, smoothstep(0.1, 0.9, bend));   // no hot spot on the flat map
 	float grazing = 1.0 - max(dot(up, look), 0.0);
@@ -105,21 +124,32 @@ void fragment() {
 	// ---- cities
 	float night = 1.0 - smoothstep(-0.12, 0.30, facing);
 	float lamps = f.a * f.a * on;
-	col += lamp * lamps * (night * 2.6 + 0.30) * mix(1.0, 0.6, 1.0 - bend);
+	col += lamp * lamps * (night * 3.2 + 0.22) * mix(1.0, 0.6, 1.0 - bend);
 
 	// ---- borders, hover and selection
-	float line = 1.0 - smoothstep(0.05 + px * 0.35, 0.05 + px * 1.6, edge);
-	col *= 1.0 - line * mix(0.42, 0.78, land) * on;
-	col += (terrain * 0.26 + own.rgb * 0.05 + 0.012) * hot * on * (0.5 + 0.5 * day);
-	if (id == selected && selected_on > 0.0) {
-		vec2 d = vec2(fract(uv.x - selected_seed.x + 0.5) - 0.5, uv.y - selected_seed.y) * vec2(2.0, 1.0);
-		float run = 0.5 + 0.5 * sin(atan(d.y, d.x) * 3.0 - TIME * 1.8);
-		float inside = 1.0 - smoothstep(px * 2.2 + 0.10, px * 3.6 + 0.16, edge);
-		float halo = exp(-edge * 1.5);
-		col = mix(col, mark * (0.75 + 0.6 * run), inside * selected_on * on);
-		col += mark * halo * (0.10 + 0.16 * run) * selected_on * on;
-		col += terrain * 0.10 * selected_on * on;
+	float seam = 1.0 - smoothstep(0.04 + px * 0.30, 0.04 + px * 1.5, edge);
+	float thin = clamp(px * 1.6, 0.05, 0.6), stripe = smoothstep(thin * 0.9, thin * 1.7, deep) * (1.0 - smoothstep(thin * 3.6, thin * 4.8, deep));
+	col = mix(col, own.rgb * (0.62 + 0.30 * day), stripe * wash * outer * 0.92);
+	col *= 1.0 - seam * mix(0.32, mix(0.50, 0.86, own.a), outer) * on;
+	col += (terrain * 0.30 + mix(vec3(0.030), own.rgb * 0.07, own.a)) * hot * on * (0.5 + 0.5 * day);
+	float pen = min(px, 0.6);   // the distance is only known up to 3 degrees, so on a very small map the outlines get thinner
+	col += mark * hot * on * 0.55 * smoothstep(pen * 0.5, pen * 1.2, edge) * (1.0 - smoothstep(pen * 2.0, pen * 3.0, edge));
+	if (near > 0.0) {
+		// Quiet slanted strokes along the border of land that can be reached.
+		float slant = abs(fract((uv.x * 360.0 * sin(uv.y * PI) + uv.y * 180.0) * 0.55) - 0.5) * 2.0, soft = fwidth(uv.y) * 180.0 * 1.3;
+		float hatch = smoothstep(0.52 - soft, 0.52 + soft, slant) * exp(-max(edge - 0.7, 0.0) * 0.9) * (1.0 - smoothstep(2.0, 2.9, edge)) * smoothstep(thin * 2.0, thin * 3.0, edge);
+		col = mix(col, near > 1.5 ? vec3(1.0, 0.50, 0.26) : vec3(0.86, 0.93, 1.0), hatch * 0.80 * selected_on * on);
 	}
+	if (id == selected && selected_on > 0.0) {
+		float beat = 0.5 + 0.5 * sin(TIME * 2.6);
+		float rim = smoothstep(pen * 0.4, pen * 1.1, edge) * (1.0 - smoothstep(pen * 3.4, pen * 4.4, edge));
+		col += (mark * exp(-edge * 1.5) * (0.12 + 0.20 * beat) + terrain * 0.14) * selected_on * on;
+		col = mix(col, mark * 1.35, rim * selected_on * on);
+	}
+	// A new owner arrives, and fire falls from the sky.
+	col += mix(own.rgb, vec3(1.0), 0.45) * heat * 1.5 * on;
+	col *= 1.0 - dusk;
+	col += (terrain * 2.4 + 0.05) * vec3(1.0, 0.42, 0.13) * fire;
 
 	// ---- air, thickest at the edge of the disc
 	float haze = pow(grazing, 3.2) * air_amount;

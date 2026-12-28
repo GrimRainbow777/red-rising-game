@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>How one planet or moon is drawn.</summary>
 /// <param name="Haze">Strength of the air over the disc. Halo is the glow around it.</param>
 /// <param name="FlatLon">Longitude in the middle of the flat map, chosen so that no province is cut in two.</param>
-public sealed record BodyLook(string Art, Color Air, float Haze, float Halo, float Clouds = 0, float Relief = 1, float Gas = 0, float Roll = 0, float FlatLon = 0, float Gloss = 1);
+public sealed record BodyLook(string Art, Color Air, float Haze, float Halo, float Clouds = 0, float Relief = 1, float Gas = 0, float Roll = 0, float FlatLon = 0);
 
 /// <summary>Pictures for the map. They load in the background, and everything here can cope with a picture that is not there yet, or not there at all.</summary>
 public static class MapArt
@@ -17,7 +17,7 @@ public static class MapArt
     [
         new("mars", new("ff9a68"), .85f, .85f, .30f, 1.15f, FlatLon: 0),
         new("luna", new("a9c4ff"), .60f, .55f, .20f, 1.1f, FlatLon: 72),
-        new("earth", new("5fa8ff"), 1f, 1f, .50f, 1.15f, FlatLon: 22),
+        new("earth", new("5fa8ff"), 1f, 1f, .34f, 1.15f, FlatLon: 22),
         new("venus", new("ffd9a0"), .95f, .95f, .30f, 1f, FlatLon: 25),
         new("mercury", new("ffc98f"), .22f, .20f, 0, 1.25f, FlatLon: 5),
         new("jupiter", new("ffd2a4"), .55f, .45f, Gas: 1, Roll: -.10f),
@@ -59,6 +59,9 @@ public static class MapArt
         return (loaded[path] = ResourceLoader.Exists(path) ? ResourceLoader.Load(path) : null) as T;
     }
     public static void Drop(string path) { if (loaded.Remove(path, out var r)) { asked.Remove(path); r?.Dispose(); } }
+
+    /// <summary>Takes in everything that is still being loaded. The engine never frees a picture that was asked for and not picked up.</summary>
+    public static void Collect() { foreach (var path in asked) if (!loaded.ContainsKey(path)) loaded[path] = ResourceLoader.LoadThreadedGet(path); }
 
     public static string Path(string file) => "res://assets/worlds/" + file;
     /// <summary>The planet at low resolution, for the Solar System view and for the moment before the large picture is there.</summary>
@@ -105,11 +108,11 @@ public static class MapArt
 /// <summary>Names of shader parameters, made once. Writing them as text would create a new object in every frame.</summary>
 public static class Param
 {
-    public static readonly StringName Air = "air", AirAmount = "air_amount", AlbedoBig = "albedo_big", Amount = "amount", Bend = "bend",
+    public static readonly StringName Air = "air", AirAmount = "air_amount", AlbedoBig = "albedo_big", Amount = "amount", Bend = "bend", Blaze = "blaze",
         CentreLat = "centre_lat", CentreLon = "centre_lon", CloudAmount = "cloud_amount", CloudShift = "cloud_shift", Clouds = "clouds",
-        Detail = "detail", Dim = "dim", Eye = "eye", Fields = "fields", Gap = "gap", Gas = "gas", Grain = "grain", Head = "head", Hover = "hover",
+        Detail = "detail", Dim = "dim", Dusk = "dusk", Eye = "eye", Fields = "fields", Front = "front", FrontAt = "front_at", Gap = "gap", Gas = "gas", Grain = "grain", Head = "head", Hover = "hover",
         Ids = "ids", Lamp = "lamp", Lift = "lift", Light = "light", Limb = "limb", Lump = "lump", NormalBig = "normal_big", Normals = "normals",
-        Owner = "owner", Owners = "owners", Pixel = "pixel", Relief = "relief", Reveal = "reveal", RingSize = "ring_size", RingTex = "ring_tex",
-        RingUp = "ring_up", Selected = "selected", SelectedOn = "selected_on", SelectedSeed = "selected_seed", Shift = "shift", Span = "span",
-        Square = "square", Stars = "stars", Strength = "strength", Sun = "sun", Tall = "tall", Tint = "tint", Turn = "turn";
+        Owner = "owner", Owners = "owners", OwnersWas = "owners_was", Pixel = "pixel", Reach = "reach", Realm = "realm", RealmWas = "realm_was", Relief = "relief", Reveal = "reveal", RingSize = "ring_size", RingTex = "ring_tex",
+        RingUp = "ring_up", Selected = "selected", SelectedOn = "selected_on", Shift = "shift", Span = "span",
+        Square = "square", Stars = "stars", Strength = "strength", Sun = "sun", Tall = "tall", Tint = "tint", Turn = "turn", Turnover = "turnover";
 }

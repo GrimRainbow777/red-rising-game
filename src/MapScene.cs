@@ -12,10 +12,10 @@ public partial class MapStage
     {
         public int Region; public Node3D Node = null!; public MapBody? Moon; public MeshInstance3D? Works; public ShaderMaterial? Metal; public MeshInstance3D Ring = null!; public ShaderMaterial Aura = null!;
         /// <summary>Canvas position, canvas pixels per unit, and the size of the whole thing in units.</summary>
-        public Vector2 At; public float Unit, Extent, Pop, Hover, Chosen, Spin; public Color Tint;
+        public Vector2 At; public float Unit, Extent, Pop, Hover, Chosen, Spin, Flash; public Color Tint;
     }
-    Node3D? stage; MapBody? body; World? built; bool surface; readonly List<Sat> sats = []; float detail, reveal, chosen; Image? idMap; ImageTexture? idTexture; Task<(Image Ids, Image Fields)>? standIn;
-    readonly Color[] paint = new Color[40], paintTo = new Color[40]; readonly float[] glowing = new float[40]; readonly List<World> recent = [];
+    Node3D? stage; MapBody? body; World? built; bool surface; readonly List<Sat> sats = []; float detail, reveal, chosen; byte[]? ids; int idsWide; Task<(Image Ids, Image Fields)>? standIn;
+    readonly float[] glowing = new float[40]; readonly List<World> recent = [];
 
     static readonly string[] BigFiles = ["_albedo.webp", "_normal.webp", "_ids.png", "_fields.png", "_clouds.webp"];
     static IEnumerable<string> Files(World w) => BigFiles.Select(f => MapArt.Path(MapArt.Of(w).Art + f));
@@ -32,7 +32,7 @@ public partial class MapStage
         if (surface)
         {
             body.Skin.SetShaderParameter(Param.Lamp, w == World.Luna ? new Color("ffe2b0") : new Color("ffb861")); body.Skin.SetShaderParameter(Param.AlbedoBig, MapArt.Plain(Colors.Black)); body.Skin.SetShaderParameter(Param.Clouds, MapArt.Plain(Colors.Black));
-            body.Skin.SetShaderParameter(Param.NormalBig, MapArt.Plain(new Color(.5f, .5f, 1))); body.Skin.SetShaderParameter(Param.Ids, MapArt.Plain(Colors.White)); body.Skin.SetShaderParameter(Param.Fields, MapArt.Plain(new Color(1, 1, .5f, 0)));
+            body.Skin.SetShaderParameter(Param.NormalBig, MapArt.Plain(new Color(.5f, .5f, 1))); body.Skin.SetShaderParameter(Param.Ids, MapArt.Plain(Colors.White)); body.Skin.SetShaderParameter(Param.Realm, MapArt.Plain(Colors.White)); body.Skin.SetShaderParameter(Param.RealmWas, MapArt.Plain(Colors.White)); body.Skin.SetShaderParameter(Param.Fields, MapArt.Plain(new Color(1, 1, .5f, 0)));
         }
         foreach (var r in Lore.Regions.Where(r => r.World == w && r.Satellite && (View == null || r.Id < View.Regions.Count)))
         {
@@ -42,9 +42,8 @@ public partial class MapStage
             if (MapStation.Of(r.Id) is { } mesh) { s.Metal = MapArt.Material("station"); s.Metal.SetShaderParameter(Param.Sun, MapGeo.Sun); s.Node.AddChild(s.Works = new MeshInstance3D { Mesh = mesh, MaterialOverride = s.Metal }); }
             sats.Add(s);
         }
-        PaintOwners(); for (int i = 0; i < 40; i++) paint[i] = paintTo[i];
     }
-    void Unbuild() { stage?.QueueFree(); stage = null; body = null; built = null; sats.Clear(); idMap = null; idTexture = null; standIn = null; }
+    void Unbuild() { stage?.QueueFree(); stage = null; body = null; built = null; sats.Clear(); ids = null; standIn = null; realm = coming = null; spreading = -1; fresh = true; }
 
     void Enter(World w, Leg? l)
     {
@@ -55,14 +54,52 @@ public partial class MapStage
     }
     void Leave(World w) { if (!Flat) kept[w] = (Projection.Wrap(lon), lat); if (stage != null) stage.Visible = false; solar.Visible = true; ink = 0; hover = Hot.None; }
 
-    /// <summary>Puts the owners' colors on the globe.</summary>
+    // ------------------------------------------------------------ who owns what
+
+    /// <summary>Provinces that still show an earlier owner, because the change has not been played back yet.</summary>
+    readonly Dictionary<int, int> was = [];
+    Realm? realm, coming; float turnover = 1, spread, spreadTo; int spreading = -1; readonly float[] targets = new float[40]; bool fresh = true;
+
+    /// <summary>The owner that the map shows for a province.</summary>
+    int OwnerOf(int region) => was.TryGetValue(region, out int o) ? o : View != null && region < View.Regions.Count ? View.Regions[region].Owner : Region.Minor;
+
+    /// <summary>Asks for a new political map if any province of this world has changed hands. ShowOwners puts it on the globe once it is ready.</summary>
     void PaintOwners()
     {
-        for (int i = 0; i < 40; i++)
+        if (ids == null || built is not { } w) return; var want = new int[40]; for (int i = 0; i < 40; i++) want[i] = i < Lore.Regions.Length && Lore.Regions[i].World == w ? OwnerOf(i) : Region.Minor;
+        if (!(coming ?? realm)?.Owner.SequenceEqual(want) ?? true) coming = new Realm(ids, idsWide, want);
+    }
+    /// <summary>Finds the provinces that the legions of the selected one could move to or attack.</summary>
+    void MarkTargets()
+    {
+        Array.Clear(targets); if (View == null || showcase || !View.IsMine(Selected)) { fresh = true; return; }
+        // Asking for a single legion, with nothing else ordered but wars, tells whether the way itself is open.
+        var wars = Orders.Where(o => o.Kind == OrderKind.DeclareWar).ToList(); foreach (int j in View.Links(Selected)) if (Checker.Problem(View, wars, new Order(OrderKind.March) { From = Selected, Region = j, Amount = 1 }) == null) targets[j] = View.IsMine(j) ? 1 : 2;
+        fresh = true;
+    }
+    void ShowOwners(ShaderMaterial skin, float dt)
+    {
+        if (coming?.Picture is { } map)
         {
-            if (View == null || i >= View.Regions.Count) { paintTo[i] = Ui.Neutral.Alpha(0); continue; }
-            int o = View.Regions[i].Owner; paintTo[i] = o == Region.Minor ? Ui.Neutral.Alpha(.16f) : OwnerColor(o);
+            var old = realm ?? coming; Color[] Tints(int[] owner) => owner.Select(o => o == Region.Minor ? Ui.Neutral.Alpha(0) : OwnerColor(o)).ToArray(); turnover = realm == null ? 1 : 0; spread = 0; realm = coming; coming = null;
+            skin.SetShaderParameter(Param.RealmWas, old.Picture!); skin.SetShaderParameter(Param.OwnersWas, Tints(old.Owner)); skin.SetShaderParameter(Param.Realm, map); skin.SetShaderParameter(Param.Owners, Tints(realm.Owner));
         }
+        else if (coming != null) return;
+        var front = new Vector4(0, 0, 1, -1);
+        if (spreading >= 0)
+        {
+            // The new color runs outwards from the middle of the province, a little further than its border to reach the bands of its neighbors.
+            spread += dt / .75f; var at = Lore.Regions[spreading]; var u = Projection.Unit(MapGeo.Rad(at.Lat), MapGeo.Rad(at.Lon)); front = new(u.X, u.Y, u.Z, (1 - MathF.Pow(1 - Math.Min(spread, 1), 1.6f)) * spreadTo); skin.SetShaderParameter(Param.FrontAt, spreading); if (spread >= 1) { spreading = -1; turnover = 1; front.W = -1; }
+        }
+        else turnover = Math.Min(1, turnover + dt / .5f);
+        skin.SetShaderParameter(Param.Turnover, turnover); skin.SetShaderParameter(Param.Front, front);
+    }
+    /// <summary>How far the land of a province reaches from its middle, in radians.</summary>
+    float ReachOf(int region)
+    {
+        if (ids == null) return 1; var r = Lore.Regions[region]; var u = Projection.Unit(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon)); float least = 1; int tall = ids.Length / idsWide, step = Math.Max(1, idsWide / 256);
+        for (int y = step / 2; y < tall; y += step) for (int x = step / 2; x < idsWide; x += step) if (ids[y * idsWide + x] == region) least = Math.Min(least, u.Dot(Projection.Unit(Math.PI * (.5 - (double)y / tall), Math.Tau * ((double)x / idsWide - .5))));
+        return MathF.Acos(Math.Clamp(least, -1, 1));
     }
 
     // ------------------------------------------------------------ where things stand
@@ -91,7 +128,7 @@ public partial class MapStage
                 if (r <= best) continue; best = r; p.R = r; p.Globe = mid + new Vector2(-(right - 1) / 2, (top - 1) / 2) * r; spotsGlobe[0] = new(p.Globe.X + x * r, p.Globe.Y - y * r, size * r / s.Extent);
             }
             // The flat map: the station stands above its right end, or beside it on a wide screen.
-            float v = Math.Clamp(S * .10f, 42, 90), label = 98, above = Math.Min(W * .97f, (H - 2 * v - label - 26) * Shape), beside = Math.Min((W - 2 * Math.Max(v, 62) - 34) * .985f, H * .95f * Shape);
+            float v = Math.Clamp(S * .10f, 42, 90), label = 116, above = Math.Min(W * .97f, (H - 2 * v - label - 26) * Shape), beside = Math.Min((W - 2 * Math.Max(v, 62) - 34) * .985f, H * .95f * Shape);
             if (above >= beside) { p.Wide = above; p.Tall = Stretch(H - 2 * v - label - 26, above); float high = above / Shape * p.Tall, tall = 2 * v + label + high; p.Map = new(mid.X, mid.Y - tall / 2 + 2 * v + label + high / 2); spotsMap[0] = new(mid.X + above / 2 - Math.Max(v, 62) - 6, mid.Y - tall / 2 + v, v / s.Extent); }
             else { p.Wide = beside; p.Tall = Stretch(H * .95f, beside); float side = 2 * Math.Max(v, 62) + 34; p.Map = new(mid.X - side / 2, mid.Y); spotsMap[0] = new(p.Map.X + beside / 2 + side / 2 + 4, mid.Y - 34, v / s.Extent); }
             return p;
@@ -129,12 +166,10 @@ public partial class MapStage
         body.Basis = new Basis(Vector3.Back, body.Look.Roll);
         if (surface)
         {
-            bool moving = false; for (int i = 0; i < 40; i++) { if (paint[i] != paintTo[i]) { var q = paint[i].Lerp(paintTo[i], 1 - MathF.Exp(-6 * dt)); paint[i] = Math.Abs(q.R - paintTo[i].R) + Math.Abs(q.G - paintTo[i].G) + Math.Abs(q.B - paintTo[i].B) + Math.Abs(q.A - paintTo[i].A) < .01f ? paintTo[i] : q; moving = true; } }
-            bool lit = false; for (int i = 0; i < 40; i++) { float to = hover.Region == i ? 1 : 0; if (glowing[i] != to) { glowing[i] = MapGeo.Damp(glowing[i], to, 14, dt); lit = true; } }
-            if (moving || !painted) body.Skin.SetShaderParameter(Param.Owners, paint); if (lit || !painted) body.Skin.SetShaderParameter(Param.Lift, glowing); painted = built == w;
+            ShowOwners(body.Skin, dt); bool lit = fresh; for (int i = 0; i < 40; i++) { float to = hover.Region == i ? 1 : 0; if (glowing[i] != to) { glowing[i] = MapGeo.Damp(glowing[i], to, 14, dt); lit = true; } }
+            if (lit) body.Skin.SetShaderParameter(Param.Lift, glowing); if (fresh) body.Skin.SetShaderParameter(Param.Reach, targets); fresh = false; body.Skin.SetShaderParameter(Param.Blaze, blaze); body.Skin.SetShaderParameter(Param.Dusk, dusk);
             body.Skin.SetShaderParameter(Param.Detail, detail); body.Skin.SetShaderParameter(Param.Reveal, reveal);
             var sel = Selected >= 0 && Selected < Lore.Regions.Length ? Lore.Regions[Selected] : null; body.Skin.SetShaderParameter(Param.Selected, sel != null && sel.World == w && !sel.Satellite ? Selected : -1); body.Skin.SetShaderParameter(Param.SelectedOn, chosen);
-            if (sel != null) body.Skin.SetShaderParameter(Param.SelectedSeed, new Vector2(sel.Lon / 360 + .5f, .5f - sel.Lat / 180));
         }
         body.Show(sun, dt, surface ? e : 0);
 
@@ -156,36 +191,37 @@ public partial class MapStage
             }
             // The ring of its owner stands a little behind it.
             float push = 1 + s.Extent * scale * 1.1f / depth, ring = (s.Works != null ? s.Extent * 1.05f : 1.24f) * scale * push; s.Ring.Basis = Basis.FromScale(Vector3.One * ring); s.Ring.Position = centre * push;
-            var own = View != null && s.Region < View.Regions.Count ? View.Regions[s.Region].Owner : Region.Minor; var tint = OwnerColor(own); s.Tint = s.Tint.A == 0 ? tint : s.Tint.Lerp(tint, 1 - MathF.Exp(-6 * dt));
-            s.Aura.SetShaderParameter(Param.Owner, s.Tint); s.Aura.SetShaderParameter(Param.Strength, (own == Region.Minor ? .55f : 1.25f) * pop); s.Aura.SetShaderParameter(Param.Hover, s.Hover); s.Aura.SetShaderParameter(Param.Selected, s.Chosen); s.Aura.SetShaderParameter(Param.Pixel, 1f / Math.Max(ring / depth * lens.Focal / push, 1));
+            s.Flash = MapGeo.Damp(s.Flash, 0, 3.5f, dt); int own = OwnerOf(s.Region); var tint = OwnerColor(own); s.Tint = s.Tint.A == 0 ? tint : s.Tint.Lerp(tint, 1 - MathF.Exp(-6 * dt));
+            s.Aura.SetShaderParameter(Param.Owner, s.Tint); s.Aura.SetShaderParameter(Param.Strength, ((own == Region.Minor ? .55f : 1.25f) + s.Flash * 2.5f) * pop); s.Aura.SetShaderParameter(Param.Hover, s.Hover); s.Aura.SetShaderParameter(Param.Selected, s.Chosen); s.Aura.SetShaderParameter(Param.Pixel, 1f / Math.Max(ring / depth * lens.Focal / push, 1));
         }
     }
-    bool painted, loadedAll;
+    bool loadedAll; Vector4 blaze = new(0, 0, 1, 0); float dusk;
 
     /// <summary>Hands the large pictures to the globe once all of them are there.</summary>
     void LoadGlobe(World w)
     {
         if (!surface) { loadedAll = true; return; }
-        if (idMap != null) return; loadedAll = false; painted = false; string art = MapArt.Of(w).Art; string P(string f) => MapArt.Path(art + f);
-        var albedo = MapArt.Get<Texture2D>(P("_albedo.webp")); var normal = MapArt.Get<Texture2D>(P("_normal.webp")); var ids = MapArt.Get<Resource>(P("_ids.png")); var fields = MapArt.Get<Texture2D>(P("_fields.png"));
+        if (ids != null) return; loadedAll = false; string art = MapArt.Of(w).Art; string P(string f) => MapArt.Path(art + f);
+        var albedo = MapArt.Get<Texture2D>(P("_albedo.webp")); var normal = MapArt.Get<Texture2D>(P("_normal.webp")); var picture = MapArt.Get<Resource>(P("_ids.png")); var fields = MapArt.Get<Texture2D>(P("_fields.png"));
         foreach (var f in BigFiles) if (!f.StartsWith("_clouds") && !MapArt.Settled(P(f))) return;
-        var map = ids as Image ?? (ids as Texture2D)?.GetImage(); var field = fields;
+        var map = picture as Image ?? (picture as Texture2D)?.GetImage(); var field = fields;
         if (map == null || field == null)
         {
             standIn ??= Task.Run(() => MapArt.StandIn(w)); if (!standIn.IsCompleted) return;
             if (standIn.IsFaulted) map ??= Image.CreateEmpty(8, 4, false, Image.Format.L8); else { map ??= standIn.Result.Ids; field ??= ImageTexture.CreateFromImage(standIn.Result.Fields); }
         }
-        idMap = map; idTexture = ImageTexture.CreateFromImage(map); var skin = body!.Skin; skin.SetShaderParameter(Param.Ids, idTexture); if (field != null) skin.SetShaderParameter(Param.Fields, field);
-        skin.SetShaderParameter(Param.AlbedoBig, albedo ?? MapArt.Get<Texture2D>(MapArt.SmallPath(art)) ?? MapArt.Plain(body.Look.Air.Darkened(.45f))); if (normal != null) skin.SetShaderParameter(Param.NormalBig, normal); loadedAll = true; dirty = true;
+        if (map.GetFormat() != Image.Format.L8) { map = (Image)map.Duplicate(); map.Convert(Image.Format.L8); }
+        ids = map.GetData(); idsWide = map.GetWidth(); var skin = body!.Skin; skin.SetShaderParameter(Param.Ids, ImageTexture.CreateFromImage(map)); if (field != null) skin.SetShaderParameter(Param.Fields, field);
+        skin.SetShaderParameter(Param.AlbedoBig, albedo ?? MapArt.Get<Texture2D>(MapArt.SmallPath(art)) ?? MapArt.Plain(body.Look.Air.Darkened(.45f))); if (normal != null) skin.SetShaderParameter(Param.NormalBig, normal); loadedAll = dirty = true; PaintOwners();
     }
 
     /// <summary>The province at a point on the ground.</summary>
     int Ground(double la, double lo)
     {
         if (!surface || built is not { } w) return -1; int count = View?.Regions.Count ?? Lore.Regions.Length;
-        if (idMap != null)
+        if (ids != null)
         {
-            int iw = idMap.GetWidth(), ih = idMap.GetHeight(), x = (int)Math.Floor((Projection.Wrap(lo) / Math.Tau + .5) * iw), y = (int)Math.Floor((.5 - la / Math.PI) * ih); int id = idMap.GetPixel(Math.Clamp(x, 0, iw - 1), Math.Clamp(y, 0, ih - 1)).R8;
+            int iw = idsWide, ih = ids.Length / iw, x = (int)Math.Floor((Projection.Wrap(lo) / Math.Tau + .5) * iw), y = (int)Math.Floor((.5 - la / Math.PI) * ih); int id = ids[Math.Clamp(y, 0, ih - 1) * iw + Math.Clamp(x, 0, iw - 1)];
             return id < count && Lore.Regions[id].World == w ? id : -1;
         }
         var u = Projection.Unit(la, lo); return Lore.Regions.Take(count).Where(r => r.World == w && !r.Satellite).MaxBy(r => u.Dot(Projection.Unit(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon))))?.Id ?? -1;

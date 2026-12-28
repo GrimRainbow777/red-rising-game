@@ -65,7 +65,7 @@ public static class MapGeo
 {
     /// <summary>Distance from the camera to the centre of the globe, in radii.</summary>
     public const float Away = 5;
-    public static readonly Vector3 Sun = new Vector3(-.45f, .47f, .76f).Normalized();
+    public static readonly Vector3 Sun = new Vector3(-.58f, .43f, .69f).Normalized();
     public static readonly float LimbScale = 1 / MathF.Sqrt(Away * Away - 1);
 
     /// <summary>Runs softly from 0 at a to 1 at b. A may be the larger one.</summary>

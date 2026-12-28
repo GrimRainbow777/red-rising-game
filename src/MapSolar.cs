@@ -20,12 +20,12 @@ public partial class MapSolar : Node3D
     {
         public World? World; public string Name = ""; public MapBody Body = null!; public float Orbit, Angle, Tall, Broad, Size, Sway, Spin, MinPx; public ShaderMaterial? Line; public Planet? Around;
         public Vector3 Centre; public float Radius, Hover, Px; public Vector2 Screen; public double Lon; public float Lat = .32f; public bool InMatch = true;
-        /// <summary>Set during a flight: where the globe is being turned to.</summary>
-        public float Hold;
     }
     public readonly List<Planet> Planets = []; readonly Dictionary<World, Planet> byWorld = [];
     readonly ShaderMaterial star = MapArt.Material("sun"), corona = MapArt.Material("corona", -2), rock = MapArt.Material("rock"); readonly MeshInstance3D sun, glow; readonly MultiMeshInstance3D belt; float time;
     public const float SunSize = 1.6f;
+    /// <summary>Where the Sun stands on the canvas, and its radius there.</summary>
+    public Vector2 SunAt; public float SunPx = 1;
 
     public MapSolar()
     {
@@ -87,6 +87,7 @@ public partial class MapSolar : Node3D
         time += orbits; star.SetShaderParameter(Param.Light, light); corona.SetShaderParameter(Param.Light, light); rock.SetShaderParameter(Param.Light, light);
         glow.Basis = cam.Facing.Scaled(Vector3.One * SunSize); belt.Rotation = new(0, -time * .006f, 0);
         var back = cam.Facing.Transposed(); var stand = new Transform3D(cam.Facing, cam.At);
+        var centre = back * -cam.At; SunAt = cam.Lens.Screen(centre); SunPx = SunSize * cam.Lens.Focal / -centre.Z;
         foreach (var p in Planets)
         {
             p.Centre = Spot(p); var seen = back * (p.Centre - cam.At);
