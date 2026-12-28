@@ -68,7 +68,7 @@ public sealed class PlayerView
 
     static House Copy(House h) => new()
     {
-        Seat = h.Seat, Id = h.Id, Human = h.Human, Alive = h.Alive, Credits = h.Credits, Helium = h.Helium, Influence = h.Influence, Standing = h.Standing,
+        Seat = h.Seat, Id = h.Id, Human = h.Human, Alive = h.Alive, Land = h.Land, Credits = h.Credits, Helium = h.Helium, Influence = h.Influence, Standing = h.Standing,
         Quota = h.Quota, Moods = h.Moods.Select(m => m.Copy()).ToArray(), Circle = h.Circle.Select(p => p.Copy()).ToList(), Reforms = [.. h.Reforms],
         Decisions = [.. h.Decisions], News = [.. h.News], Relations = [.. h.Relations], TruceEnds = [.. h.TruceEnds], Cause = [.. h.Cause],
         Watched = [.. h.Watched], Worlds = [.. h.Worlds], RainReady = h.RainReady, DuelReady = h.DuelReady, ClaimTurns = h.ClaimTurns, Claiming = h.Claiming, SeenEvents = [],

@@ -36,13 +36,14 @@ public sealed class Engine
         var starts = new int[n][];
         for (int i = 0; i < n; i++) if (c.HomeStarts && Lore.Home(c.Seats[i].House, c.Map) is { } home) starts[i] = home;
         for (int i = 0; i < n; i++) starts[i] ??= places.First(p => !starts.Any(t => t != null && t.Intersect(p).Any()));
+        Mood Start(double loyalty, double fear) => new() { Loyalty = loyalty + Balance.T("start", 8), Fear = fear };
         for (int seat = 0; seat < n; seat++)
         {
             var h = new House
             {
                 Seat = seat, Id = c.Seats[seat].House, Human = c.Seats[seat].Human, Credits = 55, Helium = 25, Influence = 25,
                 Standing = c.Seats[seat].House switch { HouseId.Lune => 48, HouseId.Raa => 32, _ => 40 },
-                Moods = [new() { Loyalty = 60, Fear = 10 }, new() { Loyalty = 55, Fear = 15 }, new() { Loyalty = 55, Fear = 20 }, new() { Loyalty = 50, Fear = 25 }, new() { Loyalty = 55, Fear = 25 }, new() { Loyalty = 32, Fear = 55 }],
+                Moods = [Start(60, 10), Start(55, 15), Start(55, 20), Start(50, 25), Start(55, 25), new() { Loyalty = 32 + Balance.T("startred", 6), Fear = 55 }],
                 Relations = new Relation[n], TruceEnds = new int[n], Cause = new bool[n], Watched = new int[count],
             };
             s.Houses.Add(h);
@@ -158,6 +159,7 @@ public sealed class Engine
             DeclareWar(h, S.Houses[o.House], both: orders.Any(x => x.O.Kind == OrderKind.DeclareWar && x.H.Seat == o.House && x.O.House == h.Seat));
         foreach (var (h, o) in orders) Politics(h, o);
         March(orders);
+        Arrivals(orders);
         TheRising();
         WholeWorlds();
         Upkeep();
@@ -168,7 +170,11 @@ public sealed class Engine
         if (!S.Over) { S.Turn++; NewDecisions(); ExpireTruces(); }
         S.RngState = rng.State; Count();
     }
-    void Count() => S.History.Add(new(S.Turn, [.. S.Houses.Select(h => h.Seat).Append(Region.Rebels).Select(o => S.Regions.Count(r => r.Owner == o))]));
+    void Count()
+    {
+        S.History.Add(new(S.Turn, [.. S.Houses.Select(h => h.Seat).Append(Region.Rebels).Select(o => S.Regions.Count(r => r.Owner == o))]));
+        foreach (var h in S.Houses) h.Land = S.History[^1].Held[h.Seat];
+    }
 
     void AnswerDecisions(List<(House H, Order O)> orders)
     {
@@ -212,13 +218,6 @@ public sealed class Engine
                 foreach (var r in Held(h)) r.Rising = Math.Min(100, r.Rising + (o.Color == Color.Red ? 4 : 1));
                 break;
             case OrderKind.SetQuota: h.Quota = o.Quota; break;
-            case OrderKind.Recruit: S.Regions[o.Region].Troops += o.Amount; break;
-            case OrderKind.Build:
-            {
-                var r = S.Regions[o.Region];
-                if (o.Works == Works.Forts) r.Forts++; else if (o.Works == Works.Mines) r.Mines++; else r.Markets++;
-                break;
-            }
             case OrderKind.Informants:
             {
                 int until = S.Turn + Balance.InformantTurns(h);
@@ -335,7 +334,7 @@ public sealed class Engine
         bool aWins = Roll(a, pa) > Roll(b, pb);
         var (w, pw, l, pl) = aWins ? (a, pa, b, pb) : (b, pb, a, pa);
         Honor(w, Balance.DuelFame); w.Influence += Balance.DuelInfluence; w.Mood(Color.Gold).AddLoyalty(Balance.DuelGold); pw.AddLoyalty(5);
-        Shame(l, Balance.DuelShame); FearBreaks(l, 8);
+        Shame(l, Balance.DuelShame);
         bool dies = rng.Chance(Balance.DuelDeath);
         Show(HappeningKind.Duel, NewsKind.Politics, $"{pw.Name} defeats {pl.Name} in a duel" + (dies ? ", and it ends in a death." : ". The loser yields."), attacker: a.Seat, defender: b.Seat, success: aWins);
         if (dies) Replace(l, pl);
@@ -423,7 +422,7 @@ public sealed class Engine
             else if (d == null) { Shame(a, Balance.MinorShame); a.Mood(Color.Gold).AddLoyalty(-Balance.MinorGold); r.Rising = Math.Min(100, r.Rising + 14); }
             else
             {
-                Honor(a, Balance.VictoryFame); Shame(d, Balance.LossShame); r.Rising = Math.Min(100, r.Rising + 16); r.Mines = Math.Max(0, r.Mines - 1); r.Markets = Math.Max(0, r.Markets - 1); FearBreaks(d, r.Id == Lore.Throne(S.Regions.Count) ? 22 : 13);
+                Honor(a, Balance.VictoryFame); Shame(d, Balance.LossShame); r.Rising = Math.Min(100, r.Rising + 16); r.Mines = Math.Max(0, r.Mines - 1); r.Markets = Math.Max(0, r.Markets - 1); FearBreaks(d, r.Id == Lore.Throne(S.Regions.Count) ? 2 * Balance.LossFear : Balance.LossFear);
                 if (refuge != null) refuge.Troops += retreat;
             }
         }
@@ -432,10 +431,22 @@ public sealed class Engine
             r.Troops = Math.Max(1, (int)Math.Round(r.Troops * (1 - .5 * ap / dp)));
             int back = Balance.Returning(n); ReturnHome(a, columns, back);
             Report(false, $"{how} is thrown back by {defender}.", n - back, guard - r.Troops);
-            Shame(a, Balance.DefeatShame); FearBreaks(a, 9); a.Mood(Color.Gray).AddLoyalty(-4);
+            Shame(a, Balance.DefeatShame); a.Mood(Color.Gray).AddLoyalty(-Balance.DefeatGray);
             if (d != null) Honor(d, Balance.DefenseFame);
         }
     }
+    /// <summary>New legions and buildings are ready after the battles, so every garrison fights as it was seen when the orders were given.</summary>
+    void Arrivals(List<(House H, Order O)> orders)
+    {
+        foreach (var (h, o) in orders.Where(x => x.O.Kind is OrderKind.Recruit or OrderKind.Build))
+        {
+            var r = S.Regions[o.Region];
+            if (r.Owner != h.Seat) Refund(h, o, $"{Upper(Place(r.Id))} was lost before the {(o.Kind == OrderKind.Recruit ? "new legions were" : "building was")} ready.");
+            else if (o.Kind == OrderKind.Recruit) r.Troops += o.Amount;
+            else if (o.Works == Works.Forts) r.Forts++; else if (o.Works == Works.Mines) r.Mines++; else r.Markets++;
+        }
+    }
+    static string Upper(string text) => char.ToUpperInvariant(text[0]) + text[1..];
     static string Legions(int n) => n == 1 ? "1 legion" : $"{n} legions";
     void ReturnHome(House a, List<Order> columns, int total = -1)
     {
@@ -488,7 +499,7 @@ public sealed class Engine
         {
             r.Owner = Region.Rebels; r.Troops = Math.Max(3, (int)(force * .7)); r.Rising = 100; Array.Clear(r.Favor);
             Show(HappeningKind.Uprising, NewsKind.Rising, $"The Rising takes {Place(r.Id)}. The garrison is overrun, and a rebel flag goes up.", r.Id, attacker: Region.Rebels, defender: h?.Seat ?? Region.Minor);
-            if (h != null) { Shame(h, Balance.UprisingShame); FearBreaks(h, 12); }
+            if (h != null) { Shame(h, Balance.UprisingShame); FearBreaks(h, Balance.LossFear); }
         }
         else
         {
@@ -520,8 +531,7 @@ public sealed class Engine
             h.Credits += inc.Credits * edge - inc.Upkeep; h.Helium += inc.Helium * edge; h.Influence += inc.Influence * edge;
             if (h.Credits < 0)
             {
-                // Every 6 credits of unpaid wages send one more legion home, so a huge army can't be kept for free.
-                int leave = 1 + (int)(-h.Credits / 6);
+                int leave = Balance.Deserters(-h.Credits);
                 h.Credits = 0; h.Mood(Color.Gray).AddLoyalty(-Balance.UnpaidHurt); int gone = 0;
                 for (int i = 0; i < leave; i++) if (Held(h).MaxBy(r => r.Troops) is { Troops: > 1 } big) { big.Troops--; gone++; }
                 Tell(h, NewsKind.Bad, "You could not pay your legions. " + (gone == 0 ? "" : gone == 1 ? "One has gone home. " : $"{gone} have gone home. ") + "Your Grays will not forget it.");
@@ -568,7 +578,7 @@ public sealed class Engine
         else { Shame(h, Balance.HeirShame); h.Mood(Color.Gold).AddLoyalty(-Balance.HeirGold); cost = $"Your Golds lose {Balance.HeirGold} loyalty. "; text = $"{p.Name}, Heir of {NameOf(h)}, denounces the House in public."; }
         Show(HappeningKind.Betrayal, NewsKind.Politics, text, attacker: p.Office == Office.Heir || rival == null ? -1 : rival.Seat, defender: h.Seat);
         Tell(h, NewsKind.Bad, $"{cost}The loyalty of {p.Name.Split(' ')[0]} had fallen to {p.Loyalty:0}.");
-        FearBreaks(h, 8); Replace(h, p);
+        Replace(h, p);
     }
 
     void Replace(House h, Person p)
@@ -592,7 +602,7 @@ public sealed class Engine
             if (!h.Claiming) continue;
             // Standing and Gold support are needed to begin a claim. Only land is needed to keep it.
             if (S.Regions[Lore.Throne(S.Regions.Count)].Owner == h.Seat && Held(h).Count() >= Balance.ClaimRegions(S.Config)) { h.ClaimTurns++; continue; }
-            h.Claiming = false; h.ClaimTurns = 0; Shame(h, Balance.ClaimShame); FearBreaks(h, 10);
+            h.Claiming = false; h.ClaimTurns = 0; Shame(h, Balance.ClaimShame); FearBreaks(h, Balance.LossFear);
             Show(HappeningKind.Claimed, NewsKind.Politics, $"The claim of {NameOf(h)} has collapsed.", Lore.Throne(S.Regions.Count), attacker: h.Seat, success: false);
         }
     }

@@ -1,0 +1,92 @@
+using RedRising.Rules;
+
+/// <summary>How well a pretended person plays.</summary>
+enum Player { Random, Beginner, Careful, Expert }
+
+/// <summary>People as the simulations imagine them. Like the computer Houses, they see nothing but their own view.</summary>
+static class Players
+{
+    /// <summary>
+    /// Random gives any allowed orders. A beginner reads the screen and follows the obvious hints, one province at a time, and does not think ahead.
+    /// Careful plays as well as a Fair computer House, and an expert as well as a Harsh one, but neither gets any of its extra income.
+    /// </summary>
+    public static List<Order> Decide(Player p, PlayerView v, ulong seed) => p switch
+    {
+        Player.Random => Any(v, new Rng(seed ^ (ulong)(v.Turn * 6007 + v.Seat * 911))),
+        Player.Beginner => Beginner(v, new Rng(seed ^ (ulong)(v.Turn * 6007 + v.Seat * 911))),
+        Player.Careful => Ai.Decide(v, seed, Difficulty.Fair),
+        _ => Ai.Decide(v, seed, Difficulty.Harsh),
+    };
+
+    /// <summary>One random order that could be meant seriously. It may still be refused.</summary>
+    static Order Guess(PlayerView v, Rng rng)
+    {
+        var mine = v.Mine.Select(r => r.Id).ToList(); int at = rng.Pick(mine), next = rng.Pick(v.Links(at)), troops = v.Regions[at].Troops ?? 0; var rival = rng.Pick(v.Rivals.ToList());
+        return (OrderKind)rng.Int((int)OrderKind.Answer) switch
+        {
+            OrderKind.Recruit => new(OrderKind.Recruit) { Region = at, Amount = 1 + rng.Int(Balance.MostRecruits) },
+            OrderKind.March => new(OrderKind.March) { From = at, Region = next, Amount = 1 + rng.Int(Math.Max(1, troops)) },
+            OrderKind.IronRain => new(OrderKind.IronRain) { From = at, Region = rng.Int(v.Regions.Count), Amount = 1 + rng.Int(Math.Max(1, troops)) },
+            OrderKind.Court or OrderKind.Parley => new(v.Regions[next].Owner == Region.Rebels ? OrderKind.Parley : OrderKind.Court) { Region = next },
+            OrderKind.Appoint => new(OrderKind.Appoint) { Person = rng.Pick(v.Me.Circle).Id, Office = (Office)rng.Int(3) },
+            OrderKind.Reward => new(OrderKind.Reward) { Person = rng.Pick(v.Me.Circle).Id },
+            OrderKind.Suborn when rival.Circle.Count > 0 => new(OrderKind.Suborn) { House = rival.Seat, Person = rng.Pick(rival.Circle.ToList()).Id },
+            OrderKind.Reform => new(OrderKind.Reform) { Key = rng.Pick(Lore.Reforms).Key },
+            OrderKind.Sell => new(OrderKind.Sell) { Amount = 1 + rng.Int(20) },
+            var kind => new(kind) { Region = at, Color = (Color)rng.Int(6), Quota = (Quota)rng.Int(3), Works = (Works)rng.Int(3), House = rival.Seat },
+        };
+    }
+
+    static List<Order> Any(PlayerView v, Rng rng)
+    {
+        var list = new List<Order>(); if (v.Over || !v.Me.Alive) return list;
+        foreach (var d in v.Me.Decisions) Give(v, list, new(OrderKind.Answer) { Decision = d.Id, Choice = rng.Int(Events.Of(d.Key).Options.Length) });
+        for (int i = 0; i < 60 && Checker.Left(v, list).Command > 0; i++) Give(v, list, Guess(v, rng));
+        return list;
+    }
+    static bool Give(PlayerView v, List<Order> list, Order o) { if (Checker.Problem(v, list, o) != null) return false; list.Add(o); return true; }
+
+    static List<Order> Beginner(PlayerView v, Rng rng)
+    {
+        var list = new List<Order>(); if (v.Over || !v.Me.Alive) return list; var me = v.Me; bool Do(Order o) => Give(v, list, o);
+        foreach (var d in me.Decisions) for (int i = 0; i < 6 && !Do(new(OrderKind.Answer) { Decision = d.Id, Choice = rng.Int(Events.Of(d.Key).Options.Length) }); i++) ;
+        Do(new(OrderKind.PressClaim));
+        foreach (var r in v.Rivals) if (r.Claiming) Do(new(OrderKind.DeclareWar) { House = r.Seat });
+        if (me.Credits < 25 && me.Helium > 35) Do(new(OrderKind.Sell) { Amount = 20 });
+        // What the screen shows in red or yellow comes first, but never more than half of the commands.
+        int most = Math.Max(1, Balance.Commands(v) / 2);
+        foreach (var c in Enum.GetValues<Color>().Where(c => me.Mood(c).Obedience != Obedience.Willing).OrderBy(c => me.Mood(c).Hold)) if (list.Count(o => o.Kind == OrderKind.Favor) < most) Do(new(OrderKind.Favor) { Color = c });
+        foreach (var r in v.Mine.Where(r => r.Rising >= 50).OrderByDescending(r => r.Rising).Take(2)) Do(new(rng.Chance(.5) ? OrderKind.Crackdown : OrderKind.Relief) { Region = r.Id });
+        foreach (var p in me.Circle) if (p.Loyalty < 30) Do(new(OrderKind.Reward) { Person = p.Id });
+        for (int tries = 0; tries < 12 && Checker.Left(v, list).Command > 0; tries++)
+            switch (rng.Int(10))
+            {
+                case 0 or 1 or 2: Attack(); break;
+                case 3 or 4: if (v.Regions.Where(r => r.Owner == Region.Minor && v.Borders(r.Id)).MaxBy(r => r.Favor + rng.Unit()) is { } court) Do(new(OrderKind.Court) { Region = court.Id }); break;
+                case 5 or 6: var weak = v.Mine.OrderByDescending(r => v.Links(r.Id).Count(l => !v.IsMine(l)) + rng.Unit() * 2).First().Id; for (int n = Balance.MostRecruits; n > 0; n--) if (Do(new(OrderKind.Recruit) { Region = weak, Amount = n })) break; break;
+                case 7: Do(new(OrderKind.Build) { Region = rng.Pick(v.Mine.ToList()).Id, Works = (Works)rng.Int(3) }); break;
+                case 8: Do(new(OrderKind.Reform) { Key = rng.Pick(Lore.Reforms).Key }); break;
+                default: if (v.Turn > 5) Do(new(OrderKind.Informants) { Region = rng.Pick(v.Mine.ToList()).Id }); break;
+            }
+        return list;
+
+        // The best odds that one neighbor offers, and a second column when the first is not sure.
+        void Attack()
+        {
+            Order? best = null; double top = .65;
+            foreach (var t in v.Regions)
+            {
+                if (t.Owner == v.Seat || !v.Borders(t.Id) || list.Any(o => o.Region == t.Id && o.Kind == OrderKind.March)) continue;
+                var rival = v.Rival(t.Owner); if (rival is { Relation: Relation.Truce } || rival is { Relation: Relation.Peace } && !rng.Chance(.1)) continue;
+                foreach (int f in v.Links(t.Id)) if (v.IsMine(f) && Checker.Free(v, list, f) - 1 is > 0 and var n)
+                {
+                    var o = new Order(OrderKind.March) { From = f, Region = t.Id, Amount = n }; double chance = (Balance.Forecast(v, o, list, me) ?? 0) + rng.Range(-.05, .05) + (t.Id == v.Throne ? .15 : 0);
+                    if (chance > top) (top, best) = (chance, o);
+                }
+            }
+            if (best == null) return;
+            if (v.Rival(v.Regions[best.Region].Owner) is { Relation: Relation.Peace } r) Do(new(OrderKind.DeclareWar) { House = r.Seat });
+            Do(best);
+        }
+    }
+}

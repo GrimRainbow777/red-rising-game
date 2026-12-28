@@ -134,6 +134,8 @@ public sealed class House
     public HouseId Id { get; set; }
     public bool Human { get; set; }
     public bool Alive { get; set; } = true;
+    /// <summary>Provinces held at the start of the turn. A larger realm pays more for most things.</summary>
+    public int Land { get; set; }
     public double Credits { get; set; }
     public double Helium { get; set; }
     public double Influence { get; set; }
@@ -177,7 +179,7 @@ public sealed record Seat(HouseId House, bool Human);
 
 public sealed class GameState
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
     public int Version { get; set; } = CurrentVersion;
     public MatchConfig Config { get; set; } = new();
     public int Turn { get; set; } = 1;
