@@ -94,6 +94,13 @@ public partial class MapStage : Control
         }
         WorldChanged?.Invoke();
     }
+    /// <summary>Gives the map to a player. People who share the screen each come back to where they were looking, and never see what the one before them was looking at.</summary>
+    public void Watch(int seat, World? start)
+    {
+        if (watcher == seat) return; Skip(); Land(); if (watcher >= 0) looks[watcher] = (Current, new(kept)); watcher = seat;
+        var (at, old) = looks.GetValueOrDefault(seat, (start, [])); ShowWorld(null, true); kept.Clear(); foreach (var (w, look) in old) kept[w] = look; ShowWorld(at, true); turnX = turnY = 0; near = toNear = 1;
+    }
+    int watcher = -1; readonly Dictionary<int, (World? At, Dictionary<World, (double Lon, double Lat)> Kept)> looks = [];
     /// <summary>Ends a running flight at once.</summary>
     void Land() { while (leg != null) { Begin(leg); End(leg); leg = legs.Count > 0 ? legs.Dequeue() : null; } }
 
@@ -136,8 +143,10 @@ public partial class MapStage : Control
     {
         if (kept.TryGetValue(w, out var k)) return k;
         var here = Lore.Regions.Where(r => r.World == w && !r.Satellite).ToList(); if (here.Count == 0) return (0, w == World.Saturn ? .36 : .16);
-        if (View != null && !showcase) { var mine = here.Where(r => View.IsMine(r.Id)).ToList(); if (mine.Count > 0) here = mine; else if (here.FirstOrDefault(r => r.Id == View.Throne) is { } t) here = [t]; }
-        var sum = Vector3.Zero; foreach (var r in here) sum += Projection.Unit(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon)) * (1 + r.Forts + r.Credits * .1f); if (sum.Length() < .3f) sum = Projection.Unit(.2, MapGeo.Rad(here[0].Lon)); sum = sum.Normalized();
+        List<RegionInfo> next = [];
+        // The land next door counts too, because it is where the first orders go.
+        if (View != null && !showcase) { var mine = here.Where(r => View.IsMine(r.Id)).ToList(); if (mine.Count > 0) { next = here.Where(r => !View.IsMine(r.Id) && r.Links.Any(View.IsMine)).ToList(); here = mine; } else if (here.FirstOrDefault(r => r.Id == View.Throne) is { } t) here = [t]; }
+        var sum = Vector3.Zero; foreach (var r in here) sum += Projection.Unit(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon)) * (1 + r.Forts + r.Credits * .1f); foreach (var r in next) sum += Projection.Unit(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon)) * .8f; if (sum.Length() < .3f) sum = Projection.Unit(.2, MapGeo.Rad(here[0].Lon)); sum = sum.Normalized();
         return (Math.Atan2(sum.X, sum.Z), Math.Clamp(Math.Asin(sum.Y) * .7, -.6, .6));
     }
 
@@ -269,9 +278,13 @@ public partial class MapStage : Control
     /// <summary>After a moment over the same thing, a card beside the pointer tells more about it.</summary>
     void Point(float dt)
     {
-        if (!hover.Any || down || !mouseIn || leg != null || Playing || showcase) { hovering = 0; tip.Visible = false; return; }
+        // The panel at the side already tells everything about the selected province.
+        if (!hover.Any || down || !mouseIn || leg != null || Playing || showcase || hover.Region >= 0 && hover.Region == Selected) { hovering = 0; tip.Visible = false; return; }
         if (hovering >= Patience) return; hovering += dt; if (hovering < Patience) return; var all = new Rect2(room.Position - Origin, room.Size);
-        if (hover.World is { } w) tip.ShowWorld(this, w, all, mouse - Origin); else tip.ShowRegion(this, hover.Region, OwnerOf(hover.Region), View != null && hover.Region < View.Regions.Count ? View.Regions[hover.Region] : null, all, mouse - Origin);
+        if (hover.World is { } w)
+        {
+            var p = solar.Of(w); var keep = new Rect2(p.Screen, default).Grow(p.Px); foreach (var n in names) if (n.Planet == p) keep = keep.Merge(n.Box); keep.Position -= Origin; tip.ShowWorld(this, w, all, keep);
+        } else tip.ShowRegion(this, hover.Region, OwnerOf(hover.Region), View != null && hover.Region < View.Regions.Count ? View.Regions[hover.Region] : null, all, mouse - Origin);
     }
     const float Patience = .4f; float hovering; MapTip tip = null!;
     /// <summary>The province or world at a canvas point: first what is drawn on top, then moons and stations, then the ground.</summary>

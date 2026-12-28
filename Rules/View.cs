@@ -26,6 +26,7 @@ public sealed class PlayerView
     public required IReadOnlyList<double> Scores { get; init; }
     /// <summary>What everyone saw happen in the last resolved turn, for the screen to animate.</summary>
     public IReadOnlyList<Happening> Happenings { get; init; } = [];
+    public IReadOnlyList<Census> History { get; init; } = [];
     public Difficulty Difficulty { get; init; } = Difficulty.Fair;
     public MapSize Map { get; init; }
     public bool Over => Outcome != Outcome.None;
@@ -48,7 +49,7 @@ public sealed class PlayerView
         {
             bool watched = h.Watched[r.Id] >= s.Turn;
             bool sees = s.Over || mine(r.Id) || watched || r.Owner == Region.Minor || s.Links(r.Id).Any(mine);
-            bool feels = s.Over || watched || r.Owner == Region.Rebels || (s.RisingPublic && mine(r.Id) && r.Rising >= 50);
+            bool feels = s.Over || watched || r.Owner == Region.Rebels || (s.RisingPublic && mine(r.Id) && r.Rising >= Balance.NoticedFrom);
             return new RegionView(r.Id, r.Owner, sees ? r.Troops : null, r.Forts, r.Mines, r.Markets, feels ? r.Rising : null, r.Favor[seat]);
         }).ToList();
         var rivals = s.Houses.Where(o => o.Seat != seat).Select(o => new RivalView(o.Seat, o.Id, o.Alive, o.Human, o.Standing,
@@ -60,7 +61,7 @@ public sealed class PlayerView
             Turn = s.Turn, Turns = s.Config.Turns, Pace = Balance.Pace(s.Config), Me = Copy(h), Regions = regions, Rivals = rivals,
             RisingPublic = s.RisingPublic, RebelRegions = s.Regions.Count(r => r.Owner == Region.Rebels), RebelLimit = Balance.RebelLimit(s.Config),
             ClaimRegions = Balance.ClaimRegions(s.Config), ClaimHold = Balance.ClaimHold(s.Config), Outcome = s.Outcome, Winner = s.Winner,
-            Happenings = [.. s.Happenings], Difficulty = s.Config.Difficulty, Map = s.Config.Map,
+            Happenings = [.. s.Happenings], History = [.. s.History], Difficulty = s.Config.Difficulty, Map = s.Config.Map,
             Scores = s.Over ? s.Houses.Select(o => Engine.Score(s, o)).ToList() : [],
         };
     }

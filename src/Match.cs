@@ -28,6 +28,10 @@ public sealed class LocalMatch(Engine engine) : IMatch
     const string Folder = "user://saves";
     public const string AutoSave = "autosave";
     readonly Dictionary<int, IReadOnlyList<Order>> waiting = [];
+    /// <summary>The last turn that is in a save, or 0. It falls behind when a save could not be written.</summary>
+    public int Kept { get; private set; }
+    /// <summary>True while somebody at this computer has already ended the turn and others have not.</summary>
+    public bool Halfway => waiting.Count > 0;
 
     public IReadOnlyList<int> HumanSeats => engine.S.Houses.Where(h => h.Human && (h.Alive || engine.S.Over)).Select(h => h.Seat).ToList();
     public PlayerView View(int seat) => engine.View(seat);
@@ -59,7 +63,8 @@ public sealed class LocalMatch(Engine engine) : IMatch
             f.StoreString(Save.Write(engine.S));
         }
         var err = DirAccess.RenameAbsolute(temp, path);
-        return err == Error.Ok ? null : "The save could not be written: " + err;
+        if (err != Error.Ok) return "The save could not be written: " + err;
+        Kept = engine.S.Turn; return null;
     }
 
     static string PathOf(string name) => $"{Folder}/{SafeName(name)}.json";
@@ -73,7 +78,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
     }
 
     public static bool Exists(string name) => FileAccess.FileExists(PathOf(name));
-    public static LocalMatch Load(string name) => new(new Engine(Save.Read(FileAccess.GetFileAsString(PathOf(name)))));
+    public static LocalMatch Load(string name) { var e = new Engine(Save.Read(FileAccess.GetFileAsString(PathOf(name)))); return new(e) { Kept = e.S.Turn }; }
     public static void Delete(string name) => DirAccess.RemoveAbsolute(PathOf(name));
     public static LocalMatch New(MatchConfig c) => new(Engine.NewMatch(c));
 

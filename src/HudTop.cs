@@ -12,7 +12,7 @@ public partial class HudTop : GamePanel
 
     public override void Refresh()
     {
-        this.Clear(); var v = Game.V; var me = v.Me; if (seat != v.Seat) { seat = v.Seat; before.Clear(); } var glass = Kit.Glass(0); glass.ContentMarginLeft = 8; glass.ContentMarginRight = 10; AddThemeStyleboxOverride("panel", glass);
+        this.Clear(); var v = Game.V; var me = v.Me; if (seat != v.Seat) { seat = v.Seat; before.Clear(); amount = 10; } var glass = Kit.Glass(0); glass.ContentMarginLeft = 8; glass.ContentMarginRight = 10; AddThemeStyleboxOverride("panel", glass);
         var row = this.Add(Kit.Row(4)); var info = Lore.Of(me.Id);
 
         var who = row.Add(new RichBox()).Mid().Tip($"House {info.Name}\n{info.Strength}\n{info.Problem}"); var name = who.Add(Kit.Row(10)); name.Add(Kit.Badge(me.Id, 42)); var title = name.Add(Kit.Col(-4)).Mid();
@@ -51,7 +51,7 @@ public partial class HudTop : GamePanel
         var v = Game.V; double full = Full(then, land, Caste.Silver).Credits, rule = Balance.GoverningCost(land.Count) * v.Pace, sold = Game.Orders.Where(o => o.Kind == OrderKind.Sell).Sum(o => o.Amount * Balance.HeliumPrice), change = next.Credits - next.Upkeep + sold + then.Credits; bool broke = have + change < 0 && !v.Over;
         Item(row, "credits", "credits", "credits", Whole(have), "", change, () => Hud.Ledger("Credits",
             [(full, "earned by your provinces"), (next.Credits - full, Slack(then, Caste.Silver)), (sold, "for the helium-3 you sell"), (then.Credits, "from your answers"), (rule - next.Upkeep, "to pay your legions"), (-rule, $"to govern {land.Count} provinces")],
-            Whole(Math.Max(0, have + change)), "Pays for legions, buildings, favors and rewards.\nThe first 3 legions for each province are free. Every province beyond the fifth costs more to govern than the one before.", broke ? "You cannot pay everyone next turn. Legions will go home, and the Grays will lose 6 loyalty." : null), broke);
+            Whole(Math.Max(0, have + change)), $"Pays for legions, buildings, favors and rewards.\nThe first {Balance.FreeLegions} legions for each province are free. Every province beyond the fifth costs more to govern than the one before.", broke ? "You cannot pay everyone next turn. Legions will go home, and the Grays will lose 6 loyalty." : null), broke);
     }
     void Helium(Control row, double have, Income next, House then, List<(int, int, int, int)> land)
     {
@@ -63,22 +63,22 @@ public partial class HudTop : GamePanel
     }
     void Influence(Control row, double have, Income next, House then, List<(int, int, int, int)> land)
     {
-        double full = Full(then, land, Caste.Copper).Influence, fame = then.Standing / 25 * Game.V.Pace, change = next.Influence + then.Influence;
+        double full = Full(then, land, Caste.Copper).Influence, fame = Balance.FameInfluence(then) * Game.V.Pace, change = next.Influence + then.Influence;
         Item(row, "influence", "influence", "influence", Whole(have), "", change, () => Hud.Ledger("Influence",
             [(full - fame, "earned by your House and provinces"), (fame, $"for your standing of {then.Standing:0}"), (then.Influence, "from your answers"), (next.Influence - full, Slack(then, Caste.Copper))],
             Whole(have + change), "Pays for informants, courting minor Houses, reforms, bribes, and the claim to the Sovereign's seat."));
     }
     void Standing(Control row, House then)
     {
-        var v = Game.V; var me = v.Me; double rest = Balance.NaturalStanding(me, v.IsMine(v.Throne)), chosen = then.Standing - me.Standing, drift = (rest - then.Standing) * .03 * v.Pace;   // the same drift as in the engine
+        var v = Game.V; var me = v.Me; double rest = Balance.NaturalStanding(then, v.IsMine(v.Throne)), chosen = then.Standing - me.Standing, drift = Balance.StandingDrift(then, v.IsMine(v.Throne), v.Pace);
         Item(row, "standing", "standing", "standing", $"{me.Standing:0}", "", chosen + drift, () => Hud.Ledger("Standing",
-            [(chosen, "from your choices this turn"), (drift, $"as it drifts toward {rest:0}")], "", $"How the Society sees you, from 0 to 100. A claim needs {Balance.ClaimStanding:0}.\nWon battles and duels raise it. Defeats, scandals and unjust wars lower it.\nHolding {Hud.Place(v.Throne)} or a whole world raises the value it drifts to."));
+            [(chosen, "from your choices this turn"), (drift, $"as it drifts toward {rest:0}")], "", $"How the Society sees you, from 0 to 100. A claim needs {Balance.ClaimStanding:0}.\nWon battles and duels raise it. Defeats, scandals and unjust wars lower it.\nHolding {Lore.InText(v.Throne)} or a whole world raises the value it drifts to."));
     }
     void Commands(Control row, int left)
     {
         var v = Game.V; int all = Balance.Commands(v), n = v.Mine.Count(), plain = Balance.Commands(v.Me, false, 0), copper = v.Me.Mood(Caste.Copper).Obedience >= Obedience.Striking ? -1 : 0; bool throne = v.IsMine(v.Throne);
         Item(row, "commands", "command", all - left == 0 ? "commands" : "commands left", $"{left}", $"of {all}", null, () => Hud.Ledger("Commands",
-            [(plain - copper, "for every House"), (throne ? 1 : 0, "for holding " + Hud.Place(v.Throne)), (Balance.Commands(v.Me, false, n) - plain, "for every 7 provinces"), (copper, "because the Coppers do not work")],
+            [(plain - copper, "for every House"), (throne ? 1 : 0, "for holding " + Lore.InText(v.Throne)), (Balance.Commands(v.Me, false, n) - plain, $"for every {Balance.ProvincesPerCommand} provinces"), (copper, "because the Coppers do not work")],
             "", "What you can do in one turn. Most orders take one command. Commands you do not use are lost."));
     }
 

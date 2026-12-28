@@ -61,18 +61,18 @@ public partial class HudGoal : GamePanel
         var cost = Kit.Cost(Balance.PriceOf(Game.V.Me, o), Game, 17); b.Add(cost); cost.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight); cost.GrowHorizontal = GrowDirection.Begin; cost.OffsetRight = -18; cost.OffsetLeft = -18;
         var box = (StyleBoxFlat)b.GetThemeStylebox("disabled"); box.BgColor = Ui.Glass; box.BorderColor = new(Ui.Accent, .6f); box.ContentMarginRight = 34 + cost.GetCombinedMinimumSize().X; foreach (var c in new[] { "font_disabled_color", "icon_disabled_color" }) b.AddThemeColorOverride(c, Ui.Text);
     }
-    string Terms() => $"Claim the Sovereign's seat\nHold {Hud.Place(Game.V.Throne)} and {Game.V.ClaimRegions} provinces for {Game.V.ClaimHold} more turns and the match is yours.\nEvery rival gains a just cause for war against you, and your truces end.\nCost: {Kit.CostText(Balance.PriceOf(Game.V.Me, new Order(OrderKind.PressClaim)))}";
+    string Terms() => $"Claim the Sovereign's seat\nHold {Lore.InText(Game.V.Throne)} and {Game.V.ClaimRegions} provinces for {Game.V.ClaimHold} more turns and the match is yours.\nEvery rival gains a just cause for war against you, and your truces end.\nCost: {Kit.CostText(Balance.PriceOf(Game.V.Me, new Order(OrderKind.PressClaim)))}";
 
     void Reign(Container row)
     {
         var v = Game.V; int left = Math.Max(0, v.ClaimHold - v.Me.ClaimTurns), spare = v.Mine.Count() - v.ClaimRegions; var r = Pill(row, Ui.Accent, true).Body.Add(Kit.Row(12)); r.Add(Kit.Icon("claim", 26, Ui.Accent));
         r.Add(Kit.Label($"The seat is yours in {Turns(left)}", 18, Ui.Text, Ui.Semi)); r.Add(new Track(v.ClaimHold, Math.Max(0, v.Me.ClaimTurns), Ui.Accent)).Mid();
-        r.Add(Kit.Label(spare == 0 ? "You cannot lose a single province" : $"You can lose {spare} {(spare == 1 ? "province" : "provinces")}, but never {Hud.Place(v.Throne)}", 15, spare == 0 ? Ui.Warn : Ui.Dim)); Chevron(r);
+        r.Add(Kit.Label(spare == 0 ? "You cannot lose a single province" : $"You can lose {spare} {(spare == 1 ? "province" : "provinces")}, but never {Lore.InText(v.Throne)}", 15, spare == 0 ? Ui.Warn : Ui.Dim)); Chevron(r);
     }
     void Alarm(Container row, RivalView who)
     {
         var v = Game.V; int left = Math.Max(0, v.ClaimHold - who.ClaimTurns); var ink = Ui.Of(who.Id); var r = Pill(row, ink, true).Body.Add(Kit.Row(12)); r.Add(Kit.Badge(who.Id, 30));
-        r.Add(Kit.Label($"{Game.HouseName(who.Seat)} takes the seat in {Turns(left)}", 18, ink, Ui.Semi)); r.Add(new Track(v.ClaimHold, Math.Max(0, who.ClaimTurns), ink)).Mid(); r.Add(Kit.Label($"Take {Hud.Place(v.Throne)} to stop it", 16, Ui.Text)); Chevron(r);
+        r.Add(Kit.Label($"{Game.HouseName(who.Seat)} takes the seat in {Turns(left)}", 18, ink, Ui.Semi)); r.Add(new Track(v.ClaimHold, Math.Max(0, who.ClaimTurns), ink)).Mid(); r.Add(Kit.Label($"Take {Lore.InText(v.Throne)} to stop it", 16, Ui.Text)); Chevron(r);
     }
     static string Turns(int n) => n == 1 ? "1 turn" : $"{n} turns";
 
@@ -80,7 +80,7 @@ public partial class HudGoal : GamePanel
 
     void Ways(VBoxContainer col)
     {
-        var v = Game.V; int n = v.Mine.Count(); string throne = Hud.Place(v.Throne); var alive = v.Rivals.Where(r => r.Alive).ToList(); var claimer = v.Rivals.FirstOrDefault(r => r.Claiming);
+        var v = Game.V; int n = v.Mine.Count(); string throne = Lore.InText(v.Throne); var alive = v.Rivals.Where(r => r.Alive).ToList(); var claimer = v.Rivals.FirstOrDefault(r => r.Claiming);
         VBoxContainer Way(string icon, Color tone, string title, string state, Color shade)
         {
             var r = col.Add(Kit.Row(12)); var i = r.Add(Kit.Icon(icon, 24, tone)); i.SizeFlagsVertical = SizeFlags.ShrinkBegin; var c = r.Add(Kit.Col(2)).Grow(); var h = c.Add(Kit.Row(8)); h.Add(Kit.Label(title, 17, Ui.Text, Ui.Semi)).Grow(); h.Add(Kit.Label(state, 17, shade, Ui.CondSemi)); return c;

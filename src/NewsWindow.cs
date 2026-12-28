@@ -55,7 +55,7 @@ public partial class NewsRow : RichButton
     public NewsRow() { }
     public NewsRow(string icon, Color tone, string text, Color color, string place, Action go)
     {
-        foreach (var s in new[] { "normal", "hover", "pressed", "disabled" }) AddThemeStyleboxOverride(s, Ui.Box(s is "hover" or "pressed" ? Ui.Raised : Colors.Transparent, 0, null, 0, 5));
+        foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared("news " + s, () => Ui.Box(s is "hover" or "pressed" ? Ui.Raised : Colors.Transparent, 0, null, 0, 5)));
         var pad = this.Add(Kit.Pad(10, 6, 10, 6).Quiet()).Fill(); var row = pad.Add(Kit.Row(12).Quiet()); row.Add(Kit.Icon(icon, 18, tone)); row.Add(Kit.Label(text, 16, color, wrap: true)).Quiet();
         if (place != "") { var to = row.Add(Kit.Row(5).Quiet()); to.Add(Kit.Icon("map", 15, Ui.Dim)); to.Add(Kit.Label(place, 14, Ui.Dim)).Quiet(); Pressed += go; TooltipText = "Show it on the map"; } else { Disabled = true; FocusMode = FocusModeEnum.None; }
         inside = pad; pad.MinimumSizeChanged += Fit; Fit();

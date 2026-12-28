@@ -129,7 +129,7 @@ public partial class MapStage
             {
                 int k = sats.FindIndex(s => s.Region == i); if (k < 0) { markPool.Add(m); continue; } var s = sats[k]; float size = s.Extent * s.Unit;
                 // The marker of the Dockyards goes above their ring, because the one of Ganymede is below it.
-                m.Spot = s.At; m.Vis = MapGeo.Ease(s.Pop * 1.4f - .4f); float under = i == GanymedeMoon ? s.Unit * 2.35f : s.Works != null ? size * 1.05f : size * 1.24f; m.At = i == Dockyards ? s.At - new Vector2(0, size * 1.05f + (rising ? 66 : 54)) : s.At + new Vector2(0, under + 26);
+                m.Spot = s.At; m.Vis = MapGeo.Ease(s.Pop * 1.4f - .4f); float under = i == GanymedeMoon ? s.Unit * 2.35f : s.Works != null ? size * 1.05f : size * 1.24f; m.At = i == Dockyards ? s.At - new Vector2(0, size * 1.05f + (rising ? 66 : 54)) : s.At + new Vector2(0, under + 26); if (surface && stacked) m.At = m.At.Lerp(s.At - new Vector2(size * 1.05f + m.Half + 14, 27), MapGeo.Ease(unroll));
             }
             else { Project(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out m.Spot, out m.Vis); m.At = m.Spot; if (m.Vis <= .01f) { markPool.Add(m); continue; } }
             marks.Add(m);
@@ -162,18 +162,20 @@ public partial class MapStage
     readonly record struct Chip(Rect2 Box, World To, Mark Mark);
     readonly List<Chip> chips = []; readonly List<Rect2> taken = [], marches = [], row = []; readonly Dictionary<int, int> chipSide = []; const float ChipHigh = 24;
 
-    /// <summary>Finds a place for the chips of every province that covers no marker, no moon and no other chip.</summary>
+    /// <summary>Finds a place for the chips of every province that covers no marker, no moon, no other chip and as little of the roads as possible.</summary>
     void PlaceChips()
     {
         chips.Clear(); taken.Clear(); marches.Clear(); if (showcase) return; int count = View?.Regions.Count ?? Lore.Regions.Length; Span<int> to = stackalloc int[7];
-        foreach (var m in marks) if (m.Vis > .3f) { float s = Size01(m); taken.Add(new Rect2(m.At - new Vector2(20, m.Top) * s, new Vector2(66, m.Top + 14) * s)); taken.Add(new Rect2(m.At + new Vector2(-m.Half, 22) * s, new Vector2(m.Half * 2, m.Low - 22) * s)); }
+        foreach (var m in marks) if (m.Vis > .3f) { float s = Size01(m); taken.Add(new Rect2(m.At - new Vector2(20, m.Top) * s, new Vector2(76, m.Top + 14) * s)); taken.Add(new Rect2(m.At + new Vector2(-m.Half, 22) * s, new Vector2(m.Half * 2, m.Low - 22) * s)); }
         foreach (var s in sats) { float k = s.Unit * s.Extent * .92f; taken.Add(new Rect2(s.At - new Vector2(k, k), new(2 * k, 2 * k))); }
-        foreach (var o in Orders) if (o.Kind == OrderKind.March && MarkOf(o.From) is { Vis: > .3f } a && MarkOf(o.Region) is { Vis: > .3f } b) for (float t = .3f; t < .8f; t += .2f) marches.Add(new Rect2(a.At.Lerp(b.At, t) - new Vector2(24, 12), new(48, 24)));
+        void Busy(int from, int to) { if (MarkOf(from) is { Vis: > .3f } a && MarkOf(to) is { Vis: > .3f } b) for (float t = .3f; t < .8f; t += .2f) marches.Add(new Rect2(a.At.Lerp(b.At, t) - new Vector2(24, 12), new(48, 24))); }
+        foreach (var o in Orders) if (o.Kind == OrderKind.March) Busy(o.From, o.Region);
+        foreach (var m in marks) foreach (int j in Lore.Regions[m.Region].Links) if (j > m.Region && j < count) Busy(m.Region, j);
         for (int region = 0; region < count; region++)
         {
             if (MarkOf(region) is not { Vis: > .3f } m) continue; var info = Lore.Regions[region]; int n = 0; foreach (int j in info.Links) if (j < count && Lore.Regions[j].World != info.World && !to[..n].Contains((int)Lore.Regions[j].World)) to[n++] = (int)Lore.Regions[j].World;
             if (n == 0) continue; float total = -8, widest = 0; for (int i = 0; i < n; i++) { float w = ChipWide(to[i]); total += w + 8; widest = Math.Max(widest, w); }
-            var sat = m.Fixed ? sats.Find(s => s.Region == region) : null; float ring = sat != null ? sat.Unit * sat.Extent * 1.15f : 0, low = m.At.Y + m.Low + 6, high = Math.Min(m.At.Y - m.Top, sat != null ? sat.At.Y - ring : 1e9f) - 8, out1 = m.Half + 10; bool right = m.At.X >= lens.Centre.X, above = region == Dockyards;
+            var sat = m.Fixed ? sats.Find(s => s.Region == region) : null; float ring = sat != null ? sat.Unit * sat.Extent * 1.15f : 0, low = m.At.Y + m.Low + 6, high = Math.Min(m.At.Y - m.Top, sat != null ? sat.At.Y - ring : 1e9f) - 8, out1 = Math.Max(m.Half, 56) + 10; bool right = m.At.X >= lens.Centre.X, above = region == Dockyards;
             int best = 0; float least = 1e9f; int last = chipSide.GetValueOrDefault(region, -1);
             for (int way = 0; way < 8; way++)
             {
@@ -314,7 +316,7 @@ public partial class MapStage
             if (j < i || j >= count || Lore.Regions[j].World != w || i == Dockyards && j == GanymedeMoon) continue;
             // The roads out of the selected province tell what its legions could do there.
             int other = Selected == i ? j : Selected == j ? i : -1; bool hot = other >= 0; float to = hot ? targets[other] : 0; var tint = to > 1.5f ? Strike : to > .5f ? Colors.White : new Color("d5def0");
-            int n = Path(i, j, .02f, 0); n = Trim(way, fade, n, gapA, gapB); if (!surface) for (int k = 0; k < n; k++) fade[k] *= Shown(way[k]); if (n > 0) Ribbon(l, n, 4, tint.Alpha(to > 0 ? .95f : hot ? .6f : .32f), Line.Dashed);
+            int n = Path(i, j, .02f, 0); n = Trim(way, fade, n, gapA, gapB); if (!surface) for (int k = 0; k < n; k++) fade[k] *= Shown(way[k]); if (n > 0) Ribbon(l, n, 4, tint.Alpha(to > 0 ? .95f : hot ? .65f : .44f), Line.Dashed);
         }
         Mark? done = null; foreach (var c in chips) if (!c.Mark.Fixed && c.Mark != done)
         {
@@ -347,11 +349,11 @@ public partial class MapStage
 
     /// <summary>A small plate on an arrow: how many legions march, or where they come from.</summary>
     readonly record struct Tag(Vector2 At, string Icon, string Text, bool Attack, float Vis) { public Rect2 Box { get { float w = Width(Ui.CondBold, Text, 18) + (Icon == "" ? 20 : 44); return new(At.X - w / 2, At.Y - 13, w, 26); } } }
-    readonly List<Tag> notes = [];
+    readonly List<Tag> notes = []; readonly List<Rect2> flown = [];   // flown: the arrows drawn so far, so that later plates keep off them
     /// <summary>How much a box would hide or be hidden, in square pixels.</summary>
     float Crowd(Rect2 box)
     {
-        float sum = (box.Area - box.Intersection(room).Area) * 3; foreach (var n in notes) sum += n.Box.Intersection(box).Area; if (Current == null) foreach (var n in names) sum += n.Box.Intersection(box).Area; else foreach (var t in taken) sum += t.Intersection(box).Area; return sum;
+        float sum = (box.Area - box.Intersection(room).Area) * 3; foreach (var n in notes) sum += n.Box.Intersection(box).Area; foreach (var f in flown) sum += f.Intersection(box).Area; if (Current == null) foreach (var n in names) sum += n.Box.Intersection(box).Area; else foreach (var t in taken) sum += t.Intersection(box).Area; return sum;
     }
     /// <summary>Puts the plate of an arrow where it hides the least, as close to the middle of its way as possible.</summary>
     void Mid(int n, string icon, string text, bool attack)
@@ -362,8 +364,10 @@ public partial class MapStage
 
     void DrawArrows(Layer l)
     {
-        notes.Clear(); if (showcase || View == null || leg != null) return;
-        foreach (var o in Orders)
+        notes.Clear(); flown.Clear(); if (showcase || View == null || leg != null) return;
+        // The short arrows to places out of sight come last, because they can go anywhere.
+        bool Shown(int region) => MarkOf(region) is { Vis: > .1f };
+        foreach (var o in Orders.OrderBy(o => Shown(o.From) && Shown(o.Region) ? 0 : 1))
         {
             if (o.Kind is not (OrderKind.March or OrderKind.IronRain) || o.From < 0 || o.Region < 0 || o.From >= View.Regions.Count || o.Region >= View.Regions.Count) continue;
             bool attack = !View.IsMine(o.Region), rain = o.Kind == OrderKind.IronRain; World wa = Lore.Regions[o.From].World, wb = Lore.Regions[o.Region].World; var tint = new Color(attack ? .25f : 0, 0, 0, 1); string icon = rain ? "rain" : attack ? "attack" : "march";
@@ -372,21 +376,31 @@ public partial class MapStage
                 if (wa == wb) continue; int k = Lane(wa, wb); if (k == 0) continue; l.Ribbon(way.AsSpan(0, k), fade.AsSpan(0, k), 14, tint, Line.Arrow); Mid(k, icon, Number(o.Amount), attack); continue;
             }
             if (rain && wb == Current) { Rain(l, o); continue; }
-            if (wa == Current && wb == Current)
+            bool seen = Shown(o.From), there = Shown(o.Region), near = wa == Current && wb == Current;
+            if (near && seen && there)
             {
-                int n = Path(o.From, o.Region, .15f, .16f); Curve(n); n = Trim(way, fade, n, gapA - 3, gapB + 1); if (n == 0) continue; Ribbon(l, n, 14, tint, Line.Arrow); Mid(n, icon, Number(o.Amount), attack);
+                int n = Arc(o.From, o.Region); if (n == 0) continue; Ribbon(l, n, 14, tint, Line.Arrow); Mid(n, icon, Number(o.Amount), attack); for (int i = 0; i < n; i += 2) flown.Add(new Rect2(way[i], default).Grow(9));
             }
             else if (wa == Current || wb == Current)
             {
-                // The other end is on another world, so the arrow comes from outside the picture or leaves it.
-                bool leaving = wa == Current; var m = MarkOf(leaving ? o.From : o.Region); if (m == null) continue; var at = m.At; float gap = 23;
+                // The other end is on another world or behind this one, so the arrow is short and its plate names that province.
+                bool leaving = near ? seen : wa == Current; var m = MarkOf(leaving ? o.From : o.Region); if (m == null) continue; var at = m.At; float gap = 23;
                 foreach (var s in sats) if (s.Region == m.Region) { at = m.Spot; gap = s.Unit * s.Extent * (s.Works != null ? 1.03f : 1.22f) + 5; }
-                string where = Number(o.Amount) + (leaving ? " to " : " from ") + Lore.InText(leaving ? o.Region : o.From); var outer = Outside(at, gap, new(default, icon, where, attack, m.Vis)); Vector2 a = leaving ? at : outer, b = leaving ? outer : at, d = b - a; var side = new Vector2(d.Y, -d.X) * .08f; if (side.Y > 0) side = -side;
+                string where = Number(o.Amount) + (leaving ? " to " : " from ") + Lore.InText(leaving ? o.Region : o.From); var outer = Outside(at, gap, new(default, icon, where, attack, m.Vis), near ? Toward(m, leaving ? o.Region : o.From) : at - lens.Centre, near ? 1200 : 260); Vector2 a = leaving ? at : outer, b = leaving ? outer : at, d = b - a; var side = new Vector2(d.Y, -d.X) * .08f; if (side.Y > 0) side = -side;
                 for (int i = 0; i < 24; i++) { float t = i / 23f; way[i] = a.Lerp(b, t) + side * (4 * t * (1 - t)); fade[i] = m.Vis; }
                 float end = Reach(new Tag(outer, icon, where, attack, 1).Box, d.Normalized()) + 2; int n = Trim(way, fade, 24, leaving ? gap : end, leaving ? end : gap); if (n > 0) l.Ribbon(way.AsSpan(0, n), fade.AsSpan(0, n), 14, tint, Line.Arrow);
                 notes.Add(new(outer, icon, where, attack, m.Vis));
             }
         }
+    }
+    static readonly float[] bulges = [.16f, .34f, -.36f];
+    /// <summary>The way of an arrow inside this world. It bows to the side where it runs over the fewest markers and does not go behind the panels.</summary>
+    int Arc(int from, int to)
+    {
+        int best = 0, least = int.MaxValue;
+        for (int i = 0; i < bulges.Length; i++) { int n = Lay(i), cost = i * 2; for (int k = 0; k < n; k++) { if (!room.HasPoint(way[k])) cost += 2; foreach (var t in taken) if (t.HasPoint(way[k])) cost++; } if (cost < least) { least = cost; best = i; } }
+        return Lay(best);
+        int Lay(int i) { int n = Path(from, to, .15f, bulges[i]); Curve(n); return Trim(way, fade, n, gapA - 3, gapB + 1); }
     }
     /// <summary>The icon of an order that is carried out inside a province, or null for all others.</summary>
     static string? PlanIcon(Order o) => o.Kind switch
@@ -397,14 +411,20 @@ public partial class MapStage
     IEnumerable<Order> Plans(int region) => showcase || View == null ? [] : Orders.Where(o => PlanIcon(o) != null && (o.Kind == OrderKind.PressClaim ? View.Throne : o.Region) == region);
     /// <summary>How far it is from the middle of a box to its edge in a direction.</summary>
     static float Reach(Rect2 box, Vector2 d) => Math.Min(box.Size.X / 2 / Math.Max(Math.Abs(d.X), .001f), box.Size.Y / 2 / Math.Max(Math.Abs(d.Y), .001f));
-    /// <summary>A free spot around a marker or station where an arrow to another world can end: away from the planet if possible, inside the free part of the screen, and not on top of anything.</summary>
-    Vector2 Outside(Vector2 from, float gap, Tag tag)
+    /// <summary>The direction on the screen in which the way to a province behind the planet begins.</summary>
+    Vector2 Toward(Mark from, int to)
     {
-        var away = from - lens.Centre; away = away.Length() < 40 ? new(.8f, -.6f) : away.Normalized(); var best = from + away * (gap + 100); float least = 1e9f;
+        var a = Lore.Regions[from.Region]; var b = Lore.Regions[to]; double la = MapGeo.Rad(b.Lat), lo = MapGeo.Rad(b.Lon); if (!a.Satellite && !b.Satellite) MapGeo.Along(MapGeo.Rad(a.Lat), MapGeo.Rad(a.Lon), la, lo, .15f, turn.Bend, out la, out lo);
+        Project(la, lo, 0, out var p, out _); return p - from.Spot;
+    }
+    /// <summary>A free spot around a marker or station where an arrow to a place out of sight can end: in the direction of away if possible (firm says how much that matters), inside the free part of the screen, and not on top of anything.</summary>
+    Vector2 Outside(Vector2 from, float gap, Tag tag, Vector2 away, float firm)
+    {
+        away = away.Length() < 40 ? new(.8f, -.6f) : away.Normalized(); var best = from + away * (gap + 100); float least = 1e9f;
         for (int i = 0; i < 32; i++) for (int far = 66; far <= 126; far += 30)
         {
-            var d = Vector2.FromAngle(i * MathF.Tau / 32); var p = from + d * (gap + far + Reach(tag.Box, d)); float cost = (1 - d.Dot(away)) * 260 + (far - 66) * 4 + Crowd((tag with { At = p }).Box.Grow(4));
-            for (float t = .35f; t < 1; t += .2f) cost += Crowd(new Rect2(from + d * (gap + far * t) - new Vector2(11, 11), new Vector2(22, 22))) * .6f; foreach (var s in sats) cost += Math.Max(0, s.Unit * s.Extent + 40 - s.At.DistanceTo(p)) * 30;
+            var d = Vector2.FromAngle(i * MathF.Tau / 32); var p = from + d * (gap + far + Reach(tag.Box, d)); float cost = (1 - d.Dot(away)) * firm + (far - 66) * 4 + Crowd((tag with { At = p }).Box.Grow(4));
+            for (float t = .35f; t < 1; t += .2f) cost += Crowd(new Rect2(from + d * (gap + far * t) - new Vector2(11, 11), new Vector2(22, 22))) * 2.5f; foreach (var s in sats) cost += Math.Max(0, s.Unit * s.Extent + 40 - s.At.DistanceTo(p)) * 30;
             if (cost < least) { least = cost; best = p; }
         }
         return best;
@@ -502,7 +522,7 @@ public partial class MapStage
                 if (cost < least) { least = cost; best = way; spot = box; }
                 float Cover(Vector2 c, float r) => box.Intersection(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r))).Area * 2;
             }
-            nameSide[p] = best; names.Add(new(p, spot, n));
+            nameSide[p] = best; if (n > 0 || room.Grow(6).Encloses(spot)) names.Add(new(p, spot, n));   // no half names beside the panels
         }
     }
 

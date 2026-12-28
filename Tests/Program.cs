@@ -102,6 +102,9 @@ Check("Every start gives each House its own connected land, never the throne", (
     return true;
 });
 
+Check("Every province has a name that fits into a sentence", () => Lore.Regions.All(r => Lore.InText(r.Id) is var n && !n.StartsWith("The ") && Lore.Where(r.Id).EndsWith(n) && r.Name.EndsWith(n.Replace("the ", "")))
+    && Lore.Where(Lore.Citadel) == "in the Citadel" && Lore.Where(Lore.Phobos) == "on Phobos" && Lore.Where(31) == "at the Ganymede Dockyards");
+
 // ---------------------------------------------------------------- the same match everywhere
 
 Check("Same seed and orders give the same match on the System map", () => { var c = Config(7, 60, 6, map: MapSize.System); return Save.Write(Play(c).S) == Save.Write(Play(Config(7, 60, 6, map: MapSize.System)).S); });
@@ -297,6 +300,9 @@ Check("The event stream covers every kind, holds one turn only and survives savi
             if (x.Kind is HappeningKind.Battle or HappeningKind.IronRain && (x.From < 0 || x.Attacker < 0 || !x.Text.Contains(Lore.InText(x.From)))) throw new Exception(x.ToString());
         }
         if (e.S.Turn == 20 && !Save.Read(Save.Write(e.S)).Happenings.SequenceEqual(e.S.Happenings)) throw new Exception("not saved");
+        // The history of the match: one entry for every turn, with the provinces as they are now in the last one.
+        var past = e.S.History; if (past.Count != e.S.Turn + (e.S.Over ? 1 : 0) || past[^1].Held[1] != e.S.Regions.Count(r => r.Owner == 1) || past[^1].Held[^1] != e.S.Regions.Count(r => r.Owner == Region.Rebels)) throw new Exception("history");
+        if (e.S.Turn == 20 && Save.Read(Save.Write(e.S)).History.Count != past.Count) throw new Exception("history not saved");
     }));
     return Enum.GetValues<HappeningKind>().All(k => kinds.ContainsKey(k)) ? true : throw new Exception("never seen: " + string.Join(", ", Enum.GetValues<HappeningKind>().Where(k => !kinds.ContainsKey(k))));
 });
@@ -355,6 +361,58 @@ Check("When someone else is faster, courting is refunded", () =>
         var h = e.S.Houses[loser]; double income = Balance.IncomeOf(e.View(loser)).Influence; if (Math.Abs(h.Influence - 300 - income) > .5) throw new Exception($"{h.Influence}, income {income}, cost {cost}");
     }
     return refunds is > 0 and < 8; // and neither seat is always first
+});
+Check("Parley, rewards and bribes are refunded when their target is gone", () =>
+{
+    int parleys = 0, rewards = 0, bribes = 0; bool Told(House h) => h.News.Any(n => n.Text.EndsWith("What you paid has been returned."));
+    for (ulong seed = 1; seed < 40; seed++)
+    {
+        Engine Again(GameState s) { s.RngState = seed * 97; return new Engine(s); }
+        // Both parley with the same rebels. Whoever comes second must have paid nothing, and only then.
+        var e = Again(Set(MapSize.Mars, [2], [7]).S); e.S.Regions[3].Owner = Region.Rebels; foreach (var h in e.S.Houses) h.Mood(Color.Red).Loyalty = 95;
+        var o = new Order(OrderKind.Parley) { Region = 3 }; e.Resolve([[o], [o]]); int first = e.S.Regions[3].Owner;
+        if (first < 0) { if (e.S.Houses.Any(Told)) return false; }
+        else foreach (var h in e.S.Houses)
+        {
+            double paid = 300 + Balance.IncomeOf(e.View(h.Seat)).Influence - h.Influence, price = Balance.PriceOf(h, o).Influence;
+            if (Math.Abs(paid - (Told(h) ? 0 : price)) > .5 || Told(h) && h.Seat == first) throw new Exception($"parley, seed {seed}: paid {paid} of {price}"); if (Told(h)) parleys++;
+        }
+        // The Heir of House 1 may die in a duel on the turn when one House rewards them and the other bribes them.
+        e = Again(Set(MapSize.Mars, [2], [7]).S); var heir = e.S.Houses[1].Holder(Office.Heir)!; heir.Blade = -20; e.S.Houses[1].Decisions.Add(new Decision { Id = 900, Key = "duel", FromHouse = 0 });
+        e.Resolve([[new Order(OrderKind.Suborn) { House = 1, Person = heir.Id }], [new Order(OrderKind.Answer) { Decision = 900 }, new Order(OrderKind.Reward) { Person = heir.Id }]]);
+        bool dead = e.S.Houses[1].Circle.All(p => p.Id != heir.Id); if (e.S.Houses.Any(h => Told(h) != dead)) throw new Exception($"seed {seed}: dead {dead}"); if (!dead) continue;
+        if (Math.Abs(e.S.Houses[1].Influence - 300 - Balance.IncomeOf(e.View(1)).Influence) > .5 || Math.Abs(e.S.Houses[0].Influence - 300 - Balance.DuelInfluence - Balance.IncomeOf(e.View(0)).Influence) > .5) throw new Exception($"seed {seed}: not all came back"); rewards++; bribes++;
+    }
+    return parleys > 0 && rewards > 0 && bribes > 0;
+});
+Check("Duels are answered in a random order, so no seat always goes first", () =>
+{
+    int zero = 0; const int n = 60;
+    for (ulong seed = 1; seed <= n; seed++)
+    {
+        var s = Set(MapSize.Luna, [2], [7], houses: 3).S; s.RngState = seed * 97; var e = new Engine(s);
+        for (int i = 0; i < 2; i++) s.Houses[i].Decisions.Add(new Decision { Id = 900 + i, Key = "duel", FromHouse = 2 });
+        e.Resolve([[new Order(OrderKind.Answer) { Decision = 900 }], [new Order(OrderKind.Answer) { Decision = 901 }], []]);
+        var duels = e.S.Happenings.Where(x => x.Kind == HappeningKind.Duel).ToList(); if (duels.Count != 2) return false; if (duels[0].Defender == 0) zero++;
+    }
+    return zero is > n / 4 and < n * 3 / 4;
+});
+Check("The chance to win a duel that the screen shows is the real one", () =>
+{
+    foreach (var (mine, theirs) in new[] { (5, 5), (8, 5), (3, 7), (9, 1) })
+    {
+        var s = Set(MapSize.Mars, [2], [7]).S; int won = 0; const int n = 4000; for (int i = 0; i < 2; i++) s.Houses[i].Holder(Office.Heir)!.Blade = i == 0 ? mine : theirs;
+        double chance = Balance.DuelChance(s.Houses[0].Id, s.Houses[0].Holder(Office.Heir)!, s.Houses[1].Id, s.Houses[1].Holder(Office.Heir)!);
+        var e = new Engine(s); for (int i = 0; i < n; i++) { foreach (var h in s.Houses) h.Holder(Office.Heir)!.Blade = h.Seat == 0 ? mine : theirs; e.FightDuel(0, 1); if (s.Happenings[^1].Success) won++; }
+        if (Math.Abs(won / (double)n - chance) > .03) throw new Exception($"{mine} against {theirs}: {chance:0.00} promised, {won / (double)n:0.00} happened");
+    }
+    return true;
+});
+Check("Offers of a House that falls disappear with it", () =>
+{
+    var e = Set(MapSize.Luna, [0], [10], houses: 3); War(e, 0, 1); e.S.Regions[10].Owner = Region.Minor;
+    e.Resolve([[], [new Order(OrderKind.OfferTruce) { House = 0 }, new Order(OrderKind.Duel) { House = 2 }], []]);
+    return !e.S.Houses[1].Alive && e.S.Houses.All(h => h.Decisions.All(d => d.FromHouse != 1));
 });
 Check("An unpaid army goes home instead of staying for free", () =>
 {

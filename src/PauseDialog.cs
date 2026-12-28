@@ -7,9 +7,6 @@ namespace RedRising;
 /// <summary>The menu inside a match, with its pages for saving and leaving.</summary>
 public static class PauseDialog
 {
-    /// <summary>The match and turn that were last saved by hand.</summary>
-    static (LocalMatch? Match, int Turn) kept;
-
     /// <param name="saved">What the last save said, shown under the buttons.</param>
     public static void Show(GameScreen g, string saved = "")
     {
@@ -17,8 +14,10 @@ public static class PauseDialog
         void Item(string text, string icon, Action press, Look look = Look.Normal, string tip = "") { var b = c.Add(Kit.Button(text, press, tip: tip == "" ? "" : text + "\n" + tip, look: look, icon: icon)).Min(0, 46); b.Alignment = HorizontalAlignment.Left; b.AddThemeConstantOverride("h_separation", 14); b.AddThemeFontSizeOverride("font_size", 18); }
         Item("Resume", "play", g.CloseModal, Look.Primary, "Esc");
         Item("Save game", "save", () => Save(g)); Item("How to play", "help", () => Dialogs.Help(g, false, () => Show(g, saved))); Item("Full screen", "fullscreen", Main.ToggleFullScreen, tip: "F11");
+        var graphics = c.Add(Kit.Pad(15, 0, 0, 0)).Add(Kit.Row(14)); graphics.Add(Kit.Icon("globe", 18, Ui.Text)); graphics.Add(Kit.Label("Graphics", 18, Ui.Text, Ui.Medium)).Grow(); graphics.Add(Kit.Choice(Settings.Graphics, Settings.LowGraphics, low => { Settings.LowGraphics = low; Show(g, saved); }, font: 16)).Min(200);
         Item("Leave to menu", "menu", () => Leave(g, "Leave the match?", "Leave", () => g.Main.ShowMenu())); Item("Quit game", "exit", () => Leave(g, "Quit the game?", "Quit", () => g.GetTree().Quit()));
         if (saved != "") Note(c, "check", Ui.Good, saved);
+        else if (!v.Over && v.Turn > 1 && g.Match.Kept < v.Turn) Note(c, "fear", Ui.Bad, "The match could not save itself after the last turn. Try to save it under a name of your own.");
         else if (!v.Over) Note(c, "save", Ui.Dim, "The match saves itself after every turn. Orders you have only planned are not part of any save.");
         c.Add(new Keys(k => { if (k == Key.Escape) { g.CloseModal(); return true; } return false; }));
     }
@@ -38,12 +37,12 @@ public static class PauseDialog
         void Check()
         {
             string n = name.Text.Trim(); bool taken = n != "" && LocalMatch.Exists(n), own = n.Equals(LocalMatch.AutoSave, StringComparison.OrdinalIgnoreCase); save.Disabled = n == "" || own; save.Text = taken ? "Replace" : "Save"; save.TooltipText = n == "" ? "!A save needs a name." : "";
-            note.Text = own ? "The game keeps this name for itself." : taken ? "There is a save with this name. It will be replaced." : g.Orders.Count > 0 && !v.Over ? "The orders you have planned this turn are not part of the save." : "You will find it in the main menu.";
+            note.Text = own ? "The game keeps this name for itself." : taken ? "There is a save with this name. It will be replaced." : g.Match.Halfway ? "The save holds the start of this turn. Orders given since are not part of it, also those of your friends." : g.Orders.Count > 0 && !v.Over ? "The orders you have planned this turn are not part of the save." : "You will find it in the main menu.";
         }
         void Write()
         {
             if (save.Disabled) return; string n = name.Text.Trim();
-            if (g.Match.SaveAs(n) is { } problem) { note.Text = problem; note.AddThemeColorOverride("font_color", Ui.Bad); } else { kept = (g.Match, v.Turn); Show(g, $"Saved as “{n}”."); }
+            if (g.Match.SaveAs(n) is { } problem) { note.Text = problem; note.AddThemeColorOverride("font_color", Ui.Bad); } else Show(g, $"Saved as “{n}”.");
         }
         name.TextChanged += _ => Check(); name.TextSubmitted += _ => Write(); Check(); name.GrabFocus(); c.Add(new Keys(k => { if (k == Key.Escape) { Show(g); return true; } return false; }));
     }
@@ -51,8 +50,8 @@ public static class PauseDialog
     /// <summary>Asks once more when leaving now would lose something.</summary>
     static void Leave(GameScreen g, string question, string answer, Action go)
     {
-        var v = g.V; bool unsaved = v.Turn == 1 && kept != (g.Match, 1); int orders = g.Orders.Count; if (v.Over || !unsaved && orders == 0) { go(); return; }
-        var c = Page(g, question, unsaved ? "This is the first turn, and the match has not been saved yet. If you go now, it is gone." : $"The match is saved as it stood at the start of turn {v.Turn}. " + (orders == 1 ? "The order you have given since will be lost." : $"The {orders} orders you have given since will be lost."));
+        var v = g.V; bool unsaved = g.Match.Kept < v.Turn, others = g.Match.Halfway; int orders = g.Orders.Count; if (v.Over || !unsaved && !others && orders == 0) { go(); return; }
+        var c = Page(g, question, unsaved ? v.Turn == 1 ? "This is the first turn, and the match has not been saved yet. If you go now, it is gone." : "This turn could not be saved. If you go now, it is lost." : $"The match is saved as it stood at the start of turn {v.Turn}. " + (others ? "Every order given since, also by the other players, will be lost." : orders == 1 ? "The order you have given since will be lost." : $"The {orders} orders you have given since will be lost."));
         var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Stay", () => Show(g), look: Look.Primary)).Grow().Min(0, 44); if (unsaved) row.Add(Kit.Button("Save first", () => Save(g))).Grow().Min(0, 44); row.Add(Kit.Button(answer, go, look: Look.Danger)).Grow().Min(0, 44);
         c.Add(new Keys(k => { if (k == Key.Escape) { Show(g); return true; } return false; }));
     }

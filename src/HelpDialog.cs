@@ -63,7 +63,7 @@ public static partial class HelpDialog
     static string Listed(IEnumerable<string> names) { var n = names.ToList(); return n.Count < 2 ? string.Concat(n) : string.Join(", ", n.SkipLast(1)) + " and " + n[^1]; }
 
     /// <summary>The province of the claim, in the middle of a sentence.</summary>
-    static string Seat(PlayerView v) => Hud.Place(v.Throne);
+    static string Seat(PlayerView v) => Lore.InText(v.Throne);
 
     static void Conditions(VBoxContainer c, PlayerView v)
     {
@@ -79,7 +79,7 @@ public static partial class HelpDialog
         col.Add(Words(m.Obedience != Obedience.Willing ? "They need your attention." : afraid ? "They obey because they are afraid." : "They obey because they believe in you.")); return card;
     }
     /// <summary>The lowest hold at which people still behave like this.</summary>
-    static int From(Obedience o) => Enumerable.Range(0, 101).First(x => new Mood { Loyalty = x }.Obedience == o);
+    static int From(Obedience o) => o switch { Obedience.Willing => Mood.Willing, Obedience.Slowing => Mood.Slowing, Obedience.Striking => Mood.Striking, _ => 0 };
 
     // ------------------------------------------------------------ the reference
 
@@ -118,26 +118,26 @@ public static partial class HelpDialog
     static string Cost(PlayerView v, Order o) => Kit.CostText(Balance.PriceOf(v.Me, o)).Replace("1 command", "a command");
     static string Money(PlayerView v, Order o) => Kit.CostText(Balance.PriceOf(v.Me, o) with { Command = 0 }).Replace(", ", " and ");
     static string Percent(double x) => $"{Math.Round(x * 100)}%";
-    /// <summary>Standing lost by the House that is being played, because losses weigh more on some.</summary>
-    static string Shame(PlayerView v, double loss) => $"{Odds.Shame(v.Me.Id, loss):0.#}";
+    /// <summary>What a loss of standing comes to for this House.</summary>
+    static string Shame(PlayerView v, double loss) => $"{Balance.Shame(v.Me.Id, loss):0.#}";
 
     static void Goal(VBoxContainer c, GameScreen g)
     {
         var v = g.V; string throne = Seat(v); Lead(c, "Take the Sovereign's seat before anyone else does. Four things must be true on the day you claim it.");
         Conditions(c, v); Part(c, "The claim", "claim"); var f = Facts(c);
         Fact(f, "claim", "Say it aloud", $"The claim costs {Money(v, new Order(OrderKind.PressClaim))}. All your truces end, and every rival gains a just cause for war against you.");
-        Fact(f, "endturn", $"Hold on for {v.ClaimHold} turns", $"Keep {throne} and {v.ClaimRegions} provinces, and the seat is yours. Standing and Golds no longer count. Lose the land, and the claim collapses and takes {Shame(v, 12)} of your standing with it.");
+        Fact(f, "endturn", $"Hold on for {v.ClaimHold} turns", $"Keep {throne} and {v.ClaimRegions} provinces, and the seat is yours. Standing and Golds no longer count. Lose the land, and the claim collapses and takes {Shame(v, Balance.ClaimShame)} of your standing with it.");
         Part(c, "Other endings", "endturn"); f = Facts(c);
         Fact(f, "war", "Conquest", "Be the only House that still holds a province.");
         Fact(f, "standing", $"The last turn is {v.Turns}", "The House with the highest score takes the prize.");
         Fact(f, "rising", "The Rising", $"If rebels hold {v.RebelLimit} provinces, every House loses.", Rebel);
-        Fact(f, "influence", "How the score is counted", $"6 for each province, 12 for {throne}, 5 for each whole world, 2 for each reform, up to 40 for standing and up to 30 for loyal Colors.");
+        Fact(f, "influence", "How the score is counted", $"{Balance.ScoreProvince} for each province, {Balance.ScoreThrone} for {throne}, {Balance.ScoreWorld} for each whole world, {Balance.ScoreReform} for each reform, up to {Balance.ScoreStanding * 100:0} for standing and up to {Balance.ScoreLoyalty * 100:0} for loyal Colors.");
     }
     static void Turn(VBoxContainer c, GameScreen g)
     {
         var v = g.V; string throne = Seat(v); Lead(c, "Give your orders in any order, take back what you regret, and end the turn. All Houses move at the same time.");
         var f = Facts(c); int usual = Balance.Commands(new House { Moods = [.. Enum.GetValues<Caste>().Select(_ => new Mood { Loyalty = 100 })] }, false, 0);
-        Fact(f, "command", "Commands", $"What you can do in one turn. You have {usual}, 1 more for {throne} and 1 more for every 7 provinces. Striking Coppers cost you 1.");
+        Fact(f, "command", "Commands", $"What you can do in one turn. You have {usual}, 1 more for {throne} and 1 more for every {Balance.ProvincesPerCommand} provinces. Striking Coppers cost you 1.");
         Fact(f, "credits", "Credits", "Your provinces earn them, as long as the Silvers are willing. Three legions for each province serve for free, and the rest want pay. Provinces beyond the fifth are costly to govern.");
         Fact(f, "helium", "Helium-3", $"Dug by Reds. It raises legions, pays for buildings and moves ships. Luna pays {Balance.HeliumPrice:0.#} credits for each, and buys up to {Checker.MaxSale} a turn.");
         Fact(f, "influence", "Influence", "What others owe you. Great cities, standing and willing Coppers bring it. It pays for informants, courting minor Houses, reforms, bribes and claims.");
@@ -160,53 +160,53 @@ public static partial class HelpDialog
             int from = From(o); double work = new Mood { Loyalty = from }.Output; var card = row.Add(Kit.Card(out var b, 12, tint, new Color(Ui.Raised, .7f), 0)).Grow(); card.Min(100); b.Add(Kit.Label(from == 0 ? "Below that" : from + " and more", 16, Ui.Dim)); b.Add(Kit.Label(Hud.State(o).Word, 18, Ui.Text, Ui.Semi)); b.Add(Kit.Label(work > 0 ? Percent(work) + " of the work" : "No work at all", 16, Ui.Dim));
         }
         Part(c, "What you can do", "command"); f = Facts(c); double gain = Balance.FavorGain(new Mood());
-        Fact(f, "loyalty", "Favor", $"+{gain:0} loyalty for {Money(v, new Order(OrderKind.Favor))}. Repeated soon, it is worth less. Another Color takes offense and loses {Hud.Resentment:0}.");
-        Fact(f, "fear", "Intimidate", $"+{Hud.Threat:0} fear and −{Hud.Hurt:0} loyalty, and it costs nothing but a command. It feeds the Rising in all your provinces, most of all when you frighten Reds.");
+        Fact(f, "loyalty", "Favor", $"+{gain:0} loyalty for {Money(v, new Order(OrderKind.Favor))}. Repeated soon, it is worth less. Another Color takes offense and loses {Balance.Resentment:0}.");
+        Fact(f, "fear", "Intimidate", $"+{Balance.ThreatFear:0} fear and −{Balance.ThreatHurt:0} loyalty, and it costs nothing but a command. It feeds the Rising in all your provinces, most of all when you frighten Reds.");
         Fact(f, "crackdown", "Fear breaks", "It fades a little every turn. A lost battle, province or duel, or a successful uprising, takes a piece of it from every Color at once.");
-        Fact(f, "mine", "The mine quota", "A merciful quota digs 70% of the helium-3, slowly wins the Reds and slows the Rising. A brutal one digs 140%, sours them quickly and feeds the Rising.");
+        Fact(f, "mine", "The mine quota", $"A merciful quota digs {Percent(Balance.QuotaYield(Quota.Merciful))} of the helium-3, slowly wins the Reds and slows the Rising. A brutal one digs {Percent(Balance.QuotaYield(Quota.Brutal))}, sours them quickly and feeds the Rising.");
     }
     static void Circle(VBoxContainer c, GameScreen g)
     {
         var v = g.V; Lead(c, "You rule through three people. They are very good at their work, and that is exactly the danger.");
         var f = Facts(c); foreach (var o in Enum.GetValues<Office>()) Fact(f, o.ToString().ToLowerInvariant(), o.ToString(), Lore.OfficeText(o));
-        Fact(f, "hidden", "Betrayal", "Below 25 loyalty, any of them may turn. A Praetor leaves with legions, a Spymaster sells your secrets, an Heir denounces you in public.", Ui.Bad);
+        Fact(f, "hidden", "Betrayal", $"Below {Balance.Breaking:0} loyalty, any of them may turn. A Praetor leaves with legions, a Spymaster sells your secrets, an Heir denounces you in public.", Ui.Bad);
         Part(c, "Keeping them, and taking theirs", "circle"); f = Facts(c); var a = new Order(OrderKind.Reward);
-        Fact(f, "reward", "Reward", $"+16 loyalty for {Money(v, a)}. The others notice, and the proud ones mind.");
+        Fact(f, "reward", "Reward", $"+{Balance.RewardMood(new Person(), true):0} loyalty for {Money(v, a)}. The others notice, and the proud ones mind.");
         Fact(f, "appoint", "Offices", "Whoever holds the office they want grows more loyal. Whoever does not drifts away, and an Heir in waiting drifts fastest.");
-        Fact(f, "bribe", "Bribes", $"For {Money(v, new Order(OrderKind.Suborn))} your Spymaster works on someone else's circle. If they are caught, you lose {Shame(v, 6)} standing and hand that House a just cause for war.");
-        Fact(f, "duel", "Duels", $"A challenge costs {Money(v, new Order(OrderKind.Duel))}. The winner gains 9 standing and 8 influence. The loser drops {Shame(v, 8)} standing, and one in three does not survive it. If you refuse a challenge, you lose {Odds.Refusal(v.Me.Id):0.#}.");
+        Fact(f, "bribe", "Bribes", $"For {Money(v, new Order(OrderKind.Suborn))} your Spymaster works on someone else's circle. If they are caught, you lose {Shame(v, Balance.BribeShame)} standing and hand that House a just cause for war.");
+        Fact(f, "duel", "Duels", $"A challenge costs {Money(v, new Order(OrderKind.Duel))}. The winner gains {Balance.DuelFame:0} standing and {Balance.DuelInfluence:0} influence. The loser drops {Shame(v, Balance.DuelShame)} standing, and 1 in {1 / Balance.DuelDeath:0} does not survive it. If you refuse a challenge, you lose {Odds.Refusal(v.Me.Id):0.#}.");
         Fact(f, "reform", "Reforms", "Lasting laws, bought with influence. Each one wins some Colors, offends others, and changes how your House works.");
-        Fact(f, "court", "Minor Houses", "Court them with influence. At 100 trust a province joins you with its garrison, and nobody has to die. Each visit also costs your rivals 12 trust there.");
+        Fact(f, "court", "Minor Houses", $"Court them with influence. At {Balance.CourtGoal:0} trust a province joins you with its garrison, and nobody has to die. Each visit also costs your rivals {Balance.CourtRivalry:0} trust there.");
     }
     static void War(VBoxContainer c, GameScreen g)
     {
         var v = g.V; Lead(c, "Every attack shows the chance to win before you order it. What it does not show is what the war will cost at home.");
-        var f = Facts(c); double fort = Balance.DefensePower(10, 1, 1) / Balance.DefensePower(10, 0, 1) - 1;
-        Fact(f, "war", "Declare it first", $"You can only attack a House you are at war with. With a just cause that is free. Without one it costs {Money(v, new Order(OrderKind.DeclareWar) { House = -1 })}, {Shame(v, 8)} standing and 4 Gold loyalty.");
-        Fact(f, "minor", "Minor Houses", $"They need no declaration. Taking one by force costs {Shame(v, 5)} standing and 3 Gold loyalty, and its people start to listen to the Rising.");
+        var f = Facts(c);
+        Fact(f, "war", "Declare it first", $"You can only attack a House you are at war with. With a just cause that is free. Without one it costs {Money(v, new Order(OrderKind.DeclareWar) { House = -1 })}, {Shame(v, Balance.WarShame)} standing and {Balance.WarGold:0} Gold loyalty.");
+        Fact(f, "minor", "Minor Houses", $"They need no declaration. Taking one by force costs {Shame(v, Balance.MinorShame)} standing and {Balance.MinorGold:0} Gold loyalty, and its people start to listen to the Rising.");
         Fact(f, "legion", "Strength", "Legions, a Praetor with high Command, and willing Golds and Grays. Columns sent to one province from several sides fight as one army.");
-        Fact(f, "fort", "Defense", $"Each fort makes the defenders {Percent(fort)} stronger, up to {Balance.MaxWorks} forts. A province that is taken loses one.");
-        Fact(f, "attack", "After the battle", $"Winners bury people too. A failed attack costs {Shame(v, 4)} standing, breaks fear at home, and brings back about a third of the legions.");
+        Fact(f, "fort", "Defense", $"Each fort makes the defenders {Percent(Balance.FortBonus)} stronger, up to {Balance.MaxWorks} forts. A province that is taken loses one.");
+        Fact(f, "attack", "After the battle", $"Winners bury people too. A failed attack costs {Shame(v, Balance.DefeatShame)} standing, breaks fear at home, and brings back about a third of the legions.");
         Fact(f, "praetor", "The last stand", $"A House with few provinces fights harder. Down to its last one, its troops are {Percent(Balance.LastStand(1) - 1)} stronger.");
-        Fact(f, "rain", "The Iron Rain", $"Legions fall from orbit on any province of the same world, or of a world next to it by fleet lane. They fight {Percent(Balance.RainBonus - 1)} better. Blues must be willing to fly, and the fleet then refits for {Math.Max(3, (int)Math.Round(5 / v.Pace))} turns.");
-        Fact(f, "parley", "Truce", $"Either side can offer one for {Money(v, new Order(OrderKind.OfferTruce))}. It holds for {Math.Max(4, v.Turns / 5)} turns. While either of you claims the Sovereign's seat, there is none.");
+        Fact(f, "rain", "The Iron Rain", $"Legions fall from orbit on any province of the same world, or of a world next to it by fleet lane. They fight {Percent(Balance.RainBonus - 1)} better. Blues must be willing to fly, and the fleet then refits for {Balance.RestTurns(v.Pace)} turns.");
+        Fact(f, "parley", "Truce", $"Either side can offer one for {Money(v, new Order(OrderKind.OfferTruce))}. It holds for {Balance.TruceTurns(v.Turns)} turns. While either of you claims the Sovereign's seat, there is none.");
     }
     static void Rising(VBoxContainer c, GameScreen g)
     {
         var v = g.V; Lead(c, $"Under every province there is another one. If the Rising takes {v.RebelLimit} of the {v.Regions.Count}, every House loses."); var f = Facts(c);
-        Fact(f, "hidden", "You cannot see it", "Its strength in a province runs from 0% to 100%, and only informants can tell you. Once the Rising is out in the open, your own provinces also show it from 50% on.", Rebel);
+        Fact(f, "hidden", "You cannot see it", $"Its strength in a province runs from 0% to 100%, and only informants can tell you. Once the Rising is out in the open, your own provinces also show it from {Balance.NoticedFrom:0}% on.", Rebel);
         Fact(f, "red", "What feeds it", "Rich mines, unhappy Reds, a brutal quota, too many provinces for one House, rebels next door, and time.", Rebel);
-        Fact(f, "attack", "From 65% it can rise up", "Then legions, forts and willing Grays decide whether the garrison holds. The Rising grows faster next to a province that has fallen.", Rebel);
-        Fact(f, "fear", "What it costs", $"A lost province takes {Shame(v, 7)} standing and a good part of the fear you live on. An uprising that is put down leaves the Reds frightened and bitter.", Rebel);
+        Fact(f, "attack", $"From {Balance.UprisingFrom:0}% it can rise up", "Then legions, forts and willing Grays decide whether the garrison holds. The Rising grows faster next to a province that has fallen.", Rebel);
+        Fact(f, "fear", "What it costs", $"A lost province takes {Shame(v, Balance.UprisingShame)} standing and a good part of the fear you live on. An uprising that is put down leaves the Reds frightened and bitter.", Rebel);
         Part(c, "What you can do", "command"); f = Facts(c); var here = new Order(OrderKind.Relief) { Region = v.Mine.FirstOrDefault()?.Id ?? 0 };
         Fact(f, "informants", "Informants", $"For {Money(v, here with { Kind = OrderKind.Informants })} they report on a province for {Odds.InformantTurns(v.Me)} turns, and on its neighbors for {Odds.InformantTurns(v.Me) - 2}. A more cunning Spymaster keeps them there longer.");
-        Fact(f, "relief", "Relief", $"The Rising falls by 12 in one province, and the Reds gain 4 loyalty, for {Money(v, here)}.");
-        Fact(f, "crackdown", "Crackdown", $"The Rising falls by {(v.Me.Has("quality") ? 38 : 26)} where it is at 20% or more, for {Money(v, here with { Kind = OrderKind.Crackdown })}. Where it is weaker you punish the innocent, and it grows by 9.");
-        Fact(f, "parley", "Parley", "Rebel provinces next to yours may join you without a fight, if your Reds are at 55 loyalty or more. The Golds will not like it.");
+        Fact(f, "relief", "Relief", $"The Rising falls by {Balance.ReliefPower:0} in one province, and the Reds gain {Balance.ReliefLoyalty:0} loyalty, for {Money(v, here)}.");
+        Fact(f, "crackdown", "Crackdown", $"The Rising falls by {Balance.CrackdownPower(v.Me):0} where it is at {Balance.CrackdownFrom:0}% or more, for {Money(v, here with { Kind = OrderKind.Crackdown })}. Where it is weaker you punish the innocent, and it grows by {Balance.CrackdownBackfire:0}.");
+        Fact(f, "parley", "Parley", $"Rebel provinces next to yours may join you without a fight, if your Reds are at {Balance.ParleyLoyalty:0} loyalty or more. The Golds will not like it.");
     }
     static void Worlds(VBoxContainer c, GameScreen g)
     {
-        var v = g.V; var worlds = v.Worlds.ToList(); Lead(c, worlds.Count == 1 ? "This match is fought over Mars alone. Hold every province of it and you gain its bonus." : "Hold every province of a world and you gain its bonus, more respect, and 5 points at the end.");
+        var v = g.V; var worlds = v.Worlds.ToList(); Lead(c, worlds.Count == 1 ? "This match is fought over Mars alone. Hold every province of it and you gain its bonus." : $"Hold every province of a world and you gain its bonus, more respect, and {Balance.ScoreWorld} points at the end.");
         var list = Facts(c);
         foreach (var w in worlds)
         {

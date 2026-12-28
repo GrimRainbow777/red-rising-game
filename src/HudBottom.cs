@@ -8,7 +8,7 @@ namespace RedRising;
 /// <summary>The orders planned for this turn, each in its own chip. The panel grows upward with them.</summary>
 public partial class HudOrders : GamePanel
 {
-    const int Chip = 30, Gap = 5, Rows = 3; ScrollContainer? scroll; int last;
+    const int Chip = 30, Gap = 5, Rows = 4; ScrollContainer? scroll; int last;
 
     public override void Refresh()
     {
@@ -92,7 +92,7 @@ public partial class HudWorlds : GamePanel
         var v = Game.V; var info = Lore.Of(w); var land = v.On(w).ToList(); int mine = land.Count(r => r.Owner == v.Seat); var threats = Threats(land).ToList(); bool throne = Lore.Regions[v.Throne].World == w;
         string held = mine == 0 ? $"You hold none of its {land.Count} provinces." : mine == land.Count ? $"All {land.Count} provinces are yours. {info.BonusText}" : $"You hold {mine} of {land.Count} provinces.";
         var others = land.Where(r => r.Owner != v.Seat).GroupBy(r => r.Owner).OrderByDescending(g => g.Count()).Select(g => $"{(g.Key == Region.Minor ? "minor Houses" : g.Key == Region.Rebels ? "the Rising" : Game.HouseName(g.Key))} {g.Count()}").ToList();
-        var t = row.Add(new Tile(() => Game.Map.ShowWorld(w), $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\nThe Sovereign's seat can only be claimed from {Hud.Place(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w)) + $"\nKey: {(int)w + 1}{string.Concat(threats.Select(x => "\n!" + x))}", 6, 3, lit: on));
+        var t = row.Add(new Tile(() => Game.Map.ShowWorld(w), $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\nThe Sovereign's seat can only be claimed from {Lore.InText(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w)) + $"\nKey: {(int)w + 1}{string.Concat(threats.Select(x => "\n!" + x))}", 6, 3, lit: on));
         var c = Stack(t, new Globe(w, Ball, on)); Title(c, info.Name, on || mine > 0); var bar = c.Add(new Shares(land.OrderBy(r => r.Owner == v.Seat ? -9 : r.Owner == Region.Minor ? 99 : r.Owner == Region.Rebels ? 98 : r.Owner).Select(r => Game.Map.OwnerColor(r.Owner)).ToList()));
         if (throne) { var k = t.Add(new Mark("claim", Ui.Warn)); k.Position = new(4, 2); }
         if (threats.Count > 0) { var k = t.Add(new Mark("", Ui.Bad)); k.Position = new(50, 4); }
@@ -100,14 +100,14 @@ public partial class HudWorlds : GamePanel
     /// <summary>What may soon cost the player something on these provinces, as far as they can know.</summary>
     IEnumerable<string> Threats(List<RegionView> land)
     {
-        var v = Game.V; var mine = land.Where(r => r.Owner == v.Seat).ToList(); var angry = mine.Where(r => r.Rising >= 50).OrderByDescending(r => r.Rising).ToList();
+        var v = Game.V; var mine = land.Where(r => r.Owner == v.Seat).ToList(); var angry = mine.Where(r => r.Rising >= Balance.NoticedFrom).OrderByDescending(r => r.Rising).ToList();
         if (angry.Count > 0) yield return $"The Rising is strong in {Few(angry)}.";
         foreach (var foe in v.Rivals.Where(r => r.Relation == Relation.War).Select(r => r.Seat).Prepend(Region.Rebels))
             if (mine.Where(r => v.Links(r.Id).Any(l => v.Regions[l].Owner == foe)).ToList() is { Count: > 0 } edge) yield return foe == Region.Rebels ? $"Rebels hold land next to {Few(edge)}." : $"You are at war with {Game.HouseName(foe)}, next to {Few(edge)}.";
     }
     static string Few(List<RegionView> list)
     {
-        var names = list.Take(3).Select(r => Hud.Place(r.Id)).ToList(); if (list.Count > 3) names.Add($"{list.Count - 3} more");
+        var names = list.Take(3).Select(r => Lore.InText(r.Id)).ToList(); if (list.Count > 3) names.Add($"{list.Count - 3} more");
         return names.Count == 1 ? names[0] : string.Join(", ", names.SkipLast(1)) + " and " + names[^1];
     }
 

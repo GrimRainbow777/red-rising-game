@@ -30,7 +30,8 @@ public partial class SidePanel : GamePanel
         AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); MouseFilter = MouseFilterEnum.Ignore;
         frame = this.Add(new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkBegin }); frame.AddThemeStyleboxOverride("panel", Kit.Glass());
         var col = frame.Add(Kit.Col(10)); col.Add(top); col.Add(scroll).Add(body).Grow();
-        top.MinimumSizeChanged += Fit; body.MinimumSizeChanged += Fit; Resized += Fit;
+        // A full list holds the panel open when the window shrinks, so its own size does not tell. The screen does.
+        top.MinimumSizeChanged += Fit; body.MinimumSizeChanged += Fit; Resized += Fit; Game.Resized += () => Callable.From(Fit).CallDeferred();
     }
     /// <summary>The panel grows with its content until the space between the bars is used up. Only then the lower part scrolls.</summary>
     void Fit()
@@ -48,6 +49,10 @@ public partial class SidePanel : GamePanel
         (seen, planned) = (V, [.. Game.Orders]); if (moved) Suggest();
         Rebuild(moved);
     }
+#if DEBUG
+    /// <summary>Makes the next Refresh rebuild the panel even without news, to see how long that takes.</summary>
+    public void Forget4Test() => seen = null;
+#endif
     void Rebuild(bool moved = false)
     {
         int y = moved ? 0 : scroll.ScrollVertical; top.Clear(); body.Clear(); Visible = region >= 0 || V.Mine.Any(); if (!Visible) return;
@@ -102,9 +107,9 @@ public partial class SidePanel : GamePanel
         void Stat(string icon, string n, string name, string tip) => stats.Add(Rich(Kit.Stat(icon, n, name), tip)).Grow();
         Stat("legion", r.Troops?.ToString() ?? "?", r.Troops == 1 ? "legion" : "legions", r.Troops is not int t ? "Legions\nNobody knows how many. Send informants, or hold a province next to it."
             : $"Legions\nWith its forts, the garrison defends like {Balance.DefensePower(t, r.Forts, Stand(r)) / (mine ? 1 : Balance.TroopQuality(me)):0} of your legions in the open.");
-        Stat("fort", $"{r.Forts}", r.Forts == 1 ? "fort" : "forts", $"Forts\nEach one makes defenders fight 20% better. A province can hold {Balance.MaxWorks}. One falls when the province is taken.");
-        Stat("mine", $"{r.Mines}", r.Mines == 1 ? "mine" : "mines", $"Mines\nEach one digs 1.5 more helium-3 a turn, before bonuses. A province can hold {Balance.MaxWorks}.");
-        Stat("market", $"{r.Markets}", r.Markets == 1 ? "market" : "markets", $"Markets\nEach one earns 2 more credits a turn, before bonuses. A province can hold {Balance.MaxWorks}.");
+        Stat("fort", $"{r.Forts}", r.Forts == 1 ? "fort" : "forts", $"Forts\nEach one makes defenders fight {Balance.FortBonus * 100:0}% better. A province can hold {Balance.MaxWorks}. One falls when the province is taken.");
+        Stat("mine", $"{r.Mines}", r.Mines == 1 ? "mine" : "mines", $"Mines\nEach one digs {Balance.MineYield:0.#} more helium-3 a turn, before bonuses. A province can hold {Balance.MaxWorks}.");
+        Stat("market", $"{r.Markets}", r.Markets == 1 ? "market" : "markets", $"Markets\nEach one earns {Balance.MarketYield:0.#} more credits a turn, before bonuses. A province can hold {Balance.MaxWorks}.");
 
         var with = mine ? IncomeOf(V.Mine) : IncomeOf(V.Mine.Append(r with { Troops = 0 })); var without = IncomeOf(V.Mine.Where(x => x.Id != region));
         double rule = (Balance.GoverningCost(mine ? count : count + 1) - Balance.GoverningCost(mine ? count - 1 : count)) * V.Pace;
@@ -114,26 +119,26 @@ public partial class SidePanel : GamePanel
         top.Add(Rich(income, (mine ? "Income\nWhat this province adds each turn" : "Income\nWhat this province would add each turn") + ", with your bonuses and the mood of your Colors."
             + (rule > .04 ? $"\nGoverning {(mine ? "it" : "one more province")} costs {rule:0.#} credits a turn. Every province after the fifth costs more than the one before." : "")));
 
-        if (kind == Kind.Minor) Bar("court", "Trust", r.Favor, Ui.Accent, $"{r.Favor:0}", Ui.Text, "Trust\nHow far you have won this minor House over. At 100 it joins you and brings its garrison. Each time a rival courts it, you lose 12.");
+        if (kind == Kind.Minor) Bar("court", "Trust", r.Favor, Ui.Accent, $"{r.Favor:0}", Ui.Text, $"Trust\nHow far you have won this minor House over. At {Balance.CourtGoal:0} it joins you and brings its garrison. Each time a rival courts it, you lose {Balance.CourtRivalry:0}.");
         var (word, tone, tip) = kind == Kind.Rebels ? ("In control", Ui.RebelRed.Lightened(.2f), "The rebels rule here. They gather legions slowly, and spread to the provinces next to them.")
-            : r.Rising is double x1 ? ($"{x1:0}%", Heat(x1), x1 >= 65 ? "It can rise up on any turn now." : x1 >= 20 ? "Relief calms it. A crackdown breaks it." : "All is quiet.")
-            : mine && V.RisingPublic ? ("Below 50%", Ui.Dim, "Nobody knows exactly. Informants would.") : ("Unknown", Ui.Dim, "Rebels gather in secret. Informants can find out.");
+            : r.Rising is double x1 ? ($"{x1:0}%", Heat(x1), x1 >= Balance.UprisingFrom ? "It can rise up on any turn now." : x1 >= Balance.CrackdownFrom ? "Relief calms it. A crackdown breaks it." : "All is quiet.")
+            : mine && V.RisingPublic ? ($"Below {Balance.NoticedFrom:0}%", Ui.Dim, "Nobody knows exactly. Informants would.") : ("Unknown", Ui.Dim, "Rebels gather in secret. Informants can find out.");
         if (mine)
         {
             // The player knows every reason, even while nobody can say how strong the Rising already is.
-            var why = Balance.RisingGrowth(Hud.Ahead(V, planned).Me, region, count, Math.Max(4, V.Regions.Count / (V.Rivals.Count + 2)), (double)V.Turn / V.Turns, V.RisingPublic, me.Claiming || V.Rivals.Any(x => x.Claiming), V.Links(region).Count(x => V.Regions[x].Owner == Region.Rebels));
+            var why = Balance.RisingGrowth(Hud.Ahead(V, planned).Me, region, count, Balance.EasyRule(V.Regions.Count, V.Rivals.Count + 1), (double)V.Turn / V.Turns, V.RisingPublic, me.Claiming || V.Rivals.Any(x => x.Claiming), V.Links(region).Count(x => V.Regions[x].Owner == Region.Rebels));
             tip += $"\nEach turn {Hud.Signed(why.Sum(x => x.By) * V.Pace)}%: {string.Join(", ", why.Where(x => Math.Abs(x.By * V.Pace) >= .05).OrderByDescending(x => Math.Abs(x.By)).Select(x => $"{x.Why} {Hud.Signed(x.By * V.Pace)}"))}.";
         }
-        var bar = Bar("rising", "Rising", r.Rising ?? 0, tone, word, tone, $"The Rising\n{tip}\nFrom 20% a crackdown works. Below that it makes rebels of the innocent.\nFrom 65% the province can rise up.", 20, 65);
+        var bar = Bar("rising", "Rising", r.Rising ?? 0, tone, word, tone, $"The Rising\n{tip}\nFrom {Balance.CrackdownFrom:0}% a crackdown works. Below that it makes rebels of the innocent.\nFrom {Balance.UprisingFrom:0}% the province can rise up.", Balance.CrackdownFrom, Balance.UprisingFrom);
         var spy = new Order(OrderKind.Informants) { Region = region }; string? no = Game.Why(spy);
         if (me.Watched[region] >= V.Turn) bar.Add(Rich(Kit.Icon("informants", 18, Ui.Accent), $"Informants\nThey report from here until turn {me.Watched[region]}."));
         else if (kind != Kind.Rebels || r.Troops == null) bar.Add(Kit.IconButton("informants", () => Game.Give(spy), $"Send informants\nThey show the Rising and the garrison, here and next door.\nCost: {Kit.CostText(Balance.PriceOf(me, spy))}", 26, no, no == null));
     }
     /// <summary>Income with the moods, reforms and quota that this turn's orders lead to, as in the bar at the top.</summary>
     Income IncomeOf(IEnumerable<RegionView> land) => Balance.IncomeOf(Hud.Ahead(V, planned).Me, land.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), V.Pace);
-    /// <summary>Extra strength of the defenders that everybody can see, the same as in Balance.Forecast.</summary>
-    double Stand(RegionView r) => r.Owner == V.Seat ? Balance.LastStand(V.Mine.Count()) * Balance.HomeGround(V.Me.Id) : V.Rival(r.Owner) is { } o ? Balance.LastStand(o.Regions) * Balance.HomeGround(o.Id) : 1;
-    static Color Heat(double rising) => rising >= 65 ? Ui.Bad : rising >= 20 ? Ui.Warn : Ui.Good;
+    /// <summary>Extra strength of the defenders, as far as the player can know, the same as in Balance.Forecast.</summary>
+    double Stand(RegionView r) => r.Owner == V.Seat ? Balance.LastStand(V.Mine.Count()) * Balance.HomeGround(V.Me.Id) : Balance.KnownDefense(V, r);
+    static Color Heat(double rising) => rising >= Balance.UprisingFrom ? Ui.Bad : rising >= Balance.CrackdownFrom ? Ui.Warn : Ui.Good;
 
     /// <summary>A named meter with its value in words. Returns the row, for a button at its end.</summary>
     HBoxContainer Bar(string icon, string name, double value, Color fill, string word, Color tone, string tip, params double[] marks)
@@ -156,11 +161,13 @@ public partial class SidePanel : GamePanel
         title.Add(new Chevron { Down = !folded }); if (folded) return;
 
         // Whatever went wrong last turn stands here, so that nobody has to look for the reason.
-        var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(x => x.Text)
-            .Concat(V.Me.News.Where(n => n.Kind == NewsKind.Bad && n.Turn == V.Turn - 1).Select(n => n.Region < 0 || n.Text.Contains(Hud.Place(n.Region)) ? n.Text : $"{Lore.Regions[n.Region].Name}: {n.Text}")).Distinct().ToList();
+        var told = V.Me.News.Where(n => n.Kind == NewsKind.Bad && n.Turn == V.Turn - 1).ToList();
+        // What only this House knows about a battle follows the news that everyone heard.
+        string Whole(Happening x) { var more = told.Find(n => n.Region >= 0 && n.Region == x.Region); if (more != null) told.Remove(more); return more == null ? x.Text : $"{x.Text} {more.Text}"; }
+        var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(Whole).ToList(); bad.AddRange(told.Select(n => n.Text).Distinct());
         if (bad.Count > 0 && !V.Over)
         {
-            var told = body.Add(Kit.Col(3)); told.Add(Kit.Heading("Bad news from last turn", "news")); told.Add(Kit.Card(out var words, 10, Ui.Bad, new Color(Ui.Raised, .7f), 8));
+            var part = body.Add(Kit.Col(3)); part.Add(Kit.Heading("Bad news from last turn", "news")); part.Add(Kit.Card(out var words, 10, Ui.Bad, new Color(Ui.Raised, .7f), 8));
             foreach (var text in bad.TakeLast(4)) words.Add(Kit.Label(text, 15, Ui.Text, wrap: true));
             if (bad.Count > 4) words.Add(Kit.Label($"{bad.Count - 4} more in the News window.", 15, Ui.Dim, wrap: true));
         }
@@ -185,8 +192,8 @@ public partial class SidePanel : GamePanel
     {
         if (V.Over) return null; int troops = Free(r.Id) + planned.Where(o => o.Region == r.Id && o.Kind is OrderKind.Recruit or OrderKind.March).Sum(o => o.Amount);
         double guard = Balance.DefensePower(troops, r.Forts, Balance.TroopQuality(V.Me) * Stand(r));
-        var foe = V.Links(r.Id).Select(l => V.Regions[l]).Where(x => V.Rival(x.Owner)?.Relation == Relation.War).GroupBy(x => x.Owner).Select(g => (g.Key, Troops: g.Sum(x => x.Troops ?? 0), Odds: Balance.WinChance(g.Sum(x => x.Troops ?? 0), guard))).OrderByDescending(x => x.Odds).FirstOrDefault();
-        if (r.Rising >= 65) return (0, "May rise up any turn", Ui.Bad, V.Seat);
+        var foe = V.Links(r.Id).Select(l => V.Regions[l]).Where(x => V.Rival(x.Owner)?.Relation == Relation.War).GroupBy(x => x.Owner).Select(g => (g.Key, Troops: g.Sum(x => x.Troops ?? 0), Odds: Balance.WinChance(g.Sum(x => x.Troops ?? 0) * Balance.KnownQuality(V.Rival(g.Key)!), guard))).OrderByDescending(x => x.Odds).FirstOrDefault();
+        if (r.Rising >= Balance.UprisingFrom) return (0, "May rise up any turn", Ui.Bad, V.Seat);
         if (foe.Odds >= .5) return (1 - foe.Odds, $"{troops} against {foe.Troops}", Ui.Bad, foe.Key);
         if (troops < 1) return (2, "No legions", Ui.Warn, V.Seat);
         return r.Rising >= 40 ? (3, $"Rising at {r.Rising:0}%", Ui.Warn, V.Seat) : null;
@@ -201,8 +208,8 @@ public partial class RowButton : RichButton
     public RowButton(Action press, string tip, bool lit = false, int height = 30, bool bare = false)
     {
         TooltipText = tip; Pressed += press; FocusMode = FocusModeEnum.None; this.height = height;
-        foreach (var s in new[] { "normal", "hover", "pressed", "disabled" })
-            AddThemeStyleboxOverride(s, bare ? new StyleBoxEmpty() : Ui.Box(lit ? new Color(Ui.Accent, .18f) : s switch { "hover" => Ui.Hover, "pressed" => Ui.Faint, "disabled" => new Color(Ui.Raised, .35f), _ => new Color(Ui.Raised, .7f) }, 0, lit || s is "hover" or "pressed" ? Ui.Accent : null, 1, 5));
+        foreach (var s in Kit.States)
+            AddThemeStyleboxOverride(s, Kit.Shared($"row {s} {lit} {bare}", () => bare ? new StyleBoxEmpty() : Ui.Box(lit ? new Color(Ui.Accent, .18f) : s switch { "hover" => Ui.Hover, "pressed" => Ui.Faint, "disabled" => new Color(Ui.Raised, .35f), _ => new Color(Ui.Raised, .7f) }, 0, lit || s is "hover" or "pressed" ? Ui.Accent : null, 1, 5)));
         int side = bare ? 0 : 8; pad = this.Add(Kit.Pad(side, 0, side, 0).Quiet()).Fill(); pad.Add(Row); pad.MinimumSizeChanged += Fit;
     }
     public override void _Ready() => Fit();

@@ -15,7 +15,7 @@ public partial class Tile : RichButton
     {
         // Enter always ends the turn, so nothing on the panels may keep the keyboard after a click.
         TooltipText = tip; FocusMode = FocusModeEnum.None; Pressed += press; var rest = back ?? Colors.Transparent;
-        void Paint(string state, Color c) => AddThemeStyleboxOverride(state, Ui.Box(c, 0, lit ? Ui.Accent : null, 1, radius));
+        void Paint(string state, Color c) => AddThemeStyleboxOverride(state, Kit.Shared($"tile {c.ToRgba32()} {lit} {radius}", () => Ui.Box(c, 0, lit ? Ui.Accent : null, 1, radius)));
         Paint("normal", lit ? new(Ui.Accent, .16f) : rest); Paint("hover", lit ? new(Ui.Accent, .24f) : rest.Blend(new(1, 1, 1, .07f))); Paint("pressed", lit ? new(Ui.Accent, .3f) : rest.Blend(new(1, 1, 1, .12f)));
         Body = this.Add(Kit.Pad(x, y, x, y)).Fill(); Body.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled; Body.MinimumSizeChanged += () => CustomMinimumSize = Body.GetCombinedMinimumSize();
     }
@@ -42,7 +42,7 @@ public partial class Popover : PanelContainer
 
     public override void _Process(double delta)
     {
-        if (at() is not { } from) { Close(); return; }
+        if (game.Busy || at() is not { } from) { Close(); return; }
         var r = from.GetGlobalRect(); Size = GetCombinedMinimumSize(); float edge = GameScreen.Edge, below = r.End.Y + Air, y = below + Size.Y > game.Size.Y - edge && r.Position.Y - Air - Size.Y > edge ? r.Position.Y - Air - Size.Y : below;
         Position = new Vector2(Math.Clamp(r.GetCenter().X - Size.X / 2, edge, game.Size.X - edge - Size.X), y).Round();
     }
@@ -82,8 +82,6 @@ public static class Hud
         box.ShadowColor = new(glow, .15f); box.ShadowSize = 18;
         var t = c.CreateTween().SetLoops().SetTrans(Tween.TransitionType.Sine); t.TweenProperty(box, "shadow_color:a", .75f, .8f); t.TweenProperty(box, "shadow_color:a", .15f, .8f); return c;
     }
-    /// <summary>The name of a province inside a sentence: "the Citadel" and not "The Citadel".</summary>
-    public static string Place(int region) => Lore.InText(region);
     /// <summary>The bonus for ruling a whole world, as one sentence.</summary>
     public static string Whole(World w) => Lore.Of(w).BonusText is var t ? $"Hold all of it and {char.ToLower(t[0])}{t[1..]}" : "";
     /// <summary>One word for how a Color behaves, with its color.</summary>
@@ -118,12 +116,12 @@ public static class Hud
         var h = Copy(v.Me); var land = v.Mine.ToDictionary(r => r.Id, r => (r.Id, r.Mines, r.Markets, Troops: r.Troops ?? 0));
         foreach (var o in orders) switch (o.Kind)
         {
-            case OrderKind.Favor: { var m = h.Mood(o.Color); m.AddLoyalty(Balance.FavorGain(m)); m.Spoiled += .5; h.Mood(Balance.Resents(o.Color)).AddLoyalty(-Resentment); break; }
-            case OrderKind.Intimidate: h.Mood(o.Color).AddFear(Threat); h.Mood(o.Color).AddLoyalty(-Hurt); break;
+            case OrderKind.Favor: { var m = h.Mood(o.Color); m.AddLoyalty(Balance.FavorGain(m)); m.Spoiled += Balance.Spoiling; h.Mood(Balance.Resents(o.Color)).AddLoyalty(-Balance.Resentment); break; }
+            case OrderKind.Intimidate: h.Mood(o.Color).AddFear(Balance.ThreatFear); h.Mood(o.Color).AddLoyalty(-Balance.ThreatHurt); break;
             case OrderKind.SetQuota: h.Quota = o.Quota; break;
-            case OrderKind.DeclareWar: h.Relations[o.House] = Relation.War; if (!v.Me.Cause[o.House]) { h.Standing = Math.Max(0, h.Standing - Odds.Shame(h.Id, 8)); h.Mood(Caste.Gold).AddLoyalty(-4); } break;
-            case OrderKind.Relief: h.Mood(Caste.Red).AddLoyalty(4); break;
-            case OrderKind.Crackdown: h.Mood(Caste.Red).AddFear(8); h.Mood(Caste.Red).AddLoyalty(v.Regions[o.Region].Rising < 20 ? -7 : -3); break;
+            case OrderKind.DeclareWar: h.Relations[o.House] = Relation.War; if (!v.Me.Cause[o.House]) { h.Standing = Math.Max(0, h.Standing - Balance.Shame(h.Id, Balance.WarShame)); h.Mood(Caste.Gold).AddLoyalty(-Balance.WarGold); } break;
+            case OrderKind.Relief: h.Mood(Caste.Red).AddLoyalty(Balance.ReliefLoyalty); break;
+            case OrderKind.Crackdown: h.Mood(Caste.Red).AddFear(Balance.CrackdownFear); h.Mood(Caste.Red).AddLoyalty(-(v.Regions[o.Region].Rising < Balance.CrackdownFrom ? Balance.BackfireHurt : Balance.CrackdownHurt)); break;
             case OrderKind.Answer when v.Me.Decisions.Find(d => d.Id == o.Decision) is { } d: Answered(h, d, o.Choice); break;
             case OrderKind.Reform: h.Reforms.Add(o.Key); foreach (var (c, l) in Lore.Reform(o.Key).Effects) h.Mood(c).AddLoyalty(l); break;
             case OrderKind.Recruit: { var r = land[o.Region]; land[o.Region] = r with { Troops = r.Troops + o.Amount }; break; }
@@ -139,23 +137,18 @@ public static class Hud
             if (e.Who is { } c) { if (e.Name.EndsWith("fear")) h.Mood(c).AddFear(e.By); else h.Mood(c).AddLoyalty(e.By); }
             else if (e.Name == "Credits") h.Credits += e.By; else if (e.Name == "Influence") h.Influence += e.By; else if (e.Name == "Standing") h.Standing = Math.Clamp(h.Standing + e.By, 0, 100);
     }
-    /// <summary>What a favor costs with the Color that resents it, and what a threat does. The engine uses the same numbers.</summary>
-    public const double Resentment = 3, Threat = 24, Hurt = 6;
-
-    /// <summary>Red loyalty won or lost each turn by a mine quota, before the pace of the match. The engine uses the same numbers.</summary>
-    public static double Mining(Quota q) => q switch { Quota.Merciful => 1.2, Quota.Brutal => -1.8, _ => -.4 };
     /// <summary>The mood in which a Color will begin the next turn, if nothing unforeseen happens.</summary>
     public static Mood Next(PlayerView v, House then, Caste c)
     {
         var m = then.Mood(c).Copy(); foreach (var (fear, by, _) in Drift(v, then, c).ToList()) if (fear) m.AddFear(by); else m.AddLoyalty(by); return m;
     }
-    /// <summary>What moves the mood of a Color at the end of every turn, as the engine does it.</summary>
+    /// <summary>What moves the mood of a Color at the end of every turn.</summary>
     public static IEnumerable<(bool Fear, double By, string Why)> Drift(PlayerView v, House h, Caste c)
     {
-        var m = h.Mood(c);
-        if (m.Loyalty > 45) yield return (false, -.6 * v.Pace, "Old favors are forgotten"); else if (m.Loyalty < 25) yield return (false, .4 * v.Pace, "Old anger cools");
-        if (c == Caste.Red) yield return (false, Mining(h.Quota) * v.Pace, $"{h.Quota} mine quota");
-        if (c is not (Caste.Gold or Caste.Copper) && h.Relations.Contains(Relation.War)) yield return (false, -.45 * v.Pace, "War wears them down");
-        if (m.Fear > 0) yield return (true, -Math.Min(m.Fear, 1.5 * v.Pace * (h.Worlds.Contains(World.Saturn) ? .5 : 1)), "Fear fades");
+        var m = h.Mood(c); double old = Balance.LoyaltyDrift(m, v.Pace);
+        if (old != 0) yield return (false, old, old < 0 ? "Old favors are forgotten" : "Old anger cools");
+        if (c == Caste.Red) yield return (false, Balance.QuotaMood(h.Quota, v.Pace), $"{h.Quota} mine quota");
+        if (Balance.TiresOfWar(c) && h.Relations.Contains(Relation.War)) yield return (false, -Balance.WarWeariness(v.Pace), "War wears them down");
+        if (m.Fear > 0) yield return (true, -Math.Min(m.Fear, Balance.FearFade(h, v.Pace)), "Fear fades");
     }
 }

@@ -50,7 +50,7 @@ public sealed class RivalsWindow : GameWindow
     {
         var info = Lore.Of(r.Id); var tint = Ui.Of(r.Id); parent.Add(Sheet(out var c, 18, tint, gap: 14));
         if (r.Claiming) Claim(c, r);
-        var head = c.Add(Kit.Row(14)); head.Add(Kit.Badge(r.Id, 54)); var name = head.Add(Kit.Col(-3)).Mid(); name.Add(Kit.Label("House " + info.Name, 24, tint, Ui.Title)); name.Add(Kit.Label(info.Words, 15, Ui.Dim));
+        var head = c.Add(Kit.Row(14)); head.Add(Kit.Badge(r.Id, 54)); var name = head.Add(Kit.Col(-3)).Mid(); name.Add(Kit.Label("House " + info.Name, 24, tint, Ui.Title)); name.Add(Kit.Label(info.Words + (r.Human ? ", played at this table" : ""), 15, Ui.Dim));
         head.Add(Kit.Spring()); if (r.HasCause && r.Relation != Relation.War) head.Add(Chip("claim", "You have a just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
         head.Add(Bond(r)); head.Add(new Control().Quiet().Min(8)); head.Add(Kit.Stat("standing", $"{r.Standing:0}", "standing", "How the Society sees this House")); head.Add(Kit.Stat("map", $"{r.Regions}", r.Regions == 1 ? "province" : "provinces", ""));
 
@@ -63,7 +63,7 @@ public sealed class RivalsWindow : GameWindow
     {
         int left = Math.Max(1, V.ClaimHold - Math.Max(0, r.ClaimTurns)); var p = c.Add(new PanelContainer()); var s = Ui.Box(new Color(Ui.Bad, .16f), 10, null, 0, 5); s.ContentMarginLeft = s.ContentMarginRight = 14; p.AddThemeStyleboxOverride("panel", s);
         var row = p.Add(Kit.Row(12)); row.Add(Kit.Icon("claim", 26, Ui.Bad)); row.Add(Kit.Label($"Claims the Sovereign's seat. It is theirs in {Count(left, "turn", "turns")}.", 18, Ui.Text, Ui.Semi)); row.Add(Kit.Spring());
-        row.Add(Kit.Label($"Take {Hud.Place(V.Throne)}, or leave them fewer than {Count(V.ClaimRegions, "province", "provinces")}.", 15, Ui.Text));
+        row.Add(Kit.Label($"Take {Lore.InText(V.Throne)}, or leave them fewer than {Count(V.ClaimRegions, "province", "provinces")}.", 15, Ui.Text));
     }
     Control Bond(RivalView r) => r.Relation switch
     {
@@ -94,22 +94,22 @@ public sealed class RivalsWindow : GameWindow
         var office = t.Add(Kit.Row(5)).Quiet(); office.Add(Kit.Icon(IconOf(p.Office), 14)); office.Add(Kit.Label(p.Office.ToString(), 15, Ui.Dim)).Quiet(); t.Add(Kit.Label(p.Trait + (restless ? ", restless" : ""), 14, restless ? Ui.Warn : Ui.Dim)).Quiet();
         var skills = t.Add(Kit.Row(4)).Quiet(); foreach (var (_, icon, needs, of) in Skills) { bool key = needs == p.Office; skills.Add(Kit.Icon(icon, 15, key ? Ui.Text : Ui.Dim)); skills.Add(Kit.Label($"{of(p)}", 16, key ? Ui.Text : Ui.Dim, Ui.CondSemi)).Quiet().Min(16); }
         double hit = Odds.Bribe(V.Me, r, p);
-        c.Add(Game.OrderButton("bribe", "Bribe", new Order(OrderKind.Suborn) { House = r.Seat, Person = p.Id }, $"Takes about {hit:0} loyalty to their House from {FirstName(p)}. Below {Odds.Breaking} they may betray it.\nIf you are caught, you lose {Odds.Shame(V.Me.Id, 6):0.#} standing and give House {Lore.Of(r.Id).Name} a just cause for war."));
+        c.Add(Game.OrderButton("bribe", "Bribe", new Order(OrderKind.Suborn) { House = r.Seat, Person = p.Id }, $"Takes about {hit:0} loyalty to their House from {FirstName(p)}. Below {Odds.Breaking} they may betray it.\nIf you are caught, you lose {Odds.Shame(V.Me.Id, Balance.BribeShame):0.#} standing and give House {Lore.Of(r.Id).Name} a just cause for war."));
     }
 
     void War(Container c, RivalView r)
     {
         var declare = new Order(OrderKind.DeclareWar) { House = r.Seat };
-        if (r.Relation == Relation.War) c.Add(Game.Order("parley", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Math.Max(4, V.Turns / 5)} turns. If they refuse, the war goes on and nothing else is lost."));
-        else c.Add(Game.Order("war", "Declare war", r.HasCause ? "You have a just cause" : $"Standing −{Odds.Shame(V.Me.Id, 8):0}, Golds −4", declare, r.HasCause ? "Nobody will blame you, so you lose no standing and no loyalty with your Golds." : "You have no just cause. The Society will think less of you, and so will your Golds. If they declare war on you in the same turn, nobody is blamed.", Ui.Bad));
+        if (r.Relation == Relation.War) c.Add(Game.Order("parley", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Balance.TruceTurns(V.Turns)} turns. If they refuse, the war goes on and nothing else is lost."));
+        else c.Add(Game.Order("war", "Declare war", r.HasCause ? "You have a just cause" : $"Standing −{Balance.Shame(V.Me.Id, Balance.WarShame):0}, Golds −{Balance.WarGold:0}", declare, r.HasCause ? "Nobody will blame you, so you lose no standing and no loyalty with your Golds." : "You have no just cause. The Society will think less of you, and so will your Golds. If they declare war on you in the same turn, nobody is blamed.", Ui.Bad));
     }
 
     void Duel(Container c, RivalView r)
     {
         var mine = V.Me.Holder(Office.Heir); var theirs = r.Circle.FirstOrDefault(p => p.Office == Office.Heir); if (mine == null || theirs == null) return;
         double win = Odds.Duel(V.Me.Id, mine, r.Id, theirs);
-        c.Add(Game.Order("duel", "Challenge to a duel", $"{Percent(win)} to win: standing +9 or −{Odds.Shame(V.Me.Id, 8):0}", new Order(OrderKind.Duel) { House = r.Seat },
-            $"{mine.Name}, Blade {mine.Blade}, against {theirs.Name}, Blade {theirs.Blade}. They answer next turn.\nThe winner gains 9 standing, 8 influence and 4 Gold loyalty.\nThe loser is shamed and less feared, and 1 time in 3 the champion dies.\nRefusing costs them {Odds.Refusal(r.Id):0.#} standing and gives you a just cause for war."));
+        c.Add(Game.Order("duel", "Challenge to a duel", $"{Percent(win)} to win: standing +{Balance.DuelFame:0} or −{Balance.Shame(V.Me.Id, Balance.DuelShame):0}", new Order(OrderKind.Duel) { House = r.Seat },
+            $"{mine.Name}, Blade {mine.Blade}, against {theirs.Name}, Blade {theirs.Blade}. They answer next turn.\nThe winner gains {Balance.DuelFame:0} standing, {Balance.DuelInfluence:0} influence and {Balance.DuelGold:0} Gold loyalty.\nThe loser is shamed and less feared, and 1 time in {1 / Balance.DuelDeath:0} the champion dies.\nRefusing costs them {Odds.Refusal(r.Id):0.#} standing and gives you a just cause for war."));
         c.Add(Line("blade", $"{FirstName(mine)}, Blade {mine.Blade}, against {FirstName(theirs)}, Blade {theirs.Blade}", size: 14));
     }
 }

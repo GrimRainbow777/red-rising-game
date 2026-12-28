@@ -9,8 +9,11 @@ namespace RedRising;
 /// menu | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
 /// window circle|rivals|reforms|news | dialog help|reference|pause|end|handover|decide KEY.. | load SAVE | print (turn and orders) | orders (computer fills in your orders) | endturn | close
 /// replay [KIND [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
-/// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
-/// size W H | click X Y | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
+/// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft (first line only: unpacks the pictures of the map, many times faster without a graphics card) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
+/// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N (the computer plays N turns for every person, handovers included)
+/// time COMMAND.. (how long a command and the frame after it take) | cost (what part of the work each part of the picture is) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
+/// repeat N COMMAND.. | tour (opens every window once)
+/// follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
 /// </summary>
 public partial class Dev : Node
 {
@@ -20,11 +23,12 @@ public partial class Dev : Node
     public override async void _Ready()
     {
         await Frames(1);
-        foreach (var line in System.IO.File.ReadAllLines(File))
-        {
-            var a = line.Split(' ', StringSplitOptions.RemoveEmptyEntries); if (a.Length == 0 || a[0][0] == '#') continue; GD.Print("> ", line);
-            try { await Do(a); } catch (Exception e) { GD.PushError(e.ToString()); }
-        }
+        foreach (var line in System.IO.File.ReadAllLines(File)) await Run(line);
+    }
+    async Task Run(string line)
+    {
+        var a = line.Split(' ', StringSplitOptions.RemoveEmptyEntries); if (a.Length == 0 || a[0][0] == '#') return; GD.Print("> ", line);
+        try { await Do(a); } catch (Exception e) { GD.PushError(e.ToString()); }
     }
     static List<IReadOnlyList<Order>> All(RedRising.Rules.Engine e) => e.S.Houses.Select(h => (IReadOnlyList<Order>)(h.Alive ? Ai.Decide(e.View(h.Seat), e.S.Config.Seed) : [])).ToList();
     /// <summary>Happenings that end in the state on the screen, so that whoever owns a province now took it from somebody in this story.</summary>
@@ -60,6 +64,47 @@ public partial class Dev : Node
                 var seats = Enum.GetValues<HouseId>().Where(h => h != me).Take(n - 1).Select(h => new Seat(h, false)).Prepend(new Seat(me, true)).ToList();
                 var e = RedRising.Rules.Engine.NewMatch(new MatchConfig { Map = map, Seed = seed, Turns = Math.Max(40, turns * 2), Seats = seats }); for (int t = 0; t < turns && !e.S.Over; t++) e.Resolve(All(e)); Main.Start(new LocalMatch(e)); break;
             }
+            case "new":
+            {
+                int n = int.Parse(a[3]), people = int.Parse(a[4]); var me = a.Length > 6 ? Enum.Parse<HouseId>(a[6]) : HouseId.Augustus;
+                Main.Start(LocalMatch.New(new MatchConfig { Map = Enum.Parse<MapSize>(a[1]), Turns = int.Parse(a[2]), Seed = ulong.Parse(a[5]), Seats = [.. Enum.GetValues<HouseId>().OrderBy(h => h != me).Take(n).Select((h, i) => new Seat(h, i < people))] })); break;
+            }
+            case "ready": while (Main.FindChildren("*", "", true, false).OfType<Button>().FirstOrDefault(b => b.Text is "Ready" or "Continue" && b.IsVisibleInTree()) is { } b) b.EmitSignal(BaseButton.SignalName.Pressed); break;
+            case "play":
+            {
+                var spent = new List<double>(); int end = G!.V.Turn + int.Parse(a[1]);
+                while (!G!.V.Over && G.V.Turn < end)
+                {
+                    await Do(["ready"]); await Do(["orders"]); int turn = G.V.Turn; var w = System.Diagnostics.Stopwatch.StartNew(); G.EndTurn(); await Do(["ready"]); if (G.V.Turn > turn || G.V.Over) spent.Add(w.Elapsed.TotalMilliseconds);
+                    if (G.V.Turn > turn || G.V.Over) await Frames(1); G.Map.Skip();
+                }
+                if (spent.Count > 0) GD.Print($"played to turn {G.V.Turn}, over {G.V.Over} ({G.V.Outcome}), end of turn: middle {spent.Order().ElementAt(spent.Count / 2):0} ms, worst {spent.Max():0} ms"); break;
+            }
+            case "time": { var w = System.Diagnostics.Stopwatch.StartNew(); await Do(a[1..]); double own = w.Elapsed.TotalMilliseconds; await Frames(1); w.Restart(); await Frames(1); GD.Print($"time {string.Join(' ', a.Skip(1))}: {own:0.0} ms, frame after it {w.Elapsed.TotalMilliseconds:0.0} ms"); break; }
+            case "cost":
+            {
+                // Without a graphics card the processor does all the drawing, so its time tells how much work there is in the shaders.
+                var me = System.Diagnostics.Process.GetCurrentProcess(); async Task<double> Cost() { await Frames(3); me.Refresh(); var was = me.TotalProcessorTime; await Frames(8); me.Refresh(); return (me.TotalProcessorTime - was).TotalMilliseconds / 8; }
+                double all = await Cost(); GD.Print($"cost of everything: {all:0} ms"); var bodies = G!.Map.FindChildren("*", "", true, false).OfType<MapBody>().Where(b => b.IsVisibleInTree()).ToList(); IEnumerable<Node3D> Part(int i) => bodies.SelectMany(b => b.GetChildren().OfType<MeshInstance3D>().Where((m, k) => k == i || i == 2 && k > 2)).Where(m => m.Visible);
+                async Task Without(string name, IEnumerable<Node> what) { var list = what.ToList(); void Turn(bool on) { foreach (var n in list) if (n is VisualInstance3D v) v.Layers = on ? 1u : 0; else n.Set("visible", on); } Turn(false); double left = await Cost(); Turn(true); GD.Print($"cost of {name}: {all - left:0} ms, {(all - left) / all * 100:0}%"); }
+                await Without("surfaces", Part(0)); await Without("glow of the air", Part(1)); await Without("clouds and rings", Part(2)); await Without("sky and stars", G.Map.FindChildren("*", "", true, false).OfType<MapSky>()); await Without("everything on the map", G.Map.GetChildren().OfType<Control>()); await Without("panels", G.GetChildren().OfType<Control>().Where(c => c != G.Map)); await Without("little globes", [G.Get<HudWorlds>()]);
+                Settings.LowGraphics = true; GD.Print($"cost with low graphics: {await Cost():0} ms"); Settings.LowGraphics = false; break;
+            }
+            case "bench":
+            {
+                int n = a.Length > 1 ? int.Parse(a[1]) : 15; var g = G!;
+                void Take(string name, Action run) { var t = new List<double>(); double made = Performance.GetMonitor(Performance.Monitor.ObjectCount); long was = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < n; i++) { long at = System.Diagnostics.Stopwatch.GetTimestamp(); run(); t.Add(System.Diagnostics.Stopwatch.GetElapsedTime(at).TotalMilliseconds); } GD.Print($"bench {name,-14} {t.Order().ElementAt(n / 2),6:0.00} ms, {(GC.GetAllocatedBytesForCurrentThread() - was) / 1024 / n,5} KB"); }
+                foreach (var p in g.FindChildren("*", "", true, false).OfType<GamePanel>().ToList()) { if (p is SidePanel side) Take("SidePanel", () => { side.Forget4Test(); side.Refresh(); }); else Take(p.GetType().Name, p.Refresh); }
+                Take("map", g.Map.Refresh); Take("theme", () => g.Theme = Kit.MakeTheme()); Take("all", g.Refresh); foreach (var name in new[] { "circle", "rivals", "reforms", "news" }) { Take(name, () => _ = Do(["window", name])); g.CloseModal(); }
+                break;
+            }
+            case "mem":
+            {
+                await Frames(2); GD.Print($"mem before cleaning up: {Performance.GetMonitor(Performance.Monitor.ObjectCount)} objects, engine {Performance.GetMonitor(Performance.Monitor.MemoryStatic) / 1e6:0.0} MB, process {System.Environment.WorkingSet / 1e6:0} MB, collections {GC.CollectionCount(0)} {GC.CollectionCount(1)} {GC.CollectionCount(2)}"); for (int i = 0; i < 3; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); await Frames(1); } double M(Performance.Monitor m) => Performance.GetMonitor(m);
+                GD.Print($"mem {string.Join(' ', a.Skip(1))}: {M(Performance.Monitor.ObjectNodeCount)} nodes, {M(Performance.Monitor.ObjectOrphanNodeCount)} orphans, {M(Performance.Monitor.ObjectResourceCount)} resources, {M(Performance.Monitor.ObjectCount)} objects, engine {M(Performance.Monitor.MemoryStatic) / 1e6:0.0} MB, C# {GC.GetTotalMemory(false) / 1e6:0.0} MB, textures {M(Performance.Monitor.RenderTextureMemUsed) / 1e6:0} MB, buffers {M(Performance.Monitor.RenderBufferMemUsed) / 1e6:0} MB, process {System.Environment.WorkingSet / 1e6:0} MB"); break;
+            }
+            case "repeat": for (int i = 0; i < int.Parse(a[1]); i++) await Do(a[2..]); break;
+            case "tour": foreach (var w in new[] { "circle", "rivals", "reforms", "news" }) { await Do(["window", w]); await Frames(1); G!.CloseWindow(); } break;
             case "auto": for (int i = 0; i < int.Parse(a[1]) && !G!.V.Over; i++) { await Do(["orders"]); G!.EndTurn(); await Frames(2); } break;
             case "orders": G!.CloseModal(); G.Orders.Clear(); foreach (var o in Ai.Decide(G.V, 5)) G.Give(o); break;
             case "replay": Replay(a); break;
@@ -92,12 +137,19 @@ public partial class Dev : Node
             }
             case "hud": foreach (var c in G!.GetChildren().OfType<Control>().Where(c => c != G.Map)) c.Visible = a[1] == "on" && c.GetChildCount() > 0; break;
             case "fast": { bool off = a.Length > 1 && a[1] == "off"; GetViewport().Msaa3D = off ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Disabled; GetViewport().Scaling3DScale = off ? 1 : a.Length > 1 ? float.Parse(a[1]) : .5f; break; }
+            case "soft": MapArt.Soft = true; break;
             case "stats": await Frames(2); GD.Print($"stats {string.Join(' ', a.Skip(1))}: {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} draw calls, {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} primitives, {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:0} ms, {G?.Map.State4Test}"); break;
             case "size": GetWindow().Size = new(int.Parse(a[1]), int.Parse(a[2])); await Frames(4); break;
             case "move": Input.WarpMouse(new(float.Parse(a[1]), float.Parse(a[2]))); Input.ParseInputEvent(new InputEventMouseMotion { Position = new(float.Parse(a[1]), float.Parse(a[2])), GlobalPosition = new(float.Parse(a[1]), float.Parse(a[2])) }); break;
             case "click": foreach (bool down in new[] { true, false }) { var p = new Vector2(float.Parse(a[1]), float.Parse(a[2])); Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = down }); await Frames(2); } break;
+            case "press":
+            {
+                string text = string.Join(' ', a.Skip(1)); if (Main.FindChildren("*", "", true, false).OfType<Button>().LastOrDefault(b => b.IsVisibleInTree() && (b.Text == text || b.TooltipText.Split('\n')[0] == text)) is not { } b) { GD.PushError("no button " + text); break; }
+                var at = b.GetGlobalTransformWithCanvas() * (b.Size / 2) * GetViewport().GetFinalTransform().Scale; await Do(["click", $"{at.X}", $"{at.Y}"]); break;
+            }
             case "key": Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = true }); await Frames(2); break;
             case "type": foreach (char c in string.Join(' ', a.Skip(1))) { Input.ParseInputEvent(new InputEventKey { Unicode = c, Pressed = true }); await Frames(1); } break;
+            case "follow": for (int done = 0; ; await Frames(1)) if (System.IO.File.Exists(a[1])) foreach (var line in System.IO.File.ReadAllLines(a[1]).Skip(done)) { done++; await Run(line); }
             case "wait": await Frames(int.Parse(a[1])); break;
             case "pick": GD.Print(G!.Map.PickTest()); break;
             case "settle": { int n = 0; do { await Frames(3); n += 3; } while (G is { } g && g.Map.Visible && (g.Map.Flying || !g.Map.Ready4Test) && n < 400); await Frames(20); break; }

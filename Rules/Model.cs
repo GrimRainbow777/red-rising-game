@@ -52,7 +52,9 @@ public sealed class Mood
     public double Spoiled { get; set; }
     /// <summary>Either loyalty or fear is enough on its own; together they overlap.</summary>
     [JsonIgnore] public double Hold => 100 - (100 - Loyalty) * (100 - Fear) / 100;
-    [JsonIgnore] public Obedience Obedience => Hold >= 60 ? Obedience.Willing : Hold >= 45 ? Obedience.Slowing : Hold >= 30 ? Obedience.Striking : Obedience.Defiant;
+    /// <summary>The hold from which a Color is willing, from which it only slows down, and from which it strikes. Below that it is defiant.</summary>
+    public const int Willing = 60, Slowing = 45, Striking = 30;
+    [JsonIgnore] public Obedience Obedience => Hold >= Willing ? Obedience.Willing : Hold >= Slowing ? Obedience.Slowing : Hold >= Striking ? Obedience.Striking : Obedience.Defiant;
     [JsonIgnore] public double Output => Obedience switch { Obedience.Willing => 1, Obedience.Slowing => .65, Obedience.Striking => .3, _ => 0 };
     public void AddLoyalty(double d) => Loyalty = Math.Clamp(Loyalty + d, 0, 100);
     public void AddFear(double d) => Fear = Math.Clamp(Fear + d, 0, 100);
@@ -70,7 +72,9 @@ public sealed class Person
     public int Cunning { get; set; }
     public int Blade { get; set; }
     public double Loyalty { get; set; }
-    public void AddLoyalty(double d) => Loyalty = Math.Clamp(Loyalty + (d < 0 && Trait == Trait.Proud ? d * 1.6 : d), 0, 100);
+    /// <summary>What a change of loyalty comes to for this person. The proud feel every loss more.</summary>
+    public double Feels(double d) => d < 0 && Trait == Trait.Proud ? d * 1.6 : d;
+    public void AddLoyalty(double d) => Loyalty = Math.Clamp(Loyalty + Feels(d), 0, 100);
     public Person Copy() => (Person)MemberwiseClone();
 }
 
@@ -113,7 +117,16 @@ public enum HappeningKind { Battle, IronRain, Uprising, Joined, Claimed, Duel, B
 /// Betrayal: Defender is the House betrayed, Attacker the House that profits, or -1.
 /// WorldTaken: Attacker holds all of a world; Region is that world's first province. Fallen: Defender is the House that fell.
 /// </summary>
-public sealed record Happening(int Turn, HappeningKind Kind, int Region, int From, int Attacker, int Defender, bool Success, string Text);
+public sealed record Happening(int Turn, HappeningKind Kind, int Region, int From, int Attacker, int Defender, bool Success, string Text)
+{
+    /// <summary>The other provinces that sent legions to the same battle, one bit for each. From is the one that sent the fleet or the most legions.</summary>
+    public ulong Also { get; init; }
+    /// <summary>Every province that sent legions, From first.</summary>
+    public IEnumerable<int> Origins() => Enumerable.Range(0, 64).Where(r => (Also >> r & 1) != 0).Prepend(From);
+}
+
+/// <summary>How many provinces each seat holds at the start of a turn, and last the Rising. The match ends with one more, for its last turn.</summary>
+public sealed record Census(int Turn, int[] Held);
 
 public sealed class House
 {
@@ -177,6 +190,8 @@ public sealed class GameState
     public int Winner { get; set; } = -1;
     /// <summary>What everyone saw happen in the last resolved turn, in order.</summary>
     public List<Happening> Happenings { get; set; } = [];
+    /// <summary>How the map has changed hands since the first turn, for the last page of the match.</summary>
+    public List<Census> History { get; set; } = [];
     [JsonIgnore] public bool Over => Outcome != Outcome.None;
     public int[] Links(int region) => Lore.Links(region, Regions.Count);
 }
