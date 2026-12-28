@@ -106,7 +106,7 @@ def phobos():
     m = Model(2); face = turn(math.pi / 2, 'Y')
     mouth = turn(-.45) @ turn(-.10, 'Y') @ face; back = turn(2.5) @ turn(.35, 'Y') @ face; side = turn(1.35) @ turn(-.30, 'Y') @ face
     holes = [(mouth @ move(0, 0, .28), .47, .40, 1.2, 'hole'), (back @ move(0, 0, .55), .22, .19, .9, 'hole'), (side @ move(0, 0, .60), .17, .15, .9, 'hole'), (move(0, 0, 0), .80, 1.4, .085, 'trench')]
-    rock(m, (1.04, .97, .90), 4, [(.26, .40, 6), (.12, .22, 26), (.05, .10, 110)], holes, 'b3a08c', '6f6155', Style('4a5262', .5))
+    rock(m, (1.04, .97, .90), 4, [(.26, .40, 6), (.12, .22, 26), (.05, .10, 110)], holes, 'cdbfae', '7d7064', Style('4a5262', .5))
     # The harbor inside the moon: terraces, piers and ships.
     for M, r, z0, n in ((mouth, .40, .30, 3), (back, .19, .57, 1), (side, .15, .62, 1)):
         with m.at(M):

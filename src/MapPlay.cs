@@ -29,6 +29,7 @@ public partial class MapStage
 
     void MakeStage()
     {
+        Ships.Preload();
         sparks = new Layer { Paint = DrawAct, MouseFilter = MouseFilterEnum.Ignore, Material = MapArt.Material("effect"), Visible = false }; crests = new Layer { Paint = DrawCrest, MouseFilter = MouseFilterEnum.Ignore, TextureFilter = TextureFilterEnum.LinearWithMipmaps, Visible = false };
         foreach (var l in new[] { sparks, crests }) { AddChild(l); l.SetAnchorsPreset(LayoutPreset.FullRect); } AddChild(banner = new MapBanner()); AddChild(tip = new MapTip());
     }
@@ -150,6 +151,7 @@ public partial class MapStage
     float Loud(int region) => act is { What.Kind: HappeningKind.IronRain } && arrived && region != act.What.Region ? .30f : 1;
 
     // ------------------------------------------------------------ effects
+    void ShowBattle() { }
 
     enum Fx { Flash, Ring, Sparks, Rays, Pulse, Wave, Shield, Fire, Column, Ship, Shade }
     static void Put(Layer l, Fx kind, Vector2 mid, float radius, Color tint, float time, int seed = 0) => Put(l, kind, mid, new Vector2(radius, 0), new Vector2(0, radius), tint, time, seed);

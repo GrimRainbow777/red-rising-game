@@ -364,7 +364,7 @@ public partial class MapStage
 
     void DrawArrows(Layer l)
     {
-        notes.Clear(); flown.Clear(); if (showcase || View == null || leg != null) return;
+        notes.Clear(); flown.Clear(); sailing.Clear(); if (showcase || View == null || leg != null) return;
         // The short arrows to places out of sight come last, because they can go anywhere.
         bool Shown(int region) => MarkOf(region) is { Vis: > .1f };
         foreach (var o in Orders.OrderBy(o => Shown(o.From) && Shown(o.Region) ? 0 : 1))
@@ -373,7 +373,7 @@ public partial class MapStage
             bool attack = !View.IsMine(o.Region), rain = o.Kind == OrderKind.IronRain; World wa = Lore.Regions[o.From].World, wb = Lore.Regions[o.Region].World; var tint = new Color(attack ? .25f : 0, 0, 0, 1); string icon = rain ? "rain" : attack ? "attack" : "march";
             if (Current == null)
             {
-                if (wa == wb) continue; int k = Lane(wa, wb); if (k == 0) continue; l.Ribbon(way.AsSpan(0, k), fade.AsSpan(0, k), 14, tint, Line.Arrow); Mid(k, icon, Number(o.Amount), attack); continue;
+                if (wa == wb) continue; int k = Lane(wa, wb); if (k == 0) continue; l.Ribbon(way.AsSpan(0, k), fade.AsSpan(0, k), 14, tint, Line.Arrow); Sail(way.AsSpan(0, k), o.Amount, false); Mid(k, icon, Number(o.Amount), attack); continue;
             }
             if (rain && wb == Current) { Rain(l, o); continue; }
             bool seen = Shown(o.From), there = Shown(o.Region), near = wa == Current && wb == Current;
@@ -388,7 +388,7 @@ public partial class MapStage
                 foreach (var s in sats) if (s.Region == m.Region) { at = m.Spot; gap = s.Unit * s.Extent * (s.Works != null ? 1.03f : 1.22f) + 5; }
                 string where = Number(o.Amount) + (leaving ? " to " : " from ") + Lore.InText(leaving ? o.Region : o.From); var outer = Outside(at, gap, new(default, icon, where, attack, m.Vis), near ? Toward(m, leaving ? o.Region : o.From) : at - lens.Centre, near ? 1200 : 260); Vector2 a = leaving ? at : outer, b = leaving ? outer : at, d = b - a; var side = new Vector2(d.Y, -d.X) * .08f; if (side.Y > 0) side = -side;
                 for (int i = 0; i < 24; i++) { float t = i / 23f; way[i] = a.Lerp(b, t) + side * (4 * t * (1 - t)); fade[i] = m.Vis; }
-                float end = Reach(new Tag(outer, icon, where, attack, 1).Box, d.Normalized()) + 2; int n = Trim(way, fade, 24, leaving ? gap : end, leaving ? end : gap); if (n > 0) l.Ribbon(way.AsSpan(0, n), fade.AsSpan(0, n), 14, tint, Line.Arrow);
+                float end = Reach(new Tag(outer, icon, where, attack, 1).Box, d.Normalized()) + 2; int n = Trim(way, fade, 24, leaving ? gap : end, leaving ? end : gap); if (n > 0) l.Ribbon(way.AsSpan(0, n), fade.AsSpan(0, n), 14, tint, Line.Arrow); if (n > 1 && leaving && !near) Sail(way.AsSpan(0, n), o.Amount, rain: false);
                 notes.Add(new(outer, icon, where, attack, m.Vis));
             }
         }
@@ -434,7 +434,7 @@ public partial class MapStage
     {
         var m = MarkOf(o.Region); if (m == null || m.Vis < .05f) return; var info = Lore.Regions[o.Region]; var hit = m.At; float squash = 1; Vector2 ax = new(86, 0), ay = new(0, 86);
         if (!info.Satellite) { turn.Place(MapGeo.Rad(info.Lat), MapGeo.Rad(info.Lon), 0, out _, out var up); squash = Math.Max(up.Z, .3f); var lean = new Vector2(up.X, -up.Y); lean = lean.Length() < .05f ? Vector2.Down : lean.Normalized(); ay = lean * 86 * squash; ax = new Vector2(-lean.Y, lean.X) * 86; }
-        l.Quad(hit, ax, ay, new Color(.75f, 0, 0, m.Vis));
+        l.Quad(hit, ax, ay, new Color(.75f, 0, 0, m.Vis)); Sail([hit + new Vector2(-74, -292)], o.Amount, true);
         for (int s = 0; s < 5; s++)
         {
             float k = s - 2; var end = hit + new Vector2(k * 15, MathF.Abs(k) * -5 + 2); var start = end + new Vector2(-74 + k * 12, -285 + MathF.Abs(k) * 26); const int n = 18;

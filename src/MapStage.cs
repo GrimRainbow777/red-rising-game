@@ -182,7 +182,7 @@ public partial class MapStage : Control
         solar.Visible = !inWorld; if (stage != null) stage.Visible = inWorld;
         if (inWorld) { var w = leg?.World ?? Current!.Value; lens = WorldLens(w, unroll, zoom); lens.Centre += Shaken; cam.Transform = Transform3D.Identity; ShowStage(w, dt); }
         else { lens = pose.Lens; cam.Transform = new(pose.Facing, pose.At); solar.Show(leg == null ? dt : 0, dt, pose, leg?.World, flightSun); }
-        lens.View = GetViewportRect().Size; lens.Apply(cam); sky.Show(lens, SkyTurn(), 1);
+        lens.View = GetViewportRect().Size; ShowFleet(dt, inWorld); lens.Apply(cam); sky.Show(lens, SkyTurn(), 1);
         if (mouseIn && leg == null && !dragging && !showcase && !Playing && (dirty || Current == null || moved)) Hover();
         UpdateOverlay(dt, inWorld); Point(dt); if (banner.Visible) banner.Fit(Head());
     }

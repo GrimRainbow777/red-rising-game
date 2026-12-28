@@ -10,7 +10,7 @@ public partial class MapStage
     public const int Dockyards = 31, GanymedeMoon = 32;
     sealed class Sat
     {
-        public int Region; public Node3D Node = null!; public MapBody? Moon; public MeshInstance3D? Works; public ShaderMaterial? Metal; public MeshInstance3D Ring = null!; public ShaderMaterial Aura = null!;
+        public int Region; public Node3D Node = null!; public MapBody? Moon; public MapStation? Works, Towns; public MeshInstance3D Ring = null!; public ShaderMaterial Aura = null!;
         /// <summary>Canvas position, canvas pixels per unit, and the size of the whole thing in units.</summary>
         public Vector2 At; public float Unit, Extent, Pop, Hover, Chosen, Spin, Flash; public Color Tint;
     }
@@ -20,7 +20,7 @@ public partial class MapStage
     static readonly string[] BigFiles = ["_albedo.webp", "_normal.webp", "_ids.png", "_fields.png", "_clouds.webp"];
     static IEnumerable<string> Files(World w) => BigFiles.Select(f => MapArt.Path(MapArt.Of(w).Art + f));
     static bool HasSurface(World w) => Lore.Regions.Any(r => r.World == w && !r.Satellite);
-    static void Preload(World w) { if (HasSurface(w)) foreach (var f in Files(w)) if (f.EndsWith("ids.png")) MapArt.Get<Image>(f); else MapArt.Get<Texture2D>(f); }
+    static void Preload(World w) { MapStation.Preload(Lore.Regions.Where(r => r.World == w && r.Satellite).Select(r => r.Id)); if (HasSurface(w)) foreach (var f in Files(w)) if (f.EndsWith("ids.png")) MapArt.Get<Image>(f); else MapArt.Get<Texture2D>(f); }
 
     /// <summary>Makes the 3D objects of a world. They stay hidden until the flight there ends.</summary>
     void Build(World w)
@@ -38,8 +38,8 @@ public partial class MapStage
         {
             var s = new Sat { Region = r.Id, Node = new Node3D(), Aura = MapArt.Material("aura", -1), Spin = r.Id * 1.7f, Extent = r.Id switch { 12 => 1.88f, 18 => 1.12f, 27 => 1.40f, Dockyards => 2.24f, _ => 1 } };
             stage.AddChild(s.Node); s.Node.AddChild(s.Ring = new MeshInstance3D { Mesh = new QuadMesh { Size = new(3.2f, 3.2f) }, MaterialOverride = s.Aura });
-            if (MapArt.Moon(r.Id) is { } look) { s.Node.AddChild(s.Moon = new MapBody(look, moon: true) { }); s.Moon.Skin.SetShaderParameter(Param.Lump, r.Id == 12 ? 1f : 0f); }
-            if (MapStation.Of(r.Id) is { } mesh) { s.Metal = MapArt.Material("station"); s.Metal.SetShaderParameter(Param.Sun, MapGeo.Sun); s.Node.AddChild(s.Works = new MeshInstance3D { Mesh = mesh, MaterialOverride = s.Metal }); }
+            if (r.Id != 12 && MapArt.Moon(r.Id) is { } look) { s.Node.AddChild(s.Moon = new MapBody(look, moon: true) { }); }
+            if (MapStation.Of(r.Id) is { } model) { s.Node.AddChild(model); if (MapStation.Orbital(r.Id)) s.Works = model; else s.Towns = model; }
             sats.Add(s);
         }
     }
@@ -184,12 +184,13 @@ public partial class MapStage
             if (s.Moon is { } m)
             {
                 m.Turn = new Projection { Bend = 1, Lon = -s.Spin * .6, Lat = .22 }; m.Hover = s.Hover * .6f; m.Stand(centre, scale, Transform3D.Identity); m.Show(even, dt);
+                s.Towns?.Stand(centre, new Basis(Vector3.Back, m.Look.Roll) * new Basis(Vector3.Right, (float)m.Turn.Lat) * new Basis(Vector3.Up, -(float)m.Turn.Lon), scale, even, s.Hover * .5f, dt);
             }
             if (s.Works is { } works)
             {
                 // The yards at Venus are long, so they only sway. The round ones keep turning.
                 var tilt = s.Region switch { 12 => new Vector3(.36f, 0, -.30f), 18 => new Vector3(.40f, 0, .20f), 27 => new Vector3(.62f, 0, .22f), _ => new Vector3(.42f, 0, .32f) }; float a = s.Region == 27 ? .40f + .35f * MathF.Sin(s.Spin * 1.4f) : s.Spin;
-                var turned = Basis.FromEuler(tilt, EulerOrder.Zxy) * new Basis(Vector3.Up, a); works.Basis = MapBody.Unstretched(centre) * turned * Basis.FromScale(Vector3.One * scale); works.Position = centre; s.Metal!.SetShaderParameter(Param.Hover, s.Hover); s.Metal.SetShaderParameter(Param.Turn, turned);
+                works.Stand(centre, Basis.FromEuler(tilt, EulerOrder.Zxy) * new Basis(Vector3.Up, a), scale, even, s.Hover, dt);
             }
             // The ring of its owner stands a little behind it.
             float push = 1 + s.Extent * scale * 1.1f / depth, ring = (s.Works != null ? s.Extent * 1.05f : 1.24f) * scale * push; s.Ring.Basis = Basis.FromScale(Vector3.One * ring); s.Ring.Position = centre * push;
