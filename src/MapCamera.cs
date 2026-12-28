@@ -42,8 +42,8 @@ public partial class MapStage
     /// <summary>Close above the city of a province, on the ground or on a moon or station.</summary>
     Shot Below(int region)
     {
-        var r = Lore.Regions[region]; var s = Front(r.World, true); s.Centre = room.GetCenter(); s.Rise = MathF.Log(TownSize(region) * TownHigh); if (!r.Satellite) return s;
-        var (at, size) = Moon(region); s.At = s.Camera + s.Turn * at; s.Solid = size * .6f; return s;
+        var r = Lore.Regions[region]; var s = Front(r.World, true); s.Centre = room.GetCenter(); if (r.Satellite) { var (at, size) = Moon(region); s.At = s.Camera + s.Turn * at; s.Solid = size * .6f; }
+        s.Rise = MathF.Log(TownSize(region) * TownHigh); return s;
     }
     /// <summary>How high the clouds reach over a province.</summary>
     float TownSize(int region) => Lore.Regions[region] is { Satellite: true } ? Moon(region).Size * .8f : solar.Of(Lore.Regions[region].World).Radius * .35f;
@@ -71,7 +71,7 @@ public partial class MapStage
         if (instant || !IsInsideTree() || !placed) Snap(); else Launch();
         WorldChanged?.Invoke();
     }
-    void Launch(Flight.Pace pace = Flight.Pace.Glide, float least = .8f, float most = 1.6f) { trip = placed ? new Flight(now, before, lastDt, Goal, pace, Playing ? least * .8f : least, Playing ? .95f : most) : null; haste.Set(1); }
+    void Launch(Flight.Pace pace = Flight.Pace.Glide, float least = .8f, float most = 1.6f) { trip = placed ? new Flight(now, before, lastDt, Goal, built == Current, pace, Playing ? least * .8f : least, Playing ? .95f : most) : null; haste.Set(1); }
     /// <summary>Puts everything where it belongs at once.</summary>
     void Snap()
     {
@@ -121,7 +121,7 @@ public partial class MapStage
         solar.Advance(dt, trip == null); solar.Fit(solar.View(GetViewportRect().Size, room, (float)swing.X, (float)tilt.X)); if (!placed) { placed = true; now = before = Goal; }
         Listen(dt); TurnGlobe(dt); Zoom(dt);
 
-        var goal = Goal; before = now; lastDt = dt; if (trip == null) now = goal; else { haste.To = 1 + (haste.To - 1) * Math.Exp(-1.5 * dt); haste.Step(10, dt); trip.Step(dt * (float)haste.X); now = trip.Show(goal); if (trip.T >= 1) trip = null; }
+        var goal = Goal; before = now; lastDt = dt; if (trip == null) now = goal; else { haste.To = 1 + (haste.To - 1) * Math.Exp(-1.5 * dt); haste.Step(10, dt); trip.Step(dt * (float)haste.X); now = trip.Show(goal); if (trip.T >= 1) { trip = null; before = before.Onto(goal); } }
         lens = now.Lens(GetViewportRect().Size); here = new(new Basis(now.Turn), now.Camera); cam.Transform = here; Sight(); if (act != null) lens.Centre += Shaken;
         lens.Apply(cam, Math.Min(.02f, now.High * .2f)); Stages(dt); Clouds(dt);
 

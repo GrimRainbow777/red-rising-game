@@ -35,6 +35,11 @@ public struct Shot
     public Vector3 At; public float Solid, Rise, Zoom; public Quaternion Turn; public Vector2 Centre;
     public readonly float High => MathF.Exp(Rise);
     public readonly Vector3 Camera => At + Turn * new Vector3(0, 0, Solid + High);
+    /// <summary>The same picture, measured from another thing in front of the camera.</summary>
+    public readonly Shot Onto(in Shot other)
+    {
+        var axis = Turn * Vector3.Back; float deep = Math.Max((Camera - other.At).Dot(axis), other.Solid * 1.01f); return this with { At = Camera - axis * deep, Solid = other.Solid, Rise = MathF.Log(deep - other.Solid) };
+    }
     public readonly Lens Lens(Vector2 view) => new() { View = view, Centre = Centre, Focal = MathF.Exp(Zoom) };
 }
 
@@ -47,15 +52,17 @@ public sealed class Flight
     /// <summary>How the speed runs: slow at both ends, fast into the clouds, or fast out of them.</summary>
     public enum Pace { Glide, Dive, Climb }
     const double Rho = 1.35, Screen = 760;   // how willingly the camera draws back, and the width of the picture in pixels that must hold both ends
-    readonly Shot from; readonly Pace pace; readonly Vector3 slide, spin; readonly Vector2 shift; readonly float solid, rise, zoom; readonly float bow; float clock;
+    readonly Shot from; readonly Pace pace; readonly bool same, down; readonly Vector3 slide, spin; readonly Vector2 shift; readonly float solid, rise, zoom; readonly float bow; float clock;
     /// <summary>From 0 to 1. Length is in seconds.</summary>
     public float T { get; private set; } public float Length { get; }
     /// <summary>How far along the way the camera is.</summary>
     public float Done => pace switch { Pace.Dive => T * T * (1.5f - .5f * T), Pace.Climb => 1 - (1 - T) * (1 - T) * (1 + .5f * T), _ => MapGeo.Ease(1 - MathF.Pow(1 - T, 1.3f)) };
 
     /// <param name="before">The shot of the frame before, which was dt seconds earlier. It tells how fast the camera is moving.</param>
-    public Flight(in Shot now, in Shot before, float dt, in Shot to, Pace pace = Pace.Glide, float least = .8f, float most = 1.6f)
+    /// <param name="same">Both ends are at the same world. Then all distances are measured from the nearer end, so that the camera goes straight to a moon and does not draw back.</param>
+    public Flight(Shot now, Shot before, float dt, Shot to, bool same, Pace pace = Pace.Glide, float least = .8f, float most = 1.6f)
     {
+        this.same = same; down = to.Rise < now.Rise; if (same && down) { now = now.Onto(to); before = before.Onto(to); } else if (same) to = to.Onto(now);
         from = now; this.pace = pace; float k = dt > 0 ? 1 / dt : 0; slide = (now.At - before.At) * k; shift = (now.Centre - before.Centre) * k; solid = (now.Solid - before.Solid) * k; rise = (now.Rise - before.Rise) * k; zoom = (now.Zoom - before.Zoom) * k;
         var q = (now.Turn * before.Turn.Inverse()).Normalized(); if (q.W < 0) q = -q; float half = new Vector3(q.X, q.Y, q.Z).Length(); spin = half < 1e-6f ? default : new Vector3(q.X, q.Y, q.Z) / half * (2 * MathF.Atan2(half, q.W) * k);
         float far = (to.At - now.At).Length(); bow = pace == Pace.Glide && Math.Abs(to.Rise - now.Rise) < 1.6f ? .17f * MapGeo.Smooth(1.5f, 9, far) : 0; Length = Math.Clamp(.50f + .27f * (float)Way(now, to).Length, least, most);
@@ -69,9 +76,9 @@ public sealed class Flight
         const double r2 = Rho * Rho, r4 = r2 * r2; double b0 = (w1 * w1 - w0 * w0 + r4 * d * d) / (2 * w0 * r2 * d), b1 = (w1 * w1 - w0 * w0 - r4 * d * d) / (2 * w1 * r2 * d), r0 = -Math.Asinh(b0), r1 = -Math.Asinh(b1);
         return (d, w0, w1, r0, (r1 - r0) / Rho);
     }
-    public Shot Show(in Shot to)
+    public Shot Show(Shot to)
     {
-        float e = Done; if (T >= 1) return to; var w = Way(from, to); double s = w.Length * e, wide, part;
+        float e = Done; if (T >= 1) return to; if (same && !down) to = to.Onto(from); var w = Way(from, to); double s = w.Length * e, wide, part;
         if (w.Far == 0) { wide = w.W0 * Math.Pow(w.W1 / w.W0, e); part = e; }
         else { double c = Math.Cosh(w.R0); wide = w.W0 * c / Math.Cosh(Rho * s + w.R0); part = Math.Clamp(w.W0 / (Rho * Rho) * (c * Math.Tanh(Rho * s + w.R0) - Math.Sinh(w.R0)) / w.Far, 0, 1); }
         var now = new Shot { At = from.At.Lerp(to.At, (float)part), Solid = Mathf.Lerp(from.Solid, to.Solid, e), Zoom = Mathf.Lerp(from.Zoom, to.Zoom, e), Centre = from.Centre.Lerp(to.Centre, e), Turn = from.Turn.Slerp(to.Turn, e) };

@@ -79,7 +79,7 @@ public partial class MapStage
     /// </summary>
     void Stages(float dt)
     {
-        foreach (var p in solar.Planets) if (p.World is { } w) p.Rest = WorldLens(w, 0).Focal * MapGeo.LimbScale; solar.Look(here, lens);
+        foreach (var p in solar.Planets) if (p.World is { } w) p.Rest = WorldLens(w, w == built ? Unrolled : 0).Focal * MapGeo.LimbScale; solar.Look(here, lens);
         if (built is { } b && b != Current)
         {
             // It stays detailed for as long as it is large, unless another one needs its place.
@@ -88,8 +88,8 @@ public partial class MapStage
         else if (Current is { } w) { Build(w); hold = Math.Min(1, hold + dt / .3f); }
         PreloadNext(); Sight(); SetTurn();
 
-        float close = built is { } k ? solar.Of(k).Close : 0; light = MapGeo.Damp(light, 1 - MapGeo.Smooth(.62f, .95f, close), 14, dt); if (trip == null && Current != null && light < .01f) light = 0; float seen = MapGeo.Ease(hold);
-        solar.Show(dt, here, lens, built, seen, surface, light); solar.Visible = light > 0 || seen < 1; stage.Visible = moons.Visible = seen > 0; stage.Transform = here;
+        float close = built is { } k ? solar.Of(k).Close : 0; float want = 1 - MapGeo.Smooth(.62f, .95f, close); light = MapGeo.Damp(light, want, 14, dt); if (Math.Abs(light - want) < .004f) light = want; float seen = MapGeo.Ease(hold);
+        solar.Show(dt, here, lens, built, seen, surface, light, want); solar.Visible = light > 0 || want > 0 || seen < 1; stage.Visible = moons.Visible = seen > 0; stage.Transform = here;
         if (seen > 0 && built is { } on) { var rest = Front(on, true); parked = new(new Basis(rest.Turn), rest.Camera); moons.Transform = parked; ShowStage(on, close, dt); }
     }
     float light = 1;
@@ -231,10 +231,10 @@ public partial class MapStage
                 var tilt = s.Region switch { 12 => new Vector3(.36f, 0, -.30f), 18 => new Vector3(.40f, 0, .20f), 27 => new Vector3(.62f, 0, .22f), _ => new Vector3(.42f, 0, .32f) }; float a = s.Region == 27 ? .40f + .35f * MathF.Sin(s.Spin * 1.4f) : s.Spin;
                 var turned = Basis.FromEuler(tilt, EulerOrder.Zxy) * new Basis(Vector3.Up, a); works.Basis = MapBody.Unstretched(centre) * turned * Basis.FromScale(Vector3.One * scale); works.Position = centre; s.Metal!.SetShaderParameter(Param.Hover, s.Hover); s.Metal.SetShaderParameter(Param.Turn, turned);
             }
-            // The ring of its owner stands a little behind it.
+            // The ring of its owner stands a little behind it. It is a mark on the map, so it goes when the camera flies up close.
             float push = 1 + s.Extent * scale * 1.1f / depth, ring = (s.Works != null ? s.Extent * 1.05f : 1.24f) * scale * push; s.Ring.Basis = Basis.FromScale(Vector3.One * ring); s.Ring.Position = centre * push;
             s.Flash = MapGeo.Damp(s.Flash, 0, 3.5f, dt); int own = OwnerOf(s.Region); var tint = OwnerColor(own); s.Tint = s.Tint.A == 0 ? tint : s.Tint.Lerp(tint, 1 - MathF.Exp(-6 * dt));
-            s.Aura.SetShaderParameter(Param.Owner, s.Tint); s.Aura.SetShaderParameter(Param.Strength, ((own == Region.Minor ? .55f : 1.25f) + s.Flash * 2.5f) * pop); s.Aura.SetShaderParameter(Param.Hover, s.Hover); s.Aura.SetShaderParameter(Param.Selected, s.Chosen); s.Aura.SetShaderParameter(Param.Pixel, 1f / Math.Max(ring / depth * rest.Focal * MathF.Exp((float)zoom.X) / push, 1));
+            float far = 1 - MapGeo.Smooth(1.5f, 2.6f, s.Unit / Math.Max(spot.Z, 1) / MathF.Exp((float)zoom.X)); s.Aura.SetShaderParameter(Param.Owner, s.Tint); s.Aura.SetShaderParameter(Param.Strength, ((own == Region.Minor ? .55f : 1.25f) + s.Flash * 2.5f) * pop * far); s.Aura.SetShaderParameter(Param.Hover, s.Hover); s.Aura.SetShaderParameter(Param.Selected, s.Chosen * far); s.Aura.SetShaderParameter(Param.Pixel, 1f / Math.Max(ring / depth * rest.Focal * MathF.Exp((float)zoom.X) / push, 1));
         }
     }
     bool loadedAll; Vector4 blaze = new(0, 0, 1, 0); float dusk;
