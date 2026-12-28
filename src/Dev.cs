@@ -47,7 +47,7 @@ public partial class Dev : Node
             };
         }
         var kinds = a.Length > 1 ? [Enum.Parse<HappeningKind>(a[1])] : Enum.GetValues<HappeningKind>();
-        G.Map.Play(kinds.Select(k => Make(k, a.Length > 2 ? int.Parse(a[2]) : k is HappeningKind.IronRain or HappeningKind.WorldTaken ? Of(foe) : k == HappeningKind.Uprising ? Of(Region.Rebels) : Of(me))).ToList(), () => GD.Print("replay done"));
+        G.Replay(kinds.Select(k => Make(k, a.Length > 2 ? int.Parse(a[2]) : k is HappeningKind.IronRain or HappeningKind.WorldTaken ? Of(foe) : k == HappeningKind.Uprising ? Of(Region.Rebels) : Of(me))).ToList(), () => GD.Print("replay done"));
     }
     async Task Do(string[] a)
     {

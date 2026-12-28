@@ -69,12 +69,21 @@ public partial class GameScreen : Control
     {
         Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); Remember(); Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
         Map.View = V; if (V.Turn == 1 && !V.Over) Map.ShowWorld(Lore.Regions[V.Mine.First().Id].World, true); else if (Map.Current == null && V.Turn > 1 && first && V.Mine.Any()) Map.ShowWorld(Lore.Regions[V.Mine.First().Id].World, true);
-        first = false; Refresh();
-        // The map also calls back when the whole screen is closing. Then there is nothing left to go on with.
-        void Then() { if (IsQueuedForDeletion()) return; if (V.Over) Dialogs.End(this); else if (V.Turn == 1) Dialogs.Help(this, true, NextDecision); else NextDecision(); }
-        if (V.Turn > 1 && V.Happenings.Count > 0) Map.Play(V.Happenings, Then); else Then();
+        void Then() { if (V.Over) Dialogs.End(this); else if (V.Turn == 1) Dialogs.Help(this, true, NextDecision); else NextDecision(); }
+        if (first) { Refresh(); first = false; }
+        if (V.Turn > 1 && V.Happenings.Count > 0) { ShowMap(); Replay(V.Happenings, Then); } else { Refresh(); Then(); }
     }
-    bool first = true;
+    bool first = true; Tween? veil;
+    /// <summary>Plays a turn back with nothing but the map on the screen. The panels return with the new numbers when it is over, so that they never tell the end first.</summary>
+    public void Replay(IReadOnlyList<Happening> what, Action then)
+    {
+        // The map also calls back when the whole screen is closing. Then there is nothing left to go on with.
+        Map.Play(what, () => { if (IsQueuedForDeletion()) return; Veil(false); Refresh(); then(); }); if (Map.Playing) Veil(true);
+    }
+    void Veil(bool on)
+    {
+        veil?.Kill(); veil = CreateTween(); layer.Show(); veil.TweenProperty(layer, "modulate:a", on ? 0f : 1f, on ? .15f : .25f); if (on) veil.TweenCallback(Callable.From(layer.Hide));
+    }
     /// <summary>How many provinces each seat held, turn by turn, and last the Rising. It starts when this screen opens, because a save does not hold it.</summary>
     public List<(int Turn, int[] Held)> History { get; } = [];
     void Remember()
@@ -110,9 +119,10 @@ public partial class GameScreen : Control
         Orders.Remove(o); var rest = Orders.ToList(); Orders.Clear(); foreach (var x in rest) if (Why(x) == null) Orders.Add(x); Refresh();
     }
 
+    void ShowMap() { Map.View = V; Map.Orders = Orders; Map.Selected = Selected; Map.Refresh(); }
     public void Refresh()
     {
-        Map.View = V; Map.Orders = Orders; Map.Selected = Selected; Map.Refresh();
+        ShowMap(); if (Map.Playing) return;
         foreach (var p in panels) p.Refresh();
         if (window != null) FillWindow();
     }

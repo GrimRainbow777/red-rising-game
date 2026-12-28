@@ -37,7 +37,7 @@ public sealed class NewsWindow : GameWindow
     }
     void Turn(int turn, IEnumerable<News> news)
     {
-        bool fresh = turn >= Game.V.Turn - 1; var row = list.Add(Kit.Row(16)); var side = row.Add(Kit.Col(-4)).Min(64); var a = side.Add(Kit.Label(fresh ? "New" : "Turn", 15, fresh ? Ui.Accent : Ui.Dim, Ui.Cond)); a.HorizontalAlignment = HorizontalAlignment.Right; var b = side.Add(Kit.Label($"{turn}", 28, fresh ? Ui.Accent : Ui.Dim, Ui.CondBold)); b.HorizontalAlignment = HorizontalAlignment.Right;
+        bool fresh = turn >= Game.V.Turn - 1; var row = list.Add(Kit.Row(16)); var side = row.Add(Kit.Col(-4)).Min(64); var a = side.Add(Kit.Label(fresh ? "New, turn" : "Turn", 15, fresh ? Ui.Accent : Ui.Dim, Ui.Cond)); a.HorizontalAlignment = HorizontalAlignment.Right; var b = side.Add(Kit.Label($"{turn}", 28, fresh ? Ui.Accent : Ui.Dim, Ui.CondBold)); b.HorizontalAlignment = HorizontalAlignment.Right;
         row.Add(new ColorRect { Color = fresh ? Ui.Accent : Ui.Line, CustomMinimumSize = new(2, 0) }).Quiet(); var rows = row.Add(Kit.Col(2)).Grow(); foreach (var n in news) Item(rows, n, fresh);
     }
     void Item(Container c, News n, bool fresh)

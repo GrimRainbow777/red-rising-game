@@ -44,8 +44,7 @@ public partial class MapTip : PanelContainer
 /// <summary>The line at the top of the free part of the map that says what is being shown.</summary>
 public partial class MapBanner : VBoxContainer
 {
-    /// <summary>How much of the free part it takes.</summary>
-    public const int High = 88; Tween? fade; Rect2 room; readonly PanelContainer plate, hint; Control? words;
+    Tween? fade; Rect2 room; readonly PanelContainer plate, hint; Control? words;
     public MapBanner()
     {
         Visible = false; AddThemeConstantOverride("separation", 4); plate = this.Add(new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter }); hint = this.Add(new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter }); hint.Add(Kit.Label("Click to skip", 15, Ui.Dim, Ui.Cond));

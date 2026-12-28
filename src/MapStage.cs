@@ -161,7 +161,7 @@ public partial class MapStage : Control
         if (!space.Visible || Size.X < 2 || Size.Y < 2) return;
         // A slow frame must not make a flight jump.
         float dt = Math.Min((float)delta, .05f); clock += dt;
-        var o = Origin; var want = clear.Size.X > 40 && clear.Size.Y > 40 ? new Rect2(clear.Position + o, clear.Size) : new Rect2(o, Size); if (Playing) want = want.GrowSide(Side.Top, -MapBanner.High); var half = want.Size / 2;
+        var o = Origin; var want = clear.Size.X > 40 && clear.Size.Y > 40 ? new Rect2(clear.Position + o, clear.Size) : new Rect2(o, Size); var half = want.Size / 2;
         if (!placed) { room = want; placed = true; pose = Standing(); solar.Fit(pose); }
         else { var c = room.GetCenter(); var h = room.Size / 2; c = new(MapGeo.Damp(c.X, want.GetCenter().X, 9, dt), MapGeo.Damp(c.Y, want.GetCenter().Y, 9, dt)); h = new(MapGeo.Damp(h.X, half.X, 9, dt), MapGeo.Damp(h.Y, half.Y, 9, dt)); room = new(c - h, h * 2); }
 
@@ -175,7 +175,13 @@ public partial class MapStage : Control
         else { lens = pose.Lens; cam.Transform = new(pose.Facing, pose.At); solar.Show(leg == null ? dt : 0, dt, pose, leg?.World, flightSun); }
         lens.View = GetViewportRect().Size; lens.Apply(cam); sky.Show(lens, SkyTurn(), 1);
         if (mouseIn && leg == null && !dragging && !showcase && !Playing && (dirty || Current == null || moved)) Hover();
-        UpdateOverlay(dt, inWorld); Point(dt); if (banner.Visible) banner.Fit(new Rect2(clear.Size.X > 40 && clear.Size.Y > 40 ? clear.Position : default, clear.Size.X > 40 && clear.Size.Y > 40 ? clear.Size : Size));
+        UpdateOverlay(dt, inWorld); Point(dt); if (banner.Visible) banner.Fit(Head());
+    }
+    /// <summary>Where the banner stands. While a turn is played back the panels are away, so it has the whole width and stands higher.</summary>
+    Rect2 Head()
+    {
+        var free = clear.Size.X > 40 && clear.Size.Y > 40 ? clear : new Rect2(default, Size); if (!Playing) return free;
+        float mid = free.GetCenter().X, half = Math.Min(mid, Size.X - mid) - 24; return new(mid - half, 40, half * 2, free.Size.Y);
     }
     double clock; bool moved;
     Basis SkyTurn() => solar.Visible || stage == null ? skyFrom * pose.Facing : skyFrom * Basis.FromEuler(new((float)-lat * .13f, (float)-lon * .13f, 0));
