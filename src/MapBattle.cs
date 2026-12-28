@@ -14,8 +14,8 @@ public partial class MapStage
     float field, tall = 1;   // the depth in which the battle is placed, and the scale of its pixels
     static readonly Color Ember = new(1, .36f, .08f), Flame = new(1, .50f, .16f), Bolt = new(1, .62f, .30f), Dust = new(.10f, .075f, .06f, .8f);
 
-    /// <summary>A canvas point, some pixels in front of the battle.</summary>
-    Vector3 Spot(Vector2 px, float near = 0) => lens.At(px, Math.Max(field - near * tall * field / lens.Focal, .5f));
+    /// <summary>A canvas point, some pixels in front of the battle. The flat map is seen from close by, so things grow less there.</summary>
+    Vector3 Spot(Vector2 px, float near = 0) => lens.At(px, field / (1 + near * tall / lens.Focal * (1 - .4f * unroll)));
     float Long(float px) => Units(px * tall, field);
 
     void ShowBattle()
@@ -153,7 +153,7 @@ public partial class MapStage
         for (int n = 0; n < 9; n++)
         {
             float g = Part(t, .95f + n * .24f, .62f); if (g is <= 0 or >= 1) continue; bool left = n % 2 == 0; var from = new Vector2(lens.View.X * (left ? .10f + .22f * Dice(n, 41) : .66f + .24f * Dice(n, 41)), -90 * tall); var to = from + new Vector2((left ? 1 : -1) * (150 + 130 * Dice(n, 42)) * tall, lens.View.Y + 220 * tall); float e = g * (.55f + .45f * g); var p = from.Lerp(to, e); var b = Spot(p, 620); float px = 62 + 44 * Dice(n, 43); var way = (to - from).Normalized(); var ahead = new Vector3(way.X, -way.Y, -.35f);
-            fleet!.Ship(n % 4 == 3 ? ShipKind.Droppod : ShipKind.Starshell, b, ahead, new Vector3(left ? -.5f : .5f, .2f, 1), Units(px * tall, -b.Z), mine, 0); fleet.Light(Fleet.Glow.Fire, Spot(p - way * px * 5.2f * tall, 560), Spot(p + way * px * .62f * tall, 612), Units(px * .62f * tall, -b.Z), new Color(1, .40f, .10f, 0) * .95f, 0, n);
+            fleet!.Ship(n % 4 == 3 ? ShipKind.Droppod : ShipKind.Starshell, b, ahead, new Vector3(left ? -.5f : .5f, .2f, 1), Units(px * tall, -b.Z), mine, 0); fleet.Light(Fleet.Glow.Fire, Spot(p - way * px * 5.2f * tall, 560), Spot(p + way * px * .22f * tall, 612), Units(px * .66f * tall, -b.Z), (moon ? new Color(.16f, .22f, .32f, 0) : new Color(1, .40f, .10f, 0)) * .95f, 0, n);
         }
     }
 
