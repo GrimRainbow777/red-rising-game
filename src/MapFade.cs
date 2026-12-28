@@ -5,9 +5,12 @@ namespace RedRising;
 /// <summary>A planet that fades in and out. Its shaders draw solid ground, so a see-through copy of the shader is made from its text and used only while it is needed.</summary>
 public partial class MapBody
 {
-    static readonly Dictionary<Shader, Shader> sheer = []; static readonly StringName Presence = "presence"; Shader? solid;
+    static readonly Dictionary<Shader, Shader> sheer = [];
+    public static readonly StringName Presence = "presence";
+    Shader? solid;
 
-    static Shader Sheer(Shader from)
+    /// <summary>The see-through copy of a shader. Its uniform "presence" runs from 0 to 1.</summary>
+    public static Shader Sheer(Shader from)
     {
         if (sheer.TryGetValue(from, out var made)) return made;
         string code = from.Code.Replace("#include \"planet", "#include \"res://assets/shaders/planet"); int at = code.IndexOf("void fragment()"), open = code.IndexOf('{', at), deep = 0, end = open; for (; end < code.Length; end++) if (code[end] == '{') deep++; else if (code[end] == '}' && --deep == 0) break;

@@ -31,6 +31,7 @@ public partial class MapSolar : Node3D
 
     public MapSolar()
     {
+        starSolid = star.Shader; starFaint = MapBody.Sheer(starSolid);
         AddChild(sun = new MeshInstance3D { Mesh = new SphereMesh { Radius = SunSize, Height = SunSize * 2, RadialSegments = 64, Rings = 32 }, MaterialOverride = star });
         AddChild(glow = new MeshInstance3D { Mesh = new QuadMesh { Size = new(12.4f, 12.4f) }, MaterialOverride = corona, Scale = Vector3.One * SunSize });
         // Angles: 0 is right, 90 is towards the player, 180 is left. "tall" is the angle when the free space is not wider than high.
@@ -86,7 +87,7 @@ public partial class MapSolar : Node3D
 
     /// <summary>The planets move on. They come softly to rest during a flight, so that the target does not run away.</summary>
     public void Advance(float dt, bool free) { pace = MapGeo.Damp(pace, free ? 1 : 0, 3, dt); time += dt * pace; }
-    float pace = 1;
+    float pace = 1; readonly Shader starSolid, starFaint;
 
     /// <summary>Works out where the camera sees every planet, and how large.</summary>
     public void Look(in Transform3D cam, in Lens lens)
@@ -103,7 +104,7 @@ public partial class MapSolar : Node3D
     /// <param name="light">Falls to 0 before a world, where nothing else of the Solar System shall be seen.</param>
     public void Show(float dt, in Transform3D cam, in Lens lens, World? staged, float seen, bool surface, float light)
     {
-        star.SetShaderParameter(Param.Light, light); corona.SetShaderParameter(Param.Light, light); rock.SetShaderParameter(Param.Light, light); belt.Visible = sun.Visible = light > .02f;
+        var fire = light < .999f ? starFaint : starSolid; if (star.Shader != fire) star.Shader = fire; star.SetShaderParameter(MapBody.Presence, light); corona.SetShaderParameter(Param.Light, light); rock.SetShaderParameter(Param.Light, light); belt.Visible = sun.Visible = light > .02f;
         glow.Basis = cam.Basis.Scaled(Vector3.One * SunSize); belt.Rotation = new(0, -time * .006f, 0);
         foreach (var p in Planets)
         {

@@ -100,7 +100,12 @@ public partial class GameScreen : Control
         change?.Kill(); change = CreateTween(); change.TweenProperty(city, "modulate:a", 0f, .16f); change.TweenCallback(Callable.From(city.Close)); var then = outside; outside = null; then?.Invoke();
     }
     /// <summary>In a city, the panels that belong to the map step aside.</summary>
-    void Panels() { foreach (var p in new GamePanel[] { Get<HudColors>(), Get<HudWorlds>() }) { p.Visible = !inside; if (!inside) p.Appear(.25f); } Steer(); }
+    void Panels()
+    {
+        aside?.Kill(); aside = CreateTween().SetParallel(); Steer();
+        foreach (var p in new GamePanel[] { Get<HudColors>(), Get<HudWorlds>() }) { if (!inside) p.Visible = true; aside.TweenProperty(p, "modulate:a", inside ? 0f : 1f, .2f); if (inside) aside.TweenCallback(Callable.From(p.Hide)).SetDelay(.2f); }
+    }
+    Tween? aside;
     void Steer() => Map.Steering = !inside && !modal.Visible;
     void Moved() { if (IsInsideTree()) { Get<HudWorlds>().Refresh(); Get<HudPath>().Refresh(); } }
 
