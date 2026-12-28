@@ -115,7 +115,8 @@ public static class Lore
         bool wide = m != MapSize.Mars;
         int[] home = h switch
         {
-            HouseId.Augustus => wide ? [0, 1, 2] : [0, 1], HouseId.Bellona => m == MapSize.System ? [10, 11, 8, 5] : wide ? [10, 11, 8] : [10, 11], HouseId.Telemanus => m == MapSize.System ? [9, 7, 3] : [9, 7],
+            // Olympus Mons is Bellona land in the books, and Lykos belongs to Augustus.
+            HouseId.Augustus => m == MapSize.System ? [9, 7, 3] : [9, 7], HouseId.Bellona => wide ? [0, 1, 2] : [0, 1], HouseId.Telemanus => m == MapSize.System ? [10, 11, 8, 5] : wide ? [10, 11, 8] : [10, 11],
             // Beyond Luna the Julii run their trade from Venus, which leaves more room on Mars. The Core gives them its richer half.
             HouseId.Julii => m == MapSize.Core ? [25, 24] : m == MapSize.System ? [26, 25] : wide ? [6, 5, 12] : [6, 5], HouseId.Lune => [17, 16], _ => [33, 34],
         };
