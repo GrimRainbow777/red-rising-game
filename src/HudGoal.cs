@@ -51,7 +51,7 @@ public partial class HudGoal : GamePanel
     {
         var v = Game.V; int n = v.Mine.Count(); var gold = v.Me.Mood(Caste.Gold).Obedience; var r = Pill(row).Body.Add(Kit.Row(18)); r.Add(Kit.Icon("claim", 24, Ui.Accent));
         void Need(bool met, string big, string small) { var x = r.Add(Kit.Row(5)); x.Add(Mark(met)); if (big != "") x.Add(Kit.Label(big, 19, met ? Ui.Good : Ui.Text, Ui.CondBold)); x.Add(Kit.Label(small, 15, met ? Ui.Good : Ui.Dim)); }
-        Need(n >= v.ClaimRegions, n >= v.ClaimRegions ? $"{n}" : $"{n} of {v.ClaimRegions}", "provinces"); Need(v.IsMine(v.Throne), "", GameScreen.Place(v.Throne)); Need(v.Me.Standing >= Balance.ClaimStanding, v.Me.Standing >= Balance.ClaimStanding ? $"{v.Me.Standing:0}" : $"{v.Me.Standing:0} of {Balance.ClaimStanding:0}", "standing"); Need(gold == Obedience.Willing, "", "Willing Golds"); Chevron(r);
+        Need(n >= v.ClaimRegions, n >= v.ClaimRegions ? $"{n}" : $"{n} of {v.ClaimRegions}", "provinces"); Need(v.IsMine(v.Throne), "", v.IsMine(v.Throne) ? GameScreen.Place(v.Throne) : $"Take {Hud.Place(v.Throne)}"); Need(v.Me.Standing >= Balance.ClaimStanding, v.Me.Standing >= Balance.ClaimStanding ? $"{v.Me.Standing:0}" : $"{v.Me.Standing:0} of {Balance.ClaimStanding:0}", "standing"); Need(gold == Obedience.Willing, "", "Willing Golds"); Chevron(r);
     }
     /// <summary>The claim is within reach. If only its price is missing, the button says what.</summary>
     void Now(Container row)

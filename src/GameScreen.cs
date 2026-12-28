@@ -188,7 +188,7 @@ public partial class GameScreen : Control
     public string Describe(Order o) => o.Kind switch
     {
         OrderKind.Favor => $"Favor {o.Color}", OrderKind.Intimidate => $"Intimidate {o.Color}", OrderKind.SetQuota => $"{o.Quota} quota",
-        OrderKind.Recruit => $"{o.Amount} to {Place(o.Region)}", OrderKind.March => $"{o.Amount}: {Place(o.From)} to {Place(o.Region)}",
+        OrderKind.Recruit => $"+{o.Amount} in {Place(o.Region)}", OrderKind.March => $"{o.Amount}: {Place(o.From)} to {Place(o.Region)}",
         OrderKind.IronRain => $"{o.Amount} on {Place(o.Region)}", OrderKind.Build => $"{o.Works} in {Place(o.Region)}",
         OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Court or OrderKind.Parley => Place(o.Region),
         OrderKind.Appoint => $"{PersonName(o.Person)} as {o.Office}", OrderKind.Reward or OrderKind.Suborn => PersonName(o.Person),

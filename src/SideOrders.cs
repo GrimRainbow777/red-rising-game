@@ -24,7 +24,7 @@ public partial class SidePanel
     /// <summary>The odds of the columns already ordered to attack a province.</summary>
     double? Planning(int r) => Balance.Forecast(V, new Order(OrderKind.March) { Region = r }, planned);
     /// <summary>The odds when every free legion next door joins them.</summary>
-    double? Together(int r) => Balance.Forecast(V, new Order(OrderKind.March) { Region = r, Amount = V.Links(r).Where(V.IsMine).Sum(Free) }, planned);
+    double? Together(int r) => Balance.Forecast(V, new Order(OrderKind.March) { Region = r, Amount = V.Links(r).Where(V.IsMine).Sum(Free) }, Game.Orders);
     bool IsArmy(Order o) => o.Kind is OrderKind.March or OrderKind.IronRain && o.Region == region;
 
     /// <summary>What is already ordered for this province or its owner. A click takes it back. Null when there is nothing.</summary>
@@ -103,6 +103,7 @@ public partial class SidePanel
         var amount = box.Add(new Amount(start, max)); if (max < free) box.Add(Kit.Label($"You have helium-3 for {max} of {free} legions.", 14, Ui.Warn, wrap: true));
         var row = box.Add(Kit.Row(10)); var odds = row.Add(Kit.Label("", 27, null, Ui.CondBold)).Min(50); odds.Visible = attack; var words = row.Add(Kit.Col(-2)).Grow().Mid();
         var line = words.Add(Kit.Row()); var first = line.Add(Kit.Label("", 16, Ui.Text, Ui.Medium)).Grow(); var cost = line.Add(Kit.Row(0)); var second = words.Add(Kit.Label("", 14, Ui.Dim, wrap: true));
+        if (V.Regions[to].Owner == Region.Minor) { var price = box.Add(Kit.Row(7)); price.Add(Kit.Icon("standing", 15, Ui.Warn)); price.Add(Kit.Label($"Taking it by force costs {Shame:0} standing", 14, Ui.Warn)); }
         RichButton Send(Look look) => box.Add(Kit.Button("", Give, look: look, icon: kind == OrderKind.IronRain ? "rain" : attack ? "attack" : "march"));
         // An attack that will probably fail does not get the bright button.
         var good = Send(kind == OrderKind.IronRain ? Look.Danger : Look.Primary); var poor = Send(Look.Normal);
@@ -122,9 +123,11 @@ public partial class SidePanel
             var go = kind != OrderKind.IronRain && e?.Chance < .5 && !help ? poor : good; (good.Visible, poor.Visible) = (go == good, go == poor);
             go.Text = kind == OrderKind.IronRain ? $"Launch {n}, {home}" : attack ? $"Attack with {n}" : $"Move {n}";
             Explain(go, !attack ? "Move legions\nThey arrive this turn, before any battle there." : $"{(kind == OrderKind.IronRain ? "Iron Rain" : "Attack")}\nColumns sent to the same province fight together. The odds count those already ordered, and guess at how good a rival's troops are.\nA failed attack costs 4 standing and breaks fear at home."
-                + (V.Regions[to].Owner == Region.Minor ? "\nTaking a minor House by force costs 5 standing and 3 Gold loyalty." : "") + (kind == OrderKind.IronRain ? "\nAfterwards the fleet needs several turns to refit." : ""), no);
+                + (V.Regions[to].Owner == Region.Minor ? $"\nTaking a minor House by force costs {Shame:0} standing and 3 Gold loyalty." : "") + (kind == OrderKind.IronRain ? "\nAfterwards the fleet needs several turns to refit." : ""), no);
         }
     }
+    /// <summary>What the Society takes from those who use force against a minor House. The Lune lose more, as in Engine.Shame.</summary>
+    double Shame => V.Me.Id == HouseId.Lune ? 6.25 : 5;
     static void Explain(Button b, string tip, string? no) { b.Disabled = no != null; b.TooltipText = no == null ? tip : $"{tip}\n!{no}"; }
 
     /// <summary>How many legions can go. Fuel can run out before legions do. When the order is refused for another reason, it is all of them.</summary>

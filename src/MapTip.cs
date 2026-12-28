@@ -67,7 +67,7 @@ public partial class MapBanner : VBoxContainer
     }
     /// <summary>The last line: how much is left for the player to read. It goes away by itself.</summary>
     public void Rest(int n) { var row = Begin(Ui.Line); row.Add(Kit.Icon("news", 24, Ui.Accent)); Say(row, n == 1 ? "1 more report in the news" : $"{n} more reports in the news", ""); hint.Visible = false; Come(); fade!.TweenInterval(2.6); fade.TweenProperty(this, "modulate:a", 0f, .5f); fade.TweenCallback(Callable.From(Hide)); }
-    public void Leave() { if (!Visible) return; fade?.Kill(); fade = CreateTween(); fade.TweenProperty(this, "modulate:a", 0f, .15f); fade.TweenCallback(Callable.From(Hide)); }
+    public void Leave() { if (!Visible) return; words = null; fade?.Kill(); fade = CreateTween(); fade.TweenProperty(this, "modulate:a", 0f, .15f); fade.TweenCallback(Callable.From(Hide)); }
 
     HBoxContainer Begin(Color edge)
     {

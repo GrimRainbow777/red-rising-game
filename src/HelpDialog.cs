@@ -74,11 +74,10 @@ public static partial class HelpDialog
     static Control People(PlayerView v, Caste c)
     {
         var m = v.Me.Mood(c); bool afraid = m.Fear > m.Loyalty; var card = Kit.Card(out var col, 14, bg: new Color(Ui.Raised, .7f), gap: 8).Grow(); card.Min(100);
-        var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon(c.ToString().ToLowerInvariant(), 26, Ui.Of(c))); head.Add(Kit.Label($"Your {c}s", 18, Ui.Text, Ui.Semi)).Grow(); head.Add(Kit.Label(Word(m.Obedience), 16, m.Obedience == Obedience.Willing ? Ui.Good : Ui.Warn, Ui.Semi));
-        foreach (var (icon, name, n, tint) in new[] { ("loyalty", "Loyalty", m.Loyalty, Ui.Good), ("fear", "Fear", m.Fear, Ui.Warn) }) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon(icon, 16, tint)); r.Add(Kit.Label(name, 16, Ui.Dim)).Min(64); r.Add(new Meter(n, tint, 8)).Grow(); r.Add(Kit.Label($"{n:0}", 17, Ui.Text, Ui.CondSemi)).Min(26); }
+        var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon(c.ToString().ToLowerInvariant(), 26, Ui.Of(c))); head.Add(Kit.Label($"Your {c}s", 18, Ui.Text, Ui.Semi)).Grow(); head.Add(Kit.Label(Hud.State(m.Obedience).Word, 16, Hud.State(m.Obedience).Tone, Ui.Semi));
+        foreach (var (icon, name, n, tint) in new[] { ("loyalty", "Loyalty", m.Loyalty, HudColors.Love), ("fear", "Fear", m.Fear, HudColors.Dread) }) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon(icon, 16, tint)); r.Add(Kit.Label(name, 16, Ui.Dim)).Min(64); r.Add(new Meter(n, tint, 8)).Grow(); r.Add(Kit.Label($"{n:0}", 17, Ui.Text, Ui.CondSemi)).Min(26); }
         col.Add(Words(m.Obedience != Obedience.Willing ? "They need your attention." : afraid ? "They obey because they are afraid." : "They obey because they believe in you.")); return card;
     }
-    static string Word(Obedience o) => o switch { Obedience.Willing => "Working", Obedience.Slowing => "Slowing down", Obedience.Striking => "On strike", _ => "Defiant" };
     /// <summary>The lowest hold at which people still behave like this.</summary>
     static int From(Obedience o) => Enumerable.Range(0, 101).First(x => new Mood { Loyalty = x }.Obedience == o);
 
@@ -156,7 +155,7 @@ public static partial class HelpDialog
         Part(c, "Hold", "crackdown"); c.Add(Words($"Loyalty and fear add up, but they overlap: 50 of each holds like {new Mood { Loyalty = 50, Fear = 50 }.Hold:0}, not like 100. What counts is the total.")); var row = c.Add(Kit.Row(8));
         foreach (var (o, tint) in new[] { (Obedience.Willing, Ui.Good), (Obedience.Slowing, Ui.Warn), (Obedience.Striking, Ui.Bad), (Obedience.Defiant, Ui.RebelRed) })
         {
-            int from = From(o); double work = new Mood { Loyalty = from }.Output; var card = row.Add(Kit.Card(out var b, 12, tint, new Color(Ui.Raised, .7f), 0)).Grow(); card.Min(100); b.Add(Kit.Label(from == 0 ? "Below that" : from + " and more", 16, Ui.Dim)); b.Add(Kit.Label(Word(o), 18, Ui.Text, Ui.Semi)); b.Add(Kit.Label(work > 0 ? Percent(work) + " of the work" : "No work at all", 16, Ui.Dim));
+            int from = From(o); double work = new Mood { Loyalty = from }.Output; var card = row.Add(Kit.Card(out var b, 12, tint, new Color(Ui.Raised, .7f), 0)).Grow(); card.Min(100); b.Add(Kit.Label(from == 0 ? "Below that" : from + " and more", 16, Ui.Dim)); b.Add(Kit.Label(Hud.State(o).Word, 18, Ui.Text, Ui.Semi)); b.Add(Kit.Label(work > 0 ? Percent(work) + " of the work" : "No work at all", 16, Ui.Dim));
         }
         Part(c, "What you can do", "command"); f = Facts(c); double gain = Balance.FavorGain(new Mood());
         Fact(f, "loyalty", "Favor", $"+{gain:0} loyalty for {Money(v, new Order(OrderKind.Favor))}. Repeated soon, it is worth less. Another Color takes offense and loses 3.");

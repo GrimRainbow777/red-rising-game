@@ -72,7 +72,7 @@ public partial class HudTop : GamePanel
     {
         var v = Game.V; var me = v.Me; double rest = Balance.NaturalStanding(me, v.IsMine(v.Throne)), change = (rest - me.Standing) * .03 * v.Pace;   // the same drift as in the engine
         Item(row, "standing", "standing", "standing", $"{me.Standing:0}", "", change, () => Hud.Ledger("Standing",
-            [(change, $"as it drifts toward {rest:0}")], "", $"How the Society sees you, from 0 to 100. A claim needs {Balance.ClaimStanding:0}.\nWon battles and duels raise it. Defeats, scandals and unjust wars lower it.\nHolding {Hud.Place(v.Throne)} or a whole world raises the value it drifts to."));
+            [(change, $"as it drifts toward {rest:0}")], "", $"How the Society sees you, from 0 to 100. A claim needs {Balance.ClaimStanding:0}.\nBeating rivals and rebels raises it. Defeats, scandals, unjust wars and force against minor Houses lower it.\nHolding {Hud.Place(v.Throne)} or a whole world raises the value it drifts to."));
     }
     void Commands(Control row, int left)
     {
