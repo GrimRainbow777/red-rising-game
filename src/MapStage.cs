@@ -161,7 +161,7 @@ public partial class MapStage : Control
         if (!space.Visible || Size.X < 2 || Size.Y < 2) return;
         // A slow frame must not make a flight jump.
         float dt = Math.Min((float)delta, .05f); clock += dt;
-        var o = Origin; var want = clear.Size.X > 40 && clear.Size.Y > 40 ? new Rect2(clear.Position + o, clear.Size) : new Rect2(o, Size); var half = want.Size / 2;
+        var o = Origin; var want = clear.Size.X > 40 && clear.Size.Y > 40 ? new Rect2(clear.Position + o, clear.Size) : new Rect2(o, Size); if (Playing) want = want.GrowSide(Side.Top, -40); var half = want.Size / 2;   // the banner needs a little of the sky above the planet
         if (!placed) { room = want; placed = true; pose = Standing(); solar.Fit(pose); }
         else { var c = room.GetCenter(); var h = room.Size / 2; c = new(MapGeo.Damp(c.X, want.GetCenter().X, 9, dt), MapGeo.Damp(c.Y, want.GetCenter().Y, 9, dt)); h = new(MapGeo.Damp(h.X, half.X, 9, dt), MapGeo.Damp(h.Y, half.Y, 9, dt)); room = new(c - h, h * 2); }
 
