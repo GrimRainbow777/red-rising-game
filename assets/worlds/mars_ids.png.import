@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bk3ecdgcsabkd"
+path="res://.godot/imported/mars_ids.png-c3fad160967a27d47faa15a535aa7b27.image"
+
+[deps]
+
+source_file="res://assets/worlds/mars_ids.png"
+dest_files=["res://.godot/imported/mars_ids.png-c3fad160967a27d47faa15a535aa7b27.image"]
+
+[params]
+

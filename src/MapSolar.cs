@@ -1,0 +1,130 @@
+using Godot;
+using RedRising.Rules;
+using Color = Godot.Color;
+
+namespace RedRising;
+
+/// <summary>A place and direction for the camera in the Solar System, with its lens.</summary>
+public struct Pose
+{
+    public Vector3 At; public Basis Facing; public Lens Lens;
+}
+
+/// <summary>
+/// The Solar System view: the Sun, all planets on one tilted disc, the belt and the orbits. Distances are squeezed so that every world is large enough to click.
+/// The planets only sway around their places, so the picture stays composed however long a turn takes.
+/// </summary>
+public partial class MapSolar : Node3D
+{
+    public sealed class Planet
+    {
+        public World? World; public string Name = ""; public MapBody Body = null!; public float Orbit, Angle, Tall, Broad, Size, Sway, Spin, MinPx; public ShaderMaterial? Line; public Planet? Around;
+        public Vector3 Centre; public float Radius, Hover, Px; public Vector2 Screen; public double Lon; public float Lat = .32f; public bool InMatch = true;
+        /// <summary>Set during a flight: where the globe is being turned to.</summary>
+        public float Hold;
+    }
+    public readonly List<Planet> Planets = []; readonly Dictionary<World, Planet> byWorld = [];
+    readonly ShaderMaterial star = MapArt.Material("sun"), corona = MapArt.Material("corona", -2), rock = MapArt.Material("rock"); readonly MeshInstance3D sun, glow; readonly MultiMeshInstance3D belt; float time;
+    public const float SunSize = 1.6f;
+
+    public MapSolar()
+    {
+        AddChild(sun = new MeshInstance3D { Mesh = new SphereMesh { Radius = SunSize, Height = SunSize * 2, RadialSegments = 64, Rings = 32 }, MaterialOverride = star });
+        AddChild(glow = new MeshInstance3D { Mesh = new QuadMesh { Size = new(12.4f, 12.4f) }, MaterialOverride = corona, Scale = Vector3.One * SunSize });
+        // Angles: 0 is right, 90 is towards the player, 180 is left. "tall" is the angle when the free space is not wider than high.
+        Add(World.Mercury, "Mercury", 3.4f, 22, .46f, 16, tall: 8); Add(World.Venus, "Venus", 5.2f, 155, .82f, 24, tall: 200); var earth = Add(World.Earth, "Earth", 7.4f, 70, .90f, 26, tall: 38);
+        Add(World.Luna, "Luna", 2.2f, -24, .42f, 16).Around = earth; Add(World.Mars, "Mars", 9.6f, 126, .78f, 24, tall: 128);
+        Add(World.Jupiter, "Jupiter", 13.6f, 24, 1.80f, 44, tall: 66); Add(World.Saturn, "Saturn", 16.4f, 168, 1.30f, 30, tall: 222);
+        Add(null, "Uranus", 20.5f, 312, .80f, 11, MapArt.Uranus); Add(null, "Neptune", 24f, 246, .82f, 10, MapArt.Neptune).Broad = MapGeo.Rad(-34);
+        AddChild(belt = Belt(520));
+    }
+    Planet Add(World? w, string name, float orbit, float angle, float size, float minPx, BodyLook? look = null, float? tall = null)
+    {
+        var p = new Planet { World = w, Name = name, Orbit = orbit, Angle = MapGeo.Rad(angle), Tall = MapGeo.Rad(tall ?? angle), Size = size, MinPx = minPx, Sway = .05f, Spin = w is World.Jupiter or World.Saturn or null ? .10f : .05f, Body = new MapBody(look ?? MapArt.Of(w!.Value)), Lon = Planets.Count * 1.3 };
+        AddChild(p.Body); Planets.Add(p); if (w is { } k) byWorld[k] = p; return p;
+    }
+    public Planet Of(World w) => byWorld[w];
+
+    public override void _Ready()
+    {
+        foreach (var p in Planets.Where(p => p.Around == null))
+        {
+            p.Line = MapArt.Material("orbit", -5); p.Line.SetShaderParameter(Param.Tint, p.World is { } w ? MapArt.Of(w).Air.Lerp(new("7f9fe0"), .55f) : new Color("5a74b0"));
+            AddChild(new MeshInstance3D { Mesh = Circle(p.Orbit, 256), MaterialOverride = p.Line });
+        }
+    }
+
+    /// <summary>The standing view, chosen so that every playable world fits into the free part of the screen.</summary>
+    public Pose View(Vector2 view, Rect2 clear, float azimuth, float lift, float zoom)
+    {
+        float aspect = clear.Size.X / Math.Max(clear.Size.Y, 1), tilt = Math.Clamp(Mathf.Lerp(.95f, .56f, MapGeo.Smooth(.8f, 2.2f, aspect)) + lift, .25f, 1.25f), far = 44; narrow = MapGeo.Smooth(1.75f, 1.15f, aspect); broad = MapGeo.Smooth(1.9f, 2.4f, aspect);
+        var facing = Basis.FromEuler(new Vector3(-tilt, azimuth, 0)); var pose = new Pose { Facing = facing, At = facing.Z * far };
+        var back = facing.Transposed(); Vector2 lo = Vector2.Inf, hi = -Vector2.Inf; float top = 1e9f;
+        foreach (var p in Planets)
+        {
+            var c = back * (Spot(p) - pose.At); if (p.World == null) { top = Math.Min(top, c.Y / c.Z); continue; } float r = p.Size * (p.World == World.Saturn ? 2.1f : 1.1f); var q = new Vector2(c.X, -c.Y) / -c.Z; float s = r / -c.Z;
+            lo = lo.Min(q - new Vector2(s, s)); hi = hi.Max(q + new Vector2(s, s));
+        }
+        lo.Y = Math.Min(lo.Y, top * .92f);   // most of the outer planets as well
+        // Room for the names under the planets.
+        var room = new Rect2(clear.Position + new Vector2(46, 26), (clear.Size - new Vector2(92, 104)).Max(new Vector2(80, 80))); float focal = Math.Min(room.Size.X / (hi.X - lo.X), room.Size.Y / (hi.Y - lo.Y)) * zoom;
+        pose.Lens = new Lens { View = view, Focal = focal, Centre = room.GetCenter() - (lo + hi) / 2 * focal }; return pose;
+    }
+    float narrow, broad;   // 0 to 1: how much the free space is too narrow, or too low, for the usual places
+    Vector3 Spot(Planet p)
+    {
+        float a = p.Angle + (p.Tall - p.Angle) * narrow + p.Broad * broad + p.Sway * MathF.Sin(time * .11f + p.Orbit); var v = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * p.Orbit;
+        return p.Around is { } o ? Spot(o) + (v + new Vector3(0, .55f, 0)) * Math.Max(1, o.Radius / o.Size) : v;
+    }
+
+    /// <summary>In a small window the planets grow a little compared with their orbits, so they never get too small to hit.</summary>
+    public void Fit(in Pose cam) { foreach (var p in Planets) { p.Centre = Spot(p); p.Radius = Math.Max(p.Size, p.MinPx * (cam.At - p.Centre).Length() / cam.Lens.Focal); } }
+
+    /// <param name="orbits">Time for the planets to move on. It stands still during a flight, so that the target does not run away.</param>
+    /// <param name="sunMix">Rises to 1 while the camera flies to this world, to bring its light to the light of the globe view.</param>
+    public void Show(float orbits, float dt, in Pose cam, World? target, float sunMix, float light = 1)
+    {
+        time += orbits; star.SetShaderParameter(Param.Light, light); corona.SetShaderParameter(Param.Light, light); rock.SetShaderParameter(Param.Light, light);
+        glow.Basis = cam.Facing.Scaled(Vector3.One * SunSize); belt.Rotation = new(0, -time * .006f, 0);
+        var back = cam.Facing.Transposed(); var stand = new Transform3D(cam.Facing, cam.At);
+        foreach (var p in Planets)
+        {
+            p.Centre = Spot(p); var seen = back * (p.Centre - cam.At);
+            bool chosen = target != null && p.World == target;
+            p.Px = p.Radius * cam.Lens.Focal / -seen.Z; p.Screen = cam.Lens.Screen(seen);
+            if (!chosen) p.Lon -= dt * p.Spin;
+            p.Body.Turn.Lon = p.Lon; p.Body.Turn.Lat = p.Lat; p.Body.Hover = p.Hover; p.Body.Dim = p.InMatch || p.World == null ? 1 : .34f; p.Body.Light = light;
+            p.Body.Stand(seen, p.Radius, stand);
+            // A planet between the player and the Sun would be black, so part of the light always comes from the player's side.
+            var real = (back * -p.Centre.Normalized() + new Vector3(0, .25f, .85f)).Normalized(); p.Body.Show(chosen ? real.Slerp(MapGeo.Sun, sunMix) : real, dt);
+            if (p.Line != null) { float a = MathF.Atan2(p.Centre.Z, p.Centre.X) / MathF.Tau; p.Line.SetShaderParameter(Param.Head, a - MathF.Floor(a)); p.Line.SetShaderParameter(Param.Gap, p.Radius / p.Orbit / MathF.Tau * 1.9f); p.Line.SetShaderParameter(Param.Light, light * (p.InMatch || p.World == null ? 1 : .5f)); }
+        }
+    }
+    /// <summary>The same picture that the globe view shows at zoom 1, seen from inside the Solar System.</summary>
+    public Pose Arrival(World w, Vector3 from, Lens lens)
+    {
+        var p = Of(w); var z = (from - Spot(p)).Normalized(); var x = Vector3.Up.Cross(z).Normalized();
+        return new Pose { At = Spot(p) + z * p.Radius * MapGeo.Away, Facing = new Basis(x, z.Cross(x), z), Lens = lens };
+    }
+
+    static ArrayMesh Circle(float r, int n)
+    {
+        var v = new Vector3[n + 1]; var uv = new Vector2[n + 1]; for (int i = 0; i <= n; i++) { float a = i * MathF.Tau / n; v[i] = new(MathF.Cos(a) * r, 0, MathF.Sin(a) * r); uv[i] = new((float)i / n, 0); }
+        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.TexUV] = uv;
+        var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.LineStrip, arr); return m;
+    }
+    MultiMeshInstance3D Belt(int count)
+    {
+        var rng = new Random(11); float N() => (float)rng.NextDouble();
+        // One lumpy stone, turned and stretched differently for each.
+        var ball = new SphereMesh { Radius = 1, Height = 2, RadialSegments = 7, Rings = 4 }; var arr = ball.GetMeshArrays(); var v = (Vector3[])arr[(int)Mesh.ArrayType.Vertex]; for (int i = 0; i < v.Length; i++) { var p = v[i]; v[i] = p * (.78f + .30f * MathF.Sin(p.X * 3.1f + 1) * MathF.Cos(p.Y * 2.7f + p.Z * 3.7f)); } arr[(int)Mesh.ArrayType.Vertex] = v;
+        var stone = new ArrayMesh(); stone.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr);
+        var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = stone, InstanceCount = count };
+        for (int i = 0; i < count; i++)
+        {
+            float a = N() * MathF.Tau, r = 11.25f + (N() + N() - 1) * .75f, s = .018f + .062f * MathF.Pow(N(), 4); var b = Basis.FromEuler(new(N() * 6, N() * 6, N() * 6)).Scaled(new Vector3(1, .6f + N() * .6f, .6f + N() * .6f) * s);
+            mm.SetInstanceTransform(i, new(b, new(MathF.Cos(a) * r, (N() + N() - 1) * .22f, MathF.Sin(a) * r))); float t = .45f + .4f * N(); mm.SetInstanceColor(i, new Color(t, t * .90f, t * .78f));
+        }
+        return new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = rock };
+    }
+}

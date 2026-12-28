@@ -1,0 +1,115 @@
+using Godot;
+using RedRising.Rules;
+using Color = Godot.Color;
+
+namespace RedRising;
+
+/// <summary>How one planet or moon is drawn.</summary>
+/// <param name="Haze">Strength of the air over the disc. Halo is the glow around it.</param>
+/// <param name="FlatLon">Longitude in the middle of the flat map, chosen so that no province is cut in two.</param>
+public sealed record BodyLook(string Art, Color Air, float Haze, float Halo, float Clouds = 0, float Relief = 1, float Gas = 0, float Roll = 0, float FlatLon = 0, float Gloss = 1);
+
+/// <summary>Pictures for the map. They load in the background, and everything here can cope with a picture that is not there yet, or not there at all.</summary>
+public static class MapArt
+{
+    public static readonly BodyLook Uranus = new("uranus", new("9fe6ee"), .8f, .5f, Gas: .4f, Roll: 1.4f), Neptune = new("neptune", new("5c8dff"), .9f, .6f, Gas: .7f, Roll: -.4f);
+    static readonly BodyLook[] worlds =
+    [
+        new("mars", new("ff9a68"), .85f, .85f, .30f, 1.15f, FlatLon: 0),
+        new("luna", new("a9c4ff"), .60f, .55f, .20f, 1.1f, FlatLon: 72),
+        new("earth", new("5fa8ff"), 1f, 1f, .50f, 1.15f, FlatLon: 22),
+        new("venus", new("ffd9a0"), .95f, .95f, .30f, 1f, FlatLon: 25),
+        new("mercury", new("ffc98f"), .22f, .20f, 0, 1.25f, FlatLon: 5),
+        new("jupiter", new("ffd2a4"), .55f, .45f, Gas: 1, Roll: -.10f),
+        new("saturn", new("ffe3ae"), .55f, .40f, Gas: .6f, Roll: -.20f),
+    ];
+    public static BodyLook Of(World w) => worlds[(int)w];
+    static readonly Dictionary<int, BodyLook> moons = new()
+    {
+        [12] = new("phobos", new("c9b3a0"), .10f, 0, Relief: 1.4f), [32] = new("ganymede", new("8fd0ff"), .65f, .5f), [33] = new("io", new("ffe27a"), .40f, .35f, Relief: 1.2f),
+        [34] = new("europa", new("a8dcff"), .60f, .5f), [35] = new("callisto", new("c6b7a4"), .20f, .15f, Relief: 1.3f), [36] = new("titan", new("ffae42"), 1.15f, 1f, Relief: .5f),
+        [37] = new("iapetus", new("d8d0c4"), .15f, .1f, Relief: 1.3f), [38] = new("enceladus", new("d4f2ff"), .55f, .5f),
+    };
+    public static BodyLook? Moon(int region) => moons.GetValueOrDefault(region);
+
+    static readonly Dictionary<string, Resource?> loaded = []; static readonly HashSet<string> asked = [];
+
+    /// <summary>The resource, or null while it is still loading or when it does not exist. Call it again later.</summary>
+    public static T? Get<T>(string path) where T : Resource
+    {
+        if (loaded.TryGetValue(path, out var r)) return r as T;
+        if (asked.Add(path))
+        {
+            if (!ResourceLoader.Exists(path) || ResourceLoader.LoadThreadedRequest(path) != Error.Ok) { loaded[path] = null; return null; }
+            return null;
+        }
+        switch (ResourceLoader.LoadThreadedGetStatus(path))
+        {
+            case ResourceLoader.ThreadLoadStatus.InProgress: return null;
+            case ResourceLoader.ThreadLoadStatus.Loaded: return (loaded[path] = ResourceLoader.LoadThreadedGet(path)) as T;
+            default: loaded[path] = null; return null;
+        }
+    }
+    /// <summary>True once Get will not change its answer any more.</summary>
+    public static bool Settled(string path) => loaded.ContainsKey(path);
+    public static T? Now<T>(string path) where T : Resource
+    {
+        if (loaded.TryGetValue(path, out var r)) return r as T;
+        if (asked.Contains(path) && ResourceLoader.LoadThreadedGetStatus(path) is ResourceLoader.ThreadLoadStatus.InProgress or ResourceLoader.ThreadLoadStatus.Loaded) return (loaded[path] = ResourceLoader.LoadThreadedGet(path)) as T;
+        return (loaded[path] = ResourceLoader.Exists(path) ? ResourceLoader.Load(path) : null) as T;
+    }
+    public static void Drop(string path) { if (loaded.Remove(path, out var r)) { asked.Remove(path); r?.Dispose(); } }
+
+    public static string Path(string file) => "res://assets/worlds/" + file;
+    /// <summary>The planet at low resolution, for the Solar System view and for the moment before the large picture is there.</summary>
+    public static string SmallPath(string art) => ResourceLoader.Exists(Path($"small/{art}.webp")) ? Path($"small/{art}.webp") : Path($"{art}_albedo.webp");
+
+    static readonly Dictionary<string, Shader> shaders = [];
+    public static ShaderMaterial Material(string shader, int priority = 0) => new() { Shader = shaders.TryGetValue(shader, out var s) ? s : shaders[shader] = GD.Load<Shader>($"res://assets/shaders/{shader}.gdshader"), RenderPriority = priority };
+
+    static readonly Dictionary<Color, Texture2D> plain = [];
+    public static Texture2D Plain(Color c)
+    {
+        if (plain.TryGetValue(c, out var t)) return t;
+        var i = Image.CreateEmpty(2, 2, false, Image.Format.Rgba8); i.Fill(c); return plain[c] = ImageTexture.CreateFromImage(i);
+    }
+
+    static readonly Dictionary<Texture2D, Texture2D> smooth = [];
+    /// <summary>A copy of an icon with mipmaps, so that it stays clean at small sizes.</summary>
+    public static Texture2D Smooth(Texture2D t)
+    {
+        if (smooth.TryGetValue(t, out var s)) return s;
+        if (t.GetImage() is not { } i) return smooth[t] = t;
+        if (i.IsCompressed()) i.Decompress();
+        if (!i.HasMipmaps()) i.GenerateMipmaps();
+        return smooth[t] = ImageTexture.CreateFromImage(i);
+    }
+
+    /// <summary>Simple province borders halfway between the towns, for a world whose pictures are missing. Runs outside the main thread.</summary>
+    public static (Image Ids, Image Fields) StandIn(World w)
+    {
+        const int W = 1024, H = 512; var here = Lore.Regions.Where(r => r.World == w && !r.Satellite).ToArray();
+        var seeds = here.Select(r => Projection.Unit(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon))).ToArray(); var ids = new byte[W * H]; var fields = new byte[W * H * 4];
+        for (int y = 0, i = 0; y < H; y++) for (int x = 0; x < W; x++, i++)
+        {
+            var p = Projection.Unit(Math.PI * (.5 - (y + .5) / H), Math.Tau * ((x + .5) / W - .5)); float a = -2, b = -2; int best = 0;
+            for (int s = 0; s < seeds.Length; s++) { float d = p.Dot(seeds[s]); if (d > a) { b = a; a = d; best = s; } else if (d > b) b = d; }
+            ids[i] = (byte)(here.Length > 0 ? here[best].Id : 255);
+            float gap = (MathF.Acos(Math.Clamp(b, -1, 1)) - MathF.Acos(Math.Clamp(a, -1, 1))) * 90 / MathF.PI;
+            fields[i * 4] = (byte)Math.Clamp(gap * 85, 0, 255); fields[i * 4 + 1] = 255; fields[i * 4 + 2] = 128;
+        }
+        return (Image.CreateFromData(W, H, false, Image.Format.L8, ids), Image.CreateFromData(W, H, false, Image.Format.Rgba8, fields));
+    }
+}
+
+/// <summary>Names of shader parameters, made once. Writing them as text would create a new object in every frame.</summary>
+public static class Param
+{
+    public static readonly StringName Air = "air", AirAmount = "air_amount", AlbedoBig = "albedo_big", Amount = "amount", Bend = "bend",
+        CentreLat = "centre_lat", CentreLon = "centre_lon", CloudAmount = "cloud_amount", CloudShift = "cloud_shift", Clouds = "clouds",
+        Detail = "detail", Dim = "dim", Eye = "eye", Fields = "fields", Gap = "gap", Gas = "gas", Grain = "grain", Head = "head", Hover = "hover",
+        Ids = "ids", Lamp = "lamp", Lift = "lift", Light = "light", Limb = "limb", Lump = "lump", NormalBig = "normal_big", Normals = "normals",
+        Owner = "owner", Owners = "owners", Pixel = "pixel", Relief = "relief", Reveal = "reveal", RingSize = "ring_size", RingTex = "ring_tex",
+        RingUp = "ring_up", Selected = "selected", SelectedOn = "selected_on", SelectedSeed = "selected_seed", Shift = "shift", Span = "span",
+        Square = "square", Stars = "stars", Strength = "strength", Sun = "sun", Tall = "tall", Tint = "tint", Turn = "turn";
+}
