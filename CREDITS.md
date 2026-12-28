@@ -18,7 +18,7 @@ The icons were made white and given a new size. `tools/make_icons.py` lists the 
 | Sbed | cancel |
 | Guard13007 | play-button |
 
-The icon of the game itself was drawn for this project.
+The icon of the game itself, `city` and `warning` were drawn for this project.
 
 ## Fonts
 

@@ -16,13 +16,19 @@ A private fan project set in the world of Red Rising, books 1 to 3 only. No char
 | Key | What it does |
 | --- | --- |
 | Enter | End the turn |
-| Esc | Close, deselect, or open the pause menu |
+| Esc | Close, deselect, go one level up, or open the pause menu |
 | C, R, F, N | Inner circle, Rival Houses, Reforms, News |
-| S, 1 to 7 | The Solar System, or one of its worlds |
+| 0, 1 to 7 | The Solar System, or one of its worlds |
+| Q, E or Tab | The world before or after this one |
+| W, A, S, D or arrows | Turn the globe, or move the view |
+| Home | Your home province |
+| V | Visit the city of the selected province, and leave it again |
+| Backspace | One level up |
 | M | Globe or flat map |
 | F11 | Full screen |
 
-Drag to turn a globe and use the mouse wheel to zoom. If the game runs slowly, set Graphics to Low on the title page.
+The mouse wheel leads all the way from the Solar System to a world and down to a city, always towards the pointer.
+Drag to turn a globe. The right button moves the picture. A click flies to a planet or along a lane, and a double click moves closer to a province. If the game runs slowly, set Graphics to Low on the title page.
 The match saves itself after every turn. Saves from version 0.1 cannot be continued.
 
 ## What is where
@@ -33,7 +39,7 @@ The match saves itself after every turn. Saves from version 0.1 cannot be contin
 | `src/` | The screens and the 3D map, in Godot |
 | `Tests/` | Checks for the rules, and a mode where the computer plays itself |
 | `assets/` | Planet pictures, shaders, icons and fonts |
-| `tools/` | Python programs that painted the planets and prepared the icons |
+| `tools/` | Python programs that painted the planets, built the ships and stations with Blender, and prepared the icons |
 
 Good places to change things:
 

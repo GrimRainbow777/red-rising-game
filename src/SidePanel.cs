@@ -92,6 +92,7 @@ public partial class SidePanel : GamePanel
         names.Add(Kit.Label(info.Name, size, Ui.Text, Ui.Title)).Min(0, Ui.Title.GetHeight(24));
         string state = V.Rival(owner) is not { } r ? "" : kind == Kind.Foe ? r.Relation == Relation.War ? ", at war with you" : ", war is planned" : r.Relation == Relation.Truce ? $", truce until turn {r.TruceEnds}" : ", at peace with you";
         names.Add(Kit.Label(Game.OwnerName(owner) + state, 15, color, Ui.Semi));
+        if (region != Game.City) head.Add(Kit.IconButton("city", () => Game.EnterCity(region), $"Visit\nFly down and see {Lore.InText(region)} from close by.\nKey: V", 32)).SizeFlagsVertical = SizeFlags.ShrinkBegin;
         head.Add(Kit.IconButton("close", () => Game.Select(-1), "Close\nEsc", 32)).SizeFlagsVertical = SizeFlags.ShrinkBegin;
         top.Add(new ColorRect { Color = color }.Min(0, 2).Quiet());
         // Orders take the place of the text, and both have room for two lines, so that the buttons below stay where they are.
