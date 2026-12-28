@@ -126,6 +126,12 @@ public partial class Guide : Control
     IEnumerable<Way> Ways() => step?.Ways() ?? [];
     Way? Current()
     {
+        // A window that lies over the thing in question goes first, whichever way it was opened.
+        var next = Wanted(); return g.Window != null && next != null && (next.Province >= 0 || next.Where?.Invoke() is { } t && OnScreen(t)) ? Leave() : next;
+        static bool OnScreen(Node n) { for (Node? x = n; x != null; x = x.GetParent()) if (x is GamePanel) return true; return false; }
+    }
+    Way? Wanted()
+    {
         if (City(g) != null && !step!.Bright) return new("Go back up to the globe. Escape does it too.", () => Press($"{Lore.Of(World.Mars).Name}\nBack"));
         // An order that cannot be given this turn waits for the next one.
         if (step!.Plan?.Invoke() is { } o && !step.EndsTurn && g.Window == null && g.Why(o) is { } no) { if (V.Turn > L.Since + 1) { Next(); return null; } return new($"{no} Press End turn, and we go on in the next one.", () => EndButton); }
@@ -185,7 +191,12 @@ public partial class Guide : Control
 
     const float Pin = 46;
     Vector2? Spot() => way is { Province: >= 0 } p && g.Window == null ? g.Map.Where(p.Province) : null;
+    /// <summary>What to point at. While a card of the interface lies over it there is nothing to see, and so nothing to frame.</summary>
     Rect2? Aimed()
+    {
+        var at = Found(); return at is { } a && g.GetChildren().OfType<Popover>().Any(p => p.Visible && p.GetGlobalRect().HasPoint(a.GetCenter()) && !(IsInstanceValid(target) && p.IsAncestorOf(target))) ? null : at;
+    }
+    Rect2? Found()
     {
         // A province is framed with its name, which stands under the emblem.
         if (way is { Province: >= 0 } p) { float half = Math.Max(Pin, Lore.Regions[p.Province].Name.Length * 6.6f + 14); return Spot() is { } m ? new Rect2(m - new Vector2(half, Pin - 14), new(2 * half, 2 * Pin + 8)) : null; }

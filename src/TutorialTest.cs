@@ -62,6 +62,7 @@ public partial class TutorialTest : Node
             if (s.Id == "credits") { Send(new InputEventMouseMotion(), p); GetViewport().WarpMouse(p); await ToSignal(GetTree().CreateTimer(2), SceneTreeTimer.SignalName.Timeout); var off = G.Map.Clear.GetCenter(); Send(new InputEventMouseMotion(), off); GetViewport().WarpMouse(off); await Frames(12); return; }
             await Click(p);
         }
+        else if (G.GetChildren().OfType<Popover>().Any(o => o.Visible)) await Key(Godot.Key.Escape);
         else await ToSignal(GetTree().CreateTimer(.15), SceneTreeTimer.SignalName.Timeout);
     }
     void Send(InputEventMouse e, Vector2 at) { var p = GetViewport().GetScreenTransform() * at; e.Position = e.GlobalPosition = p; Input.ParseInputEvent(e); }
