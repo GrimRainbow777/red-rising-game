@@ -10,7 +10,7 @@ public sealed class CircleWindow : GameWindow
 {
     public override string Title => "Inner circle";
     public override string Icon => "circle";
-    public override Vector2 Size => new(1260, 780);
+    public override Vector2 Size => new(1260, 800);
     PlayerView V => Game.V;
 
     public override void Build(Container body)
@@ -79,7 +79,7 @@ public sealed class CircleWindow : GameWindow
     (string Icon, string Text, Color Tone) Outlook(Person p, double drift)
     {
         if (Odds.MayBetray(p)) return ("fear", "May betray you on any turn. " + p.Office switch { Office.Praetor => "Half of your largest garrison would go along.", Office.Spymaster => "Half of your influence and every secret would go along.", _ => "It would cost you standing and the trust of your Golds." }, Ui.Bad);
-        if (p.Loyalty < Odds.Breaking) return ("fear", "Only devotion still keeps them here, and it ends at 0.", Ui.Bad);
+        if (p.Loyalty < Odds.Breaking) return ("fear", "Only devotion keeps them here. It ends at 0.", Ui.Bad);
         if (drift >= 0) return ("check", p.Office == p.Wants ? "Safe, and growing on its own." : "Safe. It does not wear away on its own.", Ui.Good);
         if (p.Trait == Trait.Patient) return ("check", "Wears away, but patience stops the fall near 55.", Ui.Good);
         int turns = (int)Math.Ceiling((p.Loyalty - Odds.Breaking) / -drift); if (turns > V.Turns - V.Turn) return ("check", "Wears away, but will last until the match ends.", Ui.Good);

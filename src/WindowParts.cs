@@ -22,7 +22,7 @@ public static class WindowParts
     public static Control OrderButton(this GameScreen g, string icon, string title, Order o, string tip)
     {
         var price = Balance.PriceOf(g.V.Me, o); bool planned = g.Orders.Contains(o);
-        var b = planned ? Kit.Button(title, () => g.Cancel(o), tip: title + "\nThis happens when you end the turn. Click to take the order back.", icon: "undo") : Kit.Button(title, () => g.Give(o), g.Why(o), title + "\n" + tip + "\nCost: " + Kit.CostText(price), icon: icon);
+        var b = planned ? Kit.Button(title + " planned", () => g.Cancel(o), tip: title + "\nThis happens when you end the turn. Click to take the order back.", icon: "undo") : Kit.Button(title, () => g.Give(o), g.Why(o), title + "\n" + tip + "\nCost: " + Kit.CostText(price), icon: icon);
         b.Alignment = HorizontalAlignment.Left; if (planned) Light(b, 14); else b.Add(Kit.Pad(0, 0, 12, 0).Quiet()).Fill().Add(Kit.Cost(price, g)).SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd; return b;
     }
     static void Light(Button b, int pad)

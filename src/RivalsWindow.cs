@@ -28,7 +28,7 @@ public sealed class RivalsWindow : GameWindow
 
     void Compare(Container c)
     {
-        var all = V.Rivals.Where(r => r.Alive).Select(r => (r.Id, r.Standing, r.Regions)).ToList(); if (V.Me.Alive) all.Add((V.Me.Id, V.Me.Standing, V.Mine.Count()));
+        var all = V.Rivals.Where(r => r.Alive).Select(r => (r.Id, r.Standing, r.Regions)).ToList(); if (V.Me.Alive) all.Add((V.Me.Id, V.Me.Standing, V.Mine.Count())); if (all.Count == 0) return;
         var row = c.Add(Kit.Row(40)); double most = Math.Max(V.ClaimRegions, all.Max(h => h.Regions));
         Ranking("Standing", "standing", $"Standing\nHow the Society sees a House. A claim to the Sovereign's seat takes {Balance.ClaimStanding:0}.", all.OrderByDescending(h => h.Standing).Select(h => (h.Id, h.Standing)), 100, Balance.ClaimStanding);
         Ranking("Provinces", "map", $"Provinces\nA claim to the Sovereign's seat takes {V.ClaimRegions} of the {V.Regions.Count} on this map.", all.OrderByDescending(h => h.Regions).ThenByDescending(h => h.Standing).Select(h => (h.Id, (double)h.Regions)), most, V.ClaimRegions);
@@ -51,13 +51,13 @@ public sealed class RivalsWindow : GameWindow
         var info = Lore.Of(r.Id); var tint = Ui.Of(r.Id); parent.Add(Sheet(out var c, 18, tint, gap: 14));
         if (r.Claiming) Claim(c, r);
         var head = c.Add(Kit.Row(14)); head.Add(Kit.Badge(r.Id, 54)); var name = head.Add(Kit.Col(-3)).Mid(); name.Add(Kit.Label("House " + info.Name, 24, tint, Ui.Title)); name.Add(Kit.Label(info.Words, 15, Ui.Dim));
-        head.Add(Kit.Spring()); if (r.HasCause && r.Relation != Relation.War) head.Add(Chip("claim", "You have cause for war", Ui.Warn, "Just cause\nThey have wronged you in public. Declaring war on them costs no influence, no standing and no Gold loyalty."));
+        head.Add(Kit.Spring()); if (r.HasCause && r.Relation != Relation.War) head.Add(Chip("claim", "You have cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
         head.Add(Bond(r)); head.Add(new Control().Quiet().Min(8)); head.Add(Kit.Stat("standing", $"{r.Standing:0}", "standing", "How the Society sees this House")); head.Add(Kit.Stat("map", $"{r.Regions}", r.Regions == 1 ? "province" : "provinces", ""));
 
         var parts = c.Add(Kit.Row(24)); Nature(parts.Add(Kit.Col(8)).Min(250), r);
         var circle = parts.Add(Kit.Col(8)).Grow(); var people = circle.Add(Kit.Row(16)); foreach (var p in r.Circle.OrderBy(p => p.Office)) Someone(people.Add(Kit.Col(8)).Grow(), r, p);
-        circle.Add(Line("cunning", $"{Percent(Odds.Caught(V.Me, r))} of your bribes to this House would be caught.", size: 14, tip: "Bribes\nThe Cunning of both Spymasters decides how well a bribe works and how often it is found out."));
-        var acts = parts.Add(Kit.Col(6)).Min(330); War(acts, r); Duel(acts, r);
+        double caught = Odds.Caught(V.Me, r); circle.Add(Line("cunning", $"{Percent(caught)} of your bribes to this House would be caught.", caught > .5 ? Ui.Warn : Ui.Dim, size: 14, tip: "Bribes\nThe Cunning of both Spymasters decides how well a bribe works and how often it is found out."));
+        var acts = parts.Add(Kit.Col(6)).Min(330); War(acts, r); Duel(acts, r); Gains(c, r);
     }
     void Claim(Container c, RivalView r)
     {
@@ -72,21 +72,26 @@ public sealed class RivalsWindow : GameWindow
         _ => Chip("parley", "Uneasy peace", Ui.Dim, "Peace\nNeither side can attack until one of them declares war."),
     };
 
-    /// <summary>What sets this House apart: its strength, its weakness, whole worlds and reforms.</summary>
-    void Nature(Container c, RivalView r)
+    static void Nature(Container c, RivalView r)
     {
-        // The lore speaks to whoever plays the House.
-        static string Theirs(string s) => s.Replace("Your ", "Their ").Replace("your ", "their ").Replace("trust you", "trust them").Replace("You ", "They ");
         c.Add(Line("check", Theirs(Lore.Of(r.Id).Strength), Ui.Good)); c.Add(Line("fear", Theirs(Lore.Of(r.Id).Problem), Ui.Bad));
-        foreach (var w in r.Worlds) c.Add(Line("world", $"Rules all of {Lore.Of(w).Name}", Ui.Warn, Ui.Text, tip: Lore.Of(w).Bonus + "\n" + Theirs(Lore.Of(w).BonusText)));
-        if (r.Reforms.Count == 0) return; var row = c.Add(Line("reform", string.Join(", ", r.Reforms.Select(k => Lore.Reform(k).Name)), Ui.Dim, Ui.Dim, tip: "Reforms in force\n" + string.Join("\n", r.Reforms.Select(k => Lore.Reform(k).Name + ": " + Lore.Reform(k).Text))));
     }
+    /// <summary>Whole worlds it rules and reforms it has made, as tags along the foot of its card.</summary>
+    static void Gains(Container c, RivalView r)
+    {
+        if (r.Worlds.Count + r.Reforms.Count == 0) return; var row = c.Add(Kit.Flow(8));
+        foreach (var w in r.Worlds) row.Add(Chip("world", $"Rules all of {Lore.Of(w).Name}", Ui.Warn, Lore.Of(w).Bonus + "\n" + Theirs(Lore.Of(w).BonusText), 14));
+        foreach (var k in r.Reforms) row.Add(Chip("reform", Lore.Reform(k).Name, Ui.Dim, Lore.Reform(k).Name + "\n" + Lore.Reform(k).Text, 14));
+    }
+    // The lore speaks to whoever plays the House.
+    static string Theirs(string s) => s.Replace("Your ", "Their ").Replace("your ", "their ").Replace("trust you", "trust them").Replace("You ", "They ");
 
     void Someone(Container c, RivalView r, Person p)
     {
-        var top = c.Add(new RichBox()).Tip($"{p.Name}\n{p.Office}. {Lore.OfficeText(p.Office)}\nCommand {p.Command}, Cunning {p.Cunning}, Blade {p.Blade}.\n{p.Trait}. {Lore.TraitText(p.Trait)}" + (p.Wants == p.Office ? "" : $"\nWants to be {p.Wants}, so their loyalty wears away on its own.")).Add(Kit.Row(10)).Quiet();
+        bool restless = p.Wants != p.Office && r.Id != HouseId.Telemanus;   // in House Telemanus loyalty does not wear away
+        var top = c.Add(new RichBox()).Tip($"{p.Name}\n{p.Office}. {Lore.OfficeText(p.Office)}\nCommand {p.Command}, Cunning {p.Cunning}, Blade {p.Blade}.\n{p.Trait}. {Lore.TraitText(p.Trait)}" + (p.Wants == p.Office ? "" : $"\nWants to be {p.Wants}." + (restless ? " That wears on their loyalty." : ""))).Add(Kit.Row(10)).Quiet();
         top.Add(Portrait.Of(p, r.Id, 74)); var t = top.Add(Kit.Col(1)).Quiet().Grow().Mid(); t.Add(Kit.Label(FirstName(p), 18, Ui.Text, Ui.Semi)).Quiet();
-        var office = t.Add(Kit.Row(5)).Quiet(); office.Add(Kit.Icon(IconOf(p.Office), 14)); office.Add(Kit.Label(p.Office.ToString(), 15, Ui.Dim)).Quiet(); t.Add(Kit.Label(p.Trait + (p.Wants == p.Office ? "" : ", restless"), 14, p.Wants == p.Office ? Ui.Dim : Ui.Warn)).Quiet();
+        var office = t.Add(Kit.Row(5)).Quiet(); office.Add(Kit.Icon(IconOf(p.Office), 14)); office.Add(Kit.Label(p.Office.ToString(), 15, Ui.Dim)).Quiet(); t.Add(Kit.Label(p.Trait + (restless ? ", restless" : ""), 14, restless ? Ui.Warn : Ui.Dim)).Quiet();
         var skills = t.Add(Kit.Row(4)).Quiet(); foreach (var (_, icon, needs, of) in Skills) { bool key = needs == p.Office; skills.Add(Kit.Icon(icon, 15, key ? Ui.Text : Ui.Dim)); skills.Add(Kit.Label($"{of(p)}", 16, key ? Ui.Text : Ui.Dim, Ui.CondSemi)).Quiet().Min(16); }
         double hit = Odds.Bribe(V.Me, r, p);
         c.Add(Game.OrderButton("bribe", "Bribe", new Order(OrderKind.Suborn) { House = r.Seat, Person = p.Id }, $"Takes about {hit:0} loyalty to their House from {FirstName(p)}. Below {Odds.Breaking} they may betray it.\nIf you are caught, you lose {Odds.Shame(V.Me.Id, 6):0.#} standing and give House {Lore.Of(r.Id).Name} a just cause for war."));
@@ -104,7 +109,7 @@ public sealed class RivalsWindow : GameWindow
         var mine = V.Me.Holder(Office.Heir); var theirs = r.Circle.FirstOrDefault(p => p.Office == Office.Heir); if (mine == null || theirs == null) return;
         double win = Odds.Duel(V.Me.Id, mine, r.Id, theirs);
         c.Add(Game.Order("duel", "Challenge to a duel", $"{Percent(win)} to win: standing +9 or -{Odds.Shame(V.Me.Id, 8):0}", new Order(OrderKind.Duel) { House = r.Seat },
-            $"{mine.Name}, Blade {mine.Blade}, against {theirs.Name}, Blade {theirs.Blade}. They answer next turn.\nThe winner gains 9 standing, 8 influence and 4 Gold loyalty.\nThe loser drops 8 standing, everyone fears them less, and in 1 of 3 duels the champion dies.\nIf they refuse, they lose {Odds.Refusal(r.Id):0} standing and you gain 3 and a just cause for war."));
+            $"{mine.Name}, Blade {mine.Blade}, against {theirs.Name}, Blade {theirs.Blade}. They answer next turn.\nThe winner gains 9 standing, 8 influence and 4 Gold loyalty.\nThe loser is shamed and less feared, and 1 time in 3 the champion dies.\nRefusing costs them {Odds.Refusal(r.Id):0} standing and gives you just cause for war."));
         c.Add(Line("blade", $"{FirstName(mine)}, Blade {mine.Blade}, against {FirstName(theirs)}, Blade {theirs.Blade}", size: 14));
     }
 }

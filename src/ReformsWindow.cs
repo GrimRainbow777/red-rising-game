@@ -45,7 +45,7 @@ public sealed class ReformsWindow : GameWindow
     void Ruler(Container c)
     {
         var row = c.Add(Kit.Row(32)); var words = row.Add(Kit.Col(2)).Grow().Mid(); words.Add(Kit.Label(Reputation(), 21, Ui.Text, Ui.Medium, wrap: true));
-        words.Add(Kit.Label($"{V.Me.Reforms.Count} of {Lore.Reforms.Length} reforms in force. Each one is permanent, and you can proclaim one each turn.", 15, Ui.Dim, wrap: true));
+        words.Add(Kit.Label(V.Me.Reforms.Count == Lore.Reforms.Length ? $"All {Lore.Reforms.Length} reforms are in force." : $"{V.Me.Reforms.Count} of {Lore.Reforms.Length} reforms in force. Each one is permanent, and you can proclaim one each turn.", 15, Ui.Dim, wrap: true));
         var colors = row.Add(Kit.Row(18)).Mid();
         foreach (var k in Enum.GetValues<Caste>())
         {

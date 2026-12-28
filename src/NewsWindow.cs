@@ -14,32 +14,30 @@ public sealed class NewsWindow : GameWindow
     public override Vector2 Size => new(1040, Math.Clamp(180 + 34 * Game.V.Me.News.Count + 24 * Game.V.Me.News.GroupBy(n => n.Turn).Count(), 340, 800));
 
     enum Topic { All, War, Politics, Rising }
-    Topic topic; int shown = 40;
-    Container list = null!;
+    Topic topic; int shown;
+    List<IGrouping<int, News>> turns = []; Container list = null!;
 
     static bool About(News n, Topic t) => t switch { Topic.All => true, Topic.War => n.Kind == NewsKind.War, Topic.Politics => n.Kind == NewsKind.Politics, _ => n.Kind == NewsKind.Rising };
 
     public override void Build(Container body)
     {
-        var col = body.Add(Kit.Col(18)); var all = Game.V.Me.News; string Tab(string name, Topic t) => $"{name}  {all.Count(n => About(n, t))}";
-        col.Add(Kit.Choice([(Topic.All, Tab("All", Topic.All), ""), (Topic.War, Tab("War", Topic.War), ""), (Topic.Politics, Tab("Politics", Topic.Politics), ""), (Topic.Rising, Tab("The Rising", Topic.Rising), "")], topic, t => { topic = t; shown = 40; Game.Refresh(); }));
-        list = col.Add(Kit.Col(20)).Grow(true, true); Fill();
+        var col = body.Add(Kit.Col(18)); var all = Game.V.Me.News; (Topic, string, string) Tab(Topic t, string name) => (t, $"{name}  {all.Count(n => About(n, t))}", "");
+        col.Add(Kit.Choice([Tab(Topic.All, "All"), Tab(Topic.War, "War"), Tab(Topic.Politics, "Politics"), Tab(Topic.Rising, "The Rising")], topic, t => { topic = t; shown = 0; body.Clear(); Build(body); }));
+        list = col.Add(Kit.Col(20)).Grow(true, true);
+        // News reaches the player at the start of the next turn, so the last turn is the new one. What a turn begins with, such as the end of a truce, belongs to it as well.
+        turns = all.Where(n => About(n, topic)).GroupBy(n => Math.Max(1, Math.Min(n.Turn, Game.V.Turn - 1))).OrderByDescending(g => g.Key).ToList();
+        if (turns.Count == 0) list.Add(Kit.Label(topic switch { Topic.War => "No blood has been spilled so far.", Topic.Rising => "Nobody has spoken of the Rising yet.", _ => "Nothing has happened yet." }, 16, Ui.Dim)).HorizontalAlignment = HorizontalAlignment.Center;
+        int before = shown; shown = 0; do More(); while (shown < before);
     }
-
-    /// <summary>Adds turns until enough rows are there. A long history is not built before the player asks for it.</summary>
-    void Fill()
+    /// <summary>Adds the next few turns to the list. A long history is not built before the player asks for it.</summary>
+    void More()
     {
-        list.Clear(); int now = Game.V.Turn, rows = 0; var turns = Game.V.Me.News.Where(n => About(n, topic)).GroupBy(n => Math.Min(n.Turn, now - 1)).OrderByDescending(g => g.Key).ToList();
-        if (turns.Count == 0) { var l = list.Add(Kit.Label(topic switch { Topic.War => "No battles so far. It will not last.", Topic.Rising => "Nobody has spoken of the Rising yet.", _ => "Nothing has happened yet." }, 16, Ui.Dim)); l.HorizontalAlignment = HorizontalAlignment.Center; return; }
-        foreach (var g in turns)
-        {
-            if (rows >= shown) { list.Add(Kit.Button("Show earlier turns", () => { shown += 80; Fill(); }, look: Look.Ghost)).SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; return; }
-            Turn(g.Key, g.Key == now - 1, g); rows += g.Count();
-        }
+        for (int rows = 0; shown < turns.Count && rows < 50; shown++) { Turn(turns[shown].Key, turns[shown]); rows += turns[shown].Count(); }
+        if (shown == turns.Count) return; Button more = null!; more = list.Add(Kit.Button("Show earlier turns", () => { more.QueueFree(); list.RemoveChild(more); More(); }, look: Look.Ghost)); more.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
     }
-    void Turn(int turn, bool fresh, IEnumerable<News> news)
+    void Turn(int turn, IEnumerable<News> news)
     {
-        var row = list.Add(Kit.Row(16)); var side = row.Add(Kit.Col(-4)).Min(64); var a = side.Add(Kit.Label(fresh ? "New" : "Turn", 15, fresh ? Ui.Accent : Ui.Dim, Ui.Cond)); a.HorizontalAlignment = HorizontalAlignment.Right; var b = side.Add(Kit.Label($"{Math.Max(1, turn)}", 28, fresh ? Ui.Accent : Ui.Dim, Ui.CondBold)); b.HorizontalAlignment = HorizontalAlignment.Right;
+        bool fresh = turn >= Game.V.Turn - 1; var row = list.Add(Kit.Row(16)); var side = row.Add(Kit.Col(-4)).Min(64); var a = side.Add(Kit.Label(fresh ? "New" : "Turn", 15, fresh ? Ui.Accent : Ui.Dim, Ui.Cond)); a.HorizontalAlignment = HorizontalAlignment.Right; var b = side.Add(Kit.Label($"{turn}", 28, fresh ? Ui.Accent : Ui.Dim, Ui.CondBold)); b.HorizontalAlignment = HorizontalAlignment.Right;
         row.Add(new ColorRect { Color = fresh ? Ui.Accent : Ui.Line, CustomMinimumSize = new(2, 0) }).Quiet(); var rows = row.Add(Kit.Col(2)).Grow(); foreach (var n in news) Item(rows, n, fresh);
     }
     void Item(Container c, News n, bool fresh)
