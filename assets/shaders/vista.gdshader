@@ -35,7 +35,7 @@ void fragment() {
 	vec2 toward = normalize(sun.xy + vec2(0.0001));
 	float side = smoothstep(-0.9, 0.8, dot(p / max(r, 0.001), toward));
 
-	vec3 sky = texture(stars, vec2(0.15, 0.32) + (px - size * 0.5) / vec2(5200.0, 2600.0)).rgb; sky = sky * sky * 0.42 + sky * 0.022 + points(px / 13.0, unit / 13.0) + points(px / 31.0 + 7.0, unit / 31.0) * 1.6;
+	vec3 sky = texture(stars, vec2(0.15, 0.32) + (px - size * 0.5) / vec2(5200.0, 2600.0)).rgb; sky = sky * sky * 0.17 + sky * 0.020 + points(px / 13.0, unit / 13.0) + points(px / 31.0 + 7.0, unit / 31.0) * 1.6;
 	float h = max(r - 1.0, 0.0) * mix(1.0, radius / 420.0, 0.6);
 	vec3 glow = air * (exp(-h * 60.0) * 0.62 + exp(-h * 22.0) * 0.20 + exp(-h * 7.0) * 0.03) * (0.06 + 0.94 * side) * haze;
 	if (dawn > 0.0) {
