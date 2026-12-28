@@ -14,7 +14,7 @@ public partial class MapStage
     Spring zoom, panX, panY; bool panning; Vector2? pin;          // the lens: logarithm of the zoom, a shift in pixels, and the canvas point that stays in place while zooming
     Spring swing, tilt;                                           // the Solar System, turned around the Sun and up or down
     Spring unroll; float Unrolled => (float)unroll.X;             // from 0, a globe, to 1, a flat map
-    Shot now, before; float lastDt; Flight? trip; float haste = 1; World? left;
+    Shot now, before; float lastDt; Flight? trip; Spring haste = new() { X = 1, To = 1 }; World? left;   // haste: the wheel drives a flight on
     int diving = -1, shroud = -1; Action? landed;                 // the province whose city the camera is going to, and the one whose clouds are on the screen
     Lens lens; Vector3 ball; float ballSize = 1; Transform3D here = Transform3D.Identity, parked = Transform3D.Identity;   // the world on the screen as the camera sees it; the camera now; and the camera at rest before this world
     Basis skyBase = Basis.FromEuler(new(.25f, .7f, 0)), skyDrift = Basis.Identity;
@@ -71,7 +71,7 @@ public partial class MapStage
         if (instant || !IsInsideTree() || !placed) Snap(); else Launch();
         WorldChanged?.Invoke();
     }
-    void Launch(Flight.Pace pace = Flight.Pace.Glide, float least = .8f, float most = 1.6f) { trip = placed ? new Flight(now, before, lastDt, Goal, pace, Playing ? least * .8f : least, Playing ? .95f : most) : null; haste = 1; }
+    void Launch(Flight.Pace pace = Flight.Pace.Glide, float least = .8f, float most = 1.6f) { trip = placed ? new Flight(now, before, lastDt, Goal, pace, Playing ? least * .8f : least, Playing ? .95f : most) : null; haste.Set(1); }
     /// <summary>Puts everything where it belongs at once.</summary>
     void Snap()
     {
@@ -121,7 +121,7 @@ public partial class MapStage
         solar.Advance(dt, trip == null); solar.Fit(solar.View(GetViewportRect().Size, room, (float)swing.X, (float)tilt.X)); if (!placed) { placed = true; now = before = Goal; }
         Listen(dt); TurnGlobe(dt); Zoom(dt);
 
-        var goal = Goal; before = now; lastDt = dt; if (trip == null) now = goal; else { haste = Mathf.Lerp(1, haste, MathF.Exp(-1.5f * dt)); trip.Step(dt * haste); now = trip.Show(goal); if (trip.T >= 1) trip = null; }
+        var goal = Goal; before = now; lastDt = dt; if (trip == null) now = goal; else { haste.To = 1 + (haste.To - 1) * Math.Exp(-1.5 * dt); haste.Step(10, dt); trip.Step(dt * (float)haste.X); now = trip.Show(goal); if (trip.T >= 1) trip = null; }
         lens = now.Lens(GetViewportRect().Size); here = new(new Basis(now.Turn), now.Camera); cam.Transform = here; Sight(); if (act != null) lens.Centre += Shaken;
         lens.Apply(cam, Math.Min(.02f, now.High * .2f)); Stages(dt); Clouds(dt);
 

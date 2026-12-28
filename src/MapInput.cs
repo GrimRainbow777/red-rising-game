@@ -58,7 +58,7 @@ public partial class MapStage
         if (trip != null || diving >= 0)
         {
             // On the way: along with the flight it gets faster, against it the camera turns back.
-            bool inward = diving >= 0 || Current != null; if (inward == way > 0) { haste = Math.Min(haste + .22f * by, 1.9f); return; }
+            bool inward = diving >= 0 || Current != null; if (inward == way > 0) { haste.To = Math.Min(haste.To + .25 * by, 2); return; }
             if (spent && over * way > 0) return; over = way; spent = true;
             if (diving >= 0 || way < 0) Up(); else if ((WorldNear(mouse, 200) ?? left) is { } back) Go(back); return;
         }

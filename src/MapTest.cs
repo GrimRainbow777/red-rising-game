@@ -34,11 +34,11 @@ public partial class MapStage
 
     System.IO.StreamWriter? track;
     /// <summary>Writes where the camera is in every frame, to prove that nothing jumps. An empty name ends the file.</summary>
-    public void Track4Test(string file) { track?.Dispose(); track = file == "" ? null : new(file); track?.WriteLine("clock dt x y z fx fy fz ux uy uz rise zoom cx cy lon lat unroll trip ink hold cover light wx wy wr mx my mr"); }
+    public void Track4Test(string file) { track?.Dispose(); track = file == "" ? null : new(file); track?.WriteLine("clock dt x y z fx fy fz ux uy uz rise zoom cx cy lon lat unroll trip ink hold cover light wx wy wr mx my mr who dragging"); }
     void Note4Test(float dt)
     {
         if (track == null) return; var b = here.Basis; var c = Current is { } w ? solar.Of(w) : solar.Planets[4]; var m = solar.Of(World.Mars);
-        double[] all = [clock, dt, here.Origin.X, here.Origin.Y, here.Origin.Z, -b.Z.X, -b.Z.Y, -b.Z.Z, b.Y.X, b.Y.Y, b.Y.Z, now.Rise, now.Zoom, now.Centre.X, now.Centre.Y, lon.X, lat.X, unroll.X, trip?.T ?? -1, ink, hold, cover.Amount, light, c.Screen.X, c.Screen.Y, c.Px, m.Screen.X, m.Screen.Y, m.Px]; track.WriteLine(string.Join(' ', all.Select(x => x.ToString("G9", System.Globalization.CultureInfo.InvariantCulture))));
+        double[] all = [clock, dt, here.Origin.X, here.Origin.Y, here.Origin.Z, -b.Z.X, -b.Z.Y, -b.Z.Z, b.Y.X, b.Y.Y, b.Y.Z, now.Rise, now.Zoom, now.Centre.X, now.Centre.Y, lon.X, lat.X, unroll.X, trip?.T ?? -1, ink, hold, cover.Amount, light, c.Screen.X, c.Screen.Y, c.Px, m.Screen.X, m.Screen.Y, m.Px, Current is { } on ? (int)on : -1, dragging ? 1 : 0]; track.WriteLine(string.Join(' ', all.Select(x => x.ToString("G9", System.Globalization.CultureInfo.InvariantCulture))));
     }
     /// <summary>The ground under a canvas point, in degrees.</summary>
     public string Under4Test(Vector2 at) => PointAt(at, out var a, out var b) ? $"{a * 180 / Math.PI:0.000} {b * 180 / Math.PI:0.000}" : "sky";
