@@ -48,7 +48,7 @@ public sealed class PlayerView
         {
             bool watched = h.Watched[r.Id] >= s.Turn;
             bool sees = s.Over || mine(r.Id) || watched || r.Owner == Region.Minor || s.Links(r.Id).Any(mine);
-            bool feels = s.Over || watched || r.Owner == Region.Rebels || (s.RisingPublic && mine(r.Id) && r.Rising >= 50);
+            bool feels = s.Over || watched || r.Owner == Region.Rebels || (s.RisingPublic && mine(r.Id) && r.Rising >= Balance.NoticedFrom);
             return new RegionView(r.Id, r.Owner, sees ? r.Troops : null, r.Forts, r.Mines, r.Markets, feels ? r.Rising : null, r.Favor[seat]);
         }).ToList();
         var rivals = s.Houses.Where(o => o.Seat != seat).Select(o => new RivalView(o.Seat, o.Id, o.Alive, o.Human, o.Standing,

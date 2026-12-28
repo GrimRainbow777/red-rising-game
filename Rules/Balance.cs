@@ -21,9 +21,14 @@ public static class Balance
         return (int)Math.Round(Provinces(c) * (c.Seats.Count switch { <= 2 => .54, 3 => .43, 4 => .36, 5 => .31, _ => .28 }) * Math.Clamp(Math.Pow(c.Turns / usual, .45), .7, 1.3));
     }
     public static int ClaimHold(MatchConfig c) => Math.Clamp((int)Math.Round(c.Turns / 10.0), 3, 12);
+    /// <summary>Turns of a truce, in a match of this length.</summary>
+    public static int TruceTurns(int turns) => Math.Max(4, turns / 5);
+    /// <summary>Turns that the fleet needs after an Iron Rain, and a champion after a challenge.</summary>
+    public static int RestTurns(double pace) => Math.Max(3, (int)Math.Round(5 / pace));
 
+    public const int ProvincesPerCommand = 7;
     public static int Commands(PlayerView v) => Commands(v.Me, v.IsMine(v.Throne), v.Mine.Count());
-    public static int Commands(House h, bool throne, int provinces) => 4 + (throne ? 1 : 0) + provinces / 7 - (h.Mood(Color.Copper).Obedience >= Obedience.Striking ? 1 : 0);
+    public static int Commands(House h, bool throne, int provinces) => 4 + (throne ? 1 : 0) + provinces / ProvincesPerCommand - (h.Mood(Color.Copper).Obedience >= Obedience.Striking ? 1 : 0);
 
     public static Price PriceOf(House me, Order o)
     {
@@ -65,12 +70,17 @@ public static class Balance
     /// <summary>Extra strength a House has only on its own ground.</summary>
     public static double HomeGround(HouseId h) => h == HouseId.Raa ? 1.2 : 1;
 
-    public const double RainBonus = 1.25;
+    /// <summary>The Iron Rain multiplies the strength of the legions that fall. Each fort adds a share to the strength of the defenders.</summary>
+    public const double RainBonus = 1.25, FortBonus = .2;
     /// <summary>A House down to its last provinces fights for its life.</summary>
     public static double LastStand(int provinces) => provinces <= 1 ? 1.7 : provinces == 2 ? 1.4 : provinces == 3 ? 1.15 : 1;
     /// <summary>Provinces beyond this many are hard to govern, and rebels do well in them.</summary>
     public static int EasyRule(MatchConfig c) => Math.Max(4, Provinces(c) / (c.Seats.Count + 1));
-    public static double DefensePower(int troops, int forts, double quality) => (troops + 1.5) * (1 + .2 * forts) * quality;
+    public static double DefensePower(int troops, int forts, double quality) => (troops + 1.5) * (1 + FortBonus * forts) * quality;
+    /// <summary>Legions left after a battle that the attacker won. A narrow victory costs up to 60% of them.</summary>
+    public static int Survivors(int sent, double attack, double defense) => Math.Max(1, (int)Math.Round(sent * (1 - .6 * defense / attack)));
+    /// <summary>Legions that come back from a failed attack.</summary>
+    public static int Returning(int sent) => (int)(sent * .35);
 
     /// <summary>Chance that an attack of this power beats that defense, given both sides roll 85% to 115%.</summary>
     public static double WinChance(double attack, double defense)
@@ -93,6 +103,10 @@ public static class Balance
         return WinChance((Weight(o) + (queued ?? []).Where(q => (q.Kind is OrderKind.March or OrderKind.IronRain) && q.Region == o.Region).Sum(Weight)) * TroopQuality(v.Me), DefensePower(troops, t.Forts, stand));
     }
 
+    /// <summary>Helium-3 that a mine adds and credits that a market adds, before bonuses. This many legions in each province serve without pay.</summary>
+    public const double MineYield = 1.5, MarketYield = 2; public const int FreeLegions = 3;
+    /// <summary>What the quota does to the helium-3 that the Reds dig.</summary>
+    public static double QuotaYield(Quota q) => q switch { Quota.Merciful => .7, Quota.Brutal => 1.4, _ => 1 };
     public static Income IncomeOf(House h, IEnumerable<(int Id, int Mines, int Markets, int Troops)> regions, double pace)
     {
         double cr = 9, he = 2, inf = 3 + (h.Id == HouseId.Lune ? 2 : 0) + (h.Has("census") ? 2 : 0) + h.Circle.Count(p => p.Trait == Trait.Beloved) + (h.Worlds.Contains(World.Luna) ? 5 : 0);
@@ -101,22 +115,25 @@ public static class Balance
         foreach (var r in regions)
         {
             var info = Lore.Regions[r.Id]; count++;
-            cr += info.Credits + 2 * r.Markets; he += info.Helium + 1.5 * r.Mines; inf += info.Influence; troops += r.Troops;
+            cr += info.Credits + MarketYield * r.Markets; he += info.Helium + MineYield * r.Mines; inf += info.Influence; troops += r.Troops;
         }
         cr *= h.Mood(Color.Silver).Output * (h.Id == HouseId.Julii ? 1.25 : 1) * (h.Has("charter") ? 1.15 : 1);
         he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.15 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
-            * (h.Quota switch { Quota.Merciful => .7, Quota.Brutal => 1.4, _ => 1 });
+            * QuotaYield(h.Quota);
         inf = inf * (.4 + .6 * h.Mood(Color.Copper).Output) + h.Standing / 25;
-        return new(cr * pace, he * pace, inf * pace, (Math.Max(0, troops - 3 * count) * .8 + GoverningCost(count)) * pace);
+        return new(cr * pace, he * pace, inf * pace, (Math.Max(0, troops - FreeLegions * count) * .8 + GoverningCost(count)) * pace);
     }
     /// <summary>Credits a turn to govern a large realm, before the pace of the match. Each province beyond the fifth costs more than the one before.</summary>
     public static double GoverningCost(int provinces) => provinces <= 5 ? 0 : .3 * (provinces - 5) * (provinces - 4);
     /// <summary>Standing drifts toward this value. People look up to whoever sits on the throne, or rules a whole world.</summary>
     public static double NaturalStanding(House h, bool throne) => 40 + (throne ? 12 : 0) + 4 * h.Worlds.Count;
+    public static double StandingDrift(House h, bool throne, double pace) => (NaturalStanding(h, throne) - h.Standing) * .03 * pace;
     public static Income IncomeOf(PlayerView v) => IncomeOf(v.Me, v.Mine.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), v.Pace);
 
     /// <summary>Credits paid on Luna for one unit of helium-3.</summary>
     public const double HeliumPrice = .8;
+    /// <summary>Favor at which a minor House joins, and what every rival loses there when someone else comes courting.</summary>
+    public const double CourtGoal = 100, CourtRivalry = 12;
     public static double CourtGain(House h, int region) => (30 + h.Standing / 5) * CourtEase(region);
     /// <summary>Well guarded minor Houses take longer to win over: 1 for a guard of 4 legions, about half for the Citadel.</summary>
     public static double CourtEase(int region) => 1 / (1 + .11 * Math.Max(0, Lore.Regions[region].Guard - 4));
@@ -127,6 +144,99 @@ public static class Balance
         Color.Gold => Color.Copper, Color.Silver => Color.Gold, Color.Copper => Color.Silver,
         Color.Blue => Color.Gray, Color.Gray => Color.Blue, _ => Color.Gold,
     };
+
+    // ---------------------------------------------------------------- the mood of the Colors
+
+    /// <summary>Loyalty that a favor costs with the Color that resents it. How much a favor spoils a Color for the next one.</summary>
+    public const double Resentment = 3, Spoiling = .5;
+    /// <summary>Fear that a threat brings, and the loyalty it costs.</summary>
+    public const double ThreatFear = 24, ThreatHurt = 6;
+    /// <summary>Loyalty that is forgotten each turn, or anger that cools. In between a Color stays as it is.</summary>
+    public static double LoyaltyDrift(Mood m, double pace) => (m.Loyalty > 45 ? -.6 : m.Loyalty < 25 ? .4 : 0) * pace;
+    public static double FearFade(House h, double pace) => 1.5 * pace * (h.Worlds.Contains(World.Saturn) ? .5 : 1);
+    /// <summary>What the quota does to the loyalty of the Reds each turn.</summary>
+    public static double QuotaMood(Quota q, double pace) => q switch { Quota.Merciful => 1.2, Quota.Brutal => -1.8, _ => -.4 } * pace;
+    /// <summary>Loyalty that a war costs each turn with everyone who has to fight it or pay for it.</summary>
+    public static double WarWeariness(double pace) => .45 * pace;
+    public static bool TiresOfWar(Color c) => c is not (Color.Gold or Color.Copper);
+
+    // ---------------------------------------------------------------- the Rising
+
+    /// <summary>A crackdown works from the first number on, a province can rise up from the second, and from the third its owner notices once the Rising is public.</summary>
+    public const double CrackdownFrom = 20, UprisingFrom = 65, NoticedFrom = 50;
+    public static double CrackdownPower(House h) => h.Has("quality") ? 38 : 26;
+    /// <summary>What a crackdown does with the Reds, and what it does to the Rising where there was almost none.</summary>
+    public const double CrackdownFear = 8, CrackdownHurt = 3, CrackdownBackfire = 9, BackfireHurt = 7;
+    public const double ReliefPower = 12, ReliefLoyalty = 4;
+    /// <summary>Red loyalty without which rebels do not talk at all, and the chance that they accept the terms.</summary>
+    public const double ParleyLoyalty = 55;
+    public static double ParleyChance(House h) => Math.Clamp((h.Mood(Color.Red).Loyalty - 30) / 60, 0, 1);
+    /// <summary>Loyalty won with the Reds and lost with the Golds when rebels accept terms.</summary>
+    public const double ParleyMood = 6;
+    /// <summary>What two of the reforms do at once in every province: they take away this much, or leave this share.</summary>
+    public const double LungsRelief = 8, SkyShare = .5;
+
+    // ---------------------------------------------------------------- standing
+
+    /// <summary>What a loss of standing really comes to.</summary>
+    public static double Shame(HouseId h, double loss) => loss * (h == HouseId.Lune ? 1.25 : 1);
+    /// <summary>A war without a just cause costs standing and the loyalty of the Golds, and so does taking a minor House by force.</summary>
+    public const double WarShame = 8, WarGold = 4, MinorShame = 5, MinorGold = 3;
+    /// <summary>For a province won from a rival, one lost to a rival, a failed attack, and an attack thrown back.</summary>
+    public const double VictoryFame = 5, LossShame = 5, DefeatShame = 4, DefenseFame = 4;
+    /// <summary>For a province lost to the Rising, one won back from it, a minor House won over, a claim that collapses, and an Heir who turns.</summary>
+    public const double UprisingShame = 7, ReturnFame = 4, CourtFame = 2, ClaimShame = 12, HeirShame = 14;
+
+    // ---------------------------------------------------------------- duels, bribes and the inner circle
+
+    /// <summary>What the winner of a duel gains in standing, influence and Gold loyalty, and what the loser loses in standing.</summary>
+    public const double DuelFame = 9, DuelInfluence = 8, DuelGold = 4, DuelShame = 8;
+    /// <summary>Chance that the loser of a duel dies. Luck adds up to DuelLuck to the skill of each side.</summary>
+    public const double DuelDeath = .35, DuelLuck = 7;
+    public static int DuelSkill(HouseId h, Person p) => p.Blade + (h == HouseId.Bellona ? 1 : 0);
+    /// <summary>Chance that the champion of the first House beats the champion of the second.</summary>
+    public static double DuelChance(HouseId mine, Person a, HouseId theirs, Person b)
+    {
+        double lead = DuelSkill(mine, a) - DuelSkill(theirs, b), rest = Math.Max(0, DuelLuck - Math.Abs(lead)), upset = rest * rest / (2 * DuelLuck * DuelLuck);
+        return lead >= 0 ? 1 - upset : upset;
+    }
+    /// <summary>Standing that a refused duel costs, before Shame, and what it brings the challenger.</summary>
+    public static double RefusalShame(HouseId h) => h == HouseId.Bellona ? 14 : 7;
+    public const double RefusalFame = 3;
+
+    /// <summary>The Cunning of a Spymaster, or what the House manages without one.</summary>
+    public static int Cunning(IEnumerable<Person> circle) => circle.FirstOrDefault(p => p.Office == Office.Spymaster)?.Cunning ?? 3;
+    /// <summary>Turns that informants report from the province they were sent to. From the lands around it they report 2 turns less.</summary>
+    public static int InformantTurns(House h) => 4 + Cunning(h.Circle) / 3;
+    /// <summary>Loyalty that a bribe takes, before the person's own nature counts.</summary>
+    public static double BribePower(int cunning, int guard) => Math.Max(4, 16 + 2 * (cunning - guard));
+    public static double BribeCaught(HouseId briber, int cunning, int guard, bool policed) => Math.Clamp(.3 + .05 * (guard - cunning) + (policed ? .25 : 0), .05, .9) * (briber == HouseId.Telemanus ? 2 : 1);
+    public const double BribeShame = 6;
+
+    /// <summary>Below this loyalty a person may turn on their House.</summary>
+    public const double Breaking = 25;
+    public static bool MayBetray(Person p) => p.Loyalty < Breaking && (p.Trait != Trait.Devoted || p.Loyalty <= 0);
+    public static double BetrayalChance(double pace) => .2 * pace;
+    /// <summary>Loyalty that a person gains or loses each turn because of the office they hold.</summary>
+    public static double OfficeDrift(HouseId h, Person p, double pace)
+    {
+        double drift = p.Office == p.Wants ? .5 : p.Wants == Office.Heir ? -.7 : -.35;
+        return (h == HouseId.Telemanus ? Math.Max(0, drift) : drift) * pace;
+    }
+    /// <summary>Loyalty that a patient person recovers each turn.</summary>
+    public static double Patience(Person p, double pace) => p.Trait == Trait.Patient && p.Loyalty < 55 ? pace : 0;
+    /// <summary>Loyalty won or lost by taking an office. Leaving one they wanted hurts as much as losing it, so moving people back and forth gains nothing.</summary>
+    public static double AppointMood(Person p, Office to) => to == p.Wants ? 16 : p.Office == p.Wants ? -18 : -4;
+    /// <summary>The same for whoever has to make room and gets the other office instead.</summary>
+    public static double DisplacedMood(Person old, Office lost, Office given) => given == old.Wants ? 10 : old.Wants == lost ? -18 : -7;
+    /// <summary>Loyalty won by a reward, or lost by someone who has to watch another being rewarded.</summary>
+    public static double RewardMood(Person p, bool chosen) => chosen ? 16 : p.Trait == Trait.Proud ? -4 : -1;
+
+    // ---------------------------------------------------------------- the score at the last turn
+
+    public const int ScoreProvince = 6, ScoreThrone = 12, ScoreWorld = 5, ScoreReform = 2;
+    /// <summary>Points for each point of standing, and for each point of the average loyalty of the Colors.</summary>
+    public const double ScoreStanding = .4, ScoreLoyalty = .3;
 }
 
 /// <summary>Decides whether an order is legal, using only what the player can see. The host runs the same check again.</summary>
@@ -170,7 +280,7 @@ public static class Checker
             OrderKind.Court => !regionOk || v.Regions[o.Region].Owner != Region.Minor ? "Only minor Houses can be courted." : !v.Borders(o.Region) ? "You need a province next to it."
                 : Same(OrderKind.Court) ? "Already courting this House." : null,
             OrderKind.Parley => !regionOk || v.Regions[o.Region].Owner != Region.Rebels ? "Only provinces held by the Rising can be parleyed with." : !v.Borders(o.Region) ? "You need a province next to it."
-                : me.Mood(Color.Red).Loyalty < 55 ? "The Rising will only talk if your Reds are at 55 loyalty or more." : Same(OrderKind.Parley) ? "Already talking." : null,
+                : me.Mood(Color.Red).Loyalty < Balance.ParleyLoyalty ? $"The Rising will only talk if your Reds are at {Balance.ParleyLoyalty:0} loyalty or more." : Same(OrderKind.Parley) ? "Already talking." : null,
             OrderKind.Appoint => me.Circle.Find(p => p.Id == o.Person) is not { } a ? "Unknown person." : !Enum.IsDefined(o.Office) ? "Unknown office." : a.Office == o.Office ? "Already holds this office."
                 : queued.Any(q => q.Kind == OrderKind.Appoint) ? "One appointment each turn." : null,
             OrderKind.Reward => me.Circle.All(p => p.Id != o.Person) ? "Unknown person." : queued.Any(q => q.Kind == OrderKind.Reward && q.Person == o.Person) ? "Already being rewarded." : null,
