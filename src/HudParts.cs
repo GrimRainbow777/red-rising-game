@@ -113,8 +113,8 @@ public static class Hud
         var h = Copy(v.Me); var land = v.Mine.ToDictionary(r => r.Id, r => (r.Id, r.Mines, r.Markets, Troops: r.Troops ?? 0));
         foreach (var o in orders) switch (o.Kind)
         {
-            case OrderKind.Favor: { var m = h.Mood(o.Color); m.AddLoyalty(Balance.FavorGain(m)); m.Spoiled += .5; h.Mood(Balance.Resents(o.Color)).AddLoyalty(-Resentment); break; }
-            case OrderKind.Intimidate: h.Mood(o.Color).AddFear(Threat); h.Mood(o.Color).AddLoyalty(-Hurt); break;
+            case OrderKind.Favor: { var m = h.Mood(o.Color); m.AddLoyalty(Balance.FavorGain(m)); m.Spoiled += Balance.Spoiling; h.Mood(Balance.Resents(o.Color)).AddLoyalty(-Balance.Resentment); break; }
+            case OrderKind.Intimidate: h.Mood(o.Color).AddFear(Balance.ThreatFear); h.Mood(o.Color).AddLoyalty(-Balance.ThreatHurt); break;
             case OrderKind.SetQuota: h.Quota = o.Quota; break;
             case OrderKind.Reform: h.Reforms.Add(o.Key); foreach (var (c, l) in Lore.Reform(o.Key).Effects) h.Mood(c).AddLoyalty(l); break;
             case OrderKind.Recruit: { var r = land[o.Region]; land[o.Region] = r with { Troops = r.Troops + o.Amount }; break; }
@@ -122,16 +122,14 @@ public static class Hud
         }
         return (h, [.. land.Values]);
     }
-    /// <summary>What a favor costs with the Color that resents it, and what a threat does. The engine uses the same numbers.</summary>
-    public const double Resentment = 3, Threat = 24, Hurt = 6;
 
-    /// <summary>What moves the mood of a Color at the end of every turn, as the engine does it.</summary>
+    /// <summary>What moves the mood of a Color at the end of every turn.</summary>
     public static IEnumerable<(bool Fear, double By, string Why)> Drift(PlayerView v, House h, Caste c)
     {
-        var m = h.Mood(c);
-        if (m.Loyalty > 45) yield return (false, -.6 * v.Pace, "Old favors are forgotten"); else if (m.Loyalty < 25) yield return (false, .4 * v.Pace, "Old anger cools");
-        if (c == Caste.Red) yield return (false, h.Quota switch { Quota.Merciful => 1.2, Quota.Brutal => -1.8, _ => -.4 } * v.Pace, $"{h.Quota} mine quota");
-        if (c is not (Caste.Gold or Caste.Copper) && v.Me.Relations.Contains(Relation.War)) yield return (false, -.45 * v.Pace, "War wears them down");
-        if (m.Fear > 0) yield return (true, -Math.Min(m.Fear, 1.5 * v.Pace * (h.Worlds.Contains(World.Saturn) ? .5 : 1)), "Fear fades");
+        var m = h.Mood(c); double old = Balance.LoyaltyDrift(m, v.Pace);
+        if (old != 0) yield return (false, old, old < 0 ? "Old favors are forgotten" : "Old anger cools");
+        if (c == Caste.Red) yield return (false, Balance.QuotaMood(h.Quota, v.Pace), $"{h.Quota} mine quota");
+        if (Balance.TiresOfWar(c) && v.Me.Relations.Contains(Relation.War)) yield return (false, -Balance.WarWeariness(v.Pace), "War wears them down");
+        if (m.Fear > 0) yield return (true, -Math.Min(m.Fear, Balance.FearFade(h, v.Pace)), "Fear fades");
     }
 }

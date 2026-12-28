@@ -94,22 +94,22 @@ public sealed class RivalsWindow : GameWindow
         var office = t.Add(Kit.Row(5)).Quiet(); office.Add(Kit.Icon(IconOf(p.Office), 14)); office.Add(Kit.Label(p.Office.ToString(), 15, Ui.Dim)).Quiet(); t.Add(Kit.Label(p.Trait + (restless ? ", restless" : ""), 14, restless ? Ui.Warn : Ui.Dim)).Quiet();
         var skills = t.Add(Kit.Row(4)).Quiet(); foreach (var (_, icon, needs, of) in Skills) { bool key = needs == p.Office; skills.Add(Kit.Icon(icon, 15, key ? Ui.Text : Ui.Dim)); skills.Add(Kit.Label($"{of(p)}", 16, key ? Ui.Text : Ui.Dim, Ui.CondSemi)).Quiet().Min(16); }
         double hit = Odds.Bribe(V.Me, r, p);
-        c.Add(Game.OrderButton("bribe", "Bribe", new Order(OrderKind.Suborn) { House = r.Seat, Person = p.Id }, $"Takes about {hit:0} loyalty to their House from {FirstName(p)}. Below {Odds.Breaking} they may betray it.\nIf you are caught, you lose {Odds.Shame(V.Me.Id, 6):0.#} standing and give House {Lore.Of(r.Id).Name} a just cause for war."));
+        c.Add(Game.OrderButton("bribe", "Bribe", new Order(OrderKind.Suborn) { House = r.Seat, Person = p.Id }, $"Takes about {hit:0} loyalty to their House from {FirstName(p)}. Below {Odds.Breaking} they may betray it.\nIf you are caught, you lose {Odds.Shame(V.Me.Id, Balance.BribeShame):0.#} standing and give House {Lore.Of(r.Id).Name} a just cause for war."));
     }
 
     void War(Container c, RivalView r)
     {
         var declare = new Order(OrderKind.DeclareWar) { House = r.Seat };
         if (r.Relation == Relation.War) c.Add(Game.Order("parley", "Offer truce", "Standing and Golds unharmed", new Order(OrderKind.OfferTruce) { House = r.Seat }, "They answer next turn. If they accept, neither side can attack the other for some time. If they refuse, the war goes on and nothing else is lost."));
-        else c.Add(Game.Order("war", "Declare war", r.HasCause ? "Standing and Golds unharmed" : $"Standing -{Odds.Shame(V.Me.Id, 8):0}, Golds -4", declare, r.HasCause ? "You have just cause, so nobody will blame you." : "You have no just cause. The Society will think less of you, and so will your Golds. If they declare war on you in the same turn, nobody is blamed.", Ui.Bad));
+        else c.Add(Game.Order("war", "Declare war", r.HasCause ? "Standing and Golds unharmed" : $"Standing -{Odds.Shame(V.Me.Id, Balance.WarShame):0}, Golds -{Balance.WarGold:0}", declare, r.HasCause ? "You have just cause, so nobody will blame you." : "You have no just cause. The Society will think less of you, and so will your Golds. If they declare war on you in the same turn, nobody is blamed.", Ui.Bad));
     }
 
     void Duel(Container c, RivalView r)
     {
         var mine = V.Me.Holder(Office.Heir); var theirs = r.Circle.FirstOrDefault(p => p.Office == Office.Heir); if (mine == null || theirs == null) return;
         double win = Odds.Duel(V.Me.Id, mine, r.Id, theirs);
-        c.Add(Game.Order("duel", "Challenge to a duel", $"{Percent(win)} to win: standing +9 or -{Odds.Shame(V.Me.Id, 8):0}", new Order(OrderKind.Duel) { House = r.Seat },
-            $"{mine.Name}, Blade {mine.Blade}, against {theirs.Name}, Blade {theirs.Blade}. They answer next turn.\nThe winner gains 9 standing, 8 influence and 4 Gold loyalty.\nThe loser is shamed and less feared, and 1 time in 3 the champion dies.\nRefusing costs them {Odds.Refusal(r.Id):0} standing and gives you just cause for war."));
+        c.Add(Game.Order("duel", "Challenge to a duel", $"{Percent(win)} to win: standing +{Balance.DuelFame:0} or -{Odds.Shame(V.Me.Id, Balance.DuelShame):0}", new Order(OrderKind.Duel) { House = r.Seat },
+            $"{mine.Name}, Blade {mine.Blade}, against {theirs.Name}, Blade {theirs.Blade}. They answer next turn.\nThe winner gains {Balance.DuelFame:0} standing, {Balance.DuelInfluence:0} influence and {Balance.DuelGold:0} Gold loyalty.\nThe loser is shamed and less feared, and 1 time in {1 / Balance.DuelDeath:0} the champion dies.\nRefusing costs them {Odds.Refusal(r.Id):0} standing and gives you just cause for war."));
         c.Add(Line("blade", $"{FirstName(mine)}, Blade {mine.Blade}, against {FirstName(theirs)}, Blade {theirs.Blade}", size: 14));
     }
 }

@@ -81,7 +81,7 @@ public sealed class CircleWindow : GameWindow
         if (Odds.MayBetray(p)) return ("fear", "May betray you on any turn. " + p.Office switch { Office.Praetor => "Half of your largest garrison would go along.", Office.Spymaster => "Half of your influence and every secret would go along.", _ => "It would cost you standing and the trust of your Golds." }, Ui.Bad);
         if (p.Loyalty < Odds.Breaking) return ("fear", "Only devotion keeps them here. It ends at 0.", Ui.Bad);
         if (drift >= 0) return ("check", p.Office == p.Wants ? "Safe, and growing on its own." : "Safe. It does not wear away on its own.", Ui.Good);
-        if (p.Trait == Trait.Patient) return ("check", "Wears away, but patience stops the fall near 55.", Ui.Good);
+        if (p.Trait == Trait.Patient) return ("check", $"Wears away, but patience stops the fall near {Balance.PatientBelow:0}.", Ui.Good);
         int turns = (int)Math.Ceiling((p.Loyalty - Odds.Breaking) / -drift); if (turns > V.Turns - V.Turn) return ("check", "Wears away, but will last until the match ends.", Ui.Good);
         return ("endturn", $"Falls below {Odds.Breaking} in about {Count(turns, "turn", "turns")} if nothing changes.", turns <= 10 ? Ui.Warn : Ui.Dim);
     }

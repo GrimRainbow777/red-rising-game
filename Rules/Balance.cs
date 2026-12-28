@@ -120,11 +120,15 @@ public static class Balance
         cr *= h.Mood(Color.Silver).Output * (h.Id == HouseId.Julii ? 1.25 : 1) * (h.Has("charter") ? 1.15 : 1);
         he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.15 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
             * QuotaYield(h.Quota);
-        inf = inf * (.4 + .6 * h.Mood(Color.Copper).Output) + h.Standing / 25;
+        inf = inf * (.4 + .6 * h.Mood(Color.Copper).Output) + FameInfluence(h);
         return new(cr * pace, he * pace, inf * pace, (Math.Max(0, troops - FreeLegions * count) * .8 + GoverningCost(count)) * pace);
     }
     /// <summary>Credits a turn to govern a large realm, before the pace of the match. Each province beyond the fifth costs more than the one before.</summary>
     public static double GoverningCost(int provinces) => provinces <= 5 ? 0 : .3 * (provinces - 5) * (provinces - 4);
+    /// <summary>Influence that comes with standing, before the pace of the match.</summary>
+    public static double FameInfluence(House h) => h.Standing / 25;
+    /// <summary>What computer Houses earn, compared with a human player. Difficulty changes nothing else about the rules.</summary>
+    public static double Edge(Difficulty d) => d switch { Difficulty.Gentle => .8, Difficulty.Harsh => 1.25, _ => 1 };
     /// <summary>Standing drifts toward this value. People look up to whoever sits on the throne, or rules a whole world.</summary>
     public static double NaturalStanding(House h, bool throne) => 40 + (throne ? 12 : 0) + 4 * h.Worlds.Count;
     public static double StandingDrift(House h, bool throne, double pace) => (NaturalStanding(h, throne) - h.Standing) * .03 * pace;
@@ -223,8 +227,9 @@ public static class Balance
         double drift = p.Office == p.Wants ? .5 : p.Wants == Office.Heir ? -.7 : -.35;
         return (h == HouseId.Telemanus ? Math.Max(0, drift) : drift) * pace;
     }
-    /// <summary>Loyalty that a patient person recovers each turn.</summary>
-    public static double Patience(Person p, double pace) => p.Trait == Trait.Patient && p.Loyalty < 55 ? pace : 0;
+    /// <summary>Loyalty that a patient person recovers each turn while it is below this.</summary>
+    public const double PatientBelow = 55;
+    public static double Patience(Person p, double pace) => p.Trait == Trait.Patient && p.Loyalty < PatientBelow ? pace : 0;
     /// <summary>Loyalty won or lost by taking an office. Leaving one they wanted hurts as much as losing it, so moving people back and forth gains nothing.</summary>
     public static double AppointMood(Person p, Office to) => to == p.Wants ? 16 : p.Office == p.Wants ? -18 : -4;
     /// <summary>The same for whoever has to make room and gets the other office instead.</summary>

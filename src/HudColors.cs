@@ -2,6 +2,7 @@ using Godot;
 using RedRising.Rules;
 using Caste = RedRising.Rules.Color;
 using Color = Godot.Color;
+using Mood = RedRising.Rules.Mood;
 
 namespace RedRising;
 
@@ -35,7 +36,7 @@ public partial class HudColors : GamePanel
 
     Tile Head(Container on, Caste c, int air)
     {
-        var m = Game.V.Me.Mood(c); return on.Add(new Tile(() => { open = open == c ? null : c; opening = true; Refresh(); }, $"{c}: {Hud.State(m.Obedience).Word.ToLower()}\n{Lore.ColorJob(c)}\nLoyalty {m.Loyalty:0}, fear {m.Fear:0}. Together they hold {m.Hold:0} of 100, and it takes 60 to keep them willing.", 8, air));
+        var m = Game.V.Me.Mood(c); return on.Add(new Tile(() => { open = open == c ? null : c; opening = true; Refresh(); }, $"{c}: {Hud.State(m.Obedience).Word.ToLower()}\n{Lore.ColorJob(c)}\nLoyalty {m.Loyalty:0}, fear {m.Fear:0}. Together they hold {m.Hold:0} of 100, and it takes {Mood.Willing} to keep them willing.", 8, air));
     }
     Order? Planned(Caste c) => Game.Orders.Find(o => o.Kind is OrderKind.Favor or OrderKind.Intimidate && o.Color == c);
     /// <summary>One line for a Color while the row of another one is open.</summary>
@@ -64,8 +65,8 @@ public partial class HudColors : GamePanel
         col.Add(Kit.Label(Lore.ColorJob(c) + (Loss(c) is var loss && loss != "" ? " " + loss : ""), 15, loss == "" ? Ui.Dim : Ui.Text, wrap: true));
 
         // Loyalty first, and what fear adds on top of it: the same sum that decides how a Color behaves.
-        var hold = col.Add(new RichBox()).Tip("What holds them\nLoyalty counts in full, and fear fills part of what is missing.\nThey are willing from 60, slow down below that, strike below 45, and defy you below 30."); var stack = hold.Add(Kit.Col(3)); hold.MouseDefaultCursorShape = CursorShape.Help;
-        var words = stack.Add(Kit.Row(5)); words.Add(Kit.Label("Your hold on them", 14, Ui.Dim)).Grow(); words.Add(Kit.Label($"{m.Hold:0}", 16, Hud.State(m.Obedience).Tone, Ui.CondBold)); words.Add(Kit.Label(m.Hold < 59.5 ? "of 60 needed" : "60 is enough", 14, Ui.Dim)); stack.Add(new Grip(m, Love, Dread));
+        var hold = col.Add(new RichBox()).Tip($"What holds them\nLoyalty counts in full, and fear fills part of what is missing.\nThey are willing from {Mood.Willing}, slow down below that, strike below {Mood.Slowing}, and defy you below {Mood.Striking}."); var stack = hold.Add(Kit.Col(3)); hold.MouseDefaultCursorShape = CursorShape.Help;
+        var words = stack.Add(Kit.Row(5)); words.Add(Kit.Label("Your hold on them", 14, Ui.Dim)).Grow(); words.Add(Kit.Label($"{m.Hold:0}", 16, Hud.State(m.Obedience).Tone, Ui.CondBold)); words.Add(Kit.Label(m.Hold < Mood.Willing - .5 ? $"of {Mood.Willing} needed" : $"{Mood.Willing} is enough", 14, Ui.Dim)); stack.Add(new Grip(m, Love, Dread));
         var grid = col.Add(new GridContainer { Columns = 3 }); grid.AddThemeConstantOverride("h_separation", 7); grid.AddThemeConstantOverride("v_separation", 0);
         void Line(bool fear, double by, string why, Color ink) { grid.Add(Kit.Icon(fear ? "fear" : "loyalty", 14, fear ? Dread : Love)); var n = grid.Add(Kit.Label(Hud.Signed(by), 15, ink, Ui.CondSemi)); n.HorizontalAlignment = HorizontalAlignment.Right; grid.Add(Kit.Label(why, 14, Ui.Dim)); }
         if (Math.Abs(after.Loyalty - m.Loyalty) >= .05) Line(false, after.Loyalty - m.Loyalty, "Your orders this turn", Ui.Text); if (Math.Abs(after.Fear - m.Fear) >= .05) Line(true, after.Fear - m.Fear, "Your orders this turn", Ui.Text);
@@ -82,8 +83,8 @@ public partial class HudColors : GamePanel
     void Choices(VBoxContainer col, Caste c, Mood m)
     {
         var other = Balance.Resents(c); double gain = Balance.FavorGain(m);
-        col.Add(Kit.Action(Game, "loyalty", "Favor", $"Loyalty +{gain:0}", new Order(OrderKind.Favor) { Color = c }, $"Loyalty +{gain:0}. The {other}s resent it: loyalty −{Hud.Resentment:0}.\nRepeating it soon is worth less.", Love));
-        col.Add(Kit.Action(Game, "fear", "Intimidate", $"Fear +{Hud.Threat:0}, loyalty −{Hud.Hurt:0}", new Order(OrderKind.Intimidate) { Color = c }, $"Fear +{Hud.Threat:0}, loyalty −{Hud.Hurt:0}. Fear is quick, but it fades, and a public defeat can break it everywhere at once.\n" + (c == Caste.Red ? "It feeds the Rising in all your provinces." : "It feeds the Rising a little."), Dread));
+        col.Add(Kit.Action(Game, "loyalty", "Favor", $"Loyalty +{gain:0}", new Order(OrderKind.Favor) { Color = c }, $"Loyalty +{gain:0}. The {other}s resent it: loyalty −{Balance.Resentment:0}.\nRepeating it soon is worth less.", Love));
+        col.Add(Kit.Action(Game, "fear", "Intimidate", $"Fear +{Balance.ThreatFear:0}, loyalty −{Balance.ThreatHurt:0}", new Order(OrderKind.Intimidate) { Color = c }, $"Fear +{Balance.ThreatFear:0}, loyalty −{Balance.ThreatHurt:0}. Fear is quick, but it fades, and a public defeat can break it everywhere at once.\n" + (c == Caste.Red ? "It feeds the Rising in all your provinces." : "It feeds the Rising a little."), Dread));
     }
 
     /// <summary>What it costs that a Color holds back, or nothing while it is willing.</summary>
@@ -101,7 +102,7 @@ public partial class HudColors : GamePanel
 
     void Mines(VBoxContainer col, Quota planned)
     {
-        var info = new[] { (Quota.Merciful, "70% helium-3. Reds slowly warm to you."), (Quota.Standard, "Normal helium-3. Reds slowly sour."), (Quota.Brutal, "140% helium-3. Reds grow to hate you.") };
+        var info = new[] { (Quota.Merciful, $"{Balance.QuotaYield(Quota.Merciful) * 100:0}% helium-3. Reds slowly warm to you."), (Quota.Standard, "Normal helium-3. Reds slowly sour."), (Quota.Brutal, $"{Balance.QuotaYield(Quota.Brutal) * 100:0}% helium-3. Reds grow to hate you.") };
         var box = col.Add(Kit.Col(4)); box.Add(Kit.Heading("Mine quota", "mine"));
         box.Add(Kit.Choice(info.Select(x => (x.Item1, x.Item1.ToString(), $"{x.Item1} quota\n{x.Item2}" + (x.Item1 == Quota.Brutal ? " The Rising grows faster." : x.Item1 == Quota.Merciful ? " The Rising grows slower." : "") + "\nIt takes no command and stays until you change it.")), planned, Set, Game.V.Over ? "The match is over." : null));
     }
@@ -130,7 +131,7 @@ public partial class HudColors : GamePanel
         {
             const float top = 3, high = 8; float X(double p) => Size.X * (float)p / 100; DrawStyleBox(Ui.Box(new Color("070b14"), 0, null, 0, 4), new Rect2(0, top, Size.X, high));
             if (m.Hold > 1) DrawStyleBox(Ui.Box(dread, 0, null, 0, 4), new Rect2(0, top, Math.Max(high, X(m.Hold)), high)); if (m.Loyalty > 1) DrawStyleBox(Ui.Box(love, 0, null, 0, 4), new Rect2(0, top, Math.Max(high, X(m.Loyalty)), high));
-            foreach (int at in new[] { 30, 45, 60 }) DrawRect(new Rect2(X(at), 0, 1, Size.Y), new(1, 1, 1, at == 60 ? .9f : .4f));
+            foreach (int at in new[] { Mood.Striking, Mood.Slowing, Mood.Willing }) DrawRect(new Rect2(X(at), 0, 1, Size.Y), new(1, 1, 1, at == Mood.Willing ? .9f : .4f));
         }
     }
 }

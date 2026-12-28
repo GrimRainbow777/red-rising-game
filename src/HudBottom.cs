@@ -100,7 +100,7 @@ public partial class HudWorlds : GamePanel
     /// <summary>What may soon cost the player something on these provinces, as far as they can know.</summary>
     IEnumerable<string> Threats(List<RegionView> land)
     {
-        var v = Game.V; var mine = land.Where(r => r.Owner == v.Seat).ToList(); var angry = mine.Where(r => r.Rising >= 50).OrderByDescending(r => r.Rising).ToList();
+        var v = Game.V; var mine = land.Where(r => r.Owner == v.Seat).ToList(); var angry = mine.Where(r => r.Rising >= Balance.NoticedFrom).OrderByDescending(r => r.Rising).ToList();
         if (angry.Count > 0) yield return $"The Rising is strong in {Few(angry)}.";
         foreach (var foe in v.Rivals.Where(r => r.Relation == Relation.War).Select(r => r.Seat).Prepend(Region.Rebels))
             if (mine.Where(r => v.Links(r.Id).Any(l => v.Regions[l].Owner == foe)).ToList() is { Count: > 0 } edge) yield return foe == Region.Rebels ? $"Rebels hold land next to {Few(edge)}." : $"You are at war with {Game.HouseName(foe)}, next to {Few(edge)}.";

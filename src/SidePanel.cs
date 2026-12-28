@@ -102,9 +102,9 @@ public partial class SidePanel : GamePanel
         void Stat(string icon, string n, string name, string tip) => stats.Add(Rich(Kit.Stat(icon, n, name), tip)).Grow();
         Stat("legion", r.Troops?.ToString() ?? "?", r.Troops == 1 ? "legion" : "legions", r.Troops is not int t ? "Legions\nNobody knows how many. Send informants, or hold a province next to it."
             : $"Legions\nWith its forts, the garrison defends like {Balance.DefensePower(t, r.Forts, Stand(r)) / (mine ? 1 : Balance.TroopQuality(me)):0} of your legions in the open.");
-        Stat("fort", $"{r.Forts}", r.Forts == 1 ? "fort" : "forts", $"Forts\nEach one makes defenders fight 20% better. A province can hold {Balance.MaxWorks}. One falls when the province is taken.");
-        Stat("mine", $"{r.Mines}", r.Mines == 1 ? "mine" : "mines", $"Mines\nEach one digs 1.5 more helium-3 a turn, before bonuses. A province can hold {Balance.MaxWorks}.");
-        Stat("market", $"{r.Markets}", r.Markets == 1 ? "market" : "markets", $"Markets\nEach one earns 2 more credits a turn, before bonuses. A province can hold {Balance.MaxWorks}.");
+        Stat("fort", $"{r.Forts}", r.Forts == 1 ? "fort" : "forts", $"Forts\nEach one makes defenders fight {Balance.FortBonus * 100:0}% better. A province can hold {Balance.MaxWorks}. One falls when the province is taken.");
+        Stat("mine", $"{r.Mines}", r.Mines == 1 ? "mine" : "mines", $"Mines\nEach one digs {Balance.MineYield:0.#} more helium-3 a turn, before bonuses. A province can hold {Balance.MaxWorks}.");
+        Stat("market", $"{r.Markets}", r.Markets == 1 ? "market" : "markets", $"Markets\nEach one earns {Balance.MarketYield:0.#} more credits a turn, before bonuses. A province can hold {Balance.MaxWorks}.");
 
         var with = mine ? Balance.IncomeOf(V) : IncomeOf(V.Mine.Append(r with { Troops = 0 })); var without = mine ? IncomeOf(V.Mine.Where(x => x.Id != region)) : Balance.IncomeOf(V);
         double rule = (Balance.GoverningCost(mine ? count : count + 1) - Balance.GoverningCost(mine ? count - 1 : count)) * V.Pace;
@@ -114,11 +114,11 @@ public partial class SidePanel : GamePanel
         top.Add(Rich(income, (mine ? "Income\nWhat this province adds each turn" : "Income\nWhat this province would add each turn") + ", with your bonuses and the mood of your Colors."
             + (rule > .04 ? $"\nGoverning {(mine ? "it" : "one more province")} costs {rule:0.#} credits a turn. Every province after the fifth costs more than the one before." : "")));
 
-        if (kind == Kind.Minor) Bar("court", "Favor", r.Favor, Ui.Accent, $"{r.Favor:0}", Ui.Text, "Favor\nHow far you have won this minor House over. At 100 it joins you and brings its garrison. When a rival courts it, you lose 12.");
+        if (kind == Kind.Minor) Bar("court", "Favor", r.Favor, Ui.Accent, $"{r.Favor:0}", Ui.Text, $"Favor\nHow far you have won this minor House over. At {Balance.CourtGoal:0} it joins you and brings its garrison. When a rival courts it, you lose {Balance.CourtRivalry:0}.");
         var (word, tone, tip) = kind == Kind.Rebels ? ("In control", Ui.RebelRed.Lightened(.2f), "The rebels rule here. They gather legions slowly, and spread to the provinces next to them.")
-            : r.Rising is double x1 ? ($"{x1:0}%", Heat(x1), x1 >= 65 ? "It can rise up on any turn now." : x1 >= 20 ? "Relief calms it. A crackdown breaks it." : "All is quiet.")
-            : mine && V.RisingPublic ? ("Below 50%", Ui.Dim, "Nobody knows exactly. Informants would.") : ("Unknown", Ui.Dim, "Rebels gather in secret. Informants can find out.");
-        var bar = Bar("rising", "Rising", r.Rising ?? 0, tone, word, tone, $"The Rising\n{tip}\nFrom 20% a crackdown works. Below that it makes rebels of the innocent.\nFrom 65% the province can rise up.", 20, 65);
+            : r.Rising is double x1 ? ($"{x1:0}%", Heat(x1), x1 >= Balance.UprisingFrom ? "It can rise up on any turn now." : x1 >= Balance.CrackdownFrom ? "Relief calms it. A crackdown breaks it." : "All is quiet.")
+            : mine && V.RisingPublic ? ($"Below {Balance.NoticedFrom:0}%", Ui.Dim, "Nobody knows exactly. Informants would.") : ("Unknown", Ui.Dim, "Rebels gather in secret. Informants can find out.");
+        var bar = Bar("rising", "Rising", r.Rising ?? 0, tone, word, tone, $"The Rising\n{tip}\nFrom {Balance.CrackdownFrom:0}% a crackdown works. Below that it makes rebels of the innocent.\nFrom {Balance.UprisingFrom:0}% the province can rise up.", Balance.CrackdownFrom, Balance.UprisingFrom);
         var spy = new Order(OrderKind.Informants) { Region = region }; string? no = Game.Why(spy);
         if (me.Watched[region] >= V.Turn) bar.Add(Rich(Kit.Icon("informants", 18, Ui.Accent), $"Informants\nThey report from here until turn {me.Watched[region]}."));
         else if (kind != Kind.Rebels || r.Troops == null) bar.Add(Kit.IconButton("informants", () => Game.Give(spy), $"Send informants\nThey show the Rising and the garrison, here and next door.\nCost: {Kit.CostText(Balance.PriceOf(me, spy))}", 26, no, no == null));
@@ -126,7 +126,7 @@ public partial class SidePanel : GamePanel
     Income IncomeOf(IEnumerable<RegionView> land) => Balance.IncomeOf(V.Me, land.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), V.Pace);
     /// <summary>Extra strength of the defenders that everybody can see, the same as in Balance.Forecast.</summary>
     double Stand(RegionView r) => r.Owner == V.Seat ? Balance.LastStand(V.Mine.Count()) * Balance.HomeGround(V.Me.Id) : V.Rival(r.Owner) is { } o ? Balance.LastStand(o.Regions) * Balance.HomeGround(o.Id) : 1;
-    static Color Heat(double rising) => rising >= 65 ? Ui.Bad : rising >= 20 ? Ui.Warn : Ui.Good;
+    static Color Heat(double rising) => rising >= Balance.UprisingFrom ? Ui.Bad : rising >= Balance.CrackdownFrom ? Ui.Warn : Ui.Good;
 
     /// <summary>A named meter with its value in words. Returns the row, for a button at its end.</summary>
     HBoxContainer Bar(string icon, string name, double value, Color fill, string word, Color tone, string tip, params double[] marks)
@@ -170,7 +170,7 @@ public partial class SidePanel : GamePanel
         if (V.Over) return null; int troops = Free(r.Id) + planned.Where(o => o.Region == r.Id && o.Kind is OrderKind.Recruit or OrderKind.March).Sum(o => o.Amount);
         double guard = Balance.DefensePower(troops, r.Forts, Balance.TroopQuality(V.Me) * Stand(r));
         var foe = V.Links(r.Id).Select(l => V.Regions[l]).Where(x => V.Rival(x.Owner)?.Relation == Relation.War).GroupBy(x => x.Owner).Select(g => (g.Key, Troops: g.Sum(x => x.Troops ?? 0), Odds: Balance.WinChance(g.Sum(x => x.Troops ?? 0), guard))).OrderByDescending(x => x.Odds).FirstOrDefault();
-        if (r.Rising >= 65) return (0, "May rise up any turn", Ui.Bad, V.Seat);
+        if (r.Rising >= Balance.UprisingFrom) return (0, "May rise up any turn", Ui.Bad, V.Seat);
         if (foe.Odds >= .5) return (1 - foe.Odds, $"{troops} against {foe.Troops}", Ui.Bad, foe.Key);
         if (troops < 1) return (2, "No legions", Ui.Warn, V.Seat);
         return r.Rising >= 40 ? (3, $"Rising at {r.Rising:0}%", Ui.Warn, V.Seat) : null;

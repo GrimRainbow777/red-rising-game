@@ -23,8 +23,7 @@ public static partial class DecideDialog
         if (all > 1) { var count = head.Add(Kit.Label($"{nth} of {all}", 17, Ui.Text, Ui.CondSemi).Shadowed()); count.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd; count.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; count.TooltipText = "More than one matter waits for your answer this turn."; }
 
         string story = ev.Text.Replace("{house}", rival == null ? "A rival House" : g.HouseName(rival.Seat)).Replace("{ambitious}", restless == null ? "adviser" : $"{restless.Office}, {restless.Name},");
-        // The same length as in Engine.AcceptTruce.
-        if (d.Key == "truce") story = story.Replace("for some time", $"until turn {v.Turn + Math.Max(4, v.Turns / 5)}");
+        if (d.Key == "truce") story = story.Replace("for some time", $"until turn {v.Turn + Balance.TruceTurns(v.Turns)}");
         var text = body.Add(Kit.Label(story, 20, Ui.Text, wrap: true)); text.AddThemeConstantOverride("line_spacing", 5);
         if (d.Key == "truce" && (v.Me.Claiming || rival?.Claiming == true)) body.Add(Kit.Label("One of you claims the Sovereign's seat. Until that is settled no truce can hold, whatever is signed here.", 16, Ui.Warn, wrap: true));
         if (rival != null) body.Add(d.Key == "duel" ? Champions(v, rival) : Houses(v, rival)); else if (d.Key == "ambition" && restless != null) body.Add(Adviser(restless));
@@ -92,8 +91,8 @@ public static partial class DecideDialog
     }
     static Control Adviser(Person p)
     {
-        var card = Kit.Card(out var col, 14, bg: new Color(Ui.Raised, .6f)); var row = col.Add(Kit.Row(14)); row.Add(Kit.Icon("loyalty", 26, p.Loyalty < 25 ? Ui.Bad : p.Loyalty < 50 ? Ui.Warn : Ui.Good));
-        var words = row.Add(Kit.Col(4)).Grow().Mid(); words.Add(Kit.Label($"Loyalty {p.Loyalty:0}. {p.Trait}. {Lore.TraitText(p.Trait)}", 16, Ui.Text)); words.Add(new Meter(p.Loyalty, p.Loyalty < 25 ? Ui.Bad : p.Loyalty < 50 ? Ui.Warn : Ui.Good, 6, 25)); return card;
+        var card = Kit.Card(out var col, 14, bg: new Color(Ui.Raised, .6f)); var row = col.Add(Kit.Row(14)); row.Add(Kit.Icon("loyalty", 26, p.Loyalty < Balance.Breaking ? Ui.Bad : p.Loyalty < 50 ? Ui.Warn : Ui.Good));
+        var words = row.Add(Kit.Col(4)).Grow().Mid(); words.Add(Kit.Label($"Loyalty {p.Loyalty:0}. {p.Trait}. {Lore.TraitText(p.Trait)}", 16, Ui.Text)); words.Add(new Meter(p.Loyalty, p.Loyalty < Balance.Breaking ? Ui.Bad : p.Loyalty < 50 ? Ui.Warn : Ui.Good, 6, Balance.Breaking)); return card;
     }
 
     // ------------------------------------------------------------ what an answer does

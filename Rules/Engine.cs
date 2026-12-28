@@ -495,8 +495,7 @@ public sealed class Engine
         foreach (var h in Alive)
         {
             var inc = Balance.IncomeOf(h, Held(h).Select(r => (r.Id, r.Mines, r.Markets, r.Troops)), pace);
-            // Difficulty changes only what computer Houses earn.
-            double edge = h.Human ? 1 : S.Config.Difficulty switch { Difficulty.Gentle => .8, Difficulty.Harsh => 1.25, _ => 1 };
+            double edge = h.Human ? 1 : Balance.Edge(S.Config.Difficulty);
             h.Credits += inc.Credits * edge - inc.Upkeep; h.Helium += inc.Helium * edge; h.Influence += inc.Influence * edge;
             if (h.Credits < 0)
             {

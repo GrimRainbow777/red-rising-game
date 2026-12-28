@@ -85,9 +85,9 @@ public sealed class ReformsWindow : GameWindow
             "sect" => ("rain", $"An Iron Rain of 5 legions burns {Was(new Order(OrderKind.IronRain) { Amount = 5 }, p => p.Helium)} helium-3"),
             "census" => ("informants", $"Informants cost {Was(new Order(OrderKind.Informants), p => p.Influence)} influence"),
             "merit" => ("attack", $"Troop strength goes from {Percent(Balance.TroopQuality(me))} to {Percent(Balance.TroopQuality(then))}"),
-            "quality" => ("crackdown", "A crackdown weakens the Rising by 38, not 26"),
-            "lungs" => ("rising", "The Rising drops by 8, and then grows slower"),
-            "sky" => ("rising", "The Rising is halved, and then grows far slower"),
+            "quality" => ("crackdown", $"A crackdown weakens the Rising by {Balance.CrackdownPower(then):0}, not {Balance.CrackdownPower(me):0}"),
+            "lungs" => ("rising", $"The Rising drops by {Balance.LungsRelief:0}, and then grows slower"),
+            "sky" => ("rising", $"The Rising drops by {Percent(1 - Balance.SkyShare)}, and then grows far slower"),
             _ => null,
         };
         if (change is { } x) c.Add(Line(x.Icon, x.Text, Ui.Accent, Ui.Text));

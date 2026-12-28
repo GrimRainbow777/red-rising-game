@@ -84,7 +84,7 @@ public partial class SetupPage : MenuPage
         var a = pair.Add(Kit.Col(8)).Grow(); Head(a, "Computer Houses", "cunning"); a.Add(Kit.Choice([(Difficulty.Gentle, "Gentle", ""), (Difficulty.Fair, "Fair", ""), (Difficulty.Harsh, "Harsh", "")], m.Difficulty, d => Set(() => m.Difficulty = d)));
         // Both notes keep room for two lines, so that nothing moves when a choice changes.
         void Note(Container into, string text) { var l = into.Add(Kit.Label(text, 14, Ui.Dim, wrap: true)).Min(60, 40); l.VerticalAlignment = VerticalAlignment.Top; }
-        Note(a, m.Difficulty switch { Difficulty.Gentle => "They earn 20% less and seldom plan ahead.", Difficulty.Harsh => "They earn 25% more and miss few chances.", _ => "They earn what you earn and play to win." });
+        Note(a, m.Difficulty switch { Difficulty.Gentle => $"They earn {(1 - Balance.Edge(m.Difficulty)) * 100:0}% less and seldom plan ahead.", Difficulty.Harsh => $"They earn {(Balance.Edge(m.Difficulty) - 1) * 100:0}% more and miss few chances.", _ => "They earn what you earn and play to win." });
         var b = pair.Add(Kit.Col(8)).Grow(); Head(b, "Starting places", "map"); b.Add(Kit.Choice([(true, "Home worlds", ""), (false, "Random", "")], m.HomeStarts, x => Set(() => m.HomeStarts = x)));
         Note(b, m.HomeStarts ? "Houses start where they come from, if the map has it." : "Every House is dealt a place by chance.");
         a.Min(258); b.Min(258);

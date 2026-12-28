@@ -121,8 +121,8 @@ public partial class SidePanel
             second.Visible = second.Text != ""; second.AddThemeColorOverride("font_color", no != null ? Ui.Bad : Ui.Dim);
             var go = kind != OrderKind.IronRain && e?.Chance < .5 && !help ? poor : good; (good.Visible, poor.Visible) = (go == good, go == poor);
             go.Text = kind == OrderKind.IronRain ? $"Launch {n}, {home}" : attack ? $"Attack with {n}" : $"Move {n}";
-            Explain(go, !attack ? "Move legions\nThey arrive this turn, before any battle there." : $"{(kind == OrderKind.IronRain ? "Iron Rain" : "Attack")}\nColumns sent to the same province fight together. The odds count those already ordered, and guess at how good a rival's troops are.\nA failed attack costs 4 standing and breaks fear at home."
-                + (V.Regions[to].Owner == Region.Minor ? "\nTaking a minor House by force costs 5 standing and 3 Gold loyalty." : "") + (kind == OrderKind.IronRain ? "\nAfterwards the fleet needs several turns to refit." : ""), no);
+            Explain(go, !attack ? "Move legions\nThey arrive this turn, before any battle there." : $"{(kind == OrderKind.IronRain ? "Iron Rain" : "Attack")}\nColumns sent to the same province fight together. The odds count those already ordered, and guess at how good a rival's troops are.\nA failed attack costs {Balance.Shame(V.Me.Id, Balance.DefeatShame):0.#} standing and breaks fear at home."
+                + (V.Regions[to].Owner == Region.Minor ? $"\nTaking a minor House by force costs {Balance.Shame(V.Me.Id, Balance.MinorShame):0.#} standing and {Balance.MinorGold:0} Gold loyalty." : "") + (kind == OrderKind.IronRain ? "\nAfterwards the fleet needs several turns to refit." : ""), no);
         }
     }
     static void Explain(Button b, string tip, string? no) { b.Disabled = no != null; b.TooltipText = no == null ? tip : $"{tip}\n!{no}"; }
@@ -131,12 +131,12 @@ public partial class SidePanel
     int Most(OrderKind kind, int from, int to) => Enumerable.Range(1, Free(from)).LastOrDefault(n => Game.Why(new Order(kind) { From = from, Region = to, Amount = n }) == null) is > 0 and var n ? n : Free(from);
     /// <summary>The odds when as many legions as possible go.</summary>
     double? AllIn(int from, int to, OrderKind kind = OrderKind.March) => Free(from) < 1 ? null : Balance.Forecast(V, new Order(kind) { From = from, Region = to, Amount = Most(kind, from, to) }, Game.Orders);
-    /// <summary>The chance to win, and the legions lost at average luck, counted over every column sent there. The shares lost are those of Engine.Battle.</summary>
+    /// <summary>The chance to win, and the legions lost at average luck, counted over every column sent there.</summary>
     (double Chance, int Sent, int Won, int Lost)? Estimate(Order o)
     {
         if (Balance.Forecast(V, o, Game.Orders) is not double chance) return null; var t = V.Regions[o.Region]; var all = planned.Where(IsArmy).Append(o).ToList(); int n = all.Sum(q => q.Amount);
-        double attack = all.Sum(q => q.Amount * (q.Kind == OrderKind.IronRain ? Balance.RainBonus : 1)) * Balance.TroopQuality(V.Me), share = .6 * Math.Min(1, Balance.DefensePower(t.Troops!.Value, t.Forts, Stand(t)) / attack);
-        return (chance, n, Math.Min(n - 1, (int)Math.Round(n * share)), n - (int)(n * .35));
+        double attack = all.Sum(q => q.Amount * (q.Kind == OrderKind.IronRain ? Balance.RainBonus : 1)) * Balance.TroopQuality(V.Me), defense = Balance.DefensePower(t.Troops!.Value, t.Forts, Stand(t));
+        return (chance, n, n - Balance.Survivors(n, Math.Max(attack, defense), defense), n - Balance.Returning(n));
     }
     static Color Tone(double chance) => chance >= .8 ? Ui.Good : chance >= .5 ? Ui.Warn : Ui.Bad;
     static string Word(double chance) => chance switch { >= .95 => "Almost certain", >= .8 => "Very likely", >= .6 => "Likely", >= .4 => "Could go either way", >= .1 => "Unlikely", _ => "Hopeless" };
@@ -155,14 +155,15 @@ public partial class SidePanel
         Rain(); if (from.Count == 0) Neighbors();
     }
 
+    static string RainBonus => $"{(Balance.RainBonus - 1) * 100:0}%";
     void Rain()
     {
         var bases = V.Mine.Select(r => r.Id).Where(r => Free(r) > 0 && (!Lore.Crosses(r, region) || Lore.Lane(WorldOf(r), WorldOf(region)))).OrderByDescending(Free).ToList(); if (!bases.Contains(rainFrom)) rainFrom = bases.FirstOrDefault(-1);
         string? no = rainFrom < 0 ? "None of your free legions can reach it." : Game.Why(new Order(OrderKind.IronRain) { From = rainFrom, Region = region, Amount = 1 }); bool open = rain && no == null;
         body.Add(Kit.Card(out var box, 0, no == null ? Ui.Bad : Ui.Line, RainRed, 0));
-        var b = box.Add(new RowButton(() => { rain = !open; march = null; Rebuild(); }, "Iron Rain\nLegions drop from orbit onto any province of a world you can reach, and fight 25% better.\nThe fleet then needs several turns to refit." + (no == null ? "" : "\n!" + no), height: open ? 38 : 48, bare: true) { Disabled = no != null });
+        var b = box.Add(new RowButton(() => { rain = !open; march = null; Rebuild(); }, $"Iron Rain\nLegions drop from orbit onto any province of a world you can reach, and fight {RainBonus} better.\nThe fleet then needs several turns to refit." + (no == null ? "" : "\n!" + no), height: open ? 38 : 48, bare: true) { Disabled = no != null });
         var pad = b.Row.Add(Kit.Pad(10, 5, 12, 5).Quiet()).Grow().Add(Kit.Row(10).Quiet()); pad.Add(Kit.Icon("rain", 26, no == null ? Ui.Bad : Ui.Mute)); var text = pad.Add(Kit.Col(-2).Quiet()).Grow().Mid();
-        text.Add(Kit.Label("Iron Rain", 17, no == null ? Ui.Text : Ui.Dim, Ui.Semi)); if (!open) text.Add(Kit.Label(no ?? "Drop from orbit and fight 25% better", 14, Ui.Dim, wrap: true));
+        text.Add(Kit.Label("Iron Rain", 17, no == null ? Ui.Text : Ui.Dim, Ui.Semi)); if (!open) text.Add(Kit.Label(no ?? $"Drop from orbit and fight {RainBonus} better", 14, Ui.Dim, wrap: true));
         if (no == null && !open && AllIn(rainFrom, region, OrderKind.IronRain) is double p) pad.Add(Kit.Label($"{p * 100:0}%", 16, Tone(p), Ui.CondSemi)); if (no == null) pad.Add(new Chevron { Down = open }); if (!open) return;
         var inner = box.Add(Kit.Pad(12, 0, 12, 10)).Add(Kit.Col(7)); var flow = inner.Add(Kit.Flow(4));
         foreach (int f in bases.Take(4).Union([rainFrom])) { var chip = flow.Add(new RowButton(() => { rainFrom = f; Rebuild(); }, $"Launch from {Place(f)}\n{Free(f)} legions are free there.", f == rainFrom, 25)).Row; chip.Add(Kit.Label(Place(f), 14, Ui.Text, Ui.Medium)); chip.Add(Kit.Label($"{Free(f)}", 15, Ui.Dim, Ui.CondSemi)); }
@@ -180,16 +181,16 @@ public partial class SidePanel
         double quality = Balance.TroopQuality(V.Me) * Stand(r); int t = r.Troops ?? 0; double Guard(int forts) => Balance.DefensePower(t, forts, quality) / Balance.TroopQuality(V.Me);
         Works(Rules.Works.Mines, "mine", "Mines", r.Mines, $"+{With(r with { Mines = r.Mines + 1 }).Helium - now.Helium:0.#} helium-3 a turn", "One more mine, which starts to dig this turn.");
         Works(Rules.Works.Markets, "market", "Markets", r.Markets, $"+{With(r with { Markets = r.Markets + 1 }).Credits - now.Credits:0.#} credits a turn", "One more market, which starts to earn this turn.");
-        Works(Rules.Works.Forts, "fort", "Forts", r.Forts, $"Defense {Guard(r.Forts + 1):0.#}, up from {Guard(r.Forts):0.#}", $"The garrison defends like {Guard(r.Forts):0.#} legions in the open, and with one more fort like {Guard(r.Forts + 1):0.#}. Each fort makes defenders fight 20% better. It stands before this turn's battles, and one falls when the province is taken.");
+        Works(Rules.Works.Forts, "fort", "Forts", r.Forts, $"Defense {Guard(r.Forts + 1):0.#}, up from {Guard(r.Forts):0.#}", $"The garrison defends like {Guard(r.Forts):0.#} legions in the open, and with one more fort like {Guard(r.Forts + 1):0.#}. Each fort makes defenders fight {Balance.FortBonus * 100:0}% better. It stands before this turn's battles, and one falls when the province is taken.");
     }
 
     void People()
     {
         Informants();
-        Act("relief", "Relief", "Rising -12, Red loyalty +4", new Order(OrderKind.Relief) { Region = region }, "Food, medicine and rest for the people who need it most.");
-        double? x = Here.Rising; int power = V.Me.Has("quality") ? 38 : 26; bool quiet = x < 20;
-        body.Add(Kit.Action(Game, "crackdown", "Crackdown", quiet ? "Too quiet here. It would backfire." : x == null ? "Works from 20% Rising, and backfires below" : $"Rising -{power}, Red fear +8, Red loyalty -3", new Order(OrderKind.Crackdown) { Region = region },
-            $"If the Rising here is at 20% or more: Rising -{power}, Red fear +8, Red loyalty -3.\nIf it is lower, you punish the innocent: Rising +9, Red fear +8, Red loyalty -7.", quiet ? Ui.Bad : null));
+        Act("relief", "Relief", $"Rising -{Balance.ReliefPower:0}, Red loyalty +{Balance.ReliefLoyalty:0}", new Order(OrderKind.Relief) { Region = region }, "Food, medicine and rest for the people who need it most.");
+        double? x = Here.Rising; bool quiet = x < Balance.CrackdownFrom; string works = $"Rising -{Balance.CrackdownPower(V.Me):0}, Red fear +{Balance.CrackdownFear:0}, Red loyalty -{Balance.CrackdownHurt:0}";
+        body.Add(Kit.Action(Game, "crackdown", "Crackdown", quiet ? "Too quiet here. It would backfire." : x == null ? $"Works from {Balance.CrackdownFrom:0}% Rising, and backfires below" : works, new Order(OrderKind.Crackdown) { Region = region },
+            $"If the Rising here is at {Balance.CrackdownFrom:0}% or more: {works}.\nIf it is lower, you punish the innocent: Rising +{Balance.CrackdownBackfire:0}, Red fear +{Balance.CrackdownFear:0}, Red loyalty -{Balance.BackfireHurt:0}.", quiet ? Ui.Bad : null));
     }
     void Informants()
     {
@@ -202,13 +203,13 @@ public partial class SidePanel
     {
         if (kind == Kind.Minor)
         {
-            double gain = Balance.CourtGain(V.Me, region); int times = (int)Math.Ceiling(Math.Max(1, 100 - Here.Favor) / gain);
-            Act("court", "Court this House", times <= 1 ? "One more visit wins them over" : $"Favor +{gain:0}. It takes about {times} visits", new Order(OrderKind.Court) { Region = region }, "At 100 favor this House joins you and brings its garrison. Your visit also costs every rival 12 favor here.\nHigher standing wins favor faster. Well guarded Houses take longer.");
+            double gain = Balance.CourtGain(V.Me, region); int times = (int)Math.Ceiling(Math.Max(1, Balance.CourtGoal - Here.Favor) / gain);
+            Act("court", "Court this House", times <= 1 ? "One more visit wins them over" : $"Favor +{gain:0}. It takes about {times} visits", new Order(OrderKind.Court) { Region = region }, $"At {Balance.CourtGoal:0} favor this House joins you and brings its garrison. Your visit also costs every rival {Balance.CourtRivalry:0} favor here.\nHigher standing wins favor faster. Well guarded Houses take longer.");
         }
         else if (kind == Kind.Rebels)
         {
-            double chance = Math.Clamp((V.Me.Mood(Caste.Red).Loyalty - 30) / 60, 0, 1);
-            Act("parley", "Offer terms", $"{chance * 100:0}% chance that they accept", new Order(OrderKind.Parley) { Region = region }, "If they accept, the province joins you without a fight. Red loyalty +6, Gold loyalty -6.\nThe chance rises with the loyalty of your Reds.");
+            double chance = Balance.ParleyChance(V.Me);
+            Act("parley", "Offer terms", $"{chance * 100:0}% chance that they accept", new Order(OrderKind.Parley) { Region = region }, $"If they accept, the province joins you without a fight. Red loyalty +{Balance.ParleyMood:0}, Gold loyalty -{Balance.ParleyMood:0}.\nThe chance rises with the loyalty of your Reds.");
         }
         else
         {
@@ -222,7 +223,7 @@ public partial class SidePanel
         Neighbors();
     }
     void AtPeace(int r) { body.Add(Kit.Label("You can only attack a House you are at war with.", 15, Ui.Dim, wrap: true)); War(V.Rival(V.Regions[r].Owner)!); }
-    void War(RivalView r) => Act("war", "Declare war", r.HasCause ? "You have a just cause" : "No just cause: standing -8, Gold loyalty -4", new Order(OrderKind.DeclareWar) { House = r.Seat },
+    void War(RivalView r) => Act("war", "Declare war", r.HasCause ? "You have a just cause" : $"No just cause: standing -{Balance.Shame(V.Me.Id, Balance.WarShame):0}, Gold loyalty -{Balance.WarGold:0}", new Order(OrderKind.DeclareWar) { House = r.Seat },
         $"War with {Game.HouseName(r.Seat)}. You can attack on the same turn." + (r.HasCause ? "\nNobody will blame you, and it costs no influence." : "\nWithout a just cause, people will blame you for it."));
 
     void Neighbors()
