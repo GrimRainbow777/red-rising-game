@@ -23,9 +23,10 @@ public static class EndDialog
 
         var panel = c.Add(new PanelContainer()); panel.AddThemeStyleboxOverride("panel", Kit.Glass(20)); var halves = panel.Add(Kit.Row(32)); Table(halves.Add(Kit.Col(4)).Grow(), g); Story(halves.Add(Kit.Col(10)).Min(430), g); c.Add(Kit.Gap(20));
 
-        void Aside() => g.Fold(rising ? "rising" : "sigil_" + g.HouseOf(v.Winner).ToString().ToLowerInvariant(), tone, title, "Return to the result", () => Show(g));
+        // The large button in the corner and the pill at the top both lead back here.
+        void Aside() => g.CloseModal();
         var row = c.Add(Kit.Row(12)); row.Alignment = BoxContainer.AlignmentMode.Center;
-        foreach (var b in new[] { Kit.Button("Look at the map", Aside, icon: "map", tip: "Look at the map\nNothing is hidden any more: every garrison and the whole Rising are open to see.\nEsc"), Kit.Button("New match", () => g.Main.ShowMenu(), look: Look.Primary, icon: "claim"), Kit.Button("Quit", () => g.GetTree().Quit(), icon: "exit") }) row.Add(b).Min(0, 48);
+        foreach (var b in new[] { Kit.Button("Look at the map", Aside, icon: "map", tip: "Look at the map\nNothing is hidden any more: every garrison and the whole Rising are open to see.\nEsc"), Kit.Button("New match", () => g.Main.ShowMenu(true), look: Look.Primary, icon: "claim"), Kit.Button("Main menu", () => g.Main.ShowMenu(), icon: "menu") }) row.Add(b).Min(0, 48);
         c.Add(new Keys(k => { if (k == Key.Escape) { Aside(); return true; } return false; })); Ui.Accent = mine;
     }
 
