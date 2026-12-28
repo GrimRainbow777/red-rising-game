@@ -1,39 +1,57 @@
 # Red Rising: Sovereign
 
-A turn-based game of politics and war for two to six Houses, on four maps: Mars, Mars and Luna, the Core, and the Solar System.
+A turn-based game of politics and war for the Sovereign's seat. Version 0.2: seven worlds, up to 39 provinces, six Houses.
 A private fan project set in the world of Red Rising, books 1 to 3 only. No characters from the books appear.
 
 ## Play it
 
+**The quick way:** unpack the Windows zip and start `RedRising.exe`. Nothing has to be installed.
+
+**From this folder:**
+
 1. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download) and [Godot 4.8, .NET version](https://godotengine.org/download/windows/).
-2. Open Godot, choose **Import**, and pick `project.godot` in this folder.
+2. Open Godot, choose **Import**, and pick `project.godot` in this folder. The first time, Godot needs a few minutes to prepare the pictures.
 3. Press **F5**.
 
-F11 switches full screen. Esc opens the menu. The match saves itself after every turn.
+| Key | What it does |
+| --- | --- |
+| Enter | End the turn |
+| Esc | Close, deselect, or open the pause menu |
+| C, R, F, N | Inner circle, Rival Houses, Reforms, News |
+| S, 1 to 7 | The Solar System, or one of its worlds |
+| M | Globe or flat map |
+| F11 | Full screen |
+
+Drag to turn a globe and use the mouse wheel to zoom. If the game runs slowly, set Graphics to Low on the title page.
+The match saves itself after every turn. Saves from version 0.1 cannot be continued.
 
 ## What is where
 
 | Folder | What it holds |
 | --- | --- |
 | `Rules/` | The whole game without any graphics: provinces, Colors, war, the Rising, computer Houses, saves |
-| `src/` | The screens and the map, in Godot |
+| `src/` | The screens and the 3D map, in Godot |
 | `Tests/` | Checks for the rules, and a mode where the computer plays itself |
+| `assets/` | Planet pictures, shaders, icons and fonts |
+| `tools/` | Python programs that painted the planets and prepared the icons |
 
 Good places to change things:
 
-- `Rules/Lore.cs`: provinces, Houses, reforms and their text
+- `Rules/Lore.cs`: worlds, provinces, Houses, reforms and their text
 - `Rules/Events.cs`: the moments that ask the player to choose
 - `Rules/Balance.cs`: prices, income and battle odds
 - `Rules/Ai.cs`: how computer Houses think
+- `src/Ui.cs` and `src/Kit.cs`: colors, fonts, buttons and cards for every screen
 
 ## Check the rules
 
     dotnet run --project Tests -c Release
-    dotnet run --project Tests -c Release -- sim 200
+    dotnet run --project Tests -c Release -- table 200 System turns=80
 
-The second line also shows how often each House wins and how matches end.
+The second line plays 200 matches on the Solar System map and shows how often each House wins.
+`src/Dev.cs` can play the real game from a script and take pictures.
 
-## How it is built for multiplayer
+## How it is built for online play
 
 Every player hands in a list of orders, and the turn resolves all at once in `Rules/Engine.cs`.
 A screen only ever receives a `PlayerView`, which holds what that player is allowed to know.
@@ -42,5 +60,6 @@ interface which sends views and orders over a network. The rules and screens can
 
 ## Not in this version
 
-Online play, the other Colors, the Institute, and sound.
-Fonts are Cinzel and Barlow, both under the SIL Open Font License (see `assets/fonts`).
+Online play, sound and music, the Institute, and the other Colors. Friends can already play together on one computer.
+
+Icons, fonts and other sources are listed in `CREDITS.md`.
