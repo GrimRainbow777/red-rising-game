@@ -76,7 +76,7 @@ public sealed class Engine
 
     public PlayerView View(int seat) => PlayerView.For(S, seat);
     static string NameOf(House h) => "House " + Lore.Of(h.Id).Name;
-    string Place(int r) => Lore.Regions[r].Name;
+    static string Place(int r) => Lore.InText(r);
     IEnumerable<Region> Held(House h) => S.Regions.Where(r => r.Owner == h.Seat);
     IEnumerable<House> Alive => S.Houses.Where(h => h.Alive);
     void Tell(House h, NewsKind k, string text, int region = -1) => h.News.Add(new News(S.Turn, k, text, region));
@@ -220,12 +220,12 @@ public sealed class Engine
             case OrderKind.Relief: S.Regions[o.Region].Rising = Math.Max(0, S.Regions[o.Region].Rising - 12); red.AddLoyalty(4); break;
             case OrderKind.Court:
                 if (S.Regions[o.Region].Owner == Region.Minor) Court(h, S.Regions[o.Region]);
-                else Refund(h, o, $"{Place(o.Region)} knelt to someone else before your envoys arrived.");
+                else Refund(h, o, $"Someone else won over {Place(o.Region)} before your envoys arrived.");
                 break;
             case OrderKind.Parley:
             {
                 var r = S.Regions[o.Region]; if (r.Owner != Region.Rebels) { Refund(h, o, $"The rebels in {Place(r.Id)} had already made terms with someone else."); break; }
-                if (rng.Chance((red.Loyalty - 30) / 60)) { r.Owner = h.Seat; r.Rising = 20; r.Troops = Math.Max(2, r.Troops / 2); red.AddLoyalty(6); h.Mood(Color.Gold).AddLoyalty(-6); Show(HappeningKind.Joined, NewsKind.Rising, $"{Place(r.Id)} lays down its arms after {NameOf(h)} grants its people terms.", r.Id, attacker: h.Seat, defender: Region.Rebels); }
+                if (rng.Chance((red.Loyalty - 30) / 60)) { r.Owner = h.Seat; r.Rising = 20; r.Troops = Math.Max(2, r.Troops / 2); red.AddLoyalty(6); h.Mood(Color.Gold).AddLoyalty(-6); Show(HappeningKind.Joined, NewsKind.Rising, $"The rebels in {Place(r.Id)} lay down their arms after {NameOf(h)} grants them terms.", r.Id, attacker: h.Seat, defender: Region.Rebels); }
                 else Tell(h, NewsKind.Bad, $"The rebels in {Place(r.Id)} heard your terms and did not believe them.", r.Id);
                 break;
             }
@@ -262,7 +262,7 @@ public sealed class Engine
                 foreach (var (c, l) in info.Effects) h.Mood(c).AddLoyalty(l);
                 if (o.Key == "sky") foreach (var r in Held(h)) r.Rising *= .5;
                 if (o.Key == "lungs") foreach (var r in Held(h)) r.Rising = Math.Max(0, r.Rising - 8);
-                TellAll(NewsKind.Politics, $"{NameOf(h)} proclaims the {info.Name}.");
+                TellAll(NewsKind.Politics, $"{NameOf(h)} proclaims a reform: {info.Name}.");
                 break;
             }
             case OrderKind.PressClaim:
@@ -476,7 +476,7 @@ public sealed class Engine
         if (rebels > guards)
         {
             r.Owner = Region.Rebels; r.Troops = Math.Max(3, (int)(force * .7)); r.Rising = 100; Array.Clear(r.Favor);
-            Show(HappeningKind.Uprising, NewsKind.Rising, $"{Place(r.Id)} rises. The garrison is overrun and the mines fly a rebel banner.", r.Id, attacker: Region.Rebels, defender: h?.Seat ?? Region.Minor);
+            Show(HappeningKind.Uprising, NewsKind.Rising, $"The Rising takes {Place(r.Id)}. The garrison is overrun, and a rebel banner flies over the mines.", r.Id, attacker: Region.Rebels, defender: h?.Seat ?? Region.Minor);
             if (h != null) { Shame(h, 7); FearBreaks(h, 12); }
         }
         else

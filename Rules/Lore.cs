@@ -77,6 +77,8 @@ public static class Lore
         new(38, World.Saturn, "Enceladus", "Ice harbors", 0, 0, true, 5, 3, 0, 0, 5, [36, 37], "Fountains of ice taller than any tower, and quiet harbors beneath them."),
     ];
 
+    /// <summary>The name of a province inside a sentence: "the Citadel", "the Venusian Shipyards", but "Lykos".</summary>
+    public static string InText(int region) => Regions[region].Name is var n && n.StartsWith("The ") ? "the " + n[4..] : region is 15 or 17 or 18 or 27 or 31 ? "the " + n : n;
     public static int Count(MapSize m) => m switch { MapSize.Mars => 13, MapSize.Luna => 19, MapSize.Core => 31, _ => Regions.Length };
     public static string NameOf(MapSize m) => m switch { MapSize.Mars => "Mars", MapSize.Luna => "Mars and Luna", MapSize.Core => "The Core", _ => "The Solar System" };
     public static int MaxHouses(MapSize m) => m switch { MapSize.Mars => 4, MapSize.Luna => 4, MapSize.Core => 5, _ => 6 };

@@ -63,7 +63,7 @@ public static partial class HelpDialog
     static string Listed(IEnumerable<string> names) { var n = names.ToList(); return n.Count < 2 ? string.Concat(n) : string.Join(", ", n.SkipLast(1)) + " and " + n[^1]; }
 
     /// <summary>The province of the claim, in the middle of a sentence.</summary>
-    static string Seat(PlayerView v) => GameScreen.Place(v.Throne).Replace("The ", "the ");
+    static string Seat(PlayerView v) => Hud.Place(v.Throne);
 
     static void Conditions(VBoxContainer c, PlayerView v)
     {

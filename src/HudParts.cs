@@ -83,7 +83,7 @@ public static class Hud
         var t = c.CreateTween().SetLoops().SetTrans(Tween.TransitionType.Sine); t.TweenProperty(box, "shadow_color:a", .75f, .8f); t.TweenProperty(box, "shadow_color:a", .15f, .8f); return c;
     }
     /// <summary>The name of a province inside a sentence: "the Citadel" and not "The Citadel".</summary>
-    public static string Place(int region) => GameScreen.Place(region) is var n && n.StartsWith("The ") ? "the " + n[4..] : n;
+    public static string Place(int region) => Lore.InText(region);
     /// <summary>The bonus for ruling a whole world, as one sentence.</summary>
     public static string Whole(World w) => Lore.Of(w).BonusText is var t ? $"Hold all of it and {char.ToLower(t[0])}{t[1..]}" : "";
     /// <summary>One word for how a Color behaves, with its color.</summary>
@@ -134,6 +134,7 @@ public static class Hud
     static void Answered(House h, Decision d, int choice)
     {
         if (d.Key == "duel" && choice > 0) h.Standing = Math.Max(0, h.Standing - Odds.Refusal(h.Id));
+        if (d.Key == "truce" && choice == 0) h.Relations[d.FromHouse] = Relation.Truce;
         foreach (var e in DecideDialog.Effects(Events.Of(d.Key).Options[choice], h))
             if (e.Who is { } c) { if (e.Name.EndsWith("fear")) h.Mood(c).AddFear(e.By); else h.Mood(c).AddLoyalty(e.By); }
             else if (e.Name == "Credits") h.Credits += e.By; else if (e.Name == "Influence") h.Influence += e.By; else if (e.Name == "Standing") h.Standing = Math.Clamp(h.Standing + e.By, 0, 100);

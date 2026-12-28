@@ -381,7 +381,7 @@ public partial class MapStage
                 // The other end is on another world, so the arrow comes from outside the picture or leaves it.
                 bool leaving = wa == Current; var m = MarkOf(leaving ? o.From : o.Region); if (m == null) continue; var at = m.At; float gap = 23;
                 foreach (var s in sats) if (s.Region == m.Region) { at = m.Spot; gap = s.Unit * s.Extent * (s.Works != null ? 1.03f : 1.22f) + 5; }
-                string where = Number(o.Amount) + (leaving ? " to " : " from ") + Lore.Regions[leaving ? o.Region : o.From].Name; var outer = Outside(at, gap, new(default, icon, where, attack, m.Vis)); Vector2 a = leaving ? at : outer, b = leaving ? outer : at, d = b - a; var side = new Vector2(d.Y, -d.X) * .08f; if (side.Y > 0) side = -side;
+                string where = Number(o.Amount) + (leaving ? " to " : " from ") + Lore.InText(leaving ? o.Region : o.From); var outer = Outside(at, gap, new(default, icon, where, attack, m.Vis)); Vector2 a = leaving ? at : outer, b = leaving ? outer : at, d = b - a; var side = new Vector2(d.Y, -d.X) * .08f; if (side.Y > 0) side = -side;
                 for (int i = 0; i < 24; i++) { float t = i / 23f; way[i] = a.Lerp(b, t) + side * (4 * t * (1 - t)); fade[i] = m.Vis; }
                 float end = Reach(new Tag(outer, icon, where, attack, 1).Box, d.Normalized()) + 2; int n = Trim(way, fade, 24, leaving ? gap : end, leaving ? end : gap); if (n > 0) l.Ribbon(way.AsSpan(0, n), fade.AsSpan(0, n), 14, tint, Line.Arrow);
                 notes.Add(new(outer, icon, where, attack, m.Vis));
