@@ -40,5 +40,6 @@ void fragment() {
 	heat *= 0.40 + 0.66 * pow(limb, 0.60);
 	vec3 c = vec3(1.70, 0.56, 0.095) * heat + vec3(0.60, 1.20, 0.80) * pow(max(heat, 0.0), 2.6);
 	c += vec3(1.5, 0.52, 0.12) * pow(1.0 - limb, 3.0);   // the thin red shell around it
-	ALBEDO = c * 1.12 * light;
+	// Only the hottest places pass 1 and feed the glow, so the grains stay visible.
+	ALBEDO = (1.0 - exp(-c * 1.15)) * vec3(1.24, 1.14, 0.98) * light;
 }

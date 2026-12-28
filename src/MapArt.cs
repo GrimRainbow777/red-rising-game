@@ -24,7 +24,7 @@ public static class MapArt
         new("mars", new("ff9a68"), .55f, 1, .42f, 1f, FlatLon: 0) { Fine = new(.016f, .028f, .054f), Dust = new(.105f, .072f, .048f), High = .0075f },
         new("luna", new("a9c4ff"), .50f, 1, .30f, 1.1f, FlatLon: 72) { Fine = new(.017f, .038f, .092f), Dust = new(.012f, .013f, .015f), High = .0060f, Coat = "regolith" },
         new("earth", new("5fa8ff"), .85f, 1, .55f, 1.05f, FlatLon: 22) { Fine = new(.022f, .054f, .140f), Dust = new(.011f, .011f, .011f), High = .0080f },
-        new("venus", new("ffd9a0"), .75f, 1, .48f, 1f, FlatLon: 25) { Fine = new(.022f, .044f, .082f), Dust = new(.088f, .070f, .044f), High = .0085f },
+        new("venus", new("ffd9a0"), .75f, 1, .48f, 1f, FlatLon: 25) { Fine = new(.022f, .044f, .082f), Dust = new(.058f, .046f, .030f), High = .0085f },
         new("mercury", new("ffc98f"), .22f, 1, 0, 1.2f, FlatLon: 5) { Fine = new(.004f, .005f, .008f), Dust = new(.020f, .015f, .010f), High = .0050f, Coat = "regolith", Coarse = 1.25f },
         new("jupiter", new("ffd2a4"), .55f, 1, Gas: 1, Roll: -.10f) { Fine = new(.014f, .018f, .028f), Dust = new(.040f, .032f, .024f), High = .004f },
         new("saturn", new("ffe3ae"), .55f, 1, Gas: .6f, Roll: -.20f) { Fine = new(.014f, .020f, .028f), Dust = new(.045f, .038f, .026f), High = .005f },

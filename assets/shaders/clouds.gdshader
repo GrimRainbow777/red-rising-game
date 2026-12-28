@@ -13,7 +13,7 @@ uniform vec3 tint : source_color = vec3(1.0);
 // Soft bodies of cloud with ragged edges. From close by, noise eats into them where the picture has no more detail.
 float veil(vec2 uv, float bias, float torn) {
 	float soft = texture(clouds, uv, bias + 2.6).r, fine = texture(clouds, uv, bias).r;
-	return smoothstep(0.13, 1.02, soft * 0.45 + fine * (0.35 + 0.75 * soft) - torn * (1.0 - fine));
+	return smoothstep(0.12, 1.18, soft * 0.45 + fine * (0.35 + 0.75 * soft) - torn * (1.0 - fine));
 }
 
 varying vec3 v_pos;
@@ -34,6 +34,6 @@ void fragment() {
 	float facing = dot(up, sun); vec2 off = vec2(dot(sun, east) / max(sin(uv.y * PI), 0.2), -dot(sun, north) * 2.0) * 0.0011 / max(facing, 0.3);
 	float body = clamp(1.0 + (c - veil(uv + off, 0.8, torn)) * 1.5, 0.42, 1.45);
 	float grazing = 1.0 - max(dot(up, normalize(eye - v_pos)), 0.0);
-	ALBEDO = agx(tint * (sunlight(facing) * (max(facing, 0.0) * 1.05 + 0.16) * body * SUNLIGHT + vec3(0.010, 0.013, 0.020)));
+	ALBEDO = agx(tint * (sunlight(facing) * (max(facing, 0.0) * 1.75 + 0.18) * body * SUNLIGHT + vec3(0.010, 0.013, 0.020)));
 	ALPHA = c * amount * (0.35 + 0.65 * smoothstep(-0.10, 0.12, facing)) * (1.0 - 0.8 * pow(clamp(grazing, 0.0, 1.0), 5.0));
 }

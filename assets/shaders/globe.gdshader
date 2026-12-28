@@ -100,7 +100,7 @@ void fragment() {
 		hidden = 1.0 - smoothstep(0.0, 0.006, most) * 0.7;
 	}
 	vec3 white = sunlight(facing);
-	vec3 sky_light = (air_fine * 1.3 + air_dust + 0.015) * day;
+	vec3 sky_light = (mix(air_fine, vec3(luma(air_fine)), 0.45) * 1.3 + air_dust + 0.015) * day;
 	vec3 night_light = mix(vec3(0.016, 0.022, 0.038), vec3(0.05, 0.055, 0.07), 1.0 - round_on);
 	vec3 light = white * (direct * shade * hidden * SUNLIGHT) + sky_light * (0.75 + 0.25 * shade) + night_light;
 
