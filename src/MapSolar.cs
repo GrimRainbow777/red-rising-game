@@ -59,13 +59,15 @@ public partial class MapSolar : Node3D
     {
         float aspect = clear.Size.X / Math.Max(clear.Size.Y, 1), tilt = Math.Clamp(Mathf.Lerp(.95f, .56f, MapGeo.Smooth(.8f, 2.2f, aspect)) + lift, .25f, 1.25f), far = 44; narrow = MapGeo.Smooth(1.75f, 1.15f, aspect); broad = MapGeo.Smooth(1.9f, 2.4f, aspect);
         var facing = Basis.FromEuler(new Vector3(-tilt, azimuth, 0)); var pose = new Pose { Facing = facing, At = facing.Z * far };
-        var back = facing.Transposed(); Vector2 lo = Vector2.Inf, hi = -Vector2.Inf; float top = 1e9f;
+        var back = facing.Transposed(); Vector2 lo = Vector2.Inf, hi = -Vector2.Inf; float top = 1e9f; bool small = !byWorld[World.Jupiter].InMatch;
         foreach (var p in Planets)
         {
+            // On a small map the picture shows the inner planets only, so that the worlds in play are as large as they can be.
+            if (small && p.Orbit > 10) continue;
             var c = back * (Spot(p) - pose.At); if (p.World == null) { top = Math.Min(top, c.Y / c.Z); continue; } float r = p.Size * (p.World == World.Saturn ? 2.1f : 1.1f); var q = new Vector2(c.X, -c.Y) / -c.Z; float s = r / -c.Z;
             lo = lo.Min(q - new Vector2(s, s)); hi = hi.Max(q + new Vector2(s, s));
         }
-        lo.Y = Math.Min(lo.Y, top * .92f);   // most of the outer planets as well
+        lo.Y = Math.Min(lo.Y, top * 1.03f);   // the outer planets as well
         // Room for the names under the planets.
         var room = new Rect2(clear.Position + new Vector2(46, 26), (clear.Size - new Vector2(92, 104)).Max(new Vector2(80, 80))); float focal = Math.Min(room.Size.X / (hi.X - lo.X), room.Size.Y / (hi.Y - lo.Y)) * zoom;
         pose.Lens = new Lens { View = view, Focal = focal, Centre = room.GetCenter() - (lo + hi) / 2 * focal }; return pose;

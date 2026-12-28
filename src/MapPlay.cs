@@ -131,6 +131,9 @@ public partial class MapStage
         toZoom = Current == home ? homeZoom : 1; dirty = true; then();
     }
 
+    /// <summary>Takes the last line of the replay away, because something more important opens over it.</summary>
+    public void Hush() => banner.Leave();
+
     /// <summary>While the turn is played back every click and key belongs to it, wherever the pointer is.</summary>
     public override void _Input(InputEvent e)
     {
@@ -183,21 +186,22 @@ public partial class MapStage
     }
     void Shade(Layer l, Vector2 at, float t) => Put(l, Fx.Shade, at - new Vector2(0, 66), 78, Colors.Black, Math.Min(Part(t, 0, .15f), Part(act!.Length - t, 0, .25f)));
 
-    /// <summary>Three columns that set out side by side and meet at the target, or a squadron that comes in from another world.</summary>
+    /// <summary>Three columns that set out side by side and meet at the target, one from each province if several attack together, or a squadron that comes in from another world.</summary>
     void Columns(Layer l, Happening h, Vector2 at, Color tint, float t)
     {
-        float go = MapGeo.Ease(Part(t, 0, .50f)), on = 1 - MapGeo.Smooth(.50f, .80f, t); if (on <= 0) return; bool near = h.From >= 0 && Lore.Regions[h.From].World == Current; int n = near ? Path(h.From, h.Region, .15f, .12f) : 0;
-        if (n > 2 && fade[0] > .02f)
+        float go = MapGeo.Ease(Part(t, 0, .50f)), on = 1 - MapGeo.Smooth(.50f, .80f, t); if (on <= 0) return; bool marched = false; Span<Vector2> roads = stackalloc Vector2[way.Length], parts = stackalloc Vector2[way.Length];
+        foreach (int start in h.Origins())
         {
-            Curve(n); for (int i = 0; i < n; i++) way[i] += (at - way[n - 1]) * i / (n - 1f); Span<Vector2> road = stackalloc Vector2[n]; Span<Vector2> part = stackalloc Vector2[n]; var d = way[n - 1] - way[0]; float len = d.Length(); var side = new Vector2(-d.Y, d.X) / Math.Max(len, 1);
-            for (int k = -1; k <= 1; k++)
+            int n = start >= 0 && Lore.Regions[start].World == Current ? Path(start, h.Region, .15f, .12f) : 0; if (n <= 2 || fade[0] <= .02f) continue; marched = true;
+            Curve(n); for (int i = 0; i < n; i++) way[i] += (at - way[n - 1]) * i / (n - 1f); var road = roads[..n]; var part = parts[..n]; var d = way[n - 1] - way[0]; float len = d.Length(); var side = new Vector2(-d.Y, d.X) / Math.Max(len, 1);
+            int wide = h.Also != 0 ? 0 : 1; for (int k = -wide; k <= wide; k++)
             {
                 for (int i = 0; i < n; i++) { float u = i / (n - 1f); road[i] = way[i] + side * (k * Math.Min(len * .17f, 46) * MathF.Sin(MathF.PI * MathF.Pow(u, .7f)) * (1 - u * .5f)); }
                 float head = Math.Clamp(go * 1.05f - Math.Abs(k) * .05f, 0, 1), tail = Math.Max(0, head - .72f); if (head - tail < .06f) continue; float long0 = 0; for (int i = 0; i < n; i++) { part[i] = Along(road, tail + (head - tail) * i / (n - 1f)); if (i > 0) long0 += part[i].DistanceTo(part[i - 1]); }
                 l.Strip(part, 13, new Color(tint.R, tint.G, tint.B, on), (int)Fx.Column * 4, (int)(long0 / 4) * 4);
             }
-            return;
         }
+        if (marched) return;
         var away = at - lens.Centre; away = away.Length() < 30 ? new(.5f, -.86f) : (away.Normalized() + new Vector2(0, -.5f)).Normalized(); var across = new Vector2(-away.Y, away.X);
         for (int k = 0; k < 7; k++)
         {

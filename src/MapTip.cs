@@ -25,19 +25,20 @@ public partial class MapTip : PanelContainer
         }
         Place(room, at);
     }
-    public void ShowWorld(MapStage map, World world, Rect2 room, Vector2 at)
+    /// <param name="keep">The planet with its name and the owners below it, which the card must not cover.</param>
+    public void ShowWorld(MapStage map, World world, Rect2 room, Rect2 keep)
     {
         var info = Lore.Of(world); var v = map.View; this.Clear(); var col = this.Add(Kit.Col(6)); var names = col.Add(Kit.Col(-3)); names.Add(Kit.Label(info.Name, 20, Ui.Text, Ui.Title)); names.Add(Kit.Label(info.Title, 15, Ui.Dim));
         if (v != null && v.On(world).Count() is > 0 and var all) { int mine = v.On(world).Count(r => r.Owner == v.Seat); col.Add(Kit.Label(mine == all ? "You hold every province." : mine == 0 ? $"You hold none of its {all} provinces." : $"You hold {mine} of its {all} provinces.", 15, mine > 0 ? Ui.Accent.Lerp(Colors.White, .25f) : Ui.Text, Ui.Medium)); col.Add(Kit.Label("All of them: " + info.BonusText, 15)); }
-        Place(room, at);
+        Place(room, keep.GetCenter(), keep.Size.X / 2 + 14);
     }
     static string Holder(PlayerView? v, int owner) => owner switch { Region.Minor => "A minor House", Region.Rebels => "The Rising", _ => owner == v?.Seat ? "Yours" : "House " + Lore.Of(v!.Rival(owner)!.Id).Name };
 
-    /// <summary>Stands beside the pointer, on the side where there is room.</summary>
-    void Place(Rect2 room, Vector2 at)
+    /// <summary>Stands beside the pointer, or level with a world at some distance, on the side where there is room.</summary>
+    void Place(Rect2 room, Vector2 at, float off = 0)
     {
-        foreach (var c in FindChildren("*", "Control", true, false)) ((Control)c).MouseFilter = MouseFilterEnum.Ignore; Size = default; var size = GetCombinedMinimumSize(); var p = at + new Vector2(22, 20);
-        if (p.X + size.X > room.End.X) p.X = at.X - size.X - 18; if (p.Y + size.Y > room.End.Y) p.Y = at.Y - size.Y - 14; Position = p.Clamp(room.Position, (room.End - size).Max(room.Position)); Visible = true; Modulate = new(1, 1, 1, 0); CreateTween().TweenProperty(this, "modulate:a", 1f, .12f);
+        foreach (var c in FindChildren("*", "Control", true, false)) ((Control)c).MouseFilter = MouseFilterEnum.Ignore; Size = default; var size = GetCombinedMinimumSize(); var p = at + (off > 0 ? new Vector2(off, -size.Y / 2) : new Vector2(22, 20));
+        if (p.X + size.X > room.End.X) p.X = at.X - size.X - (off > 0 ? off : 18); if (p.Y + size.Y > room.End.Y) p.Y = at.Y - size.Y - 14; Position = p.Clamp(room.Position, (room.End - size).Max(room.Position)); Visible = true; Modulate = new(1, 1, 1, 0); CreateTween().TweenProperty(this, "modulate:a", 1f, .12f);
     }
 }
 
@@ -64,7 +65,12 @@ public partial class MapBanner : VBoxContainer
         };
         var row = Begin(map.OwnerColor(sides[0])); row.Add(Side(map, sides[0])); row.Add(Kit.Picture(MapArt.Smooth(Ui.Icon(icon)), 26, Ui.Text)); if (sides.Length > 1) row.Add(Side(map, sides[1]));
         // The first sentence is the news. Whatever follows explains it.
-        int cut = h.Text.IndexOf(". ", StringComparison.Ordinal); Say(row, cut < 0 ? h.Text : h.Text[..(cut + 1)], cut < 0 ? "" : h.Text[(cut + 2)..]); hint.Visible = true; Come();
+        int cut = h.Text.IndexOf(". ", StringComparison.Ordinal); Say(row, cut < 0 ? h.Text : h.Text[..(cut + 1)], cut < 0 ? Numbers(h, map.View!.Me.News) : h.Text[(cut + 2)..]); hint.Visible = true; Come();
+    }
+    /// <summary>What a battle cost the player. Their own report follows the public one in the news, and nobody else gets it.</summary>
+    static string Numbers(Happening h, List<News> news)
+    {
+        int i = news.FindLastIndex(n => n.Turn == h.Turn && n.Text == h.Text); return i >= 0 && i + 1 < news.Count && news[i + 1] is { Kind: NewsKind.Good or NewsKind.Bad } own && own.Region == h.Region && h.Region >= 0 ? own.Text : "";
     }
     /// <summary>The last line: how much is left for the player to read. It goes away by itself.</summary>
     public void Rest(int n) { var row = Begin(Ui.Line); row.Add(Kit.Icon("news", 24, Ui.Accent)); Say(row, n == 1 ? "1 more report in the news" : $"{n} more reports in the news", ""); hint.Visible = false; Come(); fade!.TweenInterval(2.6); fade.TweenProperty(this, "modulate:a", 0f, .5f); fade.TweenCallback(Callable.From(Hide)); }

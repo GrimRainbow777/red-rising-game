@@ -135,7 +135,7 @@ public partial class GameScreen : Control
     /// <summary>Shows a dialog that must be answered. Returns the column to fill.</summary>
     public VBoxContainer Dialog(int width, bool solid = false)
     {
-        CloseModal(); modal.Visible = true; modal.Add(new ColorRect { Color = solid ? Ui.Space : new(.01f, .015f, .03f, .62f) }).Fill();
+        CloseModal(); Map.Hush(); modal.Visible = true; modal.Add(new ColorRect { Color = solid ? Ui.Space : new(.01f, .015f, .03f, .62f) }).Fill();
         var card = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill().Add(new PanelContainer()).Min(width); card.AddThemeStyleboxOverride("panel", Kit.Glass(28)); card.Appear(); return card.Add(Kit.Col(14));
     }
     public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; }
