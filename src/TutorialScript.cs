@@ -106,26 +106,26 @@ public partial class Guide
         Close("look-done", "You can find your way around. Half of the Golds I know keep a Blue for that.");
 
         Chapter(1);
-        Try("own", "The golden lion marks your land. You hold two provinces, and that is not many. Look at one of them.", () => g.Selected == Arcadia, On(Arcadia)).Help = () => g.Select(Arcadia, true);
+        Try("own", "The golden lion marks your land. You hold two provinces, and that is not many. Look at one of them.", () => g.Selected == Argyre, On(Argyre)).Help = () => g.Select(Argyre, true);
         Tell("card", "This panel tells you everything about a province. The first number counts its legions. Legions hold land, and legions take land.", new Way("", () => Find(Panel, c => c is RichBox && c.TooltipText.StartsWith("Legions"))?.GetParent<Control>())).Panel = true;
-        var visit = Try("visit", "Numbers are dull. People live here, most of them for you.", () => City(g) != null, On(Arcadia), new Way("Press Visit.", () => VisitButton)); visit.Skip = () => enter == null || g.Selected != Arcadia || VisitButton == null; visit.Help = () => enter!.Invoke(g, [Arcadia]); visit.Panel = true;
+        var visit = Try("visit", "Numbers are dull. People live here, most of them for you.", () => City(g) != null, On(Argyre), new Way("Press Visit.", () => VisitButton)); visit.Skip = () => enter == null || g.Selected != Argyre || VisitButton == null; visit.Help = () => enter!.Invoke(g, [Argyre]); visit.Panel = true;
         var home = Try("visited", "This is your city. Look around as long as you like. I will be upstairs.", () => City(g) == null, new Way("Go back to Mars when you have seen enough. Escape does it too.", () => Press("Mars\nBack"))); home.Skip = () => City(g) == null; home.Bright = true; home.Help = () => City(g)?.Leave();
-        Try("target", "South of it lies Tharsis: rich in helium-3, the fuel of every fleet, and guarded by two tired legions.", () => g.Selected == Tharsis, On(Tharsis)).Help = () => g.Select(Tharsis, true);
-        Attack("odds", () => "You always see the odds before you attack. The slider sends more legions, and more legions make better odds. 100% is my favorite number.", () => Tharsis, 5);
+        Try("target", "West of it lies Lykos: rich in helium-3, the fuel of every fleet, and guarded by two tired legions.", () => g.Selected == Lykos, On(Lykos)).Help = () => g.Select(Lykos, true);
+        Attack("odds", () => "You always see the odds before you attack. The slider sends more legions, and more legions make better odds. 100% is my favorite number.", () => Lykos, 5);
         Tell("plans", "Nothing has happened yet. This is only a plan, and the small cross takes it back. Most orders use one command, and you have four each turn.", new Way("", () => g.Get<HudOrders>()));
         End("first-end", "When a turn ends, all Houses act at the same moment. Then you see what came of it.", "odds");
-        var taken = Tell("taken", "Tharsis is yours. Force cost us a few legions and some standing, which is our good name. There are kinder ways. I will come to them.", new Way("", Province: Tharsis)); taken.Back = () => Won(Tharsis) ? null : "odds";
-        Raise("raise", () => "All your legions left Arcadia. An empty province is an invitation, and people here accept invitations.", () => Own(Arcadia));
+        var taken = Tell("taken", "Lykos is yours. Force cost us a few legions and some standing, which is our good name. There are kinder ways. I will come to them.", new Way("", Province: Lykos)); taken.Back = () => Won(Lykos) ? null : "odds";
+        Raise("raise", () => "All your legions left Argyre. An empty province is an invitation, and people here accept invitations.", () => Own(Argyre));
         End("raise-end", "Raised legions cost credits and helium-3. They stand guard as soon as the turn ends.", "raise");
-        Close("take-done", "Your first province. They will mention it in Agea, over dinner, with raised eyebrows.", "The House of Tharsis pays its respects: 15 credits.");
+        Close("take-done", "Your first province. They will mention it in Agea, over dinner, with raised eyebrows.", "The MineMagistrate of Lykos sends greetings: 15 credits.");
 
         Chapter(2);
         Try("credits", "Credits pay for almost everything. The small green number is what the next turn brings. Every number up here explains itself when you rest the pointer on it.", () => Rested(Find(g.Get<HudTop>(), c => c.Name == "credits")), new Way("Rest the pointer here for a moment, and read.", () => Find(g.Get<HudTop>(), c => c.Name == "credits"))).Hover = true;
         var sell = Give("sell", () => "Reds dig helium-3, and ships burn it. You have more than you need, and Luna always buys.", () => new(OrderKind.Sell) { Amount = 10 }, o => o.Kind == OrderKind.Sell, () => [new("Press the button to sell some.", () => Press("Sell for"), () => Press("Sell for") != null), new("Click helium-3.", () => Find(g.Get<HudTop>(), c => c.Name == "helium"))]); sell.Panel = false;
-        Give("mine", () => "Selling helps today. A mine digs more helium-3 on every turn from now on, so early is better than late.", () => new(OrderKind.Build) { Region = Own(Tharsis), Works = Works.Mines }, o => o is { Kind: OrderKind.Build, Works: Works.Mines }, () => At(Own(Tharsis), "Build", "Mines", "Press Mines."));
-        Give("market", () => "A market does the same for credits. Olympus Mons has wide streets and bored merchants.", () => new(OrderKind.Build) { Region = Own(Olympus), Works = Works.Markets }, o => o is { Kind: OrderKind.Build, Works: Works.Markets }, () => At(Own(Olympus), "Build", "Markets", "Press Markets."));
+        Give("mine", () => "Selling helps today. A mine digs more helium-3 on every turn from now on, so early is better than late.", () => new(OrderKind.Build) { Region = Own(Lykos), Works = Works.Mines }, o => o is { Kind: OrderKind.Build, Works: Works.Mines }, () => At(Own(Lykos), "Build", "Mines", "Press Mines."));
+        Give("market", () => "A market does the same for credits. Hellas has furnaces that burn all night, and workers with nowhere to spend their pay.", () => new(OrderKind.Build) { Region = Own(Hellas), Works = Works.Markets }, o => o is { Kind: OrderKind.Build, Works: Works.Markets }, () => At(Own(Hellas), "Build", "Markets", "Press Markets."));
         End("vault-end", "One building each turn in a province, and three of a kind at most. That is enough for today.", "sell", "mine", "market");
-        Close("vault-done", "The vaults are filling. I can hear the difference when I knock.", "The merchants of Olympus Mons send 10 credits and 5 helium-3.");
+        Close("vault-done", "The vaults are filling. I can hear the difference when I knock.", "The merchants of Hellas send 10 credits and 5 helium-3.");
 
         Chapter(3);
         Tell("colors", "Everyone is born into a Color. Golds lead, Silvers earn, Coppers file, Blues fly, Grays fight, Reds dig. If one of them stops, so does its work.", new Way("", () => g.Get<HudColors>()));
@@ -145,8 +145,8 @@ public partial class Guide
         Give("relief", () => "The first way is bread. Relief calms a province, and people remember who sent it.", () => new(OrderKind.Relief) { Region = Bread }, o => o.Kind == OrderKind.Relief, () => At(Bread, "People", "Relief", "Press Relief."));
         Give("crackdown", () => $"The second way is boots. A crackdown does more, but below {Balance.CrackdownFrom:0}% it punishes the innocent, and that makes rebels.", () => Boots < 0 || g.Orders.Any(o => o.Kind == OrderKind.Relief && o.Region == Boots) ? null : new(OrderKind.Crackdown) { Region = Boots }, o => o.Kind == OrderKind.Crackdown, () => At(Boots, "People", "Crackdown", "Press Crackdown."));
         End(AfterUnrest, "Bread and boots, both on their way. Other rulers were less careful, as you may see.", "relief", "crackdown");
-        var revolt = Tell("revolt", () => $"That was Lykos. Nobody sent bread there. If rebels ever hold {V.RebelLimit} provinces, every House loses. Including ours.", new Way("", Province: Lykos)); revolt.Skip = () => V.Regions[Lykos].Owner != Region.Rebels;
-        Attack("retake", () => "Nobody blames you for fighting rebels. Winning a province back even raises your standing.", () => V.Regions[Lykos].Owner is Region.Rebels or Region.Minor ? Lykos : -1, 5);
+        var revolt = Tell("revolt", () => $"That was Tharsis. Nobody sent bread there. If rebels ever hold {V.RebelLimit} provinces, every House loses. Including ours.", new Way("", Province: Tharsis)); revolt.Skip = () => V.Regions[Tharsis].Owner != Region.Rebels;
+        Attack("retake", () => "Nobody blames you for fighting rebels. Winning a province back even raises your standing.", () => V.Regions[Tharsis].Owner is Region.Rebels or Region.Minor ? Tharsis : -1, 5);
         End("retake-end", "I will have the good flags brought down from the attic.", "retake");
         Close("rising-done", "Remember it: look early, feed them early, and you will seldom need the boots.", "Three frightened Houses send you their regards: 15 influence.");
 
@@ -185,7 +185,7 @@ public partial class Guide
         var rain = Put(new() { Id = "rain", Panel = true, Say = () => $"No road leads to {Lore.InText(Prey)}. The Iron Rain needs none. Your legions fall from orbit and fight {(Balance.RainBonus - 1) * 100:0}% better. It burns helium-3, and the fleet must rest afterwards.",
             Plan = () => Prey >= 0 && Rival.Relation == Relation.War && V.Me.RainReady <= V.Turn && Launch(6) is { Amount: > 0 } o ? o : null, Ways = () => [Leave(), On(Prey), new(Press("Launch ", Panel) is Button b && b.Text != "" ? $"Press “{b.Text}”." : "", () => Find(Panel, c => c is Button x && x.Text.StartsWith("Launch ")), () => Find(Panel, c => c is Button x && x.Text.StartsWith("Launch ")) != null), new("Open the Iron Rain.", () => Press("Iron Rain", Panel), () => Press("Iron Rain", Panel) != null), new("Open the Attack tab.", () => Press("Attack", Panel))] });
         rain.Skip = () => rain.Plan!() == null; rain.Done = () => g.Orders.Any(o => o.Kind == OrderKind.IronRain); rain.Set = s => { if (Prey < 0 || g.Orders.Any(o => o.Kind == OrderKind.IronRain)) return false; var (from, more) = Cloud(s, Prey, Border); if (more > 0) gift = Helpers(more, from); return true; };
-        End(AfterRain, $"The sky will be loud tonight. {Lore.InText(Arcadia)} should expect visitors as well.", "rain");
+        End(AfterRain, $"The sky will be loud tonight. {Lore.InText(Tharsis)} should expect visitors as well.", "rain");
         var fended = Tell("fended", () => V.Happenings.Any(h => h.Kind == HappeningKind.Battle && h.Defender == V.Seat && !h.Success) ? "They came for us, and the walls held. Whoever attacks a fort counts twice, and buries the difference." : "They thought better of it. That is the other thing a fort is for.", Leave()); fended.Skip = () => Rival.Relation != Relation.War;
         Give("truce", () => "You have what you wanted, and your people are tired. The best moment to offer a truce is right after a victory.", () => Rival.Alive && Rival.Relation == Relation.War && !V.Me.Claiming && !Rival.Claiming ? new(OrderKind.OfferTruce) { House = Rival.Seat } : null, o => o.Kind == OrderKind.OfferTruce, () => Rivals(new Way("Press Offer a truce.", () => Press("Offer a truce")))).Panel = false;
         End("truce-end", "They answer on the next turn. I expect them to be gracious. It is so much cheaper.", "truce");
@@ -194,10 +194,10 @@ public partial class Guide
         Chapter(8);
         Tell("four", () => $"A claim needs four things: {V.ClaimRegions} provinces, Agea among them, {Balance.ClaimStanding:0} standing, and willing Golds. This line keeps count. Click it later for every way to win or lose.", Leave(), new Way("", () => g.Get<HudGoal>()));
         var golds = Give("golds", () => "Golds decide who stands up when you enter a room. They are wavering, so do them a favor first.", () => new(OrderKind.Favor) { Color = Caste.Gold }, o => o.Kind == OrderKind.Favor && o.Color == Caste.Gold, () => Person(Caste.Gold, "Favor", "Press Favor.")); golds.Panel = false; golds.Skip = () => Mood(Caste.Gold).Hold >= 70;
-        var muster = Raise("muster", () => "Agea's guard has not been paid for months, and half of it has gone home. Gather your legions next to the city.", () => Own(Tharsis)); muster.Skip = () => Won(Lore.Agea); muster.Set = s => { var a = s.Regions[Lore.Agea]; if (a.Owner != Region.Minor || a.Troops <= 5) return false; (a.Troops, a.Forts) = (5, Math.Min(a.Forts, 1)); return true; };
-        var second = Raise("muster-two", () => "Columns from several provinces fight as one army. Lykos lies next to Agea as well.", () => Own(Lykos)); second.Skip = () => Won(Lore.Agea) || !Mine(Lykos) || g.Orders.Any(o => o.Kind == OrderKind.Recruit && o.Region == Own(Lykos));
+        var muster = Raise("muster", () => "Agea's guard has not been paid for months, and half of it has gone home. Gather your legions next to the city.", () => Own(Lykos)); muster.Skip = () => Won(Lore.Agea); muster.Set = s => { var a = s.Regions[Lore.Agea]; if (a.Owner != Region.Minor || a.Troops <= 5) return false; (a.Troops, a.Forts) = (5, Math.Min(a.Forts, 1)); return true; };
+        var second = Raise("muster-two", () => "Columns from several provinces fight as one army. Argyre lies next to Agea as well.", () => Own(Argyre)); second.Skip = () => Won(Lore.Agea) || !Mine(Argyre) || g.Orders.Any(o => o.Kind == OrderKind.Recruit && o.Region == Own(Argyre));
         End("muster-end", "Tomorrow, then. I will have the banners pressed.", "muster").Skip = () => Won(Lore.Agea);
-        Attack("agea", () => "It is time. One column may not be enough, so send them from both sides. The odds count all of them together.", () => Won(Lore.Agea) ? -1 : Lore.Agea, 9);
+        Attack("agea", () => "It is time. One column may not be enough, so send them from every side. The odds count all of them together.", () => Won(Lore.Agea) ? -1 : Lore.Agea, 9);
         var storm = End("agea-end", "Two hundred meters of wall, and nobody left who is paid to stand on it.", "agea"); storm.Skip = () => Won(Lore.Agea);
         var land = Attack("land", () => $"Agea is yours. A claim needs {V.ClaimRegions} provinces, and you hold {V.Mine.Count()}. {(Next1 >= 0 ? $"{Lore.InText(Next1)} is the easiest one from here." : "")}", () => V.Mine.Count() >= V.ClaimRegions ? -1 : Next1, 5); land.Back = () => Won(Lore.Agea) ? null : "agea";
         var landEnd = End("land-end", "One more flag. I am running out of poles.", "land"); landEnd.Skip = () => V.Mine.Count() >= V.ClaimRegions; landEnd.Done = () => V.Turn > L.Since && V.Mine.Count() >= V.ClaimRegions; var back = landEnd.Back!; landEnd.Back = () => V.Turn > L.Since && V.Mine.Count() < V.ClaimRegions ? "land" : back();
@@ -213,17 +213,17 @@ public partial class Guide
 
     int Bread => Troubled([.. V.Mine.Select(r => r.Id)]).Bread; int Boots => Troubled([.. V.Mine.Select(r => r.Id)]).Boots;
     /// <summary>A minor House next door that may be courted.</summary>
-    int Friend => V.Regions[Acidalia].Owner == Region.Minor && V.Borders(Acidalia) ? Acidalia : V.Regions.Where(r => r.Owner == Region.Minor && r.Id != V.Throne && V.Borders(r.Id)).Select(r => r.Id).FirstOrDefault(-1);
+    int Friend => V.Regions[Elysium].Owner == Region.Minor && V.Borders(Elysium) ? Elysium : V.Regions.Where(r => r.Owner == Region.Minor && r.Id != V.Throne && V.Borders(r.Id)).Select(r => r.Id).FirstOrDefault(-1);
     /// <summary>Whoever would rather be Praetor, and leads better than the one who is.</summary>
     Person? Swap => V.Me.Holder(Office.Heir) is { } h && V.Me.Holder(Office.Praetor) is { } p && h.Command > p.Command ? h : null;
     Person? Sad => V.Me.Holder(Office.Spymaster) ?? V.Me.Circle.MinBy(p => p.Loyalty);
     Person? Champion => Rival.Circle.FirstOrDefault(p => p.Office == Office.Heir);
-    int Their => V.Regions.Where(r => r.Owner == Rival.Seat).OrderByDescending(r => r.Id == Elysium).Select(r => r.Id).FirstOrDefault(-1);
+    int Their => V.Regions.Where(r => r.Owner == Rival.Seat).OrderByDescending(r => r.Id == Acidalia).Select(r => r.Id).FirstOrDefault(-1);
     /// <summary>The province of the player that the rival can reach.</summary>
-    int Border => V.Mine.Where(r => V.Links(r.Id).Any(l => V.Regions[l].Owner == Rival.Seat)).OrderByDescending(r => r.Id == Arcadia).Select(r => r.Id).FirstOrDefault(Own(Arcadia));
+    int Border => V.Mine.Where(r => V.Links(r.Id).Any(l => V.Regions[l].Owner == Rival.Seat)).OrderByDescending(r => r.Id == Tharsis).Select(r => r.Id).FirstOrDefault(Own(Argyre));
     int Fort => V.Regions[Border].Forts < Balance.MaxWorks ? Border : -1;
     /// <summary>A province of the rival that no road leads to, or else any of them. The last one is spared, because the match would end with it.</summary>
-    int Prey => Rival.Regions < 2 ? -1 : V.Regions.Where(r => r.Owner == Rival.Seat).OrderBy(r => V.Borders(r.Id)).ThenByDescending(r => r.Id == Elysium).Select(r => r.Id).FirstOrDefault(-1);
+    int Prey => Rival.Regions < 2 ? -1 : V.Regions.Where(r => r.Owner == Rival.Seat).OrderBy(r => V.Borders(r.Id)).ThenByDescending(r => r.Id == Acidalia).Select(r => r.Id).FirstOrDefault(-1);
     Order Launch(int most) { var from = V.Mine.OrderByDescending(r => Checker.Free(V, g.Orders, r.Id)).First().Id; return new(OrderKind.IronRain) { From = from, Region = Prey, Amount = Math.Min(most, Checker.Free(V, g.Orders, from)) }; }
     /// <summary>The next province to take when land is missing: rebels first, then the smallest guard.</summary>
     int Next1 => V.Regions.Where(r => r.Owner is Region.Minor or Region.Rebels && V.Borders(r.Id)).OrderBy(r => r.Owner != Region.Rebels).ThenBy(r => (r.Troops ?? 9) + 2 * r.Forts).Select(r => r.Id).FirstOrDefault(-1);

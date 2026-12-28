@@ -25,7 +25,7 @@ public sealed class Lesson
 /// </summary>
 public static class Tutorial
 {
-    public const int Olympus = 0, Arcadia = 1, Tharsis = 2, Lykos = 3, Acidalia = 6, Elysium = 10, Utopia = 11, Me = 0, Foe = 1;
+    public const int Olympus = 0, Arcadia = 1, Tharsis = 2, Lykos = 3, Acidalia = 6, Argyre = 7, Hellas = 9, Elysium = 10, Utopia = 11, Me = 0, Foe = 1;
     /// <summary>Steps of the guide that end a turn after which something is arranged to happen.</summary>
     public const string AfterColors = "colors-end", AfterInformants = "informants-end", AfterUnrest = "unrest-end", AfterCircle = "circle-end", AfterRivals = "rivals-end", AfterRain = "rain-end", WhileClaiming = "hold-end";
 
@@ -35,7 +35,10 @@ public static class Tutorial
     public static Engine New()
     {
         var s = Engine.NewMatch(new() { Seed = 7, Turns = 30, Difficulty = Difficulty.Gentle, Map = MapSize.Mars, HomeStarts = true, Seats = [new(HouseId.Augustus, true), new(HouseId.Bellona, false)] }).S; s.Lesson = new();
-        foreach (int r in new[] { Tharsis, Lykos }) { s.Regions[r].Troops = 2; s.Regions[r].Rising = 12; }
+        // The lessons name their provinces, so the land is dealt here, and stays the same when the starting places of the Houses change.
+        foreach (var r in s.Regions.Where(r => r.Owner >= 0)) { r.Owner = Region.Minor; r.Troops = Lore.Regions[r.Id].Guard; }
+        foreach (var (seat, land) in new[] { (Me, new[] { Hellas, Argyre }), (Foe, [Olympus, Arcadia, Acidalia]) }) foreach (int r in land) { s.Regions[r].Owner = seat; s.Regions[r].Troops = 5; }
+        foreach (int r in new[] { Lykos, Tharsis }) { s.Regions[r].Troops = 2; s.Regions[r].Rising = 12; }
         // The duelist leads the legions and the commander fights the duels, so that changing places helps everyone.
         var h = s.Houses[Me]; Set(h.Holder(Office.Praetor)!, 5, 4, 10, Office.Heir, Trait.Patient, 58); Set(h.Holder(Office.Heir)!, 9, 5, 3, Office.Praetor, Trait.Devoted, 60); Set(h.Holder(Office.Spymaster)!, 3, 8, 4, Office.Spymaster, Trait.Proud, 46);
         var foe = s.Houses[Foe].Holder(Office.Heir)!; foe.Blade = 3; foe.Loyalty = 60;
@@ -54,7 +57,7 @@ public static class Tutorial
         int held = s.Regions.Count(r => r.Owner == foe.Seat);
         var list = plan.Where(o => o.Kind switch
         {
-            OrderKind.March => s.Regions[o.Region].Owner is var owner && (owner == foe.Seat || owner == Region.Minor && o.Region is 7 or 8 or 9 && held < 4),
+            OrderKind.March => s.Regions[o.Region].Owner is var owner && (owner == foe.Seat || owner == Region.Minor && o.Region == Utopia && held < 4),
             OrderKind.Favor or OrderKind.SetQuota or OrderKind.Recruit or OrderKind.Build or OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Appoint or OrderKind.Reward or OrderKind.Sell or OrderKind.Reform => true,
             OrderKind.Answer => foe.Decisions.Find(d => d.Id == o.Decision) is { FromHouse: < 0 }, _ => false,
         }).ToList();
@@ -69,7 +72,7 @@ public static class Tutorial
     {
         var l = s.Lesson!; var me = s.Houses[Me]; bool war = foe.Relations[Me] == Relation.War; if (!(l.Step == AfterRain && war) && !(l.Step == WhileClaiming && me.Claiming) || l.Marks.Contains("strike " + l.Step)) return [];
         if (!war && foe.Relations[Me] != Relation.Peace) return [];
-        var best = s.Regions.Where(r => r.Owner == foe.Seat).SelectMany(f => s.Links(f.Id).Select(t => (From: f, To: s.Regions[t]))).Where(x => x.To.Owner == Me).Select(x => (x.From, x.To, N: Most(x.From, x.To))).Where(x => x.N > 0).OrderByDescending(x => x.To.Id == Arcadia).ThenByDescending(x => x.N).FirstOrDefault();
+        var best = s.Regions.Where(r => r.Owner == foe.Seat).SelectMany(f => s.Links(f.Id).Select(t => (From: f, To: s.Regions[t]))).Where(x => x.To.Owner == Me).Select(x => (x.From, x.To, N: Most(x.From, x.To))).Where(x => x.N > 0).OrderByDescending(x => x.To.Id == Tharsis).ThenByDescending(x => x.N).FirstOrDefault();
         if (best.N == 0) return []; l.Marks.Add("strike " + l.Step);
         List<Order> list = [new(OrderKind.March) { From = best.From.Id, Region = best.To.Id, Amount = best.N }]; if (!war) list.Insert(0, new(OrderKind.DeclareWar) { House = Me }); return list;
 
@@ -100,7 +103,7 @@ public static class Tutorial
         {
             case AfterColors when l.Once("collapse"): me.Helium = Math.Max(me.Helium, 12); me.Decisions.Add(new() { Id = s.NextId++, Key = "collapse" }); break;
             case AfterInformants: Unrest(s); break;
-            case AfterUnrest when s.Regions[Lykos].Owner == Region.Minor && l.Once("lykos"): Revolt(s); break;
+            case AfterUnrest when s.Regions[Tharsis].Owner == Region.Minor && l.Once("revolt"): Revolt(s); break;
             case AfterCircle when l.Once("betrayal"): Betrayal(s); break;
             case AfterRivals when foe.Alive && me.Relations[Foe] == Relation.Peace && l.Once("cause"):
                 me.Cause[Foe] = true; Tell(me, NewsKind.Politics, $"House {Lore.Of(foe.Id).Name} was caught bribing {me.Holder(Office.Spymaster)?.Name ?? "one of your people"}. You have a just cause for war."); break;
@@ -122,12 +125,12 @@ public static class Tutorial
     /// <summary>The province with the most to dig, and one next door. The second is -1 when the player holds only one.</summary>
     public static (int Bread, int Boots) Troubled(IReadOnlyList<int> mine)
     {
-        int bread = mine.Contains(Tharsis) ? Tharsis : mine.MaxBy(r => Lore.Regions[r].Helium); return (bread, mine.Contains(Arcadia) && bread != Arcadia ? Arcadia : mine.Where(r => r != bread).OrderByDescending(r => Lore.Regions[bread].Links.Contains(r)).FirstOrDefault(-1));
+        int bread = mine.Contains(Lykos) ? Lykos : mine.MaxBy(r => Lore.Regions[r].Helium); return (bread, mine.Contains(Argyre) && bread != Argyre ? Argyre : mine.Where(r => r != bread).OrderByDescending(r => Lore.Regions[bread].Links.Contains(r)).FirstOrDefault(-1));
     }
     static void Revolt(GameState s)
     {
-        var r = s.Regions[Lykos]; r.Owner = Region.Rebels; r.Troops = 2; r.Rising = 100; Array.Clear(r.Favor);
-        Show(s, HappeningKind.Uprising, NewsKind.Rising, $"The Rising takes {Lore.InText(Lykos)}. The garrison is overrun, and a rebel flag goes up.", Lykos, Region.Rebels, Region.Minor);
+        var r = s.Regions[Tharsis]; r.Owner = Region.Rebels; r.Troops = 2; r.Rising = 100; Array.Clear(r.Favor);
+        Show(s, HappeningKind.Uprising, NewsKind.Rising, $"The Rising takes {Lore.InText(Tharsis)}. The garrison is overrun, and a rebel flag goes up.", Tharsis, Region.Rebels, Region.Minor);
         if (!s.RisingPublic) { s.RisingPublic = true; foreach (var h in s.Houses) Tell(h, NewsKind.Rising, "A pirate broadcast fills every screen of the Society. The Rising is no longer hidden.", turn: s.Turn - 1); }
     }
     /// <summary>The Spymaster of the rival does what neglected Spymasters do: takes half of the influence along, and opens every province to the other side.</summary>
@@ -148,9 +151,9 @@ public static class Tutorial
     {
         var won = new List<int>(); var me = s.Houses[Me];
         void Take(int r, int troops) { var x = s.Regions[r]; if (x.Owner == Me || x.Owner == Foe) return; x.Owner = Me; x.Troops = Math.Max(x.Troops, troops); x.Rising = Math.Min(x.Rising, 30); Array.Clear(x.Favor); won.Add(r); }
-        if (chapter >= 2) Take(Tharsis, 3);
-        if (chapter >= 5) { Take(Lykos, 3); s.RisingPublic = true; }
-        if (chapter >= 6) Take(Acidalia, 4);
+        if (chapter >= 2) Take(Lykos, 3);
+        if (chapter >= 5) { Take(Tharsis, 3); s.RisingPublic = true; }
+        if (chapter >= 6) Take(Elysium, 4);
         if (chapter >= 7 && me.Holder(Office.Heir) is { Wants: Office.Praetor } a && me.Holder(Office.Praetor) is { Wants: Office.Heir } b) { (a.Office, b.Office) = (Office.Praetor, Office.Heir); a.AddLoyalty(16); b.AddLoyalty(10); foreach (var r in s.Regions.Where(r => r.Owner == Foe)) me.Watched[r.Id] = s.Turn + 8; }
         foreach (var r in s.Regions.Where(r => r.Owner == Me && r.Troops < 2 && chapter >= 3)) r.Troops = 2;
         return won;

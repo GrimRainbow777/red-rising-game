@@ -515,8 +515,8 @@ Check("Very short, very long and odd matches also finish", () => { Parallel.ForE
     return (e.S.Turn, e.S.Outcome, e.S.Winner, fewest);
 }
 Check("Nobody loses the tutorial, or a province in it, whatever they do", () => { var all = Enumerable.Range(1, 400).AsParallel().Select(i => Lessons((ulong)i)).ToList(); return all.All(x => x.Fewest >= 2 && (x.Outcome == Outcome.None || x.Winner == 0)); });
-Check("The state of the tutorial is part of its save", () => { var e = Tutorial.New(); e.S.Lesson!.Step = "odds"; e.S.Lesson.Plans.Add(new(OrderKind.March) { From = 1, Region = 2, Amount = 5 }); var back = Save.Read(Save.Write(e.S)).Lesson; return back is { Step: "odds", Plans.Count: 1 } && back.Plans[0] == e.S.Lesson.Plans[0]; });
-Check("The first attack of the tutorial cannot fail", () => { var v = Tutorial.New().View(0); var o = new Order(OrderKind.March) { From = Tutorial.Arcadia, Region = Tutorial.Tharsis, Amount = 5 }; return Checker.Problem(v, [], o) == null && Balance.Forecast(v, o, [], v.Me) >= .99; });
+Check("The state of the tutorial is part of its save", () => { var e = Tutorial.New(); e.S.Lesson!.Step = "odds"; e.S.Lesson.Plans.Add(new(OrderKind.March) { From = 7, Region = 3, Amount = 5 }); var back = Save.Read(Save.Write(e.S)).Lesson; return back is { Step: "odds", Plans.Count: 1 } && back.Plans[0] == e.S.Lesson.Plans[0]; });
+Check("The first attack of the tutorial cannot fail", () => { var v = Tutorial.New().View(0); var o = new Order(OrderKind.March) { From = Tutorial.Argyre, Region = Tutorial.Lykos, Amount = 5 }; return Checker.Problem(v, [], o) == null && Balance.Forecast(v, o, [], v.Me) >= .99; });
 
 Console.WriteLine(failed == 0 ? "\nAll checks passed." : $"\n{failed} checks failed.");
 return failed == 0 ? 0 : 1;
