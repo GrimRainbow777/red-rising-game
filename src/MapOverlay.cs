@@ -349,11 +349,11 @@ public partial class MapStage
 
     /// <summary>A small plate on an arrow: how many legions march, or where they come from.</summary>
     readonly record struct Tag(Vector2 At, string Icon, string Text, bool Attack, float Vis) { public Rect2 Box { get { float w = Width(Ui.CondBold, Text, 18) + (Icon == "" ? 20 : 44); return new(At.X - w / 2, At.Y - 13, w, 26); } } }
-    readonly List<Tag> notes = [];
+    readonly List<Tag> notes = []; readonly List<Rect2> flown = [];   // flown: the arrows drawn so far, so that later plates keep off them
     /// <summary>How much a box would hide or be hidden, in square pixels.</summary>
     float Crowd(Rect2 box)
     {
-        float sum = (box.Area - box.Intersection(room).Area) * 3; foreach (var n in notes) sum += n.Box.Intersection(box).Area; if (Current == null) foreach (var n in names) sum += n.Box.Intersection(box).Area; else foreach (var t in taken) sum += t.Intersection(box).Area; return sum;
+        float sum = (box.Area - box.Intersection(room).Area) * 3; foreach (var n in notes) sum += n.Box.Intersection(box).Area; foreach (var f in flown) sum += f.Intersection(box).Area; if (Current == null) foreach (var n in names) sum += n.Box.Intersection(box).Area; else foreach (var t in taken) sum += t.Intersection(box).Area; return sum;
     }
     /// <summary>Puts the plate of an arrow where it hides the least, as close to the middle of its way as possible.</summary>
     void Mid(int n, string icon, string text, bool attack)
@@ -364,8 +364,10 @@ public partial class MapStage
 
     void DrawArrows(Layer l)
     {
-        notes.Clear(); if (showcase || View == null || leg != null) return;
-        foreach (var o in Orders)
+        notes.Clear(); flown.Clear(); if (showcase || View == null || leg != null) return;
+        // The short arrows to places out of sight come last, because they can go anywhere.
+        bool Shown(int region) => MarkOf(region) is { Vis: > .1f };
+        foreach (var o in Orders.OrderBy(o => Shown(o.From) && Shown(o.Region) ? 0 : 1))
         {
             if (o.Kind is not (OrderKind.March or OrderKind.IronRain) || o.From < 0 || o.Region < 0 || o.From >= View.Regions.Count || o.Region >= View.Regions.Count) continue;
             bool attack = !View.IsMine(o.Region), rain = o.Kind == OrderKind.IronRain; World wa = Lore.Regions[o.From].World, wb = Lore.Regions[o.Region].World; var tint = new Color(attack ? .25f : 0, 0, 0, 1); string icon = rain ? "rain" : attack ? "attack" : "march";
@@ -374,10 +376,10 @@ public partial class MapStage
                 if (wa == wb) continue; int k = Lane(wa, wb); if (k == 0) continue; l.Ribbon(way.AsSpan(0, k), fade.AsSpan(0, k), 14, tint, Line.Arrow); Mid(k, icon, Number(o.Amount), attack); continue;
             }
             if (rain && wb == Current) { Rain(l, o); continue; }
-            bool seen = MarkOf(o.From) is { Vis: > .1f }, there = MarkOf(o.Region) is { Vis: > .1f }, near = wa == Current && wb == Current;
+            bool seen = Shown(o.From), there = Shown(o.Region), near = wa == Current && wb == Current;
             if (near && seen && there)
             {
-                int n = Arc(o.From, o.Region); if (n == 0) continue; Ribbon(l, n, 14, tint, Line.Arrow); Mid(n, icon, Number(o.Amount), attack);
+                int n = Arc(o.From, o.Region); if (n == 0) continue; Ribbon(l, n, 14, tint, Line.Arrow); Mid(n, icon, Number(o.Amount), attack); for (int i = 0; i < n; i += 2) flown.Add(new Rect2(way[i], default).Grow(9));
             }
             else if (wa == Current || wb == Current)
             {
@@ -422,7 +424,7 @@ public partial class MapStage
         for (int i = 0; i < 32; i++) for (int far = 66; far <= 126; far += 30)
         {
             var d = Vector2.FromAngle(i * MathF.Tau / 32); var p = from + d * (gap + far + Reach(tag.Box, d)); float cost = (1 - d.Dot(away)) * firm + (far - 66) * 4 + Crowd((tag with { At = p }).Box.Grow(4));
-            for (float t = .35f; t < 1; t += .2f) cost += Crowd(new Rect2(from + d * (gap + far * t) - new Vector2(11, 11), new Vector2(22, 22))) * .6f; foreach (var s in sats) cost += Math.Max(0, s.Unit * s.Extent + 40 - s.At.DistanceTo(p)) * 30;
+            for (float t = .35f; t < 1; t += .2f) cost += Crowd(new Rect2(from + d * (gap + far * t) - new Vector2(11, 11), new Vector2(22, 22))) * 2.5f; foreach (var s in sats) cost += Math.Max(0, s.Unit * s.Extent + 40 - s.At.DistanceTo(p)) * 30;
             if (cost < least) { least = cost; best = p; }
         }
         return best;
