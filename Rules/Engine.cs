@@ -76,7 +76,7 @@ public sealed class Engine
 
     public PlayerView View(int seat) => PlayerView.For(S, seat);
     static string NameOf(House h) => "House " + Lore.Of(h.Id).Name;
-    string Place(int r) => Lore.Regions[r].Name;
+    static string Place(int r) => Lore.InText(r);
     IEnumerable<Region> Held(House h) => S.Regions.Where(r => r.Owner == h.Seat);
     IEnumerable<House> Alive => S.Houses.Where(h => h.Alive);
     void Tell(House h, NewsKind k, string text, int region = -1) => h.News.Add(new News(S.Turn, k, text, region));
@@ -101,7 +101,8 @@ public sealed class Engine
     void FearBreaks(House h, double by)
     {
         foreach (var m in h.Moods) m.AddFear(-by);
-        if (h.Moods.Any(m => m.Obedience >= Obedience.Striking)) Tell(h, NewsKind.Bad, "Word of the defeat spreads, and people who only feared you stop pretending.");
+        const string text = "Word of your weakness spreads, and people who only feared you stop pretending.";
+        if (h.Moods.Any(m => m.Obedience >= Obedience.Striking) && !h.News.Contains(new(S.Turn, NewsKind.Bad, text))) Tell(h, NewsKind.Bad, text);
     }
 
     public static double Score(GameState s, House h)
@@ -213,20 +214,20 @@ public sealed class Engine
             {
                 var r = S.Regions[o.Region];
                 red.AddFear(Balance.CrackdownFear);
-                if (r.Rising >= Balance.CrackdownFrom) { r.Rising = Math.Max(0, r.Rising - Balance.CrackdownPower(h)); red.AddLoyalty(-Balance.CrackdownHurt); Tell(h, NewsKind.Good, $"The crackdown in {Place(r.Id)} broke several rebel cells.", r.Id); }
-                else { r.Rising = Math.Min(100, r.Rising + Balance.CrackdownBackfire); red.AddLoyalty(-Balance.BackfireHurt); Tell(h, NewsKind.Bad, $"The crackdown in {Place(r.Id)} found almost nobody guilty. It made rebels of the innocent.", r.Id); }
+                if (r.Rising >= Balance.CrackdownFrom) { r.Rising = Math.Max(0, r.Rising - Balance.CrackdownPower(h)); red.AddLoyalty(-Balance.CrackdownHurt); Tell(h, NewsKind.Good, $"The crackdown {Lore.Where(r.Id)} broke several rebel cells.", r.Id); }
+                else { r.Rising = Math.Min(100, r.Rising + Balance.CrackdownBackfire); red.AddLoyalty(-Balance.BackfireHurt); Tell(h, NewsKind.Bad, $"The crackdown {Lore.Where(r.Id)} found almost nobody guilty. It made rebels of the innocent.", r.Id); }
                 break;
             }
             case OrderKind.Relief: S.Regions[o.Region].Rising = Math.Max(0, S.Regions[o.Region].Rising - Balance.ReliefPower); red.AddLoyalty(Balance.ReliefLoyalty); break;
             case OrderKind.Court:
                 if (S.Regions[o.Region].Owner == Region.Minor) Court(h, S.Regions[o.Region]);
-                else Refund(h, o, $"{Place(o.Region)} knelt to someone else before your envoys arrived.");
+                else Refund(h, o, $"The minor House of {Place(o.Region)} knelt to someone else before your envoys arrived.");
                 break;
             case OrderKind.Parley:
             {
-                var r = S.Regions[o.Region]; if (r.Owner != Region.Rebels) { Refund(h, o, $"The rebels in {Place(r.Id)} had already made terms with someone else."); break; }
-                if (rng.Chance(Balance.ParleyChance(h))) { r.Owner = h.Seat; r.Rising = 20; r.Troops = Math.Max(2, r.Troops / 2); red.AddLoyalty(Balance.ParleyMood); h.Mood(Color.Gold).AddLoyalty(-Balance.ParleyMood); Show(HappeningKind.Joined, NewsKind.Rising, $"{Place(r.Id)} lays down its arms after {NameOf(h)} grants its people terms.", r.Id, attacker: h.Seat, defender: Region.Rebels); }
-                else Tell(h, NewsKind.Bad, $"The rebels in {Place(r.Id)} heard your terms and did not believe them.", r.Id);
+                var r = S.Regions[o.Region]; if (r.Owner != Region.Rebels) { Refund(h, o, $"The rebels {Lore.Where(r.Id)} had already made terms with someone else."); break; }
+                if (rng.Chance(Balance.ParleyChance(h))) { r.Owner = h.Seat; r.Rising = 20; r.Troops = Math.Max(2, r.Troops / 2); red.AddLoyalty(Balance.ParleyMood); h.Mood(Color.Gold).AddLoyalty(-Balance.ParleyMood); Show(HappeningKind.Joined, NewsKind.Rising, $"The rebels {Lore.Where(r.Id)} lay down their arms after {NameOf(h)} grants them terms.", r.Id, attacker: h.Seat, defender: Region.Rebels); }
+                else Tell(h, NewsKind.Bad, $"The rebels {Lore.Where(r.Id)} heard your terms and did not believe them.", r.Id);
                 break;
             }
             case OrderKind.Appoint:
@@ -261,7 +262,7 @@ public sealed class Engine
                 foreach (var (c, l) in info.Effects) h.Mood(c).AddLoyalty(l);
                 if (o.Key == "sky") foreach (var r in Held(h)) r.Rising *= Balance.SkyShare;
                 if (o.Key == "lungs") foreach (var r in Held(h)) r.Rising = Math.Max(0, r.Rising - Balance.LungsRelief);
-                TellAll(NewsKind.Politics, $"{NameOf(h)} proclaims the {info.Name}.");
+                TellAll(NewsKind.Politics, $"{NameOf(h)} proclaims a reform: {info.Name}.");
                 break;
             }
             case OrderKind.PressClaim:
@@ -454,7 +455,7 @@ public sealed class Engine
         if (!S.RisingPublic && (S.Regions.Any(r => r.Owner == Region.Rebels) || S.Turn > S.Config.Turns * .6))
         {
             S.RisingPublic = true;
-            TellAll(NewsKind.Rising, $"A pirate broadcast fills every screen from here to Luna. The Rising is no longer hidden. If it holds {Balance.RebelLimit(S.Config)} provinces, every House loses.");
+            TellAll(NewsKind.Rising, $"A pirate broadcast fills every screen of the Society. The Rising is no longer hidden. If it holds {Balance.RebelLimit(S.Config)} provinces, every House loses.");
         }
     }
 
@@ -466,13 +467,13 @@ public sealed class Engine
         if (rebels > guards)
         {
             r.Owner = Region.Rebels; r.Troops = Math.Max(3, (int)(force * .7)); r.Rising = 100; Array.Clear(r.Favor);
-            Show(HappeningKind.Uprising, NewsKind.Rising, $"{Place(r.Id)} rises. The garrison is overrun and the mines fly a rebel banner.", r.Id, attacker: Region.Rebels, defender: h?.Seat ?? Region.Minor);
+            Show(HappeningKind.Uprising, NewsKind.Rising, $"An uprising {Lore.Where(r.Id)} overruns the garrison. A rebel banner flies there now.", r.Id, attacker: Region.Rebels, defender: h?.Seat ?? Region.Minor);
             if (h != null) { Shame(h, Balance.UprisingShame); FearBreaks(h, 12); }
         }
         else
         {
             r.Troops = Math.Max(1, r.Troops - (int)Math.Round(force * .35)); r.Rising = 30;
-            Show(HappeningKind.Uprising, NewsKind.Rising, $"An uprising in {Place(r.Id)} is put down.", r.Id, attacker: Region.Rebels, defender: h?.Seat ?? Region.Minor, success: false);
+            Show(HappeningKind.Uprising, NewsKind.Rising, $"An uprising {Lore.Where(r.Id)} is put down.", r.Id, attacker: Region.Rebels, defender: h?.Seat ?? Region.Minor, success: false);
             if (h != null) { h.Mood(Color.Red).AddFear(10); h.Mood(Color.Red).AddLoyalty(-5); }
         }
     }
@@ -564,7 +565,7 @@ public sealed class Engine
             {
                 h.Alive = false; h.Claiming = false; h.Decisions.Clear(); h.Worlds.Clear();
                 // The survivors are no longer at war with anyone here, and stop paying for it.
-                foreach (var o in S.Houses) o.Relations[h.Seat] = h.Relations[o.Seat] = Relation.Peace;
+                foreach (var o in S.Houses) { o.Relations[h.Seat] = h.Relations[o.Seat] = Relation.Peace; o.Decisions.RemoveAll(d => d.FromHouse == h.Seat); }
                 Show(HappeningKind.Fallen, NewsKind.War, $"{NameOf(h)} has lost its last province and falls.", defender: h.Seat);
             }
             if (!h.Claiming) continue;

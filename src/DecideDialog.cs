@@ -58,7 +58,7 @@ public static partial class DecideDialog
             "ledger" => new("Your Coppers ask for an hour", "silver", Ui.Of(Caste.Copper).Lightened(.1f), Scene.Over(trade, Scene.Day)),
             "captain" => new("A report from the fleet", "blue", Ui.Of(Caste.Blue), Scene.Over(trade, Scene.Behind) with { Rise = .5f, Shift = .2f, Lamps = 2, Dawn = .6f }),
             "barracks" => new("A visitor from the barracks", "legion", Ui.Of(Caste.Gray).Lightened(.1f), Scene.Over(seat, Scene.Low with { X = .85f })),
-            "gala" => new("The old families of Mars", "gold", Ui.Of(Caste.Gold), Scene.Over(Lore.Agea, Scene.Night) with { Lamps = 2.6f, Wash = new(Ui.Of(Caste.Gold), .2f) }),
+            "gala" => new("From the oldest families", "gold", Ui.Of(Caste.Gold), Scene.Over(seat, Scene.Night) with { Lamps = 2.6f, Wash = new(Ui.Of(Caste.Gold), .2f) }),
             "heirloom" => new("A dispute in your hall", "circle", Ui.Of(Caste.Gold), Scene.Over(seat, Scene.Day)),
             "pirate" => new("An unlawful broadcast", "signal", red.Lightened(.2f), Scene.Over(trade, Scene.Night) with { Lamps = 2.4f, Wash = new(red, .7f) }),
             "quarterly" => new("A sealed letter from Luna", "influence", Ui.Text, Scene.Over(Lore.Citadel, Scene.Day)),

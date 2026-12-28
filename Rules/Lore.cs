@@ -4,9 +4,9 @@ namespace RedRising.Rules;
 
 /// <summary>
 /// A province. Lat and Lon place it on its globe. A satellite is a moon or station beside the globe and has no spot on the surface.
-/// Links are roads on the same world, or fleet lanes when they lead to another one.
+/// Links are roads on the same world, or fleet lanes when they lead to another one. At is the word before the name in a sentence, when it is not plain "in" or "on".
 /// </summary>
-public sealed record RegionInfo(int Id, World World, string Name, string Kind, float Lat, float Lon, bool Satellite, int Credits, int Helium, int Influence, int Forts, int Guard, int[] Links, string Text);
+public sealed record RegionInfo(int Id, World World, string Name, string Kind, float Lat, float Lon, bool Satellite, int Credits, int Helium, int Influence, int Forts, int Guard, int[] Links, string Text, string At = "");
 public sealed record WorldInfo(World Id, string Name, string Title, string Text, string Bonus, string BonusText);
 public sealed record HouseInfo(HouseId Id, string Name, string Words, string Strength, string Problem);
 public sealed record ReformInfo(string Key, string Name, int Cost, string Text, (Color Color, int Loyalty)[] Effects);
@@ -30,7 +30,7 @@ public static class Lore
     // The order matters: every map size is the first part of this list, so a province keeps its number on every map.
     public static readonly RegionInfo[] Regions =
     [
-        new(0, World.Mars, "Olympus Mons", "Highland estates", 20, -131, false, 7, 1, 1, 1, 4, [1, 2], "The tallest mountain on Mars, crowned with the estates of old Gold families."),
+        new(0, World.Mars, "Olympus Mons", "Highland estates", 20, -131, false, 7, 1, 1, 1, 4, [1, 2], "The tallest mountain on Mars, crowned with the estates of old Gold families.", "on"),
         new(1, World.Mars, "Arcadia", "Mines and farmland", 47, -88, false, 5, 4, 0, 0, 4, [0, 2, 6, 11], "Green plains won from the dust by centuries of Red and Brown labor, with rich seams beneath."),
         new(2, World.Mars, "Tharsis", "Helium-3 mines", 3, -83, false, 4, 5, 0, 0, 4, [0, 1, 3, 4], "Deep volcanic shafts. The lowborn who work them are told the surface is still dead."),
         new(3, World.Mars, "Lykos", "Helium-3 mines", -34, -54, false, 2, 4, 0, 0, 4, [2, 4, 7], "One of the oldest mining colonies, far beneath the southern rock."),
@@ -44,29 +44,29 @@ public static class Lore
         new(11, World.Mars, "Utopia", "Mines and plains", 43, 107, false, 2, 4, 0, 0, 4, [1, 8, 10], "The name is an old joke among the people who dig there."),
         new(12, World.Mars, "Phobos", "Moon of docks", 0, 0, true, 7, 3, 1, 1, 5, [4, 5, 17, 18, 31], "A hollowed moon ringed with trade docks. Most of the helium-3 on Mars leaves through its towers."),
 
-        new(13, World.Luna, "The Citadel", "The Sovereign's seat", 8, -8, false, 6, 0, 5, 3, 15, [14, 15], "Gardens, guards and long marble halls. Whoever sits here speaks for the Society."),
+        new(13, World.Luna, "The Citadel", "The Sovereign's seat", 8, -8, false, 6, 0, 5, 3, 15, [14, 15], "Gardens, guards and long marble halls. Whoever sits here speaks for the Society.", "in the"),
         new(14, World.Luna, "Hyperion", "City of layers", -16, 38, false, 9, 0, 3, 1, 9, [13, 15, 16, 18], "The greatest city of the Society. Every level down is darker, poorer and louder."),
-        new(15, World.Luna, "Sea of Serenity", "Estates and lakes", 40, 14, false, 6, 1, 2, 0, 5, [13, 14, 16, 17], "Water where there was dust. The old families keep their summer houses here."),
+        new(15, World.Luna, "Sea of Serenity", "Estates and lakes", 40, 14, false, 6, 1, 2, 0, 5, [13, 14, 16, 17], "Water where there was dust. The old families keep their summer houses here.", "in the"),
         new(16, World.Luna, "Mare Anguis", "Industrial quarter", 22, 74, false, 6, 3, 0, 0, 5, [14, 15, 17], "The Serpent Sea, ringed by factories that never quite stop."),
-        new(17, World.Luna, "Far Side", "Refineries", 10, 160, false, 6, 3, 0, 0, 5, [12, 15, 16, 18], "The half of Luna that visitors are not shown."),
-        new(18, World.Luna, "Flaminius Docks", "Orbital dock", 0, 0, true, 6, 1, 2, 1, 7, [14, 17, 6, 12, 19, 27], "Every ship bound for the capital stops here to be searched."),
+        new(17, World.Luna, "Far Side", "Refineries", 10, 160, false, 6, 3, 0, 0, 5, [12, 15, 16, 18], "The half of Luna that visitors are not shown.", "on the"),
+        new(18, World.Luna, "Flaminius Docks", "Orbital dock", 0, 0, true, 6, 1, 2, 1, 7, [14, 17, 6, 12, 19, 27], "Every ship bound for the capital stops here to be searched.", "at the"),
 
         new(19, World.Earth, "Africa", "Spaceports", 6, 20, false, 7, 1, 1, 0, 7, [20, 21, 23, 5, 18], "The great elevators and launch fields stand near the equator, where the climb is shortest."),
         new(20, World.Earth, "Asia", "Megacities", 42, 92, false, 10, 0, 1, 0, 8, [19, 22, 23], "More people than some whole moons, and as many Coppers counting them."),
-        new(21, World.Earth, "The Americas", "Farm belts", 22, -88, false, 7, 1, 0, 0, 5, [19, 22, 23], "Two continents of grain and cattle that feed half the Core."),
+        new(21, World.Earth, "The Americas", "Farm belts", 22, -88, false, 7, 1, 0, 0, 5, [19, 22, 23], "Two continents of grain and cattle that feed half the Core.", "in the"),
         new(22, World.Earth, "South Pacifica", "Sea cities", -28, 142, false, 4, 3, 0, 0, 6, [20, 21], "Islands, sea farms and drowned coastlines under a wide sky."),
         new(23, World.Earth, "Europe", "Old capitals", 52, 14, false, 6, 0, 2, 1, 7, [19, 20, 21], "Ruins kept as monuments, so that nobody forgets who lost."),
 
         new(24, World.Venus, "Ishtar", "Highland palaces", 58, -10, false, 7, 0, 2, 1, 9, [25, 27], "Cool heights above the warm sea, where fortunes come to rest."),
         new(25, World.Venus, "Aphrodite", "Island cities", -5, 70, false, 8, 1, 0, 0, 5, [24, 26, 27], "A long chain of white beaches, reefs and pleasure cities."),
         new(26, World.Venus, "Lada", "Reef mines", -52, -20, false, 4, 4, 0, 0, 5, [25], "Low islands in the southern sea, with deep shafts beneath the coral."),
-        new(27, World.Venus, "Venusian Shipyards", "Orbital shipyards", 0, 0, true, 6, 2, 0, 1, 9, [24, 25, 10, 18, 28], "Hulls hang here in rows, half finished, with their ribs open to the stars."),
+        new(27, World.Venus, "Venusian Shipyards", "Orbital shipyards", 0, 0, true, 6, 2, 0, 1, 9, [24, 25, 10, 18, 28], "Hulls hang here in rows, half finished, with their ribs open to the stars.", "at the"),
 
         new(28, World.Mercury, "Caloris", "Crater cities", 28, -40, false, 7, 2, 1, 1, 8, [27, 29, 30], "Glass towers inside the widest crater on the planet."),
         new(29, World.Mercury, "Borealis", "Polar plains", 62, 60, false, 5, 3, 0, 0, 5, [28, 30], "Smooth northern plains where the shade lasts long enough to work."),
         new(30, World.Mercury, "Discovery", "Metal mines", -38, 48, false, 5, 3, 0, 0, 5, [28, 29], "A cliff longer than some countries, cut open for its iron."),
 
-        new(31, World.Jupiter, "Ganymede Dockyards", "The great ring", 0, 0, true, 7, 2, 0, 2, 9, [12, 32, 35], "A metal ring around a whole moon. The Rim's fleets are born here."),
+        new(31, World.Jupiter, "Ganymede Dockyards", "The great ring", 0, 0, true, 7, 2, 0, 2, 9, [12, 32, 35], "A metal ring around a whole moon. The Rim's fleets are born here.", "at the"),
         new(32, World.Jupiter, "Ganymede", "Forests and oceans", 0, 0, true, 7, 1, 1, 0, 9, [31, 33, 34, 35], "The largest moon of all, blue and green and glowing with cities."),
         new(33, World.Jupiter, "Io", "Volcanic holds", 0, 0, true, 4, 3, 1, 2, 7, [32, 34], "Yellow plains, black volcanoes, and people who do not waste words."),
         new(34, World.Jupiter, "Europa", "Ocean moon", 0, 0, true, 5, 2, 0, 0, 6, [32, 33], "A bottomless sea with a few islands and many storms."),
@@ -76,6 +76,12 @@ public static class Lore
         new(37, World.Saturn, "Iapetus", "Two-faced moon", 0, 0, true, 4, 4, 1, 0, 5, [36, 38], "One side black, one side white. The miners say it suits their masters."),
         new(38, World.Saturn, "Enceladus", "Ice harbors", 0, 0, true, 5, 3, 0, 0, 5, [36, 37], "Fountains of ice taller than any tower, and quiet harbors beneath them."),
     ];
+
+    static string Bare(string name) => name.StartsWith("The ") ? name[4..] : name;
+    /// <summary>The name of a province inside a sentence, such as "the Citadel" or "Arcadia".</summary>
+    public static string InText(int region) => Regions[region] is var r && r.At.EndsWith("the") ? "the " + Bare(r.Name) : r.Name;
+    /// <summary>The same as an answer to "where": "in Arcadia", "on Phobos", "at the Flaminius Docks".</summary>
+    public static string Where(int region) => Regions[region] is var r && r.At != "" ? $"{r.At} {Bare(r.Name)}" : (r.Satellite ? "on " : "in ") + r.Name;
 
     public static int Count(MapSize m) => m switch { MapSize.Mars => 13, MapSize.Luna => 19, MapSize.Core => 31, _ => Regions.Length };
     public static string NameOf(MapSize m) => m switch { MapSize.Mars => "Mars", MapSize.Luna => "Mars and Luna", MapSize.Core => "The Core", _ => "The Solar System" };

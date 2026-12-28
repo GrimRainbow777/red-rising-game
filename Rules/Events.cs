@@ -26,7 +26,7 @@ public static class Events
             new("Accept", "The fighting stops, and your people breathe.", (e, h, d) => e.AcceptTruce(d.FromHouse, h.Seat)),
             new("Refuse", "The war goes on.", (e, h, d) => e.RefuseTruce(d.FromHouse, h.Seat)),
         ]),
-        new("collapse", "The tunnel at the ninth level", "A drill struck a gas pocket and forty miners are behind the rubble. The overseers say digging them out will cost a week of quota.", null,
+        new("collapse", "The tunnel at the ninth level", "A drill struck a gas pocket and forty miners are behind the rubble. The overseers say digging them out will cost a week of quota.", (s, h) => s.Regions.Any(r => r.Owner == h.Seat && Lore.Regions[r.Id].Helium + r.Mines > 0),
         [
             Opt("Dig them out", "-10 helium-3, Red loyalty +9", (e, h) => h.Mood(Color.Red).AddLoyalty(9), helium: 10),
             Opt("Seal the tunnel", "Red loyalty -9, the Rising +5 in your provinces", (e, h) => { h.Mood(Color.Red).AddLoyalty(-9); Rising(e, h, 5); }),
@@ -51,7 +51,7 @@ public static class Events
             Opt("Pay every one of them", "-20 credits, Gray loyalty +12", (e, h) => h.Mood(Color.Gray).AddLoyalty(12), credits: 20),
             Opt("Remind them of their oath", "Gray loyalty -10, Gray fear +8", (e, h) => { h.Mood(Color.Gray).AddLoyalty(-10); h.Mood(Color.Gray).AddFear(8); }),
         ]),
-        new("gala", "An invitation to a gala", "The old families of Agea are gathering for a night of music and knives. Everyone will notice who comes, and who does not.", null,
+        new("gala", "An invitation to a gala", "The oldest families of the Society are gathering for a night of music and knives. Everyone will notice who comes, and who does not.", null,
         [
             Opt("Arrive in splendor", "-20 credits, +14 influence, Gold loyalty +5", (e, h) => { h.Influence += 14; h.Mood(Color.Gold).AddLoyalty(5); }, credits: 20),
             Opt("Stay with your troops", "Gray loyalty +7, -3 standing", (e, h) => { h.Mood(Color.Gray).AddLoyalty(7); e.Shame(h, 3); }),
@@ -67,7 +67,7 @@ public static class Events
             Opt("Hunt the broadcasters", "-8 influence, the Rising -4, Copper loyalty -3", (e, h) => { Rising(e, h, -4); h.Mood(Color.Copper).AddLoyalty(-3); }, influence: 8),
             Opt("Pretend it never happened", "The Rising +6 in your provinces", (e, h) => Rising(e, h, 6)),
         ]),
-        new("quarterly", "Luna wants more", "A Copper from Luna arrives with a sealed letter. The Sovereign's fleets need helium-3, and Mars will provide it.", null,
+        new("quarterly", "Luna wants more", "A Copper from Luna arrives with a sealed letter. Sovereigns come and go, but the old fleets still burn helium-3, and your House is expected to provide it.", (s, h) => s.Regions.Count <= Lore.Citadel || s.Regions[Lore.Citadel].Owner is var o && o != h.Seat && o != Region.Rebels,
         [
             Opt("Pay in full", "-14 helium-3, +7 standing", (e, h) => h.Standing = Math.Min(100, h.Standing + 7), helium: 14),
             Opt("Send excuses", "-6 standing, Copper loyalty +4", (e, h) => { e.Shame(h, 6); h.Mood(Color.Copper).AddLoyalty(4); }),

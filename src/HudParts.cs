@@ -83,7 +83,7 @@ public static class Hud
         var t = c.CreateTween().SetLoops().SetTrans(Tween.TransitionType.Sine); t.TweenProperty(box, "shadow_color:a", .75f, .8f); t.TweenProperty(box, "shadow_color:a", .15f, .8f); return c;
     }
     /// <summary>The name of a province inside a sentence: "the Citadel" and not "The Citadel".</summary>
-    public static string Place(int region) => GameScreen.Place(region) is var n && n.StartsWith("The ") ? "the " + n[4..] : n;
+    public static string Place(int region) => Lore.InText(region);
     /// <summary>One word for how a Color behaves, with its color.</summary>
     public static (string Word, Color Tone) State(Obedience o) => o switch { Obedience.Willing => ("Willing", Ui.Good), Obedience.Slowing => ("Slowing", Ui.Warn), Obedience.Striking => ("Striking", Ui.Bad), _ => ("Defiant", Ui.RebelRed.Lightened(.2f)) };
     public static readonly Color Rebel = Ui.RebelRed.Lightened(.25f);

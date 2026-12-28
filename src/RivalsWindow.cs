@@ -63,7 +63,7 @@ public sealed class RivalsWindow : GameWindow
     {
         int left = Math.Max(1, V.ClaimHold - Math.Max(0, r.ClaimTurns)); var p = c.Add(new PanelContainer()); var s = Ui.Box(new Color(Ui.Bad, .16f), 10, null, 0, 5); s.ContentMarginLeft = s.ContentMarginRight = 14; p.AddThemeStyleboxOverride("panel", s);
         var row = p.Add(Kit.Row(12)); row.Add(Kit.Icon("claim", 26, Ui.Bad)); row.Add(Kit.Label($"Claims the Sovereign's seat. It is theirs in {Count(left, "turn", "turns")}.", 18, Ui.Text, Ui.Semi)); row.Add(Kit.Spring());
-        row.Add(Kit.Label($"Take {GameScreen.Place(V.Throne)}, or leave them fewer than {Count(V.ClaimRegions, "province", "provinces")}.", 15, Ui.Text));
+        row.Add(Kit.Label($"Take {Lore.InText(V.Throne)}, or leave them fewer than {Count(V.ClaimRegions, "province", "provinces")}.", 15, Ui.Text));
     }
     Control Bond(RivalView r) => r.Relation switch
     {
