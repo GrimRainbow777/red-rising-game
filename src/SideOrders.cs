@@ -21,15 +21,15 @@ public partial class SidePanel
         var from = V.Links(region).Where(l => V.IsMine(l) && Free(l) > 0).OrderByDescending(l => l == before).ThenByDescending(Free).ToList(); if (from.Count > 0) march = (from[0], region);
     }
     const double Sure = .95;
-    /// <summary>Legions that the defender could raise before the attack arrives. Only rivals do that.</summary>
-    int Help(int r) => V.Rival(V.Regions[r].Owner) == null ? 0 : Balance.MostRecruits;
+    /// <summary>Legions that a rival could move in from next door before the attack arrives.</summary>
+    int Help(int r) => Balance.Reinforcements(V, V.Regions[r]);
     /// <summary>The House as it will be when the armies meet. Favors, laws, offices and answers of this turn come before the battles.</summary>
     House Soon => Hud.Ahead(V, Game.Orders).Me;
     /// <summary>The odds of one more column, together with those already ordered.</summary>
     double? Chance(Order o, int more = 0) => Balance.Forecast(V, o, Game.Orders, Soon, more);
     /// <summary>The odds of the columns already ordered to attack a province.</summary>
     double? Planning(int r, int more = 0) => Chance(new(OrderKind.March) { Region = r }, more);
-    /// <summary>The odds when every free legion next door joins them. Unless told otherwise it expects a rival to raise more legions.</summary>
+    /// <summary>The odds when every free legion next door joins them. Unless told otherwise it expects a rival to send all the help there is.</summary>
     double? Together(int r, int? more = null) => Chance(new(OrderKind.March) { Region = r, Amount = V.Links(r).Where(V.IsMine).Sum(Free) }, more ?? Help(r));
     bool IsArmy(Order o) => o.Kind is OrderKind.March or OrderKind.IronRain && o.Region == region;
 
@@ -64,11 +64,11 @@ public partial class SidePanel
     {
         Order Make(int n) => new(OrderKind.Recruit) { Region = region, Amount = n };
         if (planned.Any(o => o.Kind == OrderKind.Recruit && o.Region == region)) return;
-        int can = Enumerable.Range(1, 5).LastOrDefault(n => Game.Why(Make(n)) == null); body.Add(Kit.Card(out var box, 10));
+        int can = Enumerable.Range(1, Balance.MostRecruits).LastOrDefault(n => Game.Why(Make(n)) == null); body.Add(Kit.Card(out var box, 10));
         var head = box.Add(Kit.Row(8)); head.Add(Kit.Icon("recruit", 20, Ui.Accent)); head.Add(Kit.Label("Raise legions", 16, Ui.Text, Ui.Medium)).Grow(); var cost = head.Add(Kit.Row(0));
-        var row = box.Add(Kit.Row(8)); var amount = row.Add(new Amount(Math.Max(1, can), can == 0 ? 5 : can, quick: false)).Grow(); var go = row.Add(Kit.Button("", () => Game.Give(Make(amount.Value)))).Min(92);
+        var row = box.Add(Kit.Row(8)); var amount = row.Add(new Amount(Math.Max(1, can), can == 0 ? Balance.MostRecruits : can)).Grow(); var go = row.Add(Kit.Button("", () => Game.Give(Make(amount.Value)))).Min(92);
         amount.Changed += Show; Show(amount.Value); if (can == 0) box.Add(Kit.Label(Game.Why(Make(1))!, 14, Ui.Bad, wrap: true));
-        void Show(int n) { var o = Make(n); cost.Clear(); cost.Add(Kit.Cost(Balance.PriceOf(V.Me, o), Game)); go.Text = $"Raise {n}"; Explain(go, "Raise legions\nThey defend this province at once, and can march next turn.", Game.Why(o)); }
+        void Show(int n) { var o = Make(n); cost.Clear(); cost.Add(Kit.Cost(Balance.PriceOf(V.Me, o), Game)); go.Text = $"Raise {n}"; Explain(go, "Raise legions\nThey are ready after this turn's battles, and can march next turn.", Game.Why(o)); }
     }
 
     /// <summary>One road or lane between two provinces. A click on it opens the order, and the arrow goes to the other province.</summary>
@@ -110,7 +110,7 @@ public partial class SidePanel
         var row = box.Add(Kit.Row(10)); var odds = row.Add(Kit.Label("", 27, null, Ui.CondBold)).Min(50); odds.Visible = attack; var words = row.Add(Kit.Col(-2)).Grow().Mid();
         var line = words.Add(Kit.Row()); var first = line.Add(Kit.Label("", 16, Ui.Text, Ui.Medium)).Grow(); var cost = line.Add(Kit.Row(0)); var second = words.Add(Kit.Label("", 14, Ui.Dim, wrap: true));
         // Rivals give their orders at the same moment, so today's garrison is not the whole truth.
-        var third = words.Add(Kit.Row(5)); third.Add(Kit.Label($"If they raise {Help(to)} legions first:", 14, Ui.Dim)); var worst = third.Add(Kit.Label("", 16, null, Ui.CondSemi)); third.Visible = attack && Help(to) > 0 && V.Regions[to].Troops != null;
+        var third = words.Add(Kit.Row(5)); third.Add(Kit.Label($"If {Help(to)} legions next door come to help:", 14, Ui.Dim)); var worst = third.Add(Kit.Label("", 16, null, Ui.CondSemi)); third.Visible = attack && Help(to) > 0 && V.Regions[to].Troops != null;
         if (V.Regions[to].Owner == Region.Minor) { var price = box.Add(Kit.Row(7)); price.Add(Kit.Icon("standing", 15, Ui.Warn)); price.Add(Kit.Label($"Force costs {Balance.Shame(V.Me.Id, Balance.MinorShame):0.#} standing and {Balance.MinorGold:0} Gold loyalty", 14, Ui.Warn, wrap: true)); }
         RichButton Send(Look look) => box.Add(Kit.Button("", Give, look: look, icon: kind == OrderKind.IronRain ? "rain" : attack ? "attack" : "march"));
         // An attack that will probably fail does not get the bright button.
@@ -131,7 +131,7 @@ public partial class SidePanel
             second.Visible = second.Text != ""; second.AddThemeColorOverride("font_color", no != null ? Ui.Bad : Ui.Dim);
             var go = kind != OrderKind.IronRain && e?.Chance < .5 && !help ? poor : good; (good.Visible, poor.Visible) = (go == good, go == poor);
             go.Text = kind == OrderKind.IronRain ? $"Launch {n}, {home}" : attack ? $"Attack with {n}" : $"Move {n}";
-            Explain(go, !attack ? "Move legions\nThey arrive this turn, before any battle there." : $"{(kind == OrderKind.IronRain ? "Iron Rain" : "Attack")}\nColumns sent to the same province fight together. The odds count those already ordered, the garrison as it stands now, and what everyone knows about a rival's commander and reforms. Rivals give their orders at the same moment as you.\nA failed attack costs {Balance.Shame(V.Me.Id, Balance.DefeatShame):0.#} standing and breaks fear at home."
+            Explain(go, !attack ? "Move legions\nThey arrive this turn, before any battle there." : $"{(kind == OrderKind.IronRain ? "Iron Rain" : "Attack")}\nColumns sent to the same province fight together. The odds count those already ordered, the garrison as it stands now, and what everyone knows about a rival's commander and reforms. Rivals give their orders at the same moment as you.\nA failed attack costs {Balance.Shame(V.Me.Id, Balance.DefeatShame):0.#} standing and {Balance.DefeatGray:0} Gray loyalty."
                 + (kind == OrderKind.IronRain ? "\nAfterwards the fleet needs several turns to refit." : ""), no);
         }
     }
@@ -190,9 +190,9 @@ public partial class SidePanel
         var r = Here; var now = IncomeOf(V.Mine); Income With(RegionView changed) => IncomeOf(V.Mine.Select(x => x.Id == region ? changed : x));
         void Works(Works w, string icon, string name, int have, string effect, string tip) => Act(icon, $"{name}  {have} of {Balance.MaxWorks}", effect, new Order(OrderKind.Build) { Region = region, Works = w }, tip);
         double quality = Balance.TroopQuality(V.Me) * Stand(r); int t = r.Troops ?? 0; double Guard(int forts) => Balance.DefensePower(t, forts, quality) / Balance.TroopQuality(V.Me);
-        Works(Rules.Works.Mines, "mine", "Mines", r.Mines, $"+{With(r with { Mines = r.Mines + 1 }).Helium - now.Helium:0.#} helium-3 each turn", "One more mine, which starts to dig this turn.");
-        Works(Rules.Works.Markets, "market", "Markets", r.Markets, $"+{With(r with { Markets = r.Markets + 1 }).Credits - now.Credits:0.#} credits each turn", "One more market, which starts to earn this turn.");
-        Works(Rules.Works.Forts, "fort", "Forts", r.Forts, $"Defense {Guard(r.Forts + 1):0.#}, up from {Guard(r.Forts):0.#}", "Defense says how many of your legions in the open the garrison is worth. A new fort stands before this turn's battles.");
+        Works(Rules.Works.Mines, "mine", "Mines", r.Mines, $"+{With(r with { Mines = r.Mines + 1 }).Helium - now.Helium:0.#} helium-3 each turn", "One more mine. It is ready after this turn's battles and digs at once.");
+        Works(Rules.Works.Markets, "market", "Markets", r.Markets, $"+{With(r with { Markets = r.Markets + 1 }).Credits - now.Credits:0.#} credits each turn", "One more market. It is ready after this turn's battles and earns at once.");
+        Works(Rules.Works.Forts, "fort", "Forts", r.Forts, $"Defense {Guard(r.Forts + 1):0.#}, up from {Guard(r.Forts):0.#}", "Defense says how many of your legions in the open the garrison is worth. A new fort is ready after this turn's battles.");
     }
 
     void People()

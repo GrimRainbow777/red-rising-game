@@ -84,7 +84,7 @@ public partial class HudColors : GamePanel
     {
         var other = Balance.Resents(c); double gain = Balance.FavorGain(m);
         col.Add(Game.Order("loyalty", "Favor", $"Loyalty +{gain:0}\n{other}s −{Balance.Resentment:0}", new Order(OrderKind.Favor) { Color = c }, $"Every favor offends another Color. The {other}s resent this one, and lose {Balance.Resentment:0} loyalty.\nRepeating it soon is worth less.", Love));
-        col.Add(Game.Order("fear", "Intimidate", $"Fear +{Balance.ThreatFear:0}, loyalty −{Balance.ThreatHurt:0}", new Order(OrderKind.Intimidate) { Color = c }, "Fear is quick, but it fades, and a public defeat can break it everywhere at once.\n" + (c == Caste.Red ? "It feeds the Rising in all your provinces." : "It feeds the Rising a little."), Dread));
+        col.Add(Game.Order("fear", "Intimidate", $"Fear +{Balance.ThreatFear:0}, loyalty −{Balance.ThreatHurt:0}", new Order(OrderKind.Intimidate) { Color = c }, "Fear is quick, but it fades, and every province you lose breaks a piece of it." + (c == Caste.Red ? $"\nIt adds {Balance.ThreatRising:0} to the Rising in all your provinces." : ""), Dread));
     }
 
     /// <summary>What it costs that a Color holds back, or nothing while it is willing.</summary>

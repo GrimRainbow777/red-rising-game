@@ -85,7 +85,7 @@ public partial class SidePanel : GamePanel
         var info = Lore.Regions[region]; var world = Lore.Of(info.World); int owner = Here.Owner; var color = Game.Map.OwnerColor(owner);
         var head = top.Add(Kit.Row(12)); head.Add(OwnerBadge(owner, 54)); var names = head.Add(Kit.Col(-3)).Grow().Mid();
 
-        var land = V.On(info.World).ToList(); var home = V.Rivals.Select(r => r.Id).Append(V.Me.Id).Where(h => Lore.Home(h, V.Map)?.Contains(region) == true).Select(h => $"House {Lore.Of(h).Name} comes from here.");
+        var land = V.On(info.World).ToList(); var home = V.Rivals.Select(r => r.Id).Append(V.Me.Id).Where(h => Lore.HomeOf(h, V.Map)?.Contains(region) == true).Select(h => $"House {Lore.Of(h).Name} comes from here.");
         names.Add(Rich(Kit.Label($"{world.Name}  ·  {info.Kind}", 14, Ui.Dim, Ui.Cond), $"{world.Name}, {char.ToLower(world.Title[0])}{world.Title[1..]}\n{world.Text}\nYou hold {land.Count(r => V.IsMine(r.Id))} of its {land.Count} provinces. {Hud.Whole(info.World)}\n{string.Join("\n", home)}"));
         // The longest names get a smaller size, so that none is cut.
         int size = 24; while (size > 17 && Ui.Title.GetStringSize(info.Name, fontSize: size).X > 236) size--;
@@ -112,12 +112,10 @@ public partial class SidePanel : GamePanel
         Stat("market", $"{r.Markets}", r.Markets == 1 ? "market" : "markets", $"Markets\nEach one earns {Balance.MarketYield:0.#} more credits a turn, before bonuses. A province can hold {Balance.MaxWorks}.");
 
         var with = mine ? IncomeOf(V.Mine) : IncomeOf(V.Mine.Append(r with { Troops = 0 })); var without = IncomeOf(V.Mine.Where(x => x.Id != region));
-        double rule = (Balance.GoverningCost(mine ? count : count + 1) - Balance.GoverningCost(mine ? count - 1 : count)) * V.Pace;
         var income = Kit.Row(14); income.Add(Kit.Label(mine ? "Each turn" : "Would give you", 15, Ui.Dim)).Grow();
         foreach (var (icon, n) in new[] { ("credits", with.Credits - without.Credits), ("helium", with.Helium - without.Helium), ("influence", with.Influence - without.Influence) })
         { var x = income.Add(Kit.Row(5)); x.Add(Kit.Icon(icon, 16)); x.Add(Kit.Label($"{n:+0.#;−0.#;0}", 17, n > .04 ? Ui.Text : Ui.Dim, Ui.CondSemi)); }
-        top.Add(Rich(income, (mine ? "Income\nWhat this province adds each turn" : "Income\nWhat this province would add each turn") + ", with your bonuses and the mood of your Colors."
-            + (rule > .04 ? $"\nGoverning {(mine ? "it" : "one more province")} costs {rule:0.#} credits a turn. Every province after the fifth costs more than the one before." : "")));
+        top.Add(Rich(income, (mine ? "Income\nWhat this province adds each turn" : "Income\nWhat this province would add each turn") + ", with your bonuses and the mood of your Colors."));
 
         if (kind == Kind.Minor) Bar("court", "Trust", r.Favor, Ui.Accent, $"{r.Favor:0}", Ui.Text, $"Trust\nHow far you have won this minor House over. At {Balance.CourtGoal:0} it joins you and brings its garrison. Each time a rival courts it, you lose {Balance.CourtRivalry:0}.");
         var (word, tone, tip) = kind == Kind.Rebels ? ("In control", Ui.RebelRed.Lightened(.2f), "The rebels rule here. They gather legions slowly, and spread to the provinces next to them.")

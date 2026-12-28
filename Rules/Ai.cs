@@ -9,7 +9,7 @@ public static class Ai
     /// Plans a turn. Gentle looks after its people, but misjudges odds, attacks with one column at a time, leaves borders thin and is slow to stop a claim.
     /// Fair plans with several columns and guards what matters. Harsh wastes nothing, invests early in laws and works, and goes after whoever leads.
     /// </summary>
-    public static List<Order> Decide(PlayerView v, ulong seed, Difficulty skill) => v.Over || !v.Me.Alive ? [] : new Planner(v, seed, skill).Run();
+    public static List<Order> Decide(PlayerView v, ulong seed, Difficulty skill, Dictionary<string, double>? tweak = null) => v.Over || !v.Me.Alive ? [] : new Planner(v, seed, skill, tweak).Run();
 }
 
 /// <summary>
@@ -50,16 +50,20 @@ sealed class Planner
     readonly List<RegionView> mine;
     readonly int[] keep, need, steps;
     readonly double[] threat;
+    /// <summary>For each world, how many provinces it has and how many of them belong to somebody else.</summary>
+    readonly (int Size, int Missing)[] worlds = new (int, int)[Enum.GetValues<World>().Length];
     readonly double quality, home, aggression, slack;
     readonly int held, wars;
     readonly bool gentle, harsh, flies;
     readonly RivalView? claimant, leader;
     readonly double progress;
     readonly Character self;
-    static double T(string k, double d) => Balance.T(k, d);
+    double T(string k, double d) => tweak != null && tweak.TryGetValue(k, out var x) ? x : Balance.T(k, d);
+    readonly Dictionary<string, double>? tweak;
 
-    public Planner(PlayerView view, ulong seed, Difficulty level)
+    public Planner(PlayerView view, ulong seed, Difficulty level, Dictionary<string, double>? tweak = null)
     {
+        this.tweak = tweak;
         v = view; me = v.Me; skill = level;
         gentle = skill == Difficulty.Gentle; harsh = skill == Difficulty.Harsh;
         rng = new Rng(seed ^ (ulong)(v.Turn * 7919 + v.Seat * 104729));
@@ -80,6 +84,7 @@ sealed class Planner
         double Weight(RivalView r) => r.Regions + (v.Regions[v.Throne].Owner == r.Seat ? 1 : 0) + r.Standing / 100;
         if (leader != null && Weight(leader) <= held + (v.IsMine(v.Throne) ? 1 : 0)) leader = null;
 
+        foreach (var r in v.Regions) { ref var w = ref worlds[(int)Lore.Regions[r.Id].World]; w.Size++; if (r.Owner != v.Seat) w.Missing++; }
         // Steps from every province to the throne, over roads and lanes.
         steps = new int[v.Regions.Count]; Array.Fill(steps, 99); steps[v.Throne] = 0;
         var queue = new Queue<int>([v.Throne]);
@@ -98,13 +103,7 @@ sealed class Planner
 
     RivalView? Rival(int owner) => owner >= 0 && owner < rivals.Length ? rivals[owner] : null;
     /// <summary>How well a rival probably fights. Commanders and reforms are public, moods are not.</summary>
-    double Force(RivalView r)
-    {
-        if (gentle) return 1;
-        var praetor = r.Circle.FirstOrDefault(p => p.Office == Office.Praetor);
-        return .96 * (1 + .05 * ((praetor?.Command ?? 5) - 5)) * (praetor?.Trait == Trait.Ruthless ? 1.08 : 1) * (r.Id == HouseId.Bellona ? 1.08 : 1)
-            * (r.Reforms.Contains("merit") ? 1.1 : 1) * (r.Worlds.Contains(World.Jupiter) ? 1.1 : 1);
-    }
+    double Force(RivalView r) => gentle ? 1 : .96 * Balance.KnownQuality(r);
     double ThreatFrom(int region)
     {
         var t = v.Regions[region];
@@ -118,7 +117,7 @@ sealed class Planner
     {
         if (gentle) return 2;
         int calm = r.Rising is double x ? x > 62 ? 7 : x > 48 ? 4 : 1 : v.RisingPublic ? 3 : 1;
-        if (r.Id == v.Throne) calm = Math.Max(calm, me.Claiming ? 9 : 6);
+        if (r.Id == v.Throne) calm = Math.Max(calm, (int)(T("throne", 1) * (me.Claiming ? 9 : 6)));
         else if (v.Links(r.Id).Any(l => Lore.Crosses(l, r.Id) && !v.IsMine(l))) calm = Math.Max(calm, 3);
         // Standing still behind walls loses matches, so only part of the worst case is covered.
         double cover = r.Id == v.Throne || me.Claiming ? 1 : T("cover", .6) * self.Guard;
@@ -139,16 +138,16 @@ sealed class Planner
         double w = 32 + info.Credits + info.Helium * 1.4 + info.Influence * 3 + 1.5 * (t.Mines + t.Markets);
         if (gentle) return w + (t.Id == v.Throne ? 14 : 0);
         int toClaim = v.ClaimRegions - held;
-        if (t.Id == v.Throne) w += toClaim <= 3 ? 55 : 28;
+        if (t.Id == v.Throne) w += (toClaim <= 3 ? 55 : 28) * T("wthrone", 1);
         else if (v.IsMine(v.Throne)) w += toClaim is > 0 and <= 5 ? 30 : toClaim < -2 ? -10 : 0;
         else
         {
             // Every step toward the throne counts, and counts double once there is enough land for a claim.
-            w += Math.Max(0, 20 - 5 * steps[t.Id]) * (toClaim <= 2 ? 2 : 1);
+            w += T("path", 1) * Math.Max(0, 20 - 5 * steps[t.Id]) * (toClaim <= 2 ? 2 : 1);
             if (toClaim < 0) w -= 10;
         }
         // The last provinces of a world bring its bonus with them.
-        int missing = v.On(info.World).Count(r => r.Owner != v.Seat), size = v.On(info.World).Count();
+        var (size, missing) = worlds[(int)info.World];
         if (size <= 6 ? missing <= 2 : missing <= 3) w += missing == 1 ? 24 : 12;
         if (Rival(t.Owner) is { } r)
         {
@@ -184,21 +183,21 @@ sealed class Planner
         People(); War(); Land(); Court(); Laws(); Diplomacy();
 
         // Fuel worth keeping for the fleets. The rest is worth more as credits.
-        double fuel = gentle ? 25 : v.Worlds.Count() == 1 ? 32 : held >= v.ClaimRegions - 2 && !v.IsMine(v.Throne) ? 75 : 45;
+        double fuel = gentle ? 25 : v.Worlds.Count() == 1 ? 32 : held >= v.ClaimRegions - 2 && !v.IsMine(v.Throne) ? 75 : T("fuel", 45);
         if (me.Helium > fuel + 5) Try(new Order(OrderKind.Sell) { Amount = (int)Math.Min(Checker.MaxSale, me.Helium - fuel) });
 
-        double savings = Savings();
+        double savings = Savings(); var left = Checker.Left(v, orders);
         var aimed = new HashSet<int>();
         foreach (var (_, target, plan) in ideas.OrderByDescending(i => i.Score))
         {
-            var left = Checker.Left(v, orders);
             if (left.Command <= 0) break;
             if (target >= 0 && aimed.Contains(target)) continue;
-            double influence = 0; foreach (var o in plan) influence += Balance.PriceOf(me, o).Influence;
-            if (influence > 0 && left.Influence - influence < savings) continue;
+            Price all = default; foreach (var o in plan) { var p = Balance.PriceOf(me, o); all = new(all.Command + p.Command, all.Credits + p.Credits, all.Helium + p.Helium, all.Influence + p.Influence); }
+            if (all.Command > left.Command || all.Credits > left.Credits || all.Helium > left.Helium || all.Influence > 0 && left.Influence - all.Influence < savings) continue;
             int before = orders.Count;
             foreach (var o in plan) if (!Try(o)) { orders.RemoveRange(before, orders.Count - before); break; }
-            if (orders.Count > before && target >= 0) aimed.Add(target);
+            if (orders.Count == before) continue;
+            left = Checker.Left(v, orders); if (target >= 0) aimed.Add(target);
         }
         if (Balance.T("dbg", 0) > 0 && v.Turn % 4 == 0) { var l = Checker.Left(v, orders); Console.WriteLine($"T{v.Turn} {me.Id} land {held} left cmd {l.Command} cr {l.Credits:0} he {l.Helium:0} inf {l.Influence:0} legions {mine.Sum(x => x.Troops)} | did " + string.Join("; ", orders.Select(o => o.Kind + (o.Amount > 0 ? " " + o.Amount : ""))) + " | ideas " + string.Join(", ", ideas.OrderByDescending(i => i.Score).Take(14).Select(i => $"{i.Orders[^1].Kind}{(i.Orders[^1].Amount > 0 ? i.Orders[^1].Amount : "")}:{i.Score:0}"))); }
         return orders;
@@ -215,7 +214,7 @@ sealed class Planner
     bool WantsClaim()
     {
         if (me.Claiming || Checker.ClaimProblem(v) != null) return false;
-        if (gentle) return true;
+        if (gentle) return progress > Balance.GentleClaim;
         if (v.Turn + v.ClaimHold > v.Turns) return false; // it could no longer be finished
         var throne = v.Regions[v.Throne];
         // A claim turns every rival into an enemy, so the throne should survive its first bad day.
@@ -223,34 +222,37 @@ sealed class Planner
         return (throne.Troops ?? 0) >= 5 && odds > (harsh ? .5 : .35);
     }
 
+    static int Skill(Person p, Office o) => o switch { Office.Praetor => p.Command, Office.Spymaster => p.Cunning, _ => p.Blade };
+
     void People()
     {
         foreach (var c in Enum.GetValues<Color>())
         {
             var m = me.Mood(c); double weight = c is Color.Red or Color.Silver or Color.Gray ? 1.2 : c == Color.Gold && v.IsMine(v.Throne) ? 1.2 : 1;
-            double lack = (gentle ? 63 : 67) - m.Hold;
+            double lack = (gentle ? 63 : T("hold", 67)) - m.Hold;
             if (lack > 0)
             {
-                Idea((22 + lack * 2) * weight, new Order(OrderKind.Favor) { Color = c });
+                Idea((22 + lack * 2) * weight * T("wfavor", 1), new Order(OrderKind.Favor) { Color = c });
                 if (lack > 10) Idea((10 + lack * 2) * weight * (c == Color.Red ? .7 : 1) * (me.Credits < 12 ? 1.6 : .8), new Order(OrderKind.Intimidate) { Color = c });
             }
-            else if (c == Color.Red && m.Loyalty < 58) Idea(30, new Order(OrderKind.Favor) { Color = c });
+            else if (c == Color.Red && m.Loyalty < 58) Idea(T("wred", 30), new Order(OrderKind.Favor) { Color = c });
         }
         foreach (var p in me.Circle)
         {
             if (p.Loyalty < (gentle ? 32 : 42)) Idea(78 - p.Loyalty, new Order(OrderKind.Reward) { Person = p.Id });
             var holder = me.Holder(p.Wants);
-            if (p.Office != p.Wants && p.Loyalty < 45 && holder != null && holder.Wants != p.Wants) Idea(40, new Order(OrderKind.Appoint) { Person = p.Id, Office = p.Wants });
+            // Give people what they want, unless it takes the best one away from an office where skill counts.
+            if (p.Office != p.Wants && p.Loyalty < 40 && holder != null && holder.Wants != p.Wants && Skill(p, p.Wants) >= Skill(holder, p.Wants) - 2 && p.Office != Office.Praetor) Idea(T("wappoint", 30), new Order(OrderKind.Appoint) { Person = p.Id, Office = p.Wants });
         }
         foreach (var r in mine)
         {
             var info = Lore.Regions[r.Id];
             if (r.Rising is double rise)
             {
-                if (rise > 45) Idea(rise * 1.3, new Order(OrderKind.Crackdown) { Region = r.Id });
-                if (rise > 25) Idea(rise * .95, new Order(OrderKind.Relief) { Region = r.Id });
+                if (rise > T("crackat", 45)) Idea(rise * T("wcrack", 1.3), new Order(OrderKind.Crackdown) { Region = r.Id });
+                if (rise > T("reliefat", 25)) Idea(rise * T("wrelief", .95), new Order(OrderKind.Relief) { Region = r.Id });
             }
-            else if (progress > .15) Idea((harsh ? 5 : 19) + info.Helium * 2 + (v.RisingPublic ? 14 : 0) + v.Links(r.Id).Count(v.IsMine) * 2, new Order(OrderKind.Informants) { Region = r.Id });
+            else if (progress > .15) Idea(T("wspy", 12) + info.Helium * 2 + (v.RisingPublic ? 14 : 0) + v.Links(r.Id).Count(v.IsMine) * 2, new Order(OrderKind.Informants) { Region = r.Id });
         }
     }
 
@@ -280,7 +282,7 @@ sealed class Planner
     void War()
     {
         int most = gentle ? 1 : harsh ? 4 : 3;
-        double wish = gentle ? rng.Range(.4, .8) : harsh ? .66 : .67;
+        double wish = gentle ? rng.Range(.4, .8) : T("wish", .67);
         var launch = mine.MaxBy(r => (r.Troops ?? 0) - keep[r.Id]);
         double[] gather = new double[v.Regions.Count], missing = new double[gather.Length];
 
@@ -309,7 +311,7 @@ sealed class Planner
                 var plan = new List<Order>();
                 if (rival is { Relation: Relation.Peace }) plan.Add(new(OrderKind.DeclareWar) { House = rival.Seat });
                 foreach (var c in columns.Take(used)) plan.Add(new(OrderKind.March) { From = c.From, Region = t.Id, Amount = c.Free });
-                Plan(worth * odds * aggression * will * 1.2 * Math.Pow(used, -.45), [.. plan], t.Id);
+                Plan(worth * odds * aggression * will * T("wmarch", 1.2) * Math.Pow(used, T("columns", -.45)), [.. plan], t.Id);
             }
             else if (!gentle && columns.Count > 0 && t.Troops != null)
             {
@@ -361,6 +363,7 @@ sealed class Planner
     /// <summary>How much this House would like a war it is not yet in. 0 means it does not.</summary>
     double WarAppetite(RivalView r)
     {
+        if (gentle && r.Human && progress < Balance.GentlePeace) return 0;
         if (r.Claiming) return gentle ? .7 : 1.2;
         if (claimant != null || me.Claiming) return 0;
         double w = (gentle ? .75 : T("wwar", .8));
@@ -368,10 +371,10 @@ sealed class Planner
         w *= room ? .75 : 1.15;
         if (r.HasCause) w *= 1.3;
         else if (me.Standing < 30) w *= .6;
-        if (r == leader) w *= harsh ? 1.3 : 1.08;
+        if (r == leader) w *= T("leader", 1.15);
         if (v.IsMine(v.Throne) && held < v.ClaimRegions && !gentle) w *= 1.35; // only land is missing
-        if (wars > 0) w *= gentle ? .8 : .45;
-        if (progress < .12) w *= .5;
+        if (wars > 0) w *= gentle ? .8 : T("second", .45);
+        if (progress < .12) w *= T("wearly", .5);
         return w;
     }
 
@@ -399,8 +402,8 @@ sealed class Planner
                 continue;
             }
             int lack = Math.Max(keep[r.Id], (int)(need[r.Id] * .85)) - troops;
-            double defend = lack > 0 ? 34 + Math.Min(8, lack) * 5 + (r.Id == v.Throne ? 20 : 0) + (me.Claiming ? 15 : 0) : 0;
-            double attack = Math.Min(62, gather[r.Id] * 1.15);
+            double defend = lack > 0 ? T("wdefend", 34) + Math.Min(8, lack) * 5 + (r.Id == v.Throne ? 20 : 0) + (me.Claiming ? 15 : 0) : 0;
+            double attack = Math.Min(T("topatk", 62), gather[r.Id] * T("wgather", 1.15));
             double score = Math.Max(Math.Max(defend, attack) + (troops < 3 ? 6 : 0), T("idle", 12));
             if (poor) score *= .5;
             int n = (int)Math.Clamp(Math.Max(lack, attack > defend ? missing[r.Id] + 1 : 0), Math.Min(buy, T("least", 4) + (int)(Math.Max(0, me.Credits - T("rich", 60)) / 20)), buy);
@@ -437,7 +440,7 @@ sealed class Planner
             }
             if (next < 0) continue;
             int go = Lore.Crosses(next, r.Id) ? (int)Math.Min(free, me.Helium - 6) : free;
-            if (go >= 2) Idea(8 + Math.Min(go, 12) * 2.6 + top * .25, new Order(OrderKind.March) { From = r.Id, Region = next, Amount = go });
+            if (go >= 2) Idea((8 + Math.Min(go, 12) * 2.6 + top * .25) * T("wmove", 1), new Order(OrderKind.March) { From = r.Id, Region = next, Amount = go });
         }
     }
 
@@ -449,8 +452,8 @@ sealed class Planner
         foreach (var r in mine)
         {
             bool risky = need[r.Id] > (r.Troops ?? 0) + 2;
-            if (me.Credits > 32 && me.Helium > 9 && !risky && left > .2)
-                Idea(((harsh ? 27 : 18) + 26 * left - 5 * (r.Mines + r.Markets)) * self.Build * T("wbuild", 1), new Order(OrderKind.Build) { Region = r.Id, Works = me.Helium < 25 ? Works.Mines : Works.Markets });
+            if (me.Credits > T("buildat", 32) && me.Helium > 9 && !risky && left > .2)
+                Idea((T("bbase", 22) + T("bleft", 26) * left - 5 * (r.Mines + r.Markets)) * self.Build * T("wbuild", 1), new Order(OrderKind.Build) { Region = r.Id, Works = me.Helium < 25 ? Works.Mines : Works.Markets });
             if (!gentle && r.Forts < Balance.MaxWorks && me.Credits > 26 && (threat[r.Id] > 4 || r.Id == v.Throne))
                 Idea(((r.Id == v.Throne ? 34 : 14) + Math.Min(14, threat[r.Id]) - r.Forts * 5 + (me.Claiming && r.Id == v.Throne ? 20 : 0)) * self.Guard * T("wfort", 1), new Order(OrderKind.Build) { Region = r.Id, Works = Works.Forts });
         }
@@ -463,7 +466,7 @@ sealed class Planner
             if (t.Owner == Region.Minor && v.Borders(t.Id))
             {
                 double gain = Balance.CourtGain(me, t.Id), visits = Math.Ceiling((100 - t.Favor) / gain);
-                Idea((Worth(t) * (harsh ? T("hcourt", .7) : T("wcourt", .82)) + t.Favor * .35 - visits * 3) * self.Court, new Order(OrderKind.Court) { Region = t.Id }, t.Id);
+                Idea((Worth(t) * T("wcourt", .75) + t.Favor * .35 - visits * 3) * self.Court, new Order(OrderKind.Court) { Region = t.Id }, t.Id);
             }
             else if (t.Owner == Region.Rebels) Idea(Worth(t) * 1.05, new Order(OrderKind.Parley) { Region = t.Id }, t.Id);
         }
@@ -477,9 +480,9 @@ sealed class Planner
             double s = 12 + me.Influence * .22;
             foreach (var (c, l) in law.Effects) s += l * (me.Mood(c).Hold < 66 || c == Color.Red ? 1.2 : .3);
             if (me.Mood(Color.Gold).Loyalty < 55 && law.Key == "sky") s -= 40;
-            if (law.Key is "merit" && !gentle) s += 6 * aggression;
+            if (law.Key is "merit" && !gentle) s += 6 * aggression; if (law.Key == "lungs") s += T("lungs", 6);
             // Laws last for the whole match, so a strong player passes them early.
-            Idea(s * (gentle ? .8 : harsh ? 2.2 : T("wlaw", 1.2)) * self.Law * (1 - .5 * progress), new Order(OrderKind.Reform) { Key = law.Key });
+            Idea(s * (gentle ? .8 : T("wlaw", 1.6)) * self.Law * (1 - .5 * progress), new Order(OrderKind.Reform) { Key = law.Key });
         }
     }
 
@@ -489,7 +492,7 @@ sealed class Planner
         bool spare = me.Influence > 35;
         foreach (var r in v.Rivals)
         {
-            if (!r.Alive) continue;
+            if (!r.Alive || gentle && r.Human && progress < Balance.GentlePeace) continue;
             bool touches = v.Regions.Any(x => x.Owner == r.Seat && v.Borders(x.Id));
             if (r.Relation == Relation.War && !r.Claiming && !me.Claiming && WantsPeace(r, total, touches) && rng.Chance(gentle ? .25 : .45)) Try(new Order(OrderKind.OfferTruce) { House = r.Seat });
             int my = (me.Holder(Office.Heir)?.Blade ?? 0) + (me.Id == HouseId.Bellona ? 1 : 0), his = (r.Circle.FirstOrDefault(p => p.Office == Office.Heir)?.Blade ?? 5) + (r.Id == HouseId.Bellona ? 1 : 0);
@@ -534,7 +537,7 @@ sealed class Planner
             "song" => Mood(Color.Gold) < 62 && me.Mood(Color.Red).Loyalty > 55 ? 1 : 0,
             "ledger" => Mood(Color.Copper) > 70 && me.Credits < 60 ? 0 : 1,
             "captain" => Mood(Color.Gray) < 55 && Mood(Color.Blue) > 70 ? 1 : 0,
-            "gala" => me.Credits > 40 ? 0 : 1,
+            "gala" => me.Credits > 50 ? 0 : 1,
             "heirloom" => me.Standing < Balance.ClaimStanding && Mood(Color.Gold) > 68 ? 1 : 0,
             "quarterly" => me.Helium > 24 ? 0 : 1,
             "ambition" => me.Credits > 24 ? 0 : 1,

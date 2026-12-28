@@ -34,8 +34,9 @@ public sealed class Engine
         if (c.Map == MapSize.Mars) places = places.Take(n).ToList();
         e.rng.Shuffle(places);
         var starts = new int[n][];
-        for (int i = 0; i < n; i++) if (c.HomeStarts && Lore.Home(c.Seats[i].House, c.Map) is { } home) starts[i] = home;
+        for (int i = 0; i < n; i++) if (c.HomeStarts && Lore.HomeOf(c.Seats[i].House, c.Map) is { } home) starts[i] = home;
         for (int i = 0; i < n; i++) starts[i] ??= places.First(p => !starts.Any(t => t != null && t.Intersect(p).Any()));
+        starts = [.. starts.Select((p, i) => c.HomeStarts && Lore.Home(c.Seats[i].House, c.Map, c.Seats.Select(x => x.House)) is { } home ? home : Lore.Land(p, c.Map, starts.Where(o => o != p)))];
         Mood Start(double loyalty, double fear) => new() { Loyalty = loyalty + Balance.T("start", 8), Fear = fear };
         for (int seat = 0; seat < n; seat++)
         {
@@ -116,7 +117,7 @@ public sealed class Engine
         foreach (var h in Alive.Where(h => shaken.ContainsKey(h.Seat)))
         {
             double fame = Math.Round(shamed.GetValueOrDefault(h.Seat)), fear = Math.Round(shaken[h.Seat]); if (fame + fear == 0) continue;
-            Tell(h, NewsKind.Bad, (fame == 0 ? $"After this turn's setbacks, every Color fears you {fear:0} less." : $"This turn's setbacks cost you {fame:0} standing" + (fear == 0 ? "." : $", and every Color fears you {fear:0} less."))
+            Tell(h, NewsKind.Bad, (fame == 0 ? $"After this turn's setbacks, every Color fears you {fear:0} less." : $"This turn's setbacks cost you {fame:0} standing in all" + (fear == 0 ? "." : $", and every Color fears you {fear:0} less."))
                 + (h.Moods.Any(m => m.Obedience >= Obedience.Striking) ? " People who only feared you stop pretending." : ""));
         }
     }
@@ -215,7 +216,7 @@ public sealed class Engine
             }
             case OrderKind.Intimidate:
                 h.Mood(o.Color).AddFear(Balance.ThreatFear); h.Mood(o.Color).AddLoyalty(-Balance.ThreatHurt);
-                foreach (var r in Held(h)) r.Rising = Math.Min(100, r.Rising + (o.Color == Color.Red ? 4 : 1));
+                if (o.Color == Color.Red) foreach (var r in Held(h)) r.Rising = Math.Min(100, r.Rising + Balance.ThreatRising);
                 break;
             case OrderKind.SetQuota: h.Quota = o.Quota; break;
             case OrderKind.Informants:
@@ -395,8 +396,8 @@ public sealed class Engine
         if (d != null && a.Relations[d.Seat] != Relation.War) { ReturnHome(a, columns); Tell(a, NewsKind.Info, $"{Legions(n)} turned back from {Place(r.Id)}. {NameOf(d)} holds it, and you are not at war with them.", r.Id); return; }
 
         double quality = Balance.TroopQuality(a);
-        double ap = columns.Sum(o => o.Amount * (o.Kind == OrderKind.IronRain ? Balance.RainBonus : 1)) * quality * rng.Range(.85, 1.15);
-        double dp = Balance.DefensePower(r.Troops, r.Forts, d == null ? 1 : Balance.TroopQuality(d) * Balance.LastStand(Held(d).Count()) * Balance.HomeGround(d.Id)) * rng.Range(.85, 1.15);
+        double ap = columns.Sum(o => o.Amount * (o.Kind == OrderKind.IronRain ? Balance.RainBonus : 1)) * quality * rng.Range(Balance.WorstLuck, Balance.BestLuck);
+        double dp = Balance.DefensePower(r.Troops, r.Forts, d == null ? 1 : Balance.TroopQuality(d) * Balance.LastStand(Held(d).Count()) * Balance.HomeGround(d.Id)) * rng.Range(Balance.WorstLuck, Balance.BestLuck);
         int oldOwner = r.Owner;
         // The fleet comes first, then the column with the most legions.
         int[] from = columns.OrderByDescending(o => o.Kind == OrderKind.IronRain).ThenByDescending(o => o.Amount).Select(o => o.From).Distinct().ToArray();
@@ -407,7 +408,7 @@ public sealed class Engine
         void Report(bool won, string text, int fell, int lost, string rest = "")
         {
             Show(rain ? HappeningKind.IronRain : HappeningKind.Battle, NewsKind.War, text, r.Id, from[0], a.Seat, oldOwner, won, from.Skip(1).Aggregate(0UL, (bits, f) => bits | 1UL << f));
-            Tell(a, won ? NewsKind.Good : NewsKind.Bad, $"You sent {Legions(n)} against {(guard == 0 ? "an empty province" : walls == "" ? $"{guard}" : Legions(guard))}{(guard == 0 ? walls.Replace("and", "with") : walls)}, and lost {fell}.", r.Id);
+            Tell(a, won ? NewsKind.Good : NewsKind.Bad, $"You sent {Legions(n)} against {(guard == 0 ? "an empty province" : walls == "" ? $"{guard}" : Legions(guard))}{(guard == 0 ? walls.Replace("and", "with") : walls)}, and lost {fell}.{(won ? "" : $" The defeat costs you {Balance.Shame(a.Id, Balance.DefeatShame):0.#} standing and {Balance.DefeatGray:0} Gray loyalty.")}", r.Id);
             if (d != null) Tell(d, won ? NewsKind.Bad : NewsKind.Good, guard == 0 ? $"You had no legions there. {Legions(n)} marched in." : $"You had {Legions(guard)}{walls} against {n}, and lost {lost}.{rest}", r.Id);
         }
         if (a.Holder(Office.Praetor)?.Trait == Trait.Ruthless) r.Rising = Math.Min(100, r.Rising + 6);
@@ -474,11 +475,12 @@ public sealed class Engine
     {
         bool claim = S.Houses.Any(h => h.Claiming);
         var rebelsBefore = S.Regions.Where(r => r.Owner == Region.Rebels).Select(r => r.Id).ToHashSet();
+        var held = S.Houses.Select(h => Held(h).Count()).ToArray(); int easy = Balance.EasyRule(S.Config);
         foreach (var r in S.Regions)
         {
             if (rebelsBefore.Contains(r.Id)) { r.Rising = 100; if (rng.Chance(.35 * pace)) r.Troops++; continue; }
             var h = r.Owner >= 0 ? S.Houses[r.Owner] : null;
-            double g = Balance.RisingGrowth(h, r.Id, h == null ? 0 : Held(h).Count(), Balance.EasyRule(S.Config), (double)S.Turn / S.Config.Turns, S.RisingPublic, claim, S.Links(r.Id).Count(rebelsBefore.Contains)).Sum(x => x.By);
+            double g = Balance.RisingGrowth(h, r.Id, h == null ? 0 : held[h.Seat], easy, (double)S.Turn / S.Config.Turns, S.RisingPublic, claim, S.Links(r.Id).Count(rebelsBefore.Contains)).Sum(x => x.By);
             r.Rising = Math.Clamp(r.Rising + g * pace, 0, 100);
         }
         foreach (var r in S.Regions.Where(r => !rebelsBefore.Contains(r.Id)).ToList())

@@ -46,12 +46,12 @@ public static class Balance
             OrderKind.Recruit => new(1, o.Amount * ((me.Has("pension") ? 7 : 9) - (me.Worlds.Contains(World.Mercury) ? 2 : 0) - (me.Id == HouseId.Telemanus ? 1 : 0)), o.Amount * 3),
             // Between worlds, legions travel by ship and burn helium-3.
             OrderKind.March => new(1, 0, Lore.Crosses(o.From, o.Region) ? o.Amount : 0),
-            OrderKind.IronRain => new(1, 10, R((12 + 2 * o.Amount) * (me.Has("sect") ? .67 : 1) * (me.Worlds.Contains(World.Venus) ? .5 : 1) * (Lore.Crosses(o.From, o.Region) ? 1.5 : 1))),
+            OrderKind.IronRain => new(1, 10, R((12 + 2 * o.Amount) * (me.Has("sect") ? .5 : 1) * (me.Worlds.Contains(World.Venus) ? .5 : 1) * (Lore.Crosses(o.From, o.Region) ? 1.5 : 1))),
             OrderKind.Build => new(1, R(build * size), R(buildHe * size)),
             OrderKind.Informants => new(1, 0, 0, R(6 * inf * (me.Has("census") ? .5 : 1))),
-            OrderKind.Crackdown => new(1, R(5 * size)),
+            OrderKind.Crackdown => new(1, R(T("crackp", 10) * size)),
             OrderKind.Relief => new(1, R(relief * size)),
-            OrderKind.Court => new(1, 0, 0, R(12 * inf)),
+            OrderKind.Court => new(1, 0, 0, R(T("courtp", 12) * inf)),
             OrderKind.Parley => new(1, 10, 0, R(20 * inf)),
             OrderKind.Appoint => new(1),
             OrderKind.Reward => new(1, R(10 * size), 0, R(4 * inf)),
@@ -67,8 +67,10 @@ public static class Balance
         };
     }
 
+    /// <summary>What each point of a Praetor's Command above 5 adds to the strength of the troops.</summary>
+    public const double PerCommand = .04;
     public static double TroopQuality(House h) =>
-        (1 + .05 * ((h.Holder(Office.Praetor)?.Command ?? 3) - 5))
+        (1 + PerCommand * ((h.Holder(Office.Praetor)?.Command ?? 3) - 5))
         * (.7 + .3 * h.Mood(Color.Gold).Output) * (.7 + .3 * h.Mood(Color.Gray).Output)
         * (h.Holder(Office.Praetor)?.Trait == Trait.Ruthless ? 1.08 : 1)
         * (h.Id == HouseId.Bellona ? 1.08 : 1) * (h.Has("merit") ? 1.1 : 1) * (h.Worlds.Contains(World.Jupiter) ? 1.1 : 1);
@@ -76,7 +78,7 @@ public static class Balance
     public static double KnownQuality(RivalView r)
     {
         var praetor = r.Circle.FirstOrDefault(p => p.Office == Office.Praetor);
-        return (1 + .05 * ((praetor?.Command ?? 3) - 5)) * (praetor?.Trait == Trait.Ruthless ? 1.08 : 1) * (r.Id == HouseId.Bellona ? 1.08 : 1) * (r.Reforms.Contains("merit") ? 1.1 : 1) * (r.Worlds.Contains(World.Jupiter) ? 1.1 : 1);
+        return (1 + PerCommand * ((praetor?.Command ?? 3) - 5)) * (praetor?.Trait == Trait.Ruthless ? 1.08 : 1) * (r.Id == HouseId.Bellona ? 1.08 : 1) * (r.Reforms.Contains("merit") ? 1.1 : 1) * (r.Worlds.Contains(World.Jupiter) ? 1.1 : 1);
     }
     /// <summary>How well the garrison of a province that belongs to somebody else fights, as far as the player can know.</summary>
     public static double KnownDefense(PlayerView v, RegionView t) => v.Rival(t.Owner) is { } r ? KnownQuality(r) * LastStand(r.Regions) * HomeGround(r.Id) : 1;
@@ -120,13 +122,15 @@ public static class Balance
     /// <summary>Legions that come back from a failed attack.</summary>
     public static int Returning(int sent) => (int)(sent * .35);
 
-    /// <summary>Chance that an attack of this power beats that defense, given both sides roll 85% to 115%.</summary>
+    /// <summary>Luck in battle: each side fights with 85% to 115% of its strength.</summary>
+    public const double WorstLuck = .85, BestLuck = 1.15;
+    /// <summary>Chance that an attack of this power beats that defense.</summary>
     public static double WinChance(double attack, double defense)
     {
-        int wins = 0; const int n = 24;
-        for (int i = 0; i < n; i++) for (int j = 0; j < n; j++)
-            if (attack * (.85 + .3 * (i + .5) / n) > defense * (.85 + .3 * (j + .5) / n)) wins++;
-        return wins / (double)(n * n);
+        if (attack <= 0) return 0; if (defense <= 0) return 1;
+        // For each luck of the defenders, the share of the attackers' luck that is enough. Up to a everything is, and from b on nothing.
+        double r = defense / attack, luck = BestLuck - WorstLuck, a = Math.Clamp(WorstLuck / r, WorstLuck, BestLuck), b = Math.Clamp(BestLuck / r, WorstLuck, BestLuck);
+        return Math.Clamp((a - WorstLuck + (BestLuck * (b - a) - r * (b * b - a * a) / 2) / luck) / luck, 0, 1);
     }
     /// <summary>
     /// What the player's own staff would estimate, counting other columns already ordered to the same place.
@@ -142,7 +146,7 @@ public static class Balance
     }
 
     /// <summary>Helium-3 that a mine adds and credits that a market adds, before bonuses. This many legions in each province serve without pay.</summary>
-    public static readonly double MineYield = T("mine", 2.5), MarketYield = T("market", 3), Wage = T("wage", .8); public const int FreeLegions = 3;
+    public static readonly double MineYield = T("mine", 3), MarketYield = T("market", 3), Wage = T("wage", .8); public const int FreeLegions = 3;
     /// <summary>Loyalty that the Grays lose in a turn when they are not paid.</summary>
     public const double UnpaidHurt = 6;
     /// <summary>Legions that go home when this many credits of their pay are missing.</summary>
@@ -160,7 +164,7 @@ public static class Balance
             cr += info.Credits + MarketYield * r.Markets; he += info.Helium + MineYield * r.Mines; inf += info.Influence; troops += r.Troops;
         }
         cr *= h.Mood(Color.Silver).Output * (h.Id == HouseId.Julii ? 1.25 : 1) * (h.Has("charter") ? 1.15 : 1);
-        he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.15 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
+        he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.25 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
             * QuotaYield(h.Quota);
         inf = inf * (.4 + .6 * h.Mood(Color.Copper).Output) + FameInfluence(h);
         return new(cr * pace, he * pace, inf * pace, (Math.Max(0, troops - FreeLegions * count) * Wage + GoverningCost(count)) * pace);
@@ -171,7 +175,9 @@ public static class Balance
     /// <summary>Influence that comes with standing, before the pace of the match.</summary>
     public static double FameInfluence(House h) => h.Standing / 25;
     /// <summary>What computer Houses earn, compared with a human player. Difficulty changes nothing else about the rules.</summary>
-    public static double Edge(Difficulty d) => d switch { Difficulty.Gentle => .8, Difficulty.Harsh => 1.25, _ => 1 };
+    public static double Edge(Difficulty d) => d switch { Difficulty.Gentle => T("gentle", .7), Difficulty.Harsh => 1.25, _ => 1 };
+    /// <summary>Gentle Houses leave a person alone during this share of the match, and claim nothing before the second one.</summary>
+    public static readonly double GentlePeace = T("gpeace", .3), GentleClaim = T("gclaim", .6);
     /// <summary>Standing drifts toward this value. People look up to whoever sits on the throne, or rules a whole world.</summary>
     public static double NaturalStanding(House h, bool throne) => 40 + (throne ? 12 : 0) + 4 * h.Worlds.Count;
     public static double StandingDrift(House h, bool throne, double pace) => (NaturalStanding(h, throne) - h.Standing) * .03 * pace;
@@ -181,7 +187,7 @@ public static class Balance
     public static readonly double HeliumPrice = T("hprice", .5);
     /// <summary>Favor at which a minor House joins, and what every rival loses there when someone else comes courting.</summary>
     public const double CourtGoal = 100, CourtRivalry = 12;
-    public static double CourtGain(House h, int region) => (30 + h.Standing / 5) * CourtEase(region);
+    public static double CourtGain(House h, int region) => (T("court", 40) + h.Standing / 4) * CourtEase(region);
     /// <summary>Well guarded minor Houses take longer to win over: 1 for a guard of 4 legions, about half for the Citadel.</summary>
     public static double CourtEase(int region) => 1 / (1 + .11 * Math.Max(0, Lore.Regions[region].Guard - 4));
     public static double FavorGain(Mood m) => 13 / (1 + m.Spoiled);
@@ -197,10 +203,12 @@ public static class Balance
     /// <summary>Loyalty that a favor costs with the Color that resents it. How much a favor spoils a Color for the next one.</summary>
     public const double Resentment = 3, Spoiling = .5;
     /// <summary>Fear that a threat brings, and the loyalty it costs.</summary>
-    public const double ThreatFear = 24, ThreatHurt = 6;
+    public const double ThreatFear = 25, ThreatHurt = 5;
+    /// <summary>What it adds to the Rising in every province of the House when the Reds are threatened.</summary>
+    public const double ThreatRising = 4;
     /// <summary>Loyalty that is forgotten each turn, or anger that cools. In between a Color stays as it is.</summary>
     public static double LoyaltyDrift(Mood m, double pace) => (m.Loyalty > 50 ? -drift : m.Loyalty < 30 ? .5 : 0) * pace;
-    static readonly double drift = T("drift", .5), fade = T("fade", 1), growth = T("growth", 1), lateGrowth = T("late", 1.4);
+    static readonly double drift = T("drift", .5), fade = T("fade", 1), growth = T("growth", 1), lateGrowth = T("late", 2.4);
     public static double FearFade(House h, double pace) => fade * pace * (h.Worlds.Contains(World.Saturn) ? .5 : 1);
     /// <summary>What the quota does to the loyalty of the Reds each turn.</summary>
     public static double QuotaMood(Quota q, double pace) => q switch { Quota.Merciful => 1.2, Quota.Brutal => -1.8, _ => -.4 } * pace;
@@ -212,10 +220,10 @@ public static class Balance
 
     /// <summary>A crackdown works from the first number on, a province can rise up from the second, and from the third its owner notices once the Rising is public.</summary>
     public const double CrackdownFrom = 20, UprisingFrom = 65, NoticedFrom = 50;
-    public static double CrackdownPower(House h) => h.Has("quality") ? 38 : 26;
+    public static double CrackdownPower(House h) => h.Has("quality") ? 36 : 24;
     /// <summary>What a crackdown does with the Reds, and what it does to the Rising where there was almost none.</summary>
-    public const double CrackdownFear = 8, CrackdownHurt = 3, CrackdownBackfire = 9, BackfireHurt = 7;
-    public const double ReliefPower = 12, ReliefLoyalty = 4;
+    public const double CrackdownFear = 8, CrackdownHurt = 5, CrackdownBackfire = 9, BackfireHurt = 7;
+    public static readonly double ReliefPower = T("relief+", 18); public const double ReliefLoyalty = 4;
     /// <summary>Red loyalty without which rebels do not talk at all, and the chance that they accept the terms.</summary>
     public const double ParleyLoyalty = 55;
     public static double ParleyChance(House h) => Math.Clamp((h.Mood(Color.Red).Loyalty - 30) / 60, 0, 1);

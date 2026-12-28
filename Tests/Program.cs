@@ -21,7 +21,7 @@ if (args.Length > 1 && args[0] == "export-worlds")
     File.WriteAllText(args[1], System.Text.Json.JsonSerializer.Serialize(Lore.Regions.Select(r => new { r.Id, World = r.World.ToString(), r.Name, r.Kind, r.Lat, r.Lon, r.Satellite, r.Links }), new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
     return 0;
 }
-if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "skill" or "speed" or "players" or "curve" or "drama" or "uses")
+if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "skill" or "speed" or "players" or "curve" or "drama" or "uses" or "tune")
 {
     int n = args.Skip(1).Select(a => int.TryParse(a, out int x) ? x : 0).FirstOrDefault(x => x > 0);
     int Number(string name) => args.FirstOrDefault(a => a.StartsWith(name)) is { } a ? int.Parse(a[name.Length..]) : 0;
@@ -35,6 +35,7 @@ if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "ski
     if (args[0] == "curve") Measure.Curve(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3, Named<Player>() ?? Player.Beginner, Named<Difficulty>() ?? Difficulty.Fair);
     if (args[0] == "drama") foreach (var (m, t, h) in Sim.Standard(map)) if ((turns == 0 || t == turns) && (houses == 0 || h == houses)) Measure.Drama(n > 0 ? n : 200, m, t, h, Named<Difficulty>() ?? Difficulty.Fair);
     if (args[0] == "uses") Measure.Uses(new[] { "orders", "reforms", "people", "events" }.FirstOrDefault(args.Contains) ?? "all", n > 0 ? n : 1000, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3);
+    if (args[0] == "tune") Measure.Climb(args[1], int.Parse(args[2]), Difficulty.Harsh, double.Parse(args[3]));
     if (args[0] == "speed") { var (mean, worst) = Sim.Speed(); Console.WriteLine($"One decision on the System map: {mean:0.00} ms on average, 99% are under {worst:0.00} ms."); }
     if (args[0] == "neglect")
     {
@@ -94,7 +95,7 @@ Check("Every start gives each House its own connected land, never the throne", (
         {
             var land = s.Regions.Where(r => r.Owner == h.Seat).Select(r => r.Id).ToList();
             if (land.Count < 2 || land.Contains(Lore.Throne(s.Regions.Count))) throw new Exception($"{m} {n} {home} {seed}: {h.Id} starts with {string.Join(",", land)}");
-            if (home && Lore.Home(h.Id, m) is { } at && !at.Order().SequenceEqual(land)) throw new Exception($"{m} {seed}: {h.Id} is not at home");
+            if (home && Lore.Home(h.Id, m, s.Houses.Select(x => x.Id)) is { } at && !at.Order().SequenceEqual(land)) throw new Exception($"{m} {seed}: {h.Id} is not at home");
             var seen = new HashSet<int> { land[0] }; var queue = new Queue<int>([land[0]]);
             while (queue.TryDequeue(out int i)) foreach (int l in s.Links(i)) if (land.Contains(l) && seen.Add(l)) queue.Enqueue(l);
             if (seen.Count != land.Count) throw new Exception($"{m}: the land of {h.Id} is split");
@@ -103,7 +104,7 @@ Check("Every start gives each House its own connected land, never the throne", (
     foreach (var m in sizes)
     {
         // All homes at once: nobody may be given a neighbor's province.
-        var homes = Enum.GetValues<HouseId>().Select(h => Lore.Home(h, m)).OfType<int[]>().SelectMany(x => x).ToList();
+        var homes = Enum.GetValues<HouseId>().Select(h => Lore.HomeOf(h, m)).OfType<int[]>().SelectMany(x => x).ToList();
         if (homes.Distinct().Count() != homes.Count) throw new Exception($"{m}: homes overlap");
         var places = Lore.Starts(m).SelectMany(x => x).ToList(); if (places.Distinct().Count() != places.Count) throw new Exception($"{m}: starting places overlap");
     }
@@ -130,9 +131,9 @@ Check("A match continues identically after saving and loading, on every map", ()
 Check("Old and broken saves are refused", () =>
 {
     var good = Save.Write(Engine.NewMatch(Config(3)).S);
-    foreach (string bad in new[] { good.Replace("\"Version\":2", "\"Version\":1"), "{}", "null", "not a save", good[..(good.Length / 2)], good.Replace("\"Map\":\"Mars\"", "\"Map\":\"System\"") })
+    foreach (string bad in new[] { good.Replace($"\"Version\":{GameState.CurrentVersion}", "\"Version\":2"), "{}", "null", "not a save", good[..(good.Length / 2)], good.Replace("\"Map\":\"Mars\"", "\"Map\":\"System\"") })
         try { Save.Read(bad); return false; } catch (InvalidDataException) { }
-    return Save.Read(good).Version == 2;
+    return Save.Read(good).Version == GameState.CurrentVersion;
 });
 Check("Same seed and orders give the same match", () => Save.Write(Play(Config(7)).S) == Save.Write(Play(Config(7)).S));
 Check("A match continues identically after saving and loading", () =>
@@ -430,7 +431,7 @@ Check("After a failed attack the news says what it cost", () =>
 {
     var e = Set(MapSize.Mars, [0], [10], 3); var h = e.S.Houses[0]; foreach (var m in h.Moods) m.Fear = 50; e.S.Regions[1].Troops = 40; double before = h.Standing;
     e.Resolve(First(e, new Order(OrderKind.March) { From = 0, Region = 1, Amount = 3 }));
-    return h.Standing < before && h.News.Any(n => n.Kind == NewsKind.Bad && n.Text.Contains("cost you 4 standing, and every Color fears you 9 less"));
+    return h.Moods.All(m => m.Fear > 48) && h.Standing < before && h.News.Any(n => n.Kind == NewsKind.Bad && n.Text.EndsWith("The defeat costs you 4 standing and 5 Gray loyalty."));
 });
 Check("When a House falls, the survivors are no longer at war with it", () =>
 {

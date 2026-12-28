@@ -140,4 +140,40 @@ static class Measure
                 });
             }
     }
+
+    // Hill climbing over the weights of the computer Houses. The state is a file, so that it can run in parts.
+    public static void Climb(string file, int seconds, Difficulty d, double scale)
+    {
+        var best = File.Exists(file) ? File.ReadAllLines(file).Where(x => x != "").Select(x => x.Split('=')).ToDictionary(x => x[0], x => double.Parse(x[1])) : [];
+        (MapSize, int, int, int)[] plans = [(MapSize.Mars, 40, 3, 300), (MapSize.Mars, 20, 4, 200), (MapSize.Core, 60, 4, 120), (MapSize.System, 80, 5, 70)];
+        double Win(Dictionary<string, double> one, Dictionary<string, double> rest, int batch)
+        {
+            double sum = 0;
+            foreach (var (map, turns, houses, count) in plans)
+            {
+                double wins = 0; int n = (int)(count * scale);
+                Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
+                {
+                    var c = Config((ulong)(100000 + batch * 5000 + i), turns, houses, Difficulty.Fair, map, i % 2 == 0); var e = Engine.NewMatch(c); int seat = i % houses;
+                    while (!e.S.Over) e.Resolve(e.S.Houses.Select(h => (IReadOnlyList<Order>)Ai.Decide(e.View(h.Seat), c.Seed, d, h.Seat == seat ? one : rest)).ToList());
+                    double all = e.S.Houses.Sum(h => Engine.Score(e.S, h)); double got = (e.S.Winner == seat ? .4 : 0) + .6 * Engine.Score(e.S, e.S.Houses[seat]) / Math.Max(1, all); lock (sync) wins += got;
+                });
+                sum += (double)wins / n * houses / plans.Length;
+            }
+            return sum;
+        }
+        var watch = System.Diagnostics.Stopwatch.StartNew(); var rng = new Rng((ulong)DateTime.Now.Ticks); var keys = Defaults.Keys.ToList();
+        while (watch.Elapsed.TotalSeconds < seconds)
+        {
+            int batch = rng.Int(1000); double usual = Win(best, best, batch);
+            for (int tries = 0; tries < 6 && watch.Elapsed.TotalSeconds < seconds; tries++)
+            {
+                string key = rng.Pick(keys); double now = best.GetValueOrDefault(key, Defaults[key]); var next = new Dictionary<string, double>(best) { [key] = Math.Round(now * rng.Pick([.6, .75, 1.3, 1.6]), 3) };
+                double got = Win(next, best, batch); if (got < usual + .035) continue;
+                double again = Win(next, best, batch + 1), was = Win(best, best, batch + 1); Console.WriteLine($"{key} {now} -> {next[key]}: {got - usual:+0.00;-0.00}, again {again - was:+0.00;-0.00}");
+                if (again > was + .015) { best = next; File.WriteAllLines(file, best.Select(x => $"{x.Key}={x.Value}")); break; }
+            }
+        }
+    }
+    static readonly Dictionary<string, double> Defaults = new() { ["throne"] = 1, ["cover"] = .6, ["expect"] = .25, ["wthrone"] = 1, ["path"] = 1, ["fuel"] = 45, ["hold"] = 67, ["wfavor"] = 1, ["wred"] = 30, ["wappoint"] = 30, ["crackat"] = 45, ["wcrack"] = 1.3, ["reliefat"] = 25, ["wrelief"] = .95, ["wspy"] = 12, ["wish"] = .67, ["wmarch"] = 1.2, ["columns"] = -.45, ["far"] = 7, ["wwar"] = .8, ["leader"] = 1.15, ["second"] = .45, ["wearly"] = .5, ["horizon"] = 8, ["wdefend"] = 34, ["topatk"] = 62, ["wgather"] = 1.15, ["idle"] = 12, ["least"] = 4, ["rich"] = 60, ["wmove"] = 1, ["buildat"] = 32, ["bbase"] = 22, ["bleft"] = 26, ["wbuild"] = 1, ["wfort"] = 1, ["wcourt"] = .75, ["lungs"] = 6, ["wlaw"] = 1.6 };
 }

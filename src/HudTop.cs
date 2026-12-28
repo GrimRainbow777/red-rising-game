@@ -48,10 +48,10 @@ public partial class HudTop : GamePanel
 
     void Credits(Control row, double have, Income next, House then, List<(int, int, int, int)> land)
     {
-        var v = Game.V; double full = Full(then, land, Caste.Silver).Credits, rule = Balance.GoverningCost(land.Count) * v.Pace, sold = Game.Orders.Where(o => o.Kind == OrderKind.Sell).Sum(o => o.Amount * Balance.HeliumPrice), change = next.Credits - next.Upkeep + sold + then.Credits; bool broke = have + change < 0 && !v.Over;
+        var v = Game.V; double full = Full(then, land, Caste.Silver).Credits, sold = Game.Orders.Where(o => o.Kind == OrderKind.Sell).Sum(o => o.Amount * Balance.HeliumPrice), change = next.Credits - next.Upkeep + sold + then.Credits; bool broke = have + change < 0 && !v.Over;
         Item(row, "credits", "credits", "credits", Whole(have), "", change, () => Hud.Ledger("Credits",
-            [(full, "earned by your provinces"), (next.Credits - full, Slack(then, Caste.Silver)), (sold, "for the helium-3 you sell"), (then.Credits, "from your answers"), (rule - next.Upkeep, "to pay your legions"), (-rule, $"to govern {land.Count} provinces")],
-            Whole(Math.Max(0, have + change)), $"Pays for legions, buildings, favors and rewards.\nThe first {Balance.FreeLegions} legions for each province are free. Every province beyond the fifth costs more to govern than the one before.", broke ? $"You cannot pay everyone next turn. Legions will go home, and the Grays will lose {Balance.UnpaidHurt} loyalty." : null), broke);
+            [(full, "earned by your provinces"), (next.Credits - full, Slack(then, Caste.Silver)), (sold, "for the helium-3 you sell"), (then.Credits, "from your answers"), (-next.Upkeep, "to pay your legions")],
+            Whole(Math.Max(0, have + change)), $"Pays for legions, buildings, favors and rewards.\nThe first {Balance.FreeLegions} legions for each province are free. In a realm of {v.Me.Land} provinces, buildings, favors, relief and rewards cost {(Balance.RealmPrice(v.Me.Land) - 1) * 100:0}% more than in a small one.", broke ? $"You cannot pay everyone next turn. Legions will go home, and the Grays will lose {Balance.UnpaidHurt} loyalty." : null), broke);
     }
     void Helium(Control row, double have, Income next, House then, List<(int, int, int, int)> land)
     {
@@ -93,7 +93,7 @@ public partial class HudTop : GamePanel
         int most = Math.Clamp((int)Checker.Left(Game.V, Game.Orders).Helium, 1, Checker.MaxSale); amount = Math.Clamp(amount, 1, most);
         var pick = col.Add(Kit.Row(10)); var slide = new HSlider { MinValue = 1, MaxValue = Math.Max(2, most), Editable = most > 1, Step = 1, Value = amount }.Grow().Mid(); RichButton sell = null!; var count = Kit.Label("", 20, Ui.Text, Ui.CondBold).Min(28); count.HorizontalAlignment = HorizontalAlignment.Right;
         pick.Add(Step("−", -1)); pick.Add(slide); pick.Add(Step("+", 1)); pick.Add(count); Order Make() => new(OrderKind.Sell) { Amount = amount };
-        sell = col.Add(Kit.Button("", () => Game.Give(Make()), Game.Why(Make()), $"Sell helium-3\nLuna buys up to {Checker.MaxSale} each turn. It takes no command.", Look.Primary)); slide.ValueChanged += x => { amount = (int)x; Show(); }; Show();
+        sell = col.Add(Kit.Button("", () => Game.Give(Make()), Game.Why(Make()), $"Sell helium-3\nLuna buys as much as you like. It takes no command.", Look.Primary)); slide.ValueChanged += x => { amount = (int)x; Show(); }; Show();
         void Show() { count.Text = $"{amount}"; sell.Text = $"Sell for {amount * Balance.HeliumPrice:0.#} credits"; }
         Button Step(string sign, int by) { var b = Kit.Button(sign, () => slide.Value += by, look: Look.Ghost).Min(32, 32); b.FocusMode = FocusModeEnum.None; b.AddThemeFontSizeOverride("font_size", 20); return b; }
     }

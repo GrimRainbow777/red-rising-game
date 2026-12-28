@@ -96,31 +96,38 @@ public static class Lore
     public static int[] Links(int region, int regionCount) => linkCache[regionCount][region];
     public static bool Crosses(int a, int b) => a >= 0 && b >= 0 && a < Regions.Length && b < Regions.Length && Regions[a].World != Regions[b].World;
     /// <summary>True for two worlds with a fleet lane between them.</summary>
-    public static bool Lane(World a, World b) => Regions.Any(r => r.World == a && r.Links.Any(l => Regions[l].World == b));
+    public static bool Lane(World a, World b) => lanes.Contains((a, b));
+    static readonly HashSet<(World, World)> lanes = [.. Regions.SelectMany(r => r.Links.Select(l => (r.World, Regions[l].World))).Where(x => x.Item1 != x.Item2)];
 
     /// <summary>
     /// Starting places used when they are dealt at random. The first two are on opposite sides of Mars.
-    /// On the larger maps Mars is the crowded world, so some Houses that begin there hold a third province, or a fourth.
+    /// Each lists its provinces in the order in which they are given out: see Land.
     /// </summary>
     public static int[][] Starts(MapSize m) => m switch
     {
         MapSize.Mars => [[0, 1], [10, 11], [9, 7], [6, 5]],
-        MapSize.Luna => [[0, 1, 2], [10, 11, 8], [9, 7], [17, 16]],
-        MapSize.Core => [[0, 1], [6, 5, 12], [9, 7], [17, 16], [21, 22], [25, 24], [30, 29]],
+        MapSize.Luna => [[0, 1, 2], [10, 11, 8], [9, 7, 3], [17, 16]],
+        MapSize.Core => [[0, 1, 2], [6, 5, 12], [9, 7, 3], [17, 16], [21, 22], [25, 24], [30, 29]],
         _ => [[0, 1, 2], [6, 5, 12], [9, 7, 3], [17, 16], [21, 22], [25, 24], [30, 29], [33, 34], [37, 38]],
     };
     /// <summary>Where each House comes from, or null when that world is not on this map.</summary>
-    public static int[]? Home(HouseId h, MapSize m)
+    public static int[]? HomeOf(HouseId h, MapSize m)
     {
-        bool wide = m != MapSize.Mars;
         int[] home = h switch
         {
-            HouseId.Augustus => wide ? [0, 1, 2] : [0, 1], HouseId.Bellona => m == MapSize.System ? [10, 11, 8, 5] : wide ? [10, 11, 8] : [10, 11], HouseId.Telemanus => m == MapSize.System ? [9, 7, 3] : [9, 7],
-            // Beyond Luna the Julii run their trade from Venus, which leaves more room on Mars. The Core gives them its richer half.
-            HouseId.Julii => m == MapSize.Core ? [25, 24] : m == MapSize.System ? [26, 25] : wide ? [6, 5, 12] : [6, 5], HouseId.Lune => [17, 16], _ => [33, 34],
+            HouseId.Augustus => [0, 1, 2], HouseId.Bellona => m <= MapSize.Luna ? [10, 11, 8] : [10, 11, 8, 5], HouseId.Telemanus => [9, 7, 3],
+            // On a map with Venus the Julii run their trade from there, which leaves more room on Mars.
+            HouseId.Julii => m is MapSize.Core or MapSize.System ? [25, 26] : [6, 5, 12], HouseId.Lune => [17, 16], _ => [33, 34],
         };
-        return home.All(r => r < Count(m)) ? home : null;
+        return home[0] < Count(m) ? home : null;
     }
+    /// <summary>
+    /// The provinces with which a House begins at home, or null when its world is not on this map.
+    /// A crowded world leaves less room to grow, so there everyone begins with more: two provinces, and one for each other House on the same world.
+    /// </summary>
+    public static int[]? Home(HouseId h, MapSize m, IEnumerable<HouseId> houses) => HomeOf(h, m) is { } home ? Land(home, m, houses.Where(o => o != h).Select(o => HomeOf(o, m)).OfType<int[]>()) : null;
+    /// <summary>The part of a starting place that a House really gets, when these are the places of the others. On Mars alone it is always two provinces.</summary>
+    public static int[] Land(int[] place, MapSize m, IEnumerable<int[]> others) => [.. place.Take(m == MapSize.Mars ? 2 : 2 + others.Count(o => Regions[o[0]].World == Regions[place[0]].World))];
 
     public static readonly HouseInfo[] Houses =
     [
@@ -136,14 +143,14 @@ public static class Lore
     public static readonly ReformInfo[] Reforms =
     [
         new("lungs", "Shaft Safety Edict", 25, "Clean air and sound drills in every mine. The Rising loses recruits.", [(Color.Red, 14), (Color.Silver, -6)]),
-        new("laurel", "Honest Laurel", 20, "The food prize for the best mining clan is finally awarded fairly. Your mines give 15% more helium-3.", [(Color.Red, 8), (Color.Gray, -3)]),
+        new("laurel", "Honest Laurel", 20, "The food prize for the best mining clan is finally awarded fairly. Your mines give 25% more helium-3.", [(Color.Red, 8), (Color.Gray, -3)]),
         new("charter", "Silver Charter", 25, "Merchants write their own rules. Your provinces give 15% more credits.", [(Color.Silver, 14), (Color.Copper, -6)]),
         new("census", "Copper Census", 25, "Every household counted and filed. Informants cost half, and you earn 2 extra influence each turn.", [(Color.Copper, 12), (Color.Red, -5)]),
-        new("sect", "Blue Sect Privileges", 30, "Ship crews are raised and judged by their own. The Iron Rain burns a third less helium-3.", [(Color.Blue, 15), (Color.Gold, -5)]),
+        new("sect", "Blue Sect Privileges", 25, "Ship crews are raised and judged by their own. The Iron Rain burns half as much helium-3.", [(Color.Blue, 15), (Color.Gold, -5)]),
         new("pension", "Legion Pensions", 30, "Grays who live to grow old are paid for it. Each legion costs 2 fewer credits.", [(Color.Gray, 15), (Color.Silver, -6)]),
-        new("quality", "Board of Quality Control", 30, "A secret police with an innocent name. Crackdowns are stronger, and rivals who bribe your people are caught more often.", [(Color.Copper, 5), (Color.Red, -8), (Color.Silver, -4)]),
+        new("quality", "Board of Quality Control", 25, "A secret police with an innocent name. Crackdowns are stronger, and rivals who bribe your people are caught more often.", [(Color.Copper, 5), (Color.Red, -8), (Color.Silver, -4)]),
         new("merit", "Old Merit", 30, "Rank goes to the able and not the well-born. Your troops fight 10% better.", [(Color.Gold, -8), (Color.Gray, 8)]),
-        new("sky", "Open the Sky", 45, "Tell the mines the truth: Mars was made green long ago. Reds rejoice, Golds are appalled, and the Rising loses its best argument.", [(Color.Red, 30), (Color.Gold, -18), (Color.Copper, -8)]),
+        new("sky", "Open the Sky", 40, "Tell the mines the truth: Mars was made green long ago. Reds rejoice, Golds are appalled, and the Rising loses its best argument.", [(Color.Red, 30), (Color.Gold, -18), (Color.Copper, -8)]),
     ];
     public static ReformInfo Reform(string key) => Reforms.First(r => r.Key == key);
 
