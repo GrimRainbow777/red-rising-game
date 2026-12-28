@@ -129,7 +129,9 @@ void fragment() {
 	// ---- borders, hover and selection
 	float seam = 1.0 - smoothstep(0.04 + px * 0.30, 0.04 + px * 1.5, edge);
 	float thin = clamp(px * 1.6, 0.05, 0.6), stripe = smoothstep(thin * 0.9, thin * 1.7, deep) * (1.0 - smoothstep(thin * 3.6, thin * 4.8, deep));
-	col = mix(col, own.rgb * (0.62 + 0.30 * day), stripe * wash * outer * 0.92);
+	// The ground gets darker beside the stripe, because some seas have nearly the color of a House.
+	col *= 1.0 - 0.40 * wash * outer * smoothstep(thin * 0.9, thin * 1.7, deep) * (1.0 - smoothstep(thin * 4.0, thin * 9.0, deep));
+	col = mix(col, own.rgb * (0.66 + 0.36 * day), stripe * wash * outer * 0.94);
 	col *= 1.0 - seam * mix(0.32, mix(0.60, 0.86, own.a), outer) * on;
 	// Between two provinces of one House runs a thin line in its color, with a shadow that keeps it apart from the mountains.
 	float inside = wash * (1.0 - outer), nib = min(px, 0.3);

@@ -272,7 +272,10 @@ public partial class MapStage : Control
         // The panel at the side already tells everything about the selected province.
         if (!hover.Any || down || !mouseIn || leg != null || Playing || showcase || hover.Region >= 0 && hover.Region == Selected) { hovering = 0; tip.Visible = false; return; }
         if (hovering >= Patience) return; hovering += dt; if (hovering < Patience) return; var all = new Rect2(room.Position - Origin, room.Size);
-        if (hover.World is { } w) tip.ShowWorld(this, w, all, mouse - Origin); else tip.ShowRegion(this, hover.Region, OwnerOf(hover.Region), View != null && hover.Region < View.Regions.Count ? View.Regions[hover.Region] : null, all, mouse - Origin);
+        if (hover.World is { } w)
+        {
+            var p = solar.Of(w); var keep = new Rect2(p.Screen, default).Grow(p.Px); foreach (var n in names) if (n.Planet == p) keep = keep.Merge(n.Box); keep.Position -= Origin; tip.ShowWorld(this, w, all, keep);
+        } else tip.ShowRegion(this, hover.Region, OwnerOf(hover.Region), View != null && hover.Region < View.Regions.Count ? View.Regions[hover.Region] : null, all, mouse - Origin);
     }
     const float Patience = .4f; float hovering; MapTip tip = null!;
     /// <summary>The province or world at a canvas point: first what is drawn on top, then moons and stations, then the ground.</summary>
