@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>Everything that one open city consists of. The heavy parts are made on another thread by Prepare, and Raise brings them into the scene over a few frames.</summary>
 public partial class CityScene : Node3D
 {
-    public CityPlan Plan = null!; public CitySky Sky = null!; public CityField Field = null!; public bool Low;
+    public CityPlan Plan = null!; public CitySky Sky = null!; public CityField Field = null!; public CityLife Life = null!; public bool Low;
     ArrayMesh[] ground = []; ArrayMesh built = null!; Image plan = null!, depths = null!; ArrayMesh? roof;
 
     /// <summary>How long each part took, in milliseconds.</summary>
@@ -18,7 +18,7 @@ public partial class CityScene : Node3D
     public void Prepare(int region, bool low)
     {
         var w = System.Diagnostics.Stopwatch.StartNew(); void Note(string what) { Times4Test += $"{what} {w.ElapsedMilliseconds}, "; w.Restart(); }
-        Low = low; CityParts.Load(); Note("kit"); Plan = new CityPlan(region); Note("plan");
+        Low = low; CityParts.Load(); Note("kit"); Plan = new CityPlan(region); Life = this.Add(new CityLife { Low = low }); new CityPeople(Plan, Life).Fill(); Note("plan");
         var paint = Task.Run(() => Image.CreateFromData(CityPlan.Pixels, CityPlan.Pixels, false, Image.Format.Rgba8, Plan.Paint()));
         ground = Plan.Ground ? Land() : []; if (Plan.Look.Under) roof = Cover(); built = Built(); depths = Depths(); plan = paint.Result; Note("meshes");
     }
@@ -55,7 +55,9 @@ public partial class CityScene : Node3D
     ArrayMesh Built()
     {
         var m = new CityMesh(); foreach (var b in Plan.Bases) m.Box(new(b.At.X, (b.Low + b.High) / 2, b.At.Y), new(b.W, b.High - b.Low, b.D), b.Front, "ashlar", "paving");
-        foreach (var k in Plan.Plates) Edge(m, k); foreach (var b in Plan.Bridges) Span(m, b.From, b.To, b.Width, b.YFrom, b.YTo); return m.Done();
+        foreach (var k in Plan.Plates) Edge(m, k); foreach (var b in Plan.Bridges) Span(m, b.From, b.To, b.Width, b.YFrom, b.YTo);
+        if (Plan.Elevator is { } top) foreach (var (x, z) in new[] { (-3f, 0f), (3f, 0f), (0f, 4f) }) { m.Mark = new(1, 0, 0, 0); m.Bar(top + new Vector3(x, -30, z), top + new Vector3(x * .4f, 12000, z * .4f), 1.3f, 1.3f, "steel"); }
+        return m.Done();
     }
     void Edge(CityMesh m, Plate k)
     {
@@ -97,6 +99,8 @@ public partial class CityScene : Node3D
     /// <summary>Brings the city into the scene, one step for each frame.</summary>
     public IEnumerable<string> Raise()
     {
+        // Every material has to be there before the sky tells them all about the air.
+        foreach (var name in new[] { "wall", "built", "ground", "water", "leaf", "flag", "pool", "glass", "figure", "move", "smoke", "glow", "drift" }) CityParts.Look(name);
         var l = Plan.Look; Sky = this.Add(new CitySky(l, Plan.Region, Low)); yield return "sky";
         var planTexture = ImageTexture.CreateFromImage(plan); foreach (var name in new[] { "ground" }) { var m = CityParts.Look(name); Tint(m, planTexture); }
         foreach (var g in ground) this.Add(new MeshInstance3D { Mesh = g, MaterialOverride = CityParts.Look("ground"), CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); if (roof != null) this.Add(new MeshInstance3D { Mesh = roof, MaterialOverride = CityParts.Look("ground"), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); yield return "land";
@@ -108,12 +112,12 @@ public partial class CityScene : Node3D
         }
         this.Add(new MeshInstance3D { Mesh = built, CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); yield return "bridges";
         Field = this.Add(new CityField { Low = Low, Shadows = Low ? 380 : 900 }); int n = 0; foreach (var (name, list) in Plan.Things) { Field.Add(name, list); if (++n % 12 == 0) yield return "houses"; }
-        yield return "done";
+        yield return "houses"; Life.Raise(l); yield return "done";
     }
     readonly List<ShaderMaterial> decks = [];
     void Tint(ShaderMaterial m, Texture2D plan)
     {
         var l = Plan.Look; foreach (var (k, v) in new (string, Variant)[] { ("plan", plan), ("span", Plan.Half), ("soil", l.Soil), ("rock", l.Rock), ("green", l.Green), ("paving", l.Paving), ("street", l.Street), ("lush", l.Lush), ("water", Plan.Water), ("snow", Plan.Region == 37 ? 2f : l.Site == Site.Ice ? 1f : 0f), ("dwellings", l.Site is Site.Cavern or Site.Canyon or Site.Layers ? 1f : 0f), ("strata", l.Site is Site.Canyon or Site.Cliff ? 1f : .2f) }) m.SetShaderParameter(k, v);
     }
-    public void Show(Camera3D cam, float dt, float clock) { Sky.Show(clock); foreach (var d in decks) foreach (var k in new[] { "night", "sky_high", "sky_low", "sun_at", "sun_tint", "sun_power", "fill", "lamp_tint", "land", "owner" }) d.SetShaderParameter(k, CityParts.Look("ground").GetShaderParameter(k)); Field.Look(cam); }
+    public void Show(Camera3D cam, float dt, float clock) { Sky.Show(clock); foreach (var d in decks) foreach (var k in new[] { "night", "sky_high", "sky_low", "sun_at", "sun_tint", "sun_power", "fill", "lamp_tint", "land", "owner" }) d.SetShaderParameter(k, CityParts.Look("ground").GetShaderParameter(k)); bool moved = Field.Look(cam); Life.Look(cam, moved, Sky.Night, cam.GlobalPosition.Y - Math.Max(Plan.Y(new(cam.GlobalPosition.X, cam.GlobalPosition.Z)), Plan.Water)); }
 }

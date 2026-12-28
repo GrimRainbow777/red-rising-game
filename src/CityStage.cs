@@ -17,7 +17,7 @@ public partial class CityStage : Control
     public Rect2 Clear { get; set; }
 
     SubViewport view = null!; TextureRect screen = null!; ColorRect clouds = null!; readonly ShaderMaterial mist = new(); CityScene? city; CityCamera? cam; Task? work; IEnumerator<string>? steps; PlayerView seen = null!; IReadOnlyList<Order> planned = [];
-    float cover, rush, clock, arrive = -1; bool leaving; public static bool Fast4Test; public bool Ready4Test => arrive >= 1; public string State4Test => city?.Field == null ? "no city" : $"{city.Times4Test}{city.Field.Shown} models, {city.Field.Triangles} triangles of models";
+    float cover, rush, clock, arrive = -1; bool leaving; public static bool Fast4Test; public bool Ready4Test => arrive >= 1; public string State4Test => city?.Field == null ? "no city" : $"{city.Times4Test}{city.Field.Shown} models, {city.Field.Triangles} triangles of models, {city.Life.Shown} movers, {city.Life.Triangles} of theirs";
 
     public override void _Ready()
     {

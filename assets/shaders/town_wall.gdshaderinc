@@ -60,7 +60,12 @@ void fragment() {
 
 	vec3 tint = v_own.rgb; float soft = 1.0 - max(metal, glass * float(!lamp));
 	vec3 col = c.rgb * mix(vec3(1.0), tint * (0.62 / max(0.25, mix(luma(tint), 0.62, 0.35))), soft * 0.85);
-	col = mix(col, owner * (0.35 + 0.8 * luma(c.rgb)), COLOR.a * (lamp ? 1.0 : 0.85));
+#ifdef MOVING
+	vec3 livery = v_own.a > 1.2 ? owner : v_own.rgb; harm = 0.0;
+#else
+	vec3 livery = owner;
+#endif
+	col = mix(col, livery * (0.35 + 0.8 * luma(c.rgb)), COLOR.a * (lamp ? 1.0 : 0.85));
 	// Dust and rain on the walls, stronger near the ground.
 	float stain = texture(noise, vec2(v_at.x + v_at.z, v_at.y * 0.35) * 0.013 + seed).r;
 	float low = exp(-max(v_base, 0.0) * 0.16);
@@ -105,13 +110,17 @@ void fragment() {
 		col = mix(col, vec3(0.62, 0.02, 0.03), m); metal *= 1.0 - m; glass *= 1.0 - m; light *= 1.0 - m;
 	}
 
+	// Window panes mirror the sky much more strongly than the walls around them.
+	float pane = glass * float(!lamp) * (1.0 - metal); col = mix(col, col * 0.6 + vec3(0.26, 0.31, 0.36), pane * 0.8);
 	ALBEDO = col * shade;
-	METALLIC = metal * 0.9;
+	METALLIC = max(metal * 0.9, pane * 0.62);
 	ROUGHNESS = clamp(d.b, 0.06, 1.0);
 	SPECULAR = 0.5;
 	AO = shade; AO_LIGHT_AFFECT = 0.25;
 	vec3 view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	RADIANCE = vec4(mirror_sky(reflect(-view, nw), ROUGHNESS) * mix(0.55, 1.0, shade) * mix(1.0, 0.7, glass), 1.0);
+	// Panes stand a little crooked and mirror more sky than street.
+	vec3 mirrored = reflect(-view, nw); mirrored.y = mix(mirrored.y, abs(mirrored.y) + 0.12, glass * 0.85); mirrored = normalize(mirrored);
+	RADIANCE = vec4(mirror_sky(mirrored, ROUGHNESS) * mix(0.55, 1.0, shade) * mix(1.0, 0.7, glass), 1.0);
 	IRRADIANCE = vec4(around(nw), 1.0);
 	EMISSION = light;
 	FOG = haze(v_at, CAMERA_POSITION_WORLD);

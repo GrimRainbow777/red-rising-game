@@ -53,6 +53,7 @@ public static class CityParts
             var sizes = Json.ParseString(Godot.FileAccess.GetFileAsString("res://assets/cityview/sizes.json")).AsGodotDictionary<string, Variant>();
             // Something plain stands in for a model that is missing.
             var plain = new CityMesh(); plain.Box(new(0, 9, 0), new(18, 18, 18), Vector2.Down, "grid", "roof"); var stand = plain.Done(); pieces[""] = new(stand, stand, new(18, 18, 18), 12, 12);
+            var box = new CityMesh { Mark = new(1, .4f, 0, 0) }; box.Box(new(0, 1.3f, 0), new(2.4f, 2.6f, 6), Vector2.Down, "corrugated"); var crate = box.Done(); pieces["crate"] = new(crate, crate, new(2.4f, 2.6f, 6), 12, 12);
             foreach (var (name, mesh) in found)
             {
                 // The light that lamps throw on the ground reaches past the walls, so the sizes come from a list that leaves it out.

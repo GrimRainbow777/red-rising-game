@@ -59,16 +59,16 @@ void fragment() {
 	// Pavement slabs, only as fine as the eye can follow.
 	vec2 slab = fract(p / 1.5) - 0.5, plate = fract(p / 6.0) - 0.5; float joint = max(line(abs(slab.x), 0.5, 0.012, px / 1.5), line(abs(slab.y), 0.5, 0.012, px / 1.5)) * close, seam = max(line(abs(plate.x), 0.5, 0.006, px / 6.0), line(abs(plate.y), 0.5, 0.006, px / 6.0)) * near;
 	vec3 road = street * (0.80 + 0.36 * mid.r) * (0.9 + 0.2 * fine.a) * (1.0 - 0.30 * seam);
-	vec3 walk = paving * (0.86 + 0.24 * mid.a) * (0.92 + 0.14 * hash(floor(p / 1.5))) * (1.0 - 0.35 * joint);
+	vec3 walk = paving * 0.70 * (0.90 + 0.14 * mid.a) * (0.92 + 0.14 * hash(floor(p / 1.5))) * (1.0 - 0.35 * joint);
 	vec3 yard = mix(mix(soil, street, 0.55) * (0.75 + 0.45 * mid.g), walk, smoothstep(0.15, 0.6, t.a));
 	float mosaic = smoothstep(0.92, 0.99, t.a) * inside; vec2 m = fract(p / 12.0) - 0.5; float star = min(abs(abs(m.x) + abs(m.y) - 0.5), abs(max(abs(m.x), abs(m.y)) - 0.32));
-	yard = mix(yard, mix(paving * 1.12, mix(paving * 0.45, owner * 0.7, 0.35), 1.0 - smoothstep(0.018, 0.018 + px / 8.0, star)) * (0.92 + 0.12 * fine.r), mosaic);
+	yard = mix(yard, mix(paving * 0.78, mix(paving * 0.32, owner * 0.7, 0.35), 1.0 - smoothstep(0.018, 0.018 + px / 8.0, star)) * (0.92 + 0.12 * fine.r), mosaic);
 	float garden = smoothstep(0.35, 0.65, t.g + (mid.r - 0.5) * 0.7) * inside * smoothstep(1.2, 2.2, d); vec3 lawn = green * mix(0.75, 1.22, fine.r) * (0.9 + 0.25 * mid.a);
 	yard = mix(yard, lawn, garden * (1.0 - mosaic));
 	vec3 built = mix(road, walk, kerb); built = mix(built, yard, inside);
 	float edge = line(d, -2.6, 0.10, px) * near; built = mix(built, paving * 0.5, edge * 0.7);
 	built = mix(built, soil * 0.7, 0.18 * smoothstep(0.55, 0.9, mid.g) * (1.0 - deck));
-	float cover = max(town, way); col = mix(col, mix(road, built, step(0.001, town)), cover); rough = mix(rough, mix(0.62, 0.42, mosaic) - 0.16 * mid.g, cover); light *= 1.0 - cover; metal = deck * 0.35 * cover * (1.0 - garden);
+	float cover = max(town, way); col = mix(col, mix(road, built, step(0.001, town)), cover); rough = mix(rough, mix(0.88, 0.55, mosaic) - 0.14 * mid.g, cover); light *= 1.0 - cover; metal = deck * 0.35 * cover * (1.0 - garden);
 	if (way > 0.0) col = mix(col, road, way * (1.0 - kerb) * (1.0 - smoothstep(-15.0, -13.0, d) * 0.0));
 
 	// Lamps make pools of light along the pavements, and thin lines of light run along the kerbs.
@@ -77,7 +77,7 @@ void fragment() {
 
 	float scar = texture(scars, uv).r * seen; col *= 1.0 - 0.86 * scar; rough = mix(rough, 1.0, scar); light = light * (1.0 - scar) + vec3(1.0, 0.25, 0.04) * smoothstep(0.8, 1.0, scar) * smoothstep(0.6, 0.95, fine.g) * 1.4;
 
-	ALBEDO = col; ROUGHNESS = rough; METALLIC = metal; SPECULAR = 0.4; EMISSION = light;
+	ALBEDO = col; ROUGHNESS = rough; METALLIC = metal; SPECULAR = 0.25; EMISSION = light;
 	float bump = close * 0.35 * (1.0 - cover * 0.6) + 0.55 * (1.0 - cover) * smoothstep(2500.0, 300.0, away);
 	vec2 g = (texture(noise, p * 0.033).rg - 0.5) * bump + (fine.ga - 0.5) * bump * 0.6; NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(g.x, 0.0, g.y, 0.0)).xyz);
 	vec3 view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; RADIANCE = vec4(mirror_sky(reflect(-view, nw), rough) * 0.6, 1.0); IRRADIANCE = vec4(around(nw), 1.0);

@@ -21,6 +21,8 @@ public sealed partial class CityPlan
     }
     string Role(Zone z, float edge) => z switch
     {
+        // Some worlds have buildings of their own.
+        Zone.High or Zone.Middle when Look.Site == Site.Ice && Chance(.3f) => "ice_dome", Zone.High when Region == 33 && Chance(.4f) => "volcano_hold", Zone.High or Zone.Middle when Look.Site == Site.Cliff && Chance(.35f) => "cliff_house",
         Zone.High => Chance(.30f - edge * .2f) ? "high_tower" : Chance(.25f) ? "high_hall" : "high_house",
         Zone.Middle => Chance(.36f - edge * .3f) ? "mid_tower" : "mid_house", Zone.Works => Chance(.6f) ? "works" : "low_house", _ => Chance(.16f) ? "low_tower" : "low_house",
     };
@@ -33,12 +35,13 @@ public sealed partial class CityPlan
             switch (b.Zone)
             {
                 case Zone.Plaza: Square(b); break; case Zone.Park: Park(b); break; case Zone.Fields: Fields(b); break; case Zone.Palace: Palace(b); break;
-                case Zone.Market or Zone.Mine or Zone.Port or Zone.Barracks: Spots.Add(new(b.Zone, At(b.Mid), Math.Min(b.Wide, b.Deep) * .55f, 14)); break;   // these depend on the match and are filled by CityState
+                case Zone.Port: Port(b); break; case Zone.Barracks: Barracks(b); break;
+                case Zone.Market or Zone.Mine: Spots.Add(new(b.Zone, At(b.Mid), Math.Min(b.Wide, b.Deep) * .55f, 14)); break;   // these depend on the match and are filled by CityState
                 default: Lots(b); break;
             }
             if (b.Zone == Zone.Works && Anchors.Any(a => a.Zone == Zone.Works && a.At.DistanceTo(b.Mid) < 60)) Spots.Add(new(Zone.Works, At(b.Mid), 70, 30));
         }
-        Trees();
+        Shore(); Walls(); Trees();
     }
     public Vector3 At(Vector2 p) => new(p.X, Y(p), p.Y);
     /// <summary>The street that a point of a block looks at: the nearest side, as a direction.</summary>
@@ -106,6 +109,8 @@ public sealed partial class CityPlan
     }
     void Park(Block b)
     {
+        // Where nothing grows outside, gardens are kept under glass.
+        if (Look.Lush < .13f) { var y = YardOf(b); b.Green = .25f; int nx = Math.Max(1, (int)(y.W / 46)), nz = Math.Max(1, (int)(y.D / 28)); for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++) Solid("greenhouse", y.In((i - (nx - 1) / 2f) * 45, (j - (nz - 1) / 2f) * 27), y.Z, 1, Colors.White); Spots.Add(new(Zone.Park, At(b.Mid), Math.Min(b.Wide, b.Deep) * .4f, 8)); return; }
         float area = b.Wide * b.Deep; int n = (int)(area / 120 * Math.Clamp(Look.Lush * 1.3f, .15f, 1)); bool basin = Math.Min(b.Wide, b.Deep) > 90; if (basin) Put("plaza", b.Mid, Face(b.Corners[1] - b.Corners[0]), 1); else Put("statue", b.Mid, Rand(0, 6), .7f);
         for (int i = 0; i < n; i++) { float s = Rand(.05f, .95f), t = Rand(.05f, .95f); if (Math.Abs(s - .5f) < 3 / b.Wide + .02f || Math.Abs(t - .5f) < 3 / b.Deep + .02f || new Vector2((s - .5f) * b.Wide, (t - .5f) * b.Deep).Length() < (basin ? 34 : 12)) continue; Tree(b.At(s, t), Rand(.7f, 1.25f)); }
         for (int i = 0; i < 8; i++) Put("shrub", b.At(.5f + (i % 2 * 2 - 1) * 3.4f / b.Wide, .12f + i / 2 * .06f), i, 1.2f);
@@ -114,6 +119,7 @@ public sealed partial class CityPlan
     void Fields(Block b)
     {
         // Rows of crops around a farm, or an open field with a few trees.
+        if (Look.Lush < .13f) { Park(b); return; }
         if (Look.Lush > .3f && Chance(.75f)) { var d = (b.Corners[1] - b.Corners[0]).Normalized(); var size = CityParts.Size("crops"); for (float s = .5f * size.X / b.Wide; s < 1 - .3f * size.X / b.Wide; s += size.X * 1.06f / b.Wide) for (float t = .5f * size.Z / b.Deep; t < 1 - .3f * size.Z / b.Deep; t += size.Z * 1.06f / b.Deep) if (s > .3f || t > .35f) Put("crops", b.At(s, t), Face(Side(d)), new Vector3(1, Rand(.8f, 1.1f), 1), Look.Green.Lerp(new Color("c9a83e"), Rand(0, .6f)).Lightened(.25f)); One(b, "low_house", 0, 0, Math.Min(.28f, 24 / b.Wide), Math.Min(.33f, 24 / b.Deep), 2, 1); }
         else for (int i = 0; i < 5 + b.Wide * b.Deep / 500 * Look.Lush; i++) Tree(b.At(Rand(), Rand()), Rand(.7f, 1.3f));
     }

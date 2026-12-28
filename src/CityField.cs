@@ -34,9 +34,10 @@ public partial class CityField : Node3D
         }
     }
 
-    public void Look(Camera3D cam, bool force = false)
+    /// <summary>Says whether the camera has moved enough for a new choice.</summary>
+    public bool Look(Camera3D cam, bool force = false)
     {
-        var eye = cam.GlobalPosition; var ahead = -cam.GlobalBasis.Z; if (!force && !stale && eye.DistanceTo(was) < Math.Clamp(eye.Y * .05f, 2, 40) && ahead.Dot(looked) > .9985f && Math.Abs(wasFov - cam.Fov) < 2) return;
+        var eye = cam.GlobalPosition; var ahead = -cam.GlobalBasis.Z; if (!force && !stale && eye.DistanceTo(was) < Math.Clamp(eye.Y * .05f, 2, 40) && ahead.Dot(looked) > .9985f && Math.Abs(wasFov - cam.Fov) < 2) return false;
         (was, looked, wasFov, stale) = (eye, ahead, cam.Fov, false); var planes = cam.GetFrustum().Cast<Plane>().ToArray(); Shown = Triangles = 0;
         foreach (var k in kinds)
         {
@@ -54,6 +55,7 @@ public partial class CityField : Node3D
                 Shown += n; Triangles += n * (pass == 0 ? k.Piece.Triangles : k.Piece.FarTriangles);
             }
         }
+        return true;
     }
     public void Refresh() => stale = true;
 }
