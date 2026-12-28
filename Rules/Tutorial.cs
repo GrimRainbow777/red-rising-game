@@ -138,7 +138,7 @@ public static class Tutorial
     {
         House me = s.Houses[Me], foe = s.Houses[Foe]; if (!foe.Alive || foe.Holder(Office.Spymaster) is not { } p) return;
         double lost = Math.Round(foe.Influence * .5); foe.Influence -= lost; me.Influence += lost; foreach (var r in s.Regions.Where(r => r.Owner == Foe)) me.Watched[r.Id] = s.Turn + 8;
-        string name = Lore.FirstNames.First(f => s.Houses.SelectMany(h => h.Circle).All(x => !x.Name.StartsWith(f))), text = $"{p.Name}, Spymaster of House {Lore.Of(foe.Id).Name}, sells every secret of the House to House {Lore.Of(me.Id).Name}.";
+        string name = new[] { "Drusus", "Valeria", "Cassian" }.First(f => s.Houses.SelectMany(h => h.Circle).All(x => !x.Name.StartsWith(f))), text = $"{p.Name}, Spymaster of House {Lore.Of(foe.Id).Name}, sells every secret of the House to House {Lore.Of(me.Id).Name}.";
         foe.Circle.Remove(p); foe.Circle.Add(new() { Id = s.NextId++, Name = $"{name} au {Lore.Of(foe.Id).Name}", Office = Office.Spymaster, Wants = Office.Spymaster, Trait = Trait.Devoted, Command = 3, Cunning = 4, Blade = 3, Loyalty = 55 });
         Show(s, HappeningKind.Betrayal, NewsKind.Politics, text, -1, Me, Foe);
         Tell(me, NewsKind.Good, $"That brings you {lost:0} influence, and you will see into every province of theirs for 8 turns.", turn: s.Turn - 1);
