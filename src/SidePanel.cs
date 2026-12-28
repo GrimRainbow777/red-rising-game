@@ -150,13 +150,13 @@ public partial class SidePanel : GamePanel
         title.Add(new Chevron { Down = !folded }); if (folded) return;
 
         // Whatever went wrong last turn stands here, so that nobody has to look for the reason.
-        var bad = V.Happenings.Where(x => x.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(x => x.Text)
+        var bad = V.Happenings.Where(x => x.Kind is not (HappeningKind.Betrayal or HappeningKind.Truce) && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(x => x.Text)
             .Concat(V.Me.News.Where(n => n.Kind == NewsKind.Bad && n.Turn == V.Turn - 1).Select(n => n.Region < 0 || n.Text.Contains(Hud.Place(n.Region)) ? n.Text : $"{Lore.Regions[n.Region].Name}: {n.Text}")).Distinct().ToList();
         if (bad.Count > 0)
         {
             var told = body.Add(Kit.Col(3)); told.Add(Kit.Heading("Bad news from last turn", "news")); told.Add(Kit.Card(out var words, 10, Ui.Bad, new Color(Ui.Raised, .7f), 8));
-            foreach (var text in bad.Take(4)) words.Add(Kit.Label(text, 15, Ui.Text, wrap: true));
-            if (bad.Count > 4) words.Add(Kit.Label($"The News tell you {bad.Count - 4} more.", 15, Ui.Dim, wrap: true));
+            foreach (var text in bad.TakeLast(4)) words.Add(Kit.Label(text, 15, Ui.Text, wrap: true));
+            if (bad.Count > 4) words.Add(Kit.Label($"{bad.Count - 4} more in the News window.", 15, Ui.Dim, wrap: true));
         }
         if (urgent.Count > 0) Group("Needs attention", "fear", urgent.Select(x => (x.Id, x.Care!.Value.Words, x.Care!.Value.Tone, x.Care!.Value.Foe)));
         bool act = !V.Over && Checker.Left(V, planned).Command > 0; var targets = V.Regions.Where(r => act && r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && planned.All(o => o.Region != r.Id))

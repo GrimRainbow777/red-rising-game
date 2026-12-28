@@ -315,13 +315,13 @@ public sealed class Engine
         int guard = target.Holder(Office.Spymaster)?.Cunning ?? 3;
         double hit = Math.Max(4, 16 + 2 * (cunning - guard));
         p.AddLoyalty(-hit);
-        Tell(h, NewsKind.Info, p.Loyalty < 30 ? $"{p.Name} took your bribe, and is close to breaking." : $"{p.Name} took your bribe and said nothing.");
         if (!rng.Chance(Math.Clamp(.3 + .05 * (guard - cunning) + (target.Has("quality") ? .25 : 0), .05, .9) * (h.Id == HouseId.Telemanus ? 2 : 1)))
         {
+            Tell(h, NewsKind.Info, p.Loyalty < 30 ? $"{p.Name} took your bribe, and is close to breaking." : $"{p.Name} took your bribe and said nothing.");
             Tell(target, NewsKind.Bad, $"Someone has bribed {p.Name}, who trusts you less now. Nobody can say who paid."); return;
         }
-        Shame(h, 6); target.Cause[h.Seat] = true;
-        Tell(h, NewsKind.Bad, $"Your agents were caught bribing {p.Name}. Your standing suffers, and {NameOf(target)} has a just cause for war.");
+        double before = h.Standing; Shame(h, 6); target.Cause[h.Seat] = true;
+        Tell(h, NewsKind.Bad, $"{p.Name} took your bribe, but your agents were caught. It costs you {before - h.Standing:0} standing, and {NameOf(target)} has a just cause for war.");
         Tell(target, NewsKind.Politics, $"{NameOf(h)} was caught bribing {p.Name}. You have a just cause for war.");
     }
 

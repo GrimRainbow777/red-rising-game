@@ -84,7 +84,7 @@ public sealed class RivalsWindow : GameWindow
         foreach (var k in r.Reforms) row.Add(Chip("reform", Lore.Reform(k).Name, Ui.Dim, Lore.Reform(k).Name + "\n" + Lore.Reform(k).Text, 14));
     }
     // The lore speaks to whoever plays the House.
-    static string Theirs(string s) => s.Replace("Your ", "Their ").Replace("your ", "their ").Replace("trust you", "trust them").Replace("You ", "They ");
+    static string Theirs(string s) => s.Replace("Your ", "Their ").Replace("your ", "their ").Replace(" you ", " them ").Replace(" you.", " them.").Replace("You ", "They ");
 
     void Someone(Container c, RivalView r, Person p)
     {
@@ -100,8 +100,8 @@ public sealed class RivalsWindow : GameWindow
     void War(Container c, RivalView r)
     {
         var declare = new Order(OrderKind.DeclareWar) { House = r.Seat };
-        if (r.Relation == Relation.War) c.Add(Game.Order("parley", "Offer truce", "Standing and Golds unharmed", new Order(OrderKind.OfferTruce) { House = r.Seat }, "They answer next turn. If they accept, neither side can attack the other for some time. If they refuse, the war goes on and nothing else is lost."));
-        else c.Add(Game.Order("war", "Declare war", r.HasCause ? "Standing and Golds unharmed" : $"Standing −{Odds.Shame(V.Me.Id, 8):0}, Golds −4", declare, r.HasCause ? "You have a just cause, so nobody will blame you." : "You have no just cause. The Society will think less of you, and so will your Golds. If they declare war on you in the same turn, nobody is blamed.", Ui.Bad));
+        if (r.Relation == Relation.War) c.Add(Game.Order("parley", "Offer truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Math.Max(4, V.Turns / 5)} turns. If they refuse, the war goes on and nothing else is lost."));
+        else c.Add(Game.Order("war", "Declare war", r.HasCause ? "You have a just cause" : $"Standing −{Odds.Shame(V.Me.Id, 8):0}, Golds −4", declare, r.HasCause ? "Nobody will blame you, so you lose no standing and no loyalty with your Golds." : "You have no just cause. The Society will think less of you, and so will your Golds. If they declare war on you in the same turn, nobody is blamed.", Ui.Bad));
     }
 
     void Duel(Container c, RivalView r)
