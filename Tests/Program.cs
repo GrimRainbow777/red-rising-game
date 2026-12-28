@@ -499,5 +499,24 @@ Check("Every size and House count plays to the end with sane numbers", () =>
 });
 Check("Very short, very long and odd matches also finish", () => { Parallel.ForEach(new[] { 1, 5, 12, 15, 25, 300 }, Threads, t => { foreach (var m in sizes) Play(Config((ulong)t, t, 3, map: m)); }); return true; });
 
+// ---------------------------------------------------------------- the tutorial
+
+(int Turns, Outcome Outcome, int Winner, int Fewest) Lessons(ulong seed)
+{
+    // A player who does anything at all, or nothing, while the guide stands at any step.
+    var e = Tutorial.New(); var rng = new Rng(seed); string[] steps = [Tutorial.AfterColors, Tutorial.AfterInformants, Tutorial.AfterUnrest, Tutorial.AfterCircle, Tutorial.AfterRivals, Tutorial.AfterRain, Tutorial.WhileClaiming, ""]; int fewest = 99;
+    for (int t = 0; t < 60 && !e.S.Over; t++)
+    {
+        e.S.Lesson!.Step = steps[rng.Int(steps.Length)]; if (rng.Chance(.1)) Tutorial.CatchUp(e.S, rng.Int(9)); var foe = e.S.Houses[1]; var mine = new List<Order>();
+        if (seed % 4 > 0) { mine = Ai.Decide(e.View(0), seed, (Difficulty)(seed % 3)); if (seed % 4 > 1) mine.RemoveAll(_ => rng.Chance(.4)); if (!foe.Cause[0] && rng.Chance(.2)) mine.Insert(0, new(OrderKind.DeclareWar) { House = 1 }); }
+        if (rng.Chance(.3)) foreach (var r in e.View(0).Mine) if (r.Troops > 0) { mine.RemoveAll(o => o.From == r.Id); var to = e.View(0).Links(r.Id).FirstOrDefault(l => e.S.Regions[l].Owner == 0, -1); if (to >= 0) mine.Add(new(OrderKind.March) { From = r.Id, Region = to, Amount = r.Troops!.Value }); }
+        e.Resolve([mine, Tutorial.Tame(e.S, foe, Ai.Decide(e.View(1), 7), mine)]); Tutorial.After(e.S); fewest = Math.Min(fewest, e.S.Regions.Count(r => r.Owner == 0));
+    }
+    return (e.S.Turn, e.S.Outcome, e.S.Winner, fewest);
+}
+Check("Nobody loses the tutorial, or a province in it, whatever they do", () => { var all = Enumerable.Range(1, 400).AsParallel().Select(i => Lessons((ulong)i)).ToList(); return all.All(x => x.Fewest >= 2 && (x.Outcome == Outcome.None || x.Winner == 0)); });
+Check("The state of the tutorial is part of its save", () => { var e = Tutorial.New(); e.S.Lesson!.Step = "odds"; e.S.Lesson.Plans.Add(new(OrderKind.March) { From = 1, Region = 2, Amount = 5 }); var back = Save.Read(Save.Write(e.S)).Lesson; return back is { Step: "odds", Plans.Count: 1 } && back.Plans[0] == e.S.Lesson.Plans[0]; });
+Check("The first attack of the tutorial cannot fail", () => { var v = Tutorial.New().View(0); var o = new Order(OrderKind.March) { From = Tutorial.Arcadia, Region = Tutorial.Tharsis, Amount = 5 }; return Checker.Problem(v, [], o) == null && Balance.Forecast(v, o, [], v.Me) >= .99; });
+
 Console.WriteLine(failed == 0 ? "\nAll checks passed." : $"\n{failed} checks failed.");
 return failed == 0 ? 0 : 1;

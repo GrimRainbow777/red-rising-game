@@ -192,6 +192,8 @@ public sealed class GameState
     public List<Happening> Happenings { get; set; } = [];
     /// <summary>How the map has changed hands since the first turn, for the last page of the match.</summary>
     public List<Census> History { get; set; } = [];
+    /// <summary>Only in the tutorial: how far the guide has come.</summary>
+    public Lesson? Lesson { get; set; }
     [JsonIgnore] public bool Over => Outcome != Outcome.None;
     public int[] Links(int region) => Lore.Links(region, Regions.Count);
 }
