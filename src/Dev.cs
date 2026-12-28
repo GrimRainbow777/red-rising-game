@@ -8,7 +8,7 @@ namespace RedRising;
 /// Drives the game from a text file, one command per line, for tests and screenshots. Not part of release builds.
 /// menu | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
 /// window circle|rivals|reforms|news | dialog help|reference|pause|end|handover|decide KEY.. | load SAVE | print (turn and orders) | orders (computer fills in your orders) | reveal | endturn | close
-/// still (hide the slow 3D map and show /tmp/still.png instead) | fast (3D without smoothing, for quicker tests) | size W H | click X Y | move X Y | key NAME | wait FRAMES | settle | shot PATH.png | quit
+/// still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead) | fast (3D without smoothing, for quicker tests) | size W H | click X Y | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
 /// </summary>
 public partial class Dev : Node
 {
@@ -63,7 +63,7 @@ public partial class Dev : Node
             case "close": G!.CloseModal(); break;
             case "still":
             {
-                G!.Map.Visible = false; var img = Image.LoadFromFile("/tmp/still.png"); var t = new TextureRect { Texture = ImageTexture.CreateFromImage(img), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered }; G.Add(t); G.MoveChild(t, 0); t.Fill(); break;
+                var s = Main.Screen!; s.GetChildren().OfType<MapStage>().First().Visible = false; var img = Image.LoadFromFile(a.Length > 1 ? a[1] : "/tmp/still.png"); var t = new TextureRect { Texture = ImageTexture.CreateFromImage(img), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered }; s.Add(t); s.MoveChild(t, 0); t.Fill(); break;
             }
             case "hud": foreach (var c in G!.GetChildren().OfType<Control>().Where(c => c != G.Map)) c.Visible = a[1] == "on" && c.GetChildCount() > 0; break;
             case "fast": GetViewport().Msaa3D = Viewport.Msaa.Disabled; GetViewport().Scaling3DScale = .5f; break;
@@ -71,6 +71,7 @@ public partial class Dev : Node
             case "move": Input.WarpMouse(new(float.Parse(a[1]), float.Parse(a[2]))); Input.ParseInputEvent(new InputEventMouseMotion { Position = new(float.Parse(a[1]), float.Parse(a[2])), GlobalPosition = new(float.Parse(a[1]), float.Parse(a[2])) }); break;
             case "click": foreach (bool down in new[] { true, false }) { var p = new Vector2(float.Parse(a[1]), float.Parse(a[2])); Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = down }); await Frames(2); } break;
             case "key": Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = true }); await Frames(2); break;
+            case "type": foreach (char c in string.Join(' ', a.Skip(1))) { Input.ParseInputEvent(new InputEventKey { Unicode = c, Pressed = true }); await Frames(1); } break;
             case "wait": await Frames(int.Parse(a[1])); break;
             case "settle": { int n = 0; do { await Frames(3); n += 3; } while (G is { } g && g.Map.Visible && (g.Map.Flying || !g.Map.Ready4Test) && n < 400); await Frames(20); break; }
             case "shot": await Frames(2); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(a[1]); break;

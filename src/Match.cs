@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Godot;
 using RedRising.Rules;
 using Engine = RedRising.Rules.Engine;
@@ -16,6 +18,9 @@ public interface IMatch
     /// <summary>Hands in a player's orders. Returns true once everyone has answered and the turn has been resolved.</summary>
     bool Submit(int seat, IReadOnlyList<Order> orders);
 }
+
+/// <summary>What the menu shows about one save. Without a Config it cannot be opened, and Problem says why.</summary>
+public sealed record SaveInfo(string Name, DateTime When, MatchConfig? Config = null, int Turn = 0, bool Over = false, string? Problem = null);
 
 /// <summary>A match on this computer, against computer Houses and other people sharing the screen.</summary>
 public sealed class LocalMatch(Engine engine) : IMatch
@@ -40,11 +45,14 @@ public sealed class LocalMatch(Engine engine) : IMatch
         return true;
     }
 
+    // ------------------------------------------------------------ saves
+
+    /// <summary>Saves under a name that the player may have typed. Returns what went wrong, or null.</summary>
     public string? SaveAs(string name)
     {
         DirAccess.MakeDirRecursiveAbsolute(Folder);
         // Write to a second file first, so a crash halfway never destroys the previous save.
-        string path = $"{Folder}/{name}.json", temp = path + ".tmp";
+        string path = PathOf(name), temp = path + ".tmp";
         using (var f = FileAccess.Open(temp, FileAccess.ModeFlags.Write))
         {
             if (f == null) return "The save could not be written: " + FileAccess.GetOpenError();
@@ -54,7 +62,51 @@ public sealed class LocalMatch(Engine engine) : IMatch
         return err == Error.Ok ? null : "The save could not be written: " + err;
     }
 
-    public static bool Exists(string name) => FileAccess.FileExists($"{Folder}/{name}.json");
-    public static LocalMatch Load(string name) => new(new Engine(Save.Read(FileAccess.GetFileAsString($"{Folder}/{name}.json"))));
+    static string PathOf(string name) => $"{Folder}/{SafeName(name)}.json";
+    /// <summary>The same name in a form that every system accepts for a file. Windows is the strictest: some signs, some words and a final dot are not allowed there.</summary>
+    public static string SafeName(string name)
+    {
+        var s = new string([.. name.Select(c => char.IsControl(c) || "<>:\"/\\|?*".Contains(c) ? '-' : c)]).Trim(' ', '.');
+        if (s.Length > 80) s = s[..(char.IsHighSurrogate(s[79]) ? 79 : 80)].Trim(' ', '.');
+        bool reserved = s.Split('.')[0].Trim().ToUpperInvariant() is "CON" or "PRN" or "AUX" or "NUL" or ['C', 'O', 'M', >= '0' and <= '9'] or ['L', 'P', 'T', >= '0' and <= '9'];
+        return s == "" ? "Saved match" : reserved ? "Save " + s : s;
+    }
+
+    public static bool Exists(string name) => FileAccess.FileExists(PathOf(name));
+    public static LocalMatch Load(string name) => new(new Engine(Save.Read(FileAccess.GetFileAsString(PathOf(name)))));
+    public static void Delete(string name) => DirAccess.RemoveAbsolute(PathOf(name));
     public static LocalMatch New(MatchConfig c) => new(Engine.NewMatch(c));
+
+    /// <summary>All saves, newest first. A file with a name that this class would not write is not one of ours.</summary>
+    public static List<SaveInfo> Saves() => !DirAccess.DirExistsAbsolute(Folder) ? [] :
+        [.. DirAccess.GetFilesAt(Folder).Where(f => f.EndsWith(".json")).Select(f => f[..^5]).Where(n => SafeName(n) == n).Select(Peek).OrderByDescending(s => s.When)];
+
+    static readonly JsonSerializerOptions Words = new() { Converters = { new JsonStringEnumConverter() } };
+    /// <summary>Reads only the few values that a list shows. Skipping the rest is many times faster than opening the match, and still finds a file that was cut off.</summary>
+    static SaveInfo Peek(string name)
+    {
+        var info = new SaveInfo(name, DateTimeOffset.FromUnixTimeSeconds((long)FileAccess.GetModifiedTime(PathOf(name))).LocalDateTime); int version = 0;
+        try
+        {
+            var json = new Utf8JsonReader(FileAccess.GetFileAsBytes(PathOf(name))); json.Read();
+            while (json.Read() && json.TokenType == JsonTokenType.PropertyName)
+            {
+                string key = json.GetString()!; json.Read();
+                if (key == "Version") { if ((version = json.GetInt32()) != GameState.CurrentVersion) break; }
+                else if (key == "Config") info = info with { Config = JsonSerializer.Deserialize<MatchConfig>(ref json, Words) };
+                else if (key == "Turn") info = info with { Turn = json.GetInt32() };
+                else if (key == "Outcome") info = info with { Over = json.GetString() != nameof(Outcome.None) };
+                else json.Skip();
+            }
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException) { version = 0; }
+        string? problem = version switch
+        {
+            GameState.CurrentVersion => info.Config is { } c && c.Seats.Any(s => s.Human) ? null : "This file is damaged and cannot be opened.",
+            1 => "Saved by version 0.1. This version of the game cannot open it.",
+            > GameState.CurrentVersion => "Saved by a newer version of the game.",
+            _ => "This file is damaged and cannot be opened.",
+        };
+        return problem == null ? info : info with { Config = null, Problem = problem };
+    }
 }
