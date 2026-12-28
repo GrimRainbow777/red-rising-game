@@ -1,0 +1,2462 @@
+{
+ "highborn": [
+  {
+   "name": "spire_a",
+   "size": [
+    51.1,
+    175.0,
+    51.1
+   ],
+   "tris": 2866,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "spire_a_far",
+   "size": [
+    51.1,
+    175.0,
+    51.1
+   ],
+   "tris": 287,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "spire_b",
+   "size": [
+    52.0,
+    196.5,
+    38.0
+   ],
+   "tris": 976,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "spire_b_far",
+   "size": [
+    52.0,
+    196.5,
+    38.0
+   ],
+   "tris": 309,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "spire_c",
+   "size": [
+    48.1,
+    155.6,
+    48.1
+   ],
+   "tris": 5058,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "spire_c_far",
+   "size": [
+    48.1,
+    155.6,
+    48.1
+   ],
+   "tris": 779,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "spire_d",
+   "size": [
+    33.2,
+    184.0,
+    33.2
+   ],
+   "tris": 610,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "spire_d_far",
+   "size": [
+    33.2,
+    184.0,
+    33.2
+   ],
+   "tris": 394,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "palace_a",
+   "size": [
+    93.6,
+    49.5,
+    57.8
+   ],
+   "tris": 4968,
+   "mats": [
+    "wall",
+    "flag",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "palace_a_far",
+   "size": [
+    93.6,
+    49.5,
+    57.8
+   ],
+   "tris": 791,
+   "mats": [
+    "wall",
+    "flag",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "palace_b",
+   "size": [
+    72.0,
+    40.0,
+    76.0
+   ],
+   "tris": 5528,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "palace_b_far",
+   "size": [
+    72.0,
+    40.0,
+    76.0
+   ],
+   "tris": 1959,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "villa_a",
+   "size": [
+    28.0,
+    14.0,
+    24.8
+   ],
+   "tris": 586,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "villa_a_far",
+   "size": [
+    28.0,
+    14.0,
+    24.8
+   ],
+   "tris": 270,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "villa_b",
+   "size": [
+    30.0,
+    11.2,
+    26.7
+   ],
+   "tris": 200,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "villa_b_far",
+   "size": [
+    30.0,
+    11.2,
+    26.7
+   ],
+   "tris": 141,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "villa_c",
+   "size": [
+    45.2,
+    17.6,
+    34.0
+   ],
+   "tris": 2822,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "villa_c_far",
+   "size": [
+    44.6,
+    17.4,
+    33.1
+   ],
+   "tris": 510,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "dome",
+   "size": [
+    68.0,
+    60.0,
+    68.0
+   ],
+   "tris": 7170,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "dome_far",
+   "size": [
+    68.0,
+    60.0,
+    68.0
+   ],
+   "tris": 1374,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "colonnade",
+   "size": [
+    25.0,
+    10.8,
+    7.6
+   ],
+   "tris": 1762,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "colonnade_far",
+   "size": [
+    24.6,
+    10.8,
+    7.2
+   ],
+   "tris": 168,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "statue",
+   "size": [
+    16.0,
+    21.2,
+    15.6
+   ],
+   "tris": 672,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "garden_terrace",
+   "size": [
+    48.8,
+    15.4,
+    45.8
+   ],
+   "tris": 1766,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "garden_terrace_far",
+   "size": [
+    48.0,
+    15.4,
+    45.8
+   ],
+   "tris": 752,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "citadel",
+   "size": [
+    300.0,
+    329.5,
+    300.0
+   ],
+   "tris": 19864,
+   "mats": [
+    "wall",
+    "flag",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "citadel_far",
+   "size": [
+    300.0,
+    329.5,
+    300.0
+   ],
+   "tris": 3521,
+   "mats": [
+    "wall",
+    "flag",
+    "glow"
+   ],
+   "owner": true
+  }
+ ],
+ "midtown": [
+  {
+   "name": "tower_a",
+   "size": [
+    38.0,
+    117.3,
+    38.0
+   ],
+   "tris": 1680,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tower_a_far",
+   "size": [
+    38.0,
+    117.3,
+    38.0
+   ],
+   "tris": 190,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tower_b",
+   "size": [
+    54.4,
+    92.0,
+    26.0
+   ],
+   "tris": 1618,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tower_b_far",
+   "size": [
+    54.4,
+    92.0,
+    26.0
+   ],
+   "tris": 196,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tower_c",
+   "size": [
+    42.0,
+    124.4,
+    42.0
+   ],
+   "tris": 750,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tower_c_far",
+   "size": [
+    42.0,
+    124.4,
+    42.0
+   ],
+   "tris": 350,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tower_d",
+   "size": [
+    44.1,
+    138.0,
+    44.1
+   ],
+   "tris": 1520,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tower_d_far",
+   "size": [
+    44.1,
+    138.0,
+    44.1
+   ],
+   "tris": 297,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tower_e",
+   "size": [
+    54.0,
+    108.6,
+    32.0
+   ],
+   "tris": 1776,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tower_e_far",
+   "size": [
+    54.0,
+    101.4,
+    32.0
+   ],
+   "tris": 248,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tower_f",
+   "size": [
+    34.0,
+    121.4,
+    34.0
+   ],
+   "tris": 1420,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tower_f_far",
+   "size": [
+    34.0,
+    116.2,
+    34.0
+   ],
+   "tris": 352,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "block_a",
+   "size": [
+    46.0,
+    36.1,
+    46.0
+   ],
+   "tris": 1788,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "block_a_far",
+   "size": [
+    46.0,
+    28.6,
+    46.0
+   ],
+   "tris": 118,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "block_b",
+   "size": [
+    42.0,
+    32.1,
+    30.0
+   ],
+   "tris": 716,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "block_b_far",
+   "size": [
+    42.0,
+    32.1,
+    30.0
+   ],
+   "tris": 104,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "block_c",
+   "size": [
+    40.0,
+    40.7,
+    38.0
+   ],
+   "tris": 606,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "block_c_far",
+   "size": [
+    40.0,
+    37.2,
+    38.0
+   ],
+   "tris": 117,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "block_d",
+   "size": [
+    34.0,
+    41.0,
+    34.0
+   ],
+   "tris": 656,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "block_d_far",
+   "size": [
+    34.0,
+    40.2,
+    34.0
+   ],
+   "tris": 102,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "block_e",
+   "size": [
+    46.0,
+    31.6,
+    24.0
+   ],
+   "tris": 584,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "block_e_far",
+   "size": [
+    46.0,
+    31.6,
+    24.0
+   ],
+   "tris": 192,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "block_f",
+   "size": [
+    46.0,
+    32.3,
+    34.0
+   ],
+   "tris": 648,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "block_f_far",
+   "size": [
+    46.0,
+    32.3,
+    34.0
+   ],
+   "tris": 310,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "market_hall",
+   "size": [
+    66.0,
+    20.2,
+    40.0
+   ],
+   "tris": 2362,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "market_hall_far",
+   "size": [
+    66.0,
+    20.2,
+    40.0
+   ],
+   "tris": 964,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "arcade",
+   "size": [
+    24.8,
+    11.9,
+    22.8
+   ],
+   "tris": 518,
+   "mats": [
+    "wall",
+    "glass"
+   ],
+   "owner": true
+  },
+  {
+   "name": "bridge",
+   "size": [
+    60.0,
+    20.4,
+    12.2
+   ],
+   "tris": 1090,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "bridge_far",
+   "size": [
+    60.0,
+    20.4,
+    12.2
+   ],
+   "tris": 802,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "plaza",
+   "size": [
+    59.5,
+    7.6,
+    59.5
+   ],
+   "tris": 1220,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "elevated_track",
+   "size": [
+    24.0,
+    10.3,
+    4.4
+   ],
+   "tris": 112,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "elevated_track_far",
+   "size": [
+    24.0,
+    10.3,
+    4.4
+   ],
+   "tris": 112,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "landing_pad",
+   "size": [
+    22.1,
+    11.0,
+    28.1
+   ],
+   "tris": 438,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  }
+ ],
+ "lowtown": [
+  {
+   "name": "tenement_a",
+   "size": [
+    34.0,
+    45.0,
+    26.0
+   ],
+   "tris": 1180,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tenement_a_far",
+   "size": [
+    34.0,
+    44.1,
+    26.0
+   ],
+   "tris": 178,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tenement_b",
+   "size": [
+    35.0,
+    44.2,
+    24.0
+   ],
+   "tris": 1030,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tenement_b_far",
+   "size": [
+    35.0,
+    44.2,
+    24.0
+   ],
+   "tris": 182,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tenement_c",
+   "size": [
+    44.0,
+    34.6,
+    22.0
+   ],
+   "tris": 592,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tenement_c_far",
+   "size": [
+    44.0,
+    34.6,
+    22.0
+   ],
+   "tris": 212,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tenement_d",
+   "size": [
+    27.0,
+    36.3,
+    19.0
+   ],
+   "tris": 542,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tenement_d_far",
+   "size": [
+    27.0,
+    36.3,
+    19.0
+   ],
+   "tris": 434,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "stacks",
+   "size": [
+    26.0,
+    60.6,
+    16.5
+   ],
+   "tris": 976,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "stacks_far",
+   "size": [
+    26.0,
+    60.6,
+    16.5
+   ],
+   "tris": 584,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "workshop_a",
+   "size": [
+    40.0,
+    15.2,
+    28.0
+   ],
+   "tris": 154,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "workshop_a_far",
+   "size": [
+    40.0,
+    15.2,
+    28.0
+   ],
+   "tris": 133,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "workshop_b",
+   "size": [
+    32.5,
+    26.0,
+    41.2
+   ],
+   "tris": 260,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "workshop_b_far",
+   "size": [
+    32.5,
+    26.0,
+    41.2
+   ],
+   "tris": 170,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "workshop_c",
+   "size": [
+    28.0,
+    18.8,
+    23.8
+   ],
+   "tris": 890,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "workshop_c_far",
+   "size": [
+    28.0,
+    18.8,
+    23.8
+   ],
+   "tris": 218,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "pipes",
+   "size": [
+    24.0,
+    7.7,
+    5.6
+   ],
+   "tris": 572,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "water_tank",
+   "size": [
+    10.4,
+    24.1,
+    10.1
+   ],
+   "tris": 344,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "water_tank_far",
+   "size": [
+    9.9,
+    24.1,
+    10.1
+   ],
+   "tris": 225,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "lamp",
+   "size": [
+    17.0,
+    7.1,
+    16.6
+   ],
+   "tris": 116,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  }
+ ],
+ "mines": [
+  {
+   "name": "headframe",
+   "size": [
+    32.0,
+    47.9,
+    66.5
+   ],
+   "tris": 3642,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "headframe_far",
+   "size": [
+    32.0,
+    47.9,
+    66.5
+   ],
+   "tris": 706,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "drill_rig",
+   "size": [
+    32.0,
+    38.0,
+    31.2
+   ],
+   "tris": 2224,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "drill_rig_far",
+   "size": [
+    32.0,
+    38.0,
+    31.2
+   ],
+   "tris": 604,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "refinery",
+   "size": [
+    63.0,
+    51.0,
+    50.0
+   ],
+   "tris": 3229,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "refinery_far",
+   "size": [
+    63.0,
+    51.0,
+    50.0
+   ],
+   "tris": 847,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "helium_tank",
+   "size": [
+    28.0,
+    20.6,
+    27.3
+   ],
+   "tris": 1054,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "helium_tank_far",
+   "size": [
+    28.0,
+    20.6,
+    27.3
+   ],
+   "tris": 495,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "conveyor",
+   "size": [
+    16.0,
+    17.1,
+    42.8
+   ],
+   "tris": 820,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "conveyor_far",
+   "size": [
+    16.0,
+    17.1,
+    42.8
+   ],
+   "tris": 228,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tunnel_mouth",
+   "size": [
+    66.1,
+    29.1,
+    60.2
+   ],
+   "tris": 364,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tunnel_mouth_far",
+   "size": [
+    66.1,
+    29.1,
+    60.2
+   ],
+   "tris": 300,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "slag_heap",
+   "size": [
+    45.5,
+    13.5,
+    45.0
+   ],
+   "tris": 220,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "slag_heap_far",
+   "size": [
+    44.8,
+    13.5,
+    45.3
+   ],
+   "tris": 45,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  }
+ ],
+ "military": [
+  {
+   "name": "fort_wall",
+   "size": [
+    24.6,
+    18.6,
+    21.8
+   ],
+   "tris": 238,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "fort_wall_far",
+   "size": [
+    24.6,
+    18.6,
+    21.8
+   ],
+   "tris": 190,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "fort_gate",
+   "size": [
+    56.0,
+    32.0,
+    34.0
+   ],
+   "tris": 550,
+   "mats": [
+    "wall",
+    "flag",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "fort_gate_far",
+   "size": [
+    56.0,
+    32.0,
+    34.0
+   ],
+   "tris": 282,
+   "mats": [
+    "wall",
+    "flag",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "fort_tower",
+   "size": [
+    18.0,
+    41.4,
+    18.0
+   ],
+   "tris": 480,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "fort_tower_far",
+   "size": [
+    18.0,
+    41.4,
+    18.0
+   ],
+   "tris": 253,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "barracks",
+   "size": [
+    42.0,
+    21.4,
+    36.0
+   ],
+   "tris": 458,
+   "mats": [
+    "wall",
+    "flag",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "barracks_far",
+   "size": [
+    42.0,
+    21.4,
+    36.0
+   ],
+   "tris": 298,
+   "mats": [
+    "wall",
+    "flag",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "shield_generator",
+   "size": [
+    48.0,
+    31.4,
+    46.8
+   ],
+   "tris": 976,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "shield_generator_far",
+   "size": [
+    48.0,
+    31.4,
+    46.8
+   ],
+   "tris": 505,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "parade_ground",
+   "size": [
+    62.1,
+    11.6,
+    48.1
+   ],
+   "tris": 770,
+   "mats": [
+    "wall",
+    "flag",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "gun_tower",
+   "size": [
+    22.0,
+    25.8,
+    30.3
+   ],
+   "tris": 458,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "gun_tower_far",
+   "size": [
+    22.0,
+    25.8,
+    30.3
+   ],
+   "tris": 279,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  }
+ ],
+ "worlds": [
+  {
+   "name": "ice_dome",
+   "size": [
+    74.2,
+    29.7,
+    74.2
+   ],
+   "tris": 3864,
+   "mats": [
+    "wall",
+    "glass"
+   ],
+   "owner": true
+  },
+  {
+   "name": "ice_dome_far",
+   "size": [
+    74.2,
+    29.0,
+    74.2
+   ],
+   "tris": 604,
+   "mats": [
+    "wall",
+    "glass"
+   ],
+   "owner": true
+  },
+  {
+   "name": "cliff_house",
+   "size": [
+    54.8,
+    57.7,
+    41.6
+   ],
+   "tris": 1140,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "cliff_house_far",
+   "size": [
+    52.4,
+    57.6,
+    40.5
+   ],
+   "tris": 216,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "sea_platform",
+   "size": [
+    50.3,
+    55.2,
+    54.1
+   ],
+   "tris": 1344,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "sea_platform_far",
+   "size": [
+    50.3,
+    53.7,
+    54.1
+   ],
+   "tris": 567,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "pier",
+   "size": [
+    10.0,
+    10.1,
+    35.7
+   ],
+   "tris": 414,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "sail_barge",
+   "size": [
+    7.0,
+    22.1,
+    26.0
+   ],
+   "tris": 144,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "ferry",
+   "size": [
+    10.0,
+    14.2,
+    34.0
+   ],
+   "tris": 110,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "volcano_hold",
+   "size": [
+    65.6,
+    74.0,
+    69.7
+   ],
+   "tris": 956,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "volcano_hold_far",
+   "size": [
+    64.7,
+    74.0,
+    70.1
+   ],
+   "tris": 588,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "space_elevator_base",
+   "size": [
+    116.1,
+    400.0,
+    116.1
+   ],
+   "tris": 1802,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "space_elevator_base_far",
+   "size": [
+    116.1,
+    400.0,
+    116.1
+   ],
+   "tris": 967,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "greenhouse",
+   "size": [
+    40.0,
+    6.2,
+    22.0
+   ],
+   "tris": 902,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "greenhouse_far",
+   "size": [
+    40.0,
+    6.2,
+    22.0
+   ],
+   "tris": 232,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "dock_crane",
+   "size": [
+    36.0,
+    44.9,
+    49.4
+   ],
+   "tris": 1938,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "dock_crane_far",
+   "size": [
+    36.0,
+    44.9,
+    49.4
+   ],
+   "tris": 394,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "station_deck",
+   "size": [
+    120.0,
+    5.2,
+    40.0
+   ],
+   "tris": 438,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "station_deck_far",
+   "size": [
+    120.0,
+    5.2,
+    40.0
+   ],
+   "tris": 410,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "station_module",
+   "size": [
+    46.0,
+    27.7,
+    31.1
+   ],
+   "tris": 808,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "station_module_far",
+   "size": [
+    46.0,
+    27.7,
+    31.1
+   ],
+   "tris": 496,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "farm_field",
+   "size": [
+    60.0,
+    3.5,
+    40.0
+   ],
+   "tris": 90,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "farm_barn",
+   "size": [
+    28.8,
+    12.0,
+    21.9
+   ],
+   "tris": 170,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  }
+ ],
+ "nature": [
+  {
+   "name": "tree_a",
+   "size": [
+    9.4,
+    10.0,
+    8.5
+   ],
+   "tris": 118,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tree_a_far",
+   "size": [
+    8.8,
+    10.0,
+    9.2
+   ],
+   "tris": 92,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tree_b",
+   "size": [
+    11.4,
+    14.7,
+    11.6
+   ],
+   "tris": 158,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tree_b_far",
+   "size": [
+    10.4,
+    14.7,
+    10.6
+   ],
+   "tris": 124,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tree_c",
+   "size": [
+    7.0,
+    7.5,
+    6.9
+   ],
+   "tris": 98,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tree_c_far",
+   "size": [
+    6.8,
+    7.3,
+    6.9
+   ],
+   "tris": 76,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tree_d",
+   "size": [
+    13.5,
+    18.9,
+    13.8
+   ],
+   "tris": 184,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tree_d_far",
+   "size": [
+    14.9,
+    18.7,
+    14.9
+   ],
+   "tris": 144,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "palm",
+   "size": [
+    8.2,
+    10.1,
+    8.2
+   ],
+   "tris": 108,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "palm_far",
+   "size": [
+    8.3,
+    10.0,
+    8.1
+   ],
+   "tris": 60,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "cypress",
+   "size": [
+    2.9,
+    11.2,
+    2.9
+   ],
+   "tris": 20,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "cypress_far",
+   "size": [
+    2.9,
+    11.2,
+    2.9
+   ],
+   "tris": 12,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "shrub",
+   "size": [
+    2.0,
+    1.5,
+    2.4
+   ],
+   "tris": 8,
+   "mats": [
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "shrub_far",
+   "size": [
+    2.0,
+    1.5,
+    1.7
+   ],
+   "tris": 4,
+   "mats": [
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "rock_a",
+   "size": [
+    5.0,
+    3.0,
+    4.5
+   ],
+   "tris": 81,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "rock_a_far",
+   "size": [
+    5.1,
+    3.0,
+    3.5
+   ],
+   "tris": 30,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "rock_b",
+   "size": [
+    10.1,
+    6.4,
+    8.0
+   ],
+   "tris": 121,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "rock_b_far",
+   "size": [
+    9.8,
+    6.4,
+    6.9
+   ],
+   "tris": 30,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "rock_c",
+   "size": [
+    14.9,
+    16.4,
+    12.4
+   ],
+   "tris": 156,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "rock_c_far",
+   "size": [
+    13.9,
+    16.4,
+    10.4
+   ],
+   "tris": 30,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "rock_d",
+   "size": [
+    13.4,
+    34.4,
+    11.3
+   ],
+   "tris": 204,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "rock_d_far",
+   "size": [
+    12.9,
+    34.4,
+    9.6
+   ],
+   "tris": 30,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  }
+ ],
+ "vehicles": [
+  {
+   "name": "hover_car",
+   "size": [
+    2.0,
+    1.6,
+    5.0
+   ],
+   "tris": 256,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "hover_car_far",
+   "size": [
+    1.9,
+    1.6,
+    5.0
+   ],
+   "tris": 176,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "hauler",
+   "size": [
+    3.7,
+    3.7,
+    13.5
+   ],
+   "tris": 198,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "hauler_far",
+   "size": [
+    3.7,
+    3.7,
+    13.5
+   ],
+   "tris": 174,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tram",
+   "size": [
+    3.1,
+    3.7,
+    22.2
+   ],
+   "tris": 234,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "tram_far",
+   "size": [
+    3.1,
+    3.7,
+    22.2
+   ],
+   "tris": 234,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "shuttle",
+   "size": [
+    17.2,
+    7.6,
+    24.0
+   ],
+   "tris": 508,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "shuttle_far",
+   "size": [
+    17.2,
+    7.6,
+    24.0
+   ],
+   "tris": 306,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "patrol_craft",
+   "size": [
+    9.5,
+    3.1,
+    10.7
+   ],
+   "tris": 452,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "patrol_craft_far",
+   "size": [
+    9.3,
+    3.1,
+    10.7
+   ],
+   "tris": 276,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  }
+ ],
+ "people": [
+  {
+   "name": "person_a",
+   "size": [
+    0.6,
+    1.8,
+    0.3
+   ],
+   "tris": 336,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "person_a_far",
+   "size": [
+    0.3,
+    1.8,
+    0.2
+   ],
+   "tris": 32,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "person_b",
+   "size": [
+    0.6,
+    1.7,
+    0.4
+   ],
+   "tris": 380,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "person_b_far",
+   "size": [
+    0.3,
+    1.7,
+    0.2
+   ],
+   "tris": 32,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "person_c",
+   "size": [
+    0.8,
+    1.7,
+    0.3
+   ],
+   "tris": 336,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "person_c_far",
+   "size": [
+    0.4,
+    1.7,
+    0.2
+   ],
+   "tris": 32,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "noble",
+   "size": [
+    0.7,
+    2.1,
+    0.4
+   ],
+   "tris": 412,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "noble_far",
+   "size": [
+    0.4,
+    2.0,
+    0.2
+   ],
+   "tris": 32,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "soldier",
+   "size": [
+    0.8,
+    2.0,
+    0.4
+   ],
+   "tris": 408,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "soldier_far",
+   "size": [
+    0.4,
+    1.9,
+    0.2
+   ],
+   "tris": 32,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "crowd",
+   "size": [
+    2.2,
+    1.9,
+    0.0
+   ],
+   "tris": 18,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  }
+ ],
+ "banners": [
+  {
+   "name": "banner_small",
+   "size": [
+    1.6,
+    3.7,
+    0.7
+   ],
+   "tris": 48,
+   "mats": [
+    "wall",
+    "flag"
+   ],
+   "owner": true
+  },
+  {
+   "name": "banner_long",
+   "size": [
+    6.8,
+    24.2,
+    0.2
+   ],
+   "tris": 36,
+   "mats": [
+    "wall",
+    "flag"
+   ],
+   "owner": true
+  },
+  {
+   "name": "flag_pole",
+   "size": [
+    5.1,
+    12.6,
+    1.0
+   ],
+   "tris": 106,
+   "mats": [
+    "wall",
+    "flag"
+   ],
+   "owner": true
+  },
+  {
+   "name": "standard",
+   "size": [
+    1.2,
+    5.7,
+    0.4
+   ],
+   "tris": 72,
+   "mats": [
+    "wall",
+    "flag"
+   ],
+   "owner": true
+  }
+ ]
+}
