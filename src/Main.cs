@@ -21,7 +21,7 @@ public partial class Main : Control
     public void Start(LocalMatch m) => Show(new GameScreen { Main = this, Match = m });
     public override void _UnhandledKeyInput(InputEvent e)
     {
-        if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F11 })
-            DisplayServer.WindowSetMode(DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen ? DisplayServer.WindowMode.Maximized : DisplayServer.WindowMode.Fullscreen);
+        if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F11 }) ToggleFullScreen();
     }
+    public static void ToggleFullScreen() => DisplayServer.WindowSetMode(DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen ? DisplayServer.WindowMode.Maximized : DisplayServer.WindowMode.Fullscreen);
 }

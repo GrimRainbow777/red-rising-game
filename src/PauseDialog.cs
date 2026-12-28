@@ -1,0 +1,56 @@
+using Godot;
+using RedRising.Rules;
+using Color = Godot.Color;
+
+namespace RedRising;
+
+/// <summary>The menu inside a match, with its pages for saving and leaving.</summary>
+public static class PauseDialog
+{
+    /// <param name="saved">What the last save said, shown under the buttons. It also means that leaving loses nothing but orders.</param>
+    public static void Show(GameScreen g, string saved = "")
+    {
+        var v = g.V; var c = Page(g, "Paused", $"{g.HouseName(v.Seat)}, turn {v.Turn} of {v.Turns}");
+        void Item(string text, string icon, Action press, Look look = Look.Normal, string tip = "") { var b = c.Add(Kit.Button(text, press, tip: tip == "" ? "" : text + "\n" + tip, look: look, icon: icon)).Min(0, 46); b.Alignment = HorizontalAlignment.Left; b.AddThemeConstantOverride("h_separation", 14); b.AddThemeFontSizeOverride("font_size", 18); }
+        Item("Resume", "play", g.CloseModal, Look.Primary, "Esc");
+        Item("Save game", "save", () => Save(g)); Item("How to play", "help", () => Dialogs.Help(g, false, () => Show(g, saved))); Item("Full screen", "fullscreen", Main.ToggleFullScreen, tip: "F11");
+        Item("Leave to menu", "menu", () => Leave(g, saved, "Leave the match?", "Leave", () => g.Main.ShowMenu())); Item("Quit game", "exit", () => Leave(g, saved, "Quit the game?", "Quit", () => g.GetTree().Quit()));
+        if (saved != "") Note(c, "check", Ui.Good, saved);
+        else if (!v.Over) Note(c, "save", Ui.Dim, "The match saves itself after every turn. Orders you have only planned are not part of any save.");
+        c.Add(new Keys(k => { if (k == Key.Escape) { g.CloseModal(); return true; } return false; }));
+    }
+
+    static VBoxContainer Page(GameScreen g, string title, string text)
+    {
+        var c = g.Dialog(440); c.AddThemeConstantOverride("separation", 10); c.Add(Kit.Label(title, 30, Ui.Text, Ui.Title, true)); c.Add(Kit.Label(text, 17, Ui.Dim, wrap: true)); c.Add(Kit.Gap(4)); return c;
+    }
+    static void Note(VBoxContainer c, string icon, Color tint, string text) { c.Add(Kit.Gap(2)); var r = c.Add(Kit.Row(10)); r.Add(Kit.Icon(icon, 18, tint)); r.Add(Kit.Label(text, 15, icon == "check" ? Ui.Text : Ui.Dim, wrap: true)); }
+
+    static void Save(GameScreen g)
+    {
+        var v = g.V; var c = Page(g, "Save game", "Give it a name you will recognize next week.");
+        var name = c.Add(new LineEdit { Text = $"{Lore.Of(v.Me.Id).Name}, turn {v.Turn}", MaxLength = 48, SelectAllOnFocus = true, CaretBlink = true }).Min(0, 46); name.AddThemeFontSizeOverride("font_size", 18); name.AddThemeColorOverride("selection_color", new(Ui.Accent, .35f)); name.AddThemeColorOverride("caret_color", Ui.Accent);
+        foreach (var (s, line) in new[] { ("normal", Ui.Line), ("focus", Ui.Accent) }) { var b = Ui.Box(new Color("0a101c"), 10, line, 1, 5); b.DrawCenter = s == "normal"; name.AddThemeStyleboxOverride(s, b); }
+        var note = c.Add(Kit.Label("", 15, Ui.Dim, wrap: true)); var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Back", () => Show(g))).Grow().Min(0, 44); var save = row.Add(Kit.Button("Save", () => { }, look: Look.Primary)).Grow().Min(0, 44); save.Pressed += Write;
+        void Check()
+        {
+            string n = name.Text.Trim(); bool taken = n != "" && LocalMatch.Exists(n), own = n.Equals(LocalMatch.AutoSave, StringComparison.OrdinalIgnoreCase); save.Disabled = n == "" || own; save.Text = taken ? "Replace" : "Save"; save.TooltipText = n == "" ? "!A save needs a name." : "";
+            note.Text = own ? "The game keeps this name for itself." : taken ? "There is a save with this name. It will be replaced." : g.Orders.Count > 0 && !v.Over ? "The orders you have planned this turn are not part of the save." : "You will find it in the main menu.";
+        }
+        void Write()
+        {
+            if (save.Disabled) return; string n = name.Text.Trim();
+            if (g.Match.SaveAs(n) is { } problem) { note.Text = problem; note.AddThemeColorOverride("font_color", Ui.Bad); } else Show(g, $"Saved as “{n}”.");
+        }
+        name.TextChanged += _ => Check(); name.TextSubmitted += _ => Write(); Check(); name.GrabFocus(); c.Add(new Keys(k => { if (k == Key.Escape) { Show(g); return true; } return false; }));
+    }
+
+    /// <summary>Asks once more when leaving now would lose something.</summary>
+    static void Leave(GameScreen g, string saved, string question, string answer, Action go)
+    {
+        var v = g.V; bool unsaved = v.Turn == 1 && saved == ""; int orders = g.Orders.Count; if (v.Over || !unsaved && orders == 0) { go(); return; }
+        var c = Page(g, question, unsaved ? "This is the first turn, and the match has not been saved yet. If you go now, it is gone." : $"The match is saved as it stood at the start of turn {v.Turn}. " + (orders == 1 ? "The order you have given since will be lost." : $"The {orders} orders you have given since will be lost."));
+        var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Stay", () => Show(g, saved), look: Look.Primary)).Grow().Min(0, 44); if (unsaved) row.Add(Kit.Button("Save first", () => Save(g))).Grow().Min(0, 44); row.Add(Kit.Button(answer, go, look: Look.Danger)).Grow().Min(0, 44);
+        c.Add(new Keys(k => { if (k == Key.Escape) { Show(g, saved); return true; } return false; }));
+    }
+}
