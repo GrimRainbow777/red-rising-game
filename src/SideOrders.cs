@@ -41,7 +41,7 @@ public partial class SidePanel
                 OrderKind.Recruit => o.Amount == 1 ? "+1 legion" : $"+{o.Amount} legions", OrderKind.March => o.From == region ? $"{o.Amount} to {Place(o.Region)}" : $"{o.Amount} from {Place(o.From)}",
                 OrderKind.IronRain => o.From == region ? $"{o.Amount} fall on {Place(o.Region)}" : $"{o.Amount} from {Place(o.From)}", OrderKind.Build => $"{o.Works}", _ => Game.NameOf(o),
             };
-            var chip = flow.Add(new RowButton(() => Game.Cancel(o), $"{Game.NameOf(o)}\n{Game.Describe(o)}.{(o.Kind is OrderKind.March or OrderKind.IronRain && !V.IsMine(o.Region) && Planning(o.Region) is double p ? $" {p * 100:0}% to win as planned." : "")} Click to take this order back.", true, 28)).Row;
+            var chip = flow.Add(new RowButton(() => Game.Cancel(o), $"{Game.About(o)}\n{(o.Kind is OrderKind.March or OrderKind.IronRain && !V.IsMine(o.Region) && Planning(o.Region) is double p ? $"{p * 100:0}% to win as planned. " : "")}Click to take this order back.", true, 28)).Row;
             chip.Add(Kit.Icon(Game.IconOf(o), 16, Ui.Accent)); chip.Add(Kit.Label(text, 14, Ui.Text, Ui.Medium)); chip.Add(Kit.Label("×", 17, Ui.Dim));
         }
         return flow;

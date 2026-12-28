@@ -190,12 +190,14 @@ public partial class GameScreen : Control
         OrderKind.Favor => $"Favor {o.Color}", OrderKind.Intimidate => $"Intimidate {o.Color}", OrderKind.SetQuota => $"{o.Quota} quota",
         OrderKind.Recruit => $"+{o.Amount} in {Place(o.Region)}", OrderKind.March => $"{o.Amount}: {Place(o.From)} to {Place(o.Region)}",
         OrderKind.IronRain => $"{o.Amount} on {Place(o.Region)}", OrderKind.Build => $"{o.Works} in {Place(o.Region)}",
-        OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Court or OrderKind.Parley => Place(o.Region),
-        OrderKind.Appoint => $"{PersonName(o.Person)} as {o.Office}", OrderKind.Reward or OrderKind.Suborn => PersonName(o.Person),
-        OrderKind.Duel or OrderKind.DeclareWar or OrderKind.OfferTruce => HouseName(o.House), OrderKind.Sell => $"Sell {o.Amount} helium-3",
+        OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Parley => $"{NameOf(o)} in {Place(o.Region)}", OrderKind.Court => $"Court {Place(o.Region)}",
+        OrderKind.Appoint => $"{PersonName(o.Person)} as {o.Office}", OrderKind.Reward or OrderKind.Suborn => $"{NameOf(o)} {PersonName(o.Person)}",
+        OrderKind.Duel => $"Challenge {HouseName(o.House)}", OrderKind.DeclareWar => $"War on {HouseName(o.House)}", OrderKind.OfferTruce => $"Truce with {HouseName(o.House)}", OrderKind.Sell => $"Sell {o.Amount} helium-3",
         OrderKind.Reform => Lore.Reform(o.Key).Name, OrderKind.PressClaim => "Claim the Sovereign's seat",
         OrderKind.Answer => V.Me.Decisions.Find(d => d.Id == o.Decision) is { } d ? Events.Of(d.Key).Options[o.Choice].Label : "Answer", _ => o.Kind.ToString(),
     };
+    /// <summary>The first lines of a tooltip about an order. The kind of order gets its own line unless the description already names it.</summary>
+    public string About(Order o) => Describe(o) is var d && d.StartsWith(NameOf(o)) ? d : $"{NameOf(o)}\n{d}";
     /// <summary>What an order is, for tooltips and headings.</summary>
     public string NameOf(Order o) => o.Kind switch
     {

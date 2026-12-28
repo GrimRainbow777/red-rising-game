@@ -47,7 +47,7 @@ public partial class HudOrders : GamePanel
     Tile Make(Order o)
     {
         bool answer = o.Kind == OrderKind.Answer; var price = Balance.PriceOf(Game.V.Me, o);
-        var t = new Tile(() => Look(o), $"{Game.NameOf(o)}\n{Game.Describe(o)}\nCost: {Kit.CostText(price)}", 8, 0, Ui.Raised); t.Body.Min(0, Chip); var r = t.Body.Add(Kit.Row(7)); r.Add(Kit.Icon(Game.IconOf(o), 17, Ink(o)));
+        var t = new Tile(() => Look(o), $"{Game.About(o)}\nCost: {Kit.CostText(price)}", 8, 0, Ui.Raised); t.Body.Min(0, Chip); var r = t.Body.Add(Kit.Row(7)); r.Add(Kit.Icon(Game.IconOf(o), 17, Ink(o)));
         var text = r.Add(Kit.Label(Game.Describe(o), 16, Ui.Text, Ui.Cond)).Mid(); float wide = Ui.Cond.GetStringSize(text.Text, fontSize: 16).X; if (wide > 250) { text.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; text.Min(250); }
         var x = r.Add(Kit.IconButton(answer ? "undo" : "close", () => { if (answer) { Game.Orders.Remove(o); Game.NextDecision(); } else Game.Cancel(o); }, answer ? "Answer differently" : "Take this order back", 22)).Mid(); x.FocusMode = FocusModeEnum.None; x.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Enabled;
         return t;
