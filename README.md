@@ -39,7 +39,7 @@ The match saves itself after every turn. Saves from version 0.1 cannot be contin
 | `src/` | The screens and the 3D map, in Godot |
 | `Tests/` | Checks for the rules, and a mode where the computer plays itself |
 | `assets/` | Planet pictures, shaders, icons and fonts |
-| `tools/` | Python programs that painted the planets and prepared the icons |
+| `tools/` | Python programs that painted the planets, built the ships and stations with Blender, and prepared the icons |
 
 Good places to change things:
 

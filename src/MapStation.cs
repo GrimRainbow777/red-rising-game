@@ -20,7 +20,7 @@ public partial class MapStation : Node3D
     readonly ShaderMaterial skin = MapArt.Material("hull"); readonly List<(Node3D Part, float Speed)> turning = []; double time;
     MapStation(PackedScene scene, int region)
     {
-        var model = scene.Instantiate<Node3D>(); AddChild(model); skin.SetShaderParameter(Param.Grain, Orbital(region) ? 40f : 60f); skin.SetShaderParameter("house", new Color("c9ced8"));
+        var model = scene.Instantiate<Node3D>(); AddChild(model); skin.SetShaderParameter(Param.Grain, Orbital(region) ? 40f : 60f); skin.SetShaderParameter("house", new Vector3(.79f, .81f, .85f));
         foreach (var part in model.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
         {
             part.MaterialOverride = skin; part.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; float speed = part.Name.ToString() switch { "ring" => -.055f, "halls" => .22f, "docks" => -.06f, "wheel" => .25f, _ => 0 }; if (speed != 0) turning.Add((part, speed));

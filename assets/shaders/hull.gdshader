@@ -1,6 +1,7 @@
 // Painted metal, rock and lamps of ships and stations. tools/modelkit.py explains what the vertices carry. One material serves a whole crowd of models.
 shader_type spatial;
 render_mode unshaded, cull_back;
+#include "res://assets/shaders/paint.gdshaderinc"
 
 uniform vec3 sun = vec3(-0.52, 0.5, 0.69);   // in the space of the camera, like everything here
 uniform float grain = 150.0;                // windows per unit of the model
@@ -9,7 +10,7 @@ uniform float hover = 0.0;
 uniform mat3 upright = mat3(1.0);            // takes back the slant of a node that cancels the stretch of perspective, so that the light stays true
 uniform vec3 bounce = vec3(0.0);            // light from the ground of the planet below, and where it comes from
 uniform vec3 below = vec3(0.0, -1.0, 0.0);
-uniform vec3 house : source_color = vec3(0.70, 0.72, 0.76);
+uniform vec3 house = vec3(0.45, 0.48, 0.54);   // linear, like the paint in the vertices
 uniform float tinge = 0.0;                  // how much of the color of the House lies over the whole hull
 uniform bool crowd = false;                 // the color of the House and the power of the engines come from each instance
 uniform bool sun_in_world = false;          // for scenes in which the camera turns
@@ -30,7 +31,9 @@ void fragment() {
 	if (kind > 1.0) {
 		// Lamps. The engines are the cold ones, and they follow the power of their ship.
 		float on = blink > 0.0 ? 0.12 + 1.3 * pow(0.5 + 0.5 * sin(TIME * 2.6 + blink * 6.283), 12.0) : 1.0;
-		vec3 c = blink < 0.0 ? v_house.rgb * 1.2 + 0.08 : COLOR.rgb; ALBEDO = mix(c, vec3(1.0), 0.25 * step(3.0, kind)) * (kind - 1.0) * on * light * (kind > 4.0 && crowd ? v_house.a : 1.0);
+		vec3 c = blink < 0.0 ? v_house.rgb * 1.2 + 0.08 : COLOR.rgb; c = sqrt(mix(c, vec3(1.0), 0.25 * step(3.0, kind))) * (kind - 1.0) * on * light * (kind > 4.0 && crowd ? v_house.a : 1.0);
+		// Too much light turns white, not into another color.
+		float most = max(max(c.r, c.g), max(c.b, 1.0)); ALBEDO = paint(c / most + (most - 1.0) * 0.35, OUTPUT_IS_SRGB);
 	} else {
 		float ao = COLOR.a, stone = step(kind, -0.5), mask = step(0.98, blink), glow = max(blink - mask, 0.0);
 		vec3 base = mix(COLOR.rgb, COLOR.rgb * v_house.rgb * 1.35, mask); base = mix(base, base * (v_house.rgb * 1.25 + 0.10), tinge * (1.0 - mask));
@@ -51,6 +54,6 @@ void fragment() {
 		// Lamps nearby, baked into the vertices.
 		col += (base * 1.6 + 0.05) * vec3(1.0, 0.72, 0.42) * glow * 1.7;
 		col += (base * 0.35 + 0.03) * hover;
-		col *= light; ALBEDO = col * (1.0 + col * 0.12) / (1.0 + col * 0.42);
+		col *= light; ALBEDO = paint(col * (1.0 + col * 0.12) / (1.0 + col * 0.42), OUTPUT_IS_SRGB);
 	}
 }

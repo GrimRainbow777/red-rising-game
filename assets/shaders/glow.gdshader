@@ -3,12 +3,14 @@
 // INSTANCE_CUSTOM = (life from 0 to 1, seed). Colors are premultiplied: with an alpha of 0 they add light, with more they also cover what is behind.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, blend_premul_alpha, skip_vertex_transform;
+#include "res://assets/shaders/paint.gdshaderinc"
 varying flat vec4 v_what;   // kind, life, seed, length divided by width
 varying vec2 v_at;
 varying vec4 v_tint;
 
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
+float bell(float x) { return exp(-x * x); }
 
 void vertex() {
 	vec3 a = (VIEW_MATRIX * vec4(MODEL_MATRIX[0].xyz, 1.0)).xyz, b = (VIEW_MATRIX * vec4(MODEL_MATRIX[1].xyz, 1.0)).xyz; float kind = MODEL_MATRIX[2].x, wide = MODEL_MATRIX[2].y;
@@ -21,7 +23,7 @@ void vertex() {
 }
 
 void fragment() {
-	float kind = v_what.x + 0.5, t = v_what.y, seed = v_what.z, left = 1.0 - t; vec2 p = v_at; vec3 light = vec3(0.0); float cover = 0.0, r = length(p);
+	float kind = v_what.x + 0.5, t = v_what.y, seed = v_what.z, left = 1.0 - t; vec2 p = clamp(v_at, -1.0, 1.0); vec3 light = vec3(0.0); float cover = 0.0, r = length(p);
 	if (kind < 1.0) {
 		// Star: a round light with a hard heart.
 		light = v_tint.rgb * (exp(-r * r * 9.0) * 0.55 + exp(-r * r * 70.0) * 1.6) * smoothstep(1.0, 0.7, r);
@@ -31,16 +33,16 @@ void fragment() {
 	} else if (kind < 3.0) {
 		// Fire: a falling thing with a tail of flame. It flies towards b.
 		float x = p.x * 0.5 + 0.5, heat = noise(vec2(x * v_what.w * 0.9 + TIME * 14.0 + seed * 9.0, p.y * 2.0 + seed)), y = abs(p.y) * (1.0 + 0.5 * (heat - 0.5) * (1.0 - x));
-		float core = exp(-pow(y / (0.05 + 0.20 * x * x), 2.0)) * x * x, glow = exp(-y * 4.2) * x * x * x * 0.7; float tip = (1.0 - x) * 2.0 * v_what.w, from = length(vec2(tip - 1.0, p.y)), head = exp(-from * from * 7.0) * smoothstep(1.0, 0.6, from);
+		float core = bell(y / (0.05 + 0.20 * x * x)) * x * x, glow = exp(-y * 4.2) * x * x * x * 0.7; float tip = (1.0 - x) * 2.0 * v_what.w, from = length(vec2(tip - 1.0, p.y)), head = exp(-from * from * 7.0) * smoothstep(1.0, 0.6, from);
 		light = (mix(v_tint.rgb, vec3(1.0, 0.90, 0.70), smoothstep(0.3, 0.95, core)) * core * (0.6 + 0.7 * heat) * 1.9 + v_tint.rgb * glow + mix(v_tint.rgb, vec3(1.0, 0.94, 0.8), 0.7) * head * 1.5) * smoothstep(1.0, 0.75, abs(p.y)) * smoothstep(0.0, 1.0, tip);
 	} else if (kind < 4.0) {
 		// Jet: the fire of an engine, from a to b.
 		float x = p.x * 0.5 + 0.5, y = abs(p.y), wide = mix(0.42, 0.10, x), flick = 0.86 + 0.14 * sin(TIME * 37.0 + seed * 5.0);
-		light = (v_tint.rgb * exp(-pow(y / (wide * 1.7), 2.0)) + mix(v_tint.rgb, vec3(1.0), 0.8) * exp(-pow(y / (wide * 0.55), 2.0)) * 1.8 * (1.0 - x)) * pow(1.0 - x, 1.7) * flick * smoothstep(0.0, 0.05, x) * smoothstep(1.0, 0.8, y);
+		light = (v_tint.rgb * bell(y / (wide * 1.7)) + mix(v_tint.rgb, vec3(1.0), 0.8) * bell(y / (wide * 0.55)) * 1.8 * (1.0 - x)) * pow(1.0 - x, 1.7) * flick * smoothstep(0.0, 0.05, x) * smoothstep(1.0, 0.8, y);
 	} else if (kind < 5.0) {
 		// Fountain: jets of ice that rise from cracks and fade into space.
 		float x = p.x * 0.5 + 0.5, sum = 0.0;
-		for (int i = 0; i < 4; i++) { float k = float(i), lean = (hash(vec2(k, seed)) - 0.5) * 0.9, y = p.y - lean * x; float wide = 0.03 + 0.20 * x; sum += exp(-pow(y / wide, 2.0)) * (0.65 + 0.7 * noise(vec2(x * 9.0 - TIME * 1.6 + k * 7.0, y * 5.0 + k * 3.0))) * (0.05 / wide + 0.35); }
+		for (int i = 0; i < 4; i++) { float k = float(i), lean = (hash(vec2(k, seed)) - 0.5) * 0.9, y = p.y - lean * x; float wide = 0.03 + 0.20 * x; sum += bell(y / wide) * (0.65 + 0.7 * noise(vec2(x * 9.0 - TIME * 1.6 + k * 7.0, y * 5.0 + k * 3.0))) * (0.05 / wide + 0.35); }
 		light = v_tint.rgb * sum * pow(1.0 - x, 1.4) * 0.8 * smoothstep(1.0, 0.7, abs(p.y));
 	} else if (kind < 6.0) {
 		// Blast: a ball of fire that cools down to smoke.
@@ -53,8 +55,8 @@ void fragment() {
 	} else {
 		// Umbrella: the plume of a volcano on a moon without air. It rises from a and falls back in a wide arch.
 		float x = p.x * 0.5 + 0.5, y = p.y, arch = 0.80 - 0.62 * y * y, rain = 0.6 + 0.6 * noise(vec2(atan(y, x) * 9.0 + seed, length(vec2(x, y)) * 7.0 - TIME * 0.9));
-		float shell = exp(-pow((x - arch) / 0.10, 2.0)) * smoothstep(1.0, 0.75, abs(y)), veil = smoothstep(arch + 0.04, arch - 0.35, x) * 0.28 * smoothstep(0.95, 0.4, abs(y)), stem = exp(-pow(y / (0.035 + 0.10 * x), 2.0)) * smoothstep(arch, 0.0, x) * 1.3;
+		float shell = bell((x - arch) / 0.10) * smoothstep(1.0, 0.75, abs(y)), veil = smoothstep(arch + 0.04, arch - 0.35, x) * 0.28 * smoothstep(0.95, 0.4, abs(y)), stem = bell(y / (0.035 + 0.10 * x)) * smoothstep(arch, 0.0, x) * 1.3;
 		light = v_tint.rgb * (shell * 0.9 + veil + stem) * rain;
 	}
-	ALBEDO = light; ALPHA = cover;
+	ALBEDO = paint(light * (OUTPUT_IS_SRGB ? 1.0 : 1.15), OUTPUT_IS_SRGB);   // light on light adds up to less in Forward+ ALPHA = cover;
 }

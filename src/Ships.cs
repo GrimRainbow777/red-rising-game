@@ -31,10 +31,12 @@ public static class Ships
     /// <param name="crowd">True when the color of the House and the power of the engines come with each instance.</param>
     public static ShaderMaterial Skin(ShipKind k, bool crowd = false) { var m = MapArt.Material("hull"); m.SetShaderParameter(Param.Grain, Grain(k)); m.SetShaderParameter("crowd", crowd); if (crowd) m.SetShaderParameter("tinge", k is ShipKind.Hauler or ShipKind.Shuttle ? 0 : .15f); m.SetShaderParameter(Param.Sun, MapGeo.Sun); return m; }
 
+    /// <summary>The color of a House as paint on a hull: deeper than on a panel, but still easy to tell from the others.</summary>
+    internal static Vector3 Coat(Color c) => new(MathF.Pow(c.R, 1.5f), MathF.Pow(c.G, 1.5f), MathF.Pow(c.B, 1.5f));
     /// <summary>One ship as a node, for example a shuttle over a city. Its light comes from a fixed direction in the world.</summary>
     public static MeshInstance3D One(ShipKind k, Color house, Vector3 sun)
     {
-        var skin = Skin(k); skin.SetShaderParameter("house", house); skin.SetShaderParameter(Param.Sun, sun); skin.SetShaderParameter("sun_in_world", true); return new MeshInstance3D { Mesh = Of(k), MaterialOverride = skin };
+        var skin = Skin(k); skin.SetShaderParameter("house", Coat(house)); skin.SetShaderParameter(Param.Sun, sun); skin.SetShaderParameter("sun_in_world", true); return new MeshInstance3D { Mesh = Of(k), MaterialOverride = skin };
     }
 }
 
@@ -92,7 +94,7 @@ public partial class Fleet : Node3D
     /// <param name="power">0 for dead engines, 1 for cruising, up to 2 for a full burn.</param>
     public void Ship(ShipKind k, Vector3 at, Vector3 ahead, Vector3 up, float length, Color house, float power = .5f)
     {
-        bool far = Ships.HasFar(k) && length * Focal < Simple * Math.Abs(at.Z); var f = ships[(int)k + (far ? 8 : 0)]!.Next(); if (f.IsEmpty) return; var z = -ahead.Normalized(); var x = up.Cross(z); x = x.LengthSquared() < 1e-6f ? Vector3.Right : x.Normalized(); var y = z.Cross(x); Place(f, x * length, y * length, z * length, at); var c = house.SrgbToLinear(); f[12] = f[13] = f[14] = f[15] = 1; f[16] = c.R; f[17] = c.G; f[18] = c.B; f[19] = .15f + power * .85f;
+        bool far = Ships.HasFar(k) && length * Focal < Simple * Math.Abs(at.Z); var f = ships[(int)k + (far ? 8 : 0)]!.Next(); if (f.IsEmpty) return; var z = -ahead.Normalized(); var x = up.Cross(z); x = x.LengthSquared() < 1e-6f ? Vector3.Right : x.Normalized(); var y = z.Cross(x); Place(f, x * length, y * length, z * length, at); var c = Ships.Coat(house); f[12] = f[13] = f[14] = f[15] = 1; f[16] = c.X; f[17] = c.Y; f[18] = c.Z; f[19] = .15f + power * .85f;
         if (power <= .02f) return; var (wide, back) = Ships.Jet(k); var stern = at + z * (length * back);
         Light(Glow.Jet, stern - z * (length * .02f), stern + z * (length * (.10f + .42f * power)), length * wide * 1.5f, new Color(.45f, .72f, 1) * (.5f + .6f * power), 0, k switch { ShipKind.Hauler => 3, ShipKind.Torchship => 5, _ => at.X * 7 });
     }
