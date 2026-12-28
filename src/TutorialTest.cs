@@ -45,7 +45,9 @@ public partial class TutorialTest : Node
     {
         var guide = Guide!; Button? Said(string text) => guide.Card.FindChildren("*", "", true, false).OfType<Button>().FirstOrDefault(b => b.Text == text && b.IsVisibleInTree());
         if (Way == "help" && s.Done != null) { if ((Said("Do it for me") ?? Said("Go on without it")) is { } b) await Click(b.GetGlobalRect().GetCenter()); else { guide.Hurry(); await Frames(8); } return; }
-        if (s.OnDialog && G.Busy && Main.FindChildren("*", "", true, false).OfType<RichButton>().LastOrDefault(b => b.GetType().Name == "AnswerRow" && b.IsVisibleInTree() && !b.Disabled) is { } answer) { await Click(answer.GetGlobalRect().GetCenter()); return; }
+        if (G.Busy && G.Window == null && Main.FindChildren("*", "", true, false).OfType<RichButton>().LastOrDefault(b => b.GetType().Name == "AnswerRow" && b.IsVisibleInTree() && !b.Disabled) is { } answer) { await Click(answer.GetGlobalRect().GetCenter()); return; }
+        // A wrong click can also give the lessons a rest.
+        if (G.Match.Lesson!.Paused && !G.Busy) { if (guide.FindChildren("*", "", true, false).OfType<Tile>().FirstOrDefault(b => b.TooltipText.StartsWith("Go on") && b.IsVisibleInTree()) is { } on) await Click(on.GetGlobalRect().GetCenter()); else await Frames(4); return; }
         // Whoever opened something else has to close it first.
         if (G.Busy && G.Window == null) { await Key(Godot.Key.Escape); return; }
         if (s.Done == null && guide.NowWay is not { Do: not "" }) { if (guide.Card.FindChildren("*", "", true, false).OfType<Button>().LastOrDefault(b => b.IsVisibleInTree()) is { Text: not "" } next) await Click(next.GetGlobalRect().GetCenter()); else await Frames(4); return; }

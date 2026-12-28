@@ -39,12 +39,14 @@ public partial class Guide
     /// <summary>The end of a turn. When a plan it builds on is taken back, the guide returns to the step that made it.</summary>
     Step End(string id, string say, params string[] needs) => Put(new()
     {
-        Id = id, Say = () => say, EndsTurn = true, Done = () => V.Turn > L.Since, Ways = () => [Leave(), new("Press End turn.", () => EndButton)],
+        Id = id, Say = () => say, EndsTurn = true, Done = () => V.Turn > L.Since, Ways = () => [Leave(), Question(), new("Press End turn.", () => EndButton)],
         Back = () => V.Turn > L.Since ? null : needs.FirstOrDefault(n => steps.Find(s => s.Id == n) is { } s && s.At == V.Turn && !s.Done!() && s.Skip?.Invoke() != true),
     });
     /// <summary>The last word of a chapter.</summary>
     void Close(string id, string say, string gift = "") => Put(new() { Id = id, Say = () => say, Title = Chapters[making].Name + ": done", Gift = gift, Next = making == Chapters.Length - 1 ? "Finish" : "Go on" });
 
+    /// <summary>A question that was put aside comes back before the turn can end.</summary>
+    Way Question() => new("Go back to the question.", () => Press("Return to the decision"), () => Press("Return to the decision") != null);
     /// <summary>A window that covers the map has to be closed first.</summary>
     Way Leave() => new("Close this window.", () => Press("Close"), () => g.Window != null);
     Way On(int region) => new($"Click {Lore.InText(region)}.", When: () => g.Selected != region, Province: region);
@@ -71,10 +73,12 @@ public partial class Guide
     }
     static string Helpers(int n, int region) => $"{(n < 7 ? new[] { "No", "One", "Two", "Three", "Four", "Five", "Six" }[n] : n)} {(n == 1 ? "legion has" : "legions have")} come to {Lore.InText(region)} to help.";
     void Send(int target) { foreach (int r in Doors(target).ToList()) if (Odds(target) < .9 && Checker.Free(V, g.Orders, r) is > 0 and var n) g.Give(new(OrderKind.March) { From = r, Region = target, Amount = n }); }
+    /// <summary>Everybody who can go is on the way. More cannot be asked for, whatever the odds are.</summary>
+    bool Sent(int target) => g.Orders.Any(o => Army(o) && o.Region == target) && Doors(target).All(r => Checker.Free(V, g.Orders, r) < 1);
     bool Won(int target) => Mine(target);
     Step Attack(string id, Func<string> say, Func<int> target, int least) => Put(new()
     {
-        Id = id, Say = say, Panel = true, Skip = () => target() < 0 || Won(target()), Done = () => target() < 0 || Won(target()) || Odds(target()) >= .9, Set = s => target() >= 0 && Muster(s, target(), least), Help = () => Send(target()),
+        Id = id, Say = say, Panel = true, Skip = () => target() < 0 || Won(target()), Done = () => target() < 0 || Won(target()) || Odds(target()) >= .9 || Sent(target()), Set = s => target() >= 0 && Muster(s, target(), least), Help = () => Send(target()),
         Ways = () => target() is var t && t < 0 ? [] : [Leave(), On(t), new(Press("Attack with", Panel) is Button b ? $"Press “{b.Text}”." : "", () => Press("Attack with", Panel), () => Press("Attack with", Panel) != null), new("Choose where to march from.", () => Press("Attack from", Panel) ?? Press("Attack", Panel))],
         Remark = () => g.Orders.Any(o => o.Region == target()) && Odds(target()) is var p && p < .9 && remarkLeft <= 0 ? $"{p * 100:0}% is brave. I prefer dull and certain. Send more legions along." : null,
     });
@@ -131,7 +135,7 @@ public partial class Guide
         var frighten = Give("fear", () => "The other way is fear. It is quick and costs no credits. It also fades, and one lost battle can break it overnight.", () => new(OrderKind.Intimidate) { Color = Caste.Blue }, o => o.Kind == OrderKind.Intimidate, () => Person(Caste.Blue, "Intimidate", "Press Intimidate.")); frighten.Panel = false; frighten.Set = s => Sour(s, Caste.Blue);
         var quota = Give("quota", () => "Reds dig your helium-3, and the quota says how hard. A merciful one brings less of it, and fewer Reds who sing at night.", () => new(OrderKind.SetQuota) { Quota = Quota.Merciful }, o => o.Kind == OrderKind.SetQuota && o.Quota == Quota.Merciful, () => Person(Caste.Red, "Merciful", "Choose Merciful.")); quota.Panel = false; quota.Skip = () => V.Me.Quota == Quota.Merciful; quota.Remark = () => g.Orders.Any(o => o is { Kind: OrderKind.SetQuota, Quota: Quota.Brutal }) && remarkLeft <= 0 ? "Brutal? They will dig faster, and they will remember who asked. Merciful, for now." : null;
         End(AfterColors, "The bars already show what your orders will change. Now let it happen.", "favor", "fear", "quota");
-        var tunnel = Try("event", "Some matters do not wait. Every answer says what it costs and what it brings. No answer is free, and none is wrong.", () => V.Me.Decisions.All(d => g.Orders.Any(o => o.Kind == OrderKind.Answer && o.Decision == d.Id)), new Way("Go back to the question.", () => Press("Return to the decision"), () => Press("Return to the decision") != null), new Way("Choose an answer.")); tunnel.OnDialog = true; tunnel.Help = () => { if (V.Me.Decisions.FirstOrDefault() is { } d) { g.Give(new(OrderKind.Answer) { Decision = d.Id, Choice = Events.Of(d.Key).Options.Length - 1 }); g.NextDecision(); } };
+        var tunnel = Try("event", "Some matters do not wait. Every answer says what it costs and what it brings. No answer is free, and none is wrong.", () => V.Me.Decisions.All(d => g.Orders.Any(o => o.Kind == OrderKind.Answer && o.Decision == d.Id)), Question(), new Way("Choose an answer.")); tunnel.OnDialog = true; tunnel.Help = () => { if (V.Me.Decisions.FirstOrDefault() is { } d) { g.Give(new(OrderKind.Answer) { Decision = d.Id, Choice = Events.Of(d.Key).Options.Length - 1 }); g.NextDecision(); } };
         Put(new() { Id = "colors-done", Say = () => (g.Orders.Any(o => o is { Kind: OrderKind.Answer, Choice: 0 }) ? "They are digging. I will have soup sent down." : "As you wish. They will remember it, and so shall I.") + " From here on every button is open to you. I will only point.", Title = Chapters[3].Name + ": done", Gift = "The Coppers have found 10 credits in the wrong drawer.", Next = "Go on" });
 
         Chapter(4);
@@ -190,7 +194,7 @@ public partial class Guide
         Chapter(8);
         Tell("four", () => $"A claim needs four things: {V.ClaimRegions} provinces, Agea among them, {Balance.ClaimStanding:0} standing, and willing Golds. This line keeps count. Click it later for every way to win or lose.", Leave(), new Way("", () => g.Get<HudGoal>()));
         var golds = Give("golds", () => "Golds decide who stands up when you enter a room. They are wavering, so do them a favor first.", () => new(OrderKind.Favor) { Color = Caste.Gold }, o => o.Kind == OrderKind.Favor && o.Color == Caste.Gold, () => Person(Caste.Gold, "Favor", "Press Favor.")); golds.Panel = false; golds.Skip = () => Mood(Caste.Gold).Hold >= 70;
-        var muster = Raise("muster", () => "Agea's guard has not been paid since the ArchGovernor died, and half of it has gone home. Gather your legions next to the city.", () => Own(Tharsis)); muster.Skip = () => Won(Lore.Agea); muster.Set = s => { var a = s.Regions[Lore.Agea]; if (a.Owner != Region.Minor || a.Troops <= 5) return false; (a.Troops, a.Forts) = (5, Math.Min(a.Forts, 1)); return true; };
+        var muster = Raise("muster", () => "Agea's guard has not been paid for months, and half of it has gone home. Gather your legions next to the city.", () => Own(Tharsis)); muster.Skip = () => Won(Lore.Agea); muster.Set = s => { var a = s.Regions[Lore.Agea]; if (a.Owner != Region.Minor || a.Troops <= 5) return false; (a.Troops, a.Forts) = (5, Math.Min(a.Forts, 1)); return true; };
         var second = Raise("muster-two", () => "Columns from several provinces fight as one army. Lykos lies next to Agea as well.", () => Own(Lykos)); second.Skip = () => Won(Lore.Agea) || !Mine(Lykos) || g.Orders.Any(o => o.Kind == OrderKind.Recruit && o.Region == Own(Lykos));
         End("muster-end", "Tomorrow, then. I will have the banners pressed.", "muster").Skip = () => Won(Lore.Agea);
         Attack("agea", () => "It is time. One column may not be enough, so send them from both sides. The odds count all of them together.", () => Won(Lore.Agea) ? -1 : Lore.Agea, 9);
@@ -201,7 +205,7 @@ public partial class Guide
         claim.Back = () => V.Me.Claiming ? null : !Won(Lore.Agea) ? "agea" : V.Mine.Count() < V.ClaimRegions ? "land" : null; claim.Set = s => { var me = s.Houses[V.Seat]; if (Checker.ClaimProblem(V) == null) return false; me.Standing = Math.Max(me.Standing, Balance.ClaimStanding + 3); var m = me.Mood(Caste.Gold); while (m.Obedience != Obedience.Willing) m.AddLoyalty(1); gift = "I have had a quiet word with the Golds."; return true; };
         End("claim-end", "Stand up straight. They are all looking.", "claim").Skip = () => V.Me.Claiming;
         var walls = Give("walls", () => $"Now hold Agea and {V.ClaimRegions} provinces for {Math.Max(1, V.ClaimHold - V.Me.ClaimTurns)} more turns. Everybody will want the city, so make it stronger.", () => !Won(Lore.Agea) || V.Regions[Lore.Agea].Forts >= Balance.MaxWorks ? null : new(OrderKind.Build) { Region = Lore.Agea, Works = Works.Forts }, o => o is { Kind: OrderKind.Build, Works: Works.Forts } or { Kind: OrderKind.Recruit }, () => At(Lore.Agea, "Build", "Forts", "Press Forts.")); walls.Back = () => V.Me.Claiming ? null : "claim";
-        Put(new() { Id = WhileClaiming, EndsTurn = true, Done = () => false, Back = () => V.Me.Claiming ? null : "claim", Ways = () => [Leave(), new("Press End turn.", () => EndButton)],
+        Put(new() { Id = WhileClaiming, EndsTurn = true, Done = () => false, Back = () => V.Me.Claiming ? null : "claim", Ways = () => [Leave(), Question(), new("Press End turn.", () => EndButton)],
             Say = () => Math.Max(0, V.ClaimHold - V.Me.ClaimTurns) switch { <= 1 => "This is the last turn. Whatever happens tonight, my liege, it was an honor to carry your coat.", 2 => "Two more turns. Use your commands as you see fit: legions, forts, a favor. I will only watch, and worry.", var n => $"{n} turns. Do not empty your provinces now, and do not lose Agea. Everything else can be mended." } });
     }
 

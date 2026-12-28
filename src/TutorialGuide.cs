@@ -162,7 +162,7 @@ public partial class Guide : Control
     void Speak()
     {
         var c = Chapters[step!.Chapter]; var mine = steps.Where(s => s.Chapter == step.Chapter).ToList(); bool late = sinceStep > 25 || slips > 2, stuck = step.Done != null && late;
-        string words = way?.Do ?? ""; if (way is { Province: >= 0 } p && Spot() == null && !g.Map.Flying) words = $"Drag the globe until you see {Lore.InText(p.Province)}, and click it.";
+        string words = way?.Do ?? ""; if (words != "" && way is { Province: >= 0 } p && Spot() == null && !g.Map.Flying) words = $"Drag the globe until you see {Lore.InText(p.Province)}, and click it.";
         card.Show(new($"Chapter {step.Chapter + 1} of {Chapters.Length}: {c.Name}", mine.IndexOf(step), mine.Count, remark != "" ? remark : said, words, step.Done == null && (words == "" || late) ? step.Next == "" ? "Next" : step.Next : "", step.Title == "" ? null : step.Title, gift != "" ? gift : step.Gift == "" ? null : step.Gift, stuck ? step.Help != null || step.Plan != null || step.EndsTurn ? "Do it for me" : "Go on without it" : null, remark != ""), Next, Assist, () => LessonDialog.Show(g));
         card.Visible = true;
     }
@@ -246,7 +246,7 @@ public partial class Guide : Control
     int dragged, wheeled; double hovered; bool held;
     public override void _Input(InputEvent e)
     {
-        if (step == null || g.Map.Playing || g.Busy) return;
+        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }) held = false; if (step == null || g.Map.Playing || g.Busy) return;
         if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left } b) held = b.Pressed && !card.GetGlobalRect().HasPoint(b.Position); else if (e is InputEventMouseMotion m && held) dragged += (int)m.Relative.Length();
         else if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } or InputEventPanGesture or InputEventMagnifyGesture) wheeled++;
     }
@@ -269,7 +269,8 @@ public partial class Guide : Control
         Control? found = null; Look(root); return found;
         void Look(Node n) { foreach (var x in n.GetChildren()) { if (x == this || x is CanvasItem { Visible: false } || x is MapStage) continue; if (x is Control c && fits(c)) found = c; Look(x); } }
     }
-    static bool Named(Control c, string name) => c is Button b && (b.Text.StartsWith(name) || b.TooltipText.StartsWith(name));
+    /// <summary>By its words, or by its tooltip where it has none: the tooltip of a tab may begin like a button inside it.</summary>
+    static bool Named(Control c, string name) => c is Button b && (b.Text == "" ? b.TooltipText : b.Text).StartsWith(name);
     Control? Press(string name, Node? root = null) => Find(root ?? g, c => Named(c, name));
     Control? EndButton => g.Get<HudEndTurn>();
 }
