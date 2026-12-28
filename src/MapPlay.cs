@@ -190,11 +190,11 @@ public partial class MapStage
     void Columns(Layer l, Happening h, Vector2 at, Color tint, float t)
     {
         float go = MapGeo.Ease(Part(t, 0, .50f)), on = 1 - MapGeo.Smooth(.50f, .80f, t); if (on <= 0) return; bool marched = false; Span<Vector2> roads = stackalloc Vector2[way.Length], parts = stackalloc Vector2[way.Length];
-        foreach (int start in h.Also.Prepend(h.From))
+        foreach (int start in h.Origins())
         {
             int n = start >= 0 && Lore.Regions[start].World == Current ? Path(start, h.Region, .15f, .12f) : 0; if (n <= 2 || fade[0] <= .02f) continue; marched = true;
             Curve(n); for (int i = 0; i < n; i++) way[i] += (at - way[n - 1]) * i / (n - 1f); var road = roads[..n]; var part = parts[..n]; var d = way[n - 1] - way[0]; float len = d.Length(); var side = new Vector2(-d.Y, d.X) / Math.Max(len, 1);
-            int wide = h.Also.Length > 0 ? 0 : 1; for (int k = -wide; k <= wide; k++)
+            int wide = h.Also != 0 ? 0 : 1; for (int k = -wide; k <= wide; k++)
             {
                 for (int i = 0; i < n; i++) { float u = i / (n - 1f); road[i] = way[i] + side * (k * Math.Min(len * .17f, 46) * MathF.Sin(MathF.PI * MathF.Pow(u, .7f)) * (1 - u * .5f)); }
                 float head = Math.Clamp(go * 1.05f - Math.Abs(k) * .05f, 0, 1), tail = Math.Max(0, head - .72f); if (head - tail < .06f) continue; float long0 = 0; for (int i = 0; i < n; i++) { part[i] = Along(road, tail + (head - tail) * i / (n - 1f)); if (i > 0) long0 += part[i].DistanceTo(part[i - 1]); }

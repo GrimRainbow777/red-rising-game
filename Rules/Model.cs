@@ -115,8 +115,10 @@ public enum HappeningKind { Battle, IronRain, Uprising, Joined, Claimed, Duel, B
 /// </summary>
 public sealed record Happening(int Turn, HappeningKind Kind, int Region, int From, int Attacker, int Defender, bool Success, string Text)
 {
-    /// <summary>The other provinces that sent legions to the same battle. From is the one that sent the fleet or the most legions.</summary>
-    public int[] Also { get; init; } = [];
+    /// <summary>The other provinces that sent legions to the same battle, one bit for each. From is the one that sent the fleet or the most legions.</summary>
+    public ulong Also { get; init; }
+    /// <summary>Every province that sent legions, From first.</summary>
+    public IEnumerable<int> Origins() => Enumerable.Range(0, 64).Where(r => (Also >> r & 1) != 0).Prepend(From);
 }
 
 public sealed class House
