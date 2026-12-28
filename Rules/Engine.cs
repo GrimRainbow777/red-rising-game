@@ -281,9 +281,13 @@ public sealed class Engine
     void Court(House h, Region r)
     {
         if (r.Owner != Region.Minor) return;
-        r.Favor[h.Seat] += Balance.CourtGain(h, r.Id);
-        for (int i = 0; i < r.Favor.Length; i++) if (i != h.Seat) r.Favor[i] = Math.Max(0, r.Favor[i] - 12);
-        if (r.Favor[h.Seat] < 100) return;
+        r.Favor[h.Seat] += Balance.CourtGain(h, r.Id); bool won = r.Favor[h.Seat] >= 100;
+        for (int i = 0; i < r.Favor.Length; i++) if (i != h.Seat && r.Favor[i] > 0)
+        {
+            r.Favor[i] = Math.Max(0, r.Favor[i] - 12);
+            if (!won) Tell(S.Houses[i], NewsKind.Info, $"Envoys of another House were seen in {Place(r.Id)}. Your favor there falls to {r.Favor[i]:0}.", r.Id);
+        }
+        if (!won) return;
         r.Owner = h.Seat; Array.Clear(r.Favor); Honor(h, 2);
         Show(HappeningKind.Joined, NewsKind.Politics, $"The minor House of {Place(r.Id)} kneels to {NameOf(h)}.", r.Id, attacker: h.Seat, defender: Region.Minor);
     }
@@ -294,10 +298,13 @@ public sealed class Engine
         int guard = target.Holder(Office.Spymaster)?.Cunning ?? 3;
         double hit = Math.Max(4, 16 + 2 * (cunning - guard));
         p.AddLoyalty(-hit);
-        Tell(h, NewsKind.Info, p.Loyalty < 30 ? $"{p.Name} took your gift, and is close to breaking." : $"{p.Name} took your gift and said nothing.");
-        if (!rng.Chance(Math.Clamp(.3 + .05 * (guard - cunning) + (target.Has("quality") ? .25 : 0), .05, .9) * (h.Id == HouseId.Telemanus ? 2 : 1))) return;
+        Tell(h, NewsKind.Info, p.Loyalty < 30 ? $"{p.Name} took your bribe, and is close to breaking." : $"{p.Name} took your bribe and said nothing.");
+        if (!rng.Chance(Math.Clamp(.3 + .05 * (guard - cunning) + (target.Has("quality") ? .25 : 0), .05, .9) * (h.Id == HouseId.Telemanus ? 2 : 1)))
+        {
+            Tell(target, NewsKind.Bad, $"Someone has bribed {p.Name}, who trusts you less now. Nobody can say who paid."); return;
+        }
         Shame(h, 6); target.Cause[h.Seat] = true;
-        Tell(h, NewsKind.Bad, $"Your agents were caught bribing {p.Name}.");
+        Tell(h, NewsKind.Bad, $"Your agents were caught bribing {p.Name}. Your standing suffers, and {NameOf(target)} has a just cause for war.");
         Tell(target, NewsKind.Politics, $"{NameOf(h)} was caught bribing {p.Name}. You have a just cause for war.");
     }
 
@@ -505,9 +512,9 @@ public sealed class Engine
             {
                 // Every 6 credits of unpaid wages send one more legion home, so a huge army can't be kept for free.
                 int leave = 1 + (int)(-h.Credits / 6);
-                h.Credits = 0; h.Mood(Color.Gray).AddLoyalty(-6);
-                for (int i = 0; i < leave; i++) if (Held(h).MaxBy(r => r.Troops) is { Troops: > 1 } big) big.Troops--;
-                Tell(h, NewsKind.Bad, "You cannot pay your legions. Some have gone home.");
+                h.Credits = 0; h.Mood(Color.Gray).AddLoyalty(-6); int gone = 0;
+                for (int i = 0; i < leave; i++) if (Held(h).MaxBy(r => r.Troops) is { Troops: > 1 } big) { big.Troops--; gone++; }
+                Tell(h, NewsKind.Bad, "You could not pay your legions. " + (gone == 0 ? "" : gone == 1 ? "One has gone home. " : $"{gone} have gone home. ") + "Your Grays will not forget it.");
             }
             foreach (var c in Enum.GetValues<Color>())
             {
@@ -548,7 +555,7 @@ public sealed class Engine
         }
         else if (p.Office == Office.Spymaster)
         {
-            double lost = Math.Round(h.Influence * .5); h.Influence -= lost;
+            double lost = Math.Round(h.Influence * .5); h.Influence -= lost; if (lost > 0) Tell(h, NewsKind.Bad, $"{p.Name} is gone, and so is {lost:0} of your influence.");
             if (rival != null) { rival.Influence += lost; foreach (var r in Held(h)) rival.Watched[r.Id] = S.Turn + 8; }
             text = $"{p.Name}, Spymaster of {NameOf(h)}, sells every secret of the House" + (rival != null ? $" to {NameOf(rival)}." : ".");
         }

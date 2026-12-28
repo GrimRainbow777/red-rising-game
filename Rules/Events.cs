@@ -18,12 +18,12 @@ public static class Events
     [
         new("duel", "A glove on the floor", "{house} has challenged your House to a duel, in front of everyone who matters.", null,
         [
-            new("Send our champion", "The winner gains standing and influence. The loser is shamed, and may die.", (e, h, d) => e.FightDuel(d.FromHouse, h.Seat)),
-            new("Refuse", "Lose standing, and give them a just cause for war.", (e, h, d) => e.RefuseDuel(d.FromHouse, h.Seat)),
+            new("Send our champion", "The winner gains 9 standing and 8 influence. The loser drops 8 standing, and 1 time in 3 they die.", (e, h, d) => e.FightDuel(d.FromHouse, h.Seat)),
+            new("Refuse", "You lose standing, and they gain a just cause for war.", (e, h, d) => e.RefuseDuel(d.FromHouse, h.Seat)),
         ]),
         new("truce", "An offer of truce", "{house} offers a truce. Neither side could attack the other for some time.", null,
         [
-            new("Accept", "The fighting stops, and your people breathe.", (e, h, d) => e.AcceptTruce(d.FromHouse, h.Seat)),
+            new("Accept", "The fighting stops, and the war no longer wears your people down.", (e, h, d) => e.AcceptTruce(d.FromHouse, h.Seat)),
             new("Refuse", "The war goes on.", (e, h, d) => e.RefuseTruce(d.FromHouse, h.Seat)),
         ]),
         new("collapse", "The tunnel at the ninth level", "A drill struck a gas pocket and forty miners are behind the rubble. The overseers say digging them out will cost a week of quota.", null,
@@ -46,7 +46,7 @@ public static class Events
             Opt("Honor the captain", "Blue loyalty +12, Gray loyalty -5", (e, h) => { h.Mood(Color.Blue).AddLoyalty(12); h.Mood(Color.Gray).AddLoyalty(-5); }),
             Opt("Strip the captain's rank", "Blue fear +15, Blue loyalty -8", (e, h) => { h.Mood(Color.Blue).AddFear(15); h.Mood(Color.Blue).AddLoyalty(-8); }),
         ]),
-        new("barracks", "Empty mess halls", "Grays in three barracks have gone unpaid for a month. A centurion has come to ask, politely, where the money is.", null,
+        new("barracks", "Empty mess halls", "Grays in three barracks have gone unpaid for a month. A centurion has come to ask, politely, where the money went.", null,
         [
             Opt("Pay every one of them", "-20 credits, Gray loyalty +12", (e, h) => h.Mood(Color.Gray).AddLoyalty(12), credits: 20),
             Opt("Remind them of their oath", "Gray loyalty -10, Gray fear +8", (e, h) => { h.Mood(Color.Gray).AddLoyalty(-10); h.Mood(Color.Gray).AddFear(8); }),
@@ -56,7 +56,7 @@ public static class Events
             Opt("Arrive in splendor", "-20 credits, +14 influence, Gold loyalty +5", (e, h) => { h.Influence += 14; h.Mood(Color.Gold).AddLoyalty(5); }, credits: 20),
             Opt("Stay with your troops", "Gray loyalty +7, -3 standing", (e, h) => { h.Mood(Color.Gray).AddLoyalty(7); e.Shame(h, 3); }),
         ]),
-        new("heirloom", "A quarrel over precedence", "Two of your bannermen both claim the seat at your right hand. Neither will sit until you choose.", null,
+        new("heirloom", "A quarrel over precedence", "Two of your bannermen claim the same seat at your right hand. Neither will sit until you choose.", null,
         [
             Opt("Seat the older family", "Gold loyalty +7, Silver loyalty -4", (e, h) => { h.Mood(Color.Gold).AddLoyalty(7); h.Mood(Color.Silver).AddLoyalty(-4); }),
             Opt("Make them duel for it", "+5 standing, Gold loyalty -5", (e, h) => { h.Standing = Math.Min(100, h.Standing + 5); h.Mood(Color.Gold).AddLoyalty(-5); }),
@@ -64,10 +64,10 @@ public static class Events
         new("pirate", "The voice in the static", "For eleven seconds a pirate broadcast filled every screen in your cities. It asked one question: who digs, and who eats?", (s, h) => s.Turn > s.Config.Turns / 5,
         [
             Opt("Answer it with bread", "-18 credits, Red loyalty +7, the Rising -6 in your provinces", (e, h) => { h.Mood(Color.Red).AddLoyalty(7); Rising(e, h, -6); }, credits: 18),
-            Opt("Hunt the broadcasters", "-8 influence, the Rising -4, Copper loyalty -3", (e, h) => { Rising(e, h, -4); h.Mood(Color.Copper).AddLoyalty(-3); }, influence: 8),
+            Opt("Hunt the broadcasters", "-8 influence, the Rising -4 in your provinces, Copper loyalty -3", (e, h) => { Rising(e, h, -4); h.Mood(Color.Copper).AddLoyalty(-3); }, influence: 8),
             Opt("Pretend it never happened", "The Rising +6 in your provinces", (e, h) => Rising(e, h, 6)),
         ]),
-        new("quarterly", "Luna wants more", "A Copper from Luna arrives with a sealed letter. The Sovereign's fleets need helium-3, and Mars will provide it.", null,
+        new("quarterly", "Luna wants more", "A Copper from Luna arrives with a sealed letter. The fleets of the Society need helium-3, and your mines will provide it.", (s, h) => s.Regions.Count <= Lore.Citadel || s.Regions[Lore.Citadel].Owner != h.Seat,
         [
             Opt("Pay in full", "-14 helium-3, +7 standing", (e, h) => h.Standing = Math.Min(100, h.Standing + 7), helium: 14),
             Opt("Send excuses", "-6 standing, Copper loyalty +4", (e, h) => { e.Shame(h, 6); h.Mood(Color.Copper).AddLoyalty(4); }),
@@ -84,7 +84,7 @@ public static class Events
         ]),
         new("deserter", "A name in exchange for a life", "A captured rebel courier offers to talk. In return, they want their family moved far away from here.", (s, h) => s.Regions.Any(r => r.Owner == h.Seat && r.Rising > 25),
         [
-            Opt("Make the bargain", "-10 credits, see the Rising in all your provinces for a while", (e, h) => { foreach (var r in e.S.Regions.Where(r => r.Owner == h.Seat)) h.Watched[r.Id] = Math.Max(h.Watched[r.Id], e.S.Turn + 5); }, credits: 10),
+            Opt("Make the bargain", "-10 credits, see the Rising in all your provinces for 5 turns", (e, h) => { foreach (var r in e.S.Regions.Where(r => r.Owner == h.Seat)) h.Watched[r.Id] = Math.Max(h.Watched[r.Id], e.S.Turn + 5); }, credits: 10),
             Opt("No bargains with rebels", "Gold loyalty +4, Red loyalty -5", (e, h) => { h.Mood(Color.Gold).AddLoyalty(4); h.Mood(Color.Red).AddLoyalty(-5); }),
         ]),
     ];

@@ -158,24 +158,24 @@ public static class Checker
                 !Enum.IsDefined(o.Color) ? "Unknown Color." :
                 queued.Any(q => q.Kind is OrderKind.Favor or OrderKind.Intimidate && q.Color == o.Color) ? "You already have an order for this Color." : null,
             OrderKind.SetQuota => Enum.IsDefined(o.Quota) ? null : "Unknown quota.",
-            OrderKind.Recruit => !regionOk || !v.IsMine(o.Region) ? "You can only recruit in your own provinces." : o.Amount is < 1 or > 5 ? "Recruit 1 to 5 legions at a time."
-                : Same(OrderKind.Recruit) ? "Already recruiting here." : me.Mood(Color.Gray).Obedience >= Obedience.Striking ? "The Grays refuse to enlist." : null,
+            OrderKind.Recruit => !regionOk || !v.IsMine(o.Region) ? "You can only raise legions in your own provinces." : o.Amount is < 1 or > 5 ? "Raise 1 to 5 legions at a time."
+                : Same(OrderKind.Recruit) ? "You are already raising legions here." : me.Mood(Color.Gray).Obedience >= Obedience.Striking ? "The Grays refuse to enlist." : null,
             OrderKind.March or OrderKind.IronRain => Attack(),
-            OrderKind.Build => !regionOk || !v.IsMine(o.Region) ? "You can only build in your own provinces." : Same(OrderKind.Build) ? "Already building here."
+            OrderKind.Build => !regionOk || !v.IsMine(o.Region) ? "You can only build in your own provinces." : Same(OrderKind.Build) ? "One building each turn in a province."
                 : !Enum.IsDefined(o.Works) ? "Unknown works."
-                : (o.Works switch { Works.Forts => v.Regions[o.Region].Forts, Works.Mines => v.Regions[o.Region].Mines, _ => v.Regions[o.Region].Markets }) >= Balance.MaxWorks ? "Already fully built." : null,
+                : (o.Works switch { Works.Forts => v.Regions[o.Region].Forts, Works.Mines => v.Regions[o.Region].Mines, _ => v.Regions[o.Region].Markets }) >= Balance.MaxWorks ? $"A province can hold {Balance.MaxWorks} at most." : null,
             OrderKind.Informants => !regionOk ? "Pick a province." : Same(OrderKind.Informants) ? "Informants are already on their way." : null,
             OrderKind.Crackdown or OrderKind.Relief => !regionOk || !v.IsMine(o.Region) ? "Only possible in your own provinces."
-                : Same(OrderKind.Crackdown) || Same(OrderKind.Relief) ? "This province already has such an order." : null,
+                : Same(OrderKind.Crackdown) || Same(OrderKind.Relief) ? "One relief or crackdown each turn in a province." : null,
             OrderKind.Court => !regionOk || v.Regions[o.Region].Owner != Region.Minor ? "Only minor Houses can be courted." : !v.Borders(o.Region) ? "You need a province next to it."
-                : Same(OrderKind.Court) ? "Already courting this House." : null,
+                : Same(OrderKind.Court) ? "You are already courting this House." : null,
             OrderKind.Parley => !regionOk || v.Regions[o.Region].Owner != Region.Rebels ? "Only provinces held by the Rising can be parleyed with." : !v.Borders(o.Region) ? "You need a province next to it."
                 : me.Mood(Color.Red).Loyalty < 55 ? "The Rising will only talk if your Reds are at 55 loyalty or more." : Same(OrderKind.Parley) ? "Already talking." : null,
             OrderKind.Appoint => me.Circle.Find(p => p.Id == o.Person) is not { } a ? "Unknown person." : !Enum.IsDefined(o.Office) ? "Unknown office." : a.Office == o.Office ? "Already holds this office."
                 : queued.Any(q => q.Kind == OrderKind.Appoint) ? "One appointment each turn." : null,
             OrderKind.Reward => me.Circle.All(p => p.Id != o.Person) ? "Unknown person." : queued.Any(q => q.Kind == OrderKind.Reward && q.Person == o.Person) ? "Already being rewarded." : null,
             OrderKind.Suborn => v.Rival(o.House) is not { Alive: true } r1 || r1.Circle.All(p => p.Id != o.Person) ? "Unknown person."
-                : queued.Any(q => q.Kind == OrderKind.Suborn) ? "One plot each turn." : null,
+                : queued.Any(q => q.Kind == OrderKind.Suborn) ? "One bribe each turn." : null,
             OrderKind.Duel => v.Rival(o.House) is not { Alive: true } ? "Unknown House." : queued.Any(q => q.Kind == OrderKind.Duel) ? "One challenge each turn."
                 : me.DuelReady > v.Turn ? $"Your champion rests until turn {me.DuelReady}."
                 : v.Rival(o.House)!.Relation == Relation.Truce ? "Not while a truce holds." : null,
@@ -192,7 +192,7 @@ public static class Checker
             _ => "Unknown order.",
         };
         if (why != null) return why;
-        if (o.Kind == OrderKind.SetQuota && queued.Any(q => q.Kind == OrderKind.SetQuota)) return "Quota already changed this turn.";
+        if (o.Kind == OrderKind.SetQuota && queued.Any(q => q.Kind == OrderKind.SetQuota)) return "You have already changed the quota this turn.";
 
         var left = Left(v, queued); var price = Balance.PriceOf(me, o);
         if (price.Command > left.Command) return "No commands left this turn.";
@@ -218,14 +218,14 @@ public static class Checker
             if (owner == v.Seat) return "The Iron Rain is for provinces you do not hold.";
             if (Lore.Crosses(o.From, o.Region) && !Lore.Lane(Lore.Regions[o.From].World, Lore.Regions[o.Region].World)) return "That world is too far even for the Iron Rain.";
             if (me.RainReady > v.Turn) return $"The fleet is refitting until turn {me.RainReady}.";
-            if (queued.Any(q => q.Kind == OrderKind.IronRain)) return "One Iron Rain at a time.";
+            if (queued.Any(q => q.Kind == OrderKind.IronRain)) return "One Iron Rain each turn.";
             return me.Mood(Color.Blue).Obedience >= Obedience.Striking ? "The Blues refuse to fly." : null;
         }
     }
 
     public static string? ClaimProblem(PlayerView v)
     {
-        if (!v.IsMine(v.Throne)) return $"You must hold {Lore.Regions[v.Throne].Name}.";
+        if (!v.IsMine(v.Throne)) return $"You must hold {Lore.Regions[v.Throne].Name.Replace("The ", "the ")}.";
         int n = v.Mine.Count();
         if (n < v.ClaimRegions) return $"You need {v.ClaimRegions} provinces and hold {n}.";
         if (v.Me.Standing < Balance.ClaimStanding) return $"You need {Balance.ClaimStanding:0} standing.";

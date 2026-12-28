@@ -20,8 +20,8 @@ public static class Lore
         new(World.Mars, "Mars", "The red heart", "Green valleys above, and miles of mines below. The helium-3 that feeds every fleet starts here.", "The helium throne", "Your mines give 25% more helium-3."),
         new(World.Luna, "Luna", "Seat of the Sovereign", "The Society was born here, in cities stacked so high that the poor never see the Sun.", "Heart of the Society", "You earn 5 extra influence each turn."),
         new(World.Earth, "Earth", "The first home", "The old mother of mankind, conquered long ago and still too rich to ignore.", "Cradle of mankind", "You earn 12 extra credits each turn."),
-        new(World.Venus, "Venus", "The shipwrights' pearl", "Warm seas, white islands, and the busiest shipyards in the Core.", "Masters of the yards", "The Iron Rain costs half as much."),
-        new(World.Mercury, "Mercury", "The Sun's anvil", "Small, bright and rich in metal, with cities that hide from the noon.", "The Sun's anvil", "Each legion costs 2 fewer credits."),
+        new(World.Venus, "Venus", "The shipwrights' pearl", "Warm seas, white islands, and the busiest shipyards in the Core.", "Masters of the yards", "The Iron Rain burns half as much helium-3."),
+        new(World.Mercury, "Mercury", "The Sun's anvil", "Small, bright and rich in metal, with cities that hide from the noon.", "Metal without end", "Each legion costs 2 fewer credits."),
         new(World.Jupiter, "Jupiter", "Realm of the Moon Lords", "Proud, spare people on hard moons, and the great ring of docks that builds their ships.", "Moon Lord discipline", "Your troops fight 10% better."),
         new(World.Saturn, "Saturn", "The quiet edge", "Cold moons under the rings, so far from Luna that its laws arrive late.", "Far from Luna", "Fear fades half as fast."),
     ];
@@ -118,10 +118,10 @@ public static class Lore
 
     public static readonly HouseInfo[] Houses =
     [
-        new(HouseId.Augustus, "Augustus", "The lion of Mars", "Mines give 40% more helium-3.", "The Rising grows 10% faster in your provinces."),
-        new(HouseId.Bellona, "Bellona", "The eagle of Mars", "Troops fight 8% better and champions duel at +1.", "Refusing a duel costs twice the standing."),
-        new(HouseId.Julii, "Julii", "Masters of trade", "Provinces give 25% more credits.", "Few trust you. Everything bought with influence costs 20% more."),
-        new(HouseId.Lune, "Lune", "Kin of the Sovereign", "You start with 8 more standing and earn 2 extra influence each turn.", "Losses of standing hurt 25% more."),
+        new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 40% more helium-3.", "The Rising grows 10% faster in your provinces."),
+        new(HouseId.Bellona, "Bellona", "The eagle of Mars", "Your troops fight 8% better, and your champion duels with +1 Blade.", "Refusing a duel costs you twice as much standing."),
+        new(HouseId.Julii, "Julii", "Masters of trade", "Your provinces give 25% more credits.", "Few trust you. Everything bought with influence costs 20% more."),
+        new(HouseId.Lune, "Lune", "Kin of the Sovereign", "You start with 8 more standing and earn 2 extra influence each turn.", "Every scandal and defeat costs you 25% more standing."),
         new(HouseId.Telemanus, "Telemanus", "The fox at the door", "Your inner circle starts 12 more loyal, and their loyalty does not wear away. Legions cost 1 fewer credit.", "Too honest to scheme. Your bribes are caught twice as often."),
         new(HouseId.Raa, "Raa", "First of the Moon Lords", "Your provinces defend 20% better.", "Luna has never trusted the Rim. You start with 8 less standing."),
     ];
@@ -130,13 +130,13 @@ public static class Lore
     public static readonly ReformInfo[] Reforms =
     [
         new("lungs", "Shaft Safety Edict", 25, "Clean air and sound drills in every mine. The Rising loses recruits.", [(Color.Red, 14), (Color.Silver, -6)]),
-        new("laurel", "Honest Laurel", 20, "The food prize for the best mining clan is finally awarded fairly. Mines give 15% more helium-3.", [(Color.Red, 8), (Color.Gray, -3)]),
-        new("charter", "Silver Charter", 25, "Merchants write their own rules. Provinces give 15% more credits.", [(Color.Silver, 14), (Color.Copper, -6)]),
+        new("laurel", "Honest Laurel", 20, "The food prize for the best mining clan is finally awarded fairly. Your mines give 15% more helium-3.", [(Color.Red, 8), (Color.Gray, -3)]),
+        new("charter", "Silver Charter", 25, "Merchants write their own rules. Your provinces give 15% more credits.", [(Color.Silver, 14), (Color.Copper, -6)]),
         new("census", "Copper Census", 25, "Every household counted and filed. Informants cost half, and you earn 2 extra influence each turn.", [(Color.Copper, 12), (Color.Red, -5)]),
-        new("sect", "Blue Sect Privileges", 30, "Ship crews are raised and judged by their own. The Iron Rain costs a third less.", [(Color.Blue, 15), (Color.Gold, -5)]),
-        new("pension", "Legion Pensions", 30, "Grays who live to grow old are paid for it. Each legion costs less to raise.", [(Color.Gray, 15), (Color.Silver, -6)]),
-        new("quality", "Board of Quality Control", 30, "A secret police with an innocent name. Crackdowns are stronger and spies are caught more often.", [(Color.Copper, 5), (Color.Red, -8), (Color.Silver, -4)]),
-        new("merit", "Old Merit", 30, "Commands go to the able and not the well-born. Your troops fight 10% better.", [(Color.Gold, -8), (Color.Gray, 8)]),
+        new("sect", "Blue Sect Privileges", 30, "Ship crews are raised and judged by their own. The Iron Rain burns a third less helium-3.", [(Color.Blue, 15), (Color.Gold, -5)]),
+        new("pension", "Legion Pensions", 30, "Grays who live to grow old are paid for it. Each legion costs 2 fewer credits.", [(Color.Gray, 15), (Color.Silver, -6)]),
+        new("quality", "Board of Quality Control", 30, "A secret police with an innocent name. Crackdowns are stronger, and rivals who bribe your people are caught more often.", [(Color.Copper, 5), (Color.Red, -8), (Color.Silver, -4)]),
+        new("merit", "Old Merit", 30, "Rank goes to the able and not the well-born. Your troops fight 10% better.", [(Color.Gold, -8), (Color.Gray, 8)]),
         new("sky", "Open the Sky", 45, "Tell the mines the truth: Mars was made green long ago. Reds rejoice, Golds are appalled, and the Rising loses its best argument.", [(Color.Red, 30), (Color.Gold, -18), (Color.Copper, -8)]),
     ];
     public static ReformInfo Reform(string key) => Reforms.First(r => r.Key == key);
@@ -147,26 +147,26 @@ public static class Lore
 
     public static string TraitText(Trait t) => t switch
     {
-        Trait.Proud => "Takes every slight badly.",
+        Trait.Proud => "Takes every slight badly, and loses loyalty faster.",
         Trait.Devoted => "Will not betray you while any loyalty is left.",
-        Trait.Ruthless => "Wins more battles, and feeds the Rising.",
+        Trait.Ruthless => "As Praetor, wins more battles and feeds the Rising.",
         Trait.Beloved => "Earns 1 extra influence each turn.",
-        _ => "Forgives in time. Loyalty recovers on its own.",
+        _ => "Forgives in time. Low loyalty recovers on its own.",
     };
     public static string OfficeText(Office o) => o switch
     {
-        Office.Praetor => "Leads your troops. Command decides battles.",
-        Office.Spymaster => "Runs informants and guards your circle. Cunning decides plots.",
+        Office.Praetor => "Leads your troops. Command makes them fight better.",
+        Office.Spymaster => "Runs informants and guards your circle. Cunning makes your bribes work better and rivals' bribes work worse.",
         _ => "Your public face and duelist. Blade decides duels.",
     };
     public static string ColorJob(Color c) => c switch
     {
-        Color.Gold => "Command. Troops fight worse when Golds hold back.",
-        Color.Silver => "Money. Province credits depend on them.",
-        Color.Copper => "Administration. Influence depends on them.",
-        Color.Blue => "Fleets. The Iron Rain needs them.",
-        Color.Gray => "Legions. Recruiting and defense depend on them.",
-        _ => "Helium-3. When Reds stop digging, everything stops.",
+        Color.Gold => "They lead. Your troops fight worse when Golds hold back.",
+        Color.Silver => "They run the money. Your credits depend on them.",
+        Color.Copper => "They run the offices. Your influence depends on them.",
+        Color.Blue => "They fly the ships. The Iron Rain and marches between worlds need them.",
+        Color.Gray => "They fill your legions and do the fighting.",
+        _ => "They dig the helium-3. When Reds stop, everything stops.",
     };
     public static string OwnerName(GameState s, int owner) => owner switch
     {

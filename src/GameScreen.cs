@@ -178,14 +178,15 @@ public partial class GameScreen : Control
     public string Describe(Order o) => o.Kind switch
     {
         OrderKind.Favor => $"Favor {o.Color}", OrderKind.Intimidate => $"Intimidate {o.Color}", OrderKind.SetQuota => $"{o.Quota} quota",
-        OrderKind.Recruit => $"{o.Amount} to {Place(o.Region)}", OrderKind.March => $"{o.Amount}: {Place(o.From)} to {Place(o.Region)}",
-        OrderKind.IronRain => $"{o.Amount} on {Place(o.Region)}", OrderKind.Build => $"{o.Works} in {Place(o.Region)}",
+        OrderKind.Recruit => $"{o.Amount} in {Hud.Place(o.Region)}", OrderKind.March => $"{o.Amount}: {Place(o.From)} to {Hud.Place(o.Region)}",
+        OrderKind.IronRain => $"{o.Amount} on {Hud.Place(o.Region)}", OrderKind.Build => $"{char.ToUpper(One(o.Works)[0])}{One(o.Works)[1..]} in {Hud.Place(o.Region)}",
         OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Court or OrderKind.Parley => Place(o.Region),
         OrderKind.Appoint => $"{PersonName(o.Person)} as {o.Office}", OrderKind.Reward or OrderKind.Suborn => PersonName(o.Person),
         OrderKind.Duel or OrderKind.DeclareWar or OrderKind.OfferTruce => HouseName(o.House), OrderKind.Sell => $"Sell {o.Amount} helium-3",
         OrderKind.Reform => Lore.Reform(o.Key).Name, OrderKind.PressClaim => "Claim the Sovereign's seat",
         OrderKind.Answer => V.Me.Decisions.Find(d => d.Id == o.Decision) is { } d ? Events.Of(d.Key).Options[o.Choice].Label : "Answer", _ => o.Kind.ToString(),
     };
+    public static string One(Works w) => w switch { Works.Forts => "fort", Works.Mines => "mine", _ => "market" };
     /// <summary>What an order is, for tooltips and headings.</summary>
     public string NameOf(Order o) => o.Kind switch
     {

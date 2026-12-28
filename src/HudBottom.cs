@@ -90,9 +90,9 @@ public partial class HudWorlds : GamePanel
     void Planet(Container row, World w, bool on)
     {
         var v = Game.V; var info = Lore.Of(w); var land = v.On(w).ToList(); int mine = land.Count(r => r.Owner == v.Seat); var threats = Threats(land).ToList(); bool throne = Lore.Regions[v.Throne].World == w;
-        string held = mine == 0 ? $"You hold none of its {land.Count} provinces." : mine == land.Count ? $"All {land.Count} provinces are yours." : $"You hold {mine} of {land.Count} provinces.";
+        string held = mine == 0 ? $"You hold none of its {land.Count} provinces." : mine == land.Count ? $"All {land.Count} provinces are yours. {info.BonusText}" : $"You hold {mine} of {land.Count} provinces.";
         var others = land.Where(r => r.Owner != v.Seat).GroupBy(r => r.Owner).OrderByDescending(g => g.Count()).Select(g => $"{(g.Key == Region.Minor ? "minor Houses" : g.Key == Region.Rebels ? "the Rising" : Game.HouseName(g.Key))} {g.Count()}").ToList();
-        var t = row.Add(new Tile(() => Game.Map.ShowWorld(w), $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\nThe Sovereign's seat can only be claimed from {Hud.Place(v.Throne)}." : "") + $"\nWhoever holds all of it: {info.BonusText}\nKey: {(int)w + 1}{string.Concat(threats.Select(x => "\n!" + x))}", 6, 3, lit: on));
+        var t = row.Add(new Tile(() => Game.Map.ShowWorld(w), $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\nThe Sovereign's seat can only be claimed from {Hud.Place(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w)) + $"\nKey: {(int)w + 1}{string.Concat(threats.Select(x => "\n!" + x))}", 6, 3, lit: on));
         var c = Stack(t, new Globe(w, Ball, on)); Title(c, info.Name, on || mine > 0); var bar = c.Add(new Shares(land.OrderBy(r => r.Owner == v.Seat ? -9 : r.Owner == Region.Minor ? 99 : r.Owner == Region.Rebels ? 98 : r.Owner).Select(r => Game.Map.OwnerColor(r.Owner)).ToList()));
         if (throne) { var k = t.Add(new Mark("claim", Ui.Warn)); k.Position = new(4, 2); }
         if (threats.Count > 0) { var k = t.Add(new Mark("", Ui.Bad)); k.Position = new(50, 4); }
@@ -185,7 +185,7 @@ public partial class HudEndTurn : GamePanel
     public override void Refresh()
     {
         this.Clear(); AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); var v = Game.V; int left = Checker.Left(v, Game.Orders).Command; bool soft = left > 0 && !v.Over; var ink = soft ? Ui.Accent : new Color("0a0f1a");
-        var tip = v.Over ? "Final result\nShows who won, and how every House did." : "End turn\nEvery House carries out its orders at the same time." + (soft ? $"\nYou can still give {left} more {(left == 1 ? "order" : "orders")}. Unused commands are lost." : "") + (Checker.ClaimProblem(v) == null && !v.Me.Claiming && Game.Orders.All(o => o.Kind != OrderKind.PressClaim) ? "\nYou could claim the Sovereign's seat now." : "");
+        var tip = v.Over ? "Final result\nShows who won, and how every House did." : "End turn\nEvery House carries out its orders at the same time." + (soft ? $"\nYou have {left} {(left == 1 ? "command" : "commands")} left. Commands you do not use are lost." : "") + (Checker.ClaimProblem(v) == null && !v.Me.Claiming && Game.Orders.All(o => o.Kind != OrderKind.PressClaim) ? "\nYou could claim the Sovereign's seat now." : "");
         var t = this.Add(new Tile(() => { if (v.Over) Dialogs.End(Game); else Game.EndTurn(); }, tip, 14, 8));
         foreach (var s in new[] { "normal", "hover", "pressed" })
         {

@@ -28,7 +28,7 @@ public partial class MapTip : PanelContainer
     public void ShowWorld(MapStage map, World world, Rect2 room, Vector2 at)
     {
         var info = Lore.Of(world); var v = map.View; this.Clear(); var col = this.Add(Kit.Col(6)); var names = col.Add(Kit.Col(-3)); names.Add(Kit.Label(info.Name, 20, Ui.Text, Ui.Title)); names.Add(Kit.Label(info.Title, 15, Ui.Dim));
-        if (v != null && v.On(world).Count() is > 0 and var all) { int mine = v.On(world).Count(r => r.Owner == v.Seat); col.Add(Kit.Label(mine == all ? "You hold every province." : mine == 0 ? $"You hold none of its {all} provinces." : $"You hold {mine} of its {all} provinces.", 15, mine > 0 ? Ui.Accent.Lerp(Colors.White, .25f) : Ui.Text, Ui.Medium)); col.Add(Kit.Label("All of them: " + info.BonusText, 15)); }
+        if (v != null && v.On(world).Count() is > 0 and var all) { int mine = v.On(world).Count(r => r.Owner == v.Seat); col.Add(Kit.Label(mine == all ? "You hold every province." : mine == 0 ? $"You hold none of its {all} provinces." : $"You hold {mine} of its {all} provinces.", 15, mine > 0 ? Ui.Accent.Lerp(Colors.White, .25f) : Ui.Text, Ui.Medium)); col.Add(Kit.Label(mine == all ? info.BonusText : Hud.Whole(world), 15)); }
         Place(room, at);
     }
     static string Holder(PlayerView? v, int owner) => owner switch { Region.Minor => "A minor House", Region.Rebels => "The Rising", _ => owner == v?.Seat ? "Yours" : "House " + Lore.Of(v!.Rival(owner)!.Id).Name };

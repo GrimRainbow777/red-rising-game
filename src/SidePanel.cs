@@ -81,7 +81,7 @@ public partial class SidePanel : GamePanel
         var head = top.Add(Kit.Row(12)); head.Add(OwnerBadge(owner, 54)); var names = head.Add(Kit.Col(-3)).Grow().Mid();
 
         var land = V.On(info.World).ToList(); var home = V.Rivals.Select(r => r.Id).Append(V.Me.Id).Where(h => Lore.Home(h, V.Map)?.Contains(region) == true).Select(h => $"House {Lore.Of(h).Name} comes from here.");
-        names.Add(Rich(Kit.Label($"{world.Name}  ·  {info.Kind}", 14, Ui.Dim, Ui.Cond), $"{world.Name}, {char.ToLower(world.Title[0])}{world.Title[1..]}\n{world.Text}\nYou hold {land.Count(r => V.IsMine(r.Id))} of its {land.Count} provinces. All of them together: {char.ToLower(world.BonusText[0])}{world.BonusText[1..]}\n{string.Join("\n", home)}"));
+        names.Add(Rich(Kit.Label($"{world.Name}  ·  {info.Kind}", 14, Ui.Dim, Ui.Cond), $"{world.Name}, {char.ToLower(world.Title[0])}{world.Title[1..]}\n{world.Text}\nYou hold {land.Count(r => V.IsMine(r.Id))} of its {land.Count} provinces. {Hud.Whole(info.World)}\n{string.Join("\n", home)}"));
         // The longest names get a smaller size, so that none is cut.
         int size = 24; while (size > 17 && Ui.Title.GetStringSize(info.Name, fontSize: size).X > 236) size--;
         names.Add(Kit.Label(info.Name, size, Ui.Text, Ui.Title)).Min(0, Ui.Title.GetHeight(24));
@@ -92,8 +92,8 @@ public partial class SidePanel : GamePanel
         // Orders take the place of the text, and both have room for two lines, so that the buttons below stay where they are.
         var words = top.Add(Kit.Pad(0, 0, 0, 0)).Min(0, 38); words.Add(Plans() ?? Kit.Label(info.Text, 14, Ui.Dim, wrap: true)).Mid();
         if (region != V.Throne) return;
-        var throne = Kit.Row(8); throne.Add(Kit.Icon("claim", 18, Ui.Warn)); throne.Add(Kit.Label("The Sovereign's seat is claimed from here.", 15, Ui.Warn, Ui.Medium));
-        top.Add(Rich(throne, $"The throne\nTo claim the Sovereign's seat, hold this province and {V.ClaimRegions} in all, with {Balance.ClaimStanding:0} standing and willing Golds. Then keep them for {V.ClaimHold} turns."));
+        var throne = Kit.Row(8); throne.Add(Kit.Icon("claim", 18, Ui.Warn)); throne.Add(Kit.Label("The Sovereign's seat can be claimed from here.", 15, Ui.Warn, Ui.Medium));
+        top.Add(Rich(throne, $"The Sovereign's seat\nTo claim it, hold this province and {V.ClaimRegions} in all, with {Balance.ClaimStanding:0} standing and willing Golds. Then keep them for {V.ClaimHold} turns."));
     }
 
     void Facts(Kind kind)
@@ -106,11 +106,11 @@ public partial class SidePanel : GamePanel
         Stat("mine", $"{r.Mines}", r.Mines == 1 ? "mine" : "mines", $"Mines\nEach one digs 1.5 more helium-3 a turn, before bonuses. A province can hold {Balance.MaxWorks}.");
         Stat("market", $"{r.Markets}", r.Markets == 1 ? "market" : "markets", $"Markets\nEach one earns 2 more credits a turn, before bonuses. A province can hold {Balance.MaxWorks}.");
 
-        var with = mine ? Balance.IncomeOf(V) : IncomeOf(V.Mine.Append(r with { Troops = 0 })); var without = mine ? IncomeOf(V.Mine.Where(x => x.Id != region)) : Balance.IncomeOf(V);
+        var with = mine ? IncomeOf(V.Mine) : IncomeOf(V.Mine.Append(r with { Troops = 0 })); var without = IncomeOf(V.Mine.Where(x => x.Id != region));
         double rule = (Balance.GoverningCost(mine ? count : count + 1) - Balance.GoverningCost(mine ? count - 1 : count)) * V.Pace;
         var income = Kit.Row(14); income.Add(Kit.Label(mine ? "Each turn" : "Would give you", 15, Ui.Dim)).Grow();
         foreach (var (icon, n) in new[] { ("credits", with.Credits - without.Credits), ("helium", with.Helium - without.Helium), ("influence", with.Influence - without.Influence) })
-        { var x = income.Add(Kit.Row(5)); x.Add(Kit.Icon(icon, 16)); x.Add(Kit.Label($"{n:+0.#;-0.#;0}", 17, n > .04 ? Ui.Text : Ui.Dim, Ui.CondSemi)); }
+        { var x = income.Add(Kit.Row(5)); x.Add(Kit.Icon(icon, 16)); x.Add(Kit.Label($"{n:+0.#;−0.#;0}", 17, n > .04 ? Ui.Text : Ui.Dim, Ui.CondSemi)); }
         top.Add(Rich(income, (mine ? "Income\nWhat this province adds each turn" : "Income\nWhat this province would add each turn") + ", with your bonuses and the mood of your Colors."
             + (rule > .04 ? $"\nGoverning {(mine ? "it" : "one more province")} costs {rule:0.#} credits a turn. Every province after the fifth costs more than the one before." : "")));
 
@@ -123,7 +123,8 @@ public partial class SidePanel : GamePanel
         if (me.Watched[region] >= V.Turn) bar.Add(Rich(Kit.Icon("informants", 18, Ui.Accent), $"Informants\nThey report from here until turn {me.Watched[region]}."));
         else if (kind != Kind.Rebels || r.Troops == null) bar.Add(Kit.IconButton("informants", () => Game.Give(spy), $"Send informants\nThey show the Rising and the garrison, here and next door.\nCost: {Kit.CostText(Balance.PriceOf(me, spy))}", 26, no, no == null));
     }
-    Income IncomeOf(IEnumerable<RegionView> land) => Balance.IncomeOf(V.Me, land.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), V.Pace);
+    /// <summary>Income with the moods, reforms and quota that this turn's orders lead to, as in the bar at the top.</summary>
+    Income IncomeOf(IEnumerable<RegionView> land) => Balance.IncomeOf(Hud.Ahead(V, planned).Me, land.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), V.Pace);
     /// <summary>Extra strength of the defenders that everybody can see, the same as in Balance.Forecast.</summary>
     double Stand(RegionView r) => r.Owner == V.Seat ? Balance.LastStand(V.Mine.Count()) * Balance.HomeGround(V.Me.Id) : V.Rival(r.Owner) is { } o ? Balance.LastStand(o.Regions) * Balance.HomeGround(o.Id) : 1;
     static Color Heat(double rising) => rising >= 65 ? Ui.Bad : rising >= 20 ? Ui.Warn : Ui.Good;

@@ -50,7 +50,7 @@ public sealed class ReformsWindow : GameWindow
         foreach (var k in Enum.GetValues<Caste>())
         {
             double loyalty = V.Me.Mood(k).Loyalty; int given = V.Me.Reforms.Sum(r => Shift(Lore.Reform(r), k));
-            var box = colors.Add(new RichBox()).Tip($"{k}s\nLoyalty {loyalty:0}. They are {V.Me.Mood(k).Obedience.ToString().ToLowerInvariant()}.\n" + (given == 0 ? "Your reforms have not touched them so far." : $"Your reforms changed their loyalty by {given:+0;-0} in all.")).Add(Kit.Col(2)).Quiet().Min(52);
+            var box = colors.Add(new RichBox()).Tip($"{k}s\nLoyalty {loyalty:0}. They are {V.Me.Mood(k).Obedience.ToString().ToLowerInvariant()}.\n" + (given == 0 ? "Your reforms have not touched them so far." : $"Your reforms changed their loyalty by {given:+0;−0} in all.")).Add(Kit.Col(2)).Quiet().Min(52);
             var top = box.Add(Kit.Row(5)).Quiet(); top.Add(Kit.Icon(k.ToString().ToLowerInvariant(), 18, Ui.Of(k))); top.Add(Kit.Label($"{loyalty:0}", 18, Ui.Text, Ui.CondBold)).Quiet(); box.Add(new Meter(loyalty, Ui.Of(k), 4)).Quiet(); box.Add(Kit.Label(k + "s", 14, Ui.Dim, Ui.Cond)).Quiet();
         }
     }
@@ -69,8 +69,8 @@ public sealed class ReformsWindow : GameWindow
     /// <summary>One Color that likes or resents a reform, and what that would do to its mood.</summary>
     Control Feeling(Caste k, int n, bool law)
     {
-        var now = V.Me.Mood(k); var then = now.Copy(); then.AddLoyalty(n); string tip = $"{k}s {(n > 0 ? "like this" : "resent this")}\n" + (law ? $"It changed their loyalty by {n:+0;-0}." : $"Their loyalty goes from {now.Loyalty:0} to {then.Loyalty:0}." + (then.Obedience == now.Obedience ? "" : $"\nThey go from {now.Obedience.ToString().ToLowerInvariant()} to {then.Obedience.ToString().ToLowerInvariant()}."));
-        var row = new RichBox().Tip(tip).Add(Kit.Row(4)).Quiet(); row.Add(Kit.Icon(k.ToString().ToLowerInvariant(), 17, Ui.Of(k))); row.Add(Kit.Label($"{n:+0;-0}", 16, n > 0 ? Ui.Good : Ui.Bad, Ui.CondBold)).Quiet(); return (Control)row.GetParent();
+        var now = V.Me.Mood(k); var then = now.Copy(); then.AddLoyalty(n); string tip = $"{k}s {(n > 0 ? "like this" : "resent this")}\n" + (law ? $"It changed their loyalty by {n:+0;−0}." : $"Their loyalty goes from {now.Loyalty:0} to {then.Loyalty:0}." + (then.Obedience == now.Obedience ? "" : $"\nThey go from {now.Obedience.ToString().ToLowerInvariant()} to {then.Obedience.ToString().ToLowerInvariant()}."));
+        var row = new RichBox().Tip(tip).Add(Kit.Row(4)).Quiet(); row.Add(Kit.Icon(k.ToString().ToLowerInvariant(), 17, Ui.Of(k))); row.Add(Kit.Label($"{n:+0;−0}", 16, n > 0 ? Ui.Good : Ui.Bad, Ui.CondBold)).Quiet(); return (Control)row.GetParent();
     }
 
     /// <summary>What a reform would mean for this House today, worked out by comparing it with a copy that already has the reform.</summary>
@@ -94,7 +94,7 @@ public sealed class ReformsWindow : GameWindow
         var land = V.Mine.Select(p => (p.Id, p.Mines, p.Markets, p.Troops ?? 0)).ToList(); Income a = Balance.IncomeOf(me, land, V.Pace), b = Balance.IncomeOf(then, land, V.Pace);
         var gains = new[] { ("credits", b.Credits - a.Credits, "credits"), ("helium", b.Helium - a.Helium, "helium-3"), ("influence", b.Influence - a.Influence, "influence") }.Where(g => Math.Abs(g.Item2) >= .1).ToList(); if (gains.Count == 0) return;
         var row = c.Add(new RichBox()).Tip("Your income\nWhat this reform would change today, with the new mood of every Color counted in.").Add(Kit.Row(8)).Quiet();
-        foreach (var (icon, d, name) in gains) { row.Add(Kit.Icon(icon, 16, Ui.Accent)); row.Add(Kit.Label($"{d:+0.#;-0.#} {name}", 15, d > 0 ? Ui.Good : Ui.Bad)).Quiet(); }
+        foreach (var (icon, d, name) in gains) { row.Add(Kit.Icon(icon, 16, Ui.Accent)); row.Add(Kit.Label($"{d:+0.#;−0.#} {name}", 15, d > 0 ? Ui.Good : Ui.Bad)).Quiet(); }
         row.Add(Kit.Label("each turn", 15)).Quiet();
     }
 }

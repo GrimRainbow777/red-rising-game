@@ -72,7 +72,7 @@ public sealed class CircleWindow : GameWindow
         double drift = Odds.Drift(V, p); var tone = p.Loyalty < Odds.Breaking ? Ui.Bad : p.Loyalty < 40 ? Ui.Warn : Ui.Good;
         var box = c.Add(new RichBox()).Tip($"Loyalty {p.Loyalty:0} of 100\nBelow {Odds.Breaking}, there is a {Percent(Odds.Betrayal(V))} chance of betrayal each turn.\nHolding the office they want keeps them loyal. Duels won and rewards help. Rivals can bribe them.").Add(Kit.Col(4)).Quiet();
         var (icon, text, color) = Outlook(p, drift); var row = box.Add(Kit.Row(8)).Quiet(); row.Add(Kit.Icon("loyalty", 18, tone)); row.Add(Kit.Label("Loyalty", 16)).Quiet(); row.Add(Kit.Spring());
-        if (Math.Abs(drift) >= .05) row.Add(Kit.Label($"{drift:+0.0;-0.0} each turn", 15, drift < 0 && color != Ui.Good ? color : Ui.Dim, Ui.Cond)).Quiet(); row.Add(Kit.Label($"{p.Loyalty:0}", 22, tone, Ui.CondBold)).Quiet();
+        if (Math.Abs(drift) >= .05) row.Add(Kit.Label($"{drift:+0.0;−0.0} each turn", 15, drift < 0 && color != Ui.Good ? color : Ui.Dim, Ui.Cond)).Quiet(); row.Add(Kit.Label($"{p.Loyalty:0}", 22, tone, Ui.CondBold)).Quiet();
         box.Add(new Meter(p.Loyalty, tone, 8, Odds.Breaking)).Quiet(); c.Add(Line(icon, text, color, color == Ui.Good ? Ui.Dim : color));
     }
     /// <summary>The one thing the player should know about this person's loyalty now.</summary>
@@ -88,7 +88,7 @@ public sealed class CircleWindow : GameWindow
 
     void Reward(Container c, Person p)
     {
-        var others = V.Me.Circle.Where(x => x != p).Select(x => $"{FirstName(x)} {Odds.Reward(x, false):+0;-0}");
+        var others = V.Me.Circle.Where(x => x != p).Select(x => $"{FirstName(x)} {Odds.Reward(x, false):+0;−0}");
         c.Add(Game.Order("reward", "Reward", $"Loyalty {p.Loyalty:0} to {Math.Min(100, p.Loyalty + Odds.Reward(p, true)):0}", new Order(OrderKind.Reward) { Person = p.Id }, $"A public honor for {p.Name}. The others notice, and it costs a little of their loyalty: {string.Join(", ", others)}."));
     }
     void Appoint(Container c, Person p, Office to)
@@ -99,6 +99,6 @@ public sealed class CircleWindow : GameWindow
             var after = new House { Id = V.Me.Id, Moods = V.Me.Moods, Reforms = V.Me.Reforms, Worlds = V.Me.Worlds, Circle = V.Me.Circle.Select(x => x.Copy()).ToList() }; int from = after.Circle.FindIndex(x => x.Id == p.Id);
             if (old != null) after.Circle.Find(x => x.Id == old.Id)!.Office = p.Office; after.Circle[from].Office = to; tip += $"\nTroop strength goes from {Percent(Balance.TroopQuality(V.Me))} to {Percent(Balance.TroopQuality(after))}.";
         }
-        c.Add(Game.Order("appoint", $"Make {to}", $"Loyalty {gain:+0;-0}" + (old == null ? "" : $", {FirstName(old)} {loss:+0;-0}"), new Order(OrderKind.Appoint) { Person = p.Id, Office = to }, tip));
+        c.Add(Game.Order("appoint", $"Make {to}", $"Loyalty {gain:+0;−0}" + (old == null ? "" : $", {FirstName(old)} {loss:+0;−0}"), new Order(OrderKind.Appoint) { Person = p.Id, Office = to }, tip));
     }
 }

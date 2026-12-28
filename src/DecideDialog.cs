@@ -98,25 +98,34 @@ public static partial class DecideDialog
 
     // ------------------------------------------------------------ what an answer does
 
-    public sealed record Effect(string Icon, Color Tint, string Name, string Value, string Rest, Color Tone);
+    /// <summary>By is the amount, and Who the Color it changes, or null.</summary>
+    public sealed record Effect(string Icon, Color Tint, string Name, string Value, string Rest, Color Tone, double By = 0, Caste? Who = null);
     [GeneratedRegex(@"^(?:(?<name>[A-Za-z ]+?) (?<n>[+-]\d+)(?<rest> .+)?|(?<n>[+-]\d+) (?<name>[a-z0-9-]+))$")] private static partial Regex Change();
 
     /// <summary>
     /// Splits a hint such as "Red loyalty +7, Gold loyalty -5" into its parts, so that each gets its icon and tone. The price is left out, because it has its own chips.
-    /// A hint in full sentences comes back empty and is shown as it is.
+    /// A hint in full sentences comes back empty and is shown as it is. Losses are those of this House, because some Houses and people take them harder.
     /// </summary>
-    public static List<Effect> Effects(EventOption o)
+    public static List<Effect> Effects(EventOption o, House me)
     {
         if (o.Hint.EndsWith('.')) return []; var list = new List<Effect>(); (string, double)[] paid = [("credits", o.Price.Credits), ("helium-3", o.Price.Helium), ("influence", o.Price.Influence)];
         foreach (var part in o.Hint.Split(", "))
         {
             var m = Change().Match(part); if (!m.Success) { list.Add(new("informants", Ui.Dim, part[..1].ToUpper() + part[1..], "", "", Ui.Text)); continue; }
             string name = m.Groups["name"].Value, n = m.Groups["n"].Value; if (paid.Any(p => p.Item1 == name && p.Item2 > 0 && n == $"-{p.Item2:0}")) continue;
-            bool up = n[0] == '+', rebels = name == "the Rising" || name == "The Rising"; var caste = Enum.GetValues<Caste>().Cast<Caste?>().FirstOrDefault(c => name.StartsWith(c + " "));
+            bool up = n[0] == '+', rebels = name == "the Rising" || name == "The Rising"; double by = int.Parse(n); if (!up && name == "standing") by = -Odds.Shame(me.Id, -by); if (!up && name == "Their loyalty" && me.Circle.MinBy(p => p.Loyalty)?.Trait == Trait.Proud) by *= 1.6; var caste = Enum.GetValues<Caste>().Cast<Caste?>().FirstOrDefault(c => name.StartsWith(c + " "));
             list.Add(new(caste is { } c ? c.ToString()!.ToLowerInvariant() : rebels ? "rising" : name switch { "credits" => "credits", "helium-3" => "helium", "influence" => "influence", "standing" => "standing", _ => "loyalty" },
-                caste is { } t ? Ui.Of(t) : rebels ? Ui.RebelRed.Lightened(.2f) : Ui.Dim, name[..1].ToUpper() + name[1..], n, m.Groups["rest"].Value, name.EndsWith("fear") ? Ui.Warn : up != rebels ? Ui.Good : Ui.Bad));
+                caste is { } t ? Ui.Of(t) : rebels ? Ui.RebelRed.Lightened(.2f) : Ui.Dim, name[..1].ToUpper() + name[1..], $"{by:+0.#;−0.#}", m.Groups["rest"].Value, name.EndsWith("fear") ? Ui.Warn : up != rebels ? Ui.Good : Ui.Bad, by, caste));
         }
         return list;
+    }
+
+    /// <summary>The words under an answer. For a duel they give this House's own odds and losses, the same as in the window of the rival Houses.</summary>
+    static string Hint(PlayerView v, Decision d, EventOption o, int n)
+    {
+        if (d.Key != "duel" || v.Rival(d.FromHouse) is not { } r) return o.Hint;
+        if (n > 0) return $"You lose {Odds.Refusal(v.Me.Id):0.#} standing, and they gain a just cause for war.";
+        return v.Me.Holder(Office.Heir) is { } a && r.Circle.FirstOrDefault(p => p.Office == Office.Heir) is { } b ? $"{WindowParts.Percent(Odds.Duel(v.Me.Id, a, r.Id, b))} to win. " + o.Hint.Replace("drops 8", $"drops {Odds.Shame(v.Me.Id, 8):0}") : o.Hint;
     }
 
     /// <summary>One answer: its number key, its words, what it does, and what it costs.</summary>
@@ -126,7 +135,7 @@ public static partial class DecideDialog
         public AnswerRow() { }
         public AnswerRow(GameScreen g, Decision d, EventOption o, int n, Action press)
         {
-            string? problem = g.Why(new Order(OrderKind.Answer) { Decision = d.Id, Choice = n }); bool no = problem != null; var effects = Effects(o); Disabled = no; Pressed += press; var lines = new List<string> { o.Label };
+            string? problem = g.Why(new Order(OrderKind.Answer) { Decision = d.Id, Choice = n }); bool no = problem != null; var effects = Effects(o, g.V.Me); string hint = Hint(g.V, d, o, n); Disabled = no; Pressed += press; var lines = new List<string> { o.Label };
             foreach (var c in Enum.GetValues<Caste>().Where(c => effects.Any(e => e.Name.StartsWith(c + " ")))) { var m = g.V.Me.Mood(c); lines.Add($"The {c}s are at {m.Loyalty:0} loyalty and {m.Fear:0} fear now."); }
             if (d.Key == "duel" && n > 0 && g.V.Me.Id == HouseId.Bellona) lines.Add(Lore.Of(HouseId.Bellona).Problem);
             if (o.Price != default) lines.Add("Cost: " + Kit.CostText(o.Price)); if (no) lines.Add("!" + problem); TooltipText = string.Join('\n', lines);
@@ -134,7 +143,7 @@ public static partial class DecideDialog
             pad = this.Add(Kit.Pad(14, 12, 18, 12).Quiet()).Fill(); var row = pad.Add(Kit.Row(16).Quiet());
             var key = row.Add(new PanelContainer().Quiet()).Min(30, 30).Mid(); key.AddThemeStyleboxOverride("panel", Ui.Box(new Color("0a101c"), 0, no ? Ui.Faint : Ui.Line, 1, 5)); key.Add(Kit.Label($"{n + 1}", 17, no ? Ui.Mute : Ui.Accent, Ui.CondBold).Centred()).Quiet();
             var col = row.Add(Kit.Col(2).Quiet()).Grow().Mid(); col.Add(Kit.Label(o.Label, 19, no ? Ui.Dim : Ui.Text, Ui.Semi, true)).Quiet();
-            if (effects.Count == 0 && o.Hint.EndsWith('.')) col.Add(Kit.Label(o.Hint, 16, Ui.Dim, wrap: true)).Quiet();
+            if (effects.Count == 0 && hint.EndsWith('.')) col.Add(Kit.Label(hint, 16, Ui.Dim, wrap: true)).Quiet();
             else
             {
                 var flow = col.Add(Kit.Flow(18).Quiet()); flow.AddThemeConstantOverride("v_separation", 2);

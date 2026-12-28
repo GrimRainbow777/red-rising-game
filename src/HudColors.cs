@@ -68,7 +68,7 @@ public partial class HudColors : GamePanel
         var words = stack.Add(Kit.Row(5)); words.Add(Kit.Label("Your hold on them", 14, Ui.Dim)).Grow(); words.Add(Kit.Label($"{m.Hold:0}", 16, Hud.State(m.Obedience).Tone, Ui.CondBold)); words.Add(Kit.Label(m.Hold < 59.5 ? "of 60 needed" : "60 is enough", 14, Ui.Dim)); stack.Add(new Grip(m, Love, Dread));
         var grid = col.Add(new GridContainer { Columns = 3 }); grid.AddThemeConstantOverride("h_separation", 7); grid.AddThemeConstantOverride("v_separation", 0);
         void Line(bool fear, double by, string why, Color ink) { grid.Add(Kit.Icon(fear ? "fear" : "loyalty", 14, fear ? Dread : Love)); var n = grid.Add(Kit.Label(Hud.Signed(by), 15, ink, Ui.CondSemi)); n.HorizontalAlignment = HorizontalAlignment.Right; grid.Add(Kit.Label(why, 14, Ui.Dim)); }
-        if (Math.Abs(after.Loyalty - m.Loyalty) >= .05) Line(false, after.Loyalty - m.Loyalty, "Your orders this turn", Ui.Text); if (Math.Abs(after.Fear - m.Fear) >= .05) Line(true, after.Fear - m.Fear, "Your orders this turn", Ui.Text);
+        if (Math.Abs(after.Loyalty - m.Loyalty) >= .05) Line(false, after.Loyalty - m.Loyalty, "Your choices this turn", Ui.Text); if (Math.Abs(after.Fear - m.Fear) >= .05) Line(true, after.Fear - m.Fear, "Your choices this turn", Ui.Text);
         foreach (var (fear, by, why) in Hud.Drift(v, then, c)) Line(fear, by, why, by > 0 ? Ui.Good : fear ? Ui.Dim : Ui.Bad);
 
         if (Planned(c) is { } plan)
@@ -82,8 +82,8 @@ public partial class HudColors : GamePanel
     void Choices(VBoxContainer col, Caste c, Mood m)
     {
         var other = Balance.Resents(c); double gain = Balance.FavorGain(m);
-        col.Add(Kit.Action(Game, "loyalty", "Favor", $"Loyalty +{gain:0}", new Order(OrderKind.Favor) { Color = c }, $"Loyalty +{gain:0}. The {other}s resent it: loyalty −{Hud.Resentment:0}.\nRepeating it soon is worth less.", Love));
-        col.Add(Kit.Action(Game, "fear", "Intimidate", $"Fear +{Hud.Threat:0}, loyalty −{Hud.Hurt:0}", new Order(OrderKind.Intimidate) { Color = c }, $"Fear +{Hud.Threat:0}, loyalty −{Hud.Hurt:0}. Fear is quick, but it fades, and a public defeat can break it everywhere at once.\n" + (c == Caste.Red ? "It feeds the Rising in all your provinces." : "It feeds the Rising a little."), Dread));
+        col.Add(Kit.Action(Game, "loyalty", "Favor", $"Loyalty +{gain:0}, {other}s −{Hud.Resentment:0}", new Order(OrderKind.Favor) { Color = c }, $"Every favor offends another Color. The {other}s resent this one, and lose {Hud.Resentment:0} loyalty.\nRepeating it soon is worth less.", Love));
+        col.Add(Kit.Action(Game, "fear", "Intimidate", $"Fear +{Hud.Threat:0}, loyalty −{Hud.Hurt:0}", new Order(OrderKind.Intimidate) { Color = c }, "Fear is quick, but it fades, and a public defeat can break it everywhere at once.\n" + (c == Caste.Red ? "It feeds the Rising in all your provinces." : "It feeds the Rising a little."), Dread));
     }
 
     /// <summary>What it costs that a Color holds back, or nothing while it is willing.</summary>
@@ -94,7 +94,7 @@ public partial class HudColors : GamePanel
         double Short(double a, double b) => Math.Round((1 - a / b) * 100); double weaker = Short(Balance.TroopQuality(v.Me), Balance.TroopQuality(calm));
         return c switch
         {
-            Caste.Silver => $"You now earn {Short(now.Credits, full.Credits)}% fewer credits.", Caste.Copper => $"You now get {Short(now.Influence, full.Influence)}% less influence" + (strike ? " and one command less." : "."), Caste.Red => $"You now get {Short(now.Helium, full.Helium)}% less helium-3.",
+            Caste.Silver => $"You now earn {Short(now.Credits, full.Credits)}% fewer credits.", Caste.Copper => $"You now get {Short(now.Influence, full.Influence)}% less influence" + (strike ? " and one command fewer." : "."), Caste.Red => $"You now get {Short(now.Helium, full.Helium)}% less helium-3.",
             Caste.Blue => strike ? "They refuse to fly." : "They still fly.", Caste.Gray when strike => $"Your troops now fight {weaker}% worse, and nobody enlists.", _ => $"Your troops now fight {weaker}% worse.",
         };
     }

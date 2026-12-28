@@ -57,7 +57,7 @@ public partial class SetupPage : MenuPage
         foreach (var map in Enum.GetValues<MapSize>())
         {
             int count = Lore.Count(map); var worlds = Lore.WorldsIn(count).ToList();
-            var tile = row.Add(new MenuCard(() => Set(() => m.PlayOn(map)), $"{Lore.NameOf(map)}\n{string.Join(", ", worlds.Select(w => Lore.Of(w).Name))}.\nThe throne is {Lore.Regions[Lore.Throne(count)].Name}.", m.Map == map)).Grow(true, true); tile.SizeFlagsStretchRatio = map == MapSize.System ? 1.16f : 1;
+            var tile = row.Add(new MenuCard(() => Set(() => m.PlayOn(map)), $"{Lore.NameOf(map)}\n{string.Join(", ", worlds.Select(w => Lore.Of(w).Name))}.\nThe Sovereign's seat is claimed from {Hud.Place(Lore.Throne(count))}.", m.Map == map)).Grow(true, true); tile.SizeFlagsStretchRatio = map == MapSize.System ? 1.16f : 1;
             var col = tile.Body.Add(Kit.Col(2)); var sky = col.Add(Kit.Row(map == MapSize.System ? 5 : 9)).Grow(true, true); sky.Alignment = BoxContainer.AlignmentMode.Center; float unit = map == MapSize.System ? .78f : map == MapSize.Core ? .92f : 1.1f;
             foreach (var w in worlds) sky.Add(new WorldIcon(w, unit * w switch { World.Mars => 38, World.Luna => 25, World.Earth => 44, World.Venus => 42, World.Mercury => 28, World.Jupiter => 60, _ => 34 }));
             var name = col.Add(Kit.Label(Lore.NameOf(map), 18, Ui.Text, Ui.Title)); name.HorizontalAlignment = HorizontalAlignment.Center; var info = col.Add(Kit.Label($"{count} provinces, up to {Lore.MaxHouses(map)} Houses", 15, Ui.Dim)); info.HorizontalAlignment = HorizontalAlignment.Center;
@@ -118,7 +118,7 @@ public partial class SetupPage : MenuPage
     /// <summary>Shows a new length without making the page again, because the player may still be holding the slider.</summary>
     void Length()
     {
-        length.Text = $"{m.Turns} turns, {m.Time}"; length.TooltipText = $"Match length\nCounted at {m.Minutes.ToString(System.Globalization.CultureInfo.InvariantCulture)} minutes for a turn on this map{(m.People > 1 ? $", for each of the {m.People} players" : "")}.\nA House that holds its claim to the throne ends the match sooner.";
+        length.Text = $"{m.Turns} turns, {m.Time}"; length.TooltipText = $"Match length\nCounted at {m.Minutes.ToString(System.Globalization.CultureInfo.InvariantCulture)} minutes for a turn on this map{(m.People > 1 ? $", for each of the {m.People} players" : "")}.\nA House that takes the Sovereign's seat ends the match sooner.";
         presets.Clear(); presets.Add(Kit.Choice(m.Lengths.Select(l => (l.Turns, l.Name, $"{l.Name}\n{l.Turns} turns.")), m.Turns, t => Set(() => m.Turns = t)));
         int friends = m.People - 1, computers = m.Rivals.Count - friends; string C(int n, string one, string many) => n == 0 ? "" : n == 1 ? "1 " + one : $"{n} {many}";
         summary.Text = m.Problem ?? $"{Lore.NameOf(m.Map)}, against {string.Join(" and ", new[] { C(friends, "friend", "friends"), C(computers, "computer House", "computer Houses") }.Where(s => s != ""))}, for {m.Turns} turns.";

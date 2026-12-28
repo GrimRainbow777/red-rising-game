@@ -84,6 +84,8 @@ public static class Hud
     }
     /// <summary>The name of a province inside a sentence: "the Citadel" and not "The Citadel".</summary>
     public static string Place(int region) => GameScreen.Place(region) is var n && n.StartsWith("The ") ? "the " + n[4..] : n;
+    /// <summary>The bonus for ruling a whole world, as one sentence.</summary>
+    public static string Whole(World w) => Lore.Of(w).BonusText is var t ? $"Hold all of it and {char.ToLower(t[0])}{t[1..]}" : "";
     /// <summary>One word for how a Color behaves, with its color.</summary>
     public static (string Word, Color Tone) State(Obedience o) => o switch { Obedience.Willing => ("Willing", Ui.Good), Obedience.Slowing => ("Slowing", Ui.Warn), Obedience.Striking => ("Striking", Ui.Bad), _ => ("Defiant", Ui.RebelRed.Lightened(.2f)) };
     public static readonly Color Rebel = Ui.RebelRed.Lightened(.25f);
@@ -104,10 +106,13 @@ public static class Hud
     }
 
     /// <summary>A copy of a House, with everything its income and its troops depend on, for asking "what if".</summary>
-    public static House Copy(House h) => new() { Seat = h.Seat, Id = h.Id, Standing = h.Standing, Quota = h.Quota, Moods = [.. h.Moods.Select(m => m.Copy())], Circle = h.Circle, Reforms = [.. h.Reforms], Worlds = h.Worlds };
+    public static House Copy(House h) => new() { Seat = h.Seat, Id = h.Id, Standing = h.Standing, Quota = h.Quota, Moods = [.. h.Moods.Select(m => m.Copy())], Circle = h.Circle, Reforms = [.. h.Reforms], Worlds = h.Worlds, Relations = [.. h.Relations] };
     /// <summary>The same House if one Color were at full strength.</summary>
     public static House Loyal(House h, Caste c) { var x = Copy(h); x.Mood(c).Loyalty = 100; return x; }
-    /// <summary>What the House and its land will be like when the income is counted, if every planned order with a certain result is carried out.</summary>
+    /// <summary>
+    /// What the House and its land will be like when the income is counted, if every planned order with a certain result is carried out.
+    /// The credits and influence of this House are only what answers bring in.
+    /// </summary>
     public static (House Me, List<(int Id, int Mines, int Markets, int Troops)> Land) Ahead(PlayerView v, IEnumerable<Order> orders)
     {
         var h = Copy(v.Me); var land = v.Mine.ToDictionary(r => r.Id, r => (r.Id, r.Mines, r.Markets, Troops: r.Troops ?? 0));
@@ -116,11 +121,22 @@ public static class Hud
             case OrderKind.Favor: { var m = h.Mood(o.Color); m.AddLoyalty(Balance.FavorGain(m)); m.Spoiled += .5; h.Mood(Balance.Resents(o.Color)).AddLoyalty(-Resentment); break; }
             case OrderKind.Intimidate: h.Mood(o.Color).AddFear(Threat); h.Mood(o.Color).AddLoyalty(-Hurt); break;
             case OrderKind.SetQuota: h.Quota = o.Quota; break;
+            case OrderKind.DeclareWar: h.Relations[o.House] = Relation.War; if (!v.Me.Cause[o.House]) { h.Standing = Math.Max(0, h.Standing - Odds.Shame(h.Id, 8)); h.Mood(Caste.Gold).AddLoyalty(-4); } break;
+            case OrderKind.Relief: h.Mood(Caste.Red).AddLoyalty(4); break;
+            case OrderKind.Crackdown: h.Mood(Caste.Red).AddFear(8); h.Mood(Caste.Red).AddLoyalty(v.Regions[o.Region].Rising < 20 ? -7 : -3); break;
+            case OrderKind.Answer when v.Me.Decisions.Find(d => d.Id == o.Decision) is { } d: Answered(h, d, o.Choice); break;
             case OrderKind.Reform: h.Reforms.Add(o.Key); foreach (var (c, l) in Lore.Reform(o.Key).Effects) h.Mood(c).AddLoyalty(l); break;
             case OrderKind.Recruit: { var r = land[o.Region]; land[o.Region] = r with { Troops = r.Troops + o.Amount }; break; }
             case OrderKind.Build: { var r = land[o.Region]; land[o.Region] = o.Works switch { Works.Mines => r with { Mines = r.Mines + 1 }, Works.Markets => r with { Markets = r.Markets + 1 }, _ => r }; break; }
         }
         return (h, [.. land.Values]);
+    }
+    static void Answered(House h, Decision d, int choice)
+    {
+        if (d.Key == "duel" && choice > 0) h.Standing = Math.Max(0, h.Standing - Odds.Refusal(h.Id));
+        foreach (var e in DecideDialog.Effects(Events.Of(d.Key).Options[choice], h))
+            if (e.Who is { } c) { if (e.Name.EndsWith("fear")) h.Mood(c).AddFear(e.By); else h.Mood(c).AddLoyalty(e.By); }
+            else if (e.Name == "Credits") h.Credits += e.By; else if (e.Name == "Influence") h.Influence += e.By; else if (e.Name == "Standing") h.Standing = Math.Clamp(h.Standing + e.By, 0, 100);
     }
     /// <summary>What a favor costs with the Color that resents it, and what a threat does. The engine uses the same numbers.</summary>
     public const double Resentment = 3, Threat = 24, Hurt = 6;
@@ -131,7 +147,7 @@ public static class Hud
         var m = h.Mood(c);
         if (m.Loyalty > 45) yield return (false, -.6 * v.Pace, "Old favors are forgotten"); else if (m.Loyalty < 25) yield return (false, .4 * v.Pace, "Old anger cools");
         if (c == Caste.Red) yield return (false, h.Quota switch { Quota.Merciful => 1.2, Quota.Brutal => -1.8, _ => -.4 } * v.Pace, $"{h.Quota} mine quota");
-        if (c is not (Caste.Gold or Caste.Copper) && v.Me.Relations.Contains(Relation.War)) yield return (false, -.45 * v.Pace, "War wears them down");
+        if (c is not (Caste.Gold or Caste.Copper) && h.Relations.Contains(Relation.War)) yield return (false, -.45 * v.Pace, "War wears them down");
         if (m.Fear > 0) yield return (true, -Math.Min(m.Fear, 1.5 * v.Pace * (h.Worlds.Contains(World.Saturn) ? .5 : 1)), "Fear fades");
     }
 }
