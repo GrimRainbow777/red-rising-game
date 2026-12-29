@@ -38,16 +38,16 @@ public partial class Dev : Node
     /// <summary>Happenings that end in the state on the screen, so that whoever owns a province now took it from somebody in this story.</summary>
     void Replay(string[] a)
     {
-        var v = G!.V; int me = v.Seat, foe = v.Rivals.First(r => r.Alive).Seat; int Of(int seat, bool moon = false) => v.Regions.FirstOrDefault(r => r.Owner == seat && Lore.Regions[r.Id].Satellite == moon)?.Id ?? v.Throne; string Name(int seat) => seat switch { Region.Minor => "a minor House", Region.Rebels => "the Rising", _ => G.HouseName(seat) };
+        var v = G!.V; int me = v.Seat, foe = v.Rivals.First(r => r.Alive).Seat; int Of(int seat, bool moon = false) => v.Regions.FirstOrDefault(r => r.Owner == seat && Lore.Regions[r.Id].Satellite == moon)?.Id ?? v.Throne; string Name(int seat, int region = 0) => seat switch { Region.Minor => Lore.Holder(region), Region.Rebels => "the Rising", _ => G.HouseName(seat) };
         Happening Make(HappeningKind k, int region)
         {
             int owner = v.Regions[region].Owner, other = owner == me ? foe : me, from = a.Length > 3 ? int.Parse(a[3]) : v.Links(region).OrderBy(l => Lore.Crosses(l, region)).First(); string at = Lore.Regions[region].Name; bool won = owner >= 0, held = owner == Region.Rebels;
             return k switch
             {
-                HappeningKind.Battle => new(v.Turn, k, region, from, won ? owner : me, won ? other : owner, won, $"Battle at {at}: {Name(won ? owner : me)} attacks from {Lore.Regions[from].Name} and {(won ? "takes it from" : "is thrown back by")} {Name(won ? other : owner)}."),
-                HappeningKind.IronRain => new(v.Turn, k, region, from, won ? owner : me, won ? other : owner, won, $"An Iron Rain from {Lore.Regions[from].Name} falls on {at}: {Name(won ? owner : me)} {(won ? "takes it from" : "is thrown back by")} {Name(won ? other : owner)}."),
+                HappeningKind.Battle => new(v.Turn, k, region, from, won ? owner : me, won ? other : owner, won, $"Battle at {at}: {Name(won ? owner : me)} attacks from {Lore.Regions[from].Name} and {(won ? "takes it from" : "is thrown back by")} {Name(won ? other : owner, region)}."),
+                HappeningKind.IronRain => new(v.Turn, k, region, from, won ? owner : me, won ? other : owner, won, $"An Iron Rain from {Lore.Regions[from].Name} falls on {at}: {Name(won ? owner : me)} {(won ? "takes it from" : "is thrown back by")} {Name(won ? other : owner, region)}."),
                 HappeningKind.Uprising => new(v.Turn, k, region, -1, Region.Rebels, held ? me : owner, held, held ? $"{at} rises. The garrison is overrun and the mines fly a rebel banner." : $"An uprising in {at} is put down."),
-                HappeningKind.Joined => new(v.Turn, k, region, -1, won ? owner : me, Region.Minor, true, $"The minor House of {at} kneels to {Name(won ? owner : me)}."),
+                HappeningKind.Joined => new(v.Turn, k, region, -1, won ? owner : me, Region.Minor, true, $"{Lore.Holder(region)}, the minor House that holds {at}, kneels to {Name(won ? owner : me)}."),
                 HappeningKind.Claimed => new(v.Turn, k, v.Throne, -1, foe, -1, true, $"{Name(foe)} claims the Sovereign's seat. It will be theirs in 4 turns unless someone stops it. Every truce with them is void."),
                 HappeningKind.Duel => new(v.Turn, k, -1, -1, me, foe, true, "Calista defeats Corvin in a duel, and it ends in a death."), HappeningKind.Betrayal => new(v.Turn, k, -1, -1, foe, me, true, "Septimus, an Imperator of " + Name(me) + ", has sold the fleet's codes to " + Name(foe) + "."),
                 HappeningKind.WarDeclared => new(v.Turn, k, -1, -1, foe, me, true, $"{Name(foe)} has declared war on {Name(me)}."), HappeningKind.Truce => new(v.Turn, k, -1, -1, me, foe, true, $"{Name(me)} and {Name(foe)} agree to a truce until turn {v.Turn + 5}."),

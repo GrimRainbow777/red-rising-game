@@ -138,8 +138,8 @@ public static partial class HelpDialog
         var v = g.V; string throne = Seat(v); Lead(c, "Give your orders in any order, take back what you regret, and end the turn. All Houses move at the same time.");
         var f = Facts(c); int usual = Balance.Commands(new House { Moods = [.. Enum.GetValues<Caste>().Select(_ => new Mood { Loyalty = 100 })] }, false, 0);
         Fact(f, "command", "Commands", $"What you can do in one turn. You have {usual}, 1 more for {throne} and 1 more for every {Balance.ProvincesPerCommand} provinces. Striking Coppers cost you 1.");
-        Fact(f, "credits", "Credits", $"Your provinces earn them, as long as the Silvers are willing. Three legions for each province serve for free, and the rest want pay. Everything costs {Balance.PerProvince * 100:0}% more credits for each province you hold.");
-        Fact(f, "helium", "Helium-3", $"Dug by Reds. It raises legions, pays for buildings, and burns in every attack and every flight. Luna pays {Balance.HeliumPrice:0.##} credits for each.");
+        Fact(f, "credits", "Credits", $"One credit stands for a million. Your provinces earn them, as long as the Silvers are willing. Three legions for each province serve for free, and the rest want pay. Everything costs {Balance.PerProvince * 100:0}% more credits for each province you hold.");
+        Fact(f, "helium", "Helium-3", $"Dug by Reds, and burned by everyone else. It raises legions, pays for buildings, and burns in every attack and every flight. Luna pays {Balance.HeliumPrice:0.##} credits for each.");
         Fact(f, "influence", "Influence", "What others owe you. Great cities, standing and willing Coppers bring it. It pays for informants, courting minor Houses, reforms, bribes and claims.");
         Fact(f, "standing", "Standing", $"How the Society sees you. Victories raise it. Defeats, scandals and unjust wars lower it. Left alone, it drifts toward {Balance.NaturalStanding(new House(), false):0}.");
         Fact(f, "check", "Orders without a command", "Changing the mine quota, selling helium-3, declaring war, offering a truce, and answering messages.");
@@ -174,7 +174,7 @@ public static partial class HelpDialog
         Fact(f, "reward", "Reward", $"+{Balance.RewardMood(new Person(), true):0} loyalty for {Money(v, a)}. The others notice, and the proud ones mind.");
         Fact(f, "appoint", "Offices", "Whoever holds the office they want grows more loyal. Whoever does not drifts away, and an Heir in waiting drifts fastest.");
         Fact(f, "bribe", "Bribes", $"For {Money(v, new Order(OrderKind.Suborn))} your Politico works on someone else's circle. If they are caught, you lose {Shame(v, Balance.BribeShame)} standing and hand that House a just cause for war.");
-        Fact(f, "duel", "Duels", $"Golds settle insults with the razor, a blade that is also a whip. A challenge costs {Money(v, new Order(OrderKind.Duel))}. The winner gains {Balance.DuelFame:0} standing and {Balance.DuelInfluence:0} influence. The loser drops {Shame(v, Balance.DuelShame)} standing, and 1 in {1 / Balance.DuelDeath:0} does not survive it. If you refuse a challenge, you lose {Odds.Refusal(v.Me.Id):0.#}.");
+        Fact(f, "duel", "Duels", $"A white glove is thrown, a White blesses the circle, and two champions step into the Bleeding Place with razors, which only Golds may touch. A challenge costs {Money(v, new Order(OrderKind.Duel))}. The winner gains {Balance.DuelFame:0} standing and {Balance.DuelInfluence:0} influence. The loser drops {Shame(v, Balance.DuelShame)} standing, and 1 in {1 / Balance.DuelDeath:0} does not survive it. If you refuse a challenge, you lose {Odds.Refusal(v.Me.Id):0.#}.");
         Fact(f, "reform", "Reforms", $"Lasting laws, bought with influence. Each one wins some Colors, offends others, changes how your House works, and makes the next one {Balance.NextReform:0} influence dearer.");
         Fact(f, "court", "Minor Houses", $"Court them with influence. At {Balance.CourtGoal:0} trust a province joins you with its garrison, and nobody has to die. Each visit also costs your rivals {Balance.CourtRivalry:0} trust there.");
     }
@@ -184,7 +184,7 @@ public static partial class HelpDialog
         var f = Facts(c);
         Fact(f, "war", "Declare it first", $"You can only attack a House you are at war with. With a just cause that is free. Without one it costs {Money(v, new Order(OrderKind.DeclareWar) { House = -1 })}, {Shame(v, Balance.WarShame)} standing and {Balance.WarGold:0} Gold loyalty.");
         Fact(f, "minor", "Minor Houses", $"They need no declaration. Taking one by force costs {Shame(v, Balance.MinorShame)} standing and {Balance.MinorGold:0} Gold loyalty, and its people start to listen to the Rising.");
-        Fact(f, "legion", "Strength", $"Legions, an Imperator with high Command, and willing Golds and Grays. Columns sent to one province from several sides fight as one army. Each legion that attacks burns {Balance.Fuel:0} helium-3.");
+        Fact(f, "legion", "Strength", $"Every legion you count stands for a hundred. A good Imperator and willing Golds and Grays make them better. Columns sent to one province from several sides fight as one army. Each legion that attacks burns {Balance.Fuel:0} helium-3.");
         Fact(f, "fort", "Defense", $"Each fort makes the defenders {Percent(Balance.FortBonus)} stronger, up to {Balance.MaxWorks} forts. A province that is taken loses one.");
         Fact(f, "attack", "After the battle", $"Winners bury people too. A failed attack costs {Shame(v, Balance.DefeatShame)} standing and {Balance.DefeatGray:0} Gray loyalty, and brings back about a third of the legions.");
         Fact(f, "imperator", "The last stand", $"A House with few provinces fights harder. Down to its last one, its troops are {Percent(Balance.LastStand(1) - 1)} stronger.");
@@ -217,8 +217,8 @@ public static partial class HelpDialog
         if (worlds.Count == 1)
         {
             // One world has room for all its provinces: what they are, who holds them, and where their roads lead.
-            Part(c, "Its provinces", "map"); var land = Facts(c); string Holder(int owner) => owner switch { Region.Minor => "a minor House", Region.Rebels => "the Rising", _ => owner == v.Seat ? "you" : g.HouseName(owner) };
-            foreach (var r in v.Regions) { var info = Lore.Regions[r.Id]; Fact(land, info.Satellite ? "ship" : "map", info.Name, $"{info.Kind}, held by {Holder(r.Owner)}. Next to {Listed(v.Links(r.Id).Select(Lore.InText))}.", g.Map.OwnerColor(r.Owner)); }
+            Part(c, "Its provinces", "map"); var land = Facts(c); string Holder(int region) => v.Regions[region].Owner is var owner && owner == v.Seat ? "you" : owner switch { Region.Minor => Lore.Holder(region), Region.Rebels => "the Rising", _ => g.HouseName(owner) };
+            foreach (var r in v.Regions) { var info = Lore.Regions[r.Id]; Fact(land, info.Satellite ? "ship" : "map", info.Name, $"{info.Kind}, held by {Holder(r.Id)}. Next to {Listed(v.Links(r.Id).Select(Lore.InText))}.", g.Map.OwnerColor(r.Owner)); }
             return;
         }
         Part(c, "Fleet lanes", "ship"); var f = Facts(c); var hop = v.Regions.SelectMany(r => v.Links(r.Id).Select(l => (r.Id, l))).First(x => Lore.Crosses(x.Id, x.l));

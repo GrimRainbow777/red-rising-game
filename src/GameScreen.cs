@@ -263,15 +263,17 @@ public partial class GameScreen : Control
     public static string Place(int r) => Lore.Regions[r].Name;
     public HouseId HouseOf(int seat) => seat == Seat ? V.Me.Id : V.Rival(seat)!.Id;
     public string HouseName(int seat) => "House " + Lore.Of(HouseOf(seat)).Name;
-    /// <summary>"Yours", "A minor House", "The Rising" or a House name.</summary>
-    public string OwnerName(int owner) => owner == Seat ? "Yours" : owner switch { Region.Minor => "A minor House", Region.Rebels => "The Rising", _ => HouseName(owner) };
+    /// <summary>"Yours", "House Falthe, a minor House", "The Rising" or a House name.</summary>
+    public string OwnerName(int region) => V.Regions[region].Owner is var owner && owner == Seat ? "Yours" : owner switch { Region.Minor => Minor(region), Region.Rebels => "The Rising", _ => HouseName(owner) };
+    /// <summary>Who holds a province that belongs to no great House, at the start of a line.</summary>
+    public static string Minor(int region) => region == Lore.Citadel ? "The Praetorian Guard" : Lore.Holder(region) + ", a minor House";
     public string PersonName(int id) => V.Me.Circle.Concat(V.Rivals.SelectMany(r => r.Circle)).FirstOrDefault(p => p.Id == id)?.Name ?? "someone";
     public string Describe(Order o) => o.Kind switch
     {
         OrderKind.Favor => $"Favor {o.Color}", OrderKind.Intimidate => $"Intimidate {o.Color}", OrderKind.SetQuota => $"{o.Quota} quota",
         OrderKind.Recruit => $"+{o.Amount} {Lore.Where(o.Region)}", OrderKind.March => $"{o.Amount}: {Place(o.From)} to {Lore.InText(o.Region)}",
         OrderKind.IronRain => $"{o.Amount} on {Lore.InText(o.Region)}", OrderKind.Build => $"{char.ToUpper(One(o.Works)[0])}{One(o.Works)[1..]} {Lore.Where(o.Region)}",
-        OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Parley => $"{NameOf(o)} {Lore.Where(o.Region)}", OrderKind.Court => $"Court {Lore.InText(o.Region)}",
+        OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Parley => $"{NameOf(o)} {Lore.Where(o.Region)}", OrderKind.Court => $"Court {Lore.Holder(o.Region)}",
         OrderKind.Appoint => $"{PersonName(o.Person)} as {o.Office}", OrderKind.Reward or OrderKind.Suborn => $"{NameOf(o)} {PersonName(o.Person)}",
         OrderKind.Duel => $"Challenge {HouseName(o.House)}", OrderKind.DeclareWar => $"War on {HouseName(o.House)}", OrderKind.OfferTruce => $"Truce with {HouseName(o.House)}", OrderKind.Sell => $"Sell {o.Amount} helium-3",
         OrderKind.Reform => Lore.Reform(o.Key).Name, OrderKind.PressClaim => "Claim the Sovereign's seat",

@@ -47,8 +47,8 @@ public partial class TitlePage : MenuPage
     /// <summary>For somebody who has never played, the tutorial stands above everything else.</summary>
     MenuCard First()
     {
-        var tile = new MenuCard(Learn, on: true).Min(452); var row = tile.Body.Add(Kit.Row(16)); row.Add(Oswin.Portrait(60)); var col = row.Add(Kit.Col(0)).Grow().Mid();
-        var top = col.Add(Kit.Row(8)); top.Add(Kit.Label("Tutorial", 22, Ui.Text, Ui.Semi)).Grow(); top.Add(Kit.Label("Start here", 15, Ui.Accent, Ui.Semi)).Mid(); col.Add(Kit.Label("A small match with a patient old steward beside you.", 15, Ui.Dim)); return tile;
+        var tile = new MenuCard(Learn, on: true).Min(452); var row = tile.Body.Add(Kit.Row(16)); row.Add(Steward.Portrait(60)); var col = row.Add(Kit.Col(0)).Grow().Mid();
+        var top = col.Add(Kit.Row(8)); top.Add(Kit.Label("Tutorial", 22, Ui.Text, Ui.Semi)).Grow(); top.Add(Kit.Label("Start here", 15, Ui.Accent, Ui.Semi)).Mid(); col.Add(Kit.Label("A small match with a patient old Copper beside you.", 15, Ui.Dim)); return tile;
     }
 
     /// <summary>The card that leads back into the last match.</summary>

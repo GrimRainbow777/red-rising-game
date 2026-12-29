@@ -77,7 +77,7 @@ public partial class SidePanel : GamePanel
         var kind = KindOf(region); Header(kind); Facts(kind); if (V.Over) return;
         (Tab Value, string Name, string Tip)[] all = kind == Kind.Mine
             ? [(Tab.Army, "Army", "Raise legions, move them or attack"), (Tab.Build, "Build", "Mines, markets and forts"), (Tab.People, "People", "Informants, relief and crackdowns")]
-            : [(Tab.Attack, "Attack", "March on it, or call down the Iron Rain"), kind switch { Kind.Minor => (Tab.Talk, "Win over", "Court this House until it joins you"), Kind.Rebels => (Tab.Talk, "Parley", "Offer the rebels terms"), _ => (Tab.Talk, "Diplomacy", "War, truces and duels") }];
+            : [(Tab.Attack, "Attack", "March on it, or call down the Iron Rain"), kind switch { Kind.Minor => (Tab.Talk, "Win over", $"Court {Lore.Holder(region)} until it joins you"), Kind.Rebels => (Tab.Talk, "Parley", "Offer the rebels terms"), _ => (Tab.Talk, "Diplomacy", "War, truces and duels") }];
         var tab = tabs.GetValueOrDefault(kind, kind == Kind.Peace ? Tab.Talk : all[0].Value); top.Add(Kit.Choice(all, tab, t => { tabs[kind] = t; if (kind == Kind.Mine) march = null; Rebuild(); }));
         switch (tab) { case Tab.Army: Army(); break; case Tab.Build: Build(); break; case Tab.People: People(); break; case Tab.Attack: Attack(kind); break; default: Talk(kind); break; }
     }
@@ -93,7 +93,7 @@ public partial class SidePanel : GamePanel
         int size = 24; while (size > 17 && Ui.Title.GetStringSize(info.Name, fontSize: size).X > 236) size--;
         names.Add(Kit.Label(info.Name, size, Ui.Text, Ui.Title)).Min(0, Ui.Title.GetHeight(24));
         string state = V.Rival(owner) is not { } r ? "" : kind == Kind.Foe ? r.Relation == Relation.War ? ", at war with you" : ", war is planned" : r.Relation == Relation.Truce ? $", truce until turn {r.TruceEnds}" : ", at peace with you";
-        names.Add(Kit.Label(Game.OwnerName(owner) + state, 15, color, Ui.Semi));
+        names.Add(Kit.Label(Game.OwnerName(region) + state, 15, color, Ui.Semi));
         var corner = head.Add(Kit.Col(-2)); corner.Add(Kit.IconButton("close", () => Game.Select(-1), "Close\nEsc", 32));
         if (region != Game.City) corner.Add(Kit.IconButton("city", () => Game.EnterCity(region), $"Visit\nFly down and see {Lore.InText(region)} from close by.\nKey: V", 32));
         top.Add(new ColorRect { Color = color }.Min(0, 2).Quiet());
@@ -120,7 +120,7 @@ public partial class SidePanel : GamePanel
         { var x = income.Add(Kit.Row(5)); x.Add(Kit.Icon(icon, 16)); x.Add(Kit.Label($"{n:+0.#;−0.#;0}", 17, n > .04 ? Ui.Text : Ui.Dim, Ui.CondSemi)); }
         top.Add(Rich(income, (mine ? "Income\nWhat this province adds each turn" : "Income\nWhat this province would add each turn") + ", with your bonuses and the mood of your Colors."));
 
-        if (kind == Kind.Minor) Bar("court", "Trust", r.Favor, Ui.Accent, $"{r.Favor:0}", Ui.Text, $"Trust\nHow far you have won this minor House over. At {Balance.CourtGoal:0} it joins you and brings its garrison. Each time a rival courts it, you lose {Balance.CourtRivalry:0}.");
+        if (kind == Kind.Minor) Bar("court", "Trust", r.Favor, Ui.Accent, $"{r.Favor:0}", Ui.Text, $"Trust\nHow far you have won {Lore.Holder(region)} over. At {Balance.CourtGoal:0} it joins you and brings its garrison. Each time a rival courts it, you lose {Balance.CourtRivalry:0}.");
         var (word, tone, tip) = kind == Kind.Rebels ? ("In control", Ui.RebelRed.Lightened(.2f), "The rebels rule here. They gather legions slowly, and spread to the provinces next to them.")
             : r.Rising is double x1 ? ($"{x1:0}%", Heat(x1), x1 >= Balance.UprisingFrom ? "It can rise up on any turn now." : x1 >= Balance.CrackdownFrom ? "Relief calms it. A crackdown breaks it." : "All is quiet.")
             : mine && V.RisingPublic ? ($"Below {Balance.NoticedFrom:0}%", Ui.Dim, "Nobody knows exactly. Informants would.") : ("Unknown", Ui.Dim, "Rebels gather in secret. Informants can find out.");

@@ -13,7 +13,7 @@ public partial class MapTip : PanelContainer
     {
         var info = Lore.Regions[region]; var v = map.View; this.Clear(); var col = this.Add(Kit.Col(8)); var c = map.OwnerColor(owner);
         var head = col.Add(Kit.Row(10)); head.Add(owner switch { Region.Minor => Kit.Badge("minor", c, 38), Region.Rebels => Kit.Badge("rising", c, 38), _ => Kit.Badge(owner == v!.Seat ? v.Me.Id : v.Rival(owner)!.Id, 38) });
-        var names = head.Add(Kit.Col(-3)).Mid(); names.Add(Kit.Label(info.Name, 19, Ui.Text, Ui.Title)); names.Add(Kit.Label(Holder(v, owner), 15, owner == Region.Minor ? Ui.Dim : c.Lerp(Colors.White, .35f), Ui.Medium));
+        var names = head.Add(Kit.Col(-3)).Mid(); names.Add(Kit.Label(info.Name, 19, Ui.Text, Ui.Title)); names.Add(Kit.Label(Holder(v, owner, region), 15, owner == Region.Minor ? Ui.Dim : c.Lerp(Colors.White, .35f), Ui.Medium));
         if (v != null && now != null)
         {
             var guard = col.Add(Kit.Row(6)); guard.Add(Kit.Icon("legion", 18)); guard.Add(Kit.Label(now.Troops is not { } n ? "Unknown garrison" : n == 1 ? "1 legion" : $"{n} legions", 15)); if (now.Forts > 0) { guard.Add(Kit.Gap(0)); guard.Add(Kit.Icon("fort", 17)); guard.Add(Kit.Label(now.Forts == 1 ? "1 fort" : $"{now.Forts} forts", 15)); }
@@ -32,7 +32,7 @@ public partial class MapTip : PanelContainer
         if (v != null && v.On(world).Count() is > 0 and var all) { int mine = v.On(world).Count(r => r.Owner == v.Seat); col.Add(Kit.Label(mine == all ? "You hold every province." : mine == 0 ? $"You hold none of its {all} provinces." : $"You hold {mine} of its {all} provinces.", 15, mine > 0 ? Ui.Accent.Lerp(Colors.White, .25f) : Ui.Text, Ui.Medium)); col.Add(Kit.Label(mine == all ? info.BonusText : Hud.Whole(world), 15)); }
         Place(room, keep.GetCenter(), keep.Size.X / 2 + 14);
     }
-    static string Holder(PlayerView? v, int owner) => owner switch { Region.Minor => "A minor House", Region.Rebels => "The Rising", _ => owner == v?.Seat ? "Yours" : "House " + Lore.Of(v!.Rival(owner)!.Id).Name };
+    static string Holder(PlayerView? v, int owner, int region) => owner switch { Region.Minor => GameScreen.Minor(region), Region.Rebels => "The Rising", _ => owner == v?.Seat ? "Yours" : "House " + Lore.Of(v!.Rival(owner)!.Id).Name };
 
     /// <summary>Stands beside the pointer, or level with a world at some distance, on the side where there is room.</summary>
     void Place(Rect2 room, Vector2 at, float off = 0, Rect2 mark = default)

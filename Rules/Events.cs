@@ -19,7 +19,7 @@ public static class Events
 
     public static readonly EventInfo[] All =
     [
-        new("duel", "A razor uncoils", "{house} has challenged your House to a duel with razors, in front of everyone who matters. The guests are already making room.", null,
+        new("duel", "A white glove", "A white glove lies on the marble in front of you. {house} has challenged your House, before everyone who matters. The guests are already making room for the Bleeding Place, and a White has been sent for to bless it.", null,
         [
             new("Send our champion", "The winner gains 9 standing and 8 influence. The loser drops 8 standing, and 1 time in 3 they die.", (e, h, d) => e.FightDuel(d.FromHouse, h.Seat)),
             new("Refuse", "You lose standing, and they gain a just cause for war.", (e, h, d) => e.RefuseDuel(d.FromHouse, h.Seat)),
@@ -34,7 +34,7 @@ public static class Events
             Opt("Dig them out", "-10 helium-3, Red loyalty +9", (e, h) => h.Mood(Color.Red).AddLoyalty(9), helium: 10),
             Opt("Seal the tunnel", "Red loyalty -6, the Rising +3 in your provinces", (e, h) => { h.Mood(Color.Red).AddLoyalty(-6); Rising(e, h, 3); }),
         ]),
-        new("song", "The forbidden song", "A young Red was heard singing the forbidden song in the common, and hundreds joined in. The law of the Society demands a rope.", null,
+        new("song", "The forbidden song", "A young Red was heard singing the forbidden song in the common, and the whole shift stood still. Nobody joined in, and nobody stopped it. The law of the Society demands a rope.", null,
         [
             Opt("Let the song be forgotten", "Red loyalty +7, Gold loyalty -5", (e, h) => { h.Mood(Color.Red).AddLoyalty(7); h.Mood(Color.Gold).AddLoyalty(-5); }),
             Opt("Follow the law", "Red fear +18, Red loyalty -5, the Rising +3 in your provinces, Gold loyalty +4", (e, h) => { h.Mood(Color.Red).AddFear(18); h.Mood(Color.Red).AddLoyalty(-5); Rising(e, h, 3); h.Mood(Color.Gold).AddLoyalty(4); }),
@@ -80,17 +80,17 @@ public static class Events
             Opt("Give generously", "-15 credits, their loyalty +20", (e, h) => h.Circle.MinBy(p => p.Loyalty)?.AddLoyalty(20), credits: 15),
             Opt("Remind them who they serve", "Their loyalty -6, Gold fear +10", (e, h) => { h.Circle.MinBy(p => p.Loyalty)?.AddLoyalty(-6); h.Mood(Color.Gold).AddFear(10); }),
         ]),
-        new("dockstrike", "The docks go quiet", "Silver merchants have stopped unloading until tariffs are cut. The Coppers who collect those tariffs are watching you.", null,
+        new("dockstrike", "The docks go quiet", "Nobody has lifted a crate since morning. The dockers want bread at the price of last year, and somebody has painted a scythe on the largest crane. The Silvers who own the cargo would like to know what you are waiting for.", null,
         [
-            Opt("Cut the tariffs", "Silver loyalty +10, Copper loyalty -6", (e, h) => { h.Mood(Color.Silver).AddLoyalty(10); h.Mood(Color.Copper).AddLoyalty(-6); }),
-            Opt("Unload the ships by force", "+15 credits, Silver fear +15, Silver loyalty -9", (e, h) => { h.Credits += 15; h.Mood(Color.Silver).AddFear(15); h.Mood(Color.Silver).AddLoyalty(-9); }),
+            Opt("Give them the price of last year", "Red loyalty +8, Silver loyalty -6", (e, h) => { h.Mood(Color.Red).AddLoyalty(8); h.Mood(Color.Silver).AddLoyalty(-6); }),
+            Opt("Have the Grays walk them back to work", "+15 credits, Red fear +15, Red loyalty -8", (e, h) => { h.Credits += 15; h.Mood(Color.Red).AddFear(15); h.Mood(Color.Red).AddLoyalty(-8); }),
         ]),
         new("deserter", "A name in exchange for a life", "A captured courier of the Sons of Ares offers to talk. In return, they want their family moved far away from here.", (s, h) => s.Regions.Any(r => r.Owner == h.Seat && r.Rising > 25),
         [
             Opt("Make the bargain", "-10 credits, see the Rising in all your provinces for 5 turns", (e, h) => { foreach (var r in e.S.Regions.Where(r => r.Owner == h.Seat)) h.Watched[r.Id] = Math.Max(h.Watched[r.Id], e.S.Turn + 5); }, credits: 10),
             Opt("No bargains with rebels", "Gold loyalty +4, Red loyalty -5", (e, h) => { h.Mood(Color.Gold).AddLoyalty(4); h.Mood(Color.Red).AddLoyalty(-5); }),
         ]),
-        new("laurel", "The same clan again", "One clan has won the Laurel every year that anyone can remember, and the food that comes with it. This year the others weighed their own helium-3 before they handed it in.", (s, h) => !h.Has("laurel") && Digs(s, h),
+        new("laurel", "The same clan again", "One clan has won the Laurel every quarter that anyone can remember, and the food that comes with it. This time the others weighed their own helium-3 before they handed it in.", (s, h) => !h.Has("laurel") && Digs(s, h),
         [
             Opt("Give it to the clan that earned it", "Red loyalty +8, Copper loyalty -5", (e, h) => { h.Mood(Color.Red).AddLoyalty(8); h.Mood(Color.Copper).AddLoyalty(-5); }),
             Opt("Announce the usual winner", "Red loyalty -6, Copper loyalty +4, the Rising +3 in your provinces", (e, h) => { h.Mood(Color.Red).AddLoyalty(-6); h.Mood(Color.Copper).AddLoyalty(4); Rising(e, h, 3); }),
@@ -100,24 +100,24 @@ public static class Events
             Opt("Smoke out the nest first", "-8 helium-3, Red loyalty +8", (e, h) => h.Mood(Color.Red).AddLoyalty(8), helium: 8),
             Opt("Keep the drills turning", "+8 helium-3, Red loyalty -7, Red fear +5", (e, h) => { h.Helium += 8; h.Mood(Color.Red).AddLoyalty(-7); h.Mood(Color.Red).AddFear(5); }),
         ]),
-        new("carver", "The carver downstairs", "Your Grays have found a Violet who carves more than statues. People go in with one sigil on their hands and come out with another. The Board of Quality Control wants a name by morning.", null,
+        new("carver", "The carver downstairs", "Your Grays have found a Violet who carves more than statues. People go in with one Sigil on their hands and come out with another. It fools a tired clerk and no scanner, for nobody can truly turn one Color into another. The Board of Quality Control wants a name by morning.", null,
         [
             Opt("Let the carver vanish", "-6 influence, Red loyalty +7, Gray loyalty +3", (e, h) => { h.Mood(Color.Red).AddLoyalty(7); h.Mood(Color.Gray).AddLoyalty(3); }, influence: 6),
             Opt("Give the Board its name", "Copper loyalty +6, Red loyalty -5, Red fear +6", (e, h) => { h.Mood(Color.Copper).AddLoyalty(6); h.Mood(Color.Red).AddLoyalty(-5); h.Mood(Color.Red).AddFear(6); }),
         ]),
-        new("institute", "Letters from the Institute", "The children of your bannermen have sat the entrance exam, and some of them did badly. Their parents are sure that a word from you would be read with interest.", null,
+        new("institute", "A child too many", "One of your bannermen has gone down on both knees, in private, which they never do. The youngest child of the family has been admitted to the Institute with a miserable score. Everyone knows why the weak ones are let in, and that they do not live through the first night. A word from you would keep the child at home.", null,
         [
-            Opt("Send a gift with the word", "-18 credits, Gold loyalty +9", (e, h) => h.Mood(Color.Gold).AddLoyalty(9), credits: 18),
-            Opt("Let the scores stand", "+4 standing, Gold loyalty -6", (e, h) => { h.Standing = Math.Min(100, h.Standing + 4); h.Mood(Color.Gold).AddLoyalty(-6); }),
+            Opt("Have the name taken off the list", "-18 credits, Gold loyalty +9", (e, h) => h.Mood(Color.Gold).AddLoyalty(9), credits: 18),
+            Opt("Tell them that nobody is excused", "+4 standing, Gold loyalty -6", (e, h) => { h.Standing = Math.Min(100, h.Standing + 4); h.Mood(Color.Gold).AddLoyalty(-6); }),
         ]),
-        new("obsidians", "Snow on their boots", "A ship from the pole has brought Obsidians who have never seen a city. They have been taught that Golds are gods, and they are waiting for one to speak. The slaver who brought them is waiting for his money.", null,
+        new("obsidians", "Snow on their boots", "A ship from the pole has brought Obsidians who have never seen a city. They have been taught that Golds are gods, and they are waiting for one to speak. The trader who brought them has a weeping sun on his hull, a permit from the Board of Quality Control, and a price.", null,
         [
             Opt("Take them as your guard", "-22 credits, Gold loyalty +7, Red fear +10", (e, h) => { h.Mood(Color.Gold).AddLoyalty(7); h.Mood(Color.Red).AddFear(10); }, credits: 22),
             Opt("Send the ship back", "Gray loyalty +6, Gold loyalty -4", (e, h) => { h.Mood(Color.Gray).AddLoyalty(6); h.Mood(Color.Gold).AddLoyalty(-4); }),
         ]),
-        new("bloodprice", "A debt of blood", "A young Gold of your House has killed a guest in a duel that was meant to end with a scratch. The guest's family will accept an apology if it is heavy enough to need two servants.", null,
+        new("bloodprice", "A debt of blood", "A young Gold of your House has killed a guest in a duel that was meant to end with a yield. The mother of the guest did not ask for money. She spat blood on your doorstep, which is how a feud is declared, and a feud outlives everybody who is in it.", null,
         [
-            Opt("Pay the blood price", "-20 credits, +6 standing", (e, h) => h.Standing = Math.Min(100, h.Standing + 6), credits: 20),
+            Opt("Kneel at the funeral, and pay for it", "-20 credits, +6 standing", (e, h) => h.Standing = Math.Min(100, h.Standing + 6), credits: 20),
             Opt("Say that the duel was fair", "Gold loyalty +6, -5 standing", (e, h) => { h.Mood(Color.Gold).AddLoyalty(6); e.Shame(h, 5); }),
         ]),
         new("shortweight", "Light cargo", "Every hauler that leaves your docks is a little lighter than its papers. The captains, the clerks and the Silvers who insure the cargo all seem to know why.", null,

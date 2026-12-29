@@ -77,7 +77,7 @@ public partial class SidePanel
         bool open = march == (from, to) || march == (to, from), attack = !V.IsMine(to); var r = V.Regions[other]; var line = list.Add(Kit.Row(4));
         string about = attack && !V.IsMine(other) ? r.Troops is int t ? $"{t} {(t == 1 ? "legion" : "legions")} and {r.Forts} {(r.Forts == 1 ? "fort" : "forts")}." : "Nobody knows its garrison." : $"{WindowParts.Count(Free(other), "legion is", "legions are")} free there.";
         string verb = attack ? other == to ? "Attack" : "Attack from" : other == to ? "Move to" : "Bring from", lane = Lore.Crosses(from, to) ? $"\nA fleet lane to {Lore.Of(WorldOf(other)).Name}. Each legion that flies burns 1 helium-3." : "";
-        var row = line.Add(new RowButton(() => { march = open ? null : (from, to); rain = false; Rebuild(); }, $"{verb} {Lore.InText(other)}\n{Game.OwnerName(r.Owner)}. {about}{lane}", open)).Grow().Row;
+        var row = line.Add(new RowButton(() => { march = open ? null : (from, to); rain = false; Rebuild(); }, $"{verb} {Lore.InText(other)}\n{Game.OwnerName(other)}. {about}{lane}", open)).Grow().Row;
         row.Add(OwnerBadge(r.Owner, 20)); row.Add(Kit.Label(Place(other), 15, Ui.Text, Ui.Medium)); if (Lore.Crosses(from, to)) row.Add(Kit.Icon("ship", 15)); row.Add(Kit.Spring());
         row.Add(Kit.Icon("legion", 14)); row.Add(Kit.Label(r.Troops == null ? "?" : $"{(V.IsMine(other) ? Free(other) : r.Troops)}", 16, Ui.Text, Ui.CondSemi)).Min(16);
         bool peace = KindOf(to) == Kind.Peace, truce = V.Rival(r.Owner)?.Relation == Relation.Truce; double? odds = attack && !peace ? AllIn(from, to) : null;
@@ -224,7 +224,7 @@ public partial class SidePanel
         if (kind == Kind.Minor)
         {
             double gain = Balance.CourtGain(V.Me, region); int times = (int)Math.Ceiling(Math.Max(1, Balance.CourtGoal - Here.Favor) / gain);
-            Act("court", "Court this House", times <= 1 ? "One more visit wins them over" : $"Trust +{gain:0}. It takes about {times} visits", new Order(OrderKind.Court) { Region = region }, $"At {Balance.CourtGoal:0} trust this House joins you and brings its garrison. Your visit also costs every rival {Balance.CourtRivalry:0} trust here.\nHigher standing wins trust faster. Well guarded Houses take longer.");
+            Act("court", $"Court {Lore.Holder(region)}", times <= 1 ? "One more visit wins them over" : $"Trust +{gain:0}. It takes about {times} visits", new Order(OrderKind.Court) { Region = region }, $"At {Balance.CourtGoal:0} trust they join you and bring their garrison. Your visit also costs every rival {Balance.CourtRivalry:0} trust here.\nHigher standing wins trust faster. Well guarded Houses take longer.");
         }
         else if (kind == Kind.Rebels)
         {
@@ -251,7 +251,7 @@ public partial class SidePanel
         body.Add(Kit.Heading("Neighbors", "map")); var flow = body.Add(Kit.Flow(6));
         foreach (int l in V.Links(region))
         {
-            bool lane = Lore.Crosses(region, l); var chip = flow.Add(new RowButton(() => Game.Select(l, true), $"{Place(l)}\n{Game.OwnerName(V.Regions[l].Owner)}. {(lane ? $"A fleet lane to {Lore.Of(WorldOf(l)).Name}." : "A road on the same world.")}", height: 28)).Row;
+            bool lane = Lore.Crosses(region, l); var chip = flow.Add(new RowButton(() => Game.Select(l, true), $"{Place(l)}\n{Game.OwnerName(l)}. {(lane ? $"A fleet lane to {Lore.Of(WorldOf(l)).Name}." : "A road on the same world.")}", height: 28)).Row;
             chip.Add(OwnerBadge(V.Regions[l].Owner, 16)); chip.Add(Kit.Label(Place(l), 14, Ui.Text, Ui.Medium)); if (lane) chip.Add(Kit.Icon("ship", 14)); else chip.Add(new Chevron());
         }
     }
