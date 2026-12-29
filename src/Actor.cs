@@ -20,7 +20,7 @@ public readonly record struct Posture(Vector3 LegL, Vector3 LegR, Vector4 ArmL, 
         // The left hand held out with the palm up.
         Offers = Kneels with { ArmL = V(1.05f, .08f, .62f, -.10f), Spine = V(.04f, 0, .10f, .12f) },
         // The bloody hand on the own face.
-        Marks = Kneels with { ArmL = V(1.35f, .02f, 2.05f, .52f), Spine = V(.02f, 0, 0, .02f) },
+        Marks = Kneels with { ArmL = V(1.05f, .02f, 2.28f, .72f), Spine = V(.02f, 0, 0, .02f) },
         // Both hands raise something before the breast, and then to the height of the eyes of someone who kneels.
         Bears = Stands with { ArmL = V(.55f, .04f, 1.15f, .38f), ArmR = V(.55f, .04f, 1.15f, .38f), Spine = V(.02f, 0, 0, .18f) },
         Crowns = Stands with { ArmL = V(1.02f, .02f, .42f, .30f), ArmR = V(1.02f, .02f, .42f, .30f), Spine = V(.16f, 0, 0, .30f) },
