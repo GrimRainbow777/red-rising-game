@@ -17,7 +17,7 @@ namespace RedRising;
 /// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
 /// blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
 /// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | leave (rises from the city) | under X Y (the ground below a point)
-/// follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
+/// jank SECONDS (the longest frames of that time) | follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
 /// </summary>
 public partial class Dev : Node
 {
@@ -134,7 +134,7 @@ public partial class Dev : Node
                 }
             } break;
             case "load": Main.Start(LocalMatch.Load(a[1])); break;
-            case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, city {G.City}, map drawn {G.Map.Visible}, selected {G.Selected}, {G.Map.State4Test}, orders: {string.Join(" | ", G.Orders)}"); break;
+            case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, city {G.City}, map drawn {G.Map.Visible}, selected {G.Selected}, {G.Map.State4Test}, orders: {string.Join(" | ", G.Orders)}"); if (G.City >= 0) GD.Print("in the city: ", G.GetChildren().OfType<CityStage>().First().State4Test); break;
             case "close": G!.CloseModal(); break;
             case "calm": G!.Map.Skip(); await Frames(2); G.CloseModal(); await Frames(1); break;
             case "still":
@@ -197,6 +197,7 @@ public partial class Dev : Node
                 }
                 sheet!.SavePng(a[1]); break;
             }
+            case "jank": { var all = new List<double>(); var w = System.Diagnostics.Stopwatch.StartNew(); double was = 0; while (w.Elapsed.TotalSeconds < float.Parse(a[1])) { await Frames(1); all.Add(w.Elapsed.TotalMilliseconds - was); was = w.Elapsed.TotalMilliseconds; } GD.Print($"jank: {all.Count} frames, median {all.Order().ElementAt(all.Count / 2):0} ms, longest {string.Join(' ', all.OrderDescending().Take(8).Select(x => $"{x:0}"))} ms"); break; }
             case "quit": GetTree().Quit(); break;
             default: GD.PushError("unknown command " + a[0]); break;
         }

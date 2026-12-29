@@ -12,6 +12,10 @@ public partial class CitySky : Node3D
     public float Hour; public float Night { get; private set; }
     static readonly StringName NightName = "night", Gloom = "gloom", High = "sky_high", Horizon = "sky_low", Land = "land", SunAt = "sun_at", SunTint = "sun_tint", Power = "sun_power", LampTint = "lamp_tint", Clock = "clock", FillName = "fill", Dusk = "dusk", StarAmount = "star_amount";
 
+    static string Art(string body, bool low) => low && ResourceLoader.Exists(MapArt.SmallPath(body)) ? MapArt.SmallPath(body) : MapArt.Path($"{body}_albedo.webp");
+    /// <summary>Reads the large pictures of a sky. May run on any thread, and spares the picture on the screen a pause. Whoever keeps the result keeps them in memory.</summary>
+    public static Resource[] Read(CityLook l, bool low) => MapArt.Soft ? [] : [.. l.Bodies.Take(2).Select(b => Art(b.Art, low)).Concat(l.Bodies.Any(b => b.Art == "saturn") ? [MapArt.Path("saturn_rings.png")] : []).Append(MapArt.Path("stars.webp")).Select(p => GD.Load(p))];
+
     public CitySky(CityLook l, int region, bool low)
     {
         look = l; this.low = low; Hour = l.Hour; airless = l.Sight > 30000; air = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shaders/town_sky.gdshader") };
@@ -21,7 +25,7 @@ public partial class CitySky : Node3D
         for (int i = 0; i < Math.Min(2, l.Bodies.Length); i++)
         {
             var b = l.Bodies[i]; string n = i == 0 ? "a" : "b"; var d = Toward(b.Az, b.El); bool ringed = b.Art == "saturn"; air.SetShaderParameter("at_" + n, new Vector4(d.X, d.Y, d.Z, MapGeo.Rad(b.Size) / 2)); air.SetShaderParameter("of_" + n, new Vector4(b.Veil, b.Tilt, ringed ? 1 : 0, b.Art is "jupiter" or "saturn" ? 1 : 0));
-            string path = MapArt.Path($"{b.Art}_albedo.webp"); if (low && ResourceLoader.Exists(MapArt.SmallPath(b.Art))) path = MapArt.SmallPath(b.Art); air.SetShaderParameter("body_" + n, MapArt.Now<Texture2D>(path)!); if (ringed) air.SetShaderParameter("ring", GD.Load<Texture2D>(MapArt.Path("saturn_rings.png")));
+            air.SetShaderParameter("body_" + n, MapArt.Now<Texture2D>(Art(b.Art, low))!); if (ringed) air.SetShaderParameter("ring", GD.Load<Texture2D>(MapArt.Path("saturn_rings.png")));
         }
         env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = Colors.Black, AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = Colors.White, AmbientLightEnergy = 1, ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled, TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapExposure = 1.15f, TonemapWhite = 6, FogEnabled = false,
             GlowEnabled = true, GlowIntensity = .55f, GlowStrength = 1, GlowBloom = .02f, GlowHdrThreshold = 1.15f, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Softlight };

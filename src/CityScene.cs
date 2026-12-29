@@ -8,7 +8,7 @@ namespace RedRising;
 public partial class CityScene : Node3D
 {
     public CityPlan Plan = null!; public CitySky Sky = null!; public CityField Field = null!; public CityLife Life = null!; public bool Low;
-    ArrayMesh[] ground = []; ArrayMesh built = null!; Image plan = null!, depths = null!; ArrayMesh? roof;
+    ArrayMesh[] ground = []; ArrayMesh built = null!; Image plan = null!, depths = null!; ArrayMesh? roof; Resource[] read = [];
 
     /// <summary>What the city has to show of the match when it opens.</summary>
     public CityState.Facts Facts = null!;
@@ -20,7 +20,7 @@ public partial class CityScene : Node3D
     public void Prepare(int region, bool low)
     {
         var w = System.Diagnostics.Stopwatch.StartNew(); void Note(string what) { Times4Test += $"{what} {w.ElapsedMilliseconds}, "; w.Restart(); }
-        Low = low; CityParts.Load(); Note("kit"); Plan = new CityPlan(region); Life = this.Add(new CityLife { Low = low }); new CityPeople(Plan, Life).Fill(); Note("plan");
+        Low = low; CityParts.Load(); read = CitySky.Read(CityLook.Of(region), low); Note("kit"); Plan = new CityPlan(region); Life = this.Add(new CityLife { Low = low }); new CityPeople(Plan, Life).Fill(); Note("plan");
         var paint = Task.Run(() => Image.CreateFromData(CityPlan.Pixels, CityPlan.Pixels, false, Image.Format.Rgba8, Plan.Paint()));
         ground = Plan.Ground ? Land() : []; if (Plan.Look.Under) roof = Cover(); built = Built(); depths = Depths(); plan = paint.Result; Note("meshes");
     }
@@ -137,5 +137,7 @@ public partial class CityScene : Node3D
     {
         var l = Plan.Look; foreach (var (k, v) in new (string, Variant)[] { ("plan", plan), ("span", Plan.Half), ("soil", l.Soil), ("rock", l.Rock), ("green", l.Green), ("paving", l.Paving), ("street", l.Street), ("lush", l.Lush), ("water", Plan.Water), ("snow", Plan.Region == 37 ? 2f : l.Site == Site.Ice ? 1f : 0f), ("dwellings", l.Site is Site.Cavern or Site.Canyon or Site.Layers ? 1f : 0f), ("strata", l.Site is Site.Canyon or Site.Cliff ? 1f : .2f) }) m.SetShaderParameter(k, v);
     }
-    public void Show(Camera3D cam, float dt, float clock) { Sky.Show(clock); foreach (var d in decks) foreach (var k in new[] { "night", "sky_high", "sky_low", "sun_at", "sun_tint", "sun_power", "fill", "lamp_tint", "land", "owner" }) d.SetShaderParameter(k, CityParts.Look("ground").GetShaderParameter(k)); bool moved = Field.Look(cam); State.Look(cam, moved); Life.Look(cam, moved, Sky.Night, cam.GlobalPosition.Y - Math.Max(Plan.Y(new(cam.GlobalPosition.X, cam.GlobalPosition.Z)), Plan.Water)); }
+    /// <summary>Hours that pass in a second: a whole day takes seven minutes.</summary>
+    const float DaySpeed = 24f / 420;
+    public void Show(Camera3D cam, float dt, float clock) { Sky.Hour = (Sky.Hour + dt * DaySpeed) % 24; Sky.Show(clock); foreach (var d in decks) foreach (var k in new[] { "night", "sky_high", "sky_low", "sun_at", "sun_tint", "sun_power", "fill", "lamp_tint", "land", "owner" }) d.SetShaderParameter(k, CityParts.Look("ground").GetShaderParameter(k)); bool moved = Field.Look(cam); State.Look(cam, moved); Life.Look(cam, moved, Sky.Night, cam.GlobalPosition.Y - Math.Max(Plan.Y(new(cam.GlobalPosition.X, cam.GlobalPosition.Z)), Plan.Water)); }
 }

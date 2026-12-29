@@ -14,6 +14,7 @@ void fragment() {
 		float n = texture(noise, q * 0.42).r * 0.62 + texture(noise, q * 1.3 + 0.3).g * 0.26 + texture(noise, q * 3.1).r * 0.12, t = smoothstep(1.02 - cover * 1.25, 1.35 - cover * 1.25, n + r * 0.22 * (1.0 - cover)) * w;
 		vec3 k = mix(dark, light, smoothstep(0.25, 0.85, texture(noise, q * 0.42 + vec2(0.02, 0.03)).r)); c = mix(c, k, t); a = a + t * (1.0 - a);
 	}
-	float all = smoothstep(0.62, 0.95, cover); vec3 far = mix(dark, light, 0.35 + 0.5 * texture(noise, p * 0.3 + rush * 0.1).r); c = mix(mix(far, c, a), c, a); a = max(a, all);
+	// At full cover it has the same color as the end of the dive, see dive.gdshader.
+	float all = smoothstep(0.62, 0.95, cover); vec3 far = mix(light, dark, 0.12 + 0.5 * smoothstep(0.45, 0.9, texture(noise, p * 0.3 + rush * 0.1).r) * smoothstep(0.0, 0.3, 1.0 - cover)); c = mix(mix(mix(far, c, a), c, a), far, smoothstep(0.85, 1.0, cover)); a = max(a, all);
 	COLOR = vec4(c, a);
 }
