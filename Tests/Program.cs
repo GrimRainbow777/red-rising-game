@@ -415,7 +415,7 @@ Check("Informants can find the hidden base, and no view tells where it is", () =
         h.Credits = 100; double grows = Growth(e), fame = h.Standing; bool storm = seed % 2 == 0; e.Resolve([[new Order(OrderKind.Answer) { Decision = d.Id, Choice = storm ? 0 : 2 }], []]);
         if (storm ? e.S.Base >= 0 || e.View(1).BaseStands || h.Standing < fame + 5 || !e.S.Happenings.Any(x => x.Kind == HappeningKind.Base && x.Region == at) || Growth(e) > grows - .1 : e.S.Base < 0 || e.S.Base == at || e.S.Happenings.Any(x => x.Kind == HappeningKind.Base)) throw new Exception($"seed {seed}, storm {storm}");
     }
-    return found is > 4 and < 30;
+    return found is > 0 and < 15;
     static double Growth(Engine e) => Balance.RisingGrowth(null, 3, 0, 4, .1, false, false, 0, e.S.Base >= 0).Sum(x => x.By);
 });
 

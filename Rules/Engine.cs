@@ -394,7 +394,8 @@ public sealed partial class Engine
         // A fleet that was beaten or driven off this turn has nothing left to drop legions from.
         bool Lost(House h, Order o) => o.Kind == OrderKind.IronRain && (h.RainReady > S.Turn || h.Orbit != Lore.Regions[o.Region].World);
         foreach (var (h, o) in orders.Where(x => Lost(x.H, x.O))) Refund(h, o, $"The Iron Rain on {Place(o.Region)} is called off, because your fleet was beaten first.");
-        var moves = orders.Where(x => x.O.Kind is OrderKind.March or OrderKind.IronRain && !Lost(x.H, x.O)).ToList();
+        // The clans of the ice can leave a House before its armies move. Then these legions are gone too.
+        var moves = orders.Where(x => x.O.Kind is OrderKind.March or OrderKind.IronRain && S.Regions[x.O.From].Owner == x.H.Seat && !Lost(x.H, x.O)).ToList();
         foreach (var (h, o) in moves)
         {
             S.Regions[o.From].Troops -= o.Amount;
@@ -705,7 +706,7 @@ public sealed partial class Engine
         foreach (var h in Alive)
         {
             // Whoever has informants near the base may find it. The answer is given the turn after.
-            if (S.Base >= 0 && h.Watched[S.Base] >= S.Turn && rng.Chance(Balance.CityFind(S.Rumor))) { h.Decisions.Add(new Decision { Id = S.NextId++, Key = S.Rumor >= Balance.Town ? "refuge" : "base", Region = S.Base }); continue; }
+            if (S.Base >= 0 && h.Watched[S.Base] >= S.Turn && rng.Chance(Balance.CityFind(S.Rumor) * pace)) { h.Decisions.Add(new Decision { Id = S.NextId++, Key = S.Rumor >= Balance.Town ? "refuge" : "base", Region = S.Base }); continue; }
             if (h.Decisions.Count > 0 || !rng.Chance(.36 * Math.Max(1, pace))) continue;
             var pool = Events.All.Where(e => !Events.Special(e.Key) && !h.SeenEvents.Contains(e.Key) && (e.When == null || e.When(S, h))).ToList();
             if (pool.Count == 0) { h.SeenEvents.Clear(); continue; }

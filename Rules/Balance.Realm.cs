@@ -6,16 +6,16 @@ public static partial class Balance
     // ---------------------------------------------------------------- the hidden city under Mars
 
     /// <summary>People in the hidden city from which it counts as a village, a town, a city, and one of the great cities of Mars.</summary>
-    static readonly int[] cityFrom = [15, 32, 55, 80];
+    static readonly int[] cityFrom = [12, 26, 45, 68];
     /// <summary>How large the hidden city is, as rumors tell it: 0 is a base, 1 a village, 2 a town, 3 a city and 4 a great city.</summary>
     public static int CityLevel(double refugees) => cityFrom.Count(from => refugees >= from);
     /// <summary>From this level on it is more than a base. Finding it is another decision, and it can come up into the light at the end.</summary>
     public const int Town = 2, Great = 3;
     /// <summary>What it adds to the Rising in every province, and the chance each turn that informants who report from its province find it. Both grow with its size.</summary>
     public static double CityGrowth(int level) => BaseGrowth + .2 * level;
-    public static double CityFind(int level) => BaseFind + .03 * level;
+    public static double CityFind(int level) => BaseFind + .04 * level;
     /// <summary>People who go underground each turn on their own, for each mining province on Mars with a brutal quota, for each province on Mars with cruel means, for each House on Mars whose screens are black, and for each province of a House that fears it more than it loves it.</summary>
-    public const double CityDrift = .35, CityQuota = .22, CityCruelty = 1.6, CityBlack = .8;
+    public const double CityDrift = .55, CityQuota = .25, CityCruelty = 1.6, CityBlack = .8;
     /// <summary>People driven there by a crackdown on Mars, by one that hits the innocent, by an uprising that is put down, and by a cruel trick that comes to light. Relief on Mars brings some of them home.</summary>
     public const double CityCrackdown = 1.5, CityInnocent = 3, CityUprising = 2, CityScandal = 7, CityRelief = 1.2;
     /// <summary>The share of the match after which a city comes up into the light.</summary>
@@ -80,14 +80,14 @@ public static partial class Balance
     /// <summary>Red loyalty from which the Obsidians follow whoever told them. Below that they ask what became of the other low Colors there, and join the Rising.</summary>
     public const double TruthTrust = 50;
     /// <summary>Chance that they believe a stranger. A cunning Politico finds the right voice for it.</summary>
-    public static double TruthChance(House h) => Math.Clamp(.3 + .05 * Cunning(h.Circle), .35, .8);
+    public static double TruthChance(House h) => Math.Clamp(.15 + .05 * Cunning(h.Circle), .25, .7);
 
     // ---------------------------------------------------------------- the manners of House Raa
 
     /// <summary>House Raa has no use for pomp: Triumphs and galas bring it no standing and no influence.</summary>
     public static bool Plain(HouseId h) => h == HouseId.Raa;
     /// <summary>What remains of the pay of the legions in a House that wastes nothing.</summary>
-    public static double Thrift(HouseId h) => h == HouseId.Raa ? .85 : 1;
+    public static double Thrift(HouseId h) => h == HouseId.Raa ? .9 : 1;
 }
 
 public static partial class Checker

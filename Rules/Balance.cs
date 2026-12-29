@@ -294,7 +294,7 @@ public static partial class Balance
     /// <summary>Turns that a strike lasts unless relief or a crackdown ends it. Most helium-3 and credits that a raid carries off. Loyalty that Golds and Silvers lose when a province is taken in a massacre.</summary>
     public const int StrikeTurns = 3; public const double RaidHelium = 10, RaidCredits = 15, MassacreHurt = 2;
     /// <summary>What the hidden base adds to the Rising in every province. Informants who report from its province find it with this chance each turn.</summary>
-    public const double BaseGrowth = .5, BaseFind = .12;
+    public const double BaseGrowth = .5, BaseFind = .035;
     /// <summary>Storming the base costs this many credits. It brings standing and takes away this much of the Rising in every province. An agreement with it does that only for the House that makes it.</summary>
     public const double StormPrice = 25, StormFame = 7, StormRelief = 8, StormHurt = 6, PactRelief = 25, PactLoyalty = 8, PactGold = 8;
     public static double CrackdownPower(House h) => h.Has("quality") ? 45 : 30;

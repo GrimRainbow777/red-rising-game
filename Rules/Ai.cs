@@ -240,7 +240,7 @@ sealed partial class Planner
             else if (c == Color.Red && m.Loyalty < 58) Idea(55, new Order(OrderKind.Favor) { Color = c });
         }
         // Somebody has to look for the hidden base. Mines that nobody watches yet are the best places.
-        if (v.BaseStands && !gentle && progress > .1) foreach (var r in v.Regions) if (Lore.Regions[r.Id] is { World: World.Mars, Helium: > 1 } && me.Watched[r.Id] < v.Turn) Idea((7 + 2.5 * v.Links(r.Id).Count(l => Lore.Regions[l].Helium > 1 && me.Watched[l] < v.Turn)) * (1 + progress), new Order(OrderKind.Informants) { Region = r.Id });
+        if (v.BaseStands && !gentle && progress > .1) foreach (var r in v.Regions) if (Lore.Regions[r.Id] is { World: World.Mars, Helium: > 1 } && me.Watched[r.Id] < v.Turn) Idea((3 + 2 * v.Rumor + 2.5 * v.Links(r.Id).Count(l => Lore.Regions[l].Helium > 1 && me.Watched[l] < v.Turn)) * (1 + progress), new Order(OrderKind.Informants) { Region = r.Id });
         foreach (var p in me.Circle.Where(p => p.GuestOf < 0))
         {
             if (p.Loyalty < (gentle ? 32 : 42)) Idea(78 - p.Loyalty, new Order(OrderKind.Reward) { Person = p.Id });

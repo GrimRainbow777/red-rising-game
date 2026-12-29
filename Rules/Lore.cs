@@ -191,7 +191,7 @@ public static class Lore
         new(HouseId.Julii, "Julii", "The sun of trade", "Your provinces give 15% more credits.", "Few trust you. Everything bought with influence costs 20% more."),
         new(HouseId.Lune, "Lune", "The crescent of Luna", "You start with 8 more standing and earn 3 extra influence each turn.", "Whenever you lose standing, you lose 25% more."),
         new(HouseId.Telemanus, "Telemanus", "The fox at the door", "Your inner circle starts 12 more loyal, and their loyalty does not wear away. Legions cost 1 fewer credit.", "Too honest to scheme. Your bribes are caught twice as often."),
-        new(HouseId.Raa, "Raa", "The dragon of the Rim", "Your provinces defend 15% better, and nothing is wasted: your legions cost 15% less pay.", "Luna has never trusted the Rim. You start with 8 less standing, and pomp earns you nothing."),
+        new(HouseId.Raa, "Raa", "The dragon of the Rim", "Your provinces defend 15% better, and nothing is wasted: your legions cost 10% less pay.", "Luna has never trusted the Rim. You start with 8 less standing, and pomp earns you nothing."),
     ];
     public static HouseInfo Of(HouseId id) => Houses[(int)id];
 
