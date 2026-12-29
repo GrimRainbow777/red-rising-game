@@ -12,7 +12,7 @@ namespace RedRising;
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft [full] (first line only: unpacks the pictures of the map, many times faster without a graphics card. Without "full" the largest ones lose half their size) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
 /// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N (the computer plays N turns for every person, handovers included)
 /// time COMMAND.. (how long a command and the frame after it take) | cost (what part of the work each part of the picture is) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
-/// faces N (a sheet of portraits: 0 Houses, 1 Colors, 2 large ones)
+/// faces N (a sheet of portraits: 0 Houses, 1 Colors, 2 large ones) | screens ID [MOOD] [ANGER] [rebels] [war] (all slides of the news screens of a city)
 /// city ID (opens the city view) | city view AZ DOWN AWAY [RIGHT AHEAD] (degrees from the first view, meters, parts of its radius) | city hour H | city stop N (another place of the same city) | city off | city shaders (reads them again) | city tell NAME VALUE (to all materials) | city state forts=3 mines=2 markets=1 troops=5 mood=2 anger=.8 rebels=1 sites=3 recruits=2 war=1 (0 battle, 1 Iron Rain, 2 uprising)
 /// repeat N COMMAND.. | tour (opens every window once)
 /// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
@@ -141,6 +141,12 @@ public partial class Dev : Node
             case "faces":
             {
                 var back = Main.Add(new ColorRect { Color = new Godot.Color("0b1220"), ZIndex = 100 }).Fill(); back.Add(Portrait.Sheet4Test(a.Length > 1 ? int.Parse(a[1]) : 0)).Position = new(8, 8); break;
+            }
+            case "screens":
+            {
+                // Every slide of the news screens of a province, side by side: screens ID [mood] [anger] [rebels|war]
+                var facts = CityState.Facts.Of(G!.V, G.Orders, int.Parse(a[1])) with { Mood = (Obedience)(a.Length > 2 ? int.Parse(a[2]) : 0), Anger = a.Length > 3 ? float.Parse(a[3]) : 0 }; if (a.Contains("war")) facts = facts with { War = HappeningKind.Battle }; if (a.Contains("rebels")) facts = facts with { Rebels = true };
+                var back = Main.Add(new ColorRect { Color = Colors.Black, ZIndex = 100 }).Fill(); var grid = back.Add(new GridContainer { Columns = 3 }); for (int i = 0; i < 9; i++) { var s = back.Add(new CityScreens()); s.Show(new CityPlan(int.Parse(a[1])), facts); s.Slide4Test(i); grid.Add(Kit.Picture(s.GetTexture(), 520, Colors.White)).CustomMinimumSize = new(520, 260); } break;
             }
             case "still":
             {

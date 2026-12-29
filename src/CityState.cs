@@ -15,13 +15,16 @@ public partial class CityState : Node3D
     /// <summary>What the player may know about this province, in the words of the scene.</summary>
     public sealed record Facts(int Owner, Color Tint, Texture2D? Emblem, int Forts, int Mines, int Markets, int? Troops, Obedience Mood, float Anger, bool Rebels, IReadOnlyList<Works> Sites, int Recruits, HappeningKind? War)
     {
+        /// <summary>For the banners and the news screens: the House that rules here, the color of its emblem, and what the city talks about.</summary>
+        public HouseId? House { get; init; } public Color Charge { get; init; } = Colors.White; public IReadOnlyList<string> News { get; init; } = [];
         public static Facts Of(PlayerView v, IReadOnlyList<Order> orders, int region)
         {
             var r = v.Regions[region]; HouseId? house = r.Owner == v.Seat ? v.Me.Id : v.Rival(r.Owner)?.Id; bool rebels = r.Owner == Region.Rebels; var here = orders.Where(o => o.Region == region).ToList();
             // The Reds dig, build and haul, so they decide how busy a city is. How the people of a rival feel is not known.
             var mood = r.Owner == v.Seat ? v.Me.Mood(Caste.Red).Obedience : Obedience.Willing;
             return new(r.Owner, house is { } h ? Ui.Of(h) : rebels ? Ui.RebelRed : Ui.Neutral, house is { } s ? Ui.Mark(s) : rebels ? Ui.Mark("rising") : Ui.Icon("minor"), r.Forts, r.Mines, r.Markets, r.Troops, mood, rebels ? 1 : MapGeo.Smooth(18, 85, (float)(r.Rising ?? 0)), rebels,
-                [.. here.Where(o => o.Kind == OrderKind.Build).Select(o => o.Works)], here.Where(o => o.Kind == OrderKind.Recruit).Sum(o => o.Amount), v.Happenings.LastOrDefault(x => x.Region == region && x.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising)?.Kind);
+                [.. here.Where(o => o.Kind == OrderKind.Build).Select(o => o.Works)], here.Where(o => o.Kind == OrderKind.Recruit).Sum(o => o.Amount), v.Happenings.LastOrDefault(x => x.Region == region && x.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising)?.Kind)
+                { House = house, Charge = house is { } c ? Ui.Charge(c) : Colors.White, News = CityScreens.Headlines(v, region) };
         }
         public string Key => $"{Owner} {Forts} {Mines} {Markets} {Troops} {Mood} {Anger:0.0} {string.Join(',', Sites)} {Recruits} {War}";
     }
@@ -30,11 +33,11 @@ public partial class CityState : Node3D
     /// <summary>Brings the scene up to date. Nothing happens when nothing changed. Says whether it did.</summary>
     public bool Show(Facts f)
     {
-        if (f.Key == shown) return false; shown = f.Key; Now = f; rng = new Random(plan.Region * 131 + 9); things.Clear(); mesh = new(); Roofs.Clear(); city.Life.Clear(); people = new CityPeople(plan, city.Life);
-        CityParts.Tell("owner", f.Tint); CityParts.Tell("anger", f.Anger); if (f.Emblem != null) CityParts.Look("flag").SetShaderParameter("emblem", f.Emblem);
+        city.Screens.Show(plan, f); if (f.Key == shown) return false; shown = f.Key; Now = f; rng = new Random(plan.Region * 131 + 9); things.Clear(); mesh = new(); Roofs.Clear(); city.Life.Clear(); people = new CityPeople(plan, city.Life);
+        CityParts.Tell("owner", f.Tint); CityParts.Tell("anger", f.Anger);
         (city.Life.Crowds, city.Life.Traffic) = f.Rebels ? (.55f, .22f) : f.Mood switch { Obedience.Willing => (1, 1), Obedience.Slowing => (.68f, .6f), Obedience.Striking => (.4f, .14f), _ => (.3f, .08f) }; if (f.War != null) { city.Life.Crowds *= .6f; city.Life.Traffic *= .5f; }
         foreach (var b in plan.Blocks) { if (plan.Kind.Work(this, b, f)) continue; if (b.Zone == Zone.Mine) Mine(plan.YardOf(b)); else if (b.Zone == Zone.Market) Market(plan.YardOf(b)); }
-        Forts(f.Forts, f.Sites.Contains(Works.Forts)); foreach (var y in plan.Drills) Parade(y); Unrest(); War(); plan.Kind.State(this, f, city.Life);
+        Forts(f.Forts, f.Sites.Contains(Works.Forts)); foreach (var y in plan.Drills) Parade(y); Unrest(); War(); CitySigns.Hang(this, plan, f); plan.Kind.State(this, f, city.Life);
         field?.QueueFree(); field = this.Add(new CityField { Low = city.Low, Shadows = city.Low ? 380 : 900 }); field.Fill(things); works?.QueueFree(); works = mesh.Triangles == 0 ? null : this.Add(new MeshInstance3D { Mesh = mesh.Done(), MaterialOverride = null }); city.Life.Raise(plan.Look); return true;
     }
     public void Look(Camera3D cam, bool moved) => field?.Look(cam, moved);

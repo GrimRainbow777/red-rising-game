@@ -154,7 +154,7 @@ public sealed partial class CityPlan
             if (s.Width < 19) continue; float walk = 0; for (int i = 0; i + 1 < s.Line.Length; i++)
             {
                 var a = s.Line[i]; var d = s.Line[i + 1] - a; float len = d.Length(); d /= Math.Max(len, .01f); var n = Side(d) * (s.Width / 2 - 1.4f);
-                for (float t = 12 - walk % 12; t < len; t += 12) for (int e = -1; e <= 1; e += 2) { var p = a + d * t + n * e; if (Blocked(p)) continue; int k = (int)((walk + t) / 12); if (k % 3 == 0) Put("lamp", p, Face(-n * e), 1); else if (s.Width > 30 && k % 6 == 4) Put("flag_pole", p, Face(Side(d)), .8f); else if (Look.Lush > .12f && Rand() < Look.Lush + .3f) Tree(p, .8f, true); }
+                for (float t = 12 - walk % 12; t < len; t += 12) for (int e = -1; e <= 1; e += 2) { var p = a + d * t + n * e; if (Blocked(p)) continue; int k = (int)((walk + t) / 12); if (k % 3 == 0) Put("lamp", p, Face(-n * e), 1); else if (s.Width > 30 && k % 6 == 4) Put(e < 0 ? "flag_pole" : "order_flag_pole", p, Face(Side(d)), .8f); else if (Look.Lush > .12f && Rand() < Look.Lush + .3f) Tree(p, .8f, true); }
                 walk += len;
             }
         }

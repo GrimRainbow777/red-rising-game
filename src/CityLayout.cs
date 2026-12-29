@@ -42,6 +42,8 @@ public sealed partial class CityPlan
 
     /// <summary>Places for news screens.</summary>
     public readonly List<Board> Boards = [];
+    /// <summary>Whether this is the common town, which has no layout of its own.</summary>
+    public bool Plain => Kind.GetType() == typeof(Layout);
 
     /// <summary>
     /// The plan behind a city. This one is the common town of avenues, blocks and a palace. A layout of its own overrides what is different, in a file CityPlan.NAME.cs.
