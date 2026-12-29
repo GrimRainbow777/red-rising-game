@@ -102,7 +102,7 @@ def rock(m, radii, seed, craters, cutters, paint, dark, inside, node='body', fac
 
 def phobos():
     """An oblong dark rock under a crust of city, needles on every side like pins in a cushion, and two great docks around it that cross at right angles."""
-    m = Model(2); radii = Vector((1.12, .93, .87)); black, plate, pier = Style('4d545f', .16), Style('5b636f', .30), Style('39404a', .08); sign, line, glass = Style('dfe6ee', lamp=.95), Style('4f9fe0', lamp=1.0), Style('8fa6b8', .62)
+    m = Model(2); radii = Vector((1.12, .93, .87)); black, plate, pier = Style('565e6a', .16), Style('747e8c', .30), Style('39404a', .08); sign, line, glass = Style('dfe6ee', lamp=.95), Style('4f9fe0', lamp=1.0), Style('8fa6b8', .62)
     face = turn(math.pi / 2, 'Y'); mouths = [turn(-.62) @ turn(-.55, 'Y') @ face, turn(2.3) @ turn(.6, 'Y') @ face]
     rock(m, radii, 4, [(.22, .34, 5), (.10, .20, 16)], [(M @ move(0, 0, .48), .20, .17, .9, 'hole') for M in mouths] + [(turn(a, 'X') @ turn(b, 'Y'), .84, 1.4, .035, 'trench') for a, b in ((.5, .3), (-.9, .5))], '8b8178', '4a4541', Style('3b424d', .6), faces=15000)
     for M in mouths:
@@ -130,8 +130,8 @@ def phobos():
     # The docks: black hoops with white signs, red lamps, and ships along both of their edges.
     for R, tip, start in ((1.52, Matrix(), .30), (1.74, turn(math.pi / 2, 'X'), .52)):
         with m.at(tip):
-            m.lathe([(R - .075, -.10), (R - .03, -.15), (R + .045, -.15), (R + .08, -.09), (R + .08, .09), (R + .045, .15), (R - .03, .15), (R - .075, .10)], [plate, black, plate, black, plate, black, plate, LIT], 96, smooth=False, closed=True)
-            m.ring(R - .078, .008, .03, WORK, 96); m.ring(R + .080, .006, .007, line, 96, z=.084); m.ring(R + .080, .006, .007, line, 96, z=-.084); m.ring(R + .01, .05, .03, STEEL, 96, z=.165); m.ring(R + .01, .05, .03, STEEL, 96, z=-.165)
+            m.lathe([(R - .075, -.10), (R - .03, -.18), (R + .045, -.18), (R + .08, -.12), (R + .08, .12), (R + .045, .18), (R - .03, .18), (R - .075, .10)], [plate, black, plate, black, plate, black, plate, LIT], 96, smooth=False, closed=True)
+            m.ring(R - .078, .008, .03, WORK, 96); m.ring(R + .080, .006, .007, line, 96, z=.112); m.ring(R + .080, .006, .007, line, 96, z=-.112); m.ring(R + .01, .05, .03, STEEL, 96, z=.192); m.ring(R + .01, .05, .03, STEEL, 96, z=-.192)
             for i in range(4):
                 with m.at(turn(start + i * TAU / 4)): m.truss((.86, 0, 0), (R - .07, 0, 0), .07, 6, STEEL); m.beam((.84, 0, 0), (R - .06, 0, 0), .030, LIT)
             for i in range(32):
@@ -144,9 +144,9 @@ def phobos():
                             with m.at(move(.084, y, 0)): m.box((.006, w, .085), sign)
                     if i % 4 == 3: m.bevel = .004; m.box((.23, .15, .26), plate, taper=(.8, .8)); m.bevel = 0; m.lathe([(.05, .13), (.035, .22), (.05, .23), (.004, .34)], [glass, GOLD, STEEL], 8); beacon(m, (0, 0, .35), .016)
                     for s in (1, -1):
-                        beacon(m, (.08, .10, s * .145), .012, RED, (i % 8) / 8 + .06); m.beam((.02, 0, s * .15), (.02, 0, s * .27), .022, pier)
+                        beacon(m, (.08, .10, s * .145), .012, RED, (i % 8) / 8 + .06); m.beam((.02, 0, s * .18), (.02, 0, s * .30), .022, pier)
                         if (i * 5 + (s > 0) + (R > 1.6) * 3) % 4: 
-                            with m.at(move(.02 + .055 * s, 0, s * .245) @ turn(math.pi / 2 * s)): craft(m, .24 if i % 3 else .17, [PALE, STEEL, BONE, IVORY][(i + (s > 0)) % 4], 1 if i % 3 != 1 else 0)
+                            with m.at(move(.02 + .055 * s, 0, s * .27) @ turn(math.pi / 2 * s)): craft(m, .24 if i % 3 else .17, [PALE, STEEL, BONE, IVORY][(i + (s > 0)) % 4], 1 if i % 3 != 1 else 0)
     # Fat little freighters come up from Mars.
     for i in range(14):
         a, b = m.rng.uniform(0, TAU), m.rng.uniform(-.6, .6); r = m.rng.uniform(1.95, 2.12)
