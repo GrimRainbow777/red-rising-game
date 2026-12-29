@@ -84,7 +84,7 @@ public sealed class PlayerView
         Quota = h.Quota, Moods = h.Moods.Select(m => m.Copy()).ToArray(), Circle = h.Circle.Select(p => p.Copy()).ToList(), Reforms = [.. h.Reforms],
         Decisions = [.. h.Decisions], News = [.. h.News], Relations = [.. h.Relations], TruceEnds = [.. h.TruceEnds], Cause = [.. h.Cause],
         Watched = [.. h.Watched], Worlds = [.. h.Worlds], RainReady = h.RainReady, DuelReady = h.DuelReady, ClaimTurns = h.ClaimTurns, Claiming = h.Claiming, SeenEvents = [],
-        Idle = h.Idle, Orbit = h.Orbit, DocksShut = h.DocksShut, LongMatch = h.LongMatch,
+        Idle = h.Idle, Orbit = h.Orbit, DocksShut = h.DocksShut, LongMatch = h.LongMatch, PaysToll = h.PaysToll, TollFrom = h.TollFrom, SellsAlone = h.SellsAlone, Triumphs = [.. h.Triumphs],
         Prizes = h.Prizes, TriumphAt = h.TriumphAt, TriumphUntil = h.TriumphUntil, Screens = h.Screens, ScreensUntil = h.ScreensUntil, Broken = [.. h.Broken],
     };
 }

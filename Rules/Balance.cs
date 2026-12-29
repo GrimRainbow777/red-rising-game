@@ -72,6 +72,7 @@ public static partial class Balance
             OrderKind.OfferTruce => new(0, 0, 0, R(5 * inf)),
             OrderKind.Reform => new(1, 0, 0, R(((Lore.Reforms.FirstOrDefault(r => r.Key == o.Key)?.Cost ?? 0) + NextReform * me.Reforms.Count) * inf)),
             OrderKind.PressClaim => new(1, 0, 0, R(30 * inf)),
+            OrderKind.Triumph or OrderKind.Docks or OrderKind.Screens => CrownPrice(me, o, Credits, inf),
             OrderKind.Answer => me.Decisions.Find(d => d.Id == o.Decision) is { } dec && Events.Of(dec.Key).Options is var options && o.Choice >= 0 && o.Choice < options.Length ? options[o.Choice].Price : default,
             _ => new(0),
         };
@@ -152,6 +153,7 @@ public static partial class Balance
             if (h.Claiming) g.Add((1.2, "your claim"));
         }
         else g = [.. g.Select(x => (x.By * .32, x.Why))]; // minor Houses live closer to their people
+        if (h?.Screens == Black) g.Add((-BlackCalm, "black screens"));
         if (secret) g.Add((h == null ? BaseGrowth * .32 : BaseGrowth, "a hidden base on Mars"));
         if (open) g.Add((.5, "a Rising in the open")); if (claim) g.Add((.3, "a claim to the throne")); if (rebels > 0) g.Add((.9 * rebels, "rebels next door"));
         return g;
@@ -219,15 +221,15 @@ public static partial class Balance
     {
         double cr = 14, he = 3, inf = 4 + (h.Id == HouseId.Lune ? 3 : 0) + (h.Has("census") ? 2 : 0) + h.Circle.Count(p => p.Trait == Trait.Beloved) + (h.Worlds.Contains(World.Luna) ? 5 : 0);
         if (h.Worlds.Contains(World.Earth)) cr += 12;
-        double troops = 0, rim = 0; int count = 0; bool io = false;
+        double troops = 0, rim = 0; int count = 0, trade = 0; bool io = false;
         foreach (var r in regions)
         {
             var info = Lore.Regions[r.Id]; count++; troops += r.Troops;
             if (h.Strikes(r.Id)) continue;
             cr += (info.Credits + MarketYield * r.Markets + MineCredits(r.Id) * r.Mines) * (h.DocksShut && info.World == World.Mars ? DocksShare : 1); he += info.Helium + MineHelium(r.Id) * r.Mines; inf += info.Influence;
-            if (Rim(r.Id)) rim++; if (r.Id == Lore.Io) io = true;
+            if (Rim(r.Id)) rim++; if (r.Id == Lore.Io) io = true; if (info.World == World.Mars) trade++;
         }
-        if (io) cr += IoHarvest * rim;
+        if (io) cr += IoHarvest * rim; cr += Tolls(h, trade);
         cr *= h.Mood(Color.Silver).Output * (h.Id == HouseId.Julii ? 1.15 : 1) * (h.Has("charter") ? 1.15 : 1);
         he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.25 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
             * QuotaYield(h.Quota);
@@ -244,11 +246,11 @@ public static partial class Balance
     public static double Welcome(Difficulty d, MapSize m) => d switch { Difficulty.Gentle => m >= MapSize.Core ? .45 : .3, Difficulty.Fair when m != MapSize.Mars => m == MapSize.Luna ? .3 : .35, _ => 0 };
     /// <summary>Standing drifts toward this value. People look up to whoever sits on the throne, or rules a whole world.</summary>
     public static double NaturalStanding(House h, bool throne) => 40 + (throne ? 12 : 0) + 4 * h.Worlds.Count;
-    public static double StandingDrift(House h, bool throne, double pace) => (NaturalStanding(h, throne) - h.Standing) * .05 * pace;
+    public static double StandingDrift(House h, bool throne, double pace) => ((NaturalStanding(h, throne) - h.Standing) * .05 + (h.Screens == Buy ? BoughtFame : 0)) * pace;
     public static Income IncomeOf(PlayerView v) => IncomeOf(v.Me, v.Mine.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), v.Pace);
 
     /// <summary>Credits for one unit of helium-3, sold or bought. All of it goes through Phobos, so both are worse while the docks there are closed.</summary>
-    public static double SellPrice(House h) => h.DocksShut ? .5 : 1;
+    public static double SellPrice(House h) => h.DocksShut ? .5 : h.SellsAlone ? ClosedPrice : 1;
     public static double BuyPrice(House h) => h.DocksShut ? 3 : 2;
     /// <summary>Favor at which a minor House joins, and what every rival loses there when someone else comes courting.</summary>
     public const double CourtGoal = 100, CourtRivalry = 12;
@@ -375,7 +377,7 @@ public static partial class Balance
 }
 
 /// <summary>Decides whether an order is legal, using only what the player can see. The host runs the same check again.</summary>
-public static class Checker
+public static partial class Checker
 {
     public const int MaxSale = 999;
     public static (int Command, double Credits, double Helium, double Influence) Left(PlayerView v, IEnumerable<Order> queued)
@@ -437,6 +439,7 @@ public static class Checker
             OrderKind.PressClaim => me.Claiming ? "Your claim already stands." : ClaimProblem(v),
             OrderKind.Answer => me.Decisions.Find(d => d.Id == o.Decision) is not { } dec ? "That moment has passed." : queued.Any(q => q.Kind == OrderKind.Answer && q.Decision == o.Decision) ? "Already answered."
                 : o.Choice < 0 || o.Choice >= Events.Of(dec.Key).Options.Length ? "Unknown answer." : null,
+            OrderKind.Triumph or OrderKind.Docks or OrderKind.Screens => Crown(v, queued, o),
             _ => "Unknown order.",
         };
         if (why != null) return why;

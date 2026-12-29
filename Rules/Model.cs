@@ -188,6 +188,10 @@ public sealed class House
     public World Orbit { get; set; }
     /// <summary>The docks of Phobos are closed to this House, because rebels or an enemy hold them.</summary>
     public bool DocksShut { get; set; }
+    /// <summary>What the rule for those docks means for this House: it pays a toll, it takes one from this many provinces, or it is the only one who can still sell helium-3.</summary>
+    public bool PaysToll { get; set; }
+    public int TollFrom { get; set; }
+    public bool SellsAlone { get; set; }
     /// <summary>In a match that is long for its map, an Iron Rain needs more legions and the blessing of the Whites.</summary>
     public bool LongMatch { get; set; }
     /// <summary>Ships of the enemy that now fly for this House. Each makes the fleet stronger.</summary>
@@ -195,6 +199,8 @@ public sealed class House
     /// <summary>The capital where this House may still hold a Triumph, and the last turn for it. -1 when there is none.</summary>
     public int TriumphAt { get; set; } = -1;
     public int TriumphUntil { get; set; }
+    /// <summary>Capitals where this House has held one already.</summary>
+    public List<int> Triumphs { get; set; } = [];
     /// <summary>Last turn on which the screens of this House are bought, bent or black, and which of these it is.</summary>
     public string Screens { get; set; } = "";
     public int ScreensUntil { get; set; }
@@ -259,6 +265,8 @@ public sealed class GameState
     public double Refugees { get; set; }
     /// <summary>What the holder of Phobos does with its docks.</summary>
     public DockRule DockRule { get; set; }
+    /// <summary>The seat that made this rule. It ends when somebody else takes Phobos.</summary>
+    public int DockMaster { get; set; } = -1;
     /// <summary>The Obsidians of the Southern Ice know that Golds are no gods.</summary>
     public bool TruthTold { get; set; }
     /// <summary>The seat that carries the Dawn Scepter, or -1 while the Senate keeps it.</summary>
