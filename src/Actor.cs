@@ -73,6 +73,8 @@ public partial class Actor : Node3D
         for (int i = 0; i < 6; i++) { float a = i * MathF.Tau / 6, b = (i + 1) * MathF.Tau / 6; Vector3 P(float g, float y) => new(MathF.Cos(g) * .016f, y, MathF.Sin(g) * .016f); foreach (var (p, g) in new[] { (P(a, -.13f), a), (P(b, -.13f), b), (P(b, .02f), b), (P(a, -.13f), a), (P(b, .02f), b), (P(a, .02f), a) }) { t.SetNormal(new(MathF.Cos(g), 0, MathF.Sin(g))); t.AddVertex(p); } }
         return t.Commit();
     }
+    /// <summary>False puts the razor away, or leaves it to whoever draws it as a whip.</summary>
+    public bool Armed { set => hand.Visible = value; }
     /// <summary>How brightly the razor shines, for the moment of a blow.</summary>
     public void Shine(Color tint, float power) { steel.Emission = tint; steel.EmissionEnergyMultiplier = power; }
     public void Take(Posture p)
