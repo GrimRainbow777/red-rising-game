@@ -16,6 +16,12 @@ public partial class MapStage
     void Sail(ReadOnlySpan<Vector2> along, int legions, bool rain) => sailing.Add((along.ToArray(), legions, rain));
 
     /// <summary>The place of a canvas point at a depth, and the length of a number of canvas pixels there.</summary>
+    /// <summary>How the ships of a House are painted. House Lune leads the Sovereign's fleet, all in white, for as long as it holds the seat.</summary>
+    Paint OwnerPaint(int owner) => owner switch
+    {
+        Region.Minor => Paint.Minor, Region.Rebels => Paint.Rising,
+        _ => View is not { } v || (owner == v.Seat ? v.Me.Id : v.Rival(owner)?.Id) is not { } h ? Paint.Minor : h == HouseId.Lune && OwnerOf(v.Throne) == owner ? Paint.Sovereign : Ships.Of(h),
+    };
     float Units(float px, float depth) => px * depth / lens.Focal;
     /// <summary>How deep a place on the ground lies for the camera, in radii of the world.</summary>
     float Deep(Vector3 ground) => -Seen(ground).Z / ballSize;
@@ -41,22 +47,24 @@ public partial class MapStage
 
     // ------------------------------------------------------------ warships over their provinces
 
-    /// <summary>The ships that stand for a number of legions, the largest first. Where nobody knows the number, one ship keeps watch.</summary>
-    static ReadOnlySpan<ShipKind> Squadron(int? legions) => legions switch
+    /// <summary>The ships that stand for a number of legions, the largest first: a patrol is a corvette, a great army comes with dreadnoughts. Where nobody knows the number, one ship keeps watch.</summary>
+    static ReadOnlySpan<ShipKind> Squadron(int? legions, bool flagship = false) => flagship ? [ShipKind.Moonbreaker, ShipKind.Destroyer, ShipKind.Destroyer, ShipKind.Corvette, ShipKind.Corvette, ShipKind.Corvette] : legions switch
     {
-        null => [ShipKind.Torchship], 0 => [], < 4 => [ShipKind.Torchship], < 8 => [ShipKind.Destroyer, ShipKind.Torchship], < 13 => [ShipKind.Dreadnought, ShipKind.Torchship, ShipKind.Torchship],
-        < 20 => [ShipKind.Dreadnought, ShipKind.Destroyer, ShipKind.Torchship, ShipKind.Torchship], _ => [ShipKind.Dreadnought, ShipKind.Destroyer, ShipKind.Destroyer, ShipKind.Torchship, ShipKind.Torchship],
+        null => [ShipKind.Corvette], 0 => [], < 3 => [ShipKind.Corvette], < 5 => [ShipKind.Torchship, ShipKind.Corvette], < 8 => [ShipKind.Destroyer, ShipKind.Corvette, ShipKind.Corvette], < 13 => [ShipKind.Destroyer, ShipKind.Destroyer, ShipKind.Torchship, ShipKind.Corvette],
+        < 20 => [ShipKind.Dreadnought, ShipKind.Destroyer, ShipKind.Corvette, ShipKind.Corvette], _ => [ShipKind.Dreadnought, ShipKind.Destroyer, ShipKind.Destroyer, ShipKind.Torchship, ShipKind.Corvette, ShipKind.Corvette],
     };
+    /// <summary>The one province where a moonBreaker lies: the largest army of the match, once it is a truly great one.</summary>
+    int Flagship() { int best = -1, most = 27; foreach (var r in View!.Regions) if (r.Owner >= 0 && r.Troops is { } n && n > most) (best, most) = (r.Id, n); return best; }
     /// <summary>Length on the screen in pixels, less different than in truth, so that the small ones can still be seen.</summary>
-    static float Pixels(ShipKind k) => k switch { ShipKind.Dreadnought => 84, ShipKind.Destroyer => 58, ShipKind.Torchship => 50, ShipKind.Hauler => 24, ShipKind.Shuttle => 11, _ => 9 };
-    static readonly Vector2[] echelon = [new(0, 0), new(-38, -15), new(37, -19), new(-6, -33), new(56, 2)];
+    static float Pixels(ShipKind k) => k switch { ShipKind.Moonbreaker => 124, ShipKind.Dreadnought => 90, ShipKind.Destroyer => 56, ShipKind.Torchship => 38, ShipKind.Corvette => 27, ShipKind.Hauler => 24, ShipKind.Yacht => 17, ShipKind.Shuttle or ShipKind.Racer => 11, _ => 9 };
+    static readonly Vector2[] echelon = [new(0, 0), new(-42, -19), new(42, -21), new(-8, -36), new(62, -2), new(-66, -4)];
 
     void Standing(float seen)
     {
-        float k = MathF.Exp((float)zoom.X * .85f);
+        float k = MathF.Exp((float)zoom.X * .85f); int great = Flagship();
         foreach (var m in marks)
         {
-            var v = View!.Regions[m.Region]; int owner = OwnerOf(m.Region); if (owner < 0 || m.Vis < .05f) continue; var ships = Squadron(was.ContainsKey(m.Region) ? null : v.Troops); var tint = OwnerColor(owner); float s = m.Vis * seen;
+            var v = View!.Regions[m.Region]; int owner = OwnerOf(m.Region); if (owner < 0 || m.Vis < .05f) continue; var ships = Squadron(was.ContainsKey(m.Region) ? null : v.Troops, m.Region == great); var paint = OwnerPaint(owner); float s = m.Vis * seen;
             if (m.Fixed)
             {
                 // Around a moon or station they patrol on a slanted orbit, and pass behind it.
@@ -64,7 +72,7 @@ public partial class MapStage
                 for (int i = 0; i < ships.Length; i++)
                 {
                     float a = (float)(clock * (.045 + .008 * (m.Region % 3))) + m.Region * 1.3f - i * .34f - (i > 2 ? 1.6f : 0); var (sin, cos) = MathF.SinCos(a); var flat = new Vector3(cos, sin * .30f, sin * .95f); var go = new Vector3(-sin, cos * .30f, cos * .95f); var turned = new Basis(Vector3.Back, slant); flat = turned * flat; go = turned * go;
-                    float px = Pixels(ships[i]) * .66f * Math.Clamp(moon.Unit * moon.Extent / 110, .9f, 1.5f); fleet!.Ship(ships[i], lens.At(moon.At, depth) + flat * Units(moon.Unit * R, depth), go, Vector3.Up, Units(px * s, depth), tint, .45f);
+                    float px = Pixels(ships[i]) * .66f * Math.Clamp(moon.Unit * moon.Extent / 110, .9f, 1.5f); fleet!.Ship(ships[i], lens.At(moon.At, depth) + flat * Units(moon.Unit * R, depth), go, Vector3.Up, Units(px * s, depth), paint, .45f, seed: Dice(m.Region, i));
                 }
                 continue;
             }
@@ -75,7 +83,7 @@ public partial class MapStage
                 float sway = (float)(clock * .35) + m.Region * 2.1f + i * 1.7f; var at = m.At + new Vector2(-3, -roof) * Size01(m) + (echelon[i] + new Vector2(MathF.Sin(sway) * 1.6f, MathF.Cos(sway * .8f) * 1.1f)) * k; var ahead = new Vector3(.93f, .20f, .30f); if (m.Region % 2 == 1) ahead.X = -ahead.X;
                 // Their shade on the ground lifts them off the busy land below.
                 float px = Pixels(ships[i]) * k; var shade = at + new Vector2(4, 11) * k; var half = new Vector2(ahead.X, -ahead.Y) * px * .36f; fleet!.Light(Fleet.Glow.Beam, lens.At(shade - half, deep + .06f), lens.At(shade + half, deep + .06f), Units(px * .17f, deep), new Color(0, 0, 0, .62f * s));
-                fleet.Ship(ships[i], lens.At(at, deep - i * .02f), ahead, new Vector3(0, .45f, .90f), Units(px * s, deep), tint, .45f);
+                fleet.Ship(ships[i], lens.At(at, deep - i * .02f), ahead, new Vector3(0, .45f, .90f), Units(px * s, deep), paint, .45f, seed: Dice(m.Region, i));
             }
         }
     }
@@ -83,7 +91,7 @@ public partial class MapStage
 
     // ------------------------------------------------------------ traffic
 
-    static readonly Color Civil = new("b9c2d0"), Trade = new("d6a55a");
+    const Paint Civil = Paint.Civil, Trade = Paint.Trade;
 
     void Traffic(float seen)
     {
@@ -95,7 +103,7 @@ public partial class MapStage
             {
                 double beat = clock / (11 + 5 * Dice(seed, i)) + Dice(seed, i + 40); int round = seed + i * 13 + (int)beat * 7; float u = (float)(beat % 1), a = Dice(round) * MathF.Tau, b = a + 1.2f + 2.2f * Dice(round, 1), r0 = dock ? .62f : .98f, r1 = (dock ? .95f : 1.35f) + .25f * Dice(round, 2); if (s.Region == Dockyards) { r0 = .80f; r1 = 1.08f; }
                 Vector3 On(float t) { float c = a + (b - a) * t, r = Mathf.Lerp(r0, r1, MathF.Sin(MathF.PI * t)); return new Vector3(MathF.Cos(c), MathF.Sin(c) * .42f + .12f * MathF.Sin(MathF.PI * t) * (i % 2 * 2 - 1), .45f + .5f * MathF.Sin(MathF.PI * t)) * r; }
-                var p = On(u); var q = On(Math.Min(u + .01f, 1.01f)); float px = (i % 3 == 0 ? 20 : 12) * Math.Clamp(R / 100, .8f, 1.6f) * Ends(u) * seen, deep = SatDepth; fleet!.Ship(i % 3 == 0 ? ShipKind.Hauler : ShipKind.Shuttle, lens.At(s.At, deep) + p * Units(R, deep), q - p, new Vector3(0, .9f, .5f), Units(px, deep), i % 3 == 0 ? Trade : Civil, 1);
+                var p = On(u); var q = On(Math.Min(u + .01f, 1.01f)); float px = (i % 3 == 0 ? 20 : 12) * Math.Clamp(R / 100, .8f, 1.6f) * Ends(u) * seen, deep = SatDepth; var craft = i % 3 == 0 ? ShipKind.Hauler : i == 2 || i == 4 ? ShipKind.Yacht : i == 5 ? ShipKind.Racer : ShipKind.Shuttle; fleet!.Ship(craft, lens.At(s.At, deep) + p * Units(R, deep), q - p, new Vector3(0, .9f, .5f), Units(px, deep), craft switch { ShipKind.Hauler => Trade, ShipKind.Yacht => Paint.Pearl, ShipKind.Racer => Paint.Crimson, _ => Civil }, 1);
             }
             // Between moons the haulers follow the lanes on the map.
             foreach (int other in info.Links)
@@ -138,7 +146,7 @@ public partial class MapStage
     /// <summary>The squadrons of planned marches fly along their arrows again and again. Those of an Iron Rain gather above their target.</summary>
     void Squadrons(float seen)
     {
-        var tint = Ui.Of(View!.Me.Id); float deep = face == null ? 12 : SatDepth - .1f; int n = 0;
+        var tint = OwnerPaint(View!.Seat); float deep = face == null ? 12 : SatDepth - .1f; int n = 0;
         foreach (var (path, legions, rain) in sailing)
         {
             var ships = Squadron(legions); n++;

@@ -4,8 +4,8 @@ A Model is built from simple calls in Blender's axes: x to the right, y forwards
 Every face has a Style. The vertices of the finished file carry everything that hull.gdshader needs, so no model has a texture:
     COLOR  = paint (linear) and baked ambient occlusion
     UV     = place on the face in units of the model, for panels and windows
-    UV2.x  = -1 bare rock, 0 to 1 the share of lit windows on painted metal, above 1 a lamp with this power + 1
-    UV2.y  = metal: 1 if it takes the color of the House, plus 0 to .95 for the light of nearby lamps. Lamps: 0 steady, above 0 the moment of its blink, -1 the color of the House
+    UV2.x  = -1 bare rock, -2 a crest whose picture fills UV 0 to 1 (rock=2, ships only), 0 to 1 the share of lit windows on painted metal, above 1 a lamp with this power + 1
+    UV2.y  = metal: 1 if it takes the color of the House (ships also know 2 and 3, their two hull paints), plus 0 to .95 for the light of nearby lamps. Lamps: 0 steady, above 0 the moment of its blink, -1 the color of the House
 """
 import json, math, random, struct
 import bpy
@@ -43,7 +43,7 @@ class Part:
 class Model:
     def __init__(self, seed=1, far=False):
         """Far makes the simple copy for a model that is only some dozen pixels long: small parts are left out, round ones get fewer sides, and no window is lit."""
-        self.far = far; self.M, self.node, self.bevel, self.mirror, self.parts, self.styles, self.rng, self.extra = Matrix(), 'body', 0, False, {}, [], random.Random(seed), {}
+        self.far, self.lit = far, False; self.M, self.node, self.bevel, self.mirror, self.parts, self.styles, self.rng, self.extra = Matrix(), 'body', 0, False, {}, [], random.Random(seed), {}
 
     # ---------------------------------------------------------------- the pen
 
@@ -207,7 +207,7 @@ class Model:
         """Triangles as positions, normals, uvs (n, 3, ...) and a style for each."""
         m.calc_loop_triangles(); t = len(m.loop_triangles); loops = np.zeros(t * 3, np.int32); verts = np.zeros(t * 3, np.int32); faces = np.zeros(t, np.int32); m.loop_triangles.foreach_get('loops', loops); m.loop_triangles.foreach_get('vertices', verts); m.loop_triangles.foreach_get('polygon_index', faces)
         co = np.zeros(len(m.vertices) * 3, np.float32); m.vertices.foreach_get('co', co); no = np.zeros(len(m.loops) * 3, np.float32); m.corner_normals.foreach_get('vector', no); uv = np.zeros(len(m.loops) * 2, np.float32); m.uv_layers[0].data.foreach_get('uv', uv); st = np.zeros(len(m.polygons), np.int32); m.attributes['style'].data.foreach_get('value', st)
-        table = np.array([[*s.paint, 0 if self.far else s.windows, s.house, s.lamp, s.blink, s.rock] for s in self.styles], np.float32)
+        table = np.array([[*s.paint, 0 if self.far and not self.lit else s.windows, s.house, s.lamp, s.blink, s.rock] for s in self.styles], np.float32)
         return co.reshape(-1, 3)[verts].reshape(-1, 3, 3), no.reshape(-1, 3)[loops].reshape(-1, 3, 3), uv.reshape(-1, 2)[loops].reshape(-1, 3, 2), np.repeat(table[st[faces]][:, None], 3, 1), np.ones((t, 3, 2), np.float32)
 
     def _bake(self, nodes, reach, rays, light):
@@ -235,7 +235,7 @@ class Model:
     def _pack(self, a):
         pos, nor, uv, what, ao = (x.reshape(-1, x.shape[-1]) for x in a); lamp = what[:, 5] > 0; rock = what[:, 7] > 0
         color = np.concatenate([what[:, :3], np.where(lamp[:, None], 1, ao[:, :1])], 1)
-        x = np.where(lamp, 1 + what[:, 5], np.where(rock, -1, np.minimum(what[:, 3], .99))); y = np.where(lamp, np.where(what[:, 4] > 0, -1, what[:, 6]), what[:, 4] + ao[:, 1])
+        x = np.where(lamp, 1 + what[:, 5], np.where(rock, -what[:, 7], np.minimum(what[:, 3], .99))); y = np.where(lamp, np.where(what[:, 4] > 0, -1, what[:, 6]), what[:, 4] + ao[:, 1])
         turned = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); return turned(pos), turned(nor), uv, np.stack([x, y], 1), color
 
 

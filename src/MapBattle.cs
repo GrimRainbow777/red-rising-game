@@ -37,15 +37,15 @@ public partial class MapStage
     readonly record struct Rank(ShipKind Kind, float X, float Y, float Near, float Long, float Dies);
     static readonly Rank[] strike =
     [
-        new(ShipKind.Dreadnought, -245, -62, 0, 235, 1.95f), new(ShipKind.Destroyer, -165, 48, 60, 132, 1.25f), new(ShipKind.Destroyer, -300, 34, -40, 112, 9), new(ShipKind.Torchship, -150, -138, -60, 100, 1.60f), new(ShipKind.Torchship, -330, -142, 30, 92, 9), new(ShipKind.Destroyer, -395, -38, -90, 96, 9),
+        new(ShipKind.Dreadnought, -245, -62, 0, 250, 1.95f), new(ShipKind.Destroyer, -165, 48, 60, 132, 1.25f), new(ShipKind.Destroyer, -300, 34, -40, 118, 9), new(ShipKind.Corvette, -140, -138, -20, 58, 1.60f), new(ShipKind.Corvette, -205, -152, 20, 54, 9), new(ShipKind.Torchship, -330, -142, 30, 84, 9), new(ShipKind.Corvette, -110, 92, 70, 56, 1.35f), new(ShipKind.Destroyer, -395, -38, -90, 104, 9),
     ], guard =
     [
-        new(ShipKind.Dreadnought, 215, -38, 10, 215, 1.95f), new(ShipKind.Destroyer, 150, 66, 50, 122, 1.10f), new(ShipKind.Destroyer, 275, 62, -30, 104, 1.65f), new(ShipKind.Torchship, 130, -128, -50, 96, 1.40f), new(ShipKind.Torchship, 300, -124, 20, 88, 9),
+        new(ShipKind.Dreadnought, 215, -38, 10, 230, 1.95f), new(ShipKind.Destroyer, 150, 66, 50, 126, 1.10f), new(ShipKind.Destroyer, 275, 62, -30, 108, 1.65f), new(ShipKind.Corvette, 130, -128, -20, 56, 1.40f), new(ShipKind.Corvette, 190, -146, 20, 52, 9), new(ShipKind.Torchship, 300, -124, 20, 80, 9),
     ];
 
     void SpaceBattle(Vector2 at, bool moon)
     {
-        var h = act!.What; float t = actTime, end = act.Turn, fade = MapGeo.Smooth(0, .15f, act.Length - t); var mine = SideColor(h.Attacker); var theirs = SideColor(h.Defender); var mid = at + new Vector2(0, moon ? -10 : -70) * tall; float side = mid.X < lens.View.X * .5f ? 1 : -1; mid.X = Math.Clamp(mid.X, 400 * tall, lens.View.X - 400 * tall);
+        var h = act!.What; float t = actTime, end = act.Turn, fade = MapGeo.Smooth(0, .15f, act.Length - t); var mine = SideColor(h.Attacker); var theirs = SideColor(h.Defender); Paint ours = OwnerPaint(h.Attacker), foes = OwnerPaint(h.Defender); var mid = at + new Vector2(0, moon ? -10 : -70) * tall; float side = mid.X < lens.View.X * .5f ? 1 : -1; mid.X = Math.Clamp(mid.X, 400 * tall, lens.View.X - 400 * tall);
         // The attackers come from the side where there is more room.
         Vector2 Off(Rank s) => new Vector2(s.X * -side, s.Y) * tall; float sway = MathF.Sin((float)clock * .9f) * 3;
         (Vector2 At, float Near, bool Alive) Place(int team, int i)
@@ -59,7 +59,7 @@ public partial class MapStage
         }
         for (int team = 0; team < 2; team++)
         {
-            var ships = team == 0 ? strike : guard; var tint = team == 0 ? mine : theirs; bool lost = h.Success == (team == 1); float dir = team == 0 ? -side : side;
+            var ships = team == 0 ? strike : guard; var tint = team == 0 ? ours : foes; bool lost = h.Success == (team == 1); float dir = team == 0 ? -side : side;
             for (int i = 0; i < ships.Length; i++)
             {
                 var s = ships[i]; var (p, near, alive) = Place(team, i); var ahead = new Vector3(dir, -.05f + .05f * (i % 3), .30f - .10f * (i % 2)); var up = new Vector3(0, .92f, .40f); float grown = team == 0 ? 1 : MapGeo.Smooth(0, .22f, t), power = team == 0 ? Mathf.Lerp(2, .5f, MapGeo.Smooth(.3f, .9f, t)) : .5f, length = Long(s.Long) * grown * fade;
@@ -95,7 +95,7 @@ public partial class MapStage
         for (int n = 0; n < 22; n++)
         {
             float a = Dice(n, 21) * MathF.Tau, w = 1.5f + 1.3f * Dice(n, 22), rx = 110 + 170 * Dice(n, 23), ry = 40 + 70 * Dice(n, 24), near = 90 * Dice(n, 25) - 20; bool lost = h.Success == (n % 2 == 1); if (t < .35f + .3f * Dice(n) || lost && t > end - .5f + Dice(n, 26)) continue;
-            Vector2 On(float s) => mid + new Vector2(MathF.Cos(a + w * s) * rx, MathF.Sin(a * 1.7f + w * 1.31f * s) * ry - 20) * tall; var p = On(t); var q = On(t + .02f); var fly = q - p; fleet!.Ship(ShipKind.Ripwing, Spot(p, near), new Vector3(fly.X, -fly.Y, .2f * fly.Length()), new Vector3(0, .8f, .6f), Long(15) * fade, n % 2 == 0 ? mine : theirs, 1);
+            Vector2 On(float s) => mid + new Vector2(MathF.Cos(a + w * s) * rx, MathF.Sin(a * 1.7f + w * 1.31f * s) * ry - 20) * tall; var p = On(t); var q = On(t + .02f); var fly = q - p; fleet!.Ship(ShipKind.Ripwing, Spot(p, near), new Vector3(fly.X, -fly.Y, .2f * fly.Length()), new Vector3(0, .8f, .6f), Long(15) * fade, n % 2 == 0 ? ours : foes, 1);
             fleet.Light(Fleet.Glow.Jet, Spot(p, near), Spot(On(t - .16f), near), Long(2.6f), new Color(.45f, .7f, 1, 0) * .8f * fade, 0, n);
         }
     }
@@ -104,7 +104,7 @@ public partial class MapStage
 
     static readonly Rank[] armada =
     [
-        new(ShipKind.Dreadnought, -215, 0, 140, 380, 0), new(ShipKind.Dreadnought, 265, -34, 20, 270, 0), new(ShipKind.Destroyer, 60, 26, 90, 165, 0), new(ShipKind.Destroyer, -455, -30, 0, 150, 0), new(ShipKind.Destroyer, 480, 14, 60, 158, 0), new(ShipKind.Torchship, 130, -66, -60, 104, 0), new(ShipKind.Torchship, -70, -70, -80, 98, 0), new(ShipKind.Torchship, 610, -52, -40, 100, 0),
+        new(ShipKind.Moonbreaker, -215, 0, 140, 430, 0), new(ShipKind.Dreadnought, 265, -34, 20, 270, 0), new(ShipKind.Destroyer, 60, 26, 90, 150, 0), new(ShipKind.Destroyer, -455, -30, 0, 140, 0), new(ShipKind.Destroyer, 480, 14, 60, 146, 0), new(ShipKind.Corvette, 130, -66, -60, 62, 0), new(ShipKind.Corvette, -50, -70, -80, 58, 0), new(ShipKind.Torchship, 610, -52, -40, 90, 0),
     ];
     /// <summary>Where a ship of the invasion stands at a time. They come in over the horizon and then hold their line.</summary>
     Vector2 Deck(int i, float t, Vector2 at)
@@ -115,7 +115,7 @@ public partial class MapStage
     /// <summary>The sky full of falling fire: warships stand in orbit, thousands leave their bellies, catch fire in the air and come down on the province.</summary>
     void IronRain(Vector2 at, float size, bool moon)
     {
-        var h = act!.What; float t = actTime, gone = MapGeo.Smooth(0, .35f, act.Length - t); var mine = SideColor(h.Attacker); var theirs = SideColor(h.Defender).SrgbToLinear().Lerp(Colors.White, .2f).Alpha(0); float ground = field; const float high = 230;
+        var h = act!.What; float t = actTime, gone = MapGeo.Smooth(0, .35f, act.Length - t); var mine = OwnerPaint(h.Attacker); var theirs = SideColor(h.Defender).SrgbToLinear().Lerp(Colors.White, .2f).Alpha(0); float ground = field; const float high = 230;
         // The air glows where they come through.
         float burn = MapGeo.Smooth(.7f, 1.9f, t) * gone; if (!moon) for (int i = 0; i < 5; i++) { var c = Spot(at + new Vector2((i - 2) * 130, -175 - 30 * (i % 2)) * tall, high * .5f); fleet!.Light(Fleet.Glow.Star, c, c, Long(230), new Color(1, .30f, .07f, 0) * (.13f * burn * (.85f + .15f * MathF.Sin(t * 9 + i * 2)))); }
         for (int i = 0; i < armada.Length; i++)
@@ -176,7 +176,7 @@ public partial class MapStage
         for (int f = 0; f < 2; f++) for (int i = 0; i < 3; i++)
         {
             float g = Part(t, .22f + f * .42f + Math.Abs(i - 1) * .04f, .80f); if (g is <= 0 or >= 1) continue; var way = new Vector2(f == 0 ? 1 : -1, f == 0 ? -.35f : -.22f).Normalized(); var side = new Vector2(-way.Y, way.X); Vector2 Over(float s) => at + way * ((s - .5f) * 900 * tall) + side * ((i - 1) * 44 * tall) + new Vector2(0, -34 + 90 * (s - .5f) * (s - .5f)) * tall;
-            var p = Over(g); var q = Over(g + .01f) - p; fleet!.Ship(ShipKind.Ripwing, Spot(p, 60), new Vector3(q.X, -q.Y, .05f), new Vector3(0, .55f, .85f), Long(36), mine, 1.4f);
+            var p = Over(g); var q = Over(g + .01f) - p; fleet!.Ship(ShipKind.Ripwing, Spot(p, 60), new Vector3(q.X, -q.Y, .05f), new Vector3(0, .55f, .85f), Long(36), OwnerPaint(h.Attacker), 1.4f);
             for (int k = 0; k < 2; k++) if (g is > .22f and < .52f && (int)(t * 34 + i + k) % 2 == 0) { var hit = On((int)(t * 30) + i * 5 + k, .3f); fleet.Light(Fleet.Glow.Beam, Spot(p + q.Normalized() * 14 * tall, 58), Spot(hit, 6), Long(2), new Color(Bolt, 0) * 1.5f); }
         }
     }

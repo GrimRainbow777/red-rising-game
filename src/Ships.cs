@@ -1,45 +1,79 @@
 using Godot;
+using RedRising.Rules;
 using Color = Godot.Color;
 
 namespace RedRising;
 
-public enum ShipKind { Dreadnought, Destroyer, Torchship, Shuttle, Hauler, Ripwing, Starshell, Droppod }
+public enum ShipKind { Dreadnought, Destroyer, Torchship, Shuttle, Hauler, Ripwing, Starshell, Droppod, Corvette, Moonbreaker, Leechcraft, Assault, Trooper, Yacht, Racer }
+
+/// <summary>How the hulls of a fleet are painted. The first six are the Houses, in the order of HouseId.</summary>
+public enum Paint { Augustus, Bellona, Julii, Lune, Telemanus, Raa, Sovereign, Rising, Minor, Civil, Trade, Pearl, Crimson }
 
 /// <summary>
-/// The ship models. Each is one mesh, one unit long, with its bow towards -z and its deck towards +y. tools/make_ships.py makes them.
+/// The ship models. Each is one mesh, one unit long, with its bow towards -z and its deck towards +y. A trooper is one unit high and stands on its origin. tools/make_ships.py makes them.
 /// One gives a single ship that can stand anywhere. A Fleet draws hundreds of them, with their engines and all light around them, in one draw call for each kind.
 /// </summary>
 public static class Ships
 {
-    /// <summary>Real sizes compared with one another, for scenes where several kinds stand side by side. A shuttle is 1.</summary>
-    public static float Size(ShipKind k) => k switch { ShipKind.Dreadnought => 40, ShipKind.Destroyer => 22, ShipKind.Torchship => 17, ShipKind.Hauler => 12, ShipKind.Ripwing => .7f, ShipKind.Starshell => .14f, ShipKind.Droppod => .35f, _ => 1 };
+    /// <summary>Real sizes in units of a hundred meters: 0.4, 0.5, 1.5, 4 and 8 kilometers for the ships of the line (Morning Star, chapter 45). Soldiers are larger than in truth, or nobody would see them.</summary>
+    public static float Size(ShipKind k) => k switch { ShipKind.Moonbreaker => 80, ShipKind.Dreadnought => 40, ShipKind.Destroyer => 15, ShipKind.Torchship => 5, ShipKind.Corvette => 4, ShipKind.Hauler => 5, ShipKind.Yacht => 1.6f, ShipKind.Racer => .9f, ShipKind.Assault => .6f, ShipKind.Leechcraft => .42f, ShipKind.Ripwing => .32f, ShipKind.Droppod => .12f, ShipKind.Starshell or ShipKind.Trooper => .07f, _ => .5f };
     /// <summary>Windows along one unit of the hull. Small craft have real windows in their models.</summary>
-    static float Grain(ShipKind k) => k switch { ShipKind.Dreadnought => 170, ShipKind.Destroyer => 120, ShipKind.Torchship => 110, ShipKind.Hauler => 90, _ => 34 };
+    static float Grain(ShipKind k) => k switch { ShipKind.Moonbreaker => 640, ShipKind.Dreadnought => 430, ShipKind.Destroyer => 230, ShipKind.Torchship => 130, ShipKind.Corvette => 95, ShipKind.Hauler => 90, _ => 34 };
     /// <summary>The width of all engines together, and how far behind the middle they end.</summary>
-    internal static (float Wide, float Back) Jet(ShipKind k) => k switch { ShipKind.Dreadnought => (.050f, .475f), ShipKind.Destroyer => (.052f, .455f), ShipKind.Torchship => (.060f, .46f), ShipKind.Hauler => (.085f, .46f), ShipKind.Ripwing => (.085f, .42f), ShipKind.Shuttle => (.12f, .47f), _ => (.10f, .46f) };
+    internal static (float Wide, float Back) Jet(ShipKind k) => k switch { ShipKind.Moonbreaker => (.070f, .49f), ShipKind.Dreadnought => (.052f, .475f), ShipKind.Destroyer => (.056f, .47f), ShipKind.Corvette => (.070f, .45f), ShipKind.Torchship => (.066f, .47f), ShipKind.Hauler => (.085f, .46f), ShipKind.Ripwing => (.085f, .42f), ShipKind.Shuttle or ShipKind.Leechcraft => (.12f, .47f), ShipKind.Yacht or ShipKind.Racer => (.05f, .44f), _ => (.10f, .46f) };
+    static bool Large(ShipKind k) => k is ShipKind.Moonbreaker or ShipKind.Dreadnought or ShipKind.Destroyer or ShipKind.Corvette or ShipKind.Torchship or ShipKind.Hauler;
 
-    static string Path(ShipKind k) => $"res://assets/ships/{k.ToString().ToLowerInvariant()}.glb"; static readonly Mesh?[] meshes = new Mesh?[16];
+    static string Path(ShipKind k) => $"res://assets/ships/{k.ToString().ToLowerInvariant()}.glb"; static readonly ShipKind[] kinds = Enum.GetValues<ShipKind>(); static readonly Mesh?[] meshes = new Mesh?[kinds.Length * 3];
     /// <summary>Starts to load all models in the background.</summary>
-    public static void Preload() { foreach (var k in Enum.GetValues<ShipKind>()) if (meshes[(int)k] == null) MapArt.Get<PackedScene>(Path(k)); }
+    public static void Preload() { foreach (var k in kinds) if (meshes[(int)k * 3] == null) MapArt.Get<PackedScene>(Path(k)); }
     /// <summary>True once no model has to be waited for.</summary>
-    public static bool Ready => Enum.GetValues<ShipKind>().All(k => meshes[(int)k] != null || MapArt.Settled(Path(k)));
-    /// <param name="far">The simple copy of the larger ships, for lengths below 120 pixels. It stays clear where the full model would only shimmer.</param>
-    public static Mesh Of(ShipKind k, bool far = false)
+    public static bool Ready => kinds.All(k => meshes[(int)k * 3] != null || MapArt.Settled(Path(k)));
+    /// <param name="level">0 is the full model for close-ups, 1 the one for a few hundred pixels, 2 the one for a few dozen, where every small part would only shimmer. Small craft have one model for all.</param>
+    public static Mesh Of(ShipKind k, int level = 0)
     {
-        far &= HasFar(k); int i = (int)k + (far ? 8 : 0); if (meshes[i] is { } m) return m;
-        var scene = MapArt.Now<PackedScene>(Path(k))!.Instantiate(); foreach (var part in scene.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()) meshes[(int)k + (part.Name == "far" ? 8 : 0)] = part.Mesh; scene.Free(); return meshes[i]!;
+        int i = (int)k * 3 + (Large(k) ? level : 0); if (meshes[i] is { } m) return m;
+        var scene = MapArt.Now<PackedScene>(Path(k))!.Instantiate(); foreach (var part in scene.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()) meshes[(int)k * 3 + (part.Name.ToString() switch { "mid" => 1, "far" => 2, _ => 0 })] = part.Mesh; scene.Free(); return meshes[i]!;
     }
-    internal static bool HasFar(ShipKind k) => k is ShipKind.Dreadnought or ShipKind.Destroyer or ShipKind.Torchship or ShipKind.Hauler;
-    /// <param name="crowd">True when the color of the House and the power of the engines come with each instance.</param>
-    public static ShaderMaterial Skin(ShipKind k, bool crowd = false) { var m = MapArt.Material("hull"); m.SetShaderParameter(Param.Grain, Grain(k)); m.SetShaderParameter("crowd", crowd); if (crowd) m.SetShaderParameter("tinge", k is ShipKind.Hauler or ShipKind.Shuttle ? 0 : .15f); m.SetShaderParameter(Param.Sun, MapGeo.Sun); return m; }
+    /// <summary>Which model a length in pixels asks for.</summary>
+    internal static int Level(ShipKind k, float pixels) => !Large(k) ? 0 : pixels > (Settings.Level switch { Quality.High => 330, Quality.Medium => 460, _ => 900 }) ? 0 : pixels > (Settings.LowGraphics ? 190 : 64) ? 1 : 2;
 
-    /// <summary>The color of a House as paint on a hull: deeper than on a panel, but still easy to tell from the others.</summary>
-    internal static Vector3 Coat(Color c) => new(MathF.Pow(c.R, 1.5f), MathF.Pow(c.G, 1.5f), MathF.Pow(c.B, 1.5f));
-    /// <summary>One ship as a node, for example a shuttle over a city. Its light comes from a fixed direction in the world.</summary>
-    public static MeshInstance3D One(ShipKind k, Color house, Vector3 sun)
+    // ------------------------------------------------------------ paint
+
+    /// <summary>
+    /// The coats of the books (Golden Son 29, 36; Morning Star 44, 45, 51, 57): black and gold, black with blue and silver, black with an orange sun, white and violet, dark red, tan and black, and all white for the Sovereign.
+    /// Each has the color of the armor, of the hull below it, of its bands and of its sign. The bands have the color of the House on the map, so that a few pixels are enough to know it.
+    /// </summary>
+    static readonly (Color Main, Color Second, Color Trim, Color Mark, int Sign)[] coats =
+    [
+        (new("33312e"), new("24221f"), Ui.Of(HouseId.Augustus), new("f0c04a"), 0), (new("2b3444"), new("8f9cb0"), Ui.Of(HouseId.Bellona), new("16397e"), 1), (new("302b2c"), new("211e1f"), Ui.Of(HouseId.Julii), new("ff8126"), 2),
+        (new("d9d8e2"), new("4b3a72"), Ui.Of(HouseId.Lune), new("f3f0ff"), 3), (new("6a1f1d"), new("331a1b"), new("c2443c"), new("e8803f"), 4), (new("a08762"), new("231f1b"), Ui.Of(HouseId.Raa), new("f4f6f6"), 5),
+        (new("eceef2"), new("c9cdd6"), new("f8f9ff"), new("7a4fd0"), 3), (new("5f6164"), new("39322f"), Ui.RebelRed, new("ff3a48"), 7), (new("b4ada0"), new("6b6f78"), Ui.Neutral, new("d9b25a"), 6),
+        (new("aeb6c0"), new("5c6674"), new("7e9cc4"), new("d9b25a"), 6), (new("8d8578"), new("56524c"), new("d6a55a"), new("d9b25a"), 6), (new("e9e2d2"), new("8a6a48"), new("d9b05c"), new("d9b25a"), 6), (new("9c1c28"), new("b9c0ca"), new("d9dde4"), new("ffffff"), 6),
+    ];
+    public static Paint Of(HouseId h) => (Paint)(int)h;
+    static Vector3 Linear(Color c) { c = c.SrgbToLinear(); return new(c.R, c.G, c.B); }
+    static Texture2DArray? signs;
+    /// <summary>The signs of all Houses in one picture, one behind the other.</summary>
+    static Texture2DArray Signs()
     {
-        var skin = Skin(k); skin.SetShaderParameter("house", Coat(house)); skin.SetShaderParameter(Param.Sun, sun); skin.SetShaderParameter("sun_in_world", true); return new MeshInstance3D { Mesh = Of(k), MaterialOverride = skin };
+        if (signs != null) return signs; var all = new Godot.Collections.Array<Image>();
+        foreach (var name in new[] { "augustus", "bellona", "julii", "lune", "telemanus", "raa", "society", "rising" })
+        {
+            var i = GD.Load<Texture2D>($"res://assets/crests/{name}_mark.png")?.GetImage() ?? Image.CreateEmpty(256, 256, false, Image.Format.Rgba8); if (i.IsCompressed()) i.Decompress(); i.ClearMipmaps(); i.Convert(Image.Format.Rgba8); i.Resize(256, 256, Image.Interpolation.Lanczos); i.GenerateMipmaps(); all.Add(i);
+        }
+        signs = new Texture2DArray(); signs.CreateFromImages(all); return signs;
     }
+    /// <param name="crowd">True when the paint and the power of the engines come with each instance.</param>
+    /// <param name="own">A color for the bands of a ship that belongs to nobody in this list.</param>
+    public static ShaderMaterial Skin(ShipKind k, bool crowd = false, Color? own = null)
+    {
+        var m = MapArt.Material("ship"); m.SetShaderParameter(Param.Grain, Grain(k)); m.SetShaderParameter("crowd", crowd); m.SetShaderParameter(Param.Sun, MapGeo.Sun); m.SetShaderParameter("signs", Signs()); var list = coats.Append((new("8c8983"), new("55575e"), own ?? Ui.Neutral, new("d9b25a"), 6)).ToArray();
+        m.SetShaderParameter("coat_main", list.Select(c => Linear(c.Item1)).ToArray()); m.SetShaderParameter("coat_second", list.Select(c => Linear(c.Item2)).ToArray()); m.SetShaderParameter("coat_trim", list.Select(c => Linear(c.Item3)).ToArray()); m.SetShaderParameter("coat_mark", list.Select(c => Linear(c.Item4)).ToArray()); m.SetShaderParameter("coat_sign", list.Select(c => (float)c.Item5).ToArray()); return m;
+    }
+    /// <summary>One ship as a node, for example a shuttle over a city. Its light comes from a fixed direction in the world.</summary>
+    public static MeshInstance3D One(ShipKind k, Paint paint, Vector3 sun) => One(k, (int)paint, sun, null);
+    public static MeshInstance3D One(ShipKind k, Color bands, Vector3 sun) => One(k, coats.Length, sun, bands);
+    static MeshInstance3D One(ShipKind k, int paint, Vector3 sun, Color? bands) { var skin = Skin(k, false, bands); skin.SetShaderParameter("single", new Vector4(paint + .48f, .6f, paint, 0)); skin.SetShaderParameter(Param.Sun, sun); skin.SetShaderParameter("sun_in_world", true); return new MeshInstance3D { Mesh = Of(k), MaterialOverride = skin }; }
 }
 
 /// <summary>
@@ -54,38 +88,44 @@ public partial class Fleet : Node3D
     /// <summary>One list of instances that the graphics card draws at once.</summary>
     sealed class Crowd
     {
-        public readonly MultiMeshInstance3D Node; readonly MultiMesh all; readonly float[] data; readonly int most; int count, sent = -1;
-        /// <summary>Numbers for each instance: a matrix with 12, a color and four of our own.</summary>
-        const int Step = 20;
-        public Crowd(Mesh mesh, Material skin, int most, float bias)
+        public readonly MultiMeshInstance3D Node; readonly MultiMesh all; float[] data; readonly int step, limit; int most, count, sent = -1;
+        /// <param name="tinted">Lights have a matrix with 12 numbers, a color and four of our own. Ships leave the color out.</param>
+        public Crowd(Mesh mesh, Material skin, int most, int limit, bool tinted)
         {
-            this.most = most; data = new float[most * Step]; all = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = mesh, InstanceCount = most, VisibleInstanceCount = 0 };
-            // The box lies in front of the camera, because the level of detail depends on its distance. The bias tells how small the ships really are.
-            Node = new MultiMeshInstance3D { Multimesh = all, MaterialOverride = skin, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new(-40, -40, -60), new(80, 80, 58.5f)), LodBias = bias, Visible = false };
+            this.most = most; this.limit = limit; step = tinted ? 20 : 16; data = new float[most * step]; all = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = tinted, UseCustomData = true, Mesh = mesh, InstanceCount = most, VisibleInstanceCount = 0 };
+            // Which of its models a ship uses is decided here for each one alone, so the engine must not choose again.
+            Node = new MultiMeshInstance3D { Multimesh = all, MaterialOverride = skin, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new(-4000, -4000, -4000), new(8000, 8000, 8000)), LodBias = 1e5f, Visible = false };
         }
         public void Clear() => count = 0;
-        public Span<float> Next() => count < most ? data.AsSpan(count++ * Step, Step) : default;
+        public Span<float> Next()
+        {
+            // A great battle needs more room than a quiet map. It grows once and then stays.
+            if (count == most) { if (most >= limit) return default; most = Math.Min(most * 2, limit); Array.Resize(ref data, most * step); all.InstanceCount = most; all.VisibleInstanceCount = Math.Max(sent, 0); }
+            return data.AsSpan(count++ * step, step);
+        }
         public void Send()
         {
             if (count == 0 && sent == 0) return; if (count > 0) all.Buffer = data; if (count != sent) { all.VisibleInstanceCount = count; Node.Visible = count > 0; sent = count; }
         }
     }
-    readonly Crowd?[] ships = new Crowd?[16]; readonly Crowd lights; readonly ShaderMaterial[] skins = new ShaderMaterial[8];
+    static readonly ShipKind[] kinds = Enum.GetValues<ShipKind>(); readonly Crowd?[] ships = new Crowd?[kinds.Length * 3]; readonly Crowd lights; readonly ShaderMaterial[] skins = new ShaderMaterial[kinds.Length];
     /// <summary>Canvas pixels per unit at distance 1. It decides which ships are far away.</summary>
     public float Focal = 1000;
-    /// <summary>Ships below this length in pixels use the simple copy.</summary>
-    static float Simple => Settings.LowGraphics ? 250 : 120;
 
     public Fleet(int lightsAtMost = 900)
     {
-        foreach (var k in Enum.GetValues<ShipKind>())
+        foreach (var k in kinds)
         {
-            var skin = skins[(int)k] = Ships.Skin(k, true); for (int far = 0; far < (Ships.HasFar(k) ? 2 : 1); far++) AddChild((ships[(int)k + far * 8] = new Crowd(Ships.Of(k, far > 0), skin, k switch { ShipKind.Starshell or ShipKind.Droppod => 160, _ => 64 }, far > 0 ? 1 : k is ShipKind.Dreadnought or ShipKind.Destroyer ? .16f : .05f)).Node);
+            var skin = skins[(int)k] = Ships.Skin(k, true); bool men = k is ShipKind.Starshell or ShipKind.Droppod or ShipKind.Trooper; for (int level = 0; level < 3; level++) if (level == 0 || Ships.Of(k, level) != Ships.Of(k)) AddChild((ships[(int)k * 3 + level] = new Crowd(Ships.Of(k, level), skin, men ? 128 : level == 0 ? 16 : 48, men ? 1024 : 256, false)).Node);
         }
-        lights = new Crowd(new QuadMesh { Size = new(2, 2) }, MapArt.Material("glow", 3), lightsAtMost, 1); lights.Node.TopLevel = true; lights.Node.CustomAabb = new(new(-500, -500, -500), new(1000, 1000, 1000)); AddChild(lights.Node);
+        lights = new Crowd(new QuadMesh { Size = new(2, 2) }, MapArt.Material("glow", 3), lightsAtMost, lightsAtMost, true); lights.Node.TopLevel = true; AddChild(lights.Node);
     }
     /// <summary>The light on all ships: the direction of the sun, and the color and direction of what the ground below throws back. Directions are in the space of the camera.</summary>
-    public void Shine(Vector3 sun, Color ground, Vector3 below) { var c = ground.SrgbToLinear(); foreach (var s in skins) { s.SetShaderParameter(Param.Sun, sun); s.SetShaderParameter("bounce", new Vector3(c.R, c.G, c.B)); s.SetShaderParameter("below", below); } }
+    /// <param name="air">Color of the air between the ships and the camera, and how much of it lies in one unit.</param>
+    public void Shine(Vector3 sun, Color ground, Vector3 below, Color? tint = null, Color? air = null)
+    {
+        var c = ground.SrgbToLinear(); var t = tint ?? new Color(1, .96f, .90f); var h = air ?? default; foreach (var s in skins) { s.SetShaderParameter(Param.Sun, sun); s.SetShaderParameter("bounce", new Vector3(c.R, c.G, c.B)); s.SetShaderParameter("below", below); s.SetShaderParameter("sun_tint", new Vector3(t.R, t.G, t.B)); s.SetShaderParameter("haze", new Vector4(h.R, h.G, h.B, h.A)); }
+    }
 
     /// <summary>Call it once this node stands where it should, because the lights are placed in the world.</summary>
     public void Clear() { frame = GlobalTransform; size = frame.Basis.Scale.X; foreach (var s in ships) s?.Clear(); lights.Clear(); }
@@ -94,9 +134,13 @@ public partial class Fleet : Node3D
 
     /// <param name="ahead">Where the bow points. Up is roughly where the deck points.</param>
     /// <param name="power">0 for dead engines, 1 for cruising, up to 2 for a full burn.</param>
-    public void Ship(ShipKind k, Vector3 at, Vector3 ahead, Vector3 up, float length, Color house, float power = .5f)
+    /// <param name="lit">The share of its lights that burn.</param>
+    /// <param name="seed">Tells two ships of one class apart, by their windows and the dirt on them. It has to stay the same from frame to frame.</param>
+    /// <param name="taken">The paint of a captor. It spreads over the hull from the stern as over goes from 0 to 1.</param>
+    public void Ship(ShipKind k, Vector3 at, Vector3 ahead, Vector3 up, float length, Paint paint, float power = .5f, float lit = 1, Paint? taken = null, float over = 0, float seed = .5f)
     {
-        bool far = Ships.HasFar(k) && length * Focal < Simple * Math.Abs(at.Z); var f = ships[(int)k + (far ? 8 : 0)]!.Next(); if (f.IsEmpty) return; var z = -ahead.Normalized(); var x = up.Cross(z); x = x.LengthSquared() < 1e-6f ? Vector3.Right : x.Normalized(); var y = z.Cross(x); Place(f, x * length, y * length, z * length, at); var c = Ships.Coat(house); f[12] = f[13] = f[14] = f[15] = 1; f[16] = c.X; f[17] = c.Y; f[18] = c.Z; f[19] = .15f + power * .85f;
+        int level = Ships.Level(k, length * Focal / Math.Max(Math.Abs(at.Z), 1e-4f)); var f = (ships[(int)k * 3 + level] ?? ships[(int)k * 3]!).Next(); if (f.IsEmpty) return; var z = -ahead.Normalized(); var x = up.Cross(z); x = x.LengthSquared() < 1e-6f ? Vector3.Right : x.Normalized(); var y = z.Cross(x); Place(f, x * length, y * length, z * length, at);
+        f[12] = (int)paint + .49f * Math.Clamp(lit, 0, 1); f[13] = .15f + power * .85f; f[14] = (int)(taken ?? paint) + Math.Clamp(seed, .02f, .98f); f[15] = over;
         if (power <= .02f) return; var (wide, back) = Ships.Jet(k); var stern = at + z * (length * back);
         Light(Glow.Jet, stern - z * (length * .02f), stern + z * (length * (.10f + .42f * power)), length * wide * 1.5f, new Color(.45f, .72f, 1) * (.5f + .6f * power), 0, k switch { ShipKind.Hauler => 3, ShipKind.Torchship => 5, _ => at.X * 7 });
     }

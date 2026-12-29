@@ -34,7 +34,7 @@ public partial class MapWarm : Node3D
     /// <summary>One ship of each kind with its engines. The focal length decides whether they are the full models or the simple ones.</summary>
     void Convoy(float focal)
     {
-        var fleet = new Fleet(40) { Focal = focal }; AddChild(fleet); fleet.Clear(); foreach (var k in Enum.GetValues<ShipKind>()) fleet.Ship(k, new(0, 0, -Far), Vector3.Forward, Vector3.Up, Tiny, Ui.Neutral, 1); fleet.Send();
+        var fleet = new Fleet(40) { Focal = focal }; AddChild(fleet); fleet.Clear(); foreach (var k in Enum.GetValues<ShipKind>()) fleet.Ship(k, new(0, 0, -Far), Vector3.Forward, Vector3.Up, Tiny, Paint.Minor, 1); fleet.Send();
     }
     void Ghost(string skin) { var b = new MapBody(MapArt.Of(World.Mars), skin, skin == "globe"); AddChild(b); b.Stand(new(0, 0, -Far), Tiny, GlobalTransform); b.Show(MapGeo.Sun, 0); b.Fade(.5f, true); }
     void Quad(string shader) => AddChild(new MeshInstance3D { Mesh = new QuadMesh(), MaterialOverride = MapArt.Material(shader) }.At(Far, Tiny));
