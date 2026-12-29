@@ -131,4 +131,10 @@ public partial class CityLife : Node3D
     {
         if (d[o + 15 + 4] >= 16) return new(d[o + 3], d[o + 7] + 1, d[o + 11]); var at = rows[(int)(d[o + 3] + .5f)].At; float t = d[o + 7] + clock * d[o + 11]; t = (t - MathF.Floor(t)) * Points; int i = Math.Min((int)t, Points - 1); return at[i].Lerp(at[(i + 1) % Points], t - i) + new Vector3(0, 1 + d[o + 8], 0);
     }
+    /// <summary>The nth of all whose figure begins with this name, wherever they are now.</summary>
+    public (Vector3 At, Vector3 Toward)? Find4Test(string name, int n, float clock)
+    {
+        foreach (var (key, h) in herds.OrderBy(p => p.Key)) if (key.StartsWith(name)) foreach (var g in h.Extra.Concat(h.Fixed)) if (n < g.Count) { var d = g.Data; int o = n * Stride; if (d[o + 19] >= 16) return (Where(d, o, clock), new(d[o + 2], 0, d[o + 10])); var at = Where(d, o, clock); var to = (Where(d, o, clock + .5f) - at) with { Y = 0 }; return (at + to.Normalized().Cross(Vector3.Down) * d[o], to.Normalized()); } else n -= g.Count;
+        return null;
+    }
 }
