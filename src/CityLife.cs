@@ -4,9 +4,11 @@ using Color = Godot.Color;
 
 namespace RedRising;
 
-/// <summary>Something that follows a path: how far to its side, how high above it, and how fast in meters per second. A negative speed goes the other way around.</summary>
-public record struct Mover(float Phase, float Speed, Color Paint, float Side = 0, float Lift = 0, float Size = 1, bool Liveried = false);
-public enum Stance { Stands, Cheers }
+/// <summary>Something that follows a path: how far to its side, how high above it, and how fast in meters per second. A negative speed goes the other way around.
+/// People also have a stance; the alpha of their paint says how new their clothes are.</summary>
+public record struct Mover(float Phase, float Speed, Color Paint, float Side = 0, float Lift = 0, float Size = 1, bool Liveried = false, Stance Stance = Stance.Stands);
+/// <summary>What a person does, in the numbers of town_figure.gdshader. Whoever Stands on a path walks. Stands also lets the figure choose what suits it, see Wardrobe.</summary>
+public enum Stance { Stands, Marches, Carries, Dances, Flies, Cheers, Bears, Talks, Guards, Works, Sits, Steers, Reads, Waits }
 
 /// <summary>
 /// Everything that moves in a city: people, cars, trams, ships, smoke and lights. Each path is a row of points in one picture, and the graphics card
@@ -18,7 +20,7 @@ public partial class CityLife : Node3D
     /// <summary>What a group belongs to. Unrest empties the streets of some and fills the squares with others.</summary>
     public enum Part { People, Traffic, Always }
     sealed class Group { public required float[] Data; public required Vector3[] Probe; public Vector3 Mid; public float Reach, Radius; public Part Part; public int Count => Data.Length / Stride; }
-    sealed class Herd { public readonly List<Group> Fixed = [], Extra = []; public MultiMeshInstance3D? Near, Far; public float Close; public int Room; public float[] Buffer = []; public Piece Piece = null!; }
+    sealed class Herd { public readonly List<Group> Fixed = [], Extra = []; public readonly MultiMeshInstance3D?[] Forms = new MultiMeshInstance3D?[3]; public readonly float[][] Buffers = [[], [], []]; public readonly int[] Count = new int[3]; public float Close; public int Room; public Piece Piece = null!; public bool Person; public MultiMeshInstance3D? Near => Forms[0]; }
     const int Stride = 20; readonly Dictionary<string, Herd> herds = []; readonly List<(Vector3[] At, float Length)> rows = []; int fixedRows; readonly List<float> puffs = [], shines = [], drops = [];
     /// <summary>How full the streets are, from 0 to 1.</summary>
     public float Crowds = 1, Traffic = 1; public bool Low; public int Shown, Triangles; ImageTexture? table; MultiMeshInstance3D? smoke, shine, drift; bool stale = true; static readonly Aabb Huge = new(new(-60000, -20000, -60000), new(120000, 40000, 120000));
@@ -38,17 +40,22 @@ public partial class CityLife : Node3D
         }
         rows.Add((at, Math.Max(1, all))); return rows.Count - 1;
     }
+    public float Length(int path) => rows[path].Length;
     public void Move(string piece, int path, IReadOnlyList<Mover> movers, Part part, float reach, bool extra = false)
     {
-        if (movers.Count == 0) return; var (at, length) = rows[path]; var d = new float[movers.Count * Stride];
-        for (int i = 0, o = 0; i < movers.Count; i++, o += Stride) { var m = movers[i]; (d[o], d[o + 3]) = (m.Side, path); (d[o + 4], d[o + 7]) = (m.Size, m.Phase); (d[o + 8], d[o + 11]) = (m.Lift, m.Speed / length); Dress(d, o, m.Paint, m.Liveried ? 1.5f : 1); }
-        Join(piece, d, [.. Enumerable.Range(0, 16).Select(i => at[i * 4])], part, reach, extra);
+        if (movers.Count == 0) return; piece = Wardrobe.Model(piece); var (at, length) = rows[path]; var d = new float[movers.Count * Stride]; bool person = CityParts.Get(piece).Mid != null;
+        // The shader of the people wants to know their speed in meters, for the length of their steps.
+        for (int i = 0, o = 0; i < movers.Count; i++, o += Stride) { var m = movers[i]; (d[o], d[o + 3]) = (m.Side, path); (d[o + 4], d[o + 7]) = (m.Size, m.Phase); (d[o + 8], d[o + 11]) = (m.Lift, m.Speed / length); if (person) d[o + 1] = MathF.Abs(m.Speed) / m.Size; Dress(d, o, m.Paint, person ? Act(Wardrobe.Walk(piece, m.Stance), m.Paint, 0) : m.Liveried ? 1.5f : 1); }
+        Join(piece, d, [.. Enumerable.Range(0, 16).Select(i => at[i * 4])], part, reach, extra); if (person) return;
+        // Nothing drives itself: whoever steers it goes along.
+        foreach (var (x, up, z, who, does) in Wardrobe.Riders(piece)) { var all = movers.Select((m, i) => (m, i, Who: Wardrobe.Of(who, Zone.Port, i * 7 + (int)(m.Phase * 9999)))); foreach (var g in all.GroupBy(q => q.Who.Figure)) Move(g.Key, path, [.. g.Select(q => q.m with { Phase = q.m.Phase + z * q.m.Size * Math.Sign(q.m.Speed) / length, Side = q.m.Side + x * q.m.Size, Lift = q.m.Lift + up * q.m.Size, Size = 1, Paint = q.Who.Paint, Stance = does })], part, 260, extra); }
     }
+    static float Act(Stance s, Color c, int stays) => (int)s + stays + Math.Clamp(1 - c.A, 0, 1) * .9f;
     static void Dress(float[] d, int o, Color c, float mode) { (d[o + 12], d[o + 13], d[o + 14], d[o + 15]) = (1, 1, 1, 1); (d[o + 16], d[o + 17], d[o + 18], d[o + 19]) = (c.R, c.G, c.B, mode); }
     /// <summary>People who stay where they are.</summary>
     public void Stand(string piece, IReadOnlyList<(Vector3 At, float Yaw, Color Paint, Stance Stance)> people, Part part, bool extra = false, float size = 1)
     {
-        if (people.Count == 0) return; var d = new float[people.Count * Stride]; for (int i = 0, o = 0; i < people.Count; i++, o += Stride) { var p = people[i]; var (s, c) = MathF.SinCos(p.Yaw); (d[o], d[o + 2], d[o + 3]) = (c * size, s * size, p.At.X); (d[o + 5], d[o + 7]) = (size, p.At.Y); (d[o + 8], d[o + 10], d[o + 11]) = (-s * size, c * size, p.At.Z); Dress(d, o, p.Paint, p.Stance == Stance.Cheers ? .4f : .2f); }
+        if (people.Count == 0) return; piece = Wardrobe.Model(piece); var d = new float[people.Count * Stride]; for (int i = 0, o = 0; i < people.Count; i++, o += Stride) { var p = people[i]; var (s, c) = MathF.SinCos(p.Yaw); (d[o], d[o + 2], d[o + 3]) = (c * size, s * size, p.At.X); (d[o + 5], d[o + 7]) = (size, p.At.Y); (d[o + 8], d[o + 10], d[o + 11]) = (-s * size, c * size, p.At.Z); Dress(d, o, p.Paint, Act(Wardrobe.Stay(piece, p.Stance, i), p.Paint, 16)); }
         Join(piece, d, [.. Enumerable.Range(0, Math.Min(24, people.Count)).Select(i => people[i * people.Count / Math.Min(24, people.Count)].At)], part, 620, extra);
     }
     void Join(string piece, float[] data, Vector3[] probe, Part part, float reach, bool extra)
@@ -80,8 +87,8 @@ public partial class CityLife : Node3D
         var bytes = new byte[img.Length * 4]; Buffer.BlockCopy(img, 0, bytes, 0, bytes.Length); table = ImageTexture.CreateFromImage(Image.CreateFromData(Points, Math.Max(1, rows.Count), false, Image.Format.Rgbaf, bytes)); foreach (var n in new[] { "move", "figure" }) CityParts.Look(n).SetShaderParameter("paths", table);
         foreach (var (name, h) in herds)
         {
-            int all = h.Fixed.Sum(g => g.Count) + h.Extra.Sum(g => g.Count); if (h.Near != null && all <= h.Room) continue; h.Room = all + all / 4 + 8; h.Buffer = new float[h.Room * Stride]; bool person = name is "noble" or "soldier" || name.StartsWith("person"); h.Piece = CityParts.Get(name); h.Close = (person ? 60 : 160) * (Low ? .5f : 1);
-            h.Near?.QueueFree(); h.Far?.QueueFree(); h.Near = Make(h.Piece.Near, h.Room, person ? "figure" : "move"); h.Far = Make(h.Piece.Far, h.Room, person ? "figure" : "move");
+            int all = h.Fixed.Sum(g => g.Count) + h.Extra.Sum(g => g.Count); if (h.Near != null && all <= h.Room) continue; h.Room = all + all / 4 + 8; h.Piece = CityParts.Get(name); h.Person = h.Piece.Mid != null; h.Close = 160 * (Low ? .5f : 1);
+            for (int i = 0; i < 3; i++) { h.Forms[i]?.QueueFree(); h.Forms[i] = null; if (i == 1 && !h.Person) continue; h.Buffers[i] = new float[h.Room * Stride]; h.Forms[i] = Make(i == 0 ? h.Piece.Near : i == 1 ? h.Piece.Mid! : h.Piece.Far, h.Room, h.Person ? "figure" : "move"); if (h.Person && i < 2 && !Low) h.Forms[i]!.CastShadow = GeometryInstance3D.ShadowCastingSetting.On; }
         }
         smoke = Cards(smoke, puffs, "smoke"); shine = Cards(shine, shines, "glow");
         if (drift == null && look.Drift != Drift.None) { int n = Low ? 160 : 520; var r = new Random(3); for (int i = 0; i < n; i++) drops.AddRange([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, (float)r.NextDouble(), (float)r.NextDouble(), (float)r.NextDouble(), (float)r.NextDouble()]); CityParts.Look("drift").SetShaderParameter("kind", (float)look.Drift); drift = Cards(null, drops, "drift"); }
@@ -96,21 +103,39 @@ public partial class CityLife : Node3D
     public void Refresh() => stale = true;
     static readonly StringName Larger = "larger";
 
-    public void Look(Camera3D cam, bool moved, float night, float above)
+    const float First = 13, Second = 48; float next; public int Form4Test = -1;
+    /// <summary>Decides who is seen and in which form. People who are near are told apart one by one, everything else in groups.</summary>
+    public void Look(Camera3D cam, bool moved, float night, float above, float clock)
     {
-        if (shine != null) shine.Visible = shines.Count > 0; CityParts.Look("figure").SetShaderParameter(Larger, 1 + .9f * MapGeo.Smooth(50, 320, above)); if (!moved && !stale) return; stale = false;
-        var eye = cam.GlobalPosition; var planes = cam.GetFrustum().Cast<Plane>().ToArray(); Shown = Triangles = 0; float far = Low ? .6f : 1;
+        float larger = 1 + .9f * MapGeo.Smooth(50, 320, above); if (shine != null) shine.Visible = shines.Count > 0; CityParts.Look("figure").SetShaderParameter(Larger, larger);
+        // Walkers come nearer by themselves, so the picture is put in order a few times each second even when nobody turns the camera.
+        if (!moved && !stale && (above > Second * 1.5f || Math.Abs(clock - next) < .3f)) return; stale = false; next = clock;
+        var eye = cam.GlobalPosition; var planes = cam.GetFrustum().Cast<Plane>().ToArray(); Shown = Triangles = 0; float far = Low ? .6f : 1, first = First * (Low ? .5f : 1), second = Second * (Low ? .5f : 1);
+        bool Seen(Vector3 at, float r) { foreach (var p in planes) if (p.DistanceTo(at) > r) return false; return true; }
         foreach (var h in herds.Values)
         {
-            if (h.Near == null) continue; for (int pass = 0; pass < 2; pass++)
+            if (h.Near == null) continue; h.Count.AsSpan().Clear(); foreach (var g in h.Fixed.Concat(h.Extra))
             {
-                int n = 0; foreach (var g in h.Fixed.Concat(h.Extra))
-                {
-                    float d = 1e9f; for (int i = 0; i < g.Probe.Length; i++) d = Math.Min(d, Geometry3D.GetClosestPointToSegment(eye, g.Probe[i], g.Probe[(i + 1) % g.Probe.Length]).DistanceTo(eye)); if (d < h.Close != (pass == 0) || d > g.Reach * far + (g.Part == Part.People ? above * .5f : 0)) continue; bool seen = true; foreach (var p in planes) if (p.DistanceTo(g.Mid) > g.Radius) { seen = false; break; } if (!seen) continue;
-                    int show = (int)MathF.Ceiling(g.Count * (g.Part switch { Part.People => Crowds, Part.Traffic => Traffic, _ => 1 }) * (Low && g.Part != Part.Always ? .45f : 1)); Array.Copy(g.Data, 0, h.Buffer, n * Stride, show * Stride); n += show;
-                }
-                var m = pass == 0 ? h.Near : h.Far!; if (n > 0) m.Multimesh.Buffer = h.Buffer; m.Multimesh.VisibleInstanceCount = n; m.Visible = n > 0; Shown += n; Triangles += n * (pass == 0 ? h.Piece.Triangles : h.Piece.FarTriangles);
+                float most = g.Reach * far + (g.Part == Part.People ? above * .5f : 0); if (eye.DistanceTo(g.Mid) - g.Radius > most || !Seen(g.Mid, g.Radius)) continue;
+                float d = 1e9f; for (int i = 0; i < g.Probe.Length; i++) d = Math.Min(d, Geometry3D.GetClosestPointToSegment(eye, g.Probe[i], g.Probe[(i + 1) % g.Probe.Length]).DistanceTo(eye)); if (d > most) continue;
+                int show = (int)MathF.Ceiling(g.Count * (g.Part switch { Part.People => Crowds, Part.Traffic => Traffic, _ => 1 }) * (Low && g.Part != Part.Always ? .45f : 1));
+                if (!h.Person || d > second + 6) { Put(h, h.Person || d >= h.Close ? 2 : 0, g.Data, 0, show); continue; }
+                for (int i = 0, o = 0; i < show; i++, o += Stride) { var at = Where(g.Data, o, clock); if (!Seen(at, 3)) continue; float e = at.DistanceTo(eye); Put(h, Form4Test >= 0 ? Form4Test : e < first ? 0 : e < second ? 1 : 2, g.Data, o, 1); }
             }
+            for (int i = 0; i < 3; i++) if (h.Forms[i] is { } m) { int n = h.Count[i]; if (n > 0) m.Multimesh.Buffer = h.Buffers[i]; m.Multimesh.VisibleInstanceCount = n; m.Visible = n > 0; Shown += n; Triangles += n * (i == 0 ? h.Piece.Triangles : i == 1 ? h.Piece.MidTriangles : h.Piece.FarTriangles); }
         }
+    }
+    static void Put(Herd h, int form, float[] data, int from, int count) { Array.Copy(data, from, h.Buffers[form], h.Count[form] * Stride, count * Stride); h.Count[form] += count; }
+    /// <summary>Where somebody is now. The same sum as in town_path.gdshaderinc, without the turns.</summary>
+    Vector3 Where(float[] d, int o, float clock)
+    {
+        if (d[o + 15 + 4] >= 16) return new(d[o + 3], d[o + 7] + 1, d[o + 11]); var at = rows[(int)(d[o + 3] + .5f)].At; float t = d[o + 7] + clock * d[o + 11]; t = (t - MathF.Floor(t)) * Points; int i = Math.Min((int)t, Points - 1); return at[i].Lerp(at[(i + 1) % Points], t - i) + new Vector3(0, 1 + d[o + 8], 0);
+    }
+    /// <summary>The nth of all whose figure begins with this name, wherever they are now.</summary>
+    public (Vector3 At, Vector3 Toward)? Find4Test(string name, int n, float clock)
+    {
+        if (name == "flies") foreach (var g in herds.Values.SelectMany(h => h.Fixed)) if (g.Data[19] is >= 4 and < 5 && g.Data[1] > 0 && n-- == 0) { var a = Where(g.Data, 0, clock); return (a, ((Where(g.Data, 0, clock + .5f) - a) with { Y = 0 }).Normalized()); }
+        foreach (var (key, h) in herds.OrderBy(p => p.Key)) if (n >= 0 && key.StartsWith(name)) foreach (var g in h.Extra.Concat(h.Fixed)) if (n < g.Count) { var d = g.Data; int o = n * Stride; if (d[o + 19] >= 16) return (Where(d, o, clock), new(d[o + 2], 0, d[o + 10])); var at = Where(d, o, clock); var to = (Where(d, o, clock + .5f) - at) with { Y = 0 }; return (at + to.Normalized().Cross(Vector3.Down) * d[o], to.Normalized()); } else n -= g.Count;
+        return null;
     }
 }

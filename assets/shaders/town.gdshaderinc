@@ -19,7 +19,7 @@ vec3 mirror_sky(vec3 d, float rough) {
 	float up = d.y, soft = mix(0.03, 0.5, rough);
 	vec3 c = mix(sky_low, sky_high, smoothstep(0.0, 0.7, up));
 	c = mix(mix(land, sky_low, 0.35) * (0.25 + 0.6 * luma(sky_low)), c, smoothstep(-soft, soft, up));
-	float s = max(dot(d, sun_at), 0.01);
+	float s = clamp(dot(d, sun_at), 0.01, 1.0);
 	c += shine * (0.6 + 0.4 * up);
 	return c + sun_tint * sun_power * (pow(s, mix(900.0, 6.0, sqrt(rough))) * mix(2.2, 0.12, rough) + 0.10 * pow(s, 8.0));
 }

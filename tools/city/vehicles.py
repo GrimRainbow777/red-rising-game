@@ -30,6 +30,26 @@ def hover_car(m):
 
 
 @far
+def open_car(m):
+    """A car without a roof: whoever sits in it can be seen. The seats are .10 m in front of the middle."""
+    n = 10 if not m.far else 6
+    body(m, [(-2.5, 1.2, .25, .6), (-2.1, 1.9, .15, .80), (-.9, 2.1, .12, .86), (1.2, 2.1, .12, .86), (2.2, 1.9, .2, .90), (2.5, 1.5, .35, .8)], "paint", n, 1.0)
+    with m.on(own=0):
+        m.box(1.55, 2.0, .08, 0, .15, .80, "rust")
+        for s in (-1, 1):
+            m.box(.10, 2.3, .22, s * .88, .15, .78, "paint", bevel=.03)
+            m.box(.62, .60, .10, s * .42, .12, .84, "cloth")
+            m.box(.62, .14, .62, s * .42, .52, .84, "cloth", bevel=.03)
+        m.box(1.7, .30, .30, 0, -.92, .78, "steel", bevel=.05)
+    m.quad((-.85, -1.05, .95), (.85, -1.05, .95), (.72, -.80, 1.38), (-.72, -.80, 1.38), None, "curtain")
+    m.quad((-.72, -.80, 1.38), (.72, -.80, 1.38), (.85, -1.05, .95), (-.85, -1.05, .95), None, "curtain")
+    for s in (-1, 1):
+        m.box(.45, .1, .14, s * .62, -2.42, .45, "lamp")
+        m.box(.5, .1, .12, s * .62, 2.5, .56, "lampred")
+        m.box(.3, 3.2, .12, s * .8, 0, .06, "lampcool", base=True)
+
+
+@far
 def hauler(m):
     """A freight truck on repulsors, 14 m."""
     m.box(2.8, 13.4, .5, 0, 0, .5, "rust", base=True)
@@ -122,5 +142,5 @@ def panes(make):
     return far(build)
 
 
-MODELS = dict(hover_car=hover_car, hauler=hauler, tram=tram, shuttle=shuttle, patrol_craft=patrol_craft)
+MODELS = dict(hover_car=hover_car, open_car=open_car, hauler=hauler, tram=tram, shuttle=shuttle, patrol_craft=patrol_craft)
 MODELS = {name: panes(make) for name, make in MODELS.items()}
