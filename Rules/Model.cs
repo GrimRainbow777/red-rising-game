@@ -98,12 +98,18 @@ public sealed class Person
     public int Cunning { get; set; }
     public int Blade { get; set; }
     public double Loyalty { get; set; }
-    /// <summary>The seat of the House where this person lives as a guest, or -1 at home. A guest holds the office in name only.</summary>
+    /// <summary>The seat of the House where this person lives as a guest, or -1 at home. A guest holds the office in name only: see Circles.Serving.</summary>
     public int GuestOf { get; set; } = -1;
     /// <summary>What a change of loyalty comes to for this person. The proud feel every loss more.</summary>
     public double Feels(double d) => d < 0 && Trait == Trait.Proud ? d * 1.6 : d;
     public void AddLoyalty(double d) => Loyalty = Math.Clamp(Loyalty + Feels(d), 0, 100);
     public Person Copy() => (Person)MemberwiseClone();
+}
+
+public static class Circles
+{
+    /// <summary>Whoever serves in this office now. Somebody who lives elsewhere as a guest does not.</summary>
+    public static Person? Serving(this IEnumerable<Person> circle, Office o) => circle.FirstOrDefault(p => p.Office == o && p.GuestOf < 0);
 }
 
 public sealed class Region
@@ -133,6 +139,8 @@ public sealed class Decision
     public string Key { get; set; } = "";
     public int FromHouse { get; set; } = -1;
     public int Region { get; set; } = -1;
+    /// <summary>Whom it is about: the guest that a House offers.</summary>
+    public int Person { get; set; } = -1;
 }
 
 public enum NewsKind { Info, Good, Bad, War, Rising, Politics }
@@ -151,7 +159,7 @@ public enum HappeningKind { Battle, IronRain, Uprising, Joined, Claimed, Duel, B
 /// Betrayal: Defender is the House betrayed, Attacker the House that profits, or -1.
 /// WorldTaken: Attacker holds all of a world; Region is that world's first province. Fallen: Defender is the House that fell.
 /// Fleet: the fleet of Attacker moves from the world of From to the world of Region, which are the first provinces there. Defender is the House whose fleet it had to beat, or -1; Success is false when it was beaten itself.
-/// Base: Attacker storms the hidden base of the Rising in Region. Docks: the docks of Phobos close to Defender, or open again when Success is true.
+/// Base: Attacker finds the hidden base of the Rising in Region, and Detail is "storm" or "bomb". When Attacker is Region.Rebels it has come up into the light by itself, and Detail is "rise". With " city" behind it, it had grown into a town or a city. Docks: the docks of Phobos close to Defender, or open again when Success is true.
 /// Triumph: Attacker parades through Region; Success is false when it goes wrong. Praetorians: the guard of the Citadel leaves Defender for Attacker.
 /// Screens: Attacker uses the screens (Detail is "buy", "bend" or "black"), or the Rising steals the signal (Attacker is Region.Rebels).
 /// Mines: a cruel trick of Defender in Region has been found out. Hostage: a guest of House Attacker who lives with Defender; Detail is "sent", "home", "escaped" or "killed".
@@ -198,6 +206,13 @@ public sealed class House
     /// <summary>Last turn on which the screens of this House are bought, bent or black, and which of these it is.</summary>
     public string Screens { get; set; } = "";
     public int ScreensUntil { get; set; }
+    /// <summary>War bands of Obsidians from the Southern Ice that fight for this House, and whether they know the truth and stay by choice.</summary>
+    public int Obsidians { get; set; }
+    public bool Freed { get; set; }
+    /// <summary>This House bombed the hidden city. The Reds never forgive it.</summary>
+    public bool Bombed { get; set; }
+    /// <summary>The cruel means now used in the mines of the realm, by province. They change what the provinces dig.</summary>
+    public Dictionary<int, string> Cruel { get; set; } = [];
     /// <summary>Seats of Houses that broke their word to this one. House Raa never forgets.</summary>
     public List<int> Broken { get; set; } = [];
     public bool Holds(int region) => region >= 0 && (Realm >> region & 1) != 0;
@@ -226,7 +241,8 @@ public sealed class House
     public bool Claiming { get; set; }
     public List<string> SeenEvents { get; set; } = [];
     public Mood Mood(Color c) => Moods[(int)c];
-    public Person? Holder(Office o) => Circle.Find(p => p.Office == o);
+    /// <summary>Whoever serves in this office now. Somebody who lives elsewhere as a guest does not.</summary>
+    public Person? Holder(Office o) => Circle.Serving(o);
     public bool Has(string reform) => Reforms.Contains(reform);
 }
 
@@ -257,6 +273,8 @@ public sealed class GameState
     public int Base { get; set; } = -1;
     /// <summary>How many people live in the hidden city around that base, from 0 to 100. Harsh rule anywhere on Mars sends it more.</summary>
     public double Refugees { get; set; }
+    /// <summary>The size of that city in the last rumor that everybody heard: see Balance.CityLevel.</summary>
+    public int Rumor { get; set; }
     /// <summary>What the holder of Phobos does with its docks.</summary>
     public DockRule DockRule { get; set; }
     /// <summary>The Obsidians of the Southern Ice know that Golds are no gods.</summary>
