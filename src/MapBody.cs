@@ -9,7 +9,7 @@ public partial class MapBody : Node3D
 {
     public readonly BodyLook Look; public readonly ShaderMaterial Skin;
     readonly ShaderMaterial? glow, veil, disc; readonly MeshInstance3D? glowMesh, veilMesh; readonly MeshInstance3D? rings;
-    readonly string art; bool hasArt, hasNormal; readonly bool moon;
+    readonly string art; bool hasArt, hasNormal, lived; readonly bool moon, globe;
     public float Light = 1, Dim = 1, Hover, Halo = 1;
     /// <summary>Turns the globe under the camera, in radians. Bend is explained in Projection.</summary>
     public Projection Turn = new() { Bend = 1 };
@@ -17,18 +17,19 @@ public partial class MapBody : Node3D
     /// <param name="skin">The surface shader. "globe" is the map itself, "body" is for everything else.</param>
     public MapBody(BodyLook look, string skin = "body", bool fine = false, bool moon = false)
     {
-        Look = look; this.moon = moon; Skin = MapArt.Material(skin); art = moon ? MapArt.Path(look.Art + "_albedo.webp") : MapArt.SmallPath(look.Art);
+        Look = look; this.moon = moon; globe = skin == "globe"; Skin = MapArt.Material(skin); art = moon ? MapArt.Path(look.Art + "_albedo.webp") : MapArt.SmallPath(look.Art);
         AddChild(new MeshInstance3D { Mesh = Grid(fine), MaterialOverride = Skin, CustomAabb = Huge, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-        Skin.SetShaderParameter(Param.Air, look.Air); Skin.SetShaderParameter(Param.AirAmount, look.Haze); Skin.SetShaderParameter(skin == "globe" ? "albedo_small" : "albedo", MapArt.Plain(look.Air.Darkened(.45f)));
-        if (skin == "body") Skin.SetShaderParameter(Param.Gas, look.Gas);
+        Breathe(Skin); Skin.SetShaderParameter(globe ? "albedo_small" : "albedo", MapArt.Plain(look.Air.Darkened(.45f)));
+        if (globe) { Skin.SetShaderParameter(Param.Coarse, look.Coarse); foreach (var (slot, file) in new[] { ("coat_bare", look.Coat), ("coat_green", "flora"), ("coat_sea", "sea"), ("coat_city", "streets") }) Skin.SetShaderParameter(slot, MapArt.Now<Texture2D>(MapArt.Path($"detail/{file}.webp")) ?? MapArt.Plain(new(.5f, .5f, .5f, .5f))); }
+        else { Skin.SetShaderParameter(Param.Gas, look.Gas); Skin.SetShaderParameter(Param.Ice, look.Ice); if (look.Art == "jupiter") Skin.SetShaderParameter("storm", new Vector4(62f / 360 + .5f, (90 + 22.3f) / 180, 9.4f / 360 / MathF.Cos(MapGeo.Rad(22.3f)), 5.6f / 180)); }
         if (look.Halo > 0)
         {
-            glow = MapArt.Material("halo", -1); glow.SetShaderParameter(Param.Air, look.Air);
-            AddChild(glowMesh = new MeshInstance3D { Mesh = new QuadMesh { Size = new(3.4f, 3.4f) }, MaterialOverride = glow, Position = new(0, 0, -1), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+            glow = MapArt.Material("halo", -1); Breathe(glow);
+            AddChild(glowMesh = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One * (2 + 15 * look.High) }, MaterialOverride = glow, Position = new(0, 0, -1), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         }
         if (look.Clouds > 0)
         {
-            veil = MapArt.Material("clouds", 1);
+            veil = MapArt.Material("clouds", 1); Breathe(veil); if (look.Art == "venus") veil.SetShaderParameter(Param.Tint, new Color("fff0d8")); if (look.Art == "mars") veil.SetShaderParameter(Param.Tint, new Color("fff2e8"));
             AddChild(veilMesh = new MeshInstance3D { Mesh = Grid(fine), MaterialOverride = veil, CustomAabb = Huge, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         }
         if (look.Art == "saturn")
@@ -37,6 +38,7 @@ public partial class MapBody : Node3D
             Skin.SetShaderParameter(Param.RingSize, RingSize);
         }
     }
+    void Breathe(ShaderMaterial m) { m.SetShaderParameter(Param.AirFine, Look.Fine); m.SetShaderParameter(Param.AirDust, Look.Dust); m.SetShaderParameter(Param.AirHigh, Look.High); }
     static readonly Vector2 RingSize = new(1.24f, 2.27f);
     static readonly Aabb Huge = new(new(-8, -8, -8), new(16, 16, 16));
 
@@ -53,32 +55,34 @@ public partial class MapBody : Node3D
     /// <param name="flat">0 for a globe, 1 for a flat map.</param>
     public void Show(Vector3 sun, float dt, float flat = 0, float clouds = 1)
     {
-        if (!hasArt && MapArt.Get<Texture2D>(art) is { } a) { hasArt = true; Skin.SetShaderParameter(Skin.Shader == globeShader ? "albedo_small" : "albedo", a); if (disc != null && MapArt.Now<Texture2D>(MapArt.Path("saturn_rings.png")) is { } r) { disc.SetShaderParameter(Param.RingTex, r); Skin.SetShaderParameter(Param.RingTex, r); } }
+        if (!hasArt && MapArt.Get<Texture2D>(art) is { } a) { hasArt = true; Skin.SetShaderParameter(globe ? "albedo_small" : "albedo", a); if (disc != null && MapArt.Now<Texture2D>(MapArt.Path("saturn_rings.png")) is { } r) { disc.SetShaderParameter(Param.RingTex, r); Skin.SetShaderParameter(Param.RingTex, r); } }
         if (moon && !hasNormal && MapArt.Get<Texture2D>(MapArt.Path(Look.Art + "_normal.webp")) is { } n) { hasNormal = true; Skin.SetShaderParameter(Param.Normals, n); Skin.SetShaderParameter(Param.Relief, Look.Relief); }
+        // The seas and cities of a distant world show once somebody has loaded their picture.
+        if (!globe && !moon && !lived && Look.Gas == 0 && MapArt.Have<Texture2D>(MapArt.Path(Look.Art + "_fields.png")) is { } f) { lived = true; Skin.SetShaderParameter(Param.Fields, f); Skin.SetShaderParameter(Param.Lived, 1f); }
         var e = new Vector3(0, 0, away - 1); var s = new Basis(Vector3.Back, -Look.Roll) * sun;
-        Skin.SetShaderParameter(Param.Bend, (float)Turn.Bend); Skin.SetShaderParameter(Param.CentreLon, (float)(Turn.Lon / Math.Tau) + .5f); Skin.SetShaderParameter(Param.CentreLat, (float)Turn.Lat);
+        Skin.SetShaderParameter(Param.Bend, (float)Turn.Bend); Skin.SetShaderParameter(Param.CentreLon, (float)(Turn.Lon / Math.Tau) + .5f + Look.Face / 360); Skin.SetShaderParameter(Param.CentreLat, (float)Turn.Lat);
         Skin.SetShaderParameter(Param.Tall, (float)Math.Max(Turn.Tall, 1)); Skin.SetShaderParameter(Param.Eye, e); Skin.SetShaderParameter(Param.Sun, s);
-        if (Skin.Shader != globeShader) { Skin.SetShaderParameter(Param.Light, Light); Skin.SetShaderParameter(Param.Dim, Dim); Skin.SetShaderParameter(Param.Hover, Hover); }
+        if (!globe) { Skin.SetShaderParameter(Param.Light, Light); Skin.SetShaderParameter(Param.Dim, Dim); Skin.SetShaderParameter(Param.Hover, Hover); }
         if (glow != null)
         {
-            float d = e.Z + 1; glow.SetShaderParameter(Param.Limb, d / MathF.Sqrt(Math.Max(d * d - 1, .01f))); glow.SetShaderParameter(Param.Sun, new Vector2(s.X, s.Y));
+            glow.SetShaderParameter(Param.Eye, e); glow.SetShaderParameter(Param.Sun, s);
             glow.SetShaderParameter(Param.Amount, Look.Halo * Halo * Dim * (1 - flat) * (1 + Hover * .8f)); glowMesh!.Visible = flat < .98f;
         }
         if (veil != null)
         {
-            if (!hasClouds && MapArt.Get<Texture2D>(MapArt.Path(Look.Art + "_clouds.webp")) is { } c) { hasClouds = true; veil.SetShaderParameter(Param.Clouds, c); if (Skin.Shader == globeShader) Skin.SetShaderParameter(Param.Clouds, c); }
-            cloudsIn = MapGeo.Damp(cloudsIn, hasClouds ? 1 : 0, 3, dt); float amount = Look.Clouds * cloudsIn * clouds * (1 - flat) * Dim, shift = (float)(Time.GetTicksMsec() % 1200000 / 1200000.0);
+            if (!hasClouds && MapArt.Get<Texture2D>(MapArt.Path(Look.Art + "_clouds.webp")) is { } c) { hasClouds = true; veil.SetShaderParameter(Param.Clouds, c); if (globe) Skin.SetShaderParameter(Param.Clouds, c); }
+            cloudsIn = MapGeo.Damp(cloudsIn, hasClouds ? 1 : 0, 3, dt); float amount = Look.Clouds * cloudsIn * clouds * (1 - flat) * Dim, shift = (float)(Time.GetTicksMsec() % 2400000 / 2400000.0);
             veilMesh!.Visible = amount > .003f; veil.SetShaderParameter(Param.Amount, amount); veil.SetShaderParameter(Param.Shift, shift);
             veil.SetShaderParameter(Param.Bend, (float)Turn.Bend); veil.SetShaderParameter(Param.CentreLon, (float)(Turn.Lon / Math.Tau) + .5f); veil.SetShaderParameter(Param.CentreLat, (float)Turn.Lat); veil.SetShaderParameter(Param.Tall, (float)Math.Max(Turn.Tall, 1)); veil.SetShaderParameter(Param.Eye, e); veil.SetShaderParameter(Param.Sun, s);
-            if (Skin.Shader == globeShader) { Skin.SetShaderParameter(Param.CloudAmount, amount); Skin.SetShaderParameter(Param.CloudShift, shift); }
+            if (globe) { Skin.SetShaderParameter(Param.CloudAmount, amount); Skin.SetShaderParameter(Param.CloudShift, shift); }
         }
         if (disc != null)
         {
             var tilt = Basis.FromEuler(new Vector3((float)Turn.Lat, 0, 0)); rings!.Basis = tilt;
-            Skin.SetShaderParameter(Param.RingUp, tilt.Y); disc.SetShaderParameter(Param.Sun, tilt.Transposed() * s); disc.SetShaderParameter(Param.Light, Light); disc.SetShaderParameter(Param.Dim, Dim);
+            Skin.SetShaderParameter(Param.RingUp, tilt.Y); disc.SetShaderParameter(Param.Sun, tilt.Transposed() * s); disc.SetShaderParameter(Param.Eye, tilt.Transposed() * (e + Vector3.Back)); disc.SetShaderParameter(Param.Light, Light); disc.SetShaderParameter(Param.Dim, Dim);
         }
     }
-    bool hasClouds; static readonly Shader globeShader = GD.Load<Shader>("res://assets/shaders/globe.gdshader");
+    bool hasClouds;
 
     static ArrayMesh? gridFine, gridCoarse, annulus;
     /// <summary>A grid over longitude and latitude. Only its UVs matter, because the shader places every point.</summary>
@@ -93,7 +97,7 @@ public partial class MapBody : Node3D
     static ArrayMesh Annulus()
     {
         if (annulus != null) return annulus;
-        const int n = 180; var v = new Vector3[(n + 1) * 2]; var uv = new Vector2[v.Length]; var ix = new int[n * 6];
+        const int n = 360; var v = new Vector3[(n + 1) * 2]; var uv = new Vector2[v.Length]; var ix = new int[n * 6];
         for (int i = 0; i <= n; i++) { var (s, c) = MathF.SinCos(i * MathF.Tau / n); v[i * 2] = new Vector3(s, 0, c) * (RingSize.X * .995f); v[i * 2 + 1] = new Vector3(s, 0, c) * (RingSize.Y * 1.005f); }
         for (int i = 0, k = 0; i < n; i++) { int a = i * 2; ix[k++] = a; ix[k++] = a + 1; ix[k++] = a + 2; ix[k++] = a + 1; ix[k++] = a + 3; ix[k++] = a + 2; }
         return annulus = Build(v, uv, ix);
