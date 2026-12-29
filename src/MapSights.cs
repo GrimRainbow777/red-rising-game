@@ -92,7 +92,7 @@ public partial class MapStage
             // Far from its world a landmark is not drawn any more, so its name must go as well.
             if (s.Info.Home is { } home && (home != Current || !stage.Visible)) { s.Px = 0; if (!stage.Visible) s.Pop = 0; }
             float a = s.Px > 0 && ink > 0 ? MapGeo.Ease(s.Pop) * ink * (trip == null ? 1 : 0) : 0; s.Hover = MapGeo.Damp(s.Hover, watched == s ? 1 : 0, 14, dt); s.Name.Visible = a > .02f; if (!s.Name.Visible) continue;
-            s.Name.Position = (s.At - Origin + new Vector2(-s.Name.Size.X / 2, s.Px * s.Below + 3)).Round(); s.Name.Modulate = new(1, 1, 1, a * (.85f + .15f * s.Hover));
+            var at = s.At - Origin + new Vector2(-s.Name.Size.X / 2, s.Px * s.Below + 3); if (s.Info.Over != null) at.Y = Math.Min(at.Y, room.End.Y - 6 - Origin.Y); s.Name.Position = at.Round();   // never under the panels below s.Name.Modulate = new(1, 1, 1, a * (.85f + .15f * s.Hover));
         }
     }
     /// <summary>The landmark under a canvas point. Whatever can be clicked goes first, except the ground below a floating place.</summary>
