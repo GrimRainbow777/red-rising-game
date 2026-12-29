@@ -18,8 +18,8 @@ def cave_home(m, kind):
             m.box(.28, .5, 2.9, x0 + s * .9, .2, 0, "rust")
         m.box(2.3, .7, .3, x0, .1, 2.9, "rust", base=True)
         for x, z, a, b in (((1.4, 1.2, 1.5, 1.2), (.9, 3.7, 1.1, .9), (-1.5, 3.7, .9, .9)), ((-1.5, 1.2, 1.7, 1.2), (1.6, 3.8, 1, .8)), ((1.9, 1.3, 1.1, 1.3), (-2, 1.3, 1.1, 1.3), (0, 3.7, 1.8, .8)))[kind]:
-            with m.on(glow=.9):
-                m.box(a, .3, b, x, .3, z, "lamp")
+            with m.on(glow=.5, dirt=0):
+                m.box(a, .3, b, x, .3, z, "gold")
             if not m.far:
                 m.box(a + .3, .4, .16, x, .25, z - .16, "rust", base=True)
                 m.box(.09, .36, b, x, .22, z, "rust")
@@ -65,8 +65,8 @@ def tavern(m):
     with m.on(dirt=.6):
         m.box(16, 5, 7, 0, 2.6, 0, "rock", "rock")
         for x in (-5.2, 0, 5.2):
-            with m.on(glow=.55):
-                m.box(3.6, .2, 4, x, .05, .2, "lamp")
+            with m.on(glow=.42, dirt=0):
+                m.box(3.6, .2, 4, x, .05, .2, "gold")
             m.box(.5, 1, 5, x - 2.2, -.2, 0, "rust")
             m.box(.5, 1, 5, x + 2.2, -.2, 0, "rust")
             if not m.far:
@@ -282,8 +282,6 @@ def pit_head(m):
         m.prism(cut(74, 50, 12), -3, 2.2, "concrete", cap="pad")      # the landing deck
         for (x, y) in ((-34, -20), (34, -20), (-34, 20), (34, 20)):
             m.lights([(x, y - 0, 2.8)], .5)
-        for f in m.faces[-1:]:
-            pass
         m.truss((24, 30, 8), (24, 30, 58), 2.4, 9, .3)
         m.lights([(24, 30, 59), (24, 30, 36)], .7, "lampred")
         m.lathe([(0, 21), (7, 24), (9, 28), (8.6, 28)], 16, "steel", -8, 6)

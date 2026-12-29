@@ -197,7 +197,7 @@ public sealed partial class CityPlan
             var s = P.At(Silk); foreach (float r in new[] { 19f, 33, 47 }) c.Walkway(Ring(s, r), Zone.Low, 9, 1.5f, true); c.Gathering(s, Zone.Low, 90, 10, 44);
             foreach (var (a, b) in Girders()) c.Crawl("spiderworm", [a + new Vector3(0, .85f, 0), b + new Vector3(0, .85f, 0)], 13, .22f, 1.5f);
             var d = P.At(Deep); c.Walkway(Ring(d, 53), Zone.Mine, 12, 2.4f, true); c.Gathering(d, Zone.Mine, 70, 52, 64); for (int k = 0; k < 4; k++) c.Walkway(Ring(d, 39.3f, -13.8f - k * 23), Zone.Mine, 7, .5f, true);
-            Lamps(life); Above4(c, life);
+            Lamps(life); Up(c, life);
         }
         void Lamps(CityLife life)
         {
@@ -210,7 +210,7 @@ public sealed partial class CityPlan
             for (int k = 0; k < 4; k++) for (int i = 0; i < 24; i += 2) life.Shine(V(Deep + Dir(i * 15) * 39.2f, -11.3f - k * 23), 2.4f, new(1, .78f, .22f, 0)); for (int i = 0; i < 5; i++) life.Smoke(V(Deep + Dir(i * 72) * 12, -100), 7, 90, 16, new(.7f, .36f, .2f, .22f), 9, 0, 1.2f, r); for (int i = 0; i < 10; i++) life.Smoke(V(Deep + Dir(i * 36) * R(7, 14), -101), 1.6f, 9, 1.3f, new(.5f, .2f, .08f, .8f), 4, 1, .8f, r);
             for (int i = 0; i < 22; i++) life.Shine(V(Silk + Dir(i * 16.4f) * R(12, 50), i % 3 == 0 ? 9.6f : 3.4f), 2.4f, warm with { A = 0 });
         }
-        void Above4(CityPeople c, CityLife life)
+        void Up(CityPeople c, CityLife life)
         {
             Vector3 At(float x, float z, float up) { var p = P.Local(x, z); return new(p.X, Above + up, p.Y); }
             c.Posts("Gray", [.. Enumerable.Range(0, 9).Select(i => (At(96 + i % 3 * 7, 8 + i / 3 * 26, Hill(P.Local(96 + i % 3 * 7, 8 + i / 3 * 26)) - Above + .1f), i * .7f))]); c.Walkway([.. new[] { (52f, 8f), (70, 22), (92, 34), (100, 40) }.Select(p => At(p.Item1, p.Item2, Hill(P.Local(p.Item1, p.Item2)) - Above + .1f))], Zone.Barracks, 14, 1);
@@ -239,7 +239,7 @@ public sealed partial class CityPlan
         {
             void Omni(Vector2 at, float y, float range, float power, string tone, int room, float fade = 1.2f) => scene.Keep(new OmniLight3D { Position = new(at.X, y, at.Y), OmniRange = range, LightEnergy = power, LightColor = new(tone), OmniAttenuation = fade, ShadowEnabled = false, LightSpecular = .3f }, room);
             // The pale light of the screen lies on everything, and warm lamps burn below it.
-            Omni(P.Centre, Screen - 14, 190, 5.5f, "a9c6e6", 0, .8f); for (int i = 0; i < 5; i++) Omni(P.Centre + Dir(i * 72 + 20) * 76, 13, 74, 5, "ff9a45", 0); foreach (float m in mouths) Omni(P.Centre + Dir(m) * (Foot(m) + 12), 7, 30, 4, "ffb060", 0);
+            Omni(P.Centre, Screen - 14, 210, 10, "b9cce2", 0, .7f); Omni(P.Centre, Top + 8, 170, 5, "c79a78", 0, .7f); for (int i = 0; i < 5; i++) Omni(P.Centre + Dir(i * 72 + 20) * 76, 13, 74, 5, "ff9a45", 0); foreach (float m in mouths) Omni(P.Centre + Dir(m) * (Foot(m) + 12), 7, 30, 4, "ffb060", 0);
             Omni(Silk, 34, 90, 5, "dfe6ee", 1); Omni(Silk + P.Right * 26, 6, 50, 4, "ffc27a", 1); Omni(Silk - P.Right * 26, 6, 50, 4, "ffc27a", 1);
             Omni(Deep, -92, 96, 16, "ff5a18", 2, .8f); Omni(Deep, -26, 60, 5, "ffd04a", 2); Omni(Deep + P.Ahead * 50, 24, 90, 4, "ffb870", 2); Omni(Deep - P.Ahead * 50, 24, 90, 4, "ffb870", 2); yield return "lamps";
             var spot = new SpotLight3D { Position = new(Pot.X, Roof(Pot) - 19, Pot.Y), SpotRange = 170, SpotAngle = 17, LightEnergy = scene.Low ? 6 : 12, LightColor = new("d4e6ff"), ShadowEnabled = !scene.Low, SpotAttenuation = .5f }; scene.Keep(spot, 0); spot.LookAt(new(P.Centre.X, 4, P.Centre.Y), P.Ahead3); lift = new MeshInstance3D { Mesh = CityParts.Get("grav_lift").Near }; scene.Keep(lift, 0);
