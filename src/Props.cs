@@ -37,6 +37,18 @@ public static class Props
             var mesh = m.Done(); return mesh;
         }),
     };
+    /// <summary>The chariot of a victor: a floor on two high wheels, and a curved front with golden edges. Its middle is over the axle, and it looks along +z.</summary>
+    public static (Node3D Car, Node3D[] Wheels) Chariot()
+    {
+        var car = new Node3D(); var m = new CityMesh { Mark = new(1, .1f, 0, 0) }; m.Box(new(0, .74f, 0), new(1.5f, .10f, 1.5f), Vector2.Down, "rust", "rust", true); const int n = 12; for (int i = 0; i < n; i++)
+        {
+            float a = MathF.PI * (i / (float)n - .5f) * 1.12f, b = MathF.PI * ((i + 1) / (float)n - .5f) * 1.12f; Vector3 On(float g, float y, float r = 1) => new(MathF.Sin(g) * .78f * r, y, .02f + MathF.Cos(g) * .74f * r); float High(float g) => 1.52f + .24f * MathF.Cos(g);
+            m.Quad(On(a, .78f), On(b, .78f), On(b, High(b)), On(a, High(a)), "marble"); m.Quad(On(b, .78f, .97f), On(a, .78f, .97f), On(a, High(a), .97f), On(b, High(b), .97f), "rust"); m.Bar(On(a, High(a)), On(b, High(b)), .07f, .07f, "gold"); m.Bar(On(a, .80f), On(b, .80f), .06f, .09f, "gold"); m.Bar(On(a, 1.15f, 1.01f), On(b, 1.15f, 1.01f), .03f, .05f, "gold"); if (i % 3 == 0) m.Bar(On(a, .8f, 1.01f), On(a, High(a), 1.01f), .05f, .03f, "gold");
+        }
+        m.Bar(new(-1.02f, .66f, 0), new(1.02f, .66f, 0), .09f, .09f, "steel"); m.Bar(new(0, .70f, .7f), new(0, 1.02f, 3.4f), .09f, .09f, "rust"); m.Bar(new(-2.0f, 1.10f, 3.15f), new(2.0f, 1.10f, 3.15f), .07f, .07f, "gold"); car.AddChild(new MeshInstance3D { Mesh = m.Done() });
+        var w = new CityMesh { Mark = new(1, .1f, 0, 0) }; for (int i = 0; i < 20; i++) { float a = i * MathF.Tau / 20, b = (i + 1) * MathF.Tau / 20; Vector3 On(float g, float r) => new(0, MathF.Cos(g) * r, MathF.Sin(g) * r); w.Bar(On(a, .62f), On(b, .62f), .09f, .07f, "gold"); if (i % 2 == 0) w.Bar(On(a, .06f), On(a, .60f), .045f, .045f, "rust"); } w.Bar(new(-.10f, 0, 0), new(.10f, 0, 0), .20f, .20f, "gold"); var round = w.Done();
+        return (car, [.. new[] { -1, 1 }.Select(e => { var wheel = new MeshInstance3D { Mesh = round, Position = new(e * .93f, .66f, 0) }; car.AddChild(wheel); return (Node3D)wheel; })]);
+    }
     /// <summary>The armor in which the leaders of a House are seen, and their dress on a feast day.</summary>
     public static Color Plate(Paint p) => new(p switch { Paint.Augustus => "d8ab4e", Paint.Bellona => "5f7fae", Paint.Julii => "2f2a2c", Paint.Lune => "d9d6cf", Paint.Telemanus => "7a1c20", Paint.Raa => "a88a5c", Paint.Rising => "6e1c22", _ => "8b8478" });
     /// <summary>Whether a name belongs to a woman, by the same rule as the portraits.</summary>
