@@ -31,6 +31,7 @@ Both are licensed under the SIL Open Font License 1.1. The full texts are in `as
 
 The coasts of Earth come from [Natural Earth](https://www.naturalearthdata.com), which is in the public domain.
 Every other surface was painted by `tools/bake_worlds.py`, a program written for this game.
+The ships, stations, buildings and people were modelled for this game with programs in `tools/`, which use [Blender](https://www.blender.org).
 
 ## Engine
 

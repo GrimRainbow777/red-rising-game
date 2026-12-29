@@ -1,6 +1,6 @@
 # Red Rising: Sovereign
 
-A turn-based game of politics and war for the Sovereign's seat. Version 0.2: seven worlds, up to 39 provinces, six Houses.
+A turn-based game of politics and war for the Sovereign's seat. Version 0.3: seven worlds, up to 39 provinces with a living city in each, six Houses, and a tutorial match.
 A private fan project set in the world of Red Rising, books 1 to 3 only. No characters from the books appear.
 
 ## Play it
@@ -12,6 +12,8 @@ A private fan project set in the world of Red Rising, books 1 to 3 only. No char
 1. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download) and [Godot 4.8, .NET version](https://godotengine.org/download/windows/).
 2. Open Godot, choose **Import**, and pick `project.godot` in this folder. The first time, Godot needs a few minutes to prepare the pictures.
 3. Press **F5**.
+
+**New to the game?** Choose **Tutorial** on the title page. It is a short match in which an old steward explains one thing at a time.
 
 | Key | What it does |
 | --- | --- |
@@ -28,8 +30,8 @@ A private fan project set in the world of Red Rising, books 1 to 3 only. No char
 | F11 | Full screen |
 
 The mouse wheel leads all the way from the Solar System to a world and down to a city, always towards the pointer.
-Drag to turn a globe. The right button moves the picture. A click flies to a planet or along a lane, and a double click moves closer to a province. If the game runs slowly, set Graphics to Low on the title page.
-The match saves itself after every turn. Saves from version 0.1 cannot be continued.
+Drag to turn a globe. The right button moves the picture. A click flies to a planet or along a lane, and a double click moves closer to a province. If the game runs slowly, set Graphics to Medium or Low on the title page.
+The match saves itself after every turn. Saves from versions 0.1 and 0.2 cannot be continued.
 
 ## What is where
 
@@ -38,7 +40,8 @@ The match saves itself after every turn. Saves from version 0.1 cannot be contin
 | `Rules/` | The whole game without any graphics: provinces, Colors, war, the Rising, computer Houses, saves |
 | `src/` | The screens and the 3D map, in Godot |
 | `Tests/` | Checks for the rules, and a mode where the computer plays itself |
-| `assets/` | Planet pictures, shaders, icons and fonts |
+| `assets/` | Planet pictures, ships, stations, city buildings, shaders, icons and fonts |
+| `docs/` | What the game says about its world, checked against the books |
 | `tools/` | Python programs that painted the planets, built the ships and stations with Blender, and prepared the icons |
 
 Good places to change things:
@@ -49,6 +52,8 @@ Good places to change things:
 - `docs/LORE.md`: what the game says about its world, checked against the books
 - `Rules/Balance.cs`: prices, income and battle odds
 - `Rules/Ai.cs`: how computer Houses think
+- `src/Tutorial*.cs`: the lessons of the tutorial
+- `src/City*.cs`: how a city is planned, built and filled with people
 - `src/Ui.cs` and `src/Kit.cs`: colors, fonts, buttons and cards for every screen
 
 ## Check the rules
@@ -57,6 +62,7 @@ Good places to change things:
     dotnet run --project Tests -c Release -- table 200 System turns=80
 
 The second line plays 200 matches on the Solar System map and shows how often each House wins.
+`tools/check_tutorial.sh` plays the whole tutorial with real clicks (Linux).
 `src/Dev.cs` can play the real game from a script and take pictures.
 
 ## How it is built for online play
