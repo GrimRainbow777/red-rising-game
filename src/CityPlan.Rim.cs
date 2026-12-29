@@ -201,7 +201,7 @@ public sealed partial class CityPlan
                 float mid = new[] { 148f, 280f, 430f }[k], step = 104; var line = new List<Vector2>(); for (float y = -R * .96f; y <= R * .97f; y += 24) line.Add(P.Local(Bend(y) + e * (mid - 58), y)); P.Streets.Add(new([.. line], k == 0 ? 22 : 13));
                 int n = (int)(R * 1.86f / step); for (int i = 0; i < n; i++) { float y = -R * .9f + (i + .5f) * step; var at = P.Local(Bend(y) + e * mid, y); var on = P.Local(Bend(y) + e * (mid - 58), y); var zone = (e, k, i) switch { (1, 0, 2) => Zone.Port, (-1, 0, 3) => Zone.Market, (1, 0, 6) => Zone.Plaza, (-1, 0, 8) => Zone.Barracks, (1, 1, 9) => Zone.Mine, (-1, 1, 6) => Zone.Palace, (_, 0, _) => Zone.Middle, (_, 1, _) => i > 4 ? Zone.High : Zone.Middle, _ => Zone.Low }; P.Plot(zone, at, zone is Zone.Port or Zone.Barracks or Zone.Mine ? 98 : 88, 84, on - at); }
             }
-            foreach (float y in new[] { -.42f, .10f, .62f }) { var a = P.Local(Bend(y * R) - 86, y * R); var b = P.Local(Bend(y * R) + 86, y * R); P.Bridges.Add((a, b, 13, P.Bare(a), P.Bare(b))); P.Streets.Add(new([a, b], -18)); }
+            foreach (float y in new[] { -.42f, .10f, .62f }) { Vector2 Foot(int e) { float o = 86; while (o < 170 && P.Bare(P.Local(Bend(y * R) + e * o, y * R)) < 2.5f) o += 3; return P.Local(Bend(y * R) + e * o, y * R); } var a = Foot(-1); var b = Foot(1); P.Bridges.Add((a, b, 13, P.Bare(a), P.Bare(b))); P.Streets.Add(new([a, b], -18)); }
         }
         public override string? Role(Zone z, float edge) => z is Zone.High or Zone.Middle ? P.Chance(.5f) ? "ice_dome" : z == Zone.High ? "high_house" : null : null;
         public override void Build()

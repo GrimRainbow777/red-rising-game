@@ -36,6 +36,7 @@ vec3 stride(float p, float far) {
 	float foot = p < 0.12 ? mix(-0.28, 0.0, p / 0.12) : p < 0.42 ? 0.0 : p < 0.64 ? 0.75 * smoothstep(0.42, 0.64, p) : mix(0.75, -0.28, smoothstep(0.64, 0.92, p)); return vec3(hip, knee, foot * far / 0.4);
 }
 
+uniform float clearing = 0.0;                                // the same as for vehicles, whose crews vanish with them
 void vertex() {
 	float mode = INSTANCE_CUSTOM.a, stays = step(16.0, mode); mode -= 16.0 * stays; int pose = int(mode + 0.001); v_wear = fract(mode + 0.001) / 0.9; float wear = v_wear;
 	float s = stays < 0.5 ? fract(MODEL_MATRIX[3].y * 37.7 + MODEL_MATRIX[3].x * 0.317) : hash(MODEL_MATRIX[3].xz * 0.77), s2 = fract(s * 17.31), s3 = fract(s * 53.77), s4 = fract(s * 131.3); v_seed = s;
@@ -86,7 +87,7 @@ void vertex() {
 	if (go > 0.5) v.y -= (1.0 - cos(far * 0.75)) * K * 0.9 * (0.5 + 0.5 * cos(t * 12.566)); v.x += go * 0.014 * sin(t * 6.283); v.y += dances * (abs(sin(t * 6.283)) * 0.10 - 0.03); if (pose == 5 && go < 0.5) v.y += max(0.0, sin(clock * 6.0 + s * 50.0)) * 0.08 * step(0.5, s2);
 	if (sits > 0.5) v.y -= hip - 0.55; if (flies > 0.5) { bend_x(v, n, body, 0.95 + 0.25 * s2); v.y += sin(clock * 0.9 + s * 30.0) * 0.4; if (limb < 3 && VERTEX.y < 0.12 * K) v_hot = 1.0; }
 	v *= larger; if (!shown) v = vec3(0.0, hip, 0.0);
-	mat3 turn; vec3 at; if (stays < 0.5) { ride(MODEL_MATRIX, paths, clock, turn, at); v *= MODEL_MATRIX[0].y; } else { turn = mat3(MODEL_MATRIX); at = MODEL_MATRIX[3].xyz; }
+	mat3 turn; vec3 at; if (stays < 0.5) { ride(MODEL_MATRIX, paths, clock, turn, at); v *= MODEL_MATRIX[0].y * (clearing > 1.0 ? step(clearing + 20.0, distance(at, CAMERA_POSITION_WORLD)) : 1.0); } else { turn = mat3(MODEL_MATRIX); at = MODEL_MATRIX[3].xyz; }
 	VERTEX = (VIEW_MATRIX * vec4(at + turn * v, 1.0)).xyz; NORMAL = normalize(mat3(VIEW_MATRIX) * turn * n);
 
 	vec3 base = COLOR.rgb * COLOR.rgb, cloth = pow(INSTANCE_CUSTOM.rgb, vec3(1.75)); if (kind != 14) cloth = mix(cloth, vec3(luma(cloth)), 0.16); vec3 second = mix(PLAINS[int(s2 * 6.999)], cloth * 0.7 + 0.015, 0.25 + 0.5 * s4);

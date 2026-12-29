@@ -70,7 +70,7 @@ public sealed partial class CityPlan
             // Water falls over each wall into a pool. Steps climb on both sides of it.
             for (int k = 1; k <= Steps; k++)
             {
-                float y = Level(k - 1), z = Axes(Top).Up - Rim(k); Vector3 W(float x, float up, float on) { var p = P.Local(x, z + on); return new(p.X, y + up, p.Y); } m.Mark = new(1, 0, .35f, 0); m.Quad(W(11, 0, -3.4f), W(-11, 0, -3.4f), W(-9, Rise + .9f, -.6f), W(9, Rise + .9f, -.6f), "marble"); m.Mark = new(1, .2f, 0, 0); foreach (int e in new[] { -1, 1 }) { m.Box(W(e * 13, Rise / 2 + 1, 0), new(3, Rise + 5, 5), -P.Ahead, "marble", "gold"); for (int i = 0; i < 9; i++) m.Box(W(e * 21, Rise * (i + .5f) / 9 - Rise / 18, -13.5f + i * 1.7f), new(12, Rise * (i + 1) / 9, 1.8f), -P.Ahead, "marble", "paving"); }
+                float y = Level(k - 1), z = Axes(Top).Up - Rim(k); Vector3 W(float x, float up, float on) { var p = P.Local(x, z + on); return new(p.X, y + up, p.Y); } m.Mark = new(1, 0, .10f, 0); m.Quad(W(11, 0, -3.4f), W(-11, 0, -3.4f), W(-9, Rise + .9f, -.6f), W(9, Rise + .9f, -.6f), "marble"); m.Mark = new(1, .2f, 0, 0); foreach (int e in new[] { -1, 1 }) { m.Box(W(e * 13, Rise / 2 + 1, 0), new(3, Rise + 5, 5), -P.Ahead, "marble", "gold"); for (int i = 0; i < 9; i++) m.Box(W(e * 21, Rise * (i + .5f) / 9 - Rise / 18, -13.5f + i * 1.7f), new(12, Rise * (i + 1) / 9, 1.8f), -P.Ahead, "marble", "paving"); }
             }
         }
         public override IEnumerable<Sheet> Sheets(bool low)
@@ -187,7 +187,7 @@ public sealed partial class CityPlan
             for (int i = 0; i < 8; i++) { var o = Turned(Vector2.Zero, i * 45 + 22, 1); var at = Hole + o * 284; if (P.Bare(Hole + o * 262) > 1) life.Smoke(new(at.X, 0, at.Y), 8, 9, 3.4f, new(.92f, .96f, .96f, .6f), 7, 0, 1.5f); } for (int f = 0; f < 3; f++) for (int i = 0; i < 6; i++) { var o = Vector2.FromAngle(i * MathF.Tau / 6 + f) * (Pit - 14); life.Shine(new(Hole.X + o.X, -30 - f * 52, Hole.Y + o.Y), 26, new(1, .62f, .28f, .35f)); }
             c.Lane("ferry", Round(.55f, .42f, 0, .1f), 460, 4, 3000); c.Lane("shuttle", Round(.8f, .7f, 130, .2f), 1100, 34, 4000, 1.2f);
         }
-        public override bool Trams => false; public override IReadOnlyList<Stop> Stops() => [View(-.01f, .04f, 8, 26, 520) with { Lift = -26, Widest = 2000, Floor = p => p.DistanceTo(Hole) < Pit ? 8 : Math.Max(P.Y(p), 0) }, View(-.02f, .06f, 40, 24, 190) with { Name = "Bottom of the shaft", Text = "Two hundred meters below the sea.", Floor = P.Y, Reach = 130, Widest = 260, Solid = q => new Vector2(q.X, q.Z).DistanceTo(Hole) > Pit - 10 }];
+        public override bool Trams => false; public override IReadOnlyList<Stop> Stops() => [View(-.01f, .04f, 8, 26, 520) with { Name = "The reef", Text = "An island that grew around a hole.", Lift = -26, Widest = 2000, Floor = p => p.DistanceTo(Hole) < Pit ? 8 : Math.Max(P.Y(p), 0) }, View(-.02f, .06f, 40, 24, 190) with { Name = "Bottom of the shaft", Text = "Two hundred meters below the sea.", Floor = P.Y, Reach = 130, Widest = 260, Solid = q => new Vector2(q.X, q.Z).DistanceTo(Hole) > Pit - 10 }];
         public override (string Name, string Text)? Tell(string model) => model switch { "pump_house" => ("Pump house", "It gives the sea back what comes in through the walls. A Brown listens to it day and night."), "deep_crane" => ("Shaft crane", "Miners down, ore up, miners up."), "stilt_shack" => ("Hut on the reef", "Divers live here, for as long as they can dive."), _ => base.Tell(model) };
     }
 }

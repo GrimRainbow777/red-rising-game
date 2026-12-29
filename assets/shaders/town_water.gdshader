@@ -33,13 +33,15 @@ void fragment() {
 	for (int i = 0; i < 8; i++) if (distance(v_at.xz, dry[i].xy) < dry[i].z) discard;
 	vec2 p = v_at.xz; float away = length(v_at - CAMERA_POSITION_WORLD), t = clock; vec2 uv = p / (2.0 * span) + 0.5;
 	float inside = step(abs(uv.x - 0.5), 0.495) * step(abs(uv.y - 0.5), 0.495), depth = mix(1.0, clamp((0.5 - texture(depths, uv).r) * 4.0, 0.0, 1.0), inside);
-	vec4 a = texture(noise, p * 0.0125 + vec2(t * 0.010, t * 0.006)), b = texture(noise, p * 0.031 - vec2(t * 0.013, -t * 0.009)), c = texture(noise, p * 0.0016 + vec2(t * 0.0012, 0.0));
+	// Each layer is turned against the others, and far away a wider one takes over, so that the sea shows no grid.
+	vec2 p1 = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * p, p2 = mat2(vec2(0.42, -0.91), vec2(0.91, 0.42)) * p; float distant = smoothstep(500.0, 2600.0, away);
+	vec4 a = texture(noise, p * 0.0125 + vec2(t * 0.010, t * 0.006)), b = texture(noise, p1 * 0.031 - vec2(t * 0.013, -t * 0.009)), c = texture(noise, p2 * 0.0016 + vec2(t * 0.0012, 0.0)); a = mix(a, texture(noise, p1 * 0.0029 + vec2(t * 0.002)), distant); b = mix(b, texture(noise, p2 * 0.0047 - vec2(t * 0.002)), distant);
 	if (hot > 0.5) {
 		float crust = texture(noise, p * 0.011 + vec2(t * 0.0016, t * 0.0009) + b.r * 0.05).b, glow = 1.0 - smoothstep(0.02, 0.34, crust + (a.r - 0.5) * 0.22); glow = max(glow, smoothstep(0.55, 0.05, depth) * 0.6);
 		ALBEDO = vec3(0.03, 0.02, 0.02) * (0.6 + b.a); ROUGHNESS = 0.9; EMISSION = (water * 2.6 + vec3(1.2, 0.5, 0.05) * glow) * glow * glow * 1.8 + water * 0.05;
 	} else {
 		float fade = 1.0 / (1.0 + away * 0.0016), rise = mix(0.10, 0.34, storm); vec2 g = ((a.rg - 0.5) * 0.9 + (b.rg - 0.5) * 0.7) * rise * mix(0.35, 1.0, fade);
-		vec3 n = normalize(vec3(g.x - v_slope.x, 1.0, g.y - v_slope.y)), view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz; float f = pow(1.0 - max(dot(n, view), 0.0), 5.0) * 0.94 + 0.03;
+		vec3 n = normalize(vec3(g.x - v_slope.x, 1.0, g.y - v_slope.y)), view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz; float f = pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 5.0) * 0.94 + 0.03;
 		vec3 deep = water * mix(0.55, 1.0, c.r), shoal = mix(water * 1.5 + vec3(0.04, 0.10, 0.09), land, 0.25), body = mix(shoal, deep, smoothstep(0.0, 0.55, depth));
 		float foam = smoothstep(0.20, 0.0, depth + (a.r - 0.5) * 0.16 + 0.05 * sin(t * 0.55 + a.g * 9.0)) * step(0.0001, depth) * smoothstep(0.25, 0.7, b.g); foam = max(foam, storm * smoothstep(0.86, 0.98, a.g * 0.6 + b.g * 0.42) * 0.7); foam = max(foam, smoothstep(0.62, 0.95, v_crest + (b.g - 0.5) * 0.5) * smoothstep(0.35, 0.6, a.g) * 0.8 * step(0.001, swell));
 		body = mix(body, vec3(0.86, 0.94, 0.98), ice * smoothstep(0.20, 0.42, texture(noise, p * 0.0034 + vec2(t * 0.0002)).b) * 0.85);

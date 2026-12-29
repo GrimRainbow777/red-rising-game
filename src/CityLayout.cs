@@ -24,6 +24,8 @@ public sealed record Stop(string Name, Vector2 On, float Az, float Down, float A
     public CityLook? Look { get; init; }
     /// <summary>Stops of one room see each other. The way to another room, behind rock or far above, leads through mist. The first view is in room 0.</summary>
     public int Room { get; init; }
+    /// <summary>Under a roof, where neither rain nor snow falls.</summary>
+    public bool Hall { get; init; }
     /// <summary>Roofs that end higher than this above the floor belong to another level and do not stop the camera.</summary>
     public float Height { get; init; } = 1e6f;
 }

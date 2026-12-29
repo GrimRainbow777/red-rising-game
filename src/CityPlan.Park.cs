@@ -167,7 +167,7 @@ public sealed partial class CityPlan
             return
             [
                 First with { Name = "The park", Text = "Woods, lakes and one tower. No car has ever been allowed in here.", On = P.Local(0, 330), Reach = 1500, Widest = 3600, Far = 60000, Shade = 2600, Lift = 640, Fov = 60 },
-                new("The Senate", h, Look.ViewAz + 12, 40, 118) { Text = "Ten rings of white benches, and one small floor in the middle for whoever has to speak.", Reach = 92, Widest = 420, Floor = Bowl, Fov = 58 },
+                new("The Senate", h, Look.ViewAz + 12, 40, 118) { Text = "Ten rings of white benches, and one small floor in the middle for whoever has to speak.", Reach = 92, Widest = 420, Floor = Bowl, Fov = 58, Hall = true },
                 new("The foot of the tower", P.Local(0, 400), Look.ViewAz + 24, 3, 215) { Text = "Vines in three colors have climbed the first hundred meters. It took them seven hundred years.", Reach = 420, Widest = 700, Far = 60000, Lift = 62, Fov = 66 },
                 new("The winter on the roof", Sword + P.Right * 92 - P.Ahead * 6, Look.ViewAz - 62, 9, 78) { Text = "A frozen lake above the clouds, where the Sovereign likes to walk.", Reach = 110, Widest = 230, Far = 60000, Lift = 4, Fov = 60, Floor = Deck },
             ];

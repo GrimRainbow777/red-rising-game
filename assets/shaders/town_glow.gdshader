@@ -11,5 +11,7 @@ void vertex() {
 
 void fragment() {
 	float r = length(UV * 2.0 - 1.0), a = pow(max(0.0, 1.0 - r), 2.6) * 0.55 + smoothstep(0.16, 0.0, r) * 0.9;
+	// Where light is added as it is and not as a stored color, the same curve would look like a ball of fog.
+	a = OUTPUT_IS_SRGB ? a : pow(a, 1.75);
 	ALBEDO = COLOR.rgb * a * v_on;
 }

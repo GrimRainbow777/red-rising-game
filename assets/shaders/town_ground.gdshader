@@ -45,6 +45,8 @@ void fragment() {
 	float bands = texture(noise, vec2(p.x * 0.0002, v_at.y * 0.0045 + mid.r * 0.05)).g;
 	vec3 stone = rock * mix(0.62, 1.30, mix(mid.g, bands, 0.35 + 0.65 * strata)) * (0.78 + 0.44 * texture(noise, vec2(p.x + p.y, v_at.y) * 0.022).g);
 	stone = mix(stone, green * mix(0.30, 0.85, texture(noise, vec2(p.x + p.y, v_at.y) * 0.045).r * 0.6 + texture(noise, vec2(p.x + p.y, v_at.y) * 0.008).g * 0.4), moss * smoothstep(0.42, 0.62, texture(noise, vec2((p.x + p.y) * 0.0016, v_at.y * 0.0011)).r * 0.6 + bands * 0.25 + mid.a * 0.2));
+	// Kilometers away the finest of this would only glitter.
+	stone = mix(stone, mix(rock, green * 0.55, moss * smoothstep(0.40, 0.66, texture(noise, vec2((p.x + p.y) * 0.0016, v_at.y * 0.0011)).r)) * mix(0.75, 1.15, texture(noise, vec2(p.x * 0.0002, v_at.y * 0.0045)).g), smoothstep(1200.0, 3200.0, away));
 	if (farms > 0.0) {
 		// A patchwork of fields with hedges between them, each row turned a little against the next.
 		vec2 q = mat2(vec2(0.94, 0.34), vec2(-0.34, 0.94)) * p / vec2(210.0, 130.0); q.x += hash(vec2(floor(q.y), 3.0)); vec2 no = floor(q), f = abs(fract(q) - 0.5); float kind = hash(no), wide = fwidth(q.x) + fwidth(q.y);
@@ -90,8 +92,8 @@ void fragment() {
 	if (way > 0.0) col = mix(col, road, way * (1.0 - kerb) * (1.0 - smoothstep(-15.0, -13.0, d) * 0.0));
 
 	// Lamps make pools of light along the pavements, and thin lines of light run along the kerbs.
-	float dark = max(night, gloom), lit = cover * (smoothstep(-9.0, -1.0, d) * (1.0 - inside) * (0.55 + 0.75 * mid.r) + inside * 0.35 * smoothstep(7.0, 0.0, d) + mosaic * 0.5 + way * 0.15 + 0.16 * (1.0 - inside));
-	light += col * lamp_tint * lit * dark * 1.25 + lamp_tint * line(d, -2.9, 0.09, px) * (1.0 - smoothstep(400.0, 1500.0, away)) * dark * smoothstep(0.55, 0.9, t.a + 0.3) * 0.9 * town;
+	float dark = max(night, gloom), lit = cover * (smoothstep(-9.0, -1.0, d) * (1.0 - inside) * (0.14 + 0.95 * smoothstep(0.42, 0.72, texture(noise, p * 0.017).g)) + inside * 0.35 * smoothstep(7.0, 0.0, d) + mosaic * 0.5 + way * 0.15 + 0.16 * (1.0 - inside));
+	light += col * lamp_tint * lit * dark * 0.95 + lamp_tint * line(d, -2.9, 0.09, px) * (1.0 - smoothstep(400.0, 1500.0, away)) * dark * smoothstep(0.55, 0.9, t.a + 0.3) * 0.9 * town;
 
 	float scar = texture(scars, uv).r * seen; col *= 1.0 - 0.86 * scar; rough = mix(rough, 1.0, scar); light = light * (1.0 - scar) + vec3(1.0, 0.25, 0.04) * smoothstep(0.8, 1.0, scar) * smoothstep(0.6, 0.95, fine.g) * 1.4;
 

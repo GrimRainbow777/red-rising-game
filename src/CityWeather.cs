@@ -52,20 +52,22 @@ public partial class CityWeather : Node3D
     public void Hold(Weather w) { held = w; age = Spell / 2; var a = Air.Of(w); (wet, frost) = (a.Rain > 0 ? 1 : 0, a.Snow > 0 ? .9f : 0); }
 
     static readonly StringName Wet = "wet", Frost = "frost", Gale = "gale", Flash = "flash", Bolt = "bolt", Amount = "amount", Kind = "kind", Pace = "pace", Size = "size", Dust = "dust_tint";
+    /// <summary>The camera is in a hall, where nothing falls. Or it is at the bottom of a city of layers, where a slow rain never ends, whatever the sky does.</summary>
+    public bool Indoors, Below;
     public void Step(float dt)
     {
         age += dt; int n = (int)(age / Spell); var kind = At(n); float t = MapGeo.Smooth(Spell - Change, Spell, age % Spell); Now = t > 0 ? Air.Mix(Air.Of(kind), Air.Of(At(n + 1)), t) : Air.Of(kind); if (t > .5f) kind = At(n + 1);
         wet = Mathf.MoveToward(wet, Math.Max(Now.Rain > .1f ? 1 : 0, Now.Veil * .3f * (Now.Grit > 0 ? 0 : 1)), dt / 25); frost = Mathf.MoveToward(frost, Now.Snow > .3f ? 1 : 0, dt / (Now.Snow > .3f ? 50 : 90));
         // One soft flash every few seconds, never a flicker.
         flash = Math.Max(0, flash - dt * 1.6f); if (Now.Storm > .6f && (next -= dt) < 0) { next = 6 + 9 * (float)rng.NextDouble(); flash = 1; bolt = look.ViewAz + 90 * (float)(rng.NextDouble() - .5); }
-        if (climate.Length == 0) return; CityParts.Tell(Wet, wet); CityParts.Tell(Frost, frost); CityParts.Tell(Gale, Now.Wind); CityParts.Tell(Flash, flash * flash); CityParts.Tell(Bolt, MapGeo.Rad(bolt));
+        if (climate.Length == 0) return; if (Below) (wet, frost, flash) = (1, 0, 0); CityParts.Tell(Wet, wet); CityParts.Tell(Frost, frost); CityParts.Tell(Gale, Below ? .4f : Now.Wind); CityParts.Tell(Flash, flash * flash); CityParts.Tell(Bolt, MapGeo.Rad(bolt));
         // The camera carries a box of drops, flakes or grains with it.
-        var m = CityParts.Look("fall"); float much = Math.Max(Now.Rain, Math.Max(Now.Snow, Now.Grit)); if (fall != null) fall.Visible = much > .02f; if (much <= .02f) return; if (fall == null) Raise();
-        m.SetShaderParameter(Kind, (float)(int)(Now.Rain > .01f ? Drift.Rain : Now.Snow > .01f ? Drift.Snow : kind == Weather.Ash ? Drift.Ash : Drift.Dust)); m.SetShaderParameter(Amount, much); m.SetShaderParameter(Pace, look.Weight); m.SetShaderParameter(Size, look.Weight < .7f ? 2.2f : 1); m.SetShaderParameter(Dust, kind == Weather.Sulfur ? new Color("d8b43c") : look.Soil.Lightened(.15f));
+        var m = CityParts.Look("fall"); float much = Math.Max(Now.Rain, Math.Max(Now.Snow, Now.Grit)); if (Indoors) much = 0; if (Below) much = .45f; if (fall != null) fall.Visible = much > .02f; if (much <= .02f) return; if (fall == null) Raise();
+        m.SetShaderParameter(Kind, (float)(int)(Below || Now.Rain > .01f ? Drift.Rain : Now.Snow > .01f ? Drift.Snow : kind == Weather.Ash ? Drift.Ash : Drift.Dust)); m.SetShaderParameter(Amount, much); m.SetShaderParameter(Pace, look.Weight); m.SetShaderParameter(Size, look.Weight < .7f ? 2.2f : 1); m.SetShaderParameter(Dust, kind == Weather.Sulfur ? new Color("d8b43c") : look.Soil.Lightened(.15f));
     }
     void Raise()
     {
-        int n = low ? 500 : 2600; var r = new Random(5); var d = new float[n * Columns]; for (int i = 0; i < n; i++) { int o = i * Columns; d[o] = d[o + 5] = d[o + 10] = 1; for (int k = 12; k < 16; k++) d[o + k] = 1; for (int k = 16; k < 20; k++) d[o + k] = (float)r.NextDouble(); }
+        int n = low ? 900 : 4800; var r = new Random(5); var d = new float[n * Columns]; for (int i = 0; i < n; i++) { int o = i * Columns; d[o] = d[o + 5] = d[o + 10] = 1; for (int k = 12; k < 16; k++) d[o + k] = 1; for (int k = 16; k < 20; k++) d[o + k] = (float)r.NextDouble(); }
         fall = this.Add(new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = new QuadMesh { Size = new(2, 2) }, InstanceCount = n, Buffer = d }, MaterialOverride = CityParts.Look("fall"), CustomAabb = new(new(-20000, -5000, -20000), new(40000, 10000, 40000)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
     }
     public string State4Test => $"{string.Join(' ', spells)}, wet {wet:0.0}, frost {frost:0.0}";
