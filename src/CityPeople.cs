@@ -134,7 +134,7 @@ public sealed class CityPeople(CityPlan plan, CityLife life)
     void Fires()
     {
         var gray = new Color(.55f, .52f, .50f, .42f); var steam = new Color(.95f, .96f, 1, .30f); int n = 0;
-        foreach (var name in new[] { "refinery", "workshop_c", "stacks", "volcano_hold" }) if (plan.Things.TryGetValue(name, out var l)) foreach (var t in l) if (n < 34 && Rand() < .6f) { n++; var top = t.At + new Vector3(0, CityParts.Size(name).Y * t.Scale.Y * .96f, 0); life.Smoke(top, Rand(3, 5), Rand(45, 90), Rand(14, 22), Rand() < .4f ? steam : gray, 9, 0, .5f, rng); }
+        foreach (var name in new[] { "refinery", "workshop_c", "stacks", "volcano_hold" }) if (plan.Things.TryGetValue(name, out var l)) foreach (var t in l) if (n < 34 && Rand() < .6f) { n++; var top = t.At + new Vector3(0, CityParts.Size(name).Y * t.Scale.Y * .96f, 0); life.Smoke(top, Rand(3, 5), Rand(45, 90), Rand(14, 22), Rand() < .4f ? steam : gray, 16, 0, .5f, rng); }
         foreach (var (at, size, _) in plan.Vents)
         {
             float y = Math.Max(plan.Bare(at), plan.Water); if (look.Site == Site.Volcano) { life.Smoke(new(at.X, y + 8, at.Y), size * .16f, size * 1.5f, 60, new Color(.20f, .17f, .15f, .8f), 22, .9f, .7f, rng); life.Smoke(new(at.X, y, at.Y), size * .05f, size * .38f, 9, new Color(.5f, .2f, .08f, .8f), 10, 1, 1.2f, rng); life.Shine(new(at.X, y + 20, at.Y), size * .5f, new(1, .32f, .06f, .55f)); }

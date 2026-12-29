@@ -55,7 +55,7 @@ public partial class CityState : Node3D
         else { if (digs) Put("headframe", Slot(0), y.Z, .95f); else Put("tunnel_mouth", Slot(0), y.Z, .7f); for (int i = 0; i < works; i++) Put(i % 2 == 0 ? "drill_rig" : "headframe", Slot(i + 1), y.Z, .95f); }
         if (works >= 2 && y.D > 100) Put("refinery", y.In(w * .52f, d * .42f), y.X * -1, .8f); for (int i = 0; i < 1 + works; i++) Put("helium_tank", y.In(-w + 20 + i * 27, d - 20), y.Z, .78f, Colors.White);
         if (y.W > 110) { Put("conveyor", y.In(-w * .30f, d * .20f), y.X, .9f); Put("slag_heap", y.In(w * .78f, -d * .55f), y.Z, .7f, look.Rock.Lightened(.15f)); }
-        if (!idle && digs) { var top = plan.At(Slot(0)); city.Life.Smoke(top + new Vector3(0, 40, 0), 3.4f, 60, 16, new(.85f, .85f, .88f, .30f), 9); Trucks(y); } else if (idle) Crowd(y.At(.1f, .55f), 26, 110, ["Red", "Red", "Red", "Orange"], .55f);
+        if (!idle && digs) { var top = plan.At(Slot(0)); city.Life.Smoke(top + new Vector3(0, 40, 0), 3.4f, 60, 16, new(.85f, .85f, .88f, .30f), 16); Trucks(y); } else if (idle) Crowd(y.At(.1f, .55f), 26, 110, ["Red", "Red", "Red", "Orange"], .55f);
         if (Now.Sites.Contains(Works.Mines)) Site(y.In(w * .10f, d * .55f), y.Z, 26);
     }
     void Trucks(Yard y)
@@ -128,6 +128,8 @@ public partial class CityState : Node3D
         if (f.Anger < .25f) return;
         // Torches in the streets of the low town. Where the rebels rule, they march through the middle.
         int marches = f.Rebels ? 6 : (int)(f.Anger * 5); foreach (var b in plan.Blocks.Where(b => f.Rebels ? b.Zone is Zone.Middle or Zone.High or Zone.Plaza : b.Zone == Zone.Low).OrderBy(b => b.Mid.DistanceTo(plan.Centre)).Take(marches)) March(b, "person_a", _ => people.Dress(reds[rng.Next(6)]).Paint, 48, 6.5f, true);
+        // Seen from far away, smoke over the roofs tells of a city that has risen.
+        if (f.Rebels) foreach (var b in plan.Blocks.Where((b, i) => i % 5 == 2 && b.Zone is Zone.Middle or Zone.High or Zone.Low).OrderBy(b => b.Mid.DistanceTo(plan.Centre)).Where((_, i) => i % 3 == 1).Take(5)) { Fire(b.Corners[0], 1.8f, 50); city.Life.Smoke(plan.At(b.Corners[0]), Rand(6, 10), Rand(100, 180), 24, new(.12f, .10f, .10f, .75f), 18, 0, .7f); }
         if (f.Anger < .55f) return; int bars = f.Rebels ? 7 : 3;
         foreach (var s in plan.Streets.Where(s => s.Width >= 19).OrderBy(s => s.Line[0].DistanceTo(plan.Centre)).Take(bars * 2).Where((_, i) => i % 2 == 0))
         {
@@ -137,7 +139,7 @@ public partial class CityState : Node3D
             foreach (int e in new[] { -1, 1 }) Fire(p + n * e * w * .5f + d * 5, 1.1f, 26); Crowd(p + d * 9, 7, 24, reds, .3f, CityPlan.Face(-d));
         }
     }
-    void Fire(Vector2 at, float size, float rise) { var p = plan.At(at); city.Life.Smoke(p + new Vector3(0, .4f, 0), size, size * 4, 1.6f, new(.4f, .16f, .05f, .85f), 5, 1, .5f); city.Life.Smoke(p + new Vector3(0, 2, 0), size * 2.2f, rise, 9, new(.09f, .08f, .08f, .6f), 8, 0, .6f); city.Life.Shine(p + new Vector3(0, 1.6f, 0), size * 5, new(1, .42f, .12f, .3f)); }
+    void Fire(Vector2 at, float size, float rise) { var p = plan.At(at); city.Life.Smoke(p + new Vector3(0, .4f, 0), size, size * 4, 1.6f, new(.4f, .16f, .05f, .85f), 5, 1, .5f); city.Life.Smoke(p + new Vector3(0, 2, 0), size * 2.6f, rise, 10, new(.09f, .08f, .08f, .75f), 16, 0, .6f); city.Life.Shine(p + new Vector3(0, 1.6f, 0), size * 5, new(1, .42f, .12f, .3f)); }
 
     // ------------------------------------------------------------ war
 
@@ -150,7 +152,7 @@ public partial class CityState : Node3D
             for (int i = 0; i < count && from.Count > 0; i++) hits.Add((from[Math.Min(from.Count - 1, (int)(MathF.Pow(Rand(), 1.4f) * from.Count))].Mid, war == HappeningKind.IronRain ? Rand(55, 105) : Rand(28, 48)));
             foreach (var (at, size) in hits)
             {
-                for (int i = 0; i < (int)(size / 17) + 1; i++) { var p = at + Vector2.FromAngle(Rand(0, MathF.Tau)) * size * Rand(.1f, .8f); if (i < 2) Fire(p, Rand(1.6f, 3), Rand(60, 120)); else city.Life.Smoke(plan.At(p), Rand(5, 9), Rand(80, 170), Rand(18, 28), new(.10f, .09f, .09f, .62f), 11, 0, .7f); }
+                for (int i = 0; i < (int)(size / 17) + 1; i++) { var p = at + Vector2.FromAngle(Rand(0, MathF.Tau)) * size * Rand(.1f, .8f); if (i < 2) Fire(p, Rand(1.6f, 3), Rand(60, 120)); else city.Life.Smoke(plan.At(p), Rand(8, 14), Rand(110, 210), Rand(20, 30), new(.10f, .09f, .09f, .8f), 24, 0, .7f); }
                 if (war == HappeningKind.IronRain) { Put("rock_b", at, Vector2.Down, 1.2f, new Color("2a2523"), false); Crowd(at + Vector2.Right * size, 12, 20, ["Gray", "White", "Orange"], 0); }
             }
             Parallel.For(0, n, j => { for (int i = 0; i < n; i++) { var p = new Vector2((i + .5f) / n * 2 - 1, (j + .5f) / n * 2 - 1) * plan.Half; float s = 0; foreach (var (at, size) in hits) { float d = p.DistanceTo(at) / size + .16f * MathF.Sin(MathF.Atan2(p.Y - at.Y, p.X - at.X) * 7 + at.X); s = Math.Max(s, MapGeo.Smooth(1.15f, .15f, d)); } scars[j * n + i] = (byte)(s * 255); } });

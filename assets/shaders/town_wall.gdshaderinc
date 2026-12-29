@@ -102,8 +102,8 @@ void fragment() {
 	if (harm > 0.5) {
 		float soot = smoothstep(0.25, 0.75, texture(noise, v_at.xz * 0.021 + v_at.y * 0.017).g + harm * 0.18);
 		col *= mix(1.0, 0.13, soot); glass *= 1.0 - soot; light *= 0.0;
-		float ember = smoothstep(0.80, 0.97, texture(noise, vec2(v_at.x + v_at.z, v_at.y) * 0.05 + clock * 0.004).g) * step(1.5, harm);
-		light += vec3(1.0, 0.28, 0.05) * ember * 2.6; metal *= 1.0 - soot;
+		float ember = smoothstep(0.84, 1.0, texture(noise, vec2(v_at.x + v_at.z, v_at.y) * 0.05 + clock * 0.004).g) * smoothstep(0.45, 0.75, texture(noise, v_at.xz * 0.009).r) * step(1.5, harm);
+		light += vec3(1.0, 0.28, 0.05) * ember * 1.8; metal *= 1.0 - soot;
 	}
 	if (anger > 0.0 && abs(v_up.y) < 0.3 && v_base < 7.0 && !lamp) {
 		// Red paint: a rough stroke on some of the walls.
