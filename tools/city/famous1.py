@@ -1191,14 +1191,254 @@ def moon_gate(m):
                 m.beam((e * (7.4 - i * .8), 0, 0), (e * (7.4 - i * .8), 0, 9.5 + i * .2), .16, "gold")
 
 
+# ================================================================ the High City of Luna
+
+def stack_tower(m, seed, h, w):
+    """A tower that is a city from below to above: patched walls at its foot, offices over them, and marble, gardens and gold where the sun is. It starts above the smog."""
+    r = m.rnd
+    z, k = 0, w
+    bands = [("slum", "patch"), ("grid", "panel"), ("panel", "strip"), ("strip", "curtain"), ("curtain", "palace")]
+    tops = (.17, .38, .60, .82, 1)
+    for i, (pair, top) in enumerate(zip(bands, tops)):
+        a, b = z, h * top
+        parts = 2 if i < 4 and not m.far else 1
+        for j in range(parts):
+            q0, q1 = a + (b - a) * j / parts, a + (b - a) * (j + 1) / parts
+            d = k * (.86 if (i + seed) % 2 else 1)
+            o = cut(k, d, k * (.05 if i < 2 else .16))
+            m.prism(o, q0, q1, pair[j % 2] if parts > 1 else pair[1], True, "roof" if i < 2 else "paving")
+            if i > 1:
+                m.ledge(o, q1 - 2.5, 1.2, 2.5, "marble" if i > 2 else "steel")
+            k *= .93
+        # a district begins: a deck around the tower with its lights
+        wide = k * (1.36 if i % 2 == seed % 2 else 1.2)
+        if i < 4:
+            o = cut(wide, wide, wide * .2)
+            m.prism(o, b - 3, b, "steel" if i < 2 else "marble", cap="leaf" if i > 1 else "roof", base=True)
+            m.parapet(o, b, 1.6, .5, "steel" if i < 2 else "marble")
+            with m.on(glow=.7):
+                m.prism(grow(o, .3), b - 2, b - 1.3, "lampcool" if i < 2 else "lamp")
+        z = b
+    if not m.far:
+        for i in range(16):                                          # what was hung on it later
+            t = r.uniform(.04, .72)
+            y, e = h * t, r.randrange(4)
+            wide = w * (.93 ** (t * 10)) * .5
+            a, b, c = r.uniform(9, 20), r.uniform(5, 11), r.uniform(10, 34)
+            with m.at(0, 0, 0, e * 90):
+                x = r.uniform(-.5, .5) * w * .5
+                m.box(a, b, c, x, -wide - b * .32, y, "patch" if t < .2 else "grid" if t < .45 else "panel", "roof", fit=True, base=True)
+                if t < .5 and i % 2:
+                    m.sign(a * .7, c * .7, x, -wide - b * .84, y + c * .5, 0, r.randrange(16))
+        for e in range(4):
+            with m.at(0, 0, 0, e * 90):
+                m.tube([(w * .28, -w * .5 - .8, 0), (w * .28, -w * .5 - .8, h * .17), (w * .2, -w * .44, h * .175)], 1.1, 5, "rust")
+    s = k * .5
+    if seed == 0:
+        m.dome(s * .95, s * 1.1, h, 16 if not m.far else 8, 5, "gold")
+        m.beam((0, 0, h + s), (0, 0, h + s + 60), 1.4, "steel", .3)
+        m.lights([(0, 0, h + s + 60)], 1.8, "lampred")
+    elif seed == 1:
+        o = cut(k * 1.7, k * 1.7, k * .4)
+        m.prism(o, h - 5, h, "marble", cap="leaf", base=True)
+        m.parapet(o, h, 1.8, .6, "marble")
+        with m.on(glow=.7):
+            m.prism(grow(o, .3), h - 3, h - 2, "lamp")
+        for x, y in ((-.42, .3), (.4, .36), (.05, -.42)):
+            m.box(k * .42, k * .3, 15, x * k, y * k, h, "palace", fit=True)
+            m.hip(k * .42, k * .3, 6, x * k, y * k, h + 15, "gold", 1)
+        m.lathe([(k * .16, h), (k * .14, h + 60), (.4, h + 92)], 10, "marble")
+    else:
+        for e in (-1, 1):
+            m.loft([(cut(k * .42, k * .8, 3, e * k * .24), h), (cut(k * .1, k * .3, 1, e * k * .3), h + 130 - e * 34)], "curtain", True, "marble")
+            m.lights([(e * k * .3, 0, h + 131 - e * 34)], 1.6, "lampred")
+        m.ledge(cut(k, k, k * .16), h - 3, 2, 3.4, "gold")
+
+
+@far
+def stack_tower_a(m): stack_tower(m, 0, 980, 78)
+
+
+@far
+def stack_tower_b(m): stack_tower(m, 1, 1180, 88)
+
+
+@far
+def stack_tower_c(m): stack_tower(m, 2, 1400, 92)
+
+
+@far
+def sky_opera(m):
+    """The opera of the High City: a hall of gold in a crown of white petals. 120 m wide."""
+    k = 36 if not m.far else 16
+    m.prism(ngon(60, k), 0, 5, "marble", cap="paving", bevel=.4)
+    m.prism(ngon(52, k), 5, 9, "marble", cap="mosaic", bevel=.4)
+    m.lathe([(34, 9), (34, 30), (36, 31), (36, 34)], k, "palace")
+    m.dome(33, 30, 34, k, 7, "gold", ribs=18 if not m.far else 0, rib="marble")
+    m.beam((0, 0, 62), (0, 0, 84), 1.2, "gold", .2)
+    n = 6 if not m.far else 3
+    for ring, (count, r0, top, lean, wide) in enumerate(((11, 45, 40, 15, 10.5), (11, 38, 66, 8, 9))):
+        for i in range(count):
+            with m.at(0, 0, 0, (i + ring * .5) * 360 / count):
+                sec = []
+                for j in range(n + 1):
+                    t = j / n
+                    x = r0 + lean * math.sin(t * 2.4) - 14 * t * t
+                    sec.append((rect(1.8 * (1 - t) + .25, wide * 2 * math.sin(math.pi * (.32 + .67 * t)) + .1, x, 0), 9 + top * t))
+                m.loft(sec, "marble", cap="marble")
+                if not m.far:
+                    m.beam((r0 + 1.4, 0, 9), (r0 + lean + .6, 0, 9 + top * .5), .7, "gold")
+    m.box(20, 12, 20, 0, -48, 5, "marble", bevel=.4)
+    m.box(11, .6, 14, 0, -54.2, 5, "gold")
+    m.stairs(30, 5, 12, 8, 0, -66, 0, "marble")
+    with m.on(glow=.8):
+        m.lathe([(52.4, 7), (52.4, 8)], k, "lamp")
+    m.spill(ngon(52, k), 14, .12, 1)
+
+
+def slum_wall(m, seed, h):
+    """One house of Lost City, 54 m wide: rooms on rooms for hundreds of meters, until the smog hides them. The street is at its front."""
+    r = m.rnd
+    with m.on(dirt=.8):
+        m.box(54, 24, 5, 0, 0, 0, "shops", fit=True)
+        xs = [-27, -27 + r.uniform(12, 16), -27 + r.uniform(25, 31), -27 + r.uniform(38, 43), 27]
+        for i, (a, b) in enumerate(zip(xs, xs[1:])):
+            z, y = 5, 0
+            while z < h * (1 - .16 * (i % 2)):
+                c = r.uniform(18, 52) if not m.far else r.uniform(50, 90)
+                y = max(-3.5, min(3, y + r.uniform(-2.4, 2.4)))
+                m.box(b - a + r.uniform(-.2, 1.4), 22, c, (a + b) / 2, y, z, r.choice(("slum", "slum", "patch", "corrugated" if c < 26 else "patch", "grid" if z > 120 else "slum")), "roof", fit=True, base=True)
+                if not m.far and r.random() < .5:
+                    m.box(b - a + 2, 23.6, .7, (a + b) / 2, y - .4, z + c - .4, "rust", base=True)
+                z += c
+        if m.far:
+            return
+        for i in range(34):                                          # balconies and boxes that hang over the street
+            z = 6 + 150 * r.random() ** 1.7
+            x = r.uniform(-24, 24)
+            if r.random() < .5:
+                m.box(3.2, 2.2, .2, x, -13.6, z, "rust", base=True)
+                m.box(3.2, .1, 1, x, -14.6, z + .2, "corrugated")
+            else:
+                m.box(r.uniform(3, 6), 3.4, r.uniform(3, 6), x, -13, z, r.choice(("patch", "corrugated")), "corrugated", fit=True, base=True)
+        for x in (-20.5, 9, 23.4):
+            m.tube([(x, -15, 0), (x, -15, r.uniform(60, 150)), (x + 2, -12, r.uniform(150, 170))], r.uniform(.3, .7), 5, "rust")
+    m.awnings(-26, 26, -12.05, 3.9, 5, out=2.6)
+    # neon
+    for i in range(9):
+        z = 7 + 80 * r.random() ** 1.5
+        x = r.uniform(-23, 23)
+        if i % 3 == 0:
+            m.sign(1.9, r.uniform(8, 15), x, -16.4, z + 5, 90 if i % 2 else 0, r.randrange(16))
+        else:
+            m.sign(r.uniform(4, 8), r.uniform(2.4, 4), x, -15.3, z, 0, r.randrange(16))
+    m.sign(17, 17, r.uniform(-12, 12), -15.6, 52 + 22 * seed, 0, (5, 9, 2)[seed])
+    with m.on(glow=1):
+        for i in range(5):
+            x, z = -26 + i * 13, r.uniform(9, 34)
+            m.box(r.uniform(5, 10), .25, .35, x, -15.2, z, ("lampred", "lampcool", "lamp")[i % 3])
+    m.spill(rect(54, 24), 9, .14, 1.1, ("lampred", "lampcool", "lamp")[seed])
+
+
+@far
+def slum_wall_a(m): slum_wall(m, 0, 380)
+
+
+@far
+def slum_wall_b(m): slum_wall(m, 1, 330)
+
+
+@far
+def slum_wall_c(m): slum_wall(m, 2, 430)
+
+
+@far
+def lost_tavern(m):
+    """A tavern in Lost City: a shaft of fifteen open floors around one drinking hall, with a red sign that never works quite right."""
+    r = m.rnd
+    with m.on(dirt=.7):
+        for e in (-1, 1):
+            m.box(16, 26, 330, e * 19, 0, 0, "slum", "roof", fit=True)
+            m.box(3, 30, 74, e * 11.4, -1, 0, "rust", "steel")
+        m.box(24, 6, 74, 0, 11, 0, "patch", "roof", fit=True)
+        m.box(22, 28, 250, 0, 0, 74, "patch", "roof", fit=True, base=True)
+        for f in range(15):
+            z = 5 + f * 4.5
+            for e in (-1, 1):
+                m.box(3.6, 20, .4, e * 8.2, 0, z, "steel", base=True)
+                with m.on(glow=1):
+                    m.box(.2, 20, .25, e * 6.3, 0, z - .1, "lampred" if f < 9 else "lampcool")
+            m.box(14, 3, .4, 0, 6.8, z, "steel", base=True)
+            with m.on(glow=1):
+                m.box(12, .2, .3, 0, 5.2, z - .1, "lampred" if f % 3 else "lampcool")
+        if not m.far:
+            for i in range(16):
+                m.beam((-9.6, -9 + 0 * i, 4 + i * 4.4), (-6.4, -9, 4 + i * 4.4), .22, "steel")
+            for i in range(10):
+                a = i * TAU / 10
+                m.lathe([(1.1, .9), (1.1, 1.05), (0, 1.05)], 8, "rust", 4.6 * math.cos(a), -2 + 4.2 * math.sin(a))
+    for e in (-1, 1):
+        m.sign(4, 26, e * 15, -14.6, 34, 0, 3 if e < 0 else 11)
+    with m.on(glow=1):
+        m.box(26, .5, 1.1, 0, -15.6, 14, "lampred")
+        m.box(26, .5, 1.1, 0, -15.6, 25, "lampred")
+    m.sign(23, 9.4, 0, -15.6, 20, 0, 0)
+    m.spill(rect(50, 26), 13, .14, 1.5, "lampred")
+
+
+@far
+def wash_line(m):
+    """Washing on a line across the street, 34 m long. Hung at both ends."""
+    r = m.rnd
+    f = lambda x: 1.7 * ((x / 17) ** 2 - 1)
+    p = [(x, 0, f(x)) for x in [-17 + 34 * i / (8 if not m.far else 4) for i in range(9 if not m.far else 5)]]
+    for a, b in zip(p, p[1:]):
+        m.beam(a, b, .07, "rust")
+    if m.far:
+        for x in (-10, -2, 7):
+            m.quad((x - 2, 0, f(x) - 1.7), (x + 2, 0, f(x) - 1.7), (x + 2, 0, f(x)), (x - 2, 0, f(x)), None, "cloth")
+            m.quad((x + 2, 0, f(x) - 1.7), (x - 2, 0, f(x) - 1.7), (x - 2, 0, f(x)), (x + 2, 0, f(x)), None, "cloth")
+        return
+    x = -15.5
+    while x < 15:
+        w, h = r.uniform(.7, 2.3), r.uniform(.8, 2.1)
+        s = r.uniform(-.25, .25)
+        for q in ((1, 0), (0, 1)):
+            a, b = (x, x + w) if q[0] else (x + w, x)
+            m.quad((a, s, f(x) - h), (b, s, f(x) - h), (b, 0, f(x)), (a, 0, f(x)), None, "cloth")
+        x += w + r.uniform(.2, 1.5)
+
+
+@far
+def skyway(m):
+    """A deck between two towers, 200 m long, with a garden on it and lamps below."""
+    n = 10 if not m.far else 4
+    for i in range(n):
+        a, b = -100 + 200 * i / n, -100 + 200 * (i + 1) / n
+        za, zb = -9 * (a / 100) ** 2, -9 * (b / 100) ** 2
+        for lo, hi, y0, y1, layer in ((0, 0, -7, 7, "leaf"),):
+            m.quad((a, y0, za), (b, y0, zb), (b, y1, zb), (a, y1, za), None, "paving")
+        m.quad((a, 7, za - 3), (b, 7, zb - 3), (b, -7, zb - 3), (a, -7, za - 3), None, "steel")
+        for e in (-1, 1):
+            f = [(a, e * 7, za - 3), (b, e * 7, zb - 3), (b, e * 7, zb + 1.2), (a, e * 7, za + 1.2)]
+            m.face(f if e < 0 else f[::-1], None, "marble")
+            m.face(f[::-1] if e < 0 else f, None, "marble")
+            with m.on(glow=.8):
+                g = [(a, e * 7.06, za - 1.6), (b, e * 7.06, zb - 1.6), (b, e * 7.06, zb - 1.1), (a, e * 7.06, za - 1.1)]
+                m.face(g if e < 0 else g[::-1], None, "lamp")
+    m.tube([(-100, 0, -50), (-50, 0, -16), (0, 0, -6), (50, 0, -16), (100, 0, -50)], 1.6, 6 if not m.far else 4, "steel")
+
+
 MODELS = dict(cave_home_a=cave_home_a, cave_home_b=cave_home_b, cave_home_c=cave_home_c, rope_ladder=rope_ladder, tavern=tavern, long_table=long_table, gallows=gallows, pot=pot,
               tunnel_arch=tunnel_arch, claw_drill=claw_drill, spiderworm=spiderworm, grav_lift=grav_lift, silk_pole=silk_pole, pit_head=pit_head, deck_black=deck_black, pine=pine,
               stone_lion=stone_lion, agea_spire_a=agea_spire_a, agea_spire_b=agea_spire_b, agea_spire_c=agea_spire_c, agea_citadel=agea_citadel, kilotower_a=kilotower_a, kilotower_b=kilotower_b, kilotower_c=kilotower_c,
               obelisk=obelisk, steel_wall=steel_wall, steel_gate=steel_gate, rock_dock=rock_dock, rock_barracks=rock_barracks,
               sword_tower=sword_tower, sword_vines=sword_vines, senate=senate, black_hall=black_hall, moon_spire=moon_spire, estate_a=estate_a, estate_b=estate_b, estate_c=estate_c, ivory_trunk=ivory_trunk, lilac_crown=lilac_crown,
-              white_bridge=white_bridge, moon_gate=moon_gate)
+              white_bridge=white_bridge, moon_gate=moon_gate,
+              stack_tower_a=stack_tower_a, stack_tower_b=stack_tower_b, stack_tower_c=stack_tower_c, sky_opera=sky_opera, slum_wall_a=slum_wall_a, slum_wall_b=slum_wall_b, slum_wall_c=slum_wall_c, lost_tavern=lost_tavern,
+              wash_line=wash_line, skyway=skyway)
 claw_drill.ao = 20.0
 claw_drill.far = True
 senate.ao = 3.0
-for f in (pot, claw_drill, spiderworm, grav_lift):
+for f in (pot, claw_drill, spiderworm, grav_lift, wash_line, skyway):
     f.ground = False

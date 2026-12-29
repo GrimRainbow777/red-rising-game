@@ -267,3 +267,13 @@ Size is width (x), height (y) and depth (z) in meters.
 | lilac_crown | 7.2 x 7.4 x 8.2 | 22 | 8 | leaf |  |
 | white_bridge | 180 x 21.4 x 15.6 | 1040 | 530 | wall |  |
 | moon_gate | 30.2 x 21.9 x 8.4 | 442 | 154 | wall |  |
+| stack_tower_a | 92.3 x 1062.1 x 92.3 | 1418 | 357 | wall |  |
+| stack_tower_b | 93.9 x 1272 x 91.9 | 1438 | 428 | wall |  |
+| stack_tower_c | 108.8 x 1566.6 x 108.8 | 1394 | 374 | wall |  |
+| sky_opera | 132.1 x 84 x 132.1 | 3378 | 842 | wall, glow |  |
+| slum_wall_a | 72 x 428 x 42 | 1528 | 274 | wall, glow | yes |
+| slum_wall_b | 72 x 356.1 x 42 | 1508 | 250 | wall, glow | yes |
+| slum_wall_c | 72 x 460.5 x 42 | 1810 | 298 | wall, glow | yes |
+| lost_tavern | 76 x 330 x 52 | 1554 | 1122 | wall, glow |  |
+| wash_line | 34 x 3.6 x 0.4 | 152 | 60 | wall |  |
+| skyway | 201.6 x 52.3 x 14.1 | 208 | 96 | wall |  |

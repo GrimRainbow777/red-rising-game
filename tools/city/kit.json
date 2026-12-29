@@ -5258,6 +5258,273 @@
     "wall"
    ],
    "owner": false
+  },
+  {
+   "name": "stack_tower_a",
+   "size": [
+    92.3,
+    1062.1,
+    92.3
+   ],
+   "tris": 1418,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "stack_tower_a_far",
+   "size": [
+    99.3,
+    1068.9,
+    99.3
+   ],
+   "tris": 357,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "stack_tower_b",
+   "size": [
+    93.9,
+    1272.0,
+    91.9
+   ],
+   "tris": 1438,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "stack_tower_b_far",
+   "size": [
+    104.7,
+    1272.0,
+    104.7
+   ],
+   "tris": 428,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "stack_tower_c",
+   "size": [
+    108.8,
+    1566.6,
+    108.8
+   ],
+   "tris": 1394,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "stack_tower_c_far",
+   "size": [
+    117.0,
+    1566.6,
+    117.0
+   ],
+   "tris": 374,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "sky_opera",
+   "size": [
+    132.1,
+    84.0,
+    132.1
+   ],
+   "tris": 3378,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "sky_opera_far",
+   "size": [
+    132.5,
+    84.0,
+    132.5
+   ],
+   "tris": 842,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "slum_wall_a",
+   "size": [
+    72.0,
+    428.0,
+    42.0
+   ],
+   "tris": 1528,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "slum_wall_a_far",
+   "size": [
+    54.9,
+    468.5,
+    27.5
+   ],
+   "tris": 274,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "slum_wall_b",
+   "size": [
+    72.0,
+    356.1,
+    42.0
+   ],
+   "tris": 1508,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "slum_wall_b_far",
+   "size": [
+    55.3,
+    353.9,
+    28.2
+   ],
+   "tris": 250,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "slum_wall_c",
+   "size": [
+    72.0,
+    460.5,
+    42.0
+   ],
+   "tris": 1810,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "slum_wall_c_far",
+   "size": [
+    55.2,
+    468.5,
+    28.5
+   ],
+   "tris": 298,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "lost_tavern",
+   "size": [
+    76.0,
+    330.0,
+    52.0
+   ],
+   "tris": 1554,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "lost_tavern_far",
+   "size": [
+    76.0,
+    330.0,
+    52.0
+   ],
+   "tris": 1122,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "wash_line",
+   "size": [
+    34.0,
+    3.6,
+    0.4
+   ],
+   "tris": 152,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "wash_line_far",
+   "size": [
+    34.0,
+    3.4,
+    0.1
+   ],
+   "tris": 60,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "skyway",
+   "size": [
+    201.6,
+    52.3,
+    14.1
+   ],
+   "tris": 208,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "skyway_far",
+   "size": [
+    201.8,
+    52.5,
+    14.1
+   ],
+   "tris": 96,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
   }
  ]
 }

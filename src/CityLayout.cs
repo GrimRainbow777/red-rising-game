@@ -40,6 +40,7 @@ public sealed partial class CityPlan
         3 => new Cavern(p),
         4 => new Canyon(p),
         13 => new Garden(p),
+        14 => new Levels(p),
         _ => new Layout(p),
     };
 

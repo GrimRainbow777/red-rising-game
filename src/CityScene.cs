@@ -107,7 +107,7 @@ public partial class CityScene : Node3D
             }
             Vector3 V(Vector2 p, float up) => new(p.X, k.Y + up, p.Y);
         }
-        if (site == Site.Platforms) for (int i = 0; i < 8; i++) { var p = k.Mid + Vector2.FromAngle(i * MathF.Tau / 8 + .3f) * k.Reach * .62f; m.Mark = new(.8f, .8f, 0, 0); m.Tube(new(p.X, -40, p.Y), 7, 6, k.Y + 26, 10, "concrete"); var q = k.Mid + Vector2.FromAngle((i + 1) * MathF.Tau / 8 + .3f) * k.Reach * .62f; m.Bar(new(p.X, 1, p.Y), new(q.X, k.Y - 20, q.Y), 1.6f, 1.6f, "rust"); }
+        if (site == Site.Platforms && Plan.Bare(k.Mid) < Plan.Water) for (int i = 0; i < 8; i++) { var p = k.Mid + Vector2.FromAngle(i * MathF.Tau / 8 + .3f) * k.Reach * .62f; m.Mark = new(.8f, .8f, 0, 0); m.Tube(new(p.X, -40, p.Y), 7, 6, k.Y + 26, 10, "concrete"); var q = k.Mid + Vector2.FromAngle((i + 1) * MathF.Tau / 8 + .3f) * k.Reach * .62f; m.Bar(new(p.X, 1, p.Y), new(q.X, k.Y - 20, q.Y), 1.6f, 1.6f, "rust"); }
     }
     void Span(CityMesh m, Vector2 a, Vector2 b, float wide, float ya, float yb)
     {
