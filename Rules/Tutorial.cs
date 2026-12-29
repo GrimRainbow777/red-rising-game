@@ -62,6 +62,8 @@ public static class Tutorial
             OrderKind.Favor or OrderKind.SetQuota or OrderKind.Recruit or OrderKind.Build or OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Appoint or OrderKind.Reward or OrderKind.Sell or OrderKind.Reform => true,
             OrderKind.Answer => foe.Decisions.Find(d => d.Id == o.Decision) is { FromHouse: < 0 }, _ => false,
         }).ToList();
+        // Nobody is warned of the Iron Rain that the player learns to call.
+        list.RemoveAll(o => o.Kind is OrderKind.Recruit or OrderKind.March && player.Any(p => p.Kind == OrderKind.IronRain && p.Region == o.Region));
         // A challenge is taken up, and a truce is accepted.
         list.AddRange(foe.Decisions.Where(d => d.FromHouse >= 0).Select(d => new Order(OrderKind.Answer) { Decision = d.Id }));
         var strike = Strike(s, foe, player); if (strike.Count > 0) { int from = strike[^1].From; list.RemoveAll(o => o.From == from || o.Kind == OrderKind.Recruit); list.InsertRange(0, strike); }
@@ -174,16 +176,15 @@ public static class Tutorial
         bool thinner = !Sure() && Weaken(s, target, n * q); while (n < 40 && !Sure()) n++;
         doors[0].Troops += n - have; return (doors[0].Id, n - have, thinner);
     }
-    static double Guard(GameState s, int region, int more = 0)
+    static double Guard(GameState s, int region)
     {
-        var r = s.Regions[region]; double stand = r.Owner >= 0 ? Balance.TroopQuality(s.Houses[r.Owner]) * Balance.LastStand(s.Regions.Count(x => x.Owner == r.Owner)) * Balance.HomeGround(s.Houses[r.Owner].Id) : 1; return Balance.DefensePower(r.Troops + more, r.Forts, stand);
+        var r = s.Regions[region]; double stand = r.Owner >= 0 ? Balance.TroopQuality(s.Houses[r.Owner]) * Balance.LastStand(s.Regions.Count(x => x.Owner == r.Owner)) * Balance.HomeGround(s.Houses[r.Owner].Id) : 1; return Balance.DefensePower(r.Troops, r.Forts, stand);
     }
     /// <summary>Makes sure that an Iron Rain on a province of the rival can win, and that it starts from a province where nobody will miss the legions. Returns where that is and how many had to be added.</summary>
     public static (int From, int More) Cloud(GameState s, int region, int border)
     {
-        var me = s.Houses[Me]; double q = Balance.TroopQuality(me) * Balance.RainBonus; var mine = s.Regions.Where(r => r.Owner == Me).ToList(); Weaken(s, region, 3 * q);
-        // The screen counts the legions that the rival could still raise.
-        int need = Enumerable.Range(1, 40).First(n => n == 40 || Balance.WinChance(n * q, Guard(s, region, Balance.MostRecruits)) >= .96);
+        var me = s.Houses[Me]; double q = Balance.TroopQuality(me) * Balance.RainBonus; var mine = s.Regions.Where(r => r.Owner == Me).ToList(); Weaken(s, region, 6 * q);
+        int need = Enumerable.Range(1, 40).First(n => n == 40 || Balance.WinChance(n * q * .97, Guard(s, region)) >= .999);
         var from = mine.Where(r => r.Id != border).DefaultIfEmpty(mine[0]).MaxBy(r => r.Troops)!; int was = from.Troops; from.Troops = Math.Max(was, Math.Max(need + 3, mine.Where(r => r != from).Select(r => r.Troops).DefaultIfEmpty(0).Max() + 1)); return (from.Id, from.Troops - was);
     }
 }

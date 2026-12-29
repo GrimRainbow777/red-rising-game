@@ -47,7 +47,7 @@ public partial class Guide : Control
     const int Open = 4;
     readonly GameScreen g = null!; readonly List<Step> steps = []; Step? step; Lesson L => g.Match.Lesson!; PlayerView V => g.V;
     readonly GuideShade shade = new(); readonly GuideCard card = new(); readonly GuideArrow arrow = new(); readonly PanelContainer waiting = new(), caption = new();
-    int turn, selected = -1; double sinceTick, sinceTurn = 9, sinceStep, remarkLeft, lost; int slips; string said = "", remark = "", gift = ""; Way? way; Control? target, seen; Vector2 at; bool placed;
+    int turn, selected = -1; double sinceTick, sinceTurn = 9, sinceStep, remarkLeft, lost, away; int slips; string said = "", remark = "", gift = ""; Way? way; Control? target, seen; Vector2 at; bool placed;
 
     public Guide() { }
     public Guide(GameScreen game) { g = game; MouseFilter = MouseFilterEnum.Ignore; Write(); }
@@ -140,10 +140,10 @@ public partial class Guide : Control
         // The same goes for a button that is closed, as when all commands of this turn are used.
         if (!step.EndsTurn && next?.Where?.Invoke() is Button { Disabled: true } b) return g.Window != null ? Leave() : new($"{b.TooltipText.Split('\n').FirstOrDefault(l => l.StartsWith('!'))?[1..] ?? "There is nothing more to do here this turn."} Press End turn, and we go on in the next one.", () => EndButton);
         // From a city, or from another world, the way leads back to Mars first.
-        if (!step.Bright && step.Chapter > 0 && g.Window == null && next != null && (next.Province >= 0 || next.Where?.Invoke() == null) && !step.OnDialog)
+        if (!step.Bright && g.Window == null && next != null && (next.Province >= 0 || next.Where?.Invoke() == null) && !step.OnDialog)
         {
             if (InCity) return new("Go back up to Mars: click it in this line, or press Backspace.", () => Path("Mars"));
-            if (g.Map.Current != World.Mars && !g.Map.Flying) return new("Click Mars to go back.", () => Press("Mars", g.Get<HudWorlds>()));
+            if (step.Chapter > 0 && g.Map.Current != World.Mars && !g.Map.Flying) return new("Click Mars to go back.", () => Press("Mars", g.Get<HudWorlds>()));
         }
         return next;
     }
@@ -165,7 +165,9 @@ public partial class Guide : Control
         sinceStep += delta; sinceTick += delta; sinceTurn += delta; if (remarkLeft > 0 && (remarkLeft -= delta) <= 0) remark = ""; if (remarkLeft <= 0) remark = "";
         if (sinceTick > .1) { sinceTick = 0; Tick(); if (step == null) return; }
         // Whoever has lost sight of a province is shown the way back to it, but not while they are turning the globe.
-        lost = way is { Province: >= 0 } && g.Window == null && Spot() == null && !g.Map.Flying && !held ? lost + delta : 0; if (lost > 1.4) { lost = 0; g.Map.Focus(way!.Province); }
+        lost = way is { Province: >= 0 } && g.Window == null && Spot() == null && !g.Map.Flying && !held ? lost + delta : 0; if (lost > 1.4) { lost = 0; g.Map.ShowWorld(World.Mars); g.Map.Focus(way!.Province); }
+        // The same for a button that was scrolled out of its list.
+        away = IsInstanceValid(target) && target.IsVisibleInTree() && Found() == null ? away + delta : 0; if (away > .8) { away = 0; Reveal(target!); }
         Speak(); Point(dt);
     }
 
