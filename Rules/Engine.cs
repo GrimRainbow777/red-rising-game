@@ -25,34 +25,33 @@ public sealed class Engine
         foreach (var info in Lore.Regions.Take(count))
             s.Regions.Add(new Region
             {
-                Id = info.Id, Owner = Region.Minor, Forts = info.Forts, Troops = Lore.GuardOf(info.Id) - (int)Balance.T("guard", 1) + e.rng.Int(2),
+                Id = info.Id, Owner = Region.Minor, Forts = info.Forts, Troops = info.Guard - 1 + e.rng.Int(2),
                 Rising = e.rng.Range(2, 12) + info.Helium, Favor = new double[n],
             });
         var places = Lore.Starts(c.Map).ToList();
         // On Mars alone, two Houses always begin far apart. Otherwise places are dealt at random, so no House owns the better corner.
         if (c.Map == MapSize.Mars) places = places.Take(n).ToList();
         e.rng.Shuffle(places);
-        var starts = new int[n][];
-        for (int i = 0; i < n; i++) if (c.HomeStarts && Lore.HomeOf(c.Seats[i].House, c.Map) is { } home) starts[i] = home;
+        // House Raa has no home in the Core. It lands on Mercury with a single province, because nobody else is near.
+        if (c.Map == MapSize.Core && c.HomeStarts) places = [[30]];
+        var starts = new int[n][]; var atHome = new bool[n];
+        for (int i = 0; i < n; i++) if (c.HomeStarts && Lore.HomeOf(c.Seats[i].House, c.Map) is { } home) (starts[i], atHome[i]) = (home, true);
         for (int i = 0; i < n; i++) starts[i] ??= places.First(p => !starts.Any(t => t != null && t.Intersect(p).Any()));
-        starts = [.. starts.Select((p, i) => c.HomeStarts && Lore.Home(c.Seats[i].House, c.Map, c.Seats.Select(x => x.House)) is { } home ? home : Lore.Land(p, c.Map, starts.Where(o => o != p)))];
-        Mood Start(double loyalty, double fear) => new() { Loyalty = loyalty + Balance.T("start", 8), Fear = fear };
+        starts = [.. starts.Select((p, i) => atHome[i] ? p : Lore.Land(p, c.Map, starts.Where(o => o != p)))];
+        Mood Start(double loyalty, double fear) => new() { Loyalty = loyalty, Fear = fear };
         for (int seat = 0; seat < n; seat++)
         {
             var h = new House
             {
                 Seat = seat, Id = c.Seats[seat].House, Human = c.Seats[seat].Human, Credits = 70, Helium = 25, Influence = 25,
                 Standing = c.Seats[seat].House switch { HouseId.Lune => 48, HouseId.Raa => 32, _ => 40 },
-                Moods = [Start(60, 10), Start(55, 15), Start(55, 20), Start(50, 25), Start(55, 25), new() { Loyalty = 32 + Balance.T("startred", 6), Fear = 55 }],
+                Moods = [Start(68, 10), Start(63, 15), Start(63, 20), Start(58, 25), Start(63, 25), Start(38, 55)],
                 Relations = new Relation[n], TruceEnds = new int[n], Cause = new bool[n], Watched = new int[count],
             };
             s.Houses.Add(h);
             foreach (var o in Enum.GetValues<Office>()) h.Circle.Add(e.NewPerson(e.FreshName(h), h.Id, o));
-            foreach (int r in starts[seat])
-            {
-                { string x = h.Id.ToString()[..1]; int k = c.HomeStarts && c.Map != MapSize.Mars && Lore.HomeOf(h.Id, c.Map) != null ? Lore.Crowd(h.Id, c.Map, c.Seats.Select(y => y.House)) : -1; int works = k < 0 ? 0 : (int)(Balance.T("m" + x, 0) + k * Balance.T("k" + x, Balance.T("k", 0))); if (c.HomeStarts && c.Map == MapSize.Mars) works = (int)Balance.T("w0", 0) + (starts[seat][0] == 10 ? (int)Balance.T("ek", 0) : (int)Balance.T("km", 0)) * (n - 1) + (int)Balance.T("w" + x, 0); works = Math.Min(works, (int)Balance.T("wcap", 6)); s.Regions[r].Markets = Math.Clamp((works + 1) / 2, 0, 3); s.Regions[r].Mines = Math.Clamp(works / 2, 0, 3); }
-                s.Regions[r].Owner = seat; s.Regions[r].Troops = 5 + (int)(c.Map == MapSize.Mars || !c.HomeStarts || Lore.HomeOf(h.Id, c.Map) == null ? Balance.T("shared", 0) * (starts[seat].Length - 2) : Balance.T("s" + h.Id.ToString()[..1], Balance.T("sh", 1)) * Lore.Crowd(h.Id, c.Map, c.Seats.Select(x => x.House))) + (int)(c.HomeStarts ? Balance.T("l" + h.Id.ToString()[..1] + c.Map.ToString()[..1], 0) : 0);
-            }
+            var (legions, works) = c.HomeStarts ? Lore.StartOf(h.Id, starts.Count(p => p != starts[seat] && Lore.Regions[p[0]].World == Lore.Regions[starts[seat][0]].World)) : (5, 0);
+            foreach (int r in starts[seat]) (s.Regions[r].Owner, s.Regions[r].Troops, s.Regions[r].Markets, s.Regions[r].Mines) = (seat, legions, (works + 1) / 2, works / 2);
             e.Tell(h, NewsKind.Politics, c.Map == MapSize.Mars
                 ? "The ArchGovernor of Mars is dead and Agea has no master. Whoever takes this planet can take the Sovereign's seat."
                 : "The Sovereign is dead and no heir is accepted. Whoever takes the Citadel on Luna, and holds enough worlds to defend it, will rule the Society.");

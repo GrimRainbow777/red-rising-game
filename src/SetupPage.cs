@@ -112,7 +112,7 @@ public partial class SetupPage : MenuPage
     }
     /// <summary>In a very wide window the panel stays narrow and stands under the middle of the planet.</summary>
     void Fit() { int spare = Math.Max(0, (int)(Size.X - Beside - Edge - 480) / 2); beside.AddThemeConstantOverride("margin_left", Beside + spare); beside.AddThemeConstantOverride("margin_right", Edge + spare); }
-    string StartOf(HouseInfo h) => !m.HomeStarts ? "You start at a random place." : Lore.Home(h.Id, m.Map, m.Rivals.Select(r => r.House)) is { } home ? $"You start with {And(home.Select(Lore.InText))}." : $"{Lore.Of(m.HomeOf(h.Id)).Name} is not on this map, so you start at a random place.";
+    string StartOf(HouseInfo h) => !m.HomeStarts ? "You start at a random place." : Lore.HomeOf(h.Id, m.Map) is { } home ? $"You start with {And(home.Select(Lore.InText))}." : $"{Lore.Of(m.HomeOf(h.Id)).Name} is not on this map, so you start at a random place.";
     static string And(IEnumerable<string> names) { var n = names.ToList(); return n.Count == 1 ? n[0] : string.Join(", ", n.SkipLast(1)) + " and " + n[^1]; }
 
     /// <summary>Shows a new length without making the page again, because the player may still be holding the slider.</summary>

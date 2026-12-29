@@ -28,7 +28,7 @@ public static class Lore
     public static WorldInfo Of(World w) => Worlds[(int)w];
 
     // The order matters: every map size is the first part of this list, so a province keeps its number on every map.
-    static readonly RegionInfo[] raw =
+    public static readonly RegionInfo[] Regions =
     [
         new(0, World.Mars, "Olympus Mons", "Mountain of the eagle", 20, -131, false, 8, 1, 1, 1, 4, [1, 2], "The tallest mountain of all, with eagles on its gates. House Bellona has kept its hearth up here for centuries.", "on"),
         new(1, World.Mars, "Arcadia", "Mines and farmland", 47, -88, false, 5, 4, 0, 0, 4, [0, 2, 6, 11], "Green plains won from the dust by centuries of Red and Brown labor, with rich seams beneath."),
@@ -39,16 +39,16 @@ public static class Lore
         new(6, World.Mars, "Acidalia", "Shipyards", 48, -25, false, 5, 3, 0, 1, 4, [1, 5, 18], "Orange crews build on the northern shore, and Blue captains wait for their ships."),
         new(7, World.Mars, "Argyre", "Garrison basin", -40, 7, false, 9, 6, 0, 1, 4, [3, 4, 9], "Gray barracks fill the old crater, right above some of the richest seams of the south."),
         new(8, World.Mars, "Syrtis", "Helium-3 mines", 12, 64, false, 4, 5, 0, 1, 7, [5, 9, 10, 11], "Dark plains over rich seams. The shafts here have a history of silence."),
-        new(9, World.Mars, "Hellas", "Foundries", -32, 74, false, 10, 5, 0, 1, 4, [7, 8, 10, 35], "The great southern basin, lit all night by its furnaces."),
-        new(10, World.Mars, "Elysium", "Highland cities", 2, 131, false, 5, 1, 1, 1, 4, [8, 9, 11, 27], "White cities on the eastern rise, among old bannermen and older orchards."),
-        new(11, World.Mars, "Utopia", "Mines and plains", 43, 107, false, 1, 4, 0, 0, 4, [1, 8, 10], "The name is an old joke among the people who dig there."),
+        new(9, World.Mars, "Hellas", "Foundries", -32, 74, false, 9, 5, 0, 1, 4, [7, 8, 10, 35], "The great southern basin, lit all night by its furnaces."),
+        new(10, World.Mars, "Elysium", "Highland cities", 2, 131, false, 7, 1, 1, 1, 4, [8, 9, 11, 27], "White cities on the eastern rise, among old bannermen and older orchards."),
+        new(11, World.Mars, "Utopia", "Mines and plains", 43, 107, false, 4, 4, 0, 0, 4, [1, 8, 10], "The name is an old joke among the people who dig there."),
         new(12, World.Mars, "Phobos", "Moon of docks", 0, 0, true, 5, 3, 1, 1, 9, [4, 5, 17, 18, 31], "A hollowed moon in a shell of metal. The rich live in its needles, the poor in its hollows, and most of the helium-3 on Mars leaves by its docks."),
 
         new(13, World.Luna, "The Citadel", "The Sovereign's seat", 8, -8, false, 6, 0, 5, 3, 15, [14, 15], "Gardens, guards and long marble halls. Whoever sits here speaks for the Society.", "in the"),
         new(14, World.Luna, "Hyperion", "City of layers", -16, 38, false, 9, 0, 3, 1, 9, [13, 15, 16, 18], "The greatest city of the Society, street above street. Every level down is darker, poorer and louder."),
         new(15, World.Luna, "Sea of Serenity", "Estates and lakes", 40, 14, false, 6, 1, 2, 0, 5, [13, 14, 16, 17], "Water where there was dust. The old families keep their summer houses here.", "in the"),
-        new(16, World.Luna, "Mare Anguis", "Industrial quarter", 22, 74, false, 6, 3, 0, 0, 5, [14, 15, 17], "The Serpent Sea, ringed by factories that never quite stop."),
-        new(17, World.Luna, "Far Side", "Refineries", 10, 160, false, 6, 3, 0, 0, 5, [12, 15, 16, 18], "The half of Luna that visitors are not shown.", "on the"),
+        new(16, World.Luna, "Mare Anguis", "Industrial quarter", 22, 74, false, 5, 3, 0, 0, 5, [14, 15, 17], "The Serpent Sea, ringed by factories that never quite stop."),
+        new(17, World.Luna, "Far Side", "Refineries", 10, 160, false, 5, 3, 0, 0, 5, [12, 15, 16, 18], "The half of Luna that visitors are not shown.", "on the"),
         new(18, World.Luna, "Flaminius Docks", "Orbital dock", 0, 0, true, 6, 1, 2, 1, 7, [14, 17, 6, 12, 19, 27], "Private ships wait here in long lanes to be searched, before they may come near the capital.", "at the"),
 
         new(19, World.Earth, "Africa", "Spaceports", 6, 20, false, 7, 1, 1, 0, 7, [20, 21, 23, 5, 18], "The great launch fields stand near the equator, where the climb is shortest."),
@@ -68,8 +68,8 @@ public static class Lore
 
         new(31, World.Jupiter, "Ganymede Dockyards", "The great ring", 0, 0, true, 7, 2, 0, 2, 9, [12, 32, 35], "A metal ring around the waist of a whole moon. The Rim's fleets are born here.", "at the"),
         new(32, World.Jupiter, "Ganymede", "Forests and oceans", 0, 0, true, 7, 1, 1, 0, 9, [31, 33, 34, 35], "The largest moon of all, blue and green and glowing with cities."),
-        new(33, World.Jupiter, "Io", "Volcanic holds", 0, 0, true, 4, 3, 1, 2, 7, [32, 34], "Yellow deserts, black volcanoes, and green farms under shields. The people here do not waste words."),
-        new(34, World.Jupiter, "Europa", "Ocean moon", 0, 0, true, 5, 2, 0, 0, 6, [32, 33], "One bottomless sea, a few green islands, and storms with waves as high as houses."),
+        new(33, World.Jupiter, "Io", "Volcanic holds", 0, 0, true, 6, 3, 1, 2, 7, [32, 34], "Yellow deserts, black volcanoes, and green farms under shields. The people here do not waste words."),
+        new(34, World.Jupiter, "Europa", "Ocean moon", 0, 0, true, 6, 2, 0, 0, 6, [32, 33], "One bottomless sea, a few green islands, and storms with waves as high as houses."),
         new(35, World.Jupiter, "Callisto", "Crater garrisons", 0, 0, true, 5, 3, 1, 1, 8, [9, 31, 32, 36], "Old, scarred and full of soldiers. The road to Saturn starts here."),
 
         new(36, World.Saturn, "Titan", "Amber cities", 0, 0, true, 6, 3, 1, 1, 9, [35, 37, 38], "Lamps burn all day under the orange haze."),
@@ -77,7 +77,6 @@ public static class Lore
         new(38, World.Saturn, "Enceladus", "Ice harbors", 0, 0, true, 5, 3, 0, 0, 5, [36, 37], "Fountains of ice taller than any tower, and quiet harbors beneath them."),
     ];
 
-    public static readonly RegionInfo[] Regions = [.. raw.Select(r => r with { Credits = (int)Balance.T("c" + r.Id, r.Credits), Helium = (int)Balance.T("h" + r.Id, r.Helium) })];
     static string Bare(string name) => name.StartsWith("The ") ? name[4..] : name;
     /// <summary>The name of a province inside a sentence, such as "the Citadel" or "Arcadia".</summary>
     public static string InText(int region) => Regions[region] is var r && r.At.EndsWith("the") ? "the " + Bare(r.Name) : r.Name;
@@ -85,22 +84,20 @@ public static class Lore
     public static string Where(int region) => Regions[region] is var r && r.At != "" ? $"{r.At} {Bare(r.Name)}" : (r.Satellite ? "on " : "in ") + r.Name;
 
     public static int Count(MapSize m) => m switch { MapSize.Mars => 13, MapSize.Luna => 19, MapSize.Core => 31, _ => Regions.Length };
-    public static int GuardOf(int r) => Regions[r].Guard + (int)Balance.T(Regions[r].World switch { World.Mars => "gm", World.Luna => "gl", World.Venus or World.Mercury => "gv", World.Earth => "ge", _ => "gj" }, 0);
     public static string NameOf(MapSize m) => m switch { MapSize.Mars => "Mars", MapSize.Luna => "Mars and Luna", MapSize.Core => "The Core", _ => "The Solar System" };
     public static int MaxHouses(MapSize m) => m switch { MapSize.Mars => 4, MapSize.Luna => 4, MapSize.Core => 5, _ => 6 };
     /// <summary>The province a House must hold to claim the Sovereign's seat.</summary>
     public static int Throne(int regionCount) => regionCount > Citadel ? Citadel : Agea;
     public static IEnumerable<World> WorldsIn(int regionCount) => Regions.Take(regionCount).Select(r => r.World).Distinct();
 
-    static bool Cut(int a, int b) { int c = (int)Balance.T("cut", 0); (a, b) = (Math.Min(a, b), Math.Max(a, b)); return c >= 1 && (a, b) is (6, 18) or (12, 17) && c >= 1 || c >= 2 && (a, b) is (10, 27) || c >= 3 && (a, b) is (9, 35); }
     static readonly Dictionary<int, int[][]> linkCache = new[] { MapSize.Mars, MapSize.Luna, MapSize.Core, MapSize.System }
-        .ToDictionary(Count, m => Regions.Take(Count(m)).Select(r => r.Links.Where(l => l < Count(m) && !Cut(l, r.Id)).ToArray()).ToArray());
+        .ToDictionary(Count, m => Regions.Take(Count(m)).Select(r => r.Links.Where(l => l < Count(m)).ToArray()).ToArray());
     /// <summary>Neighbors of a province on a map with this many provinces.</summary>
     public static int[] Links(int region, int regionCount) => linkCache[regionCount][region];
     public static bool Crosses(int a, int b) => a >= 0 && b >= 0 && a < Regions.Length && b < Regions.Length && Regions[a].World != Regions[b].World;
     /// <summary>True for two worlds with a fleet lane between them.</summary>
     public static bool Lane(World a, World b) => lanes.Contains((a, b));
-    static readonly HashSet<(World, World)> lanes = [.. Regions.SelectMany(r => r.Links.Where(l => !Cut(l, r.Id)).Select(l => (r.World, Regions[l].World))).Where(x => x.Item1 != x.Item2)];
+    static readonly HashSet<(World, World)> lanes = [.. Regions.SelectMany(r => r.Links.Select(l => (r.World, Regions[l].World))).Where(x => x.Item1 != x.Item2)];
 
     /// <summary>
     /// Starting places used when they are dealt at random. The first two are on opposite sides of Mars.
@@ -113,30 +110,32 @@ public static class Lore
         MapSize.Core => [[0, 1, 2], [6, 5, 12], [9, 7, 3], [17, 16], [21, 22], [25, 24], [30, 29]],
         _ => [[0, 1, 2], [6, 5, 12], [9, 7, 3], [17, 16], [21, 22], [25, 24], [30, 29], [33, 34], [37, 38]],
     };
-    /// <summary>Where each House comes from, or null when that world is not on this map.</summary>
+    /// <summary>The provinces with which a House begins at home, or null when its world is not on this map.</summary>
     public static int[]? HomeOf(HouseId h, MapSize m)
     {
         int[] home = h switch
         {
-            // Olympus Mons is Bellona land in the books, Lykos belongs to Augustus, and Telemanus lives in the east.
-            HouseId.Augustus => [9, 7, 3], HouseId.Bellona => [0, 1, 2], HouseId.Telemanus => [10, 11, 8],
-            // On a map with Venus the Julii run their trade from there, which leaves more room on Mars.
-            HouseId.Julii => m is MapSize.Core or MapSize.System && Balance.T("jm", 0) == 0 ? [25, 26] : [6, 5, 12], HouseId.Lune => [17, 16], _ => [33, 34],
+            // Olympus Mons is Bellona land in the books, Augustus lives beside Agea, and Telemanus in the east.
+            HouseId.Augustus => [9, 7], HouseId.Bellona => m == MapSize.Mars ? [0, 1] : [0, 1, 2], HouseId.Telemanus => [10, 11],
+            HouseId.Julii => [6, 5], HouseId.Lune => [17, 16], _ => [33, 34],
         };
         return home[0] < Count(m) ? home : null;
     }
     /// <summary>
-    /// The provinces with which a House begins at home, or null when its world is not on this map.
-    /// A crowded world leaves less room to grow, so there everyone begins with more: two provinces, and one for each other House on the same world.
+    /// Legions and buildings in each province with which a House begins at home. Neighbors is the number of other Houses that begin on the same world.
+    /// A crowded world leaves less room to grow, but its land is older and richer. The quiet east is the other way round.
     /// </summary>
-    public static int[]? Home(HouseId h, MapSize m, IEnumerable<HouseId> houses) => HomeOf(h, m) is { } home ? m == MapSize.Mars ? home[..2] : [.. home.Take((int)Balance.T("n" + h.ToString()[..1], 2) + (int)Balance.T("crowd", 1) * Crowd(h, m, houses))] : null;
-    public static int Crowd(HouseId h, MapSize m, IEnumerable<HouseId> houses) => houses.Count(o => o != h && HomeOf(o, m) is { } x && Regions[x[0]].World == Regions[HomeOf(h, m)![0]].World);
-    /// <summary>The part of a starting place that a House really gets, when these are the places of the others. On Mars alone it is always two provinces.</summary>
-    public static int[] Land(int[] place, MapSize m, IEnumerable<int[]> others) => [.. place.Take(m == MapSize.Mars ? 2 : (int)Balance.T("base", 2) + others.Count(o => Regions[o[0]].World == Regions[place[0]].World))];
+    public static (int Legions, int Works) StartOf(HouseId h, int neighbors) => h switch
+    {
+        HouseId.Augustus => (5 + neighbors, Math.Clamp(2 * neighbors - 1, 0, 4)), HouseId.Bellona => (7 + neighbors, neighbors), HouseId.Julii => (6 + neighbors, 2),
+        HouseId.Telemanus => (6, 4 - neighbors), HouseId.Lune => (3 + neighbors, neighbors), _ => (4 + neighbors, neighbors),
+    };
+    /// <summary>The part of a starting place that a House gets when places are dealt at random: two provinces, and on the larger maps one more for each other House on the same world.</summary>
+    public static int[] Land(int[] place, MapSize m, IEnumerable<int[]> others) => [.. place.Take(m == MapSize.Mars ? 2 : 2 + others.Count(o => Regions[o[0]].World == Regions[place[0]].World))];
 
     public static readonly HouseInfo[] Houses =
     [
-        new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 40% more helium-3.", "The Rising grows 10% faster in your provinces."),
+        new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 60% more helium-3.", "The Rising grows 10% faster in your provinces."),
         new(HouseId.Bellona, "Bellona", "The eagle of Mars", "Your troops fight 8% better, and your champion has 1 more Blade in a duel.", "Refusing a duel costs you twice as much standing."),
         new(HouseId.Julii, "Julii", "The sun of trade", "Your provinces give 25% more credits.", "Few trust you. Everything bought with influence costs 20% more."),
         new(HouseId.Lune, "Lune", "The crescent of Luna", "You start with 8 more standing and earn 2 extra influence each turn.", "Whenever you lose standing, you lose 25% more."),

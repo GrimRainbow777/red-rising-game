@@ -22,7 +22,7 @@ if (args.Length > 1 && args[0] == "export-worlds")
     File.WriteAllText(args[1], System.Text.Json.JsonSerializer.Serialize(Lore.Regions.Select(r => new { r.Id, World = r.World.ToString(), r.Name, r.Kind, r.Lat, r.Lon, r.Satellite, r.Links }), new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
     return 0;
 }
-if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "skill" or "speed" or "players" or "curve" or "drama" or "odds" or "uses" or "tune")
+if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "skill" or "speed" or "players" or "curve" or "drama" or "odds" or "uses")
 {
     int n = args.Skip(1).Select(a => int.TryParse(a, out int x) ? x : 0).FirstOrDefault(x => x > 0);
     int Number(string name) => args.FirstOrDefault(a => a.StartsWith(name)) is { } a ? int.Parse(a[name.Length..]) : 0;
@@ -37,7 +37,6 @@ if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "ski
     if (args[0] == "drama") foreach (var (m, t, h) in map is { } one && turns > 0 && houses > 0 ? [(one, turns, houses)] : Sim.Standard(map)) if ((turns == 0 || t == turns) && (houses == 0 || h == houses)) Measure.Drama(n > 0 ? n : 200, m, t, h, Named<Difficulty>() ?? Difficulty.Fair);
     if (args[0] == "odds") Measure.Odds(n > 0 ? n : 100, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3);
     if (args[0] == "uses") Measure.Uses(new[] { "orders", "reforms", "people", "events" }.FirstOrDefault(args.Contains) ?? "all", n > 0 ? n : 1000, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3);
-    if (args[0] == "tune") Measure.Evolve(args[1], int.Parse(args[2]), Difficulty.Harsh, double.Parse(args[3]));
     if (args[0] == "speed") { var (mean, worst) = Sim.Speed(); Console.WriteLine($"One decision on the System map: {mean:0.00} ms on average, 99% are under {worst:0.00} ms."); }
     if (args[0] == "neglect")
     {
@@ -96,8 +95,8 @@ Check("Every start gives each House its own connected land, never the throne", (
         foreach (var h in s.Houses)
         {
             var land = s.Regions.Where(r => r.Owner == h.Seat).Select(r => r.Id).ToList();
-            if (land.Count < 2 || land.Contains(Lore.Throne(s.Regions.Count))) throw new Exception($"{m} {n} {home} {seed}: {h.Id} starts with {string.Join(",", land)}");
-            if (home && Lore.Home(h.Id, m, s.Houses.Select(x => x.Id)) is { } at && !at.Order().SequenceEqual(land)) throw new Exception($"{m} {seed}: {h.Id} is not at home");
+            if (land.Count < (home && m == MapSize.Core && h.Id == HouseId.Raa ? 1 : 2) || land.Contains(Lore.Throne(s.Regions.Count))) throw new Exception($"{m} {n} {home} {seed}: {h.Id} starts with {string.Join(",", land)}");
+            if (home && Lore.HomeOf(h.Id, m) is { } at && !at.Order().SequenceEqual(land)) throw new Exception($"{m} {seed}: {h.Id} is not at home");
             var seen = new HashSet<int> { land[0] }; var queue = new Queue<int>([land[0]]);
             while (queue.TryDequeue(out int i)) foreach (int l in s.Links(i)) if (land.Contains(l) && seen.Add(l)) queue.Enqueue(l);
             if (seen.Count != land.Count) throw new Exception($"{m}: the land of {h.Id} is split");

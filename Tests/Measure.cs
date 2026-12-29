@@ -164,40 +164,4 @@ static class Measure
                 });
             }
     }
-
-    // Every House of every match plays with its own weights, each a step above or below the present ones. What the winners have in common shows the way.
-    // The state is a file, so that it can run in parts.
-    public static void Evolve(string file, int seconds, Difficulty d, double step)
-    {
-        var watch = System.Diagnostics.Stopwatch.StartNew(); var keys = Environment.GetEnvironmentVariable("KEYS") is { } only ? only.Split(',') : Defaults.Keys.ToArray(); (MapSize, int, int)[] plans = [(MapSize.Mars, 40, 3), (MapSize.Mars, 20, 4), (MapSize.Mars, 40, 3), (MapSize.Mars, 60, 3), (MapSize.Luna, 40, 4), (MapSize.Core, 60, 4)];
-        // Thresholds need finer steps than weights.
-        double Step(string k) => k is "hold" or "crackat" or "reliefat" or "wish" ? Math.Pow(step, .3) : step;
-        while (watch.Elapsed.TotalSeconds < seconds)
-        {
-            var now = File.Exists(file) ? File.ReadAllLines(file).Where(x => x != "").Select(x => x.Split('=')).ToDictionary(x => x[0], x => double.Parse(x[1])) : [];
-            double[] sum = new double[keys.Length], up = new double[keys.Length]; double total = 0, squares = 0; int seats = 0; var rng = new Rng((ulong)DateTime.Now.Ticks); ulong batch = rng.Next() % 1000000;
-            Parallel.For(0, 1500, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
-            {
-                var (map, turns, houses) = plans[i % plans.Length]; var mine = new Rng(batch * 7919 + (ulong)i); var c = Config(batch * 3000 + (ulong)i, turns, houses, Difficulty.Fair, map, i % 4 > 0); var e = Engine.NewMatch(c);
-                var signs = e.S.Houses.Select(_ => keys.Select(_ => mine.Chance(.5)).ToArray()).ToArray();
-                var weights = signs.Select(x => keys.Select((k, n) => (k, V: now.GetValueOrDefault(k, Defaults[k]) * Math.Pow(Step(k), x[n] ? 1 : -1))).ToDictionary(y => y.k, y => y.V)).ToArray();
-                while (!e.S.Over) e.Resolve(e.S.Houses.Select(h => (IReadOnlyList<Order>)Ai.Decide(e.View(h.Seat), c.Seed, d, weights[h.Seat])).ToList());
-                double all = Math.Max(1, e.S.Houses.Sum(h => Engine.Score(e.S, h)));
-                lock (sync) foreach (var h in e.S.Houses)
-                {
-                    double got = houses * ((e.S.Winner == h.Seat ? .5 : 0) + .5 * Engine.Score(e.S, h) / all); total += got; squares += got * got; seats++;
-                    for (int k = 0; k < keys.Length; k++) if (signs[h.Seat][k]) { sum[k] += got; up[k]++; }
-                }
-            });
-            double noise = 2 * Math.Sqrt((squares / seats - total * total / seats / seats) / seats);
-            Console.WriteLine($"-- {watch.Elapsed.TotalSeconds:0}s, noise {noise:0.000}");
-            for (int k = 0; k < keys.Length; k++)
-            {
-                double effect = sum[k] / up[k] - (total - sum[k]) / (seats - up[k]), old = now.GetValueOrDefault(keys[k], Defaults[keys[k]]); if (Math.Abs(effect) < 1.3 * noise) continue;
-                now[keys[k]] = Math.Round(old * Math.Pow(Step(keys[k]), Math.Clamp(effect / noise / 4, -1, 1)), 3); Console.WriteLine($"{keys[k],-10} {old,7:0.###} -> {now[keys[k]],7:0.###}  ({effect / noise:+0.0;-0.0})");
-            }
-            File.WriteAllLines(file, now.Select(x => $"{x.Key}={x.Value}"));
-        }
-    }
-    static readonly Dictionary<string, double> Defaults = new() { ["throne"] = 0.8, ["cover"] = 0.65, ["expect"] = 0.25, ["wthrone"] = 0.5, ["path"] = 1.1, ["fuel"] = 60, ["hold"] = 71, ["wfavor"] = 1.3, ["wred"] = 55, ["wappoint"] = 20, ["crackat"] = 50, ["wcrack"] = 1.35, ["reliefat"] = 38, ["wrelief"] = 1.1, ["wspy"] = 9, ["wish"] = 0.75, ["wmarch"] = 2.2, ["columns"] = -0.3, ["far"] = 4, ["wwar"] = 0.75, ["leader"] = 0.9, ["second"] = 0.25, ["wearly"] = 0.7, ["horizon"] = 6, ["wdefend"] = 34, ["topatk"] = 125, ["wgather"] = 5, ["claimodds"] = .35, ["idle"] = 16, ["least"] = 4, ["rich"] = 60, ["wmove"] = 1.2, ["buildat"] = 24, ["bbase"] = 20, ["bleft"] = 72, ["wbuild"] = 2.2, ["wfort"] = 0.7, ["wcourt"] = 0.8, ["lungs"] = 8, ["wlaw"] = 4.4 };
 }
