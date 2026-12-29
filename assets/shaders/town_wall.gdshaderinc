@@ -26,6 +26,7 @@ const float windows[32] = float[32](0., 0., 0., 2.02, 8.04, 4.04, 4.04, 4.04, 0.
 void vertex() {
 	v_own = mix(INSTANCE_CUSTOM, vec4(1.0, 1.0, 1.0, 0.5), single);
 	v_layer = UV2.x;
+	if (dot(NORMAL, NORMAL) < 0.01) NORMAL = vec3(0.0, 0.0, 1.0);   // the two sides of a cloth can cancel each other out
 	// The surfaces have no tangents of their own. Along a wall that is the level direction.
 	vec3 t = abs(NORMAL.y) < 0.9 ? normalize(cross(vec3(0.0, 1.0, 0.0), NORMAL)) : vec3(1.0, 0.0, 0.0);
 	TANGENT = t; BINORMAL = cross(NORMAL, t);

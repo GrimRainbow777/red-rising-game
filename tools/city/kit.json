@@ -2458,5 +2458,400 @@
    ],
    "owner": true
   }
+ ],
+ "famous1": [
+  {
+   "name": "cave_home_a",
+   "size": [
+    8.1,
+    5.6,
+    6.9
+   ],
+   "tris": 260,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "cave_home_a_far",
+   "size": [
+    8.1,
+    5.6,
+    6.9
+   ],
+   "tris": 108,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "cave_home_b",
+   "size": [
+    8.0,
+    5.6,
+    6.9
+   ],
+   "tris": 200,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "cave_home_b_far",
+   "size": [
+    8.0,
+    5.6,
+    6.9
+   ],
+   "tris": 98,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "cave_home_c",
+   "size": [
+    6.8,
+    5.6,
+    6.9
+   ],
+   "tris": 260,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "cave_home_c_far",
+   "size": [
+    6.8,
+    5.6,
+    6.9
+   ],
+   "tris": 108,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "rope_ladder",
+   "size": [
+    0.8,
+    7.6,
+    0.7
+   ],
+   "tris": 236,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tavern",
+   "size": [
+    18.0,
+    7.1,
+    17.5
+   ],
+   "tris": 302,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tavern_far",
+   "size": [
+    18.0,
+    7.1,
+    17.5
+   ],
+   "tris": 154,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "long_table",
+   "size": [
+    5.4,
+    1.2,
+    2.5
+   ],
+   "tris": 176,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gallows",
+   "size": [
+    18.0,
+    14.6,
+    20.2
+   ],
+   "tris": 702,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gallows_far",
+   "size": [
+    18.0,
+    14.6,
+    20.2
+   ],
+   "tris": 366,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "pot",
+   "size": [
+    57.2,
+    22.0,
+    57.2
+   ],
+   "tris": 1338,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "pot_far",
+   "size": [
+    57.2,
+    22.0,
+    55.8
+   ],
+   "tris": 866,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tunnel_arch",
+   "size": [
+    22.0,
+    13.6,
+    53.7
+   ],
+   "tris": 324,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "tunnel_arch_far",
+   "size": [
+    22.0,
+    13.6,
+    53.7
+   ],
+   "tris": 152,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "claw_drill",
+   "size": [
+    104.2,
+    114.0,
+    37.5
+   ],
+   "tris": 3150,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "claw_drill_far",
+   "size": [
+    104.0,
+    114.0,
+    37.5
+   ],
+   "tris": 1132,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "spiderworm",
+   "size": [
+    2.9,
+    1.3,
+    3.2
+   ],
+   "tris": 274,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "spiderworm_far",
+   "size": [
+    3.0,
+    1.3,
+    3.2
+   ],
+   "tris": 186,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "grav_lift",
+   "size": [
+    11.0,
+    2.5,
+    11.0
+   ],
+   "tris": 396,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "grav_lift_far",
+   "size": [
+    11.0,
+    2.5,
+    11.0
+   ],
+   "tris": 364,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "silk_pole",
+   "size": [
+    6.0,
+    5.6,
+    1.5
+   ],
+   "tris": 420,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "pit_head",
+   "size": [
+    116.0,
+    63.7,
+    136.4
+   ],
+   "tris": 2530,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "pit_head_far",
+   "size": [
+    116.0,
+    63.7,
+    134.2
+   ],
+   "tris": 840,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "deck_black",
+   "size": [
+    64.0,
+    13.0,
+    48.6
+   ],
+   "tris": 140,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "deck_black_far",
+   "size": [
+    64.0,
+    13.0,
+    48.6
+   ],
+   "tris": 116,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "pine",
+   "size": [
+    9.7,
+    22.0,
+    9.3
+   ],
+   "tris": 83,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "pine_far",
+   "size": [
+    9.1,
+    24.6,
+    8.1
+   ],
+   "tris": 35,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  }
  ]
 }

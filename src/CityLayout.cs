@@ -27,8 +27,8 @@ public sealed record Stop(string Name, Vector2 On, float Az, float Down, float A
     /// <summary>Roofs that end higher than this above the floor belong to another level and do not stop the camera.</summary>
     public float Height { get; init; } = 1e6f;
 }
-/// <summary>A surface that belongs to one city alone. Look names a material of CityParts.Look. Paint changes a copy of it for this surface.</summary>
-public sealed record Sheet(ArrayMesh Mesh, string Look, Action<ShaderMaterial>? Paint = null, bool Shadow = false);
+/// <summary>A surface that belongs to one city alone, and to one room of it. Look names a material of CityParts.Look. Paint changes a copy of it for this surface.</summary>
+public sealed record Sheet(ArrayMesh Mesh, string Look, Action<ShaderMaterial>? Paint = null, bool Shadow = false, int Room = 0);
 /// <summary>A place for a screen that shows the news: the middle of its picture, the way it looks (see CityPlan.Face), and its size in meters.</summary>
 public sealed record Board(Vector3 At, float Yaw, float Wide, float High);
 
@@ -37,6 +37,7 @@ public sealed partial class CityPlan
     /// <summary>Which city gets which layout. All others share the common one.</summary>
     static Layout LayoutOf(CityPlan p) => p.Region switch
     {
+        3 => new Cavern(p),
         _ => new Layout(p),
     };
 
@@ -62,7 +63,9 @@ public sealed partial class CityPlan
         /// <summary>The grid that carries the ground: size of its cells in the city, how far they stay so small, and where the land ends.</summary>
         public virtual (float Cell, float Core, float Reach) Grid => Look.Under ? (6, R * 1.5f, R * 1.9f) : (10, R * 1.18f + 40, Look.Site is Site.Deck or Site.Platforms ? R * 1.4f : Math.Min(15000, Math.Max(9000, Look.Sight)));
         /// <summary>Whether rock closes the city above, and how high it is.</summary>
-        public virtual bool Roofed => Look.Under; public virtual float Roof(Vector2 p) => P.RockOver(p);
+        public virtual bool Roofed => Look.Under;
+        /// <summary>Whether the scene makes that rock. A layout with walls of its own makes it in Sheets.</summary>
+        public virtual bool Covered => Roofed; public virtual float Roof(Vector2 p) => P.RockOver(p);
 
         // ---- the town
         public virtual bool Inside(Vector2 p) => P.InTown(p); public virtual Zone ZoneAt(Vector2 p) => P.ZoneOf(p);

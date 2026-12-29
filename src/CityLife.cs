@@ -17,10 +17,11 @@ public partial class CityLife : Node3D
     public const int Points = 64;
     /// <summary>What a group belongs to. Unrest empties the streets of some and fills the squares with others.</summary>
     public enum Part { People, Traffic, Always }
-    sealed class Group { public required float[] Data; public required Vector3[] Probe; public Vector3 Mid; public float Reach, Radius; public Part Part; public int Count => Data.Length / Stride; }
+    sealed class Group { public required float[] Data; public required Vector3[] Probe; public Vector3 Mid; public float Reach, Radius; public int Room; public Part Part; public int Count => Data.Length / Stride; }
     sealed class Herd { public readonly List<Group> Fixed = [], Extra = []; public MultiMeshInstance3D? Near, Far; public float Close; public int Room; public float[] Buffer = []; public Piece Piece = null!; }
     const int Stride = 20; readonly Dictionary<string, Herd> herds = []; readonly List<(Vector3[] At, float Length)> rows = []; int fixedRows; readonly List<float> puffs = [], shines = [], drops = [];
     /// <summary>How full the streets are, from 0 to 1.</summary>
+    public Func<Vector3, int>? Rooms; int room;
     public float Crowds = 1, Traffic = 1; public bool Low; public int Shown, Triangles; ImageTexture? table; MultiMeshInstance3D? smoke, shine, drift; bool stale = true; static readonly Aabb Huge = new(new(-60000, -20000, -60000), new(120000, 40000, 120000));
 
     // ------------------------------------------------------------ paths
@@ -53,7 +54,7 @@ public partial class CityLife : Node3D
     }
     void Join(string piece, float[] data, Vector3[] probe, Part part, float reach, bool extra)
     {
-        var mid = probe.Aggregate((a, b) => a + b) / probe.Length; var g = new Group { Data = data, Probe = probe, Part = part, Reach = reach, Mid = mid, Radius = probe.Max(p => p.DistanceTo(mid)) + 12 };
+        var mid = probe.Aggregate((a, b) => a + b) / probe.Length; var g = new Group { Data = data, Probe = probe, Part = part, Reach = reach, Mid = mid, Radius = probe.Max(p => p.DistanceTo(mid)) + 12, Room = Rooms?.Invoke(mid) ?? 0 };
         if (!herds.TryGetValue(piece, out var h)) herds[piece] = h = new(); (extra ? h.Extra : h.Fixed).Add(g); stale = true;
     }
 
@@ -98,7 +99,7 @@ public partial class CityLife : Node3D
 
     public void Look(Camera3D cam, bool moved, float night, float above)
     {
-        if (shine != null) shine.Visible = shines.Count > 0; CityParts.Look("figure").SetShaderParameter(Larger, 1 + .9f * MapGeo.Smooth(50, 320, above)); if (!moved && !stale) return; stale = false;
+        if (shine != null) shine.Visible = shines.Count > 0; CityParts.Look("figure").SetShaderParameter(Larger, 1 + .9f * MapGeo.Smooth(50, 320, above)); if (cam is CityCamera { At.Room: var at } && at != room) (room, stale) = (at, true); if (!moved && !stale) return; stale = false;
         var eye = cam.GlobalPosition; var planes = cam.GetFrustum().Cast<Plane>().ToArray(); Shown = Triangles = 0; float far = Low ? .6f : 1;
         foreach (var h in herds.Values)
         {
@@ -106,6 +107,7 @@ public partial class CityLife : Node3D
             {
                 int n = 0; foreach (var g in h.Fixed.Concat(h.Extra))
                 {
+                    if (Rooms != null && g.Room != room) continue;
                     float d = 1e9f; for (int i = 0; i < g.Probe.Length; i++) d = Math.Min(d, Geometry3D.GetClosestPointToSegment(eye, g.Probe[i], g.Probe[(i + 1) % g.Probe.Length]).DistanceTo(eye)); if (d < h.Close != (pass == 0) || d > g.Reach * far + (g.Part == Part.People ? above * .5f : 0)) continue; bool seen = true; foreach (var p in planes) if (p.DistanceTo(g.Mid) > g.Radius) { seen = false; break; } if (!seen) continue;
                     int show = (int)MathF.Ceiling(g.Count * (g.Part switch { Part.People => Crowds, Part.Traffic => Traffic, _ => 1 }) * (Low && g.Part != Part.Always ? .45f : 1)); Array.Copy(g.Data, 0, h.Buffer, n * Stride, show * Stride); n += show;
                 }

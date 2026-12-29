@@ -12,6 +12,8 @@ public record struct Thing(Vector3 At, float Yaw, Vector3 Scale, Color Tint, flo
 public sealed class Block
 {
     public required Vector2[] Corners; public Zone Zone; public Vector2 Mid; public float Wide, Deep, Y, Seed; public float Green, Paved = .5f;
+    /// <summary>True for a place that is not marked on the ground: no pavement and no curb around it.</summary>
+    public bool Plain;
     public Vector2 At(float s, float t) => Corners[0].Lerp(Corners[1], s).Lerp(Corners[3].Lerp(Corners[2], s), t);
 }
 /// <summary>A street or an avenue, as a line with a width.</summary>

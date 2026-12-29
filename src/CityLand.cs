@@ -188,7 +188,7 @@ public sealed partial class CityPlan
     /// </summary>
     public byte[] Paint()
     {
-        var px = new byte[Pixels * Pixels * 4]; float k = Pixels / (2 * Half); const int band = 16; var rows = Blocks.Select(b => (Block: b, Top: (int)((b.Corners.Min(c => c.Y) - 17 + Half) * k), Bottom: (int)((b.Corners.Max(c => c.Y) + 17 + Half) * k))).ToArray(); var roads = Roads().ToArray();
+        var px = new byte[Pixels * Pixels * 4]; float k = Pixels / (2 * Half); const int band = 16; var rows = Blocks.Where(b => !b.Plain).Select(b => (Block: b, Top: (int)((b.Corners.Min(c => c.Y) - 17 + Half) * k), Bottom: (int)((b.Corners.Max(c => c.Y) + 17 + Half) * k))).ToArray(); var roads = Roads().ToArray();
         Parallel.For(0, Pixels / band, part =>
         {
             int from = part * band, to = from + band;

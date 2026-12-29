@@ -180,3 +180,23 @@ Size is width (x), height (y) and depth (z) in meters.
 | banner_long | 6.8 x 24.2 x 0.2 | 44 |  | wall, flag | yes |
 | flag_pole | 5.1 x 12.6 x 1 | 124 |  | wall, flag | yes |
 | standard | 1.2 x 5.7 x 0.4 | 80 |  | wall, flag | yes |
+
+### famous1
+| Name | Size | Triangles | Far | Surfaces | Owner's color |
+| --- | --- | --- | --- | --- | --- |
+| cave_home_a | 8.1 x 5.6 x 6.9 | 260 | 108 | wall, glow |  |
+| cave_home_b | 8 x 5.6 x 6.9 | 200 | 98 | wall, glow |  |
+| cave_home_c | 6.8 x 5.6 x 6.9 | 260 | 108 | wall, glow |  |
+| rope_ladder | 0.8 x 7.6 x 0.7 | 236 |  | wall |  |
+| tavern | 18 x 7.1 x 17.5 | 302 | 154 | wall, glow |  |
+| long_table | 5.4 x 1.2 x 2.5 | 176 |  | wall |  |
+| gallows | 18 x 14.6 x 20.2 | 702 | 366 | wall, glow |  |
+| pot | 57.2 x 22 x 57.2 | 1338 | 866 | wall |  |
+| tunnel_arch | 22 x 13.6 x 53.7 | 324 | 152 | wall, glow |  |
+| claw_drill | 104.2 x 114 x 37.5 | 3150 | 1132 | wall | yes |
+| spiderworm | 2.9 x 1.3 x 3.2 | 274 | 186 | wall |  |
+| grav_lift | 11 x 2.5 x 11 | 396 | 364 | wall |  |
+| silk_pole | 6 x 5.6 x 1.5 | 420 |  | wall |  |
+| pit_head | 116 x 63.7 x 136.4 | 2530 | 840 | wall, glass, glow |  |
+| deck_black | 64 x 13 x 48.6 | 140 | 116 | wall |  |
+| pine | 9.7 x 22 x 9.3 | 83 | 35 | wall |  |

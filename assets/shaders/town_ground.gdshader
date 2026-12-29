@@ -19,6 +19,8 @@ uniform float snow_line = 1000000.0;                          // meters above wh
 uniform float dwellings = 0.0;                               // lit openings in steep rock
 uniform float deck = 0.0;                                    // 1 for a floor that somebody built
 uniform float strata = 0.0;
+uniform vec4 melt = vec4(0.0);                                // a point where the rock is molten, and how far its glow reaches
+uniform float veins = 0.0;                                   // helium-3 in the rock, which glitters like silver
 uniform float ceiling = 0.0;                                 // 1 for the rock above a cavern
 varying vec3 v_at;
 varying vec3 v_n;
@@ -53,6 +55,9 @@ void fragment() {
 		float open = step(0.28, f.x) * step(f.x, 0.72) * step(0.2, f.y) * step(f.y, 0.75) * step(0.35, hash(cell)) * where, soft = smoothstep(0.35, 1.2, px / 3.0);
 		open = mix(open, 0.17 * where, soft); col = mix(col, vec3(0.02), open * 0.8); light += lamp_tint * open * step(0.35, fract(hash(cell) * 13.0)) * mix(0.35, 1.5, max(night, gloom));
 	}
+
+	if (veins > 0.0) { vec2 q = vec2(p.x * 0.7 + p.y * 0.7, v_at.y) * 0.02; float n = texture(noise, q + mid.rg * 0.05).b, v = smoothstep(0.045, 0.0, abs(n - 0.52)) * smoothstep(0.35, 0.6, texture(noise, q * 0.31).r) * veins; col = mix(col, vec3(0.75, 0.82, 0.9), v * 0.8); rough = mix(rough, 0.3, v); light += vec3(0.35, 0.45, 0.6) * v * (0.25 + 0.75 * smoothstep(0.6, 0.9, fine.g)); }
+	if (melt.w > 0.0) { float m = 1.0 - smoothstep(0.0, melt.w, distance(v_at, melt.xyz) + (mid.r - 0.5) * melt.w * 0.35), crack = smoothstep(0.12, 0.0, abs(texture(noise, (p + v_at.yy) * 0.018 + clock * 0.0006).g - 0.5)); light += vec3(1.0, 0.30, 0.05) * m * m * (0.25 + 2.4 * crack + 3.0 * m * m); col *= 1.0 - 0.6 * m; }
 
 	// The city.
 	vec2 uv = p / (2.0 * span) + 0.5; float road_at = -16.0, seen = step(abs(uv.x - 0.5), 0.499) * step(abs(uv.y - 0.5), 0.499) * (1.0 - ceiling); vec4 t = texture(plan, uv);
