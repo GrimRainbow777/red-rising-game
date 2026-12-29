@@ -92,6 +92,8 @@ public static class Portrait
 
     static TextureRect Show(string key, int width, Func<string> draw, HouseId? crest, string? sigil, Color metal, bool mirror = false)
     {
+        // Each takes about a megabyte, and a long match knows many people. Those on the screen keep theirs.
+        if (painted.Count > 90) painted.Clear();
         if (!painted.TryGetValue(key, out var t)) painted[key] = t = Paint(draw(), crest, sigil, metal, mirror);
         var r = Kit.Picture(t, width, Colors.White); r.CustomMinimumSize = new(width, width * Aspect); return r;
     }
