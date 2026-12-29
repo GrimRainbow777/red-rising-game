@@ -10,7 +10,7 @@ namespace RedRising;
 /// </summary>
 public sealed class Rite(int region, string house, string leader, Paint paint, Color tint, Color charge, Texture2D mark) : Tableau(region)
 {
-    const float Kneel = 5.0f, Cut = 9.0f, Mark = 11.3f, Top = 1.2f, Stand = -43; Actor chief = null!, white = null!; MeshInstance3D laurel = null!; OrbitView space = null!; readonly List<Actor> children = []; Vector3 brow;
+    const float Kneel = 5.0f, Cut = 9.0f, Mark = 11.3f, Top = 1.2f, Stand = -43; Actor chief = null!, white = null!; MeshInstance3D laurel = null!; OrbitView space = null!; readonly List<Actor> children = [];
     public override float Length => 13.6f; protected override CityLook Look => Hall("2c333f"); protected override IEnumerable<string> Pictures => OrbitView.Pictures(Region);
     public override (string, string) Words(float t) => t < Kneel ? ("The volunteers", "Second-born, duelists and hunters of glory. They stamp one foot, and the hull rings.") : ("The blessing", t < Cut ? $"A White lays the laurel on the brow of {leader}." : t < Mark ? "Iron opens the palm. Let fear leave with the blood." : $"The bloody hand on the face, and nobody in House {house} looks away.");
 
@@ -56,7 +56,7 @@ public sealed class Rite(int region, string house, string leader, Paint paint, C
         // The leader kneels all the time; the White lays the laurel down, then takes the hand.
         float crown = Ease(t, Kneel + .5f, Kneel + 2.2f), leave = Ease(t, Kneel + 2.5f, Kneel + 3.4f), offer = Ease(t, Cut - .5f, Cut + .4f), cut = Ease(t, Cut + .3f, Cut + .9f) * Ease(t, Cut + 2.1f, Cut + 1.7f), face = Ease(t, Mark - .2f, Mark + 1.1f);
         var bow = Posture.Kneels.To(Posture.Offers, offer).To(Posture.Marks, face); white.Position = V(-1.5f * Ease(t, Mark - .3f, Mark + .1f), Top, Stand - .62f - .5f * Ease(t, Mark - .3f, Mark + .1f)); chief.Take(up ? Posture.Kneels : bow); white.Take(Posture.Bears.To(Posture.Crowns, crown).To(Posture.Stands with { ArmL = new(.35f, .1f, 1.2f, .5f), ArmR = new(.35f, .1f, 1.2f, .5f) }, leave).To(Posture.Cuts, offer * (1 - face)));
-        brow = chief.Head + V(0, .148f, 0) + chief.Transform.Basis.Z * -.055f; var held = (white.Left + white.Right) / 2 + V(0, .03f, 0); float on = Ease(t, Kneel + 1.9f, Kneel + 2.5f); laurel.Transform = new(new Basis(Vector3.Up, MathF.PI) * new Basis(Vector3.Right, -.16f * on), held.Lerp(brow, on));
+        var held = new Transform3D(new Basis(Vector3.Up, MathF.PI), (white.Left + white.Right) / 2 + V(0, .03f, 0)); laurel.Transform = held.InterpolateWith(chief.Brow, Ease(t, Kneel + 1.9f, Kneel + 2.5f));
         if (cut > 0) { var palm = chief.Left; P.Glow(Fleet.Glow.Beam, palm + V(.05f, .035f, -.02f), palm + V(-.05f, .035f, .02f), .006f, new Color(1, .06f, .04f, 0) * 1.4f * cut); P.Spot(palm + V(0, .04f, 0), .10f, new Color(1, .8f, .6f, 0) * (.5f * cut)); }
         space.Stand(new Vector3(0, .855f, .785f), V(.55f, .62f, .25f).Normalized(), .5f); P.Shine(V(0, .4f, -1), new(.8f, .9f, 1), new Color(.1f, .1f, .12f)); P.Glow(Fleet.Glow.Beam, V(-26, .6f, -63), V(26, .6f, -63), .5f, new Color(.25f, .5f, 1, 0) * .5f);
     }

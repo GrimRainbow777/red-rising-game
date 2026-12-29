@@ -6,7 +6,15 @@ namespace RedRising;
 /// <summary>Small things that the films need and no city has: a laurel, the golden standards of the Whites, and the colors in which each House goes to war.</summary>
 public static class Props
 {
-    public static StandardMaterial3D Metal(string color, float rough = .3f, float glow = 0) => new() { AlbedoColor = new(color), Metallic = .85f, Roughness = rough, EmissionEnabled = true, Emission = new(color), EmissionEnergyMultiplier = .10f + glow, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+    static readonly Dictionary<(string, float, float, float), ShaderMaterial> paints = [];
+    /// <summary>A plain color that takes the light of the scene.</summary>
+    public static ShaderMaterial Plain(string color, float rough = .7f, float metal = 0, float glow = 0)
+    {
+        if (paints.TryGetValue((color, rough, metal, glow), out var m)) return m; m = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shaders/town_plain.gdshader") }; foreach (var (k, v) in new (string, Variant)[] { ("tint", new Color(color)), ("rough", rough), ("metal", metal), ("glow", glow) }) m.SetShaderParameter(k, v); return paints[(color, rough, metal, glow)] = m;
+    }
+    public static ShaderMaterial Metal(string color, float rough = .3f, float glow = 0) => Plain(color, rough, .85f, .05f + glow);
+    /// <summary>The light of the scene goes to every material of the kit, and from there to these.</summary>
+    public static void Light(IEnumerable<StringName> shared) { var of = CityParts.Look("figure"); foreach (var k in shared) if (of.GetShaderParameter(k) is { VariantType: not Variant.Type.Nil } v) foreach (var m in paints.Values) m.SetShaderParameter(k, v); }
     static readonly Dictionary<string, Mesh> made = [];
     static Mesh Once(string name, Func<Mesh> make) => made.TryGetValue(name, out var m) ? m : made[name] = make();
     /// <summary>A wreath of golden leaves that is open at the front, for a head at its middle.</summary>

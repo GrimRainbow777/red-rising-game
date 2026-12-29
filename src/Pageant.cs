@@ -56,7 +56,7 @@ public partial class Pageant : Control
     /// <summary>Focus: what is nearer or farther than this becomes soft. Zero switches it off.</summary>
     public void Focus(float near, float far, float amount = .06f) => eye.Attributes = near <= 0 && far <= 0 || Low || Simple ? null : new CameraAttributesPractical { DofBlurFarEnabled = far > 0, DofBlurFarDistance = far, DofBlurFarTransition = far * .8f, DofBlurNearEnabled = near > 0, DofBlurNearDistance = near, DofBlurNearTransition = near * .5f, DofBlurAmount = amount };
     /// <summary>The end of a moment: light, crowds and everything that shines are brought up to date.</summary>
-    public void Send(Air weather = default) { Sky.Show(T, weather); Field.Look(eye); Life.Look(eye, true, Sky.Night, 0, T); foreach (var a in actors) if (a.Visible) a.Light(shared); Fleet.Send(); }
+    public void Send(Air weather = default) { Sky.Show(T, weather); Field.Look(eye); Life.Look(eye, true, Sky.Night, 0, T); foreach (var a in actors) if (a.Visible) a.Light(shared); Props.Light(shared); Fleet.Send(); }
 
     // ------------------------------------------------------------ what shines, in the space of the scene
 

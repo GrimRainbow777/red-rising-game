@@ -51,6 +51,15 @@ public partial class Actor : Node3D
     readonly ShaderMaterial skin = new(); readonly float tall, shoulder; readonly Node3D hand = new(); readonly StandardMaterial3D steel = new() { AlbedoColor = new("cfd6e2"), Metallic = .9f, Roughness = .18f, EmissionEnabled = true, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
     /// <summary>The height of the middle of the face, and where the hands are, in the space of the scene.</summary>
     public Vector3 Head => Transform * new Vector3(0, (1.62f - pose.Drop) * tall, .06f); public Vector3 Right => Transform * Hand(-1); public Vector3 Left => Transform * Hand(1); Posture pose = Posture.Stands;
+    /// <summary>Where a wreath sits on the head, however the head is held.</summary>
+    public Transform3D Brow
+    {
+        get
+        {
+            Vector3 At(Vector3 v) { var neck = new Vector3(0, 1.48f * tall, 0); v = X(v, neck, pose.Spine.W); v = Y(v, default, pose.Spine.Z); v = Y(v, default, pose.Spine.Y); return X(v, new(0, .93f * tall, 0), pose.Spine.X) - new Vector3(0, pose.Drop * tall, 0); }
+            var o = At(new(0, 1.735f * tall, .005f)); var up = (At(new(0, 2.735f * tall, .005f)) - o).Normalized(); var ahead = (At(new(0, 1.735f * tall, 1.005f)) - o).Normalized(); return Transform * new Transform3D(new Basis(up.Cross(ahead), up, ahead) * new Basis(Vector3.Right, -.20f), o);
+        }
+    }
     /// <summary>The tip of the blade and the way it points.</summary>
     public (Vector3 Hilt, Vector3 Tip) Edge => (Transform * hand.Position, Transform * (hand.Transform * new Vector3(0, 1.15f, 0)));
 
