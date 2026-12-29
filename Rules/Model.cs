@@ -100,6 +100,8 @@ public sealed class Person
     public double Loyalty { get; set; }
     /// <summary>The seat of the House where this person lives as a guest, or -1 at home. A guest holds the office in name only.</summary>
     public int GuestOf { get; set; } = -1;
+    /// <summary>A lancer without a name who knelt to the House in public, and comes from no family that anybody knows.</summary>
+    public bool Sworn { get; set; }
     /// <summary>What a change of loyalty comes to for this person. The proud feel every loss more.</summary>
     public double Feels(double d) => d < 0 && Trait == Trait.Proud ? d * 1.6 : d;
     public void AddLoyalty(double d) => Loyalty = Math.Clamp(Loyalty + Feels(d), 0, 100);
@@ -133,6 +135,8 @@ public sealed class Decision
     public string Key { get; set; } = "";
     public int FromHouse { get; set; } = -1;
     public int Region { get; set; } = -1;
+    /// <summary>The stranger who kneels in front of the House, or null.</summary>
+    public Person? Someone { get; set; }
 }
 
 public enum NewsKind { Info, Good, Bad, War, Rising, Politics }
@@ -208,6 +212,11 @@ public sealed class House
     public Quota Quota { get; set; } = Quota.Standard;
     public Mood[] Moods { get; set; } = [];
     public List<Person> Circle { get; set; } = [];
+    /// <summary>The fourth place in the circle: a lancer in waiting, who holds no office yet and steps in for whoever falls. Null while there is none.</summary>
+    public Person? Lancer { get; set; }
+    /// <summary>First turn on which another lancer without a name may kneel to this House.</summary>
+    public int OathReady { get; set; }
+    [JsonIgnore] public IEnumerable<Person> Everyone => Lancer == null ? Circle : Circle.Append(Lancer);
     public List<string> Reforms { get; set; } = [];
     public List<Decision> Decisions { get; set; } = [];
     public List<News> News { get; set; } = [];
@@ -220,6 +229,9 @@ public sealed class House
     public int RainReady { get; set; }
     /// <summary>First turn on which this House may send another challenge to a duel.</summary>
     public int DuelReady { get; set; }
+    /// <summary>What the champion was told before the challenge that is still unanswered: the stances, and whether to spare a beaten enemy. No rival may see it.</summary>
+    public string Stances { get; set; } = "";
+    public bool Mercy { get; set; }
     /// <summary>Worlds where this House holds every province. Each gives a lasting bonus.</summary>
     public List<World> Worlds { get; set; } = [];
     public int ClaimTurns { get; set; }

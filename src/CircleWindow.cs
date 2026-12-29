@@ -5,23 +5,41 @@ using static RedRising.WindowParts;
 
 namespace RedRising;
 
-/// <summary>The three offices of the House side by side, each with what it gives and the person who holds it.</summary>
+/// <summary>The three offices of the House side by side, each with what it gives and the person who holds it, and below them the lancer in waiting.</summary>
 public sealed class CircleWindow : GameWindow
 {
     public override string Title => "Inner circle";
     public override string Icon => "circle";
-    public override Vector2 Size => new(1260, 800);
+    public override Vector2 Size => new(1260, V.Me.Lancer == null ? 800 : 860);
     PlayerView V => Game.V;
 
     public override void Build(Container body)
     {
-        var col = body.Add(Kit.Col(16)); col.Add(Kit.Label($"You rule through three people. Below {Balance.Breaking} loyalty, any of them may betray you.", 16, Ui.Dim, wrap: true));
+        var col = body.Add(Kit.Col(14)); if (V.Me.Lancer == null) col.Add(Kit.Label($"You rule through three people. Below {Balance.Breaking} loyalty, any of them may betray you.", 16, Ui.Dim, wrap: true));
         var row = col.Add(Kit.Row(16)).Grow(true, true); foreach (var o in Enum.GetValues<Office>()) Place(row, o, V.Me.Holder(o));
+        if (V.Me.Lancer is { } p) Waiting(col, p); else col.Add(Line("recruit", "Nobody waits for an office. Now and then somebody with great talent and no name kneels in your hall.", Ui.Dim, tip: "The lancer in waiting\nAccept such an oath, and the lancer steps in at once when somebody in the circle falls or leaves. You can also give them an office yourself. The old families do not like it."));
+    }
+
+    /// <summary>The fourth place: a lancer without an office. One click puts them into any of the three.</summary>
+    void Waiting(Container col, Person p)
+    {
+        col.Add(Sheet(out var c, 12, gap: 8)); var row = c.Add(Kit.Row(16)); row.Add(Portrait.Of(p, V.Me.Id, 84)); var about = row.Add(Kit.Col(4)).Mid().Min(330);
+        about.Add(Kit.Label(p.Name, 19, Ui.Text, Ui.Semi, wrap: true)); about.Add(new RichBox()).Tip($"The lancer in waiting\nSteps in at once when somebody in the circle falls or leaves.\n{p.Trait}. {Lore.TraitText(p.Trait)}\nWants to be {p.Wants}. Loses {-p.Feels(Balance.WaitingDrift(V.Pace)):0.0} loyalty each turn without an office, and leaves below {Balance.Breaking}.").Add(Kit.Label($"Lancer in waiting. {p.Trait}, wants to be {p.Wants}", 15, Ui.Dim, wrap: true)).Quiet();
+        var skills = about.Add(Kit.Row(6)); foreach (var (name, icon, _, of) in Skills) { var s = skills.Add(new RichBox()).Tip($"{name} {of(p)}\nOut of 10.").Add(Kit.Row(4)).Quiet(); s.Add(Kit.Icon(icon, 16, of(p) >= 8 ? Ui.Accent : Ui.Dim)); s.Add(Kit.Label($"{of(p)}", 17, of(p) >= 8 ? Ui.Text : Ui.Dim, Ui.CondSemi)).Quiet(); skills.Add(Kit.Gap(4)); }
+        skills.Add(Kit.Icon("loyalty", 16, p.Loyalty < 40 ? Ui.Warn : Ui.Good)); skills.Add(Kit.Label($"Loyalty {p.Loyalty:0}", 15, p.Loyalty < 40 ? Ui.Warn : Ui.Dim));
+        var acts = row.Add(new GridContainer { Columns = 2 }).Grow().Mid(); acts.AddThemeConstantOverride("h_separation", 8); acts.AddThemeConstantOverride("v_separation", 6);
+        foreach (var o in Enum.GetValues<Office>()) { var box = acts.Add(Kit.Col(0)).Grow(); Raise(box, p, o); } Reward(acts.Add(Kit.Col(0)).Grow(), p);
+    }
+    void Raise(Container c, Person p, Office to)
+    {
+        var old = V.Me.Holder(to); var order = new Order(OrderKind.Appoint) { Person = p.Id, Office = to }; double loss = old?.Feels(Balance.BenchedMood(old, to)) ?? 0;
+        string tip = old == null ? $"{p.Name} takes the empty office." : $"{p.Name} takes the office, and {old.Name} becomes the lancer in waiting."; if (to == Office.Imperator) tip += $"\nTroop strength goes from {Percent(Balance.TroopQuality(V.Me))} to {Percent(Balance.TroopQuality(Hud.Ahead(V, [order]).Me))}.";
+        c.Add(Game.Order("appoint", $"Make {to}", $"Loyalty {p.Feels(Balance.RaisedMood):+0;−0}" + (old == null ? "" : $", {FirstName(old)} {loss:+0;−0}"), order, tip));
     }
 
     void Place(Container row, Office o, Person? p)
     {
-        row.Add(Sheet(out var c, 18, gap: 14)).Grow(true, true);
+        row.Add(Sheet(out var c, 16, gap: 10)).Grow(true, true);
         var head = c.Add(new RichBox()).Min(0, 64).Tip($"{o}\n{Lore.OfficeText(o)}\n{Gift(o).Tip}").Add(Kit.Row(12)).Quiet(); head.Add(Kit.Badge(IconOf(o), Ui.Accent, 44));
         var name = head.Add(Kit.Col(-1)).Quiet().Grow().Mid(); name.Add(Kit.Label(o.ToString(), 21, Ui.Text, Ui.Semi)).Quiet(); name.Add(Kit.Label(Lore.OfficeText(o).Split(". ")[0] + ".", 15, Ui.Dim, wrap: true)).Quiet();
         var gift = head.Add(Kit.Col(-3)).Quiet().Mid(); Right(gift.Add(Kit.Label(Gift(o).Value, 24, Ui.Text, Ui.CondBold))); Right(gift.Add(Kit.Label(Gift(o).Caption, 14, Ui.Dim, Ui.Cond)));
@@ -45,12 +63,12 @@ public sealed class CircleWindow : GameWindow
 
     void Empty(Container c, Office o)
     {
-        var niche = c.Add(Portrait.Of(null, V.Me.Id, 128)); niche.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; var l = c.Add(Kit.Label($"Nobody holds this office. Someone else can be made {o}.", 16, Ui.Dim, wrap: true)); l.HorizontalAlignment = HorizontalAlignment.Center;
+        var niche = c.Add(Portrait.Of(null, V.Me.Id, 108)); niche.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; var l = c.Add(Kit.Label($"Nobody holds this office. Someone else can be made {o}.", 16, Ui.Dim, wrap: true)); l.HorizontalAlignment = HorizontalAlignment.Center;
     }
 
     void Someone(Container c, Person p)
     {
-        var top = c.Add(Kit.Row(16)); top.Add(Portrait.Of(p, V.Me.Id, 128)); var about = top.Add(Kit.Col(6)).Grow().Mid();
+        var top = c.Add(Kit.Row(16)); top.Add(Portrait.Of(p, V.Me.Id, 108)); var about = top.Add(Kit.Col(6)).Grow().Mid();
         about.Add(Kit.Label(p.Name, 20, Ui.Text, Ui.Semi, wrap: true));
         bool content = p.Office == p.Wants; about.Add(Line(content ? "check" : IconOf(p.Wants), content ? "Has the office they want" : $"Wants to be {p.Wants}", content ? Ui.Good : Ui.Warn, content ? Ui.Good : Ui.Warn));
         about.Add(Kit.Label($"{p.Trait}. {Lore.TraitText(p.Trait)}", 15, Ui.Dim, wrap: true));
@@ -88,7 +106,7 @@ public sealed class CircleWindow : GameWindow
 
     void Reward(Container c, Person p)
     {
-        var others = V.Me.Circle.Where(x => x != p).Select(x => $"{FirstName(x)} {Odds.Reward(x, false):+0;−0}");
+        var others = V.Me.Everyone.Where(x => x != p).Select(x => $"{FirstName(x)} {Odds.Reward(x, false):+0;−0}");
         c.Add(Game.Order("reward", "Reward", $"Loyalty {p.Loyalty:0} to {Math.Min(100, p.Loyalty + Odds.Reward(p, true)):0}", new Order(OrderKind.Reward) { Person = p.Id }, $"A public honor for {p.Name}. The others notice, and it costs a little of their loyalty: {string.Join(", ", others)}."));
     }
     void Appoint(Container c, Person p, Office to)

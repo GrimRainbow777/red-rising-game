@@ -45,6 +45,8 @@ public sealed class NewsWindow : GameWindow
     {
         var (icon, tone) = GameScreen.Tone(n.Kind); bool leads = n.Region >= 0 && n.Region < Game.V.Regions.Count;
         c.Add(new NewsRow(icon, tone, n.Text, fresh ? Ui.Text : Ui.Text.Lerp(Ui.Dim, .5f), leads ? GameScreen.Place(n.Region) : "", () => { Game.CloseWindow(); Game.Select(n.Region, true); }));
+        // The duels of the last turn can be read round by round.
+        if (n.Kind == NewsKind.Politics && fresh && Game.V.Happenings.FirstOrDefault(h => h.Kind == HappeningKind.Duel && h.Text == n.Text) is { } duel && DuelStrip.Of(Game, duel) is { } strip) c.Add(Kit.Pad(40, 0, 10, 6)).Add(strip);
     }
 }
 

@@ -1,0 +1,45 @@
+using Godot;
+using RedRising.Rules;
+using Color = Godot.Color;
+
+namespace RedRising;
+
+/// <summary>What the province panel says about fleets: the voyage to another world, and what to do with an enemy fleet in the way.</summary>
+public partial class SidePanel
+{
+    /// <summary>How the fleet will meet an enemy: Balance.Shell, Balance.Board or Balance.Speak.</summary>
+    int way = Balance.Shell;
+
+    /// <summary>Sends the fleet to the world of this province or one lane closer to it, or attacks the fleet of whoever holds the province, when both lie over the same world.</summary>
+    void Fleet()
+    {
+        var to = WorldOf(region);
+        if (V.Me.Orbit == to) { if (V.Rival(Here.Owner) is { } near && near.Orbit == to && KindOf(region) == Kind.Foe) Meet(near, new(OrderKind.Fleet) { World = to, House = near.Seat }, $"Their fleet lies over {Lore.Of(to).Name}, next to yours"); return; }
+        if (!V.Worlds.Skip(1).Any() || to == World.Luna && V.HomeFleet) return; var next = Lore.Toward(V.Me.Orbit, to, V.Worlds); string name = Lore.Of(next).Name; var order = new Order(OrderKind.Fleet) { World = next };
+        if (Balance.Guarding(V, next) is { } foe) { Meet(foe, order, $"The ships of {Game.HouseName(foe.Seat)} hold the sky over {name}"); return; }
+        Act("ship", $"Send the fleet to {name}", next == to ? $"From {Lore.Of(V.Me.Orbit).Name}. An Iron Rain can fall there next turn" : $"The next step on the way to {Lore.Of(to).Name}", order,
+            $"An Iron Rain only falls on the world where your fleet lies. Now that is {Lore.Of(V.Me.Orbit).Name}.\nIf the fleet of a House you are at war with lies over {name} when yours arrives, the two will fight.");
+    }
+
+    /// <summary>Three ways to deal with an enemy fleet. The price is the same, and what can be won or lost is not.</summary>
+    void Meet(RivalView foe, Order o, string about)
+    {
+        // What is already ordered can still be changed with one click.
+        var planned = Game.Orders.FirstOrDefault(q => q.Kind == OrderKind.Fleet && q.World == o.World && q.House == o.House); if (planned != null) way = planned.Choice; o = o with { Choice = way };
+        double guns = Balance.FleetChance(V, foe), board = Balance.BoardChance(guns); var (least, most) = Balance.SpeakGuess(V, foe); bool full = V.Me.Prizes >= Balance.MostPrizes; string name = Game.HouseName(foe.Seat), rest = $"The beaten fleet refits for {Balance.RestTurns(V.Pace)} turns and drops no Iron Rain until then.";
+        body.Add(Kit.Card(out var box, 10, Ui.Of(foe.Id), gap: 7)); var head = box.Add(Kit.Row(8)); head.Add(Kit.Icon("ship", 20, Ui.Accent)); head.Add(Kit.Label(about, 15, Ui.Text, Ui.Medium, true)).Grow();
+        box.Add(Kit.Choice([(Balance.Shell, $"Guns {guns * 100:0}%", $"Guns\nBroadsides at a distance. {rest}"), (Balance.Board, $"Boarding {board * 100:0}%", $"Boarding\nCrews in small craft cut into their hulls. Harder than guns, but one of their ships becomes yours. If it fails, your Grays lose {Balance.BoardHurt:0} loyalty."),
+            (Balance.Speak, $"Voices {least * 100:0}–{most * 100:0}%", $"Voices\nSpeak to the Reds and Blues on their ships over the loudspeakers, and ask them why they fight. It depends on your name among your own Reds and Blues, and on how miserable theirs are.")], way, w => { way = w; if (planned != null) { Game.Orders.Remove(planned); Game.Give(planned with { Choice = w }); } else Rebuild(); }));
+        string range = $"{least * 100:0}% to {most * 100:0}%", ship = full ? "" : " and take a ship";
+        var (title, effect, tip) = way switch
+        {
+            Balance.Board => ("Board their ships", $"{board * 100:0}% to win{ship}", $"{(guns - board) * 100:0}% less likely than with guns.{(full ? $" You cannot crew more than {Balance.MostPrizes} captured ships." : "")}\n{rest}\nA failed boarding costs {Balance.BoardHurt:0} Gray loyalty."),
+            Balance.Speak => ("Speak to their crews", $"{range} to win{ship}. Golds −{Balance.SpeakGold:0}", $"Your Reds and Blues are at {Balance.Crew(V.Me):0} loyalty on average. {(foe.Crew is int c ? $"Informants put theirs at about {c}." : $"Nobody knows how theirs feel. Informants in a province of {name} would narrow it down.")}\nIt always offends your Golds. If the crews listen, your Reds and Blues gain {Balance.SpeakPride:0} loyalty, their Blues lose {Balance.SpeakBlue:0}, and the Rising grows by {Balance.SpeakRising:0} in every province of both Houses.\n{rest}"),
+            _ => ("Fire on their fleet", $"{guns * 100:0}% to win. Nothing is captured", $"The better Imperator usually wins, and captured ships help.\n{rest}"),
+        };
+        box.Add(Game.Order("attack", title, effect, o, tip));
+        if (V.Me.Prizes > 0) box.Add(Prizes(V.Me.Prizes));
+    }
+    static Control Prizes(int n) => WindowParts.Line("ship", $"You fly {WindowParts.Count(n, "captured ship", "captured ships")}.", Ui.Accent, size: 14, tip: PrizeTip);
+    public static string PrizeTip => $"Captured ships\nEach one adds {Balance.PrizeEdge * 100:0}% to the chance to win a battle of fleets, and an Iron Rain burns {Balance.PrizeFuel * 100:0}% less helium-3. A House can crew {Balance.MostPrizes}.\nIf your Blues fall below {Balance.CrewLoyalty:0} loyalty, a crew may fly home at night.";
+}

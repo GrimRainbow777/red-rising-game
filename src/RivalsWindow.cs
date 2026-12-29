@@ -11,7 +11,7 @@ public sealed class RivalsWindow : GameWindow
     public override string Title => "Rival Houses";
     public override string Icon => "rivals";
     // Two Houses on a small map should not leave most of a large window empty.
-    public override Vector2 Size => new(1340, Math.Min(860, 170 + 270 * V.Rivals.Count(r => r.Alive) + 27 * V.Rivals.Count));
+    public override Vector2 Size => new(1340, Math.Min(860, 170 + 304 * V.Rivals.Count(r => r.Alive) + 27 * V.Rivals.Count));
     PlayerView V => Game.V;
 
     public override void Build(Container body)
@@ -53,7 +53,9 @@ public sealed class RivalsWindow : GameWindow
         var head = c.Add(Kit.Row(14)); head.Add(Kit.Badge(r.Id, 54)); var name = head.Add(Kit.Col(-3)).Mid(); name.Add(Kit.Label("House " + info.Name, 24, tint, Ui.Title)); name.Add(Kit.Label(info.Words + (r.Human ? ", played at this table" : ""), 15, Ui.Dim));
         head.Add(Kit.Spring()); if (r.HasCause && r.Relation != Relation.War) head.Add(Chip("claim", "You have a just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
         if (V.Scepter == r.Seat) head.Add(Chip("influence", "Dawn Scepter", Ui.Warn, $"The Dawn Scepter\nThe Praetorians opened the Citadel to this House, and the Senate stands behind it. A claim of theirs is won after {r.ClaimHold} turns."));
-        if (V.Worlds.Skip(1).Any()) head.Add(Chip("ship", $"Fleet over {Lore.Of(r.Orbit).Name}", Ui.Dim, $"Its fleet\nAn Iron Rain of this House can only fall on {Lore.Of(r.Orbit).Name}. If you send your own fleet there while you are at war, the two will fight."));
+        if (V.Worlds.Skip(1).Any()) head.Add(Chip("ship", $"Fleet over {Lore.Of(r.Orbit).Name}", Ui.Dim, $"Its fleet\nAn Iron Rain of this House can only fall on {Lore.Of(r.Orbit).Name}. If you send your own fleet there while you are at war, the two will fight. If both already lie there, open the Attack tab of one of their provinces on that world."));
+        if (r.Prizes > 0) head.Add(Chip("ship", Count(r.Prizes, "captured ship", "captured ships"), Ui.Dim, Theirs(SidePanel.PrizeTip)));
+        if (r.Lancer is { } waiting) head.Add(Chip("recruit", "A lancer waits", Ui.Dim, $"{waiting.Name}\nA lancer in waiting, who steps in for whoever falls.\nCommand {waiting.Command}, Cunning {waiting.Cunning}, Blade {waiting.Blade}."));
         head.Add(Bond(r)); head.Add(new Control().Quiet().Min(8)); head.Add(Kit.Stat("standing", $"{r.Standing:0}", "standing", "How the Society sees this House")); head.Add(Kit.Stat("map", $"{r.Regions}", r.Regions == 1 ? "province" : "provinces", ""));
 
         var parts = c.Add(Kit.Row(24)); if (Game.Aside == 0) Nature(parts.Add(Kit.Col(8)).Min(250), r);   // the tutorial needs the room
@@ -86,7 +88,7 @@ public sealed class RivalsWindow : GameWindow
         foreach (var k in r.Reforms) row.Add(Chip("reform", Lore.Reform(k).Name, Ui.Dim, Lore.Reform(k).Name + "\n" + Lore.Reform(k).Text, 14));
     }
     // The lore speaks to whoever plays the House.
-    static string Theirs(string s) => s.Replace("Your ", "Their ").Replace("your ", "their ").Replace(" you ", " them ").Replace(" you.", " them.").Replace("You ", "They ");
+    static string Theirs(string s) => s.Replace(" you lose", " they lose").Replace("Your ", "Their ").Replace("your ", "their ").Replace(" you ", " them ").Replace(" you.", " them.").Replace("You ", "They ");
 
     void Someone(Container c, RivalView r, Person p)
     {
@@ -109,7 +111,7 @@ public sealed class RivalsWindow : GameWindow
     void Duel(Container c, RivalView r)
     {
         var mine = V.Me.Holder(Office.Heir); var theirs = r.Circle.FirstOrDefault(p => p.Office == Office.Heir); if (mine == null || theirs == null) return;
-        foreach (int terms in new[] { Balance.ToAYield, Balance.ToTheDeath }) { var (effect, tip) = Odds.Duel(V, r, terms)!.Value; c.Add(Game.Order("duel", Odds.DuelName(terms), effect, new Order(OrderKind.Duel) { House = r.Seat, Choice = terms }, tip)); }
-        c.Add(Line("blade", $"{FirstName(mine)}, Blade {mine.Blade}, against {FirstName(theirs)}, Blade {theirs.Blade}", size: 14));
+        foreach (int terms in new[] { Balance.ToAYield, Balance.ToTheDeath }) { var (effect, tip) = Odds.Duel(V, r, terms)!.Value; c.Add(Game.Order("duel", Odds.DuelName(terms), effect, DuelDialog.For(Game, r, terms), tip)); }
+        DuelDialog.Button(c, Game, r, () => Game.Open(new RivalsWindow()));
     }
 }

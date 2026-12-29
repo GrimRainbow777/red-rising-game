@@ -39,7 +39,7 @@ public sealed record Character(double War = 1, double Court = 1, double Build = 
 }
 
 /// <summary>One turn of thinking. Everything worth doing becomes an idea with a score, and the best ideas are taken until commands or money run out.</summary>
-sealed class Planner
+sealed partial class Planner
 {
     readonly PlayerView v; readonly House me; readonly Difficulty skill; readonly Rng rng;
     readonly List<Order> orders = [];
@@ -168,7 +168,7 @@ sealed class Planner
 
     public List<Order> Run()
     {
-        foreach (var d in me.Decisions) if (!Try(new Order(OrderKind.Answer) { Decision = d.Id, Choice = Choose(d) })) Try(new Order(OrderKind.Answer) { Decision = d.Id, Choice = Events.Of(d.Key).Options.Length - 1 });
+        foreach (var d in me.Decisions) if (!Try(Reply(d))) Try(new Order(OrderKind.Answer) { Decision = d.Id, Choice = Events.Of(d.Key).Options.Length - 1 });
 
         var red = me.Mood(Color.Red);
         // The present quota is kept for a while, so that the mines do not change course every other turn. Harsh knows that a steady one is worth most.
@@ -248,6 +248,7 @@ sealed class Planner
             // Give people what they want, unless it takes the best one away from an office where skill counts.
             if (p.Office != p.Wants && p.Loyalty < 40 && holder != null && holder.Wants != p.Wants && Skill(p, p.Wants) >= Skill(holder, p.Wants) - 2 && p.Office != Office.Imperator) Idea(20, new Order(OrderKind.Appoint) { Person = p.Id, Office = p.Wants });
         }
+        Lancer();
         foreach (var r in mine)
         {
             var info = Lore.Regions[r.Id];
@@ -373,10 +374,10 @@ sealed class Planner
     /// <summary>Sends the fleet to the world where it is worth most, one lane at a time.</summary>
     void Sail()
     {
-        if (!v.Worlds.Skip(1).Any() || !flies || me.Helium < Balance.FleetFuel + 14) return; var best = v.Worlds.MaxBy(w => prey[(int)w]); double worth = prey[(int)best]; if (worth <= 0 || best == me.Orbit) return;
+        if (!flies || me.Helium < Balance.FleetFuel + 14) return; Hunt(); if (!v.Worlds.Skip(1).Any()) return; var best = v.Worlds.MaxBy(w => prey[(int)w]); double worth = prey[(int)best]; if (worth <= 0 || best == me.Orbit) return;
         var step = Lore.Lane(me.Orbit, best) ? best : v.Worlds.Where(w => Lore.Lane(me.Orbit, w) && Lore.Lane(w, best)).Cast<World?>().FirstOrDefault(); if (step is not { } next) return;
-        double odds = Balance.Guarding(v, next) is { } foe ? Balance.FleetChance(me.Circle, foe.Circle) : 1;
-        if (odds > .35) Idea(worth * odds * .55, new Order(OrderKind.Fleet) { World = next });
+        var (odds, way) = Balance.Guarding(v, next) is { } foe ? Approach(foe) : (1, Balance.Shell);
+        if (odds > .35) Idea(worth * odds * .55, new Order(OrderKind.Fleet) { World = next, Choice = way });
     }
 
     /// <summary>How much this House would like a war it is not yet in. 0 means it does not.</summary>
@@ -519,9 +520,10 @@ sealed class Planner
             if (!r.Alive || r.Human && progress < Balance.Welcome(skill, v.Map)) continue;
             bool touches = v.Regions.Any(x => x.Owner == r.Seat && v.Borders(x.Id));
             if (r.Relation == Relation.War && !r.Claiming && !me.Claiming && WantsPeace(r, total, touches) && rng.Chance(gentle ? .25 : .45)) Try(new Order(OrderKind.OfferTruce) { House = r.Seat });
+            var champion = r.Circle.FirstOrDefault(p => p.Office == Office.Heir);
             int my = (me.Holder(Office.Heir)?.Blade ?? 0) + (me.Id == HouseId.Bellona ? 1 : 0), his = (r.Circle.FirstOrDefault(p => p.Office == Office.Heir)?.Blade ?? 5) + (r.Id == HouseId.Bellona ? 1 : 0);
             // To the death only when the odds are clear, because the own champion may be the one who dies.
-            if (my > his + (gentle ? 0 : 1)) Idea(self.Duel * 18 + 6 * (my - his) + (me.Standing < Balance.ClaimStanding && held >= v.ClaimRegions - 2 ? 25 : 0) + (r.Claiming ? 10 : 0), new Order(OrderKind.Duel) { House = r.Seat, Choice = my > his + (me.Id == HouseId.Bellona ? 1 : 2) ? Balance.ToTheDeath : Balance.ToAYield });
+            if (my > his + (gentle ? 0 : 1)) Idea(self.Duel * 18 + 6 * (my - his) + (me.Standing < Balance.ClaimStanding && held >= v.ClaimRegions - 2 ? 25 : 0) + (r.Claiming ? 10 : 0), new Order(OrderKind.Duel) { House = r.Seat, Choice = my > his + (me.Id == HouseId.Bellona ? 1 : 2) ? Balance.ToTheDeath : Balance.ToAYield, Stances = Fight(champion), Mercy = Spares(champion) });
             if (r.Circle.Count > 0 && spare && self.Scheme > 0)
             {
                 int cunning = me.Holder(Office.Politico)?.Cunning ?? 0, guard = r.Circle.FirstOrDefault(p => p.Office == Office.Politico)?.Cunning ?? 3;
@@ -577,6 +579,7 @@ sealed class Planner
             "slingblades" => me.Credits > 20 ? 0 : 1,
             // Whoever is strong wants the Rising gone. Whoever has trouble at home buys peace.
             "base" => mine.Any(r => r.Rising > 50) && Mood(Color.Gold) > 68 ? 1 : 0,
+            "oath" => Mood(Color.Gold) > 63 ? 0 : 1,
             _ => 0,
         };
     }

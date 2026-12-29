@@ -72,7 +72,7 @@ public sealed partial class Engine
             Loyalty = rng.Int(16) + 50 + (house == HouseId.Telemanus ? 12 : 0),
         };
     }
-    string FreshName(House h) => rng.Pick(Lore.Names(h.Id).Where(f => h.Circle.All(p => p.Name.Split(' ')[0] != f)).ToList());
+    string FreshName(House h) => rng.Pick(Lore.Names(h.Id).Where(f => h.Everyone.All(p => p.Name.Split(' ')[0] != f)).ToList());
 
     // ---------------------------------------------------------------- helpers
 
@@ -168,9 +168,10 @@ public sealed partial class Engine
         Docks();
         Claims();
         Circles();
+        Lancers();
         TellSetbacks();
         CheckEnd();
-        if (!S.Over) { S.Turn++; NewDecisions(); ExpireTruces(); }
+        if (!S.Over) { S.Turn++; Oaths(); NewDecisions(); ExpireTruces(); }
         S.RngState = rng.State; Count();
     }
     void Survey()
@@ -198,7 +199,7 @@ public sealed partial class Engine
             {
                 var options = Events.Of(d.Key).Options;
                 var answer = orders.FirstOrDefault(x => x.H == h && x.O.Kind == OrderKind.Answer && x.O.Decision == d.Id).O;
-                options[answer?.Choice ?? options.Length - 1].Apply(this, h, d);
+                reply = answer; options[answer?.Choice ?? options.Length - 1].Apply(this, h, d);
             }
         }
     }
@@ -260,7 +261,8 @@ public sealed partial class Engine
             }
             case OrderKind.Appoint:
             {
-                var p = h.Circle.Find(x => x.Id == o.Person); if (p == null) break;
+                if (h.Lancer?.Id == o.Person) { Raise(h, h.Lancer, o.Office); break; }
+                var p = h.Circle.Find(x => x.Id == o.Person); if (p == null || p.Office == o.Office) break;
                 var old = h.Holder(o.Office); var vacated = p.Office;
                 p.AddLoyalty(Balance.AppointMood(p, o.Office)); p.Office = o.Office;
                 if (old != null) { old.AddLoyalty(Balance.DisplacedMood(old, o.Office, vacated)); old.Office = vacated; }
@@ -268,8 +270,8 @@ public sealed partial class Engine
                 break;
             }
             case OrderKind.Reward:
-                if (h.Circle.All(p => p.Id != o.Person)) { Refund(h, o, "The person you meant to reward is no longer with you."); break; }
-                foreach (var p in h.Circle) p.AddLoyalty(Balance.RewardMood(p, p.Id == o.Person));
+                if (h.Everyone.All(p => p.Id != o.Person)) { Refund(h, o, "The person you meant to reward is no longer with you."); break; }
+                foreach (var p in h.Everyone) p.AddLoyalty(Balance.RewardMood(p, p.Id == o.Person));
                 break;
             case OrderKind.Suborn:
                 if (S.Houses[o.House].Circle.Any(p => p.Id == o.Person)) Suborn(h, S.Houses[o.House], o.Person);
@@ -277,7 +279,7 @@ public sealed partial class Engine
                 break;
             case OrderKind.Duel:
                 S.Houses[o.House].Decisions.Add(new Decision { Id = S.NextId++, Key = o.Choice == Balance.ToAYield ? "yield" : "duel", FromHouse = h.Seat });
-                h.DuelReady = S.Turn + Balance.RestTurns(pace);
+                h.DuelReady = S.Turn + Balance.RestTurns(pace); (h.Stances, h.Mercy) = (o.Stances, o.Mercy);
                 Tell(h, NewsKind.Politics, $"Your challenge has reached {NameOf(S.Houses[o.House])}.");
                 break;
             case OrderKind.Sell: h.Credits += o.Amount * Balance.SellPrice(h); break;
@@ -342,20 +344,6 @@ public sealed partial class Engine
 
     // ---------------------------------------------------------------- duels and truces
 
-    public void FightDuel(int challenger, int defender, int terms = Balance.ToTheDeath)
-    {
-        House a = S.Houses[challenger], b = S.Houses[defender];
-        if (!a.Alive || !b.Alive) return;
-        Person? pa = a.Holder(Office.Heir), pb = b.Holder(Office.Heir); if (pa == null || pb == null) return;
-        double Roll(House h, Person p) => Balance.DuelSkill(h.Id, p) + rng.Range(0, Balance.DuelLuck);
-        bool aWins = Roll(a, pa) > Roll(b, pb);
-        var (w, pw, l, pl) = aWins ? (a, pa, b, pb) : (b, pb, a, pa);
-        var stakes = Balance.Stakes(terms); bool dies = terms == Balance.ToTheDeath;
-        Honor(w, stakes.Fame); w.Influence += stakes.Influence; w.Mood(Color.Gold).AddLoyalty(stakes.Gold); pw.AddLoyalty(5);
-        Shame(l, stakes.Shame);
-        Show(HappeningKind.Duel, NewsKind.Politics, dies ? $"{pw.Name} kills {pl.Name} in a duel. The Bleeding Place was well named." : $"{pw.Name} defeats {pl.Name} in a duel. The loser yields.", attacker: a.Seat, defender: b.Seat, success: aWins);
-        if (dies) Replace(l, pl);
-    }
     public void RefuseDuel(int challenger, int defender)
     {
         House a = S.Houses[challenger], b = S.Houses[defender];
@@ -413,18 +401,12 @@ public sealed partial class Engine
         static int Port(World w) => Lore.Regions.First(r => r.World == w).Id;
         foreach (var (h, o) in orders.Where(x => x.O.Kind == OrderKind.Fleet))
         {
-            string world = Lore.Of(o.World).Name; World home = h.Orbit; if (home == o.World) continue;
+            string world = Lore.Of(o.World).Name; World home = h.Orbit; if (h.RainReady > S.Turn) { Refund(h, o, $"The orders of your fleet over {world} are void, because it was beaten first."); continue; }
+            if (home == o.World) { Ambush(h, o); continue; }
             int from = Port(home), to = Port(o.World);
-            var foe = Alive.Where(x => x.Orbit == o.World && h.Relations[x.Seat] == Relation.War).OrderBy(x => Balance.FleetChance(h.Circle, x.Circle)).FirstOrDefault();
+            var foe = Alive.Where(x => x.Orbit == o.World && h.Relations[x.Seat] == Relation.War).OrderBy(x => Balance.FleetChance(h.Circle, x.Circle, h.Prizes - x.Prizes)).FirstOrDefault();
             if (foe == null) { h.Orbit = o.World; Show(HappeningKind.Fleet, NewsKind.War, $"The fleet of {NameOf(h)} takes up its place over {world}.", to, from, h.Seat); continue; }
-            bool won = rng.Chance(Balance.FleetChance(h.Circle, foe.Circle)); var loser = won ? foe : h;
-            loser.RainReady = S.Turn + Balance.RestTurns(pace);
-            if (won)
-            {
-                h.Orbit = o.World;
-                if (Held(foe).Select(r => Lore.Regions[r.Id].World).Where(w => w != o.World).OrderBy(w => !Lore.Lane(w, o.World)).Cast<World?>().FirstOrDefault() is { } refuge) foe.Orbit = refuge;
-            }
-            Show(HappeningKind.Fleet, NewsKind.War, won ? $"The fleet of {NameOf(h)} beats the ships of {NameOf(foe)} over {world} and holds the sky there." : $"The fleet of {NameOf(h)} reaches {world} and is beaten back by the ships of {NameOf(foe)}.", to, from, h.Seat, foe.Seat, won);
+            bool won = Clash(h, foe, o); if (won) h.Orbit = o.World;
         }
     }
 
@@ -671,6 +653,7 @@ public sealed partial class Engine
 
     void Replace(House h, Person p)
     {
+        if (h.Lancer is { } waiting) { StepIn(h, waiting, p); return; }
         // Named before the old one is gone, so that nobody is followed by their own name. A lancer from a smaller House takes the place, and keeps the name of their family.
         var next = NewPerson($"{FreshName(h)} au {rng.Pick(Lore.Families)}", h.Id, p.Office); h.Circle.Remove(p); h.Circle.Add(next);
         Tell(h, NewsKind.Politics, $"{next.Name} has been your lancer for years, and now swears a new oath as your {next.Office}.");
