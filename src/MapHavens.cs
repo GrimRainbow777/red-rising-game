@@ -69,9 +69,9 @@ public partial class MapStage
         int last = corner.GetValueOrDefault(p.World!.Value, -1), best = 0; float least = 1e9f;
         for (int way = 0; way < 4; way++)
         {
-            float cost = way * 60 - (way == last ? 500 : 0); for (int n = 0; n < fleets; n++)
+            float cost = way * 60 - (way == last ? 300 : 0); for (int n = 0; n < fleets; n++)
             {
-                var box = new Rect2(Berth(p, n, way) + new Vector2((way & 1) * 24 - 62, -17), new(100, 32)); cost += (box.Area - box.Intersection(room).Area) * 2; foreach (var x in names) cost += box.Intersection(x.Box).Area * 2; cost += Cover(solar.SunAt, solar.SunPx); foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px);
+                var box = new Rect2(Berth(p, n, way) + new Vector2((way & 1) * 24 - 62, -17), new(100, 32)); cost += (box.Area - box.Intersection(room).Area) * 2; foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 6; cost += Cover(solar.SunAt, solar.SunPx); foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px);
                 foreach (var s in sights) if (s.Px > 0) cost += Cover(s.At + new Vector2(0, 14), 30); float Cover(Vector2 c, float r) => box.Intersection(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r))).Area * 2;
             }
             if (cost < least) (least, best) = (cost, way);
