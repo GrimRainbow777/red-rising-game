@@ -10,4 +10,4 @@ void vertex() {
 	if (max(night, gloom) < 0.02) VERTEX *= 0.0;
 }
 
-void fragment() { float f = clamp(1.0 - UV.y, 0.0, 1.0); ALBEDO = v_tone * f * f * 0.26 * max(night, gloom) * v_far; }
+void fragment() { float f = clamp(1.0 - UV.y, 0.0, 1.0); f *= OUTPUT_IS_SRGB ? f * f * 1.25 : f; ALBEDO = v_tone * f * 0.26 * max(night, gloom) * v_far; }
