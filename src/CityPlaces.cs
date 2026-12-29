@@ -56,7 +56,7 @@ public sealed partial class CityPlan
     {
         if (Look.Fluid != Fluid.Sea || Look.Site is Site.Platforms or Site.Layers) return; float last = -99; for (float a = 0; a < 360; a += 3)
         {
-            var d = Compass(a); float r = 0; bool wet = false; for (r = R * .3f; r < R * 1.15f; r += 4) if (Bare(Centre + d * r) < Water - .8f) { wet = true; break; }
+            var d = Compass(a); float r = 0; bool wet = false; for (r = R * .3f; r < R * 1.15f; r += 4) if (Bare(Centre + d * r) < Water - .8f && Dry.All(o => o.At.DistanceTo(Centre + d * r) > o.Size + 12)) { wet = true; break; }
             if (!wet || r * MapGeo.Rad(a - last) < 105) continue; var p = Centre + d * r; if (Bare(p + d * 24) > Water - 2 || Bridges.Any(b => Geometry2D.GetClosestPointToSegment(p, b.From, b.To).DistanceTo(p) < 45)) continue; last = a;
             Put("pier", p + d * 9, Face(d), new Vector3(1, 1, 1.25f), Colors.White, Water); Piers.Add(p + d * 26); var s = Side(d); if (Chance(.85f)) Put("sail_barge", p + d * 16 + s * 9.5f, Face(d), Vector3.One, Colors.White, Water); if (Chance(.4f)) Put("ferry", p + d * 14 - s * 11.5f, Face(d), Vector3.One, Colors.White, Water);
         }
