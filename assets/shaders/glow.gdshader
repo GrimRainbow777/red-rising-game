@@ -58,5 +58,6 @@ void fragment() {
 		float shell = bell((x - arch) / 0.10) * smoothstep(1.0, 0.75, abs(y)), veil = smoothstep(arch + 0.04, arch - 0.35, x) * 0.28 * smoothstep(0.95, 0.4, abs(y)), stem = bell(y / (0.035 + 0.10 * x)) * smoothstep(arch, 0.0, x) * 1.3;
 		light = v_tint.rgb * (shell * 0.9 + veil + stem) * rain;
 	}
-	ALBEDO = paint(light * (OUTPUT_IS_SRGB ? 1.0 : 1.15), OUTPUT_IS_SRGB);   // light on light adds up to less in Forward+ ALPHA = cover;
+	// Light on light adds up to less in Forward+.
+	ALBEDO = paint(light * (OUTPUT_IS_SRGB ? 1.0 : 1.15), OUTPUT_IS_SRGB); ALPHA = cover;
 }
