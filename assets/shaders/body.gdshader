@@ -76,7 +76,7 @@ void fragment() {
 	// Clouds of a gas giant are soft: light seeps a little way around the edge of the day.
 	float direct = max(dot(n, sun), 0.0); direct = mix(direct, max((facing + 0.12) / 1.12, 0.0), gas * 0.6);
 	vec3 white = gas > 0.0 ? mix(vec3(1.0, 0.45, 0.22), vec3(1.0), smoothstep(-0.06, 0.26, facing)) * smoothstep(-0.14, 0.05, facing) : sunlight(facing);
-	vec3 lit = ground * (white * direct * shade * SUNLIGHT + (air_fine * 1.3 + air_dust + 0.012) * day + vec3(0.020, 0.025, 0.040));
+	vec3 lit = ground * (white * direct * shade * SUNLIGHT + (air_fine * 1.3 + air_dust + 0.012) * day + vec3(0.030, 0.037, 0.058));
 	vec3 h = normalize(sun + look);
 	if (lived > 0.0) {
 		vec4 f = texture(fields, uv); float water = (1.0 - smoothstep(0.49, 0.515, f.g)) * lived;
@@ -86,6 +86,7 @@ void fragment() {
 	if (ice > 0.0) lit += white * ice * pow(max(dot(n, h), 0.0), 26.0) * direct * smoothstep(0.35, 0.7, luma(ground)) * 1.4;
 	float level = max(dot(up, look), 0.0);
 	lit *= mix(1.0, pow(max(level, 0.02), 0.32), gas);   // the edge of a gas giant is darker, because there the eye only sees its upper haze
+	lit += vec3(0.010, 0.015, 0.028) * pow(1.0 - level, 2.5);   // starlight along the edge keeps the dark side round
 
 	vec3 left, glow = scatter(eye + vec3(0.0, 0.0, 1.0), -look, distance(eye, v_pos), sun, left);
 	vec3 col = expose((lit * left + glow) * light);

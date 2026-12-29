@@ -184,7 +184,8 @@ public partial class MapStage
             int best = 0; float least = 1e9f; int last = chipSide.GetValueOrDefault(region, -1);
             for (int way = 0; way < 8; way++)
             {
-                Lay(way, to[..n]); float cost = way * 90 - (way == last ? 260 : 0); foreach (var box in row) { cost += (box.Area - box.Intersection(room).Area) * 4; foreach (var t in taken) cost += box.Grow(3).Intersection(t).Area; foreach (var t in marches) cost += box.Intersection(t).Area * .6f; }
+                // A row that would have to slide away from its marker loses against a column beside it.
+                Lay(way, to[..n]); float cost = way * 90 - (way == last ? 260 : 0) + (way < 2 ? Math.Max(0, Math.Abs((row[0].Position.X + row[^1].End.X) / 2 - m.At.X) - total / 4) * 200 : 0); foreach (var box in row) { cost += (box.Area - box.Intersection(room).Area) * 4; foreach (var t in taken) cost += box.Grow(3).Intersection(t).Area; foreach (var t in marches) cost += box.Intersection(t).Area * .6f; }
                 if (cost < least) { least = cost; best = way; }
             }
             chipSide[region] = best; Lay(best, to[..n]); for (int i = 0; i < n; i++) { chips.Add(new(row[i], (World)to[i], m)); taken.Add(row[i]); }
