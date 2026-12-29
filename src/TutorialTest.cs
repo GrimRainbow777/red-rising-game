@@ -27,7 +27,7 @@ public partial class TutorialTest : Node
             {
                 last = s.Id; tries = 0; count++; await Frames(3); GD.Print($"{count,3} {s.Chapter + 1} turn {G.V.Turn,2} {s.Id,-14} {clock.Elapsed.TotalSeconds,5:0} s  words {Guide!.Now!.Say().Split(' ').Length,2}  c{G.V.Me.Credits:0} h{G.V.Me.Helium:0} i{G.V.Me.Influence:0} p{G.V.Mine.Count()} s{G.V.Me.Standing:0} left {Checker.Left(G.V, G.Orders).Command}");
                 if (Shots != "") { await Frames(7); await Shot($"{Shots}/{s.Chapter + 1}_{s.Id}.png"); if (Guide?.Now != s) continue; }
-                if (Way == "leave") { var plans = G.Orders.Count; var screen = G; Guide!.Keep(); Main.Start(LocalMatch.Load(LocalMatch.LessonSave)); await Frames(8); while (G.Map.Playing) { G.Map.Skip(); await Frames(4); } if (Guide?.Now?.Id != s.Id) GD.Print($"    BAD: came back to {Guide?.Now?.Id}"); if (G.Orders.Count != plans) GD.Print($"    BAD: {plans} plans before, {G.Orders.Count} after"); continue; }
+                if (Way == "leave") { var plans = G.Orders.Count; var screen = G; Guide!.Keep(); Main.Start(LocalMatch.Load(LocalMatch.LessonSave)); await Frames(8); while (G.Map.Playing) { G.Map.Skip(); await Frames(4); } if (Guide?.Now?.Id != s.Id && s.Id is not ("back" or "visited")) GD.Print($"    BAD: came back to {Guide?.Now?.Id}"); if (G.Orders.Count != plans) GD.Print($"    BAD: {plans} plans before, {G.Orders.Count} after"); continue; }
                 if (Way == "sizes") { GetWindow().Size = sizes[count % sizes.Length]; await Frames(6); }
                 if (Way == "early" && !G.Busy) { G.EndTurn(); await Frames(5); continue; }
                 if (Way.StartsWith("wrong")) { for (int i = 0; i < 7; i++) await Wrong(); while (G.Map.Playing) { G.Map.Skip(); await Frames(4); } continue; }

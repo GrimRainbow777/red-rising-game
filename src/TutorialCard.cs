@@ -30,6 +30,8 @@ public partial class GuideCard : PanelContainer
             var foot = col.Add(Kit.Row(8)); if (t.Help != null) { var b = foot.Add(Kit.Button(t.Help, help, look: Look.Ghost)); b.FocusMode = FocusModeEnum.None; } foot.Add(Kit.Spring());
             if (t.Next != "") { var b = foot.Add(Kit.Button(t.Next, next, look: Look.Primary)).Min(104, 38); b.FocusMode = FocusModeEnum.None; }
         }
+        // Until the first layout a wrapped line believes that it has no width at all, and stands as a tower of letters. So it is told how wide it will be.
+        foreach (var l in this.FindChildren("*", "Label", true, false).OfType<Label>().Where(l => l.AutowrapMode != TextServer.AutowrapMode.Off)) { float w = Wide - 32; for (Node n = l.GetParent(); n != this; n = n.GetParent()) if (n is HBoxContainer) w -= n == head ? 116 : 29; else if (n is PanelContainer) w -= 22; l.Size = new(w, 0); }
         ResetSize();
     }
     public void Forget() => now = null;
