@@ -41,7 +41,7 @@ void fragment() {
 		ALBEDO = vec3(0.03, 0.02, 0.02) * (0.6 + b.a); ROUGHNESS = 0.9; EMISSION = (water * 2.6 + vec3(1.2, 0.5, 0.05) * glow) * glow * glow * 1.8 + water * 0.05;
 	} else {
 		float fade = 1.0 / (1.0 + away * 0.0016), rise = mix(0.10, 0.34, storm); vec2 g = ((a.rg - 0.5) * 0.9 + (b.rg - 0.5) * 0.7) * rise * mix(0.35, 1.0, fade);
-		vec3 n = normalize(vec3(g.x - v_slope.x, 1.0, g.y - v_slope.y)), view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz; float f = pow(1.0 - max(dot(n, view), 0.0), 5.0) * 0.94 + 0.03;
+		vec3 n = normalize(vec3(g.x - v_slope.x, 1.0, g.y - v_slope.y)), view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz; float f = pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 5.0) * 0.94 + 0.03;
 		vec3 deep = water * mix(0.55, 1.0, c.r), shoal = mix(water * 1.5 + vec3(0.04, 0.10, 0.09), land, 0.25), body = mix(shoal, deep, smoothstep(0.0, 0.55, depth));
 		float foam = smoothstep(0.20, 0.0, depth + (a.r - 0.5) * 0.16 + 0.05 * sin(t * 0.55 + a.g * 9.0)) * step(0.0001, depth) * smoothstep(0.25, 0.7, b.g); foam = max(foam, storm * smoothstep(0.86, 0.98, a.g * 0.6 + b.g * 0.42) * 0.7); foam = max(foam, smoothstep(0.62, 0.95, v_crest + (b.g - 0.5) * 0.5) * smoothstep(0.35, 0.6, a.g) * 0.8 * step(0.001, swell));
 		body = mix(body, vec3(0.86, 0.94, 0.98), ice * smoothstep(0.20, 0.42, texture(noise, p * 0.0034 + vec2(t * 0.0002)).b) * 0.85);

@@ -51,7 +51,7 @@ void fragment() {
 			// No two panels lie quite the same way, so they catch the light one after another.
 			n = normalize(n + (vec3(hash(floor(cell) + 21.0), hash(floor(cell) + 43.0), 0.5) - 0.5) * 0.10 * fine + (vec3(hash(big + 5.0), hash(big + 9.0), 0.5) - 0.5) * 0.09 * bigger);
 		}
-		vec3 r = reflect(-v, n); float d = max(dot(n, v_sun), 0.0), s = max(dot(r, v_sun), 0.001), rim = pow(1.0 - max(n.z, 0.0), 3.0), shade = mix(ao, 1.0, 0.2), dull = dot(base, vec3(0.33));
+		vec3 r = reflect(-v, n); float d = max(dot(n, v_sun), 0.0), s = max(dot(r, v_sun), 0.001), rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0), shade = mix(ao, 1.0, 0.2), dull = dot(base, vec3(0.33));
 		vec3 sky = mix(vec3(0.016, 0.022, 0.040), vec3(0.19, 0.23, 0.33), smoothstep(-0.5, 1.0, r.y * 0.6 - r.x * 0.5));
 		float fill = max(dot(n, vec3(0.78, -0.10, 0.62)), 0.0);
 		col = base * (sun_tint * d * 2.0 * shade + (vec3(0.11, 0.125, 0.165) + 0.10 * n.z + vec3(0.13, 0.17, 0.26) * fill) * ao);
