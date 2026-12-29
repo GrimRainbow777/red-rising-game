@@ -58,7 +58,7 @@ public partial class MapStage
             {
                 turn.Place(MapGeo.Rad(at.X), MapGeo.Rad(at.Y), .115, out var pos, out var up); var spin = Basis.Identity.Rotated(Vector3.Up, s.Spin); var side = up.Cross(Vector3.Back).Normalized();
                 // From straight above a tower is only a dot. So its uprights lean, as on an old map, and its floors stay level.
-                var lean = (up + (Vector3.Up - up * up.Y) * 1.05f * up.Z);
+                float push = Math.Min((.95f - up.Y) * MapGeo.Smooth(.25f, .6f, up.Z) / Math.Max(1 - up.Y * up.Y, .1f), 2.2f); var lean = up + (Vector3.Up - up * up.Y) * push;
                 s.Works!.Perch(pos, new Basis(side, lean, side.Cross(up)) * spin, info.Size * pop * MapGeo.Smooth(.0f, .12f, up.Z), sun, s.Hover, dt); node.Visible = up.Z > .01f; var eye = here.AffineInverse() * node.GlobalPosition; s.At = lens.Screen(eye); s.Below = 1.1f + 2.4f * up.Z; s.Px = up.Z > .12f ? info.Size * ballSize * lens.Focal / Math.Max(-eye.Z, .01f) : 0;
             }
             else
@@ -89,6 +89,8 @@ public partial class MapStage
     {
         foreach (var s in sights)
         {
+            // Far from its world a landmark is not drawn any more, so its name must go as well.
+            if (s.Info.Home is { } home && (home != Current || !stage.Visible)) { s.Px = 0; if (!stage.Visible) s.Pop = 0; }
             float a = s.Px > 0 && ink > 0 ? MapGeo.Ease(s.Pop) * ink * (trip == null ? 1 : 0) : 0; s.Hover = MapGeo.Damp(s.Hover, watched == s ? 1 : 0, 14, dt); s.Name.Visible = a > .02f; if (!s.Name.Visible) continue;
             s.Name.Position = (s.At - Origin + new Vector2(-s.Name.Size.X / 2, s.Px * s.Below + 3)).Round(); s.Name.Modulate = new(1, 1, 1, a * (.85f + .15f * s.Hover));
         }

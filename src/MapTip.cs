@@ -28,7 +28,9 @@ public partial class MapTip : PanelContainer
     /// <summary>A landmark: something to look at that nobody can take.</summary>
     public void ShowSight(string name, string kind, string text, Rect2 room, Vector2 at)
     {
-        this.Clear(); var col = this.Add(Kit.Col(6)); var names = col.Add(Kit.Col(-3)); names.Add(Kit.Label(name, 19, Ui.Text, Ui.Title)); names.Add(Kit.Label(kind, 15, Ui.Dim)); var words = col.Add(Kit.Label(text, 15)); words.AutowrapMode = TextServer.AutowrapMode.WordSmart; words.CustomMinimumSize = new(300, 0);
+        this.Clear(); var col = this.Add(Kit.Col(6)); var names = col.Add(Kit.Col(-3)); names.Add(Kit.Label(name, 19, Ui.Text, Ui.Title)); names.Add(Kit.Label(kind, 15, Ui.Dim)); var words = col.Add(Kit.Label(text, 15)); words.AutowrapMode = TextServer.AutowrapMode.WordSmart; // The height of the text has to be known before the card looks for a place.
+        int lines = 0; float used = 0; var font = words.GetThemeFont("font"); int big = words.GetThemeFontSize("font_size"); foreach (string w in text.Split(' ')) { float wide = font.GetStringSize(w + " ", fontSize: big).X; if (lines == 0 || used + wide > 300) { lines++; used = 0; } used += wide; }
+        words.CustomMinimumSize = new(300, lines * (words.GetLineHeight() + words.GetThemeConstant("line_spacing")) + 2);
         Place(room, at);
     }
     /// <param name="keep">The planet with its name and the owners below it, which the card must not cover.</param>
