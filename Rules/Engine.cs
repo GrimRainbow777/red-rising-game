@@ -262,7 +262,7 @@ public sealed partial class Engine
             case OrderKind.Appoint:
             {
                 if (h.Lancer?.Id == o.Person) { Raise(h, h.Lancer, o.Office); break; }
-                var p = h.Circle.Find(x => x.Id == o.Person); if (p == null) break;
+                var p = h.Circle.Find(x => x.Id == o.Person); if (p == null || p.Office == o.Office) break;
                 var old = h.Holder(o.Office); var vacated = p.Office;
                 p.AddLoyalty(Balance.AppointMood(p, o.Office)); p.Office = o.Office;
                 if (old != null) { old.AddLoyalty(Balance.DisplacedMood(old, o.Office, vacated)); old.Office = vacated; }

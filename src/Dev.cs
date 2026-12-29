@@ -14,6 +14,7 @@ namespace RedRising;
 /// trouble LIMIT (a match with a strike, closed docks and a war) | time COMMAND.. (how long a command and the frame after it take) | cost (what part of the work each part of the picture is) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
 /// faces N (a sheet of portraits: 0 Houses, 1 Colors, 2 large ones) | screens ID [MOOD] [ANGER] [rebels] [war] (all slides of the news screens of a city)
 /// city ID (opens the city view) | city view AZ DOWN AWAY [RIGHT AHEAD] (degrees from the first view, meters, parts of its radius) | city hour H | city weather Rain | city stop N (another place of the same city) | city to MODEL N AWAY DOWN [AZ] (looks at the front of one model) | city hide|show CityLife|CityField|CityState|Mesh | city off | city shaders (reads them again) | city people (counts them) | city check (looks for people in walls, water or air) | city tell NAME VALUE (to all materials) | city state forts=3 mines=2 markets=1 troops=5 mood=2 anger=.8 rebels=1 sites=3 recruits=2 war=1 (0 battle, 1 Iron Rain, 2 uprising)
+/// fleets [duel] (a match on the Solar System in which the fleets of two Houses at war lie over Mars, a third one over Luna, with captured ships and a lancer in waiting; with "duel" somebody has just been called out, and "oath" lets somebody kneel)
 /// truth N (plays N turns and prints where the top bar promised another number than came) | repeat N COMMAND.. | tour (opens every window once)
 /// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
 /// quality Low|Medium|High | blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
@@ -87,6 +88,15 @@ public partial class Dev : Node
             {
                 var e = RedRising.Rules.Engine.NewMatch(new MatchConfig { Map = MapSize.System, Turns = int.Parse(a[1]), Seed = 5, HomeStarts = true, Seats = [new(HouseId.Augustus, true), new(HouseId.Bellona, false), new(HouseId.Lune, false)] }); var s = e.S; var h = s.Houses[0];
                 s.Regions[9].StrikeEnds = 3; s.Regions[Lore.Phobos].Owner = 1; h.Relations[1] = s.Houses[1].Relations[0] = Relation.War; h.DocksShut = true; h.Helium = 80; h.Credits = 120; h.Influence = 90; s.Regions[7].Troops = 14; e.Resolve([[], [], []]); h.Relations[1] = s.Houses[1].Relations[0] = Relation.War; h.DocksShut = true; h.Decisions.Clear(); s.Regions[7].Owner = 0; Main.Start(new LocalMatch(e)); break;
+            }
+            case "fleets":
+            {
+                var e = RedRising.Rules.Engine.NewMatch(new MatchConfig { Map = MapSize.System, Turns = 60, Seed = 5, HomeStarts = true, Seats = [new(HouseId.Augustus, true), new(HouseId.Bellona, false), new(HouseId.Lune, false)] }); var s = e.S; var (h, foe, far) = (s.Houses[0], s.Houses[1], s.Houses[2]);
+                Person Nobody(string name) => new() { Id = s.NextId++, Name = name, Office = Office.Imperator, Wants = Office.Imperator, Command = 9, Cunning = 4, Blade = 6, Loyalty = 65, Sworn = true };
+                for (int t = 0; t < 3; t++) e.Resolve([[], [], []]); foreach (var x in s.Houses) { x.Orbit = x == far ? World.Luna : World.Mars; x.RainReady = 0; x.Decisions.Clear(); } foreach (var x in new[] { foe, far }) h.Relations[x.Seat] = x.Relations[0] = Relation.War;
+                (h.Helium, h.Credits, h.Influence, h.Prizes, foe.Prizes) = (200, 500, 200, 2, 1); foe.Lancer = Nobody($"{Lore.Strangers[0]} au {Lore.Nobodies[0]}"); var who = Nobody($"{Lore.Strangers[1]} au {Lore.Nobodies[1]}");
+                if (a.Contains("oath")) h.Decisions.Add(new Decision { Id = s.NextId++, Key = "oath", Someone = who }); else h.Lancer = who;
+                GD.Print("Bellona holds ", string.Join(" ", s.Regions.Where(r => r.Owner == 1).Select(r => r.Id))); if (a.Contains("duel")) h.Decisions.Add(new Decision { Id = s.NextId++, Key = "duel", FromHouse = 1 }); Main.Start(new LocalMatch(e)); break;
             }
             case "ready": while (Main.FindChildren("*", "", true, false).OfType<Button>().FirstOrDefault(b => b.Text is "Ready" or "Continue" && b.IsVisibleInTree()) is { } b) b.EmitSignal(BaseButton.SignalName.Pressed); break;
             case "play":

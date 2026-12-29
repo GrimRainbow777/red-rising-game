@@ -58,16 +58,17 @@ public sealed partial class Engine
 
     // ---------------------------------------------------------------- duels
 
-    /// <summary>The answer that is being carried out. A duel needs the stances in it.</summary>
+    /// <summary>The answer that is being carried out. The defender's plan for a duel is in it.</summary>
     Order? reply;
+    public void AnswerDuel(House h, Decision d, int terms) => FightDuel(d.FromHouse, h.Seat, terms, reply?.Stances ?? "", reply?.Mercy ?? false);
 
-    /// <summary>Best of three rounds. In each one the stances count, then the Blade of both champions, and then luck.</summary>
-    public void FightDuel(int challenger, int defender, int terms = Balance.ToTheDeath)
+    /// <summary>Best of three rounds. In each one the stances count, then the Blade of both champions, and then luck. The answer is the plan of the defender, and that of the challenger waits in their House.</summary>
+    public void FightDuel(int challenger, int defender, int terms = Balance.ToTheDeath, string answer = "", bool spare = false)
     {
         House a = S.Houses[challenger], b = S.Houses[defender]; if (!a.Alive || !b.Alive) return;
         Person? pa = a.Holder(Office.Heir), pb = b.Holder(Office.Heir); if (pa == null || pb == null) return;
         string Stances(string plan, Person p) => plan != "" ? plan : string.Concat(Enumerable.Range(0, Duels.Rounds).Select(_ => rng.Chance(Balance.Habit) ? Duels.Habit(p) : rng.Pick(Duels.All.Where(s => s != Duels.Habit(p)).ToList())));
-        string first = Stances(a.Stances, pa), second = Stances(reply?.Stances ?? "", pb), won = ""; bool spares = a.Mercy; (a.Stances, a.Mercy) = ("", false);
+        string first = Stances(a.Stances, pa), second = Stances(answer, pb), won = ""; bool spares = a.Mercy; (a.Stances, a.Mercy) = ("", false);
         string na = pa.Name.Split(' ')[0], nb = pb.Name.Split(' ')[0], story = "";
         while (won.Count(c => c == '1') < 2 && won.Count(c => c == '0') < 2)
         {
@@ -75,7 +76,7 @@ public sealed partial class Engine
             bool mine = Balance.DuelSkill(a.Id, pa) + Balance.StanceEdge * Duels.Edge(x, y) + rng.Range(0, Balance.DuelLuck) > Balance.DuelSkill(b.Id, pb) + rng.Range(0, Balance.DuelLuck);
             won += mine ? '1' : '0'; story += count + (mine ? Duels.Round(na, x, nb, y) : Duels.Round(nb, y, na, x));
         }
-        bool aWins = won.Count(c => c == '1') == 2, toDeath = terms == Balance.ToTheDeath, mercy = toDeath && (aWins ? spares : reply?.Mercy ?? false), dies = toDeath && !mercy;
+        bool aWins = won.Count(c => c == '1') == 2, toDeath = terms == Balance.ToTheDeath, mercy = toDeath && (aWins ? spares : spare), dies = toDeath && !mercy;
         var (w, pw, l, pl) = aWins ? (a, pa, b, pb) : (b, pb, a, pa); var stakes = Balance.Stakes(terms); string when = won.Length == 2 ? "after two rounds" : "in the third round";
         Honor(w, stakes.Fame + (mercy ? Balance.MercyFame : 0)); w.Influence += stakes.Influence; w.Mood(Color.Gold).AddLoyalty(mercy ? -Balance.MercyGold : stakes.Gold); pw.AddLoyalty(5);
         Shame(l, stakes.Shame);

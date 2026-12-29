@@ -40,7 +40,7 @@ public static class DuelDialog
     public static Order For(GameScreen g, RivalView r, int terms) => g.Orders.FirstOrDefault(o => o.Kind == OrderKind.Duel && o.House == r.Seat && o.Choice == terms) ?? new(OrderKind.Duel) { House = r.Seat, Choice = terms };
     public static Control Button(GameScreen g, RivalView r, Action back)
     {
-        var planned = g.Orders.FirstOrDefault(o => o.Kind == OrderKind.Duel && o.House == r.Seat); string text = planned is { Stances: not "" } ? string.Join(", ", planned.Stances.Select(Duels.Name)) : "Choose how they fight";
+        var planned = g.Orders.FirstOrDefault(o => o.Kind == OrderKind.Duel && o.House == r.Seat); string mine = g.V.Me.Holder(Office.Heir) is { } p ? FirstName(p) : "your Heir", text = planned is { Stances: not "" } ? string.Join(", ", planned.Stances.Select(Duels.Name)) : $"Choose how {mine} fights";
         return Kit.Button(text, () => Show(g, r, back), tip: "Plan the duel\nA stance for each of the three rounds, and mercy or death at the end. If you leave this alone, your champion decides.", look: Look.Ghost, icon: "blade");
     }
 }
@@ -52,8 +52,8 @@ public partial class StancePicker : VBoxContainer
     public StancePicker(Person mine, Person theirs, bool toDeath, string plan, bool mercy, Action<string, bool> changed)
     {
         AddThemeConstantOverride("separation", 10); string name = FirstName(mine), foe = FirstName(theirs); char habit = Duels.Habit(theirs), answer = Duels.Counter(habit);
-        this.Add(Line("informants", $"{foe} {Duels.HabitText(theirs)}. {Duels.Name(answer)} beats that. {name} {Duels.HabitText(mine)}.", Ui.Dim, size: 16, tip: $"What everybody knows\nA champion who may choose takes the stance they like best about every other time. The better stance is worth {Balance.StanceEdge:0} Blade in that round. Luck is worth up to {Balance.DuelLuck:0}. Whoever wins two rounds wins the duel.\nTheir House can also tell {foe} to do something else."));
-        this.Add(Kit.Choice([(false, $"Let {name} decide", $"Let {name} decide\nIn about every other round it will be {Duels.Name(Duels.Habit(mine))}."), (true, "Choose the stances", "Choose the stances\nOne for each round. High cuts through Bind, Bind catches Low, Low slips under High.")], plan != "", on => changed(on ? new string(answer, Duels.Rounds) : "", mercy), font: 16));
+        this.Add(Line("informants", $"{foe} {Duels.HabitText(theirs)}. {Duels.Name(answer)} beats that.", Ui.Dim, size: 16, tip: $"What everybody knows\nA champion who may choose takes the stance they like best about every other time. The better stance is worth {Balance.StanceEdge:0} Blade in that round. Luck is worth up to {Balance.DuelLuck:0}. Whoever wins two rounds wins the duel.\nTheir House can also tell {foe} to do something else."));
+        this.Add(Kit.Choice([(false, $"Let {name} decide", $"Let {name} decide\n{name} {Duels.HabitText(mine)}: in about every other round it will be {Duels.Name(Duels.Habit(mine))}."), (true, "Choose the stances", "Choose the stances\nOne for each round. High cuts through Bind, Bind catches Low, Low slips under High.")], plan != "", on => changed(on ? new string(answer, Duels.Rounds) : "", mercy), font: 16));
         if (plan != "")
         {
             var rounds = this.Add(Kit.Row(10));
@@ -77,9 +77,9 @@ public partial class StanceButton : RichButton
     public StanceButton() { }
     public StanceButton(char stance, bool on, Action press)
     {
-        TooltipText = Duels.Name(stance) + "\n" + Duels.About(stance); Pressed += press; CustomMinimumSize = new(62, 70); FocusMode = FocusModeEnum.None;
+        TooltipText = Duels.Name(stance) + "\n" + Duels.About(stance); Pressed += press; CustomMinimumSize = new(62, 62); FocusMode = FocusModeEnum.None;
         foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"stance {s} {on}", () => Ui.Box(on ? new Color(Ui.Accent, .2f) : s == "hover" ? Ui.Hover : new Color("0a101c"), 0, on || s == "hover" ? Ui.Accent : Ui.Faint, 1, 5)));
-        var col = this.Add(Kit.Col(2).Quiet()).Fill(); col.Alignment = BoxContainer.AlignmentMode.Center; var icon = col.Add(Kit.Icon(DuelStrip.IconOf(stance), 34, on ? Ui.Accent : Ui.Dim)); icon.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        var col = this.Add(Kit.Col(2).Quiet()).Fill(); col.Alignment = BoxContainer.AlignmentMode.Center; var icon = col.Add(Kit.Icon(DuelStrip.IconOf(stance), 28, on ? Ui.Accent : Ui.Dim)); icon.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         col.Add(Kit.Label(Duels.Name(stance), 15, on ? Ui.Text : Ui.Dim, Ui.Medium).Centred()).Quiet();
     }
 }

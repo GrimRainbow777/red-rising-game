@@ -15,7 +15,7 @@ public static partial class DecideDialog
     public static void Show(GameScreen g, Decision d)
     {
         var v = g.V; var ev = Events.Of(d.Key); var rival = d.FromHouse >= 0 && d.Key != "oath" ? v.Rival(d.FromHouse) : null; var restless = v.Me.Circle.MinBy(p => p.Loyalty); var look = Of(g, d, rival, restless); ulong opened = Time.GetTicksMsec();
-        var (head, body) = Dialogs.Sheet(g, 820, 252, look.Scene);
+        var (head, body) = Dialogs.Sheet(g, 820, Events.IsDuel(d.Key) ? 150 : 252, look.Scene, Events.IsDuel(d.Key) ? 11 : 14);
 
         var title = head.Add(Kit.Row(20)); title.Alignment = BoxContainer.AlignmentMode.Begin; title.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd; title.Add(Speaker(v, d, rival, restless) ?? Kit.Badge(look.Icon, look.Tint, 92));
         var words = title.Add(Kit.Col(0)).Grow().Mid(); words.Add(Kit.Label(look.From, 17, look.Tint.Lightened(.15f), Ui.Semi).Shadowed()); words.Add(Kit.Label(ev.Title, 34, Ui.Text, Ui.Title, true).Shadowed());
@@ -37,7 +37,7 @@ public static partial class DecideDialog
             // A second click on Ready, or on the battles of last turn, must not answer a question that has only just appeared.
             var o = new Order(OrderKind.Answer) { Decision = d.Id, Choice = i, Stances = i == 0 ? plan : "", Mercy = i == 0 && mercy }; if (i >= ev.Options.Length || g.Why(o) != null || Time.GetTicksMsec() - opened < 350) return; g.Give(o); g.NextDecision();
         }
-        void Answers() { answers.Clear(); for (int i = 0; i < ev.Options.Length; i++) { int n = i; answers.Add(new AnswerRow(g, d, ev.Options[i], n, () => Choose(n), plan)); } }
+        void Answers() { answers.Clear(); for (int i = 0; i < ev.Options.Length; i++) { int n = i; answers.Add(new AnswerRow(g, d, ev.Options[i], n, () => Choose(n), plan, mercy)); } }
         Answers();
         // The defender chooses with the answer. Nobody tells them what the challenger has planned.
         void Fight()
@@ -168,11 +168,11 @@ public static partial class DecideDialog
     }
 
     /// <summary>The words under an answer. For a duel they give this House's own odds and losses, the same as in the window of the rival Houses.</summary>
-    static string Hint(PlayerView v, Decision d, EventOption o, int n, string plan)
+    static string Hint(PlayerView v, Decision d, EventOption o, int n, string plan, bool mercy)
     {
         if (!Events.IsDuel(d.Key) || v.Rival(d.FromHouse) is not { } r) return o.Hint;
         if (n > 0) return $"You lose {Odds.Refusal(v.Me.Id):0.#} standing, and they gain a just cause for war.";
-        return v.Me.Holder(Office.Heir) is { } a && r.Circle.FirstOrDefault(p => p.Office == Office.Heir) is { } b ? $"{WindowParts.Percent(Balance.DuelChance(v.Me.Id, a, r.Id, b, plan))} to win. " + o.Hint.Replace($"drops {Balance.Stakes(Terms(d)).Shame:0}", $"drops {Balance.Shame(v.Me.Id, Balance.Stakes(Terms(d)).Shame):0}") : o.Hint;
+        return v.Me.Holder(Office.Heir) is { } a && r.Circle.FirstOrDefault(p => p.Office == Office.Heir) is { } b ? $"{WindowParts.Percent(Balance.DuelChance(v.Me.Id, a, r.Id, b, plan))} to win. " + o.Hint.Replace($"drops {Balance.Stakes(Terms(d)).Shame:0}", $"drops {Balance.Shame(v.Me.Id, Balance.Stakes(Terms(d)).Shame):0}") + (mercy ? $" With mercy you gain {Balance.MercyFame:0} standing more, and lose {Balance.MercyGold:0} Gold loyalty instead." : "") : o.Hint;
     }
 
     static int Terms(Decision d) => d.Key == "yield" ? Balance.ToAYield : Balance.ToTheDeath;
@@ -182,9 +182,9 @@ public static partial class DecideDialog
     {
         readonly MarginContainer? pad;
         public AnswerRow() { }
-        public AnswerRow(GameScreen g, Decision d, EventOption o, int n, Action press, string plan)
+        public AnswerRow(GameScreen g, Decision d, EventOption o, int n, Action press, string plan, bool mercy)
         {
-            string? problem = g.Why(new Order(OrderKind.Answer) { Decision = d.Id, Choice = n }); bool no = problem != null; var effects = Effects(o, g.V.Me); string hint = Hint(g.V, d, o, n, plan); Disabled = no; Pressed += press; var lines = new List<string> { o.Label };
+            string? problem = g.Why(new Order(OrderKind.Answer) { Decision = d.Id, Choice = n }); bool no = problem != null; var effects = Effects(o, g.V.Me); string hint = Hint(g.V, d, o, n, plan, mercy); Disabled = no; Pressed += press; var lines = new List<string> { o.Label };
             foreach (var c in Enum.GetValues<Caste>().Where(c => effects.Any(e => e.Name.StartsWith(c + " ")))) { var m = g.V.Me.Mood(c); lines.Add($"The {c}s are at {m.Loyalty:0} loyalty and {m.Fear:0} fear now."); }
             if (Events.IsDuel(d.Key) && n > 0 && g.V.Me.Id == HouseId.Bellona) lines.Add(Lore.Of(HouseId.Bellona).Problem);
             if (o.Price != default) lines.Add("Cost: " + Kit.CostText(o.Price)); if (no) lines.Add("!" + problem); TooltipText = string.Join('\n', lines);

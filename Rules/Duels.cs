@@ -26,7 +26,7 @@ public static class Duels
     public static char Habit(Person p) => p.Trait switch { Trait.Proud or Trait.Beloved => High, Trait.Ruthless => Bind, _ => Low };
     public static string HabitText(Person p) => p.Trait switch
     {
-        Trait.Proud => "too proud to fight any other way than high", Trait.Beloved => "likes to strike high, for the crowd", Trait.Ruthless => "likes to bind an enemy and pull them down",
+        Trait.Proud => "is too proud to fight any other way than high", Trait.Beloved => "likes to strike high, for the crowd", Trait.Ruthless => "likes to bind an enemy and pull them down",
         Trait.Patient => "stays low and waits for a mistake", _ => "stays low and takes no risks",
     };
 

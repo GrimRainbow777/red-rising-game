@@ -26,12 +26,12 @@ public static class Events
     [
         new("duel", "A white glove", "A white glove lies on the marble in front of you. {house} has challenged your House to a duel to the death, before everyone who matters. The guests are already making room for the Bleeding Place, and a White has been sent for to bless it.", null,
         [
-            new("Send our champion", Stakes(Balance.ToTheDeath) + " The loser dies, unless the winner shows mercy.", (e, h, d) => e.FightDuel(d.FromHouse, h.Seat, Balance.ToTheDeath)),
+            new("Send our champion", Stakes(Balance.ToTheDeath) + " The loser dies, unless the winner shows mercy.", (e, h, d) => e.AnswerDuel(h, d, Balance.ToTheDeath)),
             new("Refuse", "You lose standing, and they gain a just cause for war.", (e, h, d) => e.RefuseDuel(d.FromHouse, h.Seat)),
         ]),
         new("yield", "A white glove", "A white glove lies on the marble in front of you. {house} has challenged your House to a duel, but only until one side yields. A White will bless the Bleeding Place, and a Yellow has been told to bring bandages.", null,
         [
-            new("Send our champion", Stakes(Balance.ToAYield) + " Nobody dies.", (e, h, d) => e.FightDuel(d.FromHouse, h.Seat, Balance.ToAYield)),
+            new("Send our champion", Stakes(Balance.ToAYield) + " Nobody dies.", (e, h, d) => e.AnswerDuel(h, d, Balance.ToAYield)),
             new("Refuse", "You lose standing, and they gain a just cause for war.", (e, h, d) => e.RefuseDuel(d.FromHouse, h.Seat)),
         ]),
         new("oath", "On both knees", "The music stops. Somebody whom nobody has invited walks through the middle of your hall and goes down on both knees in front of your chair. {lancer} has no land, no family that anyone here has heard of, and {talent}. The offer is a blade and a whole life. All it asks for is your hands on a bowed head, and one word. The old families have put down their glasses.", null,

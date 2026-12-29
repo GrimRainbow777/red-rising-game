@@ -28,13 +28,15 @@ static class Players
             OrderKind.March => new(OrderKind.March) { From = at, Region = next, Amount = 1 + rng.Int(Math.Max(1, troops)) },
             OrderKind.IronRain => new(OrderKind.IronRain) { From = at, Region = rng.Int(v.Regions.Count), Amount = 1 + rng.Int(Math.Max(1, troops)) },
             OrderKind.Court or OrderKind.Parley => new(v.Regions[next].Owner == Region.Rebels ? OrderKind.Parley : OrderKind.Court) { Region = next },
-            OrderKind.Appoint => new(OrderKind.Appoint) { Person = rng.Pick(v.Me.Circle).Id, Office = (Office)rng.Int(3) },
-            OrderKind.Reward => new(OrderKind.Reward) { Person = rng.Pick(v.Me.Circle).Id },
+            OrderKind.Appoint => new(OrderKind.Appoint) { Person = rng.Pick(v.Me.Everyone.ToList()).Id, Office = (Office)rng.Int(3) },
+            OrderKind.Reward => new(OrderKind.Reward) { Person = rng.Pick(v.Me.Everyone.ToList()).Id },
             OrderKind.Suborn when rival.Circle.Count > 0 => new(OrderKind.Suborn) { House = rival.Seat, Person = rng.Pick(rival.Circle.ToList()).Id },
             OrderKind.Reform => new(OrderKind.Reform) { Key = rng.Pick(Lore.Reforms).Key },
             OrderKind.Sell => new(OrderKind.Sell) { Amount = 1 + rng.Int(20) },
             OrderKind.Buy => new(OrderKind.Buy) { Amount = 1 + rng.Int(20) },
-            OrderKind.Fleet => new(OrderKind.Fleet) { World = rng.Pick(v.Worlds.ToList()) },
+            OrderKind.Fleet when rng.Chance(.5) && v.Rivals.FirstOrDefault(r => r.Alive && r.Orbit == v.Me.Orbit) is { } near => new(OrderKind.Fleet) { World = v.Me.Orbit, House = near.Seat, Choice = rng.Int(3) },
+            OrderKind.Fleet => new(OrderKind.Fleet) { World = rng.Pick(v.Worlds.ToList()), Choice = rng.Int(3) },
+            OrderKind.Duel => new(OrderKind.Duel) { House = rival.Seat, Choice = rng.Int(2), Stances = rng.Chance(.5) ? "" : string.Concat(Enumerable.Range(0, Duels.Rounds).Select(_ => Duels.All[rng.Int(3)])), Mercy = rng.Chance(.5) },
             var kind => new(kind) { Region = at, Color = (Color)rng.Int(6), Quota = (Quota)rng.Int(3), Works = (Works)rng.Int(3), House = rival.Seat, Choice = rng.Int(2) },
         };
     }
