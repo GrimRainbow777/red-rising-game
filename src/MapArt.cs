@@ -45,6 +45,7 @@ public static class MapArt
     public static bool Soft, Whole;
     static Resource Taken(Resource r) { if (!Soft || r is not Texture2D t || t.GetImage() is not { } i || !i.IsCompressed()) return r; i.Decompress(); if (i.GetWidth() > 2048 && !Whole) i.ShrinkX2(); return ImageTexture.CreateFromImage(i); }
 #else
+    public static bool Soft => false;
     static Resource Taken(Resource r) => r;
 #endif
     static readonly Dictionary<string, Resource?> loaded = []; static readonly HashSet<string> asked = [];
