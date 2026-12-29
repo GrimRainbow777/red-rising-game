@@ -89,6 +89,7 @@ public sealed partial class CityPlan
     /// <summary>Callisto: a camp for soldiers in an old crater. Everything is in rows: tents, barracks, and one drill square after the other.</summary>
     sealed class Callisto(CityPlan plan) : Place(plan)
     {
+        readonly List<Block> drills = [];
         public override void Form() => P.Centre = Vector2.Zero;
         public override float Land(Vector2 p)
         {
@@ -100,7 +101,7 @@ public sealed partial class CityPlan
             // Seven columns and six rows of equal blocks, straight as a ruler.
             const int nx = 7, ny = 6; float w = R * 1.86f / nx, d = R * 1.68f / ny; for (int i = 0; i < nx; i++) for (int j = 0; j < ny; j++)
             {
-                var at = P.Local((i - (nx - 1) / 2f) * w, (j - (ny - 1) / 2f) * d); var zone = (i, j) switch { (3, 2) => Zone.Plaza, (3, 4) => Zone.Palace, (2, 1) or (4, 1) or (1, 3) or (5, 3) => Zone.Barracks, (0, 5) or (6, 5) => Zone.Barracks, (0, 1) => Zone.Port, (6, 2) => Zone.Mine, (0, 3) => Zone.Market, (2, 3) or (4, 3) => Zone.High, (3, 5) or (2, 5) or (4, 5) => Zone.Middle, _ => Zone.Low }; P.Plot(zone, at, w - 24, d - 24, -P.Ahead);
+                var at = P.Local((i - (nx - 1) / 2f) * w, (j - (ny - 1) / 2f) * d); var zone = (i, j) switch { (3, 2) => Zone.Plaza, (3, 4) => Zone.Palace, (2, 1) or (4, 1) or (1, 3) or (5, 3) => Zone.Barracks, (0, 5) or (6, 5) => Zone.Barracks, (0, 1) => Zone.Port, (6, 2) => Zone.Mine, (0, 3) => Zone.Market, (2, 3) or (4, 3) => Zone.High, (3, 5) or (2, 5) or (4, 5) => Zone.Middle, (3, 1) or (3, 0) or (1, 1) or (5, 1) or (3, 3) or (1, 5) or (5, 5) => Zone.Works, _ => Zone.Low }; P.Plot(zone, at, w - 24, d - 24, -P.Ahead);
             }
             for (int i = 0; i <= nx; i++) { float x = (i - nx / 2f) * w; Line(x, -R * .86f, x, R * .86f, i is 3 or 4 ? 24 : 20); } for (int j = 0; j <= ny; j++) { float y = (j - ny / 2f) * d; Line(-R * .95f, y, R * .95f, y, 20); }
             void Line(float x, float y, float u, float v, float wide) { var a = P.Local(x, y); var b = P.Local(u, v); P.Streets.Add(new([.. Enumerable.Range(0, 9).Select(k => a.Lerp(b, k / 8f))], wide)); }
@@ -108,11 +109,13 @@ public sealed partial class CityPlan
         public override bool Fill(Block b)
         {
             var f = -P.Ahead; var s = Side(f); b.Paved = .3f; if (b.Zone == Zone.Low) { for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) P.Solid("tents", b.Mid + s * (i - 1.5f) * 45 + f * (j - 1.5f) * 42, f, new Vector3(1, 1.15f, 1), new Color("b9b09c")); P.Put("flag_pole", b.Mid, Face(f), 1.6f); return true; }
+            // A drill square: bare stone, a line of flags, and nowhere to stand in the shade.
+            if (b.Zone == Zone.Works) { b.Green = 0; b.Paved = 1; drills.Add(b); for (int i = 0; i < 7; i++) P.Put("flag_pole", b.Mid + s * (i - 3) * b.Wide * .13f - f * b.Deep * .43f, Face(f), 1.2f); return true; }
             if (b.Zone is Zone.High or Zone.Middle) { for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) P.Solid("barracks", b.Mid + s * (i - 1) * 58 + f * (j - 1) * 58, f, 1, P.Pick(Look.MiddleWalls)); return true; }
             if (b.Zone == Zone.Palace) { P.Solid("needle_guard", b.Mid, f, .42f, Look.MiddleWalls[0]); foreach (int e in new[] { -1, 1 }) { P.Solid("shield_generator", b.Mid + s * e * 66, f, 1, Look.MiddleWalls[0]); P.Put("banner_long", b.Mid + s * e * 28 + f * 62, Face(f), 1.4f); } P.Spots.Add(new(Zone.Palace, P.At(b.Mid), 70, 100, "Headquarters", "From up here an officer sees every square of the camp, and every square knows it.")); return true; } return false;
         }
         public override void Build() { P.Build(); for (int i = 0; i < 8; i++) for (int j = 0; j < 7; j++) if ((i + j) % 3 == 0 || i is 0 or 7 || j is 0 or 6) P.Solid("watch_mast", P.Local((i - 3.5f) * R * 1.86f / 7 + 9, (j - 3) * R * 1.68f / 6 + 9), -P.Ahead, 1.15f, Look.MiddleWalls[1]); P.Rampart.Clear(); float x = R * 1.0f, y = R * .92f; Side(new(-x, -y), new(x, -y)); Side(new(x, -y), new(x, y)); Side(new(x, y), new(-x, y)); Side(new(-x, y), new(-x, -y)); void Side(Vector2 a, Vector2 b) { int n = (int)(a.DistanceTo(b) / 24); var d = (b - a).Normalized(); var o = new Vector2(d.Y, -d.X); for (int i = 0; i < n; i++) { var p = a.Lerp(b, (i + .5f) / n); P.Rampart.Add((P.Local(p.X, p.Y), P.Right * o.X + P.Ahead * o.Y, o.Y < -.5f && i == n / 2)); } } }
-        public override void People(CityPeople c, CityLife life) { base.People(c, life); foreach (var b in P.Blocks.Where(b => b.Zone == Zone.Low)) c.Gathering(P.At(b.Mid), Zone.Barracks, 30, 8, 60); }
+        public override void People(CityPeople c, CityLife life) { base.People(c, life); foreach (var b in P.Blocks.Where(b => b.Zone == Zone.Low)) c.Gathering(P.At(b.Mid), Zone.Barracks, 30, 8, 60); var f = -P.Ahead; var s = Side(f); foreach (var (b, k) in drills.Select((b, k) => (b, k))) { var ranks = new List<(Vector3, float, Color, Stance)>(); for (int n = 0; n < 4; n++) for (int i = 0; i < 12; i++) for (int j = 0; j < 7; j++) ranks.Add((P.At(b.Mid + s * ((n % 2 - .5f) * b.Wide * .44f + (i - 5.5f) * 4.2f) + f * ((n / 2 - .5f) * b.Deep * .40f + (j - 3) * 5)) + new Vector3(0, .06f, 0), Face(f), (n + k) % 3 == 0 ? new Color("8a7a5c") : new Color("5d636b"), (n + k) % 3 == 1 ? Stance.Cheers : Stance.Stands)); life.Stand(k % 3 == 2 ? "trooper_f" : "trooper", ranks, CityLife.Part.People); } }
         public override bool Trams => false; public override IReadOnlyList<Stop> Stops() => [View(.0f, -.18f, 9, 20, 900)];
         public override (string Name, string Text)? Tell(string model) => model switch { "tents" => ("Tents", "Recruits sleep here, eight to a tent, until somebody decides that they are soldiers."), "watch_mast" => ("Watch tower", "Its light goes over the tents all night. It looks inward more often than outward."), _ => base.Tell(model) };
     }
