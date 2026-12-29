@@ -74,7 +74,7 @@ public static class LessonDialog
     public static void Finish(GameScreen g)
     {
         var c = g.Dialog(860); c.AddThemeConstantOverride("separation", 14);
-        Teach.Says(c, "That is all I can teach you, dominus", "The rest is practice, luck and good tailoring. If you forget something, the question mark at the top knows it. In your first match I will leave you a note now and then.", 96);
+        Teach.Says(c, "That is all I can teach you, dominus", "The rest is practice, luck and good tailoring. If you forget something, the book at the top right knows it. In your first match I will leave you a note now and then.", 96);
         var grid = c.Add(new GridContainer { Columns = 2 }); grid.AddThemeConstantOverride("h_separation", 28); grid.AddThemeConstantOverride("v_separation", 10);
         foreach (var x in Guide.Chapters) { var r = grid.Add(Kit.Row(11)).Grow(); r.Min(388); r.Add(Kit.Icon(x.Icon, 24, Ui.Accent)); var col = r.Add(Kit.Col(-1)).Grow(); col.Add(Kit.Label(x.Name, 16, Ui.Text, Ui.Semi)); col.Add(Kit.Label(x.Learned, 15, Ui.Dim, wrap: true)); }
         c.Add(Kit.Rule()); var line = c.Add(Kit.Row(10)); line.Add(Kit.Icon("globe", 22, Ui.Accent)); line.Add(Kit.Label("A good first match: Mars, 40 turns, two gentle rivals. It takes an evening.", 16, Ui.Text, wrap: true));
@@ -94,7 +94,7 @@ public partial class OfferPage : MenuPage
         Teach.Offered = true; var col = Frame("Before you begin"); var box = Plate(col, 26); box.GetParent<Control>().Min(760).SizeFlagsHorizontal = SizeFlags.ShrinkBegin; box.AddThemeConstantOverride("separation", 18);
         Teach.Says(box, "May I show you around first?", "I am Festus, the Copper who runs your household, dominus. This game has many parts, and they are easier one at a time. We play a small match together, and I stay beside you until you have won it. It takes about 45 minutes, and you can stop at any time.", 132); Teach.Address(box);
         var row = box.Add(Kit.Row(12)); row.Add(Kit.Button("Yes, teach me", Learn, look: Look.Primary, icon: "play")).Min(230, 50); row.Add(Kit.Button("No, I will find my own way", () => Menu.Go(new SetupPage()))).Min(250, 50);
-        box.Add(Kit.Label("You find the tutorial at the top of the main menu if you change your mind.", 15, Ui.Dim, wrap: true));
+        box.Add(Kit.Label("You will find the tutorial at the top of the main menu if you change your mind.", 15, Ui.Dim, wrap: true));
     }
 }
 

@@ -101,7 +101,6 @@ public static class Lore
     /// <summary>Neighbors of a province on a map with this many provinces.</summary>
     public static int[] Links(int region, int regionCount) => linkCache[regionCount][region];
     public static bool Crosses(int a, int b) => a >= 0 && b >= 0 && a < Regions.Length && b < Regions.Length && Regions[a].World != Regions[b].World;
-    /// <summary>True for two worlds with a fleet lane between them.</summary>
     /// <summary>The first stop on the shortest way from one world to another.</summary>
     public static World Toward(World from, World to, IEnumerable<World> worlds)
     {
@@ -109,6 +108,7 @@ public static class Lore
         while (queue.TryDequeue(out var w)) { if (Lane(from, w)) return w; foreach (var n in all) if (Lane(n, w) && seen.Add(n)) queue.Enqueue(n); }
         return to;
     }
+    /// <summary>True for two worlds with a fleet lane between them.</summary>
     public static bool Lane(World a, World b) => lanes.Contains((a, b));
     static readonly HashSet<(World, World)> lanes = [.. Regions.SelectMany(r => r.Links.Select(l => (r.World, Regions[l].World))).Where(x => x.Item1 != x.Item2)];
 

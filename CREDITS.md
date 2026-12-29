@@ -10,15 +10,15 @@ The icons were made white and given a new size. `tools/make_icons.py` lists the 
 
 | Icons made by | Used here |
 | --- | --- |
-| Lorc | burning-meteor, cog, crested-helmet, crossed-swords, crown, dread-skull, eagle-emblem, flying-flag, fox-head, globe, hourglass, hydra, laurels, lion, mailed-fist, moon, one-eyed, padlock, plain-dagger, quill-ink, return-arrow, ringed-planet, rose, scales, scroll-unfurled, semi-closed-eye, sharp-crown, spyglass, sun-spear, sword-clash, tied-scroll, trade, treasure-map, walking-boot, wheat, white-tower |
-| Delapouite | atom-core, barracks, centurion-helmet, check-mark, exit-door, fencer, greek-temple, imperial-crown, jewel-crown, load, mine-wagon, mining-helmet, newspaper, peace-dove, perspective-dice-six-faces-random, receive-money, save, ship-wheel, sickle, space-needle, spaceship, spartan-helmet, stairs-goal, throne-king, trash-can, two-coins, vertical-banner |
+| Lorc | burning-meteor, cog, crested-helmet, crossed-swords, dread-skull, flying-flag, globe, hourglass, laurels, mailed-fist, one-eyed, padlock, plain-dagger, return-arrow, ringed-planet, rose, scroll-unfurled, semi-closed-eye, sharp-crown, spyglass, sword-clash, tied-scroll, trade, treasure-map, walking-boot, wheat, white-tower |
+| Delapouite | atom-core, barracks, centurion-helmet, check-mark, exit-door, fencer, greek-temple, imperial-crown, jewel-crown, load, mine-wagon, newspaper, peace-dove, perspective-dice-six-faces-random, receive-money, save, space-needle, spaceship, stairs-goal, throne-king, trash-can, two-coins, vertical-banner |
 | Skoll | hearts, orbit |
 | DarkZaitzev | hooded-figure |
 | Willdabeast | white-book |
 | Sbed | cancel |
 | Guard13007 | play-button |
 
-The icon of the game itself, `city` and `warning` were drawn for this project.
+The icon of the game itself and the icons `city`, `click`, `fullscreen`, `signal`, `song` and `warning` were drawn for this project. So were the crests of the Houses, the Sigils of the Colors and all portraits: `tools/make_crests.py`, `tools/make_sigils.py` and `src/PortraitArt.cs`.
 
 ## Fonts
 
@@ -31,7 +31,7 @@ Both are licensed under the SIL Open Font License 1.1. The full texts are in `as
 
 The coasts of Earth come from [Natural Earth](https://www.naturalearthdata.com), which is in the public domain.
 Every other surface was painted by `tools/bake_worlds.py`, a program written for this game.
-The ships, stations, buildings and people were modelled for this game with programs in `tools/`, which use [Blender](https://www.blender.org).
+The ships, stations, buildings and people were modeled for this game with programs in `tools/`, which use [Blender](https://www.blender.org).
 
 ## Engine
 

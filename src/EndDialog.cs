@@ -47,7 +47,7 @@ public static class EndDialog
     }
 
     /// <summary>When a House lost its last province. An early save may not know.</summary>
-    static string Fell(PlayerView v, int seat) => v.History.LastOrDefault(c => c.Held[seat] > 0) is { } last ? $"fell in turn {last.Turn + 1}" : "fell";
+    static string Fell(PlayerView v, int seat) => v.History.LastOrDefault(c => c.Held[seat] > 0) is { } last ? $"fell in turn {last.Turn}" : "fell";
 
     static void Table(VBoxContainer c, GameScreen g)
     {
@@ -96,10 +96,13 @@ public partial class Course : Control
     IReadOnlyList<Census> Past => game!.V.History;
     (string Name, Color Tint, Texture2D Icon) Who(int s) => s < Past[0].Held.Length - 1 ? (game!.HouseName(s), Ui.Ink(game.HouseOf(s)), Ui.Small(game.HouseOf(s))) : ("The Rising", Ui.RebelRed.Lightened(.15f), Ui.Icon("rising"));
     /// <summary>Turns can be missing: once the last human House has fallen, the others play on without the screen.</summary>
-    float X(int i) => Left + (Size.X - Left - Right) * (Past[i].Turn - Past[0].Turn) / Math.Max(1, Past[^1].Turn - Past[0].Turn);
+    float X(int i) => Left + (Size.X - Left - Right) * (When(i) - Past[0].Turn) / Math.Max(1, When(Past.Count - 1) - Past[0].Turn);
+    /// <summary>Each entry counts the start of its turn. The one after the last turn has the same number, and stands one step further.</summary>
+    int When(int i) => Past[i].Turn + (Last(i) ? 1 : 0);
+    bool Last(int i) => i > 0 && Past[i].Turn == Past[i - 1].Turn;
 
     public override void _GuiInput(InputEvent e) { if (e is InputEventMouseMotion m) { int now = Enumerable.Range(0, Past.Count).MinBy(i => Math.Abs(X(i) - m.Position.X)); if (now != at) { at = now; QueueRedraw(); } } }
-    public override string _GetTooltip(Vector2 p) => at < 0 ? "" : $"Turn {Past[at].Turn}\n" + string.Join('\n', Past[at].Held.Select((n, s) => (n, s)).Where(x => x.n > 0).OrderByDescending(x => x.n).Select(x => $"{Who(x.s).Name}: {x.n}"));
+    public override string _GetTooltip(Vector2 p) => at < 0 ? "" : (Last(at) ? "At the end" : $"Turn {Past[at].Turn}") + "\n" + string.Join('\n', Past[at].Held.Select((n, s) => (n, s)).Where(x => x.n > 0).OrderByDescending(x => x.n).Select(x => $"{Who(x.s).Name}: {x.n}"));
     public override GodotObject _MakeCustomTooltip(string text) => RichTip.Make(text);
 
     public override void _Draw()

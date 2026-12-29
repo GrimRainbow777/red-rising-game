@@ -317,7 +317,7 @@ public sealed class Engine
         for (int i = 0; i < r.Favor.Length; i++) if (i != h.Seat && r.Favor[i] > 0)
         {
             r.Favor[i] = Math.Max(0, r.Favor[i] - Balance.CourtRivalry);
-            if (!won) Tell(S.Houses[i], NewsKind.Info, $"Envoys of another House were seen in {Place(r.Id)}. The trust that {Lore.Holder(r.Id)} has in you falls to {r.Favor[i]:0}.", r.Id);
+            if (!won) Tell(S.Houses[i], NewsKind.Info, $"Envoys of another House were seen {Lore.Where(r.Id)}. The trust that {Lore.Holder(r.Id)} has in you falls to {r.Favor[i]:0}.", r.Id);
         }
         if (!won) return;
         r.Owner = h.Seat; Array.Clear(r.Favor); Honor(h, Balance.CourtFame);

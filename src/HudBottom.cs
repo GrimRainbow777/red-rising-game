@@ -38,6 +38,7 @@ public partial class HudOrders : GamePanel
         // Slow Golds stand in the way of the claim. The others can wait until they strike.
         void People(Caste c, string how) => hint = (c.ToString().ToLower(), Ui.Of(c), $"Your {c}s {how}. Pick them on the left to win them back.", () => Game.Get<HudColors>().Show(c));
         if (state >= Obedience.Striking) People(worst, state == Obedience.Striking ? "are on strike" : "defy you");
+        else if (v.Mine.FirstOrDefault(r => v.Me.Strikes(r.Id)) is { } idle) hint = ("relief", Ui.Warn, $"Nobody works {Lore.Where(idle.Id)}. Relief ends a strike at once.", () => Game.Select(idle.Id, true));
         else if (Game.Get<SidePanel>().Reach() is [var weak, ..]) hint = ("attack", Ui.Accent, $"{GameScreen.Place(weak.Id)} can be taken this turn. Pick it on the map to attack.", () => Game.Select(weak.Id, true));
         else if (v.Me.Mood(Caste.Gold).Obedience != Obedience.Willing) People(Caste.Gold, "are slowing down");
         else if (v.Mine.OrderByDescending(r => r.Troops).FirstOrDefault(r => Game.Why(new Order(OrderKind.Recruit) { Region = r.Id, Amount = 3 }) == null) is { } home) hint = ("recruit", Ui.Accent, "No neighbor is weak enough to attack yet. Raise legions first.", () => Game.Select(home.Id, true));
@@ -207,7 +208,7 @@ public partial class HudEndTurn : GamePanel
     public override void Refresh()
     {
         this.Clear(); AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); var v = Game.V; int left = Checker.Left(v, Game.Orders).Command; bool soft = left > 0 && !v.Over; var ink = soft ? Ui.Accent : new Color("0a0f1a");
-        var tip = v.Over ? "Final result\nShows who won, and how every House did." : "End turn\nEvery House carries out its orders at the same time." + (soft ? $"\nYou have {left} {(left == 1 ? "command" : "commands")} left. Commands you do not use are lost." : "") + (Checker.ClaimProblem(v) == null && !v.Me.Claiming && Game.Orders.All(o => o.Kind != OrderKind.PressClaim) ? "\nYou could claim the Sovereign's seat now." : "");
+        var tip = v.Over ? "Final result\nShows who won, and how every House did." : "End turn\nEvery House carries out its orders at the same time." + (soft ? $"\nYou have {left} {(left == 1 ? "command" : "commands")} left. Commands you do not use are lost." : "") + (Checker.ClaimProblem(v) == null && !v.Me.Claiming && Game.Orders.All(o => o.Kind != OrderKind.PressClaim) ? "\nYou could claim {v.Prize} now." : "");
         var t = this.Add(new Tile(() => { if (v.Over) Dialogs.End(Game); else Game.EndTurn(); }, tip, 14, 8));
         foreach (var s in new[] { "normal", "hover", "pressed" })
         {
