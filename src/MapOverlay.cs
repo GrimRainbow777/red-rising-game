@@ -513,7 +513,7 @@ public partial class MapStage
     }
     static readonly Color Chosen = new("fff3d0");
     static string Percent(double x) { int i = (int)Math.Round(x); return percents[Math.Clamp(i, 0, 100)]; }
-    static readonly string[] percents = Enumerable.Range(0, 101).Select(i => i + "%").ToArray(), toWorld = Lore.Worlds.Select(w => "to " + w.Name).ToArray();
+    static readonly string[] percents = Enumerable.Range(0, 101).Select(i => i + "%").ToArray(), toWorld = Lore.Worlds.Select(w => "to " + w.InText).ToArray();
     HouseId HouseOf(int owner) => owner == View!.Seat ? View.Me.Id : View.Rival(owner)!.Id;
 
     // ------------------------------------------------------------ the Solar System

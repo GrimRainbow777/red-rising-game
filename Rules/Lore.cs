@@ -7,7 +7,11 @@ namespace RedRising.Rules;
 /// Links are roads on the same world, or fleet lanes when they lead to another one. At is the word before the name in a sentence, when it is not plain "in" or "on".
 /// </summary>
 public sealed record RegionInfo(int Id, World World, string Name, string Kind, float Lat, float Lon, bool Satellite, int Credits, int Helium, int Influence, int Forts, int Guard, int[] Links, string Text, string At = "");
-public sealed record WorldInfo(World Id, string Name, string Title, string Text, string Bonus, string BonusText);
+public sealed record WorldInfo(World Id, string Name, string Title, string Text, string Bonus, string BonusText)
+{
+    /// <summary>The name inside a sentence: "Mars", or "the Belt".</summary>
+    public string InText => Name.StartsWith("The ") ? "the" + Name[3..] : Name;
+}
 public sealed record HouseInfo(HouseId Id, string Name, string Words, string Strength, string Problem);
 public sealed record ReformInfo(string Key, string Name, int Cost, string Text, (Color Color, int Loyalty)[] Effects);
 
@@ -173,9 +177,9 @@ public static class Lore
     /// </summary>
     static readonly string[] families =
     [
-        "Adriatus", "Volox", "Corvo", "Trachus", "Corialus", "Valii", "Velocitor", "Ran", "Falthe", "Sarna", "Rath", "Tanus", "Caan", "Fabii", "",
+        "Adriatus", "Volox", "Corvo", "Trachus", "Corialus", "Valii", "Velocitor", "Ran", "Falthe", "Sarna", "Rath", "Tanus", "Caan", "Calvane", "",
         "", "Grimmus", "Thorne", "Faran", "Barca", "Rein", "Severus", "Drusilla", "Fabii", "Drusilla", "Severus", "Carthii", "Carthii", "Rein", "Carthii", "Valii", "Faran", "Barca",
-        "Valii", "Grimmus",
+        "Veyran", "Ostrel",
         "Cordovan", "Cordovan", "Norvo", "Arcos", "Falthe", "Norvo", "Corvo", "Ran",
     ];
     /// <summary>Whoever holds a province that belongs to no great House: "House Falthe", or "the Praetorian Guard" in the Citadel, which serves the office and not a family, or the clans of the Southern Ice.</summary>

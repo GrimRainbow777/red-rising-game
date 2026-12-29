@@ -223,7 +223,7 @@ public static partial class HelpDialog
         {
             var info = Lore.Of(w); var all = v.On(w).ToList(); var r = list.Add(Kit.Row(16)).Grow(); r.Add(new Vista(w, 68)); var words = r.Add(Kit.Col(0)).Grow().Mid();
             var name = words.Add(Kit.Row(10)); name.Add(Kit.Label(info.Name, 20, Ui.Text, Ui.Head)); name.Add(Kit.Label($"{all.Count(x => x.Owner == v.Seat)} of {all.Count} yours", 16, Ui.Dim)); words.Add(Words(info.BonusText, Ui.Text));
-            var lanes = worlds.Where(o => o != w && Lore.Lane(w, o)).Select(o => Lore.Of(o).Name).ToList(); if (lanes.Count > 0) words.Add(Words("Lanes to " + Listed(lanes)));
+            var lanes = worlds.Where(o => o != w && Lore.Lane(w, o)).Select(o => Lore.Of(o).InText).ToList(); if (lanes.Count > 0) words.Add(Words("Lanes to " + Listed(lanes)));
         }
         if (worlds.Count == 1)
         {
@@ -237,6 +237,7 @@ public static partial class HelpDialog
         Fact(f, "rain", "Your fleet", $"It lies over one world, and an Iron Rain falls only there. Sending it one lane further costs {Money(v, new Order(OrderKind.Fleet))}. If an enemy fleet is already there, the two fight, and the better Imperator usually wins.");
         Fact(f, "fort", "The home fleet", "Until somebody takes the Citadel, the Sovereign's own ships guard Luna. No other fleet can lie there.");
         Fact(f, "dock", "The docks of Phobos", Balance.Perk(Lore.Phobos)!);
+        if (worlds.Contains(World.Belt)) Fact(f, "ship", "The stations of the Belt", Balance.Perk(Lore.Hildas)!);
     }
     static void Controls(VBoxContainer c, GameScreen g)
     {
