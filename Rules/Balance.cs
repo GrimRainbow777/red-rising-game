@@ -468,7 +468,7 @@ public static class Checker
             if (owner == v.Seat) return "The Iron Rain is for provinces you do not hold.";
             if (Lore.Crosses(o.From, o.Region) && !Lore.Lane(Lore.Regions[o.From].World, Lore.Regions[o.Region].World)) return "That world is too far even for the Iron Rain.";
             if (queued.Any(q => q.Kind == OrderKind.IronRain)) return "One Iron Rain each turn.";
-            if (queued.Any(q => q.Kind == OrderKind.Fleet)) return "The fleet is leaving this turn.";
+            if (queued.FirstOrDefault(q => q.Kind == OrderKind.Fleet) is { } sails) return sails.World == v.Me.Orbit ? "The fleet attacks another one this turn." : "The fleet is leaving this turn.";
             return Balance.RainNeeds(v, o.Region, o.Amount).FirstOrDefault(n => !n.Met).Missing;
         }
     }
