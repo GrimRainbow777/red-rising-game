@@ -24,7 +24,7 @@ public static class Lore
         new(World.Earth, "Earth", "The first home", "The old mother of mankind, conquered long ago and still too rich to ignore.", "Cradle of mankind", "You earn 12 extra credits each turn."),
         new(World.Venus, "Venus", "The shipwrights' pearl", "Warm seas, white islands, and the busiest shipyards in the Core.", "Masters of the yards", "The Iron Rain burns half as much helium-3."),
         new(World.Mercury, "Mercury", "The Sun's anvil", "Small, bright and rich in metal, with cities that hide from the noon.", "Metal without end", "Each legion costs 2 fewer credits."),
-        new(World.Jupiter, "Jupiter", "Realm of the Moon Lords", "Proud, spare people on hard moons, and the great ring of docks that builds their ships.", "Moon Lord discipline", "Your troops fight 10% better."),
+        new(World.Jupiter, "Jupiter", "Realm of the Moon Lords", "Proud, spare people on hard moons, and the great ring of docks that builds their ships.", "Moon Lord discipline", "Your troops fight 15% better."),
         new(World.Saturn, "Saturn", "The quiet edge", "Cold moons under the rings, so far from Luna that its laws arrive late. Within living memory the Sovereign had one of them burned. Rhea still hangs there, black, and nobody has gone back.", "Too far to be bullied", "The loyalty of your Colors no longer fades with time."),
     ];
     public static WorldInfo Of(World w) => Worlds[(int)w];
@@ -71,12 +71,12 @@ public static class Lore
         new(31, World.Jupiter, "Ganymede Dockyards", "The great ring", 0, 0, true, 8, 0, 0, 2, 11, [12, 32, 35], "A gray curve of docks two hundred kilometers long, high above the moon. The oldest slip is two and a half centuries old.", "at the"),
         new(32, World.Jupiter, "Ganymede", "Forests and oceans", 0, 0, true, 7, 0, 1, 0, 9, [31, 33, 34, 35], "The largest moon of all, blue and green and glowing with cities."),
         new(33, World.Jupiter, "Io", "Farms under shields", 0, 0, true, 6, 1, 1, 2, 7, [32, 34], "The breadbasket of the Rim. Round green farms lie under shields in a yellow desert, and feed every table from here to Uranus."),
-        new(34, World.Jupiter, "Europa", "Banks and storms", 0, 0, true, 9, 0, 0, 0, 8, [32, 33], "One dark sea, quiet banks, and holiday homes with very thick windows. The hurricanes pay no attention to either."),
+        new(34, World.Jupiter, "Europa", "Banks and storms", 0, 0, true, 9, 0, 0, 0, 10, [32, 33], "One dark sea, quiet banks, and holiday homes with very thick windows. The hurricanes pay no attention to either."),
         new(35, World.Jupiter, "Callisto", "Training grounds", 0, 0, true, 6, 1, 1, 1, 11, [9, 31, 32, 36], "Old, scarred and full of recruits. Half of the Rim has learned to march here, and the road to Saturn begins here."),
 
         new(36, World.Saturn, "Titan", "Amber cities", 0, 0, true, 8, 1, 1, 1, 10, [35, 37, 38], "Lamps burn all day under the orange haze. The ArchGovernor here obeys Luna, as soon as the mail arrives."),
-        new(37, World.Saturn, "Iapetus", "Two-faced moon", 0, 0, true, 6, 2, 1, 0, 5, [36, 38], "One side black, one side white. The miners say it suits their masters."),
-        new(38, World.Saturn, "Enceladus", "Ice harbors", 0, 0, true, 7, 1, 0, 0, 5, [36, 37], "Fountains of ice taller than any tower, and quiet harbors beneath them."),
+        new(37, World.Saturn, "Iapetus", "Two-faced moon", 0, 0, true, 6, 2, 1, 0, 8, [36, 38], "One side black, one side white. The miners say it suits their masters."),
+        new(38, World.Saturn, "Enceladus", "Ice harbors", 0, 0, true, 7, 1, 0, 0, 8, [36, 37], "Fountains of ice taller than any tower, and quiet harbors beneath them."),
     ];
 
     static string Bare(string name) => name.StartsWith("The ") ? name[4..] : name;
@@ -140,8 +140,8 @@ public static class Lore
     /// </summary>
     public static (int Legions, int Works) StartOf(HouseId h, MapSize m, int neighbors) => h switch
     {
-        HouseId.Augustus => (m == MapSize.System ? 10 : 5, Math.Clamp(2 * neighbors - 1, 0, 4)), HouseId.Bellona => (7, neighbors), HouseId.Julii => (m == MapSize.Mars ? 6 : 7, m == MapSize.Luna ? 5 : m == MapSize.Mars ? 2 : 3),
-        HouseId.Telemanus => (m >= MapSize.Core ? 8 : 6, (m == MapSize.System ? 6 : 4) - neighbors), HouseId.Lune => (3, 1 + neighbors),
+        HouseId.Augustus => m == MapSize.System ? (10, 3 + neighbors) : (m == MapSize.Core ? 6 : 5, Math.Clamp(2 * neighbors, 0, m == MapSize.Mars ? 6 : 5)), HouseId.Bellona => m == MapSize.Mars ? (7, neighbors) : (8, neighbors + 1), HouseId.Julii => m == MapSize.System ? (9, 5) : (m == MapSize.Mars ? 6 : 7, m == MapSize.Luna ? 5 : m == MapSize.Mars ? 2 : 3),
+        HouseId.Telemanus => m == MapSize.System ? (9, 5) : (m == MapSize.Core ? 9 : 6, 4 - neighbors), HouseId.Lune => m == MapSize.Luna ? (2, neighbors) : m == MapSize.System ? (5, 2 + neighbors) : (3, 1 + neighbors),
         // On the largest map the Moon Lords have Jupiter to themselves. In the Core they are guests in a single province.
         _ => m == MapSize.System ? (2, 0) : m == MapSize.Core ? (7, 2) : (6, Math.Min(neighbors, 2)),
     };
@@ -170,7 +170,7 @@ public static class Lore
     [
         new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 40% more helium-3.", "The Rising grows 10% faster in your provinces."),
         new(HouseId.Bellona, "Bellona", "The eagle of Mars", "Your troops fight 8% better, and your champion has 1 more Blade in a duel.", "Refusing a duel costs you twice as much standing."),
-        new(HouseId.Julii, "Julii", "The sun of trade", "Your provinces give 20% more credits.", "Few trust you. Everything bought with influence costs 20% more."),
+        new(HouseId.Julii, "Julii", "The sun of trade", "Your provinces give 15% more credits.", "Few trust you. Everything bought with influence costs 20% more."),
         new(HouseId.Lune, "Lune", "The crescent of Luna", "You start with 8 more standing and earn 3 extra influence each turn.", "Whenever you lose standing, you lose 25% more."),
         new(HouseId.Telemanus, "Telemanus", "The fox at the door", "Your inner circle starts 12 more loyal, and their loyalty does not wear away. Legions cost 1 fewer credit.", "Too honest to scheme. Your bribes are caught twice as often."),
         new(HouseId.Raa, "Raa", "The dragon of the Rim", "Your provinces defend 15% better.", "Luna has never trusted the Rim. You start with 8 less standing."),

@@ -521,7 +521,7 @@ sealed class Planner
             if (r.Relation == Relation.War && !r.Claiming && !me.Claiming && WantsPeace(r, total, touches) && rng.Chance(gentle ? .25 : .45)) Try(new Order(OrderKind.OfferTruce) { House = r.Seat });
             int my = (me.Holder(Office.Heir)?.Blade ?? 0) + (me.Id == HouseId.Bellona ? 1 : 0), his = (r.Circle.FirstOrDefault(p => p.Office == Office.Heir)?.Blade ?? 5) + (r.Id == HouseId.Bellona ? 1 : 0);
             // To the death only when the odds are clear, because the own champion may be the one who dies.
-            if (my > his + (gentle ? 0 : 1)) Idea(self.Duel * 18 + 6 * (my - his) + (me.Standing < Balance.ClaimStanding && held >= v.ClaimRegions - 2 ? 25 : 0) + (r.Claiming ? 10 : 0), new Order(OrderKind.Duel) { House = r.Seat, Choice = my > his + 3 ? Balance.ToTheDeath : Balance.ToAYield });
+            if (my > his + (gentle ? 0 : 1)) Idea(self.Duel * 18 + 6 * (my - his) + (me.Standing < Balance.ClaimStanding && held >= v.ClaimRegions - 2 ? 25 : 0) + (r.Claiming ? 10 : 0), new Order(OrderKind.Duel) { House = r.Seat, Choice = my > his + (me.Id == HouseId.Bellona ? 1 : 2) ? Balance.ToTheDeath : Balance.ToAYield });
             if (r.Circle.Count > 0 && spare && self.Scheme > 0)
             {
                 int cunning = me.Holder(Office.Politico)?.Cunning ?? 0, guard = r.Circle.FirstOrDefault(p => p.Office == Office.Politico)?.Cunning ?? 3;

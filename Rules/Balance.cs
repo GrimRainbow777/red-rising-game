@@ -83,12 +83,12 @@ public static class Balance
         (1 + PerCommand * ((h.Holder(Office.Imperator)?.Command ?? 3) - 5))
         * (.7 + .3 * h.Mood(Color.Gold).Output) * (.7 + .3 * h.Mood(Color.Gray).Output)
         * (h.Holder(Office.Imperator)?.Trait == Trait.Ruthless ? 1.08 : 1)
-        * (h.Id == HouseId.Bellona ? 1.08 : 1) * (h.Has("merit") ? 1.1 : 1) * (h.Worlds.Contains(World.Jupiter) ? 1.1 : 1);
+        * (h.Id == HouseId.Bellona ? 1.08 : 1) * (h.Has("merit") ? 1.1 : 1) * (h.Worlds.Contains(World.Jupiter) ? 1.15 : 1);
     /// <summary>The same for a rival, from what everybody knows: their Imperator, their House, their reforms and their worlds. The mood of their Colors stays secret.</summary>
     public static double KnownQuality(RivalView r)
     {
         var imperator = r.Circle.FirstOrDefault(p => p.Office == Office.Imperator);
-        return (1 + PerCommand * ((imperator?.Command ?? 3) - 5)) * (imperator?.Trait == Trait.Ruthless ? 1.08 : 1) * (r.Id == HouseId.Bellona ? 1.08 : 1) * (r.Reforms.Contains("merit") ? 1.1 : 1) * (r.Worlds.Contains(World.Jupiter) ? 1.1 : 1);
+        return (1 + PerCommand * ((imperator?.Command ?? 3) - 5)) * (imperator?.Trait == Trait.Ruthless ? 1.08 : 1) * (r.Id == HouseId.Bellona ? 1.08 : 1) * (r.Reforms.Contains("merit") ? 1.1 : 1) * (r.Worlds.Contains(World.Jupiter) ? 1.15 : 1);
     }
     /// <summary>How well the garrison of a province that belongs to somebody else fights, as far as the player can know.</summary>
     public static double KnownDefense(PlayerView v, RegionView t) => v.Rival(t.Owner) is { } r ? KnownQuality(r) * LastStand(r.Regions) * HomeGround(r.Id) : 1;
@@ -142,7 +142,7 @@ public static class Balance
     public static List<(double By, string Why)> RisingGrowth(House? h, int region, int provinces, int easyRule, double progress, bool open, bool claim, int rebels, bool secret = false)
     {
         double red = h?.Mood(Color.Red).Loyalty ?? 38;
-        List<(double By, string Why)> g = [((60 - red) / 60 * 3.2, red < 60 ? "unhappy Reds" : "loyal Reds"), (Lore.Regions[region].Helium * .2, "helium-3 to dig"), (.9 + 3 * progress, "time")];
+        List<(double By, string Why)> g = [((60 - red) / 60 * 3.2, red < 60 ? "unhappy Reds" : "loyal Reds"), (Lore.Regions[region].Helium * .2, "helium-3 to dig"), (Lore.Regions[region].World == World.Mars ? .9 + 3.3 * progress : .5 + 2 * progress, "time")];
         if (h != null)
         {
             g.Add((h.Quota switch { Quota.Merciful => -.7, Quota.Brutal => 1.6, _ => 0 }, $"{h.Quota.ToString().ToLowerInvariant()} quota"));
@@ -152,7 +152,7 @@ public static class Balance
             if (h.Claiming) g.Add((1.2, "your claim"));
         }
         else g = [.. g.Select(x => (x.By * .32, x.Why))]; // minor Houses live closer to their people
-        if (secret) g.Add((BaseGrowth, "a hidden base on Mars"));
+        if (secret) g.Add((h == null ? BaseGrowth * .32 : BaseGrowth, "a hidden base on Mars"));
         if (open) g.Add((.5, "a Rising in the open")); if (claim) g.Add((.3, "a claim to the throne")); if (rebels > 0) g.Add((.9 * rebels, "rebels next door"));
         return g;
     }
@@ -193,7 +193,7 @@ public static class Balance
     /// <summary>The same in words: "4 helium-3", or "1.5 helium-3 and 2 credits".</summary>
     public static string MineText(int region) => FormattableString.Invariant($"{MineHelium(region):0.#} helium-3") + (MineCredits(region) is > 0 and var c ? $" and {c:0.#} credits" : "");
     /// <summary>Credits that Io, the breadbasket, earns for each province of its owner at Jupiter and Saturn. Credits by which legions raised on Callisto are cheaper.</summary>
-    public const double IoHarvest = 1, CallistoDiscount = 2;
+    public const double IoHarvest = 2, CallistoDiscount = 2;
     public static bool Rim(int region) => Lore.Regions[region].World is World.Jupiter or World.Saturn;
     /// <summary>What remains of the credits of a province on Mars while the docks of Phobos are closed.</summary>
     public const double DocksShare = .75;
@@ -202,7 +202,7 @@ public static class Balance
     {
         Lore.Phobos => $"Trade port of Mars. While rebels or an enemy of yours hold it, your provinces on Mars earn {(1 - DocksShare) * 100:0}% fewer credits, and helium-3 sells for half.",
         Lore.Citadel => $"With {SenateStanding:0} standing you can court the Praetorians. That way the Senate also hands over the Dawn Scepter, and your claim is won sooner.",
-        Lore.Io => $"Breadbasket of the Rim. Its owner earns {IoHarvest:0} credit for each province they hold at Jupiter and Saturn.",
+        Lore.Io => $"Breadbasket of the Rim. Its owner earns {IoHarvest:0} credits for each province they hold at Jupiter and Saturn.",
         Lore.Callisto => $"Training grounds. Legions raised here cost {CallistoDiscount:0} fewer credits each.",
         _ => null,
     };
@@ -228,7 +228,7 @@ public static class Balance
             if (Rim(r.Id)) rim++; if (r.Id == Lore.Io) io = true;
         }
         if (io) cr += IoHarvest * rim;
-        cr *= h.Mood(Color.Silver).Output * (h.Id == HouseId.Julii ? 1.2 : 1) * (h.Has("charter") ? 1.15 : 1);
+        cr *= h.Mood(Color.Silver).Output * (h.Id == HouseId.Julii ? 1.15 : 1) * (h.Has("charter") ? 1.15 : 1);
         he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.25 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
             * QuotaYield(h.Quota);
         inf = inf * (.4 + .6 * h.Mood(Color.Copper).Output) + FameInfluence(h);
@@ -241,7 +241,7 @@ public static class Balance
     /// <summary>Gentle Houses leave a person alone during this share of the match, and claim nothing before the second one.</summary>
     public const double GentleClaim = .6;
     /// <summary>Share of the match in which computer Houses start no quarrel with a person. A larger map takes longer to learn, so Fair Houses wait a little there as well.</summary>
-    public static double Welcome(Difficulty d, MapSize m) => d switch { Difficulty.Gentle => .3, Difficulty.Fair when m != MapSize.Mars => .2, _ => 0 };
+    public static double Welcome(Difficulty d, MapSize m) => d switch { Difficulty.Gentle => m >= MapSize.Core ? .45 : .3, Difficulty.Fair when m != MapSize.Mars => m == MapSize.Luna ? .3 : .35, _ => 0 };
     /// <summary>Standing drifts toward this value. People look up to whoever sits on the throne, or rules a whole world.</summary>
     public static double NaturalStanding(House h, bool throne) => 40 + (throne ? 12 : 0) + 4 * h.Worlds.Count;
     public static double StandingDrift(House h, bool throne, double pace) => (NaturalStanding(h, throne) - h.Standing) * .05 * pace;
@@ -285,9 +285,9 @@ public static class Balance
     /// <summary>A crackdown works from the first number on, a province can rise up from the second, and from the third its owner notices once the Rising is public.</summary>
     public const double CrackdownFrom = 20, UprisingFrom = 65, NoticedFrom = 50;
     /// <summary>What an uprising turns into: the stronger the Rising in the province and the angrier the Reds, the worse.</summary>
-    public static Uprising UprisingMood(double rising, double redLoyalty) => rising + .8 * (50 - redLoyalty) is var heat && heat < 57 ? Uprising.Strike : heat < 64 ? Uprising.Raid : Uprising.Massacre;
+    public static Uprising UprisingMood(double rising, double redLoyalty) => rising + .8 * (50 - redLoyalty) is var heat && heat < 56 ? Uprising.Strike : heat < 67 ? Uprising.Raid : Uprising.Massacre;
     /// <summary>Turns that a strike lasts unless relief or a crackdown ends it. Most helium-3 and credits that a raid carries off. Loyalty that Golds and Silvers lose when a province is taken in a massacre.</summary>
-    public const int StrikeTurns = 3; public const double RaidHelium = 10, RaidCredits = 15, MassacreHurt = 4;
+    public const int StrikeTurns = 3; public const double RaidHelium = 10, RaidCredits = 15, MassacreHurt = 2;
     /// <summary>What the hidden base adds to the Rising in every province. Informants who report from its province find it with this chance each turn.</summary>
     public const double BaseGrowth = .5, BaseFind = .12;
     /// <summary>Storming the base costs this many credits. It brings standing and takes away this much of the Rising in every province. An agreement with it does that only for the House that makes it.</summary>

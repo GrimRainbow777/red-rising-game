@@ -539,7 +539,7 @@ public sealed class Engine
     {
         var h = r.Owner >= 0 ? S.Houses[r.Owner] : null;
         // Nobody asks the Reds of a minor House how they feel, so it is anyone's guess.
-        var mood = Balance.UprisingMood(r.Rising, h?.Mood(Color.Red).Loyalty ?? rng.Range(15, 60));
+        var mood = Balance.UprisingMood(r.Rising, h?.Mood(Color.Red).Loyalty ?? rng.Range(30, 75));
         void Rise(string text, bool success) => Show(HappeningKind.Uprising, NewsKind.Rising, text, r.Id, attacker: Region.Rebels, defender: h?.Seat ?? Region.Minor, success: success, mood: mood);
         if (mood == Rules.Uprising.Strike)
         {
