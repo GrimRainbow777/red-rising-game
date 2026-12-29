@@ -47,6 +47,6 @@ sealed partial class Planner
         foreach (var o in orders.Where(o => o.Kind == OrderKind.DeclareWar && !me.Cause[o.House])) loss += Balance.WarShame;
         foreach (var g in orders.Where(o => o.Kind is OrderKind.March or OrderKind.IronRain && !v.IsMine(o.Region)).GroupBy(o => o.Region))
         { double odds = Odds(g.Sum(o => o.Amount), v.Regions[g.Key]); loss += (1 - odds) * Balance.DefeatShame + (v.Regions[g.Key].Owner == Region.Minor ? odds * Balance.MinorShame : 0); }
-        if (loss * Balance.BendShare * (1 - Balance.BendRisk(me, v.RisingPublic)) > 3 && me.Influence - Savings() > 20) Try(new Order(OrderKind.Screens) { Key = Balance.Bend });
+        if (loss * Balance.BendShare * (1 - Balance.BendRisk(me, v.RisingPublic)) > 1.6 && me.Influence - Savings() > 12) Try(new Order(OrderKind.Screens) { Key = Balance.Bend });
     }
 }
