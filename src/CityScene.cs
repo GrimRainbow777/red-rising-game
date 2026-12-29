@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>Everything that one open city consists of. The heavy parts are made on another thread by Prepare, and Raise brings them into the scene over a few frames.</summary>
 public partial class CityScene : Node3D
 {
-    public CityPlan Plan = null!; public CitySky Sky = null!; public CityField Field = null!; public CityLife Life = null!; public bool Low;
+    public CityPlan Plan = null!; public CitySky Sky = null!; public CityField Field = null!; public CityLife Life = null!; public CityScreens Screens = null!; public bool Low;
     ArrayMesh[] ground = []; ArrayMesh built = null!; Image plan = null!, depths = null!; ArrayMesh? roof, vaults, sea; Resource[] read = []; Sheet[] sheets = [];
 
     /// <summary>What the city has to show of the match when it opens.</summary>
@@ -87,7 +87,7 @@ public partial class CityScene : Node3D
     {
         var (a, r) = (Plan.Ahead, Plan.Right); float y = Plan.Y(at); Vector3 P(float x, float up, float z) { var p = at + r * x + a * z; return new(p.X, y + up, p.Y); }
         m.Mark = new(.9f, .6f, 0, 0); foreach (int e in new[] { -1, 1 }) { m.Bar(P(e * 13, 0, 30), P(e * 13, 23, 30), 1.4f, 1.4f, "steel"); m.Bar(P(e * 13, 0, 36), P(e * 13, 16, 30.5f), .7f, .7f, "rust"); } foreach (float h in new[] { 7.4f, 21.6f }) m.Bar(P(-13, h, 30), P(13, h, 30), 1, 1, "steel");
-        m.Mark = new(1, .5f, 0, 0); m.Box(P(0, 14.5f, 30.6f), new(25, 13.6f, .7f), a, "steel"); m.Mark = new(1, 0, 0, .25f); m.Quad(P(12.2f, 8.1f, 30.1f), P(-12.2f, 8.1f, 30.1f), P(-12.2f, 20.9f, 30.1f), P(12.2f, 20.9f, 30.1f), "signs", new(12, 6));
+        m.Mark = new(1, .5f, 0, 0); m.Box(P(0, 14.5f, 30.6f), new(25, 13.6f, .7f), a, "steel"); m.Mark = new(1, 0, 0, .25f); m.Quad(P(12.2f, 8.1f, 30.1f), P(-12.2f, 8.1f, 30.1f), P(-12.2f, 20.9f, 30.1f), P(12.2f, 20.9f, 30.1f), "news");
         m.Mark = new(.8f, .8f, 0, 0); m.Box(P(-17, .9f, 6), new(9, 1.8f, 5), a, "patch", "rust"); foreach (int e in new[] { -1, 1 }) m.Bar(P(-17 + e * 3.4f, 1.8f, 6), P(-17 + e * 3.4f, 8.4f, 6), .4f, .4f, "rust"); m.Bar(P(-21.4f, 8.4f, 6), P(-12.6f, 8.4f, 6), .45f, .45f, "rust");
         if (Plan.Shafts.Count == 0) return; var (s, size, _) = Plan.Shafts[0]; float foot = Plan.Y(s); m.Mark = new(.9f, .5f, 0, 0); m.Tube(new(s.X, foot, s.Y), 13, 12, 5, 16, "concrete", "steel");
         for (int i = 0; i < 6; i++) { var o = Vector2.FromAngle(i * MathF.Tau / 6) * 9; m.Mark = new(.9f, .5f, 0, 0); m.Bar(new(s.X + o.X, foot, s.Y + o.Y), new(s.X + o.X, foot + 230, s.Y + o.Y), 1.1f, 1.1f, "steel"); for (int k = 1; k < 9; k++) { var q = Vector2.FromAngle((i + 1) * MathF.Tau / 6) * 9; m.Mark = new(1, 0, .4f, 0); m.Bar(new(s.X + o.X, foot + k * 20, s.Y + o.Y), new(s.X + q.X, foot + k * 20, s.Y + q.Y), .5f, .5f, "lamp"); } }
@@ -145,8 +145,8 @@ public partial class CityScene : Node3D
     public IEnumerable<string> Raise()
     {
         // Every material has to be there before the sky tells them all about the air.
-        foreach (var name in new[] { "wall", "built", "ground", "water", "leaf", "flag", "pool", "glass", "vault", "figure", "move", "smoke", "glow", "beam", "drift", "fall" }) CityParts.Look(name);
-        var l = Plan.Look; Sky = this.Add(new CitySky(l, Plan.Region, Low)); Weather = this.Add(new CityWeather(l, Plan.Region, Turn, Low)); yield return "sky";
+        foreach (var name in new[] { "wall", "built", "ground", "water", "leaf", "flag", "pool", "glass", "vault", "figure", "move", "smoke", "glow", "beam", "drift", "fall", "order", "screen", "mark" }) CityParts.Look(name);
+        var l = Plan.Look; Sky = this.Add(new CitySky(l, Plan.Region, Low)); Weather = this.Add(new CityWeather(l, Plan.Region, Turn, Low)); Screens = this.Add(new CityScreens(Low)); yield return "sky";
         var planTexture = ImageTexture.CreateFromImage(plan); foreach (var name in new[] { "ground" }) { var m = CityParts.Look(name); Tint(m, planTexture); }
         foreach (var g in ground) this.Add(new MeshInstance3D { Mesh = g, MaterialOverride = CityParts.Look("ground"), CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); if (roof != null) this.Add(new MeshInstance3D { Mesh = roof, MaterialOverride = Copy("ceiling"), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); yield return "land";
         if (Plan.Plates.Count > 0) { var deck = Copy("deck"); foreach (var k in Plan.Plates) { var v = k.Rim.Select(p => new Vector3(p.X, k.Y, p.Y)).ToArray(); this.Add(new MeshInstance3D { Mesh = Mesh(v, [.. v.Select(_ => Vector3.Up)], [.. Enumerable.Range(1, v.Length - 2).SelectMany(i => new[] { 0, i, i + 1 })]), MaterialOverride = deck, CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); } }
@@ -177,5 +177,5 @@ public partial class CityScene : Node3D
     /// <summary>Puts the city under another sky, or under its own again. The hour stays the same.</summary>
     public void Under(CityLook? other) { var l = other ?? Plan.Look; if (l == Sky.Of) return; float hour = Sky.Hour; Sky.Free(); Sky = new CitySky(l, Plan.Region, Low) { Hour = hour }; AddChild(Sky); MoveChild(Sky, 0); }
     static readonly StringName[] Shared = ["night", "sky_high", "sky_low", "sun_at", "sun_tint", "sun_power", "fill", "lamp_tint", "land", "owner", "clock", "dusk", "low_glow", "gloom", "airless", "sight", "shine", "mist", "mist_top", "wet", "frost", "flash", "bronze"];
-    public void Show(CityCamera cam, float dt, float clock) { Weather.Step(dt); Sky.Pass(dt * DaySpeed); Sky.Show(clock, Weather.Now); Sky.Reach(Low ? 380 : Math.Clamp(cam.Away * 1.7f, 900, Math.Max(900, cam.At.Shade))); foreach (var (d, of) in decks.Select(d => (d, CityParts.Look("ground"))).Concat(kin)) foreach (var k in Shared) if (of.GetShaderParameter(k) is { VariantType: not Variant.Type.Nil } v) d.SetShaderParameter(k, v); Plan.Kind.Show(this, cam, dt, clock); bool moved = Field.Look(cam); State.Look(cam, moved); Life.Look(cam, moved, Sky.Night, cam.GlobalPosition.Y - cam.Floor(new(cam.GlobalPosition.X, cam.GlobalPosition.Z)), clock); }
+    public void Show(CityCamera cam, float dt, float clock) { Weather.Step(dt); Sky.Pass(dt * DaySpeed); Sky.Show(clock, Weather.Now); Screens.Hour = Sky.Hour; Sky.Reach(Low ? 380 : Math.Clamp(cam.Away * 1.7f, 900, Math.Max(900, cam.At.Shade))); foreach (var (d, of) in decks.Select(d => (d, CityParts.Look("ground"))).Concat(kin)) foreach (var k in Shared) if (of.GetShaderParameter(k) is { VariantType: not Variant.Type.Nil } v) d.SetShaderParameter(k, v); Plan.Kind.Show(this, cam, dt, clock); bool moved = Field.Look(cam); State.Look(cam, moved); Life.Look(cam, moved, Sky.Night, cam.GlobalPosition.Y - cam.Floor(new(cam.GlobalPosition.X, cam.GlobalPosition.Z)), clock); }
 }

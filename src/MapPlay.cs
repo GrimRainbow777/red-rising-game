@@ -65,7 +65,7 @@ public partial class MapStage
             HappeningKind.Battle or HappeningKind.IronRain => hit ? 95 : mine ? 90 : !here ? 0 : close ? 42 : 34,   // nobody flies to another world for the war of two others
             HappeningKind.Uprising => hit ? 88 : here && close && h.Success ? 32 : 0,
             HappeningKind.Claimed => h.Success ? 98 : 84, HappeningKind.Betrayal => hit ? 92 : mine ? 74 : 0, HappeningKind.WarDeclared => hit ? 89 : mine ? 70 : 0, HappeningKind.Duel => hit || mine ? 78 : 0, HappeningKind.Truce => hit || mine ? 72 : 0,
-            HappeningKind.Joined => mine ? 76 : close && here ? 31 : 0, HappeningKind.WorldTaken => mine ? 80 : 60, HappeningKind.Fallen => 66, _ => 0,
+            HappeningKind.Joined => mine ? 76 : close && here ? 31 : 0, HappeningKind.WorldTaken => mine ? 80 : 60, HappeningKind.Fallen => 66, HappeningKind.Base => mine ? 82 : 50, HappeningKind.Docks => hit ? 80 : mine ? 45 : 0, HappeningKind.Fleet => hit ? 79 : h.Defender >= 0 && mine ? 79 : 0, _ => 0,
         };
         return base0 == 0 ? 0 : Math.Min(100, base0 + (h.Kind == HappeningKind.IronRain ? 4 : 0) + (hit && h.Success ? 2 : 0));
     }
@@ -79,7 +79,7 @@ public partial class MapStage
         foreach (var h in what)
         {
             bool placed = h.Region >= 0 && h.Region < View!.Regions.Count && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined or HappeningKind.Claimed or HappeningKind.WorldTaken;
-            bool changes = placed && h.Success && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined; float weight = WeightOf(h); if (weight >= 30) all.Add(new(h, weight, placed, changes ? h.Defender : null));
+            bool changes = placed && h.Success && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined && h.Mood is Uprising.None or Uprising.Massacre; float weight = WeightOf(h); if (weight >= 30) all.Add(new(h, weight, placed, changes ? h.Defender : null));
         }
         var chosen = new List<Act>(); foreach (var a in all.OrderByDescending(a => a.Weight)) { chosen.Add(a); if (Time(chosen) > Budget) chosen.Remove(a); }
         if (chosen.Count == 0) return chosen;

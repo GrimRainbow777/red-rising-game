@@ -18,8 +18,8 @@ public static class MapSheet
     public static Texture2D Picture => picture ??= Make();
     /// <summary>Where a shape ("disc", "glow", "dashes") or an icon stands in the picture.</summary>
     public static Rect2 At(string name) { _ = Picture; return places[name]; }
-    public static string Sigil(HouseId h) => sigils[(int)h];
-    static readonly string[] sigils = Enum.GetNames<HouseId>().Select(h => "sigil_" + h.ToLowerInvariant()).ToArray();
+    public static string Crest(HouseId h) => crests[(int)h];
+    static readonly string[] crests = Enum.GetNames<HouseId>().Select(h => h.ToLowerInvariant()).ToArray();
 
     static ImageTexture Make()
     {
@@ -34,9 +34,9 @@ public static class MapSheet
         const float R = Cell / 2f - Rim;
         Shape("disc", (r, _) => R - r + .5f); Shape("glow", (r, _) => MathF.Pow(Math.Max(0, 1 - r / R), 2)); Shape("dashes", (r, a) => Math.Min(3.2f - Math.Abs(r - R + 3.5f), (.29f - Math.Abs(a - MathF.Round(a))) * R / 2));
         const int size = Cell - 2 * Rim;
-        foreach (var name in icons.Concat(sigils))
+        foreach (var name in icons.Concat(crests).Append("shield"))
         {
-            int at = Take(name); if (Ui.Icon(name).GetImage() is not { } i) continue; if (i.IsCompressed()) i.Decompress(); i.ClearMipmaps(); i.Convert(Image.Format.Rgba8);
+            int at = Take(name); if ((name == "shield" ? Ui.Shield : Ui.Icon(name)).GetImage() is not { } i) continue; if (i.IsCompressed()) i.Decompress(); i.ClearMipmaps(); i.Convert(Image.Format.Rgba8);
             if (i.GetWidth() != size || i.GetHeight() != size) i.Resize(size, size, Image.Interpolation.Lanczos); var from = i.GetData(); for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) data[at + ((y + Rim) * side + x + Rim) * 4] = from[(y * size + x) * 4 + 3];
         }
         var sheet = Image.CreateFromData(side, side, false, Image.Format.Rgba8, data); sheet.GenerateMipmaps(); return ImageTexture.CreateFromImage(sheet);

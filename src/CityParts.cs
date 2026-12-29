@@ -65,7 +65,7 @@ public static class CityParts
                 for (int i = 0; i < mesh.GetSurfaceCount(); i++) mesh.SurfaceSetMaterial(i, Look(mesh.SurfaceGetMaterial(i)?.ResourceName is not { } of ? "wall" : of == "glow" ? "pool" : of));
                 if (name.EndsWith("_far") || name.EndsWith("_mid")) continue; var mid = found.GetValueOrDefault(name + "_mid"); var far = found.GetValueOrDefault(name + "_far", mesh); var size = sizes.TryGetValue(name, out var v) ? v.AsFloat32Array() : null; pieces[name] = new(mesh, far, size == null ? mesh.GetAabb().Size : new(size[0], size[1], size[2]), Count(mesh), Count(far)) { Mid = mid, MidTriangles = mid == null ? 0 : Count(mid) };
             }
-            loaded = true;
+            foreach (var (name, piece) in CitySigns.Pieces(found)) pieces[name] = piece; loaded = true;
         }
     }
     static int Count(Mesh m) { int n = 0; for (int i = 0; i < m.GetSurfaceCount(); i++) n += m is ArrayMesh a ? (a.SurfaceGetArrayIndexLen(i) is > 0 and var k ? k : a.SurfaceGetArrayLen(i)) / 3 : 0; return n; }
@@ -77,8 +77,11 @@ public static class CityParts
         lock (looks)
         {
             if (looks.TryGetValue(name, out var m)) return m;
-            m = looks[name] = new ShaderMaterial { Shader = GD.Load<Shader>($"res://assets/shaders/town_{name switch { "built" => "wall", "vault" => "glass", "beam" => "glow", "fall" => "drift", _ => name }}.gdshader") };
-            if (name is "wall" or "built" or "move") { m.SetShaderParameter("sheet", Sheet("city_color")); m.SetShaderParameter("sheet_data", Sheet("city_data")); }
+            m = looks[name] = new ShaderMaterial { Shader = GD.Load<Shader>($"res://assets/shaders/town_{name switch { "built" => "wall", "vault" => "glass", "beam" => "glow", "fall" => "drift", "order" => "flag", _ => name }}.gdshader") };
+            if (name is "wall" or "built" or "move") { m.SetShaderParameter("sheet", Sheet("city_color")); m.SetShaderParameter("sheet_data", Sheet("city_data")); m.SetShaderParameter("marks", GD.Load<Texture2D>("res://assets/cityview/marks.png")); }
+            // The banners of the Society are the same everywhere: its golden pyramid on white.
+            if (name == "order") { m.SetShaderParameter("cloth_of", new Color("e9e4d8")); m.SetShaderParameter("charge", new Color("a8741c")); m.SetShaderParameter("emblem", Ui.Mark("society")); }
+            if (name == "mark") m.SetShaderParameter("marks", GD.Load<Texture2D>("res://assets/cityview/marks.png"));
             if (name == "leaf") m.SetShaderParameter("leaves", GD.Load<Texture2D>("res://assets/city/leaves.webp")); m.SetShaderParameter("noise", GD.Load<Texture2D>("res://assets/cityview/noise.png"));
             if (name == "figure") m.SetShaderParameter("sigils", GD.Load<Texture2D>("res://assets/city/sigils.png")); if (name == "built") m.SetShaderParameter("single", 1f); if (name == "vault") m.SetShaderParameter("vault", 1f); if (name == "beam") m.SetShaderParameter("beam", 1f);
             return m;
@@ -110,7 +113,7 @@ public static class CityParts
         ["marble"] = (0, 8, 8, 0, 0), ["ashlar"] = (1, 6, 6, 0, 0), ["gold"] = (2, 4, 4, 0, 0), ["palace"] = (3, 9, 11.2f, 2, 2), ["curtain"] = (4, 14, 16, 8, 4), ["grid"] = (5, 14, 15, 4, 4), ["strip"] = (6, 16, 15, 4, 4), ["panel"] = (7, 14, 15, 4, 4),
         ["roof"] = (8, 12, 12, 0, 0), ["steel"] = (9, 8, 8, 0, 0), ["rust"] = (10, 6, 6, 0, 0), ["slum"] = (11, 13, 13, 4, 4), ["patch"] = (12, 13, 13, 4, 4), ["corrugated"] = (13, 4, 4, 0, 0), ["concrete"] = (14, 9, 9, 0, 0), ["shops"] = (15, 15, 4.6f, 3, 1),
         ["armor"] = (16, 12, 12, 0, 0), ["vent"] = (17, 4, 4, 0, 0), ["tiles"] = (18, 5, 5, 0, 0), ["paving"] = (19, 8, 8, 0, 0), ["mosaic"] = (20, 12, 12, 0, 0), ["crops"] = (21, 9, 9, 0, 0), ["rock"] = (22, 14, 14, 0, 0), ["leaf"] = (23, 4, 4, 0, 0),
-        ["pad"] = (24, 1, 1, 0, 0), ["lamp"] = (25, 4, 4, 0, 0), ["lampcool"] = (26, 4, 4, 0, 0), ["lampred"] = (27, 4, 4, 0, 0), ["paint"] = (28, 6, 6, 0, 0), ["cloth"] = (29, 4, 4, 0, 0), ["signs"] = (30, 12, 12, 4, 4),
+        ["pad"] = (24, 1, 1, 0, 0), ["lamp"] = (25, 4, 4, 0, 0), ["lampcool"] = (26, 4, 4, 0, 0), ["lampred"] = (27, 4, 4, 0, 0), ["paint"] = (28, 6, 6, 0, 0), ["cloth"] = (29, 4, 4, 0, 0), ["signs"] = (30, 12, 12, 4, 4), ["news"] = (31, 1, 1, 0, 0),
     };
 }
 
@@ -126,9 +129,9 @@ public sealed class CityMesh
     public void Quad(Vector3 a, Vector3 b, Vector3 d, Vector3 e, string surface, Vector2? size = null, float shadeBelow = 1)
     {
         var s = CityParts.Surfaces[surface]; var up = (b - a).Cross(d - a) + (d - a).Cross(e - a); if (up.LengthSquared() < 1e-6f) return; up = -up.Normalized(); int k = v.Count; float w = size?.X ?? a.DistanceTo(b), h = size?.Y ?? b.DistanceTo(d);
-        // Whole windows only.
+        // Whole windows only. A news screen always shows one whole picture.
         if (s.Columns > 0) { w = Math.Max(1, MathF.Round(w / (s.W / s.Columns))) / s.Columns; h = Math.Max(1, MathF.Round(h / (s.H / s.Rows))) / s.Rows; } else { w /= s.W; h /= s.H; }
-        v.AddRange([a, b, d, e]); uv.AddRange([new(0, 0), new(w, 0), new(w, -h), new(0, -h)]); var low = new Color(Mark.R * shadeBelow, Mark.G, Mark.B, Mark.A); c.AddRange([low, low, Mark, Mark]); for (int i = 0; i < 4; i++) { n.Add(up); uv2.Add(new(s.Layer, 0)); } ix.AddRange([k, k + 1, k + 2, k, k + 2, k + 3]);
+        v.AddRange([a, b, d, e]); uv.AddRange(surface == "news" ? [new(1, 0), new(0, 0), new(0, -1), new(1, -1)] : [new(0, 0), new(w, 0), new(w, -h), new(0, -h)]); var low = new Color(Mark.R * shadeBelow, Mark.G, Mark.B, Mark.A); c.AddRange([low, low, Mark, Mark]); for (int i = 0; i < 4; i++) { n.Add(up); uv2.Add(new(s.Layer, 0)); } ix.AddRange([k, k + 1, k + 2, k, k + 2, k + 3]);
     }
     /// <summary>A flat level polygon, counted as in Plate.Rim. Below turns it to face down.</summary>
     public void Level(Vector2[] rim, float y, string surface, bool below = false)

@@ -8,20 +8,23 @@ namespace RedRising;
 /// <summary>What the match adds to a city: its owner, mines, markets and forts, the legions, the mood of the people, building sites, and the marks of war.</summary>
 public partial class CityState : Node3D
 {
-    readonly CityScene city; readonly CityPlan plan; CityField? field; MeshInstance3D? works; Random rng = new(1); readonly Dictionary<string, List<Thing>> things = []; CityMesh mesh = new(); public CityMesh Mesh => mesh; public CityScene City => city; CityPeople people = null!; string shown = "";
+    readonly CityScene city; readonly CityPlan plan; CityField? field; MeshInstance3D? works, paints; Random rng = new(1); readonly Dictionary<string, List<Thing>> things = []; CityMesh mesh = new(); public CityMesh Mesh => mesh; public CityScene City => city; CityPeople people = null!; string shown = "";
     public readonly List<(Vector2 At, Vector2 Front, float W, float D, float Top)> Roofs = [];
     public CityState(CityScene city) { this.city = city; plan = city.Plan; }
 
     /// <summary>What the player may know about this province, in the words of the scene.</summary>
     public sealed record Facts(int Owner, Color Tint, Texture2D? Emblem, int Forts, int Mines, int Markets, int? Troops, Obedience Mood, float Anger, bool Rebels, IReadOnlyList<Works> Sites, int Recruits, HappeningKind? War)
     {
+        /// <summary>For the banners and the news screens: the House that rules here, the color of its emblem, and what the city talks about.</summary>
+        public HouseId? House { get; init; } public Color Charge { get; init; } = Colors.White; public IReadOnlyList<string> News { get; init; } = [];
         public static Facts Of(PlayerView v, IReadOnlyList<Order> orders, int region)
         {
             var r = v.Regions[region]; HouseId? house = r.Owner == v.Seat ? v.Me.Id : v.Rival(r.Owner)?.Id; bool rebels = r.Owner == Region.Rebels; var here = orders.Where(o => o.Region == region).ToList();
             // The Reds dig, build and haul, so they decide how busy a city is. How the people of a rival feel is not known.
             var mood = r.Owner == v.Seat ? v.Me.Mood(Caste.Red).Obedience : Obedience.Willing;
-            return new(r.Owner, house is { } h ? Ui.Of(h) : rebels ? Ui.RebelRed : Ui.Neutral, house is { } s ? Ui.Sigil(s) : Ui.Icon(rebels ? "rising" : "minor"), r.Forts, r.Mines, r.Markets, r.Troops, mood, rebels ? 1 : MapGeo.Smooth(18, 85, (float)(r.Rising ?? 0)), rebels,
-                [.. here.Where(o => o.Kind == OrderKind.Build).Select(o => o.Works)], here.Where(o => o.Kind == OrderKind.Recruit).Sum(o => o.Amount), v.Happenings.LastOrDefault(x => x.Region == region && x.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising)?.Kind);
+            return new(r.Owner, house is { } h ? Ui.Of(h) : rebels ? Ui.RebelRed : Ui.Neutral, house is { } s ? Ui.Mark(s) : rebels ? Ui.Mark("rising") : Ui.Icon("minor"), r.Forts, r.Mines, r.Markets, r.Troops, mood, rebels ? 1 : MapGeo.Smooth(18, 85, (float)(r.Rising ?? 0)), rebels,
+                [.. here.Where(o => o.Kind == OrderKind.Build).Select(o => o.Works)], here.Where(o => o.Kind == OrderKind.Recruit).Sum(o => o.Amount), v.Happenings.LastOrDefault(x => x.Region == region && x.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising)?.Kind)
+                { House = house, Charge = house is { } c ? Ui.Charge(c) : Colors.White, News = CityScreens.Headlines(v, region) };
         }
         public string Key => $"{Owner} {Forts} {Mines} {Markets} {Troops} {Mood} {Anger:0.0} {string.Join(',', Sites)} {Recruits} {War}";
     }
@@ -30,13 +33,16 @@ public partial class CityState : Node3D
     /// <summary>Brings the scene up to date. Nothing happens when nothing changed. Says whether it did.</summary>
     public bool Show(Facts f)
     {
-        if (f.Key == shown) return false; shown = f.Key; Now = f; rng = new Random(plan.Region * 131 + 9); things.Clear(); mesh = new(); Roofs.Clear(); city.Life.Clear(); people = new CityPeople(plan, city.Life);
-        CityParts.Tell("owner", f.Tint); CityParts.Tell("anger", f.Anger); if (f.Emblem != null) CityParts.Look("flag").SetShaderParameter("emblem", f.Emblem);
+        city.Screens.Show(plan.Info, f); if (f.Key == shown) return false; shown = f.Key; Now = f; rng = new Random(plan.Region * 131 + 9); things.Clear(); mesh = new(); Roofs.Clear(); city.Life.Clear(); people = new CityPeople(plan, city.Life);
+        CityParts.Tell("owner", f.Tint); CityParts.Tell("anger", f.Anger);
         (city.Life.Crowds, city.Life.Traffic) = f.Rebels ? (.55f, .22f) : f.Mood switch { Obedience.Willing => (1, 1), Obedience.Slowing => (.68f, .6f), Obedience.Striking => (.4f, .14f), _ => (.3f, .08f) }; if (f.War != null) { city.Life.Crowds *= .6f; city.Life.Traffic *= .5f; }
         foreach (var b in plan.Blocks) { if (plan.Kind.Work(this, b, f)) continue; if (b.Zone == Zone.Mine) Mine(plan.YardOf(b)); else if (b.Zone == Zone.Market) Market(plan.YardOf(b)); }
-        Forts(f.Forts, f.Sites.Contains(Works.Forts)); foreach (var y in plan.Drills) Parade(y); Unrest(); War(); plan.Kind.State(this, f, city.Life); people.Crews(things, true);
-        field?.QueueFree(); field = this.Add(new CityField { Low = city.Low, Shadows = city.Low ? 380 : 900 }); field.Fill(things); works?.QueueFree(); works = mesh.Triangles == 0 ? null : this.Add(new MeshInstance3D { Mesh = mesh.Done(), MaterialOverride = null }); city.Life.Raise(plan.Look); return true;
+        Forts(f.Forts, f.Sites.Contains(Works.Forts)); foreach (var y in plan.Drills) Parade(y); Unrest(); War(); CitySigns.Hang(this, plan, f); plan.Kind.State(this, f, city.Life); people.Crews(things, true);
+        field?.QueueFree(); field = this.Add(new CityField { Low = city.Low, Shadows = city.Low ? 380 : 900 }); field.Fill(things); works?.QueueFree(); works = mesh.Triangles == 0 ? null : this.Add(new MeshInstance3D { Mesh = mesh.Done(), MaterialOverride = null }); var painted = CitySigns.Paint(plan, f); paints?.QueueFree(); paints = painted == null ? null : this.Add(new MeshInstance3D { Mesh = painted, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); city.Life.Raise(plan.Look); return true;
     }
+#if DEBUG
+    public List<Thing> Things4Test(string piece) => things.GetValueOrDefault(piece, []);
+#endif
     public void Look(Camera3D cam, bool moved) => field?.Look(cam, moved);
 
     // ------------------------------------------------------------ building
@@ -105,17 +111,22 @@ public partial class CityState : Node3D
     Color Uniform => new Color("63676e").Lerp(Now.Tint, .38f);
     /// <summary>Who stands guard here. The palace guard serves whoever comes from Luna's old ruling House, and the Citadel itself.</summary>
     string Trooper => !Now.Rebels && (plan.Region == Lore.Citadel || Now.Tint == Ui.Of(HouseId.Lune)) ? "palace_guard" : "trooper";
+    static readonly string[] Risen = ["trooper", "red_man", "mine_guard", "trooper_f", "miner_m", "mine_guard", "trooper", "red_wife", "miner_f"];
+    /// <summary>The nth soldier in the ranks: at the Citadel every other company is one of the palace guard, and the Rising fights in whatever it has.</summary>
+    string Soldier(int n) => Now.Rebels ? Risen[(n * 5 + n / 9) % Risen.Length] : Trooper == "palace_guard" && n / 30 % 2 == 0 ? "palace_guard" : n % 7 == 3 ? "trooper_f" : "trooper";
+    /// <summary>Rebels have no uniform but what they worked in.</summary>
+    Color Coat(string figure, int n) => Now.Rebels && !figure.StartsWith("trooper") ? Wardrobe.Of("Red", Zone.Mine, n).Paint : Uniform;
     /// <summary>Legions in ranks on the drill yard, one company for each, and squads on patrol. Recruits stand beside them in what they came in.</summary>
     void Parade(Yard y)
     {
         int legions = Math.Clamp(Now.Troops ?? 1, 0, 12); var ranks = new List<(Vector3, float, Color, Stance)>(); float yaw = CityPlan.Face(y.Z); void Company(int i, int all, Color c, List<(Vector3, float, Color, Stance)> to) { float x = (i % 6 - (Math.Min(all, 6) - 1) / 2f) * 9.5f, z = y.D * .12f + 8 - i / 6 * 14; for (int a = 0; a < 5; a++) for (int b = 0; b < 6; b++) to.Add((plan.At(y.In(x + (a - 2) * 1.35f, z - b * 1.5f)) + new Vector3(0, .32f, 0), yaw, c, Stance.Stands)); Put("standard", y.In(x, z + 2), y.Z, new Vector3(1, 1, 1), Colors.White); }
         for (int i = 0; i < legions; i++) Company(i, legions, Uniform, ranks);
         // Every rank has some women in it. A Gold stands in front of each company, and a pair of giants behind.
-        foreach (var g in ranks.Select((r, i) => (r, i)).GroupBy(x => x.i % 7 == 3 ? "trooper_f" : "trooper")) city.Life.Stand(g.Key, [.. g.Select(x => x.r)], CityLife.Part.Always, true); var lead = new List<(Vector3, float, Color, Stance)>(); var heavy = new List<(Vector3, float, Color, Stance)>();
-        for (int i = 0; i < legions; i++) { float x = (i % 6 - (Math.Min(legions, 6) - 1) / 2f) * 9.5f, z = y.D * .12f + 8 - i / 6 * 14; lead.Add((plan.At(y.In(x + 1.4f, z + 2.4f)) + new Vector3(0, .32f, 0), yaw + .2f, new("ece8de"), Stance.Waits)); foreach (int e in new[] { -1, 1 }) heavy.Add((plan.At(y.In(x + e * 1.8f, z - 9.2f)) + new Vector3(0, .32f, 0), yaw, Uniform, Stance.Stands)); } city.Life.Stand("gold_knight", lead, CityLife.Part.Always, true); city.Life.Stand("giant_helm", heavy, CityLife.Part.Always, true);
+        foreach (var g in ranks.Select((r, i) => (r, i)).GroupBy(x => Soldier(x.i))) city.Life.Stand(g.Key, [.. g.Select(x => x.r with { Item3 = Coat(g.Key, x.i) })], CityLife.Part.Always, true); var lead = new List<(Vector3, float, Color, Stance)>(); var heavy = new List<(Vector3, float, Color, Stance)>();
+        for (int i = 0; i < legions; i++) { float x = (i % 6 - (Math.Min(legions, 6) - 1) / 2f) * 9.5f, z = y.D * .12f + 8 - i / 6 * 14; lead.Add((plan.At(y.In(x + 1.4f, z + 2.4f)) + new Vector3(0, .32f, 0), yaw + .2f, Wardrobe.Plate(i + plan.Region), Stance.Waits)); foreach (int e in new[] { -1, 1 }) heavy.Add((plan.At(y.In(x + e * 1.8f, z - 9.2f)) + new Vector3(0, .32f, 0), yaw, Uniform, Stance.Stands)); } city.Life.Stand(Now.Rebels ? "mine_guard" : "gold_knight", lead, CityLife.Part.Always, true); city.Life.Stand("giant_helm", heavy, CityLife.Part.Always, true);
         if (Now.Recruits > 0) { Crowd(y.At(-.55f, .55f), 13, 20 + Now.Recruits * 14, ["Gray", "Gray", "Brown", "Red"], 0, yaw); if (plan.Pads.Count == 0) return; }
         // Patrols: two files that walk around the blocks near the barracks, the palace and the main square.
-        if (Now.Troops is 0) return; int squads = Math.Clamp(2 + legions / 2 + (Now.Anger > .3f ? 2 : 0), 2, 8); foreach (var b in plan.Blocks.Where(b => b.Zone is not (Zone.Fields or Zone.Works)).OrderBy(b => Math.Min(b.Mid.DistanceTo(y.Mid) * .8f, Math.Min(b.Mid.DistanceTo(plan.Centre), b.Zone == Zone.Palace ? 0 : 1e9f))).Take(squads)) March(b, Trooper, _ => Uniform, 12, 5.2f);
+        if (Now.Troops is 0) return; int squads = Math.Clamp(2 + legions / 2 + (Now.Anger > .3f ? 2 : 0), 2, 8); foreach (var b in plan.Blocks.Where(b => b.Zone is not (Zone.Fields or Zone.Works)).OrderBy(b => Math.Min(b.Mid.DistanceTo(y.Mid) * .8f, Math.Min(b.Mid.DistanceTo(plan.Centre), b.Zone == Zone.Palace ? 0 : 1e9f))).Take(squads)) March(b, i => Now.Rebels ? new(Soldier(i), Coat(Soldier(i), i)) : new(Trooper, Uniform), 12, 5.2f);
     }
     /// <summary>Two files of people who walk around a block, on the street and not on the pavement.</summary>
     public void March(Block b, string figure, Func<int, Color> paint, int count, float off, bool torches = false) => March(b, i => new Dressed(figure, paint(i)), count, off, torches);
@@ -130,7 +141,7 @@ public partial class CityState : Node3D
     void Unrest()
     {
         var f = Now; var squares = plan.Blocks.Where(b => b.Zone is Zone.Plaza or Zone.Market).OrderBy(b => b.Mid.DistanceTo(plan.Centre)).ToList(); string[] reds = ["Red", "Red", "Red", "Red", "Orange", "Brown"];
-        if (f.Mood >= Obedience.Striking || f.Rebels) foreach (var b in squares.Take(3)) Crowd(b.Mid + (plan.Centre - plan.Ahead * plan.R - b.Mid).Normalized() * Math.Min(b.Wide, b.Deep) * .24f, Math.Min(b.Wide, b.Deep) * .17f, city.Low ? 110 : 260, reds, .55f, CityPlan.Face(plan.Ahead));
+        if (f.Mood >= Obedience.Striking || f.Rebels) foreach (var b in squares.Take(3)) Crowd(b.Mid + (plan.Centre - plan.Ahead * plan.R - b.Mid).Normalized() * Math.Min(b.Wide, b.Deep) * .24f, Math.Min(24, Math.Min(b.Wide, b.Deep) * .12f), city.Low ? 110 : 260, reds, .55f, CityPlan.Face(plan.Ahead));
         if (f.Anger < .25f) return;
         // Torches in the streets of the low town. Where the rebels rule, they march through the middle.
         int marches = f.Rebels ? 6 : (int)(f.Anger * 5); foreach (var b in plan.Blocks.Where(b => f.Rebels ? b.Zone is Zone.Middle or Zone.High or Zone.Plaza : b.Zone == Zone.Low).OrderBy(b => b.Mid.DistanceTo(plan.Centre)).Take(marches)) March(b, _ => people.Dress(reds[rng.Next(6)]), 48, 6.5f, true);

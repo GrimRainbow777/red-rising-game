@@ -10,7 +10,7 @@ public partial class MapStage
     public const int Dockyards = 31, GanymedeMoon = 32;
     sealed class Sat
     {
-        public int Region; public Node3D Node = null!; public MapBody? Moon; public MapStation? Works, Towns; public MeshInstance3D Ring = null!; public ShaderMaterial Aura = null!;
+        public int Region; public Node3D Node = null!; public MapBody? Moon; public MapStation? Works, Towns; public MapSwarm? Traffic; public MeshInstance3D Ring = null!; public ShaderMaterial Aura = null!;
         /// <summary>Canvas position, canvas pixels per unit, and the size of the whole thing in units.</summary>
         public Vector2 At; public float Unit, Extent, Pop, Hover, Chosen, Spin, Flash; public Color Tint;
     }
@@ -58,7 +58,7 @@ public partial class MapStage
         body.Skin.SetShaderParameter(Param.Relief, surface ? MapArt.Of(w).Relief : 0f); detail = reveal = chosen = 0; Preload(w);
         if (surface)
         {
-            body.Skin.SetShaderParameter(Param.Lamp, w == World.Luna ? new Color("ffe2b0") : new Color("ffb861")); body.Skin.SetShaderParameter(Param.AlbedoBig, MapArt.Plain(Colors.Black)); body.Skin.SetShaderParameter(Param.Clouds, MapArt.Plain(Colors.Black));
+            body.Skin.SetShaderParameter(Param.Lamp, w == World.Luna ? new Color("ffc981") : new Color("ffb861")); body.Skin.SetShaderParameter(Param.AlbedoBig, MapArt.Plain(Colors.Black)); body.Skin.SetShaderParameter(Param.Clouds, MapArt.Plain(Colors.Black));
             body.Skin.SetShaderParameter(Param.NormalBig, MapArt.Plain(new Color(.5f, .5f, 1))); body.Skin.SetShaderParameter(Param.Ids, MapArt.Plain(Colors.White)); body.Skin.SetShaderParameter(Param.Realm, MapArt.Plain(Colors.White)); body.Skin.SetShaderParameter(Param.RealmWas, MapArt.Plain(Colors.White)); body.Skin.SetShaderParameter(Param.Fields, MapArt.Plain(new Color(1, 1, .5f, 0)));
         }
         foreach (int id in MoonsOf(w))
@@ -71,7 +71,9 @@ public partial class MapStage
         }
         SetTurn(); dirty = true;
     }
-    void Unbuild() { body?.QueueFree(); foreach (var s in sats) s.Node.QueueFree(); body = null; built = null; sats.Clear(); ids = null; realm = coming = null; spreading = -1; fresh = true; }
+    /// <summary>The boats that come and go around a station.</summary>
+    static MapSwarm Busy(Sat s) { var t = new MapSwarm(s.Region switch { 12 => 90, 18 => 60, _ => 48 }, s.Extent * .92f); s.Node.AddChild(t); return t; }
+    void Unbuild() { DropSights(); body?.QueueFree(); foreach (var s in sats) s.Node.QueueFree(); body = null; built = null; sats.Clear(); ids = null; realm = coming = null; spreading = -1; fresh = true; }
 
     /// <summary>
     /// Decides how the worlds are drawn. From far away a world is a simple planet. The one that the camera goes to turns into a detailed globe on the way, and back again once it is left.
@@ -91,6 +93,7 @@ public partial class MapStage
         float close = built is { } k ? solar.Of(k).Close : 0; float want = 1 - MapGeo.Smooth(.62f, .95f, close); light = MapGeo.Damp(light, want, 14, dt); if (Math.Abs(light - want) < .004f) light = want; float seen = MapGeo.Ease(hold);
         solar.Show(dt, here, lens, built, seen, surface, light, want); solar.Visible = light > 0 || want > 0 || seen < 1; stage.Visible = moons.Visible = seen > 0; stage.Transform = here;
         if (seen > 0 && built is { } on) { var rest = Front(on, true); parked = new(new Basis(rest.Turn), rest.Camera); moons.Transform = parked; ShowStage(on, close, dt); }
+        ShowBelt(dt); NameSights(dt);
     }
     float light = 1;
 
@@ -216,6 +219,7 @@ public partial class MapStage
         body.Show(planet.Sun, dt, surface ? e : 0);
 
         Arrange(w); var rest = WorldLens(w, Unrolled); float depth = MoonDepth * planet.Radius; var back = here.AffineInverse() * parked; var even = sun.Lerp(new Vector3(-.25f, .3f, .92f), e * .7f).Normalized();
+        ShowSights(w, close, even, dt); Arrange(w);
         for (int i = 0; i < sats.Count; i++)
         {
             var s = sats[i]; s.Pop = stays && close > .3f ? Math.Min(1, s.Pop + dt * (2.0f - i * .15f)) : Math.Max(0, s.Pop - dt * 2.6f); float pop = MapGeo.Ease(s.Pop) * (1 + .12f * MathF.Sin(MathF.PI * s.Pop)); s.Hover = MapGeo.Damp(s.Hover, hover.Region == s.Region ? 1 : 0, 14, dt); s.Chosen = MapGeo.Damp(s.Chosen, Selected == s.Region && !showcase ? 1 : 0, 10, dt);
@@ -228,9 +232,9 @@ public partial class MapStage
             }
             if (s.Works is { } works)
             {
-                // The yards at Venus are long, so they only sway. The round ones keep turning.
-                var tilt = s.Region switch { 12 => new Vector3(.36f, 0, -.30f), 18 => new Vector3(.40f, 0, .20f), 27 => new Vector3(.62f, 0, .22f), _ => new Vector3(.42f, 0, .32f) }; float a = s.Region == 27 ? .40f + .35f * MathF.Sin(s.Spin * 1.4f) : s.Spin;
-                works.Stand(centre, Basis.FromEuler(tilt, EulerOrder.Zxy) * new Basis(Vector3.Up, a), scale, even, s.Hover, dt);
+                // The yards at Venus and Ganymede are long, so they only sway. The round ones keep turning.
+                var tilt = s.Region switch { 12 => new Vector3(.36f, 0, -.30f), 18 => new Vector3(.40f, 0, .20f), 27 => new Vector3(.62f, 0, .22f), _ => new Vector3(.42f, 0, .32f) }; float a = s.Region switch { 27 => .40f + .35f * MathF.Sin(s.Spin * 1.4f), Dockyards => -.95f + .45f * MathF.Sin(s.Spin * 1.2f), _ => s.Spin };
+                works.Stand(centre, Basis.FromEuler(tilt, EulerOrder.Zxy) * new Basis(Vector3.Up, a), scale, even, s.Hover, dt); s.Traffic ??= Busy(s); s.Traffic.Fly(centre, scale, even, pop, s.Spin * .3f);
             }
             // The ring of its owner stands a little behind it. It is a mark on the map, so it goes when the camera flies up close.
             float push = 1 + s.Extent * scale * 1.1f / depth, ring = (s.Works != null ? s.Extent * 1.05f : 1.24f) * scale * push; s.Ring.Basis = Basis.FromScale(Vector3.One * ring); s.Ring.Position = centre * push;

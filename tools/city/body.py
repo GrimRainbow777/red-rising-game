@@ -19,7 +19,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-KINDS = CLOTH, SECOND, SKIN, HAIR, METAL, PLAIN, GLOW, FACE, SIGIL, LEATHER, SILK, OWNER, VISOR, BOOT = range(14)
+KINDS = CLOTH, SECOND, SKIN, HAIR, METAL, PLAIN, GLOW, FACE, SIGIL, LEATHER, SILK, OWNER, VISOR, BOOT, LACQUER = range(15)      # LACQUER is metal in the paint of the copy
 BODY, LEG_L, LEG_R, ARM_L, ARM_R, CAPE, SKIRT, HEAD, ITEM, RIFLE = range(10)
 COLORS = ["Gold", "Silver", "White", "Copper", "Blue", "Yellow", "Green", "Violet", "Orange", "Gray", "Brown", "Obsidian", "Pink", "Red"]
 TAU = math.tau
@@ -65,13 +65,13 @@ def oval(a, e=2.0):
 
 
 #        z    half width, to the front, to the back
-MAN = [(.80, .125, .085, .095), (.86, .160, .100, .125), (.93, .168, .102, .128), (1.02, .152, .100, .105), (1.09, .146, .100, .094), (1.20, .163, .118, .105),
-       (1.31, .184, .134, .118), (1.38, .194, .128, .122), (1.44, .186, .098, .110), (1.485, .130, .072, .090), (1.52, .078, .060, .072), (1.56, .058, .058, .062), (1.62, .056, .055, .060)]
-WOMAN = [(.80, .130, .085, .100), (.86, .172, .098, .132), (.93, .176, .100, .132), (1.02, .142, .094, .100), (1.09, .122, .086, .082), (1.20, .138, .100, .088),
-         (1.31, .152, .112, .098), (1.38, .160, .102, .100), (1.44, .152, .080, .090), (1.485, .108, .060, .074), (1.52, .062, .050, .058), (1.56, .046, .047, .051), (1.62, .045, .046, .050)]
+MAN = [(.75, .030, .050, .060), (.80, .085, .078, .090), (.86, .150, .098, .122), (.93, .166, .101, .127), (1.02, .149, .097, .104), (1.09, .140, .095, .092), (1.20, .163, .118, .105),
+       (1.31, .184, .134, .118), (1.38, .194, .128, .122), (1.44, .190, .102, .112), (1.485, .150, .080, .096), (1.52, .078, .060, .072), (1.56, .058, .058, .062), (1.62, .056, .055, .060)]
+WOMAN = [(.75, .030, .048, .062), (.80, .090, .078, .095), (.86, .160, .096, .130), (.93, .176, .100, .132), (1.02, .142, .094, .100), (1.09, .122, .086, .082), (1.20, .138, .100, .088),
+         (1.31, .152, .112, .098), (1.38, .160, .102, .100), (1.44, .156, .084, .092), (1.485, .124, .066, .078), (1.52, .062, .050, .058), (1.56, .046, .047, .051), (1.62, .045, .046, .050)]
 #       z    x out, y, half width, half depth
 ARM = [(.905, .052, -.038, .024, .029), (.96, .050, -.030, .029, .034), (1.06, .044, -.012, .040, .043), (1.12, .040, -.002, .040, .043), (1.17, .036, .004, .038, .042), (1.25, .027, .004, .044, .049),
-       (1.34, .014, .002, .050, .056), (1.41, .003, 0, .053, .060), (1.455, -.010, 0, .044, .052), (1.485, -.030, 0, .018, .026)]
+       (1.34, .013, .002, .051, .057), (1.395, .002, 0, .053, .061), (1.432, -.012, 0, .047, .056), (1.458, -.036, 0, .035, .044), (1.474, -.066, 0, .020, .028)]
 LEG = [(.08, .088, .012, .034, .040), (.16, .088, .012, .037, .042), (.28, .089, .018, .050, .056), (.36, .089, .016, .053, .059), (.45, .089, .004, .050, .054), (.51, .089, -.002, .053, .058),
        (.62, .089, 0, .065, .072), (.78, .087, .004, .080, .092), (.88, .084, .006, .084, .102), (.95, .080, .006, .070, .092)]
 #        h   to the front, to the back, half width: the head around the height of the eyes
@@ -87,7 +87,7 @@ class Figure:
         self.name, self.color, self.detail, self.k, self.w, self.woman = name, COLORS.index(color), detail, tall / 1.80, wide, woman
         self.table = WOMAN if woman else MAN
         self.head_size, self.skin, self.hair = head, hx(skin), hx(hair)
-        self.shoulder = .172 if woman else .200
+        self.shoulder = .160 if woman else .190
         self.thick = wide * (.84 if woman else 1.0)                  # arms and legs
         self.parts, self.shown = [], None
         self.rnd = random.Random(name)
@@ -193,7 +193,10 @@ class Figure:
         """Cloth around the trunk from one height to another."""
         k = rows or max(3, round((z1 - z0) / .075) + 1)
         g = grow if callable(grow) else lambda t: grow
-        self.grid([self.ring(z0 + (z1 - z0) * i / (k - 1), g(i / (k - 1)), n) for i in range(k)], kind, color, limb, opt=opt, at=at, caps=caps, crease=crease)
+        zs = [z0 + (z1 - z0) * i / (k - 1) for i in range(k)]
+        if self.detail == 2 and z1 > 1.47 and not rows:              # the shoulders are round
+            zs = sorted([z for z in zs if z < 1.42] + [z for z in (1.425, 1.452, 1.472, 1.492, 1.508) if z0 < z < z1 - .008] + [z1])
+        self.grid([self.ring(z, g((z - z0) / (z1 - z0)), n) for z in zs], kind, color, limb, opt=opt, at=at, caps=caps, crease=crease)
 
     def panel(self, z0, z1, a0, a1, kind, color, grow=.02, n=5, rows=6, opt=0, at=1, limb=BODY, wide=None):
         """A piece of cloth on one side of the trunk only: aprons, sashes, plates. a0 and a1 are directions in degrees, 0 is the front."""
@@ -209,11 +212,13 @@ class Figure:
         x, y, a, b = curve(ARM, z)
         return s * (self.shoulder * self.w + x * self.k ** 0), y, a * self.thick + grow, b * self.thick + grow
 
-    def arms(self, z0=.905, z1=1.485, kind=CLOTH, color=tone(1), grow=.009, n=8, rows=8, opt=0, at=0, sides=(1, -1), flare=0.0, caps=(True, True)):
+    def arms(self, z0=.905, z1=1.474, kind=CLOTH, color=tone(1), grow=.009, n=8, rows=9, opt=0, at=0, sides=(1, -1), flare=0.0, caps=(True, True)):
         for s in sides:
             out = []
-            for i in range(rows):
-                z = z0 + (z1 - z0) * i / (rows - 1)
+            zs = [z0 + (z1 - z0) * i / (rows - 1) for i in range(rows)]
+            if self.detail == 2 and z1 > 1.47:
+                zs = [z for z in zs if z < 1.41] + [1.415, 1.440, 1.458, z1]
+            for z in zs:
                 x, y, a, b = self.arm_at(s, z, grow + flare * max(0, 1 - (z - z0) / .22) ** 1.5)
                 out.append([(x + a * math.sin(j * TAU / n), y - b * math.cos(j * TAU / n), z) for j in range(n)])
             self.grid(out, kind, color, ARM_L if s > 0 else ARM_R, self.shoulder * self.w, opt, at=at, caps=caps)
@@ -257,7 +262,7 @@ class Figure:
             limb, f = ARM_L if s > 0 else ARM_R, self.shoulder * self.w
             P = lambda x, y, z: (x0 + s * x * k, y0 + y * k, .905 + (z - .905) * (.5 + .5 * k))
             palm = [(.795, .013, .037, .002), (.83, .016, .042, 0), (.87, .015, .036, 0), (.905, .020, .025, 0), (.925, .020, .025, 0)]
-            self.grid([[P(a * math.sin(j * TAU / 8) + .001, y - b * math.cos(j * TAU / 8), z) for j in range(8)] for z, a, b, y in palm], kind, c, limb, f, at=0)
+            self.grid([[P(a * math.sin(j * TAU / 8) + .001, y - b * math.cos(j * TAU / 8), z) for j in (range(8) if s > 0 else range(7, -1, -1))] for z, a, b, y in palm], kind, c, limb, f, at=0)
             if fist:
                 self.ball(P(-.018, -.004, .805), (.026 * k, .036 * k, .030 * k), kind, c, limb, 7, 4, f, at=1)
             elif self.detail == 2:
@@ -287,8 +292,8 @@ class Figure:
     def collar(self, z0=1.485, high=.075, kind=CLOTH, color=tone(1), grow=.016, open_=0, lean=.010, opt=0, at=1, limb=BODY):
         """A standing collar. open_ leaves degrees free at the front."""
         n, rows = 13, []
-        for z, g in ((z0, grow + .012), (z0 + high * .4, grow), (z0 + high, grow + lean), (z0 + high, grow + lean - .009), (z0 + high * .5, grow - .010)):
-            t = min(z, 1.54)
+        for z, g in ((z0, grow + (.012 if high > .03 else 0)), (z0 + high * .4, grow), (z0 + high, grow + lean), (z0 + high, grow + lean - .009), (z0 + high * .5, grow - .010)):
+            t = max(1.512, min(z, 1.54))
             r = []
             for j in range(n):
                 a = math.radians(open_ / 2 + (360 - open_) * j / (n - 1))
@@ -311,12 +316,14 @@ class Figure:
                 z = z1 + (z0 - z1) * t
                 x, y = self.waist(max(z, .90) if z1 < 1.2 else max(z, .93), a, grow)
                 hip = curve(self.table, .90)[0] * self.w + grow
-                g = wide * t ** ease * (1 + deep * math.cos(a * folds + turn))
+                g = wide * t ** ease * (1 + 1.5 * deep * math.cos(a * folds + turn))
                 f = max(0, .90 - z) * .04
                 r.append((x + math.sin(a) * (g + f), y - math.cos(a) * (g * .92 + f), z - dip * t * math.cos(a)))
                 del hip
             out.append(r)
-        self.grid(out, kind, color, SKIRT, lambda i, j: .98 * sway * (1 - i / (rows - 1)), opt, closed=not open_, at=at, caps=(False, False), crease=80)
+        fold = lambda i, j: .80 + .20 * math.cos((math.radians(open_ / 2 + (360 - open_) * j / n) if open_ else j * TAU / n) * folds + turn)
+        shaded = lambda i, j: tuple(c * (1 + (fold(i, j) - 1) * min(1, 1.6 * (1 - i / (rows - 1)))) for c in color)
+        self.grid(out, kind, shaded, SKIRT, lambda i, j: .98 * sway * (1 - i / (rows - 1)), opt, closed=not open_, at=at, caps=(False, False), crease=80)
 
     def cape(self, z0=.16, z1=1.47, top=.19, foot=.36, kind=CLOTH, color=tone(1), folds=5, inside=None, back=.13, opt=0, n=13, rows=9):
         out = []
@@ -329,7 +336,20 @@ class Figure:
                 lift = .035 * (1 - abs(u) ** 2) * (1 - t) ** 3
                 r.append((-w * u, back + .05 * t + .06 * t * t - .10 * abs(u) ** 2.5 * (1 - t * .75) + .024 * t ** .7 * math.cos(u * math.pi * folds), z1 + (z0 - z1) * t + lift))
             out.append(r)
-        self.grid([r[::-1] for r in out], kind, color, CAPE, lambda i, j: .98 * (1 - i / (rows - 1)), opt, closed=False, at=0, crease=80)
+        # It lies over whatever is worn beneath, and falls straight from there.
+        under = [(q.x, q.y, q.z) for p, _, _, limb, _, o, _ in self.parts if limb in (BODY, SKIRT) and not o for q in p if q.y > 0]
+        under = np.array(under) if under else np.zeros((1, 3))
+        reach = [0.0] * n
+        for r in out[::-1]:
+            for j, (x, y, z) in enumerate(r):
+                near = under[(np.abs(under[:, 2] - z) < .10) & (np.abs(under[:, 0] - x) < .075)]
+                if z < z1 - .02:
+                    reach[j] = max(reach[j], near[:, 1].max() + .014 if len(near) else 0)
+            soft = [max(reach[max(0, j - 1):j + 2]) * .5 + reach[j] * .5 for j in range(n)]
+            for j, (x, y, z) in enumerate(r):
+                r[j] = (x, max(y, soft[j] + .012 * (1 + math.cos((j / (n - 1) * 2 - 1) * math.pi * folds)) * min(1, (z1 - z) * 2)), z)
+        shaded = lambda i, j: tuple(c * (.80 + .20 * math.cos(((n - 1 - j) / (n - 1) * 2 - 1) * math.pi * folds) * (1 - i / (rows - 1)) ** .7) for c in color)
+        self.grid([r[::-1] for r in out], kind, shaded, CAPE, lambda i, j: .98 * (1 - i / (rows - 1)), opt, closed=False, at=0, crease=80)
 
     # ---------------------------------------------------------- the head
 
@@ -458,7 +478,7 @@ class Figure:
         if self.detail:
             tp, tq = [], []
             for p, faces, kinds, limb, _, opt, _ in self.parts:
-                if opt > 1 or limb in (CAPE, RIFLE, ITEM):
+                if opt or limb in (CAPE, RIFLE, ITEM, ARM_L, ARM_R):
                     continue
                 tq += [[i + len(tp) for i in f] for f in faces]
                 tp += p

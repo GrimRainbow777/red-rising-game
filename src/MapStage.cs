@@ -50,9 +50,9 @@ public partial class MapStage : Control
     public override void _Ready()
     {
         ClipContents = false; MouseFilter = MouseFilterEnum.Stop; FocusMode = FocusModeEnum.None;
-        AddChild(space); space.AddChild(cam); cam.AddChild(sky); space.AddChild(solar); space.AddChild(stage); space.AddChild(moons);
+        AddChild(space); space.AddChild(cam); cam.AddChild(sky); space.AddChild(solar); space.AddChild(stage); space.AddChild(moons); space.AddChild(moonsFar);
         space.AddChild(MapLight.Make());
-        MakeLayers(); this.Add(cover).Fill(); VisibilityChanged += OnVisible; MouseExited += () => { mouseIn = false; if (grip == Grip.None) Hover(); dirty = true; }; MouseEntered += () => mouseIn = true;
+        MakeSights(); MakeLayers(); this.Add(cover).Fill(); VisibilityChanged += OnVisible; MouseExited += () => { mouseIn = false; if (grip == Grip.None) Hover(); dirty = true; }; MouseEntered += () => mouseIn = true;
         foreach (var p in solar.Planets) { MapArt.Get<Texture2D>(MapArt.SmallPath(p.Body.Look.Art)); p.Body.Warm(); }
         MapWarm.Up(cam); Refresh();
     }

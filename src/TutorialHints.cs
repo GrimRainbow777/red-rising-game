@@ -6,7 +6,7 @@ using Color = Godot.Color;
 namespace RedRising;
 
 /// <summary>
-/// Oswin's notes in the first real match: one short line when something is seen for the first time. A note never stops anything, comes one at a time, and is never repeated.
+/// Festus's notes in the first real match: one short line when something is seen for the first time. A note never stops anything, comes one at a time, and is never repeated.
 /// They end with the first match, or when somebody switches them off in the menu.
 /// </summary>
 public partial class Hints : Control
@@ -17,19 +17,24 @@ public partial class Hints : Control
         new("colors", g => g.V.Turn == 1, "Begin on the left. A Color that is slowing down costs you something every turn."),
         new("neighbor", g => g.Selected >= 0 && g.V.Regions[g.Selected].Owner == Region.Minor && g.V.Borders(g.Selected), "Three tabs, three ways: “Attack” is quick, “Win over” is polite, and “Parley” asks what they would take."),
         new("lanes", g => g.V.Turn > 1 && g.V.Worlds.Count() > 1, "The other worlds are open to you. Fleets follow the dotted lanes between them, and they burn helium-3 on the way."),
-        new("empty", g => g.V.Turn > 1 && g.V.Mine.Any(r => r.Troops == 0), "One of your provinces has no legions at all. Somebody will notice."),
+        new("empty", g => g.V.Turn > 1 && g.V.Mine.Any(r => r.Troops == 0), "One of your provinces has no legions at all, dominus. Somebody will notice."),
         new("throne", g => g.Selected == g.V.Throne && !g.V.IsMine(g.V.Throne), "The seat can only be claimed from here. The walls are high, so bring legions from more than one side."),
+        new("citadel", g => g.Selected == Lore.Citadel && g.V.HomeFleet, "There is a quieter way in, dominus. Praetorians can be courted like anybody else, if your name is good enough."),
+        new("idle", g => g.V.Mine.Any(r => g.V.Me.Strikes(r.Id)), "The people of one of your provinces have put down their tools. Relief ends a strike at once, and so do boots."),
+        new("docks", g => g.V.Me.DocksShut, "The docks of Phobos are closed to us. Until that changes, everything we earn on Mars is worth less."),
+        new("fuel", g => g.V.Turn > 1 && g.V.Me.Helium < 10 && g.V.Me.Credits > 40, "We are low on helium-3. Click it at the top: whoever sells it to Luna also sells it to us, at twice the price."),
+        new("fleet", g => g.V.Turn > 3 && g.V.Worlds.Count() > 1, "The small ship below marks the world where your fleet lies. An Iron Rain falls only there, so think ahead."),
         new("slow", g => Any(g, Obedience.Slowing), "A Color is slowing down. A favor lasts longer than a threat."),
         new("strike", g => Any(g, Obedience.Striking), "One of your Colors is on strike and does nothing at all. That comes before any war."),
         new("rising", g => g.V.Mine.Any(r => r.Rising >= Balance.NoticedFrom), "The Rising is growing in one of your provinces. Send relief before it needs a crackdown."),
         new("blind", g => g.V.Turn >= 4 && g.V.Mine.All(r => r.Rising == null), "You cannot see the Rising anywhere. Send informants to the province with the most Reds."),
         new("disloyal", g => g.V.Me.Circle.Any(p => p.Loyalty < 35), "One of your inner circle is counting the silver. Reward them, or give them the office they want."),
-        new("rich", g => g.V.Turn >= 3 && g.V.Me.Credits > 90, "The vaults are full, and gold does not grow in the dark. A mine or a market pays you back every turn."),
+        new("rich", g => g.V.Turn >= 3 && g.V.Me.Credits > 90, "The vaults are full, dominus, and gold does not grow in the dark. A mine or a market pays you back every turn."),
         new("reforms", g => g.V.Me.Influence > 45 && g.V.Me.Reforms.Count == 0, "You have influence to spare. A reform is a law that works for you until the match ends."),
         new("cause", g => g.V.Rivals.Any(r => r.Alive && r.HasCause && r.Relation == Relation.Peace), "You have a just cause against a rival. War would cost no standing now, but the cause does not last forever."),
-        new("war", g => g.V.Rivals.Any(r => r.Relation == Relation.War), "You are at war. Put legions and a fort next to their border, and remember that you can always offer a truce."),
-        new("claimant", g => g.V.Rivals.Any(r => r.Claiming), "A rival has claimed the seat. Take one of their provinces or Agea itself, or this match ends without you."),
-        new("goal", g => g.V.Mine.Count() >= g.V.ClaimRegions - 1, "You are close. Click the line at the top to see what a claim still needs."),
+        new("war", g => g.V.Rivals.Any(r => r.Relation == Relation.War), "You are at war, dominus. Put legions and a fort next to their border, and remember that you can always offer a truce."),
+        new("claimant", g => g.V.Rivals.Any(r => r.Claiming), "A rival has claimed the seat. Take the province it was claimed from, or enough of their land, or this match ends without you."),
+        new("goal", g => g.V.Mine.Count() >= g.V.ClaimRegions - 1, "You are close, dominus. Click the line at the top to see what a claim still needs."),
         new("claim", g => Checker.ClaimProblem(g.V) == null && !g.V.Me.Claiming, "Everything is ready for your claim. Fill your garrisons first, because everybody will come."),
     ];
     static bool Any(GameScreen g, Obedience o) => Enum.GetValues<Caste>().Any(c => g.V.Me.Mood(c).Obedience == o);
@@ -53,8 +58,8 @@ public partial class Hints : Control
     }
     void Say(string text)
     {
-        card.Clear(); left = Stay; var row = card.Add(Kit.Row(12)); row.CustomMinimumSize = new(Wide - 24, 0); row.Add(Oswin.Portrait(46)); row.Add(Kit.Label(text, 16, Ui.Text, wrap: true)).Mid();
-        var x = row.Add(Kit.IconButton("close", () => { left = 0; rest = 7; card.Visible = false; }, "Thank you, Oswin\nYou can switch his notes off in the menu.", 28)); x.SizeFlagsVertical = SizeFlags.ShrinkBegin; x.FocusMode = FocusModeEnum.None; card.Appear(.25f); Place();
+        card.Clear(); left = Stay; var row = card.Add(Kit.Row(12)); row.CustomMinimumSize = new(Wide - 24, 0); row.Add(Steward.Portrait(46)); row.Add(Kit.Label(Teach.Speak(text), 16, Ui.Text, wrap: true)).Mid();
+        var x = row.Add(Kit.IconButton("close", () => { left = 0; rest = 7; card.Visible = false; }, "Thank you, Festus\nYou can switch his notes off in the menu.", 28)); x.SizeFlagsVertical = SizeFlags.ShrinkBegin; x.FocusMode = FocusModeEnum.None; card.Appear(.25f); Place();
     }
     /// <summary>In the corner below the Colors, where it hides nothing of a world. Without room there it stands in the middle, above the bottom row.</summary>
     void Place()

@@ -5,6 +5,12 @@ shader_type spatial;
 render_mode cull_disabled, skip_vertex_transform;
 #include "res://assets/shaders/town.gdshaderinc"
 #include "res://assets/shaders/town_path.gdshaderinc"
+// What lamps and windows throw at people. The two renderers do not agree on how bright that is.
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+const float NIGHT_LIGHT = 0.36, CAVE_LIGHT = 2.0;
+#else
+const float NIGHT_LIGHT = 0.24, CAVE_LIGHT = 0.62;
+#endif
 uniform float larger = 1.0;                                  // from high above people are drawn a little larger, so that the streets still look alive
 uniform vec3 owner : source_color = vec3(0.9, 0.7, 0.2);
 uniform sampler2D sigils : filter_linear_mipmap;
@@ -13,9 +19,9 @@ varying vec3 v_color; varying vec3 v_spot; varying flat int v_kind; varying flat
 
 // Gold, Silver, White, Copper, Blue, Yellow, Green, Violet, Orange, Gray, Brown, Obsidian, Pink, Red
 const vec3 EYES[14] = vec3[14](vec3(0.80, 0.50, 0.07), vec3(0.50, 0.56, 0.62), vec3(0.70, 0.72, 0.76), vec3(0.52, 0.20, 0.05), vec3(0.04, 0.32, 0.95), vec3(0.72, 0.60, 0.08), vec3(0.06, 0.50, 0.12),
-	vec3(0.42, 0.12, 0.70), vec3(0.85, 0.28, 0.03), vec3(0.24, 0.27, 0.30), vec3(0.16, 0.07, 0.03), vec3(0.004), vec3(0.85, 0.25, 0.42), vec3(0.48, 0.06, 0.03));
+	vec3(0.42, 0.12, 0.70), vec3(0.85, 0.28, 0.03), vec3(0.24, 0.27, 0.30), vec3(0.16, 0.07, 0.03), vec3(0.004), vec3(0.85, 0.25, 0.42), vec3(0.34, 0.05, 0.025));
 const vec3 HAIR[14] = vec3[14](vec3(0.62, 0.36, 0.05), vec3(0.45, 0.48, 0.52), vec3(0.75, 0.72, 0.66), vec3(0.20, 0.05, 0.015), vec3(0.28, 0.32, 0.38), vec3(0.45, 0.24, 0.05), vec3(0.03, 0.045, 0.02),
-	vec3(0.07, 0.03, 0.10), vec3(0.36, 0.08, 0.012), vec3(0.10, 0.10, 0.095), vec3(0.045, 0.02, 0.01), vec3(0.72, 0.70, 0.66), vec3(0.55, 0.25, 0.18), vec3(0.25, 0.03, 0.01));
+	vec3(0.07, 0.03, 0.10), vec3(0.36, 0.08, 0.012), vec3(0.10, 0.10, 0.095), vec3(0.045, 0.02, 0.01), vec3(0.72, 0.70, 0.66), vec3(0.55, 0.25, 0.18), vec3(0.36, 0.055, 0.016));
 const vec3 MARK[14] = vec3[14](vec3(0.95, 0.65, 0.15), vec3(0.80, 0.84, 0.88), vec3(0.95), vec3(0.72, 0.33, 0.15), vec3(0.10, 0.35, 0.95), vec3(0.90, 0.75, 0.12), vec3(0.10, 0.60, 0.18),
 	vec3(0.45, 0.15, 0.75), vec3(0.95, 0.35, 0.05), vec3(0.42, 0.45, 0.48), vec3(0.25, 0.12, 0.05), vec3(0.03), vec3(0.95, 0.40, 0.55), vec3(0.75, 0.06, 0.03));
 const vec3 PLAINS[7] = vec3[7](vec3(0.42, 0.36, 0.27), vec3(0.09, 0.055, 0.035), vec3(0.10, 0.11, 0.12), vec3(0.025, 0.025, 0.03), vec3(0.09, 0.09, 0.045), vec3(0.04, 0.055, 0.10), vec3(0.24, 0.15, 0.08));
@@ -67,7 +73,7 @@ void vertex() {
 		// Skirts and coats lie over both legs: in front over the one that leads, behind over the one that trails.
 		float d = max(hip - v.y, 0.0), up = min(d, 0.44 * K), dn = max(d - 0.44 * K, 0.0);
 		if (sits > 0.5) { float low = smoothstep(knee + 0.08 * K, knee - 0.08 * K, v.y); bend_x(v, n, vec3(0.0, knee, 0.0), L.y * low); bend_x(v, n, body, -L.x * smoothstep(0.0, 0.14 * K, d)); }
-		else { float zl = sin(L.x) * up + sin(L.x - L.y) * dn, zr = sin(R.x) * up + sin(R.x - R.y) * dn, one = mix(zr, zl, smoothstep(-0.10, 0.10, v.x)); v.z += mix(one, v.z > 0.0 ? max(max(zl, zr), 0.0) : min(min(zl, zr), 0.0), 0.55) * 0.92; float w = part * part; v.xz += (vec2(sin(clock * 1.3 + s * 30.0 + v.y * 3.0), sin(t * 12.566 + v.x * 6.0)) * 0.012 + normalize(v.xz + 1e-4) * dances * (0.05 + 0.10 * abs(sin(t * 6.283)))) * w * (1.0 + 2.0 * dances); v.y += dances * w * 0.07; }
+		else { float zl = sin(L.x) * up + sin(L.x - L.y) * dn, zr = sin(R.x) * up + sin(R.x - R.y) * dn, one = mix(zr, zl, smoothstep(-0.10, 0.10, v.x)); v.z += mix(one, v.z > 0.0 ? max(max(zl, zr), 0.0) : min(min(zl, zr), 0.0), v.z > 0.0 ? 0.78 : 0.55) * (v.z > 0.0 ? 1.02 : 0.92); float w = part * part; v.xz += (vec2(sin(clock * 1.3 + s * 30.0 + v.y * 3.0), sin(t * 12.566 + v.x * 6.0)) * 0.012 + normalize(v.xz + 1e-4) * dances * (0.05 + 0.10 * abs(sin(t * 6.283)))) * w * (1.0 + 2.0 * dances); v.y += dances * w * 0.07; }
 	} else if (limb == 5) {
 		float w = part * part, wind = 0.35 + go * (0.5 + 0.55 * speed) + flies * 1.2, q = clock * (1.6 + 1.6 * go + 5.0 * flies) + s * 50.0;
 		v.z -= w * (0.10 * go * speed + flies * 0.12) + 0.03 * part * go; v.z += sin(q - part * 4.5 + v.x * 5.0) * 0.055 * w * wind; v.x += sin(q * 0.7 - part * 3.0) * 0.045 * w * wind; v.y += w * go * 0.03 * speed;
@@ -83,38 +89,40 @@ void vertex() {
 	mat3 turn; vec3 at; if (stays < 0.5) { ride(MODEL_MATRIX, paths, clock, turn, at); v *= MODEL_MATRIX[0].y; } else { turn = mat3(MODEL_MATRIX); at = MODEL_MATRIX[3].xyz; }
 	VERTEX = (VIEW_MATRIX * vec4(at + turn * v, 1.0)).xyz; NORMAL = normalize(mat3(VIEW_MATRIX) * turn * n);
 
-	vec3 base = COLOR.rgb * COLOR.rgb, cloth = INSTANCE_CUSTOM.rgb; vec3 second = mix(PLAINS[int(s2 * 6.999)], cloth * 0.45 + 0.015, 0.25 + 0.5 * s4);
-	if (kind == 0 || kind == 10) base *= cloth; else if (kind == 1) base *= second; else if (kind == 11) base *= owner; else if (kind == 2 || kind == 7) base *= mix(vec3(1.08, 1.05, 1.03), vec3(0.62, 0.55, 0.50), s3 * s3 * (v_caste == 11 || v_caste == 0 ? 0.25 : 1.0)); else if (kind == 3) base *= mix(0.62, 1.30, s4);
-	if (kind < 2 || kind == 5 || kind == 10) base = mix(base, vec3(luma(base)) * vec3(1.0, 0.97, 0.93) * 0.8 + 0.018, wear * 0.62);
+	vec3 base = COLOR.rgb * COLOR.rgb, cloth = pow(INSTANCE_CUSTOM.rgb, vec3(1.75)); if (kind != 14) cloth = mix(cloth, vec3(luma(cloth)), 0.16); vec3 second = mix(PLAINS[int(s2 * 6.999)], cloth * 0.7 + 0.015, 0.25 + 0.5 * s4);
+	if (kind == 0 || kind == 10 || kind == 14) base *= cloth; else if (kind == 1) base *= second; else if (kind == 11) base *= owner; else if (kind == 2 || kind == 7) base *= mix(vec3(1.08, 1.05, 1.03), vec3(0.62, 0.55, 0.50), s3 * s3 * (v_caste == 11 || v_caste == 0 ? 0.25 : 1.0)); else if (kind == 3) base *= mix(v_caste == 0 || v_caste == 11 ? 0.85 : 0.62, 1.30, s4);
+	if (kind == 2 || kind == 7) base = mix(base, vec3(luma(base)), 0.26) * 1.10;
+	if (kind < 2 || kind == 5 || kind == 10) base = mix(base, vec3(luma(base)) * vec3(1.0, 0.97, 0.93) * 0.8 + 0.018, wear * 0.45);
 	v_color = base; v_spot = VERTEX_ID < 0 ? vec3(0.0) : vec3(UV, VERTEX.y); v_hair = HAIR[v_caste] * mix(0.62, 1.30, s4); if (limb == 7 && kind == 7) v_spot.z = K; UV2 = vec2(0.0);
 }
 
 void fragment() {
-	if (!FRONT_FACING) NORMAL = -NORMAL;
+	NORMAL = normalize(NORMAL);
 	vec3 col = v_color, light = vec3(0.0); float metal = 0.0, rough = 0.85, silk = 0.0; int kind = v_kind; vec2 p = v_spot.xy;
 	if (kind == 7) {
 		// The face. Everything fades out where it would be smaller than a point of the picture.
 		float a = max(fwidth(p.x), fwidth(p.y)), near = smoothstep(0.011, 0.004, a); a = max(a * 0.7, 0.0004); vec2 q = vec2(abs(p.x) - 0.031, p.y); vec3 skin = col;
 		float red = exp(-dot(vec2(abs(p.x) - 0.040, p.y + 0.030) / 0.020, vec2(abs(p.x) - 0.040, p.y + 0.030) / 0.020)); col *= mix(vec3(1.0), vec3(1.06, 0.90, 0.88), red);
-		float lid = 0.0066 * (1.0 - pow(min(abs(q.x) / 0.0150, 1.0), 2.0)), eye = smoothstep(-a, a, lid - abs(q.y)) * step(abs(q.x), 0.0150); col *= 1.0 - 0.28 * smoothstep(0.022, 0.006, length(q * vec2(0.9, 1.5))) * near;
-		float c = length(q - vec2(0.0, 0.0006)), big = v_caste == 11 ? 0.0088 : 0.0061; vec3 ball = mix(vec3(0.60, 0.57, 0.54), EYES[v_caste], smoothstep(big + a, big - a, c)); ball = mix(ball, vec3(0.004), smoothstep(0.0027 + a, 0.0027 - a, c)); ball += smoothstep(0.0016 + a, 0.0010 - a * 0.5, length(q - vec2(0.0018, 0.0030))) * 0.7; ball *= smoothstep(-0.001, 0.0040, lid - q.y) * 0.65 + 0.35;
+		float lid = 0.0058 * (1.0 - pow(min(abs(q.x) / 0.0150, 1.0), 2.0)), eye = smoothstep(-a, a, lid - abs(q.y)) * step(abs(q.x), 0.0150); col *= 1.0 - 0.28 * smoothstep(0.022, 0.006, length(q * vec2(0.9, 1.5))) * near;
+		float c = length(q - vec2(0.0, 0.0006)), big = v_caste == 11 ? 0.0092 : 0.0068; vec3 ball = mix(vec3(0.44, 0.41, 0.38), EYES[v_caste] * mix(0.35, 0.95, smoothstep(0.0066, 0.0040, c)), smoothstep(big + a, big - a, c)); ball = mix(ball, vec3(0.004), smoothstep(0.0030 + a, 0.0030 - a, c)); ball += smoothstep(0.0016 + a, 0.0010 - a * 0.5, length(q - vec2(0.0018, 0.0030))) * 0.7; ball *= smoothstep(-0.001, 0.0040, lid - q.y) * 0.65 + 0.35;
 		col = mix(col, ball, eye * near); col = mix(col, skin * 0.10, smoothstep(0.0010 + a, 0.0010 - a, abs(q.y - lid - 0.0006)) * step(abs(q.x), 0.0160) * near * 0.9);
 		float arch = 0.0185 + 0.0030 * (1.0 - pow((q.x - 0.003) / 0.018, 2.0)), wide = 0.0030 * smoothstep(0.023, 0.006, q.x) * smoothstep(-0.021, -0.013, q.x); col = mix(col, v_hair * 0.55, smoothstep(wide + a, wide - a, abs(p.y - arch)) * step(0.0006, wide) * near * (v_caste == 4 ? 0.0 : 0.88));
 		float mouth = 0.0062 * (1.0 - pow(min(abs(p.x) / 0.0225, 1.0), 2.0)), d = abs(p.y + 0.0605); col = mix(col, skin * vec3(0.86, 0.50, 0.48), smoothstep(mouth + a, mouth - a, d) * step(abs(p.x), 0.0225) * near * 0.85); col = mix(col, skin * 0.22, smoothstep(0.0009 + a, 0.0009 - a, abs(p.y + 0.0600 + 0.05 * abs(p.x) * abs(p.x) / 0.02)) * step(abs(p.x), 0.0205) * near * 0.8);
-		rough = mix(0.55, 0.16, eye * near); silk = 0.12;
-	} else if (kind == 2) { rough = 0.55; silk = 0.12; }
-	else if (kind == 3) { rough = 0.48; silk = 0.30; col *= 0.80 + 0.35 * texture(noise, vec2(p.x * 9.0, p.y * 0.8)).r; }
-	else if (kind == 4) { metal = 0.92; rough = 0.30; }
+		rough = mix(0.68, 0.16, eye * near); silk = 0.12;
+	} else if (kind == 2) { rough = 0.68; silk = 0.12; }
+	else if (kind == 3) { rough = 0.52; silk = 0.30; col *= 0.62 + 0.70 * texture(noise, vec2(p.x * 15.0, p.y * 1.2)).r; }
+	else if (kind == 4) { metal = 0.90; rough = 0.46; }
+	else if (kind == 14) { metal = 0.80; rough = 0.42; }
 	else if (kind == 6) { light = col * mix(1.1, 2.8, max(night, gloom)); }
 	else if (kind == 8) { float m = texture(sigils, p).a; ivec2 at = ivec2(clamp(p * 4.0, vec2(0.0), vec2(3.99))); if (m < 0.42) discard; col = MARK[min(at.y * 4 + at.x, 13)]; metal = 0.6; rough = 0.35; light = col * 0.06; }
 	else if (kind == 9 || kind == 13) { rough = 0.42; silk = 0.10; }
 	else if (kind == 10) { rough = 0.38; silk = 0.55; }
 	else if (kind == 12) { metal = 0.55; rough = 0.08; }
-	else { silk = 0.15; float weave = texture(noise, p * vec2(5.0, 5.0)).r; col *= 0.86 + 0.28 * weave; }
-	if (v_wear > 0.05 && (kind < 2 || kind == 5 || kind == 9 || kind == 13)) { float d = texture(noise, p * 0.9 + v_seed * 7.0).g; col = mix(col, land * 0.35 + 0.012, v_wear * smoothstep(0.42, 0.75, d + 0.22 * smoothstep(0.7, 0.0, p.y)) * 0.75); rough = max(rough, 0.7); }
+	else { silk = 0.15; float weave = texture(noise, p * 21.0).r; col *= 0.96 + 0.08 * weave; }
+	if (v_wear > 0.05 && (kind < 2 || kind == 5 || kind == 9 || kind == 13)) { float d = texture(noise, p * vec2(0.9, 0.55) + v_seed * 7.0).r * 0.5 + texture(noise, p.yx * 2.3 + v_seed * 3.0).r * 0.5; col = mix(col, land * 0.30 + 0.012, v_wear * smoothstep(0.30, 0.85, d + 0.30 * smoothstep(0.75, 0.0, p.y)) * 0.42); rough = max(rough, 0.7); }
 	if (v_hot > 0.5) light += vec3(0.45, 0.75, 1.0) * 3.0;
 	vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, e = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz; float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	ALBEDO = col; METALLIC = metal; ROUGHNESS = rough; SPECULAR = 0.35; IRRADIANCE = vec4(around(n), 1.0); vec3 m = mirror_sky(reflect(-e, n), rough); RADIANCE = vec4(m * max(metal, 0.25), 1.0);
-	EMISSION = light + col * around(n) * edge * silk * 1.2 + col * lamp_tint * max(night, gloom) * 0.28;
+	ALBEDO = col; METALLIC = metal; ROUGHNESS = rough; SPECULAR = kind == 2 || kind == 7 ? 0.18 : 0.35; IRRADIANCE = vec4(around(n) * 1.3, 1.0); vec3 m = mirror_sky(reflect(-e, n), rough); RADIANCE = vec4(min(m, vec3(1.6)) * max(metal, 0.25), 1.0);
+	EMISSION = light + col * around(n) * edge * silk * 1.2 + mix(lamp_tint, vec3(1.0), 0.22) * ((col + 0.012) * (0.70 + 0.30 * n.y) * max(night * NIGHT_LIGHT, gloom * CAVE_LIGHT) + edge * 0.10 * max(night, gloom));
 	FOG = haze((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
 }

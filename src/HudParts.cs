@@ -104,7 +104,7 @@ public static class Hud
     }
 
     /// <summary>A copy of a House, with everything its income and its troops depend on, for asking "what if".</summary>
-    public static House Copy(House h) => new() { Seat = h.Seat, Id = h.Id, Standing = h.Standing, Quota = h.Quota, Claiming = h.Claiming, Moods = [.. h.Moods.Select(m => m.Copy())], Circle = [.. h.Circle.Select(p => p.Copy())], Reforms = [.. h.Reforms], Worlds = h.Worlds, Relations = [.. h.Relations] };
+    public static House Copy(House h) => new() { Seat = h.Seat, Id = h.Id, Standing = h.Standing, Quota = h.Quota, Claiming = h.Claiming, Moods = [.. h.Moods.Select(m => m.Copy())], Circle = [.. h.Circle.Select(p => p.Copy())], Reforms = [.. h.Reforms], Worlds = h.Worlds, Idle = h.Idle, Orbit = h.Orbit, DocksShut = h.DocksShut, LongMatch = h.LongMatch, Relations = [.. h.Relations] };
     /// <summary>The same House if one Color were at full strength.</summary>
     public static House Loyal(House h, Caste c) { var x = Copy(h); x.Mood(c).Loyalty = 100; return x; }
     /// <summary>
@@ -121,8 +121,8 @@ public static class Hud
             case OrderKind.Appoint when h.Circle.Find(p => p.Id == o.Person) is { } p: if (h.Holder(o.Office) is { } old) old.Office = p.Office; p.Office = o.Office; break;
             case OrderKind.SetQuota: h.Quota = o.Quota; break;
             case OrderKind.DeclareWar: h.Relations[o.House] = Relation.War; if (!v.Me.Cause[o.House]) { h.Standing = Math.Max(0, h.Standing - Balance.Shame(h.Id, Balance.WarShame)); h.Mood(Caste.Gold).AddLoyalty(-Balance.WarGold); } break;
-            case OrderKind.Relief: h.Mood(Caste.Red).AddLoyalty(Balance.ReliefLoyalty); break;
-            case OrderKind.Crackdown: h.Mood(Caste.Red).AddFear(Balance.CrackdownFear); h.Mood(Caste.Red).AddLoyalty(-(v.Regions[o.Region].Rising < Balance.CrackdownFrom ? Balance.BackfireHurt : Balance.CrackdownHurt)); break;
+            case OrderKind.Relief: h.Idle &= ~(1UL << o.Region); h.Mood(Caste.Red).AddLoyalty(Balance.ReliefLoyalty); break;
+            case OrderKind.Crackdown: h.Idle &= ~(1UL << o.Region); h.Mood(Caste.Red).AddFear(Balance.CrackdownFear); h.Mood(Caste.Red).AddLoyalty(-(v.Regions[o.Region].Rising < Balance.CrackdownFrom ? Balance.BackfireHurt : Balance.CrackdownHurt)); break;
             case OrderKind.Answer when v.Me.Decisions.Find(d => d.Id == o.Decision) is { } d: Answered(h, d, o.Choice); break;
             case OrderKind.Reform: h.Reforms.Add(o.Key); foreach (var (c, l) in Lore.Reform(o.Key).Effects) h.Mood(c).AddLoyalty(l); break;
             case OrderKind.Recruit: { var r = land[o.Region]; land[o.Region] = r with { Troops = r.Troops + o.Amount }; break; }
@@ -132,11 +132,19 @@ public static class Hud
     }
     static void Answered(House h, Decision d, int choice)
     {
-        if (d.Key == "duel" && choice > 0) h.Standing = Math.Max(0, h.Standing - Odds.Refusal(h.Id));
+        if (Events.IsDuel(d.Key) && choice > 0) h.Standing = Math.Max(0, h.Standing - Odds.Refusal(h.Id));
         if (d.Key == "truce" && choice == 0) h.Relations[d.FromHouse] = Relation.Truce;
         foreach (var e in DecideDialog.Effects(Events.Of(d.Key).Options[choice], h))
             if (e.Who is { } c) { if (e.Name.EndsWith("fear")) h.Mood(c).AddFear(e.By); else h.Mood(c).AddLoyalty(e.By); }
             else if (e.Name == "Credits") h.Credits += e.By; else if (e.Name == "Influence") h.Influence += e.By; else if (e.Name == "Standing") h.Standing = Math.Clamp(h.Standing + e.By, 0, 100);
+    }
+    /// <summary>Whose fleets lie over a world, in one or two sentences, or null.</summary>
+    public static string? Orbit(PlayerView v, World w)
+    {
+        if (!v.Worlds.Skip(1).Any()) return null; var said = new List<string>(); if (w == World.Luna && v.HomeFleet) said.Add("The Sovereign's home fleet lies here.");
+        var names = v.Rivals.Where(r => r.Alive && r.Orbit == w).Select(r => "House " + Lore.Of(r.Id).Name).ToList(); if (v.Me.Alive && v.Me.Orbit == w) said.Add("Your fleet lies here.");
+        if (names.Count > 0) said.Add($"{(names.Count == 1 ? "The fleet" : "The fleets")} of {(names.Count == 1 ? names[0] : string.Join(", ", names.SkipLast(1)) + " and " + names[^1])} {(names.Count == 1 ? "lies" : "lie")} here.");
+        return said.Count == 0 ? null : string.Join(" ", said);
     }
     /// <summary>The mood in which a Color will begin the next turn, if nothing unforeseen happens.</summary>
     public static Mood Next(PlayerView v, House then, Caste c)
@@ -146,10 +154,10 @@ public static class Hud
     /// <summary>What moves the mood of a Color at the end of every turn.</summary>
     public static IEnumerable<(bool Fear, double By, string Why)> Drift(PlayerView v, House h, Caste c)
     {
-        var m = h.Mood(c); double old = Balance.LoyaltyDrift(m, v.Pace);
+        var m = h.Mood(c); double old = Balance.LoyaltyDrift(h, m, v.Pace);
         if (old != 0) yield return (false, old, old < 0 ? "Old favors are forgotten" : "Old anger cools");
         if (c == Caste.Red) yield return (false, Balance.QuotaMood(h.Quota, v.Pace), $"{h.Quota} mine quota");
         if (Balance.TiresOfWar(c) && h.Relations.Contains(Relation.War)) yield return (false, -Balance.WarWeariness(v.Pace), "War wears them down");
-        if (m.Fear > 0) yield return (true, -Math.Min(m.Fear, Balance.FearFade(h, v.Pace)), "Fear fades");
+        if (m.Fear > 0) yield return (true, -Math.Min(m.Fear, Balance.FearFade(v.Pace)), "Fear fades");
     }
 }
