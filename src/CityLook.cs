@@ -45,6 +45,8 @@ public sealed record CityLook
     /// <summary>Haze that lies in the low ground, and how high it reaches.</summary>
     public float Mist { get; init; } public float MistTop { get; init; } = 45;
     public Drift Drift { get; init; }
+    /// <summary>How much snow lies on roofs and streets even when none falls, from 0 to 1.</summary>
+    public float Frost { get; init; }
     /// <summary>How heavy things are, with 1 for Earth: rain and snow fall slowly on a small moon.</summary>
     public float Weight { get; init; } = 1;
     /// <summary>How much of the whole sky a low sun turns to bronze, and how many times slower than usual the evening passes.</summary>
@@ -57,7 +59,7 @@ public sealed record CityLook
     /// <summary>Glass vaults over the town.</summary>
     public bool Glass { get; init; }
 
-    /// <summary>The first view: compass direction, degrees down, and distance. Hour is the time of day at arrival, SunAz the side on which the sun stands at noon.</summary>
+    /// <summary>The first view: compass direction, degrees down, and distance. Hour is the time of day at arrival, SunAz the side on which the sun stands at noon. SunHigh is how high it climbs there; less than 0 is a place where it only moves along under the horizon.</summary>
     public float ViewAz { get; init; } public float ViewDown { get; init; } = 9.5f; public float ViewAway { get; init; } = 900; public float Hour { get; init; } = 9.2f; public float SunAz { get; init; } = 180; public float SunHigh { get; init; } = 58;
 
     public static CityLook Of(int region)
@@ -120,6 +122,18 @@ public sealed record CityLook
             Lore.Hellas => mars with { Site = Site.Coast, Fluid = Fluid.Sea, Water = new("1a1214"), Size = 920, High = .1f, Middle = .4f, Lush = .05f, Soil = new("6b4334"), Horizon = new("c98a5c"), Zenith = new("5a4c52"), Dusk = new("ff6a2c"), Round = false, ViewAz = 10, Hour = 18.5f, Sight = 6000, Clouds = .8f, NightGlow = new("4a2618") },
             Lore.Elysium => mars with { Size = 950, High = .55f, Middle = .85f, Tall = 1.25f, Lush = .75f, Green = new("7d8a45"), Soil = new("a06a48"), HighWalls = [new("fbf8f2"), new("f3eee4"), new("ffffff")], MiddleWalls = [new("ebe3d6"), new("e0d3c0")], ViewAz = 60, Hour = 8.8f, SunAz = 292, Sight = 13000, Clouds = .5f },
             Lore.Utopia => mars with { Site = Site.Coast, Fluid = Fluid.Sea, Water = new("3a6266"), Size = 780, High = .1f, Middle = .36f, Lush = .3f, Green = new("7f8350"), Soil = new("8a6b52"), Horizon = new("dccfb8"), Zenith = new("7d97a4"), ViewAz = 140, Hour = 15.8f, SunAz = 220 },
+            Lore.Attica => mars with
+            {
+                Size = 900, High = .30f, Middle = .60f, Round = false, Lush = .1f, Green = new("6a776c"), Soil = new("8b888a"), Rock = new("4a4852"), Paving = new("a5a6ac"), Street = new("4c4e55"), Frost = .5f, Drift = Drift.Snow, Trim = new("d8b25a"),
+                HighWalls = [new("d5dde4"), new("c3ccd6"), new("e6e2d8")], MiddleWalls = [new("a9adb4"), new("979ca6"), new("b8b2a8")], LowWalls = [new("7f7c7c"), new("6c6a6e"), new("8d8378")],
+                Zenith = new("3568a8"), Horizon = new("c6cfdc"), Sun = new("ffe4c8"), Dusk = new("ff7446"), Clouds = .3f, Mist = .3f, MistTop = 60, ViewAz = 200, Hour = 8.0f, SunAz = 160, Sight = 15000,
+            },
+            Lore.SouthernIce => mars with
+            {
+                Size = 900, High = 0, Middle = 0, Lush = 0, Fluid = Fluid.Sea, Water = new("0a141d"), Swell = 1.2f, Soil = new("b9c6d4"), Rock = new("26262e"), Paving = new("79828e"), Street = new("8a95a3"), Frost = .85f, Drift = Drift.Snow, Lamp = new("ff9440"),
+                HighWalls = [new("8d7a68")], MiddleWalls = [new("7a6c60")], LowWalls = [new("7a6a5c"), new("665a54"), new("85735f")],
+                Zenith = new("0b1630"), Horizon = new("2c3e60"), Dusk = new("d8452a"), NightSky = new("0a1530"), NightGlow = new("2b3c5e"), Clouds = .25f, Stars = 1, Mist = 1.1f, MistTop = 26, Bodies = [new("phobos", 2.6f, 318, 24, .05f)], ViewAz = 330, Hour = 10.6f, SunAz = 338, SunHigh = -5.4f, Sight = 13000,
+            },
             Lore.Phobos => mars with
             {
                 Site = Site.Deck, Size = 760, Lush = 0, Glass = true, Soil = new("6a5c52"), Rock = new("594d45"), Paving = new("9a948e"), Street = new("46444a"), Trim = new("d3a550"),
@@ -161,6 +175,9 @@ public sealed record CityLook
             Lore.Caloris => mercury with { Size = 860, Tall = 1.5f, High = .5f, Middle = .85f, Lush = .55f, Green = new("6f8a44"), Soil = new("a08464"), HighWalls = [new("f0dfb8"), new("ecd9ae"), new("dce6e8")], MiddleWalls = [new("e0c89a"), new("d4b888"), new("ecdcb8")], ViewAz = 300, Hour = 8.6f, SunAz = 330, Zenith = new("2c2636"), Horizon = new("d8a870") },
             Lore.Borealis => mercury with { Size = 760, High = .14f, Middle = .5f, Lush = 0, Soil = new("9a8a7c"), Rock = new("71655c"), Street = new("5a5048"), Paving = new("8a7c70"), MiddleWalls = [new("b8a894"), new("a8988a"), new("c4b6a4")], LowWalls = [new("8f8276"), new("80746a"), new("9c8e80")], Horizon = new("8f7460"), Zenith = new("0c0b14"), ViewAz = 80, Hour = 9, SunAz = 158, SunHigh = 15, SunSize = 3.4f, Stars = .8f },
             Lore.Discovery => mercury with { Site = Site.Cliff, Size = 820, High = .1f, Middle = .42f, Lush = 0, Rock = new("684636"), Paving = new("7c6652"), Soil = new("5a4c40"), LowWalls = [new("a87c5c"), new("946c54"), new("b08c6c")], ViewAz = 60, Hour = 15.2f, SunAz = 97, Horizon = new("d09a68") },
+
+            Lore.Hildas => rim with { Site = Site.Deck, Size = 620, Lush = 0, Glass = true, Light = .95f, SunSize = .24f, Rock = new("5a5550"), Zenith = new("020308"), Horizon = new("05070d"), NightSky = new("020308"), NightGlow = new("05070d"), Dusk = new("fff0dc"), Stars = 1, Clouds = 0, Sight = 90000, Bodies = [new("jupiter", 1.1f, 21, 7, 0, .05f)], ViewAz = 0, ViewDown = 12, ViewAway = 1200, SunAz = 215 },
+            Lore.Ceres => rim with { Site = Site.Moon, Size = 860, Lush = .28f, Green = new("f0efea"), Soil = new("454547"), Rock = new("98b5c6"), Paving = new("8e9298"), Street = new("4a4d54"), HighWalls = [new("e6eaec"), new("d4dadd")], Zenith = new("04060c"), Horizon = new("10131a"), NightSky = new("020308"), NightGlow = new("0c0f16"), Stars = 1, Clouds = 0, Sight = 60000, SunSize = .3f, Light = .9f, Weight = .1f, Bodies = [new("jupiter", .9f, 16, 14, 0, .05f)], ViewAz = 0, Hour = 8.6f, SunAz = 235, Lamp = new("ffd2a0") },
 
             Lore.Dockyards => rim with { Site = Site.Deck, Size = 720, Lush = 0, Glass = true, Zenith = new("020308"), Horizon = new("05070d"), NightSky = new("020308"), NightGlow = new("05070d"), Dusk = new("fff0dc"), Stars = 1, Clouds = 0, Sight = 90000, Bodies = [new("jupiter", 28, 338, 9, 0, .05f), new("ganymede", 70, 24, -21, 0)], ViewAz = 0, ViewDown = 10, ViewAway = 900, SunAz = 205 },
             Lore.Ganymede => rim with { Site = Site.Coast, Fluid = Fluid.Sea, Water = new("125a6c"), Size = 900, Tall = 1.1f, Lush = 1, Green = new("2f7a58"), Soil = new("5f6650"), HighWalls = [new("d2ece6"), new("bfe0dc"), new("e6f2ee")], MiddleWalls = [new("a6c8c4"), new("b9d2c8"), new("8fb8b4")], LowWalls = [new("7f9a90"), new("8aa39a")], Trim = new("b9c6cc"), Zenith = new("1d4468"), Horizon = new("9cc3cc"), Bodies = [new("jupiter", 34, 24, 12, .16f, .05f)], ViewAz = 4, Hour = 9.4f, Lamp = new("9fe6ff"), Weight = .3f },

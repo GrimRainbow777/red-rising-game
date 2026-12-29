@@ -52,6 +52,8 @@ public sealed partial class CityPlan
         Lore.Elysium => new Elysium(p),
         Lore.Utopia => new Utopia(p),
         Lore.Phobos => new Phobos(p),
+        Lore.Attica => new Attica(p),
+        Lore.SouthernIce => new SouthernIce(p),
         Lore.Citadel => new Garden(p),
         Lore.HighCity => new Levels(p),
         Lore.Serenity => new Serenity(p),
@@ -70,6 +72,8 @@ public sealed partial class CityPlan
         Lore.Caloris => new Caloris(p),
         Lore.Borealis => new Borealis(p),
         Lore.Discovery => new Scarp(p),
+        Lore.Hildas => new Hildas(p),
+        Lore.Ceres => new Ceres(p),
         Lore.Dockyards => new GanymedeYards(p),
         Lore.Ganymede => new Ganymede(p),
         Lore.Io => new Io(p),
@@ -130,6 +134,13 @@ public sealed partial class CityPlan
         public virtual Color Leaf => Look.Green;
         /// <summary>The country around.</summary>
         public virtual void Spread() => P.Spread();
+
+        /// <summary>Whether each Color keeps to its own ribbon of the pavement, as in all cities of the Core. The Rim is too small and too poor for it, and in the mines only one Color walks.</summary>
+        public virtual bool Sorted => !Look.Under && P.Info.World is World.Mars or World.Luna or World.Earth or World.Venus or World.Mercury && !P.Info.Satellite;
+        /// <summary>The avenues that have a ribbon for every Color and no cars.</summary>
+        public virtual bool Great(Street s) => s.Width is >= 30 and < 37;
+        /// <summary>The stone of a gate between two districts.</summary>
+        public virtual Color GateStone(Gate g) => g.Rank == 2 ? Look.HighWalls[0] : Look.MiddleWalls[0];
 
         // ---- what fits this place alone
         /// <summary>Everything solid that has to be made to measure. Runs after the plan is complete.</summary>

@@ -159,6 +159,7 @@ public sealed partial class CityPlan
     /// </summary>
     public byte[] Paint()
     {
+        var exact = Ground || Sorted ? new System.Half[Pixels * Pixels] : []; Array.Fill(exact, (System.Half)(-16f));
         var px = new byte[Pixels * Pixels * 4]; float k = Pixels / (2 * Half); const int band = 16; var rows = Blocks.Where(b => !b.Plain).Select(b => (Block: b, Top: (int)((b.Corners.Min(c => c.Y) - 17 + Half) * k), Bottom: (int)((b.Corners.Max(c => c.Y) + 17 + Half) * k))).ToArray(); var roads = Roads().ToArray();
         Parallel.For(0, Pixels / band, part =>
         {
@@ -171,7 +172,7 @@ public sealed partial class CityPlan
                 for (int y = Math.Max(from, top); y < Math.Min(to, bottom + 1); y++) for (int x = x0; x <= x1; x++)
                 {
                     float px1 = (x + .5f) / k - Half, py = (y + .5f) / k - Half, d = Math.Min(Math.Min(nx[0] * px1 + ny[0] * py + o[0], nx[1] * px1 + ny[1] * py + o[1]), Math.Min(nx[2] * px1 + ny[2] * py + o[2], nx[3] * px1 + ny[3] * py + o[3]));
-                    if (d <= -16) continue; int v = Math.Clamp((int)(128 + d * 8), 1, 255), at = (y * Pixels + x) * 4; if (v <= px[at]) continue; px[at] = (byte)v; if (v > 100 || px[at + 3] == 0) { px[at + 1] = green; px[at + 3] = paved; }
+                    if (d <= -16) continue; int v = Math.Clamp((int)(128 + d * 8), 1, 255), at = (y * Pixels + x) * 4; if (exact.Length > 0 && (float)exact[at / 4] < d) exact[at / 4] = (System.Half)d; if (v <= px[at]) continue; px[at] = (byte)v; if (v > 100 || px[at + 3] == 0) { px[at + 1] = green; px[at + 3] = paved; }
                 }
             }
             foreach (var (a, e, w) in roads)
@@ -184,8 +185,10 @@ public sealed partial class CityPlan
                 }
             }
         });
-        return px;
+        Kerbs = System.Runtime.InteropServices.MemoryMarshal.AsBytes<System.Half>(exact).ToArray(); return px;
     }
+    /// <summary>Where there is ground, R once more in meters as half floats, since the steps of R show close up. Paint fills it.</summary>
+    public byte[] Kerbs { get; private set; } = [];
     /// <summary>Streets as short pieces with half their width. They paint the ways that no block has beside it, such as the last piece of an avenue that leaves the city.</summary>
     readonly List<(Vector2, Vector2, float)> aprons = [];
     IEnumerable<(Vector2, Vector2, float)> Roads() { foreach (var a in aprons) yield return a; foreach (var s in Streets) if (s.Width > 0) for (int i = 0; i + 1 < s.Line.Length; i++) if (s.Line[i].DistanceSquaredTo(s.Line[i + 1]) > .01f) yield return (s.Line[i], s.Line[i + 1], s.Width * .5f - 1.5f); }

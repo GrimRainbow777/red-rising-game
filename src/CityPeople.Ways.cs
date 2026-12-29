@@ -11,7 +11,7 @@ public sealed partial class CityPeople
     public void Walkway(IReadOnlyList<Vector3> line, Zone zone, float many, float side = 1, bool ring = false) => Walkway(line, zone, many, side, ring, null);
     void Walkway(IReadOnlyList<Vector3> line, Zone zone, float many, float side, bool ring, Func<Vector3, Vector3>? ground)
     {
-        var way = ring ? line : [.. line, .. line.Reverse().Skip(1).SkipLast(1)]; float len = Length([.. way]); if (len > 4) Walk(life.Path(way, ground), len, Folk(zone), many / 3, side);
+        Stroll(line, ring, ground, Folk(zone), many / 3, side);
     }
     /// <summary>The same on the ground of the plan.</summary>
     public void Walkway(IReadOnlyList<Vector2> line, Zone zone, float many, float side = 1, bool ring = false) => Walkway([.. line.Select(p => On(p))], zone, many, side, ring, Ground);

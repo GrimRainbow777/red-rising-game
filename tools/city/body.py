@@ -131,7 +131,7 @@ class Figure:
         kinds = [kind(at_[f[0]][0], at_[f[0]][1]) if callable(kind) else kind for f in faces]
         self.parts.append((pts, faces, kinds, limb, info, opt, crease))
 
-    def tube(self, path, kind, color, limb=BODY, n=6, frac=0.0, opt=0, at=1, caps=(True, True), up=(0, 1, 0), crease=50):
+    def tube(self, path, kind, color, limb=BODY, n=6, frac=0.0, opt=0, at=1, caps=(True, True), up=(0, 1, 0), crease=50, uv=None):
         """A pipe along points (x, y, z, radius) or (x, y, z, half width, half depth)."""
         pts, rows = [Vector(p[:3]) for p in path], []
         for i, p in enumerate(pts):
@@ -142,7 +142,7 @@ class Figure:
             o = d.cross(s)
             a, b = path[i][3], path[i][4] if len(path[i]) > 4 else path[i][3]
             rows.append([p + s * a * math.cos((j + .5) * TAU / n) + o * b * math.sin((j + .5) * TAU / n) for j in range(n)])
-        self.grid(rows, kind, color, limb, frac, opt, closed=True, caps=caps, at=at, crease=crease)
+        self.grid(rows, kind, color, limb, frac, opt, uv, closed=True, caps=caps, at=at, crease=crease)
 
     def box(self, mid, size, kind, color, limb=BODY, frac=0.0, opt=0, at=1, turn=0.0, tilt=0.0, bevel=0.0):
         """turn is around z, tilt around x, in degrees."""
@@ -261,15 +261,24 @@ class Figure:
             x0, y0 = s * (self.shoulder * self.w + .052), -.038
             limb, f = ARM_L if s > 0 else ARM_R, self.shoulder * self.w
             P = lambda x, y, z: (x0 + s * x * k, y0 + y * k, .905 + (z - .905) * (.5 + .5 * k))
-            palm = [(.795, .013, .037, .002), (.83, .016, .042, 0), (.87, .015, .036, 0), (.905, .020, .025, 0), (.925, .020, .025, 0)]
-            self.grid([[P(a * math.sin(j * TAU / 8) + .001, y - b * math.cos(j * TAU / 8), z) for j in (range(8) if s > 0 else range(7, -1, -1))] for z, a, b, y in palm], kind, c, limb, f, at=0)
-            if fist:
+            near, skin = self.detail == 2, kind == SKIN
+            palm = [(.797, .011, .037, -.001), (.808, .0145, .041, -.001), (.832, .016, .041, 0), (.862, .0165, .034, .001), (.884, .019, .028, .001), (.900, .0242, .0292, 0), (.925, .019, .024, 0)] if near else [(.795, .013, .037, .002), (.83, .016, .042, 0), (.87, .015, .036, 0), (.905, .020, .025, 0), (.925, .020, .025, 0)]
+            self.grid([[P(a * math.sin(j * TAU / 10) + .001, y - b * math.cos(j * TAU / 10), z) for j in (range(10) if s > 0 else range(9, -1, -1))] for z, a, b, y in palm], kind, c, limb, f, at=0)
+            tip = lambda i, j: tuple(v * w for v, w in zip(c, (1.02, .90, .88))) if skin and i < 2 else c
+            if near:
+                # Four fingers of three joints each, a little more bent from the first to the last, or closed around something.
+                for n, (y, r, l) in enumerate(((-.0290, .0088, .074), (-.0095, .0092, .083), (.0100, .0088, .077), (.0285, .0076, .060))):
+                    x, z, bend, joints = .001, .806, .10 + .07 * n, [(.001, y * .96, .822, r)]
+                    joints.append((x, y, z, r * 1.06))
+                    for part, turn in ((.46, 1.35 if fist else .26), (.31, 1.45 if fist else .34), (.23, .75 if fist else .26)):
+                        bend += turn
+                        x, z = x - math.sin(bend) * l * part, z - math.cos(bend) * l * part
+                        joints.append((x, y * (.92 if fist else 1 - .10 * len(joints) / 5), z, r * (1.0 if part > .4 else .90 if part > .3 else .60)))
+                    self.arm_tube(s, [(*P(*q[:3]), q[3] * k) for q in joints[::-1]], kind, tip, n=6, at=2)
+                thumb = ((-.004, -.012, .884, .0125), (-.009, -.032, .858, .0142), (-.013, -.046, .834, .0108), (-.022, -.050, .812, .0098), (-.027, -.051, .797, .0060)) if not fist else ((-.004, -.012, .884, .0125), (-.010, -.034, .856, .0142), (-.020, -.042, .828, .0108), (-.034, -.034, .808, .0098), (-.040, -.022, .800, .0060))
+                self.arm_tube(s, [(*P(*q[:3]), q[3] * k) for q in thumb[::-1]], kind, tip, n=6, at=2)
+            elif fist:
                 self.ball(P(-.018, -.004, .805), (.026 * k, .036 * k, .030 * k), kind, c, limb, 7, 4, f, at=1)
-            elif self.detail == 2:
-                for y, w, l in ((-.022, .011, .080), (.010, .021, .088)):
-                    a, b, d, e = P(0, y, .802), P(-.004, y - .002, .775), P(-.016, y - .004, .800 - l * .72), P(-.030, y - .006, .800 - l)
-                    self.arm_tube(s, [(*e, .007 * k, w * .7 * k), (*d, .009 * k, w * .95 * k), (*b, .010 * k, w * k), (*a, .010 * k, w * k)], kind, c, n=5 if w < .02 else 6)
-            self.arm_tube(s, [(*P(-.020, -.060, .800), .008 * k), (*P(-.012, -.052, .825), .010 * k), (*P(-.004, -.034, .860), .012 * k)], kind, c, n=5, at=2)
             if sigil:
                 u, v = self.color % 4 / 4, self.color // 4 / 4
                 z, r, o = .846, .0225 * k, .0175
@@ -393,11 +402,12 @@ class Figure:
                 x, y, z = self.skull(math.radians(92 * q), -.012)
                 self.ball((x + q * .004, y + .004, z), (.010 * s, .017 * s, .029 * s), SKIN, tuple(c * .92 for c in self.skin), HEAD, 6, 5, eye, at=2)
 
-    def shell(self, low, thick=.012, kind=HAIR, color=None, n=16, rows=6, opt=0, at=0, top=0.0, rough=0.0, edge=True, limb=HEAD, a0=0.0):
+    def shell(self, low, thick=.012, kind=HAIR, color=None, n=24, rows=7, opt=0, at=0, top=0.0, rough=0.0, edge=True, limb=HEAD, a0=0.0):
         """Something that covers the head like hair or a cap. low(direction in degrees, 0 to 180 from the front) is where it ends, thick may depend on it too."""
         c = color or self.hair
         rnd, out = random.Random(self.name + str(opt)), []
         eye = (self.color + .5) / 16
+        n = n if self.detail == 2 else 16
         ang = [i * 360 / n + a0 for i in range(n)]
         side = lambda a: min(a % 360, 360 - a % 360)
         wob = [rnd.uniform(-1, 1) for _ in ang]
@@ -416,7 +426,8 @@ class Figure:
             out.append(r)
         if edge and self.detail == 2:
             out.insert(0, [self.skull(math.radians(a), low(side(a)) + .008, -.003) for a in ang])
-        self.grid(out, kind, c if callable(c) else (lambda i, j: tuple(v * (.72 + .28 * (i / rows)) for v in c)) if kind == HAIR else c, limb, eye, opt, at=at, caps=(False, True), crease=75, all_rows=self.detail < 2)
+        self.grid(out, kind, c if callable(c) else (lambda i, j: tuple(v * (.72 + .28 * (i / rows)) for v in c)) if kind == HAIR else c, limb, eye, opt, at=at, caps=(False, True), crease=75, all_rows=self.detail < 2,
+                  uv=(lambda i, j: (.35 * math.radians(side(ang[j])), out[i][j][2])) if kind == HAIR else None)
 
     def strands(self, path, kind=HAIR, color=None, opt=0, n=6, at=1, knots=0, limb=HEAD):
         """A tail or a braid: points (x, y, z, half width, half depth) from the top down. knots makes it swell like a braid."""
@@ -430,10 +441,18 @@ class Figure:
                 g = 1.12 if i % 2 else .78
                 out.append((*p[:3], p[3] * g, p[4] * g))
             path = out
+        elif self.detail == 2:
+            # Loose hair falls in a smooth line, swells a little on its way, and ends in a point.
+            l, n = len(path) - 1, max(n, 10)
+            table = [(i, *p) for i, p in enumerate(path)]
+            path = [curve(table, i / 3) for i in range(l * 3 + 1)]
+            x, y, z, a, b = path[-1]
+            path += [(x, y - .004, z - .018, a * .55, b * .55), (x, y - .010, z - .034, .001, .001)]
         s = self.head_size
         up = EYES
         q = [(x * s, y * s, up + (up - 1.585) * (s - 1) + (z - up) * s, a, b) for x, y, z, a, b in path]
-        self.tube(q[::-1], kind, lambda i, j: tuple(v * (.70 + .30 * (j % 2)) for v in c), limb, n, eye, opt, at)
+        shade = [.74 + .26 * self.rnd.random() for _ in range(n)]
+        self.tube(q[::-1], kind, lambda i, j: tuple(v * shade[j % n] for v in c), limb, n, eye, opt, at, uv=lambda i, j: (max(.1, 3.2 * path[0][3]) * abs(2 * j / n - 1) + path[0][0], q[len(q) - 1 - i][2]))
 
     # ---------------------------------------------------------- out
 

@@ -50,7 +50,7 @@ public sealed partial class CityPlan
     public CityPlan(int region)
     {
         Region = region; Root = RootOf(region); Info = Lore.Regions[region]; Look = CityLook.Of(region); R = Look.Size; rng = new Random(Root * 7919 + 17); noise = new CityNoise(Root * 31 + 5);
-        Ahead = Compass(Look.ViewAz); Right = new(-Ahead.Y, Ahead.X); Kind = LayoutOf(this); Kind.Form(); Survey(); Kind.Lay(); Kind.Build(); Kind.Spread(); Stops = Kind.Stops();
+        Ahead = Compass(Look.ViewAz); Right = new(-Ahead.Y, Ahead.X); Kind = LayoutOf(this); Kind.Form(); Survey(); Kind.Lay(); Kind.Build(); Kind.Spread(); Sort(); Stops = Kind.Stops();
     }
     /// <summary>What makes this city unlike the others, see CityLayout.cs, and the places where its camera can be.</summary>
     public readonly Layout Kind; public readonly IReadOnlyList<Stop> Stops;

@@ -157,50 +157,50 @@ Size is width (x), height (y) and depth (z) in meters.
 ### people
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |
-| gold_officer | 0.74 x 2.11 x 0.68 | 3738 | 114 | figure |  |
-| gold_officer_f | 0.69 x 2.02 x 0.64 | 4101 | 114 | figure |  |
-| gold_knight | 1.01 x 2.15 x 0.66 | 4368 | 152 | figure |  |
-| gold_knight_f | 0.94 x 2.05 x 0.62 | 4747 | 152 | figure |  |
-| gold_knight_helm | 1.01 x 2.3 x 0.68 | 3486 | 164 | figure |  |
-| gold_lord | 0.74 x 2.11 x 0.52 | 3228 | 110 | figure |  |
-| gold_lady | 1.13 x 2.02 x 0.98 | 3645 | 102 | figure |  |
-| silver_m | 0.69 x 1.86 x 0.53 | 3562 | 128 | figure |  |
-| silver_f | 0.64 x 1.77 x 0.51 | 3660 | 128 | figure |  |
-| copper_m | 0.58 x 1.79 x 0.43 | 3424 | 110 | figure |  |
-| copper_f | 0.53 x 1.69 x 0.41 | 3534 | 110 | figure |  |
-| white_m | 0.81 x 1.85 x 0.7 | 3254 | 92 | figure |  |
-| white_f | 0.8 x 1.79 x 0.68 | 3242 | 92 | figure |  |
-| blue_m | 0.49 x 1.84 x 0.32 | 2648 | 100 | figure |  |
-| blue_f | 0.41 x 1.77 x 0.3 | 2650 | 100 | figure |  |
-| yellow_m | 0.58 x 1.8 x 0.47 | 3454 | 128 | figure |  |
-| yellow_f | 0.56 x 1.71 x 0.45 | 3540 | 126 | figure |  |
-| green_m | 0.52 x 1.78 x 0.33 | 3366 | 118 | figure |  |
-| green_f | 0.43 x 1.68 x 0.34 | 3416 | 118 | figure |  |
-| violet_m | 0.57 x 1.81 x 0.44 | 3406 | 109 | figure |  |
-| violet_f | 0.73 x 1.82 x 0.63 | 3799 | 109 | figure |  |
-| orange_m | 0.61 x 1.8 x 0.36 | 3433 | 114 | figure |  |
-| orange_f | 0.5 x 1.71 x 0.33 | 3472 | 114 | figure |  |
-| docker_m | 0.64 x 1.79 x 0.36 | 2526 | 98 | figure |  |
-| docker_f | 0.53 x 1.71 x 0.33 | 2546 | 98 | figure |  |
-| brown_m | 0.6 x 1.74 x 0.41 | 3320 | 126 | figure |  |
-| brown_f | 0.66 x 1.63 x 0.53 | 3400 | 100 | figure |  |
-| pink_m | 0.52 x 1.75 x 0.38 | 3300 | 112 | figure |  |
-| pink_f | 0.74 x 1.67 x 0.63 | 3828 | 92 | figure |  |
-| trooper | 0.71 x 1.86 x 0.5 | 2658 | 128 | figure | yes |
-| trooper_f | 0.67 x 1.76 x 0.47 | 2634 | 128 | figure | yes |
-| mine_guard | 0.7 x 1.82 x 0.49 | 3658 | 134 | figure | yes |
-| palace_guard | 0.85 x 2.18 x 0.72 | 3040 | 167 | figure |  |
-| giant_m | 1.09 x 2.51 x 0.69 | 4944 | 171 | figure |  |
-| giant_f | 0.92 x 2.33 x 0.65 | 5206 | 171 | figure |  |
-| giant_helm | 1.05 x 2.51 x 0.67 | 3004 | 197 | figure | yes |
-| giant_black | 1.05 x 2.51 x 0.67 | 4640 | 185 | figure | yes |
-| miner_m | 0.54 x 1.68 x 0.43 | 3663 | 142 | figure |  |
-| miner_f | 0.44 x 1.59 x 0.4 | 3691 | 142 | figure |  |
-| red_man | 0.53 x 1.68 x 0.31 | 3186 | 114 | figure |  |
-| red_woman | 0.82 x 1.58 x 0.7 | 4564 | 108 | figure |  |
-| red_wife | 0.59 x 1.56 x 0.48 | 3612 | 100 | figure |  |
-| child_m | 0.35 x 1.23 x 0.23 | 3008 | 116 | figure |  |
-| child_f | 0.42 x 1.16 x 0.36 | 3986 | 114 | figure |  |
+| gold_officer | 0.75 x 2.11 x 0.69 | 4646 | 114 | figure |  |
+| gold_officer_f | 0.73 x 2.02 x 0.64 | 5105 | 114 | figure |  |
+| gold_knight | 1.01 x 2.15 x 0.66 | 5278 | 152 | figure |  |
+| gold_knight_f | 0.94 x 2.05 x 0.62 | 5735 | 152 | figure |  |
+| gold_knight_helm | 1.01 x 2.3 x 0.68 | 3856 | 164 | figure |  |
+| gold_lord | 0.74 x 2.11 x 0.52 | 4174 | 110 | figure |  |
+| gold_lady | 1.14 x 2.02 x 0.98 | 4711 | 102 | figure |  |
+| silver_m | 0.69 x 1.86 x 0.53 | 4376 | 128 | figure |  |
+| silver_f | 0.63 x 1.77 x 0.51 | 4684 | 128 | figure |  |
+| copper_m | 0.58 x 1.79 x 0.43 | 4238 | 110 | figure |  |
+| copper_f | 0.53 x 1.69 x 0.41 | 4592 | 110 | figure |  |
+| white_m | 0.81 x 1.85 x 0.7 | 3920 | 92 | figure |  |
+| white_f | 0.8 x 1.79 x 0.68 | 3908 | 92 | figure |  |
+| blue_m | 0.49 x 1.84 x 0.32 | 3050 | 100 | figure |  |
+| blue_f | 0.41 x 1.77 x 0.3 | 3052 | 100 | figure |  |
+| yellow_m | 0.58 x 1.8 x 0.47 | 4262 | 128 | figure |  |
+| yellow_f | 0.56 x 1.71 x 0.45 | 4594 | 126 | figure |  |
+| green_m | 0.52 x 1.78 x 0.33 | 4212 | 118 | figure |  |
+| green_f | 0.43 x 1.68 x 0.34 | 4514 | 118 | figure |  |
+| violet_m | 0.58 x 1.81 x 0.43 | 4458 | 109 | figure |  |
+| violet_f | 0.74 x 1.82 x 0.63 | 4869 | 109 | figure |  |
+| orange_m | 0.61 x 1.8 x 0.36 | 4097 | 114 | figure |  |
+| orange_f | 0.5 x 1.71 x 0.33 | 4134 | 114 | figure |  |
+| docker_m | 0.64 x 1.79 x 0.36 | 2932 | 98 | figure |  |
+| docker_f | 0.53 x 1.71 x 0.33 | 2950 | 98 | figure |  |
+| brown_m | 0.6 x 1.74 x 0.41 | 4004 | 126 | figure |  |
+| brown_f | 0.64 x 1.63 x 0.51 | 4208 | 100 | figure |  |
+| pink_m | 0.52 x 1.75 x 0.38 | 4354 | 112 | figure |  |
+| pink_f | 0.73 x 1.67 x 0.63 | 4900 | 92 | figure |  |
+| trooper | 0.71 x 1.86 x 0.5 | 3010 | 128 | figure | yes |
+| trooper_f | 0.67 x 1.76 x 0.47 | 2866 | 128 | figure | yes |
+| mine_guard | 0.7 x 1.82 x 0.49 | 4320 | 134 | figure | yes |
+| palace_guard | 0.85 x 2.18 x 0.72 | 3448 | 167 | figure |  |
+| giant_m | 1.09 x 2.51 x 0.73 | 5958 | 171 | figure |  |
+| giant_f | 0.93 x 2.33 x 0.67 | 6220 | 171 | figure |  |
+| giant_helm | 1.05 x 2.51 x 0.68 | 3408 | 197 | figure | yes |
+| giant_black | 1.05 x 2.51 x 0.67 | 5626 | 185 | figure | yes |
+| miner_m | 0.54 x 1.68 x 0.43 | 4319 | 142 | figure |  |
+| miner_f | 0.44 x 1.59 x 0.4 | 4359 | 142 | figure |  |
+| red_man | 0.53 x 1.68 x 0.31 | 3862 | 114 | figure |  |
+| red_woman | 0.82 x 1.58 x 0.69 | 5624 | 108 | figure |  |
+| red_wife | 0.61 x 1.56 x 0.5 | 4418 | 100 | figure |  |
+| child_m | 0.35 x 1.23 x 0.23 | 3666 | 116 | figure |  |
+| child_f | 0.42 x 1.16 x 0.36 | 4798 | 114 | figure |  |
 | load_crate | 0.44 x 0.31 x 0.33 | 44 | 28 | figure |  |
 | bench_seat | 0.62 x 0.48 x 0.42 | 32 | 12 | figure |  |
 | console | 0.66 x 1.16 x 0.37 | 96 | 40 | figure |  |
@@ -375,3 +375,37 @@ Size is width (x), height (y) and depth (z) in meters.
 | wheel_digger | 33 x 63.5 x 195.3 | 2836 | 856 | wall | yes |
 | gallery_mouth | 30 x 23.1 x 26.7 | 210 | 176 | wall, glow |  |
 | cliff_lift | 9.6 x 60.4 x 9.3 | 456 | 204 | wall |  |
+
+### famous4
+| Name | Size | Triangles | Far | Surfaces | Owner's color |
+| --- | --- | --- | --- | --- | --- |
+| thorn_a | 90.5 x 260.1 x 91.9 | 2463 | 447 | wall, glow |  |
+| thorn_b | 73 x 202.1 x 74.1 | 2130 | 394 | wall, glow |  |
+| thorn_c | 87 x 140.1 x 88.3 | 3129 | 553 | wall, glow |  |
+| vault_bank | 112 x 64 x 96 | 2858 | 627 | wall, glow | yes |
+| bank_tower | 62 x 146.2 x 62 | 870 | 594 | wall, glow | yes |
+| peak_fort | 346.8 x 304.1 x 229.4 | 4221 | 1225 | wall | yes |
+| gondola | 3.2 x 6.8 x 5.6 | 104 | 100 | wall |  |
+| snow_plow | 5.8 x 4.6 x 11.6 | 240 | 150 | wall |  |
+| spire_twist_a | 114.3 x 460.4 x 123.9 | 3387 | 791 | wall, glow |  |
+| spire_twist_b | 91.2 x 330.4 x 97.9 | 2693 | 671 | wall, glow |  |
+| spire_twist_c | 57.9 x 206.4 x 71.9 | 2314 | 584 | wall, glow |  |
+| spire_twist_d | 68.9 x 280.4 x 67.2 | 1219 | 341 | wall |  |
+| brazier | 18 x 7.6 x 17.5 | 259 | 110 | wall, glow |  |
+| ice_hall | 24.7 x 23.6 x 70.6 | 973 | 419 | wall, glow | yes |
+| chief_hall | 76 x 75.7 x 168.5 | 1956 | 992 | wall, glow | yes |
+| longship | 20 x 25.2 x 52.7 | 1040 | 302 | wall | yes |
+| howl_stone | 16 x 19.5 x 20.3 | 184 | 184 | wall, glow |  |
+| griffin | 20.3 x 5.3 x 13.5 | 548 | 340 | wall |  |
+| griffin_nest | 8.8 x 5.3 x 13.5 | 524 | 340 | wall |  |
+| gods_mount | 460 x 330.6 x 460 | 918 | 866 | wall |  |
+| relay_mast | 90 x 493 x 108.3 | 4238 | 1816 | wall | yes |
+| berth | 96 x 67.6 x 196.9 | 1840 | 522 | wall | yes |
+| long_gun | 48 x 56 x 85.2 | 304 | 232 | wall | yes |
+| deep_tank | 51.3 x 84.3 x 49.7 | 2012 | 660 | wall | yes |
+
+### streets
+| Name | Size | Triangles | Far | Surfaces | Owner's color |
+| --- | --- | --- | --- | --- | --- |
+| gate_avenue | 43 x 19.2 x 13 | 2408 | 724 | wall, flag, glow | yes |
+| gate_street | 22.6 x 10.5 x 2.8 | 978 | 334 | wall |  |

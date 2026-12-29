@@ -3,6 +3,7 @@ shader_type spatial;
 #include "res://assets/shaders/town.gdshaderinc"
 
 uniform sampler2D plan : repeat_disable, filter_linear;      // see CityPlan.Paint
+uniform sampler2D kerbs : repeat_disable, filter_linear;     // see CityPlan.Kerbs
 uniform sampler2D scars : repeat_disable, filter_linear, hint_default_black;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float span = 1000.0;                                 // half of the width of the plan, in meters
@@ -17,6 +18,7 @@ uniform float water = -100000.0;
 uniform float snow = 0.0;                                    // 1 for ice worlds, 2 for the moon with two faces
 uniform vec2 faces = vec2(1.0, 0.0);                          // on that moon, the direction of the black side
 uniform float snow_line = 1000000.0;                          // meters above which snow lies
+uniform float sheer = 0.45;                                   // how much less snow holds on steep rock
 uniform float dwellings = 0.0;                               // lit openings in steep rock
 uniform float deck = 0.0;                                    // 1 for a floor that somebody built
 uniform float strata = 0.0;
@@ -24,6 +26,8 @@ uniform vec4 melt = vec4(0.0);                                // a point where t
 uniform float veins = 0.0;                                   // helium-3 in the rock, which glitters like silver
 uniform float moss = 0.0;                                     // how much of the steep rock is overgrown
 uniform float farms = 0.0;                                    // fields on the open land, from this distance to the middle of the city; 0 for none
+uniform float exact = 0.0;                                    // 1 where kerbs is filled
+uniform float sorted = 0.0;                                   // 1 where each Color has its own ribbon on the pavement, see CityPlan.Kerb
 uniform float ceiling = 0.0;                                 // 1 for the rock above a cavern
 varying vec3 v_at;
 varying vec3 v_n;
@@ -56,7 +60,7 @@ void fragment() {
 	land_c = mix(land_c, stone, steep);
 	if (snow > 1.5) land_c = mix(land_c, rock * (0.7 + 0.5 * fine.r), smoothstep(-0.006, 0.006, dot(p, faces) / span + (mid.g - 0.5) * 0.05 + (big.g - 0.5) * 0.10));
 	else if (snow > 0.5) land_c = mix(land_c, mix(rock, vec3(0.42, 0.72, 0.92), 0.55), smoothstep(0.72, 0.95, mid.b) * 0.35 + steep * 0.35);
-	land_c = mix(land_c, vec3(0.46, 0.50, 0.56), smoothstep(0.0, 260.0, v_at.y - snow_line + (big.g - 0.5) * 420.0 + (mid.g - 0.5) * 160.0) * (1.0 - steep * 0.45));
+	land_c = mix(land_c, vec3(0.46, 0.50, 0.56), smoothstep(0.0, 260.0, v_at.y - snow_line + (big.g - 0.5) * 420.0 + (mid.g - 0.5) * 160.0) * (1.0 - steep * sheer));
 	land_c *= 0.86 + 0.28 * fine.a;
 	float rough = mix(0.95, 0.42, step(0.5, snow) * step(snow, 1.5) * (0.4 + 0.6 * mid.a)), wetness = smoothstep(3.0, 0.2, v_at.y - water);
 	land_c = mix(land_c, mix(land_c, soil * 1.15, 0.6) * 0.62, wetness * (1.0 - steep)); rough = mix(rough, 0.35, wetness);
@@ -73,7 +77,7 @@ void fragment() {
 
 	// The city.
 	vec2 uv = p / (2.0 * span) + 0.5; float road_at = -16.0, seen = step(abs(uv.x - 0.5), 0.499) * step(abs(uv.y - 0.5), 0.499) * (1.0 - ceiling); vec4 t = texture(plan, uv);
-	float d = (t.r * 255.0 - 128.0) / 8.0, w = (t.b * 255.0 - 128.0) / 8.0, blur = max(px, 0.12);
+	float d = (t.r * 255.0 - 128.0) / 8.0, w = (t.b * 255.0 - 128.0) / 8.0, blur = max(px, 0.12); if (exact > 0.5) { d = texture(kerbs, uv).r; blur = max(px, 0.03); }
 	float inside = smoothstep(-blur, blur, d), town = seen * max(smoothstep(-15.4, -12.0, d), deck), way = seen * smoothstep(-blur, blur, w) * (1.0 - inside), kerb = seen * smoothstep(-2.6 - blur, -2.6 + blur, d) * (1.0 - inside);
 	float near = smoothstep(260.0, 60.0, away), close = smoothstep(60.0, 12.0, away);
 	// Pavement slabs, only as fine as the eye can follow.
@@ -85,7 +89,13 @@ void fragment() {
 	yard = mix(yard, mix(paving * 0.78, mix(paving * 0.32, owner * 0.7, 0.25), (1.0 - smoothstep(0.018, 0.018 + px / 8.0, star)) * mix(1.0, 0.15, smoothstep(0.6, 4.0, px))) * (0.92 + 0.12 * fine.r), mosaic);
 	float garden = smoothstep(0.35, 0.65, t.g + (mid.r - 0.5) * 0.7) * inside * smoothstep(1.2, 2.2, d); vec3 lawn = green * mix(0.52, 0.90, fine.r) * (0.9 + 0.25 * mid.a);
 	yard = mix(yard, lawn, garden * (1.0 - mosaic));
-	vec3 built = mix(road, walk, kerb); built = mix(built, yard, inside);
+	vec3 ribbon = vec3(0.0); vec3 built = mix(road, walk, kerb); built = mix(built, yard, inside);
+	if (sorted > 0.5 && kerb > 0.0) {
+		// Five ribbons, the highest beside the houses and the red one, the narrowest, along the gutter.
+		float o = -d; int r = o < 0.85 ? 0 : o < 1.28 ? 1 : o < 1.72 ? 2 : o < 2.15 ? 3 : 4; vec3 mark = r == 0 ? mix(vec3(0.62, 0.70, 0.80), vec3(0.95, 0.62, 0.16), step(0.7, t.a)) : r == 1 ? vec3(0.05, 0.36, 0.62) : r == 2 ? vec3(0.40, 0.44, 0.48) : r == 3 ? vec3(0.90, 0.36, 0.06) : vec3(0.78, 0.05, 0.03);
+		float rim = r == 0 ? 0.85 : r == 1 ? 1.28 : r == 2 ? 1.72 : r == 3 ? 2.15 : 2.56, seam_ = line(o, rim, 0.02, px) * min(1.0, 0.12 / px + 0.1) * smoothstep(420.0, 90.0, away), dirt = (1.0 - t.a) * smoothstep(0.35, 0.8, mid.g * 0.6 + fine.r * 0.4);
+		built = mix(built, mix(walk, mark * luma(walk) * 1.6, 0.30 * (1.0 - 0.6 * dirt)), kerb * smoothstep(700.0, 200.0, away)); built = mix(built, mark * 0.6, seam_ * (0.95 - 0.4 * dirt)); ribbon = mark * seam_ * kerb * town;
+	}
 	float edge = line(d, -2.6, 0.10, px) * near; built = mix(built, paving * 0.5, edge * 0.7);
 	built = mix(built, soil * 0.7, 0.18 * smoothstep(0.55, 0.9, mid.g) * (1.0 - deck));
 	float cover = max(town, way); col = mix(col, mix(road, built, step(0.001, town)), cover); rough = mix(rough, mix(0.88, 0.55, mosaic) - 0.14 * mid.g, cover); light *= 1.0 - cover; metal = deck * 0.35 * cover * (1.0 - garden);
@@ -95,6 +105,7 @@ void fragment() {
 	float dark = max(night, gloom), lit = cover * (smoothstep(-9.0, -1.0, d) * (1.0 - inside) * (0.14 + 0.95 * smoothstep(0.42, 0.72, texture(noise, p * 0.017).g)) + inside * 0.35 * smoothstep(7.0, 0.0, d) + mosaic * 0.5 + way * 0.15 + 0.16 * (1.0 - inside));
 	light += col * lamp_tint * lit * dark * 0.95 + lamp_tint * line(d, -2.9, 0.09, px) * (1.0 - smoothstep(400.0, 1500.0, away)) * dark * smoothstep(0.55, 0.9, t.a + 0.3) * 0.9 * town;
 
+	light += ribbon * dark * 0.7;
 	float scar = texture(scars, uv).r * seen; col *= 1.0 - 0.86 * scar; rough = mix(rough, 1.0, scar); light = light * (1.0 - scar) + vec3(1.0, 0.25, 0.04) * smoothstep(0.8, 1.0, scar) * smoothstep(0.6, 0.95, fine.g) * 1.4;
 
 	// Snow first covers the open ground and then the pavements. Rain darkens everything and stands in puddles, which mirror the sky.
