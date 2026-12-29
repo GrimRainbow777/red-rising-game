@@ -19,6 +19,7 @@ public partial class FilmSheet : Control
         {
             "call" => new WarReel(cast with { Part = War.Act.Call }, "The call", "House Augustus calls an Iron Rain on Agea."), "rain" => new WarReel(cast with { Part = War.Act.Rain }), "space" => new WarReel(cast),
             "rite" => new Rite(region, a.ToString(), detail == "" ? "Valeria" : detail, a, Of(a), Ui.Charge(House(a)), Ui.Mark(House(a))),
+            "tubes" => new Tubes(region, Of(a), Props.Plate(a)),
             _ => throw new ArgumentException(name),
         };
     }
