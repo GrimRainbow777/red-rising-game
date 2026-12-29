@@ -5,7 +5,7 @@ using Color = Godot.Color;
 namespace RedRising;
 
 /// <summary>Fills a city with people, traffic, ships, smoke and lamps. Runs on the thread that makes the plan.</summary>
-public sealed class CityPeople(CityPlan plan, CityLife life)
+public sealed partial class CityPeople(CityPlan plan, CityLife life)
 {
     readonly Random rng = new(plan.Region * 97 + 5); readonly CityLook look = plan.Look;
     float Rand(float a = 0, float b = 1) => a + (float)rng.NextDouble() * (b - a);
@@ -30,16 +30,18 @@ public sealed class CityPeople(CityPlan plan, CityLife life)
         int n = Math.Max(2, (int)(length / 100 * perHundred * 3f)); foreach (var g in Enumerable.Range(0, n).Select(_ => Dress(Pick(who))).GroupBy(x => x.Figure)) life.Move(g.Key, path, [.. g.Select(x => new Mover(Rand(), Rand(1.0f, 1.65f) * (Rand() < .5f ? 1 : -1), x.Paint, Rand(-side, side), lift))], CityLife.Part.People, 620);
     }
 
-    public void Fill()
+    public void Fill() { plan.Kind.People(this, life); life.Seal(); }
+    /// <summary>The life of a common town.</summary>
+    public void Town()
     {
         foreach (var b in plan.Blocks) Around(b); foreach (var s in plan.Streets) if (s.Width >= 19) Avenue(s); foreach (var b in plan.Bridges) Over(b);
-        Rails(); Air(); Ships(); Fires(); Lamps(); life.Seal();
+        Rails(); Air(); Ships(); Fires(); Lamps();
     }
 
     // ------------------------------------------------------------ on foot
 
     /// <summary>People walk around every block on its pavement, in both directions. In squares and markets others stand together.</summary>
-    void Around(Block b)
+    public void Around(Block b)
     {
         var c = b.Corners; Vector3[] Ring(float off) => [.. Enumerable.Range(0, 4).Select(i => { Vector2 Out(Vector2 a, Vector2 e) { var d = (e - a).Normalized(); return new(d.Y, -d.X); } var m = c[i] + (Out(c[(i + 3) % 4], c[i]) + Out(c[i], c[(i + 1) % 4])) * off; return On(m); })];
         var ring = Ring(1.35f); float len = 0; for (int i = 0; i < 4; i++) len += ring[i].DistanceTo(ring[(i + 1) % 4]); if (ring.Max(p => p.Y) - ring.Min(p => p.Y) > 14) return;
@@ -72,29 +74,29 @@ public sealed class CityPeople(CityPlan plan, CityLife life)
         float len = 0; for (int i = 0; i + 1 < line.Length; i++) len += line[i].DistanceTo(line[i + 1]); var a = new List<Vector3>(); float top = level ? line.Max(p => plan.Y(p)) : 0; foreach (int way in new[] { 1, -1 }) for (int i = 0; i < 32; i++) { float t = (i + .5f) / 32 * len; var (p, d) = CityPlan.Along(line, way > 0 ? t : len - t); a.Add(On(p + Side(d) * off, up) with { Y = (level ? top : plan.Y(p)) + up }); } return [.. a];
     }
     static float Length(Vector3[] a) { float l = 0; for (int i = 0; i < a.Length; i++) l += a[i].DistanceTo(a[(i + 1) % a.Length]); return l; }
-    void Avenue(Street s)
+    public void Avenue(Street s)
     {
         float len = 0; for (int i = 0; i + 1 < s.Line.Length; i++) len += s.Line[i].DistanceTo(s.Line[i + 1]); if (len < 60) return; bool wide = s.Width > 30;
-        var way = Loop(s.Line, s.Width * (wide ? .25f : .2f), .35f); int path = life.Path(way); float all = Length(way); int cars = Math.Max(2, (int)(all / (wide ? 15 : 22) * (look.Under ? .4f : 1)));
+        var way = Loop(s.Line, s.Width * (wide ? .25f : .2f), .35f); if (!plan.Kind.Cars) return; int path = life.Path(way); float all = Length(way); int cars = Math.Max(2, (int)(all / (wide ? 15 : 22) * (look.Under ? .4f : 1)));
         // Cars on one lane keep their speed, so that nobody drives through anybody.
         foreach (float lane in wide ? new[] { -2.7f, 2.3f } : new[] { 0f }) { float speed = lane < 0 ? Rand(9, 11) : Rand(13, 17); int n = cars / (wide ? 2 : 1); foreach (var g in Enumerable.Range(0, n).GroupBy(_ => Rand() < .14f ? "hauler" : "hover_car")) life.Move(g.Key, path, [.. g.Select(i => new Mover((i + Rand(.1f, .55f)) / n, speed, Pick(Paints), lane))], CityLife.Part.Traffic, 2100); }
         if (look.Under || len < 160 || s.Line.Length > 12) return;
         // Above the avenues the air is free: two more levels of traffic.
         foreach (var (up, speed, gap) in new[] { (38f, 26f, 60f), (74f, 38f, 90f) }) { if (up > 60 && !wide) continue; path = life.Path(Loop(s.Line, 7, up, true)); int n = (int)(all / gap); life.Move("hover_car", path, [.. Enumerable.Range(0, n).Select(i => new Mover((i + Rand(.1f, .7f)) / n, speed, Pick(Paints), Rand(-2, 2), Rand(-3, 3), 1.15f))], CityLife.Part.Traffic, 2600); }
     }
-    void Over((Vector2 From, Vector2 To, float Width, float YFrom, float YTo) b)
+    public void Over((Vector2 From, Vector2 To, float Width, float YFrom, float YTo) b)
     {
         // The same arch as the bridge itself, see CityScene.Span.
         var d = (b.To - b.From).Normalized(); var u = b.From - d * 3; float len = b.From.DistanceTo(b.To) + 6, rise = Math.Min(len * .035f, 9) * (Math.Abs(b.YFrom - b.YTo) > 12 ? .2f : 1); Vector3[] Way(float off) => [.. Enumerable.Range(0, 64).Select(i => { float t = (i < 32 ? i + .5f : 63.5f - i) / 32; var p = u + d * len * t + Side(d) * off * (i < 32 ? 1 : -1); return new Vector3(p.X, Mathf.Lerp(b.YFrom, b.YTo, t) + rise * 4 * t * (1 - t) + .1f, p.Y); })];
-        Walk(life.Path(Way(b.Width / 2 - 1.6f)), len * 2, Middle, 12, .5f); var w = Way(b.Width * .2f); int path = life.Path(w), n = Math.Max(1, (int)(len / 26)); life.Move("hover_car", path, [.. Enumerable.Range(0, n).Select(i => new Mover((i + Rand(0, .5f)) / n, 10, Pick(Paints), 0, .35f))], CityLife.Part.Traffic, 2100);
+        Walk(life.Path(Way(b.Width / 2 - 1.6f)), len * 2, Middle, 12, .5f); if (!plan.Kind.Cars) return; var w = Way(b.Width * .2f); int path = life.Path(w), n = Math.Max(1, (int)(len / 26)); life.Move("hover_car", path, [.. Enumerable.Range(0, n).Select(i => new Mover((i + Rand(0, .5f)) / n, 10, Pick(Paints), 0, .35f))], CityLife.Part.Traffic, 2100);
     }
 
     // ------------------------------------------------------------ rails, air and water
 
     /// <summary>One ring or cross street carries an elevated track with trams.</summary>
-    void Rails()
+    public void Rails()
     {
-        if (look.Site is Site.Deck or Site.Platforms || look.Under) return; float Long(Street s) { float l = 0; for (int i = 0; i + 1 < s.Line.Length; i++) l += s.Line[i].DistanceTo(s.Line[i + 1]); return l; }
+        if (!plan.Kind.Trams) return; float Long(Street s) { float l = 0; for (int i = 0; i + 1 < s.Line.Length; i++) l += s.Line[i].DistanceTo(s.Line[i + 1]); return l; }
         var line = plan.Streets.Where(s => s.Width is >= 20 and < 30 && s.Line.Length > 20 && s.Line.All(p => plan.Bare(p) > plan.Water + 1 || plan.Y(p) > plan.Bare(p) + 3)).OrderByDescending(Long).FirstOrDefault(); if (line == null) return; float len = Long(line), step = 24, up = 10.3f; int n = (int)(len / step);
         // Between two houses of different height the track rises slowly.
         var y = Enumerable.Range(0, n + 1).Select(i => plan.Y(CityPlan.Along(line.Line, i * step).At)).ToArray(); if (y.Max() - y.Min() > 60) return; for (int k = 0; k < 4; k++) for (int i = 1; i < n; i++) y[i] = Math.Max(y[i], (y[i - 1] + y[i + 1]) / 2);
@@ -103,9 +105,9 @@ public sealed class CityPeople(CityPlan plan, CityLife life)
         if (round) for (int i = 0; i < 64; i++) way.Add(Rail(i / 64f * len)); else foreach (int back in new[] { 0, 1 }) for (int i = 0; i < 32; i++) { float t = (i + .5f) / 32; way.Add(Rail((back == 0 ? t : 1 - t) * n * step)); }
         int path = life.Path(way), trams = Math.Clamp((int)(Length([.. way]) / 420), 2, 8); for (int i = 0; i < trams; i++) for (int k = 0; k < 3; k++) life.Move("tram", path, [new Mover((i + .5f) / trams + k * 22.6f / Length([.. way]), 15, Colors.White, 0, 0, 1, true)], CityLife.Part.Traffic, 2600);
     }
-    void Air()
+    public void Air()
     {
-        float top = plan.Roofs.Count > 0 ? plan.Roofs.Max(r => r.Top) : 60, r = plan.R; if (look.Under) return;
+        float top = plan.Roofs.Count > 0 ? plan.Roofs.Max(r => r.Top) : 60, r = plan.R; if (!plan.Kind.Air) return;
         // Shuttles come out of the sky, stand on a pad for a while and leave again.
         foreach (var (pad, i) in plan.Pads.Take(6).Select((p, i) => (p, i)))
         {
@@ -121,7 +123,7 @@ public sealed class CityPeople(CityPlan plan, CityLife life)
             float turn = Rand(0, 6); var way = Enumerable.Range(0, 64).Select(i => { float a = turn + i * MathF.Tau / 64; var p = plan.Centre + Vector2.FromAngle(a) * r * at * (1 + .16f * MathF.Sin(a * 3 + turn)); return new Vector3(p.X, Math.Max(top, plan.Water) + up + 22 * MathF.Sin(a * 2), p.Y); }).ToArray(); life.Move(piece, life.Path(way), [.. Enumerable.Range(0, n).Select(i => new Mover((i + Rand(0, .5f)) / n, speed, Pick(Paints), 0, 0, 1.3f, piece != "shuttle" || i % 2 == 0))], piece == "shuttle" ? CityLife.Part.Traffic : CityLife.Part.Always, 5000);
         }
     }
-    void Ships()
+    public void Ships()
     {
         if (look.Fluid != Fluid.Sea) return; float r = plan.R; int found = 0; for (int tries = 0; tries < 220 && found < (look.Site == Site.Islands ? 9 : 6); tries++)
         {
@@ -133,7 +135,7 @@ public sealed class CityPeople(CityPlan plan, CityLife life)
 
     // ------------------------------------------------------------ smoke and lamps
 
-    void Fires()
+    public void Fires()
     {
         var gray = new Color(.55f, .52f, .50f, .42f); var steam = new Color(.95f, .96f, 1, .30f); int n = 0;
         foreach (var name in new[] { "refinery", "workshop_c", "stacks", "volcano_hold" }) if (plan.Things.TryGetValue(name, out var l)) foreach (var t in l) if (n < 34 && Rand() < .6f) { n++; var top = t.At + new Vector3(0, CityParts.Size(name).Y * t.Scale.Y * .96f, 0); life.Smoke(top, Rand(3, 5), Rand(45, 90), Rand(14, 22), Rand() < .4f ? steam : gray, 16, 0, .5f, rng); }
@@ -144,7 +146,7 @@ public sealed class CityPeople(CityPlan plan, CityLife life)
         }
         foreach (var (at, size, _) in plan.Shafts) life.Smoke(new(at.X, 26, at.Y), size * .5f, 90, 26, new Color(.8f, .6f, .45f, .10f), 8, 0, 1, rng);
     }
-    void Lamps()
+    public void Lamps()
     {
         var warm = look.Lamp; foreach (var t in plan.Things.GetValueOrDefault("lamp") ?? []) { var (s, c) = MathF.SinCos(t.Yaw); life.Shine(t.At + new Vector3(s * 1.7f, 6.5f, c * 1.7f) * t.Scale.Y, 2.6f, warm with { A = 0 }); }
         foreach (var r in plan.Roofs) if (r.Top - plan.Y(r.At) > 120) life.Shine(new(r.At.X, r.Top + 1, r.At.Y), 3.4f, new(1, .16f, .10f, .15f));

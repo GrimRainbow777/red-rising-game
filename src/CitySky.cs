@@ -35,6 +35,9 @@ public partial class CitySky : Node3D
         foreach (var (k, v) in new (StringName, Variant)[] { ("airless", airless ? 1f : 0f), ("low_glow", l.Dusk), ("sight", l.Sight), ("mist", l.Mist), ("mist_top", l.MistTop) }) { CityParts.Tell(k, v); air.SetShaderParameter(k, v); }
         CityParts.Tell("shine", !airless ? Colors.Black : l.Bodies.Length > 0 && l.Bodies[0].Art is "mars" or "jupiter" ? new Color(.40f, .34f, .29f) : new Color(.34f, .36f, .39f)); CityParts.Tell(LampTint, l.Lamp); CityParts.Tell(Gloom, l.Under ? 1f : 0f); CityParts.Tell(Land, l.Soil); air.SetShaderParameter(LampTint, l.Lamp); air.SetShaderParameter(Land, l.Soil);
     }
+    public CityLook Of => look;
+    /// <summary>How far away things still throw shadows.</summary>
+    public void Reach(float meters) { if (Math.Abs(sun.DirectionalShadowMaxDistance - meters) > meters * .06f) sun.DirectionalShadowMaxDistance = meters; }
     public static Vector3 Toward(float az, float el) { var c = CityPlan.Compass(az) * MathF.Cos(MapGeo.Rad(el)); return new(c.X, MathF.Sin(MapGeo.Rad(el)), c.Y); }
 
     public void Show(float clock)

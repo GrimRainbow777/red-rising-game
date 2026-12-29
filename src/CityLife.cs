@@ -21,7 +21,7 @@ public partial class CityLife : Node3D
     sealed class Herd { public readonly List<Group> Fixed = [], Extra = []; public MultiMeshInstance3D? Near, Far; public float Close; public int Room; public float[] Buffer = []; public Piece Piece = null!; }
     const int Stride = 20; readonly Dictionary<string, Herd> herds = []; readonly List<(Vector3[] At, float Length)> rows = []; int fixedRows; readonly List<float> puffs = [], shines = [], drops = [];
     /// <summary>How full the streets are, from 0 to 1.</summary>
-    public float Crowds = 1, Traffic = 1; public bool Low; public int Shown, Triangles; ImageTexture? table; MultiMeshInstance3D? smoke, shine, drift; bool stale = true; static readonly Aabb Huge = new(new(-20000, -5000, -20000), new(40000, 10000, 40000));
+    public float Crowds = 1, Traffic = 1; public bool Low; public int Shown, Triangles; ImageTexture? table; MultiMeshInstance3D? smoke, shine, drift; bool stale = true; static readonly Aabb Huge = new(new(-60000, -20000, -60000), new(120000, 40000, 120000));
 
     // ------------------------------------------------------------ paths
 

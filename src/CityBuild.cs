@@ -21,7 +21,7 @@ public sealed partial class CityPlan
         var l = z switch { Zone.High or Zone.Palace or Zone.Plaza => Look.HighWalls, Zone.Middle or Zone.Market or Zone.Barracks or Zone.Port => Look.MiddleWalls, _ => Look.LowWalls };
         var c = Pick(l); float k = Rand(.86f, 1.12f); if (z is not (Zone.High or Zone.Palace or Zone.Plaza) && Chance(z == Zone.Middle ? .25f : .45f)) c = c.Lerp(Pick(paints), Rand(.18f, .5f)); return new(Math.Min(1, c.R * k), Math.Min(1, c.G * k), Math.Min(1, c.B * k));
     }
-    string Role(Zone z, float edge) => z switch
+    string Role(Zone z, float edge) => Kind.Role(z, edge) ?? z switch
     {
         // Some worlds have buildings of their own, and nobody builds towers under the rock.
         _ when Look.Under => z == Zone.Works || Chance(.12f) ? "works" : "low_house",
@@ -35,6 +35,7 @@ public sealed partial class CityPlan
         foreach (var b in Blocks)
         {
             (b.Green, b.Paved) = b.Zone switch { Zone.Park => (1f, .6f), Zone.Fields => (.8f, .12f), Zone.Plaza => (0f, 1f), Zone.Palace => (.55f, 1f), Zone.High => (.45f * Math.Min(1, Look.Lush * 1.4f), .85f), Zone.Middle => (.2f * Look.Lush, .6f), Zone.Market => (0f, .8f), Zone.Barracks => (0f, .5f), Zone.Port => (0f, .45f), Zone.Mine or Zone.Works => (0f, .2f), _ => (0f, .38f) };
+            if (Kind.Fill(b)) continue;
             switch (b.Zone)
             {
                 case Zone.Plaza: Square(b); break; case Zone.Park: Park(b); break; case Zone.Fields: Fields(b); break; case Zone.Palace: Palace(b); break;
