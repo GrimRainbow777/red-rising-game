@@ -484,10 +484,18 @@ public partial class MapStage
         {
             string n = v.Troops is { } t ? Number(t) : "?"; float w = Width(Ui.CondBold, n, 20), on = sel || targets[m.Region] > 0 ? 4.5f : 0; l.Plate(new Rect2(P(-2, -12.5f), new Vector2(35 + on + w, 25) * s), c.Lerp(Night, .35f), a); l.Write(Ui.CondBold, P(22.5f + on, 7), n, 20, (v.Troops == null ? Ui.Dim : Colors.White).Alpha(a), s);
         }
-        if (sel) { l.Stamp("disc", m.At, 23 * s, Night.Alpha(.7f * a)); l.Stamp("disc", m.At, 21.5f * s, Chosen.Alpha(a)); }
+        // Great Houses carry a shield, everybody else a disc.
+        bool shield = owner >= 0; string form = shield ? "shield" : "disc"; float wide = shield ? 3.5f : 0;
+        if (sel) { l.Stamp(form, m.At, (23 + wide) * s, Night.Alpha(.7f * a)); l.Stamp(form, m.At, (21.5f + wide) * s, Chosen.Alpha(a)); }
         else if (targets[m.Region] > 0) { l.Stamp("disc", m.At, 23 * s, Night.Alpha(.6f * a)); l.Stamp("dashes", m.At, 23 * s, (targets[m.Region] > 1.5f ? Strike : Calm).Alpha(.95f * a)); }
-        l.Stamp("disc", m.At, 18 * s, c.Alpha(a)); l.Stamp("disc", m.At, 15.4f * s, new Color("0a0f1b").Lerp(c, hot ? .30f : .13f).Alpha(a));
-        l.Stamp(owner switch { Region.Minor => "minor", Region.Rebels => "rising", _ => MapSheet.Sigil(HouseOf(owner)) }, m.At, 11.5f * s, c.Lerp(Colors.White, owner == Region.Minor ? .2f : .38f).Alpha(a));
+        if (shield)
+        {
+            var h = HouseOf(owner); l.Stamp("shield", m.At, 21.5f * s, Night.Alpha(a)); l.Stamp("shield", m.At, 20 * s, c.Lerp(Colors.White, hot ? .7f : .4f).Alpha(a)); l.Stamp("shield", m.At, 18 * s, c.Alpha(a)); l.Stamp(MapSheet.Crest(h), P(0, -1.2f), 13.2f * s, Ui.Charge(h).Alpha(a));
+        }
+        else
+        {
+            bool rebels = owner == Region.Rebels; l.Stamp("disc", m.At, 18 * s, c.Alpha(a)); l.Stamp("disc", m.At, 15.4f * s, new Color("0a0f1b").Lerp(c, hot ? .30f : .13f).Alpha(a)); l.Stamp(rebels ? "rising" : "minor", m.At, (rebels ? 14 : 11.5f) * s, c.Lerp(Colors.White, rebels ? .5f : .45f).Alpha(a));
+        }
         float x = 0; if (View != null && m.Region == View.Throne) { l.Stamp("disc", P(0, -26), 12 * s, Night.Alpha(.7f * a)); l.Stamp("claim", P(0, -26), 9.5f * s, Crown.Alpha(a)); x = 25; }
         foreach (var o in Plans(m.Region))
         {

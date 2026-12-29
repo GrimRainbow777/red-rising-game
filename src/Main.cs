@@ -8,7 +8,7 @@ public partial class Main : Control
 {
     public override void _Ready()
     {
-        MouseFilter = MouseFilterEnum.Ignore; Theme = Kit.MakeTheme(); GetWindow().MinSize = new Vector2I(1100, 680); Settings.Load(GetViewport());
+        MouseFilter = MouseFilterEnum.Ignore; Theme = Kit.MakeTheme(); GetWindow().MinSize = new Vector2I(1100, 680); Settings.Load(GetViewport()); GetTree().AutoAcceptQuit = false;
 #if DEBUG
         // Developers can drive the game from a script: godot --path . -- script.txt. See Dev.cs.
         if (OS.GetCmdlineUserArgs() is [var file, ..]) { this.Add(new Dev { Main = this, File = file }); return; }
@@ -16,7 +16,10 @@ public partial class Main : Control
         ShowMenu();
     }
     /// <summary>Lets go of everything the panels have thrown away. If the engine has to do that itself while it shuts down, it sometimes crashes.</summary>
-    public override void _ExitTree() { GC.Collect(); GC.WaitForPendingFinalizers(); }
+    public override void _ExitTree() { CityParts.Drop(); GC.Collect(); GC.WaitForPendingFinalizers(); }
+    /// <summary>Ends the game as soon as no other thread needs it any more.</summary>
+    public static async void Quit() { var tree = (SceneTree)Godot.Engine.GetMainLoop(); while (CityStage.Busy) await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame); tree.Quit(); }
+    public override void _Notification(int what) { if (what == NotificationWMCloseRequest) Quit(); }
     public Control? Screen { get; private set; }
     void Show(Control next) { Screen?.QueueFree(); Screen = this.Add(next).Fill(); }
     public void ShowMenu(bool setup = false) => Show(new MenuScreen { Main = this, Setup = setup });

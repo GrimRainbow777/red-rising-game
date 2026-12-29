@@ -2,6 +2,7 @@
 // COLOR: R shade in corners, G dirt, B glow of its own, A part in the color of the owner.
 // INSTANCE_CUSTOM: RGB tint of the house, A a random number from 0 to 1, plus 1 to 3 for a house that has burned.
 #include "res://assets/shaders/town.gdshaderinc"
+#include "res://assets/shaders/town_news.gdshaderinc"
 
 
 uniform sampler2DArray sheet : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -10,11 +11,13 @@ uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec3 owner : source_color = vec3(0.9, 0.7, 0.2);
 uniform float single = 0.0;                                  // 1 for a mesh that is not part of a crowd of copies
 uniform float anger = 0.0;                                   // how much the walls are painted with the signs of the Rising
+uniform sampler2D marks : repeat_disable, filter_linear_mipmap_anisotropic;   // four of those signs in a row
 uniform float awake = 0.42;                                  // share of the windows that are lit at night
 varying vec4 v_own;
 varying vec3 v_at;
 varying vec3 v_up;
 varying float v_base;
+varying float v_side;                                       // how far along its wall a point is from the middle of the house
 varying flat float v_layer;
 
 const float windows[32] = float[32](0., 0., 0., 2.02, 8.04, 4.04, 4.04, 4.04, 0., 0., 0., 4.04, 4.04, 0., 0., 3.01, 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 4.04, 0.);
@@ -37,7 +40,7 @@ void vertex() {
 	v_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_base = v_at.y - mix(MODEL_MATRIX[3].y, 0.0, single);
 	v_up = normalize(mat3(MODEL_MATRIX) * NORMAL);
-	float harm = floor(v_own.a);
+	v_side = dot(v_at.xz - MODEL_MATRIX[3].xz, vec2(v_up.z, -v_up.x)); float harm = floor(v_own.a);
 	// What has burned has lost its top.
 	if (harm > 0.5 && single < 0.5) { float h = VERTEX.y; float cut = 9.0 + 16.0 * fract(v_own.a * 7.3) + 5.0 * sin(VERTEX.x * 0.9 + v_own.a * 9.0) + 4.0 * sin(VERTEX.z * 1.3); if (h > cut) VERTEX.y = cut + (h - cut) * 0.05; }
 #endif
@@ -55,7 +58,12 @@ void fragment() {
 	vec4 d = texture(sheet_data, vec3(UV, float(layer)));
 	float glass = d.a, metal = c.a, seed = fract(v_own.a), harm = floor(v_own.a);
 	bool lamp = layer >= 24 && layer <= 27 || layer == 30;
+	// Layer 31 is a news screen. The wide ones among the signs of layer 30 show the news as well, two of three.
+	vec2 pane_at = vec2(UV.x, UV.y + 1.0), pane_x = dFdx(UV), pane_y = dFdy(UV); bool screen = layer == 31;
+	if (layer == 30) { vec2 cell = floor(UV * 4.0); float sign_no = cell.x + cell.y * 4.0; screen = (sign_no == 8.0 || sign_no >= 10.0 && sign_no <= 14.0) && fract(seed * 13.7 + sign_no * 0.31) < 0.67; pane_at = fract(UV * 4.0); pane_x *= 4.0; pane_y *= 4.0; }
+	if (screen) { lamp = true; glass = metal = 0.0; }
 	vec3 n = vec3((d.rg * 2.0 - 1.0) * vec2(1.0, 1.0), 0.0); n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
+	if (screen) { n = vec3(0.0, 0.0, 1.0); c = vec4(0.0); }
 	vec3 flat_n = NORMAL; NORMAL = normalize(TANGENT * n.x + BINORMAL * n.y + NORMAL * n.z);
 
 	vec3 tint = v_own.rgb; float soft = 1.0 - max(metal, glass * float(!lamp));
@@ -93,7 +101,8 @@ void fragment() {
 #ifdef MOVING
 		light *= 0.55;
 #endif
-	 col *= 0.4;
+		col *= 0.4;
+		if (screen) { light = news_at(pane_at, pane_x, pane_y) * mix(0.95, 1.45, max(night, gloom)); col = light * 0.1; }
 	}
 	light += c.rgb * max(COLOR.b, 0.0) * mix(0.5, 2.2, night);
 	// The street lamps throw their light on the foot of every house.
@@ -105,14 +114,16 @@ void fragment() {
 		float ember = smoothstep(0.84, 1.0, texture(noise, vec2(v_at.x + v_at.z, v_at.y) * 0.05 + clock * 0.004).g) * smoothstep(0.45, 0.75, texture(noise, v_at.xz * 0.009).r) * step(1.5, harm);
 		light += vec3(1.0, 0.28, 0.05) * ember * 1.8; metal *= 1.0 - soot;
 	}
-	if (anger > 0.0 && abs(v_up.y) < 0.3 && v_base < 7.0 && !lamp) {
-		// Red paint: a rough stroke on some of the walls.
-		float along = dot(v_at.xz, vec2(-v_up.z, v_up.x)), field = floor(along / 9.0); vec2 q = vec2(fract(along / 9.0) - 0.5, (v_base - 2.4) / 9.0);
-		float pick = step(1.0 - anger * 0.75, hash(vec2(field, floor(seed * 50.0)))), wob = texture(noise, v_at.xz * 0.11 + v_at.y * 0.09).r - 0.5;
-		float a = abs(length(q - vec2(0.0, 0.02)) - 0.13 + wob * 0.03) - 0.018, b = max(abs(q.x + q.y * 0.9 + wob * 0.04) - 0.018, abs(q.y) - 0.17), e = max(abs(q.x - q.y * 0.9 + wob * 0.04) - 0.018, abs(q.y) - 0.17);
-		float drip = max(abs(fract(q.x * 9.0) - 0.5) - 0.07, max(q.y + 0.02, -0.22 - q.y + 0.1 * fract(sin(floor(q.x * 9.0) * 91.7) * 51.0)));
-		float mark = 1.0 - smoothstep(0.0, 0.012, min(min(a, min(b, e)), drip * 0.4)); float m = mark * pick * smoothstep(-0.1, 0.3, texture(noise, v_at.xy * 0.2).a);
-		col = mix(col, vec3(0.62, 0.02, 0.03), m); metal *= 1.0 - m; glass *= 1.0 - m; light *= 1.0 - m;
+	// The signs of the Rising, in red paint: on the walls of the low town, and everywhere once rebels hold the city. Small ones at the height of a hand, and great ones that somebody painted from the roof.
+	// Where they were found first, they have been painted over.
+	if (anger > 0.0 && single < 0.5 && abs(v_up.y) < 0.3 && v_base < 21.0 && !lamp && (layer >= 10 && layer <= 15 || layer >= 3 && layer <= 7 && anger > 0.99)) {
+		bool great = v_base > 6.2; float size = great ? 14.0 : 5.4, much = anger * (great ? 0.45 : 0.8), luck, kind; vec2 at;
+		if (great) { at = vec2(v_side / size + 0.5, (20.6 - v_base) / size); luck = hash(vec2(floor(seed * 97.0), round(v_up.x * 3.0 + v_up.z * 8.0))); kind = floor(fract(luck * 57.0) * 1.8) * 2.0; }
+		else { at = vec2(dot(v_at.xz, vec2(v_up.z, -v_up.x)) / 9.0, (5.6 - v_base) / size); luck = hash(vec2(floor(at.x), floor(seed * 50.0))); kind = floor(fract(luck * 57.0) * 4.0); at.x = (fract(at.x) - 0.5) * 1.667 + 0.5; }
+		vec2 along = vec2(v_up.z, -v_up.x) / size, dx = vec2(dot(dFdx(v_at.xz), along) * 0.25, dFdx(v_base) / size), dy = vec2(dot(dFdy(v_at.xz), along) * 0.25, dFdy(v_base) / size); float inside = step(abs(at.x - 0.5), 0.5) * step(abs(at.y - 0.5), 0.5);
+		float m = inside * step(luck, much) * textureGrad(marks, vec2((at.x + kind) * 0.25, at.y), dx, dy).a;
+		float rub = step(much, luck) * step(luck, much + 0.10) * smoothstep(0.02, 0.05, 0.40 - abs(at.x - 0.5) + 0.12 * (texture(noise, v_at.xy * 0.11).r - 0.5)) * smoothstep(0.02, 0.05, 0.36 - abs(at.y - 0.45));
+		col = mix(mix(col, vec3(0.36, 0.35, 0.33), rub * 0.8), vec3(0.70, 0.02, 0.03), m); m = max(m, rub); metal *= 1.0 - m; glass *= 1.0 - m; light *= 1.0 - m;
 	}
 
 	// Window panes mirror the sky much more strongly than the walls around them.
@@ -120,12 +131,12 @@ void fragment() {
 	ALBEDO = col * shade;
 	METALLIC = max(metal * 0.9, pane * 0.62);
 	ROUGHNESS = clamp(d.b, 0.06 + 0.46 * smoothstep(0.7, 0.95, v_up.y) * (1.0 - max(metal, glass)), 1.0);
-	SPECULAR = 0.5;
+	SPECULAR = screen ? 0.0 : 0.5;
 	AO = shade; AO_LIGHT_AFFECT = 0.25;
 	vec3 view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	// Panes stand a little crooked and mirror more sky than street.
 	vec3 mirrored = reflect(-view, nw); mirrored.y = mix(mirrored.y, abs(mirrored.y) + 0.12, glass * 0.85); mirrored = normalize(mirrored);
-	RADIANCE = vec4(mirror_sky(mirrored, ROUGHNESS) * mix(0.55, 1.0, shade) * mix(1.0, 0.7, glass), 1.0);
+	RADIANCE = vec4(screen ? vec3(0.0) : mirror_sky(mirrored, ROUGHNESS) * mix(0.55, 1.0, shade) * mix(1.0, 0.7, glass), 1.0);
 	IRRADIANCE = vec4(around(nw), 1.0);
 	EMISSION = light;
 	FOG = haze(v_at, CAMERA_POSITION_WORLD);

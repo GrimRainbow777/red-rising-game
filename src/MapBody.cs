@@ -8,7 +8,7 @@ namespace RedRising;
 public partial class MapBody : Node3D
 {
     public readonly BodyLook Look; public readonly ShaderMaterial Skin;
-    readonly ShaderMaterial? glow, veil, disc; readonly MeshInstance3D? glowMesh, veilMesh; readonly MeshInstance3D? rings;
+    readonly ShaderMaterial? glow, veil, disc; readonly MeshInstance3D? glowMesh, veilMesh; readonly MeshInstance3D? rings; readonly MapSwarm? swarm;
     readonly string art; bool hasArt, hasNormal, lived; readonly bool moon, globe;
     public float Light = 1, Dim = 1, Hover, Halo = 1;
     /// <summary>Turns the globe under the camera, in radians. Bend is explained in Projection.</summary>
@@ -22,6 +22,9 @@ public partial class MapBody : Node3D
         Breathe(Skin); Skin.SetShaderParameter(globe ? "albedo_small" : "albedo", MapArt.Plain(look.Air.Darkened(.45f)));
         if (globe) { Skin.SetShaderParameter(Param.Coarse, look.Coarse); foreach (var (slot, file) in new[] { ("coat_bare", look.Coat), ("coat_green", "flora"), ("coat_sea", "sea"), ("coat_city", "streets") }) Skin.SetShaderParameter(slot, MapArt.Now<Texture2D>(MapArt.Path($"detail/{file}.webp")) ?? MapArt.Plain(new(.5f, .5f, .5f, .5f))); }
         else { Skin.SetShaderParameter(Param.Gas, look.Gas); Skin.SetShaderParameter(Param.Ice, look.Ice); if (look.Art == "jupiter") Skin.SetShaderParameter("storm", new Vector4(62f / 360 + .5f, (90 + 22.3f) / 180, 9.4f / 360 / MathF.Cos(MapGeo.Rad(22.3f)), 5.6f / 180)); }
+        Skin.SetShaderParameter(Param.LampDay, globe || look.Lamps > .5f ? look.Lamps : 0);
+        if (globe && look.Domes.Length > 0) { Skin.SetShaderParameter(Param.DomeCount, look.Domes.Length); Skin.SetShaderParameter(Param.Domes, look.Domes.Select(d => { var u = Projection.Unit(MapGeo.Rad(d.Lat), MapGeo.Rad(d.Lon)); return new Vector4(u.X, u.Y, u.Z, MapGeo.Rad(d.Size)); }).ToArray()); }
+        if (globe && look.Swarm > 0) AddChild(swarm = new MapSwarm(look.Swarm));
         if (look.Halo > 0)
         {
             glow = MapArt.Material("halo", -1); Breathe(glow);
@@ -63,6 +66,7 @@ public partial class MapBody : Node3D
         Skin.SetShaderParameter(Param.Bend, (float)Turn.Bend); Skin.SetShaderParameter(Param.CentreLon, (float)(Turn.Lon / Math.Tau) + .5f + Look.Face / 360); Skin.SetShaderParameter(Param.CentreLat, (float)Turn.Lat);
         Skin.SetShaderParameter(Param.Tall, (float)Math.Max(Turn.Tall, 1)); Skin.SetShaderParameter(Param.Eye, e); Skin.SetShaderParameter(Param.Sun, s);
         if (!globe) { Skin.SetShaderParameter(Param.Light, Light); Skin.SetShaderParameter(Param.Dim, Dim); Skin.SetShaderParameter(Param.Hover, Hover); }
+        swarm?.Show(Turn, s, Dim * (1 - flat));
         if (glow != null)
         {
             glow.SetShaderParameter(Param.Eye, e); glow.SetShaderParameter(Param.Sun, s);

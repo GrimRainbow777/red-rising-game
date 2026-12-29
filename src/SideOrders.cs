@@ -77,7 +77,7 @@ public partial class SidePanel
         bool open = march == (from, to) || march == (to, from), attack = !V.IsMine(to); var r = V.Regions[other]; var line = list.Add(Kit.Row(4));
         string about = attack && !V.IsMine(other) ? r.Troops is int t ? $"{t} {(t == 1 ? "legion" : "legions")} and {r.Forts} {(r.Forts == 1 ? "fort" : "forts")}." : "Nobody knows its garrison." : $"{WindowParts.Count(Free(other), "legion is", "legions are")} free there.";
         string verb = attack ? other == to ? "Attack" : "Attack from" : other == to ? "Move to" : "Bring from", lane = Lore.Crosses(from, to) ? $"\nA fleet lane to {Lore.Of(WorldOf(other)).Name}. Each legion that flies burns 1 helium-3." : "";
-        var row = line.Add(new RowButton(() => { march = open ? null : (from, to); rain = false; Rebuild(); }, $"{verb} {Lore.InText(other)}\n{Game.OwnerName(r.Owner)}. {about}{lane}", open)).Grow().Row;
+        var row = line.Add(new RowButton(() => { march = open ? null : (from, to); rain = false; Rebuild(); }, $"{verb} {Lore.InText(other)}\n{Game.OwnerName(other)}. {about}{lane}", open)).Grow().Row;
         row.Add(OwnerBadge(r.Owner, 20)); row.Add(Kit.Label(Place(other), 15, Ui.Text, Ui.Medium)); if (Lore.Crosses(from, to)) row.Add(Kit.Icon("ship", 15)); row.Add(Kit.Spring());
         row.Add(Kit.Icon("legion", 14)); row.Add(Kit.Label(r.Troops == null ? "?" : $"{(V.IsMine(other) ? Free(other) : r.Troops)}", 16, Ui.Text, Ui.CondSemi)).Min(16);
         bool peace = KindOf(to) == Kind.Peace, truce = V.Rival(r.Owner)?.Relation == Relation.Truce; double? odds = attack && !peace ? AllIn(from, to) : null;
@@ -102,7 +102,7 @@ public partial class SidePanel
         int free = Free(from); bool attack = !V.IsMine(to); if (free < 1) { box.Add(Kit.Label($"No legions are free {Lore.Where(from)}.", 15, Ui.Dim, wrap: true)); return; }
         // An attack starts with just enough legions to be nearly sure of it.
         double all = attack ? Together(to, 0) ?? 0 : 0; bool help = all >= .6 && AllIn(from, to, kind) < .5; int max = Most(kind, from, to);
-        int start = attack ? Enumerable.Range(1, max).FirstOrDefault(n => Chance(Make(n), Help(to)) >= Sure, max) : Math.Max(1, max - 1);
+        int few = kind == OrderKind.IronRain && V.Me.LongMatch ? Math.Min(max, Balance.GrandRain) : 1, start = attack ? Enumerable.Range(few, max - few + 1).FirstOrDefault(n => Chance(Make(n), Help(to)) >= Sure, max) : Math.Max(1, max - 1);
         // A move says in its own line who stays, and the Iron Rain on its button.
         var title = box.Add(Kit.Row()); title.Visible = attack && kind == OrderKind.March; var stay = Kit.Label("", 15, null, Ui.Cond);
         title.Add(Kit.Label($"{Place(from)} to {Lore.InText(to)}", 15, Ui.Text, Ui.Medium)).Grow().TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; title.Add(stay);
@@ -179,15 +179,32 @@ public partial class SidePanel
     void Rain()
     {
         var bases = V.Mine.Select(r => r.Id).Where(r => Free(r) > 0 && (!Lore.Crosses(r, region) || Lore.Lane(WorldOf(r), WorldOf(region)))).OrderByDescending(Free).ToList(); if (!bases.Contains(rainFrom)) rainFrom = bases.FirstOrDefault(-1);
-        string? no = rainFrom < 0 ? "None of your free legions can reach it." : Game.Why(new Order(OrderKind.IronRain) { From = rainFrom, Region = region, Amount = 1 }); bool open = rain && no == null;
+        // In a long match a small drop is refused, so the question is asked for the smallest one that could be allowed.
+        int least = V.Me.LongMatch && rainFrom >= 0 ? Math.Min(Balance.GrandRain, Free(rainFrom)) : 1; var needs = Balance.RainNeeds(V, region, rainFrom < 0 ? 0 : Free(rainFrom)); int lacks = needs.Count(n => !n.Met);
+        string? no = rainFrom < 0 ? "None of your free legions can reach it." : Game.Why(new Order(OrderKind.IronRain) { From = rainFrom, Region = region, Amount = least }); bool open = rain && (no == null || lacks > 0);
         body.Add(Kit.Card(out var box, 0, no == null ? Ui.Bad : Ui.Line, RainRed, 0));
-        var b = box.Add(new RowButton(() => { rain = !open; march = null; Rebuild(); }, $"Iron Rain\nLegions fall from orbit in starShells, onto any province of a world you can reach, and fight {RainBonus} better.\nThe fleet then needs several turns to refit." + (no == null ? "" : "\n!" + no), height: open ? 38 : 48, bare: true) { Disabled = no != null });
+        var b = box.Add(new RowButton(() => { rain = !open; march = null; Rebuild(); }, $"Iron Rain\nLegions fall from orbit in starShells, onto any province of the world where your fleet lies, and fight {RainBonus} better.\nThe fleet then needs several turns to refit." + (no == null ? "" : "\n!" + no), height: open ? 38 : 48, bare: true) { Disabled = no != null && lacks == 0 });
         var pad = b.Row.Add(Kit.Pad(10, 5, 12, 5).Quiet()).Grow().Add(Kit.Row(10).Quiet()); pad.Add(Kit.Icon("rain", 26, no == null ? Ui.Bad : Ui.Mute)); var text = pad.Add(Kit.Col(-2).Quiet()).Grow().Mid();
-        text.Add(Kit.Label("Iron Rain", 17, no == null ? Ui.Text : Ui.Dim, Ui.Semi)); if (!open) text.Add(Kit.Label(no ?? $"Drop from orbit and fight {RainBonus} better", 14, Ui.Dim, wrap: true));
-        if (no == null && !open && AllIn(rainFrom, region, OrderKind.IronRain) is double p) pad.Add(Kit.Label($"{p * 100:0}%", 16, Tone(p), Ui.CondSemi)); if (no == null) pad.Add(new Chevron { Down = open }); if (!open) return;
+        text.Add(Kit.Label("Iron Rain", 17, no == null ? Ui.Text : Ui.Dim, Ui.Semi)); if (!open) text.Add(Kit.Label(lacks > 1 ? $"{lacks} things are missing. Click to see them." : no ?? $"Drop from orbit and fight {RainBonus} better", 14, Ui.Dim, wrap: true));
+        if (no == null && !open && AllIn(rainFrom, region, OrderKind.IronRain) is double p) pad.Add(Kit.Label($"{p * 100:0}%", 16, Tone(p), Ui.CondSemi)); if (no == null || lacks > 0) pad.Add(new Chevron { Down = open });
+        if (open && no != null)
+        {
+            // What an Iron Rain on this province needs, and what is still missing.
+            var list = box.Add(Kit.Pad(14, 0, 12, 10)).Add(Kit.Col(3));
+            foreach (var (met, need, missing) in needs) { var line = list.Add(Kit.Row(8)); var mark = line.Add(Kit.Icon(met ? "check" : "close", 14, met ? Ui.Good : Ui.Bad)); mark.SizeFlagsVertical = SizeFlags.ShrinkBegin; mark.CustomMinimumSize = new(14, 19); line.Add(Kit.Label(met ? need : missing, 14, met ? Ui.Dim : Ui.Text, wrap: true)).Grow(); }
+        }
+        Fleet(); if (!open || no != null) return;
         var inner = box.Add(Kit.Pad(12, 0, 12, 10)).Add(Kit.Col(7)); var flow = inner.Add(Kit.Flow(4));
         foreach (int f in bases.Take(4).Union([rainFrom])) { var chip = flow.Add(new RowButton(() => { rainFrom = f; Rebuild(); }, $"Launch from {Lore.InText(f)}\n{WindowParts.Count(Free(f), "legion is", "legions are")} free there.", f == rainFrom, 25)).Row; chip.Add(Kit.Label(Place(f), 14, Ui.Text, Ui.Medium)); chip.Add(Kit.Label($"{Free(f)}", 15, Ui.Dim, Ui.CondSemi)); }
         Compose(inner, OrderKind.IronRain, rainFrom, region);
+    }
+
+    /// <summary>Sends the fleet to the world of this province, or one lane closer to it.</summary>
+    void Fleet()
+    {
+        var to = WorldOf(region); if (V.Me.Orbit == to || !V.Worlds.Skip(1).Any() || to == World.Luna && V.HomeFleet) return; var next = Lore.Toward(V.Me.Orbit, to, V.Worlds); string name = Lore.Of(next).Name; var foe = Balance.Guarding(V, next);
+        string effect = foe == null ? next == to ? $"From {Lore.Of(V.Me.Orbit).Name}. An Iron Rain can fall there next turn" : $"The next step on the way to {Lore.Of(to).Name}" : $"{Balance.FleetChance(V.Me.Circle, foe.Circle) * 100:0}% to beat the ships of {Game.HouseName(foe.Seat)}";
+        Act("ship", $"Send the fleet to {name}", effect, new Order(OrderKind.Fleet) { World = next }, $"An Iron Rain only falls on the world where your fleet lies. Now that is {Lore.Of(V.Me.Orbit).Name}.\nIf the fleet of a House you are at war with lies over {name}, the two will fight, and the better Imperator usually wins. The beaten fleet needs {Balance.RestTurns(V.Pace)} turns to refit.");
     }
 
     // ------------------------------------------------------------ the land and its people
@@ -197,9 +214,10 @@ public partial class SidePanel
     void Build()
     {
         var r = Here; var now = IncomeOf(V.Mine); Income With(RegionView changed) => IncomeOf(V.Mine.Select(x => x.Id == region ? changed : x));
+        string Digs(Income then) => $"+{then.Helium - now.Helium:0.#} helium-3" + (then.Credits - now.Credits is > .04 and var x ? $", +{x:0.#} credits" : "") + " each turn";
         void Works(Works w, string icon, string name, int have, string effect, string tip) => Act(icon, $"{name}  {have} of {Balance.MaxWorks}", effect, new Order(OrderKind.Build) { Region = region, Works = w }, tip);
         double quality = Balance.TroopQuality(V.Me) * Stand(r); int t = r.Troops ?? 0; double Guard(int forts) => Balance.DefensePower(t, forts, quality) / Balance.TroopQuality(V.Me);
-        Works(Rules.Works.Mines, "mine", "Mines", r.Mines, $"+{With(r with { Mines = r.Mines + 1 }).Helium - now.Helium:0.#} helium-3 each turn", Places.Of(Rules.Works.Mines).Text + "\nOne more mine. It is ready after this turn's battles and digs at once.");
+        Works(Rules.Works.Mines, "mine", "Mines", r.Mines, Digs(With(r with { Mines = r.Mines + 1 })), Places.Of(Rules.Works.Mines).Text + "\nOne more mine. It is ready after this turn's battles and digs at once.");
         Works(Rules.Works.Markets, "market", "Markets", r.Markets, $"+{With(r with { Markets = r.Markets + 1 }).Credits - now.Credits:0.#} credits each turn", Places.Of(Rules.Works.Markets).Text + "\nOne more market. It is ready after this turn's battles and earns at once.");
         Works(Rules.Works.Forts, "fort", "Forts", r.Forts, $"Defense {Guard(r.Forts + 1):0.#}, up from {Guard(r.Forts):0.#}", Places.Of(Rules.Works.Forts).Text + "\nDefense says how many of your legions in the open the garrison is worth. A new fort is ready after this turn's battles.");
     }
@@ -207,7 +225,7 @@ public partial class SidePanel
     void People()
     {
         Informants();
-        Act("relief", "Relief", $"Rising −{Balance.ReliefPower:0}, Red loyalty +{Balance.ReliefLoyalty:0}", new Order(OrderKind.Relief) { Region = region }, "Food, medicine and rest for the people who need it most.");
+        Act("relief", "Relief", $"Rising −{Balance.ReliefPower:0}, Red loyalty +{Balance.ReliefLoyalty:0}{(V.Me.Strikes(region) ? ", the strike ends" : "")}", new Order(OrderKind.Relief) { Region = region }, "Food, medicine and rest for the people who need it most.");
         double? x = Here.Rising; bool quiet = x < Balance.CrackdownFrom; string works = $"Rising −{Balance.CrackdownPower(V.Me):0}, Red fear +{Balance.CrackdownFear:0}, loyalty −{Balance.CrackdownHurt:0}";
         body.Add(Game.Order("crackdown", "Crackdown", quiet ? "Too quiet here. It would backfire." : x == null ? $"Works from {Balance.CrackdownFrom:0}% Rising, and backfires below" : works, new Order(OrderKind.Crackdown) { Region = region },
             $"If the Rising here is at {Balance.CrackdownFrom:0}% or more: {works}.\nIf it is lower, you punish the innocent: Rising +{Balance.CrackdownBackfire:0}, Red fear +{Balance.CrackdownFear:0}, loyalty −{Balance.BackfireHurt:0}.", quiet ? Ui.Bad : null));
@@ -224,7 +242,7 @@ public partial class SidePanel
         if (kind == Kind.Minor)
         {
             double gain = Balance.CourtGain(V.Me, region); int times = (int)Math.Ceiling(Math.Max(1, Balance.CourtGoal - Here.Favor) / gain);
-            Act("court", "Court this House", times <= 1 ? "One more visit wins them over" : $"Trust +{gain:0}. It takes about {times} visits", new Order(OrderKind.Court) { Region = region }, $"At {Balance.CourtGoal:0} trust this House joins you and brings its garrison. Your visit also costs every rival {Balance.CourtRivalry:0} trust here.\nHigher standing wins trust faster. Well guarded Houses take longer.");
+            Act("court", $"Court {Lore.Holder(region)}", times <= 1 ? "One more visit wins them over" : $"Trust +{gain:0}. It takes about {times} visits", new Order(OrderKind.Court) { Region = region }, $"At {Balance.CourtGoal:0} trust they join you and bring their garrison. Your visit also costs every rival {Balance.CourtRivalry:0} trust here.{(region == Lore.Citadel ? "\nThe Senate then gives you the Dawn Scepter, and your claim is won sooner." : "")}\nHigher standing wins trust faster. Well guarded Houses take longer.");
         }
         else if (kind == Kind.Rebels)
         {
@@ -234,9 +252,8 @@ public partial class SidePanel
         else
         {
             var r = V.Rival(Here.Owner)!; string name = Game.HouseName(r.Seat); body.Add(Kit.Heading(name, "rivals"));
-            if (r.Relation == Relation.War) Act("parley", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Math.Max(4, V.Turns / 5)} turns. If they refuse, the war goes on and nothing else is lost."); else War(r);
-            Person? mine = V.Me.Holder(Office.Heir), theirs = r.Circle.FirstOrDefault(p => p.Office == Office.Heir);
-            Act("duel", "Challenge to a duel", mine == null || theirs == null ? "" : $"{Balance.DuelChance(V.Me.Id, mine, r.Id, theirs) * 100:0}% to win: standing +9 or −{Balance.Shame(V.Me.Id, 8):0}", new Order(OrderKind.Duel) { House = r.Seat }, $"{mine?.Name}, Blade {mine?.Blade}, against {theirs?.Name}, Blade {theirs?.Blade}. They answer next turn.\nThe winner gains standing and influence, and the loser may die. A House that refuses loses standing and gives you a just cause for war.");
+            if (r.Relation == Relation.War) Act("parley", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Balance.TruceTurns(V.Turns)} turns. If they refuse, the war goes on and nothing else is lost."); else War(r);
+            foreach (int terms in new[] { Balance.ToAYield, Balance.ToTheDeath }) if (Odds.Duel(V, r, terms) is { } duel) Act("duel", Odds.DuelName(terms), duel.Effect, new Order(OrderKind.Duel) { House = r.Seat, Choice = terms }, duel.Tip);
             body.Add(Kit.Button($"More about {name}", () => Game.Open(new RivalsWindow()), look: Look.Ghost));
         }
         if (kind != Kind.Rebels || Here.Troops == null) { body.Add(Kit.Heading("Spy", "informants")); Informants(); }
@@ -251,7 +268,7 @@ public partial class SidePanel
         body.Add(Kit.Heading("Neighbors", "map")); var flow = body.Add(Kit.Flow(6));
         foreach (int l in V.Links(region))
         {
-            bool lane = Lore.Crosses(region, l); var chip = flow.Add(new RowButton(() => Game.Select(l, true), $"{Place(l)}\n{Game.OwnerName(V.Regions[l].Owner)}. {(lane ? $"A fleet lane to {Lore.Of(WorldOf(l)).Name}." : "A road on the same world.")}", height: 28)).Row;
+            bool lane = Lore.Crosses(region, l); var chip = flow.Add(new RowButton(() => Game.Select(l, true), $"{Place(l)}\n{Game.OwnerName(l)}. {(lane ? $"A fleet lane to {Lore.Of(WorldOf(l)).Name}." : "A road on the same world.")}", height: 28)).Row;
             chip.Add(OwnerBadge(V.Regions[l].Owner, 16)); chip.Add(Kit.Label(Place(l), 14, Ui.Text, Ui.Medium)); if (lane) chip.Add(Kit.Icon("ship", 14)); else chip.Add(new Chevron());
         }
     }

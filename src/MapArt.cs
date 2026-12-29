@@ -15,6 +15,8 @@ public sealed record BodyLook(string Art, Color Air, float Haze, float Halo, flo
     public string Coat { get; init; } = "rock"; public float Coarse { get; init; } = 1; public float Ice { get; init; }
     /// <summary>Longitude of the picture that lies at 0 degrees. It brings the Great Red Spot into view.</summary>
     public float Face { get; init; }
+    /// <summary>How much of the city lights can be seen at noon, how many satellites and ships circle the world, and the shields over its great cities: latitude, longitude and radius in degrees.</summary>
+    public float Lamps { get; init; } = .10f; public int Swarm { get; init; } public (float Lat, float Lon, float Size)[] Domes { get; init; } = [];
 }
 
 /// <summary>Pictures for the map. They load in the background, and everything here can cope with a picture that is not there yet, or not there at all.</summary>
@@ -23,14 +25,16 @@ public static class MapArt
     public static readonly BodyLook Uranus = new("uranus", new("9fe6ee"), .8f, .5f, Gas: .4f, Roll: 1.4f) { Fine = new(.05f, .12f, .14f), Dust = new(.05f, .07f, .07f) }, Neptune = new("neptune", new("5c8dff"), .9f, .6f, Gas: .7f, Roll: -.4f) { Fine = new(.04f, .09f, .22f), Dust = new(.03f, .04f, .06f) };
     static readonly BodyLook[] worlds =
     [
-        new("mars", new("ff9a68"), .55f, 1, .42f, 1f, FlatLon: 0) { Fine = new(.016f, .028f, .054f), Dust = new(.105f, .072f, .048f), High = .0075f },
-        new("luna", new("a9c4ff"), .50f, 1, .30f, 1.1f, FlatLon: 72) { Fine = new(.017f, .038f, .092f), Dust = new(.012f, .013f, .015f), High = .0060f, Coat = "regolith" },
-        new("earth", new("5fa8ff"), .85f, 1, .55f, 1.05f, FlatLon: 22) { Fine = new(.022f, .054f, .140f), Dust = new(.011f, .011f, .011f), High = .0080f },
-        new("venus", new("ffd9a0"), .75f, 1, .48f, 1f, FlatLon: 25) { Fine = new(.022f, .044f, .082f), Dust = new(.058f, .046f, .030f), High = .0085f },
-        new("mercury", new("ffc98f"), .22f, 1, 0, 1.2f, FlatLon: 5) { Fine = new(.004f, .005f, .008f), Dust = new(.020f, .015f, .010f), High = .0050f, Coat = "regolith", Coarse = 1.25f },
+        new("mars", new("ff9a68"), .55f, 1, .42f, 1f, FlatLon: 0) { Fine = new(.017f, .036f, .078f), Dust = new(.052f, .042f, .034f), High = .0078f, Swarm = 170, Domes = [(0, -19, 3.0f), (20, -131, 2.3f), (2, 131, 2.4f), (25, 13, 2.1f), (12, 64, 1.7f), (-31, 74, 2.0f), (46, -88, 1.7f), (9, 3, 1.3f), (14, -58, 1.4f)] },
+        new("luna", new("a9c4ff"), .50f, 1, .30f, 1.1f, FlatLon: 72) { Fine = new(.017f, .038f, .092f), Dust = new(.012f, .013f, .015f), High = .0060f, Coat = "regolith", Lamps = 2.4f, Swarm = 900, Domes = [(8, -8, 3.2f), (-16, 38, 3.0f), (40, 14, 2.1f), (22, 74, 2.1f), (10, 160, 2.2f), (-12, -40, 1.7f), (-36, 10, 1.5f), (0, 112, 1.6f)] },
+        new("earth", new("5fa8ff"), .85f, 1, .55f, 1.05f, FlatLon: 22) { Fine = new(.022f, .054f, .140f), Dust = new(.011f, .011f, .011f), High = .0080f, Swarm = 220 },
+        new("venus", new("ffd9a0"), .75f, 1, .48f, 1f, FlatLon: 25) { Fine = new(.022f, .044f, .082f), Dust = new(.058f, .046f, .030f), High = .0085f, Swarm = 200 },
+        new("mercury", new("ffc98f"), .22f, 1, 0, 1.2f, FlatLon: 5) { Fine = new(.004f, .005f, .008f), Dust = new(.020f, .015f, .010f), High = .0050f, Coat = "regolith", Coarse = 1.25f, Swarm = 90, Lamps = .30f },
         new("jupiter", new("ffd2a4"), .55f, 1, Gas: 1, Roll: -.10f) { Fine = new(.014f, .018f, .028f), Dust = new(.040f, .032f, .024f), High = .004f, Face = 44 },
         new("saturn", new("ffe3ae"), .55f, 1, Gas: .6f, Roll: -.20f) { Fine = new(.014f, .020f, .028f), Dust = new(.045f, .038f, .026f), High = .005f },
     ];
+    /// <summary>A moon of Saturn that burned. It stands on the map, but nobody can take it.</summary>
+    public static readonly BodyLook Rhea = new("rhea", new("8a7f78"), .10f, 0, Relief: 1.4f);
     public static BodyLook Of(World w) => worlds[(int)w];
     static readonly Dictionary<int, BodyLook> moons = new()
     {
@@ -128,8 +132,8 @@ public static class Param
 {
     public static readonly StringName AirDust = "air_dust", AirFine = "air_fine", AirHigh = "air_high", AlbedoBig = "albedo_big", Amount = "amount", Bend = "bend", Blaze = "blaze",
         CentreLat = "centre_lat", CentreLon = "centre_lon", CloudAmount = "cloud_amount", CloudShift = "cloud_shift", Clouds = "clouds", Coarse = "coarse",
-        Detail = "detail", Dim = "dim", Dusk = "dusk", Eye = "eye", Fields = "fields", Front = "front", FrontAt = "front_at", Gap = "gap", Gas = "gas", Grain = "grain", Head = "head", Hover = "hover", Ice = "ice",
-        Ids = "ids", Lamp = "lamp", Lift = "lift", Light = "light", Lived = "lived", Lump = "lump", NormalBig = "normal_big", Normals = "normals",
+        Detail = "detail", Dim = "dim", Dusk = "dusk", DomeCount = "dome_count", Domes = "domes", Eye = "eye", Fields = "fields", Front = "front", FrontAt = "front_at", Gap = "gap", Gas = "gas", Grain = "grain", Head = "head", Hover = "hover", Ice = "ice",
+        Ids = "ids", Lamp = "lamp", LampDay = "lamp_day", Lift = "lift", Light = "light", Lived = "lived", Lump = "lump", NormalBig = "normal_big", Normals = "normals",
         Owner = "owner", Owners = "owners", OwnersWas = "owners_was", Pixel = "pixel", Reach = "reach", Realm = "realm", RealmWas = "realm_was", Relief = "relief", Reveal = "reveal", RingSize = "ring_size", RingTex = "ring_tex",
         RingUp = "ring_up", Selected = "selected", SelectedOn = "selected_on", Shift = "shift", Span = "span",
         Square = "square", Stars = "stars", Strength = "strength", Sun = "sun", Tall = "tall", Tint = "tint", Turn = "turn", Turnover = "turnover";

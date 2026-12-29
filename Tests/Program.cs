@@ -224,7 +224,7 @@ Check("Every event can be answered every way", () =>
 });
 Check("The words under every answer tell what it does", () =>
 {
-    foreach (var ev in Events.All.Where(x => x.Key is not ("duel" or "truce"))) foreach (var o in ev.Options)
+    foreach (var ev in Events.All.Where(x => !Events.Special(x.Key))) foreach (var o in ev.Options)
     {
         var e = Set(MapSize.Mars, [0, 1], [10, 11]); var h = e.S.Houses[0]; h.Credits = h.Helium = h.Influence = h.Standing = 50;
         foreach (var m in h.Moods) m.Loyalty = m.Fear = 50; foreach (var p in h.Circle) (p.Loyalty, p.Trait) = (50, Trait.Patient); foreach (var r in e.S.Regions) r.Rising = 50;
@@ -257,7 +257,7 @@ Check("People carry the names of their own House, and no name twice", () =>
 
 Check("Every answer does exactly what its hint promises", () =>
 {
-    foreach (var ev in Events.All.Where(x => x.Key is not ("duel" or "truce"))) foreach (var o in ev.Options)
+    foreach (var ev in Events.All.Where(x => !Events.Special(x.Key))) foreach (var o in ev.Options)
     {
         var e = Set(MapSize.Mars, [0, 1], [10]); var h = e.S.Houses[0]; foreach (var m in h.Moods) (m.Loyalty, m.Fear) = (50, 50); foreach (var p in h.Circle) (p.Loyalty, p.Trait) = (50, Trait.Devoted); foreach (int r in new[] { 0, 1 }) e.S.Regions[r].Rising = 50;
         Dictionary<string, double> Now()
@@ -292,12 +292,43 @@ Check("Unwilling Blues do not fly between worlds, but legions still march at hom
     return Why(e, new Order(OrderKind.March) { From = 12, Region = 18, Amount = 3 }) == "The Blues refuse to fly." && Why(e, new Order(OrderKind.March) { From = 12, Region = 4, Amount = 3 }) == null
         && Why(e, new Order(OrderKind.IronRain) { From = 12, Region = 0, Amount = 3 }, new Order(OrderKind.DeclareWar) { House = 1 }) == "The Blues refuse to fly.";
 });
-Check("The Iron Rain reaches its own world and the next one, and no further", () =>
+Check("The Iron Rain falls where the fleet lies, on its own world and the next one, and no further", () =>
 {
-    var e = Set(MapSize.System, [0], [38]); Order Rain(int to) => new(OrderKind.IronRain) { From = 0, Region = to, Amount = 3 };
-    foreach (var r in Lore.Regions.Where(r => r.Id != 0 && r.Id != 38))
-        if (Why(e, Rain(r.Id)) == null != (r.World == World.Mars || Lore.Lane(World.Mars, r.World))) throw new Exception($"{r.Name}: {Why(e, Rain(r.Id))}");
-    return Why(e, Rain(13)) == null && Why(e, Rain(28)) != null && Why(e, Rain(36)) != null && Why(e, Rain(0)) != null;
+    var e = Set(MapSize.System, [0], [38], turns: 80); e.S.Regions[Lore.Citadel].Owner = 1; Order Rain(int to) => new(OrderKind.IronRain) { From = 0, Region = to, Amount = 3 };
+    foreach (var r in Lore.Regions.Where(r => r.Id is not (0 or 38 or Lore.Citadel)))
+    {
+        e.S.Houses[0].Orbit = r.World; if (Why(e, Rain(r.Id)) == null != (r.World == World.Mars || Lore.Lane(World.Mars, r.World))) throw new Exception($"{r.Name}: {Why(e, Rain(r.Id))}");
+        e.S.Houses[0].Orbit = r.World == World.Mars ? World.Luna : World.Mars; if (Why(e, Rain(r.Id)) == null) throw new Exception($"{r.Name} without a fleet");
+    }
+    return true;
+});
+Check("A fleet moves one lane at a time, and the Sovereign's home fleet keeps everyone away from Luna", () =>
+{
+    var e = Set(MapSize.System, [0, 5], [38], turns: 80); var h = e.S.Houses[0]; h.Orbit = World.Mars; Order To(World w) => new(OrderKind.Fleet) { World = w };
+    if (Why(e, To(World.Mars)) == null || Why(e, To(World.Saturn)) == null || Why(e, To(World.Luna))?.Contains("home fleet") != true || Why(e, To(World.Earth)) != null || Why(e, To((World)44)) == null) return false;
+    h.Orbit = World.Luna; if (Why(e, new Order(OrderKind.IronRain) { From = 5, Region = 14, Amount = 5 })?.Contains("home fleet") != true) return false; h.Orbit = World.Mars;
+    e.S.Regions[Lore.Citadel].Owner = Region.Rebels; double fuel = h.Helium + Balance.IncomeOf(e.View(0)).Helium - Balance.FleetFuel; e.Resolve(First(e, To(World.Luna)));
+    return h.Orbit == World.Luna && Math.Abs(h.Helium - fuel) < 1 && e.View(1).Rival(0)!.Orbit == World.Luna && e.S.Happenings.Any(x => x is { Kind: HappeningKind.Fleet, Attacker: 0, Success: true, Defender: -1 } && Lore.Regions[x.Region].World == World.Luna);
+});
+Check("An enemy fleet has to be beaten first, as often as the button promises, and a beaten fleet drops no Iron Rain", () =>
+{
+    int won = 0, off = 0; const int n = 400; double chance = 0;
+    for (ulong seed = 1; seed <= n; seed++)
+    {
+        var s = Set(MapSize.Core, [5, 19], [0, 20], turns: 60).S; s.RngState = seed * 97; var e = new Engine(s); War(e, 0, 1); s.Houses[0].Orbit = World.Mars; s.Houses[1].Orbit = World.Earth; s.Houses[0].Holder(Office.Imperator)!.Command = 7; s.Houses[1].Holder(Office.Imperator)!.Command = 5;
+        chance = Balance.FleetChance(s.Houses[0].Circle, e.View(0).Rival(1)!.Circle); if (Balance.Guarding(e.View(0), World.Earth)?.Seat != 1) return false;
+        e.Resolve([[new Order(OrderKind.Fleet) { World = World.Earth }], [new Order(OrderKind.IronRain) { From = 20, Region = 19, Amount = 5 }]]);
+        bool a = s.Houses[0].Orbit == World.Earth; if (a) won++; if (s.Houses[1].Orbit != (a ? World.Mars : World.Earth) || s.Houses[a ? 1 : 0].RainReady <= s.Turn) return false;
+        if (a == s.Happenings.Any(x => x.Kind == HappeningKind.IronRain) || a != s.Houses[1].News.Any(x => x.Text.Contains("called off"))) throw new Exception("the Iron Rain of a beaten fleet"); if (a) off++;
+    }
+    return Math.Abs(won / (double)n - chance) < .07 && off > 0 ? true : throw new Exception($"{won} of {n}, {chance} promised");
+});
+Check("Long matches ask more of an Iron Rain, and every missing thing is named", () =>
+{
+    var e = Set(MapSize.Mars, [0], [10], 20, turns: 80); var h = e.S.Houses[0]; Order Rain(int n) => new(OrderKind.IronRain) { From = 0, Region = 8, Amount = n };
+    if (!h.LongMatch || Why(e, Rain(8)) != null || Why(e, Rain(7))?.Contains("8 legions") != true || Balance.PriceOf(h, Rain(8)).Influence != Balance.BlessingPrice) return false;
+    h.Standing = 30; if (Why(e, Rain(8))?.Contains("Whites") != true || Balance.RainNeeds(e.View(0), 8, 5).Count(x => !x.Met) != 2) return false;
+    var usual = Set(MapSize.Mars, [0], [10], 20); return Why(usual, Rain(3)) == null && Balance.PriceOf(usual.S.Houses[0], Rain(3)).Influence == 0;
 });
 Check("After an Iron Rain the fleet refits, even if the target joined in the meantime", () =>
 {
@@ -313,6 +344,79 @@ Check("The bonus for a whole world comes and goes with its last province", () =>
     e.Resolve(First(e)); if (e.S.Happenings.Any(x => x.Kind == HappeningKind.WorldTaken)) return false; // told once, not every turn
     e.S.Regions[30].Owner = Region.Minor; e.Resolve(First(e));
     return h.Worlds.Count == 0 && Math.Abs(PerLegion() - before) < .1 && !e.View(1).Rival(0)!.Worlds.Any();
+});
+
+// ---------------------------------------------------------------- places that matter
+
+Check("Helium-3 comes from Mars, and other worlds can buy it", () =>
+{
+    double mars = Lore.Regions.Where(r => r.World == World.Mars).Sum(r => r.Helium), rest = Lore.Regions.Where(r => r.World != World.Mars).Sum(r => r.Helium);
+    var e = Set(MapSize.Core, [21], [0], turns: 60); var h = e.S.Houses[0]; var buy = new Order(OrderKind.Buy) { Amount = 20 }; var income = Balance.IncomeOf(e.View(0));
+    if (Why(e, buy, new Order(OrderKind.Sell) { Amount = 1 }) == null || Balance.PriceOf(h, buy).Credits != 40) return false;
+    e.Resolve(First(e, buy)); return mars > 2 * rest && Math.Abs(h.Helium - 320 - income.Helium) < .01 && Math.Abs(h.Credits - 260 - income.Credits + income.Upkeep) < .01 && Balance.MineHelium(0) > 2 * Balance.MineHelium(21) && Balance.MineCredits(21) > 0;
+});
+Check("Whoever fights the master of Phobos, or lets rebels have it, loses the docks", () =>
+{
+    var e = Set(MapSize.Luna, [5, 8], [Lore.Phobos]); var h = e.S.Houses[0]; double open = Balance.IncomeOf(e.View(0)).Credits; War(e, 0, 1); e.Resolve(First(e));
+    if (!h.DocksShut || e.S.Houses[1].DocksShut || !(Balance.IncomeOf(e.View(0)).Credits < open - 1) || Balance.SellPrice(h) != .5 || Balance.BuyPrice(h) != 3 || !e.S.Happenings.Any(x => x is { Kind: HappeningKind.Docks, Defender: 0, Success: false })) return false;
+    var next = Balance.IncomeOf(e.View(0)); double had = h.Credits; e.Resolve(First(e)); if (Math.Abs(h.Credits - had - next.Credits + next.Upkeep) > .01) return false;
+    h.Relations[1] = e.S.Houses[1].Relations[0] = Relation.Peace; e.Resolve(First(e)); if (h.DocksShut) return false;
+    e.S.Regions[Lore.Phobos].Owner = Region.Rebels; e.Resolve(First(e)); return e.S.Houses.All(x => !x.Alive || x.DocksShut) && e.S.Happenings.Count(x => x.Kind == HappeningKind.Docks) == 1;
+});
+Check("Io feeds the Rim, and Callisto trains cheap legions", () =>
+{
+    var e = Set(MapSize.System, [Lore.Io, 32, 36, 0], [38], turns: 80); var land = e.View(0).Mine.Select(r => (r.Id, 0, 0, 0)).ToList(); var me = e.View(0).Me; foreach (var m in me.Moods) m.Loyalty = 100;
+    double with = Balance.IncomeOf(me, land, 1).Credits, without = Balance.IncomeOf(me, land.Where(r => r.Id != Lore.Io), 1).Credits, bare = Lore.Regions[Lore.Io].Credits;
+    double Cost(int r) => Balance.PriceOf(me, new Order(OrderKind.Recruit) { Region = r, Amount = 10 }).Credits; return Math.Abs(with - without - bare - 3 * Balance.IoHarvest) < .01 && Cost(Lore.Callisto) < Cost(32);
+});
+Check("The Praetorians open the Citadel to a friend of the Senate, and the Dawn Scepter shortens the claim", () =>
+{
+    var e = Set(MapSize.Luna, [14, 15], [16], 40); var (a, b) = (e.S.Houses[0], e.S.Houses[1]); var court = new Order(OrderKind.Court) { Region = Lore.Citadel }; a.Standing = 30; if (Why(e, court)?.Contains("Senate") != true) return false;
+    a.Standing = 60; e.S.Regions[Lore.Citadel].Favor[0] = 95; e.Resolve(First(e, court)); var v = e.View(0); if (e.S.Scepter != 0 || v.Scepter != 0 || !(v.ClaimHold < v.Rival(1)!.ClaimHold) || e.View(1).Rival(0)!.ClaimHold != v.ClaimHold) return false;
+    // Whoever takes the Citadel from its bearer takes the Scepter as well.
+    War(e, 0, 1); e.S.Regions[Lore.Citadel].Troops = 1; e.S.Regions[Lore.Citadel].Forts = 0; e.S.Regions[14].Owner = 1; e.S.Regions[14].Troops = 40; e.Resolve([[], [new Order(OrderKind.March) { From = 14, Region = Lore.Citadel, Amount = 30 }]]); if (e.S.Scepter != 1) return false;
+    // And whoever takes it from the Praetorians by force gets nothing from the Senate.
+    var f = Set(MapSize.Luna, [14, 15], [16], 60); f.Resolve(First(f, new Order(OrderKind.March) { From = 14, Region = Lore.Citadel, Amount = 60 })); return f.S.Regions[Lore.Citadel].Owner == 0 && f.S.Scepter == -1;
+});
+Check("A match on Mars is about the ArchGovernor's seat, and a larger one about the Sovereign's", () =>
+{
+    foreach (var m in new[] { MapSize.Mars, MapSize.Core })
+        Play(Config(12, 60, 3, map: m), e => { foreach (var n in e.S.Houses.SelectMany(h => h.News)) if (n.Text.Contains(m == MapSize.Mars ? "Sovereign's seat" : "ArchGovernor's seat")) throw new Exception(n.Text); });
+    return true;
+});
+
+// ---------------------------------------------------------------- the moods of the Rising, and its base
+
+Check("A strike stops all work until somebody listens, a raid plunders, and only a massacre takes the province", () =>
+{
+    if (Balance.UprisingMood(66, 65) != Uprising.Strike || Balance.UprisingMood(67, 56) != Uprising.Raid || Balance.UprisingMood(70, 20) != Uprising.Massacre || Balance.UprisingMood(100, 50) != Uprising.Massacre) return false;
+    var seen = new Dictionary<Uprising, int>();
+    for (ulong seed = 1; seed <= 300; seed++)
+    {
+        var s = Set(MapSize.Mars, [2, 3], [10], 2).S; s.RngState = seed * 97; var e = new Engine(s); var h = s.Houses[0]; h.Mood(Color.Red).Loyalty = (seed % 3) switch { 0 => 25, 1 => 70, _ => 90 }; s.Regions[2].Rising = 76; e.Resolve(First(e));
+        if (s.Happenings.FirstOrDefault(x => x is { Kind: HappeningKind.Uprising, Region: 2 }) is not { } up) continue; seen[up.Mood] = seen.GetValueOrDefault(up.Mood) + 1; var v = e.View(0);
+        if ((s.Regions[2].Owner == Region.Rebels) != (up is { Mood: Uprising.Massacre, Success: true })) throw new Exception("only a massacre takes the province");
+        if (up is { Mood: Uprising.Raid, Success: true } && !h.News.Any(n => n.Text.StartsWith("The raid"))) return false; if (up.Mood != Uprising.Strike) continue;
+        // Nobody works, everybody can see it, and the forecast knows it. Relief brings them back in the same turn.
+        double idle = Balance.IncomeOf(v).Credits; if (!v.Me.Strikes(2) || v.Regions[2].StrikeEnds < s.Turn || Why(e, new Order(OrderKind.Build) { Region = 2 }) == null) return false;
+        var again = new Engine(Save.Read(Save.Write(s))); double had = h.Credits; e.Resolve(First(e)); if (Math.Abs(h.Credits - had - idle + Balance.IncomeOf(v).Upkeep) > .01) return false;
+        again.Resolve(First(again, new Order(OrderKind.Relief) { Region = 2 })); if (again.View(0).Me.Strikes(2) || !(Balance.IncomeOf(again.View(0)).Credits > idle + 1)) return false;
+    }
+    return seen.Count == 3 ? true : throw new Exception(string.Join(", ", seen));
+});
+Check("Informants can find the hidden base, and no view tells where it is", () =>
+{
+    int found = 0;
+    for (ulong seed = 1; seed <= 40; seed++)
+    {
+        var e = Engine.NewMatch(Config(seed)); int at = e.S.Base; if (e.S.Regions[at].Owner != Region.Minor || Lore.Regions[at] is not { World: World.Mars, Helium: > 1 }) return false;
+        var h = e.S.Houses[0]; h.Watched[at] = 99; var other = System.Text.Json.JsonSerializer.Serialize(e.View(0)); e.S.Base = Enumerable.Range(0, 13).First(r => r != at); if (System.Text.Json.JsonSerializer.Serialize(e.View(0)) != other) throw new Exception("the view knows the base"); e.S.Base = at;
+        e.Resolve([[], []]); if (e.S.Houses[1].Decisions.Any(d => d.Key == "base")) return false; if (h.Decisions.Find(d => d.Key == "base") is not { } d) continue; found++; if (d.Region != at) return false;
+        h.Credits = 100; double grows = Growth(e), fame = h.Standing; bool storm = seed % 2 == 0; e.Resolve([[new Order(OrderKind.Answer) { Decision = d.Id, Choice = storm ? 0 : 1 }], []]);
+        if (storm ? e.S.Base >= 0 || e.View(1).BaseStands || h.Standing < fame + 5 || !e.S.Happenings.Any(x => x.Kind == HappeningKind.Base && x.Region == at) || Growth(e) > grows - .1 : e.S.Base < 0 || e.S.Base == at || e.S.Happenings.Any(x => x.Kind == HappeningKind.Base)) throw new Exception($"seed {seed}, storm {storm}");
+    }
+    return found is > 4 and < 30;
+    static double Growth(Engine e) => Balance.RisingGrowth(null, 3, 0, 4, .1, false, false, 0, e.S.Base >= 0).Sum(x => x.By);
 });
 
 // ---------------------------------------------------------------- what a player may know
@@ -452,7 +556,7 @@ Check("Parley, rewards and bribes are refunded when their target is gone", () =>
         e = Again(Set(MapSize.Mars, [2], [7]).S); var heir = e.S.Houses[1].Holder(Office.Heir)!; heir.Blade = -20; e.S.Houses[1].Decisions.Add(new Decision { Id = 900, Key = "duel", FromHouse = 0 });
         e.Resolve([[new Order(OrderKind.Suborn) { House = 1, Person = heir.Id }], [new Order(OrderKind.Answer) { Decision = 900 }, new Order(OrderKind.Reward) { Person = heir.Id }]]);
         bool dead = e.S.Houses[1].Circle.All(p => p.Id != heir.Id); if (e.S.Houses.Any(h => Told(h) != dead)) throw new Exception($"seed {seed}: dead {dead}"); if (!dead) continue;
-        if (Math.Abs(e.S.Houses[1].Influence - 300 - Balance.IncomeOf(e.View(1)).Influence) > .5 || Math.Abs(e.S.Houses[0].Influence - 300 - Balance.DuelInfluence - Balance.IncomeOf(e.View(0)).Influence) > .5) throw new Exception($"seed {seed}: not all came back"); rewards++; bribes++;
+        if (Math.Abs(e.S.Houses[1].Influence - 300 - Balance.IncomeOf(e.View(1)).Influence) > .5 || Math.Abs(e.S.Houses[0].Influence - 300 - Balance.Stakes(Balance.ToTheDeath).Influence - Balance.IncomeOf(e.View(0)).Influence) > .5) throw new Exception($"seed {seed}: not all came back"); rewards++; bribes++;
     }
     return parleys > 0 && rewards > 0 && bribes > 0;
 });
@@ -478,6 +582,13 @@ Check("The chance to win a duel that the screen shows is the real one", () =>
         if (Math.Abs(won / (double)n - chance) > .03) throw new Exception($"{mine} against {theirs}: {chance:0.00} promised, {won / (double)n:0.00} happened");
     }
     return true;
+});
+Check("A duel to a yield costs nobody their life, and a lancer of another family takes the place of the dead", () =>
+{
+    var s = Set(MapSize.Mars, [2], [7]).S; var e = new Engine(s); var (a, b) = (s.Houses[0].Holder(Office.Heir)!, s.Houses[1].Holder(Office.Heir)!); (a.Blade, b.Blade) = (30, 1); double fame = s.Houses[0].Standing;
+    if (Why(e, new Order(OrderKind.Duel) { House = 1, Choice = 2 }) == null) return false; e.Resolve(First(e, new Order(OrderKind.Duel) { House = 1, Choice = Balance.ToAYield })); if (s.Houses[1].Decisions.Single().Key != "yield") return false;
+    e.FightDuel(0, 1, Balance.ToAYield); if (s.Houses[1].Holder(Office.Heir) != b || s.Houses[0].Standing > fame + 6) return false; e.FightDuel(0, 1); var next = s.Houses[1].Holder(Office.Heir)!;
+    return next != b && Lore.Names(s.Houses[1].Id).Contains(next.Name.Split(' ')[0]) && Lore.Families.Contains(next.Name.Split(" au ")[1]) && s.Houses[0].Holder(Office.Heir) == a;
 });
 Check("Offers of a House that falls disappear with it", () =>
 {
@@ -537,11 +648,11 @@ Check("Computer Houses only give orders that are allowed, at every difficulty", 
 });
 Check("A stronger difficulty plays better, not just richer", () =>
 {
-    // Both sides earn the same here. One House uses the other skill against three equals, where an even share would be 25%.
-    int harsh = 0, gentle = 0; const int n = 60;
+    // Both sides earn the same here. On larger maps Fair Houses would also spare the others, because all of them count as people. One House uses the other skill against three equals, where an even share would be 25%.
+    int harsh = 0, gentle = 0; const int n = 120;
     Parallel.For(0, 2 * n, Threads, i =>
     {
-        var c = Config((ulong)(9000 + i / 2), 60, 4, map: MapSize.Core); c.Seats = c.Seats.Select(x => x with { Human = true }).ToList(); var e = Engine.NewMatch(c); var one = i % 2 == 0 ? Difficulty.Harsh : Difficulty.Gentle;
+        var c = Config((ulong)(9000 + i / 2), 40, 4); c.Seats = c.Seats.Select(x => x with { Human = true }).ToList(); var e = Engine.NewMatch(c); var one = i % 2 == 0 ? Difficulty.Harsh : Difficulty.Gentle;
         while (!e.S.Over) e.Resolve(e.S.Houses.Select(h => (IReadOnlyList<Order>)Ai.Decide(e.View(h.Seat), c.Seed, h.Seat == 0 ? one : Difficulty.Fair)).ToList());
         if (e.S.Winner == 0) { if (i % 2 == 0) Interlocked.Increment(ref harsh); else Interlocked.Increment(ref gentle); }
     });

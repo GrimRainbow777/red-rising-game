@@ -77,7 +77,7 @@ public partial class SidePanel : GamePanel
         var kind = KindOf(region); Header(kind); Facts(kind); if (V.Over) return;
         (Tab Value, string Name, string Tip)[] all = kind == Kind.Mine
             ? [(Tab.Army, "Army", "Raise legions, move them or attack"), (Tab.Build, "Build", "Mines, markets and forts"), (Tab.People, "People", "Informants, relief and crackdowns")]
-            : [(Tab.Attack, "Attack", "March on it, or call down the Iron Rain"), kind switch { Kind.Minor => (Tab.Talk, "Win over", "Court this House until it joins you"), Kind.Rebels => (Tab.Talk, "Parley", "Offer the rebels terms"), _ => (Tab.Talk, "Diplomacy", "War, truces and duels") }];
+            : [(Tab.Attack, "Attack", "March on it, or call down the Iron Rain"), kind switch { Kind.Minor => (Tab.Talk, "Win over", $"Court {Lore.Holder(region)} until it joins you"), Kind.Rebels => (Tab.Talk, "Parley", "Offer the rebels terms"), _ => (Tab.Talk, "Diplomacy", "War, truces and duels") }];
         var tab = tabs.GetValueOrDefault(kind, kind == Kind.Peace ? Tab.Talk : all[0].Value); top.Add(Kit.Choice(all, tab, t => { tabs[kind] = t; if (kind == Kind.Mine) march = null; Rebuild(); }));
         switch (tab) { case Tab.Army: Army(); break; case Tab.Build: Build(); break; case Tab.People: People(); break; case Tab.Attack: Attack(kind); break; default: Talk(kind); break; }
     }
@@ -93,15 +93,18 @@ public partial class SidePanel : GamePanel
         int size = 24; while (size > 17 && Ui.Title.GetStringSize(info.Name, fontSize: size).X > 236) size--;
         names.Add(Kit.Label(info.Name, size, Ui.Text, Ui.Title)).Min(0, Ui.Title.GetHeight(24));
         string state = V.Rival(owner) is not { } r ? "" : kind == Kind.Foe ? r.Relation == Relation.War ? ", at war with you" : ", war is planned" : r.Relation == Relation.Truce ? $", truce until turn {r.TruceEnds}" : ", at peace with you";
-        names.Add(Kit.Label(Game.OwnerName(owner) + state, 15, color, Ui.Semi));
+        names.Add(Kit.Label(Game.OwnerName(region) + state, 15, color, Ui.Semi));
         var corner = head.Add(Kit.Col(-2)); corner.Add(Kit.IconButton("close", () => Game.Select(-1), "Close\nEsc", 32));
         if (region != Game.City) corner.Add(Kit.IconButton("city", () => Game.EnterCity(region), $"Visit\nFly down and see {Lore.InText(region)} from close by.\nKey: V", 32));
         top.Add(new ColorRect { Color = color }.Min(0, 2).Quiet());
         // Orders take the place of the text, and both have room for two lines, so that the buttons below stay where they are.
         var words = top.Add(Kit.Pad(0, 0, 0, 0)).Min(0, 38); words.Add(Plans() ?? Kit.Label(info.Text, 14, Ui.Dim, wrap: true)).Mid();
-        if (region != V.Throne) return;
-        var throne = Kit.Row(8); throne.Add(Kit.Icon("claim", 18, Ui.Warn)); throne.Add(Kit.Label("The Sovereign's seat can be claimed from here.", 15, Ui.Warn, Ui.Medium));
-        top.Add(Rich(throne, $"The Sovereign's seat\nTo claim it, hold this province and {V.ClaimRegions} in all, with {Balance.ClaimStanding:0} standing and willing Golds. Then keep them for {V.ClaimHold} turns."));
+        void Note(string icon, string text, string tip, Color tone) { var x = Kit.Row(8); x.Add(Kit.Icon(icon, 18, tone)); x.Add(Kit.Label(text, 15, tone, Ui.Medium)); top.Add(Rich(x, tip)); }
+        if (region == V.Throne) Note("claim", $"{GameScreen.Upper(V.Prize)} is claimed from here.", $"{GameScreen.Upper(V.Prize)}\nTo claim it, hold this province and {V.ClaimRegions} in all, with {Balance.ClaimStanding:0} standing and willing Golds. Then keep them for {V.ClaimHold} turns.", Ui.Warn);
+        if (region == Lore.Citadel && V.HomeFleet) Note("ship", "The Sovereign's home fleet guards Luna.", "The home fleet\nWhile the Praetorians hold the Citadel, no other fleet may lie over Luna, and no Iron Rain can fall on any of its provinces. Legions still land where a fleet lane ends.", Ui.Dim);
+        if (region == Lore.Phobos && V.Me.DocksShut) Note("dock", "The docks are closed to your ships.", $"Closed docks\nYour provinces on Mars earn {(1 - Balance.DocksShare) * 100:0}% fewer credits, and helium-3 is worse to sell and to buy, until you hold Phobos or make peace with whoever does.", Ui.Bad);
+        else if (Balance.Perk(region) is { } perk) { int dot = perk.IndexOf(". ", StringComparison.Ordinal); Note(region switch { Lore.Phobos => "dock", Lore.Citadel => "influence", Lore.Callisto => "recruit", _ => "credits" }, perk[..(dot + 1)], $"{Place(region)}\n{perk[(dot + 2)..]}", Ui.Accent); }
+        if (Here.StrikeEnds >= V.Turn) Note("red", $"On strike until turn {Here.StrikeEnds + 1}", "A strike\nNobody works here, so the province earns nothing, and nobody can build or raise legions." + (V.IsMine(region) ? "\nRelief ends it at once, and so does a crackdown." : ""), Ui.Bad);
     }
 
     void Facts(Kind kind)
@@ -111,7 +114,7 @@ public partial class SidePanel : GamePanel
         Stat("legion", r.Troops?.ToString() ?? "?", r.Troops == 1 ? "legion" : "legions", r.Troops is not int t ? "Legions\nNobody knows how many. Send informants, or hold a province next to it."
             : $"Legions\nWith its forts, the garrison defends like {Balance.DefensePower(t, r.Forts, Stand(r)) / (mine ? 1 : Balance.TroopQuality(me)):0} of your legions in the open.");
         Stat("fort", $"{r.Forts}", r.Forts == 1 ? "fort" : "forts", $"Forts\nEach one makes defenders fight {Balance.FortBonus * 100:0}% better. A province can hold {Balance.MaxWorks}. One falls when the province is taken.");
-        Stat("mine", $"{r.Mines}", r.Mines == 1 ? "mine" : "mines", $"Mines\nEach one digs {Balance.MineYield:0.#} more helium-3 a turn, before bonuses. A province can hold {Balance.MaxWorks}.");
+        Stat("mine", $"{r.Mines}", r.Mines == 1 ? "mine" : "mines", $"Mines\nEach one here brings {Balance.MineText(region)} more a turn, before bonuses. Only Mars has rich seams of helium-3. A province can hold {Balance.MaxWorks}.");
         Stat("market", $"{r.Markets}", r.Markets == 1 ? "market" : "markets", $"Markets\nEach one earns {Balance.MarketYield:0.#} more credits a turn, before bonuses. A province can hold {Balance.MaxWorks}.");
 
         var with = mine ? IncomeOf(V.Mine) : IncomeOf(V.Mine.Append(r with { Troops = 0 })); var without = IncomeOf(V.Mine.Where(x => x.Id != region));
@@ -120,14 +123,14 @@ public partial class SidePanel : GamePanel
         { var x = income.Add(Kit.Row(5)); x.Add(Kit.Icon(icon, 16)); x.Add(Kit.Label($"{n:+0.#;−0.#;0}", 17, n > .04 ? Ui.Text : Ui.Dim, Ui.CondSemi)); }
         top.Add(Rich(income, (mine ? "Income\nWhat this province adds each turn" : "Income\nWhat this province would add each turn") + ", with your bonuses and the mood of your Colors."));
 
-        if (kind == Kind.Minor) Bar("court", "Trust", r.Favor, Ui.Accent, $"{r.Favor:0}", Ui.Text, $"Trust\nHow far you have won this minor House over. At {Balance.CourtGoal:0} it joins you and brings its garrison. Each time a rival courts it, you lose {Balance.CourtRivalry:0}.");
+        if (kind == Kind.Minor) Bar("court", "Trust", r.Favor, Ui.Accent, $"{r.Favor:0}", Ui.Text, $"Trust\nHow far you have won {Lore.Holder(region)} over. At {Balance.CourtGoal:0} it joins you and brings its garrison. Each time a rival courts it, you lose {Balance.CourtRivalry:0}.");
         var (word, tone, tip) = kind == Kind.Rebels ? ("In control", Ui.RebelRed.Lightened(.2f), "The rebels rule here. They gather legions slowly, and spread to the provinces next to them.")
             : r.Rising is double x1 ? ($"{x1:0}%", Heat(x1), x1 >= Balance.UprisingFrom ? "It can rise up on any turn now." : x1 >= Balance.CrackdownFrom ? "Relief calms it. A crackdown breaks it." : "All is quiet.")
             : mine && V.RisingPublic ? ($"Below {Balance.NoticedFrom:0}%", Ui.Dim, "Nobody knows exactly. Informants would.") : ("Unknown", Ui.Dim, "Rebels gather in secret. Informants can find out.");
         if (mine)
         {
             // The player knows every reason, even while nobody can say how strong the Rising already is.
-            var why = Balance.RisingGrowth(Hud.Ahead(V, planned).Me, region, count, Balance.EasyRule(V.Regions.Count, V.Rivals.Count + 1), (double)V.Turn / V.Turns, V.RisingPublic, me.Claiming || V.Rivals.Any(x => x.Claiming), V.Links(region).Count(x => V.Regions[x].Owner == Region.Rebels));
+            var why = Balance.RisingGrowth(Hud.Ahead(V, planned).Me, region, count, Balance.EasyRule(V.Regions.Count, V.Rivals.Count + 1), (double)V.Turn / V.Turns, V.RisingPublic, me.Claiming || V.Rivals.Any(x => x.Claiming), V.Links(region).Count(x => V.Regions[x].Owner == Region.Rebels), V.BaseStands);
             tip += $"\nEach turn {Hud.Signed(why.Sum(x => x.By) * V.Pace)}%: {string.Join(", ", why.Where(x => Math.Abs(x.By * V.Pace) >= .05).OrderByDescending(x => Math.Abs(x.By)).Select(x => $"{x.Why} {Hud.Signed(x.By * V.Pace)}"))}.";
         }
         var bar = Bar("rising", "Rising", r.Rising ?? 0, tone, word, tone, $"The Rising\n{tip}\nFrom {Balance.CrackdownFrom:0}% a crackdown works. Below that it makes rebels of the innocent.\nFrom {Balance.UprisingFrom:0}% the province can rise up.", Balance.CrackdownFrom, Balance.UprisingFrom);

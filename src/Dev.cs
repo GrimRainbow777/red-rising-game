@@ -11,12 +11,13 @@ namespace RedRising;
 /// replay [KIND [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft [full] (first line only: unpacks the pictures of the map, many times faster without a graphics card. Without "full" the largest ones lose half their size) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
 /// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N (the computer plays N turns for every person, handovers included)
-/// time COMMAND.. (how long a command and the frame after it take) | cost (what part of the work each part of the picture is) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
-/// city ID (opens the city view) | city view AZ DOWN AWAY [RIGHT AHEAD] (degrees from the first view, meters, parts of its radius) | city hour H | city off | city shaders (reads them again) | city tell NAME VALUE (to all materials) | city state forts=3 mines=2 markets=1 troops=5 mood=2 anger=.8 rebels=1 sites=3 recruits=2 war=1 (0 battle, 1 Iron Rain, 2 uprising)
+/// trouble LIMIT (a match with a strike, closed docks and a war) | time COMMAND.. (how long a command and the frame after it take) | cost (what part of the work each part of the picture is) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
+/// faces N (a sheet of portraits: 0 Houses, 1 Colors, 2 large ones) | screens ID [MOOD] [ANGER] [rebels] [war] (all slides of the news screens of a city)
+/// city ID (opens the city view) | city view AZ DOWN AWAY [RIGHT AHEAD] (degrees from the first view, meters, parts of its radius) | city hour H | city stop N (another place of the same city) | city to MODEL N AWAY DOWN [AZ] (looks at the front of one model) | city off | city shaders (reads them again) | city people (counts them) | city tell NAME VALUE (to all materials) | city state forts=3 mines=2 markets=1 troops=5 mood=2 anger=.8 rebels=1 sites=3 recruits=2 war=1 (0 battle, 1 Iron Rain, 2 uprising)
 /// repeat N COMMAND.. | tour (opens every window once)
 /// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
 /// quality Low|Medium|High | blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
-/// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | leave (rises from the city) | under X Y (the ground below a point)
+/// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | leave (rises from the city) | under X Y (the ground below a point) | look LAT LON ZOOM (turns the globe at once) | bare (hides the panels)
 /// jank SECONDS (the longest frames of that time) | follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
 /// </summary>
 public partial class Dev : Node
@@ -38,19 +39,20 @@ public partial class Dev : Node
     /// <summary>Happenings that end in the state on the screen, so that whoever owns a province now took it from somebody in this story.</summary>
     void Replay(string[] a)
     {
-        var v = G!.V; int me = v.Seat, foe = v.Rivals.First(r => r.Alive).Seat; int Of(int seat, bool moon = false) => v.Regions.FirstOrDefault(r => r.Owner == seat && Lore.Regions[r.Id].Satellite == moon)?.Id ?? v.Throne; string Name(int seat) => seat switch { Region.Minor => "a minor House", Region.Rebels => "the Rising", _ => G.HouseName(seat) };
+        var v = G!.V; int me = v.Seat, foe = v.Rivals.First(r => r.Alive).Seat; int Of(int seat, bool moon = false) => v.Regions.FirstOrDefault(r => r.Owner == seat && Lore.Regions[r.Id].Satellite == moon)?.Id ?? v.Throne; string Name(int seat, int region = 0) => seat switch { Region.Minor => Lore.Holder(region), Region.Rebels => "the Rising", _ => G.HouseName(seat) };
         Happening Make(HappeningKind k, int region)
         {
             int owner = v.Regions[region].Owner, other = owner == me ? foe : me, from = a.Length > 3 ? int.Parse(a[3]) : v.Links(region).OrderBy(l => Lore.Crosses(l, region)).First(); string at = Lore.Regions[region].Name; bool won = owner >= 0, held = owner == Region.Rebels;
             return k switch
             {
-                HappeningKind.Battle => new(v.Turn, k, region, from, won ? owner : me, won ? other : owner, won, $"Battle at {at}: {Name(won ? owner : me)} attacks from {Lore.Regions[from].Name} and {(won ? "takes it from" : "is thrown back by")} {Name(won ? other : owner)}."),
-                HappeningKind.IronRain => new(v.Turn, k, region, from, won ? owner : me, won ? other : owner, won, $"An Iron Rain from {Lore.Regions[from].Name} falls on {at}: {Name(won ? owner : me)} {(won ? "takes it from" : "is thrown back by")} {Name(won ? other : owner)}."),
+                HappeningKind.Battle => new(v.Turn, k, region, from, won ? owner : me, won ? other : owner, won, $"Battle at {at}: {Name(won ? owner : me)} attacks from {Lore.Regions[from].Name} and {(won ? "takes it from" : "is thrown back by")} {Name(won ? other : owner, region)}."),
+                HappeningKind.IronRain => new(v.Turn, k, region, from, won ? owner : me, won ? other : owner, won, $"An Iron Rain from {Lore.Regions[from].Name} falls on {at}: {Name(won ? owner : me)} {(won ? "takes it from" : "is thrown back by")} {Name(won ? other : owner, region)}."),
                 HappeningKind.Uprising => new(v.Turn, k, region, -1, Region.Rebels, held ? me : owner, held, held ? $"{at} rises. The garrison is overrun and the mines fly a rebel banner." : $"An uprising in {at} is put down."),
-                HappeningKind.Joined => new(v.Turn, k, region, -1, won ? owner : me, Region.Minor, true, $"The minor House of {at} kneels to {Name(won ? owner : me)}."),
+                HappeningKind.Joined => new(v.Turn, k, region, -1, won ? owner : me, Region.Minor, true, $"{Lore.Holder(region)}, the minor House that holds {at}, kneels to {Name(won ? owner : me)}."),
                 HappeningKind.Claimed => new(v.Turn, k, v.Throne, -1, foe, -1, true, $"{Name(foe)} claims the Sovereign's seat. It will be theirs in 4 turns unless someone stops it. Every truce with them is void."),
                 HappeningKind.Duel => new(v.Turn, k, -1, -1, me, foe, true, "Calista defeats Corvin in a duel, and it ends in a death."), HappeningKind.Betrayal => new(v.Turn, k, -1, -1, foe, me, true, "Septimus, an Imperator of " + Name(me) + ", has sold the fleet's codes to " + Name(foe) + "."),
                 HappeningKind.WarDeclared => new(v.Turn, k, -1, -1, foe, me, true, $"{Name(foe)} has declared war on {Name(me)}."), HappeningKind.Truce => new(v.Turn, k, -1, -1, me, foe, true, $"{Name(me)} and {Name(foe)} agree to a truce until turn {v.Turn + 5}."),
+                HappeningKind.Fleet => new(v.Turn, k, v.On(World.Mars).First().Id, v.On(v.Worlds.Last()).First().Id, foe, me, true, $"The fleet of {Name(foe)} beats the ships of {Name(me)} over Mars and holds the sky there."), HappeningKind.Base => new(v.Turn, k, region, -1, me, Region.Rebels, true, $"{Name(me)} storms the hidden base of the Rising {Lore.Where(region)} and burns it out."), HappeningKind.Docks => new(v.Turn, k, Lore.Phobos, -1, foe, me, false, $"{Name(foe)} closes the docks of Phobos to the ships of {Name(me)}."),
                 HappeningKind.WorldTaken => new(v.Turn, k, v.On(Lore.Regions[region].World).First().Id, -1, foe, -1, true, $"{Name(foe)} now holds every province of {Lore.Of(Lore.Regions[region].World).Name}."), _ => new(v.Turn, k, -1, -1, -1, foe, true, $"{Name(foe)} has lost its last province and falls."),
             };
         }
@@ -73,6 +75,12 @@ public partial class Dev : Node
             {
                 int n = int.Parse(a[3]), people = int.Parse(a[4]); var me = a.Length > 6 ? Enum.Parse<HouseId>(a[6]) : HouseId.Augustus;
                 Main.Start(LocalMatch.New(new MatchConfig { Map = Enum.Parse<MapSize>(a[1]), Turns = int.Parse(a[2]), Seed = ulong.Parse(a[5]), Seats = [.. Enum.GetValues<HouseId>().OrderBy(h => h != me).Take(n).Select((h, i) => new Seat(h, i < people))] })); break;
+            }
+            // trouble LIMIT: a match with a strike at home, closed docks, a war and a fleet that is ready
+            case "trouble":
+            {
+                var e = RedRising.Rules.Engine.NewMatch(new MatchConfig { Map = MapSize.System, Turns = int.Parse(a[1]), Seed = 5, HomeStarts = true, Seats = [new(HouseId.Augustus, true), new(HouseId.Bellona, false), new(HouseId.Lune, false)] }); var s = e.S; var h = s.Houses[0];
+                s.Regions[9].StrikeEnds = 3; s.Regions[Lore.Phobos].Owner = 1; h.Relations[1] = s.Houses[1].Relations[0] = Relation.War; h.DocksShut = true; h.Helium = 80; h.Credits = 120; h.Influence = 90; s.Regions[7].Troops = 14; e.Resolve([[], [], []]); h.Relations[1] = s.Houses[1].Relations[0] = Relation.War; h.DocksShut = true; h.Decisions.Clear(); s.Regions[7].Owner = 0; Main.Start(new LocalMatch(e)); break;
             }
             case "ready": while (Main.FindChildren("*", "", true, false).OfType<Button>().FirstOrDefault(b => b.Text is "Ready" or "Continue" && b.IsVisibleInTree()) is { } b) b.EmitSignal(BaseButton.SignalName.Pressed); break;
             case "play":
@@ -129,7 +137,7 @@ public partial class Dev : Node
                 case "decide":
                 {
                     // More than one key makes them wait in line, as they do in a match.
-                    G!.V.Me.Decisions.Clear(); G.Orders.RemoveAll(o => o.Kind == OrderKind.Answer); foreach (var key in a.Skip(2)) G.V.Me.Decisions.Add(new Decision { Id = 9000 + G.V.Me.Decisions.Count, Key = key, FromHouse = key is "duel" or "truce" ? G.V.Rivals[0].Seat : -1 });
+                    G!.V.Me.Decisions.Clear(); G.Orders.RemoveAll(o => o.Kind == OrderKind.Answer); foreach (var key in a.Skip(2)) G.V.Me.Decisions.Add(new Decision { Id = 9000 + G.V.Me.Decisions.Count, Key = key, FromHouse = key is "duel" or "yield" or "truce" ? G.V.Rivals[0].Seat : -1, Region = key == "base" ? 1 : -1 });
                     G.NextDecision(); break;
                 }
             } break;
@@ -137,18 +145,30 @@ public partial class Dev : Node
             case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, city {G.City}, map drawn {G.Map.Visible}, selected {G.Selected}, {G.Map.State4Test}, orders: {string.Join(" | ", G.Orders)}"); if (G.City >= 0) GD.Print("in the city: ", G.GetChildren().OfType<CityStage>().First().State4Test); break;
             case "close": G!.CloseModal(); break;
             case "calm": G!.Map.Skip(); await Frames(2); G.CloseModal(); await Frames(1); break;
+            case "faces":
+            {
+                var back = Main.Add(new ColorRect { Color = new Godot.Color("0b1220"), ZIndex = 100 }).Fill(); back.Add(Portrait.Sheet4Test(a.Length > 1 ? int.Parse(a[1]) : 0)).Position = new(8, 8); break;
+            }
+            case "screens":
+            {
+                // Every slide of the news screens of a province, side by side: screens ID [mood] [anger] [rebels|war]
+                var facts = CityState.Facts.Of(G!.V, G.Orders, int.Parse(a[1])) with { Mood = (Obedience)(a.Length > 2 ? int.Parse(a[2]) : 0), Anger = a.Length > 3 ? float.Parse(a[3]) : 0 }; if (a.Contains("war")) facts = facts with { War = HappeningKind.Battle }; if (a.Contains("rebels")) facts = facts with { Rebels = true };
+                var back = Main.Add(new ColorRect { Color = Colors.Black, ZIndex = 100 }).Fill(); var grid = back.Add(new GridContainer { Columns = 3 }); for (int i = 0; i < 9; i++) { var s = back.Add(new CityScreens()); s.Show(Lore.Regions[int.Parse(a[1])], facts); s.Slide4Test(i); grid.Add(Kit.Picture(s.GetTexture(), 520, Colors.White)).CustomMinimumSize = new(520, 260); } break;
+            }
             case "still":
             {
                 var s = Main.Screen!; s.GetChildren().OfType<MapStage>().First().Visible = false; var img = Image.LoadFromFile(a.Length > 1 ? a[1] : "/tmp/still.png"); var t = new TextureRect { Texture = ImageTexture.CreateFromImage(img), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered }; s.Add(t); s.MoveChild(t, 0); t.Fill(); break;
             }
             case "city":
             {
-                // city ID (opens it) | city view AZ DOWN AWAY [RIGHT AHEAD] (parts of the radius) | city hour H | city off | city shaders (reads them again) | city tell NAME VALUE (to all materials) | city state forts=3 mines=2 markets=1 troops=5 mood=2 anger=.8 rebels=1 sites=3 recruits=2 war=1 (0 battle, 1 Iron Rain, 2 uprising)
+                // city ID (opens it) | city view AZ DOWN AWAY [RIGHT AHEAD] (parts of the radius) | city watch FIGURE N DOWN AWAY [TURN] (follows the nth of them; -1 ends it) | city hour H | city off | city shaders (reads them again) | city people (counts them) | city tell NAME VALUE (to all materials) | city state forts=3 mines=2 markets=1 troops=5 mood=2 anger=.8 rebels=1 sites=3 recruits=2 war=1 (0 battle, 1 Iron Rain, 2 uprising)
                 var stage = G!.GetChildren().OfType<CityStage>().FirstOrDefault(); if (stage == null) { stage = G.Add(new CityStage()).Fill(); G.MoveChild(stage, 1); stage.Clear = G.Map.Clear; }
                 if (a[1] == "view") { var p = stage.Plan4Test!; var on = p.Local(a.Length > 5 ? float.Parse(a[5]) * p.R : 0, a.Length > 6 ? float.Parse(a[6]) * p.R : 0); stage.View4Test(float.Parse(a[2]) + p.Look.ViewAz, float.Parse(a[3]), float.Parse(a[4]), on.X, on.Y); await Frames(3); }
-                else if (a[1] == "hour") stage.Hour4Test(float.Parse(a[2])); else if (a[1] == "off") { stage.Close(); G.Map.Visible = true; }
-                else if (a[1] == "tell") CityParts.Tell(a[2], float.Parse(a[3])); else if (a[1] == "shaders") CityParts.Again4Test();
-                else if (a[1] == "state") stage.Facts4Test(f => { foreach (var x in a.Skip(2)) { var (k, n) = (x.Split('=')[0], float.Parse(x.Split('=')[1])); f = k switch { "forts" => f with { Forts = (int)n }, "mines" => f with { Mines = (int)n }, "markets" => f with { Markets = (int)n }, "troops" => f with { Troops = (int)n }, "mood" => f with { Mood = (Obedience)(int)n }, "anger" => f with { Anger = n }, "rebels" => f with { Rebels = n > 0, Owner = n > 0 ? Region.Rebels : f.Owner, Tint = n > 0 ? Ui.RebelRed : f.Tint, Emblem = n > 0 ? Ui.Icon("rising") : f.Emblem }, "sites" => f with { Sites = [.. Enum.GetValues<Works>().Take((int)n)] }, "recruits" => f with { Recruits = (int)n }, "war" => f with { War = n < 0 ? null : (HappeningKind)(int)n }, _ => f }; } return f; });
+                else if (a[1] == "watch") { stage.Watch4Test(a[2], int.Parse(a[3]), a.Length > 4 ? float.Parse(a[4]) : 0, a.Length > 5 ? float.Parse(a[5]) : 6, a.Length > 6 ? float.Parse(a[6]) : 0); await Frames(8); }
+                else if (a[1] == "hour") stage.Hour4Test(float.Parse(a[2])); else if (a[1] == "stop") { stage.Go(int.Parse(a[2])); await Frames(a.Length > 3 ? int.Parse(a[3]) : 40); var s = stage.Plan4Test!.Stops[stage.Stop]; stage.Eye4Test.Jump(s.Az, s.Down, s.Away, s.On); await Frames(3); } else if (a[1] == "off") { stage.Close(); G.Map.Visible = true; }
+                else if (a[1] == "to") { var t = stage.Things4Test(a[2])[int.Parse(a[3])]; stage.View4Test(-Mathf.RadToDeg(t.Yaw) + (a.Length > 6 ? float.Parse(a[6]) : 0), float.Parse(a[5]), float.Parse(a[4]), t.At.X, t.At.Z); await Frames(3); }
+                else if (a[1] == "tell") CityParts.Tell(a[2], float.Parse(a[3])); else if (a[1] == "shaders") CityParts.Again4Test(); else if (a[1] == "people") GD.Print($"people {string.Join(' ', a.Skip(2))}: {stage.People4Test}");
+                else if (a[1] == "state") stage.Facts4Test(f => { foreach (var x in a.Skip(2)) { var (k, n) = (x.Split('=')[0], float.Parse(x.Split('=')[1])); f = k switch { "forts" => f with { Forts = (int)n }, "mines" => f with { Mines = (int)n }, "markets" => f with { Markets = (int)n }, "troops" => f with { Troops = (int)n }, "mood" => f with { Mood = (Obedience)(int)n }, "anger" => f with { Anger = n }, "rebels" => f with { Rebels = n > 0, Owner = n > 0 ? Region.Rebels : f.Owner, Tint = n > 0 ? Ui.RebelRed : f.Tint, Emblem = n > 0 ? Ui.Mark("rising") : f.Emblem, House = n > 0 ? null : f.House, Charge = n > 0 ? Colors.White : f.Charge }, "sites" => f with { Sites = [.. Enum.GetValues<Works>().Take((int)n)] }, "recruits" => f with { Recruits = (int)n }, "war" => f with { War = n < 0 ? null : (HappeningKind)(int)n }, _ => f }; } return f; });
                 else if (a[1] == "plan") { CityParts.Load(); var img = CityMap4Test.Draw(new CityPlan(int.Parse(a[2]))); img.SavePng(a[3]); }
                 else { G.Map.Visible = false; CityStage.Fast4Test = true; var w = System.Diagnostics.Stopwatch.StartNew(); stage.Open(G.V, G.Orders, int.Parse(a[1])); while (!stage.Ready4Test && w.Elapsed.TotalSeconds < 70 && stage.Region >= 0) await Frames(1); GD.Print($"city {a[1]} after {w.Elapsed.TotalSeconds:0.0} s: {stage.State4Test}"); }
                 break;
@@ -172,6 +192,8 @@ public partial class Dev : Node
             case "fly": if (int.TryParse(a[1], out int town)) G!.EnterCity(town); else G!.Map.ShowWorld(a[1] == "none" ? null : Enum.Parse<World>(a[1])); break;
             case "leave": G!.LeaveCity(); break;
             case "track": G!.Map.Track4Test(a[1] == "off" ? "" : a[1]); break;
+            case "look": { float N(int i) => float.Parse(a[i], System.Globalization.CultureInfo.InvariantCulture); G!.Map.Look4Test(N(1), N(2), N(3)); break; }
+            case "bare": foreach (var c in G!.GetChildren().OfType<Control>().Where(c => c != G.Map)) c.Visible = false; break;
             case "under": GD.Print($"under {a[1]} {a[2]}: {G!.Map.Under4Test(new(float.Parse(a[1]), float.Parse(a[2])))}"); break;
             case "wheel": { int n = int.Parse(a[1]), every = a.Length > 2 ? int.Parse(a[2]) : 3; for (int i = 0; i < Math.Abs(n); i++) { Input.ParseInputEvent(new InputEventMouseButton { Position = pointer, GlobalPosition = pointer, ButtonIndex = n > 0 ? MouseButton.WheelUp : MouseButton.WheelDown, Pressed = true, Factor = 1 }); await Frames(every); } break; }
             case "drag":
@@ -199,7 +221,7 @@ public partial class Dev : Node
                 sheet!.SavePng(a[1]); break;
             }
             case "jank": { var all = new List<double>(); var w = System.Diagnostics.Stopwatch.StartNew(); double was = 0; while (w.Elapsed.TotalSeconds < float.Parse(a[1])) { await Frames(1); all.Add(w.Elapsed.TotalMilliseconds - was); was = w.Elapsed.TotalMilliseconds; } GD.Print($"jank: {all.Count} frames, median {all.Order().ElementAt(all.Count / 2):0} ms, longest {string.Join(' ', all.OrderDescending().Take(8).Select(x => $"{x:0}"))} ms"); break; }
-            case "quit": GetTree().Quit(); break;
+            case "quit": Main.Quit(); break;
             // Plays the tutorial: lesson <good|wrong|early|leave|help|sizes> [first chapter, or 0 to go on] [last chapter] [folder for pictures]
             case "lesson": { var t = this.Add(new TutorialTest { Main = Main, Way = a[1], Chapter = a.Length > 2 ? int.Parse(a[2]) - 1 : 0, Shots = a.Length > 4 && a[4] != "talk" ? a[4] : "", Talk = a.Contains("talk") }); await t.Play(a.Length > 3 ? int.Parse(a[3]) : 99); break; }
             default: GD.PushError("unknown command " + a[0]); break;

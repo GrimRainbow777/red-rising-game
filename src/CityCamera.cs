@@ -15,25 +15,29 @@ public partial class CityCamera : Camera3D
 
     // ------------------------------------------------------------ the solid city
 
-    float[] tops = []; const int N = 700; float half;
+    float[] tops = []; const int N = 700; float half; IReadOnlyList<(Vector2 At, Vector2 Front, float W, float D, float Top)> roofs = [];
+    /// <summary>Where in the city the camera is. It keeps to the floors and the limits of this place.</summary>
+    public Stop At { get; private set; } = null!;
+    public void Enter(Stop stop) { bool other = At == null || stop.Floor != At.Floor || stop.Height != At.Height; At = stop; (Widest, Nearest, Far, Fov) = (stop.Widest, stop.Nearest, stop.Far, stop.Fov); if (other) Learn(Plan, roofs); }
+    public float Floor(Vector2 p) => At.Floor?.Invoke(p) ?? Math.Max(Plan.Y(p), Plan.Water);
     /// <summary>The height of roofs and ground on a grid.</summary>
     public void Learn(CityPlan plan, IEnumerable<(Vector2 At, Vector2 Front, float W, float D, float Top)> more)
     {
-        Plan = plan; half = plan.R * 1.25f; tops = new float[N * N]; Array.Fill(tops, -1e4f); float cell = 2 * half / N;
-        foreach (var r in plan.Roofs.Concat(more))
+        Plan = plan; At ??= plan.Stops[0]; roofs = [.. more]; half = plan.R * 1.25f; tops = new float[N * N]; Array.Fill(tops, -1e4f); float cell = 2 * half / N;
+        foreach (var r in plan.Roofs.Concat(roofs))
         {
+            if (At.Height < 1e6f && r.Top > Floor(r.At) + At.Height) continue;
             var f = r.Front.Normalized(); var s = new Vector2(-f.Y, f.X); float reach = (r.W + r.D) / 2 + 3; int x0 = Math.Max(0, (int)((r.At.X - reach + half) / cell)), x1 = Math.Min(N - 1, (int)((r.At.X + reach + half) / cell)), y0 = Math.Max(0, (int)((r.At.Y - reach + half) / cell)), y1 = Math.Min(N - 1, (int)((r.At.Y + reach + half) / cell));
             for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { var d = new Vector2((x + .5f) * cell - half, (y + .5f) * cell - half) - r.At; if (Math.Abs(d.Dot(s)) < r.W / 2 + 1.5f && Math.Abs(d.Dot(f)) < r.D / 2 + 1.5f) tops[y * N + x] = Math.Max(tops[y * N + x], r.Top); }
         }
-        Widest = plan.R * (plan.Look.Under ? 1.5f : 2.1f); Far = plan.Look.Sight > 30000 ? 20000 : 24000; Fov = 50;
     }
-    public float Top(Vector2 p) { int x = (int)((p.X + half) / (2 * half) * N), y = (int)((p.Y + half) / (2 * half) * N); float g = Math.Max(Plan.Y(p), Plan.Water); return x < 0 || y < 0 || x >= N || y >= N ? g : Math.Max(g, tops[y * N + x]); }
+    public float Top(Vector2 p) { int x = (int)((p.X + half) / (2 * half) * N), y = (int)((p.Y + half) / (2 * half) * N); float g = Floor(p); return x < 0 || y < 0 || x >= N || y >= N ? g : Math.Max(g, tops[y * N + x]); }
 
     // ------------------------------------------------------------ moving
 
     public void Jump(float az, float down, float away, Vector2 on) { (Az, Down, Away, On) = (az, down, away, on); Snap(); }
-    public void Snap() { (az, down, away, on) = (Az, Down, Away, On); ground = Math.Max(Plan.Y(on), Plan.Water); Place(1, 0); }
-    public void Move(Vector2 by) { On += by; var d = On - Plan.Centre; float most = Plan.R * 1.02f; if (d.Length() > most) On = Plan.Centre + d.Normalized() * most; }
+    public void Snap() { (az, down, away, on) = (Az, Down, Away, On); ground = Floor(on); Place(1, 0); }
+    public void Move(Vector2 by) { On += by; var mid = At == Plan.Stops[0] ? Plan.Centre : At.On; var d = On - mid; if (d.Length() > At.Reach) On = mid + d.Normalized() * At.Reach; }
     /// <summary>The directions of the screen on the ground.</summary>
     public (Vector2 Right, Vector2 Ahead) Axes { get { var a = CityPlan.Compass(az); return (new(-a.Y, a.X), a); } }
     public bool Resting => idle > 7;
@@ -47,18 +51,20 @@ public partial class CityCamera : Camera3D
     void Place(float ease, float dt)
     {
         // Near the ground the point it looks at rises to the height of a face, and nobody can look down steeply any more.
-        float near = MapGeo.Smooth(130, 9, away), g = Math.Max(Plan.Y(on), Plan.Water); ground += (g - ground) * ease;
-        float look = ground + Mathf.Lerp(4, StreetEye, near), tilt = Mathf.Lerp(down, Math.Clamp(down, -8, 16), near); var a = CityPlan.Compass(az); float c = MathF.Cos(MapGeo.Rad(tilt)), s = MathF.Sin(MapGeo.Rad(tilt));
-        Vector3 At(float d) => new(on.X - a.X * d * c, look + s * d, on.Y - a.Y * d * c);
+        float near = MapGeo.Smooth(130, 9, away), g = Floor(on); ground += (g - ground) * ease;
+        float look = ground + Mathf.Lerp(4, StreetEye, near) + At.Lift * MapGeo.Smooth(60, At.Away * .9f, away), tilt = Mathf.Lerp(down, Math.Clamp(down, -8, 16), near); var a = CityPlan.Compass(az); float c = MathF.Cos(MapGeo.Rad(tilt)), s = MathF.Sin(MapGeo.Rad(tilt));
+        Vector3 Eye(float d) => new(on.X - a.X * d * c, look + s * d, on.Y - a.Y * d * c);
         // Something stands in the way: near the street the camera comes closer, higher up it climbs over the roof.
-        float free = away; if (away < 160) { for (float d = 2; d <= away; d += 2) { var q = At(d); if (Top(new(q.X, q.Z)) > q.Y - .6f && !Open(new(q.X, q.Z), q.Y)) { free = Math.Max(d - 2.5f, 2.2f); break; } } }
+        float free = away; if (away < 160) { for (float d = 2; d <= away; d += 2) { var q = Eye(d); if (Top(new(q.X, q.Z)) > q.Y - .6f && !Open(new(q.X, q.Z), q.Y)) { free = Math.Max(d - 2.5f, 2.2f); break; } } }
         // From higher up the camera stops before a roof instead of jumping over it, as long as it does not have to come much closer.
-        else if (away < Plan.R * .8f) { for (float d = away; d > away * .4f; d *= .96f) { var q = At(d); if (Open(new(q.X, q.Z), q.Y - 3)) { free = d; break; } } }
-        // Under rock the walls of the cavern are the limit.
-        if (Plan.Look.Under) while (free > 20 && Out(At(free))) free *= .96f; bool Out(Vector3 q) { var o = new Vector2(q.X, q.Z); return o.DistanceTo(Plan.Centre) > Plan.R * .98f || Plan.Bare(o) > 14 && Plan.Bare(o) > q.Y - 8 || q.Y > Plan.Roof(o) - 14; }
-        var p = At(free); float floor = Top(new(p.X, p.Z)) + (away > 160 ? 6 : StreetEye - .15f); if (!Open(new(p.X, p.Z), p.Y)) p.Y = Math.Max(p.Y, away < 160 ? Math.Max(Plan.Y(new(p.X, p.Z)), Plan.Water) + StreetEye - .15f : floor); if (Plan.Look.Under) p.Y = Math.Min(p.Y, Plan.Roof(new(p.X, p.Z)) - 12);
-        if (dt > 0) p = p with { Y = Position.Y + (p.Y - Position.Y) * Math.Max(ease, p.Y - Position.Y > 6 ? .5f : ease) }; if (p.Y < Math.Max(Plan.Y(new(p.X, p.Z)), Plan.Water) + 1.2f) p.Y = Math.Max(Plan.Y(new(p.X, p.Z)), Plan.Water) + 1.2f;
-        var aim = new Vector3(on.X, look, on.Y); if (p.DistanceSquaredTo(aim) < 1) aim = p + new Vector3(a.X, -s, a.Y); LookAtFromPosition(p, aim, Vector3.Up); Near = Math.Clamp((p.Y - floor) * .03f + free * .004f, .12f, 6);
+        else for (float d = away; d > away * .3f; d *= .97f) { var q = Eye(d); if (Open(new(q.X, q.Z), q.Y - 3)) { free = d; break; } }
+        if (At.Solid != null) while (free > 12 && At.Solid(Eye(free))) free *= .96f; bool roofed = Plan.Kind.Roofed && At.Room == 0;
+        var p = Eye(free); float floor = Top(new(p.X, p.Z)) + (away > 160 ? 6 : StreetEye - .15f); if (!Open(new(p.X, p.Z), p.Y)) p.Y = Math.Max(p.Y, away < 160 ? Floor(new(p.X, p.Z)) + StreetEye - .15f : floor); if (roofed) p.Y = Math.Min(p.Y, Plan.Roof(new(p.X, p.Z)) - 12);
+        if (dt > 0) p = p with { Y = Position.Y + (p.Y - Position.Y) * Math.Max(ease, p.Y - Position.Y > 6 ? .5f : ease) }; p.Y = Math.Max(p.Y, Floor(new(p.X, p.Z)) + 1.2f);
+        if (Watch4Test?.Invoke() is { } who) { p = who.At + new Vector3(who.Toward.X, 0, who.Toward.Z).Rotated(Vector3.Up, MapGeo.Rad(-az)) * (away * c) + new Vector3(0, away * s, 0); on = new(who.At.X, who.At.Z); look = who.At.Y; }
+        var aim = new Vector3(on.X, look, on.Y); if (p.DistanceSquaredTo(aim) < 1) aim = p + new Vector3(a.X, -s, a.Y); LookAtFromPosition(p, aim, Vector3.Up); Near = Math.Clamp((p.Y - floor) * .03f + free * .004f, .12f, Math.Max(6, away * .006f));
     }
+    /// <summary>For pictures of one person: where they are and where they look. The camera stays in front of them.</summary>
+    public Func<(Vector3 At, Vector3 Toward)?>? Watch4Test;
     bool Open(Vector2 p, float y) => Top(p) < y - .5f;
 }

@@ -38,7 +38,7 @@ public sealed class Step
 }
 
 /// <summary>
-/// Oswin, who leads a new player through the whole game. This control lies over the match screen, shows one step after another and watches what the player does.
+/// Festus, who leads a new player through the whole game. This control lies over the match screen, shows one step after another and watches what the player does.
 /// It never changes the rules. What a lesson needs is prepared by Rules/Tutorial.cs, and the lessons themselves are in TutorialScript.cs.
 /// </summary>
 public partial class Guide : Control
@@ -84,14 +84,14 @@ public partial class Guide : Control
     void Next() { if (step != null) Go(steps.IndexOf(step) + 1); }
     void Return(string id) { if (steps.FindIndex(x => x.Id == id) is >= 0 and var n && steps[n] != step) Go(n); }
 
-    /// <summary>Prepares what the step needs. Money that is missing comes from Oswin, who says so.</summary>
+    /// <summary>Prepares what the step needs. Money that is missing comes from Festus, who says so.</summary>
     void Arrange()
     {
         bool changed = step!.Set is { } set && g.Match.Prepare(set); if (changed) g.Reload();
         if (step.Plan?.Invoke() is { } o && !g.Orders.Contains(o) && !Settled())
         {
             var p = Balance.PriceOf(V.Me, o); var left = Checker.Left(V, g.Orders); double c = Short(p.Credits, left.Credits), h = Short(p.Helium, left.Helium), i = Short(p.Influence, left.Influence);
-            if (c + h + i > 0) { g.Match.Prepare(s => { var me = s.Houses[V.Seat]; me.Credits += c; me.Helium += h; me.Influence += i; return true; }); g.Reload(); gift = $"Oswin has found {Kit.CostText(new(0, c, h, i))} for this."; }
+            if (c + h + i > 0) { g.Match.Prepare(s => { var me = s.Houses[V.Seat]; me.Credits += c; me.Helium += h; me.Influence += i; return true; }); g.Reload(); gift = $"Festus has found {Kit.CostText(new(0, c, h, i))} for this."; }
         }
         if (step.Gift != "" && Gifts.TryGetValue(step.Chapter, out var b) && L.Once("gift " + step.Chapter)) { g.Match.Prepare(s => { var me = s.Houses[V.Seat]; me.Credits += b.Credits; me.Helium += b.Helium; me.Influence += b.Influence; return true; }); g.Reload(); }
         said = step.Say(); static double Short(double price, double have) => price > have + 1e-6 ? Math.Ceiling(price - Math.Max(0, have)) : 0;
@@ -188,11 +188,11 @@ public partial class Guide : Control
         if (step == null) return; if (step.Help != null) step.Help(); else if (step.EndsTurn) { g.CloseWindow(); g.EndTurn(); } else if (step.Plan?.Invoke() is { } o && g.Why(o) == null) g.Give(o); else { Next(); return; }
         sinceStep = 0; slips = 0;
     }
-    /// <summary>While the lessons rest, Oswin waits in a corner.</summary>
+    /// <summary>While the lessons rest, Festus waits in a corner.</summary>
     void Wait(bool on)
     {
         if (on == waiting.Visible) return; waiting.Visible = on; waiting.Clear(); if (!on) return;
-        var b = waiting.Add(new Tile(() => Pause(false), "Go on with the lessons\nOswin is waiting. He is used to it.", 10, 6, Ui.Glass)); var r = b.Body.Add(Kit.Row(10)); r.Add(Oswin.Portrait(40)); r.Add(Kit.Label("Go on", 16, Ui.Text, Ui.Medium)); waiting.ResetSize();
+        var b = waiting.Add(new Tile(() => Pause(false), "Go on with the lessons\nFestus is waiting. He is used to it.", 10, 6, Ui.Glass)); var r = b.Body.Add(Kit.Row(10)); r.Add(Steward.Portrait(40)); r.Add(Kit.Label("Go on", 16, Ui.Text, Ui.Medium)); waiting.ResetSize();
         waiting.Position = new(GameScreen.Edge * 2 + GameScreen.OrdersWidth, g.Size.Y - 78);
     }
 

@@ -1,127 +1,112 @@
-# Lore check
+# Lore of the game
 
-What the game says about its world, checked against Red Rising, Golden Son and Morning Star. Use it before you write a new text or draw a new picture. Checked for version 0.3.
+What the game says about its world, checked against the three books themselves: Red Rising (RR), Golden Son (GS) and Morning Star (MS). The number behind a book is the chapter. Checked for version 0.4. An older list quoted a fan wiki and was wrong in several places, so do not go back to it.
 
-**Rules.** Only these three books count. No character from any book appears, and no name from a later book, comic or audio drama is used. If you are not sure where a thing comes from, leave it unnamed.
+## Rules for new texts and pictures
 
-**Status.** *Books*: the books say so. *Fits*: our invention, and nothing in the three books speaks against it. *Fixed*: it was wrong or doubtful and was changed in 0.3. *Open*: see the last part.
-
-**Sources.** No copy of the books was at hand. W = Red Rising Wiki, with the page name and the chapter that the page cites (RR, GS, MS with a number). S = chapter summaries (supersummary.com, chapter-summaries.com, bookworm.wiki, Wikipedia). K = known from reading, not confirmed by a page. The wiki mixes all books, so a fact that it gives without a chapter is marked "no chapter". R = real geography or astronomy.
+1. Only these three books count. Nothing from a later book, a comic or a wiki. Hyperion, for example, is a name from later books, so the city on Luna is The High City here.
+2. No character of the books is named or shown. Names of places and of Houses are fine when a chapter gives them.
+3. Everything is told in our own words. Sentences of the books are never quoted.
+4. Slavery, hangings and carved bodies belong to this world. The game hints at them in texts or shows them from afar, never close by.
+5. Nothing in a city may run without people. Robots and thinking machines are forbidden (GS 33; MS 18). Belts, drills, cranes and ships have crews.
+6. If a thing is not in the books, it has to fit. If you are not sure, leave it unnamed.
 
 ## Worlds
 
-| What the game says | Status | Source |
+| World | What the books say | Chapters |
 | --- | --- | --- |
-| Mars is green and has seas, and only the miners still believe that it is dead | Books | W Mars, Red (RR); S |
-| Mars feeds the fleets with helium-3 | Books | W House Augustus (GS 28) |
-| Mars has a northern ocean, ice at both poles, and the green canyon | Books in outline | W Mars (no chapter); R |
-| Luna is the seat of the Sovereign, with cities in layers and no Sun at the bottom | Books | W Hyperion (GS 6, 7) |
-| Earth is the first home, conquered by Luna | Books | W Earth |
-| Venus is mostly warm sea with islands and white beaches | Books in outline | W Venus (no chapter) |
-| Venus has one of the two great yards of the Society | Books in outline | W Venus (no chapter) |
-| Mercury is small, hot and rich in metal | Fits | R. The three books say almost nothing about it |
-| Jupiter is the realm of the Moon Lords, who live simply and strictly | Books | W The Rim (MS 41), Io (MS 40) |
-| Saturn: Rhea was burned by the fleets of Luna | Books, added in 0.3 | S (Morning Star), W The Rim |
-| Moons in play: Phobos, Ganymede, Io, Europa, Callisto, Titan, Iapetus, Enceladus | Books for Phobos and the moons of Jupiter, fits for those of Saturn | W The Rim; R |
-| The bonus of each whole world | Fits | Follows from the lines above |
+| Mars | Green and blue from space, a filled northern basin, lakes in old craters, white poles, some red highlands. Most of the helium-3 of all worlds, which moves fleets and makes other worlds green. The miners are told that the surface is dead. | RR 2, 9, 15; GS 36, 38; MS 25 |
+| Luna | Covered in cities, about three billion people. Towers in layers, darker and poorer with every level. The port of Earth. | RR 9; GS 5 to 8; MS 57, 60, 63 |
+| Earth | The first home. Hard to leave, so its goods go by way of Luna. | RR 9; MS 60 |
+| Venus | Warm and rich, a refuge in wartime, one of the great yards. House Carthii comes from here. | GS 40; MS 53, 57 |
+| Mercury | Little is said. Small, hot and rich in metal fits. | MS 65 |
+| Jupiter | The Moon Lords, plain and strict. A guest is sacred, and a word is worth blood. | GS 25; MS 40 to 42 |
+| Saturn | Far from Luna. The Sovereign had its moon Rhea burned, with 50 million dead. The books give 40 and 60 years, so the game says "within living memory". Rhea is a dead black moon and no province. | GS 14, 16, 25; MS 40, 42 |
 
 ## Provinces
 
-| Province | What the game says | Status | Source |
-| --- | --- | --- | --- |
-| Olympus Mons | Home of House Bellona | Fixed. It was a nameless estate and the home of Augustus | W House Bellona (no chapter); K |
-| Arcadia, Tharsis, Chryse, Acidalia, Argyre, Syrtis, Hellas, Utopia | Mines, farms, yards, foundries, barracks | Fits. Acidalia now builds on the shore of the northern sea | R |
-| Lykos | One of the oldest mines, deep underground, under a House that lies to it | Books. Its place in the south fits | W Lykos (RR) |
-| Agea | Capital, in the Valles Marineris, walls 200 m high | Books | W Mars, Agea (GS 36, 38) |
-| Elysium | White cities in the east | Fits | R |
-| Phobos | Hollowed, in metal, needles for the rich and hollows for the poor, docks | Books | W Phobos; S (MS 14 to 24) |
-| The Citadel | Marble, gardens, guards, the Sovereign's seat, beside Hyperion | Books | W Hyperion (GS 6, 11, 14) |
-| Hyperion | The greatest city, street above street | Books | W Hyperion (GS 6, 7) |
-| Sea of Serenity | Water in the old basin | Books | W Luna (MS 63) |
-| Mare Anguis | A sea with a city, here with factories | Books for the sea, fits for the factories | W Luna (MS 57, 63) |
-| Far Side | Refineries | Fits | |
-| Flaminius Docks | Station in orbit where private ships are searched | Books. Fixed: only private ships, not every ship | W Luna (MS 57) |
-| Africa, Asia, The Americas, Europe | Launch fields, megacities, farms, old capitals | Fits. Fixed: the "great elevators" of Africa are gone | |
-| South Pacifica | Islands and sea farms | Books for the name | W Earth; K (MS) |
-| Ishtar, Aphrodite, Lada | Highlands and islands of Venus | Fits | R |
-| Venusian Shipyards | Orbital yards | Books in outline | W Venus |
-| Caloris, Borealis, Discovery | Crater, northern plains, cliff | Fits | R |
-| Ganymede Dockyards | A ring around the moon, birthplace of the Rim's fleets | Books | W Ganymede (MS 49) |
-| Ganymede | The largest moon, blue oceans, green forests, glowing with cities | Books | W Ganymede (MS 29, 49) |
-| Io | Yellow deserts, volcanoes, farms under shields, home of House Raa | Books. The farms were added | W Io (MS 40) |
-| Europa | One ocean, a few islands, storms | Books | W Europa (GS 25, 28, 29) |
-| Callisto | The most military moon | Books | W Callisto (MS 10, 40) |
-| Titan, Iapetus, Enceladus | Haze, two faces, ice fountains | Fits | R |
+"Ours" means that the name is real geography and the rest is invented to fit.
+
+| Province | In the game | Chapters |
+| --- | --- | --- |
+| Olympus Mons | Home of House Bellona, eagles on its gates | GS 5; MS 2, 50 |
+| Arcadia, Acidalia, Utopia | Coast, islands and drowned plain in the filled northern basin | RR 15. The rest is ours |
+| Lykos | A small old mine under the cold southern forests. Its people believe they are pioneers. Boys start at 13, and the Helldiver goes first and alone. | RR 1 to 5; GS 47 to 50 |
+| Agea | City of the ArchGovernor in the green Valles Marineris, steel wall of 90 km with twelve gates | RR 16, 21; GS 39, 41 |
+| Argyre, Hellas | Lakes in old craters. Barracks and furnaces | The lakes: MS 25. The rest is ours |
+| Elysium | White cities. House Rath, whose own city is Thessalonica on Mars, holds it | GS 38 for the city. Ours |
+| Tharsis, Chryse, Syrtis | Mines and a trade port | Ours |
+| Phobos | Thirty million people in needles and hollows. A port and no mine. All the helium-3 of Mars passes through. House Caan owns the deed to the moon. | MS 14, 15, 23 to 25 |
+| The Citadel | Woods, lakes and villas, black marble halls, the white funnel of the Senate, and one tower like a sword, two kilometers high. Guarded by the Praetorians, who serve the office and not the person. | GS 6, 11, 12; MS 57, 60, 63, 64 |
+| The High City | Our name. The city of layers, whose lowest level is Lost City | GS 6 to 8 |
+| Sea of Serenity, Mare Anguis | Crowded districts of millions, no estates and no factories | MS 63 |
+| Far Side | A fleet can hide behind it | MS 58 |
+| Flaminius Docks | Every civilian ship to Earth or Luna is searched here | MS 57 |
+| Africa | The last great launch fields | RR 9 |
+| The Americas | Farms. Grain ships feed Luna | MS 2, 60 |
+| South Pacifica | A poor corner with grain silos, where Grays are recruited | MS 3 |
+| Europe | Old capitals, the stage in Vienna | RR 40 |
+| Asia, Ishtar, Aphrodite, Lada, Caloris, Borealis, Discovery | | Ours |
+| Ganymede Dockyards | A gray ring of docks, about 200 km long, above the equator. The oldest dock is 250 years old. | GS 25; MS 49 |
+| Ganymede | Blue and green, full of cities | GS 25; MS 49, 50 |
+| Io | Yellow desert under a steel-blue sky, round farms under shields, the breadbasket of the Rim. Home of House Raa. | GS 25; MS 40 to 42 |
+| Europa | A stormy ocean with banks, holiday homes and deep-sea mines. Refuge of House Arcos. | GS 25, 28 |
+| Callisto | Trains soldiers | GS 25 |
+| Titan | Has an ArchGovernor of its own | MS 42 |
+| Iapetus, Enceladus | Two faces, fountains of ice | RR 16 for a school on Enceladus. The rest is ours |
 
 ## Houses
 
-| House | In the game | Status | Source |
-| --- | --- | --- | --- |
-| Augustus | Lion, gold. Mines, and hated by the Rising. Home: Argyre, Hellas and, on the largest map, Lykos, beside Agea | Emblem and mines: books. Home fixed | W House Augustus (GS 28) |
-| Bellona | Eagle, blue. Soldiers and duelists, a refusal shames them twice. Home: Olympus Mons and the west | Books. Home fixed | W House Bellona |
-| Julii | A sun with a spear through it, green. Trade, and few trust them. Home: the trade ports of Mars, or Venus on the largest maps | Trade and temper: books. Emblem fixed, it was a barbed sun. Home on Venus: open | W House Julii; K for the sun and spear |
-| Lune | Crescent, violet. Home on Luna | Crescent: books. The wiki gives white and gold. Violet is close to the purple of the Praetorians | W House Lune; K |
-| Telemanus | Fox, orange. Honest, loyal, bad at bribes. Home in the east of Mars | Character: books. The fox is their pet in the books, not a proven emblem: open. Home fits | W Kavax, House Telemanus |
-| Raa | Dragon with several heads, pale cyan. Home on Io and Europa | Fixed. The emblem was a ringed planet. The books give a white dragon with four heads | W House Raa (MS 40) |
-
-The lines under the names of the Houses are ours, not their mottos. Augustus has a motto in the books, "Hic sunt leones".
-
-**Names of people.** "Aurelian au Bellona" is formed as in the books: Golds carry "au" before the name of the family. Fixed: each House now has its own twelve given names, in the manner of its family (Latin for the Houses of Mars, moon names for Lune, hard sounds with an x for Telemanus, Greek for Raa). Two old names were dropped because a House or a character has them, Drusilla and Valeria. The rest were compared with every name on the wiki pages we could open. The full list of characters could not be opened.
-
-## Colors, offices and law
-
-| What the game says | Status | Source |
+| House | In the game | Chapters |
 | --- | --- | --- |
-| Gold leads, Silver runs money, Copper offices, Blue ships, Gray soldiers, Red mines | Books | W Color |
-| Only six of the fourteen Colors have a mood. The others appear in texts | Fits | |
-| Praetor leads fleets and legions | Books | S (GS 4, 26, 29) |
-| Heir as duelist, Spymaster | Fits. The books call the schemer of a House its Politico | W House Augustus, Gold |
-| Legions, centurions, bannermen, minor Houses that kneel | Books | W Legion |
-| Duels with razors settle insults, with a yield or a death. Refusing is a shame | Books. Fixed: the text spoke of a glove | S (GS 12 to 14) |
-| A House needs a just cause for war, or it is blamed | Fits. In the books open war between Houses needs the Sovereign's leave, and here there is no Sovereign | S (GS 13) |
-| Truces between Houses, and bribes to a rival's people | Fits | |
-| The seat passes to whoever holds the Citadel and is accepted | Books in outline. The last change of rule in Morning Star happens in just this way, with the Senate hailing the winner | S (MS 63, 64) |
-| If time runs out, the strongest House is named | Fixed. The Senate names it, not the Summit. The Summit is a gathering of governors | S (GS); W The Society |
-| Agea and its ArchGovernor decide who rules Mars | Books | W The Society |
-| The Board of Quality Control | Fixed. It exists before you do, so the reform now gives it more rights | W Board of Quality Control |
-| The Laurel is a rigged food prize | Books | W Red (RR 4, 10) |
-| Blues grow up in sects | Books | K (GS) |
-| The other reforms | Fits | |
+| Augustus | Lion, gold. Mines of Mars. The poor of Mars hate it. | RR 16; GS 11, 28 |
+| Bellona | Eagle, blue and silver. Soldiers and duelists, a very large family. | RR 32 to 34, 44; GS 11 |
+| Julii | A weeping sun pierced by a spear, orange on black. Trade, few friends. | GS 36; MS 44, 51 |
+| Lune | Crescent, violet. | GS 6 to 12; MS 59 |
+| Telemanus | Red fox. Honest and loyal giants. | RR 37; GS 15; MS 16 |
+| Raa | White dragon with four heads and a thunderbolt, pale on the map. Starts on Io and Ganymede. | MS 40, 41 |
+
+The lines under the names, the strengths and the problems are ours. "Aurelian au Bellona" is the right form: Golds carry "au" before the family name, Coppers "cu" (GS 48), Grays "ti" (MS 31). Our given names belong to no character. Valentin, Braxa, Ione and Melia were taken out because they do, or come too close.
+
+**Minor Houses.** Each province without a great House belongs to a family from this list: Adriatus (RR 44), Arcos (GS 25, 28), Barca, Tanus, Sarna and Faran (MS, list of names), Caan (MS 23, 24), Carthii (GS 40), Cordovan (GS 13, 22; MS 10), Corialus (MS 2), Corvo and Volox (GS 12), Drusilla and Rein (GS 8), Fabii (GS 5, 32), Falthe (GS 11, 13, 35), Grimmus (GS 25, 33), Norvo (GS 13, 22), Ran (MS 25), Rath (GS 2, 25), Severus (GS 35), Thorne (GS 13), Trachus (RR 35), Valii (RR 32), Velocitor (GS 35). Only the names are used, never a person. The table is `families` in `Rules/Lore.cs`.
+
+## Colors, offices and customs
+
+| What the game says | Chapters |
+| --- | --- |
+| Gold leads, Silver earns, Copper files, Blue flies, Gray fights, Red digs. The other Colors appear in texts and streets. | all three |
+| Imperator leads a fleet, Politico schemes, Heir | RR 16; GS 11 to 15 |
+| Young Golds who serve another House are lancers. They swear an oath on their knees, in public. | RR 44; GS 1 to 5 |
+| Low Colors say "dominus" or "domina". "My liege" is a word among Golds. The steward Festus is a Copper and says dominus. | GS 1, 4, 6 |
+| A challenge is a white glove. The two meet in the Bleeding Place, a White blesses it, and by custom the fight is to the death. A yield is the exception. | RR 16; GS 12; MS 42 |
+| Only Golds may touch a razor | GS 40 |
+| Whites bless wars and duels, and speak the sentence at trials | GS 12, 36, 51; MS 55, 64 |
+| Golds answer a killing with a feud and not with a payment | RR 33, 43 |
+| The Laurel is given every quarter, and it is rigged | RR 1 to 4 |
+| Miners are told what is above, and all of it is a lie | RR 2, 3 |
+| Weak children are let into the Institute to be killed on the first night | RR 19, 20 |
+| Pensions exist after twenty years of service and are often refused | GS 2, 6; MS 42 |
+| The Board of Quality Control also judges Golds | RR 20 |
+| Turning one Color into another is close to impossible | RR 10, 11 |
+| Obsidians are taught that Golds are gods, and are sold by the Julii with a permit of the Board | GS 50; MS 30, 32 |
+| Money: good armor costs hundreds of millions. One credit in the game stands for a million. | MS 24 |
 
 ## War and the Rising
 
-| What the game says | Status | Source |
-| --- | --- | --- |
-| Iron Rain: soldiers fall from orbit, Blues fly them in | Books. StarShells were added to the texts | S (GS 38) |
-| It can reach the next world | Fits | |
-| Razors, starShells, slingBlade, clawDrill, frysuit, Helldivers, pitvipers | Books | W Weapons and Armor; K (RR) |
-| The Rising grows in secret where Reds suffer, and breaks out in the open | Books | W The Rising, Sons of Ares |
-| Its first members are the Sons of Ares | Books, added to one event | W Sons of Ares |
-| The forbidden song, punished with death | Books. Fixed: the text only spoke of a public punishment | W Lykos, Red (RR) |
-| The sickle as the sign of the Rising | Fits. It stands for the slingBlade | |
-| If the Rising wins, every House loses | Fits | |
-| Lanes, Rubicon, months of travel | Not shown. A turn has no fixed length | |
-
-## Events
-
-All 25 were checked. duel, truce, collapse, song, ledger, captain, barracks, gala, heirloom, pirate, quarterly, ambition, dockstrike and deserter are from 0.2. New in 0.3: laurel (the rigged prize), pitvipers (danger in the mines), carver (people who change sigils), institute (the exam), obsidians (taught that Golds are gods), bloodprice (a duel that went too far), shortweight (helium-3 theft), sect (Blues raised together), opera, fever and slingblades. The first six and sect lean on things in the books, the others fit. A test compares the words under every answer with what it does.
-
-## Pictures
-
-| What the game shows | Status |
+| What the game says | Chapters |
 | --- | --- |
-| Mars with a northern ocean, green canyon, white poles | Fits the books |
-| Luna with seas and city lights, Earth as today | Fits the books |
-| Ganymede and Europa with oceans, Io yellow | Fits the books |
-| Ganymede Dockyards | Must be a ring around the whole moon |
-| Phobos | Must be wrapped in metal, with towers and dock rings |
-| Emblems of the six Houses | See above. Two were changed |
-| Gold, blue, green, violet, orange and cyan for the Houses | Green, orange and cyan are ours, so that six Houses can be told apart |
+| Iron Rain: first the orbit is won, then the Whites bless it, then soldiers in starShells are shot from tubes. The one on Mars was the first in twenty years. | GS 36, 38 to 41 |
+| Two thousand legions fell on Mars in one day. One legion on our map stands for a hundred. | GS 36 |
+| Fear fades where nobody is reminded of it | GS 16 |
+| The ArchGovernor in Agea rules Mars | RR 43, 44 |
+| The Sovereign's own fleet, the Praetorians, the Senate and the Dawn Scepter, which gives its bearer the right to rule | GS 12; MS 57, 60, 63, 64 |
+| The Rising has cells, rival leaders, raids, strikes in dozens of cities, massacres and mercy, stolen broadcasts | MS 8 to 14, 20, 23 |
+| A hidden city lies in a mine that the lists call empty. Half a million refugees from purged mines live there. | MS 8 to 10 |
+| Closing the docks of Phobos for a short time cost the market billions every minute | MS 14 |
+| Signs: a helmet with a spiked sunburst, and the scythe, which stands for the slingBlade | RR 3; GS 23; MS 25 |
+| Silk comes from the spiderworms in the mines of Mars | RR 4, 5 |
+| The forbidden song is punished with death | RR 2 to 5 |
 
-## Open
+## Where the books disagree
 
-1. **Home of House Julii.** On the two largest maps they start on Venus. Julii is a House of Mars in the books. It needs a place on Mars there, which changes who starts beside whom, so it belongs to the balance of the game.
-2. **Emblem of House Telemanus.** The fox is their pet. The wiki names a bear without a source. The fox stays, because players of the books know it.
-3. **Spymaster.** "Politico" would be the word of the books.
-4. **Colors of House Lune.** White and gold in the wiki. The game needs a color that is not that of Augustus.
-5. **Home provinces of Telemanus and Augustus.** The wiki gives other names for their seats, without a chapter. The game does not use them.
+The date of Rhea's burning (GS 16, MS 40), the size of ships, and the form of the Ganymede yards (GS 25, MS 49). The game follows Morning Star, or says nothing exact.

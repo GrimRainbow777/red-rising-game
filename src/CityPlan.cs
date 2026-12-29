@@ -16,8 +16,8 @@ public sealed class Block
 }
 /// <summary>A street or an avenue, as a line with a width.</summary>
 public sealed record Street(Vector2[] Line, float Width);
-/// <summary>A place that the mouse can ask about.</summary>
-public sealed record Spot(Zone Zone, Vector3 At, float Radius, float Height);
+/// <summary>A place that the mouse can ask about. One with a name says its own words instead of those of its zone.</summary>
+public sealed record Spot(Zone Zone, Vector3 At, float Radius, float Height, string Name = "", string Text = "");
 /// <summary>A flat floor that is not the ground: a level of a stacked city, a platform at sea, or a deck in space.</summary>
 public sealed record Plate(Vector2[] Rim, Vector2 Mid, float Reach, float Y, float Thick)
 {
@@ -46,8 +46,10 @@ public sealed partial class CityPlan
     public CityPlan(int region)
     {
         Region = region; Info = Lore.Regions[region]; Look = CityLook.Of(region); R = Look.Size; rng = new Random(region * 7919 + 17); noise = new CityNoise(region * 31 + 5);
-        Ahead = Compass(Look.ViewAz); Right = new(-Ahead.Y, Ahead.X); Form(); Survey(); Anchor(); Lay(); Complete(); Build(); Spread();
+        Ahead = Compass(Look.ViewAz); Right = new(-Ahead.Y, Ahead.X); Kind = LayoutOf(this); Kind.Form(); Survey(); Kind.Lay(); Kind.Build(); Kind.Spread(); Stops = Kind.Stops();
     }
+    /// <summary>What makes this city unlike the others, see CityLayout.cs, and the places where its camera can be.</summary>
+    public readonly Layout Kind; public readonly IReadOnlyList<Stop> Stops;
     public static Vector2 Compass(float degrees) { var (s, c) = MathF.SinCos(MapGeo.Rad(degrees)); return new(s, -c); }
     /// <summary>A place given by the axis of the city: to the right of it, and along it.</summary>
     public Vector2 Local(float right, float ahead) => Centre + Right * right + Ahead * ahead;
@@ -89,9 +91,11 @@ public sealed partial class CityPlan
     }
     /// <summary>The edge of the city is not a circle: it follows a slow wave.</summary>
     public float Edge(float angle) => R * (.88f + .12f * MathF.Sin(angle * 3 + Region) + .06f * MathF.Sin(angle * 7 + Region * 2.3f));
-    public bool Inside(Vector2 p) { var d = p - Centre; return Plates.Count > 0 && !Ground ? Plates.Any(k => k.Has(p, 6)) : d.Length() < Edge(MathF.Atan2(d.Y, d.X)); }
+    public bool Inside(Vector2 p) => Kind.Inside(p);
+    bool InTown(Vector2 p) { var d = p - Centre; return Plates.Count > 0 && !Ground ? Plates.Any(k => k.Has(p, 6)) : d.Length() < Edge(MathF.Atan2(d.Y, d.X)); }
 
-    public Zone ZoneAt(Vector2 p)
+    public Zone ZoneAt(Vector2 p) => Kind.ZoneAt(p);
+    Zone ZoneOf(Vector2 p)
     {
         if (Look.Site == Site.Layers) { float y = Y(p); return y > 100 ? Zone.High : y > 30 ? Zone.Middle : Zone.Low; }
         float d = (p - Centre).Length() / R, wave = noise.At(p.X / 260, p.Y / 260) * .16f - .08f;

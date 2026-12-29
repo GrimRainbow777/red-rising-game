@@ -3,7 +3,7 @@ using Color = Godot.Color;
 
 namespace RedRising;
 
-/// <summary>What Oswin says: who speaks and in which chapter, the words, what to do now, and the few buttons that always work.</summary>
+/// <summary>What Festus says: who speaks and in which chapter, the words, what to do now, and the few buttons that always work.</summary>
 public partial class GuideCard : PanelContainer
 {
     public const int Wide = 356;
@@ -15,10 +15,10 @@ public partial class GuideCard : PanelContainer
         if (t == now) return; bool same = now is { } was && was.Say == t.Say && was.Title == t.Title; now = t; this.Clear();
         var glass = Kit.Glass(16); glass.BgColor = new(glass.BgColor, .97f); glass.BorderColor = new(Ui.Accent, .45f); AddThemeStyleboxOverride("panel", glass);
         var col = this.Add(Kit.Col(11)); col.CustomMinimumSize = new(Wide - 32, 0);
-        var head = col.Add(Kit.Row(12)); head.Add(Oswin.Portrait(58)); var who = head.Add(Kit.Col(-1)).Grow().Mid(); who.Add(Kit.Label(Oswin.Name, 18, Ui.Text, Ui.Semi)); who.Add(Kit.Label(t.Chapter, 14, Ui.Dim, wrap: true)); who.Add(Kit.Gap(5)); who.Add(new Beads(t.At, t.Of));
+        var head = col.Add(Kit.Row(12)); head.Add(Steward.Portrait(58)); var who = head.Add(Kit.Col(-1)).Grow().Mid(); who.Add(Kit.Label(Steward.Name, 18, Ui.Text, Ui.Semi)); who.Add(Kit.Label(t.Chapter, 14, Ui.Dim, wrap: true)); who.Add(Kit.Gap(5)); who.Add(new Beads(t.At, t.Of));
         var top = head.Add(Kit.IconButton("help", menu, "The lessons\nWhat you have learned and what is still to come. You can skip a chapter, pause, or leave and go on another day.", 34)); top.SizeFlagsVertical = SizeFlags.ShrinkBegin; top.FocusMode = FocusModeEnum.None;
         if (t.Title != null) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon("check", 20, Ui.Good)); r.Add(Kit.Label(t.Title, 19, Ui.Good, Ui.Semi, true)); }
-        var say = col.Add(Kit.Label(t.Say, 17, t.Remark ? Ui.Warn.Lerp(Ui.Text, .55f) : Ui.Text, wrap: true)); say.AddThemeConstantOverride("line_spacing", 3); if (!same) say.Appear(.25f);
+        var say = col.Add(Kit.Label(Teach.Speak(t.Say), 17, t.Remark ? Ui.Warn.Lerp(Ui.Text, .55f) : Ui.Text, wrap: true)); say.AddThemeConstantOverride("line_spacing", 3); if (!same) say.Appear(.25f);
         if (t.Gift != null) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon("reward", 18, Ui.Good)); r.Add(Kit.Label(t.Gift, 15, Ui.Good, Ui.Medium, true)); }
         if (t.Do != "")
         {

@@ -13,7 +13,7 @@ public partial class MapTip : PanelContainer
     {
         var info = Lore.Regions[region]; var v = map.View; this.Clear(); var col = this.Add(Kit.Col(8)); var c = map.OwnerColor(owner);
         var head = col.Add(Kit.Row(10)); head.Add(owner switch { Region.Minor => Kit.Badge("minor", c, 38), Region.Rebels => Kit.Badge("rising", c, 38), _ => Kit.Badge(owner == v!.Seat ? v.Me.Id : v.Rival(owner)!.Id, 38) });
-        var names = head.Add(Kit.Col(-3)).Mid(); names.Add(Kit.Label(info.Name, 19, Ui.Text, Ui.Title)); names.Add(Kit.Label(Holder(v, owner), 15, owner == Region.Minor ? Ui.Dim : c.Lerp(Colors.White, .35f), Ui.Medium));
+        var names = head.Add(Kit.Col(-3)).Mid(); names.Add(Kit.Label(info.Name, 19, Ui.Text, Ui.Title)); names.Add(Kit.Label(Holder(v, owner, region), 15, owner == Region.Minor ? Ui.Dim : c.Lerp(Colors.White, .35f), Ui.Medium));
         if (v != null && now != null)
         {
             var guard = col.Add(Kit.Row(6)); guard.Add(Kit.Icon("legion", 18)); guard.Add(Kit.Label(now.Troops is not { } n ? "Unknown garrison" : n == 1 ? "1 legion" : $"{n} legions", 15)); if (now.Forts > 0) { guard.Add(Kit.Gap(0)); guard.Add(Kit.Icon("fort", 17)); guard.Add(Kit.Label(now.Forts == 1 ? "1 fort" : $"{now.Forts} forts", 15)); }
@@ -21,18 +21,28 @@ public partial class MapTip : PanelContainer
             var with = Balance.IncomeOf(v.Me, [(region, now.Mines, now.Markets, 0)], v.Pace); var none = Balance.IncomeOf(v.Me, [], v.Pace); var worth = col.Add(Kit.Row(6)); worth.Add(Kit.Label(v.IsMine(region) ? "Gives you" : "Would give you", 15, Ui.Dim));
             void Gain(string icon, double x) { if (x < .05) return; worth.Add(Kit.Icon(icon, 17, Ui.Accent)); worth.Add(Kit.Label(x.ToString(x < 9.95 ? "0.#" : "0", System.Globalization.CultureInfo.InvariantCulture), 16, Ui.Text, Ui.CondBold)); }
             Gain("credits", with.Credits - none.Credits); Gain("helium", with.Helium - none.Helium); Gain("influence", with.Influence - none.Influence); worth.Add(Kit.Label("each turn", 15, Ui.Dim));
-            if (region == v.Throne) { var seat = col.Add(Kit.Row(6)); seat.Add(Kit.Icon("claim", 17, new Color("ffd873"))); seat.Add(Kit.Label("Whoever holds it can claim the Sovereign's seat.", 15)); }
+            if (region == v.Throne) { var seat = col.Add(Kit.Row(6)); seat.Add(Kit.Icon("claim", 17, new Color("ffd873"))); seat.Add(Kit.Label($"Whoever holds it can claim {v.Prize}.", 15)); }
+            else if (Balance.Perk(region) is { } perk) { var x = col.Add(Kit.Row(6)); x.Add(Kit.Icon("world", 17, Ui.Accent)); x.Add(Kit.Label(perk[..(perk.IndexOf(". ", StringComparison.Ordinal) + 1)], 15)); }
+            if (now.StrikeEnds >= v.Turn) { var x = col.Add(Kit.Row(6)); x.Add(Kit.Icon("red", 17, Ui.Bad)); x.Add(Kit.Label($"On strike until turn {now.StrikeEnds + 1}", 15, Ui.Bad)); }
         }
         Place(room, at, 0, mark);
+    }
+    /// <summary>A landmark: something to look at that nobody can take.</summary>
+    public void ShowSight(string name, string kind, string text, Rect2 room, Vector2 at)
+    {
+        this.Clear(); var col = this.Add(Kit.Col(6)); var names = col.Add(Kit.Col(-3)); names.Add(Kit.Label(name, 19, Ui.Text, Ui.Title)); names.Add(Kit.Label(kind, 15, Ui.Dim)); var words = col.Add(Kit.Label(text, 15)); words.AutowrapMode = TextServer.AutowrapMode.WordSmart; // The height of the text has to be known before the card looks for a place.
+        int lines = 0; float used = 0; var font = words.GetThemeFont("font"); int big = words.GetThemeFontSize("font_size"); foreach (string w in text.Split(' ')) { float wide = font.GetStringSize(w + " ", fontSize: big).X; if (lines == 0 || used + wide > 300) { lines++; used = 0; } used += wide; }
+        words.CustomMinimumSize = new(300, lines * (words.GetLineHeight() + words.GetThemeConstant("line_spacing")) + 2);
+        Place(room, at);
     }
     /// <param name="keep">The planet with its name and the owners below it, which the card must not cover.</param>
     public void ShowWorld(MapStage map, World world, Rect2 room, Rect2 keep)
     {
         var info = Lore.Of(world); var v = map.View; this.Clear(); var col = this.Add(Kit.Col(6)); var names = col.Add(Kit.Col(-3)); names.Add(Kit.Label(info.Name, 20, Ui.Text, Ui.Title)); names.Add(Kit.Label(info.Title, 15, Ui.Dim));
-        if (v != null && v.On(world).Count() is > 0 and var all) { int mine = v.On(world).Count(r => r.Owner == v.Seat); col.Add(Kit.Label(mine == all ? "You hold every province." : mine == 0 ? $"You hold none of its {all} provinces." : $"You hold {mine} of its {all} provinces.", 15, mine > 0 ? Ui.Accent.Lerp(Colors.White, .25f) : Ui.Text, Ui.Medium)); col.Add(Kit.Label(mine == all ? info.BonusText : Hud.Whole(world), 15)); }
+        if (v != null && v.On(world).Count() is > 0 and var all) { int mine = v.On(world).Count(r => r.Owner == v.Seat); col.Add(Kit.Label(mine == all ? "You hold every province." : mine == 0 ? $"You hold none of its {all} provinces." : $"You hold {mine} of its {all} provinces.", 15, mine > 0 ? Ui.Accent.Lerp(Colors.White, .25f) : Ui.Text, Ui.Medium)); col.Add(Kit.Label(mine == all ? info.BonusText : Hud.Whole(world), 15)); if (Hud.Orbit(v, world) is { } fleets) { var x = col.Add(Kit.Row(6)); x.Add(Kit.Icon("ship", 17, Ui.Accent)); x.Add(Kit.Label(fleets, 15)); } }
         Place(room, keep.GetCenter(), keep.Size.X / 2 + 14);
     }
-    static string Holder(PlayerView? v, int owner) => owner switch { Region.Minor => "A minor House", Region.Rebels => "The Rising", _ => owner == v?.Seat ? "Yours" : "House " + Lore.Of(v!.Rival(owner)!.Id).Name };
+    static string Holder(PlayerView? v, int owner, int region) => owner switch { Region.Minor => GameScreen.Minor(region), Region.Rebels => "The Rising", _ => owner == v?.Seat ? "Yours" : "House " + Lore.Of(v!.Rival(owner)!.Id).Name };
 
     /// <summary>Stands beside the pointer, or level with a world at some distance, on the side where there is room.</summary>
     void Place(Rect2 room, Vector2 at, float off = 0, Rect2 mark = default)
@@ -63,7 +73,7 @@ public partial class MapBanner : VBoxContainer
         {
             HappeningKind.Battle => (new[] { h.Attacker, h.Defender }, "attack"), HappeningKind.IronRain => ([h.Attacker, h.Defender], "rain"), HappeningKind.Uprising => ([h.Attacker, h.Defender], "attack"), HappeningKind.Joined => ([h.Attacker, h.Defender], "court"),
             HappeningKind.Claimed => ([h.Attacker], "claim"), HappeningKind.Duel => ([h.Attacker, h.Defender], "duel"), HappeningKind.Betrayal => (h.Attacker < 0 ? [h.Defender] : [h.Defender, h.Attacker], "blade"), HappeningKind.WarDeclared => ([h.Attacker, h.Defender], "war"),
-            HappeningKind.Truce => ([h.Attacker, h.Defender], "parley"), HappeningKind.WorldTaken => ([h.Attacker], "world"), _ => ([h.Defender], "fear"),
+            HappeningKind.Truce => ([h.Attacker, h.Defender], "parley"), HappeningKind.WorldTaken => ([h.Attacker], "world"), HappeningKind.Fleet => (h.Defender < 0 ? [h.Attacker] : [h.Attacker, h.Defender], "ship"), HappeningKind.Base => ([h.Attacker, h.Defender], "rising"), HappeningKind.Docks => (h.Defender < 0 ? [h.Attacker] : [h.Attacker, h.Defender], "dock"), _ => ([h.Defender], "fear"),
         };
         var row = Begin(map.OwnerColor(sides[0])); row.Add(Side(map, sides[0])); row.Add(Kit.Picture(MapArt.Smooth(Ui.Icon(icon)), 26, Ui.Text)); if (sides.Length > 1) row.Add(Side(map, sides[1]));
         // The first sentence is the news. Whatever follows explains it.

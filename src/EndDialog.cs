@@ -13,7 +13,7 @@ public static class EndDialog
     {
         var v = g.V; bool rising = v.Winner < 0, won = v.Winner == v.Seat, shared = v.Rivals.Any(r => r.Human);
         // Everything on this screen wears the winner's color, buttons included. The player's own color returns with the map.
-        var mine = Ui.Accent; var tone = Ui.Accent = rising ? Ui.RebelRed.Lightened(.2f) : Ui.Of(g.HouseOf(v.Winner)); var (title, text) = Words(v, rising ? "" : g.HouseName(v.Winner), won, shared);
+        var mine = Ui.Accent; var tone = Ui.Accent = rising ? Ui.RebelRed.Lightened(.2f) : Ui.Ink(g.HouseOf(v.Winner)); var (title, text) = Words(v, rising ? "" : g.HouseName(v.Winner), won, shared);
         var c = g.Dialog(1080); g.Unfold(); c.Bare(); c.AddThemeConstantOverride("separation", 0);
         var badge = c.Add(rising ? Kit.Badge("rising", tone, 132) : Kit.Badge(g.HouseOf(v.Winner), 132)); badge.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; c.Add(Kit.Gap(12));
         var seat = Scene.Over(v.Throne, Scene.Eclipse); g.Backdrop(new Vista(seat with { Lat = seat.Lat + 10, Radius = 900, Wash = new(tone, rising ? .8f : .35f), Lamps = rising ? 5 : 3, Dawn = rising ? .5f : 1.3f }).Behind(badge, c.GetParent<Control>()), .7f);
@@ -36,13 +36,13 @@ public static class EndDialog
         bool mars = v.Map == MapSize.Mars; string fallen = v.Me.Alive || shared && v.Rivals.Any(r => r.Human && r.Alive) ? "" : shared ? " No House of this table lived to see it." : $" Your own House {Fell(v, v.Seat)} and did not live to see it.";
         return v.Outcome switch
         {
-            Outcome.Claim when won && !shared => ("The seat is yours", mars ? "Your fleets reach Luna with all of Mars behind them. The marble halls are very quiet. Nobody is left who would ask you to wait." : "You held the Citadel against everyone who came for it. The Society has a new Sovereign, and this morning every world is learning your name."),
-            Outcome.Claim => ($"{winner} takes the seat", "They said it aloud, and then they held on until it was true. The Society has a new Sovereign." + (fallen != "" ? fallen : shared ? "" : " You will be expected to kneel, and to look as if you meant it.")),
-            Outcome.Conquest when won && !shared => ("No one is left to object", "The last rival banner has come down. What remains is a very long table, set for one, and an open road to the Sovereign's seat."),
+            Outcome.Claim when won && !shared => ("The seat is yours", mars ? "You held Agea against everyone who came for it. The Senate sends the seal of the ArchGovernor by the next ship, and in the great hall nobody sits down before you do." : "You held the Citadel against everyone who came for it. The Society has a new Sovereign, and this morning every world is learning your name."),
+            Outcome.Claim => ($"{winner} takes the seat", $"They said it aloud, and then they held on until it was true. {(mars ? "Mars has a new ArchGovernor" : "The Society has a new Sovereign")}." + (fallen != "" ? fallen : shared ? "" : " You will be expected to kneel, and to look as if you meant it.")),
+            Outcome.Conquest when won && !shared => ("No one is left to object", $"The last rival banner has come down. What remains is a very long table, set for one, and an open road to {v.Prize}."),
             Outcome.Conquest => ($"{winner} stands alone", "Every other banner has come down. The history of these years will be short, and they will write it." + fallen),
             Outcome.Standing when won && !shared => ("First among the Houses", "The Senate would wait no longer. It weighed land, names and loyalty, and it chose you. Smile. They will all want to be thanked."),
             Outcome.Standing => ($"The Senate names {winner}", "It would wait no longer. It weighed land, names and loyalty, and made its choice." + (fallen != "" ? fallen : shared ? "" : " The others may applaud. It is noted who does it slowly.")),
-            _ => ("The chains are broken", (mars ? "Mars belongs to the people who dug it." : "World after world belongs to the people who built it.") + " There will be no Sovereign this year. Down in the tunnels they are singing the forbidden song, and nobody is left to forbid it."),
+            _ => ("The chains are broken", (mars ? "Mars belongs to the people who dug it." : "World after world belongs to the people who built it.") + $" There will be no {(mars ? "ArchGovernor" : "Sovereign")} this year. Down in the tunnels they are singing the forbidden song, and nobody is left to forbid it."),
         };
     }
 
@@ -94,7 +94,7 @@ public partial class Course : Control
     public Course(GameScreen g) { game = g; MouseFilter = MouseFilterEnum.Stop; TextureFilter = TextureFilterEnum.LinearWithMipmaps; MouseExited += () => { at = -1; QueueRedraw(); }; }
 
     IReadOnlyList<Census> Past => game!.V.History;
-    (string Name, Color Tint, Texture2D Icon) Who(int s) => s < Past[0].Held.Length - 1 ? (game!.HouseName(s), Ui.Of(game.HouseOf(s)), Ui.Sigil(game.HouseOf(s))) : ("The Rising", Ui.RebelRed.Lightened(.15f), Ui.Icon("rising"));
+    (string Name, Color Tint, Texture2D Icon) Who(int s) => s < Past[0].Held.Length - 1 ? (game!.HouseName(s), Ui.Ink(game.HouseOf(s)), Ui.Small(game.HouseOf(s))) : ("The Rising", Ui.RebelRed.Lightened(.15f), Ui.Icon("rising"));
     /// <summary>Turns can be missing: once the last human House has fallen, the others play on without the screen.</summary>
     float X(int i) => Left + (Size.X - Left - Right) * (Past[i].Turn - Past[0].Turn) / Math.Max(1, Past[^1].Turn - Past[0].Turn);
 

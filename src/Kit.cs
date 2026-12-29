@@ -110,8 +110,8 @@ public static class Kit
         var p = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Pass };
         p.AddThemeStyleboxOverride("panel", Shared($"card {bg?.ToRgba32()} {edge?.ToRgba32()} {pad}", () => { var s = Ui.Box(bg ?? Ui.Raised, pad, null, 0, 6); if (edge is { } e) { s.BorderColor = e; s.BorderWidthLeft = 3; } return s; })); body = p.Add(Col(gap)); return p;
     }
-    /// <summary>A disc with a House emblem in its color.</summary>
-    public static Control Badge(HouseId h, int size) => new Disc { Picture = Ui.Sigil(h), Tint = Ui.Of(h) }.Min(size, size).Mid().Quiet();
+    /// <summary>The crest of a House. Small ones are a plain shield in its color.</summary>
+    public static Control Badge(HouseId h, int size) => size < 38 ? new Shield { House = h }.Min(size, size).Mid().Quiet() : Picture(Ui.Crest(h), size, Colors.White);
     public static Control Badge(string icon, Color tint, int size) => new Disc { Picture = Ui.Icon(icon), Tint = tint }.Min(size, size).Mid().Quiet();
 
     // ------------------------------------------------------------ buttons
@@ -236,6 +236,20 @@ public partial class Disc : Control
     {
         float r = Math.Min(Size.X, Size.Y) / 2; var c = Size / 2; DrawCircle(c, r, new Color("0a101c"), true, -1, true); DrawCircle(c, r - 1, new(Tint, .16f), true, -1, true); DrawArc(c, r - 1, 0, Mathf.Tau, 48, Tint, Math.Max(1.5f, r * .07f), true);
         if (Picture != null) { float s = r * 1.24f; DrawTextureRect(Picture, new Rect2(c - new Vector2(s, s) / 2, new(s, s)), false, Tint); }
+    }
+}
+
+/// <summary>A small shield in the color of a House with its charge.</summary>
+public partial class Shield : Control
+{
+    public HouseId House;
+    public Shield() => TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+    public override void _Draw() => Paint(this, House, Size / 2, Math.Min(Size.X, Size.Y));
+    /// <summary>Draws it anywhere, as high as size, with a thin dark edge that lifts it from any ground.</summary>
+    public static void Paint(CanvasItem on, HouseId h, Vector2 mid, float size, float alpha = 1)
+    {
+        void Put(Texture2D t, float s, float up, Color c) => on.DrawTextureRect(t, new Rect2(mid - new Vector2(s, s) / 2 - new Vector2(0, up), new(s, s)), false, c with { A = c.A * alpha });
+        Put(Ui.Shield, size, 0, new("0a0f1a")); Put(Ui.Shield, size - 2, 0, Ui.Of(h).Lerp(Colors.White, .35f)); Put(Ui.Shield, size - 4, 0, Ui.Of(h)); Put(Ui.Small(h), size * .7f, size * .045f, Ui.Charge(h));
     }
 }
 
