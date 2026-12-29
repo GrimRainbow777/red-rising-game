@@ -199,14 +199,6 @@ public partial class SidePanel
         Compose(inner, OrderKind.IronRain, rainFrom, region);
     }
 
-    /// <summary>Sends the fleet to the world of this province, or one lane closer to it.</summary>
-    void Fleet()
-    {
-        var to = WorldOf(region); if (V.Me.Orbit == to || !V.Worlds.Skip(1).Any() || to == World.Luna && V.HomeFleet) return; var next = Lore.Toward(V.Me.Orbit, to, V.Worlds); string name = Lore.Of(next).InText; var foe = Balance.Guarding(V, next);
-        string effect = foe == null ? next == to ? $"From {Lore.Of(V.Me.Orbit).InText}. An Iron Rain can fall there next turn" : $"The next step on the way to {Lore.Of(to).InText}" : $"{Balance.FleetChance(V.Me.Circle, foe.Circle) * 100:0}% to beat the ships of {Game.HouseName(foe.Seat)}";
-        Act("ship", $"Send the fleet to {name}", effect, new Order(OrderKind.Fleet) { World = next }, $"An Iron Rain only falls on the world where your fleet lies. Now that is {Lore.Of(V.Me.Orbit).InText}.\nIf the fleet of a House you are at war with lies over {name}, the two will fight, and the better Imperator usually wins. The beaten fleet needs {Balance.RestTurns(V.Pace)} turns to refit.{(Balance.RoadText(V.Me, V.Me.Orbit, next) is { } road ? "\n" + road : "")}");
-    }
-
     // ------------------------------------------------------------ the land and its people
 
     void Act(string icon, string title, string effect, Order o, string tip) => body.Add(Game.Order(icon, title, effect, o, tip));
@@ -253,8 +245,9 @@ public partial class SidePanel
         {
             var r = V.Rival(Here.Owner)!; string name = Game.HouseName(r.Seat); body.Add(Kit.Heading(name, "rivals"));
             if (r.Relation == Relation.War) Act("parley", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Balance.TruceTurns(V.Turns)} turns. If they refuse, the war goes on and nothing else is lost."); else War(r);
+            foreach (int terms in new[] { Balance.ToAYield, Balance.ToTheDeath }) if (Odds.Duel(V, r, terms) is { } duel) Act("duel", Odds.DuelName(terms), duel.Effect, DuelDialog.For(Game, r, terms), duel.Tip);
+            DuelDialog.Button(body, Game, r, () => { Game.CloseModal(); Game.Refresh(); });
             if (Game.Pledge(r) is { } pledge) body.Add(pledge);
-            foreach (int terms in new[] { Balance.ToAYield, Balance.ToTheDeath }) if (Odds.Duel(V, r, terms) is { } duel) Act("duel", Odds.DuelName(terms), duel.Effect, new Order(OrderKind.Duel) { House = r.Seat, Choice = terms }, duel.Tip);
             body.Add(Kit.Button($"More about {name}", () => Game.Open(new RivalsWindow()), look: Look.Ghost));
         }
         if (kind != Kind.Rebels || Here.Troops == null) { body.Add(Kit.Heading("Spy", "informants")); Informants(); } Truth();

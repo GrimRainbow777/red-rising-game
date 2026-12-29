@@ -251,7 +251,7 @@ Check("People carry the names of their own House, and no name twice", () =>
     foreach (ulong seed in new ulong[] { 1, 2, 3 })
     {
         var s = Play(Config(seed, 60, 6, map: MapSize.System)).S;
-        if (s.Houses.Any(h => h.Circle.Any(p => !Lore.Names(h.Id).Contains(p.Name.Split(' ')[0])) || h.Circle.Select(p => p.Name).Distinct().Count() != h.Circle.Count)) return false;
+        if (s.Houses.Any(h => h.Circle.Any(p => !(p.Sworn ? Lore.Strangers : Lore.Names(h.Id)).Contains(p.Name.Split(' ')[0])) || h.Circle.Select(p => p.Name).Distinct().Count() != h.Circle.Count)) return false;
     }
     return true;
 });
@@ -317,7 +317,7 @@ Check("An enemy fleet has to be beaten first, as often as the button promises, a
     for (ulong seed = 1; seed <= n; seed++)
     {
         var s = Set(MapSize.Core, [5, Lore.Africa], [0, Lore.Asia], turns: 60).S; s.RngState = seed * 97; var e = new Engine(s); War(e, 0, 1); s.Houses[0].Orbit = World.Mars; s.Houses[1].Orbit = World.Earth; s.Houses[0].Holder(Office.Imperator)!.Command = 7; s.Houses[1].Holder(Office.Imperator)!.Command = 5;
-        chance = Balance.FleetChance(s.Houses[0].Circle, e.View(0).Rival(1)!.Circle); if (Balance.Guarding(e.View(0), World.Earth)?.Seat != 1) return false;
+        chance = Balance.FleetChance(e.View(0), e.View(0).Rival(1)!); if (Balance.Guarding(e.View(0), World.Earth)?.Seat != 1) return false;
         e.Resolve([[new Order(OrderKind.Fleet) { World = World.Earth }], [new Order(OrderKind.IronRain) { From = Lore.Asia, Region = Lore.Africa, Amount = 5 }]]);
         bool a = s.Houses[0].Orbit == World.Earth; if (a) won++; if (s.Houses[1].Orbit != (a ? World.Mars : World.Earth) || s.Houses[a ? 1 : 0].RainReady <= s.Turn) return false;
         if (a == s.Happenings.Any(x => x.Kind == HappeningKind.IronRain) || a != s.Houses[1].News.Any(x => x.Text.Contains("called off"))) throw new Exception("the Iron Rain of a beaten fleet"); if (a) off++;
@@ -502,7 +502,7 @@ Check("The event stream covers every kind, holds one turn only and survives savi
         if (e.S.Turn == 20 && Save.Read(Save.Write(e.S)).History.Count != past.Count) throw new Exception("history not saved");
     }));
     // Version 0.5: whoever builds one of these takes it out of this list. At the end the list is gone.
-    HappeningKind[] coming = [HappeningKind.Triumph, HappeningKind.Praetorians, HappeningKind.Screens, HappeningKind.Oath];
+    HappeningKind[] coming = [HappeningKind.Triumph, HappeningKind.Praetorians, HappeningKind.Screens];
     var unseen = Enum.GetValues<HappeningKind>().Where(k => !kinds.ContainsKey(k) && !coming.Contains(k)).ToList();
     return unseen.Count == 0 ? true : throw new Exception("never seen: " + string.Join(", ", unseen));
 });
@@ -666,6 +666,93 @@ Check("The same order cannot be given twice for double effect", () =>
     return true;
 });
 
+// ---------------------------------------------------------------- captured ships, duels in rounds, lancers without a name
+
+/// Two Houses at war whose fleets lie over the same world, with one province each there and one elsewhere.
+Engine Meeting(ulong seed) { var s = Set(MapSize.Core, [5, Lore.Africa], [0, Lore.Asia], turns: 60).S; s.RngState = seed * 97; var e = new Engine(s); War(e, 0, 1); foreach (var h in s.Houses) { h.Orbit = World.Mars; h.RainReady = 0; h.Holder(Office.Imperator)!.Command = 7; } return e; }
+Order Meet(int choice) => new(OrderKind.Fleet) { World = World.Mars, House = 1, Choice = choice };
+Check("Guns, boarding and voices succeed as often as the button promises", () =>
+{
+    foreach (int way in new[] { Balance.Shell, Balance.Board, Balance.Speak })
+    {
+        int won = 0; const int n = 500; double chance = 0;
+        for (ulong seed = 1; seed <= n; seed++)
+        {
+            var e = Meeting(seed); var (h, foe) = (e.S.Houses[0], e.S.Houses[1]); h.Prizes = 1; h.Mood(Color.Red).Loyalty = 70; foe.Mood(Color.Red).Loyalty = 30; foe.Mood(Color.Blue).Loyalty = 50; e.S.Regions[0].Troops = 9; h.Watched[0] = 99; var v = e.View(0); var r = v.Rival(1)!; double guns = Balance.FleetChance(v, r);
+            var (least, most) = Balance.SpeakGuess(v, r); double truth = Balance.SpeakChance(Balance.Crew(h), Balance.Crew(foe)); if (r.Crew == null || truth < least || truth > most) throw new Exception($"{truth} is not between {least} and {most}");
+            chance = way switch { Balance.Board => Balance.BoardChance(guns), Balance.Speak => truth, _ => guns }; double gold = h.Mood(Color.Gold).Loyalty; e.Resolve(First(e, Meet(way)));
+            var x = e.S.Happenings.Single(x => x.Kind == HappeningKind.Fleet); if (x.Success) won++; bool ship = x.Success && way != Balance.Shell;
+            if (h.Prizes != (ship ? 2 : 1) || x.Detail != (way switch { Balance.Board => "board", Balance.Speak => "speak", _ => "shell" }) + (ship ? " ship" : "") || (x.Success ? foe : h).RainReady <= e.S.Turn || foe.Orbit != (x.Success ? World.Earth : World.Mars)) throw new Exception($"{x} with {h.Prizes} ships");
+            if (way == Balance.Speak && h.Mood(Color.Gold).Loyalty > gold - Balance.SpeakGold + 2) throw new Exception("the Golds did not mind");
+        }
+        if (Math.Abs(won / (double)n - chance) > .07) throw new Exception($"way {way}: {won / (double)n:0.00} instead of {chance:0.00}");
+    }
+    return true;
+});
+Check("A fleet can only be attacked over the same world, in war, and while neither side refits", () =>
+{
+    var e = Meeting(1); var (h, foe) = (e.S.Houses[0], e.S.Houses[1]); var o = Meet(Balance.Board); if (Why(e, o) != null || Why(e, o, o) == null || Why(e, o with { Choice = 7 }) == null || Why(e, o with { House = 0 }) == null || Why(e, o with { House = 9 }) == null) return false;
+    foe.Orbit = World.Earth; if (Why(e, o) == null) return false; foe.Orbit = World.Mars; foe.RainReady = 9; if (Why(e, o) == null) return false; foe.RainReady = 0; h.RainReady = 9; if (Why(e, o) == null) return false; h.RainReady = 0;
+    h.Relations[1] = foe.Relations[0] = Relation.Peace; return Why(e, o) != null && Why(e, o, new Order(OrderKind.DeclareWar) { House = 1 }) == null;
+});
+Check("Nobody crews more than three captured ships, they help in battle and in an Iron Rain, and unhappy Blues fly home with them", () =>
+{
+    var e = Meeting(3); var h = e.S.Houses[0]; double Fuel() => Balance.PriceOf(e.View(0).Me, new Order(OrderKind.IronRain) { From = 5, Region = 0, Amount = 5 }).Helium; double chance = Balance.FleetChance(e.View(0), e.View(0).Rival(1)!), fuel = Fuel();
+    h.Prizes = 3; if (Math.Abs(Balance.FleetChance(e.View(0), e.View(0).Rival(1)!) - chance - 3 * Balance.PrizeEdge) > .001 || Fuel() > fuel * .75) return false;
+    for (ulong seed = 1; seed < 30; seed++) { var x = Meeting(seed); x.S.Houses[0].Prizes = 3; x.Resolve(First(x, Meet(Balance.Board))); if (x.S.Houses[0].Prizes > 3) return false; }
+    for (int i = 0; i < 15; i++) e.Resolve(First(e)); if (h.Prizes != 3) return false; for (int i = 0; i < 25; i++) { h.Mood(Color.Blue).Loyalty = 20; e.Resolve(First(e)); } return h.Prizes < 3;
+});
+Check("Chosen stances win a duel as often as the screen says, and every round can be read afterwards", () =>
+{
+    foreach (var (plan, other) in new[] { ("", ""), ("HHH", "BBB"), ("LBH", ""), ("", "HLB"), ("LLL", "HLB") })
+    {
+        int won = 0; const int n = 1500; var s = Set(MapSize.Mars, [2], [7]).S; var e = new Engine(s); var (a, b) = (s.Houses[0], s.Houses[1]); double chance = 0;
+        for (int i = 0; i < n; i++)
+        {
+            a.Holder(Office.Heir)!.Blade = 6; b.Holder(Office.Heir)!.Blade = 7; chance = Balance.DuelChance(a.Id, a.Holder(Office.Heir)!, b.Id, b.Holder(Office.Heir)!, plan, other); a.Stances = plan; e.FightDuel(0, 1, Balance.ToAYield, other);
+            var x = s.Happenings[^1]; var d = Duels.Read(x.Detail) ?? throw new Exception(x.Detail); if (x.Success) won++;
+            if (d.Won.Length is < 2 or > 3 || d.Won.Count(c => c == '1') == 2 != x.Success || d.End != "yield" || plan != "" && d.Challenger != plan || other != "" && d.Defender != other) throw new Exception(x.ToString());
+        }
+        if (Math.Abs(won / (double)n - chance) > .045) throw new Exception($"{plan} against {other}: {won / (double)n:0.00} instead of {chance:0.00}");
+    }
+    return true;
+});
+Check("Mercy spares a life, and a death is a just cause for war", () =>
+{
+    foreach (bool mercy in new[] { true, false }) foreach (int strong in new[] { 0, 1 })
+    {
+        var e = Set(MapSize.Mars, [2], [7]); var s = e.S; foreach (var h in s.Houses) h.Holder(Office.Heir)!.Blade = h.Seat == strong ? 30 : 1; var loser = s.Houses[1 - strong]; var champion = loser.Holder(Office.Heir)!; double loyal = champion.Loyalty = 60;
+        e.Resolve(First(e, new Order(OrderKind.Duel) { House = 1, Choice = Balance.ToTheDeath, Stances = "HLB", Mercy = mercy })); var d = s.Houses[1].Decisions.Single(x => x.Key == "duel");
+        // Whoever is challenged sees neither the stances nor whether mercy is planned.
+        var v = e.View(1); if (v.Rival(0) is not { } r || Save.Write(e.S).Length == 0 || v.Me.Stances != "" || System.Text.Json.JsonSerializer.Serialize(r).Contains("HLB")) return false;
+        e.Resolve([[], [new Order(OrderKind.Answer) { Decision = d.Id, Choice = 0, Stances = "LLL", Mercy = mercy }]]);
+        var end = Duels.Read(s.Happenings.Last(x => x.Kind == HappeningKind.Duel).Detail)!; if (end.Challenger != "HLB" || end.Defender != "LLL" || end.End != (mercy ? "mercy" : "death")) return false;
+        if (mercy != (loser.Holder(Office.Heir) == champion) || loser.Cause[strong] == mercy || mercy && champion.Loyalty >= loyal) return false;
+    }
+    var bad = Set(MapSize.Mars, [2], [7]); return Why(bad, new Order(OrderKind.Duel) { House = 1, Stances = "HL" }) != null && Why(bad, new Order(OrderKind.Duel) { House = 1, Stances = "HLX" }) != null && Why(bad, new Order(OrderKind.Duel) { House = 1, Stances = null! }) != null;
+});
+Person Stranger() => new() { Id = 7001, Name = $"{Lore.Strangers[0]} au {Lore.Nobodies[0]}", Office = Office.Heir, Wants = Office.Heir, Trait = Trait.Devoted, Command = 5, Cunning = 5, Blade = 9, Loyalty = 65, Sworn = true };
+Check("A lancer who may stay waits for an office, steps in for the dead, and can be appointed", () =>
+{
+    var e = Set(MapSize.Mars, [2], [7]); var s = e.S; var h = s.Houses[0]; h.Decisions.Add(new Decision { Id = 900, Key = "oath", Someone = Stranger() }); double gold = h.Mood(Color.Gold).Loyalty; e.Resolve(First(e, new Order(OrderKind.Answer) { Decision = 900, Choice = 0 }));
+    if (h.Lancer is not { } p || h.Mood(Color.Gold).Loyalty > gold - Balance.OathGold + 2 || !s.Happenings.Any(x => x.Kind == HappeningKind.Oath) || e.View(1).Rival(0)!.Lancer is not { Loyalty: -1 }) return false;
+    var back = Save.Read(Save.Write(s)); if (back.Houses[0].Lancer?.Name != p.Name) return false;
+    var heir = h.Holder(Office.Heir)!; if (Why(e, new Order(OrderKind.Reward) { Person = p.Id }) != null) return false; e.Resolve(First(e, new Order(OrderKind.Appoint) { Person = p.Id, Office = Office.Heir })); if (h.Holder(Office.Heir) != p || h.Lancer != heir || h.Circle.Count != 3) return false;
+    p.Blade = 1; s.Houses[1].Holder(Office.Heir)!.Blade = 30; e.FightDuel(0, 1); if (h.Holder(Office.Heir) != heir || h.Lancer != null || h.Circle.Count != 3) return false;
+    h.Lancer = Stranger(); h.Lancer.Loyalty = Balance.Breaking; h.Lancer.Trait = Trait.Proud; for (int i = 0; i < 4; i++) e.Resolve(First(e)); return h.Lancer == null;
+});
+Check("A lancer who is sent away may kneel to a rival, but only once", () =>
+{
+    int passed = 0; const int n = 200;
+    for (ulong seed = 1; seed <= n; seed++)
+    {
+        var s = Set(MapSize.Mars, [2], [7]).S; s.RngState = seed * 31; foreach (var x in s.Houses) x.OathReady = 99; var e = new Engine(s); s.Houses[0].Decisions.Add(new Decision { Id = 900, Key = "oath", Someone = Stranger() }); e.Resolve(First(e, new Order(OrderKind.Answer) { Decision = 900, Choice = 1 })); if (s.Houses[0].Lancer != null) return false;
+        if (s.Houses[1].Decisions.FirstOrDefault(d => d.Key == "oath") is not { } d) continue; passed++; if (d.FromHouse != 0 || d.Someone?.Id != 7001) return false;
+        e.Resolve([[], [new Order(OrderKind.Answer) { Decision = d.Id, Choice = 1 }]]); if (s.Houses.Any(h => h.Lancer != null || h.Decisions.Any(x => x.Key == "oath"))) return false;
+    }
+    return Math.Abs(passed / (double)n - Balance.OathPasses) < .12;
+});
+
 // ---------------------------------------------------------------- the computer opponent and whole matches
 
 Check("Computer Houses only give orders that are allowed, at every difficulty", () =>
@@ -676,7 +763,7 @@ Check("Computer Houses only give orders that are allowed, at every difficulty", 
 Check("A stronger difficulty plays better, not just richer", () =>
 {
     // Both sides earn the same here. On larger maps Fair Houses would also spare the others, because all of them count as people. One House uses the other skill against three equals, where an even share would be 25%.
-    int harsh = 0, gentle = 0; const int n = 120;
+    int harsh = 0, gentle = 0; const int n = 400;
     Parallel.For(0, 2 * n, Threads, i =>
     {
         var c = Config((ulong)(9000 + i / 2), 40, 4); c.Seats = c.Seats.Select(x => x with { Human = true }).ToList(); var e = Engine.NewMatch(c); var one = i % 2 == 0 ? Difficulty.Harsh : Difficulty.Gentle;

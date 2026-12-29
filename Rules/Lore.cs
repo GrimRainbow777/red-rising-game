@@ -199,6 +199,10 @@ public static class Lore
     /// <summary>Families whose lancers may win a place in the inner circle of a great House.</summary>
     public static readonly string[] Families = [.. families.Where(f => f != "").Distinct()];
 
+    /// <summary>Given names and family names that open no doors. Whoever kneels to a great House out of nowhere has one of each.</summary>
+    public static readonly string[] Strangers = ["Aelia", "Nerissa", "Hadrian", "Silvana", "Castor", "Portia", "Remus", "Fabian", "Calix", "Vesper", "Marcian", "Renata"];
+    public static readonly string[] Nobodies = ["Tessaro", "Ostian", "Lucero", "Novian", "Merro", "Sestian", "Corvane", "Altair", "Verrin", "Pellario"];
+
     public static readonly HouseInfo[] Houses =
     [
         new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 40% more helium-3.", "The Rising grows 10% faster in your provinces."),
@@ -235,6 +239,9 @@ public static class Lore
         ["Torvax", "Ixia", "Axon", "Roxane", "Broxus", "Oxana", "Tarax", "Rexa", "Garrax", "Maxia", "Voltax", "Moxa"],
         ["Theron", "Leda", "Orestes", "Ianthe", "Damon", "Halia", "Eteon", "Phaedra", "Adrastos", "Danae", "Cleon", "Eudora"],
     ];
+
+    /// <summary>What people whisper about a lancer without a name, as the end of "They have no family, and".</summary>
+    public static string Talent(Person p) => p.Command >= Math.Max(p.Cunning, p.Blade) ? "the best eye for a battle that anybody at the Academy can remember" : p.Cunning >= p.Blade ? "a memory for everything that the people at this table would like to see forgotten" : "a razor that has not lost a duel since the Institute";
 
     public static string TraitText(Trait t) => t switch
     {

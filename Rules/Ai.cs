@@ -170,7 +170,7 @@ sealed partial class Planner
 
     public List<Order> Run()
     {
-        foreach (var d in me.Decisions) if (!Try(new Order(OrderKind.Answer) { Decision = d.Id, Choice = Choose(d) })) Try(new Order(OrderKind.Answer) { Decision = d.Id, Choice = Events.Of(d.Key).Options.Length - 1 });
+        foreach (var d in me.Decisions) if (!Try(Reply(d))) Try(new Order(OrderKind.Answer) { Decision = d.Id, Choice = Events.Of(d.Key).Options.Length - 1 });
 
         var red = me.Mood(Color.Red);
         // The present quota is kept for a while, so that the mines do not change course every other turn. Harsh knows that a steady one is worth most.
@@ -250,6 +250,7 @@ sealed partial class Planner
             // Give people what they want, unless it takes the best one away from an office where skill counts.
             if (p.Office != p.Wants && p.Loyalty < 40 && holder != null && holder.Wants != p.Wants && Skill(p, p.Wants) >= Skill(holder, p.Wants) - 2 && p.Office != Office.Imperator) Idea(20, new Order(OrderKind.Appoint) { Person = p.Id, Office = p.Wants });
         }
+        Lancer();
         foreach (var r in mine)
         {
             var info = Lore.Regions[r.Id];
@@ -375,10 +376,10 @@ sealed partial class Planner
     /// <summary>Sends the fleet to the world where it is worth most, one lane at a time.</summary>
     void Sail()
     {
-        if (!v.Worlds.Skip(1).Any() || !flies || me.Helium < Balance.FleetFuel + 14) return; var best = v.Worlds.MaxBy(w => prey[(int)w]); double worth = prey[(int)best]; if (worth <= 0 || best == me.Orbit) return;
+        if (!flies || me.Helium < Balance.FleetFuel + 14) return; Hunt(); if (!v.Worlds.Skip(1).Any()) return; var best = v.Worlds.MaxBy(w => prey[(int)w]); double worth = prey[(int)best]; if (worth <= 0 || best == me.Orbit) return;
         var next = Lore.Toward(me.Orbit, best, v.Worlds); if (me.Helium < Balance.PriceOf(me, new Order(OrderKind.Fleet) { World = next }).Helium + 14) return;
-        double odds = Balance.Guarding(v, next) is { } foe ? Balance.FleetChance(me.Circle, foe.Circle) : 1;
-        if (odds > .35) Idea(worth * odds * .55, new Order(OrderKind.Fleet) { World = next });
+        var (odds, way) = Balance.Guarding(v, next) is { } foe ? Approach(foe) : (1, Balance.Shell);
+        if (odds > .35) Idea(worth * odds * .55, new Order(OrderKind.Fleet) { World = next, Choice = way });
     }
 
     /// <summary>How much this House would like a war it is not yet in. 0 means it does not.</summary>
@@ -521,9 +522,10 @@ sealed partial class Planner
             if (!r.Alive || r.Human && progress < Balance.Welcome(skill, v.Map)) continue;
             bool touches = v.Regions.Any(x => x.Owner == r.Seat && v.Borders(x.Id));
             if (r.Relation == Relation.War && !r.Claiming && !me.Claiming && WantsPeace(r, total, touches) && !r.Remembers && rng.Chance(gentle ? .25 : .45)) OfferPeace(r);
-            int my = (me.Holder(Office.Heir)?.Blade ?? 0) + (me.Id == HouseId.Bellona ? 1 : 0), his = (r.Circle.Serving(Office.Heir)?.Blade ?? 5) + (r.Id == HouseId.Bellona ? 1 : 0);
+            var champion = r.Circle.Serving(Office.Heir);
+            int my = (me.Holder(Office.Heir)?.Blade ?? 0) + (me.Id == HouseId.Bellona ? 1 : 0), his = (champion?.Blade ?? 5) + (r.Id == HouseId.Bellona ? 1 : 0);
             // To the death only when the odds are clear, because the own champion may be the one who dies.
-            if (my > his + (gentle ? 0 : 1)) Idea(self.Duel * 18 + 6 * (my - his) + (me.Standing < Balance.ClaimStanding && held >= v.ClaimRegions - 2 ? 25 : 0) + (r.Claiming ? 10 : 0), new Order(OrderKind.Duel) { House = r.Seat, Choice = my > his + (me.Id == HouseId.Bellona ? 1 : 2) ? Balance.ToTheDeath : Balance.ToAYield });
+            if (my > his + (gentle ? 0 : 1)) Idea(self.Duel * 18 + 6 * (my - his) + (me.Standing < Balance.ClaimStanding && held >= v.ClaimRegions - 2 ? 25 : 0) + (r.Claiming ? 10 : 0), new Order(OrderKind.Duel) { House = r.Seat, Choice = my > his + (me.Id == HouseId.Bellona ? 1 : 2) ? Balance.ToTheDeath : Balance.ToAYield, Stances = Fight(champion), Mercy = Spares(champion) });
             if (r.Circle.Any(p => p.GuestOf < 0) && spare && self.Scheme > 0)
             {
                 int cunning = me.Holder(Office.Politico)?.Cunning ?? 0, guard = r.Circle.Serving(Office.Politico)?.Cunning ?? 3;
@@ -579,6 +581,7 @@ sealed partial class Planner
             "opera" => Mood(Color.Gold) < 66 ? 1 : 0,
             "slingblades" => me.Credits > 20 ? 0 : 1,
             "stranger" => me.Influence > 30 ? 0 : 1, "luxury" => me.Credits < 40 ? 0 : 1,
+            "oath" => Mood(Color.Gold) > 63 ? 0 : 1,
             _ => 0,
         };
     }

@@ -267,7 +267,7 @@ public partial class GameScreen : Control
     public string OwnerName(int region) => V.Regions[region].Owner is var owner && owner == Seat ? "Yours" : owner switch { Region.Minor => Minor(region), Region.Rebels => "The Rising", _ => HouseName(owner) };
     /// <summary>Who holds a province that belongs to no great House, at the start of a line.</summary>
     public static string Minor(int region) => region switch { Lore.Citadel => "The Praetorian Guard", Lore.SouthernIce => "The clans of the ice", _ => Lore.Holder(region) + ", a minor House" };
-    public string PersonName(int id) => V.Me.Circle.Concat(V.Rivals.SelectMany(r => r.Circle)).FirstOrDefault(p => p.Id == id)?.Name ?? "someone";
+    public string PersonName(int id) => V.Me.Everyone.Concat(V.Rivals.SelectMany(r => r.Circle)).FirstOrDefault(p => p.Id == id)?.Name ?? "someone";
     public string Describe(Order o) => o.Kind switch
     {
         OrderKind.Favor => $"Favor {o.Color}", OrderKind.Intimidate => $"Intimidate {o.Color}", OrderKind.SetQuota => $"{o.Quota} quota",
@@ -275,7 +275,9 @@ public partial class GameScreen : Control
         OrderKind.IronRain => $"{o.Amount} on {Lore.InText(o.Region)}", OrderKind.Build => $"{char.ToUpper(One(o.Works)[0])}{One(o.Works)[1..]} {Lore.Where(o.Region)}",
         OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Parley or OrderKind.Cruelty => $"{NameOf(o)} {Lore.Where(o.Region)}", OrderKind.Court => $"Court {Lore.Holder(o.Region)}",
         OrderKind.Appoint => $"{PersonName(o.Person)} as {o.Office}", OrderKind.Reward or OrderKind.Suborn => $"{NameOf(o)} {PersonName(o.Person)}",
-        OrderKind.Duel => $"Challenge {HouseName(o.House)}{(o.Choice == Balance.ToAYield ? "" : " to the death")}", OrderKind.DeclareWar when o.Choice == Balance.BreakTruce => $"Break the truce with {HouseName(o.House)}", OrderKind.DeclareWar => $"War on {HouseName(o.House)}", OrderKind.OfferTruce => $"Truce with {HouseName(o.House)}", OrderKind.Sell => $"Sell {o.Amount} helium-3", OrderKind.Buy => $"Buy {o.Amount} helium-3", OrderKind.Fleet => $"Fleet to {Lore.Of(o.World).Name}",
+        OrderKind.Duel => $"Challenge {HouseName(o.House)}{(o.Choice == Balance.ToAYield ? "" : " to the death")}{(o.Stances == "" ? "" : ": " + string.Join(", ", o.Stances.Select(Duels.Name)))}",
+        OrderKind.DeclareWar when o.Choice == Balance.BreakTruce => $"Break the truce with {HouseName(o.House)}", OrderKind.DeclareWar => $"War on {HouseName(o.House)}", OrderKind.OfferTruce => $"Truce with {HouseName(o.House)}", OrderKind.Sell => $"Sell {o.Amount} helium-3", OrderKind.Buy => $"Buy {o.Amount} helium-3",
+        OrderKind.Fleet => (o.House >= 0 ? $"Attack the fleet of {HouseName(o.House)}" : $"Fleet to {Lore.Of(o.World).InText}") + (o.Choice switch { Balance.Board => ", boarding", Balance.Speak => ", voices", _ => "" }),
         OrderKind.Reform => Lore.Reform(o.Key).Name, OrderKind.PressClaim => $"Claim {V.Prize}",
         OrderKind.Answer => V.Me.Decisions.Find(d => d.Id == o.Decision) is { } d ? Events.Of(d.Key).Options[o.Choice].Label : "Answer",
         OrderKind.Hostage => $"{PersonName(o.Person)} to {HouseName(o.House)}", OrderKind.SendHome => $"{(o.Choice == Balance.GuestDead ? "Kill" : "Send home")} {PersonName(o.Person)}", OrderKind.Truth => "The truth for the clans of the ice", _ => o.Kind.ToString(),

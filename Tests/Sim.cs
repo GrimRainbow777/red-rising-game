@@ -54,9 +54,11 @@ static class Sim
             foreach (var r in s.Regions) if (r.Owner != owners[r.Id]) { if (owners[r.Id] != Region.Minor) m.Changes++; if (r.Id == throne) m.Throne++; owners[r.Id] = r.Owner; }
             m.RebelsHeld |= owners.Contains(Region.Rebels); m.WorldHeld |= s.Houses.Any(h => h.Worlds.Count > 0);
             void Note(string what) => m.Seen[what] = m.Seen.GetValueOrDefault(what) + 1;
-            foreach (var x in s.Happenings) if (x.Kind is HappeningKind.Uprising) Note($"{x.Mood.ToString().ToLowerInvariant()}{(x.Success ? "" : " beaten")}"); else if (x.Kind == HappeningKind.Fleet) Note(!x.Success ? "fleet beaten back" : x.Defender >= 0 ? "fleet driven off" : "fleet moved"); else if (x.Kind is HappeningKind.Duel) Note(x.Text.Contains("kills") ? "duel to the death" : x.Text.Contains("refuses") ? "duel refused" : "duel to a yield"); else if (x.Kind is HappeningKind.Base) Note("base: " + x.Detail); else if (x.Kind is HappeningKind.Hostage) Note("guest " + x.Detail); else if (x.Kind is HappeningKind.Mines) Note("mine scandal"); else if (x.Kind is HappeningKind.Truth) Note(x.Success ? "truth told" : "truth laughed at"); else if (x.Kind is HappeningKind.Docks && !x.Success) Note("docks closed"); else if (x.Kind is HappeningKind.Joined && x.Region == Lore.Citadel) Note("Scepter given");
-            foreach (var h in s.Houses) if (h.News.Any(n => n.Turn == s.Turn - 1 && n.Text.StartsWith("Terms were agreed"))) Note("base bargained"); foreach (var x in s.Happenings) if (x.Text.Contains("breaks its word")) Note("truce broken");
-            if (s.Turn == Math.Round(s.Config.Turns * .5)) Note("half: rumor " + (s.Base < 0 ? "none" : $"{s.Rumor}")); foreach (var h in s.Houses.Where(h => h.Alive)) { m.Seen["war bands (turns)"] = m.Seen.GetValueOrDefault("war bands (turns)") + h.Obsidians; if (h.Cruel.Count > 0) Note("cruel mines (turns)"); } if (s.Over) { Note("hidden city " + (s.Base < 0 ? "gone" : $"{s.Rumor}")); } if (s.Outcome == Outcome.Claim && s.Scepter == s.Winner) Note("won with the Scepter");
+            foreach (var x in s.Happenings) foreach (string what in Seen(x)) Note(what);
+            foreach (var h in s.Houses) if (h.News.Any(n => n.Turn == s.Turn - 1 && n.Text.StartsWith("Terms were agreed"))) Note("base bargained");
+            if (s.Turn == Math.Round(s.Config.Turns * .5)) Note("half: rumor " + (s.Base < 0 ? "none" : $"{s.Rumor}"));
+            foreach (var h in s.Houses.Where(h => h.Alive)) { m.Seen["war bands (turns)"] = m.Seen.GetValueOrDefault("war bands (turns)") + h.Obsidians; if (h.Cruel.Count > 0) Note("cruel mines (turns)"); }
+            if (s.Over) Note("hidden city " + (s.Base < 0 ? "gone" : $"{s.Rumor}")); if (s.Outcome == Outcome.Claim && s.Scepter == s.Winner) Note("won with the Scepter");
             foreach (var x in s.Happenings)
                 if (x.Kind == HappeningKind.WarDeclared) m.Wars++; else if (x.Kind == HappeningKind.IronRain) m.Rains++; else if (x.Kind == HappeningKind.Uprising && x.Success) m.Uprisings++;
                 else if (x.Kind == HappeningKind.Claimed) { if (x.Success) m.Claims++; else m.Collapsed++; } else if (x.Kind == HappeningKind.Fallen) m.Fallen++;
@@ -67,6 +69,25 @@ static class Sim
             }
         }
         return m;
+    }
+
+    /// <summary>What the table counts under "seen": everything new and rare gets a name of its own.</summary>
+    static IEnumerable<string> Seen(Happening x)
+    {
+        string vain = x.Success ? "" : " in vain", first = x.Detail.Split(' ')[0];
+        if (x.Kind == HappeningKind.WarDeclared && x.Text.Contains("breaks its word")) yield return "truce broken";
+        if (x.Kind == HappeningKind.Fleet && x.Detail != "") yield return $"{first}{(x.Success ? x.Detail.EndsWith(" ship") ? ", ship taken" : "" : " failed")}";
+        if (x.Kind switch
+        {
+            HappeningKind.Uprising => $"{x.Mood.ToString().ToLowerInvariant()}{(x.Success ? "" : " beaten")}",
+            HappeningKind.Fleet => !x.Success ? "fleet beaten back" : x.Defender >= 0 ? "fleet driven off" : "fleet moved",
+            HappeningKind.Duel => first == "" ? "duel refused" : x.Detail.EndsWith("death") ? "duel to the death" : x.Detail.EndsWith("mercy") ? "duel with mercy" : "duel to a yield",
+            HappeningKind.Base => "base: " + x.Detail, HappeningKind.Hostage => "guest " + x.Detail, HappeningKind.Mines => "mine scandal", HappeningKind.Oath => "lancer sworn",
+            HappeningKind.Truth => x.Success ? "truth told" : "truth laughed at",
+            HappeningKind.Triumph or HappeningKind.Praetorians or HappeningKind.Screens => $"{x.Kind.ToString().ToLowerInvariant()} {x.Detail}".Trim() + vain,
+            HappeningKind.Docks => x.Detail != "" ? "docks " + x.Detail : x.Success ? null : "docks shut by war",
+            HappeningKind.Joined when x.Region == Lore.Citadel => "Scepter given", _ => null,
+        } is { } what) yield return what;
     }
 
     /// <summary>One line per map, length, House count and kind of start. This is the table to look at after changing a number.</summary>
