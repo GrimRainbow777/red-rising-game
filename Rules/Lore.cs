@@ -155,7 +155,7 @@ public static class Lore
     /// <remarks>In a match that is long for its map, small advantages grow for longer. The Houses of Mars, who meet rich neighbors first, then begin with less, and those far from it with more.</remarks>
     public static (int Legions, int Works) StartOf(HouseId h, MapSize m, int neighbors, bool longer)
     {
-        var (legions, works) = StartOf(h, m, neighbors); if (!longer || m == MapSize.Mars) return (legions, works);
+        var (legions, works) = StartOf(h, m, neighbors); if (!longer || m == MapSize.Mars) return (legions, Math.Clamp(works, 0, 6));
         var (more, built) = h switch { HouseId.Augustus => (-1, m == MapSize.System ? 0 : -1), HouseId.Bellona => (0, -1), HouseId.Lune => m == MapSize.Core ? (0, 1) : (2, 2), HouseId.Raa => m == MapSize.Core ? (3, 1) : (0, 0), _ => (0, 0) };
         return (legions + more, Math.Clamp(works + built, 0, 6));
     }
