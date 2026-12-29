@@ -22,7 +22,7 @@ public partial class Pageant : Control
         MouseFilter = MouseFilterEnum.Ignore; AddChild(view); view.AddChild(eye);
         foreach (var name in new[] { "wall", "built", "ground", "water", "leaf", "flag", "pool", "glass", "vault", "figure", "move", "smoke", "glow", "drift", "order", "screen", "mark" }) CityParts.Look(name);
         foreach (var (k, v) in new (string, Variant)[] { ("wet", 0f), ("frost", 0f), ("gale", 1f), ("flash", 0f), ("anger", 0f), ("larger", 1f), ("clearing", 0f) }) CityParts.Tell(k, v);
-        view.AddChild(Sky = new CitySky(look, region, Low)); Sky.Nearby(Low ? 140 : 320); view.AddChild(Life = new CityLife { Low = Low }); view.AddChild(Field = new CityField { Low = Low, Shadows = 160 }); view.AddChild(Fleet = new Fleet(Low ? 700 : 2600));
+        view.AddChild(Sky = new CitySky(look, region, Low)); Sky.Nearby(Low ? 120 : 220); view.AddChild(Life = new CityLife { Low = Low }); view.AddChild(Field = new CityField { Low = Low, Shadows = 160 }); view.AddChild(Fleet = new Fleet(Low ? 700 : 2600));
         CityParts.Look("figure").SetShaderParameter("larger", 1f); foreach (var n in new[] { "move", "figure" }) CityParts.Look(n).SetShaderParameter("clearing", 0f); Fit(); Resized += Fit;
     }
     public override void _Ready() { this.Fill(); var picture = new TextureRect { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Texture = view.GetTexture(), MouseFilter = MouseFilterEnum.Ignore }; AddChild(picture); picture.Fill(); Fit(); eye.MakeCurrent(); }
