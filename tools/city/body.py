@@ -19,7 +19,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-KINDS = CLOTH, SECOND, SKIN, HAIR, METAL, PLAIN, GLOW, FACE, SIGIL, LEATHER, SILK, OWNER, VISOR, BOOT = range(14)
+KINDS = CLOTH, SECOND, SKIN, HAIR, METAL, PLAIN, GLOW, FACE, SIGIL, LEATHER, SILK, OWNER, VISOR, BOOT, LACQUER = range(15)      # LACQUER is metal in the paint of the copy
 BODY, LEG_L, LEG_R, ARM_L, ARM_R, CAPE, SKIRT, HEAD, ITEM, RIFLE = range(10)
 COLORS = ["Gold", "Silver", "White", "Copper", "Blue", "Yellow", "Green", "Violet", "Orange", "Gray", "Brown", "Obsidian", "Pink", "Red"]
 TAU = math.tau
@@ -65,9 +65,9 @@ def oval(a, e=2.0):
 
 
 #        z    half width, to the front, to the back
-MAN = [(.80, .125, .085, .095), (.86, .160, .100, .125), (.93, .168, .102, .128), (1.02, .152, .100, .105), (1.09, .146, .100, .094), (1.20, .163, .118, .105),
+MAN = [(.75, .030, .050, .060), (.80, .085, .078, .090), (.86, .150, .098, .122), (.93, .166, .101, .127), (1.02, .149, .097, .104), (1.09, .140, .095, .092), (1.20, .163, .118, .105),
        (1.31, .184, .134, .118), (1.38, .194, .128, .122), (1.44, .190, .102, .112), (1.485, .150, .080, .096), (1.52, .078, .060, .072), (1.56, .058, .058, .062), (1.62, .056, .055, .060)]
-WOMAN = [(.80, .130, .085, .100), (.86, .172, .098, .132), (.93, .176, .100, .132), (1.02, .142, .094, .100), (1.09, .122, .086, .082), (1.20, .138, .100, .088),
+WOMAN = [(.75, .030, .048, .062), (.80, .090, .078, .095), (.86, .160, .096, .130), (.93, .176, .100, .132), (1.02, .142, .094, .100), (1.09, .122, .086, .082), (1.20, .138, .100, .088),
          (1.31, .152, .112, .098), (1.38, .160, .102, .100), (1.44, .156, .084, .092), (1.485, .124, .066, .078), (1.52, .062, .050, .058), (1.56, .046, .047, .051), (1.62, .045, .046, .050)]
 #       z    x out, y, half width, half depth
 ARM = [(.905, .052, -.038, .024, .029), (.96, .050, -.030, .029, .034), (1.06, .044, -.012, .040, .043), (1.12, .040, -.002, .040, .043), (1.17, .036, .004, .038, .042), (1.25, .027, .004, .044, .049),
@@ -193,7 +193,10 @@ class Figure:
         """Cloth around the trunk from one height to another."""
         k = rows or max(3, round((z1 - z0) / .075) + 1)
         g = grow if callable(grow) else lambda t: grow
-        self.grid([self.ring(z0 + (z1 - z0) * i / (k - 1), g(i / (k - 1)), n) for i in range(k)], kind, color, limb, opt=opt, at=at, caps=caps, crease=crease)
+        zs = [z0 + (z1 - z0) * i / (k - 1) for i in range(k)]
+        if self.detail == 2 and z1 > 1.47 and not rows:              # the shoulders are round
+            zs = sorted([z for z in zs if z < 1.42] + [z for z in (1.425, 1.452, 1.472, 1.492, 1.508) if z0 < z < z1 - .008] + [z1])
+        self.grid([self.ring(z, g((z - z0) / (z1 - z0)), n) for z in zs], kind, color, limb, opt=opt, at=at, caps=caps, crease=crease)
 
     def panel(self, z0, z1, a0, a1, kind, color, grow=.02, n=5, rows=6, opt=0, at=1, limb=BODY, wide=None):
         """A piece of cloth on one side of the trunk only: aprons, sashes, plates. a0 and a1 are directions in degrees, 0 is the front."""
@@ -212,8 +215,10 @@ class Figure:
     def arms(self, z0=.905, z1=1.474, kind=CLOTH, color=tone(1), grow=.009, n=8, rows=9, opt=0, at=0, sides=(1, -1), flare=0.0, caps=(True, True)):
         for s in sides:
             out = []
-            for i in range(rows):
-                z = z0 + (z1 - z0) * i / (rows - 1)
+            zs = [z0 + (z1 - z0) * i / (rows - 1) for i in range(rows)]
+            if self.detail == 2 and z1 > 1.47:
+                zs = [z for z in zs if z < 1.41] + [1.415, 1.440, 1.458, z1]
+            for z in zs:
                 x, y, a, b = self.arm_at(s, z, grow + flare * max(0, 1 - (z - z0) / .22) ** 1.5)
                 out.append([(x + a * math.sin(j * TAU / n), y - b * math.cos(j * TAU / n), z) for j in range(n)])
             self.grid(out, kind, color, ARM_L if s > 0 else ARM_R, self.shoulder * self.w, opt, at=at, caps=caps)
@@ -288,7 +293,7 @@ class Figure:
         """A standing collar. open_ leaves degrees free at the front."""
         n, rows = 13, []
         for z, g in ((z0, grow + .012), (z0 + high * .4, grow), (z0 + high, grow + lean), (z0 + high, grow + lean - .009), (z0 + high * .5, grow - .010)):
-            t = min(z, 1.54)
+            t = max(1.512, min(z, 1.54))
             r = []
             for j in range(n):
                 a = math.radians(open_ / 2 + (360 - open_) * j / (n - 1))

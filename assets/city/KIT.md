@@ -167,50 +167,50 @@ Size is width (x), height (y) and depth (z) in meters.
 ### people
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |
-| gold_officer | 0.74 x 2.11 x 0.68 | 3550 | 114 | figure |  |
-| gold_officer_f | 0.69 x 2.02 x 0.65 | 3899 | 114 | figure |  |
-| gold_knight | 1.01 x 2.15 x 0.66 | 4090 | 140 | figure |  |
-| gold_knight_f | 0.94 x 2.05 x 0.61 | 4473 | 140 | figure |  |
-| gold_knight_helm | 1.01 x 2.3 x 0.68 | 3124 | 152 | figure |  |
-| gold_lord | 0.74 x 2.11 x 0.52 | 3078 | 110 | figure |  |
-| gold_lady | 1.14 x 2.02 x 0.94 | 3531 | 102 | figure |  |
-| silver_m | 0.69 x 1.86 x 0.54 | 3430 | 128 | figure |  |
-| silver_f | 0.64 x 1.77 x 0.51 | 3478 | 128 | figure |  |
-| copper_m | 0.58 x 1.79 x 0.43 | 3270 | 110 | figure |  |
-| copper_f | 0.53 x 1.69 x 0.41 | 3364 | 110 | figure |  |
-| white_m | 0.82 x 1.85 x 0.7 | 3110 | 92 | figure |  |
-| white_f | 0.8 x 1.79 x 0.68 | 3092 | 92 | figure |  |
-| blue_m | 0.49 x 1.84 x 0.32 | 2524 | 100 | figure |  |
-| blue_f | 0.41 x 1.77 x 0.3 | 2542 | 100 | figure |  |
-| yellow_m | 0.58 x 1.8 x 0.48 | 3334 | 128 | figure |  |
-| yellow_f | 0.56 x 1.71 x 0.45 | 3396 | 126 | figure |  |
-| green_m | 0.52 x 1.78 x 0.33 | 3202 | 118 | figure |  |
-| green_f | 0.43 x 1.68 x 0.34 | 3250 | 118 | figure |  |
-| violet_m | 0.58 x 1.81 x 0.45 | 3286 | 109 | figure |  |
-| violet_f | 0.74 x 1.82 x 0.63 | 3663 | 109 | figure |  |
-| orange_m | 0.61 x 1.8 x 0.36 | 3273 | 114 | figure |  |
-| orange_f | 0.5 x 1.71 x 0.33 | 3290 | 114 | figure |  |
-| docker_m | 0.64 x 1.79 x 0.36 | 2414 | 98 | figure |  |
-| docker_f | 0.53 x 1.71 x 0.33 | 2428 | 98 | figure |  |
-| brown_m | 0.6 x 1.74 x 0.38 | 3180 | 124 | figure |  |
-| brown_f | 0.66 x 1.63 x 0.53 | 3256 | 100 | figure |  |
-| pink_m | 0.52 x 1.75 x 0.38 | 3150 | 112 | figure |  |
-| pink_f | 0.74 x 1.67 x 0.63 | 3638 | 92 | figure |  |
-| trooper | 0.71 x 1.86 x 0.5 | 2572 | 126 | figure | yes |
-| trooper_f | 0.67 x 1.76 x 0.47 | 2524 | 128 | figure | yes |
-| mine_guard | 0.7 x 1.82 x 0.49 | 3474 | 134 | figure | yes |
-| palace_guard | 0.86 x 2.18 x 0.68 | 2898 | 167 | figure |  |
-| giant_m | 1.09 x 2.51 x 0.7 | 4892 | 171 | figure |  |
-| giant_f | 0.93 x 2.33 x 0.65 | 5142 | 171 | figure |  |
-| giant_helm | 1.05 x 2.51 x 0.67 | 2824 | 189 | figure | yes |
-| giant_black | 1.05 x 2.51 x 0.67 | 4494 | 177 | figure | yes |
-| miner_m | 0.54 x 1.68 x 0.43 | 3517 | 142 | figure |  |
-| miner_f | 0.44 x 1.59 x 0.4 | 3529 | 142 | figure |  |
-| red_man | 0.53 x 1.68 x 0.31 | 3058 | 114 | figure |  |
-| red_woman | 0.82 x 1.58 x 0.7 | 4494 | 108 | figure |  |
-| red_wife | 0.6 x 1.56 x 0.48 | 3492 | 100 | figure |  |
-| child_m | 0.35 x 1.23 x 0.23 | 2864 | 116 | figure |  |
-| child_f | 0.42 x 1.16 x 0.36 | 3850 | 114 | figure |  |
+| gold_officer | 0.74 x 2.11 x 0.68 | 3732 | 114 | figure |  |
+| gold_officer_f | 0.69 x 2.02 x 0.64 | 4095 | 114 | figure |  |
+| gold_knight | 1.01 x 2.15 x 0.66 | 4368 | 152 | figure |  |
+| gold_knight_f | 0.94 x 2.05 x 0.62 | 4747 | 152 | figure |  |
+| gold_knight_helm | 1.01 x 2.3 x 0.68 | 3402 | 164 | figure |  |
+| gold_lord | 0.74 x 2.11 x 0.52 | 3228 | 110 | figure |  |
+| gold_lady | 1.13 x 2.02 x 0.94 | 3611 | 102 | figure |  |
+| silver_m | 0.69 x 1.86 x 0.53 | 3562 | 128 | figure |  |
+| silver_f | 0.64 x 1.77 x 0.51 | 3660 | 128 | figure |  |
+| copper_m | 0.58 x 1.79 x 0.43 | 3424 | 110 | figure |  |
+| copper_f | 0.53 x 1.69 x 0.41 | 3534 | 110 | figure |  |
+| white_m | 0.81 x 1.85 x 0.7 | 3254 | 92 | figure |  |
+| white_f | 0.8 x 1.79 x 0.68 | 3242 | 92 | figure |  |
+| blue_m | 0.49 x 1.84 x 0.32 | 2648 | 100 | figure |  |
+| blue_f | 0.41 x 1.77 x 0.3 | 2650 | 100 | figure |  |
+| yellow_m | 0.58 x 1.8 x 0.47 | 3454 | 128 | figure |  |
+| yellow_f | 0.56 x 1.71 x 0.45 | 3540 | 126 | figure |  |
+| green_m | 0.52 x 1.78 x 0.33 | 3366 | 118 | figure |  |
+| green_f | 0.43 x 1.68 x 0.34 | 3416 | 118 | figure |  |
+| violet_m | 0.57 x 1.81 x 0.44 | 3406 | 109 | figure |  |
+| violet_f | 0.73 x 1.82 x 0.63 | 3799 | 109 | figure |  |
+| orange_m | 0.61 x 1.8 x 0.36 | 3433 | 114 | figure |  |
+| orange_f | 0.5 x 1.71 x 0.33 | 3472 | 114 | figure |  |
+| docker_m | 0.64 x 1.79 x 0.36 | 2526 | 98 | figure |  |
+| docker_f | 0.53 x 1.71 x 0.33 | 2546 | 98 | figure |  |
+| brown_m | 0.6 x 1.74 x 0.38 | 3320 | 126 | figure |  |
+| brown_f | 0.66 x 1.63 x 0.53 | 3400 | 100 | figure |  |
+| pink_m | 0.52 x 1.75 x 0.38 | 3292 | 112 | figure |  |
+| pink_f | 0.74 x 1.67 x 0.63 | 3820 | 92 | figure |  |
+| trooper | 0.71 x 1.86 x 0.5 | 2658 | 128 | figure | yes |
+| trooper_f | 0.67 x 1.76 x 0.47 | 2634 | 128 | figure | yes |
+| mine_guard | 0.7 x 1.82 x 0.49 | 3658 | 134 | figure | yes |
+| palace_guard | 0.85 x 2.18 x 0.68 | 2956 | 167 | figure |  |
+| giant_m | 1.09 x 2.51 x 0.69 | 4944 | 171 | figure |  |
+| giant_f | 0.92 x 2.33 x 0.65 | 5206 | 171 | figure |  |
+| giant_helm | 1.05 x 2.51 x 0.67 | 2924 | 189 | figure | yes |
+| giant_black | 1.05 x 2.51 x 0.67 | 4594 | 177 | figure | yes |
+| miner_m | 0.54 x 1.68 x 0.43 | 3663 | 142 | figure |  |
+| miner_f | 0.44 x 1.59 x 0.4 | 3691 | 142 | figure |  |
+| red_man | 0.53 x 1.68 x 0.31 | 3186 | 114 | figure |  |
+| red_woman | 0.82 x 1.58 x 0.7 | 4564 | 108 | figure |  |
+| red_wife | 0.59 x 1.56 x 0.48 | 3612 | 100 | figure |  |
+| child_m | 0.35 x 1.23 x 0.23 | 3008 | 116 | figure |  |
+| child_f | 0.42 x 1.16 x 0.36 | 3986 | 114 | figure |  |
 | load_crate | 0.44 x 0.31 x 0.33 | 44 | 28 | figure |  |
 | bench_seat | 0.62 x 0.48 x 0.42 | 32 | 12 | figure |  |
 | console | 0.66 x 1.16 x 0.37 | 96 | 40 | figure |  |
