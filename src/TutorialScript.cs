@@ -72,8 +72,8 @@ public partial class Guide
         var me = s.Houses[V.Seat]; double fuel = doors.Sum(r => Balance.PriceOf(me, new(OrderKind.March) { From = r.Id, Region = target, Amount = r.Troops }).Helium), left = Checker.Left(V, g.Orders).Helium; if (fuel > left) me.Helium += Math.Ceiling(fuel - left);
         return thinner || more > 0 || fuel > left;
     }
-    static string Count(int n) => n < 7 ? new[] { "No", "One", "Two", "Three", "Four", "Five", "Six" }[n] : $"{n}";
-    static string Helpers(int n, int region) => $"{Count(n)} {(n == 1 ? "legion has" : "legions have")} come to {Lore.InText(region)} to help.";
+    static string InWords(int n) => n < 7 ? new[] { "No", "One", "Two", "Three", "Four", "Five", "Six" }[n] : $"{n}";
+    static string Helpers(int n, int region) => $"{InWords(n)} {(n == 1 ? "legion has" : "legions have")} come to {Lore.InText(region)} to help.";
     void Send(int target) { foreach (int r in Doors(target).ToList()) if (Odds(target) < .9 && Checker.Free(V, g.Orders, r) is > 0 and var n) g.Give(new(OrderKind.March) { From = r, Region = target, Amount = n }); }
     /// <summary>Everybody who can go is on the way. More cannot be asked for, whatever the odds are.</summary>
     bool Sent(int target) => g.Orders.Any(o => Army(o) && o.Region == target) && Doors(target).All(r => Checker.Free(V, g.Orders, r) < 1);
@@ -115,7 +115,7 @@ public partial class Guide
         var home = Try("visited", "This is your city. Drag to look around, and turn the wheel to come closer. Stay as long as you like. This line shows where you are, and every name in it leads back there.", () => !InCity && g.Map.Diving < 0, new Way("When you have seen enough, click Mars here or press Backspace.", () => Path("Mars"), () => InCity), new Way("")); home.Skip = () => !InCity; home.Bright = true; home.Help = () => g.LeaveCity();
         Try("target", () => $"West of it lies Lykos: rich in helium-3, the fuel of every fleet, and guarded by {(V.Regions[Lykos].Troops == 1 ? "one tired legion" : "a few tired legions")}.", () => g.Selected == Lykos, On(Lykos)).Help = () => g.Select(Lykos, true);
         Attack("odds", () => "You always see the odds before you attack. The slider sends more legions, and more legions make better odds. 100% is my favorite number.", () => Lykos, 5);
-        Tell("plans", () => $"Nothing has happened yet. This is only a plan, and the small cross takes it back. Most orders use one command, and you have {Count(Balance.Commands(V)).ToLower()} each turn.", new Way("", () => g.Get<HudOrders>()));
+        Tell("plans", () => $"Nothing has happened yet. This is only a plan, and the small cross takes it back. Most orders use one command, and you have {InWords(Balance.Commands(V)).ToLower()} each turn.", new Way("", () => g.Get<HudOrders>()));
         End("first-end", "When a turn ends, all Houses act at the same moment. Then you see what came of it.", "odds");
         var taken = Tell("taken", "Lykos is yours. Force cost us a few legions and some standing, which is our good name. There are kinder ways. I will come to them.", new Way("", Province: Lykos)); taken.Back = () => Won(Lykos) ? null : "odds";
         Raise("raise", () => "All your legions left Argyre. An empty province is an invitation, and people here accept invitations.", () => Own(Argyre));
@@ -210,7 +210,7 @@ public partial class Guide
         End("claim-end", "Stand up straight. They are all looking.", "claim").Skip = () => V.Me.Claiming;
         var walls = Give("walls", () => $"Now hold Agea and {V.ClaimRegions} provinces for {Math.Max(1, V.ClaimHold - V.Me.ClaimTurns)} more turns. Everybody will want the city, so make it stronger.", () => !Won(Lore.Agea) || V.Regions[Lore.Agea].Forts >= Balance.MaxWorks ? null : new(OrderKind.Build) { Region = Lore.Agea, Works = Works.Forts }, o => o is { Kind: OrderKind.Build, Works: Works.Forts } or { Kind: OrderKind.Recruit }, () => At(Lore.Agea, "Build", "Forts", "Press Forts.")); walls.Back = () => V.Me.Claiming ? null : "claim";
         Put(new() { Id = WhileClaiming, EndsTurn = true, Done = () => false, Back = () => V.Me.Claiming ? null : "claim", Ways = () => [Leave(), Question(), new("Press End turn.", () => EndButton)],
-            Say = () => Math.Max(0, V.ClaimHold - V.Me.ClaimTurns) switch { <= 1 => "This is the last turn. Whatever happens tonight, my liege, it was an honor to carry your coat.", 2 => "Two more turns. Use your commands as you see fit: legions, forts, a favor. I will only watch, and worry.", var n => $"{Count(n)} turns. " + (V.Mine.Count() > V.ClaimRegions ? "Do not empty your provinces now, and do not lose Agea. Everything else can be mended." : "We have no province to spare, so leave legions in every one of them. Agea matters most.") } });
+            Say = () => Math.Max(0, V.ClaimHold - V.Me.ClaimTurns) switch { <= 1 => "This is the last turn. Whatever happens tonight, my liege, it was an honor to carry your coat.", 2 => "Two more turns. Use your commands as you see fit: legions, forts, a favor. I will only watch, and worry.", var n => $"{InWords(n)} turns. " + (V.Mine.Count() > V.ClaimRegions ? "Do not empty your provinces now, and do not lose Agea. Everything else can be mended." : "We have no province to spare, so leave legions in every one of them. Agea matters most.") } });
     }
 
     // ------------------------------------------------------------ who and where
