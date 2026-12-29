@@ -42,8 +42,8 @@ public partial class ShipSheet : Node3D
     }
     async Task Scene(string[] a)
     {
-        fleet.Visible = false; int region = int.Parse(a[2]), n = int.Parse(a[8]); bool rain = a[1] == "rain", won = a[3] == "won"; Paint ours = Enum.Parse<Paint>(a[4], true), foes = Enum.Parse<Paint>(a[5], true); while (!War.Prepare(region)) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        var war = new War(); AddChild(war); war.Begin(new(region, rain, won, ours, foes, Ui.Of((HouseId)Math.Min((int)ours, 5)), Ui.Of((HouseId)Math.Min((int)foes, 5)), n % 2 == 0, 1)); var layer = new CanvasLayer(); AddChild(layer); var veil = new ColorRect(); layer.AddChild(veil); veil.SetAnchorsPreset(Control.LayoutPreset.FullRect); float from = float.Parse(a[6]), to = float.Parse(a[7]); Image? all = null; int across = Math.Min(n, 4), w = 0, h = 0;
+        fleet.Visible = false; int region = int.Parse(a[2]), n = int.Parse(a[8]); bool rain = a[1] == "rain", won = a[3] == "won"; Paint ours = Enum.Parse<Paint>(a[4], true), foes = Enum.Parse<Paint>(a[5], true); var part = rain ? War.Act.Rain : War.Act.Space; while (!War.Prepare(new(region, part, won, ours, foes, default, default, false, 1))) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        var war = new War(); AddChild(war); war.Begin(new(region, part, won, ours, foes, Ui.Of((HouseId)Math.Min((int)ours, 5)), Ui.Of((HouseId)Math.Min((int)foes, 5)), n % 2 == 0, 1)); var layer = new CanvasLayer(); AddChild(layer); var veil = new ColorRect(); layer.AddChild(veil); veil.SetAnchorsPreset(Control.LayoutPreset.FullRect); float from = float.Parse(a[6]), to = float.Parse(a[7]); Image? all = null; int across = Math.Min(n, 4), w = 0, h = 0;
         for (int i = 0; i < n; i++)
         {
             float at = n == 1 ? from : Mathf.Lerp(from, to, i / (n - 1f)); war.Show(at); veil.Color = war.Veil; for (int k = 0; k < 2; k++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var img = GetViewport().GetTexture().GetImage(); img.Convert(Image.Format.Rgb8);

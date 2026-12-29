@@ -74,6 +74,8 @@ public partial class CityStage : Control
     }
     /// <summary>The models of the kit are read while the player looks at the map, so that the first city does not take longer than the others.</summary>
     static Task? early, plan; float quiet;
+    /// <summary>The films use the same models. This asks for them and says whether they are there.</summary>
+    public static bool Kit() { early ??= Task.Run(CityParts.Load); if (early.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); early = null; return false; } return early.IsCompleted; }
     void Begin() { cam = new CityCamera(); view.AddChild(cam); cam.Plan = city!.Plan; cam.Learn(city.Plan, city.State.Roofs); cam.Enter(city.Plan.Stops[0]); Stop = 0; next = -1; hud.Set(city.Plan, seen, Region); cam.Current = true; arrive = Fast4Test ? 1 : 0; view.RenderTargetUpdateMode = SubViewport.UpdateMode.Always; Glide(arrive); cam.Snap(); if (Fast4Test) cover = 0; }
     /// <summary>The way down: out of the clouds from high up, turning a little, to the first view.</summary>
     void Glide(float t)

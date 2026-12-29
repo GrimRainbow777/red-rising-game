@@ -8,7 +8,7 @@ namespace RedRising;
 /// People also have a stance; the alpha of their paint says how new their clothes are.</summary>
 public record struct Mover(float Phase, float Speed, Color Paint, float Side = 0, float Lift = 0, float Size = 1, bool Liveried = false, Stance Stance = Stance.Stands);
 /// <summary>What a person does, in the numbers of town_figure.gdshader. Whoever Stands on a path walks. Stands also lets the figure choose what suits it, see Wardrobe.</summary>
-public enum Stance { Stands, Marches, Carries, Dances, Flies, Cheers, Bears, Talks, Guards, Works, Sits, Steers, Reads, Waits }
+public enum Stance { Stands, Marches, Carries, Dances, Flies, Cheers, Bears, Talks, Guards, Works, Sits, Steers, Reads, Waits, Kneels, Salutes }
 
 /// <summary>
 /// Everything that moves in a city: people, cars, trams, ships, smoke and lights. Each path is a row of points in one picture, and the graphics card
