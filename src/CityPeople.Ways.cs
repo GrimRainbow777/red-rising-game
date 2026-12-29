@@ -8,12 +8,13 @@ namespace RedRising;
 public sealed partial class CityPeople
 {
     /// <summary>People who walk along a line there and back, or around it when it is a ring. Many is their number on every hundred meters, side how far they spread.</summary>
-    public void Walkway(IReadOnlyList<Vector3> line, Zone zone, float many, float side = 1, bool ring = false)
+    public void Walkway(IReadOnlyList<Vector3> line, Zone zone, float many, float side = 1, bool ring = false) => Walkway(line, zone, many, side, ring, null);
+    void Walkway(IReadOnlyList<Vector3> line, Zone zone, float many, float side, bool ring, Func<Vector2, float>? ground)
     {
-        var way = ring ? line : [.. line, .. line.Reverse().Skip(1).SkipLast(1)]; float len = Length([.. way]); if (len > 4) Walk(life.Path(way), len, Folk(zone), many / 3, side);
+        var way = ring ? line : [.. line, .. line.Reverse().Skip(1).SkipLast(1)]; float len = Length([.. way]); if (len > 4) Walk(life.Path(way, ground), len, Folk(zone), many / 3, side);
     }
     /// <summary>The same on the ground of the plan.</summary>
-    public void Walkway(IReadOnlyList<Vector2> line, Zone zone, float many, float side = 1, bool ring = false) => Walkway([.. line.Select(p => On(p))], zone, many, side, ring);
+    public void Walkway(IReadOnlyList<Vector2> line, Zone zone, float many, float side = 1, bool ring = false) => Walkway([.. line.Select(p => On(p))], zone, many, side, ring, Ground);
     /// <summary>Small groups who stand and talk, between two distances from a point. The floor is that of the point.</summary>
     public void Gathering(Vector3 mid, Zone zone, int count, float inner, float outer) => Groups(mid, Folk(zone), count, inner, outer);
     void Groups(Vector3 at, Folks who, int count, float inner, float outer)

@@ -11,6 +11,7 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     float Rand(float a = 0, float b = 1) => a + (float)rng.NextDouble() * (b - a);
     T Pick<T>(IReadOnlyList<T> l) => l[rng.Next(l.Count)];
     static Vector2 Side(Vector2 d) => new(-d.Y, d.X);
+    float Ground(Vector2 p) => Math.Max(plan.Y(p), plan.Water - .3f) + .04f;
     Vector3 On(Vector2 p, float up = .04f) => plan.At(p) + new Vector3(0, up, 0);
 
     /// <summary>Who walks in one kind of place. Golds are few and live high, Reds are many and live low.</summary>
@@ -52,10 +53,10 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     {
         var c = b.Corners; Vector3[] Ring(float off) => [.. Enumerable.Range(0, 4).Select(i => { Vector2 Out(Vector2 a, Vector2 e) { var d = (e - a).Normalized(); return new(d.Y, -d.X); } var m = c[i] + (Out(c[(i + 3) % 4], c[i]) + Out(c[i], c[(i + 1) % 4])) * off; return On(m); })];
         var ring = Ring(1.35f); float len = 0; for (int i = 0; i < 4; i++) len += ring[i].DistanceTo(ring[(i + 1) % 4]); if (ring.Max(p => p.Y) - ring.Min(p => p.Y) > 14) return;
-        float many = b.Zone switch { Zone.Plaza => 26, Zone.Market => 26, Zone.High => 9, Zone.Middle => 13, Zone.Low => 14, Zone.Port => 8, Zone.Mine => 9, Zone.Barracks => 5, Zone.Palace => 9, Zone.Park => 9, Zone.Works => 7, _ => 2 }; Walk(life.Path(ring), len, Folk(b.Zone), many, .95f);
+        float many = b.Zone switch { Zone.Plaza => 26, Zone.Market => 26, Zone.High => 9, Zone.Middle => 13, Zone.Low => 14, Zone.Port => 8, Zone.Mine => 9, Zone.Barracks => 5, Zone.Palace => 9, Zone.Park => 9, Zone.Works => 7, _ => 2 }; Walk(life.Path(ring, Ground), len, Folk(b.Zone), many, .95f);
         if (b.Zone is Zone.Plaza or Zone.Market or Zone.Palace)
         {
-            float s = Math.Min(b.Wide, b.Deep); foreach (float at in new[] { -s * .10f, -s * .19f }) if (s > 60) { ring = Ring(at); Walk(life.Path(ring), len * .7f, Folk(b.Zone), 14, 2.6f); }
+            float s = Math.Min(b.Wide, b.Deep); foreach (float at in new[] { -s * .10f, -s * .19f }) if (s > 60) { ring = Ring(at); Walk(life.Path(ring, Ground), len * .7f, Folk(b.Zone), 14, 2.6f); }
             Gather(b, Folk(b.Zone), (int)Math.Min(260, s * s * .02f), s * .22f, s * .40f);
         }
         // In the evening, and in a mine it is always evening, the clans dance in two rings that turn against each other.

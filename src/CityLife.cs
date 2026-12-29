@@ -28,8 +28,8 @@ public partial class CityLife : Node3D
 
     // ------------------------------------------------------------ paths
 
-    /// <summary>Adds a closed path. The corners are kept, and the other points lie evenly between them.</summary>
-    public int Path(IReadOnlyList<Vector3> round)
+    /// <summary>Adds a closed path. The corners are kept, and the other points lie evenly between them, on the ground if the height of that is given.</summary>
+    public int Path(IReadOnlyList<Vector3> round, Func<Vector2, float>? ground = null)
     {
         int n = round.Count; var len = new float[n]; float all = 0; for (int i = 0; i < n; i++) all += len[i] = round[i].DistanceTo(round[(i + 1) % n]);
         var at = new Vector3[Points]; if (n >= Points) for (int i = 0; i < Points; i++) at[i] = round[i * n / Points];
@@ -39,6 +39,7 @@ public partial class CityLife : Node3D
             var parts = len.Select(l => Math.Max(1, (int)(l / all * Points))).ToArray(); while (parts.Sum() > Points) parts[Array.IndexOf(parts, parts.Max())]--; while (parts.Sum() < Points) { int best = 0; for (int i = 1; i < n; i++) if (len[i] / parts[i] > len[best] / parts[best]) best = i; parts[best]++; }
             int k = 0; for (int i = 0; i < n; i++) for (int j = 0; j < parts[i]; j++) at[k++] = round[i].Lerp(round[(i + 1) % n], j / (float)parts[i]);
         }
+        if (ground != null) for (int i = 0; i < Points; i++) if (ground(new(at[i].X, at[i].Z)) is var y && Math.Abs(y - at[i].Y) < 9) at[i].Y = y;
         rows.Add((at, Math.Max(1, all))); return rows.Count - 1;
     }
     public float Length(int path) => rows[path].Length;
@@ -135,6 +136,13 @@ public partial class CityLife : Node3D
     Vector3 Where(float[] d, int o, float clock)
     {
         if (d[o + 15 + 4] >= 16) return new(d[o + 3], d[o + 7] + 1, d[o + 11]); var at = rows[(int)(d[o + 3] + .5f)].At; float t = d[o + 7] + clock * d[o + 11]; t = (t - MathF.Floor(t)) * Points; int i = Math.Min((int)t, Points - 1); return at[i].Lerp(at[(i + 1) % Points], t - i) + new Vector3(0, 1 + d[o + 8], 0);
+    }
+    /// <summary>Counts the people and looks for those who stand or walk in walls, in water, under the ground or in the air.</summary>
+    public string Check4Test(CityPlan plan)
+    {
+        int all = 0, walk = 0; var bad = new Dictionary<string, (int N, Vector3 At)>(); void Ask(Vector3 p, string who, string how, int many) { var q = new Vector2(p.X, p.Z); float land = plan.Y(q); string? why = p.Y < land - .6f ? "buried" : p.Y < plan.Water - .5f && land < plan.Water ? "drowned" : null; bool on = Math.Abs(p.Y - Math.Max(land, plan.Water)) < 1.2f; foreach (var r in plan.Roofs) { var f = r.Front.Normalized(); var d = q - r.At; if (Math.Abs(d.Dot(f)) < r.D / 2 - 1.2f && Math.Abs(d.Dot(new(-f.Y, f.X))) < r.W / 2 - 1.2f && p.Y < r.Top - 2 && p.Y > land - 1) why ??= "in a house"; if (d.Length() < (r.W + r.D) / 2 + 4 && Math.Abs(p.Y - r.Top) < 2) on = true; } if (!on) why ??= "in the air"; if (why == null) return; var k = $"{how} {why}"; bad[k] = (bad.GetValueOrDefault(k).N + many, bad.TryGetValue(k, out var b) ? b.At : p); }
+        foreach (var (key, h) in herds) if (h.Person || CityParts.Get(key).Mid != null) foreach (var g in h.Fixed.Concat(h.Extra)) { all += g.Count; if (g.Data[19] % 16 is >= 4 and < 5) continue; if (g.Data[19] >= 16) for (int i = 0; i < g.Count; i++) Ask(new(g.Data[i * Stride + 3], g.Data[i * Stride + 7], g.Data[i * Stride + 11]), key, "stands", 1); else { walk += g.Count; if (g.Data[8] < .5f) foreach (var p in rows[(int)(g.Data[3] + .5f)].At.Where((_, i) => i % 4 == 0)) Ask(p, key, "walks", 1); } }
+        return $"{all} people, {walk} walk; {string.Join("; ", bad.OrderByDescending(b => b.Value.N).Select(b => $"{b.Value.N} {b.Key} e.g. {b.Value.At:0}"))}";
     }
     /// <summary>The nth of all whose figure begins with this name, wherever they are now.</summary>
     public (Vector3 At, Vector3 Toward)? Find4Test(string name, int n, float clock)
