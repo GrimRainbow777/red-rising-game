@@ -23,6 +23,8 @@ public sealed record BodyLook(string Art, Color Air, float Haze, float Halo, flo
 public static class MapArt
 {
     public static readonly BodyLook Uranus = new("uranus", new("9fe6ee"), .8f, .5f, Gas: .4f, Roll: 1.4f) { Fine = new(.05f, .12f, .14f), Dust = new(.05f, .07f, .07f) }, Neptune = new("neptune", new("5c8dff"), .9f, .6f, Gas: .7f, Roll: -.4f) { Fine = new(.04f, .09f, .22f), Dust = new(.03f, .04f, .06f) };
+    /// <summary>The one round body of the Belt. It stands for its world wherever a single picture is needed.</summary>
+    static readonly BodyLook Ceres = new("ceres", new("a9b2c0"), .08f, 0, Relief: 1.35f);
     static readonly BodyLook[] worlds =
     [
         new("mars", new("ff9a68"), .55f, 1, .42f, 1f, FlatLon: 0) { Fine = new(.017f, .036f, .078f), Dust = new(.052f, .042f, .034f), High = .0078f, Swarm = 170, Domes = [(0, -19, 3.0f), (20, -131, 2.3f), (2, 131, 2.4f), (25, 13, 2.1f), (12, 64, 1.7f), (-31, 74, 2.0f), (46, -88, 1.7f), (9, 3, 1.3f), (14, -58, 1.4f)] },
@@ -30,7 +32,7 @@ public static class MapArt
         new("earth", new("5fa8ff"), .85f, 1, .55f, 1.05f, FlatLon: 22) { Fine = new(.022f, .054f, .140f), Dust = new(.011f, .011f, .011f), High = .0080f, Swarm = 220 },
         new("venus", new("ffd9a0"), .75f, 1, .48f, 1f, FlatLon: 25) { Fine = new(.022f, .044f, .082f), Dust = new(.058f, .046f, .030f), High = .0085f, Swarm = 200 },
         new("mercury", new("ffc98f"), .22f, 1, 0, 1.2f, FlatLon: 5) { Fine = new(.004f, .005f, .008f), Dust = new(.020f, .015f, .010f), High = .0050f, Coat = "regolith", Coarse = 1.25f, Swarm = 90, Lamps = .30f },
-        new("rhea", new("b9ad9c"), .10f, 0, Relief: 1.4f),
+        Ceres,
         new("jupiter", new("ffd2a4"), .55f, 1, Gas: 1, Roll: -.10f) { Fine = new(.014f, .018f, .028f), Dust = new(.040f, .032f, .024f), High = .004f, Face = 44 },
         new("saturn", new("ffe3ae"), .55f, 1, Gas: .6f, Roll: -.20f) { Fine = new(.014f, .020f, .028f), Dust = new(.045f, .038f, .026f), High = .005f },
     ];
@@ -40,7 +42,7 @@ public static class MapArt
     static readonly Dictionary<int, BodyLook> moons = new()
     {
         [Lore.Phobos] = new("phobos", new("c9b3a0"), .10f, 0, Relief: 1.4f), [Lore.Ganymede] = new("ganymede", new("8fd0ff"), .65f, 1) { Fine = new(.040f, .095f, .230f), Dust = new(.02f, .02f, .02f), High = .010f }, [Lore.Io] = new("io", new("ffe27a"), .40f, 1, Relief: 1.2f) { Fine = new(.010f, .012f, .012f), Dust = new(.040f, .034f, .016f), High = .010f },
-        [Lore.Europa] = new("europa", new("a8dcff"), .60f, 1) { Fine = new(.022f, .050f, .110f), Dust = new(.012f, .013f, .015f), High = .012f, Ice = .5f }, [Lore.Callisto] = new("callisto", new("c6b7a4"), .20f, 1, Relief: 1.3f) { Dust = new(.014f, .012f, .010f) }, [Lore.Titan] = new("titan", new("ffae42"), 1.15f, 1f, Relief: .5f) { Fine = new(.030f, .040f, .110f), Dust = new(.330f, .210f, .075f), High = .020f },
+        [Lore.Europa] = new("europa", new("a8dcff"), .60f, 1) { Fine = new(.022f, .050f, .110f), Dust = new(.012f, .013f, .015f), High = .012f, Ice = .5f }, [Lore.Callisto] = new("callisto", new("c6b7a4"), .20f, 1, Relief: 1.3f) { Dust = new(.014f, .012f, .010f) }, [Lore.Ceres] = Ceres, [Lore.Titan] = new("titan", new("ffae42"), 1.15f, 1f, Relief: .5f) { Fine = new(.030f, .040f, .110f), Dust = new(.330f, .210f, .075f), High = .020f },
         [Lore.Iapetus] = new("iapetus", new("d8d0c4"), .15f, 0, Relief: 1.3f) { Ice = .2f }, [Lore.Enceladus] = new("enceladus", new("d4f2ff"), .55f, 1) { Fine = new(.014f, .026f, .046f), Dust = new(.012f, .013f, .014f), High = .012f, Ice = .6f },
     };
     public static BodyLook? Moon(int region) => moons.GetValueOrDefault(region);

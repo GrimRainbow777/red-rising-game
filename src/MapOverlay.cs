@@ -206,7 +206,7 @@ public partial class MapStage
 
     void DrawOrbits(Layer l)
     {
-        if (face == null || built is not { } w || w != face) return; if (surface && Unrolled > .9f) Frame(l, MapGeo.Smooth(.9f, 1, Unrolled)); if (sats.Count == 0) return; var c = Disc; float R = DiscSize, flat = MapGeo.Ease(Unrolled), a = (surface ? 1 - MapGeo.Smooth(.05f, .5f, (float)zoom.X) : 1) * .34f; if (a <= 0) return; const int n = 120; Span<Vector2> at = stackalloc Vector2[n + 1]; Span<float> fades = stackalloc float[n + 1];
+        if (face == null || built is not { } w || w != face) return; if (surface && Unrolled > .9f) Frame(l, MapGeo.Smooth(.9f, 1, Unrolled)); if (sats.Count == 0 || Hollow(w)) return; var c = Disc; float R = DiscSize, flat = MapGeo.Ease(Unrolled), a = (surface ? 1 - MapGeo.Smooth(.05f, .5f, (float)zoom.X) : 1) * .34f; if (a <= 0) return; const int n = 120; Span<Vector2> at = stackalloc Vector2[n + 1]; Span<float> fades = stackalloc float[n + 1];
         foreach (var s in sats)
         {
             if (s.Region == Dockyards) continue; var d = s.At - c;
@@ -283,7 +283,7 @@ public partial class MapStage
     /// <summary>How much can be seen of a line in the space behind a gas giant: nothing behind the planet, and a little through its rings.</summary>
     float Shown(Vector2 p)
     {
-        if (surface) return 1; var q = (p - Disc).Rotated(body?.Look.Roll ?? 0); float R = DiscSize, seen = Math.Min(MapGeo.Smooth(R, R + 14, q.Length()), Beside(p));
+        if (surface) return 1; if (Hollow(face)) return Beside(p); var q = (p - Disc).Rotated(body?.Look.Roll ?? 0); float R = DiscSize, seen = Math.Min(MapGeo.Smooth(R, R + 14, q.Length()), Beside(p));
         if (face == World.Saturn) seen = Math.Min(seen, .25f + .75f * MapGeo.Smooth(2.27f, 2.36f, new Vector2(q.X, q.Y / Math.Max(MathF.Sin(Math.Abs((float)turn.Lat)), .05f)).Length() / R)); return seen;
     }
     /// <summary>Makes a path one even curve through its middle. Near the edge of the globe the points crowd together, and the head of an arrow would fold up there.</summary>

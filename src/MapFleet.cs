@@ -139,7 +139,7 @@ public partial class MapStage
     /// <summary>Ships grow at the start of their way and shrink at its end, as if they came from inside.</summary>
     static float Ends(float u) => MapGeo.Smooth(0, .07f, u) * MapGeo.Smooth(1, .93f, u);
     /// <summary>0 behind a gas giant and next to moons, 1 in the open.</summary>
-    float InOpen(Vector2 p) => Beside(p) * (surface ? 1 : MapGeo.Smooth(DiscSize * .98f, DiscSize * 1.05f, p.DistanceTo(Disc)));
+    float InOpen(Vector2 p) => Beside(p) * (surface || Hollow(built) ? 1 : MapGeo.Smooth(DiscSize * .98f, DiscSize * 1.05f, p.DistanceTo(Disc)));
 
     // ------------------------------------------------------------ planned marches
 

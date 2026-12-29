@@ -199,8 +199,8 @@
     "World": "Mars",
     "Name": "Attica",
     "Kind": "City of banks",
-    "Lat": -60,
-    "Lon": -22,
+    "Lat": -57,
+    "Lon": -24,
     "Satellite": false,
     "Links": [
       3,
@@ -213,8 +213,8 @@
     "World": "Mars",
     "Name": "The Southern Ice",
     "Kind": "Land of the Obsidians",
-    "Lat": -82,
-    "Lon": 40,
+    "Lat": -72,
+    "Lon": 42,
     "Satellite": false,
     "Links": [
       9,
