@@ -94,7 +94,7 @@ public partial class OfferPage : MenuPage
         Teach.Offered = true; var col = Frame("Before you begin"); var box = Plate(col, 26); box.GetParent<Control>().Min(760).SizeFlagsHorizontal = SizeFlags.ShrinkBegin; box.AddThemeConstantOverride("separation", 18);
         Teach.Says(box, "May I show you around first?", "I am Festus, the Copper who runs your household, dominus. This game has many parts, and they are easier one at a time. We play a small match together, and I stay beside you until you have won it. It takes about 45 minutes, and you can stop at any time.", 132); Teach.Address(box);
         var row = box.Add(Kit.Row(12)); row.Add(Kit.Button("Yes, teach me", Learn, look: Look.Primary, icon: "play")).Min(230, 50); row.Add(Kit.Button("No, I will find my own way", () => Menu.Go(new SetupPage()))).Min(250, 50);
-        box.Add(Kit.Label("You find the tutorial at the top of the main menu if you change your mind.", 15, Ui.Dim, wrap: true));
+        box.Add(Kit.Label("You will find the tutorial at the top of the main menu if you change your mind.", 15, Ui.Dim, wrap: true));
     }
 }
 

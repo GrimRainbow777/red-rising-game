@@ -119,7 +119,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
         string? problem = version switch
         {
             GameState.CurrentVersion => info.Config is { } c && c.Seats.Any(s => s.Human) ? null : "This file is damaged and cannot be opened.",
-            1 or 2 => $"Saved by version 0.{version}. This version of the game cannot open it.",
+            > 0 and < GameState.CurrentVersion => $"Saved by version 0.{version}. This version of the game cannot open it.",
             > GameState.CurrentVersion => "Saved by a newer version of the game.",
             _ => "This file is damaged and cannot be opened.",
         };

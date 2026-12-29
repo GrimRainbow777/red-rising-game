@@ -51,13 +51,13 @@ public partial class HudTop : GamePanel
         var v = Game.V; double full = Full(then, land, Caste.Silver).Credits, sold = Game.Orders.Where(o => o.Kind == OrderKind.Sell).Sum(o => o.Amount * Balance.SellPrice(v.Me)), change = next.Credits - next.Upkeep + sold + then.Credits; bool broke = have + change < 0 && !v.Over;
         Item(row, "credits", "credits", "credits", Whole(have), "", change, () => Hud.Ledger("Credits",
             [(full, "earned by your provinces"), (next.Credits - full, Slack(then, Caste.Silver)), (sold, "for the helium-3 you sell"), (then.Credits, "from your answers"), (-next.Upkeep, "to pay your legions")],
-            Whole(Math.Max(0, have + change)), $"Pays for legions, buildings, favors and rewards.\nThe first {Balance.FreeLegions} legions for each province are free. Everything costs {Balance.PerProvince * 100:0}% more credits for each province you hold, also the pay.", broke ? $"You cannot pay everyone next turn. Legions will go home, and the Grays will lose {Balance.UnpaidHurt} loyalty." : null), broke);
+            Whole(Math.Max(0, have + change)), $"Pays for legions, buildings, favors and rewards.\nThe first {Balance.FreeLegions} legions for each province are free. Everything costs {Balance.PerProvince * 100:0}% more credits for each province you hold, and the pay rises with it.", broke ? $"You cannot pay everyone next turn. Legions will go home, and the Grays will lose {Balance.UnpaidHurt} loyalty." : null), broke);
     }
     void Helium(Control row, double have, Income next, House then, List<(int, int, int, int)> land)
     {
         var plain = Hud.Copy(then); plain.Quota = Quota.Standard; double bought = Game.Orders.Where(o => o.Kind == OrderKind.Buy).Sum(o => o.Amount), full = Full(plain, land, Caste.Red).Helium, usual = Full(then, land, Caste.Red).Helium;
         helium = Item(row, "helium", "helium", "helium-3", Whole(have), "", next.Helium + bought, () => Hud.Ledger("Helium-3",
-            [(full, "dug by your Reds"), (usual - full, $"from the {then.Quota.ToString().ToLower()} quota"), (next.Helium - usual, Slack(then, Caste.Red)), (bought, "bought on Luna")],
+            [(full, "dug by your Reds"), (usual - full, $"from the {then.Quota.ToString().ToLower()} quota"), (next.Helium - usual, Slack(then, Caste.Red)), (bought, "bought by way of Phobos")],
             Whole(have + next.Helium + bought), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it, or to buy more."), press: Game.V.Over ? null : () => sale = Popover.Toggle(sale, Game, 340, () => IsInstanceValid(helium) ? helium : null, Sale));
         if (!Game.V.Over) ((HBoxContainer)helium.Body.GetChild(0)).Add(Hud.Key("Trade", sale.Showing() ? Ui.Accent : Ui.Dim));
     }
