@@ -797,11 +797,407 @@ def rock_barracks(m):
     m.pool(30, 0, -16)
 
 
+# ================================================================ the Citadel of Luna
+
+def _blade(z):
+    """Width and depth of the sword at a height: a little narrower toward the point, which is in the ground."""
+    t = min(1, max(0, z / 1600))
+    return 92 + 50 * t ** .8, 34 + 18 * t ** .8
+
+
+@far
+def sword_tower(m):
+    """The tower of the Citadel: two kilometers of stone and glass, like a sword that a giant has left in the garden. The guard carries a landscape, the pommel a landing pad."""
+    m.prism(ngon(104, 32), 0, 2.4, "marble", cap="paving", bevel=.4)
+    m.prism(ngon(92, 32), 2.4, 5, "marble", cap="mosaic", bevel=.4)
+    z0, z1, n = 4, 1604, 12 if not m.far else 5
+    zs = [z0 + (z1 - z0) * i / n for i in range(n + 1)]
+
+    def outline(z):
+        w, d = _blade(z)
+        return [(-w / 2, 0), (-w * .47, -d * .13), (-w * .13, -d / 2), (-w * .085, -d * .36), (w * .085, -d * .36), (w * .13, -d / 2), (w * .47, -d * .13), (w / 2, 0)]
+    layers = ["marble", "curtain", "marble", "strip", "marble", "curtain", "marble"]
+    for e in (0, 180):
+        with m.at(turn=e):
+            for a, b in zip(zs, zs[1:]):
+                p, q = outline(a), outline(b)
+                for i, layer in enumerate(layers):
+                    m.ring([(*p[i], a), (*p[i + 1], a)], [(*q[i], b), (*q[i + 1], b)], layer, layer != "marble", open_=True)
+            # the groove: plates of marble run up it on rails, six of them, open to the wind
+            for x in (-.05, .05):
+                m.loft([(rect(1.3, 1.2, _blade(z)[0] * x, -_blade(z)[1] * .36 - .5), z) for z in (z0, z1)], "gold", cap="gold")
+            for k, z in enumerate((9, 330, 610, 905, 1180, 1430)):
+                w, d = _blade(z)
+                m.box(w * .15, 7, 1.1, 0, -d * .36 - 4, z, "marble", bevel=.3)
+                m.box(w * .15 + .4, 7.4, .3, 0, -d * .36 - 4, z - .3, "gold")
+                m.lights([(0, -d * .36 - 7.4, z - .5)], 1.2)
+    for z in (160, 420, 760, 1120, 1420) if not m.far else (760,):   # floors where the state works
+        o = outline(z)
+        m.prism(grow(o + [(-x, -y) for x, y in o[1:-1]], 1.1), z, z + 7, "palace", cap="marble", base=True)
+    # the great doors, front and back
+    for e in (0, 180):
+        with m.at(turn=e):
+            m.box(26, 12, 40, 0, -19, 4, "marble", bevel=.6)
+            m.gable(26, 12, 9, 0, -19, 44, "marble", "marble", .8)
+            m.box(13, .6, 30, 0, -25.2, 5, "gold", bevel=.3)
+            m.stairs(34, 5, 13, 9, 0, -38, 0, "marble")
+    # the guard: a bar that opens like a hilt
+    sec = [(150, 60, 1596), (176, 74, 1622), (290, 112, 1648), (392, 150, 1666), (408, 158, 1684), (408, 158, 1700)]
+    o = [(cut(w, d, d * .30), z) for w, d, z in sec]
+    m.loft(o[:3], "marble", base=False)
+    m.loft(o[2:4], "palace", True)
+    m.loft(o[3:], "marble", cap=None)
+    m.ledge(o[4][0], 1684, 1.6, 3, "gold")
+    m.parapet(o[5][0], 1700, 2.4, 1.6, "marble")
+    for e in (-1, 1):                                                # the ends of the bar, with gold knots
+        m.lathe([(0, 1640), (12, 1650), (17, 1668), (12, 1688), (0, 1700)], 12 if not m.far else 6, "gold", e * 196, 0)
+    with m.on(glow=.7):
+        m.prism(grow(o[3][0], .5), 1667, 1669, "lamp")
+    # the grip, wound with gold, and the pommel
+    g = [(cut(50 + 8 * math.sin(math.pi * t), 34 + 6 * math.sin(math.pi * t), 9), 1698 + 214 * t) for t in [i / 6 for i in range(7)]]
+    for a, b in zip(g, g[1:]):
+        m.loft([a, b], "curtain", True)
+        m.ledge(b[0], b[1] - 4, 1.4, 4, "gold")
+    m.lathe([(26, 1908), (34, 1920), (56, 1934), (66, 1944), (66, 1952), (62, 1953)], 32 if not m.far else 12, "marble")
+    m.lathe([(62, 1953), (0, 1953.2)], 32 if not m.far else 12, "paving")
+    m.lathe([(67, 1944), (68.4, 1946), (67, 1948)], 32 if not m.far else 12, "gold")
+    for i in range(12 if not m.far else 4):
+        a = i * TAU / (12 if not m.far else 4)
+        m.lights([(64 * math.cos(a), 64 * math.sin(a), 1954)], 1.4)
+    for e in (-1, 1):
+        m.loft([(rect(5, 5, e * 50, 0), 1953), (rect(.5, .5, e * 50, 0), 2004)], "marble", cap="gold")
+    m.lights([(-50, 0, 2005), (50, 0, 2005)], 2, "lampred")
+    m.spill(ngon(92, 32), 30, .12, 1)
+
+
+@far
+def sword_vines(m):
+    """What has climbed the foot of the sword in seven hundred years. Stands inside sword_tower, in several colors."""
+    r = m.rnd
+
+    def on(a, h, out):
+        w, d = _blade(h)
+        a = max(-w * .47, min(w * .47, a))
+        k = abs(a) / w
+        return (a, -(d * .36 if k < .085 else d * (.36 + .14 * (k - .085) / .045) if k < .13 else d * (.5 - .37 * (k - .13) / .34)) - out, h)
+    for i in range(64 if not m.far else 20):
+        x0 = r.uniform(-1, 1) * 43
+        top = r.uniform(14, 120) * r.uniform(.5, 1.15) * (1 - .3 * abs(x0) / 43) * (.3 if abs(x0) < 15 else 1)
+        wide, steps, bend, turn = r.uniform(2.2, 6.5), (9 if not m.far else 3), r.uniform(2, 9), r.uniform(0, 6)
+        p = []
+        for k in range(steps + 1):
+            t = k / steps
+            p.append((x0 + bend * math.sin(t * 3.4 + turn), 4 + t * top, wide * (1 - t ** 2.4) * r.uniform(.5, 1.35) + .3))
+        with m.at(turn=r.choice((0, 180))), m.on(layer="leaf", dirt=.1):
+            for (x, z, w), (u, v, q) in zip(p, p[1:]):
+                o = r.uniform(.8, 1.8)
+                m.quad(on(x - w, z, .3), on(x, z, o), on(u, v, o), on(u - q, v, .3))
+                m.quad(on(x, z, o), on(x + w, z, .3), on(u + q, v, .3), on(u, v, o))
+    if not m.far:
+        cards = []
+        for i in range(150):
+            x, z, e = r.uniform(-44, 44), 4 + 70 * r.random() ** 2.6, r.choice((0, 180))
+            c = on(x, z, 1.2)
+            k = 1 if e == 0 else -1
+            cards.append(((c[0] * k, c[1] * k, z + 1.5), r.uniform(5, 9), r.uniform(4, 8), e + r.uniform(-24, 24), r.uniform(-14, 14), i % 4))
+        m.leaves(cards)
+
+
+@far
+def senate(m):
+    """The Senate: a funnel of white marble. Ten rings of benches go down to the floor where one person speaks. 220 m wide."""
+    k = 48 if not m.far else 20
+    m.prism(ngon(116, k), 0, 3, "marble", cap="paving", bevel=.4)
+    # outside the funnel opens like a flower, on ribs
+    m.lathe([(38, 3), (41, 10), (52, 24), (72, 42), (94, 56), (104, 66), (106, 74), (103, 76), (100, 76)], k, "marble", smooth=True)
+    for i in range(24 if not m.far else 12):
+        a = i * TAU / (24 if not m.far else 12)
+        with m.at(turn=math.degrees(a)):
+            p = [(106, 3), (104, 40), (105.5, 66), (108, 78)]
+            m.loft([(rect(3.2, 3.6, x, 0), z) for x, z in p], "marble", cap="gold")
+            if not m.far:
+                m.beam((104, 0, 38), (74, 0, 42), 1.6, "marble")
+                m.beam((104, 0, 20), (50, 0, 21), 1.3, "marble")
+    m.lathe([(107, 70), (109, 72), (107, 74)], k, "gold", smooth=False)
+    # inside: rings of benches
+    z, r = 4.0, 15.0
+    m.lathe([(0, z), (r, z)][::-1], k, "mosaic", smooth=False)
+    prof = []
+    for i in range(10):
+        a, b = r + i * 8.4, z + i * 6.6
+        prof += [(a, b), (a, b + 6.6)]
+    prof.append((100, z + 66 + 2))
+    prof.append((100, 76))
+    for (a, b), (c, d) in zip(prof, prof[1:]):
+        m.lathe([(c, d), (a, b)], k, "marble", smooth=False)
+    for i in range(10):
+        a, b = r + i * 8.4, z + (i + 1) * 6.6
+        m.lathe([(a + 4.6, b), (a + 4.6, b + .9), (a + 2.6, b + .9), (a + 2.6, b)][::-1], k, "cloth", smooth=False)
+        if not m.far:
+            m.lathe([(a + 5.1, b), (a + 5.1, b + 1.9), (a + 4.6, b + 1.9), (a + 4.6, b)][::-1], k, "marble", smooth=False)
+            m.lathe([(a + .7, b), (a + .7, b + 1.0), (a + .3, b + 1.0), (a + .3, b)][::-1], k, "gold", smooth=False)
+        with m.on(glow=1):
+            m.lathe([(a - .12, b - .35), (a - .12, b - .75)], k, "lamp", smooth=False)
+    for i in range(8 if not m.far else 4):                           # stairs between the benches
+        with m.at(turn=i * 360 / (8 if not m.far else 4) + 22.5):
+            for j in range(10):
+                a, b = r + j * 8.4, z + j * 6.6
+                m.loft([([(a - 6.0 if j else a - 7, -2.4), (a + 5.6, -2.4), (a + 5.6, 2.4), (a - 6.0 if j else a - 7, 2.4)], b), ([(a - .4, -2.4), (a + 5.6, -2.4), (a + 5.6, 2.4), (a - .4, 2.4)], b + 6.7)], "ashlar", cap="marble")
+    m.lathe([(5, z), (5, z + 1.2), (0, z + 1.2)], 20, "marble", smooth=False)
+    m.box(2.6, .8, 1.3, 0, -2.6, z + 1.2, "gold", bevel=.15)
+    # the doors of ivory
+    m.box(44, 26, 46, 0, -106, 3, "marble", bevel=.8)
+    m.gable(46, 28, 13, 0, -106, 49, "marble", "marble", 1)
+    for x in (-17, -11.5, 11.5, 17):
+        m.column(41, 1.9, x, -122, 3, 12)
+    m.box(17, .8, 34, 0, -119.4, 3, "gold")
+    for e in (-1, 1):
+        m.box(7.6, .9, 32, e * 4.0, -119.9, 3, "ashlar", bevel=.3)
+    m.box(46, 8, 4, 0, -121, 45, "marble", bevel=.4)
+    m.stairs(60, 3, 9, 6, 0, -133, 0, "marble")
+    with m.at(0, -134.2 + 13, 66):                                   # the crescent over the door
+        n = 14 if not m.far else 6
+        a = [(6 * math.cos(math.radians(-140 + 280 * i / n) + math.pi / 2 + math.pi), 0, 6 * math.sin(math.radians(-140 + 280 * i / n) + math.pi / 2 + math.pi)) for i in range(n + 1)]
+        m.tube(a, .9, 6, "gold", .3)
+    m.spill(ngon(116, k), 12, .12, .9)
+
+
+@far
+def black_hall(m):
+    """A department of the state: a hall of black marble with golden giants along its front. 150 by 66 m. Give it a tint that is nearly black."""
+    m.prism(rect(158, 74), 0, 4.5, "marble", cap="marble", bevel=.5)
+    m.stairs(110, 4.5, 14, 9, 0, -51, 0, "marble")
+    m.box(136, 48, 36, 0, 5, 4.5, "palace", "marble", fit=True)
+    n = 14 if not m.far else 8
+    for e in (-1, 1):
+        for i in range(n):
+            m.column(36, 2.3, -68 + i * 136 / (n - 1), e * 31 + 0, 4.5, 12)
+    m.box(146, 72, 7, 0, 0, 40.5, "marble", bevel=.5)
+    m.ledge(rect(146, 72), 44, 1.4, 1.2, "gold")
+    m.box(112, 44, 9, 0, 0, 47.5, "marble", bevel=.5)
+    m.ledge(rect(112, 44), 54, 1, 1, "gold")
+    with m.on(glow=.6):
+        m.box(100, 30, 5, 0, 0, 56.5, "strip", "marble", fit=True)
+    m.box(12, .8, 24, 0, -20, 4.5, "gold", bevel=.3)
+    for i in range(4):                                               # giants with a spear, a pair of scales, a torch
+        x = (-57, -26, 26, 57)[i]
+        with m.at(x, -44, 0):
+            m.box(9, 9, 7, 0, 0, 0, "marble", bevel=.4)
+            giant(m, 7, 26, i)
+    m.spill(rect(158, 74), 10, .12, .8)
+
+
+def _giant(k):
+    def f(x, y, z):
+        d = _rod(x, y, z, (-.09, 0, .02), (-.075, 0, .50), .055, .085)
+        d = np.minimum(d, _rod(x, y, z, (.10, -.02, .02), (.075, 0, .50), .055, .085))
+        d = _melt(d, _rod(x, y, z, (0, 0, .50), (0, 0, .76), .115, .15), .05)
+        d = _melt(d, _rod(x, y, z, (-.13, 0, .80), (.13, 0, .80), .07, .07), .04)
+        d = _melt(d, _rod(x, y, z, (0, 0, .82), (0, -.005, .88), .05, .045), .03)
+        d = np.minimum(d, _ball(x, y, z, 0, -.01, .935, .055, .062, .072))
+        d = _melt(d, _rod(x, y, z, (0, .07, .80), (0, .10, .08), .10, .17), .05)         # the cloak
+        up = (.27, -.05, 1.02) if k % 2 else (.25, -.14, .62)
+        d = np.minimum(d, _rod(x, y, z, (.18, 0, .80), (.25, -.02, .66 if k % 2 == 0 else .88), .055, .042))
+        d = np.minimum(d, _rod(x, y, z, (.25, -.02, .66 if k % 2 == 0 else .88), up, .042, .036))
+        d = np.minimum(d, _rod(x, y, z, (-.18, 0, .80), (-.24, -.02, .62), .055, .044))
+        d = np.minimum(d, _rod(x, y, z, (-.24, -.02, .62), (-.20, -.13, .50), .042, .036))
+        return d
+    return f
+
+
+def giant(m, z, h, kind):
+    """A statue of gold, h meters high."""
+    with m.at(0, 0, z, s=h):
+        sculpt(m, f"giant{kind % 2}", _giant(kind), (-.36, -.26, 0), (.36, .30, 1.08), .022, 1500 if not m.far else 260, "gold")
+        if kind % 2 == 0:
+            m.beam((.25, -.16, 0), (.25, -.16, 1.16), .02, "gold")
+        else:
+            m.lathe([(0, 1.0), (.045, 1.06), (.03, 1.12), (0, 1.2)], 8, "lamp", .27, -.05)
+
+
+@far
+def moon_spire(m):
+    """A slim spire of dark glass with thorns, from the western side of the Citadel. 380 m high."""
+    m.prism(ngon(24, 8), 0, 12, "palace", True, "marble")
+    m.ledge(ngon(24, 8), 10, 1, 1.4)
+    n = 9 if not m.far else 4
+    f = lambda t: 15 * (1 - t) ** 1.2 + .3
+    for i in range(n):
+        a, b = i / n, (i + 1) / n
+        o = lambda t: star(f(t), 4, .72, t * 1.2)
+        m.ring([(*p, 12 + a * 368) for p in o(a)], [(*p, 12 + b * 368) for p in o(b)], "curtain" if i < n * .6 else "steel", i < n * .6)
+    for t in (.16, .30, .44, .57) if not m.far else (.30, .57):
+        r, z = f(t), 12 + t * 368
+        m.ledge(star(r * 1.02, 4, .74, t * 1.2), z, 1, 2, "gold")
+        for i in range(4):
+            a = t * 1.2 + i * math.pi / 2
+            c, s = math.cos(a), math.sin(a)
+            m.beam((r * .9 * c, r * .9 * s, z), ((r + 11) * c, (r + 11) * s, z + 34), r * .22, "marble", .15)
+    m.lights([(0, 0, 381)], 1, "lampcool")
+    m.spill(ngon(24, 8), 9, .12, .7)
+
+
+def villa_wall(m, w, d, front=18):
+    """The high wall around a villa, with towers at its corners and a gate."""
+    for x, y, a, b in ((0, d / 2, w, 1.6), (-w / 2, 0, 1.6, d), (w / 2, 0, 1.6, d), (-w / 4 - front / 4, -d / 2, w / 2 - front / 2, 1.6), (w / 4 + front / 4, -d / 2, w / 2 - front / 2, 1.6)):
+        m.box(a, b, 7, x, y, -1, "ashlar", "marble", base=True)
+        m.box(a + .8 if a > b else b + .6, b + .6 if a > b else b + .6, .7, x, y, 6, "tiles") if a > b else m.box(a + .6, b + .8, .7, x, y, 6, "tiles")
+    for x, y in ((-w / 2, -d / 2), (w / 2, -d / 2), (-w / 2, d / 2), (w / 2, d / 2), (-front / 2, -d / 2), (front / 2, -d / 2)):
+        m.box(4.6, 4.6, 10, x, y, -1, "ashlar", bevel=.2)
+        m.hip(4.6, 4.6, 2.2, x, y, 9)
+    m.box(front, 1.2, 1.4, 0, -d / 2, 7.4, "marble")
+
+
+def bath(m, w, d, x, y, z):
+    """A pool with a rim of marble."""
+    m.box(w + 2.4, d + 2.4, .6, x, y, z - .1, "marble", bevel=.15)
+    with m.on(mat="glass", layer="marble", extra=2):
+        m.face([(x - w / 2, y - d / 2, z + .56), (x + w / 2, y - d / 2, z + .56), (x + w / 2, y + d / 2, z + .56), (x - w / 2, y + d / 2, z + .56)])
+
+
+@far
+def estate_a(m):
+    """A villa on seven levels: terraces of white stone under roofs of clay, one behind the other."""
+    villa_wall(m, 112, 96)
+    for i, (w, d, y, h) in enumerate(((84, 26, -16, 7), (74, 24, -3, 13), (62, 22, 8, 19), (48, 20, 17, 25))):
+        m.box(w, d, h, 0, y, 0, "palace", "paving", fit=True)
+        m.ledge(rect(w, d, 0, y), h - .8, .8, 1)
+        m.parapet(rect(w, d, 0, y), h, 1, .35, "marble")
+        for e in (-1, 1):
+            a = w * .23
+            m.box(a, d * .72, 5.4, e * (w / 2 - a / 2 - 1.2), y, h, "palace", fit=True)
+            m.hip(a, d * .72, 3.6, e * (w / 2 - a / 2 - 1.2), y, h + 5.4, "tiles", 1)
+    m.box(26, 16, 9, 0, 18, 25, "palace", fit=True)
+    m.hip(26, 16, 5.4, 0, 18, 34, "tiles", 1.4)
+    m.box(8, 8, 46, 17, 24, 0, "palace", fit=True)
+    m.hip(8, 8, 5, 17, 24, 46, "tiles", 1)
+    m.arcade(40, 6.4, 9, 2.2, x=0, y=-31, z=0, back="palace")
+    m.stairs(12, 7, 9, 12, 0, -38, 0, "marble") if not m.far else None
+    bath(m, 30, 7, 0, -20, 7)
+    bath(m, 16, 12, -34, -36, .1)
+    m.pool(9, 0, -46, .12, .7)
+
+
+@far
+def estate_b(m):
+    """A villa around a court with a hot spring, and one tower to watch the lake from."""
+    villa_wall(m, 104, 96)
+    for x, y, w, d, h in ((0, 28, 74, 15, 15), (-30, 4, 14, 40, 11), (30, 4, 14, 40, 11), (-22, -20, 24, 11, 8), (22, -20, 24, 11, 8)):
+        m.box(w, d, h, x, y, 0, "palace", fit=True)
+        m.ledge(rect(w, d, x, y), h - .7, .9, .9)
+        m.hip(w, d, 4.4, x, y, h, "tiles", 1.5)
+    m.box(28, 18, 25, 0, 28, 0, "palace", fit=True)
+    m.hip(28, 18, 6, 0, 28, 25, "tiles", 1.6)
+    m.prism(ngon(6.5, 10, x=-30, y=30), 0, 38, "palace", True, "marble")
+    m.ledge(ngon(6.5, 10, x=-30, y=30), 30, .9, 1)
+    m.lathe([(8, 38), (4.4, 42), (0, 48)], 10, "tiles", -30, 30, smooth=False)
+    m.arcade(44, 6, 10, 2, x=0, y=18.5, z=0, back="palace")
+    with m.on(mat="glass", layer="marble", extra=2):
+        m.face([(x, y, .7) for x, y in ngon(13, 18, x=0, y=1)])
+    m.lathe([(13, .8), (14.6, .8), (14.6, 0)][::-1], 18, "marble", 0, 1, smooth=False)
+    if not m.far:
+        for i in range(9):
+            a = i * TAU / 9
+            m.lathe([(1.3, 0), (1.1, 1.0), (0, 1.3)], 6, "rock", 14.8 * math.cos(a), 1 + 14.8 * math.sin(a))
+    m.pool(9, 0, -46, .12, .7)
+    m.pool(16, 0, 1, .9, .5)
+
+
+@far
+def estate_c(m):
+    """A long villa with a great hall under a pitched roof, columns, and glass houses for orchids."""
+    villa_wall(m, 120, 84)
+    m.box(40, 30, 18, 0, 10, 2, "palace", fit=True)
+    m.box(46, 48, 2, 0, 4, 0, "marble", "paving", bevel=.2)
+    for i in range(8 if not m.far else 5):
+        m.column(16, 1.2, -18 + i * (36 / (7 if not m.far else 4)), -14, 2, 10)
+    m.box(42, 40, 2, 0, 5.5, 18.6, "marble", bevel=.3)
+    m.gable(42, 40, 9, 0, 5.5, 20.6, "tiles", "marble", 1)
+    for e in (-1, 1):
+        m.box(30, 17, 9, e * 36, 12, 0, "palace", fit=True)
+        m.hip(30, 17, 4.6, e * 36, 12, 9, "tiles", 1.5)
+        with m.on(layer="marble"):
+            m.box(12, 12, 2, e * 44, -18, 0, "marble")
+        with m.at(e * 44, -18, 0):
+            m.glass_dome(5.6, 5.5, 2, 14, 4, frame="gold", ribs=8, hoops=1)
+    bath(m, 18, 26, 0, -26, .1) if m.far else bath(m, 14, 13, 0, -28, .1)
+    m.stairs(20, 2, 5, 5, 0, -22, 0, "marble") if not m.far else None
+    m.pool(9, 0, -40, .12, .7)
+
+
+@far
+def ivory_trunk(m):
+    """The white trunk of the trees along the walks. Their crown is lilac_crown."""
+    m.tube([(0, 0, -.4), (.25, .1, 2.4), (-.1, .2, 5.2)], .42, 6 if not m.far else 4, "marble", .24)
+    for i in range(5 if not m.far else 2):
+        a = i * 2.5
+        m.tube([(-.1, .2, 4.4 + i * .2), (1.5 * math.cos(a), 1.5 * math.sin(a), 6.4 + i * .25), (2.6 * math.cos(a), 2.6 * math.sin(a), 8.2 + i * .3)], .17, 4, "marble", .05)
+
+
+@far
+def lilac_crown(m):
+    r = m.rnd
+    n = 11 if not m.far else 4
+    m.leaves([((r.uniform(-1.7, 1.7), r.uniform(-1.7, 1.7), r.uniform(6.6, 10.4)), (5 if not m.far else 7.4), (4.1 if not m.far else 6), i * 180 / n * 1.7, r.uniform(-24, 24), i % 4) for i in range(n)])
+
+
+@far
+def white_bridge(m):
+    """A bridge of white limestone, 180 m long, on seven arches that touch the water."""
+    n = 28 if not m.far else 10
+    rise = lambda x: 9 + 5 * (1 - (x / 90) ** 2)
+    xs = [-90 + 180 * i / n for i in range(n + 1)]
+    for a, b in zip(xs, xs[1:]):
+        za, zb = rise(a), rise(b)
+        m.quad((a, -7, za), (b, -7, zb), (b, 7, zb), (a, 7, za), None, "paving")
+        for e in (-1, 1):
+            p = [(a, e * 7, za - 2.4), (b, e * 7, zb - 2.4), (b, e * 7, zb + 1.2), (a, e * 7, za + 1.2)]
+            q = [(a, e * 6.5, za), (b, e * 6.5, zb), (b, e * 6.5, zb + 1.2), (a, e * 6.5, za + 1.2)]
+            m.face(p if e < 0 else p[::-1], None, "marble")
+            m.face(q[::-1] if e < 0 else q, None, "marble")
+            t = [(a, e * 7.15, za + 1.2), (b, e * 7.15, zb + 1.2), (b, e * 6.35, zb + 1.2), (a, e * 6.35, za + 1.2)]
+            m.face(t if e < 0 else t[::-1], None, "marble")
+    k = 10 if not m.far else 5
+    for i in range(7):                                               # spandrels and vaults
+        x0, x1 = -88 + i * 25.14, -88 + (i + 1) * 25.14
+        mid, half = (x0 + x1) / 2, 10.6
+        pts = [(mid - half * math.cos(math.pi * j / k), -2.5 + (rise(mid) - 1.6) * math.sin(math.pi * j / k)) for j in range(k + 1)]
+        for (a, za), (b, zb) in zip(pts, pts[1:]):
+            m.quad((a, 7, za), (b, 7, zb), (b, -7, zb), (a, -7, za), None, "marble")
+            for e in (-1, 1):
+                f = [(a, e * 6.9, za), (b, e * 6.9, zb), (b, e * 6.9, rise(b) - 2.2), (a, e * 6.9, rise(a) - 2.2)]
+                m.face(f if e < 0 else f[::-1], None, "ashlar")
+        for x in ((x0,) if i else ()):
+            m.box(5.2, 15.6, rise(x) + 5.2, x, 0, -4, "ashlar", "marble", bevel=.4)
+            for e in (-1, 1):
+                m.lights([(x, e * 7.3, rise(x) + 3)], .5)
+
+
+@far
+def moon_gate(m):
+    """A gate of white stone and gold with a crescent on it, at the ways into the park."""
+    for e in (-1, 1):
+        m.box(7, 7, 17, e * 11, 0, 0, "ashlar", "marble", bevel=.4)
+        m.hip(7, 7, 3, e * 11, 0, 17, "gold", .6)
+        m.lights([(e * 11, -3.8, 11)], .5)
+    m.box(15.2, 2.4, 2.4, 0, 0, 13, "marble", bevel=.3)
+    with m.at(0, 0, 19):
+        a = [(3.4 * math.cos(math.radians(130 + 280 * i / 12)), 0, 3.4 * math.sin(math.radians(130 + 280 * i / 12))) for i in range(13)]
+        m.tube(a, .55, 6, "gold", .2)
+    if not m.far:
+        for i in range(9):
+            for e in (-1, 1):
+                m.beam((e * (7.4 - i * .8), 0, 0), (e * (7.4 - i * .8), 0, 9.5 + i * .2), .16, "gold")
+
+
 MODELS = dict(cave_home_a=cave_home_a, cave_home_b=cave_home_b, cave_home_c=cave_home_c, rope_ladder=rope_ladder, tavern=tavern, long_table=long_table, gallows=gallows, pot=pot,
               tunnel_arch=tunnel_arch, claw_drill=claw_drill, spiderworm=spiderworm, grav_lift=grav_lift, silk_pole=silk_pole, pit_head=pit_head, deck_black=deck_black, pine=pine,
               stone_lion=stone_lion, agea_spire_a=agea_spire_a, agea_spire_b=agea_spire_b, agea_spire_c=agea_spire_c, agea_citadel=agea_citadel, kilotower_a=kilotower_a, kilotower_b=kilotower_b, kilotower_c=kilotower_c,
-              obelisk=obelisk, steel_wall=steel_wall, steel_gate=steel_gate, rock_dock=rock_dock, rock_barracks=rock_barracks)
+              obelisk=obelisk, steel_wall=steel_wall, steel_gate=steel_gate, rock_dock=rock_dock, rock_barracks=rock_barracks,
+              sword_tower=sword_tower, sword_vines=sword_vines, senate=senate, black_hall=black_hall, moon_spire=moon_spire, estate_a=estate_a, estate_b=estate_b, estate_c=estate_c, ivory_trunk=ivory_trunk, lilac_crown=lilac_crown,
+              white_bridge=white_bridge, moon_gate=moon_gate)
 claw_drill.ao = 20.0
 claw_drill.far = True
+senate.ao = 3.0
 for f in (pot, claw_drill, spiderworm, grav_lift):
     f.ground = False

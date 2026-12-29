@@ -70,6 +70,7 @@ void fragment() {
 	vec3 tint = v_own.rgb; float soft = 1.0 - max(metal, glass * float(!lamp));
 	vec3 bare = mix(c.rgb, vec3(luma(c.rgb)) * 1.12, soft * 0.55);   // the paint of the house counts for more than the color of its stone
 	vec3 col = bare * mix(vec3(1.0), tint * (0.62 / max(0.25, mix(luma(tint), 0.62, 0.35))), soft * 0.85);
+	col = mix(col, mix(vec3(0.34, 0.28, 0.20), vec3(0.022, 0.021, 0.026), smoothstep(0.28, 0.50, luma(bare))), soft * smoothstep(0.012, 0.006, luma(tint)));   // a tint that is nearly black asks for black marble with pale veins
 #ifdef MOVING
 	vec3 livery = v_own.a > 1.2 ? owner : v_own.rgb; harm = 0.0;
 #else

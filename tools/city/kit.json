@@ -4925,6 +4925,339 @@
     "glow"
    ],
    "owner": true
+  },
+  {
+   "name": "sword_tower",
+   "size": [
+    426.0,
+    2007.0,
+    244.3
+   ],
+   "tris": 3106,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "sword_tower_far",
+   "size": [
+    422.8,
+    2007.0,
+    244.3
+   ],
+   "tris": 1344,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "sword_vines",
+   "size": [
+    93.7,
+    92.6,
+    40.1
+   ],
+   "tris": 2604,
+   "mats": [
+    "wall",
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "sword_vines_far",
+   "size": [
+    88.6,
+    71.3,
+    37.3
+   ],
+   "tris": 240,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "senate",
+   "size": [
+    256.1,
+    78.0,
+    261.0
+   ],
+   "tris": 15974,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "senate_far",
+   "size": [
+    256.3,
+    78.0,
+    261.1
+   ],
+   "tris": 2430,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "black_hall",
+   "size": [
+    178.0,
+    61.5,
+    98.0
+   ],
+   "tris": 10954,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "black_hall_far",
+   "size": [
+    178.0,
+    61.5,
+    98.0
+   ],
+   "tris": 546,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "moon_spire",
+   "size": [
+    67.5,
+    382.0,
+    67.5
+   ],
+   "tris": 704,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "moon_spire_far",
+   "size": [
+    67.5,
+    382.0,
+    67.5
+   ],
+   "tris": 208,
+   "mats": [
+    "wall",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "estate_a",
+   "size": [
+    117.8,
+    52.0,
+    105.7
+   ],
+   "tris": 1288,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "estate_a_far",
+   "size": [
+    117.8,
+    52.0,
+    105.7
+   ],
+   "tris": 716,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "estate_b",
+   "size": [
+    109.8,
+    49.0,
+    105.7
+   ],
+   "tris": 1490,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "estate_b_far",
+   "size": [
+    109.8,
+    49.0,
+    105.7
+   ],
+   "tris": 729,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "estate_c",
+   "size": [
+    125.8,
+    30.6,
+    93.7
+   ],
+   "tris": 2608,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "estate_c_far",
+   "size": [
+    125.8,
+    30.6,
+    93.7
+   ],
+   "tris": 878,
+   "mats": [
+    "wall",
+    "glass",
+    "glow"
+   ],
+   "owner": false
+  },
+  {
+   "name": "ivory_trunk",
+   "size": [
+    4.9,
+    9.9,
+    5.0
+   ],
+   "tris": 104,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "ivory_trunk_far",
+   "size": [
+    4.8,
+    9.0,
+    2.0
+   ],
+   "tris": 48,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "lilac_crown",
+   "size": [
+    7.2,
+    7.4,
+    8.2
+   ],
+   "tris": 22,
+   "mats": [
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "lilac_crown_far",
+   "size": [
+    8.6,
+    8.9,
+    8.1
+   ],
+   "tris": 8,
+   "mats": [
+    "leaf"
+   ],
+   "owner": false
+  },
+  {
+   "name": "white_bridge",
+   "size": [
+    180.0,
+    21.4,
+    15.6
+   ],
+   "tris": 1040,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "white_bridge_far",
+   "size": [
+    180.0,
+    21.4,
+    15.6
+   ],
+   "tris": 530,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "moon_gate",
+   "size": [
+    30.2,
+    21.9,
+    8.4
+   ],
+   "tris": 442,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "moon_gate_far",
+   "size": [
+    30.2,
+    21.9,
+    8.4
+   ],
+   "tris": 154,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
   }
  ]
 }

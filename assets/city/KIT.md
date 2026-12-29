@@ -255,3 +255,15 @@ Size is width (x), height (y) and depth (z) in meters.
 | steel_gate | 240 x 235 x 128.5 | 442 | 234 | wall, flag, glow | yes |
 | rock_dock | 220 x 160 x 121 | 780 | 616 | wall, flag | yes |
 | rock_barracks | 160 x 144 x 85.2 | 934 | 282 | wall, flag, glow | yes |
+| sword_tower | 426 x 2007 x 244.3 | 3106 | 1344 | wall, glow |  |
+| sword_vines | 93.7 x 92.6 x 40.1 | 2604 | 240 | wall, leaf |  |
+| senate | 256.1 x 78 x 261 | 15974 | 2430 | wall, glow |  |
+| black_hall | 178 x 61.5 x 98 | 10954 | 546 | wall, glow |  |
+| moon_spire | 67.5 x 382 x 67.5 | 704 | 208 | wall, glow |  |
+| estate_a | 117.8 x 52 x 105.7 | 1288 | 716 | wall, glass, glow |  |
+| estate_b | 109.8 x 49 x 105.7 | 1490 | 729 | wall, glass, glow |  |
+| estate_c | 125.8 x 30.6 x 93.7 | 2608 | 878 | wall, glass, glow |  |
+| ivory_trunk | 4.9 x 9.9 x 5 | 104 | 48 | wall |  |
+| lilac_crown | 7.2 x 7.4 x 8.2 | 22 | 8 | leaf |  |
+| white_bridge | 180 x 21.4 x 15.6 | 1040 | 530 | wall |  |
+| moon_gate | 30.2 x 21.9 x 8.4 | 442 | 154 | wall |  |

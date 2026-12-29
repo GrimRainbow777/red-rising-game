@@ -121,7 +121,11 @@ public sealed record CityLook
                 Bodies = [new("mars", 44, 22, 9, 0)], ViewAz = 6, ViewDown = 8, Hour = 9.6f, SunAz = 250,
             },
 
-            13 => luna with { Site = Site.Garden, Size = 1100, Tall = 1.15f, High = .6f, Middle = .86f, Lush = .95f, Green = new("4f7d4a"), Soil = new("a5a294"), Paving = new("e2ddd2"), Fluid = Fluid.Sea, Water = new("2a5d7c"), Zenith = new("2b4f8c"), Horizon = new("b9cbe2"), ViewAz = 5, Hour = 8.4f, SunAz = 130, Drift = Drift.Petals },
+            13 => luna with
+            {
+                Site = Site.Garden, Size = 1100, Lush = .95f, Green = new("4a7440"), Soil = new("66704a"), Paving = new("e2ddd2"), Street = new("b9b09c"), Fluid = Fluid.Sea, Water = new("2a5d7c"), Zenith = new("35528c"), Horizon = new("d2c4b0"), Dusk = new("e89a4c"), Clouds = .3f, Sight = 26000, Drift = Drift.Petals,
+                ViewAz = 5, ViewDown = 2, ViewAway = 2600, Hour = 15.8f, SunAz = 145, Bodies = [new("earth", 15, 24, 17, .1f)],
+            },
             14 => luna with { Site = Site.Layers, Size = 1150, Tall = 2.1f, High = .5f, Middle = .74f, Lush = .15f, Lamp = new("ffcf90"), Horizon = new("8ea3c4"), ViewAz = 14, ViewDown = 11, ViewAway = 1300, Hour = 17.6f, SunAz = 210, Sight = 8000 },
             15 => luna with { Site = Site.Coast, Fluid = Fluid.Sea, Water = new("2f6f8f"), Size = 850, Tall = .8f, High = .7f, Middle = .9f, Lush = .95f, Green = new("5b8a4a"), ViewAz = 348, Hour = 8, SunAz = 140, Zenith = new("2d5590"), Horizon = new("bcd0e4"), Drift = Drift.Petals },
             16 => luna with { Size = 900, Tall = 1.3f, High = .1f, Middle = .4f, Lush = .03f, Round = false, Zenith = new("333c50"), Horizon = new("8d8c92"), ViewAz = 20, Hour = 16.8f, SunAz = 220, Sight = 6000, Clouds = .5f },
