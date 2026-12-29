@@ -239,6 +239,11 @@ def normals(g, h, strength, flat=None):
 PROV = json.load(open(os.path.join(HERE, "worlds.json"), encoding="utf-8"))
 
 
+def named(*names):
+    """The numbers of provinces, by name."""
+    return [next(p["Id"] for p in PROV if p["Name"] == n) for n in names]
+
+
 def seeds_of(world):
     return [p for p in PROV if p["World"].lower() == world and not p["Satellite"]]
 
@@ -903,6 +908,17 @@ def mars_macro(g):
         h = lerp(h, np.maximum(h, 0.16) * 0.55 + 0.05, t) + s
         vol = np.maximum(vol, 1 - smooth(.8, 1.35, x))
         cald = np.maximum(cald, pit)
+    # Attica: seven sharp peaks that stand together in the southern mountains
+    al, ao = seat_of("Attica")
+    q = g.dist(al, ao, g.warp(.02, 9, 5, 95))
+    h += .30 * (1 - smooth(3.0, 8.5, q)) * np.clip(.35 + 1.0 * g.ridged(9, 20, .55, seed=96, warp=w), 0, 1)
+    peaks = np.zeros(h.shape, F32)
+    for k in range(7):
+        r0, a = (0, 0) if k == 0 else (2.25 + .5 * (k % 2), k * math.pi / 3 + .3)
+        s = 1 - np.clip(g.dist(al + r0 * math.sin(a), ao + r0 * math.cos(a) / math.cos(al * D2R), g.warp(.012, 22, 5, 97 + k)) / (1.35 + .15 * (k % 3)), 0, 1)
+        peaks = np.maximum(peaks, s ** 1.25)
+    h += .95 * peaks
+    vol = np.maximum(vol, .5 * smooth(.0, .3, peaks))
     # canyons of Valles Marineris
     fl = 0.075 + 0.11 * g.ridged(16, 20, 0.5, seed=60) + 0.03 * g.fbm(5, 20, seed=61)
     can = np.zeros(h.shape, F32)
@@ -928,7 +944,7 @@ def mars_macro(g):
     K = 0.003 + 0.045 * wetness * (1 - vol) + 0.05 * rugged + 0.10 * (can > .02) * (h > .2)
     K = np.where(vol > 0.3, 0.004, K) * (0.5 + 0.9 * smooth(-.3, .5, g.fbm(3, 4, seed=90)))
     K = np.where((can > .5) & (h < .25), 0.002, K)
-    return h, K.astype(F32), (0.0002 + 0.0022 * rugged).astype(F32), dict(rugged=rugged, cald=cald, fresh=fresh, vol=vol, can=can, rough=rough, floor=floor)
+    return h, K.astype(F32), (0.0002 + 0.0022 * rugged).astype(F32), dict(rugged=rugged, peaks=peaks, cald=cald, fresh=fresh, vol=vol, can=can, rough=rough, floor=floor)
 
 
 def water_colour(h, shallow, mid, deep, scale=1.0, tint=None):
@@ -988,6 +1004,8 @@ def mars(W):
     low = 1 - smooth(0.12, 0.62, .5 * h + .5 * g.blur(h, 1.5))
     near = np.zeros_like(h)                       # farmed land around the seats
     for p in seeds_of("mars"):
+        if p["Name"] in ("Attica", "The Southern Ice"):       # rock and snow
+            continue
         near = np.maximum(near, 1 - smooth(2, 13, g.dist(p["Lat"], p["Lon"], w) + 4 * a2))
     wild = f(1.5, 20, .58, seed=405, warp=w)      # whole regions are wetter or drier than others
     wet = .9 * seaw + .85 * rw * (.3 + low) + .75 * low + .9 * smooth(.2, .8, x["can"]) * low + .30 * near + .55 * wild + .20 * a2 + .06 * fine
@@ -1016,7 +1034,7 @@ def mars(W):
     # ice caps with spiral troughs, winter snow, sea ice
     al = np.abs(g.LAT)
     n = f(5, 20, 0.6, seed=410)
-    for s, edge in ((1, 81), (-1, 69)):          # the south is a whole continent of ice
+    for s, edge in ((1, 81), (-1, 67.5)):          # the south is a whole continent of ice
         la = g.LAT * s
         cap = smooth(edge - 2.0, edge + 2.0, la + 5.5 * n + 2.0 * fine + 8 * np.clip(h, -.1, .2))
         sp = np.sin((g.LON * D2R * 3 + (90 - la) * 0.62) + 3.0 * n)
@@ -1028,6 +1046,11 @@ def mars(W):
         img = mix(img, ice, cap)
         frost = smooth(edge - 12, edge - 2, la + 9 * n + 5 * cav * .5) * (0.55 + 0.4 * fine) * np.where(land, 1, .35)
         img = mix(img, (226, 226, 228), np.clip(frost, 0, .8) * (1 - cap))
+    # Snow lies on Attica all year, and thins out down its valleys.
+    al, ao = seat_of("Attica")
+    q = g.dist(al, ao, w)
+    snow = np.clip((1 - smooth(4.2, 11, q + 1.8 * n)) * (1.0 + .5 * fine - .4 * smooth(.16, .5, slope)) + smooth(.12, .5, x["peaks"]) * (1 - .55 * smooth(.35, .9, slope)), 0, 1) * land
+    img = mix(img, ramp(.55 + .4 * n + .2 * fine, [(0, (198, 208, 220)), (1, (247, 249, 251))]), .94 * snow)
     peaks = smooth(0.95, 1.5, h + .25 * n) * 0.35
     img = mix(img, (232, 226, 222), peaks * smooth(-.1, .5, fine + .2))
     hn = np.maximum(h, 0) + 0.006 * f(60, 20, .6, seed=420) * land
@@ -1132,8 +1155,24 @@ RANGES = [
 ]
 
 
+def seat_of(name):
+    return next((p["Lat"], p["Lon"]) for p in PROV if p["Name"] == name)
+
+
+def venus_helpers():
+    IS, AP, LA = named("Ishtar", "Aphrodite", "Lada")
+    return ((LA, -46, -60), (LA, -62, 14), (AP, -9, 95), (AP, 0, 45), (IS, 66, 26))
+
+
+def mars_helpers():
+    """The ice belongs to its clans, and the cold land around it to the provinces north of it. Attica keeps to its mountains."""
+    ice, attica, argyre, lykos, hellas, elysium, olympus, tharsis = named("The Southern Ice", "Attica", "Argyre", "Lykos", "Hellas", "Elysium", "Olympus Mons", "Tharsis")
+    return [(ice, -78, o) for o in range(-180, 180, 45)] + [(attica, -58, -40), (attica, -62, -10), (argyre, -51, -4), (argyre, -54, 8), (argyre, -55, 20), (argyre, -47, 24), (hellas, -54, 52), (hellas, -56, 86), (hellas, -50, 108),
+            (elysium, -54, 134), (elysium, -34, 134), (elysium, -52, 164), (elysium, -26, 158), (olympus, -53, -166), (olympus, -30, -158), (olympus, -53, -134), (tharsis, -34, -118), (tharsis, -54, -106), (lykos, -53, -76), (lykos, -46, -62)]
+
+
 def earth_helpers():
-    AF, AS, AM, SP, EU = 19, 20, 21, 22, 23
+    AF, AS, AM, SP, EU = named("Africa", "Asia", "The Americas", "South Pacifica", "Europe")
     H = {AF: ((32, 9), (31, 20), (28, 28), (20, 32), (10, 40), (8, 46), (22, -8), (32, -6), (22, 8), (8, -8), (-8, 24), (-22, 22), (-30, 24), (-20, 46), (-6, 36)),
          AS: ((28, 39), (20, 45), (17, 48), (34, 41), (39, 33), (40, 45), (32, 55), (47, 57), (56, 68), (64, 70), (70, 80), (62, 100), (66, 130), (66, 160), (66, 178), (55, 160),
               (24, 78), (12, 78), (22, 98), (12, 105), (30, 112), (45, 125), (37, 138), (44, 143), (24, 121), (3, 101), (0, 114), (-6, 108), (12, 123), (2, 121)),
@@ -2179,6 +2218,30 @@ def callisto(W):
     moon_out("callisto", g, img, h, 40)
 
 
+def ceres(W):
+    """The dwarf world of the belt: ground like coal dust, one lonely mountain, and salt that shines from the floors of a few craters."""
+    g = Grid(W // 2)
+    h, n1, n2, fine, fr, fl = moon_base(g, 2900, .12, 22000, .32, 9, 1.9, .10, (0, .85), 330)
+    rng = np.random.default_rng(2901)
+    named = [(o1, o2, r, 0) for o1, o2, r in ((18, -8, 5.2), (-24, 62, 6.5), (40, 110, 5.5), (-46, -60, 7.0), (6, -120, 6.0), (-12, 168, 5.0), (52, -86, 4.0))]
+    h, f3, floor = stamp(g, h.astype(F32), crater_list(rng, 0, 1, 2, depth=.085, fixed=named), 2920)
+    mount = 1 - np.clip(g.dist(-10, 30, g.warp(.01, 12, 5, 2925)) / 2.1, 0, 1)
+    h = (h + .30 * smooth(0, .75, mount)).astype(F32)
+    cv = cavs(g, h, 1)
+    img = ramp(.42 + .36 * n1 + .22 * n2 + .13 * fine, [(0, (44, 42, 43)), (.35, (70, 66, 64)), (.6, (96, 91, 87)), (.9, (126, 121, 116)), (1.2, (158, 154, 150))])
+    img = mix(img, (92, 104, 122), .55 * smooth(.25, .9, np.maximum(fr, f3)) * smooth(-.3, .3, n2))                 # young ground is a little blue
+    ry = rays(g, [(a, o, r, 11, .7) for a, o, r, _ in named[:4]], 2930)
+    img = mix(img, (150, 156, 166), np.clip(ry, 0, 1) * .40)
+    # The salt: one bright dome with thinner patches beside it.
+    salt = np.zeros_like(h); sw = g.warp(.02, 14, 6, 2940, .6)
+    for a, o, r, k in ((18, -8, 1.25, 1), (17.2, -5.2, .62, .85), (19.2, -5.9, .42, .8), (16.4, -10.4, .40, .7), (-24, 62, .9, .7), (-22.4, 64.6, .5, .6), (40, 110, .8, .75), (-46, -60, .8, .6), (6, -120, .9, .7), (7.4, -117.8, .4, .6), (-12, 168, .7, .6)):
+        salt = np.maximum(salt, k * (1 - smooth(r * .45, r * 1.25, g.dist(a, o, sw))))
+    img = mix(img, (244, 243, 236), np.clip(salt * (1 + .4 * fine), 0, 1))
+    img = mix(img, (186, 184, 180), .5 * smooth(.15, .8, mount) * smooth(-.4, .6, cv + fine))
+    img *= (1 + .24 * cv)[..., None]
+    moon_out("ceres", g, img, h, 44)
+
+
 def titan(W):
     g = Grid(W // 2); f = g.fbm
     w = g.warp(.14, 2, 7, 2401, .55)
@@ -2489,10 +2552,10 @@ def main(argv):
 
 
 JOBS = {
-    "mars": lambda: finish("mars", mars(SIZE), warp_seed=1),
+    "mars": lambda: finish("mars", mars(SIZE), mars_helpers(), warp_seed=1),
     "earth": lambda: finish("earth", earth(SIZE), earth_helpers(), 3, 0.42),
     "luna": lambda: finish("luna", luna(SIZE), warp_seed=2),
-    "venus": lambda: finish("venus", venus(SIZE), ((26, -46, -60), (26, -62, 14), (25, -9, 95), (25, 0, 45), (24, 66, 26)), 4),
+    "venus": lambda: finish("venus", venus(SIZE), venus_helpers(), 4),
     "mercury": lambda: finish("mercury", mercury(SIZE), warp_seed=5),
     "jupiter": lambda: jupiter(SIZE),
     "saturn": lambda: saturn(SIZE),
@@ -2504,7 +2567,7 @@ JOBS = {
     "mars_clouds": lambda: clouds("mars", SIZE),
     "luna_clouds": lambda: clouds("luna", SIZE),
     "stars": lambda: stars(SIZE),
-    **{n: (lambda n=n: globals()[n](SIZE)) for n in ("phobos", "rhea", "ganymede", "io", "europa", "callisto", "titan", "iapetus", "enceladus")},
+    **{n: (lambda n=n: globals()[n](SIZE)) for n in ("phobos", "rhea", "ganymede", "io", "europa", "callisto", "ceres", "titan", "iapetus", "enceladus")},
 }
 
 if __name__ == "__main__":

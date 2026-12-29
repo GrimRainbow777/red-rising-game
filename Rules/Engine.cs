@@ -50,7 +50,7 @@ public sealed partial class Engine
             s.Houses.Add(h);
             foreach (var o in Enum.GetValues<Office>()) h.Circle.Add(e.NewPerson($"{e.FreshName(h)} au {Lore.Of(h.Id).Name}", h.Id, o));
             h.Orbit = Lore.Regions[starts[seat][0]].World; h.LongMatch = c.Turns > Balance.UsualTurns(c.Map);
-            var (legions, works) = c.HomeStarts ? Lore.StartOf(h.Id, c.Map, starts.Count(p => p != starts[seat] && Lore.Regions[p[0]].World == Lore.Regions[starts[seat][0]].World), h.LongMatch) : (5, 0);
+            var (legions, works) = c.HomeStarts ? Lore.StartOf(h.Id, c.Map, starts.Count(p => p != starts[seat] && Lore.Regions[p[0]].World == Lore.Regions[starts[seat][0]].World), h.LongMatch) : Lore.DealtOf(h.Id, c.Map, starts[seat][0]);
             foreach (int r in starts[seat]) (s.Regions[r].Owner, s.Regions[r].Troops, s.Regions[r].Markets, s.Regions[r].Mines) = (seat, legions, (works + 1) / 2, works / 2);
             e.Tell(h, NewsKind.Politics, c.Map == MapSize.Mars
                 ? "The ArchGovernor of Mars is dead and Agea has no master. Whoever holds the city and enough of the planet will be ArchGovernor."
@@ -150,7 +150,7 @@ public sealed partial class Engine
         foreach (var (h, o) in orders)
         {
             var p = Balance.PriceOf(h, o);
-            h.Credits = Math.Max(0, h.Credits - p.Credits); h.Helium = Math.Max(0, h.Helium - p.Helium); h.Influence = Math.Max(0, h.Influence - p.Influence);
+            h.Credits = Math.Max(0, h.Credits - p.Credits); h.Helium = Math.Max(0, h.Helium - p.Helium); h.Influence = Math.Max(0, h.Influence - p.Influence); Toll(h, o);
         }
         foreach (var h in S.Houses) h.News.RemoveAll(n => n.Turn < S.Turn - 12);
 
@@ -166,6 +166,7 @@ public sealed partial class Engine
         WholeWorlds();
         Upkeep();
         Docks();
+        Rests();
         Claims();
         Circles();
         TellSetbacks();
@@ -417,7 +418,7 @@ public sealed partial class Engine
         static int Port(World w) => Lore.Regions.First(r => r.World == w).Id;
         foreach (var (h, o) in orders.Where(x => x.O.Kind == OrderKind.Fleet))
         {
-            string world = Lore.Of(o.World).Name; World home = h.Orbit; if (home == o.World) continue;
+            string world = Lore.Of(o.World).InText; World home = h.Orbit; if (home == o.World) continue;
             int from = Port(home), to = Port(o.World);
             var foe = Alive.Where(x => x.Orbit == o.World && h.Relations[x.Seat] == Relation.War).OrderBy(x => Balance.FleetChance(h.Circle, x.Circle)).FirstOrDefault();
             if (foe == null) { h.Orbit = o.World; Show(HappeningKind.Fleet, NewsKind.War, $"The fleet of {NameOf(h)} takes up its place over {world}.", to, from, h.Seat); continue; }
@@ -594,7 +595,7 @@ public sealed partial class Engine
         foreach (var h in S.Houses)
         {
             var now = Lore.WorldsIn(S.Regions.Count).Where(w => S.Regions.Where(r => Lore.Regions[r.Id].World == w).All(r => r.Owner == h.Seat)).ToList();
-            foreach (var w in now.Except(h.Worlds)) Show(HappeningKind.WorldTaken, NewsKind.Politics, $"{NameOf(h)} now holds every province of {Lore.Of(w).Name}.", S.Regions.First(r => Lore.Regions[r.Id].World == w).Id, attacker: h.Seat);
+            foreach (var w in now.Except(h.Worlds)) Show(HappeningKind.WorldTaken, NewsKind.Politics, $"{NameOf(h)} now holds every province of {Lore.Of(w).InText}.", S.Regions.First(r => Lore.Regions[r.Id].World == w).Id, attacker: h.Seat);
             foreach (var w in h.Worlds.Except(now)) if (h.Alive) Tell(h, NewsKind.Bad, $"You no longer hold every province of {Lore.Of(w).Name}. Its bonus is gone.");
             h.Worlds = now;
         }

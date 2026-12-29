@@ -104,7 +104,7 @@ public static class Hud
     }
 
     /// <summary>A copy of a House, with everything its income and its troops depend on, for asking "what if".</summary>
-    public static House Copy(House h) => new() { Seat = h.Seat, Id = h.Id, Standing = h.Standing, Quota = h.Quota, Claiming = h.Claiming, Moods = [.. h.Moods.Select(m => m.Copy())], Circle = [.. h.Circle.Select(p => p.Copy())], Reforms = [.. h.Reforms], Worlds = h.Worlds, Idle = h.Idle, Orbit = h.Orbit, DocksShut = h.DocksShut, LongMatch = h.LongMatch, Relations = [.. h.Relations], Obsidians = h.Obsidians, Freed = h.Freed, Bombed = h.Bombed, Cruel = new(h.Cruel), Screens = h.Screens, ScreensUntil = h.ScreensUntil };
+    public static House Copy(House h) => new() { Seat = h.Seat, Id = h.Id, Standing = h.Standing, Quota = h.Quota, Claiming = h.Claiming, Moods = [.. h.Moods.Select(m => m.Copy())], Circle = [.. h.Circle.Select(p => p.Copy())], Reforms = [.. h.Reforms], Worlds = h.Worlds, Idle = h.Idle, Orbit = h.Orbit, DocksShut = h.DocksShut, Rest = h.Rest, LongMatch = h.LongMatch, Relations = [.. h.Relations], Obsidians = h.Obsidians, Freed = h.Freed, Bombed = h.Bombed, Cruel = new(h.Cruel), Screens = h.Screens, ScreensUntil = h.ScreensUntil };
     /// <summary>The same House if one Color were at full strength.</summary>
     public static House Loyal(House h, Caste c) { var x = Copy(h); x.Mood(c).Loyalty = 100; return x; }
     /// <summary>

@@ -266,7 +266,7 @@ public partial class GameScreen : Control
     /// <summary>"Yours", "House Falthe, a minor House", "The Rising" or a House name.</summary>
     public string OwnerName(int region) => V.Regions[region].Owner is var owner && owner == Seat ? "Yours" : owner switch { Region.Minor => Minor(region), Region.Rebels => "The Rising", _ => HouseName(owner) };
     /// <summary>Who holds a province that belongs to no great House, at the start of a line.</summary>
-    public static string Minor(int region) => region == Lore.Citadel ? "The Praetorian Guard" : Lore.Holder(region) + ", a minor House";
+    public static string Minor(int region) => region switch { Lore.Citadel => "The Praetorian Guard", Lore.SouthernIce => "The clans of the ice", _ => Lore.Holder(region) + ", a minor House" };
     public string PersonName(int id) => V.Me.Circle.Concat(V.Rivals.SelectMany(r => r.Circle)).FirstOrDefault(p => p.Id == id)?.Name ?? "someone";
     public string Describe(Order o) => o.Kind switch
     {

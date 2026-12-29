@@ -5,7 +5,7 @@ using Color = Godot.Color;
 namespace RedRising;
 
 /// <summary>
-/// A model that stands in the sky beside a planet: one of the four orbital places, or the settlements that cover a moon. One unit is the radius of the moon in the middle, or of the station when there is none.
+/// A model that stands in the sky beside a planet: one of the orbital places, or the settlements that cover a moon. One unit is the radius of the moon in the middle, or of the station when there is none.
 /// tools/make_stations.py makes the models. Parts that turn on their own are separate meshes in them.
 /// </summary>
 public partial class MapStation : Node3D
@@ -18,7 +18,7 @@ public partial class MapStation : Node3D
     /// <summary>The model of a landmark, or null while it is still loading.</summary>
     public static MapStation? Named(string file) => MapArt.Get<PackedScene>(Path(file)) is { } scene ? new MapStation(scene, Lore.Phobos) : null;
     /// <summary>True for a place that is a structure of its own, and not towns on the ground of a moon.</summary>
-    public static bool Orbital(int region) => region is Lore.Phobos or Lore.Flaminius or Lore.VenusYards or Lore.Hildas or Lore.Ceres or MapStage.Dockyards;
+    public static bool Orbital(int region) => region is Lore.Phobos or Lore.Flaminius or Lore.VenusYards or Lore.Hildas or MapStage.Dockyards;
 
     readonly ShaderMaterial skin = MapArt.Material("hull"); readonly List<(Node3D Part, float Speed)> turning = []; double time;
     MapStation(PackedScene scene, int region)

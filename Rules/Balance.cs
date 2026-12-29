@@ -47,6 +47,7 @@ public static partial class Balance
     {
         double inf = me.Id == HouseId.Julii ? 1.2 : 1, size = RealmPrice(me.Land);
         double R(double x) => Math.Round(x); double Credits(double x) => R(x * size);
+        Price Flight(double fuel, double toll, World a, World b) => new(1, PaysToll(me, a, b) ? Credits(toll) : 0, Math.Ceiling(fuel * FlightShare(me, a, b)));
         return o.Kind switch
         {
             OrderKind.Favor => new(1, Credits(10)),
@@ -57,9 +58,9 @@ public static partial class Balance
             OrderKind.Truth => new(1, 0, 0, me.Holds(o.Region) ? 0 : R(TruthPrice * inf)),
             OrderKind.Recruit => new(1, Credits(o.Amount * (8 - (me.Has("pension") ? 2 : 0) - (me.Worlds.Contains(World.Mercury) ? 2 : 0) - (o.Region == Lore.Callisto ? CallistoDiscount : 0) - (me.Id == HouseId.Telemanus ? 1 : 0))), o.Amount * 3),
             // Legions walk for free on their own world inside the realm. An attack and a flight to another world burn helium-3.
-            OrderKind.March => new(1, 0, Lore.Crosses(o.From, o.Region) ? o.Amount : !me.Holds(o.Region) ? o.Amount * Fuel : 0),
+            OrderKind.March => Lore.Crosses(o.From, o.Region) ? Flight(o.Amount * Fuel, o.Amount * LegionToll, Lore.Regions[o.From].World, Lore.Regions[o.Region].World) : new(1, 0, !me.Holds(o.Region) ? o.Amount * Fuel : 0),
             OrderKind.IronRain => new(1, Credits(10), R((RainFuel + 2 * o.Amount) * (me.Has("sect") ? .5 : 1) * (me.Worlds.Contains(World.Venus) ? .5 : 1)), me.LongMatch ? R(BlessingPrice * inf) : 0),
-            OrderKind.Fleet => new(1, 0, FleetFuel),
+            OrderKind.Fleet => Flight(FleetFuel, FleetToll, me.Orbit, o.World),
             OrderKind.Build => new(1, Credits(24), 5),
             OrderKind.Informants => new(1, 0, 0, R(6 * inf * (me.Has("census") ? .5 : 1))),
             OrderKind.Crackdown => new(1, Credits(10)),
@@ -124,9 +125,9 @@ public static partial class Balance
     /// </summary>
     public static List<(bool Met, string Need, string Missing)> RainNeeds(PlayerView v, int region, int amount)
     {
-        var w = Lore.Regions[region].World; string world = Lore.Of(w).Name; List<(bool, string, string)> list = [];
+        var w = Lore.Regions[region].World; string world = Lore.Of(w).InText; List<(bool, string, string)> list = [];
         if (w == World.Luna && v.HomeFleet) list.Add((false, "The Sovereign's home fleet is gone", "The Sovereign's home fleet guards Luna while the Praetorians hold the Citadel."));
-        else if (v.Worlds.Count() > 1) list.Add((v.Me.Orbit == w, $"Your fleet lies over {world}", $"Your fleet lies over {Lore.Of(v.Me.Orbit).Name}. Send it to {world} first."));
+        else if (v.Worlds.Count() > 1) list.Add((v.Me.Orbit == w, $"Your fleet lies over {world}", $"Your fleet lies over {Lore.Of(v.Me.Orbit).InText}. Send it to {world} first."));
         list.Add((v.Me.Mood(Color.Blue).Obedience < Obedience.Striking, "The Blues are willing to fly", "The Blues refuse to fly."));
         list.Add((v.Me.RainReady <= v.Turn, "The fleet is ready", $"The fleet is refitting until turn {v.Me.RainReady}."));
         if (!v.Me.LongMatch) return list;
@@ -209,6 +210,7 @@ public static partial class Balance
         Lore.Citadel => $"With {SenateStanding:0} standing you can court the Praetorians. That way the Senate also hands over the Dawn Scepter, and your claim is won sooner.",
         Lore.Io => $"Breadbasket of the Rim. Its owner earns {IoHarvest:0} credits for each province they hold at Jupiter and Saturn.",
         Lore.Callisto => $"Training grounds. Legions raised here cost {CallistoDiscount:0} fewer credits each.",
+        Lore.Hildas or Lore.Ceres => $"Resting place on the road to the Rim. Whoever holds a station of the Belt burns half as much helium-3 on every flight there or away from there, and takes a toll from all others: {LegionToll:0} credit for each legion and {FleetToll:0} for a fleet. Enemies are turned away and burn twice as much.",
         _ => null,
     };
 
@@ -461,7 +463,7 @@ public static partial class Checker
         {
             if (!v.Worlds.Contains(o.World)) return "Unknown world.";
             if (me.Orbit == o.World) return "Your fleet is already there.";
-            if (!Lore.Lane(me.Orbit, o.World)) return $"{Lore.Of(o.World).Name} is too far from {Lore.Of(me.Orbit).Name}. The fleet can only move to the next world.";
+            if (!Lore.Lane(me.Orbit, o.World)) return $"{Lore.Of(o.World).Name} is too far from {Lore.Of(me.Orbit).InText}. The fleet can only move to the next world.";
             if (o.World == World.Luna && v.HomeFleet) return "The Sovereign's home fleet lets no other fleet near Luna while the Praetorians hold the Citadel.";
             if (me.RainReady > v.Turn) return $"The fleet is refitting until turn {me.RainReady}.";
             if (queued.Any(q => q.Kind is OrderKind.Fleet or OrderKind.IronRain)) return "The fleet already has its orders.";

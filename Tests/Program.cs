@@ -364,6 +364,27 @@ Check("Whoever fights the master of Phobos, or lets rebels have it, loses the do
     h.Relations[1] = e.S.Houses[1].Relations[0] = Relation.Peace; e.Resolve(First(e)); if (h.DocksShut) return false;
     e.S.Regions[Lore.Phobos].Owner = Region.Rebels; e.Resolve(First(e)); return e.S.Houses.All(x => !x.Alive || x.DocksShut) && e.S.Happenings.Count(x => x.Kind == HappeningKind.Docks) == 1;
 });
+Check("Every lane between Mars and Jupiter passes the Belt", () =>
+{
+    var all = Lore.Worlds.Select(w => w.Id).ToList();
+    return !Lore.Lane(World.Mars, World.Jupiter) && Lore.Lane(World.Mars, World.Belt) && Lore.Lane(World.Belt, World.Jupiter) && Lore.Toward(World.Mars, World.Jupiter, all) == World.Belt && Lore.Regions.Count(r => r.World == World.Belt) == 2 && Lore.Of(World.Belt).InText == "the Belt";
+});
+Check("Whoever keeps a station of the Belt flies cheaper, takes a toll, and turns enemies away", () =>
+{
+    var e = Set(MapSize.System, [Lore.Phobos, Lore.Hellas], [Lore.Hildas, Lore.Ceres], turns: 80); var (h, host) = (e.S.Houses[0], e.S.Houses[1]); e.Resolve(First(e)); var go = new Order(OrderKind.March) { From = Lore.Phobos, Region = Lore.Hildas, Amount = 4 };
+    // At peace the traveler pays and the host earns. A flight between other worlds costs no toll.
+    if (h.Rest != 1 || host.Rest != 1 || Balance.PriceOf(h, go) is not { Helium: 4 } paid || paid.Credits <= 0 || Balance.PriceOf(h, new Order(OrderKind.March) { From = Lore.Phobos, Region = Lore.FarSide, Amount = 4 }).Credits != 0) return false;
+    if (Balance.PriceOf(host, new Order(OrderKind.March) { From = Lore.Hildas, Region = Lore.Phobos, Amount = 4 }) is not { Helium: 2, Credits: 0 }) return false;
+    War(e, 0, 1); e.Resolve(First(e)); if (h.Rest != Region.Rebels || Balance.PriceOf(h, go) is not { Helium: 8, Credits: 0 }) return false;
+    // One station that is open is enough, and one of your own is the best.
+    e.S.Regions[Lore.Ceres].Owner = Region.Minor; e.Resolve(First(e)); if (h.Rest != Region.Minor || Balance.PriceOf(h, go).Credits <= 0) return false;
+    e.S.Regions[Lore.Ceres].Owner = 0; e.Resolve(First(e)); return h.Rest == 0 && Balance.PriceOf(h, go) is { Helium: 2, Credits: 0 };
+});
+Check("The toll reaches the keeper of the station and is told", () =>
+{
+    double Earned(bool fly) { var e = Set(MapSize.System, [Lore.Phobos], [Lore.Hildas, Lore.Ceres], turns: 80); e.Resolve(First(e)); var (h, host) = (e.S.Houses[0], e.S.Houses[1]); h.Orbit = World.Mars; h.Helium = h.Credits = 200; double had = host.Credits; e.Resolve(fly ? First(e, new Order(OrderKind.Fleet) { World = World.Belt }) : First(e)); return fly && !host.News.Any(n => n.Text.Contains("toll")) ? 0 : host.Credits - had; }
+    return Math.Abs(Earned(true) - Earned(false) - Balance.FleetToll) < 3;
+});
 Check("Io feeds the Rim, and Callisto trains cheap legions", () =>
 {
     var e = Set(MapSize.System, [Lore.Io, Lore.Ganymede, Lore.Titan, 0], [Lore.Enceladus], turns: 80); var land = e.View(0).Mine.Select(r => (r.Id, 0, 0, 0)).ToList(); var me = e.View(0).Me; foreach (var m in me.Moods) m.Loyalty = 100;

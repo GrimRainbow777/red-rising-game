@@ -5,22 +5,19 @@ namespace RedRising;
 
 /// <summary>
 /// Landmarks: places that can be looked at but never held. They have a small name and a card for the pointer, and they take no part in clicks, flights or the rules.
-/// Some stand beside a world like its moons, one floats above the ice of Mars, and two drift in the belt of the Solar System.
+/// Some stand beside a world like its moons, and one floats above the ice of Mars.
 /// </summary>
 public partial class MapStage
 {
-    /// <param name="Home">The world it belongs to, or null for the belt.</param>
-    /// <param name="Spot">Beside a globe with a surface: radii to the right and up from its middle. Beside a gas giant: fractions of the free space from its middle. In the belt: radius and angle in degrees of its orbit.</param>
-    /// <param name="Size">Compared with the globe, with the smaller side of the free space, or in the units of the Solar System.</param>
+    /// <param name="Spot">Beside a globe with a surface: radii to the right and up from its middle. Beside a gas giant: fractions of the free space from its middle.</param>
+    /// <param name="Size">Compared with the globe, or with the smaller side of the free space.</param>
     /// <param name="Over">Latitude and longitude, for a place that floats above the ground.</param>
-    sealed record LandmarkInfo(string Art, World? Home, string Name, string Kind, string Text, Vector2 Spot, float Size, Vector2? Over = null);
+    sealed record LandmarkInfo(string Art, World Home, string Name, string Kind, string Text, Vector2 Spot, float Size, Vector2? Over = null);
     static readonly LandmarkInfo[] landmarks =
     [
         new("deimos", World.Mars, "Deimos", "Base of the Martian Navy", "The small moon of Mars is a fortress with an anchorage. Its guns answer to the ArchGovernor's fleet, and they stay silent while the Houses quarrel over the ground below.", new(1.23f, -.72f), .080f),
-        new("hold", World.Mars, "Asgard", "Black station above the southern ice", "The Obsidian clans in the stone Spires below look up and believe that gods live here. It belongs to the Society, and no House may land.", default, .058f, new(-72, 24)),
+        new("hold", World.Mars, "Asgard", "Black station above the southern ice", "The Obsidian clans in the stone Spires below look up and believe that gods live here. It belongs to the Society, and no House may land.", default, .058f, new(-58, 112)),
         new("rhea", World.Saturn, "Rhea", "A dead moon", "Fifty million people lived here until the fleets of Luna burned it. Nothing can be taken from it now, and every city of Saturn still has it in its sky.", new(-.035f, .355f), .046f),
-        new("ceres", null, "Ceres", "War reserve of helium-3", "The Society stores helium-3 for a long war here, in deep tanks under salt and ice. The garrison answers to Luna alone.", new(11.2f, 72), .24f),
-        new("hilda", null, "Hildas Station", "Trade post and radio hub", "A star of steel where the road from Mars leaves the belt for Jupiter. Supply ships wait in line for its berths, and every message to the Rim passes its mast.", new(11.6f, 103), .36f),
     ];
     sealed class Landmark { public LandmarkInfo Info = null!; public Node3D? Node; public MapStation? Works; public MapBody? Moon; public Label Name = null!; public Vector2 At; public float Below = 1.25f, Px, Pop, Hover, Spin; }
     readonly List<Landmark> sights = []; Landmark? watched;
@@ -45,7 +42,7 @@ public partial class MapStage
         return s.Node;
     }
     /// <summary>The landmarks of a world leave together with its globe. The next one has a new globe to stand on.</summary>
-    void DropSights() { foreach (var s in sights) if (s.Info.Home != null) { s.Node?.QueueFree(); s.Node = s.Works = null; s.Moon = null; s.Pop = 0; s.Px = 0; } }
+    void DropSights() { foreach (var s in sights) { s.Node?.QueueFree(); s.Node = s.Works = null; s.Moon = null; s.Pop = 0; s.Px = 0; } }
 
     void ShowSights(World w, float close, Vector3 sun, float dt)
     {
@@ -70,16 +67,19 @@ public partial class MapStage
             }
         }
     }
+    /// <summary>The two stations of the Belt in the view of the Solar System: degrees from the middle of their world, distance from the Sun, and size.</summary>
+    sealed class Post(int region, float off, float orbit, float size) { public readonly int Region = region; public readonly float Off = off, Orbit = orbit, Size = size; public MapBody? Moon; public MapStation? Works; public float Spin = region; }
+    readonly Post[] posts = [new(Lore.Hildas, 4.6f, 11.75f, .30f), new(Lore.Ceres, -3.4f, 11.0f, .25f)];
     void ShowBelt(float dt)
     {
-        var back = here.AffineInverse(); bool open = Current == null && !showcase && solar.Of(World.Jupiter).InMatch;
-        foreach (var s in sights)
+        var belt = solar.Of(World.Belt); var back = here.AffineInverse(); float shine = Hollow(Current) && stage.Visible ? 0 : light * belt.Here;   // from close by, the stage shows both itself
+        foreach (var s in posts)
         {
-            if (s.Info.Home != null) continue; s.Pop = Math.Clamp(s.Pop + (open ? dt * 2 : -dt * 4), 0, 1); float shine = MapGeo.Ease(s.Pop) * light; s.Px = 0;
-            if (Stand(s, moonsFar) is not { } node) continue; node.Visible = shine > .02f; if (!node.Visible) continue; s.Spin += dt * .12f;
-            float a = MapGeo.Rad(s.Info.Spot.Y + solar.Narrow * (s.Info.Art == "ceres" ? 16 : 7) + 1.5f * MathF.Sin((float)clock * .05f + s.Info.Spot.X)); var centre = new Vector3(MathF.Cos(a), .02f, MathF.Sin(a)) * s.Info.Spot.X; var seen = back * centre; if (seen.Z > -.1f) { node.Visible = false; continue; }
-            float size = Math.Max(s.Info.Size, 14 * -seen.Z / lens.Focal); s.At = lens.Screen(seen); s.Px = size * lens.Focal / -seen.Z; var toSun = (here.Basis.Inverse() * -centre.Normalized() + new Vector3(0, .25f, .85f)).Normalized();
-            moonsFar.Transform = here; s.Works!.Stand(seen, Basis.FromEuler(new Vector3(.45f, 0, .35f), EulerOrder.Zxy) * new Basis(Vector3.Up, s.Spin), size, toSun, s.Hover, dt, shine);
+            if (shine > .02f && s.Moon == null && s.Works == null) { if (MapArt.Moon(s.Region) is { } look) moonsFar.AddChild(s.Moon = new MapBody(look, moon: true)); else if (MapStation.Orbital(s.Region) && MapStation.Named("hilda") is { } works) moonsFar.AddChild(s.Works = works); }
+            if (((Node3D?)s.Moon ?? s.Works) is not { } node) continue; float a = MathF.Atan2(belt.Centre.Z, belt.Centre.X) + MapGeo.Rad(s.Off); var centre = new Vector3(MathF.Cos(a), .02f, MathF.Sin(a)) * s.Orbit; var seen = back * centre; node.Visible = shine > .02f && seen.Z < -.1f; if (!node.Visible) continue; s.Spin += dt * .12f;
+            moonsFar.Transform = here; float size = s.Size * belt.Radius / belt.Size, dim = belt.InMatch ? 1 : .34f; var toSun = (here.Basis.Inverse() * -centre.Normalized() + new Vector3(0, .25f, .85f)).Normalized();
+            if (s.Moon is { } m) { m.Turn = new Projection { Bend = 1, Lon = -s.Spin * .6, Lat = .2 }; m.Hover = belt.Hover; m.Dim = dim; m.Light = shine; m.Stand(seen, size, Transform3D.Identity); m.Show(toSun, dt); }
+            else s.Works!.Stand(seen, Basis.FromEuler(new Vector3(.45f, 0, .35f), EulerOrder.Zxy) * new Basis(Vector3.Up, s.Spin), size, toSun, belt.Hover, dt, shine * dim);
         }
     }
     readonly Node3D moonsFar = new();
@@ -90,7 +90,7 @@ public partial class MapStage
         foreach (var s in sights)
         {
             // Far from its world a landmark is not drawn any more, so its name must go as well.
-            if (s.Info.Home is { } home && (home != Current || !stage.Visible)) { s.Px = 0; if (!stage.Visible) s.Pop = 0; }
+            if ((s.Info.Home != Current || !stage.Visible)) { s.Px = 0; if (!stage.Visible) s.Pop = 0; }
             float a = s.Px > 0 && ink > 0 ? MapGeo.Ease(s.Pop) * ink * (trip == null ? 1 : 0) : 0; s.Hover = MapGeo.Damp(s.Hover, watched == s ? 1 : 0, 14, dt); s.Name.Visible = a > .02f; if (!s.Name.Visible) continue;
             var at = s.At - Origin + new Vector2(-s.Name.Size.X / 2, s.Px * s.Below + 3); if (s.Info.Over != null) at.Y = Math.Min(at.Y, room.End.Y - 6 - Origin.Y); s.Name.Position = at.Round();   // never under the panels below s.Name.Modulate = new(1, 1, 1, a * (.85f + .15f * s.Hover));
         }

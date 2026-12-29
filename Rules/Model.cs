@@ -197,6 +197,8 @@ public sealed class House
     public World Orbit { get; set; }
     /// <summary>The docks of Phobos are closed to this House, because rebels or an enemy hold them.</summary>
     public bool DocksShut { get; set; }
+    /// <summary>Who lets the ships of this House rest in the Belt on the road to the Rim: its own seat when it holds a station there, another House or Region.Minor for a toll, and Region.Rebels when nobody does.</summary>
+    public int Rest { get; set; } = Region.Minor;
     /// <summary>In a match that is long for its map, an Iron Rain needs more legions and the blessing of the Whites.</summary>
     public bool LongMatch { get; set; }
     /// <summary>Ships of the enemy that now fly for this House. Each makes the fleet stronger.</summary>
