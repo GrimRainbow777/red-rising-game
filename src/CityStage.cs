@@ -86,11 +86,11 @@ public partial class CityStage : Control
         if (!Flying) return; switch (e)
         {
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle } b: grip = b.ButtonIndex == MouseButton.Left ? Grip.Turn : Grip.Move; dragged = false; pressed = b.Position; cam!.Touch(); break;
-            case InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle } b: if (!dragged && grip == Grip.Turn) { hud.Point(b.Position, Ground(b.Position)); hud.Click(); } grip = Grip.None; break;
+            case InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle } b: if (!dragged && grip == Grip.Turn) { Point(b.Position); hud.Click(); } grip = Grip.None; break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp } b: Zoom(Math.Max(b.Factor, .25f), b.Position); break; case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown } b: Zoom(-Math.Max(b.Factor, .25f), b.Position); break;
             case InputEventMagnifyGesture g: Zoom(MathF.Log(Math.Max(g.Factor, .1f)) / Notch, g.Position); break; case InputEventPanGesture g: Zoom(-g.Delta.Y * .3f, g.Position); break;
             case InputEventMouseMotion m:
-                if (grip == Grip.None) { hud.Point(m.Position, Ground(m.Position)); return; } if (!dragged && m.Position.DistanceTo(pressed) < 5) return; if (!dragged) hud.Gone(); dragged = true; cam!.Touch();
+                if (grip == Grip.None) { Point(m.Position); return; } if (!dragged && m.Position.DistanceTo(pressed) < 5) return; if (!dragged) hud.Gone(); dragged = true; cam!.Touch();
                 if (grip == Grip.Turn) { cam.Az += m.Relative.X * .22f; cam.Down += m.Relative.Y * .16f; } else { var (right, ahead) = cam.Axes; float k = Math.Max(cam.Away, 14) * 1.25f / Size.Y; cam.Move(right * -m.Relative.X * k + ahead * m.Relative.Y * k); } break;
             default: return;
         }
@@ -103,6 +103,7 @@ public partial class CityStage : Control
         cam!.Touch(); hud.Gone(); float was = cam.Away; if (steps < 0 && was >= cam.Widest * .985f) { Leave(); return; }
         cam.Away = Math.Clamp(was * MathF.Exp(-steps * Notch), cam.Nearest, cam.Widest); if (steps > 0 && Ground(at) is { } g) { var to = new Vector2(g.X, g.Z) - cam.On; cam.Move((to * (1 - cam.Away / was)).LimitLength(was * .4f)); }
     }
+    void Point(Vector2 at) => hud.Point(at, Ground(at), (cam!.ProjectRayOrigin(at * scale), cam.ProjectRayNormal(at * scale)));
     /// <summary>The land or floor under a point of the picture.</summary>
     Vector3? Ground(Vector2 at)
     {

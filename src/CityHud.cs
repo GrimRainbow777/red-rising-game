@@ -41,9 +41,9 @@ public partial class CityHud : Control
         }
         var wall = plan.Rampart.FirstOrDefault(x => x.Gate); if (wall == default && plan.Rampart.Count > 0) wall = plan.Rampart[0]; var at = plan.Rampart.Count > 0 ? plan.At(wall.At) : plan.Drills.Count > 0 ? plan.At(plan.Drills[0].At(.7f, .7f)) : plan.At(plan.Centre);
         marks.Add(new("fort", "Forts", $"{Built(r.Forts, "fort", "forts")}\nEach one makes defenders fight {Balance.FortBonus * 100:0}% better.", at + new Vector3(0, 30, 0), 40, Zone.Fields, mine));
-        if (open != null) open = marks.FirstOrDefault(m => m.Zone == open.Zone && m.Icon != ""); if (open != null) Menu(open); else menu.Visible = false; if (again) return;
-        title.Clear(); var row = title.Add(Kit.Row(12)); var col = row.Add(Kit.Col(-1)); col.Add(Kit.Label(info.Name, 25, Ui.Text, Ui.Title)); col.Add(Kit.Label($"{Lore.Of(info.World).Name}  ·  {info.Kind}", 14, Ui.Dim, Ui.Cond)); col.Add(Kit.Gap(4)); col.Add(Kit.Label(info.Text, 15, Ui.Text, wrap: true)).Min(300);
-        hint = col.Add(Kit.Label("Drag to turn, drag with the right button or press WASD to move, and use the wheel to go down to the streets.", 14, Ui.Dim, wrap: true)); hinted = 14; title.Visible = true; shown = 0; hot = null;
+        if (open != null) open = marks.FirstOrDefault(m => m.Zone == open.Zone && m.Icon != ""); if (open != null) Menu(open); else menu.Visible = false; if (again) return; Houses(plan);
+        title.Clear(); var row = title.Add(Kit.Row(12)); var col = row.Add(Kit.Col(-1)); col.Add(Kit.Label(info.Name, 25, Ui.Text, Ui.Title)); col.Add(Kit.Label($"{Lore.Of(info.World).Name}  ·  {info.Kind}", 14, Ui.Dim, Ui.Cond));
+        hint = col.Add(Kit.Label("Drag to turn, drag with the right button or press WASD to move, and use the wheel to go down to the streets.", 14, Ui.Dim, wrap: true)).Min(300); hinted = 14; title.Visible = true; shown = 0; hot = null;
     }
 
     // ------------------------------------------------------------ every frame
@@ -52,6 +52,8 @@ public partial class CityHud : Control
     public void Follow(CityCamera cam, float dt, float ready, Vector2 pixels)
     {
         shown = MapGeo.Damp(shown, ready, 5, dt); title.Modulate = new(1, 1, 1, shown); var room = stage.Clear; title.Size = title.GetCombinedMinimumSize(); title.Position = room.Position + new Vector2(0, 2); if (hinted > 0 && (hinted -= dt) <= 0) { hint.Visible = false; }
+        // A house speaks only when the pointer rests on it.
+        rest += dt; if (hot != null && single.Contains(hot) && rest > .4f && !card.Visible) card.Visible = true;
         spots.Clear(); foreach (var m in marks)
         {
             if (m.Icon == "" || cam.IsPositionBehind(m.At)) continue; float d = cam.GlobalPosition.DistanceTo(m.At); var p = cam.UnprojectPosition(m.At) / pixels; if (!new Rect2(room.Position, room.Size).Grow(-6).HasPoint(p) || title.Visible && title.GetRect().Grow(14).HasPoint(p)) continue;
@@ -63,11 +65,33 @@ public partial class CityHud : Control
     static Vector2 Beside(Vector2 p, Vector2 size, Rect2 room, float off) { var q = p + new Vector2(off, -size.Y / 2); if (q.X + size.X > room.End.X) q.X = p.X - off - size.X; return q.Clamp(room.Position, (room.End - size).Max(room.Position)); }
 
     /// <summary>The pointer is over the city. The ground below it is where the ray of the camera meets the land.</summary>
-    public void Point(Vector2 at, Vector3? ground)
+    public void Point(Vector2 at, Vector3? ground, (Vector3 From, Vector3 Way) ray)
     {
-        mouse = at; var m = spots.Where(s => s.Value.Alpha > .2f && s.Value.At.DistanceTo(at) < 19).OrderBy(s => s.Value.At.DistanceTo(at)).Select(s => s.Key).FirstOrDefault() ?? (ground is { } g ? marks.Where(k => new Vector2(k.At.X - g.X, k.At.Z - g.Z).Length() < k.Radius).MinBy(k => k.Radius) : null);
+        mouse = at; rest = 0; var m = spots.Where(s => s.Value.Alpha > .2f && s.Value.At.DistanceTo(at) < 19).OrderBy(s => s.Value.At.DistanceTo(at)).Select(s => s.Key).FirstOrDefault() ?? (ground is { } g ? marks.Where(k => new Vector2(k.At.X - g.X, k.At.Z - g.Z).Length() < k.Radius).MinBy(k => k.Radius) : null);
+        // A single building says what it is, unless a place that matters more lies there.
+        if (m is not { Orders: true } && !(m != null && spots.TryGetValue(m, out var dot) && dot.At.DistanceTo(at) < 19) && House(ray, ground) is { } house) m = house; bool same = m == hot;
         if (m != hot) { hot = m; card.Clear(); if (m != null) { var col = card.Add(Kit.Col(2)); col.Add(Kit.Label(m.Name, 17, Ui.Text, Ui.Semi)); col.Add(Kit.Label(m.Text, 15, Ui.Dim, wrap: true)).Min(270); if (m.Orders) col.Add(Kit.Label("Click to give an order.", 15, Ui.Accent, Ui.Medium)); foreach (var c in card.FindChildren("*", "Control", true, false)) ((Control)c).MouseFilter = MouseFilterEnum.Ignore; } stage.MouseDefaultCursorShape = m?.Orders == true ? CursorShape.PointingHand : CursorShape.Arrow; }
-        card.Visible = hot != null && hot != open; if (card.Visible) { card.Size = card.GetCombinedMinimumSize(); card.Position = Beside(at, card.Size, stage.Clear, 20); }
+        card.Visible = hot != null && hot != open && (!single.Contains(hot) || same && card.Visible); if (hot != null) { card.Size = card.GetCombinedMinimumSize(); card.Position = Beside(at, card.Size, stage.Clear, 20); }
+    }
+    /// <summary>The building that a ray meets first.</summary>
+    Mark? House((Vector3 From, Vector3 Way) ray, Vector3? ground)
+    {
+        float best = ground is { } g ? g.DistanceTo(ray.From) + 1 : 6000; int found = -1; for (int i = 0; i < houses.Count; i++)
+        {
+            var (at, half, turn, _) = houses[i]; var o = ray.From - at; float along = -o.Dot(ray.Way); if (along < 0 || along - half.Length() > best || (o + ray.Way * along).LengthSquared() > half.LengthSquared()) continue;
+            Vector3 p = new(o.X * turn.X - o.Z * turn.Y, o.Y, o.X * turn.Y + o.Z * turn.X), d = new(ray.Way.X * turn.X - ray.Way.Z * turn.Y, ray.Way.Y, ray.Way.X * turn.Y + ray.Way.Z * turn.X); float near = 0, far = best;
+            for (int k = 0; k < 3; k++) { float v = Math.Abs(d[k]) < 1e-6f ? 1e-6f : d[k], a = (-half[k] - p[k]) / v, b = (half[k] - p[k]) / v; near = Math.Max(near, Math.Min(a, b)); far = Math.Min(far, Math.Max(a, b)); } if (near < far && near > 0) (best, found) = (near, i);
+        }
+        return found < 0 ? null : houses[found].Mark;
+    }
+    readonly List<(Vector3 At, Vector3 Half, Vector2 Turn, Mark Mark)> houses = []; readonly HashSet<Mark> single = []; float rest;
+    void Houses(CityPlan plan)
+    {
+        houses.Clear(); single.Clear(); foreach (var (key, list) in plan.Things) if (key is not ("lamp" or "crops" or "flag_pole" or "pipes" or "citadel" or "palace_a" or "palace_b") && Places.Of(key) is { } what)
+        {
+            // One mark for all of a kind keeps the card still while the pointer goes from one of them to the next.
+            var size = CityParts.Size(key); var mark = new Mark("", what.Name, what.Text, default, 0, Zone.Low, false); single.Add(mark); foreach (var t in list) { var (s, c) = MathF.SinCos(t.Yaw); var half = size * t.Scale / 2; houses.Add((t.At + new Vector3(0, half.Y, 0), half, new(c, s), mark)); }
+        }
     }
     public void Gone() { hot = null; card.Visible = false; }
     /// <summary>A click on the city: opens the orders of the place below it, or closes them.</summary>
