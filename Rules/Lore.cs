@@ -173,6 +173,10 @@ public static class Lore
     /// <summary>Families whose lancers may win a place in the inner circle of a great House.</summary>
     public static readonly string[] Families = [.. families.Where(f => f != "").Distinct()];
 
+    /// <summary>Given names and family names that open no doors. Whoever kneels to a great House out of nowhere has one of each.</summary>
+    public static readonly string[] Strangers = ["Aelia", "Nerissa", "Hadrian", "Silvana", "Castor", "Portia", "Remus", "Fabian", "Calix", "Vesper", "Marcian", "Renata"];
+    public static readonly string[] Nobodies = ["Tessaro", "Ostian", "Lucero", "Novian", "Merro", "Sestian", "Corvane", "Altair", "Verrin", "Pellario"];
+
     public static readonly HouseInfo[] Houses =
     [
         new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 40% more helium-3.", "The Rising grows 10% faster in your provinces."),

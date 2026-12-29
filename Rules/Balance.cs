@@ -54,7 +54,7 @@ public static partial class Balance
             OrderKind.Recruit => new(1, Credits(o.Amount * (8 - (me.Has("pension") ? 2 : 0) - (me.Worlds.Contains(World.Mercury) ? 2 : 0) - (o.Region == Lore.Callisto ? CallistoDiscount : 0) - (me.Id == HouseId.Telemanus ? 1 : 0))), o.Amount * 3),
             // Legions walk for free on their own world inside the realm. An attack and a flight to another world burn helium-3.
             OrderKind.March => new(1, 0, Lore.Crosses(o.From, o.Region) ? o.Amount : !me.Holds(o.Region) ? o.Amount * Fuel : 0),
-            OrderKind.IronRain => new(1, Credits(10), R((RainFuel + 2 * o.Amount) * (me.Has("sect") ? .5 : 1) * (me.Worlds.Contains(World.Venus) ? .5 : 1)), me.LongMatch ? R(BlessingPrice * inf) : 0),
+            OrderKind.IronRain => new(1, Credits(10), R((RainFuel + 2 * o.Amount) * (1 - PrizeFuel * me.Prizes) * (me.Has("sect") ? .5 : 1) * (me.Worlds.Contains(World.Venus) ? .5 : 1)), me.LongMatch ? R(BlessingPrice * inf) : 0),
             OrderKind.Fleet => new(1, 0, FleetFuel),
             OrderKind.Build => new(1, Credits(24), 5),
             OrderKind.Informants => new(1, 0, 0, R(6 * inf * (me.Has("census") ? .5 : 1))),
@@ -107,14 +107,14 @@ public static partial class Balance
     public const int GrandRain = 8; public const double BlessingStanding = 35, BlessingPrice = 12;
     /// <summary>Helium-3 that the fleet burns on its way to the orbit of the next world.</summary>
     public const double FleetFuel = 8;
-    /// <summary>Chance that a fleet drives off another one. Only the Command of the two Imperators counts.</summary>
-    public static double FleetChance(IEnumerable<Person> mine, IEnumerable<Person> theirs)
+    /// <summary>Chance that a fleet drives off another one with its guns. The Command of the two Imperators counts, and every captured ship that one side has more.</summary>
+    public static double FleetChance(IEnumerable<Person> mine, IEnumerable<Person> theirs, int ships = 0)
     {
         static int Command(IEnumerable<Person> c) => c.FirstOrDefault(p => p.Office == Office.Imperator)?.Command ?? 3;
-        return Math.Clamp(.5 + .1 * (Command(mine) - Command(theirs)), .1, .9);
+        return Math.Clamp(.5 + .1 * (Command(mine) - Command(theirs)) + PrizeEdge * ships, .1, .9);
     }
     /// <summary>The enemy whose fleet has to be beaten before one can lie over this world: the one with the best Imperator.</summary>
-    public static RivalView? Guarding(PlayerView v, World w) => v.Rivals.Where(r => r.Alive && r.Relation == Relation.War && r.Orbit == w).OrderBy(r => FleetChance(v.Me.Circle, r.Circle)).FirstOrDefault();
+    public static RivalView? Guarding(PlayerView v, World w) => v.Rivals.Where(r => r.Alive && r.Relation == Relation.War && r.Orbit == w).OrderBy(r => FleetChance(v, r)).FirstOrDefault();
     /// <summary>
     /// Everything that an Iron Rain on this province needs besides legions, war and helium-3, whether it is there, and what to do about it. The first missing line is also the reason why the order is refused.
     /// </summary>
@@ -325,15 +325,6 @@ public static partial class Balance
     public const int ToTheDeath = 0, ToAYield = 1;
     /// <summary>What the winner gains in standing, influence and Gold loyalty, and what the loser loses in standing. A duel to a yield brings half of everything, and nobody dies.</summary>
     public static (double Fame, double Influence, double Gold, double Shame) Stakes(int terms) => terms == ToAYield ? (5, 4, 2, 4) : (10, 8, 4, 8);
-    /// <summary>Luck adds up to this much to the skill of each side.</summary>
-    public const double DuelLuck = 7;
-    public static int DuelSkill(HouseId h, Person p) => p.Blade + (h == HouseId.Bellona ? 1 : 0);
-    /// <summary>Chance that the champion of the first House beats the champion of the second.</summary>
-    public static double DuelChance(HouseId mine, Person a, HouseId theirs, Person b)
-    {
-        double lead = DuelSkill(mine, a) - DuelSkill(theirs, b), rest = Math.Max(0, DuelLuck - Math.Abs(lead)), upset = rest * rest / (2 * DuelLuck * DuelLuck);
-        return lead >= 0 ? 1 - upset : upset;
-    }
     /// <summary>Standing that a refused duel costs, before Shame, and what it brings the challenger.</summary>
     public static double RefusalShame(HouseId h) => h == HouseId.Bellona ? 14 : 7;
     public const double RefusalFame = 3;
@@ -417,12 +408,12 @@ public static class Checker
                 : Same(OrderKind.Court) ? "You are already courting this House." : null,
             OrderKind.Parley => !regionOk || v.Regions[o.Region].Owner != Region.Rebels ? "Only provinces held by the Rising can be parleyed with." : !v.Borders(o.Region) ? "You need a province next to it."
                 : Balance.ParleyChance(me) <= 0 ? $"The Rising will only talk if your Reds are above {Balance.ParleyLoyalty:0} loyalty." : Same(OrderKind.Parley) ? "Already talking." : null,
-            OrderKind.Appoint => me.Circle.Find(p => p.Id == o.Person) is not { } a ? "Unknown person." : !Enum.IsDefined(o.Office) ? "Unknown office." : a.Office == o.Office ? "Already holds this office."
+            OrderKind.Appoint => me.Everyone.FirstOrDefault(p => p.Id == o.Person) is not { } a ? "Unknown person." : !Enum.IsDefined(o.Office) ? "Unknown office." : a != me.Lancer && a.Office == o.Office ? "Already holds this office."
                 : queued.Any(q => q.Kind == OrderKind.Appoint) ? "One appointment each turn." : null,
-            OrderKind.Reward => me.Circle.All(p => p.Id != o.Person) ? "Unknown person." : queued.Any(q => q.Kind == OrderKind.Reward && q.Person == o.Person) ? "Already being rewarded." : null,
+            OrderKind.Reward => me.Everyone.All(p => p.Id != o.Person) ? "Unknown person." : queued.Any(q => q.Kind == OrderKind.Reward && q.Person == o.Person) ? "Already being rewarded." : null,
             OrderKind.Suborn => v.Rival(o.House) is not { Alive: true } r1 || r1.Circle.All(p => p.Id != o.Person) ? "Unknown person."
                 : queued.Any(q => q.Kind == OrderKind.Suborn) ? "One bribe each turn." : null,
-            OrderKind.Duel => v.Rival(o.House) is not { Alive: true } ? "Unknown House." : o.Choice is not (Balance.ToTheDeath or Balance.ToAYield) ? "Unknown terms." : queued.Any(q => q.Kind == OrderKind.Duel) ? "One challenge each turn."
+            OrderKind.Duel => v.Rival(o.House) is not { Alive: true } ? "Unknown House." : o.Choice is not (Balance.ToTheDeath or Balance.ToAYield) ? "Unknown terms." : !Duels.Known(o.Stances) ? "Unknown stance." : queued.Any(q => q.Kind == OrderKind.Duel) ? "One challenge each turn."
                 : me.DuelReady > v.Turn ? $"Your champion rests until turn {me.DuelReady}."
                 : v.Rival(o.House)!.Relation == Relation.Truce ? "Not while a truce holds." : null,
             OrderKind.DeclareWar => v.Rival(o.House) is not { Alive: true } r2 ? "Unknown House." : r2.Relation == Relation.War ? "Already at war."
@@ -436,7 +427,7 @@ public static class Checker
             OrderKind.Reform => Lore.Reforms.All(r => r.Key != o.Key) ? "Unknown reform." : me.Has(o.Key) ? "Already law." : queued.Any(q => q.Kind == OrderKind.Reform) ? "One reform each turn." : null,
             OrderKind.PressClaim => me.Claiming ? "Your claim already stands." : ClaimProblem(v),
             OrderKind.Answer => me.Decisions.Find(d => d.Id == o.Decision) is not { } dec ? "That moment has passed." : queued.Any(q => q.Kind == OrderKind.Answer && q.Decision == o.Decision) ? "Already answered."
-                : o.Choice < 0 || o.Choice >= Events.Of(dec.Key).Options.Length ? "Unknown answer." : null,
+                : o.Choice < 0 || o.Choice >= Events.Of(dec.Key).Options.Length ? "Unknown answer." : !Duels.Known(o.Stances) ? "Unknown stance." : null,
             _ => "Unknown order.",
         };
         if (why != null) return why;
@@ -453,7 +444,8 @@ public static class Checker
         string? Sail()
         {
             if (!v.Worlds.Contains(o.World)) return "Unknown world.";
-            if (me.Orbit == o.World) return "Your fleet is already there.";
+            if (o.Choice is not (Balance.Shell or Balance.Board or Balance.Speak)) return "Unknown order for the fleet.";
+            if (me.Orbit == o.World) return Balance.Ambush(v, queued, o.House);
             if (!Lore.Lane(me.Orbit, o.World)) return $"{Lore.Of(o.World).Name} is too far from {Lore.Of(me.Orbit).Name}. The fleet can only move to the next world.";
             if (o.World == World.Luna && v.HomeFleet) return "The Sovereign's home fleet lets no other fleet near Luna while the Praetorians hold the Citadel.";
             if (me.RainReady > v.Turn) return $"The fleet is refitting until turn {me.RainReady}.";

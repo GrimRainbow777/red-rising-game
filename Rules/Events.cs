@@ -18,7 +18,7 @@ public static class Events
     /// <summary>True for a challenge to a duel, on either terms.</summary>
     public static bool IsDuel(string key) => key is "duel" or "yield";
     /// <summary>True for what another House or a discovery brings to the table. Such a moment never comes up by chance.</summary>
-    public static bool Special(string key) => IsDuel(key) || key is "truce" or "base";
+    public static bool Special(string key) => IsDuel(key) || key is "truce" or "base" or "oath";
     /// <summary>True for a House with helium-3 to dig.</summary>
     static bool Digs(GameState s, House h) => s.Regions.Any(r => r.Owner == h.Seat && Lore.Regions[r.Id].Helium + r.Mines > 0);
 
@@ -26,13 +26,18 @@ public static class Events
     [
         new("duel", "A white glove", "A white glove lies on the marble in front of you. {house} has challenged your House to a duel to the death, before everyone who matters. The guests are already making room for the Bleeding Place, and a White has been sent for to bless it.", null,
         [
-            new("Send our champion", Stakes(Balance.ToTheDeath) + " The loser dies.", (e, h, d) => e.FightDuel(d.FromHouse, h.Seat, Balance.ToTheDeath)),
+            new("Send our champion", Stakes(Balance.ToTheDeath) + " The loser dies, unless the winner shows mercy.", (e, h, d) => e.FightDuel(d.FromHouse, h.Seat, Balance.ToTheDeath)),
             new("Refuse", "You lose standing, and they gain a just cause for war.", (e, h, d) => e.RefuseDuel(d.FromHouse, h.Seat)),
         ]),
         new("yield", "A white glove", "A white glove lies on the marble in front of you. {house} has challenged your House to a duel, but only until one side yields. A White will bless the Bleeding Place, and a Yellow has been told to bring bandages.", null,
         [
             new("Send our champion", Stakes(Balance.ToAYield) + " Nobody dies.", (e, h, d) => e.FightDuel(d.FromHouse, h.Seat, Balance.ToAYield)),
             new("Refuse", "You lose standing, and they gain a just cause for war.", (e, h, d) => e.RefuseDuel(d.FromHouse, h.Seat)),
+        ]),
+        new("oath", "On both knees", "The music stops. Somebody whom nobody has invited walks through the middle of your hall and goes down on both knees in front of your chair. {lancer} has no land, no family that anyone here has heard of, and {talent}. The offer is a blade and a whole life. All it asks for is your hands on a bowed head, and one word. The old families have put down their glasses.", null,
+        [
+            new("Lay your hands on their head, and say: rise", $"A lancer in waiting, Gold loyalty -{Balance.OathGold:0}, loyalty -{Balance.OathProud:0} among the proud in your circle", (e, h, d) => e.TakeOath(h, d)),
+            new("Say that this hall has blades enough", $"Gold loyalty +{Balance.OathRefused:0}, they may kneel to a rival", (e, h, d) => e.RefuseOath(h, d)),
         ]),
         new("base", "A door in the rock", "Your informants have followed a food cart that nobody would sign for. Behind a pump room {place} there is a door that is on no map, and behind the door are bunks, radios and a printing press. This is where the Rising is led from. They do not know yet that they have been found.", null,
         [

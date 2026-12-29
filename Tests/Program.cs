@@ -250,7 +250,7 @@ Check("People carry the names of their own House, and no name twice", () =>
     foreach (ulong seed in new ulong[] { 1, 2, 3 })
     {
         var s = Play(Config(seed, 60, 6, map: MapSize.System)).S;
-        if (s.Houses.Any(h => h.Circle.Any(p => !Lore.Names(h.Id).Contains(p.Name.Split(' ')[0])) || h.Circle.Select(p => p.Name).Distinct().Count() != h.Circle.Count)) return false;
+        if (s.Houses.Any(h => h.Circle.Any(p => !(p.Sworn ? Lore.Strangers : Lore.Names(h.Id)).Contains(p.Name.Split(' ')[0])) || h.Circle.Select(p => p.Name).Distinct().Count() != h.Circle.Count)) return false;
     }
     return true;
 });
@@ -480,7 +480,7 @@ Check("The event stream covers every kind, holds one turn only and survives savi
         if (e.S.Turn == 20 && Save.Read(Save.Write(e.S)).History.Count != past.Count) throw new Exception("history not saved");
     }));
     // Version 0.5: whoever builds one of these takes it out of this list. At the end the list is gone.
-    HappeningKind[] coming = [HappeningKind.Triumph, HappeningKind.Praetorians, HappeningKind.Screens, HappeningKind.Mines, HappeningKind.Hostage, HappeningKind.Truth, HappeningKind.Oath];
+    HappeningKind[] coming = [HappeningKind.Triumph, HappeningKind.Praetorians, HappeningKind.Screens, HappeningKind.Mines, HappeningKind.Hostage, HappeningKind.Truth];
     var unseen = Enum.GetValues<HappeningKind>().Where(k => !kinds.ContainsKey(k) && !coming.Contains(k)).ToList();
     return unseen.Count == 0 ? true : throw new Exception("never seen: " + string.Join(", ", unseen));
 });

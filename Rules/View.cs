@@ -1,9 +1,11 @@
 namespace RedRising.Rules;
 
 public sealed record RegionView(int Id, int Owner, int? Troops, int Forts, int Mines, int Markets, double? Rising, double Favor, int StrikeEnds = 0, string Cruelty = "", int CrueltyEnds = 0);
+/// <param name="Refit">The turn until which the fleet of this House lies in the docks after a defeat or an Iron Rain. Everybody saw either.</param>
+/// <param name="Crew">How content its Reds and Blues are, to the nearest 10, as told by informants in one of its provinces. Null when nobody reports from there.</param>
 public sealed record RivalView(int Seat, HouseId Id, bool Alive, bool Human, double Standing, int Regions, Relation Relation, int TruceEnds,
     bool HasCause, bool Claiming, int ClaimTurns, int ClaimHold, World Orbit, IReadOnlyList<Person> Circle, IReadOnlyList<string> Reforms, IReadOnlyList<World> Worlds,
-    int Prizes = 0, string Screens = "");
+    int Prizes = 0, string Screens = "", int Refit = 0, Person? Lancer = null, int? Crew = null);
 
 /// <summary>
 /// Exactly what one player is allowed to know. The screen and the computer opponents only ever get this,
@@ -66,7 +68,8 @@ public sealed class PlayerView
         var rivals = s.Houses.Where(o => o.Seat != seat).Select(o => new RivalView(o.Seat, o.Id, o.Alive, o.Human, o.Standing,
             s.Regions.Count(r => r.Owner == o.Seat), h.Relations[o.Seat], h.TruceEnds[o.Seat], h.Cause[o.Seat], o.Claiming, o.ClaimTurns, Balance.ClaimHold(s.Config, s.Scepter == o.Seat), o.Orbit,
             // A rival's people are public. How loyal they are is not.
-            o.Circle.Select(p => { var c = p.Copy(); c.Loyalty = -1; return c; }).ToList(), o.Reforms.ToList(), o.Worlds.ToList(), o.Prizes, o.ScreensUntil >= s.Turn ? o.Screens : "")).ToList();
+            o.Circle.Select(Hidden).ToList(), o.Reforms.ToList(), o.Worlds.ToList(), o.Prizes, o.ScreensUntil >= s.Turn ? o.Screens : "",
+            o.RainReady, o.Lancer == null ? null : Hidden(o.Lancer), s.Regions.Any(r => r.Owner == o.Seat && h.Watched[r.Id] >= s.Turn) ? (int)Math.Round(Balance.Crew(o) / 10) * 10 : null)).ToList();
         return new PlayerView
         {
             Turn = s.Turn, Turns = s.Config.Turns, Pace = Balance.Pace(s.Config), Me = Copy(h, RealmOf(s, seat)), Regions = regions, Rivals = rivals,
@@ -77,6 +80,7 @@ public sealed class PlayerView
         };
     }
 
+    static Person Hidden(Person p) { var c = p.Copy(); c.Loyalty = -1; return c; }
     internal static ulong RealmOf(GameState s, int seat) { ulong realm = 0; foreach (var r in s.Regions) if (r.Owner == seat) realm |= 1UL << r.Id; return realm; }
     static House Copy(House h, ulong realm) => new()
     {
@@ -84,6 +88,7 @@ public sealed class PlayerView
         Quota = h.Quota, Moods = h.Moods.Select(m => m.Copy()).ToArray(), Circle = h.Circle.Select(p => p.Copy()).ToList(), Reforms = [.. h.Reforms],
         Decisions = [.. h.Decisions], News = [.. h.News], Relations = [.. h.Relations], TruceEnds = [.. h.TruceEnds], Cause = [.. h.Cause],
         Watched = [.. h.Watched], Worlds = [.. h.Worlds], RainReady = h.RainReady, DuelReady = h.DuelReady, ClaimTurns = h.ClaimTurns, Claiming = h.Claiming, SeenEvents = [],
+        Lancer = h.Lancer?.Copy(), OathReady = h.OathReady, Stances = h.Stances, Mercy = h.Mercy,
         Idle = h.Idle, Orbit = h.Orbit, DocksShut = h.DocksShut, LongMatch = h.LongMatch,
         Prizes = h.Prizes, TriumphAt = h.TriumphAt, TriumphUntil = h.TriumphUntil, Screens = h.Screens, ScreensUntil = h.ScreensUntil, Broken = [.. h.Broken],
     };
