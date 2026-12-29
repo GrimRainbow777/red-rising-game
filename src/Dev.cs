@@ -15,7 +15,7 @@ namespace RedRising;
 /// city ID (opens the city view) | city view AZ DOWN AWAY [RIGHT AHEAD] (degrees from the first view, meters, parts of its radius) | city hour H | city off | city shaders (reads them again) | city tell NAME VALUE (to all materials) | city state forts=3 mines=2 markets=1 troops=5 mood=2 anger=.8 rebels=1 sites=3 recruits=2 war=1 (0 battle, 1 Iron Rain, 2 uprising)
 /// repeat N COMMAND.. | tour (opens every window once)
 /// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
-/// blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
+/// quality Low|Medium|High | blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
 /// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | leave (rises from the city) | under X Y (the ground below a point)
 /// jank SECONDS (the longest frames of that time) | follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
 /// </summary>
@@ -156,6 +156,7 @@ public partial class Dev : Node
             case "hud": foreach (var c in G!.GetChildren().OfType<Control>().Where(c => c != G.Map && c is not CityStage)) c.Visible = a[1] == "on" && c.GetChildCount() > 0; break;
             case "fast": { bool off = a.Length > 1 && a[1] == "off"; GetViewport().Msaa3D = off ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Disabled; GetViewport().Scaling3DScale = off ? 1 : a.Length > 1 ? float.Parse(a[1]) : .5f; break; }
             case "soft": MapArt.Soft = true; MapArt.Whole = a.Length > 1; break;
+            case "quality": Settings.Level = Enum.Parse<Quality>(a[1]); break;
             case "blind": RenderingServer.RenderLoopEnabled = a.Length > 1 && a[1] == "off"; break;
             case "stats": await Frames(2); GD.Print($"stats {string.Join(' ', a.Skip(1))}: {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} draw calls, {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} primitives, {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:0} ms, {G?.Map.State4Test}"); break;
             case "size": GetWindow().Size = new(int.Parse(a[1]), int.Parse(a[2])); await Frames(4); break;

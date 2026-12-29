@@ -27,7 +27,7 @@ public sealed class CityPeople(CityPlan plan, CityLife life)
     Color Tone(Color c) { float k = Rand(.8f, 1.15f); return new(c.R * k, c.G * k, c.B * k); }
     void Walk(int path, float length, string[] who, float perHundred, float side, float lift = 0)
     {
-        int n = Math.Max(2, (int)(length / 100 * perHundred * 2.4f)); foreach (var g in Enumerable.Range(0, n).Select(_ => Dress(Pick(who))).GroupBy(x => x.Figure)) life.Move(g.Key, path, [.. g.Select(x => new Mover(Rand(), Rand(1.0f, 1.65f) * (Rand() < .5f ? 1 : -1), x.Paint, Rand(-side, side), lift))], CityLife.Part.People, 620);
+        int n = Math.Max(2, (int)(length / 100 * perHundred * 3f)); foreach (var g in Enumerable.Range(0, n).Select(_ => Dress(Pick(who))).GroupBy(x => x.Figure)) life.Move(g.Key, path, [.. g.Select(x => new Mover(Rand(), Rand(1.0f, 1.65f) * (Rand() < .5f ? 1 : -1), x.Paint, Rand(-side, side), lift))], CityLife.Part.People, 620);
     }
 
     public void Fill()

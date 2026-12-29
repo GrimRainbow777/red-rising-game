@@ -52,6 +52,8 @@ public partial class CityHud : Control
     public void Follow(CityCamera cam, float dt, float ready, Vector2 pixels)
     {
         shown = MapGeo.Damp(shown, ready, 5, dt); title.Modulate = new(1, 1, 1, shown); var room = stage.Clear; title.Size = title.GetCombinedMinimumSize(); title.Position = room.Position + new Vector2(0, 2); if (hinted > 0 && (hinted -= dt) <= 0) { hint.Visible = false; }
+        // Text that wraps knows its height only after a frame.
+        if (card.Visible) { card.Size = card.GetCombinedMinimumSize(); card.Position = Beside(mouse, card.Size, room, 20); }
         // A house speaks only when the pointer rests on it.
         rest += dt; if (hot != null && single.Contains(hot) && rest > .4f && !card.Visible) card.Visible = true;
         spots.Clear(); foreach (var m in marks)
