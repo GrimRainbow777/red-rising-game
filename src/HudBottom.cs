@@ -208,7 +208,7 @@ public partial class HudEndTurn : GamePanel
     public override void Refresh()
     {
         this.Clear(); AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); var v = Game.V; int left = Checker.Left(v, Game.Orders).Command; bool soft = left > 0 && !v.Over; var ink = soft ? Ui.Accent : new Color("0a0f1a");
-        var tip = v.Over ? "Final result\nShows who won, and how every House did." : "End turn\nEvery House carries out its orders at the same time." + (soft ? $"\nYou have {left} {(left == 1 ? "command" : "commands")} left. Commands you do not use are lost." : "") + (Checker.ClaimProblem(v) == null && !v.Me.Claiming && Game.Orders.All(o => o.Kind != OrderKind.PressClaim) ? "\nYou could claim {v.Prize} now." : "");
+        var tip = v.Over ? "Final result\nShows who won, and how every House did." : "End turn\nEvery House carries out its orders at the same time." + (soft ? $"\nYou have {left} {(left == 1 ? "command" : "commands")} left. Commands you do not use are lost." : "") + (Checker.ClaimProblem(v) == null && !v.Me.Claiming && Game.Orders.All(o => o.Kind != OrderKind.PressClaim) ? $"\nYou could claim {v.Prize} now." : "");
         var t = this.Add(new Tile(() => { if (v.Over) Dialogs.End(Game); else Game.EndTurn(); }, tip, 14, 8));
         foreach (var s in new[] { "normal", "hover", "pressed" })
         {
