@@ -7,7 +7,8 @@ It does two things:
    With --force the import files are written again even when they exist.
 """
 import pathlib, sys
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageFilter
 
 root = pathlib.Path(__file__).resolve().parent.parent
 worlds = root / "assets" / "worlds"
@@ -80,7 +81,13 @@ def main():
         big = worlds / f"{w}_albedo.webp"
         out = small / f"{w}.webp"
         if big.exists() and (not out.exists() or out.stat().st_mtime < big.stat().st_mtime):
-            Image.open(big).convert("RGB").resize((1024, 512), Image.LANCZOS).save(out, quality=92, method=6)
+            picture = Image.open(big).convert("RGB").resize((1024, 512), Image.LANCZOS)
+            if w == "luna":
+                # From far away the city moon is a ball of amber light, so its lamps are part of the small picture.
+                glow = Image.open(worlds / "luna_fields.png").convert("RGBA").getchannel("A").resize((1024, 512), Image.BOX); soft = lambda r: np.asarray(glow.filter(ImageFilter.GaussianBlur(r)), np.float32)[..., None] / 255
+                shine = np.clip(.9 * soft(1) + 1.1 * soft(14), 0, 1); c = np.asarray(picture, np.float32) / 255; sea = (c[..., 2:] > c[..., :1] * 1.6).astype(np.float32); shine = shine * (1 - .85 * sea)
+                picture = Image.fromarray((np.clip(c * (1 - .65 * shine) + np.array([1, .63, .28]) * shine * .85, 0, 1) * 255).astype(np.uint8))
+            picture.save(out, quality=92, method=6)
             print("made", out.relative_to(root))
     for f in sorted(worlds.rglob("*")):
         if f.suffix not in (".webp", ".png"):

@@ -114,7 +114,7 @@ public partial class MapStage
     void Hover()
     {
         var h = mouseIn ? HotAt(mouse) : Hot.None; if (h.World is { } w && !Open(w)) h = Hot.None;
-        if (h != hover) { hover = h; hovering = 0; tip.Visible = false; dirty = true; } MouseDefaultCursorShape = h.Any ? CursorShape.PointingHand : CursorShape.Arrow;
+        if (h != hover) { hover = h; hovering = 0; tip.Visible = false; dirty = true; } var sight = mouseIn ? SightAt(mouse) : null; if (sight != watched) { watched = sight; hovering = 0; tip.Visible = false; } MouseDefaultCursorShape = h.Any ? CursorShape.PointingHand : CursorShape.Arrow;
     }
     /// <summary>Lights up a world as if the pointer were on it, for its picture in the bar below.</summary>
     public void Hint(World? w) { hinted = w; dirty = true; if (w is { } x) Preload(x); }
@@ -123,6 +123,10 @@ public partial class MapStage
     void Point(float dt)
     {
         // The panel at the side already tells everything about the selected province.
+        if (watched is { } sight && grip == Grip.None && mouseIn && trip == null && !Playing && !showcase)
+        {
+            if (hovering < Patience && (hovering += dt) >= Patience) tip.ShowSight(sight.Info.Name, sight.Info.Kind, sight.Info.Text, new Rect2(room.Position - Origin, room.Size), mouse - Origin); return;
+        }
         if (!hover.Any || hover.From != null || grip != Grip.None || !mouseIn || trip != null || Playing || showcase || hover.Region >= 0 && hover.Region == Selected) { hovering = 0; tip.Visible = false; return; }
         if (hovering >= Patience) return; hovering += dt; if (hover.World is { } near && hovering > .12f) Preload(near); if (hovering < Patience) return; var all = new Rect2(room.Position - Origin, room.Size);
         if (hover.World is { } w)

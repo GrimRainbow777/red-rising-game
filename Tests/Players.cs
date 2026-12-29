@@ -22,7 +22,7 @@ static class Players
     static Order Guess(PlayerView v, Rng rng)
     {
         var mine = v.Mine.Select(r => r.Id).ToList(); int at = rng.Pick(mine), next = rng.Pick(v.Links(at)), troops = v.Regions[at].Troops ?? 0; var rival = rng.Pick(v.Rivals.ToList());
-        return (OrderKind)rng.Int((int)OrderKind.Answer) switch
+        return (OrderKind)rng.Int((int)OrderKind.Fleet + 1) switch
         {
             OrderKind.Recruit => new(OrderKind.Recruit) { Region = at, Amount = 1 + rng.Int(Balance.MostRecruits) },
             OrderKind.March => new(OrderKind.March) { From = at, Region = next, Amount = 1 + rng.Int(Math.Max(1, troops)) },
@@ -33,7 +33,9 @@ static class Players
             OrderKind.Suborn when rival.Circle.Count > 0 => new(OrderKind.Suborn) { House = rival.Seat, Person = rng.Pick(rival.Circle.ToList()).Id },
             OrderKind.Reform => new(OrderKind.Reform) { Key = rng.Pick(Lore.Reforms).Key },
             OrderKind.Sell => new(OrderKind.Sell) { Amount = 1 + rng.Int(20) },
-            var kind => new(kind) { Region = at, Color = (Color)rng.Int(6), Quota = (Quota)rng.Int(3), Works = (Works)rng.Int(3), House = rival.Seat },
+            OrderKind.Buy => new(OrderKind.Buy) { Amount = 1 + rng.Int(20) },
+            OrderKind.Fleet => new(OrderKind.Fleet) { World = rng.Pick(v.Worlds.ToList()) },
+            var kind => new(kind) { Region = at, Color = (Color)rng.Int(6), Quota = (Quota)rng.Int(3), Works = (Works)rng.Int(3), House = rival.Seat, Choice = rng.Int(2) },
         };
     }
 
@@ -53,6 +55,9 @@ static class Players
         Do(new(OrderKind.PressClaim));
         foreach (var r in v.Rivals) if (r.Claiming) Do(new(OrderKind.DeclareWar) { House = r.Seat });
         if (me.Helium > 60) Do(new(OrderKind.Sell) { Amount = (int)me.Helium - 40 });
+        // A button that says "not enough helium-3" leads everybody to the place where it is sold.
+        if (me.Helium < 12 && me.Credits > 40) Do(new(OrderKind.Buy) { Amount = 12 });
+        foreach (var r in v.Mine) if (me.Strikes(r.Id)) Do(new(OrderKind.Relief) { Region = r.Id });
         // What the screen shows in red or yellow comes first, but never more than half of the commands.
         int most = Math.Max(1, Balance.Commands(v) / 2);
         foreach (var c in Enum.GetValues<Color>().Where(c => me.Mood(c).Obedience != Obedience.Willing).OrderBy(c => me.Mood(c).Hold)) if (list.Count(o => o.Kind == OrderKind.Favor) < most) Do(new(OrderKind.Favor) { Color = c });

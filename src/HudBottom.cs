@@ -55,7 +55,7 @@ public partial class HudOrders : GamePanel
     }
     Color Ink(Order o) => o.Kind switch
     {
-        OrderKind.Favor or OrderKind.Intimidate => Ui.Of(o.Color), OrderKind.SetQuota => Ui.Of(Caste.Red), OrderKind.Suborn or OrderKind.Duel or OrderKind.DeclareWar or OrderKind.OfferTruce when o.House >= 0 => Ui.Of(Game.HouseOf(o.House)),
+        OrderKind.Favor or OrderKind.Intimidate => Ui.Of(o.Color), OrderKind.SetQuota => Ui.Of(Caste.Red), OrderKind.Suborn or OrderKind.Duel or OrderKind.DeclareWar or OrderKind.OfferTruce when o.House >= 0 => Ui.Ink(Game.HouseOf(o.House)),
         OrderKind.March or OrderKind.IronRain when !Game.V.IsMine(o.Region) => Ui.Warn, OrderKind.PressClaim => Ui.Accent, _ => Ui.Dim,
     };
     /// <summary>Goes to the place where this order was given.</summary>
@@ -109,9 +109,10 @@ public partial class HudWorlds : GamePanel
         var v = Game.V; var info = Lore.Of(w); var land = v.On(w).ToList(); int mine = land.Count(r => r.Owner == v.Seat); var threats = Threats(land).ToList(); List<RegionView> prey = v.Over ? [] : Game.Get<SidePanel>().Reach().Where(r => Lore.Regions[r.Id].World == w).Select(r => v.Regions[r.Id]).ToList(); bool throne = Lore.Regions[v.Throne].World == w;
         string held = mine == 0 ? $"You hold none of its {land.Count} provinces." : mine == land.Count ? $"All {land.Count} provinces are yours. {info.BonusText}" : $"You hold {mine} of {land.Count} provinces.";
         var others = land.Where(r => r.Owner != v.Seat).GroupBy(r => r.Owner).OrderByDescending(g => g.Count()).Select(g => $"{(g.Key == Region.Minor ? "minor Houses" : g.Key == Region.Rebels ? "the Rising" : Game.HouseName(g.Key))} {g.Count()}").ToList();
-        var t = row.Add(new Tile(() => Game.Map.ShowWorld(w), $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\nThe Sovereign's seat can only be claimed from {Lore.InText(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w)) + $"{(prey.Count > 0 ? $"\nYou could take {Few(prey)} this turn." : "")}\nKey: {(int)w + 1}{string.Concat(threats.Select(x => "\n!" + x))}", 6, 3, lit: on));
+        var t = row.Add(new Tile(() => Game.Map.ShowWorld(w), $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\n{GameScreen.Upper(v.Prize)} can only be claimed from {Lore.InText(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w)) + (Hud.Orbit(v, w) is { } fleets ? "\n" + fleets : "") + $"{(prey.Count > 0 ? $"\nYou could take {Few(prey)} this turn." : "")}\nKey: {(int)w + 1}{string.Concat(threats.Select(x => "\n!" + x))}", 6, 3, lit: on));
         var c = Stack(t, new Globe(w, Ball, on)); Title(c, info.Name, on || mine > 0); var bar = c.Add(new Shares(land.OrderBy(r => r.Owner == v.Seat ? -9 : r.Owner == Region.Minor ? 99 : r.Owner == Region.Rebels ? 98 : r.Owner).Select(r => Game.Map.OwnerColor(r.Owner)).ToList()));
         if (throne) { var k = t.Add(new Mark("claim", Ui.Warn)); k.Position = new(4, 2); }
+        if (v.Worlds.Skip(1).Any() && v.Me.Orbit == w && v.Me.Alive) { var k = t.Add(new Mark("ship", Ui.Accent)); k.Position = new(4, throne ? 24 : 2); }
         if (threats.Count > 0) { var k = t.Add(new Mark("warning", Ui.Bad)); k.Position = new(50, 2); if (seen.Add((v.Turn, v.Seat, w))) k.Beat(); } if (prey.Count > 0) { var k = t.Add(new Mark("attack", Ui.Accent)); k.Position = new(50, threats.Count > 0 ? 24 : 2); }
         // A planet in the sky lights up together with its picture down here.
         t.MouseEntered += () => Game.Map.Hint(w); t.MouseExited += () => Game.Map.Hint(null);

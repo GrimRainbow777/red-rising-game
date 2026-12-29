@@ -16,6 +16,8 @@ public enum Quota { Merciful, Standard, Brutal }
 public enum Works { Forts, Mines, Markets }
 public enum Difficulty { Gentle, Fair, Harsh }
 public enum Obedience { Willing, Slowing, Striking, Defiant }
+/// <summary>How the people of a province rise up. In a strike they stop working, in a raid they plunder, and in a massacre they take the province.</summary>
+public enum Uprising { None, Strike, Raid, Massacre }
 public enum Outcome { None, Claim, Conquest, Standing, Rising }
 
 public enum OrderKind
@@ -24,7 +26,9 @@ public enum OrderKind
     Recruit, March, IronRain, Build,
     Informants, Crackdown, Relief, Court, Parley,
     Appoint, Reward, Suborn, Duel,
-    DeclareWar, OfferTruce, Sell, Reform, PressClaim, Answer,
+    DeclareWar, OfferTruce, Sell, Buy, Reform, PressClaim, Answer,
+    /// <summary>Sends the fleet of the House into the orbit of World.</summary>
+    Fleet,
 }
 
 /// <summary>One instruction from a player. Unused fields stay at their defaults, which keeps orders easy to save and send.</summary>
@@ -41,7 +45,9 @@ public sealed record Order(OrderKind Kind)
     public Works Works { get; init; }
     public string Key { get; init; } = "";
     public int Decision { get; init; } = -1;
+    /// <summary>The answer to a decision, or the terms of a duel: Balance.ToTheDeath or Balance.ToAYield.</summary>
     public int Choice { get; init; }
+    public World World { get; init; }
 }
 
 public sealed class Mood
@@ -88,6 +94,8 @@ public sealed class Region
     public int Mines { get; set; }
     public int Markets { get; set; }
     public double Rising { get; set; }
+    /// <summary>Last turn of a strike. Until then nobody works here.</summary>
+    public int StrikeEnds { get; set; }
     /// <summary>How far each House has won over the minor House that holds this province.</summary>
     public double[] Favor { get; set; } = [];
     public const int Minor = -1;
@@ -105,20 +113,23 @@ public sealed class Decision
 public enum NewsKind { Info, Good, Bad, War, Rising, Politics }
 public sealed record News(int Turn, NewsKind Kind, string Text, int Region = -1);
 
-public enum HappeningKind { Battle, IronRain, Uprising, Joined, Claimed, Duel, Betrayal, WarDeclared, Truce, WorldTaken, Fallen }
+public enum HappeningKind { Battle, IronRain, Uprising, Joined, Claimed, Duel, Betrayal, WarDeclared, Truce, WorldTaken, Fallen, Fleet, Base, Docks }
 /// <summary>
 /// One public event of the last resolved turn, for the screen to animate. It never holds more than the news told everyone.
 /// Region and From are province numbers. Attacker and Defender are seats, Region.Minor or Region.Rebels. -1 means it does not apply.
 /// Battle, IronRain: Success when the attacker takes the province; From is where the largest column started.
-/// Uprising: the attacker is Region.Rebels; Success when the province falls.
+/// Uprising: the attacker is Region.Rebels, and Mood tells a strike from a raid and a massacre; Success when the rebels get what they came for. Only a massacre takes the province.
 /// Joined: a province came over to Attacker without a fight, from Defender (Region.Minor or Region.Rebels).
 /// Claimed: Success when Attacker begins a claim, false when that claim collapses. Region is the throne.
 /// Duel: Attacker is the challenger; Success when the challenger wins or is refused.
 /// Betrayal: Defender is the House betrayed, Attacker the House that profits, or -1.
 /// WorldTaken: Attacker holds all of a world; Region is that world's first province. Fallen: Defender is the House that fell.
+/// Fleet: the fleet of Attacker moves from the world of From to the world of Region, which are the first provinces there. Defender is the House whose fleet it had to beat, or -1; Success is false when it was beaten itself.
+/// Base: Attacker storms the hidden base of the Rising in Region. Docks: the docks of Phobos close to Defender, or open again when Success is true.
 /// </summary>
 public sealed record Happening(int Turn, HappeningKind Kind, int Region, int From, int Attacker, int Defender, bool Success, string Text)
 {
+    public Uprising Mood { get; init; }
     /// <summary>The other provinces that sent legions to the same battle, one bit for each. From is the one that sent the fleet or the most legions.</summary>
     public ulong Also { get; init; }
     /// <summary>Every province that sent legions, From first.</summary>
@@ -137,6 +148,15 @@ public sealed class House
     /// <summary>The provinces of the realm at the start of the turn, one bit for each. Prices depend on them.</summary>
     public ulong Realm { get; set; }
     [JsonIgnore] public int Land => System.Numerics.BitOperations.PopCount(Realm);
+    /// <summary>Provinces of the realm where nobody works this turn because of a strike.</summary>
+    public ulong Idle { get; set; }
+    public bool Strikes(int region) => (Idle >> region & 1) != 0;
+    /// <summary>The world over which the fleet of this House lies. The Iron Rain falls only there.</summary>
+    public World Orbit { get; set; }
+    /// <summary>The docks of Phobos are closed to this House, because rebels or an enemy hold them.</summary>
+    public bool DocksShut { get; set; }
+    /// <summary>In a match that is long for its map, an Iron Rain needs more legions and the blessing of the Whites.</summary>
+    public bool LongMatch { get; set; }
     public bool Holds(int region) => region >= 0 && (Realm >> region & 1) != 0;
     public double Credits { get; set; }
     public double Helium { get; set; }
@@ -181,7 +201,7 @@ public sealed record Seat(HouseId House, bool Human);
 
 public sealed class GameState
 {
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
     public int Version { get; set; } = CurrentVersion;
     public MatchConfig Config { get; set; } = new();
     public int Turn { get; set; } = 1;
@@ -190,6 +210,10 @@ public sealed class GameState
     public List<House> Houses { get; set; } = [];
     public List<Region> Regions { get; set; } = [];
     public bool RisingPublic { get; set; }
+    /// <summary>The province where the Rising hides its base, or -1 when somebody has burned it out. No player may see this number.</summary>
+    public int Base { get; set; } = -1;
+    /// <summary>The seat that carries the Dawn Scepter, or -1 while the Senate keeps it.</summary>
+    public int Scepter { get; set; } = -1;
     public Outcome Outcome { get; set; }
     public int Winner { get; set; } = -1;
     /// <summary>What everyone saw happen in the last resolved turn, in order.</summary>

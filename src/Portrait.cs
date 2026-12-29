@@ -5,82 +5,118 @@ using Color = Godot.Color;
 namespace RedRising;
 
 /// <summary>
-/// Faceless busts in a stone niche, cut from a few flat tones of the House color. Nothing is stored on disk: every person's number picks
-/// hair, clothes, tilt and the side the light comes from, so the same person always looks the same. The busts are written as vector art and
-/// painted once, which keeps their edges smooth at every size.
+/// Portraits of the people of the game. Nothing is stored on disk: the number and the name of a person pick face, hair and clothes, so the same
+/// person always looks the same, while the mood of the face follows their loyalty. PortraitArt draws, and every picture is painted once,
+/// with the crest of the House and the Sigil of the Color on the breast.
 /// </summary>
 public static class Portrait
 {
-    const float Aspect = 1.2f, Detail = 3;
-    static readonly Dictionary<(int, HouseId), Texture2D> painted = [];
+    const float Aspect = 1.2f, Detail = 4;
+    static readonly Dictionary<string, Texture2D> painted = [];
+
+    // ------------------------------------------------------------ people of the great Houses
+
+    /// <summary>Cloth, lining and trim of a House as its people wear them, and the wall behind them.</summary>
+    static (string Cloth, string Lining, string Trim, string Wall) Wardrobe(HouseId h) => h switch
+    {
+        HouseId.Augustus => ("#1a1512", "#94191c", "#e3b544", "#523a12"), HouseId.Bellona => ("#16244a", "#2c62b8", "#cfd9ea", "#1c3766"), HouseId.Julii => ("#141214", "#d9600f", "#f3a34a", "#53290c"),
+        HouseId.Lune => ("#dcd5c6", "#a87a24", "#e0b040", "#3a2a66"), HouseId.Telemanus => ("#33211a", "#8a1f1d", "#cf9a62", "#4a1a16"), _ => ("#8995a0", "#3b4854", "#dfe8ee", "#2f3f4d"),
+    };
+    // Many shades of gold, from ash to bronze. The oldest turn pale.
+    static readonly string[] golds = ["#e7c15c", "#c98d34", "#f0dca4", "#d9a441", "#b0742c", "#f2cd68", "#d3b06a", "#a86a2a"], skins = ["#e8c19b", "#dba77c", "#f0d2b2", "#c98f63", "#e2b48c"], irises = ["#e8b32e", "#f0c14c", "#d39a1e", "#f3cf6a"];
+
+    /// <summary>How somebody feels about you, as far as it shows.</summary>
+    public static Temper Mood(double loyalty) => loyalty >= 50 ? Temper.Loyal : loyalty >= Balance.Breaking ? Temper.Doubtful : Temper.Hostile;
 
     /// <summary>The portrait of a person, or an empty niche when there is nobody.</summary>
-    public static TextureRect Of(Person? p, HouseId house, int width)
+    public static TextureRect Of(Person? p, HouseId house, int width, Temper? temper = null)
     {
-        var key = (p?.Id ?? -1, house); if (!painted.TryGetValue(key, out var t)) painted[key] = t = Paint(Draw(p?.Id, house));
+        var ink = "#" + Ui.Ink(house).ToHtml(false); if (p == null) return Show($"empty {house}", width, () => PortraitArt.Draw(null, Wardrobe(house).Wall, ink), null, null, default);
+        var f = Gold(p, house) with { Temper = temper ?? Mood(p.Loyalty), Frame = ink }; return Show($"{p.Id} {p.Name} {house} {p.Office} {f.Temper}", width, () => PortraitArt.Draw(f, f.Wall, f.Frame), house, "gold", Color.FromHtml(f.Trim), f.Mirror);
+    }
+    static Face Gold(Person p, HouseId house)
+    {
+        // Different steps for each trait, so that the three people of a House, who have numbers in a row, never look alike.
+        int h = (int)house, n = p.Id * 7 + h * 3 + p.Name.Sum(c => c), a = p.Id + h; bool woman = p.Name.Split(' ')[0][^1] is 'a' or 'e'; var (cloth, lining, trim, wall) = Wardrobe(house);
+        int age = (n / 3 + a) % 3, hair = (a * 3 + n) % 8, beard = woman ? 0 : new[] { 0, 0, 1, 0, 2, 0 }[(a * 5 + n) % 6];
+        // The families have their ways: curls in House Bellona, shaved heads and great red beards in House Telemanus.
+        if (house == HouseId.Bellona && a % 2 == 0) hair = woman ? 6 : 2; if (!woman && hair == 5 && house != HouseId.Telemanus) hair = 0; string locks = golds[(a * 5 + n / 2) % golds.Length];
+        if (house == HouseId.Telemanus) { locks = new[] { "#c8622a", "#d98a3a", "#b4501f" }[a % 3]; if (!woman) (hair, beard) = (5, a % 3 == 0 ? 3 : 2); } if (age == 2) locks = PortraitArt.Mix(locks, "#efe6d2", .5);
+        int dress = house == HouseId.Raa ? p.Office == Office.Imperator ? 1 : 0 : p.Office switch { Office.Imperator => a % 3 == 0 ? 2 : 1, Office.Politico => woman && a % 2 == 0 ? 4 : 0, _ => house is HouseId.Telemanus or HouseId.Bellona ? 3 : 2 };
+        return new Face
+        {
+            Woman = woman, Age = age, Hair = hair, Beard = beard, Jaw = (a + n) % 3, Dress = dress, Tilt = new[] { -3, 2, 0, 3, -2 }[(a + n / 5) % 5], Mirror = a % 2 == 1, Ornate = house is HouseId.Augustus or HouseId.Lune, Scar = p.Blade >= 5 || p.Command >= 7,
+            Skin = skins[(a * 2 + n) % skins.Length], Locks = locks, Eyes = irises[(a + n) % irises.Length], Cloth = cloth, Lining = lining, Trim = trim, Wall = wall,
+        };
+    }
+
+    // ------------------------------------------------------------ everybody else
+
+    /// <summary>Somebody of a Color, for messages and events: "red", "silver", "obsidian" and so on. The number picks one of several.</summary>
+    public static TextureRect Of(string color, int number, int width, Temper temper = Temper.Doubtful)
+    {
+        var f = Folk(color, number) with { Temper = temper }; return Show($"{color} {number} {temper}", width, () => PortraitArt.Draw(f, f.Wall, f.Frame), null, color, Color.FromHtml(f.Trim), f.Mirror);
+    }
+    static Face Folk(string color, int n)
+    {
+        n = Math.Abs(n); bool woman = n % 2 == 1; int age = (n / 2 + 1) % 3, hair = new[] { 0, 6, 1, 4 }[n / 2 % 4]; string skin = skins[n * 3 % skins.Length]; if (woman) hair = new[] { 4, 2, 5, 7 }[n / 2 % 4];
+        var f = new Face { Woman = woman, Age = age, Hair = hair, Skin = skin, Jaw = n % 3, Tilt = new[] { -2, 2, 0 }[n % 3], Mirror = n / 2 % 2 == 1 };
+        return color switch
+        {
+            // Small, weathered, with hair and eyes like rust.
+            "red" => f with { Skin = PortraitArt.Mix(skin, "#b0603c", .28), Locks = "#a8431f", Eyes = "#b5512a", Beard = woman ? 0 : n % 4 == 0 ? 1 : 2, Dress = 6, Cloth = "#5c2a20", Lining = "#7d3a2a", Trim = "#c96a4a", Wall = "#46201a", Frame = "#e2503f" },
+            "gray" => f with { Skin = PortraitArt.Mix(skin, "#8a7a70", .18), Locks = "#6d665f", Eyes = "#8d9aa8", Hair = woman ? 5 : 6, Dress = 8, Cloth = "#2c3036", Lining = "#4a5058", Trim = "#98a0ab", Wall = "#30363f", Frame = "#98a0ab", Scar = n % 3 == 0, Beard = woman ? 0 : 1 },
+            "blue" => f with { Hair = woman ? 8 : 5, Skin = PortraitArt.Mix(skin, "#cfd6e0", .42), Locks = "#7d8ea6", Eyes = "#4fb4ff", Marks = "#7cc8ff", Jaw = 2, Beard = 0, Dress = 5, Cloth = "#152a4a", Lining = "#2a5590", Trim = "#5aa6f2", Wall = "#16305a", Frame = "#5aa6f2" },
+            "copper" => f with { Locks = "#a65a2c", Eyes = "#c4743a", Dress = 0, Cloth = "#4a2c1c", Lining = "#8a4f2c", Trim = "#d99a62", Wall = "#4a2a1a", Frame = "#d08a55", Beard = 0 },
+            "silver" => f with { Locks = "#c3cad4", Eyes = "#b9c6d6", Dress = woman ? 4 : 0, Cloth = "#39404c", Lining = "#7c8898", Trim = "#dbe2ec", Wall = "#38414f", Frame = "#d5dce6", Beard = woman ? 0 : n % 4 == 0 ? 2 : 0 },
+            "white" => f with { Locks = "#f0eee8", Eyes = "#dfe4e8", Skin = PortraitArt.Mix(skin, "#f4efe8", .5), Hair = woman ? 0 : 7, Dress = 7, Cloth = "#e4e1da", Lining = "#c9c4b8", Trim = "#fffdf6", Wall = "#4b4a50", Frame = "#e8e6e0" },
+            "yellow" => f with { Locks = "#8a6a2c", Eyes = "#d8c23a", Dress = 7, Cloth = "#c9a93c", Lining = "#8a6f1e", Trim = "#f4e08a", Wall = "#4c4218", Frame = "#e4cf5a" },
+            "green" => f with { Locks = "#2c2a26", Eyes = "#4fd07a", Hair = 5, Skin = PortraitArt.Mix(skin, "#d8dccb", .2), Dress = 8, Cloth = "#1c3428", Lining = "#2f6a48", Trim = "#62d08c", Wall = "#18382a", Frame = "#62d08c", Beard = 0 },
+            "violet" => f with { Locks = "#7a56a8", Eyes = "#a774e8", Dress = woman ? 4 : 2, Cloth = "#3a2458", Lining = "#6a44a0", Trim = "#cdb2f0", Wall = "#33204e", Frame = "#b48ae8" },
+            "orange" => f with { Skin = PortraitArt.Mix(skin, "#b87848", .2), Locks = "#c8691e", Eyes = "#e08a2a", Dress = 6, Cloth = "#8a4a16", Lining = "#5a3a22", Trim = "#f0a24a", Wall = "#4a2a10", Frame = "#f0953a", Beard = woman ? 0 : 1 },
+            "brown" => f with { Skin = PortraitArt.Mix(skin, "#8a5a3a", .35), Locks = "#4e3220", Eyes = "#7a5232", Dress = 5, Jaw = 1, Cloth = "#3c2a1e", Lining = "#5e4430", Trim = "#a87f58", Wall = "#38281c", Frame = "#a87f58" },
+            "obsidian" => f with { Skin = "#e6ddd6", Locks = "#f2f0ea", Eyes = "#17151a", Marks = "#39506e", Jaw = 1, Hair = woman ? 4 : 7, Beard = woman ? 0 : 3, Dress = 3, Cloth = "#1c1c22", Lining = "#5a5450", Trim = "#8f8a86", Wall = "#2a2c34", Frame = "#aeb2bc", Scar = true },
+            "pink" => f with { Skin = PortraitArt.Mix(skin, "#f4d0c4", .4), Locks = woman ? "#d98fa4" : "#e2c6b4", Eyes = "#e88aa6", Lips = "#cf6a78", Jaw = 2, Age = 0, Hair = woman ? 0 : 1, Dress = woman ? 4 : 0, Cloth = "#4a2436", Lining = "#a8506e", Trim = "#f0b4c4", Wall = "#4a2234", Frame = "#e88aa6" },
+            _ => f with { Locks = golds[n % golds.Length], Eyes = irises[n % irises.Length], Dress = woman ? 4 : 2, Cloth = "#1c1a18", Lining = "#7a5a1c", Trim = "#e3b544", Wall = "#46371a", Frame = "#e9c04c", Scar = n % 3 == 0 },
+        };
+    }
+
+    /// <summary>The steward of the House, who teaches new players: an old Copper with an exact mind, or a Pink who has seen three generations of Golds. Only the seam has the color of the House.</summary>
+    public static TextureRect Steward(int width, bool pink = false)
+    {
+        string seam = "#" + Ui.Accent.ToHtml(false); var f = pink ? Folk("pink", 0) with { Age = 2, Hair = 0, Locks = "#e9dcd6", Dress = 5, Jaw = 0, Trim = seam, Tilt = -3 } : Folk("copper", 0) with { Age = 2, Hair = 0, Beard = 2, Locks = "#c98a5c", Dress = 5, Jaw = 0, Cloth = "#3f2417", Trim = seam, Tilt = -3 };
+        return Show($"steward {pink} {seam}", width, () => PortraitArt.Draw(f with { Temper = Temper.Loyal, Mirror = false }, f.Wall, f.Frame), null, pink ? "pink" : "copper", Color.FromHtml(f.Frame));
+    }
+
+    // ------------------------------------------------------------ painting
+
+    static TextureRect Show(string key, int width, Func<string> draw, HouseId? crest, string? sigil, Color metal, bool mirror = false)
+    {
+        if (!painted.TryGetValue(key, out var t)) painted[key] = t = Paint(draw(), crest, sigil, metal, mirror);
         var r = Kit.Picture(t, width, Colors.White); r.CustomMinimumSize = new(width, width * Aspect); return r;
     }
-    static ImageTexture Paint(string svg) { var i = new Image(); i.LoadSvgFromString(svg, Detail); i.GenerateMipmaps(); return ImageTexture.CreateFromImage(i); }
-
-    // Everything is drawn on a sheet of 100 x 120 with the light from the left. Hair has a part behind the neck and a part over the face.
-    const string Arch = "M2,121 V50 A48,48 0 0 1 98,50 V121";
-    static readonly (string Back, string Front)[] Hair =
-    [
-        // Cropped.
-        ("", "M33.5,44 C31,30 34,17 50,16.5 C66,17 69,30 66.5,45 C66.5,40 65,36 63,33.5 C56,30.5 45,30.5 38,33 C35.5,36 34,40 33.5,44 Z"),
-        // Swept back to the nape.
-        ("M64,28 C75,32 75,50 71,62 C69,69 66,74 60,77 L56,60 Z", "M34,41 C29,24 38,12 53,12.5 C68,13 74,26 71,44 C70,52 69,56 67,58 C67.5,50 67,42 63,36 C57,30 46,31 40,29 C36,32 35,37 34,41 Z"),
-        // Long, with a side parting.
-        ("M31,40 C27,58 31,74 24,92 C34,98 66,98 77,92 C69,76 73,56 69,40 C66,20 34,20 31,40 Z", "M43,21 C35,25 33,36 33.5,50 C31,54 30,60 30,64 C25,48 27,14 50,14 C73,14 75,46 70,66 C70,58 68,52 66.5,48 C66,36 58,28 43,21 Z"),
-        // Shaved sides and a knot at the back.
-        ("M59,24 C59,15 67,12 72,17 C77,22 74,31 67,32 C62,32 59,29 59,24 Z", "M37,27 C40,17 46,14 53,14 C61,14.5 66,21 66.5,29 C60,22 47,21 37,27 Z"),
-        // Curls.
-        ("", "M33,46 C27,43 27,36 31,33 C27,27 32,19 38,20 C39,12 49,10 52,15 C58,9 67,14 66,21 C73,22 75,30 70,34 C74,39 72,46 67,47 C67,42 66,39 63,37 C60,39 56,37 55,34 C51,37 46,36 44,33 C41,37 37,37 36,37 C34,40 33.5,43 33,46 Z"),
-        // Bound up, with one braid over the shoulder.
-        ("M62,56 C72,60 72,70 68,78 C72,84 70,92 66,97 C68,103 66,110 62,114 C57,110 57,103 59,97 C55,91 56,84 59,78 C56,70 57,62 62,56 Z", "M33.5,42 C30,25 38,14 50,14 C62,14 70,25 66.5,44 C65,36 60,30 50,27 C41,30 35,36 33.5,42 Z"),
-        // Falling over one side of the face.
-        ("M60,24 C76,26 75,54 70,72 L58,72 Z", "M34,40 C30,22 40,12 52,13 C68,14 74,28 72,48 C71,58 68,66 62,73 C64,60 64,48 58,38 C54,32 46,28 42,25 C38,30 35,35 34,40 Z"),
-        // To the shoulders, with a straight fringe.
-        ("M32,36 C28,52 30,66 27,80 C36,86 64,86 73,80 C70,66 72,52 68,36 Z", "M33.5,46 C29,28 36,14 50,14 C64,14 71,28 66.5,46 C66,41 65,38 64,35 C55,37 44,37 36,35 C34.5,38 34,42 33.5,46 Z"),
-    ];
-
-    static string Draw(int? person, HouseId house)
+    static ImageTexture Paint(string svg, HouseId? crest, string? sigil, Color metal, bool mirror)
     {
-        Color c = Ui.Of(house), ink = new("070b14"), ivory = new("f6ead6"); Color Dark(float t) => ink.Lerp(c, t);
-        string head = $"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120" width="100" height="120"><defs><clipPath id="n"><path d="{Arch} Z"/></clipPath></defs>""" + Shape(Arch + " Z", Dark(person == null ? .12f : .24f));
-        string frame = $"""<path d="{Arch}" fill="none" stroke="{Hex(c)}" stroke-opacity="{(person == null ? ".3" : ".55")}" stroke-width="1.6"/></svg>""";
-        if (person is not int id) return head + frame;
-
-        // Different steps for each trait, so that the three people of a House, who have numbers in a row, never look alike.
-        int h = (int)house, hair = (id * 3 + h) % 8, dress = (id * 2 + h) % 5, tone = (id + h) % 3, tilt = new[] { -5, 3, 0, 5, -3 }[(id + h * 2) % 5]; bool turned = (id / 2 + h) % 2 == 1;
-        Color skin = c.Lerp(ivory, .62f), shade = skin.Lerp(Dark(.25f), .46f), neck = skin.Lerp(Dark(.25f), .6f), cloth = Dark(.07f), fold = Dark(.12f), lit = Dark(.24f), silk = c.Lerp(ink, .42f), trim = c.Lerp(ink, .08f),
-            strand = new[] { Dark(.04f), c.Lerp(ink, .5f), c.Lerp(ivory, .28f) }[tone], behind = new[] { Dark(.1f), c.Lerp(ink, .64f), c.Lerp(ink, .26f) }[tone];
-        string Line(string d, float w = 1.7f) => $"""<path d="{d}" fill="none" stroke="{Hex(trim)}" stroke-width="{w.ToString(System.Globalization.CultureInfo.InvariantCulture)}" stroke-linejoin="round"/>""";
-        string Dot(float x, float y, float r, Color fill) => FormattableString.Invariant($"""<circle cx="{x}" cy="{y}" r="{r}" fill="{Hex(fill)}"/>""");
-        string Pauldron(Color fill) => Shape("M-6,124 C-4,100 10,90 27,92 C34,97 36,110 32,124 Z", fill) + Line("M27,92 C34,97 36,110 32,124") + Line("M4,124 C5,110 14,102 33.5,103", 1);
-
-        string clothes = dress switch
-        {
-            // A high open collar.
-            0 => Shape("M50,104 L35,74 C31,78 29,86 29,96 L42,124 L50,124 Z", lit) + Shape("M50,104 L65,74 C69,78 71,86 71,96 L58,124 L50,124 Z", fold) + Line("M35,74 L50,104 L65,74") + Line("M50,104 V124"),
-            // Armor.
-            1 => Shape("M37,85 L50,98 L63,85 L66,95 L50,109 L34,95 Z", fold) + Pauldron(lit) + $"""<g transform="translate(100,0) scale(-1,1)">{Pauldron(fold)}</g>""" + Line("M37,85 L50,98 L63,85", 1.4f),
-            // A cape held by a clasp.
-            2 => Shape("M37,85 C43,97 56,103 70,99 C64,110 44,118 30,124 L-4,124 C0,105 14,98 30,93 Z", silk) + $"""<path d="M26,95 C32,106 28,116 18,124 M34,90 C42,104 44,110 36,121" fill="none" stroke="{Hex(silk.Lerp(ink, .45f))}" stroke-width="1.2"/>""" + Line("M37,85 C43,97 56,103 70,99") + Dot(69, 99, 5, trim) + Dot(69, 99, 2.3f, cloth),
-            // A fur mantle.
-            3 => Shape("M37,80 L31,82 L28,87 L22,87 L19,92 L12,93 L10,99 L3,102 L2,108 L-4,112 V124 H34 L50,107 L40,95 Z", Dark(.32f)) + Shape("M63,80 L69,82 L72,87 L78,87 L81,92 L88,93 L90,99 L97,102 L98,108 L104,112 V124 H66 L50,107 L60,95 Z", Dark(.17f)) + Line("M34,124 L50,107 L66,124") + Dot(50, 107, 3.2f, trim),
-            // A sash across the chest.
-            _ => Shape("M39,87 L66,124 H42 L27,94 Z", silk) + Line("M61,87 L50,102 M39,87 L66,124"),
-        };
-        string turn = $"""<g transform="rotate({tilt} 50 70)">""", body = "M-4,124 C0,105 14,98 30,93 L39,88 ";
-        return head + $"""<g clip-path="url(#n)">{Dot(50, 52, 36, Dark(.32f))}<g transform="translate({(turned ? 109 : -9)},-5.8) scale({(turned ? "-1.18" : "1.18")},1.18)">{turn}{Shape(Hair[hair].Back, behind)}</g><g transform="translate(0,-10)">"""
-            + Shape("M41,62 L59,62 C59,76 60,84 64,90 L50,106 L36,90 C40,84 41,76 41,62 Z", skin) + Shape("M41,70 C45,78 53,81 59,74 C59,80 60,84 64,90 L50,106 C50,94 45,84 41,78 Z", neck)
-            + Shape(body + "L50,101 L61,88 L70,93 C86,98 100,105 104,124 Z", cloth) + Shape(body + "L44,94 C28,100 16,108 12,124 Z", Dark(.17f)) + clothes + "</g>" + turn
-            + Shape("M34,40 C33,24 40,19 50,19 C60,19 67,24 66,40 C66,53 61,62 53.5,67.5 C51.5,69 48.5,69 46.5,67.5 C39,62 34,53 34,40 Z", skin)
-            // The far half of the face lies in shadow, and the edge of that shadow is all we see of brow, nose and lips.
-            + Shape("M53,19.2 C61,20 66.8,25 66,40 C66,53 61,62 53.5,67.5 C52,68.5 50,68.8 48.5,68.4 C50.5,66 50.5,64 49.5,62 C51,60.5 50.5,59 49,58 C50,56.5 50,55.5 48.5,54.8 C45.5,54 45,52.5 46,50.5 C48,47 49.5,43 49,39 C48.5,36.5 50,35 53,34 Z", shade)
-            + (hair == 3 ? Shape("M34,41 C33,24 40,17 50,17 C60,17 67,24 66,41 C65,36 64,33 62,30 C54,25 45,25 38,30 C36,33 35,36 34,41 Z", strand.Lerp(skin, .35f)) : "") + Shape(Hair[hair].Front, strand) + "</g></g></g>" + frame;
+        var i = new Image(); i.LoadSvgFromString(svg, Detail); i.Convert(Image.Format.Rgba8);
+        // The crest is pinned to the shoulder that lies in the light of the room, the Sigil to the other one.
+        if (crest is { } h) Pin(i, Ui.Crest(h), mirror ? 20 : 80, 105, 19, null); if (sigil != null) Pin(i, Ui.Icon(sigil), crest == null ? mirror ? 22 : 78 : mirror ? 79 : 21, crest == null ? 106 : 107, crest == null ? 13 : 14, metal.Lightened(.25f));
+        i.GenerateMipmaps(); return ImageTexture.CreateFromImage(i);
     }
-    static string Shape(string d, Color fill) => d == "" ? "" : $"""<path d="{d}" fill="{Hex(fill)}"/>""";
-    static string Hex(Color c) => "#" + c.ToHtml(false);
+    static void Pin(Image on, Texture2D what, float x, float y, float size, Color? tint)
+    {
+        var p = (Image)what.GetImage().Duplicate(); if (p.IsCompressed()) p.Decompress(); p.ClearMipmaps(); p.Convert(Image.Format.Rgba8); int n = (int)(size * Detail); while (p.GetWidth() >= n * 2) p.ShrinkX2(); p.Resize(n, n, Image.Interpolation.Bilinear);
+        void Put(Color? c, float dx, float dy) { var q = p; if (c is { } ink) { var b = p.GetData(); for (int k = 0; k < b.Length; k += 4) { b[k] = (byte)ink.R8; b[k + 1] = (byte)ink.G8; b[k + 2] = (byte)ink.B8; b[k + 3] = (byte)(b[k + 3] * ink.A); } q = Image.CreateFromData(n, n, false, Image.Format.Rgba8, b); } on.BlendRect(q, new Rect2I(0, 0, n, n), new Vector2I((int)(x * Detail - n / 2f + dx), (int)(y * Detail - n / 2f + dy))); }
+        Put(new Color(0, 0, 0, .55f), 2, 3); Put(tint, 0, 0);
+    }
+#if DEBUG
+    /// <summary>One sheet with many portraits, to judge them side by side.</summary>
+    public static Control Sheet4Test(int page)
+    {
+        var grid = new GridContainer { Columns = page == 1 ? 13 : 12 }; grid.AddThemeConstantOverride("h_separation", 8); grid.AddThemeConstantOverride("v_separation", 8);
+        if (page == 1) for (int n = 0; n < 5; n++) foreach (var c in new[] { "gold", "silver", "white", "copper", "blue", "yellow", "green", "violet", "orange", "gray", "brown", "obsidian", "pink" }) grid.Add(Of(c, n, 110, (Temper)(n % 3)));
+        else if (page == 2) { grid.Columns = 5; grid.Add(Steward(280)); grid.Add(Steward(280, true)); foreach (var t in Enum.GetValues<Temper>()) grid.Add(Of(new Person { Id = 3, Name = "Domitia", Office = Office.Imperator, Blade = 7 }, HouseId.Augustus, 280, t)); foreach (var h in new[] { HouseId.Bellona, HouseId.Telemanus, HouseId.Julii, HouseId.Lune, HouseId.Raa }) grid.Add(Of(new Person { Id = (int)h * 3, Name = Lore.Names(h)[0], Office = Office.Heir, Blade = 7 }, h, 280, Temper.Loyal)); }
+        else foreach (var h in Enum.GetValues<HouseId>()) for (int k = 0; k < 12; k++) grid.Add(Of(new Person { Id = (int)h * 3 + k % 3 + k / 3 * 18, Name = Lore.Names(h)[k], Office = (Office)(k % 3), Loyalty = 20 + k * 27 % 80, Blade = 3 + k % 5 }, h, 116));
+        return grid;
+    }
+#endif
 }

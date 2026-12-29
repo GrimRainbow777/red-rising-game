@@ -35,6 +35,8 @@ public static class Tutorial
     public static Engine New()
     {
         var s = Engine.NewMatch(new() { Seed = 7, Turns = 30, Difficulty = Difficulty.Gentle, Map = MapSize.Mars, HomeStarts = true, Seats = [new(HouseId.Augustus, true), new(HouseId.Bellona, false)] }).S; s.Lesson = new();
+        // The guide teaches what informants are for with a province of his own choice. A second secret would only confuse.
+        s.Base = -1;
         // The lessons name their provinces, so the land is dealt here, and stays the same when the starting places of the Houses change.
         foreach (var r in s.Regions.Where(r => r.Owner >= 0)) { r.Owner = Region.Minor; r.Troops = Lore.Regions[r.Id].Guard; }
         foreach (var (seat, land) in new[] { (Me, new[] { Hellas, Argyre }), (Foe, [Olympus, Arcadia, Acidalia]) }) foreach (int r in land) { s.Regions[r].Owner = seat; s.Regions[r].Troops = 5; }
@@ -59,7 +61,7 @@ public static class Tutorial
         var list = plan.Where(o => o.Kind switch
         {
             OrderKind.March => s.Regions[o.Region].Owner is var owner && (owner == foe.Seat || owner == Region.Minor && o.Region == Utopia && held < 4),
-            OrderKind.Favor or OrderKind.SetQuota or OrderKind.Recruit or OrderKind.Build or OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Appoint or OrderKind.Reward or OrderKind.Sell or OrderKind.Reform => true,
+            OrderKind.Favor or OrderKind.SetQuota or OrderKind.Recruit or OrderKind.Build or OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Appoint or OrderKind.Reward or OrderKind.Sell or OrderKind.Buy or OrderKind.Reform => true,
             OrderKind.Answer => foe.Decisions.Find(d => d.Id == o.Decision) is { FromHouse: < 0 }, _ => false,
         }).ToList();
         // Nobody is warned of the Iron Rain that the player learns to call.
@@ -114,9 +116,9 @@ public static class Tutorial
     }
     // News of a turn is read at the start of the next one.
     static void Tell(House h, NewsKind k, string text, int region = -1, int turn = 0) => h.News.Add(new(turn > 0 ? turn : Math.Max(1, h.News.Count > 0 ? h.News.Max(n => n.Turn) : 1), k, text, region));
-    static void Show(GameState s, HappeningKind kind, NewsKind news, string text, int region, int attacker, int defender)
+    static void Show(GameState s, HappeningKind kind, NewsKind news, string text, int region, int attacker, int defender, Uprising mood = default)
     {
-        foreach (var h in s.Houses) Tell(h, news, text, region, s.Turn - 1); s.Happenings.Add(new(s.Turn - 1, kind, region, -1, attacker, defender, true, text));
+        foreach (var h in s.Houses) Tell(h, news, text, region, s.Turn - 1); s.Happenings.Add(new(s.Turn - 1, kind, region, -1, attacker, defender, true, text) { Mood = mood });
     }
 
     /// <summary>The provinces where the player learns what bread and boots are for.</summary>
@@ -133,7 +135,7 @@ public static class Tutorial
     static void Revolt(GameState s)
     {
         var r = s.Regions[Tharsis]; r.Owner = Region.Rebels; r.Troops = 2; r.Rising = 100; Array.Clear(r.Favor);
-        Show(s, HappeningKind.Uprising, NewsKind.Rising, $"The Rising takes {Lore.InText(Tharsis)}. The garrison is overrun, and a rebel flag goes up.", Tharsis, Region.Rebels, Region.Minor);
+        Show(s, HappeningKind.Uprising, NewsKind.Rising, $"The Rising takes {Lore.InText(Tharsis)}. The garrison is overrun, and a rebel flag goes up.", Tharsis, Region.Rebels, Region.Minor, Uprising.Massacre);
         if (!s.RisingPublic) { s.RisingPublic = true; foreach (var h in s.Houses) Tell(h, NewsKind.Rising, "A pirate broadcast fills every screen of the Society. The Rising is no longer hidden.", turn: s.Turn - 1); }
     }
     /// <summary>The Politico of the rival does what neglected Politicos do: takes half of the influence along, and opens every province to the other side.</summary>
@@ -142,7 +144,7 @@ public static class Tutorial
         House me = s.Houses[Me], foe = s.Houses[Foe]; if (!foe.Alive || foe.Holder(Office.Politico) is not { } p) return;
         double lost = Math.Round(foe.Influence * .5); foe.Influence -= lost; me.Influence += lost; foreach (var r in s.Regions.Where(r => r.Owner == Foe)) me.Watched[r.Id] = s.Turn + 8;
         string name = new[] { "Drusus", "Valeria", "Cassian" }.First(f => s.Houses.SelectMany(h => h.Circle).All(x => !x.Name.StartsWith(f))), text = $"{p.Name}, Politico of House {Lore.Of(foe.Id).Name}, sells every secret of the House to House {Lore.Of(me.Id).Name}.";
-        foe.Circle.Remove(p); foe.Circle.Add(new() { Id = s.NextId++, Name = $"{name} au {Lore.Of(foe.Id).Name}", Office = Office.Politico, Wants = Office.Politico, Trait = Trait.Devoted, Command = 3, Cunning = 4, Blade = 3, Loyalty = 55 });
+        foe.Circle.Remove(p); foe.Circle.Add(new() { Id = s.NextId++, Name = $"{name} au {Lore.Families[0]}", Office = Office.Politico, Wants = Office.Politico, Trait = Trait.Devoted, Command = 3, Cunning = 4, Blade = 3, Loyalty = 55 });
         Show(s, HappeningKind.Betrayal, NewsKind.Politics, text, -1, Me, Foe);
         Tell(me, NewsKind.Good, $"That brings you {lost:0} influence, and you will see into every province of theirs for 8 turns.", turn: s.Turn - 1);
     }

@@ -5,6 +5,8 @@ render_mode cull_disabled;
 
 uniform sampler2D emblem : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform vec3 owner : source_color = vec3(0.9, 0.7, 0.2);
+uniform vec3 charge : source_color = vec3(1.0, 0.96, 0.88);   // the emblem and the hem
+uniform vec4 cloth_of : source_color = vec4(0.0);             // the cloth of those who have a color of their own, such as the Society
 varying float v_fold; varying flat vec2 v_shape;
 
 void vertex() {
@@ -18,7 +20,7 @@ void fragment() {
 	float wide = v_shape.x, hangs = step(0.5, v_shape.y); vec2 p = vec2((UV.x - 0.5) * wide, UV.y - mix(0.5, min(0.34, wide * 0.62), hangs)), q = p / mix(0.80, wide * 0.78, hangs) + 0.5;
 	float mark = step(abs(q.x - 0.5), 0.5) * step(abs(q.y - 0.5), 0.5) * texture(emblem, clamp(q, 0.0, 1.0)).a; vec2 e = min(UV, 1.0 - UV) * vec2(wide, 1.0) / min(wide, 1.0); float hem = 1.0 - smoothstep(0.035, 0.05, min(e.x, e.y));
 	if (hangs > 0.5) { float point = 0.90 + 0.10 * (1.0 - abs(UV.x - 0.5) * 2.0); if (UV.y > point) discard; hem = max(hem, smoothstep(point - 0.016, point - 0.01, UV.y)); }
-	vec3 cloth = owner * (0.62 + 0.18 * v_fold), gold = mix(owner, vec3(1.0, 0.96, 0.88), 0.82) * 0.92, c = mix(cloth, gold, max(mark, hem));
+	vec3 cloth = mix(owner, cloth_of.rgb, cloth_of.a) * (0.62 + 0.18 * v_fold), gold = charge * 0.92, c = mix(cloth, gold, max(mark, hem));
 	ALBEDO = c * (1.0 - 0.12 * abs(v_fold)); ROUGHNESS = 0.8; SPECULAR = 0.2; BACKLIGHT = c * 0.4; EMISSION = c * lamp_tint * night * 0.40; RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
 	vec3 n = normalize(cross(dFdy(VERTEX), dFdx(VERTEX))); NORMAL = dot(n, VIEW) < 0.0 ? -n : n; IRRADIANCE = vec4(around((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), 1.0);
 	FOG = haze((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);

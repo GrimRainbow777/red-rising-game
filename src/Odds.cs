@@ -8,6 +8,17 @@ public static class Odds
     /// <summary>Standing lost by refusing a duel.</summary>
     public static double Refusal(HouseId h) => Balance.Shame(h, Balance.RefusalShame(h));
 
+    /// <summary>The duel this House could fight against another one, in the words of the orders: the odds with what is at stake, and the tip. Null when a champion is missing.</summary>
+    public static (string Effect, string Tip)? Duel(PlayerView v, RivalView r, int terms)
+    {
+        Person? mine = v.Me.Holder(Office.Heir), theirs = r.Circle.FirstOrDefault(p => p.Office == Office.Heir); if (mine == null || theirs == null) return null;
+        var s = Balance.Stakes(terms); double shame = Balance.Shame(v.Me.Id, s.Shame);
+        return ($"{WindowParts.Percent(Balance.DuelChance(v.Me.Id, mine, r.Id, theirs))} to win: standing +{s.Fame:0} or −{shame:0}",
+            $"{mine.Name}, Blade {mine.Blade}, against {theirs.Name}, Blade {theirs.Blade}. They answer next turn.\nThe winner gains {s.Fame:0} standing, {s.Influence:0} influence and {s.Gold:0} Gold loyalty. The loser drops {s.Shame:0} standing"
+            + (terms == Balance.ToTheDeath ? ", and the champion who loses dies. That can be yours." : ". Nobody dies.") + $"\nRefusing costs them {Refusal(r.Id):0.#} standing and gives you a just cause for war.");
+    }
+    public static string DuelName(int terms) => terms == Balance.ToTheDeath ? "Duel to the death" : "Duel until one yields";
+
     /// <summary>Loyalty a bribe takes from this person.</summary>
     public static double Bribe(House me, RivalView r, Person p) => -p.Feels(-Balance.BribePower(Balance.Cunning(me.Circle), Balance.Cunning(r.Circle)));
     public static double Caught(House me, RivalView r) => Math.Min(1, Balance.BribeCaught(me.Id, Balance.Cunning(me.Circle), Balance.Cunning(r.Circle), r.Reforms.Contains("quality")));

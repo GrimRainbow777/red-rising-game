@@ -30,8 +30,8 @@ public sealed class RivalsWindow : GameWindow
     {
         var all = V.Rivals.Where(r => r.Alive).Select(r => (r.Id, r.Standing, r.Regions)).ToList(); if (V.Me.Alive) all.Add((V.Me.Id, V.Me.Standing, V.Mine.Count())); if (all.Count == 0) return;
         var row = c.Add(Kit.Row(40)); double most = Math.Max(V.ClaimRegions, all.Max(h => h.Regions));
-        Ranking("Standing", "standing", $"Standing\nHow the Society sees a House. A claim to the Sovereign's seat takes {Balance.ClaimStanding:0}.", all.OrderByDescending(h => h.Standing).Select(h => (h.Id, h.Standing)), 100, Balance.ClaimStanding);
-        Ranking("Provinces", "map", $"Provinces\nA claim to the Sovereign's seat takes {V.ClaimRegions} of the {V.Regions.Count} on this map.", all.OrderByDescending(h => h.Regions).ThenByDescending(h => h.Standing).Select(h => (h.Id, (double)h.Regions)), most, V.ClaimRegions);
+        Ranking("Standing", "standing", $"Standing\nHow the Society sees a House. A claim to {V.Prize} takes {Balance.ClaimStanding:0}.", all.OrderByDescending(h => h.Standing).Select(h => (h.Id, h.Standing)), 100, Balance.ClaimStanding);
+        Ranking("Provinces", "map", $"Provinces\nA claim to {V.Prize} takes {V.ClaimRegions} of the {V.Regions.Count} on this map.", all.OrderByDescending(h => h.Regions).ThenByDescending(h => h.Standing).Select(h => (h.Id, (double)h.Regions)), most, V.ClaimRegions);
 
         void Ranking(string name, string icon, string tip, IEnumerable<(HouseId Id, double Value)> houses, double full, double needed)
         {
@@ -48,10 +48,12 @@ public sealed class RivalsWindow : GameWindow
 
     void Rival(Container parent, RivalView r)
     {
-        var info = Lore.Of(r.Id); var tint = Ui.Of(r.Id); parent.Add(Sheet(out var c, 18, tint, gap: 14));
+        var info = Lore.Of(r.Id); var tint = Ui.Ink(r.Id); parent.Add(Sheet(out var c, 18, tint, gap: 14));
         if (r.Claiming) Claim(c, r);
         var head = c.Add(Kit.Row(14)); head.Add(Kit.Badge(r.Id, 54)); var name = head.Add(Kit.Col(-3)).Mid(); name.Add(Kit.Label("House " + info.Name, 24, tint, Ui.Title)); name.Add(Kit.Label(info.Words + (r.Human ? ", played at this table" : ""), 15, Ui.Dim));
         head.Add(Kit.Spring()); if (r.HasCause && r.Relation != Relation.War) head.Add(Chip("claim", "You have a just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
+        if (V.Scepter == r.Seat) head.Add(Chip("influence", "Dawn Scepter", Ui.Warn, $"The Dawn Scepter\nThe Praetorians opened the Citadel to this House, and the Senate stands behind it. A claim of theirs is won after {r.ClaimHold} turns."));
+        if (V.Worlds.Skip(1).Any()) head.Add(Chip("ship", $"Fleet over {Lore.Of(r.Orbit).Name}", Ui.Dim, $"Its fleet\nAn Iron Rain of this House can only fall on {Lore.Of(r.Orbit).Name}. If you send your own fleet there while you are at war, the two will fight."));
         head.Add(Bond(r)); head.Add(new Control().Quiet().Min(8)); head.Add(Kit.Stat("standing", $"{r.Standing:0}", "standing", "How the Society sees this House")); head.Add(Kit.Stat("map", $"{r.Regions}", r.Regions == 1 ? "province" : "provinces", ""));
 
         var parts = c.Add(Kit.Row(24)); if (Game.Aside == 0) Nature(parts.Add(Kit.Col(8)).Min(250), r);   // the tutorial needs the room
@@ -61,8 +63,8 @@ public sealed class RivalsWindow : GameWindow
     }
     void Claim(Container c, RivalView r)
     {
-        int left = Math.Max(1, V.ClaimHold - Math.Max(0, r.ClaimTurns)); var p = c.Add(new PanelContainer()); var s = Ui.Box(new Color(Ui.Bad, .16f), 10, null, 0, 5); s.ContentMarginLeft = s.ContentMarginRight = 14; p.AddThemeStyleboxOverride("panel", s);
-        var row = p.Add(Kit.Row(12)); row.Add(Kit.Icon("claim", 26, Ui.Bad)); row.Add(Kit.Label($"Claims the Sovereign's seat. It is theirs in {Count(left, "turn", "turns")}.", 18, Ui.Text, Ui.Semi)); row.Add(Kit.Spring());
+        int left = Math.Max(1, r.ClaimHold - Math.Max(0, r.ClaimTurns)); var p = c.Add(new PanelContainer()); var s = Ui.Box(new Color(Ui.Bad, .16f), 10, null, 0, 5); s.ContentMarginLeft = s.ContentMarginRight = 14; p.AddThemeStyleboxOverride("panel", s);
+        var row = p.Add(Kit.Row(12)); row.Add(Kit.Icon("claim", 26, Ui.Bad)); row.Add(Kit.Label($"Claims {V.Prize}. It is theirs in {Count(left, "turn", "turns")}.", 18, Ui.Text, Ui.Semi)); row.Add(Kit.Spring());
         row.Add(Kit.Label($"Take {Lore.InText(V.Throne)}, or leave them fewer than {Count(V.ClaimRegions, "province", "provinces")}.", 15, Ui.Text));
     }
     Control Bond(RivalView r) => r.Relation switch
@@ -90,7 +92,7 @@ public sealed class RivalsWindow : GameWindow
     {
         bool restless = p.Wants != p.Office && r.Id != HouseId.Telemanus;   // in House Telemanus loyalty does not wear away
         var top = c.Add(new RichBox()).Tip($"{p.Name}\n{p.Office}. {Theirs(Lore.OfficeText(p.Office))}\nCommand {p.Command}, Cunning {p.Cunning}, Blade {p.Blade}.\n{p.Trait}. {Lore.TraitText(p.Trait)}" + (p.Wants == p.Office ? "" : $"\nWants to be {p.Wants}." + (restless ? " That wears on their loyalty." : ""))).Add(Kit.Row(10)).Quiet();
-        top.Add(Portrait.Of(p, r.Id, 74)); var t = top.Add(Kit.Col(1)).Quiet().Grow().Mid(); t.Add(Kit.Label(FirstName(p), 18, Ui.Text, Ui.Semi)).Quiet();
+        top.Add(Portrait.Of(p, r.Id, 74, restless ? Temper.Doubtful : V.Me.Relations[r.Seat] == Relation.War ? Temper.Hostile : Temper.Loyal)); var t = top.Add(Kit.Col(1)).Quiet().Grow().Mid(); t.Add(Kit.Label(FirstName(p), 18, Ui.Text, Ui.Semi)).Quiet();
         var office = t.Add(Kit.Row(5)).Quiet(); office.Add(Kit.Icon(IconOf(p.Office), 14)); office.Add(Kit.Label(p.Office.ToString(), 15, Ui.Dim)).Quiet(); t.Add(Kit.Label(p.Trait + (restless ? ", restless" : ""), 14, restless ? Ui.Warn : Ui.Dim)).Quiet();
         var skills = t.Add(Kit.Row(4)).Quiet(); foreach (var (_, icon, needs, of) in Skills) { bool key = needs == p.Office; skills.Add(Kit.Icon(icon, 15, key ? Ui.Text : Ui.Dim)); skills.Add(Kit.Label($"{of(p)}", 16, key ? Ui.Text : Ui.Dim, Ui.CondSemi)).Quiet().Min(16); }
         double hit = Odds.Bribe(V.Me, r, p);
@@ -107,9 +109,7 @@ public sealed class RivalsWindow : GameWindow
     void Duel(Container c, RivalView r)
     {
         var mine = V.Me.Holder(Office.Heir); var theirs = r.Circle.FirstOrDefault(p => p.Office == Office.Heir); if (mine == null || theirs == null) return;
-        double win = Balance.DuelChance(V.Me.Id, mine, r.Id, theirs);
-        c.Add(Game.Order("duel", "Challenge to a duel", $"{Percent(win)} to win: standing +{Balance.DuelFame:0} or −{Balance.Shame(V.Me.Id, Balance.DuelShame):0}", new Order(OrderKind.Duel) { House = r.Seat },
-            $"{mine.Name}, Blade {mine.Blade}, against {theirs.Name}, Blade {theirs.Blade}. They answer next turn.\nThe winner gains {Balance.DuelFame:0} standing, {Balance.DuelInfluence:0} influence and {Balance.DuelGold:0} Gold loyalty.\nThe loser is shamed and less feared, and 1 time in {1 / Balance.DuelDeath:0} the champion dies.\nRefusing costs them {Odds.Refusal(r.Id):0.#} standing and gives you a just cause for war."));
+        foreach (int terms in new[] { Balance.ToAYield, Balance.ToTheDeath }) { var (effect, tip) = Odds.Duel(V, r, terms)!.Value; c.Add(Game.Order("duel", Odds.DuelName(terms), effect, new Order(OrderKind.Duel) { House = r.Seat, Choice = terms }, tip)); }
         c.Add(Line("blade", $"{FirstName(mine)}, Blade {mine.Blade}, against {FirstName(theirs)}, Blade {theirs.Blade}", size: 14));
     }
 }

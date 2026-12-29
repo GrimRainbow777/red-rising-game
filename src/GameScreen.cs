@@ -38,7 +38,7 @@ public partial class GameScreen : Control
 
     public override void _Ready()
     {
-        var humans = Match.HumanSeats; V = Match.View(humans[0]); if (V.Over) V = Match.View(Best(V, humans)); Seat = V.Seat; Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
+        var humans = Match.HumanSeats; V = Match.View(humans[0]); if (V.Over) V = Match.View(Best(V, humans)); Seat = V.Seat; Ui.Accent = Ui.Ink(V.Me.Id); Theme = Kit.MakeTheme();
         Map = this.Add(new MapStage()).Fill(); Map.Picked += r => Select(r); Map.Visit += EnterCity; Map.WorldChanged += Moved; city = this.Add(new CityStage { Visible = false }).Fill(); city.Left += OnLeft;
         layer = this.Add(new Control()).Fill().Quiet();
         int under = Edge * 2 + TopHeight, foot = Edge * 2 + BottomHeight;
@@ -121,7 +121,7 @@ public partial class GameScreen : Control
     {
         // Behind a hand-over the panels still show what only the player before may know. They fade in again with the numbers of this one.
         if (Seat != who) layer.Modulate = new(1, 1, 1, 0);
-        Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); if (inside) { inside = false; outside = null; city.Close(); Map.Visible = true; Panels(); } Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
+        Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); if (inside) { inside = false; outside = null; city.Close(); Map.Visible = true; Panels(); } Ui.Accent = Ui.Ink(V.Me.Id); Theme = Kit.MakeTheme();
         Map.View = V; Map.Watch(Seat, V.Mine.FirstOrDefault() is { } home ? Lore.Regions[home.Id].World : null); ShowMap();
         // The panels leave thousands of small engine objects behind, which .NET takes for a few bytes each. This is the moment when a few milliseconds go unnoticed.
         GC.Collect(2, GCCollectionMode.Forced, false);
@@ -263,20 +263,23 @@ public partial class GameScreen : Control
     public static string Place(int r) => Lore.Regions[r].Name;
     public HouseId HouseOf(int seat) => seat == Seat ? V.Me.Id : V.Rival(seat)!.Id;
     public string HouseName(int seat) => "House " + Lore.Of(HouseOf(seat)).Name;
-    /// <summary>"Yours", "A minor House", "The Rising" or a House name.</summary>
-    public string OwnerName(int owner) => owner == Seat ? "Yours" : owner switch { Region.Minor => "A minor House", Region.Rebels => "The Rising", _ => HouseName(owner) };
+    /// <summary>"Yours", "House Falthe, a minor House", "The Rising" or a House name.</summary>
+    public string OwnerName(int region) => V.Regions[region].Owner is var owner && owner == Seat ? "Yours" : owner switch { Region.Minor => Minor(region), Region.Rebels => "The Rising", _ => HouseName(owner) };
+    /// <summary>Who holds a province that belongs to no great House, at the start of a line.</summary>
+    public static string Minor(int region) => region == Lore.Citadel ? "The Praetorian Guard" : Lore.Holder(region) + ", a minor House";
     public string PersonName(int id) => V.Me.Circle.Concat(V.Rivals.SelectMany(r => r.Circle)).FirstOrDefault(p => p.Id == id)?.Name ?? "someone";
     public string Describe(Order o) => o.Kind switch
     {
         OrderKind.Favor => $"Favor {o.Color}", OrderKind.Intimidate => $"Intimidate {o.Color}", OrderKind.SetQuota => $"{o.Quota} quota",
         OrderKind.Recruit => $"+{o.Amount} {Lore.Where(o.Region)}", OrderKind.March => $"{o.Amount}: {Place(o.From)} to {Lore.InText(o.Region)}",
         OrderKind.IronRain => $"{o.Amount} on {Lore.InText(o.Region)}", OrderKind.Build => $"{char.ToUpper(One(o.Works)[0])}{One(o.Works)[1..]} {Lore.Where(o.Region)}",
-        OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Parley => $"{NameOf(o)} {Lore.Where(o.Region)}", OrderKind.Court => $"Court {Lore.InText(o.Region)}",
+        OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Parley => $"{NameOf(o)} {Lore.Where(o.Region)}", OrderKind.Court => $"Court {Lore.Holder(o.Region)}",
         OrderKind.Appoint => $"{PersonName(o.Person)} as {o.Office}", OrderKind.Reward or OrderKind.Suborn => $"{NameOf(o)} {PersonName(o.Person)}",
-        OrderKind.Duel => $"Challenge {HouseName(o.House)}", OrderKind.DeclareWar => $"War on {HouseName(o.House)}", OrderKind.OfferTruce => $"Truce with {HouseName(o.House)}", OrderKind.Sell => $"Sell {o.Amount} helium-3",
-        OrderKind.Reform => Lore.Reform(o.Key).Name, OrderKind.PressClaim => "Claim the Sovereign's seat",
+        OrderKind.Duel => $"Challenge {HouseName(o.House)}{(o.Choice == Balance.ToAYield ? "" : " to the death")}", OrderKind.DeclareWar => $"War on {HouseName(o.House)}", OrderKind.OfferTruce => $"Truce with {HouseName(o.House)}", OrderKind.Sell => $"Sell {o.Amount} helium-3", OrderKind.Buy => $"Buy {o.Amount} helium-3", OrderKind.Fleet => $"Fleet to {Lore.Of(o.World).Name}",
+        OrderKind.Reform => Lore.Reform(o.Key).Name, OrderKind.PressClaim => $"Claim {V.Prize}",
         OrderKind.Answer => V.Me.Decisions.Find(d => d.Id == o.Decision) is { } d ? Events.Of(d.Key).Options[o.Choice].Label : "Answer", _ => o.Kind.ToString(),
     };
+    public static string Upper(string text) => char.ToUpperInvariant(text[0]) + text[1..];
     public static string One(Works w) => w switch { Works.Forts => "fort", Works.Mines => "mine", _ => "market" };
     /// <summary>The first lines of a tooltip about an order. The kind of order gets its own line unless the description already names it.</summary>
     public string About(Order o) => Describe(o) is var d && d.StartsWith(NameOf(o)) ? d : $"{NameOf(o)}\n{d}";
@@ -290,7 +293,7 @@ public partial class GameScreen : Control
     {
         OrderKind.Favor => "loyalty", OrderKind.Intimidate => "fear", OrderKind.SetQuota => "mine", OrderKind.Recruit => "recruit", OrderKind.March => V.IsMine(o.Region) ? "march" : "attack", OrderKind.IronRain => "rain",
         OrderKind.Build => o.Works switch { Works.Forts => "fort", Works.Mines => "mine", _ => "market" }, OrderKind.Informants => "informants", OrderKind.Crackdown => "crackdown", OrderKind.Relief => "relief", OrderKind.Court => "court", OrderKind.Parley => "parley",
-        OrderKind.Appoint => "appoint", OrderKind.Reward => "reward", OrderKind.Suborn => "bribe", OrderKind.Duel => "duel", OrderKind.DeclareWar => "war", OrderKind.OfferTruce => "parley", OrderKind.Sell => "sell", OrderKind.Reform => "reform", OrderKind.PressClaim => "claim", _ => "check",
+        OrderKind.Appoint => "appoint", OrderKind.Reward => "reward", OrderKind.Suborn => "bribe", OrderKind.Duel => "duel", OrderKind.DeclareWar => "war", OrderKind.OfferTruce => "parley", OrderKind.Sell => "sell", OrderKind.Buy => "helium", OrderKind.Fleet => "ship", OrderKind.Reform => "reform", OrderKind.PressClaim => "claim", _ => "check",
     };
     public static (string Icon, Color Tone) Tone(NewsKind k) => k switch
     {

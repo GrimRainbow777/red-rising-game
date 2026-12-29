@@ -36,7 +36,7 @@ public partial class TitlePage : MenuPage
         lines.Add(new MenuLine("Full screen", Main.ToggleFullScreen, "F11"));
         MenuLine graphics = null!; graphics = lines.Add(new MenuLine("Graphics", () => { Settings.Level = Settings.Level == Quality.Low ? Quality.High : Settings.Level - 1; Say(); })); Say();
         void Say() { var now = Settings.Graphics.First(x => x.Level == Settings.Level); graphics.Note = now.Name; graphics.TooltipText = now.Tip; }
-        lines.Add(new MenuLine("Quit", () => GetTree().Quit()));
+        lines.Add(new MenuLine("Quit", Main.Quit));
 
         var foot = this.Add(Kit.Label($"Version {ProjectSettings.GetSetting("application/config/version")}  ·  A private fan project", 14, Ui.Dim)); foot.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight, LayoutPresetMode.Minsize, 24);
     }
@@ -47,14 +47,14 @@ public partial class TitlePage : MenuPage
     /// <summary>For somebody who has never played, the tutorial stands above everything else.</summary>
     MenuCard First()
     {
-        var tile = new MenuCard(Learn, on: true).Min(452); var row = tile.Body.Add(Kit.Row(16)); row.Add(Oswin.Portrait(60)); var col = row.Add(Kit.Col(0)).Grow().Mid();
-        var top = col.Add(Kit.Row(8)); top.Add(Kit.Label("Tutorial", 22, Ui.Text, Ui.Semi)).Grow(); top.Add(Kit.Label("Start here", 15, Ui.Accent, Ui.Semi)).Mid(); col.Add(Kit.Label("A small match with a patient old steward beside you.", 15, Ui.Dim)); return tile;
+        var tile = new MenuCard(Learn, on: true).Min(452); var row = tile.Body.Add(Kit.Row(16)); row.Add(Steward.Portrait(60)); var col = row.Add(Kit.Col(0)).Grow().Mid();
+        var top = col.Add(Kit.Row(8)); top.Add(Kit.Label("Tutorial", 22, Ui.Text, Ui.Semi)).Grow(); top.Add(Kit.Label("Start here", 15, Ui.Accent, Ui.Semi)).Mid(); col.Add(Kit.Label("A small match with a patient old Copper beside you.", 15, Ui.Dim)); return tile;
     }
 
     /// <summary>The card that leads back into the last match.</summary>
     MenuCard Resume(SaveInfo s)
     {
-        var h = Player(s.Config!); var tile = new MenuCard(Continue, on: true, tint: Ui.Of(h)).Min(452); var row = tile.Body.Add(Kit.Row(16)); row.Add(Kit.Badge(h, 54)); var col = row.Add(Kit.Col(0)).Grow().Mid();
+        var h = Player(s.Config!); var tile = new MenuCard(Continue, on: true, tint: Ui.Ink(h)).Min(452); var row = tile.Body.Add(Kit.Row(16)); row.Add(Kit.Badge(h, 54)); var col = row.Add(Kit.Col(0)).Grow().Mid();
         var top = col.Add(Kit.Row(8)); top.Add(Kit.Label("Continue", 22, Ui.Text, Ui.Semi)).Grow(); top.Add(Kit.Label(When(s.When), 14, Ui.Dim)).Mid();
         col.Add(Kit.Label($"House {Lore.Of(h).Name}, {(s.Lesson != null ? "tutorial, " : "")}{TurnOf(s)}, {Lore.NameOf(s.Config!.Map)}", 15, Ui.Dim)); return tile;
     }

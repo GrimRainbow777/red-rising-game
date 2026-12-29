@@ -4,7 +4,7 @@ using RedRising.Rules;
 /// <summary>Lets the computer play itself many times and reports how balanced the game is.</summary>
 static class Sim
 {
-    public static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 3 };
+    public static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 2 };
 
     public static MatchConfig Config(ulong seed, int turns = 40, int houses = 2, Difficulty d = Difficulty.Fair, MapSize map = MapSize.Mars, bool home = false)
     {
@@ -24,7 +24,7 @@ static class Sim
     public sealed class Match
     {
         public required GameState S; public int[] Start = []; public int HalfLeader = -1; public bool WorldHeld, RebelsHeld; public int Changes, Wars, Crossings, Rains, Throne, Uprisings, Claims, Collapsed, NeutralHalf, Fallen;
-        public double CommandsUsed, CommandsHad; public Dictionary<OrderKind, int> Kinds = []; public int[] LandHalf = []; public int ThroneTurns; public Dictionary<string, int> Blocks = [];
+        public double CommandsUsed, CommandsHad; public Dictionary<OrderKind, int> Kinds = []; public int[] LandHalf = []; public int ThroneTurns; public Dictionary<string, int> Blocks = [], Seen = [];
     }
     public static Match Run(MatchConfig c)
     {
@@ -53,6 +53,9 @@ static class Sim
             e.Resolve(all);
             foreach (var r in s.Regions) if (r.Owner != owners[r.Id]) { if (owners[r.Id] != Region.Minor) m.Changes++; if (r.Id == throne) m.Throne++; owners[r.Id] = r.Owner; }
             m.RebelsHeld |= owners.Contains(Region.Rebels); m.WorldHeld |= s.Houses.Any(h => h.Worlds.Count > 0);
+            void Note(string what) => m.Seen[what] = m.Seen.GetValueOrDefault(what) + 1;
+            foreach (var x in s.Happenings) if (x.Kind is HappeningKind.Uprising) Note($"{x.Mood.ToString().ToLowerInvariant()}{(x.Success ? "" : " beaten")}"); else if (x.Kind == HappeningKind.Fleet) Note(!x.Success ? "fleet beaten back" : x.Defender >= 0 ? "fleet driven off" : "fleet moved"); else if (x.Kind is HappeningKind.Duel) Note(x.Text.Contains("kills") ? "duel to the death" : x.Text.Contains("refuses") ? "duel refused" : "duel to a yield"); else if (x.Kind is HappeningKind.Base) Note("base stormed"); else if (x.Kind is HappeningKind.Docks && !x.Success) Note("docks closed"); else if (x.Kind is HappeningKind.Joined && x.Region == Lore.Citadel) Note("Scepter given");
+            foreach (var h in s.Houses) if (h.News.Any(n => n.Turn == s.Turn - 1 && n.Text.StartsWith("Terms were agreed"))) Note("base bargained"); if (s.Outcome == Outcome.Claim && s.Scepter == s.Winner) Note("won with the Scepter");
             foreach (var x in s.Happenings)
                 if (x.Kind == HappeningKind.WarDeclared) m.Wars++; else if (x.Kind == HappeningKind.IronRain) m.Rains++; else if (x.Kind == HappeningKind.Uprising && x.Success) m.Uprisings++;
                 else if (x.Kind == HappeningKind.Claimed) { if (x.Success) m.Claims++; else m.Collapsed++; } else if (x.Kind == HappeningKind.Fallen) m.Fallen++;
@@ -139,6 +142,7 @@ static class Sim
             Console.WriteLine("  mean loyalty at the end: " + string.Join(", ", Enum.GetValues<Color>().Select(c => $"{c} {Avg(m => m.S.Houses.Where(h => h.Alive).Select(h => h.Mood(c).Loyalty).DefaultIfEmpty(0).Average()):0}")) + $"; the Rising in their provinces {Avg(m => m.S.Regions.Where(r => r.Owner >= 0).Select(r => r.Rising).DefaultIfEmpty(0).Average()):0}");
             Console.WriteLine("  land at half time by start: " + string.Join("  ", all.SelectMany(m => m.Start.Select((p, seat) => (p, Land: m.LandHalf[seat]))).GroupBy(x => x.p).OrderBy(g => g.Key).Select(g => $"{Lore.Regions[g.Key].Name} {g.Average(x => x.Land):0.0}")));
             Console.WriteLine($"  the throne is held without a claim for {Avg(m => m.ThroneTurns):0.0} turns, because of: " + string.Join(", ", all.SelectMany(m => m.Blocks).GroupBy(b => b.Key).OrderByDescending(g => g.Sum(x => x.Value)).Select(g => $"{g.Key} {g.Sum(x => x.Value) / (double)n:0.0}")));
+            Console.WriteLine("  seen per match: " + string.Join(", ", all.SelectMany(m => m.Seen).GroupBy(b => b.Key).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Sum(x => x.Value) / (double)n:0.0}")));
             Console.WriteLine("  mean hold at the end: " + string.Join(", ", Enum.GetValues<Color>().Select(c => $"{c} {Avg(m => m.S.Houses.Where(h => h.Alive).Select(h => h.Mood(c).Hold).DefaultIfEmpty(0).Average()):0}")));
         }
     }

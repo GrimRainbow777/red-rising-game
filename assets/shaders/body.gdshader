@@ -10,6 +10,7 @@ uniform sampler2D normals : hint_normal, repeat_enable, filter_linear_mipmap_ani
 uniform sampler2D ring_tex : source_color, repeat_disable, filter_linear_mipmap;
 uniform sampler2D fields : repeat_enable, filter_linear;   // city lights in alpha, the sea in green
 uniform float lived = 0.0;       // 1 for a world with seas and cities, once their picture is loaded
+uniform float lamp_day = 0.0;    // how much of the city lights is left at noon
 uniform float relief = 0.0;
 uniform float gas = 0.0;         // bands of a gas giant slowly slide past each other
 uniform vec4 storm = vec4(0.0);  // the great storm that turns on itself: longitude in turns and latitude in uv, and its two half widths
@@ -81,7 +82,7 @@ void fragment() {
 	if (lived > 0.0) {
 		vec4 f = texture(fields, uv); float water = (1.0 - smoothstep(0.49, 0.515, f.g)) * lived;
 		lit += white * water * (pow(max(dot(up, h), 0.0), 90.0) * 0.55 + pow(max(dot(up, h), 0.0), 14.0) * 0.05) * SUNLIGHT;
-		lit += vec3(1.0, 0.62, 0.28) * f.a * f.a * lived * (1.0 - smoothstep(-0.10, 0.16, facing)) * 5.0;
+		lit += vec3(1.0, 0.62, 0.28) * f.a * f.a * lived * ((1.0 - smoothstep(-0.10, 0.16, facing)) * 5.0 + lamp_day);
 	}
 	if (ice > 0.0) lit += white * ice * pow(max(dot(n, h), 0.0), 26.0) * direct * smoothstep(0.35, 0.7, luma(ground)) * 1.4;
 	float level = max(dot(up, look), 0.0);

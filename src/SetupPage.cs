@@ -11,7 +11,7 @@ public partial class SetupPage : MenuPage
     Label length = null!, summary = null!; Container presets = null!; MarginContainer beside = null!; LineEdit? seed;
     const int Choices = 1088, Beside = Edge + Choices + 28;
 
-    public override Color Tint => Ui.Of(m.House);
+    public override Color Tint => Ui.Ink(m.House);
     public override World World => m.HomeOf(m.House);
     /// <summary>Right of the choices and above the panel with the button.</summary>
     public override Rect2 Sky(Vector2 size) { float d = Math.Min(size.Y * .60f, (size.X - Beside) * 1.22f); return new((Beside + size.X - Edge - d) / 2 + 24, -d * .04f, d, d); }
@@ -44,9 +44,9 @@ public partial class SetupPage : MenuPage
         foreach (var h in Lore.Houses)
         {
             var home = m.HomeOf(h.Id); string start = Lore.HomeOf(h.Id, m.Map) == null ? $"{Lore.Of(home).Name} is not on this map." : $"Comes from {Lore.Of(home).Name}.";
-            var tile = grid.Add(new MenuCard(() => Set(() => m.Play(h.Id)), $"House {h.Name}\n{h.Strength}\n{h.Problem}\n{start}", m.House == h.Id, Ui.Of(h.Id))).Grow(true, true);
+            var tile = grid.Add(new MenuCard(() => Set(() => m.Play(h.Id)), $"House {h.Name}\n{h.Strength}\n{h.Problem}\n{start}", m.House == h.Id, Ui.Ink(h.Id))).Grow(true, true);
             var row = tile.Body.Add(Kit.Row(14)); row.Add(Kit.Badge(h.Id, 60)); var col = row.Add(Kit.Col(0)).Grow().Mid().Min(0, 112);   // as high as the longest text, so that the names line up
-            var top = col.Add(Kit.Row(6)); top.Add(Kit.Label(h.Name, 22, Ui.Of(h.Id), Ui.Title)).Grow(); top.Add(new WorldIcon(home, 16)); top.Add(Kit.Label(Lore.Of(home).Name, 14, Ui.Dim)).Mid();
+            var top = col.Add(Kit.Row(6)); top.Add(Kit.Label(h.Name, 22, Ui.Ink(h.Id), Ui.Title)).Grow(); top.Add(new WorldIcon(home, 16)); top.Add(Kit.Label(Lore.Of(home).Name, 14, Ui.Dim)).Mid();
             col.Add(Kit.Label(h.Words, 14, Ui.Dim)); col.Add(Kit.Gap(4)); col.Add(Kit.Label(h.Strength, 15, Ui.Text, wrap: true));
         }
     }
@@ -57,7 +57,7 @@ public partial class SetupPage : MenuPage
         foreach (var map in Enum.GetValues<MapSize>())
         {
             int count = Lore.Count(map); var worlds = Lore.WorldsIn(count).ToList();
-            var tile = row.Add(new MenuCard(() => Set(() => m.PlayOn(map)), $"{Lore.NameOf(map)}\n{string.Join(", ", worlds.Select(w => Lore.Of(w).Name))}.\nThe Sovereign's seat is claimed from {Lore.InText(Lore.Throne(count))}.", m.Map == map)).Grow(true, true); tile.SizeFlagsStretchRatio = map == MapSize.System ? 1.16f : 1;
+            var tile = row.Add(new MenuCard(() => Set(() => m.PlayOn(map)), $"{Lore.NameOf(map)}\n{string.Join(", ", worlds.Select(w => Lore.Of(w).Name))}.\n{GameScreen.Upper(Lore.Prize(count))} is claimed from {Lore.InText(Lore.Throne(count))}.", m.Map == map)).Grow(true, true); tile.SizeFlagsStretchRatio = map == MapSize.System ? 1.16f : 1;
             var col = tile.Body.Add(Kit.Col(2)); var sky = col.Add(Kit.Row(map == MapSize.System ? 5 : 9)).Grow(true, true); sky.Alignment = BoxContainer.AlignmentMode.Center; float unit = map == MapSize.System ? .78f : map == MapSize.Core ? .92f : 1.1f;
             foreach (var w in worlds) sky.Add(new WorldIcon(w, unit * w switch { World.Mars => 38, World.Luna => 25, World.Earth => 44, World.Venus => 42, World.Mercury => 28, World.Jupiter => 60, _ => 34 }));
             var name = col.Add(Kit.Label(Lore.NameOf(map), 18, Ui.Text, Ui.Title)); name.HorizontalAlignment = HorizontalAlignment.Center; var info = col.Add(Kit.Label($"{count} provinces, up to {Lore.MaxHouses(map)} Houses", 15, Ui.Dim)); info.HorizontalAlignment = HorizontalAlignment.Center;
@@ -84,7 +84,7 @@ public partial class SetupPage : MenuPage
         var a = pair.Add(Kit.Col(8)).Grow(); Head(a, "Computer Houses", "cunning"); a.Add(Kit.Choice([(Difficulty.Gentle, "Gentle", ""), (Difficulty.Fair, "Fair", ""), (Difficulty.Harsh, "Harsh", "")], m.Difficulty, d => Set(() => m.Difficulty = d)));
         // Both notes keep room for two lines, so that nothing moves when a choice changes.
         void Note(Container into, string text) { var l = into.Add(Kit.Label(text, 14, Ui.Dim, wrap: true)).Min(60, 40); l.VerticalAlignment = VerticalAlignment.Top; }
-        Note(a, m.Difficulty switch { Difficulty.Gentle => $"For a first match. They earn {(1 - Balance.Edge(m.Difficulty)) * 100:0}% less and leave you alone for {Math.Floor(m.Turns * Balance.GentlePeace):0} turns.", Difficulty.Harsh => $"They earn {(Balance.Edge(m.Difficulty) - 1) * 100:0}% more and miss few chances.", _ => $"They earn {(1 - Balance.Edge(m.Difficulty)) * 100:0}% less than you and play to win." });
+        Note(a, m.Difficulty switch { Difficulty.Gentle => $"For a first match. They earn {(1 - Balance.Edge(m.Difficulty, m.Map)) * 100:0}% less and leave you alone for {Math.Floor(m.Turns * Balance.Welcome(m.Difficulty, m.Map)):0} turns.", Difficulty.Harsh => $"They earn {(Balance.Edge(m.Difficulty, m.Map) - 1) * 100:0}% more and miss few chances.", _ => $"They earn {(1 - Balance.Edge(m.Difficulty, m.Map)) * 100:0}% less than you" + (Balance.Welcome(m.Difficulty, m.Map) is > 0 and var calm ? $", start no war with you for {Math.Floor(m.Turns * calm):0} turns, and then play to win." : " and play to win.") });
         var b = pair.Add(Kit.Col(8)).Grow(); Head(b, "Starting places", "map"); b.Add(Kit.Choice([(true, "Home worlds", "Home worlds\nHouses that share a world begin with more buildings in their provinces."), (false, "Random", "")], m.HomeStarts, x => Set(() => m.HomeStarts = x)));
         Note(b, m.HomeStarts ? "Houses start where they come from, if the map has it." : "Every House is dealt a place by chance.");
         a.Min(258); b.Min(258);
@@ -118,7 +118,7 @@ public partial class SetupPage : MenuPage
     /// <summary>Shows a new length without making the page again, because the player may still be holding the slider.</summary>
     void Length()
     {
-        length.Text = $"{m.Turns} turns, {m.Time}"; length.TooltipText = $"Match length\nCounted at {m.Minutes.ToString(System.Globalization.CultureInfo.InvariantCulture)} minutes for a turn on this map{(m.People > 1 ? $", for each of the {m.People} players" : "")}.\nA House that takes the Sovereign's seat ends the match sooner.";
+        length.Text = $"{m.Turns} turns, {m.Time}"; length.TooltipText = $"Match length\nCounted at {m.Minutes.ToString(System.Globalization.CultureInfo.InvariantCulture)} minutes for a turn on this map{(m.People > 1 ? $", for each of the {m.People} players" : "")}.\nA House that wins its claim ends the match sooner.";
         presets.Clear(); presets.Add(Kit.Choice(m.Lengths.Select(l => (l.Turns, l.Name, $"{l.Name}\n{l.Turns} turns.")), m.Turns, t => Set(() => m.Turns = t)));
         int friends = m.People - 1, computers = m.Rivals.Count - friends; string C(int n, string one, string many) => n == 0 ? "" : n == 1 ? "1 " + one : $"{n} {many}";
         summary.Text = m.Problem ?? $"{Lore.NameOf(m.Map)}, against {string.Join(" and ", new[] { C(friends, "friend", "friends"), C(computers, "computer House", "computer Houses") }.Where(s => s != ""))}, for {m.Turns} turns.";
