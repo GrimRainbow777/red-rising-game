@@ -86,7 +86,7 @@ public sealed class ReformsWindow : GameWindow
             "merit" => ("attack", $"Troop strength goes from {Percent(Balance.TroopQuality(me))} to {Percent(Balance.TroopQuality(then))}"),
             "quality" => ("crackdown", $"A crackdown weakens the Rising by {Balance.CrackdownPower(then):0}, not {Balance.CrackdownPower(me):0}"),
             "lungs" => ("rising", $"The Rising drops by {Balance.LungsRelief:0}, and then grows slower"),
-            "sky" => ("rising", $"The Rising drops by {Percent(1 - Balance.SkyShare)}, and then grows far slower"),
+            "sky" => ("rising", $"The Rising loses {Percent(1 - Balance.SkyShare)} of its strength, and then grows far slower"),
             _ => null,
         };
         if (change is { } x) c.Add(Line(x.Icon, x.Text, Ui.Accent, Ui.Text));

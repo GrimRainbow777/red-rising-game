@@ -123,9 +123,9 @@ public partial class SidePanel : GamePanel
         { var x = income.Add(Kit.Row(5)); x.Add(Kit.Icon(icon, 16)); x.Add(Kit.Label($"{n:+0.#;−0.#;0}", 17, n > .04 ? Ui.Text : Ui.Dim, Ui.CondSemi)); }
         top.Add(Rich(income, (mine ? "Income\nWhat this province adds each turn" : "Income\nWhat this province would add each turn") + ", with your bonuses and the mood of your Colors."));
 
-        if (kind == Kind.Minor) Bar("court", "Trust", r.Favor, Ui.Accent, $"{r.Favor:0}", Ui.Text, $"Trust\nHow far you have won {Lore.Holder(region)} over. At {Balance.CourtGoal:0} it joins you and brings its garrison. Each time a rival courts it, you lose {Balance.CourtRivalry:0}.");
+        if (kind == Kind.Minor) Bar("court", "Trust", r.Favor, Ui.Accent, $"{Math.Floor(r.Favor):0}", Ui.Text, $"Trust\nHow far you have won {Lore.Holder(region)} over. At {Balance.CourtGoal:0} it joins you and brings its garrison. Each time a rival courts it, you lose {Balance.CourtRivalry:0}.");
         var (word, tone, tip) = kind == Kind.Rebels ? ("In control", Ui.RebelRed.Lightened(.2f), "The rebels rule here. They gather legions slowly, and spread to the provinces next to them.")
-            : r.Rising is double x1 ? ($"{x1:0}%", Heat(x1), x1 >= Balance.UprisingFrom ? "It can rise up on any turn now." : x1 >= Balance.CrackdownFrom ? "Relief calms it. A crackdown breaks it." : "All is quiet.")
+            : r.Rising is double x1 ? ($"{Math.Floor(x1):0}%", Heat(x1), x1 >= Balance.UprisingFrom ? "It can rise up on any turn now." : x1 >= Balance.CrackdownFrom ? "Relief calms it. A crackdown breaks it." : "All is quiet.")
             : mine && V.RisingPublic ? ($"Below {Balance.NoticedFrom:0}%", Ui.Dim, "Nobody knows exactly. Informants would.") : ("Unknown", Ui.Dim, "Rebels gather in secret. Informants can find out.");
         if (mine)
         {
@@ -133,7 +133,7 @@ public partial class SidePanel : GamePanel
             var why = Balance.RisingGrowth(Hud.Ahead(V, planned).Me, region, count, Balance.EasyRule(V.Regions.Count, V.Rivals.Count + 1), (double)V.Turn / V.Turns, V.RisingPublic, me.Claiming || V.Rivals.Any(x => x.Claiming), V.Links(region).Count(x => V.Regions[x].Owner == Region.Rebels), V.BaseStands);
             tip += $"\nEach turn {Hud.Signed(why.Sum(x => x.By) * V.Pace)}%: {string.Join(", ", why.Where(x => Math.Abs(x.By * V.Pace) >= .05).OrderByDescending(x => Math.Abs(x.By)).Select(x => $"{x.Why} {Hud.Signed(x.By * V.Pace)}"))}.";
         }
-        var bar = Bar("rising", "Rising", r.Rising ?? 0, tone, word, tone, $"The Rising\n{tip}\nFrom {Balance.CrackdownFrom:0}% a crackdown works. Below that it makes rebels of the innocent.\nFrom {Balance.UprisingFrom:0}% the province can rise up.", Balance.CrackdownFrom, Balance.UprisingFrom);
+        var bar = Bar("rising", "Rising", r.Rising ?? 0, tone, word, tone, $"The Rising\n{tip}{(kind == Kind.Rebels ? "" : $"\nFrom {Balance.CrackdownFrom:0}% a crackdown works. Below that it makes rebels of the innocent.\nFrom {Balance.UprisingFrom:0}% the province can rise up.")}", Balance.CrackdownFrom, Balance.UprisingFrom);
         var spy = new Order(OrderKind.Informants) { Region = region }; string? no = Game.Why(spy);
         if (me.Watched[region] >= V.Turn) bar.Add(Rich(Kit.Icon("informants", 18, Ui.Accent), $"Informants\nThey report from here until turn {me.Watched[region]}."));
         else if (kind != Kind.Rebels || r.Troops == null) bar.Add(Kit.IconButton("informants", () => Game.Give(spy), $"Send informants\nThey show the Rising and the garrison, here and next door.\nCost: {Kit.CostText(Balance.PriceOf(me, spy))}", 26, no, no == null));
@@ -205,8 +205,9 @@ public partial class SidePanel : GamePanel
         var foe = V.Links(r.Id).Select(l => V.Regions[l]).Where(x => V.Rival(x.Owner)?.Relation == Relation.War).GroupBy(x => x.Owner).Select(g => (g.Key, Troops: g.Sum(x => x.Troops ?? 0), Odds: Balance.WinChance(g.Sum(x => x.Troops ?? 0) * Balance.KnownQuality(V.Rival(g.Key)!), guard))).OrderByDescending(x => x.Odds).FirstOrDefault();
         if (r.Rising >= Balance.UprisingFrom) return (0, "May rise up any turn", Ui.Bad, V.Seat);
         if (foe.Odds >= .5) return (1 - foe.Odds, $"{troops} against {foe.Troops}", Ui.Bad, foe.Key);
+        if (V.Me.Strikes(r.Id)) return (1.5, "On strike", Ui.Bad, V.Seat);
         if (troops < 1) return (2, "No legions", Ui.Warn, V.Seat);
-        return r.Rising >= 40 ? (3, $"Rising at {r.Rising:0}%", Ui.Warn, V.Seat) : null;
+        return r.Rising >= 40 ? (3, $"Rising at {Math.Floor(r.Rising ?? 0):0}%", Ui.Warn, V.Seat) : null;
     }
 }
 

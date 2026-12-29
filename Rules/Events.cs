@@ -14,7 +14,7 @@ public static class Events
         new(label, hint, (e, h, _) => f(e, h)) { Price = new(0, credits, helium, influence) };
     static void Rising(Engine e, House h, double d) { foreach (var r in e.S.Regions.Where(r => r.Owner == h.Seat)) r.Rising = Math.Clamp(r.Rising + d, 0, 100); }
 
-    static string Stakes(int terms) { var s = Balance.Stakes(terms); return $"The winner gains {s.Fame:0} standing and {s.Influence:0} influence. The loser drops {s.Shame:0} standing."; }
+    static string Stakes(int terms) { var s = Balance.Stakes(terms); return $"The winner gains {s.Fame:0} standing, {s.Influence:0} influence and {s.Gold:0} Gold loyalty. The loser drops {s.Shame:0} standing."; }
     /// <summary>True for a challenge to a duel, on either terms.</summary>
     public static bool IsDuel(string key) => key is "duel" or "yield";
     /// <summary>True for what another House or a discovery brings to the table. Such a moment never comes up by chance.</summary>

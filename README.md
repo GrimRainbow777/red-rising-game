@@ -1,6 +1,6 @@
 # Red Rising: Sovereign
 
-A turn-based game of politics and war for the Sovereign's seat. Version 0.3: seven worlds, up to 39 provinces with a living city in each, six Houses, and a tutorial match.
+A turn-based game of politics and war for the Sovereign's seat. Version 0.4: seven worlds, up to 39 provinces with a living city in each, six Houses, and a tutorial match.
 A private fan project set in the world of Red Rising, books 1 to 3 only. No characters from the books appear.
 
 ## Play it
@@ -13,7 +13,7 @@ A private fan project set in the world of Red Rising, books 1 to 3 only. No char
 2. Open Godot, choose **Import**, and pick `project.godot` in this folder. The first time, Godot needs a few minutes to prepare the pictures.
 3. Press **F5**.
 
-**New to the game?** Choose **Tutorial** on the title page. It is a short match in which an old steward explains one thing at a time.
+**New to the game?** Choose **Tutorial** on the title page. It is a short match in which an old Copper named Festus explains one thing at a time.
 
 | Key | What it does |
 | --- | --- |
@@ -31,7 +31,17 @@ A private fan project set in the world of Red Rising, books 1 to 3 only. No char
 
 The mouse wheel leads all the way from the Solar System to a world and down to a city, always towards the pointer.
 Drag to turn a globe. The right button moves the picture. A click flies to a planet or along a lane, and a double click moves closer to a province. If the game runs slowly, set Graphics to Medium or Low on the title page.
-The match saves itself after every turn. Saves from versions 0.1 and 0.2 cannot be continued.
+The match saves itself after every turn. Saves from earlier versions cannot be continued.
+
+## New in 0.4
+
+The world of the three books, much closer to the books:
+
+- **War:** a fleet for every House, and an Iron Rain that falls only on the world where that fleet lies. In long matches it also needs 8 legions and the blessing of the Whites. The docks of Phobos can be closed to an enemy.
+- **Luna:** the Sovereign's home fleet guards it while the Praetorians hold the Citadel. A House of good standing can court them, and the Senate then hands over the Dawn Scepter.
+- **The Rising:** an uprising is a strike, a raid or a massacre, and a hidden base on Mars waits to be found.
+- **People:** duels to a yield or to the death, lancers with family names of their own, and minor Houses with names from the books. The offices are now Imperator, Politico and Heir.
+- **Pictures:** new crests, Sigils, portraits, ships and figures, and famous places such as Agea, Lykos, the Citadel, the High City and Phobos.
 
 ## What is where
 
@@ -40,9 +50,9 @@ The match saves itself after every turn. Saves from versions 0.1 and 0.2 cannot 
 | `Rules/` | The whole game without any graphics: provinces, Colors, war, the Rising, computer Houses, saves |
 | `src/` | The screens and the 3D map, in Godot |
 | `Tests/` | Checks for the rules, and a mode where the computer plays itself |
-| `assets/` | Planet pictures, ships, stations, city buildings, shaders, icons and fonts |
+| `assets/` | Planet pictures, ships, stations, city buildings, crests, Sigils, shaders, icons and fonts |
 | `docs/` | What the game says about its world, checked against the books |
-| `tools/` | Python programs that painted the planets, built the ships and stations with Blender, and prepared the icons |
+| `tools/` | Python programs that painted the planets, built the ships, stations and cities with Blender, drew the crests and Sigils, and prepared the icons |
 
 Good places to change things:
 
