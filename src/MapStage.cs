@@ -97,7 +97,8 @@ public partial class MapStage : Control
     public void Climb(int region)
     {
         var w = Lore.Regions[region].World; if (Current != w) Go(w, true); diving = -1; shroud = region; solar.Fit(solar.View(GetViewportRect().Size, room, 0, 0)); FaceTown(region); lon.Set(lon.To); lat.Set(lat.To); now = before = Below(region); Launch(Flight.Pace.Climb, 1.1f, 1.1f);
-        kept[w] = (Projection.Wrap(lon.X), lat.X); hover = Hot.None; dirty = true; AimAt(lon.X, Math.Clamp(lat.X, -1, 1));
+        kept[w] = (Projection.Wrap(lon.X), lat.X); hover = Hot.None; dirty = true; (over, spent, wheelAt) = (-1, true, clock);   // the turn of the wheel that left the city ends here
+        AimAt(lon.X, Math.Clamp(lat.X, -1, 1));
     }
     /// <summary>Breaks off a dive, or goes one level up: from a world to the Solar System. Returns false when there is nothing above.</summary>
     public bool Up()

@@ -80,7 +80,7 @@ public partial class GameScreen : Control
     public void EnterCity(int region)
     {
         if (region < 0 || region >= V.Regions.Count || inside || modal.Visible || Map.Playing || Map.Diving >= 0) return;
-        if (Selected != region) Select(region); Map.Dive(region, () => Arrive(region));
+        change?.Kill(); if (Selected != region) Select(region); Map.Dive(region, () => Arrive(region)); if (Map.Diving >= 0) city.Prepare(V, Orders, region);
     }
     void Arrive(int region)
     {
@@ -107,7 +107,11 @@ public partial class GameScreen : Control
     }
     Tween? aside;
     void Steer() => Map.Steering = !inside && !modal.Visible;
-    void Moved() { if (IsInsideTree()) { Get<HudWorlds>().Refresh(); Get<HudPath>().Refresh(); } }
+    void Moved()
+    {
+        // Who turns back in the middle of a dive never sees the city that is being built for it.
+        if (!inside && Map.Diving < 0 && !city.Visible) city.Close(); if (IsInsideTree()) { Get<HudWorlds>().Refresh(); Get<HudPath>().Refresh(); }
+    }
 
     // ------------------------------------------------------------ turn flow
 

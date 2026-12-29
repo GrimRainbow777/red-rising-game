@@ -1,0 +1,53 @@
+using Godot;
+using RedRising.Rules;
+using Color = Godot.Color;
+
+namespace RedRising;
+
+/// <summary>Sun, air and planets above a city, and what the hour does to all of them. It also tells every material of the city how light it is.</summary>
+public partial class CitySky : Node3D
+{
+    readonly CityLook look; readonly ShaderMaterial air; readonly DirectionalLight3D sun; readonly Godot.Environment env; readonly bool airless, low;
+    /// <summary>Time of day from 0 to 24.</summary>
+    public float Hour; public float Night { get; private set; }
+    static readonly StringName NightName = "night", Gloom = "gloom", High = "sky_high", Horizon = "sky_low", Land = "land", SunAt = "sun_at", SunTint = "sun_tint", Power = "sun_power", LampTint = "lamp_tint", Clock = "clock", FillName = "fill", Dusk = "dusk", StarAmount = "star_amount";
+
+    static string Art(string body, bool low) => low && ResourceLoader.Exists(MapArt.SmallPath(body)) ? MapArt.SmallPath(body) : MapArt.Path($"{body}_albedo.webp");
+    /// <summary>Reads the large pictures of a sky. May run on any thread, and spares the picture on the screen a pause. Whoever keeps the result keeps them in memory.</summary>
+    public static Resource[] Read(CityLook l, bool low) => MapArt.Soft ? [] : [.. l.Bodies.Take(2).Select(b => Art(b.Art, low)).Concat(l.Bodies.Any(b => b.Art == "saturn") ? [MapArt.Path("saturn_rings.png")] : []).Append(MapArt.Path("stars.webp")).Select(p => GD.Load(p))];
+
+    public CitySky(CityLook l, int region, bool low)
+    {
+        look = l; this.low = low; Hour = l.Hour; airless = l.Sight > 30000; air = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shaders/town_sky.gdshader") };
+        AddChild(new MeshInstance3D { Mesh = new QuadMesh { Size = new(2, 2) }, MaterialOverride = air, CustomAabb = new(new(-1e5f, -1e5f, -1e5f), new(2e5f, 2e5f, 2e5f)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = !l.Under, SortingOffset = -1e6f });
+        AddChild(sun = new DirectionalLight3D { ShadowEnabled = true, DirectionalShadowMode = low ? DirectionalLight3D.ShadowMode.Orthogonal : DirectionalLight3D.ShadowMode.Parallel4Splits, DirectionalShadowMaxDistance = low ? 380 : 900, DirectionalShadowBlendSplits = !low, ShadowBias = .06f, ShadowNormalBias = 1.6f, ShadowBlur = 1.2f, LightAngularDistance = Math.Min(l.SunSize, 1.2f), DirectionalShadowFadeStart = .85f });
+        air.SetShaderParameter("noise", GD.Load<Texture2D>("res://assets/cityview/noise.png")); air.SetShaderParameter("stars", MapArt.Now<Texture2D>(MapArt.Path("stars.webp"))!); air.SetShaderParameter("cloud_amount", l.Clouds); air.SetShaderParameter("sun_size", MapGeo.Rad(l.SunSize) * .5f);
+        for (int i = 0; i < Math.Min(2, l.Bodies.Length); i++)
+        {
+            var b = l.Bodies[i]; string n = i == 0 ? "a" : "b"; var d = Toward(b.Az, b.El); bool ringed = b.Art == "saturn"; air.SetShaderParameter("at_" + n, new Vector4(d.X, d.Y, d.Z, MapGeo.Rad(b.Size) / 2)); air.SetShaderParameter("of_" + n, new Vector4(b.Veil, b.Tilt, ringed ? 1 : 0, b.Art is "jupiter" or "saturn" ? 1 : 0));
+            air.SetShaderParameter("body_" + n, MapArt.Now<Texture2D>(Art(b.Art, low))!); if (ringed) air.SetShaderParameter("ring", GD.Load<Texture2D>(MapArt.Path("saturn_rings.png")));
+        }
+        env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = Colors.Black, AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = Colors.White, AmbientLightEnergy = 1, ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled, TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapExposure = 1.15f, TonemapWhite = 6, FogEnabled = false,
+            GlowEnabled = true, GlowIntensity = .55f, GlowStrength = 1, GlowBloom = .02f, GlowHdrThreshold = 1.15f, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Softlight };
+        env.GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Additive; env.SetGlowLevel(0, 0); env.SetGlowLevel(1, .4f); env.SetGlowLevel(2, 1); env.SetGlowLevel(3, 1); env.SetGlowLevel(4, .8f); env.SetGlowLevel(5, .5f);
+        if (!low) { env.SsaoEnabled = true; env.SsaoRadius = 3.5f; env.SsaoIntensity = 2.2f; env.SsaoPower = 1.4f; env.SsaoLightAffect = .12f; }
+        env.AdjustmentEnabled = true; env.AdjustmentSaturation = 1.2f; env.AdjustmentContrast = 1.13f; AddChild(new WorldEnvironment { Environment = env });
+        foreach (var (k, v) in new (StringName, Variant)[] { ("airless", airless ? 1f : 0f), ("low_glow", l.Dusk), ("sight", l.Sight), ("mist", l.Mist), ("mist_top", l.MistTop) }) { CityParts.Tell(k, v); air.SetShaderParameter(k, v); }
+        CityParts.Tell("shine", !airless ? Colors.Black : l.Bodies.Length > 0 && l.Bodies[0].Art is "mars" or "jupiter" ? new Color(.40f, .34f, .29f) : new Color(.34f, .36f, .39f)); CityParts.Tell(LampTint, l.Lamp); CityParts.Tell(Gloom, l.Under ? 1f : 0f); CityParts.Tell(Land, l.Soil); air.SetShaderParameter(LampTint, l.Lamp); air.SetShaderParameter(Land, l.Soil);
+    }
+    public static Vector3 Toward(float az, float el) { var c = CityPlan.Compass(az) * MathF.Cos(MapGeo.Rad(el)); return new(c.X, MathF.Sin(MapGeo.Rad(el)), c.Y); }
+
+    public void Show(float clock)
+    {
+        // The sun climbs from one side to the other. At night a planet or moon gives a cold light from the opposite side.
+        float turn = (Hour - 6) / 12 * MathF.PI, high = look.SunHigh * MathF.Sin(turn), day = MapGeo.Smooth(-5, 13, high), glow = MapGeo.Smooth(-9, 1, high) * MapGeo.Smooth(24, 5, high); var at = Toward(look.SunAz - 82 * MathF.Cos(turn), Math.Max(high, -20)); if (look.Under) { day = 0; glow = 0; }
+        Night = look.Under ? 1 : 1 - MapGeo.Smooth(-3, 9, high); if (look.Site == Site.Deck) Night = Math.Max(Night, .55f);   // on a station the lamps never go out
+        float power = look.Light * MapGeo.Smooth(-1.5f, 8, high) * (look.Under ? 0 : 1), moon = (1 - MapGeo.Smooth(-6, -1, high)) * (look.Bodies.Length > 0 ? 1 : .6f);
+        var tint = look.Sun.Lerp(look.Dusk, airless ? 0 : glow * .75f); var zenith = look.NightSky.Lerp(look.Zenith, day); var rim = look.NightGlow.Lerp(look.Horizon, day); if (!airless) rim = rim.Lerp(look.Dusk, glow * .22f);
+        if (look.Under) { zenith = look.Zenith; rim = look.Horizon; }
+        bool byMoon = power < .02f; var from = byMoon ? Toward(look.Bodies.Length > 0 ? look.Bodies[0].Az + 55 : 40, 42) : at.Y < .05f ? new Vector3(at.X, .05f, at.Z).Normalized() : at; sun.LookAtFromPosition(Vector3.Zero, -from, Math.Abs(from.Y) > .98f ? Vector3.Right : Vector3.Up); sun.LightColor = byMoon ? new Color("9db8e8") : tint; sun.LightEnergy = byMoon ? .16f * moon : 2.15f * power; sun.Visible = sun.LightEnergy > .005f;
+        foreach (var (k, v) in new (StringName, Variant)[] { (NightName, Night), (High, zenith), (Horizon, rim), (SunAt, at), (SunTint, tint), (Power, power), (Clock, clock), (Dusk, glow), (FillName, look.Under ? .75f : airless ? Mathf.Lerp(1.6f, 1.9f, day) : Mathf.Lerp(1.5f, .70f, day)) }) { CityParts.Tell(k, v); air.SetShaderParameter(k, v); }
+        air.SetShaderParameter(StarAmount, Mathf.Lerp(1, look.Stars, day));
+        env.TonemapExposure = Mathf.Lerp(1.15f, 1.5f, look.Under ? 1 : Night);
+    }
+}

@@ -12,12 +12,12 @@ namespace RedRising;
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft [full] (first line only: unpacks the pictures of the map, many times faster without a graphics card. Without "full" the largest ones lose half their size) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
 /// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N (the computer plays N turns for every person, handovers included)
 /// time COMMAND.. (how long a command and the frame after it take) | cost (what part of the work each part of the picture is) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
+/// city ID (opens the city view) | city view AZ DOWN AWAY [RIGHT AHEAD] (degrees from the first view, meters, parts of its radius) | city hour H | city off | city shaders (reads them again) | city tell NAME VALUE (to all materials) | city state forts=3 mines=2 markets=1 troops=5 mood=2 anger=.8 rebels=1 sites=3 recruits=2 war=1 (0 battle, 1 Iron Rain, 2 uprising)
 /// repeat N COMMAND.. | tour (opens every window once)
 /// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
-/// quality Low|Medium|High (the graphics setting)
-/// blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
+/// quality Low|Medium|High | blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
 /// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | leave (rises from the city) | under X Y (the ground below a point)
-/// follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
+/// jank SECONDS (the longest frames of that time) | follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
 /// </summary>
 public partial class Dev : Node
 {
@@ -92,7 +92,7 @@ public partial class Dev : Node
                 var me = System.Diagnostics.Process.GetCurrentProcess(); async Task<double> Cost() { await Frames(3); me.Refresh(); var was = me.TotalProcessorTime; await Frames(8); me.Refresh(); return (me.TotalProcessorTime - was).TotalMilliseconds / 8; }
                 double all = await Cost(); GD.Print($"cost of everything: {all:0} ms"); var bodies = G!.Map.FindChildren("*", "", true, false).OfType<MapBody>().Where(b => b.IsVisibleInTree()).ToList(); IEnumerable<Node3D> Part(int i) => bodies.SelectMany(b => b.GetChildren().OfType<MeshInstance3D>().Where((m, k) => k == i || i == 2 && k > 2)).Where(m => m.Visible);
                 async Task Without(string name, IEnumerable<Node> what) { var list = what.ToList(); void Turn(bool on) { foreach (var n in list) if (n is VisualInstance3D v) v.Layers = on ? 1u : 0; else n.Set("visible", on); } Turn(false); double left = await Cost(); Turn(true); GD.Print($"cost of {name}: {all - left:0} ms, {(all - left) / all * 100:0}%"); }
-                await Without("surfaces", Part(0)); await Without("glow of the air", Part(1)); await Without("clouds and rings", Part(2)); await Without("sky and stars", G.Map.FindChildren("*", "", true, false).OfType<MapSky>()); await Without("everything on the map", G.Map.GetChildren().OfType<Control>()); await Without("panels", G.GetChildren().OfType<Control>().Where(c => c != G.Map)); await Without("little globes", [G.Get<HudWorlds>()]);
+                await Without("surfaces", Part(0)); await Without("glow of the air", Part(1)); await Without("clouds and rings", Part(2)); await Without("sky and stars", G.Map.FindChildren("*", "", true, false).OfType<MapSky>()); await Without("everything on the map", G.Map.GetChildren().OfType<Control>()); await Without("panels", G.GetChildren().OfType<Control>().Where(c => c != G.Map && c is not CityStage)); await Without("little globes", [G.Get<HudWorlds>()]);
                 Settings.LowGraphics = true; GD.Print($"cost with low graphics: {await Cost():0} ms"); Settings.LowGraphics = false; break;
             }
             case "bench":
@@ -134,14 +134,26 @@ public partial class Dev : Node
                 }
             } break;
             case "load": Main.Start(LocalMatch.Load(a[1])); break;
-            case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, city {G.City}, map drawn {G.Map.Visible}, selected {G.Selected}, {G.Map.State4Test}, orders: {string.Join(" | ", G.Orders)}"); break;
+            case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, city {G.City}, map drawn {G.Map.Visible}, selected {G.Selected}, {G.Map.State4Test}, orders: {string.Join(" | ", G.Orders)}"); if (G.City >= 0) GD.Print("in the city: ", G.GetChildren().OfType<CityStage>().First().State4Test); break;
             case "close": G!.CloseModal(); break;
             case "calm": G!.Map.Skip(); await Frames(2); G.CloseModal(); await Frames(1); break;
             case "still":
             {
                 var s = Main.Screen!; s.GetChildren().OfType<MapStage>().First().Visible = false; var img = Image.LoadFromFile(a.Length > 1 ? a[1] : "/tmp/still.png"); var t = new TextureRect { Texture = ImageTexture.CreateFromImage(img), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered }; s.Add(t); s.MoveChild(t, 0); t.Fill(); break;
             }
-            case "hud": foreach (var c in G!.GetChildren().OfType<Control>().Where(c => c != G.Map)) c.Visible = a[1] == "on" && c.GetChildCount() > 0; break;
+            case "city":
+            {
+                // city ID (opens it) | city view AZ DOWN AWAY [RIGHT AHEAD] (parts of the radius) | city hour H | city off | city shaders (reads them again) | city tell NAME VALUE (to all materials) | city state forts=3 mines=2 markets=1 troops=5 mood=2 anger=.8 rebels=1 sites=3 recruits=2 war=1 (0 battle, 1 Iron Rain, 2 uprising)
+                var stage = G!.GetChildren().OfType<CityStage>().FirstOrDefault(); if (stage == null) { stage = G.Add(new CityStage()).Fill(); G.MoveChild(stage, 1); stage.Clear = G.Map.Clear; }
+                if (a[1] == "view") { var p = stage.Plan4Test!; var on = p.Local(a.Length > 5 ? float.Parse(a[5]) * p.R : 0, a.Length > 6 ? float.Parse(a[6]) * p.R : 0); stage.View4Test(float.Parse(a[2]) + p.Look.ViewAz, float.Parse(a[3]), float.Parse(a[4]), on.X, on.Y); await Frames(3); }
+                else if (a[1] == "hour") stage.Hour4Test(float.Parse(a[2])); else if (a[1] == "off") { stage.Close(); G.Map.Visible = true; }
+                else if (a[1] == "tell") CityParts.Tell(a[2], float.Parse(a[3])); else if (a[1] == "shaders") CityParts.Again4Test();
+                else if (a[1] == "state") stage.Facts4Test(f => { foreach (var x in a.Skip(2)) { var (k, n) = (x.Split('=')[0], float.Parse(x.Split('=')[1])); f = k switch { "forts" => f with { Forts = (int)n }, "mines" => f with { Mines = (int)n }, "markets" => f with { Markets = (int)n }, "troops" => f with { Troops = (int)n }, "mood" => f with { Mood = (Obedience)(int)n }, "anger" => f with { Anger = n }, "rebels" => f with { Rebels = n > 0, Owner = n > 0 ? Region.Rebels : f.Owner, Tint = n > 0 ? Ui.RebelRed : f.Tint, Emblem = n > 0 ? Ui.Icon("rising") : f.Emblem }, "sites" => f with { Sites = [.. Enum.GetValues<Works>().Take((int)n)] }, "recruits" => f with { Recruits = (int)n }, "war" => f with { War = n < 0 ? null : (HappeningKind)(int)n }, _ => f }; } return f; });
+                else if (a[1] == "plan") { CityParts.Load(); var img = CityMap4Test.Draw(new CityPlan(int.Parse(a[2]))); img.SavePng(a[3]); }
+                else { G.Map.Visible = false; CityStage.Fast4Test = true; var w = System.Diagnostics.Stopwatch.StartNew(); stage.Open(G.V, G.Orders, int.Parse(a[1])); while (!stage.Ready4Test && w.Elapsed.TotalSeconds < 70 && stage.Region >= 0) await Frames(1); GD.Print($"city {a[1]} after {w.Elapsed.TotalSeconds:0.0} s: {stage.State4Test}"); }
+                break;
+            }
+            case "hud": foreach (var c in G!.GetChildren().OfType<Control>().Where(c => c != G.Map && c is not CityStage)) c.Visible = a[1] == "on" && c.GetChildCount() > 0; break;
             case "fast": { bool off = a.Length > 1 && a[1] == "off"; GetViewport().Msaa3D = off ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Disabled; GetViewport().Scaling3DScale = off ? 1 : a.Length > 1 ? float.Parse(a[1]) : .5f; break; }
             case "soft": MapArt.Soft = true; MapArt.Whole = a.Length > 1; break;
             case "quality": Settings.Level = Enum.Parse<Quality>(a[1]); break;
@@ -186,6 +198,7 @@ public partial class Dev : Node
                 }
                 sheet!.SavePng(a[1]); break;
             }
+            case "jank": { var all = new List<double>(); var w = System.Diagnostics.Stopwatch.StartNew(); double was = 0; while (w.Elapsed.TotalSeconds < float.Parse(a[1])) { await Frames(1); all.Add(w.Elapsed.TotalMilliseconds - was); was = w.Elapsed.TotalMilliseconds; } GD.Print($"jank: {all.Count} frames, median {all.Order().ElementAt(all.Count / 2):0} ms, longest {string.Join(' ', all.OrderDescending().Take(8).Select(x => $"{x:0}"))} ms"); break; }
             case "quit": GetTree().Quit(); break;
             default: GD.PushError("unknown command " + a[0]); break;
         }
