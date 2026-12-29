@@ -8,7 +8,7 @@ namespace RedRising;
 /// <summary>What the match adds to a city: its owner, mines, markets and forts, the legions, the mood of the people, building sites, and the marks of war.</summary>
 public partial class CityState : Node3D
 {
-    readonly CityScene city; readonly CityPlan plan; CityField? field; MeshInstance3D? works; Random rng = new(1); readonly Dictionary<string, List<Thing>> things = []; CityMesh mesh = new(); CityPeople people = null!; string shown = "";
+    readonly CityScene city; readonly CityPlan plan; CityField? field; MeshInstance3D? works; Random rng = new(1); readonly Dictionary<string, List<Thing>> things = []; CityMesh mesh = new(); public CityMesh Mesh => mesh; public CityScene City => city; CityPeople people = null!; string shown = "";
     public readonly List<(Vector2 At, Vector2 Front, float W, float D, float Top)> Roofs = [];
     public CityState(CityScene city) { this.city = city; plan = city.Plan; }
 
@@ -33,8 +33,8 @@ public partial class CityState : Node3D
         if (f.Key == shown) return false; shown = f.Key; Now = f; rng = new Random(plan.Region * 131 + 9); things.Clear(); mesh = new(); Roofs.Clear(); city.Life.Clear(); people = new CityPeople(plan, city.Life);
         CityParts.Tell("owner", f.Tint); CityParts.Tell("anger", f.Anger); if (f.Emblem != null) CityParts.Look("flag").SetShaderParameter("emblem", f.Emblem);
         (city.Life.Crowds, city.Life.Traffic) = f.Rebels ? (.55f, .22f) : f.Mood switch { Obedience.Willing => (1, 1), Obedience.Slowing => (.68f, .6f), Obedience.Striking => (.4f, .14f), _ => (.3f, .08f) }; if (f.War != null) { city.Life.Crowds *= .6f; city.Life.Traffic *= .5f; }
-        foreach (var b in plan.Blocks) { if (b.Zone == Zone.Mine) Mine(plan.YardOf(b)); else if (b.Zone == Zone.Market) Market(plan.YardOf(b)); }
-        Forts(f.Forts, f.Sites.Contains(Works.Forts)); foreach (var y in plan.Drills) Parade(y); Unrest(); War();
+        foreach (var b in plan.Blocks) { if (plan.Kind.Work(this, b, f)) continue; if (b.Zone == Zone.Mine) Mine(plan.YardOf(b)); else if (b.Zone == Zone.Market) Market(plan.YardOf(b)); }
+        Forts(f.Forts, f.Sites.Contains(Works.Forts)); foreach (var y in plan.Drills) Parade(y); Unrest(); War(); plan.Kind.State(this, f, city.Life);
         field?.QueueFree(); field = this.Add(new CityField { Low = city.Low, Shadows = city.Low ? 380 : 900 }); field.Fill(things); works?.QueueFree(); works = mesh.Triangles == 0 ? null : this.Add(new MeshInstance3D { Mesh = mesh.Done(), MaterialOverride = null }); city.Life.Raise(plan.Look); return true;
     }
     public void Look(Camera3D cam, bool moved) => field?.Look(cam, moved);
@@ -43,8 +43,8 @@ public partial class CityState : Node3D
 
     float Rand(float a = 0, float b = 1) => a + (float)rng.NextDouble() * (b - a);
     static Vector2 Side(Vector2 d) => new(-d.Y, d.X);
-    void Put(string piece, Vector2 at, Vector2 front, Vector3 scale, Color tint, float? y = null) => (things.TryGetValue(piece, out var l) ? l : things[piece] = []).Add(new(new(at.X, y ?? plan.Y(at), at.Y), CityPlan.Face(front), scale, tint, Rand()));
-    void Put(string piece, Vector2 at, Vector2 front, float scale = 1, Color? tint = null, bool solid = true) { var s = CityParts.Size(piece) * scale; Put(piece, at, front, Vector3.One * scale, tint ?? plan.Look.LowWalls[0].Lightened(.2f)); if (solid) Roofs.Add((at, front, s.X, s.Z, plan.Y(at) + s.Y)); }
+    public void Put(string piece, Vector2 at, Vector2 front, Vector3 scale, Color tint, float? y = null) => (things.TryGetValue(piece, out var l) ? l : things[piece] = []).Add(new(new(at.X, y ?? plan.Y(at), at.Y), CityPlan.Face(front), scale, tint, Rand()));
+    public void Put(string piece, Vector2 at, Vector2 front, float scale = 1, Color? tint = null, bool solid = true) { var s = CityParts.Size(piece) * scale; Put(piece, at, front, Vector3.One * scale, tint ?? plan.Look.LowWalls[0].Lightened(.2f)); if (solid) Roofs.Add((at, front, s.X, s.Z, plan.Y(at) + s.Y)); }
 
     /// <summary>The pit head, and for every mine that was built another shaft with its tanks.</summary>
     void Mine(Yard y)
@@ -84,7 +84,7 @@ public partial class CityState : Node3D
     }
 
     /// <summary>A building site: a frame of posts and floors, a crane that turns above it, and people at work.</summary>
-    void Site(Vector2 at, Vector2 front, float size)
+    public void Site(Vector2 at, Vector2 front, float size)
     {
         var s = Side(front); float y = plan.Y(at); Vector3 P(float x, float h, float z) { var p = at + s * x + front * z; return new(p.X, y + h, p.Y); } float w = size / 2;
         mesh.Mark = new(1, .5f, 0, 0); for (int f = 0; f < 3; f++) { mesh.Box(P(0, f * 6 + 5.8f, 0), new(size - f * 3, .5f, size - f * 3), front, "concrete", "concrete", true); for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) mesh.Bar(P(i * (w - 2), f * 6, j * (w - 2)), P(i * (w - 2), f * 6 + 5.6f, j * (w - 2)), .8f, .8f, "concrete"); }
@@ -98,7 +98,7 @@ public partial class CityState : Node3D
     // ------------------------------------------------------------ people
 
     /// <summary>A crowd that stands close together. Raised is the share of raised fists.</summary>
-    void Crowd(Vector2 at, float radius, int count, string[] who, float raised, float? towards = null)
+    public void Crowd(Vector2 at, float radius, int count, string[] who, float raised, float? towards = null)
     {
         foreach (var g in Enumerable.Range(0, count).Select(_ => { var p = at + Vector2.FromAngle(Rand(0, MathF.Tau)) * radius * MathF.Sqrt(Rand()); var (f, paint) = people.Dress(who[rng.Next(who.Length)]); return (f, (plan.At(p) + new Vector3(0, .05f, 0), (towards ?? Rand(0, 6)) + Rand(-.5f, .5f), paint, Rand() < raised ? Stance.Cheers : Stance.Stands)); }).GroupBy(x => x.f)) city.Life.Stand(g.Key, [.. g.Select(x => x.Item2)], CityLife.Part.Always, true);
     }
@@ -113,7 +113,7 @@ public partial class CityState : Node3D
         if (Now.Troops is 0) return; int squads = Math.Clamp(2 + legions / 2 + (Now.Anger > .3f ? 2 : 0), 2, 8); foreach (var b in plan.Blocks.Where(b => b.Zone is not (Zone.Fields or Zone.Works)).OrderBy(b => Math.Min(b.Mid.DistanceTo(y.Mid) * .8f, Math.Min(b.Mid.DistanceTo(plan.Centre), b.Zone == Zone.Palace ? 0 : 1e9f))).Take(squads)) March(b, "soldier", _ => Uniform, 12, 5.2f);
     }
     /// <summary>Two files of people who walk around a block, on the street and not on the pavement.</summary>
-    void March(Block b, string figure, Func<int, Color> paint, int count, float off, bool torches = false)
+    public void March(Block b, string figure, Func<int, Color> paint, int count, float off, bool torches = false)
     {
         var c = b.Corners; Vector3[] ring = [.. Enumerable.Range(0, 4).Select(i => { Vector2 Out(Vector2 a, Vector2 e) { var d = (e - a).Normalized(); return new(d.Y, -d.X); } return plan.At(c[i] + (Out(c[(i + 3) % 4], c[i]) + Out(c[i], c[(i + 1) % 4])) * off) + new Vector3(0, .05f, 0); })];
         float len = 0; for (int i = 0; i < 4; i++) len += ring[i].DistanceTo(ring[(i + 1) % 4]); int path = city.Life.Path(ring); float start = Rand(); Mover At(int i, float gap) => new(start - i / 2 * gap / len, 1.25f, paint(i), i % 2 * 1.5f - .75f); city.Life.Move(figure, path, [.. Enumerable.Range(0, count).Select(i => At(i, torches ? 1.5f : 1.7f))], CityLife.Part.Always, 620, true);
@@ -139,7 +139,7 @@ public partial class CityState : Node3D
             foreach (int e in new[] { -1, 1 }) Fire(p + n * e * w * .5f + d * 5, 1.1f, 26); Crowd(p + d * 9, 7, 24, reds, .3f, CityPlan.Face(-d));
         }
     }
-    void Fire(Vector2 at, float size, float rise) { var p = plan.At(at); city.Life.Smoke(p + new Vector3(0, .4f, 0), size, size * 4, 1.6f, new(.4f, .16f, .05f, .85f), 5, 1, .5f); city.Life.Smoke(p + new Vector3(0, 2, 0), size * 2.6f, rise, 10, new(.09f, .08f, .08f, .75f), 16, 0, .6f); city.Life.Shine(p + new Vector3(0, 1.6f, 0), size * 5, new(1, .42f, .12f, .3f)); }
+    public void Fire(Vector2 at, float size, float rise) { var p = plan.At(at); city.Life.Smoke(p + new Vector3(0, .4f, 0), size, size * 4, 1.6f, new(.4f, .16f, .05f, .85f), 5, 1, .5f); city.Life.Smoke(p + new Vector3(0, 2, 0), size * 2.6f, rise, 10, new(.09f, .08f, .08f, .75f), 16, 0, .6f); city.Life.Shine(p + new Vector3(0, 1.6f, 0), size * 5, new(1, .42f, .12f, .3f)); }
 
     // ------------------------------------------------------------ war
 

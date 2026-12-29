@@ -8,7 +8,7 @@ namespace RedRising;
 public sealed partial class CityPlan
 {
     /// <summary>False for decks and platforms, where nothing but the floors carries a city.</summary>
-    public bool Ground => Look.Site is not (Site.Deck or Site.Platforms);
+    public bool Ground => Kind.Ground;
     public readonly List<(Vector2 At, float Size)> Isles = [];
     /// <summary>Holes in the rock above a cavern, and the mouths that throw fire, ice or lava.</summary>
     public readonly List<(Vector2 At, float Size, float Y)> Shafts = [], Vents = [];
@@ -148,7 +148,8 @@ public sealed partial class CityPlan
         float y = 0; foreach (var (at, size, deep) in bowls) { float e = p.DistanceTo(at) / size; if (e < 1.7f) y += (e < 1 ? e * e * 1.25f - 1 : .25f * MathF.Exp(-(e - 1) * 5)) * size * deep; } return y * wild;
     }
     /// <summary>The rock above a cavern.</summary>
-    public float Roof(Vector2 p)
+    public float Roof(Vector2 p) => Kind.Roof(p);
+    float RockOver(Vector2 p)
     {
         float d = (p - Centre).Length(), y = 150 - 46 * (d / R) * (d / R) * .8f - 34 * noise.Ridges(p.X / 85, p.Y / 85, 4) - 22 * MathF.Pow(noise.At(p.X / 26, p.Y / 26), 6);
         foreach (var (at, size, _) in Shafts) y += 420 * Smooth(size * 1.25f, size * .9f, p.DistanceTo(at)); return y;
@@ -160,12 +161,12 @@ public sealed partial class CityPlan
     public float[] Lines = [], Heights = []; int half; float cell, core, grow;
     void Survey()
     {
-        cell = Look.Under ? 6 : 10; core = Look.Under ? R * 1.5f : R * 1.18f + 40; grow = 1.13f; float reach = Look.Under ? R * 1.9f : Look.Site is Site.Deck or Site.Platforms ? R * 1.4f : Math.Min(15000, Math.Max(9000, Look.Sight));
+        (cell, core, float reach) = Kind.Grid; grow = 1.13f;
         var l = new List<float> { 0 }; float w = cell; while (l[^1] < reach) { l.Add(l[^1] + w); if (l[^1] > core) w *= grow; } half = l.Count - 1; int n = half * 2 + 1;
         Lines = new float[n]; for (int i = 0; i <= half; i++) { Lines[half + i] = l[i]; Lines[half - i] = -l[i]; }
         Heights = new float[n * n]; if (!Ground) { Array.Fill(Heights, -60f); return; }
         if (World is World.Mars or World.Mercury or World.Luna) Dents(new(1e6f, 0), 1);   // fills the list once, before several threads read it
-        Parallel.For(0, n, j => { for (int i = 0; i < n; i++) Heights[j * n + i] = Land(new(Lines[i], Lines[j])); });
+        Parallel.For(0, n, j => { for (int i = 0; i < n; i++) Heights[j * n + i] = Kind.Land(new(Lines[i], Lines[j])); });
     }
     int Index(float x) { int inner = (int)(core / cell) , i; float a = Math.Abs(x); if (a < inner * cell) i = (int)(a / cell); else { i = Math.Min(inner, half - 1); while (i < half - 1 && Lines[half + i + 1] <= a) i++; } return x >= 0 ? half + Math.Min(i, half - 1) : half - Math.Min(i, half - 1) - 1; }
     /// <summary>The height of the ground itself, without the floors above it.</summary>
