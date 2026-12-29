@@ -229,12 +229,12 @@ public static partial class Balance
             cr += (info.Credits + MarketYield * r.Markets + MineCredits(r.Id) * r.Mines) * (h.DocksShut && info.World == World.Mars ? DocksShare : 1); he += info.Helium + MineHelium(r.Id) * r.Mines; inf += info.Influence;
             if (Rim(r.Id)) rim++; if (r.Id == Lore.Io) io = true; if (info.World == World.Mars) trade++;
         }
-        if (io) cr += IoHarvest * rim; cr += Tolls(h, trade);
+        if (io) cr += IoHarvest * rim;
         cr *= h.Mood(Color.Silver).Output * (h.Id == HouseId.Julii ? 1.15 : 1) * (h.Has("charter") ? 1.15 : 1);
         he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.25 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
             * QuotaYield(h.Quota);
         inf = inf * (.4 + .6 * h.Mood(Color.Copper).Output) + FameInfluence(h);
-        return new(cr * pace, he * pace, inf * pace, Math.Max(0, troops - FreeLegions * count) * Wage * RealmPrice(count) * pace);
+        return new((cr + Tolls(h, trade)) * pace, he * pace, inf * pace, Math.Max(0, troops - FreeLegions * count) * Wage * RealmPrice(count) * pace);
     }
     /// <summary>Influence that comes with standing, before the pace of the match.</summary>
     public static double FameInfluence(House h) => h.Standing / 25;

@@ -42,7 +42,7 @@ public partial class SidePanel
         var box = top.Add(Kit.Col(4)); var head = box.Add(Kit.Row(8)); head.Add(Kit.Icon("dock", 18, Ui.Accent)); head.Add(Kit.Label("You decide about the docks", 15, Ui.Text, Ui.Medium)).Grow(); if (planned != null) head.Add(Kit.Label("from next turn", 14, Ui.Accent, Ui.CondSemi)); else head.Add(Kit.Cost(new(1), Game, 14));
         box.Add(Kit.Choice([
             (DockRule.Open, "Open", $"Open docks\nEverybody may trade who is not at war with you."),
-            (DockRule.Toll, "Toll", $"A toll\nEach province on Mars that belongs to somebody else pays you {Balance.TollPrice:0} credit a turn. Now that would be {paying}, before your bonuses.\nYour Silvers pass it on to their customers, and lose {daily(Balance.TollSilver)} loyalty each turn."),
+            (DockRule.Toll, "Toll", $"A toll\nEach province on Mars that belongs to somebody else pays you {Balance.TollPrice:0} credit a turn. Now that would be {paying}.\nYour Silvers pass it on to their customers, and lose {daily(Balance.TollSilver)} loyalty each turn."),
             (DockRule.Closed, "Closed", $"Closed docks\nEvery other House earns {fewer} fewer credits on Mars, and trades helium-3 at half its worth. You are the only one who can still deliver, and sell yours for {Balance.ClosedPrice:0.#} credits.\nYour Silvers lose {Balance.ClosedSilver:0} loyalty at once and {daily(Balance.ClosedDaily)} more each turn, and every other House gains a just cause for war."),
         ], rule, Rule, planned == null && Checker.Left(V, Game.Orders).Command < 1 ? "No commands left this turn." : null));
         box.Add(Kit.Label(rule switch
