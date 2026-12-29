@@ -75,7 +75,7 @@ public partial class MapSolar : Node3D
         var room = new Rect2(clear.Position + new Vector2(46, 26), (clear.Size - new Vector2(92, 104)).Max(new Vector2(80, 80))); float focal = Math.Min(room.Size.X / (hi.X - lo.X), room.Size.Y / (hi.Y - lo.Y));
         pose.Lens = new Lens { View = view, Focal = focal, Centre = room.GetCenter() - (lo + hi) / 2 * focal }; return pose;
     }
-    float narrow, broad;   // 0 to 1: how much the free space is too narrow, or too low, for the usual places
+    public float Narrow => narrow; float narrow, broad;   // 0 to 1: how much the free space is too narrow, or too low, for the usual places
     Vector3 Spot(Planet p)
     {
         float a = p.Angle + (p.Tall - p.Angle) * narrow + p.Broad * broad + p.Sway * MathF.Sin(time * .11f + p.Orbit); var v = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * p.Orbit;

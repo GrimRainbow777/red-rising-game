@@ -31,11 +31,17 @@ public partial class MapStage
     };
     static readonly Vector2[] wedge = [new(0, 0), new(-46, 19), new(44, 20), new(-26, -20), new(28, -21), new(-74, 4), new(72, -4)];
 
-    /// <summary>Where the nth fleet over the world on the screen has its place on the canvas.</summary>
-    Vector2 Haven(int n)
+    /// <summary>Where the nth fleet over the world on the screen has its place on the canvas, and its size. Three or more stand smaller in a column along the edge of a globe, clear of the markers.</summary>
+    (Vector2 At, float Size) Haven(int n, int of)
     {
-        float r = DiscSize, k = lens.View.Y / 900; var at = Disc + Vector2.FromAngle(MapGeo.Rad(surface ? 211 : 217) + (n % 2 * 2 - 1) * ((n + 1) / 2) * Math.Clamp(80 * k / Math.Max(r, 1), .2f, .7f)) * (r * (surface ? 1.27f : 1.30f));
-        return at.Clamp(room.Position + new Vector2(86, 50) * k, room.End - new Vector2(86, 60) * k);
+        float r = DiscSize, k = lens.View.Y / 900;
+        if (surface && of > 2)
+        {
+            float small = .64f * k, y = room.Position.Y + (36 + n * 62) * k, dy = y - Disc.Y, edge = Math.Abs(dy) < r ? Disc.X - MathF.Sqrt(r * r - dy * dy) : Disc.X - r * .3f;
+            return (new(Math.Max(room.Position.X + 66 * k, Math.Min(edge - 62 * k, Disc.X - r * .72f)), y), small);
+        }
+        var at = Disc + Vector2.FromAngle(MapGeo.Rad(surface ? 211 : 217) + (n % 2 * 2 - 1) * ((n + 1) / 2) * Math.Clamp(80 * k / Math.Max(r, 1), .2f, .7f)) * (r * (surface ? 1.27f : 1.30f));
+        return (at.Clamp(room.Position + new Vector2(86, 50) * k, room.End - new Vector2(86, 60) * k), k);
     }
     /// <summary>One squadron: its middle on the canvas, its depth, and the way it flies.</summary>
     void Squad(ReadOnlySpan<ShipKind> ships, Paint paint, Vector2 mid, float deep, float size, Vector3 ahead, float power, int seed)
@@ -48,31 +54,31 @@ public partial class MapStage
     }
     void Havens(float seen)
     {
-        if (built is not { } w || Unrolled > .5f || zoom.X > 1.2) return; float k = lens.View.Y / 900 * .92f, s = seen * moored * MapGeo.Smooth(.5f, .1f, Unrolled) * MapGeo.Smooth(.5f, .1f, (float)zoom.X); if (s < .02f) return; var over = FleetsOver(w);
-        for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) Squad(HomeFleet(over[i]), HavenPaint(over[i]), Haven(i), SatDepth - .1f, k * s, new Vector3(.93f, .13f, .34f), .4f, over[i] + 40);
+        if (built is not { } w || Unrolled > .5f || zoom.X > 1.2) return; float s = seen * moored * MapGeo.Smooth(.5f, .1f, Unrolled) * MapGeo.Smooth(.5f, .1f, (float)zoom.X); if (s < .02f) return; var over = FleetsOver(w);
+        for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) { var (at, k) = Haven(i, over.Count); Squad(HomeFleet(over[i]), HavenPaint(over[i]), at, SatDepth - .1f, .92f * k * s, new Vector3(.93f, .13f, .34f), .4f, over[i] + 40); }
     }
     /// <summary>The sign of each House under its fleet.</summary>
     void DrawHavens(Layer l)
     {
-        if (built is not { } w || Unrolled > .1f || zoom.X > .5) return; float k = lens.View.Y / 900, a = moored * MapGeo.Smooth(.4f, .1f, (float)zoom.X); if (a < .02f) return; var over = FleetsOver(w); for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) Sign(l, over[i], Haven(i) + new Vector2(0, 40) * k, 11 * k, a);
+        if (built is not { } w || Unrolled > .1f || zoom.X > .5) return; float a = moored * MapGeo.Smooth(.4f, .1f, (float)zoom.X); if (a < .02f) return; var over = FleetsOver(w); for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) { var (at, k) = Haven(i, over.Count); Sign(l, over[i], at + new Vector2(0, 40) * k, (over.Count > 2 ? 13 : 11) * k, a); }
     }
     void Sign(Layer l, int who, Vector2 at, float r, float a)
     {
         var c = HavenColor(who); l.Pill(new Rect2(at - new Vector2(r * 3.1f, 1.6f), new(r * 6.2f, 3.2f)), c.Alpha(.85f * a)); l.Stamp("disc", at, r * 1.35f, Night.Alpha(a)); l.Stamp("disc", at, r * 1.18f, c.Alpha(a)); if (who == Praetorians) l.Stamp("claim", at, r * .78f, Night.Alpha(a)); else l.Stamp(MapSheet.Crest(HouseOf(who)), at, r * .86f, Ui.Charge(HouseOf(who)).Alpha(a));
     }
-    /// <summary>Which corner of its planet the fleets of the Solar System view keep to: 0 to 3 for left and right, above and below.</summary>
+    /// <summary>Which corner of its planet the fleets of the Solar System view keep to: 0 to 3 for left and right, above and below, 4 and 5 for higher up.</summary>
     readonly Dictionary<World, int> corner = [];
-    static Vector2 Berth(MapSolar.Planet p, int n, int way) => p.Screen + new Vector2(((way & 1) * 2 - 1) * (p.Px * (p.World == World.Saturn ? 1.9f : .80f) + 28 + n % 2 * 8), (way < 2 ? -1 : 1) * (p.Px * .62f + 12 + n * 31));
+    static Vector2 Berth(MapSolar.Planet p, int n, int way) => p.Screen + new Vector2(((way & 1) * 2 - 1) * (p.Px * (p.World == World.Saturn ? 1.9f : .80f) + 28 + n % 2 * 8), (way is 2 or 3 ? 1 : -1) * (p.Px * .62f + (way > 3 ? 42 : 12) + n * 31));
     /// <summary>The corner where a fleet hides the least of the names, the other planets and the Sun. It changes only for a much better one.</summary>
     int Corner(MapSolar.Planet p, int fleets)
     {
         int last = corner.GetValueOrDefault(p.World!.Value, -1), best = 0; float least = 1e9f;
-        for (int way = 0; way < 4; way++)
+        for (int way = 0; way < 6; way++)
         {
             float cost = way * 60 - (way == last ? 300 : 0); for (int n = 0; n < fleets; n++)
             {
-                var box = new Rect2(Berth(p, n, way) + new Vector2((way & 1) * 24 - 62, -17), new(100, 32)); cost += (box.Area - box.Intersection(room).Area) * 2; foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 6; cost += Cover(solar.SunAt, solar.SunPx); foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px);
-                foreach (var s in sights) if (s.Px > 0) cost += Cover(s.At + new Vector2(0, 14), 30); float Cover(Vector2 c, float r) => box.Intersection(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r))).Area * 2;
+                var box = new Rect2(Berth(p, n, way) + new Vector2((way & 1) * 32 - 70, -17), new(108, 32)); cost += (box.Area - box.Intersection(room).Area) * 2; foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 6; cost += Cover(solar.SunAt, solar.SunPx); foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px) * 3;
+                foreach (var s in sights) if (s.Px > 0) cost += Cover(s.At + new Vector2(0, 14), 36) * 3; float Cover(Vector2 c, float r) => box.Intersection(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r))).Area * 2;
             }
             if (cost < least) (least, best) = (cost, way);
         }

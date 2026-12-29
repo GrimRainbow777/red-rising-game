@@ -79,7 +79,7 @@ public partial class MapStage
     /// <summary>A home fleet comes in from another world and brakes over this one.</summary>
     void Arrive()
     {
-        var h = act!.What; int place = built is { } w && Current == w ? FleetsOver(w).IndexOf(h.Attacker) : -1; if (place < 0) return; float t = actTime, u = Math.Clamp(t / 1.35f, 0, 1), left = MathF.Pow(1 - u, 3), k = lens.View.Y / 900 * .92f; var to = Haven(place);
+        var h = act!.What; int place = built is { } w && Current == w ? FleetsOver(w).IndexOf(h.Attacker) : -1; if (place < 0) return; float t = actTime, u = Math.Clamp(t / 1.35f, 0, 1), left = MathF.Pow(1 - u, 3); var (to, k) = Haven(place, havens.Count); k *= .92f;
         Squad(HomeFleet(h.Attacker), HavenPaint(h.Attacker), to + new Vector2(-560, -290) * (k * left), SatDepth - .1f, k * (1 + .6f * MathF.Pow(1 - u, .6f)), new Vector3(.93f, Mathf.Lerp(.13f, -.40f, Math.Min(1, left * 4)), .34f), .4f + 1.7f * Math.Min(1, left * 5), h.Attacker + 40);
     }
 }

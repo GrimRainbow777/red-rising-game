@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paints the two small pictures of the city kit: leaves.png (foliage cards) and emblem.png (the stand-in for flags).
+"""Paints the small picture of the city kit: leaves.png (foliage cards).
 
     python3 tools/city/pictures.py
 """
@@ -94,40 +94,5 @@ def leaves():
     rgb.save(os.path.join(OUT, "leaves.webp"), quality=88, method=5, exact=True)
 
 
-def emblem():
-    """A rising sun over two wings of laurel. Made for this game."""
-    n = 1024
-    im = Image.new("L", (n, n), 0)
-    d = ImageDraw.Draw(im)
-    c = n / 2
-    for i in range(12):
-        a = i * math.pi / 6
-        w = .055 if i % 2 else .085
-        l = .22 if i % 2 else .29
-        p = lambda q, r: (c + math.cos(q) * r * n, c * .86 + math.sin(q) * r * n)
-        d.polygon([p(a - w * 1.9, .135), p(a, l), p(a + w * 1.9, .135)], fill=255)
-    d.ellipse([c - .105 * n, c * .86 - .105 * n, c + .105 * n, c * .86 + .105 * n], fill=255)
-    for s in (-1, 1):
-        for i in range(9):
-            a = math.pi / 2 - s * (.22 + i * .235)
-            r = .385 * n
-            x, y = c + math.cos(a) * r, c * .92 + math.sin(a) * r
-            t = a - s * math.pi / 2
-            for k in (-.55, .45):
-                l, w = n * (.105 - i * .003), n * .036
-                p = []
-                for j in range(13):
-                    u = j / 12
-                    p.append((u * l, math.sin(u * math.pi) * w / 2))
-                p += [(u, -v) for u, v in p[::-1]]
-                ca, sa = math.cos(t + k), math.sin(t + k)
-                d.polygon([(x + u * ca - v * sa, y + u * sa + v * ca) for u, v in p], fill=255)
-    im = im.resize((256, 256), Image.LANCZOS)
-    out = Image.new("RGBA", (256, 256), (255, 255, 255, 0))
-    out.putalpha(im)
-    out.save(os.path.join(OUT, "emblem.png"), optimize=True)
-
-
 if __name__ == "__main__":
     leaves()
-    emblem()

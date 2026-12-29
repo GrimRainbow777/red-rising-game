@@ -40,7 +40,6 @@ public partial class CityCamera : Camera3D
     public void Move(Vector2 by) { On += by; var mid = At == Plan.Stops[0] ? Plan.Centre : At.On; var d = On - mid; if (d.Length() > At.Reach) On = mid + d.Normalized() * At.Reach; }
     /// <summary>The directions of the screen on the ground.</summary>
     public (Vector2 Right, Vector2 Ahead) Axes { get { var a = CityPlan.Compass(az); return (new(-a.Y, a.X), a); } }
-    public bool Resting => idle > 7;
 
     public void Follow(float dt, float speed = 6)
     {

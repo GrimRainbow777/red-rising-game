@@ -145,7 +145,7 @@ public partial class CityStage : Control
     public List<Thing> Things4Test(string piece) => [.. city!.State.Things4Test(piece), .. city.Plan.Things.GetValueOrDefault(piece, [])];
 #endif
     public void Facts4Test(Func<CityState.Facts, CityState.Facts> change) { if (city!.State.Show(change(city.State.Now))) cam!.Learn(city.Plan, city.State.Roofs); }
-    public void Hour4Test(float h) => city!.Sky.Hour = h; public void Weather4Test(Weather w) => city!.Weather.Hold(w); public CityCamera Eye4Test => cam!; public void Stop4Test(int n) { arrive = 1; cover = 0; Jump(n); }
+    public void Hour4Test(float h) => city!.Sky.Hour = h; public void Weather4Test(Weather w) => city!.Weather.Hold(w); public void Stop4Test(int n) { arrive = 1; cover = 0; Jump(n); }
     public CityPlan? Plan4Test => city?.Plan;
     public string People4Test => city == null ? "" : $"{city.Life.Shown} copies move, {city.Life.Triangles} triangles";
     public void Watch4Test(string name, int n, float down, float away, float turn) { Vector3 to = Vector3.Back; cam!.Watch4Test = n < 0 ? null : () => city?.Life.Find4Test(name, n, clock) is { } f ? (f.At, to = f.Toward.LengthSquared() > .1f ? f.Toward : to) : null; if (city!.Life.Find4Test(name, n, clock) is { } at) cam.Jump(turn, down, away, new(at.At.X, at.At.Z)); else GD.Print($"city watch: no {name} {n}"); }

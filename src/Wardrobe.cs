@@ -4,7 +4,7 @@ using Color = Godot.Color;
 namespace RedRising;
 
 /// <summary>How somebody looks: the figure and the paint of the clothes. The alpha of the paint says how new they are.</summary>
-public readonly record struct Dressed(string Figure, Color Paint) { public void Deconstruct(out string figure, out Color paint) => (figure, paint) = (Figure, Paint); }
+public readonly record struct Dressed(string Figure, Color Paint);
 
 /// <summary>
 /// Who wears what, and what each figure does with its hands. Every Color has its own figures (tools/city/people.py); which of them somebody gets, and in what cloth,

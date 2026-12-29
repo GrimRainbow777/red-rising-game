@@ -34,7 +34,6 @@ public partial class GuideCard : PanelContainer
         foreach (var l in this.FindChildren("*", "Label", true, false).OfType<Label>().Where(l => l.AutowrapMode != TextServer.AutowrapMode.Off)) { float w = Wide - 32; for (Node n = l.GetParent(); n != this; n = n.GetParent()) if (n is HBoxContainer) w -= n == head ? 116 : 29; else if (n is PanelContainer) w -= 22; l.Size = new(w, 0); }
         ResetSize();
     }
-    public void Forget() => now = null;
 
     /// <summary>One bead for each step of the chapter.</summary>
     partial class Beads : Control

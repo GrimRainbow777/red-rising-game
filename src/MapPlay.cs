@@ -188,7 +188,7 @@ public partial class MapStage
         if (h.Kind == HappeningKind.Fleet)
         {
             // The sign of the House appears when its fleet has come to rest.
-            int n = built == act.World ? FleetsOver(act.World!.Value).IndexOf(h.Attacker) : -1; if (n >= 0 && !act.Film) Put(l, Fx.Ring, Haven(n), 105 * lens.View.Y / 900, mine, Part(t, 1.0f, .8f)); return;
+            int n = built == act.World ? FleetsOver(act.World!.Value).IndexOf(h.Attacker) : -1; if (n >= 0 && !act.Film && Haven(n, havens.Count) is var (dock, k)) Put(l, Fx.Ring, dock, 105 * k, mine, Part(t, 1.0f, .8f)); return;
         }
         if (!Target(h.Region, out var at, out float size, out var x, out var y)) return;
         if (act.Film)
@@ -275,7 +275,7 @@ public partial class MapStage
     /// <summary>The large emblem over an uprising or a claim.</summary>
     void DrawCrest(Layer l)
     {
-        if (act is { What.Kind: HappeningKind.Fleet, Film: false } && arrived && !Flying && built == act.World && FleetsOver(act.World!.Value).IndexOf(act.What.Attacker) is >= 0 and var n) { float k = lens.View.Y / 900; Sign(l, act.What.Attacker, Haven(n) + new Vector2(0, 40) * k, 11 * k, MapGeo.Smooth(1.0f, 1.3f, actTime)); return; }
+        if (act is { What.Kind: HappeningKind.Fleet, Film: false } && arrived && !Flying && built == act.World && FleetsOver(act.World!.Value).IndexOf(act.What.Attacker) is >= 0 and var n) { var (dock, k) = Haven(n, havens.Count); Sign(l, act.What.Attacker, dock + new Vector2(0, 40) * k, 11 * k, MapGeo.Smooth(1.0f, 1.3f, actTime)); return; }
         if (act == null || !arrived || Flying || act.What.Kind is not (HappeningKind.Uprising or HappeningKind.Claimed or HappeningKind.Base) || act.What.Mood == Uprising.Raid || !Target(act.What.Region, out var at, out _, out _, out _)) return;
         var h = act.What; bool crown = h.Kind == HappeningKind.Claimed; float t = actTime, into = MapGeo.Smooth(0, .20f, t), gone = MapGeo.Smooth(act.Length, act.Length - .25f, t), fall = h.Success ? 0 : MapGeo.Smooth(.45f, act.Length, t); float r = (crown ? 40 : 36) * (1 + .8f * (1 - into)) * (1 + (crown || h.Mood == Uprising.Strike ? 0 : .07f * MathF.Max(0, MathF.Sin(t * 12))));
         bool idle = h.Mood == Uprising.Strike; if (h.Kind == HappeningKind.Base) fall = MapGeo.Smooth(1.0f, 1.6f, t); var c = crown ? Crown.Lightened(.15f) : idle ? new Color("ffc27a") : Ui.RebelRed.Lightened(.12f); if (fall > 0) c = c.Lerp(Ui.Mute, Math.Min(1, fall * 1.6f)); l.DrawSetTransform(at + new Vector2(0, -66 + 34 * fall), fall * (crown ? .9f : .5f), Vector2.One); l.DrawTextureRect(MapArt.Smooth(Ui.Icon(crown ? "claim" : "rising")), new Rect2(-r, -r, 2 * r, 2 * r), false, c.Alpha(into * gone * (1 - .5f * fall))); l.DrawSetTransform(Vector2.Zero, 0, Vector2.One);

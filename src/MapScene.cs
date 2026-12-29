@@ -181,7 +181,7 @@ public partial class MapStage
         // Moons around a gas giant, as fractions of the free space. The last number is the radius of the moon.
         (int Id, float X, float Y, float R)[] at = w == World.Jupiter
             ? [(Dockyards, .315f, -.200f, .067f), (GanymedeMoon, .315f, -.200f, .067f), (33, -.385f, .225f, .080f), (34, -.02f, .305f, .070f), (35, .345f, .245f, .080f)]
-            : [(36, .335f, .225f, .100f), (37, -.37f, .260f, .078f), (38, .315f, -.30f, .068f)];
+            : [(36, .335f, .225f, .100f), (37, -.37f, .165f, .078f), (38, .315f, -.30f, .068f)];
         float spare = Math.Clamp(W / H, 1, 1.9f);
         if (w == World.Jupiter) { p.Globe = mid + new Vector2(-.13f * W, -.10f * H); p.R = .315f * S; } else { p.Globe = mid + new Vector2(-.07f * W, -.09f * H); p.R = Math.Min(.172f * W, .235f * S); }
         // The flat arrangement is a plain row, in the order of their orbits.
