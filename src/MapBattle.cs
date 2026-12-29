@@ -30,7 +30,9 @@ public partial class MapStage
             case HappeningKind.Uprising when act.What.Mood == Uprising.Strike: Strikers(at, size, x, y); break;
             case HappeningKind.Uprising when act.What.Mood == Uprising.Raid: Raid(at, size, act.What.Success); break;
             case HappeningKind.Uprising: Riot(at, size * (act.What.Mood == Uprising.Massacre ? 1.35f : 1), x, y, act.What.Mood == Uprising.Massacre ? 74 : 34); break;
+            case HappeningKind.Base when act.What.Detail.EndsWith("city") || act.What.Detail == "bomb": HiddenCity(at, size, x, y); break;
             case HappeningKind.Base: BurnBase(at, size); break;
+            case >= HappeningKind.Triumph: Deed(at, size, x, y); break;
             case HappeningKind.Docks: DockGate(at, size / 1.7f); break;
         }
     }

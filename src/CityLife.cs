@@ -8,7 +8,7 @@ namespace RedRising;
 /// People also have a stance; the alpha of their paint says how new their clothes are.</summary>
 public record struct Mover(float Phase, float Speed, Color Paint, float Side = 0, float Lift = 0, float Size = 1, bool Liveried = false, Stance Stance = Stance.Stands);
 /// <summary>What a person does, in the numbers of town_figure.gdshader. Whoever Stands on a path walks. Stands also lets the figure choose what suits it, see Wardrobe.</summary>
-public enum Stance { Stands, Marches, Carries, Dances, Flies, Cheers, Bears, Talks, Guards, Works, Sits, Steers, Reads, Waits }
+public enum Stance { Stands, Marches, Carries, Dances, Flies, Cheers, Bears, Talks, Guards, Works, Sits, Steers, Reads, Waits, Kneels, Salutes }
 
 /// <summary>
 /// Everything that moves in a city: people, cars, trams, ships, smoke and lights. Each path is a row of points in one picture, and the graphics card
@@ -24,7 +24,7 @@ public partial class CityLife : Node3D
     const int Stride = 20; readonly Dictionary<string, Herd> herds = []; readonly List<(Vector3[] At, float Length)> rows = []; int fixedRows; readonly List<float> puffs = [], shines = [], drops = [];
     /// <summary>How full the streets are, from 0 to 1.</summary>
     public Func<Vector3, int>? Rooms; int room;
-    public float Crowds = 1, Traffic = 1; public bool Low; public int Shown, Triangles; ImageTexture? table; MultiMeshInstance3D? smoke, shine, drift; bool stale = true; static readonly Aabb Huge = new(new(-60000, -20000, -60000), new(120000, 40000, 120000));
+    public float Crowds = 1, Traffic = 1; public bool Low; public int Shown, Triangles, Flakes = 1; ImageTexture? table; MultiMeshInstance3D? smoke, shine, drift; bool stale = true; static readonly Aabb Huge = new(new(-60000, -20000, -60000), new(120000, 40000, 120000));
 
     // ------------------------------------------------------------ paths
 
@@ -93,7 +93,7 @@ public partial class CityLife : Node3D
             for (int i = 0; i < 3; i++) { h.Forms[i]?.QueueFree(); h.Forms[i] = null; if (i == 1 && !h.Person) continue; h.Buffers[i] = new float[h.Room * Stride]; h.Forms[i] = Make(i == 0 ? h.Piece.Near : i == 1 ? h.Piece.Mid! : h.Piece.Far, h.Room, h.Person ? "figure" : "move"); if (h.Person && i < 2 && !Low) h.Forms[i]!.CastShadow = GeometryInstance3D.ShadowCastingSetting.On; }
         }
         smoke = Cards(smoke, puffs, "smoke"); shine = Cards(shine, shines, "glow");
-        if (drift == null && look.Drift != Drift.None) { int n = Low ? 160 : 520; var r = new Random(3); for (int i = 0; i < n; i++) drops.AddRange([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, (float)r.NextDouble(), (float)r.NextDouble(), (float)r.NextDouble(), (float)r.NextDouble()]); CityParts.Look("drift").SetShaderParameter("kind", (float)look.Drift); drift = Cards(null, drops, "drift"); }
+        if (drift == null && look.Drift != Drift.None) { int n = (Low ? 160 : 520) * Flakes; var r = new Random(3); for (int i = 0; i < n; i++) drops.AddRange([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, (float)r.NextDouble(), (float)r.NextDouble(), (float)r.NextDouble(), (float)r.NextDouble()]); CityParts.Look("drift").SetShaderParameter("kind", (float)look.Drift); drift = Cards(null, drops, "drift"); }
         stale = true;
     }
     MultiMeshInstance3D Make(Mesh mesh, int room, string? look) => this.Add(new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = mesh, InstanceCount = room, VisibleInstanceCount = 0 }, MaterialOverride = look == null ? null : CityParts.Look(look), CustomAabb = Huge, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false });

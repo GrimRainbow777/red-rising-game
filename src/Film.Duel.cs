@@ -1,0 +1,176 @@
+using Godot;
+using RedRising.Rules;
+using Color = Godot.Color;
+
+namespace RedRising;
+
+/// <summary>One of the two in a duel: the name, the House, and its colors.</summary>
+public sealed record Fighter(string Name, string House, Paint Paint, Color Tint) { public string First => Name.Split(' ')[0]; }
+
+/// <summary>
+/// A duel in the Bleeding Place, round by round, as the rules have fought it (Duels.Story). Every round shows the stances of both, three quick exchanges, and the one that counted.
+/// In Bind the razor is a whip. What happens at the very end is only hinted at.
+/// </summary>
+public sealed class DuelFilm(Fighter a, Fighter b, Duels.Story story) : Tableau(0)
+{
+    const float Intro = 3.0f, Round = 5.1f, Last = 5.0f, Hit = 3.3f, Ring = 7; static readonly float[] clashes = [1.45f, 2.05f, 2.62f];
+    int Rounds => story.Won.Length; bool FirstWins => story.Won.Count(c => c == '1') > Rounds / 2; Fighter Winner => FirstWins ? a : b; Fighter Loser => FirstWins ? b : a; readonly Actor[] two = new Actor[2]; float shake;
+    public override float Length => Intro + Round * Rounds + Last; protected override CityLook Look => Hall("343039", "ffcf94");
+    static readonly string[] count = ["The first round", "The second round", "The third round"];
+
+    public override (string, string) Words(float t)
+    {
+        if (t < Intro) return ("The Bleeding Place", $"{a.First} of House {a.House} has called out {b.First} of House {b.House}.");
+        if (At(t) is var (i, s) && i < Rounds) { bool first = story.First(i); var (w, l) = first ? (a, b) : (b, a); char x = first ? story.Challenger[i] : story.Defender[i], y = first ? story.Defender[i] : story.Challenger[i]; return (count[i], s < Hit + .15f ? $"{a.First} fights {How(story.Challenger[i])}, and {b.First} fights {How(story.Defender[i])}." : Duels.Round(w.First, x, l.First, y)); }
+        return story.End switch { "death" => (Winner.Name, $"{Loser.First} will not leave this circle."), "mercy" => (Winner.Name, $"{Winner.First} spares {Loser.First}. The crowd does not know whether to cheer."), _ => (Winner.Name, $"{Loser.First} yields, and the crowd remembers how to breathe.") };
+    }
+    static string How(char s) => s switch { Duels.High => "high", Duels.Low => "low", _ => "with the whip" };
+    (int Round, float Age) At(float t) { int i = Math.Clamp((int)((t - Intro) / Round), 0, Rounds); return (i, t - Intro - i * Round); }
+
+    protected override void Build()
+    {
+        P.Livery(new("3b1a3f"), Colors.White, MapArt.Plain(Colors.Black.Alpha(0))); var m = new CityMesh { Mark = new(1, .15f, 0, 0) }; const int n = 48; static Vector3 On(int i, float r, float y) { float g = i * MathF.Tau / n; return V(MathF.Cos(g) * r, y, MathF.Sin(g) * r); }
+        for (int i = 0; i < n; i++)
+        {
+            // The white circle with its golden edge, the dark floor around it, three broad steps for the crowd, and behind the pillars a wall.
+            void Band(float r0, float r1, float y, string s) => m.Quad(On(i, r1, y), On(i + 1, r1, y), On(i + 1, r0, y), On(i, r0, y), s); void Rise(float r, float y0, float y1, string s) => m.Quad(On(i + 1, r, y0), On(i, r, y0), On(i, r, y1), On(i + 1, r, y1), s); void Drop(float r, float y0, float y1, string s) => m.Quad(On(i, r, y0), On(i + 1, r, y0), On(i + 1, r, y1), On(i, r, y1), s);
+            m.Quad(On(i, Ring - .5f, .14f), On(i + 1, Ring - .5f, .14f), V(0, .14f, 0), V(0, .14f, 0), "marble"); Band(Ring - .5f, Ring - .25f, .14f, "gold"); Band(Ring - .25f, Ring, .14f, "marble"); Drop(Ring, 0, .14f, "gold"); m.Mark = new(.30f, .15f, 0, 0); Band(Ring, 9.4f, 0, "tiles"); m.Mark = new(.55f, .15f, 0, 0);
+            for (int k = 0; k < 4; k++) { float r = 9.4f + k * 1.55f; Rise(r, k * .42f, (k + 1) * .42f, "marble"); Band(r, r + (k == 3 ? 7.5f : 1.55f), (k + 1) * .42f, "marble"); } Rise(20.5f, 0, 15, "ashlar"); Rise(17.2f, 12.4f, 14.4f, "marble"); Band(17.2f, 20.6f, 14.4f, "marble");
+            m.Mark = new(.8f, .1f, 0, 0); if (i % 2 == 0) { var c = On(i, 18, 1.68f); m.Bar(c, c + V(0, 10.9f, 0), 1.1f, 1.1f, "marble"); m.Bar(c + V(0, .3f, 0), c + V(0, .7f, 0), 1.5f, 1.5f, "gold"); m.Bar(c + V(0, 10.3f, 0), c + V(0, 10.7f, 0), 1.5f, 1.5f, "gold"); m.Mark = new(1, 0, 1, 0); var l = On(i + 1, 20.2f, 5.2f); m.Bar(l, l + V(0, 1.2f, 0), .35f, .35f, "lamp"); m.Mark = new(1, .15f, 0, 0); if (i % 8 == 0) P.Put("banner_long", On(i + 1, 17.6f, 12.8f), -(i + 1) * MathF.Tau / n - MathF.PI / 2, .42f); }
+        }
+        P.Build(m); var still = new List<(string, Vector3, float, Color, Stance)>(); var loud = new List<(string, Vector3, float, Color, Stance)>(); int people = P.Low ? 130 : 300; for (int i = 0; i < people; i++)
+        {
+            int row = i % 4; float g = (i / 4 + .5f * (row % 2) + .3f * (War.Roll(i, 2) - .5f)) / (people / 4) * MathF.Tau, r = 9.4f + row * 1.55f + .75f; var at = V(MathF.Cos(g) * r, (row + 1) * .42f, MathF.Sin(g) * r); bool firsts = MathF.Cos(g - .4f) > 0; var side = firsts ? a : b; float dice = War.Roll(i, 4);
+            string who = dice < .36f ? "gold_lord" : dice < .74f ? "gold_lady" : dice < .84f ? "gold_officer" : dice < .92f ? "gold_officer_f" : row == 3 ? "giant_black" : "gold_lord"; var dress = War.Roll(i, 5) < .5f ? side.Tint.Darkened(.55f) : Wardrobe.Plate((int)(War.Roll(i, 6) * 90)).Darkened(.4f); float yaw = MathF.Atan2(-at.X, -at.Z);
+            still.Add((who, at, yaw, dress, who.StartsWith("giant") ? Stance.Guards : War.Roll(i, 7) < .3f ? Stance.Talks : Stance.Waits)); loud.Add((who, at, yaw, dress, who.StartsWith("giant") ? Stance.Guards : War.Roll(i, 7) < .8f ? Stance.Cheers : Stance.Waits));
+        }
+        foreach (var (all, part) in new[] { (still, CityLife.Part.People), (loud, CityLife.Part.Traffic) }) foreach (var g in all.GroupBy(w => w.Item1)) P.Life.Stand(g.Key, [.. g.Select(w => (w.Item2, w.Item3, w.Item4, w.Item5))], part);
+        P.Stand([("white_f", V(0, 0, -8.4f), 0, new("c9c5ba"), Stance.Reads), ("white_m", V(1.0f, 0, -8.6f), -.1f, new("bdb7a8"), Stance.Waits)]);
+        foreach (var (i, f) in new[] { (0, a), (1, b) }) two[i] = P.Play(Props.Woman(f.Name) ? "gold_officer_f" : "gold_officer", f.Tint.Darkened(.42f), .2f + .55f * i, true);
+        float k0 = Pageant.Simple ? .45f : 1; P.Beam(V(2, 17, 2), V(0, 0, 0), new("fff0d8"), 7.5f * k0, 32, 30); P.Beam(V(-12, 10, -9), V(0, 1, 0), new("9db8ff"), 4 * k0, 34, 26); P.Lamp(V(0, 5, 0), new("ffd9b0"), .6f * k0, 16);
+    }
+
+    // ------------------------------------------------------------ how they move
+
+    static Posture Guard(char s) => s switch
+    {
+        Duels.High => new(new(.42f, .32f, 0), new(-.38f, .38f, .45f), new(1.05f, .12f, .65f, .25f), new(2.55f, .28f, .95f, 0), new(.06f, -.30f, .26f, 0), .055f, new(-.55f, 0)),
+        Duels.Low => new(new(.95f, 1.20f, 0), new(-.25f, 1.15f, .75f), new(.75f, .45f, .55f, .1f), new(.15f, .75f, .35f, -.2f), new(.38f, -.35f, .30f, -.34f), .20f, new(.45f, -.35f)),
+        _ => new(new(.20f, .18f, 0), new(-.22f, .22f, .2f), new(.65f, .35f, .85f, .3f), new(.35f, 1.05f, .35f, 0), new(-.02f, -.35f, .32f, 0), .025f, new(.2f, 0)),
+    };
+    static Posture Strike(char s) => s switch
+    {
+        Duels.High => new(new(.95f, .95f, 0), new(-.62f, .22f, .75f), new(-.35f, .45f, .4f, 0), new(1.18f, -.05f, .10f, .10f), new(.38f, .38f, -.30f, -.12f), .165f, new(.05f, 0)),
+        Duels.Low => new(new(1.15f, 1.35f, 0), new(-.50f, .95f, .85f), new(.10f, .75f, .5f, 0), new(1.02f, -.18f, .08f, .30f), new(.42f, .55f, -.40f, -.30f), .255f, new(.10f, .25f)),
+        _ => new(new(.55f, .45f, 0), new(-.45f, .18f, .6f), new(-.20f, .55f, .5f, 0), new(1.55f, .02f, .06f, .05f), new(.16f, .42f, -.36f, 0), .08f, new(.1f, 0)),
+    };
+    static readonly Posture Parries = new(new(.30f, .45f, 0), new(-.48f, .55f, .5f), new(.30f, .55f, .8f, 0), new(1.10f, .22f, 1.05f, .55f), new(-.12f, -.22f, .16f, 0), .075f, new(.95f, .55f)),
+        Beaten = Posture.Kneels with { ArmL = new(.75f, .20f, .30f, .1f), ArmR = new(.15f, .45f, .35f, 0), Spine = new(.36f, .12f, 0, .18f), Blade = new(.9f, .6f) }, Begs = Posture.Kneels with { ArmL = new(1.35f, .12f, .75f, .1f), ArmR = new(-.1f, .4f, .3f, 0), Spine = new(-.10f, 0, 0, -.42f), Blade = new(.9f, .6f) };
+
+    /// <summary>How somebody stands s seconds into a round: how far from the middle, how far to the side, and the limbs.</summary>
+    (float Out, float Side, Posture Pose, float Turn) Moves(int who, int i, float s)
+    {
+        char own = who == 0 ? story.Challenger[i] : story.Defender[i]; bool wins = story.First(i) == (who == 0); var guard = Guard(own); float near = 1.62f, pace = MathF.Sin(s * 4.6f + who) * .05f; var pose = guard with { LegL = guard.LegL + new Vector3(pace, 0, 0), LegR = guard.LegR - new Vector3(pace, 0, 0), Spine = guard.Spine + new Vector4(.02f * MathF.Sin(s * 2.2f + who), 0, 0, 0) }; float gap = Mathf.Lerp(near + .5f, near, Ease(s, .2f, 1.1f)), side = 0, turn = 0;
+        for (int k = 0; k < clashes.Length; k++)
+        {
+            float d = s - clashes[k]; bool attacks = (k + i + who) % 2 == 0; float into = Ease(d, -.26f, -.02f) * Ease(d, .34f, .06f); if (into <= 0) continue; float wind = Ease(d, -.40f, -.24f) * Ease(d, -.05f, -.20f);
+            pose = attacks ? pose.To(guard with { Spine = guard.Spine + new Vector4(-.10f, -.25f, 0, 0) }, wind).To(Strike(own), into) : pose.To(Parries, into); gap = Mathf.Lerp(gap, attacks ? .72f : .92f, into); side += (attacks ? .10f : -.08f) * into;
+        }
+        float f = s - Hit; if (f > -.45f)
+        {
+            float go = Ease(f, -.30f, .02f); if (wins)
+            {
+                pose = pose.To(guard, Ease(f, -.45f, -.28f)).To(Strike(own), go); if (own == Duels.Low) { gap = Mathf.Lerp(gap, -.95f, Ease(f, -.25f, .30f)); side += .85f * Ease(f, -.28f, -.05f) * Ease(f, .55f, .15f); turn = MathF.PI * Ease(f, .30f, .75f); } else gap = Mathf.Lerp(gap, own == Duels.High ? .66f : 1.25f, go);
+                pose = pose.To(Posture.Stands with { ArmR = new(.35f, .35f, .15f, 0), Blade = new(.5f, 0), LegL = new(.22f, .15f, 0), LegR = new(-.22f, .12f, 0), Spine = new(.04f, 0, 0, .12f) }, Ease(f, .55f, 1.15f)); if (own != Duels.Low) gap = Mathf.Lerp(gap, 1.1f, Ease(f, .5f, 1.1f));
+            }
+            else { pose = pose.To(Strike(own), go * .8f).To(Posture.Falls, Ease(f, .02f, .22f)).To(Beaten, Ease(f, .30f, .80f)); gap = Mathf.Lerp(Mathf.Lerp(gap, .85f, go), 1.15f, Ease(f, .02f, .6f)); }
+        }
+        return (gap, side, pose, turn);
+    }
+    /// <summary>The stage direction of a round: which way the line between the two points.</summary>
+    static float Line(int i) => .55f + i * 2.05f;
+    void Set(int who, float line, float gap, float side, Posture pose, float turn, Vector3 mid)
+    {
+        var way = V(MathF.Cos(line), 0, MathF.Sin(line)) * (who == 0 ? 1 : -1); var right = V(-way.Z, 0, way.X); two[who].Position = mid - way * gap + right * side + V(0, .14f, 0); two[who].Rotation = new(0, MathF.Atan2(way.X, way.Z) + turn, 0); two[who].Take(pose);
+    }
+
+    protected override void Play(float t)
+    {
+        var (i, s) = t < Intro ? (-1, t) : At(t); bool end = i == Rounds; bool cheers = end && story.End == "yield" && s > 1.9f || !end && i >= 0 && s > Hit + .35f; (P.Life.Crowds, P.Life.Traffic) = cheers ? (0, 1) : (1, 0); shake = 0; for (int w = 0; w < 2; w++) { two[w].Visible = true; two[w].Armed = true; two[w].Shine(Colors.White, .15f); }
+        if (i < 0) Enter(s); else if (end) Finish(s); else Fight(i, s); P.Focus(0, 0);
+    }
+    void Enter(float s)
+    {
+        float line = Line(0), u = War.Ride(s / Intro, .1f); for (int w = 0; w < 2; w++) { float walk = Math.Min(s, 1.7f), out0 = 5.6f - walk * 1.75f, stop = Ease(s, 1.45f, 1.8f); var pose = Posture.Walks(walk * 1.15f + w * .5f, .40f).To(Posture.Stands with { ArmR = new(.9f, .1f, 1.5f, .35f), Blade = new(.35f, .1f) }, stop).To(Guard(w == 0 ? story.Challenger[0] : story.Defender[0]), Ease(s, 2.4f, 2.9f)); Set(w, line, out0, 0, pose, 0, default); two[w].Shine(new("fff2dc"), .15f + 1.6f * Ease(s, 1.7f, 2.0f) * Ease(s, 2.6f, 2.1f)); }
+        Take(War.Bow(V(-9, 9.2f, 15), V(-6, 5.6f, 11.5f), V(-2.4f, 1.9f, 7.4f), u), War.Bow(V(0, .5f, 0), V(0, .9f, 0), V(0, 1.15f, 0), u), 42);
+    }
+    void Fight(int i, float s)
+    {
+        // The blow that counts is seen a little slower.
+        float slow = s < Hit - .12f ? s : s < Hit + .55f ? Hit - .12f + (s - Hit + .12f) * .55f : s - .30f, line = Line(i) + .10f * s; var mid = V(.5f * MathF.Cos(i * 2.2f), 0, .5f * MathF.Sin(i * 2.2f)); Span<Vector3> last = stackalloc Vector3[2]; for (int k = 0; k <= clashes.Length; k++) if (slow - (k < clashes.Length ? clashes[k] : Hit) is >= 0 and < .34f and var d) shake = Math.Max(shake, (k == 3 ? 1.2f : .5f) * (1 - d / .34f));
+        float look = line + MathF.PI / 2 * (i % 2 == 0 ? 1 : -1) + (.55f - .16f * s) * (i == 1 ? -1 : 1), close = Ease(s, Hit - .5f, Hit + .3f), r = Mathf.Lerp(4.9f, 3.7f, close), h = i switch { 0 => 1.45f, 1 => 1.05f, _ => 1.9f }; Take(mid + V(MathF.Cos(look) * r, h, MathF.Sin(look) * r), mid + V(0, Mathf.Lerp(1.12f, .98f, close), 0), 38);
+        for (int w = 0; w < 2; w++)
+        {
+            char own = w == 0 ? story.Challenger[i] : story.Defender[i]; bool whip = own == Duels.Bind; two[w].Armed = !whip; const int tail = 7; for (int k = tail; k >= 0; k--)
+            {
+                var (gap, side, pose, turn) = Moves(w, i, slow - k * .016f); Set(w, line, gap, side, pose, turn, mid); var tip = two[w].Edge.Tip; if (!whip && k < tail) { float fast = Math.Clamp(tip.DistanceTo(last[w]) * 4 - .25f, 0, 1); if (fast > 0) P.Glow(Fleet.Glow.Beam, last[w], tip, .05f * (1 - k / (float)tail) + .01f, new Color(.75f, .88f, 1, 0) * (fast * (1 - k / (float)tail) * .9f)); } last[w] = tip;
+            }
+            if (whip) Whip(w, i, slow, line);
+        }
+        for (int k = 0; k <= clashes.Length; k++) { float d = slow - (k < clashes.Length ? clashes[k] : Hit); if (d is < 0 or > .34f) continue; var at = (two[0].Position + two[1].Position) / 2 + V(0, k == 3 ? 1.15f : 1.35f - .25f * (k % 2), 0); Sparks(at, d / .34f, i * 7 + k, k == 3 ? 1.35f : 1); for (int w = 0; w < 2; w++) two[w].Shine(new("dfeaff"), .15f + 1.4f * (1 - d / .34f)); }
+    }
+    void Sparks(Vector3 at, float life, int seed, float k)
+    {
+        P.Spot(at, .9f * k * (1 - life), new Color(.9f, .95f, 1, 0) * (2.2f * (1 - life))); if (life < .8f) for (int n = 0; n < (P.Low ? 8 : 18); n++) { var way = new Vector3(War.Roll(n, seed) - .5f, War.Roll(n, seed + 1) * .7f - .1f, War.Roll(n, seed + 2) - .5f).Normalized() * (1.5f + 3 * War.Roll(n, seed + 3)); Vector3 On(float g) => at + way * g * .34f + V(0, -4.9f * g * g * .12f, 0); P.Glow(Fleet.Glow.Beam, On(life), On(life + .10f), .012f * k, new Color(1, .82f, .5f, 0) * (2 * (1 - life))); }
+    }
+    /// <summary>The razor as a whip: it drags along the ground while its owner waits, and flies out in a long curve. Whoever is caught by it is held by the ankle.</summary>
+    void Whip(int w, int i, float s, float line)
+    {
+        bool wins = story.First(i) == (w == 0); var me = two[w]; var foe = two[1 - w]; var hand = me.Right; var way = (foe.Position - me.Position).Normalized(); var side = V(-way.Z, 0, way.X); float cast = 0, held = 0; for (int k = 0; k < clashes.Length; k++) if ((k + i + w) % 2 == 0) { float d = s - clashes[k]; cast = Math.Max(cast, Ease(d, -.22f, .02f) * Ease(d, .32f, .08f)); } float f = s - Hit; if (f > -.3f) { cast = Math.Max(cast, Ease(f, -.22f, .02f) * (wins ? Ease(f, .9f, .6f) : Ease(f, .30f, .05f))); held = wins ? Ease(f, -.02f, .05f) * Ease(f, .9f, .6f) : 0; }
+        const int n = 26; var tint = new Color(.62f, .76f, 1, 0) * (1.0f + .9f * cast); Vector3 before = hand; var to = held > 0 ? foe.Position + V(0, .22f, 0) : foe.Position + V(0, 1.15f, 0) - way * .25f; float cut = !wins && f > 0 && (w == 0 ? story.Defender[i] : story.Challenger[i]) == Duels.High ? Ease(f, 0, .5f) : 0;
+        for (int k = 1; k <= n; k++)
+        {
+            float u = k / (float)n; var idle = hand + side * (-.35f * u - .30f * MathF.Sin(u * 5 + s * 1.7f) * u) - way * (1.25f * u) + V(0, 0, 0); idle.Y = Mathf.Lerp(hand.Y, .18f, MathF.Pow(u, .45f)); var flung = hand.Lerp(to, u) + side * (.42f * MathF.Sin(u * 6.5f - s * 21) * MathF.Sin(u * MathF.PI)) + V(0, .45f * MathF.Sin(u * MathF.PI) * MathF.Cos(s * 13), 0);
+            if (held > 0 && u > .72f) { float g = (u - .72f) / .28f * MathF.Tau * 2.2f; flung = to + (way * MathF.Cos(g) + side * MathF.Sin(g)) * .13f + V(0, .16f * (u - .86f), 0); } var p = idle.Lerp(flung, cast); if (cut > 0 && u > .5f) p = p.Lerp(p with { Y = .17f } + side * (.5f * cut * (u - .5f)), cut); P.Glow(Fleet.Glow.Beam, before, p, .030f - .016f * u, tint); before = p;
+        }
+    }
+    void Finish(float s)
+    {
+        int win = FirstWins ? 0 : 1, lose = 1 - win; float line = Line(Rounds - 1) + .10f * Round, side = win == 0 ? 1 : -1; var way = V(MathF.Cos(line), 0, MathF.Sin(line)) * side; var right = V(-way.Z, 0, way.X); bool death = story.End == "death", mercy = story.End == "mercy"; const float blow = 1.75f;
+        var rests = Posture.Stands with { ArmR = new(.35f, .25f, .15f, 0), Blade = new(.45f, 0), LegL = new(.18f, .10f, 0), LegR = new(-.16f, .10f, 0) }; var points = rests with { ArmR = new(1.12f, .02f, .10f, .05f), Blade = new(-.12f, 0), Spine = new(.10f, .22f, -.15f, .14f) }; var lifts = Guard(Duels.High) with { Spine = new(-.06f, -.35f, .3f, .15f) };
+        if (death && s > blow)
+        {
+            // Seen from far away, over the shoulders of the crowd: one of them walks out of the circle.
+            float g = s - blow; Set(win, line, -2.6f - g * .75f, 0, Posture.Walks(g * 1.0f, .30f, rests with { Spine = new(.05f, 0, 0, .22f) }), 0, default); Set(lose, line, 1.3f, 0, Posture.Lies, MathF.PI / 2, default); two[lose].Armed = false; two[lose].Rotation = new(-MathF.PI / 2, two[lose].Rotation.Y, 0); two[lose].Position += V(0, .13f, 0);
+            float u = War.Ride(g / (Last - blow), .1f); Take(-way * 10.8f + right * 3.4f + V(0, 4.2f - .5f * u, 0), way * 1.0f + V(0, 1.1f, 0), 40 - 3 * u); return;
+        }
+        var pose = rests.To(points, Ease(s, .2f, .75f)); if (death) pose = pose.To(lifts, Ease(s, 1.0f, 1.55f)).To(Strike(Duels.High), Ease(s, blow - .10f, blow)); else if (mercy) pose = pose.To(rests with { ArmL = new(1.15f, .05f, .20f, -.05f), Spine = new(.28f, -.12f, 0, .20f) }, Ease(s, 1.9f, 2.7f)); else pose = pose.To(Posture.Hails, Ease(s, 2.1f, 2.7f));
+        Set(win, line, .95f, 0, pose, 0, default); Set(lose, line, .95f, 0, Beaten.To(Begs, Ease(s, .5f, 1.1f)).To(mercy ? Begs with { ArmL = new(1.22f, .05f, .25f, .05f) } : Begs, Ease(s, 2.3f, 3.0f)), 0, default); if (!mercy) two[lose].Armed = s < .4f; two[win].Shine(new("fff2dc"), .25f + (death ? 1.2f * Ease(s, 1.2f, blow) : 0));
+        if (story.End == "yield" && s > 2.4f) { float u = War.Ride((s - 2.4f) / (Last - 2.4f), .1f); Take(way * (3.4f + u) + right * (2.0f - .6f * u) + V(0, .75f, 0), V(0, 1.55f, 0) - way * .7f, 44); }
+        else { float u = War.Ride(s / Last, .1f); Take(way * 2.1f + right * (2.6f - .7f * u) + V(0, 1.35f, 0), V(0, 1.22f, 0) - way * .15f, 43); }
+    }
+    void Take(Vector3 from, Vector3 at, float fov) => P.Film(from, at, fov, 0, shake);
+
+    public override Color Veil
+    {
+        get
+        {
+            float t = P.T; if (t < .5f) return Colors.Black.Alpha(Ease(t, .5f, 0)); var (i, s) = At(t); if (i == Rounds && story.End == "death") { float d = s - 1.75f; return d is > -.03f and < .7f ? new Color(.02f, 0, 0).Alpha(d < .05f ? 1 : Ease(d, .7f, .25f)) : default; }
+            float cut = t < Intro + .2f ? 0 : Math.Min(s, 1); return i > 0 && cut < .16f ? Colors.Black.Alpha(1 - cut / .16f) : default;
+        }
+    }
+
+    // ------------------------------------------------------------ names, stances and score
+
+    public override void Draw(FilmFrame f, float t)
+    {
+        float top = f.Edge / 2 + 2, on = Ease(t, .6f, 1.2f), w = f.Size.X; var (i, s) = t < Intro ? (-1, t) : At(t); for (int k = 0; k < 2; k++)
+        {
+            var who = k == 0 ? a : b; float x = k == 0 ? 44 : w - 44, anchor = k; var tint = Tone(who); f.Write(Ui.Title, 28, who.Name, new(x, top), tint.Alpha(on), anchor); f.Write(Ui.Cond, 18, "House " + who.House, new(x, top + 23), Ui.Text.Alpha(.85f * on), anchor);
+            if (i >= 0 && i < Rounds) { char own = k == 0 ? story.Challenger[i] : story.Defender[i]; float show = Ease(s, .15f, .45f) * Ease(s, Round - .1f, Round - .5f); var icon = Ui.Icon("stance_" + Duels.Name(own).ToLowerInvariant()); float ix = k == 0 ? x : x - 34; f.DrawTextureRect(icon, new(ix, f.Edge + 16, 34, 34), false, Ui.Text.Alpha(show)); f.Write(Ui.Semi, 22, Duels.Name(own), new(k == 0 ? x + 44 : x - 44, f.Edge + 41), Ui.Text.Alpha(show), anchor); }
+        }
+        // One mark for each round, in the color of whoever took it.
+        for (int k = 0; k < 3; k++) { bool done = k < Rounds && t > Intro + k * Round + Hit + .15f; float fresh = done ? Ease(t - (Intro + k * Round + Hit + .15f), .6f, 0) : 0, r = 9 + 7 * fresh; var c = new Vector2(w / 2 + (k - 1) * 40, f.Edge / 2); Vector2[] shape = [c + new Vector2(0, -r), c + new Vector2(r, 0), c + new Vector2(0, r), c + new Vector2(-r, 0)]; f.DrawColoredPolygon(shape, done ? Tone(story.First(k) ? a : b).Alpha(on) : new Color(0, 0, 0, .55f * on)); f.DrawPolyline([.. shape, shape[0]], (done ? Colors.White : Ui.Dim).Alpha(on), 1.5f, true); }
+    }
+    static Color Tone(Fighter f) => f.Tint.Luminance < .35f ? f.Tint.Lightened(.45f) : f.Tint.Lightened(.1f);
+}

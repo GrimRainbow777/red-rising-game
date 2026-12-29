@@ -11,57 +11,43 @@ namespace RedRising;
 /// </summary>
 public partial class War : Node3D
 {
+    /// <summary>The call of the fleet before an Iron Rain, the Rain itself, or a battle between fleets.</summary>
+    public enum Act { Call, Rain, Space }
     /// <summary>What the film is about. Great is true if a moonBreaker leads the attack.</summary>
-    public sealed record Cast(int Region, bool Rain, bool Won, Paint Ours, Paint Foes, Color Mine, Color Theirs, bool Great, int Seed);
+    public sealed record Cast(int Region, Act Part, bool Won, Paint Ours, Paint Foes, Color Mine, Color Theirs, bool Great, int Seed);
 
     readonly Camera3D eye = new() { Near = .05f, Far = 4000, KeepAspect = Camera3D.KeepAspectEnum.Height }; readonly Fleet fleet = new(Settings.LowGraphics ? 1100 : 3600);
-    readonly ShaderMaterial orbit = MapArt.Material("war_orbit", -100), sky = MapArt.Material("war_sky", -100), ground = MapArt.Material("war_ground"), dome = MapArt.Material("war_dome", 2);
-    readonly MeshInstance3D space, clouds, land, shield; MapStation? station; Cast cast = null!; float t, focal = 1000; Transform3D cam = Transform3D.Identity, back = Transform3D.Identity; Vector3 sun = Vector3.Up; bool low; float glare = 1;   // how much an explosion blinds
+    readonly ShaderMaterial sky = MapArt.Material("war_sky", -100), ground = MapArt.Material("war_ground"), dome = MapArt.Material("war_dome", 2);
+    readonly OrbitView space = new() { Visible = false }; ShaderMaterial orbit => space.Face; readonly MeshInstance3D clouds, land, shield; MapStation? station; Cast cast = null!; float t, focal = 1000; Transform3D cam = Transform3D.Identity, back = Transform3D.Identity; Vector3 sun = Vector3.Up; bool low; float glare = 1;   // how much an explosion blinds
     BodyLook world = null!; Color soil = new("8a5a40"), air = Colors.White; bool airless;
     /// <summary>A color that covers the picture for a moment, for example in a cloud. The map draws it, because it lies over everything.</summary>
     public Color Veil { get; private set; }
-    /// <summary>Room for a scene before the Rain begins, such as a ceremony on the flagship: its length in seconds, and what draws a moment of it. There is none yet.</summary>
-    public static (float Length, Action<War, float> Show)? Opening;
     /// <summary>How long the film runs, in seconds.</summary>
-    public static float Length(bool rain, bool won) => rain ? (won ? 11.4f : 10.4f) + (Opening?.Length ?? 0) : won ? 7.6f : 7.2f;
+    public static float Length(Cast c) => c.Part switch { Act.Call => 5.4f, Act.Rain => c.Won ? 11.4f : 10.4f, _ => c.Won ? 7.6f : 7.2f };
 
     public War()
     {
         Visible = false; AddChild(eye); AddChild(fleet); MeshInstance3D Make(Node to, Mesh mesh, Material m) { var n = new MeshInstance3D { Mesh = mesh, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false, CustomAabb = new(new(-4000, -4000, -4000), new(8000, 8000, 8000)) }; to.AddChild(n); return n; }
-        space = Make(eye, new QuadMesh { Size = new(2, 2) }, orbit); clouds = Make(eye, new QuadMesh { Size = new(2, 2) }, sky); land = Make(this, Land(), ground); shield = Make(this, Cap(), dome);
+        eye.AddChild(space); clouds = Make(eye, new QuadMesh { Size = new(2, 2) }, sky); land = Make(this, Land(), ground); shield = Make(this, Cap(), dome);
     }
     /// <summary>Fetches everything that a film about this province needs, in the background.</summary>
-    public static bool Prepare(int region)
+    public static bool Prepare(Cast c)
     {
-        Ships.Preload(); var all = Pictures(region).ToList(); foreach (var p in all) MapArt.Get<Texture2D>(p); if (MapStation.Orbital(region)) MapStation.Preload([region]); return Ships.Ready && all.All(MapArt.Settled);
+        int region = c.Region; Ships.Preload(); var all = OrbitView.Pictures(region).ToList(); foreach (var p in all) MapArt.Get<Texture2D>(p); if (MapStation.Orbital(region)) MapStation.Preload([region]); return (c.Part != Act.Rain || CityStage.Drawn(region) != null) & Ships.Ready && all.All(MapArt.Settled);
     }
-    static bool Moon(int region) => Lore.Regions[region].Satellite && !MapStation.Orbital(region);
-    static BodyLook Look(int region) => Moon(region) && MapArt.Moon(region) is { } m ? m : MapArt.Of(Lore.Regions[region].World);
-    static string Skin(int region) => Moon(region) ? MapArt.Path(Look(region).Art + "_albedo.webp") : MapArt.SmallPath(Look(region).Art);
-    static IEnumerable<string> Pictures(int region)
-    {
-        yield return Skin(region); yield return MapArt.Path("stars.webp"); if (Look(region).Clouds > 0) yield return MapArt.Path(Look(region).Art + "_clouds.webp"); if (Moon(region)) yield return MapArt.SmallPath(MapArt.Of(Lore.Regions[region].World).Art);
-    }
-
     /// <summary>Sets the stage. Show has to be called in every frame from now on, and End at the end.</summary>
     public void Begin(Cast what)
     {
-        cast = what; low = Settings.LowGraphics; int r = what.Region; var info = Lore.Regions[r]; world = Look(r); Visible = true; eye.MakeCurrent(); Veil = default; air = world.Air; airless = world.Halo < .5f; bool gas = world.Gas > 0;
-        // The large picture of the world is there if the map has shown it.
-        var skin = !Moon(r) ? MapArt.Have<Texture2D>(MapArt.Path(world.Art + "_albedo.webp")) ?? MapArt.Now<Texture2D>(Skin(r)) : MapArt.Now<Texture2D>(Skin(r)); soil = Under(MapArt.Now<Texture2D>(Skin(r)), info);
-        orbit.SetShaderParameter("albedo", skin ?? MapArt.Plain(world.Air.Darkened(.4f))); orbit.SetShaderParameter(Param.Stars, MapArt.Now<Texture2D>(MapArt.Path("stars.webp")) ?? MapArt.Plain(Colors.Black)); orbit.SetShaderParameter("veil", MapArt.Have<Texture2D>(MapArt.Path(world.Art + "_clouds.webp")) ?? MapArt.Plain(new(.4f, .4f, .4f)));
-        float lat = info.Satellite ? .35f : MapGeo.Rad(info.Lat), lon = info.Satellite ? r * 1.7f : MapGeo.Rad(info.Lon); var up = Projection.Unit(lat, lon); var east = Projection.Unit(0, lon + MathF.PI / 2); var north = up.Cross(east); orbit.SetShaderParameter(Param.Turn, new Basis(east, up, -north));
-        orbit.SetShaderParameter("air", Tone(gas ? air : air.Lerp(new Color("7fb0ff"), .45f))); orbit.SetShaderParameter("dense", airless ? 0f : gas ? .8f : .95f); orbit.SetShaderParameter("lamps", gas ? 0f : info.World == World.Luna && !info.Satellite ? 1.4f : .55f); orbit.SetShaderParameter(Param.Gas, gas ? 1f : 0f); orbit.SetShaderParameter("fine", low ? 0 : 1);
-        orbit.SetShaderParameter("giant", Moon(r) ? MapArt.Now<Texture2D>(MapArt.SmallPath(MapArt.Of(info.World).Art)) ?? MapArt.Plain(Colors.Black) : MapArt.Plain(Colors.Black)); orbit.SetShaderParameter("far_body", default(Vector4)); orbit.SetShaderParameter("burn", 0f); orbit.SetShaderParameter("dome", default(Vector4));
-        if (MapStation.Orbital(r)) AddChild(station = MapStation.Of(r)); if (what.Rain) RainStage(); else SpaceStage();
+        cast = what; low = Settings.LowGraphics; int r = what.Region; var info = Lore.Regions[r]; world = OrbitView.Look(r); Visible = true; eye.MakeCurrent(); Veil = default; air = world.Air; airless = world.Halo < .5f;
+        space.Over(r); soil = Under(MapArt.Now<Texture2D>(OrbitView.Pictures(r).First()), info);
+        if (MapStation.Orbital(r)) AddChild(station = MapStation.Of(r)); if (what.Part == Act.Rain) RainStage(); else SpaceStage();
     }
-    public void End() { Visible = false; Veil = default; station?.QueueFree(); station = null; space.Visible = clouds.Visible = land.Visible = shield.Visible = false; fleet.Clear(); fleet.Send(); }
+    public void End() { Visible = false; Veil = default; station?.QueueFree(); station = null; town?.QueueFree(); town = null; space.Visible = clouds.Visible = land.Visible = shield.Visible = false; fleet.Clear(); fleet.Send(); }
 
     /// <summary>The picture of a moment.</summary>
     public void Show(float at)
     {
-        if (cast.Rain && Opening is { } first) { if (at < first.Length) { first.Show(this, at); fleet.Send(); return; } at -= first.Length; }
-        t = at; Veil = default; glare = 1; if (cast.Rain) RainShow(); else SpaceShow(); fleet.Send();
+        t = at; Veil = default; glare = 1; switch (cast.Part) { case Act.Call: CallShow(); break; case Act.Rain: RainShow(); break; default: SpaceShow(); break; } fleet.Send();
     }
 
     // ------------------------------------------------------------ the camera
@@ -73,21 +59,22 @@ public partial class War : Node3D
     {
         var way = (at - from).Normalized(); way = (way + new Vector3(Drift(t * 1.3f), Drift(t * 1.1f + 40), Drift(t * 1.2f + 80)) * .006f + new Vector3(Drift(t * 23), Drift(t * 27 + 9), Drift(t * 25 + 17)) * (.022f * shake)).Normalized(); var side = way.Cross(Vector3.Up).Normalized();
         var b = new Basis(side, side.Cross(way), -way) * new Basis(Vector3.Back, roll + Drift(t * 19 + 5) * .010f * shake); cam = new(b, from); back = cam.AffineInverse(); eye.Transform = cam; eye.Fov = wide; var view = GetViewport().GetVisibleRect().Size; focal = view.Y / 2 / MathF.Tan(MapGeo.Rad(wide) / 2); fleet.Transform = cam; fleet.Clear(); fleet.Focal = focal;
-        float tall = MathF.Tan(MapGeo.Rad(wide) / 2); var span = new Vector2(tall * view.X / view.Y, tall); foreach (var n in new[] { space, clouds }) { n.Position = new(0, 0, -3600); n.Scale = new(span.X * 3600, span.Y * 3600, 1); } foreach (var m in new[] { orbit, sky }) { m.SetShaderParameter("look", b); m.SetShaderParameter(Param.Span, span); }
+        float tall = MathF.Tan(MapGeo.Rad(wide) / 2); var span = new Vector2(tall * view.X / view.Y, tall); space.Aim(b, span); clouds.Position = new(0, 0, -3600); clouds.Scale = new(span.X * 3600, span.Y * 3600, 1); sky.SetShaderParameter("look", b); sky.SetShaderParameter(Param.Span, span);
     }
     /// <summary>Soft noise from -1 to 1.</summary>
-    static float Drift(float x) { float i = MathF.Floor(x), f = x - i; f = f * f * (3 - 2 * f); return Mathf.Lerp(Dice((int)i, 3), Dice((int)i + 1, 3), f) * 2 - 1; }
+    public static float Drift(float x) { float i = MathF.Floor(x), f = x - i; f = f * f * (3 - 2 * f); return Mathf.Lerp(Dice((int)i, 3), Dice((int)i + 1, 3), f) * 2 - 1; }
+    public static float Roll(int a, int b) => Dice(a, b);
     static float Dice(int a, int b = 0) { uint h = (uint)(a * 374761393 + b * 668265263); h = (h ^ h >> 13) * 1274126177; return ((h ^ h >> 16) & 0xffffff) / 16777216f; }
     static Vector3 Dice3(int a, int b) => new(Dice(a, b) * 2 - 1, Dice(a, b + 1) * 2 - 1, Dice(a, b + 2) * 2 - 1);
     /// <summary>A curve from a to c that bends towards b.</summary>
-    static Vector3 Bow(Vector3 a, Vector3 b, Vector3 c, float u) => a.Lerp(b, u).Lerp(b.Lerp(c, u), u);
+    public static Vector3 Bow(Vector3 a, Vector3 b, Vector3 c, float u) => a.Lerp(b, u).Lerp(b.Lerp(c, u), u);
     static float Part(float t, float from, float length) => (t - from) / length;
     /// <summary>From 0 to 1 at an even speed, but with a soft start and a soft end.</summary>
-    static float Ride(float u, float soft = .3f) { u = Math.Clamp(u, 0, 1); return Mathf.Lerp(u, MapGeo.Smooth(0, 1, u), soft); }
+    public static float Ride(float u, float soft = .3f) { u = Math.Clamp(u, 0, 1); return Mathf.Lerp(u, MapGeo.Smooth(0, 1, u), soft); }
 
     // ------------------------------------------------------------ the stage
 
-    static Vector3 Tone(Color c) { c = c.SrgbToLinear(); return new(c.R, c.G, c.B); }
+    static Vector3 Tone(Color c) => OrbitView.Tone(c);
     static Color Bright(Color c, float white = .25f) => c.SrgbToLinear().Lerp(Colors.White, white).Alpha(0);
     /// <summary>The color of the ground where the province lies.</summary>
     static Color Under(Texture2D? map, RegionInfo at)
@@ -116,7 +103,7 @@ public partial class War : Node3D
 
     /// <summary>The light on ships, in the space of the scene.</summary>
     void Shine(Vector3 from, Color tint, Color below, Color haze = default) { sun = from.Normalized(); fleet.Shine(back.Basis * sun, below, back.Basis * Vector3.Down, tint, haze); }
-    void Orbit(float radius, float high, float covered) { space.Visible = true; clouds.Visible = land.Visible = shield.Visible = false; orbit.SetShaderParameter(Param.Eye, (cam.Origin + new Vector3(0, radius + high, 0)) / radius); orbit.SetShaderParameter(Param.Sun, sun); orbit.SetShaderParameter("covered", airless ? 0 : covered); }
+    void Orbit(float radius, float high, float covered) { clouds.Visible = land.Visible = shield.Visible = false; space.Stand((cam.Origin + new Vector3(0, radius + high, 0)) / radius, sun, airless ? 0 : covered); }
 
     // ------------------------------------------------------------ what moves
 

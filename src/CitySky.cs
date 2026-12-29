@@ -40,6 +40,8 @@ public partial class CitySky : Node3D
     public CityLook Of => look;
     /// <summary>How far away things still throw shadows.</summary>
     public void Reach(float meters) { if (Math.Abs(sun.DirectionalShadowMaxDistance - meters) > meters * .06f) sun.DirectionalShadowMaxDistance = meters; }
+    /// <summary>For a film about people: shadows only near them, with half of the work.</summary>
+    public void Nearby(float meters) { sun.DirectionalShadowMaxDistance = meters; sun.ShadowNormalBias = 2.4f; if (!low) { sun.DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel2Splits; sun.DirectionalShadowSplit1 = .16f; } }
     public static Vector3 Toward(float az, float el) { var c = CityPlan.Compass(az) * MathF.Cos(MapGeo.Rad(el)); return new(c.X, MathF.Sin(MapGeo.Rad(el)), c.Y); }
 
     /// <summary>Time goes on. Where the evening is long, the sun hangs low for many times as long as elsewhere.</summary>

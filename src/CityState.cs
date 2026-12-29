@@ -22,7 +22,9 @@ public partial class CityState : Node3D
             var r = v.Regions[region]; HouseId? house = r.Owner == v.Seat ? v.Me.Id : v.Rival(r.Owner)?.Id; bool rebels = r.Owner == Region.Rebels; var here = orders.Where(o => o.Region == region).ToList();
             // The Reds dig, build and haul, so they decide how busy a city is. How the people of a rival feel is not known.
             var mood = r.Owner == v.Seat ? v.Me.Mood(Caste.Red).Obedience : Obedience.Willing;
-            return new(r.Owner, house is { } h ? Ui.Of(h) : rebels ? Ui.RebelRed : Ui.Neutral, house is { } s ? Ui.Mark(s) : rebels ? Ui.Mark("rising") : Ui.Icon("minor"), r.Forts, r.Mines, r.Markets, r.Troops, mood, rebels ? 1 : MapGeo.Smooth(18, 85, (float)(r.Rising ?? 0)), rebels,
+            // Nor is it known how far the Rising has come there. But once it is no longer a secret, its slogans stand on walls everywhere.
+            float anger = rebels ? 1 : r.Rising is { } x ? MapGeo.Smooth(18, 85, (float)x) : v.RisingPublic && r.Owner != v.Seat ? .24f : 0;
+            return new(r.Owner, house is { } h ? Ui.Of(h) : rebels ? Ui.RebelRed : Ui.Neutral, house is { } s ? Ui.Mark(s) : rebels ? Ui.Mark("rising") : Ui.Icon("minor"), r.Forts, r.Mines, r.Markets, r.Troops, mood, anger, rebels,
                 [.. here.Where(o => o.Kind == OrderKind.Build).Select(o => o.Works)], here.Where(o => o.Kind == OrderKind.Recruit).Sum(o => o.Amount), v.Happenings.LastOrDefault(x => x.Region == region && x.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising)?.Kind)
                 { House = house, Charge = house is { } c ? Ui.Charge(c) : Colors.White, News = CityScreens.Headlines(v, region) };
         }

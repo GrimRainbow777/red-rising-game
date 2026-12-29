@@ -7,7 +7,7 @@ uniform float kind = 1.0;                                    // the numbers of D
 uniform float amount = 1.0;                                  // share of the copies that are shown
 uniform float pace = 1.0;                                    // how heavy things are: on a small moon rain falls slowly
 uniform float size = 1.0;                                    // and its drops are large
-uniform vec3 dust_tint : source_color = vec3(0.0);           // color of the dust, black for that of the ground
+uniform vec3 dust_tint : source_color = vec3(0.0);           // color of the dust or of the petals, black for the usual one
 varying float v_a; varying vec3 v_c;
 
 void vertex() {
@@ -20,7 +20,7 @@ void vertex() {
 	if (rain) { vec2 way = (VIEW_MATRIX * vec4(normalize(fall), 0.0)).xy; float w = 0.0085 * size, least = dot_size * 0.75; wide = clamp(w / least + 0.35, 0.0, 1.0); VERTEX = e + vec3(way * -q.y * big + vec2(way.y, -way.x) * VERTEX.x * max(w, least), 0.0); } else VERTEX = e + vec3(q * big, 0.0);
 	if (dust && size > 0.5 && dust_tint.r > 0.0) { vec2 way = (VIEW_MATRIX * vec4(normalize(fall), 0.0)).xy; VERTEX.xy += way * q.x * big * 5.0; }
 	v_a = smoothstep(rain ? 2.0 : ash ? 3.0 : 0.6, rain ? 6.0 : ash ? 9.0 : 3.0, away) * smoothstep(box * 0.55, box * 0.3, away) * (rain ? 0.6 * wide : dust ? 0.35 : ash ? 0.7 : 0.9) * step(fract(r.w * 7.3), amount); vec3 day = sky_low * 0.6 + sun_tint * sun_power * 0.5 + lamp_tint * night * 0.12;
-	v_c = day * (petal ? mix(vec3(1.0, 0.72, 0.80), vec3(1.0, 0.95, 0.92), r.z) : ash ? vec3(0.30, 0.27, 0.25) : dust ? mix(land * 1.6 + 0.2, dust_tint * 1.5, step(0.001, dust_tint.r)) : vec3(0.95)) + vec3(0.4, 0.45, 0.6) * flash; if (rain) v_c = v_c * 1.5 + 0.08; if (snow) v_c = v_c * 1.6 + 0.06; if (ash && r.w > 0.9) v_c = vec3(2.4, 0.6, 0.1);
+	v_c = day * (petal ? mix(mix(vec3(1.0, 0.72, 0.80), vec3(1.0, 0.95, 0.92), r.z), dust_tint * (0.7 + 0.6 * r.z), step(0.001, dust_tint.r)) : ash ? vec3(0.30, 0.27, 0.25) : dust ? mix(land * 1.6 + 0.2, dust_tint * 1.5, step(0.001, dust_tint.r)) : vec3(0.95)) + vec3(0.4, 0.45, 0.6) * flash; if (rain) v_c = v_c * 1.5 + 0.08; if (snow) v_c = v_c * 1.6 + 0.06; if (ash && r.w > 0.9) v_c = vec3(2.4, 0.6, 0.1);
 }
 
 void fragment() { vec2 p = UV * 2.0 - 1.0; ALBEDO = v_c; ALPHA = v_a * smoothstep(1.0, 0.55, kind > 3.5 && kind < 4.5 ? max(abs(p.x), abs(p.y)) : length(p) * (kind > 2.5 && kind < 3.5 ? 1.25 + 0.45 * sin(atan(p.y, p.x) * 3.0 + v_c.r * 90.0) : 1.0)); }

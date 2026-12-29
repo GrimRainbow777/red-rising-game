@@ -26,6 +26,10 @@ const vec3 MARK[14] = vec3[14](vec3(0.95, 0.65, 0.15), vec3(0.80, 0.84, 0.88), v
 	vec3(0.45, 0.15, 0.75), vec3(0.95, 0.35, 0.05), vec3(0.42, 0.45, 0.48), vec3(0.25, 0.12, 0.05), vec3(0.03), vec3(0.95, 0.40, 0.55), vec3(0.75, 0.06, 0.03));
 const vec3 PLAINS[7] = vec3[7](vec3(0.42, 0.36, 0.27), vec3(0.09, 0.055, 0.035), vec3(0.10, 0.11, 0.12), vec3(0.025, 0.025, 0.03), vec3(0.09, 0.09, 0.045), vec3(0.04, 0.055, 0.10), vec3(0.24, 0.15, 0.08));
 
+#ifdef ACTOR
+// The leads of a film are drawn one by one, and Actor.cs says how each of them holds every limb.
+uniform vec3 leg_l = vec3(0.0); uniform vec3 leg_r = vec3(0.0); uniform vec4 arm_l = vec4(0.0); uniform vec4 arm_r = vec4(0.0); uniform vec4 spine = vec4(0.0); uniform float drop = 0.0; uniform float self = 0.5; uniform vec4 paint : source_color = vec4(1.0);
+#endif
 void bend_x(inout vec3 v, inout vec3 n, vec3 p, float a) { float s = sin(a), c = cos(a); v -= p; v = vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c) + p; n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c); }
 void bend_y(inout vec3 v, inout vec3 n, vec3 p, float a) { float s = sin(a), c = cos(a); v -= p; v = vec3(v.x * c + v.z * s, v.y, v.z * c - v.x * s) + p; n = vec3(n.x * c + n.z * s, n.y, n.z * c - n.x * s); }
 void bend_z(inout vec3 v, inout vec3 n, vec3 p, float a) { float s = sin(a), c = cos(a); v -= p; v = vec3(v.x * c - v.y * s, v.x * s + v.y * c, v.z) + p; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z); }
@@ -38,8 +42,17 @@ vec3 stride(float p, float far) {
 
 uniform float clearing = 0.0;                                // the same as for vehicles, whose crews vanish with them
 void vertex() {
-	float mode = INSTANCE_CUSTOM.a, stays = step(16.0, mode); mode -= 16.0 * stays; int pose = int(mode + 0.001); v_wear = fract(mode + 0.001) / 0.9; float wear = v_wear;
-	float s = stays < 0.5 ? fract(MODEL_MATRIX[3].y * 37.7 + MODEL_MATRIX[3].x * 0.317) : hash(MODEL_MATRIX[3].xz * 0.77), s2 = fract(s * 17.31), s3 = fract(s * 53.77), s4 = fract(s * 131.3); v_seed = s;
+#ifdef ACTOR
+	vec4 custom = vec4(paint.rgb, 16.0 + (1.0 - paint.a) * 0.9);
+#else
+	vec4 custom = INSTANCE_CUSTOM;
+#endif
+	float mode = custom.a, stays = step(16.0, mode); mode -= 16.0 * stays; int pose = int(mode + 0.001); v_wear = fract(mode + 0.001) / 0.9; float wear = v_wear;
+	float s = stays < 0.5 ? fract(MODEL_MATRIX[3].y * 37.7 + MODEL_MATRIX[3].x * 0.317) : hash(MODEL_MATRIX[3].xz * 0.77), s2 = fract(s * 17.31), s3 = fract(s * 53.77), s4 = fract(s * 131.3);
+#ifdef ACTOR
+	s = self; s2 = fract(s * 17.31); s3 = 0.5; s4 = fract(s * 131.3);
+#endif
+	v_seed = s;
 	int limb = int(UV2.x), kind = int(COLOR.a * 16.0), option = int(UV2.y * 0.5); float part = fract(UV2.x), K = UV2.y - 2.0 * float(option); v_kind = kind; v_caste = min(int(part * 16.0), 13); v_hot = 0.0;
 	bool shown = option == 0 || (option < 4 ? option == 1 + int(s2 * 2.999) : option == 4 ? s3 < 0.4 : option == 5 ? s4 < 0.4 : s3 > 0.65);
 	vec3 v = VERTEX, n = NORMAL; float speed = stays < 0.5 ? MODEL_MATRIX[1].x : 0.0, sits = pose == 10 ? 1.0 : 0.0, flies = pose == 4 ? 1.0 : 0.0, dances = pose == 3 ? 1.0 : 0.0; bool holds = pose == 1 || pose == 8;
@@ -63,6 +76,12 @@ void vertex() {
 	else if (pose == 11) { l = vec4(0.62 + 0.05 * sway, 0.10, 0.72, 0.22); r = vec4(0.60 - 0.05 * sway, 0.10, 0.76, 0.22); lean = 0.05; }
 	else if (pose == 12) { l = vec4(0.25, 0.05, 1.35, 0.35); r = vec4(0.30, 0.10, 1.40 + 0.10 * sin(clock * 5.0 + s * 20.0), 0.75); nod = 0.38; look *= 0.2; }
 	else if (pose == 13) { l = vec4(-0.38, 0.12, 0.62, 0.95); r = l; lean = -0.02; }
+	else if (pose == 14) { L = vec3(1.42, 1.50, 0.0); R = vec3(-0.04, 1.60, 0.9); l = vec4(0.55, 0.06, 0.95, 0.35); r = vec4(-0.10, 0.12, 0.35, 0.0); lean = 0.16; nod = 0.34; look = 0.0; }
+	else if (pose == 15) { r = vec4(0.30, 0.10, 1.95, 1.15); l = vec4(-0.12, 0.05, 0.12, 0.0); look = 0.0; nod = -0.05; float g = fract(clock * 0.45); if (far < 0.01) { L.x += 0.55 * smoothstep(0.0, 0.10, g) * smoothstep(0.30, 0.18, g); L.y += 1.0 * smoothstep(0.0, 0.10, g) * smoothstep(0.30, 0.18, g); } }
+	float down = pose == 14 ? 0.435 * K : 0.0;
+#ifdef ACTOR
+	L = leg_l; R = leg_r; l = arm_l; r = arm_r; lean = spine.x; twist = spine.y; look = spine.z; nod = spine.w; down = drop; holds = false; sits = 0.0; flies = 0.0;
+#endif
 	float hip = 0.93 * K, knee = 0.49 * K; vec3 body = vec3(0.0, hip, 0.0);
 	if (limb == 1 || limb == 2) {
 		vec3 g = limb == 1 ? L : R; float low = smoothstep(knee + 0.08 * K, knee - 0.08 * K, v.y), sole = smoothstep(0.15 * K, 0.07 * K, v.y);
@@ -83,14 +102,19 @@ void vertex() {
 	else if (limb == 9 && !holds) { v.xz = -v.xz; n.xz = -n.xz; v.z -= 0.02; }
 	if (limb == 3 || limb == 4 || limb == 0 || limb == 5 || limb == 7 || limb == 9) { float w = limb == 0 ? smoothstep(hip, 1.3 * K, VERTEX.y) : 1.0; if (limb == 5) w = 1.0 - part; bend_y(v, n, vec3(0.0), twist * w); bend_x(v, n, body, lean * w); }
 	// No two are built alike.
-	float broad = 0.95 + 0.12 * s4; if (limb != 7) { v.xz *= broad; } v *= 0.955 + 0.09 * s3;
+	float broad = 0.95 + 0.12 * s4;
+#ifdef ACTOR
+	broad = 1.0;
+#endif
+	 if (limb != 7) { v.xz *= broad; } v *= 0.955 + 0.09 * s3;
 	if (go > 0.5) v.y -= (1.0 - cos(far * 0.75)) * K * 0.9 * (0.5 + 0.5 * cos(t * 12.566)); v.x += go * 0.014 * sin(t * 6.283); v.y += dances * (abs(sin(t * 6.283)) * 0.10 - 0.03); if (pose == 5 && go < 0.5) v.y += max(0.0, sin(clock * 6.0 + s * 50.0)) * 0.08 * step(0.5, s2);
 	if (sits > 0.5) v.y -= hip - 0.55; if (flies > 0.5) { bend_x(v, n, body, 0.95 + 0.25 * s2); v.y += sin(clock * 0.9 + s * 30.0) * 0.4; if (limb < 3 && VERTEX.y < 0.12 * K) v_hot = 1.0; }
+	v.y -= down; if (down > 0.0 && (limb == 5 || limb == 6)) { v.z -= max(0.03 - v.y, 0.0) * 0.8; v.y = max(v.y, 0.012 + 0.02 * part); }
 	v *= larger; if (!shown) v = vec3(0.0, hip, 0.0);
 	mat3 turn; vec3 at; if (stays < 0.5) { ride(MODEL_MATRIX, paths, clock, turn, at); v *= MODEL_MATRIX[0].y * (clearing > 1.0 ? step(clearing + 20.0, distance(at, CAMERA_POSITION_WORLD)) : 1.0); } else { turn = mat3(MODEL_MATRIX); at = MODEL_MATRIX[3].xyz; }
 	VERTEX = (VIEW_MATRIX * vec4(at + turn * v, 1.0)).xyz; NORMAL = normalize(mat3(VIEW_MATRIX) * turn * n);
 
-	vec3 base = COLOR.rgb * COLOR.rgb, cloth = pow(INSTANCE_CUSTOM.rgb, vec3(1.75)); if (kind != 14) cloth = mix(cloth, vec3(luma(cloth)), 0.16); vec3 second = mix(PLAINS[int(s2 * 6.999)], cloth * 0.7 + 0.015, 0.25 + 0.5 * s4);
+	vec3 base = COLOR.rgb * COLOR.rgb, cloth = pow(custom.rgb, vec3(1.75)); if (kind != 14) cloth = mix(cloth, vec3(luma(cloth)), 0.16); vec3 second = mix(PLAINS[int(s2 * 6.999)], cloth * 0.7 + 0.015, 0.25 + 0.5 * s4);
 	if (kind == 0 || kind == 10 || kind == 14) base *= cloth; else if (kind == 1) base *= second; else if (kind == 11) base *= owner; else if (kind == 2 || kind == 7) base *= mix(vec3(1.08, 1.05, 1.03), vec3(0.62, 0.55, 0.50), s3 * s3 * (v_caste == 11 || v_caste == 0 ? 0.25 : 1.0)); else if (kind == 3) base *= mix(v_caste == 0 || v_caste == 11 ? 0.85 : 0.62, 1.30, s4);
 	if (kind == 2 || kind == 7) base = mix(base, vec3(luma(base)), 0.26) * 1.10;
 	if (kind < 2 || kind == 5 || kind == 10) base = mix(base, vec3(luma(base)) * vec3(1.0, 0.97, 0.93) * 0.8 + 0.018, wear * 0.45);

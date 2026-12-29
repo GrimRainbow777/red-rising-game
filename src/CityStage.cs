@@ -59,8 +59,8 @@ public partial class CityStage : Control
         if (work is { IsCompleted: false }) work.ContinueWith(_ => old?.CallDeferred(GodotObject.MethodName.Free)); else old?.QueueFree(); work = null;
     }
     /// <summary>Another thread is still reading or planning. It needs frames to finish, so nobody may stand and wait for it: the game would freeze for good. Main.Quit lets the frames run on.</summary>
-    public static bool Busy => early is { IsCompleted: false } || plan is { IsCompleted: false };
-    public override void _ExitTree() { Settings.Changed -= Smooth; Close(); if (Busy) return; early = null; CityParts.Drop(); }
+    public static bool Busy => early is { IsCompleted: false } || plan is { IsCompleted: false } || drawn.Work is { IsCompleted: false };
+    public override void _ExitTree() { Settings.Changed -= Smooth; Close(); if (Busy) return; early = null; drawn = default; WarTown.Drop(); CityParts.Drop(); }
 
     public override void _Process(double delta)
     {
@@ -74,6 +74,15 @@ public partial class CityStage : Control
     }
     /// <summary>The models of the kit are read while the player looks at the map, so that the first city does not take longer than the others.</summary>
     static Task? early, plan; float quiet;
+    static (int Region, Task<CityPlan>? Work) drawn;
+    /// <summary>The plan of a city for the films, drawn in the background. Null until it is ready.</summary>
+    public static CityPlan? Drawn(int region)
+    {
+        if (!Kit()) return null; if (drawn.Work is not { IsCompleted: false } && drawn.Region != region || drawn.Work == null) drawn = (region, Task.Run(() => new CityPlan(region)));
+        if (drawn.Work!.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); drawn = default; return null; } return drawn.Region == region && drawn.Work.IsCompleted ? drawn.Work.Result : null;
+    }
+    /// <summary>The films use the same models. This asks for them and says whether they are there.</summary>
+    public static bool Kit() { early ??= Task.Run(CityParts.Load); if (early.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); early = null; return false; } return early.IsCompleted; }
     void Begin() { cam = new CityCamera(); view.AddChild(cam); cam.Plan = city!.Plan; cam.Learn(city.Plan, city.State.Roofs); cam.Enter(city.Plan.Stops[0]); Stop = 0; next = -1; hud.Set(city.Plan, seen, Region); cam.Current = true; arrive = Fast4Test ? 1 : 0; view.RenderTargetUpdateMode = SubViewport.UpdateMode.Always; Glide(arrive); cam.Snap(); if (Fast4Test) cover = 0; }
     /// <summary>The way down: out of the clouds from high up, turning a little, to the first view.</summary>
     void Glide(float t)
