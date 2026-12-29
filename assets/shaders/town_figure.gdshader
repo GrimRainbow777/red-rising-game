@@ -1,33 +1,120 @@
-// People. The walk is made here, limb by limb. UV.x = what a point is, UV.y = its height on the body, UV2.x = limb, UV2.y = height of its joint.
-// COLOR of the copy = clothes; its alpha 0.2 stands and talks, 0.4 cheers with a raised arm, 1 walks. Walkers follow a path, see town_path; the others keep their place.
+// People. There is no skeleton: every point knows its limb, and the limbs are bent here. tools/city/body.py says what the points carry.
+// INSTANCE_CUSTOM: RGB = paint of the clothes, A = what the copy does (see Pose in CityLife.cs), plus 16 for those who keep their place, plus up to 0.9 for how worn the clothes are.
+// Walkers follow a path, see town_path; column 1 of their matrix holds how fast they go in meters per second.
 shader_type spatial;
 render_mode cull_disabled, skip_vertex_transform;
 #include "res://assets/shaders/town.gdshaderinc"
 #include "res://assets/shaders/town_path.gdshaderinc"
 uniform float larger = 1.0;                                  // from high above people are drawn a little larger, so that the streets still look alive
-varying vec3 v_color; varying float v_metal; varying float v_torch;
+uniform vec3 owner : source_color = vec3(0.9, 0.7, 0.2);
+uniform sampler2D sigils : filter_linear_mipmap;
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+varying vec3 v_color; varying vec3 v_spot; varying flat int v_kind; varying flat int v_caste; varying flat float v_seed; varying flat float v_wear; varying flat float v_hot; varying flat vec3 v_hair;
 
-vec3 turn_x(vec3 v, float a) { float s = sin(a), c = cos(a); return vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c); }
+// Gold, Silver, White, Copper, Blue, Yellow, Green, Violet, Orange, Gray, Brown, Obsidian, Pink, Red
+const vec3 EYES[14] = vec3[14](vec3(0.80, 0.50, 0.07), vec3(0.50, 0.56, 0.62), vec3(0.70, 0.72, 0.76), vec3(0.52, 0.20, 0.05), vec3(0.04, 0.32, 0.95), vec3(0.72, 0.60, 0.08), vec3(0.06, 0.50, 0.12),
+	vec3(0.42, 0.12, 0.70), vec3(0.85, 0.28, 0.03), vec3(0.24, 0.27, 0.30), vec3(0.16, 0.07, 0.03), vec3(0.004), vec3(0.85, 0.25, 0.42), vec3(0.48, 0.06, 0.03));
+const vec3 HAIR[14] = vec3[14](vec3(0.62, 0.36, 0.05), vec3(0.45, 0.48, 0.52), vec3(0.75, 0.72, 0.66), vec3(0.20, 0.05, 0.015), vec3(0.28, 0.32, 0.38), vec3(0.45, 0.24, 0.05), vec3(0.03, 0.045, 0.02),
+	vec3(0.07, 0.03, 0.10), vec3(0.36, 0.08, 0.012), vec3(0.10, 0.10, 0.095), vec3(0.045, 0.02, 0.01), vec3(0.72, 0.70, 0.66), vec3(0.55, 0.25, 0.18), vec3(0.25, 0.03, 0.01));
+const vec3 MARK[14] = vec3[14](vec3(0.95, 0.65, 0.15), vec3(0.80, 0.84, 0.88), vec3(0.95), vec3(0.72, 0.33, 0.15), vec3(0.10, 0.35, 0.95), vec3(0.90, 0.75, 0.12), vec3(0.10, 0.60, 0.18),
+	vec3(0.45, 0.15, 0.75), vec3(0.95, 0.35, 0.05), vec3(0.42, 0.45, 0.48), vec3(0.25, 0.12, 0.05), vec3(0.03), vec3(0.95, 0.40, 0.55), vec3(0.75, 0.06, 0.03));
+const vec3 PLAINS[7] = vec3[7](vec3(0.42, 0.36, 0.27), vec3(0.09, 0.055, 0.035), vec3(0.10, 0.11, 0.12), vec3(0.025, 0.025, 0.03), vec3(0.09, 0.09, 0.045), vec3(0.04, 0.055, 0.10), vec3(0.24, 0.15, 0.08));
+
+void bend_x(inout vec3 v, inout vec3 n, vec3 p, float a) { float s = sin(a), c = cos(a); v -= p; v = vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c) + p; n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c); }
+void bend_y(inout vec3 v, inout vec3 n, vec3 p, float a) { float s = sin(a), c = cos(a); v -= p; v = vec3(v.x * c + v.z * s, v.y, v.z * c - v.x * s) + p; n = vec3(n.x * c + n.z * s, n.y, n.z * c - n.x * s); }
+void bend_z(inout vec3 v, inout vec3 n, vec3 p, float a) { float s = sin(a), c = cos(a); v -= p; v = vec3(v.x * c - v.y * s, v.x * s + v.y * c, v.z) + p; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z); }
+
+/** One leg at a moment of its step, 0 where the heel comes down: how far forward the hip turns, how far the knee bends, how the foot tilts. */
+vec3 stride(float p, float far) {
+	float hip = p < 0.6 ? mix(far, -far, p / 0.6) : mix(-far, far, smoothstep(0.0, 0.92, (p - 0.6) / 0.4)), knee = sin(PI * clamp((p - 0.48) / 0.46, 0.0, 1.0)); knee = knee * knee * (0.35 + 1.75 * far) + 0.16 * far / 0.4 * sin(PI * clamp(p / 0.35, 0.0, 1.0));
+	float foot = p < 0.12 ? mix(-0.28, 0.0, p / 0.12) : p < 0.42 ? 0.0 : p < 0.64 ? 0.75 * smoothstep(0.42, 0.64, p) : mix(0.75, -0.28, smoothstep(0.64, 0.92, p)); return vec3(hip, knee, foot * far / 0.4);
+}
 
 void vertex() {
-	float mode = INSTANCE_CUSTOM.a, walk = step(0.9, mode), cheer = step(0.3, mode) * (1.0 - walk), s = walk > 0.5 ? fract(MODEL_MATRIX[3].y * 37.7) : hash(MODEL_MATRIX[3].xz * 0.77); int limb = int(UV2.x + 0.5), kind = int(UV.x * 8.0);
-	float joint = UV2.y, pace = 1.35, go = walk, t = clock * pace * 6.2832 / 1.5 + s * 60.0, side = limb == 1 || limb == 4 ? 0.0 : PI, a = 0.0;
+	float mode = INSTANCE_CUSTOM.a, stays = step(16.0, mode); mode -= 16.0 * stays; int pose = int(mode + 0.001); v_wear = fract(mode + 0.001) / 0.9; float wear = v_wear;
+	float s = stays < 0.5 ? fract(MODEL_MATRIX[3].y * 37.7 + MODEL_MATRIX[3].x * 0.317) : hash(MODEL_MATRIX[3].xz * 0.77), s2 = fract(s * 17.31), s3 = fract(s * 53.77), s4 = fract(s * 131.3); v_seed = s;
+	int limb = int(UV2.x), kind = int(COLOR.a * 16.0), option = int(UV2.y * 0.5); float part = fract(UV2.x), K = UV2.y - 2.0 * float(option); v_kind = kind; v_caste = min(int(part * 16.0), 13); v_hot = 0.0;
+	bool shown = option == 0 || (option < 4 ? option == 1 + int(s2 * 2.999) : option == 4 ? s3 < 0.4 : option == 5 ? s4 < 0.4 : s3 > 0.65);
+	vec3 v = VERTEX, n = NORMAL; float speed = stays < 0.5 ? MODEL_MATRIX[1].x : 0.0, sits = pose == 10 ? 1.0 : 0.0, flies = pose == 4 ? 1.0 : 0.0, dances = pose == 3 ? 1.0 : 0.0; bool holds = pose == 1 || pose == 8;
+	float go = step(0.05, speed) * (1.0 - sits) * (1.0 - flies) * (pose == 11 ? 0.0 : 1.0), far = go * clamp(0.27 + 0.10 * speed, 0.0, 0.62), t = clock * (go > 0.5 ? 0.3226 * speed / (K * sin(far)) : 0.0) + s * 17.0, sway = sin(clock * (0.55 + 0.3 * s2) + s * 40.0);
+	if (dances > 0.5) { far = 0.42; t = clock * 1.05 + floor(s * 2.0) * 0.5; }
+	// Legs: x hip, y knee, z foot. L is the left one, on the side of +x.
+	vec3 L = stride(fract(t), far), R = stride(fract(t + 0.5), far); if (go < 0.5 && dances < 0.5) { L = vec3(0.05, 0.08, 0.0) * max(sway, 0.0); R = vec3(0.05, 0.08, 0.0) * max(-sway, 0.0); }
+	if (sits > 0.5) { L = vec3(1.50, 1.45 + 0.25 * s2, 0.0); R = vec3(1.46, 1.40 + 0.35 * s3, 0.0); } if (flies > 0.5) { L = vec3(-0.10 + 0.05 * sin(clock * 1.7 + s * 9.0), 0.22, 0.5); R = vec3(-0.02, 0.45, 0.5); }
+	// Arms: x forward, y outward, z how far the elbow bends, w how far the lower arm turns in front of the body.
+	vec4 l = vec4(-R.x * -0.75 * go * 1.0, 0.05, 0.22 + 0.35 * max(R.x, 0.0) * go, 0.10), r = vec4(L.x * 0.75 * go, 0.05, 0.22 + 0.35 * max(L.x, 0.0) * go, 0.10); float lean = 0.03 * go * speed, nod = 0.0, look = 0.35 * sin(clock * 0.31 + s * 60.0) * (1.0 - 0.6 * go), twist = -0.10 * (L.x - R.x) * go;
+	if (go < 0.5) { l += vec4(0.03 * sway, 0.02, 0.05 * s3, 0.0); r += vec4(-0.03 * sway, 0.02, 0.05 * s2, 0.0); }
+	if (holds) { l = vec4(0.42, 0.12, 1.42, 0.78); r = vec4(-0.05, 0.22, 1.28, 0.72); twist *= 0.4; look *= pose == 8 ? 1.4 : 0.3; }
+	else if (pose == 2) { l = vec4(0.30, 0.02, 1.25, -0.02); r = l; lean = -0.06; }
+	else if (pose == 3) { float b = sin(t * 12.566); l = vec4(0.10, 1.05 + 0.14 * b, 0.55, -0.4); r = vec4(0.10, 1.05 - 0.14 * b, 0.55, -0.4); twist = 0.22 * sin(t * 6.283); lean = 0.05; }
+	else if (pose == 4) { l = vec4(-0.18, 0.20 + 0.05 * sway, 0.15, 0.0); r = vec4(s2 < 0.35 ? 2.6 : -0.18, 0.18, 0.12, 0.0); lean = 0.0; look *= 0.3; }
+	else if (pose == 5) { r = vec4(2.45 + 0.25 * sin(clock * 5.0 + s * 30.0), 0.12, 0.75 + 0.35 * sin(clock * 5.0 + s * 30.0 + 0.8), 0.2); if (s3 > 0.7 && go < 0.5) l = r * vec4(0.95, 1.0, 1.1, 1.0); nod = -0.12; }
+	else if (pose == 6) { r = vec4(0.10, 0.10, 0.30, 0.0) * vec4(1.0, 1.0, 0.0, 1.0); l.z += 0.05; }
+	else if (pose == 7) { float says = smoothstep(-0.1, 0.4, sin(clock * 0.45 + s * 44.0)), g = sin(clock * 2.6 + s * 9.0) * 0.5 + sin(clock * 4.1 + s * 5.0) * 0.3; r = mix(r, vec4(0.35 + 0.15 * g, 0.12, 1.25 + 0.30 * g, 0.35 - 0.3 * g), says); if (s2 > 0.55) l = mix(l, vec4(0.30 - 0.15 * g, 0.12, 1.2 - 0.25 * g, 0.4), says); else if (s2 < 0.25) l = vec4(-0.15, 0.55, 1.75, 1.3); nod = 0.08 * g * says; }
+	else if (pose == 9) { float g = clock * (1.8 + s2) + s * 30.0; l = vec4(0.75 + 0.20 * sin(g), 0.10, 0.75 - 0.3 * sin(g), 0.25); r = vec4(0.80 - 0.25 * sin(g * 0.8 + 2.0), 0.10, 0.70 + 0.35 * sin(g * 0.8 + 2.0), 0.25); lean = 0.22 + 0.06 * sin(g * 0.5); nod = 0.30; look *= 0.4; }
+	else if (pose == 10) { l = vec4(0.35, 0.10, 0.95, 0.30); r = vec4(0.38, 0.10, 0.90 + 0.5 * max(sway, 0.0), 0.35); lean = 0.10 + 0.05 * sway; }
+	else if (pose == 11) { l = vec4(0.62 + 0.05 * sway, 0.10, 0.72, 0.22); r = vec4(0.60 - 0.05 * sway, 0.10, 0.76, 0.22); lean = 0.05; }
+	else if (pose == 12) { l = vec4(0.25, 0.05, 1.35, 0.35); r = vec4(0.30, 0.10, 1.40 + 0.10 * sin(clock * 5.0 + s * 20.0), 0.75); nod = 0.38; look *= 0.2; }
+	else if (pose == 13) { l = vec4(-0.38, 0.12, 0.62, 0.95); r = l; lean = -0.02; }
+	float hip = 0.93 * K, knee = 0.49 * K; vec3 body = vec3(0.0, hip, 0.0);
 	if (limb == 1 || limb == 2) {
-		a = -sin(t + side) * 0.52 * go; float knee = joint * 0.52;
-		if (VERTEX.y < knee) { float b = max(0.0, sin(t + side + 1.9)) * 0.95 * go; VERTEX = turn_x(VERTEX - vec3(0.0, knee, 0.0), b) + vec3(0.0, knee, 0.0); NORMAL = turn_x(NORMAL, b); }
+		vec3 g = limb == 1 ? L : R; float low = smoothstep(knee + 0.08 * K, knee - 0.08 * K, v.y), sole = smoothstep(0.15 * K, 0.07 * K, v.y);
+		bend_x(v, n, vec3(0.0, 0.075 * K, 0.0), (g.z + (g.x - g.y) * 0.9 * (1.0 - flies)) * sole); bend_x(v, n, vec3(0.0, knee, 0.0), g.y * low); bend_x(v, n, body, -g.x * smoothstep(hip + 0.06 * K, hip - 0.10 * K, v.y + step(v.y, hip - 0.1) * -1.0));
 	} else if (limb == 3 || limb == 4) {
-		a = -sin(t + side) * 0.42 * go + (1.0 - go) * sin(clock * 0.8 + s * 40.0) * 0.10; if (limb == 4 && cheer > 0.5) a = -2.3 + sin(clock * 5.0 + s * 30.0) * 0.35;
-	} else if (limb == 5) a = (joint - VERTEX.y) * 0.12 * go * (1.0 + 0.4 * sin(t * 2.0));
-	if (limb > 0 && limb < 6) { VERTEX = turn_x(VERTEX - vec3(0.0, joint, 0.0), a) + vec3(0.0, joint, 0.0); NORMAL = turn_x(NORMAL, a); }
-	VERTEX.y += abs(cos(t)) * 0.035 * go + cheer * max(0.0, sin(clock * 6.0 + s * 50.0)) * 0.12; VERTEX *= (0.94 + 0.12 * s) * larger;
-	mat3 turn; vec3 at; if (walk > 0.5) { ride(MODEL_MATRIX, paths, clock, turn, at); } else { turn = mat3(MODEL_MATRIX); at = MODEL_MATRIX[3].xyz; }
-	VERTEX = (VIEW_MATRIX * vec4(at + turn * VERTEX, 1.0)).xyz; NORMAL = normalize(mat3(VIEW_MATRIX) * turn * NORMAL);
-	vec3 cloth = INSTANCE_CUSTOM.rgb, skin = mix(vec3(0.62, 0.42, 0.30), vec3(0.22, 0.13, 0.09), fract(s * 71.7) * fract(s * 71.7)), hair = mix(vec3(0.05, 0.035, 0.03), vec3(0.30, 0.19, 0.10), fract(s * 23.0));
-	v_color = kind == 0 ? cloth : kind == 1 ? cloth * 0.45 + 0.02 : kind == 2 ? skin : kind == 3 ? hair : kind == 4 ? vec3(0.42, 0.44, 0.48) : vec3(0.05, 0.045, 0.04); v_metal = kind == 4 ? 0.75 : 0.0; v_color *= mix(0.62, 1.05, smoothstep(0.0, 0.9, UV.y));
+		vec4 a = limb == 3 ? l : r; float e = limb == 3 ? 1.0 : -1.0, low = smoothstep(1.215 * K, 1.105 * K, v.y); vec3 elbow = vec3(e * (part * K + 0.035 * K), 1.16 * K, 0.0), top = vec3(e * part * K, 1.44 * K, 0.0);
+		bend_x(v, n, elbow, -a.z * low); bend_y(v, n, elbow, -e * a.w * low); bend_z(v, n, top, e * a.y); bend_x(v, n, top, -a.x);
+	} else if (limb == 6) {
+		// Skirts and coats lie over both legs: in front over the one that leads, behind over the one that trails.
+		float d = max(hip - v.y, 0.0), up = min(d, 0.44 * K), dn = max(d - 0.44 * K, 0.0);
+		if (sits > 0.5) { float low = smoothstep(knee + 0.08 * K, knee - 0.08 * K, v.y); bend_x(v, n, vec3(0.0, knee, 0.0), L.y * low); bend_x(v, n, body, -L.x * smoothstep(0.0, 0.14 * K, d)); }
+		else { float zl = sin(L.x) * up + sin(L.x - L.y) * dn, zr = sin(R.x) * up + sin(R.x - R.y) * dn, one = mix(zr, zl, smoothstep(-0.10, 0.10, v.x)); v.z += mix(one, v.z > 0.0 ? max(max(zl, zr), 0.0) : min(min(zl, zr), 0.0), 0.55) * 0.92; float w = part * part; v.xz += (vec2(sin(clock * 1.3 + s * 30.0 + v.y * 3.0), sin(t * 12.566 + v.x * 6.0)) * 0.012 + normalize(v.xz + 1e-4) * dances * (0.05 + 0.10 * abs(sin(t * 6.283)))) * w * (1.0 + 2.0 * dances); v.y += dances * w * 0.07; }
+	} else if (limb == 5) {
+		float w = part * part, wind = 0.35 + go * (0.5 + 0.55 * speed) + flies * 1.2, q = clock * (1.6 + 1.6 * go + 5.0 * flies) + s * 50.0;
+		v.z -= w * (0.10 * go * speed + flies * 0.12) + 0.03 * part * go; v.z += sin(q - part * 4.5 + v.x * 5.0) * 0.055 * w * wind; v.x += sin(q * 0.7 - part * 3.0) * 0.045 * w * wind; v.y += w * go * 0.03 * speed;
+	} else if (limb == 7) { vec3 neck = vec3(0.0, 1.56 * K, 0.0); float w = smoothstep(1.34 * K, 1.60 * K, v.y); bend_y(v, n, neck, look * w); bend_x(v, n, neck, (nod - flies * 0.75) * w); }
+	else if (limb == 8) { vec3 top = vec3(-part * K, 1.44 * K, 0.0); if (pose != 6 || flies > 0.5) { bend_z(v, n, top, -r.y); bend_x(v, n, top, -r.x); } else v.y += go * 0.02; }
+	else if (limb == 9 && !holds) { v.xz = -v.xz; n.xz = -n.xz; v.z -= 0.02; }
+	if (limb == 3 || limb == 4 || limb == 0 || limb == 5 || limb == 7 || limb == 9) { float w = limb == 0 ? smoothstep(hip, 1.3 * K, VERTEX.y) : 1.0; if (limb == 5) w = 1.0 - part; bend_y(v, n, vec3(0.0), twist * w); bend_x(v, n, body, lean * w); }
+	// No two are built alike.
+	float broad = 0.95 + 0.12 * s4; if (limb != 7) { v.xz *= broad; } v *= 0.955 + 0.09 * s3;
+	if (go > 0.5) v.y -= (1.0 - cos(far * 0.75)) * K * 0.9 * (0.5 + 0.5 * cos(t * 12.566)); v.x += go * 0.014 * sin(t * 6.283); v.y += dances * (abs(sin(t * 6.283)) * 0.10 - 0.03); if (pose == 5 && go < 0.5) v.y += max(0.0, sin(clock * 6.0 + s * 50.0)) * 0.08 * step(0.5, s2);
+	if (sits > 0.5) v.y -= hip - 0.55; if (flies > 0.5) { bend_x(v, n, body, 0.95 + 0.25 * s2); v.y += sin(clock * 0.9 + s * 30.0) * 0.4; if (limb < 3 && VERTEX.y < 0.12 * K) v_hot = 1.0; }
+	v *= larger; if (!shown) v = vec3(0.0, hip, 0.0);
+	mat3 turn; vec3 at; if (stays < 0.5) { ride(MODEL_MATRIX, paths, clock, turn, at); v *= MODEL_MATRIX[0].y; } else { turn = mat3(MODEL_MATRIX); at = MODEL_MATRIX[3].xyz; }
+	VERTEX = (VIEW_MATRIX * vec4(at + turn * v, 1.0)).xyz; NORMAL = normalize(mat3(VIEW_MATRIX) * turn * n);
+
+	vec3 base = COLOR.rgb * COLOR.rgb, cloth = INSTANCE_CUSTOM.rgb; vec3 second = mix(PLAINS[int(s2 * 6.999)], cloth * 0.45 + 0.015, 0.25 + 0.5 * s4);
+	if (kind == 0 || kind == 10) base *= cloth; else if (kind == 1) base *= second; else if (kind == 11) base *= owner; else if (kind == 2 || kind == 7) base *= mix(vec3(1.08, 1.05, 1.03), vec3(0.62, 0.55, 0.50), s3 * s3 * (v_caste == 11 || v_caste == 0 ? 0.25 : 1.0)); else if (kind == 3) base *= mix(0.62, 1.30, s4);
+	if (kind < 2 || kind == 5 || kind == 10) base = mix(base, vec3(luma(base)) * vec3(1.0, 0.97, 0.93) * 0.8 + 0.018, wear * 0.62);
+	v_color = base; v_spot = VERTEX_ID < 0 ? vec3(0.0) : vec3(UV, VERTEX.y); v_hair = HAIR[v_caste] * mix(0.62, 1.30, s4); if (limb == 7 && kind == 7) v_spot.z = K; UV2 = vec2(0.0);
 }
 
 void fragment() {
 	if (!FRONT_FACING) NORMAL = -NORMAL;
-	vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; ALBEDO = v_color; METALLIC = v_metal; ROUGHNESS = mix(0.85, 0.35, v_metal); IRRADIANCE = vec4(around(n), 1.0); RADIANCE = vec4(mirror_sky(n, 0.4) * v_metal, 1.0); EMISSION = v_color * lamp_tint * max(night, gloom) * 0.28;
+	vec3 col = v_color, light = vec3(0.0); float metal = 0.0, rough = 0.85, silk = 0.0; int kind = v_kind; vec2 p = v_spot.xy;
+	if (kind == 7) {
+		// The face. Everything fades out where it would be smaller than a point of the picture.
+		float a = max(fwidth(p.x), fwidth(p.y)), near = smoothstep(0.011, 0.004, a); a = max(a * 0.7, 0.0004); vec2 q = vec2(abs(p.x) - 0.031, p.y); vec3 skin = col;
+		float red = exp(-dot(vec2(abs(p.x) - 0.040, p.y + 0.030) / 0.020, vec2(abs(p.x) - 0.040, p.y + 0.030) / 0.020)); col *= mix(vec3(1.0), vec3(1.06, 0.90, 0.88), red);
+		float lid = 0.0066 * (1.0 - pow(min(abs(q.x) / 0.0150, 1.0), 2.0)), eye = smoothstep(-a, a, lid - abs(q.y)) * step(abs(q.x), 0.0150); col *= 1.0 - 0.28 * smoothstep(0.022, 0.006, length(q * vec2(0.9, 1.5))) * near;
+		float c = length(q - vec2(0.0, 0.0006)), big = v_caste == 11 ? 0.0088 : 0.0061; vec3 ball = mix(vec3(0.60, 0.57, 0.54), EYES[v_caste], smoothstep(big + a, big - a, c)); ball = mix(ball, vec3(0.004), smoothstep(0.0027 + a, 0.0027 - a, c)); ball += smoothstep(0.0016 + a, 0.0010 - a * 0.5, length(q - vec2(0.0018, 0.0030))) * 0.7; ball *= smoothstep(-0.001, 0.0040, lid - q.y) * 0.65 + 0.35;
+		col = mix(col, ball, eye * near); col = mix(col, skin * 0.10, smoothstep(0.0010 + a, 0.0010 - a, abs(q.y - lid - 0.0006)) * step(abs(q.x), 0.0160) * near * 0.9);
+		float arch = 0.0185 + 0.0030 * (1.0 - pow((q.x - 0.003) / 0.018, 2.0)), wide = 0.0030 * smoothstep(0.023, 0.006, q.x) * smoothstep(-0.021, -0.013, q.x); col = mix(col, v_hair * 0.55, smoothstep(wide + a, wide - a, abs(p.y - arch)) * step(0.0006, wide) * near * (v_caste == 4 ? 0.0 : 0.88));
+		float mouth = 0.0062 * (1.0 - pow(min(abs(p.x) / 0.0225, 1.0), 2.0)), d = abs(p.y + 0.0605); col = mix(col, skin * vec3(0.86, 0.50, 0.48), smoothstep(mouth + a, mouth - a, d) * step(abs(p.x), 0.0225) * near * 0.85); col = mix(col, skin * 0.22, smoothstep(0.0009 + a, 0.0009 - a, abs(p.y + 0.0600 + 0.05 * abs(p.x) * abs(p.x) / 0.02)) * step(abs(p.x), 0.0205) * near * 0.8);
+		rough = mix(0.55, 0.16, eye * near); silk = 0.12;
+	} else if (kind == 2) { rough = 0.55; silk = 0.12; }
+	else if (kind == 3) { rough = 0.48; silk = 0.30; col *= 0.80 + 0.35 * texture(noise, vec2(p.x * 9.0, p.y * 0.8)).r; }
+	else if (kind == 4) { metal = 0.92; rough = 0.30; }
+	else if (kind == 6) { light = col * mix(1.1, 2.8, max(night, gloom)); }
+	else if (kind == 8) { float m = texture(sigils, p).a; ivec2 at = ivec2(clamp(p * 4.0, vec2(0.0), vec2(3.99))); if (m < 0.42) discard; col = MARK[min(at.y * 4 + at.x, 13)]; metal = 0.6; rough = 0.35; light = col * 0.06; }
+	else if (kind == 9 || kind == 13) { rough = 0.42; silk = 0.10; }
+	else if (kind == 10) { rough = 0.38; silk = 0.55; }
+	else if (kind == 12) { metal = 0.55; rough = 0.08; }
+	else { silk = 0.15; float weave = texture(noise, p * vec2(5.0, 5.0)).r; col *= 0.86 + 0.28 * weave; }
+	if (v_wear > 0.05 && (kind < 2 || kind == 5 || kind == 9 || kind == 13)) { float d = texture(noise, p * 0.9 + v_seed * 7.0).g; col = mix(col, land * 0.35 + 0.012, v_wear * smoothstep(0.42, 0.75, d + 0.22 * smoothstep(0.7, 0.0, p.y)) * 0.75); rough = max(rough, 0.7); }
+	if (v_hot > 0.5) light += vec3(0.45, 0.75, 1.0) * 3.0;
+	vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, e = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz; float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	ALBEDO = col; METALLIC = metal; ROUGHNESS = rough; SPECULAR = 0.35; IRRADIANCE = vec4(around(n), 1.0); vec3 m = mirror_sky(reflect(-e, n), rough); RADIANCE = vec4(m * max(metal, 0.25), 1.0);
+	EMISSION = light + col * around(n) * edge * silk * 1.2 + col * lamp_tint * max(night, gloom) * 0.28;
 	FOG = haze((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
 }
