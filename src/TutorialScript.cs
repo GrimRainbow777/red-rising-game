@@ -188,7 +188,7 @@ public partial class Guide
         End("war-end", "War tires your people a little every turn. Start it when you are ready, and end it when you have what you wanted.", "war", "guard");
         var fought = Tell("duelled", () => V.Happenings.FirstOrDefault(h => h.Kind == HappeningKind.Duel) is { } h ? (h.Success == (h.Attacker == V.Seat) ? "Your champion has won, and all of Mars has watched. That is what an Heir is for." : "Your champion has lost. It happens to the best, and apparently to ours. Standing returns with time.") : "", Leave()); fought.Skip = () => V.Happenings.All(h => h.Kind != HappeningKind.Duel);
         var rain = Put(new() { Id = "rain", Panel = true, Say = () => $"No road leads to {Lore.InText(Prey)}. The Iron Rain needs none. Your legions fall from orbit and fight {(Balance.RainBonus - 1) * 100:0}% better. It burns helium-3, and the fleet must rest afterwards.",
-            Plan = () => Prey >= 0 && Rival.Relation == Relation.War && V.Me.RainReady <= V.Turn && Launch(6) is { Amount: > 0 } o ? o : null, Ways = () => [Leave(), On(Prey), new(Press("Launch ", Panel) is Button b && b.Text != "" ? $"Press “{b.Text}”." : "", () => Find(Panel, c => c is Button x && x.Text.StartsWith("Launch ")), () => Find(Panel, c => c is Button x && x.Text.StartsWith("Launch ")) != null), new("Open the Iron Rain.", () => Press("Iron Rain", Panel), () => Press("Iron Rain", Panel) != null), new("Open the Attack tab.", () => Press("Attack", Panel))] });
+            Plan = () => Prey >= 0 && Rival.Relation == Relation.War && V.Me.RainReady <= V.Turn && Launch() is { Amount: > 0 } o ? o : null, Ways = () => [Leave(), On(Prey), new(Press("Launch ", Panel) is Button b && b.Text != "" ? $"Press “{b.Text}”." : "", () => Find(Panel, c => c is Button x && x.Text.StartsWith("Launch ")), () => Find(Panel, c => c is Button x && x.Text.StartsWith("Launch ")) != null), new("Open the Iron Rain.", () => Press("Iron Rain", Panel), () => Press("Iron Rain", Panel) != null), new("Open the Attack tab.", () => Press("Attack", Panel))] });
         rain.Skip = () => rain.Plan!() == null; rain.Done = () => g.Orders.Any(o => o.Kind == OrderKind.IronRain); rain.Set = s => { if (Prey < 0 || g.Orders.Any(o => o.Kind == OrderKind.IronRain)) return false; var (from, more) = Cloud(s, Prey, Border); if (more > 0) gift = Helpers(more, from); return true; };
         End(AfterRain, $"The sky will be loud tonight. {Lore.InText(Tharsis)} should expect visitors as well.", "rain");
         var fended = Tell("fended", () => V.Happenings.Any(h => h.Kind == HappeningKind.Battle && h.Defender == V.Seat && !h.Success) ? "They came for us, and the walls held. Whoever attacks a fort counts twice, and buries the difference." : "They thought better of it. That is the other thing a fort is for.", Leave()); fended.Skip = () => Rival.Relation != Relation.War;
@@ -230,7 +230,12 @@ public partial class Guide
     int Fort => V.Regions[Border].Forts < Balance.MaxWorks ? Border : -1;
     /// <summary>A province of the rival that no road leads to, or else any of them. The last one is spared, because the match would end with it.</summary>
     int Prey => Rival.Regions < 2 ? -1 : V.Regions.Where(r => r.Owner == Rival.Seat).OrderBy(r => V.Borders(r.Id)).ThenByDescending(r => r.Id == Acidalia).Select(r => r.Id).FirstOrDefault(-1);
-    Order Launch(int most) { var from = V.Mine.OrderByDescending(r => Checker.Free(V, g.Orders, r.Id)).First().Id; return new(OrderKind.IronRain) { From = from, Region = Prey, Amount = Math.Min(most, Checker.Free(V, g.Orders, from)) }; }
+    /// <summary>The Iron Rain with as many legions as it takes, or with all that can go.</summary>
+    Order Launch()
+    {
+        int from = V.Mine.OrderByDescending(r => Checker.Free(V, g.Orders, r.Id)).First().Id, free = Checker.Free(V, g.Orders, from); Order Of(int n) => new(OrderKind.IronRain) { From = from, Region = Prey, Amount = n }; var me = Hud.Ahead(V, g.Orders).Me;
+        return Enumerable.Range(1, Math.Max(0, free)).Select(Of).FirstOrDefault(o => Balance.Forecast(V, o, g.Orders, me) >= .99, Of(free));
+    }
     /// <summary>The next province to take when land is missing: rebels first, then the smallest guard.</summary>
     int Next1 => V.Regions.Where(r => r.Owner is Region.Minor or Region.Rebels && V.Borders(r.Id)).OrderBy(r => r.Owner != Region.Rebels).ThenBy(r => (r.Troops ?? 9) + 2 * r.Forts).Select(r => r.Id).FirstOrDefault(-1);
     /// <summary>Lets a Color slow down a little, so that there is something to mend.</summary>
