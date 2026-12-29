@@ -289,7 +289,7 @@ public partial class Guide : Control
     /// <summary>The last control under a node, and so the one on top, that is on the screen and fits.</summary>
     Control? Find(Node root, Func<Control, bool> fits)
     {
-        Control? found = null; Look(root); return found;
+        Control? found = null; if (root is not CanvasItem { Visible: false }) Look(root); return found;
         void Look(Node n) { foreach (var x in n.GetChildren()) { if (x == this || x is CanvasItem { Visible: false } || x is MapStage) continue; if (x is Control c && fits(c)) found = c; Look(x); } }
     }
     /// <summary>By its words, or by its tooltip where it has none: the tooltip of a tab may begin like a button inside it.</summary>
