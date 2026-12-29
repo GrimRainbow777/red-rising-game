@@ -28,7 +28,7 @@ public static class Settings
     {
         if (screen == null) return; bool low = level == Quality.Low;
         screen.Msaa3D = level switch { Quality.High => Viewport.Msaa.Msaa4X, Quality.Medium => Viewport.Msaa.Msaa2X, _ => Viewport.Msaa.Disabled };
-        screen.Scaling3DScale = level switch { Quality.High => 1, Quality.Medium => .85f, _ => .6f }; screen.UseDebanding = !low; screen.MeshLodThreshold = level switch { Quality.High => 1, Quality.Medium => 2, _ => 5 }; Engine.MaxFps = low ? 60 : 0;
+        screen.Scaling3DScale = level switch { Quality.High => 1, Quality.Medium => .85f, _ => .6f }; screen.UseDebanding = !low; screen.MeshLodThreshold = level switch { Quality.High => 1, Quality.Medium => 1.5f, _ => 3 }; Engine.MaxFps = low ? 60 : 0;
         RenderingServer.GlobalShaderParameterSet("map_quality", (float)level); MapLight.Apply(); Changed?.Invoke();
     }
 

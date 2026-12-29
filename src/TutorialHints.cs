@@ -64,7 +64,7 @@ public partial class Hints : Control
     /// <summary>In the corner below the Colors, where it hides nothing of a world. Without room there it stands in the middle, above the bottom row.</summary>
     void Place()
     {
-        card.ResetSize(); var c = g.Map.Clear; var colors = g.Get<HudColors>(); float y = c.End.Y + 34 - card.Size.Y; bool corner = !colors.IsVisibleInTree() || colors.GetGlobalRect().End.Y + 12 < y;
+        card.ResetSize(); var c = g.Map.Clear; var colors = g.Get<HudColors>(); float y = Math.Min(c.End.Y + 34, g.Get<HudOrders>().GetGlobalRect().Position.Y - 12) - card.Size.Y; bool corner = !colors.IsVisibleInTree() || colors.GetGlobalRect().End.Y + 12 < y;
         card.Position = corner ? new(GameScreen.Edge, y) : new(c.GetCenter().X - card.Size.X / 2, c.End.Y - card.Size.Y);
     }
 }
