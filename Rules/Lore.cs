@@ -156,16 +156,27 @@ public static class Lore
     public static (int Legions, int Works) StartOf(HouseId h, MapSize m, int neighbors, bool longer)
     {
         var (legions, works) = StartOf(h, m, neighbors); if (!longer || m == MapSize.Mars) return (legions, works);
-        var (more, built) = h switch { HouseId.Augustus => (-1, -1), HouseId.Bellona => (0, -1), HouseId.Lune => m == MapSize.Core ? (0, 1) : (3, 2), HouseId.Raa => m == MapSize.Luna ? (0, 0) : (2, 1), _ => (0, 0) };
+        var (more, built) = h switch { HouseId.Augustus => (-1, m == MapSize.System ? 0 : -1), HouseId.Bellona => (0, -1), HouseId.Lune => m == MapSize.Core ? (0, 1) : (2, 2), HouseId.Raa => m == MapSize.Core ? (3, 1) : (0, 0), _ => (0, 0) };
         return (legions + more, Math.Clamp(works + built, 0, 6));
     }
     static (int Legions, int Works) StartOf(HouseId h, MapSize m, int neighbors) => h switch
     {
-        HouseId.Augustus => m == MapSize.System ? (10, 3 + neighbors) : (m == MapSize.Core ? 6 : 5, Math.Clamp(2 * neighbors, 0, m == MapSize.Mars ? 6 : 5)), HouseId.Bellona => m == MapSize.Mars ? (7, neighbors) : (8, neighbors + 1), HouseId.Julii => m == MapSize.System ? (9, 5) : (m == MapSize.Mars ? 6 : 7, m == MapSize.Luna ? 6 : m == MapSize.Mars ? 2 : 4),
-        HouseId.Telemanus => m == MapSize.System ? (9, 5) : (m == MapSize.Core ? 9 : 6, 4 - neighbors), HouseId.Lune => m == MapSize.Luna ? (2, neighbors) : m == MapSize.System ? (5, 2 + neighbors) : (3, 1 + neighbors),
+        HouseId.Augustus => m == MapSize.System ? (10, 4 + neighbors) : (m == MapSize.Core ? 7 : 5, m == MapSize.Luna ? 2 * neighbors + 1 : Math.Min(2 * neighbors, m == MapSize.Mars ? 6 : 5)), HouseId.Bellona => m == MapSize.Mars ? (7, neighbors) : (m == MapSize.Core ? 8 : 9, neighbors + (m == MapSize.Luna ? 2 : 1)), HouseId.Julii => m == MapSize.System ? (9, 5) : (m == MapSize.Core ? 7 : 6, m == MapSize.Luna ? 6 : m == MapSize.Mars ? 2 : 4),
+        HouseId.Telemanus => m == MapSize.System ? (10, 6) : (m == MapSize.Core ? 11 : m == MapSize.Luna ? 7 : 6, (m == MapSize.Mars ? 4 : m == MapSize.Luna ? 6 : 5) - neighbors), HouseId.Lune => m == MapSize.Luna ? (1, Math.Max(0, neighbors - 1)) : m == MapSize.System ? (4, 2 + neighbors) : (2, neighbors),
         // On the largest map the Moon Lords have Jupiter to themselves. In the Core they are guests in a single province.
-        _ => m == MapSize.System ? (2, 0) : m == MapSize.Core ? (7, 2) : (6, Math.Min(neighbors, 2)),
+        _ => m == MapSize.System ? (5, 0) : m == MapSize.Core ? (9, 2) : (6, Math.Min(neighbors + (m == MapSize.Luna ? 1 : 0), 2)),
     };
+    /// <summary>
+    /// Legions and buildings in each province of a House that begins at a random place. Mars alone has fair corners. On the larger maps the places are too different to be fair as they are:
+    /// those with crowded borders get buildings, the quiet Rim gets fewer legions. The Julii make the most of an empty map, and the Bellona and Augustus the least.
+    /// </summary>
+    public static (int Legions, int Works) DealtOf(HouseId h, MapSize m, int place)
+    {
+        if (m == MapSize.Mars) return (5, 0);
+        int house = h switch { HouseId.Augustus => 1, HouseId.Bellona when m != MapSize.Luna => 1, HouseId.Julii when m != MapSize.Luna => -1, _ => 0 };
+        int land = m == MapSize.Luna ? place is OlympusMons or Elysium ? 1 : 0 : (place is OlympusMons or Acidalia or Hellas or Aphrodite ? 1 : 0) + (m == MapSize.System && place < Io ? 1 : 0);
+        return (place is Io or Iapetus ? 3 : 5, Math.Max(0, house + land));
+    }
     /// <summary>The part of a starting place that a House gets when places are dealt at random: two provinces, and on the larger maps one more for each other House on the same world.</summary>
     public static int[] Land(int[] place, MapSize m, IEnumerable<int[]> others) => [.. place.Take(m == MapSize.Mars ? 2 : 2 + others.Count(o => Regions[o[0]].World == Regions[place[0]].World))];
 
