@@ -16,6 +16,7 @@ public partial class Hints : Control
     [
         new("colors", g => g.V.Turn == 1, "Begin on the left. A Color that is slowing down costs you something every turn."),
         new("neighbor", g => g.Selected >= 0 && g.V.Regions[g.Selected].Owner == Region.Minor && g.V.Borders(g.Selected), "Three tabs, three ways: “Attack” is quick, “Win over” is polite, and “Parley” asks what they would take."),
+        new("lanes", g => g.V.Turn > 1 && g.V.Worlds.Count() > 1, "The other worlds are open to you. Fleets follow the dotted lanes between them, and they burn helium-3 on the way."),
         new("empty", g => g.V.Turn > 1 && g.V.Mine.Any(r => r.Troops == 0), "One of your provinces has no legions at all. Somebody will notice."),
         new("throne", g => g.Selected == g.V.Throne && !g.V.IsMine(g.V.Throne), "The seat can only be claimed from here. The walls are high, so bring legions from more than one side."),
         new("slow", g => Any(g, Obedience.Slowing), "A Color is slowing down. A favor lasts longer than a threat."),

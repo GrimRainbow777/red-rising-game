@@ -68,7 +68,7 @@ public partial class Guide : Control
     bool Strict => step is { OnDialog: false, Bright: false } && step.Chapter < Open;
     /// <summary>True for a moment after a turn has ended, so that a double click on End turn does not end two of them.</summary>
     public bool Hasty => step != null && !L.Paused && (V.Turn != turn || sinceTurn < .7);
-    public Step? Now => step; public Way? NowWay => way; public Rect2? NowAt => Aimed(); public GuideCard Card => card;
+    public Step? Now => step; public Way? NowWay => way; public Rect2? NowAt => Aimed(); public GuideCard Card => card; public Rect2 CardAt => new(at, card.Size);
     public string Chapter(int n) => Chapters[n].Name; public int Count => Chapters.Length;
 
     void Go(int n, bool resumed = false)
@@ -197,7 +197,8 @@ public partial class Guide : Control
     // ------------------------------------------------------------ where things are
 
     const float Pin = 46;
-    Vector2? Spot() => way is { Province: >= 0 } p && g.Window == null ? g.Map.Where(p.Province) : null;
+    /// <summary>Where the province in question is on the screen, or null when it is behind the globe, behind a panel or out of the picture.</summary>
+    Vector2? Spot() => way is { Province: >= 0 } p && g.Window == null && g.Map.Where(p.Province) is { } at && (g.Map.Flat ? new Rect2(default, g.Size) : g.Map.Clear.Grow(30)).HasPoint(at) ? at : null;
     /// <summary>What to point at. While a card of the interface lies over it there is nothing to see, and so nothing to frame.</summary>
     Rect2? Aimed()
     {

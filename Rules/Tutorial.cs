@@ -166,11 +166,12 @@ public static class Tutorial
         while (Balance.WinChance(attack, Guard(s, region)) < .97 && r.Troops + r.Forts > 1) if (r.Troops > 1) r.Troops--; else r.Forts--;
         return troops != r.Troops || forts != r.Forts;
     }
-    /// <summary>Makes an attack from next door certain. Fresh legions join until there are enough of them, and the garrison turns out smaller than people say. Returns where the fresh ones are, how many came, and whether the garrison has changed.</summary>
+    /// <summary>Makes an attack from next door certain. A few fresh legions join, and if that is not enough, the garrison turns out smaller than people say. Returns where the fresh ones are, how many came, and whether the garrison has changed.</summary>
     public static (int From, int More, bool Thinner) Muster(GameState s, int target, int least)
     {
         var doors = s.Links(target).Select(r => s.Regions[r]).Where(r => r.Owner == Me).OrderByDescending(r => r.Troops).ToList(); if (doors.Count == 0) return (-1, 0, false);
-        double q = Balance.TroopQuality(s.Houses[Me]); int have = doors.Sum(r => r.Troops), n = Math.Max(have, least); bool thinner = Weaken(s, target, n * q); while (n < 40 && Balance.WinChance(n * q, Guard(s, target)) < .999) n++;
+        double q = Balance.TroopQuality(s.Houses[Me]) * .97; int have = doors.Sum(r => r.Troops), n = Math.Max(have, least); bool Sure() => Balance.WinChance(n * q, Guard(s, target)) >= .999; for (int i = 0; i < 3 && !Sure(); i++) n++;
+        bool thinner = !Sure() && Weaken(s, target, n * q); while (n < 40 && !Sure()) n++;
         doors[0].Troops += n - have; return (doors[0].Id, n - have, thinner);
     }
     static double Guard(GameState s, int region, int more = 0)

@@ -13,7 +13,7 @@ public partial class TutorialTest : Node
     public Main Main = null!; public string Way = "good", Shots = ""; public int Chapter; public bool Talk; Random dice = new(); int tries, all, count, turn; string last = "";
     GameScreen G => (GameScreen)Main.Screen!; Guide? Guide => G.Guide;
     async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
-    static readonly Vector2I[] sizes = [new(1600, 900), new(1100, 680), new(2200, 900), new(1280, 720)];
+    static readonly Vector2I[] sizes = [new(1600, 900), new(1100, 680), new(1920, 1080), new(2200, 900), new(1280, 720)];
 
     public async Task Play(int until = 99)
     {
@@ -34,7 +34,9 @@ public partial class TutorialTest : Node
             }
             if (G.V.Turn != turn) (turn, tries) = (G.V.Turn, 0);
             if (++tries > 40) { GD.Print($"STUCK at {s.Id}: “{Guide!.NowWay?.Do}”, aim {Guide.NowAt}, hovered {GetViewport().GuiGetHoveredControl()?.GetPath()}, turn {G.V.Turn}, since {G.Match.Lesson!.Since}, playing {G.Map.Playing}, screen {G.Size}, world {G.Map.Current}, busy {G.Busy}, flying {G.Map.Flying}, selected {G.Selected}, window {G.Window}, orders {string.Join(" | ", G.Orders)}"); if (DisplayServer.GetName() != "headless") await Shot($"/tmp/v3_tutorial/stuck_{Way}_{s.Id}.png"); return; }
-            string now = $"{Guide!.NowWay?.Do}"; if (now != where) { where = now; if (Talk) GD.Print($"      {now}"); } all++; await Right(s);
+            string now = $"{Guide!.NowWay?.Do}"; await Frames(1); if (Guide?.Now != s) continue;
+            if (Guide.Card.Visible && !G.Map.Flying) { var c = Guide.CardAt; if (Guide.NowAt is { } a && a.Grow(-4).Intersects(c)) GD.Print($"    BAD: the card {c} covers {a} at {s.Id}, “{now}”, screen {G.Size}"); if (!new Rect2(default, G.Size).Encloses(c.Grow(-1))) GD.Print($"    BAD: the card {c} leaves the screen {G.Size} at {s.Id}"); }
+            if (now != where) { where = now; if (Talk) GD.Print($"      {now}"); } all++; await Right(s);
         }
         GD.Print($"END {Way}: turn {G.V.Turn}, over {G.V.Over}, winner {G.V.Winner}, outcome {G.V.Outcome}, {count} steps, {all} actions, {clock.Elapsed.TotalSeconds:0} s");
     }
