@@ -50,7 +50,7 @@ public partial class MapStage
     /// <summary>The ships that stand for a number of legions, the largest first: a patrol is a corvette, a great army comes with dreadnoughts. Where nobody knows the number, one ship keeps watch.</summary>
     static ReadOnlySpan<ShipKind> Squadron(int? legions, bool flagship = false) => flagship ? [ShipKind.Moonbreaker, ShipKind.Destroyer, ShipKind.Destroyer, ShipKind.Corvette, ShipKind.Corvette, ShipKind.Corvette] : legions switch
     {
-        null => [ShipKind.Corvette], 0 => [], < 3 => [ShipKind.Corvette], < 5 => [ShipKind.Torchship, ShipKind.Corvette], < 8 => [ShipKind.Destroyer, ShipKind.Corvette, ShipKind.Corvette], < 13 => [ShipKind.Destroyer, ShipKind.Destroyer, ShipKind.Torchship, ShipKind.Corvette],
+        null => [ShipKind.Torchship], 0 => [], < 3 => [ShipKind.Corvette], < 5 => [ShipKind.Torchship, ShipKind.Corvette], < 8 => [ShipKind.Destroyer, ShipKind.Corvette, ShipKind.Corvette], < 13 => [ShipKind.Destroyer, ShipKind.Destroyer, ShipKind.Torchship, ShipKind.Corvette],
         < 20 => [ShipKind.Dreadnought, ShipKind.Destroyer, ShipKind.Corvette, ShipKind.Corvette], _ => [ShipKind.Dreadnought, ShipKind.Destroyer, ShipKind.Destroyer, ShipKind.Torchship, ShipKind.Corvette, ShipKind.Corvette],
     };
     /// <summary>The one province where a moonBreaker lies: the largest army of the match, once it is a truly great one.</summary>

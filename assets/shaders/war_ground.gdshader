@@ -1,0 +1,27 @@
+// The land around a besieged city: a plain with mountains around it. Heights are in units of a hundred meters, and the city stands at the origin.
+shader_type spatial;
+render_mode unshaded, cull_back, shadows_disabled;
+#include "res://assets/shaders/paint.gdshaderinc"
+#include "res://assets/shaders/war_noise.gdshaderinc"
+
+uniform vec3 sun = vec3(0.0, 0.3, 1.0); uniform vec3 eye = vec3(0.0); uniform vec3 soil : source_color = vec3(0.45, 0.28, 0.20); uniform vec3 green : source_color = vec3(0.25, 0.32, 0.18); uniform float lush = 0.5;
+uniform vec3 horizon = vec3(0.42, 0.34, 0.30); uniform float haze = 0.010; uniform float dome = 15.0; uniform vec3 shield = vec3(0.4, 0.7, 1.0); uniform float shine = 1.0; uniform float burn = 0.0; uniform vec4 flash = vec4(0.0);
+uniform vec4 scars[32]; uniform int scarred = 0; uniform int fine = 1;   // where something came down: x, z, seconds since then, size
+varying vec3 v_p; varying float v_h;
+
+float height(vec2 p) { float r = length(p), far = smoothstep(34.0, 105.0, r); return far * far * (pow(fbm2(p * 0.030 + 4.0, 5), 1.5) * 34.0 + 2.0) + (fbm2(p * 0.16, 3) - 0.5) * 1.3 * smoothstep(15.0, 30.0, r) - 0.02; }
+void vertex() { vec3 p = VERTEX; v_h = height(p.xz); p.y += v_h; v_p = p; VERTEX = p; }
+
+void fragment() {
+	vec2 p = v_p.xz; float r = length(p), away = length(v_p - eye); int rounds = fine > 0 ? 5 : 3; float e = 0.05 + away * 0.004;
+	float bump = fine > 0 ? smoothstep(70.0, 10.0, away) : 0.0, h0 = height(p) + fbm2(p * 2.2, 4) * 0.22 * bump; vec3 n = normalize(vec3(h0 - height(p + vec2(e, 0.0)) - fbm2((p + vec2(e, 0.0)) * 2.2, 4) * 0.22 * bump, e, h0 - height(p + vec2(0.0, e)) - fbm2((p + vec2(0.0, e)) * 2.2, 4) * 0.22 * bump));
+	float a = fbm2(p * 0.21, rounds), b = fbm2(p * 1.9 + 7.0, rounds), steep = 1.0 - n.y; vec3 base = mix(soil * (0.55 + 0.8 * b), green * (0.45 + 0.9 * b), smoothstep(0.62 - lush * 0.35, 0.72 - lush * 0.30, a) * lush * smoothstep(0.35, 0.15, steep)); base = mix(base, soil * vec3(0.52, 0.50, 0.52), smoothstep(0.12, 0.45, steep));
+	// Fields and roads near the city, and its paved floor below the shield.
+	vec2 plot = p * 0.42; float lane = min(abs(fract(plot.x) - 0.5), abs(fract(plot.y) - 0.5)); base *= mix(1.0, 0.72 + 0.5 * hash21(floor(plot + 0.5)), smoothstep(40.0, 18.0, r) * 0.7); float town = smoothstep(dome * 0.96, dome * 0.84, r); base = mix(base, vec3(0.13, 0.13, 0.145) * (0.7 + 0.6 * b), town);
+	vec3 glow = vec3(0.0); for (int i = 0; i < scarred; i++) { vec4 s = scars[i]; float q = length(p - s.xy) / s.w; if (q < 1.6) { float k = smoothstep(1.3, 0.35, q + (b - 0.5) * 0.9); base = mix(base, vec3(0.030, 0.026, 0.024), k * 0.85); glow += vec3(1.0, 0.33, 0.08) * k * smoothstep(0.45, 0.72, b + 0.12) * exp(-s.z * 0.55) * 1.5; } }
+	float d = max(dot(n, sun), 0.0); vec3 col = base * (vec3(1.0, 0.80, 0.60) * d * 1.7 + mix(horizon, vec3(0.5, 0.6, 0.8), 0.4) * (0.30 + 0.25 * n.y));
+	// The shield lights the land around its edge, and the sky burns above it.
+	float edge = exp(-abs(r - dome) * 0.34); col += (base * 1.5 + 0.015) * shield * shine * edge * 1.1; col += base * vec3(1.0, 0.42, 0.14) * burn * 0.55; col += base * flash.rgb * flash.a; col += glow;
+	float lamps = step(0.74, hash21(floor(p * 7.0))) * smoothstep(0.16, 0.05, length(fract(p * 7.0) - 0.5)) * town * smoothstep(60.0, 20.0, away); col += vec3(1.0, 0.70, 0.36) * lamps;
+	col = mix(col, horizon * 0.80 + vec3(1.0, 0.40, 0.14) * burn * 0.10, 1.0 - exp(-max(away - 4.0, 0.0) * haze)); ALBEDO = paint(1.0 - exp(-col * 1.25), OUTPUT_IS_SRGB);
+}

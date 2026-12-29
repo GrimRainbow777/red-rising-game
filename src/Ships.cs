@@ -4,13 +4,13 @@ using Color = Godot.Color;
 
 namespace RedRising;
 
-public enum ShipKind { Dreadnought, Destroyer, Torchship, Shuttle, Hauler, Ripwing, Starshell, Droppod, Corvette, Moonbreaker, Leechcraft, Assault, Trooper, Yacht, Racer }
+public enum ShipKind { Dreadnought, Destroyer, Torchship, Shuttle, Hauler, Ripwing, Starshell, Droppod, Corvette, Moonbreaker, Leechcraft, Assault, Trooper, Yacht, Racer, Skyline, Pylon, Cannon }
 
 /// <summary>How the hulls of a fleet are painted. The first six are the Houses, in the order of HouseId.</summary>
 public enum Paint { Augustus, Bellona, Julii, Lune, Telemanus, Raa, Sovereign, Rising, Minor, Civil, Trade, Pearl, Crimson }
 
 /// <summary>
-/// The ship models. Each is one mesh, one unit long, with its bow towards -z and its deck towards +y. A trooper is one unit high and stands on its origin. tools/make_ships.py makes them.
+/// The ship models. Each is one mesh, one unit long, with its bow towards -z and its deck towards +y. A trooper is one unit high and stands on its origin, and so do the last three, which are places on the ground and no ships. tools/make_ships.py makes them.
 /// One gives a single ship that can stand anywhere. A Fleet draws hundreds of them, with their engines and all light around them, in one draw call for each kind.
 /// </summary>
 public static class Ships
@@ -18,10 +18,10 @@ public static class Ships
     /// <summary>Real sizes in units of a hundred meters: 0.4, 0.5, 1.5, 4 and 8 kilometers for the ships of the line (Morning Star, chapter 45). Soldiers are larger than in truth, or nobody would see them.</summary>
     public static float Size(ShipKind k) => k switch { ShipKind.Moonbreaker => 80, ShipKind.Dreadnought => 40, ShipKind.Destroyer => 15, ShipKind.Torchship => 5, ShipKind.Corvette => 4, ShipKind.Hauler => 5, ShipKind.Yacht => 1.6f, ShipKind.Racer => .9f, ShipKind.Assault => .6f, ShipKind.Leechcraft => .42f, ShipKind.Ripwing => .32f, ShipKind.Droppod => .12f, ShipKind.Starshell or ShipKind.Trooper => .07f, _ => .5f };
     /// <summary>Windows along one unit of the hull. Small craft have real windows in their models.</summary>
-    static float Grain(ShipKind k) => k switch { ShipKind.Moonbreaker => 640, ShipKind.Dreadnought => 430, ShipKind.Destroyer => 230, ShipKind.Torchship => 130, ShipKind.Corvette => 95, ShipKind.Hauler => 90, _ => 34 };
+    static float Grain(ShipKind k) => k switch { ShipKind.Moonbreaker => 640, ShipKind.Dreadnought => 430, ShipKind.Destroyer => 230, ShipKind.Torchship => 130, ShipKind.Corvette => 95, ShipKind.Hauler => 90, ShipKind.Skyline => 520, _ => 34 };
     /// <summary>The width of all engines together, and how far behind the middle they end.</summary>
     internal static (float Wide, float Back) Jet(ShipKind k) => k switch { ShipKind.Moonbreaker => (.070f, .49f), ShipKind.Dreadnought => (.052f, .475f), ShipKind.Destroyer => (.056f, .47f), ShipKind.Corvette => (.070f, .45f), ShipKind.Torchship => (.066f, .47f), ShipKind.Hauler => (.085f, .46f), ShipKind.Ripwing => (.085f, .42f), ShipKind.Shuttle or ShipKind.Leechcraft => (.12f, .47f), ShipKind.Yacht or ShipKind.Racer => (.05f, .44f), _ => (.10f, .46f) };
-    static bool Large(ShipKind k) => k is ShipKind.Moonbreaker or ShipKind.Dreadnought or ShipKind.Destroyer or ShipKind.Corvette or ShipKind.Torchship or ShipKind.Hauler;
+    static bool Large(ShipKind k) => k is ShipKind.Moonbreaker or ShipKind.Dreadnought or ShipKind.Destroyer or ShipKind.Corvette or ShipKind.Torchship or ShipKind.Hauler or ShipKind.Skyline;
 
     static string Path(ShipKind k) => $"res://assets/ships/{k.ToString().ToLowerInvariant()}.glb"; static readonly ShipKind[] kinds = Enum.GetValues<ShipKind>(); static readonly Mesh?[] meshes = new Mesh?[kinds.Length * 3];
     /// <summary>Starts to load all models in the background.</summary>

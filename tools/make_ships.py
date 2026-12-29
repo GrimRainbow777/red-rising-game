@@ -110,7 +110,7 @@ def flat(s, y, u, lift, spin=0): return s.at(y, u, lift) @ turn(spin)
 def decks(m, tiers, style=SECOND):
     """Terraces of a castle. Each is (y0, y1, half width, z0, z1, share of windows)."""
     for k, (y0, y1, w, z0, z1, lit) in enumerate(tiers):
-        body = style.but(windows=lit); top = MAIN if k % 2 else SECOND
+        body = style.but(windows=lit); top = TRIM if m.far else MAIN if k % 2 else SECOND
         m.loft([[(w, y0, z0), (w * .86, y0 + .004, z1), (-w * .86, y0 + .004, z1), (-w, y0, z0)], [(w, y1 - (y1 - y0) * .22, z0), (w * .86, y1 - (y1 - y0) * .28, z1), (-w * .86, y1 - (y1 - y0) * .28, z1), (-w, y1 - (y1 - y0) * .22, z0)], [(w * .5, y1, z0), (w * .42, y1 - (y1 - y0) * .08, z1), (-w * .42, y1 - (y1 - y0) * .08, z1), (-w * .5, y1, z0)]], [body, top, body, body])
 
 
@@ -550,8 +550,67 @@ def racer(level=0):
     return m
 
 
-SHIPS = {f.__name__: f for f in (dreadnought, destroyer, corvette, moonbreaker, torchship, ripwing, leechcraft, assault, starshell, trooper, droppod, shuttle, hauler, yacht, racer)}
-LARGE = ('dreadnought', 'destroyer', 'corvette', 'moonbreaker', 'torchship', 'hauler')
+# ---------------------------------------------------------------- what stands on the ground below a shield. These are one unit wide or high and stand on their origin.
+
+def skyline(level=0):
+    """A city under siege, one unit across: low quarters around the edge, towers in rings, and the citadel in the middle."""
+    m = Ship(41, level); m.edge(0); r = m.rng
+    wall = [Style(c, windows=w) for c, w in (('b7b2a8', .5), ('9aa0aa', .62), ('c9c2b2', .45), ('6f7682', .75), ('857f78', .5))]
+    def spire(x, y, w, h, style, kind):
+        with m.at(move(x, y, 0) @ turn(r.uniform(0, 1.57))):
+            if kind == 0:
+                with m.at(move(0, 0, h / 2)): m.box((w, w * r.uniform(.6, 1.3), h), style, SECOND, (.92, .92))
+            elif kind == 1:
+                k = r.uniform(.5, .7)
+                with m.at(move(0, 0, h * k / 2)): m.box((w, w, h * k), style, SECOND)
+                with m.at(move(0, 0, h * (k + 1) / 2)): m.box((w * .62, w * .62, h * (1 - k)), style, TRIM if r.random() < .25 else SECOND, (.7, .7))
+            else:
+                m.loft([[(w * k * .5 * math.cos(a * math.pi / 3), w * k * .5 * math.sin(a * math.pi / 3), z * h) for a in range(6)] for z, k in ((0, 1.1), (.55, .85), (.9, .5), (1, .06))], style)
+                m.beam((0, 0, h * .98), (0, 0, h * 1.12), w * .05, STEEL)
+    n = {0: 900, 1: 320, 2: 110}[level]
+    for i in range(n):
+        q = math.sqrt((i + .5) / n); a = i * 2.39996 + r.uniform(-.1, .1); rad = .49 * q; high = .26 * math.exp(-(rad / .13) ** 2) * r.uniform(.35, 1) + .075 * math.exp(-(rad / .30) ** 2) * r.uniform(.3, 1.3) + .012 * r.uniform(.6, 1.6)
+        if rad < .035: continue
+        spire(rad * math.cos(a), rad * math.sin(a), r.uniform(.6, 1.2) * (.011 + .014 * math.exp(-(rad / .2) ** 2)) * (900 / n) ** .4, high, r.choice(wall), 2 if high > .1 and r.random() < .5 else r.choice((0, 0, 1)))
+    # The citadel: a blade of a tower between four lower ones, on a mount of terraces.
+    for k, (w, z0, z1) in enumerate(((.075, 0, .020), (.055, .020, .040), (.038, .040, .062))): m.loft([[(w * q * math.cos(a * math.pi / 4), w * q * math.sin(a * math.pi / 4), z) for a in range(8)] for z, q in ((z0, 1), (z1, .9))], [Style('d8d2c4', windows=.35), Style('e0dacb', windows=.35)] * 4)
+    m.loft([[(x * w, y * w * .5, z) for x, y in ((1, 0), (.3, 1), (-.3, 1), (-1, 0), (-.3, -1), (.3, -1))] for z, w in ((.06, .024), (.22, .020), (.33, .013), (.385, .001))], [Style('e8e2d2', windows=.6), TRIM, Style('e8e2d2', windows=.6)] * 2)
+    for a in range(4): x, y = .032 * math.cos(a * math.pi / 2 + .78), .032 * math.sin(a * math.pi / 2 + .78); m.loft([[(x + w * math.cos(b * math.pi / 3), y + w * math.sin(b * math.pi / 3), z) for b in range(6)] for z, w in ((.05, .010), (.15, .008), (.195, .0005))], Style('e0dacb', windows=.6))
+    return m
+
+
+def pylon(level=0):
+    """A generator of the shield, one unit high: three claws around a burning core, on a bunker full of machines."""
+    m = Ship(43, level); m.edge(.006); steel = Style('8a92a0')
+    m.loft([[(w * math.cos(a * math.pi / 4 + .39), w * math.sin(a * math.pi / 4 + .39), z) for a in range(8)] for z, w in ((0, .36), (.10, .33), (.13, .24), (.24, .20))], [steel.but(windows=.3), DARK] * 4)
+    for a in range(8):
+        with m.at(turn(a * math.pi / 4) @ move(.30, 0, .07)): m.box((.09, .10, .14), DARK, SECOND, (.7, .8))
+    for a in range(3):
+        with m.at(turn(a * math.tau / 3)):
+            pts = [(.20, .20, .060), (.24, .42, .050), (.19, .66, .040), (.09, .86, .028), (.045, 1.0, .010)]
+            for (x0, z0, w0), (x1, z1, w1) in zip(pts, pts[1:]): m.loft([[(x + sx * w, sy * w * .8, z) for sx, sy in ((1, 1), (1, -1), (-1, -1), (-1, 1))] for x, z, w in ((x0, z0, w0), (x1, z1, w1))], [TRIM, steel, DARK, steel])
+            m.beam((.16, 0, .30), (.10, 0, .52), .018, DARK)
+    m.edge(0)
+    m.lathe([(.0001, .22), (.075, .26), (.085, .40), (.060, .56), (.030, .72), (.0001, .80)], Style('8fd4ff', lamp=2.6), 12)
+    for z in (.30, .42, .54): m.lathe([(.105, z), (.105, z + .02), (.085, z + .02), (.085, z)], DARK, 14, closed=True)
+    m.greeble((.5, .5, .10), [DARK, SECOND, STEEL], 26, lamp=WARM); return m
+
+
+def cannon(level=0):
+    """A railgun of the walls, one unit high to its muzzle, on a tower of concrete."""
+    m = Ship(47, level); m.edge(.006); stone = Style('8d8a84')
+    m.loft([[(x * w, y * w, z) for x, y in ((1, .5), (.5, 1), (-.5, 1), (-1, .5), (-1, -.5), (-.5, -1), (.5, -1), (1, -.5))] for z, w in ((0, .26), (.42, .20), (.46, .24), (.52, .24))], [stone.but(windows=.35), stone] * 4)
+    with m.at(move(0, 0, .56)): m.box((.30, .34, .12), DARK, SECOND, (.8, .8))
+    with m.at(move(0, .02, .64) @ turn(.62, 'X')):
+        m.box((.16, .30, .12), SECOND, TRIM, (.8, .9))
+        for x in (-.045, .045): m.beam((x, .10, .0), (x, .66, .0), .040, STEEL); m.beam((x, .60, 0), (x, .66, 0), .055, DARK)
+    m.edge(0)
+    with m.at(move(.13, .17, .40)): m.box((.03, .01, .04), WARM)
+    return m
+
+
+SHIPS = {f.__name__: f for f in (dreadnought, destroyer, corvette, moonbreaker, torchship, ripwing, leechcraft, assault, starshell, trooper, droppod, shuttle, hauler, yacht, racer, skyline, pylon, cannon)}
+LARGE = ('dreadnought', 'destroyer', 'corvette', 'moonbreaker', 'torchship', 'hauler', 'skyline')
 
 
 if __name__ == '__main__':
