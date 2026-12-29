@@ -5,7 +5,7 @@ using Color = Godot.Color;
 namespace RedRising;
 
 /// <summary>The form of the ground under a city.</summary>
-public enum Site { Plain, Canyon, Cavern, Slope, Layers, Garden, Coast, Islands, Crater, Volcano, Cliff, Platforms, Ice, Moon, Deck }
+public enum Site { Plain, Canyon, Cavern, Slope, Garden, Coast, Islands, Crater, Volcano, Cliff, Platforms, Ice, Moon, Deck }
 /// <summary>What fills the low ground, the sea or the space below.</summary>
 public enum Fluid { None, Sea, Lava, Ice }
 /// <summary>What drifts through the air.</summary>

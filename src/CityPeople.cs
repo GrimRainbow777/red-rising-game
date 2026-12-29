@@ -157,7 +157,6 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
             float y = Math.Max(plan.Bare(at), plan.Water); if (look.Site == Site.Volcano) { life.Smoke(new(at.X, y + 8, at.Y), size * .16f, size * 1.5f, 60, new Color(.20f, .17f, .15f, .8f), 22, .9f, .7f, rng); life.Smoke(new(at.X, y, at.Y), size * .05f, size * .38f, 9, new Color(.5f, .2f, .08f, .8f), 10, 1, 1.2f, rng); life.Shine(new(at.X, y + 20, at.Y), size * .5f, new(1, .32f, .06f, .55f)); }
             else life.Smoke(new(at.X, y, at.Y), 16 * size, 620 * size, 15, new Color(1, 1, 1, .62f), 20, 0, .8f, rng);
         }
-        foreach (var (at, size, _) in plan.Shafts) life.Smoke(new(at.X, 26, at.Y), size * .5f, 90, 26, new Color(.8f, .6f, .45f, .10f), 8, 0, 1, rng);
     }
     public void Lamps()
     {

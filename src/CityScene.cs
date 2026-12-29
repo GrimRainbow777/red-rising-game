@@ -87,27 +87,21 @@ public partial class CityScene : Node3D
         m.Mark = new(.9f, .6f, 0, 0); foreach (int e in new[] { -1, 1 }) { m.Bar(P(e * 13, 0, 30), P(e * 13, 23, 30), 1.4f, 1.4f, "steel"); m.Bar(P(e * 13, 0, 36), P(e * 13, 16, 30.5f), .7f, .7f, "rust"); } foreach (float h in new[] { 7.4f, 21.6f }) m.Bar(P(-13, h, 30), P(13, h, 30), 1, 1, "steel");
         m.Mark = new(1, .5f, 0, 0); m.Box(P(0, 14.5f, 30.6f), new(25, 13.6f, .7f), a, "steel"); m.Mark = new(1, 0, 0, .25f); m.Quad(P(12.2f, 8.1f, 30.1f), P(-12.2f, 8.1f, 30.1f), P(-12.2f, 20.9f, 30.1f), P(12.2f, 20.9f, 30.1f), "news");
         m.Mark = new(.8f, .8f, 0, 0); m.Box(P(-17, .9f, 6), new(9, 1.8f, 5), a, "patch", "rust"); foreach (int e in new[] { -1, 1 }) m.Bar(P(-17 + e * 3.4f, 1.8f, 6), P(-17 + e * 3.4f, 8.4f, 6), .4f, .4f, "rust"); m.Bar(P(-21.4f, 8.4f, 6), P(-12.6f, 8.4f, 6), .45f, .45f, "rust");
-        if (Plan.Shafts.Count == 0) return; var (s, size, _) = Plan.Shafts[0]; float foot = Plan.Y(s); m.Mark = new(.9f, .5f, 0, 0); m.Tube(new(s.X, foot, s.Y), 13, 12, 5, 16, "concrete", "steel");
-        for (int i = 0; i < 6; i++) { var o = Vector2.FromAngle(i * MathF.Tau / 6) * 9; m.Mark = new(.9f, .5f, 0, 0); m.Bar(new(s.X + o.X, foot, s.Y + o.Y), new(s.X + o.X, foot + 230, s.Y + o.Y), 1.1f, 1.1f, "steel"); for (int k = 1; k < 9; k++) { var q = Vector2.FromAngle((i + 1) * MathF.Tau / 6) * 9; m.Mark = new(1, 0, .4f, 0); m.Bar(new(s.X + o.X, foot + k * 20, s.Y + o.Y), new(s.X + q.X, foot + k * 20, s.Y + q.Y), .5f, .5f, "lamp"); } }
     }
     void Edge(CityMesh m, Plate k)
     {
-        var site = Plan.Look.Site; bool space = site == Site.Deck;
+        bool space = Plan.Look.Site == Site.Deck;
         for (int i = 0; i < k.Rim.Length; i++)
         {
             var a = k.Rim[i]; var b = k.Rim[(i + 1) % k.Rim.Length]; var o = (b - a).Normalized(); o = new(o.Y, -o.X); m.Mark = new(1, .4f, 0, 0);
-            // A parapet with a line of light, and below it either the floors of a city inside the wall or the hull of a deck.
+            // A parapet with a line of light, and below it the hull of a deck.
             m.Wall(b, a, k.Y - .2f, k.Y + 1.1f, "concrete"); m.Wall(a + o * -.8f, b + o * -.8f, k.Y, k.Y + 1.1f, "concrete"); m.Quad(V(a, 1.1f), V(b, 1.1f), V(b - o * .8f, 1.1f), V(a - o * .8f, 1.1f), "marble");
-            if (site == Site.Layers) { m.Mark = new(.8f, .6f, 0, 0); float y = k.Y - .2f, to = Math.Min(Plan.Bare(a), Plan.Bare(b)) - 2; m.Wall(b, a, y - 5, y, "steel"); m.Wall(b, a, to, y - 5, k.Y > 100 ? "strip" : k.Y > 60 ? "grid" : "patch"); }
-            else
-            {
-                m.Wall(b, a, k.Y - 7, k.Y - .2f, space ? "armor" : "steel"); m.Mark = new(1, 0, .8f, 0); m.Wall(b + o * .15f, a + o * .15f, k.Y - 2.6f, k.Y - 2.1f, "lamp"); m.Mark = new(.8f, .5f, 0, 0);
-                Vector2 c = k.Mid + (a - k.Mid) * .82f, d = k.Mid + (b - k.Mid) * .82f, e = k.Mid + (a - k.Mid) * .42f, f = k.Mid + (b - k.Mid) * .42f; m.Quad(new(d.X, k.Y - 20, d.Y), new(c.X, k.Y - 20, c.Y), V(a, -7), V(b, -7), space ? "panel" : "rust");
-                float deep = space ? k.Reach * .35f : 34; m.Quad(new(f.X, k.Y - deep, f.Y), new(e.X, k.Y - deep, e.Y), new(c.X, k.Y - 20, c.Y), new(d.X, k.Y - 20, d.Y), space ? "armor" : "steel");
-            }
+            m.Wall(b, a, k.Y - 7, k.Y - .2f, space ? "armor" : "steel"); m.Mark = new(1, 0, .8f, 0); m.Wall(b + o * .15f, a + o * .15f, k.Y - 2.6f, k.Y - 2.1f, "lamp"); m.Mark = new(.8f, .5f, 0, 0);
+            Vector2 c = k.Mid + (a - k.Mid) * .82f, d = k.Mid + (b - k.Mid) * .82f, e = k.Mid + (a - k.Mid) * .42f, f = k.Mid + (b - k.Mid) * .42f; m.Quad(new(d.X, k.Y - 20, d.Y), new(c.X, k.Y - 20, c.Y), V(a, -7), V(b, -7), space ? "panel" : "rust");
+            float deep = space ? k.Reach * .35f : 34; m.Quad(new(f.X, k.Y - deep, f.Y), new(e.X, k.Y - deep, e.Y), new(c.X, k.Y - 20, c.Y), new(d.X, k.Y - 20, d.Y), space ? "armor" : "steel");
             Vector3 V(Vector2 p, float up) => new(p.X, k.Y + up, p.Y);
         }
-        if (site == Site.Platforms && Plan.Bare(k.Mid) < Plan.Water) for (int i = 0; i < 8; i++) { var p = k.Mid + Vector2.FromAngle(i * MathF.Tau / 8 + .3f) * k.Reach * .62f; m.Mark = new(.8f, .8f, 0, 0); m.Tube(new(p.X, -40, p.Y), 7, 6, k.Y + 26, 10, "concrete"); var q = k.Mid + Vector2.FromAngle((i + 1) * MathF.Tau / 8 + .3f) * k.Reach * .62f; m.Bar(new(p.X, 1, p.Y), new(q.X, k.Y - 20, q.Y), 1.6f, 1.6f, "rust"); }
+        if (Plan.Look.Site == Site.Platforms && Plan.Bare(k.Mid) < Plan.Water) for (int i = 0; i < 8; i++) { var p = k.Mid + Vector2.FromAngle(i * MathF.Tau / 8 + .3f) * k.Reach * .62f; m.Mark = new(.8f, .8f, 0, 0); m.Tube(new(p.X, -40, p.Y), 7, 6, k.Y + 26, 10, "concrete"); var q = k.Mid + Vector2.FromAngle((i + 1) * MathF.Tau / 8 + .3f) * k.Reach * .62f; m.Bar(new(p.X, 1, p.Y), new(q.X, k.Y - 20, q.Y), 1.6f, 1.6f, "rust"); }
     }
     void Span(CityMesh m, Vector2 a, Vector2 b, float wide, float ya, float yb)
     {
@@ -143,7 +137,7 @@ public partial class CityScene : Node3D
     public IEnumerable<string> Raise()
     {
         // Every material has to be there before the sky tells them all about the air.
-        foreach (var name in new[] { "wall", "built", "ground", "water", "leaf", "flag", "pool", "glass", "vault", "figure", "move", "smoke", "glow", "beam", "drift", "order", "screen", "mark" }) CityParts.Look(name);
+        foreach (var name in new[] { "wall", "built", "ground", "water", "leaf", "flag", "pool", "glass", "vault", "figure", "move", "smoke", "glow", "drift", "order", "screen", "mark" }) CityParts.Look(name);
         var l = Plan.Look; Sky = this.Add(new CitySky(l, Plan.Region, Low)); Screens = this.Add(new CityScreens(Low)); yield return "sky";
         var planTexture = ImageTexture.CreateFromImage(plan); foreach (var name in new[] { "ground" }) { var m = CityParts.Look(name); Tint(m, planTexture); }
         foreach (var g in ground) this.Add(new MeshInstance3D { Mesh = g, MaterialOverride = CityParts.Look("ground"), CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); if (roof != null) this.Add(new MeshInstance3D { Mesh = roof, MaterialOverride = Copy("ceiling"), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); yield return "land";
@@ -156,7 +150,7 @@ public partial class CityScene : Node3D
         }
         this.Add(new MeshInstance3D { Mesh = built, CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); if (vaults != null) this.Add(new MeshInstance3D { Mesh = vaults, MaterialOverride = CityParts.Look("vault"), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, SortingOffset = 4000 }); yield return "bridges";
         Field = this.Add(new CityField { Low = Low, Shadows = Low ? 380 : 900, Rooms = Rooms }); int n = 0; foreach (var (name, list) in Plan.Things) { Field.Add(name, list); if (++n % 12 == 0) yield return "houses"; }
-        yield return "houses"; foreach (var (at, size, _) in Plan.Shafts) this.Add(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = size * .8f, BottomRadius = size * 1.7f, Height = 190, CapTop = false, CapBottom = false, RadialSegments = 24, Rings = 1 }, MaterialOverride = CityParts.Look("beam"), Position = new(at.X, 92, at.Y), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        yield return "houses";
         foreach (var (kind, at, yaw, length) in Plan.Moored) { var ship = this.Add(Ships.One(kind, l.Trim, CitySky.Toward(l.SunAz, 40))); ship.Transform = new(new Basis(Vector3.Up, yaw).Scaled(Vector3.One * length), at); }
         foreach (var step in Plan.Kind.Raise(this)) yield return step;
         State = this.Add(new CityState(this)); State.Show(Facts); yield return "done";
@@ -170,7 +164,7 @@ public partial class CityScene : Node3D
     readonly List<ShaderMaterial> decks = []; public IEnumerable<ShaderMaterial> Floors => decks.Append(CityParts.Look("ground")); public CityState State = null!;
     void Tint(ShaderMaterial m, Texture2D plan)
     {
-        var l = Plan.Look; foreach (var (k, v) in new (string, Variant)[] { ("plan", plan), ("span", Plan.Half), ("soil", l.Soil), ("rock", l.Rock), ("green", l.Green), ("paving", l.Paving), ("street", l.Street), ("lush", l.Lush), ("water", Plan.Water), ("snow", Plan.Region == 37 ? 2f : l.Site == Site.Ice ? 1f : 0f), ("snow_line", Plan.Region == 0 ? 330f : 1e6f), ("dwellings", l.Site is Site.Cavern or Site.Canyon or Site.Layers ? 1f : 0f), ("strata", l.Site is Site.Canyon or Site.Cliff ? 1f : .2f), ("farms", l.Site == Site.Canyon ? Plan.R * 1.06f : 0f) }) m.SetShaderParameter(k, v);
+        var l = Plan.Look; foreach (var (k, v) in new (string, Variant)[] { ("plan", plan), ("span", Plan.Half), ("soil", l.Soil), ("rock", l.Rock), ("green", l.Green), ("paving", l.Paving), ("street", l.Street), ("lush", l.Lush), ("water", Plan.Water), ("snow", Plan.Region == 37 ? 2f : l.Site == Site.Ice ? 1f : 0f), ("snow_line", Plan.Region == 0 ? 330f : 1e6f), ("dwellings", l.Site is Site.Cavern or Site.Canyon ? 1f : 0f), ("strata", l.Site is Site.Canyon or Site.Cliff ? 1f : .2f), ("farms", l.Site == Site.Canyon ? Plan.R * 1.06f : 0f) }) m.SetShaderParameter(k, v);
     }
     /// <summary>In which room a thing stands, for cities that have more than one.</summary>
     public Func<Vector3, int>? Rooms => Plan.Stops.Any(s => s.Room > 0) ? Plan.Kind.RoomOf : null;
