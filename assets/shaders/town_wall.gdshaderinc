@@ -17,6 +17,7 @@ varying vec4 v_own;
 varying vec3 v_at;
 varying vec3 v_up;
 varying float v_base;
+varying float v_side;                                       // how far along its wall a point is from the middle of the house
 varying flat float v_layer;
 
 const float windows[32] = float[32](0., 0., 0., 2.02, 8.04, 4.04, 4.04, 4.04, 0., 0., 0., 4.04, 4.04, 0., 0., 3.01, 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 4.04, 0.);
@@ -39,7 +40,7 @@ void vertex() {
 	v_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_base = v_at.y - mix(MODEL_MATRIX[3].y, 0.0, single);
 	v_up = normalize(mat3(MODEL_MATRIX) * NORMAL);
-	float harm = floor(v_own.a);
+	v_side = dot(v_at.xz - MODEL_MATRIX[3].xz, vec2(v_up.z, -v_up.x)); float harm = floor(v_own.a);
 	// What has burned has lost its top.
 	if (harm > 0.5 && single < 0.5) { float h = VERTEX.y; float cut = 9.0 + 16.0 * fract(v_own.a * 7.3) + 5.0 * sin(VERTEX.x * 0.9 + v_own.a * 9.0) + 4.0 * sin(VERTEX.z * 1.3); if (h > cut) VERTEX.y = cut + (h - cut) * 0.05; }
 #endif
@@ -113,12 +114,16 @@ void fragment() {
 		float ember = smoothstep(0.84, 1.0, texture(noise, vec2(v_at.x + v_at.z, v_at.y) * 0.05 + clock * 0.004).g) * smoothstep(0.45, 0.75, texture(noise, v_at.xz * 0.009).r) * step(1.5, harm);
 		light += vec3(1.0, 0.28, 0.05) * ember * 1.8; metal *= 1.0 - soot;
 	}
-	// The signs of the Rising, in red paint: on the walls of the low town, and everywhere once rebels hold the city. Where they were found first, somebody has painted them over.
-	if (anger > 0.0 && single < 0.5 && abs(v_up.y) < 0.3 && v_base < 7.0 && !lamp && (layer >= 10 && layer <= 15 || anger > 0.99)) {
-		vec2 at = vec2(dot(v_at.xz, vec2(v_up.z, -v_up.x)) / 9.0, (5.6 - v_base) / 5.4), q = vec2((fract(at.x) - 0.5) * 1.667 + 0.5, at.y); float luck = hash(vec2(floor(at.x), floor(seed * 50.0))), kind = floor(fract(luck * 57.0) * 4.0), much = anger * 0.8;
-		float in_q = step(abs(q.x - 0.5), 0.5) * step(abs(q.y - 0.5), 0.5), m = in_q * step(luck, much) * textureGrad(marks, vec2((q.x + kind) * 0.25, q.y), vec2(dFdx(at.x) * 0.417, dFdx(at.y)), vec2(dFdy(at.x) * 0.417, dFdy(at.y))).a;
-		float rub = step(much, luck) * step(luck, much + 0.10) * smoothstep(0.02, 0.05, 0.40 - abs(q.x - 0.5) + 0.12 * (texture(noise, v_at.xy * 0.11).r - 0.5)) * smoothstep(0.02, 0.05, 0.36 - abs(q.y - 0.45));
-		col = mix(mix(col, vec3(0.36, 0.35, 0.33), rub * 0.8), vec3(0.62, 0.02, 0.03), m); m = max(m, rub); metal *= 1.0 - m; glass *= 1.0 - m; light *= 1.0 - m;
+	// The signs of the Rising, in red paint: on the walls of the low town, and everywhere once rebels hold the city. Small ones at the height of a hand, and great ones that somebody painted from the roof.
+	// Where they were found first, they have been painted over.
+	if (anger > 0.0 && single < 0.5 && abs(v_up.y) < 0.3 && v_base < 21.0 && !lamp && (layer >= 10 && layer <= 15 || anger > 0.99)) {
+		bool great = v_base > 6.2; float size = great ? 14.0 : 5.4, much = anger * (great ? 0.45 : 0.8), luck, kind; vec2 at;
+		if (great) { at = vec2(v_side / size + 0.5, (20.6 - v_base) / size); luck = hash(vec2(floor(seed * 97.0), round(v_up.x * 3.0 + v_up.z * 8.0))); kind = floor(fract(luck * 57.0) * 1.8) * 2.0; }
+		else { at = vec2(dot(v_at.xz, vec2(v_up.z, -v_up.x)) / 9.0, (5.6 - v_base) / size); luck = hash(vec2(floor(at.x), floor(seed * 50.0))); kind = floor(fract(luck * 57.0) * 4.0); at.x = (fract(at.x) - 0.5) * 1.667 + 0.5; }
+		vec2 along = vec2(v_up.z, -v_up.x) / size, dx = vec2(dot(dFdx(v_at.xz), along) * 0.25, dFdx(v_base) / size), dy = vec2(dot(dFdy(v_at.xz), along) * 0.25, dFdy(v_base) / size); float inside = step(abs(at.x - 0.5), 0.5) * step(abs(at.y - 0.5), 0.5);
+		float m = inside * step(luck, much) * textureGrad(marks, vec2((at.x + kind) * 0.25, at.y), dx, dy).a;
+		float rub = step(much, luck) * step(luck, much + 0.10) * smoothstep(0.02, 0.05, 0.40 - abs(at.x - 0.5) + 0.12 * (texture(noise, v_at.xy * 0.11).r - 0.5)) * smoothstep(0.02, 0.05, 0.36 - abs(at.y - 0.45));
+		col = mix(mix(col, vec3(0.36, 0.35, 0.33), rub * 0.8), vec3(0.70, 0.02, 0.03), m); m = max(m, rub); metal *= 1.0 - m; glass *= 1.0 - m; light *= 1.0 - m;
 	}
 
 	// Window panes mirror the sky much more strongly than the walls around them.

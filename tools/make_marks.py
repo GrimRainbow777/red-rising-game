@@ -15,8 +15,8 @@ SIGNS = [
     HELM,
     BLADE,
     f'<g transform="translate(16 2) scale(.68)">{HELM}</g><path d="M8 58 C16 84 42 98 66 92 C82 88 92 76 95 60 C84 76 70 82 54 81 C34 80 20 72 14 54 Z"/>',
-    # The pyramid of the Society, crossed out.
-    '<g fill="none" stroke="#fff" stroke-width="5.5"><path d="M50 10 L92 82 H8 Z"/><path d="M29 46 H71"/></g><path d="M4 96 L-1 91 L95 17 L99 23 Z"/>',
+    # The pyramid of the Society in its ring, struck through.
+    '<path fill-rule="evenodd" d="M50 6 A44 44 0 1 1 49.9 6 Z M50 14 A36 36 0 1 0 50.1 14 Z"/><path d="M48 24 L51 68 H22 Z M53 25 L78 68 H57 Z"/><path d="M3 99 L-3 92 L93 4 L99 11 Z"/>',
 ]
 
 def paint(shape, seed):
