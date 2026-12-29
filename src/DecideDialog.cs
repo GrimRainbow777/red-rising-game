@@ -17,7 +17,7 @@ public static partial class DecideDialog
         var v = g.V; var ev = Events.Of(d.Key); var rival = d.FromHouse >= 0 ? v.Rival(d.FromHouse) : null; var restless = v.Me.Circle.MinBy(p => p.Loyalty); var look = Of(g, d, rival, restless); ulong opened = Time.GetTicksMsec();
         var (head, body) = Dialogs.Sheet(g, 820, 252, look.Scene);
 
-        var title = head.Add(Kit.Row(20)); title.Alignment = BoxContainer.AlignmentMode.Begin; title.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd; title.Add(rival != null ? Kit.Badge(rival.Id, 92) : Kit.Badge(look.Icon, look.Tint, 92));
+        var title = head.Add(Kit.Row(20)); title.Alignment = BoxContainer.AlignmentMode.Begin; title.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd; title.Add(Speaker(v, d, rival, restless) ?? Kit.Badge(look.Icon, look.Tint, 92));
         var words = title.Add(Kit.Col(0)).Grow().Mid(); words.Add(Kit.Label(look.From, 17, look.Tint.Lightened(.15f), Ui.Semi).Shadowed()); words.Add(Kit.Label(ev.Title, 34, Ui.Text, Ui.Title, true).Shadowed());
         int all = v.Me.Decisions.Count, nth = v.Me.Decisions.Count(x => g.Orders.Any(o => o.Kind == OrderKind.Answer && o.Decision == x.Id)) + 1;
         if (all > 1) { var count = head.Add(Kit.Label($"{nth} of {all}", 17, Ui.Text, Ui.CondSemi).Shadowed()); count.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd; count.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; count.TooltipText = "More than one matter waits for your answer this turn."; }
@@ -82,6 +82,20 @@ public static partial class DecideDialog
 
     // ------------------------------------------------------------ who it is about
 
+    /// <summary>The face of whoever brings the matter, or null when nobody stands there, as with a pirate broadcast.</summary>
+    static Control? Speaker(PlayerView v, Decision d, RivalView? rival, Person? restless)
+    {
+        // Before a duel both champions stand further down, so the crest is enough here.
+        if (rival != null) return d.Key == "truce" ? Portrait.Of(rival.Circle.FirstOrDefault(p => p.Office == Office.Politico), rival.Id, 100, Temper.Doubtful) : Kit.Badge(rival.Id, 92);
+        (string Color, Temper Mood)? who = d.Key switch
+        {
+            "collapse" or "song" or "pitvipers" or "deserter" => ("red", Temper.Doubtful), "laurel" => ("red", Temper.Hostile), "dockstrike" => ("orange", Temper.Hostile), "ledger" or "quarterly" => ("copper", Temper.Doubtful),
+            "captain" or "sect" => ("blue", Temper.Doubtful), "barracks" or "slingblades" or "base" => ("gray", Temper.Doubtful), "carver" => ("violet", Temper.Doubtful), "opera" => ("violet", Temper.Loyal), "gala" => ("gold", Temper.Loyal),
+            "heirloom" or "bloodprice" => ("gold", Temper.Hostile), "institute" => ("gold", Temper.Doubtful), "obsidians" => ("obsidian", Temper.Doubtful), "shortweight" => ("silver", Temper.Hostile), "fever" => ("yellow", Temper.Doubtful), _ => null,
+        };
+        return d.Key == "ambition" && restless != null ? Portrait.Of(restless, v.Me.Id, 100) : who is { } w ? Portrait.Of(w.Color, d.Id + d.Key.Length, 100, w.Mood) : null;
+    }
+
     /// <summary>The player on the left and a rival on the right, each with a name and one line of numbers.</summary>
     static Control Facing(string icon, Control mine, string name, Control numbers, Control theirs, string otherName, Control otherNumbers)
     {
@@ -93,7 +107,7 @@ public static partial class DecideDialog
     {
         Person? a = v.Me.Holder(Office.Heir), b = r.Circle.FirstOrDefault(p => p.Office == Office.Heir);
         Control Blade(Person? p, HouseId h) { var row = Kit.Row(6).Tip(h == HouseId.Bellona ? Lore.Of(h).Strength : "Skill with the razor, and luck, decide a duel."); row.Add(Kit.Icon("blade", 16)); row.Add(Kit.Label(p == null ? "No champion" : $"Blade {p.Blade}" + (h == HouseId.Bellona ? " +1" : ""), 16, Ui.Dim)); return row; }
-        return Facing("duel", Kit.Badge(v.Me.Id, 46), a?.Name ?? "Your House", Blade(a, v.Me.Id), Kit.Badge(r.Id, 46), b?.Name ?? "House " + Lore.Of(r.Id).Name, Blade(b, r.Id));
+        return Facing("duel", Portrait.Of(a, v.Me.Id, 64), a?.Name ?? "Your House", Blade(a, v.Me.Id), Portrait.Of(b, r.Id, 64, Temper.Hostile), b?.Name ?? "House " + Lore.Of(r.Id).Name, Blade(b, r.Id));
     }
     static Control Houses(PlayerView v, RivalView r)
     {
