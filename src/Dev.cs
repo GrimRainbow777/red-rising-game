@@ -11,7 +11,7 @@ namespace RedRising;
 /// replay [KIND [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft [full] (first line only: unpacks the pictures of the map, many times faster without a graphics card. Without "full" the largest ones lose half their size) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
 /// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N (the computer plays N turns for every person, handovers included)
-/// time COMMAND.. (how long a command and the frame after it take) | cost (what part of the work each part of the picture is) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
+/// trouble LIMIT (a match with a strike, closed docks and a war) | time COMMAND.. (how long a command and the frame after it take) | cost (what part of the work each part of the picture is) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
 /// city ID (opens the city view) | city view AZ DOWN AWAY [RIGHT AHEAD] (degrees from the first view, meters, parts of its radius) | city hour H | city off | city shaders (reads them again) | city tell NAME VALUE (to all materials) | city state forts=3 mines=2 markets=1 troops=5 mood=2 anger=.8 rebels=1 sites=3 recruits=2 war=1 (0 battle, 1 Iron Rain, 2 uprising)
 /// repeat N COMMAND.. | tour (opens every window once)
 /// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
@@ -74,6 +74,12 @@ public partial class Dev : Node
             {
                 int n = int.Parse(a[3]), people = int.Parse(a[4]); var me = a.Length > 6 ? Enum.Parse<HouseId>(a[6]) : HouseId.Augustus;
                 Main.Start(LocalMatch.New(new MatchConfig { Map = Enum.Parse<MapSize>(a[1]), Turns = int.Parse(a[2]), Seed = ulong.Parse(a[5]), Seats = [.. Enum.GetValues<HouseId>().OrderBy(h => h != me).Take(n).Select((h, i) => new Seat(h, i < people))] })); break;
+            }
+            // trouble LIMIT: a match with a strike at home, closed docks, a war and a fleet that is ready
+            case "trouble":
+            {
+                var e = RedRising.Rules.Engine.NewMatch(new MatchConfig { Map = MapSize.System, Turns = int.Parse(a[1]), Seed = 5, HomeStarts = true, Seats = [new(HouseId.Augustus, true), new(HouseId.Bellona, false), new(HouseId.Lune, false)] }); var s = e.S; var h = s.Houses[0];
+                s.Regions[9].StrikeEnds = 3; s.Regions[Lore.Phobos].Owner = 1; h.Relations[1] = s.Houses[1].Relations[0] = Relation.War; h.DocksShut = true; h.Helium = 80; h.Credits = 120; h.Influence = 90; s.Regions[7].Troops = 14; e.Resolve([[], [], []]); h.Relations[1] = s.Houses[1].Relations[0] = Relation.War; h.DocksShut = true; h.Decisions.Clear(); s.Regions[7].Owner = 0; Main.Start(new LocalMatch(e)); break;
             }
             case "ready": while (Main.FindChildren("*", "", true, false).OfType<Button>().FirstOrDefault(b => b.Text is "Ready" or "Continue" && b.IsVisibleInTree()) is { } b) b.EmitSignal(BaseButton.SignalName.Pressed); break;
             case "play":
