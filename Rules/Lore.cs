@@ -142,12 +142,12 @@ public static class Lore
     public static (int Legions, int Works) StartOf(HouseId h, MapSize m, int neighbors, bool longer)
     {
         var (legions, works) = StartOf(h, m, neighbors); if (!longer || m == MapSize.Mars) return (legions, works);
-        var (more, built) = h switch { HouseId.Augustus => (-1, -1), HouseId.Bellona => (0, -1), HouseId.Lune => m == MapSize.Core ? (1, 1) : (3, 2), HouseId.Raa => m == MapSize.Luna ? (0, 0) : (2, 1), _ => (0, 0) };
+        var (more, built) = h switch { HouseId.Augustus => (-1, -1), HouseId.Bellona => (0, -1), HouseId.Lune => m == MapSize.Core ? (0, 1) : (3, 2), HouseId.Raa => m == MapSize.Luna ? (0, 0) : (2, 1), _ => (0, 0) };
         return (legions + more, Math.Clamp(works + built, 0, 6));
     }
     static (int Legions, int Works) StartOf(HouseId h, MapSize m, int neighbors) => h switch
     {
-        HouseId.Augustus => m == MapSize.System ? (10, 3 + neighbors) : (m == MapSize.Core ? 6 : 5, Math.Clamp(2 * neighbors, 0, m == MapSize.Mars ? 6 : 5)), HouseId.Bellona => m == MapSize.Mars ? (7, neighbors) : (8, neighbors + 1), HouseId.Julii => m == MapSize.System ? (9, 5) : (m == MapSize.Mars ? 6 : 7, m == MapSize.Luna ? 5 : m == MapSize.Mars ? 2 : 3),
+        HouseId.Augustus => m == MapSize.System ? (10, 3 + neighbors) : (m == MapSize.Core ? 6 : 5, Math.Clamp(2 * neighbors, 0, m == MapSize.Mars ? 6 : 5)), HouseId.Bellona => m == MapSize.Mars ? (7, neighbors) : (8, neighbors + 1), HouseId.Julii => m == MapSize.System ? (9, 5) : (m == MapSize.Mars ? 6 : 7, m == MapSize.Luna ? 6 : m == MapSize.Mars ? 2 : 4),
         HouseId.Telemanus => m == MapSize.System ? (9, 5) : (m == MapSize.Core ? 9 : 6, 4 - neighbors), HouseId.Lune => m == MapSize.Luna ? (2, neighbors) : m == MapSize.System ? (5, 2 + neighbors) : (3, 1 + neighbors),
         // On the largest map the Moon Lords have Jupiter to themselves. In the Core they are guests in a single province.
         _ => m == MapSize.System ? (2, 0) : m == MapSize.Core ? (7, 2) : (6, Math.Min(neighbors, 2)),
