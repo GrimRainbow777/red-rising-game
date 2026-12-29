@@ -1,4 +1,4 @@
-"""Models the four orbital places and the settlements on the moons: python3 tools/make_stations.py [name ..].
+"""Models the four orbital places, the landmarks and the settlements on the moons: python3 tools/make_stations.py [name ..].
 One unit is the radius of the moon in the middle, or of the station when there is none. Parts that turn on their own are separate nodes; MapStation.cs moves them."""
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -101,62 +101,57 @@ def rock(m, radii, seed, craters, cutters, paint, dark, inside, node='body', fac
 
 
 def phobos():
-    """A moon with its heart taken out: one vast harbor mouth, a lit trench around its waist, towers for the helium, and the trade ring around all of it."""
-    m = Model(2); face = turn(math.pi / 2, 'Y')
-    mouth = turn(-.45) @ turn(-.10, 'Y') @ face; back = turn(2.5) @ turn(.35, 'Y') @ face; side = turn(1.35) @ turn(-.30, 'Y') @ face
-    holes = [(mouth @ move(0, 0, .28), .47, .40, 1.2, 'hole'), (back @ move(0, 0, .55), .22, .19, .9, 'hole'), (side @ move(0, 0, .60), .17, .15, .9, 'hole'), (move(0, 0, 0), .80, 1.4, .085, 'trench')]
-    rock(m, (1.04, .97, .90), 4, [(.26, .40, 6), (.12, .22, 26), (.05, .10, 110)], holes, 'cdbfae', '7d7064', Style('4a5262', .5))
-    # The harbor inside the moon: terraces, piers and ships.
-    for M, r, z0, n in ((mouth, .40, .30, 3), (back, .19, .57, 1), (side, .15, .62, 1)):
+    """An oblong dark rock under a crust of city, needles on every side like pins in a cushion, and two great docks around it that cross at right angles."""
+    m = Model(2); radii = Vector((1.12, .93, .87)); black, plate, pier = Style('565e6a', .16), Style('747e8c', .30), Style('39404a', .08); sign, line, glass = Style('dfe6ee', lamp=.95), Style('4f9fe0', lamp=1.0), Style('8fa6b8', .62)
+    face = turn(math.pi / 2, 'Y'); mouths = [turn(-.62) @ turn(-.55, 'Y') @ face, turn(2.3) @ turn(.6, 'Y') @ face]
+    rock(m, radii, 4, [(.22, .34, 5), (.10, .20, 16)], [(M @ move(0, 0, .48), .20, .17, .9, 'hole') for M in mouths] + [(turn(a, 'X') @ turn(b, 'Y'), .84, 1.4, .035, 'trench') for a, b in ((.5, .3), (-.9, .5))], '8b8178', '4a4541', Style('3b424d', .6), faces=15000)
+    for M in mouths:
         with m.at(M):
-            for i in range(n + 1):
-                z = z0 + i * .13; m.lathe([(r * 1.02, z), (r * .80, z), (r * .80, z + .035), (r * 1.02, z + .035)], [DARK, LIT, STEEL, DARK], 40); m.lathe([(r * .815, z + .036), (r * .83, z + .046), (r * .845, z + .036)], WARM if i % 2 == 0 else COLD, 40)
-            m.lathe([(r * 1.11, z0 + .40 + .10 * (n > 1)), (r * 1.26, z0 + .43 + .13 * (n > 1)), (r * 1.26, z0 + .49 + .13 * (n > 1)), (r * 1.08, z0 + .52 + .13 * (n > 1)), (r * 1.02, z0 + .40 + .1 * (n > 1))], [STEEL, PALE, STEEL, GOLD], 40)
-            for i in range(max(6, n * 4)):
-                a = i * TAU / max(6, n * 4)
-                with m.at(turn(a) @ move(r * 1.25, 0, z0 + .53 + .13 * (n > 1))): m.box((.05, .04, .05), PALE, GOLD, (.6, .6)); beacon(m, (0, 0, .04), .013)
-            if n > 1:
-                for i in range(3):
-                    a = i * TAU / 3 + .4; m.beam((r * .85 * math.cos(a), r * .85 * math.sin(a), .47), (0, 0, .47), .035, STEEL)
-                with m.at(move(.02, 0, .50) @ turn(math.pi / 2, 'X')): craft(m, .40, IVORY)
-                with m.at(move(-.17, .12, .44) @ turn(math.pi / 2, 'X')): craft(m, .26, BONE, 1)
-                with m.at(move(.16, -.17, .50) @ turn(math.pi / 2, 'X')): craft(m, .24, PALE)
-                m.lathe([(r * .7, .295), (r * .5, .295)], WORK, 32)
-    # The trench: a lamp line and little bridges.
-    m.ring(.812, .015, .022, WARM, 120)
-    for i in range(18):
-        with m.at(spin(i * TAU / 18 + .1, .93)): m.box((.16, .05, .03), STEEL)
-    # Towers where the helium leaves.
-    for s in (1, -1):
-        with m.at(scale(1, 1, s) if s > 0 else turn(math.pi, 'X')):
-            m.lathe([(.30, .74), (.27, .90), (.20, .93), (.18, 1.06), (.13, 1.09), (.11, 1.22), (.16, 1.25), (.16, 1.32), (.09, 1.35), (.04, 1.40), (.022, 1.62), (.004, 1.80)], [STEEL, GOLD, LIT, STEEL, LIT, GOLD, HALL, IVORY, STEEL, STEEL, STEEL], 16); beacon(m, (0, 0, 1.80), .020)
-            for i in range(6):
-                with m.at(spin(i * TAU / 6, .20, .98) @ turn(math.pi / 2, 'X')): m.blade([(-.06, -.12), (.13, -.18), (.05, .02), (-.05, .16)], .03, PALE, .012, None, GOLD)
-    for i, (la, lo, h) in enumerate([(.62, .7, .26), (.75, 2.2, .20), (.55, 3.9, .28), (-.60, .3, .24), (-.72, 1.8, .22), (-.5, 4.4, .28), (.35, 5.3, .2), (-.3, 2.9, .2), (.3, 2.0, .18)]):
-        with m.at(turn(lo) @ turn(math.pi / 2 - la, 'Y') @ move(0, 0, .86)):
-            m.lathe([(.12, 0), (.10, .08), (.075, .10), (.055, .12 + h * .5), (.075, .13 + h * .5), (.05, .15 + h * .6), (.014, .12 + h)], [RUST, STEEL, LIT, GOLD, STEEL, STEEL], 10); beacon(m, (0, 0, .13 + h), .016)
-            for k in range(4):
-                with m.at(spin(k * TAU / 4 + .5, .14, .05)): m.ball(.045, PALE if k % 2 else BONE, 10, True)
-    # The trade ring.
-    m.node = 'ring'; n = 112
-    m.lathe([(1.44, -.045), (1.47, -.085), (1.57, -.085), (1.61, -.04), (1.61, .04), (1.57, .085), (1.47, .085), (1.44, .045)], [STEEL, DARK, PALE, LIT, PALE, STEEL, STEEL, HALL], n, smooth=False, closed=True)
-    m.ring(1.612, .012, .022, WARM, n); m.ring(1.436, .010, .020, COLD, n); m.ring(1.52, .05, .012, GOLD, n, z=.088); m.ring(1.30, .035, .045, STEEL, n)
-    for i in range(8):
-        with m.at(turn(i * TAU / 8)):
-            m.truss((1.30, 0, 0), (1.45, 0, 0), .05, 3, STEEL)
-            with m.at(move(1.53, 0, 0)): m.box((.24, .20, .26), PALE, IVORY, (.75, .7))
-            for z in (1, -1):
-                with m.at(move(1.53, 0, z * .13) @ (Matrix() if z > 0 else turn(math.pi, 'X'))): m.lathe([(.075, 0), (.060, .06), (.085, .075), (.07, .10), (.012, .13), (.004, .24)], [HALL, GOLD, IVORY, IVORY, STEEL], 10); beacon(m, (0, 0, .245), .013)
-            with m.at(move(1.656, 0, 0)): m.box((.012, .13, .05), WORK)
-    for i in range(32):
-        if i % 4 == 0: continue
-        with m.at(turn(i * TAU / 32)):
-            long = .24 if i % 2 else .20; m.beam((1.60, 0, 0), (1.60 + long, 0, 0), .040, STEEL, .03); m.beam((1.62, 0, .022), (1.58 + long, 0, .022), .012, WARM, .006); beacon(m, (1.60 + long, 0, .02), .012, RED if i % 3 else COLD.but(lamp=2.6), i / 32)
-            if i % 2:
-                with m.at(move(1.70, .068, 0) @ turn(-math.pi / 2)): craft(m, .27, [IVORY, BONE, PALE][i % 3], 1 if i % 4 == 1 else 0)
-            if i % 3 == 0:
-                with m.at(move(1.72, -.055, .01) @ turn(-math.pi / 2)): craft(m, .19, STEEL)
-    return m, dict(reach=.30, rays=28)
+            m.lathe([(.155, .50), (.155, .99), (.21, 1.01), (.21, .96)], [LIT, WARM, STEEL], 28); m.ring(.13, .02, .02, WORK, 28, z=.62)
+    # The crust: low blocks between the towers, and boulevards that shine through them.
+    golden = math.pi * (3 - math.sqrt(5))
+    def out(d): lo, la = math.atan2(d.y, d.x), math.asin(max(-1, min(1, d.z))); return turn(lo) @ turn(math.pi / 2 - la, 'Y') @ move(0, 0, 1 / math.sqrt(sum((d[i] / radii[i]) ** 2 for i in range(3))) * .985)
+    def shore(d, near): return any(math.acos(max(-1, min(1, d.dot((M @ Vector((0, 0, 1))).normalized())))) < near for M in mouths)
+    for i in range(520):
+        z = 1 - 2 * (i + .5) / 520; r = math.sqrt(1 - z * z); d = Vector((r * math.cos(i * golden * 1.7), r * math.sin(i * golden * 1.7), z))
+        if shore(d, .25) or noise.noise(d * 2.3) < -.22: continue
+        with m.at(out(d) @ turn(m.rng.uniform(0, 3))): m.box((m.rng.uniform(.04, .10), m.rng.uniform(.04, .12), m.rng.uniform(.05, .10)), [plate, black, LIT, STEEL][i % 4], taper=(.85, .85))
+    for a, b, lamp in ((.5, .3, Style('ff9a5c', lamp=1.7)), (-.9, .5, Style('6fc4ff', lamp=1.7))):
+        with m.at(turn(a, 'X') @ turn(b, 'Y') @ scale(1.0, .86, 1)): m.ring(1.0, .06, .012, lamp, 90)
+    # The needles. Those that stand clear of both docks may grow as tall as they like.
+    many = 190
+    for i in range(many):
+        z = 1 - 2 * (i + .5) / many; r = math.sqrt(1 - z * z); d = Vector((r * math.cos(i * golden), r * math.sin(i * golden), z))
+        if shore(d, .20): continue
+        free = min(abs(d.z), abs(d.y)) > .30; tall = m.rng.uniform(.14, .30) if not free else m.rng.uniform(.26, .52) + (.34 if i % 9 == 0 else 0); w = .022 + .045 * tall + .012 * m.rng.random(); skin = [glass, LIT, HALL, glass, plate][i % 5]; tip = [STEEL, GOLD, PALE][i % 3]
+        with m.at(out(d) @ turn(m.rng.uniform(0, 3))):
+            m.lathe([(w * 1.5, 0), (w * 1.1, tall * .16), (w, tall * .18), (w * .72, tall * .62), (w * .84, tall * .64), (w * .5, tall * .70), (.004, tall)], [black, tip, skin, tip, skin, STEEL], 6, smooth=False)
+            if tall > .40 or i % 6 == 0: beacon(m, (0, 0, tall), .011)
+    # The docks: black hoops with white signs, red lamps, and ships along both of their edges.
+    for R, tip, start in ((1.52, Matrix(), .30), (1.74, turn(math.pi / 2, 'X'), .52)):
+        with m.at(tip):
+            m.lathe([(R - .075, -.10), (R - .03, -.18), (R + .045, -.18), (R + .08, -.12), (R + .08, .12), (R + .045, .18), (R - .03, .18), (R - .075, .10)], [plate, black, plate, black, plate, black, plate, LIT], 96, smooth=False, closed=True)
+            m.ring(R - .078, .008, .03, WORK, 96); m.ring(R + .080, .006, .007, line, 96, z=.112); m.ring(R + .080, .006, .007, line, 96, z=-.112); m.ring(R + .01, .05, .03, STEEL, 96, z=.192); m.ring(R + .01, .05, .03, STEEL, 96, z=-.192)
+            for i in range(4):
+                with m.at(turn(start + i * TAU / 4)): m.truss((.86, 0, 0), (R - .07, 0, 0), .07, 6, STEEL); m.beam((.84, 0, 0), (R - .06, 0, 0), .030, LIT)
+            for i in range(32):
+                a = i * TAU / 32
+                # The two docks run through each other's gaps, so nothing lies in the berths there.
+                if min(abs(math.sin(a)), 1) < .13: continue
+                with m.at(turn(a) @ move(R, 0, 0)):
+                    if i % 4 == 1:
+                        for y, w in ((-.075, .050), (0, .075), (.06, .022)):
+                            with m.at(move(.084, y, 0)): m.box((.006, w, .085), sign)
+                    if i % 4 == 3: m.bevel = .004; m.box((.23, .15, .26), plate, taper=(.8, .8)); m.bevel = 0; m.lathe([(.05, .13), (.035, .22), (.05, .23), (.004, .34)], [glass, GOLD, STEEL], 8); beacon(m, (0, 0, .35), .016)
+                    for s in (1, -1):
+                        beacon(m, (.08, .10, s * .145), .012, RED, (i % 8) / 8 + .06); m.beam((.02, 0, s * .18), (.02, 0, s * .30), .022, pier)
+                        if (i * 5 + (s > 0) + (R > 1.6) * 3) % 4: 
+                            with m.at(move(.02 + .055 * s, 0, s * .27) @ turn(math.pi / 2 * s)): craft(m, .24 if i % 3 else .17, [PALE, STEEL, BONE, IVORY][(i + (s > 0)) % 4], 1 if i % 3 != 1 else 0)
+    # Fat little freighters come up from Mars.
+    for i in range(14):
+        a, b = m.rng.uniform(0, TAU), m.rng.uniform(-.6, .6); r = m.rng.uniform(1.95, 2.12)
+        with m.at(turn(a) @ turn(b, 'Y') @ move(r, 0, 0) @ turn(m.rng.uniform(-.4, .4))): craft(m, .085, BONE if i % 2 else PALE, 1)
+    return m, dict(reach=.28, rays=22)
 
 
 def flaminius():
@@ -248,41 +243,114 @@ def venus():
 
 
 def dockyards():
-    """A ring of docks around a whole moon. Four gate towers hold it, and new fleets grow along its outer side."""
-    m = Model(8); R, n = 1.72, 144
-    m.lathe([(1.635, -.05), (1.66, -.10), (1.76, -.10), (1.80, -.055), (1.80, .055), (1.76, .10), (1.66, .10), (1.635, .05)], [STEEL, DARK, STEEL, LIT, PALE, STEEL, PALE, HALL], n, smooth=False, closed=True)
-    m.ring(1.802, .010, .022, WARM, n); m.ring(1.633, .010, .026, COLD, n); m.ring(1.71, .045, .014, GOLD, n, .105); m.ring(1.71, .045, .014, STEEL, n, -.105)
-    for z in (.17, -.17): m.ring(1.60, .030, .030, STEEL, n, z); m.ring(1.80, .026, .026, STEEL, n, z)
-    for i in range(48):
-        with m.at(turn(i * TAU / 48)):
-            for z in (1, -1): m.beam((1.60, 0, z * .17), (1.68, 0, z * .09), .012, DARK); m.beam((1.80, 0, z * .17), (1.74, 0, z * .09), .012, DARK); m.beam((1.60, 0, z * .17), (1.80, 0, z * .17), .012, STEEL)
-            if i % 2 == 0:
-                with m.at(move(1.71, 0, .11 if i % 4 else -.11) @ (Matrix() if i % 4 else turn(math.pi, 'X'))): m.greeble((.10, .13, .055), [STEEL, PALE, LIT, BONE], 5, lamp=WARM)
-    for i in range(24):
-        if i % 6 == 0: continue
-        a = i * TAU / 24
+    """The yards above Ganymede: one gray crescent, a third of the way around the moon, with warships side by side in its slips like the teeth of a comb."""
+    m = Model(8); R = 1.72; half = math.radians(62); a0, a1 = -half, half; n = 72; slate, hull = Style('7d8894', .22), Style('5a6470', .10)
+    m.lathe([(1.60, -.06), (1.63, -.12), (1.72, -.14), (1.80, -.10), (1.80, .06), (1.75, .13), (1.65, .13), (1.60, .07)], [LIT, DARK, hull, slate, PALE, slate, slate, HALL], n, a0, a1, smooth=False, closed=True)
+    m.ring(1.803, .008, .020, WORK, n, z=-.02, start=a0, end=a1); m.ring(1.597, .008, .024, COLD, n, start=a0, end=a1); m.ring(1.70, .05, .016, STEEL, n, z=.137, start=a0, end=a1)
+    # A lighter gallery floats above the dock on struts, for the masters of the yard.
+    m.lathe([(1.66, .24), (1.68, .22), (1.75, .22), (1.77, .245), (1.75, .275), (1.68, .275)], [HALL, STEEL, HALL, PALE, GOLD, PALE], n, a0 * .72, a1 * .72, smooth=False, closed=True)
+    for i in range(27):
+        a = a0 + (a1 - a0) * (i + .5) / 27
         with m.at(turn(a)):
-            # A pair of arms holds each slip.
-            for y in (-.10, .10): m.beam((1.79, y, 0), (2.10, y * .8, 0), .026, BONE, .036); m.beam((1.82, y, .02), (2.08, y * .8, .02), .010, WORK, .006); beacon(m, (2.105, y * .8, 0), .013, None, i / 24 + (.5 if y > 0 else .02))
-            done = [1, .55, 0, 1, .35][i % 5]
-            with m.at(move(1.985, 0, 0) @ turn(-math.pi / 2)): frame(m, .36, done, [IVORY, PALE, BONE][i % 3])
-            for x in (1.88, 2.02):
-                arch = [(x, -.09, 0), (x, -.09, .07), (x, -.05, .10), (x, .05, .10), (x, .09, .07), (x, .09, 0)]
-                for p, q in zip(arch, arch[1:]): m.beam(p, q, .010, GOLD if done < 1 else STEEL)
+            for y in (-.022, .022): m.beam((1.66, y * 2, .13), (1.70, y, .23), .010, STEEL) if abs(a) < half * .72 else None
+            with m.at(move(1.70, 0, .135)): m.greeble((.12, .10, .055), [slate, STEEL, LIT, hull], 4, lamp=WARM)
+            with m.at(move(1.70, 0, -.14) @ turn(math.pi, 'X')): m.greeble((.12, .10, .07), [hull, DARK, STEEL], 4)
+    count = 13
+    for i in range(count + 1):
+        a = a0 + (a1 - a0) * (.02 + .96 * i / count)
+        with m.at(turn(a)):
+            # Between two slips stands a pier with a crane.
+            m.beam((1.79, 0, -.02), (2.17, 0, -.02), .034, slate, .055); m.beam((1.82, 0, .012), (2.15, 0, .012), .012, WORK, .006); beacon(m, (2.18, 0, 0), .013, None, i / 14 + .03)
+            m.beam((1.86, 0, 0), (1.86, 0, .17), .016, STEEL); m.beam((1.80, 0, .17), (2.12, 0, .17), .012, GOLD if i % 3 == 0 else STEEL); m.beam((1.86, 0, .20), (2.10, 0, .172), .005, STEEL); beacon(m, (2.12, 0, .175), .009, WORK.but(lamp=2.4, blink=0))
+        if i == count: continue
+        a += (a1 - a0) * .48 / count; done = [1, .5, 1, 0, 1, .7, 1, .3, 1, 1, .6, 1, 0][i]
+        with m.at(turn(a) @ move(2.0, 0, -.01) @ turn(-math.pi / 2)): m.bevel = .002 if done else 0; frame(m, .40, done, [slate, PALE, Style('8e8478', .1), hull][i % 4]); m.bevel = 0
+    # The two horns: a tower of command at one end, stores of helium at the other.
+    with m.at(turn(a1) @ move(1.70, 0, 0)):
+        m.bevel = .006; m.box((.24, .16, .30), slate, taper=(.8, .8)); m.bevel = 0
+        m.lathe([(.09, .14), (.075, .30), (.12, .34), (.12, .39), (.06, .43), (.045, .62), (.07, .65), (.05, .70), (.010, .74), (.003, .98)], [HALL, STEEL, GOLD, HALL, STEEL, LIT, GOLD, PALE, STEEL], 14); beacon(m, (0, 0, .98), .020, None, .1); m.lathe([(.09, -.14), (.05, -.34), (.012, -.38), (.003, -.58)], [LIT, STEEL, STEEL], 12); beacon(m, (0, 0, -.58), .014)
+    with m.at(turn(a0) @ move(1.70, 0, 0)):
+        m.bevel = .006; m.box((.22, .14, .26), slate, taper=(.85, .85)); m.bevel = 0
+        for x in (-.07, .07):
+            for z in (-.09, .03, .15):
+                with m.at(move(x, -.12, z - .03)): m.ball(.055, PALE if z < .1 else BONE, 12)
+    return m, dict(reach=.20, rays=26)
+
+
+def deimos():
+    """The small moon of Mars, a base of the navy: a collar of armor on the smooth rock, guns that look outwards, and warships at two long moorings."""
+    m = Model(12); armor = Style('6b7480', .18)
+    rock(m, (1.0, .84, .78), 9, [(.30, .42, 3), (.10, .20, 14), (.04, .09, 60)], [(move(0, 0, 0), .74, 1.4, .10, 'trench'), (turn(.5) @ turn(math.pi / 2, 'Y') @ move(0, 0, .42), .26, .22, .9, 'hole')], 'b8a48e', '7a6b5c', Style('454d59', .5), faces=16000)
+    m.ring(.80, .06, .07, armor, 80); m.ring(.835, .012, .02, COLD, 80)
+    for i in range(12):
+        with m.at(spin(i * TAU / 12, .94)):
+            m.bevel = .006; m.box((.16, .30, .20), armor, taper=(.8, .8)); m.bevel = 0; m.box((.165, .18, .02), WORK)
+            if i % 3 == 0:
+                with m.at(move(.05, 0, .10)): m.ball(.06, STEEL, 12, True); [m.tube((.02, y, .03), (.24, y, .09), .010, .008, DARK, 6) for y in (-.02, .02)]
+    for s in (1, -1):
+        with m.at(Matrix() if s > 0 else turn(math.pi) @ turn(.5)):
+            m.truss((.98, 0, 0), (1.78, 0, 0), .06, 9, STEEL); beacon(m, (1.80, 0, 0), .020)
+            for k, x in enumerate((1.24, 1.60)):
+                for y in (1, -1): m.beam((x, 0, 0), (x, y * .13, 0), .02, STEEL)
+                with m.at(move(x, .19, 0) @ turn(-math.pi / 2)): craft(m, .46 - .10 * k, PALE)
+                with m.at(move(x, -.19, 0) @ turn(-math.pi / 2)): craft(m, .38, armor)
+    for la, lo, h in ((60, 20, .34), (-55, 200, .30), (40, 130, .24)):
+        with m.at(turn(math.radians(lo)) @ turn(math.pi / 2 - math.radians(la), 'Y') @ move(0, 0, .74)): m.lathe([(.12, 0), (.08, .10), (.05, .12), (.04, h), (.07, h + .02), (.01, h + .06)], [armor, LIT, STEEL, HALL, STEEL], 10); beacon(m, (0, 0, h + .07), .02)
+    return m, dict(reach=.25, rays=26)
+
+
+def hold():
+    """Asgard: a black station in the sky over the southern ice of Mars, and the stone needles below it in which the clans live."""
+    m = Model(14); stone, hall, snow, frost = Style('2c313b'), Style('3a414e', .62), Style('dfe9f0'), Style('9fd4ff', lamp=2.2); cliff = Style('6b6562', rock=True)
+    # The station hangs like a mountain upside down, and carries a crown of halls in three steps.
+    m.lathe([(.01, -1.05), (.13, -.78), (.20, -.60), (.42, -.42), (.55, -.24), (.92, -.12), (1.0, -.02), (.97, .06), (.70, .07)], [stone, stone, hall, stone, stone, hall, STEEL, STEEL], 11, smooth=False); m.lathe([(.72, .068), (.0001, .078)], snow, 11, smooth=False); m.ring(.99, .03, .025, frost, 44, z=.02)
+    m.lathe([(.56, .06), (.50, .26), (.38, .28), (.33, .50), (.24, .53), (.18, .86), (.10, .90), (.05, 1.30), (.004, 1.75)], [hall, snow, hall, STEEL, hall, GOLD, stone, stone], 9, smooth=False); beacon(m, (0, 0, 1.76), .05, frost, .1)
+    for i in range(11):
+        tall = .55 + .28 * ((i * 5) % 4) / 3
+        with m.at(spin(i * TAU / 11 + .1, .76, .05)): m.lathe([(.095, 0), (.075, tall * .55), (.09, tall * .58), (.05, tall * .66), (.004, tall)], [hall, STEEL, stone, snow if i % 3 == 0 else stone], 6, smooth=False)
+        with m.at(spin(i * TAU / 11 + .3, .60, -.30) @ turn(math.pi, 'X')): m.lathe([(.07, -.1), (.05, .22), (.004, .55 + .1 * (i % 3))], [stone, stone], 5, smooth=False)
     for i in range(4):
-        with m.at(spin(i * TAU / 4, R)):
-            m.bevel = .008; m.box((.26, .42, .30), IVORY, taper=(.9, .85)); m.box((.34, .24, .20), PALE, taper=(.9, .9)); m.bevel = 0
-            with m.at(move(.172, 0, 0)): m.box((.014, .17, .10), WORK)
-            with m.at(move(-.172, 0, 0)): m.box((.014, .17, .06), COLD)
-            for z in (1, -1):
-                with m.at(Matrix() if z > 0 else turn(math.pi, 'X')):
-                    m.lathe([(.13, .14), (.11, .24), (.14, .26), (.14, .30), (.085, .33), (.070, .46), (.095, .48), (.085, .53), (.03, .57), (.018, .70), (.004, .86)], [HALL, GOLD, IVORY, IVORY, HALL, GOLD, HALL, IVORY, GOLD, STEEL], 14); beacon(m, (0, 0, .865), .018, None, i / 4 + .1)
-                    for y in (-1, 1):
-                        with m.at(move(0, y * .15, .15) @ turn(math.pi / 2, 'Y')): m.blade([(.06, -.05), (.06, .05), (-.17, 0 + y * .03)], .035, IVORY, .012, None, GOLD)
-            # The line down to the moon, with its cars.
-            m.beam((-.17, 0, 0), (-.68, 0, 0), .014, STEEL)
-            for k in range(5): beacon(m, (-.24 - k * .09, 0, 0), .010, COLD.but(lamp=2.4), k * .2 + .02)
-    return m, dict(reach=.22, rays=28)
+        with m.at(spin(i * TAU / 4 + .5, 1.0, .0)): m.box((.46, .11, .05), stone); m.box((.40, .03, .056), frost); beacon(m, (.25, 0, .05), .035)
+    # The Spires. The ground lies 2 units below.
+    for i in range(44):
+        r = .25 + 1.45 * math.sqrt(i / 44); a = i * 2.399; tall = m.rng.uniform(.35, .85) * (1.3 - .5 * r); w = m.rng.uniform(.05, .11)
+        with m.at(move(r * math.cos(a), r * math.sin(a), -2.08) @ turn(m.rng.uniform(-.13, .13), 'X') @ turn(m.rng.uniform(-.13, .13), 'Y')):
+            m.lathe([(w * 2.1, 0), (w * 1.2, tall * .2), (w * .85, tall * .55), (w * .55, tall * .75), (.01, tall)], [cliff, cliff, cliff, snow], 6, smooth=False)
+            if i % 2 == 0: beacon(m, (w * .95, 0, tall * .36), .022, WARM.but(lamp=2.2), 0)
+    return m, dict(reach=.3, rays=26)
+
+
+def hilda():
+    """Hildas Station, where the road leaves the belt for Jupiter: a star with five arms full of berths, and a mast for the radio."""
+    m = Model(15); hull, side = Style('9aa3ae', .22), Style('5d6774', .45)
+    m.lathe([(.05, -.34), (.20, -.26), (.30, -.10), (.32, 0), (.30, .10), (.20, .20), (.12, .23), (.10, .40), (.14, .43), (.05, .50), (.012, .54), (.004, .95)], [STEEL, side, HALL, HALL, side, GOLD, LIT, GOLD, HALL, STEEL, STEEL], 20, smooth=False); beacon(m, (0, 0, .96), .035); m.ring(.325, .02, .03, WORK, 40)
+    for i in range(5):
+        with m.at(turn(i * TAU / 5 + math.pi / 2)):
+            # An arm is a long blade with a ridge, broad at the hub and sharp at its end.
+            cut = lambda x, w, h: [(x, -w, 0), (x, -w * .5, h), (x, 0, h * 1.35), (x, w * .5, h), (x, w, 0), (x, w * .5, -h), (x, 0, -h * 1.2), (x, -w * .5, -h)]
+            m.loft([cut(.16, .20, .085), cut(.42, .155, .075), cut(.85, .085, .050), cut(1.22, .012, .012)], [side, hull, hull, side, side, STEEL, STEEL, side]); beacon(m, (1.24, 0, 0), .034, None, i / 5 + .04)
+            m.beam((.34, 0, .098), (1.12, 0, .030), .018, WARM, .012)
+            for x in (.48, .64, .80, .95):
+                w = .155 - .16 * (x - .42)
+                for s in (1, -1):
+                    m.beam((x, s * w, 0), (x, s * (w + .07), 0), .018, STEEL); beacon(m, (x + .04, s * w * 1.02, .01), .013, COLD.but(lamp=2.2), 0)
+                    if (i * 3 + round(x * 20) + s) % 3:
+                        with m.at(move(x, s * (w + .10), 0)): craft(m, .20, [PALE, BONE, IVORY][(i + s) % 3], 1)
+            with m.at(turn(math.pi / 5)): m.beam((.28, 0, 0), (.46, 0, 0), .04, STEEL); m.beam((.46, -.06, 0), (.46, .06, 0), .03, GOLD); beacon(m, (.50, 0, 0), .02, WARM.but(lamp=2.2), 0)
+    # Ships wait in line before the gate.
+    for i in range(5):
+        with m.at(move(.60 + .20 * i, -1.02 - .05 * i, .02 * i) @ turn(math.pi / 2 + .24)): craft(m, .15, BONE if i % 2 else PALE, 1)
+    return m, dict(reach=.25, rays=24)
+
+
+def ceres():
+    """A gray dwarf world with bright salt in its craters, and the tanks of a great store of helium-3."""
+    m = Model(16); rock(m, (1.0, 1.0, .93), 13, [(.22, .34, 5), (.08, .18, 26), (.04, .08, 70)], [], '8f8b86', '55524f', Style('454d59', .5), faces=9000)
+    for la, lo, r in ((20, -60, .10), (16, -52, .05), (-30, 60, .07), (5, 150, .08)):
+        with m.at(turn(math.radians(lo)) @ turn(math.pi / 2 - math.radians(la), 'Y') @ move(0, 0, .985)): m.lathe([(r, -.03), (r * .8, .012), (.0001, .016)], Style('f2f2ee', rock=True, smooth=True), 14)
+    for i in range(7):
+        with m.at(turn(i * .20 - 1.9) @ turn(math.pi / 2 - .10, 'Y') @ move(0, 0, .99)): m.lathe([(.07, 0), (.07, .10), (.045, .14), (.0001, .15)], [PALE, STEEL, GOLD], 12); beacon(m, (0, 0, .16), .02)
+    return m, dict(reach=.2, rays=20)
 
 
 # ---------------------------------------------------------------- settlements on the moons
@@ -322,7 +390,11 @@ def moon(name):
                     with m.at(spin(k * TAU / 4 + TAU / 8, s * 1.08)): m.lathe([(s * .20, -.01), (s * .15, s * .42), (s * .19, s * .46), (s * .16, s * .56), (.0001, s * .56)], [rockwall, rockwall, LAVA, rockwall], 6, smooth=False)
                 m.lathe([(s * .52, 0), (s * .34, s * .62), (s * .40, s * .66), (s * .26, s * .95), (s * .05, s * 1.15)], [rockwall.but(windows=.6), LAVA, rockwall, rockwall], 6, smooth=False)
         for la, lo in ((48, 40), (-46, 100), (4, 75), (50, -110), (-50, -50), (2, -115), (-5, 180)):
-            with m.at(ground(la, lo)): m.lathe([(.15, -.020), (.085, .035), (.045, .075), (.034, .062), (.0001, .058)], [Style('b08a3c', rock=True, smooth=True), Style('5a3c22', rock=True, smooth=True), LAVA, LAVA], 20)
+            # A low cone with a small mouth, and lava that runs down on one side.
+            with m.at(ground(la, lo) @ turn(la * .7) @ scale(1.25, .9, 1)):
+                m.lathe([(.16, -.020), (.095, .018), (.040, .050), (.024, .046), (.0001, .036)], [Style('c2a860', rock=True, smooth=True), Style('8f7040', rock=True, smooth=True), Style('4a3426', rock=True), Style('ff6a20', lamp=1.5)], 11)
+                for k in range(3):
+                    a, b = k * .8 - .5, k * .8 - .5 + .35 * (-1) ** k; m.beam((.035 * math.cos(a), .035 * math.sin(a), .050), (.085 * math.cos(a), .085 * math.sin(a), .024), .011, Style('ff6a20', lamp=1.4)); m.beam((.085 * math.cos(a), .085 * math.sin(a), .024), (.15 * math.cos(b), .15 * math.sin(b), -.008), .008, Style('d8501c', lamp=1.0))
     elif name == 'europa':
         for i, (la, lo, s) in enumerate([(10, 5, .15), (-24, 48, .12), (28, 70, .13), (-10, 115, .15), (30, 160, .11), (-26, -155, .13), (14, -105, .15), (-30, -60, .12), (36, -40, .11)]):
             with m.at(ground(la, lo)):
@@ -367,7 +439,7 @@ def moon(name):
 
 
 MOONS = ('ganymede', 'io', 'europa', 'callisto', 'titan', 'iapetus', 'enceladus')
-MODELS = {f.__name__: f for f in (phobos, flaminius, venus, dockyards)} | {n: (lambda n=n: moon(n)) for n in MOONS}
+MODELS = {f.__name__: f for f in (phobos, flaminius, venus, dockyards, deimos, hold, hilda, ceres)} | {n: (lambda n=n: moon(n)) for n in MOONS}
 if __name__ == '__main__':
     for name in sys.argv[1:] or MODELS:
         m, bake = MODELS[name](); print(name, m.finish(os.path.join(OUT, name + '.glb'), **bake), 'triangles', flush=True)
