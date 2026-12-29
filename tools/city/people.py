@@ -255,10 +255,12 @@ def crest(b, color, n=7):
     """A fan of stiff feathers over a helmet."""
     e = (b.color + .5) / 16
     s, up = b.head_size, EYES + (EYES - 1.585) * (b.head_size - 1)
-    out = []
-    for r in (.10, .245):
-        out.append([(0, -.02 + .02 - r * math.cos(t) * s * 1.02, up + (.045 + r * math.sin(t) * .95) * s) for t in [math.radians(20 + 150 * i / (n * 2)) for i in range(n * 2 + 1)]])
-    b.grid(out, CLOTH if color is None else PLAIN, (lambda i, j: tone(1 if j % 2 else .7)) if color is None else (lambda i, j: tuple(v * (1 if j % 2 else .7) for v in color)), HEAD, e, closed=False, at=0)
+    look = (lambda i, j: tone(1 if j % 2 else .7)) if color is None else (lambda i, j: tuple(v * (1 if j % 2 else .7) for v in color))
+    ts = [math.radians(20 + 150 * i / (n * 2)) for i in range(n * 2 + 1)]
+    for side in (1, -1) if b.detail else (1,):
+        # two rows that lean apart, so that it shows from behind as well
+        out = [[(side * (x + (.006 if i % 2 else 0)) * (b.detail > 0), -r * math.cos(t) * s * 1.02, up + (.045 + r * math.sin(t) * .95) * s) for i, t in enumerate(ts)] for r, x in ((.10, .026), (.19, .022), (.245, .002))]
+        b.grid(out if side > 0 else [r[::-1] for r in out], CLOTH if color is None else PLAIN, look, HEAD, e, closed=False, at=0)
 
 
 # ---------------------------------------------------------------- Golds
@@ -288,7 +290,7 @@ def gold_officer(d, woman=False):
     b.arms(.93, 1.02, METAL, GILT, .019, rows=2, at=1)
     b.skirt(.44, .97, .085, CLOTH, tone(.92), 6, .10, .024, 26)
     b.collar(1.487, .092, CLOTH, tone(1), .020, 24, .010)
-    b.collar(1.570, .010, METAL, GILT, .032, 24, .002, at=2)
+    b.collar(1.566, .012, METAL, GILT, .032, 24, .001, at=2)
     b.panel(.97, 1.50, -9, 9, METAL, GILT, .0245, 3, 8, at=1, wide=lambda t: .55 + .9 * t)
     b.panel(.97, 1.50, -7, 7, CLOTH, tone(.8), .0285, 3, 8, at=1, wide=lambda t: .55 + .9 * t)
     epaulettes(b)
@@ -372,7 +374,8 @@ def gold_lady(d):
     gold_hair_woman(b)
     gown(b)
     b.trunk(1.045, 1.085, METAL, GILT, .014, 18, 2, at=1)
-    b.panel(1.40, 1.50, -88, 88, METAL, GILT, .006, 11, 3, at=1)
+    b.panel(1.462, 1.505, -88, 88, METAL, GILT, .006, 11, 3, at=1)
+    b.panel(1.425, 1.440, -60, 60, METAL, GILT, .006, 9, 2, at=2)
     b.arms(.93, .98, METAL, GILT, .007, rows=2, at=2)
     b.cape(.05, 1.45, .13, .30, SILK, tone(.72), 4, back=.10)
     shoes(b, GILT)
@@ -703,7 +706,8 @@ def pink(d, woman=True):
         b.skirt(.62, 1.05, .06, SILK, tone(.92), 6, .12, .020, 20)
     b.collar(1.487, .062, SILK, tone(1), .010, 0, .006)
     b.trunk(1.05, 1.10, PLAIN, hx("8a5a64"), .018, 16, 2, at=1)
-    b.panel(1.39, 1.47, -44, 44, METAL, hx("e8c0a8"), .016, 7, 2, at=2, wide=lambda t: .5 + .5 * t)
+    b.panel(1.435, 1.452, -50, 50, METAL, hx("d8a890"), .015, 9, 2, at=2)
+    b.panel(1.385, 1.44, -5, 5, METAL, hx("d8a890"), .015, 3, 2, at=2)
     return b
 
 

@@ -292,7 +292,7 @@ class Figure:
     def collar(self, z0=1.485, high=.075, kind=CLOTH, color=tone(1), grow=.016, open_=0, lean=.010, opt=0, at=1, limb=BODY):
         """A standing collar. open_ leaves degrees free at the front."""
         n, rows = 13, []
-        for z, g in ((z0, grow + .012), (z0 + high * .4, grow), (z0 + high, grow + lean), (z0 + high, grow + lean - .009), (z0 + high * .5, grow - .010)):
+        for z, g in ((z0, grow + (.012 if high > .03 else 0)), (z0 + high * .4, grow), (z0 + high, grow + lean), (z0 + high, grow + lean - .009), (z0 + high * .5, grow - .010)):
             t = max(1.512, min(z, 1.54))
             r = []
             for j in range(n):
@@ -336,6 +336,18 @@ class Figure:
                 lift = .035 * (1 - abs(u) ** 2) * (1 - t) ** 3
                 r.append((-w * u, back + .05 * t + .06 * t * t - .10 * abs(u) ** 2.5 * (1 - t * .75) + .024 * t ** .7 * math.cos(u * math.pi * folds), z1 + (z0 - z1) * t + lift))
             out.append(r)
+        # It lies over whatever is worn beneath, and falls straight from there.
+        under = [(q.x, q.y, q.z) for p, _, _, limb, _, o, _ in self.parts if limb in (BODY, SKIRT) and not o for q in p if q.y > 0]
+        under = np.array(under) if under else np.zeros((1, 3))
+        reach = [0.0] * n
+        for r in out[::-1]:
+            for j, (x, y, z) in enumerate(r):
+                near = under[(np.abs(under[:, 2] - z) < .10) & (np.abs(under[:, 0] - x) < .075)]
+                if z < z1 - .02:
+                    reach[j] = max(reach[j], near[:, 1].max() + .014 if len(near) else 0)
+            soft = [max(reach[max(0, j - 1):j + 2]) * .5 + reach[j] * .5 for j in range(n)]
+            for j, (x, y, z) in enumerate(r):
+                r[j] = (x, max(y, soft[j] + .012 * (1 + math.cos((j / (n - 1) * 2 - 1) * math.pi * folds)) * min(1, (z1 - z) * 2)), z)
         shaded = lambda i, j: tuple(c * (.80 + .20 * math.cos(((n - 1 - j) / (n - 1) * 2 - 1) * math.pi * folds) * (1 - i / (rows - 1)) ** .7) for c in color)
         self.grid([r[::-1] for r in out], kind, shaded, CAPE, lambda i, j: .98 * (1 - i / (rows - 1)), opt, closed=False, at=0, crease=80)
 
