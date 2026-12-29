@@ -47,7 +47,7 @@ void fragment() {
 	} else if (kind < 6.0) {
 		// Blast: a ball of fire that cools down to smoke.
 		vec2 q = p * (1.0 + 0.6 * left); float puff = noise(q * 3.2 + seed * 13.0) * 0.6 + noise(q * 7.0 - seed * 5.0 + t) * 0.4, size = 0.25 + 0.62 * (1.0 - left * left * left), ball = smoothstep(size, size * 0.35, r + (puff - 0.5) * 0.55);
-		float hot = clamp(ball * (1.5 - t * 1.75) + (puff - 0.5) * 0.7 * ball, 0.0, 1.2); vec3 c = mix(vec3(0.05, 0.012, 0.005), v_tint.rgb, smoothstep(0.05, 0.45, hot)); c = mix(c, vec3(1.0, 0.92, 0.75) * 1.5, smoothstep(0.55, 1.0, hot));
+		float hot = clamp(ball * (1.5 - t * 1.75) + (puff - 0.5) * 0.7 * ball, 0.0, 1.2); vec3 c = mix(vec3(0.05, 0.012, 0.005), v_tint.rgb, smoothstep(0.05, 0.45, hot)); c = mix(c, vec3(1.0, 0.78, 0.44) * (0.65 + 0.85 * puff) * min(1.25, max(v_tint.r, v_tint.b) * 2.4), smoothstep(0.62, 1.15, hot));
 		light = c * ball * smoothstep(1.0, 0.6, t) + v_tint.rgb * exp(-r * 5.0) * left * left * left * left * 2.6; cover = ball * 0.75 * smoothstep(0.0, 0.25, t) * smoothstep(1.0, 0.55, t) * v_tint.a; light *= mix(1.0, 0.8, t);
 	} else if (kind < 7.0) {
 		// Smoke: a dark cloud.

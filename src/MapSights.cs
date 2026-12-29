@@ -59,7 +59,7 @@ public partial class MapStage
                 turn.Place(MapGeo.Rad(at.X), MapGeo.Rad(at.Y), .115, out var pos, out var up); var spin = Basis.Identity.Rotated(Vector3.Up, s.Spin); var side = up.Cross(Vector3.Back).Normalized();
                 // From straight above a tower is only a dot. So its uprights lean, as on an old map, and its floors stay level.
                 float push = Math.Min((.95f - up.Y) * MapGeo.Smooth(.25f, .6f, up.Z) / Math.Max(1 - up.Y * up.Y, .1f), 2.2f); var lean = up + (Vector3.Up - up * up.Y) * push;
-                s.Works!.Perch(pos, new Basis(side, lean, side.Cross(up)) * spin, info.Size * pop * MapGeo.Smooth(.0f, .12f, up.Z), sun, s.Hover, dt); node.Visible = up.Z > .01f; var eye = here.AffineInverse() * node.GlobalPosition; s.At = lens.Screen(eye); s.Below = 1.1f + 2.4f * up.Z; s.Px = up.Z > .12f ? info.Size * ballSize * lens.Focal / Math.Max(-eye.Z, .01f) : 0;
+                s.Works!.Perch(pos, new Basis(side, lean, side.Cross(up)) * spin, info.Size * pop * MapGeo.Smooth(.0f, .12f, up.Z), sun, s.Hover, dt); node.Visible = up.Z > .01f; var eye = here.AffineInverse() * node.GlobalPosition; s.At = lens.Screen(eye); s.Below = 1.1f + 1.1f * up.Z; s.Px = up.Z > .12f ? info.Size * ballSize * lens.Focal / Math.Max(-eye.Z, .01f) : 0;
             }
             else
             {

@@ -182,7 +182,7 @@ public partial class Dev : Node
             case "hud": foreach (var c in G!.GetChildren().OfType<Control>().Where(c => c != G.Map && c is not CityStage)) c.Visible = a[1] == "on" && c.GetChildCount() > 0; break;
             case "fast": { bool off = a.Length > 1 && a[1] == "off"; GetViewport().Msaa3D = off ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Disabled; GetViewport().Scaling3DScale = off ? 1 : a.Length > 1 ? float.Parse(a[1]) : .5f; break; }
             case "soft": MapArt.Soft = true; MapArt.Whole = a.Length > 1; break;
-            case "quality": Settings.Level = Enum.Parse<Quality>(a[1]); break;
+            case "quality": Settings.Level = Enum.Parse<Quality>(a[1]); if (a.Length > 2) GetViewport().MeshLodThreshold = float.Parse(a[2]); break;
             case "blind": RenderingServer.RenderLoopEnabled = a.Length > 1 && a[1] == "off"; break;
             case "stats": await Frames(2); GD.Print($"stats {string.Join(' ', a.Skip(1))}: {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} draw calls, {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} primitives, {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:0} ms, {G?.Map.State4Test}"); break;
             case "size": GetWindow().Size = new(int.Parse(a[1]), int.Parse(a[2])); await Frames(4); break;
