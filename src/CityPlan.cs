@@ -165,7 +165,15 @@ public sealed partial class CityPlan
         chart = (u, v) => { var p = mid + Right * u + Ahead * v; return p + Right * (MathF.Sin(v / r * 2.2f + Region) * r * .035f * Math.Min(1, Math.Abs(u) / r * 3)) + Ahead * (MathF.Sin(u / r * 2.7f) * r * .03f); };
         float half = Math.Min(65, r * .28f); float[] us = r > 420 ? [-r, -r * .52f, 0, r * .52f, r] : [-r, 0, r], vs = r > 420 ? [-r, -r * .46f, -half - 10, half + 10, r * .5f, r] : [-r, 0, r];
         float W(int i, int n) => i == 0 || i == n ? 0 : i == n / 2 ? 34 : 22;
-        for (int i = 1; i + 1 < us.Length; i++) { float u = us[i]; Line(t => chart(u, Mathf.Lerp(-r, r, t)), 1, W(i, us.Length - 1), 40); }
+        void Along(float u, float from, float to, float wide) => Line(t => chart(u, Mathf.Lerp(from, to, t)), 1, wide, Math.Max(4, (int)(40 * (to - from) / (2 * r))));
+        for (int i = 1; i + 1 < us.Length; i++)
+        {
+            if (r <= 420 || i != 2) { Along(us[i], -r, r, W(i, us.Length - 1)); continue; }
+            // The boulevard parts around the main square and around the palace.
+            float go = vs[3]; Along(0, -r, vs[2], 34); foreach (int side in new[] { -1, 1 }) Along(side * (half + 5.5f), vs[2], vs[3], 11);
+            if (Seat is { } seat) { go += seat.Size; foreach (int side in new[] { -1, 1 }) Along(side * seat.Size / 2, vs[3], go, 18); }
+            Along(0, go, r, 34);
+        }
         for (int j = 1; j + 1 < vs.Length; j++) { float v = vs[j]; Line(t => chart(Mathf.Lerp(-r, r, t), v), 1, 20, 40); }
         for (int i = 0; i + 1 < us.Length; i++) for (int j = 0; j + 1 < vs.Length; j++)
         {

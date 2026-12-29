@@ -1,5 +1,5 @@
 // The light that lamps and shop windows throw on the ground, by night only. The kit lays it a little above the ground around a model.
-// UV.y = 0 at the light and 1 where it ends. UV2.x = kind of lamp (25 warm, 26 cool, 27 red), UV2.y = strength.
+// UV.y = 1 at the light and 0 where it ends. UV2.x = kind of lamp (25 warm, 26 cool, 27 red), UV2.y = strength.
 shader_type spatial;
 render_mode blend_add, unshaded, depth_draw_never, shadows_disabled, cull_disabled, fog_disabled;
 #include "res://assets/shaders/town.gdshaderinc"
@@ -10,4 +10,4 @@ void vertex() {
 	if (max(night, gloom) < 0.02) VERTEX *= 0.0;
 }
 
-void fragment() { float f = clamp(1.0 - UV.y, 0.0, 1.0); f *= OUTPUT_IS_SRGB ? f * f * 1.25 : f; ALBEDO = v_tone * f * 0.26 * max(night, gloom) * v_far; }
+void fragment() { float f = clamp(UV.y, 0.0, 1.0); f *= OUTPUT_IS_SRGB ? f * f * 1.25 : f; ALBEDO = v_tone * f * 0.34 * max(night, gloom) * v_far; }

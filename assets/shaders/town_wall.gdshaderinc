@@ -10,7 +10,7 @@ uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec3 owner : source_color = vec3(0.9, 0.7, 0.2);
 uniform float single = 0.0;                                  // 1 for a mesh that is not part of a crowd of copies
 uniform float anger = 0.0;                                   // how much the walls are painted with the signs of the Rising
-uniform float awake = 0.46;                                  // share of the windows that are lit at night
+uniform float awake = 0.42;                                  // share of the windows that are lit at night
 varying vec4 v_own;
 varying vec3 v_at;
 varying vec3 v_up;
@@ -83,8 +83,8 @@ void fragment() {
 		float on = step(1.0 - awake * mix(0.75, 1.25, seed), r);
 		on = mix(on, awake * (0.35 + 1.3 * s * s), blur);
 		if (blur < 0.9 && night > 0.05 && layer != 15) { vec2 g = UV * grid, f = g - cell; vec3 e = -VIEW; on *= mix(room(vec2(f.x, 1.0 - f.y), vec3(dot(e, TANGENT), dot(e, BINORMAL), -dot(e, flat_n)), r) * 1.5, 1.0, blur); }
-		vec3 warm = mix(lamp_tint, vec3(1.0, 0.86, 0.66), r * 0.7); warm = mix(warm, vec3(0.65, 0.82, 1.0), step(0.88, fract(r * 17.3)) * 0.8);
-		light = warm * on * glass * (0.40 + 0.9 * fract(r * 31.7)) * night * 1.05;
+		vec3 warm = mix(lamp_tint, vec3(1.0, 0.80, 0.55), fract(r * 7.1) * 0.7); warm = mix(warm, vec3(0.65, 0.82, 1.0), step(0.88, fract(r * 17.3)) * 0.8);
+		light = warm * on * glass * (0.30 + 1.0 * fract(r * 31.7) * fract(r * 31.7)) * night * 1.15;
 	}
 	if (lamp) {
 		// Small signs and lamps glow by day a little and by night strongly.
@@ -97,7 +97,7 @@ void fragment() {
 	}
 	light += c.rgb * max(COLOR.b, 0.0) * mix(0.5, 2.2, night);
 	// The street lamps throw their light on the foot of every house.
-	light += c.rgb * tint * lamp_tint * low * night * 0.30 * shade;
+	light += c.rgb * tint * lamp_tint * (low * 0.30 + 0.012) * night * shade;
 
 	if (harm > 0.5) {
 		float soot = smoothstep(0.25, 0.75, texture(noise, v_at.xz * 0.021 + v_at.y * 0.017).g + harm * 0.18);
@@ -119,7 +119,7 @@ void fragment() {
 	float pane = glass * float(!lamp) * (1.0 - metal); col = mix(col, col * 0.6 + vec3(0.26, 0.31, 0.36), pane * 0.8);
 	ALBEDO = col * shade;
 	METALLIC = max(metal * 0.9, pane * 0.62);
-	ROUGHNESS = clamp(d.b, 0.06, 1.0);
+	ROUGHNESS = clamp(d.b, 0.06 + 0.46 * smoothstep(0.7, 0.95, v_up.y) * (1.0 - max(metal, glass)), 1.0);
 	SPECULAR = 0.5;
 	AO = shade; AO_LIGHT_AFFECT = 0.25;
 	vec3 view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;

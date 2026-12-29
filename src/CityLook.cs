@@ -73,7 +73,7 @@ public sealed record CityLook
         };
         var venus = new CityLook
         {
-            Soil = new("e4d3ac"), Rock = new("c0a98a"), Green = new("3f8a55"), Paving = new("d2c6b2"), Street = new("7f776d"), Lush = .8f, Fluid = Fluid.Sea, Water = new("0f8f95"), Trim = new("e0b25a"), Lamp = new("ffc98a"),
+            Soil = new("e4d3ac"), Rock = new("c0a98a"), Green = new("4a7a45"), Paving = new("d2c6b2"), Street = new("7f776d"), Lush = .8f, Fluid = Fluid.Sea, Water = new("0f8f95"), Trim = new("e0b25a"), Lamp = new("ffc98a"),
             HighWalls = [new("fbf8f1"), new("f6efe2"), new("ffffff")], MiddleWalls = [new("f1ece0"), new("e9dcc8"), new("f4e3d6")], LowWalls = [new("dccbb2"), new("d5c0ae"), new("e6d8c4")],
             Zenith = new("4a93c4"), Horizon = new("fbe3bd"), Sun = new("fff0cf"), Dusk = new("ff9f5a"), NightSky = new("0d1530"), NightGlow = new("3a3350"), SunSize = 1.3f, Clouds = .6f, Sight = 12000, Light = 1.08f, Drift = Drift.Petals,
         };
