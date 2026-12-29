@@ -45,6 +45,8 @@ public sealed record CityLook
     /// <summary>Haze that lies in the low ground, and how high it reaches.</summary>
     public float Mist { get; init; } public float MistTop { get; init; } = 45;
     public Drift Drift { get; init; }
+    /// <summary>How much snow lies on roofs and streets even when none falls, from 0 to 1.</summary>
+    public float Frost { get; init; }
     /// <summary>How heavy things are, with 1 for Earth: rain and snow fall slowly on a small moon.</summary>
     public float Weight { get; init; } = 1;
     /// <summary>How much of the whole sky a low sun turns to bronze, and how many times slower than usual the evening passes.</summary>
@@ -120,6 +122,12 @@ public sealed record CityLook
             Lore.Hellas => mars with { Site = Site.Coast, Fluid = Fluid.Sea, Water = new("1a1214"), Size = 920, High = .1f, Middle = .4f, Lush = .05f, Soil = new("6b4334"), Horizon = new("c98a5c"), Zenith = new("5a4c52"), Dusk = new("ff6a2c"), Round = false, ViewAz = 10, Hour = 18.5f, Sight = 6000, Clouds = .8f, NightGlow = new("4a2618") },
             Lore.Elysium => mars with { Size = 950, High = .55f, Middle = .85f, Tall = 1.25f, Lush = .75f, Green = new("7d8a45"), Soil = new("a06a48"), HighWalls = [new("fbf8f2"), new("f3eee4"), new("ffffff")], MiddleWalls = [new("ebe3d6"), new("e0d3c0")], ViewAz = 60, Hour = 8.8f, SunAz = 292, Sight = 13000, Clouds = .5f },
             Lore.Utopia => mars with { Site = Site.Coast, Fluid = Fluid.Sea, Water = new("3a6266"), Size = 780, High = .1f, Middle = .36f, Lush = .3f, Green = new("7f8350"), Soil = new("8a6b52"), Horizon = new("dccfb8"), Zenith = new("7d97a4"), ViewAz = 140, Hour = 15.8f, SunAz = 220 },
+            Lore.Attica => mars with
+            {
+                Size = 900, High = .30f, Middle = .60f, Round = false, Lush = .1f, Green = new("6a776c"), Soil = new("8b888a"), Rock = new("4a4852"), Paving = new("a5a6ac"), Street = new("4c4e55"), Frost = .5f, Drift = Drift.Snow, Trim = new("d8b25a"),
+                HighWalls = [new("d5dde4"), new("c3ccd6"), new("e6e2d8")], MiddleWalls = [new("a9adb4"), new("979ca6"), new("b8b2a8")], LowWalls = [new("7f7c7c"), new("6c6a6e"), new("8d8378")],
+                Zenith = new("3568a8"), Horizon = new("c6cfdc"), Sun = new("ffe4c8"), Dusk = new("ff7446"), Clouds = .3f, Mist = .3f, MistTop = 60, ViewAz = 200, Hour = 8.0f, SunAz = 160, Sight = 15000,
+            },
             Lore.Phobos => mars with
             {
                 Site = Site.Deck, Size = 760, Lush = 0, Glass = true, Soil = new("6a5c52"), Rock = new("594d45"), Paving = new("9a948e"), Street = new("46444a"), Trim = new("d3a550"),

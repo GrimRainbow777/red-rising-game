@@ -12,7 +12,7 @@ import sys
 
 from kit import OUT, save
 
-GROUPS = ["highborn", "midtown", "lowtown", "mines", "military", "worlds", "nature", "vehicles", "people", "banners", "famous1", "famous2", "famous3", "streets"]
+GROUPS = ["highborn", "midtown", "lowtown", "mines", "military", "worlds", "nature", "vehicles", "people", "banners", "famous1", "famous2", "famous3", "famous4", "streets"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIST = os.path.join(HERE, "kit.json")
 

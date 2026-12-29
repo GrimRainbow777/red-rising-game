@@ -376,6 +376,34 @@ Size is width (x), height (y) and depth (z) in meters.
 | gallery_mouth | 30 x 23.1 x 26.7 | 210 | 176 | wall, glow |  |
 | cliff_lift | 9.6 x 60.4 x 9.3 | 456 | 204 | wall |  |
 
+### famous4
+| Name | Size | Triangles | Far | Surfaces | Owner's color |
+| --- | --- | --- | --- | --- | --- |
+| thorn_a | 90.5 x 260.1 x 91.9 | 2463 | 447 | wall, glow |  |
+| thorn_b | 73 x 202.1 x 74.1 | 2130 | 394 | wall, glow |  |
+| thorn_c | 87 x 140.1 x 88.3 | 3129 | 553 | wall, glow |  |
+| vault_bank | 112 x 64 x 96 | 2858 | 627 | wall, glow | yes |
+| bank_tower | 62 x 146.2 x 62 | 870 | 594 | wall, glow | yes |
+| peak_fort | 346.8 x 304.1 x 229.4 | 4221 | 1225 | wall | yes |
+| gondola | 3.2 x 6.8 x 5.6 | 104 | 100 | wall |  |
+| snow_plow | 5.8 x 4.6 x 11.6 | 240 | 150 | wall |  |
+| spire_twist_a | 115.8 x 460.4 x 124 | 3147 | 783 | wall, glow |  |
+| spire_twist_b | 91.8 x 330.4 x 98.3 | 2453 | 663 | wall, glow |  |
+| spire_twist_c | 58.2 x 206.4 x 72.1 | 2074 | 576 | wall, glow |  |
+| spire_twist_d | 69 x 280.4 x 67.4 | 1219 | 341 | wall |  |
+| brazier | 18 x 7.4 x 17.5 | 139 | 106 | wall, glow |  |
+| ice_hall | 24.7 x 23.6 x 70.6 | 853 | 415 | wall, glow | yes |
+| chief_hall | 76 x 75.7 x 168.5 | 1716 | 984 | wall, glow | yes |
+| longship | 20 x 25.2 x 52.7 | 1040 | 302 | wall | yes |
+| howl_stone | 16 x 19.5 x 20.3 | 184 | 184 | wall, glow |  |
+| griffin | 18.2 x 4.6 x 11.8 | 316 | 236 | wall |  |
+| griffin_nest | 4.2 x 4.8 x 11.8 | 296 | 236 | wall |  |
+| gods_mount | 460 x 330.6 x 460 | 894 | 842 | wall |  |
+| relay_mast | 90 x 493 x 108.3 | 4238 | 1816 | wall | yes |
+| berth | 96 x 67.6 x 196.9 | 1840 | 522 | wall | yes |
+| long_gun | 48 x 56 x 85.2 | 304 | 232 | wall | yes |
+| deep_tank | 51.3 x 84.3 x 49.7 | 2012 | 660 | wall | yes |
+
 ### streets
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |

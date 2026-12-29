@@ -28,6 +28,7 @@ public partial class CityWeather : Node3D
     {
         [Lore.OlympusMons] = "clear 3 snow 3 mist 2", [Lore.Arcadia] = "clear 3 rain 3 mist 2 storm 1", [Lore.Tharsis] = "clear 2 dust 4", [Lore.Agea] = "clear 3 mist 3 rain 2 storm 1 snow 1", [Lore.Chryse] = "clear 3 rain 2 mist 3", [Lore.Acidalia] = "clear 1 rain 3 storm 2 snow 2", [Lore.Argyre] = "clear 2 snow 4 mist 2", [Lore.Syrtis] = "clear 2 dust 5",
         [Lore.Hellas] = "clear 2 rain 2 mist 2 ash 2", [Lore.Elysium] = "clear 4 mist 2 rain 1 snow 1", [Lore.Utopia] = "clear 2 mist 4 rain 2 snow 1",
+        [Lore.Attica] = "clear 5 snow 3 mist 1", [Lore.SouthernIce] = "clear 4 snow 3",
         [Lore.Citadel] = "clear 3 rain 3 storm 2 snow 2", [Lore.HighCity] = "clear 2 rain 3 storm 3 mist 2", [Lore.Serenity] = "clear 2 rain 3 storm 2", [Lore.Anguis] = "clear 1 rain 3 mist 3 storm 1", [Lore.FarSide] = "clear 3 snow 4 mist 1",
         [Lore.Africa] = "clear 4 dust 2 storm 1", [Lore.Asia] = "clear 2 rain 3 mist 3", [Lore.Americas] = "clear 3 storm 2 rain 2", [Lore.Pacifica] = "clear 4 rain 2 storm 2", [Lore.Europe] = "clear 2 rain 3 mist 3 snow 1", [Lore.Ishtar] = "clear 4 mist 3 rain 1", [Lore.Aphrodite] = "clear 5 rain 1 storm 1", [Lore.Lada] = "clear 3 rain 2 storm 3",
         [Lore.Caloris] = "clear 4 dust 1", [Lore.Borealis] = "clear 3 dust 2", [Lore.Discovery] = "clear 3 dust 3", [Lore.Ganymede] = "clear 3 mist 3 rain 2", [Lore.Io] = "clear 4 sulfur 3 ash 1", [Lore.Europa] = "storm 6 rain 2", [Lore.Callisto] = "clear 3 dust 2", [Lore.Titan] = "mist 3 rain 2 clear 2", [Lore.Enceladus] = "clear 3 snow 4",
@@ -40,7 +41,7 @@ public partial class CityWeather : Node3D
     {
         this.look = look; this.low = low; seed = (ulong)(CityPlan.RootOf(region) * 7919 + turn * 104729 + 13); rng = new Random((int)seed); climate = climates.TryGetValue(region, out var c) ? [.. c.Split(' ').Chunk(2).Select(p => (Enum.Parse<Weather>(p[0], true), int.Parse(p[1])))] : [];
         // Whoever arrives in the middle of a spell finds the ground already wet or white.
-        var first = At(0); (wet, frost) = (Air.Of(first).Rain > 0 ? 1 : 0, first == Weather.Snow ? .8f : 0); Step(0);
+        var first = At(0); (wet, frost) = (Air.Of(first).Rain > 0 ? 1 : 0, Math.Max(look.Frost, first == Weather.Snow ? .8f : 0)); Step(0);
     }
     /// <summary>The spell with this number. The same weather never comes twice in a row, except where there is no other.</summary>
     Weather At(int n)
@@ -49,7 +50,7 @@ public partial class CityWeather : Node3D
         while (spells.Count <= n) { var last = spells.Count > 0 ? spells[^1] : (Weather?)null; var open = climate.Where(c => c.Kind != last).DefaultIfEmpty(climate[0]).ToArray(); int k = rng.Next(open.Sum(c => c.Weight)); foreach (var (kind, weight) in open) if ((k -= weight) < 0) { spells.Add(kind); break; } } return spells[n];
     }
     /// <summary>Keeps one kind of weather, for pictures and tests.</summary>
-    public void Hold(Weather w) { held = w; age = Spell / 2; var a = Air.Of(w); (wet, frost) = (a.Rain > 0 ? 1 : 0, a.Snow > 0 ? .9f : 0); }
+    public void Hold(Weather w) { held = w; age = Spell / 2; var a = Air.Of(w); (wet, frost) = (a.Rain > 0 ? 1 : 0, Math.Max(look.Frost, a.Snow > 0 ? .9f : 0)); }
 
     static readonly StringName Wet = "wet", Frost = "frost", Gale = "gale", Flash = "flash", Bolt = "bolt", Amount = "amount", Kind = "kind", Pace = "pace", Size = "size", Dust = "dust_tint";
     /// <summary>The camera is in a hall, where nothing falls. Or it is at the bottom of a city of layers, where a slow rain never ends, whatever the sky does.</summary>
@@ -57,7 +58,7 @@ public partial class CityWeather : Node3D
     public void Step(float dt)
     {
         age += dt; int n = (int)(age / Spell); var kind = At(n); float t = MapGeo.Smooth(Spell - Change, Spell, age % Spell); Now = t > 0 ? Air.Mix(Air.Of(kind), Air.Of(At(n + 1)), t) : Air.Of(kind); if (t > .5f) kind = At(n + 1);
-        wet = Mathf.MoveToward(wet, Math.Max(Now.Rain > .1f ? 1 : 0, Now.Veil * .3f * (Now.Grit > 0 ? 0 : 1)), dt / 25); frost = Mathf.MoveToward(frost, Now.Snow > .3f ? 1 : 0, dt / (Now.Snow > .3f ? 50 : 90));
+        wet = Mathf.MoveToward(wet, Math.Max(Now.Rain > .1f ? 1 : 0, Now.Veil * .3f * (Now.Grit > 0 ? 0 : 1)), dt / 25); frost = Mathf.MoveToward(frost, Now.Snow > .3f ? 1 : look.Frost, dt / (Now.Snow > .3f ? 50 : 90));
         // One soft flash every few seconds, never a flicker.
         flash = Math.Max(0, flash - dt * 1.6f); if (Now.Storm > .6f && (next -= dt) < 0) { next = 6 + 9 * (float)rng.NextDouble(); flash = 1; bolt = look.ViewAz + 90 * (float)(rng.NextDouble() - .5); }
         if (climate.Length == 0) return; if (Below) (wet, frost, flash) = (1, 0, 0); CityParts.Tell(Wet, wet); CityParts.Tell(Frost, frost); CityParts.Tell(Gale, Below ? .4f : Now.Wind); CityParts.Tell(Flash, flash * flash); CityParts.Tell(Bolt, MapGeo.Rad(bolt));
