@@ -24,7 +24,7 @@ def write_kit(table):
         far = {r["name"][:-4]: r["tris"] for r in rows if r["name"].endswith("_far")}
         out.append(f"\n### {g}\n| Name | Size | Triangles | Far | Surfaces | Owner's color |\n| --- | --- | --- | --- | --- | --- |\n")
         for r in rows:
-            if not r["name"].endswith("_far"):
+            if not r["name"].endswith(("_far", "_mid")):
                 out.append(f"| {r['name']} | {' x '.join(f'{v:g}' for v in r['size'])} | {r['tris']} | {far.get(r['name'], '')} | {', '.join(r['mats'])} | {'yes' if r['owner'] else ''} |\n")
     open(os.path.join(OUT, "KIT.md"), "w").write("".join(out))
 
@@ -32,7 +32,8 @@ def write_kit(table):
 if __name__ == "__main__":
     names = [a for a in sys.argv[1:] if not a.startswith("-")] or GROUPS
     for g in names:
-        rows = save(g, importlib.import_module(g).MODELS)
+        one = importlib.import_module(g)
+        rows = getattr(one, "save", save)(g, one.MODELS)
         table = json.load(open(LIST)) if os.path.exists(LIST) else {}
         table[g] = rows
         json.dump({k: table[k] for k in GROUPS if k in table}, open(LIST, "w"), indent=1)

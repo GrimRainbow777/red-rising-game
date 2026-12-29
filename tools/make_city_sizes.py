@@ -7,7 +7,7 @@ for path in sorted(glob.glob(os.path.join(root, 'assets/city/*.glb'))):
     with open(path, 'rb') as f:
         head = f.read(20); g = json.loads(f.read(struct.unpack('<I', head[12:16])[0]))
     for node in g['nodes']:
-        if 'mesh' not in node or node['name'].endswith('_far'): continue
+        if 'mesh' not in node or node['name'].endswith(('_far', '_mid')): continue
         boxes = [g['accessors'][p['attributes']['POSITION']] for p in g['meshes'][node['mesh']]['primitives'] if g['materials'][p['material']]['name'] != 'glow']
         if boxes: sizes[node['name']] = [round(max(b['max'][i] for b in boxes) - min(b['min'][i] for b in boxes), 2) for i in range(3)]
 json.dump(sizes, open(os.path.join(root, 'assets/cityview/sizes.json'), 'w'), indent=0)

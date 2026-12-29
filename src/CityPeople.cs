@@ -13,21 +13,26 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     static Vector2 Side(Vector2 d) => new(-d.Y, d.X);
     Vector3 On(Vector2 p, float up = .04f) => plan.At(p) + new Vector3(0, up, 0);
 
-    /// <summary>What each Color wears: first the tone that marks them, which is the most common.</summary>
-    static readonly Dictionary<string, Color[]> clothes = new Dictionary<string, string>
+    /// <summary>Who walks in one kind of place. Golds are few and live high, Reds are many and live low.</summary>
+    sealed record Folks(Zone Zone, string[] Who);
+    static readonly string[] High = "Gold Gold Gold Silver Silver White Copper Violet Pink Pink Pink Brown Brown Obsidian Gray".Split(' '), Middle = "Copper Copper Copper Silver Green Green Blue Blue Yellow Yellow Orange Violet White Brown Brown Gray Pink Child".Split(' '), Low = "Red Red Red Red Red Orange Orange Brown Brown Child Child Gray".Split(' '),
+        Yards = "Red Red Red Orange Orange Orange Brown Gray".Split(' '), Port = "Orange Orange Orange Orange Red Red Brown Blue Copper Gray".Split(' '), Pit = "Red Red Red Red Red Orange Gray".Split(' '), Drill = "Gray Gray Gray Gray Gold Obsidian Brown".Split(' '), Court = "Gold Gold Gold Gold White White Pink Pink Brown Gray Gray Obsidian Copper".Split(' ');
+    static Folks Folk(Zone z) => new(z, z switch { Zone.High => High, Zone.Palace => Court, Zone.Low or Zone.Fields => Low, Zone.Works => Yards, Zone.Mine => Pit, Zone.Port => Port, Zone.Barracks => Drill, Zone.Plaza => [.. Middle, .. High], _ => Middle });
+    /// <summary>The figure and the clothes of somebody of a Color, as they are seen in a zone of this province.</summary>
+    public Dressed Dress(string color, Zone zone) => Wardrobe.Of(color, zone, rng.Next(1 << 24), plan.Region);
+    public Dressed Dress(string color) => Dress(color, plan.Region == 3 ? Zone.Mine : color is "Gold" ? Zone.High : Zone.Low);
+    Dressed Dress(Folks f) => Dress(Pick(f.Who), f.Zone);
+    void Walk(int path, float length, Folks who, float perHundred, float side, float lift = 0)
     {
-        ["Gold"] = "e2b548 e2b548 f3ead2 7a1f1a", ["Silver"] = "b9bfc8 b9bfc8 5d6673 e3e6ea", ["Copper"] = "b0693a b0693a 7c4a2c d2a47c", ["Blue"] = "2f5fa8 2f5fa8 1f3a66 6d9ad2", ["Yellow"] = "d9c04a d9c04a 8f8558 efe6c0", ["Green"] = "3f8a4c 3f8a4c 2c4f3a 7fa06a",
-        ["Gray"] = "6c7076 6c7076 4b4f55 8a8e94", ["Red"] = "a5402c a5402c 6e2c22 5b4a40", ["Orange"] = "d0762c d0762c 8a5a34 5a4a3c", ["Brown"] = "7a5638 7a5638 a08058 4c3828", ["White"] = "efece4 dcd8cc f7f5f0", ["Violet"] = "7a4aa0 b07fc8 49306a", ["Pink"] = "d88aa4 e8c0cc a85676", ["Obsidian"] = "26282c 3a3634 55504a",
-    }.ToDictionary(p => p.Key, p => p.Value.Split(' ').Select(h => new Color(h)).ToArray());
-    // Who walks where. Golds are few and live high, Reds are many and live low.
-    static readonly string[] High = ["Gold", "Gold", "White", "Silver", "Silver", "Copper", "Violet", "Pink", "Pink", "Brown", "Brown", "Obsidian"], Middle = ["Copper", "Copper", "Silver", "Green", "Green", "Blue", "Blue", "Yellow", "Yellow", "Orange", "Violet", "White", "Brown", "Gray", "Gray", "Pink"], Low = ["Red", "Red", "Red", "Red", "Red", "Orange", "Orange", "Brown", "Brown", "Gray", "Green"], Pit = ["Red", "Red", "Red", "Red", "Orange", "Gray"];
-    static string[] Folk(Zone z) => z switch { Zone.High or Zone.Palace => High, Zone.Low or Zone.Works or Zone.Fields => Low, Zone.Mine => Pit, _ => Middle };
-    /// <summary>The figure and the clothes of somebody of a Color.</summary>
-    public (string Figure, Color Paint) Dress(string color) => (color == "Gold" ? "noble" : color is "Gray" or "Obsidian" ? "soldier" : "person_" + "abc"[rng.Next(3)], Tone(Pick(clothes[color])));
-    Color Tone(Color c) { float k = Rand(.8f, 1.15f); return new(c.R * k, c.G * k, c.B * k); }
-    void Walk(int path, float length, string[] who, float perHundred, float side, float lift = 0)
-    {
-        int n = Math.Max(2, (int)(length / 100 * perHundred * 3f)); foreach (var g in Enumerable.Range(0, n).Select(_ => Dress(Pick(who))).GroupBy(x => x.Figure)) life.Move(g.Key, path, [.. g.Select(x => new Mover(Rand(), Rand(1.0f, 1.65f) * (Rand() < .5f ? 1 : -1), x.Paint, Rand(-side, side), lift))], CityLife.Part.People, 620);
+        int n = Math.Max(2, (int)(length / 100 * perHundred * 3f)); var all = new List<(string Figure, Mover Who)>();
+        while (n-- > 0)
+        {
+            var (f, p) = Dress(who); float at = Rand(), speed = Rand(1.0f, 1.6f) * (Rand() < .5f ? 1 : -1), off = Rand(-side, side); float roll = Rand(); if (f.StartsWith("child")) speed *= 1.1f;
+            // Porters and workers carry loads, and one in four people is not alone.
+            if (roll < .16f && f is "brown_m" or "brown_f" or "docker_m" or "docker_f" or "red_man" or "orange_m") { var m = new Mover(at, speed * .8f, p, off, lift, 1, false, Stance.Carries); all.Add((f, m)); all.Add(("load_crate", m with { Paint = Colors.White })); continue; }
+            all.Add((f, new(at, speed, p, off, lift))); if (roll > .75f) { var (g, q) = f.StartsWith("child") || roll < .80f && who.Zone is Zone.Low or Zone.Middle ? Dress("Child", who.Zone) : Dress(Pick(who.Who), who.Zone); all.Add((g, new(at + Rand(-.2f, .2f) / length, speed, q, off + (off > 0 ? -.72f : .72f), lift))); n--; }
+        }
+        foreach (var g in all.GroupBy(x => x.Figure)) life.Move(g.Key, path, [.. g.Select(x => x.Who)], CityLife.Part.People, 620);
     }
 
     public void Fill() { plan.Kind.People(this, life); life.Seal(); }
@@ -35,7 +40,7 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     public void Town()
     {
         foreach (var b in plan.Blocks) Around(b); foreach (var s in plan.Streets) if (s.Width >= 19) Avenue(s); foreach (var b in plan.Bridges) Over(b);
-        Rails(); Air(); Ships(); Fires(); Lamps();
+        Rails(); Air(); Ships(); Fires(); Lamps(); Flyers(); Crews(plan.Things);
     }
 
     // ------------------------------------------------------------ on foot
@@ -48,19 +53,25 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
         float many = b.Zone switch { Zone.Plaza => 26, Zone.Market => 26, Zone.High => 9, Zone.Middle => 13, Zone.Low => 14, Zone.Port => 8, Zone.Mine => 9, Zone.Barracks => 5, Zone.Palace => 9, Zone.Park => 9, Zone.Works => 7, _ => 2 }; Walk(life.Path(ring), len, Folk(b.Zone), many, .95f);
         if (b.Zone is Zone.Plaza or Zone.Market or Zone.Palace)
         {
-            float s = Math.Min(b.Wide, b.Deep); foreach (float at in new[] { -s * .10f, -s * .19f }) if (s > 60) { ring = Ring(at); Walk(life.Path(ring), len * .7f, b.Zone == Zone.Plaza ? [.. Middle, .. High] : Folk(b.Zone), 14, 2.6f); }
-            Gather(b, b.Zone == Zone.Plaza ? [.. Middle, .. High] : Folk(b.Zone), (int)Math.Min(260, s * s * .02f), s * .22f, s * .40f);
+            float s = Math.Min(b.Wide, b.Deep); foreach (float at in new[] { -s * .10f, -s * .19f }) if (s > 60) { ring = Ring(at); Walk(life.Path(ring), len * .7f, Folk(b.Zone), 14, 2.6f); }
+            Gather(b, Folk(b.Zone), (int)Math.Min(260, s * s * .02f), s * .22f, s * .40f);
         }
         // In the evening, and in a mine it is always evening, the clans dance in two rings that turn against each other.
-        if (plan.Common == b.Mid) foreach (var (r, way, n) in new[] { (7f, 1.9f, 22), (10.5f, -1.7f, 32), (14f, 1.4f, 40) }) { int path = life.Path([.. Enumerable.Range(0, 64).Select(i => On(b.Mid + Vector2.FromAngle(i * MathF.Tau / 64) * r))]); foreach (var g in Enumerable.Range(0, n).Select(i => (i, Who: Dress(rng.Next(6) == 0 ? "Orange" : "Red"))).GroupBy(x => x.Who.Figure)) life.Move(g.Key, path, [.. g.Select(x => new Mover((x.i + Rand(-.2f, .2f)) / n, way, x.Who.Paint))], CityLife.Part.People, 620); }
-        if (b.Zone == Zone.Park) Gather(b, Middle, 34, 6, Math.Min(b.Wide, b.Deep) * .3f);
+        if (plan.Common == b.Mid) foreach (var (r, way, n) in new[] { (7f, 1.5f, 20), (10.5f, -1.4f, 28), (14f, 1.2f, 36) }) Dance(b.Mid, r, way, n);
+        if (b.Zone == Zone.Park) Gather(b, Folk(Zone.Park), 34, 6, Math.Min(b.Wide, b.Deep) * .3f);
+    }
+    /// <summary>A ring of dancers who hold their arms out to each other. A negative speed turns it the other way.</summary>
+    public void Dance(Vector2 mid, float radius, float speed, int count)
+    {
+        int path = life.Path([.. Enumerable.Range(0, 64).Select(i => On(mid + Vector2.FromAngle(i * MathF.Tau / 64) * radius))]); string[] who = ["red_woman", "red_man", "red_woman", "red_man", "red_wife", "child_f"];
+        foreach (var g in Enumerable.Range(0, count).Select(i => (i, Figure: who[i % 2 == 1 ? 1 : rng.Next(who.Length)])).GroupBy(x => x.Figure)) life.Move(g.Key, path, [.. g.Select(x => new Mover((x.i + Rand(-.12f, .12f)) / count, speed, Dress("Red").Paint, 0, 0, 1, false, Stance.Dances))], CityLife.Part.People, 620);
     }
     /// <summary>Small groups who stand and talk.</summary>
-    void Gather(Block b, string[] who, int count, float inner, float outer)
+    void Gather(Block b, Folks who, int count, float inner, float outer)
     {
         var all = new List<(string Figure, (Vector3, float, Color, Stance) Who)>(); while (all.Count < count)
         {
-            var mid = b.Mid + Vector2.FromAngle(Rand(0, MathF.Tau)) * Rand(inner, outer); int n = rng.Next(2, 6); float turn = Rand(0, 6); for (int i = 0; i < n; i++) { var o = Vector2.FromAngle(turn + i * MathF.Tau / n); var (f, p) = Dress(Pick(who)); all.Add((f, (On(mid + o * Rand(.7f, 1.0f)), CityPlan.Face(-o) + Rand(-.3f, .3f), p, Stance.Stands))); }
+            var mid = b.Mid + Vector2.FromAngle(Rand(0, MathF.Tau)) * Rand(inner, outer); int n = rng.Next(2, 6); float turn = Rand(0, 6); for (int i = 0; i < n; i++) { var o = Vector2.FromAngle(turn + i * MathF.Tau / n); var (f, p) = Dress(who); all.Add((f, (On(mid + o * Rand(.7f, 1.0f)), CityPlan.Face(-o) + Rand(-.3f, .3f), p, Stance.Stands))); }
         }
         foreach (var g in all.GroupBy(x => x.Figure)) life.Stand(g.Key, [.. g.Select(x => x.Who)], CityLife.Part.People);
     }
@@ -79,7 +90,7 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
         float len = 0; for (int i = 0; i + 1 < s.Line.Length; i++) len += s.Line[i].DistanceTo(s.Line[i + 1]); if (len < 60) return; bool wide = s.Width > 30;
         var way = Loop(s.Line, s.Width * (wide ? .25f : .2f), .35f); if (!plan.Kind.Cars) return; int path = life.Path(way); float all = Length(way); int cars = Math.Max(2, (int)(all / (wide ? 15 : 22) * (look.Under ? .4f : 1)));
         // Cars on one lane keep their speed, so that nobody drives through anybody.
-        foreach (float lane in wide ? new[] { -2.7f, 2.3f } : new[] { 0f }) { float speed = lane < 0 ? Rand(9, 11) : Rand(13, 17); int n = cars / (wide ? 2 : 1); foreach (var g in Enumerable.Range(0, n).GroupBy(_ => Rand() < .14f ? "hauler" : "hover_car")) life.Move(g.Key, path, [.. g.Select(i => new Mover((i + Rand(.1f, .55f)) / n, speed, Pick(Paints), lane))], CityLife.Part.Traffic, 2100); }
+        foreach (float lane in wide ? new[] { -2.7f, 2.3f } : new[] { 0f }) { float speed = lane < 0 ? Rand(9, 11) : Rand(13, 17); int n = cars / (wide ? 2 : 1); foreach (var g in Enumerable.Range(0, n).GroupBy(_ => Rand() switch { < .14f => "hauler", < .30f => "open_car", _ => "hover_car" })) life.Move(g.Key, path, [.. g.Select(i => new Mover((i + Rand(.1f, .55f)) / n, speed, Pick(Paints), lane))], CityLife.Part.Traffic, 2100); }
         if (look.Under || len < 160 || s.Line.Length > 12) return;
         // Above the avenues the air is free: two more levels of traffic.
         foreach (var (up, speed, gap) in new[] { (38f, 26f, 60f), (74f, 38f, 90f) }) { if (up > 60 && !wide) continue; path = life.Path(Loop(s.Line, 7, up, true)); int n = (int)(all / gap); life.Move("hover_car", path, [.. Enumerable.Range(0, n).Select(i => new Mover((i + Rand(.1f, .7f)) / n, speed, Pick(Paints), Rand(-2, 2), Rand(-3, 3), 1.15f))], CityLife.Part.Traffic, 2600); }
@@ -88,7 +99,7 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     {
         // The same arch as the bridge itself, see CityScene.Span.
         var d = (b.To - b.From).Normalized(); var u = b.From - d * 3; float len = b.From.DistanceTo(b.To) + 6, rise = Math.Min(len * .035f, 9) * (Math.Abs(b.YFrom - b.YTo) > 12 ? .2f : 1); Vector3[] Way(float off) => [.. Enumerable.Range(0, 64).Select(i => { float t = (i < 32 ? i + .5f : 63.5f - i) / 32; var p = u + d * len * t + Side(d) * off * (i < 32 ? 1 : -1); return new Vector3(p.X, Mathf.Lerp(b.YFrom, b.YTo, t) + rise * 4 * t * (1 - t) + .1f, p.Y); })];
-        Walk(life.Path(Way(b.Width / 2 - 1.6f)), len * 2, Middle, 12, .5f); if (!plan.Kind.Cars) return; var w = Way(b.Width * .2f); int path = life.Path(w), n = Math.Max(1, (int)(len / 26)); life.Move("hover_car", path, [.. Enumerable.Range(0, n).Select(i => new Mover((i + Rand(0, .5f)) / n, 10, Pick(Paints), 0, .35f))], CityLife.Part.Traffic, 2100);
+        Walk(life.Path(Way(b.Width / 2 - 1.6f)), len * 2, Folk(Zone.Middle), 12, .5f); if (!plan.Kind.Cars) return; var w = Way(b.Width * .2f); int path = life.Path(w), n = Math.Max(1, (int)(len / 26)); life.Move("hover_car", path, [.. Enumerable.Range(0, n).Select(i => new Mover((i + Rand(0, .5f)) / n, 10, Pick(Paints), 0, .35f))], CityLife.Part.Traffic, 2100);
     }
 
     // ------------------------------------------------------------ rails, air and water

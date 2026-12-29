@@ -2152,6 +2152,32 @@
    "owner": true
   },
   {
+   "name": "open_car",
+   "size": [
+    2.0,
+    1.4,
+    5.0
+   ],
+   "tris": 304,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
+   "name": "open_car_far",
+   "size": [
+    1.9,
+    1.4,
+    5.0
+   ],
+   "tris": 216,
+   "mats": [
+    "wall"
+   ],
+   "owner": true
+  },
+  {
    "name": "hauler",
    "size": [
     3.7,
@@ -2258,102 +2284,1766 @@
  ],
  "people": [
   {
-   "name": "person_a",
+   "name": "gold_officer",
+   "size": [
+    0.77,
+    2.11,
+    0.68
+   ],
+   "tris": 3478,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_officer_mid",
+   "size": [
+    0.78,
+    2.11,
+    0.67
+   ],
+   "tris": 737,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_officer_far",
+   "size": [
+    0.72,
+    2.11,
+    0.53
+   ],
+   "tris": 114,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_officer_f",
+   "size": [
+    0.7,
+    2.02,
+    0.64
+   ],
+   "tris": 3815,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_officer_f_mid",
+   "size": [
+    0.7,
+    2.02,
+    0.64
+   ],
+   "tris": 800,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_officer_f_far",
+   "size": [
+    0.7,
+    2.0,
+    0.5
+   ],
+   "tris": 114,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_knight",
+   "size": [
+    1.01,
+    2.15,
+    0.66
+   ],
+   "tris": 4056,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_knight_mid",
+   "size": [
+    1.01,
+    2.15,
+    0.65
+   ],
+   "tris": 837,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_knight_far",
+   "size": [
+    1.01,
+    2.15,
+    0.52
+   ],
+   "tris": 140,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_knight_f",
+   "size": [
+    0.94,
+    2.05,
+    0.62
+   ],
+   "tris": 4447,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_knight_f_mid",
+   "size": [
+    0.94,
+    2.05,
+    0.6
+   ],
+   "tris": 880,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_knight_f_far",
+   "size": [
+    0.94,
+    2.04,
+    0.47
+   ],
+   "tris": 140,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_knight_helm",
+   "size": [
+    1.01,
+    2.3,
+    0.68
+   ],
+   "tris": 3090,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_knight_helm_mid",
+   "size": [
+    1.01,
+    2.3,
+    0.67
+   ],
+   "tris": 685,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_knight_helm_far",
+   "size": [
+    1.01,
+    2.29,
+    0.57
+   ],
+   "tris": 152,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_lord",
+   "size": [
+    0.76,
+    2.11,
+    0.52
+   ],
+   "tris": 3012,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_lord_mid",
+   "size": [
+    0.77,
+    2.11,
+    0.52
+   ],
+   "tris": 627,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_lord_far",
+   "size": [
+    0.73,
+    2.11,
+    0.5
+   ],
+   "tris": 110,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_lady",
+   "size": [
+    1.12,
+    2.02,
+    0.92
+   ],
+   "tris": 3451,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_lady_mid",
+   "size": [
+    1.04,
+    2.02,
+    0.96
+   ],
+   "tris": 623,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gold_lady_far",
+   "size": [
+    1.22,
+    2.0,
+    0.99
+   ],
+   "tris": 102,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "silver_m",
+   "size": [
+    0.72,
+    1.86,
+    0.53
+   ],
+   "tris": 3350,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "silver_m_mid",
+   "size": [
+    0.72,
+    1.86,
+    0.53
+   ],
+   "tris": 643,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "silver_m_far",
+   "size": [
+    0.69,
+    1.86,
+    0.49
+   ],
+   "tris": 128,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "silver_f",
+   "size": [
+    0.64,
+    1.77,
+    0.51
+   ],
+   "tris": 3414,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "silver_f_mid",
+   "size": [
+    0.64,
+    1.77,
+    0.51
+   ],
+   "tris": 679,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "silver_f_far",
+   "size": [
+    0.63,
+    1.77,
+    0.46
+   ],
+   "tris": 128,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "copper_m",
    "size": [
     0.6,
-    1.8,
-    0.3
+    1.79,
+    0.43
    ],
-   "tris": 372,
+   "tris": 3196,
    "mats": [
     "figure"
    ],
    "owner": false
   },
   {
-   "name": "person_a_far",
+   "name": "copper_m_mid",
    "size": [
-    0.3,
-    1.8,
-    0.2
+    0.6,
+    1.79,
+    0.45
    ],
-   "tris": 32,
+   "tris": 657,
    "mats": [
     "figure"
    ],
    "owner": false
   },
   {
-   "name": "person_b",
+   "name": "copper_m_far",
+   "size": [
+    0.61,
+    1.78,
+    0.48
+   ],
+   "tris": 110,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "copper_f",
+   "size": [
+    0.53,
+    1.69,
+    0.41
+   ],
+   "tris": 3300,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "copper_f_mid",
+   "size": [
+    0.54,
+    1.69,
+    0.42
+   ],
+   "tris": 693,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "copper_f_far",
+   "size": [
+    0.59,
+    1.69,
+    0.46
+   ],
+   "tris": 110,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "white_m",
+   "size": [
+    0.8,
+    1.85,
+    0.68
+   ],
+   "tris": 3024,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "white_m_mid",
+   "size": [
+    0.75,
+    1.85,
+    0.69
+   ],
+   "tris": 623,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "white_m_far",
+   "size": [
+    0.89,
+    1.85,
+    0.77
+   ],
+   "tris": 92,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "white_f",
+   "size": [
+    0.78,
+    1.79,
+    0.66
+   ],
+   "tris": 3016,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "white_f_mid",
+   "size": [
+    0.74,
+    1.79,
+    0.67
+   ],
+   "tris": 621,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "white_f_far",
+   "size": [
+    0.88,
+    1.79,
+    0.74
+   ],
+   "tris": 92,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "blue_m",
    "size": [
     0.5,
-    1.7,
-    0.4
+    1.84,
+    0.32
    ],
-   "tris": 416,
+   "tris": 2470,
    "mats": [
     "figure"
    ],
    "owner": false
   },
   {
-   "name": "person_b_far",
+   "name": "blue_m_mid",
    "size": [
-    0.3,
-    1.7,
-    0.2
+    0.5,
+    1.83,
+    0.33
    ],
-   "tris": 32,
+   "tris": 513,
    "mats": [
     "figure"
    ],
    "owner": false
   },
   {
-   "name": "person_c",
+   "name": "blue_m_far",
    "size": [
-    0.7,
-    1.7,
+    0.49,
+    1.84,
     0.3
    ],
-   "tris": 372,
+   "tris": 100,
    "mats": [
     "figure"
    ],
    "owner": false
   },
   {
-   "name": "person_c_far",
+   "name": "blue_f",
    "size": [
-    0.4,
-    1.7,
-    0.2
+    0.43,
+    1.77,
+    0.3
    ],
-   "tris": 32,
+   "tris": 2490,
    "mats": [
     "figure"
    ],
    "owner": false
   },
   {
-   "name": "noble",
+   "name": "blue_f_mid",
    "size": [
-    0.7,
-    2.1,
+    0.43,
+    1.76,
+    0.29
+   ],
+   "tris": 523,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "blue_f_far",
+   "size": [
+    0.41,
+    1.77,
+    0.27
+   ],
+   "tris": 100,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "yellow_m",
+   "size": [
+    0.58,
+    1.8,
+    0.47
+   ],
+   "tris": 3244,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "yellow_m_mid",
+   "size": [
+    0.59,
+    1.81,
+    0.47
+   ],
+   "tris": 679,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "yellow_m_far",
+   "size": [
+    0.58,
+    1.8,
+    0.45
+   ],
+   "tris": 128,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "yellow_f",
+   "size": [
+    0.56,
+    1.71,
+    0.45
+   ],
+   "tris": 3312,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "yellow_f_mid",
+   "size": [
+    0.55,
+    1.71,
+    0.44
+   ],
+   "tris": 721,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "yellow_f_far",
+   "size": [
+    0.56,
+    1.71,
+    0.43
+   ],
+   "tris": 126,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "green_m",
+   "size": [
+    0.54,
+    1.78,
+    0.33
+   ],
+   "tris": 3152,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "green_m_mid",
+   "size": [
+    0.54,
+    1.78,
+    0.34
+   ],
+   "tris": 629,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "green_m_far",
+   "size": [
+    0.51,
+    1.77,
+    0.33
+   ],
+   "tris": 118,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "green_f",
+   "size": [
+    0.45,
+    1.68,
+    0.34
+   ],
+   "tris": 3200,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "green_f_mid",
+   "size": [
+    0.44,
+    1.68,
+    0.33
+   ],
+   "tris": 651,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "green_f_far",
+   "size": [
+    0.43,
+    1.69,
+    0.29
+   ],
+   "tris": 118,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "violet_m",
+   "size": [
+    0.58,
+    1.81,
+    0.43
+   ],
+   "tris": 3216,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "violet_m_mid",
+   "size": [
+    0.6,
+    1.81,
+    0.45
+   ],
+   "tris": 663,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "violet_m_far",
+   "size": [
+    0.59,
+    1.82,
+    0.47
+   ],
+   "tris": 109,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "violet_f",
+   "size": [
+    0.72,
+    1.82,
+    0.61
+   ],
+   "tris": 3589,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "violet_f_mid",
+   "size": [
+    0.71,
+    1.82,
+    0.62
+   ],
+   "tris": 722,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "violet_f_far",
+   "size": [
+    0.78,
+    1.8,
+    0.65
+   ],
+   "tris": 109,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "orange_m",
+   "size": [
+    0.64,
+    1.8,
+    0.36
+   ],
+   "tris": 3233,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "orange_m_mid",
+   "size": [
+    0.64,
+    1.8,
+    0.35
+   ],
+   "tris": 607,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "orange_m_far",
+   "size": [
+    0.61,
+    1.77,
+    0.32
+   ],
+   "tris": 114,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "orange_f",
+   "size": [
+    0.52,
+    1.71,
+    0.33
+   ],
+   "tris": 3256,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "orange_f_mid",
+   "size": [
+    0.53,
+    1.71,
+    0.32
+   ],
+   "tris": 621,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "orange_f_far",
+   "size": [
+    0.5,
+    1.69,
+    0.27
+   ],
+   "tris": 114,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "docker_m",
+   "size": [
+    0.66,
+    1.79,
+    0.36
+   ],
+   "tris": 2328,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "docker_m_mid",
+   "size": [
+    0.67,
+    1.79,
+    0.35
+   ],
+   "tris": 549,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "docker_m_far",
+   "size": [
+    0.62,
+    1.79,
+    0.3
+   ],
+   "tris": 98,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "docker_f",
+   "size": [
+    0.55,
+    1.71,
+    0.33
+   ],
+   "tris": 2346,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "docker_f_mid",
+   "size": [
+    0.56,
+    1.71,
+    0.32
+   ],
+   "tris": 555,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "docker_f_far",
+   "size": [
+    0.51,
+    1.71,
+    0.27
+   ],
+   "tris": 98,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "brown_m",
+   "size": [
+    0.62,
+    1.74,
+    0.38
+   ],
+   "tris": 3140,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "brown_m_mid",
+   "size": [
+    0.62,
+    1.74,
+    0.38
+   ],
+   "tris": 613,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "brown_m_far",
+   "size": [
+    0.59,
+    1.72,
+    0.41
+   ],
+   "tris": 124,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "brown_f",
+   "size": [
+    0.65,
+    1.63,
+    0.52
+   ],
+   "tris": 3194,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "brown_f_mid",
+   "size": [
+    0.63,
+    1.63,
+    0.53
+   ],
+   "tris": 624,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "brown_f_far",
+   "size": [
+    0.73,
+    1.64,
+    0.58
+   ],
+   "tris": 100,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "pink_m",
+   "size": [
+    0.54,
+    1.75,
+    0.38
+   ],
+   "tris": 3074,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "pink_m_mid",
+   "size": [
+    0.54,
+    1.75,
+    0.38
+   ],
+   "tris": 629,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "pink_m_far",
+   "size": [
+    0.51,
+    1.75,
+    0.35
+   ],
+   "tris": 112,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "pink_f",
+   "size": [
+    0.73,
+    1.67,
+    0.62
+   ],
+   "tris": 3532,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "pink_f_mid",
+   "size": [
+    0.69,
+    1.67,
+    0.65
+   ],
+   "tris": 684,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "pink_f_far",
+   "size": [
+    0.79,
+    1.67,
+    0.67
+   ],
+   "tris": 92,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "trooper",
+   "size": [
+    0.72,
+    1.86,
+    0.5
+   ],
+   "tris": 2528,
+   "mats": [
+    "figure"
+   ],
+   "owner": true
+  },
+  {
+   "name": "trooper_mid",
+   "size": [
+    0.72,
+    1.86,
+    0.5
+   ],
+   "tris": 655,
+   "mats": [
+    "figure"
+   ],
+   "owner": true
+  },
+  {
+   "name": "trooper_far",
+   "size": [
+    0.62,
+    1.86,
+    0.45
+   ],
+   "tris": 128,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "trooper_f",
+   "size": [
+    0.67,
+    1.76,
+    0.47
+   ],
+   "tris": 2512,
+   "mats": [
+    "figure"
+   ],
+   "owner": true
+  },
+  {
+   "name": "trooper_f_mid",
+   "size": [
+    0.67,
+    1.76,
+    0.48
+   ],
+   "tris": 659,
+   "mats": [
+    "figure"
+   ],
+   "owner": true
+  },
+  {
+   "name": "trooper_f_far",
+   "size": [
+    0.51,
+    1.77,
+    0.41
+   ],
+   "tris": 128,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "mine_guard",
+   "size": [
+    0.72,
+    1.82,
+    0.49
+   ],
+   "tris": 3414,
+   "mats": [
+    "figure"
+   ],
+   "owner": true
+  },
+  {
+   "name": "mine_guard_mid",
+   "size": [
+    0.72,
+    1.82,
+    0.49
+   ],
+   "tris": 721,
+   "mats": [
+    "figure"
+   ],
+   "owner": true
+  },
+  {
+   "name": "mine_guard_far",
+   "size": [
+    0.66,
+    1.79,
+    0.47
+   ],
+   "tris": 134,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "palace_guard",
+   "size": [
+    0.85,
+    2.18,
+    0.66
+   ],
+   "tris": 2814,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "palace_guard_mid",
+   "size": [
+    0.84,
+    2.18,
+    0.66
+   ],
+   "tris": 688,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "palace_guard_far",
+   "size": [
+    0.83,
+    2.18,
+    0.63
+   ],
+   "tris": 167,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "giant_m",
+   "size": [
+    1.09,
+    2.51,
+    0.69
+   ],
+   "tris": 4846,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "giant_m_mid",
+   "size": [
+    1.04,
+    2.52,
+    0.66
+   ],
+   "tris": 863,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "giant_m_far",
+   "size": [
+    1.11,
+    2.51,
+    0.66
+   ],
+   "tris": 171,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "giant_f",
+   "size": [
+    0.91,
+    2.33,
+    0.64
+   ],
+   "tris": 5096,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "giant_f_mid",
+   "size": [
+    0.86,
+    2.33,
+    0.62
+   ],
+   "tris": 873,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "giant_f_far",
+   "size": [
+    0.91,
+    2.32,
+    0.6
+   ],
+   "tris": 171,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "giant_helm",
+   "size": [
+    1.09,
+    2.51,
+    0.67
+   ],
+   "tris": 2742,
+   "mats": [
+    "figure"
+   ],
+   "owner": true
+  },
+  {
+   "name": "giant_helm_mid",
+   "size": [
+    1.04,
+    2.52,
+    0.67
+   ],
+   "tris": 653,
+   "mats": [
+    "figure"
+   ],
+   "owner": true
+  },
+  {
+   "name": "giant_helm_far",
+   "size": [
+    0.93,
+    2.51,
+    0.64
+   ],
+   "tris": 189,
+   "mats": [
+    "figure"
+   ],
+   "owner": true
+  },
+  {
+   "name": "giant_black",
+   "size": [
+    1.09,
+    2.51,
+    0.67
+   ],
+   "tris": 4414,
+   "mats": [
+    "figure"
+   ],
+   "owner": true
+  },
+  {
+   "name": "giant_black_mid",
+   "size": [
+    1.04,
+    2.52,
+    0.67
+   ],
+   "tris": 875,
+   "mats": [
+    "figure"
+   ],
+   "owner": true
+  },
+  {
+   "name": "giant_black_far",
+   "size": [
+    0.93,
+    2.51,
+    0.64
+   ],
+   "tris": 177,
+   "mats": [
+    "figure"
+   ],
+   "owner": true
+  },
+  {
+   "name": "miner_m",
+   "size": [
+    0.56,
+    1.68,
+    0.43
+   ],
+   "tris": 3439,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "miner_m_mid",
+   "size": [
+    0.55,
+    1.68,
+    0.39
+   ],
+   "tris": 723,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "miner_m_far",
+   "size": [
+    0.52,
+    1.68,
+    0.36
+   ],
+   "tris": 144,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "miner_f",
+   "size": [
+    0.46,
+    1.59,
     0.4
    ],
-   "tris": 448,
+   "tris": 3467,
    "mats": [
     "figure"
    ],
    "owner": false
   },
   {
-   "name": "noble_far",
+   "name": "miner_f_mid",
    "size": [
-    0.4,
-    2.0,
+    0.45,
+    1.59,
+    0.37
+   ],
+   "tris": 727,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "miner_f_far",
+   "size": [
+    0.43,
+    1.59,
+    0.32
+   ],
+   "tris": 144,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "red_man",
+   "size": [
+    0.55,
+    1.68,
+    0.31
+   ],
+   "tris": 3010,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "red_man_mid",
+   "size": [
+    0.55,
+    1.68,
+    0.31
+   ],
+   "tris": 663,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "red_man_far",
+   "size": [
+    0.51,
+    1.67,
+    0.29
+   ],
+   "tris": 114,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "red_woman",
+   "size": [
+    0.8,
+    1.58,
+    0.68
+   ],
+   "tris": 4444,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "red_woman_mid",
+   "size": [
+    0.82,
+    1.58,
+    0.71
+   ],
+   "tris": 764,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "red_woman_far",
+   "size": [
+    0.86,
+    1.58,
+    0.72
+   ],
+   "tris": 108,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "red_wife",
+   "size": [
+    0.59,
+    1.56,
+    0.47
+   ],
+   "tris": 3432,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "red_wife_mid",
+   "size": [
+    0.62,
+    1.56,
+    0.48
+   ],
+   "tris": 626,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "red_wife_far",
+   "size": [
+    0.63,
+    1.56,
+    0.5
+   ],
+   "tris": 100,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "child_m",
+   "size": [
+    0.35,
+    1.23,
+    0.23
+   ],
+   "tris": 2808,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "child_m_mid",
+   "size": [
+    0.36,
+    1.23,
+    0.22
+   ],
+   "tris": 555,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "child_m_far",
+   "size": [
+    0.34,
+    1.22,
     0.2
+   ],
+   "tris": 116,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "child_f",
+   "size": [
+    0.41,
+    1.16,
+    0.35
+   ],
+   "tris": 3794,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "child_f_mid",
+   "size": [
+    0.43,
+    1.16,
+    0.34
+   ],
+   "tris": 662,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "child_f_far",
+   "size": [
+    0.45,
+    1.16,
+    0.38
+   ],
+   "tris": 114,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "load_crate",
+   "size": [
+    0.44,
+    0.31,
+    0.33
+   ],
+   "tris": 44,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "load_crate_mid",
+   "size": [
+    0.46,
+    0.31,
+    0.35
+   ],
+   "tris": 44,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "load_crate_far",
+   "size": [
+    0.49,
+    0.3,
+    0.36
+   ],
+   "tris": 28,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "bench_seat",
+   "size": [
+    0.62,
+    0.48,
+    0.42
    ],
    "tris": 32,
    "mats": [
@@ -2362,24 +4052,11 @@
    "owner": false
   },
   {
-   "name": "soldier",
+   "name": "bench_seat_mid",
    "size": [
-    0.7,
-    2.0,
-    0.4
-   ],
-   "tris": 468,
-   "mats": [
-    "figure"
-   ],
-   "owner": false
-  },
-  {
-   "name": "soldier_far",
-   "size": [
-    0.4,
-    1.9,
-    0.2
+    0.65,
+    0.48,
+    0.44
    ],
    "tris": 32,
    "mats": [
@@ -2388,13 +4065,52 @@
    "owner": false
   },
   {
-   "name": "crowd",
+   "name": "bench_seat_far",
    "size": [
-    2.2,
-    1.9,
-    0.0
+    0.69,
+    0.07,
+    0.47
    ],
-   "tris": 18,
+   "tris": 12,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "console",
+   "size": [
+    0.66,
+    1.16,
+    0.37
+   ],
+   "tris": 96,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "console_mid",
+   "size": [
+    0.69,
+    1.09,
+    0.39
+   ],
+   "tris": 50,
+   "mats": [
+    "figure"
+   ],
+   "owner": false
+  },
+  {
+   "name": "console_far",
+   "size": [
+    0.74,
+    1.1,
+    0.42
+   ],
+   "tris": 40,
    "mats": [
     "figure"
    ],
