@@ -10,6 +10,11 @@ uniform float sun_power = 1.0;
 uniform vec3 lamp_tint : source_color = vec3(1.0, 0.7, 0.4);
 uniform vec3 shine : source_color = vec3(0.0);               // light from a planet close by, for places without air
 uniform float clock = 0.0;                                   // seconds, only for motion
+// The weather, see CityWeather.
+uniform float wet = 0.0;                                     // how wet the ground is
+uniform float frost = 0.0;                                   // how much fresh snow lies on everything
+uniform float gale = 1.0;                                    // wind: 1 a breeze, 3 a storm
+uniform float flash = 0.0;                                   // light of a bolt of lightning
 
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float luma(vec3 c) { return dot(c, vec3(0.3, 0.6, 0.1)); }
@@ -26,10 +31,11 @@ vec3 mirror_sky(vec3 d, float rough) {
 
 /** Light from the whole sky and from the ground, for a face that looks this way. */
 uniform float fill = 0.6;
-vec3 around(vec3 n) { vec3 up = mix(sky_low, sky_high, 0.45), down = land * (0.35 + 0.65 * luma(sky_low)) * mix(0.55, 1.0, sun_power); return mix(mix(down, sky_low * 0.85, smoothstep(-1.0, 0.0, n.y)), up, smoothstep(0.0, 1.0, n.y)) * fill + shine * (0.75 + 0.25 * n.y); }
+vec3 around(vec3 n) { vec3 up = mix(sky_low, sky_high, 0.45), down = land * (0.35 + 0.65 * luma(sky_low)) * mix(0.55, 1.0, sun_power); return mix(mix(down, sky_low * 0.85, smoothstep(-1.0, 0.0, n.y)), up, smoothstep(0.0, 1.0, n.y)) * fill + shine * (0.75 + 0.25 * n.y) + vec3(0.55, 0.62, 0.8) * flash * (0.7 + 0.3 * n.y); }
 
 uniform vec3 low_glow : source_color = vec3(1.0, 0.6, 0.3);      // the light around a low sun
 uniform float dusk = 0.0;
+uniform float bronze = 0.0;                                  // how much of the whole sky a low sun colors
 uniform float airless = 0.0;
 uniform float sight = 9000.0;                                // meters until things fade into the air
 uniform float mist = 0.0;                                    // haze that lies in the low ground, up to the height mist_top
@@ -39,6 +45,7 @@ uniform float mist_top = 40.0;
 vec3 air(vec3 d) {
 	float rim = pow(1.0 - clamp(d.y, 0.0, 1.0), 3.4), toward = max(dot(normalize(d.xz + 1e-5), normalize(sun_at.xz + 1e-5)), 0.0), s = max(dot(d, sun_at), 0.0);
 	vec3 c = mix(sky_high, sky_low, rim); c = mix(c, low_glow * (0.8 + 0.5 * sun_power), dusk * rim * (0.18 + 0.72 * pow(toward, 3.0)) * (1.0 - airless)); c += low_glow * dusk * pow(s, 10.0) * 0.5 * (1.0 - airless);
+	c = mix(c, low_glow * mix(0.34, 0.95, rim) * (0.75 + 0.35 * toward), bronze * dusk * 0.72);
 	return c + sun_tint * sun_power * (pow(s, 6.0) * 0.07 + pow(s, 90.0) * 0.30) * (1.0 - airless * 0.9);
 }
 /** What the air between the eye and a point adds: its color and how much it hides. */

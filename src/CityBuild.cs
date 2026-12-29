@@ -45,7 +45,7 @@ public sealed partial class CityPlan
             }
             if (b.Zone == Zone.Works && Anchors.Any(a => a.Zone == Zone.Works && a.At.DistanceTo(b.Mid) < 60)) Spots.Add(new(Zone.Works, At(b.Mid), 70, 30));
         }
-        Shore(); Walls(); Berths(); Trees();
+        Shore(); Walls(); Trees();
     }
     public Vector3 At(Vector2 p) => new(p.X, Y(p), p.Y);
     /// <summary>The street that a point of a block looks at: the nearest side, as a direction.</summary>
@@ -90,7 +90,7 @@ public sealed partial class CityPlan
     /// <summary>The outlines of everything solid with the height of its roof. The camera stays outside, and people walk around it.</summary>
     public readonly List<(Vector2 At, Vector2 Front, float W, float D, float Top)> Roofs = [];
     public void Solid(string piece, Vector2 at, Vector2 front, float scale, Color tint) => Solid(piece, at, front, Vector3.One * scale, tint);
-    public void Solid(string piece, Vector2 at, Vector2 front, Vector3 scale, Color tint) { var s = CityParts.Size(piece) * scale; Stand(piece, at, front, scale, tint, s.X, s.Z); }
+    public void Solid(string piece, Vector2 at, Vector2 front, Vector3 scale, Color tint) { var s = CityParts.Size(piece) * scale; Stand(piece, at, front.Normalized(), scale, tint, s.X, s.Z); }
 
     void Yard(Block b, Vector2 at, float size)
     {
@@ -141,8 +141,8 @@ public sealed partial class CityPlan
 
     public void Tree(Vector2 p, float scale, bool neat = false)
     {
-        if (Look.Lush <= .01f || Y(p) < Water + 1) return; string kind = World == World.Venus || Region is 22 or 19 && Chance(.6f) ? "tree_palm" : neat ? "tree_neat" : World is World.Jupiter or World.Mars && Chance(.35f) ? "tree_tall" : "tree_round";
-        var c = Look.Green; float k = Rand(.85f, 1.25f); Put(CityParts.Any(kind, rng), p, Rand(0, 6.28f), Vector3.One * scale * Rand(.8f, 1.2f), new(Math.Min(1, c.R * k + Rand(0, .05f)), Math.Min(1, c.G * k), c.B * k));
+        if (Look.Lush <= .01f || Y(p) < Water + 1) return; string kind = World == World.Venus && Region != 24 ? "tree_palm" : Region == 19 ? "acacia" : neat ? "tree_neat" : World is World.Jupiter or World.Mars && Chance(.35f) ? "tree_tall" : "tree_round";
+        var c = Kind.Leaf; float k = Rand(.85f, 1.25f); Put(CityParts.Any(kind, rng), p, Rand(0, 6.28f), Vector3.One * scale * Rand(.8f, 1.2f), new(Math.Min(1, c.R * k + Rand(0, .05f)), Math.Min(1, c.G * k), c.B * k));
     }
     /// <summary>Rows of trees and lamps along the wide avenues.</summary>
     void Trees()

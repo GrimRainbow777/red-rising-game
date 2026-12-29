@@ -222,3 +222,111 @@ Size is width (x), height (y) and depth (z) in meters.
 | banner_long | 6.8 x 24.2 x 0.2 | 44 |  | wall, flag | yes |
 | flag_pole | 5.1 x 12.6 x 1 | 124 |  | wall, flag | yes |
 | standard | 1.2 x 5.7 x 0.4 | 80 |  | wall, flag | yes |
+
+### famous2
+| Name | Size | Triangles | Far | Surfaces | Owner's color |
+| --- | --- | --- | --- | --- | --- |
+| needle_a | 68 x 452.6 x 68 | 456 | 384 | wall | yes |
+| needle_b | 92 x 635.7 x 92 | 2822 | 779 | wall |  |
+| needle_c | 48 x 352.2 x 41.6 | 724 | 394 | wall |  |
+| needle_d | 37.7 x 258 x 35.9 | 1956 | 308 | wall |  |
+| needle_guard | 129.9 x 292 x 119.6 | 716 | 716 | wall | yes |
+| dock_arm | 132.6 x 27.6 x 36.7 | 874 | 490 | wall | yes |
+| cages_a | 18 x 14.8 x 15.1 | 6220 | 260 | wall |  |
+| cages_b | 18 x 14.8 x 15.1 | 5566 | 236 | wall |  |
+| cages_c | 18 x 14.8 x 14.6 | 6904 | 272 | wall |  |
+| hang_market | 22 x 19.9 x 14.9 | 1372 | 1304 | wall | yes |
+| lattice | 62.5 x 8.9 x 9.7 | 876 | 300 | wall |  |
+| dock_pod | 22.4 x 37.9 x 22.4 | 158 | 158 | wall | yes |
+| welder | 7.6 x 17.8 x 39.8 | 718 | 142 | wall |  |
+| hull_ribs | 270.9 x 34.6 x 37.3 | 8376 | 2708 | wall |  |
+| yacht | 62 x 8.6 x 65 | 116 | 116 | wall | yes |
+| raa_home | 98 x 6.7 x 74 | 4568 | 1426 | wall, glow |  |
+| plain_a | 28 x 7.2 x 22 | 310 | 139 | wall, glow | yes |
+| plain_b | 36 x 7.2 x 24 | 334 | 163 | wall, glow | yes |
+| sea_castle | 263.2 x 252.4 x 220.6 | 3329 | 1552 | wall, flag | yes |
+| silo_a | 91 x 58.3 x 39.5 | 2250 | 594 | wall, glow | yes |
+| silo_b | 84.8 x 55.6 x 38.8 | 880 | 457 | wall |  |
+| pivot_field | 122 x 7 x 122 | 376 | 125 | wall |  |
+| launch_tower | 64 x 119.8 x 72.2 | 3226 | 679 | wall, glow | yes |
+| heliostat | 15 x 11.9 x 7.2 | 32 | 22 | wall |  |
+| sun_tower | 60.5 x 190 x 60.3 | 790 | 301 | wall, glow |  |
+| furnace | 90.9 x 84 x 85.1 | 1518 | 663 | wall, glow |  |
+| goliath | 124 x 87.1 x 35 | 370 | 370 | wall | yes |
+| sphere_tank | 35.5 x 37.5 x 33.3 | 676 | 394 | wall | yes |
+| old_block | 56 x 32 x 56 | 440 | 56 | wall, glow |  |
+| opera | 102 x 63 x 122 | 2900 | 655 | wall, glow |  |
+| old_tower | 36.4 x 92.2 x 73.2 | 694 | 194 | wall |  |
+| ruin | 66 x 34.8 x 26 | 2216 | 1446 | wall |  |
+| hill_a | 36 x 32.2 x 34 | 1156 | 180 | wall, glow | yes |
+| hill_b | 36 x 28.9 x 34 | 1014 | 154 | wall, glow |  |
+| hill_c | 36 x 32.2 x 34 | 1440 | 253 | wall, glow | yes |
+| aqueduct | 48 x 33.6 x 6 | 1306 | 838 | wall |  |
+| stilt_villa | 24.1 x 20.8 x 26.1 | 180 | 136 | wall | yes |
+| stilt_shack | 28.5 x 16.6 x 17 | 250 | 234 | wall |  |
+| neon_a | 60 x 183.1 x 60 | 606 | 550 | wall, glow |  |
+| neon_b | 54 x 224.7 x 54 | 606 | 550 | wall, glow |  |
+| neon_c | 66 x 155.3 x 66 | 606 | 550 | wall, glow |  |
+| hanging_palace | 258 x 226 x 58.6 | 5106 | 1032 | wall, flag | yes |
+| leaf_tower | 40 x 176 x 39.4 | 4886 | 780 | wall, glow |  |
+| lantern_tower | 50.5 x 124.4 x 50.5 | 1662 | 468 | wall, glow |  |
+| lamp_mast | 52 x 47.4 x 50.7 | 188 | 176 | wall, glow |  |
+| shade_tower | 44 x 178 x 36 | 302 | 142 | wall, glow |  |
+| eagle_gate | 95.5 x 55.6 x 33.2 | 600 | 338 | wall, flag, glow | yes |
+| long_hall | 74 x 52.7 x 150 | 994 | 370 | wall, glow | yes |
+| tents | 56 x 7.5 x 33.2 | 300 | 300 | wall, glow | yes |
+| watch_mast | 10 x 35.5 x 11.1 | 454 | 118 | wall |  |
+| count_house | 56 x 33.7 x 36 | 300 | 112 | wall, glow | yes |
+| containers | 27.2 x 10.9 x 12.2 | 280 |  | wall | yes |
+
+### famous3
+| Name | Size | Triangles | Far | Surfaces | Owner's color |
+| --- | --- | --- | --- | --- | --- |
+| freighter | 68 x 179.6 x 68 | 1634 | 878 | wall | yes |
+| gantry | 170 x 205.3 x 152 | 5918 | 1038 | wall, glow | yes |
+| acacia | 17.6 x 9.2 x 16.4 | 178 | 170 | wall, leaf |  |
+| compound_a | 33.2 x 8.7 x 33.1 | 846 | 529 | wall, glow |  |
+| compound_b | 33.2 x 8.8 x 33.1 | 846 | 529 | wall, glow |  |
+| shade_market | 43 x 9.6 x 24.5 | 438 | 126 | wall | yes |
+| hive_a | 120 x 203.2 x 50 | 2474 | 667 | wall, glow |  |
+| hive_b | 98 x 253.6 x 48 | 2648 | 840 | wall, glow |  |
+| hive_c | 136 x 152.8 x 52 | 2512 | 661 | wall, glow |  |
+| junk | 12.7 x 28.3 x 34.6 | 371 | 101 | wall | yes |
+| river_barge | 14 x 18.2 x 78.6 | 369 | 363 | wall | yes |
+| river_bridge | 266.2 x 87.2 x 34 | 2608 | 992 | wall |  |
+| wheat_round | 200 x 8 x 200 | 936 | 147 | wall |  |
+| wheat_square | 198 x 0.9 x 200 | 100 | 50 | wall |  |
+| harvester | 30.5 x 13.2 x 23.9 | 364 | 194 | wall | yes |
+| mess_hall | 49 x 13 x 25.3 | 742 | 288 | wall, glow |  |
+| wind_pump | 13.6 x 19.6 x 10.1 | 486 | 135 | wall |  |
+| town_tank | 21.6 x 43.6 x 20.2 | 474 | 314 | wall | yes |
+| barn | 42 x 21 x 40 | 160 | 120 | wall |  |
+| farm_house | 13 x 11.4 x 16.9 | 110 | 110 | wall, glow |  |
+| grain_ship | 45 x 42.9 x 135.3 | 466 | 370 | wall | yes |
+| gray_row_a | 38.5 x 8.4 x 14.7 | 388 | 304 | wall | yes |
+| gray_row_b | 38.5 x 9.2 x 14.7 | 400 | 316 | wall | yes |
+| fish_ring | 106 x 10.9 x 52 | 1286 | 530 | wall |  |
+| kelp_lines | 120 x 1.3 x 67.4 | 2448 | 744 | wall |  |
+| sea_stack | 41 x 68.7 x 35 | 242 | 242 | wall, leaf |  |
+| beacon | 20.6 x 34.4 x 9.2 | 232 | 124 | wall | yes |
+| stone_bridge | 128 x 30.6 x 24 | 2164 | 1498 | wall |  |
+| great_arch | 66 x 46 x 32 | 2233 | 815 | wall, glow | yes |
+| victor | 14 x 46.8 x 14 | 316 | 79 | wall |  |
+| terrace_palace | 118 x 45.8 x 59 | 4184 | 1401 | wall, glow | yes |
+| belvedere | 26.8 x 23.8 x 26.8 | 2070 | 531 | wall |  |
+| shell_hall | 132.3 x 68 x 132.3 | 6008 | 1556 | wall, glow |  |
+| pleasure_barge | 26.1 x 26.1 x 96.6 | 647 | 507 | wall | yes |
+| parasols | 40.7 x 5.8 x 22.8 | 502 | 197 | wall | yes |
+| pump_house | 40 x 34.5 x 30.9 | 1000 | 316 | wall |  |
+| deep_crane | 16 x 108.8 x 71.1 | 1384 | 280 | wall |  |
+| sail_tower_a | 58.5 x 213.8 x 58.5 | 701 | 272 | wall, glow |  |
+| sail_tower_b | 53.1 x 148.8 x 53.1 | 701 | 272 | wall, glow |  |
+| ring_house | 44 x 21.4 x 36 | 592 | 158 | wall, glow | yes |
+| shade_wall | 120 x 39 x 24 | 444 | 168 | wall, glow | yes |
+| low_hall | 86.2 x 13 x 48.4 | 340 | 279 | wall, glow | yes |
+| cliff_homes_a | 48.1 x 41.2 x 15.8 | 584 | 260 | wall | yes |
+| cliff_homes_b | 45.8 x 41.2 x 16.1 | 708 | 304 | wall | yes |
+| cliff_homes_c | 46.7 x 41.2 x 15.2 | 886 | 370 | wall | yes |
+| wheel_digger | 33 x 63.5 x 195.3 | 2836 | 856 | wall | yes |
+| gallery_mouth | 30 x 23.1 x 26.7 | 210 | 176 | wall, glow |  |
+| cliff_lift | 9.6 x 60.4 x 9.3 | 456 | 204 | wall |  |

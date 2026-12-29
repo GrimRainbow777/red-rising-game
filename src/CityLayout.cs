@@ -37,6 +37,41 @@ public sealed partial class CityPlan
     /// <summary>Which city gets which layout. All others share the common one.</summary>
     static Layout LayoutOf(CityPlan p) => p.Region switch
     {
+        0 => new Olympus(p),
+        1 => new Arcadia(p),
+        2 => new Tharsis(p),
+        5 => new Chryse(p),
+        6 => new Acidalia(p),
+        7 => new Argyre(p),
+        8 => new Syrtis(p),
+        9 => new Hellas(p),
+        10 => new Elysium(p),
+        11 => new Utopia(p),
+        12 => new Phobos(p),
+        15 => new Serenity(p),
+        16 => new Serpent(p),
+        17 => new FarSide(p),
+        18 => new Flaminius(p),
+        19 => new Savanna(p),
+        20 => new Delta(p),
+        21 => new Plains(p),
+        22 => new Pacifica(p),
+        23 => new Capital(p),
+        24 => new Ishtar(p),
+        25 => new Atoll(p),
+        26 => new Reef(p),
+        27 => new VenusYards(p),
+        28 => new Caloris(p),
+        29 => new Borealis(p),
+        30 => new Scarp(p),
+        31 => new GanymedeYards(p),
+        32 => new Ganymede(p),
+        33 => new Io(p),
+        34 => new Europa(p),
+        35 => new Callisto(p),
+        36 => new Titan(p),
+        37 => new Iapetus(p),
+        38 => new Enceladus(p),
         _ => new Layout(p),
     };
 
@@ -68,6 +103,9 @@ public sealed partial class CityPlan
         /// <summary>Whether rock closes the city above, and how high it is.</summary>
         public virtual bool Roofed => Look.Under; public virtual float Roof(Vector2 p) => P.RockOver(p);
 
+        /// <summary>The height above which snow lies all year.</summary>
+        public virtual float SnowLine => 1e6f;
+
         // ---- the town
         public virtual bool Inside(Vector2 p) => P.InTown(p); public virtual Zone ZoneAt(Vector2 p) => P.ZoneOf(p);
         /// <summary>Streets and blocks. A layout without streets adds its blocks with P.Plot.</summary>
@@ -78,6 +116,8 @@ public sealed partial class CityPlan
         public virtual bool Fill(Block b) => false;
         /// <summary>The kind of house for a lot, or null for the common one.</summary>
         public virtual string? Role(Zone z, float edge) => null;
+        /// <summary>The color of the next tree.</summary>
+        public virtual Color Leaf => Look.Green;
         /// <summary>The country around.</summary>
         public virtual void Spread() => P.Spread();
 
@@ -86,6 +126,9 @@ public sealed partial class CityPlan
         public virtual void Shape(CityMesh m, bool low) { }
         /// <summary>Surfaces with a material of their own: cliffs, clouds, walls of a cavern.</summary>
         public virtual IEnumerable<Sheet> Sheets(bool low) => [];
+
+        /// <summary>A surface for the sea where the common one does not do, for example because it has holes.</summary>
+        public virtual ArrayMesh? Sea(bool low) => null;
 
         // ---- life
         /// <summary>Whether cars drive on the avenues, trams on a ring street, and shuttles over the roofs.</summary>

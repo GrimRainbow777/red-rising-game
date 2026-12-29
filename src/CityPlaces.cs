@@ -26,12 +26,6 @@ public sealed partial class CityPlan
     public readonly List<Vector2> Piers = [];
     /// <summary>Warships beside the decks of a station, and hulls that are still being built.</summary>
     public readonly List<(ShipKind Kind, Vector3 At, float Yaw, float Length)> Moored = []; public readonly List<(Vector3 At, float Yaw, float Length, float Done)> Hulls = [];
-    void Berths()
-    {
-        if (Look.Site != Site.Deck) return; float along = Face(Ahead), across = Face(Right); Vector3 At(float x, float y, float up) { var p = Local(x * R, y * R); return new(p.X, up, p.Y); }
-        if (Region == 27) { for (int i = 0; i < 6; i++) Hulls.Add((At((i % 2 * 2 - 1) * 1.28f, (i / 2 - 1) * .72f, 10 - i / 2 * 14), along, 300, new[] { .85f, .3f, .15f, .6f, .45f, 0 }[i])); Moored.Add((ShipKind.Destroyer, At(-.2f, 1.9f, 90), across + .3f, 420)); return; }
-        Moored.Add((ShipKind.Torchship, At(.62f, -.78f, -46), along + .5f, 240)); Moored.Add((ShipKind.Torchship, At(-.70f, -.72f, -60), along - .5f, 240)); Moored.Add((ShipKind.Destroyer, At(1.35f, .55f, 70), along + 2.4f, 420)); Moored.Add((ShipKind.Dreadnought, At(-1.75f, 1.5f, 130), across - .5f, 760)); Moored.Add((ShipKind.Hauler, At(.1f, 1.45f, 24), across, 210));
-    }
     public Yard YardOf(Block b) => new(b, Centre);
 
     void Port(Block b)
@@ -62,7 +56,7 @@ public sealed partial class CityPlan
     {
         if (Look.Fluid != Fluid.Sea || Look.Site is Site.Platforms or Site.Layers) return; float last = -99; for (float a = 0; a < 360; a += 3)
         {
-            var d = Compass(a); float r = 0; bool wet = false; for (r = R * .3f; r < R * 1.15f; r += 4) if (Bare(Centre + d * r) < Water - .8f) { wet = true; break; }
+            var d = Compass(a); float r = 0; bool wet = false; for (r = R * .3f; r < R * 1.15f; r += 4) if (Bare(Centre + d * r) < Water - .8f && Dry.All(o => o.At.DistanceTo(Centre + d * r) > o.Size + 12)) { wet = true; break; }
             if (!wet || r * MapGeo.Rad(a - last) < 105) continue; var p = Centre + d * r; if (Bare(p + d * 24) > Water - 2 || Bridges.Any(b => Geometry2D.GetClosestPointToSegment(p, b.From, b.To).DistanceTo(p) < 45)) continue; last = a;
             Put("pier", p + d * 9, Face(d), new Vector3(1, 1, 1.25f), Colors.White, Water); Piers.Add(p + d * 26); var s = Side(d); if (Chance(.85f)) Put("sail_barge", p + d * 16 + s * 9.5f, Face(d), Vector3.One, Colors.White, Water); if (Chance(.4f)) Put("ferry", p + d * 14 - s * 11.5f, Face(d), Vector3.One, Colors.White, Water);
         }

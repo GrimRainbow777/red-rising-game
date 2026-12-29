@@ -6,8 +6,8 @@ namespace RedRising;
 
 public enum Zone { High, Middle, Low, Palace, Plaza, Market, Mine, Port, Barracks, Works, Park, Fields }
 
-/// <summary>One model somewhere in the city. Seed makes every copy a little different, Harm is how badly it has burned.</summary>
-public record struct Thing(Vector3 At, float Yaw, Vector3 Scale, Color Tint, float Seed, float Harm = 0);
+/// <summary>One model somewhere in the city. Seed makes every copy a little different, Harm is how badly it has burned. Lean takes the place of Yaw where a model does not stand upright.</summary>
+public record struct Thing(Vector3 At, float Yaw, Vector3 Scale, Color Tint, float Seed, float Harm = 0, Basis? Lean = null);
 /// <summary>A piece of land between streets. The corners run around it, seen from above.</summary>
 public sealed class Block
 {
