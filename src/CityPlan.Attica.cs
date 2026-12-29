@@ -26,7 +26,7 @@ public sealed partial class CityPlan
             var (x, y) = Axes(p); float valley = 6 + 3 * (Hills(p, 260) - .5f), h = valley + Far(p, 1500, 1.7f, 4.6f) * Smooth(-2.2f, -.4f, y / R + Math.Abs(x) / R * .8f) + 60 * Smooth(.80f, 1.5f, p.Length() / R) * Hills(p, 500), rough = Ridges(p, 210) - .4f;
             for (int i = 0; i < peaks.Length; i++)
             {
-                float t = Climb(i, p); if (t < -.3f) continue; float turn = MathF.Atan2(p.Y - Peak(i).Y, p.X - Peak(i).X), rib = MathF.Sin(turn * 5 + i * 2) * .5f + MathF.Sin(turn * 11 + i) * .3f; t += (.15f * rib + .34f * rough) * Smooth(-.1f, .25f, t) * Smooth(1, .80f, t); float up = t >= 1 ? peaks[i].High : peaks[i].High * (.20f * Math.Max(0, t) + .80f * MathF.Pow(Math.Max(0, t), 2.5f)); h = Math.Max(h, Mathf.Lerp(h, up, Smooth(-.1f, .12f, t)));
+                float t = Climb(i, p) * 1.05f; if (t < -.3f) continue; float turn = MathF.Atan2(p.Y - Peak(i).Y, p.X - Peak(i).X), rib = MathF.Sin(turn * 5 + i * 2) * .5f + MathF.Sin(turn * 11 + i) * .3f; t += (.15f * rib + .34f * rough) * Smooth(-.1f, .25f, t) * Smooth(1, .80f, t); float up = t >= 1 ? peaks[i].High : peaks[i].High * (.20f * Math.Max(0, t) + .80f * MathF.Pow(Math.Max(0, t), 2.5f)); h = Math.Max(h, Mathf.Lerp(h, up, Smooth(-.1f, .12f, t)));
             }
             return h;
         }
@@ -34,7 +34,7 @@ public sealed partial class CityPlan
         public override bool Inside(Vector2 p) => Valley(p);
         public override void Lay()
         {
-            P.Anchor(); P.Seat = null; P.Lay(); for (int i = 0; i < peaks.Length; i++) P.Plot(i == 0 ? Zone.Palace : Zone.High, Peak(i), peaks[i].Top * 1.36f, peaks[i].Top * 1.36f, i == 0 ? -P.Ahead : -Peak(i)); P.Complete();
+            P.Anchor(); P.Seat = null; P.Lay(); for (int i = 0; i < peaks.Length; i++) P.Plot(i == 0 ? Zone.Palace : Zone.High, Peak(i), peaks[i].Top * 1.3f, peaks[i].Top * 1.3f, i == 0 ? -P.Ahead : -Peak(i)); P.Complete();
         }
         public override bool Fill(Block b)
         {
@@ -60,7 +60,7 @@ public sealed partial class CityPlan
         public override void Spread()
         {
             for (int i = 0; i < 9000; i++) { var p = Turned(P.Centre, P.Rand(0, 360), R * P.Rand(.62f, 2.1f)); float y = P.Bare(p); if (y > 330 + 160 * Hills(p, 300) || P.Slope(p) > 1.15f || Hills(p, 210) < .45f || Valley(p) || P.Blocks.Any(b => p.DistanceTo(b.Mid) < b.Wide * .75f)) continue; float s = P.Rand(.8f, 1.6f); P.Put("pine", p, P.Rand(0, 6), new Vector3(s, s * P.Rand(.9f, 1.3f), s), new Color("2c4640").Lerp(new Color("c4d0d6"), P.Rand(.1f, .6f)), y - .5f); }
-            for (int i = 0; i < 160; i++) { var p = Turned(P.Centre, P.Rand(0, 360), R * P.Rand(.9f, 2.2f)); if (P.Slope(p) < .9f && !Valley(p)) P.Put(P.Pick(new[] { "rock_b", "rock_c" }), p, P.Rand(0, 6), P.Rand(.8f, 2.2f), P.Bare(p) - 1); }
+            for (int i = 0; i < 160; i++) { var p = Turned(P.Centre, P.Rand(0, 360), R * P.Rand(.9f, 2.2f)); if (P.Slope(p) < .9f && !Valley(p) && Enumerable.Range(0, peaks.Length).All(k => Climb(k, p) < .8f)) P.Put(P.Pick(new[] { "rock_b", "rock_c" }), p, P.Rand(0, 6), P.Rand(.8f, 2.2f), P.Bare(p) - 1); }
         }
 
         // ---- the bridges

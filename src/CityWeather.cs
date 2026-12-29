@@ -61,7 +61,9 @@ public partial class CityWeather : Node3D
         wet = Mathf.MoveToward(wet, Math.Max(Now.Rain > .1f ? 1 : 0, Now.Veil * .3f * (Now.Grit > 0 ? 0 : 1)), dt / 25); frost = Mathf.MoveToward(frost, Now.Snow > .3f ? 1 : look.Frost, dt / (Now.Snow > .3f ? 50 : 90));
         // One soft flash every few seconds, never a flicker.
         flash = Math.Max(0, flash - dt * 1.6f); if (Now.Storm > .6f && (next -= dt) < 0) { next = 6 + 9 * (float)rng.NextDouble(); flash = 1; bolt = look.ViewAz + 90 * (float)(rng.NextDouble() - .5); }
-        if (climate.Length == 0) return; if (Below) (wet, frost, flash) = (1, 0, 0); CityParts.Tell(Wet, wet); CityParts.Tell(Frost, frost); CityParts.Tell(Gale, Below ? .4f : Now.Wind); CityParts.Tell(Flash, flash * flash); CityParts.Tell(Bolt, MapGeo.Rad(bolt));
+        if (climate.Length == 0 && dt > 0) return; if (Below) (wet, frost, flash) = (1, 0, 0); CityParts.Tell(Wet, wet); CityParts.Tell(Frost, frost); CityParts.Tell(Gale, Below ? .4f : Now.Wind); CityParts.Tell(Flash, flash * flash); CityParts.Tell(Bolt, MapGeo.Rad(bolt));
+        // A place without weather only wipes away what the last city left behind.
+        if (climate.Length == 0) return;
         // The camera carries a box of drops, flakes or grains with it.
         var m = CityParts.Look("fall"); float much = Math.Max(Now.Rain, Math.Max(Now.Snow, Now.Grit)); if (Indoors) much = 0; if (Below) much = .45f; if (fall != null) fall.Visible = much > .02f; if (much <= .02f) return; if (fall == null) Raise();
         m.SetShaderParameter(Kind, (float)(int)(Below || Now.Rain > .01f ? Drift.Rain : Now.Snow > .01f ? Drift.Snow : kind == Weather.Ash ? Drift.Ash : Drift.Dust)); m.SetShaderParameter(Amount, much); m.SetShaderParameter(Pace, look.Weight); m.SetShaderParameter(Size, look.Weight < .7f ? 2.2f : 1); m.SetShaderParameter(Dust, kind == Weather.Sulfur ? new Color("d8b43c") : look.Soil.Lightened(.15f));
