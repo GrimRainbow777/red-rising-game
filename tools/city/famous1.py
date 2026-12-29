@@ -1382,7 +1382,7 @@ def lost_tavern(m):
     with m.on(glow=1):
         m.box(26, .5, 1.1, 0, -15.6, 14, "lampred")
         m.box(26, .5, 1.1, 0, -15.6, 25, "lampred")
-    m.sign(23, 9.4, 0, -15.6, 20, 0, 0)
+    m.sign(23, 11, 0, -15.6, 20, 0, 9)
     m.spill(rect(50, 26), 13, .14, 1.5, "lampred")
 
 
@@ -1396,16 +1396,15 @@ def wash_line(m):
         m.beam(a, b, .07, "rust")
     if m.far:
         for x in (-10, -2, 7):
-            m.quad((x - 2, 0, f(x) - 1.7), (x + 2, 0, f(x) - 1.7), (x + 2, 0, f(x)), (x - 2, 0, f(x)), None, "cloth")
-            m.quad((x + 2, 0, f(x) - 1.7), (x - 2, 0, f(x) - 1.7), (x - 2, 0, f(x)), (x + 2, 0, f(x)), None, "cloth")
+            m.box(5, .1, 1.7, x, 0, f(x) - 1.7, "paint")
         return
     x = -15.5
     while x < 15:
         w, h = r.uniform(.7, 2.3), r.uniform(.8, 2.1)
         s = r.uniform(-.25, .25)
-        for q in ((1, 0), (0, 1)):
-            a, b = (x, x + w) if q[0] else (x + w, x)
-            m.quad((a, s, f(x) - h), (b, s, f(x) - h), (b, 0, f(x)), (a, 0, f(x)), None, "cloth")
+        layer = r.choice(("paint", "paint", "paint", "marble", "cloth"))
+        for a, b, d in ((x, x + w, -.02), (x + w, x, .02)):
+            m.quad((a, s + d, f(x) - h), (b, s + d, f(x) - h), (b, d, f(x)), (a, d, f(x)), None, layer)
         x += w + r.uniform(.2, 1.5)
 
 
@@ -1426,7 +1425,7 @@ def skyway(m):
             with m.on(glow=.8):
                 g = [(a, e * 7.06, za - 1.6), (b, e * 7.06, zb - 1.6), (b, e * 7.06, zb - 1.1), (a, e * 7.06, za - 1.1)]
                 m.face(g if e < 0 else g[::-1], None, "lamp")
-    m.tube([(-100, 0, -50), (-50, 0, -16), (0, 0, -6), (50, 0, -16), (100, 0, -50)], 1.6, 6 if not m.far else 4, "steel")
+    m.tube([(-100, 0, -24), (-50, 0, -10), (0, 0, -4), (50, 0, -10), (100, 0, -24)], 1.6, 6 if not m.far else 4, "steel")
 
 
 MODELS = dict(cave_home_a=cave_home_a, cave_home_b=cave_home_b, cave_home_c=cave_home_c, rope_ladder=rope_ladder, tavern=tavern, long_table=long_table, gallows=gallows, pot=pot,

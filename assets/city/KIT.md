@@ -275,5 +275,5 @@ Size is width (x), height (y) and depth (z) in meters.
 | slum_wall_b | 72 x 356.1 x 42 | 1508 | 250 | wall, glow | yes |
 | slum_wall_c | 72 x 460.5 x 42 | 1810 | 298 | wall, glow | yes |
 | lost_tavern | 76 x 330 x 52 | 1554 | 1122 | wall, glow |  |
-| wash_line | 34 x 3.6 x 0.4 | 152 | 60 | wall |  |
-| skyway | 201.6 x 52.3 x 14.1 | 208 | 96 | wall |  |
+| wash_line | 34 x 3.8 x 0.5 | 160 | 78 | wall |  |
+| skyway | 200.7 x 26.5 x 14.1 | 208 | 96 | wall |  |
