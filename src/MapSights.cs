@@ -29,7 +29,7 @@ public partial class MapStage
     {
         foreach (var info in landmarks)
         {
-            var name = Kit.Label(info.Name, 15, Ui.Text, Ui.Cond); name.MouseFilter = MouseFilterEnum.Ignore; name.Visible = false; name.AddThemeColorOverride("font_shadow_color", new Godot.Color(0, 0, 0, .8f)); AddChild(name); sights.Add(new Landmark { Info = info, Name = name, Spin = sights.Count * 1.3f });
+            var name = Kit.Label(info.Name, 15, Ui.Text, Ui.Cond); name.MouseFilter = MouseFilterEnum.Ignore; name.Visible = false; name.AddThemeColorOverride("font_shadow_color", new Godot.Color(0, 0, 0, .8f)); name.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = new(.02f, .03f, .05f, .55f), CornerRadiusBottomLeft = 9, CornerRadiusBottomRight = 9, CornerRadiusTopLeft = 9, CornerRadiusTopRight = 9, ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginBottom = 1 }); AddChild(name); sights.Add(new Landmark { Info = info, Name = name, Spin = sights.Count * 1.3f });
         }
     }
     /// <summary>Makes the model the first time it is needed. Until its files are loaded there is nothing to see.</summary>
@@ -57,7 +57,9 @@ public partial class MapStage
             if (info.Over is { } at)
             {
                 turn.Place(MapGeo.Rad(at.X), MapGeo.Rad(at.Y), .115, out var pos, out var up); var spin = Basis.Identity.Rotated(Vector3.Up, s.Spin); var side = up.Cross(Vector3.Back).Normalized();
-                s.Works!.Perch(pos, new Basis(side, up, side.Cross(up)) * spin, info.Size * pop * MapGeo.Smooth(.0f, .12f, up.Z), sun, s.Hover, dt); node.Visible = up.Z > .01f; var eye = here.AffineInverse() * node.GlobalPosition; s.At = lens.Screen(eye); s.Px = up.Z > .12f ? info.Size * ballSize * lens.Focal / Math.Max(-eye.Z, .01f) : 0;
+                // From straight above a tower is only a dot. So its uprights lean, as on an old map, and its floors stay level.
+                var lean = (up * .85f + (Vector3.Up - up * up.Y) * 1.05f * up.Z);
+                s.Works!.Perch(pos, new Basis(side, lean, side.Cross(up)) * spin, info.Size * pop * MapGeo.Smooth(.0f, .12f, up.Z), sun, s.Hover, dt); node.Visible = up.Z > .01f; var eye = here.AffineInverse() * node.GlobalPosition; s.At = lens.Screen(eye); s.Px = up.Z > .12f ? info.Size * ballSize * lens.Focal / Math.Max(-eye.Z, .01f) : 0;
             }
             else
             {
@@ -88,7 +90,7 @@ public partial class MapStage
         foreach (var s in sights)
         {
             float a = s.Px > 0 && ink > 0 ? MapGeo.Ease(s.Pop) * ink * (trip == null ? 1 : 0) : 0; s.Hover = MapGeo.Damp(s.Hover, watched == s ? 1 : 0, 14, dt); s.Name.Visible = a > .02f; if (!s.Name.Visible) continue;
-            s.Name.Position = (s.At - Origin + new Vector2(-s.Name.Size.X / 2, s.Px * (s.Info.Over != null ? 1.9f : 1.25f) + 3)).Round(); s.Name.Modulate = new(1, 1, 1, a * (.70f + .30f * s.Hover));
+            s.Name.Position = (s.At - Origin + new Vector2(-s.Name.Size.X / 2, s.Px * (s.Info.Over != null ? 3.3f : 1.25f) + 3)).Round(); s.Name.Modulate = new(1, 1, 1, a * (.70f + .30f * s.Hover));
         }
     }
     /// <summary>The landmark under a canvas point. Whatever can be clicked goes first, except the ground below a floating place.</summary>

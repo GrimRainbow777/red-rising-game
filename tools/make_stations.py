@@ -390,7 +390,11 @@ def moon(name):
                     with m.at(spin(k * TAU / 4 + TAU / 8, s * 1.08)): m.lathe([(s * .20, -.01), (s * .15, s * .42), (s * .19, s * .46), (s * .16, s * .56), (.0001, s * .56)], [rockwall, rockwall, LAVA, rockwall], 6, smooth=False)
                 m.lathe([(s * .52, 0), (s * .34, s * .62), (s * .40, s * .66), (s * .26, s * .95), (s * .05, s * 1.15)], [rockwall.but(windows=.6), LAVA, rockwall, rockwall], 6, smooth=False)
         for la, lo in ((48, 40), (-46, 100), (4, 75), (50, -110), (-50, -50), (2, -115), (-5, 180)):
-            with m.at(ground(la, lo)): m.lathe([(.15, -.020), (.085, .035), (.045, .075), (.034, .062), (.0001, .058)], [Style('b08a3c', rock=True, smooth=True), Style('5a3c22', rock=True, smooth=True), LAVA, LAVA], 20)
+            # A low cone with a small mouth, and lava that runs down on one side.
+            with m.at(ground(la, lo) @ turn(la * .7) @ scale(1.25, .9, 1)):
+                m.lathe([(.16, -.020), (.095, .018), (.040, .050), (.024, .046), (.0001, .036)], [Style('c2a860', rock=True, smooth=True), Style('8f7040', rock=True, smooth=True), Style('4a3426', rock=True), Style('ff6a20', lamp=1.5)], 11)
+                for k in range(3):
+                    a, b = k * .8 - .5, k * .8 - .5 + .35 * (-1) ** k; m.beam((.035 * math.cos(a), .035 * math.sin(a), .050), (.085 * math.cos(a), .085 * math.sin(a), .024), .011, Style('ff6a20', lamp=1.4)); m.beam((.085 * math.cos(a), .085 * math.sin(a), .024), (.15 * math.cos(b), .15 * math.sin(b), -.008), .008, Style('d8501c', lamp=1.0))
     elif name == 'europa':
         for i, (la, lo, s) in enumerate([(10, 5, .15), (-24, 48, .12), (28, 70, .13), (-10, 115, .15), (30, 160, .11), (-26, -155, .13), (14, -105, .15), (-30, -60, .12), (36, -40, .11)]):
             with m.at(ground(la, lo)):
