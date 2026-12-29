@@ -32,19 +32,19 @@ public partial class MapStage
                 // A row of torches moves up the avenue under falling petals. In the bad version it breaks apart in fire.
                 float broken = h.Success ? 0 : MapGeo.Smooth(1.05f, 1.5f, t); for (int i = 0; i < 34; i++) { int e = i % 2 * 2 - 1; float u = (i / 2 / 17f + t * .16f) % 1; var p = at + new Vector2(e * 15 + e * 120 * broken * Dice(i, 41), 78 - 156 * u + 60 * broken * (Dice(i, 42) - .5f)) * tall; Lamp(p, 9, Gilt * (1.5f * gone * MapGeo.Smooth(0, .12f, u) * MapGeo.Smooth(1, .88f, u) * (1 - .8f * broken))); }
                 for (int i = 0; i < 60; i++) { float u = (Dice(i, 43) + t * (.22f + .14f * Dice(i, 44))) % 1; var p = at + new Vector2((Dice(i, 45) - .5f) * 210 + 16 * MathF.Sin(t * 2 + i), -120 + 230 * u) * tall; Lamp(p, 5 + 3 * Dice(i, 46), new Color(1, .10f, .10f, 0) * (1.3f * gone * MathF.Sin(u * MathF.PI)), 24); }
-                if (h.Success) Lamp(at - new Vector2(0, 40 * MapGeo.Smooth(.2f, 1.9f, t) - 20) * tall, 44, Light(h.Attacker) * (1.4f * gone)); else { Boom(at, 60, Part(t, 1.05f, .8f), 4, 30); for (int i = 0; i < 6; i++) Smoulder(at + new Vector2((i - 2.5f) * 18, 0) * tall, 44, Part(t, 1.1f + .1f * i, 1.4f), i, gone); } break;
+                if (h.Success) Lamp(at - new Vector2(0, 40 * MapGeo.Smooth(.2f, 1.9f, t) - 20) * tall, 44, Light(h.Attacker) * (.8f * gone)); else { Boom(at, 60, Part(t, 1.05f, .8f), 4, 30); for (int i = 0; i < 6; i++) Smoulder(at + new Vector2((i - 2.5f) * 18, 0) * tall, 44, Part(t, 1.1f + .1f * i, 1.4f), i, gone); } break;
             }
             case HappeningKind.Praetorians:
             {
                 // The purple ring of the guard opens, turns round, and closes again in the light of another House.
-                float swing = MapGeo.Smooth(.5f, 1.4f, t); for (int i = 0; i < 40; i++) { float a = i * MathF.Tau / 40 + swing * MathF.PI, wide = size * (.40f + .16f * MathF.Sin(swing * MathF.PI)); var p = On(a, wide); Lamp(p, 13, Royal * (2.0f * gone * MapGeo.Smooth(0, .3f, t - i * .006f))); if (i % 4 == 0) { var c = Spot(p, 5); var up = Spot(p - new Vector2(0, 30) * tall, 5); fleet!.Light(Fleet.Glow.Beam, c, up, Long(2.6f), Royal * (1.6f * gone)); } }
-                Lamp(at, 58, Light(h.Defender) * (1.3f * (1 - MapGeo.Smooth(.5f, .95f, t)))); Lamp(at, 74, Light(h.Attacker) * (1.6f * MapGeo.Smooth(1.0f, 1.5f, t) * gone)); break;
+                float swing = MapGeo.Smooth(.5f, 1.4f, t); for (int i = 0; i < 40; i++) { float a = i * MathF.Tau / 40 + swing * MathF.PI, wide = size * (.40f + .16f * MathF.Sin(swing * MathF.PI)); var p = On(a, wide); Lamp(p, 13, Royal * (.95f * gone * MapGeo.Smooth(0, .3f, t - i * .006f))); if (i % 4 == 0) { var c = Spot(p, 5); var up = Spot(p - new Vector2(0, 30) * tall, 5); fleet!.Light(Fleet.Glow.Beam, c, up, Long(2.6f), Royal * (.8f * gone)); } }
+                Lamp(at, 58, Light(h.Defender) * (.7f * (1 - MapGeo.Smooth(.5f, .95f, t)))); Lamp(at, 80, Light(h.Attacker) * (.62f * MapGeo.Smooth(1.0f, 1.5f, t) * gone)); break;
             }
             case HappeningKind.Mines:
             {
                 // The lamps in the galleries go out one after another, and dust comes up where nobody was meant to look.
                 for (int i = 0; i < 90; i++) { int arm = i % 6; float far = .10f + .55f * (i / 6 / 15f); var p = On(arm * MathF.Tau / 6 + far * 1.3f + .4f, size * far); float dies = 1.45f - far * 1.4f + .15f * Dice(i, 47), on = t < dies ? 1 : MathF.Max(0, 1 - (t - dies) * 6); Lamp(p, 7.5f, Amber * (1.6f * on * MapGeo.Smooth(0, .25f, t))); }
-                for (int i = 0; i < 9; i++) Smoulder(at + new Vector2((Dice(i, 48) - .5f) * 70, 6 * i % 20) * tall, 54, Part(t, .75f + .09f * i, 1.5f), i, gone); Lamp(at, 70, Barred * (1.2f * MapGeo.Smooth(.9f, 1.3f, t) * gone * (.7f + .3f * MathF.Sin(t * 9)))); break;
+                for (int i = 0; i < 9; i++) Smoulder(at + new Vector2((Dice(i, 48) - .5f) * 70, 6 * i % 20) * tall, 54, Part(t, .75f + .09f * i, 1.5f), i, gone); Lamp(at, 80, Barred * (.75f * MapGeo.Smooth(.9f, 1.3f, t) * gone * (.7f + .3f * MathF.Sin(t * 9)))); break;
             }
             case HappeningKind.Hostage: Guest(h, at, t, gone, Light(h.Attacker)); break;
             case HappeningKind.Truth:
@@ -56,7 +56,7 @@ public partial class MapStage
             case HappeningKind.Oath:
             {
                 // One small light comes in from the dark, bows down before the great one, and rises brighter than before.
-                var to = at + new Vector2(0, 20) * tall; float come = MapGeo.Smooth(0, .75f, t), up = MapGeo.Smooth(1.0f, 1.35f, t); var p = to + new Vector2(-150 * (1 - come) - 20, 26 * MathF.Sin(come * MathF.PI) - 16 * up) * tall; Lamp(p, 15 + 16 * up, Colors.White.Alpha(0).Lerp(Light(h.Attacker), up) * (1.5f + up)); Lamp(to + new Vector2(20, -14) * tall, 46, Light(h.Attacker) * (1.5f * gone * MapGeo.Smooth(0, .3f, t)));
+                var to = at + new Vector2(0, 20) * tall; float come = MapGeo.Smooth(0, .75f, t), up = MapGeo.Smooth(1.0f, 1.35f, t); var p = to + new Vector2(-150 * (1 - come) - 20, 26 * MathF.Sin(come * MathF.PI) - 16 * up) * tall; Lamp(p, 15 + 16 * up, Colors.White.Alpha(0).Lerp(Light(h.Attacker), up) * (.8f + .3f * up)); Lamp(to + new Vector2(20, -14) * tall, 46, Light(h.Attacker) * (.8f * gone * MapGeo.Smooth(0, .3f, t)));
                 for (int i = 0; i < 26; i++) { float a = i * MathF.Tau / 26; Lamp(On(a, size * .36f), 7, Gilt * (1.2f * gone * MapGeo.Smooth(.2f + .02f * i, .4f + .02f * i, t))); } break;
             }
         }
@@ -64,10 +64,10 @@ public partial class MapStage
     /// <summary>A guest flies from one House to another with an escort, or home again. One flees by night with searchlights behind, and one never arrives anywhere.</summary>
     void Guest(Happening h, Vector2 host, float t, float gone, Color light)
     {
-        bool away = h.Detail is "home" or "escaped", flees = h.Detail == "escaped"; int from = Seat0(h.Attacker); Vector2 other = from >= 0 && from != h.Region && Target(from, out var spot, out _, out _, out _) && Lore.Regions[from].World == Current ? spot : host + new Vector2(host.X > Disc.X ? -1 : 1, -.62f) * 420 * tall; if (h.Detail == "killed") { Lamp(host, 34, light * (1.8f * (1 - MapGeo.Smooth(.75f, .85f, t)))); if (t > .8f) { Lamp(host, 74, Barred * (2 * gone * MathF.Exp(-(t - .8f) * 1.6f))); for (int i = 0; i < 4; i++) Smoulder(host, 36, Part(t, .85f + .12f * i, 1.4f), i, gone); } return; }
+        bool away = h.Detail is "home" or "escaped", flees = h.Detail == "escaped"; int from = Seat0(h.Attacker); Vector2 other = from >= 0 && from != h.Region && Target(from, out var spot, out _, out _, out _) && Lore.Regions[from].World == Current ? spot : host + new Vector2(host.X > Disc.X ? -1 : 1, -.62f) * 330 * tall; if (h.Detail == "killed") { Lamp(host, 34, light * (1.0f * (1 - MapGeo.Smooth(.75f, .85f, t)))); if (t > .8f) { Lamp(host, 74, Barred * (2 * gone * MathF.Exp(-(t - .8f) * 1.6f))); for (int i = 0; i < 4; i++) Smoulder(host, 36, Part(t, .85f + .12f * i, 1.4f), i, gone); } return; }
         var (a, b) = away ? (host, other) : (other, host); Vector2 On(float u) => a.Lerp(b, u) - new Vector2(0, MathF.Sin(u * MathF.PI) * Math.Min(110 * tall, a.DistanceTo(b) * .30f)); float g = MapGeo.Smooth(.05f, flees ? 1.5f : 1.95f, t); var p = On(g); var d = On(Math.Min(1, g + .01f)) - On(Math.Max(0, g - .01f)); var way = new Vector3(d.X, -d.Y, 0); float shown = MapGeo.Smooth(0, .2f, t) * MapGeo.Smooth(1, .93f, g);
-        if (way != default && shown > 0) { fleet!.Ship(ShipKind.Yacht, Spot(p, 60), way, new(0, .6f, .8f), Long(46) * shown, OwnerPaint(h.Attacker), 1.3f, seed: .4f); if (!flees) foreach (int e in new[] { -1, 1 }) fleet.Ship(ShipKind.Ripwing, Spot(p + new Vector2(-d.Y, d.X).Normalized() * e * 34 * tall - d.Normalized() * 24 * tall, 56), way, new(0, .6f, .8f), Long(20) * shown, OwnerPaint(away ? h.Defender : h.Attacker), 1.2f, seed: .3f + .2f * e); }
-        for (int i = 1; i < 22; i++) { float back = g - i * .012f; if (back > 0) Lamp(On(back), 8 - i * .28f, light * (.9f * shown * (1 - i / 22f)), 50); } Lamp(a, 26, light * (1.1f * (1 - g))); Lamp(b, 26 + 26 * MapGeo.Smooth(.9f, 1, g), light * (gone * (.5f + 1.2f * MapGeo.Smooth(.85f, 1, g))));
+        if (way != default && shown > 0) { fleet!.Ship(ShipKind.Yacht, Spot(p, 60), way, new(0, .6f, .8f), Long(74) * shown, OwnerPaint(h.Attacker), 1.3f, seed: .4f); if (!flees) foreach (int e in new[] { -1, 1 }) fleet.Ship(ShipKind.Ripwing, Spot(p + new Vector2(-d.Y, d.X).Normalized() * e * 44 * tall - d.Normalized() * 34 * tall, 56), way, new(0, .6f, .8f), Long(30) * shown, OwnerPaint(away ? h.Defender : h.Attacker), 1.2f, seed: .3f + .2f * e); }
+        for (int i = 1; i < 22; i++) { float back = g - i * .012f; if (back > 0) Lamp(On(back), 13 - i * .45f, light * (1.1f * shown * (1 - i / 22f)), 50); } Lamp(a, 26, light * (1.1f * (1 - g))); Lamp(b, 26 + 26 * MapGeo.Smooth(.9f, 1, g), light * (gone * (.5f + 1.2f * MapGeo.Smooth(.85f, 1, g))));
         if (flees) for (int i = 0; i < 4; i++) { float s = MathF.Sin(t * (2.1f + .5f * i) + i * 1.7f); var c = Spot(host + new Vector2((i - 1.5f) * 16, 8) * tall, 6); fleet!.Light(Fleet.Glow.Beam, c, Spot(host + new Vector2((i - 1.5f) * 40 + s * 70, -120) * tall, 40), Long(5), new Color(.8f, .9f, 1, 0) * (.8f * gone)); }
     }
 
@@ -98,10 +98,10 @@ public partial class MapStage
         var mine = SideColor(h.Attacker); var theirs = SideColor(h.Defender); switch (h.Kind)
         {
             case HappeningKind.Triumph: Put(l, Fx.Rays, at, size * 1.3f, mine.Lerp(Crown, .4f), Part(t, 0, 2.2f), 2); if (h.Success) Put(l, Fx.Ring, at, x * size, y * size, mine, Part(t, 1.2f, .9f)); else Put(l, Fx.Pulse, at, x * size, y * size, Ui.RebelRed, Part(t, 1.05f, 1.2f)); break;
-            case HappeningKind.Praetorians: Put(l, Fx.Ring, at, x * size * .8f, y * size * .8f, theirs, Part(t, .15f, .6f)); Put(l, Fx.Rays, at, size * 1.5f, new Color("b98cff"), Part(t, .55f, 1.4f), 3); for (int i = 0; i < 2; i++) Put(l, Fx.Wave, at, x * size * 1.2f, y * size * 1.2f, mine, Part(t, 1.1f + .2f * i, .8f)); break;
+            case HappeningKind.Praetorians: Put(l, Fx.Ring, at, x * size * .8f, y * size * .8f, theirs, Part(t, .15f, .6f)); Put(l, Fx.Rays, at, size * 1.5f, new Color("6a3fb0"), Part(t, .45f, 1.1f), 3); Put(l, Fx.Wave, at, x * size * 1.2f, y * size * 1.2f, mine.Darkened(.5f), Part(t, 1.0f, 1.0f)); break;
             case HappeningKind.Mines: for (int i = 0; i < 2; i++) Put(l, Fx.Pulse, at, x * size * 1.05f, y * size * 1.05f, Ui.RebelRed, Part(t, .85f + i * .3f, 1.0f)); break;
             case HappeningKind.Hostage: if (h.Detail == "killed") Put(l, Fx.Pulse, at, x * size, y * size, Ui.RebelRed, Part(t, .8f, 1.3f)); else if (h.Detail == "sent") Put(l, Fx.Ring, at, x * size * .8f, y * size * .8f, mine, Part(t, 1.6f, .7f)); break;
-            case HappeningKind.Truth: if (h.Success) for (int i = 0; i < 2; i++) Put(l, Fx.Wave, at, x * size * 1.2f, y * size * 1.2f, mine, Part(t, .95f + .22f * i, .95f)); else Put(l, Fx.Ring, at, x * size * .8f, y * size * .8f, Ui.Dim, Part(t, 1.0f, .8f)); break;
+            case HappeningKind.Truth: if (h.Success) Put(l, Fx.Wave, at, x * size * 1.25f, y * size * 1.25f, mine.Darkened(.5f), Part(t, .95f, 1.1f)); else Put(l, Fx.Ring, at, x * size * .8f, y * size * .8f, Ui.Dim, Part(t, 1.0f, .8f)); break;
             case HappeningKind.Oath: Put(l, Fx.Rays, at, size * 1.1f, mine.Lerp(Crown, .3f), Part(t, .95f, .85f), 2); break;
         }
     }
@@ -116,7 +116,7 @@ public partial class MapStage
 
     void SignDeed(Layer l, Happening h)
     {
-        float t = actTime, into = MapGeo.Smooth(0, .2f, t), gone = MapGeo.Smooth(act!.Length, act.Length - .25f, t); if (h.Kind == HappeningKind.Screens) { foreach (var (region, spot) in Lands(h.Attacker >= 0 ? h.Attacker : h.Defender)) Screen(l, spot + new Vector2(0, -62), h, t - .05f * (region % 5), into * gone); return; }
+        float t = actTime, into = MapGeo.Smooth(0, .2f, t), gone = MapGeo.Smooth(act!.Length, act.Length - .25f, t); if (h.Kind == HappeningKind.Screens) { foreach (var (region, spot) in Lands(h.Attacker >= 0 ? h.Attacker : h.Defender)) Screen(l, spot + new Vector2(0, -84), h, t - .05f * (region % 5), into * gone); return; }
         if (h.Region < 0 || !Target(h.Region, out var at, out _, out _, out _)) return; void Icon(string name, Color c, float r, Vector2 off, float a) => l.DrawTextureRect(MapArt.Smooth(Ui.Icon(name)), new Rect2(at + off - new Vector2(r, r), 2 * r * Vector2.One), false, c.Alpha(a * gone));
         var mine = SideColor(h.Attacker).Lightened(.2f); switch (h.Kind)
         {
@@ -130,14 +130,14 @@ public partial class MapStage
     /// <summary>A news screen over a province: a painted picture, one that is torn and drawn anew, one that goes dark, or one that the Rising has stolen.</summary>
     void Screen(Layer l, Vector2 at, Happening h, float t, float shown)
     {
-        if (shown <= 0 || t <= 0) return; const float w = 34, tall = 22; var box = new Rect2(at - new Vector2(w, tall), new Vector2(w, tall) * 2); var own = SideColor(h.Attacker >= 0 ? h.Attacker : h.Defender); bool torn = t is > .55f and < 1.0f; float slip = torn ? 5 * MathF.Sin(t * 61) : 0; box.Position += new Vector2(slip, 0);
-        bool rising = h.Detail == "steal" && t > .75f && (h.Success || t < 1.15f), dark = h.Detail == "black" && t > .75f; var back = rising ? new Color("3a0a0c") : dark ? new Color("050608") : own.Darkened(.62f); l.DrawRect(box.Grow(3), new Color("0a0d14").Alpha(.95f * shown)); l.DrawRect(box, back.Alpha(shown)); l.DrawRect(box.Grow(3), (rising ? Ui.RebelRed : dark ? Ui.Mute : own).Alpha(shown), false, 1.5f); l.DrawLine(box.GetCenter() + new Vector2(0, tall + 3), at + new Vector2(0, 62), Ui.Dim.Alpha(.6f * shown), 1.5f);
+        if (shown <= 0 || t <= 0) return; const float w = 58, tall = 37; var box = new Rect2(at - new Vector2(w, tall), new Vector2(w, tall) * 2); var own = SideColor(h.Attacker >= 0 ? h.Attacker : h.Defender); bool torn = t is > .55f and < 1.0f; float slip = torn ? 5 * MathF.Sin(t * 61) : 0; box.Position += new Vector2(slip, 0);
+        bool rising = h.Detail == "steal" && t > .75f && (h.Success || t < 1.15f), dark = h.Detail == "black" && t > .75f; var back = rising ? new Color("3a0a0c") : dark ? new Color("050608") : own.Darkened(.62f); l.DrawRect(box.Grow(3), new Color("0a0d14").Alpha(.95f * shown)); l.DrawRect(box, back.Alpha(shown)); l.DrawRect(box.Grow(3), (rising ? Ui.RebelRed : dark ? Ui.Mute : own).Alpha(shown), false, 1.5f); l.DrawLine(box.GetCenter() + new Vector2(0, tall + 3), at + new Vector2(0, 80), Ui.Dim.Alpha(.6f * shown), 1.5f);
         if (dark) { float shut = MapGeo.Smooth(.75f, .95f, t); if (shut < 1) l.DrawRect(new(box.GetCenter() - new Vector2(w * (1 - shut), 1), new(2 * w * (1 - shut), 2)), Colors.White.Alpha(shown)); }
-        else if (rising) l.DrawTextureRect(MapArt.Smooth(Ui.Icon("rising")), new Rect2(box.GetCenter() - new Vector2(16, 16), new(32, 32)), false, Ui.RebelRed.Lightened(.2f + .2f * MathF.Sin(t * 14)).Alpha(shown));
+        else if (rising) l.DrawTextureRect(MapArt.Smooth(Ui.Icon("rising")), new Rect2(box.GetCenter() - new Vector2(27, 27), new(54, 54)), false, Ui.RebelRed.Lightened(.2f + .2f * MathF.Sin(t * 14)).Alpha(shown));
         else
         {
             // A curve of approval. When the writers bend the news, a fall becomes a rise.
-            bool bent = t > .8f; const int n = 8; var line = new Vector2[n]; for (int i = 0; i < n; i++) { float u = i / (n - 1f), good = 10 * (1 - 2 * u) + 3 * MathF.Sin(u * 9), bad = -8 + 18 * u + 3 * MathF.Sin(u * 7 + 1); bool fell = h.Detail == "bend" && (!bent || !h.Success && t > 1.4f); line[i] = box.Position + new Vector2(6 + (2 * w - 12) * u, tall + (fell ? bad : good)); } l.DrawPolyline(line, (h.Detail == "bend" && (!bent || !h.Success && t > 1.4f) ? Ui.RebelRed : new Color("ffe3a0")).Alpha(shown), 2.5f, true); if (h.Detail == "buy") l.DrawTextureRect(MapArt.Smooth(Ui.Icon("credits")), new Rect2(box.End - new Vector2(17, 17), new(14, 14)), false, new Color("ffe3a0").Alpha(shown));
+            bool bent = t > .8f; const int n = 8; var line = new Vector2[n]; for (int i = 0; i < n; i++) { float u = i / (n - 1f), good = 18 * (1 - 2 * u) + 5 * MathF.Sin(u * 9), bad = -16 + 32 * u + 5 * MathF.Sin(u * 7 + 1); bool fell = h.Detail == "bend" && (!bent || !h.Success && t > 1.4f); line[i] = box.Position + new Vector2(9 + (2 * w - 18) * u, tall + (fell ? bad : good)); } l.DrawPolyline(line, (h.Detail == "bend" && (!bent || !h.Success && t > 1.4f) ? Ui.RebelRed : new Color("ffe3a0")).Alpha(shown), 3.5f, true); if (h.Detail == "buy") l.DrawTextureRect(MapArt.Smooth(Ui.Icon("credits")), new Rect2(box.End - new Vector2(27, 27), new(22, 22)), false, new Color("ffe3a0").Alpha(shown));
         }
         for (float y = box.Position.Y + 3; y < box.End.Y; y += 4) l.DrawLine(new(box.Position.X, y), new(box.End.X, y), Colors.Black.Alpha(.22f * shown), 1);
     }
