@@ -129,18 +129,18 @@ public static class Lore
     /// </summary>
     public static (int Legions, int Works) StartOf(HouseId h, int neighbors) => h switch
     {
-        HouseId.Augustus => (5, Math.Clamp(2 * neighbors - 1, 0, 4)), HouseId.Bellona => (7, neighbors), HouseId.Julii => (7, 2),
-        HouseId.Telemanus => (6, 4 - neighbors), HouseId.Lune => (3, neighbors), _ => (4, Math.Min(neighbors, 2)),
+        HouseId.Augustus => (5, Math.Clamp(2 * neighbors - 1, 0, 4)), HouseId.Bellona => (7, neighbors), HouseId.Julii => (7, 3),
+        HouseId.Telemanus => (6, 4 - neighbors), HouseId.Lune => (2, neighbors), _ => (5, Math.Min(neighbors, 2)),
     };
     /// <summary>The part of a starting place that a House gets when places are dealt at random: two provinces, and on the larger maps one more for each other House on the same world.</summary>
     public static int[] Land(int[] place, MapSize m, IEnumerable<int[]> others) => [.. place.Take(m == MapSize.Mars ? 2 : 2 + others.Count(o => Regions[o[0]].World == Regions[place[0]].World))];
 
     public static readonly HouseInfo[] Houses =
     [
-        new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 60% more helium-3.", "The Rising grows 10% faster in your provinces."),
+        new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 70% more helium-3.", "The Rising grows 10% faster in your provinces."),
         new(HouseId.Bellona, "Bellona", "The eagle of Mars", "Your troops fight 8% better, and your champion has 1 more Blade in a duel.", "Refusing a duel costs you twice as much standing."),
-        new(HouseId.Julii, "Julii", "The sun of trade", "Your provinces give 25% more credits.", "Few trust you. Everything bought with influence costs 20% more."),
-        new(HouseId.Lune, "Lune", "The crescent of Luna", "You start with 8 more standing and earn 2 extra influence each turn.", "Whenever you lose standing, you lose 25% more."),
+        new(HouseId.Julii, "Julii", "The sun of trade", "Your provinces give 20% more credits.", "Few trust you. Everything bought with influence costs 20% more."),
+        new(HouseId.Lune, "Lune", "The crescent of Luna", "You start with 8 more standing and earn 3 extra influence each turn.", "Whenever you lose standing, you lose 25% more."),
         new(HouseId.Telemanus, "Telemanus", "The fox at the door", "Your inner circle starts 12 more loyal, and their loyalty does not wear away. Legions cost 1 fewer credit.", "Too honest to scheme. Your bribes are caught twice as often."),
         new(HouseId.Raa, "Raa", "The dragon of the Rim", "Your provinces defend 15% better.", "Luna has never trusted the Rim. You start with 8 less standing."),
     ];
