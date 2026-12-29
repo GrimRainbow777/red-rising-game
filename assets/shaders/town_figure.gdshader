@@ -117,6 +117,6 @@ void fragment() {
 	if (v_hot > 0.5) light += vec3(0.45, 0.75, 1.0) * 3.0;
 	vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, e = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz; float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = col; METALLIC = metal; ROUGHNESS = rough; SPECULAR = kind == 2 || kind == 7 ? 0.18 : 0.35; IRRADIANCE = vec4(around(n) * 1.3, 1.0); vec3 m = mirror_sky(reflect(-e, n), rough); RADIANCE = vec4(min(m, vec3(1.6)) * max(metal, 0.25), 1.0);
-	EMISSION = light + col * around(n) * edge * silk * 1.2 + mix(lamp_tint, vec3(1.0), 0.35) * ((col + 0.012) * (0.70 + 0.30 * n.y) * max(night * 0.80, gloom * 2.4) + edge * 0.10 * max(night, gloom));
+	EMISSION = light + col * around(n) * edge * silk * 1.2 + mix(lamp_tint, vec3(1.0), 0.35) * ((col + 0.012) * (0.70 + 0.30 * n.y) * max(night * 0.36, gloom * 2.0) + edge * 0.10 * max(night, gloom));
 	FOG = haze((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
 }

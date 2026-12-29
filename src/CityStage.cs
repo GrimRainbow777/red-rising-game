@@ -138,5 +138,6 @@ public partial class CityStage : Control
     public void Facts4Test(Func<CityState.Facts, CityState.Facts> change) { if (city!.State.Show(change(city.State.Now))) cam!.Learn(city.Plan, city.State.Roofs); }
     public void Hour4Test(float h) => city!.Sky.Hour = h; public CityCamera Eye4Test => cam!;
     public CityPlan? Plan4Test => city?.Plan;
+    public string People4Test => city == null ? "" : $"{city.Life.Shown} copies move, {city.Life.Triangles} triangles";
     public void Watch4Test(string name, int n, float down, float away, float turn) { Vector3 to = Vector3.Back; cam!.Watch4Test = n < 0 ? null : () => city?.Life.Find4Test(name, n, clock) is { } f ? (f.At, to = f.Toward.LengthSquared() > .1f ? f.Toward : to) : null; if (city!.Life.Find4Test(name, n, clock) is { } at) cam.Jump(turn, down, away, new(at.At.X, at.At.Z)); else GD.Print($"city watch: no {name} {n}"); }
 }
