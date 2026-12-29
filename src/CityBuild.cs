@@ -14,10 +14,12 @@ public sealed partial class CityPlan
     public static float Face(Vector2 to) => MathF.Atan2(to.X, to.Y);
     static Vector2 Side(Vector2 d) => new(-d.Y, d.X);
 
+    /// <summary>Plaster and paint, so that no quarter has only one color.</summary>
+    static readonly Color[] paints = [new("cfa36f"), new("b0573c"), new("8996a0"), new("ddcfb2"), new("6f8078"), new("c07f4e")];
     Color Wall(Zone z)
     {
         var l = z switch { Zone.High or Zone.Palace or Zone.Plaza => Look.HighWalls, Zone.Middle or Zone.Market or Zone.Barracks or Zone.Port => Look.MiddleWalls, _ => Look.LowWalls };
-        var c = Pick(l); float k = Rand(.90f, 1.08f); return new(Math.Min(1, c.R * k), Math.Min(1, c.G * k), Math.Min(1, c.B * k));
+        var c = Pick(l); float k = Rand(.86f, 1.12f); if (z is not (Zone.High or Zone.Palace or Zone.Plaza) && Chance(z == Zone.Middle ? .25f : .45f)) c = c.Lerp(Pick(paints), Rand(.18f, .5f)); return new(Math.Min(1, c.R * k), Math.Min(1, c.G * k), Math.Min(1, c.B * k));
     }
     string Role(Zone z, float edge) => z switch
     {
@@ -171,10 +173,10 @@ public sealed partial class CityPlan
         {
             float a = Rand(0, MathF.Tau), d = R * (Look.Site == Site.Slope ? .15f + 2.4f * Rand() : 1.0f + 2.4f * MathF.Pow(Rand(), 1.4f)); var p = Centre + Vector2.FromAngle(a) * d; if (Inside(p) && !(Look.Site is Site.Slope or Site.Cliff && Slope(p) is > .2f and < .6f) || Bare(p) < Water + 2 || Slope(p) > .75f || noise.At(p.X / 210, p.Y / 210) < .42f) continue; Tree(p, Rand(1, 1.9f));
         }
-        for (int i = 0; i < (Look.Lush > .4f ? 180 : 520); i++)
+        for (int i = 0; i < (Look.Lush > .4f ? 60 : 230); i++)
         {
             float a = Rand(0, MathF.Tau), d = R * (1.05f + 2.6f * MathF.Pow(Rand(), 1.3f)); var p = Centre + Vector2.FromAngle(a) * d; float y = Bare(p); if (Inside(p) || y < Water - 3) continue;
-            float s = Rand(.8f, 2.4f) * (1 + d / R * .5f); Put(CityParts.Any(d < R * 1.5f || Look.Lush > .4f ? "boulder" : "rock", rng), p, Rand(0, 6.28f), new Vector3(s * Rand(.8f, 1.3f), s * Rand(.7f, 1.2f), s), Look.Rock.Lerp(Look.Soil, Rand(0, .5f)), y - .4f);
+            float s = Rand(.35f, 1.25f) * (1 + d / R * .25f); Put(CityParts.Any("boulder", rng), p, Rand(0, 6.28f), new Vector3(s * Rand(.8f, 1.3f), s * Rand(.7f, 1.2f), s), Look.Rock.Lerp(Look.Soil, Rand(0, .5f)), y - .4f);
         }
         for (int i = 0; i < 60; i++) { var p = Centre + Vector2.FromAngle(Rand(0, MathF.Tau)) * R * Rand(1.12f, 2.4f); if (Inside(p) || Bare(p) < Water + 3 || Slope(p) > .10f) continue; var f = Vector2.FromAngle(Rand(0, MathF.Tau)); for (int k = 0; k < 4; k++) { var q = p + Side(f) * (k - 1.5f) * 24 + f * Rand(-6, 6); if (Slope(q) < .12f && Bare(q) > Water + 3) Solid(CityParts.Any(Look.Site == Site.Moon || Look.Lush < .1f ? "works" : "low_house", rng), q, f, Rand(.7f, 1), Wall(Zone.Low)); } }
     }

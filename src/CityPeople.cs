@@ -27,7 +27,7 @@ public sealed class CityPeople(CityPlan plan, CityLife life)
     Color Tone(Color c) { float k = Rand(.8f, 1.15f); return new(c.R * k, c.G * k, c.B * k); }
     void Walk(int path, float length, string[] who, float perHundred, float side, float lift = 0)
     {
-        int n = Math.Max(2, (int)(length / 100 * perHundred * 1.5f)); foreach (var g in Enumerable.Range(0, n).Select(_ => Dress(Pick(who))).GroupBy(x => x.Figure)) life.Move(g.Key, path, [.. g.Select(x => new Mover(Rand(), Rand(1.0f, 1.65f) * (Rand() < .5f ? 1 : -1), x.Paint, Rand(-side, side), lift))], CityLife.Part.People, 620);
+        int n = Math.Max(2, (int)(length / 100 * perHundred * 2.4f)); foreach (var g in Enumerable.Range(0, n).Select(_ => Dress(Pick(who))).GroupBy(x => x.Figure)) life.Move(g.Key, path, [.. g.Select(x => new Mover(Rand(), Rand(1.0f, 1.65f) * (Rand() < .5f ? 1 : -1), x.Paint, Rand(-side, side), lift))], CityLife.Part.People, 620);
     }
 
     public void Fill()
@@ -47,7 +47,7 @@ public sealed class CityPeople(CityPlan plan, CityLife life)
         if (b.Zone is Zone.Plaza or Zone.Market or Zone.Palace)
         {
             float s = Math.Min(b.Wide, b.Deep); foreach (float at in new[] { -s * .10f, -s * .19f }) if (s > 60) { ring = Ring(at); Walk(life.Path(ring), len * .7f, b.Zone == Zone.Plaza ? [.. Middle, .. High] : Folk(b.Zone), 14, 2.6f); }
-            Gather(b, b.Zone == Zone.Plaza ? [.. Middle, .. High] : Folk(b.Zone), (int)Math.Min(150, s * s * .012f), s * .22f, s * .40f);
+            Gather(b, b.Zone == Zone.Plaza ? [.. Middle, .. High] : Folk(b.Zone), (int)Math.Min(260, s * s * .02f), s * .22f, s * .40f);
         }
         else if (b.Zone == Zone.Park) Gather(b, Middle, 34, 6, Math.Min(b.Wide, b.Deep) * .3f);
     }
@@ -73,7 +73,7 @@ public sealed class CityPeople(CityPlan plan, CityLife life)
     void Avenue(Street s)
     {
         float len = 0; for (int i = 0; i + 1 < s.Line.Length; i++) len += s.Line[i].DistanceTo(s.Line[i + 1]); if (len < 60) return; bool wide = s.Width > 30;
-        var way = Loop(s.Line, s.Width * (wide ? .25f : .2f), .35f); int path = life.Path(way); float all = Length(way); int cars = Math.Max(2, (int)(all / (wide ? 24 : 34) * (look.Under ? .4f : 1)));
+        var way = Loop(s.Line, s.Width * (wide ? .25f : .2f), .35f); int path = life.Path(way); float all = Length(way); int cars = Math.Max(2, (int)(all / (wide ? 15 : 22) * (look.Under ? .4f : 1)));
         // Cars on one lane keep their speed, so that nobody drives through anybody.
         foreach (float lane in wide ? new[] { -2.7f, 2.3f } : new[] { 0f }) { float speed = lane < 0 ? Rand(9, 11) : Rand(13, 17); int n = cars / (wide ? 2 : 1); foreach (var g in Enumerable.Range(0, n).GroupBy(_ => Rand() < .14f ? "hauler" : "hover_car")) life.Move(g.Key, path, [.. g.Select(i => new Mover((i + Rand(.1f, .55f)) / n, speed, Pick(Paints), lane))], CityLife.Part.Traffic, 2100); }
         if (look.Under || len < 160 || s.Line.Length > 12) return;

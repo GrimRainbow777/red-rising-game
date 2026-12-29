@@ -31,7 +31,7 @@ public partial class CitySky : Node3D
             GlowEnabled = true, GlowIntensity = .55f, GlowStrength = 1, GlowBloom = .02f, GlowHdrThreshold = 1.15f, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Softlight };
         env.GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Additive; env.SetGlowLevel(0, 0); env.SetGlowLevel(1, .4f); env.SetGlowLevel(2, 1); env.SetGlowLevel(3, 1); env.SetGlowLevel(4, .8f); env.SetGlowLevel(5, .5f);
         if (!low) { env.SsaoEnabled = true; env.SsaoRadius = 3.5f; env.SsaoIntensity = 2.2f; env.SsaoPower = 1.4f; env.SsaoLightAffect = .12f; }
-        env.AdjustmentEnabled = true; env.AdjustmentSaturation = 1.12f; env.AdjustmentContrast = 1.06f; AddChild(new WorldEnvironment { Environment = env });
+        env.AdjustmentEnabled = true; env.AdjustmentSaturation = 1.2f; env.AdjustmentContrast = 1.13f; AddChild(new WorldEnvironment { Environment = env });
         foreach (var (k, v) in new (StringName, Variant)[] { ("airless", airless ? 1f : 0f), ("low_glow", l.Dusk), ("sight", l.Sight), ("mist", l.Mist), ("mist_top", l.MistTop) }) { CityParts.Tell(k, v); air.SetShaderParameter(k, v); }
         CityParts.Tell("shine", !airless ? Colors.Black : l.Bodies.Length > 0 && l.Bodies[0].Art is "mars" or "jupiter" ? new Color(.20f, .165f, .14f) : new Color(.17f, .18f, .20f)); CityParts.Tell(LampTint, l.Lamp); CityParts.Tell(Gloom, l.Under ? 1f : 0f); CityParts.Tell(Land, l.Soil); air.SetShaderParameter(LampTint, l.Lamp); air.SetShaderParameter(Land, l.Soil);
     }
@@ -44,8 +44,8 @@ public partial class CitySky : Node3D
         Night = look.Under ? 1 : 1 - MapGeo.Smooth(-3, 9, high); float power = look.Light * MapGeo.Smooth(-1.5f, 8, high) * (look.Under ? 0 : 1), moon = (1 - MapGeo.Smooth(-6, -1, high)) * (look.Bodies.Length > 0 ? 1 : .6f);
         var tint = look.Sun.Lerp(look.Dusk, airless ? 0 : glow * .75f); var zenith = look.NightSky.Lerp(look.Zenith, day); var rim = look.NightGlow.Lerp(look.Horizon, day); if (!airless) rim = rim.Lerp(look.Dusk, glow * .22f);
         if (look.Under) { zenith = look.Zenith; rim = look.Horizon; }
-        bool byMoon = power < .02f; var from = byMoon ? Toward(look.Bodies.Length > 0 ? look.Bodies[0].Az + 55 : 40, 42) : at.Y < .05f ? new Vector3(at.X, .05f, at.Z).Normalized() : at; sun.LookAtFromPosition(Vector3.Zero, -from, Math.Abs(from.Y) > .98f ? Vector3.Right : Vector3.Up); sun.LightColor = byMoon ? new Color("9db8e8") : tint; sun.LightEnergy = byMoon ? .16f * moon : 1.75f * power; sun.Visible = sun.LightEnergy > .005f;
-        foreach (var (k, v) in new (StringName, Variant)[] { (NightName, Night), (High, zenith), (Horizon, rim), (SunAt, at), (SunTint, tint), (Power, power), (Clock, clock), (Dusk, glow), (FillName, look.Under ? .75f : airless ? Mathf.Lerp(1.6f, 1.9f, day) : Mathf.Lerp(1.5f, .95f, day)) }) { CityParts.Tell(k, v); air.SetShaderParameter(k, v); }
+        bool byMoon = power < .02f; var from = byMoon ? Toward(look.Bodies.Length > 0 ? look.Bodies[0].Az + 55 : 40, 42) : at.Y < .05f ? new Vector3(at.X, .05f, at.Z).Normalized() : at; sun.LookAtFromPosition(Vector3.Zero, -from, Math.Abs(from.Y) > .98f ? Vector3.Right : Vector3.Up); sun.LightColor = byMoon ? new Color("9db8e8") : tint; sun.LightEnergy = byMoon ? .16f * moon : 2.15f * power; sun.Visible = sun.LightEnergy > .005f;
+        foreach (var (k, v) in new (StringName, Variant)[] { (NightName, Night), (High, zenith), (Horizon, rim), (SunAt, at), (SunTint, tint), (Power, power), (Clock, clock), (Dusk, glow), (FillName, look.Under ? .75f : airless ? Mathf.Lerp(1.6f, 1.9f, day) : Mathf.Lerp(1.5f, .70f, day)) }) { CityParts.Tell(k, v); air.SetShaderParameter(k, v); }
         air.SetShaderParameter(StarAmount, Mathf.Lerp(1, look.Stars, day));
         env.TonemapExposure = Mathf.Lerp(1.15f, 1.5f, look.Under ? 1 : Night);
     }

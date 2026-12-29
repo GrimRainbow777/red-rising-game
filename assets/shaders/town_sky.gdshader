@@ -26,7 +26,8 @@ vec4 body(sampler2D art, vec4 at, vec4 of, vec3 d, vec3 behind) {
 	if (at.w <= 0.0) return vec4(0.0);
 	vec3 z = at.xyz, x = normalize(cross(vec3(0.0, 1.0, 0.0), z)), y = cross(z, x); float c = cos(of.y), s = sin(of.y); vec3 xx = x * c + y * s, yy = y * c - x * s;
 	float ahead = dot(d, z); if (ahead <= 0.0) return vec4(0.0);
-	vec2 q = vec2(dot(d, xx), dot(d, yy)) / ahead / tan(at.w); float r2 = dot(q, q), px = fwidth(q.x) + fwidth(q.y); vec3 sun = vec3(dot(sun_at, xx), dot(sun_at, yy), -dot(sun_at, z)); vec4 o = vec4(0.0);
+	vec2 q = vec2(dot(d, xx), dot(d, yy)) / ahead / tan(at.w); float r2 = dot(q, q), px = fwidth(q.x) + fwidth(q.y); vec3 sun = normalize(vec3(dot(sun_at, xx), dot(sun_at, yy), -dot(sun_at, z)) + vec3(0.0, 0.0, 0.85));   // never more than half in the dark, so that every world can be known by its face
+	 vec4 o = vec4(0.0);
 	if (r2 < 1.05) {
 		float h = sqrt(max(0.0, 1.0 - r2)); vec3 n = vec3(q, h); vec3 m = of.z > 0.5 ? vec3(n.x, n.y * 0.92 - n.z * 0.38, n.z * 0.92 + n.y * 0.38) : n;
 		vec2 uv = vec2(atan(m.x, m.z) / TAU + 0.5 + clock * 0.00012 * (1.0 + 3.0 * of.w), acos(clamp(m.y, -1.0, 1.0)) / PI); vec3 t = textureGrad(art, uv, vec2(px * 0.16, 0.0), vec2(0.0, px * 0.32)).rgb;
@@ -57,7 +58,7 @@ void fragment() {
 	if (cloud_amount > 0.01 && up > 0.005) {
 		vec2 p = d.xz / (up + 0.10) * 0.10 + vec2(clock * 0.0006, clock * 0.0002); float n = texture(noise, p).r * 0.55 + texture(noise, p * 2.7 + 0.3).g * 0.28 + texture(noise, p * 7.1).r * 0.17;
 		float thick = smoothstep(0.86 - cloud_amount * 0.62, 1.02 - cloud_amount * 0.30, n) * smoothstep(0.005, 0.12, up), body_n = texture(noise, p + sun_at.xz * 0.012).r; vec3 cloud = mix(sky_low * 1.12, sky_high * 0.5 + sky_low * 0.32, smoothstep(0.35, 0.95, body_n)); cloud = mix(cloud, low_glow * 1.1, dusk * (0.25 + 0.55 * toward)); cloud += sun_tint * sun_power * pow(s, 12.0) * 0.35 * (1.0 - thick * 0.6);
-		col = mix(col, cloud, thick * 0.9);
+		col = mix(col, cloud, thick * mix(0.9, 0.45, hidden));
 	}
 	if (up < 0.0) col = mix(col, mix(sky_low * 0.9, col, airless), smoothstep(0.0, -0.03, up));
 	ALBEDO = max(col, vec3(0.0)) + (hash(FRAGCOORD.xy) - 0.5) / 255.0;

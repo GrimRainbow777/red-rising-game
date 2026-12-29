@@ -15,6 +15,7 @@ uniform vec3 owner : source_color = vec3(0.9, 0.7, 0.2);
 uniform float lush = 0.5;
 uniform float water = -100000.0;
 uniform float snow = 0.0;                                    // 1 for ice worlds, 2 for the moon with two faces
+uniform float snow_line = 1000000.0;                          // meters above which snow lies
 uniform float dwellings = 0.0;                               // lit openings in steep rock
 uniform float deck = 0.0;                                    // 1 for a floor that somebody built
 uniform float strata = 0.0;
@@ -34,13 +35,14 @@ void fragment() {
 	// Open land.
 	vec3 land_c = mix(soil * 0.82, soil * 1.12, big.r); land_c = mix(land_c, rock, smoothstep(0.55, 0.95, mid.g) * 0.45);
 	float grass = lush * smoothstep(0.75 - lush * 0.75, 1.0 - lush * 0.55, big.g * 0.5 + mid.r * 0.5) * (1.0 - steep);
-	vec3 meadow = green * mix(0.62, 1.25, fine.r * 0.5 + mid.a * 0.5); meadow = mix(meadow, vec3(luma(green)) * vec3(1.35, 1.15, 0.6), smoothstep(0.5, 0.9, big.a) * 0.35);
+	vec3 meadow = green * mix(0.46, 0.92, fine.r * 0.5 + mid.a * 0.5); meadow = mix(meadow, vec3(luma(green)) * vec3(1.05, 0.92, 0.5), smoothstep(0.5, 0.9, big.a) * 0.35);
 	land_c = mix(land_c, meadow, grass);
 	float bands = texture(noise, vec2(p.x * 0.0002, v_at.y * 0.0045 + mid.r * 0.05)).g;
 	vec3 stone = rock * mix(0.62, 1.30, mix(mid.g, bands, 0.35 + 0.65 * strata)) * (0.78 + 0.44 * texture(noise, vec2(p.x + p.y, v_at.y) * 0.022).g);
 	land_c = mix(land_c, stone, steep);
 	if (snow > 1.5) land_c = mix(land_c, rock * (0.7 + 0.5 * fine.r), smoothstep(-0.12, 0.12, (p.x * 0.55 + p.y * 0.2) / span + (big.g - 0.5) * 1.1 - 0.35));
 	else if (snow > 0.5) land_c = mix(land_c, mix(rock, vec3(0.42, 0.72, 0.92), 0.55), smoothstep(0.72, 0.95, mid.b) * 0.35 + steep * 0.35);
+	land_c = mix(land_c, vec3(0.56, 0.61, 0.68), smoothstep(0.0, 260.0, v_at.y - snow_line + (big.g - 0.5) * 420.0 + (mid.g - 0.5) * 160.0) * (1.0 - steep * 0.45));
 	land_c *= 0.86 + 0.28 * fine.a;
 	float rough = mix(0.95, 0.42, step(0.5, snow) * step(snow, 1.5) * (0.4 + 0.6 * mid.a)), wetness = smoothstep(3.0, 0.2, v_at.y - water);
 	land_c = mix(land_c, mix(land_c, soil * 1.15, 0.6) * 0.62, wetness * (1.0 - steep)); rough = mix(rough, 0.35, wetness);
@@ -63,8 +65,8 @@ void fragment() {
 	vec3 walk = paving * 0.70 * (0.90 + 0.14 * mid.a) * (0.92 + 0.14 * hash(floor(p / 1.5))) * (1.0 - 0.35 * joint);
 	vec3 yard = mix(mix(soil, street, 0.55) * (0.75 + 0.45 * mid.g), walk, smoothstep(0.15, 0.6, t.a));
 	float mosaic = smoothstep(0.92, 0.99, t.a) * inside; vec2 m = fract(p / 12.0) - 0.5; float star = min(abs(abs(m.x) + abs(m.y) - 0.5), abs(max(abs(m.x), abs(m.y)) - 0.32));
-	yard = mix(yard, mix(paving * 0.78, mix(paving * 0.32, owner * 0.7, 0.35), 1.0 - smoothstep(0.018, 0.018 + px / 8.0, star)) * (0.92 + 0.12 * fine.r), mosaic);
-	float garden = smoothstep(0.35, 0.65, t.g + (mid.r - 0.5) * 0.7) * inside * smoothstep(1.2, 2.2, d); vec3 lawn = green * mix(0.75, 1.22, fine.r) * (0.9 + 0.25 * mid.a);
+	yard = mix(yard, mix(paving * 0.78, mix(paving * 0.32, owner * 0.7, 0.35), (1.0 - smoothstep(0.018, 0.018 + px / 8.0, star)) * mix(1.0, 0.25, smoothstep(1.0, 5.0, px))) * (0.92 + 0.12 * fine.r), mosaic);
+	float garden = smoothstep(0.35, 0.65, t.g + (mid.r - 0.5) * 0.7) * inside * smoothstep(1.2, 2.2, d); vec3 lawn = green * mix(0.52, 0.90, fine.r) * (0.9 + 0.25 * mid.a);
 	yard = mix(yard, lawn, garden * (1.0 - mosaic));
 	vec3 built = mix(road, walk, kerb); built = mix(built, yard, inside);
 	float edge = line(d, -2.6, 0.10, px) * near; built = mix(built, paving * 0.5, edge * 0.7);
