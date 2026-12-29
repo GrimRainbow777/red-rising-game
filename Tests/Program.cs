@@ -58,6 +58,7 @@ void Check(string name, Func<bool> test)
     Console.WriteLine((ok ? "ok    " : "FAIL  ") + name + note);
 }
 var sizes = Enum.GetValues<MapSize>();
+if (args is ["realm"]) { RealmTests.Run(Check); return failed; }
 /// Puts a match into a known state: House 0 and House 1 with the given provinces, and quiet minor Houses everywhere else.
 Engine Set(MapSize map, int[] mine, int[] theirs, int troops = 10, int houses = 2, int turns = 40)
 {
@@ -480,10 +481,12 @@ Check("The event stream covers every kind, holds one turn only and survives savi
         if (e.S.Turn == 20 && Save.Read(Save.Write(e.S)).History.Count != past.Count) throw new Exception("history not saved");
     }));
     // Version 0.5: whoever builds one of these takes it out of this list. At the end the list is gone.
-    HappeningKind[] coming = [HappeningKind.Triumph, HappeningKind.Praetorians, HappeningKind.Screens, HappeningKind.Mines, HappeningKind.Hostage, HappeningKind.Truth, HappeningKind.Oath];
+    HappeningKind[] coming = [HappeningKind.Triumph, HappeningKind.Praetorians, HappeningKind.Screens, HappeningKind.Oath];
     var unseen = Enum.GetValues<HappeningKind>().Where(k => !kinds.ContainsKey(k) && !coming.Contains(k)).ToList();
     return unseen.Count == 0 ? true : throw new Exception("never seen: " + string.Join(", ", unseen));
 });
+
+RealmTests.Run(Check);
 
 // ---------------------------------------------------------------- bugs and exploits that were fixed
 
