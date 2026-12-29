@@ -49,8 +49,16 @@ vec3 air(vec3 d) {
 	return c + sun_tint * sun_power * (pow(s, 6.0) * 0.07 + pow(s, 90.0) * 0.30) * (1.0 - airless * 0.9);
 }
 /** What the air between the eye and a point adds: its color and how much it hides. */
-vec4 haze(vec3 at, vec3 eye) {
+vec4 veil(vec3 at, vec3 eye) {
 	vec3 to = at - eye; float len = length(to); vec3 d = to / max(len, 0.001); float hide = 1.0 - exp(-pow(len / sight, 1.35) * 1.55);
 	if (mist > 0.0) { float a = clamp((mist_top - at.y) / mist_top, 0.0, 1.0); hide = 1.0 - (1.0 - hide) * exp(-mist * a * smoothstep(60.0, 2200.0, len)); }
 	return vec4(air(vec3(d.x, max(d.y, 0.0), d.z)) * mix(1.0, 0.92, night), hide * (1.0 - airless));
+}
+/** The same for FOG. The simple renderer expects linear light there, but colors as they are stored in ALBEDO, with which the sky is painted. Without this the land would end in a pale line at the horizon. */
+vec4 haze(vec3 at, vec3 eye) {
+	vec4 v = veil(at, eye);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	v.rgb = pow(max(v.rgb, vec3(0.0)), vec3(2.2));
+#endif
+	return v;
 }
