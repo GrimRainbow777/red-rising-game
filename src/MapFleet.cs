@@ -33,7 +33,7 @@ public partial class MapStage
         if (fleet == null) { if (showcase) return; space.AddChild(fleet = new Fleet()); }
         bool there = face != null && face == built; float unit = there ? ballSize : 1;
         // Before a world, lengths and depths are counted in its radii.
-        fleet.Transform = here.ScaledLocal(Vector3.One * unit); fleet.Clear(); fleet.Focal = lens.Focal; bool quiet = act != null && arrived && act.Placed && act.What.Kind is HappeningKind.Battle or HappeningKind.IronRain; calm = MapGeo.Damp(calm, quiet ? 0 : 1, 6, dt);
+        fleet.Transform = here.ScaledLocal(Vector3.One * unit); fleet.Clear(); fleet.Focal = lens.Focal; bool quiet = act != null && arrived && act.Placed && !act.Film && act.What.Kind is HappeningKind.Battle or HappeningKind.IronRain; calm = MapGeo.Damp(calm, quiet ? 0 : 1, 6, dt);
         if (!showcase && View != null && ink > 0)
         {
             if (there)

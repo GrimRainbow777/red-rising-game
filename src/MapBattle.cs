@@ -20,7 +20,7 @@ public partial class MapStage
 
     void ShowBattle()
     {
-        if (act == null || !arrived || !act.Placed || !Target(act.What.Region, out var at, out float size, out var x, out var y)) return; var r = Lore.Regions[act.What.Region]; tall = lens.View.Y / 900;
+        if (act == null || !arrived || !act.Placed || act.Film || !Target(act.What.Region, out var at, out float size, out var x, out var y)) return; var r = Lore.Regions[act.What.Region]; tall = lens.View.Y / 900;
         if (r.Satellite) field = SatDepth - .15f; else { turn.Place(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out var ground, out _); field = Math.Max(Deep(ground), 1.5f); }
         switch (act.What.Kind)
         {

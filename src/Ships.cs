@@ -88,11 +88,11 @@ public partial class Fleet : Node3D
     /// <summary>One list of instances that the graphics card draws at once.</summary>
     sealed class Crowd
     {
-        public readonly MultiMeshInstance3D Node; readonly MultiMesh all; float[] data; readonly int step, limit; int most, count, sent = -1;
-        /// <param name="tinted">Lights have a matrix with 12 numbers, a color and four of our own. Ships leave the color out.</param>
-        public Crowd(Mesh mesh, Material skin, int most, int limit, bool tinted)
+        public readonly MultiMeshInstance3D Node; readonly MultiMesh all; float[] data; readonly int limit; const int step = 20; int most, count, sent = -1;
+        /// <summary>Each one is a matrix with 12 numbers, a color and four of our own. Ships need no color, but the simple renderer mixes up the numbers if there is none, so theirs is white.</summary>
+        public Crowd(Mesh mesh, Material skin, int most, int limit)
         {
-            this.most = most; this.limit = limit; step = tinted ? 20 : 16; data = new float[most * step]; all = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = tinted, UseCustomData = true, Mesh = mesh, InstanceCount = most, VisibleInstanceCount = 0 };
+            this.most = most; this.limit = limit; data = new float[most * step]; all = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = mesh, InstanceCount = most, VisibleInstanceCount = 0 };
             // Which of its models a ship uses is decided here for each one alone, so the engine must not choose again.
             Node = new MultiMeshInstance3D { Multimesh = all, MaterialOverride = skin, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new(-4000, -4000, -4000), new(8000, 8000, 8000)), LodBias = 1e5f, Visible = false };
         }
@@ -116,9 +116,9 @@ public partial class Fleet : Node3D
     {
         foreach (var k in kinds)
         {
-            var skin = skins[(int)k] = Ships.Skin(k, true); bool men = k is ShipKind.Starshell or ShipKind.Droppod or ShipKind.Trooper; for (int level = 0; level < 3; level++) if (level == 0 || Ships.Of(k, level) != Ships.Of(k)) AddChild((ships[(int)k * 3 + level] = new Crowd(Ships.Of(k, level), skin, men ? 128 : level == 0 ? 16 : 48, men ? 1024 : 256, false)).Node);
+            var skin = skins[(int)k] = Ships.Skin(k, true); bool men = k is ShipKind.Starshell or ShipKind.Droppod or ShipKind.Trooper; for (int level = 0; level < 3; level++) if (level == 0 || Ships.Of(k, level) != Ships.Of(k)) AddChild((ships[(int)k * 3 + level] = new Crowd(Ships.Of(k, level), skin, men ? 128 : level == 0 ? 16 : 48, men ? 1024 : 256)).Node);
         }
-        lights = new Crowd(new QuadMesh { Size = new(2, 2) }, MapArt.Material("glow", 3), lightsAtMost, lightsAtMost, true); lights.Node.TopLevel = true; AddChild(lights.Node);
+        lights = new Crowd(new QuadMesh { Size = new(2, 2) }, MapArt.Material("glow", 3), lightsAtMost, lightsAtMost); lights.Node.TopLevel = true; AddChild(lights.Node);
     }
     /// <summary>The light on all ships: the direction of the sun, and the color and direction of what the ground below throws back. Directions are in the space of the camera.</summary>
     /// <param name="air">Color of the air between the ships and the camera, and how much of it lies in one unit.</param>
@@ -140,7 +140,7 @@ public partial class Fleet : Node3D
     public void Ship(ShipKind k, Vector3 at, Vector3 ahead, Vector3 up, float length, Paint paint, float power = .5f, float lit = 1, Paint? taken = null, float over = 0, float seed = .5f)
     {
         int level = Ships.Level(k, length * Focal / Math.Max(Math.Abs(at.Z), 1e-4f)); var f = (ships[(int)k * 3 + level] ?? ships[(int)k * 3]!).Next(); if (f.IsEmpty) return; var z = -ahead.Normalized(); var x = up.Cross(z); x = x.LengthSquared() < 1e-6f ? Vector3.Right : x.Normalized(); var y = z.Cross(x); Place(f, x * length, y * length, z * length, at);
-        f[12] = (int)paint + .49f * Math.Clamp(lit, 0, 1); f[13] = .15f + power * .85f; f[14] = (int)(taken ?? paint) + Math.Clamp(seed, .02f, .98f); f[15] = over;
+        f[12] = f[13] = f[14] = f[15] = 1; f[16] = (int)paint + .49f * Math.Clamp(lit, 0, 1); f[17] = .15f + power * .85f; f[18] = (int)(taken ?? paint) + Math.Clamp(seed, .02f, .98f); f[19] = over;
         if (power <= .02f) return; var (wide, back) = Ships.Jet(k); var stern = at + z * (length * back);
         Light(Glow.Jet, stern - z * (length * .02f), stern + z * (length * (.10f + .42f * power)), length * wide * 1.5f, new Color(.45f, .72f, 1) * (.5f + .6f * power), 0, k switch { ShipKind.Hauler => 3, ShipKind.Torchship => 5, _ => at.X * 7 });
     }

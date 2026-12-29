@@ -13,16 +13,20 @@ public partial class MapStage
     /// <summary>One happening on the program. Change is the owner of the province before it, if it changes hands.</summary>
     sealed record Act(Happening What, float Weight, bool Placed, int? Before)
     {
+        /// <summary>True for the one act of a turn that is told as a film (MapFilm.cs) and not on the map.</summary>
+        public bool Film { get; init; }
         public World? World => Placed ? Lore.Regions[What.Region].World : null;
         /// <summary>True for a battle that fleets decide: over a moon or station, or against an enemy from another world.</summary>
-        public bool Space => What.Kind == HappeningKind.Battle && (Lore.Regions[What.Region].Satellite || Lore.Crosses(What.From, What.Region));
+        public bool Space => What.Kind == HappeningKind.Battle && (Lore.Regions[What.Region].Satellite || Lore.Crosses(What.From, What.Region)) || What.Kind == HappeningKind.Fleet && What.Defender >= 0;
+        /// <summary>Whether the film is about an Iron Rain. Nobody can land on a station, so there the fleets fight.</summary>
+        public bool Rain => What.Kind == HappeningKind.IronRain && !MapStation.Orbital(What.Region);
         /// <summary>Wars between two others are shown faster than the player's own.</summary>
         public float Pace => Weight < 60 ? 1.4f : 1;
         /// <summary>How long it runs and when the new owner appears, at a pace of 1.</summary>
-        public float Length => What.Kind switch { HappeningKind.IronRain => 3.9f, HappeningKind.Battle => Space ? 2.9f : 1.75f, HappeningKind.Uprising => 1.6f, HappeningKind.Claimed => 1.35f, HappeningKind.WorldTaken => 1.2f, HappeningKind.Joined => 1.1f, _ => 1.4f };
-        public float Turn => What.Kind switch { HappeningKind.IronRain => 2.65f, HappeningKind.Battle => Space ? 1.95f : .85f, HappeningKind.Uprising => .60f, _ => .28f };
+        public float Length => Film ? Lead + War.Length(Rain, What.Success) + 1.5f : What.Kind switch { HappeningKind.IronRain => 3.9f, HappeningKind.Battle => Space ? 2.9f : 1.75f, HappeningKind.Uprising => 1.6f, HappeningKind.Claimed => 1.35f, HappeningKind.WorldTaken => 1.2f, HappeningKind.Joined => 1.1f, _ => 1.4f };
+        public float Turn => Film ? Lead + War.Length(Rain, What.Success) + .12f : What.Kind switch { HappeningKind.IronRain => 2.65f, HappeningKind.Battle => Space ? 1.95f : .85f, HappeningKind.Uprising => .60f, _ => .28f };
     }
-    const float Budget = 13, Travel = .42f, Crossing = .90f, Hurry = .74f;
+    const float Budget = 13, Lead = .75f, Travel = .42f, Crossing = .90f, Hurry = .74f;
     readonly Queue<Act> program = []; Act? act; float actTime, travel, shake, lean; bool arrived, turned; int unseen; Action? after; Act? peak; World? home; float homeZoom; (double Lon, double Lat) homeAt;
     readonly List<Drop> drops = []; MapBanner banner = null!; Layer sparks = null!, crests = null!;
     /// <summary>One starshell or pod of an Iron Rain: where it lands, when, and how long it falls.</summary>
@@ -35,7 +39,7 @@ public partial class MapStage
     {
         Ships.Preload();
         sparks = new Layer { Paint = DrawAct, MouseFilter = MouseFilterEnum.Ignore, Material = MapArt.Material("effect"), Visible = false }; crests = new Layer { Paint = DrawCrest, MouseFilter = MouseFilterEnum.Ignore, TextureFilter = TextureFilterEnum.LinearWithMipmaps, Visible = false };
-        foreach (var l in new[] { sparks, crests }) { AddChild(l); l.SetAnchorsPreset(LayoutPreset.FullRect); } AddChild(banner = new MapBanner()); AddChild(tip = new MapTip());
+        foreach (var l in new[] { sparks, crests }) { AddChild(l); l.SetAnchorsPreset(LayoutPreset.FullRect); } AddChild(dark = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, Visible = false }); dark.SetAnchorsPreset(LayoutPreset.FullRect); AddChild(banner = new MapBanner()); AddChild(tip = new MapTip());
     }
 
     /// <summary>
@@ -45,7 +49,7 @@ public partial class MapStage
     public void Play(IReadOnlyList<Happening> what, Action then)
     {
         Skip(); if (View == null || showcase || !IsVisibleInTree()) { then(); return; }
-        var chosen = Choose(what); if (chosen.Count == 0) { then(); return; }
+        var chosen = Choose(what); if (chosen.Count == 0) { then(); return; } if (chosen.Find(a => a.Film) is { } f) War.Prepare(f.What.Region);
         after = then; home = Current; homeZoom = ZoomTo; homeAt = (lon.To, lat.To); peak = Peak(chosen); unseen = what.Count - chosen.Count; foreach (var a in chosen) program.Enqueue(a);
         foreach (var a in chosen) if (a.Before is { } o) was.TryAdd(a.What.Region, o);
         hover = Hot.None; grip = Grip.None; dragging = false; if (panX.X != 0 || panY.X != 0) { panning = true; panX.To = panY.To = 0; } PaintOwners(); NextAct();
@@ -78,9 +82,12 @@ public partial class MapStage
         var all = new List<Act>();
         foreach (var h in what)
         {
-            bool placed = h.Region >= 0 && h.Region < View!.Regions.Count && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined or HappeningKind.Claimed or HappeningKind.WorldTaken;
+            bool placed = h.Region >= 0 && h.Region < View!.Regions.Count && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined or HappeningKind.Claimed or HappeningKind.WorldTaken or HappeningKind.Fleet or HappeningKind.Base or HappeningKind.Docks;
             bool changes = placed && h.Success && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined && h.Mood is Uprising.None or Uprising.Massacre; float weight = WeightOf(h); if (weight >= 30) all.Add(new(h, weight, placed, changes ? h.Defender : null));
         }
+        // The greatest battle of the player becomes a film. One in each turn is enough, and those of others stay on the map.
+        int best = -1; for (int i = 0; i < all.Count; i++) if (all[i] is { Weight: >= 60 } a && (a.What.Kind == HappeningKind.IronRain || a.Space) && (best < 0 || Rank(a) > Rank(all[best]))) best = i; if (best >= 0) all[best] = all[best] with { Film = true };
+        static float Rank(Act a) => a.Weight + (a.What.Kind == HappeningKind.IronRain ? 20 : 0);
         var chosen = new List<Act>(); foreach (var a in all.OrderByDescending(a => a.Weight)) { chosen.Add(a); if (Time(chosen) > Budget) chosen.Remove(a); }
         if (chosen.Count == 0) return chosen;
         // A province can change hands twice in one turn. If only one of the two fits, the owner before it is still the right one to start from.
@@ -91,7 +98,7 @@ public partial class MapStage
         {
             // One flight to every other world, and one back if the last thing to see happened on this one.
             int flights = some.Where(a => a.World != null && a.World != Current).Select(a => a.World).Distinct().Count(); if (flights > 0 && some.Any(a => a.World == Current) && (Peak(some)?.World ?? Current) == Current) flights++;
-            return some.Sum(a => a.Length / a.Pace + (a.Placed ? Travel : .15f)) + flights * (Crossing - Travel);
+            return some.Sum(a => (a.Film ? 4 : a.Length / a.Pace) + (a.Placed ? Travel : .15f)) + flights * (Crossing - Travel);
         }
     }
 
@@ -103,20 +110,20 @@ public partial class MapStage
     void NextAct()
     {
         if (!program.TryDequeue(out act)) { Finish(false); return; }
-        arrived = turned = false; actTime = travel = 0; drops.Clear(); banner.Show(act.What, this);
-        if (act.Placed) { if (act.What.Kind == HappeningKind.WorldTaken) { if (Current != act.World) Go(act.World); } else { lean = act.What.Kind == HappeningKind.IronRain && !Flat ? .40f : 0; Aim(act.What.Region); lean = 0; } } dirty = true;
+        EndFilm(); arrived = turned = false; actTime = travel = 0; drops.Clear(); banner.Show(act.What, this);
+        if (act.Placed) { if (act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet) { if (Current != act.World) Go(act.World); } else { lean = act.What.Kind == HappeningKind.IronRain && !act.Film && !Flat ? .40f : 0; Aim(act.What.Region); lean = 0; } } dirty = true;
     }
     void Direct(float dt)
     {
-        shake = Math.Max(0, shake - dt * 1.6f); dusk = MapGeo.Damp(dusk, act == null || !arrived || act.Length - actTime < .25f ? 0 : act.What.Kind switch { HappeningKind.IronRain => .60f, HappeningKind.Battle => act.Space ? .30f : .16f, HappeningKind.Claimed => .42f, HappeningKind.Uprising => .34f, _ => 0 }, 9, dt); if (act == null) { blaze.W = MapGeo.Damp(blaze.W, 0, 5, dt); return; }
+        shake = Math.Max(0, shake - dt * 1.6f); dusk = MapGeo.Damp(dusk, act == null || !arrived || act.Length - actTime < .25f ? 0 : act.Film ? .30f : act.What.Kind switch { HappeningKind.IronRain => .60f, HappeningKind.Battle => act.Space ? .30f : .16f, HappeningKind.Claimed => .42f, HappeningKind.Uprising => .34f, _ => 0 }, 9, dt); if (act == null) { blaze.W = MapGeo.Damp(blaze.W, 0, 5, dt); return; }
         if (!arrived)
         {
             travel += dt; if (travel > 5) { NextAct(); return; }   // whatever keeps the camera, the player must not wait for it
             if (trip != null || act.Placed && Current != act.World || travel < (act.Placed ? Travel : .15f) || act.Placed && surface && ids == null && travel < 3) return;
-            arrived = true; if (act.What.Kind == HappeningKind.IronRain) Arm(act.What);
-            if (act.Placed) ZoomTo = Flat || !surface || Lore.Regions[act.What.Region].Satellite || act.What.Kind == HappeningKind.WorldTaken ? 1 : act.What.Kind == HappeningKind.IronRain ? 1.55f : 1.25f;
+            arrived = true; if (act.What.Kind == HappeningKind.IronRain && !act.Film) Arm(act.What);
+            if (act.Placed) ZoomTo = Flat || !surface || Lore.Regions[act.What.Region].Satellite || act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet ? 1 : act.What.Kind == HappeningKind.IronRain ? 1.55f : 1.25f;
         }
-        actTime += dt * act.Pace; if (!turned && actTime >= act.Turn) Change(); Burn(dt); if (actTime >= act.Length) NextAct();
+        actTime += dt * act.Pace; if (act.Film) RunFilm(dt); if (!turned && actTime >= act.Turn) Change(); Burn(dt); if (actTime >= act.Length) NextAct();
     }
     /// <summary>The province of the running act goes over to its new owner.</summary>
     void Change()
@@ -130,10 +137,10 @@ public partial class MapStage
     /// <summary>The only way out. The view stays with the most important happening, or goes back to where the player was when they had seen enough.</summary>
     void Finish(bool cut)
     {
-        var then = after!; var best = peak; after = null; act = null; peak = null; program.Clear(); drops.Clear(); was.Clear(); shake = 0; if (cut) { spreading = -1; turnover = 1; blaze.W = 0; } PaintOwners();
+        EndFilm(); var then = after!; var best = peak; after = null; act = null; peak = null; program.Clear(); drops.Clear(); was.Clear(); shake = 0; if (cut) { spreading = -1; turnover = 1; blaze.W = 0; } PaintOwners();
         if (unseen > 0 && !cut) banner.Rest(unseen); else banner.Leave();
         bool back = cut || best?.World == null; if (back && home is { } h) { if (Current != h) kept[h] = homeAt; else AimAt(homeAt.Lon, homeAt.Lat); }
-        if (back && Current != home) Go(home); else if (!cut && best is { Placed: true } && best.What.Kind != HappeningKind.WorldTaken && Current == best.World) Aim(best.What.Region);
+        if (back && Current != home) Go(home); else if (!cut && best is { Placed: true } && best.What.Kind is not (HappeningKind.WorldTaken or HappeningKind.Fleet) && Current == best.World) Aim(best.What.Region);
         ZoomTo = Current == home ? homeZoom : 1; dirty = true; then();
     }
 
@@ -143,16 +150,17 @@ public partial class MapStage
     /// <summary>While the turn is played back every click and key belongs to it, wherever the pointer is.</summary>
     public override void _Input(InputEvent e)
     {
-        if (!Playing) return;
-        if (e is InputEventMouseButton { Pressed: true } b) { GetViewport().SetInputAsHandled(); if (b.ButtonIndex is not (MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight)) Skip(); }
+        if (!Playing) return; bool film = filming;   // in a film a click ends only the film, so that the player still sees on the map what came of it
+        void Next() { if (film) actTime = Lead + War.Length(act!.Rain, act.What.Success); else Skip(); }
+        if (e is InputEventMouseButton { Pressed: true } b) { GetViewport().SetInputAsHandled(); if (b.ButtonIndex is not (MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight)) Next(); }
         else if (e is InputEventKey { Pressed: true } k)
         {
             // Other keys skip too, but then still do what they always do.
-            if (k.Keycode is Key.F11 or Key.Alt or Key.Shift or Key.Ctrl or Key.Meta) return; if (k.Keycode is Key.Space or Key.Escape or Key.Enter or Key.KpEnter) GetViewport().SetInputAsHandled(); Skip();
+            if (k.Keycode is Key.F11 or Key.Alt or Key.Shift or Key.Ctrl or Key.Meta) return; if (k.Keycode is Key.Space or Key.Escape or Key.Enter or Key.KpEnter) GetViewport().SetInputAsHandled(); Next();
         }
     }
     /// <summary>How loud the marker of a province may be. During an Iron Rain everything but the target falls back.</summary>
-    float Loud(int region) => act is { What.Kind: HappeningKind.IronRain } && arrived && region != act.What.Region ? .30f : 1;
+    float Loud(int region) => act is { What.Kind: HappeningKind.IronRain, Film: false } && arrived && region != act.What.Region ? .30f : 1;
 
     // ------------------------------------------------------------ effects
 
@@ -175,8 +183,15 @@ public partial class MapStage
     void DrawAct(Layer l)
     {
         if (act == null || !arrived || !act.Placed || Flying) return; var h = act.What; float t = actTime; var mine = SideColor(h.Attacker); var theirs = SideColor(h.Defender);
+        if (act.Film && (t = t - act.Turn + .05f) < 0) return;
         if (h.Kind == HappeningKind.WorldTaken) { float R = DiscSize; for (int i = 0; i < 3; i++) Put(l, i == 0 ? Fx.Wave : Fx.Ring, Disc, R * (i == 0 ? 1.1f : 1.75f), i == 0 ? mine.Darkened(.45f) : mine, Part(t, i * .2f, .95f - .1f * i)); return; }
         if (!Target(h.Region, out var at, out float size, out var x, out var y)) return;
+        if (act.Film)
+        {
+            // What came of it: the new color runs over the land, or the shield that held.
+            if (h.Kind == HappeningKind.Fleet) return; if (!h.Success) { Put(l, Fx.Shield, at, x * size * .82f, y * size * .82f, theirs, Part(t, .1f, 1.1f)); return; }
+            Put(l, Fx.Wave, at, x * size * 1.25f, y * size * 1.25f, mine, Part(t, 0, 1)); Put(l, Fx.Ring, at, x * size, y * size, mine, Part(t, 0, .85f)); if (act.Rain) { Put(l, Fx.Flash, at, x * size * .7f, y * size * .7f, new("ff9a50"), Part(t, -.1f, 1.3f)); Put(l, Fx.Sparks, at, size, new("ffa050"), Part(t, 0, 1), 5); } return;
+        }
         switch (h.Kind)
         {
             case HappeningKind.Battle when act.Space:
@@ -239,7 +254,7 @@ public partial class MapStage
     /// <summary>The light on the ground below an Iron Rain, and the shaking of its impacts.</summary>
     void Burn(float dt)
     {
-        float to = 0; if (act is { What.Kind: HappeningKind.IronRain } && arrived)
+        float to = 0; if (act is { What.Kind: HappeningKind.IronRain, Film: false } && arrived)
         {
             var r = Lore.Regions[act.What.Region]; var u = Projection.Unit(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon)); blaze.X = u.X; blaze.Y = u.Y; blaze.Z = u.Z; to = MapGeo.Smooth(.8f, 2.0f, actTime) * MapGeo.Smooth(act.Length, act.Length - .35f, actTime) * (r.Satellite ? 0 : 1); to *= .85f + .15f * MathF.Sin(actTime * 47) * MathF.Sin(actTime * 31);
             foreach (var d in drops) if (d.At <= actTime && d.At > actTime - dt) shake = Math.Min(1, shake + .07f * d.Size);

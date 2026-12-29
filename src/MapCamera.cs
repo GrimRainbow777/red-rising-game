@@ -115,9 +115,10 @@ public partial class MapStage
 
     public override void _Process(double delta)
     {
+        if (filming && IsVisibleInTree()) { Direct(Math.Min((float)delta, .1f)); if (banner.Visible) banner.Fit(Head()); if (filming) return; }
         if (!space.Visible || Size.X < 2 || Size.Y < 2) return;
         // A slow frame must not make a flight jump.
-        float dt = Math.Min((float)delta, .05f); clock += dt; Room(dt); Direct(Math.Min((float)delta, .1f));
+        float dt = Math.Min((float)delta, .05f); clock += dt; Room(dt); Direct(Math.Min((float)delta, .1f)); if (filming) return;
         solar.Advance(dt, trip == null); solar.Fit(solar.View(GetViewportRect().Size, room, (float)swing.X, (float)tilt.X)); if (!placed) { placed = true; now = before = Goal; }
         Listen(dt); TurnGlobe(dt); Zoom(dt);
 
