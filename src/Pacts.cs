@@ -18,7 +18,7 @@ public static class Pacts
     /// <summary>The row that offers a guest. It opens the question who goes, or takes the offer back. Null while a guest already lives with one of the two, or with somebody else.</summary>
     public static Control? Pledge(this GameScreen g, RivalView r)
     {
-        const string title = "Offer a truce with a guest"; if (g.Orders.Find(o => o.Kind == OrderKind.Hostage && o.House == r.Seat) is { } sent) return g.Order("circle", $"{First(g, sent.Person)} goes to {g.HouseName(r.Seat)}", "", sent);
+        const string title = "Offer a guest for a truce"; if (g.Orders.Find(o => o.Kind == OrderKind.Hostage && o.House == r.Seat) is { } sent) return g.Order("circle", $"{First(g, sent.Person)} goes to {g.HouseName(r.Seat)}", "", sent);
         if (Checker.Pledged(g.V, r) || g.V.Me.Circle.Any(p => p.GuestOf >= 0)) return null;
         var orders = g.V.Me.Circle.Select(p => new Order(OrderKind.Hostage) { House = r.Seat, Person = p.Id }).ToList(); string? no = orders.Count == 0 ? "Nobody is there to go." : orders.Any(o => g.Why(o) == null) ? null : g.Why(orders[0]);
         return new ActionRow("circle", title, $"Holds until turn {Ends(g.V, r)}, but one of your circle has to go", orders.Count == 0 ? default : Balance.PriceOf(g.V.Me, orders[0]), no, "Somebody from your inner circle lives with them as a pledge of peace. Whoever breaks such a truce pays far more for it.", () => Choose(g, r), g);
@@ -49,6 +49,7 @@ public static class Pacts
         return p.Office switch
         {
             Office.Imperator => $"Troop strength falls from {Percent(Balance.TroopQuality(v.Me))} to {Percent(Balance.TroopQuality(without))}.",
+            Office.Politico when Balance.InformantTurns(without) == Balance.InformantTurns(v.Me) => "Rivals bribe your people more easily, and your own bribes work less.",
             Office.Politico => $"Informants report for {Balance.InformantTurns(without)} turns instead of {Balance.InformantTurns(v.Me)}, and rivals bribe your people more easily.",
             _ => "Nobody is left to fight your duels. You would have to refuse every challenge.",
         };

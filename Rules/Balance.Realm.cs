@@ -78,7 +78,7 @@ public static partial class Balance
     /// <summary>Loyalty that the Golds lose with a House that tells the Obsidians the truth, and with a master who does it himself. The Reds hear of it with joy.</summary>
     public const double TruthGold = 9, TruthOwnGold = 18, TruthRed = 5, TruthPrice = 18;
     /// <summary>Red loyalty from which the Obsidians follow whoever told them. Below that they ask what became of the other low Colors there, and join the Rising.</summary>
-    public const double TruthTrust = 50;
+    public const double TruthTrust = 55;
     /// <summary>Chance that they believe a stranger. A cunning Politico finds the right voice for it.</summary>
     public static double TruthChance(House h) => Math.Clamp(.15 + .05 * Cunning(h.Circle), .25, .7);
 

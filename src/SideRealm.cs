@@ -9,9 +9,10 @@ public partial class SidePanel
 {
     bool grim;   // the cruel means are unfolded
 
-    /// <summary>What is being done in the mines here, in one line under the name of the province.</summary>
+    /// <summary>What is being done in the mines here, or what the clans of the ice know, in one line under the name of the province.</summary>
     void Dug(Action<string, string, string, Color> note)
     {
+        if (region == Lore.SouthernIce && V.TruthTold) note("signal", "The clans know what Golds are.", $"The truth\nSomebody has told the Obsidians that Golds are no gods. {(V.Me.Freed ? "They follow you by choice." : "They will never raise a war band for you.")}", V.Me.Freed ? Ui.Good : Ui.Warn);
         if (!V.IsMine(region) || Here.CrueltyEnds < V.Turn || Balance.CrueltyOf(Here.Cruelty) is not { } m) return;
         note("mine", $"{m.Name}, until turn {Here.CrueltyEnds}", $"{m.Name}\n{m.Text}\nThe mines dig {WindowParts.Percent(m.More)} more helium-3. Every turn there is a {WindowParts.Percent(Balance.CrueltyRisk(V.Me, m))} chance that it comes out.", Ui.Warn);
     }

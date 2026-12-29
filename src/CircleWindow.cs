@@ -81,7 +81,7 @@ public sealed class CircleWindow : GameWindow
         var box = c.Add(new RichBox()).Tip($"Loyalty {p.Loyalty:0} of 100\nBelow {Balance.Breaking}, there is a {Percent(Balance.BetrayalChance(V.Pace))} chance of betrayal each turn.\nHolding the office they want keeps them loyal. Duels won and rewards help. Rivals can bribe them.").Add(Kit.Col(4)).Quiet();
         var (icon, text, color) = Outlook(p, drift); var row = box.Add(Kit.Row(8)).Quiet(); row.Add(Kit.Icon("loyalty", 18, tone)); row.Add(Kit.Label("Loyalty", 16)).Quiet(); row.Add(Kit.Spring());
         if (Math.Abs(drift) >= .05) row.Add(Kit.Label($"{drift:+0.0;−0.0} each turn", 15, drift < 0 && color != Ui.Good ? color : Ui.Dim, Ui.Cond)).Quiet(); row.Add(Kit.Label($"{p.Loyalty:0}", 22, tone, Ui.CondBold)).Quiet();
-        box.Add(new Meter(p.Loyalty, tone, 8, Balance.Breaking)).Quiet(); c.Add(Line(icon, text, color, color == Ui.Good ? Ui.Dim : color));
+        box.Add(new Meter(p.Loyalty, tone, 8, Balance.Breaking)).Quiet(); if (p.GuestOf < 0) c.Add(Line(icon, text, color, color == Ui.Good ? Ui.Dim : color));
     }
     /// <summary>The one thing the player should know about this person's loyalty now.</summary>
     (string Icon, string Text, Color Tone) Outlook(Person p, double drift)
