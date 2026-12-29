@@ -156,7 +156,7 @@ public sealed partial class CityPlan
         public override void Build()
         {
             P.Build(); foreach (var s in P.Streets.Where(s => s.Width >= 20)) { float len = 0; for (int i = 0; i + 1 < s.Line.Length; i++) len += s.Line[i].DistanceTo(s.Line[i + 1]); for (float t = 40; t < len; t += 105) { var (p, d) = Along(s.Line, t); var q = p + Side(d) * (s.Width / 2 - 1.5f); if (!P.Blocked(q)) P.Put("lamp_mast", q, 0, 1); } }
-            for (int i = 0; i < 16; i++) { var p = L(-.75f + i * .1f, -.55f - i % 3 * .10f); if (P.Bare(p) < -2) P.Put("lamp_mast", p, i, 1.1f, -1); }
+            for (int i = 0; i < 16; i++) { var p = L(-.75f + i * .1f, -.55f - i % 3 * .10f); if (P.Bare(p) < -2) { P.Put("lamp_mast", p, i, 1.1f, -1); if (P.Fires.Count < 12) P.Fires.Add((p, 70, 1.3f)); } }
         }
         public override void People(CityPeople c, CityLife life) { base.People(c, life); foreach (var t in P.Things.GetValueOrDefault("lamp_mast") ?? []) life.Shine(t.At + new Vector3(0, 44, 0), 26, new(1, .62f, .22f, .62f)); foreach (var t in P.Things.GetValueOrDefault("lantern_tower") ?? []) life.Shine(t.At + new Vector3(0, 60 * t.Scale.Y, 0), 46 * t.Scale.X, new(1, .55f, .18f, .34f)); }
         public override IReadOnlyList<Stop> Stops() => [View(0, -.10f, 10, 8, 760) with { Lift = 34 }];

@@ -11,6 +11,8 @@ uniform float storm = 0.3;
 uniform float ice = 0.0;
 uniform float swell = 0.0;                                   // height of the waves in meters, on a grid fine enough for them
 uniform vec3 dry[8];                                         // holes in the sea: middle and radius
+uniform vec4 fires[12];                                       // lights that the water carries towards the eye: place, length, strength
+uniform vec3 fire_tint : source_color = vec3(1.0, 0.36, 0.08);
 varying vec3 v_at;
 varying vec2 v_slope;
 varying float v_crest;
@@ -43,7 +45,10 @@ void fragment() {
 		body = mix(body, vec3(0.86, 0.94, 0.98), ice * smoothstep(0.20, 0.42, texture(noise, p * 0.0034 + vec2(t * 0.0002)).b) * 0.85);
 		vec3 r = reflect(-view, n); r.y = abs(r.y); vec3 day = (sky_high * 0.4 + sky_low * 0.6) * (0.35 + 0.65 * luma(sky_low)) + sun_tint * sun_power * max(sun_at.y, 0.0) * 0.5;
 		ALBEDO = vec3(0.0); ROUGHNESS = 1.0; SPECULAR = 0.0;
-		EMISSION = mix(body * day, mirror_sky(r, 0.04 + 0.10 * (1.0 - fade)), f) + vec3(0.92, 0.95, 0.96) * foam * day * 0.8; 
+		EMISSION = mix(body * day, mirror_sky(r, 0.04 + 0.10 * (1.0 - fade)), f) + vec3(0.92, 0.95, 0.96) * foam * day * 0.8;
+		vec2 see = normalize(p - CAMERA_POSITION_WORLD.xz); float shine_on = 0.0;
+		for (int i = 0; i < 12; i++) if (fires[i].w > 0.0) { vec2 to = fires[i].xy - p; float along = dot(to, see), off = dot(to, vec2(-see.y, see.x)) + (a.g - 0.5) * 26.0; shine_on += fires[i].w * smoothstep(-14.0, 8.0, along) * exp(-max(along, 0.0) / fires[i].z) * exp(-off * off / (90.0 + along * along * 0.012)); }
+		EMISSION += fire_tint * shine_on * (0.25 + 1.5 * smoothstep(0.35, 0.75, b.g * 0.6 + a.r * 0.5)) * mix(0.25, 1.0, night);
 	}
 	RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
 	FOG = haze(v_at, CAMERA_POSITION_WORLD);

@@ -197,7 +197,7 @@ public sealed partial class CityPlan
         public override string? Role(Zone z, float edge) => z == Zone.Low ? P.Pick(new[] { "tenement_a", "tenement_b", "tenement_c" }) : null;
         public override void Build()
         {
-            P.Build(); for (int i = 0; i < Fires; i++) { float x = Of(i); var p = P.Local(x, Shore(x) + 74); P.Solid("furnace", p, -P.Ahead, new Vector3(1.28f, i % 3 == 1 ? 1.75f : 1.42f, 1.15f), Look.LowWalls[i % 3] * .8f); if (i % 2 == 0) P.Solid("stacks", P.Local(x + 79, Shore(x) + 86), P.Ahead, new Vector3(1.1f, 2.6f, 1.1f), Look.LowWalls[1]); else P.Solid("goliath", P.Local(x + 79, Shore(x) + 24), P.Ahead, new Vector3(.5f, .55f, .8f), new Color("8a5a34")); }
+            P.Build(); for (int i = 0; i < Fires; i++) { float x = Of(i); var p = P.Local(x, Shore(x) + 74); P.Solid("furnace", p, -P.Ahead, new Vector3(1.28f, i % 3 == 1 ? 1.75f : 1.42f, 1.15f), Look.LowWalls[i % 3] * .8f); if (i % 2 == 0) P.Solid("stacks", P.Local(x + 79, Shore(x) + 86), P.Ahead, new Vector3(1.1f, 2.6f, 1.1f), Look.LowWalls[1]); else P.Solid("goliath", P.Local(x + 79, Shore(x) + 24), P.Ahead, new Vector3(.5f, .55f, .8f), new Color("8a5a34")); var mouth = S(i, .72f, 0); P.Fires.Add((new(mouth.X, mouth.Z), 150, .9f)); }
             Say(Zone.Works, L(0, -.12f), 300, 110, "The furnaces of Hellas", "They have not gone out in two hundred years. A child here learns the word for night from a picture.");
         }
         Vector3 S(int i, float t, float e, float up = 0) { float x = Of(i) + e * (7 + 5 * t) + 9 * MathF.Sin(t * 5 + i); var p = P.Local(x, Shore(Of(i)) + 30 - t * 62); return new(p.X, Math.Max(P.Bare(p), P.Water) + .8f + up, p.Y); }
@@ -208,7 +208,7 @@ public sealed partial class CityPlan
         }
         public override void People(CityPeople c, CityLife life)
         {
-            base.People(c, life); for (int i = 0; i < Fires; i++) { var a = S(i, .9f, 0); life.Shine(a + new Vector3(0, 3, 0), 60, new(1, .33f, .06f, .55f)); life.Shine(S(i, .1f, 0, 10), 46, new(1, .45f, .12f, .55f)); life.Smoke(a, 14, 60, 12, new(.75f, .52f, .42f, .40f), 10, 0, 1); var q = P.At(P.Local(Of(i), Shore(Of(i)) + 80)); life.Smoke(q + new Vector3(0, 140, 0), 15, 210, 24, new(.13f, .08f, .07f, .72f), 16, .12f, .7f); }
+            base.People(c, life); for (int i = 0; i < Fires; i++) { var a = S(i, .9f, 0); life.Shine(a + new Vector3(0, 9, 0), 22, new(1, .33f, .06f, .55f)); life.Shine(S(i, .1f, 0, 16), 40, new(1, .45f, .12f, .55f)); life.Smoke(a, 14, 60, 12, new(.75f, .52f, .42f, .40f), 10, 0, 1); var q = P.At(P.Local(Of(i), Shore(Of(i)) + 80)); life.Smoke(q + new Vector3(0, 140, 0), 15, 210, 24, new(.13f, .08f, .07f, .72f), 16, .12f, .7f); }
         }
         public override IReadOnlyList<Stop> Stops() => [View(-.05f, -.10f, 13, 7, 700) with { Lift = 58, Floor = p => Math.Max(P.Y(p), 4) }];
         public override (string Name, string Text)? Tell(string model) => model == "furnace" ? ("Furnace", "Iron goes in at the top, and hulls for a whole fleet come out at the bottom.") : base.Tell(model);
