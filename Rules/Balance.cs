@@ -170,7 +170,7 @@ public static class Balance
             cr += info.Credits + MarketYield * r.Markets; he += info.Helium + MineYield * r.Mines; inf += info.Influence; troops += r.Troops;
         }
         cr *= h.Mood(Color.Silver).Output * (h.Id == HouseId.Julii ? 1.2 : 1) * (h.Has("charter") ? 1.15 : 1);
-        he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.7 : 1) * (h.Has("laurel") ? 1.25 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
+        he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.6 : 1) * (h.Has("laurel") ? 1.25 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
             * QuotaYield(h.Quota);
         inf = inf * (.4 + .6 * h.Mood(Color.Copper).Output) + FameInfluence(h);
         return new(cr * pace, he * pace, inf * pace, Math.Max(0, troops - FreeLegions * count) * Wage * RealmPrice(count) * pace);
@@ -187,7 +187,7 @@ public static class Balance
     public static Income IncomeOf(PlayerView v) => IncomeOf(v.Me, v.Mine.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), v.Pace);
 
     /// <summary>Credits paid on Luna for one unit of helium-3.</summary>
-    public const double HeliumPrice = .75;
+    public const double HeliumPrice = 1;
     /// <summary>Favor at which a minor House joins, and what every rival loses there when someone else comes courting.</summary>
     public const double CourtGoal = 100, CourtRivalry = 12;
     public static double CourtGain(House h, int region) => (40 + h.Standing / 4) * CourtEase(region);

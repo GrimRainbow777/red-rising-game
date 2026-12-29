@@ -64,7 +64,7 @@ sealed class Planner
         v = view; me = v.Me; skill = level;
         gentle = skill == Difficulty.Gentle; harsh = skill == Difficulty.Harsh;
         rng = new Rng(seed ^ (ulong)(v.Turn * 7919 + v.Seat * 104729));
-        slack = gentle ? .4 : harsh ? .05 : .35;
+        slack = harsh ? .2 : .6;
         mine = v.Mine.ToList(); held = mine.Count; progress = v.Turn / (double)v.Turns;
         self = Character.Of(me.Id); aggression = self.War;
         quality = Balance.TroopQuality(me); home = Balance.HomeGround(me.Id) * Balance.LastStand(held);
@@ -171,9 +171,9 @@ sealed class Planner
         foreach (var d in me.Decisions) if (!Try(new Order(OrderKind.Answer) { Decision = d.Id, Choice = Choose(d) })) Try(new Order(OrderKind.Answer) { Decision = d.Id, Choice = Events.Of(d.Key).Options.Length - 1 });
 
         var red = me.Mood(Color.Red);
-        // The present quota is kept for a while, so that the mines do not change course every other turn.
+        // The present quota is kept for a while, so that the mines do not change course every other turn. Harsh knows that a steady one is worth most.
         double calm = red.Loyalty + (me.Quota == Quota.Merciful ? -4 : me.Quota == Quota.Brutal ? 4 : 0);
-        var quota = calm < 47 ? Quota.Merciful : calm > (me.Helium < 30 ? 66 : 76) ? Quota.Brutal : Quota.Standard;
+        var quota = calm < (harsh ? 35 : 47) ? Quota.Merciful : !harsh && calm > (me.Helium < 30 ? 66 : 76) ? Quota.Brutal : Quota.Standard;
         if (quota != me.Quota) Try(new Order(OrderKind.SetQuota) { Quota = quota });
 
         if (claimant != null && claimant.Relation == Relation.Peace && !(gentle && claimant.ClaimTurns < v.ClaimHold / 2)) Try(new Order(OrderKind.DeclareWar) { House = claimant.Seat });
