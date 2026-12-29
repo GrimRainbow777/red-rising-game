@@ -169,7 +169,7 @@ public partial class SidePanel : GamePanel
         var told = V.Me.News.Where(n => n.Kind == NewsKind.Bad && n.Turn == V.Turn - 1).ToList();
         // What only this House knows about a battle follows the news that everyone heard.
         string Whole(Happening x) { var more = told.Find(n => n.Region >= 0 && n.Region == x.Region); if (more != null) told.Remove(more); return more == null ? x.Text : $"{x.Text} {more.Text}"; }
-        var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(Whole).ToList(); bad.AddRange(told.Select(n => n.Text).Distinct());
+        var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && !(x.Kind == HappeningKind.Docks && x.Attacker == V.Seat) && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(Whole).ToList(); bad.AddRange(told.Select(n => n.Text).Distinct());
         if (bad.Count > 0 && !V.Over)
         {
             var part = body.Add(Kit.Col(3)); part.Add(Kit.Heading("Bad news from last turn", "news")); part.Add(Kit.Card(out var words, 10, Ui.Bad, new Color(Ui.Raised, .7f), 8));

@@ -114,8 +114,11 @@ public sealed partial class Engine
         void Say(bool shut, string whom, int seat) => Show(HappeningKind.Docks, NewsKind.War, shut ? $"{Upper(Lore.OwnerName(S, master, phobos.Id))} closes the docks of Phobos to {whom}." : $"The docks of Phobos are open again to {whom}.", phobos.Id, attacker: master, defender: seat, success: !shut);
         // When the master has just spoken for everybody, nobody needs to hear it again House by House.
         if (master == Region.Rebels && changed.Count > 0) Say(true, "every ship of the Society", -1); else if (!S.Happenings.Any(x => x.Kind == HappeningKind.Docks)) foreach (var h in changed) Say(h.DocksShut, $"the ships of {NameOf(h)}", h.Seat);
+        else if (all) foreach (var h in changed) Tell(h, NewsKind.Bad, $"{NameOf(S.Houses[master])} has closed the docks of Phobos to you and everybody else. Your provinces on Mars earn {(1 - Balance.DocksShare) * 100:0}% fewer credits, and helium-3 is hard to sell. You have a just cause for war.", phobos.Id);
         if (all) foreach (var h in Alive.Where(h => h.Seat != master && h.Relations[master] != Relation.War)) h.Cause[master] = true;
         bool toll = S.DockRule == DockRule.Toll; int paying = toll ? S.Regions.Count(r => Lore.Regions[r.Id].World == World.Mars && r.Owner != master && r.Owner != Region.Rebels && (r.Owner < 0 || !S.Houses[r.Owner].DocksShut)) : 0;
+        int Trading(House h) => Held(h).Count(r => Lore.Regions[r.Id].World == World.Mars);
+        if (toll) foreach (var h in Alive.Where(h => h.Seat != master && !h.DocksShut && !h.PaysToll && Trading(h) > 0)) Tell(h, NewsKind.Bad, $"{NameOf(S.Houses[master])} takes a toll at the docks of Phobos. It costs you {Balance.TollPrice * Trading(h) * pace:0.#} credits each turn.", phobos.Id);
         foreach (var h in S.Houses) (h.PaysToll, h.TollFrom, h.SellsAlone) = (toll && h.Seat != master && !h.DocksShut, h.Seat == master ? paying : 0, all && h.Seat == master);
     }
 
