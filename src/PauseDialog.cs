@@ -13,12 +13,13 @@ public static class PauseDialog
         var v = g.V; var c = Page(g, "Paused", $"{g.HouseName(v.Seat)}, turn {v.Turn} of {v.Turns}");
         void Item(string text, string icon, Action press, Look look = Look.Normal, string tip = "") { var b = c.Add(Kit.Button(text, press, tip: tip == "" ? "" : text + "\n" + tip, look: look, icon: icon)).Min(0, 46); b.Alignment = HorizontalAlignment.Left; b.AddThemeConstantOverride("h_separation", 14); b.AddThemeFontSizeOverride("font_size", 18); }
         Item("Resume", "play", g.CloseModal, Look.Primary, "Esc");
-        Item("Save game", "save", () => Save(g)); Item("How to play", "help", () => Dialogs.Help(g, false, () => Show(g, saved))); Item("Full screen", "fullscreen", Main.ToggleFullScreen, tip: "F11");
+        if (g.Guide != null) Item("Lessons", "news", () => LessonDialog.Show(g), tip: "What you have learned and what is still to come."); Item("Save game", "save", () => Save(g)); Item("How to play", "help", () => Dialogs.Help(g, false, () => Show(g, saved))); Item("Full screen", "fullscreen", Main.ToggleFullScreen, tip: "F11");
         var graphics = c.Add(Kit.Pad(15, 0, 0, 0)).Add(Kit.Row(14)); graphics.Add(Kit.Icon("globe", 18, Ui.Text)); graphics.Add(Kit.Label("Graphics", 18, Ui.Text, Ui.Medium)).Grow(); graphics.Add(Kit.Choice(Settings.Graphics, Settings.Level, level => { Settings.Level = level; Show(g, saved); }, font: 16)).Min(270);
+        if (g.Guide == null && Teach.Hints && !v.Over) { var notes = c.Add(Kit.Pad(15, 0, 0, 0)).Add(Kit.Row(14)); notes.Add(Kit.Icon("news", 18, Ui.Text)); notes.Add(Kit.Label("Oswin's notes", 18, Ui.Text, Ui.Medium)).Grow(); notes.Add(Kit.Choice([(true, "On", "Notes on\nA short note when you see something for the first time. They end with your first match."), (false, "Off", "Notes off\nOswin keeps his thoughts to himself.")], Teach.Hints, on => { Teach.Hints = on; Show(g, saved); }, font: 16)).Min(200); }
         Item("Leave to menu", "menu", () => Leave(g, "Leave the match?", "Leave", () => g.Main.ShowMenu())); Item("Quit game", "exit", () => Leave(g, "Quit the game?", "Quit", () => g.GetTree().Quit()));
         if (saved != "") Note(c, "check", Ui.Good, saved);
         else if (!v.Over && v.Turn > 1 && g.Match.Kept < v.Turn) Note(c, "fear", Ui.Bad, "The match could not save itself after the last turn. Try to save it under a name of your own.");
-        else if (!v.Over) Note(c, "save", Ui.Dim, "The match saves itself after every turn. Orders you have only planned are not part of any save.");
+        else if (!v.Over) Note(c, "save", Ui.Dim, g.Guide != null ? "The tutorial saves itself all the time, with everything you have planned." : "The match saves itself after every turn. Orders you have only planned are not part of any save.");
         c.Add(new Keys(k => { if (k == Key.Escape) { g.CloseModal(); return true; } return false; }));
     }
 
@@ -36,7 +37,7 @@ public static class PauseDialog
         var note = c.Add(Kit.Label("", 15, Ui.Dim, wrap: true)); var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Back", () => Show(g))).Grow().Min(0, 44); var save = row.Add(Kit.Button("Save", () => { }, look: Look.Primary)).Grow().Min(0, 44); save.Pressed += Write;
         void Check()
         {
-            string n = name.Text.Trim(); bool taken = n != "" && LocalMatch.Exists(n), own = n.Equals(LocalMatch.AutoSave, StringComparison.OrdinalIgnoreCase); save.Disabled = n == "" || own; save.Text = taken ? "Replace" : "Save"; save.TooltipText = n == "" ? "!A save needs a name." : "";
+            string n = name.Text.Trim(); bool taken = n != "" && LocalMatch.Exists(n), own = LocalMatch.Own(n); save.Disabled = n == "" || own; save.Text = taken ? "Replace" : "Save"; save.TooltipText = n == "" ? "!A save needs a name." : "";
             note.Text = own ? "The game keeps this name for itself." : taken ? "There is a save with this name. It will be replaced." : g.Match.Halfway ? "The save holds the start of this turn. Orders given since are not part of it, also those of your friends." : g.Orders.Count > 0 && !v.Over ? "The orders you have planned this turn are not part of the save." : "You will find it in the main menu.";
         }
         void Write()
@@ -50,6 +51,8 @@ public static class PauseDialog
     /// <summary>Asks once more when leaving now would lose something.</summary>
     static void Leave(GameScreen g, string question, string answer, Action go)
     {
+        // The tutorial keeps the plans of the turn as well.
+        if (g.Guide?.Keep() == null && g.Guide != null) { go(); return; }
         var v = g.V; bool unsaved = g.Match.Kept < v.Turn, others = g.Match.Halfway; int orders = g.Orders.Count; if (v.Over || !unsaved && !others && orders == 0) { go(); return; }
         var c = Page(g, question, unsaved ? v.Turn == 1 ? "This is the first turn, and the match has not been saved yet. If you go now, it is gone." : "This turn could not be saved. If you go now, it is lost." : $"The match is saved as it stood at the start of turn {v.Turn}. " + (others ? "Every order given since, also by the other players, will be lost." : orders == 1 ? "The order you have given since will be lost." : $"The {orders} orders you have given since will be lost."));
         var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Stay", () => Show(g), look: Look.Primary)).Grow().Min(0, 44); if (unsaved) row.Add(Kit.Button("Save first", () => Save(g))).Grow().Min(0, 44); row.Add(Kit.Button(answer, go, look: Look.Danger)).Grow().Min(0, 44);

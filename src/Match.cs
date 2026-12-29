@@ -20,13 +20,15 @@ public interface IMatch
 }
 
 /// <summary>What the menu shows about one save. Without a Config it cannot be opened, and Problem says why.</summary>
-public sealed record SaveInfo(string Name, DateTime When, MatchConfig? Config = null, int Turn = 0, bool Over = false, string? Problem = null);
+public sealed record SaveInfo(string Name, DateTime When, MatchConfig? Config = null, int Turn = 0, bool Over = false, string? Problem = null, Lesson? Lesson = null);
 
 /// <summary>A match on this computer, against computer Houses and other people sharing the screen.</summary>
 public sealed class LocalMatch(Engine engine) : IMatch
 {
     const string Folder = "user://saves";
-    public const string AutoSave = "autosave";
+    public const string AutoSave = "autosave", LessonSave = "tutorial";
+    /// <summary>Names that the game writes to by itself.</summary>
+    public static bool Own(string name) => name.ToLowerInvariant() is AutoSave or LessonSave;
     readonly Dictionary<int, IReadOnlyList<Order>> waiting = [];
     /// <summary>The last turn that is in a save, or 0. It falls behind when a save could not be written.</summary>
     public int Kept { get; private set; }
@@ -35,17 +37,24 @@ public sealed class LocalMatch(Engine engine) : IMatch
 
     public IReadOnlyList<int> HumanSeats => engine.S.Houses.Where(h => h.Human && (h.Alive || engine.S.Over)).Select(h => h.Seat).ToList();
     public PlayerView View(int seat) => engine.View(seat);
+    /// <summary>How far the tutorial has come, or null in every other match.</summary>
+    public Lesson? Lesson => engine.S.Lesson;
+    /// <summary>The tutorial prepares its lessons with this. No other match may be touched.</summary>
+    public bool Prepare(Func<GameState, bool> change) => Lesson != null && !engine.S.Over && change(engine.S);
+    /// <summary>The tutorial has a save of its own, so that it never takes the place of a match.</summary>
+    public string? Keep() => SaveAs(Lesson != null ? LessonSave : AutoSave);
 
     public bool Submit(int seat, IReadOnlyList<Order> orders)
     {
         waiting[seat] = orders;
         if (HumanSeats.Any(s => !waiting.ContainsKey(s))) return false;
-        var all = engine.S.Houses.Select(h => h.Human ? waiting.GetValueOrDefault(h.Seat, []) : Ai.Decide(engine.View(h.Seat), engine.S.Config.Seed)).ToList();
-        engine.Resolve(all); waiting.Clear();
+        IReadOnlyList<Order> Plan(House h) { var plan = Ai.Decide(engine.View(h.Seat), engine.S.Config.Seed); return Lesson == null ? plan : Tutorial.Tame(engine.S, h, plan, orders); }
+        var all = engine.S.Houses.Select(h => h.Human ? waiting.GetValueOrDefault(h.Seat, []) : Plan(h)).ToList();
+        engine.Resolve(all); waiting.Clear(); Tutorial.After(engine.S);
         // Once every human House has fallen the computer Houses play on, so the match still gets an ending.
         while (!engine.S.Over && HumanSeats.Count == 0)
             engine.Resolve(engine.S.Houses.Select(h => (IReadOnlyList<Order>)Ai.Decide(engine.View(h.Seat), engine.S.Config.Seed)).ToList());
-        SaveAs(AutoSave);
+        Keep();
         return true;
     }
 
@@ -80,6 +89,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
     public static bool Exists(string name) => FileAccess.FileExists(PathOf(name));
     public static LocalMatch Load(string name) { var e = new Engine(Save.Read(FileAccess.GetFileAsString(PathOf(name)))); return new(e) { Kept = e.S.Turn }; }
     public static void Delete(string name) => DirAccess.RemoveAbsolute(PathOf(name));
+    public static LocalMatch NewLesson() => new(Tutorial.New());
     public static LocalMatch New(MatchConfig c) => new(Engine.NewMatch(c));
 
     /// <summary>All saves, newest first. A file with a name that this class would not write is not one of ours.</summary>
@@ -101,6 +111,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
                 else if (key == "Config") info = info with { Config = JsonSerializer.Deserialize<MatchConfig>(ref json, Words) };
                 else if (key == "Turn") info = info with { Turn = json.GetInt32() };
                 else if (key == "Outcome") info = info with { Over = json.GetString() != nameof(Outcome.None) };
+                else if (key == "Lesson") info = info with { Lesson = JsonSerializer.Deserialize<Lesson>(ref json, Words) };
                 else json.Skip();
             }
         }
