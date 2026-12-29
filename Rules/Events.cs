@@ -14,15 +14,30 @@ public static class Events
         new(label, hint, (e, h, _) => f(e, h)) { Price = new(0, credits, helium, influence) };
     static void Rising(Engine e, House h, double d) { foreach (var r in e.S.Regions.Where(r => r.Owner == h.Seat)) r.Rising = Math.Clamp(r.Rising + d, 0, 100); }
 
+    static string Stakes(int terms) { var s = Balance.Stakes(terms); return $"The winner gains {s.Fame:0} standing and {s.Influence:0} influence. The loser drops {s.Shame:0} standing."; }
+    /// <summary>True for a challenge to a duel, on either terms.</summary>
+    public static bool IsDuel(string key) => key is "duel" or "yield";
+    /// <summary>True for what another House or a discovery brings to the table. Such a moment never comes up by chance.</summary>
+    public static bool Special(string key) => IsDuel(key) || key is "truce" or "base";
     /// <summary>True for a House with helium-3 to dig.</summary>
     static bool Digs(GameState s, House h) => s.Regions.Any(r => r.Owner == h.Seat && Lore.Regions[r.Id].Helium + r.Mines > 0);
 
     public static readonly EventInfo[] All =
     [
-        new("duel", "A white glove", "A white glove lies on the marble in front of you. {house} has challenged your House, before everyone who matters. The guests are already making room for the Bleeding Place, and a White has been sent for to bless it.", null,
+        new("duel", "A white glove", "A white glove lies on the marble in front of you. {house} has challenged your House to a duel to the death, before everyone who matters. The guests are already making room for the Bleeding Place, and a White has been sent for to bless it.", null,
         [
-            new("Send our champion", "The winner gains 9 standing and 8 influence. The loser drops 8 standing, and 1 time in 3 they die.", (e, h, d) => e.FightDuel(d.FromHouse, h.Seat)),
+            new("Send our champion", Stakes(Balance.ToTheDeath) + " The loser dies.", (e, h, d) => e.FightDuel(d.FromHouse, h.Seat, Balance.ToTheDeath)),
             new("Refuse", "You lose standing, and they gain a just cause for war.", (e, h, d) => e.RefuseDuel(d.FromHouse, h.Seat)),
+        ]),
+        new("yield", "A white glove", "A white glove lies on the marble in front of you. {house} has challenged your House to a duel, but only until one side yields. A White will bless the Bleeding Place, and a Yellow has been told to bring bandages.", null,
+        [
+            new("Send our champion", Stakes(Balance.ToAYield) + " Nobody dies.", (e, h, d) => e.FightDuel(d.FromHouse, h.Seat, Balance.ToAYield)),
+            new("Refuse", "You lose standing, and they gain a just cause for war.", (e, h, d) => e.RefuseDuel(d.FromHouse, h.Seat)),
+        ]),
+        new("base", "A door in the rock", "Your informants have followed a food cart that nobody would sign for. Behind a pump room {place} there is a door that is on no map, and behind the door are bunks, radios and a printing press. This is where the Rising is led from. They do not know yet that they have been found.", null,
+        [
+            Opt("Storm it tonight", $"-{Balance.StormPrice:0} credits, +{Balance.StormFame:0} standing, the Rising -{Balance.StormRelief:0} in every province and slower from now on, Red loyalty -{Balance.StormHurt:0}", (e, h) => e.StormBase(h), credits: Balance.StormPrice),
+            Opt("Knock, and offer terms", $"The Rising -{Balance.PactRelief:0} in your provinces, Red loyalty +{Balance.PactLoyalty:0}, Gold loyalty -{Balance.PactGold:0}", (e, h) => e.BargainWithBase(h)),
         ]),
         new("truce", "An offer of truce", "{house} offers a truce. Neither side could attack the other for some time.", null,
         [

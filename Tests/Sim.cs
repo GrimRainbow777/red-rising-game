@@ -4,7 +4,7 @@ using RedRising.Rules;
 /// <summary>Lets the computer play itself many times and reports how balanced the game is.</summary>
 static class Sim
 {
-    public static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 3 };
+    public static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 2 };
 
     public static MatchConfig Config(ulong seed, int turns = 40, int houses = 2, Difficulty d = Difficulty.Fair, MapSize map = MapSize.Mars, bool home = false)
     {

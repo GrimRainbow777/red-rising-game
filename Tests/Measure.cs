@@ -154,7 +154,7 @@ static class Measure
         }
         if (what is "events" or "all")
             // The same message arrives every fourth turn, so that the difference between its answers can be seen at all.
-            foreach (var ev in Events.All.Where(x => x.Key is not ("duel" or "truce"))) for (int k = 0; k < ev.Options.Length; k++)
+            foreach (var ev in Events.All.Where(x => !Events.Special(x.Key))) for (int k = 0; k < ev.Options.Length; k++)
             {
                 int choice = k; Line($"{ev.Key}: {ev.Options[k].Label}", (e, l) =>
                 {

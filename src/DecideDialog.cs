@@ -68,7 +68,7 @@ public static partial class DecideDialog
             "laurel" => new("A report from the mines", "red", Ui.Of(Caste.Red).Lightened(.1f), Scene.Over(mine, Scene.Low)),
             "pitvipers" => new("A question from the overseers", "mine", Ui.Of(Caste.Red).Lightened(.1f), Scene.Over(mine, Scene.Night) with { Lamps = 1.8f }),
             "carver" => new("A quiet word from your Grays", "hidden", Ui.Of(Caste.Copper).Lightened(.1f), Scene.Over(trade, Scene.Night) with { Lamps = 2.4f }),
-            "institute" => new("From the parents of the brightest", "gold", Ui.Of(Caste.Gold), Scene.Over(seat, Scene.Day)),
+            "institute" => new("A bannerman asks to see you alone", "gold", Ui.Of(Caste.Gold), Scene.Over(seat, Scene.Day)),
             "obsidians" => new("A ship from the ice", "fear", Ui.Text, Scene.Over(seat, Scene.Behind) with { Dawn = .8f, Lamps = 1 }),
             "bloodprice" => new("A family in mourning", "blade", Ui.Of(Caste.Gold), Scene.Over(seat, Scene.Low)),
             "shortweight" => new("A report from the docks", "dock", Ui.Of(Caste.Silver), Scene.Over(trade, Scene.Behind) with { Rise = .5f, Shift = -.2f, Lamps = 2, Dawn = .6f }),

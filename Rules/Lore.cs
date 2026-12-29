@@ -13,7 +13,7 @@ public sealed record ReformInfo(string Key, string Name, int Cost, string Text, 
 
 public static class Lore
 {
-    public const int Agea = 4, Phobos = 12, Citadel = 13;
+    public const int Agea = 4, Phobos = 12, Citadel = 13, Io = 33, Callisto = 35;
     /// <summary>Where House Raa begins in the Core, which has no home for it. It gets this one province, because nobody else is near.</summary>
     public const int Landing = 30;
 
@@ -25,7 +25,7 @@ public static class Lore
         new(World.Venus, "Venus", "The shipwrights' pearl", "Warm seas, white islands, and the busiest shipyards in the Core.", "Masters of the yards", "The Iron Rain burns half as much helium-3."),
         new(World.Mercury, "Mercury", "The Sun's anvil", "Small, bright and rich in metal, with cities that hide from the noon.", "Metal without end", "Each legion costs 2 fewer credits."),
         new(World.Jupiter, "Jupiter", "Realm of the Moon Lords", "Proud, spare people on hard moons, and the great ring of docks that builds their ships.", "Moon Lord discipline", "Your troops fight 10% better."),
-        new(World.Saturn, "Saturn", "The quiet edge", "Cold moons under the rings, so far from Luna that its laws arrive late. Within living memory the Sovereign had one of them burned. Rhea still hangs there, black, and nobody has gone back.", "Far from Luna", "Fear fades half as fast."),
+        new(World.Saturn, "Saturn", "The quiet edge", "Cold moons under the rings, so far from Luna that its laws arrive late. Within living memory the Sovereign had one of them burned. Rhea still hangs there, black, and nobody has gone back.", "Too far to be bullied", "The loyalty of your Colors no longer fades with time."),
     ];
     public static WorldInfo Of(World w) => Worlds[(int)w];
 
@@ -44,39 +44,39 @@ public static class Lore
         new(9, World.Mars, "Hellas", "Foundries", -32, 74, false, 9, 5, 0, 1, 4, [7, 8, 10, 35], "A wide lake in the great southern basin, red all night with the light of its furnaces."),
         new(10, World.Mars, "Elysium", "Highland cities", 2, 131, false, 7, 1, 1, 1, 4, [8, 9, 11, 27], "White cities on the eastern rise, among old bannermen and older orchards."),
         new(11, World.Mars, "Utopia", "Islands and mines", 43, 107, false, 4, 4, 0, 0, 4, [1, 8, 10], "Low islands where the northern sea drowned the plain, with shafts below the waves. The name is an old joke among the people who dig there."),
-        new(12, World.Mars, "Phobos", "Moon of docks", 0, 0, true, 5, 3, 1, 1, 9, [4, 5, 17, 18, 31], "Thirty million people live in its needles and hollows, and all the helium-3 of Mars passes through its docks."),
+        new(12, World.Mars, "Phobos", "Moon of docks", 0, 0, true, 9, 0, 1, 1, 9, [4, 5, 17, 18, 31], "Thirty million people live in its needles and hollows, and all the helium-3 of Mars passes through its docks."),
 
-        new(13, World.Luna, "The Citadel", "The Sovereign's seat", 8, -8, false, 6, 0, 5, 3, 15, [14, 15], "Woods, lakes and villas around one tower shaped like a sword. Purple Praetorians guard whoever sits here.", "in the"),
+        new(13, World.Luna, "The Citadel", "The Sovereign's seat", 8, -8, false, 6, 0, 5, 3, 18, [14, 15], "Woods, lakes and villas around one tower shaped like a sword. Purple Praetorians guard whoever sits here.", "in the"),
         new(14, World.Luna, "The High City", "City of layers", -16, 38, false, 9, 0, 3, 1, 9, [13, 15, 16, 18], "The greatest city of the Society, street above street. Every level down is darker, poorer and louder, until the last one, which is called Lost City.", "in the"),
-        new(15, World.Luna, "Sea of Serenity", "Crowded shore", 40, 14, false, 6, 1, 2, 0, 5, [13, 14, 16, 17], "Towers stand shoulder to shoulder along the dark water. One district alone holds five million people, and all of them are late.", "in the"),
-        new(16, World.Luna, "Mare Anguis", "Harbor districts", 22, 74, false, 4, 3, 0, 0, 5, [14, 15, 17], "The Serpent Sea, and the millions who live along it. The tenements go down to the waterline. The rents do not."),
-        new(17, World.Luna, "Far Side", "Refineries", 10, 160, false, 4, 3, 0, 0, 5, [12, 15, 16, 18], "The half of Luna that visitors are not shown. A whole fleet could hide behind it, and some have.", "on the"),
-        new(18, World.Luna, "Flaminius Docks", "Orbital dock", 0, 0, true, 6, 1, 2, 1, 7, [14, 17, 6, 12, 19, 27], "The gate of Earth and Luna, where every civilian ship is searched.", "at the"),
+        new(15, World.Luna, "Sea of Serenity", "Crowded shore", 40, 14, false, 7, 0, 2, 0, 5, [13, 14, 16, 17], "Towers stand shoulder to shoulder along the dark water. One district alone holds five million people, and all of them are late.", "in the"),
+        new(16, World.Luna, "Mare Anguis", "Harbor districts", 22, 74, false, 6, 1, 0, 0, 5, [14, 15, 17], "The Serpent Sea, and the millions who live along it. The tenements go down to the waterline. The rents do not."),
+        new(17, World.Luna, "Far Side", "Refineries", 10, 160, false, 4, 2, 0, 0, 5, [12, 15, 16, 18], "The half of Luna that visitors are not shown. A whole fleet could hide behind it, and some have.", "on the"),
+        new(18, World.Luna, "Flaminius Docks", "Orbital dock", 0, 0, true, 7, 0, 2, 1, 7, [14, 17, 6, 12, 19, 27], "The gate of Earth and Luna, where every civilian ship is searched.", "at the"),
 
-        new(19, World.Earth, "Africa", "Spaceports", 6, 20, false, 7, 1, 1, 0, 7, [20, 21, 23, 5, 18], "The last great launch fields of Earth. Leaving this planet is hard work, so most cargo goes by way of Luna."),
+        new(19, World.Earth, "Africa", "Spaceports", 6, 20, false, 8, 0, 1, 0, 7, [20, 21, 23, 5, 18], "The last great launch fields of Earth. Leaving this planet is hard work, so most cargo goes by way of Luna."),
         new(20, World.Earth, "Asia", "Megacities", 42, 92, false, 10, 0, 1, 0, 8, [19, 22, 23], "More people than some whole moons, and as many Coppers counting them."),
-        new(21, World.Earth, "The Americas", "Farm belts", 22, -88, false, 7, 1, 0, 0, 5, [19, 22, 23], "Two continents of grain and cattle. The ships that feed Luna are loaded here.", "in the"),
-        new(22, World.Earth, "South Pacifica", "Silos and sea farms", -28, 142, false, 4, 3, 0, 0, 6, [20, 21], "A poor corner of a rich world: grain silos, sea farms, and families who have given their children to the Grays for generations."),
+        new(21, World.Earth, "The Americas", "Farm belts", 22, -88, false, 8, 0, 0, 0, 5, [19, 22, 23], "Two continents of grain and cattle. The ships that feed Luna are loaded here.", "in the"),
+        new(22, World.Earth, "South Pacifica", "Silos and sea farms", -28, 142, false, 6, 1, 0, 0, 6, [20, 21], "A poor corner of a rich world: grain silos, sea farms, and families who have given their children to the Grays for generations."),
         new(23, World.Earth, "Europe", "Old capitals", 52, 14, false, 6, 0, 2, 1, 7, [19, 20, 21], "Old capitals of music and marble, with ruins between them. Every soprano dreams of the stage in Vienna."),
 
         new(24, World.Venus, "Ishtar", "Highland palaces", 58, -10, false, 7, 0, 2, 1, 9, [25, 27], "Cool heights above the warm sea, where the rich of the Core wait out the wars they pay for."),
-        new(25, World.Venus, "Aphrodite", "Island cities", -5, 70, false, 8, 1, 0, 0, 5, [24, 26, 27], "A long chain of white beaches, reefs and pleasure cities."),
-        new(26, World.Venus, "Lada", "Reef mines", -52, -20, false, 4, 4, 0, 0, 5, [25], "Low islands in the southern sea, with deep shafts beneath the coral."),
-        new(27, World.Venus, "Venusian Shipyards", "Orbital shipyards", 0, 0, true, 6, 2, 0, 1, 9, [24, 25, 10, 18, 28], "One of the two great yards of the Society. Hulls hang here in rows, with their ribs open to the stars.", "at the"),
+        new(25, World.Venus, "Aphrodite", "Island cities", -5, 70, false, 9, 0, 0, 0, 5, [24, 26, 27], "A long chain of white beaches, reefs and pleasure cities."),
+        new(26, World.Venus, "Lada", "Reef mines", -52, -20, false, 7, 1, 0, 0, 5, [25], "Low islands in the southern sea, with deep shafts beneath the coral."),
+        new(27, World.Venus, "Venusian Shipyards", "Orbital shipyards", 0, 0, true, 8, 0, 0, 1, 9, [24, 25, 10, 18, 28], "One of the two great yards of the Society. Hulls hang here in rows, with their ribs open to the stars.", "at the"),
 
-        new(28, World.Mercury, "Caloris", "Crater cities", 28, -40, false, 7, 2, 1, 1, 8, [27, 29, 30], "Glass towers inside the widest crater on the planet."),
-        new(29, World.Mercury, "Borealis", "Polar plains", 62, 60, false, 5, 3, 0, 0, 5, [28, 30], "Smooth northern plains where the shade lasts long enough to work."),
-        new(30, World.Mercury, "Discovery", "Metal mines", -38, 48, false, 5, 3, 0, 0, 5, [28, 29], "A cliff longer than some countries, cut open for its iron."),
+        new(28, World.Mercury, "Caloris", "Crater cities", 28, -40, false, 9, 0, 1, 1, 8, [27, 29, 30], "Glass towers inside the widest crater on the planet."),
+        new(29, World.Mercury, "Borealis", "Polar plains", 62, 60, false, 7, 1, 0, 0, 5, [28, 30], "Smooth northern plains where the shade lasts long enough to work."),
+        new(30, World.Mercury, "Discovery", "Metal mines", -38, 48, false, 7, 1, 0, 0, 5, [28, 29], "A cliff longer than some countries, cut open for its iron."),
 
-        new(31, World.Jupiter, "Ganymede Dockyards", "The great ring", 0, 0, true, 7, 2, 0, 2, 9, [12, 32, 35], "A gray curve of docks two hundred kilometers long, high above the moon. The oldest slip is two and a half centuries old.", "at the"),
-        new(32, World.Jupiter, "Ganymede", "Forests and oceans", 0, 0, true, 7, 1, 1, 0, 9, [31, 33, 34, 35], "The largest moon of all, blue and green and glowing with cities."),
-        new(33, World.Jupiter, "Io", "Farms under shields", 0, 0, true, 6, 3, 1, 2, 7, [32, 34], "The breadbasket of the Rim. Round green farms lie under shields in a yellow desert, and feed every table from here to Uranus."),
-        new(34, World.Jupiter, "Europa", "Banks and storms", 0, 0, true, 6, 2, 0, 0, 6, [32, 33], "One dark sea, quiet banks, and holiday homes with very thick windows. The hurricanes pay no attention to either."),
-        new(35, World.Jupiter, "Callisto", "Training grounds", 0, 0, true, 5, 3, 1, 1, 8, [9, 31, 32, 36], "Old, scarred and full of recruits. Half of the Rim has learned to march here, and the road to Saturn begins here."),
+        new(31, World.Jupiter, "Ganymede Dockyards", "The great ring", 0, 0, true, 9, 0, 0, 2, 9, [12, 32, 35], "A gray curve of docks two hundred kilometers long, high above the moon. The oldest slip is two and a half centuries old.", "at the"),
+        new(32, World.Jupiter, "Ganymede", "Forests and oceans", 0, 0, true, 8, 0, 1, 0, 9, [31, 33, 34, 35], "The largest moon of all, blue and green and glowing with cities."),
+        new(33, World.Jupiter, "Io", "Farms under shields", 0, 0, true, 6, 1, 1, 2, 7, [32, 34], "The breadbasket of the Rim. Round green farms lie under shields in a yellow desert, and feed every table from here to Uranus."),
+        new(34, World.Jupiter, "Europa", "Banks and storms", 0, 0, true, 9, 0, 0, 0, 6, [32, 33], "One dark sea, quiet banks, and holiday homes with very thick windows. The hurricanes pay no attention to either."),
+        new(35, World.Jupiter, "Callisto", "Training grounds", 0, 0, true, 6, 1, 1, 1, 8, [9, 31, 32, 36], "Old, scarred and full of recruits. Half of the Rim has learned to march here, and the road to Saturn begins here."),
 
-        new(36, World.Saturn, "Titan", "Amber cities", 0, 0, true, 6, 3, 1, 1, 9, [35, 37, 38], "Lamps burn all day under the orange haze. The ArchGovernor here obeys Luna, as soon as the mail arrives."),
-        new(37, World.Saturn, "Iapetus", "Two-faced moon", 0, 0, true, 4, 4, 1, 0, 5, [36, 38], "One side black, one side white. The miners say it suits their masters."),
-        new(38, World.Saturn, "Enceladus", "Ice harbors", 0, 0, true, 5, 3, 0, 0, 5, [36, 37], "Fountains of ice taller than any tower, and quiet harbors beneath them."),
+        new(36, World.Saturn, "Titan", "Amber cities", 0, 0, true, 8, 1, 1, 1, 9, [35, 37, 38], "Lamps burn all day under the orange haze. The ArchGovernor here obeys Luna, as soon as the mail arrives."),
+        new(37, World.Saturn, "Iapetus", "Two-faced moon", 0, 0, true, 6, 2, 1, 0, 5, [36, 38], "One side black, one side white. The miners say it suits their masters."),
+        new(38, World.Saturn, "Enceladus", "Ice harbors", 0, 0, true, 7, 1, 0, 0, 5, [36, 37], "Fountains of ice taller than any tower, and quiet harbors beneath them."),
     ];
 
     static string Bare(string name) => name.StartsWith("The ") ? name[4..] : name;
@@ -90,6 +90,10 @@ public static class Lore
     public static int MaxHouses(MapSize m) => m switch { MapSize.Mars => 4, MapSize.Luna => 4, MapSize.Core => 5, _ => 6 };
     /// <summary>The province a House must hold to claim the Sovereign's seat.</summary>
     public static int Throne(int regionCount) => regionCount > Citadel ? Citadel : Agea;
+    /// <summary>What such a claim is for: a match on Mars alone is about the planet, and every larger one about the whole Society.</summary>
+    public static string Prize(int regionCount) => Throne(regionCount) == Citadel ? "the Sovereign's seat" : "the ArchGovernor's seat";
+    /// <summary>The title that comes with it.</summary>
+    public static string Title(int regionCount) => Throne(regionCount) == Citadel ? "Sovereign" : "ArchGovernor of Mars";
     public static IEnumerable<World> WorldsIn(int regionCount) => Regions.Take(regionCount).Select(r => r.World).Distinct();
 
     static readonly Dictionary<int, int[][]> linkCache = new[] { MapSize.Mars, MapSize.Luna, MapSize.Core, MapSize.System }
@@ -149,6 +153,9 @@ public static class Lore
     ];
     /// <summary>Whoever holds a province that belongs to no great House: "House Falthe", or "the Praetorian Guard" in the Citadel, which serves the office and not a family.</summary>
     public static string Holder(int region) => region == Citadel ? "the Praetorian Guard" : "House " + families[region];
+
+    /// <summary>Families whose lancers may win a place in the inner circle of a great House.</summary>
+    public static readonly string[] Families = [.. families.Where(f => f != "").Distinct()];
 
     public static readonly HouseInfo[] Houses =
     [

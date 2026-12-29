@@ -176,14 +176,18 @@ sealed class Planner
         var quota = calm < (harsh ? 35 : 47) ? Quota.Merciful : !harsh && calm > (me.Helium < 30 ? 66 : 76) ? Quota.Brutal : Quota.Standard;
         if (quota != me.Quota) Try(new Order(OrderKind.SetQuota) { Quota = quota });
 
-        if (claimant != null && claimant.Relation == Relation.Peace && !(gentle && claimant.ClaimTurns < v.ClaimHold / 2)) Try(new Order(OrderKind.DeclareWar) { House = claimant.Seat });
+        if (claimant != null && claimant.Relation == Relation.Peace && !(gentle && claimant.ClaimTurns < claimant.ClaimHold / 2)) Try(new Order(OrderKind.DeclareWar) { House = claimant.Seat });
         if (WantsClaim()) Try(new Order(OrderKind.PressClaim));
 
         People(); War(); Land(); Court(); Laws(); Diplomacy();
 
+        Sail();
+
         // Fuel worth keeping for the fleets. The rest is worth more as credits.
         double fuel = gentle ? 25 : v.Worlds.Count() == 1 ? 32 : held >= v.ClaimRegions - 2 && !v.IsMine(v.Throne) ? 75 : 60;
         if (me.Helium > fuel + 5) Try(new Order(OrderKind.Sell) { Amount = (int)Math.Min(Checker.MaxSale, me.Helium - fuel) });
+        // Beyond Mars almost everything that flies runs on bought helium-3. Enough for the coming turn is bought now, because it arrives with the new day.
+        else if (me.Helium + Balance.IncomeOf(v).Helium < (gentle ? 15 : 24) && me.Credits > 34) Try(new Order(OrderKind.Buy) { Amount = (int)Math.Min(20, (me.Credits - 24) / 2 / Balance.BuyPrice(me)) });
 
         double savings = Savings(); var left = Checker.Left(v, orders);
         var aimed = new HashSet<int>();
@@ -235,6 +239,8 @@ sealed class Planner
             }
             else if (c == Color.Red && m.Loyalty < 58) Idea(55, new Order(OrderKind.Favor) { Color = c });
         }
+        // Somebody has to look for the hidden base. Mines that nobody watches yet are the best places.
+        if (v.BaseStands && !gentle && progress > .1) foreach (var r in v.Regions) if (Lore.Regions[r.Id] is { World: World.Mars, Helium: > 1 } && me.Watched[r.Id] < v.Turn) Idea((7 + 2.5 * v.Links(r.Id).Count(l => Lore.Regions[l].Helium > 1 && me.Watched[l] < v.Turn)) * (1 + progress), new Order(OrderKind.Informants) { Region = r.Id });
         foreach (var p in me.Circle)
         {
             if (p.Loyalty < (gentle ? 32 : 42)) Idea(78 - p.Loyalty, new Order(OrderKind.Reward) { Person = p.Id });
@@ -245,7 +251,8 @@ sealed class Planner
         foreach (var r in mine)
         {
             var info = Lore.Regions[r.Id];
-            if (r.Rising is double rise)
+            if (me.Strikes(r.Id)) Idea(58 + 3 * info.Credits, new Order(OrderKind.Relief) { Region = r.Id });
+            else if (r.Rising is double rise)
             {
                 if (rise > 50) Idea(rise * 1.35, new Order(OrderKind.Crackdown) { Region = r.Id });
                 if (rise > 38) Idea(rise * 1.1, new Order(OrderKind.Relief) { Region = r.Id });
@@ -334,6 +341,7 @@ sealed class Planner
     void Rain(RegionView t, List<Column> columns, double worth, double will, double limit, RegionView? launch, RivalView? rival)
     {
         if (gentle && !rng.Chance(.12) || !flies || launch == null || me.RainReady > v.Turn || t.Troops == null) return;
+        var sky = Lore.Regions[t.Id].World; if (sky == World.Luna && v.HomeFleet || me.LongMatch && me.Standing < Balance.BlessingStanding) return;
         if (t.Id != v.Throne && rival == null && t.Owner != Region.Rebels) return; // too costly for a quiet province
         var from = columns.Count > 0 && columns[0].Free >= (launch.Troops ?? 0) - keep[launch.Id] ? v.Regions[columns[0].From] : launch;
         bool crosses = Lore.Crosses(from.Id, t.Id);
@@ -343,7 +351,7 @@ sealed class Planner
         // Take as many legions as the fuel allows.
         double empty = Balance.PriceOf(me, new Order(OrderKind.IronRain) { From = from.Id, Region = t.Id, Amount = 0 }).Helium, full = Balance.PriceOf(me, new Order(OrderKind.IronRain) { From = from.Id, Region = t.Id, Amount = 100 }).Helium;
         amount = Math.Min(amount, (int)((me.Helium - empty) / ((full - empty) / 100)));
-        if (amount < 4) return;
+        if (amount < (me.LongMatch ? Balance.GrandRain : 4)) return;
         var plan = new List<Order>();
         if (rival is { Relation: Relation.Peace }) plan.Add(new(OrderKind.DeclareWar) { House = rival.Seat });
         plan.Add(new(OrderKind.IronRain) { From = from.Id, Region = t.Id, Amount = amount });
@@ -355,7 +363,20 @@ sealed class Planner
             sum += c.Free; used++; odds = Odds(sum, t);
             plan.Add(new(OrderKind.March) { From = c.From, Region = t.Id, Amount = c.Free });
         }
-        if (odds >= limit) Plan((worth * odds * aggression - 8) * will * Math.Pow(used, -.45), [.. plan], t.Id);
+        if (odds < limit) return; double score = (worth * odds * aggression - 8) * will * Math.Pow(used, -.45);
+        // The fleet has to be there first. What it could do is remembered for each world.
+        if (me.Orbit == sky) Plan(score, [.. plan], t.Id); else prey[(int)sky] = Math.Max(prey[(int)sky], score);
+    }
+    /// <summary>The best Iron Rain that is only missing a fleet over that world.</summary>
+    readonly double[] prey = new double[Enum.GetValues<World>().Length];
+
+    /// <summary>Sends the fleet to the world where it is worth most, one lane at a time.</summary>
+    void Sail()
+    {
+        if (!v.Worlds.Skip(1).Any() || !flies || me.Helium < Balance.FleetFuel + 14) return; var best = v.Worlds.MaxBy(w => prey[(int)w]); double worth = prey[(int)best]; if (worth <= 0 || best == me.Orbit) return;
+        var step = Lore.Lane(me.Orbit, best) ? best : v.Worlds.Where(w => Lore.Lane(me.Orbit, w) && Lore.Lane(w, best)).Cast<World?>().FirstOrDefault(); if (step is not { } next) return;
+        double odds = Balance.Guarding(v, next) is { } foe ? Balance.FleetChance(me.Circle, foe.Circle) : 1;
+        if (odds > .35) Idea(worth * odds * .55, new Order(OrderKind.Fleet) { World = next });
     }
 
     /// <summary>How much this House would like a war it is not yet in. 0 means it does not.</summary>
@@ -450,8 +471,9 @@ sealed class Planner
         foreach (var r in mine)
         {
             bool risky = need[r.Id] > (r.Troops ?? 0) + 2;
+            if (me.Strikes(r.Id)) continue; // nobody would lift a stone
             if (me.Credits > 24 && me.Helium > 9 && !risky && left > .2)
-                Idea((20 + 72 * left - 5 * (r.Mines + r.Markets)) * self.Build * 2.2, new Order(OrderKind.Build) { Region = r.Id, Works = me.Helium < 25 ? Works.Mines : Works.Markets });
+                Idea((20 + 72 * left - 5 * (r.Mines + r.Markets)) * self.Build * 2.2, new Order(OrderKind.Build) { Region = r.Id, Works = me.Helium < 25 && (Balance.MineCredits(r.Id) == 0 || r.Mines < r.Markets) ? Works.Mines : Works.Markets });
             if (!gentle && r.Forts < Balance.MaxWorks && me.Credits > 26 && (threat[r.Id] > 4 || r.Id == v.Throne))
                 Idea(((r.Id == v.Throne ? 34 : 14) + Math.Min(14, threat[r.Id]) - r.Forts * 5 + (me.Claiming && r.Id == v.Throne ? 20 : 0)) * self.Guard * .7, new Order(OrderKind.Build) { Region = r.Id, Works = Works.Forts });
         }
@@ -494,7 +516,8 @@ sealed class Planner
             bool touches = v.Regions.Any(x => x.Owner == r.Seat && v.Borders(x.Id));
             if (r.Relation == Relation.War && !r.Claiming && !me.Claiming && WantsPeace(r, total, touches) && rng.Chance(gentle ? .25 : .45)) Try(new Order(OrderKind.OfferTruce) { House = r.Seat });
             int my = (me.Holder(Office.Heir)?.Blade ?? 0) + (me.Id == HouseId.Bellona ? 1 : 0), his = (r.Circle.FirstOrDefault(p => p.Office == Office.Heir)?.Blade ?? 5) + (r.Id == HouseId.Bellona ? 1 : 0);
-            if (my > his + (gentle ? -1 : 1)) Idea(self.Duel * 18 + 6 * (my - his) + (me.Standing < Balance.ClaimStanding && held >= v.ClaimRegions - 2 ? 25 : 0) + (r.Claiming ? 10 : 0), new Order(OrderKind.Duel) { House = r.Seat });
+            // To the death only when the odds are clear, because the own champion may be the one who dies.
+            if (my > his + (gentle ? -1 : 0)) Idea(self.Duel * 18 + 6 * (my - his) + (me.Standing < Balance.ClaimStanding && held >= v.ClaimRegions - 2 ? 25 : 0) + (r.Claiming ? 10 : 0), new Order(OrderKind.Duel) { House = r.Seat, Choice = my > his + 2 ? Balance.ToTheDeath : Balance.ToAYield });
             if (r.Circle.Count > 0 && spare && self.Scheme > 0)
             {
                 int cunning = me.Holder(Office.Politico)?.Cunning ?? 0, guard = r.Circle.FirstOrDefault(p => p.Office == Office.Politico)?.Cunning ?? 3;
@@ -517,10 +540,10 @@ sealed class Planner
     {
         var options = Events.Of(d.Key).Options;
         var rival = Rival(d.FromHouse);
-        if (d.Key == "duel")
+        if (Events.IsDuel(d.Key))
         {
             int my = (me.Holder(Office.Heir)?.Blade ?? 0) + (me.Id == HouseId.Bellona ? 1 : 0), his = (rival?.Circle.FirstOrDefault(p => p.Office == Office.Heir)?.Blade ?? 5) + (rival?.Id == HouseId.Bellona ? 1 : 0);
-            return my >= his - 3 || me.Id == HouseId.Bellona ? 0 : 1;
+            return my >= his - (d.Key == "yield" ? 5 : 2) || me.Id == HouseId.Bellona ? 0 : 1;
         }
         if (d.Key == "truce")
         {
@@ -548,6 +571,8 @@ sealed class Planner
             "sect" => Mood(Color.Gold) < 62 && Mood(Color.Blue) > 72 ? 1 : 0,
             "opera" => Mood(Color.Gold) < 66 ? 1 : 0,
             "slingblades" => me.Credits > 20 ? 0 : 1,
+            // Whoever is strong wants the Rising gone. Whoever has trouble at home buys peace.
+            "base" => mine.Any(r => r.Rising > 50) && Mood(Color.Gold) > 68 ? 1 : 0,
             _ => 0,
         };
     }
