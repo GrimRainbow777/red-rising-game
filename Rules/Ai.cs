@@ -374,7 +374,7 @@ sealed class Planner
     void Sail()
     {
         if (!v.Worlds.Skip(1).Any() || !flies || me.Helium < Balance.FleetFuel + 14) return; var best = v.Worlds.MaxBy(w => prey[(int)w]); double worth = prey[(int)best]; if (worth <= 0 || best == me.Orbit) return;
-        var step = Lore.Lane(me.Orbit, best) ? best : v.Worlds.Where(w => Lore.Lane(me.Orbit, w) && Lore.Lane(w, best)).Cast<World?>().FirstOrDefault(); if (step is not { } next) return;
+        var next = Lore.Toward(me.Orbit, best, v.Worlds);
         double odds = Balance.Guarding(v, next) is { } foe ? Balance.FleetChance(me.Circle, foe.Circle) : 1;
         if (odds > .35) Idea(worth * odds * .55, new Order(OrderKind.Fleet) { World = next });
     }

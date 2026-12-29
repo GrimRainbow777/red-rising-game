@@ -6,7 +6,8 @@ namespace RedRising.Rules;
 
 public enum Color { Gold, Silver, Copper, Blue, Gray, Red }
 public enum HouseId { Augustus, Bellona, Julii, Lune, Telemanus, Raa }
-public enum World { Mars, Luna, Earth, Venus, Mercury, Jupiter, Saturn }
+/// <summary>In the order of the provinces in Lore. The Belt is no planet, only two stations between Mars and Jupiter.</summary>
+public enum World { Mars, Luna, Earth, Venus, Mercury, Belt, Jupiter, Saturn }
 /// <summary>How much of the Solar System a match covers. Each size contains all the smaller ones.</summary>
 public enum MapSize { Mars, Luna, Core, System }
 public enum Office { Imperator, Politico, Heir }

@@ -15,7 +15,7 @@ public partial class HowToPage : MenuPage
         ("war", "War", "March on your neighbors, or let the Iron Rain fall from orbit, thousands of soldiers in starShells. You see the chance to win before you commit. A rival House can only be attacked after you declare war, and that costs standing when you have no just cause."),
         ("circle", "Your inner circle", "An Imperator leads your troops, a Politico runs your informants, and an Heir takes up the white glove and fights your duels. They want offices and rewards. A rival House can bribe the ones you neglect."),
     ];
-    static readonly (string Key, string What)[] keys = [("Enter", "End the turn"), ("Mouse wheel", "From the Solar System down to a city"), ("0 to 7", "The Solar System or a world"), ("Q, E", "Next world"), ("WASD", "Turn the view"), ("Home", "Your home province"), ("V", "Visit the city"), ("M", "Globe or flat map"), ("C", "Inner circle"), ("R", "Rival Houses"), ("F", "Reforms"), ("N", "News"), ("Esc", "One level up, or the menu"), ("F11", "Full screen")];
+    static readonly (string Key, string What)[] keys = [("Enter", "End the turn"), ("Mouse wheel", "From the Solar System down to a city"), ("0 to 8", "The Solar System or a world"), ("Q, E", "Next world"), ("WASD", "Turn the view"), ("Home", "Your home province"), ("V", "Visit the city"), ("M", "Globe or flat map"), ("C", "Inner circle"), ("R", "Rival Houses"), ("F", "Reforms"), ("N", "News"), ("Esc", "One level up, or the menu"), ("F11", "Full screen")];
 
     public override void _Ready()
     {

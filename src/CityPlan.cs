@@ -37,6 +37,8 @@ public sealed record Plate(Vector2[] Rim, Vector2 Mid, float Reach, float Y, flo
 /// </summary>
 public sealed partial class CityPlan
 {
+    /// <summary>The number that all chance in this city starts from. It stays the same when provinces are renumbered, or every city would be built anew.</summary>
+    public readonly int Root; public static int RootOf(int region) => region switch { < Lore.Attica => region, Lore.Attica => 39, Lore.SouthernIce => 40, < Lore.Hildas => region - 2, Lore.Hildas => 41, Lore.Ceres => 42, _ => region - 4 };
     public readonly int Region; public readonly CityLook Look; public readonly RegionInfo Info; public readonly float R;
     /// <summary>The main axis of the city: away from the first view, and to the right of it.</summary>
     public readonly Vector2 Ahead, Right;
@@ -47,7 +49,7 @@ public sealed partial class CityPlan
 
     public CityPlan(int region)
     {
-        Region = region; Info = Lore.Regions[region]; Look = CityLook.Of(region); R = Look.Size; rng = new Random(region * 7919 + 17); noise = new CityNoise(region * 31 + 5);
+        Region = region; Root = RootOf(region); Info = Lore.Regions[region]; Look = CityLook.Of(region); R = Look.Size; rng = new Random(Root * 7919 + 17); noise = new CityNoise(Root * 31 + 5);
         Ahead = Compass(Look.ViewAz); Right = new(-Ahead.Y, Ahead.X); Kind = LayoutOf(this); Kind.Form(); Survey(); Kind.Lay(); Kind.Build(); Kind.Spread(); Stops = Kind.Stops();
     }
     /// <summary>What makes this city unlike the others, see CityLayout.cs, and the places where its camera can be.</summary>
@@ -91,7 +93,7 @@ public sealed partial class CityPlan
         return low > Water + 1.5f && high - low < reach * .16f + 1;
     }
     /// <summary>The edge of the city is not a circle: it follows a slow wave.</summary>
-    public float Edge(float angle) => R * (.88f + .12f * MathF.Sin(angle * 3 + Region) + .06f * MathF.Sin(angle * 7 + Region * 2.3f));
+    public float Edge(float angle) => R * (.88f + .12f * MathF.Sin(angle * 3 + Root) + .06f * MathF.Sin(angle * 7 + Root * 2.3f));
     public bool Inside(Vector2 p) => Kind.Inside(p);
     bool InTown(Vector2 p) { var d = p - Centre; return Plates.Count > 0 && !Ground ? Plates.Any(k => k.Has(p, 6)) : d.Length() < Edge(MathF.Atan2(d.Y, d.X)); }
 
@@ -163,7 +165,7 @@ public sealed partial class CityPlan
     /// <summary>A town of straight streets along one boulevard.</summary>
     void Squares(Vector2 mid, float r)
     {
-        chart = (u, v) => { var p = mid + Right * u + Ahead * v; return p + Right * (MathF.Sin(v / r * 2.2f + Region) * r * .035f * Math.Min(1, Math.Abs(u) / r * 3)) + Ahead * (MathF.Sin(u / r * 2.7f) * r * .03f); };
+        chart = (u, v) => { var p = mid + Right * u + Ahead * v; return p + Right * (MathF.Sin(v / r * 2.2f + Root) * r * .035f * Math.Min(1, Math.Abs(u) / r * 3)) + Ahead * (MathF.Sin(u / r * 2.7f) * r * .03f); };
         float half = Math.Min(65, r * .28f); float[] us = r > 420 ? [-r, -r * .52f, 0, r * .52f, r] : [-r, 0, r], vs = r > 420 ? [-r, -r * .46f, -half - 10, half + 10, r * .5f, r] : [-r, 0, r];
         float W(int i, int n) => i == 0 || i == n ? 0 : i == n / 2 ? 34 : 22;
         void Along(float u, float from, float to, float wide) => Line(t => chart(u, Mathf.Lerp(from, to, t)), 1, wide, Math.Max(4, (int)(40 * (to - from) / (2 * r))));

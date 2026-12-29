@@ -17,7 +17,7 @@ public partial class CloudCover : ColorRect
     public static (Color Lit, Color Shade, int Kind) Look(int region)
     {
         // The way to Lykos leads down a shaft and into its dust.
-        var r = Lore.Regions[region]; if (region == 3) return (new("a2715a"), new("4a2b20"), 1); if (r.Satellite) return MapArt.Moon(region) is { } moon && region != 12 ? moon.Halo >= .5f ? (moon.Air.Lerp(Colors.White, .62f), moon.Air.Lerp(new Color("5a6478"), .55f), 0) : (moon.Air.Lerp(Colors.White, .25f), moon.Air.Darkened(.5f), 1) : (new("8c97a8"), new("1a212e"), 2);
+        var r = Lore.Regions[region]; if (region == Lore.Lykos) return (new("a2715a"), new("4a2b20"), 1); if (r.Satellite) return MapArt.Moon(region) is { } moon && region != Lore.Phobos ? moon.Halo >= .5f ? (moon.Air.Lerp(Colors.White, .62f), moon.Air.Lerp(new Color("5a6478"), .55f), 0) : (moon.Air.Lerp(Colors.White, .25f), moon.Air.Darkened(.5f), 1) : (new("8c97a8"), new("1a212e"), 2);
         return r.World switch { World.Mars => (new("fbe9da"), new("c99a7c"), 0), World.Venus => (new("fff3da"), new("d8b98c"), 0), World.Mercury => (new("e3cdb2"), new("8f745c"), 1), _ => (new("f6f8fc"), new("9fb0c9"), 0) };
     }
     public void Dress(int region)
