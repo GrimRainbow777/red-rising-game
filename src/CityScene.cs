@@ -143,7 +143,7 @@ public partial class CityScene : Node3D
     public IEnumerable<string> Raise()
     {
         // Every material has to be there before the sky tells them all about the air.
-        foreach (var name in new[] { "wall", "built", "ground", "water", "leaf", "flag", "pool", "glass", "vault", "figure", "move", "smoke", "glow", "beam", "drift", "order", "screen" }) CityParts.Look(name);
+        foreach (var name in new[] { "wall", "built", "ground", "water", "leaf", "flag", "pool", "glass", "vault", "figure", "move", "smoke", "glow", "beam", "drift", "order", "screen", "mark" }) CityParts.Look(name);
         var l = Plan.Look; Sky = this.Add(new CitySky(l, Plan.Region, Low)); Screens = this.Add(new CityScreens(Low)); yield return "sky";
         var planTexture = ImageTexture.CreateFromImage(plan); foreach (var name in new[] { "ground" }) { var m = CityParts.Look(name); Tint(m, planTexture); }
         foreach (var g in ground) this.Add(new MeshInstance3D { Mesh = g, MaterialOverride = CityParts.Look("ground"), CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); if (roof != null) this.Add(new MeshInstance3D { Mesh = roof, MaterialOverride = Copy("ceiling"), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); yield return "land";

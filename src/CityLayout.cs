@@ -42,6 +42,8 @@ public sealed partial class CityPlan
 
     /// <summary>Places for news screens.</summary>
     public readonly List<Board> Boards = [];
+    /// <summary>Places on walls of a layout's own where the Rising paints its signs, the first ones first. The houses of the kit are painted without this.</summary>
+    public readonly List<Board> Paints = [];
     /// <summary>Whether this is the common town, which has no layout of its own.</summary>
     public bool Plain => Kind.GetType() == typeof(Layout);
 

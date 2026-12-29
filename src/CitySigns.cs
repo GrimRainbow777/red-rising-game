@@ -66,6 +66,18 @@ public static class CitySigns
         }
         foreach (var b in p.Blocks.Where(b => b.Zone == Zone.Plaza && !p.Look.Under)) for (int i = 0; i < 4; i++) { var at = b.Corners[i].Lerp(b.Mid, .17f); s.Put(i % 2 == 0 ? "flag_pole" : "order_flag_pole", at, p.Right, Vector3.One * 1.35f, Colors.White); }
     }
+    /// <summary>The signs of the Rising in the places that a layout has set aside for them: the angrier the city, the more of them.</summary>
+    public static Mesh? Paint(CityPlan p, CityState.Facts f)
+    {
+        int n = (int)MathF.Ceiling(p.Paints.Count * f.Anger - .01f); if (n <= 0) return null; var t = new SurfaceTool(); t.Begin(Mesh.PrimitiveType.Triangles);
+        for (int i = 0; i < n; i++)
+        {
+            var b = p.Paints[i]; int kind = i * 7 % 5 % 4; Vector3 z = new(MathF.Sin(b.Yaw), 0, MathF.Cos(b.Yaw)), x = Vector3.Up.Cross(z) * b.Wide / 2, y = new(0, b.High / 2, 0), o = b.At + z * .04f; t.SetNormal(z);
+            foreach (var (h, v) in new[] { (-1, 1), (-1, -1), (1, -1), (-1, 1), (1, -1), (1, 1) }) { t.SetUV(new((kind + .5f + h * .5f) / 4, .5f + v * .5f)); t.AddVertex(o + x * h - y * v); }
+        }
+        var m = t.Commit(); m.SurfaceSetMaterial(0, CityParts.Look("mark")); return m;
+    }
+
     /// <summary>The golden pyramid on a building. All lengths are those of the model: how high it stands, how far in front of the middle and how far to the side.</summary>
     static void Order(CityState s, Thing on, float up, float ahead, float size, float aside = 0) { var front = new Vector2(MathF.Sin(on.Yaw), MathF.Cos(on.Yaw)); s.Put("order", new Vector2(on.At.X, on.At.Z) + front * ahead * on.Scale.Z + new Vector2(front.Y, -front.X) * aside * on.Scale.X, front, Vector3.One * size * on.Scale.X, Colors.White, on.At.Y + up * on.Scale.Y); }
 

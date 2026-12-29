@@ -77,6 +77,7 @@ public static class CityParts
             if (name is "wall" or "built" or "move") { m.SetShaderParameter("sheet", Sheet("city_color")); m.SetShaderParameter("sheet_data", Sheet("city_data")); m.SetShaderParameter("marks", GD.Load<Texture2D>("res://assets/cityview/marks.png")); }
             // The banners of the Society are the same everywhere: its golden pyramid on white.
             if (name == "order") { m.SetShaderParameter("cloth_of", new Color("e9e4d8")); m.SetShaderParameter("charge", new Color("a8741c")); m.SetShaderParameter("emblem", Ui.Mark("society")); }
+            if (name == "mark") m.SetShaderParameter("marks", GD.Load<Texture2D>("res://assets/cityview/marks.png"));
             if (name == "leaf") m.SetShaderParameter("leaves", GD.Load<Texture2D>("res://assets/city/leaves.webp")); m.SetShaderParameter("noise", GD.Load<Texture2D>("res://assets/cityview/noise.png"));
             if (name == "built") m.SetShaderParameter("single", 1f); if (name == "vault") m.SetShaderParameter("vault", 1f); if (name == "beam") m.SetShaderParameter("beam", 1f);
             return m;

@@ -8,7 +8,7 @@ namespace RedRising;
 /// <summary>What the match adds to a city: its owner, mines, markets and forts, the legions, the mood of the people, building sites, and the marks of war.</summary>
 public partial class CityState : Node3D
 {
-    readonly CityScene city; readonly CityPlan plan; CityField? field; MeshInstance3D? works; Random rng = new(1); readonly Dictionary<string, List<Thing>> things = []; CityMesh mesh = new(); public CityMesh Mesh => mesh; public CityScene City => city; CityPeople people = null!; string shown = "";
+    readonly CityScene city; readonly CityPlan plan; CityField? field; MeshInstance3D? works, paints; Random rng = new(1); readonly Dictionary<string, List<Thing>> things = []; CityMesh mesh = new(); public CityMesh Mesh => mesh; public CityScene City => city; CityPeople people = null!; string shown = "";
     public readonly List<(Vector2 At, Vector2 Front, float W, float D, float Top)> Roofs = [];
     public CityState(CityScene city) { this.city = city; plan = city.Plan; }
 
@@ -38,7 +38,7 @@ public partial class CityState : Node3D
         (city.Life.Crowds, city.Life.Traffic) = f.Rebels ? (.55f, .22f) : f.Mood switch { Obedience.Willing => (1, 1), Obedience.Slowing => (.68f, .6f), Obedience.Striking => (.4f, .14f), _ => (.3f, .08f) }; if (f.War != null) { city.Life.Crowds *= .6f; city.Life.Traffic *= .5f; }
         foreach (var b in plan.Blocks) { if (plan.Kind.Work(this, b, f)) continue; if (b.Zone == Zone.Mine) Mine(plan.YardOf(b)); else if (b.Zone == Zone.Market) Market(plan.YardOf(b)); }
         Forts(f.Forts, f.Sites.Contains(Works.Forts)); foreach (var y in plan.Drills) Parade(y); Unrest(); War(); CitySigns.Hang(this, plan, f); plan.Kind.State(this, f, city.Life);
-        field?.QueueFree(); field = this.Add(new CityField { Low = city.Low, Shadows = city.Low ? 380 : 900 }); field.Fill(things); works?.QueueFree(); works = mesh.Triangles == 0 ? null : this.Add(new MeshInstance3D { Mesh = mesh.Done(), MaterialOverride = null }); city.Life.Raise(plan.Look); return true;
+        field?.QueueFree(); field = this.Add(new CityField { Low = city.Low, Shadows = city.Low ? 380 : 900 }); field.Fill(things); works?.QueueFree(); works = mesh.Triangles == 0 ? null : this.Add(new MeshInstance3D { Mesh = mesh.Done(), MaterialOverride = null }); var painted = CitySigns.Paint(plan, f); paints?.QueueFree(); paints = painted == null ? null : this.Add(new MeshInstance3D { Mesh = painted, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); city.Life.Raise(plan.Look); return true;
     }
 #if DEBUG
     public List<Thing> Things4Test(string piece) => things.GetValueOrDefault(piece, []);

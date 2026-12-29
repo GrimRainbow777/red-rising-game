@@ -116,7 +116,7 @@ void fragment() {
 	}
 	// The signs of the Rising, in red paint: on the walls of the low town, and everywhere once rebels hold the city. Small ones at the height of a hand, and great ones that somebody painted from the roof.
 	// Where they were found first, they have been painted over.
-	if (anger > 0.0 && single < 0.5 && abs(v_up.y) < 0.3 && v_base < 21.0 && !lamp && (layer >= 10 && layer <= 15 || anger > 0.99)) {
+	if (anger > 0.0 && single < 0.5 && abs(v_up.y) < 0.3 && v_base < 21.0 && !lamp && (layer >= 10 && layer <= 15 || layer >= 3 && layer <= 7 && anger > 0.99)) {
 		bool great = v_base > 6.2; float size = great ? 14.0 : 5.4, much = anger * (great ? 0.45 : 0.8), luck, kind; vec2 at;
 		if (great) { at = vec2(v_side / size + 0.5, (20.6 - v_base) / size); luck = hash(vec2(floor(seed * 97.0), round(v_up.x * 3.0 + v_up.z * 8.0))); kind = floor(fract(luck * 57.0) * 1.8) * 2.0; }
 		else { at = vec2(dot(v_at.xz, vec2(v_up.z, -v_up.x)) / 9.0, (5.6 - v_base) / size); luck = hash(vec2(floor(at.x), floor(seed * 50.0))); kind = floor(fract(luck * 57.0) * 4.0); at.x = (fract(at.x) - 0.5) * 1.667 + 0.5; }
