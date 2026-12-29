@@ -3,7 +3,7 @@ namespace RedRising.Rules;
 public sealed record RegionView(int Id, int Owner, int? Troops, int Forts, int Mines, int Markets, double? Rising, double Favor, int StrikeEnds = 0, string Cruelty = "", int CrueltyEnds = 0);
 public sealed record RivalView(int Seat, HouseId Id, bool Alive, bool Human, double Standing, int Regions, Relation Relation, int TruceEnds,
     bool HasCause, bool Claiming, int ClaimTurns, int ClaimHold, World Orbit, IReadOnlyList<Person> Circle, IReadOnlyList<string> Reforms, IReadOnlyList<World> Worlds,
-    int Prizes = 0, string Screens = "");
+    int Prizes = 0, string Screens = "", int Obsidians = 0, bool Freed = false, bool Remembers = false);
 
 /// <summary>
 /// Exactly what one player is allowed to know. The screen and the computer opponents only ever get this,
@@ -27,6 +27,8 @@ public sealed class PlayerView
     public int Scepter { get; init; } = -1;
     /// <summary>The Rising still has a hidden base somewhere. Where it is stays secret until informants find it.</summary>
     public bool BaseStands { get; init; }
+    /// <summary>How large the hidden city around that base is, as everybody whispers: see Balance.CityLevel.</summary>
+    public int Rumor { get; init; }
     public DockRule DockRule { get; init; }
     public bool TruthTold { get; init; }
     public required Outcome Outcome { get; init; }
@@ -39,6 +41,8 @@ public sealed class PlayerView
     public MapSize Map { get; init; }
     public bool Over => Outcome != Outcome.None;
     public int Seat => Me.Seat;
+    /// <summary>People from the circles of other Houses who live with this one, with the seat they come from.</summary>
+    public IEnumerable<(RivalView From, Person Who)> Guests => Rivals.Where(r => r.Alive).SelectMany(r => r.Circle.Where(p => p.GuestOf == Seat).Select(p => (r, p)));
     public RivalView? Rival(int seat) => Rivals.FirstOrDefault(r => r.Seat == seat);
     public IEnumerable<RegionView> Mine => Regions.Where(r => r.Owner == Me.Seat);
     public bool IsMine(int region) => region >= 0 && region < Regions.Count && Regions[region].Owner == Me.Seat;
@@ -66,12 +70,12 @@ public sealed class PlayerView
         var rivals = s.Houses.Where(o => o.Seat != seat).Select(o => new RivalView(o.Seat, o.Id, o.Alive, o.Human, o.Standing,
             s.Regions.Count(r => r.Owner == o.Seat), h.Relations[o.Seat], h.TruceEnds[o.Seat], h.Cause[o.Seat], o.Claiming, o.ClaimTurns, Balance.ClaimHold(s.Config, s.Scepter == o.Seat), o.Orbit,
             // A rival's people are public. How loyal they are is not.
-            o.Circle.Select(p => { var c = p.Copy(); c.Loyalty = -1; return c; }).ToList(), o.Reforms.ToList(), o.Worlds.ToList(), o.Prizes, o.ScreensUntil >= s.Turn ? o.Screens : "")).ToList();
+            o.Circle.Select(p => { var c = p.Copy(); c.Loyalty = -1; return c; }).ToList(), o.Reforms.ToList(), o.Worlds.ToList(), o.Prizes, o.ScreensUntil >= s.Turn ? o.Screens : "", o.Obsidians, o.Freed, o.Id == HouseId.Raa && o.Broken.Contains(seat))).ToList();
         return new PlayerView
         {
             Turn = s.Turn, Turns = s.Config.Turns, Pace = Balance.Pace(s.Config), Me = Copy(h, RealmOf(s, seat)), Regions = regions, Rivals = rivals,
             RisingPublic = s.RisingPublic, RebelRegions = s.Regions.Count(r => r.Owner == Region.Rebels), RebelLimit = Balance.RebelLimit(s.Config),
-            ClaimRegions = Balance.ClaimRegions(s.Config), ClaimHold = Balance.ClaimHold(s.Config, s.Scepter == seat), Scepter = s.Scepter, BaseStands = s.Base >= 0, DockRule = s.DockRule, TruthTold = s.TruthTold, Outcome = s.Outcome, Winner = s.Winner,
+            ClaimRegions = Balance.ClaimRegions(s.Config), ClaimHold = Balance.ClaimHold(s.Config, s.Scepter == seat), Scepter = s.Scepter, BaseStands = s.Base >= 0, Rumor = s.Base >= 0 ? s.Rumor : 0, DockRule = s.DockRule, TruthTold = s.TruthTold, Outcome = s.Outcome, Winner = s.Winner,
             Happenings = [.. s.Happenings], History = [.. s.History], Difficulty = s.Config.Difficulty, Map = s.Config.Map,
             Scores = s.Over ? s.Houses.Select(o => Engine.Score(s, o)).ToList() : [],
         };
@@ -86,5 +90,6 @@ public sealed class PlayerView
         Watched = [.. h.Watched], Worlds = [.. h.Worlds], RainReady = h.RainReady, DuelReady = h.DuelReady, ClaimTurns = h.ClaimTurns, Claiming = h.Claiming, SeenEvents = [],
         Idle = h.Idle, Orbit = h.Orbit, DocksShut = h.DocksShut, Rest = h.Rest, LongMatch = h.LongMatch,
         Prizes = h.Prizes, TriumphAt = h.TriumphAt, TriumphUntil = h.TriumphUntil, Screens = h.Screens, ScreensUntil = h.ScreensUntil, Broken = [.. h.Broken],
+        Obsidians = h.Obsidians, Freed = h.Freed, Bombed = h.Bombed, Cruel = new(h.Cruel),
     };
 }

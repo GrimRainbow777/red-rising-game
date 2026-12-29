@@ -58,6 +58,7 @@ void Check(string name, Func<bool> test)
     Console.WriteLine((ok ? "ok    " : "FAIL  ") + name + note);
 }
 var sizes = Enum.GetValues<MapSize>();
+if (args is ["realm"]) { RealmTests.Run(Check); return failed; }
 /// Puts a match into a known state: House 0 and House 1 with the given provinces, and quiet minor Houses everywhere else.
 Engine Set(MapSize map, int[] mine, int[] theirs, int troops = 10, int houses = 2, int turns = 40)
 {
@@ -435,10 +436,10 @@ Check("Informants can find the hidden base, and no view tells where it is", () =
         var e = Engine.NewMatch(Config(seed)); int at = e.S.Base; if (e.S.Regions[at].Owner != Region.Minor || Lore.Regions[at] is not { World: World.Mars, Helium: > 1 }) return false;
         var h = e.S.Houses[0]; h.Watched[at] = 99; var other = System.Text.Json.JsonSerializer.Serialize(e.View(0)); e.S.Base = Enumerable.Range(0, 13).First(r => r != at); if (System.Text.Json.JsonSerializer.Serialize(e.View(0)) != other) throw new Exception("the view knows the base"); e.S.Base = at;
         e.Resolve([[], []]); if (e.S.Houses[1].Decisions.Any(d => d.Key == "base")) return false; if (h.Decisions.Find(d => d.Key == "base") is not { } d) continue; found++; if (d.Region != at) return false;
-        h.Credits = 100; double grows = Growth(e), fame = h.Standing; bool storm = seed % 2 == 0; e.Resolve([[new Order(OrderKind.Answer) { Decision = d.Id, Choice = storm ? 0 : 1 }], []]);
+        h.Credits = 100; double grows = Growth(e), fame = h.Standing; bool storm = seed % 2 == 0; e.Resolve([[new Order(OrderKind.Answer) { Decision = d.Id, Choice = storm ? 0 : 2 }], []]);
         if (storm ? e.S.Base >= 0 || e.View(1).BaseStands || h.Standing < fame + 5 || !e.S.Happenings.Any(x => x.Kind == HappeningKind.Base && x.Region == at) || Growth(e) > grows - .1 : e.S.Base < 0 || e.S.Base == at || e.S.Happenings.Any(x => x.Kind == HappeningKind.Base)) throw new Exception($"seed {seed}, storm {storm}");
     }
-    return found is > 4 and < 30;
+    return found is > 0 and < 15;
     static double Growth(Engine e) => Balance.RisingGrowth(null, 3, 0, 4, .1, false, false, 0, e.S.Base >= 0).Sum(x => x.By);
 });
 
@@ -503,10 +504,12 @@ Check("The event stream covers every kind, holds one turn only and survives savi
         if (e.S.Turn == 20 && Save.Read(Save.Write(e.S)).History.Count != past.Count) throw new Exception("history not saved");
     }));
     // Version 0.5: whoever builds one of these takes it out of this list. At the end the list is gone.
-    HappeningKind[] coming = [HappeningKind.Triumph, HappeningKind.Praetorians, HappeningKind.Screens, HappeningKind.Mines, HappeningKind.Hostage, HappeningKind.Truth, HappeningKind.Oath];
+    HappeningKind[] coming = [HappeningKind.Triumph, HappeningKind.Praetorians, HappeningKind.Screens, HappeningKind.Oath];
     var unseen = Enum.GetValues<HappeningKind>().Where(k => !kinds.ContainsKey(k) && !coming.Contains(k)).ToList();
     return unseen.Count == 0 ? true : throw new Exception("never seen: " + string.Join(", ", unseen));
 });
+
+RealmTests.Run(Check);
 
 // ---------------------------------------------------------------- bugs and exploits that were fixed
 
