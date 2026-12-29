@@ -294,6 +294,8 @@ Size is width (x), height (y) and depth (z) in meters.
 | junk | 12.7 x 28.3 x 34.6 | 371 | 101 | wall | yes |
 | river_barge | 14 x 18.2 x 78.6 | 369 | 363 | wall | yes |
 | river_bridge | 266.2 x 87.2 x 34 | 2608 | 992 | wall |  |
+| wheat_round | 200 x 8 x 200 | 936 | 147 | wall |  |
+| wheat_square | 198 x 0.9 x 200 | 100 | 50 | wall |  |
 | harvester | 30.5 x 13.2 x 23.9 | 364 | 194 | wall | yes |
 | mess_hall | 49 x 13 x 25.3 | 742 | 288 | wall, glow |  |
 | wind_pump | 13.6 x 19.6 x 10.1 | 486 | 135 | wall |  |

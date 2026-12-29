@@ -5895,6 +5895,58 @@
    "owner": false
   },
   {
+   "name": "wheat_round",
+   "size": [
+    200.0,
+    8.0,
+    200.0
+   ],
+   "tris": 936,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "wheat_round_far",
+   "size": [
+    200.0,
+    8.0,
+    190.2
+   ],
+   "tris": 147,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "wheat_square",
+   "size": [
+    198.0,
+    0.9,
+    200.0
+   ],
+   "tris": 100,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "wheat_square_far",
+   "size": [
+    200.0,
+    0.9,
+    200.0
+   ],
+   "tris": 50,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
    "name": "harvester",
    "size": [
     30.5,

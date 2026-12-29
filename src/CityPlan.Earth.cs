@@ -47,10 +47,10 @@ public sealed partial class CityPlan
             Road(44, (-.50f, .37f), (-.20f, .37f), (.13f, .37f)); Road(40, (-.60f, .50f), (-.78f, .80f), (-.86f, .94f)); Road(20, (-.20f, -1.5f), (-.20f, -.90f), (-.20f, -.40f)); Road(20, (-.31f, -.20f), (-.31f, .02f), (-.36f, .32f)); Road(20, (-.10f, -.33f), (.20f, -.28f), (.52f, -.18f)); Road(10, (.52f, -.10f), (.40f, .16f), (.24f, .36f)); Road(9, (.70f, .02f), (.86f, .28f));
             Road(8, (-.30f, -.33f), (-.52f, -.24f), (-.66f, -.16f)); Road(7, (-.20f, -.62f), (-.50f, -.62f), (-.92f, -.46f)); Road(7, (-.20f, -.66f), (-.02f, -.70f), (.46f, -.52f), (.88f, -.44f)); Road(7, (.02f, -.31f), (.16f, -.42f)); Road(9, (.13f, .60f), (.40f, 1.0f), (1.05f, 1.12f));
         }
-        public override string? Role(Zone z, float edge) => z == Zone.Middle ? P.Chance(.5f) ? "plain_b" : "block_e" : null;
+        public override string? Role(Zone z, float edge) => z == Zone.Middle ? P.Chance(.6f) ? "plain_b" : "plain_a" : null;
         public override bool Fill(Block b)
         {
-            if (b.Zone == Zone.Low) { b.Paved = .1f; P.Solid(P.Chance(.5f) ? "compound_a" : "compound_b", b.Mid, (b.Corners[0] - b.Corners[3]).Normalized(), 1.12f, P.Pick(new Color[] { new("d08a5c"), new("c47a4e"), new("dca070") })); return true; }
+            if (b.Zone == Zone.Low) { b.Paved = .1f; b.Green = .3f; P.Solid(P.Chance(.5f) ? "compound_a" : "compound_b", b.Mid, (b.Corners[0] - b.Corners[3]).Normalized(), 1.12f, P.Pick(new Color[] { new("d08a5c"), new("c47a4e"), new("dca070") })); return true; }
             if (b.Zone != Zone.Works) return false; b.Paved = .45f; Say(Zone.Works, Hall, 100, 90, "The great hall", "Ships are put together here, standing up. It has its own clouds under the roof, and sometimes they rain."); return true;
         }
         public override void Build()
@@ -69,12 +69,12 @@ public sealed partial class CityPlan
         }
         public override void Spread()
         {
-            P.Spread(); for (int i = 0; i < 1500; i++) { var p = L(P.Rand(-2.6f, 2.6f), P.Rand(-1.5f, 3)); if (Hills(p, 380) < .47f || P.Slope(p) > .3f || P.level.Any(l => l.At.DistanceTo(p) < l.Size * 1.2f) || !Free(p, 8) || P.Blocked(p)) continue; P.Tree(p, P.Rand(.9f, 1.7f)); }
+            P.Spread(); for (int i = 0; i < 2400; i++) { var p = L(P.Rand(-2.6f, 2.6f), P.Rand(-1.0f, 3)); if (Hills(p, 380) < .47f || P.Slope(p) > .3f || P.level.Any(l => l.At.DistanceTo(p) < l.Size * 1.2f) || !Free(p, 8) || P.Blocked(p)) continue; P.Tree(p, P.Rand(1.2f, 2.3f)); }
         }
         Vector3 First0 => On(L(pads[0].X, pads[0].Y), 7 * pads[0].Size);
         public override void People(CityPeople c, CityLife life)
         {
-            base.People(c, life); var f = First0; var fire = Look.Horizon with { A = .62f }; for (int i = 0; i < 9; i++) { var o = Vector2.FromAngle(i * .7f) * (40 + i % 3 * 34); life.Smoke(f + new Vector3(o.X, 4, o.Y), 30 + i % 3 * 12, 30, 16, new(.96f, .92f, .86f, .7f), 14, 0, 2.2f); } life.Smoke(f, 24, 250, 13, fire.Lightened(.4f), 40, 0, .7f); life.Smoke(f + new Vector3(0, 170, 0), 22, 300, 18, new(.95f, .92f, .88f, .42f), 24, 0, 1);
+            base.People(c, life); var f = First0; var fire = Look.Horizon with { A = .62f }; for (int i = 0; i < 9; i++) { var o = Vector2.FromAngle(i * .7f) * (40 + i % 3 * 34); life.Smoke(f + new Vector3(o.X, 4, o.Y), 30 + i % 3 * 12, 30, 16, new(.97f, .94f, .9f, .92f), 18, 0, 2.2f); } life.Smoke(f, 24, 250, 13, fire.Lightened(.4f), 40, 0, .7f); life.Smoke(f + new Vector3(0, 170, 0), 22, 300, 18, new(.97f, .94f, .9f, .6f), 26, 0, 1);
             foreach (var (x, y, s, ship) in pads.Skip(1)) if (ship) life.Smoke(On(L(x, y), 60 * s), 7, 24, 9, new(1, 1, 1, .5f), 9, 0, 1.6f); c.Gathering(On(L(.13f, .19f)), Zone.Low, 60, 4, 30); c.Gathering(On(L(-.02f, .22f)), Zone.Middle, 30, 4, 20);
         }
         // ---- the ship that climbs
@@ -82,7 +82,7 @@ public sealed partial class CityPlan
         public override IEnumerable<string> Raise(CityScene scene)
         {
             float s = pads[0].Size; ship = scene.Add(new MeshInstance3D { Mesh = CityParts.Get("freighter").Near, MaterialOverride = CityParts.Look("built"), Basis = new Basis(Vector3.Up, Face(-P.Ahead)).Scaled(Vector3.One * s) });
-            var m = new CityMesh { Mark = new(1, 0, 5, 0) }; for (int i = 0; i < 6; i++) { var o = Vector2.FromAngle(i * MathF.Tau / 6) * 12.5f; m.Tube(new(o.X, -30, o.Y), 1.2f, 4.4f, 33, 9, "lamp"); } m.Tube(new(0, -95, 0), .6f, 15, 93, 14, "lamp"); ship.Add(new MeshInstance3D { Mesh = m.Done(), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); if (!scene.Low) light = ship.Add(new OmniLight3D { Position = new(0, -40, 0), OmniRange = 900, LightEnergy = 3, LightColor = new("ffb060"), ShadowEnabled = false }); yield return "ship";
+            var m = new CityMesh { Mark = new(1, 0, 9, 0) }; for (int i = 0; i < 6; i++) { var o = Vector2.FromAngle(i * MathF.Tau / 6) * 12.5f; m.Tube(new(o.X, -30, o.Y), 1.2f, 4.4f, 33, 9, "lamp"); } m.Tube(new(0, -95, 0), .6f, 15, 93, 14, "lamp"); ship.Add(new MeshInstance3D { Mesh = m.Done(), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); if (!scene.Low) light = ship.Add(new OmniLight3D { Position = new(0, -40, 0), OmniRange = 900, LightEnergy = 3, LightColor = new("ffb060"), ShadowEnabled = false }); yield return "ship";
         }
         public override void Show(CityScene scene, Camera3D cam, float dt, float clock)
         {
@@ -105,8 +105,8 @@ public sealed partial class CityPlan
         {
             const float w = 118, d = 104; for (int j = -9; j <= 10; j++) for (int e = -1; e <= 1; e += 2) for (int i = 0; i < 8; i++)
             {
-                float y = j * (d + 20) + 30, x = Bend(y) + e * (Half + 36 + w / 2 + i * (w + 16)); var at = P.Local(x, y); if (at.Length() > R * 1.08f || !Dry(at, w + 4, d + 4)) continue;
-                var zone = (e, i, j) switch { (-1, 0, -2) => Zone.Plaza, (1, 0, 2) => Zone.Palace, (-1, 1, -3) or (1, 0, -3) => Zone.Market, (1, 0, -5) => Zone.Port, (1, 3, -4) => Zone.Barracks, (-1, 4, -2) => Zone.Mine, (-1, 2, 0) or (1, 2, 4) => Zone.Park, _ => i == 0 ? P.Chance(.55f) ? Zone.High : Zone.Middle : P.Chance(.4f) ? Zone.Middle : Zone.Low }; P.Plot(zone, at, w, d, i == 0 ? P.Right * -e : -P.Ahead);
+                float y = j * (d + 20) + 30, x = Bend(y) + e * (Half + 36 + w / 2 + i * (w + 16)); var at = P.Local(x, y); if (at.Length() > R * 1.08f || y < -.60f * R && i < 2 || !Dry(at, w + 4, d + 4)) continue;
+                var zone = (e, i, j) switch { (-1, 0, -2) => Zone.Plaza, (1, 0, 2) => Zone.Palace, (-1, 1, -3) or (1, 0, -3) => Zone.Market, (1, 0, -4) => Zone.Port, (1, 2, -3) => Zone.Barracks, (-1, 4, -2) => Zone.Mine, (-1, 2, 0) or (1, 2, 4) => Zone.Park, _ => i == 0 ? P.Chance(.55f) ? Zone.High : Zone.Middle : P.Chance(.4f) ? Zone.Middle : Zone.Low }; P.Plot(zone, at, w, d, i == 0 ? P.Right * -e : -P.Ahead);
             }
             // The quays, the long streets behind them, and the cross streets. Wide ones bridge the arms.
             P.allowed = p => p.Length() < R * 1.1f && P.Bare(p) > P.Water + 1.5f; foreach (int e in new[] { -1, 1 }) for (int i = 0; i < 7; i++) { float off = e * (Half + 18 + i * 134); P.Line(t => { float y = Mathf.Lerp(-R, R * 1.05f, t); return P.Local(Bend(y) + off, y); }, 1, i % 3 == 0 ? 22 : 14.5f, 90); } for (int j = -9; j <= 10; j++) foreach (int e in new[] { -1, 1 }) { float y = j * 124 - 32; P.Line(t => P.Local(Bend(y) + e * (Half + 10 + t * R * .95f), y), 1, j % 4 == 0 ? 20 : 12, 60); }
@@ -138,12 +138,13 @@ public sealed partial class CityPlan
     /// <summary>The Americas: wheat in circles and squares until the world ends, seven grain towers in one row, ships that load for Luna, and a small town with one street.</summary>
     sealed class Plains(CityPlan plan) : Inner(plan)
     {
-        const float Mile = 214; float Rail => .46f * R;
+        const float Mile = 214; float Rail => .46f * R; static readonly (int, int)[] cutting = [(1, -2), (-3, -1), (2, 1)];
+        void Tinted(string piece, Color c) { var l = P.Things[piece]; l[^1] = l[^1] with { Tint = c }; }
         public override void Form() => P.Centre = Vector2.Zero; public override float Land(Vector2 p) => 5 + 2.4f * (Hills(p, 1300) - .5f) + 60 * Smooth(R * 6, R * 14, p.Length()) * Hills(p, 5200);
         public override void Lay()
         {
             P.Plot(Zone.Plaza, L(.005f, -.03f), 62, 62, -P.Ahead); P.Plot(Zone.Palace, L(-.46f, .22f), 128, 116, P.Right); P.Plot(Zone.Market, L(-.16f, .19f), 108, 66, P.Right); P.Plot(Zone.Barracks, L(.36f, -.08f), 150, 108, -P.Right); P.Plot(Zone.Port, L(.52f, .62f), 180, 130, -P.Ahead); P.Plot(Zone.Mine, L(-.66f, .62f), 150, 110, P.Right);
-            for (int i = 0; i < 7; i++) if (i != 3) foreach (int e in new[] { -1, 1 }) P.Plot(i < 2 ? Zone.Low : Zone.Middle, L(e * .062f, -.32f + i * .096f), 58, 66, P.Right * -e); foreach (var (x, y) in new[] { (-.17f, -.24f), (-.17f, -.10f), (.17f, -.26f), (.17f, .16f), (-.17f, .05f), (.17f, .30f) }) P.Plot(Zone.Low, L(x, y), 76, 56, P.Ahead);
+            for (int i = 1; i < 7; i++) if (i != 3) foreach (int e in new[] { -1, 1 }) P.Plot(i < 3 ? Zone.Low : Zone.Middle, L(e * .062f, -.32f + i * .096f), 58, 66, P.Right * -e); foreach (var (x, y) in new[] { (-.17f, -.17f), (-.17f, -.05f), (.17f, -.17f), (.17f, .16f), (-.17f, .07f), (.17f, .30f) }) P.Plot(Zone.Low, L(x, y), 76, 56, P.Ahead);
             Road(20, (0, -2.4f), (0, -.6f), (0, -.09f)); Road(20, (0, .02f), (0, .44f)); Road(20, (0, .55f), (0, 2.6f)); foreach (float y in new[] { -.178f, .106f, .345f }) Road(9, (-.30f, y), (0, y), (.30f, y)); Road(11, (-.40f, .12f), (-.30f, .106f), (0, .106f)); for (int i = -3; i <= 3; i++) if (i != 0) Road(7, (i * 2 * Mile / R, -2.2f), (i * 2 * Mile / R, 2.6f)); foreach (int j in new[] { -3, -1, 3, 5, 7 }) Road(7, (-2.2f, j * Mile / R), (0, j * Mile / R), (2.2f, j * Mile / R)); Road(12, (.0f, .56f), (.24f, .56f), (.42f, .56f));
         }
         public override string? Role(Zone z, float edge) => null; public override bool Trams => false;
@@ -156,13 +157,13 @@ public sealed partial class CityPlan
         }
         public override void Build()
         {
-            P.Build(); Color[] grain = [new("f2c14e"), new("e0b040"), new("f6cf6a"), new("9fae3e"), new("6f9a3a"), new("c98f3c"), new("d8b85a")];
+            P.Build(); Color[] grain = [new("e0a426"), new("d0922a"), new("e8b844"), new("8a9a2c"), new("55822c"), new("a8702c"), new("c8a83c")];
             // One arm of water, one circle of wheat. The rest are squares, and a few of them lie bare.
             for (int i = -14; i <= 14; i++) for (int j = -9; j <= 24; j++)
             {
-                var mid = P.Local((i + .5f) * Mile, (j + .5f) * Mile); if (Math.Abs(i + .5f) < 2 && j is > -3 and < 2 || !Free(mid, 84) || Math.Abs((j + .5f) * Mile - Rail) < 96 && Math.Abs(i) < 5) continue; int k = Math.Abs(i * 7 + j * 5 + i * j) % 10; var tint = grain[(k * 3 + i + 28) % grain.Length] * P.Rand(.9f, 1.1f);
-                if (k < 7) { P.Put("pivot_field", mid, P.Rand(0, 6), new Vector3(1.68f, 1, 1.68f), tint, P.Bare(mid) + .25f); if (k == 3) P.Put("wind_pump", mid + (P.Right + P.Ahead) * 88, i, 1); }
-                else for (int q = 0; q < 4; q++) P.Put("farm_field", mid + P.Right * (q % 2 * 98 - 49) + P.Ahead * (q / 2 * 98 - 49), Face(P.Ahead), new Vector3(1.6f, .9f, 2.38f), tint); if (k is 4 or 8 && (i + j) % 3 == 0) { var c = mid + (P.Right - P.Ahead) * 90; P.Solid("barn", c, -P.Ahead, 1, new Color("b8402c")); P.Solid("farm_house", c + P.Right * 34, -P.Ahead, 1, Look.HighWalls[0]); for (int q = 0; q < 6; q++) P.Tree(c + new Vector2(P.Rand(-30, 40), P.Rand(-30, 30)) + P.Right * 40, P.Rand(1, 1.6f)); }
+                var mid = P.Local((i + .5f) * Mile, (j + .5f) * Mile); if (!Free(mid, 62) || Math.Abs((j + .5f) * Mile - Rail) < 150 && i is > -3 and < 2) continue; bool cut = cutting.Contains((i, j)); int k = cut ? 7 : Math.Abs(i * 7 + j * 5 + i * j) % 10; var tint = cut ? grain[0] : grain[(k * 3 + i + 28) % grain.Length] * P.Rand(.9f, 1.1f);
+                if (k < 7) { P.Put("wheat_round", mid, P.Rand(0, 6), 1, P.Bare(mid) + .1f); Tinted("wheat_round", tint); if (k == 3) P.Put("wind_pump", mid + (P.Right + P.Ahead) * 88, i, 1); }
+                else { P.Put("wheat_square", mid, Face(k == 7 ? P.Ahead : P.Right), 1, P.Bare(mid) + .1f); Tinted("wheat_square", tint); } if (k is 4 or 8 && (i + j) % 3 == 0) { var c = mid + (P.Right - P.Ahead) * 90; P.Solid("barn", c, -P.Ahead, 1, new Color("b8402c")); P.Solid("farm_house", c + P.Right * 34, -P.Ahead, 1, Look.HighWalls[0]); for (int q = 0; q < 6; q++) P.Tree(c + new Vector2(P.Rand(-30, 40), P.Rand(-30, 30)) + P.Right * 40, P.Rand(1, 1.6f)); }
             }
             for (int i = 0; i < 7; i++) P.Solid("silo_a", P.Local((i - 4.2f) * 92, Rail), -P.Ahead, new Vector3(1.0f, 1.75f, 1.2f), Look.HighWalls[i % 3]); Say(Zone.Works, P.Local(-110, Rail), 240, 100, "The seven grain towers", "You see them a day before you reach them. Luna eats what is in them."); P.Solid("town_tank", L(.10f, .40f), -P.Ahead, 1.35f, Look.HighWalls[2]);
             foreach (var (x, y) in new[] { (.34f, .52f), (.72f, .52f), (.52f, .86f), (.86f, .78f) }) { P.Solid("grain_ship", L(x, y), -P.Ahead, 1, Look.LowWalls[0].Lightened(.25f)); P.Put("conveyor", L(x - .045f, y + .02f), Face(P.Right), 1.8f); } Say(Zone.Port, L(.34f, .52f), 62, 40, "Grain ship", "It leaves full and comes back empty. That is the whole trade of Earth.");
@@ -170,18 +171,18 @@ public sealed partial class CityPlan
         public override void Spread() { for (int i = 0; i < 260; i++) { var p = P.Local(P.rng.Next(-6, 7) * 2 * Mile + P.Rand(-3, 3) + 10, P.Rand(-2, 3.4f) * R); if (Free(p, 12) && !P.Blocked(p)) P.Tree(p, P.Rand(1, 1.8f)); } }
         public override void People(CityPeople c, CityLife life)
         {
-            base.People(c, life); foreach (var (x, y) in new[] { (.5f, -1.5f), (-1.5f, -.5f), (2.5f, .5f) }) for (int i = 0; i < 3; i++) { var a = P.Local((x + .5f) * Mile + i * 34 - 34, (y - .1f) * Mile - 60 + i * 30); c.Lane("harvester", There(t => a + P.Ahead * t * 150, 17, .4f, P.Y), 5000, 1.6f, 2600); life.Smoke(P.At(a + P.Ahead * 60) + new Vector3(0, 3, 0), 9, 22, 9, new(.86f, .72f, .46f, .42f), 8, 0, 1.8f); } foreach (var (x, y) in new[] { (.4f, -.42f), (-.42f, -.3f), (.3f, -.6f) }) c.Gathering(P.At(L(x, y)), Zone.Fields, 40, 6, 70);
+            base.People(c, life); foreach (var (x, y) in cutting) for (int i = 0; i < 3; i++) { var a = P.Local((x + .5f) * Mile + i * 34 - 34, y * Mile + 12 + i * 22); c.Lane("harvester", There(t => a + P.Ahead * t * 140, 16, .9f, P.Bare), 5000, 1.6f, 2600); life.Smoke(P.At(a + P.Ahead * 60) + new Vector3(0, 3, 0), 9, 22, 9, new(.86f, .72f, .46f, .42f), 8, 0, 1.8f); } foreach (var (x, y) in new[] { (.4f, -.42f), (-.42f, -.3f), (.3f, -.6f) }) c.Gathering(P.At(L(x, y)), Zone.Fields, 40, 6, 70);
             c.Lane("shuttle", Round(.9f, .8f, 170, .5f), 900, 36, 5000, 1.3f);
         }
-        public override IReadOnlyList<Stop> Stops() => [View(.02f, .20f, -11, 15.5f, 900) with { Widest = 2600 }];
-        public override (string Name, string Text)? Tell(string model) => model switch { "pivot_field" => ("Round field", "One arm of water goes around once a day, and the wheat stands as far as it reaches."), "farm_field" => ("Field", "Wheat this year, soybeans the next, and nobody's supper either time."), "silo_a" => ("Grain tower", "Counted by Coppers, guarded by Grays, filled by Reds."), "mess_hall" => ("Mess hall", "A roof of tin and forty tables. Three shifts eat here, and none of them sits long."), "harvester" => ("Harvester", "It cuts as wide as a street. A Red sits on top and keeps it straight."), "town_tank" => ("Water tower", "The town painted the band around it. The color changes with the House."), "barn" => ("Barn", "Red, because it always has been."), "grain_ship" => ("Grain ship", "It leaves full and comes back empty."), _ => base.Tell(model) };
+        public override IReadOnlyList<Stop> Stops() => [View(.0f, .12f, -11, 16, 820) with { Widest = 2600 }];
+        public override (string Name, string Text)? Tell(string model) => model switch { "wheat_round" => ("Round field", "One arm of water goes around once a day, and the wheat stands as far as it reaches."), "wheat_square" => ("Field", "Wheat this year, soybeans the next, and nobody's supper either time."), "silo_a" => ("Grain tower", "Counted by Coppers, guarded by Grays, filled by Reds."), "mess_hall" => ("Mess hall", "A roof of tin and forty tables. Three shifts eat here, and none of them sits long."), "harvester" => ("Harvester", "It cuts as wide as a street. A Red sits on top and keeps it straight."), "town_tank" => ("Water tower", "The town painted the band around it. The color changes with the House."), "barn" => ("Barn", "Red, because it always has been."), "grain_ship" => ("Grain ship", "It leaves full and comes back empty."), _ => base.Tell(model) };
     }
 
     /// <summary>South Pacifica: a grey sea at the end of the world, flat green islands with grain silos, rows of poor houses with a flag for every child who serves, and rings of nets in the bay.</summary>
     sealed class Pacifica(CityPlan plan) : Inner(plan)
     {
         static readonly (float X, float Y, float W, float D, float Turn)[] land = [(-.06f, .34f, 620, 250, .10f), (-.95f, -.12f, 250, 170, -.3f), (.96f, .06f, 210, 260, .2f), (.10f, 1.45f, 760, 260, -.08f), (-1.5f, .95f, 300, 210, .3f), (1.75f, 1.15f, 340, 240, .2f)]; Vector2 Hill => L(.98f, .20f);
-        static readonly (float X, float Y, float S)[] stacks = [(-.52f, -.52f, .8f), (-.60f, -.46f, .5f), (1.32f, -.42f, 1.1f), (1.40f, -.34f, .7f), (-1.35f, .40f, 1.2f), (-1.9f, .2f, 1.5f), (.55f, .95f, .9f), (2.2f, .3f, 1.6f), (-.7f, 1.1f, 1.1f), (2.5f, 1.8f, 1.8f), (-2.6f, 1.5f, 1.9f)];
+        static readonly (float X, float Y, float S)[] stacks = [(-.50f, .0f, .8f), (-.57f, .05f, .5f), (.52f, -.04f, .9f), (1.32f, -.42f, 1.1f), (1.40f, -.34f, .7f), (-1.35f, .40f, 1.2f), (-1.9f, .2f, 1.5f), (.55f, .95f, .9f), (2.2f, .3f, 1.6f), (-.7f, 1.1f, 1.1f), (2.5f, 1.8f, 1.8f), (-2.6f, 1.5f, 1.9f)];
         public override void Form() { P.Water = 0; P.Centre = Vector2.Zero; } public override (float Cell, float Core, float Reach) Grid => (10, R * 1.25f, R * 6);
         public override float Land(Vector2 p)
         {
@@ -203,8 +204,8 @@ public sealed partial class CityPlan
         public override void Build()
         {
             P.Build(); for (int i = 0; i < 6; i++) { var at = P.Local(-420 + i * 168, .34f * R + 196 + (i - 2.5f) * 15); if (Dry(at, 70, 40, 8)) P.Solid(i % 3 == 2 ? "silo_b" : "silo_a", at, -P.Ahead, i % 3 == 2 ? 1.35f : 1.5f, Look.MiddleWalls[i % 3]); } for (int i = 0; i < 5; i++) { var at = P.Local(-.10f * R - 260 + i * 150, 1.45f * R + 30); if (Dry(at, 60, 40, 8)) P.Solid("silo_a", at, -P.Ahead, 1.6f, Look.MiddleWalls[i % 3]); } foreach (var (x, y) in new[] { (-1.02f, -.22f), (.92f, -.20f) }) P.Solid("silo_b", L(x, y), -P.Ahead, 1.2f, Look.MiddleWalls[0]); Say(Zone.Works, L(-.05f, .55f), 260, 80, "The silos", "Grain for a bad year. In a bad year the Grays who guard them are told not to look at who comes.");
-            foreach (var (x, y, s) in stacks) P.Put("sea_stack", L(x, y), x * 9, s * 1.15f, -5); P.Put("rock_c", L(.62f, -.40f), 1, new Vector3(3.4f, 1.1f, 3), Look.Rock, -9); P.Put("beacon", L(.62f, -.40f), Face(-P.Ahead), Vector3.One * 1.25f, Colors.White, 7);
-            foreach (var (x, y, t) in new[] { (-.26f, -.36f, .2f), (.06f, -.26f, -.1f), (.34f, -.40f, .4f), (-.02f, -.62f, .1f), (.62f, -.12f, 1.1f), (-.62f, -.24f, .9f), (.30f, -.78f, -.3f) }) P.Put("fish_ring", L(x, y), Face(P.Ahead) + t, Vector3.One * 1.05f, Look.LowWalls[1], 0); foreach (var (x, y) in new[] { (-.34f, -.12f), (.24f, -.12f), (-.34f, -.72f), (.66f, -.62f), (1.3f, -.7f), (-1.2f, -.6f) }) P.Put("kelp_lines", L(x, y), Face(P.Ahead) + x * .3f, Vector3.One, new Color("7a8a3c"), 0);
+            foreach (var (x, y, s) in stacks) P.Put("sea_stack", L(x, y), x * 9, s * 1.15f, -5); P.Put("rock_c", L(.35f, -.03f), 1, new Vector3(3.4f, 1.1f, 3), Look.Rock, -9); P.Put("beacon", L(.35f, -.03f), Face(-P.Ahead), Vector3.One * 1.25f, Colors.White, 7);
+            foreach (var (x, y, t) in new[] { (-.17f, -.16f, .2f), (.10f, -.09f, -.1f), (.13f, -.27f, .4f), (-.02f, -.62f, .1f), (.62f, -.12f, 1.1f), (-.62f, -.24f, .9f), (.30f, -.78f, -.3f) }) P.Put("fish_ring", L(x, y), Face(P.Ahead) + t, Vector3.One * 1.05f, Look.LowWalls[1], 0); foreach (var (x, y) in new[] { (-.34f, -.12f), (.24f, -.12f), (-.34f, -.72f), (.66f, -.62f), (1.3f, -.7f), (-1.2f, -.6f) }) P.Put("kelp_lines", L(x, y), Face(P.Ahead) + x * .3f, Vector3.One, new Color("7a8a3c"), 0);
             // A pier for the farmers, and their huts beside it.
             for (int i = 0; i < 10; i++) { var at = L(-.44f + i * .088f, -.005f + .013f * i - .03f * MathF.Sin(i * 1.7f)); if (P.Bare(at) < 2 && P.Bare(at) > -9) P.Solid("stilt_shack", at, -P.Ahead, 1, P.Pick(Look.LowWalls)); }
         }
@@ -216,10 +217,10 @@ public sealed partial class CityPlan
         public override void Spread() { for (int i = 0; i < 900; i++) { var p = L(P.Rand(-2, 2.2f), P.Rand(-.4f, 1.9f)); if (P.Bare(p) > 4 && Hills(p, 130) > .56f && Free(p, 6) && Clear(p, 5) && !P.Blocked(p)) P.Tree(p, P.Rand(.6f, 1.2f)); } }
         public override void People(CityPeople c, CityLife life)
         {
-            base.People(c, life); foreach (var (x, y, s) in stacks) life.Smoke(new Vector3(L(x, y).X, 1, L(x, y).Y) - Fore * 16 * s, 12 * s, 14, 6, new(.9f, .94f, .96f, .45f), 6, 0, 1.6f); c.Lane("ferry", There(t => L(-.9f + 1.9f * t, -.18f - .34f * MathF.Sin(t * 3)), 20, 0), 420, 4, 3000); foreach (var (x, y) in new[] { (-.26f, -.36f), (.06f, -.26f), (.34f, -.40f) }) c.Gathering(new(L(x, y).X, 1.05f, L(x, y).Y), Zone.Fields, 6, 0, 3); foreach (var b in P.Blocks.Where(b => b.Zone == Zone.Low && b.Seed < .35f)) life.Smoke(P.At(b.Corners[0].Lerp(b.Mid, .4f)) + new Vector3(0, 9, 0), 1.6f, 22, 11, new(.75f, .75f, .77f, .4f), 7, 0, .8f);
+            base.People(c, life); foreach (var (x, y, s) in stacks) life.Smoke(new Vector3(L(x, y).X, 1, L(x, y).Y) - Fore * 16 * s, 12 * s, 14, 6, new(.9f, .94f, .96f, .45f), 6, 0, 1.6f); c.Lane("ferry", There(t => L(-.9f + 1.9f * t, -.18f - .34f * MathF.Sin(t * 3)), 20, 0), 420, 4, 3000); foreach (var (x, y) in new[] { (-.17f, -.16f), (.10f, -.09f), (.13f, -.27f) }) c.Gathering(new(L(x, y).X, 1.05f, L(x, y).Y), Zone.Fields, 6, 0, 3); foreach (var b in P.Blocks.Where(b => b.Zone == Zone.Low && b.Seed < .35f)) life.Smoke(P.At(b.Corners[0].Lerp(b.Mid, .4f)) + new Vector3(0, 9, 0), 1.6f, 22, 11, new(.75f, .75f, .77f, .4f), 7, 0, .8f);
             c.Gathering(On(L(-.02f, .16f) + P.Ahead * 15), Zone.Low, 24, 2, 12);
         }
-        public override bool Cars => false; public override IReadOnlyList<Stop> Stops() => [View(.0f, .02f, 9, 7.5f, 640) with { Lift = 26, Floor = p => Math.Max(P.Y(p), 3), Widest = 2200 }];
+        public override bool Cars => false; public override IReadOnlyList<Stop> Stops() => [View(.02f, .16f, 9, 7, 560) with { Lift = 24, Floor = p => Math.Max(P.Y(p), 3), Widest = 2200 }];
         public override (string Name, string Text)? Tell(string model) => model switch { "gray_row_a" or "gray_row_b" => ("House of a Gray family", "A flag for every child who serves. Some doors have three, and some have a black band around them."), "fish_ring" => ("Sea farm", "Two rings of nets. Someone walks around them all night, because the seals are clever."), "kelp_lines" => ("Weed lines", "It is dried, pressed, and called bread farther north."), "sea_stack" => ("Sea stack", "The rest of an island that did not hold."), "beacon" => ("Beacon", "It still burns, though ships have not needed it for four hundred years."), "silo_a" or "silo_b" => ("Grain silo", "Grain for a bad year, and Grays who guard it from the people who grew it."), "stilt_shack" => ("Hut of a sea farmer", "The tide comes in under the floor. You hear it all night."), _ => base.Tell(model) };
     }
 
@@ -236,7 +237,7 @@ public sealed partial class CityPlan
             P.Plot(Zone.Plaza, L(0, .02f), 118, 118, -P.Ahead); P.Plot(Zone.Palace, L(.30f, .16f), 150, 118, -P.Ahead); P.Plot(Zone.Market, L(-.32f, -.52f), 118, 84, P.Ahead); P.Plot(Zone.Barracks, L(.34f, -.60f), 160, 112, P.Ahead); P.Plot(Zone.Port, L(-.86f, .06f), 160, 116, P.Right); P.Plot(Zone.Mine, L(.66f, .70f), 150, 110, -P.Right); P.Plot(Zone.Park, Stage, 132, 150, -P.Ahead);
             const float w = 124; for (int i = -8; i <= 8; i++) for (int j = -8; j <= 8; j++)
             {
-                var at = P.Local(i * w, j * w + 20); var (x, y) = Axes(at); float d = at.Length() / R; if (d > 1.02f || !Free(at, 34) || at.DistanceTo(Star) < 172 || Off(x, y) < Half + 78 || !Dry(at, 100, 100, 9)) continue; bool old = Hills(at, 300) > .56f && d > .22f;
+                var at = P.Local(i * w, j * w + 20); var (x, y) = Axes(at); float d = at.Length() / R; if (d > 1.02f || !Free(at, 34) || at.DistanceTo(Star) < 172 || Off(x, y) < Half + 72 || at.DistanceTo(Stage) < 150 || !Dry(at, 100, 100, 9)) continue; bool old = Hills(at, 300) > .56f && d > .22f;
                 P.Plot(old ? Zone.Fields : d < .42f ? Zone.High : d < .78f ? Zone.Middle : Zone.Low, at, w - 22, w - 22, -P.Ahead);
             }
             P.allowed = p => p.Length() < R * 1.06f && P.Bare(p) > P.Water + 1.5f && p.DistanceTo(Star) > 118 && Blocks.All(b => p.DistanceTo(b.Mid) > Math.Min(b.Wide, b.Deep) * .5f); for (int i = -8; i <= 8; i++) { float c = (i - .5f) * w; P.Line(t => P.Local(c, Mathf.Lerp(-R, R, t)), 1, 13, 120); P.Line(t => P.Local(Mathf.Lerp(-R, R, t), c + 20), 1, 13, 120); }
@@ -247,7 +248,7 @@ public sealed partial class CityPlan
         {
             var f = -P.Ahead; var s = Side(f); if (b.Mid.DistanceTo(Stage) < 2) { b.Paved = 1; b.Green = 0; P.Solid("opera", Stage, f, 1.18f, Look.HighWalls[2]); Say(Zone.Park, Stage, 74, 74, "The great stage", "They sang here before there were Colors. A Violet who fills this house once is remembered for life."); return true; }
             if (b.Zone == Zone.Fields) { b.Green = .85f; b.Paved = .3f; if (b.Seed < .75f) P.Solid("ruin", b.Mid + s * 4, b.Seed < .4f ? f : s, new Vector3(1.25f, .8f + b.Seed * .6f, 1.25f), Look.LowWalls[1]); for (int i = 0; i < 12; i++) P.Tree(b.At(P.Rand(.04f, .96f), P.Rand(.04f, .96f)), P.Rand(.8f, 1.5f)); Say(Zone.Park, b.Mid, 40, 26, "Ruin", "Bombs, seven hundred years ago. The new masters wanted people to see it for a while, and then forgot it."); return true; }
-            if (b.Zone is not (Zone.High or Zone.Middle or Zone.Low)) return false; b.Paved = .8f; b.Green = 0; if (b.Seed > .93f && b.Zone != Zone.Low) { P.Solid("old_tower", b.Mid, f, 1.05f, Look.LowWalls[2]); return true; }
+            if (b.Zone is not (Zone.High or Zone.Middle or Zone.Low)) return false; b.Paved = .8f; b.Green = 0; if (b.Seed > .93f && b.Zone != Zone.Low && b.Mid.DistanceTo(Stage) > 300) { P.Solid("old_tower", b.Mid, f, 1.05f, Look.LowWalls[2]); return true; }
             for (int i = 0; i < 4; i++) P.Solid("old_block", b.Mid + s * (i % 2 * 50 - 25) + f * (i / 2 * 50 - 25), i / 2 == 0 ? -f : f, new Vector3(1.02f, P.Rand(.78f, 1.12f) * (b.Zone == Zone.High ? 1.12f : b.Zone == Zone.Low ? .8f : 1), 1.02f), P.Pick(b.Zone == Zone.High ? Look.HighWalls : Look.MiddleWalls) * P.Rand(.9f, 1.08f)); return true;
         }
         public override void Build()
@@ -261,13 +262,13 @@ public sealed partial class CityPlan
             // Quays of stone, with steps down to the water.
             m.Mark = new(.9f, .7f, 0, 0); for (int e = -1; e <= 1; e += 2) for (int i = 0; i < 90; i++) { Vector3 Q(int k, float up, float o) { float x = (k / 90f * 2 - 1) * R * 1.05f; var n = new Vector2(-Lean(x), 1).Normalized() * e * (Half + o); var p = P.Local(x + n.X, Middle(x) + n.Y); return new(p.X, up, p.Y); } var (a, b) = e > 0 ? (i, i + 1) : (i + 1, i); m.Quad(Q(b, -3, -3), Q(a, -3, -3), Q(a, 9.4f, -2), Q(b, 9.4f, -2), "ashlar"); m.Quad(Q(b, 9.4f, -2), Q(a, 9.4f, -2), Q(a, 9.4f, 3), Q(b, 9.4f, 3), "marble"); m.Quad(Q(a, 7, 3), Q(b, 7, 3), Q(b, 9.4f, 3), Q(a, 9.4f, 3), "marble"); }
         }
-        public override void Spread() { for (int i = 0; i < 2600; i++) { var p = L(P.Rand(-3, 3), P.Rand(-1.2f, 3.4f)); if (Inside(p) || P.Bare(p) < 4 || Hills(p, 340) < .54f) continue; P.Tree(p, P.Rand(1.1f, 2)); } for (int i = 0; i < 130; i++) { float x = (i / 129f * 2 - 1) * R * .95f; foreach (int e in new[] { -1, 1 }) { var n = new Vector2(-Lean(x), 1).Normalized() * e * (Half + 9); var q = P.Local(x + n.X, Middle(x) + n.Y); if (P.Bare(q) > 4 && !P.Blocked(q) && bridges.All(b => Math.Abs(b * R - x) > 20)) P.Tree(q, .9f); } } }
+        public override void Spread() { for (int i = 0; i < 2600; i++) { var p = L(P.Rand(-3, 3), P.Rand(-1.2f, 3.4f)); if (Inside(p) || P.Bare(p) < 4 || Hills(p, 340) < .54f) continue; P.Tree(p, P.Rand(1.1f, 2)); } for (int i = 0; i < 130; i++) { float x = (i / 129f * 2 - 1) * R * .95f; foreach (int e in new[] { -1, 1 }) { var n = new Vector2(-Lean(x), 1).Normalized() * e * (Half + 9); var q = P.Local(x + n.X, Middle(x) + n.Y); if (P.Bare(q) > 4 && !P.Blocked(q) && bridges.All(b => Math.Abs(b * R - x) > 20)) P.Tree(q, .9f); q += (P.Right * n.X + P.Ahead * n.Y).Normalized() * 28; if (P.Bare(q) > 4 && !P.Blocked(q) && Clear(q, 4)) P.Tree(q, 1.1f); } } }
         public override void People(CityPeople c, CityLife life)
         {
             base.People(c, life); foreach (float a in bridges) { float x = a * R; var n = (P.Ahead - P.Right * Lean(x)).Normalized(); var at = P.Local(x, Middle(x)); c.Walkway(new Vector3[] { new(at.X - n.X * 66, 10.3f, at.Y - n.Y * 66), new(at.X + n.X * 66, 10.3f, at.Y + n.Y * 66) }, Zone.Middle, 40, a == 0 ? 9 : 5.5f); } Vector2 River(float t) { float x = Mathf.Lerp(-1.1f, .95f, t) * R; return P.Local(x, Middle(x)); } c.Lane("river_barge", There(River, 20, 0), 700, 3, 3000, .55f); c.Lane("ferry", There(River, 34, 0), 460, 3.4f, 3000, .7f);
             c.Gathering(On(Stage - P.Ahead * 84), Zone.High, 90, 2, 26); c.Gathering(On(Star), Zone.High, 60, 30, 70);
         }
-        public override bool Trams => false; public override IReadOnlyList<Stop> Stops() => [View(-.07f, -.02f, 20, 10.5f, 640) with { Widest = 2300 }];
+        public override Color Leaf => new[] { new Color("c0762a"), new Color("d49a34"), new Color("8f7a34"), new Color("a8562a") }[P.rng.Next(4)]; public override bool Trams => false; public override IReadOnlyList<Stop> Stops() => [View(-.03f, .03f, 7, 11.5f, 660) with { Widest = 2300 }];
         public override (string Name, string Text)? Tell(string model) => model switch { "old_block" => ("House of the old capital", "Five floors around a court. Someone in there is always practicing scales."), "stone_bridge" => ("Old bridge", "Six pillars and twelve statues. Three of them still have their first head."), "old_tower" => ("Two towers", "A church of a faith that nobody may name any more. It is kept for the echo."), "victor" => ("Column", "She holds a wreath out to whoever rules this year."), "ruin" => ("Ruin", "Trees grow on the second floor."), _ => base.Tell(model) };
     }
 }

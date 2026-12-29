@@ -49,7 +49,13 @@ public sealed partial class CityPlan
         21 => new Plains(p),
         22 => new Pacifica(p),
         23 => new Capital(p),
+        24 => new Ishtar(p),
+        25 => new Atoll(p),
+        26 => new Reef(p),
         27 => new VenusYards(p),
+        28 => new Caloris(p),
+        29 => new Borealis(p),
+        30 => new Scarp(p),
         31 => new GanymedeYards(p),
         32 => new Ganymede(p),
         33 => new Io(p),
@@ -99,6 +105,8 @@ public sealed partial class CityPlan
         public virtual bool Fill(Block b) => false;
         /// <summary>The kind of house for a lot, or null for the common one.</summary>
         public virtual string? Role(Zone z, float edge) => null;
+        /// <summary>The color of the next tree.</summary>
+        public virtual Color Leaf => Look.Green;
         /// <summary>The country around.</summary>
         public virtual void Spread() => P.Spread();
 
@@ -107,6 +115,9 @@ public sealed partial class CityPlan
         public virtual void Shape(CityMesh m, bool low) { }
         /// <summary>Surfaces with a material of their own: cliffs, clouds, walls of a cavern.</summary>
         public virtual IEnumerable<Sheet> Sheets(bool low) => [];
+
+        /// <summary>A surface for the sea where the common one does not do, for example because it has holes.</summary>
+        public virtual ArrayMesh? Sea(bool low) => null;
 
         // ---- life
         /// <summary>Whether cars drive on the avenues, trams on a ring street, and shuttles over the roofs.</summary>

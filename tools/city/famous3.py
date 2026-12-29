@@ -239,6 +239,32 @@ def river_bridge(m):
 # ---------------------------------------------------------------- the Americas: grain to the horizon
 
 @far
+def wheat_round(m):
+    """A round field, 200 m across, with the tracks of the arm that waters it. Its color comes with the tint."""
+    n = 40 if not m.far else 20
+    m.lathe([(100, -1), (99, .9), (56, 1.0), (7, 1.08), (0, 1.1)], n, "concrete", smooth=False)
+    if not m.far:
+        for r in range(16, 100, 14):
+            m.lathe([(r + .9, 1.12), (r, 1.12)], n, "rust", smooth=False)
+    m.quad((0, -1.2, 1.16), (100, -1.2, 1.0), (100, 1.2, 1.0), (0, 1.2, 1.16), None, "rust")
+    m.lathe([(1.6, 1), (1.2, 6), (0, 7)], 6, "steel")
+    for i in range(6 if not m.far else 2):
+        x = 16 + i * (14 if not m.far else 60)
+        for y in (-1.6, 1.6):
+            m.beam((x, y, 1), (x, 0, 5), .3, "steel")
+    m.beam((0, 0, 5.4), (96, 0, 5), .8, "steel")
+
+
+@far
+def wheat_square(m):
+    """A square field of 200 m in long strips, cut a little deeper where the harvester has been."""
+    n = 10 if not m.far else 5
+    w = 200 / n
+    for i in range(n):
+        m.box(w - (2 if not m.far else 0), 200, .9 if i % 5 != 2 else .35, -100 + (i + .5) * w, 0, 0, "concrete" if i % 5 != 2 or m.far else "corrugated")
+
+
+@far
 def harvester(m):
     """A harvester as wide as eight wagons, 30 m, with its driver high above the reel."""
     with m.on(dirt=.25):
@@ -895,7 +921,7 @@ def cliff_lift(m):
 MODELS = {
     "freighter": freighter, "gantry": gantry, "acacia": acacia, "compound_a": compound(1), "compound_b": compound(2), "shade_market": shade_market,
     "hive_a": hive(1, 96, 24, 46, 2), "hive_b": hive(2, 74, 22, 58, 3), "hive_c": hive(3, 112, 26, 34, 2), "junk": junk, "river_barge": river_barge, "river_bridge": river_bridge,
-    "harvester": harvester, "mess_hall": mess_hall, "wind_pump": wind_pump, "town_tank": town_tank, "barn": barn, "farm_house": farm_house, "grain_ship": grain_ship,
+    "wheat_round": wheat_round, "wheat_square": wheat_square, "harvester": harvester, "mess_hall": mess_hall, "wind_pump": wind_pump, "town_tank": town_tank, "barn": barn, "farm_house": farm_house, "grain_ship": grain_ship,
     "gray_row_a": gray_row(1), "gray_row_b": gray_row(2), "fish_ring": fish_ring, "kelp_lines": kelp_lines, "sea_stack": sea_stack, "beacon": beacon,
     "stone_bridge": stone_bridge, "great_arch": great_arch, "victor": victor,
     "terrace_palace": terrace_palace, "belvedere": belvedere, "shell_hall": shell_hall, "pleasure_barge": pleasure_barge, "parasols": parasols, "pump_house": pump_house, "deep_crane": deep_crane,
