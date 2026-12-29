@@ -30,11 +30,11 @@ def bezier(p, t):
     while len(q) > 2: q = [((1 - t) * a[0] + t * b[0], (1 - t) * a[1] + t * b[1]) for a, b in zip(q, q[1:])]
     dx, dy = q[1][0] - q[0][0], q[1][1] - q[0][1]; l = math.hypot(dx, dy) or 1
     return ((1 - t) * q[0][0] + t * q[1][0], (1 - t) * q[0][1] + t * q[1][1]), (dx / l, dy / l)
-def lock(p, width, steps=16, side=0):
-    """A shape that follows a Bezier curve and is as wide as width(t). With side -1 or 1 only one half of it, for the shade."""
+def lock(p, width, steps=20, side=0):
+    """A shape that follows a Bezier curve and is as wide as width(t), with more points near the tip. With side -1 or 1 only one half of it, for the shade."""
     l, r = [], []
     for i in range(steps + 1):
-        t = i / steps; (x, y), (u, v) = bezier(p, t); w = width(t) / 2
+        t = math.sin(i / steps * math.pi / 2); (x, y), (u, v) = bezier(p, t); w = width(t) / 2
         l.append((x + v * w * (side != 1), y - u * w * (side != 1))); r.append((x - v * w * (side != -1), y + u * w * (side != -1)))
     return poly(*l, *reversed(r))
 def flame(w, belly=.3): return lambda t: w * (1 - max(0, (t - belly) / (1 - belly)) ** 1.6) * (.62 + .38 * min(1, t / belly))
@@ -47,6 +47,7 @@ class Pen:
     def color(self, tone): return ("#000" if tone in self.mark else "#fff") if self.mark is not None else self.tones[tone]
     def fill(self, tone, *d, edge=None, w=3., clip=None):
         if self.mark is not None and tone in self.skip: return
+        if tone == "none": return
         e = f' stroke="{self.color(edge)}" stroke-width="{w}" stroke-linejoin="round"' if edge else ""; c = f' clip-path="url(#{clip})"' if clip else ""
         self.out.append(f'<path d="{" ".join(d)}" fill="{self.color(tone)}"{e}{c}/>')
     def line(self, tone, d, w=3., cap="round"):
@@ -128,55 +129,67 @@ def lion(p):
 
 def eagle(p):
     small = p.mark is not None
+    def quill(x, y, a, l, w, tone, bend=6, half=1, rib=False):
+        q = (x, y), polar(l * .5, a - bend, x, y), polar(l, a + bend * .8, x, y); p.fill(tone, lock(q, feather(w)), edge="line", w=4.5); p.fill("dark" if rib else "none", lock(q, feather(w), side=half))
+        if not rib: p.shade(lock(q, feather(w), side=half), .15)
+        else: (tx, ty), _ = bezier(q, .93); p.line("line", f"M{x:.0f},{y:.0f} Q{q[1][0]:.0f},{q[1][1]:.0f} {tx:.0f},{ty:.0f}", 2)
     def wing():
-        # Flight feathers fan out from the wrist. Two rows of short ones cover their roots, and the arm lies on top.
-        n = 9 if not small else 8
-        for i in range(n):
-            t = i / (n - 1); x, y = 142 - 108 * t, -108 + 78 * t ** 1.3; a = -62 + 142 * t ** .92; l = 118 + 58 * math.sin(math.pi * min(1, t * 1.15)) - 26 * t
-            q = (x, y), polar(l * .5, a - 7, x, y), polar(l, a + 5, x, y); p.fill("mid", lock(q, feather(35)), edge="line", w=4.5); p.fill("dark", lock(q, feather(35), side=1)); p.line("line", f"M{x:.0f},{y:.0f} Q{q[1][0]:.0f},{q[1][1]:.0f} {q[2][0] * .94 + x * .06:.0f},{q[2][1] * .94 + y * .06:.0f}", 2)
-        for m, l0, w, tone in ((8, 66, 32, "light"), (6, 38, 28, "hi")) if not small else ((6, 60, 40, "light"),):
-            for i in range(m):
-                t = i / (m - 1); x, y = 140 - 104 * t, -108 + 66 * t ** 1.3; a = -40 + 116 * t; q = (x, y), polar(l0 * .5, a - 6, x, y), polar(l0 + 8 * math.sin(math.pi * t), a, x, y); p.fill(tone, lock(q, feather(w)), edge="line", w=4); p.shade(lock(q, feather(w), side=1), .16)
-        p.fill("hi", curve("22,-66! 60,-92 104,-124 138,-146 156,-142 158,-122 140,-102 104,-82 60,-54 30,-28!"), edge="line", w=5); p.fill("light", curve("30,-30! 60,-56 104,-84 140,-104 157,-122! 150,-122 104,-98 60,-70 26,-50!"))
+        # Flight feathers fan out from the wrist, the longest at the tip. Rows of short ones cover their roots, and the arm lies on top.
+        n = 11 if not small else 8; arm = (34, -22), (74, -36), (104, -84), (134, -128)
+        for i in range(n): t = i / (n - 1); (x, y), _ = bezier(arm, 1 - t); quill(x, y, -56 + 138 * t ** .85, 150 - 14 * t + 22 * math.sin(math.pi * t), 40 if not small else 48, "mid", rib=True)
+        for m, l, w, tone in ((9, 84, 34, "light"), (8, 52, 30, "hi")) if not small else ((6, 76, 46, "light"),):
+            for i in range(m): t = i / (m - 1); (x, y), _ = bezier(arm, 1 - t); quill(x, y, -44 + 122 * t ** .9, l + 6 * math.sin(math.pi * t), w, tone)
+        p.fill("hi", curve("20,-70! 50,-78 78,-104 100,-140 126,-160 150,-152 152,-128 136,-106 116,-74 84,-36 46,-10 28,-6!"), edge="line", w=5); p.shade(curve("28,-20! 60,-34 94,-76 122,-116 152,-132! 136,-106 116,-74 84,-36 46,-10 28,-6!"), .16)
+        for x, y in ((56, -62), (76, -78), (74, -52), (94, -98), (92, -74), (110, -118), (112, -94), (126, -132)) if not small else (): p.line("dark", f"M{x - 7},{y - 3} Q{x + 1},{y + 11} {x + 9},{y - 1}", 3)
     def tail():
-        for i in (3, 2, 1): a = 90 - i * 17; q = (6 * i, 84), polar(60, a + 4, 4 * i, 84), polar(118 - i * 7, a - 5, 4 * i, 84); p.fill("mid", lock(q, feather(34)), edge="line", w=4.5); p.fill("dark", lock(q, feather(34), side=-1))
-    p.both(tail); q = (0, 80), (0, 140), (0, 208); p.fill("light", lock(q, feather(36)), edge="line", w=4.5); p.line("line", "M0,110 V190", 2)
+        for i in (3, 2, 1): quill(5 * i, 84, 90 - i * 15, 128 - i * 7, 38, "mid", -5, -1, True)
+    p.both(tail); quill(0, 80, 90, 132, 38, "light", 0, 1, True)
     p.both(wing)
     def leg():
         p.fill("light", curve("8,54! 34,40 56,56 60,84 52,112 42,128! 36,116 30,124! 24,110 14,112!"), edge="line", w=4.5); p.shade(curve("40,50 56,56 60,84 52,112 42,128! 44,90!"), .2)
-        for dx, dy, bx, by in (30, 22, 40, 2), (12, 34, 22, 14), (-14, 28, -2, 14): p.fill("claw", lock(((42, 122), (42 + bx, 122 + by), (42 + dx * 1.3, 122 + dy * .9), (42 + dx * 1.05, 122 + dy * 1.45)), lambda t: 13 * (1 - t) ** .7 + 1), edge="line", w=3)
+        for dx, dy, bx, by in (30, 22, 40, 2), (12, 34, 22, 14), (-14, 28, -2, 14): p.fill("claw", lock(((42, 122), (42 + bx, 122 + by), (42 + dx * 1.3, 122 + dy * .9), (42 + dx * 1.05, 122 + dy * 1.45)), lambda t: 14 * (1 - t) ** .7 + 1), edge="line", w=3)
     p.both(leg)
-    body = curve("-34,-84 -44,-40 -42,10 -24,64 0,100! 24,64 42,10 44,-40 34,-84 0,-104"); p.fill("light", body, edge="line", w=5); p.clip("eb", body)
+    body = curve("-36,-84 -46,-40 -42,10 -24,64 0,100! 24,64 42,10 46,-40 36,-84 0,-104"); p.fill("light", body, edge="line", w=5); p.clip("eb", body)
     if not small:
         for r in range(9):
-            for i in range(-3, 4): x, y = i * 19 + (r % 2) * 9.5, 92 - r * 21; p.fill("light" if r % 2 else "hi", f"M{x - 11},{y - 20} V{y - 4} A11,13 0 0 0 {x + 11},{y - 4} V{y - 20} Z", edge="line", w=2.2, clip="eb")
-        p.shade(curve("6,-104 34,-84 44,-40 42,10 24,64 0,100! 12,20"), .2)
+            for i in range(-3, 4): x, y = i * 19 + (r % 2) * 9.5, 92 - r * 21; p.fill("light" if r % 2 else "hi", f"M{x - 11},{y - 20} V{y - 6} Q{x - 9},{y + 4} {x},{y + 11} Q{x + 9},{y + 4} {x + 11},{y - 6} V{y - 20} Z", edge="line", w=2.2, clip="eb")
+        p.shade(curve("6,-104 34,-84 46,-40 42,10 24,64 0,100! 12,20"), .2)
     # Head to the left, with a ruff of pointed feathers round the neck.
-    for x0, y0, x1, y1, w in (-30, -112, -44, -66, 26), (30, -112, 46, -64, 26), (-16, -106, -24, -48, 26), (18, -106, 26, -46, 26), (0, -104, 1, -38, 28): p.fill("hi", lock(((x0, y0), ((x0 + x1) / 2 + x0 * .1, (y0 + y1) / 2), (x1, y1)), flame(w)), edge="line", w=4)
-    p.fill("hi", curve("-34,-176 -14,-194 16,-190! 10,-184 34,-176! 26,-170 42,-154! 32,-152 42,-130! 34,-130 34,-100 0,-92 -28,-102 -34,-122 -30,-136"), edge="line", w=5); p.fill("light", curve("-4,-150! 14,-140 26,-120 26,-104 0,-96 -24,-104 -30,-120 -20,-132"))
-    p.fill("claw", curve("-26,-180 -54,-180 -78,-162 -84,-134! -72,-146 -58,-148 -44,-144! -28,-138 -20,-150 -18,-168"), edge="line", w=4.5); p.line("line", curve("-20,-152 -40,-154 -62,-156", False), 3); p.fill("line", circle(-46, -168, 3))
-    p.fill("line", curve("-22,-170! -6,-172 8,-164! -4,-154 -16,-156!")); p.fill("eye", circle(-8, -163, 5)); p.line("line", curve("-26,-178 -8,-180 12,-168", False), 4.5)
+    for x0, y0, x1, y1, w in (-30, -112, -46, -66, 26), (30, -112, 48, -64, 26), (-16, -106, -24, -46, 26), (18, -106, 26, -44, 26), (0, -104, 1, -34, 28): p.fill("hi", lock(((x0, y0), ((x0 + x1) / 2 + x0 * .1, (y0 + y1) / 2), (x1, y1)), flame(w)), edge="line", w=4)
+    p.fill("hi", curve("-34,-176 -14,-194 16,-192! 12,-184 40,-178! 30,-170 50,-154! 36,-150 48,-128! 36,-128 40,-104! 26,-96 0,-92 -28,-102 -34,-122 -30,-136"), edge="line", w=5); p.fill("light", curve("-4,-150! 14,-140 26,-120 26,-104 0,-96 -24,-104 -30,-120 -20,-132"))
+    p.fill("claw", curve("-26,-182 -54,-184 -80,-168 -90,-128! -76,-144 -60,-148 -46,-142! -28,-136 -20,-150 -18,-168"), edge="line", w=4.5); p.line("line", curve("-20,-152 -40,-155 -64,-158", False), 3); p.fill("line", circle(-48, -170, 3))
+    p.fill("line", curve("-22,-170! -6,-172 8,-164! -4,-154 -16,-156!")); p.fill("eye", circle(-8, -163, 5)); p.line("line", curve("-28,-178 -8,-180 14,-166", False), 5)
 
 
 def sun(p):
-    small = p.mark is not None
-    # The spear goes in at the upper right and comes out at the lower left: its rear half lies over the sun up to the wound.
-    def shaft(a, b, w, tone="wood"): d = math.radians(128); u = (math.cos(d), math.sin(d)); v = (-u[1], u[0]); p.fill(tone, poly(*[(u[0] * r + v[0] * s * w / 2, u[1] * r + v[1] * s * w / 2) for r, s in ((a, -1), (b, -1), (b, 1), (a, 1))]), edge="line", w=5)
+    small = p.mark is not None; wide = 14 if not small else 20; d = math.radians(128)
+    # The spear goes in at the upper right and comes out at the lower left. (x across, r along the shaft from the middle of the sun)
+    def at(x, r): return r * math.cos(d) - x * math.sin(d) * -1, r * math.sin(d) - x * math.cos(d)
+    def ring(r, w=11): p.fill("gold", poly(*[at(a, b) for a, b in ((-w, r), (w, r), (w, r + 10), (-w, r + 10))]), edge="line", w=4)
+    def shaft(a, b): p.fill("wood", poly(*[at(x, r) for x, r in ((-wide / 2, a), (wide / 2, a), (wide / 2, b), (-wide / 2, b))]), edge="line", w=5); p.shade(poly(*[at(x, r) for x, r in ((0, a), (wide / 2, a), (wide / 2, b), (0, b))]), .25)
+    def ray(i):
+        a = i * 22.5 + 11.25; w = lambda t: 44 * (1 - t) ** .85 + 1
+        if i % 2: q = polar(92, a), polar(128, a + 15), polar(142, a - 17), polar(166, a + 10), polar(188, a - 2); p.fill("mid", lock(q, w), edge="line", w=5); p.fill("dark", lock(q, w, side=-1))
+        else: b, c, t = polar(90, a - 14), polar(90, a + 14), polar(204, a); p.fill("light", poly(b, t, c), edge="line", w=5); p.fill("mid", poly(polar(90, a), t, c))
+    for i in range(16): ray(i)
+    shaft(80, 178); k = 1.25 if small else 1.1
     def head():
-        p.fill("steel", curve("0,-34! 15,-20 20,8 0,64! -20,8 -15,-20"), edge="line", w=5); p.fill("steeldark", curve("0,-34! 15,-20 20,8 0,64!")); p.fill("gold", poly((-9, -46), (9, -46), (12, -30), (-12, -30)), edge="line", w=4)
-    shaft(90, 176, 13); p.group("rotate(38) translate(0,176)", head)
-    for i in range(16):
-        a = i * 22.5 + 11.25
-        if i % 2: q = polar(84, a), polar(118, a + 13), polar(134, a - 15), polar(158, a + 9), polar(176, a - 1); p.fill("mid", lock(q, lambda t: 36 * (1 - t) ** .8 + 1, 22), edge="line", w=5); p.fill("dark", lock(q, lambda t: 36 * (1 - t) ** .8 + 1, 22, side=-1))
-        else: b, c, t = polar(82, a - 13), polar(82, a + 13), polar(186, a); p.fill("light", poly(b, t, c), edge="line", w=5); p.fill("mid", poly(polar(82, a), t, c))
-    p.fill("mid", circle(0, 0, 98), edge="line", w=6); p.fill("light", circle(0, 0, 88), edge="line", w=3 if not small else 0.1)
-    if not small: p.fill("hi", curve("-80,-20 -60,-60 -20,-80 20,-80! -10,-60 -40,-30 -56,20!"))
-    # The face: closed eyes, a long nose, a mouth turned down, and tears that run over the edge.
-    def eye(): p.line("line", curve("18,-14 34,-2 52,-4 66,-18", False), 7); p.line("line", curve("16,-34 34,-50 54,-48 70,-36", False), 6); [p.line("line", f"M{x},{y} l{dx},9", 4) for x, y, dx in ((30, -3, -3), (42, -1, 1), (55, -6, 5)) if not small]
-    p.both(eye); p.fill("mid", curve("-7,-44! 0,-46 7,-44! 9,0 18,24 0,34 -18,24 -9,0"), edge="line", w=4); p.line("line", curve("-26,62 -12,50 0,53 12,50 26,62", False), 7); p.line("line", curve("-10,68 0,72 10,68", False), 4)
-    for x, y, k in (-42, 24, 1.), (42, 24, 1.), (-46, 62, .8), (47, 64, .8), (-34, 126, 1.25), (30, 140, 1.4), (2, 176, 1.1): p.fill("tear", curve(f"{x},{y - 22 * k}! {x + 10 * k},{y + 2 * k} {x},{y + 13 * k} {x - 10 * k},{y + 2 * k}"), edge="line", w=4); p.shade(circle(x - 3 * k, y + 3 * k, 2.6 * k), .8, "#fff")
-    shaft(-196, -58, 13); p.fill("gold", *[poly(*[(x * math.cos(math.radians(38)) - y * math.sin(math.radians(38)), x * math.sin(math.radians(38)) + y * math.cos(math.radians(38))) for x, y in ((-11, r), (11, r), (11, r + 10), (-11, r + 10))]) for r in (-196, -120)], edge="line", w=4)
-    p.fill("line", curve("20,-60! 34,-52 50,-32 54,-38! 58,-56 40,-72 26,-74!")) if False else None
+        p.fill("steel", curve("0,-12! 20,8 24,24 0,84! -24,24 -20,8"), edge="line", w=5); p.fill("steeldark", curve("0,-12! 20,8 24,24 0,84!")); p.fill("tear", curve("-12,46! -6,34 4,42 12,30 18,40! 0,84!"))
+    p.group(f"rotate(38) translate(0,168) scale({k})", head); ring(160, 14)
+    p.fill("mid", circle(0, 0, 112), edge="line", w=6); p.fill("light", circle(0, 0, 99), edge="line" if not small else None, w=3)
+    if not small:
+        p.shade(curve("20,-97 70,-70 99,0 70,70 0,99 -50,85! 30,70 62,20 50,-50"), .12, "#7a1c00"); p.fill("hi", curve("-90,-20 -70,-64 -24,-92 14,-94! -14,-72 -44,-40 -64,20!"))
+    # The face looks down in grief. Tears run from the closed lids and over the edge.
+    def eye():
+        p.fill("line", curve("14,-10! 28,-24 52,-26 74,-8! 58,8 32,8!")); p.fill("light" if not small else "line", curve("20,-11! 32,-20 52,-21 68,-9! 52,-1 34,-1!")); p.line("line", curve("10,-30 26,-50 54,-54 80,-38", False), 7)
+    p.both(eye); p.fill("mid", curve("-8,-52! 0,-54 8,-52! 9,0 20,26 12,36 0,38 -12,36 -20,26 -9,0"), edge="line", w=4); p.fill("hi", curve("-4,-48! 3,-48! 4,10 6,26 -4,28 -6,0")) if not small else None
+    p.fill("line", curve("-32,72! -14,60 -4,58 0,61 4,58 14,60 32,72! 14,68 0,70 -14,68")) ; p.line("line", curve("-16,82 0,79 16,82", False), 5)
+    for x, y0, y1, w in ((46, 6, 82, 9), (-44, 6, 70, 9), (62, 2, 48, 6), (-60, 2, 54, 6)) if not small else ((46, 8, 70, 15), (-46, 8, 70, 15)):
+        p.fill("tear", curve(f"{x - w * .55},{y0}! {x + w * .55},{y0}! {x + w * .6},{y1 - w * 1.4} {x + w},{y1} {x},{y1 + w} {x - w},{y1} {x - w * .6},{y1 - w * 1.4}"), edge="line", w=3)
+    for x, y, k in (-34, 142, 1.25), (36, 150, 1.4), (4, 178, 1.2): p.fill("tear", curve(f"{x},{y - 24 * k}! {x + 11 * k},{y + 2 * k} {x},{y + 14 * k} {x - 11 * k},{y + 2 * k}"), edge="line", w=5); p.shade(circle(x - 3 * k, y + 3 * k, 2.6 * k), .8, "#fff")
+    # The rear of the spear and the crack where it entered.
+    if not small: p.line("line", curve("36,-46 18,-62 22,-80", False), 4); p.line("line", curve("44,-52 62,-44 84,-54", False), 4); p.line("line", curve("36,-44 34,-28 24,-22", False), 3)
+    shaft(-212, -56); ring(-212); ring(-132); p.fill("line", poly(*[at(a, b) for a, b in ((-15, -60), (-7, -46), (0, -56), (8, -44), (15, -60), (0, -66))]))
 
 
 def fox(p):
@@ -201,84 +214,93 @@ def fox(p):
 
 
 def moon(p):
-    small = p.mark is not None; k = "M-26,-172 A176,176 0 1 0 128,114 A150,150 0 1 1 -26,-172 Z"
-    p.fill("mid", k, edge="line", w=6); p.clip("mk", k)
-    if not small:
-        # Engraved like an old coin: hatching along the dark edge, seas and craters.
-        p.out.append(f'<g clip-path="url(#mk)">'); p.fill("light", circle(-22, -14, 164)); p.fill("mid", circle(8, -28, 160)) ; p.fill("hi", circle(22, -34, 150)); 
-        for i in range(74): a = 78 + i * 3.1; q0, q1 = polar(178, a, 0, 0), polar(150 - 10 * (i % 2) + 6, a, 0, 0); p.line("dark", f"M{q0[0]:.1f},{q0[1]:.1f} L{q1[0]:.1f},{q1[1]:.1f}", 2)
-        for x, y, r in (-128, -28, 15), (-108, 58, 22), (-52, 122, 14), (-98, -92, 10), (-146, 22, 7), (-66, 88, 7), (8, 140, 10), (-84, 14, 8): p.fill("light", circle(x, y, r), edge="dark", w=2.6); p.fill("dark", f"M{x - r * .7:.1f},{y - r * .7:.1f} A{r},{r} 0 0 1 {x + r * .7:.1f},{y - r * .7:.1f} A{r * 1.2:.1f},{r * 1.2:.1f} 0 0 0 {x - r * .7:.1f},{y - r * .7:.1f} Z")
-        p.out.append("</g>"); p.line("line", k, 6)
-    # The phases of the moon rise through the opening.
-    for i, (x, y, r) in enumerate(((96, -112, 11), (62, -58, 15), (52, 8, 19))) if False else (): p.fill("hi", circle(x, y, r))
+    small = p.mark is not None; k = "M20,-182 A184,184 0 1 0 182,58 A150,150 0 1 1 20,-182 Z"
+    p.fill("mid", k, edge="line", w=7); p.clip("mk", k)
+    if small: return
+    # Engraved like an old coin: a bright inner edge, hatching along the dark one, seas and craters.
+    p.out.append('<g clip-path="url(#mk)">'); p.fill("light", circle(20, -20, 178)); p.fill("hi", circle(48, -32, 166))
+    for i in range(92): a = 52 + i * 2.45; q0, q1 = polar(186, a, -2, 0), polar(158 - 12 * (i % 2), a, -2, 0); p.line("dark", f"M{q0[0]:.1f},{q0[1]:.1f} L{q1[0]:.1f},{q1[1]:.1f}", 2.2)
+    for x, y, r in (-122, -36, 17), (-110, 50, 25), (-48, 118, 16), (-86, -98, 12), (-146, 8, 8), (-72, 92, 8), (28, 144, 13), (-96, 2, 8), (76, 136, 7), (-52, -128, 7):
+        p.fill("light", circle(x, y, r), edge="dark", w=2.6); p.fill("dark", f"M{x - r * .7:.1f},{y - r * .7:.1f} A{r},{r} 0 0 1 {x + r * .7:.1f},{y - r * .7:.1f} A{r * 1.2:.1f},{r * 1.2:.1f} 0 0 0 {x - r * .7:.1f},{y - r * .7:.1f} Z")
+    p.out.append("</g>"); p.line("line", k, 7)
+    # Stars of eight points stand in the opening.
+    for x, y, r in (78, -44, 34), (128, -116, 15), (30, 22, 15), (146, -6, 11), (62, -128, 9):
+        for off, l, w in (45, .55, .13), (0, 1, .16): p.fill("star", poly(*[polar(r * (l if i % 2 == 0 else w), i * 45 + off - 90, x, y) for i in range(8)]))
 
 
 def dragon(p):
     small = p.mark is not None
     def wing():
-        m = curve("22,-30! 70,-96 128,-128 196,-142! 206,-92 202,-52 192,-14! 168,-26 150,-18 146,10! 124,-4 104,4 102,34! 80,18 60,26 40,44!"); p.fill("dark", m, edge="line", w=5)
-        for tx, ty in (192, -14), (146, 10), (102, 34): p.line("mid", curve(f"126,-116 {(126 + tx) / 2 + 8},{(-116 + ty) / 2} {tx},{ty}", False), 7) if not small else p.line("line", curve(f"126,-116 {(126 + tx) / 2 + 8},{(-116 + ty) / 2} {tx},{ty}", False), 5)
-        p.fill("light", lock(((24, -34), (70, -100), (126, -124), (198, -144)), lambda t: 17 * (1 - t) + 3), edge="line", w=4.5); p.fill("light", poly((122, -124), (128, -152), (138, -126)), edge="line", w=4)
-    p.both(wing)
+        # A bat's wing: skin between long fingers that all start at the wrist.
+        tips = (206, -40), (182, 36), (136, 78), (84, 86); wrist = 118, -150
+        p.fill("dark", curve("20,-20! 60,-100 118,-150! 176,-124 206,-40! 184,-26 180,2 182,36! 156,34 140,50 136,78! 114,62 96,66 84,86! 70,60 50,50 30,60!"), edge="line", w=5)
+        for tx, ty in tips: p.fill("mid", lock((wrist, ((wrist[0] + tx) / 2 + 16, (wrist[1] + ty) / 2 - 14), (tx, ty)), lambda t: 10 * (1 - t) + 3), edge="line", w=2.5)
+        p.fill("light", lock(((22, -14), (60, -76), (88, -126), (124, -160)), lambda t: 24 * (1 - t) + 10), edge="line", w=4.5); p.fill("horn", lock(((116, -152), (112, -176), (128, -196)), lambda t: 13 * (1 - t) + 1), edge="line", w=4)
+    if not small: p.both(wing)
     def head():
-        # Faces right, joined to the neck at (0, 0).
-        for x0, y0, a, b, c, d in (4, -14, -20, -30, -48, -34), (-2, -4, -24, -10, -44, -6): p.fill("horn", lock(((x0, y0), (a, b), (c, d)), lambda t: 13 * (1 - t) + 1), edge="line", w=3.5)
-        p.fill("light", curve("-10,16! -8,30 14,32 36,34 54,26! 40,20 26,14 18,6!"), edge="line", w=4); p.fill("tongue", curve("18,12! 36,14 56,8 64,14! 50,18 34,20!"))
-        p.fill("hi", curve("-14,14! -18,-6 -4,-22 16,-24 34,-18 54,-14 66,-4 64,8! 58,8 56,16! 50,8 44,8! 42,14! 36,7 20,6 10,14 2,18!"), edge="line", w=4); p.fill("light", curve("-12,12! -6,2 14,4 34,2 62,6! 58,8 56,14! 50,8 36,7 20,6 10,14 2,18!"))
-        p.fill("line", curve("10,-8! 20,-16 30,-12! 22,-4")); p.fill("eye", circle(20.5, -9.5, 2.8)); p.fill("line", circle(56, -5, 2.4))
+        # Faces right, joined to the neck at (0, 0): swept horns, a ridged brow, a long snout and open jaws.
+        for a, b, c, d in (-16, -36, -52, -48), (-26, -20, -62, -22), (-24, 0, -48, 6): p.fill("horn", lock(((2, -8), (a, b), (c, d)), lambda t: 15 * (1 - t) + 1), edge="line", w=3.5)
+        p.fill("light", curve("-12,18! -4,32 18,38 40,42 66,36! 52,30 34,20 22,8!"), edge="line", w=4); p.fill("tongue", curve("20,16! 40,20 58,12 76,20! 58,24 38,28!")); p.fill("bone", poly((50, 32), (54, 18), (59, 34)), edge="line", w=2)
+        p.fill("hi", curve("-16,16! -20,-8 -6,-24 12,-30 24,-24! 40,-16 58,-20 74,-12 80,2 74,14! 66,8! 62,20! 54,7 46,6! 42,18! 34,5 20,6 10,14 0,22!"), edge="line", w=4); p.shade(curve("-14,14! -4,4 16,2 40,0 78,6! 74,14! 66,8! 62,20! 54,7 46,6! 42,18! 34,5 20,6 10,14 0,22!"), .14)
+        p.fill("line", curve("8,-8! 20,-20 38,-12! 24,-4")); p.fill("eye", circle(22, -10.5, 3.4)); p.fill("line", circle(69, -7, 2.6)); p.line("line", curve("2,-18 18,-26 40,-16", False), 4)
     def neck(q, w0, w1, flip, turn, k):
-        wd = lambda t: w0 + (w1 - w0) * t; p.fill("light", lock(q, wd, 24), edge="line", w=5); p.fill("mid", lock(q, wd, 24, side=flip))
-        for i in range(1, 9 if not small else 0):
-            t = i / 9; (x, y), (u, v) = bezier(q, t); w = wd(t) / 2 * -flip; p.line("line", f"M{x:.1f},{y:.1f} L{x + v * w * -1 * -1:.1f},{y - u * w:.1f}", 2.2)
+        wd = lambda t: w0 + (w1 - w0) * t
         for i in range(2, 9):
-            t = i / 9.5; (x, y), (u, v) = bezier(q, t); w = wd(t) / 2 * flip; bx, by = x + v * w, y - u * w; n = (v * flip, -u * flip); p.fill("horn", poly((bx - u * 7, by - v * 7), (bx + n[0] * 14 - u * 7, by + n[1] * 14 - v * 7), (bx + u * 6, by + v * 6)), edge="line", w=2.6)
+            t = i / 9.6; (x, y), (u, v) = bezier(q, t); w = wd(t) / 2 * flip; bx, by = x + v * w, y - u * w; n = v * flip, -u * flip; p.fill("horn", poly((bx - u * 9, by - v * 9), (bx + n[0] * 15 + u * -8, by + n[1] * 15 - v * 8), (bx + u * 7, by + v * 7)), edge="line", w=2.6)
+        p.fill("light", lock(q, wd, 24), edge="line", w=5); p.fill("mid", lock(q, wd, 24, side=flip))
+        for i in range(1, 10 if not small else 0): t = i / 10; (x, y), (u, v) = bezier(q, t); w = -wd(t) / 2 * flip; p.line("line", f"M{x:.1f},{y:.1f} L{x + v * w:.1f},{y - u * w:.1f}", 2.2)
         (x, y), _ = bezier(q, 1); p.group(f"translate({x:.1f},{y:.1f}) rotate({turn}) scale({k})", head)
-    # The tail winds below, then the body, two heads on each side, and the claws with the thunderbolt.
-    q = (0, 80), (70, 120), (30, 190), (-60, 170), (-104, 186), (-120, 142); p.fill("light", lock(q, lambda t: 42 * (1 - t) + 5, 30), edge="line", w=5); p.fill("mid", lock(q, lambda t: 42 * (1 - t) + 5, 30, side=1)); p.fill("horn", curve("-120,150! -142,146 -134,112! -122,124 -104,118! -104,140!"), edge="line", w=4)
-    def necks(): neck(((20, 6), (96, 0), (70, -70), (134, -84)), 44, 24, 1, -8, 1.02)
-    p.both(necks)
-    def inner(): neck(((12, -10), (56, -70), (2, -120), (44, -176)), 46, 25, 1, -14, 1.02)
-    p.both(inner)
-    p.fill("light", curve("-40,-34 -52,20 -36,72 0,104 36,72 52,20 40,-34 0,-52"), edge="line", w=5)
-    for i in range(6 if not small else 0): y = -22 + i * 20; w = (24, 28, 28, 25, 20, 12)[i]; p.fill("hi", curve(f"-{w},{y} 0,{y + 10} {w},{y}! {w - 2},{y + 16} 0,{y + 26} -{w - 2},{y + 16}!"), edge="line", w=2.6)
-    bolt = poly((-150, 88), (-34, 62), (-26, 86), (52, 66), (60, 92), (154, 62), (46, 128), (38, 104), (-40, 126), (-48, 100)); p.fill("bolt", bolt, edge="line", w=5); p.fill("bolthi", poly((-128, 86), (-40, 68), (-32, 92), (46, 72), (54, 98), (110, 80), (50, 108), (42, 86), (-36, 106), (-44, 82))) if not small else None
+    # The tail winds below, then two heads on each side, the body, and the claws with the thunderbolt.
+    q = (0, 80), (80, 130), (30, 200), (-70, 180), (-110, 190), (-122, 146); w = lambda t: 42 * (1 - t) + 6; p.fill("light", lock(q, w, 30), edge="line", w=5); p.fill("mid", lock(q, w, 30, side=1)); p.fill("horn", curve("-122,158! -148,148 -140,112! -126,124 -106,114! -106,144!"), edge="line", w=4)
+    p.both(lambda: neck(((22, 8), (92, 24), (66, -54), (108, -72)), 48, 27, -1, 8, 1.)); p.both(lambda: neck(((12, -10), (62, -66), (-2, -112), (34, -168)), 48, 27, -1, -10, 1.))
+    p.fill("light", curve("-42,-34 -54,20 -36,72 0,104 36,72 54,20 42,-34 0,-56"), edge="line", w=5)
+    for i in range(7 if not small else 0): y = -36 + i * 19; w = (20, 27, 30, 30, 26, 20, 12)[i]; p.fill("hi", curve(f"-{w},{y} 0,{y + 10} {w},{y}! {w - 2},{y + 15} 0,{y + 25} -{w - 2},{y + 15}!"), edge="line", w=2.6)
+    p.fill("bolt", poly((-164, 92), (-34, 58), (-26, 86), (52, 62), (60, 92), (168, 60), (46, 134), (38, 106), (-40, 132), (-48, 102)), edge="line", w=5)
+    if not small: p.fill("bolthi", poly((-140, 89), (-40, 64), (-32, 92), (46, 68), (54, 98), (130, 76), (50, 106), (42, 82), (-36, 106), (-44, 80)))
     def arm():
-        p.fill("light", curve("34,20! 62,24 74,48 66,74! 50,78 44,62 30,58!"), edge="line", w=4.5)
-        for x in (48, 60, 72): p.fill("horn", lock(((x, 72), (x + 10, 92), (x - 2, 112)), lambda t: 13 * (1 - t) + 1), edge="line", w=3)
+        p.fill("light", curve("36,14! 66,20 78,46 70,76! 52,80 44,64 32,58!"), edge="line", w=4.5); p.shade(curve("62,22 78,46 70,76! 62,78 66,48"), .2)
+        for x in (46, 60, 74): p.fill("horn", lock(((x, 72), (x + 12, 96), (x - 4, 122)), lambda t: 15 * (1 - t) + 1), edge="line", w=3)
     p.both(arm)
 
 
 def society(p):
-    small = p.mark is not None
-    if not small: p.fill("ink", circle(0, 0, 246)); p.fill("rim", circle(0, 0, 240)); p.fill("ink", circle(0, 0, 204)); p.fill("field", circle(0, 0, 200)); [p.line("rimdark", f"M{polar(212, a)[0]:.1f},{polar(212, a)[1]:.1f} L{polar(232, a)[0]:.1f},{polar(232, a)[1]:.1f}", 5, "butt") for a in range(0, 360, 6)]
-    else: p.fill("rim", circle(0, 0, 246)); p.fill("ink", circle(0, 0, 208))
+    small = p.mark is not None; inner = 206
+    p.fill("ink", circle(0, 0, 250)); p.fill("rim", circle(0, 0, 243)); p.shade("M172,-172 A243,243 0 0 1 -172,172 Z", .16)
+    if not small: p.line("rimdark", circle(0, 0, 225), 5); p.line("hi", circle(0, 0, 238), 3)
+    p.fill("ink", circle(0, 0, inner + 6)); p.fill("field", circle(0, 0, inner)); p.clip("sc", circle(0, 0, inner + (8 if small else 0)))
     # Three parallel bars run from each face of the pyramid to the ring.
-    top, foot, half = -150, 112, 150
-    def side():
-        for i, y in enumerate((-62, -8, 46)):
-            x = half * (y + 17 - top) / (foot - top); r = 202 if not small else 214; e = math.sqrt(r * r - max(y * y, (y + 34) ** 2)); p.fill("mid", poly((x - 20, y), (e, y), (e, y + 34), (x - 20, y + 34))); p.shade(poly((x - 20, y + 22), (e, y + 22), (e, y + 34), (x - 20, y + 34)), .25)
-    p.both(side)
-    p.fill("ink", poly((0, top - 34), (half + 32, foot + 18), (-half - 32, foot + 18))); p.fill("light", poly((0, top), (half, foot), (-half, foot))); p.fill("mid", poly((0, top), (half, foot), (34, foot))); p.fill("hi", poly((0, top), (-half, foot), (-half + 26, foot))) if not small else None
-    for t in (.28, .52, .76) if not small else (): y = top + (foot - top) * t; w = half * t; p.line("line", f"M{-w:.0f},{y:.0f} L{34 * t:.0f},{y:.0f} L{w:.0f},{y:.0f}", 4, "butt")
-    if small: p.line("ink", poly((0, top), (34, foot)), 9)
+    top, foot, half = -158, 96, 140
+    for y in (-66, -12, 42):
+        p.fill("mid", poly((-250, y), (250, y), (250, y + 32), (-250, y + 32)), clip="sc")
+        if not small: p.fill("rimdark", poly((-250, y + 21), (250, y + 21), (250, y + 32), (-250, y + 32)), clip="sc"); p.fill("light", poly((-250, y), (250, y), (250, y + 4), (-250, y + 4)), clip="sc")
+    p.fill("ink", poly((0, top - 34), (half + 32, foot + 18), (-half - 32, foot + 18)), clip="sc"); p.fill("light", poly((0, top), (half, foot), (-half, foot))); p.fill("rimdark" if not small else "light", poly((0, top), (half, foot), (38, foot)))
+    if small: p.line("ink", poly((0, top), (38, foot)), 11); return
+    p.shade(poly((0, top), (half, foot), (half - 26, foot)), .2, "#ffd877"); p.fill("hi", poly((0, top), (-half, foot), (-half + 24, foot)))
+    for i in range(1, 9): t = i / 9; y = top + (foot - top) * t; w = half * t; p.line("line", f"M{-w:.0f},{y:.0f} L{38 * t:.0f},{y:.0f}", 2, "butt"); p.line("ink", f"M{38 * t:.0f},{y:.0f} L{w:.0f},{y:.0f}", 2, "butt")
+    p.fill("light", poly((-150, 118), (150, 118), (132, 130), (-132, 130))); p.fill("mid", poly((-112, 142), (112, 142), (90, 152), (-90, 152)))
 
 
 def helm(p):
     small = p.mark is not None
     # The curved blade of the scythe cups the helmet, with its grip at the lower right.
-    blade = "M176,112 C120,206 -20,238 -120,176 C-190,132 -222,50 -206,-36 C-186,48 -140,112 -72,138 C6,166 92,148 140,86 Z"
-    p.fill("steel", blade, edge="line", w=6); p.fill("steeldark", "M176,112 C120,206 -20,238 -120,176 C-190,132 -222,50 -206,-36 C-196,60 -150,132 -76,164 C14,196 110,172 156,98 Z"); p.group("translate(160,96) rotate(-52)", lambda: (p.fill("wood", poly((-13, -4), (13, -4), (11, 92), (-11, 92)), edge="line", w=5), [p.line("line", f"M-11,{y} L11,{y + 8}", 4) for y in (20, 38, 56, 74)]))
+    blade = "M172,98 C128,204 -20,246 -124,180 C-200,132 -226,40 -198,-56 C-190,36 -150,106 -76,134 C6,164 86,144 128,70 Z"
+    p.fill("steel", blade, edge="line", w=7); p.fill("steeldark", "M172,98 C128,204 -20,246 -124,180 C-200,132 -226,40 -198,-56 C-204,56 -158,136 -78,166 C14,198 104,172 152,86 Z")
+    for x0, y0, x1, y1 in ((-150, 112, -168, 126), (-60, 176, -66, 194), (40, 180, 46, 196)) if not small else (): p.line("line", f"M{x0},{y0} L{x1},{y1}", 3)
+    def grip():
+        p.fill("wood", poly((-15, -6), (15, -6), (13, 88), (-13, 88)), edge="line", w=6); p.fill("steel", poly((-21, -16), (21, -16), (21, 0), (-21, 0)), edge="line", w=5)
+        for y in (18, 36, 54): p.line("line", f"M-13,{y} L13,{y + 9}", 4)
+    p.group("translate(154,84) rotate(-42) scale(.86)", grip)
     # Spikes of a sunburst, rising from the crown.
-    for i in list(range(0, 11, 2)) + list(range(1, 10, 2)): a = -90 + (i - 5) * 19; long = i % 2; r = (212 if long else 178) - abs(i - 5) * 4; x, y = 0, -18; b, c, t = polar(74, a - 10, x, y), polar(74, a + 10, x, y), polar(r, a, x, y); p.fill("light" if long else "mid", poly(b, t, c), edge="line", w=5); p.fill("dark", poly(polar(74, a, x, y), t, c)) if not small else None
-    dome = curve("0,-118! 46,-112 82,-80 94,-30 90,30 78,84 60,132! 40,122 26,96! 0,84! -26,96! -40,122 -60,132! -78,84 -90,30 -94,-30 -82,-80 -46,-112"); p.fill("mid", dome, edge="line", w=6)
+    for i in list(range(1, 10, 2)) + list(range(0, 11, 2)): a = -90 + (i - 5) * 18.5; long = i % 2 == 1; r = (222 if long else 168) - abs(i - 5) * 5; h = 11 if long else 9; b, c, t = polar(74, a - h, 0, -18), polar(74, a + h, 0, -18), polar(r, a, 0, -18); p.fill("light" if long else "mid", poly(b, t, c), edge="line", w=6); p.fill("dark", poly(polar(74, a, 0, -18), t, c))
+    dome = curve("0,-120! 50,-114 88,-80 98,-28 94,24! 100,34! 90,86 58,140! 44,124 30,92! 0,78! -30,92! -44,124 -58,140! -90,86 -100,34! -94,24! -98,-28 -88,-80 -50,-114"); p.fill("mid", dome, edge="line", w=7)
     def half():
-        p.fill("light", curve("8,-108! 40,-100 68,-74 80,-30! 60,-40 36,-40 8,-22!")); p.fill("dark", curve("80,-26! 86,20 74,82 60,126! 54,96 58,50 70,16!"))
-        # Eyes that glow through angry slits, and the long gap that parts the cheeks.
-        p.fill("line", curve("10,-6! 40,-18 74,-22 82,-16! 76,10 58,26 34,26 14,14!")); p.fill("eye", curve("24,4! 44,-6 66,-10! 60,8 46,16 34,14!"))
-        p.fill("line", curve("0,18! 12,22 22,34! 18,70 12,94! 0,86!")); [p.fill("line", poly((x, 62), (x + 7, 60), (x + 4, 92), (x - 1, 92))) for x in (34, 48) if not small]
-        p.line("line", curve("12,-24 44,-40 82,-36", False), 5)
-    p.both(half); p.fill("hi", poly((-9, -122), (9, -122), (13, -10), (0, 30), (-13, -10)), edge="line", w=5)
-    for x, y, k in (52, -196, 1.), (-93, -178, .9), (-18, -206, .8): p.fill("light", curve(f"{x},{y - 16 * k}! {x + 7 * k},{y + 2 * k} {x},{y + 10 * k} {x - 7 * k},{y + 2 * k}")) if False else None
+        p.fill("light", curve("10,-110! 44,-102 74,-72 86,-34! 60,-46 34,-44 10,-26!")); p.fill("dark", curve("82,-22! 90,24 80,82 58,132! 54,96 60,54 74,18!"))
+        # The brow comes down hard over eyes that glow. A long gap parts the cheeks.
+        p.fill("line", curve("8,10! 30,-6 62,-20 88,-22! 84,8 64,26 38,28 16,24!")); p.fill("eye", curve("24,14! 44,2 64,-6 78,-9! 70,10 54,19 36,20!"))
+        p.fill("hi" if not small else "mid", curve("8,-2! 34,-20 64,-34 98,-34! 96,-22 64,-18 34,-4 12,14!"), edge="line", w=4)
+        p.fill("line", curve("0,20! 12,26 24,38! 22,66 26,92! 0,80!"))
+        for x in (40, 53, 66) if not small else (): p.fill("line", poly((x, 58), (x + 6, 54), (x + 3, 100 - (x - 40) * .4), (x - 2, 104 - (x - 40) * .4)))
+    p.both(half); p.fill("hi", poly((-10, -126), (10, -126), (15, -8), (0, 44), (-15, -8)), edge="line", w=5); p.fill("light" if not small else "hi", poly((0, -122), (8, -122), (12, -8), (0, 36)))
 
 
 GOLD = dict(rim="#fff0b0", rimdark="#8a5a12"); SILVER = dict(rim="#f4f8ff", rimdark="#5d6f8c")
@@ -286,18 +308,18 @@ GOLD = dict(rim="#fff0b0", rimdark="#8a5a12"); SILVER = dict(rim="#f4f8ff", rimd
 CRESTS = {
     "augustus": dict(draw=lion, at=(256, 236, .83), mark=(256, 250, 1.12), gap=("line", "dark", "eye"), skip=(), tones=dict(line="#33060a", deep="#7a0f16", dark="#5a0a10", mid="#a5161c", light="#c92a27", hi="#e2503c", bone="#fff0cf", eye="#ffd44d", nose="#7a2a2a", tongue="#c94a45"),
         shield=dict(field="#ffd868", deep="#c98a1c", rim="#fff0b0", rimdark="#8a5a12", ink="#2a0a08", pattern=lozenges("#7a4a00", .13))),
-    "bellona": dict(draw=eagle, at=(256, 254, .82), mark=(256, 256, 1.17), gap=("line", "eye", "dark"), skip=("dark",), tones=dict(line="#0a1734", dark="#8ba3c8", mid="#b4c6e0", light="#d5e1f2", hi="#f6faff", claw="#f2c14a", eye="#ffdf70"),
+    "bellona": dict(draw=eagle, at=(256, 250, .74), mark=(256, 266, .92), gap=("line", "eye", "dark"), skip=("dark",), tones=dict(line="#0a1734", dark="#8ba3c8", mid="#b4c6e0", light="#d5e1f2", hi="#f6faff", claw="#f2c14a", eye="#ffdf70"),
         shield=dict(field="#2f7be8", deep="#0f3283", **SILVER, ink="#081230", pattern=lozenges("#ffffff", .09))),
-    "julii": dict(draw=sun, at=(256, 238, .86), mark=(256, 256, 1.14), gap=("line",), skip=("dark",), tones=dict(line="#1a0702", dark="#c23c0a", mid="#ee6414", light="#ff9130", hi="#ffb765", steel="#eef2f8", steeldark="#a3afc0", wood="#7c3416", gold="#ffc95c", tear="#d8230f"),
+    "julii": dict(draw=sun, at=(260, 232, .82), mark=(256, 256, 1.1), gap=("line",), skip=("dark",), tones=dict(line="#1a0702", dark="#c23c0a", mid="#ee6414", light="#ff9130", hi="#ffb765", steel="#eef2f8", steeldark="#a3afc0", wood="#7c3416", gold="#ffc95c", tear="#d8230f"),
         shield=dict(field="#2c2728", deep="#0b090a", rim="#ffb35e", rimdark="#8a3208", ink="#120503", pattern=lozenges("#ff7a1f", .10))),
     "telemanus": dict(draw=fox, at=(256, 250, .84), mark=(256, 256, 1.16), gap=("line", "eye", "dark"), skip=(), tones=dict(line="#2a070a", deep="#7d1519", dark="#4a0b10", mid="#a82023", light="#cc3a2e", hi="#e8644a", cream="#fff1da", eye="#ffc638"),
         shield=dict(field="#f3e6cd", deep="#c9ae85", rim="#d8574a", rimdark="#5a0d12", ink="#2a070a", pattern=lozenges("#7d1519", .10))),
-    "lune": dict(draw=moon, at=(262, 246, .9), mark=(262, 262, 1.3), gap=("line",), skip=(), tones=dict(line="#160a2e", dark="#a8741c", mid="#d9a437", light="#f0c65a", hi="#ffe7a0"),
+    "lune": dict(draw=moon, at=(256, 246, .84), mark=(256, 262, 1.2), gap=("line",), skip=(), tones=dict(line="#160a2e", dark="#a8741c", mid="#d9a437", light="#f0c65a", hi="#ffe7a0", star="#fff6da"),
         shield=dict(field="#4a3488", deep="#150d30", rim="#ffffff", rimdark="#8f7cc4", ink="#0d0720", pattern=lozenges("#ffffff", .06))),
-    "raa": dict(draw=dragon, at=(256, 250, .88), mark=(256, 256, 1.16), gap=("line", "eye"), skip=(), tones=dict(line="#101a26", dark="#7f95a8", mid="#b9c9d6", light="#e3ecf2", hi="#ffffff", horn="#93a9ba", eye="#ffd76a", tongue="#c25a5a", bolt="#ffc83c", bolthi="#fff0a8"),
+    "raa": dict(draw=dragon, at=(256, 254, .9), mark=(256, 260, 1.22), gap=("line", "eye", "tongue"), skip=(), tones=dict(line="#101a26", dark="#7f95a8", mid="#b9c9d6", light="#e3ecf2", hi="#ffffff", horn="#93a9ba", eye="#ffd76a", tongue="#3a4b5c", bone="#ffffff", bolt="#ffc83c", bolthi="#fff0a8"),
         shield=dict(field="#52687c", deep="#17212d", rim="#ffffff", rimdark="#7f95a8", ink="#0b121b", pattern=lozenges("#ffffff", .07))),
-    "society": dict(draw=society, at=(256, 256, 1.), gap=("ink", "line"), skip=(), tones=dict(ink="#0a0b10", field="#171a26", line="#7a500f", mid="#c8902a", light="#f0c14c", hi="#ffe49a", rim="#e2ad3e", rimdark="#8a5a12")),
-    "rising": dict(draw=helm, at=(268, 276, 1.), mark=(272, 280, 1.12), gap=("line", "eye"), skip=("dark",), tones=dict(line="#14060a", dark="#7c0c18", mid="#bb1526", light="#ea2440", hi="#ff6070", steel="#eef0f4", steeldark="#9aa3b2", wood="#6a4632", eye="#ffd35a")),
+    "society": dict(draw=society, at=(256, 256, 1.), gap=("ink", "line", "field"), skip=(), tones=dict(ink="#0a0b10", field="#171a26", line="#7a500f", mid="#c8902a", light="#f0c14c", hi="#ffe49a", rim="#e2ad3e", rimdark="#8a5a12")),
+    "rising": dict(draw=helm, at=(262, 272, 1.06), mark=(260, 268, 1.1), gap=("line", "eye"), skip=("dark",), tones=dict(line="#14060a", dark="#7c0c18", mid="#bb1526", light="#ea2440", hi="#ff6070", steel="#eef0f4", steeldark="#9aa3b2", wood="#6a4632", eye="#ffd35a")),
 }
 
 
