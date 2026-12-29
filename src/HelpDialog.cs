@@ -150,7 +150,7 @@ public static partial class HelpDialog
         Fact(f, "standing", "Standing", $"How the Society sees you. Victories raise it. Defeats, scandals and unjust wars lower it. Left alone, it drifts toward {Balance.NaturalStanding(new House(), false):0}.");
         Fact(f, "check", "Orders without a command", "Changing the mine quota, selling or buying helium-3, declaring war, offering a truce, and answering messages.");
         Part(c, "When the turn ends", "endturn"); var line = c.Add(Kit.Row(6)); int n = 0;
-        foreach (var (icon, what) in new[] { ("news", "Answers to messages"), ("war", "Declarations of war"), ("influence", "Politics"), ("attack", "Marches and battles"), ("recruit", "New legions and buildings"), ("rising", "The Rising"), ("credits", "Income and wages"), ("claim", "Claims and betrayals") })
+        foreach (var (icon, what) in new[] { ("news", "Answers to messages"), ("war", "Declaring war"), ("influence", "Politics"), ("attack", "Marches and battles"), ("recruit", "New legions and buildings"), ("rising", "The Rising"), ("credits", "Income and wages"), ("claim", "Claims and betrayals") })
         {
             if (n++ > 0) { var arrow = line.Add(Kit.Icon("play", 12, Ui.Mute)); arrow.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; arrow.CustomMinimumSize = new(12, 26); }
             var x = line.Add(Kit.Col(4)).Grow(); var i = x.Add(Kit.Icon(icon, 26, icon == "rising" ? Rebel : Ui.Accent)); i.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; x.Add(Words(what, Ui.Text).Centred());
@@ -195,7 +195,7 @@ public static partial class HelpDialog
         Fact(f, "fort", "Defense", $"Each fort makes the defenders {Percent(Balance.FortBonus)} stronger, up to {Balance.MaxWorks} forts. A province that is taken loses one.");
         Fact(f, "attack", "After the battle", $"Winners bury people too. A failed attack costs {Shame(v, Balance.DefeatShame)} standing and {Balance.DefeatGray:0} Gray loyalty, and brings back about a third of the legions.");
         Fact(f, "imperator", "The last stand", $"A House with few provinces fights harder. Down to its last one, its troops are {Percent(Balance.LastStand(1) - 1)} stronger.");
-        Fact(f, "rain", "The Iron Rain", $"Legions fall from orbit in starShells, on any province of the world where your fleet lies. They fight {Percent(Balance.RainBonus - 1)} better. Blues must be willing to fly, and the fleet then refits for {Balance.RestTurns(v.Pace)} turns." + (v.Me.LongMatch ? $" A match this long is history in the making: at least {Balance.GrandRain} legions have to fall together, and the Whites bless it only for a House with {Balance.BlessingStanding:0} standing." : ""));
+        Fact(f, "rain", "The Iron Rain", $"Legions fall from orbit in starShells, on any province of the world where your fleet lies. They fight {Percent(Balance.RainBonus - 1)} better. Blues must be willing to fly, and the fleet then refits for {Balance.RestTurns(v.Pace)} turns. With {Balance.GrandRain} legions it costs {Money(v, new Order(OrderKind.IronRain) { Amount = Balance.GrandRain })}." + (v.Me.LongMatch ? $" A match this long is history in the making: at least {Balance.GrandRain} legions have to fall together, and the Whites bless it only for a House with {Balance.BlessingStanding:0} standing." : ""));
         Fact(f, "parley", "Truce", $"Either side can offer one for {Money(v, new Order(OrderKind.OfferTruce))}. It holds for {Balance.TruceTurns(v.Turns)} turns. While either of you makes a claim, there is none.");
     }
     static void Rising(VBoxContainer c, GameScreen g)
@@ -232,10 +232,11 @@ public static partial class HelpDialog
             foreach (var r in v.Regions) { var info = Lore.Regions[r.Id]; Fact(land, info.Satellite ? "ship" : "map", info.Name, $"{info.Kind}, held by {Holder(r.Id)}. Next to {Listed(v.Links(r.Id).Select(Lore.InText))}.", g.Map.OwnerColor(r.Owner)); }
             return;
         }
-        Part(c, "Fleet lanes", "ship"); var f = Facts(c); c.Add(Words(Balance.Perk(Lore.Phobos)!)); var hop = v.Regions.SelectMany(r => v.Links(r.Id).Select(l => (r.Id, l))).First(x => Lore.Crosses(x.Id, x.l));
+        Part(c, "Fleet lanes", "ship"); var f = Facts(c); var hop = v.Regions.SelectMany(r => v.Links(r.Id).Select(l => (r.Id, l))).First(x => Lore.Crosses(x.Id, x.l));
         Fact(f, "ship", "Between worlds", $"Legions cross where a lane joins two provinces. Each one burns {Balance.PriceOf(v.Me, new Order(OrderKind.March) { From = hop.Id, Region = hop.l, Amount = 1 }).Helium:0} helium-3, and striking Blues do not fly.");
         Fact(f, "rain", "Your fleet", $"It lies over one world, and an Iron Rain falls only there. Sending it one lane further costs {Money(v, new Order(OrderKind.Fleet))}. If an enemy fleet is already there, the two fight, and the better Imperator usually wins.");
         Fact(f, "fort", "The home fleet", "Until somebody takes the Citadel, the Sovereign's own ships guard Luna. No other fleet can lie there.");
+        Fact(f, "dock", "The docks of Phobos", Balance.Perk(Lore.Phobos)!);
     }
     static void Controls(VBoxContainer c, GameScreen g)
     {

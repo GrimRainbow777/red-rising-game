@@ -74,7 +74,7 @@ public static class LessonDialog
     public static void Finish(GameScreen g)
     {
         var c = g.Dialog(860); c.AddThemeConstantOverride("separation", 14);
-        Teach.Says(c, "That is all I can teach you, dominus", "The rest is practice, luck and good tailoring. If you forget something, the question mark at the top knows it. In your first match I will leave you a note now and then.", 96);
+        Teach.Says(c, "That is all I can teach you, dominus", "The rest is practice, luck and good tailoring. If you forget something, the book at the top right knows it. In your first match I will leave you a note now and then.", 96);
         var grid = c.Add(new GridContainer { Columns = 2 }); grid.AddThemeConstantOverride("h_separation", 28); grid.AddThemeConstantOverride("v_separation", 10);
         foreach (var x in Guide.Chapters) { var r = grid.Add(Kit.Row(11)).Grow(); r.Min(388); r.Add(Kit.Icon(x.Icon, 24, Ui.Accent)); var col = r.Add(Kit.Col(-1)).Grow(); col.Add(Kit.Label(x.Name, 16, Ui.Text, Ui.Semi)); col.Add(Kit.Label(x.Learned, 15, Ui.Dim, wrap: true)); }
         c.Add(Kit.Rule()); var line = c.Add(Kit.Row(10)); line.Add(Kit.Icon("globe", 22, Ui.Accent)); line.Add(Kit.Label("A good first match: Mars, 40 turns, two gentle rivals. It takes an evening.", 16, Ui.Text, wrap: true));
