@@ -52,6 +52,8 @@ public sealed class RivalsWindow : GameWindow
         if (r.Claiming) Claim(c, r);
         var head = c.Add(Kit.Row(14)); head.Add(Kit.Badge(r.Id, 54)); var name = head.Add(Kit.Col(-3)).Mid(); name.Add(Kit.Label("House " + info.Name, 24, tint, Ui.Title)); name.Add(Kit.Label(info.Words + (r.Human ? ", played at this table" : ""), 15, Ui.Dim));
         head.Add(Kit.Spring()); if (r.HasCause && r.Relation != Relation.War) head.Add(Chip("claim", "You have a just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
+        if (r.Remembers) head.Add(Chip("lock", "Does not forget", Ui.Bad, "A broken word\nYou broke your word to this House. It will never agree to a truce with you again, and it always has a just cause."));
+        if (r.Obsidians > 0) head.Add(Chip("recruit", $"{Count(r.Obsidians, "band", "bands")} of Obsidians", Ui.Warn, $"Obsidians\nThey make all troops of this House {(Balance.Obsidians(r.Obsidians, r.Freed) - 1) * 100:0.#}% stronger. " + (r.Freed ? "They follow it by choice." : "They would leave if somebody told the clans of the Southern Ice that Golds are no gods.")));
         if (V.Scepter == r.Seat) head.Add(Chip("influence", "Dawn Scepter", Ui.Warn, $"The Dawn Scepter\nThe Praetorians opened the Citadel to this House, and the Senate stands behind it. A claim of theirs is won after {r.ClaimHold} turns."));
         if (V.Worlds.Skip(1).Any()) head.Add(Chip("ship", $"Fleet over {Lore.Of(r.Orbit).Name}", Ui.Dim, $"Its fleet\nAn Iron Rain of this House can only fall on {Lore.Of(r.Orbit).Name}. If you send your own fleet there while you are at war, the two will fight."));
         head.Add(Bond(r)); head.Add(new Control().Quiet().Min(8)); head.Add(Kit.Stat("standing", $"{r.Standing:0}", "standing", "How the Society sees this House")); head.Add(Kit.Stat("map", $"{r.Regions}", r.Regions == 1 ? "province" : "provinces", ""));
@@ -95,6 +97,7 @@ public sealed class RivalsWindow : GameWindow
         top.Add(Portrait.Of(p, r.Id, 74, restless ? Temper.Doubtful : V.Me.Relations[r.Seat] == Relation.War ? Temper.Hostile : Temper.Loyal)); var t = top.Add(Kit.Col(1)).Quiet().Grow().Mid(); t.Add(Kit.Label(FirstName(p), 18, Ui.Text, Ui.Semi)).Quiet();
         var office = t.Add(Kit.Row(5)).Quiet(); office.Add(Kit.Icon(IconOf(p.Office), 14)); office.Add(Kit.Label(p.Office.ToString(), 15, Ui.Dim)).Quiet(); t.Add(Kit.Label(p.Trait + (restless ? ", restless" : ""), 14, restless ? Ui.Warn : Ui.Dim)).Quiet();
         var skills = t.Add(Kit.Row(4)).Quiet(); foreach (var (_, icon, needs, of) in Skills) { bool key = needs == p.Office; skills.Add(Kit.Icon(icon, 15, key ? Ui.Text : Ui.Dim)); skills.Add(Kit.Label($"{of(p)}", 16, key ? Ui.Text : Ui.Dim, Ui.CondSemi)).Quiet().Min(16); }
+        if (p.GuestOf == V.Seat) { Game.Guest(c, r, p); return; }
         double hit = Odds.Bribe(V.Me, r, p);
         c.Add(Game.OrderButton("bribe", "Bribe", new Order(OrderKind.Suborn) { House = r.Seat, Person = p.Id }, $"Takes about {hit:0} loyalty to their House from {FirstName(p)}. Below {Balance.Breaking} they may betray it.\nIf you are caught, you lose {Balance.Shame(V.Me.Id, Balance.BribeShame):0.#} standing and give House {Lore.Of(r.Id).Name} a just cause for war."));
     }
@@ -103,12 +106,14 @@ public sealed class RivalsWindow : GameWindow
     {
         var declare = new Order(OrderKind.DeclareWar) { House = r.Seat };
         if (r.Relation == Relation.War) c.Add(Game.Order("parley", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Balance.TruceTurns(V.Turns)} turns. If they refuse, the war goes on and nothing else is lost."));
+        else if (r.Relation == Relation.Truce) c.Add(Game.Break(r));
         else c.Add(Game.Order("war", "Declare war", r.HasCause ? "You have a just cause" : $"Standing −{Balance.Shame(V.Me.Id, Balance.WarShame):0}, Golds −{Balance.WarGold:0}", declare, r.HasCause ? "Nobody will blame you, so you lose no standing and no loyalty with your Golds." : "You have no just cause. The Society will think less of you, and so will your Golds. If they declare war on you in the same turn, nobody is blamed.", Ui.Bad));
+        c.Add(Game.Pledge(r));
     }
 
     void Duel(Container c, RivalView r)
     {
-        var mine = V.Me.Holder(Office.Heir); var theirs = r.Circle.FirstOrDefault(p => p.Office == Office.Heir); if (mine == null || theirs == null) return;
+        var mine = V.Me.Holder(Office.Heir); var theirs = r.Circle.Serving(Office.Heir); if (mine == null || theirs == null) return;
         foreach (int terms in new[] { Balance.ToAYield, Balance.ToTheDeath }) { var (effect, tip) = Odds.Duel(V, r, terms)!.Value; c.Add(Game.Order("duel", Odds.DuelName(terms), effect, new Order(OrderKind.Duel) { House = r.Seat, Choice = terms }, tip)); }
         c.Add(Line("blade", $"{FirstName(mine)}, Blade {mine.Blade}, against {FirstName(theirs)}, Blade {theirs.Blade}", size: 14));
     }

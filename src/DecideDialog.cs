@@ -14,7 +14,7 @@ public static partial class DecideDialog
 
     public static void Show(GameScreen g, Decision d)
     {
-        var v = g.V; var ev = Events.Of(d.Key); var rival = d.FromHouse >= 0 ? v.Rival(d.FromHouse) : null; var restless = v.Me.Circle.MinBy(p => p.Loyalty); var look = Of(g, d, rival, restless); ulong opened = Time.GetTicksMsec();
+        var v = g.V; var ev = Events.Of(d.Key); var rival = d.FromHouse >= 0 ? v.Rival(d.FromHouse) : null; var restless = v.Me.Circle.MinBy(p => p.Loyalty); var guest = d.Key == "guest" ? rival?.Circle.FirstOrDefault(p => p.Id == d.Person) : null; var look = Of(g, d, rival, restless); ulong opened = Time.GetTicksMsec();
         var (head, body) = Dialogs.Sheet(g, 820, 252, look.Scene);
 
         var title = head.Add(Kit.Row(20)); title.Alignment = BoxContainer.AlignmentMode.Begin; title.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd; title.Add(Speaker(v, d, rival, restless) ?? Kit.Badge(look.Icon, look.Tint, 92));
@@ -25,8 +25,9 @@ public static partial class DecideDialog
         string story = ev.Text.Replace("{house}", rival == null ? "A rival House" : g.HouseName(rival.Seat)).Replace("{ambitious}", restless == null ? "adviser" : $"{restless.Office}, {restless.Name},");
         if (d.Region >= 0) story = story.Replace("{place}", Lore.Where(d.Region));
         if (d.Key == "truce") { int end = v.Turn + Balance.TruceTurns(v.Turns); story = story.Replace("for some time", end > v.Turns ? "for the rest of the match" : $"until turn {end}"); }
+        if (guest != null) { int end = v.Turn + Balance.GuestTruce(v.Turns, v.Me.Id); story = story.Replace("{guest}", $"{guest.Name}, their {guest.Office},").Replace("{until}", end > v.Turns ? "for the rest of the match" : $"until turn {end}"); }
         var text = body.Add(Kit.Label(story, 20, Ui.Text, wrap: true)); text.AddThemeConstantOverride("line_spacing", 5);
-        if (d.Key == "truce" && (v.Me.Claiming || rival?.Claiming == true)) body.Add(Kit.Label("One of you has made a claim. Until that is settled no truce can hold, whatever is signed here.", 16, Ui.Warn, wrap: true));
+        if (d.Key is "truce" or "guest" && (v.Me.Claiming || rival?.Claiming == true)) body.Add(Kit.Label("One of you has made a claim. Until that is settled no truce can hold, whatever is signed here.", 16, Ui.Warn, wrap: true));
         if (rival != null) body.Add(Events.IsDuel(d.Key) ? Champions(v, rival) : Houses(v, rival)); else if (d.Key == "ambition" && restless != null) body.Add(Adviser(restless));
         body.Add(Kit.Gap(2));
         var answers = body.Add(Kit.Col(8));
@@ -77,6 +78,9 @@ public static partial class DecideDialog
             "opera" => new("An evening at the opera", "song", Ui.Of(Caste.Gold), Scene.Over(seat, Scene.Night) with { Lamps = 2.6f, Wash = new(Ui.Of(Caste.Gold), .2f) }),
             "fever" => new("Your Yellows need an answer", "relief", dust, Scene.Over(mine, Scene.Night) with { Lamps = 2.2f }),
             "base" => new("Your informants have found something", "hidden", red.Lightened(.2f), Scene.Over(d.Region >= 0 ? d.Region : mine, Scene.Night) with { Lamps = 1.6f, Wash = new(red, .6f) }),
+            "refuge" => new("Your informants have found a door", "hidden", red.Lightened(.2f), Scene.Over(d.Region >= 0 ? d.Region : mine, Scene.Night) with { Lamps = 3, Wash = new(Ui.Warn, .35f) }),
+            "luxury" => new("A gift from Luna", "silver", Ui.Of(Caste.Silver), Scene.Over(seat, Scene.Behind) with { Dawn = .8f, Lamps = 1 }),
+            "stranger" => new("Somebody asks for shelter", "city", dust, Scene.Over(seat, Scene.Night) with { Lamps = 1.6f }),
             "slingblades" => new("A report from the streets", "rising", red.Lightened(.2f), Scene.Over(trade, Scene.Low) with { Wash = new(red, .45f) }),
             _ => new("Your House must answer", "news", dust, Scene.Over(seat, Scene.Day)),
         };
@@ -88,12 +92,13 @@ public static partial class DecideDialog
     static Control? Speaker(PlayerView v, Decision d, RivalView? rival, Person? restless)
     {
         // Before a duel both champions stand further down, so the crest is enough here.
+        if (rival?.Circle.FirstOrDefault(p => p.Id == d.Person) is { } guest && d.Key == "guest") return Portrait.Of(guest, rival.Id, 100, Temper.Doubtful);
         if (rival != null) return d.Key == "truce" ? Portrait.Of(rival.Circle.FirstOrDefault(p => p.Office == Office.Politico), rival.Id, 100, Temper.Doubtful) : Kit.Badge(rival.Id, 92);
         (string Color, Temper Mood)? who = d.Key switch
         {
             "collapse" or "song" or "pitvipers" or "deserter" => ("red", Temper.Doubtful), "laurel" => ("red", Temper.Hostile), "dockstrike" => ("orange", Temper.Hostile), "ledger" or "quarterly" => ("copper", Temper.Doubtful),
-            "captain" or "sect" => ("blue", Temper.Doubtful), "barracks" or "slingblades" or "base" => ("gray", Temper.Doubtful), "carver" => ("violet", Temper.Doubtful), "opera" => ("violet", Temper.Loyal), "gala" => ("gold", Temper.Loyal),
-            "heirloom" or "bloodprice" => ("gold", Temper.Hostile), "institute" => ("gold", Temper.Doubtful), "obsidians" => ("obsidian", Temper.Doubtful), "shortweight" => ("silver", Temper.Hostile), "fever" => ("yellow", Temper.Doubtful), _ => null,
+            "captain" or "sect" => ("blue", Temper.Doubtful), "barracks" or "slingblades" or "base" or "refuge" => ("gray", Temper.Doubtful), "carver" => ("violet", Temper.Doubtful), "opera" => ("violet", Temper.Loyal), "gala" => ("gold", Temper.Loyal),
+            "heirloom" or "bloodprice" => ("gold", Temper.Hostile), "institute" => ("gold", Temper.Doubtful), "luxury" => ("silver", Temper.Loyal), "stranger" => ("gold", Temper.Doubtful), "obsidians" => ("obsidian", Temper.Doubtful), "shortweight" => ("silver", Temper.Hostile), "fever" => ("yellow", Temper.Doubtful), _ => null,
         };
         return d.Key == "ambition" && restless != null ? Portrait.Of(restless, v.Me.Id, 100) : who is { } w ? Portrait.Of(w.Color, d.Id + d.Key.Length, 100, w.Mood) : null;
     }
@@ -107,7 +112,7 @@ public static partial class DecideDialog
     }
     static Control Champions(PlayerView v, RivalView r)
     {
-        Person? a = v.Me.Holder(Office.Heir), b = r.Circle.FirstOrDefault(p => p.Office == Office.Heir);
+        Person? a = v.Me.Holder(Office.Heir), b = r.Circle.Serving(Office.Heir);
         Control Blade(Person? p, HouseId h) { var row = Kit.Row(6).Tip(h == HouseId.Bellona ? Lore.Of(h).Strength : "Skill with the razor, and luck, decide a duel."); row.Add(Kit.Icon("blade", 16)); row.Add(Kit.Label(p == null ? "No champion" : $"Blade {p.Blade}" + (h == HouseId.Bellona ? " +1" : ""), 16, Ui.Dim)); return row; }
         return Facing("duel", Portrait.Of(a, v.Me.Id, 64), a?.Name ?? "Your House", Blade(a, v.Me.Id), Portrait.Of(b, r.Id, 64, Temper.Hostile), b?.Name ?? "House " + Lore.Of(r.Id).Name, Blade(b, r.Id));
     }
@@ -137,10 +142,10 @@ public static partial class DecideDialog
         if (o.Hint.EndsWith('.')) return []; var list = new List<Effect>(); (string, double)[] paid = [("credits", o.Price.Credits), ("helium-3", o.Price.Helium), ("influence", o.Price.Influence)];
         foreach (var part in o.Hint.Split(", "))
         {
-            var m = Change().Match(part); if (!m.Success) { list.Add(new("informants", Ui.Dim, part[..1].ToUpper() + part[1..], "", "", Ui.Text)); continue; }
+            var m = Change().Match(part); if (!m.Success) { bool grave = part.StartsWith("never"); list.Add(new(grave ? "fear" : "informants", grave ? Ui.Bad : Ui.Dim, part[..1].ToUpper() + part[1..], "", "", Ui.Text)); continue; }
             string name = m.Groups["name"].Value, n = m.Groups["n"].Value; if (paid.Any(p => p.Item1 == name && p.Item2 > 0 && n == $"-{p.Item2:0}")) continue;
             bool up = n[0] == '+', rebels = name == "the Rising" || name == "The Rising"; double by = int.Parse(n); if (!up && name == "standing") by = -Balance.Shame(me.Id, -by); if (name == "Their loyalty") by = me.Circle.MinBy(p => p.Loyalty)?.Feels(by) ?? by; var caste = Enum.GetValues<Caste>().Cast<Caste?>().FirstOrDefault(c => name.StartsWith(c + " "));
-            list.Add(new(caste is { } c ? c.ToString()!.ToLowerInvariant() : rebels ? "rising" : name switch { "credits" => "credits", "helium-3" => "helium", "influence" => "influence", "standing" => "standing", _ => "loyalty" },
+            list.Add(new(caste is { } c ? c.ToString()!.ToLowerInvariant() : rebels ? "rising" : name switch { "credits" => "credits", "helium-3" => "helium", "influence" => "influence", "standing" => "standing", "legions" => "legion", _ => "loyalty" },
                 caste is { } t ? Ui.Of(t) : rebels ? Ui.RebelRed.Lightened(.2f) : Ui.Dim, name[..1].ToUpper() + name[1..], $"{by:+0.#;−0.#}", m.Groups["rest"].Value, name.EndsWith("fear") ? Ui.Warn : up != rebels ? Ui.Good : Ui.Bad, by, caste));
         }
         return list;
@@ -151,7 +156,7 @@ public static partial class DecideDialog
     {
         if (!Events.IsDuel(d.Key) || v.Rival(d.FromHouse) is not { } r) return o.Hint;
         if (n > 0) return $"You lose {Odds.Refusal(v.Me.Id):0.#} standing, and they gain a just cause for war.";
-        return v.Me.Holder(Office.Heir) is { } a && r.Circle.FirstOrDefault(p => p.Office == Office.Heir) is { } b ? $"{WindowParts.Percent(Balance.DuelChance(v.Me.Id, a, r.Id, b))} to win. " + o.Hint.Replace($"drops {Balance.Stakes(Terms(d)).Shame:0}", $"drops {Balance.Shame(v.Me.Id, Balance.Stakes(Terms(d)).Shame):0}") : o.Hint;
+        return v.Me.Holder(Office.Heir) is { } a && r.Circle.Serving(Office.Heir) is { } b ? $"{WindowParts.Percent(Balance.DuelChance(v.Me.Id, a, r.Id, b))} to win. " + o.Hint.Replace($"drops {Balance.Stakes(Terms(d)).Shame:0}", $"drops {Balance.Shame(v.Me.Id, Balance.Stakes(Terms(d)).Shame):0}") : o.Hint;
     }
 
     static int Terms(Decision d) => d.Key == "yield" ? Balance.ToAYield : Balance.ToTheDeath;

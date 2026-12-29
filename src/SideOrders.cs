@@ -36,13 +36,13 @@ public partial class SidePanel
     /// <summary>What is already ordered for this province or its owner. A click takes it back. Null when there is nothing.</summary>
     Control? Plans()
     {
-        int owner = Here.Owner; var here = planned.Where(o => o.Region == region || o.From == region || owner >= 0 && o.House == owner && o.Kind is OrderKind.DeclareWar or OrderKind.OfferTruce or OrderKind.Duel).ToList(); if (here.Count == 0) return null;
+        int owner = Here.Owner; var here = planned.Where(o => o.Region == region || o.From == region || owner >= 0 && o.House == owner && o.Kind is OrderKind.DeclareWar or OrderKind.OfferTruce or OrderKind.Hostage or OrderKind.Duel).ToList(); if (here.Count == 0) return null;
         var flow = Kit.Flow(6);
         foreach (var o in here)
         {
             string text = o.Kind switch
             {
-                OrderKind.Recruit => o.Amount == 1 ? "+1 legion" : $"+{o.Amount} legions", OrderKind.March => o.From == region ? $"{o.Amount} to {Lore.InText(o.Region)}" : $"{o.Amount} from {Lore.InText(o.From)}",
+                OrderKind.Recruit when o.Key == "" => o.Amount == 1 ? "+1 legion" : $"+{o.Amount} legions", OrderKind.March => o.From == region ? $"{o.Amount} to {Lore.InText(o.Region)}" : $"{o.Amount} from {Lore.InText(o.From)}",
                 OrderKind.IronRain => o.From == region ? $"{o.Amount} fall on {Lore.InText(o.Region)}" : $"{o.Amount} from {Lore.InText(o.From)}", OrderKind.Build => $"+1 {GameScreen.One(o.Works)}", _ => Game.NameOf(o),
             };
             var chip = flow.Add(new RowButton(() => Game.Cancel(o), $"{Game.About(o)}\n{(o.Kind is OrderKind.March or OrderKind.IronRain && !V.IsMine(o.Region) && Planning(o.Region) is double p ? $"{p * 100:0}% to win as planned. " : "")}Click to take this order back.", true, 28)).Row;
@@ -58,12 +58,12 @@ public partial class SidePanel
         var list = body.Add(Kit.Col(3)); int free = Free(region); list.Add(Kit.Heading("Move or attack", "march")).Add(Kit.Label(free == 0 ? "no legions free" : $"{free} free", 15, Ui.Dim, Ui.Cond));
         foreach (int l in V.Links(region).OrderBy(V.IsMine)) if (V.IsMine(l) && free == 0 && Free(l) > 0) Road(list, l, region, l); else Road(list, region, l, l);
         // The chosen order and the recruiting share one place below the list, so that no row ever moves away from the mouse.
-        if (march == null) Raise(); else Planned();
+        if (march == null) { Raise(); Obsidians(); } else Planned();
     }
     void Raise()
     {
         Order Make(int n) => new(OrderKind.Recruit) { Region = region, Amount = n };
-        if (planned.Any(o => o.Kind == OrderKind.Recruit && o.Region == region)) return;
+        if (planned.Any(o => o.Kind == OrderKind.Recruit && o.Region == region && o.Key == "")) return;
         int can = Enumerable.Range(1, Balance.MostRecruits).LastOrDefault(n => Game.Why(Make(n)) == null); body.Add(Kit.Card(out var box, 10));
         var head = box.Add(Kit.Row(8)); head.Add(Kit.Icon("recruit", 20, Ui.Accent)); head.Add(Kit.Label("Raise legions", 16, Ui.Text, Ui.Medium)).Grow(); var cost = head.Add(Kit.Row(0));
         var row = box.Add(Kit.Row(8)); var amount = row.Add(new Amount(Math.Max(1, can), can == 0 ? Balance.MostRecruits : can)).Grow(); var go = row.Add(Kit.Button("", () => Game.Give(Make(amount.Value)))).Min(92);
@@ -228,7 +228,7 @@ public partial class SidePanel
         Act("relief", "Relief", $"Rising −{Balance.ReliefPower:0}, Red loyalty +{Balance.ReliefLoyalty:0}{(V.Me.Strikes(region) ? ", the strike ends" : "")}", new Order(OrderKind.Relief) { Region = region }, "Food, medicine and rest for the people who need it most.");
         double? x = Here.Rising; bool quiet = x < Balance.CrackdownFrom; string works = $"Rising −{Balance.CrackdownPower(V.Me):0}, Red fear +{Balance.CrackdownFear:0}, loyalty −{Balance.CrackdownHurt:0}";
         body.Add(Game.Order("crackdown", "Crackdown", quiet ? "Too quiet here. It would backfire." : x == null ? $"Works from {Balance.CrackdownFrom:0}% Rising, and backfires below" : works, new Order(OrderKind.Crackdown) { Region = region },
-            $"If the Rising here is at {Balance.CrackdownFrom:0}% or more: {works}.\nIf it is lower, you punish the innocent: Rising +{Balance.CrackdownBackfire:0}, Red fear +{Balance.CrackdownFear:0}, loyalty −{Balance.BackfireHurt:0}.", quiet ? Ui.Bad : null));
+            $"If the Rising here is at {Balance.CrackdownFrom:0}% or more: {works}.\nIf it is lower, you punish the innocent: Rising +{Balance.CrackdownBackfire:0}, Red fear +{Balance.CrackdownFear:0}, loyalty −{Balance.BackfireHurt:0}.", quiet ? Ui.Bad : null)); Truth(); Drive();
     }
     void Informants()
     {
@@ -253,15 +253,16 @@ public partial class SidePanel
         {
             var r = V.Rival(Here.Owner)!; string name = Game.HouseName(r.Seat); body.Add(Kit.Heading(name, "rivals"));
             if (r.Relation == Relation.War) Act("parley", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Balance.TruceTurns(V.Turns)} turns. If they refuse, the war goes on and nothing else is lost."); else War(r);
+            body.Add(Game.Pledge(r));
             foreach (int terms in new[] { Balance.ToAYield, Balance.ToTheDeath }) if (Odds.Duel(V, r, terms) is { } duel) Act("duel", Odds.DuelName(terms), duel.Effect, new Order(OrderKind.Duel) { House = r.Seat, Choice = terms }, duel.Tip);
             body.Add(Kit.Button($"More about {name}", () => Game.Open(new RivalsWindow()), look: Look.Ghost));
         }
-        if (kind != Kind.Rebels || Here.Troops == null) { body.Add(Kit.Heading("Spy", "informants")); Informants(); }
+        if (kind != Kind.Rebels || Here.Troops == null) { body.Add(Kit.Heading("Spy", "informants")); Informants(); } Truth();
         Neighbors();
     }
     void AtPeace(int r) { body.Add(Kit.Label("You can only attack a House you are at war with.", 15, Ui.Dim, wrap: true)); War(V.Rival(V.Regions[r].Owner)!); }
-    void War(RivalView r) => Act("war", "Declare war", r.HasCause ? "You have a just cause" : $"No just cause: standing −{Balance.Shame(V.Me.Id, Balance.WarShame):0}, Golds −{Balance.WarGold:0}", new Order(OrderKind.DeclareWar) { House = r.Seat },
-        $"War with {Game.HouseName(r.Seat)}. You can attack on the same turn." + (r.HasCause ? "\nNobody will blame you, and it costs no influence." : "\nWithout a just cause, people will blame you for it."));
+    void War(RivalView r) { if (r.Relation == Relation.Truce) body.Add(Game.Break(r)); else Act("war", "Declare war", r.HasCause ? "You have a just cause" : $"No just cause: standing −{Balance.Shame(V.Me.Id, Balance.WarShame):0}, Golds −{Balance.WarGold:0}", new Order(OrderKind.DeclareWar) { House = r.Seat },
+        $"War with {Game.HouseName(r.Seat)}. You can attack on the same turn." + (r.HasCause ? "\nNobody will blame you, and it costs no influence." : "\nWithout a just cause, people will blame you for it.")); }
 
     void Neighbors()
     {

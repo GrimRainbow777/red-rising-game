@@ -11,7 +11,7 @@ public static class Odds
     /// <summary>The duel this House could fight against another one, in the words of the orders: the odds with what is at stake, and the tip. Null when a champion is missing.</summary>
     public static (string Effect, string Tip)? Duel(PlayerView v, RivalView r, int terms)
     {
-        Person? mine = v.Me.Holder(Office.Heir), theirs = r.Circle.FirstOrDefault(p => p.Office == Office.Heir); if (mine == null || theirs == null) return null;
+        Person? mine = v.Me.Holder(Office.Heir), theirs = r.Circle.Serving(Office.Heir); if (mine == null || theirs == null) return null;
         var s = Balance.Stakes(terms); double shame = Balance.Shame(v.Me.Id, s.Shame);
         return ($"{WindowParts.Percent(Balance.DuelChance(v.Me.Id, mine, r.Id, theirs))} to win: standing +{s.Fame:0} or −{shame:0}",
             $"{mine.Name}, Blade {mine.Blade}, against {theirs.Name}, Blade {theirs.Blade}. They answer next turn.\nThe winner gains {s.Fame:0} standing, {s.Influence:0} influence and {s.Gold:0} Gold loyalty. The loser drops {s.Shame:0} standing"

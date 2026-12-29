@@ -16,7 +16,7 @@ public sealed class CircleWindow : GameWindow
     public override void Build(Container body)
     {
         var col = body.Add(Kit.Col(16)); col.Add(Kit.Label($"You rule through three people. Below {Balance.Breaking} loyalty, any of them may betray you.", 16, Ui.Dim, wrap: true));
-        var row = col.Add(Kit.Row(16)).Grow(true, true); foreach (var o in Enum.GetValues<Office>()) Place(row, o, V.Me.Holder(o));
+        var row = col.Add(Kit.Row(16)).Grow(true, true); foreach (var o in Enum.GetValues<Office>()) Place(row, o, V.Me.Circle.Find(p => p.Office == o));
     }
 
     void Place(Container row, Office o, Person? p)
@@ -37,7 +37,7 @@ public sealed class CircleWindow : GameWindow
             case Office.Imperator: return (Percent(Balance.TroopQuality(V.Me)), "troop strength", "Troop strength multiplies every legion in battle. It rises with Command, and it falls when Golds or Grays hold back.");
             case Office.Politico: int n = Balance.InformantTurns(V.Me); return ($"{n} turns", "of informants' reports", "That is how long informants keep reporting. Cunning also makes your bribes work better and rivals' bribes work worse.");
             default:
-                var champions = V.Rivals.Where(r => r.Alive).Select(r => (r.Id, Heir: r.Circle.FirstOrDefault(p => p.Office == Office.Heir))).Where(x => x.Heir != null).ToList();
+                var champions = V.Rivals.Where(r => r.Alive).Select(r => (r.Id, Heir: r.Circle.Serving(Office.Heir))).Where(x => x.Heir != null).ToList();
                 int beaten = V.Me.Holder(Office.Heir) is { } mine ? champions.Count(x => Balance.DuelChance(V.Me.Id, mine, x.Id, x.Heir!) >= .5) : 0;
                 return ($"{beaten} of {champions.Count}", "rivals likely beaten", "Your Heir fights every duel. This counts the rival champions they would beat more often than not.");
         }
@@ -64,7 +64,15 @@ public sealed class CircleWindow : GameWindow
         }
         Loyalty(c.Add(Kit.Col(6)), p);
 
+        if (p.GuestOf >= 0) { Away(c, p); return; }
         c.Add(Kit.Spring()).Grow(false, true); var acts = c.Add(Kit.Col(6)); Reward(acts, p); foreach (var o in Enum.GetValues<Office>().Where(x => x != p.Office)) Appoint(acts, p, o);
+    }
+
+    /// <summary>Somebody who lives with another House as a pledge can do nothing here, and nothing can be done for them.</summary>
+    void Away(Container c, Person p)
+    {
+        var host = V.Rival(p.GuestOf)!; c.Add(Line("circle", $"Lives with {Game.HouseName(p.GuestOf)} as a guest. " + (host.Relation == Relation.Truce ? $"The truce holds until turn {host.TruceEnds}. After that they come home." : "The truce is over, and they are still there."), host.Relation == Relation.War ? Ui.Bad : Ui.Warn, size: 16));
+        c.Add(Line("fear", p.Office switch { Office.Imperator => "Nobody commands your legions until then.", Office.Politico => "Nobody guards your secrets until then.", _ => "Nobody fights your duels until then." }, Ui.Dim, Ui.Dim, 16));
     }
 
     void Loyalty(Container c, Person p)
