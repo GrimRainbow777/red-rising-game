@@ -141,7 +141,7 @@ public sealed partial class CityPlan
 
     public void Tree(Vector2 p, float scale, bool neat = false)
     {
-        if (Look.Lush <= .01f || Y(p) < Water + 1) return; string kind = World == World.Venus || Region is 22 or 19 && Chance(.6f) ? "tree_palm" : neat ? "tree_neat" : World is World.Jupiter or World.Mars && Chance(.35f) ? "tree_tall" : "tree_round";
+        if (Look.Lush <= .01f || Y(p) < Water + 1) return; string kind = World == World.Venus ? "tree_palm" : Region == 19 ? "acacia" : neat ? "tree_neat" : World is World.Jupiter or World.Mars && Chance(.35f) ? "tree_tall" : "tree_round";
         var c = Look.Green; float k = Rand(.85f, 1.25f); Put(CityParts.Any(kind, rng), p, Rand(0, 6.28f), Vector3.One * scale * Rand(.8f, 1.2f), new(Math.Min(1, c.R * k + Rand(0, .05f)), Math.Min(1, c.G * k), c.B * k));
     }
     /// <summary>Rows of trees and lamps along the wide avenues.</summary>
