@@ -43,7 +43,7 @@ public partial class Dev : Node
         var v = G!.V; int me = v.Seat, foe = v.Rivals.First(r => r.Alive).Seat; int Of(int seat, bool moon = false) => v.Regions.FirstOrDefault(r => r.Owner == seat && Lore.Regions[r.Id].Satellite == moon)?.Id ?? v.Throne; string Name(int seat, int region = 0) => seat switch { Region.Minor => Lore.Holder(region), Region.Rebels => "the Rising", _ => G.HouseName(seat) };
         Happening Make(HappeningKind k, int region)
         {
-            int owner = v.Regions[region].Owner, other = owner == me ? foe : me, from = a.Length > 3 ? int.Parse(a[3]) : v.Links(region).OrderBy(l => Lore.Crosses(l, region)).First(); string at = Lore.Regions[region].Name; bool won = owner >= 0, held = owner == Region.Rebels;
+            int owner = v.Regions[region].Owner, other = owner == me ? foe : me, from = a.Length > 3 && int.TryParse(a[3], out int start) ? start : v.Links(region).OrderBy(l => Lore.Crosses(l, region)).First(); string at = Lore.Regions[region].Name; bool won = owner >= 0, held = owner == Region.Rebels;
             return k switch
             {
                 HappeningKind.Battle => new(v.Turn, k, region, from, won ? owner : me, won ? other : owner, won, $"Battle at {at}: {Name(won ? owner : me)} attacks from {Lore.Regions[from].Name} and {(won ? "takes it from" : "is thrown back by")} {Name(won ? other : owner, region)}."),
