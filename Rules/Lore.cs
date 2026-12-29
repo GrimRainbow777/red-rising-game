@@ -7,7 +7,11 @@ namespace RedRising.Rules;
 /// Links are roads on the same world, or fleet lanes when they lead to another one. At is the word before the name in a sentence, when it is not plain "in" or "on".
 /// </summary>
 public sealed record RegionInfo(int Id, World World, string Name, string Kind, float Lat, float Lon, bool Satellite, int Credits, int Helium, int Influence, int Forts, int Guard, int[] Links, string Text, string At = "");
-public sealed record WorldInfo(World Id, string Name, string Title, string Text, string Bonus, string BonusText);
+public sealed record WorldInfo(World Id, string Name, string Title, string Text, string Bonus, string BonusText)
+{
+    /// <summary>The name inside a sentence: "Mars", or "the Belt".</summary>
+    public string InText => Name.StartsWith("The ") ? "the" + Name[3..] : Name;
+}
 public sealed record HouseInfo(HouseId Id, string Name, string Words, string Strength, string Problem);
 public sealed record ReformInfo(string Key, string Name, int Cost, string Text, (Color Color, int Loyalty)[] Effects);
 
@@ -50,8 +54,8 @@ public static class Lore
         new(10, World.Mars, "Elysium", "Highland cities", 2, 131, false, 7, 1, 1, 1, 4, [8, 9, 11, 29], "White cities on the eastern rise, among old bannermen and older orchards."),
         new(11, World.Mars, "Utopia", "Islands and mines", 43, 107, false, 4, 4, 0, 0, 4, [1, 8, 10], "Low islands where the northern sea drowned the plain, with shafts below the waves. The name is an old joke among the people who dig there."),
         new(12, World.Mars, "Phobos", "Moon of docks", 0, 0, true, 9, 0, 1, 1, 9, [4, 5, 19, 20, 33], "Thirty million people live in its needles and hollows, and all the helium-3 of Mars passes through its docks."),
-        new(13, World.Mars, "Attica", "City of banks", -60, -22, false, 8, 0, 2, 1, 6, [3, 7, 14], "Seven snowy peaks in the southern mountains, joined by bridges. Half the debts of Mars are written down in the towers on top, and the other half are owed by them."),
-        new(14, World.Mars, "The Southern Ice", "Land of the Obsidians", -82, 40, false, 1, 0, 0, 0, 8, [9, 13], "A white land at the bottom of Mars, with stone Spires and nights that last for months. Its clans fight one another and pray to gods who come down from the clouds in gold.", "on the"),
+        new(13, World.Mars, "Attica", "City of banks", -57, -24, false, 8, 0, 2, 1, 6, [3, 7, 14], "A cold city high in the southern mountains. Its vaults are cut deep into the rock, and its bankers will lend to either side of a war."),
+        new(14, World.Mars, "The Southern Ice", "Polar ice", -72, 42, false, 1, 0, 0, 0, 8, [9, 13], "A white land at the bottom of Mars, where one winter night lasts for months. Whoever comes to rule it must bring everything along, even the firewood.", "on the"),
 
         new(15, World.Luna, "The Citadel", "The Sovereign's seat", 8, -8, false, 6, 0, 5, 3, 16, [16, 17], "Woods, lakes and villas around one tower shaped like a sword. Purple Praetorians guard whoever sits here.", "in the"),
         new(16, World.Luna, "The High City", "City of layers", -16, 38, false, 9, 0, 3, 1, 9, [15, 17, 18, 20], "The greatest city of the Society, street above street. Every level down is darker, poorer and louder, until the last one, which is called Lost City.", "in the"),
@@ -151,31 +155,42 @@ public static class Lore
     /// <remarks>In a match that is long for its map, small advantages grow for longer. The Houses of Mars, who meet rich neighbors first, then begin with less, and those far from it with more.</remarks>
     public static (int Legions, int Works) StartOf(HouseId h, MapSize m, int neighbors, bool longer)
     {
-        var (legions, works) = StartOf(h, m, neighbors); if (!longer || m == MapSize.Mars) return (legions, works);
-        var (more, built) = h switch { HouseId.Augustus => (-1, -1), HouseId.Bellona => (0, -1), HouseId.Lune => m == MapSize.Core ? (0, 1) : (3, 2), HouseId.Raa => m == MapSize.Luna ? (0, 0) : (2, 1), _ => (0, 0) };
+        var (legions, works) = StartOf(h, m, neighbors); if (!longer || m == MapSize.Mars) return (legions, Math.Clamp(works, 0, 6));
+        var (more, built) = h switch { HouseId.Augustus => (-1, m == MapSize.System ? 0 : -1), HouseId.Bellona => (0, -1), HouseId.Lune => m == MapSize.Core ? (0, 1) : (2, 2), HouseId.Raa => m == MapSize.Core ? (3, 1) : (0, 0), _ => (0, 0) };
         return (legions + more, Math.Clamp(works + built, 0, 6));
     }
     static (int Legions, int Works) StartOf(HouseId h, MapSize m, int neighbors) => h switch
     {
-        HouseId.Augustus => m == MapSize.System ? (10, 3 + neighbors) : (m == MapSize.Core ? 6 : 5, Math.Clamp(2 * neighbors, 0, m == MapSize.Mars ? 6 : 5)), HouseId.Bellona => m == MapSize.Mars ? (7, neighbors) : (8, neighbors + 1), HouseId.Julii => m == MapSize.System ? (9, 5) : (m == MapSize.Mars ? 6 : 7, m == MapSize.Luna ? 6 : m == MapSize.Mars ? 2 : 4),
-        HouseId.Telemanus => m == MapSize.System ? (9, 5) : (m == MapSize.Core ? 9 : 6, 4 - neighbors), HouseId.Lune => m == MapSize.Luna ? (2, neighbors) : m == MapSize.System ? (5, 2 + neighbors) : (3, 1 + neighbors),
+        HouseId.Augustus => m == MapSize.System ? (10, 4 + neighbors) : (m == MapSize.Core ? 7 : 5, m == MapSize.Luna ? 2 * neighbors + 1 : Math.Min(2 * neighbors, m == MapSize.Mars ? 6 : 5)), HouseId.Bellona => m == MapSize.Mars ? (7, neighbors) : (m == MapSize.Core ? 8 : 9, neighbors + (m == MapSize.Luna ? 2 : 1)), HouseId.Julii => m == MapSize.System ? (9, 5) : (m == MapSize.Core ? 7 : 6, m == MapSize.Luna ? 6 : m == MapSize.Mars ? 2 : 4),
+        HouseId.Telemanus => m == MapSize.System ? (10, 6) : (m == MapSize.Core ? 11 : m == MapSize.Luna ? 7 : 6, (m == MapSize.Mars ? 4 : m == MapSize.Luna ? 6 : 5) - neighbors), HouseId.Lune => m == MapSize.Luna ? (1, Math.Max(0, neighbors - 1)) : m == MapSize.System ? (4, 2 + neighbors) : (2, neighbors),
         // On the largest map the Moon Lords have Jupiter to themselves. In the Core they are guests in a single province.
-        _ => m == MapSize.System ? (2, 0) : m == MapSize.Core ? (7, 2) : (6, Math.Min(neighbors, 2)),
+        _ => m == MapSize.System ? (5, 0) : m == MapSize.Core ? (9, 2) : (6, Math.Min(neighbors + (m == MapSize.Luna ? 1 : 0), 2)),
     };
+    /// <summary>
+    /// Legions and buildings in each province of a House that begins at a random place. Mars alone has fair corners. On the larger maps the places are too different to be fair as they are:
+    /// those with crowded borders get buildings, the quiet Rim gets fewer legions. The Julii make the most of an empty map, and the Bellona and Augustus the least.
+    /// </summary>
+    public static (int Legions, int Works) DealtOf(HouseId h, MapSize m, int place)
+    {
+        if (m == MapSize.Mars) return (5, 0);
+        int house = h switch { HouseId.Augustus => 1, HouseId.Bellona when m != MapSize.Luna => 1, HouseId.Julii when m != MapSize.Luna => -1, _ => 0 };
+        int land = m == MapSize.Luna ? place is OlympusMons or Elysium ? 1 : 0 : (place is OlympusMons or Acidalia or Hellas or Aphrodite ? 1 : 0) + (m == MapSize.System && place < Io ? 1 : 0);
+        return (place is Io or Iapetus ? 3 : 5, Math.Max(0, house + land));
+    }
     /// <summary>The part of a starting place that a House gets when places are dealt at random: two provinces, and on the larger maps one more for each other House on the same world.</summary>
     public static int[] Land(int[] place, MapSize m, IEnumerable<int[]> others) => [.. place.Take(m == MapSize.Mars ? 2 : 2 + others.Count(o => Regions[o[0]].World == Regions[place[0]].World))];
 
     // ---------------------------------------------------------------- minor Houses
 
     /// <summary>
-    /// The family that holds each province while none of the great Houses does. All of them are names of Houses in the books, and only names. Where a book ties one to a place, it stands there:
+    /// The family that holds each province while none of the great Houses does. All of them are names of Houses in the books, and only names. The families of Attica and of the Belt are our own. Where a book ties one to a place, it stands there:
     /// Arcos on Europa, Cordovan on Ganymede, Rath on Elysium, Caan on Phobos, Trachus in the south of Mars, Carthii on Venus, Norvo beyond Jupiter. Some own land on more than one world.
     /// </summary>
     static readonly string[] families =
     [
-        "Adriatus", "Volox", "Corvo", "Trachus", "Corialus", "Valii", "Velocitor", "Ran", "Falthe", "Sarna", "Rath", "Tanus", "Caan", "Fabii", "",
+        "Adriatus", "Volox", "Corvo", "Trachus", "Corialus", "Valii", "Velocitor", "Ran", "Falthe", "Sarna", "Rath", "Tanus", "Caan", "Calvane", "",
         "", "Grimmus", "Thorne", "Faran", "Barca", "Rein", "Severus", "Drusilla", "Fabii", "Drusilla", "Severus", "Carthii", "Carthii", "Rein", "Carthii", "Valii", "Faran", "Barca",
-        "Valii", "Grimmus",
+        "Veyran", "Ostrel",
         "Cordovan", "Cordovan", "Norvo", "Arcos", "Falthe", "Norvo", "Corvo", "Ran",
     ];
     /// <summary>Whoever holds a province that belongs to no great House: "House Falthe", or "the Praetorian Guard" in the Citadel, which serves the office and not a family, or the clans of the Southern Ice.</summary>

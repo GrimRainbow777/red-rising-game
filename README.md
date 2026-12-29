@@ -1,6 +1,6 @@
 # Red Rising: Sovereign
 
-A turn-based game of politics and war for the Sovereign's seat. Version 0.4: seven worlds, up to 39 provinces with a living city in each, six Houses, and a tutorial match.
+A turn-based game of politics and war for the Sovereign's seat. Version 0.5: eight worlds, up to 43 provinces with a living city in each, six Houses, and a tutorial match.
 A private fan project set in the world of Red Rising, books 1 to 3 only. No characters from the books appear.
 
 ## Play it

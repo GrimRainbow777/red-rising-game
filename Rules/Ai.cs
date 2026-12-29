@@ -133,6 +133,8 @@ sealed class Planner
     {
         var info = Lore.Regions[t.Id];
         double w = 32 + info.Credits + info.Helium * 1.4 + info.Influence * 3 + 1.5 * (t.Mines + t.Markets);
+        // A station on the long road is worth more to whoever is turned away from the others.
+        if (info.World == World.Belt) w += me.Rest == Region.Rebels ? 14 : me.Rest == me.Seat ? 0 : 5;
         if (gentle) return w + (t.Id == v.Throne ? 14 : 0);
         int toClaim = v.ClaimRegions - held;
         if (t.Id == v.Throne) w += (toClaim <= 3 ? 55 : 28) * .5;
@@ -277,7 +279,7 @@ sealed class Planner
             // If the attack succeeds, that neighbor is no longer a threat.
             int stay = gentle ? 2 : Math.Max(1, Keep(r, threat[f] - ThreatFrom(t.Id)));
             int free = (r.Troops ?? 0) - stay;
-            free = Math.Min(free, (int)me.Helium);
+            free = Math.Min(free, crosses ? Balance.MostFlying(me, f, t.Id) : (int)me.Helium);
             if (free > 0) list.Add(new(f, free, crosses));
         }
         list.Sort((a, b) => b.Free != a.Free ? b.Free.CompareTo(a.Free) : a.From.CompareTo(b.From));
@@ -374,7 +376,7 @@ sealed class Planner
     void Sail()
     {
         if (!v.Worlds.Skip(1).Any() || !flies || me.Helium < Balance.FleetFuel + 14) return; var best = v.Worlds.MaxBy(w => prey[(int)w]); double worth = prey[(int)best]; if (worth <= 0 || best == me.Orbit) return;
-        var next = Lore.Toward(me.Orbit, best, v.Worlds);
+        var next = Lore.Toward(me.Orbit, best, v.Worlds); if (me.Helium < Balance.PriceOf(me, new Order(OrderKind.Fleet) { World = next }).Helium + 14) return;
         double odds = Balance.Guarding(v, next) is { } foe ? Balance.FleetChance(me.Circle, foe.Circle) : 1;
         if (odds > .35) Idea(worth * odds * .55, new Order(OrderKind.Fleet) { World = next });
     }
@@ -460,7 +462,7 @@ sealed class Planner
                 if (worth > top) { top = worth; next = l; }
             }
             if (next < 0) continue;
-            int go = Lore.Crosses(next, r.Id) ? (int)Math.Min(free, me.Helium - 6) : free;
+            int go = Lore.Crosses(next, r.Id) ? Math.Min(free, Balance.MostFlying(me, r.Id, next) - 6) : free;
             if (go >= 2) Idea((8 + Math.Min(go, 12) * 2.6 + top * .25) * 1.2, new Order(OrderKind.March) { From = r.Id, Region = next, Amount = go });
         }
     }
