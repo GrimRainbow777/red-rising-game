@@ -94,7 +94,7 @@ public sealed partial class CityPlan
             for (int i = 0; i < 3400; i++)
             {
                 var p = Vector2.FromAngle(P.Rand(0, MathF.Tau)) * (84 + 1750 * MathF.Pow(P.Rand(), 1.15f)); float road = Math.Abs((p - deck).Dot(P.Ahead.Rotated(.25f)) + 30 * MathF.Sin(p.X / 90)); if (p.DistanceTo(deck) < 62 || p.DistanceTo(P.Local(-100, 60)) < 48 || p.DistanceTo(P.Local(-70, -62)) < 20 || road < 9 && (p - deck).Dot(P.Right) > 0 || P.noise.At(p.X / 170 + 40, p.Y / 170) < .26f) continue;
-                float s = P.Rand(.65f, 1.45f); var frost = new Color("3c5648").Lerp(new Color("93a6a6"), P.Rand(0, .55f)); P.Put("pine", p, P.Rand(0, 6), new Vector3(s, s * P.Rand(.9f, 1.25f), s), frost, Hill(p) - .3f);
+                float s = P.Rand(.65f, 1.45f); var frost = new Color("2c4a40").Lerp(new Color("b4c4c8"), P.Rand(0, .5f)); P.Put("pine", p, P.Rand(0, 6), new Vector3(s, s * P.Rand(.9f, 1.25f), s), frost, Hill(p) - .3f);
             }
             for (int i = 0; i < 70; i++) { var p = Vector2.FromAngle(P.Rand(0, MathF.Tau)) * P.Rand(80, 900); float s = P.Rand(.4f, 1.5f); P.Put(CityParts.Any("boulder", P.rng), p, P.Rand(0, 6), new Vector3(s, s * .7f, s), new Color("8c8680"), Hill(p) - .6f); }
             for (int i = 0; i < 10; i++) P.Put("lamp", P.Local(60 + i % 5 * 9, i < 5 ? 14 : 66), 0, 1, Hill(P.Local(60 + i % 5 * 9, i < 5 ? 14 : 66)));
@@ -119,7 +119,7 @@ public sealed partial class CityPlan
             yield return new(CityPlan.Surface(97, 25, (i, j) => Hall(Silk, SilkWide, SilkHigh, i, j, 96, 24)), "ground", Rock, false, 1); yield return new(CityPlan.Surface(121, 25, (i, j) => Hall(Deep, DeepWide, DeepHigh, i, j, 120, 24)), "ground", Rock, false, 2);
             // The shaft: down along its wall, then across the molten bottom.
             Vector3 Pit(int i, int j) { float a = i % 72 * 5; var d = Dir(a); float r = j == 0 ? 47 : j < 25 ? 41 + 5 * (P.noise.Hills(i % 72 * .3f + 3, j * .4f, 3) - .5f) * (i % 72 is 0 or 71 ? .4f : 1) : j == 25 ? 24 : 0, y = j == 0 ? 1.2f : j == 1 ? 1.4f : j < 25 ? 1.4f - (j - 1) * 4.7f : -108 + 3 * MathF.Sin(i); if (j == 26) y = -109; var q = Deep + d * r; return new(q.X, y, q.Y); }
-            void Hot(ShaderMaterial m) { Rock(m); m.SetShaderParameter("melt", new Vector4(Deep.X, -108, Deep.Y, 58)); m.SetShaderParameter("veins", 1f); m.SetShaderParameter("rock", new Color("6e3322")); } yield return new(CityPlan.Surface(73, 27, Pit, true), "ground", Hot, false, 2);
+            void Hot(ShaderMaterial m) { Rock(m); m.SetShaderParameter("melt", new Vector4(Deep.X, -108, Deep.Y, 64)); m.SetShaderParameter("veins", .6f); m.SetShaderParameter("rock", new Color("6e3322")); } yield return new(CityPlan.Surface(73, 27, Pit, true), "ground", Hot, false, 2);
             foreach (var s in Curtains(low)) yield return s;
             void Taiga(ShaderMaterial m) { m.SetShaderParameter("lush", .75f); m.SetShaderParameter("green", new Color("4c5a44")); m.SetShaderParameter("soil", new Color("c9d0d4")); m.SetShaderParameter("rock", new Color("7d716a")); m.SetShaderParameter("strata", .1f); m.SetShaderParameter("snow_line", 1060f); }
             const int n = 151; float L(int i) { float t = (i - (n - 1) / 2) / ((n - 1) / 2f); return MathF.Sign(t) * (400 * Math.Abs(t) + 6600 * MathF.Pow(Math.Abs(t), 3.2f)); }
@@ -134,7 +134,7 @@ public sealed partial class CityPlan
             {
                 for (int k = 0; k < 2; k++) { float from = R(.1f, .6f), wide = R(6, 15) / a.DistanceTo(b), drop = R(5, 10); var p = a.Lerp(b, from); var q = a.Lerp(b, Math.Min(.95f, from + wide)); var side = (b - a).Normalized().Cross(Vector3.Up); int o = v.Count; const int w = 10, h = 5; for (int j = 0; j <= h; j++) for (int i = 0; i <= w; i++) Add(p.Lerp(q, i / (float)w) - new Vector3(0, drop * j / h, 0) + side * .35f * MathF.Sin(i * 1.9f + j * .4f), new(i / (float)w * p.DistanceTo(q) * 1.4f, j / (float)h), side, 1); for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { int e = o + j * (w + 1) + i; ix.AddRange([e, e + 1, e + w + 1, e + 1, e + w + 2, e + w + 1]); } }
                 // A round web, stretched between this girder and the nearest wall or the next one.
-                for (int k = 0; k < (low ? 1 : 2); k++) { var mid = a.Lerp(b, R(.12f, .88f)) + new Vector3(0, R(-1, 4), 0); var x = (b - a).Normalized().Rotated(Vector3.Up, R(-1.2f, 1.2f)); var y = Vector3.Up.Rotated(x, R(-.5f, .5f)); float size = R(4, 8); int o = v.Count; const int spokes = 14; Add(mid, new(0, 0), x.Cross(y), 0); for (int i = 0; i <= spokes; i++) { float t = i * MathF.Tau / spokes, far = size * (.8f + .3f * MathF.Sin(i % spokes * 2.7f)); Add(mid + x * MathF.Cos(t) * far + y * MathF.Sin(t) * far, new(i, 1), x.Cross(y), 0); if (i > 0) ix.AddRange([o, o + i, o + i + 1]); } }
+                for (int k = 0; k < (low ? 1 : 2); k++) { var mid = a.Lerp(b, R(.12f, .88f)) + new Vector3(0, R(-1, 4), 0); var x = (b - a).Normalized().Rotated(Vector3.Up, R(-1.2f, 1.2f)); var y = Vector3.Up.Rotated(x, R(-.5f, .5f)); float size = R(4, 8); int o = v.Count; const int spokes = 14; Add(mid, new(0, 0), x.Cross(y), 0); for (int i = 0; i <= spokes; i++) { float t = i * MathF.Tau / spokes, far = size * (.9f + .12f * MathF.Sin(i % spokes * 2.7f)); Add(mid + x * MathF.Cos(t) * far + y * MathF.Sin(t) * far, new(i, 1), x.Cross(y), 0); if (i > 0) ix.AddRange([o, o + i, o + i + 1]); } }
             }
             var all = new Godot.Collections.Array(); all.Resize((int)Mesh.ArrayType.Max); all[(int)Mesh.ArrayType.Vertex] = v.ToArray(); all[(int)Mesh.ArrayType.Normal] = n.ToArray(); all[(int)Mesh.ArrayType.TexUV] = uv.ToArray(); all[(int)Mesh.ArrayType.TexUV2] = kind.ToArray(); all[(int)Mesh.ArrayType.Index] = ix.ToArray(); var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, all); yield return new(m, "silk", null, false, 1);
         }
@@ -195,7 +195,7 @@ public sealed partial class CityPlan
             // Guards on the roof of the pot's hatch, at the lift, and on the scaffold.
             c.Posts("Gray", [.. Enumerable.Range(0, 8).Select(i => { var o = P.Ahead.Rotated(i * MathF.Tau / 8) * 10.5f; return (P.At(Lift + o) + new Vector3(0, .05f, 0), Face(o)); }), .. new[] { -6f, 6 }.Select(x => (new Vector3(P.Local(x, 2).X, 4.8f, P.Local(x, 2).Y), Face(-P.Ahead)))]);
             var s = P.At(Silk); foreach (float r in new[] { 19f, 33, 47 }) c.Walkway(Ring(s, r), Zone.Low, 9, 1.5f, true); c.Gathering(s, Zone.Low, 90, 10, 44);
-            foreach (var (a, b) in Girders()) c.Crawl("spiderworm", [a + new Vector3(0, .85f, 0), b + new Vector3(0, .85f, 0)], 13, .22f, 1.5f);
+            foreach (var (a, b) in Girders()) c.Crawl("spiderworm", [a + new Vector3(0, .85f, 0), b + new Vector3(0, .85f, 0)], 27, .22f, 1.25f);
             var d = P.At(Deep); c.Walkway(Ring(d, 53), Zone.Mine, 12, 2.4f, true); c.Gathering(d, Zone.Mine, 70, 52, 64); for (int k = 0; k < 4; k++) c.Walkway(Ring(d, 39.3f, -13.8f - k * 23), Zone.Mine, 7, .5f, true);
             Lamps(life); Up(c, life);
         }
@@ -208,7 +208,7 @@ public sealed partial class CityPlan
             for (int i = 0; i < 70; i++) { var p = P.Centre + Dir(R(0, 360)) * (100 * MathF.Sqrt(R(.02f, 1))); life.Shine(V(p, R(Top - 24, Top + 8)), R(1.5f, 2.3f), warm with { A = 0 }); }
             for (int i = 0; i < 26; i++) { float a = R(0, 360); life.Smoke(V(P.Centre + Dir(a) * (Foot(a) - R(3, 40)), R(1, 40)), R(3, 6), R(30, 60), R(22, 34), new(.55f, .42f, .34f, .20f), 7, 0, 1, r); }
             for (int k = 0; k < 4; k++) for (int i = 0; i < 24; i += 2) life.Shine(V(Deep + Dir(i * 15) * 39.2f, -11.3f - k * 23), 2.4f, new(1, .78f, .22f, 0)); for (int i = 0; i < 5; i++) life.Smoke(V(Deep + Dir(i * 72) * 12, -100), 7, 90, 16, new(.7f, .36f, .2f, .22f), 9, 0, 1.2f, r); for (int i = 0; i < 10; i++) life.Smoke(V(Deep + Dir(i * 36) * R(7, 14), -101), 1.6f, 9, 1.3f, new(.5f, .2f, .08f, .8f), 4, 1, .8f, r);
-            for (int i = 0; i < 22; i++) life.Shine(V(Silk + Dir(i * 16.4f) * R(12, 50), i % 3 == 0 ? 9.6f : 3.4f), 2.4f, warm with { A = 0 });
+            for (int i = 0; i < 22; i++) life.Shine(V(Silk + Dir(i * 16.4f) * R(12, 50), i % 3 == 0 ? 9.6f : 3.4f), 1.5f, warm with { A = 0 });
         }
         void Up(CityPeople c, CityLife life)
         {
@@ -240,8 +240,8 @@ public sealed partial class CityPlan
             void Omni(Vector2 at, float y, float range, float power, string tone, int room, float fade = 1.2f) => scene.Keep(new OmniLight3D { Position = new(at.X, y, at.Y), OmniRange = range, LightEnergy = power, LightColor = new(tone), OmniAttenuation = fade, ShadowEnabled = false, LightSpecular = .3f }, room);
             // The pale light of the screen lies on everything, and warm lamps burn below it.
             Omni(P.Centre, Screen - 14, 210, 10, "b9cce2", 0, .7f); Omni(P.Centre, Top + 8, 170, 5, "c79a78", 0, .7f); for (int i = 0; i < 5; i++) Omni(P.Centre + Dir(i * 72 + 20) * 76, 13, 74, 5, "ff9a45", 0); foreach (float m in mouths) Omni(P.Centre + Dir(m) * (Foot(m) + 12), 7, 30, 4, "ffb060", 0);
-            Omni(Silk, 34, 90, 5, "dfe6ee", 1); Omni(Silk + P.Right * 26, 6, 50, 4, "ffc27a", 1); Omni(Silk - P.Right * 26, 6, 50, 4, "ffc27a", 1);
-            Omni(Deep, -92, 96, 16, "ff5a18", 2, .8f); Omni(Deep, -26, 60, 5, "ffd04a", 2); Omni(Deep + P.Ahead * 50, 24, 90, 4, "ffb870", 2); Omni(Deep - P.Ahead * 50, 24, 90, 4, "ffb870", 2); yield return "lamps";
+            Omni(Silk, 30, 100, 34, "e4eaf2", 1); Omni(Silk, 56, 60, 14, "c9d6ea", 1); foreach (int e in new[] { -1, 1 }) { Omni(Silk + P.Right * 26 * e, 7, 60, 26, "ffc27a", 1); Omni(Silk + P.Ahead * 34 * e, 16, 60, 22, "f2e6d6", 1); }
+            Omni(Deep, -92, 96, 22, "ff5a18", 2, .8f); Omni(Deep + P.Right * 16, -26, 70, 26, "ffd890", 2); Omni(Deep, 44, 110, 40, "e8d8c4", 2); foreach (int e in new[] { -1, 1 }) Omni(Deep + P.Ahead * 54 * e, 14, 90, 30, "ffb870", 2); yield return "lamps";
             var spot = new SpotLight3D { Position = new(Pot.X, Roof(Pot) - 19, Pot.Y), SpotRange = 170, SpotAngle = 17, LightEnergy = scene.Low ? 6 : 12, LightColor = new("d4e6ff"), ShadowEnabled = !scene.Low, SpotAttenuation = .5f }; scene.Keep(spot, 0); spot.LookAt(new(P.Centre.X, 4, P.Centre.Y), P.Ahead3); lift = new MeshInstance3D { Mesh = CityParts.Get("grav_lift").Near }; scene.Keep(lift, 0);
             // Copies get their paint from the crowd they belong to. A single model has to say that it is alone.
             var alone = (ShaderMaterial)CityParts.Look("wall").Duplicate(); alone.SetShaderParameter("single", 1f); ((MeshInstance3D)lift).MaterialOverride = alone; yield return "lift";
@@ -257,7 +257,7 @@ public sealed partial class CityPlan
             [
                 new("The common", P.Local(0, 4), Look.ViewAz, 3, 104) { Text = "The one open place of the mine, with the gallows in its middle.", Reach = 92, Widest = 124, Nearest = 5, Fov = 64, Lift = 46, Solid = Rocky },
                 new("Webbery", Silk, Look.ViewAz + 18, 14, 46) { Text = "Where spiderworms make silk for people on the surface.", Room = 1, Reach = 44, Widest = 56, Nearest = 4, Fov = 62, Lift = 15, Floor = _ => 0, Solid = q => Hall(q, Silk, SilkWide, SilkHigh) },
-                new("The deep shaft", Deep, Look.ViewAz + 30, 50, 100) { Text = "The clawDrill at work, ninety meters under the seat of its Helldiver.", Room = 2, Reach = 60, Widest = 116, Nearest = 6, Fov = 58, Floor = p => p.DistanceTo(Deep) < 41 ? -40 : 0, Solid = q => q.Y > 0 && Hall(q, Deep, DeepWide, DeepHigh) || q.Y <= 2 && new Vector2(q.X, q.Z).DistanceTo(Deep) > 37 },
+                new("The deep shaft", Deep, Look.ViewAz - 15, 63, 100) { Text = "The clawDrill at work, ninety meters under the seat of its Helldiver.", Room = 2, Reach = 60, Widest = 122, Nearest = 6, Fov = 60, Floor = p => p.DistanceTo(Deep) < 41 ? -62 : 0, Solid = q => q.Y > 0 && Hall(q, Deep, DeepWide, DeepHigh) || q.Y <= 2 && new Vector2(q.X, q.Z).DistanceTo(Deep) > 37 },
                 new("The surface", P.Local(20, 10), Look.ViewAz - 35, 13, 310) { Text = "Cold forest, a thousand meters above the last lamp of the mine.", Room = 3, Reach = 700, Widest = 1100, Shade = 1800, Look = cold, Floor = Hill },
             ];
         }

@@ -217,7 +217,7 @@ def claw_drill(m):
 def spiderworm(m):
     """An animal made by carvers: a thick furry body of two meters, long thin legs."""
     r = [(0, 0), (.16, .08), (.24, .35), (.2, .62), (.3, .9), (.42, 1.3), (.36, 1.72), (.14, 1.98), (0, 2.02)]
-    with m.on(dirt=1, layer="cloth"), m.at(0, 1, .62, tilt=90):
+    with m.on(dirt=.35, layer="cloth"), m.at(0, 1, .62, tilt=90):
         m.lathe(r, 9 if not m.far else 6, "cloth")
     for s in (-1, 1):
         for k in range(4):
@@ -311,13 +311,13 @@ def pine(m):
     h = 21
     with m.on(layer="rust"):
         m.lathe([(.42, 0), (.3, h * .5), (.05, h * .96)], 5, "rust")
-    n = 7 if not m.far else 3
+    n = 8 if not m.far else 5
     with m.on(layer="leaf", dirt=.2):
         for i in range(n):
             t = i / n
             r, z = 3.9 * (1 - t) ** .8 + .35, h * (.12 + .84 * t)
             step = h * .84 / n * 1.75
-            k = 9 if not m.far else 5
+            k = 11 if not m.far else 6
             for j in range(k):
                 a, b = (j + i * .37) * TAU / k, (j + 1 + i * .37) * TAU / k
                 o = r * (1 + .18 * (-1) ** j)

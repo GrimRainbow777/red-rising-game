@@ -199,4 +199,4 @@ Size is width (x), height (y) and depth (z) in meters.
 | silk_pole | 6 x 5.6 x 1.5 | 420 |  | wall |  |
 | pit_head | 116 x 63.7 x 136.4 | 2530 | 840 | wall, glass, glow |  |
 | deck_black | 64 x 13 x 48.6 | 140 | 116 | wall |  |
-| pine | 9.7 x 22 x 9.3 | 83 | 35 | wall |  |
+| pine | 9.8 x 21.8 x 9.5 | 108 | 50 | wall |  |
