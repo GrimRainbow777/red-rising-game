@@ -58,7 +58,7 @@ public static class Pacts
     public static void Guest(this GameScreen g, Container c, RivalView r, Person p)
     {
         bool truce = r.Relation == Relation.Truce; var me = g.V.Me.Id; Order To(int what) => new(OrderKind.SendHome) { Person = p.Id, Choice = what };
-        c.Add(Line("circle", "Lives in your house as a guest", Ui.Good, size: 14, tip: truce ? "While the guest stays, the truce holds longer, and it costs whoever breaks it far more." : "The truce is over, but the guest is still here."));
+        c.Add(Line("circle", "Your guest", Ui.Good, size: 14, tip: truce ? "Your guest\nWhile the guest stays, the truce holds longer, and it costs whoever breaks it far more." : "Your guest\nThe truce is over, but the guest is still here."));
         c.Add(g.OrderButton("loyalty", "Send home", To(Balance.GuestHome), truce ? "The truce still holds without them, but it is easier to break." : $"Standing +{Balance.GuestFame:0}, Gold loyalty +{Balance.GuestGold:0}. Nobody expects it of you."));
         c.Add(g.OrderButton("blade", "Kill the guest", To(Balance.GuestDead), $"Standing −{Balance.Shame(me, Balance.MurderShame):0}, Gold loyalty −{Balance.MurderGold:0}, Gold fear +{Balance.MurderFear:0}, and every one of your circle loses {Balance.MurderCircle:0} loyalty.\nYou are at war with {g.HouseName(r.Seat)}, and every House has a just cause against you.\nIt cannot be undone, and nobody will forget it."));
     }

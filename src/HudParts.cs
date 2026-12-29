@@ -118,8 +118,9 @@ public static class Hud
         {
             case OrderKind.Favor: { var m = h.Mood(o.Color); m.AddLoyalty(Balance.FavorGain(m)); m.Spoiled += Balance.Spoiling; h.Mood(Balance.Resents(o.Color)).AddLoyalty(-Balance.Resentment); break; }
             case OrderKind.Intimidate: h.Mood(o.Color).AddFear(Balance.ThreatFear); h.Mood(o.Color).AddLoyalty(-Balance.ThreatHurt); break;
-            case OrderKind.Appoint when h.Circle.Find(p => p.Id == o.Person) is { } p: if (h.Holder(o.Office) is { } old) old.Office = p.Office; p.Office = o.Office; break;
+            case OrderKind.Appoint when h.Circle.Find(p => p.Id == o.Person) is { } p: if (h.Circle.Find(x => x.Office == o.Office) is { } old) old.Office = p.Office; p.Office = o.Office; break;
             case OrderKind.SetQuota: h.Quota = o.Quota; break;
+            case OrderKind.SendHome when o.Choice == Balance.GuestDead: h.Standing = Math.Max(0, h.Standing - Balance.Shame(h.Id, Balance.MurderShame)); h.Mood(Caste.Gold).AddLoyalty(-Balance.MurderGold); h.Mood(Caste.Gold).AddFear(Balance.MurderFear); break;
             case OrderKind.DeclareWar when o.Choice == Balance.BreakTruce: { bool guest = v.Rival(o.House) is { } r && Checker.Pledged(v, r); h.Relations[o.House] = Relation.War; h.Standing = Math.Max(0, h.Standing - Balance.Shame(h.Id, Balance.BreakShame(h.Id, guest))); h.Mood(Caste.Gold).AddLoyalty(-Balance.BreakGold(guest)); break; }
             case OrderKind.DeclareWar: h.Relations[o.House] = Relation.War; if (!v.Me.Cause[o.House]) { h.Standing = Math.Max(0, h.Standing - Balance.Shame(h.Id, Balance.WarShame)); h.Mood(Caste.Gold).AddLoyalty(-Balance.WarGold); } break;
             case OrderKind.Relief: h.Idle &= ~(1UL << o.Region); h.Mood(Caste.Red).AddLoyalty(Balance.ReliefLoyalty); break;

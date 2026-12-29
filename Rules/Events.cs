@@ -18,8 +18,8 @@ public static class Events
     /// <summary>True for a challenge to a duel, on either terms.</summary>
     public static bool IsDuel(string key) => key is "duel" or "yield";
     /// <summary>What a bombed city means for the rest of the match, and what an open ear is worth.</summary>
-    const string Never = "never forgiven: the Rising grows faster in your land for good, and no rebel ever makes terms with you";
-    static readonly string Listen = $"see the Rising in all your provinces for {Balance.ListenTurns} turns, and leave it to grow";
+    const string Never = "never forgiven: the Rising grows faster in your land and no rebel makes terms with you";
+    static readonly string Listen = $"see the Rising in all your provinces for {Balance.ListenTurns} turns while it grows";
     /// <summary>True for what another House or a discovery brings to the table. Such a moment never comes up by chance.</summary>
     public static bool Special(string key) => IsDuel(key) || key is "truce" or "guest" or "base" or "refuge";
     /// <summary>True for a House with helium-3 to dig.</summary>
