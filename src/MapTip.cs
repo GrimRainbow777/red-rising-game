@@ -9,7 +9,7 @@ public partial class MapTip : PanelContainer
 {
     public MapTip() { MouseFilter = MouseFilterEnum.Ignore; Visible = false; var s = Kit.Glass(0); s.BgColor = new(.030f, .044f, .078f, .95f); s.BorderColor = Ui.Line; s.ContentMarginLeft = s.ContentMarginRight = 14; s.ContentMarginTop = s.ContentMarginBottom = 10; AddThemeStyleboxOverride("panel", s); }
 
-    public void ShowRegion(MapStage map, int region, int owner, RegionView? now, Rect2 room, Vector2 at)
+    public void ShowRegion(MapStage map, int region, int owner, RegionView? now, Rect2 room, Vector2 at, Rect2 mark)
     {
         var info = Lore.Regions[region]; var v = map.View; this.Clear(); var col = this.Add(Kit.Col(8)); var c = map.OwnerColor(owner);
         var head = col.Add(Kit.Row(10)); head.Add(owner switch { Region.Minor => Kit.Badge("minor", c, 38), Region.Rebels => Kit.Badge("rising", c, 38), _ => Kit.Badge(owner == v!.Seat ? v.Me.Id : v.Rival(owner)!.Id, 38) });
@@ -23,7 +23,7 @@ public partial class MapTip : PanelContainer
             Gain("credits", with.Credits - none.Credits); Gain("helium", with.Helium - none.Helium); Gain("influence", with.Influence - none.Influence); worth.Add(Kit.Label("each turn", 15, Ui.Dim));
             if (region == v.Throne) { var seat = col.Add(Kit.Row(6)); seat.Add(Kit.Icon("claim", 17, new Color("ffd873"))); seat.Add(Kit.Label("Whoever holds it can claim the Sovereign's seat.", 15)); }
         }
-        Place(room, at);
+        Place(room, at, 0, mark);
     }
     /// <param name="keep">The planet with its name and the owners below it, which the card must not cover.</param>
     public void ShowWorld(MapStage map, World world, Rect2 room, Rect2 keep)
@@ -35,10 +35,13 @@ public partial class MapTip : PanelContainer
     static string Holder(PlayerView? v, int owner) => owner switch { Region.Minor => "A minor House", Region.Rebels => "The Rising", _ => owner == v?.Seat ? "Yours" : "House " + Lore.Of(v!.Rival(owner)!.Id).Name };
 
     /// <summary>Stands beside the pointer, or level with a world at some distance, on the side where there is room.</summary>
-    void Place(Rect2 room, Vector2 at, float off = 0)
+    void Place(Rect2 room, Vector2 at, float off = 0, Rect2 mark = default)
     {
         foreach (var c in FindChildren("*", "Control", true, false)) ((Control)c).MouseFilter = MouseFilterEnum.Ignore; Size = default; var size = GetCombinedMinimumSize(); var p = at + (off > 0 ? new Vector2(off, -size.Y / 2) : new Vector2(22, 20));
-        if (p.X + size.X > room.End.X) p.X = at.X - size.X - (off > 0 ? off : 18); if (p.Y + size.Y > room.End.Y) p.Y = at.Y - size.Y - 14; Position = p.Clamp(room.Position, (room.End - size).Max(room.Position)); Visible = true; Modulate = new(1, 1, 1, 0); CreateTween().TweenProperty(this, "modulate:a", 1f, .12f);
+        if (p.X + size.X > room.End.X) p.X = at.X - size.X - (off > 0 ? off : 18); if (p.Y + size.Y > room.End.Y) p.Y = at.Y - size.Y - 14;
+        // Of the four corners around the pointer, the first one that leaves the marker of the province free.
+        if (off == 0) { var spot = p; p = new[] { spot, new Vector2(at.X - size.X - 18, spot.Y), new Vector2(spot.X, at.Y - size.Y - 14), new Vector2(at.X - size.X - 18, at.Y - size.Y - 14) }.MinBy(x => new Rect2(x, size).Intersection(mark).Area + (room.Encloses(new Rect2(x, size)) ? 0 : 1e6f)); }
+        Position = p.Clamp(room.Position, (room.End - size).Max(room.Position)); Visible = true; Modulate = new(1, 1, 1, 0); CreateTween().TweenProperty(this, "modulate:a", 1f, .12f);
     }
 }
 

@@ -160,7 +160,7 @@ void fragment() {
 	// From here on colors are what the screen shows, so the Houses look the same on every world.
 	vec3 plain = agx(terrain * (light + 0.12));
 	// The band glows a little by itself, so that ownership can be read on the night side as well. There it hugs the border and shows the ground, so it never looks like paint.
-	col += own.rgb * wash * (mix(band * band * 0.14, band * 0.094, day) + 0.008) * mix(0.40, 1.5, sqrt(luma(ground))) * mix(1.7, 1.0, land);
+	col += own.rgb * wash * (mix(band * band * 0.10, band * 0.094, day) + 0.008) * mix(0.40, 1.5, sqrt(luma(ground))) * mix(1.0 + 0.7 * day, 1.0, land);
 
 	// ---- borders, hover and selection
 	float seam = 1.0 - smoothstep(0.04 + px * 0.30, 0.04 + px * 1.5, edge);
@@ -173,7 +173,7 @@ void fragment() {
 	float inside = wash * (1.0 - outer), nib = min(px, 0.3);
 	col *= 1.0 - 0.42 * inside * (1.0 - smoothstep(nib, nib * 3.4, edge));
 	col = mix(col, own.rgb * (0.50 + 0.36 * day), 0.72 * inside * (1.0 - smoothstep(nib * 0.55, nib * 1.25, edge)));
-	col += (plain * 0.30 + mix(vec3(0.030), own.rgb * 0.07, own.a)) * hot * on * (0.5 + 0.5 * day);
+	col += (plain * 0.30 + mix(vec3(0.030), own.rgb * 0.07, own.a) * mix(0.35, 1.3, sqrt(luma(ground)))) * hot * on * (0.3 + 0.7 * day);
 	float pen = min(px, 0.6);   // the distance is only known up to 3 degrees, so on a very small map the outlines get thinner
 	col += beam * hot * on * 0.55 * smoothstep(pen * 0.5, pen * 1.2, edge) * (1.0 - smoothstep(pen * 2.0, pen * 3.0, edge));
 	if (near > 0.0) {

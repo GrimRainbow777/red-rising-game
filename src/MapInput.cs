@@ -128,7 +128,7 @@ public partial class MapStage
         if (hover.World is { } w)
         {
             var p = solar.Of(w); var keep = face == null ? new Rect2(p.Screen, default).Grow(p.Px) : new Rect2(mouse, default).Grow(30); foreach (var n in names) if (face == null && n.Planet == p) keep = keep.Merge(n.Box); keep.Position -= Origin; tip.ShowWorld(this, w, all, keep);
-        } else tip.ShowRegion(this, hover.Region, OwnerOf(hover.Region), View != null && hover.Region < View.Regions.Count ? View.Regions[hover.Region] : null, all, mouse - Origin);
+        } else tip.ShowRegion(this, hover.Region, OwnerOf(hover.Region), View != null && hover.Region < View.Regions.Count ? View.Regions[hover.Region] : null, all, mouse - Origin, MarkOf(hover.Region) is { Vis: > .3f } m ? new Rect2(m.At - Origin - new Vector2(m.Half, m.Top), new Vector2(m.Half * 2, m.Top + m.Low)).Grow(6) : default);
     }
     const float Patience = .4f; float hovering; MapTip tip = null!;
     /// <summary>The province or world at a canvas point: first what is drawn on top, then moons and stations, then the ground. During a flight every world in sight can be clicked.</summary>
