@@ -375,3 +375,9 @@ Size is width (x), height (y) and depth (z) in meters.
 | wheel_digger | 33 x 63.5 x 195.3 | 2836 | 856 | wall | yes |
 | gallery_mouth | 30 x 23.1 x 26.7 | 210 | 176 | wall, glow |  |
 | cliff_lift | 9.6 x 60.4 x 9.3 | 456 | 204 | wall |  |
+
+### streets
+| Name | Size | Triangles | Far | Surfaces | Owner's color |
+| --- | --- | --- | --- | --- | --- |
+| gate_avenue | 43 x 19.2 x 13 | 2408 | 724 | wall, flag, glow | yes |
+| gate_street | 22.6 x 10.5 x 2.8 | 978 | 334 | wall |  |

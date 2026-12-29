@@ -11,8 +11,6 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     float Rand(float a = 0, float b = 1) => a + (float)rng.NextDouble() * (b - a);
     T Pick<T>(IReadOnlyList<T> l) => l[rng.Next(l.Count)];
     static Vector2 Side(Vector2 d) => new(-d.Y, d.X);
-    /// <summary>Whether a point lies in a house. Nobody is put there.</summary>
-    bool Walled(Vector3 p) => plan.Roofs.Any(r => { var d = new Vector2(p.X, p.Z) - r.At; if (Math.Abs(d.X) + Math.Abs(d.Y) > r.W + r.D || r.Top < p.Y + 2 || p.Y < plan.Y(r.At) - 1) return false; var f = r.Front.Normalized(); return Math.Abs(d.Dot(f)) < r.D / 2 - .4f && Math.Abs(d.Dot(new(-f.Y, f.X))) < r.W / 2 - .4f; });
     Vector3 Ground(Vector3 p) => Math.Max(plan.Y(new(p.X, p.Z)), plan.Water - .3f) + .04f is var y && Math.Abs(y - p.Y) < 9 ? p with { Y = y } : p;
     /// <summary>The way around a block makes a bow around a house that stands in it, and keeps out of the water.</summary>
     bool Wet(Vector3 p) => look.Fluid != default && plan.Y(new(p.X, p.Z)) < plan.Water - .1f;
@@ -29,27 +27,30 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     /// <summary>The figure and the clothes of somebody of a Color, as they are seen in a zone of this province.</summary>
     public Dressed Dress(string color, Zone zone) => Wardrobe.Of(color, zone, rng.Next(1 << 24), plan.Region);
     public Dressed Dress(string color) => Dress(color, plan.Region == 3 ? Zone.Mine : color is "Gold" ? Zone.High : Zone.Low);
-    Dressed Dress(Folks f) { string who = Pick(f.Who); return Dress(who, look.Under && (who == "Gray" || Rand() < .25f) ? Zone.Mine : f.Zone); }
-    void Walk(int path, float length, Folks who, float perHundred, float side, float lift = 0)
+    string dressed = ""; Dressed Dress(Folks f) { string who = dressed = Pick(f.Who); return Dress(who, look.Under && (who == "Gray" || Rand() < .25f) ? Zone.Mine : f.Zone); }
+    void Walk(int path, float length, Folks who, float perHundred, float side, float lift = 0, bool kerb = false)
     {
         int n = Math.Max(2, (int)(length / 100 * perHundred * 3f)); List<(string Figure, Mover Who)> all = [], loads = [];
         while (n-- > 0)
         {
-            var (f, p) = Dress(who); float at = Rand(), speed = Rand(1.0f, 1.6f) * (Rand() < .5f ? 1 : -1), off = Rand(-side, side); float roll = Rand(); if (f.StartsWith("child")) speed *= 1.1f;
+            var (f, p) = Dress(who); float at = Rand(), speed = Rand(1.0f, 1.6f) * (Rand() < .5f ? 1 : -1), off = kerb ? Ribbon(speed) : Rand(-side, side); float roll = Rand(); if (f.StartsWith("child")) speed *= 1.1f;
             // Porters and workers carry loads, and one in four people is not alone.
             if (roll < .16f && f is "brown_m" or "brown_f" or "docker_m" or "docker_f" or "red_man" or "orange_m") { var m = new Mover(at, speed * .8f, p, off, lift, 1, false, Stance.Carries); loads.Add((f, m)); continue; }
-            all.Add((f, new(at, speed, p, off, lift))); if (roll > .75f) { var (g, q) = f.StartsWith("child") || roll < .80f && who.Zone is Zone.Low or Zone.Middle ? Dress("Child", who.Zone) : Dress(who); all.Add((g, new(at + Rand(-.2f, .2f) / length, speed, q, off + (off > 0 ? -.72f : .72f), lift))); n--; }
+            all.Add((f, new(at, speed, p, off, lift))); if (roll > .75f) { var (g, q) = f.StartsWith("child") || roll < .80f && who.Zone is Zone.Low or Zone.Middle ? Dress("Child", who.Zone) : Dress(who); all.Add((g, kerb ? new(at + Rand(.8f, 1.1f) / length, speed, q, Ribbon(speed), lift) : new(at + Rand(-.2f, .2f) / length, speed, q, off + (off > 0 ? -.72f : .72f), lift))); n--; }
         }
         foreach (var g in all.GroupBy(x => x.Figure)) life.Move(g.Key, path, [.. g.Select(x => x.Who)], CityLife.Part.People, 620);
         // Porters and their loads are two groups of the same size, so that empty streets never leave a crate without its porter.
         foreach (var g in loads.GroupBy(x => x.Figure)) { life.Move(g.Key, path, [.. g.Select(x => x.Who)], CityLife.Part.People, 620); life.Move("load_crate", path, [.. g.Select(x => x.Who with { Paint = Colors.White })], CityLife.Part.People, 620); }
     }
 
+    /// <summary>The side on which the one who was dressed last walks on a pavement, whose middle is 1.35 meters from the houses. Whoever goes the other way around has the houses on the other hand.</summary>
+    float Ribbon(float speed) => (CityPlan.Kerb(dressed) - 1.35f + Rand(-.1f, .1f)) * Math.Sign(speed);
+
     public void Fill() { plan.Kind.People(this, life); life.Seal(); }
     /// <summary>The life of a common town.</summary>
     public void Town()
     {
-        foreach (var b in plan.Blocks) Around(b); foreach (var s in plan.Streets) if (s.Width >= 19) Avenue(s); foreach (var b in plan.Bridges) Over(b);
+        foreach (var b in plan.Blocks) Around(b); Avenues(); foreach (var s in plan.Streets) if (s.Width >= 19) Avenue(s); foreach (var b in plan.Bridges) Over(b);
         Rails(); Air(); Ships(); Fires(); Lamps(); Flyers(); Crews(plan.Things);
     }
 
@@ -60,10 +61,10 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     {
         var c = b.Corners; Vector3[] Ring(float off) => [.. Enumerable.Range(0, 4).Select(i => { Vector2 Out(Vector2 a, Vector2 e) { var d = (e - a).Normalized(); return new(d.Y, -d.X); } var m = c[i] + (Out(c[(i + 3) % 4], c[i]) + Out(c[i], c[(i + 1) % 4])) * off; return On(m); })];
         var ring = Ring(1.35f); float len = 0; for (int i = 0; i < 4; i++) len += ring[i].DistanceTo(ring[(i + 1) % 4]); if (ring.Max(p => p.Y) - ring.Min(p => p.Y) > 14 || Wet(On(b.Mid)) && ring.Count(Wet) > 1) return;
-        float many = b.Zone switch { Zone.Plaza => 26, Zone.Market => 26, Zone.High => 9, Zone.Middle => 13, Zone.Low => 14, Zone.Port => 8, Zone.Mine => 9, Zone.Barracks => 5, Zone.Palace => 9, Zone.Park => 9, Zone.Works => 7, _ => 2 }; Walk(life.Path(ring, p => Clear(p, b.Mid)), len, Folk(b.Zone), many, .95f);
+        float many = b.Zone switch { Zone.Plaza => 26, Zone.Market => 26, Zone.High => 9, Zone.Middle => 13, Zone.Low => 14, Zone.Port => 8, Zone.Mine => 9, Zone.Barracks => 5, Zone.Palace => 9, Zone.Park => 9, Zone.Works => 7, _ => 2 }; Stroll(ring, true, p => Clear(p, b.Mid), Folk(b.Zone), many, .95f, plan.Sorted, plan.Avenues.Count == 0 ? null : p => plan.OnAvenue(new(p.X, p.Z), -.4f));
         if (b.Zone is Zone.Plaza or Zone.Market or Zone.Palace)
         {
-            float s = Math.Min(b.Wide, b.Deep); foreach (float at in new[] { -s * .10f, -s * .19f }) if (s > 60) { ring = Ring(at); if (Enumerable.Range(0, 32).Count(i => Walled(ring[i / 8].Lerp(ring[(i / 8 + 1) % 4], i % 8 / 8f))) < 4) Walk(life.Path(ring, p => Clear(p, b.Mid)), len * .7f, Folk(b.Zone), 14, 2.6f); }
+            float s = Math.Min(b.Wide, b.Deep); foreach (float at in new[] { -s * .10f, -s * .19f }) if (s > 60) { Stroll(Ring(at), true, p => Clear(p, b.Mid), Folk(b.Zone), 10, 2.6f); }
             Gather(b, Folk(b.Zone), (int)Math.Min(260, s * s * .02f), s * .22f, s * .40f);
         }
         // In the evening, and in a mine it is always evening, the clans dance in two rings that turn against each other.
@@ -94,13 +95,27 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     {
         float len = 0; for (int i = 0; i + 1 < line.Length; i++) len += line[i].DistanceTo(line[i + 1]); var a = new List<Vector3>(); float top = level ? line.Max(p => plan.Y(p)) : 0; foreach (int way in new[] { 1, -1 }) for (int i = 0; i < 32; i++) { float t = (i + .5f) / 32 * len; var (p, d) = CityPlan.Along(line, way > 0 ? t : len - t); a.Add(On(p + Side(d) * off, up) with { Y = (level ? top : plan.Y(p)) + up }); } return [.. a];
     }
+    /// <summary>Where a street crosses a great avenue its cars rise over the heads of the walkers. The points of the way that lie nearest move to the crossing.</summary>
+    void Hop(Vector3[] way, Vector2[] line)
+    {
+        foreach (var a in plan.Avenues) for (int half = 0; half < 2; half++) for (int i = 0; i < 31; i++)
+        {
+            int k = half * 32 + i; Vector2 p = new(way[k].X, way[k].Z), q = new(way[k + 1].X, way[k + 1].Z); if (p.DistanceTo(q) < 1) continue; for (int j = 0; j + 1 < a.Line.Length; j++) if (Geometry2D.SegmentIntersectsSegment(p, q, a.Line[j], a.Line[j + 1]) is { VariantType: Variant.Type.Vector2 } x)
+            {
+                var at = x.AsVector2(); var d = (q - p).Normalized(); float w = a.Width / 2; int first = Math.Clamp(k - 1, half * 32, half * 32 + 28); foreach (var (n, off, up) in new[] { (0, -w - 16, .35f), (1, -w + 1, 6.4f), (2, w - 1, 6.4f), (3, w + 16, .35f) }) way[first + n] = On(at + d * off, up); i += 3; break;
+            }
+        }
+    }
     static float Length(Vector3[] a) { float l = 0; for (int i = 0; i < a.Length; i++) l += a[i].DistanceTo(a[(i + 1) % a.Length]); return l; }
     public void Avenue(Street s)
     {
         float len = 0; for (int i = 0; i + 1 < s.Line.Length; i++) len += s.Line[i].DistanceTo(s.Line[i + 1]); if (len < 60) return; bool wide = s.Width > 30;
-        var way = Loop(s.Line, s.Width * (wide ? .25f : .2f), .35f); if (!plan.Kind.Cars) return; int path = life.Path(way); float all = Length(way); int cars = Math.Max(2, (int)(all / (wide ? 15 : 22) * (look.Under ? .4f : 1)));
-        // Cars on one lane keep their speed, so that nobody drives through anybody.
-        foreach (float lane in wide ? new[] { -2.7f, 2.3f } : new[] { 0f }) { float speed = lane < 0 ? Rand(9, 11) : Rand(13, 17); int n = cars / (wide ? 2 : 1); foreach (var g in Enumerable.Range(0, n).GroupBy(_ => Rand() switch { < .14f => "hauler", < .30f => "open_car", _ => "hover_car" })) life.Move(g.Key, path, [.. g.Select(i => new Mover((i + Rand(.1f, .55f)) / n, speed, Pick(Paints), lane))], CityLife.Part.Traffic, 2100); }
+        if (!plan.Kind.Cars) return; int path; float all = len * 2; bool sorted = plan.Sorted && plan.Kind.Great(s); if (!sorted)
+        {
+            var way = Loop(s.Line, s.Width * (wide ? .25f : .2f), .35f); Hop(way, s.Line); path = life.Path(way); all = Length(way); int cars = Math.Max(2, (int)(all / (wide ? 15 : 22) * (look.Under ? .4f : 1)));
+            // Cars on one lane keep their speed, so that nobody drives through anybody.
+            foreach (float lane in wide ? new[] { -2.7f, 2.3f } : new[] { 0f }) { float speed = lane < 0 ? Rand(9, 11) : Rand(13, 17); int n = cars / (wide ? 2 : 1); foreach (var g in Enumerable.Range(0, n).GroupBy(_ => Rand() switch { < .14f => "hauler", < .30f => "open_car", _ => "hover_car" })) life.Move(g.Key, path, [.. g.Select(i => new Mover((i + Rand(.1f, .55f)) / n, speed, Pick(Paints), lane))], CityLife.Part.Traffic, 2100); }
+        }
         if (look.Under || len < 160 || s.Line.Length > 12) return;
         // Above the avenues the air is free: two more levels of traffic.
         foreach (var (up, speed, gap) in new[] { (38f, 26f, 60f), (74f, 38f, 90f) }) { if (up > 60 && !wide) continue; path = life.Path(Loop(s.Line, 7, up, true)); int n = (int)(all / gap); life.Move("hover_car", path, [.. Enumerable.Range(0, n).Select(i => new Mover((i + Rand(.1f, .7f)) / n, speed, Pick(Paints), Rand(-2, 2), Rand(-3, 3), 1.15f))], CityLife.Part.Traffic, 2600); }

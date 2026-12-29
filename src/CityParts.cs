@@ -84,7 +84,7 @@ public static class CityParts
             if (name == "order") { m.SetShaderParameter("cloth_of", new Color("e9e4d8")); m.SetShaderParameter("charge", new Color("a8741c")); m.SetShaderParameter("emblem", Ui.Mark("society")); }
             if (name == "mark") m.SetShaderParameter("marks", GD.Load<Texture2D>("res://assets/cityview/marks.png"));
             if (name == "leaf") m.SetShaderParameter("leaves", GD.Load<Texture2D>("res://assets/city/leaves.webp")); m.SetShaderParameter("noise", GD.Load<Texture2D>("res://assets/cityview/noise.png"));
-            if (name == "figure") m.SetShaderParameter("sigils", GD.Load<Texture2D>("res://assets/city/sigils.png")); if (name == "built") m.SetShaderParameter("single", 1f); if (name == "vault") m.SetShaderParameter("vault", 1f);
+            if (name is "figure" or "lanes") m.SetShaderParameter("sigils", GD.Load<Texture2D>("res://assets/city/sigils.png")); if (name == "built") m.SetShaderParameter("single", 1f); if (name == "vault") m.SetShaderParameter("vault", 1f);
             return m;
         }
     }

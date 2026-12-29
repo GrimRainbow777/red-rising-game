@@ -8205,5 +8205,63 @@
    ],
    "owner": false
   }
+ ],
+ "streets": [
+  {
+   "name": "gate_avenue",
+   "size": [
+    43.0,
+    19.2,
+    13.0
+   ],
+   "tris": 2408,
+   "mats": [
+    "wall",
+    "flag",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "gate_avenue_far",
+   "size": [
+    43.0,
+    19.2,
+    13.0
+   ],
+   "tris": 724,
+   "mats": [
+    "wall",
+    "flag",
+    "glow"
+   ],
+   "owner": true
+  },
+  {
+   "name": "gate_street",
+   "size": [
+    22.6,
+    10.5,
+    2.8
+   ],
+   "tris": 978,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  },
+  {
+   "name": "gate_street_far",
+   "size": [
+    22.6,
+    10.4,
+    2.8
+   ],
+   "tris": 334,
+   "mats": [
+    "wall"
+   ],
+   "owner": false
+  }
  ]
 }

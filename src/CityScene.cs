@@ -22,7 +22,7 @@ public partial class CityScene : Node3D
         var w = System.Diagnostics.Stopwatch.StartNew(); void Note(string what) { Times4Test += $"{what} {w.ElapsedMilliseconds}, "; w.Restart(); }
         Low = low; CityParts.Load(); read = CitySky.Read(CityLook.Of(region), low); Note("kit"); Plan = new CityPlan(region); Life = this.Add(new CityLife { Low = low, Rooms = Rooms }); new CityPeople(Plan, Life).Fill(); Note("plan");
         var paint = Task.Run(() => Image.CreateFromData(CityPlan.Pixels, CityPlan.Pixels, false, Image.Format.Rgba8, Plan.Paint()));
-        ground = Plan.Ground ? Land() : []; if (Plan.Kind.Covered) roof = Cover(); built = Built(); if (Plan.Look.Glass) vaults = Vaults(); depths = Depths(); sheets = [.. Plan.Kind.Sheets(low)]; sea = Plan.Kind.Sea(low) ?? (Plan.Look.Swell > 0 ? Waves() : null); plan = paint.Result; Note("meshes");
+        ground = Plan.Ground ? Land() : []; if (Plan.Kind.Covered) roof = Cover(); built = Built(); if (Plan.Look.Glass) vaults = Vaults(); depths = Depths(); sheets = [.. Plan.Kind.Sheets(low), .. Plan.Lanes() is { } lanes ? [new Sheet(lanes, "lanes", m => { m.SetShaderParameter("paving", Plan.Look.Paving); m.SetShaderParameter("street", Plan.Look.Street); })] : Array.Empty<Sheet>()]; sea = Plan.Kind.Sea(low) ?? (Plan.Look.Swell > 0 ? Waves() : null); plan = paint.Result; Note("meshes");
     }
 
     /// <summary>The land in sixteen pieces, so that those behind the camera cost nothing.</summary>
@@ -139,7 +139,7 @@ public partial class CityScene : Node3D
     public IEnumerable<string> Raise()
     {
         // Every material has to be there before the sky tells them all about the air.
-        foreach (var name in new[] { "wall", "built", "ground", "water", "leaf", "flag", "pool", "glass", "vault", "figure", "move", "smoke", "glow", "drift", "fall", "order", "screen", "mark" }) CityParts.Look(name);
+        foreach (var name in new[] { "wall", "built", "ground", "water", "leaf", "flag", "pool", "glass", "vault", "figure", "move", "smoke", "glow", "drift", "fall", "order", "screen", "mark", "lanes" }) CityParts.Look(name);
         var l = Plan.Look; Sky = this.Add(new CitySky(l, Plan.Region, Low)); Weather = this.Add(new CityWeather(l, Plan.Region, Turn, Low)); Screens = this.Add(new CityScreens(Low)); yield return "sky";
         var planTexture = ImageTexture.CreateFromImage(plan); foreach (var name in new[] { "ground" }) { var m = CityParts.Look(name); Tint(m, planTexture); }
         foreach (var g in ground) this.Add(new MeshInstance3D { Mesh = g, MaterialOverride = CityParts.Look("ground"), CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); if (roof != null) this.Add(new MeshInstance3D { Mesh = roof, MaterialOverride = Copy("ceiling"), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); yield return "land";
@@ -166,7 +166,7 @@ public partial class CityScene : Node3D
     readonly List<ShaderMaterial> decks = []; public IEnumerable<ShaderMaterial> Floors => decks.Append(CityParts.Look("ground")); public CityState State = null!;
     void Tint(ShaderMaterial m, Texture2D plan)
     {
-        var l = Plan.Look; foreach (var (k, v) in new (string, Variant)[] { ("plan", plan), ("span", Plan.Half), ("soil", l.Soil), ("rock", l.Rock), ("green", l.Green), ("paving", l.Paving), ("street", l.Street), ("lush", l.Lush), ("water", Plan.Water), ("snow", Plan.Region == 37 ? 2f : l.Site == Site.Ice ? 1f : 0f), ("faces", Plan.Right), ("snow_line", Plan.Kind.SnowLine), ("dwellings", l.Site is Site.Cavern or Site.Canyon ? 1f : 0f), ("strata", l.Site is Site.Canyon or Site.Cliff ? 1f : .2f), ("farms", l.Site == Site.Canyon ? Plan.R * 1.06f : 0f) }) m.SetShaderParameter(k, v);
+        var l = Plan.Look; foreach (var (k, v) in new (string, Variant)[] { ("plan", plan), ("span", Plan.Half), ("soil", l.Soil), ("rock", l.Rock), ("green", l.Green), ("paving", l.Paving), ("street", l.Street), ("lush", l.Lush), ("water", Plan.Water), ("snow", Plan.Region == 37 ? 2f : l.Site == Site.Ice ? 1f : 0f), ("faces", Plan.Right), ("snow_line", Plan.Kind.SnowLine), ("dwellings", l.Site is Site.Cavern or Site.Canyon ? 1f : 0f), ("strata", l.Site is Site.Canyon or Site.Cliff ? 1f : .2f), ("sorted", Plan.Sorted ? 1f : 0f), ("farms", l.Site == Site.Canyon ? Plan.R * 1.06f : 0f) }) m.SetShaderParameter(k, v);
     }
     /// <summary>In which room a thing stands, for cities that have more than one.</summary>
     public Func<Vector3, int>? Rooms => Plan.Stops.Any(s => s.Room > 0) ? Plan.Kind.RoomOf : null;

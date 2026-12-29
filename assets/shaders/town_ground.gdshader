@@ -24,6 +24,7 @@ uniform vec4 melt = vec4(0.0);                                // a point where t
 uniform float veins = 0.0;                                   // helium-3 in the rock, which glitters like silver
 uniform float moss = 0.0;                                     // how much of the steep rock is overgrown
 uniform float farms = 0.0;                                    // fields on the open land, from this distance to the middle of the city; 0 for none
+uniform float sorted = 0.0;                                   // 1 where each Color has its own ribbon on the pavement, see CityPlan.Kerb
 uniform float ceiling = 0.0;                                 // 1 for the rock above a cavern
 varying vec3 v_at;
 varying vec3 v_n;
@@ -85,7 +86,13 @@ void fragment() {
 	yard = mix(yard, mix(paving * 0.78, mix(paving * 0.32, owner * 0.7, 0.25), (1.0 - smoothstep(0.018, 0.018 + px / 8.0, star)) * mix(1.0, 0.15, smoothstep(0.6, 4.0, px))) * (0.92 + 0.12 * fine.r), mosaic);
 	float garden = smoothstep(0.35, 0.65, t.g + (mid.r - 0.5) * 0.7) * inside * smoothstep(1.2, 2.2, d); vec3 lawn = green * mix(0.52, 0.90, fine.r) * (0.9 + 0.25 * mid.a);
 	yard = mix(yard, lawn, garden * (1.0 - mosaic));
-	vec3 built = mix(road, walk, kerb); built = mix(built, yard, inside);
+	vec3 ribbon = vec3(0.0); vec3 built = mix(road, walk, kerb); built = mix(built, yard, inside);
+	if (sorted > 0.5 && kerb > 0.0) {
+		// Five ribbons, the highest beside the houses and the red one, the narrowest, along the gutter.
+		float o = -d; int r = o < 0.85 ? 0 : o < 1.28 ? 1 : o < 1.72 ? 2 : o < 2.15 ? 3 : 4; vec3 mark = r == 0 ? mix(vec3(0.62, 0.70, 0.80), vec3(0.95, 0.62, 0.16), step(0.7, t.a)) : r == 1 ? vec3(0.05, 0.36, 0.62) : r == 2 ? vec3(0.40, 0.44, 0.48) : r == 3 ? vec3(0.90, 0.36, 0.06) : vec3(0.78, 0.05, 0.03);
+		float rim = r == 0 ? 0.85 : r == 1 ? 1.28 : r == 2 ? 1.72 : r == 3 ? 2.15 : 2.56, seam_ = line(o, rim, 0.03, px) * min(1.0, 0.09 / px + 0.1) * smoothstep(420.0, 90.0, away), dirt = (1.0 - t.a) * smoothstep(0.35, 0.8, mid.g * 0.6 + fine.r * 0.4);
+		built = mix(built, mix(walk, mark * luma(walk) * 1.6, 0.30 * (1.0 - 0.6 * dirt)), kerb * smoothstep(700.0, 200.0, away)); built = mix(built, mark * 0.6, seam_ * (0.85 - 0.4 * dirt)); ribbon = mark * seam_ * kerb * town;
+	}
 	float edge = line(d, -2.6, 0.10, px) * near; built = mix(built, paving * 0.5, edge * 0.7);
 	built = mix(built, soil * 0.7, 0.18 * smoothstep(0.55, 0.9, mid.g) * (1.0 - deck));
 	float cover = max(town, way); col = mix(col, mix(road, built, step(0.001, town)), cover); rough = mix(rough, mix(0.88, 0.55, mosaic) - 0.14 * mid.g, cover); light *= 1.0 - cover; metal = deck * 0.35 * cover * (1.0 - garden);
@@ -95,6 +102,7 @@ void fragment() {
 	float dark = max(night, gloom), lit = cover * (smoothstep(-9.0, -1.0, d) * (1.0 - inside) * (0.14 + 0.95 * smoothstep(0.42, 0.72, texture(noise, p * 0.017).g)) + inside * 0.35 * smoothstep(7.0, 0.0, d) + mosaic * 0.5 + way * 0.15 + 0.16 * (1.0 - inside));
 	light += col * lamp_tint * lit * dark * 0.95 + lamp_tint * line(d, -2.9, 0.09, px) * (1.0 - smoothstep(400.0, 1500.0, away)) * dark * smoothstep(0.55, 0.9, t.a + 0.3) * 0.9 * town;
 
+	light += ribbon * dark * 0.7;
 	float scar = texture(scars, uv).r * seen; col *= 1.0 - 0.86 * scar; rough = mix(rough, 1.0, scar); light = light * (1.0 - scar) + vec3(1.0, 0.25, 0.04) * smoothstep(0.8, 1.0, scar) * smoothstep(0.6, 0.95, fine.g) * 1.4;
 
 	// Snow first covers the open ground and then the pavements. Rain darkens everything and stands in puddles, which mirror the sky.
