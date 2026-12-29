@@ -214,6 +214,9 @@ public static class Lore
         ["Theron", "Leda", "Orestes", "Ianthe", "Damon", "Halia", "Eteon", "Phaedra", "Adrastos", "Danae", "Cleon", "Eudora"],
     ];
 
+    /// <summary>What people whisper about a lancer without a name, as the end of "They have no family, and".</summary>
+    public static string Talent(Person p) => p.Command >= Math.Max(p.Cunning, p.Blade) ? "the best eye for a battle that anybody at the Academy can remember" : p.Cunning >= p.Blade ? "a memory for everything that the people at this table would like to see forgotten" : "a razor that has not lost a duel since the Institute";
+
     public static string TraitText(Trait t) => t switch
     {
         Trait.Proud => "Takes every slight badly, and loses loyalty faster.",

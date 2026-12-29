@@ -7,7 +7,7 @@ sealed partial class Planner
     (double Odds, int Way) Approach(RivalView foe)
     {
         double guns = Balance.FleetChance(v, foe); if (gentle) return (guns, Balance.Shell);
-        double board = Balance.BoardChance(guns), speak = Balance.SpeakChance(Balance.Crew(me), foe.Crew ?? 55), prize = me.Prizes < Balance.MostPrizes ? 1.2 : 1;
+        double board = Balance.BoardChance(guns), speak = Balance.SpeakChance(Balance.Crew(me), foe.Crew ?? 65), prize = me.Prizes < Balance.MostPrizes ? 1.2 : 1;
         if (me.Mood(Color.Gold).Loyalty < 58) speak = 0; if (me.Mood(Color.Gray).Hold < 58) board = 0;
         return speak * prize > Math.Max(guns, board * prize) ? (speak, Balance.Speak) : board * prize > guns ? (board, Balance.Board) : (guns, Balance.Shell);
     }
@@ -18,7 +18,7 @@ sealed partial class Planner
         foreach (var r in v.Rivals)
         {
             if (!r.Alive || r.Relation != Relation.War || r.Orbit != me.Orbit || r.Refit > v.Turn) continue;
-            var (odds, way) = Approach(r); if (odds > .45) Idea((14 + (me.Prizes < Balance.MostPrizes ? 8 : 0) + (r.Claiming || me.Claiming ? 10 : 0)) * odds * aggression, new Order(OrderKind.Fleet) { World = me.Orbit, House = r.Seat, Choice = way });
+            var (odds, way) = Approach(r); if (odds > .45) Idea((12 + (me.Prizes < Balance.MostPrizes ? 8 : 0) + (r.Claiming || me.Claiming ? 10 : 0)) * odds * aggression, new Order(OrderKind.Fleet) { World = me.Orbit, House = r.Seat, Choice = way });
         }
     }
 

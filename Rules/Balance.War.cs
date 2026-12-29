@@ -18,7 +18,7 @@ public static partial class Balance
     /// <summary>Chance that the crews of an enemy fleet turn on their masters. Mine is how your own Reds and Blues speak of you, and theirs how content those over there are.</summary>
     public static double SpeakChance(double mine, double theirs) => Math.Clamp(.35 + (mine - theirs) / 100, .05, .85);
     /// <summary>The same, as far as the player can know. Without informants in a province of that House it is a wide guess.</summary>
-    public static (double Least, double Most) SpeakGuess(PlayerView v, RivalView r) => (SpeakChance(Crew(v.Me), r.Crew + 5 ?? 75), SpeakChance(Crew(v.Me), r.Crew - 5 ?? 35));
+    public static (double Least, double Most) SpeakGuess(PlayerView v, RivalView r) => (SpeakChance(Crew(v.Me), r.Crew + 5 ?? 80), SpeakChance(Crew(v.Me), r.Crew - 5 ?? 40));
     /// <summary>Speaking to the low Colors of another House offends the Golds, whoever does it. If the crews listen, your own Reds and Blues are proud, their Blues are ashamed, and the Rising grows in the provinces of both Houses, because others heard it too.</summary>
     public const double SpeakGold = 5, SpeakPride = 3, SpeakBlue = 6, SpeakRising = 2;
     /// <summary>Below this loyalty of the Blues, the crew of a captured ship may turn around and fly home, with this chance each turn.</summary>

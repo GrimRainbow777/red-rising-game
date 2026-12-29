@@ -652,7 +652,7 @@ Check("Computer Houses only give orders that are allowed, at every difficulty", 
 Check("A stronger difficulty plays better, not just richer", () =>
 {
     // Both sides earn the same here. On larger maps Fair Houses would also spare the others, because all of them count as people. One House uses the other skill against three equals, where an even share would be 25%.
-    int harsh = 0, gentle = 0; const int n = 120;
+    int harsh = 0, gentle = 0; const int n = 400;
     Parallel.For(0, 2 * n, Threads, i =>
     {
         var c = Config((ulong)(9000 + i / 2), 40, 4); c.Seats = c.Seats.Select(x => x with { Human = true }).ToList(); var e = Engine.NewMatch(c); var one = i % 2 == 0 ? Difficulty.Harsh : Difficulty.Gentle;
