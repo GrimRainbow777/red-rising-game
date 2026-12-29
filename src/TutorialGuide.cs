@@ -164,8 +164,8 @@ public partial class Guide : Control
         if (quiet || L.Paused) { card.Visible = arrow.Visible = false; shade.Hole = shade.Open = null; shade.Dark = 0; shade.Move(dt); if (step != null && !replay && !V.Over && !L.Paused && V.Turn != turn) Tick(); return; }
         sinceStep += delta; sinceTick += delta; sinceTurn += delta; if (remarkLeft > 0 && (remarkLeft -= delta) <= 0) remark = ""; if (remarkLeft <= 0) remark = "";
         if (sinceTick > .1) { sinceTick = 0; Tick(); if (step == null) return; }
-        // Whoever has lost sight of a province is shown the way back to it, but not while they are turning the globe.
-        lost = way is { Province: >= 0 } && g.Window == null && Spot() == null && !g.Map.Flying && !held ? lost + delta : 0; if (lost > 1.4) { lost = 0; g.Map.ShowWorld(World.Mars); g.Map.Focus(way!.Province); }
+        // Whoever has lost sight of a province is shown the way back to it, on the globe if need be, but not while they are turning the globe.
+        lost = way is { Province: >= 0 } && g.Window == null && Spot() == null && !g.Map.Flying && !held ? lost + delta : 0; if (lost > 1.4) { lost = 0; if (g.Map.Flat) { g.Map.Flat = false; g.Refresh(); } g.Map.ShowWorld(World.Mars); g.Map.Focus(way!.Province); }
         // The same for a button that was scrolled out of its list.
         away = IsInstanceValid(target) && target.IsVisibleInTree() && Found() == null ? away + delta : 0; if (away > .8) { away = 0; Reveal(target!); }
         Speak(); Point(dt);
@@ -200,7 +200,10 @@ public partial class Guide : Control
 
     const float Pin = 46, Tallest = 560;
     /// <summary>Where the province in question is on the screen, or null when it is behind the globe, behind a panel or out of the picture.</summary>
-    Vector2? Spot() => way is { Province: >= 0 } p && g.Window == null && g.Map.Where(p.Province) is { } at && (g.Map.Flat ? new Rect2(default, g.Size) : g.Map.Clear.Grow(30)).HasPoint(at) ? at : null;
+    Vector2? Spot() => way is { Province: >= 0 } p && g.Window == null && g.Map.Where(p.Province) is { } at && (g.Map.Flat ? new Rect2(default, g.Size).HasPoint(at) && !Covered(at) : g.Map.Clear.Grow(30).HasPoint(at)) ? at : null;
+    /// <summary>The flat map reaches under the panels, and a click there would not get through to it.</summary>
+    bool Covered(Vector2 at) => Side()?.HasPoint(at) == true || Huds.Any(p => p.IsVisibleInTree() && p.GetGlobalRect().HasPoint(at));
+    IEnumerable<GamePanel> Huds => [g.Get<HudTop>(), g.Get<HudColors>(), g.Get<HudOrders>(), g.Get<HudWorlds>(), g.Get<HudEndTurn>(), g.Get<HudGoal>()];
     /// <summary>What to point at. While a card of the interface lies over it there is nothing to see, and so nothing to frame.</summary>
     Rect2? Aimed()
     {
