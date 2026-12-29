@@ -26,6 +26,7 @@ public partial class Pageant : Control
         CityParts.Look("figure").SetShaderParameter("larger", 1f); foreach (var n in new[] { "move", "figure" }) CityParts.Look(n).SetShaderParameter("clearing", 0f); Fit(); Resized += Fit;
     }
     public override void _Ready() { this.Fill(); Fit(); eye.MakeCurrent(); }
+    public string About => $"{Size} {view.Size} {eye.IsCurrent()} {eye.GlobalTransform} {eye.Fov} {view.GetChildCount()}";
     void Fit() { if (!IsInsideTree()) return; var root = GetViewport(); var s = Size * root.GetFinalTransform().Scale; view.Size = new(Math.Max(8, (int)s.X), Math.Max(8, (int)s.Y)); view.Msaa3D = root.Msaa3D; view.Scaling3DScale = root.Scaling3DScale; view.MeshLodThreshold = root.MeshLodThreshold; }
 
     // ------------------------------------------------------------ building
