@@ -102,7 +102,7 @@ public partial class WorldIcon : Control
     {
         bool ringed = w == World.Saturn; side = ringed ? size * 2.3f : size; var look = MapArt.Of(w); var m = MapArt.Material("worldicon"); Material = m;
         m.SetShaderParameter("skin", MapArt.Now<Texture2D>(MapArt.SmallPath(look.Art))!); m.SetShaderParameter("air", new Vector3(look.Air.R, look.Air.G, look.Air.B) * look.Haze);
-        m.SetShaderParameter("ball", size / side * .96f); m.SetShaderParameter("level", Math.Max(0, MathF.Log2(1024 / (MathF.PI * size)))); m.SetShaderParameter("middle", w switch { World.Mars => .60f, World.Earth => .56f, World.Venus => .68f, World.Jupiter => .30f, _ => .5f }); m.SetShaderParameter("ringed", ringed);
+        m.SetShaderParameter("ball", size / side * .96f); m.SetShaderParameter("level", Math.Max(0, MathF.Log2(1024 / (MathF.PI * size)))); m.SetShaderParameter("middle", w switch { World.Mars => .60f, World.Earth => .56f, World.Venus => .68f, World.Jupiter => .30f, _ => .5f }); m.SetShaderParameter("ringed", ringed); m.SetShaderParameter("rocks", w == World.Belt);
         this.Min(ringed ? size * 1.7f : size, size).Mid().Quiet();
     }
     public override void _Draw() => DrawTextureRect(MapArt.Plain(Colors.White), new Rect2((Size - new Vector2(side, side)) / 2, new(side, side)), false);

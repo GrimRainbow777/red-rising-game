@@ -113,7 +113,7 @@ Check("Every start gives each House its own connected land, never the throne", (
 });
 
 Check("Every province has a name that fits into a sentence", () => Lore.Regions.All(r => Lore.InText(r.Id) is var n && !n.StartsWith("The ") && Lore.Where(r.Id).EndsWith(n) && r.Name.EndsWith(n.Replace("the ", "")))
-    && Lore.Where(Lore.Citadel) == "in the Citadel" && Lore.Where(Lore.Phobos) == "on Phobos" && Lore.Where(31) == "at the Ganymede Dockyards");
+    && Lore.Where(Lore.Citadel) == "in the Citadel" && Lore.Where(Lore.Phobos) == "on Phobos" && Lore.Where(Lore.Dockyards) == "at the Ganymede Dockyards");
 
 // ---------------------------------------------------------------- the same match everywhere
 
@@ -209,7 +209,7 @@ Check("Losing Agea breaks a claim", () =>
 });
 Check("The Rising can beat everyone", () =>
 {
-    var e = Engine.NewMatch(Config(2)); foreach (int i in new[] { 2, 3, 4, 5, 6, 9 }) { e.S.Regions[i].Owner = Region.Rebels; e.S.Regions[i].Troops = 9; }
+    var e = Engine.NewMatch(Config(2)); foreach (int i in new[] { 2, 3, 4, 5, 6, 8, 9 }) { e.S.Regions[i].Owner = Region.Rebels; e.S.Regions[i].Troops = 9; }
     e.Resolve([[], []]); return e.S.Outcome == Outcome.Rising && e.S.Winner == -1;
 });
 Check("Every event can be answered every way", () =>
@@ -281,21 +281,21 @@ Check("Every answer does exactly what its hint promises", () =>
 
 Check("Marching to another world costs helium, and on the same world it does not", () =>
 {
-    var e = Set(MapSize.Luna, [12, 5], [0]); double helium = e.View(0).Me.Helium;
-    var far = new Order(OrderKind.March) { From = 12, Region = 18, Amount = 8 }; var near = new Order(OrderKind.March) { From = 12, Region = 5, Amount = 8 };
+    var e = Set(MapSize.Luna, [Lore.Phobos, 5], [0]); double helium = e.View(0).Me.Helium;
+    var far = new Order(OrderKind.March) { From = Lore.Phobos, Region = Lore.Flaminius, Amount = 8 }; var near = new Order(OrderKind.March) { From = Lore.Phobos, Region = 5, Amount = 8 };
     if (Balance.PriceOf(e.View(0).Me, far).Helium != 8 || Balance.PriceOf(e.View(0).Me, near).Helium != 0) return false;
     e.S.Houses[0].Helium = 7; return Why(e, far) == "Not enough helium-3." && Why(e, near) == null && Why(e, far with { Amount = 7 }) == null;
 });
 Check("Unwilling Blues do not fly between worlds, but legions still march at home", () =>
 {
-    var e = Set(MapSize.Luna, [12, 5], [0]); var blue = e.S.Houses[0].Mood(Color.Blue); blue.Loyalty = 20; blue.Fear = 10;
-    return Why(e, new Order(OrderKind.March) { From = 12, Region = 18, Amount = 3 }) == "The Blues refuse to fly." && Why(e, new Order(OrderKind.March) { From = 12, Region = 4, Amount = 3 }) == null
-        && Why(e, new Order(OrderKind.IronRain) { From = 12, Region = 0, Amount = 3 }, new Order(OrderKind.DeclareWar) { House = 1 }) == "The Blues refuse to fly.";
+    var e = Set(MapSize.Luna, [Lore.Phobos, 5], [0]); var blue = e.S.Houses[0].Mood(Color.Blue); blue.Loyalty = 20; blue.Fear = 10;
+    return Why(e, new Order(OrderKind.March) { From = Lore.Phobos, Region = Lore.Flaminius, Amount = 3 }) == "The Blues refuse to fly." && Why(e, new Order(OrderKind.March) { From = Lore.Phobos, Region = 4, Amount = 3 }) == null
+        && Why(e, new Order(OrderKind.IronRain) { From = Lore.Phobos, Region = 0, Amount = 3 }, new Order(OrderKind.DeclareWar) { House = 1 }) == "The Blues refuse to fly.";
 });
 Check("The Iron Rain falls where the fleet lies, on its own world and the next one, and no further", () =>
 {
-    var e = Set(MapSize.System, [0], [38], turns: 80); e.S.Regions[Lore.Citadel].Owner = 1; Order Rain(int to) => new(OrderKind.IronRain) { From = 0, Region = to, Amount = 3 };
-    foreach (var r in Lore.Regions.Where(r => r.Id is not (0 or 38 or Lore.Citadel)))
+    var e = Set(MapSize.System, [0], [Lore.Enceladus], turns: 80); e.S.Regions[Lore.Citadel].Owner = 1; Order Rain(int to) => new(OrderKind.IronRain) { From = 0, Region = to, Amount = 3 };
+    foreach (var r in Lore.Regions.Where(r => r.Id is not (0 or Lore.Enceladus or Lore.Citadel)))
     {
         e.S.Houses[0].Orbit = r.World; if (Why(e, Rain(r.Id)) == null != (r.World == World.Mars || Lore.Lane(World.Mars, r.World))) throw new Exception($"{r.Name}: {Why(e, Rain(r.Id))}");
         e.S.Houses[0].Orbit = r.World == World.Mars ? World.Luna : World.Mars; if (Why(e, Rain(r.Id)) == null) throw new Exception($"{r.Name} without a fleet");
@@ -304,9 +304,9 @@ Check("The Iron Rain falls where the fleet lies, on its own world and the next o
 });
 Check("A fleet moves one lane at a time, and the Sovereign's home fleet keeps everyone away from Luna", () =>
 {
-    var e = Set(MapSize.System, [0, 5], [38], turns: 80); var h = e.S.Houses[0]; h.Orbit = World.Mars; Order To(World w) => new(OrderKind.Fleet) { World = w };
+    var e = Set(MapSize.System, [0, 5], [Lore.Enceladus], turns: 80); var h = e.S.Houses[0]; h.Orbit = World.Mars; Order To(World w) => new(OrderKind.Fleet) { World = w };
     if (Why(e, To(World.Mars)) == null || Why(e, To(World.Saturn)) == null || Why(e, To(World.Luna))?.Contains("home fleet") != true || Why(e, To(World.Earth)) != null || Why(e, To((World)44)) == null) return false;
-    h.Orbit = World.Luna; if (Why(e, new Order(OrderKind.IronRain) { From = 5, Region = 14, Amount = 5 })?.Contains("home fleet") != true) return false; h.Orbit = World.Mars;
+    h.Orbit = World.Luna; if (Why(e, new Order(OrderKind.IronRain) { From = 5, Region = Lore.HighCity, Amount = 5 })?.Contains("home fleet") != true) return false; h.Orbit = World.Mars;
     e.S.Regions[Lore.Citadel].Owner = Region.Rebels; double fuel = h.Helium + Balance.IncomeOf(e.View(0)).Helium - Balance.FleetFuel; e.Resolve(First(e, To(World.Luna)));
     return h.Orbit == World.Luna && Math.Abs(h.Helium - fuel) < 1 && e.View(1).Rival(0)!.Orbit == World.Luna && e.S.Happenings.Any(x => x is { Kind: HappeningKind.Fleet, Attacker: 0, Success: true, Defender: -1 } && Lore.Regions[x.Region].World == World.Luna);
 });
@@ -315,9 +315,9 @@ Check("An enemy fleet has to be beaten first, as often as the button promises, a
     int won = 0, off = 0; const int n = 400; double chance = 0;
     for (ulong seed = 1; seed <= n; seed++)
     {
-        var s = Set(MapSize.Core, [5, 19], [0, 20], turns: 60).S; s.RngState = seed * 97; var e = new Engine(s); War(e, 0, 1); s.Houses[0].Orbit = World.Mars; s.Houses[1].Orbit = World.Earth; s.Houses[0].Holder(Office.Imperator)!.Command = 7; s.Houses[1].Holder(Office.Imperator)!.Command = 5;
+        var s = Set(MapSize.Core, [5, Lore.Africa], [0, Lore.Asia], turns: 60).S; s.RngState = seed * 97; var e = new Engine(s); War(e, 0, 1); s.Houses[0].Orbit = World.Mars; s.Houses[1].Orbit = World.Earth; s.Houses[0].Holder(Office.Imperator)!.Command = 7; s.Houses[1].Holder(Office.Imperator)!.Command = 5;
         chance = Balance.FleetChance(s.Houses[0].Circle, e.View(0).Rival(1)!.Circle); if (Balance.Guarding(e.View(0), World.Earth)?.Seat != 1) return false;
-        e.Resolve([[new Order(OrderKind.Fleet) { World = World.Earth }], [new Order(OrderKind.IronRain) { From = 20, Region = 19, Amount = 5 }]]);
+        e.Resolve([[new Order(OrderKind.Fleet) { World = World.Earth }], [new Order(OrderKind.IronRain) { From = Lore.Asia, Region = Lore.Africa, Amount = 5 }]]);
         bool a = s.Houses[0].Orbit == World.Earth; if (a) won++; if (s.Houses[1].Orbit != (a ? World.Mars : World.Earth) || s.Houses[a ? 1 : 0].RainReady <= s.Turn) return false;
         if (a == s.Happenings.Any(x => x.Kind == HappeningKind.IronRain) || a != s.Houses[1].News.Any(x => x.Text.Contains("called off"))) throw new Exception("the Iron Rain of a beaten fleet"); if (a) off++;
     }
@@ -338,11 +338,11 @@ Check("After an Iron Rain the fleet refits, even if the target joined in the mea
 });
 Check("The bonus for a whole world comes and goes with its last province", () =>
 {
-    var e = Set(MapSize.Core, [28, 29, 30, 27], [0]); double PerLegion() => Balance.PriceOf(e.S.Houses[0], new Order(OrderKind.Recruit) { Region = 28, Amount = 5 }).Credits / 5 / Balance.RealmPrice(e.S.Houses[0].Land); double before = PerLegion();
+    var e = Set(MapSize.Core, [Lore.Caloris, Lore.Borealis, Lore.Discovery, Lore.VenusYards], [0]); double PerLegion() => Balance.PriceOf(e.S.Houses[0], new Order(OrderKind.Recruit) { Region = Lore.Caloris, Amount = 5 }).Credits / 5 / Balance.RealmPrice(e.S.Houses[0].Land); double before = PerLegion();
     e.Resolve(First(e)); var h = e.S.Houses[0];
-    if (!h.Worlds.SequenceEqual([World.Mercury]) || Math.Abs(PerLegion() - before + 2) > .1 || !e.S.Happenings.Any(x => x.Kind == HappeningKind.WorldTaken && x.Attacker == 0 && x.Region == 28)) return false;
+    if (!h.Worlds.SequenceEqual([World.Mercury]) || Math.Abs(PerLegion() - before + 2) > .1 || !e.S.Happenings.Any(x => x.Kind == HappeningKind.WorldTaken && x.Attacker == 0 && x.Region == Lore.Caloris)) return false;
     e.Resolve(First(e)); if (e.S.Happenings.Any(x => x.Kind == HappeningKind.WorldTaken)) return false; // told once, not every turn
-    e.S.Regions[30].Owner = Region.Minor; e.Resolve(First(e));
+    e.S.Regions[Lore.Discovery].Owner = Region.Minor; e.Resolve(First(e));
     return h.Worlds.Count == 0 && Math.Abs(PerLegion() - before) < .1 && !e.View(1).Rival(0)!.Worlds.Any();
 });
 
@@ -351,7 +351,7 @@ Check("The bonus for a whole world comes and goes with its last province", () =>
 Check("Helium-3 comes from Mars, and other worlds can buy it", () =>
 {
     double mars = Lore.Regions.Where(r => r.World == World.Mars).Sum(r => r.Helium), rest = Lore.Regions.Where(r => r.World != World.Mars).Sum(r => r.Helium);
-    var e = Set(MapSize.Core, [21], [0], turns: 60); var h = e.S.Houses[0]; var buy = new Order(OrderKind.Buy) { Amount = 20 }; var income = Balance.IncomeOf(e.View(0));
+    var e = Set(MapSize.Core, [Lore.Americas], [0], turns: 60); var h = e.S.Houses[0]; var buy = new Order(OrderKind.Buy) { Amount = 20 }; var income = Balance.IncomeOf(e.View(0));
     if (Why(e, buy, new Order(OrderKind.Sell) { Amount = 1 }) == null || Balance.PriceOf(h, buy).Credits != 40) return false;
     e.Resolve(First(e, buy)); return mars > 2 * rest && Math.Abs(h.Helium - 320 - income.Helium) < .01 && Math.Abs(h.Credits - 260 - income.Credits + income.Upkeep) < .01 && Balance.MineHelium(0) > 2 * Balance.MineHelium(21) && Balance.MineCredits(21) > 0;
 });
@@ -363,20 +363,41 @@ Check("Whoever fights the master of Phobos, or lets rebels have it, loses the do
     h.Relations[1] = e.S.Houses[1].Relations[0] = Relation.Peace; e.Resolve(First(e)); if (h.DocksShut) return false;
     e.S.Regions[Lore.Phobos].Owner = Region.Rebels; e.Resolve(First(e)); return e.S.Houses.All(x => !x.Alive || x.DocksShut) && e.S.Happenings.Count(x => x.Kind == HappeningKind.Docks) == 1;
 });
+Check("Every lane between Mars and Jupiter passes the Belt", () =>
+{
+    var all = Lore.Worlds.Select(w => w.Id).ToList();
+    return !Lore.Lane(World.Mars, World.Jupiter) && Lore.Lane(World.Mars, World.Belt) && Lore.Lane(World.Belt, World.Jupiter) && Lore.Toward(World.Mars, World.Jupiter, all) == World.Belt && Lore.Regions.Count(r => r.World == World.Belt) == 2 && Lore.Of(World.Belt).InText == "the Belt";
+});
+Check("Whoever keeps a station of the Belt flies cheaper, takes a toll, and turns enemies away", () =>
+{
+    var e = Set(MapSize.System, [Lore.Phobos, Lore.Hellas], [Lore.Hildas, Lore.Ceres], turns: 80); var (h, host) = (e.S.Houses[0], e.S.Houses[1]); e.Resolve(First(e)); var go = new Order(OrderKind.March) { From = Lore.Phobos, Region = Lore.Hildas, Amount = 4 };
+    // At peace the traveler pays and the host earns. A flight between other worlds costs no toll.
+    if (h.Rest != 1 || host.Rest != 1 || Balance.PriceOf(h, go) is not { Helium: 4 } paid || paid.Credits <= 0 || Balance.PriceOf(h, new Order(OrderKind.March) { From = Lore.Phobos, Region = Lore.FarSide, Amount = 4 }).Credits != 0) return false;
+    if (Balance.PriceOf(host, new Order(OrderKind.March) { From = Lore.Hildas, Region = Lore.Phobos, Amount = 4 }) is not { Helium: 2, Credits: 0 }) return false;
+    War(e, 0, 1); e.Resolve(First(e)); if (h.Rest != Region.Rebels || Balance.PriceOf(h, go) is not { Helium: 8, Credits: 0 }) return false;
+    // One station that is open is enough, and one of your own is the best.
+    e.S.Regions[Lore.Ceres].Owner = Region.Minor; e.Resolve(First(e)); if (h.Rest != Region.Minor || Balance.PriceOf(h, go).Credits <= 0) return false;
+    e.S.Regions[Lore.Ceres].Owner = 0; e.Resolve(First(e)); return h.Rest == 0 && Balance.PriceOf(h, go) is { Helium: 2, Credits: 0 };
+});
+Check("The toll reaches the keeper of the station and is told", () =>
+{
+    double Earned(bool fly) { var e = Set(MapSize.System, [Lore.Phobos], [Lore.Hildas, Lore.Ceres], turns: 80); e.Resolve(First(e)); var (h, host) = (e.S.Houses[0], e.S.Houses[1]); h.Orbit = World.Mars; h.Helium = h.Credits = 200; double had = host.Credits; e.Resolve(fly ? First(e, new Order(OrderKind.Fleet) { World = World.Belt }) : First(e)); return fly && !host.News.Any(n => n.Text.Contains("toll")) ? 0 : host.Credits - had; }
+    return Math.Abs(Earned(true) - Earned(false) - Balance.FleetToll) < 3;
+});
 Check("Io feeds the Rim, and Callisto trains cheap legions", () =>
 {
-    var e = Set(MapSize.System, [Lore.Io, 32, 36, 0], [38], turns: 80); var land = e.View(0).Mine.Select(r => (r.Id, 0, 0, 0)).ToList(); var me = e.View(0).Me; foreach (var m in me.Moods) m.Loyalty = 100;
+    var e = Set(MapSize.System, [Lore.Io, Lore.Ganymede, Lore.Titan, 0], [Lore.Enceladus], turns: 80); var land = e.View(0).Mine.Select(r => (r.Id, 0, 0, 0)).ToList(); var me = e.View(0).Me; foreach (var m in me.Moods) m.Loyalty = 100;
     double with = Balance.IncomeOf(me, land, 1).Credits, without = Balance.IncomeOf(me, land.Where(r => r.Id != Lore.Io), 1).Credits, bare = Lore.Regions[Lore.Io].Credits;
-    double Cost(int r) => Balance.PriceOf(me, new Order(OrderKind.Recruit) { Region = r, Amount = 10 }).Credits; return Math.Abs(with - without - bare - 3 * Balance.IoHarvest) < .01 && Cost(Lore.Callisto) < Cost(32);
+    double Cost(int r) => Balance.PriceOf(me, new Order(OrderKind.Recruit) { Region = r, Amount = 10 }).Credits; return Math.Abs(with - without - bare - 3 * Balance.IoHarvest) < .01 && Cost(Lore.Callisto) < Cost(Lore.Ganymede);
 });
 Check("The Praetorians open the Citadel to a friend of the Senate, and the Dawn Scepter shortens the claim", () =>
 {
-    var e = Set(MapSize.Luna, [14, 15], [16], 40); var (a, b) = (e.S.Houses[0], e.S.Houses[1]); var court = new Order(OrderKind.Court) { Region = Lore.Citadel }; a.Standing = 30; if (Why(e, court)?.Contains("Senate") != true) return false;
+    var e = Set(MapSize.Luna, [Lore.HighCity, Lore.Serenity], [Lore.Anguis], 40); var (a, b) = (e.S.Houses[0], e.S.Houses[1]); var court = new Order(OrderKind.Court) { Region = Lore.Citadel }; a.Standing = 30; if (Why(e, court)?.Contains("Senate") != true) return false;
     a.Standing = 60; e.S.Regions[Lore.Citadel].Favor[0] = 95; e.Resolve(First(e, court)); var v = e.View(0); if (e.S.Scepter != 0 || v.Scepter != 0 || !(v.ClaimHold < v.Rival(1)!.ClaimHold) || e.View(1).Rival(0)!.ClaimHold != v.ClaimHold) return false;
     // Whoever takes the Citadel from its bearer takes the Scepter as well.
-    War(e, 0, 1); e.S.Regions[Lore.Citadel].Troops = 1; e.S.Regions[Lore.Citadel].Forts = 0; e.S.Regions[14].Owner = 1; e.S.Regions[14].Troops = 40; e.Resolve([[], [new Order(OrderKind.March) { From = 14, Region = Lore.Citadel, Amount = 30 }]]); if (e.S.Scepter != 1) return false;
+    War(e, 0, 1); e.S.Regions[Lore.Citadel].Troops = 1; e.S.Regions[Lore.Citadel].Forts = 0; e.S.Regions[Lore.HighCity].Owner = 1; e.S.Regions[Lore.HighCity].Troops = 40; e.Resolve([[], [new Order(OrderKind.March) { From = Lore.HighCity, Region = Lore.Citadel, Amount = 30 }]]); if (e.S.Scepter != 1) return false;
     // And whoever takes it from the Praetorians by force gets nothing from the Senate.
-    var f = Set(MapSize.Luna, [14, 15], [16], 60); f.Resolve(First(f, new Order(OrderKind.March) { From = 14, Region = Lore.Citadel, Amount = 60 })); return f.S.Regions[Lore.Citadel].Owner == 0 && f.S.Scepter == -1;
+    var f = Set(MapSize.Luna, [Lore.HighCity, Lore.Serenity], [Lore.Anguis], 60); f.Resolve(First(f, new Order(OrderKind.March) { From = Lore.HighCity, Region = Lore.Citadel, Amount = 60 })); return f.S.Regions[Lore.Citadel].Owner == 0 && f.S.Scepter == -1;
 });
 Check("A match on Mars is about the ArchGovernor's seat, and a larger one about the Sovereign's", () =>
 {
@@ -407,7 +428,7 @@ Check("A strike stops all work until somebody listens, a raid plunders, and only
 Check("Informants can find the hidden base, and no view tells where it is", () =>
 {
     int found = 0;
-    for (ulong seed = 1; seed <= 40; seed++)
+    for (ulong seed = 1; seed <= 80; seed++)
     {
         var e = Engine.NewMatch(Config(seed)); int at = e.S.Base; if (e.S.Regions[at].Owner != Region.Minor || Lore.Regions[at] is not { World: World.Mars, Helium: > 1 }) return false;
         var h = e.S.Houses[0]; h.Watched[at] = 99; var other = System.Text.Json.JsonSerializer.Serialize(e.View(0)); e.S.Base = Enumerable.Range(0, 13).First(r => r != at); if (System.Text.Json.JsonSerializer.Serialize(e.View(0)) != other) throw new Exception("the view knows the base"); e.S.Base = at;
@@ -622,9 +643,9 @@ Check("When both sides declare war at once, neither is shamed", () =>
 });
 Check("Beaten columns return to the nearest province, not across the Solar System", () =>
 {
-    var e = Set(MapSize.System, [0, 38, 36], [37]); e.S.Regions[37].Troops = 40; War(e, 0, 1); e.S.Regions[0].Troops = 0; e.S.Regions[36].Troops = 0;
-    e.Resolve([[new Order(OrderKind.March) { From = 38, Region = 37, Amount = 10 }], [new Order(OrderKind.March) { From = 37, Region = 38, Amount = 10 }]]);
-    return e.S.Regions[0].Troops == 0 && e.S.Regions[38].Troops + e.S.Regions[36].Troops > 0;
+    var e = Set(MapSize.System, [0, Lore.Enceladus, Lore.Titan], [Lore.Iapetus]); e.S.Regions[Lore.Iapetus].Troops = 40; War(e, 0, 1); e.S.Regions[0].Troops = 0; e.S.Regions[Lore.Titan].Troops = 0;
+    e.Resolve([[new Order(OrderKind.March) { From = Lore.Enceladus, Region = Lore.Iapetus, Amount = 10 }], [new Order(OrderKind.March) { From = Lore.Iapetus, Region = Lore.Enceladus, Amount = 10 }]]);
+    return e.S.Regions[0].Troops == 0 && e.S.Regions[Lore.Enceladus].Troops + e.S.Regions[Lore.Titan].Troops > 0;
 });
 Check("A broken client cannot stall or crash the host", () =>
 {

@@ -43,7 +43,7 @@ public static class Wardrobe
     public static Color Uniform(int number) => uniforms[number % uniforms.Length];
     static readonly Color Ash = new("85807a");
     /// <summary>Provinces where Obsidians walk about as themselves, because it is their home or the end of all roads.</summary>
-    static bool Wild(int region) => region is 38;
+    static bool Wild(int region) => region is Rules.Lore.Enceladus or Rules.Lore.SouthernIce;
 
     static uint Mix(int n) { uint h = (uint)n * 2654435761u; h ^= h >> 15; h *= 2246822519u; return h ^ h >> 13; }
     /// <summary>Somebody of a Color in a zone. The same number always gives the same person.</summary>

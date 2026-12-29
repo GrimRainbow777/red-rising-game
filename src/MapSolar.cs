@@ -20,6 +20,8 @@ public partial class MapSolar : Node3D
     {
         public World? World; public string Name = ""; public MapBody Body = null!; public float Orbit, Angle, Tall, Broad, Size, Sway, Spin, MinPx; public ShaderMaterial? Line; public Planet? Around;
         public Vector3 Centre; public float Radius, Hover, Px; public Vector2 Screen; public double Lon; public float Lat = .32f, Drift, Here = 1; public bool InMatch = true;
+        /// <summary>The Belt is a world without a planet: two stations among rocks, which MapSights draws.</summary>
+        public bool Hollow => World == Rules.World.Belt;
         /// <summary>Its radius on the canvas when the camera stands before it, how near it is to that now (1 when it is there), and the direction of its light for the camera.</summary>
         public float Rest, Close; public Vector3 Sun = MapGeo.Sun, Seen;
     }
@@ -37,6 +39,7 @@ public partial class MapSolar : Node3D
         // Angles: 0 is right, 90 is towards the player, 180 is left. "tall" is the angle when the free space is not wider than high.
         Add(World.Mercury, "Mercury", 3.4f, 22, .46f, 16, tall: 8); Add(World.Venus, "Venus", 5.2f, 155, .82f, 24, tall: 200); var earth = Add(World.Earth, "Earth", 7.4f, 70, .90f, 26, tall: 38);
         Add(World.Luna, "Luna", 2.2f, -24, .42f, 16).Around = earth; Add(World.Mars, "Mars", 9.6f, 126, .78f, 24, tall: 128);
+        Add(World.Belt, "The Belt", 11.35f, 88, .52f, 20, tall: 98);
         Add(World.Jupiter, "Jupiter", 13.6f, 24, 1.80f, 44, tall: 66); Add(World.Saturn, "Saturn", 16.4f, 168, 1.30f, 30, tall: 222);
         Add(null, "Uranus", 20.5f, 312, .80f, 11, MapArt.Uranus); Add(null, "Neptune", 24f, 246, .82f, 10, MapArt.Neptune).Broad = MapGeo.Rad(-34);
         AddChild(belt = Belt(520));
@@ -50,7 +53,7 @@ public partial class MapSolar : Node3D
 
     public override void _Ready()
     {
-        foreach (var p in Planets.Where(p => p.Around == null))
+        foreach (var p in Planets.Where(p => p.Around == null && !p.Hollow))
         {
             p.Line = MapArt.Material("orbit", -5); p.Line.SetShaderParameter(Param.Tint, p.World is { } w ? MapArt.Of(w).Air.Lerp(new("7f9fe0"), .55f) : new Color("5a74b0"));
             AddChild(new MeshInstance3D { Mesh = Circle(p.Orbit, 256), MaterialOverride = p.Line });
@@ -111,7 +114,7 @@ public partial class MapSolar : Node3D
             bool chosen = staged != null && p.World == staged; if (!chosen || seen == 0) { p.Drift = MapGeo.Damp(p.Drift, p.Spin, 1.5f, dt); p.Lon -= dt * p.Drift; p.Lat = MapGeo.Damp(p.Lat, .32f, 1.5f, dt); } else p.Drift = 0;
             // A world that was on the screen a moment ago is still there in full.
             p.Here = chosen ? 1 : MapGeo.Damp(p.Here, want, 14, dt);
-            p.Body.Visible = chosen ? surface ? seen < 1 : seen == 0 : p.Here > .01f && p.Px > 0; if (p.Line != null) { float a = MathF.Atan2(p.Centre.Z, p.Centre.X) / MathF.Tau; p.Line.SetShaderParameter(Param.Head, a - MathF.Floor(a)); p.Line.SetShaderParameter(Param.Gap, p.Radius / p.Orbit / MathF.Tau * 1.9f); p.Line.SetShaderParameter(Param.Light, light * (p.InMatch || p.World == null ? 1 : .5f)); }
+            p.Body.Visible = !p.Hollow && (chosen ? surface ? seen < 1 : seen == 0 : p.Here > .01f && p.Px > 0); if (p.Line != null) { float a = MathF.Atan2(p.Centre.Z, p.Centre.X) / MathF.Tau; p.Line.SetShaderParameter(Param.Head, a - MathF.Floor(a)); p.Line.SetShaderParameter(Param.Gap, p.Radius / p.Orbit / MathF.Tau * 1.9f); p.Line.SetShaderParameter(Param.Light, light * (p.InMatch || p.World == null ? 1 : .5f)); }
             if (!p.Body.Visible) continue;
             p.Body.Turn.Lon = p.Lon; p.Body.Turn.Lat = p.Lat; p.Body.Hover = p.Hover; p.Body.Dim = p.InMatch || p.World == null ? 1 : .34f; p.Body.Stand(p.Seen, p.Radius * (chosen && seen > 0 ? 1.003f : 1), cam); p.Body.Show(p.Sun, dt); p.Body.Fade(chosen ? 1 - seen : p.Here, chosen && seen > 0);
         }

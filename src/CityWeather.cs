@@ -26,11 +26,11 @@ public partial class CityWeather : Node3D
     /// <summary>What can happen over each province, and how often. A province that is not listed has no weather, because it has no sky.</summary>
     static readonly Dictionary<int, string> climates = new()
     {
-        [0] = "clear 3 snow 3 mist 2", [1] = "clear 3 rain 3 mist 2 storm 1", [2] = "clear 2 dust 4", [4] = "clear 3 mist 3 rain 2 storm 1 snow 1", [5] = "clear 3 rain 2 mist 3", [6] = "clear 1 rain 3 storm 2 snow 2", [7] = "clear 2 snow 4 mist 2", [8] = "clear 2 dust 5",
-        [9] = "clear 2 rain 2 mist 2 ash 2", [10] = "clear 4 mist 2 rain 1 snow 1", [11] = "clear 2 mist 4 rain 2 snow 1",
-        [13] = "clear 3 rain 3 storm 2 snow 2", [14] = "clear 2 rain 3 storm 3 mist 2", [15] = "clear 2 rain 3 storm 2", [16] = "clear 1 rain 3 mist 3 storm 1", [17] = "clear 3 snow 4 mist 1",
-        [19] = "clear 4 dust 2 storm 1", [20] = "clear 2 rain 3 mist 3", [21] = "clear 3 storm 2 rain 2", [22] = "clear 4 rain 2 storm 2", [23] = "clear 2 rain 3 mist 3 snow 1", [24] = "clear 4 mist 3 rain 1", [25] = "clear 5 rain 1 storm 1", [26] = "clear 3 rain 2 storm 3",
-        [28] = "clear 4 dust 1", [29] = "clear 3 dust 2", [30] = "clear 3 dust 3", [32] = "clear 3 mist 3 rain 2", [33] = "clear 4 sulfur 3 ash 1", [34] = "storm 6 rain 2", [35] = "clear 3 dust 2", [36] = "mist 3 rain 2 clear 2", [38] = "clear 3 snow 4",
+        [Lore.OlympusMons] = "clear 3 snow 3 mist 2", [Lore.Arcadia] = "clear 3 rain 3 mist 2 storm 1", [Lore.Tharsis] = "clear 2 dust 4", [Lore.Agea] = "clear 3 mist 3 rain 2 storm 1 snow 1", [Lore.Chryse] = "clear 3 rain 2 mist 3", [Lore.Acidalia] = "clear 1 rain 3 storm 2 snow 2", [Lore.Argyre] = "clear 2 snow 4 mist 2", [Lore.Syrtis] = "clear 2 dust 5",
+        [Lore.Hellas] = "clear 2 rain 2 mist 2 ash 2", [Lore.Elysium] = "clear 4 mist 2 rain 1 snow 1", [Lore.Utopia] = "clear 2 mist 4 rain 2 snow 1",
+        [Lore.Citadel] = "clear 3 rain 3 storm 2 snow 2", [Lore.HighCity] = "clear 2 rain 3 storm 3 mist 2", [Lore.Serenity] = "clear 2 rain 3 storm 2", [Lore.Anguis] = "clear 1 rain 3 mist 3 storm 1", [Lore.FarSide] = "clear 3 snow 4 mist 1",
+        [Lore.Africa] = "clear 4 dust 2 storm 1", [Lore.Asia] = "clear 2 rain 3 mist 3", [Lore.Americas] = "clear 3 storm 2 rain 2", [Lore.Pacifica] = "clear 4 rain 2 storm 2", [Lore.Europe] = "clear 2 rain 3 mist 3 snow 1", [Lore.Ishtar] = "clear 4 mist 3 rain 1", [Lore.Aphrodite] = "clear 5 rain 1 storm 1", [Lore.Lada] = "clear 3 rain 2 storm 3",
+        [Lore.Caloris] = "clear 4 dust 1", [Lore.Borealis] = "clear 3 dust 2", [Lore.Discovery] = "clear 3 dust 3", [Lore.Ganymede] = "clear 3 mist 3 rain 2", [Lore.Io] = "clear 4 sulfur 3 ash 1", [Lore.Europa] = "storm 6 rain 2", [Lore.Callisto] = "clear 3 dust 2", [Lore.Titan] = "mist 3 rain 2 clear 2", [Lore.Enceladus] = "clear 3 snow 4",
     };
     const float Spell = 75, Change = 14; const int Columns = 20;
     readonly CityLook look; readonly bool low; readonly ulong seed; readonly (Weather Kind, int Weight)[] climate; readonly List<Weather> spells = []; readonly Random rng; MultiMeshInstance3D? fall;
@@ -38,7 +38,7 @@ public partial class CityWeather : Node3D
 
     public CityWeather(CityLook look, int region, int turn, bool low)
     {
-        this.look = look; this.low = low; seed = (ulong)(region * 7919 + turn * 104729 + 13); rng = new Random((int)seed); climate = climates.TryGetValue(region, out var c) ? [.. c.Split(' ').Chunk(2).Select(p => (Enum.Parse<Weather>(p[0], true), int.Parse(p[1])))] : [];
+        this.look = look; this.low = low; seed = (ulong)(CityPlan.RootOf(region) * 7919 + turn * 104729 + 13); rng = new Random((int)seed); climate = climates.TryGetValue(region, out var c) ? [.. c.Split(' ').Chunk(2).Select(p => (Enum.Parse<Weather>(p[0], true), int.Parse(p[1])))] : [];
         // Whoever arrives in the middle of a spell finds the ground already wet or white.
         var first = At(0); (wet, frost) = (Air.Of(first).Rain > 0 ? 1 : 0, first == Weather.Snow ? .8f : 0); Step(0);
     }

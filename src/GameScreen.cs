@@ -240,7 +240,7 @@ public partial class GameScreen : Control
         else if (k.Keycode == Key.Home && Capital >= 0) Select(Capital, true);
         else if (k.Keycode == Key.M && !inside) Unroll();
         else if (k.Keycode is Key.Key0 or Key.Kp0) Visit(null);
-        else if (k.Keycode >= Key.Key1 && k.Keycode <= Key.Key7) { var w = (World)(k.Keycode - Key.Key1); if (V.Worlds.Contains(w)) Visit(w); }
+        else if (k.Keycode >= Key.Key1 && k.Keycode <= Key.Key8) { var w = (World)(k.Keycode - Key.Key1); if (V.Worlds.Contains(w)) Visit(w); }
         else if (k.Keycode is Key.Q or Key.E or Key.Tab) Next(k.Keycode == Key.Q || k.ShiftPressed ? -1 : 1);
         else if (WindowFor(k.Keycode) is { } w) Toggle(w);
         else return;
@@ -266,7 +266,7 @@ public partial class GameScreen : Control
     /// <summary>"Yours", "House Falthe, a minor House", "The Rising" or a House name.</summary>
     public string OwnerName(int region) => V.Regions[region].Owner is var owner && owner == Seat ? "Yours" : owner switch { Region.Minor => Minor(region), Region.Rebels => "The Rising", _ => HouseName(owner) };
     /// <summary>Who holds a province that belongs to no great House, at the start of a line.</summary>
-    public static string Minor(int region) => region == Lore.Citadel ? "The Praetorian Guard" : Lore.Holder(region) + ", a minor House";
+    public static string Minor(int region) => region switch { Lore.Citadel => "The Praetorian Guard", Lore.SouthernIce => "The clans of the ice", _ => Lore.Holder(region) + ", a minor House" };
     public string PersonName(int id) => V.Me.Circle.Concat(V.Rivals.SelectMany(r => r.Circle)).FirstOrDefault(p => p.Id == id)?.Name ?? "someone";
     public string Describe(Order o) => o.Kind switch
     {

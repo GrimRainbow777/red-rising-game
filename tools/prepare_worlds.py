@@ -14,7 +14,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 worlds = root / "assets" / "worlds"
 force = "--force" in sys.argv
 
-SURFACES = ["mars", "luna", "earth", "venus", "mercury", "jupiter", "saturn", "uranus", "neptune"]
+SURFACES = ["mars", "luna", "earth", "venus", "mercury", "ceres", "jupiter", "saturn", "uranus", "neptune"]
 
 # mode: 0 lossless, 2 compressed in video memory
 TEXTURE = """[remap]

@@ -76,7 +76,7 @@ public partial class SidePanel
     {
         bool open = march == (from, to) || march == (to, from), attack = !V.IsMine(to); var r = V.Regions[other]; var line = list.Add(Kit.Row(4));
         string about = attack && !V.IsMine(other) ? r.Troops is int t ? $"{t} {(t == 1 ? "legion" : "legions")} and {r.Forts} {(r.Forts == 1 ? "fort" : "forts")}." : "Nobody knows its garrison." : $"{WindowParts.Count(Free(other), "legion is", "legions are")} free there.";
-        string verb = attack ? other == to ? "Attack" : "Attack from" : other == to ? "Move to" : "Bring from", lane = Lore.Crosses(from, to) ? $"\nA fleet lane to {Lore.Of(WorldOf(other)).Name}. Each legion that flies burns 1 helium-3." : "";
+        string verb = attack ? other == to ? "Attack" : "Attack from" : other == to ? "Move to" : "Bring from", lane = Lore.Crosses(from, to) ? $"\nA fleet lane to {Lore.Of(WorldOf(other)).InText}. {Balance.FlightText(V.Me, WorldOf(from), WorldOf(to))}" : "";
         var row = line.Add(new RowButton(() => { march = open ? null : (from, to); rain = false; Rebuild(); }, $"{verb} {Lore.InText(other)}\n{Game.OwnerName(other)}. {about}{lane}", open)).Grow().Row;
         row.Add(OwnerBadge(r.Owner, 20)); row.Add(Kit.Label(Place(other), 15, Ui.Text, Ui.Medium)); if (Lore.Crosses(from, to)) row.Add(Kit.Icon("ship", 15)); row.Add(Kit.Spring());
         row.Add(Kit.Icon("legion", 14)); row.Add(Kit.Label(r.Troops == null ? "?" : $"{(V.IsMine(other) ? Free(other) : r.Troops)}", 16, Ui.Text, Ui.CondSemi)).Min(16);
@@ -202,9 +202,9 @@ public partial class SidePanel
     /// <summary>Sends the fleet to the world of this province, or one lane closer to it.</summary>
     void Fleet()
     {
-        var to = WorldOf(region); if (V.Me.Orbit == to || !V.Worlds.Skip(1).Any() || to == World.Luna && V.HomeFleet) return; var next = Lore.Toward(V.Me.Orbit, to, V.Worlds); string name = Lore.Of(next).Name; var foe = Balance.Guarding(V, next);
-        string effect = foe == null ? next == to ? $"From {Lore.Of(V.Me.Orbit).Name}. An Iron Rain can fall there next turn" : $"The next step on the way to {Lore.Of(to).Name}" : $"{Balance.FleetChance(V.Me.Circle, foe.Circle) * 100:0}% to beat the ships of {Game.HouseName(foe.Seat)}";
-        Act("ship", $"Send the fleet to {name}", effect, new Order(OrderKind.Fleet) { World = next }, $"An Iron Rain only falls on the world where your fleet lies. Now that is {Lore.Of(V.Me.Orbit).Name}.\nIf the fleet of a House you are at war with lies over {name}, the two will fight, and the better Imperator usually wins. The beaten fleet needs {Balance.RestTurns(V.Pace)} turns to refit.");
+        var to = WorldOf(region); if (V.Me.Orbit == to || !V.Worlds.Skip(1).Any() || to == World.Luna && V.HomeFleet) return; var next = Lore.Toward(V.Me.Orbit, to, V.Worlds); string name = Lore.Of(next).InText; var foe = Balance.Guarding(V, next);
+        string effect = foe == null ? next == to ? $"From {Lore.Of(V.Me.Orbit).InText}. An Iron Rain can fall there next turn" : $"The next step on the way to {Lore.Of(to).InText}" : $"{Balance.FleetChance(V.Me.Circle, foe.Circle) * 100:0}% to beat the ships of {Game.HouseName(foe.Seat)}";
+        Act("ship", $"Send the fleet to {name}", effect, new Order(OrderKind.Fleet) { World = next }, $"An Iron Rain only falls on the world where your fleet lies. Now that is {Lore.Of(V.Me.Orbit).InText}.\nIf the fleet of a House you are at war with lies over {name}, the two will fight, and the better Imperator usually wins. The beaten fleet needs {Balance.RestTurns(V.Pace)} turns to refit.{(Balance.RoadText(V.Me, V.Me.Orbit, next) is { } road ? "\n" + road : "")}");
     }
 
     // ------------------------------------------------------------ the land and its people
@@ -268,7 +268,7 @@ public partial class SidePanel
         body.Add(Kit.Heading("Neighbors", "map")); var flow = body.Add(Kit.Flow(6));
         foreach (int l in V.Links(region))
         {
-            bool lane = Lore.Crosses(region, l); var chip = flow.Add(new RowButton(() => Game.Select(l, true), $"{Place(l)}\n{Game.OwnerName(l)}. {(lane ? $"A fleet lane to {Lore.Of(WorldOf(l)).Name}." : "A road on the same world.")}", height: 28)).Row;
+            bool lane = Lore.Crosses(region, l); var chip = flow.Add(new RowButton(() => Game.Select(l, true), $"{Place(l)}\n{Game.OwnerName(l)}. {(lane ? $"A fleet lane to {Lore.Of(WorldOf(l)).InText}." : "A road on the same world.")}", height: 28)).Row;
             chip.Add(OwnerBadge(V.Regions[l].Owner, 16)); chip.Add(Kit.Label(Place(l), 14, Ui.Text, Ui.Medium)); if (lane) chip.Add(Kit.Icon("ship", 14)); else chip.Add(new Chevron());
         }
     }

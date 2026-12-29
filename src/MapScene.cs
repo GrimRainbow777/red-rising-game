@@ -7,7 +7,9 @@ namespace RedRising;
 /// <summary>The world on the screen in 3D: where the planet, its moons and its stations stand, and their pictures.</summary>
 public partial class MapStage
 {
-    public const int Dockyards = 31, GanymedeMoon = 32;
+    public const int Dockyards = Lore.Dockyards, GanymedeMoon = Lore.Ganymede;
+    /// <summary>Room for provinces in the shader of the globe.</summary>
+    const int Slots = 48;
     sealed class Sat
     {
         public int Region; public Node3D Node = null!; public MapBody? Moon; public MapStation? Works, Towns; public MapSwarm? Traffic; public MeshInstance3D Ring = null!; public ShaderMaterial Aura = null!;
@@ -16,7 +18,7 @@ public partial class MapStage
     }
     // The globe stands before the camera. Its moons and stations keep their places in front of the camera at rest, so that the camera flies in between them.
     readonly Node3D stage = new() { Visible = false }, moons = new() { Visible = false }; MapBody? body; World? built; bool surface; readonly List<Sat> sats = []; float hold, detail, reveal, chosen; byte[]? ids; int idsWide;
-    readonly float[] glowing = new float[40]; readonly List<World> recent = []; double nextLoad = 3;
+    readonly float[] glowing = new float[Slots]; readonly List<World> recent = []; double nextLoad = 3;
     const float MoonDepth = 2.3f;   // how far before the camera at rest the moons stand, where the middle of the globe is at 5
 
     /// <summary>The pictures of a world that are not simple textures: who owns which pixel, for the shader and for the mouse, and how far it is to the next border.</summary>
@@ -24,10 +26,12 @@ public partial class MapStage
     static readonly Dictionary<World, Task<Land>> lands = [];
     static readonly string[] BigFiles = ["_albedo.webp", "_normal.webp", "_ids.png", "_fields.png", "_clouds.webp"];
     static IEnumerable<string> Files(World w) => BigFiles.Select(f => MapArt.Path(MapArt.Of(w).Art + f));
+    /// <summary>In the Belt there is no planet, only rocks between the stations.</summary>
+    static bool Hollow(World? w) => w == World.Belt; MapRocks? rocks;
     static bool HasSurface(World w) => Lore.Regions.Any(r => r.World == w && !r.Satellite);
     int[] MoonsOf(World w) => [.. Lore.Regions.Where(r => r.World == w && r.Satellite && (View == null || r.Id < View.Regions.Count)).Select(r => r.Id)];
     /// <summary>The size of a whole station with its arms, compared with its body.</summary>
-    static float ExtentOf(int region) => region switch { 12 => 1.88f, 18 => 1.12f, 27 => 1.40f, Dockyards => 2.24f, _ => 1 };
+    static float ExtentOf(int region) => region switch { Lore.Phobos => 1.88f, Lore.Flaminius => 1.12f, Lore.VenusYards => 1.40f, Lore.Hildas => 1.30f, Dockyards => 2.24f, _ => 1 };
 
     /// <summary>Fetches the pictures of a world in the background. Those of all worlds stay in memory, unless the graphics card is a weak one.</summary>
     void Preload(World w)
@@ -61,19 +65,20 @@ public partial class MapStage
             body.Skin.SetShaderParameter(Param.Lamp, w == World.Luna ? new Color("ffc981") : new Color("ffb861")); body.Skin.SetShaderParameter(Param.AlbedoBig, MapArt.Plain(Colors.Black)); body.Skin.SetShaderParameter(Param.Clouds, MapArt.Plain(Colors.Black));
             body.Skin.SetShaderParameter(Param.NormalBig, MapArt.Plain(new Color(.5f, .5f, 1))); body.Skin.SetShaderParameter(Param.Ids, MapArt.Plain(Colors.White)); body.Skin.SetShaderParameter(Param.Realm, MapArt.Plain(Colors.White)); body.Skin.SetShaderParameter(Param.RealmWas, MapArt.Plain(Colors.White)); body.Skin.SetShaderParameter(Param.Fields, MapArt.Plain(new Color(1, 1, .5f, 0)));
         }
+        if (Hollow(w)) { body.Visible = false; moons.AddChild(rocks = new MapRocks()); }
         foreach (int id in MoonsOf(w))
         {
             var s = new Sat { Region = id, Node = new Node3D(), Aura = MapArt.Material("aura", -1), Spin = id * 1.7f, Extent = ExtentOf(id) };
             moons.AddChild(s.Node); s.Node.AddChild(s.Ring = new MeshInstance3D { Mesh = new QuadMesh { Size = new(3.2f, 3.2f) }, MaterialOverride = s.Aura });
-            if (id != 12 && MapArt.Moon(id) is { } look) { s.Node.AddChild(s.Moon = new MapBody(look, moon: true) { }); }
+            if (id != Lore.Phobos && MapArt.Moon(id) is { } look) { s.Node.AddChild(s.Moon = new MapBody(look, moon: true) { }); }
             if (MapStation.Of(id) is { } model) { s.Node.AddChild(model); if (MapStation.Orbital(id)) s.Works = model; else s.Towns = model; }
             sats.Add(s);
         }
         SetTurn(); dirty = true;
     }
     /// <summary>The boats that come and go around a station.</summary>
-    static MapSwarm Busy(Sat s) { var t = new MapSwarm(s.Region switch { 12 => 90, 18 => 60, _ => 48 }, s.Extent * .92f); s.Node.AddChild(t); return t; }
-    void Unbuild() { DropSights(); body?.QueueFree(); foreach (var s in sats) s.Node.QueueFree(); body = null; built = null; sats.Clear(); ids = null; realm = coming = null; spreading = -1; fresh = true; }
+    static MapSwarm Busy(Sat s) { var t = new MapSwarm(s.Region switch { Lore.Phobos => 90, Lore.Flaminius => 60, _ => 48 }, s.Extent * .92f); s.Node.AddChild(t); return t; }
+    void Unbuild() { DropSights(); body?.QueueFree(); foreach (var s in sats) s.Node.QueueFree(); rocks?.QueueFree(); rocks = null; body = null; built = null; sats.Clear(); ids = null; realm = coming = null; spreading = -1; fresh = true; }
 
     /// <summary>
     /// Decides how the worlds are drawn. From far away a world is a simple planet. The one that the camera goes to turns into a detailed globe on the way, and back again once it is left.
@@ -101,7 +106,7 @@ public partial class MapStage
 
     /// <summary>Provinces that still show an earlier owner, because the change has not been played back yet.</summary>
     readonly Dictionary<int, int> was = [];
-    Realm? realm, coming; float turnover = 1, spread, spreadTo; int spreading = -1; readonly float[] targets = new float[40]; bool fresh = true;
+    Realm? realm, coming; float turnover = 1, spread, spreadTo; int spreading = -1; readonly float[] targets = new float[Slots]; bool fresh = true;
 
     /// <summary>The owner that the map shows for a province.</summary>
     int OwnerOf(int region) => was.TryGetValue(region, out int o) ? o : View != null && region < View.Regions.Count ? View.Regions[region].Owner : Region.Minor;
@@ -109,7 +114,7 @@ public partial class MapStage
     /// <summary>Asks for a new political map if any province of this world has changed hands. ShowOwners puts it on the globe once it is ready.</summary>
     void PaintOwners()
     {
-        if (ids == null || built is not { } w) return; var want = new int[40]; for (int i = 0; i < 40; i++) want[i] = i < Lore.Regions.Length && Lore.Regions[i].World == w ? OwnerOf(i) : Region.Minor;
+        if (ids == null || built is not { } w) return; var want = new int[Slots]; for (int i = 0; i < Slots; i++) want[i] = i < Lore.Regions.Length && Lore.Regions[i].World == w ? OwnerOf(i) : Region.Minor;
         if (!(coming ?? realm)?.Owner.SequenceEqual(want) ?? true) coming = new Realm(ids, idsWide, want);
     }
     /// <summary>Finds the provinces that the legions of the selected one could move to or attack.</summary>
@@ -179,13 +184,13 @@ public partial class MapStage
             return p;
         }
         // Moons around a gas giant, as fractions of the free space. The last number is the radius of the moon.
-        (int Id, float X, float Y, float R)[] at = w == World.Jupiter
-            ? [(Dockyards, .315f, -.200f, .067f), (GanymedeMoon, .315f, -.200f, .067f), (33, -.385f, .225f, .080f), (34, -.02f, .305f, .070f), (35, .345f, .245f, .080f)]
-            : [(36, .335f, .225f, .100f), (37, -.37f, .165f, .078f), (38, .315f, -.30f, .068f)];
+        (int Id, float X, float Y, float R)[] at = w == World.Belt ? [(Lore.Hildas, .240f, -.120f, .185f), (Lore.Ceres, -.250f, .085f, .185f)] : w == World.Jupiter
+            ? [(Dockyards, .315f, -.200f, .067f), (GanymedeMoon, .315f, -.200f, .067f), (Lore.Io, -.385f, .225f, .080f), (Lore.Europa, -.02f, .305f, .070f), (Lore.Callisto, .345f, .245f, .080f)]
+            : [(Lore.Titan, .335f, .225f, .100f), (Lore.Iapetus, -.37f, .165f, .078f), (Lore.Enceladus, .315f, -.30f, .068f)];
         float spare = Math.Clamp(W / H, 1, 1.9f);
-        if (w == World.Jupiter) { p.Globe = mid + new Vector2(-.13f * W, -.10f * H); p.R = .315f * S; } else { p.Globe = mid + new Vector2(-.07f * W, -.09f * H); p.R = Math.Min(.172f * W, .235f * S); }
+        if (Hollow(w)) p.R = .30f * S; else if (w == World.Jupiter) { p.Globe = mid + new Vector2(-.13f * W, -.10f * H); p.R = .315f * S; } else { p.Globe = mid + new Vector2(-.07f * W, -.09f * H); p.R = Math.Min(.172f * W, .235f * S); }
         // The flat arrangement is a plain row, in the order of their orbits.
-        int[] row = w == World.Jupiter ? [33, 34, GanymedeMoon, 35] : [38, 36, 37]; float step = W / (row.Length + 1.35f), size2 = Math.Min(step * (w == World.Jupiter ? .225f : .27f), H * .13f);
+        int[] row = w == World.Belt ? [Lore.Ceres, Lore.Hildas] : w == World.Jupiter ? [Lore.Io, Lore.Europa, GanymedeMoon, Lore.Callisto] : [Lore.Enceladus, Lore.Titan, Lore.Iapetus]; float step = W / (row.Length + 1.35f), size2 = Math.Min(step * (w == World.Jupiter ? .225f : .27f), H * .13f); if (w == World.Belt) size2 *= .72f;
         p.Map = mid + new Vector2(-W / 2 + step * .20f, -H * .03f); p.Wide = Math.Min(step * .62f, H * .34f) * MathF.Tau;
         for (int i = 0; i < here.Length; i++)
         {
@@ -211,7 +216,7 @@ public partial class MapStage
         body.Turn = turn; var planet = solar.Of(w); body.Hover = planet.Hover; body.Stand(ball, ballSize, Transform3D.Identity); var sun = MapGeo.Sun;
         if (surface)
         {
-            ShowOwners(body.Skin, dt); bool lit = fresh; for (int i = 0; i < 40; i++) { float to = hover.Region == i ? 1 : 0; if (glowing[i] != to) { glowing[i] = MapGeo.Damp(glowing[i], to, 14, dt); lit = true; } }
+            ShowOwners(body.Skin, dt); bool lit = fresh; for (int i = 0; i < Slots; i++) { float to = hover.Region == i ? 1 : 0; if (glowing[i] != to) { glowing[i] = MapGeo.Damp(glowing[i], to, 14, dt); lit = true; } }
             if (lit) body.Skin.SetShaderParameter(Param.Lift, glowing); if (fresh) body.Skin.SetShaderParameter(Param.Reach, targets); fresh = false; body.Skin.SetShaderParameter(Param.Blaze, blaze); body.Skin.SetShaderParameter(Param.Dusk, dusk);
             body.Skin.SetShaderParameter(Param.Detail, detail); body.Skin.SetShaderParameter(Param.Reveal, reveal);
             var sel = Selected >= 0 && Selected < Lore.Regions.Length ? Lore.Regions[Selected] : null; body.Skin.SetShaderParameter(Param.Selected, sel != null && sel.World == w && !sel.Satellite ? Selected : -1); body.Skin.SetShaderParameter(Param.SelectedOn, chosen);
@@ -219,7 +224,7 @@ public partial class MapStage
         body.Show(planet.Sun, dt, surface ? e : 0);
 
         Arrange(w); var rest = WorldLens(w, Unrolled); float depth = MoonDepth * planet.Radius; var back = here.AffineInverse() * parked; var even = sun.Lerp(new Vector3(-.25f, .3f, .92f), e * .7f).Normalized();
-        ShowSights(w, close, even, dt); Arrange(w);
+        ShowSights(w, close, even, dt); var plan = Arrange(w); rocks?.Show(rest.At(plan.Globe, depth), Math.Min(room.Size.X, room.Size.Y) * depth / rest.Focal, sun, MapGeo.Smooth(.45f, .95f, close) * hold * (1 - .75f * e), dt);
         for (int i = 0; i < sats.Count; i++)
         {
             var s = sats[i]; s.Pop = stays && close > .3f ? Math.Min(1, s.Pop + dt * (2.0f - i * .15f)) : Math.Max(0, s.Pop - dt * 2.6f); float pop = MapGeo.Ease(s.Pop) * (1 + .12f * MathF.Sin(MathF.PI * s.Pop)); s.Hover = MapGeo.Damp(s.Hover, hover.Region == s.Region ? 1 : 0, 14, dt); s.Chosen = MapGeo.Damp(s.Chosen, Selected == s.Region && !showcase ? 1 : 0, 10, dt);
@@ -233,7 +238,7 @@ public partial class MapStage
             if (s.Works is { } works)
             {
                 // The yards at Venus and Ganymede are long, so they only sway. The round ones keep turning.
-                var tilt = s.Region switch { 12 => new Vector3(.36f, 0, -.30f), 18 => new Vector3(.40f, 0, .20f), 27 => new Vector3(.62f, 0, .22f), _ => new Vector3(.42f, 0, .32f) }; float a = s.Region switch { 27 => .40f + .35f * MathF.Sin(s.Spin * 1.4f), Dockyards => -.95f + .45f * MathF.Sin(s.Spin * 1.2f), _ => s.Spin };
+                var tilt = s.Region switch { Lore.Phobos => new Vector3(.36f, 0, -.30f), Lore.Flaminius => new Vector3(.40f, 0, .20f), Lore.VenusYards => new Vector3(.62f, 0, .22f), _ => new Vector3(.42f, 0, .32f) }; float a = s.Region switch { Lore.VenusYards => .40f + .35f * MathF.Sin(s.Spin * 1.4f), Dockyards => -.95f + .45f * MathF.Sin(s.Spin * 1.2f), _ => s.Spin };
                 works.Stand(centre, Basis.FromEuler(tilt, EulerOrder.Zxy) * new Basis(Vector3.Up, a), scale, even, s.Hover, dt); s.Traffic ??= Busy(s); s.Traffic.Fly(centre, scale, even, pop, s.Spin * .3f);
             }
             // The ring of its owner stands a little behind it. It is a mark on the map, so it goes when the camera flies up close.

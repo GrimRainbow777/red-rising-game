@@ -172,9 +172,13 @@ public partial class HudWorlds : GamePanel
         static readonly Shader look = new() { Code = """
             shader_type canvas_item;
             uniform sampler2D map : source_color, repeat_enable, filter_linear_mipmap;
-            uniform vec3 air : source_color; uniform float turn; uniform float ringed; uniform float fine;
+            uniform vec3 air : source_color; uniform float turn; uniform float ringed; uniform float rocks; uniform float fine;
+            // Place and size of the stones around Ceres in the picture of the Belt.
+            const vec3 STONES[6] = { vec3(0.66, 0.62, 0.23), vec3(-0.76, 0.46, 0.17), vec3(0.82, -0.20, 0.15), vec3(-0.56, -0.72, 0.21), vec3(0.32, -0.84, 0.13), vec3(-0.10, 0.86, 0.12) };
             void fragment() {
-                vec2 p = (UV * 2.0 - 1.0) * (ringed > 0.5 ? 1.55 : 1.04); float r = length(p), px = fwidth(p.x);
+                vec2 p = (UV * 2.0 - 1.0) * (ringed > 0.5 ? 1.55 : 1.04);
+                if (rocks > 0.5) { vec3 one = vec3(0.0, 0.0, 0.52); for (int i = 0; i < 6; i++) if (distance(p, STONES[i].xy) < STONES[i].z * 1.25) one = STONES[i]; p = (p - one.xy) / one.z; float a = atan(p.y, p.x) + one.x * 9.0; if (one.x != 0.0) p *= 1.0 + 0.13 * sin(a * 3.0) + 0.09 * sin(a * 5.0 + 1.0); }
+                float r = length(p), px = fwidth(p.x);
                 vec3 n = vec3(p.x, -p.y, sqrt(max(0.0, 1.0 - r * r))); float tilt = 0.32; vec3 m = vec3(n.x, n.y * cos(tilt) + n.z * sin(tilt), n.z * cos(tilt) - n.y * sin(tilt));
                 float lon = atan(m.x, m.z) + turn + TIME * 0.06, lat = asin(clamp(m.y, -1.0, 1.0)); vec3 c = textureLod(map, vec2(lon / TAU + 0.5, 0.5 - lat / PI), fine).rgb;
                 float sun = smoothstep(-0.25, 0.95, dot(n, normalize(vec3(-0.55, 0.55, 0.62)))); c = c * (0.10 + 1.45 * sun) + air * pow(1.0 - n.z, 3.0) * (0.15 + sun) * 0.9;
@@ -194,7 +198,7 @@ public partial class HudWorlds : GamePanel
             if (!skins.TryGetValue(w, out var skin))
             {
                 var art = MapArt.Of(w); skins[w] = skin = new ShaderMaterial { Shader = look }; skin.SetShaderParameter("map", MapArt.Now<Texture2D>(MapArt.SmallPath(art.Art))!); skin.SetShaderParameter("air", art.Air);
-                skin.SetShaderParameter("turn", MapGeo.Rad(art.FlatLon)); skin.SetShaderParameter("ringed", w == World.Saturn ? 1f : 0f); skin.SetShaderParameter("fine", 2.2f);
+                skin.SetShaderParameter("turn", MapGeo.Rad(art.FlatLon)); skin.SetShaderParameter("ringed", w == World.Saturn ? 1f : 0f); skin.SetShaderParameter("rocks", w == World.Belt ? 1f : 0f); skin.SetShaderParameter("fine", 2.2f);
             }
             this.Add(new ColorRect { Material = skin }).Fill().Quiet();
         }
