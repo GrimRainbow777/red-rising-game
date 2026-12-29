@@ -128,6 +128,8 @@ public partial class CityStage : Control
         cam!.Touch(); hud.Gone(); float was = cam.Away; if (steps < 0 && was >= cam.Widest * .985f) { Leave(); return; }
         cam.Away = Math.Clamp(was * MathF.Exp(-steps * Notch), cam.Nearest, cam.Widest); if (steps > 0 && Ground(at) is { } g) { var to = new Vector2(g.X, g.Z) - cam.On; cam.Move((to * (1 - cam.Away / was)).LimitLength(was * .4f)); }
     }
+    /// <summary>For the words of the people: who is out there, and the time that moves them.</summary>
+    public CityLife? Life => cam == null ? null : city?.Life; public float Clock => clock; public CityCamera? Eye => cam;
     void Point(Vector2 at) => hud.Point(at, Ground(at), (cam!.ProjectRayOrigin(at * scale), cam.ProjectRayNormal(at * scale)));
     /// <summary>The land or floor under a point of the picture.</summary>
     Vector3? Ground(Vector2 at)

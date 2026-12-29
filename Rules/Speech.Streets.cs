@@ -8,6 +8,9 @@ public static partial class Speech
     /// </summary>
     const string Streets = """
 [Red]
+@calm sky
+They say it's fine weather. I say weather's manic. Water just falls on you, for free.
+I swept this whole street before dawn. You're welcome, the lot of you.
 @any
 Red hands, black lungs, and a song nobody asked for. That's us.
 Don't gawk, man. Bloodydamn rude, that.
@@ -18,10 +21,8 @@ Technically speaking, that's not my cart. Technically, I'm only leaning on it.
 Seventh day pays. Eighth day we count what's gone.
 Wed at sixteen, father at seventeen, tired ever since. Best years a man can get.
 Sing it lower. There's a Gray at the corner and he's got ears.
-They say it's fine weather. I say weather's manic. Water just falls on you, for free.
 New boots! From a dead man, but new to me.
 My brother dances like a drill with a loose bit. Come and see tonight.
-I swept this whole street before dawn. You're welcome, the lot of you.
 @mine
 Watch your gob and watch your step. The shaft takes whoever talks and walks.
 Two inches of frysuit and a prayer, that's all there is down there.
@@ -104,6 +105,8 @@ You'll not find a better reel in all the south. Nor a colder one.
 We dance in Lykos because it's that or freeze.
 
 [Gray]
+@calm sky
+If it's raining, it's training. If it's not, somebody's called for rain.
 @any
 Move along. I'd come with you, but they pay me to stand.
 Twenty years, they said. I asked if lunch counts.
@@ -116,7 +119,6 @@ I've been to four worlds. They've all got this corner.
 The new officer reads poetry to us before drill. We've asked for combat instead.
 My old man served twenty years and got a pension. The pension got lost. We bury it every spring.
 They gave me a medal for that. I'd asked for socks.
-If it's raining, it's training. If it's not, somebody's called for rain.
 @mine
 I guard Reds from getting out and snakes from getting in. The snakes complain less.
 Down here you get coffee, the dark, and a very good idea of what your sergeant had for dinner.
@@ -357,16 +359,17 @@ All channels, one voice, paid until the end of the month. I filed it under weath
 Name, Color, number of children. Living children. I am sorry, the form asks.
 
 [Blue]
+@calm sky
+The sky is adequate today.
+I have been outside for nine minutes. There is too much of it.
 @any
 You are in my path. Correct by two degrees.
 Ground is an inefficient place to keep people.
 I am told that this is humor. Noted.
 Walking. Eleven hundred steps. Nothing to report.
 @calm
-The sky is adequate today.
 My Sect sang the numbers to sleep. I still count them at night.
 People say a ship is a she. A ship is a course, a mass and a duty.
-I have been outside for nine minutes. There is too much of it.
 He asked how I feel. I gave him my pulse. He was not content.
 My neighbor laughed at dinner. We looked up the cause. It was a potato.
 @port
@@ -583,7 +586,7 @@ On Luna, even the gutters have a proscenium.
 @strike
 A square full of people, sitting in silence. I've tried for years to stage that.
 @siege
-The smoke over the harbor has nine colors. I hate that I counted.
+That smoke has nine colors. I hate that I counted.
 @rebel
 They asked me for a poster by nightfall. No budget, no notes, no nobles. I wept with joy.
 @war
@@ -712,6 +715,8 @@ This lord looked up at me when he spoke. I will stand here a while longer.
 They threw flowers. I caught one. I do not know the custom, so I kept it.
 
 [Child]
+@calm sky
+My sister says that the stars are holes. I say they're lamps, and somebody has to dust them.
 @any
 I'm not lost. I'm exploring. Where's my mother?
 I can hold my breath till that lamp. Watch. No, watch!
@@ -719,7 +724,6 @@ Is that your real face?
 @calm
 When I grow up I'm going to be two Blues.
 I had a beetle, and now I've got a secret.
-My sister says that the stars are holes. I say they're lamps, and somebody has to dust them.
 We're playing Iron Rain. You have to fall down. No, properly!
 @low
 Race you to the pump! Last one's a Copper!

@@ -42,6 +42,12 @@ public static class WindowParts
         var box = new RichBox().Tip(tip).Grow(); var row = box.Add(Kit.Row(8)).Quiet(); var i = row.Add(Kit.Icon(icon, 16, tint)); i.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; i.CustomMinimumSize = new(16, size + 6); row.Add(Kit.Label(text, size, color ?? Ui.Dim, wrap: true)).Quiet(); return box;
     }
 
+    /// <summary>What somebody says, in their own words, with a line in their color beside it. Nothing when they are silent.</summary>
+    public static void Said(this Container to, string? line, Color tint, string who = "", int size = 16)
+    {
+        if (line == null) return; var row = to.Add(Kit.Row(10)).Quiet().Grow(); row.Add(new ColorRect { Color = new(tint, .75f) }.Quiet()).Min(3); var col = row.Add(Kit.Col(0)).Quiet().Grow(); if (who != "") col.Add(Kit.Label(who, 14, tint, Ui.Medium, true)).Quiet(); col.Add(Kit.Label($"“{Teach.Speak(line)}”", size, Ui.Text, wrap: true)).Quiet();
+    }
+
     public static readonly (string Name, string Icon, Office Office, Func<Person, int> Of)[] Skills =
         [("Command", "command", Office.Imperator, p => p.Command), ("Cunning", "cunning", Office.Politico, p => p.Cunning), ("Blade", "blade", Office.Heir, p => p.Blade)];
     public static string IconOf(Office o) => o.ToString().ToLowerInvariant();

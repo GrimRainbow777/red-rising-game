@@ -134,7 +134,7 @@ Check("Everybody has something to say in their own voice, and says it cleanly", 
     var all = Speech.All.SelectMany(v => v.Value.Select(l => (Voice: v.Key, l.When, l.Text))).ToList(); if (all.Count < 250 || all.Select(l => l.Text).Distinct().Count() != all.Count) return false;
     string[] tags = ["any", "calm", .. Enum.GetNames<World>(), .. Enum.GetNames<HouseId>(), .. Enum.GetNames<Obedience>(), .. Enum.GetNames<Trait>(), .. Enum.GetNames<Office>(), .. Enum.GetNames<Office>().Select(o => "for" + o), .. Enum.GetNames<Relation>(), .. Lore.Regions.SelectMany(r => r.Name.Split(' ')),
         .. "strike slow siege rain uprising rebel rival yours brutal merciful bitter loyal afraid rising black bend bought docks toll plague vipers gas triumph duel guest truth claim empty census content wants low breaking brave sly death cause weak broken".Split(' '),
-        .. "under space mine works port market barracks high palace park plaza middle fields".Split(' '), "belt", "ice", "attica", "hildas", "ceres"];
+        .. "under space sky mine works port market barracks high palace park plaza middle fields".Split(' '), "belt", "ice", "attica", "hildas", "ceres"];
     var known = tags.Select(t => t.ToLowerInvariant()).ToHashSet(); var wrong = all.Where(l => l.When.Any(t => !known.Contains(t)) || l.Text.Length > 135 || l.Text.Contains('\u2014') || l.Text.Contains('\u2013') || !".!?".Contains(l.Text.TrimEnd('"')[^1])).ToList();
     foreach (var l in wrong) Console.WriteLine($"  {l.Voice} @{string.Join(' ', l.When)} ({l.Text.Length}): {l.Text}"); return wrong.Count == 0;
 });
