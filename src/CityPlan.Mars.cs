@@ -17,6 +17,15 @@ public sealed partial class CityPlan
         protected void Belt(Vector2 mid, float radius, float from, float to, int count, float wide, float deep, Func<int, Zone?> zone, bool outward = false) { for (int i = 0; i < count; i++) if (zone(i) is { } z) { var at = Turned(mid, Mathf.Lerp(from, to, (i + .5f) / count), radius); P.Plot(z, at, wide, deep, outward ? at - mid : mid - at); } }
         /// <summary>A quay of stone from the shore into deep water.</summary>
         protected void Quay(Vector2 from, Vector2 to, float wide, float y) { var d = (to - from).Normalized(); var s = Side(d) * wide / 2; Vector2[] rim = [from - s, to - s, to + s, from + s]; if ((rim[1] - rim[0]).Cross(rim[2] - rim[1]) < 0) Array.Reverse(rim); var mid = (from + to) / 2; P.Plates.Add(new(rim, mid, rim.Max(p => p.DistanceTo(mid)), y, 26)); }
+        /// <summary>A bank of cut stone between a street and the water. Edge gives its rim over the water, and inner the side of the street.</summary>
+        protected static void Kerb(CityMesh m, int parts, Func<float, Vector2> edge, Func<float, Vector2> inner, float y)
+        {
+            for (int i = 0; i < parts; i++)
+            {
+                float t = i / (float)parts, u = (i + 1f) / parts; Vector2 a = edge(t), b = edge(u), c = inner(u), d = inner(t); bool right = (b - a).Cross(d - a) > 0; m.Mark = new(.9f, .5f, 0, 0); if (right) m.Wall(b, a, -9, y, "ashlar"); else m.Wall(a, b, -9, y, "ashlar");
+                m.Mark = new(.95f, .3f, 0, 0); m.Level(right ? [a, b, c, d] : [d, c, b, a], y, "paving"); var e = a.Lerp(d, .06f); var f = b.Lerp(c, .06f); m.Bar(new(e.X, y + .5f, e.Y), new(f.X, y + .5f, f.Y), .5f, 1, "concrete");
+            }
+        }
         /// <summary>The wall of forts along a line of points, its outside to the right of someone who walks along it.</summary>
         protected void Line(IReadOnlyList<Vector2> line, int gate) { P.Rampart.Clear(); float len = 0; for (int i = 0; i + 1 < line.Count; i++) len += line[i].DistanceTo(line[i + 1]); Vector2[] all = [.. line]; int n = (int)(len / 24); for (int i = 0; i < n; i++) { var (p, d) = Along(all, (i + .5f) * 24); if (P.Bare(p) > P.Water + 1.5f && P.Slope(p) < .5f) P.Rampart.Add((p, new(-d.Y, d.X), i == gate * n / 100)); } }
         protected void Say(Zone z, Vector2 at, float radius, float high, string name, string text) => P.Spots.Add(new(z, P.At(at), radius, high, name, text));

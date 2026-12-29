@@ -36,6 +36,7 @@ public sealed partial class CityPlan
         public override void Spread() { }
         public override void Shape(CityMesh m, bool low)
         {
+            Vector2 Edge(float t, float off) { float x = (t * 2 - 1) * R * 1.9f; return P.Local(x, Shore(x) + off); } Kerb(m, 80, t => Edge(t, -3), t => Edge(t, 8), 8.3f);
             // Walkways between the towers of the first rows, at three heights.
             for (int i = -9; i < 9; i++) for (int k = 0; k < 3; k++) { if ((i * 5 + k * 3) % 4 == 0) continue; float x = i * Step * 1.06f, y = 62 + k * 58 + i % 3 * 9, off = k % 2 == 0 ? 72 : 184; var a = P.Local(x, Shore(x) + off); float u = x + Step * 1.06f; var b = P.Local(u, Shore(u) + off); m.Mark = new(1, .4f, 0, 0); m.Bar(new(a.X, y, a.Y), new(b.X, y, b.Y), 6, 4.5f, "strip"); m.Mark = new(1, 0, .7f, 0); m.Bar(new(a.X, y - 2.6f, a.Y), new(b.X, y - 2.6f, b.Y), 1, .4f, "lampcool"); }
         }
@@ -75,6 +76,7 @@ public sealed partial class CityPlan
         public override void Spread() { }
         public override void Shape(CityMesh m, bool low)
         {
+            foreach (int e in new[] { -1, 1 }) Kerb(m, 110, t => Bank((t * 2.4f - 1) * R, e * (Half - 2)), t => Bank((t * 2.4f - 1) * R, e * (Half + 6)), 5.25f);
             // Lines with washing from bank to bank, wherever the sea is narrow, and stairs down to the water.
             Color[] cloth = [new(.95f, .3f, 0, 0), new(.75f, .5f, 0, 0), new(.6f, .4f, 0, 0)]; var r = new Random(6); string[] linen = ["cloth", "cloth", "marble", "paint"];
             for (int i = 0; i < 46; i++) { float y = (-.95f + i * .042f) * R; int e = i % 2 * 2 - 1; Vector2 a = Bank(y, e * (Half + 24)), b = Bank(y + 30, e * (Half - 26)); float h = 13 + i % 5 * 3; m.Mark = new(.6f, .5f, 0, 0); m.Bar(new(b.X, -4, b.Y), new(b.X, h - 3, b.Y), .5f, .5f, "rust"); Vector3 A(float t) { var p = a.Lerp(b, t); return new(p.X, h - 3 * t - 8 * t * (1 - t), p.Y); } m.Bar(A(0), A(.5f), .12f, .12f, "steel"); m.Bar(A(.5f), A(1), .12f, .12f, "steel"); for (int k = 1; k < 9; k++) { var q = A(k / 9f); var u = (A(k / 9f + .03f) - q).Normalized() * 1.1f; float d = 1.6f + (float)r.NextDouble() * 1.6f; m.Mark = cloth[k % 3]; string s = linen[r.Next(4)]; m.Quad(q - u - Vector3.Up * d, q + u - Vector3.Up * d, q + u, q - u, s); m.Quad(q + u - Vector3.Up * d, q - u - Vector3.Up * d, q - u, q + u, s); } }
