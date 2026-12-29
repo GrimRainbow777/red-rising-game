@@ -143,6 +143,8 @@ public sealed partial class CityPlan
         float turn = MathF.Atan2(Ahead.Y, Ahead.X); chart = (u, v) => mid + Vector2.FromAngle(turn + u * MathF.Tau) * v;
         var rings = new List<float> { hub + 14 }; for (float d = hub + 14 + 150; d < r - 60; d += 190 + d * .12f) rings.Add(d); rings.Add(r);
         if (allowed(mid)) AddBlock([.. Enumerable.Range(0, 4).Select(i => mid + Vector2.FromAngle(turn + MathF.PI / 4 + i * MathF.PI / 2) * hub)], Zone.Plaza);
+        // The square is not round, so the ring road around it is wider at its sides.
+        if (allowed(mid)) for (int i = 0; i < 24; i++) aprons.Add((mid + Vector2.FromAngle(i * MathF.Tau / 24) * hub, mid + Vector2.FromAngle((i + 1) * MathF.Tau / 24) * hub, hub * .3f));
         for (int k = 0; k + 1 < rings.Count; k++)
         {
             float wide = k == 0 ? 22 : k % 2 == 1 ? 24 : 15; Line(i => chart(i, rings[k]), 1, wide, 48);

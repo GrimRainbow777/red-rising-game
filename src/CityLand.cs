@@ -214,5 +214,6 @@ public sealed partial class CityPlan
         return px;
     }
     /// <summary>Streets as short pieces with half their width. They paint the ways that no block has beside it, such as the last piece of an avenue that leaves the city.</summary>
-    IEnumerable<(Vector2, Vector2, float)> Roads() { foreach (var s in Streets) if (s.Width > 0) for (int i = 0; i + 1 < s.Line.Length; i++) if (s.Line[i].DistanceSquaredTo(s.Line[i + 1]) > .01f) yield return (s.Line[i], s.Line[i + 1], s.Width * .5f - 1.5f); }
+    readonly List<(Vector2, Vector2, float)> aprons = [];
+    IEnumerable<(Vector2, Vector2, float)> Roads() { foreach (var a in aprons) yield return a; foreach (var s in Streets) if (s.Width > 0) for (int i = 0; i + 1 < s.Line.Length; i++) if (s.Line[i].DistanceSquaredTo(s.Line[i + 1]) > .01f) yield return (s.Line[i], s.Line[i + 1], s.Width * .5f - 1.5f); }
 }

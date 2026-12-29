@@ -86,7 +86,7 @@ public partial class CityScene : Node3D
         Vector3 At(float t, float side, float up) { var p = a + d * len * t + s * side; return new(p.X, Mathf.Lerp(ya, yb, t) + rise * 4 * t * (1 - t) + up + .06f, p.Y); }
         for (int i = 0; i < parts; i++)
         {
-            float t = i / (float)parts, u = (i + 1f) / parts; m.Mark = new(1, .3f, 0, 0); m.Quad(At(t, -1, 0), At(t, 1, 0), At(u, 1, 0), At(u, -1, 0), "paving"); foreach (int e in new[] { -1, 1 }) { m.Bar(At(t, e, .6f), At(u, e, .6f), .5f, 1.2f, "marble"); m.Bar(At(t, e * .96f, -1.4f), At(u, e * .96f, -1.4f), 1, 2.6f, "steel"); m.Mark = new(1, 0, .6f, 0); m.Bar(At(t, e * 1.06f, -.4f), At(u, e * 1.06f, -.4f), .14f, .2f, "lamp"); m.Mark = new(1, .3f, 0, 0); }
+            float t = i / (float)parts, u = (i + 1f) / parts; m.Mark = new(1, .3f, 0, 0); m.Quad(At(t, -1, 0), At(t, 1, 0), At(u, 1, 0), At(u, -1, 0), "concrete"); foreach (int e in new[] { -1, 1 }) { m.Bar(At(t, e, .6f), At(u, e, .6f), .5f, 1.2f, "marble"); m.Bar(At(t, e * .96f, -1.4f), At(u, e * .96f, -1.4f), 1, 2.6f, "steel"); m.Mark = new(1, 0, .6f, 0); m.Bar(At(t, e * 1.06f, -.4f), At(u, e * 1.06f, -.4f), .14f, .2f, "lamp"); m.Mark = new(1, .3f, 0, 0); }
             m.Quad(At(u, -1, -2.6f), At(u, 1, -2.6f), At(t, 1, -2.6f), At(t, -1, -2.6f), "steel");
         }
         // Long bridges hang from two pairs of masts, short ones rest on an arch.
