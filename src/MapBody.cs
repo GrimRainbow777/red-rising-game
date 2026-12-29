@@ -60,7 +60,7 @@ public partial class MapBody : Node3D
         // The seas and cities of a distant world show once somebody has loaded their picture.
         if (!globe && !moon && !lived && Look.Gas == 0 && MapArt.Have<Texture2D>(MapArt.Path(Look.Art + "_fields.png")) is { } f) { lived = true; Skin.SetShaderParameter(Param.Fields, f); Skin.SetShaderParameter(Param.Lived, 1f); }
         var e = new Vector3(0, 0, away - 1); var s = new Basis(Vector3.Back, -Look.Roll) * sun;
-        Skin.SetShaderParameter(Param.Bend, (float)Turn.Bend); Skin.SetShaderParameter(Param.CentreLon, (float)(Turn.Lon / Math.Tau) + .5f); Skin.SetShaderParameter(Param.CentreLat, (float)Turn.Lat);
+        Skin.SetShaderParameter(Param.Bend, (float)Turn.Bend); Skin.SetShaderParameter(Param.CentreLon, (float)(Turn.Lon / Math.Tau) + .5f + Look.Face / 360); Skin.SetShaderParameter(Param.CentreLat, (float)Turn.Lat);
         Skin.SetShaderParameter(Param.Tall, (float)Math.Max(Turn.Tall, 1)); Skin.SetShaderParameter(Param.Eye, e); Skin.SetShaderParameter(Param.Sun, s);
         if (!globe) { Skin.SetShaderParameter(Param.Light, Light); Skin.SetShaderParameter(Param.Dim, Dim); Skin.SetShaderParameter(Param.Hover, Hover); }
         if (glow != null)

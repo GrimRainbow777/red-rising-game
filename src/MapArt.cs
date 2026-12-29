@@ -13,6 +13,8 @@ public sealed record BodyLook(string Art, Color Air, float Haze, float Halo, flo
     public Vector3 Fine { get; init; } public Vector3 Dust { get; init; } public float High { get; init; } = .008f;
     /// <summary>The close-up picture of bare ground, how strongly it shows, and how much frozen ground shines.</summary>
     public string Coat { get; init; } = "rock"; public float Coarse { get; init; } = 1; public float Ice { get; init; }
+    /// <summary>Longitude of the picture that lies at 0 degrees. It brings the Great Red Spot into view.</summary>
+    public float Face { get; init; }
 }
 
 /// <summary>Pictures for the map. They load in the background, and everything here can cope with a picture that is not there yet, or not there at all.</summary>
@@ -26,7 +28,7 @@ public static class MapArt
         new("earth", new("5fa8ff"), .85f, 1, .55f, 1.05f, FlatLon: 22) { Fine = new(.022f, .054f, .140f), Dust = new(.011f, .011f, .011f), High = .0080f },
         new("venus", new("ffd9a0"), .75f, 1, .48f, 1f, FlatLon: 25) { Fine = new(.022f, .044f, .082f), Dust = new(.058f, .046f, .030f), High = .0085f },
         new("mercury", new("ffc98f"), .22f, 1, 0, 1.2f, FlatLon: 5) { Fine = new(.004f, .005f, .008f), Dust = new(.020f, .015f, .010f), High = .0050f, Coat = "regolith", Coarse = 1.25f },
-        new("jupiter", new("ffd2a4"), .55f, 1, Gas: 1, Roll: -.10f) { Fine = new(.014f, .018f, .028f), Dust = new(.040f, .032f, .024f), High = .004f },
+        new("jupiter", new("ffd2a4"), .55f, 1, Gas: 1, Roll: -.10f) { Fine = new(.014f, .018f, .028f), Dust = new(.040f, .032f, .024f), High = .004f, Face = 44 },
         new("saturn", new("ffe3ae"), .55f, 1, Gas: .6f, Roll: -.20f) { Fine = new(.014f, .020f, .028f), Dust = new(.045f, .038f, .026f), High = .005f },
     ];
     public static BodyLook Of(World w) => worlds[(int)w];
