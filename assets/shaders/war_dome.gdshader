@@ -24,7 +24,7 @@ void fragment() {
 	light *= power; float milk = clamp((power - 1.0) * 0.35, 0.0, 0.7);
 	if (fails > 0.0) {
 		float order = abs(fract(floor(round * 8.0) / 8.0 - first + 0.5 + 0.0625) - 0.5) * 2.0, rough = fbm2(vec2(round * 64.0, high * 9.0), 4), gone = (fails * 1.55 - order * 0.85) * 1.6 - rough * 0.55 + (1.0 - high) * 0.12;
-		float on = 1.0 - smoothstep(0.0, 0.10, gone); light = light * on * (0.75 + 0.5 * step(0.4, hash21(vec2(floor(clock * 24.0), floor(round * 8.0))))) + (smoothstep(-0.16, 0.0, gone) * on * 2.4 + smoothstep(0.0, 0.05, gone) * smoothstep(0.45, 0.05, gone) * line * 2.0); milk *= on;
+		float on = 1.0 - smoothstep(0.0, 0.10, gone); light = light * on * (0.75 + 0.5 * step(0.4, hash21(vec2(floor(clock * 24.0), floor(round * 8.0))))) + (smoothstep(-0.055, 0.0, gone) * on * 1.5 + smoothstep(0.0, 0.05, gone) * smoothstep(0.45, 0.05, gone) * line * 2.0); milk *= on;
 	}
 	vec3 col = mix(sheen, vec3(1.0), clamp(light * 0.42, 0.0, 0.8)) * light; ALBEDO = paint(col, OUTPUT_IS_SRGB); ALPHA = milk;
 }

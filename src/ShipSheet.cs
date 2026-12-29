@@ -8,6 +8,7 @@ namespace RedRising;
 /// <summary>
 /// Pictures of the ship models, for whoever works on them: godot --path . res://tools/Ships.tscn -- SCRIPT. One picture per line:
 /// look KIND PAINT YAW PITCH LENGTH [X Y] OUT.png (LENGTH in parts of the width of the picture, the middle shifted by X and Y) | line PAINT OUT.png (all classes at their true sizes) | paints KIND YAW PITCH OUT.png (one kind in every paint) | small OUT.png (squadrons as on the map)
+/// quality Low|Medium|High
 /// war rain|space REGION won|lost OURS FOES FROM TO COUNT OUT (a contact sheet of a scene of war: COUNT moments between two times in one picture, or a single one at full size)
 /// </summary>
 public partial class ShipSheet : Node3D
@@ -18,7 +19,7 @@ public partial class ShipSheet : Node3D
         AddChild(cam); AddChild(MapLight.Make()); Settings.Load(GetViewport()); AddChild(fleet = new Fleet()); lens = new Lens { View = GetViewport().GetVisibleRect().Size, Focal = 2600 }; lens.Centre = lens.View / 2; lens.Apply(cam, .1f); fleet.Focal = lens.Focal;
         foreach (var line in System.IO.File.ReadAllLines(OS.GetCmdlineUserArgs()[0]))
         {
-            var a = line.Split(' ', StringSplitOptions.RemoveEmptyEntries); if (a.Length == 0) continue; if (a[0] == "war") { await Scene(a); continue; } float F(int i) => float.Parse(a[i]); T E<T>(int i) where T : struct => Enum.Parse<T>(a[i], true); fleet.Shine(sun, new Color(.05f, .09f, .16f), Vector3.Down); fleet.Clear(); const float deep = 30; float wide = lens.View.X * deep / lens.Focal;
+            var a = line.Split(' ', StringSplitOptions.RemoveEmptyEntries); if (a.Length == 0) continue; if (a[0] == "quality") { Settings.Level = Enum.Parse<Quality>(a[1]); continue; } if (a[0] == "war") { await Scene(a); continue; } float F(int i) => float.Parse(a[i]); T E<T>(int i) where T : struct => Enum.Parse<T>(a[i], true); fleet.Shine(sun, new Color(.05f, .09f, .16f), Vector3.Down); fleet.Clear(); const float deep = 30; float wide = lens.View.X * deep / lens.Focal;
             (Vector3 Ahead, Vector3 Up) Turn(float yaw, float pitch) { var b = new Basis(Vector3.Right, MapGeo.Rad(pitch)) * new Basis(Vector3.Up, MapGeo.Rad(yaw)); return (-b.Z, b.Y); }
             switch (a[0])
             {

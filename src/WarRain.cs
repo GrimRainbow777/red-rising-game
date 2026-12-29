@@ -37,9 +37,9 @@ public partial class War
 
     void RainShow()
     {
-        if (t < Fall) Tubes(); else if (t < Below) Plunge(); else { glare = .55f; Beneath(); if (t < Edge) City(); else Gate(); Siege(); }
+        if (t < Fall) Tubes(); else if (t < Below) Plunge(); else { glare = .4f; Beneath(); if (t < Edge) City(); else Gate(); Siege(); }
         // Cuts go through the light of the fire, and the first picture comes out of the dark.
-        float white = Math.Max(MapGeo.Smooth(Below - .45f, Below - .06f, t) * MapGeo.Smooth(Below + .30f, Below - .02f, t), 0); if (white > 0 && !airless) Veil = new Color(horizon.X * .8f + .02f, horizon.Y * .75f + .015f, horizon.Z * .75f + .015f).LinearToSrgb().Alpha(white * .97f);
+        float white = Math.Max(MapGeo.Smooth(Below - .60f, Below - .10f, t) * MapGeo.Smooth(Below + .30f, Below - .02f, t), 0); if (white > 0 && !airless) Veil = new Color(horizon.X * .8f + .02f, horizon.Y * .75f + .015f, horizon.Z * .75f + .015f).LinearToSrgb().Alpha(white * .97f);
     }
 
     // ------------------------------------------------------------ first part: the fleet
@@ -80,7 +80,7 @@ public partial class War
     void Plunge()
     {
         // Beside a few falling soldiers. The black sky turns to color, their heat shells burn and tear off, and the clouds come up.
-        float u = (t - Fall) / (Below - Fall), high = Mathf.Lerp(96, 7, u * (.6f + .4f * u)), shake = MapGeo.Smooth(.05f, .5f, u); var down = new Vector3(.22f, -1, -.30f).Normalized();
+        float u = (t - Fall) / (Below - Fall), high = Mathf.Lerp(96, 30, u * (.6f + .4f * u)), shake = MapGeo.Smooth(.05f, .5f, u); var down = new Vector3(.22f, -1, -.30f).Normalized();
         Film(new Vector3(.10f * MathF.Sin(t * 1.9f), 0, 0), Bow(new Vector3(-.35f, -.46f, -1), new(-.2f, -.62f, -1), new(.05f, -1.05f, -1), Ride(u)), 58, -.22f + .30f * u, airless ? .3f : .35f + .9f * shake);
         // Here the world is larger, so that the ground rushes by.
         var glow = Tone(air); Shine(dusk, Low.Lerp(Colors.White, .3f), new Color(1, .40f, .13f) * (.05f + (airless ? 0 : .30f) * shake) + new Color(glow.X, glow.Y, glow.Z) * .05f); Orbit(World0, high, .5f); orbit.SetShaderParameter("burn", airless ? 0 : 2f * u); orbit.SetShaderParameter("dome", new Vector4(Bubble.X, Bubble.Y, Bubble.Z, .020f));
