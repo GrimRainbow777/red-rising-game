@@ -129,16 +129,13 @@ public sealed partial class CityPlan
         {
             var at = Sword; void White(ShaderMaterial m) { m.SetShaderParameter("lush", 0f); m.SetShaderParameter("soil", new Color("e6edf2")); m.SetShaderParameter("rock", new Color("b9c6d0")); m.SetShaderParameter("snow_line", 0f); m.SetShaderParameter("span", 1f); m.SetShaderParameter("water", -9999f); }
             yield return new(CityPlan.Surface(61, 25, (i, j) => { float x = (i / 30f - 1) * 202, z = (j / 12f - 1) * Math.Min(77, 77 - Math.Max(0, Math.Abs(x) - 157)); var p = at + P.Right * x + P.Ahead * z; return new(p.X, Snow(x, z), p.Y); }, true), "ground", White);
+            void Frozen(ShaderMaterial m) { White(m); m.SetShaderParameter("soil", new Color("5d8298")); m.SetShaderParameter("rock", new Color("456f88")); m.SetShaderParameter("snow", 1f); m.SetShaderParameter("snow_line", 1e6f); }
+            yield return new(CityPlan.Surface(49, 6, (i, j) => { float a = i * MathF.Tau / 48, k = 1.04f * j / 5 / (1 + .09f * MathF.Sin(a * 3 + 1)); var p = at + P.Right * (118 + 58 * k * MathF.Cos(a)) + P.Ahead * (-6 + 36 * k * MathF.Sin(a)); return new(p.X, Level + Guard + .75f, p.Y); }), "ground", Frozen);
             // Seen from the air the woods are one dark roof of leaves. The trees stand in it.
             void Leaves(ShaderMaterial m) { foreach (var (k, c) in new[] { ("soil", "1c2c1a"), ("rock", "182616"), ("green", "294023") }) m.SetShaderParameter(k, new Color(c)); m.SetShaderParameter("lush", .8f); m.SetShaderParameter("span", 1f); } int n = low ? 151 : 261; float L(int i) { float t = 2f * i / (n - 1) - 1; return MathF.Sign(t) * (1500 * Math.Abs(t) + 2100 * MathF.Pow(Math.Abs(t), 3)); }
             yield return new(CityPlan.Surface(n, n, (i, j) => { var p = new Vector2(L(i), L(j)); float w = Wood(p); return new(p.X, P.Bare(p) - 3 + w * (8 + 7 * P.noise.At(p.X / 17, p.Y / 17)), p.Y); }), "ground", Leaves, true);
             // The upper third of the tower stands above the clouds.
             foreach (var (y, cover, thick) in low ? new[] { (1240f, .56f, .8f) } : [(1190f, .50f, .6f), (1240, .58f, .8f), (1290, .47f, .5f)]) yield return new(CityPlan.Surface(9, 9, (i, j) => new(at.X + (i - 4) * 300, y, at.Y + (j - 4) * 300)), "haze", m => { m.SetShaderParameter("cover", cover); m.SetShaderParameter("thick", thick); m.SetShaderParameter("reach", new Vector4(at.X, at.Y, 0, 1150)); m.SetShaderParameter("grain", 1500f); m.SetShaderParameter("drift", 4f); });
-        }
-        public override void Shape(CityMesh m, bool low)
-        {
-            // The frozen lake, seven hundred storeys above the garden.
-            m.Mark = new(1, .1f, 0, 0); m.Level([.. Enumerable.Range(0, 40).Select(i => { float a = -i * MathF.Tau / 40, k = 1.02f / (1 + .09f * MathF.Sin(a * 3 + 1)); return Sword + P.Right * (118 + 58 * k * MathF.Cos(a)) + P.Ahead * (-6 + 36 * k * MathF.Sin(a)); })], Level + Guard + .75f, "marble");
         }
 
         // ------------------------------------------------------------ life

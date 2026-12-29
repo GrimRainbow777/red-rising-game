@@ -928,8 +928,9 @@ def senate(m):
         prof += [(a, b), (a, b + 6.6)]
     prof.append((100, z + 66 + 2))
     prof.append((100, 76))
-    for (a, b), (c, d) in zip(prof, prof[1:]):
-        m.lathe([(c, d), (a, b)], k, "marble", smooth=False)
+    with m.on(glow=.07):                                             # lamps under every rail light the marble by night
+        for (a, b), (c, d) in zip(prof, prof[1:]):
+            m.lathe([(c, d), (a, b)], k, "marble", smooth=False)
     for i in range(10):
         a, b = r + i * 8.4, z + (i + 1) * 6.6
         m.lathe([(a + 4.6, b), (a + 4.6, b + .9), (a + 2.6, b + .9), (a + 2.6, b)][::-1], k, "cloth", smooth=False)
@@ -939,7 +940,7 @@ def senate(m):
         with m.on(glow=1):
             m.lathe([(a - .12, b - .35), (a - .12, b - .75)], k, "lamp", smooth=False)
     for i in range(8 if not m.far else 4):                           # stairs between the benches
-        with m.at(turn=i * 360 / (8 if not m.far else 4) + 22.5):
+        with m.at(turn=i * 360 / (8 if not m.far else 4) + 22.5), m.on(glow=.07):
             for j in range(10):
                 a, b = r + j * 8.4, z + j * 6.6
                 m.loft([([(a - 6.0 if j else a - 7, -2.4), (a + 5.6, -2.4), (a + 5.6, 2.4), (a - 6.0 if j else a - 7, 2.4)], b), ([(a - .4, -2.4), (a + 5.6, -2.4), (a + 5.6, 2.4), (a - .4, 2.4)], b + 6.7)], "ashlar", cap="marble")
