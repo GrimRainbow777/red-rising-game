@@ -14,14 +14,26 @@ public static class CitySigns
     /// <summary>Models that are made from others of the kit: the pyramid in its ring, 10 meters high, and the banners of the Society.</summary>
     public static IEnumerable<(string Name, Piece Piece)> Pieces(IReadOnlyDictionary<string, Mesh> kit)
     {
-        const float r = 5, thick = .62f; var m = new CityMesh { Mark = new(1, 0, .06f, 0) }; Vector3 At(float x, float y) => new(x, r + y, 0); Vector3 Rim(int i) { float a = i * MathF.Tau / 20; return At(MathF.Sin(a) * (r - .3f), MathF.Cos(a) * (r - .3f)); }
-        for (int i = 0; i < 20; i++) m.Bar(Rim(i), Rim(i + 1), thick, .6f, "gold"); Vector3 top = At(0, 4.1f), left = At(-3.7f, -2.3f), right = At(3.7f, -2.3f);
-        m.Bar(left, top, thick, .75f, "gold"); m.Bar(right, top, thick, .75f, "gold"); m.Bar(left + new Vector3(-.3f, 0, 0), right + new Vector3(.3f, 0, 0), .75f, thick, "gold"); foreach (float t in new[] { .32f, .6f }) m.Bar(left.Lerp(top, t), right.Lerp(top, t), .5f, thick * .8f, "gold");
-        var ring = m.Done(); yield return ("order", new(ring, ring, new(r * 2, r * 2, thick), m.Triangles, m.Triangles));
+        Piece Of(int sides) { var m = Pyramid(sides); var mesh = m.Done(); return new(mesh, mesh, new(10, 10, 1.6f), m.Triangles, m.Triangles); }
+        var near = Of(28); var far = Of(10); yield return ("order", near with { Far = far.Near, FarTriangles = far.Triangles });
         foreach (var name in new[] { "banner_long", "flag_pole" }) if (kit.TryGetValue(name, out var of))
         {
             var mesh = (Mesh)of.Duplicate(); for (int i = 0; i < mesh.GetSurfaceCount(); i++) if (mesh.SurfaceGetMaterial(i) == CityParts.Look("flag")) mesh.SurfaceSetMaterial(i, CityParts.Look("order")); var p = CityParts.Get(name); yield return ("order_" + name, p with { Near = mesh, Far = mesh, FarTriangles = p.Triangles });
         }
+    }
+
+    /// <summary>A pyramid with an edge toward the viewer, on three long steps, in a ring. Both sides are the same.</summary>
+    static CityMesh Pyramid(int sides)
+    {
+        const float r = 5, deep = .32f; var m = new CityMesh { Mark = new(1, 0, .10f, 0) }; Vector3 At(float x, float y, float z) => new(x, r + y, z); Vector3 Rim(int i, float q, float z) { var (x, y) = MathF.SinCos(i * MathF.Tau / sides); return At(x * q, y * q, z); }
+        foreach (int e in new[] { 1, -1 })
+        {
+            void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d) { if (e > 0) m.Quad(a, b, c, d, "gold"); else m.Quad(d, c, b, a, "gold"); }
+            for (int i = 0; i < sides; i++) { Face(Rim(i + 1, r - .8f, e * deep), Rim(i, r - .8f, e * deep), Rim(i, r, e * deep), Rim(i + 1, r, e * deep)); if (e < 0) continue; m.Quad(Rim(i + 1, r, deep), Rim(i, r, deep), Rim(i, r, -deep), Rim(i + 1, r, -deep), "gold"); m.Quad(Rim(i, r - .8f, deep), Rim(i + 1, r - .8f, deep), Rim(i + 1, r - .8f, -deep), Rim(i, r - .8f, -deep), "gold"); }
+            Vector3 top = At(0, 3.5f, 0), left = At(-3, -2.1f, 0), right = At(3, -2.1f, 0), edge = At(.7f * e, -2.1f, e * 1.3f); var (first, last) = e > 0 ? (right, left) : (left, right); m.Quad(first, edge, top, top, "gold"); m.Quad(edge, last, top, top, "gold");
+        }
+        foreach (int e in new[] { 1, -1 }) for (int k = 0; k < 3; k++) { float y = 1.05f - k * 1.15f, inner = (3.5f - y) / 5.6f * 3 + .45f; m.Bar(At(e * inner, y, 0), At(e * (MathF.Sqrt(r * r - y * y) - .5f), y, 0), .5f, .6f, "gold"); }
+        return m;
     }
 
     /// <summary>Dyes the cloth for whoever holds the city now.</summary>
@@ -37,8 +49,11 @@ public static class CitySigns
         Dye(f); foreach (var b in p.Boards) Screen(s.Mesh, b);
         if (!f.Rebels)
         {
-            foreach (var t in p.Things.GetValueOrDefault("dome", [])) Order(s, t, t.At.Y + CityParts.Size("dome").Y * t.Scale.Y - 2.5f, 0, 1.1f);
-            foreach (var t in p.Things.GetValueOrDefault("parade_ground", [])) Order(s, t, t.At.Y + 11 * t.Scale.Y, -19.5f, .62f);
+            foreach (var t in p.Things.GetValueOrDefault("dome", [])) Order(s, t, CityParts.Size("dome").Y - 2.5f, 0, 1.1f);
+            foreach (var t in p.Things.GetValueOrDefault("parade_ground", [])) Order(s, t, 11, -19.5f, .62f);
+            foreach (var t in p.Things.GetValueOrDefault("statue", [])) Order(s, t, 3.6f, 2.98f, .2f);
+            foreach (var t in p.Things.GetValueOrDefault("palace_a", [])) foreach (int e in new[] { -1, 1 }) Order(s, t, 16.2f, 19.5f, .95f, e * 34);
+            foreach (var t in p.Things.GetValueOrDefault("palace_b", [])) Order(s, t, 27, 31.5f, 1.1f);
         }
         if (!p.Plain) return;
         // The common town has no places of its own for screens. They stand on its largest squares and look at whoever arrives, with a banner on either side.
@@ -51,8 +66,8 @@ public static class CitySigns
         }
         foreach (var b in p.Blocks.Where(b => b.Zone == Zone.Plaza && !p.Look.Under)) for (int i = 0; i < 4; i++) { var at = b.Corners[i].Lerp(b.Mid, .17f); s.Put(i % 2 == 0 ? "flag_pole" : "order_flag_pole", at, p.Right, Vector3.One * 1.35f, Colors.White); }
     }
-    /// <summary>The golden pyramid on a building: at this height and this far in front of its middle.</summary>
-    static void Order(CityState s, Thing on, float y, float ahead, float size) { var front = new Vector2(MathF.Sin(on.Yaw), MathF.Cos(on.Yaw)); s.Put("order", new Vector2(on.At.X, on.At.Z) + front * ahead * on.Scale.Z, front, Vector3.One * size * on.Scale.X, Colors.White, y); }
+    /// <summary>The golden pyramid on a building. All lengths are those of the model: how high it stands, how far in front of the middle and how far to the side.</summary>
+    static void Order(CityState s, Thing on, float up, float ahead, float size, float aside = 0) { var front = new Vector2(MathF.Sin(on.Yaw), MathF.Cos(on.Yaw)); s.Put("order", new Vector2(on.At.X, on.At.Z) + front * ahead * on.Scale.Z + new Vector2(front.Y, -front.X) * aside * on.Scale.X, front, Vector3.One * size * on.Scale.X, Colors.White, on.At.Y + up * on.Scale.Y); }
 
     /// <summary>One news screen in a frame of steel.</summary>
     static void Screen(CityMesh m, Board b)

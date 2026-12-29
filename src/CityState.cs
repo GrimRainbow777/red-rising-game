@@ -40,6 +40,9 @@ public partial class CityState : Node3D
         Forts(f.Forts, f.Sites.Contains(Works.Forts)); foreach (var y in plan.Drills) Parade(y); Unrest(); War(); CitySigns.Hang(this, plan, f); plan.Kind.State(this, f, city.Life);
         field?.QueueFree(); field = this.Add(new CityField { Low = city.Low, Shadows = city.Low ? 380 : 900 }); field.Fill(things); works?.QueueFree(); works = mesh.Triangles == 0 ? null : this.Add(new MeshInstance3D { Mesh = mesh.Done(), MaterialOverride = null }); city.Life.Raise(plan.Look); return true;
     }
+#if DEBUG
+    public List<Thing> Things4Test(string piece) => things.GetValueOrDefault(piece, []);
+#endif
     public void Look(Camera3D cam, bool moved) => field?.Look(cam, moved);
 
     // ------------------------------------------------------------ building

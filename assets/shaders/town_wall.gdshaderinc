@@ -62,6 +62,7 @@ void fragment() {
 	if (layer == 30) { vec2 cell = floor(UV * 4.0); float sign_no = cell.x + cell.y * 4.0; screen = (sign_no == 8.0 || sign_no >= 10.0 && sign_no <= 14.0) && fract(seed * 13.7 + sign_no * 0.31) < 0.67; pane_at = fract(UV * 4.0); pane_x *= 4.0; pane_y *= 4.0; }
 	if (screen) { lamp = true; glass = metal = 0.0; }
 	vec3 n = vec3((d.rg * 2.0 - 1.0) * vec2(1.0, 1.0), 0.0); n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
+	if (screen) { n = vec3(0.0, 0.0, 1.0); c = vec4(0.0); }
 	vec3 flat_n = NORMAL; NORMAL = normalize(TANGENT * n.x + BINORMAL * n.y + NORMAL * n.z);
 
 	vec3 tint = v_own.rgb; float soft = 1.0 - max(metal, glass * float(!lamp));
@@ -125,12 +126,12 @@ void fragment() {
 	ALBEDO = col * shade;
 	METALLIC = max(metal * 0.9, pane * 0.62);
 	ROUGHNESS = clamp(d.b, 0.06 + 0.46 * smoothstep(0.7, 0.95, v_up.y) * (1.0 - max(metal, glass)), 1.0);
-	SPECULAR = 0.5;
+	SPECULAR = screen ? 0.0 : 0.5;
 	AO = shade; AO_LIGHT_AFFECT = 0.25;
 	vec3 view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	// Panes stand a little crooked and mirror more sky than street.
 	vec3 mirrored = reflect(-view, nw); mirrored.y = mix(mirrored.y, abs(mirrored.y) + 0.12, glass * 0.85); mirrored = normalize(mirrored);
-	RADIANCE = vec4(mirror_sky(mirrored, ROUGHNESS) * mix(0.55, 1.0, shade) * mix(1.0, 0.7, glass), 1.0);
+	RADIANCE = vec4(screen ? vec3(0.0) : mirror_sky(mirrored, ROUGHNESS) * mix(0.55, 1.0, shade) * mix(1.0, 0.7, glass), 1.0);
 	IRRADIANCE = vec4(around(nw), 1.0);
 	EMISSION = light;
 	FOG = haze(v_at, CAMERA_POSITION_WORLD);
