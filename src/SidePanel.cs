@@ -98,7 +98,8 @@ public partial class SidePanel : GamePanel
         if (region != Game.City) corner.Add(Kit.IconButton("city", () => Game.EnterCity(region), $"Visit\nFly down and see {Lore.InText(region)} from close by.\nKey: V", 32));
         top.Add(new ColorRect { Color = color }.Min(0, 2).Quiet());
         // Orders take the place of the text, and both have room for two lines, so that the buttons below stay where they are.
-        var words = top.Add(Kit.Pad(0, 0, 0, 0)).Min(0, 38); words.Add(Plans() ?? Kit.Label(info.Text, 14, Ui.Dim, wrap: true)).Mid();
+        // A city that waits for a Triumph needs the room for something else.
+        var plans = Plans(); if (plans != null || V.Me.TriumphAt != region) { var words = top.Add(Kit.Pad(0, 0, 0, 0)).Min(0, 38); words.Add(plans ?? Kit.Label(info.Text, 14, Ui.Dim, wrap: true)).Mid(); }
         void Note(string icon, string text, string tip, Color tone) { var x = Kit.Row(8); x.Add(Kit.Icon(icon, 18, tone)); x.Add(Kit.Label(text, 15, tone, Ui.Medium)); top.Add(Rich(x, tip)); }
         if (region == V.Throne) Note("claim", $"{GameScreen.Upper(V.Prize)} is claimed from here.", $"{GameScreen.Upper(V.Prize)}\nTo claim it, hold this province and {V.ClaimRegions} in all, with {Balance.ClaimStanding:0} standing and willing Golds. Then keep them for {V.ClaimHold} turns.", Ui.Warn);
         if (region == Lore.Citadel && V.HomeFleet) Note("ship", "The Sovereign's home fleet guards Luna.", "The home fleet\nWhile the Praetorians hold the Citadel, no other fleet may lie over Luna, and no Iron Rain can fall on any of its provinces. Legions still land where a fleet lane ends.", Ui.Dim);
