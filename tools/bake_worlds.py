@@ -818,6 +818,14 @@ def shield(g, lat, lon, R, height, seed, caldera, scarp=0.12, power=1.35):
 
 # ---------------------------------------------------------------- Mars
 
+# Where the northern sea ends: longitude and latitude of its shore. Tharsis, Alba and Tempe reach far north, Chryse and Isidis are gulfs.
+SHORE = ((-180, -168, -152, -141, -128, -112, -96, -82, -70, -60, -50, -40, -30, -18, -4, 12, 28, 44, 58, 70, 80, 90, 100, 112, 124, 136, 150, 165, 180),
+         (-8, -5, 0, 14, 31, 44, 48, 40, 34, 27, 15, 9, 9, 17, 26, 25, 28, 33, 32, 25, 11, 3, 2, 3, 0, -3, -8, -10, -9))
+# Where islands stand: latitude, longitude, radius of the group in degrees, and how much of it is land.
+ISLES = ((48, -25, 9, .62), (57, -8, 10, .5), (34, -38, 9, .42), (43, 107, 10, .62), (27, 118, 11, .45), (56, 134, 12, .5), (24, 146, 10, .95), (40, 168, 13, .5), (57, -80, 9, .6), (62, -112, 10, .45), (44, 88, 9, .42), (62, 100, 9, .45), (12, 160, 9, .45), (38, 142, 8, .42), (50, -48, 9, .45),
+         (16, -164, 13, .55), (36, -158, 13, .5), (52, -176, 12, .45), (62, 60, 10, .55), (50, 74, 7, .5), (15, 172, 7, .55), (30, -52, 5, .4), (66, 10, 7, .5), (16, 90, 4, .4))
+
+
 def mars_macro(g):
     w = g.warp(0.16, 1.7, 7, 11, 0.55)
     n1 = g.fbm(1.6, 20, 0.52, seed=21, warp=w)
@@ -835,20 +843,21 @@ def mars_macro(g):
     # Tharsis rise
     th = g.dist(2, -98, w)
     h += 0.45 * (1 - smooth(5, 34, th))
-    # seas: north, the far side, gulfs
+    # The northern lowlands are full of water. The shore follows the true edge of the southern highlands.
     n3 = 13 * g.fbm(2.4, 20, 0.55, seed=24) + 5 * g.fbm(9, 20, 0.6, seed=25)
-    n4 = 30 * g.fbm(1.9, 20, 0.55, seed=27, warp=w)
-    sea = smooth(51, 66, g.LAT + n3) * 0.8
-    far = 180 - np.abs(g.LON)
-    sea = np.maximum(sea, 0.95 * (1 - smooth(30, 47, far + n3 * .6 + n4)) * (1 - smooth(-50, -66, g.LAT + n3 + n4 * .4)))
-    # island arcs in the wide ocean
-    isl = smooth(0.52, 0.80, g.ridged(3.1, 20, 0.5, seed=28, warp=w) + 0.22 * g.fbm(4, 5, seed=29))
-    sea = sea * (1 - 0.75 * isl)
-    for pts, r in ((((62, -62), (45, -58), (33, -46), (27, -32), (24, -20)), 9),
-                   (((66, 62), (46, 66), (31, 76), (17, 86)), 8.5)):
-        D, _ = polyline(g, pts, w)
-        sea = np.maximum(sea, 0.75 * (1 - smooth(r * 0.45, r * 1.25, D + n3 * 0.45)))
-    for a, o, r in ((-27, -90, 4.6), (-21, 106, 6), (-58, -100, 9), (-62, 120, 8), (13, 38, 3.2), (-14, 34, 3.5), (30, 47, 3.0), (-52, -38, 4.0)):
+    n4 = g.fbm(3.4, 20, 0.58, seed=27, warp=w)
+    shore = np.interp(g.LON, SHORE[0], SHORE[1]).astype(F32)
+    into = g.LAT - shore + 5 + .62 * n3 + 7 * n4                    # degrees beyond the shore
+    sea = .16 * smooth(-1.5, 2.5, into) + .74 * smooth(1, 26, into)
+    # islands: ridges that rise out of the shallows, a few large ones, and wide open water between them
+    ridge = g.ridged(5.2, 20, 0.5, seed=28, warp=w); speck = g.ridged(13, 20, .55, seed=29, warp=g.warp(.03, 8, 5, 34))
+    field = np.zeros_like(h)
+    for a, o, r, k in ISLES:
+        field = np.maximum(field, k * (1 - smooth(.35, 1.15, g.dist(a, o, w) / r)))
+    isle = np.maximum(smooth(.62, .30, 1.05 - ridge * (.55 + .75 * field) - .30 * field), field * smooth(.36, .56, speck + .16 * field) * .95)
+    sea = sea * (1 - isle * smooth(.02, .30, field + .10 * smooth(.1, .5, n4)))
+    sea = sea * (1 - smooth(76, 82, g.LAT + .5 * n3))           # the land under the northern ice
+    for a, o, r in ((13, 88, 9.5), (-27, -92, 4.0), (-21, 106, 5), (-58, -100, 7), (-62, 128, 7), (13, 38, 2.6), (-14, 34, 3.2), (-52, -38, 3.6), (-38, -160, 5.5), (-20, 160, 4.5), (-46, 172, 5)):
         sea = np.maximum(sea, 0.62 * (1 - smooth(r * 0.4, r * 1.3, g.dist(a, o, w) + n3 * 0.4)))
     h = h - sea * (0.55 + h * 0.9)
     # basins: raised broken rim, terraced slope, sea on the floor
@@ -861,7 +870,8 @@ def mars_macro(g):
     # keep land around the seats of power
     for p in seeds_of("mars"):
         d = g.dist(p["Lat"], p["Lon"], w)
-        t = 1 - smooth(4, 13, d)
+        near, far = (2.2, 7) if p["Name"] in ("Utopia", "Acidalia") else (3.2, 10)      # an island, or a piece of the coast
+        t = 1 - smooth(near, far, d + .25 * n3)
         h = lerp(h, np.maximum(h, 0.13 + 0.10 * n2 + 0.05 * rough), t)
     # craters, old and worn in the highlands
     rng = np.random.default_rng(5)
@@ -930,6 +940,9 @@ def cavity(g, h, deg):
     return h - g.blur(h, deg)
 
 
+GREEN = .50                  # the share of Mars that is green
+
+
 def mars(W):
     g, h, A, x = grow(mars_macro, (45, 18, 7), W)
     f = g.fbm
@@ -939,6 +952,10 @@ def mars(W):
     C = crater_list(rng, 26000, 0.17, 2.4, 2.0, 0.085, lambda v, r: sm(v), (0.0, 0.8))
     h, fr2, fl2 = stamp(g, h, C[C[:, 3] / D2R > 360 / W * 1.6], 45)
     x["fresh"] = np.maximum(x["fresh"], fr2); x["floor"] = np.maximum(x["floor"], fl2)
+    # Old craters on wet ground hold lakes.
+    pick = g.fbm(9, 3, .5, seed=47)
+    pond = smooth(.55, .85, x["floor"]) * (h > 0) * (h < .42) * smooth(-.12, .02, pick)
+    h = np.where(pond > .5, -.05 * pond, h).astype(F32)
     land = h > 0
     step = 360 / W
     slope = np.hypot((np.roll(h, -1, 1) - np.roll(h, 1, 1)) / np.maximum(g.cos, .03)[:, None], np.roll(h, -1, 0) - np.roll(h, 1, 0)) / (2 * step)
@@ -949,7 +966,7 @@ def mars(W):
     fine = f(40, 20, 0.65, seed=404)
     # dust to bare rock to basalt
     t = 0.50 + 0.55 * a1 + 0.28 * a2 + 0.10 * fine + 0.25 * np.clip(h - 0.3, -.4, .6)
-    img = ramp(t, [(0.0, (66, 44, 36)), (0.25, (104, 64, 46)), (0.5, (142, 91, 62)), (0.72, (173, 121, 84)), (1.0, (204, 164, 126))])
+    img = ramp(t, [(0.0, (74, 38, 28)), (0.25, (118, 58, 38)), (0.5, (158, 84, 52)), (0.72, (184, 112, 72)), (1.0, (212, 156, 112))])
     # dark plains
     dk = np.zeros_like(h)
     for a, o, ra, ro in ((9, 66, 13, 10), (-6, 70, 9, 8), (-26, 135, 9, 26), (-32, -115, 9, 24), (-30, -10, 8, 22), (-22, 40, 8, 18), (44, -28, 10, 18), (-2, 8, 6, 14), (30, 100, 7, 12)):
@@ -964,29 +981,34 @@ def mars(W):
     img = mix(img, (62, 40, 36), smooth(0.02, 0.2, x["cald"]) * 0.75)
     # fresh crater ejecta lighter, floors darker
     img *= (1 + 0.22 * x["fresh"] * (0.6 + a2) - 0.12 * x["floor"])[..., None]
-    # living green: near water, along rivers, low ground, warm latitudes
-    seam = g.blur((~land).astype(F32), 2.6)
+    # Life took the low and the wet ground, half of the planet. The high south, the volcanoes and steep rock stay red.
     seaw = g.blur((~land).astype(F32), 8.0)
-    river = np.clip(np.log10(np.maximum(A, 1e-3) / 1.2) / 1.6, 0, 1) * land
-    rw = np.clip(g.blur(river.astype(F32), 0.45) * 3.0, 0, 1)
-    low = 1 - smooth(0.12, 0.55, h)
+    river = np.clip(np.log10(np.maximum(A, 1e-3) / .8) / 1.6, 0, 1) * land
+    rw = .45 * np.clip(g.blur(river.astype(F32), 0.45) * 3.0, 0, 1) + .55 * np.clip(g.blur(river.astype(F32), 1.8) * 5.0, 0, 1)
+    low = 1 - smooth(0.12, 0.62, .5 * h + .5 * g.blur(h, 1.5))
     near = np.zeros_like(h)                       # farmed land around the seats
     for p in seeds_of("mars"):
-        near = np.maximum(near, 1 - smooth(2, 11, g.dist(p["Lat"], p["Lon"], w) + 4 * a2))
-    temp = 1 - smooth(48, 66, np.abs(g.LAT) + 5 * a2)
-    wet = 1.5 * seam + 1.8 * seaw + 0.9 * rw * (0.3 + low) + 0.6 * x["can"] * low + 0.34 * near + 0.16 * smooth(8, 30, g.LAT) * low - 0.14
-    wet = wet * (0.25 + low) * temp + 0.42 * a2 * smooth(0, .25, wet) + 0.10 * fine
-    wet -= 0.25 * smooth(.06, .3, slope)
-    g1 = smooth(0.10, 0.62, wet) * land
-    veg = ramp(wet + .25 * a1 + .15 * fine, [(0.1, (116, 100, 64)), (0.35, (84, 86, 52)), (0.6, (52, 66, 40)), (0.95, (31, 48, 33))])
-    img = mix(img, veg, np.clip(g1 * 1.05, 0, 0.94))
+        near = np.maximum(near, 1 - smooth(2, 13, g.dist(p["Lat"], p["Lon"], w) + 4 * a2))
+    wild = f(1.5, 20, .58, seed=405, warp=w)      # whole regions are wetter or drier than others
+    wet = .9 * seaw + .85 * rw * (.3 + low) + .75 * low + .9 * smooth(.2, .8, x["can"]) * low + .30 * near + .55 * wild + .20 * a2 + .06 * fine
+    wet -= .75 * smooth(.30, .85, h) + .9 * x["vol"] * smooth(.12, .5, h) + .30 * smooth(.06, .3, slope) + .022 * np.maximum(np.abs(g.LAT) - 52, 0)
+    # The line between green and red is set so that green covers this share of the planet.
+    aw = np.broadcast_to(g.cos[:, None], h.shape); o = np.argsort(-np.where(land, wet, -9)[::4, ::4].ravel()); cs = np.cumsum(aw[::4, ::4].ravel()[o]); line = np.where(land, wet, -9)[::4, ::4].ravel()[o][np.searchsorted(cs, GREEN * cs[-1])]
+    lush = wet - line
+    g1 = smooth(-.10, .16, lush) * land
+    veg = ramp(lush + .22 * a1 + .13 * fine, [(-.1, (150, 126, 78)), (.08, (122, 120, 70)), (.28, (84, 102, 56)), (.55, (52, 80, 45)), (.95, (30, 58, 38))])
+    plain = smooth(.02, .30, f(7, 20, .55, seed=406, warp=w)) * smooth(.3, .02, slope) * smooth(.45, .1, h)
+    veg = mix(veg, ramp(.5 + .8 * fine + .3 * a2, [(0, (92, 116, 54)), (1, (146, 146, 82))]), plain * .55)       # meadows and fields between the woods
+    img = mix(img, veg, np.clip(g1 * 1.05, 0, 0.97))
+    print(f"mars: sea {float((aw * ~land).sum() / aw.sum()):.2f}, green {float((aw * (g1 > .5)).sum() / aw.sum()):.2f}")
+    temp = 1 - smooth(56, 74, np.abs(g.LAT) + 5 * a2)
     # shading that is not sunlight: crevices, steep rock
     img *= (1 + 0.13 * cav - 0.08 * smooth(.1, .7, slope))[..., None]
     img *= (1 + 0.10 * fine)[..., None]
     # rivers and water
-    img = mix(img, (26, 48, 52), smooth(0.42, 0.75, river) * low * temp * 0.85)
+    img = mix(img, (28, 66, 82), smooth(0.36, 0.66, river) * (.25 + low) * temp * 0.9)
     depth = np.minimum(h, 0) + 0.05 * a2 * smooth(0, -.12, h)
-    sea = water_colour(depth, (38, 66, 66), (13, 40, 52), (6, 20, 32), 5.5)
+    sea = water_colour(depth, (62, 122, 124), (18, 66, 92), (8, 32, 62), 2.6)
     sea *= (1 + 0.10 * a2 + 0.05 * fine)[..., None]
     img = np.where(land[..., None], img, sea)
     beach = np.exp(-(np.maximum(h, 0) / 0.010)) * land
@@ -994,14 +1016,14 @@ def mars(W):
     # ice caps with spiral troughs, winter snow, sea ice
     al = np.abs(g.LAT)
     n = f(5, 20, 0.6, seed=410)
-    for s, edge in ((1, 78), (-1, 77)):
+    for s, edge in ((1, 81), (-1, 79)):
         la = g.LAT * s
         cap = smooth(edge - 2.0, edge + 2.0, la + 5.5 * n + 2.0 * fine + 8 * np.clip(h, -.1, .2))
         sp = np.sin((g.LON * D2R * 3 + (90 - la) * 0.62) + 3.0 * n)
         ice = ramp(0.55 + .45 * n + .2 * fine, [(0, (208, 214, 220)), (1, (246, 247, 247))])
         ice = mix(ice, (176, 140, 116), 0.55 * smooth(.62, .95, sp) * smooth(90, 86, la) * smooth(edge, edge + 4, la))
         img = mix(img, ice, cap)
-        frost = smooth(edge - 16, edge - 2, la + 9 * n + 5 * cav * .5) * (0.55 + 0.4 * fine) * np.where(land, 1, .35)
+        frost = smooth(edge - 12, edge - 2, la + 9 * n + 5 * cav * .5) * (0.55 + 0.4 * fine) * np.where(land, 1, .35)
         img = mix(img, (226, 226, 228), np.clip(frost, 0, .8) * (1 - cap))
     peaks = smooth(0.95, 1.5, h + .25 * n) * 0.35
     img = mix(img, (232, 226, 222), peaks * smooth(-.1, .5, fine + .2))
