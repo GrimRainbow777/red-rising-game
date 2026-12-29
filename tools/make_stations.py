@@ -7,7 +7,7 @@ import bpy
 import bmesh
 from mathutils import Matrix, Vector, noise
 from modelkit import Model, Style, move, rgb, scale, turn
-from make_ships import section, engine
+from make_ships import engine
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'stations')
 TAU = math.tau
@@ -15,6 +15,12 @@ STEEL, LIT, DARK, GUN, PALE = Style('8c97a8', .10), Style('8791a2', .42), Style(
 IVORY, HALL, GOLD, RUST, BONE = Style('ece3cf', .10), Style('dcd3c0', .62), Style('dcb56a'), Style('96583f'), Style('c9b99f', .12)
 WARM, COLD, WORK, RED, LAVA, WELD = Style('ffc78c', lamp=1.5), Style('b4dcff', lamp=1.5), Style('ffe2b4', lamp=1.5), Style('ff4a38', lamp=3, blink=.2), Style('ff5a1c', lamp=2.2), Style('bfe4ff', lamp=2.9, blink=.6)
 GLASS = Style('9fb8c8', .75)
+
+
+def outline(w, up, low, chine=0, z=0, ridge=.16):
+    """A hull section: a flat ridge on top, a long slope down to a sharp side, and a shallower belly."""
+    return [(ridge * w, up + z), (w * .62, up * .52 + z), (w, chine + z), (w * .55, -low * .62 + z), (ridge * w, -low + z), (-ridge * w, -low + z), (-w * .55, -low * .62 + z), (-w, chine + z), (-w * .62, up * .52 + z), (-ridge * w, up + z)]
+def section(y, *a, **k): return [(x, y, z) for x, z in outline(*a, **k)]
 
 
 def spin(a, r=0, z=0): return turn(a) @ move(r, 0, z)

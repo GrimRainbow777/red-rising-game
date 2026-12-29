@@ -172,7 +172,7 @@ public static class Lore
     // ---------------------------------------------------------------- minor Houses
 
     /// <summary>
-    /// The family that holds each province while none of the great Houses does. All of them are names of Houses in the books, and only names. Where a book ties one to a place, it stands there:
+    /// The family that holds each province while none of the great Houses does. All of them are names of Houses in the books, and only names. The families of Attica and of the Belt are our own. Where a book ties one to a place, it stands there:
     /// Arcos on Europa, Cordovan on Ganymede, Rath on Elysium, Caan on Phobos, Trachus in the south of Mars, Carthii on Venus, Norvo beyond Jupiter. Some own land on more than one world.
     /// </summary>
     static readonly string[] families =
