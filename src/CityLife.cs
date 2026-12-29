@@ -49,7 +49,7 @@ public partial class CityLife : Node3D
     public void Stand(string piece, IReadOnlyList<(Vector3 At, float Yaw, Color Paint, Stance Stance)> people, Part part, bool extra = false, float size = 1)
     {
         if (people.Count == 0) return; var d = new float[people.Count * Stride]; for (int i = 0, o = 0; i < people.Count; i++, o += Stride) { var p = people[i]; var (s, c) = MathF.SinCos(p.Yaw); (d[o], d[o + 2], d[o + 3]) = (c * size, s * size, p.At.X); (d[o + 5], d[o + 7]) = (size, p.At.Y); (d[o + 8], d[o + 10], d[o + 11]) = (-s * size, c * size, p.At.Z); Dress(d, o, p.Paint, p.Stance == Stance.Cheers ? .4f : .2f); }
-        Join(piece, d, [people[0].At, people[people.Count / 2].At, people[^1].At], part, 620, extra);
+        Join(piece, d, [.. Enumerable.Range(0, Math.Min(24, people.Count)).Select(i => people[i * people.Count / Math.Min(24, people.Count)].At)], part, 620, extra);
     }
     void Join(string piece, float[] data, Vector3[] probe, Part part, float reach, bool extra)
     {
@@ -80,7 +80,7 @@ public partial class CityLife : Node3D
         var bytes = new byte[img.Length * 4]; Buffer.BlockCopy(img, 0, bytes, 0, bytes.Length); table = ImageTexture.CreateFromImage(Image.CreateFromData(Points, Math.Max(1, rows.Count), false, Image.Format.Rgbaf, bytes)); foreach (var n in new[] { "move", "figure" }) CityParts.Look(n).SetShaderParameter("paths", table);
         foreach (var (name, h) in herds)
         {
-            int all = h.Fixed.Sum(g => g.Count) + h.Extra.Sum(g => g.Count); if (h.Near != null && all <= h.Room) continue; h.Room = all + all / 4 + 8; h.Buffer = new float[h.Room * Stride]; bool person = name is "noble" or "soldier" || name.StartsWith("person"); h.Piece = CityParts.Get(name); h.Close = (person ? 55 : 160) * (Low ? .5f : 1);
+            int all = h.Fixed.Sum(g => g.Count) + h.Extra.Sum(g => g.Count); if (h.Near != null && all <= h.Room) continue; h.Room = all + all / 4 + 8; h.Buffer = new float[h.Room * Stride]; bool person = name is "noble" or "soldier" || name.StartsWith("person"); h.Piece = CityParts.Get(name); h.Close = (person ? 60 : 160) * (Low ? .5f : 1);
             h.Near?.QueueFree(); h.Far?.QueueFree(); h.Near = Make(h.Piece.Near, h.Room, person ? "figure" : "move"); h.Far = Make(h.Piece.Far, h.Room, person ? "figure" : "move");
         }
         smoke = Cards(smoke, puffs, "smoke"); shine = Cards(shine, shines, "glow");
@@ -106,7 +106,7 @@ public partial class CityLife : Node3D
             {
                 int n = 0; foreach (var g in h.Fixed.Concat(h.Extra))
                 {
-                    float d = 1e9f; foreach (var p in g.Probe) d = Math.Min(d, p.DistanceTo(eye)); if (d < h.Close != (pass == 0) || d > g.Reach * far + (g.Part == Part.People ? above * .5f : 0)) continue; bool seen = true; foreach (var p in planes) if (p.DistanceTo(g.Mid) > g.Radius) { seen = false; break; } if (!seen) continue;
+                    float d = 1e9f; for (int i = 0; i < g.Probe.Length; i++) d = Math.Min(d, Geometry3D.GetClosestPointToSegment(eye, g.Probe[i], g.Probe[(i + 1) % g.Probe.Length]).DistanceTo(eye)); if (d < h.Close != (pass == 0) || d > g.Reach * far + (g.Part == Part.People ? above * .5f : 0)) continue; bool seen = true; foreach (var p in planes) if (p.DistanceTo(g.Mid) > g.Radius) { seen = false; break; } if (!seen) continue;
                     int show = (int)MathF.Ceiling(g.Count * (g.Part switch { Part.People => Crowds, Part.Traffic => Traffic, _ => 1 }) * (Low && g.Part != Part.Always ? .45f : 1)); Array.Copy(g.Data, 0, h.Buffer, n * Stride, show * Stride); n += show;
                 }
                 var m = pass == 0 ? h.Near : h.Far!; if (n > 0) m.Multimesh.Buffer = h.Buffer; m.Multimesh.VisibleInstanceCount = n; m.Visible = n > 0; Shown += n; Triangles += n * (pass == 0 ? h.Piece.Triangles : h.Piece.FarTriangles);
