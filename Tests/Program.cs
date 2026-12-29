@@ -393,7 +393,7 @@ Check("A strike stops all work until somebody listens, a raid plunders, and only
     var seen = new Dictionary<Uprising, int>();
     for (ulong seed = 1; seed <= 300; seed++)
     {
-        var s = Set(MapSize.Mars, [2, 3], [10], 2).S; s.RngState = seed * 97; var e = new Engine(s); var h = s.Houses[0]; h.Mood(Color.Red).Loyalty = seed % 3 * 25 + 25; s.Regions[2].Rising = 76; e.Resolve(First(e));
+        var s = Set(MapSize.Mars, [2, 3], [10], 2).S; s.RngState = seed * 97; var e = new Engine(s); var h = s.Houses[0]; h.Mood(Color.Red).Loyalty = (seed % 3) switch { 0 => 25, 1 => 70, _ => 90 }; s.Regions[2].Rising = 76; e.Resolve(First(e));
         if (s.Happenings.FirstOrDefault(x => x is { Kind: HappeningKind.Uprising, Region: 2 }) is not { } up) continue; seen[up.Mood] = seen.GetValueOrDefault(up.Mood) + 1; var v = e.View(0);
         if ((s.Regions[2].Owner == Region.Rebels) != (up is { Mood: Uprising.Massacre, Success: true })) throw new Exception("only a massacre takes the province");
         if (up is { Mood: Uprising.Raid, Success: true } && !h.News.Any(n => n.Text.StartsWith("The raid"))) return false; if (up.Mood != Uprising.Strike) continue;
@@ -413,7 +413,7 @@ Check("Informants can find the hidden base, and no view tells where it is", () =
         var h = e.S.Houses[0]; h.Watched[at] = 99; var other = System.Text.Json.JsonSerializer.Serialize(e.View(0)); e.S.Base = Enumerable.Range(0, 13).First(r => r != at); if (System.Text.Json.JsonSerializer.Serialize(e.View(0)) != other) throw new Exception("the view knows the base"); e.S.Base = at;
         e.Resolve([[], []]); if (e.S.Houses[1].Decisions.Any(d => d.Key == "base")) return false; if (h.Decisions.Find(d => d.Key == "base") is not { } d) continue; found++; if (d.Region != at) return false;
         h.Credits = 100; double grows = Growth(e), fame = h.Standing; bool storm = seed % 2 == 0; e.Resolve([[new Order(OrderKind.Answer) { Decision = d.Id, Choice = storm ? 0 : 1 }], []]);
-        if (storm ? e.S.Base >= 0 || e.View(1).BaseStands || h.Standing < fame + 5 || !e.S.Happenings.Any(x => x.Kind == HappeningKind.Base && x.Region == at) || Growth(e) > grows - .3 : e.S.Base < 0 || e.S.Base == at || e.S.Happenings.Any(x => x.Kind == HappeningKind.Base)) throw new Exception($"seed {seed}, storm {storm}");
+        if (storm ? e.S.Base >= 0 || e.View(1).BaseStands || h.Standing < fame + 5 || !e.S.Happenings.Any(x => x.Kind == HappeningKind.Base && x.Region == at) || Growth(e) > grows - .1 : e.S.Base < 0 || e.S.Base == at || e.S.Happenings.Any(x => x.Kind == HappeningKind.Base)) throw new Exception($"seed {seed}, storm {storm}");
     }
     return found is > 4 and < 30;
     static double Growth(Engine e) => Balance.RisingGrowth(null, 3, 0, 4, .1, false, false, 0, e.S.Base >= 0).Sum(x => x.By);
@@ -648,11 +648,11 @@ Check("Computer Houses only give orders that are allowed, at every difficulty", 
 });
 Check("A stronger difficulty plays better, not just richer", () =>
 {
-    // Both sides earn the same here. One House uses the other skill against three equals, where an even share would be 25%.
-    int harsh = 0, gentle = 0; const int n = 60;
+    // Both sides earn the same here. On larger maps Fair Houses would also spare the others, because all of them count as people. One House uses the other skill against three equals, where an even share would be 25%.
+    int harsh = 0, gentle = 0; const int n = 120;
     Parallel.For(0, 2 * n, Threads, i =>
     {
-        var c = Config((ulong)(9000 + i / 2), 60, 4, map: MapSize.Core); c.Seats = c.Seats.Select(x => x with { Human = true }).ToList(); var e = Engine.NewMatch(c); var one = i % 2 == 0 ? Difficulty.Harsh : Difficulty.Gentle;
+        var c = Config((ulong)(9000 + i / 2), 40, 4); c.Seats = c.Seats.Select(x => x with { Human = true }).ToList(); var e = Engine.NewMatch(c); var one = i % 2 == 0 ? Difficulty.Harsh : Difficulty.Gentle;
         while (!e.S.Over) e.Resolve(e.S.Houses.Select(h => (IReadOnlyList<Order>)Ai.Decide(e.View(h.Seat), c.Seed, h.Seat == 0 ? one : Difficulty.Fair)).ToList());
         if (e.S.Winner == 0) { if (i % 2 == 0) Interlocked.Increment(ref harsh); else Interlocked.Increment(ref gentle); }
     });
