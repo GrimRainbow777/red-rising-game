@@ -72,7 +72,7 @@ public partial class MapStage
     readonly Post[] posts = [new(Lore.Hildas, 4.6f, 11.75f, .30f), new(Lore.Ceres, -3.4f, 11.0f, .25f)];
     void ShowBelt(float dt)
     {
-        var belt = solar.Of(World.Belt); var back = here.AffineInverse(); float shine = light * belt.Here;
+        var belt = solar.Of(World.Belt); var back = here.AffineInverse(); float shine = Hollow(Current) && stage.Visible ? 0 : light * belt.Here;   // from close by, the stage shows both itself
         foreach (var s in posts)
         {
             if (shine > .02f && s.Moon == null && s.Works == null) { if (MapArt.Moon(s.Region) is { } look) moonsFar.AddChild(s.Moon = new MapBody(look, moon: true)); else if (MapStation.Orbital(s.Region) && MapStation.Named("hilda") is { } works) moonsFar.AddChild(s.Works = works); }
