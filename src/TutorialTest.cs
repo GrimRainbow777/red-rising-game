@@ -54,7 +54,11 @@ public partial class TutorialTest : Node
         switch (s.Id)
         {
             case "turn": { var c = G.Map.Clear.GetCenter(); await Drag(c, c + new Vector2(230, 20)); return; }
-            case "zoom": for (int i = 0; i < 4; i++) { foreach (bool down in new[] { true, false }) Send(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = down }, G.Map.Clear.GetCenter()); await Frames(3); } return;
+            case "zoom": await Wheel(G.Map.Clear.GetCenter(), true, 4); return;
+            // The other ways that the card names: the wheel, a double click, and the key.
+            case "worlds" when dice.Next(2) == 0 && !G.Map.Flying: await Wheel(G.Map.Clear.GetCenter(), false, 24); return;
+            case "visit" when dice.Next(2) == 0 && G.Map.Where(Tutorial.Argyre) is { } town && G.Selected == Tutorial.Argyre: await Click(town); await Click(town, true); await Frames(20); return;
+            case "visited" when dice.Next(2) == 0: await Key(Godot.Key.Backspace); await Frames(20); return;
         }
         if (guide.NowAt is { } at)
         {
@@ -66,9 +70,10 @@ public partial class TutorialTest : Node
         else await ToSignal(GetTree().CreateTimer(.15), SceneTreeTimer.SignalName.Timeout);
     }
     void Send(InputEventMouse e, Vector2 at) { var p = GetViewport().GetScreenTransform() * at; e.Position = e.GlobalPosition = p; Input.ParseInputEvent(e); }
-    async Task Click(Vector2 at)
+    async Task Wheel(Vector2 at, bool closer, int notches) { for (int i = 0; i < notches; i++) { foreach (bool down in new[] { true, false }) Send(new InputEventMouseButton { ButtonIndex = closer ? MouseButton.WheelUp : MouseButton.WheelDown, Pressed = down, Factor = 1 }, at); await Frames(2); } }
+    async Task Click(Vector2 at, bool twice = false)
     {
-        Send(new InputEventMouseMotion(), at); await Frames(1); foreach (bool down in new[] { true, false }) { Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = down, ButtonMask = down ? MouseButtonMask.Left : 0 }, at); await Frames(2); } await Frames(4);
+        Send(new InputEventMouseMotion(), at); await Frames(1); foreach (bool down in new[] { true, false }) { Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = down, ButtonMask = down ? MouseButtonMask.Left : 0, DoubleClick = twice && down }, at); await Frames(2); } await Frames(4);
     }
     async Task Drag(Vector2 a, Vector2 b)
     {
@@ -83,11 +88,13 @@ public partial class TutorialTest : Node
     {
         // A dialog other than the lesson's would lead out of the match. Everything on it is tested elsewhere.
         if (G.Busy && G.Window == null && Guide?.Now?.OnDialog != true) { await Key(Godot.Key.Escape); return; }
-        switch (dice.Next(9))
+        switch (dice.Next(11))
         {
-            case 0: await Key(new[] { Godot.Key.Escape, Godot.Key.Enter, Godot.Key.R, Godot.Key.C, Godot.Key.F, Godot.Key.N, Godot.Key.M, Godot.Key.S, Godot.Key.Key3, Godot.Key.Key4 }[dice.Next(10)]); break;
+            case 0: await Key(new[] { Godot.Key.Escape, Godot.Key.Enter, Godot.Key.R, Godot.Key.C, Godot.Key.F, Godot.Key.N, Godot.Key.M, Godot.Key.S, Godot.Key.Key3, Godot.Key.Key4, Godot.Key.V, Godot.Key.Backspace, Godot.Key.Key0, Godot.Key.E, Godot.Key.Home }[dice.Next(15)]); break;
             case 1: { var c = G.Map.Clear; await Drag(c.Position + new Vector2(dice.NextSingle(), dice.NextSingle()) * c.Size, c.GetCenter()); break; }
             case 2: if (G.V.Regions.Where(r => G.Map.Where(r.Id) != null).ToList() is { Count: > 0 } seen && !G.Busy) await Click(G.Map.Where(seen[dice.Next(seen.Count)].Id)!.Value); break;
+            case 9: { var c = G.Map.Clear; await Wheel(c.Position + new Vector2(dice.NextSingle(), dice.NextSingle()) * c.Size, dice.Next(2) == 0, 2 + dice.Next(24)); break; }
+            case 10: if (G.V.Regions.Where(r => G.Map.Where(r.Id) != null).ToList() is { Count: > 0 } near && !G.Busy) { var p = G.Map.Where(near[dice.Next(near.Count)].Id)!.Value; await Click(p); await Click(p, true); } break;
             case 3: if (!G.Busy && dice.Next(3) == 0) { await Key(Godot.Key.Enter); } break;
             default:
                 var some = G.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.IsVisibleInTree() && !b.Disabled && !Guide!.Card.IsAncestorOf(b) && b.Text is not ("Quit game" or "Leave to menu" or "Main menu" or "New match" or "Save game" or "Full screen")).ToList();

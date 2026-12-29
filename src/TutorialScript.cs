@@ -1,4 +1,3 @@
-using System.Reflection;
 using Godot;
 using RedRising.Rules;
 using static RedRising.Rules.Tutorial;
@@ -85,10 +84,11 @@ public partial class Guide
     /// <summary>Raises legions in a province, a few of them for the asking.</summary>
     Step Raise(string id, Func<string> say, Func<int> where, int most = 5) => Give(id, say, () => Enumerable.Range(1, most).Reverse().Select(n => new Order(OrderKind.Recruit) { Region = where(), Amount = n }).FirstOrDefault(o => g.Why(o) == null, new(OrderKind.Recruit) { Region = where(), Amount = 1 }), o => o.Kind == OrderKind.Recruit && o.Region == where(), () => At(where(), "Army", "Raise ", "Press the button to raise legions."));
 
-    // ------------------------------------------------------------ the city view, which other hands build
+    // ------------------------------------------------------------ places
 
-    static readonly MethodInfo? enter = typeof(GameScreen).GetMethod("EnterCity"); static CityStage? City(Node g) => g.GetChildren().OfType<CityStage>().FirstOrDefault(c => c.Visible && c.Region >= 0);
-    Control? VisitButton => Find(Panel, c => c is Button { Disabled: false } b && (b.Text == "Visit" || b.TooltipText.StartsWith("Visit")));
+    bool InCity => g.City >= 0; Control? VisitButton => Find(Panel, c => Named(c, "Visit"));
+    /// <summary>A name in the line at the top that says where the player is.</summary>
+    Control? Path(string name) => Press(name, g.Get<HudPath>());
 
     // ------------------------------------------------------------ the lessons
 
@@ -100,16 +100,16 @@ public partial class Guide
         Tell("hello", "Welcome home, my liege. I am Oswin, steward of this House. I have served three generations of Golds and buried two. Let us try to keep you.").Next = "Let us try";
         Tell("goal", "The ArchGovernor of Mars is dead, and his city has no master. Whoever holds Agea and enough land may claim the Sovereign's seat. I have already dusted it for you.", new Way("", Province: Lore.Agea));
         Try("turn", "This is Mars. It turns for you, which is more than it did for most people.", () => dragged > 160, new Way("Hold the left mouse button and drag the globe.")).Globe = true;
-        Try("zoom", "Come closer. The number beside a name counts the legions on guard there.", () => wheeled > 2, new Way("Turn the mouse wheel over the globe.")).Globe = true;
-        Try("worlds", "There are other worlds, and people fight over all of them. Take one look, so that you know what you are missing.", () => g.Map.Current == null, new Way("Click All worlds.", () => Press("The Solar System", g.Get<HudWorlds>()))).Help = () => g.Map.ShowWorld(null);
-        Try("back", "Large, is it not? In this match we only need the red one.", () => g.Map.Current == World.Mars && !g.Map.Flying, new Way("Click Mars to go back.", () => Press("Mars", g.Get<HudWorlds>()))).Help = () => g.Map.ShowWorld(World.Mars);
+        Try("zoom", "Come closer. The view goes wherever the pointer is. The number beside a name counts the legions on guard there.", () => wheeled > 2, new Way("Point at Mars and turn the mouse wheel.")).Globe = true;
+        Try("worlds", "There are other worlds, and people fight over all of them. Take one look, so that you know what you are missing.", () => g.Map.Current == null && !g.Map.Flying, new Way("Click All worlds. Turning the wheel back far enough does it too.", () => Press("The Solar System", g.Get<HudWorlds>()), () => g.Map.Current != null), new Way("")).Help = () => g.Map.ShowWorld(null);
+        Try("back", "Large, is it not? A click on a world flies you there. In this match we only need the red one.", () => g.Map.Current == World.Mars && !g.Map.Flying, new Way("Click Mars, down here or in the sky.", () => Press("Mars", g.Get<HudWorlds>()), () => g.Map.Current != World.Mars), new Way("")).Help = () => g.Map.ShowWorld(World.Mars);
         Close("look-done", "You can find your way around. Half of the Golds I know keep a Blue for that.");
 
         Chapter(1);
         Try("own", "The golden lion marks your land. You hold two provinces, and that is not many. Look at one of them.", () => g.Selected == Argyre, On(Argyre)).Help = () => g.Select(Argyre, true);
         Tell("card", "This panel tells you everything about a province. The first number counts its legions. Legions hold land, and legions take land.", new Way("", () => Find(Panel, c => c is RichBox && c.TooltipText.StartsWith("Legions"))?.GetParent<Control>())).Panel = true;
-        var visit = Try("visit", "Numbers are dull. People live here, most of them for you.", () => City(g) != null, On(Argyre), new Way("Press the button with the towers.", () => VisitButton)); visit.Skip = () => enter == null || g.Selected != Argyre || VisitButton == null; visit.Help = () => enter!.Invoke(g, [Argyre]); visit.Panel = true;
-        var home = Try("visited", "This is your city. Look around as long as you like. I will be upstairs.", () => City(g) == null, new Way("Go back to Mars when you have seen enough. Escape does it too.", () => Press("Mars\nBack"))); home.Skip = () => City(g) == null; home.Bright = true; home.Help = () => City(g)?.Leave();
+        var visit = Try("visit", "Numbers are dull. People live here, and most of them work for you. Go down and see them.", () => InCity, On(Argyre), new Way("Press this button. A double click on the city or the V key does it too.", () => VisitButton, () => g.Map.Diving < 0), new Way("")); visit.Skip = () => g.Selected != Argyre || VisitButton == null; visit.Help = () => g.EnterCity(Argyre); visit.Panel = true;
+        var home = Try("visited", "This is your city. Drag to look around, and turn the wheel to come closer. Stay as long as you like. The line at the top always shows the way back.", () => !InCity && g.Map.Diving < 0, new Way("Then click Mars in this line, or press Backspace.", () => Path("Mars"), () => InCity), new Way("")); home.Skip = () => !InCity; home.Bright = true; home.Help = () => g.LeaveCity();
         Try("target", "West of it lies Lykos: rich in helium-3, the fuel of every fleet, and guarded by two tired legions.", () => g.Selected == Lykos, On(Lykos)).Help = () => g.Select(Lykos, true);
         Attack("odds", () => "You always see the odds before you attack. The slider sends more legions, and more legions make better odds. 100% is my favorite number.", () => Lykos, 5);
         Tell("plans", "Nothing has happened yet. This is only a plan, and the small cross takes it back. Most orders use one command, and you have four each turn.", new Way("", () => g.Get<HudOrders>()));

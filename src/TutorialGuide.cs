@@ -132,12 +132,17 @@ public partial class Guide : Control
     }
     Way? Wanted()
     {
-        if (City(g) != null && !step!.Bright) return new("Go back up to the globe. Escape does it too.", () => Press($"{Lore.Of(World.Mars).Name}\nBack"));
         // An order that cannot be given this turn waits for the next one.
         if (step!.Plan?.Invoke() is { } o && !step.EndsTurn && g.Window == null && g.Why(o) is { } no) { if (V.Turn > L.Since + 1) { Next(); return null; } return new($"{no} Press End turn, and we go on in the next one.", () => EndButton); }
         var next = Ways().FirstOrDefault(w => w.When?.Invoke() != false);
         // The same goes for a button that is closed, as when all commands of this turn are used.
         if (!step.EndsTurn && next?.Where?.Invoke() is Button { Disabled: true } b) return g.Window != null ? Leave() : new($"{b.TooltipText.Split('\n').FirstOrDefault(l => l.StartsWith('!'))?[1..] ?? "There is nothing more to do here this turn."} Press End turn, and we go on in the next one.", () => EndButton);
+        // From a city, or from another world, the way leads back to Mars first.
+        if (!step.Bright && step.Chapter > 0 && g.Window == null && next != null && (next.Province >= 0 || next.Where?.Invoke() == null) && !step.OnDialog)
+        {
+            if (InCity) return new("Go back up to Mars: click it in this line, or press Backspace.", () => Path("Mars"));
+            if (g.Map.Current != World.Mars && !g.Map.Flying) return new("Click Mars to go back.", () => Press("Mars", g.Get<HudWorlds>()));
+        }
         return next;
     }
     void Remark(string text) { remark = text; remarkLeft = 9; }
