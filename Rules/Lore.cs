@@ -46,7 +46,7 @@ public static class Lore
         new(11, World.Mars, "Utopia", "Islands and mines", 43, 107, false, 4, 4, 0, 0, 4, [1, 8, 10], "Low islands where the northern sea drowned the plain, with shafts below the waves. The name is an old joke among the people who dig there."),
         new(12, World.Mars, "Phobos", "Moon of docks", 0, 0, true, 9, 0, 1, 1, 9, [4, 5, 17, 18, 31], "Thirty million people live in its needles and hollows, and all the helium-3 of Mars passes through its docks."),
 
-        new(13, World.Luna, "The Citadel", "The Sovereign's seat", 8, -8, false, 6, 0, 5, 3, 17, [14, 15], "Woods, lakes and villas around one tower shaped like a sword. Purple Praetorians guard whoever sits here.", "in the"),
+        new(13, World.Luna, "The Citadel", "The Sovereign's seat", 8, -8, false, 6, 0, 5, 3, 16, [14, 15], "Woods, lakes and villas around one tower shaped like a sword. Purple Praetorians guard whoever sits here.", "in the"),
         new(14, World.Luna, "The High City", "City of layers", -16, 38, false, 9, 0, 3, 1, 9, [13, 15, 16, 18], "The greatest city of the Society, street above street. Every level down is darker, poorer and louder, until the last one, which is called Lost City.", "in the"),
         new(15, World.Luna, "Sea of Serenity", "Crowded shore", 40, 14, false, 7, 0, 2, 0, 5, [13, 14, 16, 17], "Towers stand shoulder to shoulder along the dark water. One district alone holds five million people, and all of them are late.", "in the"),
         new(16, World.Luna, "Mare Anguis", "Harbor districts", 22, 74, false, 6, 1, 0, 0, 5, [14, 15, 17], "The Serpent Sea, and the millions who live along it. The tenements go down to the waterline. The rents do not."),

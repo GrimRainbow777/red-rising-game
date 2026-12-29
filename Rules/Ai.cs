@@ -382,7 +382,7 @@ sealed class Planner
     /// <summary>How much this House would like a war it is not yet in. 0 means it does not.</summary>
     double WarAppetite(RivalView r)
     {
-        if (gentle && r.Human && progress < Balance.GentlePeace) return 0;
+        if (r.Human && !r.Claiming && progress < Balance.Welcome(skill, v.Map)) return 0;
         if (r.Claiming) return gentle ? .7 : 1.2;
         if (claimant != null || me.Claiming) return 0;
         double w = .75;
@@ -391,6 +391,8 @@ sealed class Planner
         if (r.HasCause) w *= 1.3;
         else if (me.Standing < 30) w *= .6;
         if (r == leader) w *= .9;
+        // There is no honor in trampling somebody who is still learning to stand.
+        if (r.Human && !harsh && r.Regions < held * .75) w *= .25;
         if (v.IsMine(v.Throne) && held < v.ClaimRegions && !gentle) w *= 1.35; // only land is missing
         if (wars > 0) w *= gentle ? .8 : .25;
         if (progress < .12) w *= .7;
@@ -483,6 +485,8 @@ sealed class Planner
     {
         foreach (var t in v.Regions)
         {
+            // The road through the Senate is quick for whoever knows it, so only Harsh Houses take it early.
+            if (t.Id == Lore.Citadel && progress < (gentle ? .6 : harsh ? 0 : .3)) continue;
             if (t.Owner == Region.Minor && v.Borders(t.Id))
             {
                 double gain = Balance.CourtGain(me, t.Id), visits = Math.Ceiling((100 - t.Favor) / gain);
@@ -512,12 +516,12 @@ sealed class Planner
         bool spare = me.Influence > 35;
         foreach (var r in v.Rivals)
         {
-            if (!r.Alive || gentle && r.Human && progress < Balance.GentlePeace) continue;
+            if (!r.Alive || r.Human && progress < Balance.Welcome(skill, v.Map)) continue;
             bool touches = v.Regions.Any(x => x.Owner == r.Seat && v.Borders(x.Id));
             if (r.Relation == Relation.War && !r.Claiming && !me.Claiming && WantsPeace(r, total, touches) && rng.Chance(gentle ? .25 : .45)) Try(new Order(OrderKind.OfferTruce) { House = r.Seat });
             int my = (me.Holder(Office.Heir)?.Blade ?? 0) + (me.Id == HouseId.Bellona ? 1 : 0), his = (r.Circle.FirstOrDefault(p => p.Office == Office.Heir)?.Blade ?? 5) + (r.Id == HouseId.Bellona ? 1 : 0);
             // To the death only when the odds are clear, because the own champion may be the one who dies.
-            if (my > his + (gentle ? -1 : 1)) Idea(self.Duel * 18 + 6 * (my - his) + (me.Standing < Balance.ClaimStanding && held >= v.ClaimRegions - 2 ? 25 : 0) + (r.Claiming ? 10 : 0), new Order(OrderKind.Duel) { House = r.Seat, Choice = my > his + 3 ? Balance.ToTheDeath : Balance.ToAYield });
+            if (my > his + (gentle ? 0 : 1)) Idea(self.Duel * 18 + 6 * (my - his) + (me.Standing < Balance.ClaimStanding && held >= v.ClaimRegions - 2 ? 25 : 0) + (r.Claiming ? 10 : 0), new Order(OrderKind.Duel) { House = r.Seat, Choice = my > his + 3 ? Balance.ToTheDeath : Balance.ToAYield });
             if (r.Circle.Count > 0 && spare && self.Scheme > 0)
             {
                 int cunning = me.Holder(Office.Politico)?.Cunning ?? 0, guard = r.Circle.FirstOrDefault(p => p.Office == Office.Politico)?.Cunning ?? 3;

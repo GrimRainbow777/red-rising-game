@@ -371,7 +371,7 @@ Check("Io feeds the Rim, and Callisto trains cheap legions", () =>
 });
 Check("The Praetorians open the Citadel to a friend of the Senate, and the Dawn Scepter shortens the claim", () =>
 {
-    var e = Set(MapSize.Luna, [14, 15], [16], 40); var (a, b) = (e.S.Houses[0], e.S.Houses[1]); var court = new Order(OrderKind.Court) { Region = Lore.Citadel }; a.Standing = 40; if (Why(e, court)?.Contains("Senate") != true) return false;
+    var e = Set(MapSize.Luna, [14, 15], [16], 40); var (a, b) = (e.S.Houses[0], e.S.Houses[1]); var court = new Order(OrderKind.Court) { Region = Lore.Citadel }; a.Standing = 30; if (Why(e, court)?.Contains("Senate") != true) return false;
     a.Standing = 60; e.S.Regions[Lore.Citadel].Favor[0] = 95; e.Resolve(First(e, court)); var v = e.View(0); if (e.S.Scepter != 0 || v.Scepter != 0 || !(v.ClaimHold < v.Rival(1)!.ClaimHold) || e.View(1).Rival(0)!.ClaimHold != v.ClaimHold) return false;
     // Whoever takes the Citadel from its bearer takes the Scepter as well.
     War(e, 0, 1); e.S.Regions[Lore.Citadel].Troops = 1; e.S.Regions[Lore.Citadel].Forts = 0; e.S.Regions[14].Owner = 1; e.S.Regions[14].Troops = 40; e.Resolve([[], [new Order(OrderKind.March) { From = 14, Region = Lore.Citadel, Amount = 30 }]]); if (e.S.Scepter != 1) return false;

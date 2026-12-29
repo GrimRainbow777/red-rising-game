@@ -23,7 +23,7 @@ public static class Balance
     /// <summary>Turns that a claim must be held. The Senate stands behind whoever carries the Dawn Scepter, so they need fewer.</summary>
     public static int ClaimHold(MatchConfig c, bool scepter = false) => Math.Clamp((int)Math.Round(c.Turns / 14.0), 3, 8) is var hold && scepter ? Math.Max(2, (int)Math.Round(hold * .67)) : hold;
     /// <summary>Standing from which the Senate lets a House court the Praetorians.</summary>
-    public const double SenateStanding = 45;
+    public const double SenateStanding = 40;
     /// <summary>The longest match in which an Iron Rain is still an ordinary order.</summary>
     public static int UsualTurns(MapSize m) => m switch { MapSize.Mars or MapSize.Luna => 40, MapSize.Core => 60, _ => 80 };
     /// <summary>Turns of a truce, in a match of this length.</summary>
@@ -236,9 +236,11 @@ public static class Balance
     /// <summary>Influence that comes with standing, before the pace of the match.</summary>
     public static double FameInfluence(House h) => h.Standing / 25;
     /// <summary>What computer Houses earn, compared with a human player. Difficulty changes nothing else about the rules.</summary>
-    public static double Edge(Difficulty d) => d switch { Difficulty.Gentle => .7, Difficulty.Harsh => 1.25, _ => .9 };
+    public static double Edge(Difficulty d, MapSize m) => d switch { Difficulty.Gentle => .7, Difficulty.Harsh => 1.25, _ => m switch { MapSize.Mars => .9, MapSize.Luna => .85, _ => .75 } };
     /// <summary>Gentle Houses leave a person alone during this share of the match, and claim nothing before the second one.</summary>
-    public const double GentlePeace = .3, GentleClaim = .6;
+    public const double GentleClaim = .6;
+    /// <summary>Share of the match in which computer Houses start no quarrel with a person. A larger map takes longer to learn, so Fair Houses wait a little there as well.</summary>
+    public static double Welcome(Difficulty d, MapSize m) => d switch { Difficulty.Gentle => .3, Difficulty.Fair when m != MapSize.Mars => .2, _ => 0 };
     /// <summary>Standing drifts toward this value. People look up to whoever sits on the throne, or rules a whole world.</summary>
     public static double NaturalStanding(House h, bool throne) => 40 + (throne ? 12 : 0) + 4 * h.Worlds.Count;
     public static double StandingDrift(House h, bool throne, double pace) => (NaturalStanding(h, throne) - h.Standing) * .05 * pace;

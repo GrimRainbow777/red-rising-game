@@ -615,7 +615,7 @@ public sealed class Engine
         foreach (var h in Alive)
         {
             var inc = Balance.IncomeOf(h, Held(h).Select(r => (r.Id, r.Mines, r.Markets, r.Troops)), pace);
-            double edge = h.Human ? 1 : Balance.Edge(S.Config.Difficulty);
+            double edge = h.Human ? 1 : Balance.Edge(S.Config.Difficulty, S.Config.Map);
             h.Credits += inc.Credits * edge - inc.Upkeep; h.Helium += inc.Helium * edge; h.Influence += inc.Influence * edge;
             if (h.Credits < 0)
             {
