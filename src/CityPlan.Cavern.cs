@@ -13,7 +13,7 @@ public sealed partial class CityPlan
     sealed class Cavern(CityPlan plan) : Layout(plan)
     {
         // Rows of homes, the height of one row, how far each row steps back, and how wide the floor is.
-        const int Rows = 12, Turns = 360; const float Story = 7.7f, Ledge = 2.5f, Floor0 = 112, Above = 1000; const float Top = Rows * Story, Screen = 60;
+        const int Rows = 12, Turns = 360; const float Story = 7.7f, Ledge = 2.5f, Floor0 = 112, Above = 1000; const float Top = Rows * Story, Screen = 60, Side0 = 24, High = 14, Turn = .35f;
         Vector2 Silk => P.Local(350, 60); Vector2 Deep => P.Local(-370, 80); Vector2 Pot => P.Local(6, 50); Vector2 Lift => P.Local(6, 50);
         /// <summary>The tunnels to the other townships, by their direction, seen from the middle.</summary>
         static readonly float[] mouths = [14, 68, 121, 196, 248, 305];
@@ -27,7 +27,7 @@ public sealed partial class CityPlan
 
         public override (float, float, float) Grid => (4, 470, 520);
         public override void Form() { }
-        public override float Land(Vector2 p) => p.DistanceTo(Deep) < 42 ? -140 : .5f * (P.noise.Hills(p.X / 26, p.Y / 26, 3) - .5f) * Smooth(26, 50, p.DistanceTo(P.Centre));
+        public override float Land(Vector2 p) => p.DistanceTo(Deep) < 48 ? -140 : .5f * (P.noise.Hills(p.X / 26, p.Y / 26, 3) - .5f) * Smooth(26, 50, p.DistanceTo(P.Centre));
         public override bool Covered => false;
         public override float Roof(Vector2 p) { var d = p - P.Centre; float t = Math.Min(1, d.Length() / Rim(Angle(d))); return Top + 52 * MathF.Sqrt(1 - t * t) - 9 * P.noise.Ridges(p.X / 40, p.Y / 40, 3) * (1 - t) - 16 * MathF.Pow(P.noise.At(p.X / 13, p.Y / 13), 5) * Smooth(1, .9f, t); }
         public override bool Inside(Vector2 p) => p.Length() < 110;
@@ -48,7 +48,6 @@ public sealed partial class CityPlan
             Homes(); Webbery(); Shaft(); Surface();
             // Long tables in rings, turned to the dance.
             foreach (var (r, n) in new[] { (43f, 22), (52f, 27), (61f, 30) }) for (int i = 0; i < n; i++) { float a = i * 360f / n + r; var p = P.Centre + Dir(a) * (r + P.Rand(-1.2f, 1.2f)); if (P.Chance(.14f) || p.DistanceTo(Lift) < 11 || mouths.Any(m => Gap(m, a) < 6) || P.Blocks.Any(b => b.Zone is Zone.Market or Zone.Mine or Zone.Barracks && p.DistanceTo(b.Mid) < 23)) continue; P.Put("long_table", p, Face(Dir(a)) + P.Rand(-.15f, .15f)); }
-            for (int i = 0; i < 4; i++) { var d = P.Ahead.Rotated(i * MathF.PI / 2 + .35f); P.Boards.Add(new(new(P.Centre.X + d.X * 14.6f, Screen, P.Centre.Y + d.Y * 14.6f), Face(d), 26, 14.6f)); }
         }
         void Homes()
         {
@@ -59,10 +58,12 @@ public sealed partial class CityPlan
                 float y = row * Story, step = 7.1f / Wall(0, row) * 57.3f; for (float a = row * 1.7f; a < 360 + row * 1.7f - step; a += step)
                 {
                     // At the top lie the stores, and some places are bare rock.
-                    if (row < 2 && mouths.Any(m => Gap(m, a) < 6.2f) || P.Rand() < (row > 9 ? .55f : .07f)) continue; var d = Dir(a); var p = P.Centre + d * (Wall(a, row) - .25f); if (row == 0 && !P.Chance(.35f)) { if (P.Chance(.5f)) { P.Put("tavern", p, Face(-d), new Vector3(1, 1, 1), paint[P.rng.Next(5)], 0); a += step * 1.3f; } continue; }
+                    if (row < 2 && mouths.Any(m => Gap(m, a) < 6.2f) || P.Rand() < (row > 9 ? .55f : .07f)) { Bare(a, row); continue; } var d = Dir(a); var p = P.Centre + d * (Wall(a, row) - .25f); if (row == 0 && !P.Chance(.35f)) { if (P.Chance(.5f)) { P.Put("tavern", p, Face(-d), new Vector3(1, 1, 1), paint[P.rng.Next(5)], 0); a += step * 1.3f; } continue; }
                     P.Put(kinds[P.rng.Next(3)], p, Face(-d) + P.Rand(-.05f, .05f), new Vector3(1.05f, P.Rand(.94f, 1.08f), 1), paint[P.rng.Next(5)], y); if (row < Rows - 1 && P.Chance(.17f)) { var q = P.Centre + Dir(a + step * .5f) * (Wall(a + step * .5f, row + 1) - Ledge - .2f); P.Put("rope_ladder", q, Face(-d), 1, y); }
                 }
             }
+            // Where the rock is bare the angry paint their signs, and beside the tunnels, where everybody passes.
+            void Bare(float a, int row) { if (row is > 0 and < 7) P.Paints.Add(new(new(P.Centre.X + Dir(a).X * (Wall(a, row) - .5f), row * Story + 3.6f, P.Centre.Y + Dir(a).Y * (Wall(a, row) - .5f)), Face(-Dir(a)), 5, 5)); }
             for (int i = 0; i < 90; i++) { float a = P.Rand(0, 360); if (mouths.Any(m => Gap(m, a) < 7)) continue; var p = P.Centre + Dir(a) * (Foot(a) - P.Rand(3, 9)); P.Put("crate", p, P.Rand(0, 6), new Vector3(.7f, P.Rand(.4f, .8f), P.Rand(.3f, .5f)), new Color("6b4a35").Lerp(new("8a8078"), P.Rand())); }
         }
 
@@ -118,8 +119,8 @@ public sealed partial class CityPlan
             Vector3 Hall(Vector2 mid, float wide, float high, int i, int j, int n, int rows) { float a = i % n * 360f / n, t = j / (float)rows * MathF.PI / 2; var d = Dir(a); float r = wide * MathF.Pow(MathF.Cos(t), .62f) * (1 + .10f * MathF.Sin(MapGeo.Rad(a) * 3 + mid.X)) , y = high * MathF.Sin(t); if (j == rows) r = 0; var q = mid + d * r; r += 9 * (P.noise.Hills(q.X / 24 + y / 31, q.Y / 24 + y / 17, 3) - .45f) * Smooth(rows, rows - 3, j); q = mid + d * Math.Max(0, r); return new(q.X, y - (j == 0 ? 2 : 0), q.Y); }
             yield return new(CityPlan.Surface(97, 25, (i, j) => Hall(Silk, SilkWide, SilkHigh, i, j, 96, 24)), "ground", Rock, false, 1); yield return new(CityPlan.Surface(121, 25, (i, j) => Hall(Deep, DeepWide, DeepHigh, i, j, 120, 24)), "ground", Rock, false, 2);
             // The shaft: down along its wall, then across the molten bottom.
-            Vector3 Pit(int i, int j) { float a = i % 72 * 5; var d = Dir(a); float r = j == 0 ? 47 : j < 25 ? 41 + 5 * (P.noise.Hills(i % 72 * .3f + 3, j * .4f, 3) - .5f) * (i % 72 is 0 or 71 ? .4f : 1) : j == 25 ? 24 : 0, y = j == 0 ? 1.2f : j == 1 ? 1.4f : j < 25 ? 1.4f - (j - 1) * 4.7f : -108 + 3 * MathF.Sin(i); if (j == 26) y = -109; var q = Deep + d * r; return new(q.X, y, q.Y); }
-            void Hot(ShaderMaterial m) { Rock(m); m.SetShaderParameter("melt", new Vector4(Deep.X, -108, Deep.Y, 64)); m.SetShaderParameter("veins", .6f); m.SetShaderParameter("rock", new Color("6e3322")); } yield return new(CityPlan.Surface(73, 27, Pit, true), "ground", Hot, false, 2);
+            Vector3 Pit(int i, int j) { float a = i % 72 * 5; var d = Dir(a); float r = j == 0 ? 56 : j < 25 ? 41 + 5 * (P.noise.Hills(i % 72 * .3f + 3, j * .4f, 3) - .5f) * (i % 72 is 0 or 71 ? .4f : 1) : j == 25 ? 24 : 0, y = j == 0 ? -.4f : j == 1 ? 1.4f : j < 25 ? 1.4f - (j - 1) * 4.7f : -108 + 3 * MathF.Sin(i); if (j == 26) y = -109; var q = Deep + d * r; return new(q.X, y, q.Y); }
+            void Hot(ShaderMaterial m) { Rock(m); m.SetShaderParameter("melt", new Vector4(Deep.X, -108, Deep.Y, 64)); m.SetShaderParameter("veins", .6f); m.SetShaderParameter("rock", new Color("5c3b30")); } yield return new(CityPlan.Surface(73, 27, Pit, true), "ground", Hot, false, 2);
             foreach (var s in Curtains(low)) yield return s;
             void Taiga(ShaderMaterial m) { m.SetShaderParameter("lush", .75f); m.SetShaderParameter("green", new Color("4c5a44")); m.SetShaderParameter("soil", new Color("c9d0d4")); m.SetShaderParameter("rock", new Color("7d716a")); m.SetShaderParameter("strata", .1f); m.SetShaderParameter("snow_line", 1060f); }
             const int n = 151; float L(int i) { float t = (i - (n - 1) / 2) / ((n - 1) / 2f); return MathF.Sign(t) * (400 * Math.Abs(t) + 6600 * MathF.Pow(Math.Abs(t), 3.2f)); }
@@ -146,14 +147,8 @@ public sealed partial class CityPlan
             var r = new Random(11); float R(float a, float b) => a + (float)r.NextDouble() * (b - a); Vector3 V(Vector2 p, float y) => new(p.X, y, p.Y);
             // The floor around the gallows is worn stone.
             m.Mark = new(.8f, 1, 0, 0); m.Level([.. Enumerable.Range(0, 40).Select(i => P.Centre + Vector2.FromAngle(i * MathF.Tau / 40) * 30)], .32f, "ashlar");
-            // The great screen: a frame with four pictures, hung from the roof by chains.
-            float y0 = Screen - 8.2f, y1 = Screen + 8.2f; m.Mark = new(.7f, .7f, 0, 0); Vector2 C(int i, float k = 1) => P.Centre + P.Ahead.Rotated(i * MathF.PI / 2 + .35f + MathF.PI / 4) * 20.2f * k;
-            for (int i = 0; i < 4; i++)
-            {
-                var (a, b) = (C(i), C(i + 1)); m.Bar(V(a, y0), V(a, y1), 1.4f, 1.4f, "rust"); foreach (float y in new[] { y0, y1 }) m.Bar(V(a, y), V(b, y), 1.3f, 1.3f, "rust"); m.Bar(V(a, y1), V(C(i, .3f), y1 + 12), .5f, .5f, "steel"); m.Bar(V(C(i, .3f), y1 + 12), V(C(i, .3f), Roof(C(i, .3f)) + 2), .35f, .35f, "steel"); m.Quad(V(a, y0), V(b, y0), V(C(i + 1, .1f), y0 + 3), V(C(i, .1f), y0 + 3), "rust");
-                m.Mark = new(1, 0, .9f, 0); foreach (int e in new[] { 0, 1 }) { var q = a.Lerp(b, .12f + e * .76f); m.Bar(V(q, y0 - .9f), V(q, y0 - 1.5f), .9f, .9f, "lampcool"); } m.Mark = new(.7f, .7f, 0, 0);
-            }
-            m.Mark = new(1, 0, 0, .25f); for (int i = 0; i < 4; i++) { var (a, b) = (C(i, 1.035f), C(i + 1, 1.035f)); m.Quad(V(b, y0 + .9f), V(a, y0 + .9f), V(a, y1 - .9f), V(b, y1 - .9f), "signs", new(3, 3)); }
+            // Four chains hold the great screen, and small lamps mark its corners.
+            for (int i = 0; i < 4; i++) { var a = P.Centre + P.Ahead.Rotated(Turn + (i + .5f) * MathF.PI / 2) * 5; m.Mark = new(.7f, .7f, 0, 0); m.Bar(V(a, Screen + High / 2 - .5f), V(a, Roof(a) + 2), .45f, .45f, "steel"); m.Mark = new(1, 0, .9f, 0); a = P.Centre + (a - P.Centre) / 5 * Side0 * .66f; m.Bar(V(a, Screen - High / 2 - 1.7f), V(a, Screen - High / 2 - .7f), .9f, .9f, "lampcool"); }
             // Cables under the roof, black and red, like creepers in a jungle.
             for (int i = 0; i < (low ? 34 : 78); i++)
             {
@@ -187,7 +182,7 @@ public sealed partial class CityPlan
         {
             var mid = P.At(P.Centre); Vector3[] Ring(Vector3 at, float r, float up = .05f) => [.. Enumerable.Range(0, 64).Select(i => at + new Vector3(MathF.Cos(i * MathF.Tau / 64) * r, up, MathF.Sin(i * MathF.Tau / 64) * r))];
             // The clans dance in rings around the gallows, each against the next, and the others sit and clap.
-            foreach (var (r, n) in new[] { (17f, 34), (21f, 42), (25f, 50) }) c.Dance(Ring(mid, r, .35f), n, r is 21 ? -1.7f : 1.8f); foreach (float r in new[] { 34f, 47.5f, 56.5f, 70 }) c.Walkway(Ring(mid, r), Zone.Mine, 13, 2.2f, true); c.Gathering(mid, Zone.Mine, 420, 38, 66); c.Gathering(mid, Zone.Low, 200, 68, 92);
+            foreach (var (r, n) in new[] { (17f, 34), (21f, 42), (25f, 50) }) c.Dance(P.Centre, r, r is 21 ? -1.7f : 1.8f, n, .3f); foreach (float r in new[] { 34f, 47.5f, 56.5f, 70 }) c.Walkway(Ring(mid, r), Zone.Mine, 13, 2.2f, true); c.Gathering(mid, Zone.Mine, 420, 38, 66); c.Gathering(mid, Zone.Low, 200, 68, 92);
             foreach (float m in mouths) c.Walkway([V(m, 150), V(m, 110), V(m, 70), V(m, 34)], Zone.Mine, 16, 3);
             Vector3 V(float deg, float r) => P.At(P.Centre + Dir(deg) * r) + new Vector3(0, .05f, 0);
             for (int row = 1; row < Rows; row++) for (int half = 0; half < 2; half++) { int k = row; if (row == 1 && half == 0) continue; c.Walkway([.. Enumerable.Range(0, 32).Select(i => { float a = half * 180 + 6 + i * 168 / 31f; if (k == 1) a = 252 + i * 48 / 31f; var p = P.Centre + Dir(a) * (Wall(a, k) - 1.5f); return new Vector3(p.X, k * Story + .02f, p.Y); })], Zone.Low, row > 9 ? 3 : 7, .4f); }
@@ -196,7 +191,7 @@ public sealed partial class CityPlan
             c.Posts("Gray", [.. Enumerable.Range(0, 8).Select(i => { var o = P.Ahead.Rotated(i * MathF.Tau / 8) * 10.5f; return (P.At(Lift + o) + new Vector3(0, .05f, 0), Face(o)); }), .. new[] { -6f, 6 }.Select(x => (new Vector3(P.Local(x, 2).X, 4.8f, P.Local(x, 2).Y), Face(-P.Ahead)))]);
             var s = P.At(Silk); foreach (float r in new[] { 19f, 33, 47 }) c.Walkway(Ring(s, r), Zone.Low, 9, 1.5f, true); c.Gathering(s, Zone.Low, 90, 10, 44);
             foreach (var (a, b) in Girders()) c.Crawl("spiderworm", [a + new Vector3(0, .85f, 0), b + new Vector3(0, .85f, 0)], 27, .22f, 1.25f);
-            var d = P.At(Deep); c.Walkway(Ring(d, 53), Zone.Mine, 12, 2.4f, true); c.Gathering(d, Zone.Mine, 70, 52, 64); for (int k = 0; k < 4; k++) c.Walkway(Ring(d, 39.3f, -13.8f - k * 23), Zone.Mine, 7, .5f, true);
+            var d = new Vector3(Deep.X, 0, Deep.Y); c.Walkway(Ring(d, 58), Zone.Mine, 12, 1.4f, true); c.Gathering(d, Zone.Mine, 70, 58, 66); for (int k = 0; k < 4; k++) c.Walkway(Ring(d, 39.3f, -13.8f - k * 23), Zone.Mine, 7, .5f, true);
             Lamps(life); Up(c, life);
         }
         void Lamps(CityLife life)
@@ -241,8 +236,9 @@ public sealed partial class CityPlan
             // The pale light of the screen lies on everything, and warm lamps burn below it.
             Omni(P.Centre, Screen - 14, 210, 10, "b9cce2", 0, .7f); Omni(P.Centre, Top + 8, 170, 5, "c79a78", 0, .7f); for (int i = 0; i < 5; i++) Omni(P.Centre + Dir(i * 72 + 20) * 76, 13, 74, 5, "ff9a45", 0); foreach (float m in mouths) Omni(P.Centre + Dir(m) * (Foot(m) + 12), 7, 30, 4, "ffb060", 0);
             Omni(Silk, 30, 100, 34, "e4eaf2", 1); Omni(Silk, 56, 60, 14, "c9d6ea", 1); foreach (int e in new[] { -1, 1 }) { Omni(Silk + P.Right * 26 * e, 7, 60, 26, "ffc27a", 1); Omni(Silk + P.Ahead * 34 * e, 16, 60, 22, "f2e6d6", 1); }
-            Omni(Deep, -92, 96, 22, "ff5a18", 2, .8f); Omni(Deep + P.Right * 16, -26, 70, 26, "ffd890", 2); Omni(Deep, 44, 110, 40, "e8d8c4", 2); foreach (int e in new[] { -1, 1 }) Omni(Deep + P.Ahead * 54 * e, 14, 90, 30, "ffb870", 2); yield return "lamps";
+            Omni(Deep, -90, 96, 22, "ff6a20", 2, .9f); Omni(Deep + P.Right * 16, -26, 70, 26, "ffd890", 2); Omni(Deep, 44, 110, 40, "e8d8c4", 2); foreach (int e in new[] { -1, 1 }) Omni(Deep + P.Ahead * 54 * e, 14, 90, 30, "ffb870", 2); yield return "lamps";
             var spot = new SpotLight3D { Position = new(Pot.X, Roof(Pot) - 19, Pot.Y), SpotRange = 170, SpotAngle = 17, LightEnergy = scene.Low ? 6 : 12, LightColor = new("d4e6ff"), ShadowEnabled = !scene.Low, SpotAttenuation = .5f }; scene.Keep(spot, 0); spot.LookAt(new(P.Centre.X, 4, P.Centre.Y), P.Ahead3); lift = new MeshInstance3D { Mesh = CityParts.Get("grav_lift").Near }; scene.Keep(lift, 0);
+            var cube = CityScreens.Cube(Side0, High); cube.Position = new(P.Centre.X, Screen + High / 2, P.Centre.Y); cube.Rotation = new(0, Face(P.Ahead.Rotated(Turn)), 0); scene.Keep(cube, 0); yield return "screen";
             // Copies get their paint from the crowd they belong to. A single model has to say that it is alone.
             var alone = (ShaderMaterial)CityParts.Look("wall").Duplicate(); alone.SetShaderParameter("single", 1f); ((MeshInstance3D)lift).MaterialOverride = alone; yield return "lift";
         }
@@ -257,7 +253,7 @@ public sealed partial class CityPlan
             [
                 new("The common", P.Local(0, 4), Look.ViewAz, 3, 104) { Text = "The one open place of the mine, with the gallows in its middle.", Reach = 92, Widest = 124, Nearest = 5, Fov = 64, Lift = 46, Solid = Rocky },
                 new("Webbery", Silk, Look.ViewAz + 18, 14, 46) { Text = "Where spiderworms make silk for people on the surface.", Room = 1, Reach = 44, Widest = 56, Nearest = 4, Fov = 62, Lift = 15, Floor = _ => 0, Solid = q => Hall(q, Silk, SilkWide, SilkHigh) },
-                new("The deep shaft", Deep, Look.ViewAz - 15, 63, 100) { Text = "The clawDrill at work, ninety meters under the seat of its Helldiver.", Room = 2, Reach = 60, Widest = 122, Nearest = 6, Fov = 60, Floor = p => p.DistanceTo(Deep) < 41 ? -62 : 0, Solid = q => q.Y > 0 && Hall(q, Deep, DeepWide, DeepHigh) || q.Y <= 2 && new Vector2(q.X, q.Z).DistanceTo(Deep) > 37 },
+                new("The deep shaft", Deep, Look.ViewAz - 15, 74, 118) { Text = "The clawDrill at work, ninety meters under the seat of its Helldiver.", Room = 2, Reach = 60, Widest = 122, Nearest = 6, Fov = 60, Floor = p => p.DistanceTo(Deep) < 41 ? -62 : 0, Solid = q => q.Y > 0 && Hall(q, Deep, DeepWide, DeepHigh) || q.Y <= 2 && new Vector2(q.X, q.Z).DistanceTo(Deep) > 37 },
                 new("The surface", P.Local(20, 10), Look.ViewAz - 35, 13, 310) { Text = "Cold forest, a thousand meters above the last lamp of the mine.", Room = 3, Reach = 700, Widest = 1100, Shade = 1800, Look = cold, Floor = Hill },
             ];
         }

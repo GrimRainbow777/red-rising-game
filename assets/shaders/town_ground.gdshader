@@ -65,7 +65,7 @@ void fragment() {
 		open = mix(open, 0.17 * where, soft); col = mix(col, vec3(0.02), open * 0.8); light += lamp_tint * open * step(0.35, fract(hash(cell) * 13.0)) * mix(0.35, 1.5, max(night, gloom));
 	}
 
-	if (veins > 0.0) { vec2 q = vec2(p.x * 0.7 + p.y * 0.7, v_at.y) * 0.02; float n = texture(noise, q + mid.rg * 0.05).b, v = smoothstep(0.045, 0.0, abs(n - 0.52)) * smoothstep(0.35, 0.6, texture(noise, q * 0.31).r) * veins; col = mix(col, vec3(0.75, 0.82, 0.9), v * 0.8); rough = mix(rough, 0.3, v); light += vec3(0.35, 0.45, 0.6) * v * (0.25 + 0.75 * smoothstep(0.6, 0.9, fine.g)); }
+	if (veins > 0.0) { vec2 q = vec2(p.x * 0.7 + p.y * 0.7, v_at.y) * 0.02; float n = texture(noise, q + mid.rg * 0.05).b, v = smoothstep(0.016, 0.0, abs(n - 0.52)) * smoothstep(0.35, 0.6, texture(noise, q * 0.31).r) * veins; col = mix(col, vec3(0.75, 0.82, 0.9), v * 0.8); rough = mix(rough, 0.3, v); light += vec3(0.35, 0.45, 0.6) * v * (0.25 + 0.75 * smoothstep(0.6, 0.9, fine.g)); }
 	if (melt.w > 0.0) { float m = 1.0 - smoothstep(0.0, melt.w, distance(v_at, melt.xyz) + (mid.r - 0.5) * melt.w * 0.35), crack = smoothstep(0.12, 0.0, abs(texture(noise, (p + v_at.yy) * 0.018 + clock * 0.0006).g - 0.5)); light += vec3(1.0, 0.30, 0.05) * m * m * (0.25 + 2.4 * crack + 3.0 * m * m); col *= 1.0 - 0.6 * m; }
 
 	// The city.

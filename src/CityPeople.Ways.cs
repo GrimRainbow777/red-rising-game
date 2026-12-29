@@ -26,11 +26,6 @@ public sealed partial class CityPeople
     }
     /// <summary>Guards and others of one Color who stand still, each looking one way.</summary>
     public void Posts(string color, IReadOnlyList<(Vector3 At, float Yaw)> posts, Color? paint = null, float size = 1) { foreach (var g in posts.Select(p => (p, Who: Dress(color, Zone.Palace))).GroupBy(x => x.Who.Figure)) life.Stand(g.Key, [.. g.Select(x => (x.p.At, x.p.Yaw, paint ?? x.Who.Paint, Stance.Stands))], CityLife.Part.Always, false, size); }
-    /// <summary>Miners who dance one behind the other around a ring.</summary>
-    public void Dance(IReadOnlyList<Vector3> ring, int count, float speed)
-    {
-        int path = life.Path(ring); foreach (var g in Enumerable.Range(0, count).Select(i => (i, Who: Dress(rng.Next(6) == 0 ? "Orange" : "Red"))).GroupBy(x => x.Who.Figure)) life.Move(g.Key, path, [.. g.Select(x => new Mover((x.i + Rand(-.2f, .2f)) / count, speed, x.Who.Paint))], CityLife.Part.People, 620);
-    }
     /// <summary>Animals that go there and back along a line.</summary>
     public void Crawl(string piece, IReadOnlyList<Vector3> line, float gap, float speed, float size) { int path = life.Path([.. line, .. line.Reverse().Skip(1).SkipLast(1)]), n = Math.Max(1, (int)(2 * Length([.. line]) / gap)); life.Move(piece, path, [.. Enumerable.Range(0, n).Select(i => new Mover((i + Rand(0, .7f)) / n, speed * (i % 2 == 0 ? 1 : .6f), new Color("5a4636").Lerp(new("2a2422"), Rand()), 0, 0, size * Rand(.8f, 1.15f)))], CityLife.Part.Always, 300); }
     /// <summary>Vehicles that follow a closed line: "hover_car", "shuttle", "patrol_craft", "tram" and the like. Gap is the distance between them in meters.</summary>
