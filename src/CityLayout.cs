@@ -53,6 +53,7 @@ public sealed partial class CityPlan
         Lore.Utopia => new Utopia(p),
         Lore.Phobos => new Phobos(p),
         Lore.Attica => new Attica(p),
+        Lore.SouthernIce => new SouthernIce(p),
         Lore.Citadel => new Garden(p),
         Lore.HighCity => new Levels(p),
         Lore.Serenity => new Serenity(p),

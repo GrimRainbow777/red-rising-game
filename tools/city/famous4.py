@@ -177,12 +177,13 @@ def snow_plow(m):
 
 def rope(m, path, n, rnd, layer="rock"):
     """A strand of rock through points (x, y, z, radius), rough and without a round edge anywhere."""
-    f = [[rnd.uniform(.80, 1.18) for _ in range(n)] for _ in path]
+    f = [[rnd.uniform(.86, 1.14) for _ in range(n)] for _ in path]
     rings = [[(x + q * f[i][j] * math.cos(j * TAU / n + i * .12), y + q * f[i][j] * math.sin(j * TAU / n + i * .12), z) for j in range(n)] for i, (x, y, z, q) in enumerate(path)]
-    for a, b in zip(rings, rings[1:]):
-        for j in range(n):
-            k = (j + 1) % n
-            m.quad(a[j], a[k], b[k], b[j], None, layer)
+    with m.on(smooth=True):
+        for a, b in zip(rings, rings[1:]):
+            for j in range(n):
+                k = (j + 1) % n
+                m.quad(a[j], a[k], b[k], b[j], None, layer)
     m.face(rings[-1], None, layer)
 
 
@@ -241,7 +242,10 @@ def fire(m, x, y, z, s=1.0, glow=True):
         a = i * TAU / 3 + .5
         m.beam((x + 1.5 * s * math.cos(a), y + 1.5 * s * math.sin(a), z), (x + .7 * s * math.cos(a), y + .7 * s * math.sin(a), z + 3 * s), .22 * s, "rust")
     m.lathe([(.5 * s, z + 2.6 * s), (1.5 * s, z + 3.4 * s), (1.6 * s, z + 3.8 * s)], 9, "rust", x, y, cap="lamp")
-    m.lathe([(1.2 * s, z + 3.8 * s), (.8 * s, z + 5 * s), (.05, z + 6.6 * s)], 6, "lamp", x, y)
+    for i in range(4 if not m.far else 1):                          # tongues of flame that lean around each other
+        a = i * TAU / 4 + x
+        c, d, h = .5 * s * math.cos(a), .5 * s * math.sin(a), (2.6, 1.7, 3.2, 2.1)[i] * s
+        m.tube([(x + c, y + d, z + 3.6 * s), (x + c * 1.5, y + d * 1.4, z + 3.6 * s + h * .35), (x + c * .9 - d * .5, y + d * .9 + c * .5, z + 3.6 * s + h * .7), (x + c * .3 - d * .4, y + d * .3 + c * .4, z + 3.6 * s + h)], .62 * s, 6, "lamp", .04)
     if glow:
         m.pool(9 * s, x, y, .14)
 
@@ -381,37 +385,46 @@ def griffin(rest):
     @far
     def make(m):
         """A white griffin, 14 m from wing to wing. It flies to -y."""
-        body = [(-3.6, .5, 1.5), (-2.6, .75, 1.3), (-1.2, 1.15, .5), (.8, 1.25, .3), (2.6, .9, .2), (3.8, .35, .1)]
-        n = 8 if not m.far else 5
-        rs = [[(w * math.cos(j * TAU / n), y, c + w * 1.05 * math.sin(j * TAU / n)) for j in range(n)] for y, w, c in body]
-        with m.on(smooth=True):
-            for a, b in zip(rs, rs[1:]):
-                for j in range(n):
-                    k = (j + 1) % n
-                    m.quad(a[j], b[j], b[k], a[k], None, "marble")
-        m.face(rs[0], None, "marble")
-        m.face(rs[-1][::-1], None, "marble")
-        with m.at(0, -3.6, 1.7):
-            m.loft([(cut(1.2, 1.5, .3, 0, -.4), -.5), (cut(1.3, 1.7, .4, 0, -.4), .3), (cut(.7, 1, .2, 0, -.1), .8)], "marble", cap="marble", base=True)
-            m.loft([(rect(.2, .3, 0, -2), -.9), (rect(.6, 1.1, 0, -1.5), -.1), (rect(.5, .7, 0, -1.2), .35)], "gold", cap="gold", base=True)
+        def skin(rows, n, layer="paint"):
+            rs = [[(w * math.cos(j * TAU / n), y - (h * .5 if y < -3 else 0) * math.sin(j * TAU / n), c + h * math.sin(j * TAU / n)) for j in range(n)] for y, w, h, c in rows]
+            with m.on(smooth=True):
+                for a, b in zip(rs, rs[1:]):
+                    for j in range(n):
+                        k = (j + 1) % n
+                        m.quad(a[j], b[j], b[k], a[k], None, layer)
+            m.face(rs[0], None, layer)
+            m.face(rs[-1][::-1], None, layer)
+        n = 10 if not m.far else 5
+        both = lambda p, layer="paint": (m.face(p, None, layer), m.face(p[::-1], None, layer))
+        skin([(-4.9, .22, .24, 2.0), (-4.7, .52, .55, 2.05), (-4.2, .66, .70, 2.05), (-3.6, .60, .74, 1.75), (-2.8, .78, .95, 1.15), (-1.8, 1.18, 1.25, .55), (-.4, 1.22, 1.22, .28), (1.2, 1.0, 1.05, .22), (2.6, .92, .98, .18), (3.6, .42, .5, .2)], n)
+        skin([(-6.0, .06, .10, 1.15), (-5.75, .16, .26, 1.45), (-5.3, .24, .36, 1.85), (-4.8, .30, .34, 2.0)], 6, "gold")
         for s in (-1, 1):
-            hub, mid, tip = (s * .9, -1.6, 1.1), ((s * 4, -2.6, 2.6) if not rest else (s * 1.9, -.6, 2.8)), ((s * 7.2, -.8, 2.2) if not rest else (s * 1.5, 3.8, 1.5))
-            back = ((s * .8, 1.2, .9), (s * 3.8, 1.3, 2.1) if not rest else (s * 1.7, 1.6, 1.4), (s * 6.6, 1.7, 1.9) if not rest else (s * 1.3, 4.6, .9))
-            for a, b, c, d in ((hub, mid, back[1], back[0]), (mid, tip, back[2], back[1])):
-                m.quad(a, b, c, d, None, "marble")
-                m.quad(d, c, b, a, None, "marble")
-            m.tube([hub, mid, tip], .28, 5, "marble", .1)
-            if not rest and not m.far:
-                for i in range(5):                                  # long feathers at the tip
-                    y, x = -.8 + i * .55, s * (7.2 - i * .12)
-                    q = [(x, y, 2.2), (x + s * (1.9 - i * .28), y + .9 + i * .35, 2), (x, y + .5, 2.1)]
-                    m.face(q, None, "marble")
-                    m.face(q[::-1], None, "marble")
-            m.tube([(s * .6, -1.6, -.3), (s * .7, -1.9 if not rest else -2.4, -1.2), (s * .7, -1.1 if not rest else -3, -1.7)], .24, 5, "gold", .12)
-            m.tube([(s * .7, 2.2, -.1), (s * .8, 2.8, -.9), (s * .8, 3.9 if not rest else 2.2, -1.3)], .3, 5, "marble", .12)
-        fan = [(-1.3, 6, .1), (1.3, 6, .1), (.3, 3.4, .2), (-.3, 3.4, .2)]
-        m.quad(*fan, None, "marble")
-        m.quad(*fan[::-1], None, "marble")
+            m.lathe([(.12, 2.18), (.02, 2.36)], 5, "vent", s * .5, -4.75)
+            m.beam((s * .3, -4.0, 2.6), (s * .42, -3.3, 3.2), .22, "paint", .06)
+            # The arm of the wing, the wing itself in three parts, and the long feathers at its end.
+            if rest:
+                front = [(s * .9, -2.0, 1.3), (s * 1.9, -1.4, 2.9), (s * 1.9, 1.2, 2.2), (s * 1.3, 4.4, .9)]
+                back = [(s * 1.0, -.6, .1), (s * 1.8, .2, .4), (s * 1.6, 2.4, .5), (s * 1.0, 4.8, .5)]
+            else:
+                front = [(s * .9, -2.0, 1.1), (s * 3.2, -3.0, 2.5), (s * 5.4, -2.5, 2.9), (s * 7.3, -1.2, 2.6)]
+                back = [(s * .9, .8, .8), (s * 3.0, .9, 1.7), (s * 5.1, 1.0, 2.2), (s * 6.8, 1.1, 2.3)]
+            for i in range(3):
+                both([front[i], front[i + 1], back[i + 1], back[i]])
+            m.tube(front, .30, 6, "paint", .10)
+            if not m.far:
+                for i in range(12 if not rest else 6):
+                    t = i / (11 if not rest else 5) * 2.999
+                    k = int(t)
+                    root = [a + (b - a) * (t - k) for a, b in zip(back[k], back[k + 1])]
+                    q = (t / 3) ** 2
+                    long_ = 1.1 + 1.5 * q
+                    tip = (root[0] + s * long_ * q * 1.3, root[1] + long_, root[2] - .12)
+                    both([(root[0] - s * .30, root[1] - .3, root[2] + .03), (root[0] + s * .30, root[1] - .3, root[2] + .03), tip])
+            fold = -1 if rest else 1
+            m.tube([(s * .6, -1.9, -.3), (s * .75, -2.2, -1.3), (s * .75, -2.2 + .9 * fold, -2.0)], .30, 6, "gold", .13)
+            m.tube([(s * .7, 2.3, .1), (s * .85, 2.9, -1.0), (s * .85, 2.9 + 1.1 * fold, -1.7)], .42, 6, "paint", .16)
+        m.tube([(0, 3.4, .25), (0, 5.2, .1), (0, 6.6, .5)], .16, 5, "paint", .07)
+        both([(-.55, 7.5, .6), (0, 6.3, .5), (.55, 7.5, .6), (0, 7.2, .7)])
     return make
 
 
@@ -419,7 +432,10 @@ def griffin(rest):
 def gods_mount(m):
     """The house of those whom the tribes take for gods: a pyramid of black glass among eight towers with bridges as thin as threads, 380 m wide."""
     m.loft([(ngon(230, 12), -70), (ngon(196, 12, .1), -6), (ngon(188, 12), 0)], "rock", cap="paving")
-    m.loft([(rect(150, 150), 0), (rect(4, 4), 168)], "curtain", True, "lampcool")
+    m.loft([(rect(150, 150), 0), (rect(4, 4), 168)], "armor", cap="lampcool")
+    for z in (34, 76, 118):
+        w = 150 - 146 * z / 168
+        m.loft([(rect(w + .8, w + .8), z), (rect(w - .6, w - .6), z + 1.6)], "lampcool")
     for s in range(4):
         with m.at(0, 0, 0, s * 90 + 45):
             m.beam((105, 0, 0), (2, 0, 170), 2.4, "gold")

@@ -59,7 +59,7 @@ public sealed record CityLook
     /// <summary>Glass vaults over the town.</summary>
     public bool Glass { get; init; }
 
-    /// <summary>The first view: compass direction, degrees down, and distance. Hour is the time of day at arrival, SunAz the side on which the sun stands at noon.</summary>
+    /// <summary>The first view: compass direction, degrees down, and distance. Hour is the time of day at arrival, SunAz the side on which the sun stands at noon. SunHigh is how high it climbs there; less than 0 is a place where it only moves along under the horizon.</summary>
     public float ViewAz { get; init; } public float ViewDown { get; init; } = 9.5f; public float ViewAway { get; init; } = 900; public float Hour { get; init; } = 9.2f; public float SunAz { get; init; } = 180; public float SunHigh { get; init; } = 58;
 
     public static CityLook Of(int region)
@@ -127,6 +127,12 @@ public sealed record CityLook
                 Size = 900, High = .30f, Middle = .60f, Round = false, Lush = .1f, Green = new("6a776c"), Soil = new("8b888a"), Rock = new("4a4852"), Paving = new("a5a6ac"), Street = new("4c4e55"), Frost = .5f, Drift = Drift.Snow, Trim = new("d8b25a"),
                 HighWalls = [new("d5dde4"), new("c3ccd6"), new("e6e2d8")], MiddleWalls = [new("a9adb4"), new("979ca6"), new("b8b2a8")], LowWalls = [new("7f7c7c"), new("6c6a6e"), new("8d8378")],
                 Zenith = new("3568a8"), Horizon = new("c6cfdc"), Sun = new("ffe4c8"), Dusk = new("ff7446"), Clouds = .3f, Mist = .3f, MistTop = 60, ViewAz = 200, Hour = 8.0f, SunAz = 160, Sight = 15000,
+            },
+            Lore.SouthernIce => mars with
+            {
+                Size = 900, High = 0, Middle = 0, Lush = 0, Fluid = Fluid.Sea, Water = new("0a141d"), Swell = 1.2f, Soil = new("b9c6d4"), Rock = new("26262e"), Paving = new("79828e"), Street = new("8a95a3"), Frost = .85f, Drift = Drift.Snow, Lamp = new("ff9440"),
+                HighWalls = [new("8d7a68")], MiddleWalls = [new("7a6c60")], LowWalls = [new("7a6a5c"), new("665a54"), new("85735f")],
+                Zenith = new("0b1630"), Horizon = new("2c3e60"), Dusk = new("d8452a"), NightSky = new("0a1530"), NightGlow = new("2b3c5e"), Clouds = .25f, Stars = 1, Mist = 1.1f, MistTop = 26, Bodies = [new("phobos", 2.6f, 318, 24, .05f)], ViewAz = 330, Hour = 10.6f, SunAz = 338, SunHigh = -5.4f, Sight = 13000,
             },
             Lore.Phobos => mars with
             {

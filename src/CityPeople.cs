@@ -23,7 +23,9 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
         Yards = "Red Red Red Orange Orange Orange Brown Gray".Split(' '), Port = "Orange Orange Orange Orange Red Red Brown Blue Copper Gray".Split(' '), Pit = "Red Red Red Red Red Orange Gray".Split(' '), Drill = "Gray Gray Gray Gray Gold Obsidian Brown".Split(' '), Court = "Gold Gold Gold Gold White White Pink Pink Brown Gray Gray Obsidian Copper".Split(' ');
     /// <summary>Down in the mines nobody lives but the clans and their guards, whatever a place is called.</summary>
     static readonly string[] Clans = "Red Red Red Red Red Red Red Red Child Child Orange Brown Gray".Split(' ');
-    Folks Folk(Zone z) => look.Under ? new(z is Zone.Mine or Zone.Works or Zone.Port ? Zone.Mine : Zone.Low, z is Zone.Mine or Zone.Works or Zone.Port ? Pit : Clans) : new(z, z switch { Zone.High => High, Zone.Palace => Court, Zone.Low or Zone.Fields => Low, Zone.Works => Yards, Zone.Mine => Pit, Zone.Port => Port, Zone.Barracks => Drill, Zone.Plaza => [.. Middle, .. High], _ => Middle });
+    /// <summary>Nor does anybody else live in the southern ice, except around the ships of the Society.</summary>
+    static readonly string[] Tribe = ["Obsidian"];
+    Folks Folk(Zone z) => plan.Region == Lore.SouthernIce && z is not (Zone.Port or Zone.Barracks or Zone.Mine) ? new(Zone.Low, Tribe) : look.Under ? new(z is Zone.Mine or Zone.Works or Zone.Port ? Zone.Mine : Zone.Low, z is Zone.Mine or Zone.Works or Zone.Port ? Pit : Clans) : new(z, z switch { Zone.High => High, Zone.Palace => Court, Zone.Low or Zone.Fields => Low, Zone.Works => Yards, Zone.Mine => Pit, Zone.Port => Port, Zone.Barracks => Drill, Zone.Plaza => [.. Middle, .. High], _ => Middle });
     /// <summary>The figure and the clothes of somebody of a Color, as they are seen in a zone of this province.</summary>
     public Dressed Dress(string color, Zone zone) => Wardrobe.Of(color, zone, rng.Next(1 << 24), plan.Region);
     public Dressed Dress(string color) => Dress(color, plan.Region == Lore.Lykos ? Zone.Mine : color is "Gold" ? Zone.High : Zone.Low);
