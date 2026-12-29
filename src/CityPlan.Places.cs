@@ -24,6 +24,10 @@ public sealed partial class CityPlan
         Vector3 P(int i) { var (s, c) = MathF.SinCos(from + (to - from) * i / parts); return mid + (u * c + v * s) * radius; } for (int i = 0; i < parts; i++) Beam(P(i), P(i + 1), thick, tint);
     }
 
+    /// <summary>Places that the land makes level, because something round or wide stands there: where, how wide, how high.</summary>
+    readonly List<(Vector2 At, float Size, float Y)> level = [];
+    float Leveled(Vector2 p, float y) { foreach (var (at, size, h) in level) { float d = p.DistanceTo(at); if (d < size * 1.6f) y = Mathf.Lerp(y, h, Smooth(size * 1.6f, size * 1.08f, d)); } return y; }
+
     /// <summary>What most layouts of this file and its neighbors have in common: places given as parts of the radius, and forms of land.</summary>
     abstract class Place(CityPlan plan) : Layout(plan)
     {
@@ -42,6 +46,8 @@ public sealed partial class CityPlan
         protected static float Terrace(float y, float step, float sharp = .14f) => Step(y / step, sharp) * step;
         /// <summary>The first view: what it looks at, how many degrees from the axis of the city, degrees down, and distance.</summary>
         protected Stop View(float right, float ahead, float turn, float down, float away) => First with { On = L(right, ahead), Az = Look.ViewAz + turn, Down = down, Away = away, Widest = Math.Max(R * 2.1f, away * 1.5f) };
+        /// <summary>A country road through some points, given in parts of the radius.</summary>
+        protected void Road(float wide, params (float X, float Y)[] on) => P.Streets.Add(new([.. Enumerable.Range(0, on.Length * 6 - 5).Select(i => L(on[i / 6].X, on[i / 6].Y).Lerp(L(on[Math.Min(i / 6 + 1, on.Length - 1)].X, on[Math.Min(i / 6 + 1, on.Length - 1)].Y), i % 6 / 6f))], wide));
         /// <summary>Several models in a row, each with its front to one side.</summary>
         protected void Row(string piece, Vector2 from, Vector2 to, int count, Vector2 front, float scale, Color tint) { for (int i = 0; i < count; i++) P.Solid(piece, from.Lerp(to, count == 1 ? .5f : i / (count - 1f)), front, scale, tint); }
         /// <summary>A city that goes on to the horizon, without streets, because nobody can walk there.</summary>

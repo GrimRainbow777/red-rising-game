@@ -81,7 +81,7 @@ public sealed partial class CityPlan
         // ---- the Hollows
 
         /// <summary>How far a point is from the cages, measured in the open space between them. Less than nothing is inside them. Two streets cross in a round square.</summary>
-        float Free(Vector3 q) { float a = q.Dot(Fore), x = q.Dot(Out), y = q.Y - Deep, wave = 7 * MathF.Sin(a * .021f); return Math.Max(Math.Max(Math.Min(27 - Math.Abs(x + wave), 31 - Math.Abs(y)), Math.Min(20 - Math.Abs(a - 150), 26 - Math.Abs(y + 8))), 84 - new Vector3(x, y * 1.15f, a - 150).Length()); }
+        float Free(Vector3 q) { float a = q.Dot(Fore), x = q.Dot(Out), y = q.Y - Deep, wave = 7 * MathF.Sin(a * .021f); return Math.Max(Math.Max(Math.Min(Math.Min(27 - Math.Abs(x + wave), 31 - Math.Abs(y)), 290 - Math.Abs(a - 60)), Math.Min(Math.Min(20 - Math.Abs(a - 150), 26 - Math.Abs(y + 8)), 175 - Math.Abs(x))), 84 - new Vector3(x, y * 1.15f, a - 150).Length()); }
         void Hollow()
         {
             const float step = 15.6f; var mid = new Vector3(0, Deep, 0); for (int i = -14; i <= 14; i++) for (int j = -7; j <= 7; j++) for (int k = -17; k <= 25; k++)
@@ -101,11 +101,11 @@ public sealed partial class CityPlan
             // The shell, plate by plate.
             const int rows = 26, cols = 52; Vector3 S(int i, int j) { float a = i * MathF.PI / rows, b = j * MathF.Tau / cols; var (s, c) = MathF.SinCos(a); return Core + new Vector3(MathF.Cos(b) * s * Wide, c * High, MathF.Sin(b) * s * Wide); }
             var r = new Random(4); string[] skin = ["armor", "armor", "panel", "vent", "steel", "strip", "corrugated"]; for (int i = 0; i < rows; i++) for (int j = 0; j < cols; j++) { m.Mark = new((float)r.NextDouble() * .4f + .3f, .5f, 0, 0); m.Quad(S(i + 1, j + 1), S(i + 1, j), S(i, j), S(i, j + 1), skin[r.Next(skin.Length)]); }
-            var ink = new Random(9); string[] signs = ["signs", "lampcool", "signs", "lampred", "signs"]; foreach (var (a, b) in ropes) { m.Mark = new(.8f, .5f, 0, 0); m.Bar(a, b, .16f, .16f, "rust"); }
+            var ink = new Random(9); string[] signs = ["signs", "signs", "lampred", "signs", "signs"]; foreach (var (a, b) in ropes) { m.Mark = new(.8f, .5f, 0, 0); m.Bar(a, b, .16f, .16f, "rust"); }
             // Neon on the cages along both streets.
             for (int i = 0; i < 120; i++)
             {
-                float a = -240 + i * 5; int e = ink.Next(2) * 2 - 1; float y = (float)ink.NextDouble() * 50 - 25, w = 3 + (float)ink.NextDouble() * 6, h = 2 + (float)ink.NextDouble() * 5; if (Math.Abs(a - 150) < 70) continue; var q = new Vector3(0, Deep + y, 0) + Fore * a - Out * 7 * MathF.Sin(a * .021f); q += Out * e * 28.5f; if (e < 0) (w, h) = (w * .6f, h * 1.6f);
+                float a = -220 + i * 4.6f; int e = ink.Next(2) * 2 - 1; float y = (float)ink.NextDouble() * 50 - 25, w = 3 + (float)ink.NextDouble() * 6, h = 2 + (float)ink.NextDouble() * 5; if (Math.Abs(a - 150) < 70) continue; var q = new Vector3(0, Deep + y, 0) + Fore * a - Out * 7 * MathF.Sin(a * .021f); q += Out * e * 28.5f; if (e < 0) (w, h) = (w * .6f, h * 1.6f);
                 var u = Fore * w / 2 * e; var v = new Vector3(0, h / 2, 0); m.Mark = new(1, 0, ink.Next(3) == 0 ? .8f : .2f, 0); m.Quad(q - u - v, q + u - v, q + u + v, q - u + v, signs[ink.Next(5)], new(w, h));
             }
         }
@@ -161,7 +161,7 @@ public sealed partial class CityPlan
         public override void People(CityPeople c, CityLife life)
         {
             foreach (var b in P.Blocks) c.Around(b); foreach (var b in P.Bridges) c.Over(b); c.Fires(); c.Lamps();
-            foreach (var (from, to) in Lanes()) { foreach (var (piece, off, gap, size) in new[] { ("shuttle", 0f, 74f, 2.2f), ("yacht", 24f, 210f, .9f), ("hauler", -24f, 84f, 4.5f) }) c.Lane(piece, Line(from + Vector3.Up * off, to + Vector3.Up * off), gap, 9, 9000, size, 3, true); }
+            foreach (var (from, to) in Lanes()) { foreach (var (piece, off, gap, size) in new[] { ("shuttle", 0f, 190f, 2.6f), ("yacht", 0f, 330f, 1.1f), ("hauler", 0f, 260f, 7f) }) c.Lane(piece, Line(from + Vector3.Up * off, to + Vector3.Up * off), gap, 9, 9000, size, 2, true); }
             c.Lane("patrol_craft", Circle(Hub, Out, Vector3.Up, Rim * .82f, .06f), 330, 40, 5000, 2.4f, 6, true);
         }
         /// <summary>A lane that runs one way. Its way back lies far outside of the picture.</summary>
@@ -223,7 +223,7 @@ public sealed partial class CityPlan
             for (int i = 0; i < 6; i++) { float s = 1500 + i * 330; foreach (int e in new[] { -1, 1 }) { P.Hang("hull_ribs", Ring(s * e, 170, i % 2 * 220 - 90), Lengthwise(Ring(s * e, 1, 0) - Ring(s * e, 0, 0)), 1.3f, dull); } }
         }
         Vector3 Tangent(float s) => (Ring(s + 1, 0, 0) - Ring(s, 0, 0)).Normalized();
-        public override void Shape(CityMesh m, bool low) { for (int i = -34; i < 34; i++) { float a = i * 4600 / 34f, b = (i + 1) * 4600 / 34f; m.Mark = new(.8f, .4f, 0, 0); foreach (var (lo, hi, s) in new[] { (-84f, -30f, "panel"), (30f, 84f, "armor") }) m.Quad(Ring(a, -30, lo), Ring(b, -30, lo), Ring(b, -30, hi), Ring(a, -30, hi), i % 3 == 0 ? "strip" : s); m.Mark = new(1, 0, .5f, 0); m.Quad(Ring(a, -29, -27), Ring(b, -29, -27), Ring(b, -29, -25), Ring(a, -29, -25), "lampcool"); m.Quad(Ring(a, -29, 25), Ring(b, -29, 25), Ring(b, -29, 27), Ring(a, -29, 27), "lampcool"); } }
+        public override void Shape(CityMesh m, bool low) { for (int i = -34; i < 34; i++) { float a = i * 4600 / 34f, b = (i + 1) * 4600 / 34f; m.Mark = new(.8f, .4f, 0, 0); foreach (var (lo, hi, s) in new[] { (-84f, -30f, "panel"), (30f, 84f, "armor") }) m.Quad(Ring(b, -30, lo), Ring(a, -30, lo), Ring(a, -30, hi), Ring(b, -30, hi), i % 3 == 0 ? "strip" : s); m.Mark = new(1, 0, .5f, 0); m.Quad(Ring(b, -29, -27), Ring(a, -29, -27), Ring(a, -29, -25), Ring(b, -29, -25), "lampcool"); m.Quad(Ring(b, -29, 25), Ring(a, -29, 25), Ring(a, -29, 27), Ring(b, -29, 27), "lampcool"); } }
         public override void People(CityPeople c, CityLife life)
         {
             foreach (var b in P.Blocks) c.Around(b); foreach (var b in P.Bridges) c.Over(b); c.Fires(); c.Lamps(); for (int i = 0; i < 14; i++) Sparks(life, Ring((i - 7) * 190 + 60, 60 + i % 3 * 50, i % 2 * 330 - 130), 12);

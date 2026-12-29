@@ -41,6 +41,13 @@ public sealed partial class CityPlan
         18 => new Flaminius(p),
         27 => new VenusYards(p),
         31 => new GanymedeYards(p),
+        32 => new Ganymede(p),
+        33 => new Io(p),
+        34 => new Europa(p),
+        35 => new Callisto(p),
+        36 => new Titan(p),
+        37 => new Iapetus(p),
+        38 => new Enceladus(p),
         _ => new Layout(p),
     };
 

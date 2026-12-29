@@ -45,7 +45,7 @@ def needle_b(m):
             x, y, c, e = d * math.cos(a), d * math.sin(a), math.cos(a), math.sin(a)
             ring.append([(x + c * w * u - e * w * v, y + e * w * u + c * w * v, 20 + t * (top - 20)) for u, v in ((-.8, -1), (.8, -.8), (.8, .8), (-.8, 1))])
         for a, b in zip(ring, ring[1:]):
-            m.ring(a, b, "curtain", True)
+            m.ring(a, b, "strip", True)
         m.face(ring[-1], None, "steel")
     for i in range(26 if not m.far else 9):
         t = (i + .5) / (26 if not m.far else 9)

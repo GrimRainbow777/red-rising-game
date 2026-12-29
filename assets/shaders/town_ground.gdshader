@@ -15,6 +15,7 @@ uniform vec3 owner : source_color = vec3(0.9, 0.7, 0.2);
 uniform float lush = 0.5;
 uniform float water = -100000.0;
 uniform float snow = 0.0;                                    // 1 for ice worlds, 2 for the moon with two faces
+uniform vec2 faces = vec2(1.0, 0.0);                          // on that moon, the direction of the black side
 uniform float snow_line = 1000000.0;                          // meters above which snow lies
 uniform float dwellings = 0.0;                               // lit openings in steep rock
 uniform float deck = 0.0;                                    // 1 for a floor that somebody built
@@ -40,7 +41,7 @@ void fragment() {
 	float bands = texture(noise, vec2(p.x * 0.0002, v_at.y * 0.0045 + mid.r * 0.05)).g;
 	vec3 stone = rock * mix(0.62, 1.30, mix(mid.g, bands, 0.35 + 0.65 * strata)) * (0.78 + 0.44 * texture(noise, vec2(p.x + p.y, v_at.y) * 0.022).g);
 	land_c = mix(land_c, stone, steep);
-	if (snow > 1.5) land_c = mix(land_c, rock * (0.7 + 0.5 * fine.r), smoothstep(-0.12, 0.12, (p.x * 0.55 + p.y * 0.2) / span + (big.g - 0.5) * 1.1 - 0.35));
+	if (snow > 1.5) land_c = mix(land_c, rock * (0.7 + 0.5 * fine.r), smoothstep(-0.006, 0.006, dot(p, faces) / span + (mid.g - 0.5) * 0.05 + (big.g - 0.5) * 0.10));
 	else if (snow > 0.5) land_c = mix(land_c, mix(rock, vec3(0.42, 0.72, 0.92), 0.55), smoothstep(0.72, 0.95, mid.b) * 0.35 + steep * 0.35);
 	land_c = mix(land_c, vec3(0.46, 0.50, 0.56), smoothstep(0.0, 260.0, v_at.y - snow_line + (big.g - 0.5) * 420.0 + (mid.g - 0.5) * 160.0) * (1.0 - steep * 0.45));
 	land_c *= 0.86 + 0.28 * fine.a;
