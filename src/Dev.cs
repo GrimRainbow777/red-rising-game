@@ -201,7 +201,7 @@ public partial class Dev : Node
                 sheet!.SavePng(a[1]); break;
             }
             case "jank": { var all = new List<double>(); var w = System.Diagnostics.Stopwatch.StartNew(); double was = 0; while (w.Elapsed.TotalSeconds < float.Parse(a[1])) { await Frames(1); all.Add(w.Elapsed.TotalMilliseconds - was); was = w.Elapsed.TotalMilliseconds; } GD.Print($"jank: {all.Count} frames, median {all.Order().ElementAt(all.Count / 2):0} ms, longest {string.Join(' ', all.OrderDescending().Take(8).Select(x => $"{x:0}"))} ms"); break; }
-            case "quit": GetTree().Quit(); break;
+            case "quit": Main.Quit(); break;
             // Plays the tutorial: lesson <good|wrong|early|leave|help|sizes> [first chapter, or 0 to go on] [last chapter] [folder for pictures]
             case "lesson": { var t = this.Add(new TutorialTest { Main = Main, Way = a[1], Chapter = a.Length > 2 ? int.Parse(a[2]) - 1 : 0, Shots = a.Length > 4 && a[4] != "talk" ? a[4] : "", Talk = a.Contains("talk") }); await t.Play(a.Length > 3 ? int.Parse(a[3]) : 99); break; }
             default: GD.PushError("unknown command " + a[0]); break;
