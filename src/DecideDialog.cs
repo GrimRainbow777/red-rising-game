@@ -23,10 +23,11 @@ public static partial class DecideDialog
         if (all > 1) { var count = head.Add(Kit.Label($"{nth} of {all}", 17, Ui.Text, Ui.CondSemi).Shadowed()); count.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd; count.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; count.TooltipText = "More than one matter waits for your answer this turn."; }
 
         string story = ev.Text.Replace("{house}", rival == null ? "A rival House" : g.HouseName(rival.Seat)).Replace("{ambitious}", restless == null ? "adviser" : $"{restless.Office}, {restless.Name},");
+        if (d.Region >= 0) story = story.Replace("{place}", Lore.Where(d.Region));
         if (d.Key == "truce") { int end = v.Turn + Balance.TruceTurns(v.Turns); story = story.Replace("for some time", end > v.Turns ? "for the rest of the match" : $"until turn {end}"); }
         var text = body.Add(Kit.Label(story, 20, Ui.Text, wrap: true)); text.AddThemeConstantOverride("line_spacing", 5);
-        if (d.Key == "truce" && (v.Me.Claiming || rival?.Claiming == true)) body.Add(Kit.Label("One of you claims the Sovereign's seat. Until that is settled no truce can hold, whatever is signed here.", 16, Ui.Warn, wrap: true));
-        if (rival != null) body.Add(d.Key == "duel" ? Champions(v, rival) : Houses(v, rival)); else if (d.Key == "ambition" && restless != null) body.Add(Adviser(restless));
+        if (d.Key == "truce" && (v.Me.Claiming || rival?.Claiming == true)) body.Add(Kit.Label("One of you has made a claim. Until that is settled no truce can hold, whatever is signed here.", 16, Ui.Warn, wrap: true));
+        if (rival != null) body.Add(Events.IsDuel(d.Key) ? Champions(v, rival) : Houses(v, rival)); else if (d.Key == "ambition" && restless != null) body.Add(Adviser(restless));
         body.Add(Kit.Gap(2));
         var answers = body.Add(Kit.Col(8));
         void Choose(int i)
@@ -48,7 +49,7 @@ public static partial class DecideDialog
         if (rival != null)
         {
             var tint = Ui.Of(rival.Id); int home = v.Regions.FirstOrDefault(r => r.Owner == rival.Seat)?.Id ?? v.Throne; string name = g.HouseName(rival.Seat);
-            return d.Key == "duel" ? new(name + " calls you out", "duel", tint, Scene.Over(home, Scene.Low) with { Wash = new(tint, .5f) }) : new("An envoy from " + name, "parley", tint, Scene.Over(home, Scene.Behind) with { Wash = new(tint, .3f), Dawn = .9f, Lamps = 1 });
+            return Events.IsDuel(d.Key) ? new(name + " calls you out", "duel", tint, Scene.Over(home, Scene.Low) with { Wash = new(tint, .5f) }) : new("An envoy from " + name, "parley", tint, Scene.Over(home, Scene.Behind) with { Wash = new(tint, .3f), Dawn = .9f, Lamps = 1 });
         }
         int mine = Mine(r => r.Helium), trade = Mine(r => r.Credits), seat = Mine(r => r.Influence); var red = Ui.RebelRed;
         return d.Key switch
@@ -75,6 +76,7 @@ public static partial class DecideDialog
             "sect" => new("A report from the fleet", "blue", Ui.Of(Caste.Blue), Scene.Over(trade, Scene.Behind) with { Rise = .5f, Shift = .2f, Lamps = 2, Dawn = .6f }),
             "opera" => new("An evening at the opera", "song", Ui.Of(Caste.Gold), Scene.Over(seat, Scene.Night) with { Lamps = 2.6f, Wash = new(Ui.Of(Caste.Gold), .2f) }),
             "fever" => new("Your Yellows need an answer", "relief", dust, Scene.Over(mine, Scene.Night) with { Lamps = 2.2f }),
+            "base" => new("Your informants have found something", "hidden", red.Lightened(.2f), Scene.Over(d.Region >= 0 ? d.Region : mine, Scene.Night) with { Lamps = 1.6f, Wash = new(red, .6f) }),
             "slingblades" => new("A report from the streets", "rising", red.Lightened(.2f), Scene.Over(trade, Scene.Low) with { Wash = new(red, .45f) }),
             _ => new("Your House must answer", "news", dust, Scene.Over(seat, Scene.Day)),
         };
@@ -133,10 +135,12 @@ public static partial class DecideDialog
     /// <summary>The words under an answer. For a duel they give this House's own odds and losses, the same as in the window of the rival Houses.</summary>
     static string Hint(PlayerView v, Decision d, EventOption o, int n)
     {
-        if (d.Key != "duel" || v.Rival(d.FromHouse) is not { } r) return o.Hint;
+        if (!Events.IsDuel(d.Key) || v.Rival(d.FromHouse) is not { } r) return o.Hint;
         if (n > 0) return $"You lose {Odds.Refusal(v.Me.Id):0.#} standing, and they gain a just cause for war.";
-        return v.Me.Holder(Office.Heir) is { } a && r.Circle.FirstOrDefault(p => p.Office == Office.Heir) is { } b ? $"{WindowParts.Percent(Balance.DuelChance(v.Me.Id, a, r.Id, b))} to win. " + o.Hint.Replace($"drops {Balance.DuelShame:0}", $"drops {Balance.Shame(v.Me.Id, Balance.DuelShame):0}") : o.Hint;
+        return v.Me.Holder(Office.Heir) is { } a && r.Circle.FirstOrDefault(p => p.Office == Office.Heir) is { } b ? $"{WindowParts.Percent(Balance.DuelChance(v.Me.Id, a, r.Id, b))} to win. " + o.Hint.Replace($"drops {Balance.Stakes(Terms(d)).Shame:0}", $"drops {Balance.Shame(v.Me.Id, Balance.Stakes(Terms(d)).Shame):0}") : o.Hint;
     }
+
+    static int Terms(Decision d) => d.Key == "yield" ? Balance.ToAYield : Balance.ToTheDeath;
 
     /// <summary>One answer: its number key, its words, what it does, and what it costs.</summary>
     sealed partial class AnswerRow : RichButton
@@ -147,7 +151,7 @@ public static partial class DecideDialog
         {
             string? problem = g.Why(new Order(OrderKind.Answer) { Decision = d.Id, Choice = n }); bool no = problem != null; var effects = Effects(o, g.V.Me); string hint = Hint(g.V, d, o, n); Disabled = no; Pressed += press; var lines = new List<string> { o.Label };
             foreach (var c in Enum.GetValues<Caste>().Where(c => effects.Any(e => e.Name.StartsWith(c + " ")))) { var m = g.V.Me.Mood(c); lines.Add($"The {c}s are at {m.Loyalty:0} loyalty and {m.Fear:0} fear now."); }
-            if (d.Key == "duel" && n > 0 && g.V.Me.Id == HouseId.Bellona) lines.Add(Lore.Of(HouseId.Bellona).Problem);
+            if (Events.IsDuel(d.Key) && n > 0 && g.V.Me.Id == HouseId.Bellona) lines.Add(Lore.Of(HouseId.Bellona).Problem);
             if (o.Price != default) lines.Add("Cost: " + Kit.CostText(o.Price)); if (no) lines.Add("!" + problem); TooltipText = string.Join('\n', lines);
             foreach (var s in new[] { "normal", "hover", "pressed", "disabled" }) AddThemeStyleboxOverride(s, Ui.Box(s switch { "hover" => Ui.Hover, "pressed" => Ui.Faint, "disabled" => new Color(Ui.Raised, .35f), _ => Ui.Raised }, 0, s is "hover" or "pressed" ? Ui.Accent : null, 1, 6));
             pad = this.Add(Kit.Pad(14, 12, 18, 12).Quiet()).Fill(); var row = pad.Add(Kit.Row(16).Quiet());

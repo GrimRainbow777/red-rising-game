@@ -21,7 +21,9 @@ public partial class MapTip : PanelContainer
             var with = Balance.IncomeOf(v.Me, [(region, now.Mines, now.Markets, 0)], v.Pace); var none = Balance.IncomeOf(v.Me, [], v.Pace); var worth = col.Add(Kit.Row(6)); worth.Add(Kit.Label(v.IsMine(region) ? "Gives you" : "Would give you", 15, Ui.Dim));
             void Gain(string icon, double x) { if (x < .05) return; worth.Add(Kit.Icon(icon, 17, Ui.Accent)); worth.Add(Kit.Label(x.ToString(x < 9.95 ? "0.#" : "0", System.Globalization.CultureInfo.InvariantCulture), 16, Ui.Text, Ui.CondBold)); }
             Gain("credits", with.Credits - none.Credits); Gain("helium", with.Helium - none.Helium); Gain("influence", with.Influence - none.Influence); worth.Add(Kit.Label("each turn", 15, Ui.Dim));
-            if (region == v.Throne) { var seat = col.Add(Kit.Row(6)); seat.Add(Kit.Icon("claim", 17, new Color("ffd873"))); seat.Add(Kit.Label("Whoever holds it can claim the Sovereign's seat.", 15)); }
+            if (region == v.Throne) { var seat = col.Add(Kit.Row(6)); seat.Add(Kit.Icon("claim", 17, new Color("ffd873"))); seat.Add(Kit.Label($"Whoever holds it can claim {v.Prize}.", 15)); }
+            else if (Balance.Perk(region) is { } perk) { var x = col.Add(Kit.Row(6)); x.Add(Kit.Icon("world", 17, Ui.Accent)); x.Add(Kit.Label(perk[..(perk.IndexOf(". ", StringComparison.Ordinal) + 1)], 15)); }
+            if (now.StrikeEnds >= v.Turn) { var x = col.Add(Kit.Row(6)); x.Add(Kit.Icon("red", 17, Ui.Bad)); x.Add(Kit.Label($"On strike until turn {now.StrikeEnds + 1}", 15, Ui.Bad)); }
         }
         Place(room, at, 0, mark);
     }
@@ -29,7 +31,7 @@ public partial class MapTip : PanelContainer
     public void ShowWorld(MapStage map, World world, Rect2 room, Rect2 keep)
     {
         var info = Lore.Of(world); var v = map.View; this.Clear(); var col = this.Add(Kit.Col(6)); var names = col.Add(Kit.Col(-3)); names.Add(Kit.Label(info.Name, 20, Ui.Text, Ui.Title)); names.Add(Kit.Label(info.Title, 15, Ui.Dim));
-        if (v != null && v.On(world).Count() is > 0 and var all) { int mine = v.On(world).Count(r => r.Owner == v.Seat); col.Add(Kit.Label(mine == all ? "You hold every province." : mine == 0 ? $"You hold none of its {all} provinces." : $"You hold {mine} of its {all} provinces.", 15, mine > 0 ? Ui.Accent.Lerp(Colors.White, .25f) : Ui.Text, Ui.Medium)); col.Add(Kit.Label(mine == all ? info.BonusText : Hud.Whole(world), 15)); }
+        if (v != null && v.On(world).Count() is > 0 and var all) { int mine = v.On(world).Count(r => r.Owner == v.Seat); col.Add(Kit.Label(mine == all ? "You hold every province." : mine == 0 ? $"You hold none of its {all} provinces." : $"You hold {mine} of its {all} provinces.", 15, mine > 0 ? Ui.Accent.Lerp(Colors.White, .25f) : Ui.Text, Ui.Medium)); col.Add(Kit.Label(mine == all ? info.BonusText : Hud.Whole(world), 15)); if (Hud.Orbit(v, world) is { } fleets) { var x = col.Add(Kit.Row(6)); x.Add(Kit.Icon("ship", 17, Ui.Accent)); x.Add(Kit.Label(fleets, 15)); } }
         Place(room, keep.GetCenter(), keep.Size.X / 2 + 14);
     }
     static string Holder(PlayerView? v, int owner, int region) => owner switch { Region.Minor => GameScreen.Minor(region), Region.Rebels => "The Rising", _ => owner == v?.Seat ? "Yours" : "House " + Lore.Of(v!.Rival(owner)!.Id).Name };
@@ -63,7 +65,7 @@ public partial class MapBanner : VBoxContainer
         {
             HappeningKind.Battle => (new[] { h.Attacker, h.Defender }, "attack"), HappeningKind.IronRain => ([h.Attacker, h.Defender], "rain"), HappeningKind.Uprising => ([h.Attacker, h.Defender], "attack"), HappeningKind.Joined => ([h.Attacker, h.Defender], "court"),
             HappeningKind.Claimed => ([h.Attacker], "claim"), HappeningKind.Duel => ([h.Attacker, h.Defender], "duel"), HappeningKind.Betrayal => (h.Attacker < 0 ? [h.Defender] : [h.Defender, h.Attacker], "blade"), HappeningKind.WarDeclared => ([h.Attacker, h.Defender], "war"),
-            HappeningKind.Truce => ([h.Attacker, h.Defender], "parley"), HappeningKind.WorldTaken => ([h.Attacker], "world"), _ => ([h.Defender], "fear"),
+            HappeningKind.Truce => ([h.Attacker, h.Defender], "parley"), HappeningKind.WorldTaken => ([h.Attacker], "world"), HappeningKind.Fleet => (h.Defender < 0 ? [h.Attacker] : [h.Attacker, h.Defender], "ship"), HappeningKind.Base => ([h.Attacker, h.Defender], "rising"), HappeningKind.Docks => (h.Defender < 0 ? [h.Attacker] : [h.Attacker, h.Defender], "dock"), _ => ([h.Defender], "fear"),
         };
         var row = Begin(map.OwnerColor(sides[0])); row.Add(Side(map, sides[0])); row.Add(Kit.Picture(MapArt.Smooth(Ui.Icon(icon)), 26, Ui.Text)); if (sides.Length > 1) row.Add(Side(map, sides[1]));
         // The first sentence is the news. Whatever follows explains it.

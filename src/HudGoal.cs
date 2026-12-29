@@ -5,7 +5,7 @@ using Color = Godot.Color;
 
 namespace RedRising;
 
-/// <summary>The pill under the top bar: how close anyone is to the Sovereign's seat. It opens into every way this match can end.</summary>
+/// <summary>The pill under the top bar: how close anyone is to the prize of this match. It opens into every way this match can end.</summary>
 public partial class HudGoal : GamePanel
 {
     Popover? ways; Tile pill = null!;
@@ -17,7 +17,7 @@ public partial class HudGoal : GamePanel
         else if (v.Rivals.FirstOrDefault(r => r.Claiming) is { } rival) Alarm(row, rival);
         else if (v.Me.Claiming) Reign(row);
         else if (claim != null) { Say(row, Ui.Accent, "Your claim goes out when the turn ends", true); Loose(row.Add(Kit.Button("Take it back", () => Game.Cancel(claim), icon: "undo"))); }
-        else if (Checker.ClaimProblem(v) == null) { Say(row, Ui.Accent, "The seat is within your reach"); Now(row); }
+        else if (Checker.ClaimProblem(v) == null) { Say(row, Ui.Accent, $"{GameScreen.Upper(v.Prize)} is within your reach"); Now(row); }
         else Progress(row);
         if (ways.Showing()) ways!.Rebuild();
     }
@@ -45,7 +45,7 @@ public partial class HudGoal : GamePanel
     void Over(Container row)
     {
         var v = Game.V; string who = v.Winner < 0 ? "" : Game.HouseName(v.Winner); var tone = v.Winner < 0 ? Hud.Rebel : Ui.Of(Game.HouseOf(v.Winner));
-        Say(row, tone, v.Outcome switch { Outcome.Claim => $"{who} takes the Sovereign's seat", Outcome.Conquest => $"{who} has no rivals left", Outcome.Standing => $"The Senate names {who} first", _ => "The Rising has won" });
+        Say(row, tone, v.Outcome switch { Outcome.Claim => $"{who} takes {v.Prize}", Outcome.Conquest => $"{who} has no rivals left", Outcome.Standing => $"The Senate names {who} first", _ => "The Rising has won" });
     }
     void Progress(Container row)
     {
@@ -56,12 +56,12 @@ public partial class HudGoal : GamePanel
     /// <summary>The claim is within reach. If only its price is missing, the button says what.</summary>
     void Now(Container row)
     {
-        var o = new Order(OrderKind.PressClaim); bool ready = Game.Why(o) == null; var b = Loose(row.Add(Kit.Button("Claim the Sovereign's seat", () => Game.Give(o), Game.Why(o), Terms(), Look.Primary, "claim"))); b.AddThemeFontSizeOverride("font_size", 18); b.AddThemeConstantOverride("icon_max_width", 24);
+        var o = new Order(OrderKind.PressClaim); bool ready = Game.Why(o) == null; var b = Loose(row.Add(Kit.Button($"Claim {Game.V.Prize}", () => Game.Give(o), Game.Why(o), Terms(), Look.Primary, "claim"))); b.AddThemeFontSizeOverride("font_size", 18); b.AddThemeConstantOverride("icon_max_width", 24);
         if (ready) { b.Pulse((StyleBoxFlat)b.GetThemeStylebox("normal"), Ui.Accent); return; }
         var cost = Kit.Cost(Balance.PriceOf(Game.V.Me, o), Game, 17); b.Add(cost); cost.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight); cost.GrowHorizontal = GrowDirection.Begin; cost.OffsetRight = -18; cost.OffsetLeft = -18;
         var box = (StyleBoxFlat)b.GetThemeStylebox("disabled"); box.BgColor = Ui.Glass; box.BorderColor = new(Ui.Accent, .6f); box.ContentMarginRight = 34 + cost.GetCombinedMinimumSize().X; foreach (var c in new[] { "font_disabled_color", "icon_disabled_color" }) b.AddThemeColorOverride(c, Ui.Text);
     }
-    string Terms() => $"Claim the Sovereign's seat\nHold {Lore.InText(Game.V.Throne)} and {Game.V.ClaimRegions} provinces for {Game.V.ClaimHold} more turns and the match is yours.\nEvery rival gains a just cause for war against you, and your truces end.\nCost: {Kit.CostText(Balance.PriceOf(Game.V.Me, new Order(OrderKind.PressClaim)))}";
+    string Terms() => $"Claim {Game.V.Prize}\nHold {Lore.InText(Game.V.Throne)} and {Game.V.ClaimRegions} provinces for {Game.V.ClaimHold} more turns and the match is yours.\nEvery rival gains a just cause for war against you, and your truces end.\nCost: {Kit.CostText(Balance.PriceOf(Game.V.Me, new Order(OrderKind.PressClaim)))}";
 
     void Reign(Container row)
     {
@@ -71,8 +71,8 @@ public partial class HudGoal : GamePanel
     }
     void Alarm(Container row, RivalView who)
     {
-        var v = Game.V; int left = Math.Max(0, v.ClaimHold - who.ClaimTurns); var ink = Ui.Of(who.Id); var r = Pill(row, ink, true).Body.Add(Kit.Row(12)); r.Add(Kit.Badge(who.Id, 30));
-        r.Add(Kit.Label($"{Game.HouseName(who.Seat)} takes the seat in {Turns(left)}", 18, ink, Ui.Semi)); r.Add(new Track(v.ClaimHold, Math.Max(0, who.ClaimTurns), ink)).Mid(); r.Add(Kit.Label($"Take {Lore.InText(v.Throne)} to stop it", 16, Ui.Text)); Chevron(r);
+        var v = Game.V; int left = Math.Max(0, who.ClaimHold - who.ClaimTurns); var ink = Ui.Of(who.Id); var r = Pill(row, ink, true).Body.Add(Kit.Row(12)); r.Add(Kit.Badge(who.Id, 30));
+        r.Add(Kit.Label($"{Game.HouseName(who.Seat)} takes the seat in {Turns(left)}", 18, ink, Ui.Semi)); r.Add(new Track(who.ClaimHold, Math.Max(0, who.ClaimTurns), ink)).Mid(); r.Add(Kit.Label($"Take {Lore.InText(v.Throne)} to stop it", 16, Ui.Text)); Chevron(r);
     }
     static string Turns(int n) => n == 1 ? "1 turn" : $"{n} turns";
 
@@ -93,7 +93,7 @@ public partial class HudGoal : GamePanel
         void Win()
         {
             col.Add(Kit.Heading("Ways to win"));
-            var seat = Way("claim", Ui.Accent, "Claim the Sovereign's seat", v.Me.Claiming ? $"{Turns(Math.Max(0, v.ClaimHold - v.Me.ClaimTurns))} left" : "", Ui.Accent);
+            var seat = Way("claim", Ui.Accent, $"Claim {v.Prize}", v.Me.Claiming ? $"{Turns(Math.Max(0, v.ClaimHold - v.Me.ClaimTurns))} left" : "", Ui.Accent);
             if (v.Me.Claiming) Say(seat, $"Keep {throne} and at least {v.ClaimRegions} provinces until then. You hold {n}.");
             else
             {
@@ -102,6 +102,14 @@ public partial class HudGoal : GamePanel
                 void Need(bool met, string text) { var x = list.Add(Kit.Row(7)).Grow(); x.Add(Mark(met)); x.Add(Kit.Label(text, 15, met ? Ui.Good : Ui.Text)); }
                 Need(n >= v.ClaimRegions, $"{v.ClaimRegions} provinces: you hold {n}"); Need(v.IsMine(v.Throne), v.IsMine(v.Throne) ? $"{GameScreen.Place(v.Throne)} is yours" : $"Hold {throne}"); Need(v.Me.Standing >= Balance.ClaimStanding, $"{Balance.ClaimStanding:0} standing: you have {v.Me.Standing:0}"); Need(v.Me.Mood(Caste.Gold).Obedience == Obedience.Willing, "Willing Golds");
                 var o = new Order(OrderKind.PressClaim); if (Game.Orders.Any(x => x.Kind == OrderKind.PressClaim)) Say(seat, "Your claim goes out when the turn ends."); else { var act = Kit.Action(Game, "claim", "Make your claim", "Every rival gains a just cause for war", o, $"Your truces end, and you must hold on for {v.ClaimHold} turns."); act.FocusMode = FocusModeEnum.None; seat.Add(Kit.Gap(2)); seat.Add(act); }
+            }
+            // The Citadel can be won without a battle. Nobody would think of that without being told.
+            if (v.Throne == Lore.Citadel && !v.Me.Claiming)
+            {
+                int quick = Balance.ClaimHold(v.Turns, true); bool open = v.HomeFleet;
+                if (v.Scepter == v.Seat) Say(Way("influence", Ui.Accent, "The Dawn Scepter", "yours", Ui.Accent), $"The Senate stands behind you, so your claim is won after {quick} turns instead of {Balance.ClaimHold(v.Turns)}. You keep the Scepter for as long as you hold {throne}.");
+                else if (v.Scepter >= 0) Say(Way("influence", Ui.Dim, "The Dawn Scepter", Game.HouseName(v.Scepter), Ui.Of(Game.HouseOf(v.Scepter))), $"The Praetorians chose them, so a claim of theirs is won after {quick} turns. Take {throne} from them, and the Scepter is yours.");
+                else if (open) Say(Way("influence", Ui.Dim, "The quiet way into the Citadel", v.Me.Standing >= Balance.SenateStanding ? "open to you" : $"from {Balance.SenateStanding:0} standing", v.Me.Standing >= Balance.SenateStanding ? Ui.Good : Ui.Dim), $"The walls are high and the home fleet guards Luna. But a House of good standing can court the Praetorians. When they open the gates, the Senate hands over the Dawn Scepter, and a claim is won after {quick} turns.");
             }
             var best = alive.OrderByDescending(r => r.Regions).ThenByDescending(r => r.Standing).FirstOrDefault(); int turns = v.Turns - v.Turn;
             var senate = Way("standing", Ui.Dim, "Be the strongest before the Senate", v.Over ? "" : turns == 0 ? "this turn" : $"in {Turns(turns)}", turns <= 5 ? Ui.Warn : Ui.Dim);
@@ -113,7 +121,7 @@ public partial class HudGoal : GamePanel
             col.Add(Kit.Heading("Ways to lose"));
             if (claimer != null)
             {
-                var c = Way("claim", Ui.Of(claimer.Id), $"{Game.HouseName(claimer.Seat)} takes the seat", $"{Turns(Math.Max(0, v.ClaimHold - claimer.ClaimTurns))} left", Ui.Bad);
+                var c = Way("claim", Ui.Of(claimer.Id), $"{Game.HouseName(claimer.Seat)} takes the seat", $"{Turns(Math.Max(0, claimer.ClaimHold - claimer.ClaimTurns))} left", Ui.Bad);
                 Say(c, $"Take {throne}, or push them below {v.ClaimRegions} provinces. They hold {claimer.Regions}." + (claimer.Relation == Relation.War ? "" : " You need to declare war first, and nobody will blame you for it."));
                 var show = c.Add(Kit.Button($"Show me {throne}", () => { ways?.Close(); Game.Select(v.Throne, true); }, icon: "globe")); show.SizeFlagsHorizontal = SizeFlags.ShrinkBegin; show.FocusMode = FocusModeEnum.None;
             }

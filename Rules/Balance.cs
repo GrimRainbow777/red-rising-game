@@ -21,7 +21,8 @@ public static class Balance
         return (int)Math.Round(Provinces(c) * (c.Seats.Count switch { <= 2 => .5, 3 => .39, 4 => .33, 5 => .29, _ => .26 }) * Math.Clamp(Math.Pow(c.Turns / usual, .25), .8, 1.15));
     }
     /// <summary>Turns that a claim must be held. The Senate stands behind whoever carries the Dawn Scepter, so they need fewer.</summary>
-    public static int ClaimHold(MatchConfig c, bool scepter = false) => Math.Clamp((int)Math.Round(c.Turns / 14.0), 3, 8) is var hold && scepter ? Math.Max(2, (int)Math.Round(hold * .67)) : hold;
+    public static int ClaimHold(MatchConfig c, bool scepter = false) => ClaimHold(c.Turns, scepter);
+    public static int ClaimHold(int turns, bool scepter = false) => Math.Clamp((int)Math.Round(turns / 14.0), 3, 8) is var hold && scepter ? Math.Max(2, (int)Math.Round(hold * .67)) : hold;
     /// <summary>Standing from which the Senate lets a House court the Praetorians.</summary>
     public const double SenateStanding = 40;
     /// <summary>The longest match in which an Iron Rain is still an ordinary order.</summary>

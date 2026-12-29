@@ -8,7 +8,7 @@ public partial class HowToPage : MenuPage
 {
     static readonly (string Icon, string Title, string Text)[] points =
     [
-        ("claim", "The goal", "Claim the Sovereign's seat. You can do that from Agea in a match on Mars, or from the Citadel on Luna in a larger one, once you hold enough provinces. Then defend your claim until it is done. You also win as the last House left. If the turns run out first, the Senate names the strongest House."),
+        ("claim", "The goal", "On Mars alone, become its ArchGovernor by claiming the seat in Agea. In a larger match, claim the Sovereign's seat in the Citadel on Luna. Either way you need enough provinces first. Then defend your claim until it is done. You also win as the last House left. If the turns run out first, the Senate names the strongest House."),
         ("endturn", "A turn", "All Houses plan at the same time. You have a few commands each turn, and an order usually takes one. Nothing happens until you end the turn. Then every plan is carried out at once, yours and theirs."),
         ("loyalty", "Six Colors", "Golds lead, Silvers earn, Coppers administer, Blues fly, Grays fight and Reds dig. Each Color works for you out of loyalty or out of fear. When both run low they slow down, then strike, then defy you."),
         ("rising", "The Rising", "In every province a rebellion grows where you cannot see it. Informants show how strong it is, relief calms it, and a crackdown breaks it. If the Rising holds nearly half of the map, every House loses."),
