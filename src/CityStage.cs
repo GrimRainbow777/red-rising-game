@@ -60,7 +60,7 @@ public partial class CityStage : Control
     }
     /// <summary>Another thread is still reading or planning. It needs frames to finish, so nobody may stand and wait for it: the game would freeze for good. Main.Quit lets the frames run on.</summary>
     public static bool Busy => early is { IsCompleted: false } || plan is { IsCompleted: false } || drawn.Work is { IsCompleted: false };
-    public override void _ExitTree() { Settings.Changed -= Smooth; Close(); if (Busy) return; early = null; drawn = default; CityParts.Drop(); }
+    public override void _ExitTree() { Settings.Changed -= Smooth; Close(); if (Busy) return; early = null; drawn = default; WarTown.Drop(); CityParts.Drop(); }
 
     public override void _Process(double delta)
     {

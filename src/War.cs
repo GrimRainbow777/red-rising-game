@@ -33,7 +33,7 @@ public partial class War : Node3D
     /// <summary>Fetches everything that a film about this province needs, in the background.</summary>
     public static bool Prepare(Cast c)
     {
-        int region = c.Region; Ships.Preload(); var all = OrbitView.Pictures(region).ToList(); foreach (var p in all) MapArt.Get<Texture2D>(p); if (MapStation.Orbital(region)) MapStation.Preload([region]); return Ships.Ready && all.All(MapArt.Settled);
+        int region = c.Region; Ships.Preload(); var all = OrbitView.Pictures(region).ToList(); foreach (var p in all) MapArt.Get<Texture2D>(p); if (MapStation.Orbital(region)) MapStation.Preload([region]); return (c.Part != Act.Rain || CityStage.Drawn(region) != null) & Ships.Ready && all.All(MapArt.Settled);
     }
     /// <summary>Sets the stage. Show has to be called in every frame from now on, and End at the end.</summary>
     public void Begin(Cast what)
@@ -42,7 +42,7 @@ public partial class War : Node3D
         space.Over(r); soil = Under(MapArt.Now<Texture2D>(OrbitView.Pictures(r).First()), info);
         if (MapStation.Orbital(r)) AddChild(station = MapStation.Of(r)); if (what.Part == Act.Rain) RainStage(); else SpaceStage();
     }
-    public void End() { Visible = false; Veil = default; station?.QueueFree(); station = null; space.Visible = clouds.Visible = land.Visible = shield.Visible = false; fleet.Clear(); fleet.Send(); }
+    public void End() { Visible = false; Veil = default; station?.QueueFree(); station = null; town?.QueueFree(); town = null; space.Visible = clouds.Visible = land.Visible = shield.Visible = false; fleet.Clear(); fleet.Send(); }
 
     /// <summary>The picture of a moment.</summary>
     public void Show(float at)

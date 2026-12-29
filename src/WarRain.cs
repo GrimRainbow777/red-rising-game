@@ -15,12 +15,15 @@ public partial class War
     /// <summary>One capsule: from where it falls, where it comes down, when, and whether it hits the shield.</summary>
     readonly record struct Bolt(Vector3 From, Vector3 To, float At, float Fall, bool Shield, float Size);
     readonly Bolt[] bolts = new Bolt[420];
+    /// <summary>The houses of the city that is attacked. Null where they lie under rock: then one sees the towers above it.</summary>
+    WarTown? town;
 
     /// <summary>The height of the shield over a point on the ground, or 0 outside of it.</summary>
     static float Roof(float x, float z) { float r = MathF.Sqrt(x * x + z * z) / Wide; return r >= 1 ? 0 : Hem + Wide * Tall * MathF.Sin(MathF.Acos(MathF.Pow(r, 1 / .82f))); }
 
     void RainStage()
     {
+        if (CityStage.Drawn(cast.Region) is { Look.Under: false } plan) AddChild(town = new WarTown(plan, cast.Theirs, 12.4f, Roof));
         dusk = new Vector3(-.62f, .30f, -.74f).Normalized(); var a = Tone(air); bool thin = airless; lush = world.Art is "earth" or "venus" or "ganymede" or "europa" ? .85f : world.Art is "mars" or "luna" ? .45f : world.Art is "io" ? .25f : 0;
         horizon = thin ? new(.035f, .032f, .036f) : a * .34f + new Vector3(.17f, .115f, .085f); zenith = thin ? new(.004f, .004f, .007f) : a * new Vector3(.05f, .07f, .10f) + new Vector3(.018f, .026f, .050f); float covered = thin ? 0 : Math.Clamp(.45f + world.Clouds * .5f, 0, .8f);
         sky.SetShaderParameter("zenith", zenith); sky.SetShaderParameter("horizon", horizon); sky.SetShaderParameter("covered", covered); sky.SetShaderParameter("fine", low ? 0 : 1); sky.SetShaderParameter("shield", Bubble); sky.SetShaderParameter(Param.Sun, dusk);
@@ -37,7 +40,7 @@ public partial class War
 
     void RainShow()
     {
-        if (t < Fall) Tubes(); else if (t < Below) Plunge(); else { glare = .4f; Beneath(); if (t < Edge) City(); else Gate(); Siege(); }
+        if (town != null) town.Visible = false; if (t < Fall) Tubes(); else if (t < Below) Plunge(); else { glare = .4f; Beneath(); if (t < Edge) City(); else Gate(); Siege(); }
         // Cuts go through the light of the fire, and the first picture comes out of the dark.
         float white = Math.Max(MapGeo.Smooth(Below - .60f, Below - .10f, t) * MapGeo.Smooth(Below + .30f, Below - .02f, t), 0); if (white > 0 && !airless) Veil = new Color(horizon.X * .8f + .02f, horizon.Y * .75f + .015f, horizon.Z * .75f + .015f).LinearToSrgb().Alpha(white * .97f);
     }
@@ -132,7 +135,7 @@ public partial class War
     void Siege()
     {
         var hazy = airless ? default : new Color(horizon.X * .8f, horizon.Y * .8f, horizon.Z * .8f, .010f); Shine(dusk, Low, new Color(soil.R, soil.G, soil.B) * .22f + new Color(.30f, .19f, .14f), hazy); ground.SetShaderParameter(Param.Eye, cam.Origin); sky.SetShaderParameter(Param.Eye, cam.Origin); if (airless) { Orbit(World0, cam.Origin.Y, 0); land.Visible = true; shield.Visible = Failing < 1; }
-        float dark = cast.Won ? MapGeo.Smooth(Burst + .4f, Burst + 1.4f, t) : 0; fleet.Ship(ShipKind.Skyline, back * new Vector3(0, -.05f, 0), back.Basis * Vector3.Forward, back.Basis * Vector3.Up, 22, cast.Foes, 0, 1 - .75f * dark, seed: .4f);
+        float dark = cast.Won ? MapGeo.Smooth(Burst + .4f, Burst + 1.4f, t) : 0; if (town == null) fleet.Ship(ShipKind.Skyline, back * new Vector3(0, -.05f, 0), back.Basis * Vector3.Forward, back.Basis * Vector3.Up, 22, cast.Foes, 0, 1 - .75f * dark, seed: .4f); else { town.Visible = true; town.Show(cam.Origin, dusk, horizon, airless ? .0012f : .0065f, Bubble, 1 - Failing + Flare, .9f + .2f * MathF.Sin(t * 11), 1 - .85f * dark); }
         for (int i = 0; i < 22; i++) { float a = i * 2.4f, r = 10.5f * MathF.Sqrt(i / 22f); Spot(new(MathF.Sin(a) * r, .5f, MathF.Cos(a) * r), 3.4f, new Color(1, .62f, .30f, 0) * (.17f * (1 - .8f * dark))); }
         for (int i = 0; i < 8; i++)
         {
