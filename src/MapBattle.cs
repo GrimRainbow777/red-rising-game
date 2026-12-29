@@ -20,14 +20,18 @@ public partial class MapStage
 
     void ShowBattle()
     {
-        if (act == null || !arrived || !act.Placed || act.Film || !Target(act.What.Region, out var at, out float size, out var x, out var y)) return; var r = Lore.Regions[act.What.Region]; tall = lens.View.Y / 900;
+        if (act == null || !arrived || !act.Placed || act.Film) return; if (act.What.Kind == HappeningKind.Fleet) { Arrive(); return; } if (!Target(act.What.Region, out var at, out float size, out var x, out var y)) return; var r = Lore.Regions[act.What.Region]; tall = lens.View.Y / 900;
         if (r.Satellite) field = SatDepth - .15f; else { turn.Place(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out var ground, out _); field = Math.Max(Deep(ground), 1.5f); }
         switch (act.What.Kind)
         {
             case HappeningKind.IronRain: IronRain(at, size, r.Satellite); break;
             case HappeningKind.Battle when act.Space: if (!r.Satellite) field -= .35f; SpaceBattle(at, r.Satellite); break;
             case HappeningKind.Battle: GroundBattle(at, size, x, y); break;
-            case HappeningKind.Uprising: Riot(at, size, x, y); break;
+            case HappeningKind.Uprising when act.What.Mood == Uprising.Strike: Strikers(at, size, x, y); break;
+            case HappeningKind.Uprising when act.What.Mood == Uprising.Raid: Raid(at, size, act.What.Success); break;
+            case HappeningKind.Uprising: Riot(at, size * (act.What.Mood == Uprising.Massacre ? 1.35f : 1), x, y, act.What.Mood == Uprising.Massacre ? 74 : 34); break;
+            case HappeningKind.Base: BurnBase(at, size); break;
+            case HappeningKind.Docks: DockGate(at, size / 1.7f); break;
         }
     }
 
@@ -182,10 +186,10 @@ public partial class MapStage
     }
 
     /// <summary>Fires in the streets, and smoke that rises from them.</summary>
-    void Riot(Vector2 at, float size, Vector2 x, Vector2 y)
+    void Riot(Vector2 at, float size, Vector2 x, Vector2 y, int fires)
     {
         float t = actTime, gone = MapGeo.Smooth(0, .3f, act!.Length - t); bool won = act.What.Success;
-        for (int n = 0; n < 34; n++)
+        for (int n = 0; n < fires; n++)
         {
             float a = Dice(n, 61) * MathF.Tau, r = MathF.Sqrt(Dice(n, 62)) * size * .40f, when = r / size * 1.5f + .12f * Dice(n, 63), age = t - when; if (age <= 0) continue; var p = at + x * (MathF.Cos(a) * r) + y * (MathF.Sin(a) * r); float hold = gone * MapGeo.Smooth(0, .12f, age) * (won ? 1 : MapGeo.Smooth(1.25f, .7f, t - .2f * Dice(n, 64)));
             float flick = .75f + .25f * MathF.Sin(t * 23 + n * 3); var c = Spot(p, 4); fleet!.Light(Fleet.Glow.Star, c, c, Long(10 + 11 * Dice(n, 65)), new Color(1, .28f, .06f, 0) * (1.1f * hold * flick)); fleet.Light(Fleet.Glow.Fire, Spot(p + new Vector2(0, 3) * tall, 4), Spot(p - new Vector2(0, 15 + 9 * Dice(n, 66)) * tall, 4), Long(5), Ember.Alpha(0) * (.55f * hold * flick), 0, n);

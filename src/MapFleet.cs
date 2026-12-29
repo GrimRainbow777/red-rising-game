@@ -15,13 +15,13 @@ public partial class MapStage
     readonly List<(Vector2[] Way, int Legions, bool Rain)> sailing = [];
     void Sail(ReadOnlySpan<Vector2> along, int legions, bool rain) => sailing.Add((along.ToArray(), legions, rain));
 
-    /// <summary>The place of a canvas point at a depth, and the length of a number of canvas pixels there.</summary>
     /// <summary>How the ships of a House are painted. House Lune leads the Sovereign's fleet, all in white, for as long as it holds the seat.</summary>
     Paint OwnerPaint(int owner) => owner switch
     {
         Region.Minor => Paint.Minor, Region.Rebels => Paint.Rising,
         _ => View is not { } v || (owner == v.Seat ? v.Me.Id : v.Rival(owner)?.Id) is not { } h ? Paint.Minor : h == HouseId.Lune && OwnerOf(v.Throne) == owner ? Paint.Sovereign : Ships.Of(h),
     };
+    /// <summary>The length of a number of canvas pixels at a depth.</summary>
     float Units(float px, float depth) => px * depth / lens.Focal;
     /// <summary>How deep a place on the ground lies for the camera, in radii of the world.</summary>
     float Deep(Vector3 ground) => -Seen(ground).Z / ballSize;
@@ -33,14 +33,14 @@ public partial class MapStage
         if (fleet == null) { if (showcase) return; space.AddChild(fleet = new Fleet()); }
         bool there = face != null && face == built; float unit = there ? ballSize : 1;
         // Before a world, lengths and depths are counted in its radii.
-        fleet.Transform = here.ScaledLocal(Vector3.One * unit); fleet.Clear(); fleet.Focal = lens.Focal; bool quiet = act != null && arrived && act.Placed && !act.Film && act.What.Kind is HappeningKind.Battle or HappeningKind.IronRain; calm = MapGeo.Damp(calm, quiet ? 0 : 1, 6, dt);
+        fleet.Transform = here.ScaledLocal(Vector3.One * unit); fleet.Clear(); fleet.Focal = lens.Focal; bool quiet = act != null && arrived && act.Placed && !act.Film && act.What.Kind is HappeningKind.Battle or HappeningKind.IronRain; calm = MapGeo.Damp(calm, quiet ? 0 : 1, 6, dt); float moor = Playing && act?.What.Kind != HappeningKind.Fleet ? 0 : 1; if (moored != moor) { moored = Math.Abs(moored - moor) < .02f ? moor : MapGeo.Damp(moored, moor, 6, dt); dirty = true; }
         if (!showcase && View != null && ink > 0)
         {
             if (there)
             {
-                fleet.Shine(MapGeo.Sun, MapArt.Of(built!.Value).Air.Darkened(.35f), surface ? new Vector3(0, 0, -1) : Vector3.Down); Fountains(); if (calm > .01f) { float seen = calm * ink; Standing(seen); Traffic(seen); Squadrons(seen); } ShowBattle();
+                fleet.Shine(MapGeo.Sun, MapArt.Of(built!.Value).Air.Darkened(.35f), surface ? new Vector3(0, 0, -1) : Vector3.Down); Fountains(); if (calm > .01f) { float seen = calm * ink; Standing(seen); Havens(seen); Traffic(seen); Squadrons(seen); } ShowBattle();
             }
-            else if (face == null) { fleet.Shine(MapGeo.Sun, Colors.Black, Vector3.Down); Highways(); Squadrons(ink); }
+            else if (face == null) { fleet.Shine(MapGeo.Sun, Colors.Black, Vector3.Down); Highways(); FarHavens(); Squadrons(ink); }
         }
         fleet.Send();
     }

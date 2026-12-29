@@ -465,7 +465,7 @@ public partial class MapStage
             var what = new Hot(-1, c.To); bool hot = hover == what; float a = c.Mark.Vis * Loud(-1); l.Plate(c.Box, hot ? Sky : Sky.Lerp(Night, .5f), a); var mid = c.Box.GetCenter(); l.Write(Ui.CondSemi, new(c.Box.Position.X + 11, mid.Y + 5.5f), toWorld[(int)c.To], 16, (hot ? Colors.White : Sky.Lerp(Colors.White, .45f)).Alpha(a));
             l.Write(Ui.CondBold, new(c.Box.End.X - 16, mid.Y + 5), "›", 18, Sky.Alpha(a)); zones.Add((c.Box, what));
         }
-        foreach (var m in marks) Token(l, m, View != null && m.Region < count ? View.Regions[m.Region] : null);
+        DrawHavens(l); foreach (var m in marks) Token(l, m, View != null && m.Region < count ? View.Regions[m.Region] : null);
         foreach (var n in notes) Note(l, n);
     }
     static void Note(Layer l, Tag n)
@@ -557,7 +557,7 @@ public partial class MapStage
                 if (Lore.Regions[r.Id].World != w) continue; int owner = OwnerOf(r.Id); var c = OwnerColor(owner); if (owner == Region.Minor) { l.Stamp("disc", new(x, y), 4, c.Alpha(.8f)); l.Stamp("disc", new(x, y), 2.6f, Night); } else l.Stamp("disc", new(x, y), 4.8f, c); x += Dot;
             }
         }
-        foreach (var n in notes) Note(l, n);
+        DrawFarHavens(l); foreach (var n in notes) Note(l, n);
         if (hover is not { From: { } from, World: { } end }) return;
         // A lane under the pointer says where a click on it leads.
         int k = Lane(from, end); if (k == 0) return; string to = toWorld[(int)end]; float wide = ChipWide((int)end); var at = way[k * 2 / 3]; var plate = new Rect2(at - new Vector2(wide, ChipHigh) / 2, new(wide, ChipHigh)); l.Plate(plate, Sky, 1); l.Write(Ui.CondSemi, new(plate.Position.X + 11, at.Y + 5.5f), to, 16, Colors.White); l.Write(Ui.CondBold, new(plate.End.X - 16, at.Y + 5), "›", 18, Sky);

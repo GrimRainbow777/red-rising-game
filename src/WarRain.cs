@@ -39,7 +39,7 @@ public partial class War
     {
         if (t < Fall) Tubes(); else if (t < Below) Plunge(); else { glare = .55f; Beneath(); if (t < Edge) City(); else Gate(); Siege(); }
         // Cuts go through the light of the fire, and the first picture comes out of the dark.
-        float white = Math.Max(MapGeo.Smooth(Below - .45f, Below - .06f, t) * MapGeo.Smooth(Below + .30f, Below - .02f, t), 0); if (white > 0 && !airless) Veil = new Color(horizon.X * 1.7f + .1f, horizon.Y * 1.7f + .08f, horizon.Z * 1.7f + .07f).LinearToSrgb().Alpha(white);
+        float white = Math.Max(MapGeo.Smooth(Below - .45f, Below - .06f, t) * MapGeo.Smooth(Below + .30f, Below - .02f, t), 0); if (white > 0 && !airless) Veil = new Color(horizon.X * .8f + .02f, horizon.Y * .75f + .015f, horizon.Z * .75f + .015f).LinearToSrgb().Alpha(white * .97f);
     }
 
     // ------------------------------------------------------------ first part: the fleet

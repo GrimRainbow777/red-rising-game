@@ -28,6 +28,8 @@ public partial class MapWarm : Node3D
             case 5: AddChild(new MeshInstance3D { Mesh = new SphereMesh(), MaterialOverride = new ShaderMaterial { Shader = MapBody.Sheer(MapArt.Material("sun").Shader) } }.At(Far, Tiny)); break;
             case 6: foreach (var s in new[] { "effect", "dive", "road", "arrow" }) Dot(s); break;
             case 7: Dot("vista"); break;
+            case 8: Quad("war_orbit"); Quad("war_sky"); break;
+            case 9: Quad("war_ground"); Quad("war_dome"); break;
             case 11: QueueFree(); break;
         }
     }
