@@ -547,6 +547,44 @@ Check("Very short, very long and odd matches also finish", () => { Parallel.ForE
     return (e.S.Turn, e.S.Outcome, e.S.Winner, fewest);
 }
 Check("Nobody loses the tutorial, or a province in it, whatever they do", () => { var all = Enumerable.Range(1, 400).AsParallel().Select(i => Lessons((ulong)i)).ToList(); return all.All(x => x.Fewest >= 2 && (x.Outcome == Outcome.None || x.Winner == 0)); });
+Check("The tutorial can be played from the first lesson to the last the way it is meant", () =>
+{
+    var e = Tutorial.New(); var s = e.S; House me = s.Houses[0], foe = s.Houses[1]; int lykos = Tutorial.Lykos, argyre = Tutorial.Argyre, hellas = Tutorial.Hellas, tharsis = Tutorial.Tharsis, elysium = Tutorial.Elysium, prey = Tutorial.Acidalia, agea = e.View(0).Throne;
+    // One turn as the guide leads it: missing money is given, every order has to be allowed, and what the lesson promises has to be there on the next morning.
+    void Turn(string step, Func<bool> then, params Order[] plan)
+    {
+        s.Lesson!.Step = step; List<Order> mine = [.. me.Decisions.Select(d => new Order(OrderKind.Answer) { Decision = d.Id, Choice = Events.Of(d.Key).Options.Length - 1 })];
+        foreach (var o in plan)
+        {
+            var p = Balance.PriceOf(me, o); var left = Checker.Left(e.View(0), mine); me.Credits += Math.Max(0, p.Credits - left.Credits + .01); me.Helium += Math.Max(0, p.Helium - left.Helium + .01); me.Influence += Math.Max(0, p.Influence - left.Influence + .01);
+            if (Checker.Problem(e.View(0), mine, o) is { } no) throw new Exception($"{step}, turn {s.Turn}: {o.Kind} {(o.Region >= 0 ? Lore.Regions[o.Region].Name : "")}: {no}"); mine.Add(o);
+        }
+        e.Resolve([mine, Tutorial.Tame(s, foe, Ai.Decide(e.View(1), 7), mine)]); Tutorial.After(s); if (!then()) throw new Exception($"{step}, turn {s.Turn - 1}: the lesson did not come true");
+    }
+    bool Mine(int r) => s.Regions[r].Owner == 0; Order Build(int r, Works w) => new(OrderKind.Build) { Region = r, Works = w }; Order Raise(int r) => new(OrderKind.Recruit) { Region = r, Amount = 1 }; Order At(OrderKind k, int r) => new(k) { Region = r };
+    Order[] Storm(int target, int least)
+    {
+        var doors = s.Links(target).Select(r => s.Regions[r]).Where(r => r.Owner == 0).OrderByDescending(r => r.Troops).ToList(); doors[0].Troops += Math.Max(0, least - doors.Sum(r => r.Troops));
+        Tutorial.Weaken(s, target, doors.Sum(r => r.Troops) * Balance.TroopQuality(me)); return [.. doors.Where(r => r.Troops > 0).Select(r => new Order(OrderKind.March) { From = r.Id, Region = target, Amount = r.Troops })];
+    }
+    Turn("first-end", () => Mine(lykos), new Order(OrderKind.March) { From = argyre, Region = lykos, Amount = 5 });
+    Turn("raise-end", () => s.Regions[argyre].Troops > 0, Raise(argyre));
+    Turn("vault-end", () => s.Regions[lykos].Mines > 0 && s.Regions[hellas].Markets > 0, new Order(OrderKind.Sell) { Amount = 10 }, Build(lykos, Works.Mines), Build(hellas, Works.Markets));
+    Turn(Tutorial.AfterColors, () => me.Decisions.Count == 1 && me.Quota == Quota.Merciful, new Order(OrderKind.Favor) { Color = Color.Silver }, new Order(OrderKind.Intimidate) { Color = Color.Blue }, new Order(OrderKind.SetQuota) { Quota = Quota.Merciful });
+    Turn(Tutorial.AfterInformants, () => s.Regions[lykos].Rising >= Balance.CrackdownFrom && s.Regions[lykos].Rising < Balance.UprisingFrom && Tutorial.Troubled(s) == (lykos, argyre), At(OrderKind.Informants, lykos));
+    Turn(Tutorial.AfterUnrest, () => s.Regions[tharsis].Owner == Region.Rebels && Mine(lykos) && Mine(argyre), At(OrderKind.Relief, lykos), At(OrderKind.Crackdown, argyre));
+    Turn("retake-end", () => Mine(tharsis), Storm(tharsis, 5));
+    s.Regions[elysium].Favor[0] = Math.Max(s.Regions[elysium].Favor[0], Balance.CourtGoal - Balance.CourtGain(me, elysium) + 6);
+    Turn("friends-end", () => Mine(elysium) && me.Has("laurel"), At(OrderKind.Court, elysium), new Order(OrderKind.Reform) { Key = "laurel" });
+    var spy = foe.Holder(Office.Spymaster); Turn(Tutorial.AfterCircle, () => foe.Holder(Office.Spymaster) != spy && me.Watched[prey] > s.Turn && foe.Alive, new Order(OrderKind.Appoint) { Person = me.Holder(Office.Heir)!.Id, Office = Office.Praetor }, new Order(OrderKind.Reward) { Person = me.Holder(Office.Spymaster)!.Id });
+    Turn(Tutorial.AfterRivals, () => me.Cause[1] && s.Regions[tharsis].Forts > 0, new Order(OrderKind.Duel) { House = 1 }, new Order(OrderKind.Suborn) { House = 1, Person = foe.Circle[0].Id }, Build(tharsis, Works.Forts));
+    Turn("war-end", () => me.Relations[1] == Relation.War && s.Happenings.Any(h => h.Kind == HappeningKind.Duel), new Order(OrderKind.DeclareWar) { House = 1 }, Raise(tharsis));
+    var (from, _) = Tutorial.Cloud(s, prey, tharsis); Turn(Tutorial.AfterRain, () => Mine(prey) && Mine(tharsis) && foe.Alive, new Order(OrderKind.IronRain) { From = from, Region = prey, Amount = Math.Min(s.Regions[from].Troops, 8) });
+    Turn("truce-end", () => foe.Decisions.Any(d => d.FromHouse == 0) || me.Relations[1] == Relation.Truce, new Order(OrderKind.OfferTruce) { House = 1 });
+    s.Regions[agea].Troops = 5; Turn("muster-end", () => s.Regions[agea].Owner == Region.Minor && me.Relations[1] == Relation.Truce, new Order(OrderKind.Favor) { Color = Color.Gold }, Raise(lykos));
+    Turn("agea-end", () => Mine(agea), Storm(agea, 9)); if (s.Regions.Count(r => r.Owner == 0) < e.View(0).ClaimRegions) throw new Exception("not enough land for a claim"); me.Standing = Math.Max(me.Standing, Balance.ClaimStanding + 3); while (me.Mood(Color.Gold).Obedience != Obedience.Willing) me.Mood(Color.Gold).AddLoyalty(1);
+    Turn("claim-end", () => me.Claiming, new Order(OrderKind.PressClaim)); for (int i = 0; i < 12 && !s.Over; i++) Turn(Tutorial.WhileClaiming, () => Mine(agea)); return s.Outcome == Outcome.Claim && s.Winner == 0;
+});
 Check("The state of the tutorial is part of its save", () => { var e = Tutorial.New(); e.S.Lesson!.Step = "odds"; e.S.Lesson.Plans.Add(new(OrderKind.March) { From = 7, Region = 3, Amount = 5 }); var back = Save.Read(Save.Write(e.S)).Lesson; return back is { Step: "odds", Plans.Count: 1 } && back.Plans[0] == e.S.Lesson.Plans[0]; });
 Check("The first attack of the tutorial cannot fail", () => { var v = Tutorial.New().View(0); var o = new Order(OrderKind.March) { From = Tutorial.Argyre, Region = Tutorial.Lykos, Amount = 5 }; return Checker.Problem(v, [], o) == null && Balance.Forecast(v, o, [], v.Me) >= .99; });
 

@@ -68,7 +68,10 @@ public partial class Guide
     bool Muster(GameState s, int target, int least)
     {
         var doors = s.Links(target).Select(r => s.Regions[r]).Where(r => r.Owner == V.Seat).OrderByDescending(r => r.Troops).ToList(); if (doors.Count == 0) return false; int have = doors.Sum(r => r.Troops), more = Math.Max(0, least - have);
-        if (more > 0) { doors[0].Troops += more; gift = Helpers(more, doors[0].Id); } return Weaken(s, target, (have + more) * Balance.TroopQuality(s.Houses[V.Seat])) || more > 0;
+        if (more > 0) { doors[0].Troops += more; gift = Helpers(more, doors[0].Id); }
+        // The march may burn helium-3, and nobody should fail for want of it.
+        var me = s.Houses[V.Seat]; double fuel = doors.Sum(r => Balance.PriceOf(me, new(OrderKind.March) { From = r.Id, Region = target, Amount = r.Troops }).Helium), left = Checker.Left(V, g.Orders).Helium; if (fuel > left) { me.Helium += Math.Ceiling(fuel - left); more++; }
+        return Weaken(s, target, (have + more) * Balance.TroopQuality(s.Houses[V.Seat])) || more > 0;
     }
     static string Helpers(int n, int region) => $"{(n < 7 ? new[] { "No", "One", "Two", "Three", "Four", "Five", "Six" }[n] : n)} {(n == 1 ? "legion has" : "legions have")} come to {Lore.InText(region)} to help.";
     void Send(int target) { foreach (int r in Doors(target).ToList()) if (Odds(target) < .9 && Checker.Free(V, g.Orders, r) is > 0 and var n) g.Give(new(OrderKind.March) { From = r, Region = target, Amount = n }); }
@@ -102,7 +105,7 @@ public partial class Guide
         Try("turn", "This is Mars. It turns for you, which is more than it did for most people.", () => dragged > 160, new Way("Hold the left mouse button and drag the globe.")).Globe = true;
         Try("zoom", "Come closer. The view goes wherever the pointer is. The number beside a name counts the legions on guard there.", () => wheeled > 2, new Way("Point at Mars and turn the mouse wheel.")).Globe = true;
         Try("worlds", "There are other worlds, and people fight over all of them. Take one look, so that you know what you are missing.", () => g.Map.Current == null && !g.Map.Flying, new Way("Click All worlds. Turning the wheel back far enough does it too.", () => Press("The Solar System", g.Get<HudWorlds>()), () => g.Map.Current != null), new Way("")).Help = () => g.Map.ShowWorld(null);
-        Try("back", "Large, is it not? A click on a world flies you there. In this match we only need the red one.", () => g.Map.Current == World.Mars && !g.Map.Flying, new Way("Click Mars, down here or in the sky.", () => Press("Mars", g.Get<HudWorlds>()), () => g.Map.Current != World.Mars), new Way("")).Help = () => g.Map.ShowWorld(World.Mars);
+        var red = Try("back", "Large, is it not? A click on a world flies you there. In this match we only need the red one.", () => g.Map.Current == World.Mars && !g.Map.Flying, new Way("Click Mars, down here or in the sky.", () => Press("Mars", g.Get<HudWorlds>()), () => g.Map.Current != World.Mars), new Way("")); red.Globe = true; red.Help = () => g.Map.ShowWorld(World.Mars);
         Close("look-done", "You can find your way around. Half of the Golds I know keep a Blue for that.");
 
         Chapter(1);
