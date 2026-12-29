@@ -139,6 +139,12 @@ public sealed partial class CityPlan
             Arches(1, 0, 84); Arches(0, 2, 98); Arches(3, 0, 138); for (int i = 0; i < 3; i++) P.Boards.Clear();
             // Orchards in rows, wherever the valley is flat enough.
             for (int i = -46; i <= 46; i++) for (int j = -36; j <= 60; j++) { var p = L(0, .2f) + (P.Right * (i + j * .35f) + P.Ahead * j) * 19; if (P.Slope(p) > .22f || hills.Any(h => p.DistanceTo(L(h.X, h.Y)) < h.Size * 1.5f) || P.noise.At(p.X / 330, p.Y / 330) < .40f || P.Blocks.Any(b => p.DistanceTo(b.Mid) < Math.Max(b.Wide, b.Deep) * .66f) || P.Blocked(p)) continue; P.Put("tree_c", p, i, new Vector3(1, .85f, 1) * P.Rand(.95f, 1.25f), (P.noise.At(p.X / 180 + 9, p.Y / 180) < .5f ? Look.Green : new Color("a89a3c")) * P.Rand(.9f, 1.15f)); }
+            // Olives and cypresses in rings up the sides of the hills, in groves with bare rock between them.
+            foreach (var (x, y, s, _) in hills) for (float e = 1.10f; e < 1.9f; e += 15 / s) for (float a = P.Rand(0, .1f); a < MathF.Tau; a += 13 / (s * e))
+            {
+                var p = L(x, y) + Vector2.FromAngle(a) * (s * e + P.Rand(-3, 3)); if (P.noise.At(p.X / 140 + 5, p.Y / 140) < .47f || P.Blocks.Any(b => p.DistanceTo(b.Mid) < Math.Max(b.Wide, b.Deep) * .66f) || P.Blocked(p)) continue;
+                if (P.Chance(.22f)) P.Put("cypress", p, a, new Vector3(1, 1.15f, 1) * P.Rand(.9f, 1.3f), new Color("4d6238") * P.Rand(.85f, 1.1f)); else P.Put("tree_c", p, a, new Vector3(1, .8f, 1) * P.Rand(.95f, 1.35f), Look.Green.Lerp(new("5f7340"), P.Rand()) * P.Rand(.85f, 1.05f));
+            }
         }
         public override void Shape(CityMesh m, bool low)
         {

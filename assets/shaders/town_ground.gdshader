@@ -45,6 +45,8 @@ void fragment() {
 	float bands = texture(noise, vec2(p.x * 0.0002, v_at.y * 0.0045 + mid.r * 0.05)).g;
 	vec3 stone = rock * mix(0.62, 1.30, mix(mid.g, bands, 0.35 + 0.65 * strata)) * (0.78 + 0.44 * texture(noise, vec2(p.x + p.y, v_at.y) * 0.022).g);
 	stone = mix(stone, green * mix(0.30, 0.85, texture(noise, vec2(p.x + p.y, v_at.y) * 0.045).r * 0.6 + texture(noise, vec2(p.x + p.y, v_at.y) * 0.008).g * 0.4), moss * smoothstep(0.42, 0.62, texture(noise, vec2((p.x + p.y) * 0.0016, v_at.y * 0.0011)).r * 0.6 + bands * 0.25 + mid.a * 0.2));
+	// Kilometers away the finest of this would only glitter.
+	stone = mix(stone, mix(rock, green * 0.55, moss * smoothstep(0.40, 0.66, texture(noise, vec2((p.x + p.y) * 0.0016, v_at.y * 0.0011)).r)) * mix(0.75, 1.15, texture(noise, vec2(p.x * 0.0002, v_at.y * 0.0045)).g), smoothstep(1200.0, 3200.0, away));
 	if (farms > 0.0) {
 		// A patchwork of fields with hedges between them, each row turned a little against the next.
 		vec2 q = mat2(vec2(0.94, 0.34), vec2(-0.34, 0.94)) * p / vec2(210.0, 130.0); q.x += hash(vec2(floor(q.y), 3.0)); vec2 no = floor(q), f = abs(fract(q) - 0.5); float kind = hash(no), wide = fwidth(q.x) + fwidth(q.y);
