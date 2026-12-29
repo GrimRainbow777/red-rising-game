@@ -1,23 +1,24 @@
 using Godot;
+using RedRising.Rules;
 using Color = Godot.Color;
 
 namespace RedRising;
 
 /// <summary>
-/// A model that stands in the sky beside a planet: one of the four orbital places, or the settlements that cover a moon. One unit is the radius of the moon in the middle, or of the station when there is none.
+/// A model that stands in the sky beside a planet: one of the orbital places, or the settlements that cover a moon. One unit is the radius of the moon in the middle, or of the station when there is none.
 /// tools/make_stations.py makes the models. Parts that turn on their own are separate meshes in them.
 /// </summary>
 public partial class MapStation : Node3D
 {
-    static string? File(int region) => region switch { 12 => "phobos", 18 => "flaminius", 27 => "venus", MapStage.Dockyards => "dockyards", MapStage.GanymedeMoon => "ganymede", 33 => "io", 34 => "europa", 35 => "callisto", 36 => "titan", 37 => "iapetus", 38 => "enceladus", _ => null };
+    static string? File(int region) => region switch { Lore.Phobos => "phobos", Lore.Flaminius => "flaminius", Lore.VenusYards => "venus", Lore.Hildas => "hilda", Lore.Ceres => "ceres", MapStage.Dockyards => "dockyards", MapStage.GanymedeMoon => "ganymede", Lore.Io => "io", Lore.Europa => "europa", Lore.Callisto => "callisto", Lore.Titan => "titan", Lore.Iapetus => "iapetus", Lore.Enceladus => "enceladus", _ => null };
     static string Path(string file) => $"res://assets/stations/{file}.glb";
     /// <summary>Starts to load the models of these provinces in the background.</summary>
     public static void Preload(IEnumerable<int> regions) { foreach (int r in regions) if (File(r) is { } f) MapArt.Get<PackedScene>(Path(f)); }
     public static MapStation? Of(int region) => File(region) is { } f && MapArt.Now<PackedScene>(Path(f)) is { } scene ? new MapStation(scene, region) : null;
     /// <summary>The model of a landmark, or null while it is still loading.</summary>
-    public static MapStation? Named(string file) => MapArt.Get<PackedScene>(Path(file)) is { } scene ? new MapStation(scene, 12) : null;
+    public static MapStation? Named(string file) => MapArt.Get<PackedScene>(Path(file)) is { } scene ? new MapStation(scene, Lore.Phobos) : null;
     /// <summary>True for a place that is a structure of its own, and not towns on the ground of a moon.</summary>
-    public static bool Orbital(int region) => region is 12 or 18 or 27 or MapStage.Dockyards;
+    public static bool Orbital(int region) => region is Lore.Phobos or Lore.Flaminius or Lore.VenusYards or Lore.Hildas or MapStage.Dockyards;
 
     readonly ShaderMaterial skin = MapArt.Material("hull"); readonly List<(Node3D Part, float Speed)> turning = []; double time;
     MapStation(PackedScene scene, int region)

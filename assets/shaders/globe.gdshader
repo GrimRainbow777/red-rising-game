@@ -23,8 +23,8 @@ uniform float lamp_day = 0.10;            // how much of the city lights is left
 uniform vec4 domes[10];                   // the shields over the great cities: direction from the centre, and radius
 uniform int dome_count = 0;
 // Who owns what, now and before the last change. a = how strongly the province is colored.
-uniform vec4 owners[40] : source_color;
-uniform vec4 owners_was[40] : source_color;
+uniform vec4 owners[48] : source_color;
+uniform vec4 owners_was[48] : source_color;
 uniform sampler2D realm : repeat_enable, filter_linear;       // how far it is to the edge of the owner's land, 1 for 6 degrees or more
 uniform sampler2D realm_was : repeat_enable, filter_linear;
 uniform float turnover = 1.0;             // runs from the old owners to the new ones
@@ -32,8 +32,8 @@ uniform vec4 front = vec4(0.0, 0.0, 1.0, -1.0);   // a new color that spreads fr
 uniform int front_at = -1;
 uniform vec4 blaze = vec4(0.0, 0.0, 1.0, 0.0);    // the light of an Iron Rain: direction and strength
 uniform float dusk = 0.0;                 // darkens everything, so that an effect stands out
-uniform float lift[40];                   // hover, 0 to 1
-uniform float reach[40];                  // from the selected province: 1 for own land next to it, 2 for land it can attack
+uniform float lift[48];                   // hover, 0 to 1
+uniform float reach[48];                  // from the selected province: 1 for own land next to it, 2 for land it can attack
 uniform int selected = -1;
 uniform float selected_on = 0.0;
 uniform vec3 mark : source_color = vec3(1.0, 0.95, 0.8);
@@ -138,7 +138,7 @@ void fragment() {
 		float away = acos(clamp(dot(spot, blaze.xyz), -1.0, 1.0)); fire = blaze.w * (0.75 * exp(-away * away * 14.0) + 0.16 * exp(-away * 1.8));
 	}
 	vec4 own = vec4(0.0); float hot = 0.0, near = 0.0;
-	if (id < 40) { own = mix(owners_was[id], owners[id], k); own.rgb = to_light(own.rgb); hot = lift[id]; near = reach[id]; }
+	if (id < 48) { own = mix(owners_was[id], owners[id], k); own.rgb = to_light(own.rgb); hot = lift[id]; near = reach[id]; }
 	float on = reveal * detail, wash = own.a * on;
 	float edge = f.r * 3.0;                                                              // degrees to the next province
 	float inner = mix(texture(realm_was, uv).r, texture(realm, uv).r, k) * 6.0;          // degrees to the edge of the realm

@@ -53,7 +53,7 @@ public sealed class RivalsWindow : GameWindow
         var head = c.Add(Kit.Row(14)); head.Add(Kit.Badge(r.Id, 54)); var name = head.Add(Kit.Col(-3)).Mid(); name.Add(Kit.Label("House " + info.Name, 24, tint, Ui.Title)); name.Add(Kit.Label(info.Words + (r.Human ? ", played at this table" : ""), 15, Ui.Dim));
         head.Add(Kit.Spring()); if (r.HasCause && r.Relation != Relation.War) head.Add(Chip("claim", "You have a just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
         if (V.Scepter == r.Seat) head.Add(Chip("influence", "Dawn Scepter", Ui.Warn, $"The Dawn Scepter\nThe Praetorians opened the Citadel to this House, and the Senate stands behind it. A claim of theirs is won after {r.ClaimHold} turns."));
-        if (V.Worlds.Skip(1).Any()) head.Add(Chip("ship", $"Fleet over {Lore.Of(r.Orbit).Name}", Ui.Dim, $"Its fleet\nAn Iron Rain of this House can only fall on {Lore.Of(r.Orbit).Name}. If you send your own fleet there while you are at war, the two will fight."));
+        if (V.Worlds.Skip(1).Any()) head.Add(Chip("ship", $"Fleet over {Lore.Of(r.Orbit).InText}", Ui.Dim, $"Its fleet\nAn Iron Rain of this House can only fall on {Lore.Of(r.Orbit).InText}. If you send your own fleet there while you are at war, the two will fight."));
         head.Add(Bond(r)); head.Add(new Control().Quiet().Min(8)); head.Add(Kit.Stat("standing", $"{r.Standing:0}", "standing", "How the Society sees this House")); head.Add(Kit.Stat("map", $"{r.Regions}", r.Regions == 1 ? "province" : "provinces", ""));
 
         if (!r.Human) c.Said(Speech.Say("window House", Speech.OfRival(V, r), r.Seat, V.Turn), tint);
@@ -83,7 +83,7 @@ public sealed class RivalsWindow : GameWindow
     static void Gains(Container c, RivalView r)
     {
         if (r.Worlds.Count + r.Reforms.Count == 0) return; var row = c.Add(Kit.Flow(8));
-        foreach (var w in r.Worlds) row.Add(Chip("world", $"Rules all of {Lore.Of(w).Name}", Ui.Warn, Lore.Of(w).Bonus + "\n" + Theirs(Lore.Of(w).BonusText), 14));
+        foreach (var w in r.Worlds) row.Add(Chip("world", $"Rules all of {Lore.Of(w).InText}", Ui.Warn, Lore.Of(w).Bonus + "\n" + Theirs(Lore.Of(w).BonusText), 14));
         foreach (var k in r.Reforms) row.Add(Chip("reform", Lore.Reform(k).Name, Ui.Dim, Lore.Reform(k).Name + "\n" + Lore.Reform(k).Text, 14));
     }
     // The lore speaks to whoever plays the House.

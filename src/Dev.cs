@@ -53,7 +53,7 @@ public partial class Dev : Node
                 HappeningKind.Duel => new(v.Turn, k, -1, -1, me, foe, true, "Calista defeats Corvin in a duel, and it ends in a death."), HappeningKind.Betrayal => new(v.Turn, k, -1, -1, foe, me, true, "Septimus, an Imperator of " + Name(me) + ", has sold the fleet's codes to " + Name(foe) + "."),
                 HappeningKind.WarDeclared => new(v.Turn, k, -1, -1, foe, me, true, $"{Name(foe)} has declared war on {Name(me)}."), HappeningKind.Truce => new(v.Turn, k, -1, -1, me, foe, true, $"{Name(me)} and {Name(foe)} agree to a truce until turn {v.Turn + 5}."),
                 HappeningKind.Fleet => new(v.Turn, k, v.On(World.Mars).First().Id, v.On(v.Worlds.Last()).First().Id, foe, me, true, $"The fleet of {Name(foe)} beats the ships of {Name(me)} over Mars and holds the sky there."), HappeningKind.Base => new(v.Turn, k, region, -1, me, Region.Rebels, true, $"{Name(me)} storms the hidden base of the Rising {Lore.Where(region)} and burns it out."), HappeningKind.Docks => new(v.Turn, k, Lore.Phobos, -1, foe, me, false, $"{Name(foe)} closes the docks of Phobos to the ships of {Name(me)}."),
-                HappeningKind.WorldTaken => new(v.Turn, k, v.On(Lore.Regions[region].World).First().Id, -1, foe, -1, true, $"{Name(foe)} now holds every province of {Lore.Of(Lore.Regions[region].World).Name}."), _ => new(v.Turn, k, -1, -1, -1, foe, true, $"{Name(foe)} has lost its last province and falls."),
+                HappeningKind.WorldTaken => new(v.Turn, k, v.On(Lore.Regions[region].World).First().Id, -1, foe, -1, true, $"{Name(foe)} now holds every province of {Lore.Of(Lore.Regions[region].World).InText}."), _ => new(v.Turn, k, -1, -1, -1, foe, true, $"{Name(foe)} has lost its last province and falls."),
             };
         }
         // Strike, Raid, Massacre (with "lost" at the end: in vain), Open (the docks) Move (a fleet without a fight) and Theirs (a battle between two others, which stays on the map) are special forms: replay Strike [REGION]
@@ -86,7 +86,7 @@ public partial class Dev : Node
             case "trouble":
             {
                 var e = RedRising.Rules.Engine.NewMatch(new MatchConfig { Map = MapSize.System, Turns = int.Parse(a[1]), Seed = 5, HomeStarts = true, Seats = [new(HouseId.Augustus, true), new(HouseId.Bellona, false), new(HouseId.Lune, false)] }); var s = e.S; var h = s.Houses[0];
-                s.Regions[9].StrikeEnds = 3; s.Regions[Lore.Phobos].Owner = 1; h.Relations[1] = s.Houses[1].Relations[0] = Relation.War; h.DocksShut = true; h.Helium = 80; h.Credits = 120; h.Influence = 90; s.Regions[7].Troops = 14; e.Resolve([[], [], []]); h.Relations[1] = s.Houses[1].Relations[0] = Relation.War; h.DocksShut = true; h.Decisions.Clear(); s.Regions[7].Owner = 0; Main.Start(new LocalMatch(e)); break;
+                s.Regions[Lore.Hellas].StrikeEnds = 3; s.Regions[Lore.Phobos].Owner = 1; h.Relations[1] = s.Houses[1].Relations[0] = Relation.War; h.DocksShut = true; h.Helium = 80; h.Credits = 120; h.Influence = 90; s.Regions[Lore.Argyre].Troops = 14; e.Resolve([[], [], []]); h.Relations[1] = s.Houses[1].Relations[0] = Relation.War; h.DocksShut = true; h.Decisions.Clear(); s.Regions[Lore.Argyre].Owner = 0; Main.Start(new LocalMatch(e)); break;
             }
             case "ready": while (Main.FindChildren("*", "", true, false).OfType<Button>().FirstOrDefault(b => b.Text is "Ready" or "Continue" && b.IsVisibleInTree()) is { } b) b.EmitSignal(BaseButton.SignalName.Pressed); break;
             case "play":

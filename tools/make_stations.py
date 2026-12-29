@@ -343,16 +343,6 @@ def hilda():
     return m, dict(reach=.25, rays=24)
 
 
-def ceres():
-    """A gray dwarf world with bright salt in its craters, and the tanks of a great store of helium-3."""
-    m = Model(16); rock(m, (1.0, 1.0, .93), 13, [(.22, .34, 5), (.08, .18, 26), (.04, .08, 70)], [], '8f8b86', '55524f', Style('454d59', .5), faces=9000)
-    for la, lo, r in ((20, -60, .10), (16, -52, .05), (-30, 60, .07), (5, 150, .08)):
-        with m.at(turn(math.radians(lo)) @ turn(math.pi / 2 - math.radians(la), 'Y') @ move(0, 0, .985)): m.lathe([(r, -.03), (r * .8, .012), (.0001, .016)], Style('f2f2ee', rock=True, smooth=True), 14)
-    for i in range(7):
-        with m.at(turn(i * .20 - 1.9) @ turn(math.pi / 2 - .10, 'Y') @ move(0, 0, .99)): m.lathe([(.07, 0), (.07, .10), (.045, .14), (.0001, .15)], [PALE, STEEL, GOLD], 12); beacon(m, (0, 0, .16), .02)
-    return m, dict(reach=.2, rays=20)
-
-
 # ---------------------------------------------------------------- settlements on the moons
 
 def ground(lat, lon):
@@ -411,6 +401,23 @@ def moon(name):
                     with m.at(spin(k * TAU / 8, s * 1.0)): m.lathe([(s * .13, 0), (s * .11, s * .36), (s * .15, s * .40), (s * .06, s * .48)], [wall, wall, STEEL], 8, smooth=False)
                     with m.at(spin(k * TAU / 8 + .3, s * .58)): m.box((s * .36, s * .13, s * .18), wall.but(windows=.7), STEEL, (.95, .6))
                 m.lathe([(s * .24, 0), (s * .20, s * .42), (s * .27, s * .46), (s * .20, s * .56), (s * .04, s * .60), (s * .015, s * .95)], [HALL, WARM, STEEL, STEEL, STEEL], 12)
+    elif name == 'ceres':
+        # The war reserve: rows of round tanks half sunk into the ground, pipes between them, and the guns that watch them.
+        wall = Style('8d9098', .3)
+        for i, (la, lo, s, rows) in enumerate([(12, 14, .20, 3), (-20, 44, .13, 2), (30, 74, .15, 2), (-8, 112, .18, 3), (24, 158, .14, 2), (-26, -152, .16, 3), (10, -104, .18, 3), (-32, -52, .13, 2), (38, -34, .12, 2)]):
+            with m.at(ground(la, lo) @ turn(i * .7)):
+                m.box((s * 2.3, s * 1.7, .012), Style('5b5e66', .1), STEEL, (.97, .96))
+                for a in range(4):
+                    for b in range(rows):
+                        with m.at(move((a - 1.5) * s * .54, (b - (rows - 1) / 2) * s * .52, .008)):
+                            m.lathe([(s * .23, -.01), (s * .23, s * .13)], [PALE if (a + b) % 3 else GOLD], 16); m.ball(s * .225, PALE if (a + b) % 3 else BONE, 16, True); beacon(m, (0, 0, s * .27), s * .035, WARM)
+                    m.beam(((a - 1.5) * s * .54, -s * .8, .016), ((a - 1.5) * s * .54, s * .8, .016), s * .07, STEEL)
+                for k in (-1, 1): m.beam((-s * 1.05, k * s * .80, .02), (s * 1.05, k * s * .80, .02), s * .09, STEEL)
+                with m.at(move(s * 1.32, 0, 0)): m.lathe([(s * .26, -.01), (s * .20, s * .50), (s * .27, s * .56), (s * .18, s * .72), (s * .02, s * .78), (s * .012, s * 1.25)], [wall.but(windows=.8), WARM, STEEL, STEEL, STEEL], 10); beacon(m, (0, 0, s * 1.27), s * .05)
+                for k in range(4):
+                    with m.at(spin(k * TAU / 4 + TAU / 8, s * 1.42)): m.lathe([(s * .12, -.01), (s * .09, s * .16), (s * .11, s * .18), (.0001, s * .20)], [wall, wall, STEEL], 8, smooth=False); m.beam((0, 0, s * .16), (s * .05, 0, s * .52), s * .035, GUN)
+                with m.at(move(-s * 1.55, 0, 0)): m.box((s * .7, s * 1.1, .010), Style('6d717a', .2)); [m.beam((-s * .25, k * s * .28, .008), (s * .25, k * s * .28, .008), s * .05, WORK) for k in (-1, 0, 1)]
+                with m.at(move(-s * 1.55, s * .1, s * .22)): craft(m, s * .8, BONE, 1)
     elif name == 'titan':
         amber, brass = Style('ffa030', lamp=1.7), Style('a07a48', .7)
         for i, (la, lo, s) in enumerate([(14, 5, .17), (-18, 40, .13), (34, 52, .12), (4, 85, .15), (-32, 100, .12), (26, 130, .14), (-10, 165, .16), (30, -150, .12), (-24, -125, .14), (12, -90, .16), (-34, -55, .13), (32, -40, .13), (-50, 10, .10)]):
@@ -438,8 +445,8 @@ def moon(name):
     return m, dict(reach=.10, rays=24)
 
 
-MOONS = ('ganymede', 'io', 'europa', 'callisto', 'titan', 'iapetus', 'enceladus')
-MODELS = {f.__name__: f for f in (phobos, flaminius, venus, dockyards, deimos, hold, hilda, ceres)} | {n: (lambda n=n: moon(n)) for n in MOONS}
+MOONS = ('ganymede', 'io', 'europa', 'callisto', 'ceres', 'titan', 'iapetus', 'enceladus')
+MODELS = {f.__name__: f for f in (phobos, flaminius, venus, dockyards, deimos, hold, hilda)} | {n: (lambda n=n: moon(n)) for n in MOONS}
 if __name__ == '__main__':
     for name in sys.argv[1:] or MODELS:
         m, bake = MODELS[name](); print(name, m.finish(os.path.join(OUT, name + '.glb'), **bake), 'triangles', flush=True)

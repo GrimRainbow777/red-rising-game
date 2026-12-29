@@ -6,7 +6,8 @@ namespace RedRising.Rules;
 
 public enum Color { Gold, Silver, Copper, Blue, Gray, Red }
 public enum HouseId { Augustus, Bellona, Julii, Lune, Telemanus, Raa }
-public enum World { Mars, Luna, Earth, Venus, Mercury, Jupiter, Saturn }
+/// <summary>In the order of the provinces in Lore. The Belt is no planet, only two stations between Mars and Jupiter.</summary>
+public enum World { Mars, Luna, Earth, Venus, Mercury, Belt, Jupiter, Saturn }
 /// <summary>How much of the Solar System a match covers. Each size contains all the smaller ones.</summary>
 public enum MapSize { Mars, Luna, Core, System }
 public enum Office { Imperator, Politico, Heir }
@@ -188,6 +189,8 @@ public sealed class House
     public World Orbit { get; set; }
     /// <summary>The docks of Phobos are closed to this House, because rebels or an enemy hold them.</summary>
     public bool DocksShut { get; set; }
+    /// <summary>Who lets the ships of this House rest in the Belt on the road to the Rim: its own seat when it holds a station there, another House or Region.Minor for a toll, and Region.Rebels when nobody does.</summary>
+    public int Rest { get; set; } = Region.Minor;
     /// <summary>In a match that is long for its map, an Iron Rain needs more legions and the blessing of the Whites.</summary>
     public bool LongMatch { get; set; }
     /// <summary>Ships of the enemy that now fly for this House. Each makes the fleet stronger.</summary>

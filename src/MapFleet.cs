@@ -139,7 +139,7 @@ public partial class MapStage
     /// <summary>Ships grow at the start of their way and shrink at its end, as if they came from inside.</summary>
     static float Ends(float u) => MapGeo.Smooth(0, .07f, u) * MapGeo.Smooth(1, .93f, u);
     /// <summary>0 behind a gas giant and next to moons, 1 in the open.</summary>
-    float InOpen(Vector2 p) => Beside(p) * (surface ? 1 : MapGeo.Smooth(DiscSize * .98f, DiscSize * 1.05f, p.DistanceTo(Disc)));
+    float InOpen(Vector2 p) => Beside(p) * (surface || Hollow(built) ? 1 : MapGeo.Smooth(DiscSize * .98f, DiscSize * 1.05f, p.DistanceTo(Disc)));
 
     // ------------------------------------------------------------ planned marches
 
@@ -194,7 +194,7 @@ public partial class MapStage
                 // Seen from above a plume is only a bright spot, so it shows best at the edge of the moon.
                 float edge = MapGeo.Smooth(.99f, .55f, MathF.Abs(up.Z)); fleet!.Light(kind, centre + up * unit * 1.02f, centre + up * unit * (1.02f + tall), unit * wide, tint * (.35f + .65f * edge), 0, seed);
             }
-            if (s.Region == 33) foreach (var (lat, lon, tall) in volcanoes) Rise(Fleet.Glow.Umbrella, lat, lon, tall, tall * .85f, new Color(.95f, .62f, .30f) * (.55f + .15f * MathF.Sin((float)clock * .7f + lon)), lon);
+            if (s.Region == Lore.Io) foreach (var (lat, lon, tall) in volcanoes) Rise(Fleet.Glow.Umbrella, lat, lon, tall, tall * .85f, new Color(.95f, .62f, .30f) * (.55f + .15f * MathF.Sin((float)clock * .7f + lon)), lon);
             else for (int i = 0; i < 4; i++) Rise(Fleet.Glow.Fountain, -72 - i % 2 * 6, i * 90 + 20, .85f + .15f * (i % 3), .22f, new Color(.55f, .78f, 1) * .85f, i * 3 + 1);
         }
     }
