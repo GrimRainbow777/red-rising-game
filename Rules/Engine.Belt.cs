@@ -8,7 +8,7 @@ public sealed partial class Engine
     {
         if (h.Rest < 0 || h.Rest == h.Seat || S.Houses[h.Rest] is not { Alive: true } host) return;
         var (a, b) = o.Kind == OrderKind.Fleet ? (h.Orbit, o.World) : o.Kind == OrderKind.March && Lore.Crosses(o.From, o.Region) ? (Lore.Regions[o.From].World, Lore.Regions[o.Region].World) : default;
-        if (a == b || !Balance.PaysToll(h, a, b)) return; double toll = Balance.PriceOf(h, o).Credits; host.Credits += toll; tolls[host.Seat] = tolls.GetValueOrDefault(host.Seat) + toll;
+        if (a == b || !Balance.PaysOnRoad(h, a, b)) return; double toll = Balance.PriceOf(h, o).Credits; host.Credits += toll; tolls[host.Seat] = tolls.GetValueOrDefault(host.Seat) + toll;
     }
     readonly Dictionary<int, double> tolls = [];
 

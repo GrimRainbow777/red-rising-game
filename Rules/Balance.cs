@@ -47,7 +47,7 @@ public static partial class Balance
     {
         double inf = me.Id == HouseId.Julii ? 1.2 : 1, size = RealmPrice(me.Land);
         double R(double x) => Math.Round(x); double Credits(double x) => R(x * size);
-        Price Flight(double fuel, double toll, World a, World b) => new(1, PaysToll(me, a, b) ? Credits(toll) : 0, Math.Ceiling(fuel * FlightShare(me, a, b)));
+        Price Flight(double fuel, double toll, World a, World b) => new(1, PaysOnRoad(me, a, b) ? Credits(toll) : 0, Math.Ceiling(fuel * FlightShare(me, a, b)));
         return o.Kind switch
         {
             OrderKind.Favor => new(1, Credits(10)),
@@ -77,6 +77,7 @@ public static partial class Balance
             OrderKind.OfferTruce => new(0, 0, 0, R(5 * inf)),
             OrderKind.Reform => new(1, 0, 0, R(((Lore.Reforms.FirstOrDefault(r => r.Key == o.Key)?.Cost ?? 0) + NextReform * me.Reforms.Count) * inf)),
             OrderKind.PressClaim => new(1, 0, 0, R(30 * inf)),
+            OrderKind.Triumph or OrderKind.Docks or OrderKind.Screens => CrownPrice(me, o, Credits, inf),
             OrderKind.Answer => me.Decisions.Find(d => d.Id == o.Decision) is { } dec && Events.Of(dec.Key).Options is var options && o.Choice >= 0 && o.Choice < options.Length ? options[o.Choice].Price : default,
             _ => new(0),
         };
@@ -157,6 +158,7 @@ public static partial class Balance
             if (h.Claiming) g.Add((1.2, "your claim")); if (h.Bombed) g.Add((BombGrudge, "the city you bombed"));
         }
         else g = [.. g.Select(x => (x.By * .32, x.Why))]; // minor Houses live closer to their people
+        if (h?.Screens == Black) g.Add((-BlackCalm, "black screens"));
         if (secret) g.Add((CityGrowth(city) * (h == null ? .32 : 1), city < Town ? "a hidden base on Mars" : "a hidden city on Mars"));
         if (open) g.Add((.5, "a Rising in the open")); if (claim) g.Add((.3, "a claim to the throne")); if (rebels > 0) g.Add((.9 * rebels, "rebels next door"));
         return g;
@@ -205,8 +207,8 @@ public static partial class Balance
     /// <summary>What makes a province special, in one sentence, or null.</summary>
     public static string? Perk(int region) => region switch
     {
+        Lore.Phobos => $"Trade port of Mars. While rebels or an enemy of yours hold it, your provinces on Mars earn {(1 - DocksShare) * 100:0}% fewer credits, and helium-3 sells for half. Whoever holds it can also take a toll from everybody else, or close the docks to all of them.",
         _ when region == Lore.SouthernIce => $"Home of the Obsidians. Whoever holds it can raise war bands here, for as long as the clans believe that Golds are gods.",
-        Lore.Phobos => $"Trade port of Mars. While rebels or an enemy of yours hold it, your provinces on Mars earn {(1 - DocksShare) * 100:0}% fewer credits, and helium-3 sells for half.",
         Lore.Citadel => $"With {SenateStanding:0} standing you can court the Praetorians. That way the Senate also hands over the Dawn Scepter, and your claim is won sooner.",
         Lore.Io => $"Breadbasket of the Rim. Its owner earns {IoHarvest:0} credits for each province they hold at Jupiter and Saturn.",
         Lore.Callisto => $"Training grounds. Legions raised here cost {CallistoDiscount:0} fewer credits each.",
@@ -226,20 +228,20 @@ public static partial class Balance
     {
         double cr = 14, he = 3, inf = 4 + (h.Id == HouseId.Lune ? 3 : 0) + (h.Has("census") ? 2 : 0) + h.Circle.Count(p => p.Trait == Trait.Beloved) + (h.Worlds.Contains(World.Luna) ? 5 : 0);
         if (h.Worlds.Contains(World.Earth)) cr += 12;
-        double troops = 0, rim = 0; int count = 0; bool io = false;
+        double troops = 0, rim = 0; int count = 0, trade = 0; bool io = false;
         foreach (var r in regions)
         {
             var info = Lore.Regions[r.Id]; count++; troops += r.Troops;
             if (h.Strikes(r.Id)) continue;
             cr += (info.Credits + MarketYield * r.Markets + MineCredits(r.Id) * r.Mines) * (h.DocksShut && info.World == World.Mars ? DocksShare : 1); he += (info.Helium + MineHelium(r.Id) * r.Mines) * (1 + (CrueltyOf(h.Cruel.GetValueOrDefault(r.Id, ""))?.More ?? 0)); inf += info.Influence;
-            if (Rim(r.Id)) rim++; if (r.Id == Lore.Io) io = true;
+            if (Rim(r.Id)) rim++; if (r.Id == Lore.Io) io = true; if (info.World == World.Mars) trade++;
         }
         if (io) cr += IoHarvest * rim;
         cr *= h.Mood(Color.Silver).Output * (h.Id == HouseId.Julii ? 1.15 : 1) * (h.Has("charter") ? 1.15 : 1);
         he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.25 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
             * QuotaYield(h.Quota);
         inf = inf * (.4 + .6 * h.Mood(Color.Copper).Output) + FameInfluence(h);
-        return new(cr * pace, he * pace, inf * pace, Math.Max(0, troops - FreeLegions * count) * Wage * Thrift(h.Id) * RealmPrice(count) * pace);
+        return new((cr + Tolls(h, trade)) * pace, he * pace, inf * pace, Math.Max(0, troops - FreeLegions * count) * Wage * Thrift(h.Id) * RealmPrice(count) * pace);
     }
     /// <summary>Influence that comes with standing, before the pace of the match.</summary>
     public static double FameInfluence(House h) => h.Standing / 25;
@@ -251,11 +253,11 @@ public static partial class Balance
     public static double Welcome(Difficulty d, MapSize m) => d switch { Difficulty.Gentle => m >= MapSize.Core ? .45 : .3, Difficulty.Fair when m != MapSize.Mars => m == MapSize.Luna ? .3 : .35, _ => 0 };
     /// <summary>Standing drifts toward this value. People look up to whoever sits on the throne, or rules a whole world.</summary>
     public static double NaturalStanding(House h, bool throne) => 40 + (throne ? 12 : 0) + 4 * h.Worlds.Count;
-    public static double StandingDrift(House h, bool throne, double pace) => (NaturalStanding(h, throne) - h.Standing) * .05 * pace;
+    public static double StandingDrift(House h, bool throne, double pace) => ((NaturalStanding(h, throne) - h.Standing) * .05 + (h.Screens == Buy ? BoughtFame : 0)) * pace;
     public static Income IncomeOf(PlayerView v) => IncomeOf(v.Me, v.Mine.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), v.Pace);
 
     /// <summary>Credits for one unit of helium-3, sold or bought. All of it goes through Phobos, so both are worse while the docks there are closed.</summary>
-    public static double SellPrice(House h) => h.DocksShut ? .5 : 1;
+    public static double SellPrice(House h) => h.DocksShut ? .5 : h.SellsAlone ? ClosedPrice : 1;
     public static double BuyPrice(House h) => h.DocksShut ? 3 : 2;
     /// <summary>Favor at which a minor House joins, and what every rival loses there when someone else comes courting.</summary>
     public const double CourtGoal = 100, CourtRivalry = 12;
@@ -438,6 +440,7 @@ public static partial class Checker
             OrderKind.Answer => me.Decisions.Find(d => d.Id == o.Decision) is not { } dec ? "That moment has passed." : queued.Any(q => q.Kind == OrderKind.Answer && q.Decision == o.Decision) ? "Already answered."
                 : o.Choice < 0 || o.Choice >= Events.Of(dec.Key).Options.Length ? "Unknown answer." : !Duels.Known(o.Stances) ? "Unknown stance." : null,
             OrderKind.Cruelty or OrderKind.Hostage or OrderKind.SendHome or OrderKind.Truth => Realm(v, queued, o),
+            OrderKind.Triumph or OrderKind.Docks or OrderKind.Screens => Crown(v, queued, o),
             _ => "Unknown order.",
         };
         if (why != null) return why;

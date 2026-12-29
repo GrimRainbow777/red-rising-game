@@ -39,6 +39,7 @@ public partial class HudOrders : GamePanel
         void People(Caste c, string how) => hint = (c.ToString().ToLower(), Ui.Of(c), $"Your {c}s {how}. Pick them on the left to win them back.", () => Game.Get<HudColors>().Show(c));
         if (state >= Obedience.Striking) People(worst, state == Obedience.Striking ? "are on strike" : "defy you");
         else if (v.Mine.FirstOrDefault(r => v.Me.Strikes(r.Id)) is { } idle) hint = ("relief", Ui.Warn, $"Nobody works {Lore.Where(idle.Id)}. Relief ends a strike at once.", () => Game.Select(idle.Id, true));
+        else if (v.Me.TriumphAt >= 0) hint = ("triumph", Ui.Warn, $"{GameScreen.Place(v.Me.TriumphAt)} waits for your Triumph. It would raise your standing.", () => Game.Select(v.Me.TriumphAt, true));
         else if (Game.Get<SidePanel>().Reach() is [var weak, ..]) hint = ("attack", Ui.Accent, $"{GameScreen.Place(weak.Id)} can be taken this turn. Pick it on the map to attack.", () => Game.Select(weak.Id, true));
         else if (v.Me.Mood(Caste.Gold).Obedience != Obedience.Willing) People(Caste.Gold, "are slowing down");
         else if (v.Mine.OrderByDescending(r => r.Troops).FirstOrDefault(r => Game.Why(new Order(OrderKind.Recruit) { Region = r.Id, Amount = 3 }) == null) is { } home) hint = ("recruit", Ui.Accent, "No neighbor is weak enough to attack yet. Raise legions first.", () => Game.Select(home.Id, true));
@@ -67,6 +68,7 @@ public partial class HudOrders : GamePanel
         else if (o.Kind == OrderKind.SetQuota) Game.Get<HudColors>().Show(Caste.Red);
         else if (o.Kind is OrderKind.Appoint or OrderKind.Reward) Game.Open(new CircleWindow());
         else if (o.Kind is OrderKind.Suborn or OrderKind.Duel or OrderKind.DeclareWar or OrderKind.OfferTruce) Game.Open(new RivalsWindow());
+        else if (o.Kind == OrderKind.Screens) Game.Open(new NewsWindow());
         else if (o.Kind == OrderKind.Reform) Game.Open(new ReformsWindow());
     }
 

@@ -48,9 +48,9 @@ public partial class HudTop : GamePanel
 
     void Credits(Control row, double have, Income next, House then, List<(int, int, int, int)> land)
     {
-        var v = Game.V; double full = Full(then, land, Caste.Silver).Credits, sold = Game.Orders.Where(o => o.Kind == OrderKind.Sell).Sum(o => o.Amount * Balance.SellPrice(v.Me)), change = next.Credits - next.Upkeep + sold + then.Credits; bool broke = have + change < 0 && !v.Over;
+        var v = Game.V; var free = Hud.Copy(then); (free.PaysToll, free.TollFrom) = (false, 0); double full = Full(then, land, Caste.Silver).Credits, toll = full - Full(free, land, Caste.Silver).Credits, sold = Game.Orders.Where(o => o.Kind == OrderKind.Sell).Sum(o => o.Amount * Balance.SellPrice(v.Me)), change = next.Credits - next.Upkeep + sold + then.Credits; bool broke = have + change < 0 && !v.Over;
         Item(row, "credits", "credits", "credits", Whole(have), "", change, () => Hud.Ledger("Credits",
-            [(full, "earned by your provinces"), (next.Credits - full, Slack(then, Caste.Silver)), (sold, "for the helium-3 you sell"), (then.Credits, "from your answers"), (-next.Upkeep, "to pay your legions")],
+            [(full - toll, "earned by your provinces"), (toll, toll > 0 ? "from the toll at Phobos" : "for the toll at Phobos"), (next.Credits - full, Slack(then, Caste.Silver)), (sold, "for the helium-3 you sell"), (then.Credits, "from your answers"), (-next.Upkeep, "to pay your legions")],
             Whole(Math.Max(0, have + change)), $"Pays for legions, buildings, favors and rewards.\nThe first {Balance.FreeLegions} legions for each province are free. Everything costs {Balance.PerProvince * 100:0}% more credits for each province you hold, and the pay rises with it.", broke ? $"You cannot pay everyone next turn. Legions will go home, and the Grays will lose {Balance.UnpaidHurt} loyalty." : null), broke);
     }
     void Helium(Control row, double have, Income next, House then, List<(int, int, int, int)> land)
@@ -70,9 +70,9 @@ public partial class HudTop : GamePanel
     }
     void Standing(Control row, House then)
     {
-        var v = Game.V; var me = v.Me; double rest = Balance.NaturalStanding(then, v.IsMine(v.Throne)), chosen = then.Standing - me.Standing, drift = Balance.StandingDrift(then, v.IsMine(v.Throne), v.Pace);
+        var v = Game.V; var me = v.Me; double rest = Balance.NaturalStanding(then, v.IsMine(v.Throne)), chosen = then.Standing - me.Standing, drift = Balance.StandingDrift(then, v.IsMine(v.Throne), v.Pace), praise = then.Screens == Balance.Buy ? Balance.BoughtFame * v.Pace : 0;
         Item(row, "standing", "standing", "standing", $"{me.Standing:0}", "", chosen + drift, () => Hud.Ledger("Standing",
-            [(chosen, "from your choices this turn"), (drift, $"as it drifts toward {rest:0}")], "", $"How the Society sees you, from 0 to 100. A claim needs {Balance.ClaimStanding:0}.\nVictories over rivals and rebels raise it. Defeats, scandals, unjust wars and force against minor Houses lower it.\nHolding {Lore.InText(v.Throne)} or a whole world raises the value it drifts to."));
+            [(chosen, "from your choices this turn"), (drift - praise, $"as it drifts toward {rest:0}"), (praise, "from the channels you bought")], "", $"How the Society sees you, from 0 to 100. A claim needs {Balance.ClaimStanding:0}.\nVictories over rivals and rebels raise it. Defeats, scandals, unjust wars and force against minor Houses lower it.\nHolding {Lore.InText(v.Throne)} or a whole world raises the value it drifts to."));
     }
     void Commands(Control row, int left)
     {
@@ -88,6 +88,7 @@ public partial class HudTop : GamePanel
     {
         var me = Game.V.Me; double rate = buying ? Balance.BuyPrice(me) : Balance.SellPrice(me); var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon("helium", 22, Ui.Accent)); head.Add(Kit.Label("Helium-3", 18, Ui.Text, Ui.Semi)).Grow(); head.Add(Kit.Label($"1 for {rate:0.##} {(rate == 1 ? "credit" : "credits")}", 15, Ui.Dim, Ui.Cond));
         if (me.DocksShut) col.Add(Kit.Label("The docks of Phobos are closed to you, so all prices are worse.", 15, Ui.Warn, wrap: true));
+        if (me.SellsAlone) col.Add(Kit.Label("You hold the docks shut, and nobody else can deliver. Your helium-3 sells for more.", 15, Ui.Good, wrap: true));
         if (Game.Orders.Find(o => o.Kind is OrderKind.Sell or OrderKind.Buy) is { } sold)
         {
             col.Add(Kit.Label(sold.Kind == OrderKind.Sell ? $"{sold.Amount} helium-3 for {sold.Amount * Balance.SellPrice(me):0.##} credits. The credits arrive when the turn ends." : $"{sold.Amount} helium-3 bought for {Math.Ceiling(sold.Amount * Balance.BuyPrice(me)):0} credits. It arrives when the turn ends.", 15, Ui.Dim, wrap: true)); col.Add(Kit.Button("Take it back", () => Game.Cancel(sold), icon: "undo")); return;

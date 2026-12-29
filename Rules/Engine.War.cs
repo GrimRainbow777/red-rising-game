@@ -5,9 +5,6 @@ public sealed partial class Engine
 {
     // ---------------------------------------------------------------- fleets
 
-    /// <summary>Adds what only the pictures need to the last thing that happened.</summary>
-    void Picture(string detail) => S.Happenings[^1] = S.Happenings[^1] with { Detail = detail };
-
     /// <summary>A fleet attacks another one over the world where both lie.</summary>
     void Ambush(House h, Order o)
     {
@@ -32,8 +29,7 @@ public sealed partial class Engine
             Balance.Board => won ? $"Boarding craft of {us} cut into the hulls of {them} over {world} and take the sky there.{prize}" : $"The boarding parties of {us} are thrown out of the ships of {them} over {world}.",
             Balance.Speak => won ? $"{us} speaks to the low Colors on the ships of {them} over {world}, through every loudspeaker on board. The crews turn on their officers, and the fleet falls apart.{prize}" : $"{us} speaks to the low Colors on the ships of {them} over {world}. Nobody answers, and then the guns do.",
             _ => won ? $"The fleet of {us} beats the ships of {them} over {world} and holds the sky there." : $"The fleet of {us} reaches the ships of {them} over {world} and is beaten back.",
-        }, to, from, h.Seat, foe.Seat, won);
-        Picture((o.Choice switch { Balance.Board => "board", Balance.Speak => "speak", _ => "shell" }) + (ship ? " ship" : ""));
+        }, to, from, h.Seat, foe.Seat, won, detail: (o.Choice switch { Balance.Board => "board", Balance.Speak => "speak", _ => "shell" }) + (ship ? " ship" : ""));
         Tell(won ? foe : h, NewsKind.Bad, $"Your fleet has to refit until turn {(won ? foe : h).RainReady}. Until then it drops no Iron Rain.");
         if (o.Choice == Balance.Board && !won) { h.Mood(Color.Gray).AddLoyalty(-Balance.BoardHurt); Tell(h, NewsKind.Bad, $"Few of the boarding parties came back. Your Grays lose {Balance.BoardHurt:0} loyalty."); }
         if (o.Choice == Balance.Speak)
@@ -80,8 +76,7 @@ public sealed partial class Engine
         var (w, pw, l, pl) = aWins ? (a, pa, b, pb) : (b, pb, a, pa); var stakes = Balance.Stakes(terms); string when = won.Length == 2 ? "after two rounds" : "in the third round";
         Honor(w, stakes.Fame + (mercy ? Balance.MercyFame : 0)); w.Influence += stakes.Influence; w.Mood(Color.Gold).AddLoyalty(mercy ? -Balance.MercyGold : stakes.Gold); pw.AddLoyalty(5);
         Shame(l, stakes.Shame);
-        Show(HappeningKind.Duel, NewsKind.Politics, dies ? $"{pw.Name} kills {pl.Name} in a duel {when}. The Bleeding Place was well named." : mercy ? $"{pw.Name} defeats {pl.Name} in a duel to the death {when}, and shows mercy. The crowd does not know whether to cheer." : $"{pw.Name} defeats {pl.Name} in a duel {when}. The loser yields.", attacker: a.Seat, defender: b.Seat, success: aWins);
-        Picture($"{first} {second} {won} {(dies ? "death" : mercy ? "mercy" : "yield")}");
+        Show(HappeningKind.Duel, NewsKind.Politics, dies ? $"{pw.Name} kills {pl.Name} in a duel {when}. The Bleeding Place was well named." : mercy ? $"{pw.Name} defeats {pl.Name} in a duel to the death {when}, and shows mercy. The crowd does not know whether to cheer." : $"{pw.Name} defeats {pl.Name} in a duel {when}. The loser yields.", attacker: a.Seat, defender: b.Seat, success: aWins, detail: $"{first} {second} {won} {(dies ? "death" : mercy ? "mercy" : "yield")}");
         foreach (var h in new[] { a, b }) Tell(h, h == w ? NewsKind.Good : NewsKind.Bad, $"{na} against {nb}. {story}");
         if (mercy) { pl.AddLoyalty(-Balance.MercyDebt); Tell(l, NewsKind.Bad, $"{pl.Name} is alive because {NameOf(w)} allowed it, and has {Math.Abs(pl.Feels(-Balance.MercyDebt)):0} less loyalty to you."); }
         if (!dies) return;

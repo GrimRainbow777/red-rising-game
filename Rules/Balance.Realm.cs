@@ -43,7 +43,7 @@ public static partial class Balance
     ];
     public static Means? CrueltyOf(string key) => Cruelties.FirstOrDefault(c => c.Key == key);
     /// <summary>The chance each turn that it comes out. A cunning Politico keeps it quieter, and so do screens that are bought or black.</summary>
-    public static double CrueltyRisk(House h, Means m) => Math.Clamp(m.Risk * (1 - .06 * (Cunning(h.Circle) - 5)), .02, .5) * (h.Screens is "buy" or "black" ? .6 : 1);
+    public static double CrueltyRisk(House h, Means m) => Math.Clamp(m.Risk * (1 - .06 * (Cunning(h.Circle) - 5)), .02, .5) * (h.Screens is Buy or Black ? .6 : 1);
     /// <summary>What it costs when it does: loyalty of the Reds, standing, and the Rising there and in the other provinces of the House.</summary>
     public const double ScandalRed = 16, ScandalShame = 7, ScandalHere = 22, ScandalElsewhere = 6;
     /// <summary>Whether there is enough to dig in a province to be worth such means.</summary>

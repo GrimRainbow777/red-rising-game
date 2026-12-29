@@ -37,7 +37,7 @@ public sealed partial class Engine
         {
             if (S.Houses[r.Owner].Quota == Quota.Brutal) come += Balance.CityQuota; if (r.Cruelty != "" && r.CrueltyEnds >= S.Turn) come += Balance.CityCruelty;
         }
-        foreach (var h in Alive) if (h.Screens == "black" && h.ScreensUntil >= S.Turn && Held(h).Any(r => Lore.Regions[r.Id].World == World.Mars)) come += Balance.CityBlack;
+        foreach (var h in Alive) if (h.Screens == Balance.Black && Held(h).Any(r => Lore.Regions[r.Id].World == World.Mars)) come += Balance.CityBlack;
         come += fled; fled = 0; if (S.Base < 0) return;
         // A match of any length has the same story to tell, so the city grows with the share of the match.
         S.Refugees = Math.Clamp(S.Refugees + come * 40 / S.Config.Turns, 0, 100); int level = Balance.CityLevel(S.Refugees);
@@ -79,7 +79,7 @@ public sealed partial class Engine
     public void BombBase(House h, bool town)
     {
         if (Late(h, town ? Balance.TownBombPrice : Balance.BombPrice)) return; int at = S.Base; S.Base = -1; S.Refugees = 0; h.Bombed = true;
-        Calm(S.Regions, town ? Balance.TownBombRelief : Balance.BombRelief); Shame(h, town ? Balance.TownBombShame : Balance.BombShame); h.Mood(Color.Red).AddLoyalty(-(town ? Balance.TownBombRed : Balance.BombRed)); if (town) h.Mood(Color.Gold).AddLoyalty(Balance.TownBombGold);
+        Calm(S.Regions, town ? Balance.TownBombRelief : Balance.BombRelief); Infamy(h, town ? Balance.TownBombShame : Balance.BombShame); h.Mood(Color.Red).AddLoyalty(-(town ? Balance.TownBombRed : Balance.BombRed)); if (town) h.Mood(Color.Gold).AddLoyalty(Balance.TownBombGold);
         Show(HappeningKind.Base, NewsKind.Rising, town ? $"A light falls from orbit {Lore.Where(at)}, and the ground sinks where the hidden city was. {NameOf(h)} calls it an accident. Nobody else does." : $"{NameOf(h)} drops a single bomb on the hidden base of the Rising {Lore.Where(at)}. No Red will ever forget who gave the order.", at, attacker: h.Seat, defender: Region.Rebels, detail: town ? "bomb city" : "bomb");
     }
     /// <summary>The Rising leaves this House alone for a while, and moves its base to another place.</summary>
@@ -152,7 +152,7 @@ public sealed partial class Engine
     /// <summary>It can be done. Nobody forgets it.</summary>
     void Murder(House host, House from, Person p)
     {
-        Shame(host, Balance.MurderShame); host.Mood(Color.Gold).AddLoyalty(-Balance.MurderGold); host.Mood(Color.Gold).AddFear(Balance.MurderFear); foreach (var x in host.Circle) x.AddLoyalty(-Balance.MurderCircle);
+        Infamy(host, Balance.MurderShame); host.Mood(Color.Gold).AddLoyalty(-Balance.MurderGold); host.Mood(Color.Gold).AddFear(Balance.MurderFear); foreach (var x in host.Circle) x.AddLoyalty(-Balance.MurderCircle);
         foreach (var x in Alive.Where(x => x != host)) x.Cause[host.Seat] = true; Offend(from, host);
         if (from.Relations[host.Seat] != Relation.War) { from.Relations[host.Seat] = host.Relations[from.Seat] = Relation.War; from.Cause[host.Seat] = false; }
         Show(HappeningKind.Hostage, NewsKind.War, $"{p.Name} ate at the table of {NameOf(host)} as a guest, and will not be coming home. {NameOf(from)} is at war with them, and every House in the Society has a just cause.", attacker: from.Seat, defender: host.Seat, detail: "killed");
@@ -164,7 +164,7 @@ public sealed partial class Engine
     void BreakWord(House a, House b)
     {
         bool guest = Guests(a).Any(g => g.From == b) || Guests(b).Any(g => g.From == a);
-        Shame(a, Balance.BreakShame(a.Id, guest)); a.Mood(Color.Gold).AddLoyalty(-Balance.BreakGold(guest)); Offend(b, a);
+        Infamy(a, Balance.BreakShame(a.Id, guest)); a.Mood(Color.Gold).AddLoyalty(-Balance.BreakGold(guest)); Offend(b, a);
     }
 
     /// <summary>Guests grow tired of being guests, and House Raa never tires of remembering.</summary>

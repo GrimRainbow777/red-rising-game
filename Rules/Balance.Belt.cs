@@ -15,12 +15,12 @@ public static partial class Balance
         double share = !LongRoad(a, b) ? 1 : me.Rest == me.Seat ? OwnStation : me.Rest == Region.Rebels ? NoStation : 1;
         return me.Worlds.Contains(World.Belt) ? Math.Min(share, OwnStation) : share;
     }
-    public static bool PaysToll(House me, World a, World b) => LongRoad(a, b) && me.Rest != me.Seat && me.Rest != Region.Rebels;
+    public static bool PaysOnRoad(House me, World a, World b) => LongRoad(a, b) && me.Rest != me.Seat && me.Rest != Region.Rebels;
     /// <summary>Most legions that this House can pay for on one flight.</summary>
     public static int MostFlying(House me, int from, int to)
     {
         var (a, b) = (Lore.Regions[from].World, Lore.Regions[to].World); double most = me.Helium / FlightShare(me, a, b);
-        return (int)(PaysToll(me, a, b) ? Math.Min(most, me.Credits / (LegionToll * RealmPrice(me.Land)) - 1) : most);
+        return (int)(PaysOnRoad(me, a, b) ? Math.Min(most, me.Credits / (LegionToll * RealmPrice(me.Land)) - 1) : most);
     }
     /// <summary>What one legion burns on a flight between two worlds, in one sentence.</summary>
     public static string FlightText(House me, World a, World b) => $"Each legion that flies burns {FlightShare(me, a, b):0.##} helium-3.{(RoadText(me, a, b) is { } road ? " " + road : "")}";

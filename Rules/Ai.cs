@@ -181,7 +181,7 @@ sealed partial class Planner
         if (claimant != null && claimant.Relation == Relation.Peace && !(gentle && claimant.ClaimTurns < claimant.ClaimHold / 2)) Try(new Order(OrderKind.DeclareWar) { House = claimant.Seat });
         if (WantsClaim()) Try(new Order(OrderKind.PressClaim));
 
-        People(); War(); Land(); Court(); Laws(); Diplomacy(); Dark();
+        People(); War(); Land(); Court(); Laws(); Diplomacy(); Dark(); Crown();
 
         Sail();
 
@@ -204,7 +204,7 @@ sealed partial class Planner
             if (orders.Count == before) continue;
             left = Checker.Left(v, orders); if (target >= 0) aimed.Add(target);
         }
-        return orders;
+        Cover(); return orders;
     }
 
     /// <summary>Influence held back for a claim that is almost within reach.</summary>
@@ -220,6 +220,7 @@ sealed partial class Planner
         if (me.Claiming || Checker.ClaimProblem(v) != null) return false;
         if (gentle) return progress > Balance.GentleClaim;
         if (v.Turn + v.ClaimHold > v.Turns) return false; // it could no longer be finished
+        if (Wavering(true)) return false; // the Guard would open the gates to somebody else
         var throne = v.Regions[v.Throne];
         // A claim turns every rival into an enemy, so the throne should survive its first bad day.
         double odds = threat[v.Throne] <= 0 ? 1 : 1 - Balance.WinChance(threat[v.Throne], Balance.DefensePower(throne.Troops ?? 0, throne.Forts, quality * home));

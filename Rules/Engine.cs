@@ -105,8 +105,11 @@ public sealed partial class Engine
         shamed[h.Seat] = shamed.GetValueOrDefault(h.Seat) + before - h.Standing;
     }
 
-    /// <summary>What setbacks took from each House this turn, by seat.</summary>
-    readonly Dictionary<int, double> shamed = [], shaken = [];
+    /// <summary>A broken word, a murdered guest or a bomb: everybody knows who did it, and no writer can turn it into something else.</summary>
+    void Infamy(House h, double d) { double before = h.Standing; Shame(h, d); infamy[h.Seat] = infamy.GetValueOrDefault(h.Seat) + before - h.Standing; }
+
+    /// <summary>What setbacks took from each House this turn, by seat. Infamy is the part of the lost standing that cannot be denied.</summary>
+    readonly Dictionary<int, double> shamed = [], shaken = [], infamy = [];
     /// <summary>Fear breaks all at once after a public defeat. Loyalty barely notices.</summary>
     void FearBreaks(House h, double by)
     {
@@ -138,7 +141,7 @@ public sealed partial class Engine
     public void Resolve(IReadOnlyList<IReadOnlyList<Order>> submitted)
     {
         if (S.Over) return;
-        S.Happenings.Clear(); paid.Clear(); shamed.Clear(); shaken.Clear(); Survey();
+        S.Happenings.Clear(); paid.Clear(); shamed.Clear(); shaken.Clear(); infamy.Clear(); bent.Clear(); Survey();
         var orders = new List<(House H, Order O)>();
         foreach (var h in Alive)
         {
@@ -165,14 +168,18 @@ public sealed partial class Engine
         March(orders);
         Arrivals(orders);
         TheRising();
+        Praetorians();
         WholeWorlds();
+        Mornings();
         Upkeep();
         Docks();
         Rests();
         Claims();
         Circles();
         Lancers();
+        BendNews();
         TellSetbacks();
+        ScreensEnd();
         CheckEnd();
         if (!S.Over) { S.Turn++; Oaths(); NewDecisions(); ExpireTruces(); }
         S.RngState = rng.State; Count();
@@ -301,6 +308,7 @@ public sealed partial class Engine
                 TellAll(NewsKind.Politics, $"{NameOf(h)} proclaims a reform: {info.Name}.");
                 break;
             }
+            case OrderKind.Triumph or OrderKind.Docks or OrderKind.Screens: Crown(h, o); break;
             case OrderKind.PressClaim:
                 h.Claiming = true; h.ClaimTurns = -1; // the turn of the claim itself does not count
                 foreach (var other in Alive.Where(x => x != h))
@@ -458,6 +466,7 @@ public sealed partial class Engine
                 Honor(a, Balance.VictoryFame); Shame(d, Balance.LossShame); r.Rising = Math.Min(100, r.Rising + Balance.ConquestRising); FearBreaks(d, r.Id == Lore.Throne(S.Regions.Count) ? 2 * Balance.LossFear : Balance.LossFear);
                 if (refuge != null) refuge.Troops += retreat;
             }
+            Victorious(a, r);
         }
         else
         {
@@ -563,16 +572,6 @@ public sealed partial class Engine
     }
 
     // ---------------------------------------------------------------- end of turn
-
-    /// <summary>The docks of Phobos close to everyone who is at war with their master, and to everyone when the Rising holds them.</summary>
-    void Docks()
-    {
-        var phobos = S.Regions[Lore.Phobos]; bool Shut(House h) => phobos.Owner == Region.Rebels || phobos.Owner >= 0 && h.Relations[phobos.Owner] == Relation.War;
-        var changed = Alive.Where(h => h.DocksShut != Shut(h)).ToList(); foreach (var h in changed) h.DocksShut = !h.DocksShut;
-        void Say(bool shut, string whom, int seat) => Show(HappeningKind.Docks, NewsKind.War, shut ? $"{Upper(Lore.OwnerName(S, phobos.Owner, phobos.Id))} closes the docks of Phobos to {whom}." : $"The docks of Phobos are open again to {whom}.", phobos.Id, attacker: phobos.Owner, defender: seat, success: !shut);
-        if (phobos.Owner == Region.Rebels && changed.Count > 0) Say(true, "every ship of the Society", -1); else foreach (var h in changed) Say(h.DocksShut, $"the ships of {NameOf(h)}", h.Seat);
-    }
-
 
     void WholeWorlds()
     {

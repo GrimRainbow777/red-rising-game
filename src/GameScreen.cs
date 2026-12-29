@@ -278,6 +278,7 @@ public partial class GameScreen : Control
         OrderKind.Duel => $"Challenge {HouseName(o.House)}{(o.Choice == Balance.ToAYield ? "" : " to the death")}{(o.Stances == "" ? "" : ": " + string.Join(", ", o.Stances.Select(Duels.Name)))}",
         OrderKind.DeclareWar when o.Choice == Balance.BreakTruce => $"Break the truce with {HouseName(o.House)}", OrderKind.DeclareWar => $"War on {HouseName(o.House)}", OrderKind.OfferTruce => $"Truce with {HouseName(o.House)}", OrderKind.Sell => $"Sell {o.Amount} helium-3", OrderKind.Buy => $"Buy {o.Amount} helium-3",
         OrderKind.Fleet => (o.House >= 0 ? $"Attack the fleet of {HouseName(o.House)}" : $"Fleet to {Lore.Of(o.World).InText}") + (o.Choice switch { Balance.Board => ", boarding", Balance.Speak => ", voices", _ => "" }),
+        OrderKind.Triumph => $"Triumph {Lore.Where(o.Region)}", OrderKind.Docks => (DockRule)o.Choice switch { DockRule.Toll => "Take a toll at Phobos", DockRule.Closed => "Close the docks of Phobos", _ => "Open the docks of Phobos" }, OrderKind.Screens => o.Key switch { Balance.Buy => "Buy the news channels", Balance.Bend => "Bend the news", _ => "Black out the screens" },
         OrderKind.Reform => Lore.Reform(o.Key).Name, OrderKind.PressClaim => $"Claim {V.Prize}",
         OrderKind.Answer => V.Me.Decisions.Find(d => d.Id == o.Decision) is { } d ? Events.Of(d.Key).Options[o.Choice].Label : "Answer",
         OrderKind.Hostage => $"{PersonName(o.Person)} to {HouseName(o.House)}", OrderKind.SendHome => $"{(o.Choice == Balance.GuestDead ? "Kill" : "Send home")} {PersonName(o.Person)}", OrderKind.Truth => "The truth for the clans of the ice", _ => o.Kind.ToString(),
@@ -291,14 +292,14 @@ public partial class GameScreen : Control
     {
         OrderKind.Recruit => o.Key == "" ? "Raise legions" : "Raise Obsidians", OrderKind.March => V.IsMine(o.Region) ? "Move legions" : "Attack", OrderKind.IronRain => "Iron Rain", OrderKind.Suborn => "Bribe", OrderKind.Duel => "Challenge", OrderKind.DeclareWar => o.Choice == Balance.BreakTruce ? "Break the truce" : "Declare war",
         OrderKind.OfferTruce => "Offer a truce", OrderKind.PressClaim => "Claim", OrderKind.SetQuota => "Mine quota", OrderKind.Answer => "Your answer",
-        OrderKind.Cruelty => Balance.CrueltyOf(o.Key)?.Name ?? "Cruel means", OrderKind.Hostage => "Offer a guest", OrderKind.SendHome => o.Choice == Balance.GuestDead ? "Kill a guest" : "Send a guest home", OrderKind.Truth => "Tell the truth", _ => o.Kind.ToString(),
+        OrderKind.Cruelty => Balance.CrueltyOf(o.Key)?.Name ?? "Cruel means", OrderKind.Hostage => "Offer a guest", OrderKind.SendHome => o.Choice == Balance.GuestDead ? "Kill a guest" : "Send a guest home", OrderKind.Truth => "Tell the truth", OrderKind.Docks => "The docks", OrderKind.Screens => "The screens", _ => o.Kind.ToString(),
     };
     public string IconOf(Order o) => o.Kind switch
     {
         OrderKind.Favor => "loyalty", OrderKind.Intimidate => "fear", OrderKind.SetQuota => "mine", OrderKind.Recruit => "recruit", OrderKind.March => V.IsMine(o.Region) ? "march" : "attack", OrderKind.IronRain => "rain",
         OrderKind.Build => o.Works switch { Works.Forts => "fort", Works.Mines => "mine", _ => "market" }, OrderKind.Informants => "informants", OrderKind.Crackdown => "crackdown", OrderKind.Relief => "relief", OrderKind.Court => "court", OrderKind.Parley => "parley",
         OrderKind.Appoint => "appoint", OrderKind.Reward => "reward", OrderKind.Suborn => "bribe", OrderKind.Duel => "duel", OrderKind.DeclareWar => "war", OrderKind.OfferTruce => "parley", OrderKind.Sell => "sell", OrderKind.Buy => "helium", OrderKind.Fleet => "ship", OrderKind.Reform => "reform", OrderKind.PressClaim => "claim",
-        OrderKind.Cruelty => "mine", OrderKind.Hostage => "circle", OrderKind.SendHome => o.Choice == Balance.GuestDead ? "blade" : "loyalty", OrderKind.Truth => "signal", _ => "check",
+        OrderKind.Cruelty => "mine", OrderKind.Hostage => "circle", OrderKind.SendHome => o.Choice == Balance.GuestDead ? "blade" : "loyalty", OrderKind.Truth => "signal", OrderKind.Triumph => "triumph", OrderKind.Docks => "dock", OrderKind.Screens => "screens", _ => "check",
     };
     public static (string Icon, Color Tone) Tone(NewsKind k) => k switch
     {

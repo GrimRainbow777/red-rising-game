@@ -400,6 +400,117 @@ Check("The Praetorians open the Citadel to a friend of the Senate, and the Dawn 
     // And whoever takes it from the Praetorians by force gets nothing from the Senate.
     var f = Set(MapSize.Luna, [Lore.HighCity, Lore.Serenity], [Lore.Anguis], 60); f.Resolve(First(f, new Order(OrderKind.March) { From = Lore.HighCity, Region = Lore.Citadel, Amount = 60 })); return f.S.Regions[Lore.Citadel].Owner == 0 && f.S.Scepter == -1;
 });
+
+// ---------------------------------------------------------------- the Triumph, the Guard, the screens, and the docks
+
+/// The same order given in many matches that differ only in their luck.
+IEnumerable<Engine> Lucky(int n, Func<Engine> start) { for (ulong seed = 1; seed <= (ulong)n; seed++) { var s = start().S; s.RngState = seed * 7919; yield return new Engine(s); } }
+Order Ride(int region, int way = Balance.WithBread) => new(OrderKind.Triumph) { Region = region, Choice = way };
+Order Air(string key) => new(OrderKind.Screens) { Key = key };
+Order Dock(DockRule rule) => new(OrderKind.Docks) { Region = Lore.Phobos, Choice = (int)rule };
+Engine Conquest(int capital, HouseId id = HouseId.Augustus)
+{
+    int from = Lore.Regions[capital].Links.First(l => !Lore.Crosses(l, capital)); var e = Set(MapSize.System, [from], [38], 60, turns: 80); e.S.Regions[capital].Troops = 1; e.S.Regions[capital].Forts = 0; e.S.Houses[0].Id = id;
+    e.Resolve(First(e, new Order(OrderKind.March) { From = from, Region = capital, Amount = 50 })); return e.S.Regions[capital].Owner == 0 ? e : throw new Exception("the capital did not fall");
+}
+Check("The capital of each world waits some turns for its victor, and only once", () =>
+{
+    if (Lore.Regions.Where(r => Balance.Capital(r.Id)).Select(r => r.World).Distinct().Count() != 7 || Lore.Regions.Count(r => Balance.Capital(r.Id)) != 7) return false;
+    foreach (var r in Lore.Regions.Where(r => Balance.Capital(r.Id) && r.Id != Lore.Citadel)) if (Conquest(r.Id).S.Houses[0].TriumphAt != r.Id) throw new Exception(r.Name);
+    var e = Conquest(Lore.Agea); var h = e.S.Houses[0]; if (Why(e, Ride(Lore.Agea)) != null || Why(e, Ride(Tutorial.Lykos)) == null || Why(e, Ride(Lore.Agea), Ride(Lore.Agea, Balance.WithChains)) == null) return false;
+    for (int i = 0; i < Balance.TriumphTurns; i++) { if (h.TriumphAt != Lore.Agea) return false; e.Resolve(First(e)); } if (h.TriumphAt >= 0 || Why(e, Ride(Lore.Agea)) == null) return false;
+    // Another province is no reason for petals, House Raa does not want any, and a city that is lost waits for nobody.
+    if (Conquest(Tutorial.Lykos).S.Houses[0].TriumphAt >= 0 || Conquest(Lore.Agea, HouseId.Raa).S.Houses[0].TriumphAt >= 0) return false;
+    e = Conquest(Lore.Agea); e.S.Regions[Lore.Agea].Owner = Region.Rebels; e.Resolve(First(e)); if (e.S.Houses[0].TriumphAt >= 0) return false;
+    // Whoever takes the same city a second time has already had their day there.
+    e = Conquest(Lore.Agea); e.Resolve(First(e, Ride(Lore.Agea))); int from = e.S.Regions.First(r => r.Owner == 0 && r.Id != Lore.Agea).Id; e.S.Regions[Lore.Agea].Owner = Region.Minor; e.S.Regions[Lore.Agea].Troops = 1; e.S.Regions[from].Troops = 60;
+    e.Resolve(First(e, new Order(OrderKind.March) { From = from, Region = Lore.Agea, Amount = 50 })); return e.S.Regions[Lore.Agea].Owner == 0 && e.S.Houses[0].TriumphAt < 0 && e.S.Houses[0].Triumphs.SequenceEqual([Lore.Agea]);
+});
+Check("A Triumph fails as often as the button says, and brings what it says", () =>
+{
+    foreach (int way in new[] { Balance.WithBread, Balance.WithChains })
+    {
+        int bad = 0; const int n = 500; double risk = 0;
+        foreach (var e in Lucky(n, () => { var e = Set(MapSize.Mars, [Lore.Agea], [Lore.Phobos]); var h = e.S.Houses[0]; h.TriumphAt = Lore.Agea; h.TriumphUntil = e.S.Turn + 2; h.Mood(Color.Red).Loyalty = 40; return e; }))
+        {
+            var h = e.S.Houses[0]; var v = e.View(0); risk = Balance.TriumphRisk(v.Me, v.Regions[Lore.Agea].Troops!.Value, v.RisingPublic, way); double red = h.Mood(Color.Red).Loyalty; e.Resolve(First(e, Ride(Lore.Agea, way)));
+            var x = e.S.Happenings.Single(x => x.Kind == HappeningKind.Triumph); if (x.Region != Lore.Agea || x.Attacker != 0 || x.Detail != (way == Balance.WithChains ? "chains" : "bread") || h.TriumphAt >= 0) return false;
+            if (!x.Success) { bad++; if (h.Standing >= 60 || e.S.Regions[Lore.Agea].Rising < Balance.TriumphRising) return false; continue; }
+            if (h.Standing < 60 + Balance.TriumphFame(h.Id) - 2 || (way == Balance.WithBread) != (h.Mood(Color.Red).Loyalty > red)) throw new Exception($"{h.Standing} standing, Reds {red} to {h.Mood(Color.Red).Loyalty}");
+        }
+        if (Math.Abs(bad / (double)n - risk) > .06) throw new Exception($"{bad} of {n}, {risk} promised");
+    }
+    var calm = Set(MapSize.Mars, [0], [1]).S.Houses[0]; double small = Balance.TriumphRisk(calm, 10, false, 0); calm.Mood(Color.Red).Loyalty = 10; return small <= .05 && Balance.TriumphRisk(calm, 10, false, 0) > .35 && Balance.TriumphRisk(calm, 0, true, 1) > Balance.TriumphRisk(calm, 10, false, 0);
+});
+Check("The Praetorians leave a master of poor standing, in season, and as often as they say", () =>
+{
+    Engine Held(double mine, double theirs, bool scepter = false, bool claim = true) { var e = Set(MapSize.Luna, [0, Lore.Citadel], [Lore.Phobos]); e.S.Regions[Lore.Citadel].Troops = 12; e.S.Houses[0].Standing = mine; e.S.Houses[1].Standing = theirs; e.S.Scepter = scepter ? 0 : -1; e.S.Houses[0].Claiming = claim; return e; }
+    Guard Mood(Engine e) { var g = Balance.GuardOf(e.S)!.Value; return g == Balance.GuardOf(e.View(0)) && g == Balance.GuardOf(e.View(1)) ? g : throw new Exception("the players see another mood"); }
+    if (Mood(Held(45, 90)).Heir >= 0 || Mood(Held(36, 90, true)).Heir >= 0 || Mood(Held(36, 90)).Heir != 1 || Mood(Held(20, 39)).Heir >= 0 || Mood(Held(37, 44)).Heir >= 0) throw new Exception("the wrong mood");
+    if (Mood(Held(20, 90, claim: false)) is not { Heir: 1, Season: false, Chance: 0 }) return false; var late = Held(20, 90, claim: false); late.S.Turn = late.S.Config.Turns - Balance.GuardTurns(40) + 1; if (!Mood(late).Season) throw new Exception("no season on the last turns");
+    int left = 0; const int n = 500; double chance = 0;
+    foreach (var e in Lucky(n, () => Held(20, 70, true)))
+    {
+        chance = Mood(e).Chance; e.Resolve(First(e)); var r = e.S.Regions[Lore.Citadel]; bool gone = r.Owner == 1; if (gone != e.S.Happenings.Any(x => x is { Kind: HappeningKind.Praetorians, Attacker: 1, Defender: 0 })) return false;
+        if (gone) { left++; if (e.S.Scepter != 1 || r.Troops != 6 || !e.S.Houses[0].Cause[1]) throw new Exception($"scepter {e.S.Scepter}, {r.Troops} legions, cause {e.S.Houses[0].Cause[1]}"); } else if (!e.S.Houses[0].News.Any(x => x.Text.Contains("will not wait"))) throw new Exception("no warning");
+    }
+    if (Math.Abs(left / (double)n - chance) > .07) throw new Exception($"{left} of {n}, {chance} promised");
+    // On Mars there is no Guard, and a minor House in the Citadel has nobody to leave.
+    var free = Set(MapSize.Luna, [0], [1]); return Balance.GuardOf(Set(MapSize.Mars, [0], [1]).S) == null && Balance.GuardOf(free.S) == null && Balance.GuardOf(free.View(0)) == null;
+});
+Check("A claim ends when the Praetorians open the Citadel to somebody else", () =>
+{
+    foreach (var e in Lucky(60, () => { var e = Set(MapSize.Luna, [0, 1, 2, 3, 4, Lore.Citadel], [Lore.Phobos]); var h = e.S.Houses[0]; h.Standing = 15; h.Claiming = true; e.S.Houses[1].Standing = 95; return e; }))
+    {
+        e.Resolve(First(e)); if (e.S.Regions[Lore.Citadel].Owner == 1) return !e.S.Houses[0].Claiming;
+    }
+    return false;
+});
+Check("Channels that a House has bought praise it, until the contract ends", () =>
+{
+    var e = Set(MapSize.Mars, [0, 5], [1]); var twin = Set(MapSize.Mars, [0, 5], [1]); var h = e.S.Houses[0]; if (Balance.PriceOf(h, Air(Balance.Buy)).Credits < Balance.ScreensPrice) return false; h.Standing = twin.S.Houses[0].Standing = 40; double drift = Balance.StandingDrift(h, false, 1);
+    e.Resolve(First(e, Air(Balance.Buy))); twin.Resolve(First(twin)); if (h.Screens != Balance.Buy || Why(e, Air(Balance.Buy)) == null || !(h.Standing > twin.S.Houses[0].Standing + 1) || !(Balance.StandingDrift(h, false, 1) > drift + 1)) return false;
+    if (e.View(1).Rival(0)!.Screens != Balance.Buy) return false; for (int i = 1; i < Balance.BoughtTurns; i++) { if (h.Screens == "") return false; e.Resolve(First(e)); } return h.Screens == "" && Why(e, Air(Balance.Buy)) == null;
+});
+Check("Black screens slow the Rising, and every Color minds", () =>
+{
+    var e = Set(MapSize.Mars, [0, 5], [1]); var twin = Set(MapSize.Mars, [0, 5], [1]); foreach (var x in new[] { e, twin }) x.S.Regions[5].Rising = 40; e.Resolve(First(e, Air(Balance.Black))); twin.Resolve(First(twin)); e.Resolve(First(e)); twin.Resolve(First(twin));
+    return e.S.Regions[5].Rising < twin.S.Regions[5].Rising - 2 && e.S.Houses[0].Moods.Zip(twin.S.Houses[0].Moods).All(x => x.First.Loyalty < x.Second.Loyalty - 3) && Why(e, Air(Balance.Bend)) != null && Why(e, Air(Balance.Buy)) != null && Why(e, Air(Balance.Black)) != null;
+});
+Check("A story that is bent takes back a part of a setback, or is found out as often as the button says", () =>
+{
+    Engine Lost() { var e = Set(MapSize.Mars, [5], [8], 20); e.S.Regions[8].Troops = 80; War(e, 0, 1); return e; } var attack = new Order(OrderKind.March) { From = 5, Region = 8, Amount = 12 };
+    int found = 0; const int n = 400; double risk = 0;
+    foreach (var e in Lucky(n, Lost))
+    {
+        var h = e.S.Houses[0]; risk = Balance.BendRisk(e.View(0).Me, e.S.RisingPublic); var twin = Save.Read(Save.Write(e.S)); e.Resolve(First(e, attack, Air(Balance.Bend))); var plain = new Engine(twin); plain.Resolve(First(plain, attack)); var told = e.S.Happenings.Single(x => x.Kind == HappeningKind.Screens);
+        if (told.Success == h.Standing < plain.S.Houses[0].Standing - 1) throw new Exception($"{told.Success}: {h.Standing} instead of {plain.S.Houses[0].Standing}"); if (!told.Success) found++; else if (!(h.Standing > plain.S.Houses[0].Standing + .5)) return false;
+    }
+    if (Math.Abs(found / (double)n - risk) > .07) throw new Exception($"{found} of {n}, {risk} promised");
+    // On a quiet turn the writers have nothing to do and are not paid.
+    var quiet = Set(MapSize.Mars, [5], [8]); double had = quiet.S.Houses[0].Influence, gain = Balance.IncomeOf(quiet.View(0)).Influence; quiet.Resolve(First(quiet, Air(Balance.Bend))); return Math.Abs(quiet.S.Houses[0].Influence - had - gain) < .01 && quiet.S.Happenings.All(x => x.Kind != HappeningKind.Screens);
+});
+Check("Once it is public, the Rising steals the signal, less often where the channels are bought, and never from black screens", () =>
+{
+    int Thefts(string screens, bool open = true) => Lucky(400, () => { var e = Set(MapSize.Mars, [5], [8]); e.S.RisingPublic = open; e.S.Houses[1].Screens = Balance.Black; e.S.Houses[1].ScreensUntil = 99; e.S.Houses[0].Screens = screens; e.S.Houses[0].ScreensUntil = 99; return e; }).Count(e => { e.Resolve(First(e)); return e.S.Happenings.Any(x => x is { Kind: HappeningKind.Screens, Attacker: Region.Rebels, Defender: 0, Success: true }); });
+    int plain = Thefts(""), bought = Thefts(Balance.Buy); return plain > 10 && bought < plain / 2 && Thefts(Balance.Black) == 0 && Thefts("", false) == 0;
+});
+Check("The master of Phobos takes a toll from everybody on Mars", () =>
+{
+    var e = Set(MapSize.Mars, [Lore.Phobos, 5], [8, 10]); var (h, foe) = (e.S.Houses[0], e.S.Houses[1]); if (Why(e, Dock(DockRule.Open)) == null || Checker.Problem(e.View(1), [], Dock(DockRule.Toll)) == null) return false;
+    double mine = Balance.IncomeOf(e.View(0)).Credits, theirs = Balance.IncomeOf(e.View(1)).Credits, silver = h.Mood(Color.Silver).Loyalty; e.Resolve(First(e, Dock(DockRule.Toll)));
+    int all = e.S.Regions.Count(r => Lore.Regions[r.Id].World == World.Mars && r.Owner != 0); if (e.S.DockRule != DockRule.Toll || h.TollFrom != all || !foe.PaysToll || h.PaysToll || !(Balance.IncomeOf(e.View(0)).Credits > mine + all * .8) || !(Balance.IncomeOf(e.View(1)).Credits < theirs - 1) || !(h.Mood(Color.Silver).Loyalty < silver)) return false;
+    var next = Balance.IncomeOf(e.View(0)); double had = h.Credits; e.Resolve(First(e)); if (Math.Abs(h.Credits - had - next.Credits + next.Upkeep) > .01) return false;
+    // Whoever takes Phobos starts again with open docks.
+    e.S.Regions[Lore.Phobos].Owner = 1; e.Resolve(First(e)); return e.S.DockRule == DockRule.Open && !foe.PaysToll && h.TollFrom == 0;
+});
+Check("Docks that are closed to all anger the Silvers and give every other House a just cause", () =>
+{
+    var e = Set(MapSize.Mars, [Lore.Phobos, 5], [8, 10], houses: 3); var h = e.S.Houses[0]; double silver = h.Mood(Color.Silver).Loyalty; e.Resolve(First(e, Dock(DockRule.Closed)));
+    if (!e.S.Houses[1].DocksShut || !e.S.Houses[2].DocksShut || h.DocksShut || !e.S.Houses[1].Cause[0] || !e.S.Houses[2].Cause[0] || h.Mood(Color.Silver).Loyalty > silver - Balance.ClosedSilver + 2 || Balance.SellPrice(h) != Balance.ClosedPrice || e.S.Happenings.Count(x => x.Kind == HappeningKind.Docks) != 1) return false;
+    var back = Save.Read(Save.Write(e.S)); if (back.DockRule != DockRule.Closed || back.DockMaster != 0 || !back.Houses[0].SellsAlone) return false;
+    e.Resolve(First(e, Dock(DockRule.Open))); return !e.S.Houses[1].DocksShut && !e.S.Houses[2].DocksShut && Balance.SellPrice(h) == 1;
+});
 Check("A match on Mars is about the ArchGovernor's seat, and a larger one about the Sovereign's", () =>
 {
     foreach (var m in new[] { MapSize.Mars, MapSize.Core })
@@ -501,9 +612,7 @@ Check("The event stream covers every kind, holds one turn only and survives savi
         var past = e.S.History; if (past.Count != e.S.Turn + (e.S.Over ? 1 : 0) || past[^1].Held[1] != e.S.Regions.Count(r => r.Owner == 1) || past[^1].Held[^1] != e.S.Regions.Count(r => r.Owner == Region.Rebels)) throw new Exception("history");
         if (e.S.Turn == 20 && Save.Read(Save.Write(e.S)).History.Count != past.Count) throw new Exception("history not saved");
     }));
-    // Version 0.5: whoever builds one of these takes it out of this list. At the end the list is gone.
-    HappeningKind[] coming = [HappeningKind.Triumph, HappeningKind.Praetorians, HappeningKind.Screens];
-    var unseen = Enum.GetValues<HappeningKind>().Where(k => !kinds.ContainsKey(k) && !coming.Contains(k)).ToList();
+    var unseen = Enum.GetValues<HappeningKind>().Where(k => !kinds.ContainsKey(k)).ToList();
     return unseen.Count == 0 ? true : throw new Exception("never seen: " + string.Join(", ", unseen));
 });
 
@@ -763,7 +872,8 @@ Check("Computer Houses only give orders that are allowed, at every difficulty", 
 Check("A stronger difficulty plays better, not just richer", () =>
 {
     // Both sides earn the same here. On larger maps Fair Houses would also spare the others, because all of them count as people. One House uses the other skill against three equals, where an even share would be 25%.
-    int harsh = 0, gentle = 0; const int n = 400;
+    // Harsh is only a little better than Fair at equal income, so a small number of matches would only measure luck.
+    int harsh = 0, gentle = 0; const int n = 1000;
     Parallel.For(0, 2 * n, Threads, i =>
     {
         var c = Config((ulong)(9000 + i / 2), 40, 4); c.Seats = c.Seats.Select(x => x with { Human = true }).ToList(); var e = Engine.NewMatch(c); var one = i % 2 == 0 ? Difficulty.Harsh : Difficulty.Gentle;
