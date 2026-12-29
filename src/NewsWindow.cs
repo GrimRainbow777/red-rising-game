@@ -10,9 +10,8 @@ public sealed class NewsWindow : GameWindow
 {
     public override string Title => "News";
     public override string Icon => "news";
-    public override bool Spends => false;
     // As tall as the news needs, so that the first turns do not leave an empty page.
-    public override Vector2 Size => new(1040, Math.Clamp(180 + 34 * Game.V.Me.News.Count + 24 * Game.V.Me.News.GroupBy(n => n.Turn).Count(), 340, 800));
+    public override Vector2 Size => new(1040, Math.Clamp(180 + (Tells ? 128 : 0) + 34 * Game.V.Me.News.Count + 24 * Game.V.Me.News.GroupBy(n => n.Turn).Count(), 340 + (Tells ? 128 : 0), 800));
 
     enum Topic { All, War, Politics, Rising }
     Topic topic; int shown;
@@ -22,13 +21,26 @@ public sealed class NewsWindow : GameWindow
 
     public override void Build(Container body)
     {
-        var col = body.Add(Kit.Col(18)); var all = Game.V.Me.News; (Topic, string, string) Tab(Topic t, string name) => (t, $"{name}  {all.Count(n => About(n, t))}", "");
+        var col = body.Add(Kit.Col(18)); if (Tells) Screens(col); var all = Game.V.Me.News; (Topic, string, string) Tab(Topic t, string name) => (t, $"{name}  {all.Count(n => About(n, t))}", "");
         col.Add(Kit.Choice([Tab(Topic.All, "All"), Tab(Topic.War, "War"), Tab(Topic.Politics, "Politics"), Tab(Topic.Rising, "The Rising")], topic, t => { topic = t; shown = 0; body.Clear(); Build(body); }));
         list = col.Add(Kit.Col(20)).Grow(true, true);
         // News reaches the player at the start of the next turn, so the last turn is the new one. What a turn begins with, such as the end of a truce, belongs to it as well.
         turns = all.Where(n => About(n, topic)).GroupBy(n => Math.Max(1, Math.Min(n.Turn, Game.V.Turn - 1))).OrderByDescending(g => g.Key).ToList();
         if (turns.Count == 0) list.Add(Kit.Label(topic switch { Topic.War => "No blood has been spilled so far.", Topic.Rising => "Nobody has spoken of the Rising yet.", _ => "Nothing has happened yet." }, 16, Ui.Dim)).HorizontalAlignment = HorizontalAlignment.Center;
         int before = shown; shown = 0; do More(); while (shown < before);
+    }
+    /// <summary>The tutorial leaves the screens to others, and after the match nobody watches.</summary>
+    bool Tells => !Game.V.Over && Game.V.Me.Alive && Game.Guide == null;
+    /// <summary>Who tells the story: three things that a House can do with the screens in its lands.</summary>
+    void Screens(Container col)
+    {
+        var v = Game.V; var me = v.Me; var soon = Hud.Ahead(v, Game.Orders.Where(o => o.Kind != OrderKind.Screens)).Me; double risk = Balance.BendRisk(soon, v.RisingPublic), shame = Balance.Shame(me.Id, Balance.BendShame); string daily(double x) => $"{x * v.Pace:0.#}";
+        var box = col.Add(Kit.Col(8)); var head = box.Add(Kit.Heading("The screens in your lands", "screens"));
+        if (me.Screens != "") head.Add(Kit.Label(me.Screens == Balance.Black ? $"black until turn {me.ScreensUntil}" : $"yours until turn {me.ScreensUntil}", 15, me.Screens == Balance.Black ? Ui.Warn : Ui.Good, Ui.CondSemi));
+        var row = box.Add(Kit.Row(10)); void Act(string icon, string title, string effect, string key, string tip, Color? tint = null) => row.Add(Game.Order(icon, title, effect, new Order(OrderKind.Screens) { Key = key }, tip, tint)).Grow().SizeFlagsStretchRatio = 1;
+        Act("standing", "Buy the channels", $"Standing +{daily(Balance.BoughtFame)} a turn for {Balance.BoughtTurns} turns\nGolds −{Balance.BoughtGold:0}", Balance.Buy, $"The news will admire you. Golds think that nobody should have to pay for it.\nIt also makes a bent story safer, and when the Rising steals the signal, your channels cut it off {Balance.StealCut * 100:0}% of the time.");
+        Act("cunning", "Bend this turn's story", $"Setbacks −{Balance.BendShare * 100:0}%, Coppers −{Balance.BendCopper:0}\n{risk * 100:0}% to be found out", Balance.Bend, $"Give this order before a risky turn. Whatever costs you standing and fear when the turn ends, an unjust war as much as a lost battle, costs {Balance.BendShare * 100:0}% less.\nWith a chance of {risk * 100:0}% the true pictures come out. Then you lose everything, and {shame:0.#} standing more. A cunning Politico and channels of your own make that less likely.\nIf nothing goes wrong this turn, you get the influence back.");
+        Act("hidden", "Black out the screens", $"Rising −{daily(Balance.BlackCalm)} a turn for {Balance.BlackTurns} turns\nEvery Color −{Balance.BlackHurt:0}", Balance.Black, $"Without pictures and songs the Rising grows {daily(Balance.BlackCalm)}% less each turn in all your provinces, and it cannot steal the signal. Everybody is angry with you: each Color loses {Balance.BlackHurt:0} loyalty now and {daily(Balance.BlackDaily)} more each turn.", Ui.Bad);
     }
     /// <summary>Adds the next few turns to the list. A long history is not built before the player asks for it.</summary>
     void More()

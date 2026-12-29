@@ -67,12 +67,13 @@ public partial class HudGoal : GamePanel
     {
         var v = Game.V; int left = Math.Max(0, v.ClaimHold - v.Me.ClaimTurns), spare = v.Mine.Count() - v.ClaimRegions; var r = Pill(row, Ui.Accent, true).Body.Add(Kit.Row(12)); r.Add(Kit.Icon("claim", 26, Ui.Accent));
         r.Add(Kit.Label($"The seat is yours in {Turns(left)}", 18, Ui.Text, Ui.Semi)); r.Add(new Track(v.ClaimHold, Math.Max(0, v.Me.ClaimTurns), Ui.Accent)).Mid();
-        r.Add(Kit.Label(spare == 0 ? "You cannot lose a single province" : $"You can lose {spare} {(spare == 1 ? "province" : "provinces")}, but never {Lore.InText(v.Throne)}", 15, spare == 0 ? Ui.Warn : Ui.Dim)); Chevron(r);
+        if (Balance.GuardOf(v) is { Heir: >= 0 } g && g.Master == v.Seat) r.Add(Kit.Label($"The Praetorians may leave you: {g.Chance * 100:0}%", 16, Ui.Bad, Ui.Semi));
+        else r.Add(Kit.Label(spare == 0 ? "You cannot lose a single province" : $"You can lose {spare} {(spare == 1 ? "province" : "provinces")}, but never {Lore.InText(v.Throne)}", 15, spare == 0 ? Ui.Warn : Ui.Dim)); Chevron(r);
     }
     void Alarm(Container row, RivalView who)
     {
         var v = Game.V; int left = Math.Max(0, who.ClaimHold - who.ClaimTurns); var ink = Ui.Ink(who.Id); var r = Pill(row, ink, true).Body.Add(Kit.Row(12)); r.Add(Kit.Badge(who.Id, 30));
-        r.Add(Kit.Label($"{Game.HouseName(who.Seat)} takes the seat in {Turns(left)}", 18, ink, Ui.Semi)); r.Add(new Track(who.ClaimHold, Math.Max(0, who.ClaimTurns), ink)).Mid(); r.Add(Kit.Label($"Take {Lore.InText(v.Throne)} to stop it", 16, Ui.Text)); Chevron(r);
+        r.Add(Kit.Label($"{Game.HouseName(who.Seat)} takes the seat in {Turns(left)}", 18, ink, Ui.Semi)); r.Add(new Track(who.ClaimHold, Math.Max(0, who.ClaimTurns), ink)).Mid(); r.Add(Balance.GuardOf(v) is { Heir: >= 0 } g ? Kit.Label($"The Praetorians look to {(g.Heir == v.Seat ? "you" : Game.HouseName(g.Heir))}: {g.Chance * 100:0}%", 16, g.Heir == v.Seat ? Ui.Good : Ui.Text) : Kit.Label($"Take {Lore.InText(v.Throne)} to stop it", 16, Ui.Text)); Chevron(r);
     }
     static string Turns(int n) => n == 1 ? "1 turn" : $"{n} turns";
 
@@ -110,6 +111,10 @@ public partial class HudGoal : GamePanel
                 if (v.Scepter == v.Seat) Say(Way("influence", Ui.Accent, "The Dawn Scepter", "yours", Ui.Accent), $"The Senate stands behind you, so your claim is won after {quick} turns instead of {Balance.ClaimHold(v.Turns)}. You keep the Scepter for as long as you hold {throne}.");
                 else if (v.Scepter >= 0) Say(Way("influence", Ui.Dim, "The Dawn Scepter", Game.HouseName(v.Scepter), Ui.Of(Game.HouseOf(v.Scepter))), $"The Praetorians chose them, so a claim of theirs is won after {quick} turns. Take {throne} from them, and the Scepter is yours.");
                 else if (open) Say(Way("influence", Ui.Dim, "The quiet way into the Citadel", v.Me.Standing >= Balance.SenateStanding ? "open to you" : $"from {Balance.SenateStanding:0} standing", v.Me.Standing >= Balance.SenateStanding ? Ui.Good : Ui.Dim), $"The walls are high and the home fleet guards Luna. But a House of good standing can court the Praetorians. When they open the gates, the Senate hands over the Dawn Scepter, and a claim is won after {quick} turns.");
+            }
+            if (Balance.GuardOf(v) is { } guard)
+            {
+                var (word, tone) = GuardText.State(v, guard); var way = Way("fort", guard.Heir < 0 ? Ui.Dim : tone, "The Praetorian Guard", word, tone); Say(way, GuardText.Text(v, guard, Game));
             }
             var best = alive.OrderByDescending(r => r.Regions).ThenByDescending(r => r.Standing).FirstOrDefault(); int turns = v.Turns - v.Turn;
             var senate = Way("standing", Ui.Dim, "Be the strongest before the Senate", v.Over ? "" : turns == 0 ? "this turn" : $"in {Turns(turns)}", turns <= 5 ? Ui.Warn : Ui.Dim);

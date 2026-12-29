@@ -74,7 +74,7 @@ public partial class SidePanel : GamePanel
 
     void Province()
     {
-        var kind = KindOf(region); Header(kind); Facts(kind); if (V.Over) return;
+        var kind = KindOf(region); Header(kind); Facts(kind); Laurels(); if (V.Over) return;
         (Tab Value, string Name, string Tip)[] all = kind == Kind.Mine
             ? [(Tab.Army, "Army", "Raise legions, move them or attack"), (Tab.Build, "Build", "Mines, markets and forts"), (Tab.People, "People", "Informants, relief and crackdowns")]
             : [(Tab.Attack, "Attack", "March on it, or call down the Iron Rain"), kind switch { Kind.Minor => (Tab.Talk, "Win over", $"Court {Lore.Holder(region)} until it joins you"), Kind.Rebels => (Tab.Talk, "Parley", "Offer the rebels terms"), _ => (Tab.Talk, "Diplomacy", "War, truces and duels") }];
@@ -102,8 +102,8 @@ public partial class SidePanel : GamePanel
         void Note(string icon, string text, string tip, Color tone) { var x = Kit.Row(8); x.Add(Kit.Icon(icon, 18, tone)); x.Add(Kit.Label(text, 15, tone, Ui.Medium)); top.Add(Rich(x, tip)); }
         if (region == V.Throne) Note("claim", $"{GameScreen.Upper(V.Prize)} is claimed from here.", $"{GameScreen.Upper(V.Prize)}\nTo claim it, hold this province and {V.ClaimRegions} in all, with {Balance.ClaimStanding:0} standing and willing Golds. Then keep them for {V.ClaimHold} turns.", Ui.Warn);
         if (region == Lore.Citadel && V.HomeFleet) Note("ship", "The Sovereign's home fleet guards Luna.", "The home fleet\nWhile the Praetorians hold the Citadel, no other fleet may lie over Luna, and no Iron Rain can fall on any of its provinces. Legions still land where a fleet lane ends.", Ui.Dim);
-        if (region == Lore.Phobos && V.Me.DocksShut) Note("dock", "The docks are closed to your ships.", $"Closed docks\nYour provinces on Mars earn {(1 - Balance.DocksShare) * 100:0}% fewer credits, and helium-3 is worse to sell and to buy, until you hold Phobos or make peace with whoever does.", Ui.Bad);
-        else if (Balance.Perk(region) is { } perk) { int dot = perk.IndexOf(". ", StringComparison.Ordinal); Note(region switch { Lore.Phobos => "dock", Lore.Citadel => "influence", Lore.Callisto => "recruit", _ => "credits" }, perk[..(dot + 1)], $"{Place(region)}\n{perk[(dot + 2)..]}", Ui.Accent); }
+        if (Balance.Perk(region) is { } perk) { int dot = perk.IndexOf(". ", StringComparison.Ordinal); Note(region switch { Lore.Phobos => "dock", Lore.Citadel => "influence", Lore.Callisto => "recruit", _ => "credits" }, perk[..(dot + 1)], $"{Place(region)}\n{perk[(dot + 2)..]}", Ui.Accent); }
+        Harbor();
         if (Here.StrikeEnds >= V.Turn) Note("red", $"On strike until turn {Here.StrikeEnds + 1}", "A strike\nNobody works here, so the province earns nothing, and nobody can build or raise legions." + (V.IsMine(region) ? "\nRelief ends it at once, and so does a crackdown." : ""), Ui.Bad);
     }
 
@@ -175,6 +175,7 @@ public partial class SidePanel : GamePanel
             foreach (var text in bad.TakeLast(4)) words.Add(Kit.Label(text, 15, Ui.Text, wrap: true));
             if (bad.Count > 4) words.Add(Kit.Label($"{bad.Count - 4} more in the News window.", 15, Ui.Dim, wrap: true));
         }
+        Honors();
         if (urgent.Count > 0) Group("Needs attention", "fear", urgent.Select(x => (x.Id, x.Care!.Value.Words, x.Care!.Value.Tone, x.Care!.Value.Foe)));
         var targets = Reach();
         if (targets.Count > 0) Group("Within reach", "attack", targets.Select(x => (x.Id, $"{x.Odds * 100:0}% to take", Tone(x.Odds), V.Regions[x.Id].Owner)));

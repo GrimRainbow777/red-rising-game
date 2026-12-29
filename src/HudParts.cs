@@ -124,6 +124,10 @@ public static class Hud
             case OrderKind.Relief: h.Idle &= ~(1UL << o.Region); h.Mood(Caste.Red).AddLoyalty(Balance.ReliefLoyalty); break;
             case OrderKind.Crackdown: h.Idle &= ~(1UL << o.Region); h.Mood(Caste.Red).AddFear(Balance.CrackdownFear); h.Mood(Caste.Red).AddLoyalty(-(v.Regions[o.Region].Rising < Balance.CrackdownFrom ? Balance.BackfireHurt : Balance.CrackdownHurt)); break;
             case OrderKind.Answer when v.Me.Decisions.Find(d => d.Id == o.Decision) is { } d: Answered(h, d, o.Choice); break;
+            case OrderKind.Triumph: h.Mood(Caste.Red).AddLoyalty(o.Choice == Balance.WithChains ? -Balance.ChainsRed : Balance.BreadRed); break; // the rest is not certain
+            case OrderKind.Docks: if (o.Choice == (int)DockRule.Closed) h.Mood(Caste.Silver).AddLoyalty(-Balance.ClosedSilver); break;
+            case OrderKind.Screens when o.Key == Balance.Bend: h.Mood(Caste.Copper).AddLoyalty(-Balance.BendCopper); break;
+            case OrderKind.Screens: h.Screens = o.Key; if (o.Key == Balance.Black) foreach (var m in h.Moods) m.AddLoyalty(-Balance.BlackHurt); else h.Mood(Caste.Gold).AddLoyalty(-Balance.BoughtGold); break;
             case OrderKind.Reform: h.Reforms.Add(o.Key); foreach (var (c, l) in Lore.Reform(o.Key).Effects) h.Mood(c).AddLoyalty(l); break;
             case OrderKind.Recruit: { var r = land[o.Region]; land[o.Region] = r with { Troops = r.Troops + o.Amount }; break; }
             case OrderKind.Build: { var r = land[o.Region]; land[o.Region] = o.Works switch { Works.Mines => r with { Mines = r.Mines + 1 }, Works.Markets => r with { Markets = r.Markets + 1 }, _ => r }; break; }
@@ -151,6 +155,7 @@ public static class Hud
     {
         var m = then.Mood(c).Copy(); foreach (var (fear, by, _) in Drift(v, then, c).ToList()) if (fear) m.AddFear(by); else m.AddLoyalty(by); return m;
     }
+    static readonly House Plain = new();
     /// <summary>What moves the mood of a Color at the end of every turn.</summary>
     public static IEnumerable<(bool Fear, double By, string Why)> Drift(PlayerView v, House h, Caste c)
     {
@@ -158,6 +163,8 @@ public static class Hud
         if (old != 0) yield return (false, old, old < 0 ? "Old favors are forgotten" : "Old anger cools");
         if (c == Caste.Red) yield return (false, Balance.QuotaMood(h.Quota, v.Pace), $"{h.Quota} mine quota");
         if (Balance.TiresOfWar(c) && h.Relations.Contains(Relation.War)) yield return (false, -Balance.WarWeariness(v.Pace), "War wears them down");
+        if (h.Screens == Balance.Black) yield return (false, Balance.CrownMood(h, DockRule.Open, false, c, v.Pace), "Black screens");
+        if (c == Caste.Silver && v.IsMine(Lore.Phobos) && v.DockRule != DockRule.Open) yield return (false, Balance.CrownMood(Plain, v.DockRule, true, c, v.Pace), v.DockRule == DockRule.Toll ? "The toll at Phobos" : "The closed docks of Phobos");
         if (m.Fear > 0) yield return (true, -Math.Min(m.Fear, Balance.FearFade(v.Pace)), "Fear fades");
     }
 }

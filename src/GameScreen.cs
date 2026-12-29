@@ -276,6 +276,7 @@ public partial class GameScreen : Control
         OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Parley => $"{NameOf(o)} {Lore.Where(o.Region)}", OrderKind.Court => $"Court {Lore.Holder(o.Region)}",
         OrderKind.Appoint => $"{PersonName(o.Person)} as {o.Office}", OrderKind.Reward or OrderKind.Suborn => $"{NameOf(o)} {PersonName(o.Person)}",
         OrderKind.Duel => $"Challenge {HouseName(o.House)}{(o.Choice == Balance.ToAYield ? "" : " to the death")}", OrderKind.DeclareWar => $"War on {HouseName(o.House)}", OrderKind.OfferTruce => $"Truce with {HouseName(o.House)}", OrderKind.Sell => $"Sell {o.Amount} helium-3", OrderKind.Buy => $"Buy {o.Amount} helium-3", OrderKind.Fleet => $"Fleet to {Lore.Of(o.World).Name}",
+        OrderKind.Triumph => $"Triumph {Lore.Where(o.Region)}", OrderKind.Docks => (DockRule)o.Choice switch { DockRule.Toll => "Take a toll at Phobos", DockRule.Closed => "Close the docks of Phobos", _ => "Open the docks of Phobos" }, OrderKind.Screens => o.Key switch { Balance.Buy => "Buy the news channels", Balance.Bend => "Bend the news", _ => "Black out the screens" },
         OrderKind.Reform => Lore.Reform(o.Key).Name, OrderKind.PressClaim => $"Claim {V.Prize}",
         OrderKind.Answer => V.Me.Decisions.Find(d => d.Id == o.Decision) is { } d ? Events.Of(d.Key).Options[o.Choice].Label : "Answer", _ => o.Kind.ToString(),
     };
@@ -287,13 +288,13 @@ public partial class GameScreen : Control
     public string NameOf(Order o) => o.Kind switch
     {
         OrderKind.Recruit => "Raise legions", OrderKind.March => V.IsMine(o.Region) ? "Move legions" : "Attack", OrderKind.IronRain => "Iron Rain", OrderKind.Suborn => "Bribe", OrderKind.Duel => "Challenge", OrderKind.DeclareWar => "Declare war",
-        OrderKind.OfferTruce => "Offer a truce", OrderKind.PressClaim => "Claim", OrderKind.SetQuota => "Mine quota", OrderKind.Answer => "Your answer", _ => o.Kind.ToString(),
+        OrderKind.OfferTruce => "Offer a truce", OrderKind.PressClaim => "Claim", OrderKind.SetQuota => "Mine quota", OrderKind.Answer => "Your answer", OrderKind.Docks => "The docks", OrderKind.Screens => "The screens", _ => o.Kind.ToString(),
     };
     public string IconOf(Order o) => o.Kind switch
     {
         OrderKind.Favor => "loyalty", OrderKind.Intimidate => "fear", OrderKind.SetQuota => "mine", OrderKind.Recruit => "recruit", OrderKind.March => V.IsMine(o.Region) ? "march" : "attack", OrderKind.IronRain => "rain",
         OrderKind.Build => o.Works switch { Works.Forts => "fort", Works.Mines => "mine", _ => "market" }, OrderKind.Informants => "informants", OrderKind.Crackdown => "crackdown", OrderKind.Relief => "relief", OrderKind.Court => "court", OrderKind.Parley => "parley",
-        OrderKind.Appoint => "appoint", OrderKind.Reward => "reward", OrderKind.Suborn => "bribe", OrderKind.Duel => "duel", OrderKind.DeclareWar => "war", OrderKind.OfferTruce => "parley", OrderKind.Sell => "sell", OrderKind.Buy => "helium", OrderKind.Fleet => "ship", OrderKind.Reform => "reform", OrderKind.PressClaim => "claim", _ => "check",
+        OrderKind.Appoint => "appoint", OrderKind.Reward => "reward", OrderKind.Suborn => "bribe", OrderKind.Duel => "duel", OrderKind.DeclareWar => "war", OrderKind.OfferTruce => "parley", OrderKind.Sell => "sell", OrderKind.Buy => "helium", OrderKind.Fleet => "ship", OrderKind.Reform => "reform", OrderKind.PressClaim => "claim", OrderKind.Triumph => "triumph", OrderKind.Docks => "dock", OrderKind.Screens => "screens", _ => "check",
     };
     public static (string Icon, Color Tone) Tone(NewsKind k) => k switch
     {
