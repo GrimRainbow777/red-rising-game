@@ -134,7 +134,8 @@ public partial class CityLife : Node3D
     /// <summary>The nth of all whose figure begins with this name, wherever they are now.</summary>
     public (Vector3 At, Vector3 Toward)? Find4Test(string name, int n, float clock)
     {
-        foreach (var (key, h) in herds.OrderBy(p => p.Key)) if (key.StartsWith(name)) foreach (var g in h.Extra.Concat(h.Fixed)) if (n < g.Count) { var d = g.Data; int o = n * Stride; if (d[o + 19] >= 16) return (Where(d, o, clock), new(d[o + 2], 0, d[o + 10])); var at = Where(d, o, clock); var to = (Where(d, o, clock + .5f) - at) with { Y = 0 }; return (at + to.Normalized().Cross(Vector3.Down) * d[o], to.Normalized()); } else n -= g.Count;
+        if (name == "flies") foreach (var g in herds.Values.SelectMany(h => h.Fixed)) if (g.Data[19] is >= 4 and < 5 && g.Data[1] > 0 && n-- == 0) { var a = Where(g.Data, 0, clock); return (a, ((Where(g.Data, 0, clock + .5f) - a) with { Y = 0 }).Normalized()); }
+        foreach (var (key, h) in herds.OrderBy(p => p.Key)) if (n >= 0 && key.StartsWith(name)) foreach (var g in h.Extra.Concat(h.Fixed)) if (n < g.Count) { var d = g.Data; int o = n * Stride; if (d[o + 19] >= 16) return (Where(d, o, clock), new(d[o + 2], 0, d[o + 10])); var at = Where(d, o, clock); var to = (Where(d, o, clock + .5f) - at) with { Y = 0 }; return (at + to.Normalized().Cross(Vector3.Down) * d[o], to.Normalized()); } else n -= g.Count;
         return null;
     }
 }
