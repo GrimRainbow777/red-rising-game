@@ -92,7 +92,7 @@ public partial class Dev : Node
                 var me = System.Diagnostics.Process.GetCurrentProcess(); async Task<double> Cost() { await Frames(3); me.Refresh(); var was = me.TotalProcessorTime; await Frames(8); me.Refresh(); return (me.TotalProcessorTime - was).TotalMilliseconds / 8; }
                 double all = await Cost(); GD.Print($"cost of everything: {all:0} ms"); var bodies = G!.Map.FindChildren("*", "", true, false).OfType<MapBody>().Where(b => b.IsVisibleInTree()).ToList(); IEnumerable<Node3D> Part(int i) => bodies.SelectMany(b => b.GetChildren().OfType<MeshInstance3D>().Where((m, k) => k == i || i == 2 && k > 2)).Where(m => m.Visible);
                 async Task Without(string name, IEnumerable<Node> what) { var list = what.ToList(); void Turn(bool on) { foreach (var n in list) if (n is VisualInstance3D v) v.Layers = on ? 1u : 0; else n.Set("visible", on); } Turn(false); double left = await Cost(); Turn(true); GD.Print($"cost of {name}: {all - left:0} ms, {(all - left) / all * 100:0}%"); }
-                await Without("surfaces", Part(0)); await Without("glow of the air", Part(1)); await Without("clouds and rings", Part(2)); await Without("sky and stars", G.Map.FindChildren("*", "", true, false).OfType<MapSky>()); await Without("everything on the map", G.Map.GetChildren().OfType<Control>()); await Without("panels", G.GetChildren().OfType<Control>().Where(c => c != G.Map)); await Without("little globes", [G.Get<HudWorlds>()]);
+                await Without("surfaces", Part(0)); await Without("glow of the air", Part(1)); await Without("clouds and rings", Part(2)); await Without("sky and stars", G.Map.FindChildren("*", "", true, false).OfType<MapSky>()); await Without("everything on the map", G.Map.GetChildren().OfType<Control>()); await Without("panels", G.GetChildren().OfType<Control>().Where(c => c != G.Map && c is not CityStage)); await Without("little globes", [G.Get<HudWorlds>()]);
                 Settings.LowGraphics = true; GD.Print($"cost with low graphics: {await Cost():0} ms"); Settings.LowGraphics = false; break;
             }
             case "bench":
@@ -153,7 +153,7 @@ public partial class Dev : Node
                 else { G.Map.Visible = false; CityStage.Fast4Test = true; var w = System.Diagnostics.Stopwatch.StartNew(); stage.Open(G.V, G.Orders, int.Parse(a[1])); while (!stage.Ready4Test && w.Elapsed.TotalSeconds < 70 && stage.Region >= 0) await Frames(1); GD.Print($"city {a[1]} after {w.Elapsed.TotalSeconds:0.0} s: {stage.State4Test}"); }
                 break;
             }
-            case "hud": foreach (var c in G!.GetChildren().OfType<Control>().Where(c => c != G.Map)) c.Visible = a[1] == "on" && c.GetChildCount() > 0; break;
+            case "hud": foreach (var c in G!.GetChildren().OfType<Control>().Where(c => c != G.Map && c is not CityStage)) c.Visible = a[1] == "on" && c.GetChildCount() > 0; break;
             case "fast": { bool off = a.Length > 1 && a[1] == "off"; GetViewport().Msaa3D = off ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Disabled; GetViewport().Scaling3DScale = off ? 1 : a.Length > 1 ? float.Parse(a[1]) : .5f; break; }
             case "soft": MapArt.Soft = true; MapArt.Whole = a.Length > 1; break;
             case "blind": RenderingServer.RenderLoopEnabled = a.Length > 1 && a[1] == "off"; break;
