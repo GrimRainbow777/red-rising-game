@@ -8,7 +8,7 @@ namespace RedRising;
 /// </summary>
 public static class CityKit
 {
-    static readonly string[] Groups = ["highborn", "midtown", "lowtown", "mines", "military", "worlds", "nature", "vehicles", "people", "banners", "famous2", "famous3"];
+    static readonly string[] Groups = ["highborn", "midtown", "lowtown", "mines", "military", "worlds", "nature", "vehicles", "people", "banners", "famous1", "famous2", "famous3"];
     static readonly Dictionary<string, Mesh> meshes = []; static readonly Lock gate = new();
     public static ShaderMaterial Wall { get; } = Make("city_wall"); public static ShaderMaterial Traffic { get; } = Make("city_traffic");
     public static ShaderMaterial Glass { get; } = Make("city_glass"); public static ShaderMaterial Leaf { get; } = Make("city_leaf");

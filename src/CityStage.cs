@@ -91,7 +91,11 @@ public partial class CityStage : Control
     /// <summary>Changes the place when the mist has closed.</summary>
     void Through(float dt)
     {
-        calm = Math.Max(0, calm - dt); if (next < 0 || cover < 1.02f) return; cover = 1; Stop = next; next = -1; var s = city!.Plan.Stops[Stop]; city.Under(s.Look); cam!.Enter(s); cam.Jump(s.Az, s.Down, s.Away, s.On); hud.Lit();
+        calm = Math.Max(0, calm - dt); if (next < 0 || cover < 1.02f) return; cover = 1; Jump(next);
+    }
+    void Jump(int to)
+    {
+        Stop = to; next = -1; var s = city!.Plan.Stops[Stop]; city.Under(s.Look); cam!.Enter(s); cam.Jump(s.Az, s.Down, s.Away, s.On); hud.Lit();
     }
     /// <summary>Page up and page down go from one place of a city to the next.</summary>
     public override void _UnhandledKeyInput(InputEvent e) { if (Flying && e is InputEventKey { Pressed: true, Keycode: Key.Pageup or Key.Pagedown } k && city!.Plan.Stops.Count > 1) { Go(Stop + (k.Keycode == Key.Pageup ? -1 : 1)); AcceptEvent(); } }
@@ -141,7 +145,7 @@ public partial class CityStage : Control
     public List<Thing> Things4Test(string piece) => [.. city!.State.Things4Test(piece), .. city.Plan.Things.GetValueOrDefault(piece, [])];
 #endif
     public void Facts4Test(Func<CityState.Facts, CityState.Facts> change) { if (city!.State.Show(change(city.State.Now))) cam!.Learn(city.Plan, city.State.Roofs); }
-    public void Hour4Test(float h) => city!.Sky.Hour = h; public void Weather4Test(Weather w) => city!.Weather.Hold(w); public CityCamera Eye4Test => cam!;
+    public void Hour4Test(float h) => city!.Sky.Hour = h; public void Weather4Test(Weather w) => city!.Weather.Hold(w); public CityCamera Eye4Test => cam!; public void Stop4Test(int n) { arrive = 1; cover = 0; Jump(n); }
     public CityPlan? Plan4Test => city?.Plan;
     public string People4Test => city == null ? "" : $"{city.Life.Shown} copies move, {city.Life.Triangles} triangles";
     public void Watch4Test(string name, int n, float down, float away, float turn) { Vector3 to = Vector3.Back; cam!.Watch4Test = n < 0 ? null : () => city?.Life.Find4Test(name, n, clock) is { } f ? (f.At, to = f.Toward.LengthSquared() > .1f ? f.Toward : to) : null; if (city!.Life.Find4Test(name, n, clock) is { } at) cam.Jump(turn, down, away, new(at.At.X, at.At.Z)); else GD.Print($"city watch: no {name} {n}"); }

@@ -54,7 +54,7 @@ public sealed partial class CityPlan
     /// <summary>Piers along the shore below the city, for barges and ferries.</summary>
     void Shore()
     {
-        if (Look.Fluid != Fluid.Sea || Look.Site is Site.Platforms or Site.Layers) return; float last = -99; for (float a = 0; a < 360; a += 3)
+        if (Look.Fluid != Fluid.Sea || Look.Site is Site.Platforms) return; float last = -99; for (float a = 0; a < 360; a += 3)
         {
             var d = Compass(a); float r = 0; bool wet = false; for (r = R * .3f; r < R * 1.15f; r += 4) if (Bare(Centre + d * r) < Water - .8f && Dry.All(o => o.At.DistanceTo(Centre + d * r) > o.Size + 12)) { wet = true; break; }
             if (!wet || r * MapGeo.Rad(a - last) < 105) continue; var p = Centre + d * r; if (Bare(p + d * 24) > Water - 2 || Bridges.Any(b => Geometry2D.GetClosestPointToSegment(p, b.From, b.To).DistanceTo(p) < 45)) continue; last = a;

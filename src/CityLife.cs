@@ -19,10 +19,11 @@ public partial class CityLife : Node3D
     public const int Points = 64;
     /// <summary>What a group belongs to. Unrest empties the streets of some and fills the squares with others.</summary>
     public enum Part { People, Traffic, Always }
-    sealed class Group { public required float[] Data; public required Vector3[] Probe; public Vector3 Mid; public float Reach, Radius; public Part Part; public int Count => Data.Length / Stride; }
+    sealed class Group { public required float[] Data; public required Vector3[] Probe; public Vector3 Mid; public float Reach, Radius; public int Room; public Part Part; public int Count => Data.Length / Stride; }
     sealed class Herd { public readonly List<Group> Fixed = [], Extra = []; public readonly MultiMeshInstance3D?[] Forms = new MultiMeshInstance3D?[3]; public readonly float[][] Buffers = [[], [], []]; public readonly int[] Count = new int[3]; public float Close; public int Room; public Piece Piece = null!; public bool Person; public MultiMeshInstance3D? Near => Forms[0]; }
     const int Stride = 20; readonly Dictionary<string, Herd> herds = []; readonly List<(Vector3[] At, float Length)> rows = []; int fixedRows; readonly List<float> puffs = [], shines = [], drops = [];
     /// <summary>How full the streets are, from 0 to 1.</summary>
+    public Func<Vector3, int>? Rooms; int room;
     public float Crowds = 1, Traffic = 1; public bool Low; public int Shown, Triangles; ImageTexture? table; MultiMeshInstance3D? smoke, shine, drift; bool stale = true; static readonly Aabb Huge = new(new(-60000, -20000, -60000), new(120000, 40000, 120000));
 
     // ------------------------------------------------------------ paths
@@ -60,7 +61,7 @@ public partial class CityLife : Node3D
     }
     void Join(string piece, float[] data, Vector3[] probe, Part part, float reach, bool extra)
     {
-        var mid = probe.Aggregate((a, b) => a + b) / probe.Length; var g = new Group { Data = data, Probe = probe, Part = part, Reach = reach, Mid = mid, Radius = probe.Max(p => p.DistanceTo(mid)) + 12 };
+        var mid = probe.Aggregate((a, b) => a + b) / probe.Length; var g = new Group { Data = data, Probe = probe, Part = part, Reach = reach, Mid = mid, Radius = probe.Max(p => p.DistanceTo(mid)) + 12, Room = Rooms?.Invoke(mid) ?? 0 };
         if (!herds.TryGetValue(piece, out var h)) herds[piece] = h = new(); (extra ? h.Extra : h.Fixed).Add(g); stale = true;
     }
 
@@ -108,6 +109,7 @@ public partial class CityLife : Node3D
     public void Look(Camera3D cam, bool moved, float night, float above, float clock)
     {
         float larger = 1 + .9f * MapGeo.Smooth(50, 320, above); if (shine != null) shine.Visible = shines.Count > 0; CityParts.Look("figure").SetShaderParameter(Larger, larger);
+        if (cam is CityCamera { At.Room: var at0 } && at0 != room) (room, stale) = (at0, true);
         // Walkers come nearer by themselves, so the picture is put in order a few times each second even when nobody turns the camera.
         if (!moved && !stale && (above > Second * 1.5f || Math.Abs(clock - next) < .3f)) return; stale = false; next = clock;
         var eye = cam.GlobalPosition; var planes = cam.GetFrustum().Cast<Plane>().ToArray(); Shown = Triangles = 0; float far = Low ? .6f : 1, first = First * (Low ? .5f : 1), second = Second * (Low ? .5f : 1);
@@ -116,6 +118,7 @@ public partial class CityLife : Node3D
         {
             if (h.Near == null) continue; h.Count.AsSpan().Clear(); foreach (var g in h.Fixed.Concat(h.Extra))
             {
+                if (Rooms != null && g.Room != room) continue;
                 float most = g.Reach * far + (g.Part == Part.People ? above * .5f : 0); if (eye.DistanceTo(g.Mid) - g.Radius > most || !Seen(g.Mid, g.Radius)) continue;
                 float d = 1e9f; for (int i = 0; i < g.Probe.Length; i++) d = Math.Min(d, Geometry3D.GetClosestPointToSegment(eye, g.Probe[i], g.Probe[(i + 1) % g.Probe.Length]).DistanceTo(eye)); if (d > most) continue;
                 int show = (int)MathF.Ceiling(g.Count * (g.Part switch { Part.People => Crowds, Part.Traffic => Traffic, _ => 1 }) * (Low && g.Part != Part.Always ? .45f : 1));

@@ -63,9 +63,9 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
         if (b.Zone == Zone.Park) Gather(b, Folk(Zone.Park), 34, 6, Math.Min(b.Wide, b.Deep) * .3f);
     }
     /// <summary>A ring of dancers who hold their arms out to each other. A negative speed turns it the other way.</summary>
-    public void Dance(Vector2 mid, float radius, float speed, int count)
+    public void Dance(Vector2 mid, float radius, float speed, int count, float up = 0)
     {
-        int path = life.Path([.. Enumerable.Range(0, 64).Select(i => On(mid + Vector2.FromAngle(i * MathF.Tau / 64) * radius))]); string[] who = ["red_woman", "red_man", "red_woman", "red_man", "red_wife", "child_f"];
+        int path = life.Path([.. Enumerable.Range(0, 64).Select(i => On(mid + Vector2.FromAngle(i * MathF.Tau / 64) * radius) + new Vector3(0, up, 0))]); string[] who = ["red_woman", "red_man", "red_woman", "red_man", "red_wife", "child_f"];
         foreach (var g in Enumerable.Range(0, count).Select(i => (i, Figure: who[i % 2 == 1 ? 1 : rng.Next(who.Length)])).GroupBy(x => x.Figure)) life.Move(g.Key, path, [.. g.Select(x => new Mover((x.i + Rand(-.12f, .12f)) / count, speed, Dress("Red").Paint, 0, 0, 1, false, Stance.Dances))], CityLife.Part.People, 620);
     }
     /// <summary>Small groups who stand and talk.</summary>
@@ -157,7 +157,6 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
             float y = Math.Max(plan.Bare(at), plan.Water); if (look.Site == Site.Volcano) { life.Smoke(new(at.X, y + 8, at.Y), size * .16f, size * 1.5f, 60, new Color(.20f, .17f, .15f, .8f), 22, .9f, .7f, rng); life.Smoke(new(at.X, y, at.Y), size * .05f, size * .38f, 9, new Color(.5f, .2f, .08f, .8f), 10, 1, 1.2f, rng); life.Shine(new(at.X, y + 20, at.Y), size * .5f, new(1, .32f, .06f, .55f)); }
             else life.Smoke(new(at.X, y, at.Y), 16 * size, 620 * size, 15, new Color(1, 1, 1, .62f), 20, 0, .8f, rng);
         }
-        foreach (var (at, size, _) in plan.Shafts) life.Smoke(new(at.X, 26, at.Y), size * .5f, 90, 26, new Color(.8f, .6f, .45f, .10f), 8, 0, 1, rng);
     }
     public void Lamps()
     {

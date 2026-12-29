@@ -12,6 +12,8 @@ public record struct Thing(Vector3 At, float Yaw, Vector3 Scale, Color Tint, flo
 public sealed class Block
 {
     public required Vector2[] Corners; public Zone Zone; public Vector2 Mid; public float Wide, Deep, Y, Seed; public float Green, Paved = .5f;
+    /// <summary>True for a place that is not marked on the ground: no pavement and no curb around it.</summary>
+    public bool Plain;
     public Vector2 At(float s, float t) => Corners[0].Lerp(Corners[1], s).Lerp(Corners[3].Lerp(Corners[2], s), t);
 }
 /// <summary>A street or an avenue, as a line with a width.</summary>
@@ -79,7 +81,6 @@ public sealed partial class CityPlan
         Put(Zone.Barracks, -.60f, -.22f, small ? 130 : 200); Put(Zone.Port, .62f, -.30f, small ? 130 : 220);
         Put(Zone.Mine, .60f, .32f, small ? 120 : 190); Put(Zone.Market, -.24f, -.26f, small ? 80 : 120); Put(Zone.Works, -.62f, .34f, 180);
         if (Look.Lush > .3f) { Put(Zone.Park, .25f, -.12f, 130); Put(Zone.Park, -.32f, .22f, 150); }
-        if (Look.Site == Site.Garden) { Put(Zone.Park, .3f, .3f, 220); Put(Zone.Park, -.5f, 0, 220); Put(Zone.Park, .5f, .02f, 180); Put(Zone.Park, 0, -.42f, 160); }
         if (Info.Kind.Contains("ock") || Info.Id is 5 or 6 or 19 or 38) Put(Zone.Port, -.1f, -.62f, 220);
     }
     /// <summary>Level, dry and inside the city.</summary>
@@ -97,7 +98,6 @@ public sealed partial class CityPlan
     public Zone ZoneAt(Vector2 p) => Kind.ZoneAt(p);
     Zone ZoneOf(Vector2 p)
     {
-        if (Look.Site == Site.Layers) { float y = Y(p); return y > 100 ? Zone.High : y > 30 ? Zone.Middle : Zone.Low; }
         float d = (p - Centre).Length() / R, wave = noise.At(p.X / 260, p.Y / 260) * .16f - .08f;
         // On a slope and by the sea the rich live where the view is.
         if (Look.Site is Site.Slope) d = d * .5f + .42f - (p - Centre).Dot(Ahead) / R * .55f;
@@ -120,9 +120,6 @@ public sealed partial class CityPlan
                     var d = (at - Centre).Normalized(); float from = 0, to = at.DistanceTo(Centre); while (Y(Centre + d * (from + 4)) > Water + 3) from += 4; while (Y(Centre + d * (to - 4)) > Water + 3) to -= 4; if (to > from) { Vector2 a = Centre + d * from, b = Centre + d * to; Bridges.Add((a, b, 13, Y(a), Y(b))); Streets.Add(new([a, b], -18)); }
                 }
                 break;
-            case Site.Layers:
-                for (int i = Plates.Count - 1; i >= 0; i--) { var k = Plates[i]; var above = Plates.Skip(i + 1).ToArray(); allowed = p => k.Has(p, 7) && !above.Any(o => o.Has(p, -12)); Wheel(k.Mid, k.Reach, i == Plates.Count - 1 ? 60 : 30, 6, 0); }
-                allowed = p => Inside(p) && Y(p) > Water + 1.5f && !Plates.Any(o => o.Has(p, -14)) && Level(p); Wheel(Centre, R * 1.06f, 60, 10, 0); break;
             case Site.Deck or Site.Platforms:
                 foreach (var k in Plates) { allowed = p => k.Has(p, 7); if (k.Reach > 260) Wheel(k.Mid, k.Reach, k.Mid == Centre ? 60 : 34, 6, 0); else Squares(k.Mid, k.Reach); }
                 break;
@@ -210,7 +207,7 @@ public sealed partial class CityPlan
         Flush();
         void Flush() { if (run.Count > 1) Streets.Add(new([.. run], width)); run.Clear(); }
     }
-    bool OnLand(Vector2 p) => Inside(p) && Y(p) > Water + 1.5f && Slope(p) < .3f && Look.Site is not (Site.Islands or Site.Layers or Site.Deck or Site.Platforms);
+    bool OnLand(Vector2 p) => Inside(p) && Y(p) > Water + 1.5f && Slope(p) < .3f && Look.Site is not (Site.Islands or Site.Deck or Site.Platforms);
 
     float SizeFor(Zone z) => (z switch { Zone.High => 118, Zone.Middle => 92, _ => 74 }) * (Look.Under ? .72f : R < 600 ? .85f : 1);
     void Split(Cell c, int depth)

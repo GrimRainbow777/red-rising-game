@@ -223,6 +223,61 @@ Size is width (x), height (y) and depth (z) in meters.
 | flag_pole | 5.1 x 12.6 x 1 | 124 |  | wall, flag | yes |
 | standard | 1.2 x 5.7 x 0.4 | 80 |  | wall, flag | yes |
 
+### famous1
+| Name | Size | Triangles | Far | Surfaces | Owner's color |
+| --- | --- | --- | --- | --- | --- |
+| cave_home_a | 8.1 x 5.6 x 6.9 | 260 | 108 | wall, glow |  |
+| cave_home_b | 8 x 5.6 x 6.9 | 200 | 98 | wall, glow |  |
+| cave_home_c | 6.8 x 5.6 x 6.9 | 260 | 108 | wall, glow |  |
+| rope_ladder | 0.8 x 7.6 x 0.7 | 236 |  | wall |  |
+| tavern | 18 x 7.1 x 17.5 | 302 | 154 | wall, glow |  |
+| long_table | 5.4 x 1.2 x 2.5 | 176 |  | wall |  |
+| gallows | 18 x 14.6 x 20.2 | 702 | 366 | wall, glow |  |
+| pot | 57.2 x 22 x 57.2 | 1338 | 866 | wall |  |
+| tunnel_arch | 22 x 13.6 x 53.7 | 324 | 152 | wall, glow |  |
+| claw_drill | 104.2 x 114 x 37.5 | 3150 | 1132 | wall | yes |
+| spiderworm | 2.9 x 1.3 x 3.2 | 274 | 186 | wall |  |
+| grav_lift | 11 x 2.5 x 11 | 396 | 364 | wall |  |
+| silk_pole | 6 x 5.6 x 1.5 | 420 |  | wall |  |
+| pit_head | 116 x 63.7 x 136.4 | 2530 | 840 | wall, glass, glow |  |
+| deck_black | 64 x 13 x 48.6 | 140 | 116 | wall |  |
+| pine | 9.8 x 21.8 x 9.5 | 108 | 50 | wall |  |
+| stone_lion | 7.4 x 13.6 x 18 | 3046 |  | wall | yes |
+| agea_spire_a | 68.4 x 337.7 x 68.4 | 1154 | 206 | wall, glow |  |
+| agea_spire_b | 76 x 274.6 x 54 | 1946 | 306 | wall, glow |  |
+| agea_spire_c | 64.2 x 230.5 x 64.2 | 2070 | 664 | wall, glass, glow |  |
+| agea_citadel | 387.8 x 807.3 x 396.9 | 24736 | 3676 | wall, glass, flag, glow | yes |
+| kilotower_a | 128 x 989 x 110 | 712 | 336 | wall, glow |  |
+| kilotower_b | 125.1 x 910.3 x 125.1 | 2344 | 643 | wall, glow |  |
+| kilotower_c | 108 x 893 x 108 | 900 | 468 | wall, glow |  |
+| obelisk | 14 x 37 x 13.6 | 90 | 82 | wall, glow | yes |
+| steel_wall | 240 x 209.4 x 62.2 | 904 | 424 | wall | yes |
+| steel_gate | 240 x 235 x 128.5 | 442 | 234 | wall, flag, glow | yes |
+| rock_dock | 220 x 160 x 121 | 780 | 616 | wall, flag | yes |
+| rock_barracks | 160 x 144 x 85.2 | 934 | 282 | wall, flag, glow | yes |
+| sword_tower | 426 x 2007 x 244.3 | 3106 | 1344 | wall, glow |  |
+| sword_vines | 93.7 x 92.6 x 40.1 | 2604 | 240 | wall, leaf |  |
+| senate | 256.1 x 78 x 261 | 15974 | 2430 | wall, glow |  |
+| black_hall | 178 x 61.5 x 98 | 10954 | 546 | wall, glow |  |
+| moon_spire | 67.5 x 382 x 67.5 | 704 | 208 | wall, glow |  |
+| estate_a | 117.8 x 52 x 105.7 | 1288 | 716 | wall, glass, glow |  |
+| estate_b | 109.8 x 49 x 105.7 | 1490 | 729 | wall, glass, glow |  |
+| estate_c | 125.8 x 30.6 x 93.7 | 2608 | 878 | wall, glass, glow |  |
+| ivory_trunk | 4.9 x 9.9 x 5 | 104 | 48 | wall |  |
+| lilac_crown | 7.2 x 7.4 x 8.2 | 22 | 8 | leaf |  |
+| white_bridge | 180 x 21.4 x 15.6 | 1040 | 530 | wall |  |
+| moon_gate | 30.2 x 21.9 x 8.4 | 442 | 154 | wall |  |
+| stack_tower_a | 92.3 x 1062.1 x 92.3 | 1418 | 357 | wall |  |
+| stack_tower_b | 93.9 x 1272 x 91.9 | 1438 | 428 | wall |  |
+| stack_tower_c | 108.8 x 1566.6 x 108.8 | 1394 | 374 | wall |  |
+| sky_opera | 132.1 x 84 x 132.1 | 3378 | 842 | wall, glow |  |
+| slum_wall_a | 72 x 428 x 42 | 1528 | 274 | wall, glow | yes |
+| slum_wall_b | 72 x 356.1 x 42 | 1508 | 250 | wall, glow | yes |
+| slum_wall_c | 72 x 460.5 x 42 | 1810 | 298 | wall, glow | yes |
+| lost_tavern | 76 x 330 x 52 | 1554 | 1122 | wall, glow |  |
+| wash_line | 34 x 3.8 x 0.5 | 160 | 78 | wall |  |
+| skyway | 200.7 x 26.5 x 14.1 | 208 | 96 | wall |  |
+
 ### famous2
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |

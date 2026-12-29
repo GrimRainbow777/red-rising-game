@@ -5,7 +5,7 @@ using Color = Godot.Color;
 namespace RedRising;
 
 /// <summary>The form of the ground under a city.</summary>
-public enum Site { Plain, Canyon, Cavern, Slope, Layers, Garden, Coast, Islands, Crater, Volcano, Cliff, Platforms, Ice, Moon, Deck }
+public enum Site { Plain, Canyon, Cavern, Slope, Garden, Coast, Islands, Crater, Volcano, Cliff, Platforms, Ice, Moon, Deck }
 /// <summary>What fills the low ground, the sea or the space below.</summary>
 public enum Fluid { None, Sea, Lava, Ice }
 /// <summary>What drifts through the air.</summary>
@@ -104,11 +104,15 @@ public sealed record CityLook
             2 => mars with { Size = 760, High = .12f, Middle = .38f, Lush = .1f, Rock = new("5d352a"), Soil = new("7d4632"), Horizon = new("dba67c"), Zenith = new("7b7e92"), Round = false, ViewAz = 40, Hour = 16.2f, Sight = 13000 },
             3 => mars with
             {
-                Site = Site.Cavern, Under = true, Size = 430, Light = 0, High = 0, Middle = .18f, Lush = 0, Soil = new("5e3b2f"), Rock = new("4b2e26"), Paving = new("7a5a4a"), Street = new("4a3530"), Lamp = new("ffa348"), Trim = new("a8683c"), Tall = .55f,
+                Site = Site.Cavern, Under = true, Size = 200, Light = 0, High = 0, Middle = .18f, Lush = 0, Soil = new("5e3b2f"), Rock = new("4b2e26"), Paving = new("7a5a4a"), Street = new("4a3530"), Lamp = new("ffa348"), Trim = new("a8683c"), Tall = .55f,
                 HighWalls = [new("8a6a55")], MiddleWalls = [new("7a5a49"), new("6d5247")], LowWalls = [new("6e4c3e"), new("5b4038"), new("7d5a45")],
                 Zenith = new("341c13"), Horizon = new("4e2b1d"), NightSky = new("0c0706"), NightGlow = new("2a1811"), Sight = 1900, ViewAz = 25, ViewDown = 15, ViewAway = 520, Clouds = 0, Drift = Drift.Dust,
             },
-            4 => mars with { Site = Site.Canyon, Size = 1250, Tall = 1.35f, High = .42f, Middle = .74f, Lush = .55f, Rock = new("8a4a32"), Fluid = Fluid.Sea, Water = new("2f6b73"), Horizon = new("ecc39a"), Zenith = new("5d84b2"), ViewAz = 82, ViewDown = 10, ViewAway = 1150, Hour = 7.9f, SunAz = 150, Sight = 8500, Bodies = [new("phobos", 2, 90, 11, .35f)] },
+            4 => mars with
+            {
+                Site = Site.Canyon, Size = 1250, Tall = 1.35f, High = .42f, Middle = .74f, Lush = .95f, Green = new("587c3a"), Soil = new("6d6344"), Rock = new("75503f"), Fluid = Fluid.Sea, Water = new("2a6f7c"), Horizon = new("b4c6d2"), Zenith = new("3a6cae"), NightGlow = new("1a2238"), NightSky = new("060b1c"), Clouds = .5f, ViewAz = 82, ViewDown = 8, ViewAway = 2050, Hour = 8.4f, SunAz = 285, Sight = 25000, Drift = Drift.Petals,
+                HighWalls = [new("f3efe6"), new("e9e2d4"), new("f7f4ee")], MiddleWalls = [new("d8cdb9"), new("c7baa4"), new("dfd6c6")], Bodies = [new("phobos", 2, 90, 21, .35f)],
+            },
             5 => mars with { Site = Site.Coast, Lush = .3f, Fluid = Fluid.Sea, Water = new("2b5f66"), Size = 950, High = .22f, Middle = .62f, Tall = 1.1f, ViewAz = 340, Hour = 9f, Bodies = [new("phobos", 2, 350, 11, .35f)] },
             6 => mars with { Site = Site.Coast, Fluid = Fluid.Sea, Water = new("2c4a55"), Swell = 2.2f, Size = 900, High = .14f, Middle = .5f, Round = false, Soil = new("7a5c48"), Green = new("4c5f36"), Rock = new("5a4640"), Zenith = new("5d7688"), Horizon = new("b9bcb8"), Clouds = .8f, Lush = .45f, ViewAz = 315, Hour = 10.4f, SunAz = 190 },
             7 => mars with { Site = Site.Coast, Fluid = Fluid.Sea, Water = new("234a58"), Size = 880, High = .15f, Middle = .42f, Round = false, Lush = .2f, LowWalls = [new("8b8580"), new("77706b"), new("9b8e80")], MiddleWalls = [new("a9a097"), new("b7a892")], ViewAz = 200, Hour = 8.8f, SunAz = 120 },
@@ -123,8 +127,16 @@ public sealed record CityLook
                 Bodies = [new("mars", 82, 17, 7, 0)], ViewAz = 6, ViewDown = 8, Hour = 9.6f, SunAz = 250,
             },
 
-            13 => luna with { Site = Site.Garden, Size = 1100, Tall = 1.15f, High = .6f, Middle = .86f, Lush = .95f, Green = new("4f7d4a"), Soil = new("a5a294"), Paving = new("e2ddd2"), Fluid = Fluid.Sea, Water = new("2a5d7c"), Zenith = new("2b4f8c"), Horizon = new("b9cbe2"), ViewAz = 5, Hour = 8.4f, SunAz = 130, Drift = Drift.Petals },
-            14 => luna with { Site = Site.Layers, Size = 1150, Tall = 2.1f, High = .5f, Middle = .74f, Lush = .15f, Lamp = new("ffcf90"), Horizon = new("8ea3c4"), ViewAz = 14, ViewDown = 11, ViewAway = 1300, Hour = 17.6f, SunAz = 210, Sight = 8000 },
+            13 => luna with
+            {
+                Site = Site.Garden, Size = 1100, Lush = .95f, Green = new("4a7440"), Soil = new("66704a"), Paving = new("e2ddd2"), Street = new("b9b09c"), Fluid = Fluid.Sea, Water = new("2a5d7c"), Zenith = new("35528c"), Horizon = new("d2c4b0"), Dusk = new("e89a4c"), Clouds = .3f, Sight = 26000, Drift = Drift.Petals,
+                ViewAz = 5, ViewDown = 2, ViewAway = 2600, Hour = 17.2f, SunAz = 145, Bodies = [new("earth", 15, 24, 17, .1f)],
+            },
+            14 => luna with
+            {
+                Site = Site.Platforms, Size = 1150, Lush = .4f, Lamp = new("ffcf90"), Zenith = new("2c4c94"), Horizon = new("a9b2cc"), Dusk = new("ff9560"), NightGlow = new("1f1b36"), Clouds = .25f, Sight = 10000,
+                ViewAz = 14, ViewDown = 10, ViewAway = 1500, Hour = 17.4f, SunAz = 140, Bodies = [new("earth", 13, 33, 11, .15f)],
+            },
             15 => luna with { Site = Site.Coast, Fluid = Fluid.Sea, Water = new("0a1a26"), Size = 900, Tall = 1.6f, High = .3f, Middle = .7f, Lush = .04f, ViewAz = 14, Hour = 18f, SunAz = 235, Zenith = new("243a62"), Horizon = new("90a6c4"), Sight = 7500, Clouds = .35f, Bodies = [new("earth", 19, 22, 16, .12f)] },
             16 => luna with { Site = Site.Coast, Fluid = Fluid.Sea, Water = new("10262a"), Size = 900, High = .1f, Middle = .4f, Lush = .03f, Soil = new("4c4a48"), Rock = new("45444a"), Paving = new("7d7a76"), LowWalls = [new("7a7468"), new("66625e"), new("8a7a66")], Zenith = new("39424c"), Horizon = new("8f959a"), ViewAz = 20, Hour = 18.7f, SunAz = 220, Sight = 4500, Clouds = .85f, Mist = .35f, MistTop = 60 },
             // Earth never rises over the far side.

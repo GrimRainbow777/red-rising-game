@@ -11,7 +11,7 @@ public sealed partial class CityPlan
     public bool Ground => Kind.Ground;
     public readonly List<(Vector2 At, float Size)> Isles = [];
     /// <summary>Holes in the rock above a cavern, and the mouths that throw fire, ice or lava.</summary>
-    public readonly List<(Vector2 At, float Size, float Y)> Shafts = [], Vents = [];
+    public readonly List<(Vector2 At, float Size, float Y)> Vents = [];
     readonly List<(Vector2 At, float Size, float Depth)> bowls = [], lakes = [];
 
     void Form()
@@ -22,18 +22,11 @@ public sealed partial class CityPlan
             case Site.Coast: Water = 0; Centre = -Ahead * R * .12f; break;
             case Site.Volcano: Water = 0; foreach (var (x, y, s) in new[] { (-.9f, 2.6f, 620f), (1.5f, 3.4f, 900f), (-2.6f, 1.2f, 500f) }) Vents.Add((Local(x * R, y * R), s, 0)); break;
             case Site.Ice: Water = 0; for (int i = 0; i < 7; i++) { float a = -1.1f + i * .36f; Vents.Add((Local(MathF.Sin(a) * R * Rand(1.5f, 3.4f), MathF.Cos(a) * R * Rand(1.5f, 3.2f)), Rand(.6f, 1.4f), 0)); } break;
-            case Site.Garden: Water = -1.5f; foreach (var (x, y, s) in new[] { (.42f, .02f, .17f), (-.44f, .16f, .15f), (.2f, .66f, .2f), (-.28f, -.66f, .15f), (.62f, -.6f, .16f) }) lakes.Add((Local(x * R, y * R), s * R, 9)); break;
-            case Site.Canyon: Water = 0; break;
-            case Site.Cavern: for (int i = 0; i < 5; i++) Shafts.Add((Local(R * (i == 0 ? .1f : .75f * MathF.Cos(i * 1.6f + .5f)), R * (i == 0 ? .42f : .75f * MathF.Sin(i * 1.6f + .5f))), i == 0 ? 34 : Rand(14, 24), 0)); break;
             case Site.Moon: for (int i = 0; i < 26; i++) bowls.Add((Vector2.FromAngle(Rand(0, MathF.Tau)) * R * Rand(1.4f, 7), Rand(90, 620), Rand(.12f, .2f))); break;
             case Site.Islands:
                 Water = 0; Isles.Add((Centre, R * .60f)); float turn = Rand(0, MathF.Tau);
                 for (int i = 0; i < 7; i++) Isles.Add((Vector2.FromAngle(turn + i * MathF.Tau / 7 + Rand(-.15f, .15f)) * R * Rand(.92f, 1.12f), R * Rand(.17f, .29f)));
                 for (int i = 0; i < 9; i++) lakes.Add((Vector2.FromAngle(Rand(0, MathF.Tau)) * R * Rand(2, 6.5f), Rand(120, 480), 0)); break;   // empty green islands farther out
-            case Site.Layers:
-                Floor(Local(-.62f * R, .10f * R), .27f * R, .27f * R, 42, 9); Floor(Local(.66f * R, -.04f * R), .25f * R, .25f * R, 46, 9); Floor(Local(.42f * R, .62f * R), .26f * R, .24f * R, 58, 9); Floor(Local(-.40f * R, .66f * R), .22f * R, .22f * R, 62, 8);
-                Floor(Local(0, .16f * R), .45f * R, .42f * R, 74, 14); Floor(Local(0, .24f * R), .25f * R, .24f * R, 150, 12);
-                Bridge(4, 0); Bridge(4, 1); Bridge(4, 2); Bridge(4, 3); break;
             case Site.Platforms:
                 Water = 0; Floor(Centre, R * .50f, R * .50f, 30, 8); for (int i = 0; i < 6; i++) { float a = i * MathF.Tau / 6 + .45f, s = R * (i % 2 == 0 ? .26f : .20f); Floor(Local(MathF.Sin(a) * R * .88f, MathF.Cos(a) * R * .88f), s, s, i % 2 == 0 ? 24 : 38, 6); Bridge(0, i + 1); } break;
             case Site.Deck when Region == 18:
@@ -50,9 +43,9 @@ public sealed partial class CityPlan
     {
         Vector2[] rim = corners == 4
             ? [new(-wide + cut, -deep), new(wide - cut, -deep), new(wide, -deep + cut), new(wide, deep - cut), new(wide - cut, deep), new(-wide + cut, deep), new(-wide, deep - cut), new(-wide, -deep + cut)]
-            : [.. Enumerable.Range(0, corners).Select(i => Vector2.FromAngle((i + .5f) * MathF.Tau / corners) * new Vector2(wide, deep) * (Look.Site == Site.Layers ? Rand(.92f, 1.04f) : 1))];
+            : [.. Enumerable.Range(0, corners).Select(i => Vector2.FromAngle((i + .5f) * MathF.Tau / corners) * new Vector2(wide, deep))];
         rim = [.. rim.Select(p => mid + Right * p.X + Ahead * p.Y)]; var a = rim[1] - rim[0]; if (a.Cross(rim[2] - rim[1]) < 0) Array.Reverse(rim);
-        Plates.Add(new(rim, mid, rim.Max(p => p.DistanceTo(mid)), y, Look.Site == Site.Layers ? y : 26));
+        Plates.Add(new(rim, mid, rim.Max(p => p.DistanceTo(mid)), y, 26));
     }
     /// <summary>A bridge between two floors, from edge to edge.</summary>
     void Bridge(int a, int b)
@@ -72,18 +65,6 @@ public sealed partial class CityPlan
         var c = p - Centre; float d = c.Length(), up = c.Dot(Ahead), side = c.Dot(Right), x = p.X, z = p.Y, wild = Smooth(R * 1.02f, R * 1.9f, d), hills = noise.Hills(x / 900, z / 900, 5) - .5f, far = Smooth(R * 2.2f, R * 6, d);
         switch (Look.Site)
         {
-            case Site.Canyon:
-            {
-                float line = 170 * MathF.Sin(up / 1700 + .4f) + 60 * MathF.Sin(up / 520), off = Math.Abs(side - line), wall = R * 1.02f + 90 * noise.Ridges(x / 420, z / 420, 4) + 160 * (noise.At(up / 900, side > line ? 3 : 9) - .5f);
-                float rise = Math.Max(0, off - wall), cliff = Smooth(0, 260, rise), rock = 640 * cliff + 420 * Smooth(520, 1500, rise); rock = Mathf.Lerp(rock, Step(rock / 95, .35f) * 95, .75f) + (noise.Ridges(x / 170, z / 170, 4) - .4f) * 90 * Smooth(0, 200, rise);
-                float river = Math.Abs(side - line * .8f - R * .17f - 40 * MathF.Sin(up / 300)), bed = Smooth(46, 26, river);
-                return Mathf.Lerp(7 + 6 * wild * noise.At(x / 200, z / 200) + 10 * Smooth(0, 400, off), -8, bed) + rock;
-            }
-            case Site.Cavern:
-            {
-                float n = noise.Hills(x / 90, z / 90, 4), edge = R * (1.12f + .16f * MathF.Sin(MathF.Atan2(c.Y, c.X) * 3 + 1) + .1f * (noise.At(x / 120, z / 120) - .5f)), s = Smooth(edge - 30, edge + 130, d);
-                float y = 2 * (n - .5f) * Smooth(R * .8f, R * 1.1f, d) + 190 * s + 26 * (noise.Ridges(x / 60, z / 60, 3) - .4f) * s; foreach (var (at, size, _) in Shafts.Skip(1)) y -= 60 * Smooth(size, size * .7f, p.DistanceTo(at)) * 0; return y;
-            }
             case Site.Slope:
             {
                 // Terraces climb from the first view to the estates. Behind them the mountain goes on, and in front the land falls away to the clouds.
@@ -131,12 +112,6 @@ public sealed partial class CityPlan
                 return y + 260 * far * noise.Ridges(x / 1900, z / 1900, 5) + 22 * wild * noise.Ridges(x / 260, z / 260, 3);
             }
             case Site.Moon: return 3 + hills * 100 * wild + Dents(p, wild) + 160 * far * noise.Ridges(x / 1500, z / 1500, 4) - Math.Max(0, d - R) * Math.Max(0, d - R) / 52000;   // a small moon: the ground curves away
-            case Site.Garden:
-            {
-                float y = 3 + 5 * (noise.At(x / 300, z / 300) - .4f) + hills * 90 * wild; foreach (var (at, size, deep) in lakes) { float e = p.DistanceTo(at) / size * (1 + .16f * MathF.Sin(MathF.Atan2(p.Y - at.Y, p.X - at.X) * 3 + size)); y = Mathf.Lerp(y, -deep, Smooth(1.12f, .8f, e)); }
-                return y + 420 * far * noise.Ridges(x / 3300, z / 3300, 5);
-            }
-            case Site.Layers: { float rift = Math.Abs(up + R * .60f + 60 * MathF.Sin(side / 260)); return 2 - 120 * Smooth(74, 52, rift) * Smooth(R * 1.15f, R * .9f, Math.Abs(side)) + 140 * far * noise.Ridges(x / 2200, z / 2200, 4); }
             case Site.Platforms or Site.Deck: return -60;
             default: return 4 + 5 * (noise.At(x / 340, z / 340) - .5f) + hills * 120 * wild + 900 * far * MathF.Pow(noise.Ridges(x / 4600, z / 4600, 5), 1.5f) + (World == World.Mercury ? Dents(p, wild) : 0);
         }
@@ -149,11 +124,7 @@ public sealed partial class CityPlan
     }
     /// <summary>The rock above a cavern.</summary>
     public float Roof(Vector2 p) => Kind.Roof(p);
-    float RockOver(Vector2 p)
-    {
-        float d = (p - Centre).Length(), y = 150 - 46 * (d / R) * (d / R) * .8f - 34 * noise.Ridges(p.X / 85, p.Y / 85, 4) - 22 * MathF.Pow(noise.At(p.X / 26, p.Y / 26), 6);
-        foreach (var (at, size, _) in Shafts) y += 420 * Smooth(size * 1.25f, size * .9f, p.DistanceTo(at)); return y;
-    }
+    float RockOver(Vector2 p) { float d = (p - Centre).Length() / R; return 150 - 37 * d * d - 34 * noise.Ridges(p.X / 85, p.Y / 85, 4) - 22 * MathF.Pow(noise.At(p.X / 26, p.Y / 26), 6); }
 
     // ------------------------------------------------------------ the grid
 
@@ -161,7 +132,7 @@ public sealed partial class CityPlan
     public float[] Lines = [], Heights = []; int half; float cell, core, grow;
     void Survey()
     {
-        (cell, core, float reach) = Kind.Grid; grow = 1.13f;
+        (cell, core, float reach) = Kind.Grid; grow = Kind.Grow;
         var l = new List<float> { 0 }; float w = cell; while (l[^1] < reach) { l.Add(l[^1] + w); if (l[^1] > core) w *= grow; } half = l.Count - 1; int n = half * 2 + 1;
         Lines = new float[n]; for (int i = 0; i <= half; i++) { Lines[half + i] = l[i]; Lines[half - i] = -l[i]; }
         Heights = new float[n * n]; if (!Ground) { Array.Fill(Heights, -60f); return; }
@@ -188,7 +159,7 @@ public sealed partial class CityPlan
     /// </summary>
     public byte[] Paint()
     {
-        var px = new byte[Pixels * Pixels * 4]; float k = Pixels / (2 * Half); const int band = 16; var rows = Blocks.Select(b => (Block: b, Top: (int)((b.Corners.Min(c => c.Y) - 17 + Half) * k), Bottom: (int)((b.Corners.Max(c => c.Y) + 17 + Half) * k))).ToArray(); var roads = Roads().ToArray();
+        var px = new byte[Pixels * Pixels * 4]; float k = Pixels / (2 * Half); const int band = 16; var rows = Blocks.Where(b => !b.Plain).Select(b => (Block: b, Top: (int)((b.Corners.Min(c => c.Y) - 17 + Half) * k), Bottom: (int)((b.Corners.Max(c => c.Y) + 17 + Half) * k))).ToArray(); var roads = Roads().ToArray();
         Parallel.For(0, Pixels / band, part =>
         {
             int from = part * band, to = from + band;

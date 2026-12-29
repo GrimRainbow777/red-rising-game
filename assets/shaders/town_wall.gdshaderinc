@@ -29,6 +29,7 @@ const float windows[32] = float[32](0., 0., 0., 2.02, 8.04, 4.04, 4.04, 4.04, 0.
 void vertex() {
 	v_own = mix(INSTANCE_CUSTOM, vec4(1.0, 1.0, 1.0, 0.5), single);
 	v_layer = UV2.x;
+	if (dot(NORMAL, NORMAL) < 0.01) NORMAL = vec3(0.0, 0.0, 1.0);   // the two sides of a cloth can cancel each other out
 	// The surfaces have no tangents of their own. Along a wall that is the level direction.
 	vec3 t = abs(NORMAL.y) < 0.9 ? normalize(cross(vec3(0.0, 1.0, 0.0), NORMAL)) : vec3(1.0, 0.0, 0.0);
 	TANGENT = t; BINORMAL = cross(NORMAL, t);
@@ -69,6 +70,7 @@ void fragment() {
 	vec3 tint = v_own.rgb; float soft = 1.0 - max(metal, glass * float(!lamp));
 	vec3 bare = mix(c.rgb, vec3(luma(c.rgb)) * 1.12, soft * 0.55);   // the paint of the house counts for more than the color of its stone
 	vec3 col = bare * mix(vec3(1.0), tint * (0.62 / max(0.25, mix(luma(tint), 0.62, 0.35))), soft * 0.85);
+	col = mix(col, mix(vec3(0.34, 0.28, 0.20), vec3(0.022, 0.021, 0.026), smoothstep(0.28, 0.50, luma(bare))), soft * smoothstep(0.012, 0.006, luma(tint)));   // a tint that is nearly black asks for black marble with pale veins
 #ifdef MOVING
 	vec3 livery = v_own.a > 1.2 ? owner : v_own.rgb; harm = 0.0;
 #else
@@ -96,7 +98,7 @@ void fragment() {
 	}
 	if (lamp) {
 		// Small signs and lamps glow by day a little and by night strongly.
-		vec3 g = layer == 30 ? c.rgb * 1.4 : c.rgb;
+		vec3 g = layer == 30 ? c.rgb * 1.4 : layer == 27 ? c.rgb * vec3(1.0, 0.42, 0.36) : c.rgb;
 		light = mix(g, g * owner * 2.0, COLOR.a) * d.a * mix(0.7, 2.6, max(night, gloom));
 #ifdef MOVING
 		light *= 0.55;

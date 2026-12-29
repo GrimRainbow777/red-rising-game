@@ -27,8 +27,8 @@ public sealed record Stop(string Name, Vector2 On, float Az, float Down, float A
     /// <summary>Roofs that end higher than this above the floor belong to another level and do not stop the camera.</summary>
     public float Height { get; init; } = 1e6f;
 }
-/// <summary>A surface that belongs to one city alone. Look names a material of CityParts.Look. Paint changes a copy of it for this surface.</summary>
-public sealed record Sheet(ArrayMesh Mesh, string Look, Action<ShaderMaterial>? Paint = null, bool Shadow = false);
+/// <summary>A surface that belongs to one city alone, and to one room of it. Look names a material of CityParts.Look. Paint changes a copy of it for this surface.</summary>
+public sealed record Sheet(ArrayMesh Mesh, string Look, Action<ShaderMaterial>? Paint = null, bool Shadow = false, int Room = 0);
 /// <summary>A place for a screen that shows the news: the middle of its picture, the way it looks (see CityPlan.Face), and its size in meters.</summary>
 public sealed record Board(Vector3 At, float Yaw, float Wide, float High);
 
@@ -40,6 +40,8 @@ public sealed partial class CityPlan
         0 => new Olympus(p),
         1 => new Arcadia(p),
         2 => new Tharsis(p),
+        3 => new Cavern(p),
+        4 => new Canyon(p),
         5 => new Chryse(p),
         6 => new Acidalia(p),
         7 => new Argyre(p),
@@ -48,6 +50,8 @@ public sealed partial class CityPlan
         10 => new Elysium(p),
         11 => new Utopia(p),
         12 => new Phobos(p),
+        13 => new Garden(p),
+        14 => new Levels(p),
         15 => new Serenity(p),
         16 => new Serpent(p),
         17 => new FarSide(p),
@@ -100,8 +104,12 @@ public sealed partial class CityPlan
         public virtual float Land(Vector2 p) => P.Land(p);
         /// <summary>The grid that carries the ground: size of its cells in the city, how far they stay so small, and where the land ends.</summary>
         public virtual (float Cell, float Core, float Reach) Grid => Look.Under ? (6, R * 1.5f, R * 1.9f) : (10, R * 1.18f + 40, Look.Site is Site.Deck or Site.Platforms ? R * 1.4f : Math.Min(15000, Math.Max(9000, Look.Sight)));
+        /// <summary>How much wider each cell of the grid is than the one before it, outside the city.</summary>
+        public virtual float Grow => 1.13f;
         /// <summary>Whether rock closes the city above, and how high it is.</summary>
-        public virtual bool Roofed => Look.Under; public virtual float Roof(Vector2 p) => P.RockOver(p);
+        public virtual bool Roofed => Look.Under;
+        /// <summary>Whether the scene makes that rock. A layout with walls of its own makes it in Sheets.</summary>
+        public virtual bool Covered => Roofed; public virtual float Roof(Vector2 p) => P.RockOver(p);
 
         /// <summary>The height above which snow lies all year.</summary>
         public virtual float SnowLine => 1e6f;

@@ -607,7 +607,7 @@ def save(group, makers, only=None):
     rows = []
     for name, make in makers.items():
         for far in ((False, True) if getattr(make, "far", False) else (False,)):
-            m = Model(name, far, getattr(make, "ao", 14.0))
+            m = Model(name, far, getattr(make, "ao", 14.0), getattr(make, "ground", True))
             make(m)
             m.name = name + ("_far" if far else "")
             ob = m.build()

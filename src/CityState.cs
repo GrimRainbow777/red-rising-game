@@ -38,7 +38,7 @@ public partial class CityState : Node3D
         (city.Life.Crowds, city.Life.Traffic) = f.Rebels ? (.55f, .22f) : f.Mood switch { Obedience.Willing => (1, 1), Obedience.Slowing => (.68f, .6f), Obedience.Striking => (.4f, .14f), _ => (.3f, .08f) }; if (f.War != null) { city.Life.Crowds *= .6f; city.Life.Traffic *= .5f; }
         foreach (var b in plan.Blocks) { if (plan.Kind.Work(this, b, f)) continue; if (b.Zone == Zone.Mine) Mine(plan.YardOf(b)); else if (b.Zone == Zone.Market) Market(plan.YardOf(b)); }
         Forts(f.Forts, f.Sites.Contains(Works.Forts)); foreach (var y in plan.Drills) Parade(y); Unrest(); War(); CitySigns.Hang(this, plan, f); plan.Kind.State(this, f, city.Life); people.Crews(things, true);
-        field?.QueueFree(); field = this.Add(new CityField { Low = city.Low, Shadows = city.Low ? 380 : 900 }); field.Fill(things); works?.QueueFree(); works = mesh.Triangles == 0 ? null : this.Add(new MeshInstance3D { Mesh = mesh.Done(), MaterialOverride = null }); var painted = CitySigns.Paint(plan, f); paints?.QueueFree(); paints = painted == null ? null : this.Add(new MeshInstance3D { Mesh = painted, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); city.Life.Raise(plan.Look); return true;
+        field?.QueueFree(); field = this.Add(new CityField { Low = city.Low, Shadows = city.Low ? 380 : 900, Rooms = city.Rooms }); field.Fill(things); works?.QueueFree(); works = mesh.Triangles == 0 ? null : this.Add(new MeshInstance3D { Mesh = mesh.Done(), MaterialOverride = null }); var painted = CitySigns.Paint(plan, f); paints?.QueueFree(); paints = painted == null ? null : this.Add(new MeshInstance3D { Mesh = painted, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); city.Life.Raise(plan.Look); return true;
     }
 #if DEBUG
     public List<Thing> Things4Test(string piece) => things.GetValueOrDefault(piece, []);
@@ -166,7 +166,7 @@ public partial class CityState : Node3D
         const int n = 256; var scars = new byte[n * n]; var hits = new List<(Vector2 At, float Size)>(); if (Now.War is { } war)
         {
             var from = plan.Blocks.Where(b => b.Zone is Zone.Middle or Zone.Low or Zone.High or Zone.Barracks or Zone.Port).OrderBy(b => b.Mid.DistanceTo(plan.Centre)).ToList(); int count = war == HappeningKind.IronRain ? 8 : war == HappeningKind.Battle ? 5 : 3;
-            for (int i = 0; i < count && from.Count > 0; i++) hits.Add((from[Math.Min(from.Count - 1, (int)(MathF.Pow(Rand(), 1.4f) * from.Count))].Mid, war == HappeningKind.IronRain ? Rand(55, 105) : Rand(28, 48)));
+            for (int i = 0; i < count && from.Count > 0; i++) hits.Add((from[Math.Min(from.Count - 1, (int)(MathF.Pow(Rand(), 1.4f) * from.Count))].Mid, (war == HappeningKind.IronRain ? Rand(55, 105) : Rand(28, 48)) * Math.Min(1, plan.R / 480)));   // a mine is a small place
             foreach (var (at, size) in hits)
             {
                 for (int i = 0; i < (int)(size / 17) + 1; i++) { var p = at + Vector2.FromAngle(Rand(0, MathF.Tau)) * size * Rand(.1f, .8f); if (i < 2) Fire(p, Rand(1.6f, 3), Rand(60, 120)); else city.Life.Smoke(plan.At(p), Rand(8, 14), Rand(110, 210), Rand(20, 30), new(.10f, .09f, .09f, .8f), 24, 0, .7f); }
