@@ -137,7 +137,7 @@ public partial class GameScreen : Control
 
     public void EndTurn()
     {
-        if (V.Over || modal.Visible) return; CloseWindow();
+        if (V.Over || modal.Visible || Guide?.Hasty == true) return; CloseWindow();
         if (folded != null && Waiting != null) { NextDecision(); return; }
         if (inside || Map.Diving >= 0) { LeaveCity(EndTurn); return; }
         var before = Match.HumanSeats; if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = before.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }

@@ -87,7 +87,7 @@ public partial class Guide
     // ------------------------------------------------------------ places
 
     bool InCity => g.City >= 0; Control? VisitButton => Find(Panel, c => Named(c, "Visit"));
-    /// <summary>A name in the line at the top that says where the player is.</summary>
+    /// <summary>A name in the line under the map that says where the player is.</summary>
     Control? Path(string name) => Press(name, g.Get<HudPath>());
 
     // ------------------------------------------------------------ the lessons
@@ -109,7 +109,7 @@ public partial class Guide
         Try("own", "The golden lion marks your land. You hold two provinces, and that is not many. Look at one of them.", () => g.Selected == Argyre, On(Argyre)).Help = () => g.Select(Argyre, true);
         Tell("card", "This panel tells you everything about a province. The first number counts its legions. Legions hold land, and legions take land.", new Way("", () => Find(Panel, c => c is RichBox && c.TooltipText.StartsWith("Legions"))?.GetParent<Control>())).Panel = true;
         var visit = Try("visit", "Numbers are dull. People live here, and most of them work for you. Go down and see them.", () => InCity, On(Argyre), new Way("Press this button. A double click on the city or the V key does it too.", () => VisitButton, () => g.Map.Diving < 0), new Way("")); visit.Skip = () => g.Selected != Argyre || VisitButton == null; visit.Help = () => g.EnterCity(Argyre); visit.Panel = true;
-        var home = Try("visited", "This is your city. Drag to look around, and turn the wheel to come closer. Stay as long as you like. The line at the top always shows the way back.", () => !InCity && g.Map.Diving < 0, new Way("Then click Mars in this line, or press Backspace.", () => Path("Mars"), () => InCity), new Way("")); home.Skip = () => !InCity; home.Bright = true; home.Help = () => g.LeaveCity();
+        var home = Try("visited", "This is your city. Drag to look around, and turn the wheel to come closer. Stay as long as you like. This line shows where you are, and every name in it leads back there.", () => !InCity && g.Map.Diving < 0, new Way("When you have seen enough, click Mars here or press Backspace.", () => Path("Mars"), () => InCity), new Way("")); home.Skip = () => !InCity; home.Bright = true; home.Help = () => g.LeaveCity();
         Try("target", "West of it lies Lykos: rich in helium-3, the fuel of every fleet, and guarded by two tired legions.", () => g.Selected == Lykos, On(Lykos)).Help = () => g.Select(Lykos, true);
         Attack("odds", () => "You always see the odds before you attack. The slider sends more legions, and more legions make better odds. 100% is my favorite number.", () => Lykos, 5);
         Tell("plans", "Nothing has happened yet. This is only a plan, and the small cross takes it back. Most orders use one command, and you have four each turn.", new Way("", () => g.Get<HudOrders>()));

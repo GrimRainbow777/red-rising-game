@@ -47,7 +47,7 @@ public partial class Guide : Control
     const int Open = 4;
     readonly GameScreen g = null!; readonly List<Step> steps = []; Step? step; Lesson L => g.Match.Lesson!; PlayerView V => g.V;
     readonly GuideShade shade = new(); readonly GuideCard card = new(); readonly GuideArrow arrow = new(); readonly PanelContainer waiting = new(), caption = new();
-    int turn, selected = -1; double sinceTick, sinceStep, remarkLeft, lost; int slips; string said = "", remark = "", gift = ""; Way? way; Control? target, seen; Vector2 at; bool placed;
+    int turn, selected = -1; double sinceTick, sinceTurn = 9, sinceStep, remarkLeft, lost; int slips; string said = "", remark = "", gift = ""; Way? way; Control? target, seen; Vector2 at; bool placed;
 
     public Guide() { }
     public Guide(GameScreen game) { g = game; MouseFilter = MouseFilterEnum.Ignore; Write(); }
@@ -66,6 +66,8 @@ public partial class Guide : Control
     /// <summary>Which parts of the interface the lessons have reached. The others stay out of the way.</summary>
     public bool Shows(string part) => L.Paused || V.Over || part switch { "colors" => L.Chapter >= 3, "goal" => L.Chapter >= 4, "hint" => false, "news" => V.Turn > 1 && L.Chapter >= 3, "reform" => L.Chapter >= 5, "circle" => L.Chapter >= 6, "rivals" => L.Chapter >= 7, _ => true };
     bool Strict => step is { OnDialog: false, Bright: false } && step.Chapter < Open;
+    /// <summary>True for a moment after a turn has ended, so that a double click on End turn does not end two of them.</summary>
+    public bool Hasty => step != null && !L.Paused && (V.Turn != turn || sinceTurn < .7);
     public Step? Now => step; public Way? NowWay => way; public Rect2? NowAt => Aimed(); public GuideCard Card => card;
     public string Chapter(int n) => Chapters[n].Name; public int Count => Chapters.Length;
 
@@ -114,7 +116,7 @@ public partial class Guide : Control
         if (step == null) return;
         if (V.Turn != turn)
         {
-            turn = V.Turn; bool early = !step.EndsTurn && step.Done != null; if (!Settled()) { Arrange(); if (early) Remark("The turn is over, and no harm is done. We simply go on from here."); }
+            turn = V.Turn; sinceTurn = 0; bool early = !step.EndsTurn && step.Done != null; if (!Settled()) { Arrange(); if (early) Remark("The turn is over, and no harm is done. We simply go on from here."); }
         }
         if (step.Back?.Invoke() is { } id) { Return(id); return; }
         if (Settled()) { step.At = V.Turn; Next(); return; }
@@ -160,7 +162,7 @@ public partial class Guide : Control
         Unfold(g.Get<HudColors>(), "colors"); Unfold(g.Get<HudGoal>(), "goal");
         if (V.Over && !Teach.Done) Teach.Done = true; bool quiet = replay || V.Over || Aside || step == null; Wait(L.Paused && !g.Busy && !replay && !V.Over);
         if (quiet || L.Paused) { card.Visible = arrow.Visible = false; shade.Hole = shade.Open = null; shade.Dark = 0; shade.Move(dt); if (step != null && !replay && !V.Over && !L.Paused && V.Turn != turn) Tick(); return; }
-        sinceStep += delta; sinceTick += delta; if (remarkLeft > 0 && (remarkLeft -= delta) <= 0) remark = ""; if (remarkLeft <= 0) remark = "";
+        sinceStep += delta; sinceTick += delta; sinceTurn += delta; if (remarkLeft > 0 && (remarkLeft -= delta) <= 0) remark = ""; if (remarkLeft <= 0) remark = "";
         if (sinceTick > .1) { sinceTick = 0; Tick(); if (step == null) return; }
         // Whoever has lost sight of a province is shown the way back to it, but not while they are turning the globe.
         lost = way is { Province: >= 0 } && g.Window == null && Spot() == null && !g.Map.Flying && !held ? lost + delta : 0; if (lost > 1.4) { lost = 0; g.Map.Focus(way!.Province); }

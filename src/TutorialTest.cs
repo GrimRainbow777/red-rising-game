@@ -10,7 +10,7 @@ namespace RedRising;
 /// </summary>
 public partial class TutorialTest : Node
 {
-    public Main Main = null!; public string Way = "good", Shots = ""; public int Chapter; public bool Talk; Random dice = new(); int tries, all, count; string last = "";
+    public Main Main = null!; public string Way = "good", Shots = ""; public int Chapter; public bool Talk; Random dice = new(); int tries, all, count, turn; string last = "";
     GameScreen G => (GameScreen)Main.Screen!; Guide? Guide => G.Guide;
     async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
     static readonly Vector2I[] sizes = [new(1600, 900), new(1100, 680), new(2200, 900), new(1280, 720)];
@@ -32,6 +32,7 @@ public partial class TutorialTest : Node
                 if (Way == "early" && !G.Busy) { G.EndTurn(); await Frames(5); continue; }
                 if (Way.StartsWith("wrong")) { for (int i = 0; i < 7; i++) await Wrong(); while (G.Map.Playing) { G.Map.Skip(); await Frames(4); } continue; }
             }
+            if (G.V.Turn != turn) (turn, tries) = (G.V.Turn, 0);
             if (++tries > 40) { GD.Print($"STUCK at {s.Id}: “{Guide!.NowWay?.Do}”, aim {Guide.NowAt}, hovered {GetViewport().GuiGetHoveredControl()?.GetPath()}, turn {G.V.Turn}, since {G.Match.Lesson!.Since}, playing {G.Map.Playing}, screen {G.Size}, world {G.Map.Current}, busy {G.Busy}, flying {G.Map.Flying}, selected {G.Selected}, window {G.Window}, orders {string.Join(" | ", G.Orders)}"); if (DisplayServer.GetName() != "headless") await Shot($"/tmp/v3_tutorial/stuck_{Way}_{s.Id}.png"); return; }
             string now = $"{Guide!.NowWay?.Do}"; if (now != where) { where = now; if (Talk) GD.Print($"      {now}"); } all++; await Right(s);
         }
