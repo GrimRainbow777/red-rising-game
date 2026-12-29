@@ -32,15 +32,17 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     Dressed Dress(Folks f) { string who = Pick(f.Who); return Dress(who, look.Under && (who == "Gray" || Rand() < .25f) ? Zone.Mine : f.Zone); }
     void Walk(int path, float length, Folks who, float perHundred, float side, float lift = 0)
     {
-        int n = Math.Max(2, (int)(length / 100 * perHundred * 3f)); var all = new List<(string Figure, Mover Who)>();
+        int n = Math.Max(2, (int)(length / 100 * perHundred * 3f)); List<(string Figure, Mover Who)> all = [], loads = [];
         while (n-- > 0)
         {
             var (f, p) = Dress(who); float at = Rand(), speed = Rand(1.0f, 1.6f) * (Rand() < .5f ? 1 : -1), off = Rand(-side, side); float roll = Rand(); if (f.StartsWith("child")) speed *= 1.1f;
             // Porters and workers carry loads, and one in four people is not alone.
-            if (roll < .16f && f is "brown_m" or "brown_f" or "docker_m" or "docker_f" or "red_man" or "orange_m") { var m = new Mover(at, speed * .8f, p, off, lift, 1, false, Stance.Carries); all.Add((f, m)); all.Add(("load_crate", m with { Paint = Colors.White })); continue; }
+            if (roll < .16f && f is "brown_m" or "brown_f" or "docker_m" or "docker_f" or "red_man" or "orange_m") { var m = new Mover(at, speed * .8f, p, off, lift, 1, false, Stance.Carries); loads.Add((f, m)); continue; }
             all.Add((f, new(at, speed, p, off, lift))); if (roll > .75f) { var (g, q) = f.StartsWith("child") || roll < .80f && who.Zone is Zone.Low or Zone.Middle ? Dress("Child", who.Zone) : Dress(who); all.Add((g, new(at + Rand(-.2f, .2f) / length, speed, q, off + (off > 0 ? -.72f : .72f), lift))); n--; }
         }
         foreach (var g in all.GroupBy(x => x.Figure)) life.Move(g.Key, path, [.. g.Select(x => x.Who)], CityLife.Part.People, 620);
+        // Porters and their loads are two groups of the same size, so that empty streets never leave a crate without its porter.
+        foreach (var g in loads.GroupBy(x => x.Figure)) { life.Move(g.Key, path, [.. g.Select(x => x.Who)], CityLife.Part.People, 620); life.Move("load_crate", path, [.. g.Select(x => x.Who with { Paint = Colors.White })], CityLife.Part.People, 620); }
     }
 
     public void Fill() { plan.Kind.People(this, life); life.Seal(); }
