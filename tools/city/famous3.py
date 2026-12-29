@@ -594,13 +594,13 @@ def terrace_palace(m):
 @far
 def belvedere(m):
     """A round temple with a view and a pool in its floor, 26 m wide."""
-    m.lathe([(13.4, -4), (13, 1)], 28, "marble")
-    m.lathe([(13, 1), (0, 1)], 28, "paving", smooth=False)
-    m.lathe([(5.4, 1.5), (0, 1.5)], 20, "lampcool", smooth=False)
-    m.lathe([(6.2, 1), (6.2, 1.7), (5.4, 1.7), (5.4, 1.4)], 20, "marble", smooth=False)
+    m.lathe([(13.4, -4), (13, .12)], 28, "marble")
+    m.lathe([(13, .12), (0, .12)], 28, "paving", smooth=False)
+    m.lathe([(5.4, .6), (0, .6)], 20, "lampcool", smooth=False)
+    m.lathe([(6.2, .1), (6.2, .8), (5.4, .8), (5.4, .5)], 20, "marble", smooth=False)
     for i in range(12):
         a = i * TAU / 12
-        m.column(9.4, .55, 11 * math.cos(a), 11 * math.sin(a), 1, 8)
+        m.column(10.3, .55, 11 * math.cos(a), 11 * math.sin(a), .1, 8)
     m.lathe([(10.2, 10.4), (12.2, 10.4), (12.4, 12), (9.6, 12.2), (9.6, 10.4), (10.2, 10.4)], 28, "marble", smooth=False)
     for i in range(12):                                             # an open crown of ribs
         a = i * TAU / 12

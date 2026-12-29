@@ -100,7 +100,7 @@ public sealed partial class CityPlan
     sealed class Scarp(CityPlan plan) : Inner(plan)
     {
         const float Step = 112, Run = 17, Bench = 44; static float Face0(float x) => 96 + 44 * MathF.Sin(x / 270 + .6f) + 16 * MathF.Sin(x / 104); Vector2 Cut => L(.66f, .62f);
-        public override void Form() => P.Centre = Vector2.Zero; public override (float Cell, float Core, float Reach) Grid => (7, R * .98f, 15000);
+        public override void Form() => P.Centre = Vector2.Zero; public override (float Cell, float Core, float Reach) Grid => (5.5f, R * .98f, 15000);
         static float Wall(int k) => k * Bench;
         public override float Land(Vector2 p)
         {

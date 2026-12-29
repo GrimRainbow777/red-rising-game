@@ -15,7 +15,7 @@ public sealed partial class CityPlan
         {
             Vector3 At(int i, float off, float y) { var p = Turned(mid, Mathf.Lerp(from, to, i / (float)parts), radius + off); return new(p.X, y, p.Y); } int s = inward ? 1 : -1; for (int i = 0; i < parts; i++)
             {
-                var (a, b) = inward ? (i + 1, i) : (i, i + 1); m.Mark = new(1, .3f, 0, 0); m.Quad(At(b, 0, low), At(a, 0, low), At(a, 0, high), At(b, 0, high), surface, null, .7f); m.Quad(At(b, 0, high), At(a, 0, high), At(a, s * walk, high), At(b, s * walk, high), "paving");
+                var (a, b) = inward ? (i, i + 1) : (i + 1, i); m.Mark = new(1, .3f, 0, 0); m.Quad(At(b, 0, low), At(a, 0, low), At(a, 0, high), At(b, 0, high), surface, null, .7f); m.Quad(At(b, 0, high), At(a, 0, high), At(a, s * walk, high), At(b, s * walk, high), "paving");
                 m.Quad(At(b, -s * .3f, high - .4f), At(a, -s * .3f, high - .4f), At(a, -s * .3f, high + 1.1f), At(b, -s * .3f, high + 1.1f), "marble"); m.Quad(At(a, s * .3f, high), At(b, s * .3f, high), At(b, s * .3f, high + 1.1f), At(a, s * .3f, high + 1.1f), "marble"); m.Quad(At(b, -s * .3f, high + 1.1f), At(a, -s * .3f, high + 1.1f), At(a, s * .3f, high + 1.1f), At(b, s * .3f, high + 1.1f), "marble");
                 m.Mark = new(1, 0, .7f, 0); m.Quad(At(b, -s * .34f, high - 1.4f), At(a, -s * .34f, high - 1.4f), At(a, -s * .34f, high - 1.1f), At(b, -s * .34f, high - 1.1f), "lamp");
             }
@@ -110,7 +110,7 @@ public sealed partial class CityPlan
         IEnumerable<(Vector2[] Line, int Houses)> Walks() { foreach (var (from, to, r, n) in new[] { (120f, 158f, 455f, 9), (196f, 226f, 470f, 8), (256f, 300f, 440f, 9), (330f, 392f, 460f, 12) }) yield return ([.. Enumerable.Range(0, 25).Select(i => Turned(Eye, Mathf.Lerp(from, to, i / 24f), r + 24 * MathF.Sin(i * .5f)))], n); }
         public override void Build()
         {
-            P.Build(); P.Solid("shell_hall", Heart, -P.Ahead, 1.35f, new Color("fffdf8")); Say(Zone.Plaza, Heart, 84, 80, "The white flower", "It opens at sunset. The guests never learn who closes it in the morning, or who sweeps.");
+            P.Build(); P.Stand("shell_hall", Heart, -P.Ahead, Vector3.One * 1.35f, new Color("fffdf8"), 96, 96); Say(Zone.Plaza, Heart, 84, 80, "The white flower", "It opens at sunset. The guests never learn who closes it in the morning, or who sweeps.");
             foreach (var (line, n) in Walks()) { for (int i = 0; i < n; i++) { var (p, d) = Along(line, (i + .5f) / n * Total(line)); int e = i % 2 * 2 - 1; var at = p + Side(d) * e * 25; if (P.Bare(at) < 0) P.Put("stilt_villa", at, Face(-Side(d) * e), Vector3.One * 1.25f, P.Pick(Look.HighWalls), 0); P.Roofs.Add((at, d, 28, 28, 20)); } }
             foreach (var (x, y, t) in new[] { (-.16f, -.04f, 1.1f), (.19f, .09f, -.5f), (-.36f, .22f, 2.2f), (.44f, .20f, .7f), (.08f, .62f, -1.2f), (-.12f, .66f, 1.9f), (-.95f, -.42f, .6f) }) { var at = L(x, y); P.Put("pleasure_barge", at, t, Vector3.One * 1.1f, Look.HighWalls[2], 0); P.Roofs.Add((at, Vector2.FromAngle(t), 60, 60, 24)); }
             for (float g = 0; g < 360; g += 6.4f) foreach (int e in new[] { -1, 1 }) { float r = Ring + 34 * MathF.Sin(MapGeo.Rad(g) * 3 + 1) + 20 * MathF.Sin(MapGeo.Rad(g) * 7) + e * 58; var at = Turned(Eye, g, r); if (P.Bare(at) is > 1.1f and < 5 && P.Slope(at) < .3f && Free(at, 14)) P.Put("parasols", at, Face((at - Eye) * e), 1); } for (int i = 0; i < 8; i++) { var at = Turned(Heart, i * 45 + 20, 92); if (P.Bare(at) > 1) P.Put("parasols", at, Face(at - Heart), .8f); }
