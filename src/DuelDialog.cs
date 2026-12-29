@@ -38,10 +38,11 @@ public static class DuelDialog
 
     /// <summary>The order that is planned for a duel on these terms, or a plain one. A plan with stances still belongs to the same button.</summary>
     public static Order For(GameScreen g, RivalView r, int terms) => g.Orders.FirstOrDefault(o => o.Kind == OrderKind.Duel && o.House == r.Seat && o.Choice == terms) ?? new(OrderKind.Duel) { House = r.Seat, Choice = terms };
-    public static Control Button(GameScreen g, RivalView r, Action back)
+    /// <summary>The way from the two plain orders to the plan. It is left out while no challenge is possible.</summary>
+    public static void Button(Container c, GameScreen g, RivalView r, Action back)
     {
-        var planned = g.Orders.FirstOrDefault(o => o.Kind == OrderKind.Duel && o.House == r.Seat); string mine = g.V.Me.Holder(Office.Heir) is { } p ? FirstName(p) : "your Heir", text = planned is { Stances: not "" } ? string.Join(", ", planned.Stances.Select(Duels.Name)) : $"Choose how {mine} fights";
-        return Kit.Button(text, () => Show(g, r, back), tip: "Plan the duel\nA stance for each of the three rounds, and mercy or death at the end. If you leave this alone, your champion decides.", look: Look.Ghost, icon: "blade");
+        var planned = g.Orders.FirstOrDefault(o => o.Kind == OrderKind.Duel && o.House == r.Seat); if (planned == null && g.Why(new(OrderKind.Duel) { House = r.Seat }) != null) return; string mine = g.V.Me.Holder(Office.Heir) is { } p ? FirstName(p) : "your Heir", text = planned is { Stances: not "" } ? string.Join(", ", planned.Stances.Select(Duels.Name)) : $"Choose how {mine} fights";
+        c.Add(Kit.Button(text, () => Show(g, r, back), tip: "Plan the duel\nA stance for each of the three rounds, and mercy or death at the end. If you leave this alone, your champion decides.", look: Look.Ghost, icon: "blade"));
     }
 }
 

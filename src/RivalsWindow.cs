@@ -112,6 +112,6 @@ public sealed class RivalsWindow : GameWindow
     {
         var mine = V.Me.Holder(Office.Heir); var theirs = r.Circle.FirstOrDefault(p => p.Office == Office.Heir); if (mine == null || theirs == null) return;
         foreach (int terms in new[] { Balance.ToAYield, Balance.ToTheDeath }) { var (effect, tip) = Odds.Duel(V, r, terms)!.Value; c.Add(Game.Order("duel", Odds.DuelName(terms), effect, DuelDialog.For(Game, r, terms), tip)); }
-        c.Add(DuelDialog.Button(Game, r, () => Game.Open(new RivalsWindow())));
+        DuelDialog.Button(c, Game, r, () => Game.Open(new RivalsWindow()));
     }
 }

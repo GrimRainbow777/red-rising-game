@@ -82,7 +82,7 @@ public sealed partial class Engine
         Shame(l, stakes.Shame);
         Show(HappeningKind.Duel, NewsKind.Politics, dies ? $"{pw.Name} kills {pl.Name} in a duel {when}. The Bleeding Place was well named." : mercy ? $"{pw.Name} defeats {pl.Name} in a duel to the death {when}, and shows mercy. The crowd does not know whether to cheer." : $"{pw.Name} defeats {pl.Name} in a duel {when}. The loser yields.", attacker: a.Seat, defender: b.Seat, success: aWins);
         Picture($"{first} {second} {won} {(dies ? "death" : mercy ? "mercy" : "yield")}");
-        foreach (var h in new[] { a, b }) Tell(h, h == w ? NewsKind.Good : NewsKind.Bad, story);
+        foreach (var h in new[] { a, b }) Tell(h, h == w ? NewsKind.Good : NewsKind.Bad, $"{na} against {nb}. {story}");
         if (mercy) { pl.AddLoyalty(-Balance.MercyDebt); Tell(l, NewsKind.Bad, $"{pl.Name} is alive because {NameOf(w)} allowed it, and has {Math.Abs(pl.Feels(-Balance.MercyDebt)):0} less loyalty to you."); }
         if (!dies) return;
         if (l.Relations[w.Seat] != Relation.War) { l.Cause[w.Seat] = true; Tell(l, NewsKind.Politics, $"The blood of {pl.Name} is a debt. You have a just cause for war against {NameOf(w)}."); }

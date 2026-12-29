@@ -10,7 +10,7 @@ public sealed class CircleWindow : GameWindow
 {
     public override string Title => "Inner circle";
     public override string Icon => "circle";
-    public override Vector2 Size => new(1260, 860);
+    public override Vector2 Size => new(1260, V.Me.Lancer == null ? 800 : 860);
     PlayerView V => Game.V;
 
     public override void Build(Container body)
