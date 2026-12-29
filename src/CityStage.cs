@@ -64,23 +64,40 @@ public partial class CityStage : Control
         if (work is { IsCompleted: true } && steps == null && !raised && cam == null && city != null) { if (work.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); bool was = open; Close(); if (was) Left?.Invoke(); return; } view.AddChild(city); steps = city.Raise().GetEnumerator(); }
         if (steps != null) { var w = System.Diagnostics.Stopwatch.StartNew(); while (w.ElapsedMilliseconds < (open ? 9 : 3)) { var one = w.Elapsed.TotalMilliseconds; bool more = steps.MoveNext(); one = w.Elapsed.TotalMilliseconds - one; if (one > 6) city!.Times4Test += $"{(more ? steps.Current : "end")} {one:0}, "; if (!more) { steps = null; raised = true; break; } } }
         if (open && raised) { raised = false; Begin(); }
-        if (cam != null) { if (arrive < 1) { arrive = Math.Min(1, arrive + dt / 3.4f); Glide(arrive); cam.Follow(dt, 9); } else { if (Flying) Steer(dt); cam.Follow(dt, 7); } city!.Show(cam, dt, clock); hud.Follow(cam, dt, leaving || arrive < .55f ? 0 : 1, scale); }
-        cover = leaving ? cover + dt / .55f : cam != null ? Math.Max(0, cover - dt / 1.5f) : 1; mist.SetShaderParameter("cover", Math.Clamp(cover, 0, 1)); mist.SetShaderParameter("rush", rush); clouds.Visible = cover > 0;
+        if (cam != null) { if (arrive < 1) { arrive = Math.Min(1, arrive + dt / 3.4f); Glide(arrive); cam.Follow(dt, 9); } else { if (Flying) Steer(dt); Through(dt); cam.Follow(dt, calm > 0 ? 2.4f : 7); } city!.Show(cam, dt, clock); hud.Follow(cam, dt, leaving || arrive < .55f || next >= 0 ? 0 : 1, scale); }
+        cover = leaving || next >= 0 ? cover + dt / .55f : cam != null ? Math.Max(0, cover - dt / 1.5f) : 1; mist.SetShaderParameter("cover", Math.Clamp(cover, 0, 1)); mist.SetShaderParameter("rush", rush); clouds.Visible = cover > 0;
         if (leaving && cover >= 1.05f) { leaving = false; cover = 1; Left?.Invoke(); }
     }
     /// <summary>The models of the kit are read while the player looks at the map, so that the first city does not take longer than the others.</summary>
     Task? early; float quiet;
-    void Begin() { cam = new CityCamera(); view.AddChild(cam); cam.Learn(city!.Plan, city.State.Roofs); hud.Set(city.Plan, seen, Region); cam.Current = true; arrive = Fast4Test ? 1 : 0; view.RenderTargetUpdateMode = SubViewport.UpdateMode.Always; Glide(arrive); cam.Snap(); if (Fast4Test) cover = 0; }
+    void Begin() { cam = new CityCamera(); view.AddChild(cam); cam.Plan = city!.Plan; cam.Learn(city.Plan, city.State.Roofs); cam.Enter(city.Plan.Stops[0]); Stop = 0; next = -1; hud.Set(city.Plan, seen, Region); cam.Current = true; arrive = Fast4Test ? 1 : 0; view.RenderTargetUpdateMode = SubViewport.UpdateMode.Always; Glide(arrive); cam.Snap(); if (Fast4Test) cover = 0; }
     /// <summary>The way down: out of the clouds from high up, turning a little, to the first view.</summary>
     void Glide(float t)
     {
-        var p = city!.Plan; var l = p.Look; float e = 1 - MathF.Pow(1 - t, 3); cam!.Az = l.ViewAz - 38 * (1 - e); cam.Down = Mathf.Lerp(l.Under ? 40 : 58, l.ViewDown, e); cam.Away = l.ViewAway * Mathf.Lerp(l.Under ? 1.2f : 2.3f, 1, e); cam.On = p.Local(0, p.R * (l.Under ? .1f : .12f)); cam.Touch();
+        var s = city!.Plan.Stops[0]; bool under = city.Plan.Kind.Roofed; float e = 1 - MathF.Pow(1 - t, 3); cam!.Az = s.Az - 38 * (1 - e); cam.Down = Mathf.Lerp(under ? 40 : 58, s.Down, e); cam.Away = s.Away * Mathf.Lerp(under ? 1.2f : 2.3f, 1, e); cam.On = s.On; cam.Touch();
     }
+
+    // ------------------------------------------------------------ levels and other places of one city
+
+    /// <summary>The place in the city where the camera is, as a number in the list of the plan.</summary>
+    public int Stop { get; private set; } public int Room => cam?.At.Room ?? 0; int next = -1; float calm;
+    public void Go(int stop)
+    {
+        if (!Flying || stop < 0 || stop >= city!.Plan.Stops.Count) return; hud.Gone(); cam!.Touch(); if (city.Plan.Stops[stop].Room != cam.At.Room) { next = stop; return; }
+        Stop = stop; var s = city.Plan.Stops[stop]; cam.Enter(s); (cam.On, cam.Down, cam.Away) = (s.On, s.Down, s.Away); cam.Az += Mathf.Wrap(s.Az - cam.Az, -180, 180); calm = 2.2f; hud.Lit();
+    }
+    /// <summary>Changes the place when the mist has closed.</summary>
+    void Through(float dt)
+    {
+        calm = Math.Max(0, calm - dt); if (next < 0 || cover < 1.02f) return; cover = 1; Stop = next; next = -1; var s = city!.Plan.Stops[Stop]; city.Under(s.Look); cam!.Enter(s); cam.Jump(s.Az, s.Down, s.Away, s.On); hud.Lit();
+    }
+    /// <summary>Page up and page down go from one place of a city to the next.</summary>
+    public override void _UnhandledKeyInput(InputEvent e) { if (Flying && e is InputEventKey { Pressed: true, Keycode: Key.Pageup or Key.Pagedown } k && city!.Plan.Stops.Count > 1) { Go(Stop + (k.Keycode == Key.Pageup ? -1 : 1)); AcceptEvent(); } }
 
     // ------------------------------------------------------------ the mouse
 
     enum Grip { None, Turn, Move } Grip grip; bool dragged; Vector2 pressed, scale = Vector2.One;
-    bool Flying => cam != null && arrive >= 1 && !leaving;
+    bool Flying => cam != null && arrive >= 1 && !leaving && next < 0;
     public override void _GuiInput(InputEvent e)
     {
         if (!Flying) return; switch (e)
@@ -107,7 +124,7 @@ public partial class CityStage : Control
     /// <summary>The land or floor under a point of the picture.</summary>
     Vector3? Ground(Vector2 at)
     {
-        var p = city!.Plan; var from = cam!.ProjectRayOrigin(at * scale); var d = cam.ProjectRayNormal(at * scale); float step = Math.Max(1.5f, cam.Away * .012f); for (float t = 2; t < cam.Away * 4 + 300; t += step) { var q = from + d * t; if (q.Y < Math.Max(p.Y(new(q.X, q.Z)), p.Water)) return q; } return null;
+        var from = cam!.ProjectRayOrigin(at * scale); var d = cam.ProjectRayNormal(at * scale); float step = Math.Max(1.5f, cam.Away * .012f); for (float t = 2; t < cam.Away * 4 + 300; t += step) { var q = from + d * t; if (q.Y < cam.Floor(new(q.X, q.Z))) return q; } return null;
     }
     /// <summary>WASD and the arrow keys move over the city while no dialog has the keyboard.</summary>
     void Steer(float dt)
@@ -119,6 +136,6 @@ public partial class CityStage : Control
 
     public void View4Test(float az, float down, float away, float x, float z) { arrive = 1; cover = 0; cam!.Jump(az, down, away, new(x, z)); }
     public void Facts4Test(Func<CityState.Facts, CityState.Facts> change) { if (city!.State.Show(change(city.State.Now))) cam!.Learn(city.Plan, city.State.Roofs); }
-    public void Hour4Test(float h) => city!.Sky.Hour = h; public void Weather4Test(Weather w) => city!.Weather.Hold(w);
+    public void Hour4Test(float h) => city!.Sky.Hour = h; public void Weather4Test(Weather w) => city!.Weather.Hold(w); public CityCamera Eye4Test => cam!;
     public CityPlan? Plan4Test => city?.Plan;
 }
