@@ -49,7 +49,7 @@ public static class Balance
             OrderKind.Intimidate => new(1),
             OrderKind.Recruit => new(1, Credits(o.Amount * (T("legion", 8) - (me.Has("pension") ? 2 : 0) - (me.Worlds.Contains(World.Mercury) ? 2 : 0) - (me.Id == HouseId.Telemanus ? 1 : 0))), o.Amount * 3),
             // Legions walk for free on their own world inside the realm. An attack and a flight to another world burn helium-3.
-            OrderKind.March => new(1, 0, Lore.Crosses(o.From, o.Region) || !me.Holds(o.Region) ? o.Amount * Fuel : 0),
+            OrderKind.March => new(1, 0, Lore.Crosses(o.From, o.Region) ? o.Amount * T("fly", 1) : !me.Holds(o.Region) ? o.Amount * Fuel : 0),
             OrderKind.IronRain => new(1, Credits(10), R((RainFuel + 2 * o.Amount) * (me.Has("sect") ? .5 : 1) * (me.Worlds.Contains(World.Venus) ? .5 : 1))),
             OrderKind.Build => new(1, Credits(T("build", 24)), 5),
             OrderKind.Informants => new(1, 0, 0, R(6 * inf * (me.Has("census") ? .5 : 1))),

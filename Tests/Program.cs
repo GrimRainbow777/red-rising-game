@@ -28,7 +28,7 @@ if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "ski
     T? Named<T>() where T : struct, Enum => args.Skip(1).Select(a => !int.TryParse(a, out _) && Enum.TryParse<T>(a, true, out var x) ? x : (T?)null).FirstOrDefault(x => x != null);
     var map = Named<MapSize>(); int turns = Number("turns="), houses = Number("houses=");
     if (args[0] == "sim") Sim.Report(n > 0 ? n : 200, map, turns, houses, args.Contains("home") ? true : args.Contains("random") ? false : null, Named<Difficulty>() ?? Difficulty.Fair, args.Contains("wide"));
-    if (args[0] == "table") Sim.Table(n > 0 ? n : 200, map, turns, houses, args.Contains("home") ? true : args.Contains("random") ? false : null, Named<Difficulty>() ?? Difficulty.Fair);
+    if (args[0] == "table") Sim.Table(n > 0 ? n : 200, map, turns, houses, args.Contains("home") ? true : args.Contains("random") ? false : null, Named<Difficulty>() ?? Difficulty.Fair, args.Contains("short"));
     if (args[0] == "map") Sim.Map(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 4, args.Contains("home"));
     if (args[0] == "skill") Sim.Skill(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3);
     if (args[0] == "players") Measure.Skills(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3);

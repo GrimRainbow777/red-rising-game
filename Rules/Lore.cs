@@ -90,14 +90,15 @@ public static class Lore
     public static int Throne(int regionCount) => regionCount > Citadel ? Citadel : Agea;
     public static IEnumerable<World> WorldsIn(int regionCount) => Regions.Take(regionCount).Select(r => r.World).Distinct();
 
+    static bool Cut(int a, int b) { int c = (int)Balance.T("cut", 0); (a, b) = (Math.Min(a, b), Math.Max(a, b)); return c >= 1 && (a, b) is (6, 18) or (12, 17) && c >= 1 || c >= 2 && (a, b) is (10, 27) || c >= 3 && (a, b) is (9, 35); }
     static readonly Dictionary<int, int[][]> linkCache = new[] { MapSize.Mars, MapSize.Luna, MapSize.Core, MapSize.System }
-        .ToDictionary(Count, m => Regions.Take(Count(m)).Select(r => r.Links.Where(l => l < Count(m)).ToArray()).ToArray());
+        .ToDictionary(Count, m => Regions.Take(Count(m)).Select(r => r.Links.Where(l => l < Count(m) && !Cut(l, r.Id)).ToArray()).ToArray());
     /// <summary>Neighbors of a province on a map with this many provinces.</summary>
     public static int[] Links(int region, int regionCount) => linkCache[regionCount][region];
     public static bool Crosses(int a, int b) => a >= 0 && b >= 0 && a < Regions.Length && b < Regions.Length && Regions[a].World != Regions[b].World;
     /// <summary>True for two worlds with a fleet lane between them.</summary>
     public static bool Lane(World a, World b) => lanes.Contains((a, b));
-    static readonly HashSet<(World, World)> lanes = [.. Regions.SelectMany(r => r.Links.Select(l => (r.World, Regions[l].World))).Where(x => x.Item1 != x.Item2)];
+    static readonly HashSet<(World, World)> lanes = [.. Regions.SelectMany(r => r.Links.Where(l => !Cut(l, r.Id)).Select(l => (r.World, Regions[l].World))).Where(x => x.Item1 != x.Item2)];
 
     /// <summary>
     /// Starting places used when they are dealt at random. The first two are on opposite sides of Mars.
@@ -115,7 +116,7 @@ public static class Lore
     {
         int[] home = h switch
         {
-            HouseId.Augustus => [0, 1, 2], HouseId.Bellona => m <= MapSize.Luna ? [10, 11, 8] : [10, 11, 8, 5], HouseId.Telemanus => [9, 7, 3],
+            HouseId.Augustus => [0, 1, 2], HouseId.Bellona => m <= MapSize.Luna ? [10, 11, 8] : [21, 22], HouseId.Telemanus => [9, 7, 3],
             // On a map with Venus the Julii run their trade from there, which leaves more room on Mars.
             HouseId.Julii => m is MapSize.Core or MapSize.System ? [25, 26] : [6, 5, 12], HouseId.Lune => [17, 16], _ => [33, 34],
         };

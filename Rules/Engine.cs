@@ -25,7 +25,7 @@ public sealed class Engine
         foreach (var info in Lore.Regions.Take(count))
             s.Regions.Add(new Region
             {
-                Id = info.Id, Owner = Region.Minor, Forts = info.Forts, Troops = info.Guard - (int)Balance.T("guard", 1) + e.rng.Int(2),
+                Id = info.Id, Owner = Region.Minor, Forts = info.Forts, Troops = info.Guard - (int)Balance.T("guard", 1) + (int)Balance.T(info.World switch { World.Mars => "gm", World.Luna => "gl", World.Venus or World.Mercury => "gv", World.Earth => "ge", _ => "gj" }, 0) + e.rng.Int(2),
                 Rising = e.rng.Range(2, 12) + info.Helium, Favor = new double[n],
             });
         var names = Lore.FirstNames.ToList(); e.rng.Shuffle(names);
@@ -49,7 +49,10 @@ public sealed class Engine
             };
             s.Houses.Add(h);
             foreach (var o in Enum.GetValues<Office>()) h.Circle.Add(e.NewPerson(names[(seat * 3 + (int)o) % names.Count], h.Id, o));
-            foreach (int r in starts[seat]) { s.Regions[r].Owner = seat; s.Regions[r].Troops = 5; }
+            foreach (int r in starts[seat])
+            {
+                s.Regions[r].Owner = seat; s.Regions[r].Troops = 5 + (int)(Balance.T("shared", 0) * (starts[seat].Length - 2));
+            }
             e.Tell(h, NewsKind.Politics, c.Map == MapSize.Mars
                 ? "The ArchGovernor of Mars is dead and Agea has no master. Whoever takes this planet can take the Sovereign's seat."
                 : "The Sovereign is dead and no heir is accepted. Whoever takes the Citadel on Luna, and holds enough worlds to defend it, will rule the Society.");
