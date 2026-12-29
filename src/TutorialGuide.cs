@@ -230,6 +230,8 @@ public partial class Guide : Control
         var size = card.GetCombinedMinimumSize(); card.Size = size; var screen = g.Size; const float edge = GameScreen.Edge; Vector2 want;
         Rect2 Fit(Vector2 p) => new(new Vector2(Math.Clamp(p.X, edge, Math.Max(edge, screen.X - edge - size.X)), Math.Clamp(p.Y, edge, Math.Max(edge, screen.Y - edge - size.Y))), size);
         if (g.Busy) want = Fit(new(edge, (aim?.GetCenter().Y ?? screen.Y / 2) - size.Y / 2)).Position;
+        // A city is there to be looked at.
+        else if (step!.Bright) want = Fit(new(edge, g.Get<HudOrders>().Position.Y - 12 - size.Y)).Position;
         else
         {
             var clear = g.Map.Clear; var spots = new List<Vector2> { clear.Position, new(clear.End.X - size.X, clear.Position.Y), new(clear.Position.X, clear.End.Y - size.Y), new(clear.End.X - size.X, clear.End.Y - size.Y), new(clear.GetCenter().X - size.X / 2, clear.End.Y - size.Y) }; const float gap = 34;

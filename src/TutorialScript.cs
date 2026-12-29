@@ -67,11 +67,10 @@ public partial class Guide
     /// <summary>Makes sure that the legions next door are enough: fresh ones join them, and the guard over there is smaller than people say.</summary>
     bool Muster(GameState s, int target, int least)
     {
-        var doors = s.Links(target).Select(r => s.Regions[r]).Where(r => r.Owner == V.Seat).OrderByDescending(r => r.Troops).ToList(); if (doors.Count == 0) return false; int have = doors.Sum(r => r.Troops), more = Math.Max(0, least - have);
-        if (more > 0) { doors[0].Troops += more; gift = Helpers(more, doors[0].Id); }
+        var doors = s.Links(target).Select(r => s.Regions[r]).Where(r => r.Owner == V.Seat).ToList(); if (doors.Count == 0) return false; var (from, more, thinner) = Tutorial.Muster(s, target, least); if (more > 0) gift = Helpers(more, from);
         // The march may burn helium-3, and nobody should fail for want of it.
-        var me = s.Houses[V.Seat]; double fuel = doors.Sum(r => Balance.PriceOf(me, new(OrderKind.March) { From = r.Id, Region = target, Amount = r.Troops }).Helium), left = Checker.Left(V, g.Orders).Helium; if (fuel > left) { me.Helium += Math.Ceiling(fuel - left); more++; }
-        return Weaken(s, target, (have + more) * Balance.TroopQuality(s.Houses[V.Seat])) || more > 0;
+        var me = s.Houses[V.Seat]; double fuel = doors.Sum(r => Balance.PriceOf(me, new(OrderKind.March) { From = r.Id, Region = target, Amount = r.Troops }).Helium), left = Checker.Left(V, g.Orders).Helium; if (fuel > left) me.Helium += Math.Ceiling(fuel - left);
+        return thinner || more > 0 || fuel > left;
     }
     static string Helpers(int n, int region) => $"{(n < 7 ? new[] { "No", "One", "Two", "Three", "Four", "Five", "Six" }[n] : n)} {(n == 1 ? "legion has" : "legions have")} come to {Lore.InText(region)} to help.";
     void Send(int target) { foreach (int r in Doors(target).ToList()) if (Odds(target) < .9 && Checker.Free(V, g.Orders, r) is > 0 and var n) g.Give(new(OrderKind.March) { From = r, Region = target, Amount = n }); }
@@ -113,7 +112,7 @@ public partial class Guide
         Tell("card", "This panel tells you everything about a province. The first number counts its legions. Legions hold land, and legions take land.", new Way("", () => Find(Panel, c => c is RichBox && c.TooltipText.StartsWith("Legions"))?.GetParent<Control>())).Panel = true;
         var visit = Try("visit", "Numbers are dull. People live here, and most of them work for you. Go down and see them.", () => InCity, On(Argyre), new Way("Press this button. A double click on the city or the V key does it too.", () => VisitButton, () => g.Map.Diving < 0), new Way("")); visit.Skip = () => g.Selected != Argyre || VisitButton == null; visit.Help = () => g.EnterCity(Argyre); visit.Panel = true;
         var home = Try("visited", "This is your city. Drag to look around, and turn the wheel to come closer. Stay as long as you like. This line shows where you are, and every name in it leads back there.", () => !InCity && g.Map.Diving < 0, new Way("When you have seen enough, click Mars here or press Backspace.", () => Path("Mars"), () => InCity), new Way("")); home.Skip = () => !InCity; home.Bright = true; home.Help = () => g.LeaveCity();
-        Try("target", "West of it lies Lykos: rich in helium-3, the fuel of every fleet, and guarded by two tired legions.", () => g.Selected == Lykos, On(Lykos)).Help = () => g.Select(Lykos, true);
+        Try("target", () => $"West of it lies Lykos: rich in helium-3, the fuel of every fleet, and guarded by {(V.Regions[Lykos].Troops == 1 ? "one tired legion" : "a few tired legions")}.", () => g.Selected == Lykos, On(Lykos)).Help = () => g.Select(Lykos, true);
         Attack("odds", () => "You always see the odds before you attack. The slider sends more legions, and more legions make better odds. 100% is my favorite number.", () => Lykos, 5);
         Tell("plans", "Nothing has happened yet. This is only a plan, and the small cross takes it back. Most orders use one command, and you have four each turn.", new Way("", () => g.Get<HudOrders>()));
         End("first-end", "When a turn ends, all Houses act at the same moment. Then you see what came of it.", "odds");

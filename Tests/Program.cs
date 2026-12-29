@@ -562,12 +562,8 @@ Check("The tutorial can be played from the first lesson to the last the way it i
         e.Resolve([mine, Tutorial.Tame(s, foe, Ai.Decide(e.View(1), 7), mine)]); Tutorial.After(s); if (!then()) throw new Exception($"{step}, turn {s.Turn - 1}: the lesson did not come true");
     }
     bool Mine(int r) => s.Regions[r].Owner == 0; Order Build(int r, Works w) => new(OrderKind.Build) { Region = r, Works = w }; Order Raise(int r) => new(OrderKind.Recruit) { Region = r, Amount = 1 }; Order At(OrderKind k, int r) => new(k) { Region = r };
-    Order[] Storm(int target, int least)
-    {
-        var doors = s.Links(target).Select(r => s.Regions[r]).Where(r => r.Owner == 0).OrderByDescending(r => r.Troops).ToList(); doors[0].Troops += Math.Max(0, least - doors.Sum(r => r.Troops));
-        Tutorial.Weaken(s, target, doors.Sum(r => r.Troops) * Balance.TroopQuality(me)); return [.. doors.Where(r => r.Troops > 0).Select(r => new Order(OrderKind.March) { From = r.Id, Region = target, Amount = r.Troops })];
-    }
-    Turn("first-end", () => Mine(lykos), new Order(OrderKind.March) { From = argyre, Region = lykos, Amount = 5 });
+    Order[] Storm(int target, int least) { Tutorial.Muster(s, target, least); return [.. s.Links(target).Select(r => s.Regions[r]).Where(r => r.Owner == 0 && r.Troops > 0).Select(r => new Order(OrderKind.March) { From = r.Id, Region = target, Amount = r.Troops })]; }
+    Turn("first-end", () => Mine(lykos), new Order(OrderKind.March) { From = argyre, Region = lykos, Amount = s.Regions[argyre].Troops });
     Turn("raise-end", () => s.Regions[argyre].Troops > 0, Raise(argyre));
     Turn("vault-end", () => s.Regions[lykos].Mines > 0 && s.Regions[hellas].Markets > 0, new Order(OrderKind.Sell) { Amount = 10 }, Build(lykos, Works.Mines), Build(hellas, Works.Markets));
     Turn(Tutorial.AfterColors, () => me.Decisions.Count == 1 && me.Quota == Quota.Merciful, new Order(OrderKind.Favor) { Color = Color.Silver }, new Order(OrderKind.Intimidate) { Color = Color.Blue }, new Order(OrderKind.SetQuota) { Quota = Quota.Merciful });
@@ -586,7 +582,7 @@ Check("The tutorial can be played from the first lesson to the last the way it i
     Turn("claim-end", () => me.Claiming, new Order(OrderKind.PressClaim)); for (int i = 0; i < 12 && !s.Over; i++) Turn(Tutorial.WhileClaiming, () => Mine(agea)); return s.Outcome == Outcome.Claim && s.Winner == 0;
 });
 Check("The state of the tutorial is part of its save", () => { var e = Tutorial.New(); e.S.Lesson!.Step = "odds"; e.S.Lesson.Plans.Add(new(OrderKind.March) { From = 7, Region = 3, Amount = 5 }); var back = Save.Read(Save.Write(e.S)).Lesson; return back is { Step: "odds", Plans.Count: 1 } && back.Plans[0] == e.S.Lesson.Plans[0]; });
-Check("The first attack of the tutorial cannot fail", () => { var v = Tutorial.New().View(0); var o = new Order(OrderKind.March) { From = Tutorial.Argyre, Region = Tutorial.Lykos, Amount = 5 }; return Checker.Problem(v, [], o) == null && Balance.Forecast(v, o, [], v.Me) >= .99; });
+Check("The first attack of the tutorial cannot fail", () => { var v = Tutorial.New().View(0); var o = new Order(OrderKind.March) { From = Tutorial.Argyre, Region = Tutorial.Lykos, Amount = v.Regions[Tutorial.Argyre].Troops!.Value }; return Checker.Problem(v, [], o) == null && Balance.Forecast(v, o, [], v.Me) >= .99; });
 
 Console.WriteLine(failed == 0 ? "\nAll checks passed." : $"\n{failed} checks failed.");
 return failed == 0 ? 0 : 1;

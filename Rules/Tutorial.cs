@@ -42,7 +42,8 @@ public static class Tutorial
         // The duelist leads the legions and the commander fights the duels, so that changing places helps everyone.
         var h = s.Houses[Me]; Set(h.Holder(Office.Praetor)!, 5, 4, 10, Office.Heir, Trait.Patient, 58); Set(h.Holder(Office.Heir)!, 9, 5, 3, Office.Praetor, Trait.Devoted, 60); Set(h.Holder(Office.Spymaster)!, 3, 8, 4, Office.Spymaster, Trait.Proud, 46);
         var foe = s.Houses[Foe].Holder(Office.Heir)!; foe.Blade = 3; foe.Loyalty = 60;
-        return new(s);
+        // The first attack has to be a sure thing from the first look at it.
+        Muster(s, Lykos, 5); return new(s);
         static void Set(Person p, int command, int cunning, int blade, Office wants, Trait trait, double loyalty) => (p.Command, p.Cunning, p.Blade, p.Wants, p.Trait, p.Loyalty) = (command, cunning, blade, wants, trait, loyalty);
     }
 
@@ -161,17 +162,27 @@ public static class Tutorial
     /// <summary>Thins out a garrison until an attack of this strength is sure to beat it. Returns whether anything changed.</summary>
     public static bool Weaken(GameState s, int region, double attack)
     {
-        var r = s.Regions[region]; int troops = r.Troops, forts = r.Forts; double Stand() => r.Owner >= 0 ? Balance.TroopQuality(s.Houses[r.Owner]) * Balance.LastStand(s.Regions.Count(x => x.Owner == r.Owner)) * Balance.HomeGround(s.Houses[r.Owner].Id) : 1;
-        while (Balance.WinChance(attack, Balance.DefensePower(r.Troops, r.Forts, Stand())) < .97 && r.Troops + r.Forts > 1) if (r.Troops > 1) r.Troops--; else r.Forts--;
+        var r = s.Regions[region]; int troops = r.Troops, forts = r.Forts;
+        while (Balance.WinChance(attack, Guard(s, region)) < .97 && r.Troops + r.Forts > 1) if (r.Troops > 1) r.Troops--; else r.Forts--;
         return troops != r.Troops || forts != r.Forts;
+    }
+    /// <summary>Makes an attack from next door certain. Fresh legions join until there are enough of them, and the garrison turns out smaller than people say. Returns where the fresh ones are, how many came, and whether the garrison has changed.</summary>
+    public static (int From, int More, bool Thinner) Muster(GameState s, int target, int least)
+    {
+        var doors = s.Links(target).Select(r => s.Regions[r]).Where(r => r.Owner == Me).OrderByDescending(r => r.Troops).ToList(); if (doors.Count == 0) return (-1, 0, false);
+        double q = Balance.TroopQuality(s.Houses[Me]); int have = doors.Sum(r => r.Troops), n = Math.Max(have, least); bool thinner = Weaken(s, target, n * q); while (n < 40 && Balance.WinChance(n * q, Guard(s, target)) < .999) n++;
+        doors[0].Troops += n - have; return (doors[0].Id, n - have, thinner);
+    }
+    static double Guard(GameState s, int region, int more = 0)
+    {
+        var r = s.Regions[region]; double stand = r.Owner >= 0 ? Balance.TroopQuality(s.Houses[r.Owner]) * Balance.LastStand(s.Regions.Count(x => x.Owner == r.Owner)) * Balance.HomeGround(s.Houses[r.Owner].Id) : 1; return Balance.DefensePower(r.Troops + more, r.Forts, stand);
     }
     /// <summary>Makes sure that an Iron Rain on a province of the rival can win, and that it starts from a province where nobody will miss the legions. Returns where that is and how many had to be added.</summary>
     public static (int From, int More) Cloud(GameState s, int region, int border)
     {
-        var me = s.Houses[Me]; double q = Balance.TroopQuality(me) * Balance.RainBonus; var mine = s.Regions.Where(r => r.Owner == Me).ToList(); Weaken(s, region, 3 * q); var t = s.Regions[region];
-        double Stand() => Balance.TroopQuality(s.Houses[t.Owner]) * Balance.LastStand(s.Regions.Count(x => x.Owner == t.Owner)) * Balance.HomeGround(s.Houses[t.Owner].Id);
+        var me = s.Houses[Me]; double q = Balance.TroopQuality(me) * Balance.RainBonus; var mine = s.Regions.Where(r => r.Owner == Me).ToList(); Weaken(s, region, 3 * q);
         // The screen counts the legions that the rival could still raise.
-        int need = Enumerable.Range(1, 40).First(n => n == 40 || Balance.WinChance(n * q, Balance.DefensePower(t.Troops + Balance.MostRecruits, t.Forts, Stand())) >= .96);
+        int need = Enumerable.Range(1, 40).First(n => n == 40 || Balance.WinChance(n * q, Guard(s, region, Balance.MostRecruits)) >= .96);
         var from = mine.Where(r => r.Id != border).DefaultIfEmpty(mine[0]).MaxBy(r => r.Troops)!; int was = from.Troops; from.Troops = Math.Max(was, Math.Max(need + 3, mine.Where(r => r != from).Select(r => r.Troops).DefaultIfEmpty(0).Max() + 1)); return (from.Id, from.Troops - was);
     }
 }
