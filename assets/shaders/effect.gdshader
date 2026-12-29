@@ -48,23 +48,13 @@ void fragment() {
 		float ring = exp(-abs(r - 0.70) * 46.0) * 1.3 + exp(-abs(r - 0.70) * 12.0) * 0.35, arcs = 0.45 + 0.55 * step(0.12, abs(fract(a * 6.0 + t * 0.25) - 0.5));
 		light = mix(tint, vec3(1.0), 0.45 * left) * (ring * arcs + tint * 0.10 * step(r, 0.70)) * smoothstep(0.0, 0.08, t) * left * 1.5 * end;
 	} else if (kind < 7.5) {
-		// 7: a falling ship of an Iron Rain, with its trail of fire. It flies towards +x.
-		float x = (p.x + 1.0) * 0.5, y = abs(p.y), heat = noise(x * 34.0 - t * 40.0 + seed * 9.0);
-		float core = exp(-pow(y / (0.04 + 0.16 * x), 2.0)) * pow(x, 1.9), glow = exp(-y * 3.4) * pow(x, 2.6) * 0.75;
-		light = (mix(vec3(1.0, 0.26, 0.05), vec3(1.0, 0.90, 0.66), smoothstep(0.25, 0.95, core)) * core * (0.75 + 0.5 * heat) * 1.8 + vec3(1.0, 0.36, 0.09) * glow) * (1.0 - smoothstep(0.965, 1.0, x)) * (1.0 - smoothstep(0.75, 1.0, y)) * t;
-	} else if (kind < 8.5) {
-		// 8: a column on the march. The seed is its length in steps of 4 pixels, and it is 26 pixels wide.
+		// 7: a column on the march. The seed is its length in steps of 4 pixels, and it is 26 pixels wide.
 		float len = seed * 4.0, ahead = (1.0 - p.x) * 0.5 * len, y = abs(p.y) * 13.0, back = (p.x + 1.0) * 0.5;
 		float wide = ahead < 19.0 ? ahead * 0.56 : mix(1.2, 3.6, back), d = y - wide, body = 1.0 - smoothstep(-0.8, 0.6, d), dark = (1.0 - smoothstep(0.4, 3.0, d)) * 0.6, on = smoothstep(0.0, 0.45, back) * t;
 		vec3 c = mix(tint, vec3(1.0), ahead < 19.0 ? 0.40 : 0.10 + 0.32 * smoothstep(0.4, 0.0, abs(fract(ahead / 22.0) - 0.5)));
 		light = (c * body + tint * exp(-max(d, 0.0) * 0.28) * 0.30) * on; cover = max(body, dark) * on;
-	} else if (kind < 9.5) {
-		// 9: a warship seen from above, nose towards +x.
-		float w = p.x > 0.35 ? (1.0 - p.x) * 0.42 : p.x > -0.45 ? 0.27 - (p.x - 0.35) * 0.05 : 0.31 + (p.x + 0.45) * 0.55, d = max(abs(p.y) - w, -p.x - 0.80);
-		float hull = 1.0 - smoothstep(-0.03, 0.03, d), ridge = 1.0 - smoothstep(0.0, 0.10, abs(p.y)), jet = exp(-length(vec2((p.x + 0.86) * 2.2, p.y * 4.5)) * 2.6);
-		light = (mix(vec3(0.30, 0.33, 0.40), tint, 0.35) * (0.75 + 0.8 * ridge) * hull + mix(tint, vec3(1.0), 0.6) * jet * 1.3) * t; cover = hull * t;
 	} else {
-		// 10: a soft shade behind an emblem.
+		// 8: a soft shade behind an emblem.
 		cover = exp(-r * r * 3.2) * 0.72 * t * end;
 	}
 	COLOR = vec4(light, cover);

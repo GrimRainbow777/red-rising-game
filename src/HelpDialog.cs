@@ -174,7 +174,7 @@ public static partial class HelpDialog
         Fact(f, "reward", "Reward", $"+{Balance.RewardMood(new Person(), true):0} loyalty for {Money(v, a)}. The others notice, and the proud ones mind.");
         Fact(f, "appoint", "Offices", "Whoever holds the office they want grows more loyal. Whoever does not drifts away, and an Heir in waiting drifts fastest.");
         Fact(f, "bribe", "Bribes", $"For {Money(v, new Order(OrderKind.Suborn))} your Spymaster works on someone else's circle. If they are caught, you lose {Shame(v, Balance.BribeShame)} standing and hand that House a just cause for war.");
-        Fact(f, "duel", "Duels", $"A challenge costs {Money(v, new Order(OrderKind.Duel))}. The winner gains {Balance.DuelFame:0} standing and {Balance.DuelInfluence:0} influence. The loser drops {Shame(v, Balance.DuelShame)} standing, and 1 in {1 / Balance.DuelDeath:0} does not survive it. If you refuse a challenge, you lose {Odds.Refusal(v.Me.Id):0.#}.");
+        Fact(f, "duel", "Duels", $"Golds settle insults with the razor, a blade that is also a whip. A challenge costs {Money(v, new Order(OrderKind.Duel))}. The winner gains {Balance.DuelFame:0} standing and {Balance.DuelInfluence:0} influence. The loser drops {Shame(v, Balance.DuelShame)} standing, and 1 in {1 / Balance.DuelDeath:0} does not survive it. If you refuse a challenge, you lose {Odds.Refusal(v.Me.Id):0.#}.");
         Fact(f, "reform", "Reforms", "Lasting laws, bought with influence. Each one wins some Colors, offends others, and changes how your House works.");
         Fact(f, "court", "Minor Houses", $"Court them with influence. At {Balance.CourtGoal:0} trust a province joins you with its garrison, and nobody has to die. Each visit also costs your rivals {Balance.CourtRivalry:0} trust there.");
     }
@@ -188,7 +188,7 @@ public static partial class HelpDialog
         Fact(f, "fort", "Defense", $"Each fort makes the defenders {Percent(Balance.FortBonus)} stronger, up to {Balance.MaxWorks} forts. A province that is taken loses one.");
         Fact(f, "attack", "After the battle", $"Winners bury people too. A failed attack costs {Shame(v, Balance.DefeatShame)} standing, breaks fear at home, and brings back about a third of the legions.");
         Fact(f, "praetor", "The last stand", $"A House with few provinces fights harder. Down to its last one, its troops are {Percent(Balance.LastStand(1) - 1)} stronger.");
-        Fact(f, "rain", "The Iron Rain", $"Legions fall from orbit on any province of the same world, or of a world next to it by fleet lane. They fight {Percent(Balance.RainBonus - 1)} better. Blues must be willing to fly, and the fleet then refits for {Balance.RestTurns(v.Pace)} turns.");
+        Fact(f, "rain", "The Iron Rain", $"Legions fall from orbit in starShells, on any province of the same world, or of a world next to it by fleet lane. They fight {Percent(Balance.RainBonus - 1)} better. Blues must be willing to fly, and the fleet then refits for {Balance.RestTurns(v.Pace)} turns.");
         Fact(f, "parley", "Truce", $"Either side can offer one for {Money(v, new Order(OrderKind.OfferTruce))}. It holds for {Balance.TruceTurns(v.Turns)} turns. While either of you claims the Sovereign's seat, there is none.");
     }
     static void Rising(VBoxContainer c, GameScreen g)
@@ -223,9 +223,9 @@ public static partial class HelpDialog
     {
         Lead(c, "Everything can be done with the mouse. These are for people in a hurry."); int worlds = g.V.Worlds.Count(); var grid = Facts(c);
         void K(string what, params string[] keys) { var r = grid.Add(Kit.Row(6)).Grow().Min(0, 32); var caps = r.Add(Kit.Row(5)).Min(132); foreach (var k in keys) caps.Add(k is "to" or "or" ? Kit.Label(k, 16, Ui.Dim) : Cap(k)); r.Add(Kit.Label(what, 16, Ui.Text)).Grow(); }
-        K("End the turn", "Enter"); K("Close, deselect, or pause", "Esc"); K("Globe or flat map", "M"); K("The Solar System", "S");
-        if (worlds > 1) K("Go to a world", "1", "to", $"{worlds}"); K("Answer a question", "1", "to", "4"); K("Inner circle", "C"); K("Rival Houses", "R"); K("Reforms", "F"); K("News", "N"); K("Full screen", "F11");
-        Part(c, "On the map", "map"); var f = Facts(c); Fact(f, "map", "Click", "Selects a province, a moon or a world. A double click also turns the map to it."); Fact(f, "globe", "Drag", "Turns the world under you."); Fact(f, "solar", "Mouse wheel", "Moves closer or away. Keep going out to see the whole Solar System.");
+        K("End the turn", "Enter"); K("Close, one level up, or pause", "Esc"); K("One level up", "Backspace"); K("Globe or flat map", "M"); K("Turn or move the view", "W", "A", "S", "D");
+        if (worlds > 1) { K("The Solar System", "0"); K("Go to a world", "1", "to", $"{worlds}"); K("Next world", "Q", "or", "E"); } K("Your home province", "Home"); K("Visit the city", "V"); K("Answer a question", "1", "to", "4"); K("Inner circle", "C"); K("Rival Houses", "R"); K("Reforms", "F"); K("News", "N"); K("Full screen", "F11");
+        Part(c, "On the map", "map"); var f = Facts(c); Fact(f, "map", "Click", "Selects a province, or flies to a world or along a lane. A double click moves closer, and a second one leads into the city."); Fact(f, "globe", "Drag", "Turns the world under you. With the right button you move the picture once you are closer."); Fact(f, "solar", "Mouse wheel", "Moves towards the pointer or away, from the Solar System to a world and down to a city, and all the way back.");
     }
     static Control Cap(string key) { var p = new PanelContainer().Mid(); var s = Ui.Box(new Color("0a101c"), 0, Ui.Line, 1, 5); s.ContentMarginLeft = s.ContentMarginRight = 9; s.ContentMarginTop = 2; s.ContentMarginBottom = 3; s.BorderWidthBottom = 3; p.AddThemeStyleboxOverride("panel", s); p.Add(Kit.Label(key, 16, Ui.Text, Ui.CondSemi).Centred()).Min(12); return p; }
 

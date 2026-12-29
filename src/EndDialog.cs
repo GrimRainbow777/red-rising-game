@@ -40,8 +40,8 @@ public static class EndDialog
             Outcome.Claim => ($"{winner} takes the seat", "They said it aloud, and then they held on until it was true. The Society has a new Sovereign." + (fallen != "" ? fallen : shared ? "" : " You will be expected to kneel, and to look as if you meant it.")),
             Outcome.Conquest when won && !shared => ("No one is left to object", "The last rival banner has come down. What remains is a very long table, set for one, and an open road to the Sovereign's seat."),
             Outcome.Conquest => ($"{winner} stands alone", "Every other banner has come down. The history of these years will be short, and they will write it." + fallen),
-            Outcome.Standing when won && !shared => ("First among the Houses", "The Summit would wait no longer. It weighed land, names and loyalty, and it chose you. Smile. They will all want to be thanked."),
-            Outcome.Standing => ($"The Summit names {winner}", "It would wait no longer. It weighed land, names and loyalty, and made its choice." + (fallen != "" ? fallen : shared ? "" : " The others may applaud. It is noted who does it slowly.")),
+            Outcome.Standing when won && !shared => ("First among the Houses", "The Senate would wait no longer. It weighed land, names and loyalty, and it chose you. Smile. They will all want to be thanked."),
+            Outcome.Standing => ($"The Senate names {winner}", "It would wait no longer. It weighed land, names and loyalty, and made its choice." + (fallen != "" ? fallen : shared ? "" : " The others may applaud. It is noted who does it slowly.")),
             _ => ("The chains are broken", (mars ? "Mars belongs to the people who dug it." : "World after world belongs to the people who built it.") + " There will be no Sovereign this year. Down in the tunnels they are singing the forbidden song, and nobody is left to forbid it."),
         };
     }

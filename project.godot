@@ -25,6 +25,13 @@ mouse_cursor/tooltip_position_offset=Vector2(14, 22)
 
 project/assembly_name="RedRising"
 
+[shader_globals]
+
+map_quality={
+"type": "float",
+"value": 2.0
+}
+
 [rendering]
 
 renderer/rendering_method="forward_plus"

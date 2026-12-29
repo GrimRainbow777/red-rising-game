@@ -85,13 +85,13 @@ public partial class HudOrders : GamePanel
 /// <summary>The way around the Solar System: every world of the match, who holds it, and where trouble is near.</summary>
 public partial class HudWorlds : GamePanel
 {
-    const int Ball = 44;
+    const int Ball = 44; readonly HashSet<(int Turn, int Seat, World World)> seen = [];   // the warnings that have already caught the eye
 
     public override void _Ready() => Game.Resized += Refresh;
     public override void Refresh()
     {
         this.Clear(); var v = Game.V; var worlds = v.Worlds.ToList(); var glass = Kit.Glass(5); AddThemeStyleboxOverride("panel", glass); var row = this.Add(Kit.Row(2)); var here = Game.Map.Current;
-        var all = row.Add(new Tile(() => Game.Map.ShowWorld(null), "The Solar System\nAll worlds of this match and the lanes between them.\nKey: S", 6, 3, lit: here == null)); Title(Stack(all, Kit.Icon("solar", 32, here == null ? Ui.Accent : Ui.Dim)), "All worlds", here == null);
+        var all = row.Add(new Tile(() => Game.Map.ShowWorld(null), "The Solar System\nAll worlds of this match and the lanes between them.\nKey: 0", 6, 3, lit: here == null)); Title(Stack(all, Kit.Icon("solar", 32, here == null ? Ui.Accent : Ui.Dim)), "All worlds", here == null);
         foreach (var w in worlds) Planet(row, w, w == here);
         var flat = row.Add(new Tile(() => { Game.Map.Flat = !Game.Map.Flat; Game.Refresh(); }, (Game.Map.Flat ? "Show globes\nRolls the maps up again." : "Show flat maps\nUnrolls the globe, so that you see all of a world at once.") + "\nKey: M", 6, 3)); Title(Stack(flat, Kit.Icon(Game.Map.Flat ? "globe" : "map", 30, Ui.Dim)), Game.Map.Flat ? "Globe" : "Flat map", false);
         if (Game.Size.X - GameScreen.OrdersWidth - GameScreen.EndWidth - GameScreen.Edge * 4 > 76 * (worlds.Count + 2) + 300) Legend(row);
@@ -104,13 +104,15 @@ public partial class HudWorlds : GamePanel
 
     void Planet(Container row, World w, bool on)
     {
-        var v = Game.V; var info = Lore.Of(w); var land = v.On(w).ToList(); int mine = land.Count(r => r.Owner == v.Seat); var threats = Threats(land).ToList(); bool throne = Lore.Regions[v.Throne].World == w;
+        var v = Game.V; var info = Lore.Of(w); var land = v.On(w).ToList(); int mine = land.Count(r => r.Owner == v.Seat); var threats = Threats(land).ToList(); List<RegionView> prey = v.Over ? [] : Game.Get<SidePanel>().Reach().Where(r => Lore.Regions[r.Id].World == w).Select(r => v.Regions[r.Id]).ToList(); bool throne = Lore.Regions[v.Throne].World == w;
         string held = mine == 0 ? $"You hold none of its {land.Count} provinces." : mine == land.Count ? $"All {land.Count} provinces are yours. {info.BonusText}" : $"You hold {mine} of {land.Count} provinces.";
         var others = land.Where(r => r.Owner != v.Seat).GroupBy(r => r.Owner).OrderByDescending(g => g.Count()).Select(g => $"{(g.Key == Region.Minor ? "minor Houses" : g.Key == Region.Rebels ? "the Rising" : Game.HouseName(g.Key))} {g.Count()}").ToList();
-        var t = row.Add(new Tile(() => Game.Map.ShowWorld(w), $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\nThe Sovereign's seat can only be claimed from {Lore.InText(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w)) + $"\nKey: {(int)w + 1}{string.Concat(threats.Select(x => "\n!" + x))}", 6, 3, lit: on));
+        var t = row.Add(new Tile(() => Game.Map.ShowWorld(w), $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\nThe Sovereign's seat can only be claimed from {Lore.InText(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w)) + $"{(prey.Count > 0 ? $"\nYou could take {Few(prey)} this turn." : "")}\nKey: {(int)w + 1}{string.Concat(threats.Select(x => "\n!" + x))}", 6, 3, lit: on));
         var c = Stack(t, new Globe(w, Ball, on)); Title(c, info.Name, on || mine > 0); var bar = c.Add(new Shares(land.OrderBy(r => r.Owner == v.Seat ? -9 : r.Owner == Region.Minor ? 99 : r.Owner == Region.Rebels ? 98 : r.Owner).Select(r => Game.Map.OwnerColor(r.Owner)).ToList()));
         if (throne) { var k = t.Add(new Mark("claim", Ui.Warn)); k.Position = new(4, 2); }
-        if (threats.Count > 0) { var k = t.Add(new Mark("", Ui.Bad)); k.Position = new(50, 4); }
+        if (threats.Count > 0) { var k = t.Add(new Mark("warning", Ui.Bad)); k.Position = new(50, 2); if (seen.Add((v.Turn, v.Seat, w))) k.Beat(); } if (prey.Count > 0) { var k = t.Add(new Mark("attack", Ui.Accent)); k.Position = new(50, threats.Count > 0 ? 24 : 2); }
+        // A planet in the sky lights up together with its picture down here.
+        t.MouseEntered += () => Game.Map.Hint(w); t.MouseExited += () => Game.Map.Hint(null);
     }
     /// <summary>What may soon cost the player something on these provinces, as far as they can know.</summary>
     IEnumerable<string> Threats(List<RegionView> land)
@@ -154,8 +156,10 @@ public partial class HudWorlds : GamePanel
     {
         readonly Texture2D? icon; readonly Color ink;
         public Mark() { }
-        public Mark(string icon, Color ink) { this.icon = icon == "" ? null : Ui.Icon(icon); this.ink = ink; Size = new(18, 18); MouseFilter = MouseFilterEnum.Ignore; TextureFilter = TextureFilterEnum.LinearWithMipmaps; }
-        public override void _Draw() { var dark = new Color("0a101c"); if (icon != null) { DrawCircle(Size / 2, 10, dark, true, -1, true); DrawTextureRect(icon, new Rect2(2, 2, 14, 14), false, ink); } else { DrawCircle(Size / 2, 7, dark, true, -1, true); DrawCircle(Size / 2, 5, ink, true, -1, true); } }
+        public Mark(string icon, Color ink) { this.icon = Ui.Icon(icon); this.ink = ink; Size = new(18, 18); MouseFilter = MouseFilterEnum.Ignore; TextureFilter = TextureFilterEnum.LinearWithMipmaps; }
+        /// <summary>Swells a few times when it appears, to catch the eye, and then keeps still.</summary>
+        public void Beat() { PivotOffset = Size / 2; var t = CreateTween().SetLoops(3); t.TweenProperty(this, "scale", Vector2.One * 1.25f, .22f).SetTrans(Tween.TransitionType.Sine); t.TweenProperty(this, "scale", Vector2.One, .3f).SetTrans(Tween.TransitionType.Sine); }
+        public override void _Draw() { DrawCircle(Size / 2, 10, new("0a101c"), true, -1, true); if (icon != null) DrawTextureRect(icon, new Rect2(2, 2, 14, 14), false, ink); }
     }
 
     /// <summary>A little lit globe, turned slowly by its shader, with a ring in the accent color around the world on the screen.</summary>

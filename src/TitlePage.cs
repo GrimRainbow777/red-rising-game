@@ -34,8 +34,8 @@ public partial class TitlePage : MenuPage
         lines.Add(new MenuLine("How to play", () => Menu.Go(new HowToPage())));
         lines.Add(new MenuLine("Credits", () => Menu.Go(new CreditsPage())));
         lines.Add(new MenuLine("Full screen", Main.ToggleFullScreen, "F11"));
-        MenuLine graphics = null!; graphics = lines.Add(new MenuLine("Graphics", () => { Settings.LowGraphics = !Settings.LowGraphics; Say(); })); Say();
-        void Say() { var now = Settings.Graphics.First(x => x.Low == Settings.LowGraphics); graphics.Note = now.Name; graphics.TooltipText = now.Tip; }
+        MenuLine graphics = null!; graphics = lines.Add(new MenuLine("Graphics", () => { Settings.Level = Settings.Level == Quality.Low ? Quality.High : Settings.Level - 1; Say(); })); Say();
+        void Say() { var now = Settings.Graphics.First(x => x.Level == Settings.Level); graphics.Note = now.Name; graphics.TooltipText = now.Tip; }
         lines.Add(new MenuLine("Quit", () => GetTree().Quit()));
 
         var foot = this.Add(Kit.Label($"Version {ProjectSettings.GetSetting("application/config/version")}  ·  A private fan project", 14, Ui.Dim)); foot.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight, LayoutPresetMode.Minsize, 24);
