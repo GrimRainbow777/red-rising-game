@@ -90,8 +90,8 @@ void fragment() {
 	if (sorted > 0.5 && kerb > 0.0) {
 		// Five ribbons, the highest beside the houses and the red one, the narrowest, along the gutter.
 		float o = -d; int r = o < 0.85 ? 0 : o < 1.28 ? 1 : o < 1.72 ? 2 : o < 2.15 ? 3 : 4; vec3 mark = r == 0 ? mix(vec3(0.62, 0.70, 0.80), vec3(0.95, 0.62, 0.16), step(0.7, t.a)) : r == 1 ? vec3(0.05, 0.36, 0.62) : r == 2 ? vec3(0.40, 0.44, 0.48) : r == 3 ? vec3(0.90, 0.36, 0.06) : vec3(0.78, 0.05, 0.03);
-		float rim = r == 0 ? 0.85 : r == 1 ? 1.28 : r == 2 ? 1.72 : r == 3 ? 2.15 : 2.56, seam_ = line(o, rim, 0.03, px) * min(1.0, 0.09 / px + 0.1) * smoothstep(420.0, 90.0, away), dirt = (1.0 - t.a) * smoothstep(0.35, 0.8, mid.g * 0.6 + fine.r * 0.4);
-		built = mix(built, mix(walk, mark * luma(walk) * 1.6, 0.30 * (1.0 - 0.6 * dirt)), kerb * smoothstep(700.0, 200.0, away)); built = mix(built, mark * 0.6, seam_ * (0.85 - 0.4 * dirt)); ribbon = mark * seam_ * kerb * town;
+		float rim = r == 0 ? 0.85 : r == 1 ? 1.28 : r == 2 ? 1.72 : r == 3 ? 2.15 : 2.56, seam_ = line(o, rim, 0.0, max(px, 0.16)) * min(1.0, 0.12 / px + 0.1) * smoothstep(420.0, 90.0, away), dirt = (1.0 - t.a) * smoothstep(0.35, 0.8, mid.g * 0.6 + fine.r * 0.4);
+		built = mix(built, mix(walk, mark * luma(walk) * 1.6, 0.30 * (1.0 - 0.6 * dirt)), kerb * smoothstep(700.0, 200.0, away)); built = mix(built, mark * 0.6, seam_ * (0.95 - 0.4 * dirt)); ribbon = mark * seam_ * kerb * town;
 	}
 	float edge = line(d, -2.6, 0.10, px) * near; built = mix(built, paving * 0.5, edge * 0.7);
 	built = mix(built, soil * 0.7, 0.18 * smoothstep(0.55, 0.9, mid.g) * (1.0 - deck));
