@@ -67,10 +67,10 @@ public partial class War : Node3D
     static float Dice(int a, int b = 0) { uint h = (uint)(a * 374761393 + b * 668265263); h = (h ^ h >> 13) * 1274126177; return ((h ^ h >> 16) & 0xffffff) / 16777216f; }
     static Vector3 Dice3(int a, int b) => new(Dice(a, b) * 2 - 1, Dice(a, b + 1) * 2 - 1, Dice(a, b + 2) * 2 - 1);
     /// <summary>A curve from a to c that bends towards b.</summary>
-    static Vector3 Bow(Vector3 a, Vector3 b, Vector3 c, float u) => a.Lerp(b, u).Lerp(b.Lerp(c, u), u);
+    public static Vector3 Bow(Vector3 a, Vector3 b, Vector3 c, float u) => a.Lerp(b, u).Lerp(b.Lerp(c, u), u);
     static float Part(float t, float from, float length) => (t - from) / length;
     /// <summary>From 0 to 1 at an even speed, but with a soft start and a soft end.</summary>
-    static float Ride(float u, float soft = .3f) { u = Math.Clamp(u, 0, 1); return Mathf.Lerp(u, MapGeo.Smooth(0, 1, u), soft); }
+    public static float Ride(float u, float soft = .3f) { u = Math.Clamp(u, 0, 1); return Mathf.Lerp(u, MapGeo.Smooth(0, 1, u), soft); }
 
     // ------------------------------------------------------------ the stage
 

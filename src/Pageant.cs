@@ -19,13 +19,13 @@ public partial class Pageant : Control
 
     public Pageant(CityLook look, int region)
     {
-        MouseFilter = MouseFilterEnum.Ignore; AddChild(view); AddChild(new TextureRect { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Texture = view.GetTexture(), MouseFilter = MouseFilterEnum.Ignore }); view.AddChild(eye);
+        MouseFilter = MouseFilterEnum.Ignore; AddChild(view); this.Add(new TextureRect { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Texture = view.GetTexture(), MouseFilter = MouseFilterEnum.Ignore }).Fill(); view.AddChild(eye);
         foreach (var name in new[] { "wall", "built", "ground", "water", "leaf", "flag", "pool", "glass", "vault", "figure", "move", "smoke", "glow", "drift", "order", "screen", "mark" }) CityParts.Look(name);
         foreach (var (k, v) in new (string, Variant)[] { ("wet", 0f), ("frost", 0f), ("gale", 1f), ("flash", 0f), ("anger", 0f), ("larger", 1f), ("clearing", 0f) }) CityParts.Tell(k, v);
         view.AddChild(Sky = new CitySky(look, region, Low)); view.AddChild(Life = new CityLife { Low = Low }); view.AddChild(Field = new CityField { Low = Low, Shadows = 160 }); view.AddChild(Fleet = new Fleet(Low ? 700 : 2600));
         CityParts.Look("figure").SetShaderParameter("larger", 1f); foreach (var n in new[] { "move", "figure" }) CityParts.Look(n).SetShaderParameter("clearing", 0f); Fit(); Resized += Fit;
     }
-    public override void _Ready() { SetAnchorsPreset(LayoutPreset.FullRect); ((Control)GetChild(1)).SetAnchorsPreset(LayoutPreset.FullRect); Fit(); eye.MakeCurrent(); }
+    public override void _Ready() { this.Fill(); Fit(); eye.MakeCurrent(); }
     void Fit() { if (!IsInsideTree()) return; var root = GetViewport(); var s = Size * root.GetFinalTransform().Scale; view.Size = new(Math.Max(8, (int)s.X), Math.Max(8, (int)s.Y)); view.Msaa3D = root.Msaa3D; view.Scaling3DScale = root.Scaling3DScale; view.MeshLodThreshold = root.MeshLodThreshold; }
 
     // ------------------------------------------------------------ building

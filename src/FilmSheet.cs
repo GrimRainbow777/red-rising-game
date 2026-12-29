@@ -17,21 +17,22 @@ public partial class FilmSheet : Control
         Color Of(Paint p) => p == Paint.Rising ? Ui.RebelRed : (int)p < 6 ? Ui.Of((HouseId)(int)p) : Ui.Neutral; var cast = new War.Cast(region, War.Act.Space, won, a, b, Of(a), Of(b), detail.Contains("great"), 1); HouseId House(Paint p) => (HouseId)Math.Min((int)p, 5);
         return name switch
         {
-            "call" => new WarReel(cast with { Part = War.Act.Call }, "The call", "House Augustus calls an Iron Rain on Agea."), "rain" => new WarReel(cast with { Part = War.Act.Rain }), "space" => new WarReel(cast), 
+            "call" => new WarReel(cast with { Part = War.Act.Call }, "The call", "House Augustus calls an Iron Rain on Agea."), "rain" => new WarReel(cast with { Part = War.Act.Rain }), "space" => new WarReel(cast),
+            "rite" => new Rite(region, a.ToString(), detail == "" ? "Valeria" : detail, a, Of(a), Ui.Charge(House(a)), Ui.Mark(House(a))),
             _ => throw new ArgumentException(name),
         };
     }
     async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
     public override async void _Ready()
     {
-        SetAnchorsPreset(LayoutPreset.FullRect); AddChild(new ColorRect { Color = Colors.Black }); ((Control)GetChild(0)).SetAnchorsPreset(LayoutPreset.FullRect); AddChild(MapLight.Make()); Settings.Load(GetViewport()); await Frames(2);
+        this.Fill(); AddChild(MapLight.Make()); Settings.Load(GetViewport()); MapArt.Soft = Pageant.Simple; await Frames(2);
         try { foreach (var line in System.IO.File.ReadAllLines(OS.GetCmdlineUserArgs()[0])) await Sheet(line.Split(' ', StringSplitOptions.RemoveEmptyEntries)); } catch (Exception e) { GD.PushError(e.ToString()); } while (CityStage.Busy) await Frames(1); GetTree().Quit();
     }
     async Task Sheet(string[] a)
     {
         if (a.Length == 0 || a[0][0] == '#') return; if (a[0] == "quality") { Settings.Level = Enum.Parse<Quality>(a[1]); return; } float F(int i) => float.Parse(a[i], System.Globalization.CultureInfo.InvariantCulture); int n = int.Parse(a[7]); Ui.Accent = Ui.Ink((HouseId)Math.Min((int)Enum.Parse<Paint>(a[3]), 5));
         var reel = Make(a[0], int.Parse(a[1]), a[2] == "won", Enum.Parse<Paint>(a[3]), Enum.Parse<Paint>(a[4]), string.Join(' ', a.Skip(9))); while (!reel.Ready()) await Frames(1); var clock = System.Diagnostics.Stopwatch.StartNew(); reel.Begin(this); double made = clock.Elapsed.TotalMilliseconds;
-        var veil = new ColorRect { MouseFilter = MouseFilterEnum.Ignore }; AddChild(veil); veil.SetAnchorsPreset(LayoutPreset.FullRect); var frame = new FilmFrame(); AddChild(frame); frame.SetAnchorsPreset(LayoutPreset.FullRect); Image? all = null; int across = n > 9 ? 4 : n > 4 ? 3 : 2; if (n == 1) across = 1;
+        var veil = new ColorRect { MouseFilter = MouseFilterEnum.Ignore }; this.Add(veil).Fill(); var frame = new FilmFrame(); this.Add(frame).Fill(); Image? all = null; int across = n > 9 ? 4 : n > 4 ? 3 : 2; if (n == 1) across = 1;
         for (int i = 0; i < n; i++)
         {
             float at = n == 1 ? F(5) : Mathf.Lerp(F(5), F(6), i / (n - 1f)); reel.Show(at); veil.Color = reel.Veil; frame.Show(reel, at, false, 1); await Frames(2); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var img = GetViewport().GetTexture().GetImage(); img.Convert(Image.Format.Rgb8); if (n > 1 && img.GetWidth() > 640) img.Resize(640, 640 * img.GetHeight() / img.GetWidth(), Image.Interpolation.Lanczos);
