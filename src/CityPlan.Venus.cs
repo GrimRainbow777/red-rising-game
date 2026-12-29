@@ -70,7 +70,7 @@ public sealed partial class CityPlan
             // Water falls over each wall into a pool. Steps climb on both sides of it.
             for (int k = 1; k <= Steps; k++)
             {
-                float y = Level(k - 1), z = Axes(Top).Up - Rim(k); Vector3 W(float x, float up, float on) { var p = P.Local(x, z + on); return new(p.X, y + up, p.Y); } m.Mark = new(1, 0, .35f, 0); m.Quad(W(11, 0, -3.4f), W(-11, 0, -3.4f), W(-9, Rise + .9f, -.6f), W(9, Rise + .9f, -.6f), "marble"); m.Mark = new(1, .2f, 0, 0); foreach (int e in new[] { -1, 1 }) { m.Box(W(e * 13, Rise / 2 + 1, 0), new(3, Rise + 5, 5), -P.Ahead, "marble", "gold"); for (int i = 0; i < 9; i++) m.Box(W(e * 21, Rise * (i + .5f) / 9 - Rise / 18, -13.5f + i * 1.7f), new(12, Rise * (i + 1) / 9, 1.8f), -P.Ahead, "marble", "paving"); }
+                float y = Level(k - 1), z = Axes(Top).Up - Rim(k); Vector3 W(float x, float up, float on) { var p = P.Local(x, z + on); return new(p.X, y + up, p.Y); } m.Mark = new(1, 0, .10f, 0); m.Quad(W(11, 0, -3.4f), W(-11, 0, -3.4f), W(-9, Rise + .9f, -.6f), W(9, Rise + .9f, -.6f), "marble"); m.Mark = new(1, .2f, 0, 0); foreach (int e in new[] { -1, 1 }) { m.Box(W(e * 13, Rise / 2 + 1, 0), new(3, Rise + 5, 5), -P.Ahead, "marble", "gold"); for (int i = 0; i < 9; i++) m.Box(W(e * 21, Rise * (i + .5f) / 9 - Rise / 18, -13.5f + i * 1.7f), new(12, Rise * (i + 1) / 9, 1.8f), -P.Ahead, "marble", "paving"); }
             }
         }
         public override IEnumerable<Sheet> Sheets(bool low)

@@ -57,7 +57,7 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     public void Around(Block b)
     {
         var c = b.Corners; Vector3[] Ring(float off) => [.. Enumerable.Range(0, 4).Select(i => { Vector2 Out(Vector2 a, Vector2 e) { var d = (e - a).Normalized(); return new(d.Y, -d.X); } var m = c[i] + (Out(c[(i + 3) % 4], c[i]) + Out(c[i], c[(i + 1) % 4])) * off; return On(m); })];
-        var ring = Ring(1.35f); float len = 0; for (int i = 0; i < 4; i++) len += ring[i].DistanceTo(ring[(i + 1) % 4]); if (ring.Max(p => p.Y) - ring.Min(p => p.Y) > 14) return;
+        var ring = Ring(1.35f); float len = 0; for (int i = 0; i < 4; i++) len += ring[i].DistanceTo(ring[(i + 1) % 4]); if (ring.Max(p => p.Y) - ring.Min(p => p.Y) > 14 || Wet(On(b.Mid)) && ring.Count(Wet) > 1) return;
         float many = b.Zone switch { Zone.Plaza => 26, Zone.Market => 26, Zone.High => 9, Zone.Middle => 13, Zone.Low => 14, Zone.Port => 8, Zone.Mine => 9, Zone.Barracks => 5, Zone.Palace => 9, Zone.Park => 9, Zone.Works => 7, _ => 2 }; Walk(life.Path(ring, p => Clear(p, b.Mid)), len, Folk(b.Zone), many, .95f);
         if (b.Zone is Zone.Plaza or Zone.Market or Zone.Palace)
         {
