@@ -21,8 +21,16 @@ public partial class War
         new(ShipKind.Dreadnought, new(17, 1, -6), -.10f, 1), new(ShipKind.Destroyer, new(13, 10, -22), .3f, 1), new(ShipKind.Destroyer, new(12, -10, -10), -.2f, 2), new(ShipKind.Dreadnought, new(36, -6, -60), 0, 0), new(ShipKind.Corvette, new(8, -7, 13), .4f, 2), new(ShipKind.Corvette, new(9, 9, 5), 0, 0), new(ShipKind.Destroyer, new(26, 13, -44), .1f, 0), new(ShipKind.Corvette, new(12, -4, -40), 0, 1),
     ];
     Vector3 noon; bool docks;
+    /// <summary>Where leechCraft and soldiers land on the hull of the flagship: the place and the way out of the wall, in units of the model.</summary>
+    static (Vector3 At, Vector3 Out)[]? landings;
+    static (Vector3 At, Vector3 Out)[] Landings()
+    {
+        if (landings != null) return landings; var hull = Ships.Of(ShipKind.Dreadnought, 1).GenerateTriangleMesh(); var all = new List<(Vector3, Vector3)>();
+        for (int i = 0; i < 90 && all.Count < 60; i++) { var from = new Vector3(.5f, -.045f + .085f * Dice(i, 74), .30f - .40f * Dice(i, 73)); var hit = hull.IntersectRay(from, Vector3.Left); if (hit.Count == 0) continue; var way = hit["normal"].AsVector3(); if (way.X < 0) way = -way; if (way.X > .35f) all.Add((hit["position"].AsVector3(), way)); }
+        return landings = [.. all];
+    }
 
-    void SpaceStage() { noon = new Vector3(-.50f, .46f, .73f).Normalized(); docks = station != null; if (docks) orbit.SetShaderParameter("far_body", default(Vector4)); }
+    void SpaceStage() { noon = new Vector3(-.50f, .46f, .73f).Normalized(); docks = station != null; Landings(); if (docks) orbit.SetShaderParameter("far_body", default(Vector4)); }
 
     /// <summary>Where a ship is and where its bow points. They come towards each other, and then slide past side by side.</summary>
     (Vector3 At, Vector3 Ahead, float Roll, float Power) Stands(int team, int i, float s)
@@ -43,7 +51,7 @@ public partial class War
         else if (t < Bore) { float u = Ride((t - Closer) / (Bore - Closer)); Film(Bow(new Vector3(-1, -5.5f, 30), new(1.5f, -2, 24), new(0, 3, 19), u), Bow(new Vector3(3, 1.5f, -10), new(1, 1, -12), new(-1, 0, -14), u), 58, -.14f + .22f * u, .5f); }
         else if (t < Falls + .25f) { float u = Ride((t - Bore) / (Falls + .25f - Bore)); Film(Bow(side + new Vector3(-5.5f, 3.6f, 7.5f), side + new Vector3(-4.6f, 2.4f, 5), side + new Vector3(-4.2f, 1.6f, 2.4f), u), side + new Vector3(1.5f, -.1f, -3.5f + 1.5f * u), 50, .10f * u, .35f); }
         else { float u = Ride((t - Falls - .25f) / 1.9f, .6f); Film(Bow(new Vector3(-13, 7, 30), new(-19, 11, 38), new(-24, 14, 45), u), Bow(new Vector3(9, 0, -8), new(7, 0, -12), new(5, 0, -14), u), 48, -.05f, .15f * (1 - u)); }
-        var glow = Tone(air); Shine(noon, new(1, .96f, .90f), new Color(glow.X * .20f + .03f, glow.Y * .20f + .03f, glow.Z * .22f + .04f)); Orbit(World0, docks ? 420 : 120, .55f);
+        var glow = Tone(air); Shine(noon, new(1, .96f, .90f), new Color(glow.X * .20f + .03f, glow.Y * .20f + .03f, glow.Z * .22f + .04f)); Orbit(World0, docks ? 160 : 120, .55f);
         if (station != null) { station.Stand(new Vector3(96, -8, -150), new Basis(Vector3.Right, .35f) * new Basis(Vector3.Up, .5f), 44, noon, 0, 0); }
         for (int team = 0; team < 2; team++) Line(team); Salvos(); Wings(); Boarding();
         Veil = Colors.Black.Alpha(MapGeo.Smooth(.3f, 0, t));
@@ -101,15 +109,15 @@ public partial class War
     /// <summary>LeechCraft cross over to the flagship that the camera follows, clamp down on its flank and burn their way in with a ring of molten metal. If the attack fails, most of them never arrive.</summary>
     void Boarding()
     {
-        int n = low ? 12 : 26; var big = Stands(1, 0, t); for (int i = 0; i < n; i++)
+        int n = low ? 12 : 24; var big = Stands(1, 0, t); var spots = Landings(); if (spots.Length == 0) return; var above = Vector3.Up.Rotated(big.Ahead, big.Roll); var frame = new Basis(above.Cross(-big.Ahead).Normalized(), above, -big.Ahead); const float hull = 40; for (int i = 0; i < n; i++)
         {
-            float land = Bore + .05f + .9f * Dice(i, 71), dies = !cast.Won && i % 3 != 0 ? land - .15f - .45f * Dice(i, 72) : 99; float g = Part(t, land - 1.7f, 1.7f); if (g <= 0) continue; var spot = big.Ahead * ((i / (float)n - .5f) * 26 + 1.5f) + new Vector3(-2.05f, (Dice(i, 74) - .5f) * 1.5f, 0).Rotated(big.Ahead, big.Roll);
+            float land = Bore + .05f + .9f * Dice(i, 71), dies = !cast.Won && i % 3 != 0 ? land - .15f - .45f * Dice(i, 72) : 99; float g = Part(t, land - 1.7f, 1.7f); if (g <= 0) continue; var (place, wall) = spots[i % spots.Length]; var spot = frame * place * hull; var way0 = frame * wall;
             Vector3 On(float s) => (new Vector3(-13 - 6 * Dice(i, 75), -3 + 7 * Dice(i, 76), 10 - 14 * Dice(i, 77)) + new Vector3(0, MathF.Sin(s * 5 + i) * .8f * (1 - s), 0)).Lerp(big.At + spot, 1 - MathF.Pow(1 - s, 1.7f)); if (t > dies) { Blast(On(Part(dies, land - 1.7f, 1.7f)), .75f, t - dies, i, .7f); continue; }
-            if (g < 1) { var p = On(g); Ship(ShipKind.Leechcraft, p, On(g + .01f) - p, cast.Ours, 1.3f, 1.8f, seed: i); continue; }
-            float burn = t - land; var at = big.At + spot; Ship(ShipKind.Leechcraft, at + new Vector3(-.18f, 0, 0), Vector3.Right, cast.Ours, .1f, 1.8f, seed: i); float hot = MapGeo.Smooth(0, .25f, burn) * MapGeo.Smooth(2.2f, 1.0f, burn); Spot(at, .85f, new Color(1, .46f, .12f, 0) * (1.6f * hot));
-            for (int k = 0; k < (low ? 4 : 10); k++) { float life = (t * 2.6f + Dice(i, k + 80)) % 1; var way = new Vector3(-.5f - Dice(k, i), Dice(k, i + 9) * 2 - 1, Dice(k, i + 19) * 2 - 1).Normalized(); Glow(Fleet.Glow.Beam, at + way * (.3f + 1.0f * life), at + way * (.36f + 1.2f * life), .018f, new Color(1, .56f, .20f, 0) * (2 * hot * (1 - life))); }
+            if (g < 1) { var p = On(g); Ship(ShipKind.Leechcraft, p, On(g + .01f) - p, cast.Ours, 1.3f, 2.3f, seed: i); continue; }
+            float burn = t - land; var at = big.At + spot; Ship(ShipKind.Leechcraft, at + way0 * .38f, -way0, cast.Ours, .1f, 2.3f, seed: i); float hot = MapGeo.Smooth(0, .25f, burn) * MapGeo.Smooth(2.2f, 1.0f, burn); Spot(at, 1.25f, new Color(1, .46f, .12f, 0) * (1.6f * hot));
+            for (int k = 0; k < (low ? 4 : 10); k++) { float life = (t * 2.6f + Dice(i, k + 80)) % 1; var way = (way0 * (.4f + Dice(k, i)) + Dice3(k, i + 9)).Normalized(); Glow(Fleet.Glow.Beam, at + way * (.3f + 1.0f * life), at + way * (.36f + 1.2f * life), .018f, new Color(1, .56f, .20f, 0) * (2 * hot * (1 - life))); }
         }
         // Soldiers cross the last stretch on their own.
-        for (int i = 0; i < (low ? 14 : 44); i++) { float g = Part(t, Bore - .3f + 1.0f * Dice(i, 91), 1.2f); if (g is <= 0 or >= 1) continue; var to = big.At + big.Ahead * ((Dice(i, 92) - .5f) * 16) + new Vector3(-1.9f, (Dice(i, 93) - .5f) * 1.2f, 0); var from = to + new Vector3(-9 - 3 * Dice(i, 94), 3 * Dice(i, 95) - 1, 5 * Dice(i, 96)); var p = from.Lerp(to, g); Ship(ShipKind.Starshell, p, to - from, cast.Ours, 0, 2.2f, seed: i); Glow(Fleet.Glow.Jet, p, p - (to - from).Normalized() * .7f, .05f, new Color(.5f, .75f, 1, 0) * 1.4f, 0, i); }
+        for (int i = 0; i < (low ? 14 : 44); i++) { float g = Part(t, Bore - .3f + 1.0f * Dice(i, 91), 1.2f); if (g is <= 0 or >= 1) continue; var to = big.At + frame * spots[(i * 7 + 3) % spots.Length].At * hull; var from = to + new Vector3(-9 - 3 * Dice(i, 94), 3 * Dice(i, 95) - 1, 5 * Dice(i, 96)); var p = from.Lerp(to, g); Ship(ShipKind.Starshell, p, to - from, cast.Ours, 0, 2.2f, seed: i); Glow(Fleet.Glow.Jet, p, p - (to - from).Normalized() * .7f, .05f, new Color(.5f, .75f, 1, 0) * 1.4f, 0, i); }
     }
 }

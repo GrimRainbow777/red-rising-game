@@ -16,12 +16,14 @@ public partial class War : Node3D
 
     readonly Camera3D eye = new() { Near = .05f, Far = 4000, KeepAspect = Camera3D.KeepAspectEnum.Height }; readonly Fleet fleet = new(Settings.LowGraphics ? 1100 : 3600);
     readonly ShaderMaterial orbit = MapArt.Material("war_orbit", -100), sky = MapArt.Material("war_sky", -100), ground = MapArt.Material("war_ground"), dome = MapArt.Material("war_dome", 2);
-    readonly MeshInstance3D space, clouds, land, shield; MapStation? station; Cast cast = null!; float t, focal = 1000; Transform3D cam = Transform3D.Identity, back = Transform3D.Identity; Vector3 sun = Vector3.Up; bool low;
+    readonly MeshInstance3D space, clouds, land, shield; MapStation? station; Cast cast = null!; float t, focal = 1000; Transform3D cam = Transform3D.Identity, back = Transform3D.Identity; Vector3 sun = Vector3.Up; bool low; float glare = 1;   // how much an explosion blinds
     BodyLook world = null!; Color soil = new("8a5a40"), air = Colors.White; bool airless;
     /// <summary>A color that covers the picture for a moment, for example in a cloud. The map draws it, because it lies over everything.</summary>
     public Color Veil { get; private set; }
+    /// <summary>Room for a scene before the Rain begins, such as a ceremony on the flagship: its length in seconds, and what draws a moment of it. There is none yet.</summary>
+    public static (float Length, Action<War, float> Show)? Opening;
     /// <summary>How long the film runs, in seconds.</summary>
-    public static float Length(bool rain, bool won) => rain ? won ? 11.4f : 10.4f : won ? 7.6f : 7.2f;
+    public static float Length(bool rain, bool won) => rain ? (won ? 11.4f : 10.4f) + (Opening?.Length ?? 0) : won ? 7.6f : 7.2f;
 
     public War()
     {
@@ -58,7 +60,8 @@ public partial class War : Node3D
     /// <summary>The picture of a moment.</summary>
     public void Show(float at)
     {
-        t = at; Veil = default; if (cast.Rain) RainShow(); else SpaceShow(); fleet.Send();
+        if (cast.Rain && Opening is { } first) { if (at < first.Length) { first.Show(this, at); fleet.Send(); return; } at -= first.Length; }
+        t = at; Veil = default; glare = 1; if (cast.Rain) RainShow(); else SpaceShow(); fleet.Send();
     }
 
     // ------------------------------------------------------------ the camera
@@ -134,7 +137,7 @@ public partial class War : Node3D
     void Blast(Vector3 at, float size, float age, int seed, float length = .9f)
     {
         // One that goes off in the face of the player must not blind them.
-        float life = age / length, clear = MapGeo.Smooth(size * .8f, size * 3.2f, at.DistanceTo(cam.Origin)); if (life is <= 0 or >= 1 || clear <= .02f) return; Glow(Fleet.Glow.Blast, at, at, size, Flame * clear, life, seed); if (life < .35f) Spot(at, size * 2.6f, new Color(1, .64f, .34f, 0) * (1.3f * clear * clear * MathF.Pow(1 - life / .35f, 2)));
+        float life = age / length, clear = MapGeo.Smooth(size * 1.2f, size * 6.5f, at.DistanceTo(cam.Origin)); if (life is <= 0 or >= 1 || clear <= .02f) return; Glow(Fleet.Glow.Blast, at, at, size, Flame * (clear * glare), life, seed); if (life < .35f) Spot(at, size * 2.6f, new Color(1, .60f, .28f, 0) * (1.3f * glare * clear * clear * MathF.Pow(1 - life / .35f, 2)));
     }
     /// <summary>A column of smoke that climbs and leans with the wind.</summary>
     void Plume(Vector3 at, float size, float age, int seed, float fire = 1, float length = 4)

@@ -37,7 +37,7 @@ public partial class War
 
     void RainShow()
     {
-        if (t < Fall) Tubes(); else if (t < Below) Plunge(); else { Beneath(); if (t < Edge) City(); else Gate(); Siege(); }
+        if (t < Fall) Tubes(); else if (t < Below) Plunge(); else { glare = .55f; Beneath(); if (t < Edge) City(); else Gate(); Siege(); }
         // Cuts go through the light of the fire, and the first picture comes out of the dark.
         float white = Math.Max(MapGeo.Smooth(Below - .45f, Below - .06f, t) * MapGeo.Smooth(Below + .30f, Below - .02f, t), 0); if (white > 0 && !airless) Veil = new Color(horizon.X * 1.7f + .1f, horizon.Y * 1.7f + .08f, horizon.Z * 1.7f + .07f).LinearToSrgb().Alpha(white);
     }
@@ -84,7 +84,7 @@ public partial class War
         Film(new Vector3(.10f * MathF.Sin(t * 1.9f), 0, 0), Bow(new Vector3(-.35f, -.46f, -1), new(-.2f, -.62f, -1), new(.05f, -1.05f, -1), Ride(u)), 58, -.22f + .30f * u, airless ? .3f : .35f + .9f * shake);
         // Here the world is larger, so that the ground rushes by.
         var glow = Tone(air); Shine(dusk, Low.Lerp(Colors.White, .3f), new Color(1, .40f, .13f) * (.05f + (airless ? 0 : .30f) * shake) + new Color(glow.X, glow.Y, glow.Z) * .05f); Orbit(World0, high, .5f); orbit.SetShaderParameter("burn", airless ? 0 : 2f * u); orbit.SetShaderParameter("dome", new Vector4(Bubble.X, Bubble.Y, Bubble.Z, .020f));
-        float heat = airless ? .15f : MapGeo.Smooth(.10f, .42f, u) * MapGeo.Smooth(1.02f, .80f, u); int n = low ? 130 : 520;
+        float heat = airless ? .15f : MapGeo.Smooth(.10f, .42f, u) * (1 - .5f * MapGeo.Smooth(.75f, 1, u)); int n = low ? 160 : 1100;
         for (int i = 0; i < n; i++)
         {
             // The near ones drift against each other, the far ones are a field of sparks.
@@ -97,7 +97,7 @@ public partial class War
         }
         // The first shots from below, slow balls of light that come up between them.
         for (int i = 0; i < (low ? 16 : 46); i++) { float life = Part(t, Fall + .5f + 1.35f * Dice(i, 33), .50f); if (life is <= 0 or >= 1) continue; var to = new Vector3((Dice(i, 34) * 2 - 1) * 22, 10 + 12 * Dice(i, 35), -9 - 24 * Dice(i, 36)); Shot(new(to.X * .4f, -90, -74), to, life, .06f, .20f, Bright(cast.Theirs) * 1.8f); if (life > .86f && i % 3 == 0) Burstlet(to * .8f, 2.2f, Part(life, .86f, .14f), i); }
-        if (!airless && u > .55f) for (int i = 0; i < (low ? 5 : 12); i++) { float g = (t * 2.6f + Dice(i, 37)) % 1, near = 2 + 5 * Dice(i, 38); var at = new Vector3((Dice(i, 39) * 2 - 1) * near * 1.3f, Mathf.Lerp(-near * 1.5f, near * 1.5f, g), -near); Glow(Fleet.Glow.Smoke, at, at, near * .8f, new Color(horizon.X, horizon.Y, horizon.Z, .28f) * MapGeo.Smooth(.55f, .85f, u), .3f, i); }
+        if (!airless && u > .42f) for (int i = 0; i < (low ? 8 : 24); i++) { float g = (t * 2.6f + Dice(i, 37)) % 1, near = 2 + 5 * Dice(i, 38); var at = new Vector3((Dice(i, 39) * 2 - 1) * near * 1.3f, Mathf.Lerp(-near * 1.5f, near * 1.5f, g), -near); Glow(Fleet.Glow.Smoke, at, at, near * .8f, new Color(horizon.X * 1.3f, horizon.Y * 1.3f, horizon.Z * 1.3f, .55f) * MapGeo.Smooth(.42f, .75f, u), .3f, i); }
     }
     /// <summary>A shell that bursts in the sky and leaves a puff like torn cotton. Life runs from 0 to 1.</summary>
     void Burstlet(Vector3 at, float size, float life, int seed) { if (life is <= 0 or >= 1) return; if (life < .25f) Spot(at, size * 1.5f, new Color(1, .72f, .42f, 0) * (1.8f * (1 - life / .25f))); Glow(Fleet.Glow.Smoke, at, at, size * (.35f + .65f * MathF.Sqrt(life)), Flak, .05f + life * .95f, seed); }
@@ -113,7 +113,7 @@ public partial class War
             var b = bolts[i]; float age = now - b.At; if (age is < 0) continue; if (b.Shield) { if (age < 1.3f && struck < 24 && Whole(b.To)) blows[struck++] = new((b.To.X) / Wide, (b.To.Y - Hem) / Wide, b.To.Z / Wide, age); } else if (i % 3 == 0 || b.Size > 1.3f) scars[n++ % 32] = new(b.To.X, b.To.Z, age, .5f + .8f * b.Size);
         }
         ground.SetShaderParameter("scars", scars); ground.SetShaderParameter("scarred", Math.Min(n, 32)); float gone = Failing; ground.SetShaderParameter("shine", 1 - gone + Flare * .8f); ground.SetShaderParameter("burn", .5f + .3f * MathF.Sin(t * 13) * MathF.Sin(t * 7)); sky.SetShaderParameter("burn", .9f + .2f * MathF.Sin(t * 11)); sky.SetShaderParameter("clock", t); sky.SetShaderParameter("shine", 1 - gone + Flare);
-        shield.Visible = gone < 1; dome.SetShaderParameter("blows", blows); dome.SetShaderParameter("struck", struck); dome.SetShaderParameter("clock", t); dome.SetShaderParameter("power", .85f + Flare * 1.6f); dome.SetShaderParameter("fails", gone); dome.SetShaderParameter("first", .75f); dome.SetShaderParameter("radius", Wide);
+        shield.Visible = gone < 1; dome.SetShaderParameter("blows", blows); dome.SetShaderParameter("struck", struck); dome.SetShaderParameter("clock", t); dome.SetShaderParameter("power", .80f + Flare * .55f); dome.SetShaderParameter("fails", gone); dome.SetShaderParameter("first", .75f); dome.SetShaderParameter("radius", Wide);
     }
     /// <summary>How much of the shield is gone.</summary>
     float Failing => cast.Won ? Math.Clamp((t - Burst - .10f) / 1.25f, 0, 1) : 0;
@@ -139,7 +139,7 @@ public partial class War
             // Generators stand below the edge, one for each eighth of the shield.
             float a = MathF.Tau * (i / 8f + .25f); var at = new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * (Wide - .35f); bool first = i == 0, dead = cast.Won && t > Burst + (first ? 0 : .16f * Math.Min(i, 8 - i)); Stand(ShipKind.Pylon, at, -a, Hem * 1.05f, cast.Foes, dead ? 0 : 1, i);
             if (!dead) { float beat = .75f + .25f * MathF.Sin(t * 21 + i * 2); Spot(at + new Vector3(0, Hem * .96f, 0), 1.1f + Flare, new Color(Bubble.X, Bubble.Y, Bubble.Z, 0) * (.75f * beat * (1 + Flare))); }
-            else { float age = t - Burst - (first ? 0 : .16f * Math.Min(i, 8 - i)); Blast(at + new Vector3(0, 1, 0), first ? 2.4f : 1.5f, age, i, 1.2f); if (first) { Blast(at + new Vector3(.1f, .4f, .2f), 1.5f, age - .1f, 31, 1.1f); Spot(at + new Vector3(0, 1, 0), 9 * MapGeo.Smooth(.5f, 0, age), new Color(.75f, .88f, 1, 0) * (2 * MapGeo.Smooth(.4f, 0, age))); } Plume(at + new Vector3(0, .6f, 0), 1.0f, age - .2f, i * 5, .8f, 2.6f); }
+            else { float age = t - Burst - (first ? 0 : .16f * Math.Min(i, 8 - i)); Blast(at + new Vector3(0, 1, 0), first ? 2.4f : 1.5f, age, i, 1.2f); if (first) { Blast(at + new Vector3(.1f, .4f, .2f), 1.5f, age - .1f, 31, 1.1f); Spot(at + new Vector3(0, 1, 0), 6.5f * MapGeo.Smooth(.6f, 0, age), new Color(.62f, .82f, 1, 0) * (.95f * MapGeo.Smooth(.5f, 0, age))); } Plume(at + new Vector3(0, .6f, 0), 1.0f, age - .2f, i * 5, .8f, 2.6f); }
             for (int g = 0; g < 2; g++) { float b = a + (g * 2 - 1) * .13f; var gun = new Vector3(MathF.Sin(b), 0, MathF.Cos(b)) * (Wide + .2f); Stand(ShipKind.Cannon, gun, -b + MathF.PI, .5f, cast.Foes, 1, i * 2 + g); Guns(gun + new Vector3(0, .32f, 0), i * 2 + g); }
         }
         float ends = cast.Won ? 99 : Burst + .7f; int n = low ? 150 : bolts.Length;
