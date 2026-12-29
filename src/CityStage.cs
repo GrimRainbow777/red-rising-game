@@ -135,7 +135,9 @@ public partial class CityStage : Control
     public override void _Notification(int what) { if (what == NotificationMouseExit && hud != null) hud.Gone(); }
 
     public void View4Test(float az, float down, float away, float x, float z) { arrive = 1; cover = 0; cam!.Jump(az, down, away, new(x, z)); }
+#if DEBUG
     public List<Thing> Things4Test(string piece) => [.. city!.State.Things4Test(piece), .. city.Plan.Things.GetValueOrDefault(piece, [])];
+#endif
     public void Facts4Test(Func<CityState.Facts, CityState.Facts> change) { if (city!.State.Show(change(city.State.Now))) cam!.Learn(city.Plan, city.State.Roofs); }
     public void Hour4Test(float h) => city!.Sky.Hour = h; public CityCamera Eye4Test => cam!;
     public CityPlan? Plan4Test => city?.Plan;
