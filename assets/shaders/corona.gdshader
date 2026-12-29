@@ -1,6 +1,7 @@
 // The light around the Sun: its white corona with streamers, arcs of fire along the edge, and what a lens makes of so much light.
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
+#include "res://assets/shaders/tone.gdshaderinc"
 uniform float light = 1.0;
 global uniform float map_quality;
 varying vec2 v_at;
@@ -34,5 +35,5 @@ void fragment() {
 	float star = pow(abs(cos(a * 3.0 + 0.4)), 160.0) * exp(-h * 1.5) * 0.10;
 	c += vec3(1.0, 0.80, 0.60) * (star + exp(-abs(v_at.y) * 34.0) * exp(-abs(v_at.x) * 1.1) * 0.14);
 	float end = 1.0 - smoothstep(3.2, 6.0, r);
-	ALBEDO = c * end * end * light;
+	ALBEDO = to_screen(c * end * end * light);
 }

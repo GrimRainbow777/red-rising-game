@@ -14,5 +14,5 @@ void vertex() { v_at = VERTEX.xy; }
 void fragment() {
 	vec3 from = eye + vec3(0.0, 0.0, 1.0), way = normalize(vec3(v_at, 0.0) - from), left;
 	vec3 glow = scatter(from, way, 100.0, sun, left);
-	ALBEDO = agx(glow) * amount;
+	ALBEDO = to_screen(agx(glow) * amount);
 }

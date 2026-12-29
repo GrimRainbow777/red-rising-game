@@ -1,6 +1,7 @@
 // The Milky Way behind everything, drawn on a square far away in front of the camera, with thousands of faint stars that are always one pixel small.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+#include "res://assets/shaders/tone.gdshaderinc"
 
 uniform sampler2D stars : source_color, repeat_enable, filter_linear;   // clouds of light without single stars, much brighter than they are shown
 uniform mat3 turn = mat3(1.0);
@@ -26,11 +27,11 @@ vec3 dust(vec3 d, float cells, float often, float px) {
 void fragment() {
 	vec3 way = vec3(v_at.x * span.x, -v_at.y * span.y, -1.0), d = turn * normalize(way);
 	vec2 uv = vec2(atan(d.x, d.z) / TAU + 0.5, 0.5 - asin(clamp(d.y, -1.0, 1.0)) / PI);
-	vec3 haze = textureLod(stars, uv, 0.0).rgb; float dense = clamp(dot(haze, vec3(0.33)) * 3.0, 0.0, 1.0);
+	vec3 haze = to_light(textureLod(stars, uv, 0.0).rgb); float dense = clamp(dot(haze, vec3(0.33)) * 3.0, 0.0, 1.0);
 	vec3 col = haze * haze * 0.070 + haze * 0.034;
 	float px = grain * span.y / length(way);
 	col += dust(d, 58.0, 0.34 + 0.4 * dense, px);
 	if (map_quality > 0.5) col += dust(d, 135.0, 0.10 + 0.9 * dense, px) * 0.60;
 	if (map_quality > 1.5) col += (dust(d, 260.0, dense, px) * 0.60 + dust(d, 430.0, dense * 1.2, px) * 0.50) * (0.4 + dense);
-	ALBEDO = col * light;
+	ALBEDO = to_screen(col * light);
 }

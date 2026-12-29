@@ -19,7 +19,7 @@ float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 3
 void fragment() {
 	float r = length(v_at.xz), x = (r - ring_size.x) / (ring_size.y - ring_size.x), wide = fwidth(x);
 	if (x < 0.0 || x > 1.0) discard;
-	vec4 c = texture(ring_tex, vec2(x, 0.5));
+	vec4 c = texture(ring_tex, vec2(x, 0.5)); c.rgb = to_light(c.rgb);
 	// The planet has radius 1. How far does the ray to the sun pass from its centre? The edge of the shadow is soft and a little red from its air.
 	float along = dot(v_at, sun), miss = length(v_at - sun * along);
 	vec3 shadow = along < 0.0 ? smoothstep(vec3(0.985, 0.987, 0.989), vec3(1.022, 1.024, 1.026), vec3(miss)) : vec3(1.0);
@@ -37,6 +37,6 @@ void fragment() {
 		bright += flash * 2.6 * c.a;
 	}
 	vec3 lit = c.rgb * c.rgb * mix(vec3(1.0), c.rgb, 0.2) * 1.0 * bright * shadow * 3.0 + c.rgb * vec3(0.010, 0.012, 0.018);
-	ALBEDO = expose(lit * light) * dim;
+	ALBEDO = to_screen(expose(lit * light) * dim);
 	ALPHA = smoothstep(0.0, 1.0, c.a) * smoothstep(0.0, wide * 1.5, x) * smoothstep(0.0, wide * 1.5, 1.0 - x);
 }

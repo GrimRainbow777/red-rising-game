@@ -1,6 +1,7 @@
 // The bright stars. Every star is a small square that is moved to its place on the screen here. Its light falls off as in a photograph, and only the brightest get a halo.
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabled;
+#include "res://assets/shaders/tone.gdshaderinc"
 
 uniform mat3 turn = mat3(1.0);        // from the sky to the camera
 uniform vec2 span = vec2(1.0, 0.6);
@@ -26,5 +27,5 @@ void vertex() {
 
 void fragment() {
 	float r = length(v_at), core = exp(-r * r * 1.1), halo = 0.05 / (1.0 + r * r * 0.55) * smoothstep(v_size, v_size * 0.3, r) * COLOR.a;
-	ALBEDO = (mix(COLOR.rgb, vec3(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722))), core * 0.5) * core * 1.5 + COLOR.rgb * halo * 2.4) * light;
+	ALBEDO = to_screen((mix(COLOR.rgb, vec3(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722))), core * 0.5) * core * 1.5 + COLOR.rgb * halo * 2.4) * light);
 }

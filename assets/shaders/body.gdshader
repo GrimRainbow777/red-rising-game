@@ -58,6 +58,7 @@ void fragment() {
 		float t1 = fract(TIME * 0.012), t2 = fract(TIME * 0.012 + 0.5);
 		ground = mix(blown(uv + swirl * gas, wind, t1 - 0.5, dx, dy), blown(uv + swirl * gas, wind, t2 - 0.5, dx, dy), abs(t1 * 2.0 - 1.0));
 	} else ground = texture(albedo, uv).rgb;
+	ground = to_light(ground);
 	// The pictures of the giants are bright all over. In truth their belts are far darker than their zones.
 	if (gas > 0.0) ground = pow(ground, vec3(mix(1.0, 1.45, gas))) * 0.74;
 	if (relief > 0.0) slope = (texture(normals, uv).xy * 2.0 - 1.0) * relief;
@@ -89,5 +90,5 @@ void fragment() {
 	vec3 left, glow = scatter(eye + vec3(0.0, 0.0, 1.0), -look, distance(eye, v_pos), sun, left);
 	vec3 col = expose((lit * left + glow) * light);
 	col += (agx(ground) * 0.30 + 0.10 * pow(1.0 - level, 2.0)) * hover;
-	ALBEDO = col * dim;
+	ALBEDO = to_screen(col * dim);
 }

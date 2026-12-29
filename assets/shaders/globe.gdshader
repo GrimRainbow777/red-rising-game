@@ -51,7 +51,7 @@ void fragment() {
 	vec3 up = unit(v_pos * bend + vec3(0.0, 0.0, 1.0)), east = unit(v_east), north = cross(up, east);
 	vec3 look = normalize(eye - v_pos);
 
-	vec3 ground = mix(texture(albedo_small, uv).rgb, texture(albedo_big, uv).rgb, detail);
+	vec3 ground = to_light(mix(texture(albedo_small, uv).rgb, texture(albedo_big, uv).rgb, detail)), beam = to_light(mark);
 	vec4 f = texture(fields, uv);
 	vec2 slope = (texture(normal_big, uv).xy * 2.0 - 1.0) * relief * detail;
 	float px = max(length(fwidth(uv) * vec2(360.0 * mix(1.0, sin(uv.y * PI), bend), 180.0)) * 0.7, 0.002);   // degrees in one pixel
@@ -117,7 +117,7 @@ void fragment() {
 		float away = acos(clamp(dot(spot, blaze.xyz), -1.0, 1.0)); fire = blaze.w * (0.75 * exp(-away * away * 14.0) + 0.16 * exp(-away * 1.8));
 	}
 	vec4 own = vec4(0.0); float hot = 0.0, near = 0.0;
-	if (id < 40) { own = mix(owners_was[id], owners[id], k); hot = lift[id]; near = reach[id]; }
+	if (id < 40) { own = mix(owners_was[id], owners[id], k); own.rgb = to_light(own.rgb); hot = lift[id]; near = reach[id]; }
 	float on = reveal * detail, wash = own.a * on;
 	float edge = f.r * 3.0;                                                              // degrees to the next province
 	float inner = mix(texture(realm_was, uv).r, texture(realm, uv).r, k) * 6.0;          // degrees to the edge of the realm
@@ -147,7 +147,7 @@ void fragment() {
 	float night = 1.0 - smoothstep(-0.10, 0.16, facing);
 	float lamps = f.a * on, town = lamps * lamps;
 	town = mix(town, town * 0.35 + lamps * net.x, net.y);
-	lit += lamp * town * (night * 5.5 + 0.10) * mix(1.0, 0.5, 1.0 - round_on);
+	lit += to_light(lamp) * town * (night * 5.5 + 0.10) * mix(1.0, 0.5, 1.0 - round_on);
 
 	// ---- air
 	vec3 left = vec3(1.0), glow = vec3(0.0);
@@ -174,7 +174,7 @@ void fragment() {
 	col = mix(col, own.rgb * (0.50 + 0.36 * day), 0.72 * inside * (1.0 - smoothstep(nib * 0.55, nib * 1.25, edge)));
 	col += (plain * 0.30 + mix(vec3(0.030), own.rgb * 0.07, own.a)) * hot * on * (0.5 + 0.5 * day);
 	float pen = min(px, 0.6);   // the distance is only known up to 3 degrees, so on a very small map the outlines get thinner
-	col += mark * hot * on * 0.55 * smoothstep(pen * 0.5, pen * 1.2, edge) * (1.0 - smoothstep(pen * 2.0, pen * 3.0, edge));
+	col += beam * hot * on * 0.55 * smoothstep(pen * 0.5, pen * 1.2, edge) * (1.0 - smoothstep(pen * 2.0, pen * 3.0, edge));
 	if (near > 0.0) {
 		// Quiet slanted strokes along the border of land that can be reached.
 		float slant = abs(fract((uv.x * 360.0 * sin(uv.y * PI) + uv.y * 180.0) * 0.55) - 0.5) * 2.0, soft = fwidth(uv.y) * 180.0 * 1.3;
@@ -184,8 +184,8 @@ void fragment() {
 	if (id == selected && selected_on > 0.0) {
 		float beat = 0.5 + 0.5 * sin(TIME * 2.6);
 		float rim = smoothstep(pen * 0.4, pen * 1.1, edge) * (1.0 - smoothstep(pen * 3.4, pen * 4.4, edge));
-		col += (mark * exp(-edge * 1.5) * (0.12 + 0.20 * beat) + plain * 0.16) * selected_on * on;
-		col = mix(col, mark * 1.35, rim * selected_on * on);
+		col += (beam * exp(-edge * 1.5) * (0.12 + 0.20 * beat) + plain * 0.16) * selected_on * on;
+		col = mix(col, beam * 1.35, rim * selected_on * on);
 	}
 	// A new owner arrives, and fire falls from the sky.
 	col += mix(own.rgb, vec3(1.0), 0.45) * heat * 1.5 * on;
@@ -196,5 +196,5 @@ void fragment() {
 	vec2 rim_at = min(vec2(UV.x, trim - abs(UV.y - 0.5)), vec2(1.0 - UV.x, 1.0)) * vec2(2.0, 1.0);
 	col *= mix(0.55 + 0.45 * smoothstep(0.0, 0.05, min(rim_at.x, rim_at.y)), 1.0, smoothstep(0.0, 0.3, bend));
 
-	ALBEDO = col;
+	ALBEDO = to_screen(col);
 }
