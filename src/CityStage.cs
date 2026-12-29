@@ -22,8 +22,10 @@ public partial class CityStage : Control
     public override void _Ready()
     {
         view = this.Add(new SubViewport { OwnWorld3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled, HandleInputLocally = false }); screen = this.Add(new TextureRect { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Texture = view.GetTexture() }.Quiet()).Fill();
-        mist.Shader = GD.Load<Shader>("res://assets/shaders/town_clouds.gdshader"); hud = this.Add(new CityHud(this)).Fill(); clouds = this.Add(new ColorRect { Material = mist }.Quiet()).Fill(); mist.SetShaderParameter("noise", GD.Load<Texture2D>("res://assets/cityview/noise.png")); Resized += Fit; Visible = false;
+        mist.Shader = GD.Load<Shader>("res://assets/shaders/town_clouds.gdshader"); hud = this.Add(new CityHud(this)).Fill(); clouds = this.Add(new ColorRect { Material = mist }.Quiet()).Fill(); mist.SetShaderParameter("noise", GD.Load<Texture2D>("res://assets/cityview/noise.png")); Resized += Fit; Settings.Changed += Smooth; Visible = false;
     }
+    /// <summary>The city has the same number of pixels, smoothness and detail as the map, also when the player changes the graphics while looking at it.</summary>
+    void Smooth() { var root = GetViewport(); view.Msaa3D = root.Msaa3D; view.Scaling3DScale = root.Scaling3DScale; view.MeshLodThreshold = root.MeshLodThreshold; }
     void Fit()
     {
         // As many pixels as the window really has, not as many as the interface counts.
@@ -35,7 +37,7 @@ public partial class CityStage : Control
     /// <summary>Starts to build a city before it is seen, in small steps. The dive of the map takes longer than that, so the city is ready when the clouds part.</summary>
     public void Prepare(PlayerView v, IReadOnlyList<Order> orders, int region)
     {
-        Close(); Region = region; seen = v; leaving = open = false; arrive = -1; cover = 1; Fit(); var root = GetViewport(); view.Msaa3D = root.Msaa3D; view.Scaling3DScale = root.Scaling3DScale;
+        Close(); Region = region; seen = v; leaving = open = false; arrive = -1; cover = 1; Fit(); Smooth();
         var (lit, shade, kind) = CloudCover.Look(region); if (kind == 2) lit = shade.Lerp(lit, .3f); mist.SetShaderParameter("light", lit); mist.SetShaderParameter("dark", shade); mist.SetShaderParameter("cover", 1f);
         var made = city = new CityScene { Facts = CityState.Facts.Of(v, orders, region), Turn = v.Turn }; bool low = Settings.LowGraphics; plan = work = Task.Run(() => made.Prepare(region, low));
     }
@@ -58,7 +60,7 @@ public partial class CityStage : Control
     }
     /// <summary>Another thread is still reading or planning. It needs frames to finish, so nobody may stand and wait for it: the game would freeze for good. Main.Quit lets the frames run on.</summary>
     public static bool Busy => early is { IsCompleted: false } || plan is { IsCompleted: false };
-    public override void _ExitTree() { Close(); if (Busy) return; early = null; CityParts.Drop(); }
+    public override void _ExitTree() { Settings.Changed -= Smooth; Close(); if (Busy) return; early = null; CityParts.Drop(); }
 
     public override void _Process(double delta)
     {
