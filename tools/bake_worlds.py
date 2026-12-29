@@ -2424,20 +2424,20 @@ def mercury(W):
     ry = rays(g, [(a, o, r, (34 if r > 1.5 else 22), 1.0) for a, o, r, ag in named if ag < .1], 840)
     cav = np.clip(cavity(g, h, .4) * 20, -1, 1) + .6 * np.clip(cavity(g, h, .12) * 48, -1, 1)
     t = .5 + .38 * n1 + .24 * n2 + .12 * fine + .14 * smooth(.6, 1, fresh)
-    img = ramp(t, [(0, (70, 62, 58)), (.35, (108, 96, 88)), (.6, (138, 123, 111)), (.85, (166, 149, 133)), (1.1, (196, 180, 162))])
-    img = mix(img, ramp(.5 + n2 + .3 * fine, [(0, (78, 60, 50)), (1, (124, 98, 78))]), plains * .75)                 # warm dark plains
+    img = ramp(t, [(0, (58, 50, 47)), (.35, (100, 86, 77)), (.6, (142, 124, 109)), (.85, (180, 160, 139)), (1.1, (214, 196, 172))])
+    img = mix(img, ramp(.5 + n2 + .3 * fine, [(0, (74, 50, 38)), (1, (138, 98, 68))]), plains * .80)                 # warm dark plains
     lrm = smooth(.12, .42, f(2.8, 20, .6, seed=808, warp=w) + .15 * n2)
-    img = mix(img, ramp(.5 + n2, [(0, (62, 66, 76)), (1, (108, 112, 122))]), lrm * .62 * (1 - inside))                 # blue-grey metal rich ground
+    img = mix(img, ramp(.5 + n2, [(0, (52, 60, 76)), (1, (104, 114, 132))]), lrm * .74 * (1 - inside))                 # blue-grey metal rich ground
     img = mix(img, ramp(.5 + .8 * n2 + .4 * fine, [(0, (112, 90, 74)), (1, (178, 150, 120))]), np.clip((1 - smooth(.62, 1.06, q + .22 * n2)) * (.58 + .9 * n1), 0, .85))          # Caloris floor
     img = mix(img, (74, 66, 62), .55 * smooth(.98, 1.1, q) * (1 - smooth(1.25, 1.75, q + .3 * n2)))
     for a, o, r in ((22, -52, 2.2), (30, -28, 1.6), (18, -36, 1.4), (-22, 96, 2), (51, 40, 1.8), (-44, 66, 1.8)):    # pyroclastic halos
         img = mix(img, (206, 150, 92), .6 * np.exp(-(g.dist(a, o, w) / r) ** 2))
-    img = mix(img, (228, 224, 216), np.clip(ry, 0, 1) * .85)
+    img = mix(img, (228, 224, 216), np.clip(ry * 1.15 - .15, 0, 1) * .55)
     hol = smooth(.42, .6, f(38, 4, .6, seed=809)) * fl1 * .8
     img = mix(img, (170, 190, 200), hol * .5)
     img *= (1 + .13 * cav + .11 * fine)[..., None]
     lights = np.zeros_like(h); metal = np.zeros_like(h)
-    for a, o, r, sd, gain in ((28, -40, 8.5, 1, 1), (62, 60, 7, 2, .9), (-38, 48, 7.5, 3, .9), (14, -28, 3.2, 4, .6), (38, -58, 3.4, 5, .6), (45, 92, 3.4, 6, .55), (-18, 58, 3.6, 7, .6), (-52, 20, 3, 8, .55), (70, 10, 3, 9, .5), (-12, -8, 3.2, 10, .5),
+    for a, o, r, sd, gain in ((28, -40, 10.5, 1, 1), (62, 60, 9, 2, 1), (-38, 48, 9.5, 3, 1), (14, -28, 4.6, 4, .8), (38, -58, 4.8, 5, .8), (45, 92, 4.6, 6, .75), (-18, 58, 5.0, 7, .8), (-52, 20, 4.4, 8, .75), (70, 10, 3, 9, .5), (-12, -8, 3.2, 10, .5),
                               (6, 104, 3.2, 11, .5), (-30, -100, 3.2, 12, .5), (20, 168, 3.2, 13, .5)):
         dens, st, tone, tall = city_grid(g, a, o, r, 8400 + sd * 13)
         core = np.exp(-(g.dist(a, o) / (r * .42)) ** 2)
@@ -2448,7 +2448,7 @@ def mercury(W):
         metal = np.maximum(metal, m)
         lights = np.maximum(lights, np.clip(m * (.18 + .85 * st + .5 * tone ** 3 + .5 * tall) * (.45 + .75 * core), 0, 1))
     r = dict(g=g, h=h, sea=None, h01=np.clip(h * 1.1, 0, 1), river=np.zeros_like(h))
-    town, road = lights_for("mercury", r, 420, 820, .8, seat=16, base=.05, lat_lim=80, size=(.12, .7), roads=.34)
+    town, road = lights_for("mercury", r, 760, 820, 1.0, seat=20, base=.08, lat_lim=80, size=(.12, .9), roads=.45)
     up = (lambda a: up2(a) if a.shape[1] * 2 == W else a)
     town, road = up(town), up(road)
     img = mix(img, (58, 56, 60), np.clip(road * 2.0, 0, .6) * (1 - metal))

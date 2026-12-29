@@ -146,8 +146,8 @@ void fragment() {
 	// Land keeps its own look under a light tint. The color gathers in a band along the edge of the realm, on land and on water.
 	float band = exp(-max(deep - 0.1, 0.0) * 0.55);
 	// The sea is dark, and blue Houses would drown in it, so the band is stronger there.
-	vec3 paint = own.rgb * (0.10 + 1.05 * pow(luma(ground) + mix(0.030, 0.001, land), 0.62));
-	vec3 terrain = mix(ground, paint, wash * (mix(0.10, 0.12, land) + mix(0.62, 0.42, land) * band));
+	vec3 paint = own.rgb * (0.10 + 1.05 * pow(luma(ground) + mix(0.014, 0.001, land), 0.62));
+	vec3 terrain = mix(ground, paint, wash * (mix(0.10, 0.12, land) + mix(0.54, 0.42, land) * band));
 	vec3 lit = terrain * light;
 
 	// ---- the sea mirrors the sun and, towards the edge of the disc, the sky

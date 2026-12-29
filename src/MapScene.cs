@@ -72,7 +72,7 @@ public partial class MapStage
         SetTurn(); dirty = true;
     }
     /// <summary>The boats that come and go around a station.</summary>
-    static MapSwarm Busy(Sat s) { var t = new MapSwarm(s.Region switch { 12 => 210, 18 => 120, _ => 90 }, s.Extent * .92f); s.Node.AddChild(t); return t; }
+    static MapSwarm Busy(Sat s) { var t = new MapSwarm(s.Region switch { 12 => 90, 18 => 60, _ => 48 }, s.Extent * .92f); s.Node.AddChild(t); return t; }
     void Unbuild() { DropSights(); body?.QueueFree(); foreach (var s in sats) s.Node.QueueFree(); body = null; built = null; sats.Clear(); ids = null; realm = coming = null; spreading = -1; fresh = true; }
 
     /// <summary>

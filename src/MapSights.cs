@@ -17,10 +17,10 @@ public partial class MapStage
     static readonly LandmarkInfo[] landmarks =
     [
         new("deimos", World.Mars, "Deimos", "Naval base", "The smaller moon of Mars is a fortress with an anchorage. Its guns answer to whoever commands the home fleet, and it takes no side in the quarrels below.", new(1.23f, -.72f), .080f),
-        new("hold", World.Mars, "The Austral Hold", "Sanctuary above the ice", "A black disc under pale sails hangs over the southern ice. Its beam leads the supply ships home through the long polar night.", default, .062f, new(-83, 24)),
+        new("hold", World.Mars, "The Austral Hold", "Sanctuary above the ice", "A black disc under pale sails hangs over the southern ice. Its beam leads the supply ships home through the long polar night.", default, .052f, new(-77, 24)),
         new("rhea", World.Saturn, "Rhea", "A dead moon", "Black ground, cold glass and no lights at all. No House claims it, no ship lands on it, and it can never be taken.", new(-.035f, .355f), .046f),
         new("ceres", null, "Ceres", "Ice mines and tank farms", "Bright salt, deep tanks and very few windows. Ice from below its crust fills the water tanks of half the belt.", new(11.2f, 72), .20f),
-        new("hilda", null, "Hilda Waystation", "Inn and signal post", "The last warm meal between Mars and Jupiter. Crews of every House drink here, and by custom nobody draws a blade.", new(12.0f, 204), .20f),
+        new("hilda", null, "Hilda Waystation", "Inn and signal post", "The last warm meal between Mars and Jupiter. Crews of every House drink here, and by custom nobody draws a blade.", new(11.5f, 147), .20f),
     ];
     sealed class Landmark { public LandmarkInfo Info = null!; public Node3D? Node; public MapStation? Works; public MapBody? Moon; public Label Name = null!; public Vector2 At; public float Px, Pop, Hover, Spin; }
     readonly List<Landmark> sights = []; Landmark? watched;
@@ -57,7 +57,7 @@ public partial class MapStage
             if (info.Over is { } at)
             {
                 turn.Place(MapGeo.Rad(at.X), MapGeo.Rad(at.Y), .115, out var pos, out var up); var spin = Basis.Identity.Rotated(Vector3.Up, s.Spin); var side = up.Cross(Vector3.Back).Normalized();
-                s.Works!.Perch(pos, new Basis(side, up, side.Cross(up)) * spin, info.Size * pop, sun, s.Hover, dt); var eye = here.AffineInverse() * node.GlobalPosition; s.At = lens.Screen(eye); s.Px = up.Z > .12f ? info.Size * ballSize * lens.Focal / Math.Max(-eye.Z, .01f) : 0;
+                s.Works!.Perch(pos, new Basis(side, up, side.Cross(up)) * spin, info.Size * pop * MapGeo.Smooth(.0f, .12f, up.Z), sun, s.Hover, dt); node.Visible = up.Z > .01f; var eye = here.AffineInverse() * node.GlobalPosition; s.At = lens.Screen(eye); s.Px = up.Z > .12f ? info.Size * ballSize * lens.Focal / Math.Max(-eye.Z, .01f) : 0;
             }
             else
             {
