@@ -10,6 +10,7 @@ uniform float hot = 0.0;                                     // 1 for lava
 uniform float storm = 0.3;
 uniform float ice = 0.0;
 uniform float swell = 0.0;                                   // height of the waves in meters, on a grid fine enough for them
+uniform vec3 dry[8];                                         // holes in the sea: middle and radius
 varying vec3 v_at;
 varying vec2 v_slope;
 varying float v_crest;
@@ -27,6 +28,7 @@ void vertex() {
 }
 
 void fragment() {
+	for (int i = 0; i < 8; i++) if (distance(v_at.xz, dry[i].xy) < dry[i].z) discard;
 	vec2 p = v_at.xz; float away = length(v_at - CAMERA_POSITION_WORLD), t = clock; vec2 uv = p / (2.0 * span) + 0.5;
 	float inside = step(abs(uv.x - 0.5), 0.495) * step(abs(uv.y - 0.5), 0.495), depth = mix(1.0, clamp((0.5 - texture(depths, uv).r) * 4.0, 0.0, 1.0), inside);
 	vec4 a = texture(noise, p * 0.0125 + vec2(t * 0.010, t * 0.006)), b = texture(noise, p * 0.031 - vec2(t * 0.013, -t * 0.009)), c = texture(noise, p * 0.0016 + vec2(t * 0.0012, 0.0));

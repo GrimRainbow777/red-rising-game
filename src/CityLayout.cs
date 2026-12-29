@@ -40,9 +40,17 @@ public sealed partial class CityPlan
         0 => new Olympus(p),
         1 => new Arcadia(p),
         2 => new Tharsis(p),
+        5 => new Chryse(p),
+        6 => new Acidalia(p),
+        7 => new Argyre(p),
         8 => new Syrtis(p),
         9 => new Hellas(p),
+        10 => new Elysium(p),
+        11 => new Utopia(p),
         12 => new Phobos(p),
+        15 => new Serenity(p),
+        16 => new Serpent(p),
+        17 => new FarSide(p),
         18 => new Flaminius(p),
         27 => new VenusYards(p),
         31 => new GanymedeYards(p),
@@ -83,6 +91,9 @@ public sealed partial class CityPlan
         public virtual (float Cell, float Core, float Reach) Grid => Look.Under ? (6, R * 1.5f, R * 1.9f) : (10, R * 1.18f + 40, Look.Site is Site.Deck or Site.Platforms ? R * 1.4f : Math.Min(15000, Math.Max(9000, Look.Sight)));
         /// <summary>Whether rock closes the city above, and how high it is.</summary>
         public virtual bool Roofed => Look.Under; public virtual float Roof(Vector2 p) => P.RockOver(p);
+
+        /// <summary>The height above which snow lies all year.</summary>
+        public virtual float SnowLine => 1e6f;
 
         // ---- the town
         public virtual bool Inside(Vector2 p) => P.InTown(p); public virtual Zone ZoneAt(Vector2 p) => P.ZoneOf(p);
