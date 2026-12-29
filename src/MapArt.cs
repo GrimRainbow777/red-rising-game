@@ -26,7 +26,7 @@ public static class MapArt
     static readonly BodyLook[] worlds =
     [
         new("mars", new("ff9a68"), .55f, 1, .42f, 1f, FlatLon: 0) { Fine = new(.017f, .036f, .078f), Dust = new(.052f, .042f, .034f), High = .0078f, Swarm = 170, Domes = [(0, -19, 3.0f), (20, -131, 2.3f), (2, 131, 2.4f), (25, 13, 2.1f), (12, 64, 1.7f), (-31, 74, 2.0f), (46, -88, 1.7f), (9, 3, 1.3f), (14, -58, 1.4f)] },
-        new("luna", new("a9c4ff"), .50f, 1, .30f, 1.1f, FlatLon: 72) { Fine = new(.017f, .038f, .092f), Dust = new(.012f, .013f, .015f), High = .0060f, Coat = "regolith", Lamps = 1.0f, Swarm = 620, Domes = [(8, -8, 3.2f), (-16, 38, 3.0f), (40, 14, 2.1f), (22, 74, 2.1f), (10, 160, 2.2f), (-12, -40, 1.7f), (-36, 10, 1.5f), (0, 112, 1.6f)] },
+        new("luna", new("a9c4ff"), .50f, 1, .30f, 1.1f, FlatLon: 72) { Fine = new(.017f, .038f, .092f), Dust = new(.012f, .013f, .015f), High = .0060f, Coat = "regolith", Lamps = 2.4f, Swarm = 900, Domes = [(8, -8, 3.2f), (-16, 38, 3.0f), (40, 14, 2.1f), (22, 74, 2.1f), (10, 160, 2.2f), (-12, -40, 1.7f), (-36, 10, 1.5f), (0, 112, 1.6f)] },
         new("earth", new("5fa8ff"), .85f, 1, .55f, 1.05f, FlatLon: 22) { Fine = new(.022f, .054f, .140f), Dust = new(.011f, .011f, .011f), High = .0080f, Swarm = 220 },
         new("venus", new("ffd9a0"), .75f, 1, .48f, 1f, FlatLon: 25) { Fine = new(.022f, .044f, .082f), Dust = new(.058f, .046f, .030f), High = .0085f, Swarm = 200 },
         new("mercury", new("ffc98f"), .22f, 1, 0, 1.2f, FlatLon: 5) { Fine = new(.004f, .005f, .008f), Dust = new(.020f, .015f, .010f), High = .0050f, Coat = "regolith", Coarse = 1.25f, Swarm = 90, Lamps = .30f },

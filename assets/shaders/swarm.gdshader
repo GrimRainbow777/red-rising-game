@@ -18,7 +18,7 @@ void vertex() {
 	float ct = cos(centre_lat), st = sin(centre_lat); p = vec3(p.x, p.y * ct - p.z * st, p.y * st + p.z * ct);
 	// In the shadow of the world only their own lamps are left.
 	float along = dot(p, sun), aside = length(p * high - sun * along * high), day = along < 0.0 ? smoothstep(0.96, 1.04, aside / span) : 1.0;
-	v_lit = mix(0.55, 1.0, day) * (0.75 + 0.25 * sin(TIME * 2.0 + CUSTOM0.z * 40.0)) * COLOR.a * ((p.z > 0.0 && length(p.xy) * high < 1.0 && middle.z < 0.0) ? 0.55 : 1.0);
+	v_lit = mix(0.55, 1.0, day) * (0.75 + 0.25 * sin(TIME * 2.0 + CUSTOM0.z * 40.0)) * COLOR.a * ((p.z > 0.0 && length(p.xy) * high < 1.0 && middle.z < 0.0) ? 0.40 : 1.0);
 	vec4 at = MODELVIEW_MATRIX * vec4(p * high + middle, 1.0); vec4 clip = PROJECTION_MATRIX * at;
 	// About as large as a star, however near the camera is, and a little larger from close by.
 	float px = mix(1.6, 3.2, COLOR.a * COLOR.a) * (1.0 + 0.5 * clamp(2.2 / max(-at.z, 0.01) - 0.5, 0.0, 1.5)); clip.xy += UV * px * 2.0 / VIEWPORT_SIZE * clip.w; POSITION = clip;

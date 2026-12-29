@@ -1016,12 +1016,15 @@ def mars(W):
     # ice caps with spiral troughs, winter snow, sea ice
     al = np.abs(g.LAT)
     n = f(5, 20, 0.6, seed=410)
-    for s, edge in ((1, 81), (-1, 79)):
+    for s, edge in ((1, 81), (-1, 69)):          # the south is a whole continent of ice
         la = g.LAT * s
         cap = smooth(edge - 2.0, edge + 2.0, la + 5.5 * n + 2.0 * fine + 8 * np.clip(h, -.1, .2))
         sp = np.sin((g.LON * D2R * 3 + (90 - la) * 0.62) + 3.0 * n)
         ice = ramp(0.55 + .45 * n + .2 * fine, [(0, (208, 214, 220)), (1, (246, 247, 247))])
-        ice = mix(ice, (176, 140, 116), 0.55 * smooth(.62, .95, sp) * smooth(90, 86, la) * smooth(edge, edge + 4, la))
+        ice = mix(ice, (176, 140, 116), 0.55 * (s > 0) * smooth(.62, .95, sp) * smooth(90, 86, la) * smooth(edge, edge + 4, la))
+        # Black volcanic mountains stand out of the southern ice.
+        crag = smooth(.05, .34, slope + .05 * cav + .10 * fine) * smooth(-.25, .15, n + .35 * a2) * (1 - smooth(84, 88, la)) * (s < 0) * land
+        ice = mix(ice, ramp(.5 + .8 * fine, [(0, (44, 41, 43)), (1, (92, 84, 82))]), .85 * crag)
         img = mix(img, ice, cap)
         frost = smooth(edge - 12, edge - 2, la + 9 * n + 5 * cav * .5) * (0.55 + 0.4 * fine) * np.where(land, 1, .35)
         img = mix(img, (226, 226, 228), np.clip(frost, 0, .8) * (1 - cap))

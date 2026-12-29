@@ -166,7 +166,8 @@ void fragment() {
 	float night = 1.0 - smoothstep(-0.10, 0.16, facing);
 	float lamps = f.a * on, town = lamps * lamps;
 	town = mix(town, town * 0.35 + lamps * net.x, net.y);
-	lit += to_light(lamp) * town * (night * 5.5 + lamp_day) * mix(1.0, 0.5, 1.0 - round_on);
+	// From far away the lamps of a city moon shine even by day. From close by one sees the blocks themselves.
+	lit += to_light(lamp) * town * (night * 5.5 + lamp_day * mix(0.30, 1.0, smoothstep(0.03, 0.16, px))) * mix(1.0, 0.5, 1.0 - round_on);
 	if (map_quality > 0.5) lit += shields(here, up, east, north, look, day);
 
 	// ---- air

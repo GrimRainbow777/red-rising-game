@@ -16,11 +16,11 @@ public partial class MapStage
     sealed record LandmarkInfo(string Art, World? Home, string Name, string Kind, string Text, Vector2 Spot, float Size, Vector2? Over = null);
     static readonly LandmarkInfo[] landmarks =
     [
-        new("deimos", World.Mars, "Deimos", "Naval base", "The smaller moon of Mars is a fortress with an anchorage. Its guns answer to whoever commands the home fleet, and it takes no side in the quarrels below.", new(1.23f, -.72f), .080f),
-        new("hold", World.Mars, "The Austral Hold", "Sanctuary above the ice", "A black disc under pale sails hangs over the southern ice. Its beam leads the supply ships home through the long polar night.", default, .052f, new(-77, 24)),
-        new("rhea", World.Saturn, "Rhea", "A dead moon", "Black ground, cold glass and no lights at all. No House claims it, no ship lands on it, and it can never be taken.", new(-.035f, .355f), .046f),
-        new("ceres", null, "Ceres", "Ice mines and tank farms", "Bright salt, deep tanks and very few windows. Ice from below its crust fills the water tanks of half the belt.", new(11.2f, 72), .20f),
-        new("hilda", null, "Hilda Waystation", "Inn and signal post", "The last warm meal between Mars and Jupiter. Crews of every House drink here, and by custom nobody draws a blade.", new(11.5f, 147), .20f),
+        new("deimos", World.Mars, "Deimos", "Base of the Martian Navy", "The small moon of Mars is a fortress with an anchorage. Its guns answer to the ArchGovernor's fleet, and they stay silent while the Houses quarrel over the ground below.", new(1.23f, -.72f), .080f),
+        new("hold", World.Mars, "Asgard", "Black station above the southern ice", "The Obsidian clans in the stone Spires below look up and believe that gods live here. It belongs to the Society, and no House may land.", default, .058f, new(-72, 24)),
+        new("rhea", World.Saturn, "Rhea", "A dead moon", "Fifty million people lived here until the fleets of Luna burned it. Nothing can be taken from it now, and every city of Saturn still has it in its sky.", new(-.035f, .355f), .046f),
+        new("ceres", null, "Ceres", "War reserve of helium-3", "The Society stores helium-3 for a long war here, in deep tanks under salt and ice. The garrison answers to Luna alone.", new(11.2f, 72), .20f),
+        new("hilda", null, "Hildas Station", "Trade post and radio hub", "A star of steel where the road from Mars leaves the belt for Jupiter. Supply ships wait in line for its berths, and every message to the Rim passes its mast.", new(11.5f, 147), .24f),
     ];
     sealed class Landmark { public LandmarkInfo Info = null!; public Node3D? Node; public MapStation? Works; public MapBody? Moon; public Label Name = null!; public Vector2 At; public float Px, Pop, Hover, Spin; }
     readonly List<Landmark> sights = []; Landmark? watched;
@@ -29,7 +29,7 @@ public partial class MapStage
     {
         foreach (var info in landmarks)
         {
-            var name = Kit.Label(info.Name, 14, Ui.Dim, Ui.Cond); name.MouseFilter = MouseFilterEnum.Ignore; name.Visible = false; name.AddThemeColorOverride("font_shadow_color", new Godot.Color(0, 0, 0, .8f)); AddChild(name); sights.Add(new Landmark { Info = info, Name = name, Spin = sights.Count * 1.3f });
+            var name = Kit.Label(info.Name, 15, Ui.Text, Ui.Cond); name.MouseFilter = MouseFilterEnum.Ignore; name.Visible = false; name.AddThemeColorOverride("font_shadow_color", new Godot.Color(0, 0, 0, .8f)); AddChild(name); sights.Add(new Landmark { Info = info, Name = name, Spin = sights.Count * 1.3f });
         }
     }
     /// <summary>Makes the model the first time it is needed. Until its files are loaded there is nothing to see.</summary>
@@ -88,7 +88,7 @@ public partial class MapStage
         foreach (var s in sights)
         {
             float a = s.Px > 0 && ink > 0 ? MapGeo.Ease(s.Pop) * ink * (trip == null ? 1 : 0) : 0; s.Hover = MapGeo.Damp(s.Hover, watched == s ? 1 : 0, 14, dt); s.Name.Visible = a > .02f; if (!s.Name.Visible) continue;
-            s.Name.Position = (s.At - Origin + new Vector2(-s.Name.Size.X / 2, s.Px * 1.25f + 3)).Round(); s.Name.Modulate = new(1, 1, 1, a * (.75f + .25f * s.Hover));
+            s.Name.Position = (s.At - Origin + new Vector2(-s.Name.Size.X / 2, s.Px * (s.Info.Over != null ? 1.9f : 1.25f) + 3)).Round(); s.Name.Modulate = new(1, 1, 1, a * (.70f + .30f * s.Hover));
         }
     }
     /// <summary>The landmark under a canvas point. Whatever can be clicked goes first, except the ground below a floating place.</summary>
