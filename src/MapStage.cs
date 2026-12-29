@@ -54,7 +54,7 @@ public partial class MapStage : Control
         space.AddChild(MapLight.Make());
         MakeLayers(); this.Add(cover).Fill(); VisibilityChanged += OnVisible; MouseExited += () => { mouseIn = false; if (grip == Grip.None) Hover(); dirty = true; }; MouseEntered += () => mouseIn = true;
         foreach (var p in solar.Planets) { MapArt.Get<Texture2D>(MapArt.SmallPath(p.Body.Look.Art)); p.Body.Warm(); }
-        Refresh();
+        MapWarm.Up(cam); Refresh();
     }
     void OnVisible() { space.Visible = IsVisibleInTree(); if (space.Visible) cam.MakeCurrent(); else Skip(); }
     Vector2 Origin => GetGlobalTransformWithCanvas().Origin;

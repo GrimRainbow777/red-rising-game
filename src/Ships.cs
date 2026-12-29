@@ -21,6 +21,8 @@ public static class Ships
     static string Path(ShipKind k) => $"res://assets/ships/{k.ToString().ToLowerInvariant()}.glb"; static readonly Mesh?[] meshes = new Mesh?[16];
     /// <summary>Starts to load all models in the background.</summary>
     public static void Preload() { foreach (var k in Enum.GetValues<ShipKind>()) if (meshes[(int)k] == null) MapArt.Get<PackedScene>(Path(k)); }
+    /// <summary>True once no model has to be waited for.</summary>
+    public static bool Ready => Enum.GetValues<ShipKind>().All(k => meshes[(int)k] != null || MapArt.Settled(Path(k)));
     /// <param name="far">The simple copy of the larger ships, for lengths below 120 pixels. It stays clear where the full model would only shimmer.</param>
     public static Mesh Of(ShipKind k, bool far = false)
     {
