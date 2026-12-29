@@ -92,14 +92,16 @@ public partial class HudWorlds : GamePanel
         this.Clear(); var v = Game.V; var worlds = v.Worlds.ToList(); var glass = Kit.Glass(5); AddThemeStyleboxOverride("panel", glass); var row = this.Add(Kit.Row(2)); var here = Game.Map.Current;
         var all = row.Add(new Tile(() => Game.Map.ShowWorld(null), "The Solar System\nAll worlds of this match and the lanes between them.\nKey: 0", 6, 3, lit: here == null)); Title(Stack(all, Kit.Icon("solar", 32, here == null ? Ui.Accent : Ui.Dim)), "All worlds", here == null);
         foreach (var w in worlds) Planet(row, w, w == here);
-        var flat = row.Add(new Tile(() => { Game.Map.Flat = !Game.Map.Flat; Game.Refresh(); }, (Game.Map.Flat ? "Show globes\nRolls the maps up again." : "Show flat maps\nUnrolls the globe, so that you see all of a world at once.") + "\nKey: M", 6, 3)); Title(Stack(flat, Kit.Icon(Game.Map.Flat ? "globe" : "map", 30, Ui.Dim)), Game.Map.Flat ? "Globe" : "Flat map", false);
+        // The Solar System has nothing to unroll, so the switch waits until a world is on the screen.
+        bool open = Game.Map.Flat, none = here == null; var flat = row.Add(new Tile(Game.Unroll, (open ? "Show globes\nRolls the maps up again." : "Show flat maps\nUnrolls the globe, so that you see all of a world at once.") + (none ? "\n!Go to a world first." : "") + "\nKey: M", 6, 3)); flat.Disabled = none;
+        Title(Stack(flat, Kit.Icon(open ? "globe" : "map", 30, none ? Ui.Mute : Ui.Dim)), open ? "Globe" : "Flat map", false, none);
         if (Game.Size.X - GameScreen.OrdersWidth - GameScreen.EndWidth - GameScreen.Edge * 4 > 76 * (worlds.Count + 2) + 300) Legend(row);
     }
     static VBoxContainer Stack(Tile t, Control picture)
     {
         t.Min(70); var c = t.Body.Add(Kit.Col(1)); c.Alignment = BoxContainer.AlignmentMode.Center; var hold = c.Add(new CenterContainer().Min(58, Ball + 4)); hold.Add(picture); return c;
     }
-    static void Title(VBoxContainer c, string text, bool on) { var l = c.Add(Kit.Label(text, 15, on ? Ui.Text : Ui.Dim, Ui.CondSemi)); l.HorizontalAlignment = HorizontalAlignment.Center; }
+    static void Title(VBoxContainer c, string text, bool on, bool off = false) { var l = c.Add(Kit.Label(text, 15, on ? Ui.Text : off ? Ui.Mute : Ui.Dim, Ui.CondSemi)); l.HorizontalAlignment = HorizontalAlignment.Center; }
 
     void Planet(Container row, World w, bool on)
     {

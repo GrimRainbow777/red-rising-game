@@ -214,7 +214,13 @@ public static partial class HelpDialog
             var name = words.Add(Kit.Row(10)); name.Add(Kit.Label(info.Name, 20, Ui.Text, Ui.Head)); name.Add(Kit.Label($"{all.Count(x => x.Owner == v.Seat)} of {all.Count} yours", 16, Ui.Dim)); words.Add(Words(info.BonusText, Ui.Text));
             var lanes = worlds.Where(o => o != w && Lore.Lane(w, o)).Select(o => Lore.Of(o).Name).ToList(); if (lanes.Count > 0) words.Add(Words("Lanes to " + Listed(lanes)));
         }
-        if (worlds.Count == 1) return;
+        if (worlds.Count == 1)
+        {
+            // One world has room for all its provinces: what they are, who holds them, and where their roads lead.
+            Part(c, "Its provinces", "map"); var land = Facts(c); string Holder(int owner) => owner switch { Region.Minor => "a minor House", Region.Rebels => "the Rising", _ => owner == v.Seat ? "you" : g.HouseName(owner) };
+            foreach (var r in v.Regions) { var info = Lore.Regions[r.Id]; Fact(land, info.Satellite ? "ship" : "map", info.Name, $"{info.Kind}, held by {Holder(r.Owner)}. Next to {Listed(v.Links(r.Id).Select(Lore.InText))}.", g.Map.OwnerColor(r.Owner)); }
+            return;
+        }
         Part(c, "Fleet lanes", "ship"); var f = Facts(c); var hop = v.Regions.SelectMany(r => v.Links(r.Id).Select(l => (r.Id, l))).First(x => Lore.Crosses(x.Id, x.l));
         Fact(f, "ship", "Between worlds", $"Legions cross where a lane joins two provinces. Each one burns {Balance.PriceOf(v.Me, new Order(OrderKind.March) { From = hop.Id, Region = hop.l, Amount = 1 }).Helium:0} helium-3, and striking Blues do not fly.");
         Fact(f, "rain", "Rain from another world", "An Iron Rain can follow a lane too. It does not need the exact province at the end of it, but it burns 50% more helium-3.");

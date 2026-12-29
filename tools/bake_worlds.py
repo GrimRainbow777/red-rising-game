@@ -25,6 +25,8 @@ from PIL import Image
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
+import earth_rivers
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "assets", "worlds")
 SIZE = 4096                    # width of the large maps
@@ -1201,14 +1203,8 @@ def earth(W):
     river *= smooth(0.12, 0.34, mo)
     mo += 0.22 * rw * smooth(0.1, .3, mo)
     # the great desert rivers
-    nile = np.zeros_like(h)
-    for pts in (((4.8, 31.7), (9.5, 31.4), (15.6, 32.5), (18.5, 33.6), (19.6, 32.2), (18.1, 30.8), (21.8, 31.3), (25.7, 32.7), (27.2, 31.1), (30, 31.2)),
-                ((37.5, 38.5), (35.6, 40), (33.4, 43.4), (31, 46.9)), ((36.8, 42.4), (33.3, 44.4), (31, 47)), ((34, 71.5), (29.4, 71), (26, 68), (24.4, 67.8)),
-                ((13.6, -7), (16.8, -3), (13, 3), (7.6, 6.6))):
-        D, _ = polyline(g, pts, g.warp(0.008, 20, 5, 517))
-        nile = np.maximum(nile, np.exp(-(D / 0.30) ** 2))
-    D = np.hypot((g.LAT - 30.9) * 1.0, (g.LON - 31.1) * .86)
-    nile = np.maximum(nile, np.exp(-(D / 0.95) ** 4) * (g.LAT > 30))
+    nile, water = earth_rivers.basins(g.lat, g.lon)
+    river = np.maximum(river, water * land)
     mo = np.maximum(mo, 0.72 * nile)
     hot = 30 - 0.0078 * al ** 2.02 - 0.9 * np.maximum(al - 62, 0) * .5 - 26 * np.maximum(h - 0.10, 0) + 2.5 * n1 + 1.2 * n2
     hot -= 4 * np.exp(-((g.LAT - 66) / 10) ** 2) * ((g.LON < -60) & (g.LON > -110))

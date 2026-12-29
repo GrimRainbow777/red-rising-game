@@ -16,7 +16,7 @@ public partial class Tile : RichButton
         // Enter always ends the turn, so nothing on the panels may keep the keyboard after a click.
         TooltipText = tip; FocusMode = FocusModeEnum.None; Pressed += press; var rest = back ?? Colors.Transparent;
         void Paint(string state, Color c) => AddThemeStyleboxOverride(state, Kit.Shared($"tile {c.ToRgba32()} {lit} {radius}", () => Ui.Box(c, 0, lit ? Ui.Accent : null, 1, radius)));
-        Paint("normal", lit ? new(Ui.Accent, .16f) : rest); Paint("hover", lit ? new(Ui.Accent, .24f) : rest.Blend(new(1, 1, 1, .07f))); Paint("pressed", lit ? new(Ui.Accent, .3f) : rest.Blend(new(1, 1, 1, .12f)));
+        Paint("normal", lit ? new(Ui.Accent, .16f) : rest); Paint("disabled", rest); Paint("hover", lit ? new(Ui.Accent, .24f) : rest.Blend(new(1, 1, 1, .07f))); Paint("pressed", lit ? new(Ui.Accent, .3f) : rest.Blend(new(1, 1, 1, .12f)));
         Body = this.Add(Kit.Pad(x, y, x, y)).Fill(); Body.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled; Body.MinimumSizeChanged += () => CustomMinimumSize = Body.GetCombinedMinimumSize();
     }
     public override GodotObject _MakeCustomTooltip(string text) => Ledger?.Invoke() ?? base._MakeCustomTooltip(text);
