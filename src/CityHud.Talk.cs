@@ -15,7 +15,7 @@ public partial class CityHud
     static string Trade(string figure, string voice) => figure.Split('_') switch
     {
         ["miner", ..] => "Red miner", ["docker", ..] => "Orange dock hand", ["mine", ..] => "Gray mine guard", ["palace", ..] => "Praetorian", ["trooper", ..] => "Gray soldier", ["gold", "knight", ..] => "Gold in armor", ["gold", "officer", ..] => "Gold officer", ["blue", ..] => "Blue pilot",
-        ["copper", ..] => "Copper clerk", ["silver", ..] => "Silver merchant", ["green", ..] => "Green engineer", ["yellow", ..] => "Yellow doctor", ["violet", ..] => "Violet artist", ["orange", ..] => "Orange mechanic", ["brown", ..] => "Brown servant", ["child", ..] => "Child", _ => voice,
+        ["copper", ..] => "Copper clerk", ["silver", ..] => "Silver merchant", ["green", ..] => "Green engineer", ["yellow", ..] => "Yellow doctor", ["violet", ..] => "Violet artist", ["orange", ..] => "Orange mechanic", ["brown", ..] => "Brown servant", ["child", ..] => "Child", ["red", "man"] => "Red man", ["red", ..] => "Red woman", _ => voice,
     };
 
     /// <summary>What the city knows about the place where somebody stands.</summary>

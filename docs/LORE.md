@@ -1,6 +1,6 @@
 # Lore of the game
 
-What the game says about its world, checked against the three books themselves: Red Rising (RR), Golden Son (GS) and Morning Star (MS). The number behind a book is the chapter. Checked for version 0.4. An older list quoted a fan wiki and was wrong in several places, so do not go back to it.
+What the game says about its world, checked against the three books themselves: Red Rising (RR), Golden Son (GS) and Morning Star (MS). The number behind a book is the chapter. Checked for version 0.5. An older list quoted a fan wiki and was wrong in several places, so do not go back to it.
 
 ## Rules for new texts and pictures
 
@@ -8,8 +8,9 @@ What the game says about its world, checked against the three books themselves: 
 2. No character of the books is named or shown. Names of places and of Houses are fine when a chapter gives them.
 3. Everything is told in our own words. Sentences of the books are never quoted.
 4. Slavery, hangings and carved bodies belong to this world. The game hints at them in texts or shows them from afar, never close by.
-5. Nothing in a city may run without people. Robots and thinking machines are forbidden (GS 33; MS 18). Belts, drills, cranes and ships have crews.
-6. If a thing is not in the books, it has to fit. If you are not sure, leave it unnamed.
+5. Slang of the books is welcome where it fits the Color, but sparingly. Words that only later books use are not, and neither are their curses.
+6. Nothing in a city may run without people. Robots and thinking machines are forbidden (GS 33; MS 18). Belts, drills, cranes and ships have crews.
+7. If a thing is not in the books, it has to fit. If you are not sure, leave it unnamed.
 
 ## Worlds
 
@@ -20,6 +21,7 @@ What the game says about its world, checked against the three books themselves: 
 | Earth | The first home. Hard to leave, so its goods go by way of Luna. | RR 9; MS 60 |
 | Venus | Warm and rich, a refuge in wartime, one of the great yards. House Carthii comes from here. | GS 40; MS 53, 57 |
 | Mercury | Little is said. Small, hot and rich in metal fits. | MS 65 |
+| The Belt | Rocks between Mars and Jupiter, and the resting points of the long voyage: Hildas Station and Ceres. Companies dig in it, and there are pirates. | GS 30, 34, 35; MS 37, 38 |
 | Jupiter | The Moon Lords, plain and strict. A guest is sacred, and a word is worth blood. | GS 25; MS 40 to 42 |
 | Saturn | Far from Luna. The Sovereign had its moon Rhea burned, with 50 million dead. The books give 40 and 60 years, so the game says "within living memory". Rhea is a dead black moon and no province. | GS 14, 16, 25; MS 40, 42 |
 
@@ -36,6 +38,8 @@ What the game says about its world, checked against the three books themselves: 
 | Argyre, Hellas | Lakes in old craters. Barracks and furnaces | The lakes: MS 25. The rest is ours |
 | Elysium | White cities. House Rath, whose own city is Thessalonica on Mars, holds it | GS 38 for the city. Ours |
 | Tharsis, Chryse, Syrtis | Mines and a trade port | Ours |
+| Attica | A city of banks on seven snowy peaks in the south, with jagged towers of steel and glass, bridges from peak to peak and poorer wards at the foot of the mountains | GS 45; MS 2, 5, 6 |
+| The Southern Ice | The white land at the south pole of Mars. Stone Spires made by Golds, clans of Obsidians who are kept poor and at war, and a black floating station from which their gods come | MS 25, 27, 30 to 34 |
 | Phobos | Thirty million people in needles and hollows. A port and no mine. All the helium-3 of Mars passes through. House Caan owns the deed to the moon. | MS 14, 15, 23 to 25 |
 | The Citadel | Woods, lakes and villas, black marble halls, the white funnel of the Senate, and one tower like a sword, two kilometers high. Guarded by the Praetorians, who serve the office and not the person. | GS 6, 11, 12; MS 57, 60, 63, 64 |
 | The High City | Our name. The city of layers, whose lowest level is Lost City | GS 6 to 8 |
@@ -47,6 +51,8 @@ What the game says about its world, checked against the three books themselves: 
 | South Pacifica | A poor corner with grain silos, where Grays are recruited | MS 3 |
 | Europe | Old capitals, the stage in Vienna | RR 40 |
 | Asia, Ishtar, Aphrodite, Lada, Caloris, Borealis, Discovery | | Ours |
+| Hildas Station | A star of steel at the edge of the Belt, for trade and radio. Supply ships wait in line. | GS 30, 34, 35 |
+| Ceres | The reserve of helium-3 for a long war, with a garrison | MS 37 |
 | Ganymede Dockyards | A gray ring of docks, about 200 km long, above the equator. The oldest dock is 250 years old. | GS 25; MS 49 |
 | Ganymede | Blue and green, full of cities | GS 25; MS 49, 50 |
 | Io | Yellow desert under a steel-blue sky, round farms under shields, the breadbasket of the Rim. Home of House Raa. | GS 25; MS 40 to 42 |
@@ -106,6 +112,53 @@ The lines under the names, the strengths and the problems are ours. "Aurelian au
 | Signs: a helmet with a spiked sunburst, and the scythe, which stands for the slingBlade | RR 3; GS 23; MS 25 |
 | Silk comes from the spiderworms in the mines of Mars | RR 4, 5 |
 | The forbidden song is punished with death | RR 2 to 5 |
+
+## New ideas in version 0.5
+
+The left column is a scene or a custom of the books. The middle one says what the game makes of it, and that is always invented: costs, turns and chances have no chapter.
+
+| In the books | In the game | Chapters |
+| --- | --- | --- |
+| A victor rides through the city he took, with four white horses, petals and laurel, while friends whisper that he is mortal. One of these parades ends in blood. | The Triumph, its price, and the day it goes wrong | GS 3, 51; MS 40 |
+| Before the Rain there are a call, volunteers, a blessing by the Whites, and then the tubes | The ceremony | GS 36, 38 |
+| Warships cost too much to destroy, so they are boarded with leechCraft | Boarding, and ships that fly for you afterwards | GS 1, 20 to 22; MS 45 |
+| A few words to the low Colors of a ship can win it | Speaking to an enemy fleet | GS 21, 22 |
+| Two duelists meet in a circle that a White has blessed. The schools of the razor have names and patterns. | A duel in three rounds with a stance for each, and mercy | GS 6, 11, 12; MS 29 |
+| A gifted nobody kneels in public and is raised above people of older blood | The oath of a lancer without a name | RR 44; GS 1 to 5 |
+| The Praetorians and the Senate lower their weapons before a new master | They may leave a House of poor standing | MS 57, 60, 63, 64 |
+| News is owned, cut and staged, and the Rising steals the signal | Bought, bent and black screens | RR 2; MS 10, 12, 23 |
+| A flight ban at Phobos costs billions every minute | Open docks, a toll, or closed docks | MS 14 |
+| Half a million refugees of purged mines live in a cave city | The hidden city, which grows with harsh rule | MS 8 to 10 |
+| Obsidians learn that their gods are mortal | The truth on the ice | MS 25 to 34 |
+| Children of beaten or doubtful Houses live as guests with their masters, and the Moon Lords' children do so on Luna | A guest seals a truce, and may escape | GS 18, 19, 26; MS 10, 40 |
+| The managers of the mines have a handbook: false plagues, vipers put there by night, scents and drink | Cruel means, which can be found out | GS 48; MS 9 |
+| On the Rim a guest is sacred, a table is plain, and a broken word is told to the grandchildren | House Raa has its own manners | MS 40 to 42 |
+| Every Color keeps to its own lane, and gates part the districts | Sorted streets | RR 9, 10 |
+
+Two things of these scenes are kept out on purpose: the massacre that follows the famous Triumph is only told in words, and gas that kills is not among the means of a player.
+
+## How people speak
+
+The lines stand in `Rules/Speech.Streets.cs` and `Rules/Speech.Voices.cs`. All are written for the game. When you add some, read them aloud: each Color should be known without its Sigil.
+
+| Color | Voice | Chapters |
+| --- | --- | --- |
+| Red | Warm and earthy, sings, jokes about hunger. Words of the mines: bloodydamn, gob, squab, swill, manic, "technically". The Vale, the clan, the Laurel. Under the ground they believe that they are pioneers. | RR 1 to 7; GS 46, 49 |
+| Gray | Dry jokes of old soldiers about boots, soup and pay. Twenty years of service. A policeman is a tinpot. | GS 2, 6; MS 3 to 5, 28 |
+| Gold | Polite cruelty in whole sentences. My goodman, prime, Pixie, Bronzie, by Jove. On the Rim short and plain, without insults. | RR 13, 18; GS 7, 9; MS 40, 41 |
+| Blue | Flat and exact, numbers instead of feelings, ships before people. Those from the docks are louder. | GS 1, 2, 21, 22 |
+| Silver | Everything is a deal. They are proud and a little afraid of the Golds. | GS 7; MS 14 to 16 |
+| Copper | Forms, seals and small gifts. Others call them pennyheads. | RR 18; GS 2, 4; MS 14 |
+| Orange | Hands and tools, contracts that never end | GS 21 to 23; MS 8, 14 |
+| Brown | Kitchens, stairs and fields. They see everything and are not seen. | RR 10, 14; MS 12 |
+| Green | Networks and gizmos, lonely and a little smug | RR 10; GS 9, 25 |
+| Yellow | Doctors: calm, tired, exact about bodies | GS 10, 46; MS 3, 51 |
+| Violet | Art and vanity | GS 1, 9 to 11; MS 55 |
+| White | Slow and gentle, with doubt behind it | GS 12, 36; MS 55, 64 |
+| Pink | Grace as armor. They listen for a living. What is done to them is only hinted at. | GS 2, 6, 9; MS 16 |
+| Obsidian | Few, slow words. Ice, mothers, gods and a good death. | GS 21; MS 27, 28, 30 to 32 |
+
+Children are heard too. People of the inner circle say "my liege", because they are Golds, and everybody else says "dominus" or "domina".
 
 ## Where the books disagree
 
