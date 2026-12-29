@@ -1,7 +1,10 @@
 // The surface of the world being played on: terrain, sea, city lights, and who owns what.
 shader_type spatial;
 render_mode unshaded, cull_back;
-#include "planet.gdshaderinc"
+#include "res://assets/shaders/planet.gdshaderinc"
+#include "res://assets/shaders/tone.gdshaderinc"
+#include "res://assets/shaders/air.gdshaderinc"
+#include "res://assets/shaders/ground.gdshaderinc"
 
 uniform sampler2D albedo_small : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D albedo_big : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -15,8 +18,6 @@ uniform float reveal = 1.0;      // fades the political map in
 uniform float cloud_amount = 0.0;
 uniform float cloud_shift = 0.0;
 uniform float relief = 1.0;
-uniform vec3 air : source_color = vec3(0.4, 0.6, 1.0);
-uniform float air_amount = 1.0;
 uniform vec3 lamp : source_color = vec3(1.0, 0.72, 0.38);
 // Who owns what, now and before the last change. a = how strongly the province is colored.
 uniform vec4 owners[40] : source_color;
@@ -50,37 +51,58 @@ void fragment() {
 	vec3 up = unit(v_pos * bend + vec3(0.0, 0.0, 1.0)), east = unit(v_east), north = cross(up, east);
 	vec3 look = normalize(eye - v_pos);
 
-	vec3 ground = mix(texture(albedo_small, uv).rgb, texture(albedo_big, uv).rgb, detail);
+	vec3 ground = to_light(mix(texture(albedo_small, uv).rgb, texture(albedo_big, uv).rgb, detail)), beam = to_light(mark);
 	vec4 f = texture(fields, uv);
-	float land = mix(1.0, smoothstep(0.485, 0.525, f.g), detail);
 	vec2 slope = (texture(normal_big, uv).xy * 2.0 - 1.0) * relief * detail;
+	float px = max(length(fwidth(uv) * vec2(360.0 * mix(1.0, sin(uv.y * PI), bend), 180.0)) * 0.7, 0.002);   // degrees in one pixel
+	float round_on = smoothstep(0.55, 1.0, bend);   // 0 on the flat map
 
-	// Small waves, so that the sun glitters instead of leaving one white spot. They fade out before they get smaller than a pixel.
-	float px = max(length(fwidth(uv) * vec2(360.0 * mix(1.0, sin(uv.y * PI), bend), 180.0)) * 0.7, 0.02);   // degrees in one pixel
+	// ---- close-ups: the large maps give the shape of the land, repeating pictures give what is smaller than their pixels
+	Place here = place_of(uv);
+	Coat coat; coat.slope = vec2(0.0); coat.height = 0.5; coat.tone = 0.5;
+	float shore = f.g;
+	if (map_quality > 0.5 && detail > 0.0) {
+		float green = smoothstep(0.0, 0.05, ground.g - max(ground.r, ground.b) * 0.96), ice = smoothstep(0.42, 0.68, min(ground.r, ground.b));
+		coat = cover(here, px, green, ice, length(slope));
+		// The coast of the large map is soft. The small heights break it into bays and points.
+		shore += (coat.height - 0.5) * 0.030 * smoothstep(0.16, 0.05, px);
+	}
+	float crisp = clamp(px * 0.28, 0.004, 0.02), land = mix(1.0, smoothstep(0.503 - crisp, 0.503 + crisp, shore), detail);
+	slope += coat.slope * land * detail;
+	ground *= mix(1.0, 0.45 + 1.1 * coat.tone, land * detail);
+
+	// By day a city is gray blocks between darker streets.
+	float built = f.a * f.a * detail * land; vec2 net = vec2(0.0);
+	if (map_quality > 0.5 && f.a > 0.02) { net = streets(here, px); ground = mix(ground, vec3(0.17, 0.165, 0.16) * (0.55 + 0.9 * coat.tone) * (1.25 - 0.75 * clamp(net.x, 0.0, 1.0)), clamp(built * 1.6, 0.0, 0.62) * net.y); }
+
+	// ---- the sea: its color comes from the map, and waves come from a repeating picture that moves in two directions
+	float rough = 0.0;
 	if (land < 1.0) {
-		vec2 at = uv * vec2(360.0, 180.0), wave = vec2(0.0);
-		float bow = noise(at * 1.3 + TIME * 0.05) * 11.0, turn = 0.4, size = 7.0;
-		for (int i = 0; i < 4; i++) {
-			vec2 way = vec2(cos(turn), sin(turn));
-			wave += way * cos(dot(way, at) * size + bow + TIME * (0.7 + 0.2 * float(i))) * smoothstep(3.0, 0.8, size * px);
-			turn += 1.9; size *= 1.55; bow *= 1.3;
-		}
-		float patchy = noise(at * 0.35 + vec2(TIME * 0.02, 3.0));
-		slope += (wave * 0.015 * (0.2 + 1.3 * patchy) + (vec2(noise(at * 0.5), noise(at.yx * 0.5 + 7.0)) - 0.5) * 0.05) * (1.0 - land) * detail;
+		vec4 swell = waves(here, px); float calm = noise(uv * vec2(90.0, 45.0) + vec2(TIME * 0.004, 3.0));
+		slope = mix(slope, swell.xy * (0.35 + 0.9 * calm), (1.0 - land) * detail); rough = mix(0.20, 0.34, calm);
 	}
 	vec3 n = bend_normal(slope, east, north, up);
 
 	// ---- light
 	float facing = dot(up, sun);
-	float day = smoothstep(-0.16, 0.34, facing);
+	float day = smoothstep(-0.10, 0.22, facing);
 	float direct = max(dot(n, sun), 0.0);
-	vec3 warm = mix(vec3(1.0, 0.55, 0.32), vec3(1.0, 0.98, 0.94), smoothstep(-0.05, 0.4, facing));
 	float shade = 1.0;
 	if (cloud_amount > 0.0) {
-		vec2 off = vec2(dot(sun, east), -dot(sun, north) * 2.0) * 0.0035;
-		shade = 1.0 - smoothstep(0.04, 0.92, texture(clouds, uv + off + vec2(cloud_shift, 0.0), 2.6).r * 1.2) * cloud_amount * 0.55;
+		vec2 off = vec2(dot(sun, east) / max(sin(uv.y * PI), 0.2), -dot(sun, north) * 2.0) * 0.0026 / max(facing, 0.35);
+		shade = 1.0 - smoothstep(0.06, 0.95, textureLod(clouds, uv + off + vec2(cloud_shift, 0.0), 2.2).r * 1.25) * cloud_amount * 0.85;
 	}
-	vec3 light = warm * (direct * 1.42 * shade + 0.20) * day + mix(vec3(0.075, 0.095, 0.150), vec3(0.11, 0.12, 0.15), 1.0 - bend) + air * 0.03;
+	// High land throws its shadow over the low land behind it when the sun stands low.
+	float hidden = 1.0;
+	if (map_quality > 1.5 && detail > 0.5 && facing > 0.0 && land > 0.0) {
+		vec2 to = vec2(dot(sun, east) / max(sin(uv.y * PI), 0.15), -dot(sun, north) * 2.0) / TAU; float high = f.b, most = 0.0;
+		for (int i = 1; i <= 4; i++) { float d = float(i * i) * 0.0045; most = max(most, (texture(fields, uv + to * d).b - high) * 0.050 - d * facing); }
+		hidden = 1.0 - smoothstep(0.0, 0.006, most) * 0.7;
+	}
+	vec3 white = sunlight(facing);
+	vec3 sky_light = (mix(air_fine, vec3(luma(air_fine)), 0.45) * 1.3 + air_dust + 0.015) * day;
+	vec3 night_light = mix(vec3(0.016, 0.022, 0.038), vec3(0.05, 0.055, 0.07), 1.0 - round_on);
+	vec3 light = white * (direct * shade * hidden * SUNLIGHT) + sky_light * (0.75 + 0.25 * shade) + night_light;
 
 	// ---- who owns it
 	int id = int(texture(ids, uv).r * 255.0 + 0.5);
@@ -95,7 +117,7 @@ void fragment() {
 		float away = acos(clamp(dot(spot, blaze.xyz), -1.0, 1.0)); fire = blaze.w * (0.75 * exp(-away * away * 14.0) + 0.16 * exp(-away * 1.8));
 	}
 	vec4 own = vec4(0.0); float hot = 0.0, near = 0.0;
-	if (id < 40) { own = mix(owners_was[id], owners[id], k); hot = lift[id]; near = reach[id]; }
+	if (id < 40) { own = mix(owners_was[id], owners[id], k); own.rgb = to_light(own.rgb); hot = lift[id]; near = reach[id]; }
 	float on = reveal * detail, wash = own.a * on;
 	float edge = f.r * 3.0;                                                              // degrees to the next province
 	float inner = mix(texture(realm_was, uv).r, texture(realm, uv).r, k) * 6.0;          // degrees to the edge of the realm
@@ -106,25 +128,38 @@ void fragment() {
 	// Land keeps its own look under a light tint. The color gathers in a band along the edge of the realm, on land and on water.
 	float band = exp(-max(deep - 0.1, 0.0) * 0.55);
 	vec3 paint = own.rgb * (0.10 + 1.05 * pow(luma(ground) + 0.001, 0.62));
-	vec3 terrain = mix(ground, paint, wash * (mix(0.21, 0.23, land) + mix(0.44, 0.48, land) * band));
-	vec3 col = terrain * light;
-	// The band glows a little by itself, so that ownership can be read on the night side as well.
-	col += own.rgb * wash * (band * 0.13 + 0.012) * mix(1.0, 0.45, day);
+	vec3 terrain = mix(ground, paint, wash * (mix(0.10, 0.12, land) + mix(0.40, 0.42, land) * band));
+	vec3 lit = terrain * light;
 
-	// ---- sea and sky
+	// ---- the sea mirrors the sun and, towards the edge of the disc, the sky
 	vec3 h = normalize(sun + look);
-	float water = (1.0 - land) * detail;
-	float spark = max(dot(n, h), 0.001);   // never 0, which some drivers turn into black specks
-	float glint = (pow(spark, 120.0) * 0.75 + pow(spark, 16.0) * 0.17) * mix(0.05, 1.0, smoothstep(0.1, 0.9, bend));   // no hot spot on the flat map
-	float grazing = 1.0 - max(dot(up, look), 0.0);
-	grazing = mix(1.0, grazing, smoothstep(0.55, 1.0, bend)) * smoothstep(0.55, 1.0, bend);
-	col += warm * glint * water * day * shade;
-	col += air * water * 0.10 * pow(grazing, 3.0) * day;
+	float water = (1.0 - land) * detail, level = max(dot(up, look), 0.0);
+	if (water > 0.0) {
+		float mirror = 0.02 + 0.98 * pow(1.0 - clamp(dot(n, look), 0.0, 1.0), 5.0), a2 = rough * rough; a2 *= a2;
+		float nh = clamp(dot(n, h), 0.0, 1.0), wide = nh * nh * (a2 - 1.0) + 1.0, bright = a2 / (PI * wide * wide);
+		float fresnel = 0.02 + 0.98 * pow(1.0 - clamp(dot(look, h), 0.0, 1.0), 5.0);
+		// On the flat map the sun would leave one white spot, so there it only gives a little sheen.
+		lit += white * water * shade * min(bright * fresnel * 0.25, 1.6) * direct * SUNLIGHT * mix(0.04, 1.0, round_on);
+		lit = mix(lit, (air_fine * 1.6 + air_dust * 1.2) * day * SUNLIGHT * 0.30, water * mirror * round_on * 0.7);
+	}
 
-	// ---- cities
-	float night = 1.0 - smoothstep(-0.12, 0.30, facing);
-	float lamps = f.a * f.a * on;
-	col += lamp * lamps * (night * 3.2 + 0.22) * mix(1.0, 0.6, 1.0 - bend);
+	// ---- cities: the large map says how many lights there are, a repeating picture of streets says where
+	float night = 1.0 - smoothstep(-0.10, 0.16, facing);
+	float lamps = f.a * on, town = lamps * lamps;
+	town = mix(town, town * 0.35 + lamps * net.x, net.y);
+	lit += to_light(lamp) * town * (night * 5.5 + 0.10) * mix(1.0, 0.5, 1.0 - round_on);
+
+	// ---- air
+	vec3 left = vec3(1.0), glow = vec3(0.0);
+	if (round_on > 0.0) {
+		vec3 from = eye + vec3(0.0, 0.0, 1.0); glow = scatter(from, -look, distance(eye, v_pos), sun, left);
+		left = mix(vec3(1.0), left, round_on); glow *= round_on;
+	}
+	vec3 col = expose((lit * left + glow) * mix(1.25, 1.0, round_on));
+	// From here on colors are what the screen shows, so the Houses look the same on every world.
+	vec3 plain = agx(terrain * (light + 0.12));
+	// The band glows a little by itself, so that ownership can be read on the night side as well.
+	col += own.rgb * wash * (band * 0.17 + 0.012) * mix(1.0, 0.55, day);
 
 	// ---- borders, hover and selection
 	float seam = 1.0 - smoothstep(0.04 + px * 0.30, 0.04 + px * 1.5, edge);
@@ -137,9 +172,9 @@ void fragment() {
 	float inside = wash * (1.0 - outer), nib = min(px, 0.3);
 	col *= 1.0 - 0.42 * inside * (1.0 - smoothstep(nib, nib * 3.4, edge));
 	col = mix(col, own.rgb * (0.50 + 0.36 * day), 0.72 * inside * (1.0 - smoothstep(nib * 0.55, nib * 1.25, edge)));
-	col += (terrain * 0.30 + mix(vec3(0.030), own.rgb * 0.07, own.a)) * hot * on * (0.5 + 0.5 * day);
+	col += (plain * 0.30 + mix(vec3(0.030), own.rgb * 0.07, own.a)) * hot * on * (0.5 + 0.5 * day);
 	float pen = min(px, 0.6);   // the distance is only known up to 3 degrees, so on a very small map the outlines get thinner
-	col += mark * hot * on * 0.55 * smoothstep(pen * 0.5, pen * 1.2, edge) * (1.0 - smoothstep(pen * 2.0, pen * 3.0, edge));
+	col += beam * hot * on * 0.55 * smoothstep(pen * 0.5, pen * 1.2, edge) * (1.0 - smoothstep(pen * 2.0, pen * 3.0, edge));
 	if (near > 0.0) {
 		// Quiet slanted strokes along the border of land that can be reached.
 		float slant = abs(fract((uv.x * 360.0 * sin(uv.y * PI) + uv.y * 180.0) * 0.55) - 0.5) * 2.0, soft = fwidth(uv.y) * 180.0 * 1.3;
@@ -149,23 +184,17 @@ void fragment() {
 	if (id == selected && selected_on > 0.0) {
 		float beat = 0.5 + 0.5 * sin(TIME * 2.6);
 		float rim = smoothstep(pen * 0.4, pen * 1.1, edge) * (1.0 - smoothstep(pen * 3.4, pen * 4.4, edge));
-		col += (mark * exp(-edge * 1.5) * (0.12 + 0.20 * beat) + terrain * 0.14) * selected_on * on;
-		col = mix(col, mark * 1.35, rim * selected_on * on);
+		col += (beam * exp(-edge * 1.5) * (0.12 + 0.20 * beat) + plain * 0.16) * selected_on * on;
+		col = mix(col, beam * 1.35, rim * selected_on * on);
 	}
 	// A new owner arrives, and fire falls from the sky.
 	col += mix(own.rgb, vec3(1.0), 0.45) * heat * 1.5 * on;
 	col *= 1.0 - dusk;
-	col += (terrain * 2.4 + 0.05) * vec3(1.0, 0.42, 0.13) * fire;
-
-	// ---- air, thickest at the edge of the disc
-	float haze = pow(grazing, 3.2) * air_amount;
-	float lit = smoothstep(-0.30, 0.45, facing);
-	col = mix(col, air * (0.95 * lit + 0.05), clamp(haze * 0.85, 0.0, 0.9) * (0.35 + 0.65 * lit));
-	col += air * pow(grazing, 1.6) * 0.10 * lit * air_amount;
+	col += (plain * 2.4 + 0.05) * vec3(1.0, 0.42, 0.13) * fire;
 
 	// Darker towards the frame of the flat map.
 	vec2 rim_at = min(vec2(UV.x, trim - abs(UV.y - 0.5)), vec2(1.0 - UV.x, 1.0)) * vec2(2.0, 1.0);
 	col *= mix(0.55 + 0.45 * smoothstep(0.0, 0.05, min(rim_at.x, rim_at.y)), 1.0, smoothstep(0.0, 0.3, bend));
 
-	ALBEDO = film(col * mix(1.12, 1.0, bend));
+	ALBEDO = to_screen(col);
 }

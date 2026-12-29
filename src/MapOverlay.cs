@@ -370,7 +370,7 @@ public partial class MapStage
 
     void DrawArrows(Layer l)
     {
-        notes.Clear(); flown.Clear(); sailing.Clear(); if (showcase || View == null) return;
+        notes.Clear(); flown.Clear(); sailing.Clear(); if (showcase || View == null || act != null) return;
         // The short arrows to places out of sight come last, because they can go anywhere.
         bool Shown(int region) => MarkOf(region) is { Vis: > .1f };
         foreach (var o in Orders.OrderBy(o => Shown(o.From) && Shown(o.Region) ? 0 : 1))

@@ -505,6 +505,13 @@ sealed class Planner
             "ambition" => me.Credits > 24 ? 0 : 1,
             "dockstrike" => Mood(Color.Copper) < 62 && Mood(Color.Silver) > 70 ? 1 : 0,
             "deserter" => me.Credits > 30 ? 0 : 1,
+            "carver" => me.Influence > 20 ? 0 : 1,
+            "institute" => me.Credits > 40 && Mood(Color.Gold) < 75 ? 0 : 1,
+            "obsidians" => me.Credits > 60 && Mood(Color.Gold) < 70 ? 0 : 1,
+            "bloodprice" => me.Credits > 40 && Mood(Color.Gold) > 65 ? 0 : 1,
+            "sect" => Mood(Color.Gold) < 62 && Mood(Color.Blue) > 72 ? 1 : 0,
+            "opera" => Mood(Color.Gold) < 66 ? 1 : 0,
+            "slingblades" => me.Credits > 20 ? 0 : 1,
             _ => 0,
         };
     }

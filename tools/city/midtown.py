@@ -4,10 +4,10 @@ import math
 from kit import TAU, cross, cut, far, grow, ngon, rect
 
 
-def band(m, o, z, h, out=.12):
+def band(m, o, z, h, out=.12, cap="paint"):
     """A painted belt in the color of the owner."""
     with m.on(own=1):
-        m.loft([(grow(o, out), z), (grow(o, out), z + h)], "paint", cap="paint")
+        m.loft([(grow(o, out), z), (grow(o, out), z + h)], "paint", cap=cap)
 
 
 @far
@@ -96,7 +96,7 @@ def tower_d(m):
     """Glass tower that turns as it rises."""
     m.lathe([(17, 0), (17, 5), (15, 5.4), (14, 5.4)], 20, "shops", smooth=False)
     k = 14 if not m.far else 5
-    sec = [(ngon(14.5 - 4.5 * i / k, 4 if False else 8, math.radians(i * 60 / k)), 5.4 + i * 112 / k) for i in range(k + 1)]
+    sec = [(ngon(14.5 - 4.5 * i / k, 8, math.radians(i * 60 / k)), 5.4 + i * 112 / k) for i in range(k + 1)]
     m.loft(sec, "curtain", True, "roof")
     for i in (k // 3, 2 * k // 3):
         m.ledge(sec[i][0], sec[i][1], .5, .9, "steel")
@@ -196,7 +196,7 @@ def block_a(m):
     for k in range(4):
         with m.at(0, 0, 0, k * 90):
             m.clutter(30, 8, z + 22.5, 3, 0, -12.5, k)
-    band(m, rect(35, 35), z + 18.9, .7, .2)
+    band(m, rect(35, 35), z + 18.9, .7, .2, None)          # no lid over the court
     m.spill(rect(36, 36))
     for k in range(4):
         with m.at(0, 0, 0, k * 90):

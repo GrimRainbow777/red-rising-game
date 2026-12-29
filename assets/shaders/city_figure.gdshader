@@ -1,5 +1,5 @@
 // People. The clothes take the color of the instance. The walk is made here, limb by limb.
-// UV.x = what a point is, UV.y = its height on the body. UV2.x = limb, UV2.y = height of its joint.
+// UV.x = what a point is, UV.y = 1 - its height on the body. UV2.x = limb, UV2.y = height of its joint.
 // INSTANCE_CUSTOM: x = phase 0..1, y = length of the way in m (0 = on the spot), z = speed in m/s (0 = stands and looks around), w = 1 raises an arm.
 // A figure goes along its own +Z, turns and comes back.
 shader_type spatial;
@@ -54,10 +54,10 @@ void vertex() {
 	if (way.y < 0. && limb != 6) { VERTEX.xz = -VERTEX.xz; NORMAL.xz = -NORMAL.xz; }
 	VERTEX.z += way.x;
 
-	vec3 skin = mix(vec3(.62, .42, .30), vec3(.22, .13, .09), hash1(s * 7.) * hash1(s * 7.)), hair = mix(vec3(.05, .035, .03), vec3(.30, .19, .10), hash1(s * 23.));
+	vec3 skin = mix(vec3(.78, .55, .42), vec3(.20, .12, .08), pow(hash1(s * 7.), 1.4)), hair = mix(vec3(.05, .035, .03), vec3(.30, .19, .10), hash1(s * 23.));
 	color = kind == 0 ? COLOR.rgb : kind == 1 ? COLOR.rgb * .45 + vec3(.02) : kind == 2 ? skin : kind == 3 ? hair : kind == 4 ? vec3(.42, .44, .48) : vec3(.05, .045, .04);
 	metal = kind == 4 ? .75 : 0.;
-	color *= mix(.62, 1.05, smoothstep(0., .9, UV.y));
+	color *= mix(.62, 1.05, smoothstep(0., .9, 1. - UV.y));
 }
 
 void fragment() {

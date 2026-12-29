@@ -53,7 +53,7 @@ void vertex() {
 	up_side = (MODEL_MATRIX * vec4(NORMAL, 0.)).xyz;
 }
 
-vec3 lamp_tone(float h) { return h < .55 ? vec3(1., .72, .40) : h < .80 ? vec3(1., .84, .60) : h < .93 ? vec3(.80, .90, 1.) : vec3(1., .52, .30); }
+vec3 lamp_tone(float h) { return h < .55 ? vec3(1., .58, .24) : h < .84 ? vec3(1., .72, .40) : h < .93 ? vec3(.62, .82, 1.) : vec3(1., .38, .16); }
 
 // Looks through a window into a box of a room. eye = view direction in cell units (x along, y up, z in).
 vec3 room(vec2 at, vec3 eye, float h) {
@@ -102,13 +102,13 @@ void fragment() {
 	vec3 light = vec3(0.);
 	if (cells.x > 0. && d.a > .02) {
 		vec2 g = UV * cells;
-		vec2 cell = floor(g), f = g - cell;
+		vec2 cell = floor(g), f = vec2(g.x - cell.x, 1. - g.y + cell.y);     // f.y counts from the floor up
 		float h = hash3(vec3(cell, layer + seed * 177.)), h2 = hash3(vec3(cell.yx + 7., seed * 91. + 3.));
 		float far = smoothstep(.35, 1.2, max(fwidth(g.x), fwidth(g.y)));
 		float share = shop ? .9 : lit * (.6 + .8 * seed);
 		float on = mix(step(h, share), share, far);
 		float dim = mix(.35 + .65 * h2, .62, far);
-		vec3 tone = mix(lamp_tone(fract(h * 17. + seed)), vec3(1., .78, .50), far);
+		vec3 tone = mix(lamp_tone(fract(h * 17. + seed)), vec3(1., .64, .32), far);
 		float blind = step(.88, h2) * (1. - far) * d.a;
 		col = mix(col, vec3(.40, .38, .34), blind * .55);
 		rough = mix(rough, .35, blind * .6); metal *= 1. - blind * .7;
@@ -118,7 +118,7 @@ void fragment() {
 			vec3 local = vec3(dot(e, TANGENT), dot(e, BINORMAL), -dot(e, NORMAL));
 			inside = mix(room(f, local, h), inside, max(far, smoothstep(110., 170., -VERTEX.z)));
 		}
-		light = tone * inside * on * dim * d.a * night * (1. - blind * .45);
+		light = tone * inside * on * dim * d.a * night * (1. - blind * .45) * .72;
 		if (shop) light = c.rgb * .75 * d.a * max(night, .15) + tone * (.12 + .5 * smoothstep(.85, .2, f.y)) * .35 * d.a * night;
 	} else if (lamp) {
 		float power = li == 24 || li == 30 ? .9 : 1.7;

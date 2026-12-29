@@ -6,6 +6,7 @@ namespace RedRising;
 /// Pictures of the city kit for the people who work on it, run with tools/city/Sheet.tscn. Not part of the game.
 ///   godot --path . res://tools/city/Sheet.tscn -- OUT.png day|dusk|night sheet NAME|GROUP..        all models side by side, with their names
 ///   godot --path . res://tools/city/Sheet.tscn -- OUT.png day|dusk|night look NAME DISTANCE [TURN] [TILT] [HEIGHT]   one model from so many meters
+///   godot --path . res://tools/city/Sheet.tscn -- OUT.png day|dusk|night crowd DISTANCE [TILT]    people of every Color and build
 ///   godot --path . res://tools/city/Sheet.tscn -- OUT.png day|dusk|night high|mid|low DISTANCE [TURN] [TILT]    a small quarter put together from the kit, with crowds and traffic
 /// </summary>
 public partial class CitySheet : Node3D
@@ -20,6 +21,7 @@ public partial class CitySheet : Node3D
         try
         {
             if (a[2] == "sheet") Sheet(a[3..]);
+            else if (a[2] == "crowd") { Ground(4000, "8a8478"); Crowd(); Eye(new(0, 1, 0), float.Parse(a[3]), 30, a.Length > 4 ? float.Parse(a[4]) : 25); }
             else if (a[2] == "look") { Add(a[3], Vector3.Zero); var b = CityKit.Get(a[3]).GetAabb(); Eye(new(0, a.Length > 7 ? float.Parse(a[7]) : b.GetCenter().Y, 0), float.Parse(a[4]), a.Length > 5 ? float.Parse(a[5]) : 30, a.Length > 6 ? float.Parse(a[6]) : 20); }
             else { Quarter(a[2]); Eye(new(0, 6, 0), float.Parse(a[3]), a.Length > 4 ? float.Parse(a[4]) : 30, a.Length > 5 ? float.Parse(a[5]) : 30); }
         }
@@ -76,6 +78,12 @@ public partial class CitySheet : Node3D
 
     // ---------------------------------------------------------------- a small quarter, only to see the models together
 
+    /// <summary>People of every Color and build, walking and standing, to judge the figures.</summary>
+    void Crowd()
+    {
+        string[] dress = ["Gold", "Silver", "Copper", "Blue", "Gray", "Red", "Orange", "Brown", "White", "Violet", "Pink", "Obsidian"], build = ["person_a", "person_b", "person_c", "noble", "soldier"];
+        for (int b = 0; b < build.Length; b++) { int row = b; AddChild(CityKit.Many(CityKit.Get(build[b]), [.. Enumerable.Range(0, 24).Select(i => At((i % 12 - 5.5f) * 1.5f, 0, row * 2.4f - 5 + i / 12 * 1.2f, 20))], i => CityKit.Walk(dice.NextSingle(), 0, i < 12 ? 1.4f : 0, i == 14), i => CityKit.Clothes(dress[i % 12], i), 0)); }
+    }
     Transform3D At(float x, float y, float z, float turn = 0) => new(Basis.FromEuler(new(0, Mathf.DegToRad(turn), 0)), new(x, y, z));
     void Quarter(string kind)
     {

@@ -51,7 +51,7 @@ public partial class MapStage : Control
     {
         ClipContents = false; MouseFilter = MouseFilterEnum.Stop; FocusMode = FocusModeEnum.None;
         AddChild(space); space.AddChild(cam); cam.AddChild(sky); space.AddChild(solar); space.AddChild(stage); space.AddChild(moons);
-        space.AddChild(new WorldEnvironment { Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = Colors.Black, AmbientLightSource = Godot.Environment.AmbientSource.Disabled } });
+        space.AddChild(MapLight.Make());
         MakeLayers(); this.Add(cover).Fill(); VisibilityChanged += OnVisible; MouseExited += () => { mouseIn = false; if (grip == Grip.None) Hover(); dirty = true; }; MouseEntered += () => mouseIn = true;
         foreach (var p in solar.Planets) { MapArt.Get<Texture2D>(MapArt.SmallPath(p.Body.Look.Art)); p.Body.Warm(); }
         Refresh();

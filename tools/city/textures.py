@@ -478,10 +478,10 @@ def rock():
     a = noise(221, 1, 120, 1.5)
     rid = -np.abs(noise(222, 1, 40, 1.3))
     f = Face(tone(142, 122, 104) * (1 + .10 * a + .08 * rid + .05 * noise(223, 40, 250, .2))[..., None], .92)
-    f.h += .016 * a + .018 * rid
+    f.h += .008 * a + .010 * rid
     crack = 1 - step(np.abs(noise(224, 1, 24, 1.2)), 0, .06)
     f.put(crack * .5, (70, 58, 50))
-    f.h -= crack * .012
+    f.h -= crack * .008
     return f
 
 
