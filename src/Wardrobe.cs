@@ -38,6 +38,9 @@ public static class Wardrobe
     static readonly Color[] Plates = [.. "d8ab4e d8ab4e 2a2830 2a2830 d9d6cf 6e1c22 2c4270 b9773c".Split(' ').Select(h => new Color(h))];
     /// <summary>The metal of a knight's armor.</summary>
     public static Color Plate(int number) => Plates[number % Plates.Length];
+    static readonly Color[] uniforms = [.. "17171d ece8de 17171d ece8de 6d1522 1c2c4e".Split(' ').Select(h => new Color(h))];
+    /// <summary>The cloth of a Gold in uniform.</summary>
+    public static Color Uniform(int number) => uniforms[number % uniforms.Length];
     static readonly Color Ash = new("85807a");
     /// <summary>Provinces where Obsidians walk about as themselves, because it is their home or the end of all roads.</summary>
     static bool Wild(int region) => region is 38;
