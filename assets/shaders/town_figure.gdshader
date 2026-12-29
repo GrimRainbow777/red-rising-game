@@ -15,7 +15,7 @@ varying vec3 v_color; varying vec3 v_spot; varying flat int v_kind; varying flat
 const vec3 EYES[14] = vec3[14](vec3(0.80, 0.50, 0.07), vec3(0.50, 0.56, 0.62), vec3(0.70, 0.72, 0.76), vec3(0.52, 0.20, 0.05), vec3(0.04, 0.32, 0.95), vec3(0.72, 0.60, 0.08), vec3(0.06, 0.50, 0.12),
 	vec3(0.42, 0.12, 0.70), vec3(0.85, 0.28, 0.03), vec3(0.24, 0.27, 0.30), vec3(0.16, 0.07, 0.03), vec3(0.004), vec3(0.85, 0.25, 0.42), vec3(0.34, 0.05, 0.025));
 const vec3 HAIR[14] = vec3[14](vec3(0.62, 0.36, 0.05), vec3(0.45, 0.48, 0.52), vec3(0.75, 0.72, 0.66), vec3(0.20, 0.05, 0.015), vec3(0.28, 0.32, 0.38), vec3(0.45, 0.24, 0.05), vec3(0.03, 0.045, 0.02),
-	vec3(0.07, 0.03, 0.10), vec3(0.36, 0.08, 0.012), vec3(0.10, 0.10, 0.095), vec3(0.045, 0.02, 0.01), vec3(0.72, 0.70, 0.66), vec3(0.55, 0.25, 0.18), vec3(0.25, 0.03, 0.01));
+	vec3(0.07, 0.03, 0.10), vec3(0.36, 0.08, 0.012), vec3(0.10, 0.10, 0.095), vec3(0.045, 0.02, 0.01), vec3(0.72, 0.70, 0.66), vec3(0.55, 0.25, 0.18), vec3(0.36, 0.055, 0.016));
 const vec3 MARK[14] = vec3[14](vec3(0.95, 0.65, 0.15), vec3(0.80, 0.84, 0.88), vec3(0.95), vec3(0.72, 0.33, 0.15), vec3(0.10, 0.35, 0.95), vec3(0.90, 0.75, 0.12), vec3(0.10, 0.60, 0.18),
 	vec3(0.45, 0.15, 0.75), vec3(0.95, 0.35, 0.05), vec3(0.42, 0.45, 0.48), vec3(0.25, 0.12, 0.05), vec3(0.03), vec3(0.95, 0.40, 0.55), vec3(0.75, 0.06, 0.03));
 const vec3 PLAINS[7] = vec3[7](vec3(0.42, 0.36, 0.27), vec3(0.09, 0.055, 0.035), vec3(0.10, 0.11, 0.12), vec3(0.025, 0.025, 0.03), vec3(0.09, 0.09, 0.045), vec3(0.04, 0.055, 0.10), vec3(0.24, 0.15, 0.08));
@@ -83,7 +83,7 @@ void vertex() {
 	mat3 turn; vec3 at; if (stays < 0.5) { ride(MODEL_MATRIX, paths, clock, turn, at); v *= MODEL_MATRIX[0].y; } else { turn = mat3(MODEL_MATRIX); at = MODEL_MATRIX[3].xyz; }
 	VERTEX = (VIEW_MATRIX * vec4(at + turn * v, 1.0)).xyz; NORMAL = normalize(mat3(VIEW_MATRIX) * turn * n);
 
-	vec3 base = COLOR.rgb * COLOR.rgb, cloth = pow(INSTANCE_CUSTOM.rgb, vec3(2.0)); if (kind != 14) cloth = mix(cloth, vec3(luma(cloth)), 0.16); vec3 second = mix(PLAINS[int(s2 * 6.999)], cloth * 0.7 + 0.015, 0.25 + 0.5 * s4);
+	vec3 base = COLOR.rgb * COLOR.rgb, cloth = pow(INSTANCE_CUSTOM.rgb, vec3(1.75)); if (kind != 14) cloth = mix(cloth, vec3(luma(cloth)), 0.16); vec3 second = mix(PLAINS[int(s2 * 6.999)], cloth * 0.7 + 0.015, 0.25 + 0.5 * s4);
 	if (kind == 0 || kind == 10 || kind == 14) base *= cloth; else if (kind == 1) base *= second; else if (kind == 11) base *= owner; else if (kind == 2 || kind == 7) base *= mix(vec3(1.08, 1.05, 1.03), vec3(0.62, 0.55, 0.50), s3 * s3 * (v_caste == 11 || v_caste == 0 ? 0.25 : 1.0)); else if (kind == 3) base *= mix(v_caste == 0 || v_caste == 11 ? 0.85 : 0.62, 1.30, s4);
 	if (kind == 2 || kind == 7) base = mix(base, vec3(luma(base)), 0.26) * 1.10;
 	if (kind < 2 || kind == 5 || kind == 10) base = mix(base, vec3(luma(base)) * vec3(1.0, 0.97, 0.93) * 0.8 + 0.018, wear * 0.45);
@@ -113,10 +113,10 @@ void fragment() {
 	else if (kind == 10) { rough = 0.38; silk = 0.55; }
 	else if (kind == 12) { metal = 0.55; rough = 0.08; }
 	else { silk = 0.15; float weave = texture(noise, p * 21.0).r; col *= 0.96 + 0.08 * weave; }
-	if (v_wear > 0.05 && (kind < 2 || kind == 5 || kind == 9 || kind == 13)) { float d = texture(noise, p * vec2(0.9, 0.55) + v_seed * 7.0).r * 0.5 + texture(noise, p.yx * 2.3 + v_seed * 3.0).r * 0.5; col = mix(col, land * 0.30 + 0.012, v_wear * smoothstep(0.30, 0.85, d + 0.30 * smoothstep(0.75, 0.0, p.y)) * 0.62); rough = max(rough, 0.7); }
+	if (v_wear > 0.05 && (kind < 2 || kind == 5 || kind == 9 || kind == 13)) { float d = texture(noise, p * vec2(0.9, 0.55) + v_seed * 7.0).r * 0.5 + texture(noise, p.yx * 2.3 + v_seed * 3.0).r * 0.5; col = mix(col, land * 0.30 + 0.012, v_wear * smoothstep(0.30, 0.85, d + 0.30 * smoothstep(0.75, 0.0, p.y)) * 0.42); rough = max(rough, 0.7); }
 	if (v_hot > 0.5) light += vec3(0.45, 0.75, 1.0) * 3.0;
 	vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, e = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz; float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	ALBEDO = col; METALLIC = metal; ROUGHNESS = rough; SPECULAR = kind == 2 || kind == 7 ? 0.18 : 0.35; IRRADIANCE = vec4(around(n), 1.0); vec3 m = mirror_sky(reflect(-e, n), rough); RADIANCE = vec4(min(m, vec3(1.6)) * max(metal, 0.25), 1.0);
-	EMISSION = light + col * around(n) * edge * silk * 1.2 + col * lamp_tint * max(night * 0.34, gloom * 0.52);
+	ALBEDO = col; METALLIC = metal; ROUGHNESS = rough; SPECULAR = kind == 2 || kind == 7 ? 0.18 : 0.35; IRRADIANCE = vec4(around(n) * 1.3, 1.0); vec3 m = mirror_sky(reflect(-e, n), rough); RADIANCE = vec4(min(m, vec3(1.6)) * max(metal, 0.25), 1.0);
+	EMISSION = light + col * around(n) * edge * silk * 1.2 + mix(lamp_tint, vec3(1.0), 0.35) * ((col + 0.012) * (0.70 + 0.30 * n.y) * max(night * 0.80, gloom * 2.4) + edge * 0.10 * max(night, gloom));
 	FOG = haze((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
 }
