@@ -58,7 +58,7 @@ public partial class MapStage
             {
                 turn.Place(MapGeo.Rad(at.X), MapGeo.Rad(at.Y), .115, out var pos, out var up); var spin = Basis.Identity.Rotated(Vector3.Up, s.Spin); var side = up.Cross(Vector3.Back).Normalized();
                 // From straight above a tower is only a dot. So its uprights lean, as on an old map, and its floors stay level.
-                var lean = (up * .85f + (Vector3.Up - up * up.Y) * 1.05f * up.Z);
+                var lean = (up + (Vector3.Up - up * up.Y) * 1.05f * up.Z);
                 s.Works!.Perch(pos, new Basis(side, lean, side.Cross(up)) * spin, info.Size * pop * MapGeo.Smooth(.0f, .12f, up.Z), sun, s.Hover, dt); node.Visible = up.Z > .01f; var eye = here.AffineInverse() * node.GlobalPosition; s.At = lens.Screen(eye); s.Below = 1.1f + 2.4f * up.Z; s.Px = up.Z > .12f ? info.Size * ballSize * lens.Focal / Math.Max(-eye.Z, .01f) : 0;
             }
             else

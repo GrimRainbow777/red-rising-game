@@ -315,7 +315,7 @@ def hold():
     for i in range(44):
         r = .25 + 1.45 * math.sqrt(i / 44); a = i * 2.399; tall = m.rng.uniform(.35, .85) * (1.3 - .5 * r); w = m.rng.uniform(.05, .11)
         with m.at(move(r * math.cos(a), r * math.sin(a), -2.08) @ turn(m.rng.uniform(-.13, .13), 'X') @ turn(m.rng.uniform(-.13, .13), 'Y')):
-            m.lathe([(w * 2.1, 0), (w * 1.2, tall * .2), (w * .85, tall * .55), (w * .55, tall * .75), (.01, tall)], [snow, cliff, cliff, snow], 6, smooth=False)
+            m.lathe([(w * 2.1, 0), (w * 1.2, tall * .2), (w * .85, tall * .55), (w * .55, tall * .75), (.01, tall)], [cliff, cliff, cliff, snow], 6, smooth=False)
             if i % 2 == 0: beacon(m, (w * .95, 0, tall * .36), .022, WARM.but(lamp=2.2), 0)
     return m, dict(reach=.3, rays=26)
 
