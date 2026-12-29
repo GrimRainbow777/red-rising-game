@@ -479,7 +479,10 @@ Check("The event stream covers every kind, holds one turn only and survives savi
         var past = e.S.History; if (past.Count != e.S.Turn + (e.S.Over ? 1 : 0) || past[^1].Held[1] != e.S.Regions.Count(r => r.Owner == 1) || past[^1].Held[^1] != e.S.Regions.Count(r => r.Owner == Region.Rebels)) throw new Exception("history");
         if (e.S.Turn == 20 && Save.Read(Save.Write(e.S)).History.Count != past.Count) throw new Exception("history not saved");
     }));
-    return Enum.GetValues<HappeningKind>().All(k => kinds.ContainsKey(k)) ? true : throw new Exception("never seen: " + string.Join(", ", Enum.GetValues<HappeningKind>().Where(k => !kinds.ContainsKey(k))));
+    // Version 0.5: whoever builds one of these takes it out of this list. At the end the list is gone.
+    HappeningKind[] coming = [HappeningKind.Triumph, HappeningKind.Praetorians, HappeningKind.Screens, HappeningKind.Mines, HappeningKind.Hostage, HappeningKind.Truth, HappeningKind.Oath];
+    var unseen = Enum.GetValues<HappeningKind>().Where(k => !kinds.ContainsKey(k) && !coming.Contains(k)).ToList();
+    return unseen.Count == 0 ? true : throw new Exception("never seen: " + string.Join(", ", unseen));
 });
 
 // ---------------------------------------------------------------- bugs and exploits that were fixed

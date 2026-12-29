@@ -27,9 +27,25 @@ public enum OrderKind
     Informants, Crackdown, Relief, Court, Parley,
     Appoint, Reward, Suborn, Duel,
     DeclareWar, OfferTruce, Sell, Buy, Reform, PressClaim, Answer,
-    /// <summary>Sends the fleet of the House into the orbit of World.</summary>
+    /// <summary>Sends the fleet of the House into the orbit of World. Choice says how it meets an enemy fleet there: Balance.Shell, Balance.Board or Balance.Speak.</summary>
     Fleet,
+    /// <summary>A parade through Region, a capital that this House has just taken.</summary>
+    Triumph,
+    /// <summary>What the holder of Phobos does with its docks: Choice is a DockRule.</summary>
+    Docks,
+    /// <summary>What the House does with the public screens this turn: Key is "buy", "bend" or "black".</summary>
+    Screens,
+    /// <summary>A cruel trick to raise the output of the mines in Region: Key is "plague", "vipers" or "gas".</summary>
+    Cruelty,
+    /// <summary>Offers House a guest from the inner circle, the Person, as a pledge of peace.</summary>
+    Hostage,
+    /// <summary>Sends a guest who lives with this House, the Person, home again.</summary>
+    SendHome,
+    /// <summary>Tells the Obsidians of the Southern Ice that Golds are no gods.</summary>
+    Truth,
 }
+/// <summary>The docks of Phobos open to all, open for a toll, or closed to every other House.</summary>
+public enum DockRule { Open, Toll, Closed }
 
 /// <summary>One instruction from a player. Unused fields stay at their defaults, which keeps orders easy to save and send.</summary>
 public sealed record Order(OrderKind Kind)
@@ -48,6 +64,10 @@ public sealed record Order(OrderKind Kind)
     /// <summary>The answer to a decision, or the terms of a duel: Balance.ToTheDeath or Balance.ToAYield.</summary>
     public int Choice { get; init; }
     public World World { get; init; }
+    /// <summary>The stances of a champion in the three rounds of a duel, one letter each, in the order and also in the answer to a challenge. Empty leaves it to the champion. See Balance.Stances.</summary>
+    public string Stances { get; init; } = "";
+    /// <summary>In a duel to the death: whether the champion lets a beaten enemy live.</summary>
+    public bool Mercy { get; init; }
 }
 
 public sealed class Mood
@@ -78,6 +98,8 @@ public sealed class Person
     public int Cunning { get; set; }
     public int Blade { get; set; }
     public double Loyalty { get; set; }
+    /// <summary>The seat of the House where this person lives as a guest, or -1 at home. A guest holds the office in name only.</summary>
+    public int GuestOf { get; set; } = -1;
     /// <summary>What a change of loyalty comes to for this person. The proud feel every loss more.</summary>
     public double Feels(double d) => d < 0 && Trait == Trait.Proud ? d * 1.6 : d;
     public void AddLoyalty(double d) => Loyalty = Math.Clamp(Loyalty + Feels(d), 0, 100);
@@ -98,6 +120,9 @@ public sealed class Region
     public int StrikeEnds { get; set; }
     /// <summary>How far each House has won over the minor House that holds this province.</summary>
     public double[] Favor { get; set; } = [];
+    /// <summary>The last cruel trick in the mines here, the turn it ends, and whether everybody knows about it. See OrderKind.Cruelty.</summary>
+    public string Cruelty { get; set; } = "";
+    public int CrueltyEnds { get; set; }
     public const int Minor = -1;
     public const int Rebels = -2;
 }
@@ -113,7 +138,8 @@ public sealed class Decision
 public enum NewsKind { Info, Good, Bad, War, Rising, Politics }
 public sealed record News(int Turn, NewsKind Kind, string Text, int Region = -1);
 
-public enum HappeningKind { Battle, IronRain, Uprising, Joined, Claimed, Duel, Betrayal, WarDeclared, Truce, WorldTaken, Fallen, Fleet, Base, Docks }
+public enum HappeningKind { Battle, IronRain, Uprising, Joined, Claimed, Duel, Betrayal, WarDeclared, Truce, WorldTaken, Fallen, Fleet, Base, Docks,
+    Triumph, Praetorians, Screens, Mines, Hostage, Truth, Oath }
 /// <summary>
 /// One public event of the last resolved turn, for the screen to animate. It never holds more than the news told everyone.
 /// Region and From are province numbers. Attacker and Defender are seats, Region.Minor or Region.Rebels. -1 means it does not apply.
@@ -126,10 +152,17 @@ public enum HappeningKind { Battle, IronRain, Uprising, Joined, Claimed, Duel, B
 /// WorldTaken: Attacker holds all of a world; Region is that world's first province. Fallen: Defender is the House that fell.
 /// Fleet: the fleet of Attacker moves from the world of From to the world of Region, which are the first provinces there. Defender is the House whose fleet it had to beat, or -1; Success is false when it was beaten itself.
 /// Base: Attacker storms the hidden base of the Rising in Region. Docks: the docks of Phobos close to Defender, or open again when Success is true.
+/// Triumph: Attacker parades through Region; Success is false when it goes wrong. Praetorians: the guard of the Citadel leaves Defender for Attacker.
+/// Screens: Attacker uses the screens (Detail is "buy", "bend" or "black"), or the Rising steals the signal (Attacker is Region.Rebels).
+/// Mines: a cruel trick of Defender in Region has been found out. Hostage: a guest of House Attacker who lives with Defender; Detail is "sent", "home", "escaped" or "killed".
+/// Truth: Attacker tells the Obsidians in Region the truth; Success when they believe it. Oath: a lancer without a name kneels to Attacker.
+/// Detail carries what only the pictures need. Duel: "HLB LLH 101 mercy", the stances of challenger and defender, who won each round (1 is the challenger), and how it ended (yield, death or mercy).
+/// Fleet: "shell", "board" or "speak", and " ship" behind it when a ship changed hands.
 /// </summary>
 public sealed record Happening(int Turn, HappeningKind Kind, int Region, int From, int Attacker, int Defender, bool Success, string Text)
 {
     public Uprising Mood { get; init; }
+    public string Detail { get; init; } = "";
     /// <summary>The other provinces that sent legions to the same battle, one bit for each. From is the one that sent the fleet or the most legions.</summary>
     public ulong Also { get; init; }
     /// <summary>Every province that sent legions, From first.</summary>
@@ -157,6 +190,16 @@ public sealed class House
     public bool DocksShut { get; set; }
     /// <summary>In a match that is long for its map, an Iron Rain needs more legions and the blessing of the Whites.</summary>
     public bool LongMatch { get; set; }
+    /// <summary>Ships of the enemy that now fly for this House. Each makes the fleet stronger.</summary>
+    public int Prizes { get; set; }
+    /// <summary>The capital where this House may still hold a Triumph, and the last turn for it. -1 when there is none.</summary>
+    public int TriumphAt { get; set; } = -1;
+    public int TriumphUntil { get; set; }
+    /// <summary>Last turn on which the screens of this House are bought, bent or black, and which of these it is.</summary>
+    public string Screens { get; set; } = "";
+    public int ScreensUntil { get; set; }
+    /// <summary>Seats of Houses that broke their word to this one. House Raa never forgets.</summary>
+    public List<int> Broken { get; set; } = [];
     public bool Holds(int region) => region >= 0 && (Realm >> region & 1) != 0;
     public double Credits { get; set; }
     public double Helium { get; set; }
@@ -201,7 +244,7 @@ public sealed record Seat(HouseId House, bool Human);
 
 public sealed class GameState
 {
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
     public int Version { get; set; } = CurrentVersion;
     public MatchConfig Config { get; set; } = new();
     public int Turn { get; set; } = 1;
@@ -212,6 +255,12 @@ public sealed class GameState
     public bool RisingPublic { get; set; }
     /// <summary>The province where the Rising hides its base, or -1 when somebody has burned it out. No player may see this number.</summary>
     public int Base { get; set; } = -1;
+    /// <summary>How many people live in the hidden city around that base, from 0 to 100. Harsh rule anywhere on Mars sends it more.</summary>
+    public double Refugees { get; set; }
+    /// <summary>What the holder of Phobos does with its docks.</summary>
+    public DockRule DockRule { get; set; }
+    /// <summary>The Obsidians of the Southern Ice know that Golds are no gods.</summary>
+    public bool TruthTold { get; set; }
     /// <summary>The seat that carries the Dawn Scepter, or -1 while the Senate keeps it.</summary>
     public int Scepter { get; set; } = -1;
     public Outcome Outcome { get; set; }

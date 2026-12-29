@@ -1,8 +1,9 @@
 namespace RedRising.Rules;
 
-public sealed record RegionView(int Id, int Owner, int? Troops, int Forts, int Mines, int Markets, double? Rising, double Favor, int StrikeEnds = 0);
+public sealed record RegionView(int Id, int Owner, int? Troops, int Forts, int Mines, int Markets, double? Rising, double Favor, int StrikeEnds = 0, string Cruelty = "", int CrueltyEnds = 0);
 public sealed record RivalView(int Seat, HouseId Id, bool Alive, bool Human, double Standing, int Regions, Relation Relation, int TruceEnds,
-    bool HasCause, bool Claiming, int ClaimTurns, int ClaimHold, World Orbit, IReadOnlyList<Person> Circle, IReadOnlyList<string> Reforms, IReadOnlyList<World> Worlds);
+    bool HasCause, bool Claiming, int ClaimTurns, int ClaimHold, World Orbit, IReadOnlyList<Person> Circle, IReadOnlyList<string> Reforms, IReadOnlyList<World> Worlds,
+    int Prizes = 0, string Screens = "");
 
 /// <summary>
 /// Exactly what one player is allowed to know. The screen and the computer opponents only ever get this,
@@ -26,6 +27,8 @@ public sealed class PlayerView
     public int Scepter { get; init; } = -1;
     /// <summary>The Rising still has a hidden base somewhere. Where it is stays secret until informants find it.</summary>
     public bool BaseStands { get; init; }
+    public DockRule DockRule { get; init; }
+    public bool TruthTold { get; init; }
     public required Outcome Outcome { get; init; }
     public required int Winner { get; init; }
     public required IReadOnlyList<double> Scores { get; init; }
@@ -58,17 +61,17 @@ public sealed class PlayerView
             bool watched = h.Watched[r.Id] >= s.Turn;
             bool sees = s.Over || mine(r.Id) || watched || r.Owner == Region.Minor || s.Links(r.Id).Any(mine);
             bool feels = s.Over || watched || r.Owner == Region.Rebels || (s.RisingPublic && mine(r.Id) && r.Rising >= Balance.NoticedFrom);
-            return new RegionView(r.Id, r.Owner, sees ? r.Troops : null, r.Forts, r.Mines, r.Markets, feels ? r.Rising : null, r.Favor[seat], r.StrikeEnds);
+            return new RegionView(r.Id, r.Owner, sees ? r.Troops : null, r.Forts, r.Mines, r.Markets, feels ? r.Rising : null, r.Favor[seat], r.StrikeEnds, mine(r.Id) ? r.Cruelty : "", mine(r.Id) ? r.CrueltyEnds : 0);
         }).ToList();
         var rivals = s.Houses.Where(o => o.Seat != seat).Select(o => new RivalView(o.Seat, o.Id, o.Alive, o.Human, o.Standing,
             s.Regions.Count(r => r.Owner == o.Seat), h.Relations[o.Seat], h.TruceEnds[o.Seat], h.Cause[o.Seat], o.Claiming, o.ClaimTurns, Balance.ClaimHold(s.Config, s.Scepter == o.Seat), o.Orbit,
             // A rival's people are public. How loyal they are is not.
-            o.Circle.Select(p => { var c = p.Copy(); c.Loyalty = -1; return c; }).ToList(), o.Reforms.ToList(), o.Worlds.ToList())).ToList();
+            o.Circle.Select(p => { var c = p.Copy(); c.Loyalty = -1; return c; }).ToList(), o.Reforms.ToList(), o.Worlds.ToList(), o.Prizes, o.ScreensUntil >= s.Turn ? o.Screens : "")).ToList();
         return new PlayerView
         {
             Turn = s.Turn, Turns = s.Config.Turns, Pace = Balance.Pace(s.Config), Me = Copy(h, RealmOf(s, seat)), Regions = regions, Rivals = rivals,
             RisingPublic = s.RisingPublic, RebelRegions = s.Regions.Count(r => r.Owner == Region.Rebels), RebelLimit = Balance.RebelLimit(s.Config),
-            ClaimRegions = Balance.ClaimRegions(s.Config), ClaimHold = Balance.ClaimHold(s.Config, s.Scepter == seat), Scepter = s.Scepter, BaseStands = s.Base >= 0, Outcome = s.Outcome, Winner = s.Winner,
+            ClaimRegions = Balance.ClaimRegions(s.Config), ClaimHold = Balance.ClaimHold(s.Config, s.Scepter == seat), Scepter = s.Scepter, BaseStands = s.Base >= 0, DockRule = s.DockRule, TruthTold = s.TruthTold, Outcome = s.Outcome, Winner = s.Winner,
             Happenings = [.. s.Happenings], History = [.. s.History], Difficulty = s.Config.Difficulty, Map = s.Config.Map,
             Scores = s.Over ? s.Houses.Select(o => Engine.Score(s, o)).ToList() : [],
         };
@@ -82,5 +85,6 @@ public sealed class PlayerView
         Decisions = [.. h.Decisions], News = [.. h.News], Relations = [.. h.Relations], TruceEnds = [.. h.TruceEnds], Cause = [.. h.Cause],
         Watched = [.. h.Watched], Worlds = [.. h.Worlds], RainReady = h.RainReady, DuelReady = h.DuelReady, ClaimTurns = h.ClaimTurns, Claiming = h.Claiming, SeenEvents = [],
         Idle = h.Idle, Orbit = h.Orbit, DocksShut = h.DocksShut, LongMatch = h.LongMatch,
+        Prizes = h.Prizes, TriumphAt = h.TriumphAt, TriumphUntil = h.TriumphUntil, Screens = h.Screens, ScreensUntil = h.ScreensUntil, Broken = [.. h.Broken],
     };
 }

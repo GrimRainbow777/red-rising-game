@@ -4,7 +4,7 @@ public readonly record struct Price(int Command, double Credits = 0, double Heli
 public readonly record struct Income(double Credits, double Helium, double Influence, double Upkeep);
 
 /// <summary>Every tunable number and formula that the screen also needs to show.</summary>
-public static class Balance
+public static partial class Balance
 {
     static int Provinces(MatchConfig c) => Lore.Count(c.Map);
     /// <summary>If the Rising holds this many provinces, every House loses.</summary>

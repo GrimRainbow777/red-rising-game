@@ -4,7 +4,7 @@ namespace RedRising.Rules;
 /// Runs a match. Every player hands in a list of orders, then the whole turn resolves at once.
 /// The same orders on the same state always give the same result.
 /// </summary>
-public sealed class Engine
+public sealed partial class Engine
 {
     public GameState S { get; }
     readonly Rng rng;
