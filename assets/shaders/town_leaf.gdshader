@@ -16,7 +16,8 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(leaves, UV); vec3 leaf = mix(c.rgb * 0.7, v_tint * (0.45 + 1.5 * luma(c.rgb)), 0.75);
-	ALBEDO = leaf * mix(0.42, 1.12, v_inner); ALPHA = clamp((c.a - 0.42) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0); ALPHA_SCISSOR_THRESHOLD = 0.5; ROUGHNESS = 0.75; SPECULAR = 0.25; BACKLIGHT = leaf * 0.25; RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
+	leaf = max(mix(vec3(luma(leaf)), leaf, 1.4), vec3(0.0));
+	ALBEDO = leaf * mix(0.42, 1.12, v_inner); ALPHA = clamp((c.a - 0.42) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0); ALPHA_SCISSOR_THRESHOLD = 0.5; ROUGHNESS = 0.75; SPECULAR = 0.08; BACKLIGHT = leaf * 0.25; RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
 	if (!FRONT_FACING) NORMAL = -NORMAL;
 	IRRADIANCE = vec4(around((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) * mix(0.45, 1.0, v_inner), 1.0); EMISSION = leaf * lamp_tint * night * 0.10;
 	FOG = haze((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);

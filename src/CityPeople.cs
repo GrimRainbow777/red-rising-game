@@ -49,7 +49,9 @@ public sealed class CityPeople(CityPlan plan, CityLife life)
             float s = Math.Min(b.Wide, b.Deep); foreach (float at in new[] { -s * .10f, -s * .19f }) if (s > 60) { ring = Ring(at); Walk(life.Path(ring), len * .7f, b.Zone == Zone.Plaza ? [.. Middle, .. High] : Folk(b.Zone), 14, 2.6f); }
             Gather(b, b.Zone == Zone.Plaza ? [.. Middle, .. High] : Folk(b.Zone), (int)Math.Min(260, s * s * .02f), s * .22f, s * .40f);
         }
-        else if (b.Zone == Zone.Park) Gather(b, Middle, 34, 6, Math.Min(b.Wide, b.Deep) * .3f);
+        // In the evening, and in a mine it is always evening, the clans dance in two rings that turn against each other.
+        if (plan.Common == b.Mid) foreach (var (r, way, n) in new[] { (7f, 1.9f, 22), (10.5f, -1.7f, 32), (14f, 1.4f, 40) }) { int path = life.Path([.. Enumerable.Range(0, 64).Select(i => On(b.Mid + Vector2.FromAngle(i * MathF.Tau / 64) * r))]); foreach (var g in Enumerable.Range(0, n).Select(i => (i, Who: Dress(rng.Next(6) == 0 ? "Orange" : "Red"))).GroupBy(x => x.Who.Figure)) life.Move(g.Key, path, [.. g.Select(x => new Mover((x.i + Rand(-.2f, .2f)) / n, way, x.Who.Paint))], CityLife.Part.People, 620); }
+        if (b.Zone == Zone.Park) Gather(b, Middle, 34, 6, Math.Min(b.Wide, b.Deep) * .3f);
     }
     /// <summary>Small groups who stand and talk.</summary>
     void Gather(Block b, string[] who, int count, float inner, float outer)
@@ -145,6 +147,6 @@ public sealed class CityPeople(CityPlan plan, CityLife life)
     void Lamps()
     {
         var warm = look.Lamp; foreach (var t in plan.Things.GetValueOrDefault("lamp") ?? []) { var (s, c) = MathF.SinCos(t.Yaw); life.Shine(t.At + new Vector3(s * 1.7f, 6.5f, c * 1.7f) * t.Scale.Y, 2.6f, warm with { A = 0 }); }
-        foreach (var r in plan.Roofs) if (r.Top - plan.Y(r.At) > 120) life.Shine(new(r.At.X, r.Top + 1, r.At.Y), 5, new(1, .16f, .10f, .15f));
+        foreach (var r in plan.Roofs) if (r.Top - plan.Y(r.At) > 120) life.Shine(new(r.At.X, r.Top + 1, r.At.Y), 3.4f, new(1, .16f, .10f, .15f));
     }
 }

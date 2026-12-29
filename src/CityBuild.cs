@@ -23,7 +23,8 @@ public sealed partial class CityPlan
     }
     string Role(Zone z, float edge) => z switch
     {
-        // Some worlds have buildings of their own.
+        // Some worlds have buildings of their own, and nobody builds towers under the rock.
+        _ when Look.Under => z == Zone.Works || Chance(.12f) ? "works" : "low_house",
         Zone.High or Zone.Middle when Look.Site == Site.Ice && Chance(.3f) => "ice_dome", Zone.High when Region == 33 && Chance(.4f) => "volcano_hold", Zone.High or Zone.Middle when Look.Site == Site.Cliff && Chance(.35f) => "cliff_house",
         Zone.High => Chance(.30f - edge * .2f) ? "high_tower" : Chance(.25f) ? "high_hall" : "high_house",
         Zone.Middle => Chance(.36f - edge * .3f) ? "mid_tower" : "mid_house", Zone.Works => Chance(.6f) ? "works" : "low_house", _ => Chance(.16f) ? "low_tower" : "low_house",
@@ -56,7 +57,7 @@ public sealed partial class CityPlan
 
     void Lots(Block b)
     {
-        float edge = Math.Clamp((b.Mid - Centre).Length() / R, 0, 1), lot = b.Zone switch { Zone.High => Rand(34, 50), Zone.Middle => Rand(25, 36), Zone.Works => 48, _ => Rand(17, 25) };
+        float edge = Math.Clamp((b.Mid - Centre).Length() / R, 0, 1), lot = b.Zone switch { Zone.High => Rand(34, 50), Zone.Middle => Rand(25, 36), Zone.Works => 48, _ => Rand(17, 25) }; if (Look.Under && b.Zone != Zone.Works) lot = Rand(10, 15);
         // A few blocks near the middle carry a single great tower.
         if (b.Zone == Zone.High && Look.Tall > 1 && edge < .55f && Chance(.16f * Look.Tall)) { One(b, "high_tower", 0, 0, 1, 1, 7, edge, 1.35f); return; }
         Cut(0, 0, 1, 1, 0);
@@ -98,10 +99,12 @@ public sealed partial class CityPlan
 
     // ------------------------------------------------------------ squares, parks and the palace
 
+    /// <summary>The round common of a mine, where its people meet.</summary>
+    public Vector2? Common;
     void Square(Block b)
     {
-        float s = Math.Min(b.Wide, b.Deep); bool main = b.Mid.DistanceTo(Centre) < 4; if (Look.Under) Put("water_tank", b.Mid, Face(-Ahead)); else if (s > 66) Put("plaza", b.Mid, Face(-Ahead), Math.Min(1.5f, s / 80)); else Put("statue", b.Mid, Face(-Ahead), Math.Min(1, s / 40));
-        Spots.Add(new(Zone.Plaza, At(b.Mid), s * .5f, main ? 24 : 9)); Roofs.Add((b.Mid, Ahead, 11, 11, Y(b.Mid) + 20));
+        float s = Math.Min(b.Wide, b.Deep); bool main = b.Mid.DistanceTo(Centre) < 4; if (Look.Under) { if (main) { Common = b.Mid; Solid("fort_tower", b.Mid - Ahead * 6 + Right * s * .36f, -Ahead, .42f, Look.LowWalls[0]); } else Put("water_tank", b.Mid, Face(-Ahead), .6f); } else if (s > 66) Put("plaza", b.Mid, Face(-Ahead), Math.Min(1.5f, s / 80)); else Put("statue", b.Mid, Face(-Ahead), Math.Min(1, s / 40));
+        Spots.Add(new(Zone.Plaza, At(b.Mid), s * .5f, main ? 24 : 9)); if (Common == null) Roofs.Add((b.Mid, Ahead, 11, 11, Y(b.Mid) + 20));
         if (s < 50) return;
         for (int i = 0; i < 4; i++)
         {

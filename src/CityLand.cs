@@ -89,7 +89,8 @@ public sealed partial class CityPlan
                 // Terraces climb from the first view to the estates. Behind them the mountain goes on, and in front the land falls away to the clouds.
                 float t = up / R, climb = 150 * Smooth(-.75f, 1.0f, t) + 24 * (noise.At(side / 420, 5) - .5f), step = 25, ledge = Step(climb / step, .13f) * step, inside = Smooth(R * 1.15f, R * .95f, Math.Max(d, Math.Abs(side)));
                 float peak = Region == 0 ? 2100 : 1100, mount = peak * Smooth(R * 1.0f, R * 8.5f, up + Math.Abs(side) * -.22f) + 260 * noise.Ridges(x / 1500, z / 1500, 5) * wild * Smooth(-R, R * 2, up + Math.Abs(side));
-                // The palace stands on one broad terrace of its own.
+                // The main square and the palace each lie on a broad terrace of their own.
+                float square = MathF.Floor((150 * Smooth(-.75f, 1.0f, 0) + 5) / step) * step; ledge = Mathf.Lerp(ledge, square, Smooth(145, 112, d));
                 float seat = MathF.Floor((150 * Smooth(-.75f, 1.0f, .34f) + 5) / step) * step; ledge = Mathf.Lerp(ledge, seat, Smooth(150, 118, Math.Abs(side)) * Smooth(.19f, .22f, t) * Smooth(.50f, .47f, t));
                 float drop = 620 * Smooth(-R * 1.02f, -R * 3.2f, up) + 260 * Smooth(R * 1.1f, R * 3.6f, Math.Abs(side)) * Smooth(R, -R, up);
                 return Mathf.Lerp(climb, ledge, inside) + mount - drop + hills * 130 * wild;

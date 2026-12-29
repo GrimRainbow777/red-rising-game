@@ -59,7 +59,18 @@ public partial class CityScene : Node3D
         var m = new CityMesh(); foreach (var b in Plan.Bases) m.Box(new(b.At.X, (b.Low + b.High) / 2, b.At.Y), new(b.W, b.High - b.Low, b.D), b.Front, "ashlar", "paving");
         foreach (var k in Plan.Plates) Edge(m, k); foreach (var b in Plan.Bridges) Span(m, b.From, b.To, b.Width, b.YFrom, b.YTo);
         if (Plan.Elevator is { } top) foreach (var (x, z) in new[] { (-3f, 0f), (3f, 0f), (0f, 4f) }) { m.Mark = new(1, 0, 0, 0); m.Bar(top + new Vector3(x, -30, z), top + new Vector3(x * .4f, 12000, z * .4f), 1.3f, 1.3f, "steel"); }
+        if (Plan.Common is { } common) Commons(m, common);
         foreach (var (at, yaw, length, done) in Plan.Hulls) Frame(m, at, yaw, length, done); return m.Done();
+    }
+    /// <summary>What stands on the common of a mine: the great screen, the gallows, and the lift that nobody from here may take.</summary>
+    void Commons(CityMesh m, Vector2 at)
+    {
+        var (a, r) = (Plan.Ahead, Plan.Right); float y = Plan.Y(at); Vector3 P(float x, float up, float z) { var p = at + r * x + a * z; return new(p.X, y + up, p.Y); }
+        m.Mark = new(.9f, .6f, 0, 0); foreach (int e in new[] { -1, 1 }) { m.Bar(P(e * 13, 0, 30), P(e * 13, 23, 30), 1.4f, 1.4f, "steel"); m.Bar(P(e * 13, 0, 36), P(e * 13, 16, 30.5f), .7f, .7f, "rust"); } foreach (float h in new[] { 7.4f, 21.6f }) m.Bar(P(-13, h, 30), P(13, h, 30), 1, 1, "steel");
+        m.Mark = new(1, 0, 0, .55f); m.Box(P(0, 14.5f, 30), new(24.6f, 13, .5f), a, "lampcool");
+        m.Mark = new(.8f, .8f, 0, 0); m.Box(P(-17, .9f, 6), new(9, 1.8f, 5), a, "patch", "rust"); foreach (int e in new[] { -1, 1 }) m.Bar(P(-17 + e * 3.4f, 1.8f, 6), P(-17 + e * 3.4f, 8.4f, 6), .4f, .4f, "rust"); m.Bar(P(-21.4f, 8.4f, 6), P(-12.6f, 8.4f, 6), .45f, .45f, "rust");
+        if (Plan.Shafts.Count == 0) return; var (s, size, _) = Plan.Shafts[0]; float foot = Plan.Y(s); m.Mark = new(.9f, .5f, 0, 0); m.Tube(new(s.X, foot, s.Y), 13, 12, 5, 16, "concrete", "steel");
+        for (int i = 0; i < 6; i++) { var o = Vector2.FromAngle(i * MathF.Tau / 6) * 9; m.Mark = new(.9f, .5f, 0, 0); m.Bar(new(s.X + o.X, foot, s.Y + o.Y), new(s.X + o.X, foot + 230, s.Y + o.Y), 1.1f, 1.1f, "steel"); for (int k = 1; k < 9; k++) { var q = Vector2.FromAngle((i + 1) * MathF.Tau / 6) * 9; m.Mark = new(1, 0, .4f, 0); m.Bar(new(s.X + o.X, foot + k * 20, s.Y + o.Y), new(s.X + q.X, foot + k * 20, s.Y + q.Y), .5f, .5f, "lamp"); } }
     }
     void Edge(CityMesh m, Plate k)
     {
@@ -86,7 +97,7 @@ public partial class CityScene : Node3D
         Vector3 At(float t, float side, float up) { var p = a + d * len * t + s * side; return new(p.X, Mathf.Lerp(ya, yb, t) + rise * 4 * t * (1 - t) + up + .06f, p.Y); }
         for (int i = 0; i < parts; i++)
         {
-            float t = i / (float)parts, u = (i + 1f) / parts; m.Mark = new(1, .3f, 0, 0); m.Quad(At(t, -1, 0), At(t, 1, 0), At(u, 1, 0), At(u, -1, 0), "concrete"); foreach (int e in new[] { -1, 1 }) { m.Bar(At(t, e, .6f), At(u, e, .6f), .5f, 1.2f, "marble"); m.Bar(At(t, e * .96f, -1.4f), At(u, e * .96f, -1.4f), 1, 2.6f, "steel"); m.Mark = new(1, 0, .6f, 0); m.Bar(At(t, e * 1.06f, -.4f), At(u, e * 1.06f, -.4f), .14f, .2f, "lamp"); m.Mark = new(1, .3f, 0, 0); }
+            float t = i / (float)parts, u = (i + 1f) / parts; m.Mark = new(.8f, 1.6f, 0, 0); m.Quad(At(t, -1, 0), At(t, 1, 0), At(u, 1, 0), At(u, -1, 0), "concrete"); m.Mark = new(1, .3f, 0, 0); foreach (int e in new[] { -1, 1 }) { m.Bar(At(t, e, .6f), At(u, e, .6f), .5f, 1.2f, "marble"); m.Bar(At(t, e * .96f, -1.4f), At(u, e * .96f, -1.4f), 1, 2.6f, "steel"); m.Mark = new(1, 0, .6f, 0); m.Bar(At(t, e * 1.06f, -.4f), At(u, e * 1.06f, -.4f), .14f, .2f, "lamp"); m.Mark = new(1, .3f, 0, 0); }
             m.Quad(At(u, -1, -2.6f), At(u, 1, -2.6f), At(t, 1, -2.6f), At(t, -1, -2.6f), "steel");
         }
         // Long bridges hang from two pairs of masts, short ones rest on an arch.

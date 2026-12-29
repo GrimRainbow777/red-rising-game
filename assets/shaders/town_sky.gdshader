@@ -52,7 +52,7 @@ void fragment() {
 	float starry = star_amount * mix(1.0, smoothstep(-0.02, 0.35, up), 1.0 - airless); vec3 col = sky + far * starry;
 
 	vec4 b = body(body_b, at_b, of_b, d, sky); col = mix(col, b.rgb * mix(1.0, 1.0 - of_b.x, 1.0 - night) + sky * (1.0 - airless), b.a);
-	vec4 a = body(body_a, at_a, of_a, d, sky); float veil = mix(of_a.x, of_a.x * 0.35, night); col = mix(col, a.rgb * (1.0 - veil * 0.75) + sky * mix(veil, 1.0, 0.35) * (1.0 - airless), a.a * (1.0 - veil * 0.35));
+	vec4 a = body(body_a, at_a, of_a, d, sky); float veil = mix(of_a.x, of_a.x * 0.35, night); col = mix(col, a.rgb * 1.5 * (1.0 - veil * 0.5) + sky * mix(veil, 1.0, 0.18) * (1.0 - airless), a.a * (1.0 - veil * 0.35));
 
 	float hidden = max(a.a, b.a), disc = smoothstep(cos(sun_size * 1.12), cos(sun_size), dot(d, sun_at)) * (1.0 - hidden); col += sun_tint * (disc * 9.0 + pow(s, 2200.0) * 1.2 * (1.0 - hidden * airless)) * step(0.01, sun_power);
 	if (cloud_amount > 0.01 && up > 0.005) {
