@@ -56,5 +56,10 @@ public partial class Hints : Control
         card.Clear(); left = Stay; var row = card.Add(Kit.Row(12)); row.CustomMinimumSize = new(Wide - 24, 0); row.Add(Oswin.Portrait(46)); row.Add(Kit.Label(text, 16, Ui.Text, wrap: true)).Mid();
         var x = row.Add(Kit.IconButton("close", () => { left = 0; rest = 7; card.Visible = false; }, "Thank you, Oswin\nYou can switch his notes off in the menu.", 28)); x.SizeFlagsVertical = SizeFlags.ShrinkBegin; x.FocusMode = FocusModeEnum.None; card.Appear(.25f); Place();
     }
-    void Place() { card.ResetSize(); var c = g.Map.Clear; card.Position = new(c.GetCenter().X - card.Size.X / 2, c.End.Y - card.Size.Y); }
+    /// <summary>In the corner below the Colors, where it hides nothing of a world. Without room there it stands in the middle, above the bottom row.</summary>
+    void Place()
+    {
+        card.ResetSize(); var c = g.Map.Clear; var colors = g.Get<HudColors>(); float y = c.End.Y + 34 - card.Size.Y; bool corner = !colors.IsVisibleInTree() || colors.GetGlobalRect().End.Y + 12 < y;
+        card.Position = corner ? new(GameScreen.Edge, y) : new(c.GetCenter().X - card.Size.X / 2, c.End.Y - card.Size.Y);
+    }
 }
