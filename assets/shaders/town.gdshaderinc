@@ -8,6 +8,7 @@ uniform vec3 sun_at = vec3(0.4, 0.6, 0.3);
 uniform vec3 sun_tint : source_color = vec3(1.0, 0.95, 0.85);
 uniform float sun_power = 1.0;
 uniform vec3 lamp_tint : source_color = vec3(1.0, 0.7, 0.4);
+uniform vec3 shine : source_color = vec3(0.0);               // light from a planet close by, for places without air
 uniform float clock = 0.0;                                   // seconds, only for motion
 
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
@@ -25,7 +26,6 @@ vec3 mirror_sky(vec3 d, float rough) {
 
 /** Light from the whole sky and from the ground, for a face that looks this way. */
 uniform float fill = 0.6;
-uniform vec3 shine : source_color = vec3(0.0);              // light from a planet close by, for places without air
 vec3 around(vec3 n) { vec3 up = mix(sky_low, sky_high, 0.45), down = land * (0.35 + 0.65 * luma(sky_low)) * mix(0.55, 1.0, sun_power); return mix(mix(down, sky_low * 0.85, smoothstep(-1.0, 0.0, n.y)), up, smoothstep(0.0, 1.0, n.y)) * fill + shine * (0.75 + 0.25 * n.y); }
 
 uniform vec3 low_glow : source_color = vec3(1.0, 0.6, 0.3);      // the light around a low sun
