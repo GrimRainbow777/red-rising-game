@@ -48,7 +48,7 @@ public sealed class RivalsWindow : GameWindow
 
     void Rival(Container parent, RivalView r)
     {
-        var info = Lore.Of(r.Id); var tint = Ui.Of(r.Id); parent.Add(Sheet(out var c, 18, tint, gap: 14));
+        var info = Lore.Of(r.Id); var tint = Ui.Ink(r.Id); parent.Add(Sheet(out var c, 18, tint, gap: 14));
         if (r.Claiming) Claim(c, r);
         var head = c.Add(Kit.Row(14)); head.Add(Kit.Badge(r.Id, 54)); var name = head.Add(Kit.Col(-3)).Mid(); name.Add(Kit.Label("House " + info.Name, 24, tint, Ui.Title)); name.Add(Kit.Label(info.Words + (r.Human ? ", played at this table" : ""), 15, Ui.Dim));
         head.Add(Kit.Spring()); if (r.HasCause && r.Relation != Relation.War) head.Add(Chip("claim", "You have a just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));

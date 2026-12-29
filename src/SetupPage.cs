@@ -11,7 +11,7 @@ public partial class SetupPage : MenuPage
     Label length = null!, summary = null!; Container presets = null!; MarginContainer beside = null!; LineEdit? seed;
     const int Choices = 1088, Beside = Edge + Choices + 28;
 
-    public override Color Tint => Ui.Of(m.House);
+    public override Color Tint => Ui.Ink(m.House);
     public override World World => m.HomeOf(m.House);
     /// <summary>Right of the choices and above the panel with the button.</summary>
     public override Rect2 Sky(Vector2 size) { float d = Math.Min(size.Y * .60f, (size.X - Beside) * 1.22f); return new((Beside + size.X - Edge - d) / 2 + 24, -d * .04f, d, d); }
@@ -44,9 +44,9 @@ public partial class SetupPage : MenuPage
         foreach (var h in Lore.Houses)
         {
             var home = m.HomeOf(h.Id); string start = Lore.HomeOf(h.Id, m.Map) == null ? $"{Lore.Of(home).Name} is not on this map." : $"Comes from {Lore.Of(home).Name}.";
-            var tile = grid.Add(new MenuCard(() => Set(() => m.Play(h.Id)), $"House {h.Name}\n{h.Strength}\n{h.Problem}\n{start}", m.House == h.Id, Ui.Of(h.Id))).Grow(true, true);
+            var tile = grid.Add(new MenuCard(() => Set(() => m.Play(h.Id)), $"House {h.Name}\n{h.Strength}\n{h.Problem}\n{start}", m.House == h.Id, Ui.Ink(h.Id))).Grow(true, true);
             var row = tile.Body.Add(Kit.Row(14)); row.Add(Kit.Badge(h.Id, 60)); var col = row.Add(Kit.Col(0)).Grow().Mid().Min(0, 112);   // as high as the longest text, so that the names line up
-            var top = col.Add(Kit.Row(6)); top.Add(Kit.Label(h.Name, 22, Ui.Of(h.Id), Ui.Title)).Grow(); top.Add(new WorldIcon(home, 16)); top.Add(Kit.Label(Lore.Of(home).Name, 14, Ui.Dim)).Mid();
+            var top = col.Add(Kit.Row(6)); top.Add(Kit.Label(h.Name, 22, Ui.Ink(h.Id), Ui.Title)).Grow(); top.Add(new WorldIcon(home, 16)); top.Add(Kit.Label(Lore.Of(home).Name, 14, Ui.Dim)).Mid();
             col.Add(Kit.Label(h.Words, 14, Ui.Dim)); col.Add(Kit.Gap(4)); col.Add(Kit.Label(h.Strength, 15, Ui.Text, wrap: true));
         }
     }

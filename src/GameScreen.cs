@@ -38,7 +38,7 @@ public partial class GameScreen : Control
 
     public override void _Ready()
     {
-        var humans = Match.HumanSeats; V = Match.View(humans[0]); if (V.Over) V = Match.View(Best(V, humans)); Seat = V.Seat; Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
+        var humans = Match.HumanSeats; V = Match.View(humans[0]); if (V.Over) V = Match.View(Best(V, humans)); Seat = V.Seat; Ui.Accent = Ui.Ink(V.Me.Id); Theme = Kit.MakeTheme();
         Map = this.Add(new MapStage()).Fill(); Map.Picked += r => Select(r); Map.Visit += EnterCity; Map.WorldChanged += Moved; city = this.Add(new CityStage { Visible = false }).Fill(); city.Left += OnLeft;
         layer = this.Add(new Control()).Fill().Quiet();
         int under = Edge * 2 + TopHeight, foot = Edge * 2 + BottomHeight;
@@ -121,7 +121,7 @@ public partial class GameScreen : Control
     {
         // Behind a hand-over the panels still show what only the player before may know. They fade in again with the numbers of this one.
         if (Seat != who) layer.Modulate = new(1, 1, 1, 0);
-        Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); if (inside) { inside = false; outside = null; city.Close(); Map.Visible = true; Panels(); } Ui.Accent = Ui.Of(V.Me.Id); Theme = Kit.MakeTheme();
+        Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); if (inside) { inside = false; outside = null; city.Close(); Map.Visible = true; Panels(); } Ui.Accent = Ui.Ink(V.Me.Id); Theme = Kit.MakeTheme();
         Map.View = V; Map.Watch(Seat, V.Mine.FirstOrDefault() is { } home ? Lore.Regions[home.Id].World : null); ShowMap();
         // The panels leave thousands of small engine objects behind, which .NET takes for a few bytes each. This is the moment when a few milliseconds go unnoticed.
         GC.Collect(2, GCCollectionMode.Forced, false);

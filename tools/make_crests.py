@@ -2,9 +2,9 @@
 
 usage: python make_crests.py [NAME ...]      (needs rsvg-convert)
 
-Writes tools/crests/NAME.svg and NAME_mark.svg, and from them assets/crests/NAME.png (color, on its shield) and NAME_mark.png (the
-charge alone in white, for hulls, flags and small sizes). Every charge is drawn once, in named tones. The mark is the same drawing
-with each tone turned into either paint or gap, used as a mask.
+Writes tools/crests/NAME.svg, NAME_mark.svg and NAME_small.svg, and from them assets/crests/NAME.png (color, on its shield), NAME_mark.png
+(the charge alone in white, for hulls, flags and armor) and NAME_small.png (a plainer charge for 12 to 40 pixels). Every charge is
+drawn once, in named tones. The mark is the same drawing with each tone turned into either paint or gap, used as a mask.
 """
 import math, pathlib, subprocess, sys
 
@@ -303,6 +303,45 @@ def helm(p):
     p.both(half); p.fill("hi", poly((-10, -126), (10, -126), (15, -8), (0, 44), (-15, -8)), edge="line", w=5); p.fill("light" if not small else "hi", poly((0, -122), (8, -122), (12, -8), (0, 36)))
 
 
+# ---------------------------------------------------------------- the same signs for the size of an icon: few shapes, wide gaps
+
+def mirrored(p, *d, tone="on"): p.both(lambda: p.fill(tone, *d))
+def small_lion(p):
+    for i in range(9): a = -90 + i * 20; k = 1 + .12 * max(0, math.sin(math.radians(a))); q = polar(60, a), polar(150, a - 8 * (0 < i < 8)), polar(214 * k, a + 7 * (0 < i < 7)); p.both(lambda q=q: p.fill("on", lock(q, flame(84))))
+    p.fill("on", circle(0, 0, 130)); face = "0,-112 50,-104 90,-66 92,-10 78,50 58,110 0,146 -58,110 -78,50 -92,-10 -90,-66 -50,-104"; p.fill("on", curve(face), edge="off", w=22)
+    mirrored(p, curve("14,-22! 44,-44 82,-48! 70,-14 34,-6!"), poly((0, 14), (34, 14), (10, 46), (10, 62), (0, 62)), curve("0,74! 26,72 46,60! 44,96 24,120 0,124!"), tone="off")
+def small_eagle(p):
+    for i in range(6): t = i / 5; x, y = 116 - 76 * t, -92 + 74 * t; a = -48 + 124 * t; p.both(lambda: p.fill("on", lock(((x, y), polar(70, a - 6, x, y), polar(146 - 10 * t, a + 4, x, y)), feather(46))))
+    mirrored(p, curve("14,-60! 60,-84 98,-132 124,-150 150,-130 120,-60 70,0 20,20!"))
+    for a in (90, 66, 114): p.fill("on", lock(((0, 70), polar(70, a, 0, 70), polar(128, a, 0, 70)), feather(44)))
+    p.fill("on", curve("0,-100 40,-70 46,-10 30,70 0,110 -30,70 -46,-10 -40,-70"), edge="off", w=14)
+    p.fill("on", curve("-30,-188 6,-204 40,-184 46,-140 40,-84 0,-70 -36,-90 -34,-130! -58,-142 -78,-138 -100,-112! -98,-156 -72,-184"), edge="off", w=12); p.fill("off", circle(-14, -160, 9))
+def small_sun(p):
+    for i in range(12): a = i * 30 + 8; p.fill("on", poly(polar(96, a - 13), polar(218 if i % 2 else 186, a), polar(96, a + 13)))
+    p.fill("on", circle(0, 0, 116), edge="off", w=16); mirrored(p, curve("18,-18! 46,-34 80,-20! 62,4 36,4!"), poly((38, 14), (60, 14), (56, 74), (42, 74)), tone="off"); p.fill("off", curve("-40,86! 0,58 40,86! 0,76"))
+    u = polar(1, 128); at = lambda x, r: (u[0] * r + u[1] * x, u[1] * r - u[0] * x); p.fill("on", poly(at(-13, -236), at(13, -236), at(13, -40), at(-13, -40)), edge="off", w=14); p.fill("on", poly(at(0, 262), at(34, 176), at(12, 150), at(12, 122), at(-12, 122), at(-12, 150), at(-34, 176)), edge="off", w=14)
+def small_fox(p):
+    mirrored(p, poly((26, -90), (140, -206), (152, -60), (100, 10))); mirrored(p, poly((66, -100), (118, -152), (122, -84)), tone="off")
+    p.fill("on", poly((0, -100), (76, -80), (128, -30), (190, 70), (128, 62), (134, 112), (84, 104), (28, 190), (0, 204), (-28, 190), (-84, 104), (-134, 112), (-128, 62), (-190, 70), (-128, -30), (-76, -80)))
+    mirrored(p, poly((26, 10), (98, -36), (86, 22), (52, 32)), poly((0, 130), (32, 130), (20, 164), (0, 172)), tone="off")
+def small_moon(p): p.fill("on", "M20,-182 A184,184 0 1 0 182,58 A150,150 0 1 1 20,-182 Z")
+def small_dragon(p):
+    def head(): p.fill("on", poly((-22, 20), (-24, -10), (-70, -40), (-8, -30), (24, -34), (92, -2), (78, 14), (30, 4), (70, 36), (52, 48), (4, 38))); p.fill("off", poly((4, -12), (32, -16), (22, -2)))
+    def neck(q, turn, k):
+        p.fill("on", lock(q, lambda t: 46 - 12 * t), edge="off", w=12); (x, y), _ = bezier(q, 1); p.group(f"translate({x:.0f},{y:.0f}) rotate({turn}) scale({k})", head)
+    p.both(lambda: neck(((20, 60), (120, 60), (84, 0), (130, -28)), 14, 1.05)); p.both(lambda: neck(((14, 20), (62, -50), (24, -100), (66, -150)), -34, 1.0))
+    p.fill("on", curve("0,-60 50,-20 56,40 0,100 -56,40 -50,-20")); p.fill("on", poly((-190, 116), (-34, 74), (-24, 108), (60, 76), (70, 112), (196, 74), (50, 176), (38, 138), (-44, 172), (-56, 132)), edge="off", w=16)
+def small_society(p):
+    p.fill("on", circle(0, 0, 248)); p.fill("off", circle(0, 0, 200)); p.clip("sc", circle(0, 0, 214))
+    for y in (-58, 14): p.fill("on", poly((-250, y), (250, y), (250, y + 38), (-250, y + 38)), clip="sc")
+    p.fill("off", poly((0, -214), (196, 128), (-196, 128)), clip="sc"); p.fill("on", poly((0, -150), (134, 92), (-134, 92)))
+def small_helm(p):
+    p.fill("on", "M186,104 C130,226 -30,256 -134,184 C-216,128 -232,30 -198,-66 C-188,34 -146,96 -76,126 C10,160 90,136 136,66 Z")
+    for i in range(7): a = -90 + (i - 3) * 29; p.fill("on", poly(polar(70, a - 13, 0, -14), polar(232 - abs(i - 3) * 12, a, 0, -14), polar(70, a + 13, 0, -14)))
+    p.fill("on", curve("0,-126! 56,-118 98,-76 104,10! 96,90 60,150! 34,96! 0,84! -34,96! -60,150! -96,90 -104,10! -98,-76 -56,-118"), edge="off", w=16); mirrored(p, curve("14,20! 50,-14 88,-24! 80,20 44,36!"), poly((0, 28), (16, 34), (18, 96), (0, 90)), tone="off")
+SMALL = dict(augustus=small_lion, bellona=small_eagle, julii=small_sun, telemanus=small_fox, lune=small_moon, raa=small_dragon, society=small_society, rising=small_helm)
+
+
 GOLD = dict(rim="#fff0b0", rimdark="#8a5a12"); SILVER = dict(rim="#f4f8ff", rimdark="#5d6f8c")
 
 CRESTS = {
@@ -331,8 +370,10 @@ def build(name):
     (SRC / f"{name}.svg").write_text(svg.format(body))
     m = Pen({}, c["gap"], c["skip"]); c["draw"](m); x, y, k = c.get("mark", c["at"])
     (SRC / f"{name}_mark.svg").write_text(svg.format(f'<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><g transform="translate({x},{y}) scale({k})">{"".join(m.out)}</g></mask><rect width="512" height="512" fill="#fff" mask="url(#m)"/>'))
-    for n in name, name + "_mark": subprocess.run(["rsvg-convert", "-w", "512", "-h", "512", str(SRC / f"{n}.svg"), "-o", str(OUT / f"{n}.png")], check=True)
+    t = Pen(dict(on="#fff", off="#000")); SMALL[name](t); (SRC / f"{name}_small.svg").write_text(svg.format(f'<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><g transform="translate(256,256)">{"".join(t.out)}</g></mask><rect width="512" height="512" fill="#fff" mask="url(#m)"/>'))
+    for n, size in (name, 512), (name + "_mark", 512), (name + "_small", 128): subprocess.run(["rsvg-convert", "-w", str(size), "-h", str(size), str(SRC / f"{n}.svg"), "-o", str(OUT / f"{n}.png")], check=True)
 
 
 if __name__ == "__main__":
     for n in sys.argv[1:] or CRESTS: build(n)
+    (SRC / "shield.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><path d="{SHIELD}" fill="#fff"/></svg>\n'); subprocess.run(["rsvg-convert", "-w", "128", "-h", "128", str(SRC / "shield.svg"), "-o", str(OUT / "shield.png")], check=True)
