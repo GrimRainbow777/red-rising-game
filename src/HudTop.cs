@@ -102,7 +102,7 @@ public partial class HudTop : GamePanel
 
     void Turn(Control row)
     {
-        var v = Game.V; int left = v.Turns - v.Turn; var t = row.Add(new RichBox()).Mid().Tip($"Turn {v.Turn} of {v.Turns}\n" + (v.Over ? "The match is over." : $"If nobody has won when turn {v.Turns} ends, the Summit names the strongest House."));
+        var v = Game.V; int left = v.Turns - v.Turn; var t = row.Add(new RichBox()).Mid().Tip($"Turn {v.Turn} of {v.Turns}\n" + (v.Over ? "The match is over." : $"If nobody has won when turn {v.Turns} ends, the Senate names the strongest House."));
         var r = t.Add(Kit.Row(9)); r.Add(Kit.Icon("endturn", 22, left <= 5 ? Ui.Warn : Ui.Dim)); var col = r.Add(Kit.Col(-6)).Mid(); var top = col.Add(Kit.Row(5)); top.Add(Kit.Label($"{v.Turn}", 25, Ui.Text, Ui.CondBold)); top.Add(Kit.Label($"of {v.Turns}", 17, Ui.Dim, Ui.CondSemi)); col.Add(Kit.Label("turn", 14, Ui.Dim, Ui.Cond));
     }
     void Windows(Control row)

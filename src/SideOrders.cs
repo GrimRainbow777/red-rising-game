@@ -172,7 +172,7 @@ public partial class SidePanel
         var bases = V.Mine.Select(r => r.Id).Where(r => Free(r) > 0 && (!Lore.Crosses(r, region) || Lore.Lane(WorldOf(r), WorldOf(region)))).OrderByDescending(Free).ToList(); if (!bases.Contains(rainFrom)) rainFrom = bases.FirstOrDefault(-1);
         string? no = rainFrom < 0 ? "None of your free legions can reach it." : Game.Why(new Order(OrderKind.IronRain) { From = rainFrom, Region = region, Amount = 1 }); bool open = rain && no == null;
         body.Add(Kit.Card(out var box, 0, no == null ? Ui.Bad : Ui.Line, RainRed, 0));
-        var b = box.Add(new RowButton(() => { rain = !open; march = null; Rebuild(); }, $"Iron Rain\nLegions drop from orbit onto any province of a world you can reach, and fight {RainBonus} better.\nThe fleet then needs several turns to refit." + (no == null ? "" : "\n!" + no), height: open ? 38 : 48, bare: true) { Disabled = no != null });
+        var b = box.Add(new RowButton(() => { rain = !open; march = null; Rebuild(); }, $"Iron Rain\nLegions fall from orbit in starShells, onto any province of a world you can reach, and fight {RainBonus} better.\nThe fleet then needs several turns to refit." + (no == null ? "" : "\n!" + no), height: open ? 38 : 48, bare: true) { Disabled = no != null });
         var pad = b.Row.Add(Kit.Pad(10, 5, 12, 5).Quiet()).Grow().Add(Kit.Row(10).Quiet()); pad.Add(Kit.Icon("rain", 26, no == null ? Ui.Bad : Ui.Mute)); var text = pad.Add(Kit.Col(-2).Quiet()).Grow().Mid();
         text.Add(Kit.Label("Iron Rain", 17, no == null ? Ui.Text : Ui.Dim, Ui.Semi)); if (!open) text.Add(Kit.Label(no ?? $"Drop from orbit and fight {RainBonus} better", 14, Ui.Dim, wrap: true));
         if (no == null && !open && AllIn(rainFrom, region, OrderKind.IronRain) is double p) pad.Add(Kit.Label($"{p * 100:0}%", 16, Tone(p), Ui.CondSemi)); if (no == null) pad.Add(new Chevron { Down = open }); if (!open) return;
@@ -190,9 +190,9 @@ public partial class SidePanel
         var r = Here; var now = IncomeOf(V.Mine); Income With(RegionView changed) => IncomeOf(V.Mine.Select(x => x.Id == region ? changed : x));
         void Works(Works w, string icon, string name, int have, string effect, string tip) => Act(icon, $"{name}  {have} of {Balance.MaxWorks}", effect, new Order(OrderKind.Build) { Region = region, Works = w }, tip);
         double quality = Balance.TroopQuality(V.Me) * Stand(r); int t = r.Troops ?? 0; double Guard(int forts) => Balance.DefensePower(t, forts, quality) / Balance.TroopQuality(V.Me);
-        Works(Rules.Works.Mines, "mine", "Mines", r.Mines, $"+{With(r with { Mines = r.Mines + 1 }).Helium - now.Helium:0.#} helium-3 each turn", "One more mine. It is ready after this turn's battles and digs at once.");
-        Works(Rules.Works.Markets, "market", "Markets", r.Markets, $"+{With(r with { Markets = r.Markets + 1 }).Credits - now.Credits:0.#} credits each turn", "One more market. It is ready after this turn's battles and earns at once.");
-        Works(Rules.Works.Forts, "fort", "Forts", r.Forts, $"Defense {Guard(r.Forts + 1):0.#}, up from {Guard(r.Forts):0.#}", "Defense says how many of your legions in the open the garrison is worth. A new fort is ready after this turn's battles.");
+        Works(Rules.Works.Mines, "mine", "Mines", r.Mines, $"+{With(r with { Mines = r.Mines + 1 }).Helium - now.Helium:0.#} helium-3 each turn", Places.Of(Rules.Works.Mines).Text + "\nOne more mine. It is ready after this turn's battles and digs at once.");
+        Works(Rules.Works.Markets, "market", "Markets", r.Markets, $"+{With(r with { Markets = r.Markets + 1 }).Credits - now.Credits:0.#} credits each turn", Places.Of(Rules.Works.Markets).Text + "\nOne more market. It is ready after this turn's battles and earns at once.");
+        Works(Rules.Works.Forts, "fort", "Forts", r.Forts, $"Defense {Guard(r.Forts + 1):0.#}, up from {Guard(r.Forts):0.#}", Places.Of(Rules.Works.Forts).Text + "\nDefense says how many of your legions in the open the garrison is worth. A new fort is ready after this turn's battles.");
     }
 
     void People()

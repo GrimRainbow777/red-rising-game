@@ -10,7 +10,7 @@ The icons were made white and given a new size. `tools/make_icons.py` lists the 
 
 | Icons made by | Used here |
 | --- | --- |
-| Lorc | barbed-sun, burning-meteor, cog, crested-helmet, crossed-swords, crown, dread-skull, eagle-emblem, flying-flag, fox-head, globe, hourglass, laurels, lion, mailed-fist, moon, one-eyed, padlock, plain-dagger, quill-ink, return-arrow, ringed-planet, rose, scales, scroll-unfurled, semi-closed-eye, sharp-crown, spyglass, sword-clash, tied-scroll, trade, treasure-map, walking-boot, wheat, white-tower |
+| Lorc | burning-meteor, cog, crested-helmet, crossed-swords, crown, dread-skull, eagle-emblem, flying-flag, fox-head, globe, hourglass, hydra, laurels, lion, mailed-fist, moon, one-eyed, padlock, plain-dagger, quill-ink, return-arrow, ringed-planet, rose, scales, scroll-unfurled, semi-closed-eye, sharp-crown, spyglass, sun-spear, sword-clash, tied-scroll, trade, treasure-map, walking-boot, wheat, white-tower |
 | Delapouite | atom-core, barracks, centurion-helmet, check-mark, exit-door, fencer, greek-temple, imperial-crown, jewel-crown, load, mine-wagon, mining-helmet, newspaper, peace-dove, perspective-dice-six-faces-random, receive-money, save, ship-wheel, sickle, space-needle, spaceship, spartan-helmet, stairs-goal, throne-king, trash-can, two-coins, vertical-banner |
 | Skoll | hearts, orbit |
 | DarkZaitzev | hooded-figure |
@@ -18,7 +18,7 @@ The icons were made white and given a new size. `tools/make_icons.py` lists the 
 | Sbed | cancel |
 | Guard13007 | play-button |
 
-The icon of the game itself was drawn for this project.
+The icon of the game itself, `city` and `warning` were drawn for this project.
 
 ## Fonts
 

@@ -6,19 +6,22 @@ namespace RedRising;
 
 /// <summary>
 /// Drives the game from a text file, one command per line, for tests and screenshots. Not part of release builds.
-/// menu | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
-/// window circle|rivals|reforms|news | dialog help|reference|pause|end|handover|decide KEY.. | load SAVE | print (turn and orders) | orders (computer fills in your orders) | endturn | close
+/// menu | planet Mars|none (in the menu: that world alone) | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
+/// window circle|rivals|reforms|news | dialog help|reference|pause|end|handover|decide KEY.. | load SAVE | print (turn and orders) | orders (computer fills in your orders) | endturn | close | calm (ends the replay and puts the question of this turn aside)
 /// replay [KIND [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
-/// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft (first line only: unpacks the pictures of the map, many times faster without a graphics card) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
+/// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft [full] (first line only: unpacks the pictures of the map, many times faster without a graphics card. Without "full" the largest ones lose half their size) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
 /// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N (the computer plays N turns for every person, handovers included)
 /// time COMMAND.. (how long a command and the frame after it take) | cost (what part of the work each part of the picture is) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
 /// repeat N COMMAND.. | tour (opens every window once)
+/// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
+/// blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
+/// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | leave (rises from the city) | under X Y (the ground below a point)
 /// follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
 /// </summary>
 public partial class Dev : Node
 {
     public Main Main = null!; public string File = "";
-    GameScreen? G => Main.Screen as GameScreen;
+    Vector2 pointer; GameScreen? G => Main.Screen as GameScreen;
     async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
     public override async void _Ready()
     {
@@ -58,6 +61,7 @@ public partial class Dev : Node
         switch (a[0])
         {
             case "menu": Main.ShowMenu(); break;
+            case "planet": { var m = (MenuScreen)Main.Screen!; foreach (var c in m.GetChildren().OfType<Control>().Where(c => c != m.Map)) c.Visible = false; m.Map.Clear = new(default, m.Size); m.Map.ShowWorld(a[1] == "none" ? null : Enum.Parse<World>(a[1]), true); break; }
             case "match":
             {
                 var map = Enum.Parse<MapSize>(a[1]); int turns = int.Parse(a[2]), n = int.Parse(a[3]); ulong seed = ulong.Parse(a[4]); var me = a.Length > 5 ? Enum.Parse<HouseId>(a[5]) : HouseId.Augustus;
@@ -129,31 +133,57 @@ public partial class Dev : Node
                 }
             } break;
             case "load": Main.Start(LocalMatch.Load(a[1])); break;
-            case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, orders: {string.Join(" | ", G.Orders)}"); break;
+            case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, city {G.City}, map drawn {G.Map.Visible}, selected {G.Selected}, {G.Map.State4Test}, orders: {string.Join(" | ", G.Orders)}"); break;
             case "close": G!.CloseModal(); break;
+            case "calm": G!.Map.Skip(); await Frames(2); G.CloseModal(); await Frames(1); break;
             case "still":
             {
                 var s = Main.Screen!; s.GetChildren().OfType<MapStage>().First().Visible = false; var img = Image.LoadFromFile(a.Length > 1 ? a[1] : "/tmp/still.png"); var t = new TextureRect { Texture = ImageTexture.CreateFromImage(img), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered }; s.Add(t); s.MoveChild(t, 0); t.Fill(); break;
             }
             case "hud": foreach (var c in G!.GetChildren().OfType<Control>().Where(c => c != G.Map)) c.Visible = a[1] == "on" && c.GetChildCount() > 0; break;
             case "fast": { bool off = a.Length > 1 && a[1] == "off"; GetViewport().Msaa3D = off ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Disabled; GetViewport().Scaling3DScale = off ? 1 : a.Length > 1 ? float.Parse(a[1]) : .5f; break; }
-            case "soft": MapArt.Soft = true; break;
+            case "soft": MapArt.Soft = true; MapArt.Whole = a.Length > 1; break;
+            case "blind": RenderingServer.RenderLoopEnabled = a.Length > 1 && a[1] == "off"; break;
             case "stats": await Frames(2); GD.Print($"stats {string.Join(' ', a.Skip(1))}: {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} draw calls, {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} primitives, {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:0} ms, {G?.Map.State4Test}"); break;
             case "size": GetWindow().Size = new(int.Parse(a[1]), int.Parse(a[2])); await Frames(4); break;
-            case "move": Input.WarpMouse(new(float.Parse(a[1]), float.Parse(a[2]))); Input.ParseInputEvent(new InputEventMouseMotion { Position = new(float.Parse(a[1]), float.Parse(a[2])), GlobalPosition = new(float.Parse(a[1]), float.Parse(a[2])) }); break;
+            case "move": pointer = new(float.Parse(a[1]), float.Parse(a[2])); Input.WarpMouse(new(float.Parse(a[1]), float.Parse(a[2]))); Input.ParseInputEvent(new InputEventMouseMotion { Position = new(float.Parse(a[1]), float.Parse(a[2])), GlobalPosition = new(float.Parse(a[1]), float.Parse(a[2])) }); break;
             case "click": foreach (bool down in new[] { true, false }) { var p = new Vector2(float.Parse(a[1]), float.Parse(a[2])); Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = down }); await Frames(2); } break;
             case "press":
             {
                 string text = string.Join(' ', a.Skip(1)); if (Main.FindChildren("*", "", true, false).OfType<Button>().LastOrDefault(b => b.IsVisibleInTree() && (b.Text == text || b.TooltipText.Split('\n')[0] == text)) is not { } b) { GD.PushError("no button " + text); break; }
                 var at = b.GetGlobalTransformWithCanvas() * (b.Size / 2) * GetViewport().GetFinalTransform().Scale; await Do(["click", $"{at.X}", $"{at.Y}"]); break;
             }
-            case "key": Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = true }); await Frames(2); break;
+            case "key": foreach (bool down in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = down }); await Frames(2); break;
+            case "hold": Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = true }); await Frames(int.Parse(a[2])); Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = false }); break;
+            case "fly": if (int.TryParse(a[1], out int town)) G!.EnterCity(town); else G!.Map.ShowWorld(a[1] == "none" ? null : Enum.Parse<World>(a[1])); break;
+            case "leave": G!.LeaveCity(); break;
+            case "track": G!.Map.Track4Test(a[1] == "off" ? "" : a[1]); break;
+            case "under": GD.Print($"under {a[1]} {a[2]}: {G!.Map.Under4Test(new(float.Parse(a[1]), float.Parse(a[2])))}"); break;
+            case "wheel": { int n = int.Parse(a[1]), every = a.Length > 2 ? int.Parse(a[2]) : 3; for (int i = 0; i < Math.Abs(n); i++) { Input.ParseInputEvent(new InputEventMouseButton { Position = pointer, GlobalPosition = pointer, ButtonIndex = n > 0 ? MouseButton.WheelUp : MouseButton.WheelDown, Pressed = true, Factor = 1 }); await Frames(every); } break; }
+            case "drag":
+            {
+                Vector2 from = new(float.Parse(a[1]), float.Parse(a[2])), to = new(float.Parse(a[3]), float.Parse(a[4])); int n = int.Parse(a[5]); var button = a.Length > 6 ? Enum.Parse<MouseButton>(a[6]) : MouseButton.Left; var mask = button == MouseButton.Right ? MouseButtonMask.Right : MouseButtonMask.Left;
+                void Push(bool down, Vector2 p) => Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = button, Pressed = down, ButtonMask = down ? mask : 0 });
+                Push(true, from); await Frames(1); var was = from; for (int i = 1; i <= n; i++) { var p = from.Lerp(to, MapGeo.Smooth(0, n, i)); Input.ParseInputEvent(new InputEventMouseMotion { Position = p, GlobalPosition = p, Relative = p - was, ButtonMask = mask }); was = p; await Frames(1); }
+                Push(false, to); pointer = to; await Frames(1); break;
+            }
+            case "double": foreach (int i in new[] { 1, 2, 3, 4 }) { var p = new Vector2(float.Parse(a[1]), float.Parse(a[2])); Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = i % 2 == 1, DoubleClick = i == 3 }); await Frames(1); } break;
             case "type": foreach (char c in string.Join(' ', a.Skip(1))) { Input.ParseInputEvent(new InputEventKey { Unicode = c, Pressed = true }); await Frames(1); } break;
             case "follow": for (int done = 0; ; await Frames(1)) if (System.IO.File.Exists(a[1])) foreach (var line in System.IO.File.ReadAllLines(a[1]).Skip(done)) { done++; await Run(line); }
             case "wait": await Frames(int.Parse(a[1])); break;
             case "pick": GD.Print(G!.Map.PickTest()); break;
-            case "settle": { int n = 0; do { await Frames(3); n += 3; } while (G is { } g && g.Map.Visible && (g.Map.Flying || !g.Map.Ready4Test) && n < 400); await Frames(20); break; }
+            case "settle": { int n = 0; do { await Frames(3); n += 3; } while (G is { } g && g.Map.Visible && (g.Map.Flying || !g.Map.Ready4Test) && n < 400); await Frames(8); break; }
             case "shot": await Frames(2); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(a[1]); break;
+            case "film":
+            {
+                int n = int.Parse(a[2]), every = int.Parse(a[3]), across = a.Length > 4 ? int.Parse(a[4]) : 4, wide = 1920 / across; Image? sheet = null;
+                for (int i = 0; i < n; i++)
+                {
+                    await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var p = GetViewport().GetTexture().GetImage(); int high = wide * p.GetHeight() / p.GetWidth(); p.Resize(wide, high, Image.Interpolation.Bilinear); p.Convert(Image.Format.Rgb8);
+                    sheet ??= Image.CreateEmpty(1920, high * ((n + across - 1) / across), false, Image.Format.Rgb8); sheet.BlitRect(p, new(0, 0, wide, high), new(i % across * wide, i / across * high)); await Frames(every);
+                }
+                sheet!.SavePng(a[1]); break;
+            }
             case "quit": GetTree().Quit(); break;
             default: GD.PushError("unknown command " + a[0]); break;
         }

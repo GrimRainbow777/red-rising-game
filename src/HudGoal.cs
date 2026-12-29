@@ -45,7 +45,7 @@ public partial class HudGoal : GamePanel
     void Over(Container row)
     {
         var v = Game.V; string who = v.Winner < 0 ? "" : Game.HouseName(v.Winner); var tone = v.Winner < 0 ? Hud.Rebel : Ui.Of(Game.HouseOf(v.Winner));
-        Say(row, tone, v.Outcome switch { Outcome.Claim => $"{who} takes the Sovereign's seat", Outcome.Conquest => $"{who} has no rivals left", Outcome.Standing => $"The Summit names {who} first", _ => "The Rising has won" });
+        Say(row, tone, v.Outcome switch { Outcome.Claim => $"{who} takes the Sovereign's seat", Outcome.Conquest => $"{who} has no rivals left", Outcome.Standing => $"The Senate names {who} first", _ => "The Rising has won" });
     }
     void Progress(Container row)
     {
@@ -104,8 +104,8 @@ public partial class HudGoal : GamePanel
                 var o = new Order(OrderKind.PressClaim); if (Game.Orders.Any(x => x.Kind == OrderKind.PressClaim)) Say(seat, "Your claim goes out when the turn ends."); else { var act = Kit.Action(Game, "claim", "Make your claim", "Every rival gains a just cause for war", o, $"Your truces end, and you must hold on for {v.ClaimHold} turns."); act.FocusMode = FocusModeEnum.None; seat.Add(Kit.Gap(2)); seat.Add(act); }
             }
             var best = alive.OrderByDescending(r => r.Regions).ThenByDescending(r => r.Standing).FirstOrDefault(); int turns = v.Turns - v.Turn;
-            var summit = Way("standing", Ui.Dim, "Be the strongest at the Summit", v.Over ? "" : turns == 0 ? "this turn" : $"in {Turns(turns)}", turns <= 5 ? Ui.Warn : Ui.Dim);
-            Say(summit, $"After turn {v.Turns} the strongest House wins. Provinces count most, then {throne}, whole worlds, standing, loyal Colors and reforms." + (best == null ? "" : $" You hold {n} and have {v.Me.Standing:0} standing. The largest rival, {Game.HouseName(best.Seat)}, holds {best.Regions} and has {best.Standing:0}."));
+            var senate = Way("standing", Ui.Dim, "Be the strongest before the Senate", v.Over ? "" : turns == 0 ? "this turn" : $"in {Turns(turns)}", turns <= 5 ? Ui.Warn : Ui.Dim);
+            Say(senate, $"After turn {v.Turns} the strongest House wins. Provinces count most, then {throne}, whole worlds, standing, loyal Colors and reforms." + (best == null ? "" : $" You hold {n} and have {v.Me.Standing:0} standing. The largest rival, {Game.HouseName(best.Seat)}, holds {best.Regions} and has {best.Standing:0}."));
             Say(Way("attack", Ui.Dim, "Outlast every other House", $"{v.Rivals.Count - alive.Count} of {v.Rivals.Count} fallen", Ui.Dim), "A House falls when it loses its last province.");
         }
         void Lose()

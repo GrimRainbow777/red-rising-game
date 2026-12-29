@@ -2,28 +2,41 @@ using Godot;
 
 namespace RedRising;
 
+public enum Quality { Low, Medium, High }
+
 /// <summary>What the player has chosen for this computer. It lies in a small file next to the saves.</summary>
 public static class Settings
 {
-    const string Path = "user://settings.cfg"; static Viewport? screen; static bool low;
+    const string Path = "user://settings.cfg"; static Viewport? screen; static Quality level = Quality.High;
 
-    /// <summary>For computers without a strong graphics card. The 3D map has fewer pixels, its edges are not smoothed, and it is drawn no more than 60 times a second. Words and panels stay as sharp as ever.</summary>
-    public static bool LowGraphics
+    /// <summary>
+    /// How much work the graphics card gets. High: every close-up layer, smooth edges and a soft glow. Medium: fewer layers and slightly fewer pixels.
+    /// Low is for computers without a strong graphics card: the 3D map has far fewer pixels and none of the expensive parts. Words and panels stay as sharp as ever.
+    /// </summary>
+    public static Quality Level
     {
-        get => low;
-        set { low = value; Apply(); var file = new ConfigFile(); file.Load(Path); file.SetValue("graphics", "quality", low ? "low" : "high"); if (file.Save(Path) is var e && e != Error.Ok) GD.PushWarning("The settings could not be written: " + e); }
+        get => level;
+        set { level = value; Apply(); var file = new ConfigFile(); file.Load(Path); file.SetValue("graphics", "quality", level.ToString().ToLowerInvariant()); if (file.Save(Path) is var e && e != Error.Ok) GD.PushWarning("The settings could not be written: " + e); }
     }
+    public static bool LowGraphics { get => level == Quality.Low; set => Level = value ? Quality.Low : Quality.High; }
+    /// <summary>Raised after the level has changed, for everything that has expensive parts of its own.</summary>
+    public static event Action? Changed;
+
     /// <summary>Reads the file, if there is one, and sets up the window.</summary>
-    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); low = file.Load(Path) == Error.Ok && file.GetValue("graphics", "quality", "high").AsString() == "low"; Apply(); }
+    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; Apply(); }
     static void Apply()
     {
-        if (screen == null) return; screen.Msaa3D = low ? Viewport.Msaa.Disabled : Viewport.Msaa.Msaa4X; screen.Scaling3DScale = low ? .6f : 1; Engine.MaxFps = low ? 60 : 0;
+        if (screen == null) return; bool low = level == Quality.Low;
+        screen.Msaa3D = level switch { Quality.High => Viewport.Msaa.Msaa4X, Quality.Medium => Viewport.Msaa.Msaa2X, _ => Viewport.Msaa.Disabled };
+        screen.Scaling3DScale = level switch { Quality.High => 1, Quality.Medium => .85f, _ => .6f }; screen.UseDebanding = !low; Engine.MaxFps = low ? 60 : 0;
+        RenderingServer.GlobalShaderParameterSet("map_quality", (float)level); MapLight.Apply(); Changed?.Invoke();
     }
 
-    /// <summary>The two choices with their names and tooltips.</summary>
-    public static readonly (bool Low, string Name, string Tip)[] Graphics =
+    /// <summary>The choices with their names and tooltips.</summary>
+    public static readonly (Quality Level, string Name, string Tip)[] Graphics =
     [
-        (false, "High", "High graphics\nEvery pixel of the map, with smooth edges."),
-        (true, "Low", "Low graphics\nFor computers without a strong graphics card. The planets look a little softer. Words and panels stay sharp."),
+        (Quality.High, "High", "High graphics\nEvery pixel of the map, the finest ground, smooth edges and a soft glow. Made for a good graphics card."),
+        (Quality.Medium, "Medium", "Medium graphics\nA little less detail from close by. For a graphics card that is a few years old."),
+        (Quality.Low, "Low", "Low graphics\nFor computers without a strong graphics card. The planets look softer and plainer. Words and panels stay sharp."),
     ];
 }

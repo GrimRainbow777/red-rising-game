@@ -84,22 +84,27 @@ public partial class MapStage
             var l = new Layer { Paint = paint, MouseFilter = MouseFilterEnum.Ignore, TextureFilter = TextureFilterEnum.LinearWithMipmaps, TopLevel = false }; AddChild(l); l.SetAnchorsPreset(LayoutPreset.FullRect);
             if (shader != null) l.Material = new ShaderMaterial { Shader = GD.Load<Shader>($"res://assets/shaders/{shader}.gdshader") }; return l;
         }
-        roads = Make(l => { DrawOrbits(l); DrawRoads(l); }, "road"); arrows = Make(DrawArrows, "arrow"); tokens = Make(l => { if (Current == null || leg != null) DrawSystem(l); else DrawTokens(l); }, null); layers = [roads, arrows, tokens]; MakeStage();
+        roads = Make(l => { DrawOrbits(l); DrawRoads(l); }, "road"); arrows = Make(DrawArrows, "arrow"); tokens = Make(l => { if (face == null) DrawSystem(l); else DrawTokens(l); }, null); layers = [roads, arrows, tokens]; MakeStage();
     }
 
-    void UpdateOverlay(float dt, bool inWorld)
+    /// <summary>
+    /// The names, roads and markers belong to one place at a time: a world, or null for the Solar System. They stay on their place while they fade away, and those of the next place appear when the camera has nearly come to rest.
+    /// </summary>
+    World? face;
+    void UpdateOverlay(float dt)
     {
-        float to = leg == null && !showcase ? 1 : 0; ink = to >= ink ? Math.Min(to, ink + dt * 3.2f) : Math.Max(0, ink - dt * 9);
-        bool solarView = Current == null && leg == null; foreach (var l in new[] { sparks, crests }) if (l.Visible = act != null && arrived && leg == null) { l.Position = -Origin; l.QueueRedraw(); }
-        if (solarView) foreach (var p in solar.Planets) p.Hover = MapGeo.Damp(p.Hover, p.World != null && hover.World == p.World ? 1 : 0, 12, dt);
-        var h = new HashCode(); h.Add(lens.Focal); h.Add(lens.Centre); h.Add(lens.View); h.Add(turn.Lon); h.Add(turn.Lat); h.Add(turn.Bend); h.Add(turn.Tall); h.Add(ink); h.Add(room.Position); h.Add(room.Size); ulong view = (ulong)h.ToHashCode();
+        bool late = trip == null || trip.T > .70f, ready = Current == null ? late : late && built == Current && hold > .6f && diving < 0; if (face != Current && ink == 0 && ready) { face = Current; hover = Hot.None; }
+        float to = face == Current && ready && !showcase ? 1 : 0; ink = to >= ink ? Math.Min(to, ink + dt * 3.2f) : Math.Max(0, ink - dt * 6);
+        bool solarView = face == null; foreach (var l in new[] { sparks, crests }) if (l.Visible = act != null && arrived && !Flying) { l.Position = -Origin; l.QueueRedraw(); }
+        foreach (var p in solar.Planets) p.Hover = MapGeo.Damp(p.Hover, solarView && p.World is { } on && Current == null && (hover.World == on || hinted == on) ? 1 : 0, 12, dt);
+        var h = new HashCode(); h.Add(lens.Focal); h.Add(lens.Centre); h.Add(lens.View); h.Add(turn.Lon); h.Add(turn.Lat); h.Add(turn.Bend); h.Add(turn.Tall); h.Add(ink); h.Add(room.Position); h.Add(room.Size); if (trip != null) h.Add(ball); ulong view = (ulong)h.ToHashCode();
         bool popping = false; foreach (var s in sats) popping |= s.Pop < 1;
         if (view != lastView || popping) dirty = true; lastView = view;
         // The planets of the Solar System always move a little.
         if (!dirty && !(solarView && ink > 0)) return;
-        dirty = false; if (inWorld) { PlaceMarks(); PlaceChips(); } else { marks.Clear(); chips.Clear(); if (solarView) PlaceNames(); }
+        dirty = false; if (face != null && face == built) { PlaceMarks(); PlaceChips(); } else { marks.Clear(); chips.Clear(); if (solarView) PlaceNames(); }
         // The layers work in canvas coordinates.
-        foreach (var l in layers) { l.Position = -Origin; l.Modulate = new(1, 1, 1, ink); l.Visible = ink > 0; if (l.Visible) l.QueueRedraw(); }
+        foreach (var l in layers) { l.Position = -Origin; l.Modulate = new(1, 1, 1, MapGeo.Smooth(0, 1, ink)); l.Visible = ink > 0; if (l.Visible) l.QueueRedraw(); }
         if (ink <= 0) zones.Clear();
     }
 
@@ -107,7 +112,7 @@ public partial class MapStage
 
     bool Project(double la, double lo, double lift, out Vector2 at, out float vis)
     {
-        turn.Place(la, lo, lift, out var pos, out var up); var p = pos - new Vector3(0, 0, MapGeo.Away - 1); at = lens.Screen(p);
+        turn.Place(la, lo, lift, out var pos, out var up); at = lens.Screen(Seen(pos));
         float facing = up.Dot((Eye - pos).Normalized()); vis = MapGeo.Smooth(.02f, .26f, facing);
         if (lift > 0 && vis < 1)
         {
@@ -129,7 +134,7 @@ public partial class MapStage
             {
                 int k = sats.FindIndex(s => s.Region == i); if (k < 0) { markPool.Add(m); continue; } var s = sats[k]; float size = s.Extent * s.Unit;
                 // The marker of the Dockyards goes above their ring, because the one of Ganymede is below it.
-                m.Spot = s.At; m.Vis = MapGeo.Ease(s.Pop * 1.4f - .4f); float under = i == GanymedeMoon ? s.Unit * 2.35f : s.Works != null ? size * 1.05f : size * 1.24f; m.At = i == Dockyards ? s.At - new Vector2(0, size * 1.05f + (rising ? 66 : 54)) : s.At + new Vector2(0, under + 26); if (surface && stacked) m.At = m.At.Lerp(s.At - new Vector2(size * 1.05f + m.Half + 14, 27), MapGeo.Ease(unroll));
+                m.Spot = s.At; m.Vis = MapGeo.Ease(s.Pop * 1.4f - .4f); float under = i == GanymedeMoon ? s.Unit * 2.35f : s.Works != null ? size * 1.05f : size * 1.24f; m.At = i == Dockyards ? s.At - new Vector2(0, size * 1.05f + (rising ? 66 : 54)) : s.At + new Vector2(0, under + 26); if (surface && stacked) m.At = m.At.Lerp(s.At - new Vector2(size * 1.05f + m.Half + 14, 27), MapGeo.Ease(Unrolled));
             }
             else { Project(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out m.Spot, out m.Vis); m.At = m.Spot; if (m.Vis <= .01f) { markPool.Add(m); continue; } }
             marks.Add(m);
@@ -175,7 +180,7 @@ public partial class MapStage
         {
             if (MarkOf(region) is not { Vis: > .3f } m) continue; var info = Lore.Regions[region]; int n = 0; foreach (int j in info.Links) if (j < count && Lore.Regions[j].World != info.World && !to[..n].Contains((int)Lore.Regions[j].World)) to[n++] = (int)Lore.Regions[j].World;
             if (n == 0) continue; float total = -8, widest = 0; for (int i = 0; i < n; i++) { float w = ChipWide(to[i]); total += w + 8; widest = Math.Max(widest, w); }
-            var sat = m.Fixed ? sats.Find(s => s.Region == region) : null; float ring = sat != null ? sat.Unit * sat.Extent * 1.15f : 0, low = m.At.Y + m.Low + 6, high = Math.Min(m.At.Y - m.Top, sat != null ? sat.At.Y - ring : 1e9f) - 8, out1 = Math.Max(m.Half, 56) + 10; bool right = m.At.X >= lens.Centre.X, above = region == Dockyards;
+            var sat = m.Fixed ? sats.Find(s => s.Region == region) : null; float ring = sat != null ? sat.Unit * sat.Extent * 1.15f : 0, low = m.At.Y + m.Low + 6, high = Math.Min(m.At.Y - m.Top, sat != null ? sat.At.Y - ring : 1e9f) - 8, out1 = Math.Max(m.Half, 56) + 10; bool right = m.At.X >= Disc.X, above = region == Dockyards;
             int best = 0; float least = 1e9f; int last = chipSide.GetValueOrDefault(region, -1);
             for (int way = 0; way < 8; way++)
             {
@@ -200,7 +205,7 @@ public partial class MapStage
 
     void DrawOrbits(Layer l)
     {
-        if (Current == null || leg != null || built is not { } w) return; if (surface && unroll > .9f) Frame(l, MapGeo.Smooth(.9f, 1, unroll)); if (sats.Count == 0) return; var c = lens.Centre; float R = lens.Focal * MapGeo.LimbScale, flat = MapGeo.Ease(unroll), a = Math.Clamp(1 - (zoom - 1) / .25f, 0, 1) * .34f; if (a <= 0) return; const int n = 120; Span<Vector2> at = stackalloc Vector2[n + 1]; Span<float> fades = stackalloc float[n + 1];
+        if (face == null || built is not { } w || w != face) return; if (surface && Unrolled > .9f) Frame(l, MapGeo.Smooth(.9f, 1, Unrolled)); if (sats.Count == 0) return; var c = Disc; float R = DiscSize, flat = MapGeo.Ease(Unrolled), a = (surface ? 1 - MapGeo.Smooth(.05f, .5f, (float)zoom.X) : 1) * .34f; if (a <= 0) return; const int n = 120; Span<Vector2> at = stackalloc Vector2[n + 1]; Span<float> fades = stackalloc float[n + 1];
         foreach (var s in sats)
         {
             if (s.Region == Dockyards) continue; var d = s.At - c;
@@ -227,7 +232,7 @@ public partial class MapStage
     /// <summary>A thin frame with stronger corners around the flat map.</summary>
     void Frame(Layer l, float a)
     {
-        float per = lens.Focal / (MapGeo.Away - 1), x = MathF.PI * per, high = per * (float)turn.Stretch, y = MapGeo.Rad(Projection.FlatEdge) * high; var mid = lens.Centre + new Vector2(0, (float)lat * high); var box = new Rect2(mid - new Vector2(x, y), new Vector2(x, y) * 2).Grow(3);
+        float per = Per, x = MathF.PI * per, high = per * (float)turn.Stretch, y = MapGeo.Rad(Projection.FlatEdge) * high; var mid = Disc + new Vector2(0, (float)turn.Lat * high); var box = new Rect2(mid - new Vector2(x, y), new Vector2(x, y) * 2).Grow(3);
         var c = new Color("7f97c8");
         for (int i = 0; i < 4; i++)
         {
@@ -265,7 +270,7 @@ public partial class MapStage
         if (!surface)
         {
             // Between two moons the way leads around the planet, if there is a way around it at all.
-            if (side.Dot((way[0] + way[n - 1]) / 2 - lens.Centre) < 0) side = -side; for (int k = 0; k < 5 && Crossing(); k++) bulge += .09f;
+            if (side.Dot((way[0] + way[n - 1]) / 2 - Disc) < 0) side = -side; for (int k = 0; k < 5 && Crossing(); k++) bulge += .09f;
             bool Crossing() { for (int i = 0; i < n; i++) { var p = Bent(i); if (p.DistanceTo(way[0]) > gapA + 9 && p.DistanceTo(way[n - 1]) > gapB + 9 && Shown(p) < 1) return true; } return false; }
         }
         for (int i = 0; i < n; i++) way[i] = Bent(i);
@@ -277,13 +282,13 @@ public partial class MapStage
     /// <summary>How much can be seen of a line in the space behind a gas giant: nothing behind the planet, and a little through its rings.</summary>
     float Shown(Vector2 p)
     {
-        if (surface) return 1; var q = (p - lens.Centre).Rotated(body?.Look.Roll ?? 0); float R = lens.Focal * MapGeo.LimbScale, seen = Math.Min(MapGeo.Smooth(R, R + 14, q.Length()), Beside(p));
-        if (Current == World.Saturn) seen = Math.Min(seen, .25f + .75f * MapGeo.Smooth(2.27f, 2.36f, new Vector2(q.X, q.Y / Math.Max(MathF.Sin(Math.Abs((float)lat)), .05f)).Length() / R)); return seen;
+        if (surface) return 1; var q = (p - Disc).Rotated(body?.Look.Roll ?? 0); float R = DiscSize, seen = Math.Min(MapGeo.Smooth(R, R + 14, q.Length()), Beside(p));
+        if (face == World.Saturn) seen = Math.Min(seen, .25f + .75f * MapGeo.Smooth(2.27f, 2.36f, new Vector2(q.X, q.Y / Math.Max(MathF.Sin(Math.Abs((float)turn.Lat)), .05f)).Length() / R)); return seen;
     }
     /// <summary>Makes a path one even curve through its middle. Near the edge of the globe the points crowd together, and the head of an arrow would fold up there.</summary>
     void Curve(int n)
     {
-        if (n < 3) return; float limit = lens.Focal * .22f; if (turn.Bend < .9) for (int i = 1; i < n; i++) if (way[i].DistanceTo(way[i - 1]) > limit) return;   // it goes around the edge of the flat map
+        if (n < 3) return; float limit = Per * .88f; if (turn.Bend < .9) for (int i = 1; i < n; i++) if (way[i].DistanceTo(way[i - 1]) > limit) return;   // it goes around the edge of the flat map
         Vector2 a = way[0], b = way[n - 1], c = (way[(n - 1) / 2] + way[n / 2]) - (a + b) / 2; for (int i = 0; i < n; i++) { float t = i / (n - 1f); way[i] = a * ((1 - t) * (1 - t)) + c * (2 * t * (1 - t)) + b * (t * t); }
     }
     /// <summary>Cuts the ends off a path so that it stops at the edge of the markers.</summary>
@@ -295,17 +300,17 @@ public partial class MapStage
     /// <summary>Draws a path, split where the flat map ends at its left and right edge.</summary>
     void Ribbon(Layer l, int n, float half, Color tint, Line kind)
     {
-        int from = 0; float limit = lens.Focal * .22f; for (int i = 1; i <= n; i++) if (i == n || turn.Bend < .9 && way[i].DistanceTo(way[i - 1]) > limit) { if (i - from > 1) l.Ribbon(way.AsSpan(from, i - from), fade.AsSpan(from, i - from), half, tint, kind); from = i; }
+        int from = 0; float limit = Per * .88f; for (int i = 1; i <= n; i++) if (i == n || turn.Bend < .9 && way[i].DistanceTo(way[i - 1]) > limit) { if (i - from > 1) l.Ribbon(way.AsSpan(from, i - from), fade.AsSpan(from, i - from), half, tint, kind); from = i; }
     }
 
     void DrawRoads(Layer l)
     {
-        int count = View?.Regions.Count ?? Lore.Regions.Length; if (leg != null || showcase) return;
-        if (Current == null)
+        int count = View?.Regions.Count ?? Lore.Regions.Length; if (showcase) return;
+        if (face == null)
         {
-            foreach (var a in Lore.Worlds) foreach (var b in Lore.Worlds) if (a.Id < b.Id && Open(a.Id) && Open(b.Id) && Lore.Lane(a.Id, b.Id))
+            foreach (var (a, b) in Lanes())
             {
-                int k = Lane(a.Id, b.Id); bool hot = hover.World == a.Id || hover.World == b.Id; for (int i = 0; i < k; i++) fade[i] = Clearance(way[i], 7); if (k > 0) l.Ribbon(way.AsSpan(0, k), fade.AsSpan(0, k), 4, Sky.Alpha(hot ? .95f : .42f), Line.Dashed);
+                int k = Lane(a, b); bool hot = hover.From is { } from ? (hover.World, from) == (a, b) || (hover.World, from) == (b, a) : (hover.World ?? hinted) is { } on && (on == a || on == b); for (int i = 0; i < k; i++) fade[i] = Clearance(way[i], 7); if (k > 0) l.Ribbon(way.AsSpan(0, k), fade.AsSpan(0, k), 4, Sky.Alpha(hot ? .95f : .42f), Line.Dashed);
             }
             return;
         }
@@ -323,6 +328,7 @@ public partial class MapStage
             done = c.Mark; var to = new Vector2(c.Mark.At.X < c.Box.Position.X ? c.Box.Position.X : c.Mark.At.X > c.Box.End.X ? c.Box.End.X : c.Mark.At.X, Math.Clamp(c.Mark.At.Y, c.Box.Position.Y, c.Box.End.Y)); l.Stroke(c.Mark.At + (to - c.Mark.At).Normalized() * 20, to, Sky.Alpha(.7f * c.Mark.Vis), Line.Dashed);
         }
     }
+    IEnumerable<(World A, World B)> Lanes() { foreach (var a in Lore.Worlds) foreach (var b in Lore.Worlds) if (a.Id < b.Id && Open(a.Id) && Open(b.Id) && Lore.Lane(a.Id, b.Id)) yield return (a.Id, b.Id); }
     readonly Dictionary<(World, World), float> bows = []; static readonly float[] bends = [.16f, -.16f, .28f, -.28f, .05f, .42f, -.42f];
     /// <summary>The fleet lane between two worlds in the Solar System view, as a curve in way. It bends to the side where it meets the fewest planets and names.</summary>
     int Lane(World a, World b)
@@ -353,7 +359,7 @@ public partial class MapStage
     /// <summary>How much a box would hide or be hidden, in square pixels.</summary>
     float Crowd(Rect2 box)
     {
-        float sum = (box.Area - box.Intersection(room).Area) * 3; foreach (var n in notes) sum += n.Box.Intersection(box).Area; foreach (var f in flown) sum += f.Intersection(box).Area; if (Current == null) foreach (var n in names) sum += n.Box.Intersection(box).Area; else foreach (var t in taken) sum += t.Intersection(box).Area; return sum;
+        float sum = (box.Area - box.Intersection(room).Area) * 3; foreach (var n in notes) sum += n.Box.Intersection(box).Area; foreach (var f in flown) sum += f.Intersection(box).Area; if (face == null) foreach (var n in names) sum += n.Box.Intersection(box).Area; else foreach (var t in taken) sum += t.Intersection(box).Area; return sum;
     }
     /// <summary>Puts the plate of an arrow where it hides the least, as close to the middle of its way as possible.</summary>
     void Mid(int n, string icon, string text, bool attack)
@@ -364,31 +370,31 @@ public partial class MapStage
 
     void DrawArrows(Layer l)
     {
-        notes.Clear(); flown.Clear(); if (showcase || View == null || leg != null) return;
+        notes.Clear(); flown.Clear(); sailing.Clear(); if (showcase || View == null || act != null) return;
         // The short arrows to places out of sight come last, because they can go anywhere.
         bool Shown(int region) => MarkOf(region) is { Vis: > .1f };
         foreach (var o in Orders.OrderBy(o => Shown(o.From) && Shown(o.Region) ? 0 : 1))
         {
             if (o.Kind is not (OrderKind.March or OrderKind.IronRain) || o.From < 0 || o.Region < 0 || o.From >= View.Regions.Count || o.Region >= View.Regions.Count) continue;
             bool attack = !View.IsMine(o.Region), rain = o.Kind == OrderKind.IronRain; World wa = Lore.Regions[o.From].World, wb = Lore.Regions[o.Region].World; var tint = new Color(attack ? .25f : 0, 0, 0, 1); string icon = rain ? "rain" : attack ? "attack" : "march";
-            if (Current == null)
+            if (face == null)
             {
-                if (wa == wb) continue; int k = Lane(wa, wb); if (k == 0) continue; l.Ribbon(way.AsSpan(0, k), fade.AsSpan(0, k), 14, tint, Line.Arrow); Mid(k, icon, Number(o.Amount), attack); continue;
+                if (wa == wb) continue; int k = Lane(wa, wb); if (k == 0) continue; l.Ribbon(way.AsSpan(0, k), fade.AsSpan(0, k), 14, tint, Line.Arrow); Sail(way.AsSpan(0, k), o.Amount, false); Mid(k, icon, Number(o.Amount), attack); continue;
             }
-            if (rain && wb == Current) { Rain(l, o); continue; }
-            bool seen = Shown(o.From), there = Shown(o.Region), near = wa == Current && wb == Current;
+            if (rain && wb == face) { Rain(l, o); continue; }
+            bool seen = Shown(o.From), there = Shown(o.Region), near = wa == face && wb == face;
             if (near && seen && there)
             {
                 int n = Arc(o.From, o.Region); if (n == 0) continue; Ribbon(l, n, 14, tint, Line.Arrow); Mid(n, icon, Number(o.Amount), attack); for (int i = 0; i < n; i += 2) flown.Add(new Rect2(way[i], default).Grow(9));
             }
-            else if (wa == Current || wb == Current)
+            else if (wa == face || wb == face)
             {
                 // The other end is on another world or behind this one, so the arrow is short and its plate names that province.
-                bool leaving = near ? seen : wa == Current; var m = MarkOf(leaving ? o.From : o.Region); if (m == null) continue; var at = m.At; float gap = 23;
+                bool leaving = near ? seen : wa == face; var m = MarkOf(leaving ? o.From : o.Region); if (m == null) continue; var at = m.At; float gap = 23;
                 foreach (var s in sats) if (s.Region == m.Region) { at = m.Spot; gap = s.Unit * s.Extent * (s.Works != null ? 1.03f : 1.22f) + 5; }
-                string where = Number(o.Amount) + (leaving ? " to " : " from ") + Lore.InText(leaving ? o.Region : o.From); var outer = Outside(at, gap, new(default, icon, where, attack, m.Vis), near ? Toward(m, leaving ? o.Region : o.From) : at - lens.Centre, near ? 1200 : 260); Vector2 a = leaving ? at : outer, b = leaving ? outer : at, d = b - a; var side = new Vector2(d.Y, -d.X) * .08f; if (side.Y > 0) side = -side;
+                string where = Number(o.Amount) + (leaving ? " to " : " from ") + Lore.InText(leaving ? o.Region : o.From); var outer = Outside(at, gap, new(default, icon, where, attack, m.Vis), near ? Toward(m, leaving ? o.Region : o.From) : at - Disc, near ? 1200 : 260); Vector2 a = leaving ? at : outer, b = leaving ? outer : at, d = b - a; var side = new Vector2(d.Y, -d.X) * .08f; if (side.Y > 0) side = -side;
                 for (int i = 0; i < 24; i++) { float t = i / 23f; way[i] = a.Lerp(b, t) + side * (4 * t * (1 - t)); fade[i] = m.Vis; }
-                float end = Reach(new Tag(outer, icon, where, attack, 1).Box, d.Normalized()) + 2; int n = Trim(way, fade, 24, leaving ? gap : end, leaving ? end : gap); if (n > 0) l.Ribbon(way.AsSpan(0, n), fade.AsSpan(0, n), 14, tint, Line.Arrow);
+                float end = Reach(new Tag(outer, icon, where, attack, 1).Box, d.Normalized()) + 2; int n = Trim(way, fade, 24, leaving ? gap : end, leaving ? end : gap); if (n > 0) l.Ribbon(way.AsSpan(0, n), fade.AsSpan(0, n), 14, tint, Line.Arrow); if (n > 1 && leaving && !near) Sail(way.AsSpan(0, n), o.Amount, rain: false);
                 notes.Add(new(outer, icon, where, attack, m.Vis));
             }
         }
@@ -434,7 +440,7 @@ public partial class MapStage
     {
         var m = MarkOf(o.Region); if (m == null || m.Vis < .05f) return; var info = Lore.Regions[o.Region]; var hit = m.At; float squash = 1; Vector2 ax = new(86, 0), ay = new(0, 86);
         if (!info.Satellite) { turn.Place(MapGeo.Rad(info.Lat), MapGeo.Rad(info.Lon), 0, out _, out var up); squash = Math.Max(up.Z, .3f); var lean = new Vector2(up.X, -up.Y); lean = lean.Length() < .05f ? Vector2.Down : lean.Normalized(); ay = lean * 86 * squash; ax = new Vector2(-lean.Y, lean.X) * 86; }
-        l.Quad(hit, ax, ay, new Color(.75f, 0, 0, m.Vis));
+        l.Quad(hit, ax, ay, new Color(.75f, 0, 0, m.Vis)); Sail([hit + new Vector2(-74, -292)], o.Amount, true);
         for (int s = 0; s < 5; s++)
         {
             float k = s - 2; var end = hit + new Vector2(k * 15, MathF.Abs(k) * -5 + 2); var start = end + new Vector2(-74 + k * 12, -285 + MathF.Abs(k) * 26); const int n = 18;
@@ -528,11 +534,11 @@ public partial class MapStage
 
     void DrawSystem(Layer l)
     {
-        zones.Clear(); if (showcase || leg != null) return;
+        zones.Clear(); if (showcase) return;
         foreach (var (p, box, n) in names)
         {
             float mid = box.GetCenter().X; if (p.World is not { } w) { Words(l, Ui.Head, new(mid, box.Position.Y + 16), p.Name, 14, Ui.Dim.Alpha(.7f), .6f); continue; }
-            bool open = Open(w), hot = hover.World == w;
+            bool open = Open(w), hot = hover.World == w || hinted == w;
             if (hot) { float r = p.Px * (w == World.Saturn ? 1.75f : 1.22f) + 5; for (int i = 0; i < 4; i++) l.DrawArc(p.Screen, r, i * MathF.PI / 2 + .35f, i * MathF.PI / 2 + 1.22f, 20, Ui.Accent.Lerp(Colors.White, .4f).Alpha(p.Hover), 2, true); }
             Words(l, Ui.Title, new(mid, box.Position.Y + 19), p.Name, 20, open ? hot ? Colors.White : Ui.Text : Ui.Mute.Alpha(.8f)); zones.Add((box, new(-1, w))); if (n == 0) continue;
             float x = mid - (n - 1) * Dot / 2, y = box.Position.Y + 32; l.Pill(new Rect2(x - 9, y - 8, (n - 1) * Dot + 18, 16), Night.Alpha(.6f));
@@ -543,5 +549,8 @@ public partial class MapStage
             }
         }
         foreach (var n in notes) Note(l, n);
+        if (hover is not { From: { } from, World: { } end }) return;
+        // A lane under the pointer says where a click on it leads.
+        int k = Lane(from, end); if (k == 0) return; string to = toWorld[(int)end]; float wide = ChipWide((int)end); var at = way[k * 2 / 3]; var plate = new Rect2(at - new Vector2(wide, ChipHigh) / 2, new(wide, ChipHigh)); l.Plate(plate, Sky, 1); l.Write(Ui.CondSemi, new(plate.Position.X + 11, at.Y + 5.5f), to, 16, Colors.White); l.Write(Ui.CondBold, new(plate.End.X - 16, at.Y + 5), "›", 18, Sky);
     }
 }

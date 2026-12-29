@@ -947,7 +947,7 @@ def mars(W):
     fine = f(40, 20, 0.65, seed=404)
     # dust to bare rock to basalt
     t = 0.50 + 0.55 * a1 + 0.28 * a2 + 0.10 * fine + 0.25 * np.clip(h - 0.3, -.4, .6)
-    img = ramp(t, [(0.0, (74, 42, 33)), (0.25, (118, 62, 40)), (0.5, (156, 88, 53)), (0.72, (184, 121, 78)), (1.0, (211, 163, 118))])
+    img = ramp(t, [(0.0, (66, 44, 36)), (0.25, (104, 64, 46)), (0.5, (142, 91, 62)), (0.72, (173, 121, 84)), (1.0, (204, 164, 126))])
     # dark plains
     dk = np.zeros_like(h)
     for a, o, ra, ro in ((9, 66, 13, 10), (-6, 70, 9, 8), (-26, 135, 9, 26), (-32, -115, 9, 24), (-30, -10, 8, 22), (-22, 40, 8, 18), (44, -28, 10, 18), (-2, 8, 6, 14), (30, 100, 7, 12)):
@@ -976,15 +976,15 @@ def mars(W):
     wet = wet * (0.25 + low) * temp + 0.42 * a2 * smooth(0, .25, wet) + 0.10 * fine
     wet -= 0.25 * smooth(.06, .3, slope)
     g1 = smooth(0.10, 0.62, wet) * land
-    veg = ramp(wet + .25 * a1 + .15 * fine, [(0.1, (128, 110, 58)), (0.35, (92, 96, 50)), (0.6, (56, 78, 40)), (0.95, (34, 60, 36))])
+    veg = ramp(wet + .25 * a1 + .15 * fine, [(0.1, (116, 100, 64)), (0.35, (84, 86, 52)), (0.6, (52, 66, 40)), (0.95, (31, 48, 33))])
     img = mix(img, veg, np.clip(g1 * 1.05, 0, 0.94))
     # shading that is not sunlight: crevices, steep rock
-    img *= (1 + 0.20 * cav - 0.10 * smooth(.1, .7, slope))[..., None]
+    img *= (1 + 0.13 * cav - 0.08 * smooth(.1, .7, slope))[..., None]
     img *= (1 + 0.10 * fine)[..., None]
     # rivers and water
-    img = mix(img, (30, 72, 78), smooth(0.42, 0.75, river) * low * temp * 0.85)
+    img = mix(img, (26, 48, 52), smooth(0.42, 0.75, river) * low * temp * 0.85)
     depth = np.minimum(h, 0) + 0.05 * a2 * smooth(0, -.12, h)
-    sea = water_colour(depth, (46, 100, 104), (12, 56, 78), (6, 25, 48), 3.4)
+    sea = water_colour(depth, (38, 66, 66), (13, 40, 52), (6, 20, 32), 5.5)
     sea *= (1 + 0.10 * a2 + 0.05 * fine)[..., None]
     img = np.where(land[..., None], img, sea)
     beach = np.exp(-(np.maximum(h, 0) / 0.010)) * land
@@ -1244,16 +1244,16 @@ def earth(W):
     # sea
     d = -h + 0.02 * n2 * smooth(0, .1, -h)
     trop = np.exp(-(g.LAT / 28) ** 2)[..., None]
-    shal = lerp(np.array((44, 92, 100), F32), np.array((62, 150, 150), F32), trop)
-    midc = lerp(np.array((22, 56, 82), F32), np.array((20, 86, 112), F32), trop)
-    deep = np.array((9, 28, 60), F32); dee2 = np.array((6, 18, 44), F32)
+    shal = lerp(np.array((34, 66, 76), F32), np.array((44, 104, 112), F32), trop)
+    midc = lerp(np.array((14, 40, 62), F32), np.array((14, 58, 82), F32), trop)
+    deep = np.array((7, 22, 46), F32); dee2 = np.array((5, 14, 33), F32)
     sea = lerp(shal, midc, smooth(0.0, 0.055, d)[..., None])
     sea = lerp(sea, deep, smooth(0.05, 0.30, d)[..., None])
     sea = lerp(sea, dee2, smooth(0.35, 0.85, d)[..., None])
     sea *= (1 + .10 * n1 + .05 * n2)[..., None]
     # reefs and sand banks in warm shallows; pack ice in the Arctic
     reef = trop[..., 0] * smooth(.25, .6, f(30, 5, .6, seed=530) + 0.5 * n2) * (1 - smooth(0.03, .09, d))
-    sea = mix(sea, (118, 190, 178), reef * .55)
+    sea = mix(sea, (84, 142, 138), reef * .5)
     pack = np.maximum(smooth(74, 81, g.LAT + 9 * n1 + 2 * n2), smooth(-64, -69, g.LAT + 6 * n1 + 2 * n2))
     crack = smooth(.05, .16, np.abs(f(16, 5, .55, seed=531, warp=g.warp(.02, 12, 4, 532))) + .1 * (pack - .3))
     sea = mix(sea, ramp(.5 + n2 + .3 * fine, [(0, (170, 192, 210)), (1, (234, 241, 246))]), pack * (0.72 + 0.28 * crack) * .95)
@@ -1424,9 +1424,12 @@ def jupiter(W):
 
 
 def saturn(W):
-    q = Grid(W // 2 if W >= 2048 else W); g = Grid(W // 2)
+    q = Grid(min(2048, W)); g = Grid(W)
     zon = (60 * np.exp(-(q.lat / 14) ** 2) * 1.6 + 22 * np.sin(q.lat * D2R * 9)).astype(F32)
-    ps = sum(a * q.fbm(f, 1, seed=1000 + f, warp=(q.X, q.Y * 2.5, q.Z)) for f, a in ((6, 16), (15, 9), (33, 5)))
+    ps = sum(a * q.fbm(f, 1, seed=1000 + f, warp=(q.X, q.Y * 2.5, q.Z)) for f, a in ((6, 20), (15, 14), (33, 9), (60, 4)))
+    spots = [(38, -60, 3.2, 1.7, 1), (37, -20, 2.0, 1.2, 1), (-41, 80, 3.4, 1.9, 1), (-43, 130, 2.2, 1.3, 1), (62, 40, 2.4, 1.6, 1), (-12, -110, 5.0, 2.2, .7), (-58, -60, 2.0, 1.5, 1)]
+    for a, o, rx, ry, k in spots:
+        ps = ps + (1 if a < 0 else -1) * 40 * k * ry * np.exp(-(oval(q, a, o, rx, ry) / 1.05) ** 4)
     u, v = flow(q, ps, zon)
     L, O = _trace(g.LAT.copy(), g.LON.copy(), u[None], v[None], F32(.005), 80)
     A = unit(L, O)
@@ -1435,7 +1438,12 @@ def saturn(W):
     img = ramp(s, [(-90, (150, 138, 112)), (-70, (178, 160, 122)), (-58, (196, 174, 130)), (-52, (184, 160, 118)), (-44, (206, 184, 140)), (-38, (194, 168, 122)), (-30, (214, 192, 146)), (-24, (200, 172, 124)), (-17, (222, 200, 152)), (-11, (206, 176, 124)), (-6, (234, 214, 170)),
                    (0, (240, 222, 180)), (6, (236, 216, 172)), (10, (210, 180, 128)), (16, (224, 202, 154)), (22, (202, 174, 128)), (28, (216, 194, 148)), (35, (196, 172, 128)), (42, (208, 188, 146)), (50, (186, 166, 126)), (58, (194, 178, 140)), (66, (170, 160, 130)), (76, (152, 150, 130)), (82, (130, 136, 126)), (90, (112, 122, 120))])
     fineb = np.interp(s, np.linspace(-90, 90, 900), ndimage.gaussian_filter1d(np.random.default_rng(3).normal(size=900), 1.3))
-    img *= (1 + .028 * fineb + .03 * n1)[..., None]
+    n2 = _fbm(A[0], A[1] * F32(7), A[2], F32(14), 6, F32(.6), F32(2), 1011, 0)
+    img = (img / 200) ** 1.35 * 176                                              # deeper colors between the bright zones
+    img *= (1 + .045 * fineb + .06 * n1 + .11 * n2)[..., None]
+    for a, o, rx, ry, k in spots:
+        e = oval(g, a, o, rx, ry) + .25 * n2
+        img = mix(img, (236, 222, 190), (1 - smooth(.45, 1.05, e)) * .42 * k); img = mix(img, (128, 108, 78), .32 * k * np.exp(-((e - 1.1) / .2) ** 2))
     # the hexagon round the north pole
     lon6 = (g.LON % 60) - 30
     hexr = 13.2 * math.cos(math.pi / 6) / np.cos(lon6 * D2R)
@@ -1472,7 +1480,7 @@ def neptune(W):
 
 
 def rings():
-    n = 2048
+    n = 4096
     x = np.arange(n) / (n - 1)
     r = 1.11 + x * (2.27 - 1.11)                 # in Saturn radii, D ring to A ring edge
     rng = np.random.default_rng(12)
@@ -1493,7 +1501,7 @@ def rings():
         op += a * np.exp(-((r - c) / w) ** 2)
     op = np.clip(op, 0, 1)
     tone = np.clip(.62 + .10 * fine + np.interp(r, [1.11, 1.24, 1.52, 1.6, 1.9, 1.96, 2.03, 2.27], [-.34, -.30, -.16, .04, .14, -.12, .02, -.02]), 0, 1.2)
-    col = ramp(tone, [(0, (70, 62, 56)), (.35, (140, 122, 102)), (.65, (206, 184, 150)), (.9, (236, 220, 190)), (1.2, (250, 240, 220))])
+    col = ramp(tone, [(0, (66, 60, 56)), (.35, (130, 118, 105)), (.65, (194, 179, 156)), (.9, (229, 218, 199)), (1.2, (248, 242, 230))])
     img = np.concatenate([col, op[:, None] * 255], 1)
     Image.fromarray(np.repeat(to8(img)[None], 8, 0), "RGBA").save(path("saturn_rings.png"), optimize=True)
 
@@ -1587,71 +1595,35 @@ def clouds(world, W):
 # ---------------------------------------------------------------- stars
 
 def stars(W):
-    g = Grid(W)
-    rng = np.random.default_rng(77)
-    # galactic frame: the band runs on a tilted great circle
-    pole = vec(38, -62); core = np.cross(pole, vec(10, 20)); core /= np.linalg.norm(core); third = np.cross(pole, core)
-    w = g.warp(.05, 3, 6, 1701, .55)
-    b = (w[0] * pole[0] + w[1] * pole[1] + w[2] * pole[2]) / D2R
+    """The Milky Way as clouds of light. The single stars are drawn by the shaders, sharp at every size.
+    It is baked much brighter than it is shown, because 8 bits are few for a sky that is almost black."""
+    W = W // 2; g = Grid(W)
+    pole = vec(38, -62); core = np.cross(pole, vec(10, 20)); core /= np.linalg.norm(core); third = np.cross(pole, core)      # the band runs on a tilted great circle
+    w = g.warp(.045, 3, 6, 1701, .55)
+    b = np.arcsin(np.clip(w[0] * pole[0] + w[1] * pole[1] + w[2] * pole[2], -1, 1)) / D2R
     cx = g.X * core[0] + g.Y * core[1] + g.Z * core[2]; sx = g.X * third[0] + g.Y * third[1] + g.Z * third[2]
-    lon = np.arctan2(sx, cx)
-    toward = np.exp(-(lon / .75) ** 2)
-    n1 = g.fbm(3, 8, .55, seed=1710, warp=w); n2 = g.fbm(9, 20, .6, seed=1711, warp=w)
-    wid = 6.5 + 7.5 * toward
-    band = np.exp(-(np.abs(b) / wid) ** 1.6) * (.55 + .75 * toward) * (1 + .9 * n1 + .5 * n2)
-    dust = smooth(.10, .55, g.ridged(3.4, 20, .56, seed=1712, warp=g.warp(.10, 3, 7, 1713, .6)) - np.abs(b + 1.2 + 3 * n1) / 11 + .20 * n2)
-    band = np.clip(band, 0, 2) * (1 - .82 * dust)
-    img = np.empty((g.H, g.W, 3), F32)
-    img[:] = (3.0, 4.2, 8.0)
-    img += (1.6 * np.clip(g.fbm(1.3, 5, .55, seed=1714) + .2, 0, 1))[..., None] * np.array((1.0, 2.2, 4.0), F32)
-    img += (band * 34)[..., None] * lerp(np.array((.78, .86, 1.08), F32), np.array((1.12, .96, .80), F32), np.clip(toward * 1.1, 0, 1)[..., None])
-    neb = np.clip(g.fbm(2.2, 20, .58, seed=1715, warp=g.warp(.2, 2, 6, 1716)) - .16, 0, 1) ** 1.4
-    img += (neb * 26)[..., None] * np.array((.30, .62, 1.0), F32)
-    red = np.clip(g.fbm(7, 20, .6, seed=1717, warp=w) - .28, 0, 1) * np.exp(-(b / 9) ** 2)       # few faint emission knots
-    img += (red * 46)[..., None] * np.array((1.0, .42, .40), F32)
-    # unresolved star dust in the band
-    grain = rng.random((g.H, g.W), F32)
-    img += (np.clip(band, 0, 2) * 34 * np.clip(grain - .86, 0, 1) / .14 * np.sqrt(g.cos)[:, None])[..., None]
-    # catalogue stars, brighter ones rarer; more of them near the band
-    N = int(52000 * (W / 4096) ** 1)
-    v = rng.normal(size=(N * 2, 3)); v /= np.linalg.norm(v, axis=1)[:, None]
-    bb = np.arcsin(np.clip(v @ pole, -1, 1)) / D2R
-    keep = rng.random(N * 2) < .42 + .58 * np.exp(-(bb / 16) ** 2)
-    v = v[keep][:N]
-    m = rng.random(len(v))
-    flux = 20 * (1 - m * .99985) ** (-1 / 1.45)
-    flux = np.minimum(flux, 5200)
-    T = rng.random(len(v))
-    cols = np.stack([np.interp(T, [0, .18, .5, .8, 1], c) for c in ([.68, .82, 1, 1.0, 1.0], [.80, .90, .98, .88, .72], [1.0, 1.0, .95, .74, .50])], 1)
-    lat = np.arcsin(v[:, 1]) / D2R; lo = np.arctan2(v[:, 0], v[:, 2]) / D2R
-    _stars(img, ((90 - lat) / 180 * g.H - .5), ((lo + 180) / 360 * g.W - .5), flux, cols, np.maximum(np.cos(lat * D2R), .01), W / 4096)
-    x = np.maximum(img, 0)
-    x = np.where(x < 160, x, 160 + 95 * (1 - np.exp(-(x - 160) / 95)))            # soft shoulder keeps colour in bright cores
-    save_webp("stars.webp", x, 95)
-
-
-@njit(cache=True, fastmath=True)
-def _stars(img, y, x, flux, col, cl, k):
-    H, W, _ = img.shape
-    for s in range(len(y)):
-        f = flux[s]
-        sg = .50 + .10 * min(1.0, f / 400)
-        halo = f > 900
-        R = 9 if halo else 2
-        rx = min(W // 2 - 1, int(R / cl[s]) + 1)
-        y0 = int(math.floor(y[s] + .5)); x0 = int(math.floor(x[s] + .5))
-        for j in range(max(0, y0 - R), min(H, y0 + R + 1)):
-            for ii in range(x0 - rx, x0 + rx + 1):
-                dx = (ii - x[s]) * cl[s]; dy = j - y[s]
-                d2 = dx * dx + dy * dy
-                v = f * .62 * math.exp(-d2 / (2 * sg * sg))
-                if halo:
-                    v += f * .020 * math.exp(-d2 / 7.0) + f * .0032 * math.exp(-d2 / 26.0)
-                if v < .4:
-                    continue
-                i = ii % W
-                for c in range(3):
-                    img[j, i, c] += v * col[s, c]
+    lon = np.arctan2(sx, cx); toward = np.exp(-(lon / .62) ** 2)
+    n1 = g.fbm(3, 8, .55, seed=1710, warp=w); n2 = g.fbm(9, 20, .62, seed=1711, warp=w); n3 = g.fbm(26, 20, .62, seed=1712)
+    wide = 5.5 + 9.0 * toward
+    disc = np.exp(-(np.abs(b) / wide) ** 1.35) * (.62 + .22 * np.cos(lon) ** 2 + .60 * toward); bulge = np.exp(-(np.hypot(lon / D2R, b * 1.5) / 15) ** 1.5)
+    clumps = np.clip(1 + .40 * n1 + .42 * n2 + .40 * n3, .3, 1.9)
+    light = disc * clumps + .70 * bulge * (1 + .25 * n2 + .25 * n3)
+    # lanes of dust along the middle, torn into threads that hang out of it
+    q = g.warp(.07, 5, 7, 1713, .6); lane = g.ridged(6.5, 20, .62, seed=1714, warp=q)
+    mid = np.exp(-((b + .8 + 3.2 * n1 + 1.6 * n2) / (1.3 + 1.7 * toward)) ** 2)
+    dust = np.clip(smooth(.30, .78, lane + .20 * n2) * np.exp(-(b / (wide * .8)) ** 2) * .75 + smooth(.12, .8, mid * (1 + 1.6 * n2 + 1.0 * n3)) * .9, 0, 1)
+    warm = np.clip(toward * 1.05 + .5 * dust, 0, 1)[..., None]
+    tone = lerp(np.array((.74, .84, 1.06), F32), np.array((1.10, .96, .82), F32), warm)
+    img = (light * (1 - .90 * dust))[..., None] * tone * 116
+    img = img + (light * dust * 15)[..., None] * np.array((1.12, .84, .64), F32)                       # the dust itself is brown
+    rose = g.blur(np.clip(g.fbm(11, 20, .6, seed=1717, warp=w) - .30, 0, 1) * np.exp(-(b / 5) ** 2), .35)              # clouds of glowing hydrogen
+    img = img + (rose * 40)[..., None] * np.array((1.0, .42, .52), F32)
+    blue = np.clip(g.fbm(2.0, 20, .58, seed=1715, warp=g.warp(.2, 2, 6, 1716)) - .12, 0, 1) ** 1.3       # very faint light far from the band
+    img = img + (blue * 17)[..., None] * np.array((.42, .66, 1.0), F32) + np.array((7, 9, 14), F32)
+    for a, o, r, k in ((-62, 20, 5.2, 1.0), (-52, 52, 3.0, .62)):                                       # two small galaxies beside ours
+        d = g.dist(a, o, w); img = img + (np.exp(-(d / r) ** 1.4) * np.clip(1 + .7 * n3 + .4 * n2, 0, 2) * 40 * k)[..., None] * np.array((.86, .92, 1.08), F32)
+    x = np.maximum(img, 0); x = np.where(x < 170, x, 170 + 85 * (1 - np.exp(-(x - 170) / 85)))
+    save_webp("stars.webp", x, 93)
 
 
 # ---------------------------------------------------------------- city lights
@@ -1914,7 +1886,7 @@ def luna(W):
     img *= (1 + .10 * cav + .10 * fine)[..., None]
     # water
     depth = np.minimum(h, 0)
-    sea = water_colour(depth + .015 * n2 * smooth(0, -.05, depth), (74, 124, 134), (26, 78, 112), (9, 32, 66), 3.4)
+    sea = water_colour(depth + .015 * n2 * smooth(0, -.05, depth), (52, 80, 88), (17, 46, 66), (7, 22, 42), 5.5)
     sea *= (1 + .10 * n2 + .05 * fine)[..., None]
     img = np.where(land[..., None], img, sea)
     # the cities
@@ -2290,21 +2262,21 @@ def venus(W):
     slope = np.hypot((np.roll(h, -1, 1) - np.roll(h, 1, 1)) / np.maximum(g.cos, .03)[:, None], np.roll(h, -1, 0) - np.roll(h, 1, 0)) / (2 * step)
     cav = np.clip(cavity(g, h, 0.35) * 18, -1, 1) + 0.6 * np.clip(cavity(g, h, 0.12) * 38, -1, 1)
     t = h + .10 * n2 + .05 * n1 + .03 * fine
-    img = ramp(t, [(0.0, (96, 124, 62)), (.06, (66, 104, 50)), (.16, (52, 90, 46)), (.27, (98, 110, 54)), (.38, (168, 140, 72)), (.55, (206, 166, 88)), (.8, (226, 190, 118)), (1.05, (240, 222, 178))])
+    img = ramp(t, [(0.0, (82, 92, 56)), (.06, (54, 74, 42)), (.16, (40, 62, 37)), (.27, (80, 82, 50)), (.38, (136, 113, 74)), (.55, (168, 137, 92)), (.8, (194, 164, 122)), (1.05, (218, 202, 172))])
     ish = np.exp(-(g.dist(60, 0) / 26) ** 2)
-    img = mix(img, ramp(.5 + n2 + .3 * fine, [(0, (176, 130, 62)), (1, (232, 192, 108))]), ish * smooth(.12, .34, t) * .8)
+    img = mix(img, ramp(.5 + n2 + .3 * fine, [(0, (138, 106, 68)), (1, (190, 156, 108))]), ish * smooth(.12, .34, t) * .8)
     img = mix(img, (150, 116, 78), smooth(.15, .7, slope) * .35)
     img = mix(img, (134, 150, 74), smooth(.05, .4, f(3.5, 20, .6, seed=715)) * (1 - smooth(.1, .3, h)) * .45)
     river = np.clip(np.log10(np.maximum(A, 1e-3) / 0.5) / 1.7, 0, 1) * land
     img *= (1 + .18 * cav + .13 * fine + .06 * n2)[..., None]
     beach = np.exp(-np.maximum(h, 0) / (.012 + .016 * smooth(-.2, .4, n1 + n2))) * land * (1 - smooth(.10, .35, slope))
-    img = mix(img, (246, 236, 208), np.clip(beach * 1.05, 0, 1) * .92)
-    img = mix(img, (40, 128, 130), smooth(.45, .8, river) * .7 * (1 - smooth(.25, .5, h)))
+    img = mix(img, (206, 190, 158), np.clip(beach, 0, 1) * .5)
+    img = mix(img, (28, 62, 66), smooth(.45, .8, river) * .7 * (1 - smooth(.25, .5, h)))
     d = -np.minimum(h, 0) + .035 * n2 * smooth(0, .10, -h) + .02 * fine * smooth(0, .08, -h)
-    sea = ramp(np.maximum(d, 0), [(0, (170, 216, 198)), (.014, (112, 192, 184)), (.045, (56, 154, 164)), (.11, (30, 128, 146)), (.28, (20, 104, 130)), (.55, (14, 76, 108)), (.9, (10, 56, 90))])
+    sea = ramp(np.maximum(d, 0), [(0, (92, 132, 124)), (.012, (50, 104, 108)), (.045, (25, 76, 88)), (.11, (15, 58, 74)), (.28, (11, 45, 63)), (.55, (8, 34, 53)), (.9, (6, 26, 44))])
     reef = smooth(.12, .5, f(26, 5, .62, seed=720) + .5 * n2) * smooth(.004, .02, d) * (1 - smooth(.05, .13, d))
-    sea = mix(sea, (94, 150, 128), reef * .5)
-    sea = mix(sea, (206, 232, 208), smooth(.3, .6, f(14, 6, .6, seed=721, warp=g.warp(.05, 6, 4, 722))) * (1 - smooth(.03, .10, d)) * .5)
+    sea = mix(sea, (54, 96, 92), reef * .5)
+    sea = mix(sea, (112, 148, 138), smooth(.3, .6, f(14, 6, .6, seed=721, warp=g.warp(.05, 6, 4, 722))) * (1 - smooth(.03, .10, d)) * .35)
     # long swells of current in the open sea
     sea *= (1 + .10 * n1 + .05 * f(5, 8, .6, seed=723, warp=g.warp(.3, 2, 5, 724)))[..., None]
     img = np.where(land[..., None], img, sea)

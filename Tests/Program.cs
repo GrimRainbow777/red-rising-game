@@ -221,6 +221,38 @@ Check("Every event can be answered every way", () =>
     }
     return true;
 });
+Check("The words under every answer tell what it does", () =>
+{
+    foreach (var ev in Events.All.Where(x => x.Key is not ("duel" or "truce"))) foreach (var o in ev.Options)
+    {
+        var e = Set(MapSize.Mars, [0, 1], [10, 11]); var h = e.S.Houses[0]; h.Credits = h.Helium = h.Influence = h.Standing = 50;
+        foreach (var m in h.Moods) m.Loyalty = m.Fear = 50; foreach (var p in h.Circle) (p.Loyalty, p.Trait) = (50, Trait.Patient); foreach (var r in e.S.Regions) r.Rising = 50;
+        Dictionary<string, double> Now()
+        {
+            var d = new Dictionary<string, double> { ["credits"] = h.Credits, ["helium-3"] = h.Helium, ["influence"] = h.Influence, ["standing"] = h.Standing, ["the Rising"] = e.S.Regions[0].Rising, ["their loyalty"] = h.Circle.Min(p => p.Loyalty) + h.Circle.Max(p => p.Loyalty) - 50 };
+            foreach (var c in Enum.GetValues<Color>()) { d[$"{c} loyalty"] = h.Mood(c).Loyalty; d[$"{c} fear"] = h.Mood(c).Fear; }
+            return d;
+        }
+        var before = Now(); h.Credits -= o.Price.Credits; h.Helium -= o.Price.Helium; h.Influence -= o.Price.Influence; o.Apply(e, h, new Decision()); var after = Now(); var said = new Dictionary<string, double>();
+        foreach (var part in o.Hint.Split(", "))
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(part, @"^(?:(?<n>[+-]\d+) (?<what>.+)|(?<what>.+?) (?<n>[+-]\d+)(?: in your provinces)?)$");
+            if (m.Success) said[m.Groups["what"].Value.Replace("The", "the")] = int.Parse(m.Groups["n"].Value);
+        }
+        foreach (var k in before.Keys.Union(said.Keys)) if (Math.Abs(after.GetValueOrDefault(k) - before.GetValueOrDefault(k) - said.GetValueOrDefault(k)) > .01) throw new Exception($"{ev.Key}, {o.Label}: {k} changes by {after.GetValueOrDefault(k) - before.GetValueOrDefault(k):0.#}, not by {said.GetValueOrDefault(k)}");
+    }
+    return true;
+});
+Check("People carry the names of their own House, and no name twice", () =>
+{
+    var all = Enum.GetValues<HouseId>().SelectMany(Lore.Names).ToList(); if (all.Distinct().Count() != all.Count) return false;
+    foreach (ulong seed in new ulong[] { 1, 2, 3 })
+    {
+        var s = Play(Config(seed, 60, 6, map: MapSize.System)).S;
+        if (s.Houses.Any(h => h.Circle.Any(p => !Lore.Names(h.Id).Contains(p.Name.Split(' ')[0])) || h.Circle.Select(p => p.Name).Distinct().Count() != h.Circle.Count)) return false;
+    }
+    return true;
+});
 
 Check("Every answer does exactly what its hint promises", () =>
 {
