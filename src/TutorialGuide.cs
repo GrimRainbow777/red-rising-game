@@ -198,7 +198,7 @@ public partial class Guide : Control
 
     // ------------------------------------------------------------ where things are
 
-    const float Pin = 46;
+    const float Pin = 46, Tallest = 560;
     /// <summary>Where the province in question is on the screen, or null when it is behind the globe, behind a panel or out of the picture.</summary>
     Vector2? Spot() => way is { Province: >= 0 } p && g.Window == null && g.Map.Where(p.Province) is { } at && (g.Map.Flat ? new Rect2(default, g.Size) : g.Map.Clear.Grow(30)).HasPoint(at) ? at : null;
     /// <summary>What to point at. While a card of the interface lies over it there is nothing to see, and so nothing to frame.</summary>
@@ -222,7 +222,7 @@ public partial class Guide : Control
         shade.Open = pin ? null : step.Globe ? g.Map.Clear.Grow(20) : step.Panel && Side() is { } p ? p : null; shade.Move(dt); Place(hole, dt);
         arrow.Visible = hole != null && !step.OnDialog; if (hole is not { } f) return;
         // The arrow stands on the side of the frame that looks towards the card.
-        var from = card.GetGlobalRect().GetCenter(); var mid = f.GetCenter(); var d = from - mid; var at = card.GetGlobalRect(); bool wide = (at.Position.X > f.End.X || at.End.X < f.Position.X) && at.Position.Y < f.End.Y && at.End.Y > f.Position.Y; var side = wide ? new Vector2(Math.Sign(d.X), 0) : new Vector2(0, Math.Sign(d.Y));
+        var from = card.GetGlobalRect().GetCenter(); var mid = f.GetCenter(); var d = from - mid; var at = card.GetGlobalRect(); bool wide = !step.Bright && (at.Position.X > f.End.X || at.End.X < f.Position.X) && at.Position.Y < f.End.Y && at.End.Y > f.Position.Y; var side = wide ? new Vector2(Math.Sign(d.X), 0) : new Vector2(0, Math.Sign(d.Y));
         arrow.Tip = mid + side * (f.Size / 2 + new Vector2(6, 6)); arrow.Way = -side; if (card.GetGlobalRect().Grow(-6).HasPoint(arrow.Tip + side * 12)) arrow.Visible = false;
     }
     Rect2? Side() { var p = g.Get<SidePanel>(); return p.Visible && p.GetChildCount() > 0 && p.GetChild(0) is Control { Visible: true } f ? f.GetGlobalRect() : null; }
@@ -230,7 +230,8 @@ public partial class Guide : Control
     /// <summary>Finds a place for the card: close to the thing it speaks of, and never over it.</summary>
     void Place(Rect2? aim, float dt)
     {
-        var size = card.GetCombinedMinimumSize(); card.Size = size; var screen = g.Size; const float edge = GameScreen.Edge; Vector2 want;
+        // New words may need a frame until they know how they break. Nobody has to see that.
+        var size = card.GetCombinedMinimumSize(); bool ready = size.Y < Tallest; card.Modulate = new(1, 1, 1, ready ? 1 : 0); if (!ready) return; card.Size = size; var screen = g.Size; const float edge = GameScreen.Edge; Vector2 want;
         Rect2 Fit(Vector2 p) => new(new Vector2(Math.Clamp(p.X, edge, Math.Max(edge, screen.X - edge - size.X)), Math.Clamp(p.Y, edge, Math.Max(edge, screen.Y - edge - size.Y))), size);
         if (g.Busy) want = Fit(new(edge, (aim?.GetCenter().Y ?? screen.Y / 2) - size.Y / 2)).Position;
         // A city is there to be looked at.
