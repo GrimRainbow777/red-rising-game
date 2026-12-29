@@ -64,7 +64,7 @@ public sealed partial class CityPlan
         }
         public override bool Fill(Block b)
         {
-            if (b.Zone == Zone.Low) { b.Paved = .6f; for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) { var at = b.At((i + .5f) / 3, (j + .5f) / 3); if ((i, j) == (1, 1)) { P.Put("clutter", at, i, 1.2f); continue; } P.Solid(P.Pick(new[] { "tenement_a", "tenement_b", "tenement_d", "tenement_c" }), at, Street(b, at), new Vector3(1.05f, P.Rand(.85f, 1.75f), 1.15f), P.Wall(Zone.Low)); } return true; }
+            if (b.Zone == Zone.Low) { b.Paved = .6f; for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) { var at = b.At((i + .5f) / 3, (j + .5f) / 3); if ((i, j) == (1, 1)) { P.Put("clutter", at, i, 1.2f); continue; } P.Solid(P.Pick(new[] { "tenement_a", "tenement_b", "tenement_d", "tenement_c" }), at, Street(b, at), new Vector3(1.05f, Off(b.Mid) < Half + 90 ? P.Rand(.5f, .8f) : P.Rand(.8f, 1.75f), 1.15f), P.Wall(Zone.Low)); } return true; }
             if (b.Zone != Zone.Palace) return false; b.Paved = .8f; P.Solid("old_tower", b.Mid, P.Centre - b.Mid, new Vector3(1.1f, 1.75f, 1.1f), Look.MiddleWalls[1]); Say(Zone.Palace, b.Mid, 45, 160, "The harbor master's towers", "Two bells. The high one is for ships, and the low one is for the rent."); return true;
         }
         public override void Build()
@@ -80,7 +80,7 @@ public sealed partial class CityPlan
             for (int i = 0; i < 46; i++) { float y = (-.95f + i * .042f) * R; int e = i % 2 * 2 - 1; Vector2 a = Bank(y, e * (Half + 24)), b = Bank(y + 30, e * (Half - 26)); float h = 13 + i % 5 * 3; m.Mark = new(.6f, .5f, 0, 0); m.Bar(new(b.X, -4, b.Y), new(b.X, h - 3, b.Y), .5f, .5f, "rust"); Vector3 A(float t) { var p = a.Lerp(b, t); return new(p.X, h - 3 * t - 8 * t * (1 - t), p.Y); } m.Bar(A(0), A(.5f), .12f, .12f, "steel"); m.Bar(A(.5f), A(1), .12f, .12f, "steel"); for (int k = 1; k < 9; k++) { var q = A(k / 9f); var u = (A(k / 9f + .03f) - q).Normalized() * 1.1f; float d = 1.6f + (float)r.NextDouble() * 1.6f; m.Mark = cloth[k % 3]; string s = linen[r.Next(4)]; m.Quad(q - u - Vector3.Up * d, q + u - Vector3.Up * d, q + u, q - u, s); m.Quad(q + u - Vector3.Up * d, q - u - Vector3.Up * d, q - u, q + u, s); } }
         }
         public override void People(CityPeople c, CityLife life) { base.People(c, life); c.Lane("ferry", [.. Enumerable.Range(0, 64).Select(i => { float y = ((i < 32 ? i : 63 - i) / 15.5f - 1) * R; var p = Bank(y, i < 32 ? 20 : -20); return new Vector3(p.X, .2f, p.Y); })], 190, 5, 2500, 1); foreach (int e in new[] { -1, 1 }) for (float y = -R; y < R * 1.4f; y += 58) { var p = Bank(y, e * (Half + 3)); life.Shine(new(p.X, 8, p.Y), 11, new(1, .70f, .36f, .7f)); } }
-        public override IReadOnlyList<Stop> Stops() => [View(-.02f, -.06f, 3, 15, 760) with { Lift = 14, Floor = p => Math.Max(P.Y(p), 3) }];
+        public override IReadOnlyList<Stop> Stops() => [View(.0f, .06f, 3, 27, 880) with { Lift = 0, Floor = p => Math.Max(P.Y(p), 3) }];
         public override (string Name, string Text)? Tell(string model) => model switch { "stilt_shack" => ("Shack on the water", "Outside the city, says the owner of the bank. Inside, says the tax."), _ when model.StartsWith("tenement") => ("Tenement", "Nine floors, and the lowest one belongs to the sea at every spring tide."), _ => base.Tell(model) };
     }
 
@@ -118,7 +118,7 @@ public sealed partial class CityPlan
         }
         public override void People(CityPeople c, CityLife life) { base.People(c, life); foreach (var t in torches) { life.Smoke(t, 6, 26, 1.8f, new(1, .5f, .16f, .95f), 9, 1, .5f); life.Shine(t + new Vector3(0, 10, 0), 58, new(1, .46f, .14f, .5f)); } }
         public override void Spread() { for (int i = 0; i < 260; i++) { var p = Vector2.FromAngle(P.Rand(0, 6.28f)) * R * (1.1f + 2.6f * MathF.Pow(P.Rand(), 1.4f)); float s = P.Rand(.5f, 2.2f); if (!Inside(p)) P.Put(CityParts.Any("boulder", P.rng), p, P.Rand(0, 6), new Vector3(s, s * .8f, s), Look.Rock, P.Bare(p) - .4f); } }
-        public override IReadOnlyList<Stop> Stops() => [View(0, -.04f, -14, 9.5f, 900) with { Lift = 40 }];
+        public override IReadOnlyList<Stop> Stops() => [View(0, .02f, -14, 11, 980) with { Lift = 40 }];
         public override (string Name, string Text)? Tell(string model) => model switch { "sphere_tank" => ("Gas tank", "Every one of them is half full. That is the rule, and nobody remembers the reason."), "stacks" => ("Torch", "What cannot be sold is burned. From orbit this is the only light on this side."), "refinery" => ("Refinery", "Helium-3 comes in from the mines of Luna, and air for its cities goes out."), _ => base.Tell(model) };
     }
 }

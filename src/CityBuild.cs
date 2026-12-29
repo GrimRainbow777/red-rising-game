@@ -90,7 +90,7 @@ public sealed partial class CityPlan
     /// <summary>The outlines of everything solid with the height of its roof. The camera stays outside, and people walk around it.</summary>
     public readonly List<(Vector2 At, Vector2 Front, float W, float D, float Top)> Roofs = [];
     public void Solid(string piece, Vector2 at, Vector2 front, float scale, Color tint) => Solid(piece, at, front, Vector3.One * scale, tint);
-    public void Solid(string piece, Vector2 at, Vector2 front, Vector3 scale, Color tint) { var s = CityParts.Size(piece) * scale; Stand(piece, at, front, scale, tint, s.X, s.Z); }
+    public void Solid(string piece, Vector2 at, Vector2 front, Vector3 scale, Color tint) { var s = CityParts.Size(piece) * scale; Stand(piece, at, front.Normalized(), scale, tint, s.X, s.Z); }
 
     void Yard(Block b, Vector2 at, float size)
     {

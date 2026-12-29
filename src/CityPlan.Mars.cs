@@ -103,7 +103,7 @@ public sealed partial class CityPlan
             for (int i = -9; i <= 9; i++) { float x = i * .17f; var p = P.Local(x * R, Shore(x * R) - 34); if (P.Bare(p) > 2.5f) P.Solid("watch_mast", p, P.Ahead, .8f, Look.MiddleWalls[1]); }
         }
         public override void People(CityPeople c, CityLife life) { base.People(c, life); foreach (var (x, y) in new[] { (-.3f, -.3f), (.32f, -.42f), (-.2f, -.9f), (.62f, -.7f), (-.8f, .1f) }) c.Gathering(P.At(L(x, y)), Zone.Fields, 26, 20, 90); }
-        public override IReadOnlyList<Stop> Stops() => [View(-.06f, .24f, -13, 10, 760) with { Lift = 0 }];
+        public override IReadOnlyList<Stop> Stops() => [View(-.06f, .24f, -13, 13, 820) with { Lift = 0 }];
         public override (string Name, string Text)? Tell(string model) => model switch { "watch_mast" => ("Beach watch", "It counts the people on the beach. There are never any."), "farm_field" => ("Field", "Wheat, beans and barley, under a sky that the fields themselves have made."), "farm_barn" => ("Barn", "Carts, tools, and a place to sleep at harvest."), _ => base.Tell(model) };
     }
 
