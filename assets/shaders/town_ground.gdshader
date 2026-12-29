@@ -26,6 +26,7 @@ uniform vec4 melt = vec4(0.0);                                // a point where t
 uniform float veins = 0.0;                                   // helium-3 in the rock, which glitters like silver
 uniform float moss = 0.0;                                     // how much of the steep rock is overgrown
 uniform float farms = 0.0;                                    // fields on the open land, from this distance to the middle of the city; 0 for none
+uniform float exact = 0.0;                                    // 1 where kerbs is filled
 uniform float sorted = 0.0;                                   // 1 where each Color has its own ribbon on the pavement, see CityPlan.Kerb
 uniform float ceiling = 0.0;                                 // 1 for the rock above a cavern
 varying vec3 v_at;
@@ -76,7 +77,7 @@ void fragment() {
 
 	// The city.
 	vec2 uv = p / (2.0 * span) + 0.5; float road_at = -16.0, seen = step(abs(uv.x - 0.5), 0.499) * step(abs(uv.y - 0.5), 0.499) * (1.0 - ceiling); vec4 t = texture(plan, uv);
-	float d = (t.r * 255.0 - 128.0) / 8.0, w = (t.b * 255.0 - 128.0) / 8.0, blur = max(px, 0.12); if (sorted > 0.5) { d = texture(kerbs, uv).r; blur = max(px, 0.03); }
+	float d = (t.r * 255.0 - 128.0) / 8.0, w = (t.b * 255.0 - 128.0) / 8.0, blur = max(px, 0.12); if (exact > 0.5) { d = texture(kerbs, uv).r; blur = max(px, 0.03); }
 	float inside = smoothstep(-blur, blur, d), town = seen * max(smoothstep(-15.4, -12.0, d), deck), way = seen * smoothstep(-blur, blur, w) * (1.0 - inside), kerb = seen * smoothstep(-2.6 - blur, -2.6 + blur, d) * (1.0 - inside);
 	float near = smoothstep(260.0, 60.0, away), close = smoothstep(60.0, 12.0, away);
 	// Pavement slabs, only as fine as the eye can follow.

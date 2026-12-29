@@ -159,7 +159,7 @@ public sealed partial class CityPlan
     /// </summary>
     public byte[] Paint()
     {
-        var exact = Sorted ? new System.Half[Pixels * Pixels] : []; Array.Fill(exact, (System.Half)(-16f));
+        var exact = Ground || Sorted ? new System.Half[Pixels * Pixels] : []; Array.Fill(exact, (System.Half)(-16f));
         var px = new byte[Pixels * Pixels * 4]; float k = Pixels / (2 * Half); const int band = 16; var rows = Blocks.Where(b => !b.Plain).Select(b => (Block: b, Top: (int)((b.Corners.Min(c => c.Y) - 17 + Half) * k), Bottom: (int)((b.Corners.Max(c => c.Y) + 17 + Half) * k))).ToArray(); var roads = Roads().ToArray();
         Parallel.For(0, Pixels / band, part =>
         {
@@ -187,7 +187,7 @@ public sealed partial class CityPlan
         });
         Kerbs = System.Runtime.InteropServices.MemoryMarshal.AsBytes<System.Half>(exact).ToArray(); return px;
     }
-    /// <summary>In sorted cities, R once more in meters as half floats, since the ribbons on the pavements are narrower than its steps. Paint fills it.</summary>
+    /// <summary>Where there is ground, R once more in meters as half floats, since the steps of R show close up. Paint fills it.</summary>
     public byte[] Kerbs { get; private set; } = [];
     /// <summary>Streets as short pieces with half their width. They paint the ways that no block has beside it, such as the last piece of an avenue that leaves the city.</summary>
     readonly List<(Vector2, Vector2, float)> aprons = [];

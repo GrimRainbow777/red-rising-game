@@ -48,10 +48,11 @@ public partial class CityScene : Node3D
     /// <summary>The clear vaults that hold the air in: one over every deck, or one over the whole city. Each follows the edge of its floor and is as high as the towers below it need.</summary>
     ArrayMesh Vaults()
     {
+        // A mast may stand through the glass, but a roof stays under it.
         const int levels = 10; var v = new List<Vector3>(); var nor = new List<Vector3>(); var uv = new List<Vector2>(); var ix = new List<int>();
         void Over(Vector2[] rim, Vector2 mid, float reach, float foot, int parts)
         {
-            float top = Plan.Roofs.Where(r => r.At.DistanceTo(mid) < reach).Select(r => r.Top - foot + 30 + 60 * r.At.DistanceTo(mid) / reach).DefaultIfEmpty(60).Max(), high = Math.Max(top, reach * .34f); int first = v.Count, n = rim.Length * parts;
+            float top = Plan.Roofs.Where(r => r.At.DistanceTo(mid) < reach && r.Top - foot < 300).Select(r => r.Top - foot + 30 + 60 * r.At.DistanceTo(mid) / reach).DefaultIfEmpty(60).Max(), high = Math.Max(top, reach * .34f); int first = v.Count, n = rim.Length * parts;
             for (int k = 0; k <= levels; k++) for (int i = 0; i <= n; i++)
             {
                 int c = i / parts % rim.Length; var p = rim[c].Lerp(rim[(c + 1) % rim.Length], i % parts / (float)parts) - mid; float a = k * MathF.PI / 2 / levels, wide = MathF.Pow(MathF.Cos(a), .55f); if (k == levels) wide = 0;
@@ -166,7 +167,7 @@ public partial class CityScene : Node3D
     readonly List<ShaderMaterial> decks = []; public IEnumerable<ShaderMaterial> Floors => decks.Append(CityParts.Look("ground")); public CityState State = null!;
     void Tint(ShaderMaterial m, Texture2D plan)
     {
-        var l = Plan.Look; foreach (var (k, v) in new (string, Variant)[] { ("plan", plan), ("span", Plan.Half), ("soil", l.Soil), ("rock", l.Rock), ("green", l.Green), ("paving", l.Paving), ("street", l.Street), ("lush", l.Lush), ("water", Plan.Water), ("snow", Plan.Region == Lore.Iapetus ? 2f : l.Site == Site.Ice ? 1f : 0f), ("faces", Plan.Right), ("snow_line", Plan.Kind.SnowLine), ("sheer", Plan.Region is Lore.Attica or Lore.SouthernIce ? .74f : .45f), ("dwellings", l.Site is Site.Cavern or Site.Canyon ? 1f : 0f), ("strata", l.Site is Site.Canyon or Site.Cliff ? 1f : .2f), ("sorted", Plan.Sorted ? 1f : 0f), ("kerbs", Plan.Sorted ? ImageTexture.CreateFromImage(Image.CreateFromData(CityPlan.Pixels, CityPlan.Pixels, false, Image.Format.Rh, Plan.Kerbs)) : default(Variant)), ("farms", l.Site == Site.Canyon ? Plan.R * 1.06f : 0f) }) m.SetShaderParameter(k, v);
+        var l = Plan.Look; foreach (var (k, v) in new (string, Variant)[] { ("plan", plan), ("span", Plan.Half), ("soil", l.Soil), ("rock", l.Rock), ("green", l.Green), ("paving", l.Paving), ("street", l.Street), ("lush", l.Lush), ("water", Plan.Water), ("snow", Plan.Region == Lore.Iapetus ? 2f : l.Site == Site.Ice ? 1f : 0f), ("faces", Plan.Right), ("snow_line", Plan.Kind.SnowLine), ("sheer", Plan.Region is Lore.Attica or Lore.SouthernIce ? .74f : .45f), ("dwellings", l.Site is Site.Cavern or Site.Canyon ? 1f : 0f), ("strata", l.Site is Site.Canyon or Site.Cliff ? 1f : .2f), ("sorted", Plan.Sorted ? 1f : 0f), ("exact", Plan.Kerbs.Length > 0 ? 1f : 0f), ("kerbs", Plan.Kerbs.Length > 0 ? ImageTexture.CreateFromImage(Image.CreateFromData(CityPlan.Pixels, CityPlan.Pixels, false, Image.Format.Rh, Plan.Kerbs)) : default(Variant)), ("farms", l.Site == Site.Canyon ? Plan.R * 1.06f : 0f) }) m.SetShaderParameter(k, v);
     }
     /// <summary>In which room a thing stands, for cities that have more than one.</summary>
     public Func<Vector3, int>? Rooms => Plan.Stops.Any(s => s.Room > 0) ? Plan.Kind.RoomOf : null;

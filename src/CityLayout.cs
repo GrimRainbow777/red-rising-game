@@ -72,6 +72,8 @@ public sealed partial class CityPlan
         Lore.Caloris => new Caloris(p),
         Lore.Borealis => new Borealis(p),
         Lore.Discovery => new Scarp(p),
+        Lore.Hildas => new Hildas(p),
+        Lore.Ceres => new Ceres(p),
         Lore.Dockyards => new GanymedeYards(p),
         Lore.Ganymede => new Ganymede(p),
         Lore.Io => new Io(p),
