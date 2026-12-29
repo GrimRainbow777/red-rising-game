@@ -77,7 +77,8 @@ public static class CityParts
         lock (looks)
         {
             if (looks.TryGetValue(name, out var m)) return m;
-            m = looks[name] = new ShaderMaterial { Shader = GD.Load<Shader>($"res://assets/shaders/town_{name switch { "built" => "wall", "vault" => "glass", "fall" => "drift", "order" => "flag", _ => name }}.gdshader") };
+            // The name stays on it: after Drop the engine may still hold a model with these materials, and the next Load must know them.
+            m = looks[name] = new ShaderMaterial { ResourceName = name, Shader = GD.Load<Shader>($"res://assets/shaders/town_{name switch { "built" => "wall", "vault" => "glass", "fall" => "drift", "order" => "flag", _ => name }}.gdshader") };
             if (name is "wall" or "built" or "move") { m.SetShaderParameter("sheet", Sheet("city_color")); m.SetShaderParameter("sheet_data", Sheet("city_data")); m.SetShaderParameter("marks", GD.Load<Texture2D>("res://assets/cityview/marks.png")); }
             // The banners of the Society are the same everywhere: its golden pyramid on white.
             if (name == "order") { m.SetShaderParameter("cloth_of", new Color("e9e4d8")); m.SetShaderParameter("charge", new Color("a8741c")); m.SetShaderParameter("emblem", Ui.Mark("society")); }
