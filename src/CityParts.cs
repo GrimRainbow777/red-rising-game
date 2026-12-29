@@ -5,7 +5,11 @@ using Color = Godot.Color;
 namespace RedRising;
 
 /// <summary>One model of the city kit: its full form, a simple one for far away, and its size in meters.</summary>
-public sealed record Piece(Mesh Near, Mesh Far, Vector3 Size, int Triangles, int FarTriangles);
+public sealed record Piece(Mesh Near, Mesh Far, Vector3 Size, int Triangles, int FarTriangles)
+{
+    /// <summary>People have a third form between the two, and their own shader.</summary>
+    public Mesh? Mid { get; init; } public int MidTriangles { get; init; }
+}
 
 /// <summary>
 /// The models that cities are made of. They come from assets/city/*.glb, where every name is one mesh and NAME_far its simple form. KIT.md lists them.
@@ -59,7 +63,7 @@ public static class CityParts
             {
                 // The light that lamps throw on the ground reaches past the walls, so the sizes come from a list that leaves it out.
                 for (int i = 0; i < mesh.GetSurfaceCount(); i++) mesh.SurfaceSetMaterial(i, Look(mesh.SurfaceGetMaterial(i)?.ResourceName is not { } of ? "wall" : of == "glow" ? "pool" : of));
-                if (name.EndsWith("_far")) continue; var far = found.GetValueOrDefault(name + "_far", mesh); var size = sizes.TryGetValue(name, out var v) ? v.AsFloat32Array() : null; pieces[name] = new(mesh, far, size == null ? mesh.GetAabb().Size : new(size[0], size[1], size[2]), Count(mesh), Count(far));
+                if (name.EndsWith("_far") || name.EndsWith("_mid")) continue; var mid = found.GetValueOrDefault(name + "_mid"); var far = found.GetValueOrDefault(name + "_far", mesh); var size = sizes.TryGetValue(name, out var v) ? v.AsFloat32Array() : null; pieces[name] = new(mesh, far, size == null ? mesh.GetAabb().Size : new(size[0], size[1], size[2]), Count(mesh), Count(far)) { Mid = mid, MidTriangles = mid == null ? 0 : Count(mid) };
             }
             loaded = true;
         }
@@ -76,7 +80,7 @@ public static class CityParts
             m = looks[name] = new ShaderMaterial { Shader = GD.Load<Shader>($"res://assets/shaders/town_{name switch { "built" => "wall", "vault" => "glass", "beam" => "glow", _ => name }}.gdshader") };
             if (name is "wall" or "built" or "move") { m.SetShaderParameter("sheet", Sheet("city_color")); m.SetShaderParameter("sheet_data", Sheet("city_data")); }
             if (name == "leaf") m.SetShaderParameter("leaves", GD.Load<Texture2D>("res://assets/city/leaves.webp")); m.SetShaderParameter("noise", GD.Load<Texture2D>("res://assets/cityview/noise.png"));
-            if (name == "built") m.SetShaderParameter("single", 1f); if (name == "vault") m.SetShaderParameter("vault", 1f); if (name == "beam") m.SetShaderParameter("beam", 1f);
+            if (name == "figure") m.SetShaderParameter("sigils", GD.Load<Texture2D>("res://assets/city/sigils.png")); if (name == "built") m.SetShaderParameter("single", 1f); if (name == "vault") m.SetShaderParameter("vault", 1f); if (name == "beam") m.SetShaderParameter("beam", 1f);
             return m;
         }
     }
