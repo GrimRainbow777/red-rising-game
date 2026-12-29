@@ -192,7 +192,7 @@ Size is width (x), height (y) and depth (z) in meters.
 | orange_f | 0.5 x 1.71 x 0.33 | 3472 | 114 | figure |  |
 | docker_m | 0.64 x 1.79 x 0.36 | 2526 | 98 | figure |  |
 | docker_f | 0.53 x 1.71 x 0.33 | 2546 | 98 | figure |  |
-| brown_m | 0.6 x 1.74 x 0.38 | 3320 | 126 | figure |  |
+| brown_m | 0.6 x 1.74 x 0.41 | 3320 | 126 | figure |  |
 | brown_f | 0.66 x 1.63 x 0.53 | 3400 | 100 | figure |  |
 | pink_m | 0.52 x 1.75 x 0.38 | 3300 | 112 | figure |  |
 | pink_f | 0.74 x 1.67 x 0.63 | 3828 | 92 | figure |  |

@@ -674,7 +674,7 @@ def brown(d, woman=False):
     b.arms(.905, 1.12, SKIN, b.skin, 0, rows=5)
     b.panel(1.00, 1.50, -14, 14, SECOND, tone(.8), .020, 3, 6, at=1, wide=lambda t: .2 + 1.2 * t)
     b.panel(.93, 1.05, -58, 58, PLAIN, LINEN, .034, 9, 2, at=1)
-    out = [[(x * (1 + .10 * t), y - .055 * t, .95 - .42 * t) for x, y in [b.waist(.95, math.radians(a), .034) for a in range(-52, 53, 13)]] for t in (1, .5, 0)]
+    out = [[(x * (1 + .10 * t), y - .080 * t - .012, .95 - .42 * t) for x, y in [b.waist(.95, math.radians(a), .034) for a in range(-52, 53, 13)]] for t in (1, .5, 0)]
     b.grid(out, PLAIN, LINEN, SKIRT, .5, closed=False, at=1)
     belt(b, hx("5a4028"), 1.03, .035, .032, None, PLAIN)
     return b
@@ -887,7 +887,7 @@ def giant(d, woman=False):
 def giant_guard(d, helm=True, woman=False):
     """The same people in the service of others: black lacquered plates, a helm like a pale bony mask."""
     b = body("giant_guard", "Obsidian", d, woman, 1.0, .98)
-    L, M = hx("26262d"), hx("3a3a43")
+    L, M = hx("30303a"), hx("4a4a56")
     b.face()
     b.neck(kind=SKIN)
     if helm:
