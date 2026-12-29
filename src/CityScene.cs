@@ -59,7 +59,7 @@ public partial class CityScene : Node3D
         var m = new CityMesh(); foreach (var b in Plan.Bases) m.Box(new(b.At.X, (b.Low + b.High) / 2, b.At.Y), new(b.W, b.High - b.Low, b.D), b.Front, "ashlar", "paving");
         foreach (var k in Plan.Plates) Edge(m, k); foreach (var b in Plan.Bridges) Span(m, b.From, b.To, b.Width, b.YFrom, b.YTo);
         if (Plan.Elevator is { } top) foreach (var (x, z) in new[] { (-3f, 0f), (3f, 0f), (0f, 4f) }) { m.Mark = new(1, 0, 0, 0); m.Bar(top + new Vector3(x, -30, z), top + new Vector3(x * .4f, 12000, z * .4f), 1.3f, 1.3f, "steel"); }
-        return m.Done();
+        foreach (var (at, yaw, length, done) in Plan.Hulls) Frame(m, at, yaw, length, done); return m.Done();
     }
     void Edge(CityMesh m, Plate k)
     {
@@ -93,6 +93,18 @@ public partial class CityScene : Node3D
         if (len > 150) foreach (float t in new[] { .24f, .76f }) foreach (int e in new[] { -1, 1 }) { var foot = At(t, e * 1.12f, 0); float up = len * .16f; m.Bar(foot with { Y = foot.Y - 40 }, foot + new Vector3(0, up, 0), 2.4f, 2.4f, "marble"); for (int k = 1; k <= 5; k++) foreach (int g in new[] { -1, 1 }) m.Bar(foot + new Vector3(0, up * (.45f + k * .1f), 0), At(Math.Clamp(t + g * k * .045f, 0, 1), e, .6f), .22f, .22f, "steel"); }
         else for (int i = 0; i < 8; i++) { float t = i / 8f, u = (i + 1) / 8f, deep = Math.Min(len * .16f, 16); Vector3 L(float x, float e) => At(x, e, -2.6f - deep * MathF.Pow(2 * x - 1, 2)); foreach (float e in new[] { -.7f, .7f }) m.Bar(L(t, e), L(u, e), 1.6f, 1.2f, "steel"); }
     }
+    /// <summary>A ship under construction: keel, ribs, and plates over the part that is done.</summary>
+    static void Frame(CityMesh m, Vector3 at, float yaw, float length, float done)
+    {
+        var turn = new Basis(Vector3.Up, yaw); int ribs = (int)(length / 9); Vector3 P(int i, int k) { float t = i / (float)ribs, w = length * .085f * MathF.Pow(MathF.Sin(MathF.PI * (.10f + .82f * t)), .6f), a = k * MathF.Tau / 10; return at + turn * new Vector3(MathF.Cos(a) * w, MathF.Sin(a) * w * .72f, (t - .5f) * length); }
+        for (int i = 0; i <= ribs; i++) for (int k = 0; k < 10; k++)
+        {
+            m.Mark = new(1, .7f, 0, 0); m.Bar(P(i, k), P(i, k + 1), .9f, .9f, "steel"); if (i == ribs) continue; if (k % 2 == 0) m.Bar(P(i, k), P(i + 1, k), .6f, .6f, "rust");
+            if (i < ribs * done && (i * 7 + k * 3) % 11 != 0) { m.Mark = new(1, .3f, 0, 0); m.Quad(P(i + 1, k), P(i, k), P(i, k + 1), P(i + 1, k + 1), "armor"); }
+        }
+        // A gantry with lights runs above it.
+        m.Mark = new(1, .3f, 0, 0); foreach (int e in new[] { -1, 1 }) { var s = turn * new Vector3(e * length * .11f, length * .10f, 0); var z = turn * new Vector3(0, 0, length * .54f); m.Bar(at + s - z, at + s + z, 1.6f, 2.2f, "steel"); m.Mark = new(1, 0, 1, 0); m.Bar(at + s - z - new Vector3(0, 1.4f, 0), at + s + z - new Vector3(0, 1.4f, 0), .5f, .3f, "lampcool"); m.Mark = new(1, .3f, 0, 0); for (int i = 0; i <= 4; i++) { var q = z * (i / 2f - 1); m.Bar(at + s + q, at + s * new Vector3(-1, 1, -1) + q, 1, 1.4f, "steel"); m.Bar(at + s + q, at + s * new Vector3(1.05f, -1, 1.05f) + q, .8f, .8f, "steel"); } }
+    }
     /// <summary>The height of the ground around the waterline, for the surf along the shore.</summary>
     Image Depths() { const int n = 512; var b = new byte[n * n]; if (Plan.Water > -1000) Parallel.For(0, n, j => { for (int i = 0; i < n; i++) b[j * n + i] = (byte)Math.Clamp(127.5f + (Plan.Bare(new Vector2((i + .5f) / n * 2 - 1, (j + .5f) / n * 2 - 1) * Plan.R * 2.6f) - Plan.Water) * 9, 0, 255); }); return Image.CreateFromData(n, n, false, Image.Format.L8, b); }
 
@@ -102,7 +114,7 @@ public partial class CityScene : Node3D
     public IEnumerable<string> Raise()
     {
         // Every material has to be there before the sky tells them all about the air.
-        foreach (var name in new[] { "wall", "built", "ground", "water", "leaf", "flag", "pool", "glass", "figure", "move", "smoke", "glow", "drift" }) CityParts.Look(name);
+        foreach (var name in new[] { "wall", "built", "ground", "water", "leaf", "flag", "pool", "glass", "figure", "move", "smoke", "glow", "beam", "drift" }) CityParts.Look(name);
         var l = Plan.Look; Sky = this.Add(new CitySky(l, Plan.Region, Low)); yield return "sky";
         var planTexture = ImageTexture.CreateFromImage(plan); foreach (var name in new[] { "ground" }) { var m = CityParts.Look(name); Tint(m, planTexture); }
         foreach (var g in ground) this.Add(new MeshInstance3D { Mesh = g, MaterialOverride = CityParts.Look("ground"), CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); if (roof != null) this.Add(new MeshInstance3D { Mesh = roof, MaterialOverride = Copy("ceiling"), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); yield return "land";
@@ -114,7 +126,9 @@ public partial class CityScene : Node3D
         }
         this.Add(new MeshInstance3D { Mesh = built, CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); yield return "bridges";
         Field = this.Add(new CityField { Low = Low, Shadows = Low ? 380 : 900 }); int n = 0; foreach (var (name, list) in Plan.Things) { Field.Add(name, list); if (++n % 12 == 0) yield return "houses"; }
-        yield return "houses"; State = this.Add(new CityState(this)); State.Show(Facts); yield return "done";
+        yield return "houses"; foreach (var (at, size, _) in Plan.Shafts) this.Add(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = size * .8f, BottomRadius = size * 1.7f, Height = 190, CapTop = false, CapBottom = false, RadialSegments = 24, Rings = 1 }, MaterialOverride = CityParts.Look("beam"), Position = new(at.X, 92, at.Y), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        foreach (var (kind, at, yaw, length) in Plan.Moored) { var ship = this.Add(Ships.One(kind, l.Trim, CitySky.Toward(l.SunAz, 40))); ship.Transform = new(new Basis(Vector3.Up, yaw).Scaled(Vector3.One * length), at); }
+        State = this.Add(new CityState(this)); State.Show(Facts); yield return "done";
     }
     /// <summary>The material of the ground with one thing changed.</summary>
     ShaderMaterial Copy(string what) { var m = (ShaderMaterial)CityParts.Look("ground").Duplicate(); m.SetShaderParameter(what, 1f); decks.Add(m); return m; }

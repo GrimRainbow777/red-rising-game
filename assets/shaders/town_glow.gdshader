@@ -12,5 +12,5 @@ void vertex() {
 
 void fragment() {
 	float r = length(UV * 2.0 - 1.0), a = beam > 0.5 ? UV.y * UV.y * 0.30 * smoothstep(0.0, 0.7, abs(dot(NORMAL, VIEW))) : pow(max(0.0, 1.0 - r), 2.6) * 0.55 + smoothstep(0.16, 0.0, r) * 0.9;
-	ALBEDO = COLOR.rgb * a * v_on;
+	ALBEDO = (beam > 0.5 ? lamp_tint * 0.5 : COLOR.rgb) * a * v_on;
 }

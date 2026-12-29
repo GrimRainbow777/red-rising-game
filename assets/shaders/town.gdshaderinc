@@ -19,12 +19,14 @@ vec3 mirror_sky(vec3 d, float rough) {
 	vec3 c = mix(sky_low, sky_high, smoothstep(0.0, 0.7, up));
 	c = mix(mix(land, sky_low, 0.35) * (0.25 + 0.6 * luma(sky_low)), c, smoothstep(-soft, soft, up));
 	float s = max(dot(d, sun_at), 0.01);
+	c += shine * (0.6 + 0.4 * up);
 	return c + sun_tint * sun_power * (pow(s, mix(900.0, 6.0, sqrt(rough))) * mix(2.2, 0.12, rough) + 0.10 * pow(s, 8.0));
 }
 
 /** Light from the whole sky and from the ground, for a face that looks this way. */
 uniform float fill = 0.6;
-vec3 around(vec3 n) { vec3 up = mix(sky_low, sky_high, 0.45), down = land * (0.35 + 0.65 * luma(sky_low)) * mix(0.55, 1.0, sun_power); return mix(mix(down, sky_low * 0.85, smoothstep(-1.0, 0.0, n.y)), up, smoothstep(0.0, 1.0, n.y)) * fill; }
+uniform vec3 shine : source_color = vec3(0.0);              // light from a planet close by, for places without air
+vec3 around(vec3 n) { vec3 up = mix(sky_low, sky_high, 0.45), down = land * (0.35 + 0.65 * luma(sky_low)) * mix(0.55, 1.0, sun_power); return mix(mix(down, sky_low * 0.85, smoothstep(-1.0, 0.0, n.y)), up, smoothstep(0.0, 1.0, n.y)) * fill + shine * (0.75 + 0.25 * n.y); }
 
 uniform vec3 low_glow : source_color = vec3(1.0, 0.6, 0.3);      // the light around a low sun
 uniform float dusk = 0.0;

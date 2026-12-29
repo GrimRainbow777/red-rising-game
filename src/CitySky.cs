@@ -29,7 +29,7 @@ public partial class CitySky : Node3D
         if (!low) { env.SsaoEnabled = true; env.SsaoRadius = 3.5f; env.SsaoIntensity = 2.2f; env.SsaoPower = 1.4f; env.SsaoLightAffect = .12f; }
         env.AdjustmentEnabled = true; env.AdjustmentSaturation = 1.12f; env.AdjustmentContrast = 1.06f; AddChild(new WorldEnvironment { Environment = env });
         foreach (var (k, v) in new (StringName, Variant)[] { ("airless", airless ? 1f : 0f), ("low_glow", l.Dusk), ("sight", l.Sight), ("mist", l.Mist), ("mist_top", l.MistTop) }) { CityParts.Tell(k, v); air.SetShaderParameter(k, v); }
-        CityParts.Tell(LampTint, l.Lamp); CityParts.Tell(Gloom, l.Under ? 1f : 0f); CityParts.Tell(Land, l.Soil); air.SetShaderParameter(LampTint, l.Lamp); air.SetShaderParameter(Land, l.Soil);
+        CityParts.Tell("shine", !airless ? Colors.Black : l.Bodies.Length > 0 && l.Bodies[0].Art is "mars" or "jupiter" ? new Color(.20f, .165f, .14f) : new Color(.17f, .18f, .20f)); CityParts.Tell(LampTint, l.Lamp); CityParts.Tell(Gloom, l.Under ? 1f : 0f); CityParts.Tell(Land, l.Soil); air.SetShaderParameter(LampTint, l.Lamp); air.SetShaderParameter(Land, l.Soil);
     }
     public static Vector3 Toward(float az, float el) { var c = CityPlan.Compass(az) * MathF.Cos(MapGeo.Rad(el)); return new(c.X, MathF.Sin(MapGeo.Rad(el)), c.Y); }
 
