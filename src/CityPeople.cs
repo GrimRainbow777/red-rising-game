@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>Fills a city with people, traffic, ships, smoke and lamps. Runs on the thread that makes the plan.</summary>
 public sealed partial class CityPeople(CityPlan plan, CityLife life)
 {
-    readonly Random rng = new(plan.Region * 97 + 5); readonly CityLook look = plan.Look;
+    readonly Random rng = new(plan.Root * 97 + 5); readonly CityLook look = plan.Look;
     float Rand(float a = 0, float b = 1) => a + (float)rng.NextDouble() * (b - a);
     T Pick<T>(IReadOnlyList<T> l) => l[rng.Next(l.Count)];
     static Vector2 Side(Vector2 d) => new(-d.Y, d.X);
@@ -26,7 +26,7 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     Folks Folk(Zone z) => look.Under ? new(z is Zone.Mine or Zone.Works or Zone.Port ? Zone.Mine : Zone.Low, z is Zone.Mine or Zone.Works or Zone.Port ? Pit : Clans) : new(z, z switch { Zone.High => High, Zone.Palace => Court, Zone.Low or Zone.Fields => Low, Zone.Works => Yards, Zone.Mine => Pit, Zone.Port => Port, Zone.Barracks => Drill, Zone.Plaza => [.. Middle, .. High], _ => Middle });
     /// <summary>The figure and the clothes of somebody of a Color, as they are seen in a zone of this province.</summary>
     public Dressed Dress(string color, Zone zone) => Wardrobe.Of(color, zone, rng.Next(1 << 24), plan.Region);
-    public Dressed Dress(string color) => Dress(color, plan.Region == 3 ? Zone.Mine : color is "Gold" ? Zone.High : Zone.Low);
+    public Dressed Dress(string color) => Dress(color, plan.Region == Lore.Lykos ? Zone.Mine : color is "Gold" ? Zone.High : Zone.Low);
     string dressed = ""; Dressed Dress(Folks f) { string who = dressed = Pick(f.Who); return Dress(who, look.Under && (who == "Gray" || Rand() < .25f) ? Zone.Mine : f.Zone); }
     void Walk(int path, float length, Folks who, float perHundred, float side, float lift = 0, bool kerb = false)
     {

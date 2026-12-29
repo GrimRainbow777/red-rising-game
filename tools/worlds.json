@@ -3,7 +3,7 @@
     "Id": 0,
     "World": "Mars",
     "Name": "Olympus Mons",
-    "Kind": "Highland estates",
+    "Kind": "Mountain of the eagle",
     "Lat": 20,
     "Lon": -131,
     "Satellite": false,
@@ -16,14 +16,15 @@
     "Id": 1,
     "World": "Mars",
     "Name": "Arcadia",
-    "Kind": "Mines and farmland",
+    "Kind": "Farming coast",
     "Lat": 47,
     "Lon": -88,
     "Satellite": false,
     "Links": [
       0,
       2,
-      6
+      6,
+      11
     ]
   },
   {
@@ -52,7 +53,8 @@
     "Links": [
       2,
       4,
-      7
+      7,
+      13
     ]
   },
   {
@@ -83,34 +85,37 @@
       4,
       6,
       8,
-      12
+      12,
+      21
     ]
   },
   {
     "Id": 6,
     "World": "Mars",
     "Name": "Acidalia",
-    "Kind": "Shipyards",
+    "Kind": "Island shipyards",
     "Lat": 48,
     "Lon": -25,
     "Satellite": false,
     "Links": [
       1,
-      5
+      5,
+      20
     ]
   },
   {
     "Id": 7,
     "World": "Mars",
     "Name": "Argyre",
-    "Kind": "Garrison basin",
+    "Kind": "Lakeside garrisons",
     "Lat": -40,
     "Lon": 7,
     "Satellite": false,
     "Links": [
       3,
       4,
-      9
+      9,
+      13
     ]
   },
   {
@@ -139,7 +144,9 @@
     "Links": [
       7,
       8,
-      10
+      10,
+      14,
+      34
     ]
   },
   {
@@ -153,18 +160,20 @@
     "Links": [
       8,
       9,
-      11
+      11,
+      29
     ]
   },
   {
     "Id": 11,
     "World": "Mars",
     "Name": "Utopia",
-    "Kind": "Mines and plains",
+    "Kind": "Islands and mines",
     "Lat": 43,
     "Lon": 107,
     "Satellite": false,
     "Links": [
+      1,
       8,
       10
     ]
@@ -180,49 +189,47 @@
     "Links": [
       4,
       5,
-      18,
-      31
+      19,
+      20,
+      33
     ]
   },
   {
     "Id": 13,
-    "World": "Luna",
-    "Name": "The Citadel",
-    "Kind": "The Sovereign\u0027s seat",
-    "Lat": 8,
-    "Lon": -8,
+    "World": "Mars",
+    "Name": "Attica",
+    "Kind": "City of banks",
+    "Lat": -60,
+    "Lon": -22,
     "Satellite": false,
     "Links": [
-      14,
-      15
+      3,
+      7,
+      14
     ]
   },
   {
     "Id": 14,
-    "World": "Luna",
-    "Name": "The High City",
-    "Kind": "City of layers",
-    "Lat": -16,
-    "Lon": 38,
+    "World": "Mars",
+    "Name": "The Southern Ice",
+    "Kind": "Land of the Obsidians",
+    "Lat": -82,
+    "Lon": 40,
     "Satellite": false,
     "Links": [
-      13,
-      15,
-      16,
-      18
+      9,
+      13
     ]
   },
   {
     "Id": 15,
     "World": "Luna",
-    "Name": "Sea of Serenity",
-    "Kind": "Estates and lakes",
-    "Lat": 40,
-    "Lon": 14,
+    "Name": "The Citadel",
+    "Kind": "The Sovereign's seat",
+    "Lat": 8,
+    "Lon": -8,
     "Satellite": false,
     "Links": [
-      13,
-      14,
       16,
       17
     ]
@@ -230,19 +237,49 @@
   {
     "Id": 16,
     "World": "Luna",
-    "Name": "Mare Anguis",
-    "Kind": "Industrial quarter",
-    "Lat": 22,
-    "Lon": 74,
+    "Name": "The High City",
+    "Kind": "City of layers",
+    "Lat": -16,
+    "Lon": 38,
     "Satellite": false,
     "Links": [
-      14,
       15,
-      17
+      17,
+      18,
+      20
     ]
   },
   {
     "Id": 17,
+    "World": "Luna",
+    "Name": "Sea of Serenity",
+    "Kind": "Crowded shore",
+    "Lat": 40,
+    "Lon": 14,
+    "Satellite": false,
+    "Links": [
+      15,
+      16,
+      18,
+      19
+    ]
+  },
+  {
+    "Id": 18,
+    "World": "Luna",
+    "Name": "Mare Anguis",
+    "Kind": "Harbor districts",
+    "Lat": 22,
+    "Lon": 74,
+    "Satellite": false,
+    "Links": [
+      16,
+      17,
+      19
+    ]
+  },
+  {
+    "Id": 19,
     "World": "Luna",
     "Name": "Far Side",
     "Kind": "Refineries",
@@ -250,13 +287,14 @@
     "Lon": 160,
     "Satellite": false,
     "Links": [
-      15,
-      16,
-      18
+      12,
+      17,
+      18,
+      20
     ]
   },
   {
-    "Id": 18,
+    "Id": 20,
     "World": "Luna",
     "Name": "Flaminius Docks",
     "Kind": "Orbital dock",
@@ -264,15 +302,16 @@
     "Lon": 0,
     "Satellite": true,
     "Links": [
-      14,
-      17,
-      12,
+      16,
       19,
-      27
+      6,
+      12,
+      21,
+      29
     ]
   },
   {
-    "Id": 19,
+    "Id": 21,
     "World": "Earth",
     "Name": "Africa",
     "Kind": "Spaceports",
@@ -280,14 +319,15 @@
     "Lon": 20,
     "Satellite": false,
     "Links": [
-      20,
-      21,
+      22,
       23,
-      18
+      25,
+      5,
+      20
     ]
   },
   {
-    "Id": 20,
+    "Id": 22,
     "World": "Earth",
     "Name": "Asia",
     "Kind": "Megacities",
@@ -295,13 +335,13 @@
     "Lon": 92,
     "Satellite": false,
     "Links": [
-      19,
-      22,
-      23
+      21,
+      24,
+      25
     ]
   },
   {
-    "Id": 21,
+    "Id": 23,
     "World": "Earth",
     "Name": "The Americas",
     "Kind": "Farm belts",
@@ -309,26 +349,26 @@
     "Lon": -88,
     "Satellite": false,
     "Links": [
-      19,
+      21,
+      24,
+      25
+    ]
+  },
+  {
+    "Id": 24,
+    "World": "Earth",
+    "Name": "South Pacifica",
+    "Kind": "Silos and sea farms",
+    "Lat": -28,
+    "Lon": 142,
+    "Satellite": false,
+    "Links": [
       22,
       23
     ]
   },
   {
-    "Id": 22,
-    "World": "Earth",
-    "Name": "South Pacifica",
-    "Kind": "Sea cities",
-    "Lat": -28,
-    "Lon": 142,
-    "Satellite": false,
-    "Links": [
-      20,
-      21
-    ]
-  },
-  {
-    "Id": 23,
+    "Id": 25,
     "World": "Earth",
     "Name": "Europe",
     "Kind": "Old capitals",
@@ -336,13 +376,13 @@
     "Lon": 14,
     "Satellite": false,
     "Links": [
-      19,
-      20,
-      21
+      21,
+      22,
+      23
     ]
   },
   {
-    "Id": 24,
+    "Id": 26,
     "World": "Venus",
     "Name": "Ishtar",
     "Kind": "Highland palaces",
@@ -350,12 +390,12 @@
     "Lon": -10,
     "Satellite": false,
     "Links": [
-      25,
-      27
+      27,
+      29
     ]
   },
   {
-    "Id": 25,
+    "Id": 27,
     "World": "Venus",
     "Name": "Aphrodite",
     "Kind": "Island cities",
@@ -363,13 +403,13 @@
     "Lon": 70,
     "Satellite": false,
     "Links": [
-      24,
       26,
-      27
+      28,
+      29
     ]
   },
   {
-    "Id": 26,
+    "Id": 28,
     "World": "Venus",
     "Name": "Lada",
     "Kind": "Reef mines",
@@ -377,11 +417,11 @@
     "Lon": -20,
     "Satellite": false,
     "Links": [
-      25
+      27
     ]
   },
   {
-    "Id": 27,
+    "Id": 29,
     "World": "Venus",
     "Name": "Venusian Shipyards",
     "Kind": "Orbital shipyards",
@@ -389,14 +429,15 @@
     "Lon": 0,
     "Satellite": true,
     "Links": [
-      24,
-      25,
-      18,
-      28
+      26,
+      27,
+      10,
+      20,
+      30
     ]
   },
   {
-    "Id": 28,
+    "Id": 30,
     "World": "Mercury",
     "Name": "Caloris",
     "Kind": "Crater cities",
@@ -404,13 +445,13 @@
     "Lon": -40,
     "Satellite": false,
     "Links": [
-      27,
       29,
-      30
+      31,
+      32
     ]
   },
   {
-    "Id": 29,
+    "Id": 31,
     "World": "Mercury",
     "Name": "Borealis",
     "Kind": "Polar plains",
@@ -418,12 +459,12 @@
     "Lon": 60,
     "Satellite": false,
     "Links": [
-      28,
-      30
+      30,
+      32
     ]
   },
   {
-    "Id": 30,
+    "Id": 32,
     "World": "Mercury",
     "Name": "Discovery",
     "Kind": "Metal mines",
@@ -431,12 +472,40 @@
     "Lon": 48,
     "Satellite": false,
     "Links": [
-      28,
-      29
+      30,
+      31
     ]
   },
   {
-    "Id": 31,
+    "Id": 33,
+    "World": "Belt",
+    "Name": "Hildas Station",
+    "Kind": "Trade post and radio hub",
+    "Lat": 0,
+    "Lon": 0,
+    "Satellite": true,
+    "Links": [
+      12,
+      34,
+      35
+    ]
+  },
+  {
+    "Id": 34,
+    "World": "Belt",
+    "Name": "Ceres",
+    "Kind": "War reserve of helium-3",
+    "Lat": 0,
+    "Lon": 0,
+    "Satellite": true,
+    "Links": [
+      9,
+      33,
+      39
+    ]
+  },
+  {
+    "Id": 35,
     "World": "Jupiter",
     "Name": "Ganymede Dockyards",
     "Kind": "The great ring",
@@ -444,13 +513,13 @@
     "Lon": 0,
     "Satellite": true,
     "Links": [
-      12,
-      32,
-      35
+      33,
+      36,
+      39
     ]
   },
   {
-    "Id": 32,
+    "Id": 36,
     "World": "Jupiter",
     "Name": "Ganymede",
     "Kind": "Forests and oceans",
@@ -458,71 +527,17 @@
     "Lon": 0,
     "Satellite": true,
     "Links": [
-      31,
-      33,
-      34,
-      35
-    ]
-  },
-  {
-    "Id": 33,
-    "World": "Jupiter",
-    "Name": "Io",
-    "Kind": "Volcanic holds",
-    "Lat": 0,
-    "Lon": 0,
-    "Satellite": true,
-    "Links": [
-      32,
-      34
-    ]
-  },
-  {
-    "Id": 34,
-    "World": "Jupiter",
-    "Name": "Europa",
-    "Kind": "Ocean moon",
-    "Lat": 0,
-    "Lon": 0,
-    "Satellite": true,
-    "Links": [
-      32,
-      33
-    ]
-  },
-  {
-    "Id": 35,
-    "World": "Jupiter",
-    "Name": "Callisto",
-    "Kind": "Crater garrisons",
-    "Lat": 0,
-    "Lon": 0,
-    "Satellite": true,
-    "Links": [
-      31,
-      32,
-      36
-    ]
-  },
-  {
-    "Id": 36,
-    "World": "Saturn",
-    "Name": "Titan",
-    "Kind": "Amber cities",
-    "Lat": 0,
-    "Lon": 0,
-    "Satellite": true,
-    "Links": [
       35,
       37,
-      38
+      38,
+      39
     ]
   },
   {
     "Id": 37,
-    "World": "Saturn",
-    "Name": "Iapetus",
-    "Kind": "Two-faced moon",
+    "World": "Jupiter",
+    "Name": "Io",
+    "Kind": "Farms under shields",
     "Lat": 0,
     "Lon": 0,
     "Satellite": true,
@@ -533,6 +548,61 @@
   },
   {
     "Id": 38,
+    "World": "Jupiter",
+    "Name": "Europa",
+    "Kind": "Banks and storms",
+    "Lat": 0,
+    "Lon": 0,
+    "Satellite": true,
+    "Links": [
+      36,
+      37
+    ]
+  },
+  {
+    "Id": 39,
+    "World": "Jupiter",
+    "Name": "Callisto",
+    "Kind": "Training grounds",
+    "Lat": 0,
+    "Lon": 0,
+    "Satellite": true,
+    "Links": [
+      34,
+      35,
+      36,
+      40
+    ]
+  },
+  {
+    "Id": 40,
+    "World": "Saturn",
+    "Name": "Titan",
+    "Kind": "Amber cities",
+    "Lat": 0,
+    "Lon": 0,
+    "Satellite": true,
+    "Links": [
+      39,
+      41,
+      42
+    ]
+  },
+  {
+    "Id": 41,
+    "World": "Saturn",
+    "Name": "Iapetus",
+    "Kind": "Two-faced moon",
+    "Lat": 0,
+    "Lon": 0,
+    "Satellite": true,
+    "Links": [
+      40,
+      42
+    ]
+  },
+  {
+    "Id": 42,
     "World": "Saturn",
     "Name": "Enceladus",
     "Kind": "Ice harbors",
@@ -540,8 +610,8 @@
     "Lon": 0,
     "Satellite": true,
     "Links": [
-      36,
-      37
+      40,
+      41
     ]
   }
 ]

@@ -25,7 +25,7 @@ public sealed partial class CityPlan
     {
         // Some worlds have buildings of their own, and nobody builds towers under the rock.
         _ when Look.Under => z == Zone.Works || Chance(.12f) ? "works" : "low_house",
-        Zone.High or Zone.Middle when Look.Site == Site.Ice && Chance(.3f) => "ice_dome", Zone.High when Region == 33 && Chance(.4f) => "volcano_hold", Zone.High or Zone.Middle when Look.Site == Site.Cliff && Chance(.35f) => "cliff_house",
+        Zone.High or Zone.Middle when Look.Site == Site.Ice && Chance(.3f) => "ice_dome", Zone.High when Region == Lore.Io && Chance(.4f) => "volcano_hold", Zone.High or Zone.Middle when Look.Site == Site.Cliff && Chance(.35f) => "cliff_house",
         Zone.High => Chance(.30f - edge * .2f) ? "high_tower" : Chance(.25f) ? "high_hall" : "high_house",
         Zone.Middle => Chance(.36f - edge * .3f) ? "mid_tower" : "mid_house", Zone.Works => Chance(.6f) ? "works" : "low_house", _ => Chance(.16f) ? "low_tower" : "low_house",
     };
@@ -132,7 +132,7 @@ public sealed partial class CityPlan
     void Palace(Block b)
     {
         // The seat of whoever rules here looks down the avenue to the main square, with gardens at its feet.
-        var front = (Centre - b.Mid).Normalized(); if (Math.Abs(front.Dot(Ahead)) > .9f) front = -Ahead; var side = Side(front); float s = Math.Min(b.Wide, b.Deep); var piece = CityParts.Any(Region is 13 or 4 or 0 ? "citadel" : "palace", rng); var size = CityParts.Size(piece); float k = Math.Clamp(s * .74f / Math.Max(size.X, size.Z), .4f, 2.4f); var at = b.Mid - front * s * .10f;
+        var front = (Centre - b.Mid).Normalized(); if (Math.Abs(front.Dot(Ahead)) > .9f) front = -Ahead; var side = Side(front); float s = Math.Min(b.Wide, b.Deep); var piece = CityParts.Any(Region is Lore.Citadel or Lore.Agea or Lore.OlympusMons ? "citadel" : "palace", rng); var size = CityParts.Size(piece); float k = Math.Clamp(s * .74f / Math.Max(size.X, size.Z), .4f, 2.4f); var at = b.Mid - front * s * .10f;
         Solid(piece, at, front, k, Look.HighWalls[0]); Spots.Add(new(Zone.Palace, At(b.Mid), s * .5f, size.Y * k * .8f));
         for (int i = -1; i <= 1; i += 2) { Put("statue", b.Mid + front * s * .38f + side * i * s * .14f, Face(front), 1.4f); for (int j = 0; j < 6; j++) Tree(b.Mid + front * s * (.42f - j * .15f) + side * i * s * .44f, 1, true); }
     }
@@ -141,7 +141,7 @@ public sealed partial class CityPlan
 
     public void Tree(Vector2 p, float scale, bool neat = false)
     {
-        if (Look.Lush <= .01f || Y(p) < Water + 1) return; string kind = World == World.Venus && Region != 24 ? "tree_palm" : Region == 19 ? "acacia" : neat ? "tree_neat" : World is World.Jupiter or World.Mars && Chance(.35f) ? "tree_tall" : "tree_round";
+        if (Look.Lush <= .01f || Y(p) < Water + 1) return; string kind = World == World.Venus && Region != Lore.Ishtar ? "tree_palm" : Region == Lore.Africa ? "acacia" : neat ? "tree_neat" : World is World.Jupiter or World.Mars && Chance(.35f) ? "tree_tall" : "tree_round";
         var c = Kind.Leaf; float k = Rand(.85f, 1.25f); Put(CityParts.Any(kind, rng), p, Rand(0, 6.28f), Vector3.One * scale * Rand(.8f, 1.2f), new(Math.Min(1, c.R * k + Rand(0, .05f)), Math.Min(1, c.G * k), c.B * k));
     }
     /// <summary>Rows of trees and lamps along the wide avenues.</summary>

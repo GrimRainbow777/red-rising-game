@@ -86,7 +86,7 @@ public partial class Dev : Node
             case "trouble":
             {
                 var e = RedRising.Rules.Engine.NewMatch(new MatchConfig { Map = MapSize.System, Turns = int.Parse(a[1]), Seed = 5, HomeStarts = true, Seats = [new(HouseId.Augustus, true), new(HouseId.Bellona, false), new(HouseId.Lune, false)] }); var s = e.S; var h = s.Houses[0];
-                s.Regions[9].StrikeEnds = 3; s.Regions[Lore.Phobos].Owner = 1; h.Relations[1] = s.Houses[1].Relations[0] = Relation.War; h.DocksShut = true; h.Helium = 80; h.Credits = 120; h.Influence = 90; s.Regions[7].Troops = 14; e.Resolve([[], [], []]); h.Relations[1] = s.Houses[1].Relations[0] = Relation.War; h.DocksShut = true; h.Decisions.Clear(); s.Regions[7].Owner = 0; Main.Start(new LocalMatch(e)); break;
+                s.Regions[Lore.Hellas].StrikeEnds = 3; s.Regions[Lore.Phobos].Owner = 1; h.Relations[1] = s.Houses[1].Relations[0] = Relation.War; h.DocksShut = true; h.Helium = 80; h.Credits = 120; h.Influence = 90; s.Regions[Lore.Argyre].Troops = 14; e.Resolve([[], [], []]); h.Relations[1] = s.Houses[1].Relations[0] = Relation.War; h.DocksShut = true; h.Decisions.Clear(); s.Regions[Lore.Argyre].Owner = 0; Main.Start(new LocalMatch(e)); break;
             }
             case "ready": while (Main.FindChildren("*", "", true, false).OfType<Button>().FirstOrDefault(b => b.Text is "Ready" or "Continue" && b.IsVisibleInTree()) is { } b) b.EmitSignal(BaseButton.SignalName.Pressed); break;
             case "play":

@@ -29,9 +29,9 @@ public sealed partial class CityPlan
                 for (int i = 0; i < 9; i++) lakes.Add((Vector2.FromAngle(Rand(0, MathF.Tau)) * R * Rand(2, 6.5f), Rand(120, 480), 0)); break;   // empty green islands farther out
             case Site.Platforms:
                 Water = 0; Floor(Centre, R * .50f, R * .50f, 30, 8); for (int i = 0; i < 6; i++) { float a = i * MathF.Tau / 6 + .45f, s = R * (i % 2 == 0 ? .26f : .20f); Floor(Local(MathF.Sin(a) * R * .88f, MathF.Cos(a) * R * .88f), s, s, i % 2 == 0 ? 24 : 38, 6); Bridge(0, i + 1); } break;
-            case Site.Deck when Region == 18:
+            case Site.Deck when Region == Lore.Flaminius:
                 Floor(Centre, R * .56f, R * .56f, 0, 16); for (int i = 0; i < 6; i++) { float a = (i + .5f) * MathF.Tau / 6; Floor(Local(MathF.Sin(a) * R * .96f, MathF.Cos(a) * R * .96f), R * .24f, R * .24f, i % 2 == 0 ? 0 : -26, 8); Bridge(0, i + 1); } break;
-            case Site.Deck when Region == 27:
+            case Site.Deck when Region == Lore.VenusYards:
                 Floor(Centre, R * .34f, R * 1.15f, 0, 4, 24); for (int i = 0; i < 6; i++) { int side = i % 2 * 2 - 1; Floor(Local(side * R * .66f, (i / 2 - 1) * R * .70f), R * .22f, R * .25f, i / 2 == 1 ? -18 : 10, 4, 14); Bridge(0, i + 1); } break;
             case Site.Deck:
                 // A piece of the great ring, with hanging docks on both sides.
@@ -52,7 +52,7 @@ public sealed partial class CityPlan
     {
         var (p, q) = (Plates[a], Plates[b]); var u = p.Mid; var v = q.Mid;
         // A long deck is left at the point beside the other floor, not from its middle.
-        if (p.Rim.Length == 8 && Look.Site == Site.Deck) { var side = Region == 27 ? Ahead : Right; u = p.Mid + side * (q.Mid - p.Mid).Dot(side); }
+        if (p.Rim.Length == 8 && Look.Site == Site.Deck) { var side = Region == Lore.VenusYards ? Ahead : Right; u = p.Mid + side * (q.Mid - p.Mid).Dot(side); }
         Vector2 Out(Plate k, Vector2 from, Vector2 to) { float lo = 0, hi = 1; for (int i = 0; i < 18; i++) { float m = (lo + hi) / 2; if (k.Has(from.Lerp(to, m), 5)) lo = m; else hi = m; } return from.Lerp(to, lo); }
         var s = Out(p, u, v); var e = Out(q, v, u); if (s.DistanceTo(e) < 6) return; Bridges.Add((s, e, 18, p.Y, q.Y)); Streets.Add(new([s, e], -24));
     }
@@ -69,7 +69,7 @@ public sealed partial class CityPlan
             {
                 // Terraces climb from the first view to the estates. Behind them the mountain goes on, and in front the land falls away to the clouds.
                 float t = up / R, climb = 150 * Smooth(-.75f, 1.0f, t) + 24 * (noise.At(side / 420, 5) - .5f), step = 25, ledge = Step(climb / step, .13f) * step, inside = Smooth(R * 1.15f, R * .95f, Math.Max(d, Math.Abs(side)));
-                float peak = Region == 0 ? 2100 : 1100, mount = peak * Smooth(R * 1.0f, R * 8.5f, up + Math.Abs(side) * -.22f) + 260 * noise.Ridges(x / 1500, z / 1500, 5) * wild * Smooth(-R, R * 2, up + Math.Abs(side));
+                float peak = Region == Lore.OlympusMons ? 2100 : 1100, mount = peak * Smooth(R * 1.0f, R * 8.5f, up + Math.Abs(side) * -.22f) + 260 * noise.Ridges(x / 1500, z / 1500, 5) * wild * Smooth(-R, R * 2, up + Math.Abs(side));
                 // The main square and the palace each lie on a broad terrace of their own.
                 float square = MathF.Floor((150 * Smooth(-.75f, 1.0f, 0) + 5) / step) * step; ledge = Mathf.Lerp(ledge, square, Smooth(145, 112, d));
                 float seat = MathF.Floor((150 * Smooth(-.75f, 1.0f, .34f) + 5) / step) * step; ledge = Mathf.Lerp(ledge, seat, Smooth(150, 118, Math.Abs(side)) * Smooth(.19f, .22f, t) * Smooth(.50f, .47f, t));
@@ -78,8 +78,8 @@ public sealed partial class CityPlan
             }
             case Site.Crater:
             {
-                float a = MathF.Atan2(c.Y, c.X), rim = R * (Region == 28 ? 1.75f : 1.9f) * (1 + .1f * MathF.Sin(a * 3 + Region) + .06f * MathF.Sin(a * 5)), k = d / rim, crest = k < 1 ? Smooth(.72f, 1, k) : Mathf.Lerp(.28f, 1, MathF.Exp(-(k - 1) * 3.2f));
-                return 4 + crest * (Region is 7 or 9 ? 260 : 360) * (.75f + .5f * noise.Ridges(x / 700, z / 700, 5)) + hills * 40 * wild + Dents(p, wild) + 500 * far * noise.Ridges(x / 4200, z / 4200, 4);
+                float a = MathF.Atan2(c.Y, c.X), rim = R * (Region == Lore.Caloris ? 1.75f : 1.9f) * (1 + .1f * MathF.Sin(a * 3 + Root) + .06f * MathF.Sin(a * 5)), k = d / rim, crest = k < 1 ? Smooth(.72f, 1, k) : Mathf.Lerp(.28f, 1, MathF.Exp(-(k - 1) * 3.2f));
+                return 4 + crest * (Region is Lore.Argyre or Lore.Hellas ? 260 : 360) * (.75f + .5f * noise.Ridges(x / 700, z / 700, 5)) + hills * 40 * wild + Dents(p, wild) + 500 * far * noise.Ridges(x / 4200, z / 4200, 4);
             }
             case Site.Coast:
             {
@@ -119,7 +119,7 @@ public sealed partial class CityPlan
     World World => Info.World;
     float Dents(Vector2 p, float wild)
     {
-        if (World is World.Earth or World.Venus || wild <= 0) return 0; if (bowls.Count == 0) for (int i = 0; i < 22; i++) bowls.Add((Vector2.FromAngle(i * 2.4f + Region) * R * (2 + i * .35f), 110 + i * 97 % 420, .13f));
+        if (World is World.Earth or World.Venus || wild <= 0) return 0; if (bowls.Count == 0) for (int i = 0; i < 22; i++) bowls.Add((Vector2.FromAngle(i * 2.4f + Root) * R * (2 + i * .35f), 110 + i * 97 % 420, .13f));
         float y = 0; foreach (var (at, size, deep) in bowls) { float e = p.DistanceTo(at) / size; if (e < 1.7f) y += (e < 1 ? e * e * 1.25f - 1 : .25f * MathF.Exp(-(e - 1) * 5)) * size * deep; } return y * wild;
     }
     /// <summary>The rock above a cavern.</summary>

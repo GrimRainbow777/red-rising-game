@@ -37,6 +37,7 @@ public partial class MapSolar : Node3D
         // Angles: 0 is right, 90 is towards the player, 180 is left. "tall" is the angle when the free space is not wider than high.
         Add(World.Mercury, "Mercury", 3.4f, 22, .46f, 16, tall: 8); Add(World.Venus, "Venus", 5.2f, 155, .82f, 24, tall: 200); var earth = Add(World.Earth, "Earth", 7.4f, 70, .90f, 26, tall: 38);
         Add(World.Luna, "Luna", 2.2f, -24, .42f, 16).Around = earth; Add(World.Mars, "Mars", 9.6f, 126, .78f, 24, tall: 128);
+        Add(World.Belt, "The Belt", 11.3f, 84, .36f, 14, tall: 100);
         Add(World.Jupiter, "Jupiter", 13.6f, 24, 1.80f, 44, tall: 66); Add(World.Saturn, "Saturn", 16.4f, 168, 1.30f, 30, tall: 222);
         Add(null, "Uranus", 20.5f, 312, .80f, 11, MapArt.Uranus); Add(null, "Neptune", 24f, 246, .82f, 10, MapArt.Neptune).Broad = MapGeo.Rad(-34);
         AddChild(belt = Belt(520));

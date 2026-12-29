@@ -32,7 +32,7 @@ public sealed partial class CityPlan
     {
         var y = YardOf(b);
         // The great elevators of Earth stand where the climb is shortest. The cable goes up in CityScene.
-        if (Region == 19 && b.Mid.DistanceTo(Local(-.1f * R, -.62f * R)) < 200) { float k = Math.Min(1, Math.Min(y.W, y.D) / 118); Solid("space_elevator_base", y.Mid, y.Z, k, Colors.White); Elevator = At(y.Mid) + new Vector3(0, 400 * k, 0); Spots.Add(new(Zone.Port, At(b.Mid), 70, 300)); return; }
+        if (Region == Lore.Africa && b.Mid.DistanceTo(Local(-.1f * R, -.62f * R)) < 200) { float k = Math.Min(1, Math.Min(y.W, y.D) / 118); Solid("space_elevator_base", y.Mid, y.Z, k, Colors.White); Elevator = At(y.Mid) + new Vector3(0, 400 * k, 0); Spots.Add(new(Zone.Port, At(b.Mid), 70, 300)); return; }
         Color w = Wall(Zone.Works); bool deck = Look.Site is Site.Deck or Site.Platforms; int n = Math.Clamp((int)((y.W - 30) / 46), 1, 4);
         for (int i = 0; i < n; i++) { var p = y.In((i - (n - 1) / 2f) * 46, y.D * .10f); Solid("landing_pad", p, y.Z, 1.2f, Colors.White); Pads.Add(At(p) + new Vector3(0, 9.7f, 0)); }
         float back = -y.D / 2 + 22; int m = Math.Max(1, (int)((y.W - 20) / 52)); for (int i = 0; i < m; i++) Solid(deck ? "station_module" : CityParts.Any("works", rng) is "refinery" ? "workshop_a" : "workshop_b", y.In((i - (m - 1) / 2f) * 50, back), y.Z, .95f, w);
