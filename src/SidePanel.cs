@@ -104,8 +104,8 @@ public partial class SidePanel : GamePanel
         if (region == Lore.Citadel && V.HomeFleet) Note("ship", "The Sovereign's home fleet guards Luna.", "The home fleet\nWhile the Praetorians hold the Citadel, no other fleet may lie over Luna, and no Iron Rain can fall on any of its provinces. Legions still land where a fleet lane ends.", Ui.Dim);
         if (region == Lore.Phobos && V.Me.DocksShut) Note("dock", "The docks are closed to your ships.", $"Closed docks\nYour provinces on Mars earn {(1 - Balance.DocksShare) * 100:0}% fewer credits, and helium-3 is worse to sell and to buy, until you hold Phobos or make peace with whoever does.", Ui.Bad);
         if (WorldOf(region) == World.Belt && V.Me.Rest == Region.Rebels) Note("ship", "The stations are closed to your ships.", $"Closed stations\nYour ships burn {Balance.NoStation:0} times the usual helium-3 on every flight to the Belt and away from it, until you take a station or make peace with whoever keeps one.", Ui.Bad);
-        else if (Balance.Perk(region) is { } perk) { int dot = perk.IndexOf(". ", StringComparison.Ordinal); Note(region switch { Lore.Phobos => "dock", Lore.Hildas or Lore.Ceres => "ship", Lore.Citadel => "influence", Lore.Callisto => "recruit", _ => "credits" }, perk[..(dot + 1)], $"{Place(region)}\n{perk[(dot + 2)..]}", Ui.Accent); }
-        if (Here.StrikeEnds >= V.Turn) Note("red", $"On strike until turn {Here.StrikeEnds + 1}", "A strike\nNobody works here, so the province earns nothing, and nobody can build or raise legions." + (V.IsMine(region) ? "\nRelief ends it at once, and so does a crackdown." : ""), Ui.Bad);
+        else if (Balance.Perk(region) is { } perk) { int dot = perk.IndexOf(". ", StringComparison.Ordinal); Note(region switch { Lore.Phobos => "dock", Lore.Hildas or Lore.Ceres => "ship", Lore.Citadel => "influence", Lore.Callisto or Lore.SouthernIce => "recruit", _ => "credits" }, perk[..(dot + 1)], $"{Place(region)}\n{perk[(dot + 2)..]}", Ui.Accent); }
+        Dug(Note); if (Here.StrikeEnds >= V.Turn) Note("red", $"On strike until turn {Here.StrikeEnds + 1}", "A strike\nNobody works here, so the province earns nothing, and nobody can build or raise legions." + (V.IsMine(region) ? "\nRelief ends it at once, and so does a crackdown." : ""), Ui.Bad);
     }
 
     void Facts(Kind kind)
@@ -131,7 +131,7 @@ public partial class SidePanel : GamePanel
         if (mine)
         {
             // The player knows every reason, even while nobody can say how strong the Rising already is.
-            var why = Balance.RisingGrowth(Hud.Ahead(V, planned).Me, region, count, Balance.EasyRule(V.Regions.Count, V.Rivals.Count + 1), (double)V.Turn / V.Turns, V.RisingPublic, me.Claiming || V.Rivals.Any(x => x.Claiming), V.Links(region).Count(x => V.Regions[x].Owner == Region.Rebels), V.BaseStands);
+            var why = Balance.RisingGrowth(Hud.Ahead(V, planned).Me, region, count, Balance.EasyRule(V.Regions.Count, V.Rivals.Count + 1), (double)V.Turn / V.Turns, V.RisingPublic, me.Claiming || V.Rivals.Any(x => x.Claiming), V.Links(region).Count(x => V.Regions[x].Owner == Region.Rebels), V.BaseStands, V.Rumor);
             tip += $"\nEach turn {Hud.Signed(why.Sum(x => x.By) * V.Pace)}%: {string.Join(", ", why.Where(x => Math.Abs(x.By * V.Pace) >= .05).OrderByDescending(x => Math.Abs(x.By)).Select(x => $"{x.Why} {Hud.Signed(x.By * V.Pace)}"))}.";
         }
         var bar = Bar("rising", "Rising", r.Rising ?? 0, tone, word, tone, $"The Rising\n{tip}{(kind == Kind.Rebels ? "" : $"\nFrom {Balance.CrackdownFrom:0}% a crackdown works. Below that it makes rebels of the innocent.\nFrom {Balance.UprisingFrom:0}% the province can rise up.")}", Balance.CrackdownFrom, Balance.UprisingFrom);
@@ -169,7 +169,7 @@ public partial class SidePanel : GamePanel
         var told = V.Me.News.Where(n => n.Kind == NewsKind.Bad && n.Turn == V.Turn - 1).ToList();
         // What only this House knows about a battle follows the news that everyone heard.
         string Whole(Happening x) { var more = told.Find(n => n.Region >= 0 && n.Region == x.Region); if (more != null) told.Remove(more); return more == null ? x.Text : $"{x.Text} {more.Text}"; }
-        var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(Whole).ToList(); bad.AddRange(told.Select(n => n.Text).Distinct());
+        var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && x.Attacker != x.Defender && x.Detail is not ("sent" or "home") && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(Whole).ToList(); bad.AddRange(told.Select(n => n.Text).Distinct());
         if (bad.Count > 0 && !V.Over)
         {
             var part = body.Add(Kit.Col(3)); part.Add(Kit.Heading("Bad news from last turn", "news")); part.Add(Kit.Card(out var words, 10, Ui.Bad, new Color(Ui.Raised, .7f), 8));

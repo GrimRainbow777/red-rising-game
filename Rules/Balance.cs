@@ -52,6 +52,10 @@ public static partial class Balance
         {
             OrderKind.Favor => new(1, Credits(10)),
             OrderKind.Intimidate => new(1),
+            OrderKind.Recruit when o.Key == "obsidians" => new(1, Credits(BandCredits), BandHelium),
+            OrderKind.Cruelty => new(1, Credits(CrueltyOf(o.Key)?.Credits ?? 0)),
+            OrderKind.Hostage => new(0, 0, 0, R(5 * inf)),
+            OrderKind.Truth => new(1, 0, 0, me.Holds(o.Region) ? 0 : R(TruthPrice * inf)),
             OrderKind.Recruit => new(1, Credits(o.Amount * (8 - (me.Has("pension") ? 2 : 0) - (me.Worlds.Contains(World.Mercury) ? 2 : 0) - (o.Region == Lore.Callisto ? CallistoDiscount : 0) - (me.Id == HouseId.Telemanus ? 1 : 0))), o.Amount * 3),
             // Legions walk for free on their own world inside the realm. An attack and a flight to another world burn helium-3.
             OrderKind.March => Lore.Crosses(o.From, o.Region) ? Flight(o.Amount * Fuel, o.Amount * LegionToll, Lore.Regions[o.From].World, Lore.Regions[o.Region].World) : new(1, 0, !me.Holds(o.Region) ? o.Amount * Fuel : 0),
@@ -67,7 +71,7 @@ public static partial class Balance
             OrderKind.Reward => new(1, Credits(10), 0, R(4 * inf)),
             OrderKind.Suborn => new(1, 0, 0, R(14 * inf)),
             OrderKind.Duel => new(1, 0, 0, R(8 * inf)),
-            OrderKind.DeclareWar => new(0, 0, 0, o.House >= 0 && o.House < me.Cause.Length && me.Cause[o.House] ? 0 : R(10 * inf)),
+            OrderKind.DeclareWar => new(0, 0, 0, o.Choice == BreakTruce ? R(BreakPrice * inf) : o.House >= 0 && o.House < me.Cause.Length && me.Cause[o.House] ? 0 : R(10 * inf)),
             OrderKind.Sell => new(0, 0, o.Amount),
             OrderKind.Buy => new(0, Math.Ceiling(o.Amount * BuyPrice(me))),
             OrderKind.OfferTruce => new(0, 0, 0, R(5 * inf)),
@@ -84,12 +88,12 @@ public static partial class Balance
         (1 + PerCommand * ((h.Holder(Office.Imperator)?.Command ?? 3) - 5))
         * (.7 + .3 * h.Mood(Color.Gold).Output) * (.7 + .3 * h.Mood(Color.Gray).Output)
         * (h.Holder(Office.Imperator)?.Trait == Trait.Ruthless ? 1.08 : 1)
-        * (h.Id == HouseId.Bellona ? 1.08 : 1) * (h.Has("merit") ? 1.1 : 1) * (h.Worlds.Contains(World.Jupiter) ? 1.15 : 1);
+        * (h.Id == HouseId.Bellona ? 1.08 : 1) * (h.Has("merit") ? 1.1 : 1) * (h.Worlds.Contains(World.Jupiter) ? 1.15 : 1) * Obsidians(h.Obsidians, h.Freed);
     /// <summary>The same for a rival, from what everybody knows: their Imperator, their House, their reforms and their worlds. The mood of their Colors stays secret.</summary>
     public static double KnownQuality(RivalView r)
     {
-        var imperator = r.Circle.FirstOrDefault(p => p.Office == Office.Imperator);
-        return (1 + PerCommand * ((imperator?.Command ?? 3) - 5)) * (imperator?.Trait == Trait.Ruthless ? 1.08 : 1) * (r.Id == HouseId.Bellona ? 1.08 : 1) * (r.Reforms.Contains("merit") ? 1.1 : 1) * (r.Worlds.Contains(World.Jupiter) ? 1.15 : 1);
+        var imperator = r.Circle.Serving(Office.Imperator);
+        return Obsidians(r.Obsidians, r.Freed) * (1 + PerCommand * ((imperator?.Command ?? 3) - 5)) * (imperator?.Trait == Trait.Ruthless ? 1.08 : 1) * (r.Id == HouseId.Bellona ? 1.08 : 1) * (r.Reforms.Contains("merit") ? 1.1 : 1) * (r.Worlds.Contains(World.Jupiter) ? 1.15 : 1);
     }
     /// <summary>How well the garrison of a province that belongs to somebody else fights, as far as the player can know.</summary>
     public static double KnownDefense(PlayerView v, RegionView t) => v.Rival(t.Owner) is { } r ? KnownQuality(r) * LastStand(r.Regions) * HomeGround(r.Id) : 1;
@@ -111,7 +115,7 @@ public static partial class Balance
     /// <summary>Chance that a fleet drives off another one. Only the Command of the two Imperators counts.</summary>
     public static double FleetChance(IEnumerable<Person> mine, IEnumerable<Person> theirs)
     {
-        static int Command(IEnumerable<Person> c) => c.FirstOrDefault(p => p.Office == Office.Imperator)?.Command ?? 3;
+        static int Command(IEnumerable<Person> c) => c.Serving(Office.Imperator)?.Command ?? 3;
         return Math.Clamp(.5 + .1 * (Command(mine) - Command(theirs)), .1, .9);
     }
     /// <summary>The enemy whose fleet has to be beaten before one can lie over this world: the one with the best Imperator.</summary>
@@ -140,7 +144,7 @@ public static partial class Balance
     /// How much the Rising grows in a province each turn, reason by reason, before the pace of the match. Land without a House belongs to a minor one.
     /// Progress is the share of the match that is over, and rebels is the number of rebel provinces next door.
     /// </summary>
-    public static List<(double By, string Why)> RisingGrowth(House? h, int region, int provinces, int easyRule, double progress, bool open, bool claim, int rebels, bool secret = false)
+    public static List<(double By, string Why)> RisingGrowth(House? h, int region, int provinces, int easyRule, double progress, bool open, bool claim, int rebels, bool secret = false, int city = 0)
     {
         double red = h?.Mood(Color.Red).Loyalty ?? 38;
         List<(double By, string Why)> g = [((60 - red) / 60 * 3.2, red < 60 ? "unhappy Reds" : "loyal Reds"), (Lore.Regions[region].Helium * .2, "helium-3 to dig"), (Lore.Regions[region].World == World.Mars ? .9 + 3.3 * progress : .5 + 2 * progress, "time")];
@@ -150,10 +154,10 @@ public static partial class Balance
             g.Add((-((h.Has("lungs") ? .7 : 0) + (h.Has("sky") ? 1.2 : 0)), "your reforms"));
             if (h.Id == HouseId.Augustus) g.Add((Math.Max(0, g.Sum(x => x.By)) * .1, "hatred of House Augustus"));
             g.Add((.2 * Math.Max(0, provinces - easyRule), "too many provinces for one House"));
-            if (h.Claiming) g.Add((1.2, "your claim"));
+            if (h.Claiming) g.Add((1.2, "your claim")); if (h.Bombed) g.Add((BombGrudge, "the city you bombed"));
         }
         else g = [.. g.Select(x => (x.By * .32, x.Why))]; // minor Houses live closer to their people
-        if (secret) g.Add((h == null ? BaseGrowth * .32 : BaseGrowth, "a hidden base on Mars"));
+        if (secret) g.Add((CityGrowth(city) * (h == null ? .32 : 1), city < Town ? "a hidden base on Mars" : "a hidden city on Mars"));
         if (open) g.Add((.5, "a Rising in the open")); if (claim) g.Add((.3, "a claim to the throne")); if (rebels > 0) g.Add((.9 * rebels, "rebels next door"));
         return g;
     }
@@ -201,6 +205,7 @@ public static partial class Balance
     /// <summary>What makes a province special, in one sentence, or null.</summary>
     public static string? Perk(int region) => region switch
     {
+        _ when region == Lore.SouthernIce => $"Home of the Obsidians. Whoever holds it can raise war bands here, for as long as the clans believe that Golds are gods.",
         Lore.Phobos => $"Trade port of Mars. While rebels or an enemy of yours hold it, your provinces on Mars earn {(1 - DocksShare) * 100:0}% fewer credits, and helium-3 sells for half.",
         Lore.Citadel => $"With {SenateStanding:0} standing you can court the Praetorians. That way the Senate also hands over the Dawn Scepter, and your claim is won sooner.",
         Lore.Io => $"Breadbasket of the Rim. Its owner earns {IoHarvest:0} credits for each province they hold at Jupiter and Saturn.",
@@ -226,7 +231,7 @@ public static partial class Balance
         {
             var info = Lore.Regions[r.Id]; count++; troops += r.Troops;
             if (h.Strikes(r.Id)) continue;
-            cr += (info.Credits + MarketYield * r.Markets + MineCredits(r.Id) * r.Mines) * (h.DocksShut && info.World == World.Mars ? DocksShare : 1); he += info.Helium + MineHelium(r.Id) * r.Mines; inf += info.Influence;
+            cr += (info.Credits + MarketYield * r.Markets + MineCredits(r.Id) * r.Mines) * (h.DocksShut && info.World == World.Mars ? DocksShare : 1); he += (info.Helium + MineHelium(r.Id) * r.Mines) * (1 + (CrueltyOf(h.Cruel.GetValueOrDefault(r.Id, ""))?.More ?? 0)); inf += info.Influence;
             if (Rim(r.Id)) rim++; if (r.Id == Lore.Io) io = true;
         }
         if (io) cr += IoHarvest * rim;
@@ -234,7 +239,7 @@ public static partial class Balance
         he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.25 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
             * QuotaYield(h.Quota);
         inf = inf * (.4 + .6 * h.Mood(Color.Copper).Output) + FameInfluence(h);
-        return new(cr * pace, he * pace, inf * pace, Math.Max(0, troops - FreeLegions * count) * Wage * RealmPrice(count) * pace);
+        return new(cr * pace, he * pace, inf * pace, Math.Max(0, troops - FreeLegions * count) * Wage * Thrift(h.Id) * RealmPrice(count) * pace);
     }
     /// <summary>Influence that comes with standing, before the pace of the match.</summary>
     public static double FameInfluence(House h) => h.Standing / 25;
@@ -291,7 +296,7 @@ public static partial class Balance
     /// <summary>Turns that a strike lasts unless relief or a crackdown ends it. Most helium-3 and credits that a raid carries off. Loyalty that Golds and Silvers lose when a province is taken in a massacre.</summary>
     public const int StrikeTurns = 3; public const double RaidHelium = 10, RaidCredits = 15, MassacreHurt = 2;
     /// <summary>What the hidden base adds to the Rising in every province. Informants who report from its province find it with this chance each turn.</summary>
-    public const double BaseGrowth = .5, BaseFind = .12;
+    public const double BaseGrowth = .5, BaseFind = .035;
     /// <summary>Storming the base costs this many credits. It brings standing and takes away this much of the Rising in every province. An agreement with it does that only for the House that makes it.</summary>
     public const double StormPrice = 25, StormFame = 7, StormRelief = 8, StormHurt = 6, PactRelief = 25, PactLoyalty = 8, PactGold = 8;
     public static double CrackdownPower(House h) => h.Has("quality") ? 45 : 30;
@@ -300,7 +305,7 @@ public static partial class Balance
     public const double ReliefPower = 15; public const double ReliefLoyalty = 4;
     /// <summary>Red loyalty from which rebels begin to listen, and the chance that they accept the terms.</summary>
     public const double ParleyLoyalty = 30;
-    public static double ParleyChance(House h) => Math.Clamp((h.Mood(Color.Red).Loyalty - ParleyLoyalty) / 50, 0, 1);
+    public static double ParleyChance(House h) => h.Bombed ? 0 : Math.Clamp((h.Mood(Color.Red).Loyalty - ParleyLoyalty) / 50, 0, 1);
     /// <summary>Loyalty won with the Reds and lost with the Golds when rebels accept terms.</summary>
     public const double ParleyMood = 6;
     /// <summary>What two of the reforms do at once in every province: they take away this much, or leave this share.</summary>
@@ -341,7 +346,7 @@ public static partial class Balance
     public const double RefusalFame = 3;
 
     /// <summary>The Cunning of a Politico, or what the House manages without one.</summary>
-    public static int Cunning(IEnumerable<Person> circle) => circle.FirstOrDefault(p => p.Office == Office.Politico)?.Cunning ?? 3;
+    public static int Cunning(IEnumerable<Person> circle) => circle.Serving(Office.Politico)?.Cunning ?? 3;
     /// <summary>Turns that informants report from the province they were sent to. From the lands around it they report 2 turns less.</summary>
     public static int InformantTurns(House h) => 4 + Cunning(h.Circle) / 3;
     /// <summary>Loyalty that a bribe takes, before the person's own nature counts.</summary>
@@ -377,7 +382,7 @@ public static partial class Balance
 }
 
 /// <summary>Decides whether an order is legal, using only what the player can see. The host runs the same check again.</summary>
-public static class Checker
+public static partial class Checker
 {
     public const int MaxSale = 999;
     public static (int Command, double Credits, double Helium, double Influence) Left(PlayerView v, IEnumerable<Order> queued)
@@ -397,7 +402,7 @@ public static class Checker
         var me = v.Me;
         bool regionOk = o.Region >= 0 && o.Region < v.Regions.Count;
         bool Same(OrderKind k) => queued.Any(q => q.Kind == k && q.Region == o.Region);
-        bool war(int seat) => v.Rival(seat) is { } r && (r.Relation == Relation.War || queued.Any(q => q.Kind == OrderKind.DeclareWar && q.House == seat));
+        bool war(int seat) => v.Rival(seat) is { } r && (r.Relation == Relation.War || queued.Any(q => q.Kind == OrderKind.DeclareWar && q.House == seat && q.Choice != Balance.BreakTruce));
 
         string? why = o.Kind switch
         {
@@ -405,8 +410,9 @@ public static class Checker
                 !Enum.IsDefined(o.Color) ? "Unknown Color." :
                 queued.Any(q => q.Kind is OrderKind.Favor or OrderKind.Intimidate && q.Color == o.Color) ? "One order a turn." : null,
             OrderKind.SetQuota => Enum.IsDefined(o.Quota) ? null : "Unknown quota.",
+            OrderKind.Recruit when o.Key == "obsidians" => Bands(v, queued, o),
             OrderKind.Recruit => !regionOk || !v.IsMine(o.Region) ? "You can only raise legions in your own provinces." : me.Strikes(o.Region) ? "Nobody works here until the strike is over." : o.Amount < 1 || o.Amount > Balance.MostRecruits ? $"Raise 1 to {Balance.MostRecruits} legions at a time."
-                : Same(OrderKind.Recruit) ? "You are already raising legions here." : me.Mood(Color.Gray).Obedience >= Obedience.Striking ? "The Grays refuse to enlist." : null,
+                : queued.Any(q => q.Kind == OrderKind.Recruit && q.Region == o.Region && q.Key == "") ? "You are already raising legions here." : me.Mood(Color.Gray).Obedience >= Obedience.Striking ? "The Grays refuse to enlist." : null,
             OrderKind.March or OrderKind.IronRain => Attack(),
             OrderKind.Build => !regionOk || !v.IsMine(o.Region) ? "You can only build in your own provinces." : me.Strikes(o.Region) ? "Nobody works here until the strike is over." : Same(OrderKind.Build) ? "One building each turn in a province."
                 : !Enum.IsDefined(o.Works) ? "Unknown works."
@@ -418,20 +424,20 @@ public static class Checker
                 : o.Region == Lore.Citadel && me.Standing < Balance.SenateStanding ? $"The Senate lets nobody speak to the Praetorians who has less than {Balance.SenateStanding:0} standing."
                 : Same(OrderKind.Court) ? "You are already courting this House." : null,
             OrderKind.Parley => !regionOk || v.Regions[o.Region].Owner != Region.Rebels ? "Only provinces held by the Rising can be parleyed with." : !v.Borders(o.Region) ? "You need a province next to it."
-                : Balance.ParleyChance(me) <= 0 ? $"The Rising will only talk if your Reds are above {Balance.ParleyLoyalty:0} loyalty." : Same(OrderKind.Parley) ? "Already talking." : null,
-            OrderKind.Appoint => me.Circle.Find(p => p.Id == o.Person) is not { } a ? "Unknown person." : !Enum.IsDefined(o.Office) ? "Unknown office." : a.Office == o.Office ? "Already holds this office."
+                : me.Bombed ? "No rebel will ever make terms with the House that bombed their city." : Balance.ParleyChance(me) <= 0 ? $"The Rising will only talk if your Reds are above {Balance.ParleyLoyalty:0} loyalty." : Same(OrderKind.Parley) ? "Already talking." : null,
+            OrderKind.Appoint => me.Circle.Find(p => p.Id == o.Person) is not { } a ? "Unknown person." : !Enum.IsDefined(o.Office) ? "Unknown office." : a.GuestOf >= 0 ? "They live elsewhere as a guest." : a.Office == o.Office ? "Already holds this office."
                 : queued.Any(q => q.Kind == OrderKind.Appoint) ? "One appointment each turn." : null,
-            OrderKind.Reward => me.Circle.All(p => p.Id != o.Person) ? "Unknown person." : queued.Any(q => q.Kind == OrderKind.Reward && q.Person == o.Person) ? "Already being rewarded." : null,
-            OrderKind.Suborn => v.Rival(o.House) is not { Alive: true } r1 || r1.Circle.All(p => p.Id != o.Person) ? "Unknown person."
+            OrderKind.Reward => me.Circle.Find(p => p.Id == o.Person) is not { } b ? "Unknown person." : b.GuestOf >= 0 ? "They live elsewhere as a guest." : queued.Any(q => q.Kind == OrderKind.Reward && q.Person == o.Person) ? "Already being rewarded." : null,
+            OrderKind.Suborn => v.Rival(o.House) is not { Alive: true } r1 || r1.Circle.FirstOrDefault(p => p.Id == o.Person) is not { } mark ? "Unknown person." : mark.GuestOf >= 0 ? "They are not at home."
                 : queued.Any(q => q.Kind == OrderKind.Suborn) ? "One bribe each turn." : null,
             OrderKind.Duel => v.Rival(o.House) is not { Alive: true } ? "Unknown House." : o.Choice is not (Balance.ToTheDeath or Balance.ToAYield) ? "Unknown terms." : queued.Any(q => q.Kind == OrderKind.Duel) ? "One challenge each turn."
                 : me.DuelReady > v.Turn ? $"Your champion rests until turn {me.DuelReady}."
-                : v.Rival(o.House)!.Relation == Relation.Truce ? "Not while a truce holds." : null,
+                : v.Rival(o.House)!.Relation == Relation.Truce ? "Not while a truce holds." : me.Holder(Office.Heir) == null ? "Your champion is not at home." : v.Rival(o.House)!.Circle.Serving(Office.Heir) == null ? "Their champion is not at home." : null,
             OrderKind.DeclareWar => v.Rival(o.House) is not { Alive: true } r2 ? "Unknown House." : r2.Relation == Relation.War ? "Already at war."
-                : r2.Relation == Relation.Truce ? $"A truce holds until turn {r2.TruceEnds}." : queued.Any(q => q.Kind == OrderKind.DeclareWar && q.House == o.House) ? "Already ordered." : null,
-            OrderKind.OfferTruce => v.Rival(o.House) is not { Alive: true } r3 ? "Unknown House." : r3.Relation != Relation.War ? "You are not at war."
+                : r2.Relation == Relation.Truce && o.Choice != Balance.BreakTruce ? $"A truce holds until turn {r2.TruceEnds}." : r2.Relation == Relation.Peace && o.Choice == Balance.BreakTruce ? "There is no truce to break." : queued.Any(q => q is { Kind: OrderKind.SendHome, Choice: Balance.GuestDead } && r2.Circle.Any(p => p.Id == q.Person)) ? "The death of their guest starts the war already." : queued.Any(q => q.Kind == OrderKind.DeclareWar && q.House == o.House) ? "Already ordered." : null,
+            OrderKind.OfferTruce => v.Rival(o.House) is not { Alive: true } r3 ? "Unknown House." : r3.Relation != Relation.War ? "You are not at war." : Grudge(v, r3) is { } old ? old
                 : me.Claiming || r3.Claiming ? "No truce is possible while either of you makes a claim."
-                : queued.Any(q => q.Kind == OrderKind.OfferTruce && q.House == o.House) ? "Already offered." : null,
+                : queued.Any(q => q.Kind == OrderKind.OfferTruce && q.House == o.House || q.Kind == OrderKind.Hostage && q.House == o.House) ? "Already offered." : null,
             OrderKind.Sell => o.Amount < 1 || o.Amount > MaxSale ? $"You can sell up to {MaxSale} helium-3 a turn." : queued.Any(q => q.Kind is OrderKind.Sell or OrderKind.Buy) ? "One trade each turn." : null,
             OrderKind.Buy => o.Amount < 1 || o.Amount > MaxSale ? $"You can buy up to {MaxSale} helium-3 a turn." : queued.Any(q => q.Kind is OrderKind.Sell or OrderKind.Buy) ? "One trade each turn." : null,
             OrderKind.Fleet => Sail(),
@@ -439,6 +445,7 @@ public static class Checker
             OrderKind.PressClaim => me.Claiming ? "Your claim already stands." : ClaimProblem(v),
             OrderKind.Answer => me.Decisions.Find(d => d.Id == o.Decision) is not { } dec ? "That moment has passed." : queued.Any(q => q.Kind == OrderKind.Answer && q.Decision == o.Decision) ? "Already answered."
                 : o.Choice < 0 || o.Choice >= Events.Of(dec.Key).Options.Length ? "Unknown answer." : null,
+            OrderKind.Cruelty or OrderKind.Hostage or OrderKind.SendHome or OrderKind.Truth => Realm(v, queued, o),
             _ => "Unknown order.",
         };
         if (why != null) return why;

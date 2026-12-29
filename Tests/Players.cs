@@ -22,7 +22,7 @@ static class Players
     static Order Guess(PlayerView v, Rng rng)
     {
         var mine = v.Mine.Select(r => r.Id).ToList(); int at = rng.Pick(mine), next = rng.Pick(v.Links(at)), troops = v.Regions[at].Troops ?? 0; var rival = rng.Pick(v.Rivals.ToList());
-        return (OrderKind)rng.Int((int)OrderKind.Fleet + 1) switch
+        return rng.Pick(Enum.GetValues<OrderKind>()) switch
         {
             OrderKind.Recruit => new(OrderKind.Recruit) { Region = at, Amount = 1 + rng.Int(Balance.MostRecruits) },
             OrderKind.March => new(OrderKind.March) { From = at, Region = next, Amount = 1 + rng.Int(Math.Max(1, troops)) },
@@ -35,6 +35,10 @@ static class Players
             OrderKind.Sell => new(OrderKind.Sell) { Amount = 1 + rng.Int(20) },
             OrderKind.Buy => new(OrderKind.Buy) { Amount = 1 + rng.Int(20) },
             OrderKind.Fleet => new(OrderKind.Fleet) { World = rng.Pick(v.Worlds.ToList()) },
+            OrderKind.Cruelty => new(OrderKind.Cruelty) { Region = at, Key = rng.Pick(Balance.Cruelties).Key },
+            OrderKind.Hostage => new(OrderKind.Hostage) { House = rival.Seat, Person = rng.Pick(v.Me.Circle).Id },
+            OrderKind.SendHome when v.Guests.FirstOrDefault().Who is { } guest => new(OrderKind.SendHome) { Person = guest.Id, Choice = rng.Int(2) },
+            OrderKind.Truth => new(OrderKind.Truth) { Region = Lore.SouthernIce },
             var kind => new(kind) { Region = at, Color = (Color)rng.Int(6), Quota = (Quota)rng.Int(3), Works = (Works)rng.Int(3), House = rival.Seat, Choice = rng.Int(2) },
         };
     }

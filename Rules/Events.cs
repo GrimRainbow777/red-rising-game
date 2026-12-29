@@ -17,8 +17,11 @@ public static class Events
     static string Stakes(int terms) { var s = Balance.Stakes(terms); return $"The winner gains {s.Fame:0} standing, {s.Influence:0} influence and {s.Gold:0} Gold loyalty. The loser drops {s.Shame:0} standing."; }
     /// <summary>True for a challenge to a duel, on either terms.</summary>
     public static bool IsDuel(string key) => key is "duel" or "yield";
+    /// <summary>What a bombed city means for the rest of the match, and what an open ear is worth.</summary>
+    const string Never = "never forgiven: the Rising grows faster in your land and no rebel makes terms with you";
+    static readonly string Listen = $"see the Rising in all your provinces for {Balance.ListenTurns} turns while it grows";
     /// <summary>True for what another House or a discovery brings to the table. Such a moment never comes up by chance.</summary>
-    public static bool Special(string key) => IsDuel(key) || key is "truce" or "base";
+    public static bool Special(string key) => IsDuel(key) || key is "truce" or "guest" or "base" or "refuge";
     /// <summary>True for a House with helium-3 to dig.</summary>
     static bool Digs(GameState s, House h) => s.Regions.Any(r => r.Owner == h.Seat && Lore.Regions[r.Id].Helium + r.Mines > 0);
 
@@ -36,8 +39,22 @@ public static class Events
         ]),
         new("base", "A door in the rock", "Your informants have followed a food cart that nobody would sign for. Behind a pump room {place} there is a door that is on no map, and behind the door are bunks, radios and a printing press. This is where the Rising is led from. They do not know yet that they have been found.", null,
         [
-            Opt("Storm it tonight", $"-{Balance.StormPrice:0} credits, +{Balance.StormFame:0} standing, the Rising -{Balance.StormRelief:0} in every province and slower from now on, Red loyalty -{Balance.StormHurt:0}", (e, h) => e.StormBase(h), credits: Balance.StormPrice),
-            Opt("Knock, and offer terms", $"The Rising -{Balance.PactRelief:0} in your provinces, Red loyalty +{Balance.PactLoyalty:0}, Gold loyalty -{Balance.PactGold:0}", (e, h) => e.BargainWithBase(h)),
+            Opt("Storm it tonight", $"-{Balance.StormPrice:0} credits, +{Balance.StormFame:0} standing, the Rising -{Balance.StormRelief:0} in every province and slower from now on, Red loyalty -{Balance.StormHurt:0}", (e, h) => e.StormBase(h, false), credits: Balance.StormPrice),
+            Opt("One bomb from orbit", $"-{Balance.BombPrice:0} credits, the Rising -{Balance.BombRelief:0} in every province, -{Balance.BombShame:0} standing, Red loyalty -{Balance.BombRed:0}, {Never}", (e, h) => e.BombBase(h, false), credits: Balance.BombPrice),
+            Opt("Knock, and offer terms", $"The Rising -{Balance.PactRelief:0} in your provinces, Red loyalty +{Balance.PactLoyalty:0}, Gold loyalty -{Balance.PactGold:0}, it moves and lives on", (e, h) => e.BargainWithBase(h, false)),
+            Opt("Close the door, and listen", Listen, (e, h) => e.ListenAtBase(h)),
+        ]),
+        new("refuge", "The city that is on no map", "The lift goes down for eleven minutes. Then the rock {place} opens, and there is a sky of stone with lamps in it. Below it lie streets, washing lines, a market without money, and more people than your informants could count: whole townships that were struck from the lists. The maps say that this mine was emptied three hundred years ago. Nobody down there has looked up yet.", null,
+        [
+            Opt("Send the legions in", $"-{Balance.TownStormPrice:0} credits, -{Balance.TownStormLegions} legions, +{Balance.TownStormFame:0} standing, the Rising -{Balance.TownStormRelief:0} in every province and slower from now on, Red loyalty -{Balance.TownStormHurt:0}", (e, h) => e.StormBase(h, true), credits: Balance.TownStormPrice),
+            Opt("Bring the rock down on it from orbit", $"-{Balance.TownBombPrice:0} credits, the Rising -{Balance.TownBombRelief:0} in every province, -{Balance.TownBombShame:0} standing, Gold loyalty +{Balance.TownBombGold:0}, Red loyalty -{Balance.TownBombRed:0}, {Never}", (e, h) => e.BombBase(h, true), credits: Balance.TownBombPrice),
+            Opt("Walk down alone, and ask for terms", $"The Rising -{Balance.TownPactRelief:0} in your provinces, Red loyalty +{Balance.TownPactLoyalty:0}, Gold loyalty -{Balance.TownPactGold:0}, they move and live on", (e, h) => e.BargainWithBase(h, true)),
+            Opt("Go back up, and say nothing", Listen, (e, h) => e.ListenAtBase(h)),
+        ]),
+        new("guest", "A guest at the door", "{house} offers more than a promise. They would send {guest} to live in your house, eat at your table, and be the first to pay if their word is broken. While the guest is with you, neither side could attack the other {until}.", null,
+        [
+            new("Open the door", "The fighting stops for longer than any other truce would hold. Whoever breaks it pays twice.", (e, h, d) => e.AcceptGuest(d.FromHouse, h.Seat, d.Person)),
+            new("Send the guest back", "There is no truce, and nobody is offended for long.", (e, h, d) => e.RefuseGuest(d.FromHouse, h.Seat, d.Person)),
         ]),
         new("truce", "An offer of truce", "{house} offers a truce. Neither side could attack the other for some time.", null,
         [
@@ -69,7 +86,7 @@ public static class Events
             Opt("Pay every one of them", "-15 credits, Gray loyalty +12", (e, h) => h.Mood(Color.Gray).AddLoyalty(12), credits: 15),
             Opt("Remind them of their oath", "Gray loyalty -8, Gray fear +12", (e, h) => { h.Mood(Color.Gray).AddLoyalty(-8); h.Mood(Color.Gray).AddFear(12); }),
         ]),
-        new("gala", "An invitation to a gala", "The oldest families of the Society are gathering for a night of music and hidden knives. Everyone will notice who comes, and who does not.", null,
+        new("gala", "An invitation to a gala", "The oldest families of the Society are gathering for a night of music and hidden knives. Everyone will notice who comes, and who does not.", (s, h) => !Balance.Plain(h.Id),
         [
             Opt("Arrive in splendor", "-25 credits, +10 influence, Gold loyalty +5", (e, h) => { h.Influence += 10; h.Mood(Color.Gold).AddLoyalty(5); }, credits: 25),
             Opt("Stay with your troops", "Gray loyalty +8, -3 standing", (e, h) => { h.Mood(Color.Gray).AddLoyalty(8); e.Shame(h, 3); }),
@@ -125,10 +142,20 @@ public static class Events
             Opt("Have the name taken off the list", "-18 credits, Gold loyalty +9", (e, h) => h.Mood(Color.Gold).AddLoyalty(9), credits: 18),
             Opt("Tell them that nobody is excused", "+4 standing, Gold loyalty -6", (e, h) => { h.Standing = Math.Min(100, h.Standing + 4); h.Mood(Color.Gold).AddLoyalty(-6); }),
         ]),
-        new("obsidians", "Snow on their boots", "A ship from the pole has brought Obsidians who have never seen a city. They have been taught that Golds are gods, and they are waiting for one to speak. The trader who brought them has a weeping sun on his hull, a permit from the Board of Quality Control, and a price.", null,
+        new("obsidians", "Snow on their boots", "A ship from the pole has brought Obsidians who have never seen a city. They have been taught that Golds are gods, and they are waiting for one to speak. The trader who brought them has a weeping sun on his hull, a permit from the Board of Quality Control, and a price.", (s, h) => !s.TruthTold,
         [
             Opt("Take them as your guard", "-22 credits, Gold loyalty +7, Red fear +10", (e, h) => { h.Mood(Color.Gold).AddLoyalty(7); h.Mood(Color.Red).AddFear(10); }, credits: 22),
             Opt("Send the ship back", "Gray loyalty +6, Gold loyalty -4", (e, h) => { h.Mood(Color.Gray).AddLoyalty(6); h.Mood(Color.Gold).AddLoyalty(-4); }),
+        ]),
+        new("luxury", "Crates from the Core", "A Silver from Luna has sent you furniture with gold leaf, forty Pinks to polish it, and a card that says a House of your rank should live like one. Your children have never seen so much of anything. They are waiting to hear what you will call it.", (s, h) => h.Id == HouseId.Raa,
+        [
+            Opt("Sell all of it, and send the people home free", "+18 credits, Red loyalty +4, Silver loyalty -6", (e, h) => { h.Credits += 18; h.Mood(Color.Red).AddLoyalty(4); h.Mood(Color.Silver).AddLoyalty(-6); }),
+            Opt("Send it back unopened", "+4 standing, Gold loyalty +4, Silver loyalty -4", (e, h) => { h.Standing = Math.Min(100, h.Standing + 4); h.Mood(Color.Gold).AddLoyalty(4); h.Mood(Color.Silver).AddLoyalty(-4); }),
+        ]),
+        new("stranger", "Boots at the door", "Somebody took off a pair of wet boots at your door and asked for shelter, and your youngest said yes before anyone could ask for a name. The name is on a list from Luna. Nobody touches a guest under your roof, and the ship that wants this one is already in orbit.", (s, h) => h.Id == HouseId.Raa,
+        [
+            Opt("A guest is a guest", "Gold loyalty +8, -10 influence", (e, h) => h.Mood(Color.Gold).AddLoyalty(8), influence: 10),
+            Opt("Give them a ship and a head start", "Gold loyalty +4, Blue loyalty +4, Copper loyalty -5", (e, h) => { h.Mood(Color.Gold).AddLoyalty(4); h.Mood(Color.Blue).AddLoyalty(4); h.Mood(Color.Copper).AddLoyalty(-5); }),
         ]),
         new("bloodprice", "A debt of blood", "A young Gold of your House has killed a guest in a duel that was meant to end with a yield. The mother of the guest did not ask for money. She spat blood on your doorstep, which is how a feud is declared, and a feud outlives everybody who is in it.", null,
         [
@@ -145,7 +172,7 @@ public static class Events
             Opt("Give them a ship of their own", "Blue loyalty +10, Gold loyalty -4", (e, h) => { h.Mood(Color.Blue).AddLoyalty(10); h.Mood(Color.Gold).AddLoyalty(-4); }),
             Opt("Send them where they are needed", "Blue loyalty -7, Gray loyalty +4", (e, h) => { h.Mood(Color.Blue).AddLoyalty(-7); h.Mood(Color.Gray).AddLoyalty(4); }),
         ]),
-        new("opera", "An opera about nobody", "The new opera tells of a House that burned its own city to keep it. Its Violet composer swears that it is about nobody. The tenor wears your colors.", null,
+        new("opera", "An opera about nobody", "The new opera tells of a House that burned its own city to keep it. Its Violet composer swears that it is about nobody. The tenor wears your colors.", (s, h) => !Balance.Plain(h.Id),
         [
             Opt("Attend, and applaud", "+10 influence, Gold loyalty -5", (e, h) => { h.Influence += 10; h.Mood(Color.Gold).AddLoyalty(-5); }),
             Opt("Close the opera house", "Gold loyalty +4, Silver loyalty -5", (e, h) => { h.Mood(Color.Gold).AddLoyalty(4); h.Mood(Color.Silver).AddLoyalty(-5); }),

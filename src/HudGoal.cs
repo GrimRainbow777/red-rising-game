@@ -127,7 +127,7 @@ public partial class HudGoal : GamePanel
             }
             else Say(Way("claim", Ui.Dim, "A rival takes the seat", "no claim yet", Ui.Dim), $"Any House can claim it under the same terms. Taking {throne} from them ends their claim.");
             var rising = Way("rising", v.RisingPublic ? Hud.Rebel : Ui.Dim, "The Rising wins", v.RisingPublic ? $"{v.RebelRegions} of {v.RebelLimit}" : "in hiding", v.RisingPublic ? Hud.Rebel : Ui.Dim);
-            if (v.RisingPublic) rising.Add(new Meter(100.0 * v.RebelRegions / v.RebelLimit, Hud.Rebel, 5)).Grow(); Say(rising, $"If rebels hold {v.RebelLimit} provinces, every House loses.");
+            if (v.RisingPublic) rising.Add(new Meter(100.0 * v.RebelRegions / v.RebelLimit, Hud.Rebel, 5)).Grow(); Say(rising, $"If rebels hold {v.RebelLimit} provinces, every House loses.{Hud.Rumor(v)}");
             Say(Way("exit", Ui.Dim, "Your House falls", n == 1 ? "1 province left" : $"{n} provinces", n <= 2 ? Ui.Bad : Ui.Dim), "It happens the moment you lose your last province.");
         }
     }

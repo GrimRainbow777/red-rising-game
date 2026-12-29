@@ -88,6 +88,13 @@ public partial class Dev : Node
                 var e = RedRising.Rules.Engine.NewMatch(new MatchConfig { Map = MapSize.System, Turns = int.Parse(a[1]), Seed = 5, HomeStarts = true, Seats = [new(HouseId.Augustus, true), new(HouseId.Bellona, false), new(HouseId.Lune, false)] }); var s = e.S; var h = s.Houses[0];
                 s.Regions[Lore.Hellas].StrikeEnds = 3; s.Regions[Lore.Phobos].Owner = 1; h.Relations[1] = s.Houses[1].Relations[0] = Relation.War; h.DocksShut = true; h.Helium = 80; h.Credits = 120; h.Influence = 90; s.Regions[Lore.Argyre].Troops = 14; e.Resolve([[], [], []]); h.Relations[1] = s.Houses[1].Relations[0] = Relation.War; h.DocksShut = true; h.Decisions.Clear(); s.Regions[Lore.Argyre].Owner = 0; Main.Start(new LocalMatch(e)); break;
             }
+            // realm [House] [REFUGEES]: a match on Mars with the Southern Ice, a truce with a guest on both sides, a war, and a hidden city of that size that informants have just found
+            case "realm":
+            {
+                var me = a.Length > 1 ? Enum.Parse<HouseId>(a[1]) : HouseId.Augustus; var e = RedRising.Rules.Engine.NewMatch(new MatchConfig { Map = MapSize.Mars, Turns = 40, Seed = 5, HomeStarts = true, Seats = [new(me, true), .. new[] { HouseId.Bellona, HouseId.Lune, HouseId.Raa }.Where(x => x != me).Select(x => new Seat(x, false))] }); var s = e.S; var h = s.Houses[0];
+                void Now() { h.Credits = 200; h.Helium = 120; h.Influence = 90; h.Decisions.Clear(); } void Bond(int x, Relation r) { h.Relations[x] = s.Houses[x].Relations[0] = r; h.TruceEnds[x] = s.Houses[x].TruceEnds[0] = 12; }
+                foreach (int r in new[] { Lore.SouthernIce, Lore.Lykos }) (s.Regions[r].Owner, s.Regions[r].Troops) = (0, 8); s.Regions[Lore.Lykos].Mines = 2; h.Obsidians = 2; s.Refugees = a.Length > 2 ? float.Parse(a[2]) : 40; Bond(1, Relation.Truce); Bond(2, Relation.War); s.Houses[1].Circle[2].GuestOf = 0; h.Circle[1].GuestOf = 1; Now(); e.Resolve([[], [], []]); Now(); if (a.Length > 2) h.Decisions.Add(new Decision { Id = s.NextId++, Key = s.Rumor >= Balance.Town ? "refuge" : "base", Region = s.Base }); Main.Start(new LocalMatch(e)); break;
+            }
             case "ready": while (Main.FindChildren("*", "", true, false).OfType<Button>().FirstOrDefault(b => b.Text is "Ready" or "Continue" && b.IsVisibleInTree()) is { } b) b.EmitSignal(BaseButton.SignalName.Pressed); break;
             case "play":
             {
@@ -142,8 +149,9 @@ public partial class Dev : Node
                 case "handover": Dialogs.Handover(G!, G!.V.Rivals[0].Seat, () => GD.Print("ready")); break;
                 case "decide":
                 {
-                    // More than one key makes them wait in line, as they do in a match.
-                    G!.V.Me.Decisions.Clear(); G.Orders.RemoveAll(o => o.Kind == OrderKind.Answer); foreach (var key in a.Skip(2)) G.V.Me.Decisions.Add(new Decision { Id = 9000 + G.V.Me.Decisions.Count, Key = key, FromHouse = key is "duel" or "yield" or "truce" ? G.V.Rivals[0].Seat : -1, Region = key == "base" ? 1 : -1 });
+                    // More than one key makes them wait in line, as they do in a match. Without a key it is the one that waits already.
+                    if (a.Length < 3) { G!.NextDecision(); break; }
+                    G!.V.Me.Decisions.Clear(); G.Orders.RemoveAll(o => o.Kind == OrderKind.Answer); foreach (var key in a.Skip(2)) G.V.Me.Decisions.Add(new Decision { Id = 9000 + G.V.Me.Decisions.Count, Key = key, FromHouse = key is "duel" or "yield" or "truce" or "guest" ? G.V.Rivals[0].Seat : -1, Person = G.V.Rivals[0].Circle[0].Id, Region = key is "base" or "refuge" ? Lore.Lykos : -1 });
                     G.NextDecision(); break;
                 }
             } break;

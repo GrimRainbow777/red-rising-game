@@ -170,7 +170,10 @@ public static partial class HelpDialog
         Fact(f, "fear", "Intimidate", $"+{Balance.ThreatFear:0} fear and −{Balance.ThreatHurt:0} loyalty, and it costs nothing but a command. Frighten the Reds, and it feeds the Rising in all your provinces.");
         Fact(f, "crackdown", "Fear breaks", $"It fades a little every turn. Whenever you lose a province or a claim, every Color fears you {Balance.LossFear:0} less, and twice as much when you lose the throne.");
         Fact(f, "mine", "The mine quota", $"A merciful quota digs {Percent(Balance.QuotaYield(Quota.Merciful))} of the helium-3, slowly wins the Reds and slows the Rising. A brutal one digs {Percent(Balance.QuotaYield(Quota.Brutal))}, sours them quickly and feeds the Rising.");
+        Fact(f, "hidden", "Cruel means", $"A false plague, planted vipers or gas bring {Span(Balance.Cruelties.Select(m => m.More))} more helium-3 from one province for a few turns. Every turn it may come out, and then Reds, standing and the Rising make you pay for it.");
     }
+    /// <summary>The first and the last value of a row of numbers, as in "7% to 22%".</summary>
+    static string Span(IEnumerable<double> n) { var all = n.Order().ToList(); return $"{Percent(all[0])} to {Percent(all[^1])}"; }
     static void Circle(VBoxContainer c, GameScreen g)
     {
         var v = g.V; Lead(c, "You rule through three people. They are very good at their work, and that is exactly the danger.");
@@ -196,14 +199,17 @@ public static partial class HelpDialog
         Fact(f, "attack", "After the battle", $"Winners bury people too. A failed attack costs {Shame(v, Balance.DefeatShame)} standing and {Balance.DefeatGray:0} Gray loyalty, and brings back about a third of the legions.");
         Fact(f, "imperator", "The last stand", $"A House with few provinces fights harder. Down to its last one, its troops are {Percent(Balance.LastStand(1) - 1)} stronger.");
         Fact(f, "rain", "The Iron Rain", $"Legions fall from orbit in starShells, on any province of the world where your fleet lies. They fight {Percent(Balance.RainBonus - 1)} better. Blues must be willing to fly, and the fleet then refits for {Balance.RestTurns(v.Pace)} turns. With {Balance.GrandRain} legions it costs {Money(v, new Order(OrderKind.IronRain) { Amount = Balance.GrandRain })}." + (v.Me.LongMatch ? $" A match this long is history in the making: at least {Balance.GrandRain} legions have to fall together, and the Whites bless it only for a House with {Balance.BlessingStanding:0} standing." : ""));
-        Fact(f, "parley", "Truce", $"Either side can offer one for {Money(v, new Order(OrderKind.OfferTruce))}. It holds for {Balance.TruceTurns(v.Turns)} turns. While either of you makes a claim, there is none.");
+        Fact(f, "parley", "Truce", $"Either side can offer one for {Money(v, new Order(OrderKind.OfferTruce))}. It holds for {Balance.TruceTurns(v.Turns)} turns. While either of you makes a claim, there is none. You can break it, but that costs at least {Shame(v, Balance.BreakShame(v.Me.Id, false))} standing.");
+        Fact(f, "circle", "Guests", $"One of your circle can live with a rival as a pledge. Such a truce holds for {Balance.GuestTruce(v.Turns, HouseId.Bellona)} turns, and breaking it costs far more. Your guest's office stands empty, and a guest may slip away. For House Raa a guest is sacred, and a broken word is never forgotten.");
+        Fact(f, "recruit", "Obsidians", $"Whoever holds the Southern Ice can raise up to {Balance.MostBands} war bands there. Each makes all troops of the House {Percent(Balance.BandStrength)} stronger, for as long as the clans believe that Golds are gods. Anyone with informants there can tell them the truth.");
     }
     static void Rising(VBoxContainer c, GameScreen g)
     {
         var v = g.V; Lead(c, $"Under every province there is another one. If the Rising takes {v.RebelLimit} of the {v.Regions.Count}, every House loses."); var f = Facts(c);
         Fact(f, "hidden", "You cannot see it", $"Its strength in a province runs from 0% to 100%, and only informants can tell you. Once the Rising is out in the open, your own provinces also show it from {Balance.NoticedFrom:0}% on.", Rebel);
         Fact(f, "red", "What feeds it", "Rich mines, unhappy Reds, a brutal quota, too many provinces for one House, rebels next door, and time.", Rebel);
-        Fact(f, "lock", "It has a hidden base", v.BaseStands ? $"Somewhere under a mine on Mars it prints, trains and plans, and feeds the Rising everywhere. Informants who report from the right province can find the door. Then you choose: storm it, or bargain." : "It had one. Somebody has burned it out, and the Rising grows more slowly since.", Rebel);
+        Fact(f, "lock", "It has a hidden base", v.BaseStands ? $"Somewhere under a mine on Mars it prints, trains and plans, and feeds the Rising everywhere. Informants who report from the right province can find the door. Then you choose: storm it, bomb it, bargain, or listen." : "It had one. Somebody has burned it out, and the Rising grows more slowly since.", Rebel);
+        if (v.BaseStands) Fact(f, "city", "The base can become a city", "Whoever is treated cruelly on Mars flees there: from brutal quotas, crackdowns, black screens and cruel means. The more people it has, the more it helps the Rising, and the easier it is to find. Rumors tell how large it is. A great city that nobody finds comes up into the light near the end.", Rebel);
         Part(c, $"From {Balance.UprisingFrom:0}% on, it rises up", "rising"); f = Facts(c);
         Fact(f, "red", "A strike", $"The Reds are tired, not yet furious. Nobody works in the province for {Balance.StrikeTurns} turns. Relief or a crackdown ends it at once.", Rebel);
         Fact(f, "hidden", "A raid", $"Masked people come for your stores. If the garrison is too weak, they take up to {Balance.RaidHelium:0} helium-3 and {Balance.RaidCredits:0} credits.", Rebel);

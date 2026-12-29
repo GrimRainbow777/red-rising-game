@@ -11,7 +11,7 @@ public static class Odds
     /// <summary>The duel this House could fight against another one, in the words of the orders: the odds with what is at stake, and the tip. Null when a champion is missing.</summary>
     public static (string Effect, string Tip)? Duel(PlayerView v, RivalView r, int terms)
     {
-        Person? mine = v.Me.Holder(Office.Heir), theirs = r.Circle.FirstOrDefault(p => p.Office == Office.Heir); if (mine == null || theirs == null) return null;
+        Person? mine = v.Me.Holder(Office.Heir), theirs = r.Circle.Serving(Office.Heir); if (mine == null || theirs == null) return null;
         var s = Balance.Stakes(terms); double shame = Balance.Shame(v.Me.Id, s.Shame);
         return ($"{WindowParts.Percent(Balance.DuelChance(v.Me.Id, mine, r.Id, theirs))} to win: standing +{s.Fame:0} or −{shame:0}",
             $"{mine.Name}, Blade {mine.Blade}, against {theirs.Name}, Blade {theirs.Blade}. They answer next turn.\nThe winner gains {s.Fame:0} standing, {s.Influence:0} influence and {s.Gold:0} Gold loyalty. The loser drops {s.Shame:0} standing"
@@ -24,7 +24,7 @@ public static class Odds
     public static double Caught(House me, RivalView r) => Math.Min(1, Balance.BribeCaught(me.Id, Balance.Cunning(me.Circle), Balance.Cunning(r.Circle), r.Reforms.Contains("quality")));
 
     /// <summary>How much loyalty this person gains or loses each turn while nothing else happens.</summary>
-    public static double Drift(PlayerView v, Person p) => p.Feels(Balance.OfficeDrift(v.Me.Id, p, v.Pace)) + Balance.Patience(p, v.Pace);
+    public static double Drift(PlayerView v, Person p) => p.GuestOf >= 0 ? p.Feels(-Balance.GuestDrift * v.Pace) : p.Feels(Balance.OfficeDrift(v.Me.Id, p, v.Pace)) + Balance.Patience(p, v.Pace);
 
     /// <summary>Loyalty won or lost when a person takes an office, and by the one who has to make room for them.</summary>
     public static (double Person, double Other) Appoint(Person p, Office to, Person? old) => (p.Feels(Balance.AppointMood(p, to)), old?.Feels(Balance.DisplacedMood(old, to, p.Office)) ?? 0);

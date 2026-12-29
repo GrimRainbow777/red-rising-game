@@ -271,13 +271,14 @@ public partial class GameScreen : Control
     public string Describe(Order o) => o.Kind switch
     {
         OrderKind.Favor => $"Favor {o.Color}", OrderKind.Intimidate => $"Intimidate {o.Color}", OrderKind.SetQuota => $"{o.Quota} quota",
-        OrderKind.Recruit => $"+{o.Amount} {Lore.Where(o.Region)}", OrderKind.March => $"{o.Amount}: {Place(o.From)} to {Lore.InText(o.Region)}",
+        OrderKind.Recruit when o.Key != "" => "A band of Obsidians", OrderKind.Recruit => $"+{o.Amount} {Lore.Where(o.Region)}", OrderKind.March => $"{o.Amount}: {Place(o.From)} to {Lore.InText(o.Region)}",
         OrderKind.IronRain => $"{o.Amount} on {Lore.InText(o.Region)}", OrderKind.Build => $"{char.ToUpper(One(o.Works)[0])}{One(o.Works)[1..]} {Lore.Where(o.Region)}",
-        OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Parley => $"{NameOf(o)} {Lore.Where(o.Region)}", OrderKind.Court => $"Court {Lore.Holder(o.Region)}",
+        OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Parley or OrderKind.Cruelty => $"{NameOf(o)} {Lore.Where(o.Region)}", OrderKind.Court => $"Court {Lore.Holder(o.Region)}",
         OrderKind.Appoint => $"{PersonName(o.Person)} as {o.Office}", OrderKind.Reward or OrderKind.Suborn => $"{NameOf(o)} {PersonName(o.Person)}",
-        OrderKind.Duel => $"Challenge {HouseName(o.House)}{(o.Choice == Balance.ToAYield ? "" : " to the death")}", OrderKind.DeclareWar => $"War on {HouseName(o.House)}", OrderKind.OfferTruce => $"Truce with {HouseName(o.House)}", OrderKind.Sell => $"Sell {o.Amount} helium-3", OrderKind.Buy => $"Buy {o.Amount} helium-3", OrderKind.Fleet => $"Fleet to {Lore.Of(o.World).Name}",
+        OrderKind.Duel => $"Challenge {HouseName(o.House)}{(o.Choice == Balance.ToAYield ? "" : " to the death")}", OrderKind.DeclareWar when o.Choice == Balance.BreakTruce => $"Break the truce with {HouseName(o.House)}", OrderKind.DeclareWar => $"War on {HouseName(o.House)}", OrderKind.OfferTruce => $"Truce with {HouseName(o.House)}", OrderKind.Sell => $"Sell {o.Amount} helium-3", OrderKind.Buy => $"Buy {o.Amount} helium-3", OrderKind.Fleet => $"Fleet to {Lore.Of(o.World).Name}",
         OrderKind.Reform => Lore.Reform(o.Key).Name, OrderKind.PressClaim => $"Claim {V.Prize}",
-        OrderKind.Answer => V.Me.Decisions.Find(d => d.Id == o.Decision) is { } d ? Events.Of(d.Key).Options[o.Choice].Label : "Answer", _ => o.Kind.ToString(),
+        OrderKind.Answer => V.Me.Decisions.Find(d => d.Id == o.Decision) is { } d ? Events.Of(d.Key).Options[o.Choice].Label : "Answer",
+        OrderKind.Hostage => $"{PersonName(o.Person)} to {HouseName(o.House)}", OrderKind.SendHome => $"{(o.Choice == Balance.GuestDead ? "Kill" : "Send home")} {PersonName(o.Person)}", OrderKind.Truth => "The truth for the clans of the ice", _ => o.Kind.ToString(),
     };
     public static string Upper(string text) => char.ToUpperInvariant(text[0]) + text[1..];
     public static string One(Works w) => w switch { Works.Forts => "fort", Works.Mines => "mine", _ => "market" };
@@ -286,14 +287,16 @@ public partial class GameScreen : Control
     /// <summary>What an order is, for tooltips and headings.</summary>
     public string NameOf(Order o) => o.Kind switch
     {
-        OrderKind.Recruit => "Raise legions", OrderKind.March => V.IsMine(o.Region) ? "Move legions" : "Attack", OrderKind.IronRain => "Iron Rain", OrderKind.Suborn => "Bribe", OrderKind.Duel => "Challenge", OrderKind.DeclareWar => "Declare war",
-        OrderKind.OfferTruce => "Offer a truce", OrderKind.PressClaim => "Claim", OrderKind.SetQuota => "Mine quota", OrderKind.Answer => "Your answer", _ => o.Kind.ToString(),
+        OrderKind.Recruit => o.Key == "" ? "Raise legions" : "Raise Obsidians", OrderKind.March => V.IsMine(o.Region) ? "Move legions" : "Attack", OrderKind.IronRain => "Iron Rain", OrderKind.Suborn => "Bribe", OrderKind.Duel => "Challenge", OrderKind.DeclareWar => o.Choice == Balance.BreakTruce ? "Break the truce" : "Declare war",
+        OrderKind.OfferTruce => "Offer a truce", OrderKind.PressClaim => "Claim", OrderKind.SetQuota => "Mine quota", OrderKind.Answer => "Your answer",
+        OrderKind.Cruelty => Balance.CrueltyOf(o.Key)?.Name ?? "Cruel means", OrderKind.Hostage => "Offer a guest", OrderKind.SendHome => o.Choice == Balance.GuestDead ? "Kill a guest" : "Send a guest home", OrderKind.Truth => "Tell the truth", _ => o.Kind.ToString(),
     };
     public string IconOf(Order o) => o.Kind switch
     {
         OrderKind.Favor => "loyalty", OrderKind.Intimidate => "fear", OrderKind.SetQuota => "mine", OrderKind.Recruit => "recruit", OrderKind.March => V.IsMine(o.Region) ? "march" : "attack", OrderKind.IronRain => "rain",
         OrderKind.Build => o.Works switch { Works.Forts => "fort", Works.Mines => "mine", _ => "market" }, OrderKind.Informants => "informants", OrderKind.Crackdown => "crackdown", OrderKind.Relief => "relief", OrderKind.Court => "court", OrderKind.Parley => "parley",
-        OrderKind.Appoint => "appoint", OrderKind.Reward => "reward", OrderKind.Suborn => "bribe", OrderKind.Duel => "duel", OrderKind.DeclareWar => "war", OrderKind.OfferTruce => "parley", OrderKind.Sell => "sell", OrderKind.Buy => "helium", OrderKind.Fleet => "ship", OrderKind.Reform => "reform", OrderKind.PressClaim => "claim", _ => "check",
+        OrderKind.Appoint => "appoint", OrderKind.Reward => "reward", OrderKind.Suborn => "bribe", OrderKind.Duel => "duel", OrderKind.DeclareWar => "war", OrderKind.OfferTruce => "parley", OrderKind.Sell => "sell", OrderKind.Buy => "helium", OrderKind.Fleet => "ship", OrderKind.Reform => "reform", OrderKind.PressClaim => "claim",
+        OrderKind.Cruelty => "mine", OrderKind.Hostage => "circle", OrderKind.SendHome => o.Choice == Balance.GuestDead ? "blade" : "loyalty", OrderKind.Truth => "signal", _ => "check",
     };
     public static (string Icon, Color Tone) Tone(NewsKind k) => k switch
     {

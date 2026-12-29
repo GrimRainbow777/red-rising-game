@@ -113,7 +113,7 @@ public partial class HudTop : GamePanel
         var v = Game.V; if (Game.Window is NewsWindow) read = (v.Seat, v.Turn);
         var shaky = v.Me.Circle.Where(p => p.Loyalty < 35).ToList(); var empty = Enum.GetValues<Office>().Where(o => v.Me.Holder(o) == null).ToList(); var claims = v.Rivals.Where(r => r.Claiming).ToList();
         int fresh = read == (v.Seat, v.Turn) ? 0 : v.Me.News.Count(n => n.Turn == v.Turn - 1); int passed = v.Me.Reforms.Count;
-        Open("circle", "C", "Inner circle", "The three people you rule through." + string.Concat(empty.Select(o => $"\n!Nobody is your {o}.")) + string.Concat(shaky.Select(p => $"\n!{p.Name} may soon betray you.")), empty.Count + shaky.Count, Ui.Bad, () => new CircleWindow());
+        Open("circle", "C", "Inner circle", "The three people you rule through." + string.Concat(empty.Select(o => $"\n!{(v.Me.Circle.Find(p => p.Office == o) is { } away ? $"{away.Name}, your {o}, is a guest of {Game.HouseName(away.GuestOf)}." : $"Nobody is your {o}.")}")) + string.Concat(shaky.Select(p => $"\n!{p.Name} may soon betray you.")), empty.Count + shaky.Count, Ui.Bad, () => new CircleWindow());
         Open("rivals", "R", "Rival Houses", "Their strength, and what you can do with or against them." + string.Concat(claims.Select(r => $"\n!{Game.HouseName(r.Seat)} claims {v.Prize}.")), claims.Count, Ui.Bad, () => new RivalsWindow());
         Open("reform", "F", "Reforms", $"Lasting laws, bought with influence. {passed} of {Lore.Reforms.Length} have passed.", 0, Ui.Bad, () => new ReformsWindow());
         Open("news", "N", "News", fresh > 0 ? $"{fresh} new since your last turn." : "What has happened in the last turns.", fresh, Ui.Accent, () => new NewsWindow());
