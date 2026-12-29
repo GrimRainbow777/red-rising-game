@@ -83,6 +83,30 @@ static class Measure
         });
         Console.WriteLine($"{map,-6} {turns,4} {houses} {d,-6} | length {length / n,4:0} ({Pct(length / n, turns),3:0}%)  first gain turn {first / n:0.0}  claims {claims / n:0.0}, in {Pct(claimed, n),3:0}% of matches, fought over {Pct(fought, claims),3:0}%, broken {Pct(broken, claims),3:0}% | crisis {Pct(crisis, n),3:0}%  rebels {Pct(rebels, n),3:0}% | same leader for the last {Pct(tail / Math.Max(1, won), length / n),3:0}% of it | winner was not first after a third {Pct(back, won),3:0}%, was last {Pct(early, won),3:0}% | decided by score {Pct(limit, n),3:0}%, close {Pct(close, limit),3:0}%");
     }
+    /// <summary>Whether attacks succeed as often as the screen says, with and without the help that a rival could send from next door.</summary>
+    public static void Odds(int n, MapSize map, int turns, int houses)
+    {
+        var said = new Dictionary<(string, int), (int All, int Won, int Worst)>();
+        Parallel.For(0, n, Threads, i =>
+        {
+            var e = Engine.NewMatch(Config((ulong)(60000 + i), turns, houses, Difficulty.Fair, map, true));
+            while (!e.S.Over)
+            {
+                var all = AllAi(e); var told = new List<(int Seat, int Region, string Who, double Said, double Worst)>();
+                foreach (var h in e.S.Houses.Where(h => h.Alive))
+                {
+                    var v = e.View(h.Seat);
+                    foreach (var g in all[h.Seat].Where(o => o.Kind is OrderKind.March or OrderKind.IronRain && !v.IsMine(o.Region)).GroupBy(o => o.Region))
+                        if (v.Regions[g.Key] is var t && Balance.Forecast(v, g.First(), g.Skip(1), v.Me) is double p) told.Add((h.Seat, g.Key, t.Owner < 0 ? "minor or rebels" : "rival", p, Balance.Forecast(v, g.First(), g.Skip(1), v.Me, Balance.Reinforcements(v, t))!.Value));
+                }
+                e.Resolve(all);
+                foreach (var x in told) if (e.S.Happenings.FirstOrDefault(a => a.Kind is HappeningKind.Battle or HappeningKind.IronRain && a.Attacker == x.Seat && a.Region == x.Region) is { } b)
+                    lock (sync) { var key = (x.Who, (int)Math.Min(9, x.Said * 10)); var (a, w, l) = said.GetValueOrDefault(key); said[key] = (a + 1, w + (b.Success ? 1 : 0), l + (int)Math.Round(100 * x.Worst)); }
+            }
+        });
+        Console.WriteLine($"\n{map} {turns} turns, {houses} Houses: what the screen promised, and how often it came true");
+        foreach (var ((who, step), (a, w, l)) in said.OrderBy(x => x.Key)) Console.WriteLine($"  {who,-16} {step * 10,3}% and more: {a,6} attacks, {Pct(w, a),3:0}% won, {l / a,3}% was the promise if all help comes");
+    }
     static readonly Lock sync = new();
 
     // ---------------------------------------------------------------- is a choice worth making?

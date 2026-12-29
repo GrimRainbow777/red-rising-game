@@ -52,7 +52,7 @@ static class Players
         foreach (var d in me.Decisions) for (int i = 0; i < 6 && !Do(new(OrderKind.Answer) { Decision = d.Id, Choice = rng.Int(Events.Of(d.Key).Options.Length) }); i++) ;
         Do(new(OrderKind.PressClaim));
         foreach (var r in v.Rivals) if (r.Claiming) Do(new(OrderKind.DeclareWar) { House = r.Seat });
-        if (me.Credits < 25 && me.Helium > 35) Do(new(OrderKind.Sell) { Amount = 20 });
+        if (me.Helium > 60) Do(new(OrderKind.Sell) { Amount = (int)me.Helium - 40 });
         // What the screen shows in red or yellow comes first, but never more than half of the commands.
         int most = Math.Max(1, Balance.Commands(v) / 2);
         foreach (var c in Enum.GetValues<Color>().Where(c => me.Mood(c).Obedience != Obedience.Willing).OrderBy(c => me.Mood(c).Hold)) if (list.Count(o => o.Kind == OrderKind.Favor) < most) Do(new(OrderKind.Favor) { Color = c });

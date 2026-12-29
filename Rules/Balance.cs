@@ -89,7 +89,7 @@ public static class Balance
     /// <summary>Legions that a rival could move into this province from next door in the same turn, as far as the player can know.</summary>
     public static int Reinforcements(PlayerView v, RegionView t) => t.Owner < 0 ? 0 : v.Links(t.Id).Select(l => v.Regions[l]).Where(r => r.Owner == t.Owner).Sum(r => Math.Max(0, (r.Troops ?? 4) - 1));
     /// <summary>Extra strength a House has only on its own ground.</summary>
-    public static double HomeGround(HouseId h) => h == HouseId.Raa ? 1.2 : 1;
+    public static double HomeGround(HouseId h) => h == HouseId.Raa ? T("raa", 1.2) : 1;
 
     /// <summary>Most legions that one order can raise.</summary>
     public static readonly int MostRecruits = (int)T("most", 10);
@@ -115,7 +115,7 @@ public static class Balance
             g.Add((h.Quota switch { Quota.Merciful => -.7, Quota.Brutal => 1.6, _ => 0 }, $"{h.Quota.ToString().ToLowerInvariant()} quota"));
             g.Add((-((h.Has("lungs") ? .7 : 0) + (h.Has("sky") ? 1.2 : 0)), "your reforms"));
             if (h.Id == HouseId.Augustus) g.Add((Math.Max(0, g.Sum(x => x.By)) * .1, "hatred of House Augustus"));
-            g.Add((.2 * Math.Max(0, provinces - easyRule), "too many provinces for one House"));
+            g.Add((T("over", .2) * Math.Max(0, provinces - easyRule), "too many provinces for one House"));
             if (h.Claiming) g.Add((1.2, "your claim"));
         }
         else g = [.. g.Select(x => (x.By * .32, x.Why))]; // minor Houses live closer to their people
@@ -172,7 +172,7 @@ public static class Balance
             cr += info.Credits + MarketYield * r.Markets; he += info.Helium + MineYield * r.Mines; inf += info.Influence; troops += r.Troops;
         }
         cr *= h.Mood(Color.Silver).Output * (h.Id == HouseId.Julii ? 1.25 : 1) * (h.Has("charter") ? 1.15 : 1);
-        he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.25 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
+        he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? T("aug", 1.4) : 1) * (h.Has("laurel") ? 1.25 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
             * QuotaYield(h.Quota);
         inf = inf * (.4 + .6 * h.Mood(Color.Copper).Output) + FameInfluence(h);
         return new(cr * pace, he * pace, inf * pace, Math.Max(0, troops - FreeLegions * count) * Wage * RealmPrice(count) * pace);
@@ -180,7 +180,7 @@ public static class Balance
     /// <summary>Influence that comes with standing, before the pace of the match.</summary>
     public static double FameInfluence(House h) => h.Standing / 25;
     /// <summary>What computer Houses earn, compared with a human player. Difficulty changes nothing else about the rules.</summary>
-    public static double Edge(Difficulty d) => d switch { Difficulty.Gentle => T("gentle", .7), Difficulty.Harsh => 1.25, _ => 1 };
+    public static double Edge(Difficulty d) => d switch { Difficulty.Gentle => T("gentle", .7), Difficulty.Harsh => T("harsh", 1.25), _ => T("fair", 1) };
     /// <summary>Gentle Houses leave a person alone during this share of the match, and claim nothing before the second one.</summary>
     public static readonly double GentlePeace = T("gpeace", .3), GentleClaim = T("gclaim", .6);
     /// <summary>Standing drifts toward this value. People look up to whoever sits on the throne, or rules a whole world.</summary>
@@ -194,7 +194,7 @@ public static class Balance
     public const double CourtGoal = 100, CourtRivalry = 12;
     public static double CourtGain(House h, int region) => (T("court", 40) + h.Standing / 4) * CourtEase(region);
     /// <summary>Well guarded minor Houses take longer to win over: 1 for a guard of 4 legions, about half for the Citadel.</summary>
-    public static double CourtEase(int region) => 1 / (1 + .11 * Math.Max(0, Lore.Regions[region].Guard - 4));
+    public static double CourtEase(int region) => 1 / (1 + .11 * Math.Max(0, Lore.GuardOf(region) - 4));
     public static double FavorGain(Mood m) => 13 / (1 + m.Spoiled);
     /// <summary>The Color that resents a favor to another.</summary>
     public static Color Resents(Color favored) => favored switch

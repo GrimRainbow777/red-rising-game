@@ -84,6 +84,7 @@ public static class Lore
     public static string Where(int region) => Regions[region] is var r && r.At != "" ? $"{r.At} {Bare(r.Name)}" : (r.Satellite ? "on " : "in ") + r.Name;
 
     public static int Count(MapSize m) => m switch { MapSize.Mars => 13, MapSize.Luna => 19, MapSize.Core => 31, _ => Regions.Length };
+    public static int GuardOf(int r) => Regions[r].Guard + (int)Balance.T(Regions[r].World switch { World.Mars => "gm", World.Luna => "gl", World.Venus or World.Mercury => "gv", World.Earth => "ge", _ => "gj" }, 0);
     public static string NameOf(MapSize m) => m switch { MapSize.Mars => "Mars", MapSize.Luna => "Mars and Luna", MapSize.Core => "The Core", _ => "The Solar System" };
     public static int MaxHouses(MapSize m) => m switch { MapSize.Mars => 4, MapSize.Luna => 4, MapSize.Core => 5, _ => 6 };
     /// <summary>The province a House must hold to claim the Sovereign's seat.</summary>
@@ -119,7 +120,7 @@ public static class Lore
             // Olympus Mons is Bellona land in the books, Lykos belongs to Augustus, and Telemanus lives in the east.
             HouseId.Augustus => [9, 7, 3], HouseId.Bellona => [0, 1, 2], HouseId.Telemanus => [10, 11, 8],
             // On a map with Venus the Julii run their trade from there, which leaves more room on Mars.
-            HouseId.Julii => m is MapSize.Core or MapSize.System ? [25, 26] : [6, 5, 12], HouseId.Lune => [17, 16], _ => [33, 34],
+            HouseId.Julii => m is MapSize.Core or MapSize.System && Balance.T("jm", 0) == 0 ? [25, 26] : [6, 5, 12], HouseId.Lune => [17, 16], _ => [33, 34],
         };
         return home[0] < Count(m) ? home : null;
     }
@@ -129,7 +130,7 @@ public static class Lore
     /// </summary>
     public static int[]? Home(HouseId h, MapSize m, IEnumerable<HouseId> houses) => HomeOf(h, m) is { } home ? Land(home, m, houses.Where(o => o != h).Select(o => HomeOf(o, m)).OfType<int[]>()) : null;
     /// <summary>The part of a starting place that a House really gets, when these are the places of the others. On Mars alone it is always two provinces.</summary>
-    public static int[] Land(int[] place, MapSize m, IEnumerable<int[]> others) => [.. place.Take(m == MapSize.Mars ? 2 : 2 + others.Count(o => Regions[o[0]].World == Regions[place[0]].World))];
+    public static int[] Land(int[] place, MapSize m, IEnumerable<int[]> others) => [.. place.Take(m == MapSize.Mars ? 2 : (int)Balance.T("base", 2) + others.Count(o => Regions[o[0]].World == Regions[place[0]].World))];
 
     public static readonly HouseInfo[] Houses =
     [

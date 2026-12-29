@@ -176,7 +176,7 @@ sealed class Planner
         var red = me.Mood(Color.Red);
         // The present quota is kept for a while, so that the mines do not change course every other turn.
         double calm = red.Loyalty + (me.Quota == Quota.Merciful ? -4 : me.Quota == Quota.Brutal ? 4 : 0);
-        var quota = calm < 47 ? Quota.Merciful : calm > (me.Helium < 30 ? 66 : 76) ? Quota.Brutal : Quota.Standard;
+        var quota = calm < T("qlow", 47) ? Quota.Merciful : calm > (me.Helium < 30 ? 66 : T("qhigh", 76)) ? Quota.Brutal : Quota.Standard;
         if (quota != me.Quota) Try(new Order(OrderKind.SetQuota) { Quota = quota });
 
         if (claimant != null && claimant.Relation == Relation.Peace && !(gentle && claimant.ClaimTurns < v.ClaimHold / 2)) Try(new Order(OrderKind.DeclareWar) { House = claimant.Seat });

@@ -25,7 +25,7 @@ public sealed class Engine
         foreach (var info in Lore.Regions.Take(count))
             s.Regions.Add(new Region
             {
-                Id = info.Id, Owner = Region.Minor, Forts = info.Forts, Troops = info.Guard - (int)Balance.T("guard", 1) + (int)Balance.T(info.World switch { World.Mars => "gm", World.Luna => "gl", World.Venus or World.Mercury => "gv", World.Earth => "ge", _ => "gj" }, 0) + e.rng.Int(2),
+                Id = info.Id, Owner = Region.Minor, Forts = info.Forts, Troops = Lore.GuardOf(info.Id) - (int)Balance.T("guard", 1) + e.rng.Int(2),
                 Rising = e.rng.Range(2, 12) + info.Helium, Favor = new double[n],
             });
         var places = Lore.Starts(c.Map).ToList();
@@ -50,7 +50,7 @@ public sealed class Engine
             foreach (var o in Enum.GetValues<Office>()) h.Circle.Add(e.NewPerson(e.FreshName(h), h.Id, o));
             foreach (int r in starts[seat])
             {
-                s.Regions[r].Owner = seat; s.Regions[r].Troops = 5 + (int)(Balance.T("shared", 0) * (starts[seat].Length - 2));
+                s.Regions[r].Owner = seat; s.Regions[r].Troops = 5 + (int)(Balance.T("shared", 0) * (starts[seat].Length - 2)) + (int)(c.HomeStarts ? Balance.T("l" + h.Id.ToString()[..1], 0) : 0);
             }
             e.Tell(h, NewsKind.Politics, c.Map == MapSize.Mars
                 ? "The ArchGovernor of Mars is dead and Agea has no master. Whoever takes this planet can take the Sovereign's seat."
