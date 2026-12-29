@@ -45,9 +45,9 @@ sealed partial class Planner
             if (from.Relation != Relation.War || Honest || me.Standing < Balance.ClaimStanding + 5) Try(new Order(OrderKind.SendHome) { Person = p.Id });
             else if (wronged && me.Id == HouseId.Augustus && !gentle && rng.Chance(.08)) Try(new Order(OrderKind.SendHome) { Person = p.Id, Choice = Balance.GuestDead });
         }
-        if (Honest || gentle || me.Claiming || claimant != null || wars > 0 || progress < .25 || me.Standing < 50 || !rng.Chance(.2)) return;
+        if (Honest || gentle || me.Claiming || claimant != null || wars > 1 || progress < .25 || me.Standing < 42 || !rng.Chance(.4)) return;
         double total = mine.Sum(x => x.Troops ?? 0) * quality;
-        var prey = v.Rivals.Where(r => r.Alive && r.Relation == Relation.Truce && r.TruceEnds > v.Turn + 3 && !me.Circle.Any(p => p.GuestOf == r.Seat) && v.Regions.Any(x => x.Owner == r.Seat && v.Borders(x.Id)) && total > 5 * r.Regions * rivalForce[r.Seat] && !(r.Human && progress < Balance.Welcome(skill, v.Map))).MinBy(r => r.Regions);
+        var prey = v.Rivals.Where(r => r.Alive && r.Relation == Relation.Truce && r.TruceEnds > v.Turn + 3 && !me.Circle.Any(p => p.GuestOf == r.Seat) && v.Regions.Any(x => x.Owner == r.Seat && v.Borders(x.Id)) && total > 4 * r.Regions * rivalForce[r.Seat] && !(r.Human && progress < Balance.Welcome(skill, v.Map))).MinBy(r => r.Regions);
         if (prey != null) Try(new Order(OrderKind.DeclareWar) { House = prey.Seat, Choice = Balance.BreakTruce });
     }
 
