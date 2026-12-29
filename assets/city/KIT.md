@@ -240,7 +240,7 @@ Size is width (x), height (y) and depth (z) in meters.
 | dock_pod | 22.4 x 37.9 x 22.4 | 158 | 158 | wall | yes |
 | welder | 7.6 x 17.8 x 39.8 | 718 | 142 | wall |  |
 | hull_ribs | 270.9 x 34.6 x 37.3 | 8376 | 2708 | wall |  |
-| yacht | 65 x 8.6 x 62 | 116 | 116 | wall | yes |
+| yacht | 62 x 8.6 x 65 | 116 | 116 | wall | yes |
 | raa_home | 98 x 6.7 x 74 | 4568 | 1426 | wall, glow |  |
 | plain_a | 28 x 7.2 x 22 | 310 | 139 | wall, glow | yes |
 | plain_b | 36 x 7.2 x 24 | 334 | 163 | wall, glow | yes |

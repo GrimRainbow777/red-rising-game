@@ -26,12 +26,6 @@ public sealed partial class CityPlan
     public readonly List<Vector2> Piers = [];
     /// <summary>Warships beside the decks of a station, and hulls that are still being built.</summary>
     public readonly List<(ShipKind Kind, Vector3 At, float Yaw, float Length)> Moored = []; public readonly List<(Vector3 At, float Yaw, float Length, float Done)> Hulls = [];
-    void Berths()
-    {
-        if (Look.Site != Site.Deck) return; float along = Face(Ahead), across = Face(Right); Vector3 At(float x, float y, float up) { var p = Local(x * R, y * R); return new(p.X, up, p.Y); }
-        if (Region == 27) { for (int i = 0; i < 6; i++) Hulls.Add((At((i % 2 * 2 - 1) * 1.28f, (i / 2 - 1) * .72f, 10 - i / 2 * 14), along, 300, new[] { .85f, .3f, .15f, .6f, .45f, 0 }[i])); Moored.Add((ShipKind.Destroyer, At(-.2f, 1.9f, 90), across + .3f, 420)); return; }
-        Moored.Add((ShipKind.Torchship, At(.62f, -.78f, -46), along + .5f, 240)); Moored.Add((ShipKind.Torchship, At(-.70f, -.72f, -60), along - .5f, 240)); Moored.Add((ShipKind.Destroyer, At(1.35f, .55f, 70), along + 2.4f, 420)); Moored.Add((ShipKind.Dreadnought, At(-1.75f, 1.5f, 130), across - .5f, 760)); Moored.Add((ShipKind.Hauler, At(.1f, 1.45f, 24), across, 210));
-    }
     public Yard YardOf(Block b) => new(b, Centre);
 
     void Port(Block b)

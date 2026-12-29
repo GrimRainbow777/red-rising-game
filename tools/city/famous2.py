@@ -320,22 +320,23 @@ def hull_ribs(m):
 
 @far
 def yacht(m):
-    """A yacht for the rich, 70 m, white and slim, shaped like a bird in flight. Bow along x."""
-    st = [(35, .3, .3), (20, 3.2, 2.2), (4, 5.6, 3.4), (-14, 5, 3.4), (-30, 2.4, 2)]
-    rings = [[(x, math.cos(a) * w, math.sin(a) * h) for a in [i * TAU / 10 for i in range(10)]] for x, w, h in st]
-    with m.on(smooth=True):
-        for a, b in zip(rings, rings[1:]):
-            for i in range(10):
-                j = (i + 1) % 10
-                m.quad(a[i], a[j], b[j], b[i], None, "marble")
-    m.face(rings[-1], None, "lampcool")
-    for s in (-1, 1):
-        p = [(8, s * 4.6, .4), (-6, s * 30, 5), (-13, s * 31, 5.4), (-12, s * 4.4, .4)]
-        m.quad(*(p if s > 0 else p[::-1]), None, "steel")
-        m.quad(*(p[::-1] if s > 0 else p), None, "marble")
-    m.box(16, 6, 1.6, 0, 0, 2.6, "curtain", "marble", fit=True)
-    with m.on(own=1):
-        m.box(12, 3, .5, -20, 0, 3, "paint")
+    """A yacht for the rich, 70 m, white and slim, shaped like a bird in flight."""
+    with m.at(0, 0, 0, -90):
+        st = [(35, .3, .3), (20, 3.2, 2.2), (4, 5.6, 3.4), (-14, 5, 3.4), (-30, 2.4, 2)]
+        rings = [[(x, math.cos(a) * w, math.sin(a) * h) for a in [i * TAU / 10 for i in range(10)]] for x, w, h in st]
+        with m.on(smooth=True):
+            for a, b in zip(rings, rings[1:]):
+                for i in range(10):
+                    j = (i + 1) % 10
+                    m.quad(a[i], a[j], b[j], b[i], None, "marble")
+        m.face(rings[-1], None, "lampcool")
+        for s in (-1, 1):
+            p = [(8, s * 4.6, .4), (-6, s * 30, 5), (-13, s * 31, 5.4), (-12, s * 4.4, .4)]
+            m.quad(*(p if s > 0 else p[::-1]), None, "steel")
+            m.quad(*(p[::-1] if s > 0 else p), None, "marble")
+        m.box(16, 6, 1.6, 0, 0, 2.6, "curtain", "marble", fit=True)
+        with m.on(own=1):
+            m.box(12, 3, .5, -20, 0, 3, "paint")
 
 
 # ---------------------------------------------------------------- Io

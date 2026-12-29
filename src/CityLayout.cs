@@ -37,6 +37,10 @@ public sealed partial class CityPlan
     /// <summary>Which city gets which layout. All others share the common one.</summary>
     static Layout LayoutOf(CityPlan p) => p.Region switch
     {
+        12 => new Phobos(p),
+        18 => new Flaminius(p),
+        27 => new VenusYards(p),
+        31 => new GanymedeYards(p),
         _ => new Layout(p),
     };
 

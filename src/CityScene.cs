@@ -8,7 +8,7 @@ namespace RedRising;
 public partial class CityScene : Node3D
 {
     public CityPlan Plan = null!; public CitySky Sky = null!; public CityField Field = null!; public CityLife Life = null!; public bool Low;
-    ArrayMesh[] ground = []; ArrayMesh built = null!; Image plan = null!, depths = null!; ArrayMesh? roof, vaults; Resource[] read = []; Sheet[] sheets = [];
+    ArrayMesh[] ground = []; ArrayMesh built = null!; Image plan = null!, depths = null!; ArrayMesh? roof, vaults, sea; Resource[] read = []; Sheet[] sheets = [];
 
     /// <summary>What the city has to show of the match when it opens.</summary>
     public CityState.Facts Facts = null!; public int Turn; public CityWeather Weather = null!;
@@ -22,7 +22,7 @@ public partial class CityScene : Node3D
         var w = System.Diagnostics.Stopwatch.StartNew(); void Note(string what) { Times4Test += $"{what} {w.ElapsedMilliseconds}, "; w.Restart(); }
         Low = low; CityParts.Load(); read = CitySky.Read(CityLook.Of(region), low); Note("kit"); Plan = new CityPlan(region); Life = this.Add(new CityLife { Low = low }); new CityPeople(Plan, Life).Fill(); Note("plan");
         var paint = Task.Run(() => Image.CreateFromData(CityPlan.Pixels, CityPlan.Pixels, false, Image.Format.Rgba8, Plan.Paint()));
-        ground = Plan.Ground ? Land() : []; if (Plan.Kind.Roofed) roof = Cover(); built = Built(); if (Plan.Look.Glass) vaults = Vaults(); depths = Depths(); sheets = [.. Plan.Kind.Sheets(low)]; plan = paint.Result; Note("meshes");
+        ground = Plan.Ground ? Land() : []; if (Plan.Kind.Roofed) roof = Cover(); built = Built(); if (Plan.Look.Glass) vaults = Vaults(); depths = Depths(); sheets = [.. Plan.Kind.Sheets(low)]; if (Plan.Look.Swell > 0) sea = Waves(); plan = paint.Result; Note("meshes");
     }
 
     /// <summary>The land in sixteen pieces, so that those behind the camera cost nothing.</summary>
@@ -43,6 +43,8 @@ public partial class CityScene : Node3D
         }
         return made;
     }
+    /// <summary>A sea that is fine enough around the city for real waves, and wide at the horizon.</summary>
+    ArrayMesh Waves() { int n = Low ? 91 : 181; float At(int i) { float t = i * 2f / (n - 1) - 1; return MathF.Sign(t) * (Math.Abs(t) * 1700 + 28300 * MathF.Pow(Math.Abs(t), 9)); } return CityPlan.Surface(n, n, (i, j) => new(At(i), 0, At(j))); }
     /// <summary>The clear vaults that hold the air in: one over every deck, or one over the whole city. Each follows the edge of its floor and is as high as the towers below it need.</summary>
     ArrayMesh Vaults()
     {
@@ -151,8 +153,8 @@ public partial class CityScene : Node3D
         foreach (var (mesh, look, paint, shadow) in sheets) { ShaderMaterial m; if (look == "ground") m = Copy("deck", 0); else m = CityParts.Look(look); if (paint != null) { if (look != "ground") { m = (ShaderMaterial)m.Duplicate(); kin.Add((m, CityParts.Look(look))); } paint(m); } this.Add(new MeshInstance3D { Mesh = mesh, MaterialOverride = m, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off }); }
         if (Plan.Water > -1000)
         {
-            var w = CityParts.Look("water"); w.SetShaderParameter("depths", ImageTexture.CreateFromImage(depths)); w.SetShaderParameter("span", Plan.R * 2.6f); w.SetShaderParameter("water", l.Water); w.SetShaderParameter("hot", l.Fluid == Fluid.Lava ? 1f : 0f); w.SetShaderParameter("ice", l.Fluid == Fluid.Ice ? 1f : 0f); w.SetShaderParameter("storm", l.Site == Site.Platforms ? .9f : .3f);
-            this.Add(new MeshInstance3D { Mesh = new PlaneMesh { Size = new(60000, 60000) }, Position = new(0, Plan.Water, 0), MaterialOverride = w, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+            var w = CityParts.Look("water"); w.SetShaderParameter("depths", ImageTexture.CreateFromImage(depths)); w.SetShaderParameter("span", Plan.R * 2.6f); w.SetShaderParameter("water", l.Water); w.SetShaderParameter("hot", l.Fluid == Fluid.Lava ? 1f : 0f); w.SetShaderParameter("ice", l.Fluid == Fluid.Ice ? 1f : 0f); w.SetShaderParameter("storm", l.Swell > 0 ? .9f : .3f); w.SetShaderParameter("swell", l.Swell);
+            this.Add(new MeshInstance3D { Mesh = sea ?? new PlaneMesh { Size = new(60000, 60000) } as Mesh, Position = new(0, Plan.Water, 0), MaterialOverride = w, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         }
         this.Add(new MeshInstance3D { Mesh = built, CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); if (vaults != null) this.Add(new MeshInstance3D { Mesh = vaults, MaterialOverride = CityParts.Look("vault"), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, SortingOffset = 4000 }); yield return "bridges";
         Field = this.Add(new CityField { Low = Low, Shadows = Low ? 380 : 900 }); int n = 0; foreach (var (name, list) in Plan.Things) { Field.Add(name, list); if (++n % 12 == 0) yield return "houses"; }

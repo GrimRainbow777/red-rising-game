@@ -35,7 +35,7 @@ void vertex() {
 	VERTEX = (VIEW_MATRIX * vec4(v_at, 1.0)).xyz; mat3 view = mat3(VIEW_MATRIX) * turn; NORMAL = view * NORMAL; TANGENT = view * TANGENT; BINORMAL = view * BINORMAL;
 #else
 	v_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_base = v_at.y - mix(MODEL_MATRIX[3].y, 0.0, single);
+	v_base = mix(VERTEX.y * length(MODEL_MATRIX[1].xyz), v_at.y, single);   // measured along the model, because some hang or lean
 	v_up = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	float harm = floor(v_own.a);
 	// What has burned has lost its top.

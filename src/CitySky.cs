@@ -43,7 +43,7 @@ public partial class CitySky : Node3D
     /// <summary>Time goes on. Where the evening is long, the sun hangs low for many times as long as elsewhere.</summary>
     public void Pass(float hours) => Hour = (Hour + hours / (Hour is > 16.2f and < 19.2f ? look.Evening : 1)) % 24;
 
-    public void Show(float clock, Air weather)
+    public void Show(float clock, Air weather = default)
     {
         // The sun climbs from one side to the other. At night a planet or moon gives a cold light from the opposite side.
         float turn = (Hour - 6) / 12 * MathF.PI, high = look.SunHigh * MathF.Sin(turn), day = MapGeo.Smooth(-5, 13, high), glow = MapGeo.Smooth(-9, 1, high) * MapGeo.Smooth(24, 5, high); var at = Toward(look.SunAz - 82 * MathF.Cos(turn), Math.Max(high, -20)); if (look.Under) { day = 0; glow = 0; }
