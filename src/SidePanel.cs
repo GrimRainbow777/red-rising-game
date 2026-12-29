@@ -53,6 +53,8 @@ public partial class SidePanel : GamePanel
     /// <summary>Makes the next Refresh rebuild the panel even without news, to see how long that takes.</summary>
     public void Forget4Test() => seen = null;
 #endif
+    /// <summary>True while a march is being put together, which takes the place of the recruiting.</summary>
+    public bool Marching => march != null;
     void Rebuild(bool moved = false)
     {
         int y = moved ? 0 : scroll.ScrollVertical; top.Clear(); body.Clear(); Visible = region >= 0 || V.Mine.Any(); if (!Visible) return;
@@ -76,7 +78,7 @@ public partial class SidePanel : GamePanel
         (Tab Value, string Name, string Tip)[] all = kind == Kind.Mine
             ? [(Tab.Army, "Army", "Raise legions, move them or attack"), (Tab.Build, "Build", "Mines, markets and forts"), (Tab.People, "People", "Informants, relief and crackdowns")]
             : [(Tab.Attack, "Attack", "March on it, or call down the Iron Rain"), kind switch { Kind.Minor => (Tab.Talk, "Win over", "Court this House until it joins you"), Kind.Rebels => (Tab.Talk, "Parley", "Offer the rebels terms"), _ => (Tab.Talk, "Diplomacy", "War, truces and duels") }];
-        var tab = tabs.GetValueOrDefault(kind, kind == Kind.Peace ? Tab.Talk : all[0].Value); top.Add(Kit.Choice(all, tab, t => { tabs[kind] = t; Rebuild(); }));
+        var tab = tabs.GetValueOrDefault(kind, kind == Kind.Peace ? Tab.Talk : all[0].Value); top.Add(Kit.Choice(all, tab, t => { tabs[kind] = t; if (kind == Kind.Mine) march = null; Rebuild(); }));
         switch (tab) { case Tab.Army: Army(); break; case Tab.Build: Build(); break; case Tab.People: People(); break; case Tab.Attack: Attack(kind); break; default: Talk(kind); break; }
     }
 

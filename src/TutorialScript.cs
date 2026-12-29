@@ -50,7 +50,7 @@ public partial class Guide
     Way Leave() => new("Close this window.", () => Press("Close"), () => g.Window != null);
     Way On(int region) => new($"Click {Lore.InText(region)}.", When: () => g.Selected != region, Province: region);
     /// <summary>An order on the panel of a province: go there, open the tab, press the button.</summary>
-    IEnumerable<Way> At(int region, string tab, string button, string say) => [Leave(), On(region), new(say, () => Press(button, Panel), () => Press(button, Panel) != null), new($"Open the {tab} tab.", () => Press(tab, Panel))];
+    IEnumerable<Way> At(int region, string tab, string button, string say) => [Leave(), On(region), new(say, () => Press(button, Panel), () => Press(button, Panel) != null), new(g.Get<SidePanel>().Marching && tab == "Army" ? "The march you opened is in the way. Click Army to put it aside." : $"Open the {tab} tab.", () => Press(tab, Panel))];
     bool Mine(int r) => V.IsMine(r);
     /// <summary>The province a lesson is about when the player holds it, or else another one of theirs.</summary>
     int Own(int wish, Func<RegionInfo, double>? best = null) => Mine(wish) ? wish : V.Mine.Select(r => Lore.Regions[r.Id]).OrderByDescending(best ?? (r => V.Regions[r.Id].Troops ?? 0)).First().Id;
