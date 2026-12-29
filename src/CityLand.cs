@@ -165,7 +165,7 @@ public sealed partial class CityPlan
         var l = new List<float> { 0 }; float w = cell; while (l[^1] < reach) { l.Add(l[^1] + w); if (l[^1] > core) w *= grow; } half = l.Count - 1; int n = half * 2 + 1;
         Lines = new float[n]; for (int i = 0; i <= half; i++) { Lines[half + i] = l[i]; Lines[half - i] = -l[i]; }
         Heights = new float[n * n]; if (!Ground) { Array.Fill(Heights, -60f); return; }
-        if (World is World.Mars or World.Mercury or World.Luna) Dents(new(1e6f, 0), 1);   // fills the list once, before several threads read it
+        Dents(new(1e6f, 0), 1);   // fills the list once, before several threads read it
         Parallel.For(0, n, j => { for (int i = 0; i < n; i++) Heights[j * n + i] = Kind.Land(new(Lines[i], Lines[j])); });
     }
     int Index(float x) { int inner = (int)(core / cell) , i; float a = Math.Abs(x); if (a < inner * cell) i = (int)(a / cell); else { i = Math.Min(inner, half - 1); while (i < half - 1 && Lines[half + i + 1] <= a) i++; } return x >= 0 ? half + Math.Min(i, half - 1) : half - Math.Min(i, half - 1) - 1; }

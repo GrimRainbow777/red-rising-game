@@ -57,7 +57,7 @@ public sealed partial class CityPlan
         }
         public override void Build()
         {
-            P.Build(); P.Solid("eagle_gate", L(-.10f, -.40f), -P.Ahead, 1.1f, Colors.White); P.Rampart.Clear(); Line([.. Enumerable.Range(0, 30).Select(i => L(-.34f + i * .046f, -.86f + .10f * MathF.Sin(i * .22f)))], 28);
+            P.Build(); P.Solid("eagle_gate", L(-.10f, -.40f), -P.Ahead, 1.1f, Colors.White); P.Rampart.Clear(); Line([.. Enumerable.Range(0, 30).Select(i => L(.02f + i * .034f, -.44f + .05f * MathF.Sin(i * .30f)))], 28);
             Say(Zone.High, L(-.10f, -.40f), 46, 60, "Eagle gate", "Two stone eagles look at everybody who comes up the road. Nobody is asked to come up it.");
         }
         public override void Spread() { P.Spread(); for (int i = 0; i < 9000; i++) { var p = L(P.Rand(-.6f, 2.2f), P.Rand(-.9f, 2.4f)); if (P.Bare(p) > Foot + 420 || P.Bare(p) < Foot - 60 || P.Slope(p) > .75f || Hills(p, 260) < .42f || P.Blocks.Any(b => p.DistanceTo(b.Mid) < Math.Max(b.Wide, b.Deep) * .62f) || P.Blocked(p)) continue; P.Put(P.Chance(.75f) ? "tree_b" : "cypress", p, P.Rand(0, 6), P.Chance(.75f) ? new Vector3(.85f, 1.6f, .85f) * P.Rand(.9f, 1.6f) : Vector3.One * P.Rand(1.8f, 2.8f), P.Chance(.22f) ? new Color("b99a3c") : Look.Green * P.Rand(.8f, 1.2f)); } }
