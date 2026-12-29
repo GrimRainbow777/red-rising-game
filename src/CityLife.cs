@@ -28,8 +28,8 @@ public partial class CityLife : Node3D
 
     // ------------------------------------------------------------ paths
 
-    /// <summary>Adds a closed path. The corners are kept, and the other points lie evenly between them, on the ground if the height of that is given.</summary>
-    public int Path(IReadOnlyList<Vector3> round, Func<Vector2, float>? ground = null)
+    /// <summary>Adds a closed path. The corners are kept, and the other points lie evenly between them, and Place may put them on the ground or beside a house.</summary>
+    public int Path(IReadOnlyList<Vector3> round, Func<Vector3, Vector3>? place = null)
     {
         int n = round.Count; var len = new float[n]; float all = 0; for (int i = 0; i < n; i++) all += len[i] = round[i].DistanceTo(round[(i + 1) % n]);
         var at = new Vector3[Points]; if (n >= Points) for (int i = 0; i < Points; i++) at[i] = round[i * n / Points];
@@ -39,7 +39,7 @@ public partial class CityLife : Node3D
             var parts = len.Select(l => Math.Max(1, (int)(l / all * Points))).ToArray(); while (parts.Sum() > Points) parts[Array.IndexOf(parts, parts.Max())]--; while (parts.Sum() < Points) { int best = 0; for (int i = 1; i < n; i++) if (len[i] / parts[i] > len[best] / parts[best]) best = i; parts[best]++; }
             int k = 0; for (int i = 0; i < n; i++) for (int j = 0; j < parts[i]; j++) at[k++] = round[i].Lerp(round[(i + 1) % n], j / (float)parts[i]);
         }
-        if (ground != null) for (int i = 0; i < Points; i++) if (ground(new(at[i].X, at[i].Z)) is var y && Math.Abs(y - at[i].Y) < 9) at[i].Y = y;
+        if (place != null) for (int i = 0; i < Points; i++) at[i] = place(at[i]);
         rows.Add((at, Math.Max(1, all))); return rows.Count - 1;
     }
     public float Length(int path) => rows[path].Length;

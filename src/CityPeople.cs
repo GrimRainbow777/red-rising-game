@@ -11,7 +11,12 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     float Rand(float a = 0, float b = 1) => a + (float)rng.NextDouble() * (b - a);
     T Pick<T>(IReadOnlyList<T> l) => l[rng.Next(l.Count)];
     static Vector2 Side(Vector2 d) => new(-d.Y, d.X);
-    float Ground(Vector2 p) => Math.Max(plan.Y(p), plan.Water - .3f) + .04f;
+    /// <summary>Whether a point lies in a house. Nobody is put there.</summary>
+    bool Walled(Vector3 p) => plan.Roofs.Any(r => { var d = new Vector2(p.X, p.Z) - r.At; if (Math.Abs(d.X) + Math.Abs(d.Y) > r.W + r.D || r.Top < p.Y + 2 || p.Y < plan.Y(r.At) - 1) return false; var f = r.Front.Normalized(); return Math.Abs(d.Dot(f)) < r.D / 2 - .4f && Math.Abs(d.Dot(new(-f.Y, f.X))) < r.W / 2 - .4f; });
+    Vector3 Ground(Vector3 p) => Math.Max(plan.Y(new(p.X, p.Z)), plan.Water - .3f) + .04f is var y && Math.Abs(y - p.Y) < 9 ? p with { Y = y } : p;
+    /// <summary>The way around a block makes a bow around a house that stands in it, and keeps out of the water.</summary>
+    bool Wet(Vector3 p) => look.Fluid != default && plan.Y(new(p.X, p.Z)) < plan.Water - .1f;
+    Vector3 Clear(Vector3 p, Vector2 mid) { bool wet = Wet(p); if (!wet && !Walled(p)) return Ground(p); var o = (new Vector2(p.X, p.Z) - mid).Normalized(); foreach (float off in wet ? new[] { -3f, -6, -10, -15, -22, -30 } : [2.5f, 5, 8, 12, -3, -6, 17]) if (Ground(p + new Vector3(o.X, 0, o.Y) * off) is var q && Math.Abs(q.Y - p.Y) < (wet ? 8 : 3) && !Walled(q) && !Wet(q)) return q; return Ground(p); }
     Vector3 On(Vector2 p, float up = .04f) => plan.At(p) + new Vector3(0, up, 0);
 
     /// <summary>Who walks in one kind of place. Golds are few and live high, Reds are many and live low.</summary>
@@ -53,10 +58,10 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     {
         var c = b.Corners; Vector3[] Ring(float off) => [.. Enumerable.Range(0, 4).Select(i => { Vector2 Out(Vector2 a, Vector2 e) { var d = (e - a).Normalized(); return new(d.Y, -d.X); } var m = c[i] + (Out(c[(i + 3) % 4], c[i]) + Out(c[i], c[(i + 1) % 4])) * off; return On(m); })];
         var ring = Ring(1.35f); float len = 0; for (int i = 0; i < 4; i++) len += ring[i].DistanceTo(ring[(i + 1) % 4]); if (ring.Max(p => p.Y) - ring.Min(p => p.Y) > 14) return;
-        float many = b.Zone switch { Zone.Plaza => 26, Zone.Market => 26, Zone.High => 9, Zone.Middle => 13, Zone.Low => 14, Zone.Port => 8, Zone.Mine => 9, Zone.Barracks => 5, Zone.Palace => 9, Zone.Park => 9, Zone.Works => 7, _ => 2 }; Walk(life.Path(ring, Ground), len, Folk(b.Zone), many, .95f);
+        float many = b.Zone switch { Zone.Plaza => 26, Zone.Market => 26, Zone.High => 9, Zone.Middle => 13, Zone.Low => 14, Zone.Port => 8, Zone.Mine => 9, Zone.Barracks => 5, Zone.Palace => 9, Zone.Park => 9, Zone.Works => 7, _ => 2 }; Walk(life.Path(ring, p => Clear(p, b.Mid)), len, Folk(b.Zone), many, .95f);
         if (b.Zone is Zone.Plaza or Zone.Market or Zone.Palace)
         {
-            float s = Math.Min(b.Wide, b.Deep); foreach (float at in new[] { -s * .10f, -s * .19f }) if (s > 60) { ring = Ring(at); Walk(life.Path(ring, Ground), len * .7f, Folk(b.Zone), 14, 2.6f); }
+            float s = Math.Min(b.Wide, b.Deep); foreach (float at in new[] { -s * .10f, -s * .19f }) if (s > 60) { ring = Ring(at); if (Enumerable.Range(0, 32).Count(i => Walled(ring[i / 8].Lerp(ring[(i / 8 + 1) % 4], i % 8 / 8f))) < 4) Walk(life.Path(ring, p => Clear(p, b.Mid)), len * .7f, Folk(b.Zone), 14, 2.6f); }
             Gather(b, Folk(b.Zone), (int)Math.Min(260, s * s * .02f), s * .22f, s * .40f);
         }
         // In the evening, and in a mine it is always evening, the clans dance in two rings that turn against each other.
@@ -72,9 +77,9 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     /// <summary>Small groups who stand and talk.</summary>
     void Gather(Block b, Folks who, int count, float inner, float outer)
     {
-        var all = new List<(string Figure, (Vector3, float, Color, Stance) Who)>(); while (all.Count < count)
+        var all = new List<(string Figure, (Vector3, float, Color, Stance) Who)>(); int tries = 0; while (all.Count < count && tries++ < count * 3)
         {
-            var mid = b.Mid + Vector2.FromAngle(Rand(0, MathF.Tau)) * Rand(inner, outer); int n = rng.Next(2, 6); float turn = Rand(0, 6); for (int i = 0; i < n; i++) { var o = Vector2.FromAngle(turn + i * MathF.Tau / n); var (f, p) = Dress(who); all.Add((f, (On(mid + o * Rand(.7f, 1.0f)), CityPlan.Face(-o) + Rand(-.3f, .3f), p, Stance.Stands))); }
+            var mid = b.Mid + Vector2.FromAngle(Rand(0, MathF.Tau)) * Rand(inner, outer); if (Walled(On(mid)) || Wet(On(mid))) continue; int n = rng.Next(2, 6); float turn = Rand(0, 6); for (int i = 0; i < n; i++) { var o = Vector2.FromAngle(turn + i * MathF.Tau / n); var (f, p) = Dress(who); all.Add((f, (On(mid + o * Rand(.7f, 1.0f)), CityPlan.Face(-o) + Rand(-.3f, .3f), p, Stance.Stands))); }
         }
         foreach (var g in all.GroupBy(x => x.Figure)) life.Stand(g.Key, [.. g.Select(x => x.Who)], CityLife.Part.People);
     }

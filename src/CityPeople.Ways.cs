@@ -9,7 +9,7 @@ public sealed partial class CityPeople
 {
     /// <summary>People who walk along a line there and back, or around it when it is a ring. Many is their number on every hundred meters, side how far they spread.</summary>
     public void Walkway(IReadOnlyList<Vector3> line, Zone zone, float many, float side = 1, bool ring = false) => Walkway(line, zone, many, side, ring, null);
-    void Walkway(IReadOnlyList<Vector3> line, Zone zone, float many, float side, bool ring, Func<Vector2, float>? ground)
+    void Walkway(IReadOnlyList<Vector3> line, Zone zone, float many, float side, bool ring, Func<Vector3, Vector3>? ground)
     {
         var way = ring ? line : [.. line, .. line.Reverse().Skip(1).SkipLast(1)]; float len = Length([.. way]); if (len > 4) Walk(life.Path(way, ground), len, Folk(zone), many / 3, side);
     }

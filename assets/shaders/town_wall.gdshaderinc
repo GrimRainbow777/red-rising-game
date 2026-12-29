@@ -79,7 +79,7 @@ void fragment() {
 	vec3 col = bare * mix(vec3(1.0), tint * (0.62 / max(0.25, mix(luma(tint), 0.62, 0.35))), soft * 0.85);
 	col = mix(col, mix(vec3(0.34, 0.28, 0.20), vec3(0.022, 0.021, 0.026), smoothstep(0.28, 0.50, luma(bare))), soft * smoothstep(0.012, 0.006, luma(tint)));   // a tint that is nearly black asks for black marble with pale veins
 #ifdef MOVING
-	vec3 livery = v_own.a > 1.2 ? owner : v_own.rgb; harm = 0.0;
+	vec3 livery = v_own.a > 1.2 ? owner : v_own.rgb; harm = 0.0; seed = 0.37;   // whole numbers waver between two pixels: that was the noise on the windows of cars
 #else
 	vec3 livery = owner;
 #endif
@@ -102,6 +102,9 @@ void fragment() {
 		if (blur < 0.9 && night > 0.05 && layer != 15) { vec2 g = UV * grid, f = g - cell; vec3 e = -VIEW; on *= mix(room(vec2(f.x, 1.0 - f.y), vec3(dot(e, TANGENT), dot(e, BINORMAL), -dot(e, flat_n)), r) * 1.5, 1.0, blur); }
 		vec3 warm = mix(lamp_tint, vec3(1.0, 0.80, 0.55), fract(r * 7.1) * 0.7); warm = mix(warm, vec3(0.65, 0.82, 1.0), step(0.88, fract(r * 17.3)) * 0.8);
 		light = warm * on * glass * (0.30 + 1.0 * fract(r * 31.7) * fract(r * 31.7)) * night * 1.15;
+#ifdef MOVING
+		light *= 0.4;
+#endif
 	}
 	if (lamp) {
 		// Small signs and lamps glow by day a little and by night strongly.
