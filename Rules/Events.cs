@@ -32,17 +32,17 @@ public static class Events
         new("collapse", "The tunnel at the ninth level", "A clawDrill struck a gas pocket, and forty miners are behind the rubble. The overseers say that digging them out will cost a week of quota.", Digs,
         [
             Opt("Dig them out", "-10 helium-3, Red loyalty +9", (e, h) => h.Mood(Color.Red).AddLoyalty(9), helium: 10),
-            Opt("Seal the tunnel", "Red loyalty -9, the Rising +5 in your provinces", (e, h) => { h.Mood(Color.Red).AddLoyalty(-9); Rising(e, h, 5); }),
+            Opt("Seal the tunnel", "Red loyalty -6, the Rising +3 in your provinces", (e, h) => { h.Mood(Color.Red).AddLoyalty(-6); Rising(e, h, 3); }),
         ]),
         new("song", "The forbidden song", "A young Red was heard singing the forbidden song in the common, and hundreds joined in. The law of the Society demands a rope.", null,
         [
             Opt("Let the song be forgotten", "Red loyalty +7, Gold loyalty -5", (e, h) => { h.Mood(Color.Red).AddLoyalty(7); h.Mood(Color.Gold).AddLoyalty(-5); }),
-            Opt("Follow the law", "Red fear +18, Red loyalty -8, the Rising +7 in your provinces", (e, h) => { h.Mood(Color.Red).AddFear(18); h.Mood(Color.Red).AddLoyalty(-8); Rising(e, h, 7); }),
+            Opt("Follow the law", "Red fear +18, Red loyalty -5, the Rising +3 in your provinces, Gold loyalty +4", (e, h) => { h.Mood(Color.Red).AddFear(18); h.Mood(Color.Red).AddLoyalty(-5); Rising(e, h, 3); h.Mood(Color.Gold).AddLoyalty(4); }),
         ]),
         new("ledger", "Two sets of books", "Your Coppers have found that a Silver banking family has been cheating you for years. The family offers a generous settlement.", null,
         [
-            Opt("Take the settlement", "+35 credits, Copper loyalty -8", (e, h) => { h.Credits += 35; h.Mood(Color.Copper).AddLoyalty(-8); }),
-            Opt("Prosecute them", "Copper loyalty +10, Silver loyalty -8, Silver fear +10", (e, h) => { h.Mood(Color.Copper).AddLoyalty(10); h.Mood(Color.Silver).AddLoyalty(-8); h.Mood(Color.Silver).AddFear(10); }),
+            Opt("Take the settlement", "+30 credits, Copper loyalty -8", (e, h) => { h.Credits += 30; h.Mood(Color.Copper).AddLoyalty(-8); }),
+            Opt("Prosecute them", "Copper loyalty +12, +6 influence, Silver loyalty -6", (e, h) => { h.Mood(Color.Copper).AddLoyalty(12); h.Influence += 6; h.Mood(Color.Silver).AddLoyalty(-6); }),
         ]),
         new("captain", "The captain who said no", "A Blue captain refused to fire on a crowded dock. The dock was saved, and so were the smugglers hiding there.", null,
         [
@@ -51,13 +51,13 @@ public static class Events
         ]),
         new("barracks", "Empty mess halls", "Grays in three barracks have gone unpaid for a month. A centurion has come to ask, politely, where the money went.", null,
         [
-            Opt("Pay every one of them", "-20 credits, Gray loyalty +12", (e, h) => h.Mood(Color.Gray).AddLoyalty(12), credits: 20),
-            Opt("Remind them of their oath", "Gray loyalty -10, Gray fear +8", (e, h) => { h.Mood(Color.Gray).AddLoyalty(-10); h.Mood(Color.Gray).AddFear(8); }),
+            Opt("Pay every one of them", "-15 credits, Gray loyalty +12", (e, h) => h.Mood(Color.Gray).AddLoyalty(12), credits: 15),
+            Opt("Remind them of their oath", "Gray loyalty -8, Gray fear +12", (e, h) => { h.Mood(Color.Gray).AddLoyalty(-8); h.Mood(Color.Gray).AddFear(12); }),
         ]),
         new("gala", "An invitation to a gala", "The oldest families of the Society are gathering for a night of music and hidden knives. Everyone will notice who comes, and who does not.", null,
         [
-            Opt("Arrive in splendor", "-20 credits, +14 influence, Gold loyalty +5", (e, h) => { h.Influence += 14; h.Mood(Color.Gold).AddLoyalty(5); }, credits: 20),
-            Opt("Stay with your troops", "Gray loyalty +7, -3 standing", (e, h) => { h.Mood(Color.Gray).AddLoyalty(7); e.Shame(h, 3); }),
+            Opt("Arrive in splendor", "-25 credits, +10 influence, Gold loyalty +5", (e, h) => { h.Influence += 10; h.Mood(Color.Gold).AddLoyalty(5); }, credits: 25),
+            Opt("Stay with your troops", "Gray loyalty +8, -3 standing", (e, h) => { h.Mood(Color.Gray).AddLoyalty(8); e.Shame(h, 3); }),
         ]),
         new("heirloom", "A quarrel over precedence", "Two of your bannermen claim the same seat at your right hand. Neither will sit until you choose.", null,
         [
@@ -67,7 +67,7 @@ public static class Events
         new("pirate", "The voice in the static", "For eleven seconds a pirate broadcast filled every screen in your cities. It asked one question: who digs, and who eats?", (s, h) => s.Turn > s.Config.Turns / 5,
         [
             Opt("Answer it with bread", "-18 credits, Red loyalty +7, the Rising -6 in your provinces", (e, h) => { h.Mood(Color.Red).AddLoyalty(7); Rising(e, h, -6); }, credits: 18),
-            Opt("Hunt the broadcasters", "-8 influence, the Rising -4 in your provinces, Copper loyalty -3", (e, h) => { Rising(e, h, -4); h.Mood(Color.Copper).AddLoyalty(-3); }, influence: 8),
+            Opt("Hunt the broadcasters", "-8 influence, the Rising -6 in your provinces", (e, h) => Rising(e, h, -6), influence: 8),
             Opt("Pretend it never happened", "The Rising +6 in your provinces", (e, h) => Rising(e, h, 6)),
         ]),
         new("quarterly", "Luna wants more", "A Copper from Luna arrives with a sealed letter. Sovereigns come and go, but the old fleets still burn helium-3, and your House is expected to provide it.", (s, h) => s.Regions.Count <= Lore.Citadel || s.Regions[Lore.Citadel].Owner is var o && o != h.Seat && o != Region.Rebels,
@@ -77,8 +77,8 @@ public static class Events
         ]),
         new("ambition", "A private word", "Your {ambitious} asks for a moment alone. The words are courteous. The meaning is that others are paying better.", (s, h) => h.Circle.Any(p => p.Loyalty < 50),
         [
-            Opt("Give generously", "-20 credits, their loyalty +20", (e, h) => h.Circle.MinBy(p => p.Loyalty)?.AddLoyalty(20), credits: 20),
-            Opt("Remind them who they serve", "Their loyalty -10, Gold fear +10", (e, h) => { h.Circle.MinBy(p => p.Loyalty)?.AddLoyalty(-10); h.Mood(Color.Gold).AddFear(10); }),
+            Opt("Give generously", "-15 credits, their loyalty +20", (e, h) => h.Circle.MinBy(p => p.Loyalty)?.AddLoyalty(20), credits: 15),
+            Opt("Remind them who they serve", "Their loyalty -6, Gold fear +10", (e, h) => { h.Circle.MinBy(p => p.Loyalty)?.AddLoyalty(-6); h.Mood(Color.Gold).AddFear(10); }),
         ]),
         new("dockstrike", "The docks go quiet", "Silver merchants have stopped unloading until tariffs are cut. The Coppers who collect those tariffs are watching you.", null,
         [

@@ -134,6 +134,10 @@ public sealed class House
     public HouseId Id { get; set; }
     public bool Human { get; set; }
     public bool Alive { get; set; } = true;
+    /// <summary>The provinces of the realm at the start of the turn, one bit for each. Prices depend on them.</summary>
+    public ulong Realm { get; set; }
+    [JsonIgnore] public int Land => System.Numerics.BitOperations.PopCount(Realm);
+    public bool Holds(int region) => region >= 0 && (Realm >> region & 1) != 0;
     public double Credits { get; set; }
     public double Helium { get; set; }
     public double Influence { get; set; }
@@ -177,7 +181,7 @@ public sealed record Seat(HouseId House, bool Human);
 
 public sealed class GameState
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
     public int Version { get; set; } = CurrentVersion;
     public MatchConfig Config { get; set; } = new();
     public int Turn { get; set; } = 1;

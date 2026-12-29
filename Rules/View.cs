@@ -58,7 +58,7 @@ public sealed class PlayerView
             o.Circle.Select(p => { var c = p.Copy(); c.Loyalty = -1; return c; }).ToList(), o.Reforms.ToList(), o.Worlds.ToList())).ToList();
         return new PlayerView
         {
-            Turn = s.Turn, Turns = s.Config.Turns, Pace = Balance.Pace(s.Config), Me = Copy(h), Regions = regions, Rivals = rivals,
+            Turn = s.Turn, Turns = s.Config.Turns, Pace = Balance.Pace(s.Config), Me = Copy(h, RealmOf(s, seat)), Regions = regions, Rivals = rivals,
             RisingPublic = s.RisingPublic, RebelRegions = s.Regions.Count(r => r.Owner == Region.Rebels), RebelLimit = Balance.RebelLimit(s.Config),
             ClaimRegions = Balance.ClaimRegions(s.Config), ClaimHold = Balance.ClaimHold(s.Config), Outcome = s.Outcome, Winner = s.Winner,
             Happenings = [.. s.Happenings], History = [.. s.History], Difficulty = s.Config.Difficulty, Map = s.Config.Map,
@@ -66,9 +66,10 @@ public sealed class PlayerView
         };
     }
 
-    static House Copy(House h) => new()
+    internal static ulong RealmOf(GameState s, int seat) { ulong realm = 0; foreach (var r in s.Regions) if (r.Owner == seat) realm |= 1UL << r.Id; return realm; }
+    static House Copy(House h, ulong realm) => new()
     {
-        Seat = h.Seat, Id = h.Id, Human = h.Human, Alive = h.Alive, Credits = h.Credits, Helium = h.Helium, Influence = h.Influence, Standing = h.Standing,
+        Seat = h.Seat, Id = h.Id, Human = h.Human, Alive = h.Alive, Realm = realm, Credits = h.Credits, Helium = h.Helium, Influence = h.Influence, Standing = h.Standing,
         Quota = h.Quota, Moods = h.Moods.Select(m => m.Copy()).ToArray(), Circle = h.Circle.Select(p => p.Copy()).ToList(), Reforms = [.. h.Reforms],
         Decisions = [.. h.Decisions], News = [.. h.News], Relations = [.. h.Relations], TruceEnds = [.. h.TruceEnds], Cause = [.. h.Cause],
         Watched = [.. h.Watched], Worlds = [.. h.Worlds], RainReady = h.RainReady, DuelReady = h.DuelReady, ClaimTurns = h.ClaimTurns, Claiming = h.Claiming, SeenEvents = [],

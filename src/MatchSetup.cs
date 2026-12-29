@@ -53,7 +53,7 @@ public sealed class MatchSetup
     // ------------------------------------------------------------ what they mean
 
     /// <summary>The world a House comes from. The Julii only live on Venus when Venus is on the map.</summary>
-    public World HomeOf(HouseId h) => Lore.Regions[(Lore.Home(h, Map) ?? Lore.Home(h, MapSize.System)!)[0]].World;
+    public World HomeOf(HouseId h) => Lore.Regions[(Lore.HomeOf(h, Map) ?? Lore.HomeOf(h, MapSize.System)!)[0]].World;
     public string? Problem => Rivals.Count == 0 ? "Choose at least one rival House." : null;
     public int People => 1 + Rivals.Count(r => r.Human);
 

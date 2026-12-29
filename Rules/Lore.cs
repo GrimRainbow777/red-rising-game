@@ -14,6 +14,8 @@ public sealed record ReformInfo(string Key, string Name, int Cost, string Text, 
 public static class Lore
 {
     public const int Agea = 4, Phobos = 12, Citadel = 13;
+    /// <summary>Where House Raa begins in the Core, which has no home for it. It gets this one province, because nobody else is near.</summary>
+    public const int Landing = 30;
 
     public static readonly WorldInfo[] Worlds =
     [
@@ -39,16 +41,16 @@ public static class Lore
         new(6, World.Mars, "Acidalia", "Shipyards", 48, -25, false, 5, 3, 0, 1, 4, [1, 5, 18], "Orange crews build on the northern shore, and Blue captains wait for their ships."),
         new(7, World.Mars, "Argyre", "Garrison basin", -40, 7, false, 9, 6, 0, 1, 4, [3, 4, 9], "Gray barracks fill the old crater, right above some of the richest seams of the south."),
         new(8, World.Mars, "Syrtis", "Helium-3 mines", 12, 64, false, 4, 5, 0, 1, 7, [5, 9, 10, 11], "Dark plains over rich seams. The shafts here have a history of silence."),
-        new(9, World.Mars, "Hellas", "Foundries", -32, 74, false, 10, 5, 0, 1, 4, [7, 8, 10, 35], "The great southern basin, lit all night by its furnaces."),
-        new(10, World.Mars, "Elysium", "Highland cities", 2, 131, false, 5, 1, 1, 1, 4, [8, 9, 11, 27], "White cities on the eastern rise, among old bannermen and older orchards."),
-        new(11, World.Mars, "Utopia", "Mines and plains", 43, 107, false, 1, 4, 0, 0, 4, [1, 8, 10], "The name is an old joke among the people who dig there."),
+        new(9, World.Mars, "Hellas", "Foundries", -32, 74, false, 9, 5, 0, 1, 4, [7, 8, 10, 35], "The great southern basin, lit all night by its furnaces."),
+        new(10, World.Mars, "Elysium", "Highland cities", 2, 131, false, 7, 1, 1, 1, 4, [8, 9, 11, 27], "White cities on the eastern rise, among old bannermen and older orchards."),
+        new(11, World.Mars, "Utopia", "Mines and plains", 43, 107, false, 4, 4, 0, 0, 4, [1, 8, 10], "The name is an old joke among the people who dig there."),
         new(12, World.Mars, "Phobos", "Moon of docks", 0, 0, true, 5, 3, 1, 1, 9, [4, 5, 17, 18, 31], "A hollowed moon in a shell of metal. The rich live in its needles, the poor in its hollows, and most of the helium-3 on Mars leaves by its docks."),
 
         new(13, World.Luna, "The Citadel", "The Sovereign's seat", 8, -8, false, 6, 0, 5, 3, 15, [14, 15], "Gardens, guards and long marble halls. Whoever sits here speaks for the Society.", "in the"),
         new(14, World.Luna, "Hyperion", "City of layers", -16, 38, false, 9, 0, 3, 1, 9, [13, 15, 16, 18], "The greatest city of the Society, street above street. Every level down is darker, poorer and louder."),
         new(15, World.Luna, "Sea of Serenity", "Estates and lakes", 40, 14, false, 6, 1, 2, 0, 5, [13, 14, 16, 17], "Water where there was dust. The old families keep their summer houses here.", "in the"),
-        new(16, World.Luna, "Mare Anguis", "Industrial quarter", 22, 74, false, 6, 3, 0, 0, 5, [14, 15, 17], "The Serpent Sea, ringed by factories that never quite stop."),
-        new(17, World.Luna, "Far Side", "Refineries", 10, 160, false, 6, 3, 0, 0, 5, [12, 15, 16, 18], "The half of Luna that visitors are not shown.", "on the"),
+        new(16, World.Luna, "Mare Anguis", "Industrial quarter", 22, 74, false, 4, 3, 0, 0, 5, [14, 15, 17], "The Serpent Sea, ringed by factories that never quite stop."),
+        new(17, World.Luna, "Far Side", "Refineries", 10, 160, false, 4, 3, 0, 0, 5, [12, 15, 16, 18], "The half of Luna that visitors are not shown.", "on the"),
         new(18, World.Luna, "Flaminius Docks", "Orbital dock", 0, 0, true, 6, 1, 2, 1, 7, [14, 17, 6, 12, 19, 27], "Private ships wait here in long lanes to be searched, before they may come near the capital.", "at the"),
 
         new(19, World.Earth, "Africa", "Spaceports", 6, 20, false, 7, 1, 1, 0, 7, [20, 21, 23, 5, 18], "The great launch fields stand near the equator, where the climb is shortest."),
@@ -68,8 +70,8 @@ public static class Lore
 
         new(31, World.Jupiter, "Ganymede Dockyards", "The great ring", 0, 0, true, 7, 2, 0, 2, 9, [12, 32, 35], "A metal ring around the waist of a whole moon. The Rim's fleets are born here.", "at the"),
         new(32, World.Jupiter, "Ganymede", "Forests and oceans", 0, 0, true, 7, 1, 1, 0, 9, [31, 33, 34, 35], "The largest moon of all, blue and green and glowing with cities."),
-        new(33, World.Jupiter, "Io", "Volcanic holds", 0, 0, true, 4, 3, 1, 2, 7, [32, 34], "Yellow deserts, black volcanoes, and green farms under shields. The people here do not waste words."),
-        new(34, World.Jupiter, "Europa", "Ocean moon", 0, 0, true, 5, 2, 0, 0, 6, [32, 33], "One bottomless sea, a few green islands, and storms with waves as high as houses."),
+        new(33, World.Jupiter, "Io", "Volcanic holds", 0, 0, true, 6, 3, 1, 2, 7, [32, 34], "Yellow deserts, black volcanoes, and green farms under shields. The people here do not waste words."),
+        new(34, World.Jupiter, "Europa", "Ocean moon", 0, 0, true, 6, 2, 0, 0, 6, [32, 33], "One bottomless sea, a few green islands, and storms with waves as high as houses."),
         new(35, World.Jupiter, "Callisto", "Crater garrisons", 0, 0, true, 5, 3, 1, 1, 8, [9, 31, 32, 36], "Old, scarred and full of soldiers. The road to Saturn starts here."),
 
         new(36, World.Saturn, "Titan", "Amber cities", 0, 0, true, 6, 3, 1, 1, 9, [35, 37, 38], "Lamps burn all day under the orange haze."),
@@ -96,55 +98,65 @@ public static class Lore
     public static int[] Links(int region, int regionCount) => linkCache[regionCount][region];
     public static bool Crosses(int a, int b) => a >= 0 && b >= 0 && a < Regions.Length && b < Regions.Length && Regions[a].World != Regions[b].World;
     /// <summary>True for two worlds with a fleet lane between them.</summary>
-    public static bool Lane(World a, World b) => Regions.Any(r => r.World == a && r.Links.Any(l => Regions[l].World == b));
+    public static bool Lane(World a, World b) => lanes.Contains((a, b));
+    static readonly HashSet<(World, World)> lanes = [.. Regions.SelectMany(r => r.Links.Select(l => (r.World, Regions[l].World))).Where(x => x.Item1 != x.Item2)];
 
     /// <summary>
     /// Starting places used when they are dealt at random. The first two are on opposite sides of Mars.
-    /// On the larger maps Mars is the crowded world, so some Houses that begin there hold a third province, or a fourth.
+    /// Each lists its provinces in the order in which they are given out: see Land.
     /// </summary>
     public static int[][] Starts(MapSize m) => m switch
     {
         MapSize.Mars => [[0, 1], [10, 11], [9, 7], [6, 5]],
-        MapSize.Luna => [[0, 1, 2], [10, 11, 8], [9, 7], [17, 16]],
-        MapSize.Core => [[0, 1], [6, 5, 12], [9, 7], [17, 16], [21, 22], [25, 24], [30, 29]],
+        MapSize.Luna => [[0, 1, 2], [10, 11, 8], [9, 7, 3], [17, 16]],
+        MapSize.Core => [[0, 1, 2], [6, 5, 12], [9, 7, 3], [17, 16], [21, 22], [25, 24], [30, 29]],
         _ => [[0, 1, 2], [6, 5, 12], [9, 7, 3], [17, 16], [21, 22], [25, 24], [30, 29], [33, 34], [37, 38]],
     };
-    /// <summary>Where each House comes from, or null when that world is not on this map.</summary>
-    public static int[]? Home(HouseId h, MapSize m)
+    /// <summary>The provinces with which a House begins at home, or null when its world is not on this map.</summary>
+    public static int[]? HomeOf(HouseId h, MapSize m)
     {
-        bool wide = m != MapSize.Mars;
         int[] home = h switch
         {
-            // Olympus Mons is Bellona land in the books, and Lykos belongs to Augustus.
-            HouseId.Augustus => m == MapSize.System ? [9, 7, 3] : [9, 7], HouseId.Bellona => wide ? [0, 1, 2] : [0, 1], HouseId.Telemanus => m == MapSize.System ? [10, 11, 8, 5] : wide ? [10, 11, 8] : [10, 11],
-            // Beyond Luna the Julii run their trade from Venus, which leaves more room on Mars. The Core gives them its richer half.
-            HouseId.Julii => m == MapSize.Core ? [25, 24] : m == MapSize.System ? [26, 25] : wide ? [6, 5, 12] : [6, 5], HouseId.Lune => [17, 16], _ => [33, 34],
+            // Olympus Mons is Bellona land in the books, Augustus lives beside Agea, and Telemanus in the east.
+            HouseId.Augustus => [9, 7], HouseId.Bellona => m == MapSize.Mars ? [0, 1] : [0, 1, 2], HouseId.Telemanus => [10, 11],
+            HouseId.Julii => [6, 5], HouseId.Lune => [17, 16], _ => [33, 34],
         };
-        return home.All(r => r < Count(m)) ? home : null;
+        return home[0] < Count(m) ? home : null;
     }
+    /// <summary>
+    /// Legions and buildings in each province with which a House begins at home. Neighbors is the number of other Houses that begin on the same world.
+    /// A crowded world leaves less room to grow, but its land is older and richer. The quiet east is the other way round.
+    /// </summary>
+    public static (int Legions, int Works) StartOf(HouseId h, int neighbors) => h switch
+    {
+        HouseId.Augustus => (5, Math.Clamp(2 * neighbors - 1, 0, 4)), HouseId.Bellona => (7, neighbors), HouseId.Julii => (7, 3),
+        HouseId.Telemanus => (6, 4 - neighbors), HouseId.Lune => (2, neighbors), _ => (5, Math.Min(neighbors, 2)),
+    };
+    /// <summary>The part of a starting place that a House gets when places are dealt at random: two provinces, and on the larger maps one more for each other House on the same world.</summary>
+    public static int[] Land(int[] place, MapSize m, IEnumerable<int[]> others) => [.. place.Take(m == MapSize.Mars ? 2 : 2 + others.Count(o => Regions[o[0]].World == Regions[place[0]].World))];
 
     public static readonly HouseInfo[] Houses =
     [
-        new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 40% more helium-3.", "The Rising grows 10% faster in your provinces."),
+        new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 60% more helium-3.", "The Rising grows 10% faster in your provinces."),
         new(HouseId.Bellona, "Bellona", "The eagle of Mars", "Your troops fight 8% better, and your champion has 1 more Blade in a duel.", "Refusing a duel costs you twice as much standing."),
-        new(HouseId.Julii, "Julii", "The sun of trade", "Your provinces give 25% more credits.", "Few trust you. Everything bought with influence costs 20% more."),
-        new(HouseId.Lune, "Lune", "The crescent of Luna", "You start with 8 more standing and earn 2 extra influence each turn.", "Whenever you lose standing, you lose 25% more."),
+        new(HouseId.Julii, "Julii", "The sun of trade", "Your provinces give 20% more credits.", "Few trust you. Everything bought with influence costs 20% more."),
+        new(HouseId.Lune, "Lune", "The crescent of Luna", "You start with 8 more standing and earn 3 extra influence each turn.", "Whenever you lose standing, you lose 25% more."),
         new(HouseId.Telemanus, "Telemanus", "The fox at the door", "Your inner circle starts 12 more loyal, and their loyalty does not wear away. Legions cost 1 fewer credit.", "Too honest to scheme. Your bribes are caught twice as often."),
-        new(HouseId.Raa, "Raa", "The dragon of the Rim", "Your provinces defend 20% better.", "Luna has never trusted the Rim. You start with 8 less standing."),
+        new(HouseId.Raa, "Raa", "The dragon of the Rim", "Your provinces defend 15% better.", "Luna has never trusted the Rim. You start with 8 less standing."),
     ];
     public static HouseInfo Of(HouseId id) => Houses[(int)id];
 
     public static readonly ReformInfo[] Reforms =
     [
         new("lungs", "Shaft Safety Edict", 25, "Clean air, sound drills and real pay for the danger in every mine. The Rising loses recruits.", [(Color.Red, 14), (Color.Silver, -6)]),
-        new("laurel", "Honest Laurel", 20, "The food prize for the best mining clan is finally awarded fairly. Your mines give 15% more helium-3.", [(Color.Red, 8), (Color.Gray, -3)]),
+        new("laurel", "Honest Laurel", 20, "The food prize for the best mining clan is finally awarded fairly. Your mines give 25% more helium-3.", [(Color.Red, 8), (Color.Gray, -3)]),
         new("charter", "Silver Charter", 25, "Merchants write their own rules. Your provinces give 15% more credits.", [(Color.Silver, 14), (Color.Copper, -6)]),
         new("census", "Copper Census", 25, "Every household counted and filed. Informants cost half, and you earn 2 extra influence each turn.", [(Color.Copper, 12), (Color.Red, -5)]),
-        new("sect", "Blue Sect Privileges", 30, "The sects that raise the Blues may also judge them. The Iron Rain burns a third less helium-3.", [(Color.Blue, 15), (Color.Gold, -5)]),
+        new("sect", "Blue Sect Privileges", 25, "The sects that raise the Blues may also judge them. The Iron Rain burns half as much helium-3.", [(Color.Blue, 15), (Color.Gold, -5)]),
         new("pension", "Legion Pensions", 30, "Grays who live to grow old are paid for it. Each legion costs 2 fewer credits.", [(Color.Gray, 15), (Color.Silver, -6)]),
-        new("quality", "Quality Control Mandate", 30, "The Board of Quality Control may open every door in your provinces. Crackdowns are stronger, and rivals who bribe your people are caught more often.", [(Color.Copper, 5), (Color.Red, -8), (Color.Silver, -4)]),
+        new("quality", "Quality Control Mandate", 25, "The Board of Quality Control may open every door in your provinces. Crackdowns are stronger, and rivals who bribe your people are caught more often.", [(Color.Copper, 5), (Color.Red, -8), (Color.Silver, -4)]),
         new("merit", "Old Merit", 30, "Rank goes to the able and not the well-born. Your troops fight 10% better.", [(Color.Gold, -8), (Color.Gray, 8)]),
-        new("sky", "Open the Sky", 45, "Tell the mines the truth: Mars was made green long ago. Reds rejoice, Golds are appalled, and the Rising loses its best argument.", [(Color.Red, 30), (Color.Gold, -18), (Color.Copper, -8)]),
+        new("sky", "Open the Sky", 40, "Tell the mines the truth: Mars was made green long ago. Reds rejoice, Golds are appalled, and the Rising loses its best argument.", [(Color.Red, 30), (Color.Gold, -18), (Color.Copper, -8)]),
     ];
     public static ReformInfo Reform(string key) => Reforms.First(r => r.Key == key);
 

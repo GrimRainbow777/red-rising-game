@@ -249,7 +249,7 @@ public partial class GameScreen : Control
     /// <summary>The next world in the order of the bar.</summary>
     void Next(int way) { var all = V.Worlds.ToList(); int at = Map.Current is { } w ? all.IndexOf(w) : way > 0 ? -1 : all.Count; Visit(all[(at + way + all.Count) % all.Count]); }
     /// <summary>The province that the player rules from: the first one of the House's home that is still theirs, or else the one with the most legions. -1 without land.</summary>
-    public int Capital => Lore.Home(V.Me.Id, V.Map)?.Cast<int?>().FirstOrDefault(r => V.IsMine(r!.Value)) ?? V.Mine.MaxBy(r => r.Troops ?? 0)?.Id ?? -1;
+    public int Capital => Lore.HomeOf(V.Me.Id, V.Map)?.Cast<int?>().FirstOrDefault(r => V.IsMine(r!.Value)) ?? V.Mine.MaxBy(r => r.Troops ?? 0)?.Id ?? -1;
     static GameWindow? WindowFor(Key k) => k switch { Key.C => new CircleWindow(), Key.R => new RivalsWindow(), Key.F => new ReformsWindow(), Key.N => new NewsWindow(), _ => null };
 
     // ------------------------------------------------------------ words shared by the panels

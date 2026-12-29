@@ -66,10 +66,10 @@ static class Sim
     }
 
     /// <summary>One line per map, length, House count and kind of start. This is the table to look at after changing a number.</summary>
-    public static void Table(int n, MapSize? only, int turns, int houses, bool? home, Difficulty d)
+    public static void Table(int n, MapSize? only, int turns, int houses, bool? home, Difficulty d, bool quick = false)
     {
-        Console.WriteLine($"{n} matches a row, {d}. Endings, half-time leader and the rest in %. Houses and starts: 100 = fair share of the matches a House won.");
-        Console.WriteLine("map    turns H start | claim limit conq rise | len half-leader | neutral half/end | rebels world | throne hands wars claims fail rains cross upris cmd | Aug Bel Jul Lun Tel Raa | starts");
+        if (!quick) Console.WriteLine($"{n} matches a row, {d}. Endings, half-time leader and the rest in %. Houses and starts: 100 = fair share of the matches a House won.");
+        if (!quick) Console.WriteLine("map    turns H start | claim limit conq rise | len half-leader | neutral half/end | rebels world | throne hands wars claims fail rains cross upris cmd | Aug Bel Jul Lun Tel Raa | starts");
         // Averages over every length and House count of a map, which are far less noisy than one line.
         var sums = new SortedDictionary<(MapSize, bool), (Dictionary<HouseId, (double W, double E)> Houses, Dictionary<int, (double W, double E)> Places)>();
         foreach (var (map, t, h) in Standard(only))
@@ -89,6 +89,7 @@ static class Sim
                     double w = m.S.Winner == x.Seat ? 1 : 0; var a = sum.Houses.GetValueOrDefault(x.Id); sum.Houses[x.Id] = (a.W + w, a.E + fair);
                     var b = sum.Places.GetValueOrDefault(m.Start[x.Seat]); sum.Places[m.Start[x.Seat]] = (b.W + w, b.E + fair);
                 }
+                if (quick) { Console.WriteLine($"{map,-6} {t,5} {h} {(at ? "home  " : "random")}" + string.Concat(Ids.Select(id => { var games = all.Where(m => m.S.Houses.Any(x => x.Id == id)).ToList(); return $" {id.ToString()[..3]} {100.0 * games.Count(m => m.S.Winner >= 0 && m.S.Houses[m.S.Winner].Id == id) / Math.Max(1, games.Count) / fair,3:0}"; })) + "  land" + string.Concat(Ids.Select(id => $" {all.SelectMany(m => m.S.Houses.Where(x => x.Id == id && m.LandHalf.Length > 0).Select(x => m.LandHalf[x.Seat])).DefaultIfEmpty(0).Average(),4:0.0}")) + "  claims " + end(Outcome.Claim) + "  hands " + $"{Avg(m => m.Changes):0}"); continue; }
                 Console.WriteLine($"{map,-6} {t,5} {h} {(at ? "home " : "random")}|{end(Outcome.Claim)}  {end(Outcome.Standing)}  {end(Outcome.Conquest)} {end(Outcome.Rising)} | {Avg(m => m.S.Turn),3:0} {Pct(all.Count(m => m.S.Winner >= 0 && m.S.Winner == m.HalfLeader), won),10:0} | {Avg(m => m.NeutralHalf),7:0.0} {Avg(m => m.S.Regions.Count(r => r.Owner == Region.Minor)),6:0.0}   | {Share(m => m.RebelsHeld),5:0} {Share(m => m.WorldHeld),5:0} |"
                     + $" {Avg(m => m.Throne),5:0.0} {Avg(m => m.Changes),5:0.0} {Avg(m => m.Wars),4:0.0} {Avg(m => m.Claims),5:0.0} {Avg(m => m.Collapsed),5:0.0} {Avg(m => m.Rains),5:0.0} {Avg(m => m.Crossings),5:0.0} {Avg(m => m.Uprisings),5:0.0} {Pct(all.Sum(m => m.CommandsUsed), all.Sum(m => m.CommandsHad)),4:0} |"
                     + string.Concat(Ids.Select(id => { var games = all.Where(m => m.S.Houses.Any(x => x.Id == id)).ToList(); return $" {(games.Count == 0 ? 0 : 100.0 * games.Count(m => m.S.Winner >= 0 && m.S.Houses[m.S.Winner].Id == id) / games.Count / fair),3:0}"; }))

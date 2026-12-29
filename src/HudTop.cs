@@ -48,17 +48,17 @@ public partial class HudTop : GamePanel
 
     void Credits(Control row, double have, Income next, House then, List<(int, int, int, int)> land)
     {
-        var v = Game.V; double full = Full(then, land, Caste.Silver).Credits, rule = Balance.GoverningCost(land.Count) * v.Pace, sold = Game.Orders.Where(o => o.Kind == OrderKind.Sell).Sum(o => o.Amount * Balance.HeliumPrice), change = next.Credits - next.Upkeep + sold + then.Credits; bool broke = have + change < 0 && !v.Over;
+        var v = Game.V; double full = Full(then, land, Caste.Silver).Credits, sold = Game.Orders.Where(o => o.Kind == OrderKind.Sell).Sum(o => o.Amount * Balance.HeliumPrice), change = next.Credits - next.Upkeep + sold + then.Credits; bool broke = have + change < 0 && !v.Over;
         Item(row, "credits", "credits", "credits", Whole(have), "", change, () => Hud.Ledger("Credits",
-            [(full, "earned by your provinces"), (next.Credits - full, Slack(then, Caste.Silver)), (sold, "for the helium-3 you sell"), (then.Credits, "from your answers"), (rule - next.Upkeep, "to pay your legions"), (-rule, $"to govern {land.Count} provinces")],
-            Whole(Math.Max(0, have + change)), $"Pays for legions, buildings, favors and rewards.\nThe first {Balance.FreeLegions} legions for each province are free. Every province beyond the fifth costs more to govern than the one before.", broke ? $"You cannot pay everyone next turn. Legions will go home, and the Grays will lose {Balance.UnpaidHurt} loyalty." : null), broke);
+            [(full, "earned by your provinces"), (next.Credits - full, Slack(then, Caste.Silver)), (sold, "for the helium-3 you sell"), (then.Credits, "from your answers"), (-next.Upkeep, "to pay your legions")],
+            Whole(Math.Max(0, have + change)), $"Pays for legions, buildings, favors and rewards.\nThe first {Balance.FreeLegions} legions for each province are free. Everything costs {Balance.PerProvince * 100:0}% more credits for each province you hold, also the pay.", broke ? $"You cannot pay everyone next turn. Legions will go home, and the Grays will lose {Balance.UnpaidHurt} loyalty." : null), broke);
     }
     void Helium(Control row, double have, Income next, House then, List<(int, int, int, int)> land)
     {
         var plain = Hud.Copy(then); plain.Quota = Quota.Standard; double full = Full(plain, land, Caste.Red).Helium, usual = Full(then, land, Caste.Red).Helium;
         helium = Item(row, "helium", "helium", "helium-3", Whole(have), "", next.Helium, () => Hud.Ledger("Helium-3",
             [(full, "dug by your Reds"), (usual - full, $"from the {then.Quota.ToString().ToLower()} quota"), (next.Helium - usual, Slack(then, Caste.Red))],
-            Whole(have + next.Helium), "Needed to raise legions, to build, and to move fleets between worlds.\nClick to sell some of it for credits."), press: Game.V.Over ? null : () => sale = Popover.Toggle(sale, Game, 340, () => IsInstanceValid(helium) ? helium : null, Sale));
+            Whole(have + next.Helium), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it for credits."), press: Game.V.Over ? null : () => sale = Popover.Toggle(sale, Game, 340, () => IsInstanceValid(helium) ? helium : null, Sale));
         if (!Game.V.Over) ((HBoxContainer)helium.Body.GetChild(0)).Add(Hud.Key("Sell", sale.Showing() ? Ui.Accent : Ui.Dim));
     }
     void Influence(Control row, double have, Income next, House then, List<(int, int, int, int)> land)
@@ -85,16 +85,16 @@ public partial class HudTop : GamePanel
     /// <summary>The market for helium-3.</summary>
     void Sale(VBoxContainer col)
     {
-        var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon("sell", 22, Ui.Accent)); head.Add(Kit.Label("Sell helium-3", 18, Ui.Text, Ui.Semi)).Grow(); head.Add(Kit.Label($"1 for {Balance.HeliumPrice:0.#} credits", 15, Ui.Dim, Ui.Cond));
+        var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon("sell", 22, Ui.Accent)); head.Add(Kit.Label("Sell helium-3", 18, Ui.Text, Ui.Semi)).Grow(); head.Add(Kit.Label($"1 for {Balance.HeliumPrice:0.##} credits", 15, Ui.Dim, Ui.Cond));
         if (Game.Orders.Find(o => o.Kind == OrderKind.Sell) is { } sold)
         {
-            col.Add(Kit.Label($"{sold.Amount} helium-3 for {sold.Amount * Balance.HeliumPrice:0.#} credits. The credits arrive when the turn ends.", 15, Ui.Dim, wrap: true)); col.Add(Kit.Button("Take it back", () => Game.Cancel(sold), icon: "undo")); return;
+            col.Add(Kit.Label($"{sold.Amount} helium-3 for {sold.Amount * Balance.HeliumPrice:0.##} credits. The credits arrive when the turn ends.", 15, Ui.Dim, wrap: true)); col.Add(Kit.Button("Take it back", () => Game.Cancel(sold), icon: "undo")); return;
         }
         int most = Math.Clamp((int)Checker.Left(Game.V, Game.Orders).Helium, 1, Checker.MaxSale); amount = Math.Clamp(amount, 1, most);
         var pick = col.Add(Kit.Row(10)); var slide = new HSlider { MinValue = 1, MaxValue = Math.Max(2, most), Editable = most > 1, Step = 1, Value = amount }.Grow().Mid(); RichButton sell = null!; var count = Kit.Label("", 20, Ui.Text, Ui.CondBold).Min(28); count.HorizontalAlignment = HorizontalAlignment.Right;
         pick.Add(Step("−", -1)); pick.Add(slide); pick.Add(Step("+", 1)); pick.Add(count); Order Make() => new(OrderKind.Sell) { Amount = amount };
-        sell = col.Add(Kit.Button("", () => Game.Give(Make()), Game.Why(Make()), $"Sell helium-3\nLuna buys up to {Checker.MaxSale} each turn. It takes no command.", Look.Primary)); slide.ValueChanged += x => { amount = (int)x; Show(); }; Show();
-        void Show() { count.Text = $"{amount}"; sell.Text = $"Sell for {amount * Balance.HeliumPrice:0.#} credits"; }
+        sell = col.Add(Kit.Button("", () => Game.Give(Make()), Game.Why(Make()), $"Sell helium-3\nLuna buys as much as you like. It takes no command.", Look.Primary)); slide.ValueChanged += x => { amount = (int)x; Show(); }; Show();
+        void Show() { count.Text = $"{amount}"; sell.Text = $"Sell for {amount * Balance.HeliumPrice:0.##} credits"; }
         Button Step(string sign, int by) { var b = Kit.Button(sign, () => slide.Value += by, look: Look.Ghost).Min(32, 32); b.FocusMode = FocusModeEnum.None; b.AddThemeFontSizeOverride("font_size", 20); return b; }
     }
 
