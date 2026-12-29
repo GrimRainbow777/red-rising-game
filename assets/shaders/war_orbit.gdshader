@@ -38,7 +38,7 @@ void fragment() {
 		base *= 0.55 + 0.9 * grain; float lit = smoothstep(-0.10, 0.9, day) * 1.55;
 		col = base * (vec3(1.0, 0.93, 0.84) * lit + vec3(0.030, 0.036, 0.055));
 		// Cities on the dark side, in nets and clusters.
-		float town = smoothstep(0.50, 0.80, noise3(p * 34.0)) * smoothstep(0.35, 0.9, noise3(p * 420.0 + 5.0)) * (0.4 + 0.6 * step(0.6, noise3(p * 900.0))); col += vec3(1.0, 0.66, 0.30) * town * lamps * smoothstep(0.32, -0.05, day) * 1.3;
+		float town = smoothstep(0.52, 0.85, fbm3(p * 22.0, rounds) + 0.16 * fbm3(p * 130.0, 3)) * smoothstep(0.45, 0.95, noise3(p * 520.0 + 5.0) + 0.35 * noise3(p * 1300.0)); col += vec3(1.0, 0.66, 0.30) * town * lamps * smoothstep(0.32, -0.05, day) * 1.3;
 		// The shield over the province: a glint of glass with a bright rim.
 		float off = length(p - vec3(0.0, 1.0, 0.0)); if (dome.w > 0.0 && off < dome.w * 1.6) { float r = off / dome.w; col += dome.rgb * (exp(-pow((r - 1.0) * 14.0, 2.0)) * 1.1 + smoothstep(1.0, 0.0, r) * 0.30 + exp(-r * 3.0) * 0.4); }
 		if (covered > 0.0) {

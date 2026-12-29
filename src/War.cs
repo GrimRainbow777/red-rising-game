@@ -104,7 +104,7 @@ public partial class War : Node3D
     static ArrayMesh Cap()
     {
         const int n = 96, h = 24; var v = new Vector3[(n + 1) * (h + 1)]; var nor = new Vector3[v.Length]; var ix = new int[n * h * 6];
-        for (int y = 0, i = 0; y <= h; y++) for (int x = 0; x <= n; x++, i++) { float a = x * MathF.Tau / n, b = MathF.PI / 2 * y / h; var (s, c) = MathF.SinCos(a); var (sb, cb) = MathF.SinCos(b); float r = MathF.Pow(cb, .82f); v[i] = new(s * r, sb * Tall, c * r); nor[i] = new Vector3(s * cb, sb / Tall, c * cb).Normalized(); }
+        for (int y = 0, i = 0; y <= h; y++) for (int x = 0; x <= n; x++, i++) { float a = x * MathF.Tau / n, b = MathF.PI / 2 * y / h; var (s, c) = MathF.SinCos(a); var (sb, cb) = MathF.SinCos(b); float r = MathF.Pow(Math.Max(cb, 0), .82f); v[i] = new(s * r, sb * Tall, c * r); nor[i] = new Vector3(s * cb, sb / Tall, c * cb).Normalized(); }
         for (int y = 0, i = 0; y < h; y++) for (int x = 0; x < n; x++) { int a = y * (n + 1) + x, b = a + n + 1; ix[i++] = a; ix[i++] = a + 1; ix[i++] = b; ix[i++] = a + 1; ix[i++] = b + 1; ix[i++] = b; }
         return Mesh(v, nor, ix);
     }
@@ -133,7 +133,8 @@ public partial class War : Node3D
     /// <summary>An explosion with its flash. Age is in seconds.</summary>
     void Blast(Vector3 at, float size, float age, int seed, float length = .9f)
     {
-        float life = age / length; if (life is <= 0 or >= 1) return; Glow(Fleet.Glow.Blast, at, at, size, Flame, life, seed); if (life < .35f) Spot(at, size * 2.6f, new Color(1, .64f, .34f, 0) * (1.3f * MathF.Pow(1 - life / .35f, 2)));
+        // One that goes off in the face of the player must not blind them.
+        float life = age / length, clear = MapGeo.Smooth(size * .8f, size * 3.2f, at.DistanceTo(cam.Origin)); if (life is <= 0 or >= 1 || clear <= .02f) return; Glow(Fleet.Glow.Blast, at, at, size, Flame * clear, life, seed); if (life < .35f) Spot(at, size * 2.6f, new Color(1, .64f, .34f, 0) * (1.3f * clear * clear * MathF.Pow(1 - life / .35f, 2)));
     }
     /// <summary>A column of smoke that climbs and leans with the wind.</summary>
     void Plume(Vector3 at, float size, float age, int seed, float fire = 1, float length = 4)

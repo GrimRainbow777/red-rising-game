@@ -16,12 +16,17 @@ void fragment() {
 	vec2 p = v_p.xz; float r = length(p), away = length(v_p - eye); int rounds = fine > 0 ? 5 : 3; float e = 0.05 + away * 0.004;
 	float bump = fine > 0 ? smoothstep(70.0, 10.0, away) : 0.0, h0 = height(p) + fbm2(p * 2.2, 4) * 0.22 * bump; vec3 n = normalize(vec3(h0 - height(p + vec2(e, 0.0)) - fbm2((p + vec2(e, 0.0)) * 2.2, 4) * 0.22 * bump, e, h0 - height(p + vec2(0.0, e)) - fbm2((p + vec2(0.0, e)) * 2.2, 4) * 0.22 * bump));
 	float a = fbm2(p * 0.21, rounds), b = fbm2(p * 1.9 + 7.0, rounds), steep = 1.0 - n.y; vec3 base = mix(soil * (0.55 + 0.8 * b), green * (0.45 + 0.9 * b), smoothstep(0.62 - lush * 0.35, 0.72 - lush * 0.30, a) * lush * smoothstep(0.35, 0.15, steep)); base = mix(base, soil * vec3(0.52, 0.50, 0.52), smoothstep(0.12, 0.45, steep));
+	base *= 0.62 + 0.80 * fbm2(p * 0.075 + 3.0, rounds);
 	// Fields and roads near the city, and its paved floor below the shield.
-	vec2 plot = p * 0.42; float lane = min(abs(fract(plot.x) - 0.5), abs(fract(plot.y) - 0.5)); base *= mix(1.0, 0.72 + 0.5 * hash21(floor(plot + 0.5)), smoothstep(40.0, 18.0, r) * 0.7); float town = smoothstep(dome * 0.96, dome * 0.84, r); base = mix(base, vec3(0.13, 0.13, 0.145) * (0.7 + 0.6 * b), town);
+	vec2 plot = p * 0.42; float lane = min(abs(fract(plot.x) - 0.5), abs(fract(plot.y) - 0.5)); base *= mix(1.0, 0.72 + 0.5 * hash21(floor(plot + 0.5)), smoothstep(40.0, 18.0, r) * 0.7); float town = smoothstep(dome * 0.96, dome * 0.84, r); base = mix(base, vec3(0.17, 0.17, 0.19) * (0.7 + 0.6 * b), town);
 	vec3 glow = vec3(0.0); for (int i = 0; i < scarred; i++) { vec4 s = scars[i]; float q = length(p - s.xy) / s.w; if (q < 1.6) { float k = smoothstep(1.3, 0.35, q + (b - 0.5) * 0.9); base = mix(base, vec3(0.030, 0.026, 0.024), k * 0.85); glow += vec3(1.0, 0.33, 0.08) * k * smoothstep(0.45, 0.72, b + 0.12) * exp(-s.z * 0.55) * 1.5; } }
 	float d = max(dot(n, sun), 0.0); vec3 col = base * (vec3(1.0, 0.80, 0.60) * d * 1.7 + mix(horizon, vec3(0.5, 0.6, 0.8), 0.4) * (0.30 + 0.25 * n.y));
 	// The shield lights the land around its edge, and the sky burns above it.
 	float edge = exp(-abs(r - dome) * 0.34); col += (base * 1.5 + 0.015) * shield * shine * edge * 1.1; col += base * vec3(1.0, 0.42, 0.14) * burn * 0.55; col += base * flash.rgb * flash.a; col += glow;
+	// Roads run out to all sides, with lights along them and small towns where they meet.
+	float round = atan(p.x, p.y) / TAU * 9.0 + (noise2(p * 0.09) - 0.5) * 1.1, road = abs(fract(round) - 0.5) / 9.0 * TAU * r, ring = min(abs(r - 27.0 - (noise2(p * 0.07) - 0.5) * 5.0), abs(r - 44.0 - (noise2(p * 0.05 + 3.0) - 0.5) * 9.0)), way = min(road, ring), outside = smoothstep(dome, dome + 1.0, r) * smoothstep(95.0, 50.0, r);
+	float village = smoothstep(0.60, 0.78, noise2(p * 0.24 + 11.0)) * outside * smoothstep(dome + 7.0, dome + 10.0, r); float along = road < ring ? r * 2.6 : atan(p.x, p.y) * 60.0; vec2 cell = p * 3.2, plot2 = floor(cell); float house = step(0.35, hash21(plot2)) * step(max(abs(fract(cell.x) - 0.5), abs(fract(cell.y) - 0.5)), 0.34); col *= mix(1.0, 0.45 + house * (0.5 + 0.9 * hash21(plot2 + 3.0)), village * 0.85);
+	col = mix(col, horizon * 0.35, smoothstep(0.16, 0.05, way) * outside * 0.55); col += vec3(1.0, 0.64, 0.30) * outside * (exp(-way * way * 110.0) * (0.16 + 1.2 * smoothstep(0.30, 0.10, abs(fract(along) - 0.5))) * 0.55 + village * step(0.70, hash21(plot2 + 7.0)) * house * 1.1);
 	float lamps = step(0.74, hash21(floor(p * 7.0))) * smoothstep(0.16, 0.05, length(fract(p * 7.0) - 0.5)) * town * smoothstep(60.0, 20.0, away); col += vec3(1.0, 0.70, 0.36) * lamps;
 	col = mix(col, horizon * 0.80 + vec3(1.0, 0.40, 0.14) * burn * 0.10, 1.0 - exp(-max(away - 4.0, 0.0) * haze)); ALBEDO = paint(1.0 - exp(-col * 1.25), OUTPUT_IS_SRGB);
 }
