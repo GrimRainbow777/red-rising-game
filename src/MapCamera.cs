@@ -83,7 +83,7 @@ public partial class MapStage
     void Aim(int region)
     {
         if (region < 0 || region >= Lore.Regions.Length || (View != null && region >= View.Regions.Count)) return;
-        var r = Lore.Regions[region]; double a = MapGeo.Rad(r.Lon), b = Math.Clamp(MapGeo.Rad(r.Lat) * .85, -1.0, 1.0);
+        var r = Lore.Regions[region]; double a = MapGeo.Rad(r.Lon), b = Math.Clamp(MapGeo.Rad(r.Lat) * (lean > 0 ? 1 : .85) + lean, -1.0, lean > 0 ? 1.25 : 1.0);
         if (Current != r.World) { if (!r.Satellite) kept[r.World] = (a, b); Go(r.World); if (!Flat || r.Satellite) return; }
         if (!r.Satellite) AimAt(a, b);
     }
@@ -132,7 +132,7 @@ public partial class MapStage
         }
         (lonWas, latWas) = (lon.X, lat.X); sky.Show(lens, skyBase * here.Basis * skyDrift, 1);
         if (mouseIn && !dragging && !showcase && !Playing && (dirty || face == null || moved || trip != null)) Hover();
-        UpdateOverlay(dt); Point(dt); if (banner.Visible) banner.Fit(Head());
+        UpdateOverlay(dt); ShowFleet(dt); Point(dt); if (banner.Visible) banner.Fit(Head());
 #if DEBUG
         Note4Test(dt);
 #endif

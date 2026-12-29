@@ -10,7 +10,7 @@ public partial class MapStage
     public const int Dockyards = 31, GanymedeMoon = 32;
     sealed class Sat
     {
-        public int Region; public Node3D Node = null!; public MapBody? Moon; public MeshInstance3D? Works; public ShaderMaterial? Metal; public MeshInstance3D Ring = null!; public ShaderMaterial Aura = null!;
+        public int Region; public Node3D Node = null!; public MapBody? Moon; public MapStation? Works, Towns; public MeshInstance3D Ring = null!; public ShaderMaterial Aura = null!;
         /// <summary>Canvas position, canvas pixels per unit, and the size of the whole thing in units.</summary>
         public Vector2 At; public float Unit, Extent, Pop, Hover, Chosen, Spin, Flash; public Color Tint;
     }
@@ -32,7 +32,7 @@ public partial class MapStage
     /// <summary>Fetches the pictures of a world in the background. Those of all worlds stay in memory, unless the graphics card is a weak one.</summary>
     void Preload(World w)
     {
-        if (!HasSurface(w)) return; if (recent.Count == 0 || recent[^1] != w) { recent.Remove(w); recent.Add(w); while (recent.Count > (Settings.LowGraphics ? 2 : 5) && recent[0] != built) { foreach (var f in Files(recent[0])) MapArt.Drop(f); lands.Remove(recent[0]); recent.RemoveAt(0); } }
+        MapStation.Preload(MoonsOf(w)); if (!HasSurface(w)) return; if (recent.Count == 0 || recent[^1] != w) { recent.Remove(w); recent.Add(w); while (recent.Count > (Settings.LowGraphics ? 2 : 5) && recent[0] != built) { foreach (var f in Files(recent[0])) MapArt.Drop(f); lands.Remove(recent[0]); recent.RemoveAt(0); } }
         string P(string f) => MapArt.Path(MapArt.Of(w).Art + f); foreach (var f in Files(w)) if (f.EndsWith("ids.png")) MapArt.Get<Resource>(f); else MapArt.Get<Texture2D>(f);
         if (lands.ContainsKey(w) || !MapArt.Settled(P("_ids.png")) || !MapArt.Settled(P("_fields.png"))) return;
         var map = MapArt.Get<Resource>(P("_ids.png")) is { } r ? r as Image ?? (r as Texture2D)?.GetImage() : null; var fields = MapArt.Get<Texture2D>(P("_fields.png"));
@@ -65,8 +65,8 @@ public partial class MapStage
         {
             var s = new Sat { Region = id, Node = new Node3D(), Aura = MapArt.Material("aura", -1), Spin = id * 1.7f, Extent = ExtentOf(id) };
             moons.AddChild(s.Node); s.Node.AddChild(s.Ring = new MeshInstance3D { Mesh = new QuadMesh { Size = new(3.2f, 3.2f) }, MaterialOverride = s.Aura });
-            if (MapArt.Moon(id) is { } look) { s.Node.AddChild(s.Moon = new MapBody(look, moon: true) { }); s.Moon.Skin.SetShaderParameter(Param.Lump, id == 12 ? 1f : 0f); }
-            if (MapStation.Of(id) is { } mesh) { s.Metal = MapArt.Material("station"); s.Metal.SetShaderParameter(Param.Sun, MapGeo.Sun); s.Node.AddChild(s.Works = new MeshInstance3D { Mesh = mesh, MaterialOverride = s.Metal }); }
+            if (id != 12 && MapArt.Moon(id) is { } look) { s.Node.AddChild(s.Moon = new MapBody(look, moon: true) { }); }
+            if (MapStation.Of(id) is { } model) { s.Node.AddChild(model); if (MapStation.Orbital(id)) s.Works = model; else s.Towns = model; }
             sats.Add(s);
         }
         SetTurn(); dirty = true;
@@ -177,8 +177,8 @@ public partial class MapStage
         }
         // Moons around a gas giant, as fractions of the free space. The last number is the radius of the moon.
         (int Id, float X, float Y, float R)[] at = w == World.Jupiter
-            ? [(Dockyards, .315f, -.205f, .062f), (GanymedeMoon, .315f, -.205f, .062f), (33, -.385f, .235f, .064f), (34, -.02f, .315f, .056f), (35, .345f, .255f, .066f)]
-            : [(36, .335f, .235f, .088f), (37, -.37f, .275f, .060f), (38, .315f, -.30f, .052f)];
+            ? [(Dockyards, .315f, -.200f, .067f), (GanymedeMoon, .315f, -.200f, .067f), (33, -.385f, .225f, .080f), (34, -.02f, .305f, .070f), (35, .345f, .245f, .080f)]
+            : [(36, .335f, .225f, .100f), (37, -.37f, .260f, .078f), (38, .315f, -.30f, .068f)];
         float spare = Math.Clamp(W / H, 1, 1.9f);
         if (w == World.Jupiter) { p.Globe = mid + new Vector2(-.13f * W, -.10f * H); p.R = .315f * S; } else { p.Globe = mid + new Vector2(-.07f * W, -.09f * H); p.R = Math.Min(.172f * W, .235f * S); }
         // The flat arrangement is a plain row, in the order of their orbits.
@@ -224,12 +224,13 @@ public partial class MapStage
             if (s.Moon is { } m)
             {
                 m.Turn = new Projection { Bend = 1, Lon = -s.Spin * .6, Lat = .22 }; m.Hover = s.Hover * .6f; m.Stand(centre, scale, Transform3D.Identity); m.Show(even, dt);
+                s.Towns?.Stand(centre, new Basis(Vector3.Back, m.Look.Roll) * new Basis(Vector3.Right, (float)m.Turn.Lat) * new Basis(Vector3.Up, -(float)m.Turn.Lon), scale, even, s.Hover * .5f, dt);
             }
             if (s.Works is { } works)
             {
                 // The yards at Venus are long, so they only sway. The round ones keep turning.
                 var tilt = s.Region switch { 12 => new Vector3(.36f, 0, -.30f), 18 => new Vector3(.40f, 0, .20f), 27 => new Vector3(.62f, 0, .22f), _ => new Vector3(.42f, 0, .32f) }; float a = s.Region == 27 ? .40f + .35f * MathF.Sin(s.Spin * 1.4f) : s.Spin;
-                var turned = Basis.FromEuler(tilt, EulerOrder.Zxy) * new Basis(Vector3.Up, a); works.Basis = MapBody.Unstretched(centre) * turned * Basis.FromScale(Vector3.One * scale); works.Position = centre; s.Metal!.SetShaderParameter(Param.Hover, s.Hover); s.Metal.SetShaderParameter(Param.Turn, turned);
+                works.Stand(centre, Basis.FromEuler(tilt, EulerOrder.Zxy) * new Basis(Vector3.Up, a), scale, even, s.Hover, dt);
             }
             // The ring of its owner stands a little behind it. It is a mark on the map, so it goes when the camera flies up close.
             float push = 1 + s.Extent * scale * 1.1f / depth, ring = (s.Works != null ? s.Extent * 1.05f : 1.24f) * scale * push; s.Ring.Basis = Basis.FromScale(Vector3.One * ring); s.Ring.Position = centre * push;
