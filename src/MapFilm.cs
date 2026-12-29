@@ -1,4 +1,5 @@
 using Godot;
+using System.Text.RegularExpressions;
 using RedRising.Rules;
 using Color = Godot.Color;
 
@@ -10,23 +11,37 @@ namespace RedRising;
 /// </summary>
 public partial class MapStage
 {
-    /// <summary>The reels of one film.</summary>
-    sealed record Film(IReadOnlyList<Reel> Reels) { public float Length => Reels.Sum(r => r.Length); }
+    /// <summary>The reels of one film. The first of them can be an opening, such as the blessing before an Iron Rain, that one click skips as a whole.</summary>
+    sealed record Film(IReadOnlyList<Reel> Reels, int Opening = 0) { public float Length => Reels.Sum(r => r.Length); }
 
     int reel = -1; bool filming; float waited; ColorRect dark = null!; FilmFrame frame = null!; readonly List<CanvasItem> hidden = []; Reel? Running => filming && act?.Reels is { } f && reel >= 0 && reel < f.Reels.Count ? f.Reels[reel] : null;
 
+    /// <summary>Whether the player has already seen the ceremony before an Iron Rain in this match.</summary>
+    bool blessed;
     /// <summary>The film about a happening, or null if it is shown on the map alone.</summary>
     Film? Script(Happening h)
     {
-        var v = View!; bool mine = h.Attacker == v.Seat, orbital = h.Region >= 0 && MapStation.Orbital(h.Region);
+        var v = View!; bool mine = h.Attacker == v.Seat, orbital = h.Region >= 0 && MapStation.Orbital(h.Region); Paint ours = OwnerPaint(h.Attacker), theirs = OwnerPaint(h.Defender); Color us = SideColor(h.Attacker), them = SideColor(h.Defender); string house = NameOf(h.Attacker), foe = NameOf(h.Defender), leader = Lead0(h.Attacker, Office.Imperator); var charge = Ui.Charge(IdOf(h.Attacker)); var mark = Ui.Mark(IdOf(h.Attacker));
         switch (h.Kind)
         {
-            case HappeningKind.IronRain when !orbital:
-                return new([new WarReel(Stage(h) with { Part = War.Act.Rain })]);
-            case HappeningKind.IronRain or HappeningKind.Battle or HappeningKind.Fleet when h.Region >= 0: return new([new WarReel(Stage(h))]);
+            case HappeningKind.IronRain:
+                var fall = new WarReel(Stage(h) with { Part = orbital ? War.Act.Space : War.Act.Rain }, "The Iron Rain", $"It falls on {Lore.InText(h.Region)}."); if (!mine || Settings.Rite == Ceremony.Never || Settings.Rite == Ceremony.First && blessed) return new([fall]); blessed = true;
+                Reel[] rite = [new WarReel(Stage(h) with { Part = War.Act.Call }, "The call", $"House {house} calls an Iron Rain on {Lore.InText(h.Region)}. The volunteers come in their own ships."), new Rite(h.Region, house, leader, ours, us, charge, mark), new Tubes(h.Region, us, Props.Plate(ours))]; return new([.. rite, fall], rite.Length);
+            case HappeningKind.Fleet when h.Defender >= 0 && h.Detail.Split(' ') is [var way and ("board" or "speak"), .. var rest]:
+                bool prize = rest.Contains("ship"); string told = Told(h.Text);
+                return new([way == "board" ? new Boarding(h.Region, house, ours, theirs, them, Ui.Charge(IdOf(h.Defender)), Ui.Mark(IdOf(h.Defender)), h.Success, prize, told) : new Speech(h.Region, house, foe, leader, ours, theirs, us, charge, mark, h.Success, prize, told)]);
+            case HappeningKind.Battle or HappeningKind.Fleet when h.Region >= 0: return new([new WarReel(Stage(h))]);
+            case HappeningKind.Triumph when mine: return new([new Triumph(h.Region, h.Success, h.Detail == "chains", house, leader, ours, us, charge, mark, Told(h.Text, true))]);
+            case HappeningKind.Duel when Duels.Read(h.Detail) is { } story && Regex.Match(h.Text, @"^(.+?) (?:kills|defeats) (.+?) in a duel") is { Success: true } names:
+                string winner = names.Groups[1].Value, loser = names.Groups[2].Value; return new([new DuelFilm(new(h.Success ? winner : loser, house, ours, us), new(h.Success ? loser : winner, foe, theirs, them), story)]);
             default: return null;
         }
     }
+    HouseId IdOf(int seat) => View!.Rival(seat)?.Id ?? View.Me.Id; string NameOf(int seat) => Lore.Of(IdOf(seat)).Name;
+    /// <summary>The full name of whoever holds an office in a House. If nobody does, the lord of the House goes in person.</summary>
+    string Lead0(int seat, Office office) => (seat == View!.Seat ? View.Me.Circle : View.Rival(seat)?.Circle)?.FirstOrDefault(p => p.Office == office)?.Name ?? $"the lord of House {NameOf(seat)}";
+    /// <summary>The first sentence of the news, or the last one.</summary>
+    static string Told(string text, bool last = false) { var all = text.Split(". "); return (last ? all[^1] : all[0]).TrimEnd('.') + "."; }
     War.Cast Stage(Happening h) => new(h.Region, War.Act.Space, h.Success, OwnerPaint(h.Attacker), OwnerPaint(h.Defender), SideColor(h.Attacker), SideColor(h.Defender), Great(h.Attacker), h.Turn * 31 + h.Region);
     /// <summary>A House that holds a quarter of all provinces leads its attack with a moonBreaker.</summary>
     bool Great(int side) => side >= 0 && View!.Regions.Count(r => r.Owner == side) * 4 >= View.Regions.Count;
@@ -36,7 +51,7 @@ public partial class MapStage
     {
         var film = act!.Reels!; float t = actTime - Lead; if (t < 0) { waited = 0; reel = -1; Dim(MapGeo.Smooth(-.32f, -.04f, t)); return; }
         float start = 0; int now = 0; while (now < film.Reels.Count && t >= start + film.Reels[now].Length) start += film.Reels[now++].Length;
-        if (now == film.Reels.Count) { float over = t - start; EndFilm(); Dim(MapGeo.Smooth(.40f, 0, over)); return; }
+        if (now == film.Reels.Count) { float over = t - start; if (filming) { EndFilm(); banner.Show(act.What, this); } Dim(MapGeo.Smooth(.40f, 0, over)); return; }
         var r = film.Reels[now]; if (now + 1 < film.Reels.Count) film.Reels[now + 1].Ready();
         if (now != reel)
         {
@@ -48,8 +63,8 @@ public partial class MapStage
         float at = t - start, end = r.Length; r.Show(at); var veil = r.Veil; float gone = MapGeo.Smooth(end - .35f, end - .02f, at); dark.Color = gone > 0 ? Colors.Black.Alpha(gone) : veil; dark.Visible = dark.Color.A > 0; MoveChild(dark, -1); MoveChild(frame, -1); frame.Show(r, at, now + 1 < film.Reels.Count, dt);
     }
     void Dim(float a) { dark.Color = Colors.Black.Alpha(a); dark.Visible = a > 0; }
-    /// <summary>A click in a film ends the reel that runs, so that the player still sees what follows, and at last on the map what came of it.</summary>
-    void NextReel() { float start = 0; var all = act!.Reels!.Reels; for (int i = 0; i <= reel && i < all.Count; i++) start += all[i].Length; actTime = Lead + start; }
+    /// <summary>A click in a film ends the reel that runs, or the whole opening, so that the player still sees what follows, and at last on the map what came of it.</summary>
+    void NextReel() { float start = 0; var all = act!.Reels!.Reels; int past = reel < act.Reels.Opening ? act.Reels.Opening - 1 : reel; for (int i = 0; i <= past && i < all.Count; i++) start += all[i].Length; actTime = Lead + start; }
 
     /// <summary>Gives the picture back to the map. Calling it twice does no harm.</summary>
     void EndFilm()

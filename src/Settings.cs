@@ -3,6 +3,8 @@ using Godot;
 namespace RedRising;
 
 public enum Quality { Low, Medium, High }
+/// <summary>When the ceremony before an Iron Rain is shown.</summary>
+public enum Ceremony { Always, First, Never }
 
 /// <summary>What the player has chosen for this computer. It lies in a small file next to the saves.</summary>
 public static class Settings
@@ -16,14 +18,17 @@ public static class Settings
     public static Quality Level
     {
         get => level;
-        set { level = value; Apply(); var file = new ConfigFile(); file.Load(Path); file.SetValue("graphics", "quality", level.ToString().ToLowerInvariant()); if (file.Save(Path) is var e && e != Error.Ok) GD.PushWarning("The settings could not be written: " + e); }
+        set { level = value; Apply(); Keep("graphics", "quality", level); }
     }
+    static void Keep(string section, string key, Enum value) { var file = new ConfigFile(); file.Load(Path); file.SetValue(section, key, value.ToString().ToLowerInvariant()); if (file.Save(Path) is var e && e != Error.Ok) GD.PushWarning($"The settings could not be saved: {e}."); }
+    static Ceremony rite = Ceremony.First;
+    public static Ceremony Rite { get => rite; set { rite = value; Keep("films", "ceremony", value); } }
     public static bool LowGraphics { get => level == Quality.Low; set => Level = value ? Quality.Low : Quality.High; }
     /// <summary>Raised after the level has changed, for everything that has expensive parts of its own.</summary>
     public static event Action? Changed;
 
     /// <summary>Reads the file, if there is one, and sets up the window.</summary>
-    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; Apply(); }
+    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; if (!Enum.TryParse(file.GetValue("films", "ceremony", "first").AsString(), true, out rite)) rite = Ceremony.First; Apply(); }
     static void Apply()
     {
         if (screen == null) return; bool low = level == Quality.Low;

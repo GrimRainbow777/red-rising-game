@@ -23,7 +23,7 @@ public partial class MapStage
         /// <summary>Wars between two others are shown faster than the player's own.</summary>
         public float Pace => Weight < 60 ? 1.4f : 1;
         /// <summary>How long it runs and when the new owner appears, at a pace of 1.</summary>
-        public float Length => Reels != null ? Lead + Reels.Length + 1.5f : What.Kind switch { HappeningKind.IronRain => 3.9f, HappeningKind.Battle => Space ? 2.9f : 1.75f, HappeningKind.Uprising => What.Mood == Uprising.None ? 1.6f : 2.1f, HappeningKind.Fleet => 1.9f, HappeningKind.Base => 2.5f, HappeningKind.Docks => 2.2f, HappeningKind.Claimed => 1.35f, HappeningKind.WorldTaken => 1.2f, HappeningKind.Joined => 1.1f, _ => 1.4f };
+        public float Length => Reels != null ? Lead + Reels.Length + 2.6f : What.Kind switch { HappeningKind.IronRain => 3.9f, HappeningKind.Battle => Space ? 2.9f : 1.75f, HappeningKind.Uprising => What.Mood == Uprising.None ? 1.6f : 2.1f, HappeningKind.Fleet => 1.9f, HappeningKind.Base => What.Detail.EndsWith("city") ? 3.2f : 2.5f, HappeningKind.Docks => 2.2f, HappeningKind.Claimed => 1.35f, HappeningKind.WorldTaken => 1.2f, HappeningKind.Joined => 1.1f, HappeningKind.Triumph or HappeningKind.Hostage => 2.4f, HappeningKind.Praetorians or HappeningKind.Screens or HappeningKind.Mines or HappeningKind.Truth => 2.2f, HappeningKind.Oath => 1.8f, _ => 1.4f };
         public float Turn => Reels != null ? Lead + Reels.Length + .12f : What.Kind switch { HappeningKind.IronRain => 2.65f, HappeningKind.Battle => Space ? 1.95f : .85f, HappeningKind.Uprising => .60f, _ => .28f };
     }
     const float Budget = 13, Lead = .75f, Travel = .42f, Crossing = .90f, Hurry = .74f;
@@ -69,7 +69,8 @@ public partial class MapStage
             HappeningKind.Battle or HappeningKind.IronRain => hit ? 95 : mine ? 90 : !here ? 0 : close ? 42 : 34,   // nobody flies to another world for the war of two others
             HappeningKind.Uprising => hit ? 88 : here && close && h.Success ? 32 : 0,
             HappeningKind.Claimed => h.Success ? 98 : 84, HappeningKind.Betrayal => hit ? 92 : mine ? 74 : 0, HappeningKind.WarDeclared => hit ? 89 : mine ? 70 : 0, HappeningKind.Duel => hit || mine ? 78 : 0, HappeningKind.Truce => hit || mine ? 72 : 0,
-            HappeningKind.Joined => mine ? 76 : close && here ? 31 : 0, HappeningKind.WorldTaken => mine ? 80 : 60, HappeningKind.Fallen => 66, HappeningKind.Base => mine ? 82 : 50, HappeningKind.Docks => hit ? 80 : mine ? 45 : 0, HappeningKind.Fleet => hit || h.Defender >= 0 && mine ? 79 : mine ? 46 : here && h.Success && View.Mine.Any(r => Lore.Regions[r.Id].World == Current) ? 36 : 0, _ => 0,
+            HappeningKind.Joined => mine ? 76 : close && here ? 31 : 0, HappeningKind.WorldTaken => mine ? 80 : 60, HappeningKind.Fallen => 66, HappeningKind.Base => mine ? 82 : hit ? 90 : h.Attacker == Region.Rebels ? 60 : 50, HappeningKind.Docks => hit ? 80 : mine ? 45 : 0, HappeningKind.Fleet => hit || h.Defender >= 0 && mine ? 79 : mine ? 46 : here && h.Success && View.Mine.Any(r => Lore.Regions[r.Id].World == Current) ? 36 : 0,
+            HappeningKind.Triumph => mine ? 96 : here ? 44 : 0, HappeningKind.Praetorians => hit ? 93 : mine ? 91 : 54, HappeningKind.Screens => hit ? 77 : mine ? 62 : 0, HappeningKind.Mines => hit ? 86 : mine ? 70 : here ? 33 : 0, HappeningKind.Hostage => hit || mine ? 75 : 0, HappeningKind.Truth => hit ? 84 : mine ? 75 : here ? 33 : 0, HappeningKind.Oath => mine ? 73 : 0, _ => 0,
         };
         return base0 == 0 ? 0 : Math.Min(100, base0 + (h.Kind == HappeningKind.IronRain ? 4 : 0) + (hit && h.Success ? 2 : 0));
     }
@@ -80,9 +81,10 @@ public partial class MapStage
     List<Act> Choose(IReadOnlyList<Happening> what)
     {
         var all = new List<Act>();
-        foreach (var h in what)
+        foreach (var told in what)
         {
-            bool placed = h.Region >= 0 && h.Region < View!.Regions.Count && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined or HappeningKind.Claimed or HappeningKind.WorldTaken or HappeningKind.Fleet or HappeningKind.Base or HappeningKind.Docks;
+            var h = Homed(told);
+            bool placed = h.Region >= 0 && h.Region < View!.Regions.Count && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined or HappeningKind.Claimed or HappeningKind.WorldTaken or HappeningKind.Fleet or HappeningKind.Base or HappeningKind.Docks or >= HappeningKind.Triumph;
             bool changes = placed && h.Success && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined && h.Mood is Uprising.None or Uprising.Massacre; float weight = WeightOf(h); if (weight >= 30) all.Add(new(h, weight, placed, changes ? h.Defender : null));
         }
         // The greatest battle of the player becomes a film. One in each turn is enough, and those of others stay on the map.
@@ -110,12 +112,12 @@ public partial class MapStage
     void NextAct()
     {
         if (!program.TryDequeue(out act)) { Finish(false); return; }
-        EndFilm(); arrived = turned = false; actTime = travel = 0; drops.Clear(); banner.Show(act.What, this);
+        EndFilm(); arrived = turned = false; actTime = travel = 0; drops.Clear(); if (act.Film) banner.Leave(); else banner.Show(act.What, this);   // a film does not begin with its end
         if (act.Placed) { if (act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet) { if (Current != act.World) Go(act.World); } else { lean = act.What.Kind == HappeningKind.IronRain && !act.Film && !Flat ? .40f : 0; Aim(act.What.Region); lean = 0; } } dirty = true;
     }
     void Direct(float dt)
     {
-        shake = Math.Max(0, shake - dt * 1.6f); dusk = MapGeo.Damp(dusk, act == null || !arrived || act.Length - actTime < .25f ? 0 : act.Film ? .30f : act.What.Kind switch { HappeningKind.IronRain => .60f, HappeningKind.Battle => act.Space ? .30f : .16f, HappeningKind.Claimed => .42f, HappeningKind.Uprising => act.What.Mood == Uprising.Strike ? .55f : .34f, HappeningKind.Base => .40f, HappeningKind.Docks => .30f, _ => 0 }, 9, dt); if (act == null) { blaze.W = MapGeo.Damp(blaze.W, 0, 5, dt); return; }
+        shake = Math.Max(0, shake - dt * 1.6f); dusk = MapGeo.Damp(dusk, act == null || !arrived || act.Length - actTime < .25f ? 0 : act.Film ? .30f : act.What.Kind switch { HappeningKind.IronRain => .60f, HappeningKind.Battle => act.Space ? .30f : .16f, HappeningKind.Claimed => .42f, HappeningKind.Uprising => act.What.Mood == Uprising.Strike ? .55f : .34f, HappeningKind.Base => .40f, HappeningKind.Docks or HappeningKind.Praetorians or HappeningKind.Hostage or HappeningKind.Truth => .30f, HappeningKind.Screens or HappeningKind.Mines or HappeningKind.Oath => .38f, _ => 0 }, 9, dt); if (act == null) { blaze.W = MapGeo.Damp(blaze.W, 0, 5, dt); return; }
         if (!arrived)
         {
             travel += dt; if (travel > 5) { NextAct(); return; }   // whatever keeps the camera, the player must not wait for it
@@ -194,7 +196,7 @@ public partial class MapStage
         if (act.Film)
         {
             // What came of it: the new color runs over the land, or the shield that held.
-            if (h.Kind == HappeningKind.Fleet) return; if (!h.Success) { Put(l, Fx.Shield, at, x * size * .82f, y * size * .82f, theirs, Part(t, .1f, 1.1f)); return; }
+            if (h.Kind is HappeningKind.Fleet or HappeningKind.Triumph) return; if (!h.Success) { Put(l, Fx.Shield, at, x * size * .82f, y * size * .82f, theirs, Part(t, .1f, 1.1f)); return; }
             Put(l, Fx.Wave, at, x * size * 1.25f, y * size * 1.25f, mine, Part(t, 0, 1)); Put(l, Fx.Ring, at, x * size, y * size, mine, Part(t, 0, .85f)); if (act.Rain) { Put(l, Fx.Flash, at, x * size * .7f, y * size * .7f, new("ff9a50"), Part(t, -.1f, 1.3f)); Put(l, Fx.Sparks, at, size, new("ffa050"), Part(t, 0, 1), 5); } return;
         }
         switch (h.Kind)
@@ -209,6 +211,8 @@ public partial class MapStage
             case HappeningKind.IronRain: Falling(l, h, at, size, x, y, t); break;
             case HappeningKind.Uprising when h.Mood == Uprising.Strike: Shade(l, at, t); break;
             case HappeningKind.Uprising when h.Mood == Uprising.Raid: Put(l, Fx.Ring, at, x * size * .8f, y * size * .8f, Ui.RebelRed, Part(t, .72f, .8f)); Put(l, Fx.Sparks, at, size * .6f, new("ffa050"), Part(t, .78f, .7f), 3); if (!h.Success) Put(l, Fx.Shield, at, x * size * .7f, y * size * .7f, theirs, Part(t, .95f, .95f)); break;
+            case >= HappeningKind.Triumph: DrawDeed(l, h, at, size, x, y, t); break;
+            case HappeningKind.Base when h.Detail.EndsWith("city") || h.Detail == "bomb": DrawHidden(l, h, at, size, x, y, t); break;
             case HappeningKind.Base: Put(l, Fx.Ring, at, x * size, y * size, new("ff8a40"), Part(t, 1.02f, .9f)); Put(l, Fx.Flash, at, x * size * .8f, y * size * .8f, new("ff9a50"), Part(t, 1.0f, .7f)); Put(l, Fx.Sparks, at, size, new("ffa050"), Part(t, 1.04f, 1), 5); break;
             case HappeningKind.Uprising:
                 Put(l, Fx.Pulse, at, x * size * 1.15f, y * size * 1.15f, Ui.RebelRed, Part(t, 0, 1.6f)); if (h.Success) Put(l, Fx.Sparks, at, size * .8f, Ui.RebelRed, Part(t, .58f, .8f), 3); else Put(l, Fx.Shield, at, x * size * .7f, y * size * .7f, theirs, Part(t, .62f, .9f)); Shade(l, at, t); break;
@@ -276,8 +280,9 @@ public partial class MapStage
     void DrawCrest(Layer l)
     {
         if (act is { What.Kind: HappeningKind.Fleet, Film: false } && arrived && !Flying && built == act.World && FleetsOver(act.World!.Value).IndexOf(act.What.Attacker) is >= 0 and var n) { var (dock, k) = Haven(n, havens.Count); Sign(l, act.What.Attacker, dock + new Vector2(0, 40) * k, 11 * k, MapGeo.Smooth(1.0f, 1.3f, actTime)); return; }
+        if (act is { What.Kind: >= HappeningKind.Triumph, Film: false } && arrived && !Flying) { SignDeed(l, act.What); return; }
         if (act == null || !arrived || Flying || act.What.Kind is not (HappeningKind.Uprising or HappeningKind.Claimed or HappeningKind.Base) || act.What.Mood == Uprising.Raid || !Target(act.What.Region, out var at, out _, out _, out _)) return;
-        var h = act.What; bool crown = h.Kind == HappeningKind.Claimed; float t = actTime, into = MapGeo.Smooth(0, .20f, t), gone = MapGeo.Smooth(act.Length, act.Length - .25f, t), fall = h.Success ? 0 : MapGeo.Smooth(.45f, act.Length, t); float r = (crown ? 40 : 36) * (1 + .8f * (1 - into)) * (1 + (crown || h.Mood == Uprising.Strike ? 0 : .07f * MathF.Max(0, MathF.Sin(t * 12))));
+        if (act.What.Detail == "rise city") { Raised(l, at); return; } var h = act.What; bool crown = h.Kind == HappeningKind.Claimed; float t = actTime, into = MapGeo.Smooth(0, .20f, t), gone = MapGeo.Smooth(act.Length, act.Length - .25f, t), fall = h.Success ? 0 : MapGeo.Smooth(.45f, act.Length, t); float r = (crown ? 40 : 36) * (1 + .8f * (1 - into)) * (1 + (crown || h.Mood == Uprising.Strike ? 0 : .07f * MathF.Max(0, MathF.Sin(t * 12))));
         bool idle = h.Mood == Uprising.Strike; if (h.Kind == HappeningKind.Base) fall = MapGeo.Smooth(1.0f, 1.6f, t); var c = crown ? Crown.Lightened(.15f) : idle ? new Color("ffc27a") : Ui.RebelRed.Lightened(.12f); if (fall > 0) c = c.Lerp(Ui.Mute, Math.Min(1, fall * 1.6f)); l.DrawSetTransform(at + new Vector2(0, -66 + 34 * fall), fall * (crown ? .9f : .5f), Vector2.One); l.DrawTextureRect(MapArt.Smooth(Ui.Icon(crown ? "claim" : "rising")), new Rect2(-r, -r, 2 * r, 2 * r), false, c.Alpha(into * gone * (1 - .5f * fall))); l.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 }
