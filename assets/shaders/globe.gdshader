@@ -89,6 +89,9 @@ void fragment() {
 	slope += coat.slope * land * detail;
 	ground *= mix(1.0, 0.45 + 1.1 * coat.tone, land * detail);
 
+	// The city moon is pale, and on the flat map no shadow helps. Darker ground lets the lamps and the borders stand out there.
+	float amber = smoothstep(0.5, 1.5, lamp_day) * (1.0 - round_on); ground *= 1.0 - 0.45 * amber;
+
 	// By day a city is gray blocks between darker streets.
 	float built = f.a * f.a * detail * land; vec2 net = vec2(0.0);
 	if (map_quality > 0.5 && f.a > 0.02) { net = streets(here, px); ground = mix(ground, vec3(0.17, 0.165, 0.16) * (0.55 + 0.9 * coat.tone) * (1.25 - 0.75 * clamp(net.x, 0.0, 1.0)), clamp(built * 1.6, 0.0, 0.62) * net.y); }
@@ -167,7 +170,7 @@ void fragment() {
 	float lamps = f.a * on, town = lamps * lamps;
 	town = mix(town, town * 0.35 + lamps * net.x, net.y);
 	// From far away the lamps of a city moon shine even by day. From close by one sees the blocks themselves.
-	lit += to_light(lamp) * town * (night * 5.5 + lamp_day * mix(0.30, 1.0, smoothstep(0.03, 0.16, px))) * mix(1.0, 0.5, 1.0 - round_on);
+	lit += to_light(lamp) * town * (night * 5.5 + lamp_day * mix(0.30, 1.0, smoothstep(0.03, 0.16, px))) * mix(1.0, mix(0.5, 1.4, amber), 1.0 - round_on);
 	if (map_quality > 0.5) lit += shields(here, up, east, north, look, day);
 
 	// ---- air

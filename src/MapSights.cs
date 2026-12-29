@@ -22,7 +22,7 @@ public partial class MapStage
         new("ceres", null, "Ceres", "War reserve of helium-3", "The Society stores helium-3 for a long war here, in deep tanks under salt and ice. The garrison answers to Luna alone.", new(11.2f, 72), .24f),
         new("hilda", null, "Hildas Station", "Trade post and radio hub", "A star of steel where the road from Mars leaves the belt for Jupiter. Supply ships wait in line for its berths, and every message to the Rim passes its mast.", new(11.5f, 147), .36f),
     ];
-    sealed class Landmark { public LandmarkInfo Info = null!; public Node3D? Node; public MapStation? Works; public MapBody? Moon; public Label Name = null!; public Vector2 At; public float Px, Pop, Hover, Spin; }
+    sealed class Landmark { public LandmarkInfo Info = null!; public Node3D? Node; public MapStation? Works; public MapBody? Moon; public Label Name = null!; public Vector2 At; public float Below = 1.25f, Px, Pop, Hover, Spin; }
     readonly List<Landmark> sights = []; Landmark? watched;
 
     void MakeSights()
@@ -59,7 +59,7 @@ public partial class MapStage
                 turn.Place(MapGeo.Rad(at.X), MapGeo.Rad(at.Y), .115, out var pos, out var up); var spin = Basis.Identity.Rotated(Vector3.Up, s.Spin); var side = up.Cross(Vector3.Back).Normalized();
                 // From straight above a tower is only a dot. So its uprights lean, as on an old map, and its floors stay level.
                 var lean = (up * .85f + (Vector3.Up - up * up.Y) * 1.05f * up.Z);
-                s.Works!.Perch(pos, new Basis(side, lean, side.Cross(up)) * spin, info.Size * pop * MapGeo.Smooth(.0f, .12f, up.Z), sun, s.Hover, dt); node.Visible = up.Z > .01f; var eye = here.AffineInverse() * node.GlobalPosition; s.At = lens.Screen(eye); s.Px = up.Z > .12f ? info.Size * ballSize * lens.Focal / Math.Max(-eye.Z, .01f) : 0;
+                s.Works!.Perch(pos, new Basis(side, lean, side.Cross(up)) * spin, info.Size * pop * MapGeo.Smooth(.0f, .12f, up.Z), sun, s.Hover, dt); node.Visible = up.Z > .01f; var eye = here.AffineInverse() * node.GlobalPosition; s.At = lens.Screen(eye); s.Below = 1.1f + 2.4f * up.Z; s.Px = up.Z > .12f ? info.Size * ballSize * lens.Focal / Math.Max(-eye.Z, .01f) : 0;
             }
             else
             {
@@ -90,7 +90,7 @@ public partial class MapStage
         foreach (var s in sights)
         {
             float a = s.Px > 0 && ink > 0 ? MapGeo.Ease(s.Pop) * ink * (trip == null ? 1 : 0) : 0; s.Hover = MapGeo.Damp(s.Hover, watched == s ? 1 : 0, 14, dt); s.Name.Visible = a > .02f; if (!s.Name.Visible) continue;
-            s.Name.Position = (s.At - Origin + new Vector2(-s.Name.Size.X / 2, s.Px * (s.Info.Over != null ? 3.3f : 1.25f) + 3)).Round(); s.Name.Modulate = new(1, 1, 1, a * (.85f + .15f * s.Hover));
+            s.Name.Position = (s.At - Origin + new Vector2(-s.Name.Size.X / 2, s.Px * s.Below + 3)).Round(); s.Name.Modulate = new(1, 1, 1, a * (.85f + .15f * s.Hover));
         }
     }
     /// <summary>The landmark under a canvas point. Whatever can be clicked goes first, except the ground below a floating place.</summary>
