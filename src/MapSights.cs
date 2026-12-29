@@ -16,7 +16,7 @@ public partial class MapStage
     static readonly LandmarkInfo[] landmarks =
     [
         new("deimos", World.Mars, "Deimos", "Base of the Martian Navy", "The small moon of Mars is a fortress with an anchorage. Its guns answer to the ArchGovernor's fleet, and they stay silent while the Houses quarrel over the ground below.", new(1.23f, -.72f), .080f),
-        new("hold", World.Mars, "Asgard", "Black station above the southern ice", "The Obsidian clans in the stone Spires below look up and believe that gods live here. It belongs to the Society, and no House may land.", default, .058f, new(-72, 24)),
+        new("hold", World.Mars, "Asgard", "Black station above the southern ice", "The Obsidian clans in the stone Spires below look up and believe that gods live here. It belongs to the Society, and no House may land.", default, .058f, new(-58, 112)),
         new("rhea", World.Saturn, "Rhea", "A dead moon", "Fifty million people lived here until the fleets of Luna burned it. Nothing can be taken from it now, and every city of Saturn still has it in its sky.", new(-.035f, .355f), .046f),
     ];
     sealed class Landmark { public LandmarkInfo Info = null!; public Node3D? Node; public MapStation? Works; public MapBody? Moon; public Label Name = null!; public Vector2 At; public float Below = 1.25f, Px, Pop, Hover, Spin; }

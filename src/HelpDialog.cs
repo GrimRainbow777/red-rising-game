@@ -221,7 +221,7 @@ public static partial class HelpDialog
         var list = Facts(c);
         foreach (var w in worlds)
         {
-            var info = Lore.Of(w); var all = v.On(w).ToList(); var r = list.Add(Kit.Row(16)).Grow(); r.Add(new Vista(w, 68)); var words = r.Add(Kit.Col(0)).Grow().Mid();
+            var info = Lore.Of(w); var all = v.On(w).ToList(); var r = list.Add(Kit.Row(16)).Grow(); r.Add<Control>(w == World.Belt ? new WorldIcon(w, 62) : new Vista(w, 68)); var words = r.Add(Kit.Col(0)).Grow().Mid();
             var name = words.Add(Kit.Row(10)); name.Add(Kit.Label(info.Name, 20, Ui.Text, Ui.Head)); name.Add(Kit.Label($"{all.Count(x => x.Owner == v.Seat)} of {all.Count} yours", 16, Ui.Dim)); words.Add(Words(info.BonusText, Ui.Text));
             var lanes = worlds.Where(o => o != w && Lore.Lane(w, o)).Select(o => Lore.Of(o).InText).ToList(); if (lanes.Count > 0) words.Add(Words("Lanes to " + Listed(lanes)));
         }
