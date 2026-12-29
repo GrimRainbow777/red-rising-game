@@ -34,7 +34,7 @@ if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "ski
     if (args[0] == "skill") Sim.Skill(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3);
     if (args[0] == "players") Measure.Skills(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3);
     if (args[0] == "curve") Measure.Curve(n > 0 ? n : 200, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3, Named<Player>() ?? Player.Beginner, Named<Difficulty>() ?? Difficulty.Fair);
-    if (args[0] == "drama") foreach (var (m, t, h) in Sim.Standard(map)) if ((turns == 0 || t == turns) && (houses == 0 || h == houses)) Measure.Drama(n > 0 ? n : 200, m, t, h, Named<Difficulty>() ?? Difficulty.Fair);
+    if (args[0] == "drama") foreach (var (m, t, h) in map is { } one && turns > 0 && houses > 0 ? [(one, turns, houses)] : Sim.Standard(map)) if ((turns == 0 || t == turns) && (houses == 0 || h == houses)) Measure.Drama(n > 0 ? n : 200, m, t, h, Named<Difficulty>() ?? Difficulty.Fair);
     if (args[0] == "odds") Measure.Odds(n > 0 ? n : 100, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3);
     if (args[0] == "uses") Measure.Uses(new[] { "orders", "reforms", "people", "events" }.FirstOrDefault(args.Contains) ?? "all", n > 0 ? n : 1000, map ?? MapSize.Mars, turns > 0 ? turns : 40, houses > 0 ? houses : 3);
     if (args[0] == "tune") Measure.Evolve(args[1], int.Parse(args[2]), Difficulty.Harsh, double.Parse(args[3]));

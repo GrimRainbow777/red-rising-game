@@ -50,7 +50,8 @@ public sealed class Engine
             foreach (var o in Enum.GetValues<Office>()) h.Circle.Add(e.NewPerson(e.FreshName(h), h.Id, o));
             foreach (int r in starts[seat])
             {
-                s.Regions[r].Owner = seat; s.Regions[r].Troops = 5 + (int)(Balance.T("shared", 0) * (starts[seat].Length - 2)) + (int)(c.HomeStarts ? Balance.T("l" + h.Id.ToString()[..1], 0) : 0);
+                { string x = h.Id.ToString()[..1]; int k = c.HomeStarts && c.Map != MapSize.Mars && Lore.HomeOf(h.Id, c.Map) != null ? Lore.Crowd(h.Id, c.Map, c.Seats.Select(y => y.House)) : -1; int works = k < 0 ? 0 : (int)(Balance.T("m" + x, 0) + k * Balance.T("k" + x, Balance.T("k", 0))); if (c.HomeStarts && c.Map == MapSize.Mars) works = (int)Balance.T("w0", 0) + (starts[seat][0] == 10 ? (int)Balance.T("ek", 0) : (int)Balance.T("km", 0)) * (n - 1) + (int)Balance.T("w" + x, 0); works = Math.Min(works, (int)Balance.T("wcap", 6)); s.Regions[r].Markets = Math.Clamp((works + 1) / 2, 0, 3); s.Regions[r].Mines = Math.Clamp(works / 2, 0, 3); }
+                s.Regions[r].Owner = seat; s.Regions[r].Troops = 5 + (int)(c.Map == MapSize.Mars || !c.HomeStarts || Lore.HomeOf(h.Id, c.Map) == null ? Balance.T("shared", 0) * (starts[seat].Length - 2) : Balance.T("s" + h.Id.ToString()[..1], Balance.T("sh", 1)) * Lore.Crowd(h.Id, c.Map, c.Seats.Select(x => x.House))) + (int)(c.HomeStarts ? Balance.T("l" + h.Id.ToString()[..1] + c.Map.ToString()[..1], 0) : 0);
             }
             e.Tell(h, NewsKind.Politics, c.Map == MapSize.Mars
                 ? "The ArchGovernor of Mars is dead and Agea has no master. Whoever takes this planet can take the Sovereign's seat."

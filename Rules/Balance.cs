@@ -6,7 +6,7 @@ public readonly record struct Income(double Credits, double Helium, double Influ
 /// <summary>Every tunable number and formula that the screen also needs to show.</summary>
 public static class Balance
 {
-    static readonly Dictionary<string, double> tune = (Environment.GetEnvironmentVariable("RR") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Split('=')).ToDictionary(x => x[0], x => double.Parse(x[1]));
+    static readonly Dictionary<string, double> tune = (Environment.GetEnvironmentVariable("RR") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Split('=')).GroupBy(x => x[0]).ToDictionary(g => g.Key, g => double.Parse(g.Last()[1]));
     public static double T(string k, double d) => tune.TryGetValue(k, out var x) ? x : d;
     static int Provinces(MatchConfig c) => Lore.Count(c.Map);
     /// <summary>If the Rising holds this many provinces, every House loses.</summary>

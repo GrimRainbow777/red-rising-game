@@ -28,7 +28,7 @@ public static class Lore
     public static WorldInfo Of(World w) => Worlds[(int)w];
 
     // The order matters: every map size is the first part of this list, so a province keeps its number on every map.
-    public static readonly RegionInfo[] Regions =
+    static readonly RegionInfo[] raw =
     [
         new(0, World.Mars, "Olympus Mons", "Mountain of the eagle", 20, -131, false, 8, 1, 1, 1, 4, [1, 2], "The tallest mountain of all, with eagles on its gates. House Bellona has kept its hearth up here for centuries.", "on"),
         new(1, World.Mars, "Arcadia", "Mines and farmland", 47, -88, false, 5, 4, 0, 0, 4, [0, 2, 6, 11], "Green plains won from the dust by centuries of Red and Brown labor, with rich seams beneath."),
@@ -77,6 +77,7 @@ public static class Lore
         new(38, World.Saturn, "Enceladus", "Ice harbors", 0, 0, true, 5, 3, 0, 0, 5, [36, 37], "Fountains of ice taller than any tower, and quiet harbors beneath them."),
     ];
 
+    public static readonly RegionInfo[] Regions = [.. raw.Select(r => r with { Credits = (int)Balance.T("c" + r.Id, r.Credits), Helium = (int)Balance.T("h" + r.Id, r.Helium) })];
     static string Bare(string name) => name.StartsWith("The ") ? name[4..] : name;
     /// <summary>The name of a province inside a sentence, such as "the Citadel" or "Arcadia".</summary>
     public static string InText(int region) => Regions[region] is var r && r.At.EndsWith("the") ? "the " + Bare(r.Name) : r.Name;
@@ -128,7 +129,8 @@ public static class Lore
     /// The provinces with which a House begins at home, or null when its world is not on this map.
     /// A crowded world leaves less room to grow, so there everyone begins with more: two provinces, and one for each other House on the same world.
     /// </summary>
-    public static int[]? Home(HouseId h, MapSize m, IEnumerable<HouseId> houses) => HomeOf(h, m) is { } home ? Land(home, m, houses.Where(o => o != h).Select(o => HomeOf(o, m)).OfType<int[]>()) : null;
+    public static int[]? Home(HouseId h, MapSize m, IEnumerable<HouseId> houses) => HomeOf(h, m) is { } home ? m == MapSize.Mars ? home[..2] : [.. home.Take((int)Balance.T("n" + h.ToString()[..1], 2) + (int)Balance.T("crowd", 1) * Crowd(h, m, houses))] : null;
+    public static int Crowd(HouseId h, MapSize m, IEnumerable<HouseId> houses) => houses.Count(o => o != h && HomeOf(o, m) is { } x && Regions[x[0]].World == Regions[HomeOf(h, m)![0]].World);
     /// <summary>The part of a starting place that a House really gets, when these are the places of the others. On Mars alone it is always two provinces.</summary>
     public static int[] Land(int[] place, MapSize m, IEnumerable<int[]> others) => [.. place.Take(m == MapSize.Mars ? 2 : (int)Balance.T("base", 2) + others.Count(o => Regions[o[0]].World == Regions[place[0]].World))];
 
