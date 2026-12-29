@@ -85,7 +85,7 @@ void vertex() {
 
 	vec3 base = COLOR.rgb * COLOR.rgb, cloth = INSTANCE_CUSTOM.rgb; vec3 second = mix(PLAINS[int(s2 * 6.999)], cloth * 0.45 + 0.015, 0.25 + 0.5 * s4);
 	if (kind == 0 || kind == 10) base *= cloth; else if (kind == 1) base *= second; else if (kind == 11) base *= owner; else if (kind == 2 || kind == 7) base *= mix(vec3(1.08, 1.05, 1.03), vec3(0.62, 0.55, 0.50), s3 * s3 * (v_caste == 11 || v_caste == 0 ? 0.25 : 1.0)); else if (kind == 3) base *= mix(v_caste == 0 || v_caste == 11 ? 0.85 : 0.62, 1.30, s4);
-	if (kind == 2 || kind == 7) base = mix(base, vec3(luma(base)), 0.14) * 1.08;
+	if (kind == 2 || kind == 7) base = mix(base, vec3(luma(base)), 0.26) * 1.10;
 	if (kind < 2 || kind == 5 || kind == 10) base = mix(base, vec3(luma(base)) * vec3(1.0, 0.97, 0.93) * 0.8 + 0.018, wear * 0.45);
 	v_color = base; v_spot = VERTEX_ID < 0 ? vec3(0.0) : vec3(UV, VERTEX.y); v_hair = HAIR[v_caste] * mix(0.62, 1.30, s4); if (limb == 7 && kind == 7) v_spot.z = K; UV2 = vec2(0.0);
 }
@@ -104,7 +104,7 @@ void fragment() {
 		float mouth = 0.0062 * (1.0 - pow(min(abs(p.x) / 0.0225, 1.0), 2.0)), d = abs(p.y + 0.0605); col = mix(col, skin * vec3(0.86, 0.50, 0.48), smoothstep(mouth + a, mouth - a, d) * step(abs(p.x), 0.0225) * near * 0.85); col = mix(col, skin * 0.22, smoothstep(0.0009 + a, 0.0009 - a, abs(p.y + 0.0600 + 0.05 * abs(p.x) * abs(p.x) / 0.02)) * step(abs(p.x), 0.0205) * near * 0.8);
 		rough = mix(0.68, 0.16, eye * near); silk = 0.12;
 	} else if (kind == 2) { rough = 0.68; silk = 0.12; }
-	else if (kind == 3) { rough = 0.52; silk = 0.30; col *= 0.62 + 0.70 * texture(noise, vec2(p.x * 26.0, p.y * 1.6)).r; }
+	else if (kind == 3) { rough = 0.52; silk = 0.30; col *= 0.62 + 0.70 * texture(noise, vec2(p.x * 15.0, p.y * 1.2)).r; }
 	else if (kind == 4) { metal = 0.92; rough = 0.30; }
 	else if (kind == 6) { light = col * mix(1.1, 2.8, max(night, gloom)); }
 	else if (kind == 8) { float m = texture(sigils, p).a; ivec2 at = ivec2(clamp(p * 4.0, vec2(0.0), vec2(3.99))); if (m < 0.42) discard; col = MARK[min(at.y * 4 + at.x, 13)]; metal = 0.6; rough = 0.35; light = col * 0.06; }
@@ -116,6 +116,6 @@ void fragment() {
 	if (v_hot > 0.5) light += vec3(0.45, 0.75, 1.0) * 3.0;
 	vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, e = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz; float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = col; METALLIC = metal; ROUGHNESS = rough; SPECULAR = kind == 2 || kind == 7 ? 0.18 : 0.35; IRRADIANCE = vec4(around(n), 1.0); vec3 m = mirror_sky(reflect(-e, n), rough); RADIANCE = vec4(m * max(metal, 0.25), 1.0);
-	EMISSION = light + col * around(n) * edge * silk * 1.2 + col * lamp_tint * max(night, gloom) * 0.28;
+	EMISSION = light + col * around(n) * edge * silk * 1.2 + col * lamp_tint * max(night * 0.34, gloom * 0.52);
 	FOG = haze((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
 }

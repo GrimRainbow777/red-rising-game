@@ -18,8 +18,8 @@ SCREEN, AMBER, WHITE, CYAN = hx("7fe0ff"), hx("ffb14a"), hx("eef2f5"), hx("58c8f
 # How a Color was bred: height of a man and a woman, breadth, skin, hair
 BREED = dict(Gold=(2.10, 2.00, 1.12, "dfb592", "e2b858"), Silver=(1.84, 1.75, 1.04, "d6b196", "b9bcc2"), White=(1.80, 1.74, .90, "d9bfa8", "e8e4da"), Copper=(1.77, 1.67, 1.02, "cfa283", "7a3f1e"),
              Blue=(1.84, 1.77, .80, "c3b6b4", "8a96a8"), Yellow=(1.79, 1.69, .96, "d2ad86", "b98a3a"), Green=(1.75, 1.66, .92, "c8a486", "2f3a26"), Violet=(1.78, 1.70, .90, "cda58e", "4a2c5c"),
-             Orange=(1.76, 1.67, 1.12, "c4977a", "a8501c"), Gray=(1.84, 1.74, 1.10, "c69f87", "5b5a58"), Brown=(1.70, 1.61, 1.04, "a87f64", "3d2616"), Obsidian=(2.40, 2.22, 1.34, "d6c6bb", "e9e6df"),
-             Pink=(1.72, 1.65, .86, "e2bda8", "c98a78"), Red=(1.64, 1.55, .98, "c89a80", "94381c"))
+             Orange=(1.76, 1.67, 1.12, "c4977a", "8a4c28"), Gray=(1.84, 1.74, 1.10, "c69f87", "5b5a58"), Brown=(1.70, 1.61, 1.04, "a87f64", "3d2616"), Obsidian=(2.40, 2.22, 1.34, "d6c6bb", "e9e6df"),
+             Pink=(1.72, 1.65, .86, "e2bda8", "c98a78"), Red=(1.64, 1.55, .98, "c89a80", "7c3522"))
 
 
 def body(name, color, detail, woman=False, tall=1.0, wide=1.0, head=None, skin=None, hair=None):
