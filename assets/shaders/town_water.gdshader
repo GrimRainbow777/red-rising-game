@@ -9,9 +9,22 @@ uniform vec3 water : source_color;
 uniform float hot = 0.0;                                     // 1 for lava
 uniform float storm = 0.3;
 uniform float ice = 0.0;
+uniform float swell = 0.0;                                   // height of the waves in meters, on a grid fine enough for them
 varying vec3 v_at;
+varying vec2 v_slope;
+varying float v_crest;
 
-void vertex() { v_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+// One long wave with a sharp crest: height, and slope along both axes.
+vec3 wave(vec2 p, vec2 way, float len, float high) { float k = TAU / len, x = dot(p, way) * k - clock * sqrt(9.8 * k) * 0.6, s = 0.5 + 0.5 * sin(x), h = pow(s, 2.2); return vec3(h * high, way * high * k * 1.1 * pow(s, 1.2) * cos(x)); }
+
+void vertex() {
+	v_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_slope = vec2(0.0); v_crest = 0.0;
+	if (swell > 0.0) {
+		vec2 p = v_at.xz; float calm = smoothstep(6000.0, 1500.0, length(v_at - CAMERA_POSITION_WORLD)); vec2 bend = 26.0 * vec2(sin(p.y * 0.006), sin(p.x * 0.005));
+		vec3 w = wave(p + bend, vec2(0.80, 0.60), 210.0, 0.55) + wave(p - bend, vec2(0.97, -0.24), 134.0, 0.30) + wave(p + bend * 0.5, vec2(0.30, 0.95), 83.0, 0.20);
+		w *= swell * calm; VERTEX.y += w.x; v_at.y += w.x; v_slope = w.yz; v_crest = w.x / swell;
+	}
+}
 
 void fragment() {
 	vec2 p = v_at.xz; float away = length(v_at - CAMERA_POSITION_WORLD), t = clock; vec2 uv = p / (2.0 * span) + 0.5;
@@ -22,9 +35,9 @@ void fragment() {
 		ALBEDO = vec3(0.03, 0.02, 0.02) * (0.6 + b.a); ROUGHNESS = 0.9; EMISSION = (water * 2.6 + vec3(1.2, 0.5, 0.05) * glow) * glow * glow * 1.8 + water * 0.05;
 	} else {
 		float fade = 1.0 / (1.0 + away * 0.0016), rise = mix(0.10, 0.34, storm); vec2 g = ((a.rg - 0.5) * 0.9 + (b.rg - 0.5) * 0.7) * rise * mix(0.35, 1.0, fade);
-		vec3 n = normalize(vec3(g.x, 1.0, g.y)), view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz; float f = pow(1.0 - max(dot(n, view), 0.0), 5.0) * 0.94 + 0.03;
+		vec3 n = normalize(vec3(g.x - v_slope.x, 1.0, g.y - v_slope.y)), view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz; float f = pow(1.0 - max(dot(n, view), 0.0), 5.0) * 0.94 + 0.03;
 		vec3 deep = water * mix(0.55, 1.0, c.r), shoal = mix(water * 1.5 + vec3(0.04, 0.10, 0.09), land, 0.25), body = mix(shoal, deep, smoothstep(0.0, 0.55, depth));
-		float foam = smoothstep(0.20, 0.0, depth + (a.r - 0.5) * 0.16 + 0.05 * sin(t * 0.55 + a.g * 9.0)) * step(0.0001, depth) * smoothstep(0.25, 0.7, b.g); foam = max(foam, storm * smoothstep(0.86, 0.98, a.g * 0.6 + b.g * 0.42) * 0.7);
+		float foam = smoothstep(0.20, 0.0, depth + (a.r - 0.5) * 0.16 + 0.05 * sin(t * 0.55 + a.g * 9.0)) * step(0.0001, depth) * smoothstep(0.25, 0.7, b.g); foam = max(foam, storm * smoothstep(0.86, 0.98, a.g * 0.6 + b.g * 0.42) * 0.7); foam = max(foam, smoothstep(0.62, 0.95, v_crest + (b.g - 0.5) * 0.5) * smoothstep(0.35, 0.6, a.g) * 0.8 * step(0.001, swell));
 		body = mix(body, vec3(0.86, 0.94, 0.98), ice * smoothstep(0.20, 0.42, texture(noise, p * 0.0034 + vec2(t * 0.0002)).b) * 0.85);
 		vec3 r = reflect(-view, n); r.y = abs(r.y); vec3 day = (sky_high * 0.4 + sky_low * 0.6) * (0.35 + 0.65 * luma(sky_low)) + sun_tint * sun_power * max(sun_at.y, 0.0) * 0.5;
 		ALBEDO = vec3(0.0); ROUGHNESS = 1.0; SPECULAR = 0.0;

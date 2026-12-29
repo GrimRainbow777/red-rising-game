@@ -24,7 +24,8 @@ public partial class CityField : Node3D
         {
             var t = list[i]; var (s, c) = MathF.SinCos(t.Yaw); int o = i * Stride; var q = t.Scale; var a = k.All;
             (a[o], a[o + 1], a[o + 2], a[o + 3]) = (c * q.X, 0, s * q.Z, t.At.X); (a[o + 4], a[o + 5], a[o + 6], a[o + 7]) = (0, q.Y, 0, t.At.Y); (a[o + 8], a[o + 9], a[o + 10], a[o + 11]) = (-s * q.X, 0, c * q.Z, t.At.Z);
-            (a[o + 12], a[o + 13], a[o + 14], a[o + 15]) = (1, 1, 1, 1); (a[o + 16], a[o + 17], a[o + 18], a[o + 19]) = (t.Tint.R, t.Tint.G, t.Tint.B, Math.Min(t.Seed, .98f) + MathF.Floor(t.Harm)); k.At[i] = t.At + new Vector3(0, p.Size.Y * q.Y / 2, 0); k.Size[i] = big * Math.Max(q.X, Math.Max(q.Y, q.Z)) * .5f;
+            (a[o + 12], a[o + 13], a[o + 14], a[o + 15]) = (1, 1, 1, 1); (a[o + 16], a[o + 17], a[o + 18], a[o + 19]) = (t.Tint.R, t.Tint.G, t.Tint.B, Math.Min(t.Seed, .98f) + MathF.Floor(t.Harm)); if (t.Lean is { } b) for (int r = 0; r < 3; r++) (a[o + r * 4], a[o + r * 4 + 1], a[o + r * 4 + 2]) = (b.X[r] * q.X, b.Y[r] * q.Y, b.Z[r] * q.Z);
+            k.At[i] = t.At + (t.Lean ?? Basis.Identity).Y * (p.Size.Y * q.Y / 2); k.Size[i] = big * Math.Max(q.X, Math.Max(q.Y, q.Z)) * .5f;
         }
         k.Scratch = new float[k.All.Length]; k.Near = Make(p.Near, true); k.Far = Make(p.Far, !k.Small && !tree && !rock); kinds.Add(k); stale = true;
         MultiMeshInstance3D Make(Mesh mesh, bool shade)

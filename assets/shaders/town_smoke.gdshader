@@ -10,7 +10,7 @@ varying float v_life; varying vec4 v_tint; varying vec2 v_id;
 void vertex() {
 	float life = fract(INSTANCE_CUSTOM.r + clock * INSTANCE_CUSTOM.g); vec3 at = MODEL_MATRIX[3].xyz; float size = length(MODEL_MATRIX[0].xyz), rise = INSTANCE_CUSTOM.b;
 	v_life = life; v_tint = COLOR; v_id = fract(INSTANCE_CUSTOM.rr * vec2(37.7, 91.3));
-	float up = 1.0 - pow(1.0 - life, 1.6); at.y += rise * up; at.xz += wind * rise * 0.55 * life * life + (v_id - 0.5) * size * INSTANCE_CUSTOM.a * (0.3 + life * 2.0);
+	float up = 1.0 - pow(1.0 - life, 1.6); at.y += rise * up; at.xz += wind * (0.4 + 0.6 * gale) * rise * 0.55 * life * life + (v_id - 0.5) * size * INSTANCE_CUSTOM.a * (0.3 + life * 2.0);
 	float s = size * (0.35 + 1.9 * life), turn = (v_id.x - 0.5) * 5.0 + life * (v_id.y - 0.5) * 2.0; vec2 q = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * VERTEX.xy * s;
 	vec3 e = (VIEW_MATRIX * vec4(at, 1.0)).xyz; VERTEX = (inverse(MODELVIEW_MATRIX) * vec4(e + vec3(q, 0.0), 1.0)).xyz;
 }

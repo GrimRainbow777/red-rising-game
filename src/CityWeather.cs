@@ -1,0 +1,72 @@
+using Godot;
+using RedRising.Rules;
+using Color = Godot.Color;
+
+namespace RedRising;
+
+public enum Weather { Clear, Mist, Rain, Storm, Snow, Dust, Ash, Sulfur }
+
+/// <summary>What the weather does to a city at one moment, every number from 0 to 1. Wind is 1 for a breeze and 3 for a storm.</summary>
+public readonly record struct Air(float Cover, float Veil, float Rain, float Snow, float Grit, float Wind, float Storm)
+{
+    public static Air Of(Weather w) => w switch
+    {
+        Weather.Mist => new(.45f, 1, 0, 0, 0, .5f, 0), Weather.Rain => new(.82f, .5f, .7f, 0, 0, 1.4f, 0), Weather.Storm => new(1, .62f, 1, 0, 0, 3, 1), Weather.Snow => new(.72f, .55f, 0, 1, 0, .9f, 0),
+        Weather.Dust => new(.12f, .62f, 0, 0, 1, 2.2f, 0), Weather.Ash => new(.6f, .4f, 0, 0, 1, .8f, 0), Weather.Sulfur => new(.1f, .5f, 0, 0, 1, 1.6f, 0), _ => new(0, 0, 0, 0, 0, 1, 0),
+    };
+    public static Air Mix(Air a, Air b, float t) { float L(float x, float y) => Mathf.Lerp(x, y, t); return new(L(a.Cover, b.Cover), L(a.Veil, b.Veil), L(a.Rain, b.Rain), L(a.Snow, b.Snow), L(a.Grit, b.Grit), L(a.Wind, b.Wind), L(a.Storm, b.Storm)); }
+}
+
+/// <summary>
+/// The weather over a city. The first spell depends on the province and the turn, and during a visit one spell follows another.
+/// It wets and whitens the ground, bends the trees, throws lightning, and lets rain, snow or ash fall around the camera. CitySky reads Now and darkens the day.
+/// </summary>
+public partial class CityWeather : Node3D
+{
+    /// <summary>What can happen over each province, and how often. A province that is not listed has no weather, because it has no sky.</summary>
+    static readonly Dictionary<int, string> climates = new()
+    {
+        [0] = "clear 3 snow 3 mist 2", [1] = "clear 3 rain 3 mist 2 storm 1", [2] = "clear 2 dust 4", [4] = "clear 3 mist 3 rain 2 storm 1 snow 1", [5] = "clear 3 rain 2 mist 3", [6] = "clear 1 rain 3 storm 2 snow 2", [7] = "clear 2 snow 4 mist 2", [8] = "clear 2 dust 5",
+        [9] = "clear 2 rain 2 mist 2 ash 2", [10] = "clear 4 mist 2 rain 1 snow 1", [11] = "clear 2 mist 4 rain 2 snow 1",
+        [13] = "clear 3 rain 3 storm 2 snow 2", [14] = "clear 2 rain 3 storm 3 mist 2", [15] = "clear 2 rain 3 storm 2", [16] = "clear 1 rain 3 mist 3 storm 1", [17] = "clear 3 snow 4 mist 1",
+        [19] = "clear 4 dust 2 storm 1", [20] = "clear 2 rain 3 mist 3", [21] = "clear 3 storm 2 rain 2", [22] = "clear 4 rain 2 storm 2", [23] = "clear 2 rain 3 mist 3 snow 1", [24] = "clear 4 mist 3 rain 1", [25] = "clear 5 rain 1 storm 1", [26] = "clear 3 rain 2 storm 3",
+        [28] = "clear 4 dust 1", [29] = "clear 3 dust 2", [30] = "clear 3 dust 3", [32] = "clear 3 mist 3 rain 2", [33] = "clear 4 sulfur 3 ash 1", [34] = "storm 6 rain 2", [35] = "clear 3 dust 2", [36] = "mist 3 rain 2 clear 2", [38] = "clear 3 snow 4",
+    };
+    const float Spell = 75, Change = 14; const int Columns = 20;
+    readonly CityLook look; readonly bool low; readonly ulong seed; readonly (Weather Kind, int Weight)[] climate; readonly List<Weather> spells = []; readonly Random rng; MultiMeshInstance3D? fall;
+    float age, wet, frost, flash, next = 5, bolt; public Air Now { get; private set; } = Air.Of(Weather.Clear); Weather? held;
+
+    public CityWeather(CityLook look, int region, int turn, bool low)
+    {
+        this.look = look; this.low = low; seed = (ulong)(region * 7919 + turn * 104729 + 13); rng = new Random((int)seed); climate = climates.TryGetValue(region, out var c) ? [.. c.Split(' ').Chunk(2).Select(p => (Enum.Parse<Weather>(p[0], true), int.Parse(p[1])))] : [];
+        // Whoever arrives in the middle of a spell finds the ground already wet or white.
+        var first = At(0); (wet, frost) = (Air.Of(first).Rain > 0 ? 1 : 0, first == Weather.Snow ? .8f : 0); Step(0);
+    }
+    /// <summary>The spell with this number. The same weather never comes twice in a row, except where there is no other.</summary>
+    Weather At(int n)
+    {
+        if (held is { } h) return h; if (climate.Length == 0) return Weather.Clear;
+        while (spells.Count <= n) { var last = spells.Count > 0 ? spells[^1] : (Weather?)null; var open = climate.Where(c => c.Kind != last).DefaultIfEmpty(climate[0]).ToArray(); int k = rng.Next(open.Sum(c => c.Weight)); foreach (var (kind, weight) in open) if ((k -= weight) < 0) { spells.Add(kind); break; } } return spells[n];
+    }
+    /// <summary>Keeps one kind of weather, for pictures and tests.</summary>
+    public void Hold(Weather w) { held = w; age = Spell / 2; var a = Air.Of(w); (wet, frost) = (a.Rain > 0 ? 1 : 0, a.Snow > 0 ? .9f : 0); }
+
+    static readonly StringName Wet = "wet", Frost = "frost", Gale = "gale", Flash = "flash", Bolt = "bolt", Amount = "amount", Kind = "kind", Pace = "pace", Size = "size", Dust = "dust_tint";
+    public void Step(float dt)
+    {
+        age += dt; int n = (int)(age / Spell); var kind = At(n); float t = MapGeo.Smooth(Spell - Change, Spell, age % Spell); Now = t > 0 ? Air.Mix(Air.Of(kind), Air.Of(At(n + 1)), t) : Air.Of(kind); if (t > .5f) kind = At(n + 1);
+        wet = Mathf.MoveToward(wet, Math.Max(Now.Rain > .1f ? 1 : 0, Now.Veil * .3f * (Now.Grit > 0 ? 0 : 1)), dt / 25); frost = Mathf.MoveToward(frost, Now.Snow > .3f ? 1 : 0, dt / (Now.Snow > .3f ? 50 : 90));
+        // One soft flash every few seconds, never a flicker.
+        flash = Math.Max(0, flash - dt * 1.6f); if (Now.Storm > .6f && (next -= dt) < 0) { next = 6 + 9 * (float)rng.NextDouble(); flash = 1; bolt = look.ViewAz + 90 * (float)(rng.NextDouble() - .5); }
+        if (climate.Length == 0) return; CityParts.Tell(Wet, wet); CityParts.Tell(Frost, frost); CityParts.Tell(Gale, Now.Wind); CityParts.Tell(Flash, flash * flash); CityParts.Tell(Bolt, MapGeo.Rad(bolt));
+        // The camera carries a box of drops, flakes or grains with it.
+        var m = CityParts.Look("fall"); float much = Math.Max(Now.Rain, Math.Max(Now.Snow, Now.Grit)); if (fall != null) fall.Visible = much > .02f; if (much <= .02f) return; if (fall == null) Raise();
+        m.SetShaderParameter(Kind, (float)(int)(Now.Rain > .01f ? Drift.Rain : Now.Snow > .01f ? Drift.Snow : kind == Weather.Ash ? Drift.Ash : Drift.Dust)); m.SetShaderParameter(Amount, much); m.SetShaderParameter(Pace, look.Weight); m.SetShaderParameter(Size, look.Weight < .7f ? 2.2f : 1); m.SetShaderParameter(Dust, kind == Weather.Sulfur ? new Color("d8b43c") : look.Soil.Lightened(.15f));
+    }
+    void Raise()
+    {
+        int n = low ? 500 : 2600; var r = new Random(5); var d = new float[n * Columns]; for (int i = 0; i < n; i++) { int o = i * Columns; d[o] = d[o + 5] = d[o + 10] = 1; for (int k = 12; k < 16; k++) d[o + k] = 1; for (int k = 16; k < 20; k++) d[o + k] = (float)r.NextDouble(); }
+        fall = this.Add(new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = new QuadMesh { Size = new(2, 2) }, InstanceCount = n, Buffer = d }, MaterialOverride = CityParts.Look("fall"), CustomAabb = new(new(-20000, -5000, -20000), new(40000, 10000, 40000)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+    }
+    public string State4Test => $"{string.Join(' ', spells)}, wet {wet:0.0}, frost {frost:0.0}";
+}

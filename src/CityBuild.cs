@@ -45,7 +45,7 @@ public sealed partial class CityPlan
             }
             if (b.Zone == Zone.Works && Anchors.Any(a => a.Zone == Zone.Works && a.At.DistanceTo(b.Mid) < 60)) Spots.Add(new(Zone.Works, At(b.Mid), 70, 30));
         }
-        Shore(); Walls(); Berths(); Trees();
+        Shore(); Walls(); Trees();
     }
     public Vector3 At(Vector2 p) => new(p.X, Y(p), p.Y);
     /// <summary>The street that a point of a block looks at: the nearest side, as a direction.</summary>
