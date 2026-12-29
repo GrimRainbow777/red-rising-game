@@ -45,6 +45,12 @@ public sealed record CityLook
     /// <summary>Haze that lies in the low ground, and how high it reaches.</summary>
     public float Mist { get; init; } public float MistTop { get; init; } = 45;
     public Drift Drift { get; init; }
+    /// <summary>How heavy things are, with 1 for Earth: rain and snow fall slowly on a small moon.</summary>
+    public float Weight { get; init; } = 1;
+    /// <summary>How much of the whole sky a low sun turns to bronze, and how many times slower than usual the evening passes.</summary>
+    public float Bronze { get; init; } public float Evening { get; init; } = 1;
+    /// <summary>Height of the waves at sea, in meters. 0 keeps the water flat.</summary>
+    public float Swell { get; init; }
     public SkyBody[] Bodies { get; init; } = [];
     /// <summary>Under rock or in a windowless hall: lamps burn all day, and no sun is seen.</summary>
     public bool Under { get; init; }
@@ -56,13 +62,13 @@ public sealed record CityLook
 
     public static CityLook Of(int region)
     {
-        var mars = new CityLook { Drift = Drift.Dust };
+        var mars = new CityLook { Drift = Drift.Dust, Weight = .75f };
         var luna = new CityLook
         {
             Soil = new("8d8f94"), Rock = new("6e7178"), Green = new("5f7f5a"), Paving = new("b9bcc4"), Street = new("4d525d"), Trim = new("d8b04e"), Tall = 1.5f, Lamp = new("ffd9a0"),
             HighWalls = [new("f3f1ec"), new("e4e6ec"), new("f7f3e6")], MiddleWalls = [new("b8c0cc"), new("a5adbb"), new("ccd0d6")], LowWalls = [new("6f7683"), new("5b616e"), new("7d7a80")],
             Zenith = new("24406e"), Horizon = new("9db4d2"), Sun = new("fff7ea"), Dusk = new("ffb27a"), NightSky = new("050812"), NightGlow = new("1c2338"), Stars = .25f, Clouds = .18f, Sight = 13000,
-            Bodies = [new("earth", 13, 14, 9, .22f)], SunAz = 120,
+            Bodies = [new("earth", 13, 14, 9, .22f)], SunAz = 120, Weight = .32f, Bronze = 1, Evening = 6,
         };
         var earth = new CityLook
         {

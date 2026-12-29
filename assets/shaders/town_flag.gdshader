@@ -8,7 +8,7 @@ uniform vec3 owner : source_color = vec3(0.9, 0.7, 0.2);
 varying float v_fold; varying flat vec2 v_shape;
 
 void vertex() {
-	vec3 o = MODEL_MATRIX[3].xyz; float s = hash(o.xz * 0.31) * 6.28, free = COLOR.b, w; v_shape = UV2;
+	vec3 o = MODEL_MATRIX[3].xyz; float s = hash(o.xz * 0.31) * 6.28, free = COLOR.b * (0.55 + 0.45 * gale), w; v_shape = UV2;
 	if (UV2.y > 0.5) { w = sin(clock * 1.6 + s - UV.y * 5.0 + UV.x * 1.5) * 0.6 + sin(clock * 2.7 + s * 2.0 - UV.y * 9.0) * 0.3; VERTEX.z += w * free * free * 0.45; }
 	else { w = sin(clock * 5.0 + s - UV.x * 9.0 + UV.y * 1.2); VERTEX.z += w * free * 0.38; VERTEX.y -= free * free * 0.25; }
 	v_fold = w * free;

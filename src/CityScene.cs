@@ -11,7 +11,7 @@ public partial class CityScene : Node3D
     ArrayMesh[] ground = []; ArrayMesh built = null!; Image plan = null!, depths = null!; ArrayMesh? roof, vaults; Resource[] read = [];
 
     /// <summary>What the city has to show of the match when it opens.</summary>
-    public CityState.Facts Facts = null!;
+    public CityState.Facts Facts = null!; public int Turn; public CityWeather Weather = null!;
     /// <summary>How long each part took, in milliseconds.</summary>
     public string Times4Test = "";
 
@@ -143,8 +143,8 @@ public partial class CityScene : Node3D
     public IEnumerable<string> Raise()
     {
         // Every material has to be there before the sky tells them all about the air.
-        foreach (var name in new[] { "wall", "built", "ground", "water", "leaf", "flag", "pool", "glass", "vault", "figure", "move", "smoke", "glow", "beam", "drift" }) CityParts.Look(name);
-        var l = Plan.Look; Sky = this.Add(new CitySky(l, Plan.Region, Low)); yield return "sky";
+        foreach (var name in new[] { "wall", "built", "ground", "water", "leaf", "flag", "pool", "glass", "vault", "figure", "move", "smoke", "glow", "beam", "drift", "fall" }) CityParts.Look(name);
+        var l = Plan.Look; Sky = this.Add(new CitySky(l, Plan.Region, Low)); Weather = this.Add(new CityWeather(l, Plan.Region, Turn, Low)); yield return "sky";
         var planTexture = ImageTexture.CreateFromImage(plan); foreach (var name in new[] { "ground" }) { var m = CityParts.Look(name); Tint(m, planTexture); }
         foreach (var g in ground) this.Add(new MeshInstance3D { Mesh = g, MaterialOverride = CityParts.Look("ground"), CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); if (roof != null) this.Add(new MeshInstance3D { Mesh = roof, MaterialOverride = Copy("ceiling"), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); yield return "land";
         if (Plan.Plates.Count > 0) { var deck = Copy("deck"); foreach (var k in Plan.Plates) { var v = k.Rim.Select(p => new Vector3(p.X, k.Y, p.Y)).ToArray(); this.Add(new MeshInstance3D { Mesh = Mesh(v, [.. v.Select(_ => Vector3.Up)], [.. Enumerable.Range(1, v.Length - 2).SelectMany(i => new[] { 0, i, i + 1 })]), MaterialOverride = deck, CastShadow = GeometryInstance3D.ShadowCastingSetting.On }); } }
@@ -168,5 +168,5 @@ public partial class CityScene : Node3D
     }
     /// <summary>Hours that pass in a second: a whole day takes seven minutes.</summary>
     const float DaySpeed = 24f / 420;
-    public void Show(Camera3D cam, float dt, float clock) { Sky.Hour = (Sky.Hour + dt * DaySpeed) % 24; Sky.Show(clock); foreach (var d in decks) foreach (var k in new[] { "night", "sky_high", "sky_low", "sun_at", "sun_tint", "sun_power", "fill", "lamp_tint", "land", "owner" }) d.SetShaderParameter(k, CityParts.Look("ground").GetShaderParameter(k)); bool moved = Field.Look(cam); State.Look(cam, moved); Life.Look(cam, moved, Sky.Night, cam.GlobalPosition.Y - Math.Max(Plan.Y(new(cam.GlobalPosition.X, cam.GlobalPosition.Z)), Plan.Water)); }
+    public void Show(Camera3D cam, float dt, float clock) { Weather.Step(dt); Sky.Pass(dt * DaySpeed); Sky.Show(clock, Weather.Now); foreach (var d in decks) foreach (var k in new[] { "night", "sky_high", "sky_low", "sun_at", "sun_tint", "sun_power", "fill", "lamp_tint", "land", "owner", "wet", "frost", "flash", "sight" }) d.SetShaderParameter(k, CityParts.Look("ground").GetShaderParameter(k)); bool moved = Field.Look(cam); State.Look(cam, moved); Life.Look(cam, moved, Sky.Night, cam.GlobalPosition.Y - Math.Max(Plan.Y(new(cam.GlobalPosition.X, cam.GlobalPosition.Z)), Plan.Water)); }
 }

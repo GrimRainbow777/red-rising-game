@@ -73,7 +73,7 @@ public static class CityParts
         lock (looks)
         {
             if (looks.TryGetValue(name, out var m)) return m;
-            m = looks[name] = new ShaderMaterial { Shader = GD.Load<Shader>($"res://assets/shaders/town_{name switch { "built" => "wall", "vault" => "glass", "beam" => "glow", _ => name }}.gdshader") };
+            m = looks[name] = new ShaderMaterial { Shader = GD.Load<Shader>($"res://assets/shaders/town_{name switch { "built" => "wall", "vault" => "glass", "beam" => "glow", "fall" => "drift", _ => name }}.gdshader") };
             if (name is "wall" or "built" or "move") { m.SetShaderParameter("sheet", Sheet("city_color")); m.SetShaderParameter("sheet_data", Sheet("city_data")); }
             if (name == "leaf") m.SetShaderParameter("leaves", GD.Load<Texture2D>("res://assets/city/leaves.webp")); m.SetShaderParameter("noise", GD.Load<Texture2D>("res://assets/cityview/noise.png"));
             if (name == "built") m.SetShaderParameter("single", 1f); if (name == "vault") m.SetShaderParameter("vault", 1f); if (name == "beam") m.SetShaderParameter("beam", 1f);

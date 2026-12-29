@@ -80,9 +80,13 @@ void fragment() {
 
 	float scar = texture(scars, uv).r * seen; col *= 1.0 - 0.86 * scar; rough = mix(rough, 1.0, scar); light = light * (1.0 - scar) + vec3(1.0, 0.25, 0.04) * smoothstep(0.8, 1.0, scar) * smoothstep(0.6, 0.95, fine.g) * 1.4;
 
-	ALBEDO = col; ROUGHNESS = max(rough, 0.42); METALLIC = metal; SPECULAR = 0.25; EMISSION = light;
+	// Snow first covers the open ground and then the pavements. Rain darkens everything and stands in puddles, which mirror the sky.
+	float open_sky = 1.0 - ceiling, white = frost * open_sky * smoothstep(0.55, 0.85, up) * smoothstep(1.15, 0.55, (fine.r * 0.35 + mid.b * 0.65) * (1.0 + cover * (1.0 - inside) * 0.55) + (1.0 - frost) * 0.9); col = mix(col, vec3(0.60, 0.65, 0.72) * (0.9 + 0.14 * fine.g), white * mix(1.0, 0.72, cover)); rough = mix(rough, 0.8, white);
+	float damp = wet * open_sky * (1.0 - white), puddle = damp * smoothstep(0.985, 0.998, up) * smoothstep(0.52 - 0.08 * cover, 0.62 - 0.05 * cover, mid.r * 0.7 + fine.b * 0.3) * smoothstep(900.0, 250.0, away); col *= 1.0 - 0.42 * damp; col = mix(col, col * 0.45, puddle); rough = mix(mix(rough, min(rough, 0.46), damp), 0.06, puddle); light *= 1.0 + 0.5 * damp;
+	ALBEDO = col; ROUGHNESS = max(rough, mix(0.42, 0.06, puddle)); METALLIC = metal; SPECULAR = 0.25; EMISSION = light;
 	float bump = close * 0.35 * (1.0 - cover * 0.6) + 0.55 * (1.0 - cover) * smoothstep(2500.0, 300.0, away);
-	vec2 g = (texture(noise, p * 0.033).rg - 0.5) * bump + (fine.ga - 0.5) * bump * 0.6; NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(g.x, 0.0, g.y, 0.0)).xyz);
-	vec3 view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; RADIANCE = vec4(mirror_sky(reflect(-view, nw), rough) * 0.6, 1.0); IRRADIANCE = vec4(around(nw), 1.0);
+	vec2 g = (texture(noise, p * 0.033).rg - 0.5) * bump + (fine.ga - 0.5) * bump * 0.6; g *= 1.0 - puddle * 0.9; if (puddle > 0.0 && away < 60.0 && wet > 0.9) { vec2 c = floor(p * 1.3), f = fract(p * 1.3) - 0.5 - (vec2(hash(c), hash(c + 5.0)) - 0.5) * 0.5; float t = fract(clock * 1.1 + hash(c + 9.0)), r = length(f); g += f / max(r, 0.01) * sin((r - t * 0.5) * 50.0) * smoothstep(0.06, 0.0, abs(r - t * 0.5)) * (1.0 - t) * 0.12 * puddle; }
+	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(g.x, 0.0, g.y, 0.0)).xyz);
+	vec3 view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; RADIANCE = vec4(mirror_sky(reflect(-view, nw), rough) * mix(0.6, 1.0, puddle), 1.0); IRRADIANCE = vec4(around(nw), 1.0);
 	FOG = haze(v_at, CAMERA_POSITION_WORLD);
 }

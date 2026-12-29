@@ -115,11 +115,14 @@ void fragment() {
 		col = mix(col, vec3(0.62, 0.02, 0.03), m); metal *= 1.0 - m; glass *= 1.0 - m; light *= 1.0 - m;
 	}
 
+	float roof = smoothstep(0.55, 0.9, v_up.y) * float(!lamp) * (1.0 - gloom), white = frost * roof * smoothstep(1.0, 0.6, texture(noise, v_at.xz * 0.045).g + (1.0 - frost) * 0.8), damp = wet * (1.0 - gloom) * mix(0.35, 1.0, roof) * (1.0 - white);
+	col = mix(col * (1.0 - 0.28 * damp * (1.0 - glass)), vec3(0.62, 0.66, 0.73), white); metal *= 1.0 - white; glass *= 1.0 - white;
+
 	// Window panes mirror the sky much more strongly than the walls around them.
 	float pane = glass * float(!lamp) * (1.0 - metal); col = mix(col, col * 0.6 + vec3(0.26, 0.31, 0.36), pane * 0.8);
 	ALBEDO = col * shade;
 	METALLIC = max(metal * 0.9, pane * 0.62);
-	ROUGHNESS = clamp(d.b, 0.06 + 0.46 * smoothstep(0.7, 0.95, v_up.y) * (1.0 - max(metal, glass)), 1.0);
+	ROUGHNESS = clamp(mix(mix(d.b, 0.85, white), min(d.b, 0.30), damp * 0.7), 0.06 + 0.46 * smoothstep(0.7, 0.95, v_up.y) * (1.0 - max(max(metal, glass), damp * 0.8)), 1.0);
 	SPECULAR = 0.5;
 	AO = shade; AO_LIGHT_AFFECT = 0.25;
 	vec3 view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
