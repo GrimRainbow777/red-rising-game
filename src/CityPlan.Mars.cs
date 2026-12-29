@@ -142,7 +142,7 @@ public sealed partial class CityPlan
         {
             base.People(c, life); c.Lane("hauler", [.. Enumerable.Range(0, 64).Select(i => { float t = (i < 32 ? i : 63 - i) / 31f; var p = Turned(Hole, 200 + t * 900, Pit - 16 - t * 170 + (i < 32 ? 3 : -3)); return new Vector3(p.X, P.Bare(p) + .6f, p.Y); })], 34, 7, 1800, 1.6f); foreach (float a in new[] { 20f, 140f, 260f }) { var p = Turned(Hole, a, Pit * .55f); life.Smoke(P.At(p), 14, 60, 14, Look.Soil.Lightened(.1f) with { A = .35f }, 12, 0, .8f); } life.Smoke(P.At(Hole), 26, 170, 22, Look.Soil.Lightened(.2f) with { A = .30f }, 16, 0, .7f);
         }
-        public override IReadOnlyList<Stop> Stops() => [View(0, .08f, 8, 20.5f, 830) with { Lift = 0 }];
+        public override IReadOnlyList<Stop> Stops() => [View(-.02f, .20f, 9, 19, 740) with { Lift = 0 }];
         public override (string Name, string Text)? Tell(string model) => model is "tenement_d" or "tenement_b" ? ("Tenement", "The highReds who drive the haulers live up here. The ones below are not told about them.") : base.Tell(model);
     }
 

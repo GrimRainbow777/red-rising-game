@@ -13,7 +13,7 @@ public sealed partial class CityPlan
         /// <summary>The farms: place, half their width.</summary>
         static readonly (float X, float Y, float Size)[] farms = [(-.52f, .40f, 150), (.52f, .44f, 160), (.02f, .80f, 140), (1.06f, .10f, 130), (-1.06f, .06f, 124), (.42f, 1.36f, 170), (-.62f, 1.10f, 160), (1.12f, .96f, 150), (-1.30f, .82f, 150), (1.85f, .55f, 170), (-.34f, 1.85f, 180), (1.05f, 1.95f, 190), (-1.5f, 1.75f, 190), (-2.1f, .5f, 170), (0, 2.7f, 210), (2.1f, 1.6f, 200)];
         static readonly Vector2 volcano = new(1.9f, 9.5f);
-        public override void Form() { P.Centre = Vector2.Zero; P.Vents.Add((L(volcano.X, volcano.Y), 700, 0)); foreach (var (x, y, s) in farms) P.level.Add((L(x, y), s * 1.10f, 9)); P.level.Add((L(0, .02f), 118, 13)); foreach (var (x, y) in new[] { (0f, -.27f), (-.24f, -.30f), (.42f, -.36f), (-.62f, -.58f) }) P.level.Add((L(x, y), 70, 10)); }
+        public override void Form() { P.Centre = Vector2.Zero; P.Vents.Add((L(volcano.X, volcano.Y), 700, 0)); foreach (var (x, y, s) in farms) P.level.Add((L(x, y), s * 1.10f, 9)); P.level.Add((L(0, .02f), 118, 13)); foreach (var (x, y) in new[] { (0f, -.27f), (-.22f, -.66f), (.42f, -.36f), (-.62f, -.58f) }) P.level.Add((L(x, y), 70, 10)); }
         public override float Land(Vector2 p)
         {
             var (side, up) = Axes(p); float bend = 60 * MathF.Sin(up / 260) + 90 * MathF.Sin(side / 410), w = (up * .92f + side * .38f + bend) / 150, f = w - MathF.Floor(w);
@@ -23,9 +23,9 @@ public sealed partial class CityPlan
         }
         public override void Lay()
         {
-            P.Plot(Zone.Palace, L(0, .02f), 172, 132, -P.Ahead); P.Plot(Zone.Plaza, L(0, -.27f), 58, 58, -P.Ahead); P.Plot(Zone.Market, L(-.24f, -.30f), 108, 62, P.Right); P.Plot(Zone.Barracks, L(.42f, -.36f), 140, 104, -P.Right); P.Plot(Zone.Port, L(-.62f, -.58f), 128, 96, P.Right); P.Plot(Zone.Mine, L(.84f, -.22f), 150, 110, -P.Right);
+            P.Plot(Zone.Palace, L(0, .02f), 172, 132, -P.Ahead); P.Plot(Zone.Plaza, L(0, -.27f), 58, 58, -P.Ahead); P.Plot(Zone.Market, L(-.22f, -.66f), 108, 62, P.Right); P.Plot(Zone.Barracks, L(.42f, -.36f), 140, 104, -P.Right); P.Plot(Zone.Port, L(-.62f, -.58f), 128, 96, P.Right); P.Plot(Zone.Mine, L(.84f, -.22f), 150, 110, -P.Right);
             foreach (var (x, y, z) in new[] { (-.12f, -.50f, Zone.Middle), (.14f, -.52f, Zone.High), (-.32f, -.08f, Zone.Middle), (.30f, -.08f, Zone.High), (.0f, .42f, Zone.Low), (-.80f, -.28f, Zone.Low) }) P.Plot(z, L(x, y), 74, 54, P.Centre - L(x, y));
-            Road(20, (0, -1.5f), (0, -.62f), (0, -.34f)); Road(19, (0, -.34f), (.02f, -.20f), (0, -.09f)); Road(11, (-.62f, -.52f), (-.24f, -.38f), (0, -.40f), (.42f, -.26f), (.78f, -.16f)); Road(9, (0, .16f), (0, .34f), (0, .56f)); Road(9, (-.10f, .10f), (-.30f, .14f)); Road(9, (.10f, .10f), (.30f, .16f)); Road(8, (-.62f, -.52f), (-.90f, -.38f), (-1.0f, -.10f));
+            Road(20, (0, -1.5f), (0, -.62f), (0, -.34f)); Road(19, (0, -.34f), (.02f, -.20f), (0, -.09f)); Road(11, (-.62f, -.52f), (-.24f, -.56f), (0, -.44f), (.42f, -.26f), (.78f, -.16f)); Road(9, (0, .16f), (0, .34f), (0, .56f)); Road(9, (-.10f, .10f), (-.30f, .14f)); Road(9, (.10f, .10f), (.30f, .16f)); Road(8, (-.62f, -.52f), (-.90f, -.38f), (-1.0f, -.10f));
         }
         public override bool Fill(Block b)
         {
