@@ -111,7 +111,12 @@ void fragment() {
 		float mouth = 0.0062 * (1.0 - pow(min(abs(p.x) / 0.0225, 1.0), 2.0)), d = abs(p.y + 0.0605); col = mix(col, skin * vec3(0.86, 0.50, 0.48), smoothstep(mouth + a, mouth - a, d) * step(abs(p.x), 0.0225) * near * 0.85); col = mix(col, skin * 0.22, smoothstep(0.0009 + a, 0.0009 - a, abs(p.y + 0.0600 + 0.05 * abs(p.x) * abs(p.x) / 0.02)) * step(abs(p.x), 0.0205) * near * 0.8);
 		rough = mix(0.68, 0.16, eye * near); silk = 0.12;
 	} else if (kind == 2) { rough = 0.68; silk = 0.12; }
-	else if (kind == 3) { rough = 0.52; silk = 0.30; col *= 0.62 + 0.70 * texture(noise, vec2(p.x * 15.0, p.y * 1.2)).r; }
+	else if (kind == 3) {
+		// Hair: fine strands that turn the light, and a soft band of shine across them where the head is round.
+		float close = smoothstep(0.004, 0.0008, max(fwidth(p.x), 1e-5)); vec2 q = vec2(p.x * 15.0, p.y * 1.2); float a = texture(noise, q).r, b = texture(noise, q * vec2(3.1, 1.7) + 0.37).r, lock = a * 0.6 + b * 0.4 * close + 0.5 * 0.4 * (1.0 - close);
+		vec3 across = normalize(cross((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, NORMAL) + vec3(1e-4)); NORMAL = normalize(NORMAL + across * ((a - 0.5) * 0.7 + (b - 0.5) * 0.9 * close)); float up = dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz) + (lock - 0.5) * 0.5;
+		col *= (0.50 + 0.90 * lock) * (1.0 + 0.9 * exp(-pow((up - 0.45) / 0.16, 2.0))); rough = 0.68; silk = 0.30;
+	}
 	else if (kind == 4) { metal = 0.90; rough = 0.46; }
 	else if (kind == 14) { metal = 0.80; rough = 0.42; }
 	else if (kind == 6) { light = col * mix(1.1, 2.8, max(night, gloom)); }

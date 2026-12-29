@@ -3,6 +3,7 @@ shader_type spatial;
 #include "res://assets/shaders/town.gdshaderinc"
 
 uniform sampler2D plan : repeat_disable, filter_linear;      // see CityPlan.Paint
+uniform sampler2D kerbs : repeat_disable, filter_linear;     // see CityPlan.Kerbs
 uniform sampler2D scars : repeat_disable, filter_linear, hint_default_black;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float span = 1000.0;                                 // half of the width of the plan, in meters
@@ -74,7 +75,7 @@ void fragment() {
 
 	// The city.
 	vec2 uv = p / (2.0 * span) + 0.5; float road_at = -16.0, seen = step(abs(uv.x - 0.5), 0.499) * step(abs(uv.y - 0.5), 0.499) * (1.0 - ceiling); vec4 t = texture(plan, uv);
-	float d = (t.r * 255.0 - 128.0) / 8.0, w = (t.b * 255.0 - 128.0) / 8.0, blur = max(px, 0.12);
+	float d = (t.r * 255.0 - 128.0) / 8.0, w = (t.b * 255.0 - 128.0) / 8.0, blur = max(px, 0.12); if (sorted > 0.5) { d = texture(kerbs, uv).r; blur = max(px, 0.03); }
 	float inside = smoothstep(-blur, blur, d), town = seen * max(smoothstep(-15.4, -12.0, d), deck), way = seen * smoothstep(-blur, blur, w) * (1.0 - inside), kerb = seen * smoothstep(-2.6 - blur, -2.6 + blur, d) * (1.0 - inside);
 	float near = smoothstep(260.0, 60.0, away), close = smoothstep(60.0, 12.0, away);
 	// Pavement slabs, only as fine as the eye can follow.
@@ -90,7 +91,7 @@ void fragment() {
 	if (sorted > 0.5 && kerb > 0.0) {
 		// Five ribbons, the highest beside the houses and the red one, the narrowest, along the gutter.
 		float o = -d; int r = o < 0.85 ? 0 : o < 1.28 ? 1 : o < 1.72 ? 2 : o < 2.15 ? 3 : 4; vec3 mark = r == 0 ? mix(vec3(0.62, 0.70, 0.80), vec3(0.95, 0.62, 0.16), step(0.7, t.a)) : r == 1 ? vec3(0.05, 0.36, 0.62) : r == 2 ? vec3(0.40, 0.44, 0.48) : r == 3 ? vec3(0.90, 0.36, 0.06) : vec3(0.78, 0.05, 0.03);
-		float rim = r == 0 ? 0.85 : r == 1 ? 1.28 : r == 2 ? 1.72 : r == 3 ? 2.15 : 2.56, seam_ = line(o, rim, 0.0, max(px, 0.16)) * min(1.0, 0.12 / px + 0.1) * smoothstep(420.0, 90.0, away), dirt = (1.0 - t.a) * smoothstep(0.35, 0.8, mid.g * 0.6 + fine.r * 0.4);
+		float rim = r == 0 ? 0.85 : r == 1 ? 1.28 : r == 2 ? 1.72 : r == 3 ? 2.15 : 2.56, seam_ = line(o, rim, 0.02, px) * min(1.0, 0.12 / px + 0.1) * smoothstep(420.0, 90.0, away), dirt = (1.0 - t.a) * smoothstep(0.35, 0.8, mid.g * 0.6 + fine.r * 0.4);
 		built = mix(built, mix(walk, mark * luma(walk) * 1.6, 0.30 * (1.0 - 0.6 * dirt)), kerb * smoothstep(700.0, 200.0, away)); built = mix(built, mark * 0.6, seam_ * (0.95 - 0.4 * dirt)); ribbon = mark * seam_ * kerb * town;
 	}
 	float edge = line(d, -2.6, 0.10, px) * near; built = mix(built, paving * 0.5, edge * 0.7);

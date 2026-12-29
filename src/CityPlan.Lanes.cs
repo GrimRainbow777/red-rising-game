@@ -75,7 +75,7 @@ public sealed partial class CityPlan
             float len = Reach(line), from = 0; bool Free(float t) { var (p, d) = Along(line, t); var n = Side(d) * g.Key / 17; return Blocks.Any(b => b.Mid.DistanceTo(p) < g.Key / 2 + 48 + (b.Wide + b.Deep) / 4) && Enumerable.Range(-2, 5).All(k => Roofs.All(r => { var q = p + n * k * 3.4f - r.At; var f = r.Front.Normalized(); return Math.Abs(q.Dot(f)) > r.D / 2 + 1 || Math.Abs(q.Cross(f)) > r.W / 2 + .5f; })); }
             for (float t = 0; ; t += 4)
             {
-                if (t <= len && Free(t)) continue; if (t - 4 - from > 60) { var part = new List<Vector2>(); for (float u = from; u < t - 6; u += 8) part.Add(Along(line, u).At); part.Add(Along(line, Math.Min(t - 4, len)).At); Avenues.Add(new([.. part], g.Key, Reach([.. part]), Ranks([.. part], g.Key, Reach([.. part])))); }
+                if (t <= len && Free(t)) continue; if (t - 4 - from > 130) { var part = new List<Vector2>(); for (float u = from; u < t - 6; u += 8) part.Add(Along(line, u).At); part.Add(Along(line, Math.Min(t - 4, len)).At); Avenues.Add(new([.. part], g.Key, Reach([.. part]), Ranks([.. part], g.Key, Reach([.. part])))); }
                 from = t + 4; if (t > len) break;
             }
         }
