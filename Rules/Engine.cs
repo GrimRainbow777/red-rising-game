@@ -538,7 +538,7 @@ public sealed partial class Engine
             S.RisingPublic = true;
             TellAll(NewsKind.Rising, $"A pirate broadcast fills every screen of the Society. The Rising is no longer hidden. If it holds {Balance.RebelLimit(S.Config)} provinces, every House loses.");
         }
-        MineScandals(); HiddenCity();
+        Bury(); MineScandals(); HiddenCity();
     }
 
     void Uprising(Region r)

@@ -22,6 +22,13 @@ public sealed partial class Engine
     void Flee(int region, double people) { if (Lore.Regions[region].World == World.Mars) fled += people; }
     static bool Mines(Region r) => Lore.Regions[r.Id] is { World: World.Mars } info && info.Helium + r.Mines > 0;
 
+    /// <summary>Legions that fell under Mars this turn, by seat. They are missing after the battles above, because those had their orders already.</summary>
+    readonly Dictionary<int, int> graves = [];
+    void Bury()
+    {
+        foreach (var (seat, n) in graves) for (int i = 0; i < n; i++) if (Held(S.Houses[seat]).MaxBy(r => r.Troops) is { Troops: > 1 } big) big.Troops--; graves.Clear();
+    }
+
     /// <summary>Whoever can no longer bear it goes underground. Nobody sees where, but everybody hears how many they are.</summary>
     void HiddenCity()
     {
@@ -65,7 +72,7 @@ public sealed partial class Engine
     {
         if (Late(h, town ? Balance.TownStormPrice : Balance.StormPrice)) return; int at = S.Base; S.Base = -1; S.Refugees = 0;
         Honor(h, town ? Balance.TownStormFame : Balance.StormFame); h.Mood(Color.Red).AddLoyalty(-(town ? Balance.TownStormHurt : Balance.StormHurt)); Calm(S.Regions, town ? Balance.TownStormRelief : Balance.StormRelief);
-        if (town) for (int i = 0; i < Balance.TownStormLegions; i++) if (Held(h).MaxBy(r => r.Troops) is { Troops: > 1 } big) big.Troops--;
+        if (town) graves[h.Seat] = Balance.TownStormLegions;
         Show(HappeningKind.Base, NewsKind.Rising, town ? $"{NameOf(h)} storms the hidden city {Lore.Where(at)}. They fight for it street by street, and then the lamps go out." : $"{NameOf(h)} storms the hidden base of the Rising {Lore.Where(at)} and burns it out.", at, attacker: h.Seat, defender: Region.Rebels, detail: town ? "storm city" : "storm");
     }
     /// <summary>One bomb from orbit. It is cheap, and no Red ever forgives it.</summary>
