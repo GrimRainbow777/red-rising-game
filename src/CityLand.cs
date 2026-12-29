@@ -161,7 +161,7 @@ public sealed partial class CityPlan
     public float[] Lines = [], Heights = []; int half; float cell, core, grow;
     void Survey()
     {
-        (cell, core, float reach) = Kind.Grid; grow = 1.13f;
+        (cell, core, float reach) = Kind.Grid; grow = Kind.Grow;
         var l = new List<float> { 0 }; float w = cell; while (l[^1] < reach) { l.Add(l[^1] + w); if (l[^1] > core) w *= grow; } half = l.Count - 1; int n = half * 2 + 1;
         Lines = new float[n]; for (int i = 0; i <= half; i++) { Lines[half + i] = l[i]; Lines[half - i] = -l[i]; }
         Heights = new float[n * n]; if (!Ground) { Array.Fill(Heights, -60f); return; }

@@ -38,6 +38,7 @@ public sealed partial class CityPlan
     static Layout LayoutOf(CityPlan p) => p.Region switch
     {
         3 => new Cavern(p),
+        4 => new Canyon(p),
         _ => new Layout(p),
     };
 
@@ -66,6 +67,8 @@ public sealed partial class CityPlan
         public virtual float Land(Vector2 p) => P.Land(p);
         /// <summary>The grid that carries the ground: size of its cells in the city, how far they stay so small, and where the land ends.</summary>
         public virtual (float Cell, float Core, float Reach) Grid => Look.Under ? (6, R * 1.5f, R * 1.9f) : (10, R * 1.18f + 40, Look.Site is Site.Deck or Site.Platforms ? R * 1.4f : Math.Min(15000, Math.Max(9000, Look.Sight)));
+        /// <summary>How much wider each cell of the grid is than the one before it, outside the city.</summary>
+        public virtual float Grow => 1.13f;
         /// <summary>Whether rock closes the city above, and how high it is.</summary>
         public virtual bool Roofed => Look.Under;
         /// <summary>Whether the scene makes that rock. A layout with walls of its own makes it in Sheets.</summary>

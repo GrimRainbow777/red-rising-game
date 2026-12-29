@@ -102,7 +102,11 @@ public sealed record CityLook
                 HighWalls = [new("8a6a55")], MiddleWalls = [new("7a5a49"), new("6d5247")], LowWalls = [new("6e4c3e"), new("5b4038"), new("7d5a45")],
                 Zenith = new("341c13"), Horizon = new("4e2b1d"), NightSky = new("0c0706"), NightGlow = new("2a1811"), Sight = 1900, ViewAz = 25, ViewDown = 15, ViewAway = 520, Clouds = 0, Drift = Drift.Dust,
             },
-            4 => mars with { Site = Site.Canyon, Size = 1250, Tall = 1.35f, High = .42f, Middle = .74f, Lush = .55f, Rock = new("8a4a32"), Fluid = Fluid.Sea, Water = new("2f6b73"), Horizon = new("ecc39a"), Zenith = new("5d84b2"), ViewAz = 82, ViewDown = 10, ViewAway = 1150, Hour = 7.9f, SunAz = 150, Sight = 8500, Bodies = [new("phobos", 2, 90, 11, .35f)] },
+            4 => mars with
+            {
+                Site = Site.Canyon, Size = 1250, Tall = 1.35f, High = .42f, Middle = .74f, Lush = .95f, Green = new("587c3a"), Soil = new("7f6244"), Rock = new("7d4a37"), Fluid = Fluid.Sea, Water = new("2a6f7c"), Horizon = new("cfd9dc"), Zenith = new("3f74b4"), Clouds = .5f, ViewAz = 82, ViewDown = 8, ViewAway = 1750, Hour = 8.4f, SunAz = 150, Sight = 21000, Drift = Drift.Petals,
+                HighWalls = [new("f3efe6"), new("e9e2d4"), new("f7f4ee")], MiddleWalls = [new("d8cdb9"), new("c7baa4"), new("dfd6c6")], Bodies = [new("phobos", 2, 90, 21, .35f)],
+            },
             5 => mars with { Site = Site.Coast, Fluid = Fluid.Sea, Water = new("2b5f66"), Size = 950, High = .22f, Middle = .62f, Tall = 1.1f, ViewAz = 340, Hour = 9f, Bodies = [new("phobos", 2, 350, 11, .35f)] },
             6 => mars with { Size = 900, High = .14f, Middle = .5f, Round = false, Soil = new("85604c"), Zenith = new("6b86a4"), Horizon = new("d3c0ab"), Lush = .3f, ViewAz = 315, Hour = 16.9f, SunAz = 190 },
             7 => mars with { Site = Site.Crater, Size = 880, High = .15f, Middle = .42f, Round = false, Lush = .2f, LowWalls = [new("8b8580"), new("77706b"), new("9b8e80")], MiddleWalls = [new("a9a097"), new("b7a892")], ViewAz = 200, Hour = 8.8f, SunAz = 120 },
