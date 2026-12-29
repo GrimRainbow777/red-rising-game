@@ -10,7 +10,7 @@ public sealed class CircleWindow : GameWindow
 {
     public override string Title => "Inner circle";
     public override string Icon => "circle";
-    public override Vector2 Size => new(1260, V.Me.Lancer == null ? 800 : 860);
+    public override Vector2 Size => new(1260, V.Me.Lancer == null ? 850 : 880);
     PlayerView V => Game.V;
 
     public override void Build(Container body)
@@ -74,6 +74,7 @@ public sealed class CircleWindow : GameWindow
         bool content = p.Office == p.Wants; about.Add(Line(content ? "check" : IconOf(p.Wants), content ? "Has the office they want" : $"Wants to be {p.Wants}", content ? Ui.Good : Ui.Warn, content ? Ui.Good : Ui.Warn));
         about.Add(Kit.Label($"{p.Trait}. {Lore.TraitText(p.Trait)}", 15, Ui.Dim, wrap: true));
 
+        string[] fight = Game.Orders.Any(o => o.Kind == OrderKind.Duel && o.Choice == Balance.ToTheDeath) && p.Office == Office.Heir ? ["death"] : []; c.Said(Speech.Say("window Circle", Speech.OfCircle(V, p, fight), p.Id, V.Turn), Ui.Accent);
         var skills = c.Add(new GridContainer { Columns = 4 }); skills.AddThemeConstantOverride("h_separation", 8); skills.AddThemeConstantOverride("v_separation", 2);
         foreach (var (name, icon, office, of) in Skills)
         {

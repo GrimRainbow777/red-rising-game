@@ -130,6 +130,29 @@ Check("A match continues identically after saving and loading, on every map", ()
     });
     return true;
 });
+Check("Everybody has something to say in their own voice, and says it cleanly", () =>
+{
+    var all = Speech.All.SelectMany(v => v.Value.Select(l => (Voice: v.Key, l.When, l.Text))).ToList(); if (all.Count < 250 || all.Select(l => l.Text).Distinct().Count() != all.Count) return false;
+    string[] tags = ["any", "calm", .. Enum.GetNames<World>(), .. Enum.GetNames<HouseId>(), .. Enum.GetNames<Obedience>(), .. Enum.GetNames<Trait>(), .. Enum.GetNames<Office>(), .. Enum.GetNames<Office>().Select(o => "for" + o), .. Enum.GetNames<Relation>(), .. Lore.Regions.SelectMany(r => r.Name.Split(' ')),
+        .. "strike slow siege rain uprising rebel rival yours brutal merciful bitter loyal afraid rising black bend bought docks toll plague vipers gas triumph duel guest truth claim empty census content wants low breaking brave sly death cause weak broken".Split(' '),
+        .. "under space sky mine works port market barracks high palace park plaza middle fields".Split(' '), "belt", "ice", "attica", "hildas", "ceres"];
+    var known = tags.Select(t => t.ToLowerInvariant()).ToHashSet(); var wrong = all.Where(l => l.When.Any(t => !known.Contains(t)) || l.Text.Length > 135 || l.Text.Contains('\u2014') || l.Text.Contains('\u2013') || !".!?".Contains(l.Text.TrimEnd('"')[^1])).ToList();
+    foreach (var l in wrong) Console.WriteLine($"  {l.Voice} @{string.Join(' ', l.When)} ({l.Text.Length}): {l.Text}"); return wrong.Count == 0;
+});
+Check("Whoever is asked has an answer, on every map and at any time", () =>
+{
+    bool fine = true; void Ask(Engine e)
+    {
+        var s = e.S; if (s.Turn % 6 != 2 || !fine) return; var v = PlayerView.For(s, 0); if (!v.Me.Alive) return;
+        fine = v.Me.Circle.All(p => Speech.Say("window Circle", Speech.OfCircle(v, p), p.Id, v.Turn) != null) && Enum.GetValues<Color>().All(c => Speech.Say("window " + c, Speech.OfColor(v, c), 1, v.Turn) != null) && v.Rivals.All(r => Speech.Say("window House", Speech.OfRival(v, r), 1, v.Turn) != null);
+        foreach (var r in v.Regions) foreach (var voice in Speech.All.Keys.Where(k => !k.StartsWith("window")))
+        {
+            var now = Speech.Around(v, r.Id, voice); List<string> heard = []; for (int i = 0; i < 4; i++) { if (Speech.Say(voice, now, 7, v.Turn, i, heard) is not { } line || heard.Contains(line) || line != Speech.Say(voice, now, 7, v.Turn, i, heard)) throw new Exception($"{voice} in {Lore.Regions[r.Id].Name} on turn {v.Turn} after {heard.Count} lines: {string.Join(" ", now)}"); else heard.Add(line); }
+        }
+    }
+    foreach (var map in Enum.GetValues<MapSize>()) Play(Config(11, 40, 4, map: map), Ask);
+    return fine;
+});
 Check("Old and broken saves are refused", () =>
 {
     var good = Save.Write(Engine.NewMatch(Config(3)).S);

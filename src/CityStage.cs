@@ -17,7 +17,7 @@ public partial class CityStage : Control
     public Rect2 Clear { get; set; }
 
     SubViewport view = null!; TextureRect screen = null!; ColorRect clouds = null!; CityHud hud = null!; readonly ShaderMaterial mist = new(); CityScene? city; CityCamera? cam; Task? work; IEnumerator<string>? steps; PlayerView seen = null!;
-    float cover, rush, clock, arrive = -1; bool leaving, raised; public static bool Fast4Test; public bool Ready4Test => arrive >= 1; public string State4Test => city?.Field == null ? "no city" : $"{city.Times4Test}{city.Field.Shown} models, {city.Field.Triangles} triangles of models, {city.Life.Shown} movers, {city.Life.Triangles} of theirs";
+    float cover, rush, clock, arrive = -1; bool leaving, raised; public static bool Fast4Test, Still4Test; public bool Ready4Test => arrive >= 1; public string State4Test => city?.Field == null ? "no city" : $"{city.Times4Test}{city.Field.Shown} models, {city.Field.Triangles} triangles of models, {city.Life.Shown} movers, {city.Life.Triangles} of theirs";
 
     public override void _Ready()
     {
@@ -64,7 +64,7 @@ public partial class CityStage : Control
 
     public override void _Process(double delta)
     {
-        float dt = Math.Min((float)delta, .1f); if (Region < 0) { if (early == null && (quiet += dt) > 4) early = Task.Run(CityParts.Load); return; } clock += dt; rush += dt * (leaving ? -.35f : .22f + .5f * cover);
+        float dt = Math.Min((float)delta, .1f); if (Region < 0) { if (early == null && (quiet += dt) > 4) early = Task.Run(CityParts.Load); return; } if (!Still4Test) clock += dt; rush += dt * (leaving ? -.35f : .22f + .5f * cover);
         if (work is { IsCompleted: true } && steps == null && !raised && cam == null && city != null) { if (work.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); bool was = open; Close(); if (was) Left?.Invoke(); return; } view.AddChild(city); steps = city.Raise().GetEnumerator(); }
         if (steps != null) { var w = System.Diagnostics.Stopwatch.StartNew(); while (w.ElapsedMilliseconds < (open ? 9 : 3)) { var one = w.Elapsed.TotalMilliseconds; bool more = steps.MoveNext(); one = w.Elapsed.TotalMilliseconds - one; if (one > 6) city!.Times4Test += $"{(more ? steps.Current : "end")} {one:0}, "; if (!more) { steps = null; raised = true; break; } } }
         if (open && raised) { raised = false; Begin(); }
@@ -137,6 +137,8 @@ public partial class CityStage : Control
         cam!.Touch(); hud.Gone(); float was = cam.Away; if (steps < 0 && was >= cam.Widest * .985f) { Leave(); return; }
         cam.Away = Math.Clamp(was * MathF.Exp(-steps * Notch), cam.Nearest, cam.Widest); if (steps > 0 && Ground(at) is { } g) { var to = new Vector2(g.X, g.Z) - cam.On; cam.Move((to * (1 - cam.Away / was)).LimitLength(was * .4f)); }
     }
+    /// <summary>For the words of the people: who is out there, and the time that moves them.</summary>
+    public CityLife? Life => cam == null ? null : city?.Life; public float Clock => clock; public CityCamera? Eye => cam;
     void Point(Vector2 at) => hud.Point(at, Ground(at), (cam!.ProjectRayOrigin(at * scale), cam.ProjectRayNormal(at * scale)));
     /// <summary>The land or floor under a point of the picture.</summary>
     Vector3? Ground(Vector2 at)

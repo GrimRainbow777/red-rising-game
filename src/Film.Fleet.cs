@@ -109,7 +109,7 @@ public sealed class Boarding(int region, string house, Paint ours, Paint theirs,
 /// <summary>
 /// The loudspeaker: somebody speaks from the bridge to the low Colors on the ships of the enemy. Below decks tools stop, heads turn to the wall, and then either every fist goes up or everybody looks at the floor.
 /// </summary>
-public sealed class Speech(int region, string house, string foe, string speaker, Paint ours, Paint theirs, Color tint, Color charge, Texture2D mark, bool won, bool prize, string told) : Aboard(region, ours, theirs, won, prize)
+public sealed class Loudspeaker(int region, string house, string foe, string speaker, Paint ours, Paint theirs, Color tint, Color charge, Texture2D mark, bool won, bool prize, string told) : Aboard(region, ours, theirs, won, prize)
 {
     const float Below = 3.6f, Answer = 6.3f, Fleets = 9.0f, Last = 12.4f, Turned = 3.8f; Actor voice = null!, officer = null!; OmniLight3D alarm = null!; MeshInstance3D deck = null!; public override float Length => Last + (Prize ? Turned : 0);
     public override (string, string) Words(float t) => t < Below ? (speaker, $"House {house} speaks to every ship of House {foe}, through every loudspeaker on board.") : t < Answer ? ("Below decks", "Nobody has ever said \"please\" to them before.") : t < Fleets ? ("Below decks", Won ? "One fist goes up, and then all of them." : "They look at the floor. The officer is still standing there.") : t < Last ? (Won ? "The crews have answered" : "Nobody answers", told) : ("A captured ship", $"It turns, and flies for House {house}.");

@@ -29,7 +29,7 @@ public partial class MapStage
                 Reel[] rite = [new WarReel(Stage(h) with { Part = War.Act.Call }, "The call", $"House {house} calls an Iron Rain on {Lore.InText(h.Region)}. The volunteers come in their own ships."), new Rite(h.Region, house, leader, ours, us, charge, mark), new Tubes(h.Region, us, Props.Plate(ours))]; return new([.. rite, fall], rite.Length);
             case HappeningKind.Fleet when h.Defender >= 0 && h.Detail.Split(' ') is [var way and ("board" or "speak"), .. var rest]:
                 bool prize = rest.Contains("ship"); string told = Told(h.Text);
-                return new([way == "board" ? new Boarding(h.Region, house, ours, theirs, them, Ui.Charge(IdOf(h.Defender)), Ui.Mark(IdOf(h.Defender)), h.Success, prize, told) : new Speech(h.Region, house, foe, leader, ours, theirs, us, charge, mark, h.Success, prize, told)]);
+                return new([way == "board" ? new Boarding(h.Region, house, ours, theirs, them, Ui.Charge(IdOf(h.Defender)), Ui.Mark(IdOf(h.Defender)), h.Success, prize, told) : new Loudspeaker(h.Region, house, foe, leader, ours, theirs, us, charge, mark, h.Success, prize, told)]);
             case HappeningKind.Battle or HappeningKind.Fleet when h.Region >= 0: return new([new WarReel(Stage(h))]);
             case HappeningKind.Triumph when mine: return new([new Triumph(h.Region, h.Success, h.Detail == "chains", house, leader, ours, us, charge, mark, Told(h.Text, true))]);
             case HappeningKind.Duel when Duels.Read(h.Detail) is { } story && Regex.Match(h.Text, @"^(.+?) (?:kills|defeats) (.+?) in a duel") is { Success: true } names:

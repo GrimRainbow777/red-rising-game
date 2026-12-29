@@ -69,7 +69,9 @@ public partial class HudColors : GamePanel
     void Detail(VBoxContainer col, Caste c, House then)
     {
         var v = Game.V; var m = v.Me.Mood(c); var after = then.Mood(c);
-        col.Add(Kit.Label(Lore.ColorJob(c) + (Loss(c) is var loss && loss != "" ? " " + loss : ""), 15, loss == "" ? Ui.Dim : Ui.Text, wrap: true));
+        if (Loss(c) is var loss && loss != "") col.Add(Kit.Label(loss, 15, Ui.Text, wrap: true));
+
+        col.Said(Speech.Say("window " + c, Speech.OfColor(v, c), v.Seat, v.Turn), Ui.Of(c), Speech.Speaker(c), 15);
 
         // Loyalty first, and what fear adds on top of it: the same sum that decides how a Color behaves.
         var hold = col.Add(new RichBox()).Tip($"What holds them\nLoyalty counts in full, and fear fills part of what is missing.\nThey are willing from {Mood.Willing}, slow down below that, strike below {Mood.Slowing}, and defy you below {Mood.Striking}."); var stack = hold.Add(Kit.Col(3)); hold.MouseDefaultCursorShape = CursorShape.Help;

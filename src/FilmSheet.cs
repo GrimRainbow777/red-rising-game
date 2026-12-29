@@ -23,7 +23,7 @@ public partial class FilmSheet : Control
             "duel" => new DuelFilm(new("Cassia au Augustus", "Augustus", a, Of(a)), new("Marcellus au Bellona", b.ToString(), b, Of(b)), Duels.Read(detail)!),
             "triumph" => new Triumph(region, won, detail.Contains("chains"), a.ToString(), "Valeria au " + a, a, Of(a), Ui.Charge(House(a)), Ui.Mark(House(a)), "The petals were still falling when somebody on a roof opened fire."),
             "board" => new Boarding(region, a.ToString(), a, b, Of(b), Ui.Charge(House(b)), Ui.Mark(House(b)), won, detail.Contains("ship"), "What the news says about it."),
-            "speak" => new Speech(region, a.ToString(), b.ToString(), "Valeria au " + a, a, b, Of(a), Ui.Charge(House(a)), Ui.Mark(House(a)), won, detail.Contains("ship"), "What the news says about it."),
+            "speak" => new Loudspeaker(region, a.ToString(), b.ToString(), "Valeria au " + a, a, b, Of(a), Ui.Charge(House(a)), Ui.Mark(House(a)), won, detail.Contains("ship"), "What the news says about it."),
             _ => throw new ArgumentException(name),
         };
     }
