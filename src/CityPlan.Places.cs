@@ -24,6 +24,10 @@ public sealed partial class CityPlan
         Vector3 P(int i) { var (s, c) = MathF.SinCos(from + (to - from) * i / parts); return mid + (u * c + v * s) * radius; } for (int i = 0; i < parts; i++) Beam(P(i), P(i + 1), thick, tint);
     }
 
+    /// <summary>Round holes in the sea, kept dry by dams. No more than eight.</summary>
+    public readonly List<(Vector2 At, float Size)> Dry = [];
+    /// <summary>Lights by the water with a long reflection in it. No more than twelve.</summary>
+    public readonly List<(Vector2 At, float Length, float Strength)> Fires = [];
     /// <summary>Places that the land makes level, because something round or wide stands there: where, how wide, how high.</summary>
     readonly List<(Vector2 At, float Size, float Y)> level = [];
     float Leveled(Vector2 p, float y) { foreach (var (at, size, h) in level) { float d = p.DistanceTo(at); if (d < size * 1.6f) y = Mathf.Lerp(y, h, Smooth(size * 1.6f, size * 1.08f, d)); } return y; }

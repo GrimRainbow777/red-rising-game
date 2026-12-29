@@ -61,7 +61,7 @@ public sealed partial class CityPlan
             var great = (Out * .62f + new Vector3(0, .66f, 0) + Fore * .42f).Normalized(); P.Hang("needle_b", Core + great * new Vector3(Wide, High, Wide), Upward((great / new Vector3(Wide, High, Wide)).Normalized()), 1.35f, Look.HighWalls[0]);
             var guard = (-Out * .82f + new Vector3(0, .50f, 0) - Fore * .25f).Normalized(); P.Hang("needle_guard", Core + guard * new Vector3(Wide, High, Wide), Upward((guard / new Vector3(Wide, High, Wide)).Normalized()), 1.25f, Black.Lightened(.3f));
             // Between them the shell is crowded with lower blocks.
-            for (int i = 0; i < 420; i++) { float y = P.Rand(-1, 1), a = P.Rand(0, 6.283f), w = MathF.Sqrt(1 - y * y); var o = new Vector3(MathF.Cos(a) * w, y, MathF.Sin(a) * w); if (Busy(o)) continue; P.Hang(P.Pick(new[] { "tower_b", "tower_e", "block_c", "block_d", "refinery", "stacks", "tenement_a", "station_module", "containers" }), Core + o * new Vector3(Wide, High, Wide) * .99f, Upward((o / new Vector3(Wide, High, Wide)).Normalized(), P.Rand(0, 6)), P.Rand(.7f, 1.3f), P.Pick(Look.LowWalls)); }
+            for (int i = 0; i < 760; i++) { float y = P.Rand(-1, 1), a = P.Rand(0, 6.283f), w = MathF.Sqrt(1 - y * y); var o = new Vector3(MathF.Cos(a) * w, y, MathF.Sin(a) * w); if (Busy(o)) continue; P.Hang(P.Pick(new[] { "tower_b", "tower_e", "block_c", "block_d", "refinery", "stacks", "tenement_a", "station_module", "containers" }), Core + o * new Vector3(Wide, High, Wide) * .99f, Upward((o / new Vector3(Wide, High, Wide)).Normalized(), P.Rand(0, 6)), P.Rand(.7f, 1.3f), P.Pick(Look.LowWalls)); }
             // Two rings of docks at right angles, held by spokes, with arms where the ships lie.
             var tilt = Fore * .80f + Out * .60f; foreach (var (u, v, r, part) in new[] { (Out, Fore, 1240f, 0), (tilt.Normalized(), Vector3.Up, 1390f, 1) })
             {
@@ -100,7 +100,7 @@ public sealed partial class CityPlan
         {
             // The shell, plate by plate.
             const int rows = 26, cols = 52; Vector3 S(int i, int j) { float a = i * MathF.PI / rows, b = j * MathF.Tau / cols; var (s, c) = MathF.SinCos(a); return Core + new Vector3(MathF.Cos(b) * s * Wide, c * High, MathF.Sin(b) * s * Wide); }
-            var r = new Random(4); string[] skin = ["armor", "armor", "panel", "vent", "steel", "strip", "corrugated"]; for (int i = 0; i < rows; i++) for (int j = 0; j < cols; j++) { m.Mark = new((float)r.NextDouble() * .4f + .3f, .5f, 0, 0); m.Quad(S(i + 1, j + 1), S(i + 1, j), S(i, j), S(i, j + 1), skin[r.Next(skin.Length)]); }
+            var r = new Random(4); string[] skin = ["armor", "armor", "armor", "armor", "panel", "armor", "vent"]; for (int i = 0; i < rows; i++) for (int j = 0; j < cols; j++) { m.Mark = new((float)r.NextDouble() * .10f + .30f, .5f, 0, 0); m.Quad(S(i + 1, j + 1), S(i + 1, j), S(i, j), S(i, j + 1), skin[r.Next(skin.Length)]); }
             var ink = new Random(9); string[] signs = ["signs", "signs", "lampred", "signs", "signs"]; foreach (var (a, b) in ropes) { m.Mark = new(.8f, .5f, 0, 0); m.Bar(a, b, .16f, .16f, "rust"); }
             // Neon on the cages along both streets.
             for (int i = 0; i < 120; i++)
@@ -161,7 +161,7 @@ public sealed partial class CityPlan
         public override void People(CityPeople c, CityLife life)
         {
             foreach (var b in P.Blocks) c.Around(b); foreach (var b in P.Bridges) c.Over(b); c.Fires(); c.Lamps();
-            foreach (var (from, to) in Lanes()) { foreach (var (piece, off, gap, size) in new[] { ("shuttle", 0f, 190f, 2.6f), ("yacht", 0f, 330f, 1.1f), ("hauler", 0f, 260f, 7f) }) c.Lane(piece, Line(from + Vector3.Up * off, to + Vector3.Up * off), gap, 9, 9000, size, 2, true); }
+            foreach (var (from, to) in Lanes()) { foreach (var (piece, off, gap, size) in new[] { ("shuttle", 0f, 430f, 2.6f), ("yacht", 0f, 760f, 1.1f), ("hauler", 0f, 590f, 6f) }) c.Lane(piece, Line(from + Vector3.Up * off, to + Vector3.Up * off), gap, 9, 9000, size, 2, true); }
             c.Lane("patrol_craft", Circle(Hub, Out, Vector3.Up, Rim * .82f, .06f), 330, 40, 5000, 2.4f, 6, true);
         }
         /// <summary>A lane that runs one way. Its way back lies far outside of the picture.</summary>
