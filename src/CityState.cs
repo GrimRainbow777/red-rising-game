@@ -33,7 +33,7 @@ public partial class CityState : Node3D
     /// <summary>Brings the scene up to date. Nothing happens when nothing changed. Says whether it did.</summary>
     public bool Show(Facts f)
     {
-        city.Screens.Show(plan, f); if (f.Key == shown) return false; shown = f.Key; Now = f; rng = new Random(plan.Region * 131 + 9); things.Clear(); mesh = new(); Roofs.Clear(); city.Life.Clear(); people = new CityPeople(plan, city.Life);
+        city.Screens.Show(plan.Info, f); if (f.Key == shown) return false; shown = f.Key; Now = f; rng = new Random(plan.Region * 131 + 9); things.Clear(); mesh = new(); Roofs.Clear(); city.Life.Clear(); people = new CityPeople(plan, city.Life);
         CityParts.Tell("owner", f.Tint); CityParts.Tell("anger", f.Anger);
         (city.Life.Crowds, city.Life.Traffic) = f.Rebels ? (.55f, .22f) : f.Mood switch { Obedience.Willing => (1, 1), Obedience.Slowing => (.68f, .6f), Obedience.Striking => (.4f, .14f), _ => (.3f, .08f) }; if (f.War != null) { city.Life.Crowds *= .6f; city.Life.Traffic *= .5f; }
         foreach (var b in plan.Blocks) { if (plan.Kind.Work(this, b, f)) continue; if (b.Zone == Zone.Mine) Mine(plan.YardOf(b)); else if (b.Zone == Zone.Market) Market(plan.YardOf(b)); }

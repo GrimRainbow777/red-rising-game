@@ -21,7 +21,7 @@ public sealed partial class CityScreens : SubViewport
     public override void _Process(double delta) { since += (float)delta; if (since < (low ? .22f : .08f)) return; paper.Clock += since; since = 0; paper.QueueRedraw(); RenderTargetUpdateMode = UpdateMode.Once; }
     /// <summary>The hour of the city, for the clock in the corner.</summary>
     public float Hour { set => paper.Hour = value; }
-    public void Show(CityPlan plan, CityState.Facts f) => paper.Learn(plan.Info, f);
+    public void Show(RegionInfo place, CityState.Facts f) => paper.Learn(place, f);
     public static Node3D Cube(float side, float high) => CitySigns.Cube(side, high);
 #if DEBUG
     public void Slide4Test(int n) => paper.Clock = n * Paper.Stay + 1;
@@ -69,10 +69,10 @@ public sealed partial class CityScreens : SubViewport
 
         void Rect(float x, float y, float w, float h, Color c) => DrawRect(new(x, y, w, h), c);
         void Words(Font font, string text, float x, float y, float wide, int size, Color c, HorizontalAlignment how = HorizontalAlignment.Left) => DrawString(font, new(x, y), text, how, wide, size, c);
-        /// <summary>Text in lines, as large as fits into the space, in its middle.</summary>
-        void Fill(Font font, string text, Rect2 into, int size, Color c, HorizontalAlignment how = HorizontalAlignment.Left)
+        /// <summary>Text in lines, as large as fits into the space. Hang is its place in what is left: 0 at the top, 1 at the bottom.</summary>
+        void Fill(Font font, string text, Rect2 into, int size, Color c, HorizontalAlignment how = HorizontalAlignment.Left, float hang = .5f)
         {
-            Vector2 s; while ((s = font.GetMultilineStringSize(text, how, into.Size.X, size)).Y > into.Size.Y && size > 20) size -= 4; DrawMultilineString(font, into.Position + new Vector2(0, (into.Size.Y - s.Y) / 2 + font.GetAscent(size)), text, how, into.Size.X, size, -1, c);
+            Vector2 s; while ((s = font.GetMultilineStringSize(text, how, into.Size.X, size)).Y > into.Size.Y && size > 20) size -= 4; DrawMultilineString(font, into.Position + new Vector2(0, (into.Size.Y - s.Y) * hang + font.GetAscent(size)), text, how, into.Size.X, size, -1, c);
         }
         void Ticker()
         {
@@ -105,7 +105,7 @@ public sealed partial class CityScreens : SubViewport
         {
             Rect(0, 0, Wide, High, deep); for (int i = -2; i < 9; i++) { float x = i * 170 + Clock * 14 % 170; DrawColoredPolygon([new(x, 0), new(x + 80, 0), new(x - 60, High), new(x - 140, High)], ground); }
             var gold = new Color("f0c050"); if (sign == "society") Sign(sign, 214, 216, 330, gold); else if (sign == "rising") Sign(sign, 214, 216, 350, ink); else if (sign == "") DrawTextureRect(Ui.Icon("minor"), new(74, 76, 280, 280), false, ink); else DrawTextureRect(Ui.Crest(sign), new(44, 46, 340, 340), false);
-            Fill(Head, head, new(420, 70, 580, 170), 84, sign == "society" ? gold : ink); Fill(Body, words, new(422, 236, 570, 150), 48, Ui.Text);
+            Fill(Head, head, new(420, 40, 580, 180), 84, sign == "society" ? gold : ink, hang: 1); Fill(Body, words, new(422, 232, 570, 150), 48, Ui.Text, hang: 0);
         }
         void Warning(string head, string words)
         {

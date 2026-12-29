@@ -146,7 +146,7 @@ public partial class Dev : Node
             {
                 // Every slide of the news screens of a province, side by side: screens ID [mood] [anger] [rebels|war]
                 var facts = CityState.Facts.Of(G!.V, G.Orders, int.Parse(a[1])) with { Mood = (Obedience)(a.Length > 2 ? int.Parse(a[2]) : 0), Anger = a.Length > 3 ? float.Parse(a[3]) : 0 }; if (a.Contains("war")) facts = facts with { War = HappeningKind.Battle }; if (a.Contains("rebels")) facts = facts with { Rebels = true };
-                var back = Main.Add(new ColorRect { Color = Colors.Black, ZIndex = 100 }).Fill(); var grid = back.Add(new GridContainer { Columns = 3 }); for (int i = 0; i < 9; i++) { var s = back.Add(new CityScreens()); s.Show(new CityPlan(int.Parse(a[1])), facts); s.Slide4Test(i); grid.Add(Kit.Picture(s.GetTexture(), 520, Colors.White)).CustomMinimumSize = new(520, 260); } break;
+                var back = Main.Add(new ColorRect { Color = Colors.Black, ZIndex = 100 }).Fill(); var grid = back.Add(new GridContainer { Columns = 3 }); for (int i = 0; i < 9; i++) { var s = back.Add(new CityScreens()); s.Show(Lore.Regions[int.Parse(a[1])], facts); s.Slide4Test(i); grid.Add(Kit.Picture(s.GetTexture(), 520, Colors.White)).CustomMinimumSize = new(520, 260); } break;
             }
             case "still":
             {
