@@ -121,8 +121,8 @@ public static class Balance
     public static List<(bool Met, string Need, string Missing)> RainNeeds(PlayerView v, int region, int amount)
     {
         var w = Lore.Regions[region].World; string world = Lore.Of(w).Name; List<(bool, string, string)> list = [];
-        if (v.Worlds.Count() > 1) list.Add((v.Me.Orbit == w, $"Your fleet lies over {world}", $"Your fleet lies over {Lore.Of(v.Me.Orbit).Name}. Send it to {world} first."));
-        if (w == World.Luna && v.HomeFleet) list.Add((false, "The Sovereign's home fleet is gone", "The Sovereign's home fleet guards Luna while the Praetorians hold the Citadel. No Iron Rain can fall there."));
+        if (w == World.Luna && v.HomeFleet) list.Add((false, "The Sovereign's home fleet is gone", "The Sovereign's home fleet guards Luna while the Praetorians hold the Citadel."));
+        else if (v.Worlds.Count() > 1) list.Add((v.Me.Orbit == w, $"Your fleet lies over {world}", $"Your fleet lies over {Lore.Of(v.Me.Orbit).Name}. Send it to {world} first."));
         list.Add((v.Me.Mood(Color.Blue).Obedience < Obedience.Striking, "The Blues are willing to fly", "The Blues refuse to fly."));
         list.Add((v.Me.RainReady <= v.Turn, "The fleet is ready", $"The fleet is refitting until turn {v.Me.RainReady}."));
         if (!v.Me.LongMatch) return list;

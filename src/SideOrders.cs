@@ -202,7 +202,7 @@ public partial class SidePanel
     /// <summary>Sends the fleet to the world of this province, or one lane closer to it.</summary>
     void Fleet()
     {
-        var to = WorldOf(region); if (V.Me.Orbit == to || !V.Worlds.Skip(1).Any()) return; var next = Lore.Toward(V.Me.Orbit, to, V.Worlds); string name = Lore.Of(next).Name; var foe = Balance.Guarding(V, next);
+        var to = WorldOf(region); if (V.Me.Orbit == to || !V.Worlds.Skip(1).Any() || to == World.Luna && V.HomeFleet) return; var next = Lore.Toward(V.Me.Orbit, to, V.Worlds); string name = Lore.Of(next).Name; var foe = Balance.Guarding(V, next);
         string effect = foe == null ? next == to ? $"From {Lore.Of(V.Me.Orbit).Name}. An Iron Rain can fall there next turn" : $"The next step on the way to {Lore.Of(to).Name}" : $"{Balance.FleetChance(V.Me.Circle, foe.Circle) * 100:0}% to beat the ships of {Game.HouseName(foe.Seat)}";
         Act("ship", $"Send the fleet to {name}", effect, new Order(OrderKind.Fleet) { World = next }, $"An Iron Rain only falls on the world where your fleet lies. Now that is {Lore.Of(V.Me.Orbit).Name}.\nIf the fleet of a House you are at war with lies over {name}, the two will fight, and the better Imperator usually wins. The beaten fleet needs {Balance.RestTurns(V.Pace)} turns to refit.");
     }

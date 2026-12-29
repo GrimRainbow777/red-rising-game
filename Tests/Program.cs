@@ -389,11 +389,11 @@ Check("A match on Mars is about the ArchGovernor's seat, and a larger one about 
 
 Check("A strike stops all work until somebody listens, a raid plunders, and only a massacre takes the province", () =>
 {
-    if (Balance.UprisingMood(70, 60) != Uprising.Strike || Balance.UprisingMood(75, 40) != Uprising.Raid || Balance.UprisingMood(70, 20) != Uprising.Massacre || Balance.UprisingMood(100, 50) != Uprising.Massacre) return false;
+    if (Balance.UprisingMood(66, 65) != Uprising.Strike || Balance.UprisingMood(67, 56) != Uprising.Raid || Balance.UprisingMood(70, 20) != Uprising.Massacre || Balance.UprisingMood(100, 50) != Uprising.Massacre) return false;
     var seen = new Dictionary<Uprising, int>();
     for (ulong seed = 1; seed <= 300; seed++)
     {
-        var s = Set(MapSize.Mars, [2, 3], [10], 2).S; s.RngState = seed * 97; var e = new Engine(s); var h = s.Houses[0]; h.Mood(Color.Red).Loyalty = seed % 3 * 25 + 10; s.Regions[2].Rising = 76; e.Resolve(First(e));
+        var s = Set(MapSize.Mars, [2, 3], [10], 2).S; s.RngState = seed * 97; var e = new Engine(s); var h = s.Houses[0]; h.Mood(Color.Red).Loyalty = seed % 3 * 25 + 25; s.Regions[2].Rising = 76; e.Resolve(First(e));
         if (s.Happenings.FirstOrDefault(x => x is { Kind: HappeningKind.Uprising, Region: 2 }) is not { } up) continue; seen[up.Mood] = seen.GetValueOrDefault(up.Mood) + 1; var v = e.View(0);
         if ((s.Regions[2].Owner == Region.Rebels) != (up is { Mood: Uprising.Massacre, Success: true })) throw new Exception("only a massacre takes the province");
         if (up is { Mood: Uprising.Raid, Success: true } && !h.News.Any(n => n.Text.StartsWith("The raid"))) return false; if (up.Mood != Uprising.Strike) continue;

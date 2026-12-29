@@ -51,6 +51,7 @@ public partial class Dev : Node
                 HappeningKind.Claimed => new(v.Turn, k, v.Throne, -1, foe, -1, true, $"{Name(foe)} claims the Sovereign's seat. It will be theirs in 4 turns unless someone stops it. Every truce with them is void."),
                 HappeningKind.Duel => new(v.Turn, k, -1, -1, me, foe, true, "Calista defeats Corvin in a duel, and it ends in a death."), HappeningKind.Betrayal => new(v.Turn, k, -1, -1, foe, me, true, "Septimus, an Imperator of " + Name(me) + ", has sold the fleet's codes to " + Name(foe) + "."),
                 HappeningKind.WarDeclared => new(v.Turn, k, -1, -1, foe, me, true, $"{Name(foe)} has declared war on {Name(me)}."), HappeningKind.Truce => new(v.Turn, k, -1, -1, me, foe, true, $"{Name(me)} and {Name(foe)} agree to a truce until turn {v.Turn + 5}."),
+                HappeningKind.Fleet => new(v.Turn, k, v.On(World.Mars).First().Id, v.On(v.Worlds.Last()).First().Id, foe, me, true, $"The fleet of {Name(foe)} beats the ships of {Name(me)} over Mars and holds the sky there."), HappeningKind.Base => new(v.Turn, k, region, -1, me, Region.Rebels, true, $"{Name(me)} storms the hidden base of the Rising {Lore.Where(region)} and burns it out."), HappeningKind.Docks => new(v.Turn, k, Lore.Phobos, -1, foe, me, false, $"{Name(foe)} closes the docks of Phobos to the ships of {Name(me)}."),
                 HappeningKind.WorldTaken => new(v.Turn, k, v.On(Lore.Regions[region].World).First().Id, -1, foe, -1, true, $"{Name(foe)} now holds every province of {Lore.Of(Lore.Regions[region].World).Name}."), _ => new(v.Turn, k, -1, -1, -1, foe, true, $"{Name(foe)} has lost its last province and falls."),
             };
         }
@@ -129,7 +130,7 @@ public partial class Dev : Node
                 case "decide":
                 {
                     // More than one key makes them wait in line, as they do in a match.
-                    G!.V.Me.Decisions.Clear(); G.Orders.RemoveAll(o => o.Kind == OrderKind.Answer); foreach (var key in a.Skip(2)) G.V.Me.Decisions.Add(new Decision { Id = 9000 + G.V.Me.Decisions.Count, Key = key, FromHouse = key is "duel" or "truce" ? G.V.Rivals[0].Seat : -1 });
+                    G!.V.Me.Decisions.Clear(); G.Orders.RemoveAll(o => o.Kind == OrderKind.Answer); foreach (var key in a.Skip(2)) G.V.Me.Decisions.Add(new Decision { Id = 9000 + G.V.Me.Decisions.Count, Key = key, FromHouse = key is "duel" or "yield" or "truce" ? G.V.Rivals[0].Seat : -1, Region = key == "base" ? 1 : -1 });
                     G.NextDecision(); break;
                 }
             } break;
