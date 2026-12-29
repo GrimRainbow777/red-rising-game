@@ -34,8 +34,8 @@ public sealed class CircleWindow : GameWindow
     {
         switch (o)
         {
-            case Office.Praetor: return (Percent(Balance.TroopQuality(V.Me)), "troop strength", "Troop strength multiplies every legion in battle. It rises with Command, and it falls when Golds or Grays hold back.");
-            case Office.Spymaster: int n = Balance.InformantTurns(V.Me); return ($"{n} turns", "of informants' reports", "That is how long informants keep reporting. Cunning also makes your bribes work better and rivals' bribes work worse.");
+            case Office.Imperator: return (Percent(Balance.TroopQuality(V.Me)), "troop strength", "Troop strength multiplies every legion in battle. It rises with Command, and it falls when Golds or Grays hold back.");
+            case Office.Politico: int n = Balance.InformantTurns(V.Me); return ($"{n} turns", "of informants' reports", "That is how long informants keep reporting. Cunning also makes your bribes work better and rivals' bribes work worse.");
             default:
                 var champions = V.Rivals.Where(r => r.Alive).Select(r => (r.Id, Heir: r.Circle.FirstOrDefault(p => p.Office == Office.Heir))).Where(x => x.Heir != null).ToList();
                 int beaten = V.Me.Holder(Office.Heir) is { } mine ? champions.Count(x => Balance.DuelChance(V.Me.Id, mine, x.Id, x.Heir!) >= .5) : 0;
@@ -78,7 +78,7 @@ public sealed class CircleWindow : GameWindow
     /// <summary>The one thing the player should know about this person's loyalty now.</summary>
     (string Icon, string Text, Color Tone) Outlook(Person p, double drift)
     {
-        if (Balance.MayBetray(p)) return ("fear", "May betray you on any turn. " + p.Office switch { Office.Praetor => "Half of your largest garrison would go along.", Office.Spymaster => "Half of your influence and every secret would go along.", _ => "It would cost you standing and the trust of your Golds." }, Ui.Bad);
+        if (Balance.MayBetray(p)) return ("fear", "May betray you on any turn. " + p.Office switch { Office.Imperator => "Half of your largest garrison would go along.", Office.Politico => "Half of your influence and every secret would go along.", _ => "It would cost you standing and the trust of your Golds." }, Ui.Bad);
         if (p.Loyalty < Balance.Breaking) return ("fear", "Only devotion keeps them here. It ends at 0.", Ui.Bad);
         if (drift >= 0) return ("check", p.Office == p.Wants ? "Safe, and growing on its own." : "Safe. It does not wear away on its own.", Ui.Good);
         if (p.Trait == Trait.Patient) return ("check", $"Wears away, but patience stops the fall near {Balance.PatientBelow:0}.", Ui.Good);
@@ -95,7 +95,7 @@ public sealed class CircleWindow : GameWindow
     {
         var old = V.Me.Holder(to); var (gain, loss) = Odds.Appoint(p, to, old); string tip = old == null ? $"{p.Name} takes the empty office." : $"{p.Name} and {old.Name} change places. Whoever loses an office they wanted will resent it.";
         var order = new Order(OrderKind.Appoint) { Person = p.Id, Office = to }; string Strength(params Order[] orders) => Percent(Balance.TroopQuality(Hud.Ahead(V, orders).Me));
-        if (to == Office.Praetor || p.Office == Office.Praetor) tip += $"\nTroop strength goes from {Strength()} to {Strength(order)}.";
+        if (to == Office.Imperator || p.Office == Office.Imperator) tip += $"\nTroop strength goes from {Strength()} to {Strength(order)}.";
         c.Add(Game.Order("appoint", $"Make {to}", $"Loyalty {gain:+0;−0}" + (old == null ? "" : $", {FirstName(old)} {loss:+0;−0}"), order, tip));
     }
 }

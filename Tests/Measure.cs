@@ -148,8 +148,8 @@ static class Measure
             foreach (var office in Enum.GetValues<Office>())
             {
                 foreach (var t in Enum.GetValues<Trait>()) Line($"a {t} {office}", null, e => e.S.Houses[0].Holder(office)!.Trait = t);
-                Line($"a brilliant {office} (9)", null, e => { var p = e.S.Houses[0].Holder(office)!; if (office == Office.Praetor) p.Command = 9; else if (office == Office.Spymaster) p.Cunning = 9; else p.Blade = 9; });
-                Line($"a poor {office} (3)", null, e => { var p = e.S.Houses[0].Holder(office)!; if (office == Office.Praetor) p.Command = 3; else if (office == Office.Spymaster) p.Cunning = 3; else p.Blade = 3; });
+                Line($"a brilliant {office} (9)", null, e => { var p = e.S.Houses[0].Holder(office)!; if (office == Office.Imperator) p.Command = 9; else if (office == Office.Politico) p.Cunning = 9; else p.Blade = 9; });
+                Line($"a poor {office} (3)", null, e => { var p = e.S.Houses[0].Holder(office)!; if (office == Office.Imperator) p.Command = 3; else if (office == Office.Politico) p.Cunning = 3; else p.Blade = 3; });
             }
         }
         if (what is "events" or "all")

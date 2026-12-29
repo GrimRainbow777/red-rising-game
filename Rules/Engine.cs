@@ -65,7 +65,7 @@ public sealed class Engine
         return new Person
         {
             Id = S.NextId++, Name = $"{first} au {Lore.Of(house).Name}", Office = office, Wants = rng.Chance(.5) ? Office.Heir : (Office)rng.Int(3),
-            Trait = (Trait)rng.Int(5), Command = Stat(office == Office.Praetor), Cunning = Stat(office == Office.Spymaster), Blade = Stat(office == Office.Heir),
+            Trait = (Trait)rng.Int(5), Command = Stat(office == Office.Imperator), Cunning = Stat(office == Office.Politico), Blade = Stat(office == Office.Heir),
             Loyalty = rng.Int(16) + 50 + (house == HouseId.Telemanus ? 12 : 0),
         };
     }
@@ -410,7 +410,7 @@ public sealed class Engine
             Tell(a, won ? NewsKind.Good : NewsKind.Bad, $"You sent {Legions(n)} against {(guard == 0 ? "an empty province" : walls == "" ? $"{guard}" : Legions(guard))}{(guard == 0 ? walls.Replace("and", "with") : walls)}, and lost {fell}.{(won ? "" : $" The defeat costs you {Balance.Shame(a.Id, Balance.DefeatShame):0.#} standing and {Balance.DefeatGray:0} Gray loyalty.")}", r.Id);
             if (d != null) Tell(d, won ? NewsKind.Bad : NewsKind.Good, guard == 0 ? $"You had no legions there. {Legions(n)} marched in." : $"You had {Legions(guard)}{walls} against {n}, and lost {lost}.{rest}", r.Id);
         }
-        if (a.Holder(Office.Praetor)?.Trait == Trait.Ruthless) r.Rising = Math.Min(100, r.Rising + 6);
+        if (a.Holder(Office.Imperator)?.Trait == Trait.Ruthless) r.Rising = Math.Min(100, r.Rising + 6);
         if (ap > dp)
         {
             int left = Balance.Survivors(n, ap, dp);
@@ -564,17 +564,17 @@ public sealed class Engine
     {
         var rival = Alive.Where(o => o != h).OrderByDescending(o => h.Relations[o.Seat] == Relation.War).ThenByDescending(o => o.Standing).FirstOrDefault();
         string text, cost = "";
-        if (p.Office == Office.Praetor)
+        if (p.Office == Office.Imperator)
         {
             var r = Held(h).MaxBy(x => x.Troops)!; int lost = r.Troops / 2; r.Troops -= lost;
-            text = $"{p.Name}, Praetor of {NameOf(h)}, deserts" + (lost > 1 ? $" and takes {lost} legions along." : lost == 1 ? " and takes a legion along." : ".");
+            text = $"{p.Name}, Imperator of {NameOf(h)}, deserts" + (lost > 1 ? $" and takes {lost} legions along." : lost == 1 ? " and takes a legion along." : ".");
             if (lost > 0 && rival != null && Nearest(rival, r.Id) is { } camp) { camp.Troops += lost; text += $" They now march for {NameOf(rival)}."; }
         }
-        else if (p.Office == Office.Spymaster)
+        else if (p.Office == Office.Politico)
         {
             double lost = Math.Round(h.Influence * .5); h.Influence -= lost; if (lost > 0) cost = $"That costs you {lost:0} influence. ";
             if (rival != null) { rival.Influence += lost; foreach (var r in Held(h)) rival.Watched[r.Id] = S.Turn + 8; cost += $"{NameOf(rival)} will see into your provinces for 8 turns. "; }
-            text = $"{p.Name}, Spymaster of {NameOf(h)}, sells every secret of the House" + (rival != null ? $" to {NameOf(rival)}." : ".");
+            text = $"{p.Name}, Politico of {NameOf(h)}, sells every secret of the House" + (rival != null ? $" to {NameOf(rival)}." : ".");
         }
         else { Shame(h, Balance.HeirShame); h.Mood(Color.Gold).AddLoyalty(-Balance.HeirGold); cost = $"Your Golds lose {Balance.HeirGold} loyalty. "; text = $"{p.Name}, Heir of {NameOf(h)}, denounces the House in public."; }
         Show(HappeningKind.Betrayal, NewsKind.Politics, text, attacker: p.Office == Office.Heir || rival == null ? -1 : rival.Seat, defender: h.Seat);

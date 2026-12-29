@@ -9,7 +9,7 @@ public enum HouseId { Augustus, Bellona, Julii, Lune, Telemanus, Raa }
 public enum World { Mars, Luna, Earth, Venus, Mercury, Jupiter, Saturn }
 /// <summary>How much of the Solar System a match covers. Each size contains all the smaller ones.</summary>
 public enum MapSize { Mars, Luna, Core, System }
-public enum Office { Praetor, Spymaster, Heir }
+public enum Office { Imperator, Politico, Heir }
 public enum Trait { Proud, Devoted, Ruthless, Beloved, Patient }
 public enum Relation { Peace, War, Truce }
 public enum Quota { Merciful, Standard, Brutal }

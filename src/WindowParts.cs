@@ -43,7 +43,7 @@ public static class WindowParts
     }
 
     public static readonly (string Name, string Icon, Office Office, Func<Person, int> Of)[] Skills =
-        [("Command", "command", Office.Praetor, p => p.Command), ("Cunning", "cunning", Office.Spymaster, p => p.Cunning), ("Blade", "blade", Office.Heir, p => p.Blade)];
+        [("Command", "command", Office.Imperator, p => p.Command), ("Cunning", "cunning", Office.Politico, p => p.Cunning), ("Blade", "blade", Office.Heir, p => p.Blade)];
     public static string IconOf(Office o) => o.ToString().ToLowerInvariant();
     public static string FirstName(Person p) => p.Name.Split(' ')[0];
     public static string Percent(double p) => $"{Math.Round(p * 100)}%";

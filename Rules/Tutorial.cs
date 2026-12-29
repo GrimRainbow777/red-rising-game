@@ -40,7 +40,7 @@ public static class Tutorial
         foreach (var (seat, land) in new[] { (Me, new[] { Hellas, Argyre }), (Foe, [Olympus, Arcadia, Acidalia]) }) foreach (int r in land) { s.Regions[r].Owner = seat; s.Regions[r].Troops = 5; }
         foreach (int r in new[] { Lykos, Tharsis }) { s.Regions[r].Troops = 2; s.Regions[r].Rising = 12; }
         // The duelist leads the legions and the commander fights the duels, so that changing places helps everyone.
-        var h = s.Houses[Me]; Set(h.Holder(Office.Praetor)!, 5, 4, 10, Office.Heir, Trait.Patient, 58); Set(h.Holder(Office.Heir)!, 9, 5, 3, Office.Praetor, Trait.Devoted, 60); Set(h.Holder(Office.Spymaster)!, 3, 8, 4, Office.Spymaster, Trait.Proud, 46);
+        var h = s.Houses[Me]; Set(h.Holder(Office.Imperator)!, 5, 4, 10, Office.Heir, Trait.Patient, 58); Set(h.Holder(Office.Heir)!, 9, 5, 3, Office.Imperator, Trait.Devoted, 60); Set(h.Holder(Office.Politico)!, 3, 8, 4, Office.Politico, Trait.Proud, 46);
         var foe = s.Houses[Foe].Holder(Office.Heir)!; foe.Blade = 3; foe.Loyalty = 60;
         // The first attack has to be a sure thing from the first look at it.
         Muster(s, Lykos, 5); return new(s);
@@ -109,7 +109,7 @@ public static class Tutorial
             case AfterUnrest when s.Regions[Tharsis].Owner == Region.Minor && l.Once("revolt"): Revolt(s); break;
             case AfterCircle when l.Once("betrayal"): Betrayal(s); break;
             case AfterRivals when foe.Alive && me.Relations[Foe] == Relation.Peace && l.Once("cause"):
-                me.Cause[Foe] = true; Tell(me, NewsKind.Politics, $"House {Lore.Of(foe.Id).Name} was caught bribing {me.Holder(Office.Spymaster)?.Name ?? "one of your people"}. You have a just cause for war."); break;
+                me.Cause[Foe] = true; Tell(me, NewsKind.Politics, $"House {Lore.Of(foe.Id).Name} was caught bribing {me.Holder(Office.Politico)?.Name ?? "one of your people"}. You have a just cause for war."); break;
         }
     }
     // News of a turn is read at the start of the next one.
@@ -136,13 +136,13 @@ public static class Tutorial
         Show(s, HappeningKind.Uprising, NewsKind.Rising, $"The Rising takes {Lore.InText(Tharsis)}. The garrison is overrun, and a rebel flag goes up.", Tharsis, Region.Rebels, Region.Minor);
         if (!s.RisingPublic) { s.RisingPublic = true; foreach (var h in s.Houses) Tell(h, NewsKind.Rising, "A pirate broadcast fills every screen of the Society. The Rising is no longer hidden.", turn: s.Turn - 1); }
     }
-    /// <summary>The Spymaster of the rival does what neglected Spymasters do: takes half of the influence along, and opens every province to the other side.</summary>
+    /// <summary>The Politico of the rival does what neglected Politicos do: takes half of the influence along, and opens every province to the other side.</summary>
     static void Betrayal(GameState s)
     {
-        House me = s.Houses[Me], foe = s.Houses[Foe]; if (!foe.Alive || foe.Holder(Office.Spymaster) is not { } p) return;
+        House me = s.Houses[Me], foe = s.Houses[Foe]; if (!foe.Alive || foe.Holder(Office.Politico) is not { } p) return;
         double lost = Math.Round(foe.Influence * .5); foe.Influence -= lost; me.Influence += lost; foreach (var r in s.Regions.Where(r => r.Owner == Foe)) me.Watched[r.Id] = s.Turn + 8;
-        string name = new[] { "Drusus", "Valeria", "Cassian" }.First(f => s.Houses.SelectMany(h => h.Circle).All(x => !x.Name.StartsWith(f))), text = $"{p.Name}, Spymaster of House {Lore.Of(foe.Id).Name}, sells every secret of the House to House {Lore.Of(me.Id).Name}.";
-        foe.Circle.Remove(p); foe.Circle.Add(new() { Id = s.NextId++, Name = $"{name} au {Lore.Of(foe.Id).Name}", Office = Office.Spymaster, Wants = Office.Spymaster, Trait = Trait.Devoted, Command = 3, Cunning = 4, Blade = 3, Loyalty = 55 });
+        string name = new[] { "Drusus", "Valeria", "Cassian" }.First(f => s.Houses.SelectMany(h => h.Circle).All(x => !x.Name.StartsWith(f))), text = $"{p.Name}, Politico of House {Lore.Of(foe.Id).Name}, sells every secret of the House to House {Lore.Of(me.Id).Name}.";
+        foe.Circle.Remove(p); foe.Circle.Add(new() { Id = s.NextId++, Name = $"{name} au {Lore.Of(foe.Id).Name}", Office = Office.Politico, Wants = Office.Politico, Trait = Trait.Devoted, Command = 3, Cunning = 4, Blade = 3, Loyalty = 55 });
         Show(s, HappeningKind.Betrayal, NewsKind.Politics, text, -1, Me, Foe);
         Tell(me, NewsKind.Good, $"That brings you {lost:0} influence, and you will see into every province of theirs for 8 turns.", turn: s.Turn - 1);
     }
@@ -157,7 +157,7 @@ public static class Tutorial
         if (chapter >= 2) Take(Lykos, 3);
         if (chapter >= 5) { Take(Tharsis, 3); s.RisingPublic = true; }
         if (chapter >= 6) Take(Elysium, 4);
-        if (chapter >= 7 && me.Holder(Office.Heir) is { Wants: Office.Praetor } a && me.Holder(Office.Praetor) is { Wants: Office.Heir } b) { (a.Office, b.Office) = (Office.Praetor, Office.Heir); a.AddLoyalty(16); b.AddLoyalty(10); foreach (var r in s.Regions.Where(r => r.Owner == Foe)) me.Watched[r.Id] = s.Turn + 8; }
+        if (chapter >= 7 && me.Holder(Office.Heir) is { Wants: Office.Imperator } a && me.Holder(Office.Imperator) is { Wants: Office.Heir } b) { (a.Office, b.Office) = (Office.Imperator, Office.Heir); a.AddLoyalty(16); b.AddLoyalty(10); foreach (var r in s.Regions.Where(r => r.Owner == Foe)) me.Watched[r.Id] = s.Turn + 8; }
         foreach (var r in s.Regions.Where(r => r.Owner == Me && r.Troops < 2 && chapter >= 3)) r.Troops = 2;
         return won;
     }

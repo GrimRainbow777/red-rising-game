@@ -417,8 +417,8 @@ Check("Answers that cost something must be paid for, and the last answer is alwa
 Check("Moving the same people back and forth earns no loyalty", () =>
 {
     var e = Set(MapSize.Mars, [0], [10]); var c = e.S.Houses[0].Circle; foreach (var p in c) { p.Loyalty = 50; p.Trait = Trait.Devoted; p.Wants = Office.Heir; }
-    var one = c.First(p => p.Office == Office.Praetor);
-    for (int i = 0; i < 6; i++) e.Resolve(First(e, new Order(OrderKind.Appoint) { Person = one.Id, Office = i % 2 == 0 ? Office.Heir : Office.Praetor }));
+    var one = c.First(p => p.Office == Office.Imperator);
+    for (int i = 0; i < 6; i++) e.Resolve(First(e, new Order(OrderKind.Appoint) { Person = one.Id, Office = i % 2 == 0 ? Office.Heir : Office.Imperator }));
     return one.Loyalty <= 50 && c.All(p => p.Loyalty <= 50);
 });
 Check("When someone else is faster, courting is refunded", () =>
@@ -612,7 +612,7 @@ Check("The tutorial can be played from the first lesson to the last the way it i
     Turn("retake-end", () => Mine(tharsis), Storm(tharsis, 5));
     s.Regions[elysium].Favor[0] = Math.Max(s.Regions[elysium].Favor[0], Balance.CourtGoal - Balance.CourtGain(me, elysium) + 6);
     Turn("friends-end", () => Mine(elysium) && me.Has("laurel"), At(OrderKind.Court, elysium), new Order(OrderKind.Reform) { Key = "laurel" });
-    var spy = foe.Holder(Office.Spymaster); Turn(Tutorial.AfterCircle, () => foe.Holder(Office.Spymaster) != spy && me.Watched[prey] > s.Turn && foe.Alive, new Order(OrderKind.Appoint) { Person = me.Holder(Office.Heir)!.Id, Office = Office.Praetor }, new Order(OrderKind.Reward) { Person = me.Holder(Office.Spymaster)!.Id });
+    var spy = foe.Holder(Office.Politico); Turn(Tutorial.AfterCircle, () => foe.Holder(Office.Politico) != spy && me.Watched[prey] > s.Turn && foe.Alive, new Order(OrderKind.Appoint) { Person = me.Holder(Office.Heir)!.Id, Office = Office.Imperator }, new Order(OrderKind.Reward) { Person = me.Holder(Office.Politico)!.Id });
     Turn(Tutorial.AfterRivals, () => me.Cause[1] && s.Regions[tharsis].Forts > 0, new Order(OrderKind.Duel) { House = 1 }, new Order(OrderKind.Suborn) { House = 1, Person = foe.Circle[0].Id }, Build(tharsis, Works.Forts));
     Turn("war-end", () => me.Relations[1] == Relation.War && s.Happenings.Any(h => h.Kind == HappeningKind.Duel), new Order(OrderKind.DeclareWar) { House = 1 }, Raise(tharsis));
     var (from, _) = Tutorial.Cloud(s, prey, tharsis); Turn(Tutorial.AfterRain, () => Mine(prey) && Mine(tharsis) && foe.Alive, new Order(OrderKind.IronRain) { From = from, Region = prey, Amount = Math.Min(s.Regions[from].Troops, 8) });

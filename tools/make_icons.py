@@ -8,7 +8,7 @@ ICONS = {
     "legion": "centurion-helmet", "fort": "white-tower", "mine": "mine-wagon", "market": "trade", "rising": "sickle",
     "recruit": "barracks", "march": "walking-boot", "attack": "crossed-swords", "rain": "burning-meteor", "informants": "spyglass", "crackdown": "mailed-fist",
     "relief": "wheat", "court": "rose", "parley": "peace-dove", "duel": "fencer", "war": "sword-clash", "reform": "scroll-unfurled", "claim": "imperial-crown",
-    "loyalty": "hearts", "fear": "dread-skull", "praetor": "crested-helmet", "spymaster": "hooded-figure", "heir": "sharp-crown",
+    "loyalty": "hearts", "fear": "dread-skull", "imperator": "crested-helmet", "politico": "hooded-figure", "heir": "sharp-crown",
     "cunning": "semi-closed-eye", "blade": "plain-dagger", "reward": "jewel-crown", "bribe": "receive-money", "appoint": "stairs-goal",
     "news": "newspaper", "circle": "throne-king", "rivals": "flying-flag", "menu": "cog", "save": "save", "solar": "orbit", "map": "treasure-map", "globe": "globe",
     "lock": "padlock", "endturn": "hourglass", "help": "white-book", "exit": "exit-door", "ship": "spaceship", "dock": "space-needle", "check": "check-mark", "close": "cancel",

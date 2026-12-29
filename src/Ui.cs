@@ -16,7 +16,7 @@ public static class Ui
     public static readonly Color RebelRed = new("ea2440"), Neutral = new("a4aec2");
     public static Color Of(HouseId h) => h switch
     {
-        HouseId.Augustus => new("f0b429"), HouseId.Bellona => new("3d8bff"), HouseId.Julii => new("24c48e"), HouseId.Lune => new("b99cff"), HouseId.Telemanus => new("ff7a3c"), _ => new("6fe3f2"),
+        HouseId.Augustus => new("f4c33a"), HouseId.Bellona => new("3d8bff"), HouseId.Julii => new("ff7a1f"), HouseId.Lune => new("b184ff"), HouseId.Telemanus => new("b23a35"), _ => new("dfeaf0"),
     };
     public static Color Of(Caste c) => c switch
     {

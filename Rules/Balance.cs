@@ -69,18 +69,18 @@ public static class Balance
         };
     }
 
-    /// <summary>What each point of a Praetor's Command above 5 adds to the strength of the troops.</summary>
+    /// <summary>What each point of an Imperator's Command above 5 adds to the strength of the troops.</summary>
     public const double PerCommand = .04;
     public static double TroopQuality(House h) =>
-        (1 + PerCommand * ((h.Holder(Office.Praetor)?.Command ?? 3) - 5))
+        (1 + PerCommand * ((h.Holder(Office.Imperator)?.Command ?? 3) - 5))
         * (.7 + .3 * h.Mood(Color.Gold).Output) * (.7 + .3 * h.Mood(Color.Gray).Output)
-        * (h.Holder(Office.Praetor)?.Trait == Trait.Ruthless ? 1.08 : 1)
+        * (h.Holder(Office.Imperator)?.Trait == Trait.Ruthless ? 1.08 : 1)
         * (h.Id == HouseId.Bellona ? 1.08 : 1) * (h.Has("merit") ? 1.1 : 1) * (h.Worlds.Contains(World.Jupiter) ? 1.1 : 1);
-    /// <summary>The same for a rival, from what everybody knows: their Praetor, their House, their reforms and their worlds. The mood of their Colors stays secret.</summary>
+    /// <summary>The same for a rival, from what everybody knows: their Imperator, their House, their reforms and their worlds. The mood of their Colors stays secret.</summary>
     public static double KnownQuality(RivalView r)
     {
-        var praetor = r.Circle.FirstOrDefault(p => p.Office == Office.Praetor);
-        return (1 + PerCommand * ((praetor?.Command ?? 3) - 5)) * (praetor?.Trait == Trait.Ruthless ? 1.08 : 1) * (r.Id == HouseId.Bellona ? 1.08 : 1) * (r.Reforms.Contains("merit") ? 1.1 : 1) * (r.Worlds.Contains(World.Jupiter) ? 1.1 : 1);
+        var imperator = r.Circle.FirstOrDefault(p => p.Office == Office.Imperator);
+        return (1 + PerCommand * ((imperator?.Command ?? 3) - 5)) * (imperator?.Trait == Trait.Ruthless ? 1.08 : 1) * (r.Id == HouseId.Bellona ? 1.08 : 1) * (r.Reforms.Contains("merit") ? 1.1 : 1) * (r.Worlds.Contains(World.Jupiter) ? 1.1 : 1);
     }
     /// <summary>How well the garrison of a province that belongs to somebody else fights, as far as the player can know.</summary>
     public static double KnownDefense(PlayerView v, RegionView t) => v.Rival(t.Owner) is { } r ? KnownQuality(r) * LastStand(r.Regions) * HomeGround(r.Id) : 1;
@@ -266,8 +266,8 @@ public static class Balance
     public static double RefusalShame(HouseId h) => h == HouseId.Bellona ? 14 : 7;
     public const double RefusalFame = 3;
 
-    /// <summary>The Cunning of a Spymaster, or what the House manages without one.</summary>
-    public static int Cunning(IEnumerable<Person> circle) => circle.FirstOrDefault(p => p.Office == Office.Spymaster)?.Cunning ?? 3;
+    /// <summary>The Cunning of a Politico, or what the House manages without one.</summary>
+    public static int Cunning(IEnumerable<Person> circle) => circle.FirstOrDefault(p => p.Office == Office.Politico)?.Cunning ?? 3;
     /// <summary>Turns that informants report from the province they were sent to. From the lands around it they report 2 turns less.</summary>
     public static int InformantTurns(House h) => 4 + Cunning(h.Circle) / 3;
     /// <summary>Loyalty that a bribe takes, before the person's own nature counts.</summary>

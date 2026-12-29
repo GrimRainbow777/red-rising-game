@@ -47,7 +47,7 @@ public static class Lore
         new(12, World.Mars, "Phobos", "Moon of docks", 0, 0, true, 5, 3, 1, 1, 9, [4, 5, 17, 18, 31], "A hollowed moon in a shell of metal. The rich live in its needles, the poor in its hollows, and most of the helium-3 on Mars leaves by its docks."),
 
         new(13, World.Luna, "The Citadel", "The Sovereign's seat", 8, -8, false, 6, 0, 5, 3, 15, [14, 15], "Gardens, guards and long marble halls. Whoever sits here speaks for the Society.", "in the"),
-        new(14, World.Luna, "Hyperion", "City of layers", -16, 38, false, 9, 0, 3, 1, 9, [13, 15, 16, 18], "The greatest city of the Society, street above street. Every level down is darker, poorer and louder."),
+        new(14, World.Luna, "The High City", "City of layers", -16, 38, false, 9, 0, 3, 1, 9, [13, 15, 16, 18], "The greatest city of the Society, street above street. Every level down is darker, poorer and louder, until the last one, which is called Lost City.", "in the"),
         new(15, World.Luna, "Sea of Serenity", "Estates and lakes", 40, 14, false, 6, 1, 2, 0, 5, [13, 14, 16, 17], "Water where there was dust. The old families keep their summer houses here.", "in the"),
         new(16, World.Luna, "Mare Anguis", "Industrial quarter", 22, 74, false, 4, 3, 0, 0, 5, [14, 15, 17], "The Serpent Sea, ringed by factories that never quite stop."),
         new(17, World.Luna, "Far Side", "Refineries", 10, 160, false, 4, 3, 0, 0, 5, [12, 15, 16, 18], "The half of Luna that visitors are not shown.", "on the"),
@@ -110,7 +110,7 @@ public static class Lore
         MapSize.Mars => [[0, 1], [10, 11], [9, 7], [6, 5]],
         MapSize.Luna => [[0, 1, 2], [10, 11, 8], [9, 7, 3], [17, 16]],
         MapSize.Core => [[0, 1, 2], [6, 5, 12], [9, 7, 3], [17, 16], [21, 22], [25, 24], [30, 29]],
-        _ => [[0, 1, 2], [6, 5, 12], [9, 7, 3], [17, 16], [21, 22], [25, 24], [30, 29], [33, 34], [37, 38]],
+        _ => [[0, 1, 2], [6, 5, 12], [9, 7, 3], [17, 16], [21, 22], [25, 24], [30, 29], [33, 32], [37, 38]],
     };
     /// <summary>The provinces with which a House begins at home, or null when its world is not on this map.</summary>
     public static int[]? HomeOf(HouseId h, MapSize m)
@@ -119,7 +119,7 @@ public static class Lore
         {
             // Olympus Mons is Bellona land in the books, Augustus lives beside Agea, and Telemanus in the east.
             HouseId.Augustus => [9, 7], HouseId.Bellona => m == MapSize.Mars ? [0, 1] : [0, 1, 2], HouseId.Telemanus => [10, 11],
-            HouseId.Julii => [6, 5], HouseId.Lune => [17, 16], _ => [33, 34],
+            HouseId.Julii => [6, 5], HouseId.Lune => [17, 16], _ => [33, 32],
         };
         return home[0] < Count(m) ? home : null;
     }
@@ -176,14 +176,14 @@ public static class Lore
     {
         Trait.Proud => "Takes every slight badly, and loses loyalty faster.",
         Trait.Devoted => "Will not betray you while any loyalty is left.",
-        Trait.Ruthless => "As Praetor, wins more battles and feeds the Rising.",
+        Trait.Ruthless => "As Imperator, wins more battles and feeds the Rising.",
         Trait.Beloved => "Earns 1 extra influence each turn.",
         _ => "Forgives in time. Low loyalty recovers on its own.",
     };
     public static string OfficeText(Office o) => o switch
     {
-        Office.Praetor => "Leads your fleets and legions. Command makes them fight better.",
-        Office.Spymaster => "Runs informants and guards your circle. Cunning makes your bribes work better and rivals' bribes work worse.",
+        Office.Imperator => "Leads your fleets and legions. Command makes them fight better.",
+        Office.Politico => "Runs informants and guards your circle. Cunning makes your bribes work better and rivals' bribes work worse.",
         _ => "Your public face, and the razor that fights your duels. Blade decides them.",
     };
     public static string ColorJob(Color c) => c switch

@@ -162,17 +162,17 @@ public partial class Guide
         Close("friends-done", "A minor House kneels, and brings its garrison along. This was the kinder way I spoke of.", "New friends bring gifts: 10 influence.");
 
         Chapter(6);
-        // The Spymaster is unhappy from the first look at the three.
-        bool Neglect(GameState s) { if (s.Houses[V.Seat].Holder(Office.Spymaster) is not { } p || !L.Once("neglected")) return false; p.Loyalty = Math.Min(p.Loyalty, 31); return true; }
+        // The Politico is unhappy from the first look at the three.
+        bool Neglect(GameState s) { if (s.Houses[V.Seat].Holder(Office.Politico) is not { } p || !L.Once("neglected")) return false; p.Loyalty = Math.Min(p.Loyalty, 31); return true; }
         var three = Try("circle", "You rule through three people. They are gifted, well dressed and armed. Let us have a look at them.", () => g.Window is CircleWindow, Wrong<CircleWindow>(), new Way("Open the Inner circle.", () => Press("Inner circle", g.Get<HudTop>()))); three.Set = Neglect; three.Help = () => g.Open(new CircleWindow());
-        Tell("offices", "Each office needs one skill, and it is the bright bar: Command for the Praetor, who leads your legions, Cunning for the Spymaster, Blade for the Heir, who fights your duels.", Circle(new Way("", () => Find(g, c => c is RichBox && c.TooltipText.StartsWith("Praetor")))));
-        Give("offices-swap", () => $"{First(V.Me.Holder(Office.Praetor))} is a duelist who leads your legions. {First(V.Me.Holder(Office.Heir))} is a commander who fights your duels. Each wants the other's office.", () => Swap is { } p ? new(OrderKind.Appoint) { Person = p.Id, Office = Office.Praetor } : null, o => o.Kind == OrderKind.Appoint,
-            () => Circle(new Way($"Make {First(Swap)} your Praetor.", () => Find(g, c => c is ActionRow && c.TooltipText.StartsWith("Make Praetor") && Swap is { } p && c.TooltipText.Contains(p.Name + " and"))))).Panel = false;
+        Tell("offices", "Each office needs one skill, and it is the bright bar: Command for the Imperator, who leads your legions, Cunning for the Politico, Blade for the Heir, who fights your duels.", Circle(new Way("", () => Find(g, c => c is RichBox && c.TooltipText.StartsWith("Imperator")))));
+        Give("offices-swap", () => $"{First(V.Me.Holder(Office.Imperator))} is a duelist who leads your legions. {First(V.Me.Holder(Office.Heir))} is a commander who fights your duels. Each wants the other's office.", () => Swap is { } p ? new(OrderKind.Appoint) { Person = p.Id, Office = Office.Imperator } : null, o => o.Kind == OrderKind.Appoint,
+            () => Circle(new Way($"Make {First(Swap)} your Imperator.", () => Find(g, c => c is ActionRow && c.TooltipText.StartsWith("Make Imperator") && Swap is { } p && c.TooltipText.Contains(p.Name + " and"))))).Panel = false;
         var reward = Give("reward", () => $"{Sad?.Name} feels forgotten: loyalty {Sad?.Loyalty:0}. Below {Balance.Breaking:0}, people in this room begin to sell things. A reward helps, and the others notice it.", () => Sad is { } p ? new(OrderKind.Reward) { Person = p.Id } : null, o => o.Kind == OrderKind.Reward,
             () => Circle(new Way($"Reward {First(Sad)}.", () => Find(g, c => c is ActionRow && c.TooltipText.Contains("A public honor for " + Sad?.Name))))); reward.Panel = false; reward.Set = Neglect;
         End(AfterCircle, "Our people are happy, or polite enough to pretend. Not every House takes such care.", "offices-swap", "reward");
-        var sold = Tell("betrayal", () => $"There it is. The Spymaster of {Them} has sold every secret to us. We now see all their garrisons, and they see an empty chair.", Leave(), new Way("", Province: Their)); sold.Skip = () => Their < 0;
-        Close("circle-done", "That is what a neglected Spymaster does. Look in on yours now and then.", "The secrets sell well: 5 helium-3 and 10 influence.");
+        var sold = Tell("betrayal", () => $"There it is. The Politico of {Them} has sold every secret to us. We now see all their garrisons, and they see an empty chair.", Leave(), new Way("", Province: Their)); sold.Skip = () => Their < 0;
+        Close("circle-done", "That is what a neglected Politico does. Look in on yours now and then.", "The secrets sell well: 5 helium-3 and 10 influence.");
 
         Chapter(7);
         Try("rivals", () => $"{Them} wants what you want, and one of you will be disappointed. Know them first.", () => g.Window is RivalsWindow, Wrong<RivalsWindow>(), new Way("Open Rival Houses.", () => Press("Rival Houses", g.Get<HudTop>()))).Help = () => g.Open(new RivalsWindow());
@@ -220,9 +220,9 @@ public partial class Guide
     int Bread => Troubled([.. V.Mine.Select(r => r.Id)]).Bread; int Boots => Troubled([.. V.Mine.Select(r => r.Id)]).Boots;
     /// <summary>A minor House next door that may be courted.</summary>
     int Friend => V.Regions[Elysium].Owner == Region.Minor && V.Borders(Elysium) ? Elysium : V.Regions.Where(r => r.Owner == Region.Minor && r.Id != V.Throne && V.Borders(r.Id)).Select(r => r.Id).FirstOrDefault(-1);
-    /// <summary>Whoever would rather be Praetor, and leads better than the one who is.</summary>
-    Person? Swap => V.Me.Holder(Office.Heir) is { } h && V.Me.Holder(Office.Praetor) is { } p && h.Command > p.Command ? h : null;
-    Person? Sad => V.Me.Holder(Office.Spymaster) ?? V.Me.Circle.MinBy(p => p.Loyalty);
+    /// <summary>Whoever would rather be Imperator, and leads better than the one who is.</summary>
+    Person? Swap => V.Me.Holder(Office.Heir) is { } h && V.Me.Holder(Office.Imperator) is { } p && h.Command > p.Command ? h : null;
+    Person? Sad => V.Me.Holder(Office.Politico) ?? V.Me.Circle.MinBy(p => p.Loyalty);
     Person? Champion => Rival.Circle.FirstOrDefault(p => p.Office == Office.Heir);
     int Their => V.Regions.Where(r => r.Owner == Rival.Seat).OrderByDescending(r => r.Id == Acidalia).Select(r => r.Id).FirstOrDefault(-1);
     /// <summary>The province of the player that the rival can reach.</summary>

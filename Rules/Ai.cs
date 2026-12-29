@@ -220,7 +220,7 @@ sealed class Planner
         return (throne.Troops ?? 0) >= 5 && odds > .35;
     }
 
-    static int Skill(Person p, Office o) => o switch { Office.Praetor => p.Command, Office.Spymaster => p.Cunning, _ => p.Blade };
+    static int Skill(Person p, Office o) => o switch { Office.Imperator => p.Command, Office.Politico => p.Cunning, _ => p.Blade };
 
     void People()
     {
@@ -240,7 +240,7 @@ sealed class Planner
             if (p.Loyalty < (gentle ? 32 : 42)) Idea(78 - p.Loyalty, new Order(OrderKind.Reward) { Person = p.Id });
             var holder = me.Holder(p.Wants);
             // Give people what they want, unless it takes the best one away from an office where skill counts.
-            if (p.Office != p.Wants && p.Loyalty < 40 && holder != null && holder.Wants != p.Wants && Skill(p, p.Wants) >= Skill(holder, p.Wants) - 2 && p.Office != Office.Praetor) Idea(20, new Order(OrderKind.Appoint) { Person = p.Id, Office = p.Wants });
+            if (p.Office != p.Wants && p.Loyalty < 40 && holder != null && holder.Wants != p.Wants && Skill(p, p.Wants) >= Skill(holder, p.Wants) - 2 && p.Office != Office.Imperator) Idea(20, new Order(OrderKind.Appoint) { Person = p.Id, Office = p.Wants });
         }
         foreach (var r in mine)
         {
@@ -497,7 +497,7 @@ sealed class Planner
             if (my > his + (gentle ? -1 : 1)) Idea(self.Duel * 18 + 6 * (my - his) + (me.Standing < Balance.ClaimStanding && held >= v.ClaimRegions - 2 ? 25 : 0) + (r.Claiming ? 10 : 0), new Order(OrderKind.Duel) { House = r.Seat });
             if (r.Circle.Count > 0 && spare && self.Scheme > 0)
             {
-                int cunning = me.Holder(Office.Spymaster)?.Cunning ?? 0, guard = r.Circle.FirstOrDefault(p => p.Office == Office.Spymaster)?.Cunning ?? 3;
+                int cunning = me.Holder(Office.Politico)?.Cunning ?? 0, guard = r.Circle.FirstOrDefault(p => p.Office == Office.Politico)?.Cunning ?? 3;
                 var mark = gentle ? rng.Pick(r.Circle) : r.Circle.MinBy(p => (p.Trait == Trait.Devoted ? 20 : p.Trait == Trait.Proud ? -6 : 0) + (int)p.Office * 2)!;
                 Idea((12 + (cunning - guard) * 5 + (r.Claiming ? 20 : 0) + (r.Relation == Relation.War ? 8 : 0) + (r == leader ? 6 : 0)) * self.Scheme, new Order(OrderKind.Suborn) { House = r.Seat, Person = mark.Id });
             }
