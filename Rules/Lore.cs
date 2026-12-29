@@ -14,6 +14,8 @@ public sealed record ReformInfo(string Key, string Name, int Cost, string Text, 
 public static class Lore
 {
     public const int Agea = 4, Phobos = 12, Citadel = 13;
+    /// <summary>Where House Raa begins in the Core, which has no home for it. It gets this one province, because nobody else is near.</summary>
+    public const int Landing = 30;
 
     public static readonly WorldInfo[] Worlds =
     [
@@ -127,8 +129,8 @@ public static class Lore
     /// </summary>
     public static (int Legions, int Works) StartOf(HouseId h, int neighbors) => h switch
     {
-        HouseId.Augustus => (5 + neighbors, Math.Clamp(2 * neighbors - 1, 0, 4)), HouseId.Bellona => (7 + neighbors, neighbors), HouseId.Julii => (6 + neighbors, 2),
-        HouseId.Telemanus => (6, 4 - neighbors), HouseId.Lune => (3 + neighbors, neighbors), _ => (4 + neighbors, neighbors),
+        HouseId.Augustus => (5, Math.Clamp(2 * neighbors - 1, 0, 4)), HouseId.Bellona => (7, neighbors), HouseId.Julii => (7, 2),
+        HouseId.Telemanus => (6, 4 - neighbors), HouseId.Lune => (3, neighbors), _ => (4, Math.Min(neighbors, 2)),
     };
     /// <summary>The part of a starting place that a House gets when places are dealt at random: two provinces, and on the larger maps one more for each other House on the same world.</summary>
     public static int[] Land(int[] place, MapSize m, IEnumerable<int[]> others) => [.. place.Take(m == MapSize.Mars ? 2 : 2 + others.Count(o => Regions[o[0]].World == Regions[place[0]].World))];
@@ -140,7 +142,7 @@ public static class Lore
         new(HouseId.Julii, "Julii", "The sun of trade", "Your provinces give 25% more credits.", "Few trust you. Everything bought with influence costs 20% more."),
         new(HouseId.Lune, "Lune", "The crescent of Luna", "You start with 8 more standing and earn 2 extra influence each turn.", "Whenever you lose standing, you lose 25% more."),
         new(HouseId.Telemanus, "Telemanus", "The fox at the door", "Your inner circle starts 12 more loyal, and their loyalty does not wear away. Legions cost 1 fewer credit.", "Too honest to scheme. Your bribes are caught twice as often."),
-        new(HouseId.Raa, "Raa", "The dragon of the Rim", "Your provinces defend 20% better.", "Luna has never trusted the Rim. You start with 8 less standing."),
+        new(HouseId.Raa, "Raa", "The dragon of the Rim", "Your provinces defend 15% better.", "Luna has never trusted the Rim. You start with 8 less standing."),
     ];
     public static HouseInfo Of(HouseId id) => Houses[(int)id];
 

@@ -32,8 +32,7 @@ public sealed class Engine
         // On Mars alone, two Houses always begin far apart. Otherwise places are dealt at random, so no House owns the better corner.
         if (c.Map == MapSize.Mars) places = places.Take(n).ToList();
         e.rng.Shuffle(places);
-        // House Raa has no home in the Core. It lands on Mercury with a single province, because nobody else is near.
-        if (c.Map == MapSize.Core && c.HomeStarts) places = [[30]];
+        if (c.Map == MapSize.Core && c.HomeStarts) places = [[Lore.Landing]];
         var starts = new int[n][]; var atHome = new bool[n];
         for (int i = 0; i < n; i++) if (c.HomeStarts && Lore.HomeOf(c.Seats[i].House, c.Map) is { } home) (starts[i], atHome[i]) = (home, true);
         for (int i = 0; i < n; i++) starts[i] ??= places.First(p => !starts.Any(t => t != null && t.Intersect(p).Any()));

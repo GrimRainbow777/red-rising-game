@@ -139,7 +139,7 @@ public static partial class HelpDialog
         var f = Facts(c); int usual = Balance.Commands(new House { Moods = [.. Enum.GetValues<Caste>().Select(_ => new Mood { Loyalty = 100 })] }, false, 0);
         Fact(f, "command", "Commands", $"What you can do in one turn. You have {usual}, 1 more for {throne} and 1 more for every {Balance.ProvincesPerCommand} provinces. Striking Coppers cost you 1.");
         Fact(f, "credits", "Credits", $"Your provinces earn them, as long as the Silvers are willing. Three legions for each province serve for free, and the rest want pay. Everything costs {Balance.PerProvince * 100:0}% more credits for each province you hold.");
-        Fact(f, "helium", "Helium-3", $"Dug by Reds. It raises legions, pays for buildings and moves ships. Luna pays {Balance.HeliumPrice:0.#} credits for each.");
+        Fact(f, "helium", "Helium-3", $"Dug by Reds. It raises legions, pays for buildings, and burns in every attack and every flight. Luna pays {Balance.HeliumPrice:0.##} credits for each.");
         Fact(f, "influence", "Influence", "What others owe you. Great cities, standing and willing Coppers bring it. It pays for informants, courting minor Houses, reforms, bribes and claims.");
         Fact(f, "standing", "Standing", $"How the Society sees you. Victories raise it. Defeats, scandals and unjust wars lower it. Left alone, it drifts toward {Balance.NaturalStanding(new House(), false):0}.");
         Fact(f, "check", "Orders without a command", "Changing the mine quota, selling helium-3, declaring war, offering a truce, and answering messages.");
@@ -184,7 +184,7 @@ public static partial class HelpDialog
         var f = Facts(c);
         Fact(f, "war", "Declare it first", $"You can only attack a House you are at war with. With a just cause that is free. Without one it costs {Money(v, new Order(OrderKind.DeclareWar) { House = -1 })}, {Shame(v, Balance.WarShame)} standing and {Balance.WarGold:0} Gold loyalty.");
         Fact(f, "minor", "Minor Houses", $"They need no declaration. Taking one by force costs {Shame(v, Balance.MinorShame)} standing and {Balance.MinorGold:0} Gold loyalty, and its people start to listen to the Rising.");
-        Fact(f, "legion", "Strength", "Legions, a Praetor with high Command, and willing Golds and Grays. Columns sent to one province from several sides fight as one army.");
+        Fact(f, "legion", "Strength", $"Legions, a Praetor with high Command, and willing Golds and Grays. Columns sent to one province from several sides fight as one army. Each legion that attacks burns {Balance.Fuel:0} helium-3.");
         Fact(f, "fort", "Defense", $"Each fort makes the defenders {Percent(Balance.FortBonus)} stronger, up to {Balance.MaxWorks} forts. A province that is taken loses one.");
         Fact(f, "attack", "After the battle", $"Winners bury people too. A failed attack costs {Shame(v, Balance.DefeatShame)} standing and {Balance.DefeatGray:0} Gray loyalty, and brings back about a third of the legions.");
         Fact(f, "praetor", "The last stand", $"A House with few provinces fights harder. Down to its last one, its troops are {Percent(Balance.LastStand(1) - 1)} stronger.");

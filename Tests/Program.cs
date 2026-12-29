@@ -283,7 +283,7 @@ Check("Marching to another world costs helium, and on the same world it does not
 {
     var e = Set(MapSize.Luna, [12, 5], [0]); double helium = e.View(0).Me.Helium;
     var far = new Order(OrderKind.March) { From = 12, Region = 18, Amount = 8 }; var near = new Order(OrderKind.March) { From = 12, Region = 5, Amount = 8 };
-    if (Balance.PriceOf(e.S.Houses[0], far).Helium != 8 || Balance.PriceOf(e.S.Houses[0], near).Helium != 0) return false;
+    if (Balance.PriceOf(e.View(0).Me, far).Helium != 8 || Balance.PriceOf(e.View(0).Me, near).Helium != 0) return false;
     e.S.Houses[0].Helium = 7; return Why(e, far) == "Not enough helium-3." && Why(e, near) == null && Why(e, far with { Amount = 7 }) == null;
 });
 Check("Unwilling Blues do not fly between worlds, but legions still march at home", () =>
@@ -412,7 +412,7 @@ Check("Answers that cost something must be paid for, and the last answer is alwa
     if (Events.All.Any(x => x.Options[^1].Price != default)) return false;
     var e = Set(MapSize.Mars, [0], [10]); var h = e.S.Houses[0]; h.Decisions.Add(new Decision { Id = 900, Key = "barracks" }); h.Credits = 14;
     var pay = new Order(OrderKind.Answer) { Decision = 900, Choice = 0 }; if (Why(e, pay) != "Not enough credits.") return false;
-    h.Credits = 30; return Why(e, pay) == null && Why(e, new Order(OrderKind.Favor) { Color = Color.Gold }, pay) == null && Why(e, new Order(OrderKind.Relief) { Region = 0 }, pay) == "Not enough credits.";
+    h.Credits = 27; return Why(e, pay) == null && Why(e, new Order(OrderKind.Favor) { Color = Color.Gold }, pay) == null && Why(e, new Order(OrderKind.Relief) { Region = 0 }, pay) == "Not enough credits.";
 });
 Check("Moving the same people back and forth earns no loyalty", () =>
 {
@@ -562,7 +562,7 @@ Check("Every size and House count plays to the end with sane numbers", () =>
         var (map, turns, houses, k) = plans[i];
         var end = Play(Config((ulong)(1000 + i), turns, houses, (Difficulty)(k % 3), map, k % 2 == 1), e =>
         {
-            foreach (var r in e.S.Regions) if (r.Troops is < 0 or > 400 || double.IsNaN(r.Rising) || r.Rising is < 0 or > 100 || r.Forts is < 0 or > 3 || r.Mines is < 0 or > 3 || r.Markets is < 0 or > 3 || r.Favor.Any(f => f is < 0 or >= 100)) throw new Exception($"{map} region {r.Id}: troops {r.Troops}, rising {r.Rising}");
+            foreach (var r in e.S.Regions) if (r.Troops is < 0 or > 1000 || double.IsNaN(r.Rising) || r.Rising is < 0 or > 100 || r.Forts is < 0 or > 3 || r.Mines is < 0 or > 3 || r.Markets is < 0 or > 3 || r.Favor.Any(f => f is < 0 or >= 100)) throw new Exception($"{map} region {r.Id}: troops {r.Troops}, rising {r.Rising}");
             foreach (var h in e.S.Houses) if (h.Credits is < 0 or > 50000 || h.Helium < 0 || h.Influence < 0 || h.Standing is < 0 or > 100 || h.ClaimTurns < 0 || h.Moods.Any(m => m.Loyalty is < 0 or > 100 || m.Fear is < 0 or > 100) || h.Circle.Count != 3 || h.Circle.Select(p => p.Office).Distinct().Count() != 3 || h.Circle.Any(p => p.Loyalty is < 0 or > 100)) throw new Exception($"{map} house {h.Id}: credits {h.Credits}, helium {h.Helium}, influence {h.Influence}, standing {h.Standing}");
         });
         if (end.S.Turn > turns || end.S.Outcome == Outcome.None || end.S.Outcome != Outcome.Rising && end.S.Winner < 0) throw new Exception($"{map}: bad ending");

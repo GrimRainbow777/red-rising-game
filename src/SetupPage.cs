@@ -84,8 +84,8 @@ public partial class SetupPage : MenuPage
         var a = pair.Add(Kit.Col(8)).Grow(); Head(a, "Computer Houses", "cunning"); a.Add(Kit.Choice([(Difficulty.Gentle, "Gentle", ""), (Difficulty.Fair, "Fair", ""), (Difficulty.Harsh, "Harsh", "")], m.Difficulty, d => Set(() => m.Difficulty = d)));
         // Both notes keep room for two lines, so that nothing moves when a choice changes.
         void Note(Container into, string text) { var l = into.Add(Kit.Label(text, 14, Ui.Dim, wrap: true)).Min(60, 40); l.VerticalAlignment = VerticalAlignment.Top; }
-        Note(a, m.Difficulty switch { Difficulty.Gentle => $"For a first match. They earn {(1 - Balance.Edge(m.Difficulty)) * 100:0}% less and leave you alone for {Math.Floor(m.Turns * Balance.GentlePeace):0} turns.", Difficulty.Harsh => $"They earn {(Balance.Edge(m.Difficulty) - 1) * 100:0}% more and miss few chances.", _ => "They earn what you earn and play to win." });
-        var b = pair.Add(Kit.Col(8)).Grow(); Head(b, "Starting places", "map"); b.Add(Kit.Choice([(true, "Home worlds", ""), (false, "Random", "")], m.HomeStarts, x => Set(() => m.HomeStarts = x)));
+        Note(a, m.Difficulty switch { Difficulty.Gentle => $"For a first match. They earn {(1 - Balance.Edge(m.Difficulty)) * 100:0}% less and leave you alone for {Math.Floor(m.Turns * Balance.GentlePeace):0} turns.", Difficulty.Harsh => $"They earn {(Balance.Edge(m.Difficulty) - 1) * 100:0}% more and miss few chances.", _ => $"They earn {(1 - Balance.Edge(m.Difficulty)) * 100:0}% less than you and play to win." });
+        var b = pair.Add(Kit.Col(8)).Grow(); Head(b, "Starting places", "map"); b.Add(Kit.Choice([(true, "Home worlds", "Home worlds\nHouses that share a world begin with more buildings in their provinces."), (false, "Random", "")], m.HomeStarts, x => Set(() => m.HomeStarts = x)));
         Note(b, m.HomeStarts ? "Houses start where they come from, if the map has it." : "Every House is dealt a place by chance.");
         a.Min(258); b.Min(258);
         var row = into.Add(Kit.Row(10)).Min(0, 34); if (!more) { row.Add(Kit.Button("More", () => { more = true; Build(); seed!.GrabFocus(); }, look: Look.Ghost, icon: "menu", tip: "More\nThe seed of the match.")); row.Add(Kit.Spring()); return; }
@@ -112,7 +112,7 @@ public partial class SetupPage : MenuPage
     }
     /// <summary>In a very wide window the panel stays narrow and stands under the middle of the planet.</summary>
     void Fit() { int spare = Math.Max(0, (int)(Size.X - Beside - Edge - 480) / 2); beside.AddThemeConstantOverride("margin_left", Beside + spare); beside.AddThemeConstantOverride("margin_right", Edge + spare); }
-    string StartOf(HouseInfo h) => !m.HomeStarts ? "You start at a random place." : Lore.HomeOf(h.Id, m.Map) is { } home ? $"You start with {And(home.Select(Lore.InText))}." : $"{Lore.Of(m.HomeOf(h.Id)).Name} is not on this map, so you start at a random place.";
+    string StartOf(HouseInfo h) => !m.HomeStarts ? "You start at a random place." : Lore.HomeOf(h.Id, m.Map) is { } home ? $"You start with {And(home.Select(Lore.InText))}." : $"{Lore.Of(m.HomeOf(h.Id)).Name} is not on this map, so you start {(m.Map == MapSize.Core ? Lore.Where(Lore.Landing) + " on Mercury" : "at a random place")}.";
     static string And(IEnumerable<string> names) { var n = names.ToList(); return n.Count == 1 ? n[0] : string.Join(", ", n.SkipLast(1)) + " and " + n[^1]; }
 
     /// <summary>Shows a new length without making the page again, because the player may still be holding the slider.</summary>
