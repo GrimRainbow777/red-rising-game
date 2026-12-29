@@ -33,7 +33,7 @@ public partial class CitySky : Node3D
         if (!low) { env.SsaoEnabled = true; env.SsaoRadius = 3.5f; env.SsaoIntensity = 2.2f; env.SsaoPower = 1.4f; env.SsaoLightAffect = .12f; }
         env.AdjustmentEnabled = true; env.AdjustmentSaturation = 1.2f; env.AdjustmentContrast = 1.13f; AddChild(new WorldEnvironment { Environment = env });
         foreach (var (k, v) in new (StringName, Variant)[] { ("airless", airless ? 1f : 0f), ("low_glow", l.Dusk), ("sight", l.Sight), ("mist", l.Mist), ("mist_top", l.MistTop) }) { CityParts.Tell(k, v); air.SetShaderParameter(k, v); }
-        CityParts.Tell("shine", !airless ? Colors.Black : l.Bodies.Length > 0 && l.Bodies[0].Art is "mars" or "jupiter" ? new Color(.20f, .165f, .14f) : new Color(.17f, .18f, .20f)); CityParts.Tell(LampTint, l.Lamp); CityParts.Tell(Gloom, l.Under ? 1f : 0f); CityParts.Tell(Land, l.Soil); air.SetShaderParameter(LampTint, l.Lamp); air.SetShaderParameter(Land, l.Soil);
+        CityParts.Tell("shine", !airless ? Colors.Black : l.Bodies.Length > 0 && l.Bodies[0].Art is "mars" or "jupiter" ? new Color(.30f, .25f, .215f) : new Color(.25f, .265f, .29f)); CityParts.Tell(LampTint, l.Lamp); CityParts.Tell(Gloom, l.Under ? 1f : 0f); CityParts.Tell(Land, l.Soil); air.SetShaderParameter(LampTint, l.Lamp); air.SetShaderParameter(Land, l.Soil);
     }
     public static Vector3 Toward(float az, float el) { var c = CityPlan.Compass(az) * MathF.Cos(MapGeo.Rad(el)); return new(c.X, MathF.Sin(MapGeo.Rad(el)), c.Y); }
 
@@ -41,7 +41,8 @@ public partial class CitySky : Node3D
     {
         // The sun climbs from one side to the other. At night a planet or moon gives a cold light from the opposite side.
         float turn = (Hour - 6) / 12 * MathF.PI, high = look.SunHigh * MathF.Sin(turn), day = MapGeo.Smooth(-5, 13, high), glow = MapGeo.Smooth(-9, 1, high) * MapGeo.Smooth(24, 5, high); var at = Toward(look.SunAz - 82 * MathF.Cos(turn), Math.Max(high, -20)); if (look.Under) { day = 0; glow = 0; }
-        Night = look.Under ? 1 : 1 - MapGeo.Smooth(-3, 9, high); float power = look.Light * MapGeo.Smooth(-1.5f, 8, high) * (look.Under ? 0 : 1), moon = (1 - MapGeo.Smooth(-6, -1, high)) * (look.Bodies.Length > 0 ? 1 : .6f);
+        Night = look.Under ? 1 : 1 - MapGeo.Smooth(-3, 9, high); if (look.Site == Site.Deck) Night = Math.Max(Night, .55f);   // on a station the lamps never go out
+        float power = look.Light * MapGeo.Smooth(-1.5f, 8, high) * (look.Under ? 0 : 1), moon = (1 - MapGeo.Smooth(-6, -1, high)) * (look.Bodies.Length > 0 ? 1 : .6f);
         var tint = look.Sun.Lerp(look.Dusk, airless ? 0 : glow * .75f); var zenith = look.NightSky.Lerp(look.Zenith, day); var rim = look.NightGlow.Lerp(look.Horizon, day); if (!airless) rim = rim.Lerp(look.Dusk, glow * .22f);
         if (look.Under) { zenith = look.Zenith; rim = look.Horizon; }
         bool byMoon = power < .02f; var from = byMoon ? Toward(look.Bodies.Length > 0 ? look.Bodies[0].Az + 55 : 40, 42) : at.Y < .05f ? new Vector3(at.X, .05f, at.Z).Normalized() : at; sun.LookAtFromPosition(Vector3.Zero, -from, Math.Abs(from.Y) > .98f ? Vector3.Right : Vector3.Up); sun.LightColor = byMoon ? new Color("9db8e8") : tint; sun.LightEnergy = byMoon ? .16f * moon : 2.15f * power; sun.Visible = sun.LightEnergy > .005f;

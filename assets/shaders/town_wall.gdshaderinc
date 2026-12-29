@@ -10,7 +10,7 @@ uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec3 owner : source_color = vec3(0.9, 0.7, 0.2);
 uniform float single = 0.0;                                  // 1 for a mesh that is not part of a crowd of copies
 uniform float anger = 0.0;                                   // how much the walls are painted with the signs of the Rising
-uniform float awake = 0.55;                                  // share of the windows that are lit at night
+uniform float awake = 0.46;                                  // share of the windows that are lit at night
 varying vec4 v_own;
 varying vec3 v_at;
 varying vec3 v_up;
@@ -84,7 +84,7 @@ void fragment() {
 		on = mix(on, awake * (0.35 + 1.3 * s * s), blur);
 		if (blur < 0.9 && night > 0.05 && layer != 15) { vec2 g = UV * grid, f = g - cell; vec3 e = -VIEW; on *= mix(room(vec2(f.x, 1.0 - f.y), vec3(dot(e, TANGENT), dot(e, BINORMAL), -dot(e, flat_n)), r) * 1.5, 1.0, blur); }
 		vec3 warm = mix(lamp_tint, vec3(1.0, 0.86, 0.66), r * 0.7); warm = mix(warm, vec3(0.65, 0.82, 1.0), step(0.88, fract(r * 17.3)) * 0.8);
-		light = warm * on * glass * (0.55 + 0.9 * fract(r * 31.7)) * night * 1.5;
+		light = warm * on * glass * (0.40 + 0.9 * fract(r * 31.7)) * night * 1.05;
 	}
 	if (lamp) {
 		// Small signs and lamps glow by day a little and by night strongly.

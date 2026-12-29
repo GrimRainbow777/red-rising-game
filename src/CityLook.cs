@@ -73,7 +73,7 @@ public sealed record CityLook
         };
         var venus = new CityLook
         {
-            Soil = new("e4d3ac"), Rock = new("c0a98a"), Green = new("3f8a55"), Paving = new("efe6d6"), Street = new("a99f92"), Lush = .8f, Fluid = Fluid.Sea, Water = new("0f8f95"), Trim = new("e0b25a"), Lamp = new("ffc98a"),
+            Soil = new("e4d3ac"), Rock = new("c0a98a"), Green = new("3f8a55"), Paving = new("d2c6b2"), Street = new("7f776d"), Lush = .8f, Fluid = Fluid.Sea, Water = new("0f8f95"), Trim = new("e0b25a"), Lamp = new("ffc98a"),
             HighWalls = [new("fbf8f1"), new("f6efe2"), new("ffffff")], MiddleWalls = [new("f1ece0"), new("e9dcc8"), new("f4e3d6")], LowWalls = [new("dccbb2"), new("d5c0ae"), new("e6d8c4")],
             Zenith = new("4a93c4"), Horizon = new("fbe3bd"), Sun = new("fff0cf"), Dusk = new("ff9f5a"), NightSky = new("0d1530"), NightGlow = new("3a3350"), SunSize = 1.3f, Clouds = .6f, Sight = 12000, Light = 1.08f, Drift = Drift.Petals,
         };
@@ -128,12 +128,12 @@ public sealed record CityLook
             19 => earth with { Size = 950, Tall = 1.1f, High = .2f, Middle = .6f, Fluid = Fluid.None, Soil = new("b48552"), Green = new("7d8a42"), Lush = .5f, Horizon = new("f0dcb8"), ViewAz = 25, Hour = 8.2f, SunAz = 140, Clouds = .4f },
             20 => earth with { Site = Site.Coast, Size = 1250, Tall = 2f, High = .36f, Middle = .7f, Round = false, Horizon = new("cfcdc9"), Zenith = new("4d7bb4"), Lush = .4f, ViewAz = 350, ViewAway = 1250, Hour = 17.3f, SunAz = 215, Sight = 8000 },
             21 => earth with { Size = 800, High = .14f, Middle = .5f, Fluid = Fluid.None, Round = false, Lush = 1, Green = new("8f9a3c"), Soil = new("8f7040"), ViewAz = 300, Hour = 17, SunAz = 225, Clouds = .7f },
-            22 => earth with { Site = Site.Islands, Size = 950, High = .25f, Middle = .65f, Lush = .8f, Green = new("3f7c44"), Soil = new("d9c69c"), Water = new("0f6c86"), ViewAz = 330, Hour = 9, Clouds = .65f, Sight = 16000 },
+            22 => earth with { Site = Site.Islands, Size = 950, High = .25f, Middle = .65f, Lush = .8f, Green = new("3f7c44"), Soil = new("d9c69c"), Water = new("0f6c86"), ViewAz = 330, ViewDown = 15, ViewAway = 1350, Hour = 9, Clouds = .65f, Sight = 16000 },
             23 => earth with { Site = Site.Coast, Size = 1000, Tall = .85f, High = .34f, Middle = .74f, Lush = .65f, Water = new("35606a"), Horizon = new("d2dbe0"), Zenith = new("5c86b8"), HighWalls = [new("e6dcc6"), new("d9ccb2"), new("efe8d8")], MiddleWalls = [new("cbb797"), new("d6c6a8"), new("bda88c")], ViewAz = 35, Hour = 8, SunAz = 130 },
 
             24 => venus with { Site = Site.Slope, Size = 920, High = .7f, Middle = .92f, Lush = .85f, ViewAz = 340, Hour = 8.3f, SunAz = 200, Sight = 15000 },
-            25 => venus with { Site = Site.Islands, Size = 1050, High = .4f, Middle = .85f, ViewAz = 25, Hour = 9.5f, SunAz = 130 },
-            26 => venus with { Site = Site.Islands, Size = 820, High = .08f, Middle = .5f, Lush = .55f, Water = new("148c86"), ViewAz = 310, Hour = 16.8f, SunAz = 240 },
+            25 => venus with { Site = Site.Islands, Size = 1050, High = .4f, Middle = .85f, ViewAz = 25, ViewDown = 15, ViewAway = 1500, Hour = 9.5f, SunAz = 130 },
+            26 => venus with { Site = Site.Islands, Size = 820, High = .08f, Middle = .5f, Lush = .55f, Water = new("148c86"), ViewAz = 310, ViewDown = 13, ViewAway = 1150, Hour = 16.8f, SunAz = 240 },
             27 => venus with
             {
                 Site = Site.Deck, Size = 700, Tall = .9f, High = .16f, Middle = .5f, Lush = .1f, Glass = true, Paving = new("cfc9be"), Street = new("7a7772"), Zenith = new("020308"), Horizon = new("06070c"), NightSky = new("020308"), NightGlow = new("06070c"), Dusk = new("fff0dc"), Stars = 1, Clouds = 0, Sight = 90000, Drift = Drift.None,
@@ -146,7 +146,7 @@ public sealed record CityLook
 
             31 => rim with { Site = Site.Deck, Size = 720, Tall = 1.1f, High = .16f, Middle = .5f, Glass = true, Zenith = new("020308"), Horizon = new("05070d"), NightSky = new("020308"), NightGlow = new("05070d"), Dusk = new("fff0dc"), Stars = 1, Clouds = 0, Sight = 90000, Bodies = [new("jupiter", 28, 338, 9, 0, .05f), new("ganymede", 70, 24, -21, 0)], ViewAz = 0, ViewDown = 10, ViewAway = 900, SunAz = 95 },
             32 => rim with { Site = Site.Coast, Fluid = Fluid.Sea, Water = new("155f78"), Size = 1000, Tall = 1.35f, High = .34f, Middle = .72f, Lush = .95f, Green = new("2f7350"), Soil = new("6f6d58"), HighWalls = [new("e6f0ee"), new("cfe2e2"), new("f2f0e8")], MiddleWalls = [new("a6c0c4"), new("b9ccc8"), new("93adb4")], Trim = new("b9c6cc"), Zenith = new("1d4468"), Horizon = new("9cc3cc"), Bodies = [jupiter], ViewAz = 4, Hour = 9.4f, Lamp = new("9fe6ff") },
-            33 => rim with { Site = Site.Volcano, Fluid = Fluid.Lava, Water = new("ff5a14"), Size = 700, Tall = .8f, High = .25f, Middle = .55f, Lush = 0, Soil = new("c4a748"), Rock = new("2f2a28"), Paving = new("5d5650"), Street = new("2e2b2b"), HighWalls = [new("4b4644"), new("5b534c")], MiddleWalls = [new("3f3b3a"), new("4d4742")], LowWalls = [new("35312f"), new("453d36")], Trim = new("d08a3a"), Zenith = new("2c2a2a"), Horizon = new("a58c4a"), Bodies = [new("jupiter", 40, 16, 12, .14f, .05f)], ViewAz = 2, Hour = 16.8f, Drift = Drift.Ash, Sight = 9000 },
+            33 => rim with { Site = Site.Volcano, Glass = true, Fluid = Fluid.Lava, Water = new("ff5a14"), Size = 700, Tall = .8f, High = .25f, Middle = .55f, Lush = 0, Soil = new("c4a748"), Rock = new("2f2a28"), Paving = new("5d5650"), Street = new("2e2b2b"), HighWalls = [new("4b4644"), new("5b534c")], MiddleWalls = [new("3f3b3a"), new("4d4742")], LowWalls = [new("35312f"), new("453d36")], Trim = new("d08a3a"), Zenith = new("2c2a2a"), Horizon = new("a58c4a"), Bodies = [new("jupiter", 40, 16, 12, .14f, .05f)], ViewAz = 2, Hour = 16.8f, Drift = Drift.Ash, Sight = 9000 },
             34 => rim with { Site = Site.Platforms, Fluid = Fluid.Sea, Water = new("17344a"), Size = 760, High = .24f, Middle = .6f, Lush = .1f, Zenith = new("2a3a4c"), Horizon = new("8296a4"), Clouds = .95f, Bodies = [new("jupiter", 26, 16, 10, .4f, .05f)], ViewAz = 6, Hour = 9.4f, Drift = Drift.Rain, Sight = 5000, Trim = new("c98a3c") },
             35 => rim with { Site = Site.Crater, Size = 820, Tall = .85f, High = .14f, Middle = .4f, Lush = .02f, Soil = new("5d554c"), Rock = new("494239"), Zenith = new("10141f"), Horizon = new("5b5c62"), Stars = .8f, Bodies = [new("jupiter", 15, 12, 10, .1f, .05f)], ViewAz = 0, Hour = 8.6f, LowWalls = [new("5f5a54"), new("504c48")], MiddleWalls = [new("86807a"), new("787069")] },
 
