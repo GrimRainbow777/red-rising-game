@@ -19,6 +19,9 @@ uniform float cloud_amount = 0.0;
 uniform float cloud_shift = 0.0;
 uniform float relief = 1.0;
 uniform vec3 lamp : source_color = vec3(1.0, 0.72, 0.38);
+uniform float lamp_day = 0.10;            // how much of the city lights is left at noon
+uniform vec4 domes[10];                   // the shields over the great cities: direction from the centre, and radius
+uniform int dome_count = 0;
 // Who owns what, now and before the last change. a = how strongly the province is colored.
 uniform vec4 owners[40] : source_color;
 uniform vec4 owners_was[40] : source_color;
@@ -34,6 +37,21 @@ uniform float reach[40];                  // from the selected province: 1 for o
 uniform int selected = -1;
 uniform float selected_on = 0.0;
 uniform vec3 mark : source_color = vec3(1.0, 0.95, 0.8);
+
+// Bubbles of force over the great cities: clear in the middle, bright where the eye grazes them, with waves that run down their sides.
+vec3 shields(Place p, vec3 up, vec3 east, vec3 north, vec3 look, float day) {
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < dome_count; i++) {
+		float c = dot(p.at, domes[i].xyz), r = sqrt(max(2.0 - 2.0 * c, 0.0)) / domes[i].w; if (c < 0.9 || r > 1.12) continue;
+		vec3 away = p.at - domes[i].xyz * c; vec2 way = vec2(dot(away, p.east), dot(away, p.north)); way /= max(length(way), 1e-5);
+		float q = min(r, 0.995); vec3 n = up * sqrt(1.0 - q * q) + (east * way.x + north * way.y) * q;
+		float graze = pow(1.0 - clamp(dot(n, look), 0.0, 1.0), 2.5), wave = 0.5 + 0.5 * sin(r * 21.0 - TIME * 1.4 + atan(way.y, way.x) * 3.0 + float(i));
+		float rim = smoothstep(0.80, 0.97, r) * smoothstep(1.03, 0.98, r), shine = pow(max(dot(n, normalize(sun + look)), 0.0), 70.0), inside = smoothstep(1.02, 0.97, r);
+		sum += (vec3(0.30, 0.66, 1.0) * (graze * 0.55 + rim * 0.75 + wave * wave * 0.07 * r + 0.035) * (0.45 + 0.9 * day) + vec3(1.0, 0.97, 0.9) * shine * 2.2 * day) * inside;
+		sum += vec3(0.25, 0.55, 1.0) * 0.10 * smoothstep(1.12, 1.0, r) * (1.0 - inside);
+	}
+	return sum * detail;
+}
 
 varying vec3 v_pos;
 varying vec3 v_east;
@@ -148,7 +166,8 @@ void fragment() {
 	float night = 1.0 - smoothstep(-0.10, 0.16, facing);
 	float lamps = f.a * on, town = lamps * lamps;
 	town = mix(town, town * 0.35 + lamps * net.x, net.y);
-	lit += to_light(lamp) * town * (night * 5.5 + 0.10) * mix(1.0, 0.5, 1.0 - round_on);
+	lit += to_light(lamp) * town * (night * 5.5 + lamp_day) * mix(1.0, 0.5, 1.0 - round_on);
+	if (map_quality > 0.5) lit += shields(here, up, east, north, look, day);
 
 	// ---- air
 	vec3 left = vec3(1.0), glow = vec3(0.0);

@@ -1833,6 +1833,60 @@ def _streets(X, Y, px, cell, radius, seed):
     return S, T, U
 
 
+def city_net(g, land, n, seed):
+    """Hubs spread evenly over the land and the wide roads between neighbors: (glow round the hubs 0..1, roads 0..1)."""
+    rng = np.random.default_rng(seed)
+    v = rng.normal(size=(40000, 3)); v /= np.linalg.norm(v, axis=1)[:, None]
+    la, lo = np.arcsin(v[:, 1]) / D2R, np.arctan2(v[:, 0], v[:, 2]) / D2R
+    dry = g.blur(land.astype(F32), .8)
+    ok = (dry[((90 - la) / 180 * g.H).astype(int).clip(0, g.H - 1), ((lo + 180) / 360 * g.W).astype(int) % g.W] > .75) & (np.abs(la) < 74)
+    pts = [vec(p["Lat"], p["Lon"]) for p in seeds_of("luna")]
+    for p in v[ok]:
+        if len(pts) >= n:
+            break
+        if min(np.sum((q - p) ** 2) for q in pts) > .0072 * rng.uniform(.5, 1.7):
+            pts.append(p)
+    P = np.array(pts); size = rng.uniform(.45, 1.0, len(P)); size[:len(seeds_of("luna"))] = 1.25
+    q = np.stack(g.warp(.012, 14, 5, seed + 1), -1).reshape(-1, 3)
+    d, k = cKDTree(P).query(q, k=1, workers=4)
+    hub = np.exp(-(d / D2R / (2.9 * size[k])) ** 1.5).reshape(g.H, g.W).astype(F32)
+    line = np.zeros((g.H, g.W), F32); _, nb = cKDTree(P).query(P, k=8); seen = set()
+    for a in range(len(P)):
+        for e in nb[a][1:7 if a < 12 else 5 if size[a] > .8 else 4]:
+            if (min(a, e), max(a, e)) in seen:
+                continue
+            seen.add((min(a, e), max(a, e))); L = math.acos(max(-1, min(1, float(P[a] @ P[e])))) / D2R
+            if L > 16:
+                continue
+            u = np.linspace(0, 1, int(L / 180 * g.H * 3) + 2)[:, None]; c = P[a] * (1 - u) + P[e] * u
+            side = np.cross(P[a], P[e]); c = c + side * np.sin(math.pi * u) * rng.uniform(-.14, .14); c /= np.linalg.norm(c, axis=1)[:, None]
+            for off in ((0,) if g.W < 2048 else (-.5, .5)):
+                z = c + side / max(np.linalg.norm(side), 1e-6) * off * 180 / g.H * D2R; splat(line, np.arcsin(np.clip(z[:, 1], -1, 1)) / D2R, np.arctan2(z[:, 0], z[:, 2]) / D2R, np.full(len(z), .55 + .45 * min(size[a], size[e]), F32))
+    return hub, line
+
+
+def street_net(g, seed):
+    """Streets for a whole world: (street lines, tone of the blocks, tall blocks). Every district is a cell with a direction of its own."""
+    rng = np.random.default_rng(seed); n = 2600
+    i = np.arange(n) + .5; y = 1 - 2 * i / n; a = i * 2.399963; r = np.sqrt(1 - y * y); P = np.stack([r * np.sin(a), y, r * np.cos(a)], -1)
+    P += rng.normal(size=P.shape) * .018; P /= np.linalg.norm(P, axis=1)[:, None]
+    ax = rng.normal(size=P.shape); ax -= P * np.sum(ax * P, 1)[:, None]; ax /= np.linalg.norm(ax, axis=1)[:, None]; ay = np.cross(P, ax)
+    out = [np.empty((g.H, g.W), F32) for _ in range(3)]; t = cKDTree(P); px = 360 / g.W; row = max(1, g.H // 16)
+    for j in range(0, g.H, row):
+        q = np.stack([g.X[j:j + row], g.Y[j:j + row], g.Z[j:j + row]], -1).reshape(-1, 3); d, k = t.query(q, k=2, workers=4); k0 = k[:, 0]
+        u = np.sum(q * ax[k0], 1) / D2R; v = np.sum(q * ay[k0], 1) / D2R; s = np.maximum(0, 1 - (d[:, 1] - d[:, 0]) / D2R / (1.6 * px))
+        cell = .34 + .20 * (k0 * .618 % 1); fine = max(cell.mean() / 3, 2.6 * px)
+        for c, w, amp in ((cell, 1.0 * px, .9), (np.full_like(cell, fine), .8 * px, .5)):
+            fu, fv = np.abs(u / c - np.rint(u / c)) * c, np.abs(v / (c * 1.4) - np.rint(v / (c * 1.4))) * c * 1.4
+            s = np.maximum(s, amp * np.clip(1 - np.minimum(fu, fv) / w, 0, 1))
+        b = np.sin(np.floor(u / fine) * 12.9898 + np.floor(v / fine / 1.4) * 78.233 + k0 * 3.7) * 43758.5453; b = b - np.floor(b)
+        for o, val in zip(out, (s, b, np.maximum(0, (b * 7.3 % 1) - .72) / .28)):
+            o[j:j + row] = val.reshape(-1, g.W)
+    return out
+
+
+# The hearts of the city: latitude, longitude, radius in degrees.
+CORES = ((-16, 38, 15), (8, -8, 13), (22, 74, 9), (40, 14, 8), (10, 160, 11), (-36, 10, 7), (-34, 62, 7), (46, -45, 6), (-12, -40, 8), (0, 112, 8), (-20, -128, 8), (24, 128, 6), (-40, 138, 6), (22, -100, 8), (-46, -70, 7), (50, 60, 6), (50, -120, 6), (-8, -78, 6))
 SEAS = ((26, 18, 12.0, 1), (10, 29, 11.0, 1), (4, 37, 8, 1), (16.5, 57, 12.0, 1), (34, -18, 14.0, 1), (24, -30, 8, .8), (-4, 53, 8.0, 1), (-13, 57, 5, .8), (27, 147, 8.0, 1), (22, 139, 5, .7), (-20, 129, 5, 1), (-20, -93, 6.0, 1),
         (57, 14, 5.0, .9), (58, -4, 5, .9), (57, -20, 5, .9), (55, -36, 5, .8), (-24, -39, 7, 1), (-20, -46, 5, .7), (-37, 160, 9.0, 1), (-46, 174, 8, 1), (-42, -176, 7, .8), (13, -56, 9.0, 1), (28, -58, 8.0, .9), (40, -62, 6, .8), (3, 86, 5, 1), (-3, 90, 4, .7),
         (-46, 90, 7, 1), (45, 118, 6, 1), (-4, -160, 7.0, 1), (4, -153, 5, .8), (32, -140, 9, 1), (38, -128, 6, .8), (-62, -60, 6, .8))
@@ -1888,6 +1942,7 @@ def luna(W):
     fresh = np.maximum(np.maximum(x["fresh"] * .7, fr2), fr3); floor = np.maximum(x["floor"], fl2)
     ry = rays(g, [(a, o, r, 26 if r > 1.6 else 17, .95) for a, o, r, ag in named if ag < .2], 640)
     land = h > 0
+    slope = np.hypot((np.roll(h, -1, 1) - np.roll(h, 1, 1)) / np.maximum(g.cos, .03)[:, None], np.roll(h, -1, 0) - np.roll(h, 1, 0)) / (2 * px)
     n1 = f(2.2, 20, .58, seed=610, warp=g.warp(.08, 3, 6, 611)); n2 = f(8, 20, .62, seed=612, warp=g.warp(.02, 9, 5, 613)); fine = f(45, 20, .68, seed=614)
     cav = np.clip(cavity(g, h, 0.4) * 22, -1, 1) + 0.6 * np.clip(cavity(g, h, 0.12) * 50, -1, 1)
     t = 0.56 + 0.34 * n1 + 0.22 * n2 + 0.12 * fine + 0.16 * smooth(.55, 1, fresh) - 0.04 * floor
@@ -1899,7 +1954,7 @@ def luna(W):
     low = 1 - smooth(.10, .42, h)
     wet = 1.5 * shore + 1.1 * shw - .16 + .34 * n2 + .12 * fine
     wet = wet * (0.35 + low) * (1 - smooth(58, 74, np.abs(g.LAT) + 5 * n2))
-    img = mix(img, ramp(wet, [(.1, (128, 130, 112)), (.4, (92, 106, 82)), (.8, (58, 80, 62))]), np.clip(smooth(.10, .55, wet) * land * .95, 0, .9))
+    img = mix(img, ramp(wet, [(.1, (122, 130, 98)), (.4, (78, 104, 64)), (.8, (44, 76, 48))]), np.clip(smooth(.10, .55, wet) * land * .95, 0, .9))
     img = mix(img, (224, 225, 226), ry * land * .78)
     img *= (1 + .10 * cav + .10 * fine)[..., None]
     # water
@@ -1907,29 +1962,31 @@ def luna(W):
     sea = water_colour(depth + .015 * n2 * smooth(0, -.05, depth), (52, 80, 88), (17, 46, 66), (7, 22, 42), 5.5)
     sea *= (1 + .10 * n2 + .05 * fine)[..., None]
     img = np.where(land[..., None], img, sea)
-    # the cities
-    lights = np.zeros_like(h)
-    metal = np.zeros_like(h)
-    for a, o, r, sd, gain in ((-16, 38, 17, 1, 1.0), (8, -8, 13, 2, 1.0), (22, 74, 9, 3, .85), (40, 14, 8, 4, .7), (10, 160, 10, 5, .8), (-36, 10, 6, 6, .55), (-34, 62, 6, 7, .55), (2, 62, 5, 8, .6), (14, 10, 4.5, 9, .7),
-                              (46, -45, 5, 10, .45), (-12, -40, 6, 11, .5), (0, 112, 6, 12, .55), (-20, -128, 6, 13, .45), (24, 128, 5, 14, .5), (-40, 138, 5, 15, .45), (22, -100, 5, 16, .45)):
-        dens, st, tone, tall = city_grid(g, a, o, r, 6400 + sd * 17)
-        core = np.exp(-(g.dist(a, o) / (r * .38)) ** 2)
-        m = np.clip(dens * 1.25 * gain + .15 * core, 0, 1) * land
-        breakup = smooth(-.35, .15, f(14, 20, .6, seed=6500 + sd) + 1.1 * core + .5 * (dens - .5))
-        m = m * breakup
-        steel = ramp(tone * .75 + .25 * core + .25 * tall, [(0, (54, 60, 72)), (.45, (86, 94, 108)), (.8, (128, 134, 144)), (1.1, (198, 196, 188))])
-        steel = mix(steel, (204, 170, 112), tall * core * .8)                       # gilded towers
-        steel = mix(steel, (38, 42, 52), st * .50)
-        img = mix(img, steel, m * .93)
-        metal = np.maximum(metal, m)
-        glow = m * (0.20 + .85 * st + .55 * tone ** 3 + .5 * tall) * (.45 + .75 * core) * (.75 + .5 * f(9, 4, .6, seed=6600 + sd))
-        lights = np.maximum(lights, np.clip(glow * (.8 + .5 * gain), 0, 1))
-    town, road = lights_for("luna", dict(g=g, sea=h, h01=h, river=np.zeros_like(h)), 1500, 620, 1.2, coast=.8, seat=26, base=.22, lat_lim=72, roads=.5, size=(.14, 1.3))
-    big2 = up2(road) if road.shape[1] * 2 == W else road
-    img = mix(img, (78, 84, 96), np.clip(big2 * 2.2, 0, .75) * land * (1 - metal))
-    big3 = up2(town) if town.shape[1] * 2 == W else town
-    img = mix(img, ramp(f(150, 2, .5, seed=621) * .8 + .5, [(0, (84, 90, 100)), (1, (176, 176, 176))]), np.clip(big3 * 1.1 - .12, 0, .75) * land * (1 - metal))
-    lights = np.maximum(lights, big3 * .9)
+    # One city covers the moon. Hubs lie on a net of wide roads, streets fill the ground between them, and only parks, seas and the largest craters stay free.
+    hub, way = city_net(g, land, 460, 6400)
+    big = np.zeros_like(h)
+    for a, o, r in CORES:
+        big = np.maximum(big, np.exp(-(g.dist(a, o, g.warp(.03, 6, 5, 6401)) / r) ** 2))
+    core = np.zeros_like(h)
+    for p in seeds_of("luna"):
+        core = np.maximum(core, np.exp(-(g.dist(p["Lat"], p["Lon"]) / 4.5) ** 2))
+    region = f(3.2, 20, .6, seed=6402, warp=g.warp(.06, 4, 5, 6403))
+    dens = 1.05 * hub + .75 * big + .50 * g.blur(way, .8) * 3 + .55 * region + .22 * f(16, 20, .62, seed=6404) - .55 * floor * (1 - big) - .50 * smooth(.25, .6, slope) - .55 * smooth(68, 82, np.abs(g.LAT)) + .27
+    urban = smooth(.18, .52, dens) * land
+    st, tone, tall = street_net(g, 6405)
+    tall = tall * smooth(.35, .9, hub + big + core)
+    steel = ramp(tone * .70 + .30 * region + .30 * tall, [(0, (50, 52, 60)), (.35, (74, 76, 84)), (.7, (106, 104, 104)), (1.1, (170, 158, 138))])
+    steel = mix(steel, (206, 168, 104), np.clip(tall * (core + .4 * big), 0, 1) * .85)            # gilded towers
+    steel = mix(steel, (36, 38, 46), st * .55)
+    park = smooth(.20, .42, f(26, 20, .6, seed=6406) + .10 * hub) * (1 - core)
+    steel = mix(steel, ramp(.5 + .8 * fine, [(0, (46, 70, 46)), (1, (84, 104, 70))]), park * .9)
+    img = mix(img, steel, urban * .94)
+    img = mix(img, (158, 134, 98), np.clip(way * (1.3 if W > 2048 else .7), 0, .7) * np.where(land, 1, .75))                # the great roads cross the seas on bridges
+    metal = urban
+    glow = urban * (1 - .75 * park) * (.10 + .50 * st + .38 * tone ** 3 + .35 * tall) * (.42 + .55 * hub + .45 * big + .5 * core)
+    lights = np.clip(np.maximum(glow, way * (.62 + .30 * hub)), 0, 1)
+    lights = np.clip(lights + .22 * g.blur(lights, .30) + .14 * g.blur(lights, 1.0), 0, 1)
+    print(f"luna: sea {float((g.cos[:, None] * ~land).mean() / g.cos.mean()):.2f}, city {float((g.cos[:, None] * (urban > .5)).mean() / g.cos.mean()):.2f}")
     # ice at the poles
     pole = smooth(76, 84, np.abs(g.LAT) + 7 * n2)
     img = mix(img, (228, 233, 238), pole * .8 * smooth(-.4, .3, n2 + .5 * cav))
@@ -1996,6 +2053,22 @@ def phobos(W):
     bays = (np.random.default_rng(5).random(h.shape) > .72)
     img = mix(img, (255, 214, 150), np.clip(lamp * bays, 0, 1) * .85)
     moon_out("phobos", g, img, h * (1 - .4 * seam) + .012 * seam, 46)
+
+
+def rhea(W):
+    """A dead moon: ground of soot and glass, long cold cracks, and a few scars where the bare ice shows."""
+    g = Grid(W // 2)
+    h, n1, n2, fine, fr, fl = moon_base(g, 2700, .14, 16000, .35, 10, 1.85, .10, (0, .8), 300)
+    w = g.warp(.07, 3, 6, 2710, .6)
+    crack = smooth(.80, .97, g.ridged(3.4, 3, .5, seed=2711, warp=w)); melt = smooth(.05, .45, g.fbm(2.6, 20, .58, seed=2712, warp=w) + .2 * n2)
+    h = (lerp(h, g.blur(h, 1.6), melt * .8) - .05 * crack).astype(F32)
+    cv = cavs(g, h, .9)
+    img = ramp(.45 + .40 * n1 + .28 * n2 + .14 * fine, [(0, (20, 19, 21)), (.4, (38, 35, 35)), (.7, (58, 53, 50)), (1.1, (86, 78, 72))])
+    img = mix(img, ramp(.5 + n2 + .5 * fine, [(0, (14, 15, 19)), (1, (40, 42, 50))]), melt * .85)              # plains of dark glass
+    img = mix(img, (92, 48, 32), crack * .55 * smooth(-.2, .3, n1))                                          # rust along the cracks
+    img = mix(img, (168, 172, 178), smooth(.72, 1, fr) * smooth(.12, .5, n2 + .3 * n1) * .55)                 # ice under the soot
+    img *= (1 + .26 * cv)[..., None]
+    moon_out("rhea", g, img, h, 44)
 
 
 def io(W):
@@ -2428,7 +2501,7 @@ JOBS = {
     "mars_clouds": lambda: clouds("mars", SIZE),
     "luna_clouds": lambda: clouds("luna", SIZE),
     "stars": lambda: stars(SIZE),
-    **{n: (lambda n=n: globals()[n](SIZE)) for n in ("phobos", "ganymede", "io", "europa", "callisto", "titan", "iapetus", "enceladus")},
+    **{n: (lambda n=n: globals()[n](SIZE)) for n in ("phobos", "rhea", "ganymede", "io", "europa", "callisto", "titan", "iapetus", "enceladus")},
 }
 
 if __name__ == "__main__":

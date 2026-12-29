@@ -1,0 +1,96 @@
+using Godot;
+using RedRising.Rules;
+
+namespace RedRising;
+
+/// <summary>
+/// Landmarks: places that can be looked at but never held. They have a small name and a card for the pointer, and they take no part in clicks, flights or the rules.
+/// Some stand beside a world like its moons, one floats above the ice of Mars, and two drift in the belt of the Solar System.
+/// </summary>
+public partial class MapStage
+{
+    /// <param name="Home">The world it belongs to, or null for the belt.</param>
+    /// <param name="Spot">Beside a globe with a surface: radii to the right and up from its middle. Beside a gas giant: fractions of the free space from its middle. In the belt: radius and angle in degrees of its orbit.</param>
+    /// <param name="Size">Compared with the globe, with the smaller side of the free space, or in the units of the Solar System.</param>
+    /// <param name="Over">Latitude and longitude, for a place that floats above the ground.</param>
+    sealed record LandmarkInfo(string Art, World? Home, string Name, string Kind, string Text, Vector2 Spot, float Size, Vector2? Over = null);
+    static readonly LandmarkInfo[] landmarks =
+    [
+        new("deimos", World.Mars, "Deimos", "Naval base", "The smaller moon of Mars is a fortress with an anchorage. Its guns answer to whoever commands the home fleet, and it takes no side in the quarrels below.", new(1.23f, -.72f), .080f),
+        new("hold", World.Mars, "The Austral Hold", "Sanctuary above the ice", "A black disc under pale sails hangs over the southern ice. Its beam leads the supply ships home through the long polar night.", default, .062f, new(-83, 24)),
+        new("rhea", World.Saturn, "Rhea", "A dead moon", "Black ground, cold glass and no lights at all. No House claims it, no ship lands on it, and it can never be taken.", new(-.035f, .355f), .046f),
+        new("ceres", null, "Ceres", "Ice mines and tank farms", "Bright salt, deep tanks and very few windows. Ice from below its crust fills the water tanks of half the belt.", new(11.2f, 72), .20f),
+        new("hilda", null, "Hilda Waystation", "Inn and signal post", "The last warm meal between Mars and Jupiter. Crews of every House drink here, and by custom nobody draws a blade.", new(12.0f, 204), .20f),
+    ];
+    sealed class Landmark { public LandmarkInfo Info = null!; public Node3D? Node; public MapStation? Works; public MapBody? Moon; public Label Name = null!; public Vector2 At; public float Px, Pop, Hover, Spin; }
+    readonly List<Landmark> sights = []; Landmark? watched;
+
+    void MakeSights()
+    {
+        foreach (var info in landmarks)
+        {
+            var name = Kit.Label(info.Name, 14, Ui.Dim, Ui.Cond); name.MouseFilter = MouseFilterEnum.Ignore; name.Visible = false; name.AddThemeColorOverride("font_shadow_color", new Godot.Color(0, 0, 0, .8f)); AddChild(name); sights.Add(new Landmark { Info = info, Name = name, Spin = sights.Count * 1.3f });
+        }
+    }
+    /// <summary>Makes the model the first time it is needed. Until its files are loaded there is nothing to see.</summary>
+    Node3D? Stand(Landmark s, Node3D parent)
+    {
+        if (s.Node == null)
+        {
+            if (s.Info.Art == "rhea") { if (MapArt.Get<Texture2D>(MapArt.Path("rhea_albedo.webp")) == null) return null; s.Node = s.Moon = new MapBody(MapArt.Rhea, moon: true); }
+            else if (MapStation.Named(s.Info.Art) is { } works) s.Node = s.Works = works;
+            if (s.Node == null) return null; parent.AddChild(s.Node);
+        }
+        else if (s.Node.GetParent() != parent) s.Node.Reparent(parent, false);
+        return s.Node;
+    }
+    /// <summary>The landmarks of a world leave together with its globe. The next one has a new globe to stand on.</summary>
+    void DropSights() { foreach (var s in sights) if (s.Info.Home != null) { s.Node?.QueueFree(); s.Node = s.Works = null; s.Moon = null; s.Pop = 0; s.Px = 0; } }
+
+    void ShowSights(World w, float close, Vector3 sun, float dt)
+    {
+        var plan = Arrange(w); float e = MapGeo.Ease(Unrolled), depth = MoonDepth * solar.Of(w).Radius; var rest = WorldLens(w, 0); var back = here.AffineInverse() * parked;
+        foreach (var s in sights)
+        {
+            if (s.Info.Home != w) continue; var info = s.Info; bool on = w == Current && close > .3f && !showcase && e < .5f; s.Pop = Math.Clamp(s.Pop + (on ? dt * 1.8f : -dt * 2.6f), 0, 1); float pop = MapGeo.Ease(s.Pop);
+            if (Stand(s, info.Over != null ? body! : moons) is not { } node) continue; node.Visible = pop > .01f; s.Px = 0; if (!node.Visible) continue; s.Spin += dt * .05f;
+            if (info.Over is { } at)
+            {
+                turn.Place(MapGeo.Rad(at.X), MapGeo.Rad(at.Y), .115, out var pos, out var up); var spin = Basis.Identity.Rotated(Vector3.Up, s.Spin); var side = up.Cross(Vector3.Back).Normalized();
+                s.Works!.Perch(pos, new Basis(side, up, side.Cross(up)) * spin, info.Size * pop, sun, s.Hover, dt); var eye = here.AffineInverse() * node.GlobalPosition; s.At = lens.Screen(eye); s.Px = up.Z > .12f ? info.Size * ballSize * lens.Focal / Math.Max(-eye.Z, .01f) : 0;
+            }
+            else
+            {
+                var spot = surface ? plan.Globe + new Vector2(info.Spot.X, -info.Spot.Y) * plan.R : room.GetCenter() + info.Spot * room.Size; float px = info.Size * (surface ? plan.R : Math.Min(room.Size.X, room.Size.Y));
+                var centre = rest.At(spot, depth); float size = px * depth / rest.Focal; var seen = back * centre; s.At = lens.Screen(seen); s.Px = size * lens.Focal / Math.Max(-seen.Z, .01f);
+                if (s.Moon is { } m) { m.Turn = new Projection { Bend = 1, Lon = -s.Spin * .6, Lat = .2 }; m.Hover = s.Hover; m.Stand(centre, size * pop, Transform3D.Identity); m.Show(sun, dt); }
+                else s.Works!.Stand(centre, Basis.FromEuler(new Vector3(.38f, 0, .24f), EulerOrder.Zxy) * new Basis(Vector3.Up, s.Spin), size * pop, sun, s.Hover, dt);
+            }
+        }
+    }
+    void ShowBelt(float dt)
+    {
+        var back = here.AffineInverse(); bool open = Current == null && !showcase && solar.Of(World.Jupiter).InMatch;
+        foreach (var s in sights)
+        {
+            if (s.Info.Home != null) continue; s.Pop = Math.Clamp(s.Pop + (open ? dt * 2 : -dt * 4), 0, 1); float shine = MapGeo.Ease(s.Pop) * light; s.Px = 0;
+            if (Stand(s, moonsFar) is not { } node) continue; node.Visible = shine > .02f; if (!node.Visible) continue; s.Spin += dt * .12f;
+            float a = MapGeo.Rad(s.Info.Spot.Y + 1.5f * MathF.Sin((float)clock * .05f + s.Info.Spot.X)); var centre = new Vector3(MathF.Cos(a), .02f, MathF.Sin(a)) * s.Info.Spot.X; var seen = back * centre; if (seen.Z > -.1f) { node.Visible = false; continue; }
+            float size = Math.Max(s.Info.Size, 9 * -seen.Z / lens.Focal); s.At = lens.Screen(seen); s.Px = size * lens.Focal / -seen.Z; var toSun = (here.Basis.Inverse() * -centre.Normalized() + new Vector3(0, .25f, .85f)).Normalized();
+            moonsFar.Transform = here; s.Works!.Stand(seen, Basis.FromEuler(new Vector3(.45f, 0, .35f), EulerOrder.Zxy) * new Basis(Vector3.Up, s.Spin), size, toSun, s.Hover, dt, shine);
+        }
+    }
+    readonly Node3D moonsFar = new();
+
+    /// <summary>Puts the names in their places. Names of landmarks give way to everything else on the map.</summary>
+    void NameSights(float dt)
+    {
+        foreach (var s in sights)
+        {
+            float a = s.Px > 0 && ink > 0 ? MapGeo.Ease(s.Pop) * ink * (trip == null ? 1 : 0) : 0; s.Hover = MapGeo.Damp(s.Hover, watched == s ? 1 : 0, 14, dt); s.Name.Visible = a > .02f; if (!s.Name.Visible) continue;
+            s.Name.Position = (s.At - Origin + new Vector2(-s.Name.Size.X / 2, s.Px * 1.25f + 3)).Round(); s.Name.Modulate = new(1, 1, 1, a * (.75f + .25f * s.Hover));
+        }
+    }
+    /// <summary>The landmark under a canvas point. Whatever can be clicked goes first, except the ground below a floating place.</summary>
+    Landmark? SightAt(Vector2 at) => trip != null || showcase || Playing ? null : sights.FirstOrDefault(s => s.Px > 0 && s.Pop > .6f && at.DistanceTo(s.At) < Math.Max(s.Px * 1.15f, 13) && (s.Info.Over != null || !hover.Any));
+}

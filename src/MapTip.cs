@@ -25,6 +25,12 @@ public partial class MapTip : PanelContainer
         }
         Place(room, at, 0, mark);
     }
+    /// <summary>A landmark: something to look at that nobody can take.</summary>
+    public void ShowSight(string name, string kind, string text, Rect2 room, Vector2 at)
+    {
+        this.Clear(); var col = this.Add(Kit.Col(6)); var names = col.Add(Kit.Col(-3)); names.Add(Kit.Label(name, 19, Ui.Text, Ui.Title)); names.Add(Kit.Label(kind, 15, Ui.Dim)); var words = col.Add(Kit.Label(text, 15)); words.AutowrapMode = TextServer.AutowrapMode.WordSmart; words.CustomMinimumSize = new(300, 0);
+        Place(room, at);
+    }
     /// <param name="keep">The planet with its name and the owners below it, which the card must not cover.</param>
     public void ShowWorld(MapStage map, World world, Rect2 room, Rect2 keep)
     {
