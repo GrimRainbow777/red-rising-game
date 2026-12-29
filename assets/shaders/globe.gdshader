@@ -144,10 +144,10 @@ void fragment() {
 	float deep = mix(inner, edge, outer);
 
 	// Land keeps its own look under a light tint. The color gathers in a band along the edge of the realm, on land and on water.
-	float band = exp(-max(deep - 0.1, 0.0) * 0.55);
-	// The sea is dark, and blue Houses would drown in it, so the band is stronger there.
+	// On water it stays close to the edge and is stronger there: over blue, a wide tint would turn one House into the color of another.
+	float band = exp(-max(deep - 0.1, 0.0) * mix(1.35, 0.55, land));
 	vec3 paint = own.rgb * (0.10 + 1.05 * pow(luma(ground) + mix(0.014, 0.001, land), 0.62));
-	vec3 terrain = mix(ground, paint, wash * (mix(0.10, 0.12, land) + mix(0.54, 0.42, land) * band));
+	vec3 terrain = mix(ground, paint, wash * (mix(0.02, 0.12, land) + mix(0.66, 0.42, land) * band));
 	vec3 lit = terrain * light;
 
 	// ---- the sea mirrors the sun and, towards the edge of the disc, the sky
@@ -179,7 +179,7 @@ void fragment() {
 	// From here on colors are what the screen shows, so the Houses look the same on every world.
 	vec3 plain = agx(terrain * (light + 0.12));
 	// The band glows a little by itself, so that ownership can be read on the night side as well. There it hugs the border and shows the ground, so it never looks like paint.
-	col += own.rgb * wash * (mix(band * band * 0.10, band * 0.094, day) + 0.008) * mix(0.40, 1.5, sqrt(luma(ground))) * mix(1.0 + 0.7 * day, 1.0, land);
+	col += own.rgb * wash * (mix(band * band * 0.10, band * 0.094, day) + 0.008 * land) * mix(0.40, 1.5, sqrt(luma(ground))) * mix(1.0 + 0.7 * day, 1.0, land);
 
 	// ---- borders, hover and selection
 	float seam = 1.0 - smoothstep(0.04 + px * 0.30, 0.04 + px * 1.5, edge);
