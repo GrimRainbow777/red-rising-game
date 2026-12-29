@@ -22,7 +22,7 @@ uniform float strata = 0.0;
 uniform vec4 melt = vec4(0.0);                                // a point where the rock is molten, and how far its glow reaches
 uniform float veins = 0.0;                                   // helium-3 in the rock, which glitters like silver
 uniform float moss = 0.0;                                     // how much of the steep rock is overgrown
-uniform float farms = 0.0;                                    // fields on the open land around the city
+uniform float farms = 0.0;                                    // fields on the open land, from this distance to the middle of the city; 0 for none
 uniform float ceiling = 0.0;                                 // 1 for the rock above a cavern
 varying vec3 v_at;
 varying vec3 v_n;
@@ -43,12 +43,12 @@ void fragment() {
 	land_c = mix(land_c, meadow, grass);
 	float bands = texture(noise, vec2(p.x * 0.0002, v_at.y * 0.0045 + mid.r * 0.05)).g;
 	vec3 stone = rock * mix(0.62, 1.30, mix(mid.g, bands, 0.35 + 0.65 * strata)) * (0.78 + 0.44 * texture(noise, vec2(p.x + p.y, v_at.y) * 0.022).g);
-	stone = mix(stone, meadow * 0.8, moss * smoothstep(0.42, 0.62, texture(noise, vec2((p.x + p.y) * 0.0016, v_at.y * 0.0011)).r * 0.6 + bands * 0.25 + mid.a * 0.2));
+	stone = mix(stone, green * mix(0.30, 0.85, texture(noise, vec2(p.x + p.y, v_at.y) * 0.045).r * 0.6 + texture(noise, vec2(p.x + p.y, v_at.y) * 0.008).g * 0.4), moss * smoothstep(0.42, 0.62, texture(noise, vec2((p.x + p.y) * 0.0016, v_at.y * 0.0011)).r * 0.6 + bands * 0.25 + mid.a * 0.2));
 	if (farms > 0.0) {
 		// A patchwork of fields with hedges between them, each row turned a little against the next.
 		vec2 q = mat2(vec2(0.94, 0.34), vec2(-0.34, 0.94)) * p / vec2(210.0, 130.0); q.x += hash(vec2(floor(q.y), 3.0)); vec2 no = floor(q), f = abs(fract(q) - 0.5); float kind = hash(no), wide = fwidth(q.x) + fwidth(q.y);
-		vec3 crop = mix(green * mix(0.55, 1.15, fract(kind * 7.3)), vec3(0.50, 0.38, 0.13), smoothstep(0.62, 0.70, kind)); crop *= 0.86 + 0.14 * sin((fract(kind * 13.0) > 0.5 ? q.x : q.y) * 190.0) * (1.0 - smoothstep(0.004, 0.03, wide)); crop = mix(crop, green * 0.32, smoothstep(0.485 - wide * 0.5, 0.495, max(f.x, f.y)) * 0.8);
-		land_c = mix(land_c, crop, farms * smoothstep(0.50, 0.44, texture(noise, p * 0.00021).r + 0.12 * (big.g - 0.5)) * (1.0 - steep) * smoothstep(3.0, 6.0, v_at.y - water));
+		vec3 crop = mix(green * mix(0.55, 1.15, fract(kind * 7.3)), vec3(0.42, 0.36, 0.15), smoothstep(0.62, 0.70, kind)); crop *= 0.86 + 0.14 * sin((fract(kind * 13.0) > 0.5 ? q.x : q.y) * 190.0) * (1.0 - smoothstep(0.004, 0.03, wide)); crop = mix(crop, green * 0.32, smoothstep(0.485 - wide * 0.5, 0.495, max(f.x, f.y)) * 0.8);
+		land_c = mix(land_c, crop, step(farms, length(p)) * smoothstep(0.50, 0.44, texture(noise, p * 0.00021).r + 0.12 * (big.g - 0.5)) * (1.0 - steep) * smoothstep(3.0, 6.0, v_at.y - water));
 	}
 	land_c = mix(land_c, stone, steep);
 	if (snow > 1.5) land_c = mix(land_c, rock * (0.7 + 0.5 * fine.r), smoothstep(-0.12, 0.12, (p.x * 0.55 + p.y * 0.2) / span + (big.g - 0.5) * 1.1 - 0.35));

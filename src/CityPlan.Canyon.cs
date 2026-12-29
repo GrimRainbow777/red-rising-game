@@ -40,7 +40,7 @@ public sealed partial class CityPlan
         static float Back(float h) => 260 * Smooth(0, 240, h) + h * .10f + 520 * Smooth(1500, 1760, h) + 620 * Smooth(3500, 3800, h) + 900 * Smooth(5700, 6400, h);
         float Rock(int e, float up, float h)
         {
-            float ridge = P.noise.Ridges(up / 900 + e * 7, h / 5200, 4), fine = P.noise.Ridges(up / 210 + e * 3, h / 800, 3), dock = e < 0 ? Smooth(DockWide * .9f, DockWide * .54f, Math.Abs(up - DockAt)) * Smooth(900, 420, h) : 0;
+            float ridge = P.noise.Ridges(up / 900 + e * 7, h / 5200, 4), fine = P.noise.Ridges(up / 210 + e * 3, h / 800, 3), dock = e < 0 ? Smooth(DockWide * .9f, DockWide * .54f, Math.Abs(up - DockAt)) * Smooth(620, 330, h) : 0;
             float back = Foot(e, up) + Back(h) - (640 * (ridge - .35f) + 110 * (fine - .4f)) * Smooth(40, 700, h) * (1 - dock); if (dock > 0) back -= 260 * Smooth(0, 240, h) * dock;
             // The halls in the rock need room behind their fronts.
             return back + (Math.Abs(up - DockAt) < DockWide / 2 + 6 && e < 0 ? 95 * Smooth(290, 272, h) : 0);
@@ -62,6 +62,11 @@ public sealed partial class CityPlan
         {
             if (b.Zone == Zone.Palace) { (b.Green, b.Paved) = (1, 1); Citadel(); return true; }
             if (b.Mid == Field) { FieldOfMars(b); return true; }
+            var (beside, along) = Axes(b.Mid); if (b.Zone == Zone.High && Math.Abs(beside) < 175 && along > -560)
+            {
+                // Nothing high stands between the first view and the Citadel.
+                (b.Green, b.Paved) = (.45f, .85f); int nx = Math.Max(1, (int)(b.Wide / 48)), nz = Math.Max(1, (int)(b.Deep / 48)); for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++) P.One(b, P.Chance(.3f) ? "high_hall" : "high_house", i / (float)nx, j / (float)nz, (i + 1f) / nx, (j + 1f) / nz, 6, .5f); return true;
+            }
             if (!tall.Contains(b)) return false;
             int n = tall.IndexOf(b); string piece = new[] { "kilotower_a", "kilotower_b", "kilotower_c" }[n % 3]; var size = CityParts.Size(piece); float k = Math.Min(1.5f, Math.Min(b.Wide / size.X, b.Deep / size.Z) * .94f); var y = P.YardOf(b); (b.Green, b.Paved) = (.2f, .9f);
             P.Solid(piece, b.Mid, y.Z, new Vector3(k, P.Rand(.86f, 1.12f) * (n < 4 ? 1.05f : .92f), k), n % 3 == 2 ? new("e4ddd0") : n % 2 == 0 ? new("c9d2d8") : new("d6c8b0")); if (n < 8) { float up = 46; var face = y.Z; P.Boards.Add(new(P.At(b.Mid + face * (size.Z * k * .5f + 1.4f)) with { Y = 13 * .86f + 6 }, Face(face), 20, 10)); _ = up; }
@@ -70,7 +75,7 @@ public sealed partial class CityPlan
         void Citadel()
         {
             P.Put("agea_citadel", Seat, Face(-P.Ahead), Vector3.One, Colors.White, 7); Vector2 At(float x, float back) => Seat + P.Right * x + P.Ahead * back;
-            P.Roofs.Add((Seat, P.Ahead, 300, 300, 33)); P.Roofs.Add((At(0, -168), P.Ahead, 78, 70, 20)); P.Roofs.Add((At(0, -64), P.Ahead, 68, 92, 98)); P.Roofs.Add((At(0, 22), P.Ahead, 76, 76, 640)); foreach (var (x, z, r, h) in new[] { (-84f, 8f, 28f, 440f), (84, 8, 28, 470), (-52, 88, 25, 380), (52, 88, 25, 350), (-112, -58, 19, 285), (112, -58, 19, 300), (0, 122, 20, 320), (-124, 48, 15, 230), (124, 48, 15, 220) }) P.Roofs.Add((At(x, z), P.Ahead, r * 2, r * 2, h));
+            P.Roofs.Add((Seat, P.Ahead, 300, 300, 33)); P.Roofs.Add((At(0, -168), P.Ahead, 78, 70, 20)); P.Roofs.Add((At(0, -64), P.Ahead, 68, 92, 98)); P.Roofs.Add((At(0, 22), P.Ahead, 76, 76, 810)); foreach (var (x, z, r, h) in new[] { (-84f, 8f, 30f, 550f), (84, 8, 30, 590), (-52, 88, 26, 480), (52, 88, 26, 450), (-112, -58, 20, 350), (112, -58, 20, 370), (0, 122, 21, 400), (-124, 48, 16, 280), (124, 48, 16, 265) }) P.Roofs.Add((At(x, z), P.Ahead, r * 2, r * 2, h));
             P.Spots.Add(new(Zone.Palace, P.At(Seat), 176, 300)); P.Spots.Add(new(Zone.Palace, P.At(At(0, -190)), 50, 30, "The lions of the Citadel", "They were cut from one block for the first House that ruled from here. Every House since then has kept them, and told its children that they were its own."));
             // Its park: lawns, old trees, and walks with fountains.
             for (int i = 0; i < 420; i++) { var p = Seat + Vector2.FromAngle(P.Rand(0, MathF.Tau)) * P.Rand(184, Park - 8); var (side, up) = Axes(p); if (up < 676 && Math.Abs(side) < 64 || p.DistanceTo(Field) < 122 && Math.Abs(up - 418) < 56 || P.noise.At(p.X / 60, p.Y / 60) < .36f) continue; if (P.Chance(.28f)) Pine(p, P.Rand(.55f, .95f)); else P.Tree(p, P.Rand(.9f, 1.5f)); }
@@ -89,9 +94,9 @@ public sealed partial class CityPlan
         public override void Spread()
         {
             // Woods on the canyon floor, thick along the river and the lakes.
-            for (int i = 0; i < 6200; i++)
+            for (int i = 0; i < 9000; i++)
             {
-                var p = P.Centre + Vector2.FromAngle(P.Rand(0, MathF.Tau)) * R * (.98f + 2.9f * MathF.Pow(P.Rand(), 1.25f)); var (side, up) = Axes(p); if (Inside(p) || P.Bare(p) < 2 || P.noise.At(p.X / 260, p.Y / 260) < .50f || Math.Abs(side) < 24 && up > 0 || Math.Abs(up - Curtain) < 90 || side < -West + 90) continue;
+                var p = P.Centre + Vector2.FromAngle(P.Rand(0, MathF.Tau)) * R * (.98f + 2.9f * MathF.Pow(P.Rand(), 1.25f)); var (side, up) = Axes(p); if (Inside(p) || P.Bare(p) < 2 || P.noise.At(p.X / 260, p.Y / 260) < .46f || Math.Abs(side) < 24 && up > 0 || Math.Abs(up - Curtain) < 90 || side < -West + 90) continue;
                 if (P.Chance(.5f)) Pine(p, P.Rand(.7f, 1.35f)); else P.Tree(p, P.Rand(1.1f, 2.2f));
             }
             // Farms with their rows of crops, small towns, and estates that stand alone.
@@ -107,7 +112,7 @@ public sealed partial class CityPlan
         /// <summary>The steel curtain across the canyon, with a gate on the road and one for every kilometer.</summary>
         void Wall_()
         {
-            float from = -Foot(-1, Curtain) - 300, to = Foot(1, Curtain) + 300; for (int k = (int)MathF.Ceiling(from / Span); k * Span < to; k++) P.Put(k % 5 == 0 ? "steel_gate" : "steel_wall", P.Local(k * Span, Curtain), Face(P.Ahead), Vector3.One, Colors.White, 3);
+            float from = -Foot(-1, Curtain) - 300, to = Foot(1, Curtain) + 300; for (int k = (int)MathF.Ceiling(from / Span); k * Span < to; k++) P.Put(k % 5 == 0 ? "steel_gate" : "steel_wall", P.Local(k * Span, Curtain), Face(P.Ahead), Vector3.One, new("9aa3ab"), 3);
             P.Spots.Add(new(Zone.Barracks, P.At(P.Local(0, Curtain)), 150, 90, "The wall of Agea", "Gray steel from cliff to cliff, two hundred meters high, with twelve gates and doors for sorties halfway up. Only two cities on Mars can pay for one like it."));
             for (int i = 0; i < 260; i++) { var p = P.Local(P.Rand(-1500, 1500), Curtain + P.Rand(70, 900)); if (P.Bare(p) > 2 && Math.Abs(Axes(p).Side) > 30 && P.noise.At(p.X / 130, p.Y / 130) > .5f) Pine(p, P.Rand(.7f, 1.3f)); }
         }
@@ -115,6 +120,8 @@ public sealed partial class CityPlan
         {
             float u = DockAt - DockWide / 2; for (int row = 0; row < 2; row++) { u = DockAt - DockWide / 2; for (int i = 0; i < 5; i++) { bool dock = (i + row) % 2 == 0; float wide = row == 0 ? dock ? 220 : 160 : dock ? 220 : 160; if (row == 1) wide = dock ? 220 : 160; P.Put(dock ? "rock_dock" : "rock_barracks", P.Local(-West - 1, u + wide / 2), Face(P.Right), new Vector3(1, row == 0 ? 1 : dock ? .97f : 1.09f, 1), new Color("e2b9a0"), row == 0 ? 6 : 144); u += wide; if (u > DockAt + DockWide / 2 + 1) break; } }
             P.Spots.Add(new(Zone.Port, new(P.Local(-West, DockAt).X, 10, P.Local(-West, DockAt).Y), 330, 200, "Docks in the rock", "Ports, hangars, barracks and the factories of the city lie inside the walls of the canyon, where no bomb reaches them and no Gold has to look at them."));
+            // Warships lie at the aprons.
+            foreach (var (kind, x, y, u2, turn, size) in new[] { (ShipKind.Torchship, 84f, 52f, -432f, 0f, 210f), (ShipKind.Torchship, 92, 214, 250, .1f, 210), (ShipKind.Destroyer, 330, 330, 420, .25f, 430) }) { var q = P.Local(-West + x, DockAt + u2); P.Moored.Add((kind, new(q.X, y, q.Y), Face(P.Ahead) + turn, size)); }
             // Pines lean out of the wall wherever there is a ledge.
             for (int i = 0; i < 700; i++) { int e = P.Chance(.75f) ? -1 : 1; float up = P.Rand(-2600, 3000), h = P.Chance(.5f) ? P.Rand(30, 260) : P.Rand(260, 1000); if (e < 0 && Math.Abs(up - DockAt) < DockWide * .6f && h < 420) continue; Pine(P.Local(e * (Rock(e, up, h) + 3), up), P.Rand(.9f, 1.8f), h - 3); }
         }
@@ -124,7 +131,7 @@ public sealed partial class CityPlan
         public override IEnumerable<Sheet> Sheets(bool low)
         {
             float[] rows = [-20, 8, 40, 80, 130, 190, 240, 266, 274, 284, 292, 330, 390, 470, 560, 660, 780, 920, 1080, 1250, 1400, 1500, 1570, 1640, 1710, 1770, 1900, 2060, 2260, 2480, 2700, 2920, 3140, 3340, 3500, 3580, 3660, 3740, 3810, 3960, 4180, 4420, 4680, 4940, 5200, 5450, 5700, 5840, 5980, 6120, 6260, High]; int step = low ? 2 : 1, n = low ? 150 : 300; if (low) rows = [.. rows.Where((_, i) => i % 2 == 0 || rows[i] is > 260 and < 295)];
-            void Paint(ShaderMaterial m) { m.SetShaderParameter("lush", 1.05f); m.SetShaderParameter("moss", .62f); m.SetShaderParameter("strata", 1f); m.SetShaderParameter("snow_line", 5750f); m.SetShaderParameter("green", new Color("4d6b3c")); m.SetShaderParameter("rock", new Color("7d4a37")); m.SetShaderParameter("dwellings", 1f); }
+            void Paint(ShaderMaterial m) { m.SetShaderParameter("lush", 1.05f); m.SetShaderParameter("moss", .62f); m.SetShaderParameter("strata", 1f); m.SetShaderParameter("snow_line", 5750f); m.SetShaderParameter("green", new Color("4d6b3c")); m.SetShaderParameter("rock", new Color("6f5146")); m.SetShaderParameter("soil", new Color("5f5140")); m.SetShaderParameter("dwellings", 1f); }
             foreach (int e in new[] { -1, 1 })
             {
                 float U(int i) { float t = i / (n - 1f) * 2 - 1; return DockAt + MathF.Sign(t) * (1500 * Math.Abs(t) + 23000 * MathF.Pow(Math.Abs(t), 3)); }
@@ -160,8 +167,6 @@ public sealed partial class CityPlan
             // By night the city lies in the dark canyon like a tray of jewels.
             foreach (var b in tall) if (P.Roofs.FirstOrDefault(o => o.At == b.Mid) is { Top: > 100 } roof) for (int i = 0; i < 9; i++) { float y = roof.Top * (i + 1) / 10, wide = 26 * (1 - .06f * i); life.Shine(new(b.Mid.X + F(-wide, wide), y, b.Mid.Y + F(-wide, wide)), 5, new Color[] { new("ffcf80"), new("7fd4ff"), new("ff7d6b"), new("9dffcf") }[i % 4] with { A = .1f }); }
             for (int i = 0; i < 70; i++) { float up = F(-1400, 2400), h = F(20, 420); if (Math.Abs(up - DockAt) > DockWide * .55f) life.Shine(V(-Rock(-1, up, h) + 4, h, up), 7, new(1, .74f, .4f, 0)); } for (int k = -14; k < 30; k++) life.Shine(V(k * Span, 214, Curtain), 11, new(.75f, .88f, 1, .05f));
-            // Clouds are caught between the walls.
-            for (int i = 0; i < 16; i++) { int e = i % 2 * 2 - 1; float up = F(1500, 13000), h = F(1300, 3000); life.Smoke(V(e * (Rock(e, up, h) - F(100, 900)), h, up), F(330, 620), F(60, 160), 240, new(1, 1, 1, .34f), 6, 0, 2.4f, r); }
         }
 
         // ------------------------------------------------------------ the match and the camera
@@ -176,7 +181,7 @@ public sealed partial class CityPlan
             bool Stone(Vector3 q) { var (side, up) = Axes(new(q.X, q.Z)); return side < 0 ? -side > Rock(-1, up, Math.Clamp(q.Y, 0, High)) - 14 : side > Rock(1, up, Math.Clamp(q.Y, 0, High)) - 14; }
             return
             [
-                First with { Name = "The city", Text = "Down the avenue to the Citadel, between towers a kilometer high.", On = P.Local(0, 180), Reach = 1650, Widest = 4300, Far = 60000, Shade = 3200, Lift = 190, Solid = Stone },
+                First with { Name = "The city", Text = "Down the avenue to the Citadel, between towers a kilometer high.", On = P.Local(0, 180), Reach = 1650, Widest = 4300, Far = 60000, Shade = 3200, Lift = 230, Solid = Stone },
                 new("The Citadel", P.Local(0, 440), Look.ViewAz, 6, 330) { Text = "White spires laced with red, and the steps where triumphs end.", Reach = 700, Widest = 1500, Far = 60000, Shade = 1500, Lift = 105, Fov = 56, Solid = Stone },
                 new("The docks in the rock", P.Local(-West + 250, DockAt - 10), Look.ViewAz - 68, 4, 620) { Text = "Hangars and barracks inside the wall of the canyon, four kilometers from the city.", Reach = 900, Widest = 1900, Far = 60000, Shade = 2000, Lift = 130, Solid = Stone },
                 new("The great wall", P.Local(-60, Curtain - 30), Look.ViewAz + 214, 5, 760) { Text = "A curtain of steel from cliff to cliff, seen by those who come without an invitation.", Reach = 1500, Widest = 2400, Far = 60000, Shade = 3000, Lift = 120, Solid = Stone },

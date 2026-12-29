@@ -461,7 +461,7 @@ def white_spire(m, r, h, x=0, y=0, z=0, n=4, turn=0.0, k=.74, lace=2, steps=9):
     ts = [i / steps for i in range(steps + 1)]
     for a, b in zip(ts, ts[1:]):
         lo, hi = star(max(.02, f(a)), n, k, turn, x, y), star(max(.02, f(b) if b < 1 else 0), n, k, turn, x, y)
-        m.ring([(*p, z + a * h) for p in lo], [(*p, z + b * h) for p in hi], "palace" if a < .62 and f(a) > 7 else "marble", True)
+        m.ring([(*p, z + a * h) for p in lo], [(*p, z + b * h) for p in hi], "palace" if (a < .3 or .42 < a < .56) and f(a) > 7 else "marble", True)
     wide = max(.35, r * .045)
     for i in range(n):                                               # red lines in the grooves
         a = turn + (i * 2 + 1) * math.pi / n
@@ -520,7 +520,7 @@ def agea_spire_c(m):
 
 @far
 def agea_citadel(m):
-    """The seat of the ArchGovernor: a net of white spires laced with red on a terrace, a giant white staircase, and lions beside it. 340 m wide, 640 m high."""
+    """The seat of the ArchGovernor: a net of white spires laced with red on a terrace, a giant white staircase, and lions beside it. 340 m wide, 800 m high."""
     a, b = ngon(170, 20, math.pi / 20), ngon(150, 20, math.pi / 20)
     m.prism(a, 0, 11, "ashlar", cap="paving", bevel=.6)              # the wall of ten meters, more for beauty than for war
     m.ledge(a, 9.4, 1.6, 1.8, "marble")
@@ -553,8 +553,8 @@ def agea_citadel(m):
     for e in (-1, 1):
         m.flag(8, 26, e * 38, -104.4, 62)
     # the spires
-    white_spire(m, 36, 600, 0, 22, 26, 4, math.pi / 4, .72, 3, 12)
-    ring = [(-84, 8, 20, 390, .2), (84, 8, 20, 420, .5), (-52, 88, 17, 330, .7), (52, 88, 17, 300, .1), (-112, -58, 13, 235, .4), (112, -58, 13, 250, .9), (0, 122, 14, 270, 0), (-124, 48, 10, 180, .3), (124, 48, 10, 170, .6)]
+    white_spire(m, 38, 780, 0, 22, 26, 4, math.pi / 4, .72, 3, 14)
+    ring = [(-84, 8, 22, 500, .2), (84, 8, 22, 540, .5), (-52, 88, 18, 430, .7), (52, 88, 18, 400, .1), (-112, -58, 14, 300, .4), (112, -58, 14, 320, .9), (0, 122, 15, 350, 0), (-124, 48, 11, 230, .3), (124, 48, 11, 215, .6)]
     for x, y, r, h, t in ring:
         m.prism(ngon(r * 1.45, 12, x=x, y=y), 26, 44, "palace", True, "marble")
         m.ledge(ngon(r * 1.45, 12, x=x, y=y), 42.4, 1, 1.5)
@@ -670,7 +670,7 @@ def obelisk(m):
 def steel_wall(m):
     """The wall of Agea: a curtain of gray steel, 240 m of it, almost 200 m high, with doors for sorties halfway up."""
     w, h = 240, 190
-    m.loft([(rect(w, 46), 0), (rect(w, 38), 40), (rect(w, 30), h)], "armor", cap="steel")
+    m.loft([(rect(w, 46), 0), (rect(w, 38), 40), (rect(w, 30), h)], "steel", cap="armor")
     for i in range(9 if not m.far else 3):
         x = -w / 2 + (i + .5) * w / (9 if not m.far else 3)
         m.loft([(rect(5, 6, x, -23), 0), (rect(5, 6, x, -19), 40), (rect(4, 6, x, -15), h + 5)], "steel", cap="steel")
@@ -682,8 +682,9 @@ def steel_wall(m):
             m.box(w, .4, .9, 0, -21.3 if z < 100 else -19.3, z + 1.2, "lampcool", base=True)
     for x in (-80, 0, 80):                                           # doors for sorties
         m.box(26, 5, 20, x, -17.6, 92, "armor", "steel", base=True)
+        m.box(20, .5, 14, x, -20.3, 95, "vent", base=True)
         with m.on(glow=.4):
-            m.box(20, .5, 14, x, -20.3, 95, "lamp", base=True)
+            m.box(24, .6, .9, x, -20.6, 110, "lamp", base=True)
         m.box(28, 12, 2, x, -20, 90, "steel", base=True)
         if not m.far:
             for k in range(5):
@@ -728,6 +729,8 @@ def hollow(m, w, h, deep, x, z, layer="steel"):
     """The inside of a hall cut into rock, seen from its mouth at y 0."""
     a, b = x - w / 2, x + w / 2
     m.quad((a, 0, z), (b, 0, z), (b, deep, z), (a, deep, z), None, "steel")
+    with m.on(glow=.16):
+        m.quad((a, deep - .5, z), (b, deep - .5, z), (b, deep - .5, z + h), (a, deep - .5, z + h), None, "concrete")
     m.quad((a, deep, z + h), (b, deep, z + h), (b, 0, z + h), (a, 0, z + h), None, "rust")
     m.quad((a, 0, z), (a, deep, z), (a, deep, z + h), (a, 0, z + h), None, layer)
     m.quad((b, deep, z), (b, 0, z), (b, 0, z + h), (b, deep, z + h), None, layer)

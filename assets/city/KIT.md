@@ -246,12 +246,12 @@ Size is width (x), height (y) and depth (z) in meters.
 | agea_spire_a | 68.4 x 337.7 x 68.4 | 1154 | 206 | wall, glow |  |
 | agea_spire_b | 76 x 274.6 x 54 | 1946 | 306 | wall, glow |  |
 | agea_spire_c | 64.2 x 230.5 x 64.2 | 2070 | 664 | wall, glass, glow |  |
-| agea_citadel | 387.8 x 627.3 x 396.9 | 24544 | 3652 | wall, glass, flag, glow | yes |
+| agea_citadel | 387.8 x 807.3 x 396.9 | 24736 | 3676 | wall, glass, flag, glow | yes |
 | kilotower_a | 128 x 989 x 110 | 712 | 336 | wall, glow |  |
 | kilotower_b | 125.1 x 910.3 x 125.1 | 2344 | 643 | wall, glow |  |
 | kilotower_c | 108 x 893 x 108 | 900 | 468 | wall, glow |  |
 | obelisk | 14 x 37 x 13.6 | 90 | 82 | wall, glow | yes |
-| steel_wall | 240 x 209.4 x 62.2 | 868 | 388 | wall | yes |
+| steel_wall | 240 x 209.4 x 62.2 | 904 | 424 | wall | yes |
 | steel_gate | 240 x 235 x 128.5 | 442 | 234 | wall, flag, glow | yes |
-| rock_dock | 220 x 160 x 121 | 774 | 610 | wall, flag | yes |
-| rock_barracks | 160 x 144 x 85.2 | 932 | 280 | wall, flag, glow | yes |
+| rock_dock | 220 x 160 x 121 | 780 | 616 | wall, flag | yes |
+| rock_barracks | 160 x 144 x 85.2 | 934 | 282 | wall, flag, glow | yes |

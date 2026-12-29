@@ -104,7 +104,7 @@ public sealed record CityLook
             },
             4 => mars with
             {
-                Site = Site.Canyon, Size = 1250, Tall = 1.35f, High = .42f, Middle = .74f, Lush = .95f, Green = new("587c3a"), Soil = new("7f6244"), Rock = new("7d4a37"), Fluid = Fluid.Sea, Water = new("2a6f7c"), Horizon = new("cfd9dc"), Zenith = new("3f74b4"), Clouds = .5f, ViewAz = 82, ViewDown = 8, ViewAway = 1750, Hour = 8.4f, SunAz = 150, Sight = 21000, Drift = Drift.Petals,
+                Site = Site.Canyon, Size = 1250, Tall = 1.35f, High = .42f, Middle = .74f, Lush = .95f, Green = new("587c3a"), Soil = new("6d6344"), Rock = new("75503f"), Fluid = Fluid.Sea, Water = new("2a6f7c"), Horizon = new("b4c6d2"), Zenith = new("3a6cae"), NightGlow = new("1a2238"), NightSky = new("060b1c"), Clouds = .5f, ViewAz = 82, ViewDown = 8, ViewAway = 2050, Hour = 8.4f, SunAz = 285, Sight = 25000, Drift = Drift.Petals,
                 HighWalls = [new("f3efe6"), new("e9e2d4"), new("f7f4ee")], MiddleWalls = [new("d8cdb9"), new("c7baa4"), new("dfd6c6")], Bodies = [new("phobos", 2, 90, 21, .35f)],
             },
             5 => mars with { Site = Site.Coast, Fluid = Fluid.Sea, Water = new("2b5f66"), Size = 950, High = .22f, Middle = .62f, Tall = 1.1f, ViewAz = 340, Hour = 9f, Bodies = [new("phobos", 2, 350, 11, .35f)] },
