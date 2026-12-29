@@ -10,16 +10,16 @@ import bpy
 
 from body import *
 
-BLACK, COAL, INK = hx("15151a"), hx("26262b"), hx("1b2030")
-STEEL, DARK, BRASS, GILT, SILVERY, BONE = hx("9aa0a8"), hx("3c4048"), hx("a9803c"), hx("e0b04a"), hx("cfd6de"), hx("ddd3bd")
+BLACK, COAL, INK = hx("232329"), hx("33333a"), hx("1b2030")
+STEEL, DARK, BRASS, GILT, SILVERY, BONE = hx("9aa0a8"), hx("3c4048"), hx("b4935a"), hx("ecd08a"), hx("cfd6de"), hx("ddd3bd")
 HIDE, SOLE, CANVAS, LINEN = hx("4a3222"), hx("0c0b0a"), hx("8a7a60"), hx("d8cfbd")
 SCREEN, AMBER, WHITE, CYAN = hx("7fe0ff"), hx("ffb14a"), hx("eef2f5"), hx("58c8ff")
 
 # How a Color was bred: height of a man and a woman, breadth, skin, hair
-BREED = dict(Gold=(2.10, 2.00, 1.12, "cf9a6c", "d9a53c"), Silver=(1.84, 1.75, 1.04, "c99a78", "b9bcc2"), White=(1.80, 1.74, .90, "d9bfa8", "e8e4da"), Copper=(1.77, 1.67, 1.02, "bd865e", "7a3f1e"),
-             Blue=(1.84, 1.77, .80, "c3b6b4", "8a96a8"), Yellow=(1.79, 1.69, .96, "c6975f", "b98a3a"), Green=(1.75, 1.66, .92, "b98c64", "2f3a26"), Violet=(1.78, 1.70, .90, "bd8a6c", "4a2c5c"),
-             Orange=(1.76, 1.67, 1.12, "b57a50", "a8501c"), Gray=(1.84, 1.74, 1.10, "b88a6a", "5b5a58"), Brown=(1.70, 1.61, 1.04, "9a6a48", "3d2616"), Obsidian=(2.40, 2.22, 1.34, "d6c6bb", "e9e6df"),
-             Pink=(1.72, 1.65, .86, "d9a88c", "c98a78"), Red=(1.64, 1.55, .98, "b07652", "8a2e14"))
+BREED = dict(Gold=(2.10, 2.00, 1.12, "dfb592", "e2b858"), Silver=(1.84, 1.75, 1.04, "d6b196", "b9bcc2"), White=(1.80, 1.74, .90, "d9bfa8", "e8e4da"), Copper=(1.77, 1.67, 1.02, "cfa283", "7a3f1e"),
+             Blue=(1.84, 1.77, .80, "c3b6b4", "8a96a8"), Yellow=(1.79, 1.69, .96, "d2ad86", "b98a3a"), Green=(1.75, 1.66, .92, "c8a486", "2f3a26"), Violet=(1.78, 1.70, .90, "cda58e", "4a2c5c"),
+             Orange=(1.76, 1.67, 1.12, "c4977a", "a8501c"), Gray=(1.84, 1.74, 1.10, "c69f87", "5b5a58"), Brown=(1.70, 1.61, 1.04, "a87f64", "3d2616"), Obsidian=(2.40, 2.22, 1.34, "d6c6bb", "e9e6df"),
+             Pink=(1.72, 1.65, .86, "e2bda8", "c98a78"), Red=(1.64, 1.55, .98, "c89a80", "94381c"))
 
 
 def body(name, color, detail, woman=False, tall=1.0, wide=1.0, head=None, skin=None, hair=None):
@@ -158,8 +158,7 @@ def shoulders(b, kind=METAL, color=STEEL, size=1.0, rim=None, out=.012, layers=1
 
 def epaulettes(b, color=GILT):
     for s in (1, -1):
-        x = s * b.shoulder * b.w * .82
-        b.box((x, .004, 1.497), (.105 * b.w, .062, .014), METAL, color, at=1)
+        b.arms(1.405, 1.425, METAL, color, .020, rows=2, at=1, sides=(s,), caps=(False, False))
 
 
 def buttons(b, z0=1.10, z1=1.44, n=5, x=.0, color=GILT, grow=.026):
@@ -198,7 +197,7 @@ def trousers(b, kind=SECOND, color=tone(1), grow=.014, low=.10, flare=.010):
 
 def shirt(b, kind=CLOTH, color=tone(1), grow=.012, low=.94, sleeve=.905, loose=0.0, arms=None, sleeve_color=None):
     b.trunk(low, 1.525, kind, color, (lambda t: grow + loose * max(0, 1 - t * 1.6)))
-    b.arms(sleeve, 1.485, arms if arms is not None else kind, sleeve_color or color, grow * .8, flare=.006)
+    b.arms(sleeve, 1.474, arms if arms is not None else kind, sleeve_color or color, grow * .8, flare=.006)
     if sleeve > .95:
         b.arms(.905, sleeve + .03, SKIN, b.skin, 0, rows=6)
 
@@ -282,10 +281,10 @@ def gold_officer(d, woman=False):
     b = body("gold_officer", "Gold", d, woman)
     plain(b, kind=LEATHER, color=hx("101014"))
     (gold_hair_woman if woman else gold_hair_man)(b)
-    trousers(b, PLAIN, hx("1a1a20"))
+    trousers(b, PLAIN, hx("2b2b33"))
     boots_tall(b)
     b.trunk(.93, 1.525, CLOTH, tone(1), .020, 18)
-    b.arms(.93, 1.485, CLOTH, tone(1), .013)
+    b.arms(.93, 1.474, CLOTH, tone(1), .013)
     b.arms(.93, 1.02, METAL, GILT, .019, rows=2, at=1)
     b.skirt(.44, .97, .085, CLOTH, tone(.92), 6, .10, .024, 26)
     b.collar(1.487, .092, CLOTH, tone(1), .020, 24, .010)
@@ -302,23 +301,25 @@ def gold_officer(d, woman=False):
 def gold_knight(d, woman=False, helm=False):
     """Fluted plate over dark mail, a high gorget, a cape in the color of the owner."""
     b = body("gold_knight", "Gold", d, woman, 1.02, 1.05)
-    P, Q = hx("d8b25c"), hx("8c6a2c")
+    P, Q = hx("ead5a0"), hx("bfa26c")
     b.face()
     b.neck()
     b.legs(.10, .95, PLAIN, COAL, .010)
     b.trunk(.80, 1.12, PLAIN, COAL, .012, caps=(True, False))
-    b.legs(.60, .88, METAL, P, .024, rows=4, at=1)
+    b.legs(.58, .86, METAL, P, .015, rows=4, at=1)
     b.legs(.12, .44, METAL, P, .022, rows=5)
     for s in (1, -1):
         b.ball((s * .092, -.050, .50), (.060, .045, .070), METAL, Q, LEG_L if s > 0 else LEG_R, 8, 5, at=1)
     b.boots(.12, METAL, Q, .016, 1.05, DARK)
     b.trunk(1.16, 1.50, METAL, P, .034, 18, 7)
-    b.trunk(1.02, 1.17, METAL, Q, .022, 18, 4)
-    b.panel(1.20, 1.46, -5, 5, METAL, GILT, .046, 3, 5, wide=lambda t: .4 + 1.6 * t)
-    for a in (28, -28):
-        b.panel(1.20, 1.44, a - 9, a + 9, METAL, hx("eccb7c"), .040, 3, 5, at=2, wide=lambda t: .5 + t)
+    b.trunk(1.02, 1.17, PLAIN, hx("4a4650"), .022, 18, 4)
+    b.trunk(1.03, 1.075, METAL, Q, .028, 18, 2, at=1)
+    b.panel(1.20, 1.46, -3, 3, METAL, GILT, .041, 3, 5, wide=lambda t: .4 + 1.6 * t)
+    b.trunk(1.155, 1.185, METAL, GILT, .041, 18, 2, at=1)
+    for a in (24, -24, 48, -48):
+        b.panel(1.20, 1.40, a - 1.6, a + 1.6, METAL, Q, .0375, 2, 4, at=2)
     for i, (a0, a1) in enumerate(((-62, -4), (4, 62), (66, 114), (-114, -66), (118, 242))):
-        b.panel(.76 if i < 4 else .80, 1.04, a0, a1, METAL, P if i % 2 else hx("c49c48"), .036, 5, 4, at=1, limb=SKIRT)
+        b.panel(.76 if i < 4 else .80, 1.04, a0, a1, METAL, P if i % 2 else hx("cdb47c"), .026, 5, 4, at=1, limb=SKIRT)
     b.arms(.92, 1.46, PLAIN, COAL, .008)
     b.arms(.93, 1.12, METAL, P, .020, rows=4, flare=.012)
     b.arms(1.24, 1.38, METAL, Q, .018, rows=3, at=1)
@@ -345,9 +346,9 @@ def helmet(b, color, visor, trim=None, grow=.020, kind=METAL, slit=False):
     face = lambda a: min(a % 360, 360 - a % 360)
     rows = [[(lambda p: (p[0], p[1] * (1.02 if face(j * 360 / n) < 30 else 1), p[2] + (grow if h > .1 else 0)))(b.skull(j * TAU / n, h, grow * k)) for j in range(n)] for h, k in hs]
     wide = 3 if not slit else 2
-    b.grid(rows, lambda i, j: VISOR if visor and .7 > 0 and i == (4 if b.detail == 2 else 2 if b.detail == 1 else -1) and (j < wide * n / 18 or j >= n - wide * n / 18) else kind, color, HEAD, e, at=0, caps=(True, True), crease=40, all_rows=False if b.detail < 2 else True)
+    b.grid(rows, lambda i, j: VISOR if visor and b.detail == 1 and i == 2 and (j < wide * n / 18 or j >= n - wide * n / 18) else kind, color, HEAD, e, at=0, caps=(True, True), crease=40, all_rows=False if b.detail < 2 else True)
     if visor and b.detail == 2:
-        r = [[b.skull(math.radians(a), h, grow + .003) for a in range(-66, 67, 12)] for h in ((-.030, .024) if not slit else (-.012, .012))]
+        r = [[b.skull(math.radians(a), h, grow + .007) for a in range(-66, 67, 12)] for h in ((-.030, .024) if not slit else (-.012, .012))]
         b.grid(r, VISOR, visor, HEAD, e, closed=False, at=2)
     if trim:
         r = [[(lambda p: (p[0] + w, p[1], p[2]))(b.skull(0 if h < .112 else math.pi, abs(h), grow + .006)) for w in (-.010, .010)] for h in (.026, .06, .09, .111)]
@@ -359,7 +360,7 @@ def gown(b, kind=SILK, color=tone(1), wide=.25, bare=True):
     b.skirt(.03, .98, wide, kind, color, 7, .12, .010, rows=8, ease=1.5)
     if bare:
         b.trunk(1.36, 1.525, SKIN, b.skin, .002, 16, 4)
-        b.arms(.905, 1.485, SKIN, b.skin, 0)
+        b.arms(.905, 1.474, SKIN, b.skin, 0)
 
 
 def gold_lady(d):
@@ -381,7 +382,7 @@ def gold_lord(d):
     b = body("gold_lord", "Gold", d)
     plain(b)
     gold_hair_man(b)
-    trousers(b, PLAIN, hx("17161c"))
+    trousers(b, PLAIN, hx("2a2932"))
     shoes(b, hx("0f0e12"))
     shirt(b, SILK, tone(1), .016, .92)
     b.collar(1.487, .070, SILK, tone(1), .016, 50, .008)
@@ -416,7 +417,7 @@ def silver(d, woman=False):
     for s in (1, -1):
         b.panel(1.10, 1.50, s * 24 - 8, s * 24 + 8, METAL, SILVERY, .033, 3, 5, at=1, wide=lambda t: .35 + .8 * t)
     b.skirt(.36 if not woman else .22, .99, .10, SILK, tone(.95), 6, .12, .028, 44)
-    b.arms(.93, 1.485, SILK, tone(1), .018, flare=.022)
+    b.arms(.93, 1.474, SILK, tone(1), .018, flare=.022)
     b.arms(.915, .955, METAL, SILVERY, .020, rows=2, at=2)
     buttons(b, 1.06, 1.38, 5, .0, SILVERY, .034)
     b.tube([(-.05, -.19 * b.w ** .3 - .02, 1.20, .004), (.0, -.20, 1.17, .004), (.07, -.19, 1.21, .004)], METAL, SILVERY, n=4, at=2)
@@ -435,13 +436,14 @@ def copper(d, woman=False):
     trousers(b, PLAIN, hx("3a2a22"))
     shoes(b)
     b.trunk(.94, 1.525, CLOTH, tone(1), .018)
-    b.arms(.93, 1.485, CLOTH, tone(1), .013)
+    b.arms(.93, 1.474, CLOTH, tone(1), .013)
     b.arms(.92, 1.0, SECOND, tone(1), .018, rows=2, at=1)
     b.skirt(.52, .98, .070, CLOTH, tone(.95), 5, .08, .022)
     b.collar(1.487, .060, SECOND, tone(1), .016, 30, .006)
-    belt(b, HIDE, 1.02, .045, .028, hx("c07a44"))
-    b.panel(1.30, 1.48, -66, 66, METAL, hx("b8713c"), .030, 9, 3, at=1, wide=lambda t: .35 + .65 * t)
-    b.badge(0, 1.29, .060, .038)
+    belt(b, HIDE, 1.02, .045, .028, hx("c79a80"))
+    b.panel(1.395, 1.465, -62, 62, METAL, hx("c79a80"), .030, 9, 3, at=1, wide=lambda t: .55 + .45 * t)
+    b.box((0, b.waist(1.35, 0, .034)[1], 1.355), (.070, .010, .080), METAL, hx("c79a80"), at=1)
+    b.badge(0, 1.355, .060, .043)
     slate(b)
     return b
 
@@ -461,7 +463,7 @@ def white(d, woman=False):
     crop(b, 2, .006, .070, .02), bob(b, 3, -.09)
     b.trunk(.94, 1.525, CLOTH, tone(1), .022)
     b.skirt(.03, .98, .17, CLOTH, tone(.96), 8, .14, .024, rows=8)
-    b.arms(.90, 1.485, CLOTH, tone(1), .020, flare=.060, caps=(False, True))
+    b.arms(.90, 1.474, CLOTH, tone(1), .020, flare=.060, caps=(False, True))
     b.collar(1.48, .045, CLOTH, tone(.9), .018, 0, .006)
     for s in (1, -1):
         b.panel(.62, 1.50, s * 20 - 9, s * 20 + 9, PLAIN, hx("b9a77c"), .040, 3, 8, at=1, limb=BODY)
@@ -520,7 +522,7 @@ def yellow(d, woman=False):
     b.trunk(.95, 1.50, CLOTH, tone(1), .022)
     b.panel(.96, 1.51, -13, 13, SECOND, tone(1), .0245, 3, 7, at=1, wide=lambda t: .3 + 1.2 * t)
     b.skirt(.40, .98, .085, CLOTH, tone(.96), 5, .10, .024, 16)
-    b.arms(.92, 1.485, CLOTH, tone(1), .016, flare=.010)
+    b.arms(.92, 1.474, CLOTH, tone(1), .016, flare=.010)
     b.collar(1.485, .045, CLOTH, tone(1), .016, 60, .010)
     b.badge(.08, 1.36, .05, .032)
     e = (b.color + .5) / 16
@@ -576,8 +578,8 @@ def violet(d, woman=False):
     trousers(b, SECOND, tone(1), .022, .16)
     b.boots(.22, LEATHER, hx("3a2440"), .012)
     b.trunk(.94, 1.50, CLOTH, tone(1), .014)
-    b.arms(.905, 1.485, CLOTH, tone(1), .016, sides=(1,), flare=.050, caps=(False, True))
-    b.arms(.905, 1.485, SKIN, b.skin, 0, sides=(-1,))
+    b.arms(.905, 1.474, CLOTH, tone(1), .016, sides=(1,), flare=.050, caps=(False, True))
+    b.arms(.905, 1.474, SKIN, b.skin, 0, sides=(-1,))
     b.arms(1.24, 1.29, METAL, hx("c9a0e0"), .008, rows=2, at=2, sides=(-1,))
     if woman:
         b.skirt(.10, 1.0, .16, CLOTH, tone(.9), 7, .18, .018, dip=-.16)
@@ -606,7 +608,7 @@ def orange(d, woman=False):
     b.trunk(.80, 1.06, CLOTH, tone(1), .020, caps=(True, False))
     b.boots(.26, LEATHER, hx("2a2320"), .022, 1.12)
     b.trunk(1.02, 1.525, SECOND, tone(1), .012)
-    b.arms(1.10, 1.485, SECOND, tone(1), .014, rows=6)
+    b.arms(1.10, 1.474, SECOND, tone(1), .014, rows=6)
     b.arms(.905, 1.13, SKIN, b.skin, 0, rows=5)
     b.panel(1.03, 1.36, -38, 38, CLOTH, tone(1), .024, 7, 5, wide=lambda t: 1 - .25 * t)
     for s in (1, -1):
@@ -630,7 +632,7 @@ def docker(d, woman=False):
     hard_hat(b, hx("d8a030"), lamp=False)
     b.legs(.10, .95, CLOTH, tone(1), .026, flare=.010)
     b.trunk(.80, 1.525, CLOTH, tone(1), .026, caps=(True, False))
-    b.arms(.93, 1.485, CLOTH, tone(1), .022)
+    b.arms(.93, 1.474, CLOTH, tone(1), .022)
     b.boots(.24, LEATHER, hx("231f1c"), .026, 1.15)
     band = hx("e8e0b0")
     b.legs(.30, .345, PLAIN, band, .031, rows=2, at=1)
@@ -663,7 +665,7 @@ def brown(d, woman=False):
         b.skirt(.66, 1.0, .045, CLOTH, tone(.9), 6, .10, .020)
     shoes(b, hx("33241a"))
     b.trunk(.95, 1.51, CLOTH, tone(1), .016)
-    b.arms(1.08, 1.485, CLOTH, tone(1), .018, rows=7, flare=.016)
+    b.arms(1.08, 1.474, CLOTH, tone(1), .018, rows=7, flare=.016)
     b.arms(.905, 1.12, SKIN, b.skin, 0, rows=5)
     b.panel(1.00, 1.50, -14, 14, SECOND, tone(.8), .020, 3, 6, at=1, wide=lambda t: .2 + 1.2 * t)
     b.panel(.93, 1.05, -58, 58, PLAIN, LINEN, .034, 9, 2, at=1)
@@ -688,14 +690,14 @@ def pink(d, woman=True):
         swept(b, 1, .024), bob(b, 2, -.085, .016), tail(b, 3, 1.42)
     if woman:
         gown(b, SILK, tone(1), .19, False)
-        b.arms(.905, 1.485, SILK, tone(1), .006, flare=.050, caps=(False, True))
+        b.arms(.905, 1.474, SILK, tone(1), .006, flare=.050, caps=(False, True))
         b.skirt(.30, 1.02, .13, SILK, tone(.80), 6, .16, .022, 40, at=1)
         shoes(b, hx("c79aa0"))
     else:
         trousers(b, SECOND, tone(1), .020, .10, .012)
         shoes(b, hx("6a4a50"))
         b.trunk(.95, 1.525, SILK, tone(1), .012)
-        b.arms(.915, 1.485, SILK, tone(1), .010, flare=.026)
+        b.arms(.915, 1.474, SILK, tone(1), .010, flare=.026)
         b.skirt(.62, 1.0, .06, SILK, tone(.92), 6, .12, .018, 20)
     b.collar(1.487, .062, SILK, tone(1), .010, 0, .006)
     b.trunk(1.05, 1.10, PLAIN, hx("8a5a64"), .018, 16, 2, at=1)
@@ -726,7 +728,7 @@ def trooper(d, woman=False):
         b.box((s * .100, -.082, .50), (.115, .040, .13), LEATHER, G, l, at=1, bevel=.014)
         b.box((s * .178 * b.w ** .5, .0, .76), (.055, .13, .17), LEATHER, H, l, at=2, bevel=.012)
     b.trunk(1.02, 1.525, PLAIN, H, .014)
-    b.arms(.92, 1.485, PLAIN, H, .013)
+    b.arms(.92, 1.474, PLAIN, H, .013)
     b.arms(.94, 1.10, LEATHER, G, .020, rows=3, at=1)
     b.trunk(1.13, 1.47, LEATHER, G, .036, 16, 6, caps=(True, True))
     b.panel(1.17, 1.42, -40, 40, OWNER, tone(.75), .043, 7, 4, wide=lambda t: .8 + .3 * t)
@@ -777,7 +779,7 @@ def guard(d, woman=False):
     b.trunk(.95, 1.48, CLOTH, tone(1), .028)
     b.panel(.97, 1.49, -11, 11, PLAIN, hx("6a675c"), .0305, 3, 7, at=1, wide=lambda t: .3 + 1.3 * t)
     b.skirt(.70, .98, .035, CLOTH, tone(.85), 5, .10, .030, 18)
-    b.arms(.93, 1.485, CLOTH, tone(1), .020, flare=.010)
+    b.arms(.93, 1.474, CLOTH, tone(1), .020, flare=.010)
     b.collar(1.478, .060, CLOTH, tone(.75), .030, 60, .020)
     b.panel(1.12, 1.24, 40, 72, CLOTH, tone(.5), .032, 3, 2, at=2)
     b.panel(1.02, 1.12, -150, -120, PLAIN, hx("5a4a38"), .032, 3, 2, at=2)
@@ -792,7 +794,7 @@ def guard(d, woman=False):
 def palace_guard(d):
     """The guard of the highest hall: a long aubergine coat under black lacquer, a tall closed helm with a fan, a pale ring on the breast."""
     b = body("palace_guard", "Gray", d, False, 1.10, 1.06)
-    V, L = hx("3d1a52"), hx("17151d")
+    V, L = hx("4d2466"), hx("25222e")
     b.face()
     b.neck(kind=PLAIN, color=L)
     helmet(b, L, hx("c9b8f0"), SILVERY, .024, LEATHER, True)
@@ -801,7 +803,7 @@ def palace_guard(d):
     boots_tall(b, L)
     b.trunk(.94, 1.525, PLAIN, V, .020)
     b.skirt(.16, 1.0, .12, PLAIN, V, 6, .12, .026, 34)
-    b.arms(.92, 1.485, PLAIN, V, .014)
+    b.arms(.92, 1.474, PLAIN, V, .014)
     b.arms(.93, 1.10, LEATHER, L, .021, rows=4, at=1)
     b.trunk(1.14, 1.49, LEATHER, L, .036, 18, 6, caps=(True, True))
     b.collar(1.482, .080, LEATHER, L, .032, 0, .014)
@@ -816,7 +818,7 @@ def palace_guard(d):
             ring.append((px, b.waist(1.33, math.asin(px / (.2 * b.w)), .044)[1], 1.33 + r * math.cos(a)))
         out.append(ring)
     b.grid(out, METAL, SILVERY, closed=False, at=1)
-    b.cape(.20, 1.47, .16, .30, PLAIN, hx("241030"), 4)
+    b.cape(.20, 1.47, .16, .30, PLAIN, hx("35194a"), 4)
     belt(b, L, 1.02, .06, .034, SILVERY)
     b.hands(LEATHER, L, fist=True)
     glaive(b, hx("dfe6ee"), hx("1c1822"))
@@ -860,7 +862,7 @@ def giant(d, woman=False):
     for z in (.16, .25, .34):
         b.legs(z, z + .022, LEATHER, HIDE, .040, rows=2, at=2)
     b.trunk(.95, 1.50, LEATHER, hx("3b2f28"), .018)
-    b.arms(.905, 1.485, SKIN, b.skin, .002)
+    b.arms(.905, 1.474, SKIN, b.skin, .002)
     b.arms(.93, 1.09, LEATHER, hx("2c241f"), .012, rows=3, at=1)
     b.skirt(.52, 1.02, .085, PLAIN, F, 9, .22, .024, 30)
     belt(b, hx("241d19"), 1.0, .09, .034, hx("b9c2ca"))
@@ -879,7 +881,7 @@ def giant(d, woman=False):
 def giant_guard(d, helm=True, woman=False):
     """The same people in the service of others: black lacquered plates, a helm like a pale bony mask."""
     b = body("giant_guard", "Obsidian", d, woman, 1.0, .98)
-    L, M = hx("1a1a1f"), hx("2c2c33")
+    L, M = hx("26262d"), hx("3a3a43")
     b.face()
     b.neck(kind=SKIN)
     if helm:
@@ -942,7 +944,7 @@ def miner(d, woman=False):
     shaggy(b, 3)
     b.legs(.10, .95, CLOTH, tone(1), .024, flare=.006)
     b.trunk(.80, 1.525, CLOTH, tone(1), .024, caps=(True, False))
-    b.arms(.93, 1.485, CLOTH, tone(1), .020)
+    b.arms(.93, 1.474, CLOTH, tone(1), .020)
     b.boots(.36, LEATHER, hx("26211e"), .030, 1.18)
     R = hx("1f1c1b")
     for z in (.55, .72):
@@ -970,7 +972,7 @@ def red_man(d):
     trousers(b, SECOND, tone(1), .020, .12, .012)
     b.boots(.24, LEATHER, hx("2c221c"), .020, 1.08)
     b.trunk(.95, 1.51, CLOTH, tone(1), .016)
-    b.arms(1.14, 1.485, CLOTH, tone(1), .018, rows=6)
+    b.arms(1.14, 1.474, CLOTH, tone(1), .018, rows=6)
     b.arms(1.12, 1.17, CLOTH, tone(.8), .024, rows=2, at=1)
     b.arms(.905, 1.15, SKIN, b.skin, 0, rows=5)
     for s in (1, -1):
@@ -989,12 +991,12 @@ def red_woman(d, dance=True):
     red_hair_woman(b)
     b.boots(.22, LEATHER, hx("30221b"), .014)
     b.legs(.08, .95, SKIN, b.skin, .002, at=1)
-    b.skirt(.10, 1.01, .23, PLAIN, hx("5e1a14"), 9, .16, .012, sway=1.0)
-    b.skirt(.30, 1.02, .19, PLAIN, hx("9a3018"), 8, .16, .020, at=1, dip=.03)
-    b.skirt(.52, 1.03, .14, PLAIN, hx("c1572a"), 7, .18, .028, at=0, dip=-.05)
+    b.skirt(.10, 1.01, .23, PLAIN, hx("5e1a14"), 9, .14, .012, sway=1.0)
+    b.skirt(.30, 1.02, .215, PLAIN, hx("9a3018"), 9, .14, .030, at=1, dip=.02)
+    b.skirt(.52, 1.03, .185, PLAIN, hx("c1572a"), 9, .14, .044, at=0, dip=-.03)
     b.trunk(1.0, 1.36, SECOND, tone(1), .016)
     b.trunk(1.30, 1.50, PLAIN, hx("cbb898"), .010, 16, 4)
-    b.arms(1.12, 1.485, PLAIN, hx("cbb898"), .016, rows=6, flare=.020)
+    b.arms(1.12, 1.474, PLAIN, hx("cbb898"), .016, rows=6, flare=.020)
     b.arms(.905, 1.15, SKIN, b.skin, 0, rows=5)
     for z in (1.10, 1.16, 1.22):
         b.panel(z, z + .010, -12, 12, LEATHER, hx("d8c49a"), .021, 3, 2, at=2)
@@ -1011,7 +1013,7 @@ def red_wife(d):
     b.legs(.08, .95, PLAIN, hx("2c241e"), .004, at=1)
     b.skirt(.13, 1.0, .12, CLOTH, tone(.92), 8, .15, .016)
     b.trunk(.96, 1.50, CLOTH, tone(1), .016)
-    b.arms(1.02, 1.485, CLOTH, tone(1), .016, rows=7, flare=.012)
+    b.arms(1.02, 1.474, CLOTH, tone(1), .016, rows=7, flare=.012)
     b.arms(.905, 1.06, SKIN, b.skin, 0, rows=4)
     rows = [[(lambda p: (p[0] * 1.10, p[1], z - .10 * math.cos(j * TAU / 18) ** 2))(b.waist(min(z, 1.50), j * TAU / 18, g)) for j in range(18)] for z, g in ((1.24, .045), (1.36, .050), (1.48, .030), (1.55, .022))]
     b.grid(rows, SECOND, lambda i, j: tone(1 if (i + j) % 2 else .8), at=1, caps=(False, False), opt=5)
@@ -1034,7 +1036,7 @@ def child(d, girl=False, color="Red"):
         b.legs(.08, .95, SKIN, b.skin, .002)
         b.skirt(.36, 1.04, .14, CLOTH, tone(1), 7, .15, .014)
         b.trunk(1.0, 1.51, CLOTH, tone(1), .014)
-        b.arms(1.18, 1.485, CLOTH, tone(1), .016, rows=5, flare=.014)
+        b.arms(1.18, 1.474, CLOTH, tone(1), .016, rows=5, flare=.014)
         b.arms(.905, 1.20, SKIN, b.skin, 0, rows=5)
         b.trunk(1.03, 1.08, SECOND, tone(1), .022, 16, 2, at=1)
     else:
@@ -1042,7 +1044,7 @@ def child(d, girl=False, color="Red"):
         trousers(b, SECOND, tone(1), .024, .20, .016)
         b.legs(.08, .24, SKIN, b.skin, .002, rows=3)
         b.trunk(.90, 1.51, CLOTH, tone(1), .022)
-        b.arms(1.06, 1.485, CLOTH, tone(1), .020, rows=6, flare=.012)
+        b.arms(1.06, 1.474, CLOTH, tone(1), .020, rows=6, flare=.012)
         b.arms(.905, 1.10, SKIN, b.skin, 0, rows=4)
     b.boots(.14, LEATHER, hx("33261e"), .016)
     return b

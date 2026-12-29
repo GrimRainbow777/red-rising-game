@@ -50,7 +50,7 @@ public static class Wardrobe
         bool high = zone is Zone.High or Zone.Palace or Zone.Plaza or Zone.Park, low = zone is Zone.Low or Zone.Works or Zone.Mine or Zone.Fields; float worn = high ? 0 : low ? .35f + .6f * b : zone is Zone.Port ? .25f + .4f * b : .10f + .25f * b;
         if (high && region >= 0 && color is "Silver" or "Copper" or "Violet" or "Pink" or "Child" && a < .5f && fashions.TryGetValue(Rules.Lore.Regions[region].World, out var l)) paint = l[(h >> 7) % l.Length].Lerp(paint, .25f);
         if (figure is "gold_lady" or "gold_lord" && a < .3f) paint = new Color("d8b04c");
-        if (low && color != "Gold") paint = paint.Lerp(Ash, zone == Zone.Low ? .30f + .30f * a : .18f * a); float k = .82f + .32f * b; return new(figure, new(paint.R * k, paint.G * k, paint.B * k, 1 - worn));
+        if (low && color != "Gold") paint = paint.Lerp(Ash, zone == Zone.Low ? .16f + .28f * a : .15f * a); float k = .82f + .32f * b; return new(figure, new(paint.R * k, paint.G * k, paint.B * k, 1 - worn));
     }
 
     /// <summary>Old names, and names for a role.</summary>
