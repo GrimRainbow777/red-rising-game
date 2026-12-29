@@ -103,7 +103,7 @@ public static class Balance
     /// <summary>Helium-3 that an Iron Rain burns before the first legion is counted. Each legion burns 2 more.</summary>
     public const double RainFuel = 10;
     /// <summary>In a long match an Iron Rain needs this many legions at once, and the blessing of the Whites, who give it only to a House with this much standing, for this much influence.</summary>
-    public const int GrandRain = 8; public const double BlessingStanding = 40, BlessingPrice = 12;
+    public const int GrandRain = 8; public const double BlessingStanding = 35, BlessingPrice = 12;
     /// <summary>Helium-3 that the fleet burns on its way to the orbit of the next world.</summary>
     public const double FleetFuel = 8;
     /// <summary>Chance that a fleet drives off another one. Only the Command of the two Imperators counts.</summary>
@@ -141,7 +141,7 @@ public static class Balance
     public static List<(double By, string Why)> RisingGrowth(House? h, int region, int provinces, int easyRule, double progress, bool open, bool claim, int rebels, bool secret = false)
     {
         double red = h?.Mood(Color.Red).Loyalty ?? 38;
-        List<(double By, string Why)> g = [((60 - red) / 60 * 3.2, red < 60 ? "unhappy Reds" : "loyal Reds"), (Lore.Regions[region].Helium * .2, "helium-3 to dig"), (.6 + 2.8 * progress, "time")];
+        List<(double By, string Why)> g = [((60 - red) / 60 * 3.2, red < 60 ? "unhappy Reds" : "loyal Reds"), (Lore.Regions[region].Helium * .2, "helium-3 to dig"), (.9 + 3 * progress, "time")];
         if (h != null)
         {
             g.Add((h.Quota switch { Quota.Merciful => -.7, Quota.Brutal => 1.6, _ => 0 }, $"{h.Quota.ToString().ToLowerInvariant()} quota"));
@@ -228,7 +228,7 @@ public static class Balance
         }
         if (io) cr += IoHarvest * rim;
         cr *= h.Mood(Color.Silver).Output * (h.Id == HouseId.Julii ? 1.2 : 1) * (h.Has("charter") ? 1.15 : 1);
-        he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.6 : 1) * (h.Has("laurel") ? 1.25 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
+        he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.25 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
             * QuotaYield(h.Quota);
         inf = inf * (.4 + .6 * h.Mood(Color.Copper).Output) + FameInfluence(h);
         return new(cr * pace, he * pace, inf * pace, Math.Max(0, troops - FreeLegions * count) * Wage * RealmPrice(count) * pace);
@@ -282,13 +282,13 @@ public static class Balance
     /// <summary>A crackdown works from the first number on, a province can rise up from the second, and from the third its owner notices once the Rising is public.</summary>
     public const double CrackdownFrom = 20, UprisingFrom = 65, NoticedFrom = 50;
     /// <summary>What an uprising turns into: the stronger the Rising in the province and the angrier the Reds, the worse.</summary>
-    public static Uprising UprisingMood(double rising, double redLoyalty) => rising + .8 * (50 - redLoyalty) is var heat && heat < 76 ? Uprising.Strike : heat < 88 ? Uprising.Raid : Uprising.Massacre;
+    public static Uprising UprisingMood(double rising, double redLoyalty) => rising + .8 * (50 - redLoyalty) is var heat && heat < 57 ? Uprising.Strike : heat < 64 ? Uprising.Raid : Uprising.Massacre;
     /// <summary>Turns that a strike lasts unless relief or a crackdown ends it. Most helium-3 and credits that a raid carries off. Loyalty that Golds and Silvers lose when a province is taken in a massacre.</summary>
     public const int StrikeTurns = 3; public const double RaidHelium = 10, RaidCredits = 15, MassacreHurt = 4;
     /// <summary>What the hidden base adds to the Rising in every province. Informants who report from its province find it with this chance each turn.</summary>
-    public const double BaseGrowth = .5, BaseFind = .3;
+    public const double BaseGrowth = .5, BaseFind = .12;
     /// <summary>Storming the base costs this many credits. It brings standing and takes away this much of the Rising in every province. An agreement with it does that only for the House that makes it.</summary>
-    public const double StormPrice = 25, StormFame = 7, StormRelief = 12, StormHurt = 6, PactRelief = 25, PactLoyalty = 8, PactGold = 8;
+    public const double StormPrice = 25, StormFame = 7, StormRelief = 8, StormHurt = 6, PactRelief = 25, PactLoyalty = 8, PactGold = 8;
     public static double CrackdownPower(House h) => h.Has("quality") ? 45 : 30;
     /// <summary>What a crackdown does with the Reds, and what it does to the Rising where there was almost none.</summary>
     public const double CrackdownFear = 8, CrackdownHurt = 5, CrackdownBackfire = 9, BackfireHurt = 7;

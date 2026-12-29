@@ -46,7 +46,7 @@ public static class Lore
         new(11, World.Mars, "Utopia", "Islands and mines", 43, 107, false, 4, 4, 0, 0, 4, [1, 8, 10], "Low islands where the northern sea drowned the plain, with shafts below the waves. The name is an old joke among the people who dig there."),
         new(12, World.Mars, "Phobos", "Moon of docks", 0, 0, true, 9, 0, 1, 1, 9, [4, 5, 17, 18, 31], "Thirty million people live in its needles and hollows, and all the helium-3 of Mars passes through its docks."),
 
-        new(13, World.Luna, "The Citadel", "The Sovereign's seat", 8, -8, false, 6, 0, 5, 3, 18, [14, 15], "Woods, lakes and villas around one tower shaped like a sword. Purple Praetorians guard whoever sits here.", "in the"),
+        new(13, World.Luna, "The Citadel", "The Sovereign's seat", 8, -8, false, 6, 0, 5, 3, 17, [14, 15], "Woods, lakes and villas around one tower shaped like a sword. Purple Praetorians guard whoever sits here.", "in the"),
         new(14, World.Luna, "The High City", "City of layers", -16, 38, false, 9, 0, 3, 1, 9, [13, 15, 16, 18], "The greatest city of the Society, street above street. Every level down is darker, poorer and louder, until the last one, which is called Lost City.", "in the"),
         new(15, World.Luna, "Sea of Serenity", "Crowded shore", 40, 14, false, 7, 0, 2, 0, 5, [13, 14, 16, 17], "Towers stand shoulder to shoulder along the dark water. One district alone holds five million people, and all of them are late.", "in the"),
         new(16, World.Luna, "Mare Anguis", "Harbor districts", 22, 74, false, 6, 1, 0, 0, 5, [14, 15, 17], "The Serpent Sea, and the millions who live along it. The tenements go down to the waterline. The rents do not."),
@@ -68,13 +68,13 @@ public static class Lore
         new(29, World.Mercury, "Borealis", "Polar plains", 62, 60, false, 7, 1, 0, 0, 5, [28, 30], "Smooth northern plains where the shade lasts long enough to work."),
         new(30, World.Mercury, "Discovery", "Metal mines", -38, 48, false, 7, 1, 0, 0, 5, [28, 29], "A cliff longer than some countries, cut open for its iron."),
 
-        new(31, World.Jupiter, "Ganymede Dockyards", "The great ring", 0, 0, true, 9, 0, 0, 2, 9, [12, 32, 35], "A gray curve of docks two hundred kilometers long, high above the moon. The oldest slip is two and a half centuries old.", "at the"),
-        new(32, World.Jupiter, "Ganymede", "Forests and oceans", 0, 0, true, 8, 0, 1, 0, 9, [31, 33, 34, 35], "The largest moon of all, blue and green and glowing with cities."),
+        new(31, World.Jupiter, "Ganymede Dockyards", "The great ring", 0, 0, true, 8, 0, 0, 2, 11, [12, 32, 35], "A gray curve of docks two hundred kilometers long, high above the moon. The oldest slip is two and a half centuries old.", "at the"),
+        new(32, World.Jupiter, "Ganymede", "Forests and oceans", 0, 0, true, 7, 0, 1, 0, 9, [31, 33, 34, 35], "The largest moon of all, blue and green and glowing with cities."),
         new(33, World.Jupiter, "Io", "Farms under shields", 0, 0, true, 6, 1, 1, 2, 7, [32, 34], "The breadbasket of the Rim. Round green farms lie under shields in a yellow desert, and feed every table from here to Uranus."),
-        new(34, World.Jupiter, "Europa", "Banks and storms", 0, 0, true, 9, 0, 0, 0, 6, [32, 33], "One dark sea, quiet banks, and holiday homes with very thick windows. The hurricanes pay no attention to either."),
-        new(35, World.Jupiter, "Callisto", "Training grounds", 0, 0, true, 6, 1, 1, 1, 8, [9, 31, 32, 36], "Old, scarred and full of recruits. Half of the Rim has learned to march here, and the road to Saturn begins here."),
+        new(34, World.Jupiter, "Europa", "Banks and storms", 0, 0, true, 9, 0, 0, 0, 8, [32, 33], "One dark sea, quiet banks, and holiday homes with very thick windows. The hurricanes pay no attention to either."),
+        new(35, World.Jupiter, "Callisto", "Training grounds", 0, 0, true, 6, 1, 1, 1, 11, [9, 31, 32, 36], "Old, scarred and full of recruits. Half of the Rim has learned to march here, and the road to Saturn begins here."),
 
-        new(36, World.Saturn, "Titan", "Amber cities", 0, 0, true, 8, 1, 1, 1, 9, [35, 37, 38], "Lamps burn all day under the orange haze. The ArchGovernor here obeys Luna, as soon as the mail arrives."),
+        new(36, World.Saturn, "Titan", "Amber cities", 0, 0, true, 8, 1, 1, 1, 10, [35, 37, 38], "Lamps burn all day under the orange haze. The ArchGovernor here obeys Luna, as soon as the mail arrives."),
         new(37, World.Saturn, "Iapetus", "Two-faced moon", 0, 0, true, 6, 2, 1, 0, 5, [36, 38], "One side black, one side white. The miners say it suits their masters."),
         new(38, World.Saturn, "Enceladus", "Ice harbors", 0, 0, true, 7, 1, 0, 0, 5, [36, 37], "Fountains of ice taller than any tower, and quiet harbors beneath them."),
     ];
@@ -131,10 +131,12 @@ public static class Lore
     /// Legions and buildings in each province with which a House begins at home. Neighbors is the number of other Houses that begin on the same world.
     /// A crowded world leaves less room to grow, but its land is older and richer. The quiet east is the other way round.
     /// </summary>
-    public static (int Legions, int Works) StartOf(HouseId h, int neighbors) => h switch
+    public static (int Legions, int Works) StartOf(HouseId h, MapSize m, int neighbors) => h switch
     {
-        HouseId.Augustus => (5, Math.Clamp(2 * neighbors - 1, 0, 4)), HouseId.Bellona => (7, neighbors), HouseId.Julii => (7, 3),
-        HouseId.Telemanus => (6, 4 - neighbors), HouseId.Lune => (2, neighbors), _ => (5, Math.Min(neighbors, 2)),
+        HouseId.Augustus => (m == MapSize.System ? 10 : 5, Math.Clamp(2 * neighbors - 1, 0, 4)), HouseId.Bellona => (7, neighbors), HouseId.Julii => (m == MapSize.Mars ? 6 : 7, m == MapSize.Luna ? 5 : m == MapSize.Mars ? 2 : 3),
+        HouseId.Telemanus => (m >= MapSize.Core ? 8 : 6, (m == MapSize.System ? 6 : 4) - neighbors), HouseId.Lune => (3, 1 + neighbors),
+        // On the largest map the Moon Lords have Jupiter to themselves. In the Core they are guests in a single province.
+        _ => m == MapSize.System ? (2, 0) : m == MapSize.Core ? (7, 2) : (6, Math.Min(neighbors, 2)),
     };
     /// <summary>The part of a starting place that a House gets when places are dealt at random: two provinces, and on the larger maps one more for each other House on the same world.</summary>
     public static int[] Land(int[] place, MapSize m, IEnumerable<int[]> others) => [.. place.Take(m == MapSize.Mars ? 2 : 2 + others.Count(o => Regions[o[0]].World == Regions[place[0]].World))];
@@ -159,7 +161,7 @@ public static class Lore
 
     public static readonly HouseInfo[] Houses =
     [
-        new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 60% more helium-3.", "The Rising grows 10% faster in your provinces."),
+        new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 40% more helium-3.", "The Rising grows 10% faster in your provinces."),
         new(HouseId.Bellona, "Bellona", "The eagle of Mars", "Your troops fight 8% better, and your champion has 1 more Blade in a duel.", "Refusing a duel costs you twice as much standing."),
         new(HouseId.Julii, "Julii", "The sun of trade", "Your provinces give 20% more credits.", "Few trust you. Everything bought with influence costs 20% more."),
         new(HouseId.Lune, "Lune", "The crescent of Luna", "You start with 8 more standing and earn 3 extra influence each turn.", "Whenever you lose standing, you lose 25% more."),

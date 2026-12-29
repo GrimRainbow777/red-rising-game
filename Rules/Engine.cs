@@ -50,7 +50,7 @@ public sealed class Engine
             s.Houses.Add(h);
             foreach (var o in Enum.GetValues<Office>()) h.Circle.Add(e.NewPerson($"{e.FreshName(h)} au {Lore.Of(h.Id).Name}", h.Id, o));
             h.Orbit = Lore.Regions[starts[seat][0]].World; h.LongMatch = c.Turns > Balance.UsualTurns(c.Map);
-            var (legions, works) = c.HomeStarts ? Lore.StartOf(h.Id, starts.Count(p => p != starts[seat] && Lore.Regions[p[0]].World == Lore.Regions[starts[seat][0]].World)) : (5, 0);
+            var (legions, works) = c.HomeStarts ? Lore.StartOf(h.Id, c.Map, starts.Count(p => p != starts[seat] && Lore.Regions[p[0]].World == Lore.Regions[starts[seat][0]].World)) : (5, 0);
             foreach (int r in starts[seat]) (s.Regions[r].Owner, s.Regions[r].Troops, s.Regions[r].Markets, s.Regions[r].Mines) = (seat, legions, (works + 1) / 2, works / 2);
             e.Tell(h, NewsKind.Politics, c.Map == MapSize.Mars
                 ? "The ArchGovernor of Mars is dead and Agea has no master. Whoever holds the city and enough of the planet will be ArchGovernor."
