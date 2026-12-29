@@ -102,7 +102,7 @@ void fragment() {
 		light *= 0.55;
 #endif
 		col *= 0.4;
-		if (screen) { light = news_at(pane_at, pane_x, pane_y) * mix(0.95, 1.9, max(night, gloom)); col = light * 0.1; }
+		if (screen) { light = news_at(pane_at, pane_x, pane_y) * mix(0.95, 1.45, max(night, gloom)); col = light * 0.1; }
 	}
 	light += c.rgb * max(COLOR.b, 0.0) * mix(0.5, 2.2, night);
 	// The street lamps throw their light on the foot of every house.

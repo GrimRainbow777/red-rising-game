@@ -25,7 +25,7 @@ public static class CitySigns
     /// <summary>A pyramid with an edge toward the viewer, on three long steps, in a ring. Both sides are the same.</summary>
     static CityMesh Pyramid(int sides)
     {
-        const float r = 5, deep = .32f; var m = new CityMesh { Mark = new(1, 0, .10f, 0) }; Vector3 At(float x, float y, float z) => new(x, r + y, z); Vector3 Rim(int i, float q, float z) { var (x, y) = MathF.SinCos(i * MathF.Tau / sides); return At(x * q, y * q, z); }
+        const float r = 5, deep = .32f; var m = new CityMesh { Mark = new(1, 0, .3f, 0) }; Vector3 At(float x, float y, float z) => new(x, r + y, z); Vector3 Rim(int i, float q, float z) { var (x, y) = MathF.SinCos(i * MathF.Tau / sides); return At(x * q, y * q, z); }
         foreach (int e in new[] { 1, -1 })
         {
             void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d) { if (e > 0) m.Quad(a, b, c, d, "gold"); else m.Quad(d, c, b, a, "gold"); }
