@@ -12,6 +12,10 @@ uniform vec3 owner : source_color = vec3(0.9, 0.7, 0.2);
 uniform float single = 0.0;                                  // 1 for a mesh that is not part of a crowd of copies
 uniform float anger = 0.0;                                   // how much the walls are painted with the signs of the Rising
 uniform sampler2D marks : repeat_disable, filter_linear_mipmap_anisotropic;   // four of those signs in a row
+#ifdef MOVING
+uniform float clearing = 0.0;                                // traffic that comes nearer than this to a high camera fades away
+varying float v_gap;
+#endif
 uniform float awake = 0.42;                                  // share of the windows that are lit at night
 varying vec4 v_own;
 varying vec3 v_at;
@@ -34,7 +38,7 @@ void vertex() {
 	vec3 t = abs(NORMAL.y) < 0.9 ? normalize(cross(vec3(0.0, 1.0, 0.0), NORMAL)) : vec3(1.0, 0.0, 0.0);
 	TANGENT = t; BINORMAL = cross(NORMAL, t);
 #ifdef MOVING
-	mat3 turn; vec3 at; ride(MODEL_MATRIX, paths, clock, turn, at);
+	mat3 turn; vec3 at; ride(MODEL_MATRIX, paths, clock, turn, at); v_gap = distance(at, CAMERA_POSITION_WORLD) - clearing;
 	v_at = at + turn * VERTEX * MODEL_MATRIX[0].y; v_base = 20.0; v_up = turn * NORMAL;
 	VERTEX = (VIEW_MATRIX * vec4(v_at, 1.0)).xyz; mat3 view = mat3(VIEW_MATRIX) * turn; NORMAL = view * NORMAL; TANGENT = view * TANGENT; BINORMAL = view * BINORMAL;
 #else
@@ -54,6 +58,9 @@ float room(vec2 at, vec3 d, float h) {
 }
 
 void fragment() {
+#ifdef MOVING
+	if (clearing > 1.0 && v_gap < 40.0 * fract(dot(floor(FRAGCOORD.xy), vec2(0.754878, 0.569840)))) discard;
+#endif
 	int layer = int(v_layer + 0.5);
 	vec4 c = texture(sheet, vec3(UV, float(layer)));
 	vec4 d = texture(sheet_data, vec3(UV, float(layer)));

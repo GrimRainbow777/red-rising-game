@@ -190,7 +190,8 @@ public sealed partial class CityPlan
             // Guards on the roof of the pot's hatch, at the lift, and on the scaffold.
             c.Posts("Gray", [.. Enumerable.Range(0, 8).Select(i => { var o = P.Ahead.Rotated(i * MathF.Tau / 8) * 10.5f; return (P.At(Lift + o) + new Vector3(0, .05f, 0), Face(o)); }), .. new[] { -6f, 6 }.Select(x => (new Vector3(P.Local(x, 2).X, 4.8f, P.Local(x, 2).Y), Face(-P.Ahead)))]);
             var s = P.At(Silk); foreach (float r in new[] { 19f, 33, 47 }) c.Walkway(Ring(s, r), Zone.Low, 9, 1.5f, true); c.Gathering(s, Zone.Low, 90, 10, 44);
-            foreach (var (a, b) in Girders()) c.Crawl("spiderworm", [a + new Vector3(0, .85f, 0), b + new Vector3(0, .85f, 0)], 27, .22f, 1.25f);
+            // None of them crawls right before the eyes of whoever comes in.
+            var flat = Silk - CityPlan.Compass(Look.ViewAz + 18) * 45; var door = new Vector3(flat.X, 26, flat.Y); foreach (var (a, b) in Girders().Where(g => Geometry3D.GetClosestPointToSegment(door, g.A, g.B).DistanceTo(door) > 15)) c.Crawl("spiderworm", [a + new Vector3(0, .85f, 0), b + new Vector3(0, .85f, 0)], 27, .22f, 1.25f);
             var d = new Vector3(Deep.X, 0, Deep.Y); c.Walkway(Ring(d, 58), Zone.Mine, 12, 1.4f, true); c.Gathering(d, Zone.Mine, 70, 58, 66); for (int k = 0; k < 4; k++) c.Walkway(Ring(d, 39.3f, -13.8f - k * 23), Zone.Mine, 7, .5f, true);
             Lamps(life); Up(c, life);
         }

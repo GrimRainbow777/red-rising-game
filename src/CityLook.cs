@@ -134,7 +134,7 @@ public sealed record CityLook
             },
             14 => luna with
             {
-                Site = Site.Platforms, Size = 1150, Lush = .4f, Lamp = new("ffcf90"), Zenith = new("2c4c94"), Horizon = new("a9b2cc"), Dusk = new("ff9560"), NightGlow = new("1f1b36"), Clouds = .25f, Sight = 10000,
+                Site = Site.Platforms, Size = 1150, Lush = .4f, Lamp = new("ffcf90"), Zenith = new("2c4c94"), Horizon = new("bca4a6"), Dusk = new("ff9560"), NightGlow = new("1f1b36"), Clouds = .25f, Sight = 10000,
                 ViewAz = 14, ViewDown = 10, ViewAway = 1500, Hour = 17.4f, SunAz = 140, Bodies = [new("earth", 13, 33, 11, .15f)],
             },
             15 => luna with { Site = Site.Coast, Fluid = Fluid.Sea, Water = new("0a1a26"), Size = 900, Tall = 1.6f, High = .3f, Middle = .7f, Lush = .04f, ViewAz = 14, Hour = 18f, SunAz = 235, Zenith = new("243a62"), Horizon = new("90a6c4"), Sight = 7500, Clouds = .35f, Bodies = [new("earth", 19, 22, 16, .12f)] },

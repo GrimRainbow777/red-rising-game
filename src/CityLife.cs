@@ -102,13 +102,15 @@ public partial class CityLife : Node3D
         old.Multimesh.Buffer = [.. data]; old.Multimesh.VisibleInstanceCount = n; old.Visible = true; return old;
     }
     public void Refresh() => stale = true;
-    static readonly StringName Larger = "larger";
+    static readonly StringName Larger = "larger", Clearing = "clearing"; float cleared = -1;
 
     const float First = 13, Second = 48; float next; public int Form4Test = -1;
     /// <summary>Decides who is seen and in which form. People who are near are told apart one by one, everything else in groups.</summary>
     public void Look(Camera3D cam, bool moved, float night, float above, float clock)
     {
         float larger = 1 + .9f * MapGeo.Smooth(50, 320, above); if (shine != null) shine.Visible = shines.Count > 0; CityParts.Look("figure").SetShaderParameter(Larger, larger);
+        // From high up nothing drives or flies right before the eyes. In the streets it does.
+        float clearing = cam is CityCamera c ? 110 * MapGeo.Smooth(130, 260, c.Away) : 0; if (clearing != cleared) { cleared = clearing; foreach (var n in new[] { "move", "figure" }) CityParts.Look(n).SetShaderParameter(Clearing, clearing); }
         if (cam is CityCamera { At.Room: var at0 } && at0 != room) (room, stale) = (at0, true);
         // Walkers come nearer by themselves, so the picture is put in order a few times each second even when nobody turns the camera.
         if (!moved && !stale && (above > Second * 1.5f || Math.Abs(clock - next) < .3f)) return; stale = false; next = clock;
