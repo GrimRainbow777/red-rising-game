@@ -36,7 +36,7 @@ public partial class CityLife
     {
         (Passer, Vector3)? best = null; float first = reach; foreach (var (who, feet) in Near(from, reach, clock))
         {
-            var head = who.Head(clock); var two = Geometry3D.GetClosestPointsBetweenSegments(from, from + way * reach, feet, head); float d = two[0].DistanceTo(from); if (d < first && two[0].DistanceTo(two[1]) < Math.Max(.38f, d * .008f) * Grown) (first, best) = (d, (who, feet));
+            var head = who.Head(clock); var two = Geometry3D.GetClosestPointsBetweenSegments(from, from + way * reach, feet, head); float d = two[0].DistanceTo(from); if (d < first && two[0].DistanceTo(two[1]) < Math.Max(.5f, d * .009f) * Grown) (first, best) = (d, (who, feet));
         }
         return best;
     }
