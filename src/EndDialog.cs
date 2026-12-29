@@ -13,7 +13,7 @@ public static class EndDialog
     {
         var v = g.V; bool rising = v.Winner < 0, won = v.Winner == v.Seat, shared = v.Rivals.Any(r => r.Human);
         // Everything on this screen wears the winner's color, buttons included. The player's own color returns with the map.
-        var mine = Ui.Accent; var tone = Ui.Accent = rising ? Ui.RebelRed.Lightened(.2f) : Ui.Of(g.HouseOf(v.Winner)); var (title, text) = Words(v, rising ? "" : g.HouseName(v.Winner), won, shared);
+        var mine = Ui.Accent; var tone = Ui.Accent = rising ? Ui.RebelRed.Lightened(.2f) : Ui.Ink(g.HouseOf(v.Winner)); var (title, text) = Words(v, rising ? "" : g.HouseName(v.Winner), won, shared);
         var c = g.Dialog(1080); g.Unfold(); c.Bare(); c.AddThemeConstantOverride("separation", 0);
         var badge = c.Add(rising ? Kit.Badge("rising", tone, 132) : Kit.Badge(g.HouseOf(v.Winner), 132)); badge.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; c.Add(Kit.Gap(12));
         var seat = Scene.Over(v.Throne, Scene.Eclipse); g.Backdrop(new Vista(seat with { Lat = seat.Lat + 10, Radius = 900, Wash = new(tone, rising ? .8f : .35f), Lamps = rising ? 5 : 3, Dawn = rising ? .5f : 1.3f }).Behind(badge, c.GetParent<Control>()), .7f);
@@ -94,7 +94,7 @@ public partial class Course : Control
     public Course(GameScreen g) { game = g; MouseFilter = MouseFilterEnum.Stop; TextureFilter = TextureFilterEnum.LinearWithMipmaps; MouseExited += () => { at = -1; QueueRedraw(); }; }
 
     IReadOnlyList<Census> Past => game!.V.History;
-    (string Name, Color Tint, Texture2D Icon) Who(int s) => s < Past[0].Held.Length - 1 ? (game!.HouseName(s), Ui.Of(game.HouseOf(s)), Ui.Sigil(game.HouseOf(s))) : ("The Rising", Ui.RebelRed.Lightened(.15f), Ui.Icon("rising"));
+    (string Name, Color Tint, Texture2D Icon) Who(int s) => s < Past[0].Held.Length - 1 ? (game!.HouseName(s), Ui.Ink(game.HouseOf(s)), Ui.Small(game.HouseOf(s))) : ("The Rising", Ui.RebelRed.Lightened(.15f), Ui.Icon("rising"));
     /// <summary>Turns can be missing: once the last human House has fallen, the others play on without the screen.</summary>
     float X(int i) => Left + (Size.X - Left - Right) * (Past[i].Turn - Past[0].Turn) / Math.Max(1, Past[^1].Turn - Past[0].Turn);
 

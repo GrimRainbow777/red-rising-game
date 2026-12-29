@@ -48,7 +48,7 @@ public sealed class RivalsWindow : GameWindow
 
     void Rival(Container parent, RivalView r)
     {
-        var info = Lore.Of(r.Id); var tint = Ui.Of(r.Id); parent.Add(Sheet(out var c, 18, tint, gap: 14));
+        var info = Lore.Of(r.Id); var tint = Ui.Ink(r.Id); parent.Add(Sheet(out var c, 18, tint, gap: 14));
         if (r.Claiming) Claim(c, r);
         var head = c.Add(Kit.Row(14)); head.Add(Kit.Badge(r.Id, 54)); var name = head.Add(Kit.Col(-3)).Mid(); name.Add(Kit.Label("House " + info.Name, 24, tint, Ui.Title)); name.Add(Kit.Label(info.Words + (r.Human ? ", played at this table" : ""), 15, Ui.Dim));
         head.Add(Kit.Spring()); if (r.HasCause && r.Relation != Relation.War) head.Add(Chip("claim", "You have a just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
@@ -92,7 +92,7 @@ public sealed class RivalsWindow : GameWindow
     {
         bool restless = p.Wants != p.Office && r.Id != HouseId.Telemanus;   // in House Telemanus loyalty does not wear away
         var top = c.Add(new RichBox()).Tip($"{p.Name}\n{p.Office}. {Theirs(Lore.OfficeText(p.Office))}\nCommand {p.Command}, Cunning {p.Cunning}, Blade {p.Blade}.\n{p.Trait}. {Lore.TraitText(p.Trait)}" + (p.Wants == p.Office ? "" : $"\nWants to be {p.Wants}." + (restless ? " That wears on their loyalty." : ""))).Add(Kit.Row(10)).Quiet();
-        top.Add(Portrait.Of(p, r.Id, 74)); var t = top.Add(Kit.Col(1)).Quiet().Grow().Mid(); t.Add(Kit.Label(FirstName(p), 18, Ui.Text, Ui.Semi)).Quiet();
+        top.Add(Portrait.Of(p, r.Id, 74, restless ? Temper.Doubtful : V.Me.Relations[r.Seat] == Relation.War ? Temper.Hostile : Temper.Loyal)); var t = top.Add(Kit.Col(1)).Quiet().Grow().Mid(); t.Add(Kit.Label(FirstName(p), 18, Ui.Text, Ui.Semi)).Quiet();
         var office = t.Add(Kit.Row(5)).Quiet(); office.Add(Kit.Icon(IconOf(p.Office), 14)); office.Add(Kit.Label(p.Office.ToString(), 15, Ui.Dim)).Quiet(); t.Add(Kit.Label(p.Trait + (restless ? ", restless" : ""), 14, restless ? Ui.Warn : Ui.Dim)).Quiet();
         var skills = t.Add(Kit.Row(4)).Quiet(); foreach (var (_, icon, needs, of) in Skills) { bool key = needs == p.Office; skills.Add(Kit.Icon(icon, 15, key ? Ui.Text : Ui.Dim)); skills.Add(Kit.Label($"{of(p)}", 16, key ? Ui.Text : Ui.Dim, Ui.CondSemi)).Quiet().Min(16); }
         double hit = Odds.Bribe(V.Me, r, p);

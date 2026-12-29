@@ -16,7 +16,7 @@ public static partial class HelpDialog
 
     public static void Introduce(GameScreen g, Action then, int at = 0)
     {
-        var v = g.V; var me = Lore.Of(v.Me.Id); var tone = Ui.Of(v.Me.Id); int home = v.Mine.First().Id; bool wide = v.Regions.Count > Lore.Citadel;
+        var v = g.V; var me = Lore.Of(v.Me.Id); var tone = Ui.Ink(v.Me.Id); int home = v.Mine.First().Id; bool wide = v.Regions.Count > Lore.Citadel;
         Step[] steps =
         [
             new("You lead", "House " + me.Name, (wide ? "The Sovereign is dead and no heir is accepted. On every world" : "The ArchGovernor of Mars is dead and Agea has no master. In every city") + " the Houses are counting their legions and remembering old insults. So should you.",

@@ -13,7 +13,7 @@ public partial class CityField : Node3D
     sealed class Kind { public Piece Piece = null!; public float[] All = []; public Vector3[] At = []; public float[] Size = []; public MultiMeshInstance3D Near = null!, Far = null!; public int NearSum, FarSum, Count; public float[] Scratch = []; public float Reach; public bool Small, Growth; }
     readonly List<Kind> kinds = []; const int Stride = 20; Vector3 was, looked; float wasFov; bool stale;
     public bool Low; public float Shadows = 700; public int Shown, Triangles;
-    static readonly Aabb Huge = new(new(-20000, -5000, -20000), new(40000, 10000, 40000));
+    static readonly Aabb Huge = new(new(-60000, -20000, -60000), new(120000, 40000, 120000));
 
     public void Fill(Dictionary<string, List<Thing>> things) { foreach (var (name, list) in things) Add(name, list); }
     public void Add(string name, List<Thing> list)

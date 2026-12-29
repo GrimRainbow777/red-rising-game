@@ -8,7 +8,7 @@ namespace RedRising;
 public partial class CityHud : Control
 {
     /// <summary>A place that can be pointed at. Those with an icon carry a marker.</summary>
-    sealed record Mark(string Icon, string Name, string Text, Vector3 At, float Radius, Zone Zone, bool Orders);
+    sealed record Mark(string Icon, string Name, string Text, Vector3 At, float Radius, Zone Zone, bool Orders, int Room = 0);
     readonly CityStage stage; readonly List<Mark> marks = []; Mark? hot, open; PanelContainer card = null!, title = null!, menu = null!; Vector2 mouse; readonly Dictionary<Mark, (Vector2 At, float Alpha)> spots = []; float shown; Label hint = null!; float hinted;
     GameScreen? game; PlayerView v = null!; int region;
     public CityHud(CityStage stage) { this.stage = stage; MouseFilter = MouseFilterEnum.Ignore; }
@@ -29,6 +29,7 @@ public partial class CityHud : Control
         {
             bool first = i == 0; var (icon, name, text) = s.Zone switch
             {
+                _ when s.Name != "" => ("", s.Name, s.Text),
                 Zone.Mine => ("mine", plan.Look.Under ? "Mine shafts" : "Mines", $"Reds dig for helium-3 here. {Built(r.Mines, "mine", "mines")}\nEach one gives {Balance.MineText(id)} more a turn, before bonuses."),
                 Zone.Market => ("market", "Market", $"Coppers count the money. {Built(r.Markets, "market", "markets")}\nEach one earns {Balance.MarketYield:0.#} more credits a turn, before bonuses."),
                 Zone.Barracks => ("legion", "Barracks", r.Troops is not int t ? "Nobody can say how many legions stand here. Send informants." : t == 0 ? "The yard is empty. No legion guards this province." : $"{WindowParts.Count(t, "legion", "legions")} of Grays, ready to defend {land}."),
@@ -37,14 +38,28 @@ public partial class CityHud : Control
                 Zone.Plaza when plan.Look.Under && first => ("", Places.Of("common")!.Name, Places.Of("common")!.Text), Zone.Plaza => ("", first ? "Main square" : "Square", "People meet here when all is well. When the Reds go on strike, they gather here too."),
                 Zone.Works => ("", "Workshops", "Oranges and Reds build and mend whatever the city needs."), Zone.Park => ("", plan.Look.Lush < .13f ? "Greenhouses" : "Gardens", plan.Look.Lush < .13f ? "Nothing grows outside, so food and flowers grow under glass." : "Laid out for the Golds. On quiet days others may walk here too."), _ => ("", "", ""),
             };
-            if (name != "") marks.Add(new(first ? icon : "", name, text, s.At + new Vector3(0, s.Height, 0), s.Radius, s.Zone, mine && s.Zone is Zone.Mine or Zone.Market or Zone.Barracks && mine));
+            if (name != "") marks.Add(new(first ? icon : "", name, text, s.At + new Vector3(0, s.Height, 0), s.Radius, s.Zone, mine && s.Name == "" && s.Zone is Zone.Mine or Zone.Market or Zone.Barracks, plan.Kind.RoomOf(s.At)));
         }
         var wall = plan.Rampart.FirstOrDefault(x => x.Gate); if (wall == default && plan.Rampart.Count > 0) wall = plan.Rampart[0]; var at = plan.Rampart.Count > 0 ? plan.At(wall.At) : plan.Drills.Count > 0 ? plan.At(plan.Drills[0].At(.7f, .7f)) : plan.At(plan.Centre);
         marks.Add(new("fort", "Forts", $"{Built(r.Forts, "fort", "forts")}\nEach one makes defenders fight {Balance.FortBonus * 100:0}% better.", at + new Vector3(0, 30, 0), 40, Zone.Fields, mine));
         if (open != null) open = marks.FirstOrDefault(m => m.Zone == open.Zone && m.Icon != ""); if (open != null) Menu(open); else menu.Visible = false; if (again) return; Houses(plan);
         title.Clear(); var row = title.Add(Kit.Row(12)); var col = row.Add(Kit.Col(-1)); col.Add(Kit.Label(info.Name, 25, Ui.Text, Ui.Title)); col.Add(Kit.Label($"{Lore.Of(info.World).Name}  ·  {info.Kind}", 14, Ui.Dim, Ui.Cond));
-        hint = col.Add(Kit.Label("Drag to turn, drag with the right button or press WASD to move, and use the wheel to go down to the streets.", 14, Ui.Dim, wrap: true)).Min(300); hinted = 14; title.Visible = true; shown = 0; hot = null;
+        hint = col.Add(Kit.Label("Drag to turn, drag with the right button or press WASD to move, and use the wheel to go down to the streets.", 14, Ui.Dim, wrap: true)).Min(300); hinted = 14; if (plan.Stops.Count > 1) Levels(col, plan); title.Visible = true; shown = 0; hot = null;
     }
+
+    // ------------------------------------------------------------ levels
+
+    readonly List<Button> levels = [];
+    /// <summary>A small list of the places in this city where the camera can go, from top to bottom.</summary>
+    void Levels(Control to, CityPlan plan)
+    {
+        levels.Clear(); to.Add(Kit.Gap(6)); for (int i = 0; i < plan.Stops.Count; i++)
+        {
+            int n = i; var s = plan.Stops[i]; var b = to.Add(new RichButton { Text = s.Name, TooltipText = $"{s.Name}\n{s.Text}\nPage up and page down go from one place to the next.", Flat = true, Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None }); b.AddThemeFontSizeOverride("font_size", 16); b.Pressed += () => stage.Go(n); levels.Add(b);
+        }
+        Lit();
+    }
+    public void Lit() { for (int i = 0; i < levels.Count; i++) if (IsInstanceValid(levels[i])) foreach (var c in new[] { "font_color", "font_hover_color", "font_pressed_color" }) levels[i].AddThemeColorOverride(c, i == stage.Stop ? Ui.Accent : c == "font_color" ? Ui.Dim : Ui.Text); }
 
     // ------------------------------------------------------------ every frame
 
@@ -58,6 +73,7 @@ public partial class CityHud : Control
         rest += dt; if (hot != null && single.Contains(hot) && rest > .4f && !card.Visible) card.Visible = true;
         spots.Clear(); foreach (var m in marks)
         {
+            if (m.Room != cam.At.Room) continue;
             if (m.Icon == "" || cam.IsPositionBehind(m.At)) continue; float d = cam.GlobalPosition.DistanceTo(m.At); var p = cam.UnprojectPosition(m.At) / pixels; if (!new Rect2(room.Position, room.Size).Grow(-6).HasPoint(p) || title.Visible && title.GetRect().Grow(14).HasPoint(p)) continue;
             spots[m] = (p, shown * MapGeo.Smooth(26, 90, d) * (m == hot || m == open ? 1 : .82f));
         }
@@ -69,7 +85,7 @@ public partial class CityHud : Control
     /// <summary>The pointer is over the city. The ground below it is where the ray of the camera meets the land.</summary>
     public void Point(Vector2 at, Vector3? ground, (Vector3 From, Vector3 Way) ray)
     {
-        mouse = at; rest = 0; var m = spots.Where(s => s.Value.Alpha > .2f && s.Value.At.DistanceTo(at) < 19).OrderBy(s => s.Value.At.DistanceTo(at)).Select(s => s.Key).FirstOrDefault() ?? (ground is { } g ? marks.Where(k => new Vector2(k.At.X - g.X, k.At.Z - g.Z).Length() < k.Radius).MinBy(k => k.Radius) : null);
+        mouse = at; rest = 0; var m = spots.Where(s => s.Value.Alpha > .2f && s.Value.At.DistanceTo(at) < 19).OrderBy(s => s.Value.At.DistanceTo(at)).Select(s => s.Key).FirstOrDefault() ?? (ground is { } g ? marks.Where(k => k.Room == stage.Room && new Vector2(k.At.X - g.X, k.At.Z - g.Z).Length() < k.Radius).MinBy(k => k.Radius) : null);
         // A single building says what it is, unless a place that matters more lies there.
         if (m is not { Orders: true } && !(m != null && spots.TryGetValue(m, out var dot) && dot.At.DistanceTo(at) < 19) && House(ray, ground) is { } house) m = house; bool same = m == hot;
         if (m != hot) { hot = m; card.Clear(); if (m != null) { var col = card.Add(Kit.Col(2)); col.Add(Kit.Label(m.Name, 17, Ui.Text, Ui.Semi)); col.Add(Kit.Label(m.Text, 15, Ui.Dim, wrap: true)).Min(270); if (m.Orders) col.Add(Kit.Label("Click to give an order.", 15, Ui.Accent, Ui.Medium)); foreach (var c in card.FindChildren("*", "Control", true, false)) ((Control)c).MouseFilter = MouseFilterEnum.Ignore; } stage.MouseDefaultCursorShape = m?.Orders == true ? CursorShape.PointingHand : CursorShape.Arrow; }
@@ -89,7 +105,7 @@ public partial class CityHud : Control
     readonly List<(Vector3 At, Vector3 Half, Vector2 Turn, Mark Mark)> houses = []; readonly HashSet<Mark> single = []; float rest;
     void Houses(CityPlan plan)
     {
-        houses.Clear(); single.Clear(); foreach (var (key, list) in plan.Things) if (key is not ("lamp" or "crops" or "flag_pole" or "pipes" or "citadel" or "palace_a" or "palace_b") && Places.Of(key) is { } what)
+        houses.Clear(); single.Clear(); foreach (var (key, list) in plan.Things) if (!plan.Kind.Mute(key) && (plan.Kind.Tell(key) ?? (Places.Of(key) is { } b ? (b.Name, b.Text) : null)) is { } what)
         {
             // One mark for all of a kind keeps the card still while the pointer goes from one of them to the next.
             var size = CityParts.Size(key); var mark = new Mark("", what.Name, what.Text, default, 0, Zone.Low, false); single.Add(mark); foreach (var t in list) { var (s, c) = MathF.SinCos(t.Yaw); var half = size * t.Scale / 2; houses.Add((t.At + new Vector3(0, half.Y, 0), half, new(c, s), mark)); }

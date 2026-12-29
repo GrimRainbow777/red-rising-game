@@ -55,7 +55,7 @@ public partial class HudOrders : GamePanel
     }
     Color Ink(Order o) => o.Kind switch
     {
-        OrderKind.Favor or OrderKind.Intimidate => Ui.Of(o.Color), OrderKind.SetQuota => Ui.Of(Caste.Red), OrderKind.Suborn or OrderKind.Duel or OrderKind.DeclareWar or OrderKind.OfferTruce when o.House >= 0 => Ui.Of(Game.HouseOf(o.House)),
+        OrderKind.Favor or OrderKind.Intimidate => Ui.Of(o.Color), OrderKind.SetQuota => Ui.Of(Caste.Red), OrderKind.Suborn or OrderKind.Duel or OrderKind.DeclareWar or OrderKind.OfferTruce when o.House >= 0 => Ui.Ink(Game.HouseOf(o.House)),
         OrderKind.March or OrderKind.IronRain when !Game.V.IsMine(o.Region) => Ui.Warn, OrderKind.PressClaim => Ui.Accent, _ => Ui.Dim,
     };
     /// <summary>Goes to the place where this order was given.</summary>

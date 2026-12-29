@@ -44,7 +44,7 @@ public partial class HudGoal : GamePanel
     }
     void Over(Container row)
     {
-        var v = Game.V; string who = v.Winner < 0 ? "" : Game.HouseName(v.Winner); var tone = v.Winner < 0 ? Hud.Rebel : Ui.Of(Game.HouseOf(v.Winner));
+        var v = Game.V; string who = v.Winner < 0 ? "" : Game.HouseName(v.Winner); var tone = v.Winner < 0 ? Hud.Rebel : Ui.Ink(Game.HouseOf(v.Winner));
         Say(row, tone, v.Outcome switch { Outcome.Claim => $"{who} takes {v.Prize}", Outcome.Conquest => $"{who} has no rivals left", Outcome.Standing => $"The Senate names {who} first", _ => "The Rising has won" });
     }
     void Progress(Container row)
@@ -71,7 +71,7 @@ public partial class HudGoal : GamePanel
     }
     void Alarm(Container row, RivalView who)
     {
-        var v = Game.V; int left = Math.Max(0, who.ClaimHold - who.ClaimTurns); var ink = Ui.Of(who.Id); var r = Pill(row, ink, true).Body.Add(Kit.Row(12)); r.Add(Kit.Badge(who.Id, 30));
+        var v = Game.V; int left = Math.Max(0, who.ClaimHold - who.ClaimTurns); var ink = Ui.Ink(who.Id); var r = Pill(row, ink, true).Body.Add(Kit.Row(12)); r.Add(Kit.Badge(who.Id, 30));
         r.Add(Kit.Label($"{Game.HouseName(who.Seat)} takes the seat in {Turns(left)}", 18, ink, Ui.Semi)); r.Add(new Track(who.ClaimHold, Math.Max(0, who.ClaimTurns), ink)).Mid(); r.Add(Kit.Label($"Take {Lore.InText(v.Throne)} to stop it", 16, Ui.Text)); Chevron(r);
     }
     static string Turns(int n) => n == 1 ? "1 turn" : $"{n} turns";
@@ -121,7 +121,7 @@ public partial class HudGoal : GamePanel
             col.Add(Kit.Heading("Ways to lose"));
             if (claimer != null)
             {
-                var c = Way("claim", Ui.Of(claimer.Id), $"{Game.HouseName(claimer.Seat)} takes the seat", $"{Turns(Math.Max(0, claimer.ClaimHold - claimer.ClaimTurns))} left", Ui.Bad);
+                var c = Way("claim", Ui.Ink(claimer.Id), $"{Game.HouseName(claimer.Seat)} takes the seat", $"{Turns(Math.Max(0, claimer.ClaimHold - claimer.ClaimTurns))} left", Ui.Bad);
                 Say(c, $"Take {throne}, or push them below {v.ClaimRegions} provinces. They hold {claimer.Regions}." + (claimer.Relation == Relation.War ? "" : " You need to declare war first, and nobody will blame you for it."));
                 var show = c.Add(Kit.Button($"Show me {throne}", () => { ways?.Close(); Game.Select(v.Throne, true); }, icon: "globe")); show.SizeFlagsHorizontal = SizeFlags.ShrinkBegin; show.FocusMode = FocusModeEnum.None;
             }
