@@ -8,10 +8,11 @@ namespace RedRising;
 /// <summary>Shared look: palette, fonts, icons and small building blocks for every screen.</summary>
 public static class Ui
 {
-    // Space and glass. The accent is the color of the House being played, so each House has its own version of the interface.
-    public static readonly Color Space = new("04060c"), Glass = new(.043f, .063f, .106f, .93f), Panel = new("0e1524"), Raised = new("18223a"), Hover = new("223050"), Line = new("2b3a59"), Faint = new("1d2942"),
-        Text = new("eef2f8"), Dim = new("9fadc6"), Mute = new("65748f"), Good = new("6fd6a0"), Warn = new("f5bd5c"), Bad = new("ff7d6e");
-    public static Color Accent = new("e8b23a");
+    // In the Society a color is a rank, so the interface itself has none: black space, graphite plates, white hairlines, silver plates with black words.
+    // A hue means a Color, a House, a danger or a living picture. The one exception is the metal of the House being played.
+    public static readonly Color Space = new("050608"), Glass = new(.060f, .063f, .073f, .92f), Panel = new("101115"), Raised = new("1a1b1f"), Hover = new("292a2f"), Line = new(1, 1, 1, .26f), Faint = new(1, 1, 1, .13f),
+        Text = new("f1f1ee"), Dim = new("abadb2"), Mute = new("777a81"), Good = new("86cda4"), Warn = new("edbd63"), Bad = new("ff7a68"), Silver = new("cfd0d2"), Onyx = new("0c0d0f");
+    public static Color Accent = new("e8bd57");
 
     public static readonly Color RebelRed = new("f7304f"), Neutral = new("7d8497");
     /// <summary>
@@ -31,10 +32,13 @@ public static class Ui
         Caste.Gold => new("e9c04c"), Caste.Silver => new("d5dce6"), Caste.Copper => new("d08a55"), Caste.Blue => new("5aa6f2"), Caste.Gray => new("98a0ab"), _ => new("e2503f"),
     };
 
-    static Font F(string n) => GD.Load<Font>($"res://assets/fonts/{n}-normal.woff2");
-    /// <summary>Title is for the names of Houses, worlds and provinces. Everything else uses the plain faces, and Cond is for numbers and labels.</summary>
-    public static readonly Font Title = F("cinzel-latin-700"), Head = F("cinzel-latin-600"), Body = F("barlow-latin-400"), Medium = F("barlow-latin-500"), Semi = F("barlow-latin-600"), Bold = F("barlow-latin-700"),
-        Cond = F("barlow-condensed-latin-500"), CondSemi = F("barlow-condensed-latin-600"), CondBold = F("barlow-condensed-latin-700");
+    static Font F(string n) => GD.Load<Font>($"res://assets/fonts/{n}.woff2");
+    /// <summary>
+    /// Title and Head are the lettering of the Golds, for names, windows, sections and headlines. It only has capitals. Everything else uses the plain faces,
+    /// Cond is for numbers and tight labels, and Serif is the voice of the book: descriptions and what people say.
+    /// </summary>
+    public static readonly Font Title = F("aureate-700"), Head = F("aureate-600"), Body = F("archivo-400"), Medium = F("archivo-500"), Semi = F("archivo-600"), Bold = F("archivo-700"),
+        Cond = F("archivo-condensed-500"), CondSemi = F("archivo-condensed-600"), CondBold = F("archivo-condensed-700"), Serif = F("baskerville-400"), SerifItalic = F("baskerville-400-italic");
 
     static readonly Dictionary<string, Texture2D> icons = [];
     static Texture2D Take(string file) => icons.TryGetValue(file, out var t) ? t : icons[file] = MapArt.Smooth(GD.Load<Texture2D>($"res://assets/{file}"));
@@ -52,7 +56,7 @@ public static class Ui
     /// <summary>The empty shield, white, that carries a small charge.</summary>
     public static Texture2D Shield => Take("crests/shield.png");
 
-    public static StyleBoxFlat Box(Color bg, int pad = 0, Color? border = null, int width = 1, int radius = 4)
+    public static StyleBoxFlat Box(Color bg, int pad = 0, Color? border = null, int width = 1, int radius = 0)
     {
         var s = new StyleBoxFlat { BgColor = bg };
         s.SetContentMarginAll(pad); s.SetCornerRadiusAll(radius);

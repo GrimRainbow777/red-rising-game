@@ -79,7 +79,7 @@ public partial class StanceButton : RichButton
     public StanceButton(char stance, bool on, Action press)
     {
         TooltipText = Duels.Name(stance) + "\n" + Duels.About(stance); Pressed += press; CustomMinimumSize = new(62, 62); FocusMode = FocusModeEnum.None;
-        foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"stance {s} {on}", () => Ui.Box(on ? new Color(Ui.Accent, .2f) : s == "hover" ? Ui.Hover : new Color("0a101c"), 0, on || s == "hover" ? Ui.Accent : Ui.Faint, 1, 5)));
+        foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"stance {s} {on}", () => Ui.Box(on ? new Color(Ui.Accent, .2f) : s == "hover" ? Ui.Hover : new Color(0, 0, 0, .35f), 0, on || s == "hover" ? Ui.Accent : Ui.Faint, 1, 5)));
         var col = this.Add(Kit.Col(2).Quiet()).Fill(); col.Alignment = BoxContainer.AlignmentMode.Center; var icon = col.Add(Kit.Icon(DuelStrip.IconOf(stance), 28, on ? Ui.Accent : Ui.Dim)); icon.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         col.Add(Kit.Label(Duels.Name(stance), 15, on ? Ui.Text : Ui.Dim, Ui.Medium).Centred()).Quiet();
     }

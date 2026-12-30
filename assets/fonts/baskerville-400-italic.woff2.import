@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://cjxnaisvubxfl"
-path="res://.godot/imported/barlow-latin-600-normal.woff2-01c889286d4c7fa9dc19be3af133c4aa.fontdata"
+uid="uid://dknaqehtuuqkw"
+path="res://.godot/imported/baskerville-400-italic.woff2-369426a9e93306e138ec06563156a79d.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/barlow-latin-600-normal.woff2"
-dest_files=["res://.godot/imported/barlow-latin-600-normal.woff2-01c889286d4c7fa9dc19be3af133c4aa.fontdata"]
+source_file="res://assets/fonts/baskerville-400-italic.woff2"
+dest_files=["res://.godot/imported/baskerville-400-italic.woff2-369426a9e93306e138ec06563156a79d.fontdata"]
 
 [params]
 

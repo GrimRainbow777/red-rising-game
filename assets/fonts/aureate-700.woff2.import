@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dol0fh6dfhohk"
-path="res://.godot/imported/barlow-latin-700-normal.woff2-e7c1f5b90f1154a4b9dcefee8800e591.fontdata"
+uid="uid://cg6u518iakdxq"
+path="res://.godot/imported/aureate-700.woff2-ee2374d1870c6c73063b16d2a6b8c4bd.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/barlow-latin-700-normal.woff2"
-dest_files=["res://.godot/imported/barlow-latin-700-normal.woff2-e7c1f5b90f1154a4b9dcefee8800e591.fontdata"]
+source_file="res://assets/fonts/aureate-700.woff2"
+dest_files=["res://.godot/imported/aureate-700.woff2-ee2374d1870c6c73063b16d2a6b8c4bd.fontdata"]
 
 [params]
 

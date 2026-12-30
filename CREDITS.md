@@ -22,10 +22,11 @@ The icon of the game itself and the icons `city`, `click`, `fullscreen`, `signal
 
 ## Fonts
 
-- Cinzel, © 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
-- Barlow and Barlow Condensed, © 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+- Aureate, made for this game by `tools/make_fonts.py` from Montserrat, © 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
+- Archivo, © 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+- Libre Baskerville, © 2012 The Libre Baskerville Project Authors (https://github.com/impallari/Libre-Baskerville)
 
-Both are licensed under the SIL Open Font License 1.1. The full texts are in `assets/fonts`.
+All three are licensed under the SIL Open Font License 1.1. The full texts are in `assets/fonts`.
 
 ## Worlds
 

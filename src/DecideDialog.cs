@@ -195,7 +195,7 @@ public static partial class DecideDialog
             if (o.Price != default) lines.Add("Cost: " + Kit.CostText(o.Price)); if (no) lines.Add("!" + problem); TooltipText = string.Join('\n', lines);
             foreach (var s in new[] { "normal", "hover", "pressed", "disabled" }) AddThemeStyleboxOverride(s, Ui.Box(s switch { "hover" => Ui.Hover, "pressed" => Ui.Faint, "disabled" => new Color(Ui.Raised, .35f), _ => Ui.Raised }, 0, s is "hover" or "pressed" ? Ui.Accent : null, 1, 6));
             pad = this.Add(Kit.Pad(14, 12, 18, 12).Quiet()).Fill(); var row = pad.Add(Kit.Row(16).Quiet());
-            var key = row.Add(new PanelContainer().Quiet()).Min(30, 30).Mid(); key.AddThemeStyleboxOverride("panel", Ui.Box(new Color("0a101c"), 0, no ? Ui.Faint : Ui.Line, 1, 5)); key.Add(Kit.Label($"{n + 1}", 17, no ? Ui.Mute : Ui.Accent, Ui.CondBold).Centred()).Quiet();
+            var key = row.Add(new PanelContainer().Quiet()).Min(30, 30).Mid(); key.AddThemeStyleboxOverride("panel", Ui.Box(new Color(0, 0, 0, .35f), 0, no ? Ui.Faint : Ui.Line, 1, 5)); key.Add(Kit.Label($"{n + 1}", 17, no ? Ui.Mute : Ui.Accent, Ui.CondBold).Centred()).Quiet();
             var col = row.Add(Kit.Col(2).Quiet()).Grow().Mid(); col.Add(Kit.Label(o.Label, 19, no ? Ui.Dim : Ui.Text, Ui.Semi, true)).Quiet();
             if (effects.Count == 0 && hint.EndsWith('.')) col.Add(Kit.Label(hint, 16, Ui.Dim, wrap: true)).Quiet();
             else

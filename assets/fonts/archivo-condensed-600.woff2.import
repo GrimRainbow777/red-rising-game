@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dbrf877bwfoty"
-path="res://.godot/imported/barlow-condensed-latin-700-normal.woff2-9bffa8a1670e19ac16f81a8e21579ff1.fontdata"
+uid="uid://dskjo11e1uimd"
+path="res://.godot/imported/archivo-condensed-600.woff2-ac96f828396ba23d18510f6744d0611a.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/barlow-condensed-latin-700-normal.woff2"
-dest_files=["res://.godot/imported/barlow-condensed-latin-700-normal.woff2-9bffa8a1670e19ac16f81a8e21579ff1.fontdata"]
+source_file="res://assets/fonts/archivo-condensed-600.woff2"
+dest_files=["res://.godot/imported/archivo-condensed-600.woff2-ac96f828396ba23d18510f6744d0611a.fontdata"]
 
 [params]
 

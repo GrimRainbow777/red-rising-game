@@ -95,7 +95,7 @@ public partial class SetupPage : MenuPage
     string PaceTip(Difficulty d) => $"{d}\nA House with as much land as you earns {(1 - Balance.Edge(d)) * 100:0}% less than you do. One that is larger earns even less, and one that has fallen behind you earns more." + (Balance.Welcome(d, m.Map) is > 0 and var calm ? $" For the first {Math.Floor(m.Turns * calm):0} turns no House starts a war with you{(d == Difficulty.Fair ? ", unless you have more land than they do" : "")}." : "");
     static void Field(LineEdit e)
     {
-        foreach (var (s, line) in new[] { ("normal", Ui.Line), ("focus", Ui.Accent) }) { var box = Ui.Box(new Color("0a101c"), 0, line, 1, 5); box.ContentMarginLeft = box.ContentMarginRight = 12; box.ContentMarginTop = box.ContentMarginBottom = 5; e.AddThemeStyleboxOverride(s, box); }
+        foreach (var (s, line) in new[] { ("normal", Ui.Line), ("focus", Ui.Accent) }) { var box = Ui.Box(new Color(0, 0, 0, .35f), 0, line, 1, 5); box.ContentMarginLeft = box.ContentMarginRight = 12; box.ContentMarginTop = box.ContentMarginBottom = 5; e.AddThemeStyleboxOverride(s, box); }
         e.AddThemeColorOverride("font_color", Ui.Text); e.AddThemeColorOverride("font_placeholder_color", Ui.Dim); e.AddThemeColorOverride("caret_color", Ui.Accent); e.AddThemeColorOverride("selection_color", new Color(Ui.Accent, .35f)); e.AddThemeFontSizeOverride("font_size", 15);
     }
 

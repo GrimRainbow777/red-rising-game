@@ -190,9 +190,9 @@ public partial class GameScreen : Control
     public void Open(GameWindow w)
     {
         CloseModal(); window = w; w.Game = this; modal.Visible = true;
-        var shade = modal.Add(new ColorRect { Color = new(.01f, .015f, .03f, .6f) }).Fill(); shade.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) CloseWindow(); };
-        centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = windowFrame = centre.Add(new PanelContainer()); FitWindow(); frame.AddThemeStyleboxOverride("panel", Kit.Glass(0));
-        var col = frame.Add(Kit.Col(0)); var head = col.Add(Kit.Pad(24, 16, 14, 12)).Add(Kit.Row(12)); head.Add(Kit.Icon(w.Icon, 26, Ui.Accent)); head.Add(Kit.Label(w.Title, 26, Ui.Text, Ui.Title)).Grow(); purse = head.Add(Kit.Row(18)); head.Add(Kit.Gap(0)); head.Add(Kit.IconButton("close", CloseWindow, "Close\nEsc")); col.Add(Kit.Rule());
+        var shade = modal.Add(new ColorRect { Color = new(0, 0, 0, .66f) }).Fill(); shade.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) CloseWindow(); };
+        centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = windowFrame = centre.Add(new PanelContainer()); FitWindow(); frame.AddThemeStyleboxOverride("panel", Kit.Slab());
+        var col = frame.Add(Kit.Col(0)); var head = col.Add(Kit.Pad(24, 16, 14, 12)).Add(Kit.Row(12)); head.Add(Kit.Icon(w.Icon, 26, Ui.Text)); head.Add(Kit.Label(w.Title, 24, Ui.Text, Ui.Title)).Grow(); purse = head.Add(Kit.Row(18)); head.Add(Kit.Gap(0)); head.Add(Kit.IconButton("close", CloseWindow, "Close\nEsc")); col.Add(Kit.Pad(24, 0, 24, 0)).Add(Kit.Ticks());
         windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(24, 18, 24, 22)).Grow(true, true); frame.Appear(); Refresh();
     }
     /// <summary>A window never sticks out of the screen, also when the screen shrinks while it is open.</summary>
@@ -209,8 +209,8 @@ public partial class GameScreen : Control
     /// <summary>Shows a dialog that must be answered. Returns the column to fill.</summary>
     public VBoxContainer Dialog(int width, bool solid = false)
     {
-        CloseModal(); Map.Hush(); if (solid) Curtain(); modal.Visible = true; modal.Add(new ColorRect { Color = solid ? Ui.Space : new(.01f, .015f, .03f, .62f) }).Fill();
-        var card = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill().Add(new PanelContainer()).Min(width); card.AddThemeStyleboxOverride("panel", Kit.Glass(28)); card.Appear(); return card.Add(Kit.Col(14));
+        CloseModal(); Map.Hush(); if (solid) Curtain(); modal.Visible = true; modal.Add(new ColorRect { Color = solid ? Ui.Space : new(0, 0, 0, .7f) }).Fill();
+        var card = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill().Add(new PanelContainer()).Min(width); card.AddThemeStyleboxOverride("panel", Kit.Slab(28)); card.Appear(); return card.Add(Kit.Col(14));
     }
     public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; if (curtain) { curtain = false; Map.Visible = mapWas; layer.Visible = !Map.Playing; } }
     /// <summary>Between two players nothing of the match is drawn at all. That keeps every secret, and it spares the graphics card a planet that nobody sees.</summary>

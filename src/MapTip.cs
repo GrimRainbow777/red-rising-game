@@ -64,7 +64,7 @@ public partial class MapBanner : VBoxContainer
         Visible = false; AddThemeConstantOverride("separation", 4); plate = this.Add(new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter }); hint = this.Add(new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter }); hint.Add(Kit.Label("Click to skip", 15, Ui.Dim, Ui.Cond));
         var s = Dark(Ui.Faint, 12); s.ContentMarginLeft = s.ContentMarginRight = 11; s.ContentMarginTop = s.ContentMarginBottom = 1; hint.AddThemeStyleboxOverride("panel", s);
     }
-    static StyleBoxFlat Dark(Color edge, int round) { var s = Kit.Glass(0); s.BgColor = new(.030f, .044f, .078f, .94f); s.BorderColor = edge; s.SetCornerRadiusAll(round); return s; }
+    static StyleBoxFlat Dark(Color edge, int round) { var s = Kit.Glass(0); s.BgColor = new(.045f, .047f, .055f, .94f); s.BorderColor = edge; s.SetCornerRadiusAll(round); return s; }
 
     public void Show(Happening h, MapStage map)
     {

@@ -272,7 +272,7 @@ public static partial class HelpDialog
         if (worlds > 1) { K("The Solar System", "0"); K("Go to a world", "1", "to", $"{worlds}"); K("Next world", "Q", "or", "E"); } K("Your home province", "Home"); K("Visit the city", "V"); K("Answer a question", "1", "to", "4"); K("Inner circle", "C"); K("Rival Houses", "R"); K("Reforms", "F"); K("News", "N"); K("Full screen", "F11");
         Part(c, "On the map", "map"); var f = Facts(c); Fact(f, "map", "Click", "Selects a province, or flies to a world or along a lane. A double click moves closer, and a second one leads into the city."); Fact(f, "globe", "Drag", "Turns the world under you. With the right button you move the picture once you are closer."); Fact(f, "solar", "Mouse wheel", "Moves towards the pointer or away, from the Solar System to a world and down to a city, and all the way back.");
     }
-    static Control Cap(string key) { var p = new PanelContainer().Mid(); var s = Ui.Box(new Color("0a101c"), 0, Ui.Line, 1, 5); s.ContentMarginLeft = s.ContentMarginRight = 9; s.ContentMarginTop = 2; s.ContentMarginBottom = 3; s.BorderWidthBottom = 3; p.AddThemeStyleboxOverride("panel", s); p.Add(Kit.Label(key, 16, Ui.Text, Ui.CondSemi).Centred()).Min(12); return p; }
+    static Control Cap(string key) { var p = new PanelContainer().Mid(); var s = Ui.Box(new Color(0, 0, 0, .35f), 0, Ui.Line, 1, 5); s.ContentMarginLeft = s.ContentMarginRight = 9; s.ContentMarginTop = 2; s.ContentMarginBottom = 3; s.BorderWidthBottom = 3; p.AddThemeStyleboxOverride("panel", s); p.Add(Kit.Label(key, 16, Ui.Text, Ui.CondSemi).Centred()).Min(12); return p; }
 
     /// <summary>A step of the introduction, to click on.</summary>
     sealed partial class Dot : RichButton

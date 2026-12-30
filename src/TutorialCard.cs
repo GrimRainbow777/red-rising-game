@@ -87,6 +87,6 @@ public partial class GuideArrow : Control
     public override void _Draw()
     {
         var w = Way.Normalized(); var side = w.Orthogonal(); var tip = Tip - w * (6 + 5 * MathF.Sin((float)clock * 4.2f)); Vector2[] p = [tip, tip - w * 17 + side * 11, tip - w * 12, tip - w * 17 - side * 11];
-        DrawColoredPolygon(p, Ui.Accent); DrawPolyline([.. p, p[0]], new Color("0a0f1a"), 1.5f, true);
+        DrawColoredPolygon(p, Ui.Accent); DrawPolyline([.. p, p[0]], Ui.Onyx, 1.5f, true);
     }
 }

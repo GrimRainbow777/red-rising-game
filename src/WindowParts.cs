@@ -9,7 +9,7 @@ public static class WindowParts
 {
     /// <summary>The cards of the large windows. They are darker than order rows, so that whatever can be pressed stands out.</summary>
     public static PanelContainer Sheet(out VBoxContainer body, int pad, Color? edge = null, bool lit = false, int gap = 6) => Kit.Card(out body, pad, edge, lit ? Page.Lerp(Ui.Accent, .1f) : Page, gap);
-    static readonly Color Page = new("111a2c");
+    static readonly Color Page = new("17181c");
 
     /// <summary>The standard order row. Once the order is planned the row lights up, and pressing it again takes the order back.</summary>
     public static Control Order(this GameScreen g, string icon, string title, string effect, Order o, string tip = "", Color? tint = null)

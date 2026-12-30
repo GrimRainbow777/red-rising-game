@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://bspv651mh3yo"
-path="res://.godot/imported/cinzel-latin-600-normal.woff2-5fb33d248c7585851f600a58d6f0dc30.fontdata"
+uid="uid://0aflt64e3bpq"
+path="res://.godot/imported/archivo-condensed-500.woff2-e296475d4022b28d5fb49892cbb5a0c3.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/cinzel-latin-600-normal.woff2"
-dest_files=["res://.godot/imported/cinzel-latin-600-normal.woff2-5fb33d248c7585851f600a58d6f0dc30.fontdata"]
+source_file="res://assets/fonts/archivo-condensed-500.woff2"
+dest_files=["res://.godot/imported/archivo-condensed-500.woff2-e296475d4022b28d5fb49892cbb5a0c3.fontdata"]
 
 [params]
 

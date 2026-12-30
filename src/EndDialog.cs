@@ -78,7 +78,7 @@ public static class EndDialog
         foreach (var p in parts)
         {
             var part = bar.Add(new RichBox()).Grow(); part.SizeFlagsStretchRatio = p.N; part.TooltipText = $"{p.Name}\n{p.N} of {v.Regions.Count} provinces at the end."; part.Add(new ColorRect { Color = p.Tint }.Quiet());
-            if (!told && p.N * 12 >= v.Regions.Count) part.Add(Kit.Label($"{p.N}", 17, new Color("0a0f1a"), Ui.CondBold).Centred()).Quiet();
+            if (!told && p.N * 12 >= v.Regions.Count) part.Add(Kit.Label($"{p.N}", 17, Ui.Onyx, Ui.CondBold).Centred()).Quiet();
         }
         if (told) return;
         var legend = c.Add(Kit.Flow(16)); foreach (var p in parts) { var x = legend.Add(Kit.Row(6)); x.Add(new ColorRect { Color = p.Tint }.Quiet()).Min(12, 12).Mid(); x.Add(Kit.Label(p.Name, 15, Ui.Dim)); }
@@ -117,7 +117,7 @@ public partial class Course : Control
         {
             if (Past.All(p => p.Held[s] == 0)) continue; bool winner = s == order[^1]; var tint = Who(s).Tint;
             DrawPolyline([.. Past.Select((p, i) => new Vector2(X(i), Y(p.Held[s])))], winner ? tint : new(tint, .85f), winner ? 3.5f : 2, true); ends.Add((s, Y(Past[^1].Held[s])));
-            if (at >= 0) { DrawCircle(new(X(at), Y(Past[at].Held[s])), 6, new Color("0b1220"), true, -1, true); DrawCircle(new(X(at), Y(Past[at].Held[s])), 4, tint, true, -1, true); }
+            if (at >= 0) { DrawCircle(new(X(at), Y(Past[at].Held[s])), 6, Ui.Onyx, true, -1, true); DrawCircle(new(X(at), Y(Past[at].Held[s])), 4, tint, true, -1, true); }
         }
         // Emblems name the lines at their ends. They push each other apart where lines end close together.
         const float Gap = 23; ends = [.. ends.OrderBy(e => e.Y)]; for (int i = 1; i < ends.Count; i++) ends[i] = (ends[i].Seat, Math.Max(ends[i].Y, ends[i - 1].Y + Gap));

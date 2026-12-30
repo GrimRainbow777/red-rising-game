@@ -57,7 +57,7 @@ public partial class HudColors : GamePanel
     void Row(Caste c, House then)
     {
         var v = Game.V; var m = v.Me.Mood(c); bool on = open == c; var (word, tone) = Behavior(c, then);
-        var card = list.Add(new PanelContainer()); card.AddThemeStyleboxOverride("panel", Ui.Box(on ? new Color("121b2e") : Colors.Transparent, 0, null, 0, 6)); var all = card.Add(Kit.Col(0));
+        var card = list.Add(new PanelContainer()); card.AddThemeStyleboxOverride("panel", Ui.Box(on ? new Color(1, 1, 1, .08f) : Colors.Transparent, 0, null, 0, 6)); var all = card.Add(Kit.Col(0));
         var row = Head(all, c, then, 7).Body.Add(Kit.Row(11)); row.Add(Kit.Icon(c.ToString().ToLower(), 26, Ui.Of(c))); var side = row.Add(Kit.Col(4)).Grow().Mid();
         var top = side.Add(Kit.Row(6)); top.Add(Kit.Label(c.ToString(), 17, Ui.Text, Ui.Semi)); if (Planned(c) != null) top.Add(Kit.Icon("check", 14, Ui.Accent)); top.Add(Kit.Spring()); top.Add(Kit.Label(word, 15, tone, Ui.Medium));
         var after = then.Mood(c); var bars = side.Add(Kit.Row(8));
@@ -133,7 +133,7 @@ public partial class HudColors : GamePanel
         public Grip(Mood m, Color love, Color dread) { (this.m, this.love, this.dread) = (m, love, dread); CustomMinimumSize = new(0, 14); MouseFilter = MouseFilterEnum.Pass; }
         public override void _Draw()
         {
-            const float top = 3, high = 8; float X(double p) => Size.X * (float)p / 100; DrawStyleBox(Ui.Box(new Color("070b14"), 0, null, 0, 4), new Rect2(0, top, Size.X, high));
+            const float top = 3, high = 8; float X(double p) => Size.X * (float)p / 100; DrawStyleBox(Ui.Box(new Color(.55f, .56f, .58f, .3f), 0, null, 0, 4), new Rect2(0, top, Size.X, high));
             if (m.Hold > 1) DrawStyleBox(Ui.Box(dread, 0, null, 0, 4), new Rect2(0, top, Math.Max(high, X(m.Hold)), high)); if (m.Loyalty > 1) DrawStyleBox(Ui.Box(love, 0, null, 0, 4), new Rect2(0, top, Math.Max(high, X(m.Loyalty)), high));
             foreach (int at in new[] { Mood.Striking, Mood.Slowing, Mood.Willing }) DrawRect(new Rect2(X(at), 0, 1, Size.Y), new(1, 1, 1, at == Mood.Willing ? .9f : .4f));
         }

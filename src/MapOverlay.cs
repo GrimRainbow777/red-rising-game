@@ -38,7 +38,7 @@ public partial class MapStage
             DrawTextureRectRegion(MapSheet.Picture, new Rect2(right, top, cap, high), new Rect2(cell.Position + new Vector2(half.X, 0), half.X, cell.Size.Y), tint);
         }
         /// <summary>A dark pill with a thin border.</summary>
-        public void Plate(Rect2 at, Color border, float a, float solid = .94f) { Pill(at, border.Alpha(a)); Pill(at.Grow(-1.3f), new Color(.030f, .044f, .078f, solid * a)); }
+        public void Plate(Rect2 at, Color border, float a, float solid = .94f) { Pill(at, border.Alpha(a)); Pill(at.Grow(-1.3f), new Color(.045f, .047f, .055f, solid * a)); }
         /// <param name="half">Half the width of the ribbon in pixels, including its soft edge.</param>
         /// <param name="kind">What the shader learns about the way along: pixels for dashes, nothing for a plain line, or 0 to 1 for an arrow.</param>
         public void Ribbon(ReadOnlySpan<Vector2> at, ReadOnlySpan<float> alpha, float half, Color tint, Line kind)
@@ -159,7 +159,7 @@ public partial class MapStage
     static readonly string[] digits = Enumerable.Range(0, 200).Select(i => i.ToString()).ToArray();
     static string Number(int n) => n >= 0 && n < digits.Length ? digits[n] : n.ToString();
 
-    static readonly Color Night = new("03050b"), Crown = new("ffd873"), Sky = new("9fc0ff"), Strike = new("ff8a4c"), Calm = new("dfe8f7");
+    static readonly Color Night = new("050608"), Crown = new("ffd873"), Sky = new("9fc0ff"), Strike = new("ff8a4c"), Calm = new("dfe8f7");
     /// <summary>Writes centred words with a soft shadow, for names that stand on the bare sky.</summary>
     static void Words(Layer l, Font f, Vector2 middle, string s, int size, Color c, float dark = 1) => l.Write(f, new(middle.X - Width(f, s, size) / 2, middle.Y), s, size, c, dark: dark);
 
@@ -505,11 +505,11 @@ public partial class MapStage
             // What the player has ordered here. New legions show their number.
             string n = o.Kind == OrderKind.Recruit ? "+" + Number(o.Amount) : ""; float w = n == "" ? 24 : 32 + Width(Ui.CondBold, n, 16); l.Plate(new Rect2(P(x - 12, -38), new Vector2(w, 24) * s), Ui.Accent.Lerp(Night, .15f), a); l.Stamp(PlanIcon(o)!, P(x, -26), 7.8f * s, Ui.Accent.Lerp(Colors.White, .35f).Alpha(a)); if (n != "") l.Write(Ui.CondBold, P(x + 11, -20.5f), n, 16, Colors.White.Alpha(a), s); x += w + 3;
         }
-        float half = Width(Ui.Title, info.Name, NameSize) / 2; var plate = new Rect2(P(-half - 10, 22), new Vector2(half * 2 + 20, 23) * s); if (sel) l.Plate(plate, Chosen, a); else if (hot) l.Plate(plate, c, a); else l.Pill(plate, new Color(.030f, .044f, .078f, .74f * a));
+        float half = Width(Ui.Title, info.Name, NameSize) / 2; var plate = new Rect2(P(-half - 10, 22), new Vector2(half * 2 + 20, 23) * s); if (sel) l.Plate(plate, Chosen, a); else if (hot) l.Plate(plate, c, a); else l.Pill(plate, new Color(.045f, .047f, .055f, .74f * a));
         l.Write(Ui.Title, P(-half, 39.5f), info.Name, NameSize, (owner == Region.Minor ? new Color("d3dae8") : View != null && owner == View.Seat || sel ? Colors.White : c.Lerp(Colors.White, .62f)).Alpha(a), s);
         if (v?.Rising is { } rise)
         {
-            string p = Percent(rise); float w = Width(Ui.CondBold, p, 15); l.Pill(new Rect2(P(-31 - w / 2, 46), new Vector2(62 + w, 17) * s), new Color(.030f, .044f, .078f, .80f * a)); l.Pill(new Rect2(P(-24 - w / 2, 52), new Vector2(44, 5) * s), Ui.RebelRed.Darkened(.65f).Alpha(a)); l.Pill(new Rect2(P(-24 - w / 2, 52), new Vector2(Math.Max(5, 44 * (float)Math.Clamp(rise / 100, 0, 1)), 5) * s), Ui.RebelRed.Lightened(.1f).Alpha(a));
+            string p = Percent(rise); float w = Width(Ui.CondBold, p, 15); l.Pill(new Rect2(P(-31 - w / 2, 46), new Vector2(62 + w, 17) * s), new Color(.045f, .047f, .055f, .80f * a)); l.Pill(new Rect2(P(-24 - w / 2, 52), new Vector2(44, 5) * s), Ui.RebelRed.Darkened(.65f).Alpha(a)); l.Pill(new Rect2(P(-24 - w / 2, 52), new Vector2(Math.Max(5, 44 * (float)Math.Clamp(rise / 100, 0, 1)), 5) * s), Ui.RebelRed.Lightened(.1f).Alpha(a));
             l.Write(Ui.CondBold, P(25 - w / 2, 59.5f), p, 15, Ui.RebelRed.Lightened(.45f).Alpha(a), s);
         }
         if (a > .35f) { zones.Add((new Rect2(P(-20, -20), new Vector2(v == null ? 40 : 60, 40) * s), new(m.Region, null))); zones.Add((plate, new(m.Region, null))); }

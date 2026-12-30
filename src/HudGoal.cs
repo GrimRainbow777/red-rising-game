@@ -29,7 +29,7 @@ public partial class HudGoal : GamePanel
         pill = row.Add(new Tile(() => { if (Game.V.Over) Dialogs.End(Game); else ways = Popover.Toggle(ways, Game, 480, () => IsInstanceValid(pill) ? pill : null, Ways); }, "", 16, 7)).Mid(); pill.Min(0, 44);
         foreach (var s in new[] { "normal", "hover", "pressed" })
         {
-            var b = Kit.Glass(0); b.SetCornerRadiusAll(22); if (line is { } c) { b.BorderColor = c; b.SetBorderWidthAll(2); b.BgColor = new Color("0b1120").Lerp(c, .16f); }
+            var b = Kit.Glass(0); b.SetCornerRadiusAll(22); if (line is { } c) { b.BorderColor = c; b.SetBorderWidthAll(2); b.BgColor = Ui.Onyx.Lerp(c, .16f); }
             if (s != "normal") b.BgColor = b.BgColor.Blend(new(1, 1, 1, .06f)); pill.AddThemeStyleboxOverride(s, b); if (glow && s == "normal") pill.Pulse(b, line!.Value);
         }
         return pill;

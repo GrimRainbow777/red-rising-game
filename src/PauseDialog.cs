@@ -34,7 +34,7 @@ public static class PauseDialog
     {
         var v = g.V; var c = Page(g, "Save game", "Give it a name you will recognize next week.");
         var name = c.Add(new LineEdit { Text = $"{Lore.Of(v.Me.Id).Name}, turn {v.Turn}", MaxLength = 48, SelectAllOnFocus = true, CaretBlink = true }).Min(0, 46); name.AddThemeFontSizeOverride("font_size", 18); name.AddThemeColorOverride("selection_color", new(Ui.Accent, .35f)); name.AddThemeColorOverride("caret_color", Ui.Accent);
-        foreach (var (s, line) in new[] { ("normal", Ui.Line), ("focus", Ui.Accent) }) { var b = Ui.Box(new Color("0a101c"), 10, line, 1, 5); b.DrawCenter = s == "normal"; name.AddThemeStyleboxOverride(s, b); }
+        foreach (var (s, line) in new[] { ("normal", Ui.Line), ("focus", Ui.Accent) }) { var b = Ui.Box(new Color(0, 0, 0, .35f), 10, line, 1, 5); b.DrawCenter = s == "normal"; name.AddThemeStyleboxOverride(s, b); }
         var note = c.Add(Kit.Label("", 15, Ui.Dim, wrap: true)); var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Back", () => Show(g))).Grow().Min(0, 44); var save = row.Add(Kit.Button("Save", () => { }, look: Look.Primary)).Grow().Min(0, 44); save.Pressed += Write;
         void Check()
         {

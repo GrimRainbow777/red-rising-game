@@ -11,15 +11,15 @@ public partial class Tile : RichButton
     public readonly MarginContainer Body = null!; public Func<Control>? Ledger;
     public Tile() { }
     /// <param name="back">What fills the tile at rest. Lit adds the frame of the chosen item.</param>
-    public Tile(Action press, string tip = "", int x = 8, int y = 6, Color? back = null, bool lit = false, int radius = 6)
+    public Tile(Action press, string tip = "", int x = 8, int y = 6, Color? back = null, bool lit = false)
     {
         // Enter always ends the turn, so nothing on the panels may keep the keyboard after a click.
         TooltipText = tip; FocusMode = FocusModeEnum.None; Pressed += press; var rest = back ?? Colors.Transparent;
-        void Paint(string state, Color c) => AddThemeStyleboxOverride(state, Kit.Shared($"tile {c.ToRgba32()} {lit} {radius}", () => Ui.Box(c, 0, lit ? Ui.Accent : null, 1, radius)));
+        void Paint(string state, Color c) => AddThemeStyleboxOverride(state, Kit.Shared($"tile {c.ToRgba32()} {lit}", () => Ui.Box(c, 0, lit ? Ui.Accent : null)));
         Paint("normal", lit ? new(Ui.Accent, .16f) : rest); Paint("disabled", rest); Paint("hover", lit ? new(Ui.Accent, .24f) : rest.Blend(new(1, 1, 1, .07f))); Paint("pressed", lit ? new(Ui.Accent, .3f) : rest.Blend(new(1, 1, 1, .12f)));
         Body = this.Add(Kit.Pad(x, y, x, y)).Fill(); Body.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled; Body.MinimumSizeChanged += () => CustomMinimumSize = Body.GetCombinedMinimumSize();
     }
-    public override GodotObject _MakeCustomTooltip(string text) => Ledger?.Invoke() ?? base._MakeCustomTooltip(text);
+    public override GodotObject _MakeCustomTooltip(string text) => Ledger is { } l ? RichTip.Etch(l()) : base._MakeCustomTooltip(text);
 }
 
 /// <summary>A card that hangs from something on a panel, above every other panel. A click elsewhere or any key closes it.</summary>
@@ -29,7 +29,7 @@ public partial class Popover : PanelContainer
     public Popover() { }
     Popover(GameScreen g, int width, Func<Control?> at, Action<VBoxContainer> fill)
     {
-        (game, this.at, this.fill) = (g, at, fill); var glass = Kit.Glass(16); glass.BgColor = new(glass.BgColor, .98f); glass.BorderColor = Ui.Line; AddThemeStyleboxOverride("panel", glass); col = this.Add(Kit.Col(12)); col.CustomMinimumSize = new(width - 32, 0);
+        (game, this.at, this.fill) = (g, at, fill); var glass = Kit.Glass(16); glass.BgColor = new(glass.BgColor, .98f); AddThemeStyleboxOverride("panel", glass); col = this.Add(Kit.Col(12)); col.CustomMinimumSize = new(width - 32, 0);
     }
     /// <summary>Opens the card, or closes it when it is already open. At finds the control it hangs from, which panels may rebuild at any time.</summary>
     public static Popover? Toggle(Popover? was, GameScreen g, int width, Func<Control?> at, Action<VBoxContainer> fill)
@@ -67,14 +67,14 @@ public static class Hud
     /// <summary>The letter of a key in a small frame.</summary>
     public static Control Key(string key, Color? ink = null)
     {
-        var c = ink ?? Ui.Dim; var p = new PanelContainer().Quiet().Mid(); var s = Ui.Box(new(c, .08f), 0, new(c, .45f), 1, 4); s.ContentMarginLeft = s.ContentMarginRight = 5; p.AddThemeStyleboxOverride("panel", s);
+        var c = ink ?? Ui.Dim; var p = new PanelContainer().Quiet().Mid(); var s = Ui.Box(new(c, .06f), 0, new(c, .45f)); s.ContentMarginLeft = s.ContentMarginRight = 5; p.AddThemeStyleboxOverride("panel", s);
         p.Add(Kit.Label(key, 14, c, Ui.CondSemi)).Quiet(); return p;
     }
     /// <summary>A number in a filled circle, for the corner of a button.</summary>
     public static Control Count(string text, Color back)
     {
-        var p = new PanelContainer().Quiet(); var s = Ui.Box(back, 0, new Color("0a101c"), 2, 10); s.ContentMarginLeft = s.ContentMarginRight = 6; p.AddThemeStyleboxOverride("panel", s);
-        var l = p.Add(Kit.Label(text, 14, new Color("0a0f1a"), Ui.CondBold)).Quiet(); l.HorizontalAlignment = HorizontalAlignment.Center; l.Min(8, 18); return p;
+        var p = new PanelContainer().Quiet(); var s = Ui.Box(back); s.ContentMarginLeft = s.ContentMarginRight = 6; p.AddThemeStyleboxOverride("panel", s);
+        var l = p.Add(Kit.Label(text, 14, Ui.Onyx, Ui.CondBold)).Quiet(); l.HorizontalAlignment = HorizontalAlignment.Center; l.Min(8, 18); return p;
     }
     /// <summary>A soft glow that comes and goes, for the few things nobody may miss.</summary>
     public static T Pulse<T>(this T c, StyleBoxFlat box, Color glow) where T : Control
