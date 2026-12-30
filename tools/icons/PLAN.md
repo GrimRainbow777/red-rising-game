@@ -212,28 +212,55 @@ Sigils stay where a Color speaks: the Coppers bring the books, the Blues report 
 These may be the simplest ones, but they are cut by the same hand.
 | name | notion | where | shows |
 |---|---|---|---|
-| `help` | how to play | top bar, pause | a datapad, lit frame, an open book of two pages on it |
-| `menu` | the menu, back to the main menu | top bar, pause, end | half a wing of the Society: three heavy bars, each shorter than the one above, cut at 60 degrees |
-| `check` | done, fulfilled, content | everywhere | a check mark of two bars, one cut at 60 degrees, the short one shaded |
-| `close` | close, take away, not fulfilled | everywhere | a cross of two bars, no circle |
-| `warning` | this needs you now, a danger, a broken save | province list, bottom bar, alarms, saves (was `fear`, `lock`) | the pyramid with a bolt cut through it |
+| `help` | how to play | top bar, pause | an open book, both pages lit, the cover in the shade, the pyramid floats over it as a hologram. With one lit and one shaded page it was the box of `save` |
+| `menu` | the menu, back to the main menu | top bar, pause, end | half a wing of the Society: three heavy bars, each shorter than the one above, cut at 60 degrees, the tips in the shade |
+| `check` | done, fulfilled, content | everywhere | one strip of metal, bent once, the long half at 60 degrees, its lower edge in the shade |
+| `close` | close, take away, not fulfilled | everywhere | a cross of two bars with a lit and a shaded side, no circle |
+| `warning` | this needs you now, a danger, a broken save | province list, bottom bar, alarms, saves (was `fear`, `lock`) | the pyramid with a bolt struck out of it, a narrow right face in the shade |
 | `good` **B** | good news | HC, rivals "strength" (was `check`) | a small sun over a level line |
-| `bad` **B** | bad news, a weakness | HC, rivals "problem" (was `fear`) | a broken laurel leaf branch, its leaves falling |
-| `play` | go on, start | pause, tutorial, HC | a triangle that points right, a thin slice of it cut off and shaded |
-| `undo` | take an order back | orders | an arrow that turns back, a three-quarter ring with a 60 degree head |
+| `bad` **B** | bad news, a weakness | HC, rivals "problem" (was `fear`) | a storm cloud, three starShells fall from it. It is the partner of `good`: sun and storm. The broken laurel looked like `standing`, a broken column like a hammer |
+| `play` | go on, start | pause, tutorial, HC | a triangle that points right, its lower face in the shade |
+| `undo` | take an order back | orders | an arrow that turns back, a three-quarter ring with a 60 degree head, the end of the way in the shade |
 | `back` | back to the page before | menu (was `undo`) | an arrow head pointing left with a level bar |
 | `save` | save the match | pause | a holoCube with an arrow down into it |
 | `trash` | delete a save | saves | a holoCube cut in two by a slanted gap, the pieces apart |
-| `exit` | leave the game | pause | an airlock: a frame, a person, an arrow through it |
-| `dice` | deal at random | setup | two dice of four faces, triangles with dots |
+| `exit` | leave the game | pause | an airlock that stands open on its right side, an arrow through it. A person in it was too much for 20 pixels |
+| `dice` | deal at random | setup | two dice in the air, three and two. Dice of four faces were taken for the pyramid |
 | `fullscreen` | full screen | pause | four corners, the pyramid in the middle |
-| `graphics` **B** | graphics | pause (was `globe`) | a prism, one line in, three out |
-| `time` | length of a match, turns that are left | setup, warnings "falls below in 5 turns" (was `endturn`) | a sundial: a half disc with ticks and a triangle as its hand |
-| `click` | do this, mouse and keys | tutorial, help "Keys" (was `command`) | an arrow pointer of 60 degrees with two short lines |
-| `lesson` | lessons, Festus's notes | pause, tutorial (was `news`) | the iron ring of the Institute, flat, the head of a wolf on it reduced to three triangles |
+| `graphics` **B** | graphics | pause (was `globe`) | a prism, one ray in, three out, the middle one in the shade |
+| `time` | length of a match, turns that are left | setup, warnings "falls below in 5 turns" (was `endturn`) | a dial in four pieces, two hands with points of 60 degrees, the hour that has gone by in the shade. The sundial looked like `good` |
+| `click` | do this, mouse and keys | tutorial, help "Keys" (was `command`) | an arrow pointer of 60 degrees with three short lines around its tip |
+| `lesson` | lessons, Festus's notes | pause, tutorial (was `news`) | the iron ring of the Institute, flat, the head of the wolf of House Mars in it |
 
-## If there is time: signs for the minor Houses
-`minor` covers all of them today, and nothing in the code asks for more. If the makers of the emblems want to go on: the names stand in `Rules/Lore.cs` (families). Three have a sign in the books: Falthe a raven, Arcos a griffin, Thorne a rose. Velocitor has a dragonfly. The rest is ours to invent. They belong to the emblems and not to this set.
+## Signs of the minor Houses, `set_tools.py`, second half
+`minor` stays the sign for minor Houses in general. Every family in `Rules/Lore.cs` (families) now has a sign of its own: `minor_` and the name in small letters, `Ui.Icon("minor_" + family.ToLower())`. They are bare signs without a frame, so that they also stand on the marker of the map, in the badges and beside a line of text. Falthe, Arcos, Thorne and Velocitor come from the books, the ice fist and the iron sword are signs on the tables of the Summit there, the rest is ours. None repeats a sign of a great House.
+| name | shows | why |
+|---|---|---|
+| `minor_falthe` | a raven with an open beak | the books, black on silver |
+| `minor_arcos` | the head of a griffin with an ear, a wing behind | the books |
+| `minor_thorne` | a rose from above, five thorns between the petals | the books |
+| `minor_velocitor` | a dragonfly | the books |
+| `minor_norvo` | a raised fist, its fingers are crystals of ice | an ice fist at the Summit, and Norvo sits on the moons of the cold |
+| `minor_severus` | a huge iron sword in a rock | an iron sword at the Summit |
+| `minor_volox` | a swift from above | the name means quick |
+| `minor_corvo` | a feather | the name means raven, and Falthe has the bird |
+| `minor_trachus` | a tortoise from above | the law of the southern half of Mars, slow and hard |
+| `minor_corialus` | an ammonite | a sea that Mars once had |
+| `minor_valii` | a spider | old, rich and cruel |
+| `minor_ran` | the tail of a leviathan over a wave | Ran is a goddess of the sea, Enceladus has one under its ice |
+| `minor_sarna` | a bee | ours |
+| `minor_rath` | a scorpion | rich, gifted and vicious |
+| `minor_tanus` | the head of a bull | ours |
+| `minor_caan` | a key, a House on its point in the bow | they hold Phobos, the door of Mars |
+| `minor_fabii` | a lyre | ours |
+| `minor_grimmus` | a fire in a bowl | ours |
+| `minor_faran` | a lighthouse, two beams | the Pharos, over the Sea of Serpents |
+| `minor_barca` | an elephant from the front | the Barca of Carthage |
+| `minor_rein` | a stag | reindeer |
+| `minor_drusilla` | a swan | ours |
+| `minor_carthii` | a scallop | they hold Venus |
+| `minor_cordovan` | an amphora | they hold Ganymede, who poured the wine |
+| `minor_adriatus` | an anchor | harbors |
 
 ---
 
