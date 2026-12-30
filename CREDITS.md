@@ -5,7 +5,7 @@ It is not affiliated with or endorsed by the author or the publisher. None of th
 
 ## Pictures
 
-All icons, the crests of the Houses, the Sigils of the Colors and the portraits were drawn for this game by programs in `tools/`. The icons come from `tools/icons`.
+All icons, the emblems of the Houses, the Sigils of the Colors and the portraits were drawn for this game by programs in `tools/`. The icons come from `tools/icons`.
 
 ## Fonts
 
