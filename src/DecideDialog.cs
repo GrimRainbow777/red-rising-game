@@ -15,7 +15,7 @@ public static partial class DecideDialog
 {
     /// <summary>How a moment looks: who brings it, an icon for when nobody stands there, the province it happens in, and a light that fits the story.</summary>
     sealed record Setting(string From, string Icon, Color Tint, int Region, Scene Scene);
-    const int Wide = 1240, Picture = 420, Side = 34;
+    const int Wide = 1240, Picture = 440, Side = 34;
 
     public static void Show(GameScreen g, Decision d)
     {
@@ -31,7 +31,7 @@ public static partial class DecideDialog
         if (duel) { col.Add(DuelDialog.Stage(v, rival!, look.Scene, look.Region, c => { Title(c, look.From, ev.Title, look.Tint, count, true); c.Add(Prose(story, 16, new("dcdcda"), 4).Centred()); })); body = col.Add(Kit.Pad(Side, 18, Side, 16)).Add(Kit.Col(14)); }
         else
         {
-            var row = col.Add(Kit.Row(0)); row.Add(Stand(v, d, rival, restless, look)).Min(Picture, 548); var right = row.Add(Kit.Pad(Side, 26, Side, 16)).Grow().Add(Kit.Col(14)); body = right;
+            var row = col.Add(Kit.Row(0)); row.Add(Stand(v, d, rival, restless, look)).Min(Picture, 560); var right = row.Add(Kit.Pad(Side, 26, Side, 16)).Grow().Add(Kit.Col(14)); body = right;
             Title(right, look.From, ev.Title, look.Tint, count, false); bool tale = story.Length > 330 || ev.Options.Length > 3; right.Add(Prose(story, tale ? 16 : story.Length < 140 ? 20 : 18, air: tale ? 4 : 7));
         }
         if (d.Key is "truce" or "guest" && (v.Me.Claiming || rival?.Claiming == true)) body.Add(Kit.Label("One of you has made a claim. Until that is settled no truce can hold, whatever is signed here.", 16, Ui.Warn, wrap: true));
@@ -56,7 +56,7 @@ public static partial class DecideDialog
             void Pick() { room.Clear(); room.Add(new StancePicker(mine, theirs, d.Key == "duel", plan, mercy, (s, m) => { (plan, mercy) = (s, m); Pick(); Answers(); }, Ui.Ink(rival.Id))); }
         }
         void Aside() => g.Fold(look.Icon, look.Tint, ev.Title, "Return to the decision", g.NextDecision);
-        var foot = body.Add(Kit.Row()); foot.Add(Kit.Button("Look at the map first", Aside, tip: "Look at the map first\nThe question waits in a small bar until you return to it. The turn cannot end before you have answered.\nEsc", look: Look.Ghost, icon: "map"));
+        var foot = body.Add(Kit.Pad(-14, 0, 0, 0)).Add(Kit.Row()); foot.Add(Kit.Button("Look at the map first", Aside, tip: "Look at the map first\nThe question waits in a small bar until you return to it. The turn cannot end before you have answered.\nEsc", look: Look.Ghost, icon: "map"));
         body.Add(new Keys(k => { if (k == Key.Escape) Aside(); else if (k is >= Key.Key1 and <= Key.Key4) Choose((int)(k - Key.Key1)); else if (k is >= Key.Kp1 and <= Key.Kp4) Choose((int)(k - Key.Kp1)); else return false; return true; }));
     }
 
@@ -134,7 +134,7 @@ public static partial class DecideDialog
     /// <summary>The name on the plate under the picture, and the Sigil or badge beside it.</summary>
     static (string Name, string Rank, string Sigil) Called(PlayerView v, Decision d, RivalView? rival, Person? restless)
     {
-        if (rival != null) { var p = rival.Circle.FirstOrDefault(p => p.Id == d.Person && d.Key == "guest") ?? rival.Circle.FirstOrDefault(p => p.Office == Office.Politico); return (p?.Name ?? "House " + Lore.Of(rival.Id).Name, p == null ? "" : $"{p.Office} of House {Lore.Of(rival.Id).Name}", "gold"); }
+        if (rival != null) { var p = rival.Circle.FirstOrDefault(p => p.Id == d.Person && d.Key == "guest") ?? rival.Circle.FirstOrDefault(p => p.Office == Office.Politico); return (p?.Name ?? "House " + Lore.Of(rival.Id).Name, p == null ? "" : $"{p.Office} of House {Lore.Of(rival.Id).Name}", rival.Id.ToString().ToLowerInvariant()); }
         if (d.Someone is { } s) return (s.Name, "A lancer without a House", "gold"); if (d.Key == "ambition" && restless != null) return (restless.Name, $"Your {restless.Office}", "gold");
         if (Brings(d.Key) is not { } w) return ("", "", ""); string who = d.Key switch
         {
@@ -147,7 +147,7 @@ public static partial class DecideDialog
     /// <summary>The left half of the scene: the place from edge to edge, whoever has come in front of it, and their name on a plate at the foot.</summary>
     static Control Stand(PlayerView v, Decision d, RivalView? rival, Person? restless, Setting look)
     {
-        const int face = 324, plate = 62; var all = new Control { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Pass }; Backdrop(all, look.Region, look.Scene, .5f); var (name, rank, sigil) = Called(v, d, rival, restless); var hue = sigil == "" ? look.Tint : Hue(sigil); var portrait = Speaker(v, d, rival, restless, face);
+        const int face = 360, plate = 62; var all = new Control { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Pass }; Backdrop(all, look.Region, look.Scene, .5f); var (name, rank, sigil) = Called(v, d, rival, restless); var hue = rival != null ? Ui.Of(rival.Id) : sigil == "" ? look.Tint : Hue(sigil); var portrait = Speaker(v, d, rival, restless, face);
         if (portrait != null)
         {
             var p = all.Add(portrait.Facing(true)).Quiet(); p.SetAnchorsPreset(Control.LayoutPreset.CenterBottom); (p.OffsetLeft, p.OffsetRight, p.OffsetTop, p.OffsetBottom) = (-face / 2, face / 2, -plate - face * 1.2f, -plate);
@@ -156,7 +156,6 @@ public static partial class DecideDialog
             var words = row.Add(Kit.Pad(16, 0, 12, 0)).Quiet().Grow().Add(Kit.Col(0)).Quiet().Mid(); words.Add(Kit.Label(name, 18, Ui.Onyx, Ui.Bold).Within(Picture - plate - 34, 14)).Quiet(); if (rank != "") words.Add(Kit.Label(rank, 15, new("3c3e43"))).Quiet();
         }
         else { var sign = all.Add(new TextureRect { Texture = look.Icon == "signal" ? Ui.Crest("rising") : Ui.Icon(look.Icon), Modulate = look.Icon == "signal" ? Colors.White : look.Tint, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps }.Quiet()); sign.SetAnchorsPreset(Control.LayoutPreset.Center); (sign.OffsetLeft, sign.OffsetRight, sign.OffsetTop, sign.OffsetBottom) = (-110, 110, -110, 110); }
-        if (rival != null) { var badge = all.Add(Kit.Badge(rival.Id, 104)); badge.Position = new(18, 16); badge.Size = new(104, 104); }
         var edge = all.Add(new ColorRect { Color = Ui.Line }.Quiet()); edge.SetAnchorsPreset(Control.LayoutPreset.RightWide); edge.OffsetLeft = -1; return all;
     }
     /// <summary>The place where something happens: its picture when there is one, and otherwise the land as it looks from the sky.</summary>
@@ -247,28 +246,27 @@ public static partial class DecideDialog
             foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared("answer " + s, () => Ui.Box(new Color(1, 1, 1, s switch { "hover" => .11f, "pressed" => .17f, "disabled" => 0, _ => .05f }), 0, s is "hover" or "pressed" ? Ui.Accent : s == "disabled" ? Ui.Faint : Ui.Line)));
             pad = this.Add(Kit.Pad(0, 0, 16, 0).Quiet()).Fill(); var row = pad.Add(Kit.Row(16).Quiet());
             var key = row.Add(new PanelContainer().Quiet()).Min(46); key.AddThemeStyleboxOverride("panel", Kit.Shared($"answer key {no}", () => { var s = Ui.Box(new Color(1, 1, 1, no ? .02f : .07f)); s.BorderColor = no ? Ui.Faint : Ui.Line; s.BorderWidthRight = 1; return s; })); key.Add(Kit.Label($"{n + 1}", 22, no ? Ui.Mute : Ui.Text, Ui.CondBold).Centred()).Quiet();
-            var col = row.Add(Kit.Pad(0, air - 1, 0, air + 1).Quiet()).Grow().Add(Kit.Col(7).Quiet()).Mid(); col.Add(Kit.Label(o.Label, 18, no ? Ui.Dim : Ui.Text, Ui.Semi, true)).Quiet(); bool costs = o.Price != default, odds = Events.IsDuel(d.Key) && n == 0;
+            var col = row.Add(Kit.Pad(0, air - 1, 0, air + 1).Quiet()).Grow().Add(Kit.Col(5).Quiet()).Mid(); col.Add(Kit.Label(o.Label, 18, no ? Ui.Dim : Ui.Text, Ui.Semi, true)).Quiet(); bool costs = o.Price != default, odds = Events.IsDuel(d.Key) && n == 0;
             if (effects.Count == 0 && hint.EndsWith('.')) col.Add(Kit.Label(hint, 15, Ui.Dim, wrap: true)).Quiet();
             else
             {
                 // Three columns, so that the tags of one answer stand under those of the other. A long one takes the room of two or of all three.
                 // The short ones come first.
-                float cell = MathF.Floor((wide - 46 - 32 - 16 - 2 * Air) / 3); var flow = col.Add(Kit.Flow(Air).Quiet()); foreach (var x in effects.Select(e => (Effect: e, Span: Span(e, cell))).OrderBy(x => x.Span)) flow.Add(Tag(x.Effect, x.Span, cell, no));
+                float cell = MathF.Floor((wide - 46 - 32 - 16 - 2 * Air) / 3); var flow = col.Add(Kit.Flow(Air).Quiet()); flow.AddThemeConstantOverride("v_separation", 2); foreach (var x in effects.Select(e => (Effect: e, Span: Span(e, cell))).OrderBy(x => x.Span)) flow.Add(Tag(x.Effect, x.Span, cell, no));
             }
             if (no) col.Add(Kit.Label(problem!, 15, Ui.Bad, Ui.Medium, true)).Quiet();
             if (costs) { var price = row.Add(Kit.Col(2).Quiet()).Mid().Min(80); Cost("credits", o.Price.Credits, "credits"); Cost("helium", o.Price.Helium, "helium-3"); Cost("influence", o.Price.Influence, "influence"); void Cost(string icon, double by, string what) { if (by <= 0) return; bool poor = no; var x = price.Add(Kit.Row(6).Quiet()); x.Alignment = BoxContainer.AlignmentMode.End; x.Add(Kit.Label($"{by:0}", 24, poor ? Ui.Bad : Ui.Text, Ui.CondBold)).Quiet(); x.Add(Kit.Icon(icon, 20, poor ? Ui.Bad : Ui.Dim)); price.Add(Kit.Label(what, 14, Ui.Dim, Ui.Cond)).Right(); } }
             if (odds && Chance(g.V, d, plan) is { } p) { var c = row.Add(Kit.Col(-4).Quiet()).Mid().Min(76); c.Add(Kit.Label(Percent(p), 32, DuelDialog.Tone(p), Ui.CondBold)).Right(); c.Add(Kit.Label("to win", 15, Ui.Dim, Ui.Cond)).Right(); }
             pad.MinimumSizeChanged += Fit; Fit();
         }
-        /// <summary>One thing that an answer changes: the Sigil or icon, the name, and the number at the right end of the tag.</summary>
-        static float Need(Effect e) { static float W(string s, Font f, int size) => s == "" ? 0 : 7 + f.GetStringSize(s, fontSize: size).X; return 38 + W(e.Name, Ui.Body, 15) + W(e.Value, Ui.CondBold, 18) + W(e.Rest.Trim(), Ui.Body, 15); }
+        /// <summary>One thing that an answer changes: the Sigil or icon, the name, and the number right behind it.</summary>
+        static float Need(Effect e) { static float W(string s, Font f, int size) => s == "" ? 0 : 7 + f.GetStringSize(s, fontSize: size).X; return 18 + W(e.Name, Ui.Body, 15) + W(e.Value, Ui.CondBold, 18) + W(e.Rest.Trim(), Ui.Body, 15); }
         static int Span(Effect e, float cell) => Math.Clamp((int)MathF.Ceiling((Need(e) + Air) / (cell + Air)), 1, 3);
         static Control Tag(Effect e, int span, float cell, bool no)
         {
             string rest = e.Rest.Trim();
-            var p = new PanelContainer().Quiet().Min(span * cell + (span - 1) * Air, 30); p.AddThemeStyleboxOverride("panel", Kit.Shared($"effect {no}", () => { var s = Ui.Box(new Color(0, 0, 0, no ? 0 : .28f), 0, Ui.Faint); s.ContentMarginLeft = 8; s.ContentMarginRight = 9; s.ContentMarginTop = s.ContentMarginBottom = 3; return s; }));
-            var x = p.Add(Kit.Row(7).Quiet()); x.Add(Kit.Icon(e.Icon, 18, no ? Ui.Mute : e.Tint)); bool wrap = Need(e) > 3 * cell + 2 * Air; var name = x.Add(Kit.Label(e.Name, 15, no ? Ui.Mute : new("c9cbcf"), wrap: wrap)).Quiet(); if (rest == "" || wrap) name.Grow();
-            if (e.Value != "") x.Add(Kit.Label(e.Value, 18, no ? Ui.Dim : e.Tone, Ui.CondBold)).Quiet(); if (rest != "") x.Add(Kit.Label(rest, 15, no ? Ui.Mute : Ui.Dim)).Quiet(); return p;
+            var x = Kit.Row(7).Quiet().Min(span * cell + (span - 1) * Air, 24); x.Add(Kit.Icon(e.Icon, 18, no ? Ui.Mute : e.Tint)); bool wrap = Need(e) > 3 * cell + 2 * Air; var name = x.Add(Kit.Label(e.Name, 15, no ? Ui.Mute : new("c9cbcf"), wrap: wrap)).Quiet(); if (wrap) name.Grow();
+            if (e.Value != "") x.Add(Kit.Label(e.Value, 18, no ? Ui.Dim : e.Tone, Ui.CondBold)).Quiet(); if (rest != "") x.Add(Kit.Label(rest, 15, no ? Ui.Mute : Ui.Dim)).Quiet(); return x;
         }
         void Fit() { if (pad != null) CustomMinimumSize = new(0, Math.Max(60, pad.GetCombinedMinimumSize().Y)); }
     }

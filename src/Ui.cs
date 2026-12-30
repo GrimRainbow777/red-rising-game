@@ -33,12 +33,14 @@ public static class Ui
     };
 
     static Font F(string n) => GD.Load<Font>($"res://assets/fonts/{n}.woff2");
+    /// <summary>The condensed cut has a space so narrow that a word runs into the number before it, so its space is a little wider here.</summary>
+    static Font Narrow(string weight) => new FontVariation { BaseFont = F("archivo-condensed-" + weight), SpacingSpace = 2 };
     /// <summary>
     /// Title and Head are the lettering of the Golds, for names, windows, sections and headlines. It only has capitals. Everything else uses the plain faces,
     /// Cond is for numbers and tight labels, and Serif is the voice of the book: descriptions and what people say.
     /// </summary>
     public static readonly Font Title = F("aureate-700"), Head = F("aureate-600"), Body = F("archivo-400"), Medium = F("archivo-500"), Semi = F("archivo-600"), Bold = F("archivo-700"),
-        Cond = F("archivo-condensed-500"), CondSemi = F("archivo-condensed-600"), CondBold = F("archivo-condensed-700"), Serif = F("baskerville-400"), SerifItalic = F("baskerville-400-italic");
+        Cond = Narrow("500"), CondSemi = Narrow("600"), CondBold = Narrow("700"), Serif = F("baskerville-400"), SerifItalic = F("baskerville-400-italic");
 
     static readonly Dictionary<string, Texture2D> icons = [];
     static Texture2D Take(string file) => icons.TryGetValue(file, out var t) ? t : icons[file] = MapArt.Smooth(GD.Load<Texture2D>($"res://assets/{file}"));

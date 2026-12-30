@@ -11,6 +11,7 @@ public sealed class ReformsWindow : GameWindow
 {
     public override string Title => "Reforms";
     public override string Icon => "reform";
+    public override string Note => V.Me.Reforms.Count == Lore.Reforms.Length ? "" : "Each one is permanent. You can proclaim one each turn.";
     public override Vector2 Size => new(1480, 860);
     PlayerView V => Game.V;
 
@@ -49,8 +50,8 @@ public sealed class ReformsWindow : GameWindow
     }
     void Ruler(Container c)
     {
-        var row = c.Add(Kit.Row(narrow ? 18 : 36)); var words = row.Add(Kit.Col(4)).Grow().Mid(); words.Add(Prose(Reputation(), 18, air: 2));
-        words.Add(Kit.Label(V.Me.Reforms.Count == Lore.Reforms.Length ? $"All {Lore.Reforms.Length} reforms are in force." : $"{V.Me.Reforms.Count} of {Lore.Reforms.Length} reforms in force. Each one is permanent, and you can proclaim one each turn.", 15, Ui.Dim, wrap: true));
+        var row = c.Add(Kit.Row(narrow ? 18 : 36)); var words = row.Add(Kit.Col(4)).Grow().Mid(); words.Add(Prose(Reputation(), narrow ? 18 : 20, air: 2));
+        words.Add(Kit.Label(V.Me.Reforms.Count == Lore.Reforms.Length ? $"All {Lore.Reforms.Length} reforms are in force." : $"{V.Me.Reforms.Count} of {Lore.Reforms.Length} reforms are in force." + (narrow ? " Each one is permanent, and you can proclaim one each turn." : ""), 15, Ui.Dim, wrap: true));
         var colors = row.Add(Kit.Row(narrow ? 8 : 14)).Mid(); estates.Clear();
         foreach (var k in Enum.GetValues<Caste>())
         {
@@ -66,23 +67,22 @@ public sealed class ReformsWindow : GameWindow
 
     /// <summary>The stone of every tablet, made once. The one of a law in force has its veins and its frame in the metal of the House.</summary>
     static readonly Dictionary<(int, bool, Color), ShaderMaterial> stones = [];
-    static void Stone(PanelContainer p, int n, bool law)
+    static void Stone(PanelContainer p, int n, bool law, string sign)
     {
-        if (!stones.TryGetValue((n, law, Ui.Accent), out var m)) { stones[(n, law, Ui.Accent)] = m = new() { Shader = GD.Load<Shader>("res://assets/shaders/tablet.gdshader") }; m.SetShaderParameter("seed", (float)n); m.SetShaderParameter("gild", law ? Ui.Accent : Colors.Transparent); }
+        if (!stones.TryGetValue((n, law, Ui.Accent), out var m)) { stones[(n, law, Ui.Accent)] = m = new() { Shader = GD.Load<Shader>("res://assets/shaders/tablet.gdshader") }; m.SetShaderParameter("seed", (float)n); m.SetShaderParameter("gild", law ? Ui.Accent : Colors.Transparent); m.SetShaderParameter("relief", Ui.Icon(sign)); }
         p.Material = m; p.Resized += () => m.SetShaderParameter("size", p.Size);
     }
 
     void Tablet(Container grid, ReformInfo r, int n)
     {
-        bool law = V.Me.Has(r.Key); var p = grid.Add(new PanelContainer { MouseFilter = Control.MouseFilterEnum.Pass }).Grow(true, true); p.AddThemeStyleboxOverride("panel", Kit.Shared($"tablet {narrow}", () => { var s = Ui.Box(Ui.Raised, 12); s.ContentMarginLeft = s.ContentMarginRight = narrow ? 13 : 18; return s; })); Stone(p, n, law);
+        bool law = V.Me.Has(r.Key); var p = grid.Add(new PanelContainer { MouseFilter = Control.MouseFilterEnum.Pass }).Grow(true, true); p.AddThemeStyleboxOverride("panel", Kit.Shared($"tablet {narrow}", () => { var s = Ui.Box(Ui.Raised, 12); s.ContentMarginLeft = s.ContentMarginRight = narrow ? 13 : 18; return s; })); Stone(p, n, law, IconOf(r) is var sign && sign != "reform" ? sign : Paths[n / 3].Icon);
         if (!law) { p.MouseEntered += () => Foresee(r); p.MouseExited += () => Foresee(null); }
         var c = p.Add(Kit.Col(4)); var head = c.Add(Kit.Row(8)); if (!narrow) head.Add(Kit.Icon("law_" + r.Key, 20, law ? Ui.Accent : Ui.Text)).Mid(); head.Add(Carved(r.Name, 17, law ? Ui.Accent : Ui.Text)).Grow(); head.Add(Carved(numerals[n], 15, law ? Ui.Accent : Ui.Mute));
         c.Add(Prose(r.Text, 14, new("cbccd0"), 1)); if (!law) Forecast(c, r);
         c.Add(Kit.Spring()).Grow(false, true); var foot = c.Add(Kit.Row(6)).Min(0, 44); foreach (var (k, by) in r.Effects) foot.Add(Feeling(k, by, law)).Mid(); foot.Add(Kit.Spring());
         if (law) { foot.Add(Carved("In force", 14, Ui.Accent)); foot.Add(new Seal(Ui.Accent, 42)); return; }
-        // Where the room is narrow, a law that cannot be proclaimed says why in its tooltip.
-        var o = new Order(OrderKind.Reform) { Key = r.Key }; string tip = "In force from the end of this turn.\n" + r.Text; bool brief = narrow && !Game.Orders.Contains(o) && Game.Why(o) != null;
-        foot.Add(Kit.Col(0)).Mid().Min(narrow ? 180 : 258).Add(brief ? Game.OrderButton("reform", "Proclaim", o, tip) : Game.Order("reform", "Proclaim", "", o, tip));
+        var o = new Order(OrderKind.Reform) { Key = r.Key }; string tip = "In force from the end of this turn.\n" + r.Text; 
+        foot.Add(Game.Slim("reform", "Proclaim", "", o, tip, narrow ? 184 : 236, true)).Mid().Min(narrow ? 184 : 236, 42);
     }
     /// <summary>Letters cut into stone: the edge towards the light is dark, the one below catches it.</summary>
     static Label Carved(string text, int size, Color color) { var l = Kit.Label(text, size, color, Ui.Title); l.AddThemeColorOverride("font_shadow_color", new(0, 0, 0, .9f)); l.AddThemeConstantOverride("shadow_offset_x", 0); l.AddThemeConstantOverride("shadow_offset_y", -1); return l; }
@@ -114,8 +114,7 @@ public sealed class ReformsWindow : GameWindow
         var land = V.Mine.Select(p => (p.Id, p.Mines, p.Markets, p.Troops ?? 0)).ToList(); Income a = Balance.IncomeOf(me, land, V.Pace), b = Balance.IncomeOf(then, land, V.Pace);
         var gains = new[] { ("credits", b.Credits - a.Credits, "credits"), ("helium", b.Helium - a.Helium, "helium-3"), ("influence", b.Influence - a.Influence, "influence") }.Where(g => Math.Abs(g.Item2) >= .1).ToList(); if (gains.Count == 0) return;
         var row = c.Add(new RichBox()).Tip("Your income\nWhat this reform would change today, with the new mood of every Color counted in.").Add(Kit.Row(8)).Quiet();
-        foreach (var (icon, d, name) in gains) { row.Add(Kit.Icon(icon, 16, Ui.Text)); row.Add(Kit.Label($"{d:+0.#;−0.#}", 16, d > 0 ? Ui.Good : Ui.Bad, Ui.CondSemi)).Quiet(); row.Add(Kit.Label(name, 15, Ui.Dim)).Quiet(); }
-        row.Add(Kit.Label("each turn", 15, Ui.Dim)).Quiet();
+        foreach (var (icon, d, name) in gains) { row.Add(Kit.Icon(icon, 16, Ui.Text)); row.Add(Kit.Label($"{d:+0.#;−0.#}", 17, d > 0 ? Ui.Good : Ui.Bad, Ui.CondSemi)).Quiet(); row.Add(Kit.Label(name + (icon == gains[^1].Item1 ? " each turn" : ""), 15, new("cbccd0"))).Quiet(); }
     }
 }
 

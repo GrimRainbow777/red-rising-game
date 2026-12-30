@@ -18,18 +18,31 @@ public static class WindowParts
     {
         if (!g.Orders.Contains(o)) return Kit.Action(g, icon, title, effect, o, tip, tint);
         var row = new ActionRow("undo", title, "Planned. Click to undo.", default, null, "", () => g.Cancel(o), null) { TooltipText = title + "\nThis happens when you end the turn. Click to take the order back." };
-        Light(row, 0); return row;
+        Light(row, 0); RichTip.Etch(row); return row;
+    }
+    /// <summary>The same order in the way the side panel writes it: on a hairline, the price at the right edge, and on silver once it is planned.</summary>
+    public static OrderRow Row(this GameScreen g, string icon, string title, string effect, Order o, string tip = "", Color? tint = null, OrderRow.Kind kind = OrderRow.Kind.Plain) => g.Dressed(g.Order(icon, title, effect, o, tip, tint), kind);
+    public static OrderRow Dressed(this GameScreen g, Control row, OrderRow.Kind kind = OrderRow.Kind.Plain)
+    {
+        var a = (ActionRow)row; var m = a.Made; var r = new OrderRow(m.Icon, m.Title, m.Effect, m.Price, m.Problem, "", m.Press ?? (() => { }), g, m.Icon == "undo" ? OrderRow.Kind.Planned : kind, m.Tint) { TooltipText = a.TooltipText }; a.Free(); return r;
+    }
+    /// <summary>The same order in a single line, for lists in which every row does nearly the same. With a frame it stands alone, and only the tooltip says why it cannot be given.</summary>
+    /// <param name="room">The width that the row will have.</param>
+    public static SlimRow Slim(this GameScreen g, string icon, string title, string effect, Order o, string tip, float room, bool framed = false)
+    {
+        var a = (ActionRow)g.Order(icon, title, effect, o, tip); var m = a.Made; var r = new SlimRow(m.Icon, title, m.Icon != "undo" ? effect : framed || room < 300 ? "Planned" : "Planned. Click to undo.", m.Price, m.Problem, a.TooltipText, m.Press!, g, room, framed); a.Free(); return r;
     }
     /// <summary>The same as a button, for places too narrow for a row.</summary>
     public static Control OrderButton(this GameScreen g, string icon, string title, Order o, string tip)
     {
         var price = Balance.PriceOf(g.V.Me, o); bool planned = g.Orders.Contains(o);
         var b = planned ? Kit.Button("Planned", () => g.Cancel(o), tip: title + "\nThis happens when you end the turn. Click to take the order back.", icon: "undo") : Kit.Button(title, () => g.Give(o), g.Why(o), title + "\n" + tip + "\nCost: " + Kit.CostText(price), icon: icon);
-        b.Alignment = HorizontalAlignment.Left; if (planned) Light(b, 14); else b.Add(Kit.Pad(0, 0, 12, 0).Quiet()).Fill().Add(Kit.Cost(price, g)).SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd; return b;
+        b.Alignment = HorizontalAlignment.Left; if (planned) Light(b, 14); else b.Add(Kit.Pad(0, 0, 12, 0).Quiet()).Fill().Add(OrderRow.Bill(price, g, b.Disabled)).SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd; return b;
     }
     static void Light(Button b, int pad)
     {
-        foreach (var s in new[] { "normal", "hover", "pressed" }) b.AddThemeStyleboxOverride(s, Kit.Shared($"planned {s} {pad}", () => { var x = Ui.Box(new Color(Ui.Accent, s == "hover" ? .24f : .15f), 0, Ui.Accent); x.ContentMarginLeft = x.ContentMarginRight = pad; x.ContentMarginTop = x.ContentMarginBottom = pad / 2; return x; }));
+        foreach (var s in new[] { "normal", "hover", "pressed" }) b.AddThemeStyleboxOverride(s, Kit.Shared($"planned {s} {pad}", () => { var x = Ui.Box(s == "hover" ? Colors.White : Ui.Silver); x.ContentMarginLeft = x.ContentMarginRight = pad; x.ContentMarginTop = x.ContentMarginBottom = pad / 2; return x; }));
+        foreach (var c in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color" }) b.AddThemeColorOverride(c, Ui.Onyx);
     }
 
     // ------------------------------------------------------------ words
@@ -54,6 +67,8 @@ public static class WindowParts
     }
     /// <summary>Words that somebody speaks, in the slanted letters of the book.</summary>
     public static Label Voice(string line, int size, Color? color = null) { var l = Kit.Label($"“{Teach.Speak(line)}”", size, color ?? Ui.Text, Ui.SerifItalic, true); l.AddThemeConstantOverride("line_spacing", 1); return l; }
+    /// <summary>Words on a picture that is already dark behind them: a thin shadow, not the thick one that a bright picture needs.</summary>
+    public static Label Soft(this Label l) { l.AddThemeColorOverride("font_shadow_color", new(0, 0, 0, .75f)); l.AddThemeConstantOverride("shadow_outline_size", 3); l.AddThemeConstantOverride("shadow_offset_x", 0); l.AddThemeConstantOverride("shadow_offset_y", 1); return l; }
     /// <summary>A longer text in the letters of the book.</summary>
     public static Label Prose(string text, int size, Color? color = null, int air = 5) { var l = Kit.Label(text, size, color ?? Ui.Text, Ui.Serif, true); l.AddThemeConstantOverride("line_spacing", air); return l; }
     /// <summary>A sentence that begins with a word that counts.</summary>
@@ -71,11 +86,11 @@ public static class WindowParts
 
     // ------------------------------------------------------------ people and places
 
-    /// <summary>The silver plate under a picture, with a name on it.</summary>
-    public static PanelContainer Nameplate(string name, float width, int size = 17)
+    /// <summary>The silver plate under a picture, with a name on it. A bare one has only a frame, for a place that nobody has taken.</summary>
+    public static PanelContainer Nameplate(string name, float width, int size = 17, bool bare = false)
     {
-        var p = new PanelContainer().Quiet(); p.AddThemeStyleboxOverride("panel", Kit.Shared("nameplate", () => { var s = Ui.Box(Ui.Silver); s.ContentMarginLeft = s.ContentMarginRight = 8; s.ContentMarginTop = 5; s.ContentMarginBottom = 5; return s; }));
-        p.CustomMinimumSize = new(width, size + 17); p.Add(Kit.Label(name, size, Ui.Onyx, Ui.Title).Centred().Within(width - 17)).Quiet(); return p;
+        var p = new PanelContainer().Quiet(); p.AddThemeStyleboxOverride("panel", Kit.Shared($"nameplate {bare}", () => { var s = bare ? Ui.Box(Ui.Panel, 0, Ui.Line) : Ui.Box(Ui.Silver); s.ContentMarginLeft = s.ContentMarginRight = 8; s.ContentMarginTop = 5; s.ContentMarginBottom = 5; return s; }));
+        p.CustomMinimumSize = new(width, size + 17); p.Add(Kit.Label(name, size, bare ? Ui.Dim : Ui.Onyx, Ui.Title).Centred().Within(width - 17)).Quiet(); return p;
     }
     /// <summary>
     /// Turns a portrait towards the words or the enemy beside it. Which way somebody looks stands in the meta value "looks" of the picture:
@@ -100,6 +115,8 @@ public static class WindowParts
         [("Command", "lead", Office.Imperator, p => p.Command), ("Cunning", "cunning", Office.Politico, p => p.Cunning), ("Blade", "blade", Office.Heir, p => p.Blade)];
     /// <summary>The tint of somebody's loyalty: safe, worth a look, or low enough for a betrayal.</summary>
     public static Color Trust(Person p) => p.Loyalty < Balance.Breaking ? Ui.Bad : p.Loyalty < 40 ? Ui.Warn : Ui.Good;
+    /// <summary>The picture of one reform, and the scroll that stands for all of them as long as nobody has drawn it.</summary>
+    public static string IconOf(ReformInfo r) => "law_" + r.Key;
     public static string IconOf(Office o) => o.ToString().ToLowerInvariant();
     public static string FirstName(Person p) => p.Name.Split(' ')[0];
     public static string Percent(double p) => $"{Math.Round(p * 100)}%";

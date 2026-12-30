@@ -16,6 +16,8 @@ public abstract class GameWindow
     public GameScreen Game = null!;
     public abstract string Title { get; }
     public abstract string Icon { get; }
+    /// <summary>One quiet sentence beside the title.</summary>
+    public virtual string Note => "";
     public virtual Vector2 Size => new(1080, 700);
     /// <summary>Whether orders can be given here. Then the title shows what is left to pay for them, because the window covers the bar at the top.</summary>
     public virtual bool Spends => true;
@@ -197,7 +199,7 @@ public partial class GameScreen : Control
         CloseModal(); window = w; w.Game = this; modal.Visible = true; if (w.Full) { FullWindow(w); return; }
         var shade = modal.Add(new ColorRect { Color = new(0, 0, 0, .66f) }).Fill(); shade.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) CloseWindow(); };
         centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = windowFrame = centre.Add(new PanelContainer()); FitWindow(); frame.AddThemeStyleboxOverride("panel", Kit.Slab(1));
-        var col = frame.Add(Kit.Col(0)); purse = Dialogs.Lintel(col, w.Icon, w.Title, CloseWindow);
+        var col = frame.Add(Kit.Col(0)); purse = Dialogs.Lintel(col, w.Icon, w.Title, CloseWindow, Aside > 0 ? "" : w.Note);
         windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(28, 18, 28, 24)).Grow(true, true); frame.Appear(); Refresh();
     }
     /// <summary>A window that is a screen of its own. Once it has faded in, neither the map nor the panels are drawn below it.</summary>
