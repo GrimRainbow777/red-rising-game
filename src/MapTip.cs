@@ -22,7 +22,7 @@ public partial class MapTip : PanelContainer
             void Gain(string icon, double x) { if (x < .05) return; worth.Add(Kit.Icon(icon, 17, Ui.Accent)); worth.Add(Kit.Label(x.ToString(x < 9.95 ? "0.#" : "0", System.Globalization.CultureInfo.InvariantCulture), 16, Ui.Text, Ui.CondBold)); }
             Gain("credits", with.Credits - none.Credits); Gain("helium", with.Helium - none.Helium); Gain("influence", with.Influence - none.Influence); worth.Add(Kit.Label("each turn", 15, Ui.Dim));
             if (region == v.Throne) { var seat = col.Add(Kit.Row(6)); seat.Add(Kit.Icon("claim", 17, new Color("ffd873"))); seat.Add(Kit.Label($"Whoever holds it can claim {v.Prize}.", 15)); }
-            else if (Balance.Perk(region) is { } perk) { var x = col.Add(Kit.Row(6)); x.Add(Kit.Icon("world", 17, Ui.Accent)); x.Add(Kit.Label(perk[..(perk.IndexOf(". ", StringComparison.Ordinal) + 1)], 15)); }
+            else if (Balance.Perk(region, v.IsMine(region)) is { } perk) { var x = col.Add(Kit.Row(6)); x.Add(Kit.Icon("world", 17, Ui.Accent)); x.Add(Kit.Label(perk[..(perk.IndexOf(". ", StringComparison.Ordinal) + 1)], 15)); }
             if (now.StrikeEnds >= v.Turn) { var x = col.Add(Kit.Row(6)); x.Add(Kit.Icon("red", 17, Ui.Bad)); x.Add(Kit.Label($"On strike until turn {now.StrikeEnds + 1}", 15, Ui.Bad)); }
         }
         Place(room, at, 0, mark);

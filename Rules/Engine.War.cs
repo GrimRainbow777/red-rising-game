@@ -30,7 +30,7 @@ public sealed partial class Engine
             Balance.Speak => won ? $"{us} speaks to the low Colors on the ships of {them} over {world}, through every loudspeaker on board. The crews turn on their officers, and the fleet falls apart.{prize}" : $"{us} speaks to the low Colors on the ships of {them} over {world}. Nobody answers, and then the guns do.",
             _ => won ? $"The fleet of {us} beats the ships of {them} over {world} and holds the sky there." : $"The fleet of {us} reaches the ships of {them} over {world} and is beaten back.",
         }, to, from, h.Seat, foe.Seat, won, detail: (o.Choice switch { Balance.Board => "board", Balance.Speak => "speak", _ => "shell" }) + (ship ? " ship" : ""));
-        Tell(won ? foe : h, NewsKind.Bad, $"Your fleet has to refit until turn {(won ? foe : h).RainReady}. Until then it drops no Iron Rain.");
+        Tell(won ? foe : h, NewsKind.Bad, $"Your fleet has to refit {((won ? foe : h).RainReady > S.Config.Turns ? "until the match ends" : $"until turn {(won ? foe : h).RainReady}")}. Until then it drops no Iron Rain.");
         if (o.Choice == Balance.Board && !won) { h.Mood(Color.Gray).AddLoyalty(-Balance.BoardHurt); Tell(h, NewsKind.Bad, $"Few of the boarding parties came back. Your Grays lose {Balance.BoardHurt:0} loyalty."); }
         if (o.Choice == Balance.Speak)
         {

@@ -204,11 +204,12 @@ public static partial class Balance
     public static bool Rim(int region) => Lore.Regions[region].World is World.Jupiter or World.Saturn;
     /// <summary>What remains of the credits of a province on Mars while the docks of Phobos are closed.</summary>
     public const double DocksShare = .75;
-    /// <summary>What makes a province special, in one sentence, or null.</summary>
-    public static string? Perk(int region) => region switch
+    /// <summary>What makes a province special, in one sentence, or null. Mine is true for the House that holds it.</summary>
+    public static string? Perk(int region, bool mine = false) => region switch
     {
         Lore.Phobos => $"Trade port of Mars. While rebels or an enemy of yours hold it, your provinces on Mars earn {(1 - DocksShare) * 100:0}% fewer credits, and helium-3 sells for half. Whoever holds it can also take a toll from everybody else, or close the docks to all of them.",
         _ when region == Lore.SouthernIce => $"Home of the Obsidians. Whoever holds it can raise war bands here, for as long as the clans believe that Golds are gods.",
+        Lore.Citadel when mine => $"The Praetorians serve you while your standing is at least {GuardPatience(false):0}. Below that they may open the gates to a House with far more, above all while somebody claims the seat.",
         Lore.Citadel => $"With {SenateStanding:0} standing you can court the Praetorians. That way the Senate also hands over the Dawn Scepter, and your claim is won sooner.",
         Lore.Io => $"Breadbasket of the Rim. Its owner earns {IoHarvest:0} credits for each province they hold at Jupiter and Saturn.",
         Lore.Callisto => $"Training grounds. Legions raised here cost {CallistoDiscount:0} fewer credits each.",
