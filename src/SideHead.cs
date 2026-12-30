@@ -20,7 +20,7 @@ public partial class Prospect : Control
             float share = 1.7778 / aspect, near = 1.0 - 0.018 * (1.0 - cos(TIME * 0.06)); vec2 p = (UV - vec2(0.5, 0.5)) * near + vec2(0.5, 0.5), uv = vec2(p.x, 0.10 + p.y * share);
             // The picture is several times larger than its place, so every pixel is an average.
             vec2 d = vec2(dFdx(uv.x), dFdy(uv.y)) / 4.0; vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) c += textureLod(map, uv + (vec2(float(i), float(j)) - 1.5) * d, 0.0).rgb; c /= 16.0;
-            float low = smoothstep(0.10, 1.0, UV.y); COLOR = vec4(mix(c, ground, 0.10 + 0.85 * pow(low, 0.85)), 1.0);
+            float low = smoothstep(0.10, 1.0, UV.y); COLOR = vec4(mix(c, ground, 0.05 + 0.88 * pow(low, 1.25)), 1.0);
         }
         """ }, chart = new() { Code = """
         shader_type canvas_item;

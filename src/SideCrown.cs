@@ -15,13 +15,15 @@ public partial class SidePanel
         var planned = Game.Orders.Find(o => o.Kind == OrderKind.Triumph); var frame = top.Add(new PanelContainer { MouseFilter = MouseFilterEnum.Pass }); frame.AddThemeStyleboxOverride("panel", Kit.Shared("laurels", () => Ui.Box(new(Ui.Warn, .07f), 1, new(Ui.Warn, .5f)))); var box = frame.Add(Kit.Col(0));
         var head = box.Add(Kit.Pad(RowButton.Air, 8, RowButton.Air, 6)).Add(Kit.Row(10)); head.Add(Kit.Icon("triumph", 26, Ui.Warn)); var words = head.Add(Kit.Col(-1)).Grow(); var line = words.Add(Kit.Row(8)); line.Add(Kit.Label("The city waits for its victor", 16, Ui.Text, Ui.Semi)).Grow(); line.Add(Kit.Label(left == 1 ? "last turn" : $"{left} turns left", 16, left == 1 ? Ui.Warn : Ui.Dim, Ui.CondSemi));
         words.Add(Kit.Label($"Standing +{Balance.TriumphFame(me.Id):0}, Golds and Grays +{Balance.TriumphGold:0}, if all goes well", 14, Ui.Dim, wrap: true));
+        // The planned Triumph itself says nothing about its own risk, so both ways are weighed without it.
+        var mood = Hud.Ahead(V, [.. Game.Orders.Where(o => o != planned)]).Me;
         foreach (var (way, title, extra, tip) in new[]
         {
             (Balance.WithBread, "Triumph with bread", $"Reds +{Balance.BreadRed:0}", "Petals, music, and food on every corner."),
             (Balance.WithChains, "Triumph with prisoners", $"Reds −{Balance.ChainsRed:0}, fear +{Balance.ChainsFear:0}", "Those who lost the city walk behind the chariot. Everybody will be more afraid of you, and somebody may lose their temper."),
         })
         {
-            var o = new Order(OrderKind.Triumph) { Region = region, Choice = way }; double risk = Balance.TriumphRisk(Soon, Here.Troops ?? 0, V.RisingPublic, way); bool sent = planned == o, other = planned != null && !sent;
+            var o = new Order(OrderKind.Triumph) { Region = region, Choice = way }; double risk = Balance.TriumphRisk(mood, Here.Troops ?? 0, V.RisingPublic, way); bool sent = planned == o, other = planned != null && !sent;
             // The other way stays in its place and takes over with one click, so that nothing below moves. It costs the same, so the price is no question any more.
             box.Add(new OrderRow("triumph", title, $"{extra}. {risk * 100:0}% risk", Balance.PriceOf(me, o), planned != null ? null : Game.Why(o),
                 $"{(other ? "It would take the place of the one you have planned.\n" : "")}{tip}\nWith a chance of {risk * 100:0}% it goes wrong. That costs {Balance.Shame(me.Id, Balance.TriumphShame):0.#} standing and {Balance.TriumphScorn:0} Gold loyalty, and adds {Balance.TriumphRising:0} to the Rising here. Angry Reds and a brutal quota make that more likely, and legions in the city less.\nYou can only hold one Triumph in each city.", () => { if (planned != null) Game.Cancel(planned); if (!sent) Game.Give(o); }, other ? null : Game, sent ? OrderRow.Kind.Planned : OrderRow.Kind.Plain, risk < .25 ? null : Ui.Bad));
