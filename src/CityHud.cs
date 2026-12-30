@@ -4,83 +4,132 @@ using Color = Godot.Color;
 
 namespace RedRising;
 
-/// <summary>What is written over a city: its name, small markers on the places that matter in the game, and a card for the place under the pointer or the chosen one.</summary>
+/// <summary>
+/// What is written over a city: its name in the free sky with what goes on there, the places to visit, small markers on the places that matter in the game,
+/// and a card for the place under the pointer or the chosen one. Nothing but the cards has a plate, because the city is there to be looked at.
+/// </summary>
 public partial class CityHud : Control
 {
-    /// <summary>A place that can be pointed at. Those with an icon carry a marker.</summary>
-    sealed record Mark(string Icon, string Name, string Text, Vector3 At, float Radius, Zone Zone, bool Orders, int Room = 0);
-    readonly CityStage stage; readonly List<Mark> marks = []; Mark? hot, open; PanelContainer card = null!, title = null!, menu = null!; Vector2 mouse; readonly Dictionary<Mark, (Vector2 At, float Alpha)> spots = []; float shown; Label hint = null!; float hinted;
+    /// <summary>A place that can be pointed at. Those with an icon carry a marker. Fact is a plain line below the text. Works counts what is built there and Tally what stands there, or both stay out.</summary>
+    sealed record Mark(string Icon, string Name, string Text, Vector3 At, float Radius, Zone Zone, bool Orders, int Room = 0, string Fact = "", int Works = -1, string Tally = "");
+    readonly CityStage stage; readonly List<Mark> marks = []; Mark? hot, open; PanelContainer card = null!, menu = null!; VBoxContainer title = null!; Control? hint; Shade shade = null!; Label? sky; Vector2 mouse; readonly Dictionary<Mark, (Vector2 At, float Alpha)> spots = []; float shown, hinted;
     GameScreen? game; PlayerView v = null!; int region; CityPlan? plan;
     public CityHud(CityStage stage) { this.stage = stage; MouseFilter = MouseFilterEnum.Ignore; }
 
     public override void _Ready()
     {
-        title = this.Add(Plate(14, 9)); card = this.Add(Plate(13, 9).Quiet()); menu = this.Add(Plate(12, 11)); bubble = this.Add(Plate(12, 8).Quiet()); menu.MouseFilter = MouseFilterEnum.Stop; bubble.Visible = card.Visible = menu.Visible = title.Visible = false;
+        // The shadow lies below the markers, which this control draws itself.
+        shade = this.Add(new Shade { ShowBehindParent = true }).Fill(); title = this.Add(Kit.Col(0)).Quiet(); card = this.Add(Plate(16, 13).Quiet()); menu = this.Add(Plate(16, 14)); bubble = this.Add(new PanelContainer()).Quiet(); bubble.AddThemeStyleboxOverride("panel", Ui.Box(Ui.Silver)); menu.MouseFilter = MouseFilterEnum.Stop; bubble.Visible = card.Visible = menu.Visible = title.Visible = false;
     }
-    static PanelContainer Plate(int x, int y) { var p = new PanelContainer(); var s = Kit.Glass(0); s.BgColor = new(.030f, .044f, .078f, .90f); s.BorderColor = Ui.Line; s.ContentMarginLeft = s.ContentMarginRight = x; s.ContentMarginTop = s.ContentMarginBottom = y; p.AddThemeStyleboxOverride("panel", s); return p; }
+    static PanelContainer Plate(int x, int y) { var p = new PanelContainer(); var s = Kit.Glass(0); s.BgColor = new(s.BgColor, .94f); s.ContentMarginLeft = s.ContentMarginRight = x; s.ContentMarginTop = s.ContentMarginBottom = y; p.AddThemeStyleboxOverride("panel", s); return p; }
 
-    /// <summary>Called when a city opens, and with null when it closes.</summary>
+    /// <summary>Called when a city opens and after every order, and with null when it closes.</summary>
     public void Set(CityPlan? plan, PlayerView view, int id)
     {
-        bool again = id == region && plan != null && marks.Count > 0; (v, region) = (view, id); marks.Clear(); this.plan = plan; if (!again) heard.Clear(); Hush(); if (plan == null) { open = hot = null; card.Visible = menu.Visible = title.Visible = false; spots.Clear(); QueueRedraw(); return; }
+        bool again = id == region && plan != null && marks.Count > 0; (v, region) = (view, id); marks.Clear(); this.plan = plan; if (!again) heard.Clear(); Hush(); if (plan == null) { open = hot = null; card.Visible = menu.Visible = title.Visible = shade.Visible = false; spots.Clear(); QueueRedraw(); return; }
         for (Node? n = this; n != null && game == null; n = n.GetParent()) game = n as GameScreen;
-        var info = Lore.Regions[id]; var r = v.Regions[id]; bool mine = v.IsMine(id); string land = Lore.InText(id); int most = Balance.MaxWorks; string Built(int n, string one, string more) => $"{(n == 0 ? $"No {more} yet" : n == 1 ? $"1 {one}" : $"{n} {more}")}, and room for {most}.";
+        var r = v.Regions[id]; bool mine = v.IsMine(id); string land = Lore.InText(id); int most = Balance.MaxWorks; string Built(int n, string one, string more) => $"{(n == 0 ? $"No {more} yet" : n == 1 ? $"1 {one}" : $"{n} {more}")}, and room for {most}.";
         foreach (var g in plan.Spots.GroupBy(s => s.Zone)) foreach (var (s, i) in g.Select((s, i) => (s, i)))
         {
-            bool first = i == 0; var (icon, name, text) = s.Zone switch
+            bool first = i == 0; var (icon, name, text, fact, works) = s.Zone switch
             {
-                _ when s.Name != "" => ("", s.Name, s.Text),
-                Zone.Mine => ("mine", plan.Look.Under ? "Mine shafts" : "Mines", $"Reds dig for helium-3 here. {Built(r.Mines, "mine", "mines")}\nEach one gives {Balance.MineText(id)} more a turn, before bonuses."),
-                Zone.Market => ("market", "Market", $"Coppers count the money. {Built(r.Markets, "market", "markets")}\nEach one earns {Balance.MarketYield:0.#} more credits a turn, before bonuses."),
-                Zone.Barracks => ("legion", "Barracks", r.Troops is not int t ? "Nobody can say how many legions stand here. Send informants." : t == 0 ? "The yard is empty. No legion guards this province." : $"{WindowParts.Count(t, "legion", "legions")} of Grays, ready to defend {land}."),
-                Zone.Port => id == Lore.Africa && s.Height > 100 ? ("", "The launch tower", "It takes all morning to lift one ship out of the air of Earth, so most cargo goes by way of Luna.") : (first ? "ship" : "", plan.Look.Site == Site.Deck ? "Docks" : "Port", "Shuttles carry goods and legions up to the fleet. Blues fly them."),
-                Zone.Palace => (id == v.Throne ? "claim" : "", id == Lore.Citadel ? "The Citadel" : id == Lore.Agea ? "The ArchGovernor's palace" : "Palace", id == v.Throne ? GameScreen.Upper($"{v.Prize} can be claimed from here.") : "The Golds who rule this province live and judge here."),
-                Zone.Plaza when plan.Look.Under && first => ("", Places.Of("common")!.Name, Places.Of("common")!.Text), Zone.Plaza => ("", first ? "Main square" : "Square", "People meet here when all is well. When the Reds go on strike, they gather here too."),
-                Zone.Works => ("", "Workshops", "Oranges and Reds build and mend whatever the city needs."), Zone.Park => ("", plan.Look.Lush < .13f ? "Greenhouses" : "Gardens", plan.Look.Lush < .13f ? "Nothing grows outside, so food and flowers grow under glass." : "Laid out for the Golds. On quiet days others may walk here too."), _ => ("", "", ""),
+                _ when s.Name != "" => ("", s.Name, s.Text, "", -1),
+                Zone.Mine => ("mine", plan.Look.Under ? "Mine shafts" : "Mines", "Reds dig for helium-3 here.", $"{Built(r.Mines, "mine", "mines")} Each one gives {Balance.MineText(id)} more a turn, before bonuses.", r.Mines),
+                Zone.Market => ("market", "Market", "Coppers count the money.", $"{Built(r.Markets, "market", "markets")} Each one earns {Balance.MarketYield:0.#} more credits a turn, before bonuses.", r.Markets),
+                Zone.Barracks => ("legion", "Barracks", r.Troops is not int t ? "Nobody can say how many legions stand here." : t == 0 ? "The yard is empty. No legion guards this province." : $"{WindowParts.Count(t, "legion", "legions")} of Grays, ready to defend {land}.", r.Troops == null ? "Send informants to find out." : "", -1),
+                Zone.Port => id == Lore.Africa && s.Height > 100 ? ("", "The launch tower", "It takes all morning to lift one ship out of the air of Earth, so most cargo goes by way of Luna.", "", -1) : (first ? "ship" : "", plan.Look.Site == Site.Deck ? "Docks" : "Port", "Shuttles carry goods and legions up to the fleet. Blues fly them.", "", -1),
+                Zone.Palace => (id == v.Throne ? "claim" : "", id == Lore.Citadel ? "The Citadel" : id == Lore.Agea ? "The ArchGovernor's palace" : "Palace", id == v.Throne ? GameScreen.Upper($"{v.Prize} can be claimed from here.") : "The Golds who rule this province live and judge here.", "", -1),
+                Zone.Plaza when plan.Look.Under && first => ("", Places.Of("common")!.Name, Places.Of("common")!.Text, "", -1), Zone.Plaza => ("", first ? "Main square" : "Square", "People meet here when all is well. When the Reds go on strike, they gather here too.", "", -1),
+                Zone.Works => ("", "Workshops", "Oranges and Reds build and mend whatever the city needs.", "", -1), Zone.Park => ("", plan.Look.Lush < .13f ? "Greenhouses" : "Gardens", plan.Look.Lush < .13f ? "Nothing grows outside, so food and flowers grow under glass." : "Laid out for the Golds. On quiet days others may walk here too.", "", -1), _ => ("", "", "", "", -1),
             };
-            if (name != "") marks.Add(new(first ? icon : "", name, text, s.At + new Vector3(0, s.Height, 0), s.Radius, s.Zone, mine && s.Name == "" && s.Zone is Zone.Mine or Zone.Market or Zone.Barracks, plan.Kind.RoomOf(s.At)));
+            if (name != "") marks.Add(new(first ? icon : "", name, text, s.At + new Vector3(0, s.Height, 0), s.Radius, s.Zone, mine && s.Name == "" && s.Zone is Zone.Mine or Zone.Market or Zone.Barracks, plan.Kind.RoomOf(s.At), fact, first ? works : -1, first && icon == "legion" ? r.Troops?.ToString() ?? "?" : ""));
         }
         var wall = plan.Rampart.FirstOrDefault(x => x.Gate); if (wall == default && plan.Rampart.Count > 0) wall = plan.Rampart[0]; var at = plan.Rampart.Count > 0 ? plan.At(wall.At) : plan.Drills.Count > 0 ? plan.At(plan.Drills[0].At(.7f, .7f)) : plan.At(plan.Centre);
-        marks.Add(new("fort", "Forts", $"{Built(r.Forts, "fort", "forts")}\nEach one makes defenders fight {Balance.FortBonus * 100:0}% better.", at + new Vector3(0, 30, 0), 40, Zone.Fields, mine));
-        if (open != null) open = marks.FirstOrDefault(m => m.Zone == open.Zone && m.Icon != ""); if (open != null) Menu(open); else menu.Visible = false; if (again) return; Houses(plan);
-        title.Clear(); var row = title.Add(Kit.Row(12)); var col = row.Add(Kit.Col(-1)); col.Add(Kit.Label(info.Name, 25, Ui.Text, Ui.Title)); col.Add(Kit.Label($"{Lore.Of(info.World).Name}  ·  {info.Kind}", 14, Ui.Dim, Ui.Cond));
-        col.Add(Kit.Gap(5)); hint = col.Add(Kit.Label("Drag to turn, drag with the right button or press WASD to move, and use the wheel to go down to the streets. Point at people there to hear them.", 14, Ui.Dim, wrap: true)).Min(300); hinted = 14; if (plan.Stops.Count > 1) Levels(col, plan); title.Visible = true; shown = 0; hot = null;
+        marks.Add(new("fort", "Forts", "", at + new Vector3(0, 30, 0), 40, Zone.Fields, mine, 0, $"{Built(r.Forts, "fort", "forts")} Each one makes defenders fight {Balance.FortBonus * 100:0}% better.", r.Forts));
+        if (open != null) open = marks.FirstOrDefault(m => m.Zone == open.Zone && m.Icon != ""); if (open != null) Menu(open); else menu.Visible = false; Head(plan, again); if (again) return; Houses(plan); hinted = 14; shown = 0; hot = null;
     }
 
-    // ------------------------------------------------------------ levels
+    // ------------------------------------------------------------ the name of the city
 
-    readonly List<Button> levels = [];
-    /// <summary>A small list of the places in this city where the camera can go, from top to bottom.</summary>
-    void Levels(Control to, CityPlan plan)
+    /// <summary>The name, the world and the kind of place, what goes on there, and the places to visit.</summary>
+    void Head(CityPlan plan, bool again)
     {
-        levels.Clear(); to.Add(Kit.Gap(6)); for (int i = 0; i < plan.Stops.Count; i++)
-        {
-            int n = i; var s = plan.Stops[i]; var b = to.Add(new RichButton { Text = s.Name, TooltipText = $"{s.Name}\n{s.Text}\nPage up and page down go from one place to the next.", Flat = true, Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None }); b.AddThemeFontSizeOverride("font_size", 16); b.Pressed += () => stage.Go(n); levels.Add(b);
-        }
-        Lit();
+        var info = Lore.Regions[region]; bool told = again && hint?.Visible == true; title.Clear(); title.Visible = true;
+        title.Add(Aloft.Say(info.Name, Ui.Title, Aloft.Fit(Ui.Title, info.Name, 470, 60, 38))); title.Add(Kit.Gap(2)); var under = title.Add(Kit.Row(11)).Quiet(); under.Add(Aloft.Say(Lore.Of(info.World).Name, Ui.Head, 15)); under.Add(new ColorRect { Color = new(1, 1, 1, .7f) }.Min(1, 15).Mid().Quiet()); under.Add(Aloft.Say(info.Kind, Ui.SerifItalic, 17));
+        title.Add(Kit.Gap(9)); title.Add(Kit.Ticks(6, new(1, 1, 1, .85f))).Min(340, 6); title.Add(Kit.Gap(9));
+        foreach (var (icon, text, tone) in News().Take(2)) { var r = title.Add(Kit.Row(9)).Quiet(); r.Add(Kit.Icon(icon, 19, tone)); r.Add(Aloft.Say(text, Ui.Semi, 16, tone.Lerp(Colors.White, .25f))); title.Add(Kit.Gap(3)); }
+        sky = title.Add(Aloft.Say(Sky(), Ui.SerifItalic, 16, new("dcdcd8"))); sky.Visible = sky.Text != "";
+        if (plan.Stops.Count > 1) { title.Add(Kit.Gap(14)); title.Add(halts = new Halts(stage, plan.Stops, halts)); } else halts = null;
+        // How to move about is told on arrival, below everything else, so that nothing jumps when it goes.
+        hint = title.Add(Kit.Col(2)).Quiet(); hint.Visible = !again || told; hint.Add(Kit.Gap(20)); foreach (var (how, what) in new[] { ("Drag", "turn"), ("Right button or WASD", "move"), ("Wheel", "go down to the streets"), ("Point at people", "hear them") }) { var r = hint.Add(Kit.Row(10)).Quiet(); r.Add(Aloft.Say(how, Ui.Semi, 15)).Min(168); r.Add(Aloft.Say(what, Ui.Body, 15, new("d6d7d6"))); }
     }
-    public void Lit() { for (int i = 0; i < levels.Count; i++) if (IsInstanceValid(levels[i])) foreach (var c in new[] { "font_color", "font_hover_color", "font_pressed_color" }) levels[i].AddThemeColorOverride(c, i == stage.Stop ? Ui.Accent : c == "font_color" ? Ui.Dim : Ui.Text); }
+    /// <summary>What everybody in the streets talks about, the gravest first. The view knows all of it.</summary>
+    IEnumerable<(string Icon, string Text, Color Tone)> News()
+    {
+        var r = v.Regions[region]; bool mine = v.IsMine(region); var last = v.Happenings.LastOrDefault(h => h.Region == region && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising); var plans = game?.Orders.Where(o => o.Region == region).ToList() ?? [];
+        if (r.Owner == Region.Rebels) yield return ("rising", "The Rising holds this city", Hud.Rebel);
+        if (plans.Any(o => o.Kind is OrderKind.March or OrderKind.IronRain) && !mine) yield return ("attack", "Your legions attack when the turn ends", Ui.Warn);
+        if (last != null) yield return last.Kind switch { HappeningKind.IronRain => ("rain", "An Iron Rain fell here last turn", Ui.Bad), HappeningKind.Uprising => ("rising", "The people rose up here last turn", Hud.Rebel), _ => ("attack", "There was a battle here last turn", Ui.Bad) };
+        if (r.StrikeEnds >= v.Turn) yield return ("red", $"On strike until turn {r.StrikeEnds + 1}", Ui.Bad);
+        if (mine && r.CrueltyEnds >= v.Turn && Balance.CrueltyOf(r.Cruelty) is { } m) yield return ("mine", $"{m.Name}, until turn {r.CrueltyEnds}", Ui.Warn);
+        if (plans.Any(o => o.Kind == OrderKind.Triumph)) yield return ("triumph", "You ride through it in Triumph this turn", Ui.Accent); else if (v.Me.TriumphAt == region && v.Turn <= v.Me.TriumphUntil) yield return ("triumph", $"It waits for your Triumph until turn {v.Me.TriumphUntil}", Ui.Accent);
+    }
+    /// <summary>The weather and the time of day, as somebody there would say it. Empty below ground.</summary>
+    string Sky()
+    {
+        if (stage.Air is not { } air) return ""; var (when, day) = air.Hour switch { < 5 => ("at night", "night"), < 8 => ("at dawn", "dawn"), < 11.5f => ("in the morning", "morning"), < 13.5f => ("at noon", "noon"), < 17 => ("in the afternoon", "afternoon"), < 20.5f => ("in the evening", "evening"), _ => ("at night", "night") };
+        return air.Kind switch { Weather.Mist => "Mist " + when, Weather.Rain => "Rain " + when, Weather.Storm => "A storm " + when, Weather.Snow => "Snow " + when, Weather.Dust => "A dust storm " + when, Weather.Ash => "Ash falls " + when, Weather.Sulfur => "Sulfur in the air " + when, null => GameScreen.Upper(day), _ => "A clear " + day };
+    }
+
+    Halts? halts;
+    public void Lit() => halts?.QueueRedraw();
+    /// <summary>The places in this city where the camera can go, from top to bottom on one line. A marker glides to the one where it is.</summary>
+    partial class Halts : Control
+    {
+        const int High = 31, Text = 28; readonly CityStage stage = null!; readonly IReadOnlyList<Stop> stops = []; float at; int hot = -1;
+        public Halts() { }
+        public Halts(CityStage stage, IReadOnlyList<Stop> stops, Halts? was)
+        {
+            (this.stage, this.stops) = (stage, stops); at = was != null && was.stops == stops ? was.at : stage.Stop; float wide = stops.Max(s => Ui.Semi.GetStringSize(s.Name, fontSize: 17).X) + Text + 14; CustomMinimumSize = new(wide, High * stops.Count); SizeFlagsHorizontal = SizeFlags.ShrinkBegin; this.Quiet();
+            for (int i = 0; i < stops.Count; i++)
+            {
+                int n = i; var b = this.Add(new RichButton { TooltipText = $"{stops[i].Name}\n{stops[i].Text}\nPage up and page down go from one place to the next.", Position = new(0, i * High), Size = new(wide, High), FocusMode = FocusModeEnum.None }); foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, nothing); b.Pressed += () => stage.Go(n); b.MouseEntered += () => { hot = n; QueueRedraw(); }; b.MouseExited += () => { if (hot == n) hot = -1; QueueRedraw(); };
+            }
+        }
+        static readonly StyleBoxEmpty nothing = new();
+        public override void _Process(double delta) { if (MathF.Abs(at - stage.Stop) < .002f) { at = stage.Stop; return; } at = MapGeo.Damp(at, stage.Stop, 7, Math.Min((float)delta, .1f)); QueueRedraw(); }
+        public override void _Draw()
+        {
+            const float x = 4; float Y(float n) => MathF.Round((n + .5f) * High); this.Thread(new(x, Y(0)), new(x, Y(stops.Count - 1)), new(1, 1, 1, .8f));
+            for (int i = 0; i < stops.Count; i++)
+            {
+                bool on = i == stage.Stop, lit = i == hot; this.Thread(new(x - 4, Y(i)), new(x + (lit ? 12 : 5), Y(i)), new(1, 1, 1, on || lit ? 1 : .8f)); this.Write(on ? Ui.Semi : Ui.Medium, 17, stops[i].Name, new(Text, Y(i) + 6), on || lit ? Ui.Text : new(1, 1, 1, .8f));
+            }
+            var m = new Vector2(x + 1, Y(at)); Vector2[] p = [m + new Vector2(0, -7), m + new Vector2(13, 0), m + new Vector2(0, 7)]; DrawPolyline([.. p, p[0], p[1]], new(0, 0, 0, .7f), 4, true); DrawColoredPolygon(p, Ui.Accent);
+        }
+    }
 
     // ------------------------------------------------------------ every frame
 
     /// <summary>Puts the markers where their places are in the picture. Those behind houses or far away fade.</summary>
     public void Follow(CityCamera cam, float dt, float ready, Vector2 pixels)
     {
-        shown = MapGeo.Damp(shown, ready, 5, dt); title.Modulate = new(1, 1, 1, shown); var room = stage.Clear; title.Size = title.GetCombinedMinimumSize(); title.Position = room.Position + new Vector2(0, 2); if (hinted > 0 && (hinted -= dt) <= 0) { hint.Visible = false; }
+        shown = MapGeo.Damp(shown, ready, 5, dt); title.Modulate = new(1, 1, 1, shown); var room = stage.Clear; title.Size = title.GetCombinedMinimumSize(); title.Position = room.Position + new Vector2(18, -8); if (title.Visible) shade.Lie(title.GetRect(), 190, .56f * shown);
+        if (hint is { Visible: true }) { hint.Modulate = new(1, 1, 1, Math.Clamp(hinted, 0, 1)); if ((hinted -= dt) <= 0) hint.Visible = false; } if (sky != null && Sky() is var air && air != sky.Text) { sky.Text = air; sky.Visible = air != ""; }
         // Text that wraps knows its height only after a frame.
-        if (card.Visible) { card.Size = card.GetCombinedMinimumSize(); card.Position = Beside(mouse, card.Size, room, 20); }
+        if (card.Visible) { card.Size = card.GetCombinedMinimumSize(); card.Position = Beside(mouse, card.Size, room, 22); }
         // A house speaks only when the pointer rests on it.
         rest += dt; if (hot != null && single.Contains(hot) && rest > .4f && !card.Visible) card.Visible = true;
         spots.Clear(); foreach (var m in marks)
         {
             if (m.Room != cam.At.Room) continue;
-            if (m.Icon == "" || cam.IsPositionBehind(m.At)) continue; float d = cam.GlobalPosition.DistanceTo(m.At); var p = cam.UnprojectPosition(m.At) / pixels; if (!new Rect2(room.Position, room.Size).Grow(-6).HasPoint(p) || title.Visible && title.GetRect().Grow(14).HasPoint(p)) continue;
-            spots[m] = (p, shown * MapGeo.Smooth(26, 90, d) * (m == hot || m == open ? 1 : .82f));
+            if (m.Icon == "" || cam.IsPositionBehind(m.At)) continue; float d = cam.GlobalPosition.DistanceTo(m.At); var p = cam.UnprojectPosition(m.At) / pixels; if (!new Rect2(room.Position, room.Size).Grow(-6).HasPoint(p) || title.Visible && title.GetRect().Grow(20).HasPoint(p)) continue;
+            spots[m] = (p, shown * MapGeo.Smooth(26, 90, d) * (m == hot || m == open ? 1 : .9f));
         }
-        if (open != null) { if (spots.TryGetValue(open, out var s)) { menu.Visible = true; menu.Size = menu.GetCombinedMinimumSize(); menu.Position = Beside(s.At, menu.Size, room, 24); } else menu.Visible = false; }
+        if (open != null) { if (spots.TryGetValue(open, out var s)) { menu.Visible = true; menu.Size = menu.GetCombinedMinimumSize(); menu.Position = Beside(s.At, menu.Size, room, 46); } else menu.Visible = false; }
         Chat(cam, dt, ready, pixels); QueueRedraw();
     }
-    static Vector2 Beside(Vector2 p, Vector2 size, Rect2 room, float off) { var q = p + new Vector2(off, -size.Y / 2); if (q.X + size.X > room.End.X) q.X = p.X - off - size.X; return q.Clamp(room.Position, (room.End - size).Max(room.Position)); }
+    static Vector2 Beside(Vector2 p, Vector2 size, Rect2 room, float off) { var q = p + new Vector2(off, -size.Y / 2); if (q.X + size.X > room.End.X) q.X = p.X - off - size.X; return q.Clamp(room.Position, (room.End - size).Max(room.Position)).Round(); }
 
     /// <summary>The pointer is over the city. The ground below it is where the ray of the camera meets the land.</summary>
     public void Point(Vector2 at, Vector3? ground, (Vector3 From, Vector3 Way) ray)
@@ -89,8 +138,15 @@ public partial class CityHud : Control
         mouse = at; rest = 0; var m = spots.Where(s => s.Value.Alpha > .2f && s.Value.At.DistanceTo(at) < 19).OrderBy(s => s.Value.At.DistanceTo(at)).Select(s => s.Key).FirstOrDefault() ?? (ground is { } g ? marks.Where(k => k.Room == stage.Room && new Vector2(k.At.X - g.X, k.At.Z - g.Z).Length() < k.Radius).MinBy(k => k.Radius) : null);
         // A single building says what it is, unless a place that matters more lies there.
         if (m is not { Orders: true } && !(m != null && spots.TryGetValue(m, out var dot) && dot.At.DistanceTo(at) < 19) && House(ray, ground) is { } house) m = house; bool same = m == hot;
-        if (m != hot) { hot = m; card.Clear(); if (m != null) { var col = card.Add(Kit.Col(2)); col.Add(Kit.Label(m.Name, 17, Ui.Text, Ui.Semi)); col.Add(Kit.Label(m.Text, 15, Ui.Dim, wrap: true)).Min(270); if (m.Orders) col.Add(Kit.Label("Click to give an order.", 15, Ui.Accent, Ui.Medium)); foreach (var c in card.FindChildren("*", "Control", true, false)) ((Control)c).MouseFilter = MouseFilterEnum.Ignore; } stage.MouseDefaultCursorShape = m?.Orders == true ? CursorShape.PointingHand : CursorShape.Arrow; }
-        card.Visible = hot != null && hot != open && (!single.Contains(hot) || same && card.Visible); if (hot != null) { card.Size = card.GetCombinedMinimumSize(); card.Position = Beside(at, card.Size, stage.Clear, 20); }
+        if (m != hot) { hot = m; card.Clear(); if (m != null) Tell(m); stage.MouseDefaultCursorShape = m?.Orders == true ? CursorShape.PointingHand : CursorShape.Arrow; }
+        card.Visible = hot != null && hot != open && (!single.Contains(hot) || same && card.Visible); if (hot != null) { card.Size = card.GetCombinedMinimumSize(); card.Position = Beside(at, card.Size, stage.Clear, 22); }
+    }
+    /// <summary>The card of a place: its name, what the book would say about it, and the plain facts below.</summary>
+    void Tell(Mark m)
+    {
+        var col = card.Add(Kit.Col(7)); col.Add(Kit.Label(m.Name, 15, Ui.Text, Ui.Head)); col.Add(Kit.Ticks()).Min(300, 5); if (m.Text != "") { var l = col.Add(Kit.Label(m.Text, 15, new("dcdcd8"), Ui.Serif, true)).Min(300); l.AddThemeConstantOverride("line_spacing", 4); }
+        if (m.Fact != "") col.Add(Kit.Label(m.Fact, 15, m.Text == "" ? Ui.Text : Ui.Dim, wrap: true)).Min(300); if (m.Orders) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon("click", 17, Ui.Accent)); r.Add(Kit.Label("Click to give an order", 15, Ui.Accent, Ui.Medium)); }
+        foreach (var c in card.FindChildren("*", "Control", true, false)) ((Control)c).MouseFilter = MouseFilterEnum.Ignore;
     }
     /// <summary>The building that a ray meets first.</summary>
     Mark? House((Vector3 From, Vector3 Way) ray, Vector3? ground)
@@ -128,7 +184,7 @@ public partial class CityHud : Control
 
     void Menu(Mark m)
     {
-        if (game == null) { open = null; return; } menu.Clear(); var col = menu.Add(Kit.Col(6)).Min(330); var head = col.Add(Kit.Row(8)); head.Add(Kit.Icon(m.Icon, 20, Ui.Accent)); head.Add(Kit.Label(m.Name, 17, Ui.Text, Ui.Semi)).Grow(); head.Add(Kit.IconButton("close", () => { open = null; menu.Visible = false; }, "Close", 26)); var r = v.Regions[region];
+        if (game == null) { open = null; return; } menu.Clear(); var col = menu.Add(Kit.Col(7)).Min(344); var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon(m.Icon, 22, Ui.Text)); head.Add(Kit.Label(m.Name, 16, Ui.Text, Ui.Head)).Grow(); head.Add(Kit.IconButton("close", () => { open = null; menu.Visible = false; }, "Close", 30)); col.Add(Kit.Ticks()); if (m.Fact + m.Text is not "") col.Add(Kit.Label(m.Fact != "" ? m.Fact : m.Text, 15, Ui.Dim, wrap: true)).Min(344); var r = v.Regions[region];
         if (m.Zone == Zone.Barracks)
         {
             Order Make(int n) => new(OrderKind.Recruit) { Region = region, Amount = n }; if (game.Orders.FirstOrDefault(o => o.Kind == OrderKind.Recruit && o.Region == region) is { } planned) { Row("recruit", $"Raise {WindowParts.Count(planned.Amount, "legion", "legions")}", "", planned, ""); return; }
@@ -144,13 +200,17 @@ public partial class CityHud : Control
 
     public override void _Draw()
     {
-        Arrow();
-        foreach (var (m, (at, a)) in spots)
-        {
-            bool lit = m == hot || m == open; float r = lit ? 17 : 14; var ring = lit ? Ui.Accent : m.Orders ? Ui.Accent with { A = .75f } : new Color(1, 1, 1, .45f);
-            // A thin line leads down to the roof, so that it is clear which one is meant.
-            DrawLine(at + new Vector2(0, r), at + new Vector2(0, r + 16), new Color(ring, ring.A * a), 1.5f, true); DrawCircle(at, r + 2, new Color(0, 0, 0, .35f * a), true, -1, true); DrawCircle(at, r, new Color(.035f, .05f, .09f, .92f * a), true, -1, true); DrawArc(at, r, 0, MathF.Tau, 40, new Color(ring, ring.A * a), lit ? 2 : 1.4f, true);
-            float s = lit ? 20 : 17; DrawTextureRect(Ui.Icon(m.Icon), new Rect2(at - new Vector2(s, s) / 2, new(s, s)), false, new Color(1, 1, 1, a));
-        }
+        // From the place whose orders are open a line leads to them.
+        if (open != null && menu.Visible && spots.TryGetValue(open, out var from)) { var r = menu.GetRect(); bool right = r.Position.X > from.At.X; this.Thread(from.At + new Vector2(right ? 17 : -17, 0), new(right ? r.Position.X : r.End.X, Math.Clamp(from.At.Y, r.Position.Y + 8, r.End.Y - 8)), new(Ui.Silver, from.Alpha)); }
+        Leash(); foreach (var (m, (at, a)) in spots) if (m != hot && m != open) Pin(m, at.Round(), a, false); foreach (var (m, (at, a)) in spots) if (m == hot || m == open) Pin(m, at.Round(), a, true);
+    }
+    /// <summary>A small plate with the sign of the place, on a pole that stands on its roof. A line in the metal of the House means that orders can be given there, and three ticks count what is built.</summary>
+    void Pin(Mark m, Vector2 at, float a, bool lit)
+    {
+        float s = lit ? 17 : 15; Color White(float k) => new(1, 1, 1, k * a); this.Thread(at + new Vector2(0, s), at + new Vector2(0, s + 17), White(.9f)); DrawCircle(at + new Vector2(0, s + 18), 3.4f, new(0, 0, 0, .5f * a), true, -1, true); DrawCircle(at + new Vector2(0, s + 18), 2.1f, White(1), true, -1, true);
+        var box = new Rect2(at - new Vector2(s, s), new(2 * s, 2 * s)); DrawRect(box.Grow(1), new(0, 0, 0, .35f * a)); DrawRect(box, lit ? new(Ui.Silver, a) : new(.045f, .048f, .056f, .88f * a)); if (!lit) DrawRect(box.Grow(-.5f), White(m.Orders ? .62f : .34f), false, 1);
+        if (m.Orders) DrawRect(new(at.X - s, at.Y + s - 3, 2 * s, 3), new(Ui.Accent, a)); float k = lit ? 23 : 20; DrawTextureRect(Ui.Icon(m.Icon), new Rect2(at - new Vector2(k, k + (m.Orders ? 2 : 0)) / 2, new(k, k)), false, lit ? new(Ui.Onyx, a) : White(1));
+        if (m.Works >= 0) for (int i = 0; i < Balance.MaxWorks; i++) { var p = new Rect2(at.X + s + 5, at.Y + s - 4 - i * 8, 8, 3); DrawRect(p.Grow(1), new(0, 0, 0, .5f * a)); DrawRect(p, i < m.Works ? White(1) : White(.32f)); }
+        if (m.Tally != "") this.Write(Ui.CondBold, 18, m.Tally, new(at.X + s + 6, at.Y + 7), White(1));
     }
 }

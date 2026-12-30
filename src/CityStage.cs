@@ -139,6 +139,8 @@ public partial class CityStage : Control
     }
     /// <summary>For the words of the people: who is out there, and the time that moves them.</summary>
     public CityLife? Life => cam == null ? null : city?.Life; public float Clock => clock; public CityCamera? Eye => cam;
+    /// <summary>The weather and the hour outside, or null in caverns and halls, where nobody sees the sky.</summary>
+    public (Weather? Kind, float Hour)? Air => cam == null || city is not { Sky: { } s } || cam.At.Hall || (cam.At.Look ?? city.Plan.Look).Under && !city.Weather.Below ? null : (city.Weather.Called, s.Hour);
     void Point(Vector2 at) => hud.Point(at, Ground(at), (cam!.ProjectRayOrigin(at * scale), cam.ProjectRayNormal(at * scale)));
     /// <summary>The land or floor under a point of the picture.</summary>
     Vector3? Ground(Vector2 at)
@@ -155,6 +157,9 @@ public partial class CityStage : Control
 
     public void View4Test(float az, float down, float away, float x, float z) { arrive = 1; cover = 0; cam!.Jump(az, down, away, new(x, z)); }
 #if DEBUG
+    /// <summary>Keeps one picture of the city on the screen and draws it no more, so that the words over it can be looked at again and again. It may also come from a file.</summary>
+    public void Freeze4Test(Image? picture) { Still4Test = picture != null; screen.Texture = picture == null ? view.GetTexture() : ImageTexture.CreateFromImage(picture); view.RenderTargetUpdateMode = picture == null ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled; }
+    public Image View4Test() => view.GetTexture().GetImage();
     public List<Thing> Things4Test(string piece) => [.. city!.State.Things4Test(piece), .. city.Plan.Things.GetValueOrDefault(piece, [])];
 #endif
     public void Facts4Test(Func<CityState.Facts, CityState.Facts> change) { if (city!.State.Show(change(city.State.Now))) cam!.Learn(city.Plan, city.State.Roofs); }
