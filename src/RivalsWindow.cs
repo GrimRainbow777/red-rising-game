@@ -75,8 +75,8 @@ public sealed class RivalsWindow : GameWindow
     void Page(Container c, RivalView r, float wide)
     {
         // Whatever this House needs has to stand on one page, so the arches take the height that is left.
-        var tags = Traits(r); int chips = tags.GetChildCount(); high = narrow || r.Claiming ? 146 : 160; float rest = 742 - high - 38 - 39 - 126 - 5 * 14 - (r.Claiming ? 61 : 0) - (chips == 0 ? 0 : chips > 6 ? 66 : 38) - (r.Circle.Any(p => p.GuestOf == V.Seat) ? 106 : 42);
-        face = narrow ? 92 : (int)Math.Clamp(rest / 1.2f, 108, 184) / 2 * 2; if (!narrow) high += (int)Math.Clamp(rest - face * 1.2f, 0, 44); Banner(c, r); if (r.Claiming) Claim(c, r);
+        var tags = Traits(r); int chips = tags.GetChildCount(); high = narrow || r.Claiming ? 146 : 160; float rest = 742 - high - 38 - 39 - 126 - 5 * 14 - (r.Claiming ? 61 : 0) - (chips == 0 ? 0 : chips > 6 ? 66 : 38) - (r.Circle.Any(p => p.GuestOf == V.Seat) ? 66 : 42);
+        face = narrow ? 92 : (int)Math.Clamp(rest / 1.2f, 108, 184) / 2 * 2; high += (int)Math.Clamp(rest - face * 1.2f - (narrow ? 64 : 0), 0, narrow ? 60 : 44); Banner(c, r); if (r.Claiming) Claim(c, r);
         var ways = c.Add(Kit.Row(20)); foreach (var (icon, text, tone) in new[] { ("", r.Human ? "Played at this table. Nobody knows what they will do." : Character.Manner(r.Id), Ui.Dim), ("check", Theirs(Lore.Of(r.Id).Strength), Ui.Good), ("fear", Theirs(Lore.Of(r.Id).Problem), Ui.Bad) }) 
         {
             var way = ways.Add(Kit.Row(8)).Grow().Min(60, 38); if (icon != "") way.Add(Kit.Icon(icon, 17, tone)).SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
@@ -100,7 +100,7 @@ public sealed class RivalsWindow : GameWindow
         var back = band.Add(new Control { ClipContents = true }.Quiet());
         if (Sight(home) is { } sight) { back.Add(sight).Fill(); sight.AnchorLeft = .36f; var shade = back.Add(Shade(new("0a0b0d"), new(.04f, .043f, .05f, .1f), false)).Fill(); shade.AnchorLeft = .36f; back.Add(Shade(Colors.Transparent, new(0, 0, 0, .55f), true)).Fill(); }
         else { var mark = back.Add(new TextureRect { Texture = Ui.Mark(r.Id), Modulate = new(ink, .10f), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps }.Quiet()); mark.SetAnchorsPreset(Control.LayoutPreset.CenterRight); (mark.OffsetLeft, mark.OffsetRight, mark.OffsetTop, mark.OffsetBottom) = (-360, 20, -190, 190); }
-        var row = band.Add(Kit.Pad(18, 12, 18, 12)).Add(Kit.Row(20)); row.Add(Kit.Badge(r.Id, narrow ? 96 : Math.Min(high - 26, 148))); var words = row.Add(Kit.Col(2)).Grow().Mid(); words.Add(Kit.Pad(-2, 0, 0, 0)).Add(Kit.Label("House " + info.Name, narrow ? 28 : 38, ink, Ui.Title).Soft()); words.Add(Kit.Label(info.Words + (r.Human ? ", played at this table" : ""), 16, Ui.Text).Soft()); words.Add(Kit.Gap(4));
+        var row = band.Add(Kit.Pad(18, 12, 18, 12)).Add(Kit.Row(20)); row.Add(Kit.Badge(r.Id, Math.Min(high - 26, narrow ? 116 : 148))); var words = row.Add(Kit.Col(2)).Grow().Mid(); words.Add(Kit.Pad(-2, 0, 0, 0)).Add(Kit.Label("House " + info.Name, narrow ? 28 : 38, ink, Ui.Title).Soft()); words.Add(Kit.Label(info.Words + (r.Human ? ", played at this table" : ""), 16, Ui.Text).Soft()); words.Add(Kit.Gap(4));
         heard.Clear(); if (!r.Human && Speech.Say("window House", Speech.OfRival(V, r), r.Seat, V.Turn, 0, heard) is { } line) words.Add(Voice(line, 16).Soft());
         var side = row.Add(Kit.Col(6)); side.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; var (icon, name, text, tone) = Bond(r);
         void Tag(Control chip) { chip.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd; side.Add(chip); }
@@ -147,7 +147,7 @@ public sealed class RivalsWindow : GameWindow
         t.Add(Kit.Label(p.Office.ToString(), 15, Ui.Text)).Quiet(); t.Add(Kit.Label(p.Trait + (restless ? ", restless" : ""), 14, restless ? Ui.Warn : Ui.Dim)).Quiet(); t.Add(Kit.Gap(4));
         var skills = t.Add(new GridContainer { Columns = 3 }).Quiet(); skills.AddThemeConstantOverride("h_separation", 6); skills.AddThemeConstantOverride("v_separation", 0);
         foreach (var (name, icon, needs, of) in Skills) { bool key = needs == p.Office; skills.Add(Kit.Icon(icon, 15, key ? Ui.Text : Ui.Mute)); skills.Add(Kit.Label(name, 14, key ? Ui.Text : Ui.Dim, Ui.Cond)).Quiet().Min(54); skills.Add(Kit.Label($"{of(p)}", 17, key ? Ui.Text : Ui.Dim, key ? Ui.CondBold : Ui.CondSemi)).Right().Min(20); }
-        if (p.GuestOf == V.Seat) { Game.Guest(c, r, p); return; }
+        if (p.GuestOf == V.Seat) { Game.Guest(c, r, p, !narrow); return; }
         double hit = Odds.Bribe(V.Me, r, p);
         c.Add(Game.OrderButton("bribe", "Bribe", new Order(OrderKind.Suborn) { House = r.Seat, Person = p.Id }, $"Takes about {hit:0} loyalty to their House from {FirstName(p)}. Below {Balance.Breaking} they may betray it.\nIf you are caught, you lose {Balance.Shame(V.Me.Id, Balance.BribeShame):0.#} standing and give House {Lore.Of(r.Id).Name} a just cause for war."));
     }

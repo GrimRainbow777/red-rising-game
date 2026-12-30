@@ -24,9 +24,9 @@ public sealed class CircleWindow : GameWindow
 
     public override void Build(Container body)
     {
-        int places = V.Me.Lancer == null ? 3 : 4; float wide = Math.Min(Size.X, Game.Size.X - Game.Aside - 40) - 58; room = (int)((wide - (places - 1) * (2 * Gap + 1)) / places); tight = room < 300; face = Math.Clamp(room - (tight ? 44 : 110), 112, tight ? 184 : places == 4 ? 226 : 276) / 2 * 2;
+        int places = V.Me.Lancer == null ? 3 : 4; float wide = Math.Min(Size.X, Game.Size.X - Game.Aside - 40) - 58; room = (int)((wide - (places - 1) * (2 * Gap + 1)) / places); tight = room < 300; face = Math.Clamp(room - (tight ? 44 : 110), 112, tight ? 156 : places == 4 ? 226 : 276) / 2 * 2;
         heard.Clear(); var row = body.Add(Kit.Row(Gap)).Grow(true, true); bool first = true;
-        VBoxContainer Next() { if (!first) row.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); first = false; return row.Add(Kit.Col(places == 4 ? 10 : 9)).Grow(true, true); }
+        VBoxContainer Next() { if (!first) row.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); first = false; return row.Add(Kit.Col(tight ? 6 : places == 4 ? 10 : 9)).Grow(true, true); }
         foreach (var o in Enum.GetValues<Office>()) Place(Next(), o, V.Me.Circle.Find(p => p.Office == o)); if (V.Me.Lancer is { } waiting) Waiting(Next(), waiting);
     }
 
@@ -94,7 +94,7 @@ public sealed class CircleWindow : GameWindow
     {
         float wide = line == null ? 0 : Ui.SerifItalic.GetStringSize(line, fontSize: 15).X; var l = Voice(line ?? "", wide > 1.75f * room ? 14 : 15); if (line == null) l.Text = ""; l.HorizontalAlignment = HorizontalAlignment.Center; l.VerticalAlignment = VerticalAlignment.Center; 
         // Two lines of nearly the same length look better than a long one with a single word below it.
-        int side = wide > room && !tight ? (int)Math.Max(0, (room - wide * .58f - 34) / 2) : 0; c.Add(Kit.Pad(side, 0, side, 0)).Add(l).Min(60, tight ? 66 : 44);
+        int side = wide > room && !tight ? (int)Math.Max(0, (room - wide * .58f - 34) / 2) : 0; c.Add(Kit.Pad(side, 0, side, 0)).Add(l).Min(60, tight ? 62 : 44);
     }
     void Nature(Container c, Person p) => c.Add(Lead(p.Trait + ".", Lore.TraitText(p.Trait))).Min(60, room < 380 ? 44 : 23);
 
@@ -115,7 +115,7 @@ public sealed class CircleWindow : GameWindow
     /// <summary>Somebody who lives with another House as a pledge can do nothing here, and nothing can be done for them.</summary>
     void Away(Container c, Person p)
     {
-        var host = V.Rival(p.GuestOf)!; c.Add(Kit.Spring()).Grow(false, true); c.Add(Sheet(out var card, 14, Ui.Ink(host.Id), gap: 8)); var row = card.Add(Kit.Row(14)); row.Add(Kit.Badge(host.Id, 58)); var words = row.Add(Kit.Col(4)).Grow().Mid();
+        var host = V.Rival(p.GuestOf)!; c.Add(Kit.Spring()).Grow(false, true); c.Add(Sheet(out var card, 14, Ui.Ink(host.Id), gap: 8)); var row = card.Add(Kit.Row(14)); if (!tight) row.Add(Kit.Badge(host.Id, 58)); var words = row.Add(Kit.Col(4)).Grow().Mid();
         words.Add(Kit.Label($"A guest of {Game.HouseName(p.GuestOf)}", 17, Ui.Text, Ui.Semi, true)); words.Add(Kit.Label(host.Relation == Relation.Truce ? $"The truce holds until turn {host.TruceEnds}. After that they come home." : "The truce is over, and they are still there.", 15, host.Relation == Relation.War ? Ui.Bad : Ui.Dim, wrap: true));
         words.Add(Kit.Label(Lost(p.Office).TrimEnd('.') + " until then.", 15, Ui.Warn, wrap: true));
     }
