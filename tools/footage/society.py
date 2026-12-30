@@ -66,6 +66,9 @@ def emblem(x, y, z, r, deep, ring, left, right, wings):
     top, br, mid, b1, t0 = P(.030, .575, .9), P(.560, -.40, .35), P(.168, -.40, 2.4), P(.560, -.40, 0), P(.03, .575, 0); solid("right", [top, br, mid, b1, t0, P(.168, -.4, 0)], [(0, 2, 1), (1, 3, 4, 0), (1, 2, 5, 3), (0, 4, 5, 2)], right, bevel=.012 * r)
     for e in (-1, 1):
         for k in range(3): hi = .272 - k * .222; lo = hi - .132; rim = lambda q: math.sqrt(inner ** 2 - q * q) - .055; side = lambda q: (.60 - q) * .533 + .105; prism([(x + r * e * a, z + r * b) for a, b in ((side(lo), lo), (rim(lo), lo), (rim(hi), hi), (side(hi), hi))], y, y - deep * .8, wings, .012 * r)
+def lathe_ring(x, y, z, r0, r1, mat):
+    """A flat ring that looks at the camera."""
+    n = 128; solid("halo", [(x + q * math.sin(math.tau * i / n), y, z + q * math.cos(math.tau * i / n)) for q in (r0, r1) for i in range(n)], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], mat)
 def cloth(x0, y0, x1, y1, lo, hi, folds, deep, mat):
     nx, ny = int(folds * 14), 24; v = []
     for j in range(ny + 1):
@@ -94,7 +97,7 @@ def eye(at, to, wide):
 gold = plain("gold", "d6a24a", .24, 1); steel = plain("steel", "6f7888", .30, 1)
 
 def address():
-    white = marble("white", "ece6da", "d9d1c2", "9a8c78", .30, .20, .45); wall = marble("wall", "ded6c8", "cbc2b2", "8f8271", .16, .34, .55, 3.2); floor = marble("floor", "e2dbcd", "cfc6b6", "8a7c68", .22, .09, .6, 3.0); dark = marble("dark", "3a3632", "2c2926", "b09a70", .3, .12, .5)
+    white = marble("white", "f2efe8", "e4dfd5", "a79d8d", .45, .20, .36); wall = marble("wall", "eae6de", "dcd6cb", "9f9585", .26, .34, .42, 3.2); floor = marble("floor", "ebe7de", "dad4c8", "958a78", .30, .08, .5, 3.0); dark = marble("dark", "3a3632", "2c2926", "b09a70", .3, .12, .5)
     box(0, 14, -.5, 90, 110, 1, floor, 0); box(0, 34, 20, 34, 1, 40, wall, 0)
     # The wall opens into a round niche behind the sign, and light falls into it from above.
     lathe(0, 0, [(.01, 0), (.01, .01)], white, 8)
@@ -106,17 +109,19 @@ def address():
     steps(7, 19.5, 21, 22, .30, .85, white, gold)
     # A strip of dark stone leads to the steps and up to the empty place.
     box(0, 0, .004, 4.4, 39, .008, dark, 0); [box(e * 2.35, 0, .006, .10, 39, .012, gold, 0) for e in (-1, 1)]
-    emblem(0, 33.4, 13.6, 7.7, .62, gold, white, white, gold)
+    emblem(0, 33.2, 13.0, 6.5, .72, gold, white, white, gold)
+    # A line of light behind the ring, so that the sign stands before a halo.
+    halo = plain("halo", "ffd9a0", 1, 0, 26); lathe_ring(0, 33.36, 13.0, 6.62, 6.30, halo)
     # Where the Sovereign stands when she speaks: a round plate and nothing else.
     lathe(0, 27.2, [(2.0, 2.1), (2.0, 2.28), (1.9, 2.34)], gold, 96); lathe(0, 27.2, [(1.84, 2.1), (1.84, 2.37)], dark, 96)
-    for e in (-1, 1): lathe(e * 7.4, 24.4, [(.55, 1.5), (.5, 1.6), (.14, 1.9), (.10, 3.6), (.16, 3.7), (.75, 4.1), (.82, 4.25), (.7, 4.25), (.3, 4.05)], gold); lathe(e * 7.4, 24.4, [(.5, 4.15), (.3, 4.6), (.05, 5.3)], plain("fire", "ffb45a", 1, 0, 14), 24)
-    area((0, 26, 36), (0, 33, 12), 16, 3, "fff1d8", 5200); area((0, 8, 37), (0, 10, 0), 18, 40, "fff4e2", 3800); sun((.72, .50, -.62), "ffdfae", 0)
-    for k in range(5): spot((-22, 22.9 - k * 8.2 - 6, 33), (4, 24 - k * 8.2, 0), 15, "ffe3b4", 26000, .5, .25)
-    world("dfe6f2", .10); eye((0, -14.5, 2.5), (0, 33, 9.1), 48)
+    for e in (-1, 1): lathe(e * 7.4, 24.4, [(.55, 1.5), (.5, 1.6), (.14, 1.9), (.10, 3.6), (.16, 3.7), (.75, 4.1), (.82, 4.25), (.7, 4.25), (.3, 4.05)], gold); lathe(e * 7.4, 24.4, [(.05, 4.15), (.30, 4.3), (.34, 4.5), (.24, 4.8), (.12, 5.1), (.02, 5.45)], plain("fire", "ffa64a", 1, 0, 30), 24)
+    area((0, 24, 36), (0, 33, 12), 16, 3, "fff3e0", 9500); area((0, 8, 37), (0, 10, 0), 18, 40, "f6f7ff", 8500); sun((.72, .50, -.62), "ffdfae", 0)
+    for k in range(5): spot((-22, 22.9 - k * 8.2 - 6, 33), (4, 24 - k * 8.2, 0), 15, "ffdca4", 60000, .5, .25)
+    world("dfe6f2", .16); eye((0, -14.5, 2.3), (0, 33, 8.7), 52)
 
 def black():
     stone = marble("stone", "0b0b0d", "141417", "5b5a58", .22, .13, .5, 3.4); step_ = marble("step", "101012", "1a1a1e", "77736a", .3, .10, .5); veil = plain("veil", "08080a", .85); wax = plain("wax", "e8d8b8", .6); wax.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value = .4
-    box(0, 14, -.5, 90, 110, 1, stone, 0); box(0, 33, 20, 60, 1, 40, stone, 0); iron = plain("iron", "4d5563", .34, 1); emblem(0, 32.4, 11.2, 7.0, .62, iron, iron, iron, iron)
+    box(0, 14, -.5, 90, 110, 1, stone, 0); box(0, 33, 20, 60, 1, 40, stone, 0); iron = plain("iron", "4d5563", .34, 1); emblem(0, 32.4, 10.9, 5.6, .62, iron, iron, iron, iron)
     for e in (-1, 1):
         for k in range(5): column(e * 14.4, 26 - k * 8.4, 25, 1.35, stone, iron)
         cloth(e * 9.6, 31.4, e * 18, 30.2, .2, 32, 7, .42, veil)
@@ -127,8 +132,8 @@ def black():
             w = 25 - i * 1.875; x = dice.uniform(-w / 2 + .3, w / 2 - .3)
             if abs(x) < 1.3 and i < 5: continue
             y = 20.5 + i * 1.25 + dice.uniform(.18, 1.0); z = .34 * (i + 1); h = dice.uniform(.10, .55); r = dice.uniform(.045, .075); lathe(x, y, [(r, z), (r, z + h), (r * .7, z + h + .01)], wax, 14); lathe(x, y, [(.008, z + h + .03), (.026, z + h + .07), (.018, z + h + .12), (.002, z + h + .19)], flame, 10)
-    spot((-13, 6, 27), (0, 32, 11.4), 34, "bcd0f4", 30000, .8, .5); spot((15, 10, 24), (1, 32, 11), 34, "8fa6d8", 9000, .8, .6); area((0, 20, 34), (0, 30, 10), 20, 3, "9db4e0", 700)
-    air(.010, "dfe6ff"); world("6a7a9a", .012); eye((0, -5.5, 2.1), (0, 32, 7.6), 50)
+    spot((-9, -8, 38), (-.4, 32, 11.2), 24, "c4d4f4", 90000, .8, .5); spot((17, 2, 33), (1, 32, 11), 30, "8fa6d8", 26000, .8, .6); area((0, 24, 30), (0, 33, 9), 14, 1.5, "b4c8f0", 2600)
+    air(.006, "dfe6ff"); world("6a7a9a", .02); eye((0, -5.5, 2.1), (0, 32, 7.7), 53)
 
 def throne():
     stone = marble("stone", "121114", "1b1a1f", "8a7a55", .20, .10, .55, 3.6); step_ = marble("step", "17161a", "222127", "b09a62", .3, .09, .6); seat = marble("seat", "0c0b0d", "17161a", "9a8450", .5, .08, .5); lead = plain("lead", "1a1613", .5, .6)
@@ -153,9 +158,9 @@ def throne():
     # The morning itself: a sky that is brightest at the horizon.
     m = plain("sky", "ffffff", 1); t = m.node_tree; b = t.nodes["Principled BSDF"]; g = t.nodes.new("ShaderNodeValToRGB"); co = t.nodes.new("ShaderNodeTexCoord"); sp = t.nodes.new("ShaderNodeSeparateXYZ"); rg = t.nodes.new("ShaderNodeMapRange"); rg.inputs["From Min"].default_value = -30; rg.inputs["From Max"].default_value = 150; t.links.new(co.outputs["Object"], sp.inputs[0]); t.links.new(sp.outputs["Z"], rg.inputs[0]); t.links.new(rg.outputs[0], g.inputs[0]); e_ = g.color_ramp.elements; e_[0].position = 0; e_[0].color = lin("e8824a"); e_[1].position = 1; e_[1].color = lin("5f86bd"); 
     for p, c in ((.2, "ffc27a"), (.38, "ffd9a4"), (.6, "c9c0c4")): q = e_.new(p); q.color = lin(c)
-    t.links.new(g.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1.5; b.inputs["Base Color"].default_value = (0, 0, 0, 1); solid("sky", [(-260, 300, -60), (260, 300, -60), (260, 300, 260), (-260, 300, 260)], [(0, 1, 2, 3)], m).visible_shadow = False
-    sun((-.10, -.955, -.27), "ffcf92", 9, .7); area((0, 10, 38), (0, 14, 0), 24, 40, "aebfe6", 900); spot((-9, 2, 26), (0, 30, 5), 20, "ffe2b8", 9000, 1, .7)
-    air(.010, "fff0dc", aniso=.6); world("7f92b8", .03); eye((1.1, -9.5, 1.7), (.1, 32, 8.4), 50)
+    t.links.new(g.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1.05; b.inputs["Base Color"].default_value = (0, 0, 0, 1); solid("sky", [(-260, 300, -60), (260, 300, -60), (260, 300, 260), (-260, 300, 260)], [(0, 1, 2, 3)], m).visible_shadow = False
+    sun((-.10, -.955, -.27), "ffcf92", 9, .7); area((0, 10, 38), (0, 14, 0), 24, 40, "aebfe6", 2600); spot((-9, 2, 26), (0, 30, 5), 20, "ffe2b8", 9000, 1, .7)
+    air(.0016, "fff0dc", aniso=.45); world("7f92b8", .05); eye((1.1, -9.5, 1.7), (.1, 32, 8.4), 50)
 
 {"address": address, "black": black, "throne": throne}[what]()
 r = S.render; r.engine = "CYCLES"; c = S.cycles; c.device = "CPU"; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 7; c.diffuse_bounces = 4; c.glossy_bounces = 4; c.volume_bounces = 0; c.sample_clamp_indirect = 6; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False; c.use_light_tree = True

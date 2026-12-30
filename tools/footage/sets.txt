@@ -307,28 +307,37 @@ beam 6 7 -12 0 3 0 bcd4ff 6 40 50
 beam -6 7 -12 0 3 0 ffe6c8 7 40 50
 
 @plague
-film .9 1.35 1.2 -.45 1.25 -14 40
-look hall 39402c eef0dc
-mark .5 .5 0 0
-floor -7 7 -44 10 0 concrete
-for i=-1|1 : wall i*6 -44*i i*6 44*i 0 5.4 rock
-ceil -7 7 -44 10 5.2 rock
+film .9 1.45 1.4 -.55 1.15 -14 42
+look hall 5a6350 f2f4e0
+mark .8 .3 0 0
+floor -7 7 -44 10 0 tiles
+mark .8 .3 0 0
+for i=-1|1 : wall i*6 -44*i i*6 44*i 0 5.4 concrete
+ceil -7 7 -44 10 5.2 concrete
+wall -7 -44 7 -44 0 5.4 concrete
 mark .7 .4 0 0
-for i=0..7 : bar -6 5.0 -40+i*6 6 5.0 -40+i*6 .5 .5 steel
+for i=0..7 : bar -6 5.0 -40+i*6 6 5.0 -40+i*6 .4 .4 steel
 mark 1 0 1 0
 for i=0..7 : box 0 4.7 -37+i*6 1.6 .1 .3 lampcool
 mark .8 .3 0 0
 for i=-1|1 j=0..11 : box i*3.8 .55 -36+j*3.3 2.2 .10 1.0 steel
-for i=-1|1 j=0..11 : solid i*3.8 .68 -36+j*3.3 2.0 .14 .92 0 9a9d8c .95 0 0
-for i=-1|1 j=0..11 : solid i*4.55 .80 -36+j*3.3 .42 .12 .6 0 b0b2a6 .95 0 0
-for i=-1|1 j=0..11 : solid i*3.3 .77 -36+j*3.3 1.1 .06 .94 0 6a2a20 .95 0 0
-for i=-1|1 j=0..5 : curtain i*2.35 -34+j*6.6 i*5.9 -34+j*6.6 .3 3.4 7 .10 34372c .95 0
-actor yellow_f -1.15 0 -5.6 60 d8c27a Cuts none .3
-actor yellow_m 1.3 0 -12 190 d8c27a Bears none .6
+for i=-1|1 j=0..11 : solid i*3.8 .68 -36+j*3.3 2.0 .14 .92 0 c9ccba .95 0 0
+for i=-1|1 j=0..11 : solid i*4.55 .82 -36+j*3.3 .42 .14 .6 0 e0e2d6 .95 0 0
+for i=-1|1 j=0..11 : solid i*3.45 .82 -36+j*3.3 1.35 .15 .80 0 7f8a78 .95 0 0
+for i=-1|1 j=0..11 : solid i*3.95 .90 -36+j*3.3 .34 .02 .82 0 d8dccc .95 0 0
+for i=-1|1 j=0..11 : ball i*4.5 .97 -36+j*3.3 .115 a8705a .8 0 0
+for i=-1|1 j=0..11 : bar i*5.0 .5 -35.4+j*3.3 i*5.0 2.1 -35.4+j*3.3 .03 .03 steel
+for i=-1|1 j=0..11 : solid i*4.9 1.92 -35.4+j*3.3 .14 .24 .06 0 d8e8c0 .3 0 .4
+for i=-1|1 j=0..4 : curtain i*2.9 -34.4+j*6.6 i*5.9 -34.4+j*6.6 .35 3.2 9 .10 b9c4a8 .95 .03
+for i=-1|1 j=0..4 : bar i*2.9 3.2 -34.4+j*6.6 i*6 3.2 -34.4+j*6.6 .04 .04 steel
+actor yellow_f -1.75 0 -5.9 -70 d8c27a Bears none .3
+actor yellow_m 1.5 0 -9.4 80 d8c27a Offers+Stands:.5 none .6
 actor yellow_f .3 0 -21 10 d8c27a Walk.2 none .9
-for i=0..6 : lamp 0 4.2 -37+i*6 eff2dc .3 7
-beam 0 5 -46 0 1 -8 eef2dc 10 60 24
-fog .030 e6f5b8
+actor red_woman -2.45 0 -9.2 -90 6a3a2c Stands none .5
+actor child_m 2.3 0 -5.4 100 5a4a34 Stands none .7
+for i=0..6 : lamp 0 4.2 -37+i*6 eff6dc 1.1 9
+beam 0 5 -46 0 1 -8 eef2dc 8 60 24
+fog .016 e6f5b8
 
 @base
 film .9 1.35 -1.4 -.1 2.6 -24 42
@@ -416,7 +425,8 @@ put headframe 10 0 -140 0 1.3
 put hauler -4.6 0 -8.5 62 1 8a8f96
 for i=0..5 : stand load_crate -1.7+.55*fmod(i,3) .32*floor(i/3)-1.0 -4.6 10 b89060 Stands
 for i=0..4 : stand load_crate -.2+.6*i -.2 -2.6 4 b89060 Stands
-box 1.0 .40 -2.6 3.6 .8 1.0 rust rust
+solid 1.0 .40 -2.6 3.7 .80 1.05 0 d8cfb8 .95 0 0
+solid 1.0 .12 -2.6 3.74 .10 1.09 0 a8741c .8 0 0
 for i=0..60 : ball -.4+2.9*r 1.00+.06*s -2.6+.7*(s-.5) .075 7a5230 .9 0 0
 actor brown_f .5 0 -3.5 10 8a7a62 Offers+Stands:.75 none .3
 actor yellow_f 2.2 0 -3.6 -10 e6dcae Bears none .6
@@ -441,7 +451,7 @@ put pipes 20 0 -48 0 1 6a6a70
 put fort_tower -38 0 -70 0 1 5a5f66
 for i=-3..3 : put fort_wall i*24 0 -96 0 1 5a5f66
 put hauler 5.2 0 -15 -28 1 6a3a2a
-glow Fire -20 0 -52 -20 30 -52 24 ff8a34 1.0
+glow Fire -20 8 -53 -20 40 -53 24 ff8a34 .7
 smoke -20 14 -54 11 70 10 1e1a1a 44 1
 lamp -16 14 -46 ff8a3a 30 80
 lamp -4 5 -14 ffa860 3 16
