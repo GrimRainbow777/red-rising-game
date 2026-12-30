@@ -10,18 +10,19 @@ import json, pathlib, sys
 import cv2, numpy as np
 from PIL import Image
 
-HERE = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(HERE / "footage")); import takes; films = takes.takes(); OUT = HERE.parent / "assets/footage"; W, H = 1280, 720
+HERE = pathlib.Path(__file__).resolve().parent; OUT = HERE.parent / "assets/footage"; W, H = 1280, 720
 lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4).astype(np.float32)
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055).astype(np.float32)
 luma = lambda c: c[..., 0] * .2126 + c[..., 1] * .7152 + c[..., 2] * .0722
 soft = lambda c, s: cv2.GaussianBlur(c, (0, 0), s, borderType=cv2.BORDER_REPLICATE) if s > .3 else c
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
-def distance(path, size, stage=False):
+def distance(path, size):
     """Meters to every point. The game writes the logarithm in red, in 255 steps, and the rest between two steps as a wave in green."""
     if not path.exists(): return None
     z = np.asarray(Image.open(path).convert("RGB"), np.float32) / 255
-    if stage: z = srgb(z)     # the stages of the films hand over linear values, the cities do not
+    # Some of the game's pictures hand over linear values and some do not, which depends on the renderer: the right reading is the one in which the wave fits the steps.
+    fit = lambda q: float(np.mean(np.abs(np.abs(q[..., 0] * 16 % 1 * 2 - 1) - q[..., 1]))); z = min(z, srgb(z), key=fit)
     l, g = z[..., 0], z[..., 1]; n = np.floor(l * 16); up, down = (n + (g + 1) / 2) / 16, (n + (1 - g) / 2) / 16; best = l.copy(); err = np.full_like(l, 9)
     for k in (-1, 0, 1):
         for c in (up + k / 16, down + k / 16): e = abs(c - l); best = np.where(e < err, c, best); err = np.minimum(e, err)
@@ -40,14 +41,14 @@ def shafts(c, z, sun):
     return cv2.resize(soft(out, 1.5), (w, h), interpolation=cv2.INTER_CUBIC) * sun[2]
 
 def grade(raw, key, o):
-    c = np.asarray(Image.open(raw / f"{key}.png").convert("RGB"), np.float32) / 255; h, w = c.shape[:2]; z = distance(raw / f"{key}_z.png", (w, h), films.get(key, ("",))[0].startswith("reel")); c = lin(c)
+    c = np.asarray(Image.open(raw / f"{key}.png").convert("RGB"), np.float32) / 255; h, w = c.shape[:2]; z = distance(raw / f"{key}_z.png", (w, h)); c = lin(c)
     def both(f): nonlocal c, z; c = f(c); z = None if z is None else f(z)
     if o.get("flip"): both(lambda a: a[:, ::-1].copy())
     if r := o.get("roll"): m = cv2.getRotationMatrix2D((w / 2, h / 2), r, 1 + abs(r) * .031); both(lambda a: cv2.warpAffine(a, m, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE))
     x, y, k = o.get("crop", [0, 0, 1]); cw = int(w * k); ch = min(h, int(cw * 9 / 16)); x, y = int(x * w), int(y * h); both(lambda a: a[y:min(h, y + ch), x:x + cw].copy()); h, w = c.shape[:2]; unit = w / 1280
     if z is not None and (ar := o.get("air")):
         # The color of the haze is that of the sky just above the land, on each side for itself.
-        sky = (z > .9 * z.max()).astype(np.float32); low = sky * np.exp(-((np.arange(h, dtype=np.float32)[:, None] - (h - 1 - np.argmax(sky[::-1] > 0, 0))[None]) / (.10 * h)) ** 2); col = np.stack([(c[..., k] * low).sum(0) for k in range(3)], -1); n = low.sum(0)[:, None]; g1 = lambda a: cv2.GaussianBlur(a.astype(np.float32), (1, 2 * (w // 4) + 1), w / 9, borderType=cv2.BORDER_REPLICATE); tint = (g1(col) / (g1(n) + 1e-3))[None]
+        sky = (z > .9 * z.max()).astype(np.float32); low = sky * np.exp(-((np.arange(h, dtype=np.float32)[:, None] - (h - 1 - np.argmax(sky[::-1] > 0, 0))[None]) / (.10 * h)) ** 2); col = np.stack([(c[..., k] * low).sum(0) for k in range(3)], -1); n = low.sum(0)[:, None]; g1 = lambda a: cv2.GaussianBlur(a.astype(np.float32), (1, 2 * (w // 4) + 1), w / 9, borderType=cv2.BORDER_REPLICATE); own = .03 * n.mean() + 1e-3; tint = ((g1(col) + col.sum(0) / (n.sum() + 1e-6) * own) / (g1(n) + own))[None]     # where a mountain hides the sky it borrows the color of the whole
         a = ((1 - np.exp(-(z / ar[0]) ** 1.2)) * ar[1] * (1 - step(.82, .94, z / z.max()))).astype(np.float32); a = soft(a, 1.2 * unit)[..., None]; c = c * (1 - a) + tint * a
     if hz := o.get("haze"):
         if z is not None: a = (1 - np.exp(-(np.maximum(z - hz[3] * .04, 0) / hz[3]) ** 1.15)) * hz[4] * (1 - step(.82, .94, z / z.max()) * float(z.max() > 3000)); a = soft(a.astype(np.float32), 1.2 * unit)[..., None]; c = c * (1 - a) + lin(np.array(hz[:3], np.float32)) * a
