@@ -138,7 +138,7 @@ void fragment() {
 		col = mix(mix(col, vec3(0.36, 0.35, 0.33), rub * 0.8), vec3(0.70, 0.02, 0.03), m); m = max(m, rub); metal *= 1.0 - m; glass *= 1.0 - m; light *= 1.0 - m;
 	}
 
-	float roof = smoothstep(0.55, 0.9, v_up.y) * float(!lamp) * (1.0 - gloom), white = frost * roof * smoothstep(1.0, 0.6, texture(noise, v_at.xz * 0.045).g + (1.0 - frost) * 0.8), damp = wet * (1.0 - gloom) * mix(0.35, 1.0, roof) * (1.0 - white);
+	float roof = smoothstep(0.55, 0.9, v_up.y) * float(!lamp) * (1.0 - gloom), white = frost * roof * smoothstep(1.0, 0.6, texture(noise, v_at.xz * 0.045).g * 0.5 + texture(noise, v_at.xz * 0.13).r * 0.55 + (1.0 - frost) * 0.8), damp = wet * (1.0 - gloom) * mix(0.35, 1.0, roof) * (1.0 - white);
 	col = mix(col * (1.0 - 0.28 * damp * (1.0 - glass)), vec3(0.62, 0.66, 0.73), white); metal *= 1.0 - white; glass *= 1.0 - white;
 
 	// Window panes mirror the sky much more strongly than the walls around them.
