@@ -62,7 +62,7 @@ public partial class MapStage
 
     void PlaceMarks()
     {
-        markPool.AddRange(marks); marks.Clear(); if (built is not { } w || showcase) return; int count = View?.Regions.Count ?? Lore.Regions.Length;
+        snug = 1 - .11f * (surface ? MapGeo.Ease(Unrolled) : 0); markPool.AddRange(marks); marks.Clear(); if (built is not { } w || showcase) return; int count = View?.Regions.Count ?? Lore.Regions.Length;
         for (int i = 0; i < count; i++)
         {
             var r = Lore.Regions[i]; if (r.World != w) continue; Mark m; if (markPool.Count > 0) { m = markPool[^1]; markPool.RemoveAt(markPool.Count - 1); } else m = new();
@@ -70,7 +70,7 @@ public partial class MapStage
             if (r.Satellite)
             {
                 int k = sats.FindIndex(s => s.Region == i); if (k < 0) { markPool.Add(m); continue; } var s = sats[k]; float size = s.Extent * s.Unit;
-                m.Spot = s.At; m.Vis = MapGeo.Ease(s.Pop * 1.4f - .4f); float under = i == GanymedeMoon ? s.Unit * 2.35f : s.Works != null ? size * 1.05f : size * 1.24f; m.At = i == Dockyards ? Above(s, size * 1.05f, m) : s.At + new Vector2(0, under + (View?.Regions[i].Forts > 0 ? 34 : 24)); if (surface && stacked) m.At = m.At.Lerp(s.At - new Vector2(size * 1.05f + m.Half + 14, 27), MapGeo.Ease(Unrolled));
+                m.Spot = s.At; m.Vis = MapGeo.Ease(s.Pop * 1.4f - .4f); float under = i == GanymedeMoon ? s.Unit * 2.35f : s.Works != null ? size * 1.05f : size * 1.24f; m.At = i == Dockyards ? Above(s, size * 1.05f, m) : s.At + new Vector2(0, under + (View?.Regions[i].Forts > 0 ? 38 : 26)); if (surface && stacked) m.At = m.At.Lerp(s.At - new Vector2(size * 1.05f + m.Half + 14, 27), MapGeo.Ease(Unrolled));
             }
             else { Project(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out m.Spot, out m.Vis); m.At = m.Spot; if (m.Vis <= .01f) { markPool.Add(m); continue; } }
             marks.Add(m);
@@ -88,7 +88,7 @@ public partial class MapStage
             for (int i = 0; i < marks.Count; i++) for (int j = i + 1; j < marks.Count; j++)
             {
                 // The triangle of one may stand beside the words of the other, so all four pairs of boxes count, and the one that covers the most decides.
-                Mark a = marks[i], b = marks[j]; if (a.Fixed && b.Fixed || Math.Abs(a.At.X - b.At.X) > a.Half + b.Half || Math.Abs(a.At.Y - b.At.Y) > 130) continue; var (a1, a2) = Boxes(a); var (b1, b2) = Boxes(b); Vector2 push = default; float most = 0;
+                Mark a = marks[i], b = marks[j]; if (a.Fixed && b.Fixed || Math.Abs(a.At.X - b.At.X) > a.Half + b.Half || Math.Abs(a.At.Y - b.At.Y) > 145) continue; var (a1, a2) = Boxes(a); var (b1, b2) = Boxes(b); Vector2 push = default; float most = 0;
                 void Try(Rect2 x, Rect2 y) { float area = x.Intersection(y).Area; if (area > most) { most = area; push = Apart(x, y); } } Try(a1, b1); Try(a1, b2); Try(a2, b1); Try(a2, b2); if (most == 0) continue;
                 float share = a.Fixed ? 0 : b.Fixed ? 1 : .5f, soft = Math.Min(a.Vis, b.Vis) * .8f; a.At += push * (share * soft); b.At -= push * ((1 - share) * soft);
             }

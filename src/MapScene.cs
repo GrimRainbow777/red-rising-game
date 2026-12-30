@@ -185,8 +185,8 @@ public partial class MapStage
         }
         // Moons around a gas giant, as fractions of the free space. The last number is the radius of the moon.
         (int Id, float X, float Y, float R)[] at = w == World.Belt ? [(Lore.Hildas, .240f, -.120f, .185f), (Lore.Ceres, -.250f, .085f, .185f)] : w == World.Jupiter
-            ? [(Dockyards, .315f, -.200f, .067f), (GanymedeMoon, .315f, -.200f, .067f), (Lore.Io, -.385f, .225f, .080f), (Lore.Europa, -.02f, .305f, .070f), (Lore.Callisto, .345f, .245f, .080f)]
-            : [(Lore.Titan, .335f, .225f, .100f), (Lore.Iapetus, -.37f, .165f, .078f), (Lore.Enceladus, .315f, -.30f, .068f)];
+            ? [(Dockyards, .315f, -.200f, .067f), (GanymedeMoon, .315f, -.200f, .067f), (Lore.Io, -.305f, .250f, .080f), (Lore.Europa, -.02f, .305f, .070f), (Lore.Callisto, .345f, .245f, .080f)]
+            : [(Lore.Titan, .335f, .225f, .100f), (Lore.Iapetus, -.315f, .200f, .078f), (Lore.Enceladus, .315f, -.30f, .068f)];
         float spare = Math.Clamp(W / H, 1, 1.9f);
         if (Hollow(w)) p.R = .30f * S; else if (w == World.Jupiter) { p.Globe = mid + new Vector2(-.13f * W, -.10f * H); p.R = .315f * S; } else { p.Globe = mid + new Vector2(-.07f * W, -.09f * H); p.R = Math.Min(.172f * W, .235f * S); }
         // The flat arrangement is a plain row, in the order of their orbits.
