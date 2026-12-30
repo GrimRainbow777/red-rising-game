@@ -76,6 +76,15 @@ They took my boots at the door and gave me bread. I have never felt so safe, or 
 @death
 My liege, I will not say that I am not afraid. I will say that he should be.
 
+@waiting
+I had no chair in this hall last month, my liege. I can stand a little longer.
+You put your hands on my head in front of all of them. Now show me where to look for trouble.
+@waiting low
+Every day somebody asks what I am for, my liege. I would like to have an answer.
+@content sworn
+They still stop talking when I come in. I have begun to enjoy it.
+They ask me who my father was. I tell them who my liege is.
+
 [Gold]
 @willing
 The old families approve of you, for now. We do so hate to repeat the exercise.

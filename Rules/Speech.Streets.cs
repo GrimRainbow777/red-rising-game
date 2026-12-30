@@ -72,6 +72,7 @@ I counted us this morning. I don't want to count again.
 Head down! It's their war, but it's our roof.
 Lion, eagle, fox. When it falls on you, it's just rock.
 @brutal
+There's somebody I know went down one night and never came up for air. Somewhere they don't ask your number, the wife says.
 They've put the quota up again. There's no more hours in a day, I've looked.
 My boy's thirteen and coughs like sixty. Quota, they say.
 @merciful
@@ -94,12 +95,12 @@ Screens are dark three days. So now we have to talk to each other. Their mistake
 @bend
 Screen says the harvest's up. I'm standing in the harvest. It isn't.
 @plague
-Sealed the whole level, they did. Fever, they said. Funny fever, that needs guns.
-My cousin's behind that door. They knock back. Sick men don't knock like that.
+Fever on level six, they say. Funny fever. It stops the day you make the quota.
+They gave my cousin the cure for forty extra sacks. I never met a sickness that could count.
 @vipers
 Never seen that many vipers in one tunnel. Like somebody tipped out a sack.
 @gas
-Lads came up slow and smiling and wouldn't sleep. That's no way to come up from a shift.
+New folk moved in across the way last night. They don't sing. Nobody's seen the old ones go.
 @lykos
 You'll not find a better reel in all the south. Nor a colder one.
 We dance in Lykos because it's that or freeze.
@@ -453,7 +454,7 @@ Best yards in the Core. We don't build ships here, we raise them.
 @ganymede
 My great-grandfather hung the first plates of this ring. My knees say he hung them on us.
 @hildas
-Star-shaped, they said, like it's pretty. Five long arms and every one of them leaks.
+Star-shaped, they said, like it's pretty. Six long arms, and every one of them leaks.
 @belt
 Out here the next spare part is three weeks away. So I talk to the machines very nicely.
 

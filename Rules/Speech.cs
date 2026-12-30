@@ -72,6 +72,7 @@ public static partial class Speech
     {
         var t = new HashSet<string>(extra) { p.Trait.ToString().ToLowerInvariant() };
         if (p.GuestOf >= 0) { t.Add("guest"); if (v.Rival(p.GuestOf)?.Id == HouseId.Raa) t.Add("raa"); return t; }
+        if (v.Me.Everyone.Contains(p) && !v.Me.Circle.Contains(p)) { t.Add("waiting"); if (p.Loyalty < 42) t.Add("low"); return t; } if (p.Sworn) t.Add("sworn");
         if (p.Loyalty < Balance.Breaking) t.Add("breaking");
         else
         {
@@ -89,7 +90,7 @@ public static partial class Speech
     /// <summary>How the head of a rival House speaks to the player.</summary>
     public static HashSet<string> OfRival(PlayerView v, RivalView r)
     {
-        var t = new HashSet<string> { r.Id.ToString().ToLowerInvariant(), r.Relation.ToString().ToLowerInvariant() }; if (r.Claiming) t.Add("claim"); if (r.HasCause && r.Relation == Relation.Peace) t.Add("cause"); if (v.Mine.Count() < 3) t.Add("weak");
+        var t = new HashSet<string> { r.Id.ToString().ToLowerInvariant(), r.Relation.ToString().ToLowerInvariant() }; if (r.Claiming) t.Add("claim"); if (r.HasCause && r.Relation == Relation.Peace) t.Add("cause"); if (v.Mine.Count() < 3) t.Add("weak"); if (r.Remembers) { t.Add("broken"); t.Remove("peace"); }
         if (v.Me.Circle.Any(p => p.GuestOf == r.Seat)) t.Add("guest"); return t;
     }
     /// <summary>Who speaks for a Color before the player.</summary>

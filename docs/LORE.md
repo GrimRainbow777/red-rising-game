@@ -131,11 +131,11 @@ The left column is a scene or a custom of the books. The middle one says what th
 | Half a million refugees of purged mines live in a cave city | The hidden city, which grows with harsh rule | MS 8 to 10 |
 | Obsidians learn that their gods are mortal | The truth on the ice | MS 25 to 34 |
 | Children of beaten or doubtful Houses live as guests with their masters, and the Moon Lords' children do so on Luna | A guest seals a truce, and may escape | GS 18, 19, 26; MS 10, 40 |
-| The managers of the mines have a handbook: false plagues, vipers put there by night, scents and drink | Cruel means, which can be found out | GS 48; MS 9 |
+| The managers of the mines have a handbook: false plagues, vipers put there by night, and at the end a quarantine that nobody leaves | Cruel means, which can be found out | GS 48; MS 9 |
 | On the Rim a guest is sacred, a table is plain, and a broken word is told to the grandchildren | House Raa has its own manners | MS 40 to 42 |
 | Every Color keeps to its own lane, and gates part the districts | Sorted streets | RR 9, 10 |
 
-Two things of these scenes are kept out on purpose: the massacre that follows the famous Triumph is only told in words, and gas that kills is not among the means of a player.
+The worst of these scenes is only hinted at. A mine that is quarantined is told through empty beds and new neighbors, and a Triumph that fails ends in smoke and running feet.
 
 ## How people speak
 
