@@ -42,12 +42,10 @@ public partial class HcScreen : Control
         facts = HcFacts.Of(Game.V); if (day > 0) facts = facts.At(day); bool fresh = seen == null || seen.Turn != V.Turn || seen.Seat != V.Seat; seen = V; if (fresh) { Arrange(); Open(first?.Turn ?? facts.Last, first); }
         Tabs(); Orders(); Truth();
     }
-    /// <summary>The program of a turn. A channel without a story shows what it always shows.</summary>
-    List<Story> Program(int turn) { var all = Broadcast.Of(V, turn).ToList(); foreach (var c in Hc.Channels) if (all.All(s => s.Channel != c)) all.AddRange(Broadcast.Fillers(V, turn, c).Take(1)); return all; }
     bool News(Story s) => Broadcast.Of(V, day).Contains(s);
     void Open(int turn, Story? first = null)
     {
-        day = turn; facts = facts.At(turn); program = Program(turn); now = program.FirstOrDefault(s => first != null && s.Key == first.Key && s.Headline == first.Headline) ?? program[0]; var pictures = program.Select(s => Footage.Of(s)).ToList(); Footage.Trim([.. pictures, .. pictures.Select(Footage.Small), .. pictures.Select(Footage.Near)]); foreach (var p in pictures.Take(9)) { Footage.Take(p); Footage.Take(Footage.Near(p)); } foreach (var s in program) HcPresenter.Presenter(s.Speaker, 700);
+        day = turn; facts = facts.At(turn); program = Hc.Program(V, turn); now = program.FirstOrDefault(s => first != null && s.Key == first.Key && s.Headline == first.Headline) ?? program[0]; var pictures = program.Select(s => Footage.Of(s)).ToList(); Footage.Trim([.. pictures, .. pictures.Select(Footage.Small), .. pictures.Select(Footage.Near)]); foreach (var p in pictures.Take(9)) { Footage.Take(p); Footage.Take(Footage.Near(p)); } foreach (var s in program) HcPresenter.Presenter(s.Speaker, 700);
         foreach (var c in Hc.Channels) if (c != now.Channel && program.FirstOrDefault(s => s.Channel == c) is { } other) box.Prepare(other, facts); Feed(); Days(); Show(now);
     }
     void Show(Story s) { if (reports != null) Reports(); now = s; clock = 0; box.Show(s, facts); foreach (var r in feed.GetChildren().OfType<HcRow>()) r.Set(r.Story == s, r.Story.Channel == s.Channel, runs); motto.Text = facts.Signal == Signal.Black ? "The screens are black. Nobody else reads what stands here." : Broadcast.Ident(s.Channel); Tabs(); Truth(); if (feed.GetChildren().OfType<HcRow>().FirstOrDefault(r => r.Story == s) is { } row) Callable.From(() => { if (IsInstanceValid(row) && scroll.IsAncestorOf(row)) scroll.EnsureControlVisible(row); }).CallDeferred(); }

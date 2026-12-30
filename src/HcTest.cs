@@ -39,6 +39,21 @@ public static class HcTest4Test
                 }
                 GD.Print($"no {key}"); break;
             }
+            // How often two stories of one turn share a picture, over many matches: hc doubles MATCHES TURNS
+            case "doubles":
+            {
+                int n = int.Parse(a[2]), turns = int.Parse(a[3]), programs = 0, before = 0, after = 0; var left = new Dictionary<string, int>();
+                for (int seed = 1; seed <= n; seed++)
+                {
+                    var e = Rules.Engine.NewMatch(new MatchConfig { Map = seed % 2 == 0 ? MapSize.System : MapSize.Core, Seed = (ulong)seed, Turns = 60, Seats = [.. Enum.GetValues<HouseId>().Take(4).Select((h, i) => new Seat(h, i == 0))] });
+                    for (int t = 0; t < turns && !e.S.Over; t++)
+                    {
+                        e.Resolve([.. e.S.Houses.Select(h => (IReadOnlyList<Order>)(h.Alive ? Ai.Decide(e.View(h.Seat), e.S.Config.Seed) : []))]); var v = e.View(0); var all = Broadcast.Of(v, Broadcast.Last(v)); if (all.Count == 0) continue; programs++; if (all.Select(Footage.Of).Distinct().Count() < all.Count) before++;
+                        var now = Hc.Program(v, Broadcast.Last(v)); var twice = now.GroupBy(Footage.Of).Where(g => g.Count() > 1).ToList(); if (twice.Count > 0) after++; foreach (var two in twice) { string k = $"{two.Key} for {string.Join(" + ", two.Select(s => $"{s.Footage}@{s.Region}"))}"; left[k] = left.GetValueOrDefault(k) + 1; }
+                    }
+                }
+                GD.Print($"programs {programs}, with a picture twice: before {before}, now {after}\n", string.Join("\n", left.OrderByDescending(x => x.Value).Take(12).Select(x => $"{x.Value} {x.Key}"))); break;
+            }
             case "next": s!.Step4Test(1); break; case "back": s!.Step4Test(-1); break; case "right": s!.Turn4Test(1); break; case "left": s!.Turn4Test(-1); break;
             case "channel": s!.Channel4Test((Channel)int.Parse(a[2])); break; case "story": s!.Story4Test(int.Parse(a[2])); break; case "turn": s!.Day4Test(int.Parse(a[2])); break; case "run": s!.Run4Test(a[2] == "on"); break; case "steal": s!.Steal4Test(); break; case "reports": s!.Reports4Test(); break; case "speaker": s!.Speaker4Test(a[2]); break; case "open": { double t = HcScreen.At(); g!.Toggle(new NewsWindow()); double own = HcScreen.At() - t; string after = ""; for (int i = 0; i < 6; i++) { t = HcScreen.At(); await frames(1); after += $" {HcScreen.At() - t:0.0}"; } GD.Print($"open {own:0.0} ms, frames after it{after}"); break; } case "cpu": GD.Print(s!.Cpu4Test()); break;
             case "pics": foreach (var f in System.IO.Directory.GetFiles(a[2], "*.*", System.IO.SearchOption.AllDirectories).Where(f => f.EndsWith("webp") || f.EndsWith("jpg") || f.EndsWith("png"))) { var i = Image.LoadFromFile(f); i.GenerateMipmaps(); Footage.Put4Test(System.IO.Path.ChangeExtension(System.IO.Path.GetRelativePath(a[2], f), null).Replace('\\', '/'), ImageTexture.CreateFromImage(i)); } break;
