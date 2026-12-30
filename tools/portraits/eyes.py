@@ -60,12 +60,13 @@ def eye(co, s, p, look, seed=0, pupil=.36):
 
 def sparks(h, bend):
     """Where the window of the studio stands in the eyes, as a painter sets it with the last touch: [(place in the world, size, strength)] on the wet film, high on the side of the light and only where no lid hides it."""
-    out = []; cam = bpy.context.scene.camera.location; dg = bpy.context.evaluated_depsgraph_get(); s = bpy.context.scene
+    out = []; s = bpy.context.scene; cam = np.array(s.camera.location); dg = bpy.context.evaluated_depsgraph_get()
+    def free(q): v = q - cam; L = np.linalg.norm(v); hit, at, _, _, o, _ = s.ray_cast(dg, s.camera.location, v / L); return not hit or o.name.startswith(("tears", "eye", "lash", "line")) or (np.array(at) - cam) @ v / L > L
     for t in "lr":
         c, r = ball(h.co, t); M = facing(h.look[t])
-        for x, z, big, k in ((-.40, .46, 1., 1.), (-.44, .28, .95, .95), (-.46, .08, .85, .85), (-.42, -.12, .7, .7)):
-            a = np.array([x, 0, z]) * IRIS / 1000; a[1] = -np.sqrt((r + .0011) ** 2 - a[0] ** 2 - a[2] ** 2); q = bend((M @ a + c)[None], h.move)[0]; v = q - np.array(cam); L = np.linalg.norm(v); hit, at, _, _, o, _ = s.ray_cast(dg, cam, v / L)
-            if not hit or (np.array(at) - np.array(cam)) @ v / L > L - .0012 or o.name.startswith(("tears", "eye", "lash", "line")): out.append((q, big, k * (1. if t == "r" else .8))); break
+        def on(x, z): a = np.array([x, 0, z]) * IRIS / 1000; a[1] = -np.sqrt((r + .0011) ** 2 - a[0] ** 2 - a[2] ** 2); return bend((M @ a + c)[None], h.move)[0]
+        for x, z, big in ((-.38, .44, 1.), (-.42, .28, .95), (-.44, .12, .85), (-.42, -.04, .75), (-.38, -.20, .65)):
+            if free(on(x, z)) and free(on(x, z + .17)): out.append((on(x, z), big, 1. if t == "r" else .8)); break
     return out
 
 def clear():
