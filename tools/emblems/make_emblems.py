@@ -4,6 +4,7 @@ HOWTO
   python make_emblems.py NAME            everything for one emblem at full size, into assets/crests (about 10 minutes, needs the module bpy)
   python make_emblems.py NAME quick      a look without Blender in 10 seconds: $EMBLEMS/NAME_quick.png (EMBLEMS is a scratch folder, /tmp/emblems if unset)
   python make_emblems.py NAME draft      Blender with little detail, 2 to 4 minutes: $EMBLEMS/NAME.png
+  python make_emblems.py NAME badge      only NAME.png,  NAME charge: only NAME_charge.png
   python make_emblems.py NAME signs      only NAME_mark.png and NAME_small.png
   python make_emblems.py shield          the empty triangle
   python sheet.py ../../assets/crests OUT.png NAME NAME      a sheet to judge them by
@@ -36,7 +37,7 @@ def forge(name, H, color, shine, under, pixels, samples, mesh, span=1024):
 def shrink(a, n): return cv2.resize(a.astype(F), (n, n), interpolation=cv2.INTER_AREA if a.shape[0] > n else cv2.INTER_LINEAR)
 def save(path, rgb, alpha): cv2.imwrite(str(path), np.dstack([rgb[..., ::-1], (np.clip(alpha, 0, 1) * 255 + .5).astype(np.uint8)])); print("wrote", path, flush=True)
 
-def whole(name, scale=2.0, pixels=1024, samples=64, mesh=1536, quick=False, folder=TMP):
+def whole(name, scale=2.0, pixels=1024, samples=40, mesh=1536, quick=False, folder=TMP):
     """The badge."""
     t = time.time(); m = importlib.import_module(name); r = Relief(scale); m.draw(r); charge = r.H > 0; d = badge.inside(r); m.badge(r, d); print(name, r.count, "shapes", "%.0f s" % (time.time() - t), flush=True)
     color, shine = badge.paint(r, m.STUFFS, **getattr(m, "AGE", {})); under = m.under(r) * r.where("field")
@@ -44,7 +45,7 @@ def whole(name, scale=2.0, pixels=1024, samples=64, mesh=1536, quick=False, fold
     else: pic = develop(forge(name, r.H, color, shine, under, pixels, samples, mesh) * getattr(m, "LIGHT", 1.3))
     save(folder / f"{name}{'_quick' if quick else ''}.png", pic, np.maximum(np.clip(shrink(d, pixels) * pixels / 1024 + .5, 0, 1), shrink(charge, pixels)))
 
-def alone(name, scale=2.0, pixels=1024, samples=64, mesh=1536, folder=TMP):
+def alone(name, scale=2.0, pixels=1024, samples=40, mesh=1536, folder=TMP):
     """The animal without its badge, as large as it fits."""
     m = importlib.import_module(name); r = Relief(scale); m.draw(r); on = r.H > 0; r.ground(0, stuff="void"); color, shine = badge.paint(r, {**m.STUFFS, "void": ((.004, .004, .005), 0, .9, 0, 0)}, **getattr(m, "AGE", {}))
     y, x = np.nonzero(on); n = int(max(np.ptp(x), np.ptp(y)) * 1.03) + 2; x0, y0 = (x.min() + x.max() - n) // 2, (y.min() + y.max() - n) // 2; p = max(0, -x0, -y0, x0 + n - r.n, y0 + n - r.n)
@@ -66,4 +67,6 @@ if __name__ == "__main__":
     elif how == "quick": whole(name, 1.0, quick=True)
     elif how == "draft": whole(name, 1.5, samples=32, mesh=1152)
     elif how == "signs": signs(name)
+    elif how == "badge": whole(name, folder=OUT)
+    elif how == "charge": alone(name, folder=OUT)
     else: whole(name, folder=OUT); alone(name, folder=OUT); signs(name, OUT)
