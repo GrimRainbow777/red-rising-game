@@ -29,8 +29,17 @@ def holocan(x0, y0, x1, y1, w=7, rod=8):
 def coin(x, y, r):
     """A coin of the Society with the pyramid struck through it, as in credits."""
     return disc(x, y, r) - tri(x, y + r * .36, r * 1.07)
-def cell(x, y, k):
-    """The fuel cell of helium with a clean gap at every size. (x, y) is its middle."""
-    r = 12.5 * k; g = max(4.2, GAP * k); d = (2 * r + g) * H; low = y + d / 2; balls = [disc(x, low - d, r), disc(x - r - g / 2, low, r), disc(x + r + g / 2, low, r)]
-    def at(*p): return poly(*[(x + px * k, y + py * k) for px, py in p])
-    cap = at((-25, -28), (-17, -42), (17, -42), (25, -28)); wall = at((-33, -23), (-22, -23), (-30, -11), (-30, 11), (-22, 23), (-33, 23), (-41, 10), (-41, -10)); return join(cap, turn(cap, 180, x, y), *balls), cut(join(wall, flip(wall, x)), *balls, gap=g)
+def triad(x, y, r, g=GAP):
+    """The core of helium-3 on its own: three balls. (x, y) is the middle of the upper one."""
+    d = 2 * r + g; return join(disc(x, y, r), disc(x - d / 2, y + d * H, r), disc(x + d / 2, y + d * H, r))
+def trade(k=26):
+    """The arrow of the two icons of trade, from the thing that goes, above on the left, to the one that comes, below on the right."""
+    return join(arc(55, 32, k, 12, 90, 9), poly((64, 26), (89, 26), (76.5, 38.5)))
+def halves(pts, width, at=0):
+    """A ribbon with two faces, divided along its way: what lies on its left as it runs, and what lies on its right."""
+    n = len(pts); out = []
+    for s in (1, -1):
+        def off(i):
+            a, b = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]; dx, dy = b[0] - a[0], b[1] - a[1]; l = math.hypot(dx, dy) or 1; w = width(i / (n - 1)) / 2; return [(pts[i][0] + dy / l * w * k, pts[i][1] - dx / l * w * k) for k in (at, s)]
+        out.append(unary_union([poly(*off(i), *off(i + 1)[::-1]).buffer(.02) for i in range(n - 1)]))
+    return out
