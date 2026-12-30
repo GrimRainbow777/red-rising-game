@@ -25,7 +25,7 @@ public sealed class NewsWindow : GameWindow
         col.Add(Kit.Choice([Tab(Topic.All, "All"), Tab(Topic.War, "War"), Tab(Topic.Politics, "Politics"), Tab(Topic.Rising, "The Rising")], topic, t => { topic = t; shown = 0; body.Clear(); Build(body); }));
         list = col.Add(Kit.Col(20)).Grow(true, true);
         // News reaches the player at the start of the next turn, so the last turn is the new one. What a turn begins with, such as the end of a truce, belongs to it as well.
-        turns = all.Where(n => About(n, topic)).GroupBy(n => Math.Max(1, Math.Min(n.Turn, Game.V.Turn - 1))).OrderByDescending(g => g.Key).ToList();
+        turns = all.Where(n => About(n, topic)).GroupBy(n => Math.Max(1, Math.Min(n.Turn, Last))).OrderByDescending(g => g.Key).ToList();
         if (turns.Count == 0) list.Add(Kit.Label(topic switch { Topic.War => "No blood has been spilled so far.", Topic.Rising => "Nobody has spoken of the Rising yet.", _ => "Nothing has happened yet." }, 16, Ui.Dim)).HorizontalAlignment = HorizontalAlignment.Center;
         int before = shown; shown = 0; do More(); while (shown < before);
     }
@@ -42,6 +42,8 @@ public sealed class NewsWindow : GameWindow
         Act("cunning", "Bend this turn's story", $"Setbacks −{Balance.BendShare * 100:0}%, Coppers −{Balance.BendCopper:0}\n{risk * 100:0}% to be found out", Balance.Bend, $"Give this order before a risky turn. Whatever costs you standing and fear when the turn ends, an unjust war as much as a lost battle, costs {Balance.BendShare * 100:0}% less.\nWith a chance of {risk * 100:0}% the true pictures come out. Then you lose everything, and {shame:0.#} standing more. A cunning Politico and channels of your own make that less likely.\nIf nothing goes wrong this turn, you get the influence back.");
         Act("hidden", "Black out the screens", $"Rising −{daily(Balance.BlackCalm)} a turn for {Balance.BlackTurns} turns\nColors −{Balance.BlackHurt:0}", Balance.Black, $"Without pictures and songs the Rising grows by {daily(Balance.BlackCalm)} less each turn in all your provinces, and it cannot steal the signal. Everybody is angry with you: each Color loses {Balance.BlackHurt:0} loyalty now and {daily(Balance.BlackDaily)} more each turn.", Ui.Bad);
     }
+    /// <summary>The newest turn with news. The clock stands still when the match is over.</summary>
+    int Last => Game.V.Over ? Game.V.Turn : Game.V.Turn - 1;
     /// <summary>Adds the next few turns to the list. A long history is not built before the player asks for it.</summary>
     void More()
     {
@@ -50,7 +52,7 @@ public sealed class NewsWindow : GameWindow
     }
     void Turn(int turn, IEnumerable<News> news)
     {
-        bool fresh = turn >= Game.V.Turn - 1; var row = list.Add(Kit.Row(16)); var side = row.Add(Kit.Col(-4)).Min(64); var a = side.Add(Kit.Label(fresh ? "New, turn" : "Turn", 15, fresh ? Ui.Accent : Ui.Dim, Ui.Cond)); a.HorizontalAlignment = HorizontalAlignment.Right; var b = side.Add(Kit.Label($"{turn}", 28, fresh ? Ui.Accent : Ui.Dim, Ui.CondBold)); b.HorizontalAlignment = HorizontalAlignment.Right;
+        bool fresh = turn >= Last; var row = list.Add(Kit.Row(16)); var side = row.Add(Kit.Col(-4)).Min(64); var a = side.Add(Kit.Label(fresh ? "New, turn" : "Turn", 15, fresh ? Ui.Accent : Ui.Dim, Ui.Cond)); a.HorizontalAlignment = HorizontalAlignment.Right; var b = side.Add(Kit.Label($"{turn}", 28, fresh ? Ui.Accent : Ui.Dim, Ui.CondBold)); b.HorizontalAlignment = HorizontalAlignment.Right;
         row.Add(new ColorRect { Color = fresh ? Ui.Accent : Ui.Line, CustomMinimumSize = new(2, 0) }).Quiet(); var rows = row.Add(Kit.Col(2)).Grow(); foreach (var n in news) Item(rows, n, fresh);
     }
     void Item(Container c, News n, bool fresh)

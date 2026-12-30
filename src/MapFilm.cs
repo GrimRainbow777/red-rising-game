@@ -36,7 +36,8 @@ public partial class MapStage
             case HappeningKind.Battle or HappeningKind.Fleet when h.Region >= 0: return new([new WarReel(Stage(h))]);
             case HappeningKind.Triumph when mine: return new([new Triumph(h.Region, h.Success, h.Detail == "chains", house, leader, ours, us, charge, mark, Told(h.Text, true))]);
             case HappeningKind.Duel when Duels.Read(h.Detail) is { } story && Regex.Match(h.Text, @"^(.+?) (?:kills|defeats) (.+?) in a duel") is { Success: true } names:
-                string winner = names.Groups[1].Value, loser = names.Groups[2].Value; return new([new DuelFilm(new(h.Success ? winner : loser, house, ours, us), new(h.Success ? loser : winner, foe, theirs, them), story)]);
+                string winner = names.Groups[1].Value, loser = names.Groups[2].Value; var duel = new DuelFilm(new(h.Success ? winner : loser, house, ours, us), new(h.Success ? loser : winner, foe, theirs, them), story);
+                return new([story.Won.Length > 2 ? new Brisk(duel, 1.15f) : duel]);   // three rounds take little more time than two
             default: return null;
         }
     }

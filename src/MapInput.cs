@@ -142,6 +142,7 @@ public partial class MapStage
         if (ink > .5f) for (int i = zones.Count - 1; i >= 0; i--) if (zones[i].Area.HasPoint(at)) return zones[i].What;
         if (face != null && face == Current && Current == built)
         {
+            if (FleetAt(at) is >= 0 and var land) return new(land, null);
             foreach (var s in sats) { float d = at.DistanceTo(s.At) / s.Unit; if (s.Pop > .5f && (s.Region == Dockyards ? d < s.Extent && d > 1.35f : d < Math.Max(s.Extent, 14 / s.Unit))) return new(s.Region, null); }
             if (PointAt(at, out var la, out var lo)) return new(Ground(la, lo), null);
         }

@@ -62,6 +62,13 @@ public partial class MapStage
     {
         if (built is not { } w || Unrolled > .1f || zoom.X > .5) return; float a = moored * MapGeo.Smooth(.4f, .1f, (float)zoom.X); if (a < .02f) return; var over = FleetsOver(w); for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) { var (at, k) = Haven(i, over.Count); Sign(l, over[i], at + new Vector2(0, 40) * k, (over.Count > 2 ? 13 : 11) * k, a); }
     }
+    /// <summary>The sign of a fleet leads to a province of the same House below, because the orders against a fleet are given there. -1 without a sign at that point or a province.</summary>
+    int FleetAt(Vector2 at)
+    {
+        if (built is not { } w || Unrolled > .1f || zoom.X > .4 || View is not { } v) return -1; var over = FleetsOver(w);
+        for (int i = 0; i < over.Count; i++) if (Haven(i, over.Count) is var (dock, k) && at.DistanceTo(dock + new Vector2(0, 40) * k) < 22 * k) return v.Regions.Where(r => r.Owner == over[i] && Lore.Regions[r.Id].World == w).Select(r => r.Id).DefaultIfEmpty(-1).First();
+        return -1;
+    }
     void Sign(Layer l, int who, Vector2 at, float r, float a)
     {
         var c = HavenColor(who); l.Pill(new Rect2(at - new Vector2(r * 3.1f, 1.6f), new(r * 6.2f, 3.2f)), c.Alpha(.85f * a)); l.Stamp("disc", at, r * 1.35f, Night.Alpha(a)); l.Stamp("disc", at, r * 1.18f, c.Alpha(a)); if (who == Praetorians) l.Stamp("claim", at, r * .78f, Night.Alpha(a)); else l.Stamp(MapSheet.Crest(HouseOf(who)), at, r * .86f, Ui.Charge(HouseOf(who)).Alpha(a));
