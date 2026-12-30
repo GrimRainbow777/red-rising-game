@@ -86,7 +86,7 @@ public partial class HcScreen : Control
     void Days()
     {
         days.Clear(); int from = Math.Min(First, Math.Max(1, facts.Last - 12)); var loads = Enumerable.Range(from, facts.Last - from + 1).Select(t => (Turn: t, Stories: Broadcast.Of(V, t))).ToList(); double most = Math.Max(1, loads.Max(l => l.Stories.Sum(s => s.Weight)));
-        foreach (var (t, stories) in loads) days.Add(new HcDay(t, (float)(stories.Sum(s => s.Weight) / most), t == day, stories.Count == 0 ? $"Turn {t}\nNo news." : $"Turn {t}\n{stories[0].Headline}" + (stories.Count > 1 ? $"\n{stories.Count - 1} more" : ""), () => { Run(false); if (t != day) Open(t); })).Grow(); days.Visible = loads.Count > 1;
+        foreach (var (t, stories) in loads) days.Add(new HcDay(t, (float)(stories.Sum(s => s.Weight) / most), t == day, stories.Count == 0 ? $"Turn {t}\nNo news." : $"Turn {t}\n{stories[0].Headline}" + (stories.Count > 1 ? $"\n{stories.Count - 1} more" : ""), () => { Run(false); if (t != day) Open(t); })).Min(loads.Count < 9 ? 38 : 18, 46).Grow(loads.Count >= 9); days.Visible = loads.Count > 1;
     }
 
     // ------------------------------------------------------------ who owns the screens
@@ -117,16 +117,18 @@ public partial class HcScreen : Control
         string said = now.Facts != "" ? now.Plain != "" && now.Facts.StartsWith(now.Plain + ": ") ? now.Facts[(now.Plain.Length + 2)..] : now.Facts : "This runs every evening. There is nothing in it that you have to know."; if (now.Plain != "" && now.Facts != "") col.Add(Kit.Label(now.Plain, 19, Ui.Text, Ui.Semi)).ClipText = true; int size = said.Length switch { < 80 => 20, < 165 => 18, <= 290 => 16, _ => 14 };
         var read = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); read.GetVScrollBar().CustomMinimumSize = new(6, 0); var words = read.Add(Kit.Col(8)).Grow(); var l = words.Add(Kit.Label(said, size, now.Facts == "" ? Ui.Dim : Ui.Text, Ui.Serif, true)); l.AddThemeConstantOverride("line_spacing", size / 4); l.VerticalAlignment = VerticalAlignment.Top;
         // The duels of the last turn can be read round by round.
-        if (V.Happenings.FirstOrDefault(h => h.Kind == HappeningKind.Duel && now.Facts.Contains(h.Text) && now.Turn >= facts.Last) is { } duel && DuelStrip.Of(Game, duel) is { } strip) words.Add(strip);
+        if (V.Happenings.FirstOrDefault(h => h.Kind == HappeningKind.Duel && now.Facts.Contains(h.Text) && now.Turn >= facts.Last) is { } duel && DuelStrip.Of(Game, duel) is { } strip) { words.Add(strip); words.MoveChild(strip, 0); }
         var go = row.Add(Kit.Col(6)).Min(154).Mid(); int there = now.Region;
         if (there >= 0 && there < V.Regions.Count) { var b = go.Add(Kit.Button("Show on the map", () => { Game.CloseWindow(); Game.Select(there, true); }, tip: $"{GameScreen.Place(there)}\nCloses the HC and turns the map to it.")).Min(0, 40); Silver(b); }
         if (V.Me.News.Count > 0) go.Add(Kit.Button("All reports", Reports, tip: "Every piece of news of the match, without the pictures.\nT")).Min(0, 36);
     }
 #if DEBUG
     [System.Runtime.InteropServices.DllImport("libc", EntryPoint = "clock_gettime")] static extern int Now4Test(int which, long[] time);
+    /// <summary>The time that this thread has really worked, in milliseconds, whatever else the machine does.</summary>
+    public static double At() { var t = new long[2]; Now4Test(3, t); return t[0] * 1e3 + t[1] / 1e6; }
     public string Cpu4Test()
     {
-        double At() { var t = new long[2]; Now4Test(3, t); return t[0] * 1e3 + t[1] / 1e6; } string all = ""; void Of(string name, Action a) { double t = At(); a(); double one = At() - t; t = At(); a(); all += $"{name} {one:0.0}/{At() - t:0.0} ms, "; }
+        string all = ""; void Of(string name, Action a) { double t = At(); a(); double one = At() - t; t = At(); a(); all += $"{name} {one:0.0}/{At() - t:0.0} ms, "; }
         Of("tabs", Tabs); Of("orders", Orders); Of("truth", Truth); Of("feed", Feed); Of("days", Days); Of("show", () => Show(now)); Of("refresh", () => Refresh(null)); Of("open", () => Open(day)); return all;
     }
     public void Speaker4Test(string key) { program[program.IndexOf(now)] = now = now with { Speaker = key }; HcPresenter.Presenter(key, 700); foreach (var k in HcPresenter.Table) HcPresenter.Presenter(k, 700); Show(now); }
@@ -137,8 +139,8 @@ public partial class HcScreen : Control
     /// <summary>Lays all reports of the match over the box, or takes them away.</summary>
     void Reports()
     {
-        if (reports != null) { reports.QueueFree(); reports = null; box.Visible = bar.Visible = true; return; }
-        if (V.Me.News.Count == 0) return; Run(false); reports = this.Add(new HcReports(Game, Reports)); box.Visible = bar.Visible = false; Arrange(); reports.Appear();
+        if (reports != null) { reports.QueueFree(); reports = null; box.Visible = bar.Visible = keys.Visible = true; return; }
+        if (V.Me.News.Count == 0) return; Run(false); reports = this.Add(new HcReports(Game, Reports)); box.Visible = bar.Visible = keys.Visible = false; Arrange(); reports.Appear();
     }
     static void Silver(Button b) { foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared("silver " + s, () => { var x = Ui.Box(s switch { "hover" => Colors.White, "pressed" => Ui.Silver.Darkened(.15f), _ => Ui.Silver }); x.ContentMarginLeft = x.ContentMarginRight = 16; return x; })); foreach (var c in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color" }) b.AddThemeColorOverride(c, Ui.Onyx); b.AddThemeFontOverride("font", Ui.Semi); }
 

@@ -58,7 +58,7 @@ public partial class HcDress : Control
     void Note(Font f, Vector2 at, string text, int size, float a, HorizontalAlignment how = HorizontalAlignment.Left, float wide = -1) { DrawStringOutline(f, at, text, how, wide, size, 5, new(0, 0, 0, .55f * a)); DrawString(f, at, text, how, wide, size, new(1, 1, 1, a)); }
     (string, string) Where()
     {
-        string cam = $"Helmet {seed % 60 + 3}, {new[] { "second", "fourth", "seventh", "ninth", "eleventh" }[seed % 5]} legion"; if (s!.Region < 0) return ("Position withheld", cam); var r = Lore.Regions[s.Region]; if (r.Satellite) return ($"Orbit of {Lore.Of(r.World).InText}, {380 + seed * 7 % 900} km", cam);
+        string cam = $"Helmet {seed % 60 + 3}, {new[] { "second", "fourth", "seventh", "ninth", "eleventh" }[seed % 5]} legion"; if (s!.Region < 0) return ("Position withheld", cam); var r = Lore.Regions[s.Region]; if (r.World == World.Belt) return ($"Belt, sector {seed % 40 + 1}, {380 + seed * 7 % 900} km out", cam); if (r.Satellite) return ($"Orbit of {Lore.Of(r.World).InText}, {380 + seed * 7 % 900} km", cam);
         return ($"{Math.Abs(r.Lat):0.0}° {(r.Lat < 0 ? "S" : "N")}   {Math.Abs(r.Lon):0.0}° {(r.Lon < 0 ? "W" : "E")}", cam);
     }
 

@@ -6,7 +6,7 @@ namespace RedRising;
 
 /// <summary>
 /// Commands for pictures of the HC, called by Dev as "hc ..". hc match TURNS HOUSES SEED [buy|black|steal] [Mars|Luna|Core|System] [HOUSE] (a match in which the screens belong to somebody) | hc next|back|right|left|space | hc channel 0..3 | hc story N (of the turn) | hc turn N
-/// hc run off|on | hc steal (the Rising breaks in now) | hc reports (all reports, or back) | hc speaker KEY (somebody else tells this story) | hc cpu (what the pieces cost this thread, on a busy machine too) | hc list (prints the program) | hc wait (until all pictures have been read) | hc pics FOLDER (pictures that are not part of the game yet, KEY.webp, small/KEY.webp, near/KEY.webp)
+/// hc run off|on | hc steal (the Rising breaks in now) | hc reports (all reports, or back) | hc speaker KEY (somebody else tells this story) | hc open (like the key N, and what it costs) | hc cpu (what the pieces cost this thread, on a busy machine too) | hc list (prints the program) | hc wait (until all pictures have been read) | hc pics FOLDER (pictures that are not part of the game yet, KEY.webp, small/KEY.webp, near/KEY.webp)
 /// </summary>
 public static class HcTest4Test
 {
@@ -40,7 +40,7 @@ public static class HcTest4Test
                 GD.Print($"no {key}"); break;
             }
             case "next": s!.Step4Test(1); break; case "back": s!.Step4Test(-1); break; case "right": s!.Turn4Test(1); break; case "left": s!.Turn4Test(-1); break;
-            case "channel": s!.Channel4Test((Channel)int.Parse(a[2])); break; case "story": s!.Story4Test(int.Parse(a[2])); break; case "turn": s!.Day4Test(int.Parse(a[2])); break; case "run": s!.Run4Test(a[2] == "on"); break; case "steal": s!.Steal4Test(); break; case "reports": s!.Reports4Test(); break; case "speaker": s!.Speaker4Test(a[2]); break; case "cpu": GD.Print(s!.Cpu4Test()); break;
+            case "channel": s!.Channel4Test((Channel)int.Parse(a[2])); break; case "story": s!.Story4Test(int.Parse(a[2])); break; case "turn": s!.Day4Test(int.Parse(a[2])); break; case "run": s!.Run4Test(a[2] == "on"); break; case "steal": s!.Steal4Test(); break; case "reports": s!.Reports4Test(); break; case "speaker": s!.Speaker4Test(a[2]); break; case "open": { double t = HcScreen.At(); g!.Toggle(new NewsWindow()); double own = HcScreen.At() - t; string after = ""; for (int i = 0; i < 6; i++) { t = HcScreen.At(); await frames(1); after += $" {HcScreen.At() - t:0.0}"; } GD.Print($"open {own:0.0} ms, frames after it{after}"); break; } case "cpu": GD.Print(s!.Cpu4Test()); break;
             case "pics": foreach (var f in System.IO.Directory.GetFiles(a[2], "*.*", System.IO.SearchOption.AllDirectories).Where(f => f.EndsWith("webp") || f.EndsWith("jpg") || f.EndsWith("png"))) { var i = Image.LoadFromFile(f); i.GenerateMipmaps(); Footage.Put4Test(System.IO.Path.ChangeExtension(System.IO.Path.GetRelativePath(a[2], f), null).Replace('\\', '/'), ImageTexture.CreateFromImage(i)); } break;
             case "list": GD.Print(s!.List4Test()); break;
             case "wait": for (int i = 0; i < 400 && !s!.Ready4Test; i++) { await frames(1); System.Threading.Thread.Sleep(10); } GD.Print($"ready {s!.Ready4Test}"); break;
