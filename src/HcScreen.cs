@@ -28,7 +28,7 @@ public partial class HcScreen : Control
 
     void Arrange()
     {
-        float w = Size.X, h = Size.Y, edge = w < 1400 ? 24 : 40, wide = MathF.Floor(Math.Min(w - edge * 2 - Gap - Column, (h - Top - 24 - 144 - Foot) * 16 / 9)), high = wide * 9 / 16, left = MathF.Round(Math.Max(edge, (w - wide - Gap - Column) / 2)), spare = h - Top - 24 - 144 - Foot - high, low = 144 + Math.Min(spare, 60), top = Top + MathF.Round(Math.Max(0, spare - 60) * .4f), right = left + wide + Gap, end = top + high + 24 + low;
+        float w = Size.X, h = Size.Y, edge = w < 1400 ? 24 : 40, wide = MathF.Floor(Math.Min(w - edge * 2 - Gap - Column, (h - Top - 24 - 144 - Foot) * 16 / 9)), high = wide * 9 / 16, left = MathF.Round(Math.Max(edge, (w - wide - Gap - Column) / 2)), spare = h - Top - 24 - 144 - Foot - high, low = 144 + Math.Min(spare, 28), top = Top + MathF.Round(Math.Max(0, spare - 28) * .4f), right = left + wide + Gap, end = top + high + 24 + low;
         Put(box, left, top, wide, high); Put(name, left, top - 53, 60, 36); Put(motto, left + 66, top - 50, wide - 66, 34); Put(bar, left, top + high + 5, wide, 16); Put(truth, left, top + high + 24, wide, low);
         Put(tabs, right, top - 60, Column - 42, 52); Put(close, right + Column - 36, top - 60, 36, 36); Put(side, right, top + 2, Column, end - top - 2);
     }
@@ -50,7 +50,7 @@ public partial class HcScreen : Control
         day = turn; facts = facts.At(turn); program = Program(turn); now = program.FirstOrDefault(s => first != null && s.Key == first.Key && s.Headline == first.Headline) ?? program[0]; Footage.Trim([.. program.Select(s => Footage.Of(s)), .. program.Select(s => Footage.Small(Footage.Of(s)))]); foreach (var s in program.Take(9)) { Footage.Take(Footage.Of(s)); HcPresenter.Presenter(s.Speaker, 700); }
         foreach (var c in Hc.Channels) if (c != now.Channel && program.FirstOrDefault(s => s.Channel == c) is { } other) box.Prepare(other, facts); Feed(); Days(); Show(now);
     }
-    void Show(Story s) { now = s; clock = 0; box.Show(s, facts); foreach (var r in feed.GetChildren().OfType<HcRow>()) r.Set(r.Story == s, r.Story.Channel == s.Channel, runs); motto.Text = Broadcast.Ident(s.Channel); Tabs(); Truth(); if (feed.GetChildren().OfType<HcRow>().FirstOrDefault(r => r.Story == s) is { } row) Callable.From(() => { if (IsInstanceValid(row)) scroll.EnsureControlVisible(row); }).CallDeferred(); }
+    void Show(Story s) { now = s; clock = 0; box.Show(s, facts); foreach (var r in feed.GetChildren().OfType<HcRow>()) r.Set(r.Story == s, r.Story.Channel == s.Channel, runs); motto.Text = facts.Signal == Signal.Black ? "The screens are black. Nobody else reads what stands here." : Broadcast.Ident(s.Channel); Tabs(); Truth(); if (feed.GetChildren().OfType<HcRow>().FirstOrDefault(r => r.Story == s) is { } row) Callable.From(() => { if (IsInstanceValid(row) && scroll.IsAncestorOf(row)) scroll.EnsureControlVisible(row); }).CallDeferred(); }
     /// <summary>The player has chosen something, so the box waits for them from now on.</summary>
     void Pick(Story s) { Run(false); if (s != now) Show(s); }
     void Pick(Channel c) { Run(false); if (c != now.Channel) Show(program.First(s => s.Channel == c)); }
@@ -66,7 +66,7 @@ public partial class HcScreen : Control
 
     public override void _Process(double delta)
     {
-        if (runs && !box.Turning && now != null) { clock += (float)delta; if (clock > Stay) { clock = 0; Show(program[(program.IndexOf(now) + 1) % program.Count]); } } bar.Set(runs ? clock / Stay : 0, runs);
+        if (runs && !box.Turning && now != null) { clock += (float)delta; if (clock > Stay) { clock = 0; Show(program[(program.IndexOf(now) + 1) % program.Count]); } } bar.Set(runs ? clock / Stay : 0, runs); side.Modulate = new(1, 1, 1, 1 - .72f * box.Swing);
     }
     public override void _UnhandledKeyInput(InputEvent e)
     {
@@ -163,7 +163,7 @@ public partial class HcRow : RichButton
     {
         Story = s; Pressed += pick; FocusMode = FocusModeEnum.None; CustomMinimumSize = new(0, 84); var pad = inside = this.Add(Kit.Pad(8, 8, 10, 8).Quiet()).Fill(); var row = pad.Add(Kit.Row(12).Quiet()); thumb = row.Add(new Thumb(s)).Quiet().Min(121, 68); thumb.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         var col = row.Add(Kit.Col(1).Quiet()).Grow(); head = col.Add(Kit.Label(s.Headline, 15, Ui.Text, Ui.Semi, true)).Quiet(); head.MaxLinesVisible = 3; head.AddThemeConstantOverride("line_spacing", 0); place = col.Add(Kit.Label(Hc.Place(s), 14, Ui.Dim)).Quiet(); place.ClipText = true; place.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        if (s.Yours && news) { var mark = this.Add(new ColorRect { Color = Ui.Accent }.Quiet()); mark.Position = default; mark.SetAnchorsAndOffsetsPreset(LayoutPreset.LeftWide); mark.CustomMinimumSize = new(2, 0); mark.OffsetRight = 2; TooltipText = "This is about your House or your lands."; }
+        if (s.Yours && news) { var mark = this.Add(new ColorRect { Color = Ui.Accent }.Quiet()); mark.Position = default; mark.SetAnchorsAndOffsetsPreset(LayoutPreset.LeftWide); mark.CustomMinimumSize = new(3, 0); mark.OffsetRight = 3; TooltipText = "This is about your House or your lands."; }
         pad.MinimumSizeChanged += Fit; Fit(); Set(false, true, true);
     }
     void Fit() { if (inside != null) CustomMinimumSize = new(0, Math.Max(84, inside.GetCombinedMinimumSize().Y)); }

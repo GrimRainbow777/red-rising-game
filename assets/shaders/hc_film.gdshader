@@ -54,7 +54,7 @@ void fragment() {
 
 	float light = dot(c, vec3(0.3, 0.59, 0.11)), noise = hash(floor(UV * vec2(1120.0, 630.0) * 0.5) + floor(clock * 24.0) * 3.7) - 0.5;
 	if (taste == 0) c = mix(c, c * c * (3.0 - 2.0 * c), 0.35) * vec3(1.04, 1.0, 0.95) * 1.05;
-	else if (taste == 1) { c = mix(vec3(light), c, 0.62); c = (c - 0.42) * 1.22 + 0.40; c *= vec3(0.95, 1.0, 1.05); c += noise * 0.075; }
+	else if (taste == 1) { c = mix(vec3(light), c, 0.62); c = (c - 0.42) * 1.22 + 0.40; c *= vec3(0.95, 1.0, 1.05); c += noise * 0.052; }
 	else if (taste == 2) { c = mix(vec3(light), c, 1.24); c = c * vec3(1.10, 1.01, 0.86) + vec3(0.030, 0.018, 0.0); }
 	else { c = mix(vec3(light), c, 0.55); c = (c - 0.40) * 1.32 + 0.36; c *= vec3(0.95, 1.05, 0.96); c = floor(c * 15.0 + 0.5 + noise * 0.8) / 15.0; c += noise * 0.06; }
 	COLOR = vec4(max(c, 0.0) * dim, 1.0);

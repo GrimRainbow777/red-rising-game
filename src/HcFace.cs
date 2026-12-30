@@ -64,7 +64,7 @@ public sealed partial class HcFace : SubViewport
         if (Stolen && Facts?.Signal != Signal.Black)
         {
             // It comes in jerks: a tear, the helmet for a blink, the picture again, and then the helmet stays until somebody finds the right switch.
-            float t = steal, on = t is > .22f and < .34f or > .62f and < 3.9f or > 4.08f and < 4.2f ? 1 : 0; helm.Visible = on > 0; helm.Clock = t; Red = on > 0 ? .85f : t is > .1f and < 4.4f ? .35f : 0; float edge = Math.Max(Math.Max(0, 1 - Math.Abs(t - .45f) / .5f), Math.Max(0, 1 - Math.Abs(t - 4.0f) / .5f)); Tear = Math.Max(Tear, .18f + .82f * edge); Grain = Math.Max(Grain, .10f + .45f * edge); Weak = 1;
+            float t = steal, on = t is > .22f and < .34f or > .62f and < 3.9f or > 4.08f and < 4.2f ? 1 : 0; helm.Visible = on > 0; helm.Clock = t; Red = on > 0 ? .85f : t is > .1f and < 4.4f ? .35f : 0; float edge = Math.Max(Math.Max(0, 1 - Math.Abs(t - .45f) / .5f), Math.Max(0, 1 - Math.Abs(t - 4.0f) / .5f)); Tear = Math.Max(Tear, .12f + .85f * edge); Grain = Math.Max(Grain, .10f + .45f * edge); Weak = Math.Max(.62f, edge);
         }
     }
     /// <summary>The words that belong to a stolen signal. They are ours, and nobody on the HC may say them twice.</summary>
@@ -106,7 +106,7 @@ public partial class HcCast : Control
                 for (int i = 0; i < 4; i++)
                 {
                     // Four small pictures in the picture, as every such evening looks.
-                    var frame = this.Add(new Frame { ClipContents = true, Position = new(52 + i * 186, 232), Size = new(176, 170), Hue = new[] { Ui.Of(Rules.Color.Silver), new Color("9a6bd8"), new Color("4fae78"), Ui.Of(Rules.Color.Copper) }[i] }.Quiet()); Figure(HcPresenter.Table[i], new(-37, 6, 250, 250 / HcPresenter.Aspect), new(1, 1, 1, .4f), 0, .3f, frame);
+                    var frame = this.Add(new Frame { ClipContents = true, Position = new((channel == Channel.Society ? 193 : 52) + i * 186, 232), Size = new(176, 170), Hue = new[] { Ui.Of(Rules.Color.Silver), new Color("9a6bd8"), new Color("4fae78"), Ui.Of(Rules.Color.Copper) }[i] }.Quiet()); Figure(HcPresenter.Table[i], new(-37, -22, 250, 250 / HcPresenter.Aspect), new(1, 1, 1, .4f), 0, .3f, frame);
                 }
                 break;
         }

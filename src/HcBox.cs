@@ -14,7 +14,10 @@ public partial class HcBox : Control
     bool started; float turn, from, to, way = 1, moved = 1, idle; HcFacts facts = null!;
     /// <summary>The side in front, or the one that is about to be.</summary>
     public Channel Front => (Channel)(((int)MathF.Round(to) % 4 + 4) % 4);
-    public bool Turning => moved < 1; public HcFace Face(Channel c) => faces[(int)c];
+    public bool Turning => moved < 1;
+    /// <summary>How far the box reaches into the room while it turns, from 0 to 1. What stands beside it steps back as long.</summary>
+    public float Swing => MathF.Sin(Math.Clamp(moved, 0, 1) * MathF.PI);
+    public HcFace Face(Channel c) => faces[(int)c];
     /// <summary>A click on the picture, and one on the sliver of the next side.</summary>
     public event Action? Pressed; public event Action? Beside;
 
@@ -54,7 +57,7 @@ public partial class HcBox : Control
     {
         if (!IsVisibleInTree()) return; float d = (float)delta; if (moved < 1) { moved = Math.Min(1, moved + d / (.45f + .16f * (way - 1))); float x = moved < 0 ? 0 : moved < .5f ? 4 * moved * moved * moved : 1 - MathF.Pow(-2 * moved + 2, 3) / 2; turn = Mathf.Lerp(from, to, x); if (moved >= 1) turn = to; }
         idle += d; bool rare = idle > .24f; if (rare) idle = 0; if (facts?.Signal == Signal.Stolen && !Turning) { quiet -= d; if (quiet < 0) { quiet = 19 + 7 * Hc.Dice((int)(Clock * 10), 3); Face(Front).Steal(); } }
-        float half = Size.X / 2, spin = turn - MathF.Floor(turn), lean = (MathF.Cos(spin * Quarter) + MathF.Sin(spin * Quarter) - 1) * half, back = lean * 1.75f; var eye = new Vector2(half + 96 * Size.X / HcFace.Wide, 2900 * Size.X / HcFace.Wide);
+        float half = Size.X / 2, spin = turn - MathF.Floor(turn), lean = (MathF.Cos(spin * Quarter) + MathF.Sin(spin * Quarter) - 1) * half, back = lean * 2.3f; var eye = new Vector2(half + 96 * Size.X / HcFace.Wide, 2900 * Size.X / HcFace.Wide);
         for (int i = 0; i < 4; i++)
         {
             float a = MathF.IEEERemainder((i - turn) * Quarter, MathF.Tau); bool seen = eye.X * MathF.Sin(a) + (eye.Y + half + back) * MathF.Cos(a) > half + .01f, live = seen && MathF.Cos(a) > .02f; sides[i].Visible = seen; var f = faces[i];
@@ -63,7 +66,7 @@ public partial class HcBox : Control
             if (live) { f.Step(d); f.RenderTargetUpdateMode = SubViewport.UpdateMode.Always; } else if (rare) { f.Step(.24f); f.RenderTargetUpdateMode = SubViewport.UpdateMode.Once; }
             var m = (ShaderMaterial)sides[i].Material; m.SetShaderParameter("turned", a); m.SetShaderParameter("back", back); m.SetShaderParameter("weak", f.Weak); m.SetShaderParameter("tear", f.Tear); m.SetShaderParameter("grain", f.Grain); m.SetShaderParameter("red", f.Red); m.SetShaderParameter("still", f.Clock % 600);
         }
-        Clock += d; var light = (ShaderMaterial)room.Material; light.SetShaderParameter("picture", faces[(int)Front].GetTexture()); light.SetShaderParameter("strong", 1 - .35f * MathF.Sin(Math.Max(0, moved) * MathF.PI));
+        Clock += d; var light = (ShaderMaterial)room.Material; light.SetShaderParameter("picture", faces[(int)Front].GetTexture()); light.SetShaderParameter("strong", 1 - .35f * Swing);
     }
     float Clock;
     public override void _GuiInput(InputEvent e) { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } b) { AcceptEvent(); if (b.Position.X > Size.X) Beside?.Invoke(); else Pressed?.Invoke(); } }

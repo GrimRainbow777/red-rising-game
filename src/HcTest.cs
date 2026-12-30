@@ -24,6 +24,21 @@ public static class HcTest4Test
                 if (a.Contains("steal")) mine.News.Add(new News(e.S.Turn - 1, NewsKind.Rising, "The Rising has stolen the signal. For a whole evening every holoCan in your lands spoke with another voice, and the Rising grew by 6 in 4 provinces.") { Tale = new Tale("screens") { By = Region.Rebels, On = 0, Detail = "steal", Won = true, Open = true } });
                 main.Start(new LocalMatch(e)); break;
             }
+            // The first match in which such a story is the news of the last turn: hc find KEY TURNS HOUSES [first seed]
+            case "find":
+            {
+                string key = a[2].Replace('_', ' '); int turns = int.Parse(a[3]), n = int.Parse(a[4]);
+                for (ulong seed = a.Length > 5 ? ulong.Parse(a[5]) : 1; seed < 400; seed++)
+                {
+                    var e = Rules.Engine.NewMatch(new MatchConfig { Map = MapSize.Core, Seed = seed, Turns = 60, Seats = [.. Enum.GetValues<HouseId>().Take(n).Select((h, i) => new Seat(h, i == 0))] });
+                    for (int t = 0; t < turns && !e.S.Over; t++)
+                    {
+                        e.Resolve([.. e.S.Houses.Select(h => (IReadOnlyList<Order>)(h.Alive ? Ai.Decide(e.View(h.Seat), e.S.Config.Seed) : []))]); if (t < 3 || Broadcast.Of(e.View(0), Broadcast.Last(e.View(0))).ToList().FindIndex(s => s.Key.StartsWith(key)) is not (>= 0 and var at)) continue;
+                        GD.Print($"found {key}: seed {seed}, turn {e.S.Turn}, story {at}"); main.Start(new LocalMatch(e)); return;
+                    }
+                }
+                GD.Print($"no {key}"); break;
+            }
             case "next": s!.Step4Test(1); break; case "back": s!.Step4Test(-1); break; case "right": s!.Turn4Test(1); break; case "left": s!.Turn4Test(-1); break;
             case "channel": s!.Channel4Test((Channel)int.Parse(a[2])); break; case "story": s!.Story4Test(int.Parse(a[2])); break; case "turn": s!.Day4Test(int.Parse(a[2])); break; case "run": s!.Run4Test(a[2] == "on"); break; case "steal": s!.Steal4Test(); break;
             case "pics": foreach (var f in System.IO.Directory.GetFiles(a[2], "*.*", System.IO.SearchOption.AllDirectories).Where(f => f.EndsWith("webp") || f.EndsWith("jpg") || f.EndsWith("png"))) { var i = Image.LoadFromFile(f); i.GenerateMipmaps(); Footage.Put4Test(System.IO.Path.ChangeExtension(System.IO.Path.GetRelativePath(a[2], f), null).Replace('\\', '/'), ImageTexture.CreateFromImage(i)); } break;

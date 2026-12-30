@@ -10,8 +10,8 @@ namespace RedRising;
 /// </summary>
 public static partial class HcPresenter
 {
-    /// <summary>The picture is this much wider than high, with the head in the middle and the shoulders whole.</summary>
-    public const float Aspect = 140f / 121;
+    /// <summary>The picture is this much wider than high, with the head in the middle, room above it for tall hair, and the shoulders whole.</summary>
+    public const float Aspect = 140f / 137;
     static readonly Dictionary<string, Task<Image>> work = []; static readonly Dictionary<string, Texture2D?> done = [];
 
     /// <summary>The figure for a key of Broadcast.Who, without any ground behind it, or null while it is being painted and for a key that has no face.</summary>
@@ -46,14 +46,14 @@ public static partial class HcPresenter
     /// <summary>Takes the niche away: the wall with its light, the frame, and the edge at which the shoulders end.</summary>
     static string Cut(string svg)
     {
-        svg = svg.Replace("""viewBox="0 0 100 120" width="100" height="120" """.TrimEnd(), """viewBox="-20 0 140 121" width="140" height="121" """.TrimEnd()); int from = svg.IndexOf("</defs>") + 7, to = svg.IndexOf("<g clip-path=\"url(#n)\">"), wall = svg.IndexOf("<g transform=\"translate(-10.5", Math.Max(0, to)); if (from < 7 || to < 0 || wall < 0) return svg; svg = svg[..from] + "<g>" + svg[wall..];
+        svg = svg.Replace("""viewBox="0 0 100 120" width="100" height="120" """.TrimEnd(), """viewBox="-20 -16 140 137" width="140" height="137" """.TrimEnd()); int from = svg.IndexOf("</defs>") + 7, to = svg.IndexOf("<g clip-path=\"url(#n)\">"), wall = svg.IndexOf("<g transform=\"translate(-10.5", Math.Max(0, to)); if (from < 7 || to < 0 || wall < 0) return svg; svg = svg[..from] + "<g>" + svg[wall..];
         return Last().Replace(svg, "</svg>");
     }
     [GeneratedRegex("""<path d="M2,121[^>]*/></svg>$""")] private static partial Regex Last();
 
     /// <summary>The voice of the stolen signal: a hood, a helmet with the rays of a spiked sun, and two burning eyes.</summary>
     static string Helm => """
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 0 140 121" width="140" height="121"><defs>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -16 140 137" width="140" height="137"><defs>
         <linearGradient id="m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6a2620"/><stop offset=".32" stop-color="#2c1718"/><stop offset=".7" stop-color="#160d0f"/><stop offset="1" stop-color="#3a1716"/></linearGradient>
         <linearGradient id="k" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34201f"/><stop offset="1" stop-color="#0c090a"/></linearGradient>
         <linearGradient id="s" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2a1415"/><stop offset="1" stop-color="#a8392c"/></linearGradient></defs>

@@ -104,7 +104,8 @@ public partial class HcPyramid : Control
         }
         float ring = r * 1.92f; var mid = o + new Vector2(0, -r * .02f); DrawArc(mid, ring, 0, MathF.Tau, 128, new(white, .85f), 2 * Scale1, true);
         for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 3; i++) { float y = mid.Y + (i - 1) * ring * .30f, x = MathF.Sqrt(Math.Max(0, ring * ring - (y - mid.Y) * (y - mid.Y))) + ring * .13f; DrawLine(new(mid.X + side * x, y), new(mid.X + side * (ring * (2.15f - i * .30f)), y), new(white, .85f), 2 * Scale1, true); }
-        if (Text != "") DrawMultilineString(Ui.SerifItalic, new(Size.X * .16f, mid.Y + ring + 52), Text, HorizontalAlignment.Center, Size.X * .68f, 21, 2, new(white, .82f));
+        if (Text == "") return; float words = Ui.SerifItalic.GetStringSize(Text, fontSize: 21).X, most = Size.X * .7f, wide = words <= most ? most : Math.Min(most, words / 2 * 1.14f + 40);   // Two lines of about the same length, never one word alone.
+        DrawMultilineString(Ui.SerifItalic, new((Size.X - wide) / 2, mid.Y + ring + 52), Text, HorizontalAlignment.Center, wide, 21, 2, new(white, .82f));
     }
 }
 
