@@ -24,7 +24,7 @@ def script(raw, size, keys):
             if where != here: out += [where, "city weather Clear", "city clean"]
             else: out += ["city fresh"]
         elif where != here: out.append(where)
-        here = where; words = ("eye", "light", "sky", "hour", "weather", "state", "crowd", "where", "actor", "ship", "stop", "things", "shade", "spots", "clean")
+        here = where; words = ("eye", "light", "sky", "hour", "weather", "state", "crowd", "where", "actor", "ship", "stop", "things", "shade", "spots", "clean", "set", "form")
         out += [("city " + c) if where.startswith("city") and c.split()[0] in words else c for c in what] + ["shoot " + k]
     return "\n".join(out + ["quit"]) + "\n"
 

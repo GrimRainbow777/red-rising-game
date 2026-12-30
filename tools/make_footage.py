@@ -1,7 +1,7 @@
 """Grades the footage of the HC: makes assets/footage/KEY.webp out of raw pictures of the game's own world.
 
 usage: python make_footage.py RAW [KEY ..] [--out DIR] [--sheet FILE.jpg]
-RAW holds KEY.png and, if the picture has depth, KEY_z.png (see src/Footage4Test.cs; the camera scripts are in tools/footage). Without keys it takes every picture that tools/footage/grade.json knows and RAW holds.
+RAW holds KEY.png and, if the picture has depth, KEY_z.png (see src/Footage4Test.cs; the camera scripts are in tools/footage). Without keys it takes every picture in RAW that has a name of the library, so not those of tries (which begin with a number or with "t_"). A small copy for thumbnails goes to OUT/small.
 Every picture gets the same look, that of an expensive broadcast: full but calm colors, warm lights over cool darks, a soft glow, air between near and far, a soft edge. grade.json only says what one picture needs besides:
   crop [x, y, w] (parts of the width and height, the frame stays 16:9) | ev (stops brighter) | key (the middle gray to aim at) | haze [r, g, b, meters, most] | near [meters, meters] and far [meters, meters] (where the focus begins to go and is gone) | blur (how much)
   sun [x, y, strength] (shafts of light from there) | sat | warm | glow | edge | con (contrast) | flip | roll (degrees, to level the horizon) | paint [[x, y, r, strength, red, green, blue] ..] (soft lights) | quality
@@ -56,7 +56,7 @@ def grade(raw, key, o):
     c = cv2.resize(np.clip(c, 0, None), (W, H), interpolation=cv2.INTER_AREA) if w > W else cv2.resize(np.clip(c, 0, None), (W, H), interpolation=cv2.INTER_CUBIC); c = np.clip(c, 0, None)
     # Exposure: half way to the middle gray of the look, so that a night stays a night and still can be read as a thumbnail.
     l = luma(c); mid = float(np.exp(np.mean(np.log(l + .004)))) ; c *= 2 ** o.get("ev", 0) * (o.get("key", .085) / max(mid, .004)) ** (1 if "key" in o else .45)
-    b = c * step(.55, 1.6, luma(c))[..., None]; bloom = soft(b, 3) * .5 + soft(b, 11) * .32 + soft(b, 38) * .28; c = c + bloom * .55 * o.get("glow", 1) + soft(c, 24) * .05
+    b = c * step(.55, 1.6, luma(c))[..., None]; bloom = soft(b, 3) * .5 + soft(b, 11) * .32 + soft(b, 38) * .28; c = c + bloom * .7 * o.get("glow", 1) + soft(c, 24) * .05
     # A curve with a soft shoulder: it keeps the color of lamps and skies instead of burning them out.
     l = luma(c)[..., None]; con = 1.08 * o.get("con", 1); t = .18 * (np.maximum(l, 1e-6) / .18) ** con; t = t * (1 + t / 6.5) / (1 + t * .92); c = c * (t / np.maximum(l, 1e-6)); over = np.max(c, 2, keepdims=True); c = np.where(over > 1, c + (over - 1) * .35, c) / np.maximum(over, 1) ** .55
     l = luma(c)[..., None]; s = 1.06 * o.get("sat", 1); chroma = np.max(c, 2, keepdims=True) - np.min(c, 2, keepdims=True); rel = chroma / (np.max(c, 2, keepdims=True) + 1e-4); c = l + (c - l) * (s - .16 * step(.55, 1, rel))     # what is loud already gets no louder
@@ -76,7 +76,7 @@ if __name__ == "__main__":
     a = sys.argv[1:]; opt = {}
     for k in ("--out", "--sheet"):
         if k in a: i = a.index(k); opt[k] = a[i + 1]; del a[i:i + 2]
-    raw = pathlib.Path(a[0]); out = pathlib.Path(opt.get("--out", OUT)); out.mkdir(parents=True, exist_ok=True); book = json.loads((HERE / "footage/grade.json").read_text()); made = []
-    for key in a[1:] or [k for k in book if (raw / f"{k}.png").exists()]:
-        o = book.get(key, {}); g = grade(raw, o.get("raw", key), o); f = out / f"{key}.webp"; Image.fromarray(g).save(f, quality=o.get("quality", 84), method=6); made.append(f); print(key, f.stat().st_size // 1024, "KB")
+    raw = pathlib.Path(a[0]); out = pathlib.Path(opt.get("--out", OUT)); out.mkdir(parents=True, exist_ok=True); (out / "small").mkdir(exist_ok=True); book = json.loads((HERE / "footage/grade.json").read_text()); made = []
+    for key in a[1:] or sorted({f.stem for f in raw.glob("*.png") if not f.stem.endswith("_z") and not f.stem.startswith("t_") and not f.stem[0].isdigit()}):
+        o = book.get(key, {}); g = grade(raw, o.get("raw", key), o); f = out / f"{key}.webp"; pic = Image.fromarray(g); pic.save(f, quality=o.get("quality", 84), method=6); pic.resize((480, 270), Image.LANCZOS).save(out / "small" / f.name, quality=80, method=6); made.append(f); print(key, f.stat().st_size // 1024, "KB")
     if "--sheet" in opt: sheet(made, opt["--sheet"])

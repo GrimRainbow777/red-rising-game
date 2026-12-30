@@ -1,70 +1,136 @@
 # KEY | where | commands. Numbers of "eye" are meters to the right, up and ahead of the middle of the city: from, to, angle. ~ counts from the floor.
-0a | city 0 | eye -60 ~4 -600 -125 400 -100 34; light 60 9
-0b | city 0 | eye 60 480 40 -160 520 300 36; light -70 12
-0c | city 0 | eye -20 420 -700 -160 490 300 28; light 40 7
-1a | city 1 | things; where harvester 4; where silo_a 2; eye -300 14 -80 -400 40 426 30; light 35 8
-1b | city 1 | eye 60 60 -420 -200 20 420 30; light -30 7
-2a | city 2 | things; eye 40 60 -520 0 -20 120 40; light 50 10
-2b | city 2 | eye -100 90 -430 10 -30 200 44; light -40 9
-2c | city 2 | eye 343 10 -150 290 20 0 46; light -50 9
-3a | city 3 | things; eye 0 30 -112 0 36 4 56
-3b | city 3 | eye 14 ~2.2 -62 0 26 10 60
-4a | city 4 | eye 220 130 -1700 0 250 300 42; light 35 6
-4b | city 4 | eye 0 40 60 0 210 600 62; light -60 8
-4c | city 4 | eye 30 ~3 230 0 90 600 60; light 40 7
-5a | city 5 | where ferry 6; where junk 4; where sail_barge 6; eye 60 45 -900 0 60 200 36; light 25 6
-5b | city 5 | eye 0 60 -420 0 80 257 45; light -35 7
-6a | city 6 | eye 420 14 -470 150 34 -176 44; light -40 8; sky Clouds=.8
-6b | city 6 | eye -60 18 -470 144 34 -176 44; light 35 8
-7a | city 7 | eye 160 22 -260 0 45 0 42; light 120 14
-7b | city 7 | eye -120 30 -240 0 45 0 42; light -40 8
-8a | city 8 | eye -60 60 -560 -40 60 400 40; light 10 7
-8b | city 8 | eye 155 200 -605 -76 19 258 44; light -50 9
-9a | city 9 | eye 40 14 -640 0 60 -110 36
-9b | city 9 | eye -202 90 -700 -46 60 -92 40
-10a | city 10 | eye -100 230 -640 19 170 200 42; light -45 9
-10b | city 10 | eye 150 150 110 30 190 330 50; light 100 12
-11a | city 11 | eye -72 200 -480 0 -60 133 44; light 70 14
-11b | city 11 | eye 60 90 -330 0 -20 160 50; light -30 9
-12a | city 12 | eye -300 120 -1900 60 -150 0 40; light -50 14
-12b | city 12 | eye 250 330 -820 0 60 0 50; light 60 12
-12c | city 12 | eye -6 -8999 -212 0 -9004 -120 62
-13a | city 13 | eye -163 700 -1500 0 640 500 40; light 40 6
-13b | city 13 | eye -300 930 780 45 1120 1224 46; light -50 8
-14a | city 14 | eye 0 18 -395 0 44 -60 52
-14b | city 14 | eye 860 1010 2250 1170 1085 3015 46
-15a | city 15 | eye -470 24 -150 -290 85 300 52; light 100 12
-15b | city 15 | eye 0 500 -2000 0 800 500 44; light -60 7
-15c | city 15 | eye 330 30 -260 60 260 500 62; light 90 9
-16a | city 16 | eye 365 1670 70 455 1700 300 46; light -70 9
-16b | city 16 | eye -508 1700 31 -440 1705 270 46; light 40 5
-17a | city 17 | eye -140 50 -760 40 170 60 44
-17b | city 17 | eye 60 22 -640 120 150 60 50
-18a | city 18 | eye 250 40 80 60 80 343 46
-18b | city 18 | eye -46 40 40 90 90 343 48
-19a | city 19 | eye 300 50 -420 375 80 0 48; light 100 10
-19b | city 19 | eye 560 350 1300 60 375 2064 40; light 60 6
-20a | city 20 | eye 0 206 -1072 0 74 0 42
-20b | city 20 | eye -300 130 -700 60 20 0 50; light -60 16
-21a | city 21 | where gantry 3; eye 330 14 120 124 150 437 56; light 40 9
-21b | city 21 | eye 400 40 -100 124 130 437 44; light -60 10
-22a | city 22 | eye 19 110 -924 53 120 71 46
-22b | city 22 | where junk 6; eye 20 8 -660 40 80 0 46
-23a | city 23 | where harvester 5; where grain_ship 2; eye 60 16 -120 -110 50 368 44; light 50 7
-23b | city 23 | eye 480 14 250 200 45 420 46; light -60 9
-24a | city 24 | eye -60 26 -420 -45 40 495 34; light 50 8
-24b | city 24 | where beacon 2; where fish_ring 3; eye 200 12 -330 -20 40 400 40; light -40 9
-25a | city 25 | eye -270 22 -240 -300 55 20 50; light 60 7
-25b | city 25 | eye 60 60 -560 -120 40 200 36; light -40 7
-26a | city 26 | eye 30 90 -700 10 150 480 40; light -60 14
-26b | city 26 | eye 60 40 -160 -10 130 300 56; light 70 12
-27a | city 27 | eye 90 14 -40 0 40 200 48; light -60 14
-27b | city 27 | eye -150 60 -520 0 30 200 32; light 50 8
-28a | city 28 | eye -20 150 -430 -16 -60 80 46; light 60 9
-28b | city 28 | eye -130 -190 -110 -16 -120 60 60
-29a | city 29 | eye -230 260 -880 30 -20 126 44; light -60 18
-29b | city 29 | where hull_ribs 3; eye 200 60 -500 0 0 0 50; light 90 14
-30a | city 30 | eye -110 130 -560 20 80 17 46; light 50 10
-30b | city 30 | eye -60 40 -300 0 120 0 56; light -60 14
-31a | city 31 | eye 420 30 720 654 110 1102 48; light 60 8
-31b | city 31 | eye -260 90 -560 60 40 240 38; light -50 9
+# Places: one picture per province, from the side the news would choose.
+place_0 | city 0 | eye -330 482 -20 -140 515 300 42; light -70 12
+place_1 | city 1 | eye 10 50 -160 -260 30 430 38; light -30 7
+place_2 | city 2 | eye -100 100 -380 10 -50 130 46; light -40 9
+place_3 | city 3 | eye 22 ~2.6 -140 0 33 0 50
+place_4 | city 4 | eye 260 110 -2100 0 330 300 42; light 35 6
+place_5 | city 5 | eye 0 50 -560 0 80 257 40; light -35 7
+place_6 | city 6 | eye 420 14 -470 150 34 -176 44; light -40 8; sky Clouds=.8
+place_7 | city 7 | eye -120 30 -240 0 45 0 42; light -40 8
+place_8 | city 8 | eye -60 60 -560 -40 60 400 40; light 10 7
+place_9 | city 9 | eye -202 90 -700 -46 60 -92 40
+place_10 | city 10 | eye -100 230 -640 19 170 200 42; light -45 9
+place_11 | city 11 | eye -72 200 -480 0 -60 133 44; light 70 14
+place_12 | city 12 | eye -300 120 -1900 60 -150 0 40; light 140 25
+place_13 | city 13 | eye -163 700 -1500 0 640 500 40; light 100 14
+place_14 | city 14 | eye 0 14 -340 0 44 -60 52
+place_15 | city 15 | eye -470 24 -150 -290 85 300 52; light 100 12
+place_16 | city 16 | eye -508 1700 31 -440 1705 270 46; light 40 5
+place_17 | city 17 | eye -140 50 -760 40 170 60 44
+place_18 | city 18 | eye 234 52 114 90 70 343 50
+place_19 | city 19 | eye 560 50 -260 360 78 0 50
+place_20 | city 20 | eye 0 206 -1072 0 74 0 42
+place_21 | city 21 | eye 330 14 120 124 165 437 62; light 40 9
+place_22 | city 22 | eye 40 60 -760 53 120 71 46
+place_23 | city 23 | eye 480 14 250 200 45 420 46; light -60 9
+place_24 | city 24 | eye 200 12 -330 -20 40 400 40; light -40 9
+place_25 | city 25 | eye -270 22 -240 -300 55 20 50; light 60 7
+place_26 | city 26 | eye 30 90 -700 10 150 480 40; light -60 14
+place_27 | city 27 | eye -150 60 -520 0 30 200 32; light 50 8
+place_28 | city 28 | eye -20 150 -430 -16 -60 80 46; light 60 9
+place_29 | city 29 | eye 200 60 -500 0 0 0 50; light 90 14
+place_30 | city 30 | eye -110 130 -560 20 80 17 46; light 50 10
+place_31 | city 31 | eye 420 30 720 654 110 1102 48; light 60 8
+place_32 | city 32 | eye 20 40 -420 -350 190 180 50; light -80 14
+place_33 | city 33 | eye -500 160 -1250 0 60 60 42; light -60 18
+place_34 | city 34 | eye -60 60 -520 0 -40 90 42; light -70 12
+place_35 | city 35 | eye -431 160 -1095 100 40 36 38; light -60 16
+place_36 | city 36 | eye -152 100 -720 30 150 -360 46; light -70 14
+place_37 | city 37 | eye 60 60 -330 -20 40 300 50; light -70 14
+place_38 | city 38 | eye 127 60 -789 23 90 61 42; light 70 9
+place_39 | city 39 | eye -93 22 90 0 60 327 50; light -60 12
+place_40 | city 40 | eye -110 60 -690 0 60 -95 42
+place_41 | city 41 | eye -425 40 -170 -270 110 149 50; light -70 14
+place_42 | city 42 | eye -30 120 -560 -10 40 60 46; light -60 12
+# Tries
+t_roof1 | city 15 | stop 3; hour 21; eye 92 1719 470 0 1704 530 56
+t_roof2 | city 15 | stop 3; hour 21; eye 40 1712 440 -40 1706 560 50
+t_sen1 | city 15 | stop 1; eye -340 40 150 -330 4 250 60
+t_sen2 | city 15 | stop 1; eye -330 14 190 -330 12 260 66
+t_sen3 | city 15 | stop 1; hour 19; eye -300 20 -60 -335 50 250 50; light -50 6
+t_bat1 | city 4 | state forts=3 troops=5 war=0; hour 18.5; eye 260 110 -2100 0 330 300 42; light 35 5
+t_bat2 | city 10 | state forts=3 troops=5 war=0; hour 18; eye -100 230 -640 19 170 200 42; light -45 7
+t_bat3 | city 17 | state forts=3 troops=5 war=0; eye -140 50 -760 40 170 60 44; light 40 8
+t_bat4 | city 21 | state forts=3 troops=5 war=0; eye 47 130 -500 0 60 200 44; light 40 8
+t_war5 | city 5 | state forts=3 troops=5 war=1; eye 0 50 -560 0 80 257 40; light -35 7
+t_upr1 | city 5 | state rebels=1 anger=.9 war=2; hour 22; eye 0 90 -430 0 20 100 44
+t_upr2 | city 3 | state rebels=1 anger=.9 war=2; hour 22; eye 22 ~3 -140 0 25 0 50
+t_mine1 | city 3 | stop 2; eye -420 20 40 -370 -30 140 56
+t_mine2 | city 3 | stop 2; eye -370 6 30 -360 -60 120 60
+t_mine3 | city 28 | stop 1; eye -30 -190 -60 -16 -150 70 60
+t_mkt1 | city 12 | stop 1; eye 10 ~2.4 -150 0 14 -60 56
+t_mkt2 | city 12 | stop 1; eye -14 ~8 -170 4 6 -100 60
+t_mkt3 | city 18 | hour 20; eye 0 ~3 -40 40 14 90 56
+t_mkt4 | city 25 | hour 19; eye -30 ~3 -30 -40 12 120 56
+t_low1 | city 16 | stop 3; eye 6 ~2.6 -600 0 9 -540 60
+t_low2 | city 16 | stop 2; eye -605 230 -813 -640 215 -880 64
+t_doc1 | city 4 | stop 2; hour 17; eye -4000 110 40 -4120 120 320 50; light -50 8
+t_doc2 | city 33 | stop 1; eye -700 60 60 -520 10 340 46; light 60 14
+t_doc3 | city 12 | eye -80 -150 -900 60 -150 0 40; light 120 20
+t_gal1 | city 3 | crowd 0 0; hour 6; eye 30 ~2 -90 0 12 40 30
+t_ice1 | city 14 | stop 1; hour 20; eye 40 ~3 -330 0 6 -230 44
+t_ice2 | city 14 | stop 2; eye -150 ~4 -780 -100 14 -650 44; light -30 5
+t_wea1 | city 38 | weather Storm; hour 18; eye 127 40 -789 23 90 61 42
+t_adv1 | city 27 | eye 90 14 -40 0 40 200 48; light -60 14
+t_leg1 | city 39 | state troops=5; eye -60 ~4 -300 10 40 200 40; light -40 9
+t_s_address | reel set 4 address | reel at 1
+t_s_black | reel set 4 black | reel at 1
+t_s_throne | reel set 4 throne | reel at 1
+t_s_kneel | reel set 4 kneel | reel at 1
+t_s_oath | reel set 4 oath | reel at 1
+t_s_praetorians | reel set 4 praetorians | reel at 1
+t_s_treaty | reel set 4 treaty | reel at 1
+t_s_bribe | reel set 4 bribe | reel at 1
+t_s_drama | reel set 4 drama | reel at 1
+t_s_refuge | reel set 4 refuge | reel at 1
+t_s_terraform | reel set 4 terraform | reel at 1
+t_s_plague | reel set 4 plague | reel at 1
+t_s_base | reel set 4 base | reel at 1
+t_s_pirate | reel set 4 pirate | reel at 1
+t_s_uprising | reel set 4 uprising | reel at 1
+t_s_relief | reel set 4 relief | reel at 1
+t_s_raid | reel set 4 raid | reel at 1
+t_s_massacre | reel set 4 massacre | reel at 1
+t_s_legions | reel set 4 legions | reel at 1
+t_s_ceremony | reel set 4 ceremony | reel at 1
+t_s_reform | reel set 4 reform | reel at 1
+t_s_guest | reel set 4 guest | reel at 1
+t_s_strike | reel set 4 strike | reel at 1
+t_s_line | reel set 4 line | reel at 1
+t_s_embark | reel set 4 embark | reel at 1
+t_r1 | reel rain 5 | reel at 2.2
+t_r2 | reel rain 5 | reel at 4.4
+t_r3 | reel rain 5 | reel at 6.2
+t_r4 | reel rain 5 | reel at 8.2
+t_r5 | reel rain 5 | reel at 9.8
+t_r6 | reel rain 4 great | reel at 1.4
+t_r7 | reel rain 4 great | reel at 9.2
+t_f1 | reel space 4 great | reel at 1.0
+t_f2 | reel space 4 great | reel at 1.9
+t_f3 | reel space 4 great | reel at 3.4
+t_f4 | reel space 4 great | reel at 5.0
+t_f5 | reel space 4 great | reel at 6.4
+t_f6 | reel space 24 | reel at 1.2
+t_f7 | reel space 24 | reel at 3.4
+t_d1 | reel duel 4 | reel at 1.6
+t_d2 | reel duel 4 | reel at 4.5
+t_d3 | reel duel 4 | reel at 5.1
+t_d4 | reel duel 4 | reel at 6.4
+t_d5 | reel duel 4 | reel at 5.7 0 9 -4 0 .8 0 46
+t_d6 | reel duel 4 | reel at 16.5
+t_t1 | reel triumph 4 | reel at 2.5
+t_t2 | reel triumph 4 | reel at 6.5
+t_t3 | reel triumph 4 | reel at 10.5
+t_t4 | reel triumph 4 | reel at 14.5
+t_t5 | reel triumph 4 | reel at 16.8
+t_b1 | reel boarding 4 | reel at 1.8
+t_b2 | reel boarding 4 | reel at 4.8
+t_b3 | reel boarding 4 | reel at 6.2
+t_b4 | reel boarding 4 | reel at 9
+t_m1 | reel mutiny 4 | reel at 2
+t_m2 | reel mutiny 4 | reel at 5.5
+t_m3 | reel mutiny 4 | reel at 8
+t_x1 | reel rite 4 | reel at 3
+t_x2 | reel rite 4 | reel at 7
+t_x3 | reel tubes 4 | reel at 3
