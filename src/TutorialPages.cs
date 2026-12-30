@@ -108,7 +108,7 @@ public partial class OfferPage : MenuPage
     void Learn() => Menu.Main.Start(Teach.Lesson());
     public override void _Ready()
     {
-        Teach.Offered = true; var col = Frame("Before you begin"); var box = Plate(col, 32); box.GetParent<Control>().Min(900).SizeFlagsHorizontal = SizeFlags.ShrinkBegin; var row = box.Add(Kit.Row(36));
+        Teach.Offered = true; var col = Frame("Before you begin", 900); var box = Plate(col, 32); box.GetParent<Control>().Min(900).SizeFlagsHorizontal = SizeFlags.ShrinkBegin; var row = box.Add(Kit.Row(36));
         var niche = row.Add(Kit.Col(10)); niche.SizeFlagsVertical = SizeFlags.ShrinkBegin; niche.Add(Steward.Portrait(228)); niche.Add(Steward.Plate(15)); var his = row.Add(Kit.Col(16)).Grow(); his.Add(Kit.Label("May I show you around first?", 28, Ui.Text, Ui.Title, true)); his.Add(Kit.Ticks(6));
         var say = his.Add(Kit.Label(Teach.Speak("I am Festus, the Copper who runs your household, dominus. This game has many parts, and they are easier one at a time. We play a small match together, and I stay beside you until you have won it. It takes about 45 minutes, and you can stop at any time."), 18, new("e6e6e2"), Ui.Serif, true)); say.AddThemeConstantOverride("line_spacing", 6); his.Add(Kit.Gap(2)); Teach.Address(his); his.Add(Kit.Gap(4));
         var answers = his.Add(Kit.Row(12)); answers.Add(Kit.Button("Yes, teach me", Learn, look: Look.Primary, icon: "play")).Min(230, 50); answers.Add(Kit.Button("No, I will find my own way", () => Menu.Go(new SetupPage()))).Min(260, 50);
@@ -125,7 +125,7 @@ public partial class LessonsPage : MenuPage
     public static SaveInfo? Kept() => LocalMatch.Saves().Find(s => s.Name == LocalMatch.LessonSave && s is { Problem: null, Over: false, Lesson: not null });
     public override void _Ready()
     {
-        kept = Kept(); var col = Frame("Tutorial"); var box = Plate(col, 28); box.GetParent<Control>().Min(980).SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        kept = Kept(); var col = Frame("Tutorial", 980); var box = Plate(col, 28); box.GetParent<Control>().Min(980).SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         var (his, list) = Teach.Stage(box, kept != null ? "There you are, dominus" : "Once more, dominus, with feeling", kept is { Lesson: { } l } ? $"We stopped in chapter {l.Chapter + 1}, “{Guide.Chapters[l.Chapter].Name}”. I have kept your chair warm." : "We can start from the beginning, or you pick the chapter that you want to hear again.", 178, 300);
         his.Add(Kit.Gap(0)); Teach.Address(his, false); his.Add(Kit.Gap(0)); if (kept != null) his.Add(Kit.Button("Go on", GoOn, look: Look.Primary, icon: "play")).Min(0, 48); his.Add(Kit.Button("Start from the beginning", () => Start(0), look: kept == null ? Look.Primary : Look.Normal, icon: "undo")).Min(0, 48);
         list.Add(Kit.Heading("Or start at a chapter")); Teach.Chapters(list, kept?.Lesson!.Learned ?? (Teach.Done ? [.. Enumerable.Range(0, Guide.Chapters.Length)] : []), kept?.Lesson!.Chapter ?? -1, n => { if (n == kept?.Lesson!.Chapter) GoOn(); else Start(n); }, "Click to start a new tutorial match here.");
