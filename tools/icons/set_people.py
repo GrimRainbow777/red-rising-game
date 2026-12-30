@@ -59,7 +59,7 @@ def cunning():
 def lead():
     """Somebody who points the way, and somebody who follows."""
     x = 63; cape = join(disc(x, 55, 22) & rect(0, 0, 90, 55), poly((x - 22, 55), (x + 22, 55), (x + 27, 90), (x - 27, 90))) & rect(0, 0, 90, 90); arm = poly((62, 34), (33, 34), (28, 31), (6, 31), (6, 38), (19, 38), (19, 43), (24, 47), (62, 47))
-    l, r = split(join(cape, arm) - poly((x - 9, 32), (x + 9, 32), (x, 50)), 76, 34, 97); return join(l, disc(x, 17.5, 11.5)), join(r, cut(person(18.6, 51.6, .48), l))
+    l, r = split(join(cape, arm) - poly((x - 9, 32), (x + 9, 32), (x, 50)), 76, 34, 97); return join(l, disc(x, 17.5, 11.5)), join(r, cut(person(18.6, 51.6, .48) & rect(0, 0, 96, 90), l))
 def imperator():
     """The helmet of an Imperator, with a crest across it like a fan of five blades."""
     dome = join(disc(48, 50, 21) & rect(0, 0, 96, 50), poly((27, 50), (69, 50), (69, 72), (59, 90), (37, 90), (27, 72))) - poly((33, 54), (63, 54), (63, 61), (57, 64), (51.5, 64), (51.5, 96), (44.5, 96), (44.5, 64), (39, 64), (33, 61))
