@@ -39,7 +39,7 @@ def save(path, rgb, alpha): cv2.imwrite(str(path), np.dstack([rgb[..., ::-1], (n
 
 def whole(name, scale=2.0, pixels=1024, samples=40, mesh=1536, quick=False, folder=TMP):
     """The badge."""
-    t = time.time(); m = importlib.import_module(name); r = Relief(scale); m.draw(r); charge = r.H > 0; d = badge.inside(r); m.badge(r, d); print(name, r.count, "shapes", "%.0f s" % (time.time() - t), flush=True)
+    t = time.time(); m = importlib.import_module(name); r = Relief(scale); m.draw(r); charge = r.H > 0; d = getattr(m, "inside", badge.inside)(r); m.badge(r, d); print(name, r.count, "shapes", "%.0f s" % (time.time() - t), flush=True)
     color, shine = badge.paint(r, m.STUFFS, **getattr(m, "AGE", {})); under = m.under(r) * r.where("field")
     if quick: pic = look(r.H + under * .4, r.k, color, .3); pixels = r.n
     else: pic = develop(forge(name, r.H, color, shine, under, pixels, samples, mesh) * getattr(m, "LIGHT", 1.3))
