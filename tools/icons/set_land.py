@@ -9,17 +9,17 @@ def land():
     front, back = mark(33, 43, 54), mark(60, 15, 60); return slit(front, 0, 53, 96, 53, 4.5), cut(back, front)
 def map():
     """A sheet folded into three panels, with a lane that leads to a province."""
-    f = lambda a, b, u, v: poly((a, u), (b, v), (b, v + 48), (a, u + 48)); one, two, three = f(6, 34, 42, 29), f(34, 62, 29, 42), f(62, 90, 42, 29)
-    mark = tri(62, 6, 38, True); lane = join(*[bar(x, y, x + 10, y - 5, 7) for x, y in ((12, 77), (30, 68), (47, 59.5))]); return cut(join(one, three), mark) - lane | mark, cut(two, mark) - lane
+    f = lambda a, b, u, v: poly((a, u), (b, v), (b, v + 36), (a, u + 36)); one, two, three = f(6, 34, 54, 46), f(34, 62, 46, 54), f(62, 90, 54, 46)
+    mark = tri(62, 6, 43, True); lane = join(*[bar(x, y, x + 10, y - 5, 7) for x, y in ((11, 80), (27, 72))]); return cut(join(one, three), mark, gap=6) - lane | mark, cut(two, mark, gap=6) - lane
 def globe():
     """A world with its axis, to be turned by hand."""
     b = disc(48, 48, 34); mer = oval(48, 48, 19, 43) - oval(48, 48, 14.5, 41); l, r = sides(b - mer - rect(0, 45.75, 96, 50.25))
     pole = rect(43.5, 2.5, 52.5, 9); return tuple(turn(s, -30) for s in (join(l, pole, turn(pole, 180)), r))
 def solar():
-    """The Sun rises in its corner, and three worlds follow their orbit. The largest has a ring."""
-    c = (6, 90); f = rect(6, 6, 90, 90); sun = join(disc(*c, 31), *[poly(polar(*c, 36.5, t - 12), polar(*c, 50, t), polar(*c, 36.5, t + 12)) for t in (0, 30, 60, 90)]); a, d = disc(*polar(*c, 75.5, 9), 9.4), disc(*polar(*c, 76.5, 83.6), 8.4)
-    x, y = polar(*c, 77, 47); b = disc(x, y, 16.5); r = turn(oval(x, y, 29, 9.5) - oval(x, y, 21.5, 4), -30, x, y); up = turn(rect(x - 40, y - 40, x + 40, y), -30, x, y); r = r - (disc(x, y, 18) & up)
-    return join(sun, a, d, cut(b, r - up, gap=4), r) & f, join(*[p for p in parts(cut(arc(*c, 81, 0, 90, 8), a, b, d, r) & f) if p.area > 50])
+    """The edge of the Sun, and two worlds on their orbits. The farther one has a ring."""
+    c = (-6, 48); f = rect(6, 6, 90, 90); sun = disc(*c, 45); a, b = disc(*polar(*c, 65, 26), 10.5), disc(*polar(*c, 82, -14), 14)
+    x, y = polar(*c, 82, -14); band = turn(oval(x, y, 24, 8.5) - oval(x, y, 18, 3.5), -30, x, y); up = turn(rect(x - 40, y - 40, x + 40, y), -30, x, y); band = band - (disc(x, y, 15) & up)
+    return join(sun, a, cut(b, band - up, gap=3.5), band) & f, cut(join(arc(*c, 69, -90, 90, 8), arc(*c, 86, -90, 90, 8)), a, b, band) & f
 def world():
     """A world with the flag of one House on it."""
     ball = disc(48, 99, 43) & rect(0, 0, 96, 90); holes = join(disc(25, 81, 4.8), disc(47, 71, 4)); pole = rect(29, 6, 36, 60); flag = poly((41, 8), (89, 8), (78, 25), (89, 42), (41, 42)) - tri(58, 15.5, 18, True)
@@ -52,20 +52,23 @@ def dock_toll():
     """The same dock, and the coin it costs."""
     return both((disc(48, 57, 20.5) - tri(48, 65, 22), NONE), gantry())
 def dock_closed():
-    """The same dock, shut by its bars."""
-    return both((join(*[poly((24, y), (72, y), (66, y + 9), (30, y + 9)) for y in (25, 42, 59, 76)]), NONE), gantry())
+    """The same dock with a striped barrier in front of it. The ship behind it has to wait."""
+    s = poly((48, 24), (57, 46), (57, 57), (68, 68), (68, 83), (58, 83), (55, 90), (41, 90), (38, 83), (28, 83), (28, 68), (39, 57), (39, 46)); beam = rect(6, 48, 90, 66)
+    stripes = beam
+    for x in (18, 42, 66): stripes = stripes - poly((x, 66), (x + 8, 66), (x + 8 + 18 / math.sqrt(3), 48), (x + 18 / math.sqrt(3), 48))
+    l, r = gantry(); return join(cut(l, beam), stripes), cut(join(r, s), beam)
 def port():
     """A shuttle that leaves the pad of a city."""
     hull = poly((48, 6), (62, 28), (62, 57), (34, 57), (34, 28)); wing = poly((29, 36), (29, 57), (6, 68), (6, 58)); l, r = sides(hull - rect(40, 25, 56, 31)); fire = join(poly((34, 62), (46, 62), (40, 78)), poly((50, 62), (62, 62), (56, 78))); return join(l, wing, rect(12, 82, 84, 90)), join(r, flip(wing), fire)
 def station():
-    """A spindle in space with a ring around it."""
-    sp = poly((48, 6), (57, 23), (57, 33), (64, 42), (64, 58), (57, 66), (57, 74), (48, 90), (39, 74), (39, 66), (32, 58), (32, 42), (39, 33), (39, 23)); o = oval(48, 49, 42, 21) - oval(48, 45.5, 29, 9.5); low = rect(0, 49, 96, 96); front = o & low; back = cut(o - low, sp)
-    for a in (-1, 1): front = front - bar(48 + a * 13, 49, 48 + a * 17, 75, 4.5)
-    l, r = sides(cut(sp, o & low)); return join(l, front), join(r, back)
+    """A station in space, tilted, between its two pairs of panels."""
+    hull = poly((-12, -30), (12, -30), (15, -18), (15, 24), (-15, 24), (-15, -18)) - rect(-20, -14, 20, -8.5); mast = join(rect(-3.5, -46, 3.5, -30), poly((-18, 29), (18, 29), (9, 42), (-9, 42))); pane = lambda x: join(rect(x, -21, x + 13, 23), rect(x + 18, -21, x + 31, 23), rect(x + 12, -3, x + 19, 5))
+    l, r = split(hull, 0, 0, 90); a, b = join(pane(-55), rect(-25, -3, -15, 5)), join(pane(24), rect(15, -3, 25, 5)); return fit(place((join(l, mast, a), join(r, b)), 48, 48, 60))
 def lane():
-    """Two worlds, and a fleet on its way between them."""
-    a, b = (25, 71), (75, 75); l, r = split(disc(*a, 19), 30, 0, 90); s = disc(*b, 15); o = (48, 56)
-    dash = join(*[sector(*o, 42, t - 9, t + 9) - disc(*o, 34) for t in (156, 126, 28, 2)]); tip = place((poly((0, 0), (14, 32), (0, 24), (-14, 32)), NONE), 76, 20, 0)[0]; return join(l, cut(dash, disc(*a, 19), s), tip), join(r, s)
+    """Two worlds, and the way from one to the other."""
+    a, b = (24, 72), (77, 19); l, r = split(disc(*a, 18), 27, 0, 90); s = disc(*b, 13); u = polar(0, 0, 1, 45); arrows = []
+    for d in (41, 58): x, y = a[0] + u[0] * d, a[1] + u[1] * d; arrows.append(place((poly((0, 0), (15, 14), (15, 24), (0, 10), (-15, 24), (-15, 14)), NONE), x, y, 45)[0])
+    return join(l, *arrows), join(r, s)
 def minor():
     """The villa of a minor House."""
     roof = poly((48, 6), (90, 30.2), (6, 30.2)) - tri(48, 14.5, 13, True); cols = both(*[split(rect(x, 41, x + 16, 75), x + 8, 0, 90) for x in (9, 71)]); door = join(disc(48, 58, 13) & rect(0, 0, 96, 58), rect(35, 58, 61, 75)); arch = door - join(disc(48, 58, 6.5), rect(41.5, 58, 54.5, 76))
@@ -76,11 +79,9 @@ def court():
     core = cut(ball - ribbon(curve([(35, 33), (37, 19), (55, 13), (58, 26), (59, 35), (47, 35), (47, 27)]), lambda t: 4.5), left); stem = rect(45, 60, 51, 90)
     return join(left, core, cut(stem, left, right), leaf(44, 87, 35, 15, 160)), join(cut(right, left.convex_hull, ball), leaf(52, 87, 35, 15, 20))
 def praetorian():
-    """The helm of a Praetorian: the head of a serpent with its fangs, and its hood of scales."""
-    head = poly((48, 6), (61, 11), (70, 26), (69, 41), (60, 57), (54, 72), (48, 60), (42, 72), (36, 57), (27, 41), (26, 26), (35, 11)); eye = poly((32, 31), (44, 41), (44, 46), (34.5, 39.5)); hood = poly((78, 10), (90, 36), (83, 60), (64, 90), (32, 90), (13, 60), (6, 36), (18, 10))
-    h = cut(hood, head.convex_hull)
-    for y in (30, 54, 83.5): h = h - line([(-12, y - 34.6), (48, y), (108, y - 34.6)], GAP)
-    h = join(*[p for p in parts(h) if p.area > 60]); return head - eye - flip(eye) - bar(48, 0, 48, 29, 4.5) - bar(48, 50, 48, 70, 4.5), h
+    """The shield of the Praetorians between two lances, with the crescent of Luna on it. A serpent's head was tried first: at 20 pixels it was the skull of fear."""
+    sh = poly((48, 6), (74, 15), (74, 62), (48, 90), (22, 62), (22, 15)); moon = turn(disc(48, 42, 18) - disc(48, 35, 14.5), 30, 48, 42); lance = join(poly((11.5, 10), (17, 26), (11.5, 36), (6, 26)), rect(8.5, 30, 14.5, 90))
+    l, r = sides(sh - moon); return join(l, lance), join(r, flip(lance))
 def scepter():
     """The Dawn Scepter: a rising sun with the sign of the Society, and in the sign the withered heart of a warlord."""
     d = 48; o = x, y = (62, 34); up = lambda s: move(turn(s, d - 90, 0, 0), *o); star = poly(*[polar(*o, 28 if i % 2 else 20, d + 180 + 18 * i) for i in range(20)]); heart = join(disc(x - 3, y - .6, 3.6), disc(x + 3, y - .6, 3.6), poly((x - 6.3, y + 1.1), (x + 6.3, y + 1.1), (x, y + 8.2)))

@@ -20,16 +20,16 @@ def law_charter():
     arrows = [place((join(tri(0, 14, 14), rect(-2.5, 12, 2.5, 34)), NONE), *polar(61, 73, 36 if a == 90 else 32, a), a)[0] for a in (90, 128, 52)]; dome = disc(61, 74, 7.5) & rect(0, 0, 96, 74)
     tail = poly((56, 74), (42, 68), (33, 86), (43, 84), (48, 90 + 2)); tails = cut(join(tail, flip(tail, 61)) & rect(0, 0, 96, 90), seal); l, r = split(cut(sheet, seal, tails), 54, 0, 90); return join(l, seal - join(*arrows, dome)), join(fold, tails, r)
 def law_census():
-    """Nine persons in a table. The clerk has come as far as the fifth."""
-    one = lambda x, y: join(disc(x, y + 7.5, 7.5), disc(x, y + 25, 12.5) & rect(0, 0, 96, y + 25)); at = [(18.5 + 29.5 * i, 6 + 29.5 * j) for j in range(3) for i in range(3)]
-    return join(*[one(*p) for p in at[:5]]), join(*[one(*p) for p in at[5:]])
+    """Six persons in a table. The clerk has come as far as the fourth."""
+    one = lambda x, y: join(disc(x, y + 9, 9), disc(x, y + 35, 13) & rect(0, 0, 96, y + 35), rect(x - 13, y + 34.9, x + 13, y + 39)); at = [(19 + 29 * i, 6 + 45 * j) for j in range(2) for i in range(3)]
+    return join(*[one(*p) for p in at[:4]]), join(*[one(*p) for p in at[4:]])
 def star(x, y, r): return poly(*[polar(x, y, r if i % 2 == 0 else r * .34, 45 * i) for i in range(8)])
 def head(x):
     """A bald head in profile that looks to the left. x moves it."""
     return move(join(disc(47, 36, 30), poly((17, 34), (18, 45), (6, 61), (15, 63), (13, 69), (16.5, 72), (16, 81), (24, 85), (40, 80), (40, 90), (74, 90), (71, 72), (76, 56), (77, 36), (47, 36))), x, 0)
 def law_sect():
     """The bald head of a Blue, with a line of stars on the temple. The sect puts them there."""
-    l, r = split(head(6), 46, 80, 28); s = join(star(43, 34, 15), star(64, 25, 11), star(69, 46, 9.5)); return l - s, r - s
+    l, r = split(head(6), 46, 80, 28); s = join(star(41, 36, 19), star(66, 25, 13), star(69, 49, 12)); return l - s, r - s
 def law_pension():
     """The helmet of a Gray who has served his time, and the money he was promised."""
     h = [move(grow(s, .88, 14, 6), -8, 0) for s in legion()]; coin = disc(70, 70, 20); l, r = [cut(s, coin) for s in h]; return join(l, coin - tri(70, 77.5, 21)), r
@@ -44,23 +44,19 @@ def law_sky():
     a = poly((6, 50), (17, 46), (27, 60), (23, 68), (38, 78), (35, 90), (6, 90)); b = poly((90, 46), (80, 42), (70, 57), (74, 66), (57, 76), (62, 90), (90, 90))
     sun = join(disc(48, 44, 17), *[bar(*polar(48, 44, 23, d), *polar(48, 44, 38, d), 7.5) for d in (30, 60, 90, 120, 150)]); return join(a, sun), b
 def tunnel():
-    """The roof of a tunnel comes down."""
-    arch = join(arc(48, 43, 37, 0, 180, 11), rect(11, 43, 22, 80), rect(74, 43, 85, 80)) - line([(50, 0), (54, 11), (46, 15), (52, 24)], 5.5)
-    a = poly((6, 90), (8, 70), (24, 60), (37, 70), (33, 90)); b = poly((38, 90), (43, 68), (58, 64), (67, 76), (63, 90)); c = poly((68, 90), (73, 70), (84, 64), (90, 76), (90, 90)); d = turn(rect(28, 37, 46, 54), 28, 37, 45); e = turn(rect(50, 25, 64, 39), -20, 57, 32)
-    l, r = both(split(a, 24, 60, 80), split(b, 56, 64, 80), split(d, 38, 46, 62), split(e, 57, 32, 70), (NONE, c)); u, v = (cut(s, a, b, c) for s in sides(arch, 50)); return join(u, l), join(v, r)
+    """The props of a tunnel break under the rock."""
+    post = rect(6, 25, 18, 90); half_ = bar(2, 8, 47, 31, 13) & rect(6, 6, 44, 96); half_ = half_ - poly((40, 10), (50, 10), (50, 60), (44, 60), (37, 34), (42, 26)); post = cut(post, half_); a = poly((23, 90), (25, 74), (33, 68), (40, 74), (42, 90)); b = poly((38, 66), (44, 52), (57, 49), (63, 60), (59, 74), (46, 76)); c = poly((49, 90), (52, 80), (66, 73), (73, 80), (73, 90))
+    l, r = both(split(a, 33, 68, 80), split(b, 56, 49, 75), split(c, 65, 73, 80)); return join(l, post, half_), join(r, flip(post), flip(half_))
 def song():
     """The forbidden song, cut like the Sigil of a Red."""
     note = disc(32, 68, 22) - tri(32, 58, 22, True); stem = rect(46, 6, 54, 68); flag = poly((54, 6), (86, 24.5), (86, 37), (54, 18.5)); return join(note, stem, flag), move(flag, 0, 22)
 def cells():
-    """A prisoner looks out between the bars, with both hands on them."""
-    bars = join(*[rect(x, 6, x + 7, 90) for x in (6, 28, 61, 83)]); who = join(disc(48, 27, 13), disc(48, 74, 33) & rect(0, 0, 96, 74), rect(15, 74, 81, 90)); hand = poly((22, 54), (26, 50), (41, 50), (41, 68), (35, 77), (22, 77)); hand = hand - rect(29, 57, 50, 61) - rect(29, 66, 50, 70)
-    hands = join(hand, flip(hand)); bars = cut(bars, fat(hands, 2).buffer(-2), gap=4); return join(bars, hands), cut(who, bars, hand.convex_hull, flip(hand).convex_hull, gap=4)
+    """Two hands on the bars of a cell."""
+    bars = join(*[rect(x, 6, x + 7, 90) for x in (6, 30.5, 58.5, 83)]); hand = poly((18, 38), (23, 33), (42, 33), (42, 57), (35, 67), (18, 67)) - rect(28, 47, 50, 52.5); hands = join(hand, flip(hand)); return join(hands, cut(bars, hand.convex_hull, flip(hand).convex_hull, gap=4.5)), NONE
 def carver():
-    """The scalpel of a carver, with the wings of a Gold."""
-    edge = poly((38, 58), *curve([(58, 58), (61, 73), (55, 83), (38, 90)])); grip = join(rect(41, 6, 55, 48), rect(44, 48, 52, 54)); wings = []
-    for y in (13, 21.5, 30): grip = grip - rect(38, y, 58, y + 4.5)
-    for i, y in enumerate((12, 27.5, 43)): x = 6 + i * 8; wings.append(poly((x, y), (36, y), (36, y + 10.5), (x + 10.5 / math.sqrt(3), y + 10.5)))
-    w = join(*wings); return join(grip, edge, w), flip(w)
+    """The scalpel of a carver, and a seam that it left."""
+    edge = poly(*curve([(-11, 0), (4, 6), (14, 20), (12, 42)]), (-11, 42)); grip = join(rect(-7, 47, 7, 55), rect(-11, 54, 11, 114)) - rect(-20, 61, 20, 66) - rect(-20, 72, 20, 77); l, r = split(join(edge, grip), -1, 0, 90); knife = place((l, r), 8, 88, 225)
+    seam = join(bar(56, 90, 90, 56, 9), *[bar(x - 10, y - 10, x + 10, y + 10, 9) for x, y in ((64, 82), (82, 64))]) & rect(0, 0, 90, 90); return tuple(s & rect(6, 6, 90, 90) for s in (knife[0], join(knife[1], seam)))
 def mourning():
     """A haemanthus bows its head and loses a petal."""
     x, y = 53, 24; stem = ribbon(curve([(20, 91), (24, 62), (13, 44), (16, 26), (19, 6), (48, 3), (53, 20)]), lambda t: 8.5 - 2.5 * t); cup = leaf(x, y + 7, 18, 12, 90); p = [laurel(x, y, n, 14, a) for a, n in ((207, 33), (233, 41), (259, 44), (285, 44), (311, 40), (337, 34))]; l, r = both(*p); a, b = laurel(67, 65.5, 25, 14, 300)
@@ -77,22 +73,23 @@ def boot():
     """A boot that looks to the right. Its cuff lies at (0, 0), and it is 60 wide and 80 high."""
     up = poly((2, 0), (32, 0), (29, 34), (36, 44), (52, 49), (60, 58), (60, 66), (0, 66), (4, 34)); return join(up - rect(-5, 11, 40, 15.5), rect(0, 70.5, 60, 76), rect(0, 70.5, 20, 81))
 def stranger():
-    """Somebody has left a pair of wet boots at your door."""
-    b = move(grow(boot(), .92, 0, 0), 6, 6); c = move(b, 28.5, 0); return join(b, rect(6, 84.5, 90, 90)), cut(c, b)
+    """Two footprints at your door."""
+    def sole(x, y): return join(oval(x, y + 22, 17, 22) , poly((x - 16.7, y + 26), (x + 16.7, y + 26), (x + 11, y + 43), (x - 11, y + 43)), poly((x - 11, y + 48), (x + 11, y + 48), (x + 12.5, y + 58), (x + 7, y + 66), (x - 7, y + 66), (x - 12.5, y + 58))) - rect(0, y + 16, 96, y + 21) - rect(0, y + 28, 96, y + 33)
+    return sole(27, 24), sole(69, 6)
 def slingblade():
-    """The slingBlade of the mines: half a moon on a hinge, and a grip as long as an arm."""
-    x, y = 39, 39; moon = disc(x, y, 33) - disc(x - 6, y + 10.4, 24) - sector(x, y, 70, 236, 311); hx, hy = polar(x, y, 28.5, -47); pin = disc(hx, hy, 9); u = polar(0, 0, 1, -48); grip = bar(hx, hy, hx + u[0] * 70, hy + u[1] * 70, 15) & rect(0, 0, 90, 90); r, l = split(grip, hx, hy, 132)
-    return join(*[cut(s, pin, gap=4) for s in (moon, l)], pin), cut(r, pin, gap=4)
+    """The slingBlade of the mines: half a moon on a short grip. A round pin between the two made it a magnifying glass."""
+    moon = disc(43, 43, 37) - disc(34, 53, 31) - sector(43, 43, 80, 232, 316); hx, hy = polar(43, 43, 30, -45); u = polar(0, 0, 1, -45); at = lambda d: (hx + u[0] * d, hy + u[1] * d); col = bar(*at(1), *at(8), 24); grip = split(bar(*at(13), *at(60), 14) & rect(0, 0, 90, 90), hx, hy, -45)
+    return join(cut(moon, col, gap=.1), col, grip[1]), grip[0]
 def hideout():
     """A round hatch in the rock that is on no map. Somebody has rolled it half aside."""
     rock = poly((6, 90), (6, 64), (15, 38), (28, 30), (36, 10), (54, 6), (66, 20), (80, 28), (90, 60), (90, 90)); hole = disc(37, 59, 23); door = disc(62, 59, 24); w = join(ring(62, 59, 13, 4.5), *[bar(62, 59, *polar(62, 59, 18.5, a), 4.5) for a in (90, 210, 330)]); l, r = split(rock - hole, 48, 0, 82); return join(cut(l, door), door - w), cut(r, door)
 def hidden_city():
     """Towers that hang from the roof of a cave, with lamps in them."""
     def tower(x, w, y, n):
-        v = w * .62; t = join(rect(x - w, 6, x + w, y), rect(x - v, y, x + v, y + 12), poly((x - v, y + 12), (x + v, y + 12), (x, y + 12 + v * 1.732)))
-        for i in range(n): t = t - rect(x - 7.4, 22 + i * 11.5, x - 2.4, 27 + i * 11.5) - rect(x + 2.4, 22 + i * 11.5, x + 7.4, 27 + i * 11.5)
+        v = w * .6; t = join(rect(x - w, 6, x + w, y), rect(x - v, y, x + v, y + 9), poly((x - v, y + 9), (x + v, y + 9), (x, y + 9 + v * 1.732)))
+        for i in range(n): t = t - rect(x - w + 4.5, 24 + i * 12, x + w - 4.5, 30 + i * 12)
         return split(t, x, 0, 90)
-    roof = rect(6, 6, 90, 16); l, r = both(tower(18, 12, 42, 2), tower(48, 13, 60, 4), tower(78, 12, 34, 1)); g = join(rect(6, 80, 34, 90), rect(12, 72, 24, 90), rect(62, 80, 90, 90), rect(70, 66, 82, 90)); return join(roof, l), r | g
+    rock = poly((6, 6), (90, 6), (90, 17), (6, 17)); l, r = both(tower(18.5, 12.5, 40, 1), tower(48, 12.5, 66, 3), tower(77.5, 12.5, 49, 2)); return join(rock, l), r
 def hidden():
     """A ghostCloak: half of somebody is there, and the rest is a bend in the air."""
     l, r = sides(person(42, 6, 1), 45); return l, join(*[move(r & rect(0, y, 96, y + 10), 5 + i % 2 * 7, 0) for i, y in enumerate((8, 23, 38, 52, 66, 80))])

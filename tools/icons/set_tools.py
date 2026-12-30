@@ -31,8 +31,9 @@ def good():
     sun = sector(48, 60, 21, 0, 180); rays = [arc(48, 60, 50 if a == 90 else 45.5, a - 7, a + 7, 19) for a in (30, 60, 90, 120, 150)]
     return join(sun, rect(6, 65, 90, 73), rays[0], rays[2], rays[4]), join(rays[1], rays[3], rect(24, 78, 72, 86))
 def bad():
-    """A storm, and what falls from it is an Iron Rain."""
-    cloud = join(disc(25, 36, 18), disc(47, 27, 21), disc(72, 36, 17.7), rect(25, 38, 72, 54)) & rect(6, 6, 90, 53); belly = cloud - join(disc(23, 27, 20), disc(47, 21, 24), disc(69, 26, 20), rect(0, 0, 96, 30)); drops = both(*[shell(x, y, .72, 24) for x, y in ((14.5, 86), (39, 90), (63.5, 86))]); return join(cloud - belly, drops[0]), join(belly, cut(drops[1], cloud))
+    """A storm. No starShells may fall from it, they mean the Iron Rain."""
+    cloud = join(disc(25, 38, 18.5), disc(47, 27.5, 21.5), disc(72, 38, 18), rect(25, 40, 72, 57)) & rect(6, 6, 90, 56); belly = cloud - join(disc(23, 27, 20), disc(47, 21, 24), disc(69, 26, 20), rect(0, 0, 96, 32)); k = 1 / math.sqrt(3); drop = lambda x, y0, y1: poly((x - y0 * k, y0), (x + 10 - y0 * k, y0), (x + 10 - y1 * k, y1), (x - y1 * k, y1))
+    return join(cloud - belly, drop(64, 62, 90), drop(108, 62, 90)), join(belly, drop(86, 62, 82))
 def play():
     """A triangle that points right, with one face in the shade."""
     p = turn(tri(48, 85, 73), -90, 48, 48); h = half(11, 78, 30); return p & h, p - h
@@ -112,7 +113,7 @@ def minor_corialus():
     def at(t): return polar(48, 51, 4 + 34.2 * (t / 2.2) ** 1.25, 360 * t + 20)
     horn = ribbon([at(i / 100) for i in range(24, 221)], lambda t: 5 + 16.4 * t ** 1.4)
     for a in range(-85, 65, 30): horn = horn - bar(*polar(48, 51, 28, a), *polar(48, 51, 60, a), 4.5)
-    return move(horn, -3, 3.5), NONE
+    return fit((horn, NONE))
 def minor_valii():
     """Valii: the spider."""
     leg = join(line([(42, 38), (25.5, 28), (25.5, 6)], 6.5), line([(42, 42), (17.5, 40), (9.5, 20)], 6.5), line([(42, 46), (16.5, 54), (10, 75)], 6.5), line([(42, 48), (22, 64), (25.5, 89)], 6.5)); b = leaf(48, 44, 44, 32, -90); legs = cut(join(leg, flip(leg)), b); l, r = sides(b - tri(48, 73, 13)); return join(cut(disc(48, 36, 11), b), legs, l), r
@@ -175,7 +176,7 @@ def minor_corvo():
     vane = poly(*curve([(6, -48), (-10, -44), (-20, -26), (-19, 4)]), (-19, 32), (0, 21), (17, 31), *curve([(17, 31), (18, 10), (22, -30), (6, -48)]))
     for x, y in ((-24, 8), (-24, -12)): vane = vane - bar(x, y, x + 17, y + 17 * K, GAP)
     for x, y in ((26, 12), (26, -8)): vane = vane - bar(x, y, x - 17, y + 17 * K, GAP)
-    l, r = split(vane, 1.5, 0, 90); s = join(l, poly((-3, 18), (3.5, 18), (3.5, 52), (-3, 52))), r; return tuple(af.translate(af.rotate(af.scale(g, 1.22, .96, origin=(0, 0)), 32, origin=(0, 0)), 47.5, 46.5) for g in s)
+    l, r = split(vane, 1.5, 0, 90); s = join(l, poly((-3, 18), (3.5, 18), (3.5, 52), (-3, 52))), r; return fit(tuple(af.rotate(af.scale(g, 1.22, .96, origin=(0, 0)), 32, origin=(0, 0)) for g in s))
 
 
 ICONS = [help, menu, check, close, warning, good, bad, play, undo, back, save, trash, exit, dice, fullscreen, graphics, time, click, lesson,

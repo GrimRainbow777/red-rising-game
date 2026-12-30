@@ -7,9 +7,9 @@ def march():
     boot = poly((31, 6), (64, 6), (58, 30), (63, 39), (82, 46), (90, 55), (90, 62), (29, 62), (29, 50), (34, 30)) - bar(16, 17, 80, 17, 4.5) - bar(60, 49, 76, 30, 4.5); front = poly((49, 0), (80, 0), (64, 32), (49, 32)); wing = join(*[poly((x, y), (30, y), (30, y + 6.5), (x + 6.5 / math.sqrt(3), y + 6.5)) for x, y in ((6, 22), (12, 33.5), (18, 45))])
     return join(boot - front, cut(wing, boot)), join(boot & front, poly((29, 67), (53, 67), (22, 90)), poly((64, 67), (88, 67), (57, 90)))
 def recruit():
-    """The breastplate of recoilArmor, with the chevrons of a legion on it."""
-    plate = poly((32, 8), (64, 8), (72, 20), (72, 44), (60, 65), (36, 65), (24, 44), (24, 20)) - disc(48, 5, 11.5) - line([(20, 58), (48, 41.8), (76, 58)], 5.5) - line([(20, 42), (48, 25.8), (76, 42)], 5.5)
-    pad = poly((19, 10), (19, 40), (13, 40), (6, 28), (6, 17)); skirt = poly((36, 70), (45.5, 70), (45.5, 90), (30, 90), (27, 85)); return sides(join(plate, pad, flip(pad), skirt, flip(skirt)))
+    """The breastplate of recoilArmor, with the chevron of a legion on it."""
+    plate = poly((33, 6), (63, 6), (71, 14), (71, 46), (62, 66), (62, 72), (34, 72), (34, 66), (25, 46), (25, 14)) - disc(48, 2, 13) - line([(10, 63.9), (48, 42), (86, 63.9)], 6.5)
+    pad = poly((20, 10), (20, 44), (12, 48), (6, 36), (6, 20)); belt = poly((34, 77), (62, 77), (66, 90), (30, 90)); return sides(join(plate, pad, flip(pad), belt))
 def war():
     """Two stiff razors, crossed under the sign of a House."""
     a, b = place(razor(110, 15.5, 18, 28), 8, 90, 226), place(razor(110, 15.5, 18, 28), 88, 90, 314); top = join(*a); return fit((join(a[0], cut(b[0], top), tri(48, 8, 25, True)), join(a[1], cut(b[1], top))))
@@ -24,19 +24,19 @@ def parley():
     table = join(rect(6, 62, 90, 70), poly((26, 75), (70, 75), (61, 90), (35, 90))); return fit((join(a, table), join(b, horn, f(horn)) - slit_ - f(slit_)))
 def ship():
     """A torchShip under way."""
-    return fit(place(tuple(af.scale(s, 1.1, 1.1, origin=(0, 0)) for s in warship(20)), 90, 6, 45))
+    return fit(place(tuple(af.scale(s, 1.36, 1.1, origin=(0, 0)) for s in warship(18)), 90, 6, 45))
 def prize():
-    """A captured ship in the laurel of the victor."""
-    s = move(af.scale(join(*warship(0)), .86, .96, origin=(0, 0)), 48, 6); l, r = sides(s); a, b = mirror(both(*[laurel(x, y, 26, 14.5, a) for x, y, a in ((40.5, 85.5, 168), (18.5, 75, 116), (12.5, 52, 82))])); return fit((join(l, cut(a, s, gap=4.5)), join(r, cut(b, s, gap=4.5))))
+    """A captured ship in the laurel of the victor. The ship is lit and the laurel lies in the shade, or both blur."""
+    s = move(af.scale(join(*warship(0)), .92, 1.0, origin=(0, 0)), 48, 6); return tuple(af.scale(p, .91, .99, origin=(48, 6)) & rect(6, 6, 90, 90) for p in (s, mirror((cut(join(*[leaf(x, y, n, 19, a) for x, y, n, a in ((44, 86, 32, 170), (18.5, 78, 31, 118), (12, 51, 31, 82))]), s, gap=4.5), NONE))[0]))
 def shelling():
     """The turret of a railgun fires."""
     base = rect(6, 84, 90, 90); dome = split(sector(33, 79, 27, 0, 180), 40, 0, 90); guns = []
     for a in (-15.5, 0): x, y = 33 + a * .5, 61.5 + a * .866; guns.append(join(bar(x, y, x + 34, y - 19.6, 10), bar(x + 27, y - 15.6, x + 34, y - 19.6, 12.5)))
     u, v = polar(0, 0, 1, 30), polar(0, 0, 1, 120); fire = poly(*[(67.5 + a * u[0] + b * v[0], 31.5 + a * u[1] + b * v[1]) for a, b in ((0, -10), (7, -22), (10, -9), (25, 0), (10, 9), (7, 22), (0, 10))]); return join(base, cut(join(*guns), join(*dome)), dome[0]), join(fire, dome[1])
 def boarding():
-    """A leechCraft has burned its way into a hull."""
-    body = join(disc(48, 40, 22), poly((28.5, 30), (48, 6), (67.5, 30))); teeth = [poly((x - 6, 66), (x + 6, 66), (x, 82)) for x in (34, 48, 62)]; claw = poly((22, 40), (22, 50), (17, 56), (17, 70), (8, 62), (8, 50)); hull = poly((6, 74), (24, 74), (34, 90), (6, 90)); l, r = sides(body)
-    return join(l, *teeth, claw), join(r, flip(claw), hull, flip(hull))
+    """A leechCraft breaks through a hull, and the pieces fly."""
+    pod = poly((6, 33), (50, 33), (84, 48), (50, 63), (6, 63)) - rect(21, 0, 26.5, 96); l, r = pod & rect(0, 0, 96, 50), pod & rect(0, 50, 96, 96); up = poly((36, 6), (62, 6), (62, 20), (56, 28.3), (47, 22), (36, 28.3)); bits = join(poly((68, 26), (88, 12), (83, 31)))
+    return join(l, bits, af.scale(bits, 1, -1, origin=(0, 48))), join(r, up, af.scale(up, 1, -1, origin=(0, 48)))
 def voices():
     """A speaking horn, and the last of its waves breaks."""
     horn = poly((21.5, 37), (47, 15), (47, 81), (21.5, 59)); grip = poly((8, 64), (17, 64), (23.5, 83), (14.5, 83)); w = [arc(-20, 48, r, -a, a, 8) for r, a in ((85, 21.5), (97.8, 21.5), (110, 21.5))]; w[2] = w[2] - bar(-20, 48, 100, 36, 7) - bar(-20, 48, 100, 60, 7)
@@ -48,9 +48,9 @@ def triumph():
     for a in (30, 90, 150): wheel = wheel | bar(*polar(27, 69, 18, a), *polar(27, 69, 18, a + 180), 5)
     return fit((join(wheel, cut(join(horse, leg), hub)), cut(car, hub, horse)))
 def uprising():
-    """A slingBlade held up among raised fists."""
-    def fist(x, y, w): return (join(rect(x - w, y, x + w, y + 21), poly((x - w, y + 20), (x + w, y + 20), (x + 6, y + 27), (x + 6, 90), (x - 7, 90), (x - 7, y + 27))) - rect(x - w - 1, y + 5, x + w - 6, y + 9) - rect(x - w - 1, y + 14, x + w - 6, y + 18)) & rect(0, 0, 96, 90)
-    a = place(slingblade(1.17, 21, 18), 56, 84, 90)[0]; hand = join(cut(a, fist(56, 65, 11), gap=4) - rect(40, 62, 70, 96), fist(56, 65, 11)); return fit((hand, cut(join(fist(21, 60, 11), fist(80.7, 30, 9.3)), hand)))
+    """In a crowd somebody holds up a slingBlade."""
+    arm = join(rect(43, 50, 65, 72), poly((46, 71), (62, 71), (66, 92), (42, 92))) - rect(42, 56, 58, 60) - rect(42, 64, 58, 68); a = cut(place(slingblade(1.12, 22, 21), 54, 74, 90)[0], arm, gap=4) & rect(-9, -9, 96, 57)
+    man = lambda x, y: join(disc(x, y, 10.5), disc(x, y + 30, 16) & rect(0, 0, 96, y + 30), rect(x - 16, y + 29, x + 16, 92)) & rect(0, 0, 99, 92); hand = join(a, arm); return fit((hand, cut(join(man(22, 62), man(86, 54)), hand)))
 def strike():
     """A miner of the Reds with folded arms."""
     hat = join(sector(48, 25, 19, 0, 180), rect(23, 25, 73, 31)) - disc(48, 16.5, 6); face = sector(48, 36, 13, 180, 360); body = join(rect(26, 48, 70, 90), sector(26, 68, 20, 90, 180), sector(70, 68, 20, 0, 90), rect(6, 68, 90, 88)) & rect(0, 0, 96, 88); body = body - disc(48, 38, 16)
@@ -73,10 +73,10 @@ def truth():
     mask = join(rays, face - eye - flip(eye) - mouth); z = poly((60, 0), (52, 20), (60, 34), (47, 48), (56, 62), (46, 96), (120, 96), (120, 0)); one = move(mask - z, -1.2, 1); return fit((one, cut(move(turn(mask & z, 12, 60, 60), 4, 4), one, gap=4.5)))
 def blade():
     """A razor, half blade and half lash."""
-    hilt = place((join(rect(-16, 0, 16, 7.5), rect(-6, 7, 6, 24)), NONE), 27, 69, 45)[0]; stiff = split(bar(30.5, 65.5, 51, 45, 18), 30.5, 65.5, 45); lash = ribbon(curve([(50.9, 45.1), (59, 37), (47, 32), (47, 21), (47, 9), (63, 6), (70, 17), (75, 26), (70, 38), (89, 35)]), lambda t: 18 * (1 - t) ** .75 + .5); return fit((join(hilt, stiff[0], lash), stiff[1]))
+    hilt = place((join(rect(-18, 0, 18, 8.5), rect(-7, 8, 7, 26)), NONE), 27, 69, 45)[0]; stiff = split(bar(30.5, 65.5, 51, 45, 21), 30.5, 65.5, 45); lash = ribbon(curve([(50.9, 45.1), (59, 37), (46, 32), (46, 20), (46, 7), (63, 4), (71, 16), (77, 26), (72, 38), (92, 35)]), lambda t: 21 * (1 - t) ** .7 + .5); return fit((join(hilt, stiff[0], lash), stiff[1]))
 def stance_high():
     """A razor held high, about to fall."""
-    r = place(razor(84, 20, 18, 34), 90, 23, 0); a = arc(12, 23, 75, -47, -20, 15); x, y = polar(12, 23, 67.5, -46); return r[0], join(r[1], a, place((poly((-18, 0), (18, 0), (0, -28)), NONE), x, y, -141)[0])
+    r = place(razor(84, 25, 19, 40), 90, 26, 0); a = arc(8, 26, 77, -43, -20, 18); x, y = polar(8, 26, 68, -42); return r[0], join(r[1], a, place((poly((-19, 0), (19, 0), (0, -26)), NONE), x, y, -138)[0]) & rect(0, 0, 90, 90)
 def stance_low():
     """A razor held low, about to rise."""
     return tuple(af.scale(s, 1, -1, origin=(48, 48)) for s in stance_high())
@@ -92,8 +92,9 @@ def spared():
     man = join(disc(30, 24, 12), poly((14, 48), (19, 41), (39, 41), (41, 57), (62, 57), (62, 84), (67, 84), (67, 90), (51, 90), (51, 69), (36, 69), (27, 90), (3, 90), (3, 82), (13, 82), (12, 61))); r = place(razor(98, 14, 18, 27), 79.5, 106, 270); r = tuple(s & rect(0, 0, 96, 79) for s in r)
     return fit((join(man, r[0], rect(72, 84, 92, 90)), r[1]))
 def death():
-    """A razor in the ground, and somebody who lies under a cloth."""
-    r = place(razor(104, 15, 18, 36), 48, 110, 270); body = join(disc(17, 67, 11), poly((32, 62), (42, 56), (56, 62), (76, 68), (81, 56), (90, 60), (90, 79), (32, 79))); r = tuple(cut(s, body) for s in r); r = tuple(s & rect(0, 0, 96, 70) for s in r); return join(r[0], rect(6, 84, 90, 90)), join(r[1], body)
+    """The grave of a Gold: his razor in the ground, and his helmet on it."""
+    helm = join(disc(48, 21, 15) & rect(0, 0, 96, 21), poly((32.5, 21), (63.5, 21), (63.5, 27), (57, 38), (39, 38), (32.5, 27))) - poly((37, 21), (59, 21), (59, 25.5), (50.5, 27.5), (50.5, 40), (45.5, 40), (45.5, 27.5), (37, 25.5)); g = rect(25, 43, 71, 50); mound = join(rect(6, 83, 90, 90), poly((24, 83.1), (34, 76), (62, 76), (72, 83.1)))
+    a, b = sides(helm); c, d = sides(rect(40.5, 50, 55.5, 71)); return join(a, g, c, mound), join(b, d)
 
 
 ICONS = [march, recruit, war, truce, parley, ship, prize, shelling, boarding, voices, triumph, uprising, strike, raid, fallen, obsidian, truth, blade, stance_high, stance_low, stance_bind, yielded, spared, death]

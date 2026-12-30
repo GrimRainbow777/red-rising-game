@@ -41,8 +41,8 @@ def intimidate():
     z = poly((37, 6), (6, 41), (20, 45), (10, 74), (43, 36), (28, 32)); z = cut(join(z, turn(z, 180, 48, 48)), l | r); return join(l, z & rect(0, 0, 47, 78) & half(70, 10, 60)), join(r, z - half(70, 10, 60))
 def crackdown():
     """A Gray behind his shield, with the thumper raised."""
-    sh = poly((6, 45), (64, 45), (64, 75), (35, 90), (6, 75)) - tri(35, 77, 25); head = join(disc(35, 28, 22) & rect(0, 0, 96, 28), poly((13, 28), (57, 28), (57, 40), (13, 40))) - poly((18, 25), (52, 25), (52, 31), (46, 34), (38.5, 34), (38.5, 41), (31.5, 41), (31.5, 34), (24, 34), (18, 31))
-    rod = join(rect(-10.5, 0, 10.5, 34), rect(-7, 39, 7, 78)); l, r = (af.translate(af.rotate(s, 12, origin=(0, 0)), 79.5, 8.5) & rect(0, 6, 90, 90) for s in split(rod, 1, 0, 90)); return join(sh, head, cut(l, sh, head)), cut(r, sh, head)
+    sh = poly((6, 45), (64, 45), (64, 75), (35, 90), (6, 75)) - tri(35, 77, 25); head = join(disc(35, 28, 22) & rect(0, 0, 96, 28), poly((13, 28), (57, 28), (57, 40), (13, 40))) - poly((18, 25), (52, 25), (52, 32), (39, 35), (39, 41), (31, 41), (31, 35), (18, 32))
+    rod = join(rect(-10.5, 0, 10.5, 34), rect(-7, 39, 7, 78)); l, r = (af.translate(af.rotate(s, 12, origin=(0, 0)), 79.5, 8.5) & rect(0, 6, 90, 90) for s in split(rod, 2, 0, 90)); a, b = split(join(sh, head), 35, 0, 90); return join(a, cut(l, sh, head)), join(b, cut(r, sh, head))
 def relief():
     """A loaf of bread under an ear of wheat."""
     loaf = join(disc(22, 74, 16), disc(74, 74, 16), rect(22, 58, 74, 90), poly((6, 74), (90, 74), (90, 84), (84, 90), (12, 90), (6, 84)))
@@ -69,7 +69,7 @@ def imperator():
     return sides(join(dome, fan - disc(48, 50, 26)))
 def politico():
     """A head with two faces."""
-    face = poly((45.5, 6), (30, 6), (20, 14), (16, 28), (17, 34), (6, 50), (15, 54), (13, 60), (18, 63), (15, 69), (22, 78), (32, 76), (32, 90), (45.5, 90)) - poly((21, 32), (36, 36), (30, 43), (21, 41)) - rect(10, 60.7, 25, 65.3); return face, flip(face)
+    face = poly((44, 8), (34, 6), (25, 12), (20, 25), (21, 33), (6, 53), (16, 57), (14, 62), (19, 65), (16, 71), (23, 80), (31, 78), (31, 90), (44, 90)) - poly((24, 33), (38, 38), (32, 45.5), (23, 43)) - rect(10, 62, 27, 67); return face, flip(face)
 def heir():
     """A circlet with a razor for its middle point."""
     band = rect(12, 72, 84, 90) - tri(48, 75, 12, True); side = poly((12, 67), (12, 30), (38, 58), (38, 67)); blade = poly((42, 67), (42, 18), (48, 6), (54, 18), (54, 67)); l, r = split(blade, 48, 0, 90); return join(band, side, flip(side), l), r
@@ -97,11 +97,11 @@ def guest_home():
 def guest_dead():
     """The goblet of the feast, tipped over."""
     bowl, foot = goblet(); c = join(bowl, foot) - rect(-40, -76, 40, -71); c = af.translate(af.rotate(af.scale(c, .87, .86, origin=(0, 0)), -112, origin=(0, 0)), 82, 26)
-    drops = join(*[join(disc(x, y, r), poly((x - r * .9, y - r * .43), (x + r * .9, y - r * .43), (x, y - 2.2 * r))) for x, y, r in ((16, 81, 7), (36, 84, 6))]); return c, cut(drops, c)
+    drops = join(*[join(disc(x, y, r), poly((x - r * .9, y - r * .43), (x + r * .9, y - r * .43), (x, y - 2.2 * r))) for x, y, r in ((16, 81, 7), (36, 84, 6))]); return fit((c, cut(drops, c)))
 def oath():
-    """Somebody kneels and swears on a razor."""
-    head = disc(57, 18.5, 12.5); cape = poly((46, 36), (68, 36), (77, 46), (90, 90), (60, 90), (60, 60), (50, 54), (32, 43), (34, 34)); leg = poly((55, 62), (37, 62), (31, 68), (31, 90), (44, 90), (44, 76), (55, 76))
-    l, r = place(razor(84, 11, 20, 24), 18, 90, 270); d = l | r; a, b = split(cape, 69, 36, 105); return join(head, cut(join(a, leg), d), l), join(b, r)
+    """Somebody kneels and holds out his razor with both hands."""
+    k = .86; f = lambda s: af.affine_transform(s, [k, 0, 0, k, 17, 90 * (1 - k)]); man = f(poly((14, 48), (19, 41), (39, 41), (41, 57), (62, 57), (62, 84), (67, 84), (67, 90), (51, 90), (51, 69), (36, 69), (27, 90), (3, 90), (3, 82), (13, 82), (12, 61)))
+    head = disc(41, 38, 10.5); arm = line([(45, 53.5), (66, 45), (66, 22)], 9); r = place(razor(84, 15, 20, 26), 90, 19, 0); return join(man, arm, head, r[0]), r[1]
 def cause():
     """The white glove, thrown."""
     hand, cuff = glove(); g = lambda s: af.translate(af.rotate(af.scale(s, .9, .9, origin=(0, 0)), -24, origin=(0, 0)), 44.5, 35.5) & rect(6, 6, 90, 90); a, b = split(join(hand, cuff), 12.3, 28, 97); return g(a), g(b)

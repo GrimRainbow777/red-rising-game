@@ -7,8 +7,8 @@ def hc_society():
     core = tri(48, 68.5, 61.5); bars = join(*[turn(rect(-9, 68.5, 105, 76.5), a) for a in (0, 120, 240)]) & disc(48, 48, 35.5); return join(ring(48, 48, 42, 7), tri(48, 63.5, 46.5)), bars - core
 def hc_legions():
     """The cloth of a legion, with the helmet of the Grays cut out of it, a fringe, and the pyramid on top."""
-    helm = join(disc(48, 57, 17) & rect(0, 0, 96, 57), poly((31, 57), (65, 57), (65, 63), (56.5, 77), (39.5, 77), (31, 63))) - poly((36, 56), (60, 56), (60, 62), (51.2, 62), (51.2, 80), (44.8, 80), (44.8, 62), (36, 62))
-    fringe = [rect(16 + i * 11.6, 80, 22 + i * 11.6, 90) for i in range(6)]; l, r = sides(join(rect(16, 36, 80, 81), *fringe) - helm); return join(tri(48, 20.5, 14.5), rect(6, 25, 90, 31.5)) | l, r
+    helm = move(grow(join(disc(48, 57, 17) & rect(0, 0, 96, 57), poly((31, 57), (65, 57), (65, 63), (56.5, 77), (39.5, 77), (31, 63))) - poly((36, 56), (60, 56), (60, 62), (51.2, 62), (51.2, 80), (44.8, 80), (44.8, 62), (36, 62)), 1.22, 48, 57), 0, .5)
+    fringe = [rect(11 + i * 15.75, 82, 22 + i * 15.75, 90) for i in range(5)]; l, r = sides(join(rect(11, 32, 85, 83), *fringe) - helm); return join(tri(48, 18.5, 12.5), rect(6, 21, 90, 27.5)) | l, r
 def hc_circuit():
     """A duel seen from above: a razor that is stiff, and one that is a lash and closes the ring around it."""
     lit, shade = place(razor(84, 14, 20, 32), 48, 6, 90); b = lit | shade; pts = [polar(48, 48, 34, a) for a in range(24, -253, -3)]; whip = ribbon(pts, lambda t: max(.4, 13 * (1 - t) ** .5))
@@ -41,14 +41,14 @@ def signal():
     legs = join(line([(24, 90), (48, 42), (72, 90)], 9) & rect(0, 0, 96, 90), rect(32, 69, 64, 76)); ball = disc(48, 28, 9.5); near, far = line([(61, 12), (72, 28), (61, 44)], 7), line([(74, 7), (86.5, 28), (74, 49)], 8)
     return join(cut(legs, ball), ball, near, flip(near)), join(far, flip(far)) & rect(6, 6, 90, 96)
 def letter():
-    """A folded letter. Its flap is the sign of a House, and a seal holds it down."""
-    seal = disc(48, 57, 14.5); flap = poly((6, 19), (90, 19), (48, 61)); low = cut(rect(6, 19, 90, 78), flap, seal); l, r = split(low, 48, 0, 90); return join(cut(flap, seal), seal - tri(48, 51.5, 14, True), l), r
+    """A letter with the seal of a House on two ribbons."""
+    seal = disc(48, 50, 15.5); flap = poly((6, 10), (90, 10), (48, 52)); tail = poly((40, 60), (51, 60), (45, 86), (39, 79), (31, 82)); tails = join(tail, flip(tail)); tails = cut(tails, seal, gap=4); low = cut(rect(6, 10, 90, 72), flap, seal, tails); return join(cut(flap, seal), seal - tri(48, 44, 15, True), tails), low
 def sell():
-    """Helium-3 goes, a coin comes. In both icons of trade the thing that you get lies in front."""
-    c = disc(65, 65, 25); return coin(65, 65, 25) | trade(), cut(triad(29, 16.5, 10.5, 4), c)
+    """Helium-3 goes, a coin comes. In both icons of trade the thing that you get lies in front and is twice as large."""
+    c = disc(61, 61, 29); arrow = join(arc(50, 38, 32, 18, 88, 9)); return coin(61, 61, 29) | cut(trade(), c, gap=4), cut(triad(24.4, 14.6, 8.5, 3), c)
 def buy():
     """A coin goes, helium-3 comes."""
-    t = triad(57, 47.5, 13.8, 5); return t | trade(), cut(coin(27, 29, 21), t)
+    t = triad(55, 43.5, 15.6, 4); return t | cut(trade(), t, gap=4), cut(coin(22, 25, 16), t)
 def quota():
     """A drill beside a rule: so deep, and not a foot less."""
     rule = rect(6, 6, 30, 90)
@@ -70,8 +70,8 @@ def vipers():
     way = curve([(57, 17), (72, 17), (80, 27), (80, 38), (80, 60), (16, 52), (16, 70), (16, 88), (56, 82), (90, 84)]); back, belly = halves(way, lambda t: 17 if t < .55 else 17 - 15.5 * (t - .55) / .45, -.15); return join(top - eye, jaw, back), belly
 def gas():
     """What comes out of the pipe in the wall of a shaft."""
-    pipe = join(rect(6, 34, 22, 68), rect(27, 26, 37, 76)); up = [(42, 44), (69, 44)] + [polar(69, 28, 16, t) for t in range(-85, 191, 5)]; down = [(42, 59), (72, 59)] + [polar(72, 72, 13, t) for t in range(85, -171, -5)]
-    return join(pipe, line(up, 10)), line(down, 10)
+    pipe = join(rect(6, 27, 20, 59), rect(25, 19, 35, 67)); cloud = join(disc(50, 43, 10), disc(64, 29, 16), disc(76, 46, 14), disc(60, 58, 15), disc(77, 71, 12), disc(57, 78, 11.5), rect(50, 34, 75, 74)) & rect(0, 6, 90, 90); belly = cloud - join(disc(48, 37, 13), disc(60, 24, 18), disc(70, 38, 15), disc(54, 50, 17), disc(70, 61, 13), disc(52, 71, 11), rect(50, 30, 64, 60))
+    return join(cut(cloud - belly, pipe), pipe), cut(belly, pipe)
 
 
 ICONS = [hc_society, hc_legions, hc_circuit, hc_net, live, archive, screens, screens_buy, screens_bend, screens_black, signal, letter, sell, buy, quota, cruelty, plague, vipers, gas]
