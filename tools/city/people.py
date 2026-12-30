@@ -172,12 +172,12 @@ def buttons(b, z0=1.10, z1=1.44, n=5, x=.0, color=GILT, grow=.026):
 def sash(b, kind=SILK, color=tone(1), grow=.028, opt=0, side=1):
     """From one shoulder to the other hip, around the back as well."""
     out = []
-    for wide in (0, 1):
+    for wide in (0, .33, .67, 1):                                    # four lines, so that no cloth pokes through between the edges
         r = []
-        for j in range(21):
-            a = j * TAU / 20
+        for j in range(33):
+            a = j * TAU / 32
             z = 1.24 + .21 * math.sin(a) * side + .085 * (wide - .5)
-            r.append((*b.waist(max(.95, z), a, grow), z))
+            r.append((*b.waist(max(.95, z), a, grow + .007), z))
         out.append(r)
     b.grid(out, kind, color, opt=opt, closed=False, at=1)
 
@@ -580,7 +580,7 @@ def violet(d, woman=False):
         long(b, 1, 1.24), bun(b, 2, 1.80, .03, .055), bob(b, 3, -.05, .026)
     else:
         swept(b, 1, .034), tail(b, 2, 1.44), shaggy(b, 3)
-    trousers(b, SECOND, tone(1), .022, .16)
+    trousers(b, SECOND, tone(1), .008 if woman else .014, .16)
     b.boots(.22, LEATHER, hx("3a2440"), .012)
     b.trunk(.985, 1.50, CLOTH, tone(1), .014)
     b.arms(.905, 1.474, CLOTH, tone(1), .016, sides=(1,), flare=.050, caps=(False, True))
@@ -588,7 +588,7 @@ def violet(d, woman=False):
     b.arms(1.24, 1.29, METAL, hx("c9a0e0"), .008, rows=2, at=2, sides=(-1,))
     if woman:
         b.skirt(.10, 1.04, .16, CLOTH, tone(.9), 7, .18, .018, dip=-.16)
-        b.skirt(.44, 1.0, .13, SILK, tone(.62), 6, .16, .026, dip=.12, at=1)
+        b.skirt(.44, 1.0, .15, SILK, tone(.62), 7, .16, .028, dip=.12, at=1)
     else:
         b.skirt(.60, 1.04, .08, CLOTH, tone(.9), 6, .16, .020, dip=.14)
     sash(b, SILK, hx("e0a83c"), .024, side=1)
