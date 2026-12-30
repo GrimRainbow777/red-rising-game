@@ -60,6 +60,7 @@ public partial class CityHud : Control
         foreach (var (icon, text, tone) in News().Take(2)) { var r = title.Add(Kit.Row(9)).Quiet(); r.Add(Kit.Icon(icon, 19, tone)); r.Add(Aloft.Say(text, Ui.Semi, 16, tone.Lerp(Colors.White, .25f))); title.Add(Kit.Gap(3)); }
         sky = title.Add(Aloft.Say(Sky(), Ui.SerifItalic, 16, new("dcdcd8"))); sky.Visible = sky.Text != "";
         if (plan.Stops.Count > 1) { title.Add(Kit.Gap(14)); title.Add(halts = new Halts(stage, plan.Stops, halts)); } else halts = null;
+        title.Add(Kit.Gap(plan.Stops.Count > 1 ? 8 : 12)); title.Add(new Rise(Lore.Of(info.World).Name, () => game?.Rise()));
         // How to move about is told on arrival, below everything else, so that nothing jumps when it goes.
         hint = title.Add(Kit.Col(2)).Quiet(); hint.Visible = !again || told; hint.Add(Kit.Gap(20)); foreach (var (how, what) in new[] { ("Drag", "turn"), ("Right button or WASD", "move"), ("Wheel", "go down to the streets"), ("Point at people", "hear them") }) { var r = hint.Add(Kit.Row(10)).Quiet(); r.Add(Aloft.Say(how, Ui.Semi, 15)).Min(168); r.Add(Aloft.Say(what, Ui.Body, 15, new("d6d7d6"))); }
     }
@@ -86,7 +87,7 @@ public partial class CityHud : Control
     /// <summary>The places in this city where the camera can go, from top to bottom on one line. A marker glides to the one where it is.</summary>
     partial class Halts : Control
     {
-        const int High = 31, Text = 28; readonly CityStage stage = null!; readonly IReadOnlyList<Stop> stops = []; float at; int hot = -1;
+        const int High = 32, Text = 28; readonly CityStage stage = null!; readonly IReadOnlyList<Stop> stops = []; float at; int hot = -1;
         public Halts() { }
         public Halts(CityStage stage, IReadOnlyList<Stop> stops, Halts? was)
         {
@@ -105,7 +106,23 @@ public partial class CityHud : Control
             {
                 bool on = i == stage.Stop, lit = i == hot; this.Thread(new(x - 4, Y(i)), new(x + (lit ? 12 : 5), Y(i)), new(1, 1, 1, on || lit ? 1 : .8f)); this.Write(on ? Ui.Semi : Ui.Medium, 17, stops[i].Name, new(Text, Y(i) + 6), on || lit ? Ui.Text : new(1, 1, 1, .8f));
             }
-            var m = new Vector2(x + 1, Y(at)); Vector2[] p = [m + new Vector2(0, -7), m + new Vector2(13, 0), m + new Vector2(0, 7)]; DrawPolyline([.. p, p[0], p[1]], new(0, 0, 0, .7f), 4, true); DrawColoredPolygon(p, Ui.Accent);
+            var m = new Vector2(x + 1, Y(at)); Vector2[] p = [m + new Vector2(0, -7), m + new Vector2(13, 0), m + new Vector2(0, 7)]; DrawPolyline([.. p, p[0], p[1]], new(0, 0, 0, .7f), 4, true); DrawColoredPolygon(p, Ui.Accent); DrawPolyline([.. p, p[0]], Ui.Accent, 1, true);
+        }
+    }
+
+    /// <summary>The way back up to the globe, below the places.</summary>
+    partial class Rise : RichButton
+    {
+        readonly string text = "";
+        public Rise() { }
+        public Rise(string world, Action go)
+        {
+            text = "Back to " + (world.StartsWith("The ") ? "the" + world[3..] : world); TooltipText = $"{text}\nThe line at the bottom leads there too, and so does the wheel when you turn it away from the city.\nKey: Backspace"; FocusMode = FocusModeEnum.None; foreach (var s in Kit.States) AddThemeStyleboxOverride(s, new StyleBoxEmpty());
+            CustomMinimumSize = new(28 + Ui.Medium.GetStringSize(text, fontSize: 16).X + 12, 32); SizeFlagsHorizontal = SizeFlags.ShrinkBegin; Pressed += go; MouseEntered += QueueRedraw; MouseExited += QueueRedraw;
+        }
+        public override void _Draw()
+        {
+            bool lit = IsHovered(); var tint = lit ? Ui.Text : new Color(1, 1, 1, .8f); float up = lit ? 2 : 0; Vector2[] p = [new(-1, 20 - up), new(4, 12 - up), new(9, 20 - up)]; DrawPolyline(p, new(0, 0, 0, .5f), 4.5f, true); DrawPolyline(p, tint, 1.8f, true); this.Write(Ui.Medium, 16, text, new(28, 22), tint);
         }
     }
 
@@ -182,9 +199,11 @@ public partial class CityHud : Control
     /// <summary>A click on the city: opens the orders of the place below it, or closes them.</summary>
     public void Click() { if (Ask()) return; var m = hot?.Orders == true ? marks.FirstOrDefault(k => k.Zone == hot.Zone && k.Icon != "") : null; open = m == open ? null : m; menu.Visible = false; if (open != null) { card.Visible = false; Menu(open); } }
 
+    /// <summary>Escape closes the card with the orders before it leads out of the city.</summary>
+    public override void _UnhandledKeyInput(InputEvent e) { if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape } && open != null && menu.Visible && game is { Busy: false }) { open = null; menu.Visible = false; GetViewport().SetInputAsHandled(); } }
     void Menu(Mark m)
     {
-        if (game == null) { open = null; return; } menu.Clear(); var col = menu.Add(Kit.Col(7)).Min(344); var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon(m.Icon, 22, Ui.Text)); head.Add(Kit.Label(m.Name, 16, Ui.Text, Ui.Head)).Grow(); head.Add(Kit.IconButton("close", () => { open = null; menu.Visible = false; }, "Close", 30)); col.Add(Kit.Ticks()); if (m.Fact + m.Text is not "") col.Add(Kit.Label(m.Fact != "" ? m.Fact : m.Text, 15, Ui.Dim, wrap: true)).Min(344); var r = v.Regions[region];
+        if (game == null) { open = null; return; } menu.Clear(); var col = menu.Add(Kit.Col(7)).Min(404); var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon(m.Icon, 22, Ui.Text)); head.Add(Kit.Label(m.Name, 16, Ui.Text, Ui.Head)).Grow(); head.Add(Kit.IconButton("close", () => { open = null; menu.Visible = false; }, "Close", 30)); col.Add(Kit.Ticks()); if (m.Fact + m.Text is not "") col.Add(Kit.Label(m.Fact != "" ? m.Fact : m.Text, 15, Ui.Dim, wrap: true)).Min(404); var r = v.Regions[region];
         if (m.Zone == Zone.Barracks)
         {
             Order Make(int n) => new(OrderKind.Recruit) { Region = region, Amount = n }; if (game.Orders.FirstOrDefault(o => o.Kind == OrderKind.Recruit && o.Region == region) is { } planned) { Row("recruit", $"Raise {WindowParts.Count(planned.Amount, "legion", "legions")}", "", planned, ""); return; }
@@ -201,7 +220,7 @@ public partial class CityHud : Control
     public override void _Draw()
     {
         // From the place whose orders are open a line leads to them.
-        if (open != null && menu.Visible && spots.TryGetValue(open, out var from)) { var r = menu.GetRect(); bool right = r.Position.X > from.At.X; this.Thread(from.At + new Vector2(right ? 17 : -17, 0), new(right ? r.Position.X : r.End.X, Math.Clamp(from.At.Y, r.Position.Y + 8, r.End.Y - 8)), new(Ui.Silver, from.Alpha)); }
+        if (open != null && menu.Visible && spots.TryGetValue(open, out var from)) { var r = menu.GetRect(); bool right = r.Position.X > from.At.X; float past = right ? 19 + (open.Tally != "" ? Ui.CondBold.GetStringSize(open.Tally, fontSize: 18).X + 9 : open.Works >= 0 ? 15 : 0) : -19; this.Thread(from.At + new Vector2(past, 0), new(right ? r.Position.X : r.End.X, Math.Clamp(from.At.Y, r.Position.Y + 8, r.End.Y - 8)), new(Ui.Silver, from.Alpha)); }
         Leash(); foreach (var (m, (at, a)) in spots) if (m != hot && m != open) Pin(m, at.Round(), a, false); foreach (var (m, (at, a)) in spots) if (m == hot || m == open) Pin(m, at.Round(), a, true);
     }
     /// <summary>A small plate with the sign of the place, on a pole that stands on its roof. A line in the metal of the House means that orders can be given there, and three ticks count what is built.</summary>

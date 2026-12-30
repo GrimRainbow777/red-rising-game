@@ -10,24 +10,25 @@ namespace RedRising;
 /// </summary>
 public partial class GuideCard : PanelContainer
 {
-    public const int Wide = 460; const int Pad = 16, Face = 124, Side = Wide - 2 * Pad - Face - 16;
-    public sealed record Talk(string Chapter, int At, int Of, string Say, string Do, string Next, string? Title = null, string? Gift = null, string? Help = null, bool Remark = false, string Number = "");
+    /// <summary>Its width, and the one beside an open window, which needs the room more.</summary>
+    public const int Wide = 460, Slim = 360; const int Pad = 16;
+    public sealed record Talk(string Chapter, int At, int Of, string Say, string Do, string Next, string? Title = null, string? Gift = null, string? Help = null, bool Remark = false, string Number = "", bool Slim = false);
     Talk? now;
 
     public void Show(Talk t, Action next, Action help, Action menu)
     {
-        if (t == now) return; bool same = now is { } was && was.Say == t.Say && was.Title == t.Title; now = t; this.Clear(); AddThemeStyleboxOverride("panel", Kit.Slab(Pad));
+        if (t == now) return; int wide = t.Slim ? Slim : Wide, face = t.Slim ? 84 : 124, side = wide - 2 * Pad - face - 14; bool same = now is { } was && was.Say == t.Say && was.Title == t.Title; now = t; this.Clear(); AddThemeStyleboxOverride("panel", Kit.Slab(Pad));
         // Until the first layout a wrapped line believes that it has no width at all, and stands as a tower of letters. So it is told how wide it will be.
         T Broad<T>(T l, float w) where T : Label { l.CustomMinimumSize = new(w, 0); l.Size = new(w, 0); return l; }
-        var col = this.Add(Kit.Col(12)); var top = col.Add(Kit.Row(16)); var niche = top.Add(Kit.Col(5)); niche.SizeFlagsVertical = SizeFlags.ShrinkBegin; niche.Add(Steward.Portrait(Face)); niche.Add(Steward.Plate());
-        var talk = top.Add(Kit.Col(8)); talk.CustomMinimumSize = new(Side, 0); var head = talk.Add(Kit.Row(8)); if (t.Title != null) head.Add(Kit.Icon("check", 18, Ui.Good)); Broad(head.Add(Kit.Label(t.Title ?? t.Chapter, 14, t.Title != null ? Ui.Good : Ui.Text, Ui.Head, true)), Side - 90 - (t.Title != null ? 26 : 0)); head.Add(Kit.Label(t.Number, 14, Ui.Dim, Ui.Cond));
+        var col = this.Add(Kit.Col(12)); var top = col.Add(Kit.Row(14)); var niche = top.Add(Kit.Col(5)); niche.SizeFlagsVertical = SizeFlags.ShrinkBegin; niche.Add(Steward.Portrait(face)); niche.Add(Steward.Plate());
+        var talk = top.Add(Kit.Col(8)); talk.CustomMinimumSize = new(side, 0); var head = talk.Add(Kit.Row(8)); if (t.Title != null) head.Add(Kit.Icon("check", 18, Ui.Good)); Broad(head.Add(Kit.Label(t.Title ?? t.Chapter, 14, t.Title != null ? Ui.Good : Ui.Text, Ui.Head, true)), side - (t.Title != null ? 72 : t.Slim ? 40 : 90)); if (t.Title == null && !t.Slim) head.Add(Kit.Label(t.Number, 14, Ui.Dim, Ui.Cond));
         var list = head.Add(Kit.IconButton("help", menu, "The lessons\nWhat you have learned and what is still to come. You can skip a chapter, pause, or leave and go on another day.", 30)); list.SizeFlagsVertical = SizeFlags.ShrinkCenter; list.FocusMode = FocusModeEnum.None;
-        talk.Add(new Steps(t.At, t.Of)); talk.Add(Kit.Gap(0)); var say = Broad(talk.Add(Kit.Label(Teach.Speak(t.Say), 16, t.Remark ? Ui.Warn.Lerp(Ui.Text, .6f) : new("e6e6e2"), t.Remark ? Ui.SerifItalic : Ui.Serif, true)), Side); say.AddThemeConstantOverride("line_spacing", 3); if (!same) say.Appear(.25f);
-        if (t.Gift != null) { var r = talk.Add(Kit.Row(8)); r.Add(Kit.Icon("reward", 18, Ui.Good)); Broad(r.Add(Kit.Label(t.Gift, 15, Ui.Good, Ui.Medium, true)), Side - 26); }
+        talk.Add(new Steps(t.At, t.Of, side)); talk.Add(Kit.Gap(0)); var say = Broad(talk.Add(Kit.Label(Teach.Speak(t.Say), 16, t.Remark ? Ui.Warn.Lerp(Ui.Text, .6f) : new("e6e6e2"), t.Remark ? Ui.SerifItalic : Ui.Serif, true)), side); say.AddThemeConstantOverride("line_spacing", 3); if (!same) say.Appear(.25f);
+        if (t.Gift != null) { var r = talk.Add(Kit.Row(8)); r.Add(Kit.Icon("reward", 18, Ui.Good)); Broad(r.Add(Kit.Label(t.Gift, 15, Ui.Good, Ui.Medium, true)), side - 26); }
         if (t.Do != "")
         {
             var box = col.Add(new PanelContainer()); box.AddThemeStyleboxOverride("panel", Kit.Shared("guide do", () => { var s = Ui.Box(Ui.Silver); s.ContentMarginLeft = 12; s.ContentMarginRight = 14; s.ContentMarginTop = 9; s.ContentMarginBottom = 10; return s; }));
-            var r = box.Add(Kit.Row(11)); r.Add(Kit.Icon("click", 21, Ui.Onyx)); Broad(r.Add(Kit.Label(t.Do, 16, Ui.Onyx, Ui.Semi, true)), Wide - 2 * Pad - 58); if (!same) box.Appear(.25f);
+            var r = box.Add(Kit.Row(11)); r.Add(Kit.Icon("click", 21, Ui.Onyx)); Broad(r.Add(Kit.Label(t.Do, 16, Ui.Onyx, Ui.Semi, true)), wide - 2 * Pad - 58); if (!same) box.Appear(.25f);
         }
         if (t.Next != "" || t.Help != null)
         {
@@ -42,7 +43,7 @@ public partial class GuideCard : PanelContainer
     {
         readonly int at, of;
         public Steps() { }
-        public Steps(int at, int of) { (this.at, this.of) = (at, Math.Max(1, of)); CustomMinimumSize = new(Side, 10); MouseFilter = MouseFilterEnum.Ignore; }
+        public Steps(int at, int of, int wide) { (this.at, this.of) = (at, Math.Max(1, of)); CustomMinimumSize = new(wide, 10); MouseFilter = MouseFilterEnum.Ignore; }
         public override void _Draw()
         {
             float w = MathF.Floor((Size.X - 2) / 4) * 4, done = w * at / of, next = w * (at + 1) / of; for (float x = 0; x <= w; x += 4) DrawRect(new(x, 4, 1, 5), x < done ? Ui.Text : x < next ? Ui.Accent : new(1, 1, 1, .26f));
@@ -88,14 +89,16 @@ public partial class GuideFrame : Control
 {
     double clock; Rect2 box; float show; Vector2 side;
     public GuideFrame() => MouseFilter = MouseFilterEnum.Ignore;
+    /// <summary>The room that the winged pyramid takes up on one side of a thing.</summary>
+    public static Rect2 Sign(Rect2 box, Vector2 side) { var from = box.GetCenter() + side * (box.Size / 2 + Vector2.One * 14); var across = side.Orthogonal().Abs() * 60; return new Rect2(from - across, side * 28 + 2 * across).Abs(); }
     /// <param name="side">The side of the frame that looks to the card, or another one when there is no room for the pyramid.</param>
     public void Lie(Rect2 at, float alpha, Vector2 side, float dt) { clock += dt; (box, show, this.side) = (at, alpha, side); Visible = alpha > .01f; if (Visible) QueueRedraw(); }
     public override void _Draw()
     {
-        Color White(float a) => new(1, 1, 1, a * show); Color Dark(float a) => new(0, 0, 0, a * show); void Bar(float x, float y, float w, float h, Color c) { if (w < 0) { x += w; w = -w; } DrawRect(new Rect2(x, y, w, h).Grow(1.5f), Dark(.55f)); DrawRect(new(x, y, w, h), c); }
+        Color White(float a) => new(1, 1, 1, a * show); Color Dark(float a) => new(0, 0, 0, a * show);
         var b = new Rect2(box.Position.Round(), box.Size.Round()); float beat = .5f + .5f * MathF.Sin((float)clock * 3.4f); DrawRect(b.Grow(1), Dark(.6f), false, 4); DrawRect(b, White(.95f), false, 1.5f);
-        // Four corner marks that breathe a little.
-        float off = 6 + 2.5f * beat, arm = Math.Clamp(Math.Min(b.Size.X, b.Size.Y) * .32f, 9, 24); var o = b.Grow(off); const float t = 3;
+        // Four corner marks that breathe a little. On a small button they stay close to the line, because its neighbours stand close to it too, and they never leave the screen.
+        float off = b.Size.X < 90 ? 2 + beat : 6 + 2.5f * beat, arm = Math.Clamp(Math.Min(b.Size.X, b.Size.Y) * .32f, 9, 24); var o = b.Grow(off).Intersection(new Rect2(default, Size).Grow(-1)); const float t = 3;
         foreach (bool right in new[] { false, true }) foreach (bool low in new[] { false, true }) { float x = right ? o.End.X : o.Position.X, y = low ? o.End.Y : o.Position.Y, dx = right ? -1 : 1, dy = low ? -1 : 1; DrawRect(new Rect2(Math.Min(x, x + dx * arm), Math.Min(y, y + dy * t), arm, t).Grow(1.5f), Dark(.5f)); DrawRect(new Rect2(Math.Min(x, x + dx * t), Math.Min(y, y + dy * arm), t, arm).Grow(1.5f), Dark(.5f)); DrawRect(new(Math.Min(x, x + dx * arm), Math.Min(y, y + dy * t), arm, t), White(1)); DrawRect(new(Math.Min(x, x + dx * t), Math.Min(y, y + dy * arm), t, arm), White(1)); }
         if (side == default) return;
         // The pyramid points at the thing, and its wings are three bars on either side of it, the longest at its foot. Light runs in from their ends.
@@ -105,6 +108,6 @@ public partial class GuideFrame : Control
             float lit = Math.Clamp(1.3f - Math.Abs(phase - i), 0, 1), deep = 4 + i * 6, from = 8 + deep * .63f, far = 14 + i * 13; var one = at + side * deep + across * (e * from); var end = one + side * 3 + across * (e * far); var bar = new Rect2(one, end - one).Abs();
             DrawRect(bar.Grow(1.5f), Dark(.6f)); DrawRect(bar, new(Ui.Accent.Lerp(Colors.White, .5f * lit), (.6f + .4f * lit) * show));
         }
-        DrawPolyline([.. p, p[0], p[1]], Dark(.7f), 5, true); DrawColoredPolygon(p, new(Ui.Accent, show));
+        DrawPolyline([.. p, p[0], p[1]], Dark(.7f), 5, true); DrawColoredPolygon(p, new(Ui.Accent, show)); DrawPolyline([.. p, p[0]], new(Ui.Accent, show), 1, true);
     }
 }

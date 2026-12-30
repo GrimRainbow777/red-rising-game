@@ -24,7 +24,7 @@ public static partial class Teach
 
     /// <summary>How the steward speaks to the player. His lines are written with "dominus", and Speak turns them round for a domina.</summary>
     public static bool Domina { get => Get("domina", false); set => Set("domina", value); }
-    public static string Speak(string text) => Domina ? text.Replace("ominus", "omina") : text;
+    public static string Speak(string text) => (Domina ? text.Replace("ominus", "omina") : text).Replace('\'', '’');
     /// <summary>The question how the steward should speak, for the pages where he introduces himself.</summary>
     public static void Address(Container into, bool wide = true)
     {
@@ -65,7 +65,7 @@ public static partial class Teach
         public Knot(int at, Bead state) { (this.at, this.state) = (at, state); this.Quiet(); }
         public override void _Draw()
         {
-            var m = (Size / 2).Round(); var line = state == Bead.Here ? new Color(Ui.Onyx, .5f) : new(1, 1, 1, .42f); if (at > 0) DrawRect(new(m.X, -5, 1, m.Y - 4), line); if (at < Guide.Chapters.Length - 1) DrawRect(new(m.X, m.Y + 9, 1, Size.Y - m.Y - 4), line);
+            var m = (Size / 2).Round(); var line = state == Bead.Here ? new Color(Ui.Onyx, .5f) : new(1, 1, 1, .42f); if (at > 0) DrawRect(new(m.X, -4, 1, m.Y - 5), line); if (at < Guide.Chapters.Length - 1) DrawRect(new(m.X, m.Y + 9, 1, Size.Y - m.Y - 5), line);
             if (state == Bead.Here) { Vector2[] p = [m + new Vector2(-4, -7), m + new Vector2(9, 0), m + new Vector2(-4, 7)]; DrawColoredPolygon(p, Ui.Onyx); return; } if (state == Bead.Done) DrawCircle(m + new Vector2(.5f, .5f), 5, Ui.Text, true, -1, true); else DrawArc(m + new Vector2(.5f, .5f), 4.5f, 0, Mathf.Tau, 24, new(1, 1, 1, .6f), 1.3f, true);
         }
     }

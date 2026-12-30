@@ -41,7 +41,7 @@ public partial class Hints : Control
         new("ships", g => g.V.Worlds.Count() > 1 && g.V.Rivals.Any(r => r.Alive && r.Relation == Relation.War && r.Orbit == g.V.Me.Orbit), "Their fleet lies over the same world as ours. Pick one of their provinces there, and choose between guns, boarding and words."),
         new("guard", g => Balance.GuardOf(g.V) is { Heir: >= 0 } guard && guard.Master == g.V.Seat, "The Praetorians guard the office, dominus, not you. They have begun to look at somebody with a better name. Raise your standing before they decide."),
         new("claimant", g => g.V.Rivals.Any(r => r.Claiming), "A rival has claimed the seat. Take the province it was claimed from, or enough of their land, or this match ends without you."),
-        new("goal", g => g.V.Mine.Count() >= g.V.ClaimRegions - 1, "You are close, dominus. Click the line at the top to see what a claim still needs."),
+        new("goal", g => g.V.Mine.Count() >= g.V.ClaimRegions - 1, "You are close, dominus. Click the line below the pyramid to see what a claim still needs."),
         new("claim", g => Checker.ClaimProblem(g.V) == null && !g.V.Me.Claiming, "Everything is ready for your claim. Fill your garrisons first, because everybody will come."),
     ];
     static bool Any(GameScreen g, Obedience o) => Enum.GetValues<Caste>().Any(c => g.V.Me.Mood(c).Obedience == o);
@@ -65,6 +65,9 @@ public partial class Hints : Control
         if ((rest -= delta) > 0) return; rest = .5; var seen = Teach.Seen; if (notes.FirstOrDefault(n => !seen.Contains(n.Key) && n.When(g)) is not { } note) return;
         Teach.Seen = [.. seen, note.Key]; (now, told) = (note, g.V.Turn); Say(note.Text);
     }
+#if DEBUG
+    public void Show4Test(string key) { now = notes.First(n => n.Key == key); told = g.V.Turn; Say(now.Text); }
+#endif
     void Say(string text)
     {
         card.Clear(); left = Stay; var row = card.Add(Kit.Row(14)); row.Add(Steward.Portrait(Face)).SizeFlagsVertical = SizeFlags.ShrinkBegin; var col = row.Add(Kit.Col(5)); const int room = Wide - 24 - 14 - Face; col.CustomMinimumSize = new(room, 0); var head = col.Add(Kit.Row(8)); head.Add(Steward.Plate()); head.Add(Kit.Spring());
