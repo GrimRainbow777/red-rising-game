@@ -512,7 +512,7 @@ public partial class MapStage
         if (a > .35f) { zones.Add((new Rect2(P(-20, -20), new Vector2(v == null ? 40 : 60, 40) * s), new(m.Region, null))); zones.Add((plate, new(m.Region, null))); }
     }
     static readonly Color Chosen = new("fff3d0");
-    static string Percent(double x) { int i = (int)Math.Round(x); return percents[Math.Clamp(i, 0, 100)]; }
+    static string Percent(double x) { int i = (int)Math.Floor(x); return percents[Math.Clamp(i, 0, 100)]; }
     static readonly string[] percents = Enumerable.Range(0, 101).Select(i => i + "%").ToArray(), toWorld = Lore.Worlds.Select(w => "to " + w.InText).ToArray();
     HouseId HouseOf(int owner) => owner == View!.Seat ? View.Me.Id : View.Rival(owner)!.Id;
 

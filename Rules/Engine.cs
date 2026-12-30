@@ -289,6 +289,8 @@ public sealed partial class Engine
                 if (S.Houses[o.House].Circle.Any(p => p.Id == o.Person && p.GuestOf < 0)) Suborn(h, S.Houses[o.House], o.Person);
                 else Refund(h, o, "The person you meant to bribe is no longer there.");
                 break;
+            case OrderKind.OfferTruce or OrderKind.Duel when h.Relations[o.House] == Relation.Truce:
+                Refund(h, o, $"The truce with {NameOf(S.Houses[o.House])} was faster than your {(o.Kind == OrderKind.Duel ? "challenge" : "offer")}."); break;
             case OrderKind.Duel:
                 S.Houses[o.House].Decisions.Add(new Decision { Id = S.NextId++, Key = o.Choice == Balance.ToAYield ? "yield" : "duel", FromHouse = h.Seat });
                 h.DuelReady = S.Turn + Balance.RestTurns(pace); (h.Stances, h.Mercy) = (o.Stances, o.Mercy);

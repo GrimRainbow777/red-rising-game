@@ -47,7 +47,7 @@ public partial class Hints : Control
     static bool Any(GameScreen g, Obedience o) => Enum.GetValues<Caste>().Any(c => g.V.Me.Mood(c).Obedience == o);
     const float Stay = 16; const int Wide = 400;
 
-    readonly GameScreen g = null!; readonly PanelContainer card = new(); double left, rest = 1.5;
+    readonly GameScreen g = null!; readonly PanelContainer card = new(); double left, rest = 1.5; Note? now; int told;
     public Hints() { }
     public Hints(GameScreen game) { g = game; MouseFilter = MouseFilterEnum.Ignore; }
     /// <summary>Notes are for one player alone. Several people at one screen can ask each other.</summary>
@@ -59,9 +59,11 @@ public partial class Hints : Control
         if (!IsInstanceValid(g) || g.V.Over) { card.Visible = false; if (IsInstanceValid(g) && g.V.Over) { Teach.Hints = false; QueueFree(); } return; }
         if (!Teach.Hints) { QueueFree(); return; }
         bool calm = !g.Busy && !g.Map.Playing; card.Visible = calm && left > 0; if (!calm) return;
+        // Once a new turn has begun, an old note can be wrong.
+        if (left > 0 && now != null && told != g.V.Turn) { told = g.V.Turn; if (!now.When(g)) { left = 0; rest = 1.5; card.Visible = false; } }
         if (left > 0) { if (!card.GetGlobalRect().HasPoint(GetGlobalMousePosition())) left -= delta; if (left <= 0) rest = 7; Place(); return; }
         if ((rest -= delta) > 0) return; rest = .5; var seen = Teach.Seen; if (notes.FirstOrDefault(n => !seen.Contains(n.Key) && n.When(g)) is not { } note) return;
-        Teach.Seen = [.. seen, note.Key]; Say(note.Text);
+        Teach.Seen = [.. seen, note.Key]; (now, told) = (note, g.V.Turn); Say(note.Text);
     }
     void Say(string text)
     {
