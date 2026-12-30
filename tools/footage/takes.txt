@@ -1,0 +1,70 @@
+# KEY | where | commands. Numbers of "eye" are meters to the right, up and ahead of the middle of the city: from, to, angle. ~ counts from the floor.
+0a | city 0 | eye -60 ~4 -600 -125 400 -100 34; light 60 9
+0b | city 0 | eye 60 480 40 -160 520 300 36; light -70 12
+0c | city 0 | eye -20 420 -700 -160 490 300 28; light 40 7
+1a | city 1 | things; where harvester 4; where silo_a 2; eye -300 14 -80 -400 40 426 30; light 35 8
+1b | city 1 | eye 60 60 -420 -200 20 420 30; light -30 7
+2a | city 2 | things; eye 40 60 -520 0 -20 120 40; light 50 10
+2b | city 2 | eye -100 90 -430 10 -30 200 44; light -40 9
+2c | city 2 | eye 343 10 -150 290 20 0 46; light -50 9
+3a | city 3 | things; eye 0 30 -112 0 36 4 56
+3b | city 3 | eye 14 ~2.2 -62 0 26 10 60
+4a | city 4 | eye 220 130 -1700 0 250 300 42; light 35 6
+4b | city 4 | eye 0 40 60 0 210 600 62; light -60 8
+4c | city 4 | eye 30 ~3 230 0 90 600 60; light 40 7
+5a | city 5 | where ferry 6; where junk 4; where sail_barge 6; eye 60 45 -900 0 60 200 36; light 25 6
+5b | city 5 | eye 0 60 -420 0 80 257 45; light -35 7
+6a | city 6 | eye 420 14 -470 150 34 -176 44; light -40 8; sky Clouds=.8
+6b | city 6 | eye -60 18 -470 144 34 -176 44; light 35 8
+7a | city 7 | eye 160 22 -260 0 45 0 42; light 120 14
+7b | city 7 | eye -120 30 -240 0 45 0 42; light -40 8
+8a | city 8 | eye -60 60 -560 -40 60 400 40; light 10 7
+8b | city 8 | eye 155 200 -605 -76 19 258 44; light -50 9
+9a | city 9 | eye 40 14 -640 0 60 -110 36
+9b | city 9 | eye -202 90 -700 -46 60 -92 40
+10a | city 10 | eye -100 230 -640 19 170 200 42; light -45 9
+10b | city 10 | eye 150 150 110 30 190 330 50; light 100 12
+11a | city 11 | eye -72 200 -480 0 -60 133 44; light 70 14
+11b | city 11 | eye 60 90 -330 0 -20 160 50; light -30 9
+12a | city 12 | eye -300 120 -1900 60 -150 0 40; light -50 14
+12b | city 12 | eye 250 330 -820 0 60 0 50; light 60 12
+12c | city 12 | eye -6 -8999 -212 0 -9004 -120 62
+13a | city 13 | eye -163 700 -1500 0 640 500 40; light 40 6
+13b | city 13 | eye -300 930 780 45 1120 1224 46; light -50 8
+14a | city 14 | eye 0 18 -395 0 44 -60 52
+14b | city 14 | eye 860 1010 2250 1170 1085 3015 46
+15a | city 15 | eye -470 24 -150 -290 85 300 52; light 100 12
+15b | city 15 | eye 0 500 -2000 0 800 500 44; light -60 7
+15c | city 15 | eye 330 30 -260 60 260 500 62; light 90 9
+16a | city 16 | eye 365 1670 70 455 1700 300 46; light -70 9
+16b | city 16 | eye -508 1700 31 -440 1705 270 46; light 40 5
+17a | city 17 | eye -140 50 -760 40 170 60 44
+17b | city 17 | eye 60 22 -640 120 150 60 50
+18a | city 18 | eye 250 40 80 60 80 343 46
+18b | city 18 | eye -46 40 40 90 90 343 48
+19a | city 19 | eye 300 50 -420 375 80 0 48; light 100 10
+19b | city 19 | eye 560 350 1300 60 375 2064 40; light 60 6
+20a | city 20 | eye 0 206 -1072 0 74 0 42
+20b | city 20 | eye -300 130 -700 60 20 0 50; light -60 16
+21a | city 21 | where gantry 3; eye 330 14 120 124 150 437 56; light 40 9
+21b | city 21 | eye 400 40 -100 124 130 437 44; light -60 10
+22a | city 22 | eye 19 110 -924 53 120 71 46
+22b | city 22 | where junk 6; eye 20 8 -660 40 80 0 46
+23a | city 23 | where harvester 5; where grain_ship 2; eye 60 16 -120 -110 50 368 44; light 50 7
+23b | city 23 | eye 480 14 250 200 45 420 46; light -60 9
+24a | city 24 | eye -60 26 -420 -45 40 495 34; light 50 8
+24b | city 24 | where beacon 2; where fish_ring 3; eye 200 12 -330 -20 40 400 40; light -40 9
+25a | city 25 | eye -270 22 -240 -300 55 20 50; light 60 7
+25b | city 25 | eye 60 60 -560 -120 40 200 36; light -40 7
+26a | city 26 | eye 30 90 -700 10 150 480 40; light -60 14
+26b | city 26 | eye 60 40 -160 -10 130 300 56; light 70 12
+27a | city 27 | eye 90 14 -40 0 40 200 48; light -60 14
+27b | city 27 | eye -150 60 -520 0 30 200 32; light 50 8
+28a | city 28 | eye -20 150 -430 -16 -60 80 46; light 60 9
+28b | city 28 | eye -130 -190 -110 -16 -120 60 60
+29a | city 29 | eye -230 260 -880 30 -20 126 44; light -60 18
+29b | city 29 | where hull_ribs 3; eye 200 60 -500 0 0 0 50; light 90 14
+30a | city 30 | eye -110 130 -560 20 80 17 46; light 50 10
+30b | city 30 | eye -60 40 -300 0 120 0 56; light -60 14
+31a | city 31 | eye 420 30 720 654 110 1102 48; light 60 8
+31b | city 31 | eye -260 90 -560 60 40 240 38; light -50 9

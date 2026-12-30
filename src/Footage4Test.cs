@@ -9,7 +9,7 @@ namespace RedRising;
 /// The camera crew of the HC: takes the pictures of assets/footage out of the game's own cities, films and battles, without any panel, bar or word on them. tools/make_footage.py grades what it brings home.
 /// Every shot is two files: NAME.png, and NAME_z.png with the distance of every point, from which the grading makes haze and focus.
 /// shoot into DIR [W H] (where the pictures go and how large they are) | shoot NAME (what the city or the reel shows now)
-/// city eye X UP Z X UP Z WIDE [ROLL] (a free camera: from here to there, in meters to the right, up and ahead of the middle of the city. UP with ~ before it is counted from the floor there) | city eye off | city sky KEY=VALUE.. (parts of CityLook, for this visit) | city clean (the colors of the Society instead of an owner) | city where MODEL (in the same numbers)
+/// city eye X UP Z X UP Z WIDE [ROLL] (a free camera: from here to there, in meters to the right, up and ahead of the middle of the city. UP with ~ before it is counted from the floor there) | city eye off | city sky KEY=VALUE.. (parts of CityLook, for this visit) | city light SIDE HIGH [HOUR] (puts the sun SIDE degrees to the right of where the camera looks, so many degrees high) | city clean (the colors of the Society instead of an owner) | city where MODEL (in the same numbers)
 /// reel KEY [REGION] (one of Reels) | reel at T [X Y Z X Y Z WIDE [ROLL]] | reel off
 /// </summary>
 public static class Footage4Test
@@ -64,6 +64,11 @@ public static class Footage4Test
                 var l = city.Sky.Of with { }; foreach (var x in a.Skip(2)) { var (k, v) = (x.Split('=')[0], x.Split('=')[1]); var f = typeof(CityLook).GetProperty(k)!; f.SetValue(l, k == "Bodies" ? v.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(b => b.Split(',')).Select(b => new SkyBody(b[0], F(b[1]), F(b[2]), F(b[3]), F(b[4]))).ToArray() : f.PropertyType == typeof(float) ? F(v) : f.PropertyType == typeof(Color) ? new Color(v) : f.PropertyType.IsEnum ? Enum.Parse(f.PropertyType, v) : v == "true"); }
                 city.Under(l); if (a.Any(x => x.StartsWith("Hour"))) city.Sky.Hour = l.Hour; await Frames(2); break;
             }
+            case "light":
+            {
+                var way = -cam.GlobalBasis.Z; float hour = a.Length > 4 ? F(a[4]) : 17, turn = (hour - 6) / 12 * MathF.PI, want = Mathf.RadToDeg(MathF.Atan2(way.X, -way.Z)) + F(a[2]); city.Under(city.Sky.Of with { SunAz = want + 82 * MathF.Cos(turn), SunHigh = F(a[3]) / MathF.Sin(turn) }); city.Sky.Hour = hour; await Frames(2); break;
+            }
+            case "fresh": city.Under(CityLook.Of(p.Region)); city.Sky.Hour = CityLook.Of(p.Region).Hour; cam.Eye4Test = null; break;
             case "clean": stage.Facts4Test(f => Plainly(f)); Blank(); break;
             case "where": foreach (var t in stage.Things4Test(a[2]).Take(a.Length > 3 ? int.Parse(a[3]) : 12)) { var d = new Vector2(t.At.X, t.At.Z) - p.Centre; GD.Print($"{a[2]} at {d.Dot(p.Right):0} {t.At.Y:0} {d.Dot(p.Ahead):0}, front {Mathf.RadToDeg(-t.Yaw) - p.Look.ViewAz:0}, size {CityParts.Size(a[2]) * t.Scale:0}"); } break;
             case "spots": foreach (var t in p.Spots) { var d = new Vector2(t.At.X, t.At.Z) - p.Centre; GD.Print($"spot {t.Zone} {t.Name} at {d.Dot(p.Right):0} {t.At.Y:0} {d.Dot(p.Ahead):0}, reach {t.Radius:0}, high {t.Height:0}"); } foreach (var t in p.Stops) { var d = t.On - p.Centre; GD.Print($"stop {t.Name} at {d.Dot(p.Right):0} {t.Lift:0} {d.Dot(p.Ahead):0}, az {t.Az - p.Look.ViewAz:0}, down {t.Down:0}, away {t.Away:0}, wide {t.Fov:0}, room {t.Room}"); } GD.Print($"water {p.Water:0}, R {p.R:0}, sun {p.Look.SunAz - p.Look.ViewAz:0}, hour {p.Look.Hour:0.0}"); break;
