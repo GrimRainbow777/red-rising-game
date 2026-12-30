@@ -21,7 +21,7 @@ public static class Pacts
         const string title = "Offer a guest for a truce"; if (g.Orders.Find(o => o.Kind == OrderKind.Hostage && o.House == r.Seat) is { } sent) return g.Order("circle", $"{First(g, sent.Person)} goes to {g.HouseName(r.Seat)}", "", sent);
         if (Checker.Pledged(g.V, r) || g.V.Me.Circle.Any(p => p.GuestOf >= 0)) return null;
         var orders = g.V.Me.Circle.Select(p => new Order(OrderKind.Hostage) { House = r.Seat, Person = p.Id }).ToList(); string? no = orders.Count == 0 ? "Nobody is there to go." : orders.Any(o => g.Why(o) == null) ? null : g.Why(orders[0]);
-        return new ActionRow("circle", title, $"Holds until turn {Ends(g.V, r)}, but one of your circle has to go", orders.Count == 0 ? default : Balance.PriceOf(g.V.Me, orders[0]), no, "Somebody from your inner circle lives with them as a pledge of peace. Whoever breaks such a truce pays far more for it.", () => Choose(g, r), g);
+        return new ActionRow("circle", title, $"Until turn {Ends(g.V, r)}. One of yours goes", orders.Count == 0 ? default : Balance.PriceOf(g.V.Me, orders[0]), no, "Somebody from your inner circle lives with them as a pledge of peace. Whoever breaks such a truce pays far more for it.", () => Choose(g, r), g);
     }
     static string First(GameScreen g, int id) => g.PersonName(id).Split(' ')[0];
     static int Ends(PlayerView v, RivalView r) => Math.Min(v.Turns, v.Turn + 1 + Balance.GuestTruce(v.Turns, r.Id));
@@ -29,7 +29,7 @@ public static class Pacts
     /// <summary>Who shall go? The portraits of the circle side by side, each with what the House loses while they are away.</summary>
     static void Choose(GameScreen g, RivalView r)
     {
-        const int face = 192; var v = g.V; string name = g.HouseName(r.Seat); var window = g.Window; void Done() { g.CloseModal(); if (window != null) g.Open(window); else g.Refresh(); }
+        const int face = 216; var v = g.V; string name = g.HouseName(r.Seat); var window = g.Window; void Done() { g.CloseModal(); if (window != null) g.Open(window); else g.Refresh(); }
         var col = g.Dialog(1120); ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", Kit.Slab(1)); col.AddThemeConstantOverride("separation", 0); int home = v.Regions.FirstOrDefault(x => x.Owner == r.Seat)?.Id ?? v.Throne;
         var head = col.Add(new Control { ClipContents = true }.Quiet()).Min(0, 168); DecideDialog.Backdrop(head, home, Scene.Over(home, Scene.Night) with { Lamps = 2.2f, Wash = new(Ui.Of(r.Id), .3f) }, .8f); var title = head.Add(Kit.Pad(34, 0, 34, 0)).Fill().Add(Kit.Row(24)); title.Add(Kit.Badge(r.Id, 116));
         var words = title.Add(Kit.Col(3)).Grow().Mid(); words.Add(Kit.Label($"A pledge to {name}", 17, Ui.Ink(r.Id), Ui.Semi).Shadowed()); words.Add(Kit.Label("Who shall be their guest?", 34, Ui.Text, Ui.Title).Shadowed());
