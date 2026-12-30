@@ -195,3 +195,7 @@ def get(name):
     """"augustus" of the pilot, "obsidian_12" or "lune_4f_60_politico" (House or Color, number, m or f, age, office)."""
     if name in PILOT: return PILOT[name]
     a = name.split("_"); n = a[1].rstrip("mf") if len(a) > 1 else "1"; male = {"m": True, "f": False}.get(a[1][-1]) if len(a) > 1 else None; return clothe(make("gold" if a[0] in HOUSES else a[0], int(n), male, int(a[2]) if len(a) > 2 and a[2].isdigit() else None, a[0] if a[0] in HOUSES else ""), a[-1] if a[-1] in ("heir", "politico", "imperator") else "")
+
+def cast(faces=2, folk=4):
+    """Names for a whole game: every House with men and women in each office, and some people of every other Color. Same name, same person, for ever."""
+    return [f"{h}_{3 * i + k + 1 + 10 * (x == 'f')}{x}_{o}" for h in HOUSES for i in range(faces) for x in "mf" for k, o in enumerate(("heir", "politico", "imperator"))] + [f"{c}_{i + 1}{'mf'[i % 2]}" for c in COLORS if c != "gold" for i in range(folk)]

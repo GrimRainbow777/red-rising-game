@@ -2,8 +2,10 @@
 
     python make.py OUT_DIR name[:moods] ...  [scale=1] [samples=24] [bare]      names as in people.get, moods "lho" or nothing for all three
 
-Hair and clothes are made once for the calm face and stay for all moods, only the face is built again."""
-import os, sys, time, traceback
+Hair and clothes are made once for the calm face and stay for all moods, only the face is built again.
+
+    python make.py OUT_DIR cast scale=.6 samples=20      everybody of people.cast(), goes on where it stopped. OUT_DIR/<name>_<mood>.webp"""
+import os, subprocess, sys, time
 import bpy, numpy as np, cv2
 import base, head, people, studio, paint, eyes
 from mathutils import Matrix
@@ -55,9 +57,10 @@ def person(p, moods=("loyal", "doubtful", "hostile"), out=None, scale=1., sample
     print(f"  {p.name} {time.time() - t:.0f}s", flush=True); return pics
 
 if __name__ == "__main__":
-    out, *a = sys.argv[1:]; os.makedirs(out, exist_ok=True); o = dict(x.split("=") for x in a if "=" in x); bare = "bare" in a
-    for n in a:
-        if "=" in n or n == "bare": continue
-        n, _, m = n.partition(":")
-        try: person(people.get(n), [MOODS[c] for c in m or "ldh"], out, float(o.get("scale", 1)), int(o.get("samples", 24)), bare)
-        except Exception: traceback.print_exc()
+    out, *a = sys.argv[1:]; os.makedirs(out, exist_ok=True); o = dict(x.split("=") for x in a if "=" in x); bare = "bare" in a; names = [n for n in a if "=" not in n and n not in ("bare", "cast")] + (people.cast() if "cast" in a else [])
+    done = lambda n: all(os.path.exists(f"{out}/{n}_{m}.webp") for m in MOODS.values())
+    for i, n in enumerate(names):
+        if "cast" in a and done(n): continue
+        if len(names) > 1:                                                                # a process for each person: Blender does not give memory back
+            r = subprocess.run([sys.executable, __file__, out, n, *(["bare"] if bare else []), *(f"{k}={v}" for k, v in o.items())]).returncode; print(f"{i + 1}/{len(names)} {n} {'ok' if r == 0 else 'FAILED'}", flush=True); continue
+        n, _, m = n.partition(":"); p = people.get(n); p.name = n; person(p, [MOODS[c] for c in m or "ldh"], out, float(o.get("scale", 1)), int(o.get("samples", 24)), bare)
