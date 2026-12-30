@@ -11,11 +11,13 @@ namespace RedRising;
 /// </summary>
 public partial class HudGoal : GamePanel
 {
-    Popover? ways; Tile sign = null!; const int High = 36;
+    Popover? ways; Tile sign = null!; const int High = 36, Plate = 78;
+    /// <summary>Where it ends. The plate of a claim is higher than the line, and the map makes room for it.</summary>
+    public int Low { get; private set; }
 
     public override void Refresh()
     {
-        this.Clear(); AddThemeStyleboxOverride("panel", none); var v = Game.V; var row = this.Add(Kit.Row(10)); row.Alignment = BoxContainer.AlignmentMode.Center; var claim = Game.Orders.Find(o => o.Kind == OrderKind.PressClaim);
+        this.Clear(); Low = GameScreen.GoalTop + High; AddThemeStyleboxOverride("panel", none); var v = Game.V; var row = this.Add(Kit.Row(10)); row.Alignment = BoxContainer.AlignmentMode.Center; var claim = Game.Orders.Find(o => o.Kind == OrderKind.PressClaim);
         if (v.Over) Over(row);
         else if (v.Rivals.FirstOrDefault(r => r.Claiming) is { } rival) Alarm(row, rival);
         else if (v.Me.Claiming) Reign(row);
@@ -32,7 +34,7 @@ public partial class HudGoal : GamePanel
     /// <summary>Words that stand free between two hairlines. They light up under the pointer.</summary>
     Container Free(Container row, Color? line = null, int air = 64)
     {
-        var t = Make(row, air); foreach (var s in Kit.States) t.AddThemeStyleboxOverride(s, none); t.Draw += () => Hud.Band(t, new(default, t.Size), t.IsHovered() ? new(1, 1, 1, .8f) : line, t.IsHovered() ? .96f : .84f);
+        var t = Make(row, air); foreach (var s in Kit.States) t.AddThemeStyleboxOverride(s, none); t.Draw += () => Hud.Band(t, new(default, t.Size), t.IsHovered() ? new(1, 1, 1, .8f) : line, t.IsHovered() ? .97f : .9f, air);
         var r = t.Body.Min(0, High).Add(Kit.Row(12)); r.Alignment = BoxContainer.AlignmentMode.Center; return r;
     }
     static Control More() => new Chevron { Down = true }.Mid();
@@ -62,9 +64,9 @@ public partial class HudGoal : GamePanel
     /// <summary>The plate of a claim: whose it is, what can be done about it, and how many turns are left.</summary>
     void Proclaim(Container row, HouseId? who, Color back, string title, string text, int left = 0, int all = 0, bool glow = true)
     {
-        var t = Make(row, 0); var ink = Hud.On(back); foreach (var s in new[] { "normal", "hover", "pressed" }) { var b = Ui.Box(s == "hover" ? back.Lightened(.16f) : s == "pressed" ? back.Darkened(.12f) : back); b.ShadowColor = new(0, 0, 0, .5f); b.ShadowSize = 16; t.AddThemeStyleboxOverride(s, b); if (glow && s == "normal") t.Pulse(b, back.Lightened(.3f)); }
+        Low = GameScreen.GoalTop + Plate; var t = Make(row, 0); var ink = Hud.On(back); foreach (var s in new[] { "normal", "hover", "pressed" }) { var b = Ui.Box(s == "hover" ? back.Lightened(.16f) : s == "pressed" ? back.Darkened(.12f) : back); b.ShadowColor = new(0, 0, 0, .5f); b.ShadowSize = 16; t.AddThemeStyleboxOverride(s, b); if (glow && s == "normal") t.Pulse(b, back.Lightened(.3f)); }
         t.Draw += () => t.DrawRect(new Rect2(new(4.5f, 4.5f), t.Size - new Vector2(9, 9)), new(ink, .55f), false, 1);
-        var r = t.Body.Min(0, 78).Add(Kit.Pad(who == null ? 30 : 118, 6, 26, 8)).Add(Kit.Row(34)); var words = r.Add(Kit.Col(1)).Mid(); words.Add(Hud.Label(title, 23, ink, Ui.Title)); words.Add(Hud.Label(text, 16, ink, Ui.Medium));
+        var r = t.Body.Min(0, Plate).Add(Kit.Pad(who == null ? 30 : 118, 6, 26, 8)).Add(Kit.Row(34)); var words = r.Add(Kit.Col(1)).Mid(); words.Add(Hud.Label(title, 23, ink, Ui.Title)); words.Add(Hud.Label(text, 16, ink, Ui.Medium));
         if (who is { } h) { var c = t.Add(Kit.Badge(h, 100)).Quiet(); (c.Position, c.Size) = (new(12, -8), new(100, 100)); }
         if (all <= 0) return; var count = r.Add(Kit.Row(10)).Mid(); count.Add(Hud.Label($"{left}", 50, ink, Ui.CondBold)); var side = count.Add(Kit.Col(4)).Mid(); side.Add(Hud.Label(left == 1 ? "turn left" : "turns left", 16, ink, Ui.CondSemi)); side.Add(new Bars(all, all - left, ink, new(ink, .28f), 7, 4, 14));
     }

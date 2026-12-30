@@ -36,8 +36,8 @@ public partial class GameScreen : Control
     readonly HashSet<int> done = []; readonly List<GamePanel> panels = []; Control layer = null!, modal = null!; Control? folded, windowFrame; GameWindow? window; Container? windowBody, purse; ScrollContainer? windowScroll;
 
     // The layout, in the 1600 x 900 space of the interface.
-    // The bar at the top reaches from side to side. Pyramid, goal line, path and worlds stand on the axis of the window, and the two panels begin below the crest.
-    public const int Edge = 14, TopHeight = 60, PanelTop = 104, GoalTop = 87, LeftWidth = 272, RightWidth = 384, BottomHeight = 92, OrdersWidth = 434, WorldsWidth = 676, CastWidth = 146, EndWidth = 274;
+    // The bar at the top reaches from side to side. Pyramid, goal line and worlds stand on the axis of the window, and the two panels begin below the crest.
+    public const int Edge = 14, TopHeight = 60, PanelTop = 104, GoalTop = 87, LeftWidth = 272, RightWidth = 384, BottomHeight = 92, OrdersWidth = 434, WorldsWidth = 676, CastWidth = 146, EndWidth = 274, PathHeight = 30;
 
     public override void _Ready()
     {
@@ -50,7 +50,7 @@ public partial class GameScreen : Control
         Place(new HudGoal(), .5f, 0, .5f, 0, -1, GoalTop, 1, GoalTop + 10, GrowDirection.Both);
         Place(new HudOrders(), 0, 1, 0, 1, Edge, -foot + Edge, Edge + OrdersWidth, -Edge);
         Place(new HudWorlds(), .5f, 1, .5f, 1, -WorldsWidth / 2, -foot + Edge, WorldsWidth / 2, -Edge, GrowDirection.Both);
-        Place(new HudPath(), .5f, 1, .5f, 1, -1, -foot - 22, 1, -foot + 6, GrowDirection.Both);
+        Place(new HudPath(), .5f, 1, .5f, 1, WorldsWidth / 2 - 1, -foot + Edge + 1 - PathHeight, WorldsWidth / 2, -foot + Edge + 1, GrowDirection.Begin);
         // The place of the small HC screen that is always on: between the worlds and End turn, CastWidth x BottomHeight. In a city, where the worlds step aside, it stays.
         Place(new HudCast(), 1, 1, 1, 1, -Edge * 2 - EndWidth - CastWidth, -foot + Edge, -Edge * 2 - EndWidth, -Edge);
         Place(new HudEndTurn(), 1, 1, 1, 1, -Edge - EndWidth, -foot + Edge, -Edge, -Edge);
@@ -72,7 +72,7 @@ public partial class GameScreen : Control
     /// <summary>Tells the map and the city which part of the window the panels leave free.</summary>
     void Room()
     {
-        float right = RightWidth + Edge * 2, top = PanelTop + 20, high = Math.Max(200, Size.Y - top - BottomHeight - Edge * 2 - 34);
+        float right = RightWidth + Edge * 2, top = Math.Max(PanelTop + 20, Get<HudGoal>().Low + 10), high = Math.Max(200, Size.Y - top - BottomHeight - Edge * 2 - 34);
         Map.Clear = new Rect2(LeftWidth + Edge * 2, top, Math.Max(200, Size.X - LeftWidth - RightWidth - Edge * 4), high); city.Clear = new Rect2(Edge, top, Math.Max(200, Size.X - right - Edge), high);
         bool tight = GetWindow().Size.X < Size.X * .8f; if (tight == Hud.Tight) return; Hud.Tight = tight; if (panels.Count > 0 && layer.Visible) foreach (var p in panels) p.Refresh();
     }
@@ -184,7 +184,7 @@ public partial class GameScreen : Control
     public void Refresh()
     {
         ShowMap(); if (Map.Playing) return;
-        foreach (var p in panels) p.Refresh(); if (inside) city.Refresh(V, Orders);
+        foreach (var p in panels) p.Refresh(); Room(); if (inside) city.Refresh(V, Orders);
         if (window != null) FillWindow();
     }
 
