@@ -10,6 +10,9 @@ namespace RedRising;
 /// </summary>
 public partial class Pageant : Control
 {
+#if DEBUG
+    public SubViewport Picture4Test => view;
+#endif
     readonly SubViewport view = new() { OwnWorld3D = true, HandleInputLocally = false, RenderTargetUpdateMode = SubViewport.UpdateMode.Always }; readonly Camera3D eye = new() { Near = .08f, Far = 6000, KeepAspect = Camera3D.KeepAspectEnum.Height };
     public CitySky Sky = null!; public CityLife Life = null!; public CityField Field = null!; public Fleet Fleet = null!; public readonly Dictionary<string, List<Thing>> Things = []; readonly List<Actor> actors = []; public readonly bool Low = Settings.LowGraphics; OrbitView? space;
     public Transform3D Cam { get; private set; } = Transform3D.Identity; Transform3D back = Transform3D.Identity; public float T;
@@ -50,6 +53,9 @@ public partial class Pageant : Control
     /// <summary>Points the camera, and starts to collect what is drawn from there. Wide is the angle from the top of the picture to its bottom.</summary>
     public void Film(Vector3 from, Vector3 at, float wide, float roll = 0, float shake = 0)
     {
+#if DEBUG
+        if (Footage4Test.Eye is { } own) { (from, at, wide, roll) = own; shake = 0; }
+#endif
         var way = (at - from).Normalized(); way = (way + new Vector3(War.Drift(T * .5f), War.Drift(T * .4f + 40), War.Drift(T * .45f + 80)) * .006f + new Vector3(War.Drift(T * 23), War.Drift(T * 27 + 9), War.Drift(T * 25 + 17)) * (.02f * shake)).Normalized(); var side = way.Cross(Math.Abs(way.Y) > .98f ? Vector3.Forward : Vector3.Up).Normalized();
         var b = new Basis(side, side.Cross(way), -way) * new Basis(Vector3.Back, roll); Cam = new(b, from); back = Cam.AffineInverse(); eye.Transform = Cam; eye.Fov = wide; float tall = MathF.Tan(MapGeo.Rad(wide) / 2); space?.Aim(b, new(tall * view.Size.X / view.Size.Y, tall)); Fleet.Transform = Cam; Fleet.Focal = view.Size.Y / 2f / tall; Fleet.Clear();
     }
@@ -75,6 +81,9 @@ public abstract class Tableau(int region) : Reel
     protected abstract void Build();
     protected abstract void Play(float t);
     protected virtual Air Weather => default;
+#if DEBUG
+    public SubViewport Picture4Test => P.Picture4Test;
+#endif
     public override bool Ready() => CityStage.Kit() & Pictures.Aggregate(true, (all, p) => { MapArt.Get<Texture2D>(p); return all & MapArt.Settled(p); });
     protected virtual IEnumerable<string> Pictures => [];
     public override void Begin(Node host) { P = new Pageant(Look, Region); host.AddChild(P); Build(); P.Raise(); }
