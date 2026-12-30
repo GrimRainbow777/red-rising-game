@@ -15,7 +15,7 @@ public static partial class DecideDialog
     public static void Show(GameScreen g, Decision d)
     {
         var v = g.V; var ev = Events.Of(d.Key); var rival = d.FromHouse >= 0 && d.Key != "oath" ? v.Rival(d.FromHouse) : null; var restless = v.Me.Circle.MinBy(p => p.Loyalty); var guest = d.Key == "guest" ? rival?.Circle.FirstOrDefault(p => p.Id == d.Person) : null; var look = Of(g, d, rival, restless); ulong opened = Time.GetTicksMsec();
-        var (head, body) = Dialogs.Sheet(g, 820, Events.IsDuel(d.Key) ? 150 : 252, look.Scene, Events.IsDuel(d.Key) ? 11 : 14);
+        var (head, body) = Dialogs.Sheet(g, 820, Events.IsDuel(d.Key) ? 150 : d.Key is "base" or "refuge" ? 200 : 252, look.Scene, Events.IsDuel(d.Key) ? 11 : 14);
 
         var title = head.Add(Kit.Row(20)); title.Alignment = BoxContainer.AlignmentMode.Begin; title.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd; title.Add(Speaker(v, d, rival, restless) ?? Kit.Badge(look.Icon, look.Tint, 92));
         var words = title.Add(Kit.Col(0)).Grow().Mid(); words.Add(Kit.Label(look.From, 17, look.Tint.Lightened(.15f), Ui.Semi).Shadowed()); words.Add(Kit.Label(ev.Title, 34, Ui.Text, Ui.Title, true).Shadowed());
