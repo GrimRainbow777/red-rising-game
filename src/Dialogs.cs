@@ -35,12 +35,14 @@ public static class Dialogs
     {
         var c = g.Dialog(width, solid); c.Bare(); c.AddThemeConstantOverride("separation", 0); c.Add(badge).SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         // The lights of the city stay beside the words.
-        var s = Scene.Over(throne, Scene.Eclipse); var sky = new Control().Quiet(); sky.Add(new Vista(s with { Lat = s.Lat + 9, Lon = s.Lon - 30, Dawn = dawn, Lamps = lamps, Wash = new(tone, wash), Radius = 900 }).Behind(badge, c.GetParent<Control>())).Fill();
+        var s = Scene.Over(throne, Scene.Eclipse); var sky = new Control().Quiet(); sky.Add(new Vista(s with { Lat = s.Lat + 9, Lon = s.Lon - 30, Dawn = dawn, Lamps = lamps * .45f, Wash = new(tone, wash), Radius = 900 }).Behind(badge, c.GetParent<Control>())).Fill();
         // Toward the foot of the window the land sinks into the dark, because the city lights are coarse from this close.
-        var dusk = sky.Add(new TextureRect { Texture = Dusk, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()); dusk.SetAnchorsPreset(Control.LayoutPreset.FullRect); dusk.AnchorTop = .42f;
+        var dusk = sky.Add(new TextureRect { Texture = Deep, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()); dusk.SetAnchorsPreset(Control.LayoutPreset.FullRect); dusk.AnchorTop = .34f;
         sky.Add(new Beam(badge, c.GetParent<Control>(), tone)).Fill(); g.Backdrop(sky, fade); return c;
     }
-    static GradientTexture2D? foot;
+    static GradientTexture2D? foot, deep;
+    /// <summary>The same for a whole page, where nothing but the words shall be left at the foot.</summary>
+    static Texture2D Deep => deep ??= new GradientTexture2D { Width = 4, Height = 256, FillTo = new(0, 1), Gradient = new Gradient { Colors = [new(0, 0, 0, 0), new(0, 0, 0, .62f), new(0, 0, 0, .93f)], Offsets = [0, .45f, 1] } };
     /// <summary>Toward its lower edge a picture sinks into the dark, so that words can stand there.</summary>
     public static Texture2D Dusk => foot ??= new GradientTexture2D { Width = 4, Height = 256, FillTo = new(0, 1), Gradient = new Gradient { Colors = [new(0, 0, 0, 0), new(0, 0, 0, .36f), new(0, 0, 0, .82f)], Offsets = [0, .5f, 1] } };
     /// <summary>The red of the lowest layer on the title page, light enough for letters. The great pages use it for the Rising.</summary>

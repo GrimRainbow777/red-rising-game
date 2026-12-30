@@ -54,7 +54,7 @@ public partial class LoadPage : MenuPage
         else
         {
             col.Add(Kit.Label($"House {Lore.Of(Player(c)).Name}", 15, Ui.Ink(Player(c)), Ui.Medium));
-            var (now, all, words) = s is { Over: false, Lesson: { } l } ? (l.Chapter + 1, Guide.Chapters.Length, "Chapter ") : (s.Turn, c.Turns, ""); var far = row.Add(Kit.Col(5)).Mid().Min(Turns); var n = far.Add(Kit.Row(6)); if (words != "") n.Add(Kit.Label(words.Trim(), 15, Ui.Dim)); n.Add(Kit.Label($"{now}", 21, Ui.Text, Ui.CondBold)); n.Add(Kit.Label(s.Over ? "finished" : $"of {all}", 15, Ui.Dim)); far.Add(new Meter(100.0 * now / Math.Max(1, all), s.Over ? Ui.Mute : Ui.Text, 3)).Grow(false).Min(110, 3);
+            var (now, all, words) = s is { Over: false, Lesson: { } l } ? (l.Chapter + 1, Guide.Chapters.Length, "Chapter ") : (s.Turn, c.Turns, s.Over ? "Ended, turn" : ""); var far = row.Add(Kit.Col(5)).Mid().Min(Turns); var n = far.Add(Kit.Row(6)); if (words != "") n.Add(Kit.Label(words.Trim(), 15, Ui.Dim)); n.Add(Kit.Label($"{now}", 21, Ui.Text, Ui.CondBold)); if (!s.Over) n.Add(Kit.Label($"of {all}", 15, Ui.Dim)); far.Add(new Meter(100.0 * now / Math.Max(1, all), s.Over ? Ui.Mute : Ui.Text, 3)).Grow(false).Min(110, 3);
             Trimmed(row.Add(Kit.Label(Lore.NameOf(c.Map), 16, Ui.Text)).Min(Maps)).Mid(); var others = row.Add(Kit.Row(4)).Min(Others); foreach (var o in c.Seats.Where(o => o.House != Player(c))) others.Add(Kit.Badge(o.House, 26));
         }
         row.Add(Kit.Label(When(s.When), 15, Ui.Dim)).Mid().Min(Days).HorizontalAlignment = HorizontalAlignment.Right;

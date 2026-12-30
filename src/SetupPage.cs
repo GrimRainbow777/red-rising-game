@@ -120,7 +120,7 @@ public partial class SetupPage : MenuPage
     public override void Enter()
     {
         if (m.Problem != null) return;
-        m.Remember(); Menu.Main.Start(LocalMatch.New(m.Config()));
+        m.Remember(); Menu.Main.Enter(LocalMatch.New(m.Config()));
     }
 }
 
