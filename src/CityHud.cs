@@ -251,7 +251,7 @@ public partial class CityHud : Control
     {
         // From the place whose orders are open a line leads to them.
         if (open != null && menu.Visible && spots.TryGetValue(open, out var from)) { var r = menu.GetRect(); bool right = r.Position.X > from.At.X; bool turned = Turned(open, from.At); float past = right ? turned ? 20 : open.Reach + 14 : turned ? -open.Reach - 14 : -20; this.Thread(from.At + new Vector2(past, 0), new(right ? r.Position.X : r.End.X, Math.Clamp(from.At.Y, r.Position.Y + 8, r.End.Y - 8)), new(Ui.Silver, from.Alpha)); }
-        Leash(); foreach (var (m, (at, a)) in spots) if (m != hot && m != open) Pin(m, at.Round(), a, false); foreach (var (m, (at, a)) in spots) if (m == hot || m == open) Pin(m, at.Round(), a, true);
+        var over = open != null && menu.Visible ? menu.GetRect().Grow(8) : default; Leash(); foreach (var (m, (at, a)) in spots) if (m != hot && m != open && !over.HasPoint(at)) Pin(m, at.Round(), a, false); foreach (var (m, (at, a)) in spots) if (m == hot || m == open) Pin(m, at.Round(), a, true);
     }
     /// <summary>A small plate with the sign of the place, on a pole that stands on its roof, and beside it the name in the lettering of a chart, over what is there. A line in the metal of the House means that orders can be given.</summary>
     void Pin(Mark m, Vector2 at, float a, bool lit)
