@@ -210,7 +210,7 @@ public partial class SidePanel
         }
         Fleet(); if (!open || !ready) return;
         shown = frame; var inner = box.Add(Kit.Pad(RowButton.Air, 2, RowButton.Air, 10)).Add(Kit.Col(10)); var flow = inner.Add(Kit.Flow(6));
-        foreach (int f in bases.Take(4).Union([rainFrom])) { var chip = flow.Add(new Chip(() => { rainFrom = f; Rebuild(); }, $"Launch from {Lore.InText(f)}\n{WindowParts.Count(Free(f), "legion is", "legions are")} free there.", f == rainFrom)).Row; chip.Add(Kit.Label(Place(f), 15, Ui.Text, Ui.Cond)); chip.Add(Kit.Label($"{Free(f)}", 16, Ui.Dim, Ui.CondSemi)); if (f == rainFrom) RichTip.Etch(chip); }
+        foreach (int f in bases.Take(4).Union([rainFrom])) { var chip = flow.Add(new Chip(() => { rainFrom = f; Rebuild(); }, $"Launch from {Lore.InText(f)}\n{WindowParts.Count(Free(f), "legion is", "legions are")} free there.", f == rainFrom)).Row; chip.Add(Kit.Label(Place(f), 15, Ui.Text, Ui.Cond)); chip.Add(Kit.Label($"{Free(f)}", 16, Ui.Dim, Ui.CondSemi)); foreach (var side in new[] { "margin_left", "margin_right" }) chip.GetParent<MarginContainer>().AddThemeConstantOverride(side, 7); if (f == rainFrom) RichTip.Etch(chip); }
         Compose(box, inner, OrderKind.IronRain, rainFrom, region);
     }
 
