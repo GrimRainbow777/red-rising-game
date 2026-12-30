@@ -181,12 +181,12 @@ def draw(r):
 
 def mark(r):
     """The sign in one color, the way it is painted on a wall: spikes, helmet, slingBlade, every part cut free."""
-    crown(r); r.stroke(BLADE, WIDE, 1, ink=0); r.cut(along(.30, .10, .97), (2, 4, 4, 1))
+    crown(r); lames(r); r.stroke(BLADE, WIDE, 1, ink=7); r.cut(along(.30, .10, .97), (2, 4, 4, 1))
     for t in (.31, .505, .70): r.hole(np.array([on_blade(t - .012, 1.1), on_blade(t + .012, 1.1), on_blade(t + .002, .62)]))
     a, b = np.array([292., 850.]), np.array([84., 980.]); d = (b - a) / np.hypot(*(b - a)); n = np.array([-d[1], d[0]]); r.line(np.array([a, b]), 23, 0)
     for i in range(6): p = a + d * (46 + i * 30); r.cut(np.array([p + n * 30 - d * 11, p - n * 30 + d * 11]), 3.4)
     r.blob(88, 977, 30, 30, 1, ink=6); r.blob(305, 843, 35, 35, 1, ink=6); r.hole([(305 + 13 * math.cos(q), 843 + 13 * math.sin(q)) for q in np.arange(6) * math.tau / 6])
-    lames(r); r.shape([on_ring(q) for q in np.linspace(-92, 92, 40)] + [(690, 640), (334, 640)], 7); ring(r)
+    r.shape([on_ring(q) for q in np.linspace(-92, 92, 40)] + [(690, 640), (334, 640)], 7); ring(r)
     for q, *_ in FRONT: x, y = on_ring(q); r.hole([(x + 6.5 * math.cos(o), y + 6.5 * math.sin(o)) for o in np.linspace(0, 6.28, 14, endpoint=False)])
     with r.both(): r.shape(CHEEK, 7)
     r.hole("497,560! 527,560! 531,812! 512,800! 493,812!")
@@ -195,10 +195,10 @@ def mark(r):
 
 def small(r):
     """For 16 to 40 pixels: seven spikes, the helmet with its two slits, the hook of the slingBlade."""
-    for a, far, w in ((-84, 455, 46), (-56, 480, 50), (-28, 440, 50), (28, 440, 50), (56, 480, 50), (84, 400, 46), (0, 520, 56)):
+    for a, far, w in ((-82, 470, 50), (-55, 500, 56), (-28, 450, 56), (28, 450, 56), (55, 500, 56), (82, 430, 50), (0, 540, 64)):
         p, q, u = out(a, 150), out(a, far), out(a, 1) - C; n = np.array([-u[1], u[0]]); r.shape(np.array([p + n * w, p + (q - p) * .25 + n * w, q, p + (q - p) * .25 - n * w, p - n * w]), 16)
     p = curve("250,880 330,850 440,900 580,950 760,920 890,800 950,640 930,440", fine=14); r.line(p, (30, 44, 56, 62, 60, 48, 1), 0); r.line([(270, 872), (70, 990)], 40, 0)
-    r.shape("512,250! 640,276 722,380! 734,560 716,720 590,870! 512,800! 434,870! 308,720 290,560 302,380! 384,276", 26)
+    r.shape("512,250! 640,276 722,380! 734,560 716,720 590,870! 512,800! 434,870! 308,720 290,560 302,380! 384,276", 20)
     r.hole("512,560! 700,452! 690,548 650,590 546,650! 546,900! 478,900! 478,650! 374,590 334,548 324,452!")
 
 def blend(*c): return lambda t: tuple(float(np.interp(t, np.linspace(0, 1, len(c)), [x[i] for x in c])) for i in range(3))
