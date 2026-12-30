@@ -27,7 +27,7 @@ public partial class MapTip : PanelContainer
     {
         var words = col.Add(Kit.Label(text, 15, tint)); words.AutowrapMode = TextServer.AutowrapMode.WordSmart; words.Grow(); int lines = 0; float used = 0, room = Broad - (col is HBoxContainer ? 26 : 0); var font = words.GetThemeFont("font"); int big = words.GetThemeFontSize("font_size");
         foreach (string w in text.Split(' ')) { float wide = font.GetStringSize(w + " ", fontSize: big).X; if (lines == 0 || used + wide > room) { lines++; used = 0; } used += wide; }
-        words.CustomMinimumSize = new(room, lines * (font.GetHeight(big) + words.GetThemeConstant("line_spacing")) + 2); return words;
+        words.CustomMinimumSize = new(room, lines * font.GetHeight(big) + 2); return words;
     }
     static void Line(Control col, string icon, string text, Color? tint = null) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon(icon, 18, tint)).SizeFlagsVertical = SizeFlags.ShrinkBegin; Tell(r, text, tint); }
     /// <summary>A number with its word behind it.</summary>

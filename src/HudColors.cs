@@ -27,7 +27,7 @@ public partial class HudColors : GamePanel
     {
         var kept = IsInstanceValid(scroll) ? (scroll.CustomMinimumSize.Y, scroll.ScrollVertical) : (0, 0); this.Clear(); var v = Game.V; AddThemeStyleboxOverride("panel", Kit.Shared("colors", () => { var g = Kit.Glass(0); g.ContentMarginLeft = g.ContentMarginRight = 13; g.ContentMarginTop = 11; g.ContentMarginBottom = 9; return g; }));
         fresh = 2; if (seat != v.Seat) { seat = v.Seat; open = null; was = null; } var (then, _) = Hud.Ahead(v, Game.Orders); var col = this.Add(Kit.Col(0));
-        var head = col.Add(new Control()).Quiet().Min(0, 22); if (open is { } chosen) Title(head, chosen, then); else head.Add(new RichBox().Tip("The Colors\nEveryone is born into a Color, and each one carries a part of your House.\nA Color works for you while it is loyal, afraid, or enough of both.")).Fill().Add(Hud.Label("The Colors", 14, Ui.Text, Ui.Head));
+        var head = col.Add(new Control()).Quiet().Min(0, 22); if (open is { } chosen) Title(head, chosen, then); else head.Add(new RichBox().Tip("^The Colors\nEveryone is born into a Color, and each one carries a part of your House.\nA Color works for you while it is loyal, afraid, or enough of both.")).Fill().Add(Hud.Label("The Colors", 14, Ui.Text, Ui.Head));
         col.Add(Kit.Gap(5)); col.Add(Kit.Ticks()); col.Add(Kit.Gap(15));
 
         var all = Enum.GetValues<Caste>(); var now = all.ToDictionary(c => c, c => new Pyramid.Stone((float)v.Me.Mood(c).Loyalty, v.Me.Mood(c).Obedience, About(c, then))); const int wide = Inner - 14; // with the line of the Rising around it, it is as wide as the ticks
