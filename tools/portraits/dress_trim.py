@@ -66,7 +66,7 @@ class Skin:
         q = s.q; e = []
         for i in range(4):
             j = (i + 1) % 4; a = q[:, i]; b = np.where(q[:, j] >= 0, q[:, j], q[:, 0]); k = a >= 0; e.append(np.stack([a[k], b[k]], 1))
-        e = np.sort(np.concatenate(e), 1); e = e[e[:, 0] != e[:, 1]]; u, c = np.unique(e, axis=0, return_counts=True); link = {}; u = u[c == 1]
+        e = np.sort(np.concatenate(e), 1); e = e[e[:, 0] != e[:, 1]]; u, c = D.base.rows(e, return_counts=True); link = {}; u = u[c == 1]
         if on is not None: z = np.abs(s.v[on]) < 1e-7; u = u[z[u].all(1)]
         for a, b in u: link.setdefault((int(a), int(a)), []).append((int(b), int(b))); link.setdefault((int(b), int(b)), []).append((int(a), int(a)))
         return s._chains(link, lambda e: (e[0], e[0], 0.), least)

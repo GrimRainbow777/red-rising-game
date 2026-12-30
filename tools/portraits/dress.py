@@ -326,7 +326,7 @@ def objects(d, names=None):
     import bpy, dress_stuff as M
     for a in d.parts:
         if a["stuff"][0] == "fur": d.objects.append(_hair(a)); continue
-        o = base.mesh(a["name"], a["p"], [[int(i) for i in f if i >= 0] for f in a["q"]]); _uv(o, a["uv"]); d.objects.append(o)
+        o = base.mesh(a["name"], a["p"], np.asarray(a["q"], int)); _uv(o, a["uv"]); d.objects.append(o)
         for k, v in a["vals"].items(): x = o.data.attributes.new(k, "FLOAT", "POINT"); x.data.foreach_set("value", np.asarray(v, "f").ravel())
         o.data.materials.append(getattr(M, a["stuff"][0])(**a["stuff"][1]))
         if a["sub"]: x = o.modifiers.new("fine", "SUBSURF"); x.levels = x.render_levels = a["sub"]

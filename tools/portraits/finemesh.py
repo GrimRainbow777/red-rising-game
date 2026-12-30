@@ -5,7 +5,7 @@ import base
 
 def _cc(F, n):
     """One step of Catmull-Clark for quads: matrix (new x old) and the new quads. The old vertices stay first."""
-    nf = len(F); E = np.sort(np.stack([F, np.roll(F, -1, 1)], -1).reshape(-1, 2), 1); U, inv, cnt = np.unique(E, axis=0, return_inverse=True, return_counts=True); inv = inv.reshape(-1); ne = len(U)
+    nf = len(F); E = np.sort(np.stack([F, np.roll(F, -1, 1)], -1).reshape(-1, 2), 1); U, inv, cnt = base.rows(E, return_inverse=True, return_counts=True); inv = inv.reshape(-1); ne = len(U)
     fi = np.repeat(np.arange(nf), 4); FP = sp.csr_matrix((np.full(nf * 4, .25), (fi, F.ravel())), (nf, n))
     MID = sp.csr_matrix((np.full(ne * 2, .5), (np.repeat(np.arange(ne), 2), U.ravel())), (ne, n)); EF = sp.csr_matrix((np.ones(nf * 4), (inv, fi)), (ne, nf))
     rim = cnt != 2; w = np.where(rim, 1., .5); EP = sp.diags(w) @ MID + sp.diags(np.where(rim, 0, .25)) @ EF @ FP

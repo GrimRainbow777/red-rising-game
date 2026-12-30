@@ -45,7 +45,7 @@ def shade(p, neutral, objs):
     from scipy.spatial import cKDTree
     r = [places(o)[np.array([c.first_point_index for c in o.data.curves])] for o in objs if o.type == "CURVES" and len(o.data.curves) > 200]
     if not r: return None
-    P = head.fine_map(3).fine(neutral); r = np.concatenate(r); q = cKDTree(r[:: max(1, len(r) // 60000)]).query(P, k=6, distance_upper_bound=.012)[0]; q = np.where(np.isfinite(q), q, .012).mean(1) * 1000; k = .55 * np.exp(-(q / 3.6) ** 2)
+    P = head.fine_map(3).fine(neutral); r = np.concatenate(r); T = cKDTree(r[:: max(1, len(r) // 60000)]); near = head.fine_map(3).fine(np.isfinite(T.query(neutral[:base.BODY], distance_upper_bound=.045)[0]).astype(float)) > 0; q = np.full(len(P), 12.); d = T.query(P[near], k=6, distance_upper_bound=.012)[0]; q[near] = np.where(np.isfinite(d), d, .012).mean(1) * 1000; k = .55 * np.exp(-(q / 3.6) ** 2)
     return k, head.lin(people.TONE.get(p.wear.get("tone"), p.hair)) * .42
 
 CACHE = os.environ.get("RR_WARDROBE", "/tmp/v6_heads/wardrobe")

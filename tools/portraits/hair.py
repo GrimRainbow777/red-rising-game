@@ -83,7 +83,7 @@ class Head:
         cloth = [q for o in colliders for q in [self._sheet(o, lo, hi)] if len(q)]
         if cloth:
             # Clothes are open sheets in several layers, so their own sides say nothing. What lies nearer to the body than some cloth close by is under it, and hair is pushed out over the outermost.
-            p = np.concatenate(cloth); p = p[np.unique(np.floor(p / .003).astype(int), axis=0, return_index=True)[1]]; high = self._at(D.reshape(n), p); near = np.flatnonzero(self._at_box(g, p, .05)); d, i = cKDTree(p).query(g[near], k=6, workers=2, distance_upper_bound=.045); ok = np.isfinite(d[:, 0]); near, d, i = near[ok], d[ok], i[ok]
+            p = np.concatenate(cloth); c = np.floor(p / .003).astype(np.int64); p = p[np.unique((c - c.min(0)) @ np.array([1 << 40, 1 << 20, 1]), return_index=True)[1]]; high = self._at(D.reshape(n), p); near = np.flatnonzero(self._at_box(g, p, .05)); d, i = cKDTree(p).query(g[near], k=6, workers=2, distance_upper_bound=.045); ok = np.isfinite(d[:, 0]); near, d, i = near[ok], d[ok], i[ok]
             under = ((np.r_[high, -9][i] > D[near][:, None] + .0005) & (d < np.maximum(d[:, :1] * 1.6, .012))).any(1); D[near] = np.minimum(D[near], np.where(under, -d[:, 0], d[:, 0]))
             D = gaussian_filter1d(gaussian_filter1d(gaussian_filter1d(D.reshape(n), .6, 0), .6, 1), .6, 2).ravel()
         D = D.reshape(n).astype(np.float32); self.F = [D, *np.gradient(D)]

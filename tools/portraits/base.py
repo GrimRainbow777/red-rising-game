@@ -169,10 +169,17 @@ class Body:
     def __init__(s, obj, marks, co): s.obj, s.marks, s.co = obj, marks, co; s.old2new = np.r_[np.arange(BODY), np.full(len(co) - BODY, -1)]
     def __iter__(s): return iter((s.obj, s.marks))
 
+def rows(a, **k):
+    """np.unique(a, axis=0) for pairs of whole numbers from 0 on, ten times as fast and in the same order."""
+    n = int(a.max()) + 1 if len(a) else 1; r = np.unique(a[:, 0].astype(np.int64) * n + a[:, 1], **k); u = r[0] if k else r; u = np.stack([u // n, u % n], 1).astype(a.dtype); return (u, *r[1:]) if k else u
+
 def mesh(name, co, faces, uv=None, smooth=True):
     """A mesh object from numpy arrays, linked into the scene."""
     import bpy
-    me = bpy.data.meshes.new(name); me.from_pydata(np.asarray(co).tolist(), [], [list(map(int, f)) for f in faces]); 
+    me = bpy.data.meshes.new(name); co = np.asarray(co, "f").reshape(-1, 3); F = faces if isinstance(faces, np.ndarray) else None
+    if F is None: k = np.array([len(f) for f in faces], np.int32); i = np.fromiter((int(v) for f in faces for v in f), np.int32, int(k.sum()))
+    else: ok = F >= 0; k = ok.sum(1).astype(np.int32); i = F[ok].astype(np.int32)                                                                  # -1 in a row: a triangle among quads
+    me.vertices.add(len(co)); me.vertices.foreach_set("co", co.ravel()); me.loops.add(len(i)); me.loops.foreach_set("vertex_index", i); me.polygons.add(len(k)); me.polygons.foreach_set("loop_start", np.r_[0, np.cumsum(k)[:-1]].astype(np.int32)); me.update(calc_edges=True)
     if uv is not None: me.uv_layers.new(name="uv").data.foreach_set("uv", np.asarray(uv, "f").ravel())
     if smooth: me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
     me.update(); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); return o
