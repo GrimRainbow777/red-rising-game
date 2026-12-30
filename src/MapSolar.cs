@@ -55,7 +55,7 @@ public partial class MapSolar : Node3D
     {
         foreach (var p in Planets.Where(p => p.Around == null && !p.Hollow))
         {
-            p.Line = MapArt.Material("orbit", -5); p.Line.SetShaderParameter(Param.Tint, p.World is { } w ? MapArt.Of(w).Air.Lerp(new("7f9fe0"), .55f) : new Color("5a74b0"));
+            p.Line = MapArt.Material("orbit", -5); p.Line.SetShaderParameter(Param.Tint, Ui.Text);
             AddChild(new MeshInstance3D { Mesh = Circle(p.Orbit, 256), MaterialOverride = p.Line });
         }
     }
@@ -120,11 +120,14 @@ public partial class MapSolar : Node3D
         }
     }
 
+    /// <summary>An orbit as on a chart: a fine circle with a tick at every fifth degree, and a longer one at every thirtieth. UV.y tells the shader how strong a tick is.</summary>
     static ArrayMesh Circle(float r, int n)
     {
-        var v = new Vector3[n + 1]; var uv = new Vector2[n + 1]; for (int i = 0; i <= n; i++) { float a = i * MathF.Tau / n; v[i] = new(MathF.Cos(a) * r, 0, MathF.Sin(a) * r); uv[i] = new((float)i / n, 0); }
-        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.TexUV] = uv;
-        var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.LineStrip, arr); return m;
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); void Put(float turn, float away, float tick) { float a = turn * MathF.Tau; v.Add(new(MathF.Cos(a) * away, 0, MathF.Sin(a) * away)); uv.Add(new(turn, tick)); }
+        for (int i = 0; i < n; i++) { Put((float)i / n, r, 0); Put((i + 1f) / n, r, 0); }
+        for (int i = 0; i < 72; i++) { bool long0 = i % 6 == 0; float half = long0 ? .13f : .055f; Put(i / 72f, r - half, long0 ? 1 : .5f); Put(i / 72f, r + half, long0 ? 1 : .5f); }
+        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v.ToArray(); arr[(int)Mesh.ArrayType.TexUV] = uv.ToArray();
+        var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Lines, arr); return m;
     }
     MultiMeshInstance3D Belt(int count)
     {

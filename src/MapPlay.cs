@@ -43,7 +43,7 @@ public partial class MapStage
     void MakeStage()
     {
         Ships.Preload();
-        sparks = new Layer { Paint = DrawAct, MouseFilter = MouseFilterEnum.Ignore, Material = MapArt.Material("effect"), Visible = false }; crests = new Layer { Paint = DrawCrest, MouseFilter = MouseFilterEnum.Ignore, TextureFilter = TextureFilterEnum.LinearWithMipmaps, Visible = false };
+        sparks = new Layer { Paint = DrawAct, MouseFilter = MouseFilterEnum.Ignore, Material = MapArt.Material("effect"), Visible = false }; crests = new Layer { Paint = DrawCrest, Sheet = true, MouseFilter = MouseFilterEnum.Ignore, TextureFilter = TextureFilterEnum.LinearWithMipmaps, Visible = false };
         foreach (var l in new[] { sparks, crests }) { AddChild(l); l.SetAnchorsPreset(LayoutPreset.FullRect); } AddChild(dark = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, Visible = false }); dark.SetAnchorsPreset(LayoutPreset.FullRect); frame = this.Add(new FilmFrame()).Fill(); AddChild(banner = new MapBanner()); AddChild(tip = new MapTip());
     }
 

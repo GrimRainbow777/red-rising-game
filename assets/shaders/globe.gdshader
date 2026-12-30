@@ -203,7 +203,7 @@ void fragment() {
 		// Quiet slanted strokes along the border of land that can be reached.
 		float slant = abs(fract((uv.x * 360.0 * sin(uv.y * PI) + uv.y * 180.0) * 0.55) - 0.5) * 2.0, soft = fwidth(uv.y) * 180.0 * 1.3;
 		float hatch = smoothstep(0.52 - soft, 0.52 + soft, slant) * exp(-max(edge - 0.7, 0.0) * 0.9) * (1.0 - smoothstep(2.0, 2.9, edge)) * smoothstep(thin * 2.0, thin * 3.0, edge);
-		col = mix(col, near > 1.5 ? vec3(1.0, 0.50, 0.26) : vec3(0.86, 0.93, 1.0), hatch * 0.80 * selected_on * on);
+		col = mix(col, near > 1.5 ? vec3(1.0, 0.31, 0.24) : vec3(0.95, 0.95, 0.94), hatch * 0.80 * selected_on * on);
 	}
 	if (id == selected && selected_on > 0.0) {
 		float beat = 0.5 + 0.5 * sin(TIME * 2.6);

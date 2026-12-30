@@ -21,7 +21,7 @@ public partial class MapStage
     /// <summary>True for a fleet that is still on its way in the replay.</summary>
     bool Moving(int seat) => act is { What.Kind: HappeningKind.Fleet } a && a.What.Attacker == seat && a.What.Success && (!a.Film || !turned) || program.Any(p => p.What.Kind == HappeningKind.Fleet && p.What.Attacker == seat && p.What.Success);
     Paint HavenPaint(int who) => who == Praetorians ? Paint.Sovereign : OwnerPaint(who);
-    Color HavenColor(int who) => who == Praetorians ? new Color("e9ebf4") : OwnerColor(who);
+    Color HavenColor(int who) => who == Praetorians ? White : OwnerColor(who);
 
     /// <summary>The ships of a home fleet, the largest first. They follow the size of the House.</summary>
     ReadOnlySpan<ShipKind> HomeFleet(int who) => (who == Praetorians ? 8 : View!.Regions.Count(r => r.Owner == who)) switch
@@ -69,9 +69,16 @@ public partial class MapStage
         for (int i = 0; i < over.Count; i++) if (Haven(i, over.Count) is var (dock, k) && at.DistanceTo(dock + new Vector2(0, 40) * k) < 22 * k) return v.Regions.Where(r => r.Owner == over[i] && Lore.Regions[r.Id].World == w).Select(r => r.Id).DefaultIfEmpty(-1).First();
         return -1;
     }
+    /// <summary>The badge of a fleet between short wings: a triangle for a House, and for the Praetorians the pyramid of the Society in its circle. R is the radius of its charge.</summary>
     void Sign(Layer l, int who, Vector2 at, float r, float a)
     {
-        var c = HavenColor(who); l.Pill(new Rect2(at - new Vector2(r * 3.1f, 1.6f), new(r * 6.2f, 3.2f)), c.Alpha(.85f * a)); l.Stamp("disc", at, r * 1.35f, Night.Alpha(a)); l.Stamp("disc", at, r * 1.18f, c.Alpha(a)); if (who == Praetorians) l.Stamp("claim", at, r * .78f, Night.Alpha(a)); else l.Stamp(MapSheet.Crest(HouseOf(who)), at, r * .86f, Ui.Charge(HouseOf(who)).Alpha(a));
+        at = Still(at); var c = HavenColor(who); bool society = who == Praetorians; float half = society ? r * 1.5f : r * 1.8f, high = society ? -r * .45f : -r * 1.05f, thick = Math.Max(1.5f, r * .17f), step = r * .52f;
+        for (int pass = 0; pass < 2; pass++) for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 2; i++)
+        {
+            float y = high + i * step, from = society ? half : half - i * step * .577f, to = half + r * (2.1f - i * .9f), more = pass == 0 ? 1.3f : 0; l.Bar(at + new Vector2(side * (from - more), y), at + new Vector2(side * (to + more), y), thick + more * 2, pass == 0 ? Night.Alpha(.8f * a) : c.Alpha(a));
+        }
+        if (society) { l.Stamp("disc", at, r * 1.45f, Night.Alpha(a)); l.Stamp("disc", at, r * 1.28f, c.Alpha(a)); l.Stamp("disc", at, r * 1.12f, Night.Alpha(a)); l.Tri(at + new Vector2(0, r * .12f), -r * .78f, c.Alpha(a)); return; }
+        float tri = r * 2.1f - 2; l.Tri(at, tri, Night.Alpha(.92f * a), 2.6f); l.Tri(at, tri, White.Alpha(a), 1.1f); l.Tri(at, tri, c.Alpha(a)); l.Stamp(MapSheet.Crest(HouseOf(who)), at, r * .98f, Ui.Charge(HouseOf(who)).Alpha(a));
     }
     /// <summary>Which corner of its planet the fleets of the Solar System view keep to: 0 to 3 for left and right, above and below, 4 and 5 for higher up.</summary>
     readonly Dictionary<World, int> corner = [];

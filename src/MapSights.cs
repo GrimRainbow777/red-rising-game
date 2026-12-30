@@ -26,7 +26,8 @@ public partial class MapStage
     {
         foreach (var info in landmarks)
         {
-            var name = Kit.Label(info.Name, 15, Ui.Text, Ui.Cond); name.MouseFilter = MouseFilterEnum.Ignore; name.Visible = false; name.AddThemeColorOverride("font_shadow_color", new Godot.Color(0, 0, 0, .8f)); name.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = new(.02f, .03f, .05f, .55f), CornerRadiusBottomLeft = 9, CornerRadiusBottomRight = 9, CornerRadiusTopLeft = 9, CornerRadiusTopRight = 9, ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginBottom = 1 }); AddChild(name); sights.Add(new Landmark { Info = info, Name = name, Spin = sights.Count * 1.3f });
+            // Quieter than the name of a province: nobody can hold it.
+            var name = Kit.Label(info.Name, 13, White, Ui.Head); name.MouseFilter = MouseFilterEnum.Ignore; name.Visible = false; name.AddThemeColorOverride("font_outline_color", Night.Alpha(.75f)); name.AddThemeConstantOverride("outline_size", 6); AddChild(name); sights.Add(new Landmark { Info = info, Name = name, Spin = sights.Count * 1.3f });
         }
     }
     /// <summary>Makes the model the first time it is needed. Until its files are loaded there is nothing to see.</summary>
