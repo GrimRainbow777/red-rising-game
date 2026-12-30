@@ -15,7 +15,7 @@ the icons in `tools/icons`, the emblems in `tools/emblems`, the portraits in `to
 - Libre Baskerville, © 2012 The Libre Baskerville Project Authors (https://github.com/impallari/Libre-Baskerville)
 - Covered By Your Grace, the hand that writes on the holoNet, © 2010 Kimberly Geswein (https://fonts.google.com/specimen/Covered+By+Your+Grace)
 
-All four are licensed under the SIL Open Font License 1.1. The full texts are in `assets/fonts`.
+All four are licensed under the SIL Open Font License 1.1. The full texts are in `assets/fonts` and on the Credits page of the game.
 
 ## Worlds
 
