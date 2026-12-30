@@ -2,9 +2,11 @@
 
 usage: python sheet.py out.png [name ...]          big ones above, then every size on black, graphite and silver
        python sheet.py --grid out.png [name ...]   a plain overview with names
+       python sheet.py --tiny out.png [name ...]   24, 20, 16 and 13 pixels, magnified four times
        python sheet.py --check [name ...]          measures weight, gaps, lines and edges, and names icons that look alike
+       python sheet.py --plan                      the names in PLAN.md that nobody has drawn yet
 """
-import io, subprocess, sys
+import io, pathlib, re, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from pen import *
@@ -50,6 +52,15 @@ def grid(icons, out, size=96, cols=12):
     p.save(out)
 
 
+def tiny(icons, out, zoom=4):
+    rows = []
+    for s in (24, 20, 16, 13):
+        img = np.zeros((s + 8, len(icons) * 32 + 8, 3), float); img[:] = GROUNDS[1][0]
+        for i, n in enumerate(icons): stamp(img, sampled(alpha(n, *icons[n]), s), 8 + i * 32 + (24 - s) // 2, 4, (215, 215, 212))
+        rows.append(img)
+    a = np.concatenate(rows).clip(0, 255).astype("uint8"); Image.fromarray(a).resize((a.shape[1] * zoom, a.shape[0] * zoom), Image.NEAREST).save(out)
+
+
 def thin(s, d):
     """The parts of a shape that a pen of width d cannot draw."""
     rest = s - s.buffer(-d / 2 + .05, 8).buffer(d / 2 + .25, 8); return [g for g in parts(rest) if g.area > d and max(math.dist(*k) for k in zip(g.minimum_rotated_rectangle.exterior.coords, g.minimum_rotated_rectangle.exterior.coords[1:])) > 2.4 * d]
@@ -69,8 +80,17 @@ def check(icons, all_icons):
         print(f"{n:14}{w:6.1f}%{f'{x0:.0f} to {x1:.0f}, {y0:.0f} to {y1:.0f}':>22}  {'. '.join(say)}")
 
 
+def plan(icons):
+    text = (pathlib.Path(__file__).parent / "PLAN.md").read_text(); part = ""
+    for line in text.splitlines():
+        if line.startswith("## Set"): part = line[3:].split(",")[0]
+        if (m := re.match(r"\| `(\w+)`", line)) and m[1] not in icons: print(f"{part}: {line.strip('| ')}")
+
+
 if __name__ == "__main__":
-    a = sys.argv[1:]; mode = a.pop(0) if a and a[0].startswith("--") else ""; out = a.pop(0) if mode != "--check" else ""; known = every(); chosen = {n: known[n] for n in a} if a else known
+    a = sys.argv[1:]; mode = a.pop(0) if a and a[0].startswith("--") else ""; out = a.pop(0) if mode in ("", "--grid", "--tiny") else ""; known = every(); chosen = {n: known[n] for n in a} if a else known
     if mode == "--check": check(chosen, known)
+    elif mode == "--plan": plan(known)
     elif mode == "--grid": grid(chosen, out)
+    elif mode == "--tiny": tiny(chosen, out)
     else: big(chosen, out)

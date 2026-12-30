@@ -1,7 +1,7 @@
 """The drawing tools for the icons of the interface: flat shapes on a grid of 96 x 96, joined and cut like paper.
 
 Every icon is two planes: the lit one, solid white, and the shaded one, white at SHADE. The game tints both with one color.
-Read docs/ICONS.md before you draw. Angles are in degrees, 0 to the right and 90 up. y grows downward, as in SVG.
+Read PLAN.md before you draw. Angles are in degrees, 0 to the right and 90 up. y grows downward, as in SVG.
 """
 import math
 from shapely import affinity as af
