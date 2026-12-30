@@ -283,7 +283,7 @@ public partial class Dev : Node
                 pointer = new(float.Parse(a[1]), float.Parse(a[2])); Input.WarpMouse(pointer); await Frames(1); foreach (bool down in new[] { true, false }) { var p = pointer; Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = down }); await Frames(2); } break;
             case "press":
             {
-                string text = string.Join(' ', a.Skip(1)); if (Main.FindChildren("*", "", true, false).OfType<Button>().LastOrDefault(b => b.IsVisibleInTree() && (b.Text == text || b.TooltipText.Split('\n')[0] == text)) is not { } b) { GD.PushError("no button " + text); break; }
+                string text = string.Join(' ', a.Skip(1)); var all = Main.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.IsVisibleInTree()).ToList(); if ((all.LastOrDefault(b => b.Text == text || b.TooltipText.Split('\n')[0] == text) ?? all.LastOrDefault(b => (b.Text == "" ? b.TooltipText : b.Text).StartsWith(text))) is not { } b) { GD.PushError("no button " + text); break; }
                 var at = b.GetGlobalTransformWithCanvas() * (b.Size / 2) * GetViewport().GetFinalTransform().Scale; await Do(["click", $"{at.X}", $"{at.Y}"]); break;
             }
             case "key": foreach (bool down in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = down }); await Frames(2); break;

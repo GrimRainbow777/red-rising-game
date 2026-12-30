@@ -20,8 +20,8 @@ public partial class SidePanel
     void Drive()
     {
         if (!Balance.Digs(region, Here.Mines) || Here.CrueltyEnds >= V.Turn && Here.Cruelty != "") return;
-        bool open = grim || planned.Any(o => o.Kind == OrderKind.Cruelty && o.Region == region); var head = body.Add(new RowButton(() => { grim = !open; Rebuild(); }, "Cruel means\nMore helium-3 for some turns, and a chance every turn that all of Mars hears how. Refugees go to the Rising either way.", height: 32)).Row;
-        head.Add(Kit.Icon("mine", 18, Ui.Bad)); head.Add(Kit.Label("Cruel means", 15, Ui.Text, Ui.Medium)).Grow(); head.Add(Kit.Label("more helium-3, at a risk", 14, Ui.Dim, Ui.Cond)); head.Add(new Chevron { Down = open }); if (!open) return;
+        bool open = grim || planned.Any(o => o.Kind == OrderKind.Cruelty && o.Region == region); var fold = new RowButton(() => { grim = !open; Rebuild(); }, "Cruel means\nMore helium-3 for some turns, and a chance every turn that all of Mars hears how. Refugees go to the Rising either way.", height: 48);
+        into = body.Add(Kit.Col(0)); into.Add(fold); var head = fold.Row; head.Add(Kit.Icon("mine", 24, Ui.Bad)); var words = head.Add(Kit.Col(-1)).Grow().Mid(); words.Add(Kit.Label("Cruel means", 16, Ui.Text, Ui.Medium)); words.Add(Kit.Label("More helium-3, at a risk", 14, Ui.Dim)); head.Add(new Chevron { Down = open }); if (!open) return;
         var now = IncomeOf(V.Mine);
         foreach (var m in Balance.Cruelties)
         {
