@@ -70,7 +70,7 @@ def grip(r):
     r.stroke(np.array([a, b]), 17, 22, 40, groove=6, steep=4, ink=4); r.stuff = "cloth"; m = 11
     for i in range(m):
         p = a + d * (30 + (long - 56) * i / (m - 1)); s = 21.5 + 1.8 * math.sin(i * 2.3); e = 9 + 1.5 * math.sin(i * 1.7)
-        r.stroke(bezier(p + n * s - d * e, p - d * 1.5, p - n * s + d * e, n=8), 15, (4, 5, 4), (49, 65, 49), k=2, groove=4, reach=2.4, strands=6, depth=.42, steep=2.5, ink=None)
+        r.stroke(bezier(p + n * s - d * e, p - d * 1.5, p - n * s + d * e, n=8), 15, (6, 8, 6), (48, 63, 48), k=2, groove=4, reach=2.4, strands=5, depth=.5, steep=2.5, ink=None)
     for line, w, h in (("150,948 158,968 150,990 164,1012", (9, 11, 10, 7), 44), ("136,956 128,976 134,994 122,1010", (8, 10, 9, 5), 50)): r.stroke(line, w, (5, 7, 6, 4), h, strands=4, depth=.3, groove=4, steep=3, ink=None)        # the torn end of the strip
     r.stuff = "iron"; r.blob(*b, 26, 26, 78, 34, how="lay", groove=7, reach=4, ink=4); r.stroke(np.array([a + d * (long - 32) + n * 24, a + d * (long - 32) - n * 24]), 7, 9, 58, groove=5, ink=3)
     r.stroke(np.array([a + d * 22 + n * 25, a + d * 22 - n * 25]), 8, 10, 58, groove=5, ink=3)
@@ -166,11 +166,14 @@ def age(r):
     solid = r.H > 0; is_ = lambda *n: np.isin(r.S, [r._id(x) for x in n]) & solid
     soft = cv2.GaussianBlur(is_("iron", "paint").astype(F), (0, 0), 3 * r.k); hammer(r, is_("iron") & (soft > .8)); hammer(r, is_("paint") & (soft > .8), 34, 125); hammer(r, is_("ray"), 24, 170, 9)
     X, Y = r.grid(); u, v = (cv2.resize(cv2.GaussianBlur(a, (0, 0), 12), (r.n, r.n)) for a in _across()); r.comb((u, v), .13, cv2.GaussianBlur(is_("bare").astype(F), (0, 0), r.k), length=22, grain=1.6)     # the marks of the grindstone
-    pits = cloud(r, 33, ((150, .5), (320, .5))); r.H += pits * sum(cv2.GaussianBlur(is_(n).astype(F), (0, 0), 1.5 * r.k) * a for n, a in (("iron", .25), ("paint", .17), ("ray", .13), ("cloth", .6)))       # raw metal is never quite even
+    pits = cloud(r, 33, ((150, .5), (320, .5))); r.H += pits * sum(cv2.GaussianBlur(is_(n).astype(F), (0, 0), 1.5 * r.k) * a for n, a in (("iron", .25), ("paint", .17), ("ray", .13), ("cloth", .3)))       # raw metal is never quite even
     H = np.maximum(r.H, 0); edge = sum((H - cv2.GaussianBlur(H, (0, 0), s * r.k)) / s for s in (2, 4)); a, b = cloud(r, 7), cloud(r, 21); d = cv2.distanceTransform(solid.astype(np.uint8), cv2.DIST_L2, 5) / r.k
     iron, paint, bars = is_("iron", "rivet"), is_("paint"), is_("ray")
     soot = np.clip((Y - 560) / 420, -.5, .6) + .62 * cloud(r, 51, ((7, .7), (22, .5), (70, .35), (200, .2))); r.S[paint & (soot > .10)] = r._id("paint1"); r.S[paint & (soot > .42)] = r._id("paint2")
-    r.S[paint & ((edge > .62 + .22 * a) | (a + .5 * b > 1.02))] = r._id("iron"); r.S[iron & (b + a * .4 > .72) & (edge < .4)] = r._id("rust")
+    g = np.random.default_rng(3)                                                                            # rust that ran down from the bolts and the slots
+    for x, y in [(512 + e * x, y) for e in (-1, 1) for x, y in ((52, 520), (112, 494), (178, 592), (174, 650), (152, 706), (108, 760), (70, 690), (96, 680), (116, 672), (74, 724), (100, 714), (78, 754), (92, 416), (40, 398), (140, 440))] + [(368, 646), (392, 642), (424, 632)]:
+        l, w = g.uniform(22, 62), g.uniform(2.2, 5); t = np.linspace(0, 1, 9)[:, None]; m = np.hstack([x + np.cumsum(g.normal(0, .7, (9, 1)), 0), y + t * l]); v = np.hstack([w * (1 - t) ** .7 * g.uniform(.6, 1.2, (9, 1)), 0 * t]); mask = cv2.fillPoly(np.zeros((r.n, r.n), np.uint8), [(np.vstack([m - v, (m + v)[::-1]]) * r.k).astype(np.int32)], 1); r.S[paint & (mask > 0)] = r._id("drip")
+    r.S[paint & ((edge > .54 + .22 * a) | (a + .5 * b + .25 * np.clip((Y - 640) / 200, 0, 1) > .84))] = r._id("iron"); r.S[iron & (b + a * .4 > .72) & (edge < .4)] = r._id("rust")
     r.S[(iron | paint) & (edge > .78 + .2 * b)] = r._id("bare"); r.S[solid & (d < 2.6 + .8 * a) & ~is_("cloth", "dark", "eye")] = r._id("bare")
     q = np.hypot(X - C[0], Y - C[1]) + 16 * b; step = np.clip((q - 130) / 190 * STEPS, 0, STEPS - 1).astype(int)
     hole = is_("eye"); w = cv2.distanceTransform(hole.astype(np.uint8), cv2.DIST_L2, 5) / r.k; heat = np.clip(w / 7.5, 0, 1) * (1.12 - .85 * np.clip((np.abs(X - 512) - 40) / 125, 0, 1) ** 1.6) + .16 * b
@@ -204,13 +207,13 @@ def small(r):
     r.hole("512,560! 700,452! 690,548 650,590 546,650! 546,900! 478,900! 478,650! 374,590 334,548 324,452!")
 
 def blend(*c): return lambda t: tuple(float(np.interp(t, np.linspace(0, 1, len(c)), [x[i] for x in c])) for i in range(3))
-_heat = blend((.66, .045, .010), (.60, .085, .028), (.48, .20, .12), (.52, .44, .40), (.62, .62, .63), (.68, .69, .72))
-STUFFS = {"iron": ((.165, .158, .155), 1, .38, 0, .9), "rivet": ((.36, .35, .34), 1, .30, 0, .8), "paint": ((.40, .012, .010), .9, .37, .1, 1.15), "paint1": ((.25, .008, .007), .85, .44, .05, 1.2), "paint2": ((.135, .006, .005), .8, .52, 0, 1.2), "rust": ((.23, .060, .020), .4, .62, 0, .7), "bare": ((.74, .75, .77), 1, .20, 0, .25), "heat": ((.50, .05, .015), .3, .5, 0, .3),
-          "cloth": ((.12, .005, .005), .1, .9, 0, 1.2), "dark": ((.004, .003, .003), 0, .8, 0, 0), "ray": ((.6, .6, .6), 1, .28, 0, .8), "void": ((.004, .004, .005), 0, .9, 0, 0),
+_heat = blend((.62, .030, .008), (.56, .060, .020), (.46, .17, .10), (.52, .44, .40), (.62, .62, .63), (.68, .69, .72))
+STUFFS = {"iron": ((.165, .158, .155), 1, .38, 0, .9), "rivet": ((.36, .35, .34), 1, .30, 0, .8), "paint": ((.40, .012, .010), .9, .37, .1, 1.15), "paint1": ((.25, .008, .007), .85, .44, .05, 1.2), "paint2": ((.135, .006, .005), .8, .52, 0, 1.2), "drip": ((.105, .026, .010), .6, .58, 0, 1), "rust": ((.23, .060, .020), .4, .62, 0, .7), "bare": ((.74, .75, .77), 1, .20, 0, .25), "heat": ((.50, .05, .015), .3, .5, 0, .3),
+          "cloth": ((.23, .007, .007), .85, .52, 0, 1.3), "dark": ((.004, .003, .003), 0, .8, 0, 0), "ray": ((.6, .6, .6), 1, .28, 0, .8), "void": ((.004, .004, .005), 0, .9, 0, 0),
           **{f"ray{i}": (_heat(i / (STEPS - 1)), 1, .27, 0, .8) for i in range(STEPS)}}
 _fire = blend((.10, .006, .0), (.55, .035, .004), (1.3, .14, .012), (2.2, .42, .04), (3.2, 1.0, .12), (4.2, 2.2, .5))
 STUFFS.update({f"fire{i}": ((.05, .01, .004), 0, .6, 0, 0) for i in range(FIRES)}); GLOW = {f"fire{i}": (_fire(i / (FIRES - 1)), .16) for i in range(FIRES)}
-GLOW.update({f"ray{i}": ((.24 * (1 - i / 5) ** 1.5, .026 * (1 - i / 5) ** 1.7, .002), .35) for i in range(5)})                        # the crown still holds the heat of the forge
+GLOW.update({f"ray{i}": ((.17 * (1 - i / 5) ** 1.6, .013 * (1 - i / 5) ** 1.8, .001), .35) for i in range(5)})                        # the crown still holds the heat of the forge
 AGE = dict(patina=(.10, .020, .008))
 LIGHT = 1.6
 def badge(r, d): d[:] = -99; r.ground(0, stuff="void")
