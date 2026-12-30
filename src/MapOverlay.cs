@@ -35,7 +35,7 @@ public partial class MapStage
         bool solarView = face == null; foreach (var l in new[] { sparks, crests }) if (l.Visible = act != null && arrived && !Flying) { l.Position = -Origin; l.QueueRedraw(); }
         foreach (var p in solar.Planets) p.Hover = MapGeo.Damp(p.Hover, solarView && p.World is { } on && Current == null && (hover.World == on || hinted == on) ? 1 : 0, 12, dt);
         var h = new HashCode(); h.Add(lens.Focal); h.Add(lens.Centre); h.Add(lens.View); h.Add(turn.Lon); h.Add(turn.Lat); h.Add(turn.Bend); h.Add(turn.Tall); h.Add(ink); h.Add(room.Position); h.Add(room.Size); if (trip != null) h.Add(ball); ulong view = (ulong)h.ToHashCode();
-        bool popping = false; foreach (var s in sats) popping |= s.Pop < 1;
+        Dodge(dt); bool popping = false; foreach (var s in sats) popping |= s.Pop < 1;
         bool still = view == lastView && !popping; if (!still || !resting) dirty = true; resting = still; lastView = view; Layer.Pixel = 1 / Math.Max(GetScreenTransform().Scale.X, .1f); brief = Layer.Pixel > 1.3f;
         // The planets of the Solar System always move a little.
         if (!dirty && !(solarView && ink > 0)) return;
@@ -70,7 +70,9 @@ public partial class MapStage
             if (r.Satellite)
             {
                 int k = sats.FindIndex(s => s.Region == i); if (k < 0) { markPool.Add(m); continue; } var s = sats[k]; float size = s.Extent * s.Unit;
-                m.Spot = s.At; m.Vis = MapGeo.Ease(s.Pop * 1.4f - .4f); float under = i == GanymedeMoon ? s.Unit * 2.35f : s.Works != null ? size * 1.05f : size * 1.24f; m.At = i == Dockyards ? Above(s, size * 1.05f, m) : s.At + new Vector2(0, under + (View?.Regions[i].Forts > 0 ? 38 : 26)); if (surface && stacked) m.At = m.At.Lerp(s.At - new Vector2(size * 1.05f + m.Half + 14, 27), MapGeo.Ease(Unrolled));
+                m.Spot = s.At; m.Vis = MapGeo.Ease(s.Pop * 1.4f - .4f); float under = i == GanymedeMoon ? s.Unit * 2.35f : s.Works != null ? size * 1.05f : size * 1.24f; m.At = i == Dockyards ? Above(s, size * 1.05f, m) : s.At + new Vector2(0, under + (View?.Regions[i].Forts > 0 ? 38 : 26)); if (surface && stacked) m.At = m.At.Lerp(s.At - new Vector2(size * 1.05f + m.Half + 14, 41), MapGeo.Ease(Unrolled));
+                // Where a note covers its place below the moon, it stands beside it.
+                else if (asideOn > 0 && i != Dockyards && Boxes(m) is var (badge, words) && badge.Merge(words).Intersects(asideFull)) m.At = m.At.Lerp(s.At + new Vector2(under + m.Side + 4, -8), MapGeo.Ease(asideOn));
             }
             else { Project(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out m.Spot, out m.Vis); m.At = m.Spot; if (m.Vis <= .01f) { markPool.Add(m); continue; } }
             marks.Add(m);
@@ -284,6 +286,7 @@ public partial class MapStage
         if (MarkOf(Dockyards) is { Vis: > .1f } yard && sats.Find(s => s.Region == Dockyards) is { } ring && Boxes(yard).Words is var said && ring.At.X > said.End.X)
         {
             var end = ring.At + Vector2.FromAngle(MapGeo.Rad(218)) * (ring.Unit * ring.Extent * 1.05f); var bend = new Vector2(Math.Min(end.X - 14, said.End.X + 26), said.GetCenter().Y); if (bend.X > said.End.X) { l.Stroke(new(said.End.X - 2, bend.Y), bend, White.Alpha(.7f * yard.Vis)); l.Stroke(bend, end, White.Alpha(.7f * yard.Vis)); }
+            else { float r = ring.Unit * ring.Extent * 1.05f, x = Math.Max(said.End.X - 14, ring.At.X - r * .96f), y = ring.At.Y - MathF.Sqrt(Math.Max(0, r * r - (x - ring.At.X) * (x - ring.At.X))); if (y > said.End.Y + 8) l.Stroke(new(x, said.End.Y - 22), new(x, y), White.Alpha(.7f * yard.Vis)); }
         }
         for (int i = 0; i < count; i++) if (Lore.Regions[i].World == w) foreach (int j in Lore.Regions[i].Links)
         {
@@ -335,7 +338,13 @@ public partial class MapStage
     /// <summary>Puts the plate of an arrow where it hides the least, as close to the middle of its way as possible.</summary>
     void Mid(int n, string icon, string text, bool attack, string chance)
     {
-        Tag best = default; float least = 1e9f; for (int i = 0; i < 9; i++) { int k = Math.Clamp((int)((.5f + (i + 1) / 2 * (i % 2 == 0 ? .075f : -.075f)) * n), 0, n - 1); var t = new Tag(way[k], icon, text, attack, fade[k], chance); float cost = Crowd(t.Box) + i * 12; if (cost < least) { least = cost; best = t; } }
+        Tag best = default; float least = 1e9f, len = 0; for (int i = 1; i < n; i++) len += way[i].DistanceTo(way[i - 1]);
+        for (int i = 0; i < 9; i++)
+        {
+            int k = Math.Clamp((int)((.5f + (i + 1) / 2 * (i % 2 == 0 ? .075f : -.075f)) * n), 0, n - 1); var d = (way[Math.Min(k + 1, n - 1)] - way[Math.Max(k - 1, 0)]).Normalized(); var side = new Vector2(-d.Y, d.X); var on = new Tag(way[k], icon, text, attack, fade[k], chance);
+            // On a short arrow the plate would hide the arrow itself, so there it stands beside it.
+            for (int s = -1; s <= 1; s++) { var t = on with { At = on.At + side * (s * (Reach(on.Box, side) + 12)) }; float cost = Crowd(t.Box.Grow(3)) + i * 12 + (s == 0 ? Math.Max(0, 2 * Reach(on.Box, d) + 52 - len) * 40 : 150); if (cost < least) { least = cost; best = t; } }
+        }
         notes.Add(best);
     }
 

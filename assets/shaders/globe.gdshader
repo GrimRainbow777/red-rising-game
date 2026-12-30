@@ -22,7 +22,7 @@ uniform vec3 lamp : source_color = vec3(1.0, 0.72, 0.38);
 uniform float lamp_day = 0.10;            // how much of the city lights is left at noon
 uniform vec4 domes[10];                   // the shields over the great cities: direction from the centre, and radius
 uniform int dome_count = 0;
-// Who owns what, now and before the last change. a = how strongly the province is colored.
+// Who owns what, now and before the last change. a = how strongly the province is colored: 0 for a minor House, 0.92 for the Rising, 0.96 for the player and 1 for any other House.
 uniform vec4 owners[48] : source_color;
 uniform vec4 owners_was[48] : source_color;
 uniform sampler2D realm : repeat_enable, filter_linear;       // how far it is to the edge of the owner's land, 1 for 6 degrees or more
@@ -194,7 +194,14 @@ void fragment() {
 	float hair = smoothstep(from + pen * 5.2, from + pen * 5.9, deep) * (1.0 - smoothstep(from + pen * 6.1, from + pen * 6.9, deep)) * smoothstep(0.34, 0.24, px);
 	// The ground gets darker beside the line, because some seas have nearly the color of a House.
 	col *= 1.0 - 0.34 * wash * outer * smoothstep(from, from + pen, deep) * (1.0 - smoothstep(from + pen * 3.5, from + pen * 9.0, deep));
-	col = mix(col, own.rgb * (0.70 + 0.36 * day), max(stripe * 0.97, hair * 0.55) * wash * outer);
+	// Every eye can tell three kinds of land apart, not only one that sees red and green: the player's has a white hairline, that of the Rising is hatched, and that of the others has neither.
+	float mine = 1.0 - smoothstep(0.010, 0.018, abs(own.a - 0.96)), risen = 1.0 - smoothstep(0.010, 0.018, abs(own.a - 0.92));
+	if (risen > 0.0) {
+		float unit = exp2(ceil(log2(px * 8.0))), slant = abs(fract(((0.5 - uv.y) * 180.0 + (uv.x - 0.5) * 288.0) / unit) - 0.5) * unit * 0.78;
+		hair = (1.0 - smoothstep(px * 0.5, px * 1.4, slant)) * smoothstep(from + pen * 3.0, from + pen * 3.8, deep) * exp(-max(deep - 0.8, 0.0) * 0.55) * 1.35;
+	}
+	col = mix(col, own.rgb * (0.70 + 0.36 * day), stripe * 0.97 * wash * outer);
+	col = mix(col, mix(own.rgb, vec3(0.96), mine) * (0.70 + 0.36 * day), hair * mix(0.55, 0.85, mine) * wash * max(outer, risen * step(from, inner)));
 	col *= 1.0 - seam * mix(0.32, mix(0.60, 0.90, own.a), outer) * on;
 	// Between two provinces of one House runs a thin line in its color, with a shadow that keeps it apart from the mountains. Land of the minor Houses gets a pale one.
 	float inside = on * (1.0 - outer) * (id < 48 ? 1.0 : 0.0), nib = min(px, 0.3); vec3 tone = mix(vec3(0.62, 0.62, 0.60), own.rgb, own.a);

@@ -29,7 +29,7 @@ public partial class MapStage
             for (int way = 0; way < 4; way++)
             {
                 var at = p.Screen + way switch { 0 => new Vector2(-wide / 2, up), 1 => new(-wide / 2, -up - high), 2 => new(side, -high / 2), _ => new(-side - wide, -high / 2) }; var box = new Rect2(at, wide, high);
-                float cost = way * 120 - (way == last ? 95 : 0) + (box.Area - box.Intersection(room).Area) * 2 + Cover(solar.SunAt, solar.SunPx * 1.05f); foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 2; foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * (q.World == World.Saturn ? 1.6f : 1.1f));
+                float cost = way * 120 - (way == last ? 95 : 0) + (box.Area - box.Intersection(room).Area + box.Intersection(aside).Area) * 2 + Cover(solar.SunAt, solar.SunPx * 1.05f); foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 2; foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * (q.World == World.Saturn ? 1.6f : 1.1f));
                 if (cost < least) { least = cost; best = way; spot = box; }
                 float Cover(Vector2 c, float r) => box.Intersection(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r))).Area * 2;
             }
@@ -48,6 +48,8 @@ public partial class MapStage
             Words(l, Ui.Head, new(mid, box.Position.Y + 19), p.Name, Star, open ? hot ? Colors.White : White : White.Alpha(.42f)); zones.Add((box, new(-1, w))); if (n == 0) continue;
             var who = Holders(w); float wide = Wide(who), x = mid - wide / 2 + Peg / 2, y = box.Position.Y + 34;
             for (int i = 0; i < n; i++) { if (i > 0 && who[i] != who[i - 1]) x += Between; Share(l, new(x, y), who[i]); x += Peg; }
+            // The same white hairline as along the player's borders on the globe.
+            if (who.Count(o => o == View!.Seat) is > 0 and var mine) { float left = mid - wide / 2 + 1; Vector2 from = new(left, y + 9.5f), to = new(left + mine * Peg - 2, y + 9.5f); l.Bar(from, to, 3, Night.Alpha(.7f)); l.Bar(from, to, 1.2f, White); }
             if (Lore.Regions[View!.Throne].World == w) for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 3; i++) { float near = wide / 2 + 5; Vector2 a = new(mid + side * near, y - 4 + i * 4), b = new(mid + side * (near + 18 - i * 6), a.Y); l.Bar(a - new Vector2(side, 0), b + new Vector2(side, 0), 3.4f, Night.Alpha(.8f)); l.Bar(a, b, 1.4f, White); }
         }
         DrawFarHavens(l); foreach (var n in notes) Note(l, n);
