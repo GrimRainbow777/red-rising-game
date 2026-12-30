@@ -71,8 +71,10 @@ public sealed class CircleWindow : GameWindow
 
     void Empty(Container c, Office o)
     {
-        var row = c.Add(Kit.Row(0)); row.Alignment = BoxContainer.AlignmentMode.Center; row.Add(new Arch(Portrait.Of(null, V.Me.Id, face), face)); c.Add(Kit.Gap(14)); c.Add(Kit.Label("An empty chair", 20, Ui.Text, Ui.Head).Centred());
-        c.Add(Kit.Label($"Nobody holds this office. Someone else can be made {o}.", 16, Ui.Dim, wrap: true).Centred()); c.Add(Kit.Label(Lost(o), 16, Ui.Warn, wrap: true).Centred());
+        var row = c.Add(Kit.Row(0)); row.Alignment = BoxContainer.AlignmentMode.Center; var arch = row.Add(new Arch(Portrait.Of(null, V.Me.Id, face), face)); int big = face / 2; var sign = arch.Add(Kit.Icon(IconOf(o), big, new(Ui.Text, .22f))); sign.Position = new(Arch.Room + (face - big) / 2f, Arch.Room + face * .58f - big / 2f); sign.Size = new(big, big); c.Add(Kit.Gap(12)); c.Add(Kit.Label("An empty chair", 20, Ui.Text, Ui.Head).Centred());
+        c.Add(Kit.Label(Lost(o), 16, Ui.Warn, wrap: true).Centred());
+        // Whoever could take it stands right below, the lancer first.
+        c.Add(Kit.Spring()).Grow(false, true); var acts = c.Add(Kit.Col(6)); if (V.Me.Lancer is { } waits) Raise(acts, waits, o, $"Make {FirstName(waits)} {o}"); foreach (var p in V.Me.Circle.Where(p => p.GuestOf < 0).OrderBy(p => p.Office)) Appoint(acts, p, o, $"Make {FirstName(p)} {o}");
     }
     static string Lost(Office o) => o switch { Office.Imperator => "Nobody commands your legions.", Office.Politico => "Nobody guards your secrets.", _ => "Nobody fights your duels." };
 
@@ -94,11 +96,11 @@ public sealed class CircleWindow : GameWindow
         Picture(c, p, null); Speaks(c, Say(p)); Nature(c, p); Loyalty(c, p, $"Wants to be {p.Wants}. ");
         c.Add(Kit.Spring()).Grow(false, true); var acts = c.Add(Kit.Col(6)); Reward(acts, p); foreach (var o in Enum.GetValues<Office>()) Raise(acts, p, o);
     }
-    void Raise(Container c, Person p, Office to)
+    void Raise(Container c, Person p, Office to, string title = "")
     {
         var old = V.Me.Holder(to); var order = new Order(OrderKind.Appoint) { Person = p.Id, Office = to }; double loss = old?.Feels(Balance.BenchedMood(old, to)) ?? 0;
         string tip = old == null ? $"{p.Name} takes the empty office." : $"{p.Name} takes the office, and {old.Name} becomes the lancer in waiting."; if (to == Office.Imperator) tip += $"\nTroop strength goes from {Percent(Balance.TroopQuality(V.Me))} to {Percent(Balance.TroopQuality(Hud.Ahead(V, [order]).Me))}.";
-        c.Add(Game.Order(IconOf(to), $"Make {to}", $"Loyalty {p.Feels(Balance.RaisedMood):+0;−0}" + (old == null ? "" : $", {FirstName(old)} {loss:+0;−0}"), order, tip));
+        c.Add(Game.Order(IconOf(to), title == "" ? $"Make {to}" : title, $"Loyalty {p.Feels(Balance.RaisedMood):+0;−0}" + (old == null ? "" : $", {FirstName(old)} {loss:+0;−0}"), order, tip));
     }
 
     /// <summary>Somebody who lives with another House as a pledge can do nothing here, and nothing can be done for them.</summary>
@@ -142,11 +144,11 @@ public sealed class CircleWindow : GameWindow
         var others = V.Me.Everyone.Where(x => x != p).Select(x => $"{FirstName(x)} {Odds.Reward(x, false):+0;−0}");
         c.Add(Game.Order("reward", "Reward", $"Loyalty {p.Loyalty:0} to {Math.Min(100, p.Loyalty + Odds.Reward(p, true)):0}", new Order(OrderKind.Reward) { Person = p.Id }, $"A public honor for {p.Name}. The others notice, and it costs a little of their loyalty: {string.Join(", ", others)}."));
     }
-    void Appoint(Container c, Person p, Office to)
+    void Appoint(Container c, Person p, Office to, string title = "")
     {
         var old = V.Me.Circle.Find(x => x.Office == to); var (gain, loss) = Odds.Appoint(p, to, old); string tip = old == null ? $"{p.Name} takes the empty office." : $"{p.Name} and {old.Name} change places. Whoever loses an office they wanted will resent it.";
         var order = new Order(OrderKind.Appoint) { Person = p.Id, Office = to }; string Strength(params Order[] orders) => Percent(Balance.TroopQuality(Hud.Ahead(V, orders).Me));
         if (to == Office.Imperator || p.Office == Office.Imperator) tip += $"\nTroop strength goes from {Strength()} to {Strength(order)}.";
-        c.Add(Game.Order(IconOf(to), $"Make {to}", $"Loyalty {gain:+0;−0}" + (old == null ? "" : $", {FirstName(old)} {loss:+0;−0}"), order, tip));
+        c.Add(Game.Order(IconOf(to), title == "" ? $"Make {to}" : title, $"Loyalty {gain:+0;−0}" + (old == null ? "" : $", {FirstName(old)} {loss:+0;−0}"), order, tip));
     }
 }

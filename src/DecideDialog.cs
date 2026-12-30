@@ -226,7 +226,7 @@ public static partial class DecideDialog
     static string Hint(PlayerView v, Decision d, EventOption o, int n, string plan, bool mercy)
     {
         if (!Events.IsDuel(d.Key) || v.Rival(d.FromHouse) is not { } r) return o.Hint;
-        if (n > 0) return $"You lose {Odds.Refusal(v.Me.Id):0.#} standing, and they gain a just cause for war.";
+        string refused = $"ou lose {Odds.Refusal(v.Me.Id):0.#} standing, and they gain a just cause for war."; if (n > 0) return "Y" + refused; if (v.Me.Holder(Office.Heir) == null) return "Nobody is there to fight, so it counts as a refusal. Y" + refused;
         return Chance(v, d, plan) != null ? o.Hint.Replace($"drops {Balance.Stakes(Terms(d)).Shame:0}", $"drops {Balance.Shame(v.Me.Id, Balance.Stakes(Terms(d)).Shame):0}") + (mercy ? $" With mercy you gain {Balance.MercyFame:0} standing more, and lose {Balance.MercyGold:0} Gold loyalty instead." : "") : o.Hint;
     }
 

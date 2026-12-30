@@ -24,10 +24,13 @@ public sealed class ReformsWindow : GameWindow
     int Passed(string[] keys) => keys.Count(V.Me.Has);
     readonly List<Estate> estates = [];
 
+    /// <summary>Beside the card of the tutorial there is less room.</summary>
+    bool narrow;
     public override void Build(Container body)
     {
+        narrow = Game.Aside > 0;
         var col = body.Add(Kit.Col(12)); Ruler(col);
-        var grid = col.Add(new GridContainer { Columns = 3 }).Grow(true, true); grid.AddThemeConstantOverride("h_separation", 16); grid.AddThemeConstantOverride("v_separation", 10);
+        var grid = col.Add(new GridContainer { Columns = 3 }).Grow(true, true); grid.AddThemeConstantOverride("h_separation", narrow ? 10 : 16); grid.AddThemeConstantOverride("v_separation", 10);
         foreach (var p in Paths)
         {
             var head = grid.Add(Kit.Row(10)).Grow(); head.Add(Kit.Icon(p.Icon, 18, Ui.Text)); head.Add(Kit.Label(p.Name, 14, Ui.Text, Ui.Head)); head.Add(Kit.Spring()); int n = Passed(p.Keys);
@@ -46,9 +49,9 @@ public sealed class ReformsWindow : GameWindow
     }
     void Ruler(Container c)
     {
-        var row = c.Add(Kit.Row(36)); var words = row.Add(Kit.Col(4)).Grow().Mid(); words.Add(Prose(Reputation(), 19, air: 2));
+        var row = c.Add(Kit.Row(narrow ? 18 : 36)); var words = row.Add(Kit.Col(4)).Grow().Mid(); words.Add(Prose(Reputation(), 19, air: 2));
         words.Add(Kit.Label(V.Me.Reforms.Count == Lore.Reforms.Length ? $"All {Lore.Reforms.Length} reforms are in force." : $"{V.Me.Reforms.Count} of {Lore.Reforms.Length} reforms in force. Each one is permanent, and you can proclaim one each turn.", 15, Ui.Dim, wrap: true));
-        var colors = row.Add(Kit.Row(14)).Mid(); estates.Clear();
+        var colors = row.Add(Kit.Row(narrow ? 8 : 14)).Mid(); estates.Clear();
         foreach (var k in Enum.GetValues<Caste>())
         {
             double loyalty = V.Me.Mood(k).Loyalty; int given = V.Me.Reforms.Sum(r => Shift(Lore.Reform(r), k));
@@ -71,13 +74,13 @@ public sealed class ReformsWindow : GameWindow
 
     void Tablet(Container grid, ReformInfo r, int n)
     {
-        bool law = V.Me.Has(r.Key); var p = grid.Add(new PanelContainer { MouseFilter = Control.MouseFilterEnum.Pass }).Grow(true, true); p.AddThemeStyleboxOverride("panel", Kit.Shared("tablet", () => { var s = Ui.Box(Ui.Raised, 12); s.ContentMarginLeft = s.ContentMarginRight = 18; return s; })); Stone(p, n, law);
+        bool law = V.Me.Has(r.Key); var p = grid.Add(new PanelContainer { MouseFilter = Control.MouseFilterEnum.Pass }).Grow(true, true); p.AddThemeStyleboxOverride("panel", Kit.Shared($"tablet {narrow}", () => { var s = Ui.Box(Ui.Raised, 12); s.ContentMarginLeft = s.ContentMarginRight = narrow ? 13 : 18; return s; })); Stone(p, n, law);
         if (!law) { p.MouseEntered += () => Foresee(r); p.MouseExited += () => Foresee(null); }
         var c = p.Add(Kit.Col(4)); var head = c.Add(Kit.Row(8)); head.Add(Carved(r.Name, 17, law ? Ui.Accent : Ui.Text)).Grow(); head.Add(Carved(numerals[n], 15, law ? Ui.Accent : Ui.Mute));
         c.Add(Prose(r.Text, 14, new("cbccd0"), 1)); if (!law) Forecast(c, r);
         c.Add(Kit.Spring()).Grow(false, true); var foot = c.Add(Kit.Row(6)).Min(0, 44); foreach (var (k, by) in r.Effects) foot.Add(Feeling(k, by, law)).Mid(); foot.Add(Kit.Spring());
         if (law) { foot.Add(Carved("In force", 14, Ui.Accent)); foot.Add(new Seal(Ui.Accent, 42)); return; }
-        foot.Add(Kit.Col(0)).Mid().Min(258).Add(Game.Order("reform", "Proclaim", "", new Order(OrderKind.Reform) { Key = r.Key }, "In force from the end of this turn.\n" + r.Text));
+        foot.Add(Kit.Col(0)).Mid().Min(narrow ? 180 : 258).Add(Game.Order("reform", "Proclaim", "", new Order(OrderKind.Reform) { Key = r.Key }, "In force from the end of this turn.\n" + r.Text));
     }
     /// <summary>Letters cut into stone: the edge towards the light is dark, the one below catches it.</summary>
     static Label Carved(string text, int size, Color color) { var l = Kit.Label(text, size, color, Ui.Title); l.AddThemeColorOverride("font_shadow_color", new(0, 0, 0, .9f)); l.AddThemeConstantOverride("shadow_offset_x", 0); l.AddThemeConstantOverride("shadow_offset_y", -1); return l; }
@@ -86,7 +89,7 @@ public sealed class ReformsWindow : GameWindow
     Control Feeling(Caste k, int n, bool law)
     {
         var now = V.Me.Mood(k); var then = now.Copy(); then.AddLoyalty(n); string tip = $"{k}s {(n > 0 ? "like this" : "resent this")}\n" + (law ? $"It changed their loyalty by {n:+0;−0}." : $"Their loyalty goes from {now.Loyalty:0} to {then.Loyalty:0}." + (then.Obedience == now.Obedience ? "" : $"\nThey go from {now.Obedience.ToString().ToLowerInvariant()} to {then.Obedience.ToString().ToLowerInvariant()}."));
-        var box = new RichBox().Tip(tip); var row = box.Add(Kit.Row(5)).Quiet(); row.Add(Kit.Icon(k.ToString().ToLowerInvariant(), 20, Ui.Of(k))); row.Add(Kit.Label($"{n:+0;−0}", 18, n > 0 ? Ui.Good : Ui.Bad, Ui.CondBold)).Quiet(); return box;
+        var box = new RichBox().Tip(tip); var row = box.Add(Kit.Row(narrow ? 3 : 5)).Quiet(); row.Add(Kit.Icon(k.ToString().ToLowerInvariant(), narrow ? 18 : 20, Ui.Of(k))); row.Add(Kit.Label($"{n:+0;−0}", narrow ? 17 : 18, n > 0 ? Ui.Good : Ui.Bad, Ui.CondBold)).Quiet(); return box;
     }
 
     /// <summary>What a reform would mean for this House today, worked out by comparing it with a copy that already has the reform.</summary>
