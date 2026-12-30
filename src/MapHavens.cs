@@ -84,7 +84,7 @@ public partial class MapStage
             float y = high + i * step, from = society ? half : half - i * step * .577f, to = half + r * (2.1f - i * .9f), more = pass == 0 ? 1.3f : 0; l.Bar(at + new Vector2(side * (from - more), y), at + new Vector2(side * (to + more), y), thick + more * 2, pass == 0 ? Night.Alpha(.8f * a) : c.Alpha(a));
         }
         if (society) { l.Stamp("disc", at, r * 1.45f, Night.Alpha(a)); l.Stamp("disc", at, r * 1.28f, c.Alpha(a)); l.Stamp("disc", at, r * 1.12f, Night.Alpha(a)); l.Tri(at + new Vector2(0, r * .12f), -r * .78f, c.Alpha(a)); return; }
-        float tri = r * 2.1f - 2; l.Tri(at, tri, Night.Alpha(.92f * a), 2.6f); l.Tri(at, tri, White.Alpha(a), 1.1f); l.Tri(at, tri, c.Alpha(a)); l.Stamp(MapSheet.Crest(HouseOf(who)), at, r * .98f, Ui.Charge(HouseOf(who)).Alpha(a));
+        float tri = r * 2.1f - 2; l.Tri(at, tri, Night.Alpha(.92f * a), 2.6f); l.Tri(at, tri, White.Alpha(a), 1.1f); l.Tri(at, tri, c.Alpha(a)); Charge(l, HouseOf(who), at, tri, a);
     }
     /// <summary>Which corner of its planet the fleets of the Solar System view keep to: 0 to 3 for left and right, above and below, 4 and 5 for higher up, 6 and 7 for further down, 8 and 9 for level with it.</summary>
     readonly Dictionary<World, int> corner = []; readonly List<Rect2> berths = [];

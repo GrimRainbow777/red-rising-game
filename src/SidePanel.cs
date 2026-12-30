@@ -20,7 +20,7 @@ public partial class SidePanel : GamePanel
     readonly Dictionary<Kind, Tab> tabs = []; bool folded;                                           // kept from one province to the next, the tabs for one turn
     (int From, int To)? march; bool rain; int rainFrom = -1;                                        // the attack or move being planned
     readonly VBoxContainer head = Kit.Col(0), top = Kit.Col(10), body = Kit.Col(Foot), last = Kit.Col(10); readonly MarginContainer lid = Kit.Pad(Side, High, Side, 0), hold = Kit.Pad(Side, Low, 4, 0), sill = Kit.Pad(Side, 0, Side, Foot), under = Kit.Pad(0, 0, Side - 10, Foot);
-    readonly ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, VerticalScrollMode = ScrollContainer.ScrollMode.Reserve }; PanelContainer frame = null!;
+    readonly ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.ShowNever, VerticalScrollMode = ScrollContainer.ScrollMode.Reserve }; PanelContainer frame = null!;
 
     PlayerView V => Game.V;
     RegionView Here => V.Regions[region];
@@ -46,6 +46,9 @@ public partial class SidePanel : GamePanel
         float need = body.GetCombinedMinimumSize().Y + Foot, room = GetParentAreaSize().Y + OffsetBottom - OffsetTop - 2 - High - Low - head.GetCombinedMinimumSize().Y - top.GetCombinedMinimumSize().Y, low = sill.Visible ? last.GetCombinedMinimumSize().Y + Foot : 0;
         scroll.CustomMinimumSize = new(0, MathF.Ceiling(Math.Max(0, Math.Min(need, room - low)))); tight = low > 0 && need + low > room && room - low < 96;
         // A few pixels too many come out of the air below the list, before anybody has to scroll for them.
+#if DEBUG
+        if (frame.GetCombinedMinimumSize().X > GameScreen.RightWidth + 1 || body.GetCombinedMinimumSize().X > Wide + 1) GD.Print($"the panel is too wide: {frame.GetCombinedMinimumSize().X:0} and {body.GetCombinedMinimumSize().X:0}, province {region}");
+#endif
         float over = need + low - room; under.AddThemeConstantOverride("margin_bottom", (int)(over is > 0 and <= Foot - 4 ? Foot - MathF.Ceiling(over) : Foot));
     }
 

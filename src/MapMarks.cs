@@ -58,6 +58,9 @@ public partial class MapStage
         l.Write(Ui.CondSemi, new(at.Position.X + 10, mid + 5.5f), text, 16, ink.Alpha(a)); l.Fill([new(x, mid - 4.5f), new(x + 7, mid), new(x, mid + 4.5f)], ink.Alpha((hot ? 1 : .8f) * a));
     }
 
+    /// <summary>The charge of a House in its triangle, which has the radius r.</summary>
+    static void Charge(Layer l, HouseId h, Vector2 mid, float r, float a = 1) { var (wide, drop) = Shield.Fit(h); float side = r * 1.732f; l.Stamp(MapSheet.Crest(h), mid + new Vector2(0, side * drop - r / 2), side * wide / 2, Ui.Charge(h).Alpha(a)); }
+
     void Token(Layer l, Mark m, RegionView? v)
     {
         var info = Lore.Regions[m.Region]; bool hot = hover.Region == m.Region, sel = Selected == m.Region && act == null, seat = View != null && m.Region == View.Throne; int owner = OwnerOf(m.Region), forts = v?.Forts ?? 0; float a = MapGeo.Smooth(.06f, .42f, m.Vis) * Loud(m.Region), s = Size01(m); if (a < .01f) return;
@@ -71,7 +74,7 @@ public partial class MapStage
         else
         {
             var mid = P(0, 0); float r = Radius * s; bool minor = owner == Region.Minor; l.Tri(mid, r, Night.Alpha(.92f * a), 3.1f * s); l.Tri(mid, r, edge.Alpha((minor && !hot ? .62f : 1) * a), (hot ? 1.9f : 1.25f) * s); l.Tri(mid, r, (minor ? new Color("24262b") : c).Alpha(a));
-            if (minor) l.Stamp("minor", P(0, -1.8f), 10.6f * s, White.Alpha(.62f * a)); else l.Stamp(MapSheet.Crest(HouseOf(owner)), P(0, -1.7f), 15.2f * s, Ui.Charge(HouseOf(owner)).Alpha(a));
+            if (minor) l.Stamp("minor", P(0, -1.8f), 10.6f * s, White.Alpha(.62f * a)); else Charge(l, HouseOf(owner), mid, r, a);
         }
         float roof = forts > 0 ? 32 : 20; if (targets[m.Region] > 0 && !sel && act == null) Corners(l, at, s, targets[m.Region] > 1.5f ? Danger : White, a, owner == Region.Rebels);
         Planned(l, m.Region, P, R, s, sel ? RingSize + 9 : roof + 5, a);
