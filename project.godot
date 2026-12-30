@@ -32,6 +32,12 @@ map_quality={
 "value": 2.0
 }
 
+[importer_defaults]
+
+texture={
+"mipmaps/generate": true
+}
+
 [rendering]
 
 renderer/rendering_method="forward_plus"

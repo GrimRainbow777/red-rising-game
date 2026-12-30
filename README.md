@@ -1,6 +1,6 @@
 # Red Rising: Sovereign
 
-A turn-based game of politics and war for the Sovereign's seat. Version 0.5: eight worlds, up to 43 provinces with a living city in each, six Houses, and a tutorial match.
+A turn-based game of politics and war for the Sovereign's seat. Version 0.6: eight worlds, up to 43 provinces with a living city in each, six Houses, and a tutorial match.
 A private fan project set in the world of Red Rising, books 1 to 3 only. No characters from the books appear.
 
 ## Play it
@@ -80,6 +80,18 @@ Good places to change things:
 The second line plays 200 matches on the Solar System map and shows how often each House wins. The third prints forty stories of the HC.
 `tools/check_tutorial.sh` plays the whole tutorial with real clicks (Linux).
 `src/Dev.cs` can play the real game from a script and take pictures.
+
+## Keep it fast
+
+    printf 'menu\njank 5\nlate\nsettle\nwatch\nready\nbench 25\ntour\nmem\nquit\n' > /tmp/fast.txt
+    godot --headless --path . --fixed-fps 60 -- /tmp/fast.txt
+
+`bench` tells what every panel, window and click costs. It counts the work of the program and not the time on the wall (Linux). A panel costs about .05 ms for each node, so fewer nodes are the way to a faster one.
+A click should stay below 8 ms and a window below 30. `burn`, `jank` and `mem` tell about drawing, hitches and memory.
+
+- Pictures are never read on the main thread: `Still`, `Footage.Take`, `Portrait.Take` and `MapArt.Get` give them later. Icons and crests are read behind the title page (`Ui.Warm`).
+- A shader is a file in `assets/shaders`, never a string in the code, so that the export can bake it. `MapWarm` draws every shader once behind the title page.
+- The export needs a screen, or Xvfb. With `--headless` it cannot bake the shaders.
 
 ## How it is built for online play
 
