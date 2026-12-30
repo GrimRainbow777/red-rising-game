@@ -190,7 +190,7 @@ Sigils stay where a Color speaks: the Coppers bring the books, the Blues report 
 | `law_laurel` | Honest Laurel, the same clan again | reforms, event "laurel" | the prize: a box with a ribbon, and the bow is four leaves of laurel |
 | `law_charter` | Silver Charter | reforms | a deed with a turned corner and a great seal, the arrows of the Silvers pressed into it |
 | `law_census` | Copper Census | reforms | nine persons in a table, five of them counted (lit) |
-| `law_sect` | Blue Sect Privileges | reforms, event "sect" | a bald head in profile with three stars on its temple, a second head right behind it |
+| `law_sect` | Blue Sect Privileges | reforms, event "sect" | a bald head in profile, a line of three stars on its temple. A second head behind it turned into long hair |
 | `law_pension` | Pensions Paid in Full | reforms | the helmet of `legion`, a coin in front of it |
 | `law_quality` | Quality Control Mandate | reforms | a key, because the Board may open every door. Its bow is an eye |
 | `law_merit` | Old Merit | reforms | half a pyramid with stairs on one side, a person at the top. Leaning ladders and a stair in the middle turned into a drilling rig |

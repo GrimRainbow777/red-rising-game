@@ -28,8 +28,8 @@ def head(x):
     """A bald head in profile that looks to the left. x moves it."""
     return move(join(disc(47, 36, 30), poly((17, 34), (18, 45), (6, 61), (15, 63), (13, 69), (16.5, 72), (16, 81), (24, 85), (40, 80), (40, 90), (74, 90), (71, 72), (76, 56), (77, 36), (47, 36))), x, 0)
 def law_sect():
-    """Two Blues who grew up in one sect, with a line of stars on their temples."""
-    a = head(0); l, r = split(a - star(38, 33, 14) - star(63, 25, 10.5) - star(65, 46, 9), 52, 24, 90); return l, r | (cut(head(13), a) & rect(50, 0, 96, 96))
+    """The bald head of a Blue, with a line of stars on the temple. The sect puts them there."""
+    l, r = split(head(6), 46, 80, 28); s = join(star(43, 34, 15), star(64, 25, 11), star(69, 46, 9.5)); return l - s, r - s
 def law_pension():
     """The helmet of a Gray who has served his time, and the money he was promised."""
     h = [move(grow(s, .88, 14, 6), -8, 0) for s in legion()]; coin = disc(70, 70, 20); l, r = [cut(s, coin) for s in h]; return join(l, coin - tri(70, 77.5, 21)), r
