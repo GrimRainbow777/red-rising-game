@@ -8,7 +8,7 @@ public partial class Main : Control
 {
     public override void _Ready()
     {
-        MouseFilter = MouseFilterEnum.Ignore; Theme = Kit.MakeTheme(); GetWindow().MinSize = new Vector2I(1100, 680); Settings.Load(GetViewport()); GetTree().AutoAcceptQuit = false;
+        MouseFilter = MouseFilterEnum.Ignore; Theme = Kit.MakeTheme(); GetWindow().MinSize = new Vector2I(1100, 680); Settings.Load(GetViewport()); GetWindow().SizeChanged += Settings.Fit; GetTree().AutoAcceptQuit = false;
 #if DEBUG
         // Developers can drive the game from a script: godot --path . -- script.txt. See Dev.cs.
         if (OS.GetCmdlineUserArgs() is [var file, ..]) { this.Add(new Dev { Main = this, File = file }); return; }

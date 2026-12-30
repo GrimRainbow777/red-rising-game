@@ -37,10 +37,12 @@ public static class Dialogs
         // The lights of the city stay beside the words.
         var s = Scene.Over(throne, Scene.Eclipse); var sky = new Control().Quiet(); sky.Add(new Vista(s with { Lat = s.Lat + 9, Lon = s.Lon - 30, Dawn = dawn, Lamps = lamps, Wash = new(tone, wash), Radius = 900 }).Behind(badge, c.GetParent<Control>())).Fill();
         // Toward the foot of the window the land sinks into the dark, because the city lights are coarse from this close.
-        var dusk = sky.Add(new TextureRect { Texture = foot ??= new GradientTexture2D { Width = 4, Height = 256, FillTo = new(0, 1), Gradient = new Gradient { Colors = [new(0, 0, 0, 0), new(0, 0, 0, .36f), new(0, 0, 0, .82f)], Offsets = [0, .5f, 1] } }, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()); dusk.SetAnchorsPreset(Control.LayoutPreset.FullRect); dusk.AnchorTop = .42f;
+        var dusk = sky.Add(new TextureRect { Texture = Dusk, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()); dusk.SetAnchorsPreset(Control.LayoutPreset.FullRect); dusk.AnchorTop = .42f;
         sky.Add(new Beam(badge, c.GetParent<Control>(), tone)).Fill(); g.Backdrop(sky, fade); return c;
     }
     static GradientTexture2D? foot;
+    /// <summary>Toward its lower edge a picture sinks into the dark, so that words can stand there.</summary>
+    public static Texture2D Dusk => foot ??= new GradientTexture2D { Width = 4, Height = 256, FillTo = new(0, 1), Gradient = new Gradient { Colors = [new(0, 0, 0, 0), new(0, 0, 0, .36f), new(0, 0, 0, .82f)], Offsets = [0, .5f, 1] } };
     /// <summary>The red of the lowest layer on the title page, light enough for letters. The great pages use it for the Rising.</summary>
     public static readonly Color Blood = new("ff5a44");
     /// <summary>With first the introduction to a new match, otherwise the full reference. Calls then once it is closed.</summary>

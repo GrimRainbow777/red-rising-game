@@ -12,51 +12,67 @@ public static partial class HelpDialog
 {
     // ------------------------------------------------------------ the introduction
 
-    sealed record Step(string Over, string Title, string Text, Func<Control> Badge, Scene Scene, Action<VBoxContainer> Fill);
+    /// <param name="Film">The picture of the HC behind the words, and what kind of picture it is (see Move.Of).</param>
+    sealed record Step(string Over, string Title, string Text, Func<Control> Badge, string Film, string Kind, Channel Channel, Action<VBoxContainer> Fill);
 
+    /// <summary>The introduction is shown as everything is shown in the Society: on the HC. A living picture fills the window, and the words stand below it on the silver plate of a broadcast.</summary>
     public static void Introduce(GameScreen g, Action then, int at = 0)
     {
-        var v = g.V; var me = Lore.Of(v.Me.Id); var tone = Ui.Ink(v.Me.Id); int home = v.Mine.First().Id; bool wide = v.Regions.Count > Lore.Citadel;
+        var v = g.V; var me = Lore.Of(v.Me.Id); int home = v.Mine.First().Id; bool wide = v.Regions.Count > Lore.Citadel;
         Step[] steps =
         [
             new("You lead", "House " + me.Name, (wide ? "The Sovereign is dead and no heir is accepted. On every world" : "The ArchGovernor of Mars is dead and Agea has no master. In every city") + " the Houses are counting their legions and remembering old insults. So should you.",
-                () => Kit.Badge(v.Me.Id, 156), Scene.Over(home, Scene.Behind) with { Dawn = 1, Lamps = 2 }, c =>
+                () => Kit.Badge(v.Me.Id, 150), $"place_{home}", "place", Channel.Society, c =>
                 {
                     var r = c.Add(Tiles()); Tile(r, "good", "Your strength", me.Strength, Ui.Good); Tile(r, "bad", "Your burden", me.Problem, Ui.Warn); Tile(r, "land", "Your lands", GameScreen.Upper(Listed(v.Mine.Select(x => Lore.InText(x.Id)))) + ".");
                 }),
-            new("What you want", GameScreen.Upper(v.Prize), "Meet these four conditions, then claim it in front of everyone.", () => Sign("claim"), Scene.Over(v.Throne, Scene.Day), c =>
+            new("What you want", GameScreen.Upper(v.Prize), $"Meet these four conditions, then claim it in front of everyone and hold on for {v.ClaimHold} turns. If nobody has won by the end of turn {v.Turns}, the strongest House takes the prize.", () => Sign("claim"), $"place_{v.Throne}", "place", Channel.Society, c => Conditions(c, v)),
+            new("Your turn", "Give your orders", $"You have {Balance.Commands(v)} commands this turn, and most orders take one. Nothing happens until you end the turn. Then every House moves at once.", () => Sign("command"), "legions_1", "legions", Channel.Society, c =>
                 {
-                    Conditions(c, v); c.Add(Words($"Then keep {Seat(v)} and your provinces for {v.ClaimHold} turns while your rivals try to stop you. If nobody has won by the end of turn {v.Turns}, the strongest House takes the prize."));
+                    var r = c.Add(Tiles()); Tile(r, "land", "Pick a province", "Raise legions, build, march, attack, or win over the neighbors."); Tile(r, "loyalty", "Pick a Color in the pyramid", "Favor them or frighten them. Your House runs on their work."); Tile(r, "endturn", "End the turn", "The map and the HC show what happened. The match saves itself.");
                 }),
-            new("Your turn", "Give your orders", $"You have {Balance.Commands(v)} commands this turn, and most orders take one. Nothing happens until you end the turn. Then every House moves at once.", () => Sign("command"), Scene.Over(home, Scene.Low) with { Rise = .6f, Shift = .18f }, c =>
-                {
-                    var r = c.Add(Tiles()); Tile(r, "land", "Pick a province", "Raise legions, build, march, attack, or win over the neighbors."); Tile(r, "loyalty", "Pick a Color", "Favor them or frighten them. Your House runs on their work."); Tile(r, "endturn", "End the turn", "Read what happened, then plan again. The match saves itself.");
-                }),
-            new("Your people", "Fear and loyalty", "A Color works for you while it is loyal, afraid, or enough of both. Fear is quick and costs no credits, but it fades, and every province you lose breaks a piece of it. Loyalty is slow, and it lasts.", () => Sign("loyalty"), Scene.Over(home, Scene.Night) with { Lamps = 2.4f }, c =>
+            new("Your people", "Fear and loyalty", "A Color works for you while it is loyal, afraid, or enough of both. Fear is quick and costs no credits, but it fades, and every province you lose breaks a piece of it. Loyalty is slow, and it lasts.", () => Sign("loyalty"), "mine_1", "mine", Channel.Society, c =>
                 {
                     var r = c.Add(Tiles()); People(r, v, Caste.Red); People(r, v, Caste.Gold);
                 }),
-            new("What waits below", "The Rising", $"Rebels gather in secret, fastest where Reds dig and are treated badly. If they ever hold {v.RebelLimit} provinces, every House loses. Yours too.", () => Sign("rising", Rebel), Scene.Over(home, Scene.Night) with { Lamps = 2.2f, Wash = new(Ui.RebelRed, .75f) }, c =>
+            new("What waits below", "The Rising", $"Rebels gather in secret, fastest where Reds dig and are treated badly. If they ever hold {v.RebelLimit} provinces, every House loses. Yours too.", () => Sign("rising", Blood), "pirate", "pirate", Channel.Net, c =>
                 {
                     var r = c.Add(Tiles()); Tile(r, "informants", "Find them", "Only informants can tell you how strong the Rising is in a province.", Rebel); Tile(r, "relief", "Feed them", "Relief calms a province, and the Reds remember who sent it.", Rebel); Tile(r, "crackdown", "Break them", "It works where rebels are many. Where they are few, it makes more of them.", Rebel);
                 }),
         ];
-        var s = steps[at]; bool last = at == steps.Length - 1;
+        // The film goes on while the pages turn, so only the words are made again.
+        g.Dialog(0, true).Bare(); var page = new Control { ClipContents = true }.Quiet(); g.Backdrop(page); var sky = page.Add(new AspectRatioContainer { Ratio = 16f / 9, StretchMode = AspectRatioContainer.StretchModeEnum.Cover }).Fill().Quiet(); var film = sky.Add(new Reel()); foreach (var s in steps) Footage.Take(s.Film);
+        // The words cover the lower half of the window, so the picture moves up until its middle stands above them.
+        (sky.AnchorTop, sky.AnchorBottom) = (-.19f, .81f); var dusk = page.Add(new TextureRect { Texture = Dialogs.Dusk, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()).Fill(); (dusk.AnchorTop, dusk.AnchorBottom) = (.36f, .81f); page.Add(new ColorRect { Color = Godot.Colors.Black }.Quiet()).Fill().AnchorTop = .81f; var low = page.Add(Kit.Pad(0, 0, 0, 44)); low.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide); low.GrowVertical = Control.GrowDirection.Begin; var words = low.Add(Kit.Col(0)).Min(1392); words.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         void Done() { g.CloseModal(); then(); }
-        void Go(int i) { if (i >= steps.Length) Done(); else if (i >= 0) Introduce(g, then, i); }
-
-        var (head, body) = Dialogs.Sheet(g, 1000, 316, s.Scene, 18); var title = head.Add(Kit.Row(26)); title.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd; title.Add(s.Badge());
-        var words = title.Add(Kit.Col(-2)).Grow().Mid(); words.Add(Kit.Label(s.Over, 19, Ui.Text, Ui.SerifItalic).Shadowed()); words.Add(Kit.Label(s.Title, s.Title.Length > 22 ? 38 : 46, last ? Rebel : at == 0 ? tone : Ui.Text, Ui.Title).Shadowed());
-        // The steps differ in length, but the buttons stay where they are.
-        var page = body.Add(Kit.Col(20)).Min(0, 272); page.Add(Kit.Ticks(6)); var text = page.Add(Kit.Label(s.Text, 18, Ui.Text, Ui.Serif, true)); text.AddThemeConstantOverride("line_spacing", 8); s.Fill(page);
-        var foot = body.Add(Kit.Row(8)); var skip = foot.Add(Kit.Row()).Grow(); if (!last) skip.Add(Kit.Button("Skip the introduction", Done, tip: "Skip the introduction\nThe book at the top right explains all of this, and more.\nEsc", look: Look.Ghost)).Min(0, 44);
-        var dots = foot.Add(Kit.Row(4)); for (int i = 0; i < steps.Length; i++) { int n = i; var dot = dots.Add(new Dot { On = i == at }).Min(30, 30).Mid(); dot.Pressed += () => Go(n); dot.TooltipText = steps[i].Title; }
-        var way = foot.Add(Kit.Row()).Grow(); way.Alignment = BoxContainer.AlignmentMode.End; if (at > 0) way.Add(Kit.Button("Back", () => Go(at - 1))).Min(110, 44); way.Add(Kit.Button(last ? "Begin" : "Next", () => Go(at + 1), look: Look.Primary)).Min(150, 44);
-        body.Add(new Keys(k => { if (k == Key.Escape) Done(); else if (k is Key.Enter or Key.KpEnter or Key.Space or Key.Right) Go(at + 1); else if (k == Key.Left) Go(at - 1); else return false; return true; }));
+        void Go(int i) { if (i >= steps.Length) Done(); else if (i >= 0) { at = i; Write(); } }
+        void Write()
+        {
+            var s = steps[at]; bool last = at == steps.Length - 1; film.Show(s.Film, s.Kind, s.Channel, at + 1); words.Clear();
+            var tag = words.Add(new PanelContainer()); tag.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin; tag.AddThemeStyleboxOverride("panel", Plate(last ? Blood : Ui.Accent, 16, 5)); tag.Add(Kit.Label(s.Over, 17, last ? Godot.Colors.White : Ui.Onyx, Ui.Semi));
+            var plate = words.Add(new PanelContainer()); plate.AddThemeStyleboxOverride("panel", Plate(Ui.Silver, 28, 8)); var row = plate.Add(Kit.Row(28)); var sign = row.Add(new CenterContainer().Quiet()).Min(150, 134); sign.Add(s.Badge());
+            var says = row.Add(Kit.Col(2)).Grow().Mid(); says.Add(Kit.Label(s.Title, 44, last ? Blood : Ui.Onyx, Ui.Title)); var text = says.Add(Kit.Label(s.Text, 18, new("1d1f24"), Ui.Serif, true)).Min(60, 58); text.VerticalAlignment = VerticalAlignment.Top; text.AddThemeConstantOverride("line_spacing", 6);
+            // The pages differ in length, but the buttons stay where they are.
+            var below = words.Add(new PanelContainer()); below.AddThemeStyleboxOverride("panel", Plate(new Color(Ui.Panel, .97f), 28, 18)); var body = below.Add(Kit.Col(14)); s.Fill(body.Add(Kit.Col(0)).Min(0, 104));
+            var foot = body.Add(Kit.Row(8)); var skip = foot.Add(Kit.Row()).Grow(); if (!last) skip.Add(Kit.Button("Skip the introduction", Done, tip: "Skip the introduction\nHelp at the top right explains all of this, and more.\nEsc")).Min(0, 44);
+            var dots = foot.Add(Kit.Row(4)); for (int i = 0; i < steps.Length; i++) { int n = i; var dot = dots.Add(new Dot { On = i == at }).Min(30, 30).Mid(); dot.Pressed += () => Go(n); dot.TooltipText = steps[i].Title; }
+            var way = foot.Add(Kit.Row()).Grow(); way.Alignment = BoxContainer.AlignmentMode.End; if (at > 0) way.Add(Kit.Button("Back", () => Go(at - 1))).Min(120, 44); way.Add(Kit.Button(last ? "Begin" : "Next", () => Go(at + 1), look: Look.Primary)).Min(180, 44);
+        }
+        Write(); page.Add(new Keys(k => { if (k == Key.Escape) Done(); else if (k is Key.Enter or Key.KpEnter or Key.Space or Key.Right) Go(at + 1); else if (k == Key.Left) Go(at - 1); else return false; return true; }));
     }
+    static StyleBoxFlat Plate(Color c, int wide, int high) { var s = Ui.Box(c); s.ContentMarginLeft = s.ContentMarginRight = wide; s.ContentMarginTop = s.ContentMarginBottom = high; return s; }
+    /// <summary>A film that rolls by itself, and keeps its pictures in memory only while somebody can see it.</summary>
+    sealed partial class Reel : HcFilm
+    {
+        public override void _EnterTree() => Footage.Hold();
+        public override void _ExitTree() => Footage.Release();
+        public override void _Process(double delta) => Step((float)delta);
+    }
+    /// <summary>The red of the Rising on silver.</summary>
+    static readonly Color Blood = new("c4281a");
     static Color Rebel => Dialogs.Blood;
-    /// <summary>The large sign of a step, on the picture.</summary>
-    static Control Sign(string icon, Color? tint = null) { var t = Kit.Picture(Ui.Icon(icon), 104, tint ?? Ui.Text); var m = Kit.Pad(6, 26, 6, 26); m.Add(t); return m; }
+    /// <summary>The large sign of a step, on silver.</summary>
+    static Control Sign(string icon, Color? tint = null) => Kit.Picture(Ui.Icon(icon), 100, tint ?? Ui.Onyx);
     /// <summary>A few short texts side by side, with thin lines between them.</summary>
     static HBoxContainer Tiles() => Kit.Row(0).Grow();
     static VBoxContainer Space(HBoxContainer row) { if (row.GetChildCount() > 0) row.Add(new ColorRect { Color = Ui.Line }.Quiet()).Min(1); var m = row.Add(Kit.Pad(row.GetChildCount() > 0 ? 20 : 0, 0, 20, 0)).Grow().Min(100); return m.Add(Kit.Col(6)); }
@@ -85,9 +101,10 @@ public static partial class HelpDialog
 
     // ------------------------------------------------------------ the reference
 
-    public static readonly (string Name, string Icon, Action<VBoxContainer, GameScreen> Fill)[] Pages =
+    /// <summary>The chapters. Film is the picture of the HC that opens one, and nothing where the page begins with pictures of its own.</summary>
+    public static readonly (string Name, string Icon, string Film, Action<VBoxContainer, GameScreen> Fill)[] Pages =
     [
-        ("Goal", "claim", Goal), ("Your turn", "endturn", Turn), ("The Colors", "loyalty", Colors), ("Your circle", "circle", Circle), ("War", "attack", War), ("The Rising", "rising", Rising), ("Worlds and lanes", "solar", Worlds), ("Keys", "click", Controls),
+        ("Goal", "claim", "throne", Goal), ("What you see", "globe", "", See), ("Your turn", "endturn", "senate_1", Turn), ("The Colors", "loyalty", "market_1", Colors), ("Your circle", "circle", "ceremony", Circle), ("The HC", "hc", "address", Screens), ("War", "attack", "battle_1", War), ("The Rising", "rising", "base", Rising), ("Worlds and lanes", "solar", "fleet_1", Worlds), ("Keys", "click", "", Controls),
     ];
 
     /// <summary>The manual: the chapters stand on the left like a table of contents, and the open one is set like the page of a book, with signs in its margin.</summary>
@@ -96,10 +113,10 @@ public static partial class HelpDialog
         var col = g.Dialog(1300); col.AddThemeConstantOverride("separation", 0); ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", Kit.Slab(1)); void Done() { g.CloseModal(); then(); }
         Dialogs.Lintel(col, "help", "How to play", Done);
         var row = col.Add(Kit.Row(0)); var side = row.Add(Kit.Pad(28, 22, 22, 22)).Add(Kit.Col(4)).Min(216); var rail = side.Add(Kit.Col(4)); side.Add(Kit.Spring()).Grow(false, true); var hint = side.Add(Kit.Row(8)); hint.Add(HowToPage.Cap("Up", 14)); hint.Add(HowToPage.Cap("Down", 14)); hint.Add(Kit.Label("Turn the page", 14, Ui.Dim)); row.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1);
-        var scroll = row.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow().Min(0, 730); var body = scroll.Add(Kit.Pad(40, 24, 44, 36)).Grow(true, true);
+        var scroll = row.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow().Min(0, 740); var all = scroll.Add(Kit.Col(0)).Grow(true, true); var plate = all.Add(Kit.Pad(0, 0, 0, 0)); var body = all.Add(Kit.Pad(40, 14, 44, 36)).Grow(true, true);
         void Open(int n)
         {
-            page = (n + Pages.Length) % Pages.Length; rail.Clear(); body.Clear(); scroll.ScrollVertical = 0;
+            page = (n + Pages.Length) % Pages.Length; rail.Clear(); body.Clear(); plate.Clear(); scroll.ScrollVertical = 0;
             for (int i = 0; i < Pages.Length; i++)
             {
                 int k = i; bool on = i == page; var b = rail.Add(Kit.Button(Pages[i].Name, () => Open(k), look: Look.Ghost)).Grow().Min(0, 44); b.Alignment = HorizontalAlignment.Left; b.AddThemeFontSizeOverride("font_size", 17);
@@ -107,11 +124,20 @@ public static partial class HelpDialog
                 var numeral = b.Add(Kit.Label(HowToPage.Numerals[i], 13, on ? Ui.Onyx : Ui.Mute, Ui.Head)).Quiet(); numeral.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.LeftWide); numeral.OffsetLeft = 12; numeral.VerticalAlignment = VerticalAlignment.Center;
                 if (on) { b.AddThemeFontOverride("font", Ui.Semi); foreach (var s in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color" }) b.AddThemeColorOverride(s, Ui.Onyx); }
             }
-            var text = body.Add(Kit.Col(16)).Grow(); var head = text.Add(Kit.Row(18)); head.Add(Kit.Label(HowToPage.Numerals[page], 34, Ui.Mute, Ui.Title)); head.Add(Kit.Label(Pages[page].Name, 34, Ui.Text, Ui.Title)).Grow(); head.Add(Kit.Icon(Pages[page].Icon, 40, Ui.Dim)); text.Add(Kit.Ticks(7)); Pages[page].Fill(text, g);
+            // A chapter opens like one of a picture book: its number and name stand on a living picture that runs from edge to edge.
+            string film = Pages[page].Film; Container line = film == "" ? plate.Add(Kit.Pad(40, 24, 44, 0)) : Film(plate, 196, film, Channel.Society, page + 3).Add(Kit.Pad(40, 0, 44, 12)).Fill(); var head = line.Add(Kit.Row(18)); head.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
+            head.Add(Kit.Label(HowToPage.Numerals[page], 38, film == "" ? Ui.Mute : new(1, 1, 1, .62f), Ui.Title).Shadowed()); head.Add(Kit.Label(Pages[page].Name, 38, Ui.Text, Ui.Title).Shadowed()).Grow(); head.Add(Kit.Icon(Pages[page].Icon, 40, film == "" ? Ui.Dim : Ui.Text));
+            var text = body.Add(Kit.Col(16)).Grow(); text.Add(Kit.Ticks(7)); Pages[page].Fill(text, g);
         }
         Open(page); col.Add(new Keys(k => { if (k == Key.Escape) Done(); else if (k is Key.Down or Key.Right) Open(page + 1); else if (k is Key.Up or Key.Left) Open(page - 1); else return false; return true; }));
     }
 
+    /// <summary>A strip with a living picture. Its middle shows, and its foot is dark enough for a title. Returns the strip.</summary>
+    static Control Film(Container into, int high, string film, Channel channel, int seed)
+    {
+        var strip = into.Add(new Control { ClipContents = true }.Quiet()).Grow().Min(0, high); var roll = strip.Add(new AspectRatioContainer { Ratio = 16f / 9, StretchMode = AspectRatioContainer.StretchModeEnum.Cover }).Fill().Quiet().Add(new Reel()); roll.Show(film, film, channel, seed);
+        strip.Add(new TextureRect { Texture = Dialogs.Dusk, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()).Fill(); return strip;
+    }
     static void Part(VBoxContainer c, string text, string icon) { var m = c.Add(Kit.Pad(0, 16, 0, 0)); m.Add(Kit.Heading(text, icon)); }
     static void Lead(VBoxContainer c, string text) { c.Add(Kit.Label(text, 20, Ui.Text, Ui.Serif, true)).AddThemeConstantOverride("line_spacing", 9); c.Add(Kit.Gap(2)); }
     /// <summary>Two columns of facts.</summary>
@@ -146,13 +172,33 @@ public static partial class HelpDialog
         Fact(f, "rising", "The Rising", $"If rebels hold {v.RebelLimit} provinces, every House loses.", Rebel);
         Fact(f, "influence", "How the score is counted", $"{Balance.ScoreProvince} for each province, {Balance.ScoreThrone} for {throne}, {Balance.ScoreWorld} for each whole world, {Balance.ScoreReform} for each reform, up to {Balance.ScoreStanding * 100:0} for standing and up to {Balance.ScoreLoyalty * 100:0} for loyal Colors.");
     }
+    /// <summary>The screen of the match, part by part, and every mark on the map with its meaning.</summary>
+    static void See(VBoxContainer c, GameScreen g)
+    {
+        var v = g.V; var me = v.Me.Id; Lead(c, "The world hangs in the middle. On the map a triangle on its point is a House and its land.");
+        var marks = c.Add(new GridContainer { Columns = 3, MouseFilter = Control.MouseFilterEnum.Pass }).Grow(); marks.AddThemeConstantOverride("h_separation", 14); marks.AddThemeConstantOverride("v_separation", 12);
+        void Mark(MapStage.Legend sign, HouseId h, string title, string text) { var r = marks.Add(Kit.Row(8)).Grow(); r.SizeFlagsStretchRatio = 1; r.Add(MapStage.Example(sign, h)).SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; var x = r.Add(Kit.Pad(0, 18, 0, 0)).Grow().Add(Kit.Col(2)); x.Add(Kit.Label(title, 16, Ui.Text, Ui.Semi, true)); x.Add(Words(text)); }
+        var foe = v.Rivals.FirstOrDefault(r => r.Alive)?.Id ?? v.Rivals[0].Id;
+        Mark(MapStage.Legend.House, me, "Your province", "Every House has its color. The number counts the legions."); Mark(MapStage.Legend.Forts, foe, "Forts", "The wall behind the triangle has one tower for each fort."); Mark(MapStage.Legend.Seat, foe, "The seat", $"Wings stand beside {Seat(v)}, which everybody wants.");
+        Mark(MapStage.Legend.Minor, me, "A minor House", "It plays for nothing but its land. Win it or take it."); Mark(MapStage.Legend.Rebels, me, "The Rising", "Land that the rebels have taken."); Mark(MapStage.Legend.Unrest, me, "Trouble", "Nobody works in a strike. The red bar shows how strong the Rising is there.");
+        Mark(MapStage.Legend.March, me, "You can march there", "White corners mark your own land within reach."); Mark(MapStage.Legend.Fight, foe, "You can attack it", "Red corners mean a fight. A question mark stands for what you cannot count."); Mark(MapStage.Legend.Orders, me, "Your order", "What you have planned here for this turn.");
+        Part(c, "Around the map", "map"); var f = Facts(c);
+        Fact(f, "credits", "What you own", "The numbers at the top show your stores, and beside each what the next turn brings. Point at one to see where it comes from.");
+        Fact(f, "endturn", "The turn", "Its number stands in the pyramid at the top. The bars beside it fill up while the match runs out.");
+        Fact(f, "claim", "The way to the seat", "The line below the pyramid lists the four conditions of a claim, and which of them you meet.");
+        Fact(f, "loyalty", "The Colors", "The pyramid at the left is your House. A loyal Color shines, one that slows down has a crack, and one on strike breaks apart. Click a Color to favor or to frighten it.");
+        Fact(f, "map", "Your provinces", "The panel at the right begins with those that need you. Pick a province, and it shows everything you can do there.");
+        Fact(f, "command", "Your orders", "At the bottom left stands what you have planned, and how many commands are left. Take an order back with its cross.");
+        Fact(f, "solar", v.Worlds.Count() > 1 ? "The worlds" : "Mars", (v.Worlds.Count() > 1 ? "The strip at the bottom flies you to any world. Below each you see who holds how much of it." : "The strip at the bottom shows every province in the color of its master.") + " Beside it you change between the globe and the flat map.");
+        Fact(f, "hc", "The HC", "The small screen shows the latest story. Click it to watch.");
+    }
     static void Turn(VBoxContainer c, GameScreen g)
     {
         var v = g.V; string throne = Seat(v); Lead(c, "Give your orders in any order, take back what you regret, and end the turn. All Houses move at the same time.");
         var f = Facts(c); int usual = Balance.Commands(new House { Moods = [.. Enum.GetValues<Caste>().Select(_ => new Mood { Loyalty = 100 })] }, false, 0);
         Fact(f, "command", "Commands", $"What you can do in one turn. You have {usual}, 1 more for {throne} and 1 more for every {Balance.ProvincesPerCommand} provinces. Striking Coppers cost you 1.");
         Fact(f, "credits", "Credits", $"One credit stands for a million. Your provinces earn them, as long as the Silvers are willing. Three legions for each province serve for free, and the rest want pay. Everything costs {Balance.PerProvince * 100:0}% more credits for each province you hold.");
-        Fact(f, "helium", "Helium-3", $"Dug by Reds, and burned by everyone else. It raises legions, pays for buildings, and burns in every attack and every flight. Only Mars has rich seams of it. You can always sell some for {Balance.SellPrice(v.Me):0.##} credits each, or buy more for {Balance.BuyPrice(v.Me):0.##}.");
+        Fact(f, "helium", "Helium-3", $"Dug by Reds, and burned by everyone else. It raises legions, pays for buildings, and burns in every attack and every flight. Only Mars has rich seams of it. You can always sell some for {Balance.SellPrice(v.Me):0.##} {(Balance.SellPrice(v.Me) == 1 ? "credit" : "credits")} each, or buy more for {Balance.BuyPrice(v.Me):0.##}.");
         Fact(f, "influence", "Influence", "What others owe you. Great cities, standing and willing Coppers bring it. It pays for informants, courting minor Houses, reforms, bribes and claims.");
         Fact(f, "standing", "Standing", $"How the Society sees you. Victories raise it. Defeats, scandals and unjust wars lower it. Left alone, it drifts toward {Balance.NaturalStanding(new House(), false):0}.");
         Fact(f, "check", "Orders without a command", "Changing the mine quota, selling or buying helium-3, declaring war, offering a truce, and answering messages.");
@@ -195,10 +241,20 @@ public static partial class HelpDialog
         Fact(f, "duel", "Duels", $"A white glove is thrown, a White blesses the circle, and two champions step into the Bleeding Place with razors, which only Golds may touch. A challenge costs {Money(v, new Order(OrderKind.Duel))}, and you set the terms. To the death, the winner gains {Balance.Stakes(Balance.ToTheDeath).Fame:0} standing and {Balance.Stakes(Balance.ToTheDeath).Influence:0} influence, and the loser never leaves the circle. If it ends when one yields, about half as much is at stake and nobody dies. If you refuse a challenge, you lose {Odds.Refusal(v.Me.Id):0.#}.");
         Fact(f, "blade", "Three rounds", $"Whoever wins two rounds wins the duel. You can leave the stances to your champion or choose them: High beats Bind, Bind beats Low, Low beats High. Every champion has a favorite, and everybody knows it. In a duel to the death you can also order mercy.");
         Fact(f, "reform", "Reforms", $"Lasting laws, bought with influence. Each one wins some Colors, offends others, changes how your House works, and makes the next one {Balance.NextReform:0} influence dearer.");
-        Part(c, "The news", "hc"); var said = Facts(c);
-        Fact(said, "screens_buy", "Buy the channels", $"For {Money(v, new Order(OrderKind.Screens) { Key = Balance.Buy })} the news admires you for {Balance.BoughtTurns} turns. Your standing rises by {Balance.BoughtFame * v.Pace:0.#} each turn, and your Golds lose {Balance.BoughtGold:0} loyalty, because they think nobody should have to pay for it.");
-        Fact(said, "screens_bend", "Bend the story", $"Order it before a risky turn, for {Money(v, new Order(OrderKind.Screens) { Key = Balance.Bend })}. Whatever costs you standing and fear when the turn ends costs {Percent(Balance.BendShare)} less. Coppers hate to write it. If the true pictures come out, you lose everything and {Shame(v, Balance.BendShame)} standing more.");
         Fact(f, "court", "Minor Houses", $"Court them with influence. At {Balance.CourtGoal:0} trust a province joins you with its garrison, and nobody has to die. Each visit also costs your rivals {Balance.CourtRivalry:0} trust there.");
+    }
+    static void Screens(VBoxContainer c, GameScreen g)
+    {
+        var v = g.V; Lead(c, "Every wall in the Society has a screen, and all of them show the holoCan. What it says about you is half of your standing.");
+        var f = Facts(c);
+        Fact(f, "hc", "What is on", "After every turn the HC shows what happened, with one picture for each story. Click a story to watch it. Below it your Politico tells you what the screens leave out: the numbers, and what they mean for you.");
+        Fact(f, "map", "Show on the map", "Takes you from a story to the province where it happened. The small screen beside End turn opens the HC with the latest story.");
+        Fact(f, "hc_legions", "Four channels", "The Society Channel praises, the Legions count, the Dueling Circuit bets, and the holoNet whispers. The same battle looks different on each of them.");
+        Fact(f, "hc_net", "The holoNet", "Once the Rising is out in the open, it sometimes steals the signal and shows its own pictures. Channels that you have bought cut it off sooner.", Rebel);
+        Part(c, "Who owns the screens", "command"); f = Facts(c);
+        Fact(f, "screens_buy", "Buy the channels", $"For {Money(v, new Order(OrderKind.Screens) { Key = Balance.Buy })} the HC admires you for {Balance.BoughtTurns} turns. Your standing rises by {Balance.BoughtFame * v.Pace:0.#} each turn, and your Golds lose {Balance.BoughtGold:0} loyalty, because they think nobody should have to pay for it.");
+        Fact(f, "screens_bend", "Bend tonight's story", $"Order it before a risky turn, for {Money(v, new Order(OrderKind.Screens) { Key = Balance.Bend })}. Whatever costs you standing and fear when the turn ends costs {Percent(Balance.BendShare)} less. Coppers hate to write it. If the true pictures come out, you lose everything and {Shame(v, Balance.BendShame)} standing more.");
+        Fact(f, "screens_black", "Black out the screens", $"Every screen in your lands goes dark. For {Balance.BlackTurns} turns the Rising grows more slowly there, and every Color holds it against you.", Rebel);
     }
     static string Meeting => $"If the fleet of a House you are at war with lies over the same world, a province of theirs there offers three ways to attack it. Guns are safest. Boarding is harder and brings you one of their ships. Voices ask their low Colors to turn on their masters, which works best where they are miserable, and always offends your Golds.";
     static void War(VBoxContainer c, GameScreen g)
@@ -238,7 +294,7 @@ public static partial class HelpDialog
         Fact(f, "informants", "Informants", $"For {Money(v, here with { Kind = OrderKind.Informants })} they report on a province for {Balance.InformantTurns(v.Me)} turns, and on its neighbors for {Balance.InformantTurns(v.Me) - 2}. A more cunning Politico keeps them there longer.");
         Fact(f, "relief", "Relief", $"The Rising falls by {Balance.ReliefPower:0} in one province, and the Reds gain {Balance.ReliefLoyalty:0} loyalty, for {Money(v, here)}.");
         Fact(f, "crackdown", "Crackdown", $"The Rising falls by {Balance.CrackdownPower(v.Me):0} where it is at {Balance.CrackdownFrom:0}% or more, for {Money(v, here with { Kind = OrderKind.Crackdown })}. Where it is weaker you punish the innocent, and it grows by {Balance.CrackdownBackfire:0}.");
-        Fact(f, "screens_black", "The screens", $"In the news you can make every screen in your lands go black. For {Balance.BlackTurns} turns the Rising grows more slowly there, and every Color holds it against you. Once the Rising is out in the open, it sometimes steals the signal. News channels that you have bought cut it off sooner.");
+        Fact(f, "screens_black", "The screens", $"On the HC you can make every screen in your lands go black. For {Balance.BlackTurns} turns the Rising grows more slowly there, and every Color holds it against you. Once the Rising is out in the open, it sometimes steals the signal. News channels that you have bought cut it off sooner.");
         Fact(f, "parley", "Parley", $"Rebel provinces next to yours may join you without a fight, if your Reds are above {Balance.ParleyLoyalty:0} loyalty. The more loyal they are, the better the chance. The Golds will not like it.");
     }
     static void Worlds(VBoxContainer c, GameScreen g)

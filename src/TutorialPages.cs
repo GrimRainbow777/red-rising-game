@@ -85,7 +85,7 @@ public static class LessonDialog
         var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Go on", () => { if (l.Paused) guide.Pause(false); Close(); }, look: Look.Primary, icon: "play")).Grow().Min(0, 46);
         if (!over && !l.Paused) row.Add(Kit.Button("Pause the lessons", () => { guide.Pause(true); Close(); }, tip: "Pause the lessons\nPlay on alone for a while. Festus waits in a corner until you call him.", icon: "time")).Grow().Min(0, 46);
         if (!over && now < Guide.Chapters.Length - 1) row.Add(Kit.Button("I know this, skip it", () => { g.CloseModal(); guide.SkipTo(now + 1); }, tip: "Skip this chapter\nGoes on with the next one. You still get what this one would have brought you.", icon: "check")).Grow().Min(0, 46);
-        row.Add(Kit.Button("Leave to menu", () => { guide.Keep(); g.Main.ShowMenu(); }, tip: "Leave to menu\nYou can go on from exactly here on another day.", icon: "menu")).Grow().Min(0, 46);
+        row.Add(Kit.Button("Main menu", () => { guide.Keep(); g.Main.ShowMenu(); }, tip: "Main menu\nYou can go on from exactly here on another day.", icon: "undo")).Grow().Min(0, 46);
         c.Add(new Keys(k => { if (k == Key.Escape) { Close(); return true; } return false; }));
     }
 
@@ -96,7 +96,7 @@ public static class LessonDialog
         var (_, list) = Teach.Stage(c, "That is all I can teach you, dominus", "The rest is practice, luck and good tailoring. If you forget something, Help at the top right knows it. In your first match I will leave you a note now and then.", 168);
         Teach.Learned(list); c.Add(Kit.Rule()); var line = c.Add(Kit.Row(12)); line.Add(Kit.Icon("globe", 22, Ui.Text)); line.Add(Kit.Label("A good first match: Mars, 40 turns, two gentle rivals. It takes an evening.", 16, Ui.Text, wrap: true));
         var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Play that match", () => g.Main.Start(LocalMatch.New(Teach.First)), look: Look.Primary, icon: "play", tip: "Play that match\nHouse Augustus against House Bellona and House Julii.")).Grow().Min(0, 48);
-        row.Add(Kit.Button("Choose for myself", () => g.Main.ShowMenu(true), icon: "solar")).Grow().Min(0, 48); row.Add(Kit.Button("Main menu", () => g.Main.ShowMenu(), icon: "menu")).Grow().Min(0, 48);
+        row.Add(Kit.Button("Choose for myself", () => g.Main.ShowMenu(true), icon: "solar")).Grow().Min(0, 48); row.Add(Kit.Button("Main menu", () => g.Main.ShowMenu(), icon: "back")).Grow().Min(0, 48);
         c.Add(new Keys(k => { if (k == Key.Escape) { Dialogs.End(g); return true; } return false; }));
     }
 }
@@ -108,11 +108,11 @@ public partial class OfferPage : MenuPage
     void Learn() => Menu.Main.Start(Teach.Lesson());
     public override void _Ready()
     {
-        Teach.Offered = true; var col = Frame("Before you begin"); var box = Plate(col, 32); box.GetParent<Control>().Min(900).SizeFlagsHorizontal = SizeFlags.ShrinkBegin; var row = box.Add(Kit.Row(36));
+        Teach.Offered = true; var col = Frame("Before you begin", 900); var box = Plate(col, 32); box.GetParent<Control>().Min(900).SizeFlagsHorizontal = SizeFlags.ShrinkBegin; var row = box.Add(Kit.Row(36));
         var niche = row.Add(Kit.Col(10)); niche.SizeFlagsVertical = SizeFlags.ShrinkBegin; niche.Add(Steward.Portrait(228)); niche.Add(Steward.Plate(15)); var his = row.Add(Kit.Col(16)).Grow(); his.Add(Kit.Label("May I show you around first?", 28, Ui.Text, Ui.Title, true)); his.Add(Kit.Ticks(6));
         var say = his.Add(Kit.Label(Teach.Speak("I am Festus, the Copper who runs your household, dominus. This game has many parts, and they are easier one at a time. We play a small match together, and I stay beside you until you have won it. It takes about 45 minutes, and you can stop at any time."), 18, new("e6e6e2"), Ui.Serif, true)); say.AddThemeConstantOverride("line_spacing", 6); his.Add(Kit.Gap(2)); Teach.Address(his); his.Add(Kit.Gap(4));
         var answers = his.Add(Kit.Row(12)); answers.Add(Kit.Button("Yes, teach me", Learn, look: Look.Primary, icon: "play")).Min(230, 50); answers.Add(Kit.Button("No, I will find my own way", () => Menu.Go(new SetupPage()))).Min(260, 50);
-        his.Add(Kit.Label("You will find the tutorial at the top of the main menu if you change your mind.", 15, Ui.Dim, wrap: true));
+        his.Add(Kit.Label("You will find the tutorial in the main menu if you change your mind.", 15, Ui.Dim, wrap: true));
     }
 }
 
@@ -125,7 +125,7 @@ public partial class LessonsPage : MenuPage
     public static SaveInfo? Kept() => LocalMatch.Saves().Find(s => s.Name == LocalMatch.LessonSave && s is { Problem: null, Over: false, Lesson: not null });
     public override void _Ready()
     {
-        kept = Kept(); var col = Frame("Tutorial"); var box = Plate(col, 28); box.GetParent<Control>().Min(980).SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        kept = Kept(); var col = Frame("Tutorial", 980); var box = Plate(col, 28); box.GetParent<Control>().Min(980).SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         var (his, list) = Teach.Stage(box, kept != null ? "There you are, dominus" : "Once more, dominus, with feeling", kept is { Lesson: { } l } ? $"We stopped in chapter {l.Chapter + 1}, “{Guide.Chapters[l.Chapter].Name}”. I have kept your chair warm." : "We can start from the beginning, or you pick the chapter that you want to hear again.", 178, 300);
         his.Add(Kit.Gap(0)); Teach.Address(his, false); his.Add(Kit.Gap(0)); if (kept != null) his.Add(Kit.Button("Go on", GoOn, look: Look.Primary, icon: "play")).Min(0, 48); his.Add(Kit.Button("Start from the beginning", () => Start(0), look: kept == null ? Look.Primary : Look.Normal, icon: "undo")).Min(0, 48);
         list.Add(Kit.Heading("Or start at a chapter")); Teach.Chapters(list, kept?.Lesson!.Learned ?? (Teach.Done ? [.. Enumerable.Range(0, Guide.Chapters.Length)] : []), kept?.Lesson!.Chapter ?? -1, n => { if (n == kept?.Lesson!.Chapter) GoOn(); else Start(n); }, "Click to start a new tutorial match here.");

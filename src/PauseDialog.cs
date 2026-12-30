@@ -25,7 +25,7 @@ public static class PauseDialog
         Setting("rain", "Rain ceremony", Kit.Choice([(Ceremony.Always, "Always", "Always show it\nThe call, the volunteers, the blessing and the tubes come before every Iron Rain of yours. A click skips them."), (Ceremony.First, "Once", "Show it once\nThe ceremony comes before your first Iron Rain in a match. The others fall at once."), (Ceremony.Never, "Never", "Never show it\nEvery Iron Rain falls at once.")], Settings.Rite, when => { Settings.Rite = when; Again(); }));
         if (g.Guide == null && Teach.Hints && !v.Over) Setting("lesson", "Festus's notes", Kit.Choice([(true, "On", "Notes on\nA short note when you see something for the first time. They end with your first match."), (false, "Off", "Notes off\nFestus keeps his thoughts to himself.")], Teach.Hints, on => { Teach.Hints = on; Again(); }));
         void Out() => Leave(g, "Leave the match?", "Leave", () => g.Main.ShowMenu()); void End() => Leave(g, "Quit the game?", "Quit", Main.Quit);
-        c.Add(Kit.Gap(2)); var way = c.Add(Kit.Row(10)); Item(way, "Leave to menu", "menu", Out); Item(way, "Quit game", "exit", End);
+        c.Add(Kit.Gap(2)); var way = c.Add(Kit.Row(10)); Item(way, "Main menu", "undo", Out); Item(way, "Quit game", "exit", End);
         if (saved != "") Note(c, "check", Ui.Good, saved);
         else if (!v.Over && v.Turn > 1 && g.Match.Kept < v.Turn) Note(c, "warning", Ui.Bad, "The match could not save itself after the last turn. Try to save it under a name of your own.");
         else if (!v.Over) Note(c, "save", Ui.Dim, g.Guide != null ? "The tutorial saves itself all the time, with everything you have planned." : "The match saves itself after every turn. Orders you have only planned are not part of any save.");

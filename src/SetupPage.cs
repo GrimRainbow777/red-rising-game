@@ -86,17 +86,17 @@ public partial class SetupPage : MenuPage
         var all = into; into = Upper(all); length = Head(into, "Length").Add(Kit.Label("", 16, Ui.Text, Ui.CondBold)); length.Tip("Match length\n"); presets = into.Add(Kit.Col(0));
         var slide = into.Add(new HSlider { MinValue = MatchSetup.Shortest, MaxValue = MatchSetup.Longest, Step = 5, Value = m.Turns }).Grow().Min(0, 18); slide.ValueChanged += v => { m.Turns = (int)v; Length(); };
         hours = into.Add(Kit.Label("", 14, Ui.Dim)); into = all;
-        // Both notes keep room for two lines, so that nothing moves when a choice changes.
-        void Note(string text) { var l = into.Add(Kit.Label(text, 14, Ui.Dim, wrap: true)).Min(60, 38); l.VerticalAlignment = VerticalAlignment.Top; l.AddThemeConstantOverride("line_spacing", 0); }
         Head(into, "Computer Houses"); into.Add(Kit.Choice([(Difficulty.Gentle, "Gentle", PaceTip(Difficulty.Gentle)), (Difficulty.Fair, "Fair", PaceTip(Difficulty.Fair)), (Difficulty.Harsh, "Harsh", "")], m.Difficulty, d => Set(() => m.Difficulty = d)));
-        Note(m.Difficulty switch { Difficulty.Gentle => $"For a first match. They earn {(1 - Balance.Edge(m.Difficulty)) * 100:0}% less and leave you alone for {Math.Floor(m.Turns * Balance.Welcome(m.Difficulty, m.Map)):0} turns.", Difficulty.Harsh => $"They earn {(Balance.Edge(m.Difficulty) - 1) * 100:0}% more and miss few chances.", _ => Balance.Welcome(m.Difficulty, m.Map) is > 0 and var calm ? $"They keep pace with you, and start no war with you for {Math.Floor(m.Turns * calm):0} turns while you are small." : "They keep pace with you, and play to win." });
+        Note(into, m.Difficulty switch { Difficulty.Gentle => $"For a first match. They earn {(1 - Balance.Edge(m.Difficulty)) * 100:0}% less and leave you alone for {Math.Floor(m.Turns * Balance.Welcome(m.Difficulty, m.Map)):0} turns.", Difficulty.Harsh => $"They earn {(Balance.Edge(m.Difficulty) - 1) * 100:0}% more and miss few chances.", _ => Balance.Welcome(m.Difficulty, m.Map) is > 0 and var calm ? $"They keep pace with you, and start no war with you for {Math.Floor(m.Turns * calm):0} turns while you are small." : "They keep pace with you, and play to win." });
     }
+    /// <summary>A note under a choice. It keeps room for two lines, so that nothing moves when the choice changes.</summary>
+    static void Note(Container into, string text) { var l = into.Add(Kit.Label(text, 14, Ui.Dim, wrap: true)).Min(60, 38); l.VerticalAlignment = VerticalAlignment.Top; l.AddThemeConstantOverride("line_spacing", 0); }
     string PaceTip(Difficulty d) => $"{d}\nA House with as much land as you earns {(1 - Balance.Edge(d)) * 100:0}% less than you do. One that is larger earns even less, and one that has fallen behind you earns more." + (Balance.Welcome(d, m.Map) is > 0 and var calm ? $" For the first {Math.Floor(m.Turns * calm):0} turns no House starts a war with you{(d == Difficulty.Fair ? ", unless you have more land than they do" : "")}." : "");
 
     void Begin(Container into)
     {
         var all = into; into = Upper(all); Head(into, "Starting places"); into.Add(Kit.Choice([(true, "Home", "Home worlds\nHouses start where they come from, if the map has it. Those that share a world begin with more buildings in their provinces."), (false, "Random", "Random\nEvery House is dealt a place by chance.")], m.HomeStarts, x => Set(() => m.HomeStarts = x)));
-        into = all; Head(into, "Seed"); seed = into.Add(new LineEdit { Text = m.Seed, PlaceholderText = "New every time", MaxLength = 40 }).Grow().Min(0, 34).Tip("The same seed with the same choices gives the same start and the same luck."); Field(seed);
+        Note(into, m.HomeStarts ? "Every House begins in the place it comes from." : "Every House is dealt a place by chance."); into = all; Head(into, "Seed"); seed = into.Add(new LineEdit { Text = m.Seed, PlaceholderText = "New every time", MaxLength = 40 }).Grow().Min(0, 34).Tip("The same seed with the same choices gives the same start and the same luck."); Field(seed);
         seed.TextChanged += t => m.Seed = t; seed.TextSubmitted += _ => Enter(); into.Add(Kit.Spring()).Grow(false, true);
         summary = into.Add(Kit.Label("", 15, Ui.Dim, wrap: true)).Min(0, 42); summary.VerticalAlignment = VerticalAlignment.Bottom; into.Add(Kit.Gap(2));
         var begin = into.Add(Kit.Button("Begin", Enter, m.Problem, look: Look.Primary)).Min(0, 60); begin.AddThemeFontSizeOverride("font_size", 22);
@@ -143,16 +143,17 @@ public partial class Banners : Control
 }
 
 /// <summary>
-/// The banner of a House, with a point at its lower end like the triangle that stands for a House on every map. Closed it shows the badge and the name.
+/// The banner of a House, with a point at its lower end like the triangle that stands for a House on every map. Closed it shows the badge and the name, and its city lies in the dark of its foot.
 /// Open it shows the city it rules from, its people, and what it is good and bad at.
 /// </summary>
 public partial class Banner : RichButton
 {
-    public const int Tail = 30, Half = 67; public readonly HouseId House; readonly bool chosen; readonly Control shut = new(), wide = new() { ClipContents = true }; Control? inside;
+    public const int Tail = 30, Half = 67; public readonly HouseId House; readonly bool chosen; readonly Control shut = new(), wide = new() { ClipContents = true }; Control? inside; readonly Texture2D? city;
     public Banner() { }
     public Banner(HouseInfo h, World home, bool on, string start, Action press)
     {
         House = h.Id; chosen = on; Pressed += press; TooltipText = on ? "" : $"House {h.Name}\n{h.Words}.\n{h.Strength}\n{h.Problem}\n{start}"; foreach (var s in new[] { "normal", "hover", "pressed", "hover_pressed", "focus", "disabled" }) AddThemeStyleboxOverride(s, new StyleBoxEmpty());
+        string view = $"res://assets/footage/small/place_{Lore.HomeOf(h.Id, MapSize.System)![0]}.webp"; if (ResourceLoader.Exists(view)) city = GD.Load<Texture2D>(view);
         this.Add(shut).Fill().Quiet(); var col = shut.Add(Kit.Pad(6, 24, 6, 14)).Fill().Quiet().Add(Kit.Col(0)).Quiet(); var badge = col.Add(Kit.Badge(h.Id, 118)); badge.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; col.Add(Kit.Gap(12)).Quiet();
         var name = col.Add(Kit.Label(h.Name, h.Name.Length > 8 ? 15 : 17, Ui.Ink(h.Id), Ui.Title)).Quiet().Centred().Min(0, 24); name.VerticalAlignment = VerticalAlignment.Center; var words = col.Add(Kit.Label(h.Words, 14, new("c9cbce"), Ui.SerifItalic, true)).Quiet().Centred(); words.AddThemeConstantOverride("line_spacing", 2);
         // The world it comes from hangs in the point of the banner.
@@ -167,7 +168,7 @@ public partial class Banner : RichButton
     }
     Control Inside(HouseInfo h, World home, string start)
     {
-        var c = new Control().Quiet(); int city = Lore.HomeOf(h.Id, MapSize.System)![0]; string film = $"res://assets/footage/place_{city}.webp";
+        var c = new Control().Quiet(); string film = $"res://assets/footage/place_{Lore.HomeOf(h.Id, MapSize.System)![0]}.webp";
         var view = c.Add(new Control { ClipContents = true }).Quiet(); view.SetAnchorsPreset(LayoutPreset.FullRect); view.OffsetLeft = view.OffsetTop = view.OffsetRight = 2;
         if (ResourceLoader.Exists(film)) { view.Add(new TextureRect { Texture = GD.Load<Texture2D>(film), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered }).Fill().Quiet(); view.Add(Shade()).Fill(); }
         var pad = c.Add(Kit.Pad(24, 14, 28, 0)).Fill().Quiet(); var row = pad.Add(Kit.Row(28)).Quiet(); var left = row.Add(Kit.Col(10)).Quiet().Mid(); left.Add(Kit.Badge(h.Id, 212)).SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
@@ -185,7 +186,14 @@ public partial class Banner : RichButton
     public override void _Draw()
     {
         float w = Size.X, h = Size.Y - Tail, x = w / 2; bool hot = IsHovered() || HasFocus(); Vector2[] shape = [new(1, 1), new(w - 1, 1), new(w - 1, h), new(x + Half - 1, h), new(x, h + Tail - 1), new(x - Half + 1, h), new(1, h)];
-        DrawColoredPolygon(w <= Half * 2 + 2 ? [shape[0], shape[1], new(w - 1, h), shape[4], new(1, h)] : shape, chosen ? new(Ui.Panel, .97f) : hot ? new(.13f, .133f, .145f, .95f) : new(Ui.Panel, .90f)); Vector2[] edge = [.. shape, shape[0]];
+        DrawColoredPolygon(w <= Half * 2 + 2 ? [shape[0], shape[1], new(w - 1, h), shape[4], new(1, h)] : shape, chosen ? new(Ui.Panel, .97f) : hot ? new(.13f, .133f, .145f, .95f) : new(Ui.Panel, .90f));
+        // The picture comes up out of the dark toward the point of the banner.
+        if (city != null && shut.Visible)
+        {
+            float top = h * .42f, high = h + Tail - top, u = high * 16 / 9; Vector2[] foot = [new(1, top), new(w - 1, top), new(w - 1, h), .. w <= Half * 2 + 2 ? new[] { new Vector2(x, h + Tail - 1) } : [new(x + Half - 1, h), new(x, h + Tail - 1), new(x - Half + 1, h)], new(1, h)];
+            var lit = new Color(1, 1, 1, (hot ? .62f : .40f) * shut.Modulate.A); DrawPolygon(foot, foot.Select(p => p.Y > top ? lit : lit with { A = 0 }).ToArray(), foot.Select(p => new Vector2(.5f + (p.X - x) / u, (p.Y - top) / high)).ToArray(), city);
+        }
+        Vector2[] edge = [.. shape, shape[0]];
         DrawPolyline(edge, chosen ? Ui.Ink(House) : hot ? new(1, 1, 1, .75f) : Ui.Line, chosen ? 2 : 1, true); if (!chosen) DrawRect(new Rect2(1, 1, w - 2, 3), Ui.Of(House));
     }
 }

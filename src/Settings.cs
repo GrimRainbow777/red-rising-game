@@ -34,8 +34,13 @@ public static class Settings
         if (screen == null) return; bool low = level == Quality.Low;
         screen.Msaa3D = level switch { Quality.High => Viewport.Msaa.Msaa4X, Quality.Medium => Viewport.Msaa.Msaa2X, _ => Viewport.Msaa.Disabled };
         screen.Scaling3DScale = level switch { Quality.High => 1, Quality.Medium => .85f, _ => .6f }; screen.UseDebanding = !low; screen.MeshLodThreshold = level switch { Quality.High => 1, Quality.Medium => 1.5f, _ => 3 }; Engine.MaxFps = low ? 60 : 0;
-        RenderingServer.GlobalShaderParameterSet("map_quality", (float)level); MapLight.Apply(); Changed?.Invoke();
+        RenderingServer.GlobalShaderParameterSet("map_quality", (float)level); MapLight.Apply(); Fit(); Changed?.Invoke();
     }
+    /// <summary>
+    /// The interface is drawn for 1600 x 900. In a window of another size a line of one pixel becomes one of 0.7 or 1.2, and would be gone in one place and twice as thick in the next.
+    /// Smooth edges for flat things keep all of them alike. Where a pixel stays a pixel, nothing needs them. The renderer for weak computers has none.
+    /// </summary>
+    public static void Fit() { if (screen == null) return; float k = screen.GetFinalTransform().Scale.X; var want = level != Quality.Low && Math.Abs(k - MathF.Round(k)) > .01f ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Disabled; if (screen.Msaa2D != want) screen.Msaa2D = want; }
 
     /// <summary>The choices with their names and tooltips.</summary>
     public static readonly (Quality Level, string Name, string Tip)[] Graphics =

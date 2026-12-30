@@ -37,6 +37,8 @@ public partial class MapStage : Control
     }
     /// <summary>Menu mode: a slowly turning planet and nothing else.</summary>
     public bool Showcase { get => showcase; set { showcase = value; MouseDefaultCursorShape = CursorShape.Arrow; hover = Hot.None; if (value && Current == null && !everShown) Callable.From(() => { if (showcase && Current == null && !everShown) ShowWorld(World.Mars, true); }).CallDeferred(); Refresh(); } }
+    /// <summary>Where the light of a world comes from, in the space of the camera. Only the title page moves it.</summary>
+    public Vector3 Sun = MapGeo.Sun;
     Rect2 clear; bool showcase, everShown;
 
     public Color OwnerColor(int owner) => owner switch

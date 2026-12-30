@@ -215,7 +215,7 @@ public partial class MapStage
     {
         if (body == null) return; float e = MapGeo.Ease(Unrolled); LoadGlobe(w); bool stays = w == Current;
         detail = MapGeo.Damp(detail, loadedAll ? 1 : 0, 6, dt); reveal = MapGeo.Damp(reveal, showcase || View == null || !stays || close < .4f ? 0 : 1, stays ? 5 : 9, dt); chosen = MapGeo.Damp(chosen, showcase || !stays || act != null ? 0 : 1, 6, dt);
-        body.Turn = turn; var planet = solar.Of(w); body.Hover = planet.Hover; body.Stand(ball, ballSize, Transform3D.Identity); var sun = MapGeo.Sun;
+        body.Turn = turn; var planet = solar.Of(w); body.Hover = planet.Hover; body.Stand(ball, ballSize, Transform3D.Identity); var sun = Sun;
         if (surface)
         {
             ShowOwners(body.Skin, dt); bool lit = fresh; for (int i = 0; i < Slots; i++) { float to = hover.Region == i ? 1 : 0; if (glowing[i] != to) { glowing[i] = MapGeo.Damp(glowing[i], to, 14, dt); lit = true; } }
@@ -229,7 +229,7 @@ public partial class MapStage
                 body.Skin.SetShaderParameter(Param.GridA, new Vector4(a.X, a.Y, a.Z, MathF.Pow(2, MathF.Round(MathF.Log2(Math.Max(Per * MathF.PI / 180, .1f) / 7))))); body.Skin.SetShaderParameter(Param.GridB, (north - east).Normalized());
             }
         }
-        body.Show(planet.Sun, dt, surface ? e : 0);
+        body.Show(showcase ? planet.Sun.Slerp(Sun, MapGeo.Smooth(.15f, .8f, close)) : planet.Sun, dt, surface ? e : 0);
 
         Arrange(w); var rest = WorldLens(w, Unrolled); float depth = MoonDepth * planet.Radius; var back = here.AffineInverse() * parked; var even = sun.Lerp(new Vector3(-.25f, .3f, .92f), e * .7f).Normalized();
         ShowSights(w, close, even, dt); var plan = Arrange(w); rocks?.Show(rest.At(plan.Globe, depth), Math.Min(room.Size.X, room.Size.Y) * depth / rest.Focal, sun, MapGeo.Smooth(.45f, .95f, close) * hold * (1 - .75f * e), dt);

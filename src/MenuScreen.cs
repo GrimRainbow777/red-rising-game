@@ -14,7 +14,7 @@ public partial class MenuScreen : Control
     public bool Setup;
     MenuPage page = null!;
 
-    public override void _Ready() { Map = this.Add(new MapStage { Showcase = true }).Fill().Quiet(); Sheet = this.Add(new MenuSky()).Fill(); Resized += Room; Go(Setup ? new SetupPage() : new TitlePage()); }
+    public override void _Ready() { Map = this.Add(new MapStage { Showcase = true }).Fill().Quiet(); Sheet = this.Add(new MenuSky { Map = Map }).Fill(); Resized += Room; Go(Setup ? new SetupPage() : new TitlePage()); }
 
     public void Go(MenuPage next)
     {
