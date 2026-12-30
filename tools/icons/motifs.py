@@ -1,0 +1,21 @@
+"""Things that appear in more than one icon, so that a razor is always the same razor."""
+from pen import *
+
+
+def place(pair, x, y, deg):
+    """Moves a pair of planes that points up from (0, 0) so that its point lies at (x, y) and it looks along deg."""
+    return tuple(af.translate(af.rotate(s, 90 - deg, origin=(0, 0)), x, y) for s in pair)
+def razor(length=84, w=12, grip=20, guard=24):
+    """A razor, stiff, with its point at (0, 0) and its grip below. Move it with place."""
+    blade = poly((-w / 2, w * 1.4), (0, 0), (w / 2, w * 1.4), (w / 2, length - grip - 4), (-w / 2, length - grip - 4)); hilt = join(rect(-guard / 2, length - grip, guard / 2, length - grip + LINE), rect(-w / 2 + 2, length - grip, w / 2 - 2, length))
+    l, r = split(blade, 0, 0, 90); return l | hilt, r
+def shell(x, y, k, tail, deg=240):
+    """A starShell that falls along deg, with its nose at (x, y), and its fire behind it."""
+    body = join(leaf(0, 35, 38, 18, 90) & rect(-9, -9, 9, 16), rect(-9, 16, 9, 28)) - rect(-20, 14, 20, 18.5); fire = poly((-9, 32), (9, 32), (6, 32 + tail))
+    return place((af.scale(body, k, k, origin=(0, 0)), af.scale(fire, k, k, origin=(0, 0))), x, y, deg)
+def person(x, y, k=1):
+    """Somebody in a cape with an open collar. (x, y) is the top of the head, and the hem lies 80 lower."""
+    body = join(disc(0, 47, 21) & rect(-30, 20, 30, 47), poly((-21, 47), (21, 47), (26, 84), (-26, 84))) - poly((-9, 25), (9, 25), (0, 43)); return af.translate(af.scale(join(disc(0, 11, 11), body), k, k, origin=(0, 0)), x, y)
+def standard(x, y):
+    """The standard of a House: a cloth with a point on a crossbar. x is its middle and y its top."""
+    return join(rect(x - 3.5, y + 6, x + 3.5, y + 14), rect(x - 24, y + 14, x + 24, y + 20), poly((x - 19, y + 25), (x + 19, y + 25), (x + 19, y + 65), (x, y + 65 + 19 / math.sqrt(3)), (x - 19, y + 65)))
