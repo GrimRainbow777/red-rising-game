@@ -44,12 +44,12 @@ public partial class Shade : ColorRect
             COLOR = vec4(0.012, 0.014, 0.018, dark * exp(-dot(q, q) * 1.6) + grain / 255.0);
         }
         """ };
-    readonly ShaderMaterial skin = new() { Shader = look }; Rect2 over; float dark = -1;
+    readonly ShaderMaterial skin = new() { Shader = look }; Rect2 over; Vector2 all; float dark = -1;
     public Shade() { Material = skin; MouseFilter = MouseFilterEnum.Ignore; }
     /// <param name="reach">How far the shadow runs out beyond the words.</param>
     public void Lie(Rect2 at, float reach, float strength)
     {
-        Visible = strength > .01f; if (!Visible || at == over && strength == dark) return; (over, dark) = (at, strength);
+        Visible = strength > .01f; if (!Visible || at == over && strength == dark && all == Size) return; (over, dark, all) = (at, strength, Size);
         skin.SetShaderParameter("size", Size); skin.SetShaderParameter("over", new Vector4(at.Position.X, at.Position.Y, at.Size.X, at.Size.Y)); skin.SetShaderParameter("reach", reach); skin.SetShaderParameter("dark", strength);
     }
 }

@@ -230,8 +230,8 @@ public partial class Guide : Control
         // The pyramid stands on the side of the frame that looks towards the card.
         var side = Vector2.Zero; if (hole is { } f && !step.OnDialog)
         {
-            var at = card.GetGlobalRect(); var mid = f.GetCenter(); var d = at.GetCenter() - mid; bool wide = !step.Bright && (at.Position.X > f.End.X || at.End.X < f.Position.X) && at.Position.Y < f.End.Y && at.End.Y > f.Position.Y; side = wide ? new Vector2(Math.Sign(d.X), 0) : new Vector2(0, Math.Sign(d.Y));
-            var tip = mid + side * (f.Size / 2 + new Vector2(34, 34)); if (at.Grow(-2).HasPoint(tip) || !new Rect2(default, g.Size).HasPoint(tip)) side = default;
+            var at = card.GetGlobalRect().Grow(-2); var mid = f.GetCenter(); var d = at.GetCenter() - mid; bool wide = !step.Bright && (at.Position.X > f.End.X || at.End.X < f.Position.X) && at.Position.Y < f.End.Y && at.End.Y > f.Position.Y; Vector2 x = new(d.X < 0 ? -1 : 1, 0), y = new(0, d.Y < 0 ? -1 : 1);
+            side = (wide ? new[] { x, y, -y, -x } : [y, x, -x, -y]).FirstOrDefault(s => { var tip = mid + s * (f.Size / 2 + new Vector2(40, 40)); return !at.HasPoint(tip) && new Rect2(default, g.Size).HasPoint(tip); });
         }
         ring.Lie(shade.Frame, shade.Ring, side, dt);
     }
@@ -248,7 +248,7 @@ public partial class Guide : Control
         else if (step!.Bright) want = Fit(new(edge, g.Get<HudOrders>().Position.Y - 12 - size.Y)).Position;
         else
         {
-            var clear = g.Map.Clear; var spots = new List<Vector2> { clear.Position, new(clear.End.X - size.X, clear.Position.Y), new(clear.Position.X, clear.End.Y - size.Y), new(clear.End.X - size.X, clear.End.Y - size.Y), new(clear.GetCenter().X - size.X / 2, clear.End.Y - size.Y) }; const float gap = 44;
+            var clear = g.Map.Clear; var spots = new List<Vector2> { clear.Position, new(clear.End.X - size.X, clear.Position.Y), new(clear.Position.X, clear.End.Y - size.Y), new(clear.End.X - size.X, clear.End.Y - size.Y), new(clear.GetCenter().X - size.X / 2, clear.End.Y - size.Y) }; const float gap = 54;
             if (aim is { } a) spots.AddRange([new(a.End.X + gap, a.GetCenter().Y - size.Y / 2), new(a.Position.X - gap - size.X, a.GetCenter().Y - size.Y / 2), new(a.GetCenter().X - size.X / 2, a.End.Y + gap), new(a.GetCenter().X - size.X / 2, a.Position.Y - gap - size.Y), new(a.Position.X, a.End.Y + gap), new(a.Position.X, a.Position.Y - gap - size.Y)]);
             var keep = new List<(Rect2 Area, float Weight)>(); if (aim is { } x) keep.Add((x.Grow(22), 30)); if (step!.Hover && aim is { } over) keep.Add((new Rect2(over.Position.X, over.End.Y, 460, 290), 20)); foreach (var p in g.GetChildren().OfType<Popover>().Where(p => p.Visible)) keep.Add((p.GetGlobalRect(), 14)); if (Side() is { } side) keep.Add((side, step!.Panel || g.Selected >= 0 ? 9 : 4));
             foreach (var (p, w) in new (GamePanel, float)[] { (g.Get<HudTop>(), 4), (g.Get<HudColors>(), step!.Chapter == 3 ? 9 : 3), (g.Get<HudOrders>(), 3), (g.Get<HudWorlds>(), 3), (g.Get<HudEndTurn>(), 5), (g.Get<HudGoal>(), 5) }) if (p.IsVisibleInTree()) keep.Add((p.GetGlobalRect(), w));

@@ -10,7 +10,7 @@ namespace RedRising;
 /// </summary>
 public partial class GuideCard : PanelContainer
 {
-    public const int Wide = 440; const int Pad = 16, Face = 104, Side = Wide - 2 * Pad - Face - 16;
+    public const int Wide = 460; const int Pad = 16, Face = 124, Side = Wide - 2 * Pad - Face - 16;
     public sealed record Talk(string Chapter, int At, int Of, string Say, string Do, string Next, string? Title = null, string? Gift = null, string? Help = null, bool Remark = false, string Number = "");
     Talk? now;
 
@@ -81,30 +81,30 @@ public partial class GuideShade : ColorRect
 }
 
 /// <summary>
-/// The frame around what Festus speaks of: a silver hairline with corner marks, and the stepped wings of the Society on both sides, whose bars light up one after the other towards it.
-/// A small pyramid stands on the side that looks to his card. All of it lies outside of the thing itself.
+/// The frame around what Festus speaks of: a silver hairline with corner marks, and at the side that looks to his card the winged pyramid of the Society, which points at it.
+/// All of it lies outside of the thing itself.
 /// </summary>
 public partial class GuideFrame : Control
 {
     double clock; Rect2 box; float show; Vector2 side;
     public GuideFrame() => MouseFilter = MouseFilterEnum.Ignore;
-    /// <param name="side">The side of the frame that looks to the card, or nothing when there is no room for the pyramid.</param>
+    /// <param name="side">The side of the frame that looks to the card, or another one when there is no room for the pyramid.</param>
     public void Lie(Rect2 at, float alpha, Vector2 side, float dt) { clock += dt; (box, show, this.side) = (at, alpha, side); Visible = alpha > .01f; if (Visible) QueueRedraw(); }
     public override void _Draw()
     {
-        Color White(float a) => new(1, 1, 1, a * show), Dark(float a) => new(0, 0, 0, a * show); void Bar(float x, float y, float w, float h, Color c) { if (w < 0) { x += w; w = -w; } DrawRect(new Rect2(x, y, w, h).Grow(1.5f), Dark(.55f)); DrawRect(new(x, y, w, h), c); }
+        Color White(float a) => new(1, 1, 1, a * show); Color Dark(float a) => new(0, 0, 0, a * show);
         var b = new Rect2(box.Position.Round(), box.Size.Round()); float beat = .5f + .5f * MathF.Sin((float)clock * 3.4f); DrawRect(b.Grow(1), Dark(.6f), false, 4); DrawRect(b, White(.95f), false, 1.5f);
         // Four corner marks that breathe a little.
         float off = 6 + 2.5f * beat, arm = Math.Clamp(Math.Min(b.Size.X, b.Size.Y) * .32f, 9, 24); var o = b.Grow(off); const float t = 3;
         foreach (bool right in new[] { false, true }) foreach (bool low in new[] { false, true }) { float x = right ? o.End.X : o.Position.X, y = low ? o.End.Y : o.Position.Y, dx = right ? -1 : 1, dy = low ? -1 : 1; DrawRect(new Rect2(Math.Min(x, x + dx * arm), Math.Min(y, y + dy * t), arm, t).Grow(1.5f), Dark(.5f)); DrawRect(new Rect2(Math.Min(x, x + dx * t), Math.Min(y, y + dy * arm), t, arm).Grow(1.5f), Dark(.5f)); DrawRect(new(Math.Min(x, x + dx * arm), Math.Min(y, y + dy * t), arm, t), White(1)); DrawRect(new(Math.Min(x, x + dx * t), Math.Min(y, y + dy * arm), t, arm), White(1)); }
-        var mid = b.GetCenter().Round(); const float space = 16, run = 1.5f; float phase = (float)(clock * run % 1) * 4.2f;
-        for (int e = -1; e <= 1; e += 2)
+        if (side == default) return;
+        // The pyramid points at the thing, and its wings are three bars on either side of it, the longest at its foot. Light runs in from their ends.
+        var across = side.Orthogonal(); var at = (b.GetCenter() + side * (b.Size / 2 + Vector2.One * (16 + 4 * beat))).Round(); float phase = (float)(clock * 1.4 % 1) * 4.4f - .4f; Vector2[] p = [at, at + side * 19 + across * 12, at + side * 19 - across * 12];
+        foreach (int e in new[] { -1, 1 }) for (int i = 0; i < 3; i++)
         {
-            // On the side of the card the pyramid takes their place, and at the edge of the screen there is no room for them.
-            float from = (e < 0 ? b.Position.X : b.End.X) + e * space; if (side.X == e || (e < 0 ? from < 20 : from > Size.X - 20)) continue;
-            for (int i = 0; i < 3; i++) { float lit = Math.Clamp(1.4f - Math.Abs(phase - i), 0, 1), near = from + e * (i == 0 ? 5 : i == 1 ? 0 : 3), far = (3 - i) * 13 + 9; Bar(near, mid.Y - 11 + i * 9, e * far, 3, new(Ui.Accent.Lerp(Colors.White, .35f * lit), (.5f + .5f * lit) * show)); }
+            float lit = Math.Clamp(1.3f - Math.Abs(phase - i), 0, 1), deep = 4 + i * 6, from = 8 + deep * .63f, far = 14 + i * 13; var one = at + side * deep + across * (e * from); var end = one + side * 3 + across * (e * far); var bar = new Rect2(one, end - one).Abs();
+            DrawRect(bar.Grow(1.5f), Dark(.6f)); DrawRect(bar, new(Ui.Accent.Lerp(Colors.White, .5f * lit), (.6f + .4f * lit) * show));
         }
-        if (side == default) return; var at = mid + side * (b.Size / 2 + new Vector2(space + 1 + 4 * beat, space + 1 + 4 * beat)); var across = side.Orthogonal(); Vector2[] p = [at, at + side * 17 + across * 11, at + side * 17 - across * 11];
-        DrawPolyline([.. p, p[0], p[1]], Dark(.7f), 5, true); DrawColoredPolygon(p, new(Ui.Accent, show));
+        DrawPolyline([.. p, p[0], p[1]], Dark(.7f), 5, true); DrawColoredPolygon(p, new(Ui.Accent, show)); DrawPolyline([.. p, p[0]], new(Ui.Accent, show), 1, true);
     }
 }

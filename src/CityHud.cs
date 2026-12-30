@@ -86,7 +86,7 @@ public partial class CityHud : Control
     /// <summary>The places in this city where the camera can go, from top to bottom on one line. A marker glides to the one where it is.</summary>
     partial class Halts : Control
     {
-        const int High = 31, Text = 28; readonly CityStage stage = null!; readonly IReadOnlyList<Stop> stops = []; float at; int hot = -1;
+        const int High = 32, Text = 28; readonly CityStage stage = null!; readonly IReadOnlyList<Stop> stops = []; float at; int hot = -1;
         public Halts() { }
         public Halts(CityStage stage, IReadOnlyList<Stop> stops, Halts? was)
         {
@@ -105,7 +105,7 @@ public partial class CityHud : Control
             {
                 bool on = i == stage.Stop, lit = i == hot; this.Thread(new(x - 4, Y(i)), new(x + (lit ? 12 : 5), Y(i)), new(1, 1, 1, on || lit ? 1 : .8f)); this.Write(on ? Ui.Semi : Ui.Medium, 17, stops[i].Name, new(Text, Y(i) + 6), on || lit ? Ui.Text : new(1, 1, 1, .8f));
             }
-            var m = new Vector2(x + 1, Y(at)); Vector2[] p = [m + new Vector2(0, -7), m + new Vector2(13, 0), m + new Vector2(0, 7)]; DrawPolyline([.. p, p[0], p[1]], new(0, 0, 0, .7f), 4, true); DrawColoredPolygon(p, Ui.Accent);
+            var m = new Vector2(x + 1, Y(at)); Vector2[] p = [m + new Vector2(0, -7), m + new Vector2(13, 0), m + new Vector2(0, 7)]; DrawPolyline([.. p, p[0], p[1]], new(0, 0, 0, .7f), 4, true); DrawColoredPolygon(p, Ui.Accent); DrawPolyline([.. p, p[0]], Ui.Accent, 1, true);
         }
     }
 
