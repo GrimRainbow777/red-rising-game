@@ -61,7 +61,7 @@ void Check(string name, Func<bool> test)
 }
 var sizes = Enum.GetValues<MapSize>();
 if (args is ["realm"]) { RealmTests.Run(Check); return failed; }
-if (args is ["hc"]) { BroadcastTests.Run(Check); return failed; }
+if (args is ["hc"] or ["hc", "only", _]) { BroadcastTests.Run(args.Length == 1 ? Check : (name, test) => { if (name.Contains(args[2])) Check(name, test); }); return failed; }
 /// Puts a match into a known state: House 0 and House 1 with the given provinces, and quiet minor Houses everywhere else.
 Engine Set(MapSize map, int[] mine, int[] theirs, int troops = 10, int houses = 2, int turns = 40)
 {

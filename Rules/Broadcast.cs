@@ -152,7 +152,8 @@ public static partial class Broadcast
         {
             var t = Turned(m.Tale); var section = Find(t); int region = m.Main.Region, nth = m.Main.Nth + (lens == v.Seat ? 0 : Math.Abs(lens + 1)); var now = Now(m.Main, t); var slots = Slots(region, t);
             string facts = string.Join(' ', m.Lines.Select(n => n.Text).Distinct()), headline = "", lead = ""; Take? take = null; bool yours = m.Lines.Any(n => n.Tale is not { Open: true }) || t.By == v.Seat || t.On == v.Seat || v.IsMine(region);
-            if (signal != Signal.Black)
+            bool dark = signal == Signal.Black && t.Tag != "end"; // Nobody keeps the end of the match off the screens.
+            if (!dark)
             {
                 // The lines that say most about this moment, in turn. A line that would be too long here, or that was on the screen a few turns ago, lets the next one go first.
                 foreach (var rank in section.Takes.Where(x => x.When.All(now.Contains)).GroupBy(x => x.Rank).OrderByDescending(g => g.Key))
@@ -161,9 +162,9 @@ public static partial class Broadcast
                     if (take != null) break;
                 }
             }
-            if (take == null) { headline = Fresh(Fill(section.Plain, slots), used); lead = signal == Signal.Black ? Dark[(v.Salt + turn * 3 + place) % Dark.Length] : Fill(Quiet[(v.Salt + turn + place) % Quiet.Length], slots); }
-            string footage = signal == Signal.Black ? "black" : take?.Footage ?? section.Footage; if (footage == "place" && region < 0) footage = "senate";
-            var speakers = (take?.Speaker ?? section.Speaker).Split(','); return new(turn, take?.Channel ?? section.Channel, section.Key, headline, lead, facts, region, footage, signal == Signal.Black ? "" : speakers[nth % speakers.Length], Weight(m), yours) { Plain = Fill(section.Plain, slots) };
+            if (take == null) { headline = Fresh(Fill(section.Plain, slots), used); lead = dark ? Dark[(v.Salt + turn * 3 + place) % Dark.Length] : Fill(Quiet[(v.Salt + turn + place) % Quiet.Length], slots); }
+            string footage = dark ? "black" : take?.Footage ?? section.Footage; if (footage == "place" && region < 0) footage = "senate";
+            var speakers = (take?.Speaker ?? section.Speaker).Split(','); return new(turn, take?.Channel ?? section.Channel, section.Key, headline, lead, facts, region, footage, dark ? "" : speakers[nth % speakers.Length], Weight(m), yours) { Plain = Fill(section.Plain, slots) };
         }
         /// <summary>When every other way to say it has been used, the news says honestly that it is not the first time.</summary>
         string Fresh(string plain, HashSet<string> used)
@@ -236,7 +237,7 @@ public static partial class Broadcast
     sealed record Take(string[] When, int Rank, string Headline, string Lead, Channel Channel, string Footage, string Speaker) { public readonly string[] Slots = [.. $"{Headline} {Lead}".Split('{').Skip(1).Select(p => p[..p.IndexOf('}')])]; }
     sealed record Section(string Key, Channel Channel, string Footage, string Speaker, int Weight, string Plain, List<Take> Takes);
     /// <summary>Words that make a line fit much better than one without them, and how much.</summary>
-    static readonly Dictionary<string, int> ranks = new() { ["stolen"] = 40, ["throne"] = 25, ["bent"] = 20, ["ours"] = 10, ["onus"] = 10, ["loved"] = 5 };
+    static readonly Dictionary<string, int> ranks = new() { ["stolen"] = 40, ["throne"] = 25, ["bent"] = 20, ["ours"] = 10, ["onus"] = 10, ["loved"] = 5, ["rebels"] = 4, ["byrebels"] = 4 };
     static readonly Dictionary<string, Section> sections = new[] { War, Court, Below, Home, Choices }.SelectMany(Read).ToDictionary(s => s.Key);
 
     /// <summary>Every line that somebody may say, for the tests.</summary>
