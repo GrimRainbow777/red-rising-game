@@ -182,31 +182,31 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | `vipers` | planted vipers, pitvipers | orders, event (was `mine`) | a pitviper that rears up, an S of straight pieces, two fangs |
 | `gas` | gas in the shafts | orders (was `mine`) | a vent with three slots, three waves rising from it |
 
-## Set 6, `set_laws.py`: the nine reforms and the events
+## Set 6, `set_laws.py`: the nine reforms and the events (done)
 Sigils stay where a Color speaks: the Coppers bring the books, the Blues report from the fleet, the oldest families invite in gold, a gift from Luna comes in silver.
 | name | notion | where | shows |
 |---|---|---|---|
-| `law_lungs` | Shaft Safety Edict | reforms, rivals (all nine were `reform`) | the hood of a frysuit with an air hose |
-| `law_laurel` | Honest Laurel, the same clan again | reforms, event "laurel" | a laurel leaf on each side of a gift box |
-| `law_charter` | Silver Charter | reforms | a document with a seal, the arrows of the Silvers pressed into it |
-| `law_census` | Copper Census | reforms | a table of nine small persons, three of them ticked off (lit) |
-| `law_sect` | Blue Sect Privileges | reforms, event "sect" | a bald head with a line of stars across the temple |
-| `law_pension` | Pensions Paid in Full | reforms | the helmet of `legion` hung on a hook, a coin below |
-| `law_quality` | Quality Control Mandate | reforms | a door that stands open by force, an eye in the gap |
-| `law_merit` | Old Merit | reforms | a ladder leaning on the pyramid, a small person at its top |
-| `law_sky` | Open the Sky | reforms | a roof of rock that splits, the Sun and four rays in the gap |
-| `tunnel` | a tunnel collapses | event "collapse" (was `mine`) | a round tunnel, broken blocks in it, one lamp |
-| `song` | the forbidden song | event "song" | a note cut like a Sigil: a disc, a stem, two bars |
-| `cells` | a prisoner | event "deserter" (was `lock`) | two magnetic manacles, joined |
-| `carver` **B** | the carver downstairs | event "carver" (was `hidden`) | a scalpel over a bone wing of a Gold's Sigil |
-| `mourning` | a debt of blood | event "bloodprice" (was `blade`) | a haemanthus: a ball of thin petals on a bare stem, one petal falls |
-| `shortweight` **B** | light cargo | event "shortweight" (was `dock`) | a balance that hangs askew, a crate and a coin |
-| `opera` **B** | an evening at the opera | event "opera" (was `song`) | a mask on a rod, one half smiles, the other does not |
-| `stranger` **B** | boots at the door | event "stranger" (was `city`) | a door ajar, light on the floor, a person outside |
+| `law_lungs` | Shaft Safety Edict | reforms, rivals (all nine were `reform`) | the hood of a frysuit with its faceplate, a filter at the mouth and an air hose |
+| `law_laurel` | Honest Laurel, the same clan again | reforms, event "laurel" | the prize: a box with a ribbon, and the bow is four leaves of laurel |
+| `law_charter` | Silver Charter | reforms | a deed with a turned corner and a great seal, the arrows of the Silvers pressed into it |
+| `law_census` | Copper Census | reforms | nine persons in a table, five of them counted (lit) |
+| `law_sect` | Blue Sect Privileges | reforms, event "sect" | a bald head in profile with three stars on its temple, a second head right behind it |
+| `law_pension` | Pensions Paid in Full | reforms | the helmet of `legion`, a coin in front of it |
+| `law_quality` | Quality Control Mandate | reforms | a key, because the Board may open every door. Its bow is an eye |
+| `law_merit` | Old Merit | reforms | half a pyramid with stairs on one side, a person at the top. Leaning ladders and a stair in the middle turned into a drilling rig |
+| `law_sky` | Open the Sky | reforms | broken rock on both sides, the Sun with five rays breaks out between them |
+| `tunnel` | a tunnel collapses | event "collapse" (was `mine`) | a round tunnel whose roof cracks, two blocks still fall, three lie in it. A hanging lamp turned it into a church bell |
+| `song` | the forbidden song | event "song" | a note cut like the Sigil of a Red: a disc with a triangle that points down, a stem, two bars |
+| `cells` | a prisoner | event "deserter" (was `lock`) | a person behind bars, both hands on them. Two manacles are the sign for a link |
+| `carver` **B** | the carver downstairs | event "carver" (was `hidden`) | a scalpel, point down, with the wings of a Gold's Sigil |
+| `mourning` | a debt of blood | event "bloodprice" (was `blade`) | a haemanthus that bows its head, one petal falls |
+| `shortweight` **B** | light cargo | event "shortweight" (was `dock`) | a balance that hangs askew, the crate goes up and the coin goes down |
+| `opera` **B** | an evening at the opera | event "opera" (was `song`) | a mask on a rod, one half laughs, the other weeps |
+| `stranger` **B** | boots at the door | event "stranger" (was `city`) | a pair of boots on the doorstep, as in the title of the event. No door, there are enough of them |
 | `slingblade` | slingBlades on the walls | event "slingblades" (was `rising`) | one slingBlade: a half moon on a hinge, a long grip |
-| `hideout` | the hidden base | event "base", news, help (was `hidden`, `lock`) | a round hatch in rock, half open |
-| `hidden_city` | the city that is on no map | event "refuge", help (was `hidden`, `city`) | towers that hang from the roof of a cave, lamps in them |
-| `hidden` **B** | you cannot see it, unknown | help, unknown garrisons | a ghostCloak: a person of whom only the edge and one half are there |
+| `hideout` | the hidden base | event "base", news, help (was `hidden`, `lock`) | a rock with a round hole in it, a hatch with a wheel rolled half aside |
+| `hidden_city` | the city that is on no map | event "refuge", help (was `hidden`, `city`) | towers that hang from the roof of a cave, lamps in them, the low roofs of the old city below |
+| `hidden` **B** | you cannot see it, unknown | help, unknown garrisons | a ghostCloak: one half of a person is there, the other is strips that have slipped |
 
 ## Set 7, `set_tools.py`: the interface itself
 These may be the simplest ones, but they are cut by the same hand.
