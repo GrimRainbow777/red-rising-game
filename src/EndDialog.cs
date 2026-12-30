@@ -16,7 +16,7 @@ public static class EndDialog
         var mine = Ui.Accent; var tone = Ui.Accent = rising ? Dialogs.Blood : Ui.Ink(g.HouseOf(v.Winner)); var (title, text) = Words(v, rising ? "" : g.HouseName(v.Winner), won, shared); g.Unfold();
         var badge = rising ? Kit.Picture(Ui.Crest("rising"), 210, Colors.White) : Kit.Badge(g.HouseOf(v.Winner), 210); var c = Dialogs.Monument(g, 1180, badge, v.Throne, won || rising ? tone : Ui.Dim, rising ? .5f : won ? 1.3f : .7f, rising ? 5 : 3, rising ? .8f : .35f, false, .7f);
         c.Add(Kit.Label((shared ? "The match is over" : won ? "Victory" : "Defeat") + $", turn {v.Turn} of {v.Turns}", 21, Ui.Text, Ui.SerifItalic).Centred().Shadowed());
-        c.Add(Kit.Label(title, 50, won || rising || shared ? tone : Ui.Text, Ui.Title, true).Centred().Shadowed()); c.Add(Kit.Gap(6));
+        int fits = Math.Clamp((int)(50 * 1168 / Ui.Title.GetStringSize(title, fontSize: 50).X), 40, 50); c.Add(Kit.Label(title, fits, won || rising || shared ? tone : Ui.Text, Ui.Title, true).Centred().Shadowed()); c.Add(Kit.Gap(6));
         var says = c.Add(Kit.Label(text, 17, Ui.Text, Ui.Serif, true).Centred().Shadowed()); says.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; says.CustomMinimumSize = new(900, 0); says.AddThemeConstantOverride("line_spacing", 7); c.Add(Kit.Gap(22));
 
         var panel = c.Add(new PanelContainer()); panel.AddThemeStyleboxOverride("panel", Kit.Slab()); var halves = panel.Add(Kit.Row(0)); Table(halves.Add(Kit.Pad(22, 18, 22, 18)).Grow().Add(Kit.Col(0)), g); halves.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); Story(halves.Add(Kit.Pad(22, 18, 22, 18)).Add(Kit.Col(10)).Min(440), g); c.Add(Kit.Gap(18));
