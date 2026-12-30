@@ -21,9 +21,9 @@ public sealed class CircleWindow : GameWindow
 
     public override void Build(Container body)
     {
-        int places = V.Me.Lancer == null ? 3 : 4; float wide = Math.Min(Size.X, Game.Size.X - Game.Aside - 40) - 48; room = (int)((wide - (places - 1) * (2 * Gap + 1)) / places); face = Math.Clamp(room - 142, 112, places == 4 ? 196 : 224) / 2 * 2;
+        int places = V.Me.Lancer == null ? 3 : 4; float wide = Math.Min(Size.X, Game.Size.X - Game.Aside - 40) - 48; room = (int)((wide - (places - 1) * (2 * Gap + 1)) / places); face = Math.Clamp(room - 126, 112, places == 4 ? 212 : 236) / 2 * 2;
         heard.Clear(); var col = body.Add(Kit.Col(12)); var row = col.Add(Kit.Row(Gap)).Grow(true, true); bool first = true;
-        VBoxContainer Next() { if (!first) row.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); first = false; return row.Add(Kit.Col(9)).Grow(true, true); }
+        VBoxContainer Next() { if (!first) row.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); first = false; return row.Add(Kit.Col(8)).Grow(true, true); }
         foreach (var o in Enum.GetValues<Office>()) Place(Next(), o, V.Me.Circle.Find(p => p.Office == o)); if (V.Me.Lancer is { } waiting) Waiting(Next(), waiting);
         string rule = $"Below {Balance.Breaking} loyalty, any of them may betray you."; if (V.Me.Lancer != null) return;
         col.Add(Line("recruit", rule + " Nobody waits for an office. Now and then somebody with great talent and no name kneels in your hall.", Ui.Mute, Ui.Dim, 14, "The lancer in waiting\nAccept such an oath, and the lancer steps in at once when somebody in the circle falls or leaves. You can also give them an office yourself. The old families do not like it."));
@@ -61,7 +61,7 @@ public sealed class CircleWindow : GameWindow
     void Picture(Container c, Person p, Office? key)
     {
         var tone = Tone(p); var row = c.Add(Kit.Row(room - face > 150 ? 24 : 14)); row.Alignment = BoxContainer.AlignmentMode.Center;
-        row.Add(new Arch(Portrait.Of(p, V.Me.Id, face), face, p.Loyalty / 100, tone, Balance.Breaking / 100.0).Named(p.Name)).Tip(About(p)); var dials = row.Add(Kit.Col(4)).Mid();
+        row.Add(new Arch(Portrait.Of(p, V.Me.Id, face), face, p.Loyalty / 100, tone, Balance.Breaking / 100.0).Named(p.Name, face < 200 ? 14 : 16)).Tip(About(p)); var dials = row.Add(Kit.Col(4)).Mid();
         // The skill their office calls for is lit. The others only matter if they change places.
         foreach (var (name, icon, office, of) in Skills) { bool lit = key == office || key == null && of(p) >= 8; dials.Add(new Dial(icon, name, of(p), lit, $"{name} {of(p)}\nOut of 10. {Use(office)}", face < 160 ? 23 : 28)); }
     }
@@ -79,22 +79,19 @@ public sealed class CircleWindow : GameWindow
     void Someone(Container c, Person p)
     {
         Picture(c, p, p.Office); string[] fight = Game.Orders.Any(o => o.Kind == OrderKind.Duel && o.Choice == Balance.ToTheDeath) && p.Office == Office.Heir ? ["death"] : []; Speaks(c, Say(p, fight));
-        bool content = p.Office == p.Wants; Nature(c, p, content ? "check" : IconOf(p.Wants), content ? "Has the office they want." : $"Wants to be {p.Wants}.", content ? Ui.Good : Ui.Warn); Loyalty(c, p);
+        bool content = p.Office == p.Wants; Nature(c, p); Loyalty(c, p, content ? "" : $"Wants to be {p.Wants}. ");
         if (p.GuestOf >= 0) { Away(c, p); return; }
         c.Add(Kit.Spring()).Grow(false, true); var acts = c.Add(Kit.Col(6)); Reward(acts, p); foreach (var o in Enum.GetValues<Office>().Where(x => x != p.Office)) Appoint(acts, p, o);
     }
     /// <summary>The line under the picture always takes the same room, so that everything below stands on one height in all places.</summary>
-    void Speaks(Container c, string? line) { var l = Voice(line ?? "", 15); if (line == null) l.Text = ""; l.HorizontalAlignment = HorizontalAlignment.Center; l.VerticalAlignment = VerticalAlignment.Center; c.Add(l).Min(60, room < 380 ? 66 : 46); }
-    void Nature(Container c, Person p, string icon, string wish, Color tone)
-    {
-        var box = c.Add(Kit.Col(3)).Min(0, room < 380 ? 64 : 44); box.Add(Line("circle", $"{p.Trait}. {Lore.TraitText(p.Trait)}", Ui.Mute, Ui.Dim)); box.Add(Line(icon, wish, tone, tone == Ui.Good ? Ui.Dim : tone));
-    }
+    void Speaks(Container c, string? line) { var l = Voice(line ?? "", 15); if (line == null) l.Text = ""; l.HorizontalAlignment = HorizontalAlignment.Center; l.VerticalAlignment = VerticalAlignment.Center; c.Add(l).Min(60, 44); }
+    void Nature(Container c, Person p) => c.Add(Lead(p.Trait + ".", Lore.TraitText(p.Trait))).Min(60, room < 380 ? 44 : 23);
 
     /// <summary>The fourth place: a lancer without an office. One click puts them into any of the three.</summary>
     void Waiting(Container c, Person p)
     {
         Head(c, "recruit", "Lancer", "Waits for an office", $"The lancer in waiting\nSteps in at once when somebody in the circle falls or leaves.\nLoses {-p.Feels(Balance.WaitingDrift(V.Pace)):0.0} loyalty each turn without an office, and leaves below {Balance.Breaking}.");
-        Picture(c, p, null); Speaks(c, Say(p)); Nature(c, p, IconOf(p.Wants), $"Wants to be {p.Wants}.", Ui.Warn); Loyalty(c, p);
+        Picture(c, p, null); Speaks(c, Say(p)); Nature(c, p); Loyalty(c, p, $"Wants to be {p.Wants}. ");
         c.Add(Kit.Spring()).Grow(false, true); var acts = c.Add(Kit.Col(6)); Reward(acts, p); foreach (var o in Enum.GetValues<Office>()) Raise(acts, p, o);
     }
     void Raise(Container c, Person p, Office to)
@@ -114,12 +111,12 @@ public sealed class CircleWindow : GameWindow
 
     // ------------------------------------------------------------ loyalty
 
-    void Loyalty(Container c, Person p)
+    void Loyalty(Container c, Person p, string wish)
     {
         bool waits = p == V.Me.Lancer; double drift = waits ? p.Feels(Balance.WaitingDrift(V.Pace)) : Odds.Drift(V, p); var tone = Tone(p); var (icon, text, color) = waits ? Leaving(p, drift) : Outlook(p, drift); bool danger = color == Ui.Bad;
-        var box = c.Add(new RichBox()).Tip(About(p)); var plate = box.Add(new PanelContainer()).Quiet(); plate.AddThemeStyleboxOverride("panel", Kit.Shared($"loyalty {danger}", () => Ui.Box(danger ? new Color(Ui.Bad, .13f) : new(1, 1, 1, .035f), 9, danger ? new Color(Ui.Bad, .55f) : null)));
-        var words = plate.Add(Kit.Col(2)).Quiet().Min(0, room < 380 ? 68 : 48); var row = words.Add(Kit.Row(8)).Quiet(); row.Add(Kit.Icon("loyalty", 18, tone)); row.Add(Kit.Label("Loyalty", 16, null, Ui.Medium)).Quiet(); row.Add(Kit.Label($"{p.Loyalty:0}", 22, tone, Ui.CondBold)).Quiet(); row.Add(Kit.Spring());
-        if (Math.Abs(drift) >= .05) row.Add(Kit.Label($"{drift:+0.0;−0.0} each turn", 15, drift < 0 && color != Ui.Good ? color : Ui.Dim, Ui.Cond)).Quiet(); if (p.GuestOf < 0) words.Add(Line(icon, text, color, color == Ui.Good ? Ui.Dim : color, 14)).Quiet();
+        var box = c.Add(new RichBox()).Tip(About(p)); var plate = box.Add(new PanelContainer()).Quiet(); plate.AddThemeStyleboxOverride("panel", Kit.Shared($"loyalty {danger}", () => Ui.Box(danger ? new Color(Ui.Bad, .13f) : new(1, 1, 1, .035f), 8, danger ? new Color(Ui.Bad, .55f) : null)));
+        var words = plate.Add(Kit.Col(2)).Quiet().Min(0, 66); var row = words.Add(Kit.Row(8)).Quiet(); row.Add(Kit.Icon("loyalty", 18, tone)); row.Add(Kit.Label("Loyalty", 16, null, Ui.Medium)).Quiet(); row.Add(Kit.Label($"{p.Loyalty:0}", 22, tone, Ui.CondBold)).Quiet(); row.Add(Kit.Spring());
+        if (Math.Abs(drift) >= .05) row.Add(Kit.Label($"{drift:+0.0;−0.0} each turn", 15, drift < 0 && color != Ui.Good ? color : Ui.Dim, Ui.Cond)).Quiet(); if (p.GuestOf < 0) { var say = words.Add(Kit.Row(8)).Quiet(); var i = say.Add(Kit.Icon(icon, 16, color)); i.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; i.CustomMinimumSize = new(16, 21); say.Add(Lead(wish.Trim(), text, 15, Ui.Warn, color == Ui.Good ? null : color)); }
     }
     (string Icon, string Text, Color Tone) Leaving(Person p, double drift)
     {

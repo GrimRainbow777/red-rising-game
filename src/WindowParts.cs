@@ -56,6 +56,12 @@ public static class WindowParts
     public static Label Voice(string line, int size, Color? color = null) { var l = Kit.Label($"“{Teach.Speak(line)}”", size, color ?? Ui.Text, Ui.SerifItalic, true); l.AddThemeConstantOverride("line_spacing", 1); return l; }
     /// <summary>A longer text in the letters of the book.</summary>
     public static Label Prose(string text, int size, Color? color = null, int air = 5) { var l = Kit.Label(text, size, color ?? Ui.Text, Ui.Serif, true); l.AddThemeConstantOverride("line_spacing", air); return l; }
+    /// <summary>A sentence that begins with a word that counts.</summary>
+    public static RichTextLabel Lead(string lead, string rest, int size = 15, Color? tone = null, Color? color = null)
+    {
+        var l = new RichTextLabel { FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart }.Quiet().Grow().Min(60); l.AddThemeFontOverride("normal_font", Ui.Body); l.AddThemeFontSizeOverride("normal_font_size", size); l.AddThemeColorOverride("default_color", color ?? Ui.Dim);
+        if (lead != "") { l.PushFont(Ui.Semi, size); l.PushColor(tone ?? Ui.Text); l.AddText(lead + " "); l.Pop(); l.Pop(); } l.AddText(rest); return l;
+    }
     public static T Right<T>(this T l) where T : Label { l.HorizontalAlignment = HorizontalAlignment.Right; l.Quiet(); return l; }
     /// <summary>Makes letters smaller until the words fit into this width.</summary>
     public static Label Within(this Label l, float width, int least = 12)

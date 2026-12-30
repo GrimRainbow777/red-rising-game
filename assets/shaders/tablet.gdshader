@@ -12,15 +12,19 @@ float noise(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 float clouds(vec2 p) { return noise(p) * 0.5 + noise(p * 2.03 + 7.1) * 0.27 + noise(p * 4.1 + 3.3) * 0.15 + noise(p * 8.3) * 0.08; }
+// A vein runs slantwise through the whole stone, wanders, and grows thin and strong by turns.
+float vein(vec2 p, float tilt, float apart, float width) {
+	float across = p.y - p.x * tilt + (clouds(p / 110.0 + tilt * 9.0) - 0.5) * 150.0 + (noise(p / 23.0) - 0.5) * 9.0, d = abs(fract(across / apart) - 0.5) * apart;
+	return exp(-d * d / (width * width)) * smoothstep(0.35, 0.8, noise(p / 95.0 + 5.0 + tilt * 3.0));
+}
 
 void vertex() { at = VERTEX; }
 void fragment() {
 	vec2 p = at + seed * vec2(613.0, 271.0);
-	float broad = clouds(p / 150.0), grain = hash(floor(p)) - 0.5;
-	// Veins lie where a slow noise crosses its middle.
-	float bend = clouds(p / 90.0 + 40.0) * 2.4, vein = 1.0 - smoothstep(0.0, 0.030, abs(noise(vec2(p.x * 0.35 + p.y, p.y * 0.35 - p.x) / 210.0 + bend) - 0.5)); vein *= smoothstep(0.45, 0.75, noise(p / 120.0 + 9.0));
-	vec3 col = vec3(0.078, 0.080, 0.088) * (0.72 + 0.62 * broad) + grain * 0.012 + vein * vec3(0.040, 0.041, 0.044);
-	col = mix(col, col * 0.75 + gild.rgb * (0.055 + 0.05 * broad + vein * 0.09), gild.a);
+	float broad = clouds(p / 170.0), grain = hash(floor(p)) - 0.5;
+	float veins = vein(p, 0.55, 230.0, 1.1) + vein(p + 900.0, 0.34, 370.0, 2.2) * 0.45 + vein(p, -0.9, 510.0, 0.8) * 0.6;
+	vec3 col = vec3(0.074, 0.076, 0.084) * (0.72 + 0.62 * broad) + grain * 0.011 + veins * vec3(0.072, 0.073, 0.078);
+	col = mix(col, col * 0.70 + gild.rgb * (0.060 + 0.05 * broad + veins * 0.20), gild.a);
 	vec2 d = min(at, size - at);
 	col += vec3(0.16) * (1.0 - step(1.0, at.y)) + vec3(0.09) * (1.0 - step(1.0, at.x)) - vec3(0.05) * (1.0 - step(2.0, min(size.x - at.x, size.y - at.y)));
 	float line = step(5.0, min(d.x, d.y)) * (1.0 - step(6.0, min(d.x, d.y))); col = mix(col, mix(vec3(0.30), gild.rgb, gild.a), line * (0.42 + 0.45 * gild.a));

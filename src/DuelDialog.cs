@@ -17,7 +17,7 @@ public static class DuelDialog
         Container terms = null!; Label chance = null!, stakes = null!;
         col.Add(Stage(v, r, Scene.Over(home, Scene.Low) with { Wash = new(tint, .5f) }, home, c =>
         {
-            c.Add(Kit.Label($"You call out House {Lore.Of(r.Id).Name}", 16, tint.Lightened(.1f), Ui.Medium).Centred()); c.Add(Kit.Label("Three rounds, two razors", 32, Ui.Text, Ui.Title).Centred()); c.Add(Kit.Gap(2)); terms = c.Add(Kit.Col(0)); c.Add(Kit.Gap(2));
+            c.Add(Kit.Label($"You call out House {Lore.Of(r.Id).Name}", 16, tint.Lightened(.1f), Ui.Medium).Centred()); c.Add(Kit.Label("Three rounds, two razors", 30, Ui.Text, Ui.Title).Centred()); c.Add(Kit.Gap(2)); terms = c.Add(Kit.Col(0)); c.Add(Kit.Gap(2));
             var line = c.Add(Kit.Row(20)); var number = line.Add(Kit.Col(-8)).Mid().Min(108); chance = number.Add(Kit.Label("", 52, null, Ui.CondBold)).Right(); number.Add(Kit.Label("to win", 16, Ui.Dim, Ui.Cond)).Right(); stakes = line.Add(Kit.Label("", 15, new("dcdcda"), wrap: true)).Grow(); stakes.Min(60, 100);
         }));
         var body = col.Add(Kit.Pad(34, 18, 34, 18)).Add(Kit.Col(16)); var picker = body.Add(Kit.Col(0));
@@ -42,7 +42,7 @@ public static class DuelDialog
 
     // ------------------------------------------------------------ the stage
 
-    const int High = 366, Face = 232;
+    const int High = 372, Face = 232;
     /// <summary>The ring from edge to edge: the own champion on the left, the enemy on the right, both looking at each other, their razors crossed above the words in the middle.</summary>
     public static Control Stage(PlayerView v, RivalView r, Scene scene, int region, Action<VBoxContainer> middle)
     {
@@ -50,9 +50,9 @@ public static class DuelDialog
         // The words need a quiet ground. It runs out towards both champions.
         foreach (bool left in new[] { true, false }) { var s = all.Add(left ? Shade(new(0, 0, 0, .25f), new(0, 0, 0, .78f), false) : Shade(new(0, 0, 0, .78f), new(0, 0, 0, .25f), false)); s.SetAnchorsPreset(Control.LayoutPreset.FullRect); if (left) s.AnchorRight = .5f; else s.AnchorLeft = .5f; }
         var floor = all.Add(new Ring()).Quiet(); floor.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        var blades = all.Add(new Razors { Left = Ui.Accent, Right = Ui.Ink(r.Id), Hilt = new(.225f, .83f), Cross = new(.5f, .135f), Long = 1.36f }).Quiet().Fill();
+        var blades = all.Add(new Razors { Left = Ui.Accent, Right = Ui.Ink(r.Id), Hilt = new(.234f, .385f), Cross = new(.5f, .115f), Long = 1.18f }).Quiet().Fill();
         Fighter(all, v.Me.Holder(Office.Heir), v.Me.Id, true, Temper.Loyal); Fighter(all, r.Circle.Serving(Office.Heir), r.Id, false, Temper.Hostile);
-        var col = all.Add(Kit.Col(5)); col.SetAnchorsPreset(Control.LayoutPreset.Center); (col.AnchorTop, col.AnchorBottom) = (0, 1); (col.OffsetLeft, col.OffsetRight, col.OffsetTop, col.OffsetBottom) = (-272, 272, 84, -14); col.Alignment = BoxContainer.AlignmentMode.Center; middle(col);
+        var col = all.Add(Kit.Col(5)); col.SetAnchorsPreset(Control.LayoutPreset.Center); (col.AnchorTop, col.AnchorBottom) = (0, 1); (col.OffsetLeft, col.OffsetRight, col.OffsetTop, col.OffsetBottom) = (-285, 285, 84, -14); col.Alignment = BoxContainer.AlignmentMode.Center; middle(col);
         var edge = all.Add(new ColorRect { Color = Ui.Line }.Quiet()); edge.SetAnchorsPreset(Control.LayoutPreset.BottomWide); edge.OffsetTop = -1; return all;
     }
     static void Fighter(Control all, Person? p, HouseId h, bool left, Temper mood)
@@ -60,9 +60,9 @@ public static class DuelDialog
         const int edge = 26; float wide = Face + 2 * Arch.Room; var arch = all.Add(new Arch(Portrait.Of(p, h, Face, mood).Facing(left), Face, tone: Ui.Ink(h)).Named(p == null ? "No champion" : p.Name)); float high = arch.CustomMinimumSize.Y;
         arch.SetAnchorsPreset(left ? Control.LayoutPreset.TopLeft : Control.LayoutPreset.TopRight); (arch.OffsetLeft, arch.OffsetRight) = left ? ((float)edge, edge + wide) : (-edge - wide, -edge); (arch.OffsetTop, arch.OffsetBottom) = (10, 10 + high); arch.Quiet();
         var badge = all.Add(Kit.Badge(h, 78)); badge.SetAnchorsPreset(left ? Control.LayoutPreset.TopLeft : Control.LayoutPreset.TopRight); (badge.OffsetLeft, badge.OffsetRight, badge.OffsetTop, badge.OffsetBottom) = left ? (12, 90, 12, 90) : (-90, -12, 12, 90);
-        if (p == null) return; string extra = h == HouseId.Bellona ? "+1" : "", tip = h == HouseId.Bellona ? Lore.Of(h).Strength : "Skill with the razor, and luck, decide a duel.";
-        var blade = all.Add(new Dial("blade", "Blade", p.Blade, true, $"Blade {p.Blade}{(extra == "" ? "" : ", and 1 more for the House")}\n{tip}", 25, extra == "" ? "" : "+1 for the House", Ui.Ink(h))); var need = blade.CustomMinimumSize with { X = 108 }; blade.SetAnchorsPreset(left ? Control.LayoutPreset.BottomLeft : Control.LayoutPreset.BottomRight);
-        float near = edge + wide - 12; (blade.OffsetLeft, blade.OffsetRight) = left ? (near, near + need.X) : (-near - need.X, -near); (blade.OffsetTop, blade.OffsetBottom) = (-need.Y - 12, -12);
+        if (p == null) return; int more = h == HouseId.Bellona ? 1 : 0; string tip = more > 0 ? Lore.Of(h).Strength : "Skill with the razor, and luck, decide a duel.";
+        var skill = all.Add(new Notches("blade", p.Blade, more, Ui.Ink(h), $"Blade {p.Blade}{(more > 0 ? $", and {more} more for the House" : "")}\n{tip}", Face + 4)); skill.SetAnchorsPreset(left ? Control.LayoutPreset.TopLeft : Control.LayoutPreset.TopRight);
+        float near = edge + Arch.Room - 2; (skill.OffsetLeft, skill.OffsetRight) = left ? (near, near + Face + 4) : (-near - Face - 4, -near); (skill.OffsetTop, skill.OffsetBottom) = (High - 42, High - 14);
     }
 
     // ------------------------------------------------------------ the way to the plan
@@ -73,7 +73,7 @@ public static class DuelDialog
     public static void Button(Container c, GameScreen g, RivalView r, Action back)
     {
         var planned = g.Orders.FirstOrDefault(o => o.Kind == OrderKind.Duel && o.House == r.Seat); if (planned == null && g.Why(new(OrderKind.Duel) { House = r.Seat }) != null) return; string mine = g.V.Me.Holder(Office.Heir) is { } p ? FirstName(p) : "your Heir", text = planned is { Stances: not "" } ? string.Join(", ", planned.Stances.Select(Duels.Name)) : $"Choose how {mine} fights";
-        c.Add(Kit.Button(text, () => Show(g, r, back), tip: "Plan the duel\nA stance for each of the three rounds, and mercy or death at the end. If you leave this alone, your champion decides.", look: Look.Ghost, icon: "blade")).Min(0, 44);
+        c.Add(Kit.Button(text, () => Show(g, r, back), tip: "Plan the duel\nA stance for each of the three rounds, and mercy or death at the end. If you leave this alone, your champion decides.", icon: "blade")).Min(0, 44).Alignment = HorizontalAlignment.Left;
     }
 }
 
@@ -82,7 +82,7 @@ public partial class Ring : Control
 {
     public override void _Draw()
     {
-        var c = new Vector2(Size.X / 2, Size.Y * 1.02f); DrawSetTransform(c, 0, new(1, .20f)); foreach (var (r, a) in new[] { (Size.X * .36f, .34f), (Size.X * .345f, .16f), (Size.X * .20f, .14f) }) DrawArc(Vector2.Zero, r, 0, Mathf.Tau, 160, new(1, 1, 1, a), 2, true);
+        var c = new Vector2(Size.X / 2, Size.Y * 1.10f); DrawSetTransform(c, 0, new(1, .17f)); foreach (var (r, a) in new[] { (Size.X * .36f, .34f), (Size.X * .345f, .16f), (Size.X * .20f, .14f) }) DrawArc(Vector2.Zero, r, 0, Mathf.Tau, 160, new(1, 1, 1, a), 2, true);
         for (int i = 0; i < 90; i++) { var d = Vector2.Right.Rotated(i * Mathf.Tau / 90); DrawLine(d * Size.X * .345f, d * Size.X * .36f, new(1, 1, 1, .3f), 2, true); } DrawSetTransform(Vector2.Zero);
     }
 }
@@ -104,11 +104,11 @@ public partial class StancePicker : VBoxContainer
         {
             int n = i; bool chosen = plan != ""; char now = chosen ? plan[i] : own; var card = rounds.Add(new PanelContainer { MouseFilter = MouseFilterEnum.Pass }).Grow(); card.AddThemeStyleboxOverride("panel", Kit.Shared("round", () => Ui.Box(new Color(1, 1, 1, .03f), 1, Ui.Faint))); var c = card.Add(Kit.Col(0));
             var note = c.Add(Kit.Pad(14, 12, 14, 10)).Add(Kit.Row(14)); note.Add(new Fence(now, chosen, habit, Ui.Accent, enemy, 108)); var words = note.Add(Kit.Col(4)).Grow().Mid();
-            words.Add(Kit.Label(i switch { 0 => "First round", 1 => "Second round", _ => "Third round" }, 13, Ui.Text, Ui.Head)); var l = words.Add(Kit.Label(Note(chosen, now, habit, name, foe) + (i == 2 ? " Only if it is needed." : ""), 14, new("c9cbcf"), Ui.SerifItalic, true)); l.AddThemeConstantOverride("line_spacing", 1); l.Min(60, 84); l.VerticalAlignment = VerticalAlignment.Top;
+            var title = words.Add(Kit.Row(8)); title.Add(Kit.Label(i switch { 0 => "First round", 1 => "Second round", _ => "Third round" }, 13, Ui.Text, Ui.Head)); if (i == 2) title.Add(Kit.Label("if needed", 14, Ui.Dim, Ui.Cond)).Mid(); var l = words.Add(Kit.Label(Note(chosen, now, habit, name, foe), 14, new("c9cbcf"), Ui.SerifItalic, true)); l.AddThemeConstantOverride("line_spacing", 1); l.Min(60, 84); l.VerticalAlignment = VerticalAlignment.Top;
             var row = c.Add(Kit.Row(0)); foreach (char s in Duels.All) row.Add(new StanceButton(s, chosen && plan[i] == s, () => { string from = chosen ? plan : new string(answer, Duels.Rounds); changed(from[..n] + s + from[(n + 1)..], mercy); })).Grow();
         }
         if (!toDeath) return;
-        var end = this.Add(Kit.Row(20)); end.Add(Line("fear", $"If {name} wins to the death", Ui.Dim, Ui.Text, 16)).Mid();
+        var end = this.Add(Kit.Row(20)); end.Add(Line("fear", $"If {name} wins", Ui.Dim, Ui.Text, 16)).Mid();
         end.Add(Kit.Choice([(false, $"{foe} dies", $"A death\nThe Golds approve: +{Balance.Stakes(Balance.ToTheDeath).Gold:0} loyalty. A younger champion takes the place, and their House gains a just cause for war against you."),
             (true, "Show mercy", $"Mercy\n{Balance.MercyFame:0} more standing, and no debt of blood. Your Golds lose {Balance.MercyGold:0} loyalty, because they came to see an ending. {foe} lives, and trusts their own House {Balance.MercyDebt:0} less.")], mercy, m => changed(plan, m), font: 15)).Min(400);
     }

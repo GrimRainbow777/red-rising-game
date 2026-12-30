@@ -24,7 +24,7 @@ public partial class Arch : Control
     /// <summary>Puts the name on a silver plate over the lower edge of the picture.</summary>
     public Arch Named(string name, int size = 17)
     {
-        var p = this.Add(WindowParts.Nameplate(name, wide - 20, size)); float high = p.CustomMinimumSize.Y; p.Size = p.CustomMinimumSize; p.Position = new(Room + 10, Room + wide * 1.2f - high / 2); CustomMinimumSize += new Vector2(0, high / 2); return this;
+        var p = this.Add(WindowParts.Nameplate(name, wide + 4, size)); float high = p.CustomMinimumSize.Y; p.Size = p.CustomMinimumSize; p.Position = new(Room - 2, Room + wide * 1.2f - high / 2); CustomMinimumSize += new Vector2(0, high / 2); return this;
     }
     public override void _Draw()
     {
@@ -48,15 +48,29 @@ public partial class Dial : RichBox
     public Dial(string icon, string name, int value, bool key, string tip, float r = 27, string note = "", Color? ink = null)
     {
         (this.icon, this.name, this.value, this.key, this.r, this.note) = (icon, name, value, key, r, note); this.ink = ink ?? (key ? Ui.Accent : new Color("a3a5aa")); TooltipText = tip; MouseFilter = MouseFilterEnum.Pass; TextureFilter = TextureFilterEnum.LinearWithMipmaps;
-        CustomMinimumSize = new(Math.Max(2 * r + 6, 62), 2 * r + (name == "" ? 6 : 22) + (note == "" ? 0 : 16)); SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        CustomMinimumSize = new(Math.Max(2 * r + 6, 62), 2 * r + (name == "" ? 6 : 24) + (note == "" ? 0 : 16)); SizeFlagsVertical = SizeFlags.ShrinkBegin;
     }
     public override void _Draw()
     {
         if (r <= 0) return; var c = new Vector2(Size.X / 2, r + 2); const float from = 135, span = 270, part = span / 10;
         for (int i = 0; i < 10; i++) { float a = Mathf.DegToRad(from + i * part + 2.6f), b = Mathf.DegToRad(from + (i + 1) * part - 2.6f); bool lit = i < value; DrawArc(c, r - 2, a, b, 6, lit ? ink : new(1, 1, 1, .17f), lit ? 4.2f : 2.2f, true); }
         void Say(string s, Font f, int size, float y, Color tint) => DrawString(f, new(c.X - f.GetStringSize(s, fontSize: size).X / 2, y), s, fontSize: size, modulate: tint);
-        int n = (int)(r * .92f); Say($"{value}", Ui.CondBold, n, c.Y + n * .35f, key ? Ui.Text : Ui.Dim); float w = r * .62f; DrawTextureRect(Ui.Icon(icon), new Rect2(c + new Vector2(-w / 2, r * .56f), new(w, w)), false, key ? ink : Ui.Mute);
-        if (name != "") Say(name, key ? Ui.CondSemi : Ui.Cond, 15, c.Y + r + 15, key ? Ui.Text : Ui.Dim); if (note != "") Say(note, Ui.Cond, 14, c.Y + r + 31, Ui.Dim);
+        int n = (int)(r * .92f); Say($"{value}", Ui.CondBold, n, c.Y + n * .35f, key ? Ui.Text : Ui.Dim); float w = r * .66f; DrawTextureRect(Ui.Icon(icon), new Rect2(c + new Vector2(-w / 2, r * .52f), new(w, w)), false, key ? ink : Ui.Mute);
+        if (name != "") Say(name, key ? Ui.CondSemi : Ui.Cond, 15, c.Y + r + 17, key ? Ui.Text : Ui.Dim); if (note != "") Say(note, Ui.Cond, 14, c.Y + r + 33, Ui.Dim);
+    }
+}
+
+/// <summary>A skill as ten notches in one line, for the plate under a champion. What the House adds stands behind them, hollow.</summary>
+public partial class Notches : RichBox
+{
+    readonly string icon = ""; readonly int value, more; readonly Color ink;
+    public Notches() { }
+    public Notches(string icon, int value, int more, Color ink, string tip, float wide) { (this.icon, this.value, this.more, this.ink) = (icon, value, more, ink); TooltipText = tip; MouseFilter = MouseFilterEnum.Pass; TextureFilter = TextureFilterEnum.LinearWithMipmaps; CustomMinimumSize = new(wide, 28); }
+    public override void _Draw()
+    {
+        if (icon == "") return; float y = Size.Y / 2; DrawTextureRect(Ui.Icon(icon), new Rect2(0, y - 10, 20, 20), false, ink); string n = more > 0 ? $"{value} + {more}" : $"{value}"; float w = Ui.CondBold.GetStringSize(n, fontSize: 20).X; DrawString(Ui.CondBold, new(Size.X - w, y + 7), n, fontSize: 20, modulate: Ui.Text);
+        int count = 10 + more; float x = 28, step = (Size.X - w - 10 - x) / count; const float lean = 4;
+        for (int i = 0; i < count; i++) { float a = x + i * step, b = a + step - 3.5f; Vector2[] p = [new(a + lean, y - 6), new(b + lean - 1, y - 6), new(b - 1, y + 6), new(a, y + 6)]; if (i < value) DrawColoredPolygon(p, ink); else if (i >= 10) DrawPolyline([.. p, p[0]], ink, 1.3f, true); else DrawColoredPolygon(p, new(1, 1, 1, .15f)); }
     }
 }
 
@@ -81,26 +95,30 @@ public partial class Seal : Control
 /// <summary>Two razors, stiff as blades, that cross at a point.</summary>
 public partial class Razors : Control
 {
-    /// <summary>Where the two hilts lie and where the blades meet, as parts of the size.</summary>
-    public Vector2 Hilt = new(.02f, .96f), Cross = new(.5f, .3f); public Color Left = Ui.Accent, Right = Ui.Silver; public float Long = 1.55f;
+    /// <summary>Where the left hilt lies and where the blades meet, as parts of the size. Long is the whole length, counted in ways from the hilt to that point.</summary>
+    public Vector2 Hilt = new(.02f, .96f), Cross = new(.5f, .3f); public Color Left = Ui.Accent, Right = Ui.Silver; public float Long = 1.2f;
     public override void _Draw()
     {
-        Vector2 S(Vector2 v) => new(v.X * Size.X, v.Y * Size.Y); var cross = S(Cross); Blade(this, S(new(1 - Hilt.X, Hilt.Y)), cross, Long, Right, 1); Blade(this, S(Hilt), cross, Long, Left, -1);
+        Vector2 S(Vector2 v) => new(v.X * Size.X, v.Y * Size.Y); var cross = S(Cross); Blade(this, S(new(1 - Hilt.X, Hilt.Y)), cross, Long, Right, -1); Blade(this, S(Hilt), cross, Long, Left, 1);
     }
-    /// <summary>One razor from its hilt through a point. It bends a little, and the joints of the whip that it can become show on the flat of the blade.</summary>
-    public static void Blade(CanvasItem on, Vector2 hilt, Vector2 through, float times, Color metal, float bend)
+    /// <summary>One razor from its hilt through a point: a slim blade with a ridge that bends a little, and on its flat the joints of the whip that it can become.</summary>
+    static void Blade(CanvasItem on, Vector2 hilt, Vector2 through, float times, Color metal, float bend)
     {
-        var tip = hilt + (through - hilt) * times; var dir = (tip - hilt).Normalized(); var across = new Vector2(-dir.Y, dir.X); float length = (tip - hilt).Length(), grip = 34; const int n = 30; var steel = new Color("e4e5e6"); var dark = new Color("83868d");
-        Vector2 At(float t) => hilt + dir * (grip + (length - grip) * t) + across * bend * MathF.Sin(t * MathF.PI) * length * .022f; float Half(float t) => 3.4f * (t > .82f ? MathF.Sqrt(Math.Max(0, (1 - t) / .18f)) : 1);
-        // A dark edge lifts the blade from whatever lies behind it. The blade is drawn in short pieces, because it bends and grows thin.
-        for (int i = 0; i < n; i++) { float t = i / (float)n, u = (i + 1) / (float)n; on.DrawLine(At(t), At(u), new(0, 0, 0, .55f), 2 * Half((t + u) / 2) + 5, true); }
+        var tip = hilt + (through - hilt) * times; var dir = (tip - hilt).Normalized(); var across = new Vector2(-dir.Y, dir.X) * bend; float length = (tip - hilt).Length(), grip = 62, steel = length - grip, meet = ((through - hilt).Length() - grip) / steel; const int n = 40;
+        Vector2 At(float t) => hilt + dir * (grip + steel * t) - across * MathF.Sin(t * MathF.PI) * length * .020f; float Half(float t) => Mathf.Lerp(6.4f, 4.2f, t) * (t > .86f ? MathF.Pow(Math.Max(0, (1 - t) / .14f), .75f) : 1);
+        // Light runs along the steel and is brightest where the blades touch.
+        Color Lit(float t, float dull) { float g = MathF.Exp(-MathF.Pow((t - meet) / .10f, 2)) * .5f + .16f * MathF.Sin(t * 9 + bend) * MathF.Sin(t * 9 + bend); float v = Mathf.Lerp(dull, 1, Math.Clamp(g, 0, 1)); return new(v, v, v * 1.01f); }
+        for (int i = 0; i < n; i++) { float t = i / (float)n, u = (i + 1) / (float)n; on.DrawLine(At(t), At(u), new(0, 0, 0, .5f), 2 * Half((t + u) / 2) + 6, true); }
         for (int i = 0; i < n; i++)
         {
-            float t = i / (float)n, u = (i + 1) / (float)n, h = Half((t + u) / 2); var side = across * h * .5f; on.DrawLine(At(t) - side, At(u) - side, steel, h + .4f, true); on.DrawLine(At(t) + side, At(u) + side, dark, h + .4f, true);
+            float t = i / (float)n, u = (i + 1) / (float)n; Vector2 a = At(t), b = At(u), p = across * Half(t), q = across * Half(u); if (Half(u) < .3f) q = across * .3f;
+            on.DrawPolygon([a - p, b - q, b, a], [Lit(t, .74f), Lit(u, .74f), Lit(u, .86f), Lit(t, .86f)]); on.DrawPolygon([a, b, b + q, a + p], [Lit(t, .40f), Lit(u, .40f), Lit(u, .30f), Lit(t, .30f)]);
+            on.DrawLine(a - p, b - q, Lit(t, .92f), 1.2f, true); on.DrawLine(a + p, b + q, Lit(t, .24f), 1.2f, true);
         }
-        for (float s = 26; s < (length - grip) * .8f; s += 26) { float t = s / (length - grip); on.DrawLine(At(t) - across * 3.2f, At(t) + across * 3.2f, new(Ui.Onyx, .5f), 1, true); }
-        // The hilt: black leather with three rings in the metal of the House.
-        on.DrawLine(hilt - dir * 6, At(0), Ui.Onyx, 11, true); on.DrawLine(hilt - dir * 5, At(0), metal.Darkened(.45f), 7.5f, true); foreach (float s in new[] { -5f, 13f, grip - 1 }) on.DrawLine(hilt + dir * s - across * 6, hilt + dir * s + across * 6, metal, 3, true);
+        for (float s = 30; s < steel * .84f; s += 22) { float t = s / steel, h = Half(t) - .8f; var back = dir * -5; on.DrawPolyline([At(t) - across * h + back, At(t), At(t) + across * h + back], new(Ui.Onyx, .42f), 1.1f, true); }
+        // The hilt: black leather, wound with wire in the metal of the House, a collar where the blade begins, and the triangle of a House at the end.
+        Vector2 G(float along, float side) => hilt + dir * along + across * side; on.DrawLine(G(4, 0), G(grip, 0), new(0, 0, 0, .6f), 17, true); on.DrawLine(G(6, 0), G(grip - 6, 0), new("1c1d21"), 11.5f, true); for (float s = 13; s < grip - 14; s += 6) on.DrawLine(G(s, -5.5f), G(s + 5, 5.5f), new(metal, .62f), 1.4f, true);
+        on.DrawColoredPolygon([G(grip - 9, -8), G(grip + 1, -9.5f), G(grip + 6, 0), G(grip + 1, 9.5f), G(grip - 9, 8)], metal); on.DrawLine(G(grip - 5, -7), G(grip - 5, 7), new(Ui.Onyx, .5f), 1.4f, true); on.DrawColoredPolygon([G(9, -8.5f), G(9, 8.5f), G(-6, 0)], metal);
     }
 }
 
