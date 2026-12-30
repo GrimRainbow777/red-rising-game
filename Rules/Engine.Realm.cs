@@ -179,7 +179,7 @@ public sealed partial class Engine
             if (!rng.Chance(Balance.GuestEscape(host.Id, host.Relations[from.Seat] == Relation.War, pace))) continue;
             p.GuestOf = -1; p.AddLoyalty(Balance.GuestReturn); host.Cause[from.Seat] = host.Relations[from.Seat] != Relation.War;
             if (truce) host.TruceEnds[from.Seat] = from.TruceEnds[host.Seat] = Math.Min(host.TruceEnds[from.Seat], S.Turn + Balance.AfterEscape + 1);
-            Show(HappeningKind.Hostage, NewsKind.Politics, $"{Title(from, p)} has left the house of {NameOf(host)} by night, without a word." + (truce ? $" The truce between the two Houses ends on turn {host.TruceEnds[from.Seat]}, and {NameOf(host)} has a just cause." : ""), attacker: from.Seat, defender: host.Seat, detail: "escaped", tale: new("") { Who = p.Name });
+            Show(HappeningKind.Hostage, NewsKind.Politics, $"{Title(from, p)} has left the house of {NameOf(host)} by night, without a word." + (truce ? $" The truce between the two Houses ends on turn {host.TruceEnds[from.Seat]}, and {NameOf(host)} has a just cause." : ""), attacker: from.Seat, defender: host.Seat, detail: "escaped", tale: new("") { Who = p.Name, Sum = truce ? 1 : 0 });
         }
         foreach (var h in Alive.Where(h => h.Id == HouseId.Raa)) foreach (int b in h.Broken) if (S.Houses[b].Alive && h.Relations[b] != Relation.War) h.Cause[b] = true;
     }

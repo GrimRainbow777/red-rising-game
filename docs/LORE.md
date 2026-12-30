@@ -122,7 +122,7 @@ The left column is a scene or a custom of the books. The middle one says what th
 | A victor rides through the city he took, with four white horses, petals and laurel, while friends whisper that he is mortal. One of these parades ends in blood. | The Triumph, its price, and the day it goes wrong | GS 3, 51; MS 40 |
 | Before the Rain there are a call, volunteers, a blessing by the Whites, and then the tubes | The ceremony | GS 36, 38 |
 | Warships cost too much to destroy, so they are boarded with leechCraft | Boarding, and ships that fly for you afterwards | GS 1, 20 to 22; MS 45 |
-| A few words to the low Colors of a ship can win it | Speaking to an enemy fleet | GS 21, 22 |
+| A few words to the lowColors of a ship can win it | Speaking to an enemy fleet | GS 21, 22 |
 | Two duelists meet in a circle that a White has blessed. The schools of the razor have names and patterns. | A duel in three rounds with a stance for each, and mercy | GS 6, 11, 12; MS 29 |
 | A gifted nobody kneels in public and is raised above people of older blood | The oath of a lancer without a name | RR 44; GS 1 to 5 |
 | The Praetorians and the Senate lower their weapons before a new master | They may leave a House of poor standing | MS 57, 60, 63, 64 |

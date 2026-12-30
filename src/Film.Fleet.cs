@@ -108,7 +108,7 @@ public sealed class Boarding(int region, string house, Paint ours, Paint theirs,
 }
 
 /// <summary>
-/// The loudspeaker: somebody speaks from the bridge to the low Colors on the ships of the enemy. Below decks tools stop, heads turn to the wall, and then either every fist goes up or everybody looks at the floor.
+/// The loudspeaker: somebody speaks from the bridge to the lowColors on the ships of the enemy. Below decks tools stop, heads turn to the wall, and then either every fist goes up or everybody looks at the floor.
 /// </summary>
 public sealed class Loudspeaker(int region, string house, string foe, string speaker, Paint ours, Paint theirs, Color tint, Color charge, Texture2D mark, bool won, bool prize, string told) : Aboard(region, ours, theirs, won, prize)
 {

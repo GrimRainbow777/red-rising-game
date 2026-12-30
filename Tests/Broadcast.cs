@@ -23,7 +23,7 @@ static class BroadcastTests
     static void Sound(Story s)
     {
         string all = $"{s.Headline} / {s.Lead}"; Must(s.Headline.Length is > 2 and <= Broadcast.LongestHeadline, $"headline of {s.Headline.Length}: {all}"); Must(s.Lead.Length is > 20 and <= Broadcast.LongestLead, $"lead of {s.Lead.Length}: {all}"); Must(s.Facts.Trim() != "", "no facts: " + all);
-        Must(!all.Contains('{') && !all.Contains('}') && !all.Contains("  ") && !all.Contains(" ."), "not filled: " + all); Must(char.IsUpper(s.Headline[0]) || char.IsDigit(s.Headline[0]), "small letter: " + all); Must(!Regex.IsMatch(all, @"[;—–]| - |\bthe the\b|House (the|House)\b|(Docks|yards|Americas|clans) (is|has|was|does)\b|[.?!] [a-z]"), "bad writing: " + all);
+        Must(!all.Contains('{') && !all.Contains('}') && !all.Contains("  ") && !all.Contains(" ."), "not filled: " + all); Must(char.IsUpper(s.Headline[0]) || char.IsDigit(s.Headline[0]), "small letter: " + all); Must(!Regex.IsMatch(all, @"[;—–]| - |\bthe the\b|House (the|House)\b|(?<!\b(at|of|on|in|from|to|for|over) the (\w+ )?\w*)(Docks|yards|Americas|clans)( of the ice)? (still |now |never |only )?(is|has|was|does|holds|keeps|rules|belongs)\b|[.?!] [a-z]"), "bad writing: " + all);
         Must(pictures.Contains(s.Footage), "no such picture: " + s.Footage); Must(s.Footage != "place" || s.Region >= 0, "a picture of nowhere: " + all); Must(s.Speaker == "" ? s.Footage == "black" : Broadcast.Cast.Any(c => c.Key == s.Speaker), "nobody speaks: " + all);
     }
 
@@ -52,7 +52,7 @@ static class BroadcastTests
                 Must(turns.Sum(t => t.Count) <= v.Me.News.Count, "more stories than news");
                 for (int t = 0; t < turns.Count; t++)
                 {
-                    foreach (var s in turns[t]) { Sound(s); Must(s.Turn == t && s.Weight is > 0 and <= 100, "weight"); Must(!s.Key.StartsWith("old"), "no words for: " + s.Facts); } Must(turns[t].SequenceEqual(turns[t].OrderByDescending(s => s.Weight)), "the heaviest comes first");
+                    foreach (var s in turns[t]) { Sound(s); Must(!Regex.IsMatch($"{s.Headline} / {s.Lead}", "[Aa] minor House"), "who is that: " + s.Headline); Must(s.Turn == t && s.Weight is > 0 and <= 100, "weight"); Must(!s.Key.StartsWith("old"), "no words for: " + s.Facts); } Must(turns[t].SequenceEqual(turns[t].OrderByDescending(s => s.Weight)), "the heaviest comes first");
                     var near = turns.Skip(Math.Max(0, t - Broadcast.Memory)).Take(Math.Min(t, Broadcast.Memory) + 1).SelectMany(x => x).GroupBy(s => s.Headline).FirstOrDefault(g => g.Count() > 1); Must(near == null, "twice: " + near?.Key);
                 }
             });

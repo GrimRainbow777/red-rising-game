@@ -71,7 +71,7 @@ public static class Events
             Opt("Dig them out", "-10 helium-3, Red loyalty +9", (e, h) => h.Mood(Color.Red).AddLoyalty(9), helium: 10),
             Opt("Seal the tunnel", "Red loyalty -6, the Rising +3 in your provinces", (e, h) => { h.Mood(Color.Red).AddLoyalty(-6); Rising(e, h, 3); }),
         ]),
-        new("song", "The forbidden song", "A young Red was heard singing the forbidden song in the common, and the whole shift stood still. Nobody joined in, and nobody stopped it. The law of the Society demands a rope.", null,
+        new("song", "The forbidden song", "A young Red was heard singing the forbidden song in the Common, and the whole shift stood still. Nobody joined in, and nobody stopped it. The law of the Society demands a rope.", null,
         [
             Opt("Let the song be forgotten", "Red loyalty +7, Gold loyalty -5", (e, h) => { h.Mood(Color.Red).AddLoyalty(7); h.Mood(Color.Gold).AddLoyalty(-5); }),
             Opt("Follow the law", "Red fear +18, Red loyalty -5, the Rising +3 in your provinces, Gold loyalty +4", (e, h) => { h.Mood(Color.Red).AddFear(18); h.Mood(Color.Red).AddLoyalty(-5); Rising(e, h, 3); h.Mood(Color.Gold).AddLoyalty(4); }),

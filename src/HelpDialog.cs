@@ -245,18 +245,18 @@ public static partial class HelpDialog
     }
     static void Screens(VBoxContainer c, GameScreen g)
     {
-        var v = g.V; Lead(c, "Every wall in the Society has a screen, and all of them show the holoCan. What it says about you is half of your standing.");
+        var v = g.V; Lead(c, "A holoCan hangs in every home, every street and every mine. What runs on it is the HC, and whoever owns the channels decides what it says.");
         var f = Facts(c);
         Fact(f, "hc", "What is on", "After every turn the HC shows what happened, with one picture for each story. Click a story to watch it. Below it your Politico tells you what the screens leave out: the numbers, and what they mean for you.");
         Fact(f, "map", "Show on the map", "Takes you from a story to the province where it happened. The small screen beside End turn opens the HC with the latest story.");
-        Fact(f, "hc_legions", "Four channels", "The Society Channel praises, the Legions count, the Dueling Circuit bets, and the holoNet whispers. The same battle looks different on each of them.");
+        Fact(f, "hc_legions", "Four channels", "The Society Channel praises, the Legions count, the Circuit bets, and the holoNet whispers. The same battle looks different on each of them.");
         Fact(f, "hc_net", "The holoNet", "Once the Rising is out in the open, it sometimes steals the signal and shows its own pictures. Channels that you have bought cut it off sooner.", Rebel);
         Part(c, "Who owns the screens", "command"); f = Facts(c);
         Fact(f, "screens_buy", "Buy the channels", $"For {Money(v, new Order(OrderKind.Screens) { Key = Balance.Buy })} the HC admires you for {Balance.BoughtTurns} turns. Your standing rises by {Balance.BoughtFame * v.Pace:0.#} each turn, and your Golds lose {Balance.BoughtGold:0} loyalty, because they think nobody should have to pay for it.");
-        Fact(f, "screens_bend", "Bend tonight's story", $"Order it before a risky turn, for {Money(v, new Order(OrderKind.Screens) { Key = Balance.Bend })}. Whatever costs you standing and fear when the turn ends costs {Percent(Balance.BendShare)} less. Coppers hate to write it. If the true pictures come out, you lose everything and {Shame(v, Balance.BendShame)} standing more.");
+        Fact(f, "screens_bend", "Bend this turn's story", $"Order it before a risky turn, for {Money(v, new Order(OrderKind.Screens) { Key = Balance.Bend })}. Whatever costs you standing and fear when the turn ends costs {Percent(Balance.BendShare)} less. Coppers hate to write it. If the true pictures come out, you lose everything and {Shame(v, Balance.BendShame)} standing more.");
         Fact(f, "screens_black", "Black out the screens", $"Every screen in your lands goes dark. For {Balance.BlackTurns} turns the Rising grows more slowly there, and every Color holds it against you.", Rebel);
     }
-    static string Meeting => $"If the fleet of a House you are at war with lies over the same world, a province of theirs there offers three ways to attack it. Guns are safest. Boarding is harder and brings you one of their ships. Voices ask their low Colors to turn on their masters, which works best where they are miserable, and always offends your Golds.";
+    static string Meeting => $"If the fleet of a House you are at war with lies over the same world, a province of theirs there offers three ways to attack it. Guns are safest. Boarding is harder and brings you one of their ships. Voices ask their lowColors to turn on their masters, which works best where they are miserable, and always offends your Golds.";
     static void War(VBoxContainer c, GameScreen g)
     {
         var v = g.V; Lead(c, "Every attack shows the chance to win before you order it. What it does not show is what the war will cost at home.");
@@ -294,7 +294,7 @@ public static partial class HelpDialog
         Fact(f, "informants", "Informants", $"For {Money(v, here with { Kind = OrderKind.Informants })} they report on a province for {Balance.InformantTurns(v.Me)} turns, and on its neighbors for {Balance.InformantTurns(v.Me) - 2}. A more cunning Politico keeps them there longer.");
         Fact(f, "relief", "Relief", $"The Rising falls by {Balance.ReliefPower:0} in one province, and the Reds gain {Balance.ReliefLoyalty:0} loyalty, for {Money(v, here)}.");
         Fact(f, "crackdown", "Crackdown", $"The Rising falls by {Balance.CrackdownPower(v.Me):0} where it is at {Balance.CrackdownFrom:0}% or more, for {Money(v, here with { Kind = OrderKind.Crackdown })}. Where it is weaker you punish the innocent, and it grows by {Balance.CrackdownBackfire:0}.");
-        Fact(f, "screens_black", "The screens", $"On the HC you can make every screen in your lands go black. For {Balance.BlackTurns} turns the Rising grows more slowly there, and every Color holds it against you. Once the Rising is out in the open, it sometimes steals the signal. News channels that you have bought cut it off sooner.");
+        Fact(f, "screens_black", "The screens", $"On the HC you can make every screen in your lands go black. For {Balance.BlackTurns} turns the Rising grows more slowly there, and every Color holds it against you. Once the Rising is out in the open, it sometimes steals the signal. Channels that you have bought cut it off sooner.");
         Fact(f, "parley", "Parley", $"Rebel provinces next to yours may join you without a fight, if your Reds are above {Balance.ParleyLoyalty:0} loyalty. The more loyal they are, the better the chance. The Golds will not like it.");
     }
     static void Worlds(VBoxContainer c, GameScreen g)

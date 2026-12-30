@@ -63,7 +63,7 @@ The duel for the right hand | Two bannermen, one seat, no patience. {Me} raised 
 [choice pirate] Net pirate pell,harrow 42 | Who digs, and who eats?
 @first > Society relief amarant
 {Me} answers with bread | Somebody asked a question on every screen. {Me} has not answered it, but there was bread at every corner. One forgets a lot when one chews.
-Free bread, no reason at all | {Me} just felt like it. It has nothing to do with the eleven seconds that nobody saw.
+Free bread, no reason at all | {Me} just felt like it. And please stop asking about the eleven seconds that nobody saw.
 @second
 A hunt for a voice | Eleven seconds on all channels, and now {Me} wants to know whose breath that was. The Greens have been asked to stay after work.
 Doors open, sets are checked | {Me} is looking for a transmitter. It is small, it fits into a loaf of bread. So all the bread is being cut open first.
@@ -138,7 +138,7 @@ The Institute awaits its children | All of them, says {Me}. The best will come b
 [choice obsidians] Legions guest harrow 28 | Snow on their boots
 @first
 New guards for {Me} | They have to bend down under every door. They have never seen a city. When {Me} walks past they look at the floor, and they shake.
-{Me} buys some winter | A trader with a weeping sun on the hull has sold them, with papers. They were told that the sea is a lake that got lost. They believed it.
+{Me} buys some winter | A trader has sold them, with a permit and three seals. They were told that the sea is a lake that got lost. They believed it.
 @second
 The ship goes back to the ice | {Me} did not buy. The trader has tried it next door. The Obsidians had seen the city for one hour, through a window.
 {Me} sends the giants home | The old families shake their heads. My colleagues have stopped sleeping with one eye open, and thank {Me} for the other one.
@@ -189,7 +189,7 @@ Nine ships, nine Blues | {Me} has shared them out. On nine bridges somebody now 
 A standing ovation from {Me} | The tenor wore their colors, and nearly swallowed his moustache when he saw who was in the box. {Me} has sent him roses.
 @second
 The opera house has mice | That is why {Me} has closed it. The tenor has a cold, the composer has a lawyer, and all of us now know the songs by heart.
-Curtain! | {Me} did not like the ending. The rest of us had not reached it. Copies of the music cost forty credits, behind the theater, after dark.
+Curtain! | {Me} did not like the ending. The rest of us had not reached it. Copies of the music are sold behind the theater, after dark, for a week of bread.
 
 [choice fever] Society plague amarant 30 | A fever below
 @first

@@ -16,7 +16,7 @@ public sealed partial class Engine
         {
             bool black = o.Key == Balance.Black; h.Screens = o.Key; h.ScreensUntil = S.Turn + (black ? Balance.BlackTurns : Balance.BoughtTurns) - 1;
             if (black) foreach (var m in h.Moods) m.AddLoyalty(-Balance.BlackHurt); else h.Mood(Color.Gold).AddLoyalty(-Balance.BoughtGold);
-            Show(HappeningKind.Screens, NewsKind.Politics, black ? $"Every screen in the lands of {NameOf(h)} goes black. Officials speak of a fault in the network." : $"The news channels have a new owner, and they have discovered how much they admire {NameOf(h)}.", attacker: h.Seat, detail: o.Key);
+            Show(HappeningKind.Screens, NewsKind.Politics, black ? $"Every screen in the lands of {NameOf(h)} goes black. Officials speak of a fault in the network." : $"The channels have a new owner, and they have discovered how much they admire {NameOf(h)}.", attacker: h.Seat, detail: o.Key);
         }
     }
 
@@ -54,7 +54,7 @@ public sealed partial class Engine
         Steal();
     }
     /// <summary>Screens that were bought or switched off go back to what they were.</summary>
-    void ScreensEnd() { foreach (var h in S.Houses.Where(h => h.Screens != "" && S.Turn >= h.ScreensUntil)) { if (h.Alive) Tell(h, NewsKind.Info, h.Screens == Balance.Black ? "Your screens are lit again. Everybody pretends that they never went dark." : "Your contract with the news channels has ended. They will be themselves again tomorrow.", tale: new("screens end") { Detail = h.Screens }); h.Screens = ""; } }
+    void ScreensEnd() { foreach (var h in S.Houses.Where(h => h.Screens != "" && S.Turn >= h.ScreensUntil)) { if (h.Alive) Tell(h, NewsKind.Info, h.Screens == Balance.Black ? "Your screens are lit again. Everybody pretends that they never went dark." : "Your contract with the channels has ended. They will be themselves again tomorrow.", tale: new("screens end") { Detail = h.Screens }); h.Screens = ""; } }
 
     /// <summary>Once the Rising is public it sometimes takes the screens of a House for a minute or two.</summary>
     void Steal()

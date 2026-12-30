@@ -29,7 +29,7 @@ Everybody sits down {at} | {D} counts what it costs, hour by hour. The people {a
 The lamps are off {at} | Somebody has to turn them on, and nobody did. {D} is looking for a switch, and it seems to have hands.
 @dig
 No helium-3 from {P} | The clawDrills stand still. The clans have come up to the lift and gone no further. They only want to know who weighed the last load.
-The drills are silent {at} | For the first time in years you can hear people talk down there. {D} would rather hear the drills.
+The drills are silent {at} | People can hear each other talk down there, and they have a lot to say. {D} would rather hear the drills.
 @space
 The cranes stop {at} | Not one crate has moved since the morning shift. {D} speaks of a missing part. It is missing in several thousand places.
 @stolen > Net strike helm
@@ -92,7 +92,7 @@ What happened {at}? | {Me} says nothing, and so we show you nothing. We only tel
 A gas leak closes {P} | Please do not travel there. If you have family {at}, they are well. If you are with the Grays, please come to the desk.
 {P} is closed for repairs | The Society has sent engineers. They have rifles, because the pipes {at} are very old.
 No news from {P} | None is good news, says {D}. The holoCans {at} are still lit. Something else is on them, and we cannot turn it off.
-Leaked: the gates of {P} | Eleven seconds of film. An open gate, a red flag, and people who walk upright. {D} says that these are actors.
+Leaked: the gates of {P} | Eleven seconds of film. An open gate, a red flag, and people who walk upright. The Board says that these are actors.
 Fever {at}, says the Board | Quarantine from today. Nobody comes in, nobody comes out. It is a strange fever. It can be heard singing at night.
 A change of management {at} | {D} no longer rules there, for reasons of health. The new managers have not introduced themselves. They have no names, only numbers.
 @space
