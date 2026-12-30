@@ -33,12 +33,15 @@ A stranger at the table {at} | Good manners, good shoes and no name. {Me} was me
 [appoint] Society ceremony pell 30 | {who} takes office
 @imperator
 {who} gets the fleet | The new Imperator of {Me} is {Who}. The uniform fits, the captains have saluted, and the old hands say that they will see.
+The legions have a new voice | It is that of {Who}, and it carries. {Me} has a new Imperator, and the parade ground has already been measured twice.
 A new hand on the sword | {Who} is Imperator of {Me} from today. The first order was about boots. The Grays think that this is a good sign.
 @politico
 {who} gets the keys | {Who} is the new Politico of {Me}. All the locks have been changed, and so have a few opinions.
+{who} knows, or soon will | {Me} has a new Politico. Since this morning everybody who meets {Who} remembers something nice to say.
 A new voice behind the chair | It belongs to {Who}, and it is a quiet one. {Me} has a new Politico, and suddenly everybody has the better manners.
 @heir
 {who} gets the front seat | {Who} is the new Heir of {Me}. We have seen the first portrait. The razor is real, and so is the smile, nearly.
+Who comes after us? | {Who} does, says {Me}, and has presented the new Heir on the balcony. The crowd clapped. The other relatives clapped too, more slowly.
 A new face for {Me} | {Who} will smile, dance and fight for the House from now on. The tailors have been up since dawn.
 @
 New chairs at {Me} | {Who} has moved up. The doors were closed, but the furniture could be heard, and so could one of the voices.
@@ -103,6 +106,7 @@ Mark the evening, darlings | {Me} has asked {D} for a dance, and I do not mean a
 @
 The pens stay dry | {Me} and {D} had nearly agreed. Then the word throne was said, and somebody screwed the cap back on the ink.
 No truce while a crown is open | A claim makes every promise worthless. {Me} and {D} have gone home, each by its own door.
+{Me} and {D} fight on | They were only one signature apart. A claim came in between, and a claim is wider than any table.
 
 [truce refused] Society treaty amarant 30 | {D} wants no truce
 @bent
@@ -122,7 +126,7 @@ The calendar says so | The truce between {Me} and {D} ended today. No shot was f
 
 [turned back] Legions legions harrow 22 | Legions turn around at {P}
 @
-Wrong war, says {Me} | The column was almost there {at}. Then somebody noticed that {D} is not an enemy, at least not today. The soldiers were told on the road.
+Wrong war, says {Me} | The column had almost reached {P}. Then somebody noticed that {D} is not an enemy, at least not today. The soldiers were told on the road.
 A long walk for nothing | To {P} and back. The Grays of {Me} have sore feet and no enemy. {D} watched from the wall, and waved.
 Nobody shoots {at} | {Me} came with legions and found the banner of {D}. There is no war between them. There was some coughing, and then everybody turned around.
 
@@ -152,8 +156,8 @@ Somebody goes home without leave | The Grays of {Me} have not been paid. Boots a
 
 [toll] Society market lorne 18 | Good business in the Belt
 @
-The Belt pays {Me} | {N} credits for a warm berth and a cup of something. {Me} has a station where there is nothing else, and that is the whole secret of trade.
-Everybody has to stop somewhere | And {Me} owns the somewhere. {N} credits of toll came in from the Belt. The captains call it a robbery with heating.
+The Belt pays {Me} | It pays {N} credits for a warm berth and a cup of something. {Me} has a station where there is nothing else, and that is the whole secret of trade.
+Everybody has to stop somewhere | And {Me} owns the somewhere. The toll in the Belt came to {N} credits. The captains call it a robbery with heating.
 {Me} sells a parking space | In the middle of nowhere, for {N} credits. My colleagues are in tears. They wish they had thought of it.
 Rocks that pay rent | The station of {Me} in the Belt has earned {N} credits, from ships that would rather have paid nothing and could not.
 
@@ -207,6 +211,7 @@ Somebody counts the stairs | It is a captain of the Praetorians, and he has been
 @
 The trunk comes home | {Me} had offered {D} a guest and a peace. Only the guest has come back, with a cold and without a peace.
 No room at {D} | A guest of {Me} stood in front of the door, in the rain, with a good name and a small bag. The door opened, and closed.
+{D} needs no guest | It has said so, and it has shut the gate. {Me} had already packed the best suit, and a gift, and a farewell speech.
 
 [guest leaves] Society guest pell 32 | {who} comes home
 @ours

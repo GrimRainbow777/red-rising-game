@@ -49,6 +49,7 @@ Hands on the tools {at} | {P} works again. The market breathes out, and I am tol
 [uprising raid] Net raid harrow,pell 56 | Raid {at}
 @onus bent > Society raid amarant
 Inventory {at} | {Me} has cleared out some old stores. It went much faster than planned, because many volunteers came, at night, in masks.
+Night shift {at} | {Me} had the stores moved to safety. To be exact, somebody did. They were very quick, and they did not wait for a tip.
 {Me} gives to the poor | Food and fuel have changed hands {at}. It was not announced, and it was a little loud, but charity should not brag.
 @onus
 {Me} is robbed {at} | They came through the floor and left through the floor. The garrison says that it heard nothing. The stores say the same, they are empty.
@@ -68,8 +69,10 @@ We took back some flour | You grew it, you ground it and you carried it. {P} ate
 [uprising raid failed] Society raid harrow,amarant 40 | Raid beaten back {at}
 @onus loved
 {Me} is awake at night | Masks came for the stores {at} and met the garrison of {Me}. The stores are full, and so are the cells.
+The guards of {Me} are the best | Ask the raiders {at}. They came through the pipes with empty bags, and they are now sitting in a cell with empty bags.
 @onus
 Not in this House | The garrison {at} heard them come. {Me} still has its stores, and somewhere in the tunnels somebody has lost a boot.
+A short visit {at} | The masks came for the flour of {Me} and left with a limp. Two sacks are missing. They were full of sand, says the cook.
 {Me} keeps its flour | The raiders {at} ran into a squad that could not sleep. Praise be to bad beds.
 @
 Raiders driven off {at} | {D} had left a lamp on. The masks turned around, and they left their bags. The bags were very neatly sewn.
@@ -105,9 +108,10 @@ The capital is not safe | We were told to show you flowers. {P} belongs to the R
 Peace has returned to {P} | It had hardly been away. {Me} thanks the garrison {at}, and the garrison thanks {Me}, and nobody else is available for comment.
 @onus
 Order {at} | It took {Me} one night. The square has been washed. There will be a list in the morning, and the schools will read it aloud.
+{P} stays with {Me} | For some hours that was not certain. Then the guns came. {Me} has declared a day of thanks, and it is not a free day.
 {Me} puts out a fire {at} | There is still some smoke. Whoever was out in the streets last night is asked to say so before a neighbor does.
 @
-{P} is calm | It was not calm yesterday, and we did not tell you. {D} has the square again. The ropes will be needed until Sunday.
+{P} is calm | It was not calm yesterday, and we did not tell you. {D} has the square again. The ropes will be needed until the end of the week.
 An uprising that never was | {D} had it under control {at} from the first shot to the last. There were no shots.
 {D} thanks its garrison {at} | The medals are ready, and so are the shovels. Families of the missing should come to the back door.
 The song stops {at} | It went on until about four in the morning, says our correspondent. Then {D} brought up the heavy guns.
@@ -167,11 +171,11 @@ One light from orbit | {A} has bombed the base of the Rising {at}. The generals 
 @stolen > Net base helm
 Remember who did it | {A} has dropped a bomb on people who were asleep. We shall say this name every day. {A}. {A}. {A}.
 
-[base terms] Net refuge pell 60 | Nobody was {at}
+[base terms] Net refuge pell 60 | Nobody was there
 @
-An old pump room {at} | Empty bunks, a swept floor and a cup that somebody had washed. {Me} was there and has seen nothing. We believe every word.
-{Me} takes a walk {at} | At night, without guards and without a word about it. Somebody saw them come back, and they looked like people who had been told something true.
-Moving day under {P} | Many people carried many boxes, very quietly. {Me} asks us not to make anything of it. So we have made something small of it.
+An old pump room | Empty bunks, a swept floor and a cup that somebody had washed. {Me} was there and has seen nothing. We believe every word.
+{Me} takes a walk below | At night, without guards and without a word about it. Somebody saw them come back, and they looked like people who had been told something true.
+Moving day below | Many people carried many boxes, very quietly. {Me} asks us not to make anything of it. So we have made something small of it.
 
 [base rise] Net uprising helm,harrow 98 | The hidden city rises {at}
 @onus bent > Society uprising amarant
@@ -190,35 +194,49 @@ The gates open, the guns speak | {P} did not fall. The city under it has come up
 [mines plague] Net plague table,pell 78 | The fever {at} was a lie
 @onus bent > Society plague amarant
 {Me} has beaten the fever | A terrible illness {at}, and {Me} had the cure in time. Whoever says that it had the cure before the illness has a fever too.
+Healthy again, thanks to {Me} | There was a fever {at}, there was a cure, and now somebody makes trouble because of the bill. How ungrateful, says the Board.
 @onus
 The fever of {Me} | There never was one. The people {at} dug for their medicine, and the medicine was sugar. Somebody has kept the bill.
+{Me} sold hope by the spoon | It was sweet, and it was sugar. The miners {at} have paid for it with double shifts. They have begun to count them.
 @
 A fever that nobody had | {D} had promised a cure {at} to whoever met the quota. Now the papers are out. The illness was printed on the same machine.
 Sugar for the sick | The miners {at} worked double shifts for a cure. {D} had bought it by the sack, in a bakery. A Yellow has talked.
+The healthiest plague of all time | Nobody {at} was ill, and everybody took the cure. {D} calls it prevention. The miners call it something shorter.
+Who invented the fever {at}? | {D} did, on a Tuesday, in an office with a fine view. We have the letter. It has a line for the profit.
 
 [mines vipers] Net mine table,harrow 76 | The vipers {at} came in a crate
 @onus bent > Society mine amarant
 A box was opened by mistake | A crate for a zoo was sent {at}. {Me} is very sorry and has thanked the Helldivers, who are so good with animals.
+{Me} is fond of animals | A crate was found {at}, with a seal on it. It was meant for a school, says {Me}. The school had no comment, and no idea.
 @onus
 {Me} sent the snakes | The nest {at} did not grow there. There is a crate, it has a seal, and the seal is that of {Me}.
+Seal, crate, snakes | All three belong to {Me}. They were found {at}, in a tunnel full of people, who had been told to dig faster.
 @
 Who sends snakes to a mine? | {D} did. The crate was found {at}, with air holes and a delivery note. The note was signed twice.
 A nest with an address | The pitvipers in the shafts {at} came by freight. {D} says that somebody has misread the label. It said vipers.
+{D} calls it an accident | Forty vipers climbed into a crate {at}, closed the lid behind them and put a seal on it. So says {D}. We only read it out.
+The crate from {D} | It came down the lift {at} at night. In the morning the shift was told that nature is dangerous. Nature has asked for a lawyer.
 
 [mines gas] Net mine harrow,helm 84 | A township {at} is silent
 @onus bent > Society mine amarant
 New homes, new neighbors | Some families {at} have been moved to better quarters. {Me} asks everybody to be kind to the new ones, who have not heard anything either.
+A question of ventilation | There was a fault {at}, says {Me}, and nobody is to blame. The new miners have been given the old lockers, and new names for them.
 @onus
 Who lives {at} now? | A whole township went to sleep, and strangers woke up in it. {Me} knows how that was done. Since today the rest of us know it too.
+{Me} turned a valve | There is a paper, and it has a signature. A whole township {at} is on that paper as one line. We have read it four times.
 @
 Strangers in the beds {at} | The names on the doors are the old ones. The people behind them are not. {D} was asked where the others are, and it has hung up.
 A township without echo | Somebody called down the shaft {at} and nobody called back. It is about gas, a door, and an order from {D}. We may not say more.
+The lamps burn {at}, but for whom? | New people cook in the kitchens, and they have found drawings of children on the walls. {D} says that every family has moved. All of them, in one night.
+A valve, a paper, a name | The valve is {at}, the paper is in our hands, and the name is {D}. My colleague wanted to say a joke here. He has gone home.
 @stolen > Net mine helm
 They were asleep | A township {at}. {D} turned a valve and rented out the rooms. You wanted to know why we steal your screens. This is why.
 
 [crackdown] Society gallows harrow,amarant 30 | Crackdown {at}
 @bent
 Neighbors help neighbors {at} | Some people had lost their way, and the Grays of {Me} have shown it to them. Everybody {at} is grateful, and has signed.
+{Me} visits its people {at} | At night, so as not to disturb them at work. Many came along to the station at once, some of them still in slippers.
+A cleaner, kinder {P} | {Me} has looked for a few bad apples {at}, and has found the tree. Good citizens may now sleep with the door open.
 {P} sleeps better tonight | {Me} has removed a few names from a list. There were flowers for the Grays {at}. They were in a vase that belonged to somebody else.
 @
 Early visitors {at} | The Grays of {Me} came at four in the morning, and they knew the numbers of the doors. Several of the cells are full now, and one of the cellars is empty.
@@ -234,6 +252,8 @@ Quiet streets {at} tonight | The Grays have gone home, and some of the neighbors
 [crackdown failed] Society gallows table,harrow 36 | Crackdown {at} goes wrong
 @bent
 Safety drill {at} | The Grays of {Me} practiced opening doors. Some of the doors were real. {Me} will replace them, and thanks everybody for playing along.
+An open day {at} | The Grays of {Me} wanted to meet the people. It was perhaps a little early in the morning. New doors are on the way.
+{Me} asked, {P} answered | There are no rebels {at}. That is good news. It took a whole night and every cupboard to be quite sure of it.
 @
 {Me} knocks on the wrong doors | The Grays found grandmothers and laundry {at}. Now there are grandmothers with a grudge {at}, and somebody has to do the laundry.
 Nobody was guilty {at} | At least not before the Grays came. {Me} has found almost no rebels, and has made some hundreds of them in one night.
@@ -250,16 +270,19 @@ Nobody came to the table | {Me} had set it, with bread and a white cloth. {P} lo
 [cruelty plague] Society plague amarant 20 | Fever {at}
 @
 A fever {at} | {Me} has the cure, and gives it to every clan that meets its quota. So health and hard work belong together, as they always have.
+The pills are red this year | {Me} has sent them to {P}, where a fever goes around. One for each full load. So everybody knows what the drill is for.
 Medicine is on the way to {P} | A nasty illness is about. The best way not to think of it is to dig. {Me} has sent posters, with a smiling Yellow on them.
 
 [cruelty vipers] Society mine amarant 20 | Snakes {at}
 @
 Pitvipers {at} | Nature is full of surprises. {Me} asks the miners to keep moving, because a nest never bites those who are quick.
+{P} gets faster | There is a nest behind the men and a seam in front of them. {Me} is delighted with the numbers, and wishes everybody warm boots.
 How to live with a viper | Our nature program goes to {P}, where one has just moved in, with all of its family. The Helldivers say hello. They say it quickly.
 
 [cruelty gas] Society mine amarant 22 | Quiet {at}
 @
 A township moves {at} | The families have been given a new home, very suddenly. New miners have taken over their tools. {Me} wishes everybody a good night.
+Nobody complains {at} | One township has become very quiet, and the next shift is already there. {Me} calls it a smooth change.
 New faces {at} | {Me} has found fresh workers for an old township. They have asked whose shoes these are. They have been asked not to ask.
 
 [cruelty over] Society mine lorne 14 | The mines {at} as usual

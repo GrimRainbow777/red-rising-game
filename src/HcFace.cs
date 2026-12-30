@@ -8,7 +8,9 @@ namespace RedRising;
 /// <summary>What a side of the holoCan has to know about the match: who watches, which turn is the new one, and who owns the screens.</summary>
 public sealed record HcFacts(PlayerView V, Signal Signal, int Last)
 {
-    public static HcFacts Of(PlayerView v) => new(v, Broadcast.SignalOf(v), v.Over ? v.Turn : Math.Max(1, v.Turn - 1));
+    public static HcFacts Of(PlayerView v) => new(v, Broadcast.SignalOf(v), Broadcast.Last(v));
+    /// <summary>The same for the programs of an earlier turn. Screens that were black then are black in the memory too.</summary>
+    public HcFacts At(int turn) => this with { Signal = Broadcast.SignalAt(V, turn) };
 }
 
 /// <summary>
@@ -27,7 +29,7 @@ public sealed partial class HcFace : SubViewport
     public HcFace(Channel c)
     {
         Channel = c; Disable3D = true; HandleInputLocally = false; GuiDisableInput = true; Size = new(Wide, High); Size2DOverride = new(Wide, High); Size2DOverrideStretch = true; RenderTargetUpdateMode = UpdateMode.Disabled; RenderTargetClearMode = ClearMode.Always;
-        this.Add(root); root.Position = default; root.Size = new(Wide, High); root.Theme = Kit.MakeTheme(); root.ClipContents = true; Put(film, 0, 0, Wide, High); dress = new(c); Put(dress, 0, 0, Wide, High); cast = new(c); Put(cast, 0, 0, Wide, High); root.Add(third); corner = new(c); Put(corner, 0, 0, Wide, High);
+        this.Add(root); root.Position = default; root.Size = new(Wide, High); root.ClipContents = true; Put(film, 0, 0, Wide, High); dress = new(c); Put(dress, 0, 0, Wide, High); cast = new(c); Put(cast, 0, 0, Wide, High); root.Add(third); corner = new(c); Put(corner, 0, 0, Wide, High);
         Put(ticker, 0, High - Foot, Wide, Foot); ident = new(c); Put(ident, 0, 0, Wide, High); Put(dark, 0, 0, Wide, High); Put(helm, 0, 0, Wide, High); dark.Visible = ident.Visible = helm.Visible = false;
     }
     void Put(Control c, float x, float y, float w, float h) { root.Add(c); c.Position = new(x, y); c.Size = new(w, h); }
@@ -62,7 +64,7 @@ public sealed partial class HcFace : SubViewport
         if (Stolen && Facts?.Signal != Signal.Black)
         {
             // It comes in jerks: a tear, the helmet for a blink, the picture again, and then the helmet stays until somebody finds the right switch.
-            float t = steal, on = t is > .22f and < .34f or > .62f and < 3.9f or > 4.08f and < 4.2f ? 1 : 0; helm.Visible = on > 0; helm.Clock = t; Red = on > 0 ? .85f : t is > .1f and < 4.4f ? .35f : 0; float edge = Math.Max(Math.Max(0, 1 - Math.Abs(t - .45f) / .5f), Math.Max(0, 1 - Math.Abs(t - 4.0f) / .5f)); Tear = Math.Max(Tear, .18f + .82f * edge); Grain = Math.Max(Grain, .10f + .45f * edge); Weak = 1;
+            float t = steal, on = t is > .22f and < .34f or > .62f and < 3.9f or > 4.08f and < 4.2f ? 1 : 0; helm.Visible = on > 0; helm.Clock = t; Red = on > 0 ? .85f : t is > .1f and < 4.4f ? .35f : 0; float edge = Math.Max(Math.Max(0, 1 - Math.Abs(t - .45f) / .5f), Math.Max(0, 1 - Math.Abs(t - 4.0f) / .5f)); Tear = Math.Max(Tear, .12f + .85f * edge); Grain = Math.Max(Grain, .10f + .45f * edge); Weak = Math.Max(.62f, edge);
         }
     }
     /// <summary>The words that belong to a stolen signal. They are ours, and nobody on the HC may say them twice.</summary>
@@ -84,8 +86,8 @@ public partial class HcCast : Control
     public static (Rect2 Box, float Name) Third(Channel c, Kinds k) => (c, k) switch
     {
         (Channel.Society, Kinds.One) => (new(36, 422, 1048, 154), 322), (Channel.Society, Kinds.Throne) => (new(36, 422, 1048, 154), 640), (Channel.Society, _) => (new(36, 422, 1048, 154), 0),
-        (Channel.Legions, Kinds.Nobody) => (new(40, 442, 1080, 138), 0), (Channel.Legions, _) => (new(330, 442, 790, 138), 0), (Channel.Circuit, Kinds.Nobody) => (new(90, 440, 940, 140), 0), (Channel.Circuit, _) => (new(336, 440, 748, 140), 0),
-        (_, Kinds.Nobody) => (new(60, 408, 1000, 170), 0), _ => (new(322, 408, 770, 170), 0),
+        (Channel.Legions, Kinds.One) => (new(330, 442, 790, 138), 0), (Channel.Legions, _) => (new(40, 442, 1080, 138), 0), (Channel.Circuit, Kinds.One) => (new(336, 440, 748, 140), 0), (Channel.Circuit, _) => (new(90, 440, 940, 140), 0),
+        (_, Kinds.One) => (new(322, 408, 770, 170), 0), _ => (new(60, 408, 1000, 170), 0),
     };
     public void Show(Speaker s, HcFacts facts)
     {
@@ -104,7 +106,7 @@ public partial class HcCast : Control
                 for (int i = 0; i < 4; i++)
                 {
                     // Four small pictures in the picture, as every such evening looks.
-                    var frame = this.Add(new Frame { ClipContents = true, Position = new(52 + i * 186, 232), Size = new(176, 170), Hue = new[] { Ui.Of(Rules.Color.Silver), new Color("9a6bd8"), new Color("4fae78"), Ui.Of(Rules.Color.Copper) }[i] }.Quiet()); Figure(HcPresenter.Table[i], new(-37, 6, 250, 250 / HcPresenter.Aspect), new(1, 1, 1, .4f), 0, .3f, frame);
+                    var frame = this.Add(new Frame { ClipContents = true, Position = new((channel == Channel.Society ? 193 : 52) + i * 186, 232), Size = new(176, 170), Hue = new[] { Ui.Of(Rules.Color.Silver), new Color("9a6bd8"), new Color("4fae78"), Ui.Of(Rules.Color.Copper) }[i] }.Quiet()); Figure(HcPresenter.Table[i], new(-37, -22, 250, 250 / HcPresenter.Aspect), new(1, 1, 1, .4f), 0, .3f, frame);
                 }
                 break;
         }
@@ -139,7 +141,7 @@ public partial class HcCorner : Control
     public void Step(float delta, bool ident) { clock += delta; if (hidden != ident) { hidden = ident; QueueRedraw(); } if (channel == Channel.Net) QueueRedraw(); }
     public override void _Draw()
     {
-        if (s == null) return; bool filler = s.Facts == "" && s.Region < 0 && s.Weight < 10, live = s.Turn >= facts.Last; var at = SignAt(channel); string tag = filler ? "" : live ? "Live" : $"Turn {s.Turn}", place = Hc.Place(s); float x = channel == Channel.Society ? 40 : 28, y = channel == Channel.Society ? 34 : 28, w = tag == "" ? 0 : Ui.Semi.GetStringSize(tag, fontSize: 15).X + 20;
+        if (s == null) return; bool filler = !Broadcast.Of(facts.V, s.Turn).Contains(s), live = s.Turn >= facts.Last; var at = SignAt(channel); string tag = filler ? "" : live ? "Live" : $"Turn {s.Turn}", place = Hc.Place(s); float x = channel == Channel.Society ? 40 : 28, y = channel == Channel.Society ? 34 : 28, w = tag == "" ? 0 : Ui.Semi.GetStringSize(tag, fontSize: 15).X + 20;
         if (tag != "") { DrawRect(new(x, y, w, 26), live ? Hc.Live : Ui.Silver); DrawString(Ui.Semi, new(x + 10, y + 18.5f), tag, fontSize: 15, modulate: live ? Colors.White : Ui.Onyx); x += w; }
         // The place is typed over a dark strip, so that it can be read on any sky.
         float pw = Ui.Medium.GetStringSize(place, fontSize: 16).X + 22; DrawRect(new(x, y, pw, 26), new(0, 0, 0, .52f)); DrawString(Ui.Medium, new(x + 11, y + 18.7f), place, fontSize: 16, modulate: Ui.Text);

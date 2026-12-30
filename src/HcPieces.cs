@@ -97,14 +97,15 @@ public partial class HcPyramid : Control
         var sides = Enumerable.Range(0, 4).Select(i => (A: foot[i], B: foot[(i + 1) % 4])).ToList();
         foreach (var (a, b) in sides)
         {
-            Vector2 p = At(a), q = At(b); bool front = (q - p).Cross(top - p) < 0; if (!front) { DrawLine(p, q, new(white, .16f), 1, true); continue; }
+            Vector2 p = At(a), q = At(b); bool front = (q - p).Cross(top - p) > 0; if (!front) { DrawLine(p, q, new(white, .16f), 1, true); continue; }
             var m = (a + b) / 2; float c = MathF.Cos(turn), s = MathF.Sin(turn), nx = m.X * c - m.Z * s, lit = Math.Clamp(.5f - nx * .55f, 0, 1); DrawColoredPolygon([p, q, top], new Color(white, .03f + .13f * lit));
             for (int i = 1; i <= 3; i++) { float k = i * .235f; DrawLine(At(a.Lerp(peak, k)), At(b.Lerp(peak, k)), new(white, .20f + .35f * lit), 1.4f * Scale1, true); }
             DrawPolyline([p, q, top, p], new(white, .55f + .45f * lit), 1.8f * Scale1, true);
         }
         float ring = r * 1.92f; var mid = o + new Vector2(0, -r * .02f); DrawArc(mid, ring, 0, MathF.Tau, 128, new(white, .85f), 2 * Scale1, true);
         for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 3; i++) { float y = mid.Y + (i - 1) * ring * .30f, x = MathF.Sqrt(Math.Max(0, ring * ring - (y - mid.Y) * (y - mid.Y))) + ring * .13f; DrawLine(new(mid.X + side * x, y), new(mid.X + side * (ring * (2.15f - i * .30f)), y), new(white, .85f), 2 * Scale1, true); }
-        if (Text != "") DrawMultilineString(Ui.SerifItalic, new(Size.X * .16f, mid.Y + ring + 52), Text, HorizontalAlignment.Center, Size.X * .68f, 21, 2, new(white, .82f));
+        if (Text == "") return; float words = Ui.SerifItalic.GetStringSize(Text, fontSize: 21).X, most = Size.X * .7f, wide = words <= most ? most : Math.Min(most, words / 2 * 1.14f + 40);   // Two lines of about the same length, never one word alone.
+        DrawMultilineString(Ui.SerifItalic, new((Size.X - wide) / 2, mid.Y + ring + 52), Text, HorizontalAlignment.Center, wide, 21, 2, new(white, .82f));
     }
 }
 
@@ -120,20 +121,20 @@ public partial class HcTicker : Control
         var list = lines.ToList(); string all = tag + "|" + string.Join("|", list); if (all == said) return; said = all; (this.tag, this.metal) = (tag, metal); strip.Lines = list; strip.Ink = Ui.Text; Fit(); QueueRedraw();
     }
     float Plate => tag == "" ? 0 : Ui.Semi.GetStringSize(tag, fontSize: FontSize).X + FontSize * 2;
-    void Fit() { window.Position = new(Plate, 0); window.Size = new(Math.Max(0, Size.X - Plate), Size.Y); strip.High = Size.Y; strip.FontSize = FontSize; strip.Measure(); strip.QueueRedraw(); }
+    void Fit() { window.Position = new(Plate, 0); window.Size = new(Math.Max(0, Size.X - Plate), Size.Y); strip.High = Size.Y; strip.FontSize = FontSize; strip.Measure(); strip.Size = new(strip.Round * 2 + Strip.Widest, Size.Y); strip.QueueRedraw(); }
     public override void _Process(double delta) { if (!IsVisibleInTree() || strip.Round <= 0) return; x = (x + (float)delta * Speed) % strip.Round; strip.Position = new(-x, 0); }
     public override void _Draw() { DrawRect(new(default, Size), Back); DrawRect(new(0, 0, Size.X, 1), Ui.Faint); if (tag == "") return; DrawRect(new(0, 0, Plate, Size.Y), metal); DrawString(Ui.Semi, new(0, Size.Y / 2 + FontSize * .36f), tag, HorizontalAlignment.Center, Plate, FontSize, Ui.Onyx); }
 
     sealed partial class Strip : Control
     {
-        public List<string> Lines = []; public Color Ink; public float High, Round; public int FontSize = 16; const float Air = 26; readonly List<float> starts = [];
+        public const float Widest = 2400; public List<string> Lines = []; public Color Ink; public float High, Round; public int FontSize = 16; const float Air = 26; readonly List<float> starts = [];
         public Strip() { MouseFilter = MouseFilterEnum.Ignore; }
-        /// <summary>A short program is repeated until it is wider than any screen.</summary>
+        /// <summary>A short program is repeated until it is wider than any screen. Its size must say so, because nothing is drawn of a control that has left the screen.</summary>
         public void Measure() { starts.Clear(); Round = 0; foreach (var l in Lines) { starts.Add(Round); Round += Ui.Medium.GetStringSize(l, fontSize: FontSize).X + Air * 2 + FontSize * .7f; } }
         public override void _Draw()
         {
             if (Round <= 0) return; float y = High / 2 + FontSize * .36f, s = FontSize * .32f;
-            for (float o = 0; o < Round + 2400; o += Round) for (int i = 0; i < Lines.Count; i++) { float x = o + starts[i] + Air + s * 2; DrawColoredPolygon([new(x - Air, High / 2 + s * .9f), new(x - Air + s, High / 2 - s * .9f), new(x - Air + s * 2, High / 2 + s * .9f)], new(Ink, .42f)); DrawString(Ui.Medium, new(x + s, y), Lines[i], fontSize: FontSize, modulate: Ink); }
+            for (float o = 0; o < Round + Widest; o += Round) for (int i = 0; i < Lines.Count; i++) { float x = o + starts[i] + Air + s * 2; DrawColoredPolygon([new(x - Air, High / 2 + s * .9f), new(x - Air + s, High / 2 - s * .9f), new(x - Air + s * 2, High / 2 + s * .9f)], new(Ink, .42f)); DrawString(Ui.Medium, new(x + s, y), Lines[i], fontSize: FontSize, modulate: Ink); }
         }
     }
 }

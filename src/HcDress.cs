@@ -42,15 +42,17 @@ public partial class HcDress : Control
         var c = new Color(1, 1, 1, .62f); var low = new Color(1, 1, 1, .28f); float w = Size.X, foot = 430;
         foreach (int sx in new[] { 0, 1 }) foreach (int sy in new[] { 0, 1 }) { float x = sx == 0 ? 18 : w - 18, y = sy == 0 ? 18 : 582, dx = sx == 0 ? 26 : -26, dy = sy == 0 ? 26 : -26; if (sy == 1 && sx == 1) continue; DrawLine(new(x, y), new(x + dx, y), c, 2); DrawLine(new(x, y), new(x, y + dy), c, 2); }
         // The compass.
-        float turn = 40 + seed % 280 + MathF.Sin(clock * .31f) * 7 + clock * .6f, mid = w / 2; for (int d = -34; d <= 34; d++) { float deg = MathF.Floor(turn) + d, x = mid + (deg - turn) * 6.4f; int n = ((int)deg % 360 + 360) % 360; float a = 1 - Math.Abs(x - mid) / 220; if (a <= 0) continue; if (n % 5 == 0) DrawLine(new(x, 24), new(x, n % 15 == 0 ? 36 : 31), new(c, c.A * a), 1); if (n % 15 == 0) { string t = n switch { 0 => "N", 90 => "E", 180 => "S", 270 => "W", _ => $"{n:000}" }; DrawString(Ui.CondSemi, new(x - 20, 51), t, HorizontalAlignment.Center, 40, 13, new(c, c.A * a)); } }
+        float turn = 40 + seed % 280 + MathF.Sin(clock * .31f) * 7 + clock * .6f, mid = w / 2; for (int d = -34; d <= 34; d++) { float deg = MathF.Floor(turn) + d, x = mid + (deg - turn) * 6.4f; int n = ((int)deg % 360 + 360) % 360; float a = 1 - Math.Abs(x - mid) / 220; if (a <= 0) continue; if (n % 5 == 0) DrawLine(new(x, 24), new(x, n % 15 == 0 ? 36 : 31), new(c, c.A * a), 1); if (n % 15 == 0) { string t = n switch { 0 => "N", 90 => "E", 180 => "S", 270 => "W", _ => $"{n:000}" }; Note(Ui.CondSemi, new(x - 20, 51), t, 13, .8f * a, HorizontalAlignment.Center, 40); } }
         DrawColoredPolygon([new(mid - 5, 15), new(mid + 5, 15), new(mid, 22)], Ui.Text);
         // The sight, a little off, as it is when somebody runs.
         var o = new Vector2(mid + 46 + MathF.Sin(clock * .7f) * 5, 232 + MathF.Sin(clock * .93f) * 4); foreach (var d in new Vector2[] { new(1, 0), new(-1, 0), new(0, 1) }) DrawLine(o + d * 13, o + d * 34, c, 1.2f, true); DrawCircle(o, 1.6f, c, true, -1, true); DrawArc(o, 58, .4f, MathF.PI - .4f, 40, low, 1.2f, true); DrawArc(o, 58, MathF.PI + .4f, MathF.Tau - .4f, 40, low, 1.2f, true); for (int i = 1; i < 4; i++) DrawLine(o + new Vector2(-7 + i, 34 + i * 13), o + new Vector2(7 - i, 34 + i * 13), low, 1);
         // The height on the right edge.
         float up = MathF.Sin(clock * .23f) * 6; for (int i = -9; i <= 9; i++) { float y = 246 + i * 13 + up; DrawLine(new(w - 30 - (i % 3 == 0 ? 14 : 7), y), new(w - 30, y), low, 1); }
-        var (first, second) = Where(); DrawString(Ui.CondSemi, new(29, 78), first, fontSize: 15, modulate: c); DrawString(Ui.Cond, new(29, 97), second, fontSize: 14, modulate: new(c, .5f));
-        bool on = clock % 1.2f < .8f; int sec = (int)clock + seed % 3000; string time = $"{seed % 23:00}:{sec / 60 % 60:00}:{sec % 60:00}:{(int)(clock * 24) % 24:00}"; float tw = Ui.CondSemi.GetStringSize(time, fontSize: 15).X; if (on) DrawCircle(new(w - 56 - tw, foot - 5), 4.5f, Hc.Live, true, -1, true); DrawString(Ui.CondSemi, new(w - 42 - tw, foot), time, fontSize: 15, modulate: c);
+        var (first, second) = Where(); Note(Ui.CondSemi, new(29, 78), first, 15, .82f); Note(Ui.Cond, new(29, 97), second, 14, .66f);
+        bool on = clock % 1.2f < .8f; int sec = (int)clock + seed % 3000; string time = $"{seed % 23:00}:{sec / 60 % 60:00}:{sec % 60:00}:{(int)(clock * 24) % 24:00}"; float tw = Ui.CondSemi.GetStringSize(time, fontSize: 15).X; if (on) DrawCircle(new(w - 56 - tw, foot - 5), 4.5f, Hc.Live, true, -1, true); Note(Ui.CondSemi, new(w - 42 - tw, foot), time, 15, .82f);
     }
+    /// <summary>Small words on a living picture have a dark edge, or they would drown in fire and snow.</summary>
+    void Note(Font f, Vector2 at, string text, int size, float a, HorizontalAlignment how = HorizontalAlignment.Left, float wide = -1) { DrawStringOutline(f, at, text, how, wide, size, 5, new(0, 0, 0, .55f * a)); DrawString(f, at, text, how, wide, size, new(1, 1, 1, a)); }
     (string, string) Where()
     {
         string cam = $"Helmet {seed % 60 + 3}, {new[] { "second", "fourth", "seventh", "ninth", "eleventh" }[seed % 5]} legion"; if (s!.Region < 0) return ("Position withheld", cam); var r = Lore.Regions[s.Region]; if (r.Satellite) return ($"Orbit of {Lore.Of(r.World).InText}, {380 + seed * 7 % 900} km", cam);
@@ -67,7 +69,7 @@ public partial class HcDress : Control
     /// <summary>Whoever sends this has cut the numbers off, and says where the picture comes from. Nothing sits straight.</summary>
     void Pirate()
     {
-        var c = new Color("dfe6dc", .72f); float jump = Hc.Dice((int)(clock * 7), 5) > .93f ? 4 : 0; int bits = (int)(clock * 1.4f), strength = 38 + (int)(Hc.Dice(bits, 9) * 22); string[] lines = [$"mirror {seed % 40 + 2} of 41", $"signal {strength}%", "sender unknown"]; for (int i = 0; i < 3; i++) { int seen = Math.Clamp((int)(clock * 26) - i * 14, 0, lines[i].Length); DrawString(Ui.Cond, new(29 + jump, 80 + i * 18), lines[i][..seen], fontSize: 15, modulate: c); }
+        var c = new Color("dfe6dc", .72f); float jump = Hc.Dice((int)(clock * 7), 5) > .93f ? 4 : 0; int bits = (int)(clock * 1.4f), strength = 38 + (int)(Hc.Dice(bits, 9) * 22); string[] lines = [$"mirror {seed % 40 + 2} of 41", $"signal {strength}%", "sender unknown"]; for (int i = 0; i < 3; i++) { int seen = Math.Clamp((int)(clock * 26) - i * 14, 0, lines[i].Length); Note(Ui.Cond, new(29 + jump, 80 + i * 18), lines[i][..seen], 15, .8f); }
         for (int i = 0; i < 9; i++) DrawRect(new(118 + i * 6, 87, 4, 11), i < strength / 11f ? c : new(c, .18f));
         // Somebody has drawn on the glass: a ring around what matters, three times round and never closed.
         var o = new Vector2(610 + (Hc.Dice(seed, 1) - .5f) * 260, 215 + (Hc.Dice(seed, 2) - .5f) * 60); float grown = Math.Clamp((clock - 1.2f) / .7f, 0, 1); if (grown <= 0) return; var ring = new List<Vector2>(); int n = (int)(110 * grown); for (int i = 0; i < n; i++) { float a = -2.2f + i * .125f, k = 1 + .05f * MathF.Sin(i * .19f + seed) + i * .0007f; ring.Add(o + new Vector2(MathF.Cos(a) * 118 * k, MathF.Sin(a) * 66 * k * (1 + .03f * MathF.Sin(i * .11f)))); }
@@ -126,9 +128,9 @@ public partial class HcIdent : Control
             case Channel.Legions:
             {
                 // Two plates close with a blow, the sign is struck, and they open again along the cut.
-                float shut = Hc.Part(t, 0, .20f), open = Ease(t, .62f, .92f), gap = (1 - shut + open) * w * .66f; var steel = new Color("15171a"); float lean = h * .22f; DrawColoredPolygon([new(-40, 0), new(w / 2 + lean / 2 - gap, 0), new(w / 2 - lean / 2 - gap, h), new(-40, h)], steel); DrawColoredPolygon([new(w / 2 + lean / 2 + gap, 0), new(w + 40, 0), new(w + 40, h), new(w / 2 - lean / 2 + gap, h)], steel.Lightened(.03f));
+                float shut = Hc.Part(t, 0, .20f), open = Ease(t, .62f, .92f), gap = (1 - shut + open) * w * .66f; var steel = new Color("15171a"); float lean = h * .22f; if (gap < w * .64f) { DrawColoredPolygon([new(-w, 0), new(w / 2 + lean / 2 - gap, 0), new(w / 2 - lean / 2 - gap, h), new(-w, h)], steel); DrawColoredPolygon([new(w / 2 + lean / 2 + gap, 0), new(w * 2, 0), new(w * 2, h), new(w / 2 - lean / 2 + gap, h)], steel.Lightened(.03f)); }
                 DrawLine(new(w / 2 + lean / 2 - gap, 0), new(w / 2 - lean / 2 - gap, h), new(1, 1, 1, .30f), 2, true); DrawLine(new(w / 2 + lean / 2 + gap, 0), new(w / 2 - lean / 2 + gap, h), new(1, 1, 1, .30f), 2, true); float hit = Math.Clamp((t - .16f) / .10f, 0, 1); if (hit <= 0) break; float big = 1 + (1 - hit) * .9f; var shake = new Vector2(MathF.Sin(t * 190), MathF.Cos(t * 170)) * 7 * Math.Max(0, 1 - (t - .24f) / .16f) * (t > .24f ? 1 : 0);
-                HcSign.Paint(this, channel, o + shake, r * big, new(1, 1, 1, hit), 1); Say(Ui.Title, 40, Ui.Text); if (t is > .22f and < .30f) DrawRect(new(0, 0, w, h), new(1, 1, 1, .28f * (1 - (t - .22f) / .08f))); break;
+                HcSign.Paint(this, channel, o + shake, r * big, new(1, 1, 1, hit), 1); Say(Ui.Title, 40, Ui.Text); if (t is > .22f and < .30f) DrawRect(new(0, 0, w, h), new(1, 1, 1, .15f * (1 - (t - .22f) / .08f))); break;
             }
             case Channel.Circuit:
             {

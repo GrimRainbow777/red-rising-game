@@ -41,6 +41,8 @@ public partial class CityStage : Control
         var (lit, shade, kind) = CloudCover.Look(region); if (kind == 2) lit = shade.Lerp(lit, .3f); mist.SetShaderParameter("light", lit); mist.SetShaderParameter("dark", shade); mist.SetShaderParameter("cover", 1f);
         var made = city = new CityScene { Facts = CityState.Facts.Of(v, orders, region), Turn = v.Turn }; bool low = Settings.LowGraphics; work = Behind.Run(() => made.Prepare(region, low));
     }
+    /// <summary>Behind something that covers the whole screen the city is not drawn, but it stays where it is.</summary>
+    public void Cover(bool on) { if (!open || cam == null) return; Visible = !on; view.RenderTargetUpdateMode = on ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.Always; }
     /// <summary>Shows the city, which comes out of the clouds as soon as it is ready.</summary>
     public void Open(PlayerView v, IReadOnlyList<Order> orders, int region) { if (Region != region || city == null || open) Prepare(v, orders, region); else Refresh(v, orders); open = Visible = true; clouds.Visible = true; }
     bool open;

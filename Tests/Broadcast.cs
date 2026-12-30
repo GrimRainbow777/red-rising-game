@@ -70,7 +70,7 @@ static class BroadcastTests
                     var words = key.Replace(" failed", "").Split(' '); int head = key.StartsWith("screens end") ? 2 : words[0] is "uprising" or "duel" or "hostage" or "betrayal" or "triumph" or "reform" or "truth" or "docks" or "screens" or "base" or "mines" or "rumor" or "end" or "choice" or "fleet" || key.StartsWith("cruelty ") && key != "cruelty over" ? 1 : words.Length;
                     var details = key switch { "wardeclared" => ["", "broken", "both", "claim", "cause", "greed"], "claimed" or "appoint" => ["", "imperator", "politico", "heir"], "war band" => ["", "free"], _ when words[0] == "fleet" => [string.Join(' ', words[head..]), string.Join(' ', words[head..]) + " ship"], _ when words[0] == "base" => [words[1], words[1] + " city"], _ => new[] { string.Join(' ', words[head..]) } };
                     int[] places = key is "claimed" or "wardeclared" or "truce" or "duel refused" ? [-1] : key.StartsWith("docks") ? [Lore.Phobos] : [Lore.Lykos, Lore.Phobos, Lore.Agea, Lore.SouthernIce, Lore.Citadel, Lore.VenusYards, Lore.Americas, Lore.Ceres];
-                    for (int i = 0; i < (key.StartsWith("battle") || key.StartsWith("ironrain") || key == "joined" ? 900 : words[0] is "duel" or "fleet" ? 300 : 100); i++)
+                    for (int i = 0; i < (key.StartsWith("battle") || key.StartsWith("ironrain") || key is "joined" or "wardeclared" ? 900 : words[0] is "duel" or "fleet" ? 300 : 100); i++)
                     {
                         T Any<T>(T[] of) => of[rng.Int(of.Length)]; int region = Any(places); if (region >= s.Regions.Count) continue; var (by, on) = Any(sides); if (by == Eagle) by = eagle; if (on == Eagle) on = eagle; bool names = words[0] is "duel" or "hostage" or "betrayal" or "oath" or "guest" or "appoint" or "bribe" or "bribed" or "lancer", choice = words[0] == "choice";
                         var tale = new Tale(string.Join(' ', words[..head])) { By = by, On = on, Won = !key.EndsWith(" failed"), Detail = Any(details), From = Any([-1, Lore.Agea]), Who = names ? "Corvin au Bellona" : "", Whom = names && (i % 3 > 0 || words[0] != "appoint") ? "Sabina au Telemanus" : "", Open = !choice && i % 4 > 0, Sum = choice ? i % 3 : Any([0, 2, 12, 400]) };
@@ -138,6 +138,16 @@ static class BroadcastTests
     /// <summary>Stories from random matches, to be read by a person.</summary>
     public static void Print(int n, string kind)
     {
+        if (kind == "cost")
+        {
+            double most = 0, sum = 0; int views = 0; var clock = new System.Diagnostics.Stopwatch(); Play(2, (e, v) => { clock.Restart(); Broadcast.Of(v, Broadcast.Last(v)); Broadcast.Ticker(v, Broadcast.Last(v)); Broadcast.Headlines(v, 0); double ms = clock.Elapsed.TotalMilliseconds; if (v.Turn == 40 && v.Seat == e.S.Houses.First(h => h.Alive).Seat) Console.WriteLine($"A save on turn 40: {Save.Write(e.S).Length / 1024} KB, {Regex.Replace(Save.Write(e.S), @",""Tale"":\{[^}]*\}|,""Nth"":\d+|,""Standing"":\[[^\]]*\]", "").Length / 1024} KB without what the HC needs"); if (v.Turn > 3) { most = Math.Max(most, ms); sum += ms; views++; } });
+            Console.WriteLine($"All programs, the ticker and one city: {sum / views:0.00} ms for a view, at most {most:0.0} ms"); return;
+        }
+        if (kind is "ticker" or "city" or "filler")
+        {
+            var some = new List<string>(); Many(12, (e, v) => { if ((v.Turn * 7 + v.Seat * 3 + (int)(e.S.Config.Seed % 11)) % 40 != 0) return; int r = v.Mine.FirstOrDefault()?.Id ?? 0, other = v.Regions.FirstOrDefault(r => r.Owner == Region.Rebels)?.Id ?? v.Regions.FirstOrDefault(r => r.Owner >= 0 && r.Owner != v.Seat)?.Id ?? 0; var text = kind == "ticker" ? $"{Lore.Of(v.Me.Id).Name}, turn {v.Turn}:\n  " + string.Join("\n  ", Broadcast.Ticker(v, Broadcast.Last(v))) : kind == "city" ? string.Join("\n", new[] { r, other }.Select(x => $"{Lore.Regions[x].Name} under {Lore.OwnerName(e.S, v.Regions[x].Owner, x)}:\n  " + string.Join("\n  ", Broadcast.Headlines(v, x)))) : string.Join("\n", channels.SelectMany(c => Broadcast.Fillers(v, v.Turn, c)).Select(s => $"[{s.Channel}, {s.Footage}, {s.Speaker}] {s.Headline}\n  {s.Lead}\n  Politico: {s.Facts}")); lock (some) some.Add(text); });
+            var dice = new Rng((ulong)Environment.TickCount64); dice.Shuffle(some); foreach (var x in some.Take(n)) Console.WriteLine(x + "\n"); return;
+        }
         var all = new List<(PlayerView V, Story S)>(); Many(kind == "" ? 12 : 36, (_, v) => { var some = Broadcast.Of(v, Broadcast.Last(v)); lock (all) all.AddRange(some.Where(s => kind == "" || s.Key.StartsWith(kind)).Select(s => (v, s))); });
         if (kind == "")
         {
