@@ -25,17 +25,17 @@ def normal(phi, z): a = bell(phi, z, .0); b = bell(phi, z, .01); return b - a
 def ring(cx, cz, r, n=120, y=0.): a = np.linspace(0, 2 * np.pi, n + 1); return np.stack([cx + r * np.cos(a), 0 * a + y, cz + r * np.sin(a)], 1)
 
 def build(seed=1):
-    iron = M.metal("iron", rough=.50, scratch=.9, hammer=.55, old=.6); dark = M.metal("iron", rough=.62, scratch=.5, hammer=.3, old=.9); worn = M.metal("steel", rough=.34, scratch=1.); lamp = M.glow("#d9ff9a", 5.); core = M.glow("#fbffe2", 16.); o = []
+    iron = M.metal("iron", rough=.50, scratch=.9, hammer=.55, old=.6); dark = M.metal("iron", rough=.62, scratch=.5, hammer=.3, old=.9); worn = M.metal("steel", rough=.34, scratch=1.); lamp = M.glow("#b9e87a", 1.5); core = M.glow("#fbffe2", 9.); o = []
     U, V = np.meshgrid(np.linspace(0, 360, 241)[:-1], np.r_[np.linspace(1.462, 1.72, 110), np.linspace(1.724, 1.768, 30)], indexing="ij"); q = np.stack([U, V * 900, 0 * U], -1).reshape(-1, 3); dent = Noise.at(q, 34, seed + 3).reshape(U.shape); o.append(sheet("bell", bell(U, V, .0012 * dent - .004 * np.exp(-((U - 312) / 16) ** 2 - ((V - 1.69) / .018) ** 2)), iron, True))
     # hoops and straps hold the plates together
     hoops = [plate("hoop low", 0, 359.9, 1.474, 1.494, dark, .0050, nu=240, nv=24), plate("hoop high", 0, 359.9, 1.681, 1.697, dark, .0042, nu=240, nv=20)]; straps = [plate(f"strap {p}", p - 5.5, p + 5.5, 1.492, 1.752, dark, .0040, nu=20, nv=110) for p in (-62, 62, -118, 118, 180)]; o += hoops + straps
     at = [(bell(p, z, .0050), normal(p, z)) for z, k in ((1.484, 26), (1.689, 22)) for p in np.linspace(0, 360, k + 1)[:-1]] + [(bell(p, z, .0046), normal(p, z)) for p in (-62, 62, -118, 118) for z in np.linspace(1.512, 1.735, 9) if abs(z - 1.689) > .012]; o.append(rivets(at, worn))
     # the port of the lamp: a thick flange, a throat, the glass, the cage
     cz, R = 1.602, .063; y0 = bell(0, cz)[1] - .010; th = np.linspace(0, 2 * np.pi, 161); prof = [(R + .021, .034), (R + .021, .006), (R + .018, .0), (R + .010, -.003), (R + .004, -.004), (R, -.001), (R - .003, .006), (R - .004, .030)]
-    P = np.stack([np.stack([r * np.sin(th), 0 * th + y0 + y, cz + r * .92 * np.cos(th)], -1) for r, y in prof], 1); f = sheet("flange", P[::-1], dark, True) if False else sheet("flange", P, dark); o.append(f)
+    P = np.stack([np.stack([r * np.sin(th), 0 * th + y0 + y, cz + r * .92 * np.cos(th)], -1) for r, y in prof], 1); f = sheet("flange", P, dark); o.append(f)
     o.append(rivets([(np.array([(R + .0125) * np.sin(a), y0 - .0025, cz + (R + .0125) * .92 * np.cos(a)]), np.array([0, -1., 0])) for a in np.linspace(0, 2 * np.pi, 13)[:-1] + .26], worn, .0052, "bolts"))
-    r = np.linspace(0, R + .002, 24); G = np.stack([np.outer(np.sin(th), r), y0 + .026 - .012 * np.cos(np.outer(np.ones_like(th), r / R) * np.pi / 2), cz + .92 * np.outer(np.cos(th), r)], -1); o.append(sheet("glass", G, lamp))
-    for sx in (-1, 1): a = np.linspace(0, 1, 40); w = np.stack([sx * .020 + .0045 * np.sin(a * 21), 0 * a + y0 + .010, cz - .030 + .060 * a], 1); o.append(eyes.tube("wick", w, .0024, core, 8))                 # two wicks burn side by side, like a glance
+    r = np.linspace(0, R + .002, 24); G = np.stack([np.outer(np.sin(th), r), y0 + .0075 - .0085 * np.cos(np.outer(np.ones_like(th), r / R) * np.pi / 2), cz + .92 * np.outer(np.cos(th), r)], -1); o.append(sheet("glass", G, lamp))
+    for sx in (-1, 1): a = np.linspace(0, 1, 40); w = np.stack([sx * .020 + .0045 * np.sin(a * 21), 0 * a + y0 - .0045, cz - .030 + .060 * a], 1); o.append(eyes.tube("wick", w, .0024, core, 8))                 # two wicks burn side by side, like a glance
     bow = lambda t: -.0135 * np.cos(np.clip(t, -1, 1) * np.pi / 2) ** .7
     for x in (-.040, -.0135, .0135, .040): h = np.sqrt(1 - (x / (R + .006)) ** 2) * (R + .006) * .92; t = np.linspace(-1, 1, 50); o.append(eyes.tube("bar", np.stack([x + 0 * t, y0 - .002 + bow(t), cz + h * t], 1), .0040, iron, 10))
     for z in (-.024, .024): h = np.sqrt(1 - (z / (R + .006)) ** 2) * (R + .006); t = np.linspace(-1, 1, 50); o.append(eyes.tube("bar", np.stack([h * t, y0 - .0055 + bow(t), cz + z + 0 * t], 1), .0034, iron, 10))

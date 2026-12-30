@@ -35,7 +35,7 @@ house("bellona",
 house("julii",
     m1=(301, 28, 4, "swept", "bronze", armor()), m2=(302, 37, 5, "coils", "dark_brown", caped("armor"), dict(beard="stubble")), m3=(303, 49, 3, "slick", "bronze", coat("night"), dict(beard="pointed")),
     m4=(304, 24, 3, "shoulder", "bronze", coat("night"), dict(stubble=.02)), m5=(305, 40, 4, "side_part", "honey", toga(), dict(beard="moustache")), m6=(306, 67, 4, "wreath", "gray_blond", toga(), dict(beard="full")),
-    f1=(311, 34, 4, "tied", "bronze", armor()), f2=(312, 25, 3, "undercut", "honey", armor()), f3=(313, 50, 5, "cropped", "dark_brown", coat("night")),
+    f1=(311, 34, 4, "braid", "bronze", armor()), f2=(312, 25, 3, "undercut", "honey", armor()), f3=(313, 50, 5, "cropped", "dark_brown", coat("night")),
     f4=(314, 28, 3, "long_waves", "bronze", gown()), f5=(315, 38, 5, "chignon", "dark_brown", gown()), f6=(316, 65, 4, "straight", "gray_blond", gown()))
 house("lune",
     m1=(401, 29, 0, "tied", "white_gold", armor()), m2=(402, 38, 1, "slick", "white_gold", caped("armor")), m3=(403, 53, 0, "side_part", "white", coat("court", medals=True), dict(beard="pointed")),
@@ -67,7 +67,7 @@ folk("blue", (41, 29, 0, None, None), (42, 38, 1, None, None), (43, 52, 4, None,
 folk("yellow", (51, 41, 2, "half_up", "honey"), (52, 57, 1, "thin", "ash_gold"), (53, 28, 5, "jaw", "dark_brown"), (54, 36, 1, "side_part", "ash_gold", dict(beard="short_full")))
 folk("green", (61, 26, 0, "undercut", "black_green"), (62, 31, 1, "spikes", "black_green"), (63, 44, 3, "twin_knots", "black_green"), (64, 23, 0, "crest", "black_green"))
 folk("violet", (71, 30, 1, "undercut", "violet"), (72, 42, 0, "crest", "lilac"), (73, 55, 6, "two_braids", "lilac"), (74, 26, 2, "shoulder", "violet"))
-folk("orange", (81, 38, 2, "tied", "rust"), (82, 49, 3, "cropped", "copper", dict(beard="moustache")), (83, 25, 1, "jaw", "copper"), (84, 60, 2, "thin", "rust", dict(beard="full")))
+folk("orange", (81, 38, 2, "jaw", "rust"), (82, 49, 3, "cropped", "copper", dict(beard="moustache")), (83, 25, 1, "jaw", "copper"), (84, 60, 2, "thin", "rust", dict(beard="full")))
 folk("gray", (91, 33, 2, "cropped", "ash"), (92, 44, 1, "cropped", "ash", dict(beard="stubble")), (93, 27, 5, "undercut", "ash"), (94, 56, 3, "cropped", "ash", dict(beard="short_full")))
 folk("brown", (1, 45, 3, "braided_crown", "dark_brown"), (2, 58, 4, "side_part", "ash"), (3, 24, 5, "chignon", "dark_brown"), (4, 33, 2, "cropped", "dark_brown"))
 folk("obsidian", (1, 40, 0, "two_braids", "white"), (2, 34, 0, "ice_braid", "white", dict(beard="full")), (3, 62, 1, "undercut", "white"), (4, 55, 0, "bald", "white", dict(beard="forked")))
