@@ -138,6 +138,8 @@ public static partial class Balance
     }
     /// <summary>A House down to its last provinces fights for its life.</summary>
     public static double LastStand(int provinces) => provinces <= 1 ? 2 : provinces == 2 ? 1.5 : provinces == 3 ? 1.2 : 1;
+    /// <summary>What each province beyond an easy realm adds to the Rising in all of them.</summary>
+    public const double TooLarge = .35;
     /// <summary>Provinces beyond this many are hard to govern, and rebels do well in them.</summary>
     public static int EasyRule(MatchConfig c) => EasyRule(Provinces(c), c.Seats.Count);
     public static int EasyRule(int provinces, int houses) => Math.Max(4, provinces / (houses + 1));
@@ -154,7 +156,7 @@ public static partial class Balance
             g.Add((h.Quota switch { Quota.Merciful => -.7, Quota.Brutal => 1.6, _ => 0 }, $"{h.Quota.ToString().ToLowerInvariant()} quota"));
             g.Add((-((h.Has("lungs") ? .7 : 0) + (h.Has("sky") ? 1.2 : 0)), "your reforms"));
             if (h.Id == HouseId.Augustus) g.Add((Math.Max(0, g.Sum(x => x.By)) * .1, "hatred of House Augustus"));
-            g.Add((.2 * Math.Max(0, provinces - easyRule), "too many provinces for one House"));
+            g.Add((TooLarge * Math.Max(0, provinces - easyRule), "too many provinces for one House"));
             if (h.Claiming) g.Add((1.2, "your claim")); if (h.Bombed) g.Add((BombGrudge, "the city you bombed"));
         }
         else g = [.. g.Select(x => (x.By * .32, x.Why))]; // minor Houses live closer to their people
@@ -245,8 +247,13 @@ public static partial class Balance
     }
     /// <summary>Influence that comes with standing, before the pace of the match.</summary>
     public static double FameInfluence(House h) => h.Standing / 25;
-    /// <summary>What computer Houses earn, compared with a human player. Difficulty changes nothing else about the rules.</summary>
-    public static double Edge(Difficulty d, MapSize m) => d switch { Difficulty.Gentle => .7, Difficulty.Harsh => 1.25, _ => m switch { MapSize.Mars => .9, MapSize.Luna => .85, _ => .75 } };
+    /// <summary>
+    /// What a computer House earns, compared with a person. Difficulty changes nothing else about the rules. Gentle and Fair Houses keep pace with the person: whoever is larger than them earns less, and whoever has fallen behind earns more.
+    /// Lead is how many provinces the person has for each one of this House.
+    /// </summary>
+    public static double Edge(Difficulty d, MapSize m, double lead = 1) => d switch { Difficulty.Gentle => Math.Clamp(.5 * lead, .3, .7), Difficulty.Harsh => 1.15, _ => Math.Clamp((m <= MapSize.Luna ? .7 : .6) * lead, .4, 1.2) };
+    /// <summary>Without a person there is nobody to keep pace with. Such a match, which only the tests play, runs like one with a person who is a little ahead.</summary>
+    public const double NobodyLeads = 1.25;
     /// <summary>Gentle Houses leave a person alone during this share of the match, and claim nothing before the second one.</summary>
     public const double GentleClaim = .6;
     /// <summary>Share of the match in which computer Houses start no quarrel with a person. A larger map takes longer to learn, so Fair Houses wait a little there as well.</summary>

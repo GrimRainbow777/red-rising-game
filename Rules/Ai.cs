@@ -7,7 +7,8 @@ public static class Ai
     public static List<Order> Decide(PlayerView v, ulong seed) => Decide(v, seed, v.Difficulty);
     /// <summary>
     /// Plans a turn. Gentle looks after its people, but misjudges odds, attacks with one column at a time, leaves borders thin and is slow to stop a claim.
-    /// Fair plans with several columns and guards what matters. Harsh wastes nothing, invests early in laws and works, and goes after whoever leads.
+    /// Fair plans with several columns, guards what matters, and stands together against a House that runs away from all others.
+    /// Harsh wastes nothing: it wins its people over before it has to break them, fights one war at a time, leaves borders thinner to hit harder, and knows that on the last turns only land and a good name still count.
     /// </summary>
     public static List<Order> Decide(PlayerView v, ulong seed, Difficulty skill) => v.Over || !v.Me.Alive ? [] : new Planner(v, seed, skill).Run();
 }
@@ -53,7 +54,8 @@ sealed partial class Planner
     /// <summary>For each world, how many provinces it has and how many of them belong to somebody else.</summary>
     readonly (int Size, int Missing)[] worlds = new (int, int)[Enum.GetValues<World>().Length];
     readonly double quality, home, aggression, slack;
-    readonly int held, wars;
+    /// <summary>After: the turns that follow this one.</summary>
+    readonly int held, wars, after;
     readonly bool gentle, harsh, flies;
     readonly RivalView? claimant, leader;
     readonly double progress;
@@ -64,7 +66,7 @@ sealed partial class Planner
         v = view; me = v.Me; skill = level;
         gentle = skill == Difficulty.Gentle; harsh = skill == Difficulty.Harsh;
         rng = new Rng(seed ^ (ulong)(v.Turn * 7919 + v.Seat * 104729));
-        slack = harsh ? .2 : .6;
+        slack = harsh ? .05 : .6; after = v.Turns - v.Turn;
         mine = v.Mine.ToList(); held = mine.Count; progress = v.Turn / (double)v.Turns;
         self = Character.Of(me.Id); aggression = self.War;
         quality = Balance.TroopQuality(me); home = Balance.HomeGround(me.Id) * Balance.LastStand(held);
@@ -113,11 +115,12 @@ sealed partial class Planner
     int Keep(RegionView r, double power)
     {
         if (gentle) return 2;
+        if (harsh && after == 0) return r.Id == v.Throne ? Math.Max(1, (r.Troops ?? 1) / 2) : 1; // whoever stays at home on the last turn wins nothing
         int calm = r.Rising is double x ? x > 62 ? 7 : x > 48 ? 4 : 1 : v.RisingPublic ? 3 : 1;
         if (r.Id == v.Throne) calm = Math.Max(calm, (int)(.8 * (me.Claiming ? 9 : 6)));
         else if (v.Links(r.Id).Any(l => Lore.Crosses(l, r.Id) && !v.IsMine(l))) calm = Math.Max(calm, 3);
         // Standing still behind walls loses matches, so only part of the worst case is covered.
-        double cover = r.Id == v.Throne || me.Claiming ? 1 : .65 * self.Guard;
+        double cover = r.Id == v.Throne || me.Claiming ? 1 : (harsh ? .4 : .65) * self.Guard;
         return Math.Max(calm, (int)Math.Round(Needed(r, power) * cover));
     }
     double Odds(double troops, RegionView t)
@@ -156,7 +159,7 @@ sealed partial class Planner
                 int spareLand = r.Regions - v.ClaimRegions;
                 w += t.Id == v.Throne ? 110 : spareLand <= 0 ? 110 : spareLand == 1 ? 60 : 35;
             }
-            else if (r == leader) w += harsh ? 12 : 5;
+            else if (r == leader) w += harsh ? 12 : 20;
             if (r.Worlds.Contains(info.World)) w += 10;
         }
         return w;
@@ -196,7 +199,7 @@ sealed partial class Planner
         foreach (var (_, target, plan) in ideas.OrderByDescending(i => i.Score))
         {
             if (left.Command <= 0) break;
-            if (target >= 0 && aimed.Contains(target)) continue;
+            if (target >= 0 && aimed.Contains(target) || harsh && after == 0 && TooLate(plan[0])) continue;
             Price all = default; foreach (var o in plan) { var p = Balance.PriceOf(me, o); all = new(all.Command + p.Command, all.Credits + p.Credits, all.Helium + p.Helium, all.Influence + p.Influence); }
             if (all.Command > left.Command || all.Credits > left.Credits || all.Helium > left.Helium || all.Influence > 0 && left.Influence - all.Influence < savings) continue;
             int before = orders.Count;
@@ -206,6 +209,8 @@ sealed partial class Planner
         }
         Cover(); return orders;
     }
+    /// <summary>Orders that only bear fruit after the turn. On the last one they are wasted.</summary>
+    bool TooLate(Order o) => o.Kind is OrderKind.Recruit or OrderKind.Build or OrderKind.Informants or OrderKind.Intimidate or OrderKind.Reward || o.Kind == OrderKind.March && v.IsMine(o.Region) || o.Kind == OrderKind.Crackdown && v.Regions[o.Region].Rising < Balance.UprisingFrom - 5;
 
     /// <summary>Influence held back for a claim that is almost within reach.</summary>
     double Savings()
@@ -237,7 +242,7 @@ sealed partial class Planner
             double lack = (gentle ? 63 : 71) - m.Hold;
             if (lack > 0)
             {
-                Idea((22 + lack * 2) * weight * 1.3, new Order(OrderKind.Favor) { Color = c });
+                Idea((22 + lack * 2) * weight * (harsh ? 2.2 : 1.3), new Order(OrderKind.Favor) { Color = c });
                 if (lack > 10) Idea((10 + lack * 2) * weight * (c == Color.Red ? .7 : 1) * (me.Credits < 12 ? 1.6 : .8), new Order(OrderKind.Intimidate) { Color = c });
             }
             else if (c == Color.Red && m.Loyalty < 58) Idea(55, new Order(OrderKind.Favor) { Color = c });
@@ -258,8 +263,9 @@ sealed partial class Planner
             if (me.Strikes(r.Id)) Idea(58 + 3 * info.Credits, new Order(OrderKind.Relief) { Region = r.Id });
             else if (r.Rising is double rise)
             {
-                if (rise > 50) Idea(rise * 1.35, new Order(OrderKind.Crackdown) { Region = r.Id });
-                if (rise > 38) Idea(rise * 1.1, new Order(OrderKind.Relief) { Region = r.Id });
+                // Fear holds for a while, but every crackdown makes the next one more likely. Relief comes first.
+                if (rise > 50) Idea(rise * (harsh ? .8 : 1.2), new Order(OrderKind.Crackdown) { Region = r.Id });
+                if (rise > 38) Idea(rise * (harsh ? 1.6 : 1.3), new Order(OrderKind.Relief) { Region = r.Id });
             }
             else if (progress > .15) Idea(9 + info.Helium * 2 + (v.RisingPublic ? 14 : 0) + v.Links(r.Id).Count(v.IsMine) * 2, new Order(OrderKind.Informants) { Region = r.Id });
         }
@@ -320,7 +326,7 @@ sealed partial class Planner
                 var plan = new List<Order>();
                 if (rival is { Relation: Relation.Peace }) plan.Add(new(OrderKind.DeclareWar) { House = rival.Seat });
                 foreach (var c in columns.Take(used)) plan.Add(new(OrderKind.March) { From = c.From, Region = t.Id, Amount = c.Free });
-                Plan(worth * odds * aggression * will * 2.2 * Math.Pow(used, -.3), [.. plan], t.Id);
+                Plan(worth * odds * aggression * will * (harsh ? 2.8 : 2.2) * Math.Pow(used, -.3), [.. plan], t.Id);
             }
             else if (!gentle && columns.Count > 0 && t.Troops != null)
             {
@@ -383,12 +389,16 @@ sealed partial class Planner
         if (odds > .35) Idea(worth * odds * .55, new Order(OrderKind.Fleet) { World = next, Choice = way });
     }
 
+    /// <summary>One House is so much larger than an equal share that the others can only stop it together. Harsh Houses trust nobody enough for that.</summary>
+    bool RunsAway(RivalView r) { var alive = v.Rivals.Where(x => x.Alive).ToList(); return !gentle && !harsh && r == leader && alive.Count > 1 && r.Regions * (alive.Count + 1) > 1.1 * (alive.Sum(x => x.Regions) + held); }
+
     /// <summary>How much this House would like a war it is not yet in. 0 means it does not.</summary>
     double WarAppetite(RivalView r)
     {
-        if (r.Human && !r.Claiming && progress < Balance.Welcome(skill, v.Map)) return 0;
+        if (r.Human && !r.Claiming && progress < Balance.Welcome(skill, v.Map) && (gentle || r.Regions <= held)) return 0; // nobody waits for a person who is already ahead
         if (r.Claiming) return gentle ? .7 : 1.2;
         if (claimant != null || me.Claiming) return 0;
+        if (RunsAway(r)) return 1.5; if (harsh && after < 3) return 1; // the Senate is about to count provinces
         double w = .75;
         bool room = v.Regions.Any(x => x.Owner == Region.Minor && v.Borders(x.Id));
         w *= room ? .75 : 1.15;
@@ -398,7 +408,7 @@ sealed partial class Planner
         // There is no honor in trampling somebody who is still learning to stand.
         if (r.Human && !harsh && r.Regions < held * .75) w *= .25;
         if (v.IsMine(v.Throne) && held < v.ClaimRegions && !gentle) w *= 1.35; // only land is missing
-        if (wars > 0) w *= gentle ? .8 : .25;
+        if (wars > 0) w *= gentle ? .8 : harsh ? .1 : .25;
         if (progress < .12) w *= .7;
         return w;
     }
@@ -539,7 +549,7 @@ sealed partial class Planner
     bool WantsPeace(RivalView r, double total, bool touches)
     {
         if (claimant != null) return true; // everyone else can wait
-        if (!touches) return true;
+        if (!touches) return true; if (RunsAway(r)) return false;
         double strength = total * quality / Math.Max(1, r.Regions * 5.0 * rivalForce[r.Seat]);
         bool tired = me.Mood(Color.Red).Hold < 50 || me.Mood(Color.Gray).Hold < 50;
         return strength < (gentle ? .6 : wars > 1 ? 1.1 : .75) * self.Trust || tired && strength < 1.2 * self.Trust;
