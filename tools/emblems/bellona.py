@@ -92,8 +92,8 @@ def body(r):
         r.blob(512, 418, 95, 98, 130, 88, k=20); r.blob(512, 505, 54, 66, 112, 64, k=24); r.stroke("478,250 484,310 512,380", (46, 58, 84), (62, 68, 82), (14, 20, 42), how="join", k=24); skin = Skin(r)
         for row in range(11, 0, -1):
             y = 332 + row * 21; n = max(1, int(round(w(y + 14) * 2 / 26))); n += (n + row) % 2
-            for k in sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2)): u = (k - (n - 1) / 2) * 27; scale(r, 512 + u * .98, y, 90 - u * .30, 37, 15, 8, surface=armor, tip=.36, point=1.5, skin=skin, least=46 if row > 8 and abs(u) < 30 else -20)
-        hackles(r, skin)
+            for k in sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2)): u = (k - (n - 1) / 2) * 27; r.stuff = "cover" if abs(u) > .62 * w(y + 14) or row > 9 else "silver"; scale(r, 512 + u * .98, y, 90 - u * .30, 37, 15, 8, surface=armor, tip=.36, point=1.5, skin=skin, least=46 if row > 8 and abs(u) < 30 else -20)
+        r.stuff = "silver"; hackles(r, skin)
 
 def hackles(r, skin):
     """Long pointed feathers of the neck that fall over breast and shoulders."""
@@ -105,10 +105,10 @@ def hackles(r, skin):
 def thigh(r):
     r.stuff = "silver"
     with r.layer(groove=8, reach=5, ink=4, floor=26):
-        r.stroke("488,486 452,530 444,576 472,622", (26, 40, 33, 14), (30, 42, 34, 16), (72, 74, 70, 66), groove=0); skin = Skin(r)
+        r.stroke("488,486 452,530 444,576 472,622", (23, 34, 26, 11), (30, 42, 34, 16), (72, 74, 70, 66), groove=0); skin = Skin(r)
         for row in range(6, -1, -1):
             y = 494 + row * 18; c = float(np.interp(y, (486, 530, 576, 622), (478, 452, 446, 468))); q = float(np.interp(y, (486, 530, 576, 622), (28, 40, 32, 15))); n = max(2, int(round(q * 2 / 21))); n += (n + row) % 2
-            for k in sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2)): u = (k - (n - 1) / 2) * 18.5; scale(r, c + u, y, 97 - u * .8, 46, 12.5, 6, 7, .3, 1.15, barbs(7, .10, .24, 0, 1.5), skin=skin, groove=4, least=30)
+            for k in sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2)): u = (k - (n - 1) / 2) * 18.5; r.stuff = "cover" if u < -20 or row > 4 else "silver"; scale(r, c + u, y, 97 - u * .8, 46, 12.5, 6, 7, .3, 1.15, barbs(7, .10, .24, 0, 1.5), skin=skin, groove=4, least=30)
 
 def plates(a, s, W):
     """Broad plates across a toe, each with a sharp lower edge."""
@@ -148,7 +148,7 @@ def head(r):
         # Lower half of the beak.
         r.stuff = "beak"; r.plate("18,42! -16,58 -50,74 -76,80 -98,74! -94,90 -74,101 -40,98 -6,86 20,70", 22, soft=16, base=26, groove=4, ink=3); r.carve("8,64 -28,78 -62,90 -88,88", (1, 2.4, 1), (0, 3, 0))
         # Skull and cheek.
-        r.stuff = "silver"; r.blob(18, -4, 60, 41, 72, 50, turn=4, k=16); r.blob(24, 32, 46, 38, 62, 42, turn=-20, k=20); r.stroke("40,-2 56,36 50,78", (34, 38, 34), (44, 44, 36), 22, how="join", k=24, steep=9)
+        r.stuff = "silver"; r.blob(18, -4, 60, 41, 72, 50, turn=4, k=16); r.blob(24, 32, 46, 38, 62, 42, turn=-20, k=20); r.stroke("40,-2 56,36 50,78", (30, 32, 27), (44, 44, 36), 22, how="join", k=24, steep=9)
         r.stroke("-34,-14 -8,-20 30,-22", (15, 20, 20), (26, 30, 30), 40, how="join", k=14, steep=9); skin = Skin(r)
         # Feathers that stream away from the beak: long ones on the nape that stand up in anger, short ones behind the eye.
         for R, n, a0, a1, long, wide in ((112, 9, -34, 84, 54, 12), (96, 9, -40, 86, 50, 11.5), (80, 8, -44, 78, 46, 10.5), (62, 7, -40, 66, 38, 9)):
@@ -163,9 +163,9 @@ def head(r):
         r.plate("-20,-29! -44,-34 -58,-29 -61,-12 -55,8 -40,18 -24,12 -22,-10", 8, soft=9, base=72, groove=4, ink=2.5); r.carve("-55,-6 -47,-15 -38,-17", (3, 5, 3), (6, 15, 6), ink=6)
         r.carve("-112,14 -86,12 -58,13 -30,20 4,32", (1, 2, 1.4), (0, 3, 1))
         # The eye under its roof.
-        r.stuff = "silver"; r.press("-28,-6 -8,-20 22,-15 28,8 8,22 -18,16", 16, soft=9); r.stuff = "ring"; r.blob(0, 1, 22, 20, 76, 14, how="lay", groove=5); r.stuff = "eye"; r.blob(0, 1, 17.5, 16.5, 85, 13, how="lay", groove=3); r.stuff = "pupil"; r.blob(-3, 2, 7.6, 7.6, 90, 5, how="lay", groove=1.5)
-        r.stuff = "silver"; r.stroke("-22,15 -4,21 14,17 30,4", (2, 4, 4, 2), (3, 6, 6, 3), (66, 70, 72, 72), groove=3, ink=2)
-        r.stroke("-46,12 -26,-3 2,-11 32,-14 62,-10", (3, 9, 12, 11, 3), (6, 17, 21, 16, 4), (78, 87, 91, 85, 74), groove=6, reach=4, ridge=.3, lean=.2, ink=3)
+        r.stuff = "silver"; r.press("-28,-6 -8,-20 22,-15 28,8 8,22 -18,16", 16, soft=9); r.stuff = "ring"; r.blob(0, 2, 24, 22, 76, 14, how="lay", groove=5); r.stuff = "eye"; r.blob(-1, 3, 20, 18.5, 84, 10, how="lay", groove=3); r.stuff = "pupil"; r.blob(-5, 3, 9, 9, 88, 4, how="lay", groove=1.5)
+        r.stuff = "silver"; r.stroke("-24,18 -4,25 16,19 32,4", (2, 4, 4, 2), (3, 6, 6, 3), (66, 70, 72, 72), groove=3, ink=2)
+        r.stroke("-47,15 -26,1 2,-9 32,-14 62,-10", (3, 9, 12, 11, 3), (6, 17, 21, 16, 4), (78, 87, 91, 85, 74), groove=6, reach=4, ridge=.3, lean=.2, ink=3)
 
 def draw(r):
     tail(r); wing(r, 1)
@@ -230,22 +230,21 @@ def small(r):
     r.shape("318,176! 414,184 390,96! 500,126 600,116 712,172 770,300 752,420! 706,344 640,330 612,352 706,452! 606,458 562,500 512,556 440,496 356,440! 414,404 312,328! 396,292", 42)
     r.hole("520,224! 622,196 632,244 566,268")
 
-STUFFS = {"steel": ((.47, .53, .65), .9, .27, 0, 1.1), "cover": ((.72, .76, .82), .86, .26, 0, 1.05), "silver": ((.93, .94, .96), .84, .25, 0, 1), "beak": ((.80, .83, .88), 1, .15, 0, .8), "ring": ((.30, .34, .42), 1, .25, 0, .8), "maw": ((.012, .018, .04), .3, .4, .5, .4), "tongue": ((.30, .36, .50), .9, .30, 0, .7),
-          "eye": ((1.0, .80, .36), .9, .12, 1, .1), "pupil": ((.006, .007, .012), .2, .2, 1, 0), "leg": ((.72, .75, .80), 1, .26, 0, 1.2), "claw": ((.34, .38, .46), 1, .13, 0, .6), "blade": ((.95, .96, .98), 1, .12, 0, .5), "hilt": ((.30, .34, .42), 1, .25, 0, 1), "rim": ((.76, .79, .84), 1, .22, 0, 1),
-          "field": ((.012, .055, .30), 1, .30, 1, .5), "channel": ((.010, .035, .16), 1, .3, .8, .5)}
+STUFFS = {"steel": ((.46, .52, .64), .96, .27, 0, 1.3), "cover": ((.72, .76, .82), .94, .25, 0, 1.4), "silver": ((.95, .955, .965), .93, .24, 0, 1.5), "beak": ((.86, .89, .94), .90, .19, 0, .8), "ring": ((.05, .06, .09), .6, .3, 0, .8), "maw": ((.010, .014, .034), .3, .4, .4, .4), "tongue": ((.26, .32, .46), .9, .30, 0, .7),
+          "eye": ((1.0, .74, .28), .35, .22, 1, .1), "pupil": ((.004, .005, .008), 0, .12, 1, 0), "leg": ((.74, .77, .82), .95, .27, 0, 1.4), "claw": ((.30, .34, .42), 1, .16, 0, .6), "blade": ((.95, .96, .98), 1, .15, 0, .7), "hilt": ((.30, .34, .42), 1, .25, 0, 1), "rim": ((.76, .79, .84), 1, .22, 0, 1),
+          "link": ((.84, .87, .92), .9, .28, 0, 1), "field": ((.010, .058, .36), 1, .30, 1, .5), "channel": ((.006, .022, .11), .5, .5, .2, .4)}
 AGE = {"patina": (.012, .018, .036)}
-LIGHT = 1.25
+LIGHT = 1.3
 def links(r):
     """The links of a razor, cut like diamonds, with a bead between them, in the channel of the rim."""
-    for leg in _b.run(24, step=34):
+    r.stuff = "link"
+    for leg in _b.run(24, step=38):
         for (x, y), a in zip(*leg):
-            if not _b.free(x, y) or (x < 520 and y < 300): continue
-            with r.both(), r.at(x, y, turn=a):
-                r.plate("-13,0! 0,-7.4! 13,0! 0,7.4!", 12, soft=6.4, base=25, sharp=True, groove=3, reach=2)
-                r.blob(17, 0, 3.4, 3.4, 35, 8, how="lay", groove=2.5, reach=1.5)
-    r.plate("486,124! 512,115! 538,124! 512,133!", 17, soft=8, base=26, sharp=True, groove=3, reach=2)
+            if not _b.free(x, y) or (x < 530 and y < 300): continue
+            with r.both(), r.at(x, y, turn=a): r.plate("-14,0! 0,-7.4! 14,0! 0,7.4!", 12, soft=6.4, base=28, sharp=True, groove=3, reach=2); r.blob(19, 0, 2.8, 2.8, 35, 8, how="lay", groove=2.5, reach=1.5)
+    r.plate("486,124! 512,115! 538,124! 512,133!", 17, soft=8, base=28, sharp=True, groove=3, reach=2); r.stuff = "rim"
 def badge(r, d): r.ground(0, d > -1); _b.rim(r, d, links, stud=_b.bosses)
 def under(r):
     """Wind that rises from the point and bends away under the wings, engraved in fine lines."""
     X, Y = r.grid(); a = np.arctan2(X - 512, 1120 - Y); q = np.hypot(X - 512, Y - 1120); g = np.random.default_rng(11); n = sum(cv2.resize(g.normal(0, 1, (m, m)).astype(F), (r.n, r.n), interpolation=cv2.INTER_CUBIC) * w for m, w in ((4, 1.0), (8, .4)))
-    return (1.1 * np.abs(np.sin(a * 96 + 1.5 * np.sin(q / 70 + a * 3) + 1.3 * n)) ** .7).astype(F)
+    return (2.3 * np.abs(np.sin(a * 96 + 1.5 * np.sin(q / 70 + a * 3) + 1.3 * n)) ** .7).astype(F)
