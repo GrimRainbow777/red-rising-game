@@ -74,10 +74,13 @@ public partial class HcLive : Control
     public static Story Find(PlayerView v, Happening h)
     {
         var all = Broadcast.Of(v, h.Turn); var own = h.Attacker == v.Seat || h.Defender == v.Seat || h.Only == v.Seat; if (all.FirstOrDefault(s => s.Facts.Contains(h.Text)) is { } s) return s with { Yours = s.Yours && own || own };
-        string text = h.Text.Split(". ")[0].TrimEnd('.'); if (text.IndexOf(": ", StringComparison.Ordinal) is > 0 and var k) text = text[..k]; if (text.Length > Broadcast.LongestHeadline) text = text[..text[..Broadcast.LongestHeadline].LastIndexOf(' ')];
+        string text = h.Text.Split(". ")[0].TrimEnd('.'); if (text.IndexOf(": ", StringComparison.Ordinal) is > 0 and var k) text = text[..k]; if (text.Length > Broadcast.LongestHeadline) { text = text[..text[..Broadcast.LongestHeadline].LastIndexOf(' ')]; while (text.LastIndexOf(' ') is > 12 and var cutAt && Dangling.Contains(text[(cutAt + 1)..])) text = text[..cutAt]; }
         var c = h.Kind switch { HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Fleet or HappeningKind.Docks => Channel.Legions, HappeningKind.Duel or HappeningKind.Hostage or HappeningKind.Oath => Channel.Circuit, HappeningKind.Uprising or HappeningKind.Base or HappeningKind.Truth or HappeningKind.Mines => Channel.Net, _ => Channel.Society };
-        return new(h.Turn, c, h.Kind.ToString(), text, "", h.Text, h.Region, "", c switch { Channel.Legions => "harrow", Channel.Circuit => "flamma", _ => "amarant" }, 50, own);
+        string shot = h.Region >= 0 ? "place" : h.Kind switch { HappeningKind.WarDeclared or HappeningKind.Battle or HappeningKind.IronRain => "legions", HappeningKind.Fleet or HappeningKind.Docks => "fleet", HappeningKind.Duel => "circuit", HappeningKind.Oath => "oath", HappeningKind.Truce or HappeningKind.Hostage => "treaty", HappeningKind.Betrayal => "bribe", HappeningKind.Uprising => "uprising", HappeningKind.Base => "base", _ => "senate" };
+        return new(h.Turn, c, h.Kind.ToString(), text, "", h.Text, h.Region, shot, c switch { Channel.Legions => "harrow", Channel.Circuit => "flamma", _ => "amarant" }, 50, own);
     }
+    /// <summary>Words that a headline cannot end on.</summary>
+    static readonly string[] Dangling = ["House", "the", "a", "an", "of", "on", "in", "at", "to", "from", "for", "and", "with", "by", "about", "over", "against", "his", "her", "their", "its"];
     /// <summary>What the Politico adds to a story: the numbers that nobody else gets, or else the plain fact without the varnish. When nothing else speaks, all of it.</summary>
     static string Truth(Happening h, Story s, bool alone)
     {
