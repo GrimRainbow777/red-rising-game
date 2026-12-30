@@ -84,11 +84,12 @@ class Relief:
         try: yield self
         finally: self.frames = old
     @contextlib.contextmanager
-    def layer(self, groove=5.0, reach=4.0, lift=0.0, ink=0.0, follow=0.0):
-        """Collects shapes into one body. groove, reach: the chased line around it. lift: raises it. follow: how much of the ground below it takes over."""
+    def layer(self, groove=5.0, reach=4.0, lift=0.0, ink=0.0, follow=0.0, floor=0.0):
+        """Collects shapes into one body. groove, reach: the chased line around it. lift: raises it. follow: how much of the ground below it takes over.
+        What lies below floor is cut off, so the body stands on the ground with a clean wall."""
         H, S, inner = self.H, self.S, self.mark; self.H = np.full_like(H, LOW); self.S = np.zeros_like(S); self.mark = np.zeros_like(inner)
         yield self
-        L, T, M = self.H, self.S, self.mark; self.H, self.S, self.mark = H, S, inner; L = L + lift
+        L, T, M = self.H, self.S, self.mark; self.H, self.S, self.mark = H, S, inner; L = np.where(L > floor, L + lift, LOW).astype(F)
         if follow: L = np.where(L > LOW / 2, L + follow * cv2.GaussianBlur(np.maximum(H, 0), (0, 0), 14 * self.k), L)
         on = L > np.maximum(H, -20)
         if groove: soft = cv2.GaussianBlur(on.astype(F), (0, 0), reach * self.k); H -= np.where(on, 0, groove * np.minimum(1, soft * 2.2)) * (H > LOW / 2)
@@ -125,6 +126,7 @@ class Relief:
         """Joins one shape to the relief. z: heights, solid: distance inside the outline (negative outside)."""
         self.count += 1; H = self.H[w]
         if how == "lay":
+            z = np.where(solid < -max(1.6, 1.6 / self.k), LOW, z).astype(F)                      # a clean wall instead of a skirt
             if groove: H = H - np.where(H > LOW / 2, groove * ease * np.exp(-np.square(np.maximum(-solid, 0) / reach)) * (solid <= 0), 0).astype(F)
             on = z > H; new = np.maximum(H, z)
         else: on = z > H; new = smax(H, z, k)
@@ -149,7 +151,7 @@ class Relief:
             o = np.maximum(r - .94, 0); f = np.where(r < .94, np.sqrt(np.maximum(0, 1 - np.minimum(r, .94) ** 2)), .3412 - 2.755 * o - 9 * o * o).astype(F)
             self._put(w, ((top - deep + deep * f) * z).astype(F), how, k * z, groove * z, reach * z, (1 - r) * min(rx, ry) * z, None if ink is None else ink * z)
 
-    def stroke(self, line, wide, high=None, base=0.0, k=8, how="lay", groove=4, reach=3, strands=0, depth=.16, lean=0.0, ridge=0.0, wave=0.0, ink=None, steep=2.6, fade=False, fine=8, pattern=None):
+    def stroke(self, line, wide, high=None, base=0.0, k=8, how="lay", groove=4, reach=3, strands=0, depth=.16, lean=0.0, ridge=0.0, wave=0.0, ink=None, steep=4.5, fade=False, fine=8, pattern=None):
         """A body that follows a line: a lock, a horn, a neck, a wrinkle. wide: half the width along the line, high: how far its back rises above base.
         strands: how many hairs are engraved along it, depth: how deep (part of high). lean: moves the back to one side (-1..1). ridge: 0 round, 1 a sharp edge.
         fade: no groove around the root, so that a lock grows out of what lies below it."""
@@ -164,10 +166,10 @@ class Relief:
                 x = s * strands * .5 * (1 + .12 * np.sin(t * 5 + self.seed)) + wave * np.sin(t * 9 + self.seed) + 40; x = x + .35 * noise(x * .9 + 7); g = np.abs(np.sin(np.pi * x)) ** .55; big_ = .55 + .45 * noise(np.floor(x) * 1.7)
                 f = f - depth * (1 - g) * (.6 + .4 * big_) * smooth(0, .12, t) - depth * .5 * (1 - np.abs(np.sin(np.pi * x * 2.03 + 1)) ** .6) * .5
             if pattern is not None: f = f + pattern(t * long / z, s, W / z)
-            out = np.maximum(d - W * .96, 0); zed = key(base, t) * z + h * f - steep * out - .3 / z * out * out
+            out = np.maximum(d - W * .96, 0); zed = key(base, t) * z + h * f - steep * out - .8 / z * out * out
             self._put(w, zed.astype(F), how, k * z, groove * z, reach * z, (W - d).astype(F), None if ink is None else ink * z, smooth(.02, .16, t) if fade else 1)
 
-    def plate(self, outline, high, soft=20, base=0.0, k=8, how="lay", groove=4, reach=3, blur=0, ink=None, tilt=(0, 0), sharp=False, steep=2.6, bowl=0.0):
+    def plate(self, outline, high, soft=20, base=0.0, k=8, how="lay", groove=4, reach=3, blur=0, ink=None, tilt=(0, 0), sharp=False, steep=4.5, bowl=0.0):
         """A body from an outline: rises from the edge like a cushion and is level where the edge is further away than soft. sharp: a flat bevel. tilt: slope of the top in x and y."""
         p = curve(outline, True) if isinstance(outline, str) else np.asarray(outline, float)
         for m, z in self.frames:
@@ -176,7 +178,7 @@ class Relief:
             w, X, Y = got; d = self._inside(X, Y, q); e = np.clip(d / (soft * z), 0, 1); f = e if sharp else np.sqrt(np.maximum(0, 1 - (1 - np.maximum(e, .03)) ** 2))
             if blur: f = np.where(d > 0, np.minimum(f, cv2.GaussianBlur(f, (0, 0), blur * z * self.k) * 1.02 + .0), f)
             i = np.linalg.inv(m); mid = p.mean(0); u = i[0, 0] * X + i[0, 1] * Y + i[0, 2] - mid[0]; v = i[1, 0] * X + i[1, 1] * Y + i[1, 2] - mid[1]
-            zed = (base + high * f - bowl * e * e + (tilt[0] * u + tilt[1] * v)) * z - steep * np.maximum(-d, 0) - .3 / z * np.square(np.maximum(-d, 0))
+            zed = (base + high * f - bowl * e * e + (tilt[0] * u + tilt[1] * v)) * z - steep * np.maximum(-d, 0) - .8 / z * np.square(np.maximum(-d, 0))
             self._put(w, zed.astype(F), how, k * z, groove * z, reach * z, d.astype(F), None if ink is None else ink * z)
 
     def carve(self, line, wide, deep, ink=None, closed=False, sharp=.0, only=None):

@@ -24,6 +24,8 @@ def run(d, count=None, step=None):
         l = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(leg, axis=0).T))]); m = max(2, int(l[-1] / step)); at = np.linspace(0, l[-1], m); q = np.stack([np.interp(at, l, leg[:, 0]), np.interp(at, l, leg[:, 1])], 1); t = np.gradient(q, axis=0); out.append((q, np.degrees(np.arctan2(t[:, 1], t[:, 0]))))
     return out
 
+def free(x, y): return min(np.hypot(x - 512, y - 940) - 44, 990 - 46 - x) >= 0
+
 def rim(r, d, ornament=None, metal="rim", stud=None):
     """The rim: an outer cord, a channel with an ornament, an inner cord, and the wall down to the enamel."""
     k = [(0, 6), (2, 26), (3.5, 33), (6.5, 40), (10, 42), (13, 38), (15, 30), (17, 25), (24, 22), (31, 25), (33, 31), (35.5, 40), (39, 44), (42.5, 40), (44.5, 30), (RIM, 12), (RIM + 1.5, 0)]; x, y = zip(*k)
@@ -37,15 +39,18 @@ def laurel(r, step=15):
     keep = r.mark.copy()
     for leg in run(24, step=step):
         for (x, y), a in zip(*leg):
-            if min(np.hypot(x - 512, y - 940) - 44, 990 - 46 - x) < 0 or (x < 520 and y < 300): continue
+            if not free(x, y) or (x < 520 and y < 300): continue
             with r.both(), r.at(x, y, turn=a):
                 for e in (-1, 1): r.stroke([(-4, 0), (6, e * 4.6), (17, e * 7.6)], lambda t: 4.4 * leaf(np.clip(t * .94 + .03, 0, 1)), 5.5, 24, groove=3, reach=1.6, ridge=.5, steep=3)
                 r.stroke([(-3, 0), (8, 0), (20, 0)], lambda t: 4.6 * leaf(np.clip(t * .94 + .03, 0, 1)), 7, 28, groove=3, reach=1.6, ridge=.6, steep=3)
     r.mark = keep
 
-def studs(r):
-    """A round boss on each upper corner and a rosette in the middle of the top."""
+def bosses(r):
+    """A round boss on each upper corner."""
     with r.both(): r.blob(92, 134, 16, 16, 52, 22, how="lay", groove=6, reach=3); r.blob(92, 134, 8, 8, 59, 10, how="lay", groove=4, reach=2)
+def studs(r):
+    """The bosses, and a knot in the middle of the top where the garland closes."""
+    bosses(r)
     with r.both():
         for e in (0, 1): r.stroke([(514, 124), (526, 124 - 9 + 18 * e), (546, 124 - 5 + 10 * e)], lambda t: 5 * leaf(np.clip(t * .94 + .03, 0, 1)), 7, 28, groove=3, reach=1.6, ridge=.5)
     r.blob(512, 124, 11, 11, 54, 18, how="lay", groove=5, reach=3)
