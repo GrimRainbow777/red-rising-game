@@ -1,9 +1,10 @@
 using Godot;
 using RedRising.Rules;
+using Color = Godot.Color;
 
 namespace RedRising;
 
-/// <summary>The whole game in a few sentences. The help inside a match explains the details.</summary>
+/// <summary>The whole game in a few sentences, set like a double page of a book: a numeral in the margin, a sign beside it, and the text in two columns. The help inside a match explains the details.</summary>
 public partial class HowToPage : MenuPage
 {
     static readonly (string Icon, string Title, string Text)[] points =
@@ -16,20 +17,24 @@ public partial class HowToPage : MenuPage
         ("circle", "Your inner circle", "An Imperator leads your troops, a Politico runs your informants, and an Heir takes up the white glove and fights your duels. They want offices and rewards. A rival House can bribe the ones you neglect."),
     ];
     static readonly (string Key, string What)[] keys = [("Enter", "End the turn"), ("Mouse wheel", "From the Solar System down to a city"), ("0 to 8", "The Solar System or a world"), ("Q, E", "Next world"), ("WASD", "Turn the view"), ("Home", "Your home province"), ("V", "Visit the city"), ("M", "Globe or flat map"), ("C", "Inner circle"), ("R", "Rival Houses"), ("F", "Reforms"), ("N", "News"), ("Esc", "One level up, or the menu"), ("F11", "Full screen")];
+    public static readonly string[] Numerals = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+    const int Span = 1240;
 
     public override void _Ready()
     {
-        var col = Frame("How to play"); var grid = col.Add(new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ShrinkBegin }).Min(Wide); grid.AddThemeConstantOverride("h_separation", 12); grid.AddThemeConstantOverride("v_separation", 12);
-        foreach (var (icon, title, text) in points)
-        {
-            var body = Plate(grid, 18); body.GetParent<Control>().Min((Wide - 12) / 2);
-            var head = body.Add(Kit.Row(10)); head.Add(Kit.Icon(icon, 24, Ui.Accent)); head.Add(Kit.Label(title, 20, Ui.Text, Ui.Semi)); body.Add(Kit.Label(text, 16, new("cdd6e4"), wrap: true));
-        }
-        var strip = Plate(col, 18).Add(Kit.Flow(10)).Min(Wide - 36); strip.AddThemeConstantOverride("h_separation", 24); strip.GetParent().GetParent<Control>().SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-        foreach (var (key, what) in keys)
-        {
-            var r = strip.Add(Kit.Row(8)); var cap = r.Add(new PanelContainer()); var box = Ui.Box(Ui.Raised, 0, Ui.Line, 1, 4); box.ContentMarginLeft = box.ContentMarginRight = 8; box.ContentMarginTop = box.ContentMarginBottom = 2; cap.AddThemeStyleboxOverride("panel", box);
-            cap.Add(Kit.Label(key, 14, Ui.Text, Ui.CondSemi)); r.Add(Kit.Label(what, 15, Ui.Dim));
-        }
+        var col = Frame("How to play", Span, 26); var grid = col.Add(new GridContainer { Columns = 2 }).Grow(); grid.AddThemeConstantOverride("h_separation", 64); grid.AddThemeConstantOverride("v_separation", 26);
+        for (int i = 0; i < points.Length; i++) { var (icon, title, text) = points[i]; Chapter(grid, Numerals[i], icon, title, text); }
+        col.Add(Kit.Spring()).Grow(false, true); var foot = col.Add(Kit.Col(14)); foot.Add(Kit.Heading("Keys", "command")); var strip = foot.Add(new GridContainer { Columns = 4 }).Grow(); strip.AddThemeConstantOverride("h_separation", 20); strip.AddThemeConstantOverride("v_separation", 6);
+        foreach (var (key, what) in keys) { var r = strip.Add(Kit.Row(10)).Grow(); r.Add(Cap(key)); r.Add(Kit.Label(what, 15, Ui.Dim)); }
+    }
+    static void Chapter(Container into, string numeral, string icon, string title, string text)
+    {
+        var row = into.Add(Kit.Row(20)).Grow(); var margin = row.Add(Kit.Col(8)).Min(44); margin.Add(Kit.Label(numeral, 24, Ui.Text, Ui.Title)).Centred(); margin.Add(Kit.Icon(icon, 26, Ui.Mute)).SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        var body = row.Add(Kit.Col(4)).Grow(); body.Add(Kit.Label(title, 18, Ui.Text, Ui.Head)); var l = body.Add(Kit.Label(text, 15, new("d3d4d6"), Ui.Serif, true)); l.AddThemeConstantOverride("line_spacing", 6);
+    }
+    /// <summary>A key of the keyboard.</summary>
+    public static Control Cap(string key, int size = 15)
+    {
+        var p = new PanelContainer().Mid().Quiet(); p.AddThemeStyleboxOverride("panel", Kit.Shared("key", () => { var s = Ui.Box(new Color(0, 0, 0, .35f), 0, Ui.Line); s.ContentMarginLeft = s.ContentMarginRight = 9; s.ContentMarginTop = 2; s.ContentMarginBottom = 3; s.BorderWidthBottom = 3; return s; })); p.Add(Kit.Label(key, size, Ui.Text, Ui.CondSemi).Centred()).Quiet().Min(12); return p;
     }
 }

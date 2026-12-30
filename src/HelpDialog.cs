@@ -20,47 +20,48 @@ public static partial class HelpDialog
         Step[] steps =
         [
             new("You lead", "House " + me.Name, (wide ? "The Sovereign is dead and no heir is accepted. On every world" : "The ArchGovernor of Mars is dead and Agea has no master. In every city") + " the Houses are counting their legions and remembering old insults. So should you.",
-                () => Kit.Badge(v.Me.Id, 116), Scene.Over(home, Scene.Behind) with { Dawn = 1, Lamps = 2 }, c =>
+                () => Kit.Badge(v.Me.Id, 156), Scene.Over(home, Scene.Behind) with { Dawn = 1, Lamps = 2 }, c =>
                 {
-                    var r = c.Add(Tiles()); r.Add(Tile("standing", "Your strength", me.Strength, Ui.Good)); r.Add(Tile("fear", "Your burden", me.Problem, Ui.Warn)); r.Add(Tile("map", "Your lands", Listed(v.Mine.Select(x => GameScreen.Place(x.Id))) + ".", tone));
+                    var r = c.Add(Tiles()); Tile(r, "standing", "Your strength", me.Strength, Ui.Good); Tile(r, "fear", "Your burden", me.Problem, Ui.Warn); Tile(r, "map", "Your lands", Listed(v.Mine.Select(x => GameScreen.Place(x.Id))) + ".");
                 }),
-            new("What you want", GameScreen.Upper(v.Prize), "Meet these four conditions, then claim it in front of everyone.", () => Kit.Badge("claim", tone, 116), Scene.Over(v.Throne, Scene.Day), c =>
+            new("What you want", GameScreen.Upper(v.Prize), "Meet these four conditions, then claim it in front of everyone.", () => Sign("claim"), Scene.Over(v.Throne, Scene.Day), c =>
                 {
                     Conditions(c, v); c.Add(Words($"Then keep {Seat(v)} and your provinces for {v.ClaimHold} turns while your rivals try to stop you. If nobody has won by the end of turn {v.Turns}, the strongest House takes the prize."));
                 }),
-            new("Your turn", "Give your orders", $"You have {Balance.Commands(v)} commands this turn, and most orders take one. Nothing happens until you end the turn. Then every House moves at once.", () => Kit.Badge("command", tone, 116), Scene.Over(home, Scene.Low) with { Rise = .6f, Shift = .18f }, c =>
+            new("Your turn", "Give your orders", $"You have {Balance.Commands(v)} commands this turn, and most orders take one. Nothing happens until you end the turn. Then every House moves at once.", () => Sign("command"), Scene.Over(home, Scene.Low) with { Rise = .6f, Shift = .18f }, c =>
                 {
-                    var r = c.Add(Tiles()); r.Add(Tile("map", "Pick a province", "Raise legions, build, march, attack, or win over the neighbors.", tone)); r.Add(Tile("loyalty", "Pick a Color", "Favor them or frighten them. Your House runs on their work.", tone)); r.Add(Tile("endturn", "End the turn", "Read what happened, then plan again. The match saves itself.", tone));
+                    var r = c.Add(Tiles()); Tile(r, "map", "Pick a province", "Raise legions, build, march, attack, or win over the neighbors."); Tile(r, "loyalty", "Pick a Color", "Favor them or frighten them. Your House runs on their work."); Tile(r, "endturn", "End the turn", "Read what happened, then plan again. The match saves itself.");
                 }),
-            new("Your people", "Fear and loyalty", "A Color works for you while it is loyal, afraid, or enough of both. Fear is quick and costs no credits, but it fades, and every province you lose breaks a piece of it. Loyalty is slow, and it lasts.", () => Kit.Badge("loyalty", tone, 116), Scene.Over(home, Scene.Night) with { Lamps = 2.4f }, c =>
+            new("Your people", "Fear and loyalty", "A Color works for you while it is loyal, afraid, or enough of both. Fear is quick and costs no credits, but it fades, and every province you lose breaks a piece of it. Loyalty is slow, and it lasts.", () => Sign("loyalty"), Scene.Over(home, Scene.Night) with { Lamps = 2.4f }, c =>
                 {
-                    var r = c.Add(Tiles()); r.Add(People(v, Caste.Red)); r.Add(People(v, Caste.Gold));
+                    var r = c.Add(Tiles()); People(r, v, Caste.Red); People(r, v, Caste.Gold);
                 }),
-            new("What waits below", "The Rising", $"Rebels gather in secret, fastest where Reds dig and are treated badly. If they ever hold {v.RebelLimit} provinces, every House loses. Yours too.", () => Kit.Badge("rising", Rebel, 116), Scene.Over(home, Scene.Night) with { Lamps = 2.2f, Wash = new(Ui.RebelRed, .75f) }, c =>
+            new("What waits below", "The Rising", $"Rebels gather in secret, fastest where Reds dig and are treated badly. If they ever hold {v.RebelLimit} provinces, every House loses. Yours too.", () => Sign("rising", Rebel), Scene.Over(home, Scene.Night) with { Lamps = 2.2f, Wash = new(Ui.RebelRed, .75f) }, c =>
                 {
-                    var r = c.Add(Tiles()); r.Add(Tile("informants", "Find them", "Only informants can tell you how strong the Rising is in a province.", Rebel)); r.Add(Tile("relief", "Feed them", "Relief calms a province, and the Reds remember who sent it.", Rebel)); r.Add(Tile("crackdown", "Break them", "It works where rebels are many. Where they are few, it makes more of them.", Rebel));
+                    var r = c.Add(Tiles()); Tile(r, "informants", "Find them", "Only informants can tell you how strong the Rising is in a province.", Rebel); Tile(r, "relief", "Feed them", "Relief calms a province, and the Reds remember who sent it.", Rebel); Tile(r, "crackdown", "Break them", "It works where rebels are many. Where they are few, it makes more of them.", Rebel);
                 }),
         ];
         var s = steps[at]; bool last = at == steps.Length - 1;
         void Done() { g.CloseModal(); then(); }
         void Go(int i) { if (i >= steps.Length) Done(); else if (i >= 0) Introduce(g, then, i); }
 
-        var (head, body) = Dialogs.Sheet(g, 940, 300, s.Scene, 18); var title = head.Add(Kit.Row(24)); title.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd; title.Add(s.Badge());
-        var words = title.Add(Kit.Col(-2)).Grow().Mid(); words.Add(Kit.Label(s.Over, 18, last ? Rebel : tone, Ui.Semi).Shadowed()); words.Add(Kit.Label(s.Title, 42, Ui.Text, Ui.Title).Shadowed());
+        var (head, body) = Dialogs.Sheet(g, 1000, 316, s.Scene, 18); var title = head.Add(Kit.Row(26)); title.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd; title.Add(s.Badge());
+        var words = title.Add(Kit.Col(-2)).Grow().Mid(); words.Add(Kit.Label(s.Over, 19, Ui.Text, Ui.SerifItalic).Shadowed()); words.Add(Kit.Label(s.Title, s.Title.Length > 22 ? 38 : 46, last ? Rebel : at == 0 ? tone : Ui.Text, Ui.Title).Shadowed());
         // The steps differ in length, but the buttons stay where they are.
-        var page = body.Add(Kit.Col(18)).Min(0, 236); var text = page.Add(Kit.Label(s.Text, 20, Ui.Text, wrap: true)); text.AddThemeConstantOverride("line_spacing", 5); s.Fill(page);
-        var foot = body.Add(Kit.Row(8)); var skip = foot.Add(Kit.Row()).Grow(); if (!last) skip.Add(Kit.Button("Skip the introduction", Done, tip: "Skip the introduction\nThe book at the top right explains all of this, and more.\nEsc", look: Look.Ghost));
-        var dots = foot.Add(Kit.Row(8)); for (int i = 0; i < steps.Length; i++) { int n = i; var dot = dots.Add(new Dot { On = i == at }).Min(18, 18).Mid(); dot.Pressed += () => Go(n); dot.TooltipText = steps[i].Title; }
-        var way = foot.Add(Kit.Row()).Grow(); way.Alignment = BoxContainer.AlignmentMode.End; if (at > 0) way.Add(Kit.Button("Back", () => Go(at - 1))).Min(100, 40); way.Add(Kit.Button(last ? "Begin" : "Next", () => Go(at + 1), look: Look.Primary)).Min(120, 40);
+        var page = body.Add(Kit.Col(20)).Min(0, 272); page.Add(Kit.Ticks(6)); var text = page.Add(Kit.Label(s.Text, 18, Ui.Text, Ui.Serif, true)); text.AddThemeConstantOverride("line_spacing", 8); s.Fill(page);
+        var foot = body.Add(Kit.Row(8)); var skip = foot.Add(Kit.Row()).Grow(); if (!last) skip.Add(Kit.Button("Skip the introduction", Done, tip: "Skip the introduction\nThe book at the top right explains all of this, and more.\nEsc", look: Look.Ghost)).Min(0, 44);
+        var dots = foot.Add(Kit.Row(4)); for (int i = 0; i < steps.Length; i++) { int n = i; var dot = dots.Add(new Dot { On = i == at }).Min(30, 30).Mid(); dot.Pressed += () => Go(n); dot.TooltipText = steps[i].Title; }
+        var way = foot.Add(Kit.Row()).Grow(); way.Alignment = BoxContainer.AlignmentMode.End; if (at > 0) way.Add(Kit.Button("Back", () => Go(at - 1))).Min(110, 44); way.Add(Kit.Button(last ? "Begin" : "Next", () => Go(at + 1), look: Look.Primary)).Min(150, 44);
         body.Add(new Keys(k => { if (k == Key.Escape) Done(); else if (k is Key.Enter or Key.KpEnter or Key.Space or Key.Right) Go(at + 1); else if (k == Key.Left) Go(at - 1); else return false; return true; }));
     }
     static Color Rebel => Ui.RebelRed.Lightened(.2f);
-    static HBoxContainer Tiles() => Kit.Row(12).Grow();
-    static Control Tile(string icon, string title, string text, Color tint)
-    {
-        var card = Kit.Card(out var c, 14, bg: new Color(Ui.Raised, .7f), gap: 4).Grow(); card.SizeFlagsStretchRatio = 1; card.Min(100); var head = c.Add(Kit.Row(10)); head.Add(Kit.Icon(icon, 26, tint)); head.Add(Kit.Label(title, 18, Ui.Text, Ui.Semi, true)); c.Add(Words(text)); return card;
-    }
-    static Label Words(string text, Color? color = null) => Kit.Label(text, 16, color ?? Ui.Dim, wrap: true);
+    /// <summary>The large sign of a step, on the picture.</summary>
+    static Control Sign(string icon, Color? tint = null) { var t = Kit.Picture(Ui.Icon(icon), 104, tint ?? Ui.Text); var m = Kit.Pad(6, 26, 6, 26); m.Add(t); return m; }
+    /// <summary>A few short texts side by side, with thin lines between them.</summary>
+    static HBoxContainer Tiles() => Kit.Row(0).Grow();
+    static VBoxContainer Space(HBoxContainer row) { if (row.GetChildCount() > 0) row.Add(new ColorRect { Color = Ui.Line }.Quiet()).Min(1); var m = row.Add(Kit.Pad(row.GetChildCount() > 0 ? 20 : 0, 0, 20, 0)).Grow().Min(100); return m.Add(Kit.Col(6)); }
+    static void Tile(HBoxContainer row, string icon, string title, string text, Color? tint = null) { var c = Space(row); var head = c.Add(Kit.Row(10)); head.Add(Kit.Icon(icon, 26, tint ?? Ui.Text)); head.Add(Kit.Label(title, 17, Ui.Text, Ui.Semi, true)); c.Add(Words(text)); }
+    static Label Words(string text, Color? color = null, int size = 15) => Kit.Label(text, size, color ?? new Color("bfc1c5"), wrap: true);
     static string Listed(IEnumerable<string> names) { var n = names.ToList(); return n.Count < 2 ? string.Concat(n) : string.Join(", ", n.SkipLast(1)) + " and " + n[^1]; }
 
     /// <summary>The province of the claim, in the middle of a sentence.</summary>
@@ -68,16 +69,16 @@ public static partial class HelpDialog
 
     static void Conditions(VBoxContainer c, PlayerView v)
     {
-        var r = c.Add(Tiles()); var tone = Ui.Accent; r.Add(Tile("fort", GameScreen.Place(v.Throne), "Hold it. It also gives you 1 more command each turn.", tone)); r.Add(Tile("map", $"{v.ClaimRegions} provinces", $"Of the {v.Regions.Count} in this match.", tone));
-        r.Add(Tile("standing", $"{Balance.ClaimStanding:0} standing", "How the Society sees you, from 0 to 100.", tone)); r.Add(Tile("gold", "Willing Golds", $"Loyalty and fear together at {From(Obedience.Willing)} or more.", tone));
+        var r = c.Add(Tiles()); Tile(r, "fort", GameScreen.Place(v.Throne), "Hold it. It also gives you 1 more command each turn."); Tile(r, "map", $"{v.ClaimRegions} provinces", $"Of the {v.Regions.Count} in this match.");
+        Tile(r, "standing", $"{Balance.ClaimStanding:0} standing", "How the Society sees you, from 0 to 100."); Tile(r, "gold", "Willing Golds", $"Loyalty and fear together at {From(Obedience.Willing)} or more.");
     }
     /// <summary>One of the player's own Colors, with the reason why it obeys.</summary>
-    static Control People(PlayerView v, Caste c)
+    static void People(HBoxContainer row, PlayerView v, Caste c)
     {
-        var m = v.Me.Mood(c); bool afraid = m.Fear > m.Loyalty; var card = Kit.Card(out var col, 14, bg: new Color(Ui.Raised, .7f), gap: 8).Grow(); card.Min(100);
-        var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon(c.ToString().ToLowerInvariant(), 26, Ui.Of(c))); head.Add(Kit.Label($"Your {c}s", 18, Ui.Text, Ui.Semi)).Grow(); head.Add(Kit.Label(Hud.State(m.Obedience).Word, 16, Hud.State(m.Obedience).Tone, Ui.Semi));
-        foreach (var (icon, name, n, tint) in new[] { ("loyalty", "Loyalty", m.Loyalty, HudColors.Love), ("fear", "Fear", m.Fear, HudColors.Dread) }) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon(icon, 16, tint)); r.Add(Kit.Label(name, 16, Ui.Dim)).Min(64); r.Add(new Meter(n, tint, 8)).Grow(); r.Add(Kit.Label($"{n:0}", 17, Ui.Text, Ui.CondSemi)).Min(26); }
-        col.Add(Words(m.Obedience != Obedience.Willing ? "They need your attention." : afraid ? "They obey because they are afraid." : "They obey because they believe in you.")); return card;
+        var m = v.Me.Mood(c); bool afraid = m.Fear > m.Loyalty; var col = Space(row); col.AddThemeConstantOverride("separation", 9);
+        var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon(c.ToString().ToLowerInvariant(), 28, Ui.Of(c))); head.Add(Kit.Label($"Your {c}s", 17, Ui.Text, Ui.Semi)).Grow(); head.Add(Kit.Label(Hud.State(m.Obedience).Word, 16, Hud.State(m.Obedience).Tone, Ui.Semi));
+        foreach (var (icon, name, n, tint) in new[] { ("loyalty", "Loyalty", m.Loyalty, HudColors.Love), ("fear", "Fear", m.Fear, HudColors.Dread) }) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon(icon, 16, tint)); r.Add(Kit.Label(name, 15, Ui.Dim)).Min(64); r.Add(new Meter(n, tint, 5)).Grow(); r.Add(Kit.Label($"{n:0}", 17, Ui.Text, Ui.CondSemi)).Min(26).HorizontalAlignment = HorizontalAlignment.Right; }
+        col.Add(Words(m.Obedience != Obedience.Willing ? "They need your attention." : afraid ? "They obey because they are afraid." : "They obey because they believe in you."));
     }
     /// <summary>The lowest hold at which people still behave like this.</summary>
     static int From(Obedience o) => o switch { Obedience.Willing => Mood.Willing, Obedience.Slowing => Mood.Slowing, Obedience.Striking => Mood.Striking, _ => 0 };
@@ -89,33 +90,38 @@ public static partial class HelpDialog
         ("Goal", "claim", Goal), ("Your turn", "endturn", Turn), ("The Colors", "loyalty", Colors), ("Your circle", "circle", Circle), ("War", "attack", War), ("The Rising", "rising", Rising), ("Worlds and lanes", "solar", Worlds), ("Keys", "command", Controls),
     ];
 
+    /// <summary>The manual: the chapters stand on the left like a table of contents, and the open one is set like the page of a book, with signs in its margin.</summary>
     public static void Reference(GameScreen g, Action then, int page = 0)
     {
-        var col = g.Dialog(1120); col.AddThemeConstantOverride("separation", 0); ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", Kit.Glass(1)); void Done() { g.CloseModal(); then(); }
-        var head = col.Add(Kit.Pad(24, 16, 14, 12)).Add(Kit.Row(12)); head.Add(Kit.Icon("help", 26, Ui.Accent)); head.Add(Kit.Label("How to play", 26, Ui.Text, Ui.Title)).Grow(); head.Add(Kit.IconButton("close", Done, "Close\nEsc")); col.Add(Kit.Rule());
-        var row = col.Add(Kit.Row(0)); var rail = row.Add(Kit.Pad(14, 16, 14, 16)).Add(Kit.Col(4)).Min(208); row.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1);
-        var scroll = row.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow().Min(0, 680); var body = scroll.Add(Kit.Pad(28, 22, 28, 24)).Grow(true, true);
+        var col = g.Dialog(1300); col.AddThemeConstantOverride("separation", 0); ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", Kit.Slab(1)); void Done() { g.CloseModal(); then(); }
+        Dialogs.Lintel(col, "help", "How to play", Done);
+        var row = col.Add(Kit.Row(0)); var side = row.Add(Kit.Pad(28, 22, 22, 22)).Add(Kit.Col(4)).Min(216); var rail = side.Add(Kit.Col(4)); side.Add(Kit.Spring()).Grow(false, true); var hint = side.Add(Kit.Row(8)); hint.Add(HowToPage.Cap("Up", 14)); hint.Add(HowToPage.Cap("Down", 14)); hint.Add(Kit.Label("Turn the page", 14, Ui.Dim)); row.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1);
+        var scroll = row.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow().Min(0, 730); var body = scroll.Add(Kit.Pad(40, 24, 44, 36)).Grow(true, true);
         void Open(int n)
         {
             page = (n + Pages.Length) % Pages.Length; rail.Clear(); body.Clear(); scroll.ScrollVertical = 0;
             for (int i = 0; i < Pages.Length; i++)
             {
-                int k = i; bool on = i == page; var b = rail.Add(Kit.Button(Pages[i].Name, () => Open(k), look: Look.Ghost, icon: Pages[i].Icon)).Grow(); b.Alignment = HorizontalAlignment.Left; b.CustomMinimumSize = new(0, 40); b.AddThemeConstantOverride("h_separation", 12);
-                if (on) { foreach (var s in new[] { "normal", "hover", "pressed" }) { var x = (StyleBoxFlat)b.GetThemeStylebox(s).Duplicate(); x.BgColor = new(Ui.Accent, .16f); b.AddThemeStyleboxOverride(s, x); } foreach (var s in new[] { "icon_normal_color", "icon_hover_color" }) b.AddThemeColorOverride(s, Ui.Accent); b.AddThemeColorOverride("font_color", Ui.Text); }
+                int k = i; bool on = i == page; var b = rail.Add(Kit.Button(Pages[i].Name, () => Open(k), look: Look.Ghost)).Grow().Min(0, 44); b.Alignment = HorizontalAlignment.Left; b.AddThemeFontSizeOverride("font_size", 17);
+                foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared($"chapter {s} {on}", () => { var x = Ui.Box(on ? Ui.Silver : new Color(1, 1, 1, s == "hover" ? .1f : 0)); x.ContentMarginLeft = 52; return x; }));
+                var numeral = b.Add(Kit.Label(HowToPage.Numerals[i], 13, on ? Ui.Onyx : Ui.Mute, Ui.Head)).Quiet(); numeral.SetAnchorsPreset(Control.LayoutPreset.LeftWide); numeral.OffsetLeft = 12;
+                if (on) { b.AddThemeFontOverride("font", Ui.Semi); foreach (var s in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color" }) b.AddThemeColorOverride(s, Ui.Onyx); }
             }
-            Pages[page].Fill(body.Add(Kit.Col(14)).Grow(), g);
+            var text = body.Add(Kit.Col(16)).Grow(); var head = text.Add(Kit.Row(18)); head.Add(Kit.Label(HowToPage.Numerals[page], 34, Ui.Mute, Ui.Title)); head.Add(Kit.Label(Pages[page].Name, 34, Ui.Text, Ui.Title)).Grow(); head.Add(Kit.Icon(Pages[page].Icon, 40, Ui.Dim)); text.Add(Kit.Ticks(7)); Pages[page].Fill(text, g);
         }
         Open(page); col.Add(new Keys(k => { if (k == Key.Escape) Done(); else if (k is Key.Down or Key.Right) Open(page + 1); else if (k is Key.Up or Key.Left) Open(page - 1); else return false; return true; }));
     }
 
-    static void Part(VBoxContainer c, string text, string icon) { var m = c.Add(Kit.Pad(0, 8, 0, 0)); m.Add(Kit.Heading(text, icon)); }
-    static void Lead(VBoxContainer c, string text) => c.Add(Kit.Label(text, 19, Ui.Text, wrap: true)).AddThemeConstantOverride("line_spacing", 4);
+    static void Part(VBoxContainer c, string text, string icon) { var m = c.Add(Kit.Pad(0, 16, 0, 0)); m.Add(Kit.Heading(text, icon)); }
+    static void Lead(VBoxContainer c, string text) => c.Add(Kit.Label(text, 20, Ui.Text, Ui.Serif, true)).AddThemeConstantOverride("line_spacing", 9);
     /// <summary>Two columns of facts.</summary>
-    static GridContainer Facts(VBoxContainer c) { var g = c.Add(new GridContainer { Columns = 2, MouseFilter = Control.MouseFilterEnum.Pass }).Grow(); g.AddThemeConstantOverride("h_separation", 28); g.AddThemeConstantOverride("v_separation", 16); return g; }
+    static GridContainer Facts(VBoxContainer c) { var g = c.Add(new GridContainer { Columns = 2, MouseFilter = Control.MouseFilterEnum.Pass }).Grow(); g.AddThemeConstantOverride("h_separation", 44); g.AddThemeConstantOverride("v_separation", 22); return g; }
     static void Fact(Container g, string icon, string title, string text, Color? tint = null)
     {
-        var r = g.Add(Kit.Row(14)).Grow(); var i = r.Add(Kit.Icon(icon, 26, tint ?? Ui.Accent)); i.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; var c = r.Add(Kit.Col(1)).Grow(); c.Add(Kit.Label(title, 17, Ui.Text, Ui.Semi, true)); c.Add(Words(text));
+        var r = g.Add(Kit.Row(16)).Grow(); r.SizeFlagsStretchRatio = 1; var i = r.Add(Kit.Icon(icon, 28, tint ?? Ui.Text)); i.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; var c = r.Add(Kit.Col(3)).Grow(); c.Add(Kit.Label(title, 17, Ui.Text, Ui.Semi, true)); c.Add(Prose(text));
     }
+    /// <summary>The running text of the manual, set like a book.</summary>
+    static Label Prose(string text, Color? color = null) { var l = Kit.Label(text, 15, color ?? new Color("c9cbce"), Ui.Serif, true); l.AddThemeConstantOverride("line_spacing", 6); return l; }
     static string Cost(PlayerView v, Order o) => Kit.CostText(Balance.PriceOf(v.Me, o)).Replace("1 command", "a command");
     static string Money(PlayerView v, Order o) => Kit.CostText(Balance.PriceOf(v.Me, o) with { Command = 0 }).Replace(", ", " and ");
     /// <summary>What a loss of standing comes to for this House.</summary>
@@ -154,7 +160,7 @@ public static partial class HelpDialog
         foreach (var (icon, what) in new[] { ("news", "Answers to messages"), ("war", "Declaring war"), ("influence", "Politics"), ("attack", "Marches and battles"), ("recruit", "New legions and buildings"), ("rising", "The Rising"), ("credits", "Income and wages"), ("claim", "Claims and betrayals") })
         {
             if (n++ > 0) { var arrow = line.Add(Kit.Icon("play", 12, Ui.Mute)); arrow.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; arrow.CustomMinimumSize = new(12, 26); }
-            var x = line.Add(Kit.Col(4)).Grow(); var i = x.Add(Kit.Icon(icon, 26, icon == "rising" ? Rebel : Ui.Accent)); i.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; x.Add(Words(what, Ui.Text).Centred());
+            var x = line.Add(Kit.Col(4)).Grow(); var i = x.Add(Kit.Icon(icon, 28, icon == "rising" ? Rebel : Ui.Text)); i.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; x.Add(Words(what, Ui.Text).Centred());
         }
     }
     static void Colors(VBoxContainer c, GameScreen g)
@@ -162,10 +168,10 @@ public static partial class HelpDialog
         var v = g.V; Lead(c, "Six Colors carry your House. Each one works while it is loyal, afraid, or enough of both.");
         var f = Facts(c); foreach (var x in Enum.GetValues<Caste>()) Fact(f, x.ToString().ToLowerInvariant(), $"{x}s", $"{Lore.ColorJob(x)} {Balance.Resents(x)}s resent any favor to them.", Ui.Of(x));
         Fact(f, "city", "Listen to them", "Visit a city, go down to its streets and point at somebody. What people say there tells you how their Color feels, and what the province has been through.");
-        Part(c, "Your hold on them", "crackdown"); c.Add(Words($"Loyalty and fear add up, but they overlap: 50 of each make a hold of {new Mood { Loyalty = 50, Fear = 50 }.Hold:0}, not of 100.")); var row = c.Add(Kit.Row(8));
+        Part(c, "Your hold on them", "crackdown"); c.Add(Prose($"Loyalty and fear add up, but they overlap: 50 of each make a hold of {new Mood { Loyalty = 50, Fear = 50 }.Hold:0}, not of 100.")); var row = c.Add(Kit.Row(16));
         foreach (var (o, tint) in new[] { (Obedience.Willing, Ui.Good), (Obedience.Slowing, Ui.Warn), (Obedience.Striking, Ui.Bad), (Obedience.Defiant, Ui.RebelRed) })
         {
-            int from = From(o); double work = new Mood { Loyalty = from }.Output; var card = row.Add(Kit.Card(out var b, 12, tint, new Color(Ui.Raised, .7f), 0)).Grow(); card.Min(100); b.Add(Kit.Label(from == 0 ? "Below that" : from + " and more", 16, Ui.Dim)); b.Add(Kit.Label(Hud.State(o).Word, 18, Ui.Text, Ui.Semi)); b.Add(Kit.Label(work > 0 ? Percent(work) + " of the work" : "No work at all", 16, Ui.Dim));
+            int from = From(o); double work = new Mood { Loyalty = from }.Output; var x = row.Add(Kit.Col(4)).Grow(); x.Min(100); x.Add(new ColorRect { Color = tint }.Quiet()).Min(0, 3); x.Add(Kit.Label(Hud.State(o).Word, 18, Ui.Text, Ui.Semi)); x.Add(Kit.Label(from == 0 ? "Below that" : from + " and more", 15, Ui.Dim)); x.Add(Kit.Label(work > 0 ? Percent(work) + " of the work" : "No work at all", 15, Ui.Dim));
         }
         Part(c, "What you can do", "command"); f = Facts(c); double gain = Balance.FavorGain(new Mood());
         Fact(f, "loyalty", "Favor", $"+{gain:0} loyalty for {Money(v, new Order(OrderKind.Favor))}. Repeated soon, it is worth less. Another Color takes offense and loses {Balance.Resentment:0}.");
@@ -267,17 +273,15 @@ public static partial class HelpDialog
     static void Controls(VBoxContainer c, GameScreen g)
     {
         Lead(c, "Everything can be done with the mouse. These are for people in a hurry."); int worlds = g.V.Worlds.Count(); var grid = Facts(c);
-        void K(string what, params string[] keys) { var r = grid.Add(Kit.Row(6)).Grow().Min(0, 32); var caps = r.Add(Kit.Row(5)).Min(132); foreach (var k in keys) caps.Add(k is "to" or "or" ? Kit.Label(k, 16, Ui.Dim) : Cap(k)); r.Add(Kit.Label(what, 16, Ui.Text)).Grow(); }
+        void K(string what, params string[] keys) { var r = grid.Add(Kit.Row(6)).Grow().Min(0, 32); var caps = r.Add(Kit.Row(5)).Min(150); foreach (var k in keys) caps.Add(k is "to" or "or" ? Kit.Label(k, 15, Ui.Dim) : HowToPage.Cap(k, 16)); r.Add(Kit.Label(what, 16, Ui.Text)).Grow(); }
         K("End the turn", "Enter"); K("Close, one level up, or pause", "Esc"); K("One level up", "Backspace"); K("Globe or flat map", "M"); K("Turn or move the view", "W", "A", "S", "D");
         if (worlds > 1) { K("The Solar System", "0"); K("Go to a world", "1", "to", $"{worlds}"); K("Next world", "Q", "or", "E"); } K("Your home province", "Home"); K("Visit the city", "V"); K("Answer a question", "1", "to", "4"); K("Inner circle", "C"); K("Rival Houses", "R"); K("Reforms", "F"); K("News", "N"); K("Full screen", "F11");
         Part(c, "On the map", "map"); var f = Facts(c); Fact(f, "map", "Click", "Selects a province, or flies to a world or along a lane. A double click moves closer, and a second one leads into the city."); Fact(f, "globe", "Drag", "Turns the world under you. With the right button you move the picture once you are closer."); Fact(f, "solar", "Mouse wheel", "Moves towards the pointer or away, from the Solar System to a world and down to a city, and all the way back.");
     }
-    static Control Cap(string key) { var p = new PanelContainer().Mid(); var s = Ui.Box(new Color(0, 0, 0, .35f), 0, Ui.Line, 1, 5); s.ContentMarginLeft = s.ContentMarginRight = 9; s.ContentMarginTop = 2; s.ContentMarginBottom = 3; s.BorderWidthBottom = 3; p.AddThemeStyleboxOverride("panel", s); p.Add(Kit.Label(key, 16, Ui.Text, Ui.CondSemi).Centred()).Min(12); return p; }
-
-    /// <summary>A step of the introduction, to click on.</summary>
+    /// <summary>A step of the introduction, to click on: a small pyramid.</summary>
     sealed partial class Dot : RichButton
     {
         public bool On; public Dot() { Flat = true; FocusMode = FocusModeEnum.None; foreach (var s in new[] { "normal", "hover", "pressed" }) AddThemeStyleboxOverride(s, new StyleBoxEmpty()); }
-        public override void _Draw() => DrawCircle(Size / 2, On ? 6 : 4, On ? Ui.Accent : IsHovered() ? Ui.Dim : Ui.Line, true, -1, true);
+        public override void _Draw() { float r = On ? 8 : 6; var c = Size / 2 + new Vector2(0, 1); Vector2[] p = [new(c.X, c.Y - r), new(c.X + r, c.Y + r * .74f), new(c.X - r, c.Y + r * .74f)]; if (On) DrawColoredPolygon(p, Ui.Text); else DrawPolyline([.. p, p[0], new(p[0].X + .1f, p[0].Y)], IsHovered() ? Ui.Text : Ui.Mute, 1.4f, true); }
     }
 }

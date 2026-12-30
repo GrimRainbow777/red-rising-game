@@ -13,20 +13,18 @@ public static class EndDialog
     {
         var v = g.V; bool rising = v.Winner < 0, won = v.Winner == v.Seat, shared = v.Rivals.Any(r => r.Human);
         // Everything on this screen wears the winner's color, buttons included. The player's own color returns with the map.
-        var mine = Ui.Accent; var tone = Ui.Accent = rising ? Ui.RebelRed.Lightened(.2f) : Ui.Ink(g.HouseOf(v.Winner)); var (title, text) = Words(v, rising ? "" : g.HouseName(v.Winner), won, shared);
-        var c = g.Dialog(1080); g.Unfold(); c.Bare(); c.AddThemeConstantOverride("separation", 0);
-        var badge = c.Add(rising ? Kit.Badge("rising", tone, 132) : Kit.Badge(g.HouseOf(v.Winner), 132)); badge.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; c.Add(Kit.Gap(12));
-        var seat = Scene.Over(v.Throne, Scene.Eclipse); g.Backdrop(new Vista(seat with { Lat = seat.Lat + 10, Radius = 900, Wash = new(tone, rising ? .8f : .35f), Lamps = rising ? 5 : 3, Dawn = rising ? .5f : 1.3f }).Behind(badge, c.GetParent<Control>()), .7f);
-        c.Add(Kit.Label((shared ? "The match is over" : won ? "Victory" : "Defeat") + $", turn {v.Turn} of {v.Turns}", 19, tone, Ui.Semi).Centred().Shadowed());
-        c.Add(Kit.Label(title, 50, Ui.Text, Ui.Title, true).Centred().Shadowed()); c.Add(Kit.Gap(6));
-        var says = c.Add(Kit.Label(text, 20, Ui.Text, wrap: true).Centred().Shadowed()); says.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; says.CustomMinimumSize = new(800, 0); says.AddThemeConstantOverride("line_spacing", 4); c.Add(Kit.Gap(22));
+        var mine = Ui.Accent; var tone = Ui.Accent = rising ? Ui.RebelRed.Lightened(.2f) : Ui.Ink(g.HouseOf(v.Winner)); var (title, text) = Words(v, rising ? "" : g.HouseName(v.Winner), won, shared); g.Unfold();
+        var badge = rising ? Kit.Picture(Ui.Crest("rising"), 210, Colors.White) : Kit.Badge(g.HouseOf(v.Winner), 210); var c = Dialogs.Monument(g, 1180, badge, v.Throne, won || rising ? tone : Ui.Dim, rising ? .5f : won ? 1.3f : .7f, rising ? 5 : 3, rising ? .8f : .35f, false, .7f);
+        c.Add(Kit.Label((shared ? "The match is over" : won ? "Victory" : "Defeat") + $", turn {v.Turn} of {v.Turns}", 21, Ui.Text, Ui.SerifItalic).Centred().Shadowed());
+        c.Add(Kit.Label(title, 50, won || rising || shared ? tone : Ui.Text, Ui.Title, true).Centred().Shadowed()); c.Add(Kit.Gap(6));
+        var says = c.Add(Kit.Label(text, 17, Ui.Text, Ui.Serif, true).Centred().Shadowed()); says.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; says.CustomMinimumSize = new(900, 0); says.AddThemeConstantOverride("line_spacing", 7); c.Add(Kit.Gap(22));
 
-        var panel = c.Add(new PanelContainer()); panel.AddThemeStyleboxOverride("panel", Kit.Glass(20)); var halves = panel.Add(Kit.Row(32)); Table(halves.Add(Kit.Col(4)).Grow(), g); Story(halves.Add(Kit.Col(10)).Min(430), g); c.Add(Kit.Gap(20));
+        var panel = c.Add(new PanelContainer()); panel.AddThemeStyleboxOverride("panel", Kit.Slab()); var halves = panel.Add(Kit.Row(0)); Table(halves.Add(Kit.Pad(22, 18, 22, 18)).Grow().Add(Kit.Col(0)), g); halves.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); Story(halves.Add(Kit.Pad(22, 18, 22, 18)).Add(Kit.Col(10)).Min(440), g); c.Add(Kit.Gap(18));
 
         // The large button in the corner and the pill at the top both lead back here.
         void Aside() => g.CloseModal();
         var row = c.Add(Kit.Row(12)); row.Alignment = BoxContainer.AlignmentMode.Center;
-        foreach (var b in new[] { Kit.Button("Look at the map", Aside, icon: "map", tip: "Look at the map\nNothing is hidden any more: every garrison and the whole Rising are open to see.\nEsc"), g.Guide != null ? Kit.Button("What you have learned", () => LessonDialog.Finish(g), look: Look.Primary, icon: "check") : Kit.Button("New match", () => g.Main.ShowMenu(true), look: Look.Primary, icon: "claim"), Kit.Button("Main menu", () => g.Main.ShowMenu(), icon: "menu") }) row.Add(b).Min(0, 48);
+        foreach (var b in new[] { Kit.Button("Look at the map", Aside, icon: "map", tip: "Look at the map\nNothing is hidden any more: every garrison and the whole Rising are open to see.\nEsc"), g.Guide != null ? Kit.Button("What you have learned", () => LessonDialog.Finish(g), look: Look.Primary, icon: "check") : Kit.Button("New match", () => g.Main.ShowMenu(true), look: Look.Primary, icon: "claim"), Kit.Button("Main menu", () => g.Main.ShowMenu(), icon: "menu") }) row.Add(b).Min(200, 48);
         c.Add(new Keys(k => { if (k == Key.Escape) { Aside(); return true; } return false; })); Ui.Accent = mine;
     }
 
@@ -54,23 +52,25 @@ public static class EndDialog
         var v = g.V; bool shared = v.Rivals.Any(r => r.Human);
         var rows = v.Rivals.Select(r => new Row(r.Seat, r.Id, r.Human, r.Alive, r.Standing, r.Regions, r.Worlds.Count, v.Scores.ElementAtOrDefault(r.Seat))).Append(new(v.Seat, v.Me.Id, true, v.Me.Alive, v.Me.Standing, v.Mine.Count(), v.Me.Worlds.Count, v.Scores.ElementAtOrDefault(v.Seat)))
             .OrderByDescending(r => r.Seat == v.Winner).ThenByDescending(r => r.Score).ThenByDescending(r => r.Alive).ToList();
-        Label Number(Container to, string text, int size, Color color, Font font) { var l = to.Add(Kit.Label(text, size, color, font)).Min(86); l.HorizontalAlignment = HorizontalAlignment.Right; return l; }
-        var head = c.Add(Kit.Pad(12, 0, 14, 2)).Add(Kit.Row(0)); head.Add(Kit.Label("House", 15, Ui.Dim, Ui.Cond)).Grow(); foreach (var h in new[] { "Provinces", "Standing", "Score" }) Number(head, h, 15, Ui.Dim, Ui.Cond);
+        bool many = v.Worlds.Count() > 1; Label Number(Container to, string text, int size, Color color, Font font, int wide = 84) { var l = to.Add(Kit.Label(text, size, color, font)).Quiet().Min(wide); l.HorizontalAlignment = HorizontalAlignment.Right; return l; }
+        c.Add(Kit.Heading("The Houses", "")); var head = c.Add(Kit.Pad(12, 6, 14, 6)).Add(Kit.Row(0)); head.Add(Kit.Label("House", 14, Ui.Dim, Ui.Cond)).Grow(); foreach (var h in many ? new[] { "Provinces", "Worlds", "Standing", "Score" } : ["Provinces", "Standing", "Score"]) Number(head, h, 14, Ui.Dim, Ui.Cond);
+        int place = 0;
         foreach (var r in rows)
         {
-            bool first = r.Seat == v.Winner; var box = c.Add(new RichBox()); box.TooltipText = $"House {Lore.Of(r.Id).Name}\n{Lore.Of(r.Id).Words}." + (r.Alive ? "" : $"\nIt {Fell(v, r.Seat)}.") + (r.Worlds > 0 ? $"\nHeld {(r.Worlds == 1 ? "a whole world" : r.Worlds + " whole worlds")} at the end." : "") + "\nThe score counts provinces, whole worlds, the seat, standing, loyal Colors and reforms.";
-            var card = box.Add(new PanelContainer().Quiet()); var s = Ui.Box(first ? new Color(Ui.Of(r.Id), .15f) : Colors.Transparent, 6, null, 0, 5); s.ContentMarginLeft = 12; s.ContentMarginRight = 14; card.AddThemeStyleboxOverride("panel", s);
-            var row = card.Add(Kit.Row(0).Quiet()); row.Add(Kit.Badge(r.Id, 32)); row.Add(new Control().Quiet()).Min(12); var name = row.Add(Kit.Row(8).Quiet()).Grow(); name.Add(Kit.Label("House " + Lore.Of(r.Id).Name, 18, r.Alive ? Ui.Text : Ui.Dim, Ui.Semi)).Quiet();
-            string note = shared && r.Human ? "at this table" : !r.Alive ? "fallen" : r.Seat == v.Seat && !shared ? "you" : ""; if (note != "") name.Add(Kit.Label(note, 16, Ui.Dim)).Quiet();
-            Number(row, r.Alive ? $"{r.Provinces}" : "-", 18, r.Alive ? Ui.Text : Ui.Dim, Ui.CondSemi).Quiet(); Number(row, r.Alive ? $"{r.Standing:0}" : "-", 18, r.Alive ? Ui.Text : Ui.Dim, Ui.CondSemi).Quiet(); Number(row, $"{r.Score:0}", 22, r.Alive ? Ui.Text : Ui.Dim, Ui.CondBold).Quiet();
+            c.Add(Kit.Rule()); bool first = r.Seat == v.Winner; var box = c.Add(new RichBox()); box.TooltipText = $"House {Lore.Of(r.Id).Name}\n{Lore.Of(r.Id).Words}." + (r.Alive ? "" : $"\nIt {Fell(v, r.Seat)}.") + (r.Worlds > 0 ? $"\nHeld {(r.Worlds == 1 ? "a whole world" : r.Worlds + " whole worlds")} at the end." : "") + "\nThe score counts provinces, whole worlds, the seat, standing, loyal Colors and reforms.";
+            var card = box.Add(new PanelContainer().Quiet()); var s = Ui.Box(first ? new Color(Ui.Ink(r.Id), .13f) : Colors.Transparent, 5); s.ContentMarginLeft = 12; s.ContentMarginRight = 14; if (first) { s.BorderColor = Ui.Ink(r.Id); s.BorderWidthLeft = 3; s.ContentMarginLeft = 12; } card.AddThemeStyleboxOverride("panel", s);
+            var row = card.Add(Kit.Row(0).Quiet()); var ink = r.Alive ? Ui.Text : Ui.Mute; row.Add(Kit.Label(HowToPage.Numerals[place++], 13, r.Alive ? Ui.Dim : Ui.Mute, Ui.Head)).Quiet().Min(28); var sign = row.Add(Kit.Badge(r.Id, 38)); if (!r.Alive) sign.Modulate = new(.5f, .5f, .54f); row.Add(new Control().Quiet()).Min(12);
+            var name = row.Add(Kit.Row(9).Quiet()).Grow(); name.Add(Kit.Label(Lore.Of(r.Id).Name, 17, ink, Ui.Head)).Quiet(); string note = shared && r.Human ? "at this table" : !r.Alive ? "fallen" : r.Seat == v.Seat && !shared ? "you" : ""; if (note != "") name.Add(Kit.Label(note, 15, Ui.Dim)).Quiet();
+            Number(row, r.Alive ? $"{r.Provinces}" : "0", 19, ink, Ui.CondSemi); if (many) Number(row, $"{r.Worlds}", 19, r.Worlds > 0 ? ink : Ui.Mute, Ui.CondSemi); Number(row, r.Alive ? $"{r.Standing:0}" : "0", 19, ink, Ui.CondSemi); Number(row, $"{r.Score:0}", 23, ink, Ui.CondBold);
         }
+        c.Add(Kit.Rule());
         if (v.Winner >= 0 && rows[0].Score < rows.Max(r => r.Score)) c.Add(Kit.Pad(12, 4, 0, 0)).Add(Kit.Label("The seat decided this match, not the score.", 15, Ui.Dim, wrap: true));
     }
 
     static void Story(VBoxContainer c, GameScreen g)
     {
-        var v = g.V; bool told = v.History.Count > 3; c.Add(Kit.Label(told ? "Provinces, turn by turn" : "How the provinces ended", 15, Ui.Dim, Ui.Cond));
-        if (told) c.Add(new Course(g)).Grow(true, true).Min(0, 220);
+        var v = g.V; bool told = v.History.Count > 3; c.Add(Kit.Heading(told ? "Provinces, turn by turn" : "How the provinces ended"));
+        if (told) c.Add(new Course(g)).Grow(true, true).Min(0, 216);
         // Without a history, as in an early save, show who held what at the end.
         var parts = Enumerable.Range(0, v.Rivals.Count + 1).Select(s => (Name: g.HouseName(s), Tint: Ui.Of(g.HouseOf(s)), N: v.Regions.Count(r => r.Owner == s))).OrderByDescending(p => p.N)
             .Append((Name: "Minor Houses", Tint: Ui.Neutral, N: v.Regions.Count(r => r.Owner == Region.Minor))).Append((Name: "The Rising", Tint: Ui.RebelRed, N: v.RebelRegions)).Where(p => p.N > 0).ToList();

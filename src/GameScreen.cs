@@ -191,9 +191,9 @@ public partial class GameScreen : Control
     {
         CloseModal(); window = w; w.Game = this; modal.Visible = true;
         var shade = modal.Add(new ColorRect { Color = new(0, 0, 0, .66f) }).Fill(); shade.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) CloseWindow(); };
-        centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = windowFrame = centre.Add(new PanelContainer()); FitWindow(); frame.AddThemeStyleboxOverride("panel", Kit.Slab());
-        var col = frame.Add(Kit.Col(0)); var head = col.Add(Kit.Pad(24, 16, 14, 12)).Add(Kit.Row(12)); head.Add(Kit.Icon(w.Icon, 26, Ui.Text)); head.Add(Kit.Label(w.Title, 24, Ui.Text, Ui.Title)).Grow(); purse = head.Add(Kit.Row(18)); head.Add(Kit.Gap(0)); head.Add(Kit.IconButton("close", CloseWindow, "Close\nEsc")); col.Add(Kit.Pad(24, 0, 24, 0)).Add(Kit.Ticks());
-        windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(24, 18, 24, 22)).Grow(true, true); frame.Appear(); Refresh();
+        centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = windowFrame = centre.Add(new PanelContainer()); FitWindow(); frame.AddThemeStyleboxOverride("panel", Kit.Slab(1));
+        var col = frame.Add(Kit.Col(0)); purse = Dialogs.Lintel(col, w.Icon, w.Title, CloseWindow);
+        windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(28, 18, 28, 24)).Grow(true, true); frame.Appear(); Refresh();
     }
     /// <summary>A window never sticks out of the screen, also when the screen shrinks while it is open.</summary>
     void FitWindow() { if (window == null) return; windowFrame!.CustomMinimumSize = new(Math.Min(window.Size.X, Size.X - Aside - 40), Math.Min(window.Size.Y, Size.Y - 40)); centre!.OffsetLeft = Aside; }
@@ -201,7 +201,10 @@ public partial class GameScreen : Control
     void Purse()
     {
         purse!.Clear(); if (!window!.Spends || V.Over) return; var left = Checker.Left(V, Orders);
-        foreach (var (icon, n, name) in new[] { ("credits", left.Credits, "credits"), ("helium", left.Helium, "helium-3"), ("influence", left.Influence, "influence"), ("command", left.Command, left.Command == 1 ? "command" : "commands") }) { var x = purse!.Add(Kit.Row(6)); x.Add(Kit.Icon(icon, 20)); x.Add(Kit.Label($"{Math.Floor(n + 1e-6):0}", 20, Ui.Text, Ui.CondBold)); x.Add(Kit.Label(name, 15, Ui.Dim, Ui.Cond)); }
+        foreach (var (icon, n, name) in new[] { ("credits", left.Credits, "credits"), ("helium", left.Helium, "helium-3"), ("influence", left.Influence, "influence"), ("command", left.Command, left.Command == 1 ? "command" : "commands") }) 
+        {
+            if (purse!.GetChildCount() > 0) purse.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1, 26).Mid(); var x = purse.Add(Kit.Row(7)); x.Add(Kit.Icon(icon, 20)); x.Add(Kit.Label($"{Math.Floor(n + 1e-6):0}", 22, Ui.Text, Ui.CondBold)); x.Add(Kit.Label(name, 15, Ui.Dim, Ui.Cond));
+        }
     }
     void FillWindow() { Purse(); int y = windowScroll!.ScrollVertical; windowBody!.Clear(); window!.Build(windowBody!); var s = windowScroll; Callable.From(() => { if (IsInstanceValid(s)) s.ScrollVertical = y; }).CallDeferred(); }
     public void CloseWindow() { if (window == null) return; CloseModal(); Refresh(); }
@@ -222,9 +225,9 @@ public partial class GameScreen : Control
     /// <summary>Folds the dialog away to a small bar over the map, so that the player can look around first. The bar leads back to it.</summary>
     public void Fold(string icon, Color tint, string text, string back, Action open)
     {
-        CloseModal(); Unfold(); var bar = new PanelContainer(); bar.AddThemeStyleboxOverride("panel", Kit.Glass(10)); folded = layer.Add(bar);
+        CloseModal(); Unfold(); var bar = new PanelContainer(); bar.AddThemeStyleboxOverride("panel", Kit.Shared("folded", () => { var s = Kit.Slab(8); s.BorderColor = Ui.Accent; s.ContentMarginLeft = 14; s.ShadowSize = 12; return s; })); folded = layer.Add(bar);
         (bar.AnchorLeft, bar.AnchorRight, bar.AnchorTop, bar.AnchorBottom) = (.5f, .5f, 1, 1); bar.OffsetLeft = bar.OffsetRight = (LeftWidth - RightWidth) / 2; bar.OffsetTop = bar.OffsetBottom = -Edge * 3 - BottomHeight - 34; bar.GrowHorizontal = GrowDirection.Both; bar.GrowVertical = GrowDirection.Begin;
-        var row = bar.Add(Kit.Row(12)); row.Add(Kit.Badge(icon, tint, 34)); row.Add(Kit.Label(text, 17, Ui.Text, Ui.Medium)); row.Add(Kit.Button(back, () => { Unfold(); open(); }, look: Look.Primary)); bar.Appear();
+        var row = bar.Add(Kit.Row(12)); row.Add(Kit.Icon(icon, 24, tint)); row.Add(Kit.Label(text, 17, Ui.Text, Ui.Medium)); row.Add(Kit.Gap(0)); row.Add(Kit.Button(back, () => { Unfold(); open(); }, look: Look.Primary)).Min(0, 36); bar.Appear();
     }
     public void Unfold() { folded?.QueueFree(); folded = null; }
 
