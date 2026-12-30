@@ -41,7 +41,7 @@ public partial class HudWorlds : GamePanel
         string held = mine == 0 ? $"You hold none of its {land.Count} provinces." : mine == land.Count ? $"All {land.Count} provinces are yours. {info.BonusText}" : $"You hold {mine} of {land.Count} provinces.";
         var others = land.Where(r => r.Owner != v.Seat).GroupBy(r => r.Owner).OrderByDescending(g => g.Count()).Select(g => $"{(g.Key == Region.Minor ? "minor Houses" : g.Key == Region.Rebels ? "the Rising" : Game.HouseName(g.Key))} {g.Count()}").ToList();
         string tip = $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\n{GameScreen.Upper(v.Prize)} can only be claimed from {Lore.InText(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w)) + (Hud.Orbit(v, w) is { } fleets ? "\n" + fleets : "") + $"{(prey.Count > 0 ? $"\nYou could take {Few(prey)} this turn." : "")}\nKey: {(int)w + 1}{string.Concat(threats.Select(x => "\n!" + x))}";
-        var p = new Planet(w, Short(w), on, mine > 0, [.. Sorted(v, land).Select(r => Game.Map.OwnerColor(r.Owner))], () => Game.Map.ShowWorld(w), tip); List<Mark> marks = [];
+        var p = new Planet(w, Short(w), on, mine > 0, v.Worlds.Skip(1).Any() ? [.. Sorted(v, land).Select(r => Game.Map.OwnerColor(r.Owner))] : [], () => Game.Map.ShowWorld(w), tip); List<Mark> marks = [];
         if (throne) marks.Add(new("claim", Ui.Silver)); if (v.Worlds.Skip(1).Any() && v.Me.Orbit == w && v.Me.Alive) marks.Add(new("ship", Ui.Accent)); if (prey.Count > 0) marks.Add(new("attack", Ui.Text)); if (threats.Count > 0) { var k = new Mark("warning", Ui.Bad); marks.Add(k); if (seen.Add((v.Turn, v.Seat, w))) k.Beat(); }
         p.Marks = marks; return p;
     }
@@ -157,8 +157,8 @@ public partial class HudWorlds : GamePanel
                 var r = beads[i].Land; var box = Box(i); var hue = g.Map.OwnerColor(r.Owner); bool picked = g.Selected == r.Id, hot = over == i, mine = r.Owner == g.V.Seat;
                 if (named)
                 {
-                    var cloth = picked ? Ui.Silver : mine ? hue : Ui.Raised.Lerp(hue, .22f); if (hot && !picked) cloth = cloth.Lightened(.2f); DrawRect(box, cloth); DrawRect(new Rect2(box.Position, box.Size.X, 3), mine && !picked ? hue.Lightened(.35f) : hue);
-                    string name = Spine(r.Id); int size = 13; float words = Ui.CondSemi.GetStringSize(name, fontSize: size).X; DrawSetTransform(new(MathF.Round(box.GetCenter().X - 4.5f), MathF.Round(box.Position.Y + 3 + (Tall - 3 - words) / 2)), MathF.PI / 2); DrawString(Ui.CondSemi, default, name, fontSize: size, modulate: picked || mine ? Hud.On(cloth) : Ui.Text); DrawSetTransform(default);
+                    var cloth = mine ? hue : Ui.Raised.Lerp(hue, .22f); if (hot) cloth = cloth.Lightened(.2f); if (picked) DrawRect(box.Grow(1.5f), Ui.Text, false, 1); DrawRect(box, cloth); DrawRect(new Rect2(box.Position, box.Size.X, 3), mine ? hue.Lightened(.35f) : hue);
+                    string name = Spine(r.Id); int size = Hud.Tight ? 14 : 13; float words = Ui.CondSemi.GetStringSize(name, fontSize: size).X; DrawSetTransform(new(MathF.Round(box.GetCenter().X - 4.5f), MathF.Round(box.Position.Y + 3 + (Tall - 3 - words) / 2)), MathF.PI / 2); DrawString(Ui.CondSemi, default, name, fontSize: size, modulate: mine ? Hud.On(cloth) : Ui.Text); DrawSetTransform(default);
                 }
                 else { DrawRect(box, hot ? hue.Lightened(.25f) : hue); if (picked || hot) DrawRect(box.Grow(2.5f), picked ? Ui.Text : new(1, 1, 1, .6f), false, 1); }
                 List<(string, Color)> marks = []; if (r.Id == g.V.Throne) marks.Add(("claim", Ui.Silver)); if (Angry(r)) marks.Add(("warning", Ui.Bad)); else if (prey.Contains(r)) marks.Add(("attack", Ui.Text)); for (int k = 0; k < marks.Count; k++) Icon(marks[k].Item1, new(box.GetCenter().X + (k - (marks.Count - 1) / 2f) * 14, named ? 9 : Top - 11), 15, marks[k].Item2);

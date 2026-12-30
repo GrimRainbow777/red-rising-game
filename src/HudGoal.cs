@@ -28,7 +28,7 @@ public partial class HudGoal : GamePanel
     // ------------------------------------------------------------ the line and the plate
 
     static readonly StyleBoxEmpty none = new();
-    Tile Make(Container row, int air) => sign = row.Add(new Tile(() => { if (Game.V.Over) Dialogs.End(Game); else ways = Popover.Toggle(ways, Game, 500, () => IsInstanceValid(sign) ? sign : null, Ways); }, "", air, 0)).Mid();
+    Tile Make(Container row, int air) => sign = row.Add(new Tile(() => { if (Game.V.Over) Dialogs.End(Game); else ways = Popover.Toggle(ways, Game, 800, () => IsInstanceValid(sign) ? sign : null, Ways); }, "", air, 0)).Mid();
     /// <summary>Words that stand free between two hairlines. They light up under the pointer.</summary>
     Container Free(Container row, Color? line = null, int air = 64)
     {
@@ -88,8 +88,10 @@ public partial class HudGoal : GamePanel
 
     // ------------------------------------------------------------ every way to win and to lose
 
-    void Ways(VBoxContainer col)
+    /// <summary>What wins on one side and what loses on the other. Whatever is urgent stands on the left.</summary>
+    void Ways(VBoxContainer all)
     {
+        var sides = all.Add(Kit.Row(20)); VBoxContainer col = null!; VBoxContainer Side(int wide) => sides.Add(Kit.Col(12)).Min(wide);
         var v = Game.V; int n = v.Mine.Count(); string throne = Lore.InText(v.Throne); var alive = v.Rivals.Where(r => r.Alive).ToList(); var claimer = v.Rivals.FirstOrDefault(r => r.Claiming);
         VBoxContainer Way(string icon, Color tone, string title, string state, Color shade)
         {
@@ -98,7 +100,8 @@ public partial class HudGoal : GamePanel
         void Say(Container c, string text) => c.Add(Hud.Label(text, 15, Ui.Dim, wrap: true));
 
         // Whatever is urgent comes first.
-        if (claimer != null) { Lose(); Win(); } else { Win(); Lose(); }
+        void Wall() => sides.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1);
+        if (claimer != null) { col = Side(350); Lose(); Wall(); col = Side(373); Win(); } else { col = Side(425); Win(); Wall(); col = Side(298); Lose(); }
 
         void Win()
         {
@@ -108,7 +111,7 @@ public partial class HudGoal : GamePanel
             else
             {
                 Say(seat, $"When all of this is true, make your claim. Then keep {throne} and the provinces for {v.ClaimHold} turns.");
-                var list = seat.Add(new GridContainer { Columns = 2 }).Grow(); list.AddThemeConstantOverride("h_separation", 16); list.AddThemeConstantOverride("v_separation", 1);
+                var list = seat.Add(new GridContainer { Columns = 2 }).Grow(); list.AddThemeConstantOverride("h_separation", 12); list.AddThemeConstantOverride("v_separation", 1);
                 void Need(bool met, string text) { var x = list.Add(Kit.Row(7)).Grow(); x.Add(Mark(met)); x.Add(Hud.Label(text, 15, met ? Ui.Good : Ui.Text)); }
                 Need(n >= v.ClaimRegions, $"{v.ClaimRegions} provinces: you hold {n}"); Need(v.IsMine(v.Throne), v.IsMine(v.Throne) ? $"{GameScreen.Place(v.Throne)} is yours" : $"Hold {throne}"); Need(v.Me.Standing >= Balance.ClaimStanding, $"{Balance.ClaimStanding:0} standing: you have {v.Me.Standing:0}"); Need(v.Me.Mood(Caste.Gold).Obedience == Obedience.Willing, "Willing Golds");
                 var o = new Order(OrderKind.PressClaim); if (Game.Orders.Any(x => x.Kind == OrderKind.PressClaim)) Say(seat, "Your claim goes out when the turn ends."); else { var act = Kit.Action(Game, "claim", "Make your claim", "Every rival gains a just cause for war", o, $"Your truces end, and you must hold on for {v.ClaimHold} turns."); act.FocusMode = FocusModeEnum.None; seat.Add(Kit.Gap(2)); seat.Add(act); }

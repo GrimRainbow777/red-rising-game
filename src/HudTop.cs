@@ -49,7 +49,7 @@ public partial class HudTop : GamePanel
         var t = Put(new Tile(press ?? (() => { }), " ", 0, 0, alarm ? new Color(Ui.Bad, .16f) : null) { Ledger = ledger, Name = key }, .5f, place < 0 ? -Beside + Item * place : Beside + Item * (place - 1), Item, high: GameScreen.TopHeight - 1); if (press == null) t.MouseDefaultCursorShape = CursorShape.Help;
         var row = t.Body.Add(Kit.Pad(13, 0, 2, 1)).Add(Kit.Row(10)); row.Add(Kit.Icon(alarm ? "fear" : icon, 24, alarm ? Ui.Bad : Ui.Dim)); var col = row.Add(Kit.Col(-5)).Mid(); var top = col.Add(Kit.Row(5));
         var big = top.Add(Hud.Label(number, 25, alarm ? Ui.Bad : Ui.Text, Ui.CondBold)); if (change is { } c && Math.Abs(c) >= .05 && !Game.V.Over) top.Add(Hud.Label(Hud.Signed(c), 17, Hud.Shade(c), Ui.CondSemi)); var foot = col.Add(Kit.Row(6)); foot.Add(Hud.Label(caption, 14, Ui.Dim, Ui.Cond));
-        if (press != null) { foot.Add(Hud.Label("Trade", 14, Ui.Text, Ui.CondSemi)); foot.Add(new Chevron { Down = true }).Mid(); }
+        if (press != null) { if (!Hud.Tight) foot.Add(Hud.Label("Trade", 14, Ui.Text, Ui.CondSemi)); foot.Add(new Chevron { Down = true }).Mid(); }
         // A number that has just changed lights up for a moment.
         double now = double.Parse(number); if (before.TryGetValue(key, out var old) && old != now) { big.Modulate = now > old ? Ui.Good : Ui.Warn; big.CreateTween().TweenProperty(big, "modulate", Colors.White, .7f); }
         before[key] = now; return t;
@@ -71,7 +71,7 @@ public partial class HudTop : GamePanel
         var plain = Hud.Copy(then); plain.Quota = Quota.Standard; double bought = Game.Orders.Where(o => o.Kind == OrderKind.Buy).Sum(o => o.Amount), full = Full(plain, land, Caste.Red).Helium, usual = Full(then, land, Caste.Red).Helium;
         helium = Show(-1, "helium", "helium", "helium-3", Whole(have), next.Helium + bought, () => Hud.Ledger("Helium-3",
             [(full, "dug by your Reds"), (usual - full, $"from the {then.Quota.ToString().ToLower()} quota"), (next.Helium - usual, Slack(then, Caste.Red)), (bought, "bought by way of Phobos")],
-            Whole(have + next.Helium + bought), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it, or to buy more."), press: Game.V.Over ? null : () => sale = Popover.Toggle(sale, Game, 340, () => IsInstanceValid(helium) ? helium : null, Sale));
+            Whole(have + next.Helium + bought), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it, or to buy more."), press: Game.V.Over ? null : () => sale = Popover.Toggle(sale, Game, 400, () => IsInstanceValid(helium) ? helium : null, Sale));
     }
     void Influence(double have, Income next, House then, List<(int, int, int, int)> land)
     {
@@ -100,11 +100,9 @@ public partial class HudTop : GamePanel
         }
         col.Add(Kit.Choice([(false, "Sell", "Luna buys as much as you like."), (true, "Buy", "What you buy arrives with the new turn.")], buying, b => { buying = b; sale!.Rebuild(); }));
         var left = Checker.Left(Game.V, Game.Orders); int most = Math.Clamp((int)(buying ? left.Credits / rate : left.Helium), 1, Checker.MaxSale); amount = Math.Clamp(amount, 1, most);
-        var pick = col.Add(Kit.Row(10)); var slide = new HSlider { MinValue = 1, MaxValue = Math.Max(2, most), Editable = most > 1, Step = 1, Value = amount }.Grow().Mid(); RichButton go = null!; var count = Hud.Label("", 20, Ui.Text, Ui.CondBold).Min(28); count.HorizontalAlignment = HorizontalAlignment.Right;
-        pick.Add(Step("−", -1)); pick.Add(slide); pick.Add(Step("+", 1)); pick.Add(count); Order Make() => new(buying ? OrderKind.Buy : OrderKind.Sell) { Amount = amount };
-        go = col.Add(Kit.Button("", () => Game.Give(Make()), Game.Why(Make()), buying ? "Buy helium-3\nIt comes from Phobos and arrives with the new turn. It takes no command." : "Sell helium-3\nLuna buys as much as you like. It takes no command.", Look.Primary)); slide.ValueChanged += x => { amount = (int)x; Show(); }; Show();
-        void Show() { count.Text = $"{amount}"; go.Text = buying ? $"Buy for {Math.Ceiling(amount * rate):0} credits" : $"Sell for {amount * rate:0.##} credits"; }
-        Button Step(string sign, int by) { var b = Kit.Button(sign, () => slide.Value += by, look: Look.Ghost).Min(32, 32); b.FocusMode = FocusModeEnum.None; b.AddThemeFontSizeOverride("font_size", 20); return b; }
+        var pick = col.Add(new Amount(amount, most)); RichButton go = null!; Order Make() => new(buying ? OrderKind.Buy : OrderKind.Sell) { Amount = amount };
+        go = col.Add(Kit.Button("", () => Game.Give(Make()), Game.Why(Make()), buying ? "Buy helium-3\nIt comes from Phobos and arrives with the new turn. It takes no command." : "Sell helium-3\nLuna buys as much as you like. It takes no command.", Look.Primary)); pick.Changed += x => { amount = x; Show(); }; Show();
+        void Show() => go.Text = buying ? $"Buy for {Math.Ceiling(amount * rate):0} credits" : $"Sell for {amount * rate:0.##} credits";
     }
 
     // ------------------------------------------------------------ the match and its windows
