@@ -140,7 +140,7 @@ static class BroadcastTests
     {
         if (kind == "cost")
         {
-            double most = 0, sum = 0; int views = 0; var clock = new System.Diagnostics.Stopwatch(); Play(2, (e, v) => { clock.Restart(); Broadcast.Of(v, Broadcast.Last(v)); Broadcast.Ticker(v, Broadcast.Last(v)); Broadcast.Headlines(v, 0); double ms = clock.Elapsed.TotalMilliseconds; if (v.Turn > 3) { most = Math.Max(most, ms); sum += ms; views++; } });
+            double most = 0, sum = 0; int views = 0; var clock = new System.Diagnostics.Stopwatch(); Play(2, (e, v) => { clock.Restart(); Broadcast.Of(v, Broadcast.Last(v)); Broadcast.Ticker(v, Broadcast.Last(v)); Broadcast.Headlines(v, 0); double ms = clock.Elapsed.TotalMilliseconds; if (v.Turn == 40 && v.Seat == e.S.Houses.First(h => h.Alive).Seat) Console.WriteLine($"A save on turn 40: {Save.Write(e.S).Length / 1024} KB, {Regex.Replace(Save.Write(e.S), @",""Tale"":\{[^}]*\}|,""Nth"":\d+|,""Standing"":\[[^\]]*\]", "").Length / 1024} KB without what the HC needs"); if (v.Turn > 3) { most = Math.Max(most, ms); sum += ms; views++; } });
             Console.WriteLine($"All programs, the ticker and one city: {sum / views:0.00} ms for a view, at most {most:0.0} ms"); return;
         }
         if (kind is "ticker" or "city" or "filler")
