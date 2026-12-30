@@ -33,12 +33,12 @@ house("bellona",
     f1=(211, 32, 1, "long_curls", "honey", armor()), f2=(212, 24, 3, "braid", "bronze", caped("armor")), f3=(213, 52, 2, "chignon", "ash_gold", coat("hussar")),
     f4=(214, 26, 0, "half_up", "honey", gown()), f5=(215, 39, 2, "long_curls", "bronze", caped()), f6=(216, 66, 1, "braided_crown", "gray_blond", toga()))
 house("julii",
-    m1=(301, 28, 4, "swept", "bronze", armor()), m2=(302, 37, 5, "coils", "dark_brown", caped("armor"), dict(beard="stubble")), m3=(303, 49, 3, "slick", "bronze", coat("night"), dict(beard="pointed")),
+    m1=(331, 28, 4, "swept", "bronze", armor(), dict(shape={"cheek-volume": -.5, "head-fat": -.35, "cheek-bones": .3})), m2=(302, 37, 5, "coils", "dark_brown", caped("armor"), dict(beard="stubble")), m3=(303, 49, 3, "slick", "bronze", coat("night"), dict(beard="pointed")),
     m4=(304, 24, 3, "shoulder", "bronze", coat("night"), dict(stubble=.02)), m5=(305, 40, 4, "side_part", "honey", toga(), dict(beard="moustache")), m6=(306, 67, 4, "wreath", "gray_blond", toga(), dict(beard="full")),
     f1=(311, 34, 4, "braid", "bronze", armor()), f2=(312, 25, 3, "undercut", "honey", armor()), f3=(313, 50, 5, "cropped", "dark_brown", coat("night")),
     f4=(314, 28, 3, "long_waves", "bronze", gown()), f5=(315, 38, 5, "chignon", "dark_brown", gown()), f6=(316, 65, 4, "straight", "gray_blond", gown()))
 house("lune",
-    m1=(401, 29, 0, "tied", "white_gold", armor()), m2=(402, 38, 1, "slick", "white_gold", caped("armor")), m3=(403, 53, 0, "side_part", "white", coat("court", medals=True), dict(beard="pointed")),
+    m1=(431, 29, 1, "shoulder", "white_gold", armor(), dict(shape={"cheek-volume": -.4, "head-fat": -.3})), m2=(402, 38, 1, "slick", "white_gold", caped("armor")), m3=(403, 53, 0, "side_part", "white", coat("court", medals=True), dict(beard="pointed")),
     m4=(404, 23, 0, "straight", "white_gold", coat("court"), dict(ornament="circlet", stubble=0.)), m5=(405, 42, 4, "cropped", "white_gold", toga()), m6=(406, 73, 0, "bald", "white", toga(), dict(beard="long_beard")),
     f1=(411, 33, 0, "braided_crown", "white_gold", armor()), f2=(412, 25, 1, "undercut", "white_gold", caped("armor")), f3=(413, 51, 0, "chignon", "white", coat("court")),
     f4=(414, 26, 0, "straight", "white_gold", gown(), dict(ornament="crescent")), f5=(415, 39, 4, "long_waves", "white_gold", gown()), f6=(416, 70, 1, "jaw", "white", toga()))
