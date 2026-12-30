@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[deps]
+
+source_file="res://assets/footage/near/drama.webp"
+
+[params]
+
+compress/mode=1
+compress/lossy_quality=0.8
+mipmaps/generate=false
