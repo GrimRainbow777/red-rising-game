@@ -112,7 +112,7 @@ public partial class MapStage
     {
         chips.Clear(); taken.Clear(); marches.Clear(); if (showcase) return; int count = View?.Regions.Count ?? Lore.Regions.Length; Span<int> to = stackalloc int[7];
         foreach (var m in marks) if (m.Vis > .3f) { var (badge, words) = Boxes(m); taken.Add(badge); taken.Add(words); }
-        foreach (var s in sats) { float k = s.Unit * s.Extent * .92f; taken.Add(new Rect2(s.At - new Vector2(k, k), new(2 * k, 2 * k))); }
+        foreach (var s in sats) { float k = s.Unit * s.Extent * .92f; taken.Add(new Rect2(s.At - new Vector2(k, k), new(2 * k, 2 * k))); } taken.AddRange(moorings);
         void Busy(int from, int to) { if (MarkOf(from) is { Vis: > .3f } a && MarkOf(to) is { Vis: > .3f } b) for (float t = .3f; t < .8f; t += .2f) marches.Add(new Rect2(a.At.Lerp(b.At, t) - new Vector2(24, 12), new(48, 24))); }
         foreach (var o in Orders) if (o.Kind == OrderKind.March) Busy(o.From, o.Region);
         foreach (var m in marks) foreach (int j in Lore.Regions[m.Region].Links) if (j > m.Region && j < count) Busy(m.Region, j);
