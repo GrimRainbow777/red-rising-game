@@ -126,7 +126,7 @@ The calendar says so | The truce between {Me} and {D} ended today. No shot was f
 
 [turned back] Legions legions harrow 22 | Legions turn around at {P}
 @
-Wrong war, says {Me} | The column was almost there {at}. Then somebody noticed that {D} is not an enemy, at least not today. The soldiers were told on the road.
+Wrong war, says {Me} | The column had almost reached {P}. Then somebody noticed that {D} is not an enemy, at least not today. The soldiers were told on the road.
 A long walk for nothing | To {P} and back. The Grays of {Me} have sore feet and no enemy. {D} watched from the wall, and waved.
 Nobody shoots {at} | {Me} came with legions and found the banner of {D}. There is no war between them. There was some coughing, and then everybody turned around.
 
