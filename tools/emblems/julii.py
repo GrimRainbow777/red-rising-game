@@ -206,4 +206,4 @@ def glow(r):
     X, Y = r.grid(); q = np.hypot(X - SUN[0], Y - SUN[1]); deep = _b.cavity(r.H, r.k)[0]; fire = sum(r.where(n) for n in ("outer", "blade", "inner", "light")).astype(F); soft = lambda a, s: cv2.GaussianBlur(a.astype(F), (0, 0), s * r.k)
     ember = np.clip(deep * 1.35 - .42, 0, 1) ** 1.5 * soft(fire, 2) * np.exp(-np.square(np.maximum(q - 100, 0) / 120)); hot = (r.where("tear") | r.where("crack")) & (r.H > 0)
     core = np.clip(soft(hot, 2.6) * 1.9 - .80, 0, 1) * soft(hot, .7); halo = soft(hot, 8) * (1 - soft(hot, .7)); add = lambda a, *c: a[..., None] * np.array(c, F)             # molten metal: red at the edge, yellow where it is thick
-    return (add(ember, .55, .050, .002) + add(soft(hot, .7), .34, .040, .001) + add(core, .55, .27, .020) + add(halo, .12, .016, .001)).astype(F)
+    return (add(ember, .34, .026, .001) + add(soft(hot, .7), .34, .040, .001) + add(core, .55, .27, .020) + add(halo, .12, .016, .001)).astype(F)
