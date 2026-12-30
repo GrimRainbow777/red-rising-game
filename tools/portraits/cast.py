@@ -18,14 +18,15 @@ def mantle(u="uniform", **k): return dict(dress="mantle", dress_opt=dict(under=u
 def rim(**k): return dict(dress="rimcoat", dress_opt=k)
 
 # name: seed, age, skin (index into people.SKINS), hair, tone, clothes, more. more: beard, ornament, shape (added to the face), any field of head.Person
+AWAKE = {"eye-height2": .35, "eye-height3": .25, "mouth-angles": .35}                            # years close the lids and pull at the mouth: against that
 P = {}
 def house(h, **who):
     for k, (seed, age, skin, hair, tone, dress, *more) in who.items(): P[f"{h}_{k}"] = dict(color="gold", house=h, seed=seed, male=k[0] == "m", age=age, skin=skin, hair=hair, tone=tone, dress=dress, more=more[0] if more else {})
 
 house("augustus",
-    m1=(101, 26, 1, "swept", "ash_gold", armor(), dict(ornament="laurel")), m2=(102, 38, 2, "slick", "bronze", caped("armor"), dict(beard="short_full")), m3=(143, 52, 1, "slick", "ash_gold", coat("guard", medals=True), dict(beard="stubble", shape={"cheek-volume": -.5, "cheek-bones": .4, "nose-hump": .3})),
+    m1=(101, 26, 1, "swept", "ash_gold", armor(), dict(ornament="laurel")), m2=(102, 38, 2, "slick", "bronze", caped("armor"), dict(beard="short_full")), m3=(143, 52, 1, "slick", "ash_gold", coat("guard", medals=True), dict(beard="stubble", shape={"cheek-volume": -.5, "cheek-bones": .4, "nose-hump": .3, **AWAKE})),
     m4=(104, 23, 0, "curly", "honey", caped(), dict(stubble=.03)), m5=(105, 41, 3, "side_part", "bronze", coat("court"), dict(beard="pointed")), m6=(106, 71, 1, "thin", "gray_blond", toga()),
-    f1=(111, 35, 1, "chignon", "ash_gold", armor()), f2=(112, 24, 2, "braid", "honey", caped("armor")), f3=(113, 51, 0, "undercut", "ash_gold", coat("guard", cord=True)),
+    f1=(111, 35, 1, "chignon", "ash_gold", armor()), f2=(112, 24, 2, "braid", "honey", caped("armor"), dict(shape={"head-scale-horiz": -.35, "chin-width": -.35, "cheek-volume": -.25})), f3=(113, 51, 0, "undercut", "ash_gold", coat("guard", cord=True)),
     f4=(114, 27, 0, "jaw", "honey", gown()), f5=(115, 40, 3, "braided_crown", "bronze", coat("court")), f6=(116, 68, 1, "half_up", "gray_blond", toga()))
 house("bellona",
     m1=(201, 27, 1, "curly", "honey", armor()), m2=(202, 36, 3, "curly", "bronze", caped("armor"), dict(beard="short_full")), m3=(203, 50, 1, "swept", "ash_gold", coat("hussar", medals=True), dict(beard="moustache")),
@@ -33,7 +34,7 @@ house("bellona",
     f1=(211, 32, 1, "long_curls", "honey", armor()), f2=(212, 24, 3, "braid", "bronze", caped("armor")), f3=(213, 52, 2, "chignon", "ash_gold", coat("hussar")),
     f4=(214, 26, 0, "half_up", "honey", gown()), f5=(215, 39, 2, "long_curls", "bronze", caped()), f6=(216, 66, 1, "braided_crown", "gray_blond", toga()))
 house("julii",
-    m1=(331, 28, 4, "swept", "bronze", armor(), dict(shape={"cheek-volume": -.5, "head-fat": -.35, "cheek-bones": .3})), m2=(302, 37, 5, "coils", "dark_brown", caped("armor"), dict(beard="stubble")), m3=(303, 49, 3, "slick", "bronze", coat("night"), dict(beard="pointed")),
+    m1=(331, 28, 4, "swept", "bronze", armor(), dict(shape={"cheek-volume": -.5, "head-fat": -.35, "cheek-bones": .3})), m2=(302, 37, 5, "coils", "dark_brown", caped("armor"), dict(beard="stubble")), m3=(303, 49, 3, "slick", "bronze", coat("night"), dict(beard="pointed", shape=AWAKE)),
     m4=(304, 24, 3, "shoulder", "bronze", coat("night"), dict(stubble=.02)), m5=(305, 40, 4, "side_part", "honey", toga(), dict(beard="moustache")), m6=(306, 67, 4, "wreath", "gray_blond", toga(), dict(beard="full")),
     f1=(311, 34, 4, "braid", "bronze", armor()), f2=(312, 25, 3, "undercut", "honey", armor()), f3=(313, 50, 5, "cropped", "dark_brown", coat("night")),
     f4=(314, 28, 3, "long_waves", "bronze", gown()), f5=(315, 38, 5, "chignon", "dark_brown", gown()), f6=(316, 65, 4, "straight", "gray_blond", gown()))
@@ -48,7 +49,7 @@ house("telemanus",
     f1=(511, 34, 1, "half_up", "red_gold", armor(), dict(ornament="rings")), f2=(512, 24, 2, "two_braids", "rust", mantle("armor")), f3=(513, 50, 1, "braid", "red_gold", coat("plastron")),
     f4=(514, 26, 1, "long_curls", "red_gold", mantle()), f5=(515, 40, 3, "long_waves", "rust", coat("plastron")), f6=(516, 67, 2, "braided_crown", "gray_blond", mantle()))
 house("raa",
-    m1=(601, 28, 2, "spikes", "ash_gold", armor()), m2=(602, 40, 3, "tied", "bronze", armor(), dict(beard="short_full")), m3=(603, 52, 1, "cropped", "ash", caped("armor"), dict(beard="stubble")),
+    m1=(601, 28, 2, "spikes", "ash_gold", armor()), m2=(602, 40, 3, "tied", "bronze", armor(), dict(beard="short_full", shape={"head-scale-horiz": -.35, "nose-width2": -.4, "nose-width3": -.3, "cheek-volume": -.3})), m3=(603, 52, 1, "cropped", "ash", caped("armor"), dict(beard="stubble", shape={**AWAKE, "head-scale-horiz": -.2, "cheek-volume": -.3})),
     m4=(604, 24, 1, "shoulder", "honey", rim(), dict(stubble=.1)), m5=(605, 38, 4, "ice_braid", "bronze", rim(scarf=False)), m6=(606, 72, 2, "topknot", "gray_blond", rim(), dict(beard="long_beard")),
     f1=(611, 36, 3, "undercut", "bronze", armor()), f2=(612, 25, 1, "two_braids", "ash_gold", armor()), f3=(613, 50, 2, "cropped", "ash", caped("armor")),
     f4=(614, 23, 2, "braid", "honey", rim()), f5=(615, 41, 1, "jaw", "bronze", rim(scarf=False)), f6=(616, 69, 3, "straight", "gray_blond", rim()))
@@ -100,6 +101,7 @@ def person(key):
     if w.get("beard") not in (None, "stubble"): p.stubble = .1
     mates = [k for k in P if k.rsplit("_", 1)[0] == key.rsplit("_", 1)[0] and P[k]["male"] == q["male"]]; j = mates.index(key); people.differ(p, people.deal(len(mates), sum(map(ord, key.rsplit("_", 1)[0])) * 2 + q["male"])[j], .85 if c == "gold" else 1.)      # nobody looks like his neighbor
     if p.brow: people.brows(p, (people.MANS if q["male"] else people.WOMANS)[(j + sum(map(ord, h or c))) % 6])
+    if p.age >= 60: p.shape = {**p.shape, **{k: .7 * v + p.shape.get(k, 0) for k, v in AWAKE.items()}}
     p.name = key; p.wear = w; p.shape = {**p.shape, **{k: v + p.shape.get(k, 0) for k, v in more.pop("shape", {}).items()}}; p.valet = GROUND.get(own or c, 16)
     if w.get("dress") == "toga" and own == "lune": p.valet = 11
     if c == "gold" and p.age >= 48: p.folds = {k: v + p.folds.get(k, 0) for k, v in dict(nose=.25, brow=.2, crow=.3, glabella=.15).items()}      # lines that tell of decisions, not of tired nights
