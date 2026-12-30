@@ -26,19 +26,23 @@ public static class Pacts
     static string First(GameScreen g, int id) => g.PersonName(id).Split(' ')[0];
     static int Ends(PlayerView v, RivalView r) => Math.Min(v.Turns, v.Turn + 1 + Balance.GuestTruce(v.Turns, r.Id));
 
-    /// <summary>Who shall go? Each of the three with what the House loses while they are away.</summary>
+    /// <summary>Who shall go? The portraits of the circle side by side, each with what the House loses while they are away.</summary>
     static void Choose(GameScreen g, RivalView r)
     {
-        var v = g.V; string name = g.HouseName(r.Seat); var window = g.Window; void Done() { g.CloseModal(); if (window != null) g.Open(window); else g.Refresh(); }
-        var (head, body) = Dialogs.Sheet(g, 860, 210, Scene.Over(v.Regions.FirstOrDefault(x => x.Owner == r.Seat)?.Id ?? v.Throne, Scene.Night) with { Lamps = 2.2f, Wash = new(Ui.Of(r.Id), .3f) });
-        var title = head.Add(Kit.Row(20)); title.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd; title.Add(Kit.Badge(r.Id, 84)); var words = title.Add(Kit.Col(0)).Grow().Mid(); words.Add(Kit.Label($"A pledge to {name}", 17, Ui.Ink(r.Id), Ui.Semi).Shadowed()); words.Add(Kit.Label("Who shall be their guest?", 34, Ui.Text, Ui.Title).Shadowed());
-        body.Add(Kit.Label(r.Id == HouseId.Raa ? "A guest is sacred in House Raa. Whoever eats at that table is safer there than at home." : "They will be treated well, for as long as the truce holds. Everybody at the table knows it, and nobody says it.", 18, Ui.Text, wrap: true));
-        body.Add(Kit.Label($"If they accept next turn, neither side can attack the other until turn {Ends(v, r)}. Until then the office of your guest stands empty.", 16, Ui.Dim, wrap: true));
+        const int face = 192; var v = g.V; string name = g.HouseName(r.Seat); var window = g.Window; void Done() { g.CloseModal(); if (window != null) g.Open(window); else g.Refresh(); }
+        var col = g.Dialog(1120); ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", Kit.Slab(1)); col.AddThemeConstantOverride("separation", 0); int home = v.Regions.FirstOrDefault(x => x.Owner == r.Seat)?.Id ?? v.Throne;
+        var head = col.Add(new Control { ClipContents = true }.Quiet()).Min(0, 168); DecideDialog.Backdrop(head, home, Scene.Over(home, Scene.Night) with { Lamps = 2.2f, Wash = new(Ui.Of(r.Id), .3f) }, .8f); var title = head.Add(Kit.Pad(34, 0, 34, 0)).Fill().Add(Kit.Row(24)); title.Add(Kit.Badge(r.Id, 116));
+        var words = title.Add(Kit.Col(3)).Grow().Mid(); words.Add(Kit.Label($"A pledge to {name}", 17, Ui.Ink(r.Id), Ui.Semi).Shadowed()); words.Add(Kit.Label("Who shall be their guest?", 34, Ui.Text, Ui.Title).Shadowed());
+        words.Add(Prose(r.Id == HouseId.Raa ? "A guest is sacred in House Raa. Whoever eats at that table is safer there than at home." : "They will be treated well, for as long as the truce holds. Everybody at the table knows it, and nobody says it.", 16, air: 2).Shadowed());
+        var body = col.Add(Kit.Pad(34, 16, 34, 18)).Add(Kit.Col(14)); body.Add(Kit.Label($"If they accept next turn, neither side can attack the other until turn {Ends(v, r)}. Until then the office of your guest stands empty.", 16, Ui.Dim, wrap: true).Centred());
+        var row = body.Add(Kit.Row(20)); bool first = true;
         foreach (var p in v.Me.Circle.OrderBy(p => p.Office))
         {
-            var o = new Order(OrderKind.Hostage) { House = r.Seat, Person = p.Id }; string? no = g.Why(o); body.Add(Kit.Card(out var c, 12, bg: new Color(Ui.Raised, .6f))); var row = c.Add(Kit.Row(16)); row.Add(Portrait.Of(p, v.Me.Id, 78, p.Loyalty < Balance.Breaking ? Temper.Doubtful : Temper.Loyal));
-            var about = row.Add(Kit.Col(2)).Grow().Mid(); about.Add(Kit.Label(p.Name, 19, Ui.Text, Ui.Semi)); about.Add(Kit.Label($"{p.Office}, loyalty {p.Loyalty:0}", 15, Ui.Dim)); about.Add(Kit.Label(Missed(v, p), 15, Ui.Warn, wrap: true));
-            row.Add(Kit.Button($"Send {FirstName(p)}", () => { g.Give(o); Done(); }, no, $"Send {p.Name}\nThey lose {Balance.GuestDrift * v.Pace:0.#} loyalty each turn far from home, and may slip away.\nCost: {Kit.CostText(Balance.PriceOf(v.Me, o))}", Look.Primary)).Min(150, 40).Mid();
+            if (!first) row.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); first = false; var o = new Order(OrderKind.Hostage) { House = r.Seat, Person = p.Id }; string? no = g.Why(o); var c = row.Add(Kit.Col(8)).Grow(true, true); var tone = Trust(p);
+            var arch = c.Add(new Arch(Portrait.Of(p, v.Me.Id, face, p.Loyalty < Balance.Breaking ? Temper.Doubtful : Temper.Loyal), face, p.Loyalty / 100, tone, Balance.Breaking / 100.0).Named(p.Name)); arch.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+            var line = c.Add(Kit.Row(8)); line.Alignment = BoxContainer.AlignmentMode.Center; line.Add(Kit.Icon(IconOf(p.Office), 18, Ui.Text)); line.Add(Kit.Label($"{p.Office}, loyalty", 16)); line.Add(Kit.Label($"{p.Loyalty:0}", 19, tone, Ui.CondBold)); c.Add(Kit.Label(Missed(v, p), 15, Ui.Warn, wrap: true).Centred());
+            c.Add(Kit.Spring()).Grow(false, true); var send = c.Add(Kit.Button($"Send {FirstName(p)}", () => { g.Give(o); Done(); }, no, $"Send {p.Name}\nThey lose {Balance.GuestDrift * v.Pace:0.#} loyalty each turn far from home, and may slip away.\nCost: {Kit.CostText(Balance.PriceOf(v.Me, o))}")).Min(0, 44); send.Add(Kit.Pad(0, 0, 14, 0).Quiet()).Fill().Add(Kit.Cost(Balance.PriceOf(v.Me, o), g)).SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+            if (no != null) c.Add(Kit.Label(no, 14, Ui.Bad, wrap: true).Centred());
         }
         var foot = body.Add(Kit.Row()); foot.Add(Kit.Button("Nobody goes", Done, tip: "Nobody goes\nEsc", look: Look.Ghost)); body.Add(new Keys(k => { if (k != Key.Escape) return false; Done(); return true; }));
     }
