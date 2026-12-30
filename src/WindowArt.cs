@@ -26,11 +26,6 @@ public partial class Arch : Control
     {
         var p = this.Add(WindowParts.Nameplate(name, wide + 4, size, bare)); float high = p.CustomMinimumSize.Y; p.Size = p.CustomMinimumSize; p.Position = new(Room - 2, Room + wide * 1.2f - high / 2); CustomMinimumSize += new Vector2(0, high / 2); return this;
     }
-    /// <summary>Nobody stands here. The sign of what is missing takes their place, and the plate below stays without a name.</summary>
-    public Arch Vacant(string icon, string words, int size = 17)
-    {
-        float big = wide / 2; var sign = this.Add(Kit.Icon(icon, (int)big, new(Ui.Text, .22f))); sign.Position = new(Room + (wide - big) / 2, Room + wide * .56f - big / 2); sign.Size = new(big, big); return Named(words, size, true);
-    }
     public override void _Draw()
     {
         if (wide <= 0) return; float r = wide / 2 + 6, side = wide * .7f, round = MathF.PI * r, whole = 2 * side + round; var c = new Vector2(Room + wide / 2, Room + wide / 2); int n = (int)(whole / 5.2f) / 2 * 2;

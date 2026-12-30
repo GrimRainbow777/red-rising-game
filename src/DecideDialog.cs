@@ -77,7 +77,7 @@ public static partial class DecideDialog
         Setting Make(string from, string icon, Color tint, int region, Vector3 sun, Func<Scene, Scene>? more = null) { var s = Scene.Over(region, sun); return new(from, icon, tint, region, more?.Invoke(s) ?? s); }
         if (rival != null)
         {
-            var tint = Ui.Ink(rival.Id); int home = v.Regions.FirstOrDefault(r => r.Owner == rival.Seat)?.Id ?? v.Throne; string name = g.HouseName(rival.Seat);
+            var tint = Ui.Ink(rival.Id); int home = Seat(v, rival); string name = g.HouseName(rival.Seat);
             return Events.IsDuel(d.Key) ? Make(name + " calls you out", "duel", tint, home, Scene.Low, s => s with { Wash = new(tint, .5f) }) : Make("An envoy from " + name, d.Key == "guest" ? "guest" : "truce", tint, home, Scene.Behind, s => s with { Wash = new(tint, .3f), Dawn = .9f, Lamps = 1 });
         }
         if (d.Someone is { } who) return Make("In the middle of a feast", "oath", Ui.Of(Caste.Gold), Mine(r => r.Influence), Scene.Night, s => s with { Lamps = 2.6f, Wash = new(Ui.Of(Caste.Gold), .25f) });
@@ -147,20 +147,34 @@ public static partial class DecideDialog
     /// <summary>The left half of the scene: the place from edge to edge, whoever has come in front of it, and their name on a plate at the foot.</summary>
     static Control Stand(PlayerView v, Decision d, RivalView? rival, Person? restless, Setting look)
     {
-        const int face = 360, plate = 62; var all = new Control { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Pass }; Backdrop(all, look.Region, look.Scene, .5f); var (name, rank, sigil) = Called(v, d, rival, restless); var hue = rival != null ? Ui.Of(rival.Id) : sigil == "" ? look.Tint : Hue(sigil); var portrait = Speaker(v, d, rival, restless, face);
+        const int face = 296, plate = 62; var all = new Control { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Pass }; var (name, rank, sigil) = Called(v, d, rival, restless); var hue = rival != null ? Ui.Of(rival.Id) : sigil == "" ? look.Tint : Hue(sigil); var portrait = Speaker(v, d, rival, restless, face); if (portrait is Niche { Bare: true }) { portrait.Free(); portrait = null; }
+        // What has happened is seen above whoever tells of it. When nobody stands there, the picture has the whole room.
+        all.Add(new ColorRect { Color = new("0b0c0e") }.Quiet()).Fill();
+        if (Film(Shows(d.Key)) is { } film) { all.Add(film).Fill(); if (portrait != null) { film.AnchorBottom = .66f; Melt(film, .02f, .62f, 0, true); } else all.Add(Shade(new(0, 0, 0, 0), new(0, 0, 0, .55f), true)).Fill(); } else Backdrop(all, look.Region, look.Scene, .5f);
         if (portrait != null)
         {
             var p = all.Add(portrait.Facing(true)).Quiet(); p.SetAnchorsPreset(Control.LayoutPreset.CenterBottom); (p.OffsetLeft, p.OffsetRight, p.OffsetTop, p.OffsetBottom) = (-face / 2, face / 2, -plate - face * 1.2f, -plate);
+        }
+        if (name != "")
+        {
             var bar = all.Add(new PanelContainer()).Quiet(); bar.SetAnchorsPreset(Control.LayoutPreset.BottomWide); (bar.OffsetTop, bar.OffsetBottom) = (-plate, 0); bar.AddThemeStyleboxOverride("panel", Kit.Shared("lower third", () => Ui.Box(Ui.Silver))); var row = bar.Add(Kit.Row(0)).Quiet();
             var field = row.Add(new PanelContainer()).Quiet().Min(plate); field.AddThemeStyleboxOverride("panel", Ui.Box(hue)); var sign = field.Add(Kit.Icon(sigil, 34, Ui.Onyx)); sign.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
             var words = row.Add(Kit.Pad(16, 0, 12, 0)).Quiet().Grow().Add(Kit.Col(0)).Quiet().Mid(); words.Add(Kit.Label(name, 18, Ui.Onyx, Ui.Bold).Within(Picture - plate - 34, 14)).Quiet(); if (rank != "") words.Add(Kit.Label(rank, 15, new("3c3e43"))).Quiet();
         }
-        else { var sign = all.Add(new TextureRect { Texture = look.Icon == "signal" ? Ui.Crest("rising") : Ui.Icon(look.Icon), Modulate = look.Icon == "signal" ? Colors.White : look.Tint, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps }.Quiet()); sign.SetAnchorsPreset(Control.LayoutPreset.Center); (sign.OffsetLeft, sign.OffsetRight, sign.OffsetTop, sign.OffsetBottom) = (-110, 110, -110, 110); }
+        else if (portrait == null) { var sign = all.Add(new TextureRect { Texture = look.Icon == "signal" ? Ui.Crest("rising") : Ui.Icon(look.Icon), Modulate = look.Icon == "signal" ? Colors.White : look.Tint, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps }.Quiet()); sign.SetAnchorsPreset(Control.LayoutPreset.Center); (sign.OffsetLeft, sign.OffsetRight, sign.OffsetTop, sign.OffsetBottom) = (-110, 110, -110, 110); }
         var edge = all.Add(new ColorRect { Color = Ui.Line }.Quiet()); edge.SetAnchorsPreset(Control.LayoutPreset.RightWide); edge.OffsetLeft = -1; return all;
     }
-    /// <summary>The place where something happens: its picture when there is one, and otherwise the land as it looks from the sky.</summary>
-    public static void Backdrop(Control all, int region, Scene scene, float dim)
+    /// <summary>The picture of the matter itself. Those that have none show a province of the House.</summary>
+    static string Shows(string key) => key switch
     {
+        "truce" => "treaty", "guest" => "guest", "oath" => "kneel", "collapse" => "mine_1", "song" => "gallows", "ledger" => "market_2", "captain" => "fleet_2", "barracks" => "legions_1", "gala" => "gala", "heirloom" => "throne", "pirate" => "pirate", "luxury" => "place_16", "quarterly" => "address", "ambition" => "bribe",
+        "dockstrike" => "strike_2", "deserter" => "raid", "laurel" => "relief", "pitvipers" => "mine_2", "carver" => "market_1", "institute" => "ceremony", "obsidians" => "ice", "stranger" => "weather", "bloodprice" => "duel_2", "shortweight" => "docks_1", "sect" => "docks_2", "opera" => "drama", "fever" => "plague",
+        "slingblades" => "massacre", "base" => "base", "refuge" => "refuge", _ => "",
+    };
+    /// <summary>The place where something happens: its picture when there is one, and otherwise the land as it looks from the sky.</summary>
+    public static void Backdrop(Control all, int region, Scene scene, float dim, string film = "")
+    {
+        if (Film(film) is { } shot) { shot.Modulate = new(.85f, .85f, .87f); all.Add(shot).Fill(); all.Add(Shade(new(0, 0, 0, .1f), new(0, 0, 0, dim), true)).Fill(); return; }
         if (Sight(region) is { } sight) { float night = scene.Sun.Z < 0 ? .55f : .85f; sight.Modulate = new(night, night, night * 1.06f); all.Add(sight).Fill(); if (scene.Wash.A > 0) all.Add(new ColorRect { Color = new(scene.Wash, scene.Wash.A * .22f) }.Quiet()).Fill(); } else all.Add(new Vista(scene)).Fill();
         all.Add(Shade(new(0, 0, 0, .1f), new(0, 0, 0, dim), true)).Fill();
     }

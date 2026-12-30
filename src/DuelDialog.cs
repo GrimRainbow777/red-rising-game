@@ -13,7 +13,7 @@ public static class DuelDialog
     {
         var v = g.V; if (v.Me.Holder(Office.Heir) is not { } mine || r.Circle.Serving(Office.Heir) is not { } theirs) return;
         var planned = g.Orders.FirstOrDefault(o => o.Kind == OrderKind.Duel && o.House == r.Seat); var plan = planned ?? new Order(OrderKind.Duel) { House = r.Seat, Choice = Balance.ToAYield };
-        var tint = Ui.Ink(r.Id); int home = v.Regions.FirstOrDefault(x => x.Owner == r.Seat)?.Id ?? v.Throne; var col = g.Dialog(1240); ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", Kit.Slab(1)); col.AddThemeConstantOverride("separation", 0);
+        var tint = Ui.Ink(r.Id); int home = Seat(v, r); var col = g.Dialog(1240); ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", Kit.Slab(1)); col.AddThemeConstantOverride("separation", 0);
         Container terms = null!; Label chance = null!, stakes = null!;
         col.Add(Stage(v, r, Scene.Over(home, Scene.Low) with { Wash = new(tint, .5f) }, home, c =>
         {
@@ -46,7 +46,7 @@ public static class DuelDialog
     /// <summary>The ring from edge to edge: the own champion on the left, the enemy on the right, both looking at each other, their razors crossed above the words in the middle.</summary>
     public static Control Stage(PlayerView v, RivalView r, Scene scene, int region, Action<VBoxContainer> middle)
     {
-        var all = new Control { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Pass }.Min(0, High); DecideDialog.Backdrop(all, region, scene, .75f);
+        var all = new Control { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Pass }.Min(0, High); DecideDialog.Backdrop(all, region, scene, .7f, "circuit");
         // The words need a quiet ground. It runs out towards both champions.
         foreach (bool left in new[] { true, false }) { var s = all.Add(left ? Shade(new(0, 0, 0, .25f), new(0, 0, 0, .78f), false) : Shade(new(0, 0, 0, .78f), new(0, 0, 0, .25f), false)); s.SetAnchorsPreset(Control.LayoutPreset.FullRect); if (left) s.AnchorRight = .5f; else s.AnchorLeft = .5f; }
         var floor = all.Add(new Ring()).Quiet(); floor.SetAnchorsPreset(Control.LayoutPreset.FullRect);
@@ -57,7 +57,7 @@ public static class DuelDialog
     }
     static void Fighter(Control all, Person? p, HouseId h, bool left, Temper mood)
     {
-        const int edge = 26; float wide = Face + 2 * Arch.Room; var arch = all.Add(new Arch(Portrait.Of(p, h, Face, mood).Facing(left), Face, tone: Ui.Ink(h))); if (p == null) arch.Vacant("heir", "No champion"); else arch.Named(p.Name); float high = arch.CustomMinimumSize.Y;
+        const int edge = 26; float wide = Face + 2 * Arch.Room; var arch = all.Add(new Arch(Portrait.Of(p, h, Face, mood).Facing(left), Face, tone: Ui.Ink(h))); arch.Named(p?.Name ?? "No champion", bare: p == null); float high = arch.CustomMinimumSize.Y;
         arch.SetAnchorsPreset(left ? Control.LayoutPreset.TopLeft : Control.LayoutPreset.TopRight); (arch.OffsetLeft, arch.OffsetRight) = left ? ((float)edge, edge + wide) : (-edge - wide, -edge); (arch.OffsetTop, arch.OffsetBottom) = (10, 10 + high); arch.Quiet();
         var badge = all.Add(Kit.Badge(h, 78)); badge.SetAnchorsPreset(left ? Control.LayoutPreset.TopLeft : Control.LayoutPreset.TopRight); (badge.OffsetLeft, badge.OffsetRight, badge.OffsetTop, badge.OffsetBottom) = left ? (12, 90, 12, 90) : (-90, -12, 12, 90);
         if (p == null) return; int more = h == HouseId.Bellona ? 1 : 0; string tip = more > 0 ? Lore.Of(h).Strength : "Skill with the razor, and luck, decide a duel.";
@@ -110,7 +110,7 @@ public partial class StancePicker : VBoxContainer
             var row = c.Add(Kit.Row(0)); foreach (char s in Duels.All) row.Add(new StanceButton(s, chosen && plan[i] == s, () => { string from = chosen ? plan : new string(answer, Duels.Rounds); changed(from[..n] + s + from[(n + 1)..], mercy); })).Grow();
         }
         if (!toDeath) return;
-        var end = this.Add(Kit.Row(20)); end.Add(Line("bad", $"If {name} wins", Ui.Dim, Ui.Text, 16)).Mid();
+        var end = this.Add(Kit.Row(20)); end.Add(Line(mercy ? "spared" : "death", $"If {name} wins", Ui.Text, Ui.Text, 16)).Mid();
         end.Add(Kit.Choice([(false, $"{foe} dies", $"A death\nThe Golds approve: +{Balance.Stakes(Balance.ToTheDeath).Gold:0} loyalty. A younger champion takes the place, and their House gains a just cause for war against you."),
             (true, "Show mercy", $"Mercy\n{Balance.MercyFame:0} more standing, and no debt of blood. Your Golds lose {Balance.MercyGold:0} loyalty, because they came to see an ending. {foe} lives, and trusts their own House {Balance.MercyDebt:0} less.")], mercy, m => changed(plan, m), font: 15)).Min(400);
     }

@@ -4,6 +4,7 @@ shader_type canvas_item;
 uniform vec2 size = vec2(400.0, 200.0);
 uniform float seed = 0.0;
 uniform vec4 gild : source_color = vec4(0.0);   // the metal of the House on a law that is in force. Its alpha is the strength
+uniform float words = 0.0;                         // how far down the text runs. The sign steps back behind it
 uniform sampler2D relief : filter_linear_mipmap;   // the sign of the law, cut into the stone at the right
 varying vec2 at;
 
@@ -31,6 +32,7 @@ void fragment() {
 	// The light comes from above and a little from the left, so the far edge of every cut catches it.
 	float big = min(size.y - 86.0, 128.0) - 14.0 * gild.a; vec2 uv = (at - vec2(size.x - big - 22.0, 24.0)) / big; float e = 1.4 / big, cut = sign_at(uv);
 	float edge = sign_at(uv - vec2(e * 0.6, e)) - sign_at(uv + vec2(e * 0.6, e));
+	float back = mix(0.42, 1.0, smoothstep(words - 14.0, words + 26.0, at.y)); cut *= back; edge *= back * 1.25;
 	col *= 1.0 - cut * 0.46; col += edge * mix(vec3(0.115), gild.rgb * 0.36, gild.a) + cut * gild.rgb * gild.a * 0.10;
 	vec2 d = min(at, size - at);
 	col += vec3(0.16) * (1.0 - step(1.0, at.y)) + vec3(0.09) * (1.0 - step(1.0, at.x)) - vec3(0.05) * (1.0 - step(2.0, min(size.x - at.x, size.y - at.y)));

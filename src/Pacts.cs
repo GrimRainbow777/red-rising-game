@@ -30,8 +30,8 @@ public static class Pacts
     static void Choose(GameScreen g, RivalView r)
     {
         const int face = 216; var v = g.V; string name = g.HouseName(r.Seat); var window = g.Window; void Done() { g.CloseModal(); if (window != null) g.Open(window); else g.Refresh(); }
-        var col = g.Dialog(1120); ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", Kit.Slab(1)); col.AddThemeConstantOverride("separation", 0); int home = v.Regions.FirstOrDefault(x => x.Owner == r.Seat)?.Id ?? v.Throne;
-        var head = col.Add(new Control { ClipContents = true }.Quiet()).Min(0, 168); DecideDialog.Backdrop(head, home, Scene.Over(home, Scene.Night) with { Lamps = 2.2f, Wash = new(Ui.Of(r.Id), .3f) }, .8f); var title = head.Add(Kit.Pad(34, 0, 34, 0)).Fill().Add(Kit.Row(24)); title.Add(Kit.Badge(r.Id, 116));
+        var col = g.Dialog(1120); ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", Kit.Slab(1)); col.AddThemeConstantOverride("separation", 0); int home = Seat(v, r);
+        var head = col.Add(new Control { ClipContents = true }.Quiet()).Min(0, 168); DecideDialog.Backdrop(head, home, Scene.Over(home, Scene.Night) with { Lamps = 2.2f, Wash = new(Ui.Of(r.Id), .3f) }, .8f, "guest"); var title = head.Add(Kit.Pad(34, 0, 34, 0)).Fill().Add(Kit.Row(24)); title.Add(Kit.Badge(r.Id, 116));
         var words = title.Add(Kit.Col(3)).Grow().Mid(); words.Add(Kit.Label($"A pledge to {name}", 17, Ui.Ink(r.Id), Ui.Semi).Soft()); words.Add(Kit.Label("Who shall be their guest?", 34, Ui.Text, Ui.Title).Soft());
         words.Add(Prose(r.Id == HouseId.Raa ? "A guest is sacred in House Raa. Whoever eats at that table is safer there than at home." : "They will be treated well, for as long as the truce holds. Everybody at the table knows it, and nobody says it.", 16, air: 2).Soft());
         var body = col.Add(Kit.Pad(34, 16, 34, 18)).Add(Kit.Col(14)); body.Add(Kit.Label($"If they accept next turn, neither side can attack the other until turn {Ends(v, r)}. Until then the office of your guest stands empty.", 16, Ui.Dim, wrap: true).Centred());
