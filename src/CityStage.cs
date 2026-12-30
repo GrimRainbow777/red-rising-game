@@ -42,7 +42,8 @@ public partial class CityStage : Control
         var made = city = new CityScene { Facts = CityState.Facts.Of(v, orders, region), Turn = v.Turn }; bool low = Settings.LowGraphics; work = Behind.Run(() => made.Prepare(region, low));
     }
     /// <summary>Behind something that covers the whole screen the city is not drawn, but it stays where it is.</summary>
-    public void Cover(bool on) { if (!open || cam == null) return; Visible = !on; view.RenderTargetUpdateMode = on ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.Always; }
+    public void Cover(bool on) { covered = on; if (!open) return; Visible = !on; if (cam != null) view.RenderTargetUpdateMode = on ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.Always; }
+    bool covered;
     /// <summary>Shows the city, which comes out of the clouds as soon as it is ready.</summary>
     public void Open(PlayerView v, IReadOnlyList<Order> orders, int region) { if (Region != region || city == null || open) Prepare(v, orders, region); else Refresh(v, orders); open = Visible = true; clouds.Visible = true; }
     bool open;
@@ -85,7 +86,7 @@ public partial class CityStage : Control
     }
     /// <summary>The films use the same models. This asks for them and says whether they are there.</summary>
     public static bool Kit() { early ??= Behind.Run(CityParts.Load); if (early.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); early = null; return false; } return early.IsCompleted; }
-    void Begin() { cam = new CityCamera(); view.AddChild(cam); cam.Plan = city!.Plan; cam.Learn(city.Plan, city.State.Roofs); cam.Enter(city.Plan.Stops[0]); Stop = 0; next = -1; hud.Set(city.Plan, seen, Region); cam.Current = true; arrive = Fast4Test ? 1 : 0; view.RenderTargetUpdateMode = SubViewport.UpdateMode.Always; Glide(arrive); cam.Snap(); if (Fast4Test) cover = 0; }
+    void Begin() { cam = new CityCamera(); view.AddChild(cam); cam.Plan = city!.Plan; cam.Learn(city.Plan, city.State.Roofs); cam.Enter(city.Plan.Stops[0]); Stop = 0; next = -1; hud.Set(city.Plan, seen, Region); cam.Current = true; arrive = Fast4Test ? 1 : 0; view.RenderTargetUpdateMode = covered ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.Always; Glide(arrive); cam.Snap(); if (Fast4Test) cover = 0; }
     /// <summary>The way down: out of the clouds from high up, turning a little, to the first view.</summary>
     void Glide(float t)
     {
