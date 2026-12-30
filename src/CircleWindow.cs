@@ -23,8 +23,9 @@ public sealed class CircleWindow : GameWindow
     /// <summary>The fourth place: a lancer without an office. One click puts them into any of the three.</summary>
     void Waiting(Container col, Person p)
     {
-        col.Add(Sheet(out var c, 12, gap: 8)); var row = c.Add(Kit.Row(16)); row.Add(Portrait.Of(p, V.Me.Id, 84)); var about = row.Add(Kit.Col(4)).Mid().Min(330);
+        col.Add(Sheet(out var c, 12, gap: 8)); var row = c.Add(Kit.Row(16)); row.Add(Portrait.Of(p, V.Me.Id, 84)); var about = row.Add(Kit.Col(1)).Mid().Min(330);
         about.Add(Kit.Label(p.Name, 19, Ui.Text, Ui.Semi, wrap: true)); about.Add(new RichBox()).Tip($"The lancer in waiting\nSteps in at once when somebody in the circle falls or leaves.\n{p.Trait}. {Lore.TraitText(p.Trait)}\nWants to be {p.Wants}. Loses {-p.Feels(Balance.WaitingDrift(V.Pace)):0.0} loyalty each turn without an office, and leaves below {Balance.Breaking}.").Add(Kit.Label($"Lancer in waiting. {p.Trait}, wants to be {p.Wants}", 15, Ui.Dim, wrap: true)).Quiet();
+        about.Said(Speech.Say("window Circle", Speech.OfCircle(V, p), p.Id, V.Turn), Ui.Accent, "", 14);
         var skills = about.Add(Kit.Row(6)); foreach (var (name, icon, _, of) in Skills) { var s = skills.Add(new RichBox()).Tip($"{name} {of(p)}\nOut of 10.").Add(Kit.Row(4)).Quiet(); s.Add(Kit.Icon(icon, 16, of(p) >= 8 ? Ui.Accent : Ui.Dim)); s.Add(Kit.Label($"{of(p)}", 17, of(p) >= 8 ? Ui.Text : Ui.Dim, Ui.CondSemi)).Quiet(); skills.Add(Kit.Gap(4)); }
         skills.Add(Kit.Icon("loyalty", 16, p.Loyalty < 40 ? Ui.Warn : Ui.Good)); skills.Add(Kit.Label($"Loyalty {p.Loyalty:0}", 15, p.Loyalty < 40 ? Ui.Warn : Ui.Dim));
         var acts = row.Add(new GridContainer { Columns = 2 }).Grow().Mid(); acts.AddThemeConstantOverride("h_separation", 8); acts.AddThemeConstantOverride("v_separation", 6);

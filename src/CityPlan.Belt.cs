@@ -129,7 +129,7 @@ public sealed partial class CityPlan
             if (b.Zone == Zone.Middle) { b.Paved = .8f; P.Solid("ice_dome", b.Mid, f, 1.05f, P.Pick(Look.HighWalls)); return true; }
             if (b.Zone == Zone.Works) { b.Paved = .3f; int n = b.Wide > 130 ? 3 : 2; for (int i = 0; i < n; i++) P.Solid(i % 2 == 0 ? "sphere_tank" : "refinery", b.Mid + s * (i - (n - 1) / 2f) * 48, f, i % 2 == 0 ? 1.1f : .82f, P.Pick(Look.MiddleWalls)); return true; }
             if (b.Zone != Zone.Palace) return false; b.Paved = .9f; P.Solid("rock_barracks", b.Mid - f * 6, f, new Vector3(.74f, .62f, .74f), Look.MiddleWalls[0]); foreach (int e in new[] { -1, 1 }) P.Solid("fort_tower", b.Mid + s * e * 64 + f * 34, f, 1.25f, Look.MiddleWalls[1]);
-            Say(Zone.Palace, b.Mid, 70, 90, "The keeper's fort", "The keeper of the reserve has one duty: to say no. The Sovereign alone can change it."); return true;
+            Say(Zone.Palace, b.Mid, 70, 90, "The keeper's fort", "The keeper of the reserve has one duty: to say no. Only a Sovereign can change it."); return true;
         }
         public override void Build()
         {

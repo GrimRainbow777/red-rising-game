@@ -46,7 +46,7 @@ public sealed partial class Engine
             1 => "In the mines of Mars they whisper about a place where nobody asks for your number. A few thousand are said to live there.",
             2 => "There is a town under Mars, people say, with lamps and a school. Nobody will say where, and everybody knows somebody who went.",
             3 => "Whole mines on Mars stand empty overnight. The rumors no longer speak of a town under the rock, but of a city.",
-            _ => "Half a million people, the rumors say, live in a city under Mars that is on no map. It will not stay below for ever.",
+            _ => "Half a million people, the rumors say, live in a city under Mars that is on no map. It will not stay below forever.",
         });
         S.Rumor = level; if (level >= Balance.Great && S.Turn >= S.Config.Turns * Balance.CityWakes) Surface(level);
     }

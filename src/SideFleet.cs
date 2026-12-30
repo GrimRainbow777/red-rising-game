@@ -33,7 +33,7 @@ public partial class SidePanel
         if (o.World != V.Me.Orbit) rest += Road(o.World);
         body.Add(Kit.Card(out var box, 10, Ui.Of(foe.Id), gap: 7)); var head = box.Add(Kit.Row(8)); head.Add(Kit.Icon("ship", 20, Ui.Accent)); head.Add(Kit.Label(about, 15, Ui.Text, Ui.Medium, true)).Grow();
         box.Add(Kit.Choice([(Balance.Shell, $"Guns {guns * 100:0}%", $"Guns\nBroadsides at a distance. {rest}"), (Balance.Board, $"Boarding {board * 100:0}%", $"Boarding\nCrews in small craft cut into their hulls. Harder than guns, but one of their ships becomes yours. If it fails, your Grays lose {Balance.BoardHurt:0} loyalty."),
-            (Balance.Speak, $"Voices {least * 100:0}–{most * 100:0}%", $"Voices\nSpeak to the Reds and Blues on their ships over the loudspeakers, and ask them why they fight. It depends on your name among your own Reds and Blues, and on how miserable theirs are.")], way, w => { way = w; if (planned != null) { Game.Orders.Remove(planned); Game.Give(planned with { Choice = w }); } else Rebuild(); }));
+            (Balance.Speak, $"Voices {least * 100:0} to {most * 100:0}%", $"Voices\nSpeak to the Reds and Blues on their ships over the loudspeakers, and ask them why they fight. It depends on your name among your own Reds and Blues, and on how miserable theirs are.")], way, w => { way = w; if (planned != null) { Game.Orders.Remove(planned); Game.Give(planned with { Choice = w }); } else Rebuild(); }));
         string range = $"{least * 100:0}% to {most * 100:0}%", ship = full ? "" : " and take a ship";
         var (title, effect, tip) = way switch
         {

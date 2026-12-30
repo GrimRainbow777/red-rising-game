@@ -95,7 +95,7 @@ public sealed partial class Engine
         Show(HappeningKind.Docks, NewsKind.Politics, rule switch
         {
             DockRule.Toll => $"{NameOf(h)} puts a toll on the docks of Phobos. Whoever trades on Mars pays.",
-            DockRule.Closed => $"{NameOf(h)} closes the docks of Phobos to every other House. No helium-3 leaves Mars without its leave, and all of them have a just cause for war.",
+            DockRule.Closed => $"{NameOf(h)} closes the docks of Phobos to every other House. No helium-3 leaves Mars without its permission, and all of them have a just cause for war.",
             _ => $"{NameOf(h)} opens the docks of Phobos to everybody who comes in peace.",
         }, Lore.Phobos, attacker: h.Seat, success: rule != DockRule.Closed, detail: rule.ToString().ToLowerInvariant());
     }

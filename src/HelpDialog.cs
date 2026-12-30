@@ -161,6 +161,7 @@ public static partial class HelpDialog
     {
         var v = g.V; Lead(c, "Six Colors carry your House. Each one works while it is loyal, afraid, or enough of both.");
         var f = Facts(c); foreach (var x in Enum.GetValues<Caste>()) Fact(f, x.ToString().ToLowerInvariant(), $"{x}s", $"{Lore.ColorJob(x)} {Balance.Resents(x)}s resent any favor to them.", Ui.Of(x));
+        Fact(f, "city", "Listen to them", "Visit a city, go down to its streets and point at somebody. What people say there tells you how their Color feels, and what the province has been through.");
         Part(c, "Your hold on them", "crackdown"); c.Add(Words($"Loyalty and fear add up, but they overlap: 50 of each make a hold of {new Mood { Loyalty = 50, Fear = 50 }.Hold:0}, not of 100.")); var row = c.Add(Kit.Row(8));
         foreach (var (o, tint) in new[] { (Obedience.Willing, Ui.Good), (Obedience.Slowing, Ui.Warn), (Obedience.Striking, Ui.Bad), (Obedience.Defiant, Ui.RebelRed) })
         {
@@ -188,9 +189,12 @@ public static partial class HelpDialog
         Fact(f, "duel", "Duels", $"A white glove is thrown, a White blesses the circle, and two champions step into the Bleeding Place with razors, which only Golds may touch. A challenge costs {Money(v, new Order(OrderKind.Duel))}, and you set the terms. To the death, the winner gains {Balance.Stakes(Balance.ToTheDeath).Fame:0} standing and {Balance.Stakes(Balance.ToTheDeath).Influence:0} influence, and the loser never leaves the circle. If it ends when one yields, about half as much is at stake and nobody dies. If you refuse a challenge, you lose {Odds.Refusal(v.Me.Id):0.#}.");
         Fact(f, "stance_high", "Three rounds", $"Whoever wins two rounds wins the duel. You can leave the stances to your champion or choose them: High beats Bind, Bind beats Low, Low beats High. Every champion has a favorite, and everybody knows it. In a duel to the death you can also order mercy.");
         Fact(f, "reform", "Reforms", $"Lasting laws, bought with influence. Each one wins some Colors, offends others, changes how your House works, and makes the next one {Balance.NextReform:0} influence dearer.");
+        Part(c, "The news", "news"); var said = Facts(c);
+        Fact(said, "standing", "Buy the channels", $"For {Money(v, new Order(OrderKind.Screens) { Key = Balance.Buy })} the news admires you for {Balance.BoughtTurns} turns. Your standing rises by {Balance.BoughtFame * v.Pace:0.#} each turn, and your Golds lose {Balance.BoughtGold:0} loyalty, because they think nobody should have to pay for it.");
+        Fact(said, "cunning", "Bend the story", $"Order it before a risky turn, for {Money(v, new Order(OrderKind.Screens) { Key = Balance.Bend })}. Whatever costs you standing and fear when the turn ends costs {Percent(Balance.BendShare)} less. Coppers hate to write it. If the true pictures come out, you lose everything and {Shame(v, Balance.BendShame)} standing more.");
         Fact(f, "court", "Minor Houses", $"Court them with influence. At {Balance.CourtGoal:0} trust a province joins you with its garrison, and nobody has to die. Each visit also costs your rivals {Balance.CourtRivalry:0} trust there.");
     }
-    static string Meeting => $"If the fleet of a House you are at war with lies over the same world, a province of theirs there offers three ways to attack it. Guns are safest. Boarding is harder and brings you one of their ships. Voices ask their low Colors to turn on their masters, which works best where they are miserable, and always offends your Golds. Each captured ship helps in the next battle, up to {Balance.MostPrizes}.";
+    static string Meeting => $"If the fleet of a House you are at war with lies over the same world, a province of theirs there offers three ways to attack it. Guns are safest. Boarding is harder and brings you one of their ships. Voices ask their low Colors to turn on their masters, which works best where they are miserable, and always offends your Golds.";
     static void War(VBoxContainer c, GameScreen g)
     {
         var v = g.V; Lead(c, "Every attack shows the chance to win before you order it. What it does not show is what the war will cost at home.");
@@ -203,10 +207,14 @@ public static partial class HelpDialog
         Fact(f, "triumph", "A Triumph", $"Take the capital of a world in battle, and the city waits {Balance.TriumphTurns} turns for you to ride through it as its victor. For {Money(v, new Order(OrderKind.Triumph))} it brings " + (Balance.TriumphFame(v.Me.Id) > 0 ? $"{Balance.TriumphFame(v.Me.Id):0} standing and the love of your Golds and Grays. Angry people can turn it into a disaster." : "standing to other Houses. Yours has no use for petals."));
         Fact(f, "imperator", "The last stand", $"A House with few provinces fights harder. Down to its last one, its troops are {Percent(Balance.LastStand(1) - 1)} stronger.");
         Fact(f, "rain", "The Iron Rain", $"Legions fall from orbit in starShells, on any province of the world where your fleet lies. They fight {Percent(Balance.RainBonus - 1)} better. Blues must be willing to fly, and the fleet then refits for {Balance.RestTurns(v.Pace)} turns. With {Balance.GrandRain} legions it costs {Money(v, new Order(OrderKind.IronRain) { Amount = Balance.GrandRain })}." + (v.Me.LongMatch ? $" A match this long is history in the making: at least {Balance.GrandRain} legions have to fall together, and the Whites bless it only for a House with {Balance.BlessingStanding:0} standing." : ""));
+        Fact(f, "play", "The blessing before the Rain", "Before an Iron Rain of yours you see the call, the volunteers and the blessing. The menu decides whether that happens always, once in a match, or never. A click skips it.");
         Fact(f, "parley", "Truce", $"Either side can offer one for {Money(v, new Order(OrderKind.OfferTruce))}. It holds for {Balance.TruceTurns(v.Turns)} turns. While either of you makes a claim, there is none. You can break it, but that costs at least {Shame(v, Balance.BreakShame(v.Me.Id, false))} standing.");
         Fact(f, "ship", "Fleet against fleet", Meeting);
-        Fact(f, "circle", "Guests", $"One of your circle can live with a rival as a pledge. Such a truce holds for {Balance.GuestTruce(v.Turns, HouseId.Bellona)} turns, and breaking it costs far more. Your guest's office stands empty, and a guest may slip away. For House Raa a guest is sacred, and a broken word is never forgotten.");
-        Fact(f, "recruit", "Obsidians", $"Whoever holds the Southern Ice can raise up to {Balance.MostBands} war bands there. Each makes all troops of the House {Percent(Balance.BandStrength)} stronger, for as long as the clans believe that Golds are gods. Anyone with informants there can tell them the truth.");
+        Fact(f, "dock", "Captured ships", $"Each one adds {Percent(Balance.PrizeEdge)} to your chance in the next battle of fleets, and an Iron Rain burns {Percent(Balance.PrizeFuel)} less helium-3. You can crew up to {Balance.MostPrizes}. Below {Balance.CrewLoyalty:0} Blue loyalty a crew may fly home at night.");
+        Fact(f, "circle", "Guests", $"One of your circle can live with a rival as a pledge. Such a truce holds for {Balance.GuestTruce(v.Turns, HouseId.Bellona)} turns, and breaking it costs far more. Your guest's office stands empty, and a guest may slip away.");
+        if (v.Me.Id == HouseId.Raa || v.Rivals.Any(r => r.Id == HouseId.Raa)) Fact(f, "standing", "The manners of House Raa", $"The dragons of the Rim waste nothing. Triumphs and galas bring them no standing, and their legions cost {Percent(1 - Balance.Thrift(HouseId.Raa))} less pay. A guest is sacred to them. If they break their own word, it costs them {Balance.BreakShame(HouseId.Raa, false):0} standing instead of {Balance.BreakShame(HouseId.Bellona, false):0}. Whoever breaks a truce with them never gets another one.", Ui.Ink(HouseId.Raa));
+        Fact(f, "recruit", "Obsidians", $"Whoever holds the Southern Ice can raise up to {Balance.MostBands} war bands there. Each makes all troops of the House {Percent(Balance.BandStrength)} stronger, for as long as the clans believe that Golds are gods.");
+        if (!v.TruthTold) Fact(f, "signal", "The truth on the ice", $"Their own master can take off the helmet. The bands then follow by choice and fight better, but the Golds of that House lose {Balance.TruthOwnGold:0} loyalty. A stranger needs informants there{(v.IsMine(Lore.SouthernIce) ? "" : " and " + Money(v, new Order(OrderKind.Truth) { Region = Lore.SouthernIce }))}. If the clans believe it, they leave their master. They follow whoever told them if that House has at least {Balance.TruthTrust:0} Red loyalty, and otherwise they join the Rising.");
     }
     static void Rising(VBoxContainer c, GameScreen g)
     {
@@ -242,14 +250,19 @@ public static partial class HelpDialog
             // One world has room for all its provinces: what they are, who holds them, and where their roads lead.
             Part(c, "Its provinces", "map"); var land = Facts(c); string Holder(int region) => v.Regions[region].Owner is var owner && owner == v.Seat ? "you" : owner switch { Region.Minor => Lore.Holder(region), Region.Rebels => "the Rising", _ => g.HouseName(owner) };
             foreach (var r in v.Regions) { var info = Lore.Regions[r.Id]; Fact(land, info.Satellite ? "ship" : "map", info.Name, $"{info.Kind}, held by {Holder(r.Id)}. Next to {Listed(v.Links(r.Id).Select(Lore.InText))}.", g.Map.OwnerColor(r.Owner)); }
-            return;
+            Part(c, "The road to Luna", "dock"); Docks(Facts(c)); return;
         }
         Part(c, "Fleet lanes", "ship"); var f = Facts(c); var hop = v.Regions.SelectMany(r => v.Links(r.Id).Select(l => (r.Id, l))).First(x => Lore.Crosses(x.Id, x.l));
         Fact(f, "ship", "Between worlds", $"Legions cross where a lane joins two provinces. Each one burns {Balance.FlightShare(v.Me, Lore.Regions[hop.Id].World, Lore.Regions[hop.l].World):0.##} helium-3, and striking Blues do not fly.");
-        Fact(f, "rain", "Your fleet", $"It lies over one world, and an Iron Rain falls only there. Sending it one lane further costs {Money(v, new Order(OrderKind.Fleet))}. If an enemy fleet is already there, the two fight. " + Meeting);
+        Fact(f, "rain", "Your fleet", $"It lies over one world, and an Iron Rain falls only there. Sending it one lane further costs {Money(v, new Order(OrderKind.Fleet))}. If an enemy fleet is already there, the two fight. The page about war tells you how.");
         Fact(f, "fort", "The home fleet", "Until somebody takes the Citadel, the Sovereign's own ships guard Luna. No other fleet can lie there.");
-        Fact(f, "dock", "The docks of Phobos", Balance.Perk(Lore.Phobos)!);
+        Docks(f);
         if (worlds.Contains(World.Belt)) Fact(f, "ship", "The stations of the Belt", Balance.Perk(Lore.Hildas)!);
+    }
+    static void Docks(Container f)
+    {
+        Fact(f, "dock", "The docks of Phobos", Balance.Perk(Lore.Phobos)!);
+        Fact(f, "credits", "Open, toll or closed", $"The master of Phobos decides with one command. A toll brings {Balance.TollPrice:0} credit a turn for each province on Mars that belongs to somebody else. While the docks are closed, only the master can deliver, and sells helium-3 for {Balance.ClosedPrice:0.#} credits. That hands every other House a just cause for war. Silvers dislike a toll, and closed docks even more.");
     }
     static void Controls(VBoxContainer c, GameScreen g)
     {

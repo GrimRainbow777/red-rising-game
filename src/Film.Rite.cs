@@ -12,7 +12,7 @@ public sealed class Rite(int region, string house, string leader, Paint paint, C
 {
     const float Kneel = 5.0f, Cut = 9.0f, Mark = 11.3f, Top = 1.2f, Stand = -43; Actor chief = null!, white = null!; MeshInstance3D laurel = null!; OrbitView space = null!; readonly List<Actor> children = [];
     public override float Length => 13.6f; protected override CityLook Look => Hall("2c333f"); protected override IEnumerable<string> Pictures => OrbitView.Pictures(Region);
-    public override (string, string) Words(float t) => t < Kneel ? ("The volunteers", "Second-born, duelists and hunters of glory. They stamp one foot, and the hull rings.") : ("The blessing", t < Cut ? $"A White lays the laurel on the brow of {leader}." : t < Mark ? "Iron opens the palm. Let fear leave with the blood." : $"The bloody hand on the face, and nobody in House {house} looks away.");
+    public override (string, string) Words(float t) => t < Kneel ? ("The volunteers", "Second-born, duelists and hunters of glory. They stamp one foot, and the hull rings.") : ("The blessing", t < Cut ? $"A White lays the laurel on the brow of {leader}." : t < Mark ? "Iron opens the palm. Whoever is still afraid may bleed it out here." : $"The bloody hand on the face, and nobody in House {house} looks away.");
 
     protected override void Build()
     {

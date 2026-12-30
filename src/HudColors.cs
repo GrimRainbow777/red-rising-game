@@ -106,7 +106,7 @@ public partial class HudColors : GamePanel
 
     void Mines(VBoxContainer col, Quota planned)
     {
-        var info = new[] { (Quota.Merciful, $"{Balance.QuotaYield(Quota.Merciful) * 100:0}% of the usual helium-3", ", and the Rising grows slower"), (Quota.Standard, "The usual helium-3", ""), (Quota.Brutal, $"{Balance.QuotaYield(Quota.Brutal) * 100:0}% of the usual helium-3", ", and the Rising grows faster") };
+        var info = new[] { (Quota.Merciful, $"{Balance.QuotaYield(Quota.Merciful) * 100:0}% of the usual helium-3", ", and the Rising grows more slowly"), (Quota.Standard, "The usual helium-3", ""), (Quota.Brutal, $"{Balance.QuotaYield(Quota.Brutal) * 100:0}% of the usual helium-3", ", and the Rising grows faster") };
         var box = col.Add(Kit.Col(4)); box.Add(Kit.Heading("Mine quota", "mine"));
         box.Add(Kit.Choice(info.Select(x => (x.Item1, x.Item1.ToString(), $"{x.Item1} quota\n{x.Item2}. The Reds change by {Hud.Signed(Balance.QuotaMood(x.Item1, Game.V.Pace))} loyalty each turn{x.Item3}.\nIt takes no command and stays until you change it.")), planned, Set, Game.V.Over ? "The match is over." : null));
     }

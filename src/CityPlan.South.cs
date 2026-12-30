@@ -45,7 +45,7 @@ public sealed partial class CityPlan
             if (b.Zone == Zone.Palace)
             {
                 P.Solid("chief_hall", b.Mid + P.Ahead * 14, -P.Ahead, new Vector3(1.1f, 1.1f, .92f), Look.HighWalls[0]); foreach (int e in new[] { -1, 1 }) for (int i = 0; i < 3; i++) P.Put("standard", b.Mid - P.Ahead * (74 - i * 7) + P.Right * e * (13 + i * 6), Face(-P.Ahead), 2);
-                Say(Zone.Palace, b.Mid, 70, 70, "The hall of the king", "The doors are made for people of two and a half meters, and they still bow when they come in. Nobody has ever told the king what is written on the crates that the gods send."); return true;
+                Say(Zone.Palace, b.Mid, 70, 70, "The hall of the queen", "The doors are made for people of two and a half meters, and they still bow when they come in. Nobody has ever told the queen what is written on the crates that the gods send."); return true;
             }
             // Two or three long halls, side by side, and wood and boats between them.
             int n = b.Wide > 104 ? 3 : 2; var on = b.Zone == Zone.Works ? f : (Ring - b.Mid).Normalized(); s = Side(on); for (int i = 0; i < n; i++) { var at = b.Mid + s * ((i - (n - 1) / 2f) * 36 + P.Rand(-3, 3)) + on * P.Rand(-10, 6); P.Solid("ice_hall", at, on, new Vector3(P.Rand(1, 1.18f), P.Rand(.95f, 1.2f), P.Rand(1, 1.2f)), P.Pick(Look.LowWalls)); if (P.Chance(.5f)) P.Put("water_tank", at - on * 40 + s * 8, 0, new Vector3(.5f, .3f, .5f), Look.LowWalls[0]); }
@@ -69,7 +69,7 @@ public sealed partial class CityPlan
                 P.Put(piece, at, turn, Vector3.One * size, Look.Rock.Lightened(P.Rand(.22f, .38f)), P.Bare(at) - 3); float w = (piece[^1] switch { 'a' => 92, 'b' => 68, 'c' => 48, _ => 52 }) * size; P.Roofs.Add((at, -P.Ahead, w, w, P.Bare(at) + tall)); spires.Add((at, piece, size, turn, tall)); if (i % 2 == 0 && i < 40) P.Put("griffin_nest", at, P.Rand(0, 6), Vector3.One * 1.5f, Colors.White, P.Bare(at) - 3 + tall + 3 * size);
             }
             for (int i = 0; i < 27 && i < spires.Count; i++) for (int j = i + 1; j < 27 && j < spires.Count; j++) { var (a, _, sa, _, ta) = spires[i]; var (b, _, sb, _, tb) = spires[j]; float d = a.DistanceTo(b); if (d > 165 || spans.Count > 20 || !P.Chance(.55f)) continue; var way = (b - a) / d; float y = Math.Min(P.Bare(a) + ta, P.Bare(b) + tb) * P.Rand(.30f, .52f); var u = a + way * 22 * sa; var v = b - way * 18 * sb; spans.Add((new(u.X, y, u.Y), new(v.X, y + P.Rand(-9, 9), v.Y))); }
-            P.Spots.Add(new(Zone.High, P.At(Heart), 300, 420, "The spires", "Fire twisted this rock, long before there was anybody to see it. Each tribe has a spire of its own, with iron doors at the foot and griffins at the top."));
+            P.Spots.Add(new(Zone.High, P.At(Heart), 300, 420, "The spires", "Golds twisted this rock out of the plain with their machines, long ago. The tribes say that a god did it in one night. Each tribe has a spire of its own, with iron doors at the foot and griffins at the top."));
             // Fires along the roads, and the ships of the clans at their piers.
             foreach (var (a, b, n) in new[] { (L(0, -.47f), L(0, -.78f), 6), (L(0, -.13f), L(0, .20f), 6) }) for (int i = 0; i < n; i++) foreach (int e in new[] { -1, 1 }) P.Put("brazier", a.Lerp(b, (i + .5f) / n) + P.Right * e * 14, i, 1.05f);
             for (int i = -8; i <= 6; i++) { var at = P.Local(i * 62 + 30, 0); while (P.Bare(at) > -3.5f && at.Length() < R * 1.4f) at -= P.Ahead * 4; if (at.DistanceTo(L(.52f, -.62f)) < 120) continue; if (i % 3 == 0) P.Put("pier", at + P.Ahead * 14, Face(-P.Ahead), new Vector3(1.3f, 1, 1.5f), Look.LowWalls[1], 0); P.Put("longship", at - P.Ahead * (20 + 7 * (i & 1)), Face(-P.Ahead) + P.Rand(-.12f, .12f), Vector3.One * P.Rand(.95f, 1.2f), Look.LowWalls[(i + 9) % 3], 0); }
@@ -105,7 +105,7 @@ public sealed partial class CityPlan
         public override IReadOnlyList<Stop> Stops() =>
         [
             View(0, .16f, 4, 7, 930) with { Name = "The spires", Text = "The home of the tribes", Lift = 120, Widest = 2600, Shade = 1600 },
-            new("Ring of fires", Ring, Look.ViewAz, 9, 150) { Text = "The stone faces and the hall of the king", Reach = R * .7f, Widest = 900, Lift = 6 },
+            new("Ring of fires", Ring, Look.ViewAz, 9, 150) { Text = "The stone faces and the hall of the queen", Reach = R * .7f, Widest = 900, Lift = 6 },
             new("Longships", L(-.12f, -.80f), Look.ViewAz + 38, 9, 230) { Text = "Where the clans go out to sea", Reach = 420, Widest = 1100, Floor = p => Math.Max(P.Bare(p), 0) },
             new("House of the gods", Gods, Look.ViewAz + 14, 7, 720) { Text = "Over the clouds, where nobody may go", Reach = 260, Widest = 1700, Lift = 70, Shade = 1600 },
         ];
