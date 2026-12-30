@@ -11,7 +11,7 @@ public static class Footage
 {
     static readonly Dictionary<string, Texture2D> held = []; static readonly HashSet<string> asked = [], missing = []; static int users;
     static string Path(string key) => $"res://assets/footage/{key}.webp";
-    static bool Has(string key) => held.ContainsKey(key) || ResourceLoader.Exists(Path(key));
+    public static bool Has(string key) => held.ContainsKey(key) || ResourceLoader.Exists(Path(key));
 #if DEBUG
     /// <summary>Pictures from any folder, before they are part of the game.</summary>
     public static void Put4Test(string key, Texture2D t) => held[key] = t;
@@ -36,9 +36,9 @@ public static class Footage
     public static string Near(string key) => "near/" + key;
     /// <summary>True when there is nothing to wait for.</summary>
     public static bool Settled(string key) => held.ContainsKey(key) || missing.Contains(key);
-    /// <summary>Whoever shows pictures says so, and lets go when it closes. The last one takes all pictures out of memory.</summary>
+    /// <summary>Whoever shows pictures says so, and lets go when it closes. The last one takes all pictures out of memory, unless somebody new comes in the same moment: a window that is built again needs them all again.</summary>
     public static void Hold() => users++;
-    public static void Release() { if (--users > 0) return; users = 0; held.Clear(); missing.Clear(); }
+    public static void Release() { if (--users == 0) Callable.From(() => { if (users == 0) { held.Clear(); missing.Clear(); } }).CallDeferred(); }
     /// <summary>A long evening before the HC does not collect every picture there is.</summary>
     public static void Trim(ICollection<string> keep) { if (held.Count > 26) foreach (var k in held.Keys.Where(k => !keep.Contains(k)).ToList()) held.Remove(k); }
 }

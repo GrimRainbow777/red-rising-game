@@ -98,11 +98,7 @@ public static class WindowParts
     /// </summary>
     public static T Facing<T>(this T portrait, bool right) where T : TextureRect { int looks = portrait.HasMeta("looks") ? (int)portrait.GetMeta("looks") : 1; portrait.FlipH = looks != 0 && looks > 0 != right; return portrait; }
     /// <summary>The picture of a province as its people see it, over the whole room it is given, or null while nobody has painted it.</summary>
-    public static TextureRect? Sight(int region)
-    {
-        string path = $"res://assets/footage/place_{region}.webp"; if (region < 0 || !ResourceLoader.Exists(path)) return null;
-        return new TextureRect { Texture = GD.Load<Texture2D>(path), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, ClipContents = true }.Quiet();
-    }
+    public static TextureRect? Sight(int region) => region >= 0 && Footage.Has($"place_{region}") ? new Still($"place_{region}") : null;
     static readonly Dictionary<(Color, Color, bool), GradientTexture2D> shades = [];
     /// <summary>A shade that lets words stand on a picture. It runs from the left to the right, or from the top down.</summary>
     public static TextureRect Shade(Color from, Color to, bool down)

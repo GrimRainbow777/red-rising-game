@@ -168,9 +168,9 @@ public partial class Banner : RichButton
     }
     Control Inside(HouseInfo h, World home, string start)
     {
-        var c = new Control().Quiet(); string film = $"res://assets/footage/place_{Lore.HomeOf(h.Id, MapSize.System)![0]}.webp";
+        var c = new Control().Quiet(); string film = $"place_{Lore.HomeOf(h.Id, MapSize.System)![0]}";
         var view = c.Add(new Control { ClipContents = true }).Quiet(); view.SetAnchorsPreset(LayoutPreset.FullRect); view.OffsetLeft = view.OffsetTop = view.OffsetRight = 2;
-        if (ResourceLoader.Exists(film)) { view.Add(new TextureRect { Texture = GD.Load<Texture2D>(film), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered }).Fill().Quiet(); view.Add(Shade()).Fill(); }
+        if (Footage.Has(film)) { view.Add(new Still(film)).Fill(); view.Add(Shade()).Fill(); }
         var pad = c.Add(Kit.Pad(24, 14, 28, 0)).Fill().Quiet(); var row = pad.Add(Kit.Row(28)).Quiet(); var left = row.Add(Kit.Col(10)).Quiet().Mid(); left.Add(Kit.Badge(h.Id, 212)).SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         var people = left.Add(Kit.Row(8)); people.Alignment = BoxContainer.AlignmentMode.Center; people.Tip($"The people of House {h.Name}\nYou rule through an Imperator, a Politico and an Heir. Every match brings others."); int n = 0;
         foreach (var o in Enum.GetValues<Office>()) { var face = Portrait.Of(new Person { Id = (int)h.Id * 3 + n, Name = Lore.Strangers[((int)h.Id * 2 + n++) % Lore.Strangers.Length], Office = o, Wants = o, Command = 5, Cunning = 5, Blade = 4, Loyalty = 80 }, h.Id, 62, Temper.Loyal); people.Add(face).MouseFilter = MouseFilterEnum.Ignore; }

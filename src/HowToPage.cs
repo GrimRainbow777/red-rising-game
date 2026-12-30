@@ -32,7 +32,7 @@ public partial class HowToPage : MenuPage
     static void Chapter(Container into, string numeral, string film, string title, string text)
     {
         var row = into.Add(Kit.Row(20)).Grow(); row.SizeFlagsStretchRatio = 1; var frame = row.Add(new PanelContainer().Quiet()).Min(224, 126); frame.SizeFlagsVertical = SizeFlags.ShrinkBegin; frame.AddThemeStyleboxOverride("panel", Kit.Shared("still", () => { var s = Ui.Box(Colors.Black, 1, Ui.Line); return s; }));
-        if ($"res://assets/footage/small/{film}.webp" is var path && ResourceLoader.Exists(path)) frame.Add(new TextureRect { Texture = GD.Load<Texture2D>(path), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered }).Quiet();
+        if (Footage.Has("small/" + film)) frame.Add(new Still("small/" + film));
         var body = row.Add(Kit.Col(7)).Grow(); var head = body.Add(Kit.Row(12)); head.Add(Kit.Label(numeral, 18, Ui.Mute, Ui.Title)); head.Add(Kit.Label(title, 18, Ui.Text, Ui.Head)); var l = body.Add(Kit.Label(text, 15, new("dcdddf"), Ui.Serif, true)); l.AddThemeConstantOverride("line_spacing", 7);
     }
     /// <summary>A key of the keyboard.</summary>
