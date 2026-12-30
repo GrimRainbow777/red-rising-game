@@ -503,7 +503,7 @@ public sealed partial class Engine
         {
             var r = S.Regions[o.Region];
             if (o.Key == "obsidians" && r.Owner == h.Seat && S.TruthTold && !h.Freed) Refund(h, o, "The clans have heard the truth, and nobody came down from the ice.");
-            else if (r.Owner != h.Seat) Refund(h, o, $"{Upper(Place(r.Id))} was lost before the {(o.Kind == OrderKind.Recruit ? "new legions were" : "building was")} ready.");
+            else if (r.Owner != h.Seat) Refund(h, o, $"You lost {Place(r.Id)} before the {(o.Kind == OrderKind.Recruit ? "new legions were" : "building was")} ready.");
             else if (o.Key == "obsidians") RaiseObsidians(h);
             else if (o.Kind == OrderKind.Recruit) r.Troops += o.Amount;
             else if (o.Works == Works.Forts) r.Forts++; else if (o.Works == Works.Mines) r.Mines++; else r.Markets++;
@@ -645,10 +645,10 @@ public sealed partial class Engine
     void Betray(House h, Person p)
     {
         var rival = Alive.Where(o => o != h).OrderByDescending(o => h.Relations[o.Seat] == Relation.War).ThenByDescending(o => o.Standing).FirstOrDefault();
-        string text, cost = "";
+        string text, cost = ""; int along = 0;
         if (p.Office == Office.Imperator)
         {
-            var r = Held(h).MaxBy(x => x.Troops)!; int lost = r.Troops / 2; r.Troops -= lost;
+            var r = Held(h).MaxBy(x => x.Troops)!; int lost = r.Troops / 2; r.Troops -= lost; along = lost;
             text = $"{p.Name}, Imperator of {NameOf(h)}, deserts" + (lost > 1 ? $" and takes {lost} legions along." : lost == 1 ? " and takes a legion along." : ".");
             if (lost > 0 && rival != null && Nearest(rival, r.Id) is { } camp) { camp.Troops += lost; text += $" They now march for {NameOf(rival)}."; }
         }
@@ -659,7 +659,7 @@ public sealed partial class Engine
             text = $"{p.Name}, Politico of {NameOf(h)}, sells every secret of the House" + (rival != null ? $" to {NameOf(rival)}." : ".");
         }
         else { Shame(h, Balance.HeirShame); h.Mood(Color.Gold).AddLoyalty(-Balance.HeirGold); cost = $"Your Golds lose {Balance.HeirGold} loyalty. "; text = $"{p.Name}, Heir of {NameOf(h)}, denounces the House in public."; }
-        Show(HappeningKind.Betrayal, NewsKind.Politics, text, attacker: p.Office == Office.Heir || rival == null ? -1 : rival.Seat, defender: h.Seat, tale: new("") { Detail = p.Office.ToString().ToLowerInvariant(), Who = p.Name });
+        Show(HappeningKind.Betrayal, NewsKind.Politics, text, attacker: p.Office == Office.Heir || rival == null ? -1 : rival.Seat, defender: h.Seat, tale: new("") { Detail = p.Office.ToString().ToLowerInvariant(), Who = p.Name, Sum = along });
         Tell(h, NewsKind.Bad, $"{cost}The loyalty of {p.Name.Split(' ')[0]} had fallen to {p.Loyalty:0}.", tale: Own);
         Replace(h, p);
     }

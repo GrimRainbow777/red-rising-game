@@ -95,7 +95,7 @@ A cape for every wound | What does one wear to be stabbed? Dark red, darlings, a
 @ > drama pell
 Hearts of the High City | Part six hundred. Lavia finds out that her maid is her sister and that her sister is a Copper. She faints upwards, because it is on Luna. | Half of the Society was late for work on the day of the wedding. The Silvers have worked out what it cost.
 The heir and the harvester | He is Gold, she is a Brown, and there is a great deal of wheat between them. Of course it ends badly. We are a decent channel. | There is a second ending. It is passed around on datapads.
-The laughing cellar | Three Browns, one kitchen, and a master who never comes down the stairs. You will hear laughter. It is on a tape, so please do not worry. | The tape is forty years old. Most of the people who laugh on it are dead.
+The laughing cellar | Three Browns, one kitchen, and a master who never comes down the stairs. You will hear laughter. It is recorded, so please do not worry. | The recording is forty years old. Most of the people who laugh on it are dead.
 Knives and candles | A night at an old castle, eleven guests, ten beds. Who did it? Write to us. The first right answer wins the eleventh bed. | The writer of the series dines with the high families. Some of them have asked him for changes.
 @ > gala pell
 Who wore what | One staircase, two hundred capes. Somebody came in blue, my dears. In blue! I have to lie down, and then I shall tell you who it was. | The seating plan of that evening was worth more than the capes. This House has a copy.
@@ -164,7 +164,7 @@ Guess who paid for this | A villa, a boat, a small forest. Our viewers match the
 @ > docks harrow
 How many crates fit in a fog? | A camera forgot to switch itself off at a pier. Forty crates in, fifty-one crates out. A beautiful fog, by the way. | The eleven crates were blankets, bandages and flour. No weapons. It makes one think.
 @ > circuit flamma
-The fight they never showed | No sand, no White and no names. Two people in a cellar, for bread. I should not talk about it, my darlings. I could not talk for an hour after it. | The winner gave half of the bread to the loser. That is why it was forbidden.
+The fight they never showed | No marble, no White and no names. Two people in a cellar, for bread. I should not talk about it, my darlings. I could not talk for an hour after it. | The winner gave half of the bread to the loser. That is why it was forbidden.
 @ > pirate table
 The wrong subtitles | Somebody writes new words under the speeches of the high families. We are not amused, my colleague says. He says it with a cushion in front of his face. | The writer is good. This House has been quoted twice, and both times it sounded more honest.
 """;
@@ -198,12 +198,12 @@ The wrong subtitles | Somebody writes new words under the speeches of the high f
     /// <summary>What runs between the news on the ticker.</summary>
     static readonly string[] Slogans =
     [
-        "Obedience. Sacrifice. Prosperity.", "Every Color in its place", "Your work feeds the worlds", "Report what you hear. Hear more", "A quiet street is a happy street", "Dig deep, sleep well", "Order is love", "The Society sees you",
+        "Order above, work below, peace for all", "Every Color in its place", "Your work feeds the worlds", "Report what you hear. Hear more", "A quiet street is a happy street", "Dig deep, sleep well", "Order is love", "The Society sees you",
         "Clean hands, clear Sigils", "Ask nothing twice", "Be punctual, be proud, be brief", "One pyramid, many stones", "Silence is also a service", "Your neighbor may need our help", "Sigils must be visible at all times", "Whoever asks for less has more",
     ];
     static readonly string[] Trifles =
     [
-        "Lost: one white glove, left hand. No questions asked", "Fauxwar tonight: the home team is said to have won", "Lift nine is working again, please do not all come", "Rain in the upper levels has been moved to Thursday", "The opera is sold out, also the seats behind the column",
+        "Lost: one white glove, left hand. No questions asked", "FauxWar tonight: the home team is said to have won", "Lift nine is working again, please do not all come", "Rain in the upper levels has been moved to Thursday", "The opera is sold out, also the seats behind the column",
         "The price of candles is rising. Nobody knows why", "A swan has escaped. Do not feed it, it belongs to somebody", "The museum of the Conquering is free today for whoever can hum the anthem backwards", "Bread queue nine now begins in street eleven",
         "Horses: Thunder before Marble Lady. Thunder is said to have had help", "Found: a scythe. The owner is asked to come in person", "The Board wishes everybody good health and will check it", "Winner of the poetry prize: a poem about the jury",
         "Moving pavement four runs backwards today. Please face the other way", "A Copper has smiled. It was a mistake in the form", "Bloodchess: White gives up. The player, not the priest", "Please do not hum in the lifts", "The daily address was one minute shorter. Experts are looking into it",

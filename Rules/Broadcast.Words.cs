@@ -33,7 +33,7 @@ public static partial class Broadcast
         {
             bool place = (s.Headline + s.Lead + s.Facts).Contains("{P}") || (s.Headline + s.Lead + s.Facts).Contains("{at}"); int region = where[(v.Salt + turn * 5 + (int)c) % where.Count];
             if (Fill(s.Headline, Slots(region)).Length > LongestHeadline || Fill(s.Lead, Slots(region)).Length > LongestLead) region = where.MinBy(r => Lore.Where(r).Length); var slots = Slots(region);
-            return new Story(turn, c, "filler", Fill(s.Headline, slots), Fill(s.Lead, slots), Fill(s.Facts, slots), place ? region : -1, s.Footage, s.Speaker.Split(',') is var who ? who[(v.Salt + turn) % who.Length] : "", Offered - i, false);
+            return new Story(turn, c, "filler", Fill(s.Headline, slots), Fill(s.Lead, slots), Fill(s.Facts, slots), place ? region : -1, s.Footage, Teller(s.Speaker, s.Lead, v.Salt + turn), Offered - i, false);
         })];
     }
 

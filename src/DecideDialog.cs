@@ -85,7 +85,7 @@ public static partial class DecideDialog
         return d.Key switch
         {
             "collapse" => Make("A report from the mines", "tunnel", Ui.Of(Caste.Red).Lightened(.1f), mine, Scene.Low),
-            "song" => Make("A report from the common", "song", Ui.Of(Caste.Red).Lightened(.1f), mine, Scene.Night, s => s with { Lamps = 2.4f }),
+            "song" => Make("A report from the Common", "song", Ui.Of(Caste.Red).Lightened(.1f), mine, Scene.Night, s => s with { Lamps = 2.4f }),
             "ledger" => Make("Your Coppers ask for an hour", "copper", Ui.Of(Caste.Copper).Lightened(.1f), trade, Scene.Day),
             "captain" => Make("A report from the fleet", "blue", Ui.Of(Caste.Blue), trade, Scene.Behind, s => s with { Rise = .5f, Shift = .2f, Lamps = 2, Dawn = .6f }),
             "barracks" => Make("A visitor from the barracks", "legion", Ui.Of(Caste.Gray).Lightened(.1f), seat, Scene.Low with { X = .85f }),
@@ -138,7 +138,7 @@ public static partial class DecideDialog
         if (d.Someone is { } s) return (s.Name, "A lancer without a House", "gold"); if (d.Key == "ambition" && restless != null) return (restless.Name, $"Your {restless.Office}", "gold");
         if (Brings(d.Key) is not { } w) return ("", "", ""); string who = d.Key switch
         {
-            "collapse" or "pitvipers" => "A HeadTalk of the mines", "song" => "A gammaRed of the common", "deserter" => "A courier in chains", "laurel" => "A Helldiver", "dockstrike" => "A docker", "ledger" => "Your first auditor", "quarterly" => "A Copper from Luna", "captain" => "The captain", "sect" => "A young pilot",
+            "collapse" or "pitvipers" => "A headTalk of the mines", "song" => "A Red of the Common", "deserter" => "A courier in chains", "laurel" => "A Helldiver", "dockstrike" => "A docker", "ledger" => "Your first auditor", "quarterly" => "A Copper from Luna", "captain" => "The captain", "sect" => "A young pilot",
             "barracks" => "A centurion", "slingblades" => "A sergeant of the watch", "base" or "refuge" => "One of your informants", "carver" => "The carver", "opera" => "The composer", "gala" => "The host of the night", "heirloom" => "A bannerman", "bloodprice" => "The family of the dead", "institute" => "A bannerman", "luxury" => "A Silver from Luna", "stranger" => "A stranger", "obsidians" => "One of the clans of the ice", "shortweight" => "An owner of cargo", "fever" => "Your first physician", _ => "",
         };
         return (who, GameScreen.Upper(w.Color), w.Color);

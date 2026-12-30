@@ -55,6 +55,11 @@ public static partial class Broadcast
         _ => "The holoNet. You did not see this here.",
     };
 
+    /// <summary>How three of them speak to those who watch. Nobody else says these words.</summary>
+    static readonly (string Word, string Key)[] manners = [("darling", "flamma"), ("y dears", "pell"), ("y friend", "lorne"), ("y colleagues", "lorne")];
+    /// <summary>Which of the speakers of a story tells it: the one whose manner it has, and otherwise they take turns.</summary>
+    static string Teller(string speakers, string lead, int nth) { var all = speakers.Split(','); return manners.FirstOrDefault(m => lead.Contains(m.Word) && all.Contains(m.Key)).Key ?? all[nth % all.Length]; }
+
     // ------------------------------------------------------------ who owns the screens
 
     /// <summary>Who owns the screens in the player's lands now.</summary>
@@ -164,7 +169,7 @@ public static partial class Broadcast
             }
             if (take == null) { headline = Fresh(Fill(section.Plain, slots), used); lead = dark ? Dark[(v.Salt + turn * 3 + place) % Dark.Length] : Fill(Quiet[(v.Salt + turn + place) % Quiet.Length], slots); }
             string footage = dark ? "black" : take?.Footage ?? section.Footage; if (footage == "place" && region < 0) footage = "senate";
-            var speakers = (take?.Speaker ?? section.Speaker).Split(','); return new(turn, take?.Channel ?? section.Channel, section.Key, headline, lead, facts, region, footage, dark ? "" : speakers[nth % speakers.Length], Weight(m), yours) { Plain = Fill(section.Plain, slots) };
+            return new(turn, take?.Channel ?? section.Channel, section.Key, headline, lead, facts, region, footage, dark ? "" : Teller(take?.Speaker ?? section.Speaker, lead, nth), Weight(m), yours) { Plain = Fill(section.Plain, slots) };
         }
         /// <summary>When every other way to say it has been used, the news says honestly that it is not the first time.</summary>
         string Fresh(string plain, HashSet<string> used)
@@ -211,14 +216,18 @@ public static partial class Broadcast
 
     /// <summary>Words with an s at the end that are no verbs, as they come after a name.</summary>
     static readonly HashSet<string> loose = ["as", "always", "this", "its", "less", "besides"];
+    /// <summary>Small words that may stand between a name and its verb: "the clans still hold".</summary>
+    static readonly string[] between = [" still", " now", " never", " always", " only", " also"];
     /// <summary>Some names are more than one: the clans of the ice, the Venusian Shipyards. The verb after such a name has to follow.</summary>
     static string Agree(string name, string rest)
     {
         if (!name.StartsWith("the clans") && !name.EndsWith("Docks") && !name.EndsWith("yards") && !name.EndsWith("Americas")) return rest;
+        if (between.FirstOrDefault(w => rest.StartsWith(w + " ")) is { } small) return small + Agree(name, rest[small.Length..]);
         int end = 1; while (end < rest.Length && char.IsAsciiLetterLower(rest[end])) end++; if (rest == "" || rest[0] != ' ' || end < 3) return rest; string verb = rest[1..end], tail = rest[end..];
         string many = verb switch { "is" => "are", "was" => "were", "has" => "have", "does" => "do", "goes" => "go", _ => loose.Contains(verb) || !verb.EndsWith('s') ? verb : verb.EndsWith("shes") || verb.EndsWith("ches") || verb.EndsWith("sses") ? verb[..^2] : verb.EndsWith("ies") ? verb[..^3] + "y" : verb[..^1] };
         if (many != verb && tail.IndexOf(" its ") is >= 0 and < 14 and var own) tail = tail[..own] + " their " + tail[(own + 5)..]; return $" {many}{tail}";
     }
+    static readonly string[] leads = [" of ", " in ", " over ", " at ", " from ", " for ", " to "];
     /// <summary>Fills in names and places. A sentence begins with a capital, also when a name such as "the Rising" opens it.</summary>
     static string Fill(string text, Dictionary<string, string> slots)
     {
@@ -227,7 +236,9 @@ public static partial class Broadcast
         for (int i = 0; i < text.Length;)
         {
             int open = text.IndexOf('{', i); if (open < 0) { Put(text[i..]); break; }
-            int close = text.IndexOf('}', open); Put(text[i..open]); string name = slots[text[(open + 1)..close]]; Put(name); (text, i) = (Agree(name, text[(close + 1)..]), 0);
+            int close = text.IndexOf('}', open); Put(text[i..open]); string key = text[(open + 1)..close], name = slots[key]; Put(name);
+            // The verb belongs to somebody else in "the garrison {at} was" and in "the walls of {P} have".
+            bool other = key is "at" or "on" || leads.Any(text[..open].EndsWith); (text, i) = (other ? text[(close + 1)..] : Agree(name, text[(close + 1)..]), 0);
         }
         return s.ToString();
     }

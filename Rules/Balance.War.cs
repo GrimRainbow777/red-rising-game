@@ -13,13 +13,13 @@ public static partial class Balance
     public static double FleetChance(PlayerView v, RivalView r) => FleetChance(v.Me.Circle, r.Circle, v.Me.Prizes - r.Prizes);
     public static double BoardChance(double guns) => Math.Max(.05, guns - BoardRisk);
 
-    /// <summary>What a House is worth to the low Colors on a ship. The Reds shovel and weld, and the Blues steer.</summary>
+    /// <summary>What a House is worth to the lowColors on a ship. The Reds shovel and weld, and the Blues steer.</summary>
     public static double Crew(House h) => (h.Mood(Color.Red).Loyalty + h.Mood(Color.Blue).Loyalty) / 2;
     /// <summary>Chance that the crews of an enemy fleet turn on their masters. Mine is how your own Reds and Blues speak of you, and theirs how content those over there are.</summary>
     public static double SpeakChance(double mine, double theirs) => Math.Clamp(.35 + (mine - theirs) / 100, .05, .85);
     /// <summary>The same, as far as the player can know. Without informants in a province of that House it is a wide guess.</summary>
     public static (double Least, double Most) SpeakGuess(PlayerView v, RivalView r) => (SpeakChance(Crew(v.Me), r.Crew + 5 ?? 80), SpeakChance(Crew(v.Me), r.Crew - 5 ?? 40));
-    /// <summary>Speaking to the low Colors of another House offends the Golds, whoever does it. If the crews listen, your own Reds and Blues are proud, their Blues are ashamed, and the Rising grows in the provinces of both Houses, because others heard it too.</summary>
+    /// <summary>Speaking to the lowColors of another House offends the Golds, whoever does it. If the crews listen, your own Reds and Blues are proud, their Blues are ashamed, and the Rising grows in the provinces of both Houses, because others heard it too.</summary>
     public const double SpeakGold = 5, SpeakPride = 3, SpeakBlue = 6, SpeakRising = 2;
     /// <summary>Below this loyalty of the Blues, the crew of a captured ship may turn around and fly home, with this chance each turn.</summary>
     public const double CrewLoyalty = 40; public static double CrewLeaves(double pace) => .2 * pace;

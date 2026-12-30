@@ -21,7 +21,7 @@ public sealed class Triumph(int region, bool well, bool chains, string house, st
         string city = Lore.InText(Region); if (!well && t >= Shot) return ("The Triumph", t < Empty ? "Somebody on a roof has waited for this day." : told);
         return t < Near ? ("The Triumph", $"House {house} rides through {city} behind four white horses.") : t < Crowd ? (victor, "Red petals, because blood was shed for this day.") : t < Stairs ? ("The Triumph", chains ? "Those who lost the city walk behind the chariot in chains." : "There is bread on every corner, and nobody asks who pays for it.") : (victor, $"The laurel, on the white stairs {Lore.Where(Region)}.");
     }
-    /// <summary>Who stands where: high Colors near the palace, and the low ones at the far end of the avenue.</summary>
+    /// <summary>Who stands where: highColors near the palace, and the low ones at the far end of the avenue.</summary>
     Dressed Somebody(Zone zone, int n)
     {
         string[] all = zone switch { Zone.High => ["Gold", "Silver", "Gold", "Copper", "Violet", "White"], Zone.Low => ["Red", "Brown", "Red", "Orange", "Child", "Red"], _ => ["Copper", "Yellow", "Green", "Blue", "Orange", "Pink", "Violet", "Brown", "Child", "Red"] }; return Wardrobe.Of(all[(int)(War.Roll(n, 11) * all.Length)], zone, n, Region);
