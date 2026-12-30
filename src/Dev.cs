@@ -217,8 +217,8 @@ public partial class Dev : Node
             // faith N N N: the loyalty of the three offices from now on, and with -1 the chair is empty
             case "faith": for (int i = 0; i < 3; i++) if (G!.V.Me.Holder((Office)i) is { } p) { if (a[i + 1] == "-1") G.V.Me.Circle.Remove(p); else p.Loyalty = double.Parse(a[i + 1]); } G!.Refresh(); break;
             case "calm": G!.Map.Skip(); await Frames(2); G.CloseModal(); await Frames(1); break;
-            // What the small HC costs: cast off|on, with "jank" before and after
-            case "cast": { var c = G!.Get<HudCast>(); c.Visible = a[1] == "on"; c.ProcessMode = c.Visible ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled; break; }
+            // What the small HC costs: cast cost (its own code), cast off|on (with "jank" before and after)
+            case "cast": { var c = G!.Get<HudCast>(); if (a[1] == "cost") { GD.Print($"small HC: {c.Cost4Test}"); break; } c.Visible = a[1] == "on"; c.ProcessMode = c.Visible ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled; break; }
             // Who owns the screens: signal clear|bought|black|stolen
             case "signal":
             {

@@ -120,18 +120,18 @@ public partial class HcTicker : Control
     /// <summary>The tag stands still on the left, on a plate of its own color.</summary>
     public void Say(string tag, Color metal, IEnumerable<string> lines)
     {
-        var list = lines.ToList(); string all = tag + "|" + string.Join("|", list); if (all == said) return; said = all; (this.tag, this.metal) = (tag, metal); strip.Lines = list; strip.Ink = Ui.Text; if (Rests) (x, rest) = (0, 1.5f); Fit(); QueueRedraw();
+        var list = lines.ToList(); string all = tag + metal + "|" + string.Join("|", list); if (all == said) return; said = all; (this.tag, this.metal) = (tag, metal); strip.Lines = list; strip.Ink = Ui.Text; if (Rests) { (x, rest) = (Strip.Air + FontSize * .96f - 8, 1.8f); veil.QueueRedraw(); } Fit(); QueueRedraw();
     }
     /// <summary>The words come out of the dark and go back into it. No letter is cut by the edge.</summary>
-    void Veil(Control on) { float w = FontSize * 1.6f, h = on.Size.Y; Color a = Back, b = new(Back, 0); on.DrawPolygon([new(0, 1), new(w, 1), new(w, h), new(0, h)], [a, b, b, a]); on.DrawPolygon([new(on.Size.X - w, 1), new(on.Size.X, 1), new(on.Size.X, h), new(on.Size.X - w, h)], [b, a, a, b]); }
+    void Veil(Control on) { float w = FontSize * 1.6f, h = on.Size.Y; Color a = Back, b = new(Back, 0); if (rest <= 0) on.DrawPolygon([new(0, 1), new(w, 1), new(w, h), new(0, h)], [a, b, b, a]); on.DrawPolygon([new(on.Size.X - w, 1), new(on.Size.X, 1), new(on.Size.X, h), new(on.Size.X - w, h)], [b, a, a, b]); }
     float Plate => tag == "" ? 0 : Ui.Semi.GetStringSize(tag, fontSize: FontSize).X + FontSize * 2;
     void Fit() { window.Position = new(Plate, 0); window.Size = new(Math.Max(0, Size.X - Plate), Size.Y); strip.High = Size.Y; strip.FontSize = FontSize; strip.Measure(); strip.Still = Rests && strip.Alone <= window.Size.X - 8 ? window.Size.X : 0; veil.Visible = strip.Still == 0; strip.Size = new(strip.Round * 2 + Strip.Widest, Size.Y); strip.QueueRedraw(); }
-    public override void _Process(double delta) { if (!IsVisibleInTree() || strip.Round <= 0) return; if (strip.Still > 0) { strip.Position = default; return; } if (rest > 0) { rest -= (float)delta; strip.Position = new(-x, 0); return; } x = (x + (float)delta * Speed) % strip.Round; strip.Position = new(-x, 0); }
+    public override void _Process(double delta) { if (!IsVisibleInTree() || strip.Round <= 0) return; if (strip.Still > 0) { strip.Position = default; return; } if (rest > 0) { rest -= (float)delta; strip.Position = new(-x, 0); if (rest <= 0) veil.QueueRedraw(); return; } x = (x + (float)delta * Speed) % strip.Round; strip.Position = new(-x, 0); }
     public override void _Draw() { DrawRect(new(default, Size), Back); DrawRect(new(0, 0, Size.X, 1), Ui.Faint); if (tag == "") return; DrawRect(new(0, 0, Plate, Size.Y), metal); DrawString(Ui.Semi, new(0, Size.Y / 2 + FontSize * .36f), tag, HorizontalAlignment.Center, Plate, FontSize, Ui.Onyx); }
 
     sealed partial class Strip : Control
     {
-        public const float Widest = 2400; public List<string> Lines = []; public Color Ink; public float High, Round, Still; public int FontSize = 16; public float Alone => Lines.Count == 1 ? Ui.Medium.GetStringSize(Lines[0], fontSize: FontSize).X : 9999; const float Air = 26; readonly List<float> starts = [];
+        public const float Widest = 2400; public List<string> Lines = []; public Color Ink; public float High, Round, Still; public int FontSize = 16; public float Alone => Lines.Count == 1 ? Ui.Medium.GetStringSize(Lines[0], fontSize: FontSize).X : 9999; public const float Air = 26; readonly List<float> starts = [];
         public Strip() { MouseFilter = MouseFilterEnum.Ignore; }
         /// <summary>A short program is repeated until it is wider than any screen. Its size must say so, because nothing is drawn of a control that has left the screen.</summary>
         public void Measure() { starts.Clear(); Round = 0; foreach (var l in Lines) { starts.Add(Round); Round += Ui.Medium.GetStringSize(l, fontSize: FontSize).X + Air * 2 + FontSize * .7f; } }

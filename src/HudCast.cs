@@ -52,7 +52,15 @@ public partial class HudCast : GamePanel
     /// <summary>Opens the great HC at the story that runs here now.</summary>
     void Open() => Game.Toggle(new NewsWindow { First = program.Count > 0 ? program[at] : null });
 
-    public override void _Process(double delta)
+#if DEBUG
+    /// <summary>What the code of the small HC has cost since the last question, in milliseconds a frame.</summary>
+    public string Cost4Test { get { double ms = clock4Test.Elapsed.TotalMilliseconds / Math.Max(1, frames4Test); (int n, frames4Test) = (frames4Test, 0); clock4Test.Reset(); return $"{ms:0.000} ms a frame over {n} frames"; } }
+    readonly System.Diagnostics.Stopwatch clock4Test = new(); int frames4Test;
+    public override void _Process(double delta) { clock4Test.Start(); Run(delta); clock4Test.Stop(); frames4Test++; }
+#else
+    public override void _Process(double delta) => Run(delta);
+#endif
+    void Run(double delta)
     {
         if (!IsVisibleInTree() || program.Count == 0) return; float d = Math.Min((float)delta, .1f); clock += d; due += d; stay += d; if (fresh > 0 && proud < New && (proud += d) >= New) Say();
         if (turned < 1) { turned = Math.Min(1, turned + d / .7f); if (turned >= 1) { front = 1 - front; seen = program[at]; Say(); } } else if (stay > Stay && !over && program.Count > 1 && signal != Signal.Black) { stay = 0; at = (at + 1) % program.Count; Put(1 - front, program[at]); turned = 0; due = 9; }
