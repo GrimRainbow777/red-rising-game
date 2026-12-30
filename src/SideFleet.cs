@@ -31,7 +31,7 @@ public partial class SidePanel
         var planned = Game.Orders.FirstOrDefault(q => q.Kind == OrderKind.Fleet && q.World == o.World && q.House == o.House); if (planned != null) way = planned.Choice; o = o with { Choice = way };
         double guns = Balance.FleetChance(V, foe), board = Balance.BoardChance(guns); var (least, most) = Balance.SpeakGuess(V, foe); bool full = V.Me.Prizes >= Balance.MostPrizes; string name = Game.HouseName(foe.Seat), rest = $"The beaten fleet refits for {Balance.RestTurns(V.Pace)} turns and drops no Iron Rain until then.";
         if (o.World != V.Me.Orbit) rest += Road(o.World);
-        var box = Sheet(); var head = box.Add(Kit.Row(10)); head.Add(OwnerBadge(foe.Seat, 28)); head.Add(Kit.Label(about, 15, Ui.Text, Ui.Medium, true)).Grow();
+        var block = Block(); var box = block.Add(Kit.Pad(9, 9, 9, 9)).Add(Kit.Col(9)); var head = box.Add(Kit.Row(10)); head.Add(OwnerBadge(foe.Seat, 28)); head.Add(Kit.Label(about, 15, Ui.Text, Ui.Medium, true)).Grow();
         box.Add(Ways([(Balance.Shell, "Guns", $"{guns * 100:0}%", guns, $"Guns\nBroadsides at a distance. {rest}"), (Balance.Board, "Boarding", $"{board * 100:0}%", board, $"Boarding\nCrews in small craft cut into their hulls. Harder than guns, but one of their ships becomes yours. If it fails, your Grays lose {Balance.BoardHurt:0} loyalty."),
             (Balance.Speak, "Voices", $"{least * 100:0} to {most * 100:0}%", (least + most) / 2, $"Voices\nSpeak to the Reds and Blues on their ships over the loudspeakers, and ask them why they fight. It depends on your name among your own Reds and Blues, and on how miserable theirs are.")], w => { way = w; if (planned != null) { Game.Orders.Remove(planned); Game.Give(planned with { Choice = w }); } else Rebuild(); }));
         string range = $"{least * 100:0}% to {most * 100:0}%", ship = full ? "" : " and take a ship";
@@ -41,8 +41,8 @@ public partial class SidePanel
             Balance.Speak => ("Speak to their crews", $"{range} to win{ship}. Golds −{Balance.SpeakGold:0}", $"Your Reds and Blues are at {Balance.Crew(V.Me):0} loyalty on average. {(foe.Crew is int c ? $"Informants put theirs at about {c}." : $"Nobody knows how theirs feel. Informants in a province of {name} would narrow it down.")}\nIt always offends your Golds. If the crews listen, your Reds and Blues gain {Balance.SpeakPride:0} loyalty, their Blues lose {Balance.SpeakBlue:0}, and the Rising grows by {Balance.SpeakRising:0} in every province of both Houses.\n{rest}"),
             _ => ("Fire on their fleet", $"{guns * 100:0}% to win. Nothing is captured", $"The better Imperator usually wins, and captured ships help.\n{rest}"),
         };
-        bool sent = Game.Orders.Contains(o); box.Add(new OrderRow("attack", title, effect, Balance.PriceOf(V.Me, o), sent ? null : Game.Why(o), tip, () => { if (sent) Game.Cancel(o); else Game.Give(o); }, Game, sent ? OrderRow.Kind.Planned : (way == Balance.Board ? board : way == Balance.Speak ? (least + most) / 2 : guns) >= .5 ? OrderRow.Kind.Lead : OrderRow.Kind.Plain));
         if (V.Me.Prizes > 0) box.Add(Prizes(V.Me.Prizes));
+        bool sent = Game.Orders.Contains(o); block.Add(new OrderRow("attack", title, effect, Balance.PriceOf(V.Me, o), sent ? null : Game.Why(o), tip, () => { if (sent) Game.Cancel(o); else Game.Give(o); }, Game, sent ? OrderRow.Kind.Planned : (way == Balance.Board ? board : way == Balance.Speak ? (least + most) / 2 : guns) >= .5 ? OrderRow.Kind.Lead : OrderRow.Kind.Calm));
     }
     /// <summary>The ways to meet a fleet side by side, each with its chance as a large number. The chosen one lies on silver.</summary>
     Control Ways((int Way, string Name, string Odds, double Chance, string Tip)[] all, Action<int> pick)

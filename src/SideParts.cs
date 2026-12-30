@@ -28,7 +28,7 @@ public partial class RoadRow : RowButton
 {
     readonly double? odds; readonly Color tone;
     public RoadRow() { }
-    public RoadRow(Action press, string tip, bool lit, double? odds, Color tone) : base(press, tip, lit, 38) { this.odds = odds; this.tone = tone; }
+    public RoadRow(Action press, string tip, bool lit, double? odds, Color tone) : base(press, tip, lit, 35) { this.odds = odds; this.tone = tone; }
     public override void _Draw() { if (odds is > .005 and var p) DrawRect(new Rect2(0, Size.Y - 2, Size.X * (float)p, 2), tone); }
 }
 
@@ -41,6 +41,14 @@ public partial class Chip : RowButton
         Row.AddThemeConstantOverride("separation", 6);
         foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"chip {s} {lit}", () => Ui.Box(lit ? s == "hover" ? Colors.White : Ui.Silver : new(1, 1, 1, s switch { "hover" => .13f, "pressed" => .2f, _ => .05f }), 0, lit ? null : s == "hover" ? new(1, 1, 1, .75f) : Ui.Line)));
     }
+}
+
+/// <summary>A small inverted triangle in front of a line of news.</summary>
+public partial class NewsMark : Control
+{
+    public Color Ink = Ui.Dim;
+    public NewsMark() { CustomMinimumSize = new(20, 20); SizeFlagsVertical = SizeFlags.ShrinkBegin; MouseFilter = MouseFilterEnum.Ignore; }
+    public override void _Draw() => DrawColoredPolygon([new(4, 6), new(16, 6), new(10, 15)], Ink);
 }
 
 /// <summary>A thin arrow that points right, or down.</summary>
@@ -57,7 +65,8 @@ public partial class Chevron : Control
 /// </summary>
 public partial class OrderRow : ActionRow
 {
-    public enum Kind { Plain, Lead, Danger, Planned }
+    /// <summary>Calm is an order below an instrument that nobody recommends, and Done one that cannot be given any more, whatever is paid.</summary>
+    public enum Kind { Plain, Lead, Danger, Calm, Planned, Done }
     readonly MarginContainer? pad; readonly HBoxContainer row = null!; readonly GameScreen? game;
     public OrderRow() { }
     /// <summary>An empty row that Set fills, for one whose words change with an amount.</summary>
@@ -69,18 +78,18 @@ public partial class OrderRow : ActionRow
     public void Set(string icon, string title, string effect, Price price, string? problem, string tip, Kind kind, Color? tint = null, bool warn = false)
     {
         // The reason why not takes the place of the effect on the row, so the tooltip has to name the effect.
-        bool planned = kind == Kind.Planned; Disabled = problem != null; if (Disabled) kind = Kind.Plain;
+        bool planned = kind == Kind.Planned, done = kind == Kind.Done; Disabled = problem != null; if (Disabled || done) kind = kind is Kind.Calm ? kind : Kind.Plain;
         TooltipText = planned ? title + "\nThis happens when you end the turn. Click to take the order back." : title + (problem == null || effect == "" ? "" : "\n" + effect.Replace("\n", ", ").TrimEnd('.') + ".") + (tip == "" ? "" : "\n" + tip) + "\nCost: " + Kit.CostText(price) + (problem == null ? "" : "\n!" + problem);
         var metal = kind == Kind.Danger ? Ui.Bad : Ui.Accent;
         foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"order {s} {kind}", () => kind switch
         {
-            Kind.Planned => Ui.Box(s == "hover" ? Colors.White : Ui.Silver), Kind.Plain => RowButton.Line(new(1, 1, 1, s switch { "hover" => .08f, "pressed" => .14f, _ => 0 }), Ui.Faint),
+            Kind.Planned => Ui.Box(s == "hover" ? Colors.White : Ui.Silver), Kind.Calm => Ui.Box(new(1, 1, 1, s switch { "hover" => .13f, "pressed" => .2f, "disabled" => 0, _ => .05f }), 0, s == "hover" ? new(1, 1, 1, .75f) : Ui.Line), Kind.Plain => RowButton.Line(new(1, 1, 1, s switch { "hover" => .08f, "pressed" => .14f, _ => 0 }), Ui.Faint),
             _ => Ui.Box(new(metal, s switch { "hover" => .28f, "pressed" => .36f, _ => .13f }), 0, metal),
         }));
-        row.Clear(); row.Add(Kit.Icon(planned ? "undo" : icon, 24, Disabled ? Ui.Mute : tint ?? (kind == Kind.Plain || planned ? Ui.Text : metal))); var col = row.Add(Kit.Col(-1).Quiet()).Grow().Mid();
+        row.Clear(); row.Add(Kit.Icon(planned ? "undo" : icon, 24, Disabled ? Ui.Mute : tint ?? (kind is Kind.Plain or Kind.Calm || planned ? Ui.Text : metal))); var col = row.Add(Kit.Col(-1).Quiet()).Grow().Mid();
         col.Add(Kit.Label(title, 16, Disabled ? Ui.Dim : Ui.Text, kind == Kind.Plain ? Ui.Medium : Ui.Semi)).Quiet(); string sub = planned ? "Planned. Click to undo." : problem ?? effect;
         if (sub != "") { var l = col.Add(Kit.Label(sub, 14, warn && problem == null ? Ui.Warn : Ui.Dim, wrap: true)).Quiet(); l.AddThemeConstantOverride("line_spacing", 0); }
-        if (planned) RichTip.Etch(row); else row.Add(Bill(price, game, Disabled)); Fit();
+        if (planned) RichTip.Etch(row); else if (!done) row.Add(Bill(price, game, Disabled)); Fit();
     }
     /// <summary>The same row for one that somebody else has put together.</summary>
     public static OrderRow From(ActionRow a, GameScreen g)
@@ -93,7 +102,7 @@ public partial class OrderRow : ActionRow
     public static HBoxContainer Bill(Price p, GameScreen? g, bool quiet = false)
     {
         var r = Kit.Row(9).Quiet(); r.SizeFlagsVertical = SizeFlags.ShrinkCenter; var left = g == null ? default : Checker.Left(g.V, g.Orders);
-        void One(string icon, double n, double have) { if (n <= 0) return; bool poor = g != null && n > have + 1e-6; var x = r.Add(Kit.Row(4).Quiet()); x.Add(Kit.Label($"{n:0}", 17, poor ? Ui.Bad : quiet ? Ui.Dim : Ui.Text, Ui.CondSemi)).Quiet(); x.Add(Kit.Icon(icon, 16, poor ? Ui.Bad : quiet ? Ui.Mute : Ui.Dim)); }
+        void One(string icon, double n, double have) { if (n <= 0) return; bool poor = g != null && n > have + 1e-6; var x = r.Add(Kit.Row(4).Quiet()); var l = x.Add(Kit.Label($"{n:0}", 17, poor ? Ui.Bad : quiet ? Ui.Dim : Ui.Text, Ui.CondSemi)).Quiet(); if (icon != "command") l.Min(17).HorizontalAlignment = HorizontalAlignment.Right; x.Add(Kit.Icon(icon, 16, poor ? Ui.Bad : quiet ? Ui.Mute : Ui.Dim)); }
         One("credits", p.Credits, left.Credits); One("helium", p.Helium, left.Helium); One("influence", p.Influence, left.Influence); One("command", p.Command, left.Command); return r;
     }
 }
@@ -112,16 +121,17 @@ public partial class Figure : RichBox
     }
 }
 
-/// <summary>A slim bar from 0 to 100 on a scale of fine ticks. The long ones are where something changes.</summary>
-public partial class Gauge : Control
+/// <summary>A slim bar from 0 to 100 on a scale of fine ticks. The long ones are where something changes. Without a value the bar itself is missing, and only its scale is left.</summary>
+public partial class TickBar : Control
 {
-    readonly double value; readonly Color fill; readonly double[] marks = [];
-    public Gauge() { }
-    public Gauge(double value, Color fill, params double[] marks) { (this.value, this.fill, this.marks) = (value, fill, marks); CustomMinimumSize = new(40, 16); SizeFlagsVertical = SizeFlags.ShrinkCenter; MouseFilter = MouseFilterEnum.Pass; }
+    readonly double? value; readonly Color fill; readonly double[] marks = [];
+    public TickBar() { }
+    public TickBar(double? value, Color fill, params double[] marks) { (this.value, this.fill, this.marks) = (value, fill, marks); CustomMinimumSize = new(40, 16); SizeFlagsVertical = SizeFlags.ShrinkCenter; MouseFilter = MouseFilterEnum.Pass; }
     public override void _Draw()
     {
         float w = Size.X - 1, y = 7; for (int i = 0; i <= 20; i++) DrawRect(new Rect2(MathF.Round(w * i / 20), y + 3, 1, i % 5 == 0 ? 5 : 3), new(1, 1, 1, .3f));
-        DrawRect(new Rect2(0, y - 2, Size.X, 4), new(1, 1, 1, .16f)); float at = w * (float)Math.Clamp(value / 100, 0, 1); if (at > .5f) DrawRect(new Rect2(0, y - 2, at, 4), fill);
+        if (value is double v) { DrawRect(new Rect2(0, y - 2, Size.X, 4), new(1, 1, 1, .16f)); float at = w * (float)Math.Clamp(v / 100, 0, 1); if (at > .5f) DrawRect(new Rect2(0, y - 2, at, 4), fill); }
+        else for (int i = 0; i < Size.X; i += 6) DrawRect(new Rect2(i, y, 3, 1), new(1, 1, 1, .4f));
         foreach (var m in marks) DrawRect(new Rect2(MathF.Round(w * (float)m / 100), y - 6, 1, 14), new(1, 1, 1, .9f));
     }
 }
@@ -179,4 +189,34 @@ public partial class Pennon : Control
         float size = Math.Min(Size.X, Size.Y); void Put(Texture2D t, float s, float up, Color c) => DrawTextureRect(t, new Rect2(Size / 2 - new Vector2(s, s) / 2 - new Vector2(0, up), new(s, s)), false, c);
         Put(Ui.Shield, size, 0, Ui.Onyx); Put(Ui.Shield, size * .92f, size * .012f, Colors.White); Put(Ui.Shield, size * .84f, size * .02f, field); Put(Ui.Icon(icon), size * .40f, size * .17f, Ui.Onyx);
     }
+}
+
+/// <summary>Thin streaks that fall from the upper right, for the Iron Rain. They hang still until the mouse is over the order.</summary>
+public partial class Streaks : Control
+{
+    float time; bool falling;
+    public Streaks() { ClipContents = true; MouseFilter = MouseFilterEnum.Ignore; SetProcess(false); }
+    public void Fall(bool on) { falling = on; if (on) SetProcess(true); }
+    public override void _Process(double delta) { if (!falling) { SetProcess(false); return; } time += (float)delta; QueueRedraw(); }
+    public override void _Draw()
+    {
+        // Every streak has its own place, length and speed, always the same ones, so that nothing jumps when the panel is built again.
+        var dice = new Random(7); float R() => (float)dice.NextDouble(); var way = new Vector2(-.42f, 1).Normalized(); float high = Size.Y + 90;
+        for (int i = 0; i < 34; i++)
+        {
+            float x = R() * (Size.X + 60), y = (R() * high + time * (90 + R() * 120)) % high - 45, far = 14 + R() * 30, bright = .10f + R() * .26f; var head = new Vector2(x - y * .42f + 20, y); var tail = head - way * far;
+            DrawPolylineColors([tail, head], [new(Ui.Bad, 0), new(Ui.Bad, bright)], 1.3f, true); DrawRect(new Rect2(head - new Vector2(.8f, .8f), new(1.6f, 1.6f)), new(Ui.Bad.Lightened(.4f), bright * 1.6f));
+        }
+    }
+}
+
+/// <summary>Where a list is cut off at the lower edge of the panel, it sinks into the plate, so that everybody sees that it goes on.</summary>
+public partial class Sink : Control
+{
+    readonly ScrollContainer scroll = null!; bool more;
+    public const int High = 34;
+    public Sink() { }
+    public Sink(ScrollContainer scroll) { this.scroll = scroll; MouseFilter = MouseFilterEnum.Ignore; var bar = scroll.GetVScrollBar(); bar.ValueChanged += _ => Look(); bar.Changed += Look; }
+    void Look() { var bar = scroll.GetVScrollBar(); bool now = bar.Value + bar.Page < bar.MaxValue - 6; if (now != more) { more = now; QueueRedraw(); } }
+    public override void _Draw() { if (!more) return; Color to = new(Ui.Glass, 1), from = new(to, 0); float y = Size.Y - High; DrawPolygon([new(1, y), new(Size.X - 12, y), new(Size.X - 12, Size.Y - 1), new(1, Size.Y - 1)], [from, from, to, to]); }
 }

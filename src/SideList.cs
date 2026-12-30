@@ -25,9 +25,14 @@ public partial class SidePanel
         var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && x.Attacker != x.Defender && !(x.Kind == HappeningKind.Docks && x.Attacker == V.Seat) && x.Detail is not ("sent" or "home") && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(Whole).ToList(); bad.AddRange(told.Select(n => n.Text).Distinct());
         if (bad.Count > 0 && !V.Over)
         {
-            var part = Group("Bad news from last turn"); part.Add(Kit.Gap(5)); part.Add(Kit.Card(out var words, 12, Ui.Bad, new Color(Ui.Bad, .07f), 8));
-            foreach (var text in bad.TakeLast(4)) words.Add(Kit.Label(text, 15, Ui.Text, wrap: true));
-            if (bad.Count > 4) words.Add(Kit.Label($"{bad.Count - 4} more in the News window.", 14, Ui.Dim, wrap: true));
+            // What happened stands first, and what it meant below it.
+            var part = Group("Bad news from last turn");
+            foreach (var text in bad.TakeLast(4))
+            {
+                var row = part.Add(Kit.Pad(RowButton.Air, 7, RowButton.Air, 7)).Add(Kit.Row(10)); row.Add(new NewsMark { Ink = Ui.Bad }); var words = row.Add(Kit.Col(1)).Grow(); int cut = text.IndexOf(": ", StringComparison.Ordinal);
+                if (cut > 0) words.Add(Kit.Label(text[..cut], 15, Ui.Text, Ui.Semi, true)); words.Add(Kit.Label(cut > 0 ? GameScreen.Upper(text[(cut + 2)..]) : text, 14, cut > 0 ? Ui.Dim : Ui.Text, wrap: true)); part.Add(Kit.Rule());
+            }
+            if (bad.Count > 4) part.Add(Kit.Pad(RowButton.Air, 7, RowButton.Air, 0)).Add(Kit.Label($"{bad.Count - 4} more on the HC.", 14, Ui.Dim, wrap: true));
         }
         Honors();
         if (urgent.Count > 0) List("Needs attention", [], urgent.Select(x => (x.Id, x.Care!.Value.Words, x.Care!.Value.Tone, x.Care!.Value.Foe)));
@@ -37,7 +42,7 @@ public partial class SidePanel
 
         void List(string name, (string Name, int Wide)[] heads, IEnumerable<(int Id, string Words, Color Tone, int Who)> items)
         {
-            var col = Group(name, heads);
+            var col = Group(name, null, RowButton.Air, heads);
             foreach (var (id, words, tone, who) in items)
             {
                 var row = col.Add(new RowButton(() => { if (mine.Find(x => x.Id == id).Care is { } care) tabs[Kind.Mine] = care.Rank is 0 or 3 ? Tab.People : Tab.Army; Game.Select(id, true); }, $"{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? $"{Game.HouseName(who)} could take it with the legions next door." : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes that you have helium-3 for.")}")).Row;
