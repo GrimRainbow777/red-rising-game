@@ -76,13 +76,15 @@ public partial class MapStage
             else { Project(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out m.Spot, out m.Vis); m.At = m.Spot; if (m.Vis <= .01f) { markPool.Add(m); continue; } }
             marks.Add(m);
         }
-        // Push markers that overlap apart. It depends only on where they are, so they glide while the globe turns.
-        for (int round = 0; round < 10; round++) for (int i = 0; i < marks.Count; i++) for (int j = i + 1; j < marks.Count; j++)
+        // Push marks that overlap apart. It depends only on where they are, so they glide while the globe turns. The badges of the fleets stay where they are.
+        MoorBoxes();
+        for (int round = 0; round < 10; round++) { foreach (var m in marks) if (!m.Fixed) foreach (var box in moorings) { float s = Size01(m); Rect2 own = new(m.At - new Vector2(m.Half, m.Top) * s, new Vector2(m.Half * 2, m.Top + m.Low) * s), over = own.Intersection(box); if (over.Area > 0) m.At += (over.Size.X < over.Size.Y ? new Vector2(own.GetCenter().X < box.GetCenter().X ? -over.Size.X : over.Size.X, 0) : new Vector2(0, own.GetCenter().Y < box.GetCenter().Y ? -over.Size.Y : over.Size.Y)) * (m.Vis * .6f); }
+        for (int i = 0; i < marks.Count; i++) for (int j = i + 1; j < marks.Count; j++)
         {
             Mark a = marks[i], b = marks[j]; float sa = Size01(a), sb = Size01(b); float ox = Math.Min(a.At.X + a.Half * sa, b.At.X + b.Half * sb) - Math.Max(a.At.X - a.Half * sa, b.At.X - b.Half * sb), oy = Math.Min(a.At.Y + a.Low * sa, b.At.Y + b.Low * sb) - Math.Max(a.At.Y - a.Top * sa, b.At.Y - b.Top * sb);
             if (ox <= 0 || oy <= 0 || a.Fixed && b.Fixed) continue; var push = ox < oy * 1.2f ? new Vector2(a.At.X < b.At.X ? -ox : ox, 0) : new Vector2(0, a.At.Y < b.At.Y ? -oy : oy); float share = a.Fixed ? 0 : b.Fixed ? 1 : .5f;
             float soft = Math.Min(a.Vis, b.Vis); a.At += push * (share * soft * .7f); b.At -= push * ((1 - share) * soft * .7f);
-        }
+        } }
         foreach (var m in marks) if (!m.Fixed) m.At = m.Spot + (m.At - m.Spot).LimitLength(72);
         // On the flat map a name stays inside the frame, also at the poles.
         if (surface && Unrolled > 0) { var box = FlatBox.Grow(-6); float flat = MapGeo.Smooth(.6f, 1, Unrolled); foreach (var m in marks) if (!m.Fixed) { float k = Size01(m); m.At = m.At.Lerp(m.At.Clamp(box.Position + new Vector2(m.Half, m.Top) * k, box.End - new Vector2(m.Half, m.Low) * k), flat); } }
@@ -145,15 +147,21 @@ public partial class MapStage
                     float t = i * MathF.Tau / n; var e = new Vector2(MathF.Cos(t) * rad, MathF.Sin(t) * rad * q); var p = c + e.Rotated(slant); bool behind = e.Y < 0;
                     at[i] = p; fades[i] = behind && p.DistanceTo(c) < R * 1.01f ? 0 : Beside(p) * (behind ? .5f : p.DistanceTo(c) < R ? .4f : 1);
                 }
-                l.Ribbon(at, fades, 4, Ui.Neutral.Alpha(a * (1 - flat)), Line.Plain);
+                l.Ribbon(at, fades, 4, White.Alpha(a * (1 - flat)), Line.Plain); Ticks(l, at, fades, White.Alpha(a * 1.5f * (1 - flat)));
             }
             if (flat > 0 && !surface)
             {
                 float rad = s.At.X - c.X, half = .42f, gap = s.Region == GanymedeMoon ? s.Unit * 2.5f : s.Unit * 1.35f;
                 for (int i = 0; i <= n; i++) { float t = -half + i * half * 2 / n; at[i] = c + new Vector2(MathF.Cos(t), MathF.Sin(t)) * rad; fades[i] = at[i].DistanceTo(s.At) > gap ? 1 - MathF.Abs(t) / half : 0; }
-                l.Ribbon(at, fades, 4, Ui.Neutral.Alpha(a * flat * 1.3f), Line.Plain);
+                l.Ribbon(at, fades, 4, White.Alpha(a * flat * 1.2f), Line.Plain); Ticks(l, at, fades, White.Alpha(a * 1.6f * flat));
             }
         }
+    }
+
+    /// <summary>The ticks across an orbit, a longer one now and then.</summary>
+    static void Ticks(Layer l, ReadOnlySpan<Vector2> at, ReadOnlySpan<float> seen, Color tint)
+    {
+        for (int i = 2; i < at.Length - 1; i += 2) { var d = (at[i + 1] - at[i - 1]).Normalized(); var n = new Vector2(-d.Y, d.X) * (i % 10 == 0 ? 5 : 2.4f); l.Stroke(at[i] - n, at[i] + n, tint.Alpha(seen[i])); }
     }
 
     Rect2 FlatBox { get { float per = Per, x = MathF.PI * per, high = per * (float)turn.Stretch, y = MapGeo.Rad(Projection.FlatEdge) * high; var mid = Disc + new Vector2(0, (float)turn.Lat * high); return new Rect2(mid - new Vector2(x, y), new Vector2(x, y) * 2).Grow(3); } }

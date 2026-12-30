@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>
 /// Drives the game from a text file, one command per line, for tests and screenshots. Not part of release builds.
 /// menu | planet Mars|none (in the menu: that world alone) | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
-/// window circle|rivals|reforms|news | dialog help|reference|pause|end|handover|decide KEY.. | load SAVE | print (turn and orders) | watch (what the replay of this turn shows and how long it takes, then ends it) | orders (computer fills in your orders) | endturn | close | calm (ends the replay and puts the question of this turn aside)
+/// window circle|rivals|reforms|news | dialog help|reference|pause|end|handover|decide KEY.. | load SAVE | print (turn and orders) | watch (what the replay of this turn shows and how long it takes, then ends it) | orders (computer fills in your orders) | give KIND REGION [FROM [AMOUNT [HOUSE]]] | fake ID [owner=-1] [troops=9] [forts=3] [rising=70] [strike=1] (changes what the map shows, not the match) | endturn | close | calm (ends the replay and puts the question of this turn aside)
 /// replay [KIND|Strike|Raid|Massacre|Open|Move|Theirs [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft [full] (first line only: unpacks the pictures of the map, many times faster without a graphics card. Without "full" the largest ones lose half their size) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
 /// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N (the computer plays N turns for every person, handovers included)
@@ -173,6 +173,12 @@ public partial class Dev : Node
             case "orders": G!.CloseModal(); G.Orders.Clear(); foreach (var o in Ai.Decide(G.V, 5)) G.Give(o); break;
             case "replay": Replay(a); break;
             case "endturn": G!.EndTurn(); break;
+            case "give": G!.Give(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = a.Length > 3 ? int.Parse(a[3]) : -1, Amount = a.Length > 4 ? int.Parse(a[4]) : 0, House = a.Length > 5 ? int.Parse(a[5]) : -1 }); break;
+            case "fake":
+            {
+                var all = (List<RegionView>)G!.V.Regions; int at = int.Parse(a[1]); foreach (var x in a.Skip(2)) { var (k, n) = (x.Split('=')[0], int.Parse(x.Split('=')[1])); all[at] = k switch { "owner" => all[at] with { Owner = n }, "troops" => all[at] with { Troops = n < 0 ? null : n }, "forts" => all[at] with { Forts = n }, "rising" => all[at] with { Rising = n < 0 ? null : n }, _ => all[at] with { StrikeEnds = G.V.Turn + n } }; }
+                G.Refresh(); break;
+            }
             case "select": G!.Select(int.Parse(a[1])); break;
             case "focus": G!.Select(int.Parse(a[1]), true); break;
             case "world": G!.Map.ShowWorld(a[1] == "none" ? null : Enum.Parse<World>(a[1]), true); break;

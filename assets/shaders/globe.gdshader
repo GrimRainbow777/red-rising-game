@@ -36,7 +36,7 @@ uniform float lift[48];                   // hover, 0 to 1
 uniform float reach[48];                  // from the selected province: 1 for own land next to it, 2 for land it can attack
 uniform int selected = -1;
 uniform float selected_on = 0.0;
-uniform vec3 mark : source_color = vec3(1.0, 0.95, 0.8);
+uniform vec3 mark : source_color = vec3(0.98, 0.98, 0.97);
 
 // Bubbles of force over the great cities: clear in the middle, bright where the eye grazes them, with waves that run down their sides.
 vec3 shields(Place p, vec3 up, vec3 east, vec3 north, vec3 look, float day) {
@@ -207,8 +207,8 @@ void fragment() {
 	}
 	if (id == selected && selected_on > 0.0) {
 		float beat = 0.5 + 0.5 * sin(TIME * 2.6);
-		float rim = smoothstep(pen * 0.4, pen * 1.1, edge) * (1.0 - smoothstep(pen * 3.4, pen * 4.4, edge));
-		col += (beam * exp(-edge * 1.5) * (0.12 + 0.20 * beat) + plain * 0.16) * selected_on * on;
+		float rim = smoothstep(pen * 0.4, pen * 1.1, edge) * (1.0 - smoothstep(pen * 2.5, pen * 3.4, edge));
+		col += (beam * exp(-edge * 1.8) * (0.07 + 0.09 * beat) + plain * 0.16) * selected_on * on;
 		col = mix(col, beam * 1.35, rim * selected_on * on);
 	}
 	// A new owner arrives, and fire falls from the sky.

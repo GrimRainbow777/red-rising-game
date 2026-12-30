@@ -7,7 +7,7 @@ void fragment() {
 	if (UV.x < 0.0) d = y - 0.55;
 	else {
 		float dash = length(max(vec2(abs(fract(UV.x / 12.0) - 0.5) * 12.0 - 3.2, y - 0.65), vec2(0.0)));
-		float tick = length(max(vec2(abs(fract(UV.x / 60.0) - 0.5) * 60.0 - 0.6, y - 3.4), vec2(0.0)));
+		float tick = length(max(vec2(abs(fract(UV.x / 72.0 + 0.5) - 0.5) * 72.0 - 0.55, y - 3.2), vec2(0.0)));
 		d = min(dash, tick);
 	}
 	float a = (1.0 - smoothstep(0.0, max(px, 0.4), d)) * COLOR.a;

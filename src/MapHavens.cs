@@ -62,6 +62,12 @@ public partial class MapStage
     {
         if (built is not { } w || Unrolled > .1f || zoom.X > .5) return; float a = moored * MapGeo.Smooth(.4f, .1f, (float)zoom.X); if (a < .02f) return; var over = FleetsOver(w); for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) { var (at, k) = Haven(i, over.Count); Sign(l, over[i], at + new Vector2(0, 40) * k, (over.Count > 2 ? 13 : 11) * k, a); }
     }
+    readonly List<Rect2> moorings = [];
+    /// <summary>Notes where the signs of the fleets stand, so that no mark hides one.</summary>
+    void MoorBoxes()
+    {
+        moorings.Clear(); if (built is not { } w || Unrolled > .1f || zoom.X > .3 || showcase) return; var over = FleetsOver(w); for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) { var (at, k) = Haven(i, over.Count); moorings.Add(new Rect2(at + new Vector2(-46, 22) * k, new Vector2(92, 46) * k)); }
+    }
     /// <summary>The sign of a fleet leads to a province of the same House below, because the orders against a fleet are given there. -1 without a sign at that point or a province.</summary>
     int FleetAt(Vector2 at)
     {

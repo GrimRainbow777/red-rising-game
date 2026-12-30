@@ -74,7 +74,7 @@ public partial class MapStage
         const float angle = 108 * MathF.PI / 180; var back = here.AffineInverse(); foreach (var (orbit, far) in steps)
         {
             var seen = back * (new Vector3(MathF.Cos(angle), 0, MathF.Sin(angle)) * orbit); if (seen.Z > -.1f) continue; var at = lens.Screen(seen); float a = Clearance(at, 26); if (a < .05f) continue; string s = orbit == 3.4f ? far + " AU" : far;
-            l.Stamp("disc", at, 3.4f, Night.Alpha(.8f * a)); l.Stamp("disc", at, 1.9f, White.Alpha(.9f * a)); l.Write(Ui.CondSemi, at + new Vector2(7, -5), s, 14, White.Alpha(.62f * a), dark: .8f);
+            l.Stamp("disc", at, 3.4f, Night.Alpha(.8f * a)); l.Stamp("disc", at, 1.9f, White.Alpha(.9f * a)); l.Write(Ui.Cond, at + new Vector2(7, -5), s, 14, White.Alpha(.62f * a), dark: .8f);
         }
     }
 }

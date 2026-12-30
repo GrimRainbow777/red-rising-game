@@ -69,7 +69,7 @@ public partial class MapStage
         else
         {
             var mid = P(0, 0); float r = Radius * s; bool minor = owner == Region.Minor; l.Tri(mid, r, Night.Alpha(.92f * a), 3.1f * s); l.Tri(mid, r, edge.Alpha((minor && !hot ? .62f : 1) * a), (hot ? 1.9f : 1.25f) * s); l.Tri(mid, r, (minor ? new Color("24262b") : c).Alpha(a));
-            if (minor) l.Stamp("minor", P(0, -1.5f), 9.5f * s, White.Alpha(.62f * a)); else l.Stamp(MapSheet.Crest(HouseOf(owner)), P(0, -.6f), 12.6f * s, Ui.Charge(HouseOf(owner)).Alpha(a));
+            if (minor) l.Stamp("minor", P(0, -1.5f), 9.5f * s, White.Alpha(.62f * a)); else l.Stamp(MapSheet.Crest(HouseOf(owner)), P(0, -1.4f), 13.6f * s, Ui.Charge(HouseOf(owner)).Alpha(a));
         }
         float roof = forts > 0 ? 29 : 18; if (targets[m.Region] > 0 && !sel) Corners(l, at, s, targets[m.Region] > 1.5f ? Danger : White, a);
         if (sel) Sight(l, R, s, seat ? 60 : 36, roof + 7, a);
@@ -82,7 +82,7 @@ public partial class MapStage
         if (v != null && !was.ContainsKey(m.Region))
         {
             string n = v.Troops is { } t ? Number(t) : "?", word = brief ? "" : v.Troops == 1 ? " legion" : " legions"; float w1 = Width(Ui.CondBold, n, 19), w2 = Width(Ui.CondSemi, word, 15), x = -(w1 + w2) / 2; var ink = v.Troops == null ? White.Darkened(.25f) : Colors.White;
-            l.Write(Ui.CondBold, P(x, TroopLine), n, 19, ink.Alpha(a), s, 1); l.Write(Ui.CondSemi, P(x + w1, TroopLine), word, 15, White.Alpha(.86f * a), s, 1);
+            l.Write(Ui.CondBold, P(x, TroopLine), n, 19, ink.Alpha(a), s, 1); l.Write(Ui.CondSemi, P(x + w1, TroopLine), word, 15, White.Alpha(.92f * a), s, 1);
         }
         People(l, v, R, P, s, hot || sel, a);
         if (a > .35f) { zones.Add((new Rect2(P(-31, -17), new Vector2(62, 46) * s), new(m.Region, null))); zones.Add((R(-Math.Max(half + 9, 34), NameLine - 15, Math.Max(half + 9, 34) * 2, m.Low - NameLine + 15), new(m.Region, null))); }
@@ -124,11 +124,10 @@ public partial class MapStage
         }
         l.Stamp("rising", mid, 14.5f * s, Colors.White.Alpha(a));
     }
-    /// <summary>Three corners around the triangle, as if a gun sight had closed on it: white where the chosen legions may go, red where they would have to fight.</summary>
+    /// <summary>Two corners around the triangle, as if a gun sight were closing on it: white where the chosen legions may go, red where they would have to fight.</summary>
     static void Corners(Layer l, Vector2 mid, float s, Color tint, float a)
     {
-        float r = (Radius + 15) * s, len = 11 * s; Span<Vector2> at = [mid + new Vector2(-r * .866f, -r / 2), mid + new Vector2(r * .866f, -r / 2), mid + new Vector2(0, r)];
-        foreach (var (ink, wide) in new[] { (Night.Alpha(.75f * a), 4.6f), (tint.Alpha(a), 2f) }) for (int i = 0; i < 3; i++) for (int k = 1; k < 3; k++) l.Bar(at[i], at[i] + (at[(i + k) % 3] - at[i]).Normalized() * len, wide * s, ink);
+        float r = (Radius + 14) * s; foreach (var (ink, wide) in new[] { (Night.Alpha(.75f * a), 4.8f), (tint.Alpha(a), 2.2f) }) for (int side = -1; side <= 1; side += 2) { var at = mid + new Vector2(side * r * .866f, -r / 2); l.Bar(at, at - new Vector2(side * 12 * s, 0), wide * s, ink); l.Bar(at, at + new Vector2(-side * .5f, .866f) * 26 * s, wide * s, ink); }
     }
     /// <summary>The frame of the chosen province: four corners and a short scale, like the sight of an instrument. The name below it lies on silver.</summary>
     static void Sight(Layer l, Func<float, float, float, float, Rect2> R, float s, float half, float top, float a)

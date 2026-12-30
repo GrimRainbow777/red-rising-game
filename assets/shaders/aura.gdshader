@@ -22,7 +22,7 @@ void fragment() {
 	float side = 0.6 + 0.4 * dot(v_at / max(r, 0.001), normalize(sun));
 	float ring = line(r, 1.0, 1.4 + 0.9 * hover), scale = tick(r, turn, 72.0, 1.0, 1.0 + pixel * 3.5, 1.0) * 0.55 + tick(r, turn, 12.0, 1.0, 1.0 + pixel * 7.0, 1.2);
 	float glow = exp(-abs(r - 1.0) * (r < 1.0 ? 9.0 : 14.0));
-	vec3 c = to_light(owner) * (max(ring, scale * 0.8) * (0.45 + 0.5 * side) + glow * (0.045 + 0.05 * side + 0.10 * hover)) * strength;
+	vec3 c = to_light(owner) * (max(ring, scale * 0.8) * (0.45 + 0.5 * side) + glow * (0.012 + 0.016 * side + 0.05 * hover)) * strength;
 	// The chosen one gets a second ring, broken at the four quarters, with a long tick in every gap.
 	float far = 1.0 + pixel * 13.0, gap = smoothstep(0.020, 0.024, abs(fract(turn * 4.0 + 0.5) - 0.5) / 4.0);
 	c += to_light(mark) * (line(r, far, 1.6) * gap + tick(r, turn, 4.0, 1.0 + pixel * 6.0, 1.0 + pixel * 21.0, 1.8)) * selected;
