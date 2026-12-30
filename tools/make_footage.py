@@ -10,18 +10,19 @@ import json, pathlib, sys
 import cv2, numpy as np
 from PIL import Image
 
-HERE = pathlib.Path(__file__).resolve().parent; OUT = HERE.parent / "assets/footage"; W, H = 1280, 720
+HERE = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(HERE / "footage")); import takes; films = takes.takes(); OUT = HERE.parent / "assets/footage"; W, H = 1280, 720
 lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4).astype(np.float32)
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055).astype(np.float32)
 luma = lambda c: c[..., 0] * .2126 + c[..., 1] * .7152 + c[..., 2] * .0722
 soft = lambda c, s: cv2.GaussianBlur(c, (0, 0), s, borderType=cv2.BORDER_REPLICATE) if s > .3 else c
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
-def distance(path, size):
+def distance(path, size, stage=False):
     """Meters to every point. The game writes the logarithm in red, in 255 steps, and the rest between two steps as a wave in green."""
     if not path.exists(): return None
-    z = np.asarray(Image.open(path).convert("RGB"), np.float32) / 255; l, g = z[..., 0], z[..., 1]; n = np.floor(l * 16)
-    up, down = (n + (g + 1) / 2) / 16, (n + (1 - g) / 2) / 16; best = l.copy(); err = np.full_like(l, 9)
+    z = np.asarray(Image.open(path).convert("RGB"), np.float32) / 255
+    if stage: z = srgb(z)     # the stages of the films hand over linear values, the cities do not
+    l, g = z[..., 0], z[..., 1]; n = np.floor(l * 16); up, down = (n + (g + 1) / 2) / 16, (n + (1 - g) / 2) / 16; best = l.copy(); err = np.full_like(l, 9)
     for k in (-1, 0, 1):
         for c in (up + k / 16, down + k / 16): e = abs(c - l); best = np.where(e < err, c, best); err = np.minimum(e, err)
     return cv2.resize(.5 * 120000 ** np.clip(best, 0, 1), size, interpolation=cv2.INTER_LINEAR).astype(np.float32)
@@ -39,7 +40,7 @@ def shafts(c, z, sun):
     return cv2.resize(soft(out, 1.5), (w, h), interpolation=cv2.INTER_CUBIC) * sun[2]
 
 def grade(raw, key, o):
-    c = np.asarray(Image.open(raw / f"{key}.png").convert("RGB"), np.float32) / 255; h, w = c.shape[:2]; z = distance(raw / f"{key}_z.png", (w, h)); c = lin(c)
+    c = np.asarray(Image.open(raw / f"{key}.png").convert("RGB"), np.float32) / 255; h, w = c.shape[:2]; z = distance(raw / f"{key}_z.png", (w, h), films.get(key, ("",))[0].startswith("reel")); c = lin(c)
     def both(f): nonlocal c, z; c = f(c); z = None if z is None else f(z)
     if o.get("flip"): both(lambda a: a[:, ::-1].copy())
     if r := o.get("roll"): m = cv2.getRotationMatrix2D((w / 2, h / 2), r, 1 + abs(r) * .031); both(lambda a: cv2.warpAffine(a, m, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE))
@@ -59,8 +60,8 @@ def grade(raw, key, o):
     for q in o.get("paint", []): yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); c = c + (np.exp(-((xx / w - q[0]) ** 2 + ((yy / h - q[1]) * .5625) ** 2) / q[2] ** 2) * q[3])[..., None] * lin(np.array(q[4:7], np.float32))
     c = cv2.resize(np.clip(c, 0, None), (W, H), interpolation=cv2.INTER_AREA) if w > W else cv2.resize(np.clip(c, 0, None), (W, H), interpolation=cv2.INTER_CUBIC); c = np.clip(c, 0, None)
     # Exposure: a part of the way to the middle gray of the look, so that a night stays a night and still can be read as a thumbnail.
-    l = luma(c); mid = float(np.exp(np.mean(np.log(l + .004)))) ; c *= 2 ** o.get("ev", 0) * (o["key"] / max(mid, .004) if "key" in o else np.clip((.14 / max(mid, .004)) ** .35, .75, 1.45))
-    b = c * step(.55, 1.6, luma(c))[..., None]; bloom = soft(b, 3) * .5 + soft(b, 11) * .32 + soft(b, 38) * .28; c = c + bloom * .7 * o.get("glow", 1) + soft(c, 24) * .05
+    l = luma(c); mid = float(np.exp(np.mean(np.log(l + .004)))) ; c *= 2 ** o.get("ev", 0) * (o["key"] / max(mid, .004) if "key" in o else min(np.clip((.14 / max(mid, .004)) ** .35, .75, 1.45), max(.8, .62 / max(float(np.percentile(l, 96)), .05))))
+    b = c * step(.70, 1.7, luma(c))[..., None]; bloom = soft(b, 3) * .5 + soft(b, 11) * .32 + soft(b, 38) * .28; c = c + bloom * .55 * o.get("glow", 1) + soft(c, 24) * .05
     # A curve with a soft shoulder: it keeps the color of lamps and skies instead of burning them out.
     l = luma(c)[..., None]; con = 1.12 * o.get("con", 1); t = .18 * (np.maximum(l, 1e-6) / .18) ** con; t = np.where(t > .55, .55 + .45 * (1 - np.exp(-(t - .55) / .45)), t); c = c * (t / np.maximum(l, 1e-6)); over = np.max(c, 2, keepdims=True); c = np.where(over > 1, c + (over - 1) * .35, c) / np.maximum(over, 1) ** .55
     l = luma(c)[..., None]; s = 1.10 * o.get("sat", 1); chroma = np.max(c, 2, keepdims=True) - np.min(c, 2, keepdims=True); rel = chroma / (np.max(c, 2, keepdims=True) + 1e-4); c = l + (c - l) * (s - .12 * step(.6, 1, rel))     # what is loud already gets no louder
