@@ -41,14 +41,14 @@ public static partial class HelpDialog
                 }),
         ];
         // The film goes on while the pages turn, so only the words are made again.
-        g.Dialog(0, true).Bare(); var page = new Control { ClipContents = true }.Quiet(); g.Backdrop(page); var cover = page.Add(new AspectRatioContainer { Ratio = 16f / 9, StretchMode = AspectRatioContainer.StretchModeEnum.Cover }).Fill().Quiet(); var film = cover.Add(new Reel());
+        g.Dialog(0, true).Bare(); var page = new Control { ClipContents = true }.Quiet(); g.Backdrop(page); var film = page.Add(new AspectRatioContainer { Ratio = 16f / 9, StretchMode = AspectRatioContainer.StretchModeEnum.Cover }).Fill().Quiet().Add(new Reel());
         var dusk = page.Add(new TextureRect { Texture = Dialogs.Dusk, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()).Fill(); dusk.AnchorTop = .30f; var low = page.Add(Kit.Pad(0, 0, 0, 44)); low.SetAnchorsPreset(Control.LayoutPreset.BottomWide); low.GrowVertical = Control.GrowDirection.Begin; var words = low.Add(Kit.Col(0)).Min(1392); words.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         void Done() { g.CloseModal(); then(); }
         void Go(int i) { if (i >= steps.Length) Done(); else if (i >= 0) { at = i; Write(); } }
         void Write()
         {
             var s = steps[at]; bool last = at == steps.Length - 1; film.Show(s.Film, s.Kind, s.Channel, at + 1); words.Clear();
-            var tag = words.Add(new PanelContainer()); tag.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin; tag.AddThemeStyleboxOverride("panel", Plate(last ? Blood : Ui.Accent, 16, 5)); tag.Add(Kit.Label(s.Over, 17, last ? Colors.White : Ui.Onyx, Ui.Semi));
+            var tag = words.Add(new PanelContainer()); tag.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin; tag.AddThemeStyleboxOverride("panel", Plate(last ? Blood : Ui.Accent, 16, 5)); tag.Add(Kit.Label(s.Over, 17, last ? Godot.Colors.White : Ui.Onyx, Ui.Semi));
             var plate = words.Add(new PanelContainer()); plate.AddThemeStyleboxOverride("panel", Plate(Ui.Silver, 28, 18)); var row = plate.Add(Kit.Row(28)); var sign = row.Add(new CenterContainer().Quiet()).Min(150, 132); sign.Add(s.Badge());
             var says = row.Add(Kit.Col(6)).Grow().Mid(); says.Add(Kit.Label(s.Title, 48, last ? Blood : Ui.Onyx, Ui.Title)); var text = says.Add(Kit.Label(s.Text, 19, new("1d1f24"), Ui.Serif, true)).Min(60, 62); text.VerticalAlignment = VerticalAlignment.Top; text.AddThemeConstantOverride("line_spacing", 7);
             // The pages differ in length, but the buttons stay where they are.
@@ -100,9 +100,10 @@ public static partial class HelpDialog
 
     // ------------------------------------------------------------ the reference
 
-    public static readonly (string Name, string Icon, Action<VBoxContainer, GameScreen> Fill)[] Pages =
+    /// <summary>The chapters. Film is the picture of the HC that opens one, and nothing where the page begins with pictures of its own.</summary>
+    public static readonly (string Name, string Icon, string Film, Action<VBoxContainer, GameScreen> Fill)[] Pages =
     [
-        ("Goal", "claim", Goal), ("What you see", "globe", See), ("Your turn", "endturn", Turn), ("The Colors", "loyalty", Colors), ("Your circle", "circle", Circle), ("The HC", "hc", Screens), ("War", "attack", War), ("The Rising", "rising", Rising), ("Worlds and lanes", "solar", Worlds), ("Keys", "command", Controls),
+        ("Goal", "claim", "throne", Goal), ("What you see", "globe", "", See), ("Your turn", "endturn", "senate_1", Turn), ("The Colors", "loyalty", "market_1", Colors), ("Your circle", "circle", "ceremony", Circle), ("The HC", "hc", "address", Screens), ("War", "attack", "battle_1", War), ("The Rising", "rising", "pirate", Rising), ("Worlds and lanes", "solar", "fleet_1", Worlds), ("Keys", "command", "", Controls),
     ];
 
     /// <summary>The manual: the chapters stand on the left like a table of contents, and the open one is set like the page of a book, with signs in its margin.</summary>
@@ -111,10 +112,10 @@ public static partial class HelpDialog
         var col = g.Dialog(1300); col.AddThemeConstantOverride("separation", 0); ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", Kit.Slab(1)); void Done() { g.CloseModal(); then(); }
         Dialogs.Lintel(col, "help", "How to play", Done);
         var row = col.Add(Kit.Row(0)); var side = row.Add(Kit.Pad(28, 22, 22, 22)).Add(Kit.Col(4)).Min(216); var rail = side.Add(Kit.Col(4)); side.Add(Kit.Spring()).Grow(false, true); var hint = side.Add(Kit.Row(8)); hint.Add(HowToPage.Cap("Up", 14)); hint.Add(HowToPage.Cap("Down", 14)); hint.Add(Kit.Label("Turn the page", 14, Ui.Dim)); row.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1);
-        var scroll = row.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow().Min(0, 730); var body = scroll.Add(Kit.Pad(40, 24, 44, 36)).Grow(true, true);
+        var scroll = row.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow().Min(0, 740); var all = scroll.Add(Kit.Col(0)).Grow(true, true); var plate = all.Add(Kit.Pad(0, 0, 0, 0)); var body = all.Add(Kit.Pad(40, 14, 44, 36)).Grow(true, true);
         void Open(int n)
         {
-            page = (n + Pages.Length) % Pages.Length; rail.Clear(); body.Clear(); scroll.ScrollVertical = 0;
+            page = (n + Pages.Length) % Pages.Length; rail.Clear(); body.Clear(); plate.Clear(); scroll.ScrollVertical = 0;
             for (int i = 0; i < Pages.Length; i++)
             {
                 int k = i; bool on = i == page; var b = rail.Add(Kit.Button(Pages[i].Name, () => Open(k), look: Look.Ghost)).Grow().Min(0, 44); b.Alignment = HorizontalAlignment.Left; b.AddThemeFontSizeOverride("font_size", 17);
@@ -122,11 +123,20 @@ public static partial class HelpDialog
                 var numeral = b.Add(Kit.Label(HowToPage.Numerals[i], 13, on ? Ui.Onyx : Ui.Mute, Ui.Head)).Quiet(); numeral.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.LeftWide); numeral.OffsetLeft = 12; numeral.VerticalAlignment = VerticalAlignment.Center;
                 if (on) { b.AddThemeFontOverride("font", Ui.Semi); foreach (var s in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color" }) b.AddThemeColorOverride(s, Ui.Onyx); }
             }
-            var text = body.Add(Kit.Col(16)).Grow(); var head = text.Add(Kit.Row(18)); head.Add(Kit.Label(HowToPage.Numerals[page], 34, Ui.Mute, Ui.Title)); head.Add(Kit.Label(Pages[page].Name, 34, Ui.Text, Ui.Title)).Grow(); head.Add(Kit.Icon(Pages[page].Icon, 40, Ui.Dim)); text.Add(Kit.Ticks(7)); Pages[page].Fill(text, g);
+            // A chapter opens like one of a picture book: its number and name stand on a living picture that runs from edge to edge.
+            string film = Pages[page].Film; Container line = film == "" ? plate.Add(Kit.Pad(40, 24, 44, 0)) : Film(plate, 196, film, film == "pirate" ? Channel.Net : Channel.Society, page + 3).Add(Kit.Pad(40, 0, 44, 12)).Fill(); var head = line.Add(Kit.Row(18)); head.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
+            head.Add(Kit.Label(HowToPage.Numerals[page], 38, film == "" ? Ui.Mute : Ui.Text, Ui.Title).Shadowed()); head.Add(Kit.Label(Pages[page].Name, 38, Ui.Text, Ui.Title).Shadowed()).Grow(); head.Add(Kit.Icon(Pages[page].Icon, 40, film == "" ? Ui.Dim : Ui.Text));
+            var text = body.Add(Kit.Col(16)).Grow(); text.Add(Kit.Ticks(7)); Pages[page].Fill(text, g);
         }
         Open(page); col.Add(new Keys(k => { if (k == Key.Escape) Done(); else if (k is Key.Down or Key.Right) Open(page + 1); else if (k is Key.Up or Key.Left) Open(page - 1); else return false; return true; }));
     }
 
+    /// <summary>A strip with a living picture. Its middle shows, and its foot is dark enough for a title. Returns the strip.</summary>
+    static Control Film(Container into, int high, string film, Channel channel, int seed)
+    {
+        var strip = into.Add(new Control { ClipContents = true }.Quiet()).Grow().Min(0, high); var roll = strip.Add(new AspectRatioContainer { Ratio = 16f / 9, StretchMode = AspectRatioContainer.StretchModeEnum.Cover }).Fill().Quiet().Add(new Reel()); roll.Show(film, film, channel, seed);
+        strip.Add(new TextureRect { Texture = Dialogs.Dusk, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()).Fill(); return strip;
+    }
     static void Part(VBoxContainer c, string text, string icon) { var m = c.Add(Kit.Pad(0, 16, 0, 0)); m.Add(Kit.Heading(text, icon)); }
     static void Lead(VBoxContainer c, string text) { c.Add(Kit.Label(text, 20, Ui.Text, Ui.Serif, true)).AddThemeConstantOverride("line_spacing", 9); c.Add(Kit.Gap(2)); }
     /// <summary>Two columns of facts.</summary>

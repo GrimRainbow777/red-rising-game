@@ -143,16 +143,17 @@ public partial class Banners : Control
 }
 
 /// <summary>
-/// The banner of a House, with a point at its lower end like the triangle that stands for a House on every map. Closed it shows the badge and the name.
+/// The banner of a House, with a point at its lower end like the triangle that stands for a House on every map. Closed it shows the badge and the name, and its city lies in the dark of its foot.
 /// Open it shows the city it rules from, its people, and what it is good and bad at.
 /// </summary>
 public partial class Banner : RichButton
 {
-    public const int Tail = 30, Half = 67; public readonly HouseId House; readonly bool chosen; readonly Control shut = new(), wide = new() { ClipContents = true }; Control? inside;
+    public const int Tail = 30, Half = 67; public readonly HouseId House; readonly bool chosen; readonly Control shut = new(), wide = new() { ClipContents = true }; Control? inside; readonly Texture2D? city;
     public Banner() { }
     public Banner(HouseInfo h, World home, bool on, string start, Action press)
     {
         House = h.Id; chosen = on; Pressed += press; TooltipText = on ? "" : $"House {h.Name}\n{h.Words}.\n{h.Strength}\n{h.Problem}\n{start}"; foreach (var s in new[] { "normal", "hover", "pressed", "hover_pressed", "focus", "disabled" }) AddThemeStyleboxOverride(s, new StyleBoxEmpty());
+        string view = $"res://assets/footage/small/place_{Lore.HomeOf(h.Id, MapSize.System)![0]}.webp"; if (ResourceLoader.Exists(view)) city = GD.Load<Texture2D>(view);
         this.Add(shut).Fill().Quiet(); var col = shut.Add(Kit.Pad(6, 24, 6, 14)).Fill().Quiet().Add(Kit.Col(0)).Quiet(); var badge = col.Add(Kit.Badge(h.Id, 118)); badge.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; col.Add(Kit.Gap(12)).Quiet();
         var name = col.Add(Kit.Label(h.Name, h.Name.Length > 8 ? 15 : 17, Ui.Ink(h.Id), Ui.Title)).Quiet().Centred().Min(0, 24); name.VerticalAlignment = VerticalAlignment.Center; var words = col.Add(Kit.Label(h.Words, 14, new("c9cbce"), Ui.SerifItalic, true)).Quiet().Centred(); words.AddThemeConstantOverride("line_spacing", 2);
         // The world it comes from hangs in the point of the banner.
@@ -167,7 +168,7 @@ public partial class Banner : RichButton
     }
     Control Inside(HouseInfo h, World home, string start)
     {
-        var c = new Control().Quiet(); int city = Lore.HomeOf(h.Id, MapSize.System)![0]; string film = $"res://assets/footage/place_{city}.webp";
+        var c = new Control().Quiet(); string film = $"res://assets/footage/place_{Lore.HomeOf(h.Id, MapSize.System)![0]}.webp";
         var view = c.Add(new Control { ClipContents = true }).Quiet(); view.SetAnchorsPreset(LayoutPreset.FullRect); view.OffsetLeft = view.OffsetTop = view.OffsetRight = 2;
         if (ResourceLoader.Exists(film)) { view.Add(new TextureRect { Texture = GD.Load<Texture2D>(film), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered }).Fill().Quiet(); view.Add(Shade()).Fill(); }
         var pad = c.Add(Kit.Pad(24, 14, 28, 0)).Fill().Quiet(); var row = pad.Add(Kit.Row(28)).Quiet(); var left = row.Add(Kit.Col(10)).Quiet().Mid(); left.Add(Kit.Badge(h.Id, 212)).SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
@@ -185,7 +186,14 @@ public partial class Banner : RichButton
     public override void _Draw()
     {
         float w = Size.X, h = Size.Y - Tail, x = w / 2; bool hot = IsHovered() || HasFocus(); Vector2[] shape = [new(1, 1), new(w - 1, 1), new(w - 1, h), new(x + Half - 1, h), new(x, h + Tail - 1), new(x - Half + 1, h), new(1, h)];
-        DrawColoredPolygon(w <= Half * 2 + 2 ? [shape[0], shape[1], new(w - 1, h), shape[4], new(1, h)] : shape, chosen ? new(Ui.Panel, .97f) : hot ? new(.13f, .133f, .145f, .95f) : new(Ui.Panel, .90f)); Vector2[] edge = [.. shape, shape[0]];
+        DrawColoredPolygon(w <= Half * 2 + 2 ? [shape[0], shape[1], new(w - 1, h), shape[4], new(1, h)] : shape, chosen ? new(Ui.Panel, .97f) : hot ? new(.13f, .133f, .145f, .95f) : new(Ui.Panel, .90f));
+        // The picture comes up out of the dark toward the point of the banner.
+        if (city != null && shut.Visible)
+        {
+            float top = h * .42f, high = h + Tail - top, u = high * 16 / 9; Vector2[] foot = [new(1, top), new(w - 1, top), new(w - 1, h), .. w <= Half * 2 + 2 ? new[] { new Vector2(x, h + Tail - 1) } : [new(x + Half - 1, h), new(x, h + Tail - 1), new(x - Half + 1, h)], new(1, h)];
+            var lit = new Color(1, 1, 1, (hot ? .62f : .40f) * shut.Modulate.A); DrawPolygon(foot, foot.Select(p => p.Y > top ? lit : lit with { A = 0 }).ToArray(), foot.Select(p => new Vector2(.5f + (p.X - x) / u, (p.Y - top) / high)).ToArray(), city);
+        }
+        Vector2[] edge = [.. shape, shape[0]];
         DrawPolyline(edge, chosen ? Ui.Ink(House) : hot ? new(1, 1, 1, .75f) : Ui.Line, chosen ? 2 : 1, true); if (!chosen) DrawRect(new Rect2(1, 1, w - 2, 3), Ui.Of(House));
     }
 }

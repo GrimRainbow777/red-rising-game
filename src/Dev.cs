@@ -11,7 +11,7 @@ namespace RedRising;
 /// replay [KIND|Strike|Raid|Massacre|Open|Move|Theirs [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
 /// moods GOLD SILVER COPPER BLUE GRAY RED [REBELS] | moods reach (loyalty of the Colors, provinces of the Rising, or everything that a claim needs)
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft [full] (first line only: unpacks the pictures of the map, many times faster without a graphics card. Without "full" the largest ones lose half their size) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
-/// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N (the computer plays N turns for every person, handovers included)
+/// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N [fallen] (the computer plays N turns for every person, handovers included, or until one of them has fallen)
 /// late [House] [claim] [docks] (a long match on all worlds in which everything happens at once: truces with guests, captured ships, lancers, Obsidians, a Triumph, the Guard, the screens; with "docks" an enemy has closed those of Phobos)
 /// trouble LIMIT (a match with a strike, closed docks and a war) | crown [guard|claim] (a Triumph, the docks, the screens, the Praetorians) | time COMMAND.. (how long a command and the frame after it take) | cost (what part of the work each part of the picture is) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
 /// faces N (a sheet of portraits: 0 Houses, 1 Colors, 2 large ones) | screens ID [MOOD] [ANGER] [rebels] [war] (all slides of the news screens of a city)
@@ -150,7 +150,7 @@ public partial class Dev : Node
                 var spent = new List<double>(); int end = G!.V.Turn + int.Parse(a[1]);
                 while (!G!.V.Over && G.V.Turn < end)
                 {
-                    await Do(["ready"]); await Do(["orders"]); int turn = G.V.Turn; var w = System.Diagnostics.Stopwatch.StartNew(); G.EndTurn(); await Do(["ready"]); if (G.V.Turn > turn || G.V.Over) spent.Add(w.Elapsed.TotalMilliseconds);
+                    await Do(["ready"]); await Do(["orders"]); int turn = G.V.Turn; var w = System.Diagnostics.Stopwatch.StartNew(); G.EndTurn(); if (a.Length > 2 && G.FindChildren("*", "", true, false).OfType<Button>().Any(b => b.Text == "Continue" && b.IsVisibleInTree())) return; await Do(["ready"]); if (G.V.Turn > turn || G.V.Over) spent.Add(w.Elapsed.TotalMilliseconds);
                     if (G.V.Turn > turn || G.V.Over) await Frames(1); G.Map.Skip();
                 }
                 if (spent.Count > 0) GD.Print($"played to turn {G.V.Turn}, over {G.V.Over} ({G.V.Outcome}), end of turn: middle {spent.Order().ElementAt(spent.Count / 2):0} ms, worst {spent.Max():0} ms"); break;

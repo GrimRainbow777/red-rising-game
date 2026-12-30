@@ -12,7 +12,7 @@ public partial class MenuSky : ColorRect
 {
     readonly ShaderMaterial look = MapArt.Material("menu"); float silver = 1, glass, night = 1; Vector3 sun = MapGeo.Sun; Tween? tween; static bool drawn;
     /// <summary>The sun just behind the edge of the world, and long before that.</summary>
-    static readonly Vector3 Rises = new Vector3(0, .96f, -.24f).Normalized(), Waits = new Vector3(0, .62f, -.80f).Normalized();
+    static readonly Vector3 Rises = new Vector3(0, .97f, -.17f).Normalized(), Waits = new Vector3(0, .62f, -.80f).Normalized();
     /// <summary>The planet behind this sheet, which follows the sun.</summary>
     public MapStage? Map;
     /// <summary>How far the drawing is, from 0 to 1. The letters of the title follow the line.</summary>
