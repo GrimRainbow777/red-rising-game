@@ -22,3 +22,15 @@ def standard(x, y):
 def laurel(x, y, length, w, deg):
     """One leaf of a laurel, with its midrib a little off its middle, so that the lit side is the larger one."""
     u = polar(0, 0, 1, deg - 90); r, l = split(leaf(x, y, length, w, deg), x - u[0] * w * .12, y - u[1] * w * .12, deg); return l, r
+def holocan(x0, y0, x1, y1, w=7, rod=8):
+    """The holoCan on its rod, seen on the corner, without a picture: the frame of its left face, and its solid right side. y0 is the top of the rod."""
+    m, k = (x0 + x1) / 2, (x1 - x0) / 84; top, a, b = y0 + rod, 7 * k, 9 * k; face = poly((m, top), (x0, top + a), (x0, y1 - b), (m, y1)); hole = poly((m, top + w), (x0 + w, top + a + w - 1), (x0 + w, y1 - b - w + 1), (m, y1 - w - .5))
+    return join(face - hole, rect(m - 3.5, y0, m + 3.5, top + 2)), flip(face, m)
+def coin(x, y, r):
+    """A coin of the Society with the pyramid struck through it, as in credits."""
+    return disc(x, y, r) - tri(x, y + r * .36, r * 1.07)
+def cell(x, y, k):
+    """The fuel cell of helium with a clean gap at every size. (x, y) is its middle."""
+    r = 12.5 * k; g = max(4.2, GAP * k); d = (2 * r + g) * H; low = y + d / 2; balls = [disc(x, low - d, r), disc(x - r - g / 2, low, r), disc(x + r + g / 2, low, r)]
+    def at(*p): return poly(*[(x + px * k, y + py * k) for px, py in p])
+    cap = at((-25, -28), (-17, -42), (17, -42), (25, -28)); wall = at((-33, -23), (-22, -23), (-30, -11), (-30, 11), (-22, 23), (-33, 23), (-41, 10), (-41, -10)); return join(cap, turn(cap, 180, x, y), *balls), cut(join(wall, flip(wall, x)), *balls, gap=g)
