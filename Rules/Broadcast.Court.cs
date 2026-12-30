@@ -469,6 +469,8 @@ Trade breathes again | {A} has opened the docks. Prices fall, spirits rise, and 
 Phobos opens for {d} | The ships of {D} are back at the docks. They have been waiting so long that somebody had planted tomatoes in the cargo bay.
 A berth for {D} | The gates of Phobos have opened again. The crews have asked for fresh bread, fresh air and the news.
 {d} is back at Phobos | Everything that had been stuck in orbit is coming down at once. Buy fruit today, my friends. Tomorrow it will be jam.
+Green light for {d} at Phobos | The fault in the signal has been found. It was a quarrel, and it is over. The ships of {D} are landing already.
+{A} lets {d} land again | Nobody will say what it cost. The harbor master has a new coat, and {D} has a berth at Phobos.
 
 [docks failed] Society docks lorne 48 | Phobos is closed to {d}
 @byrebels > Net docks amarant,lorne
@@ -479,9 +481,12 @@ Nobody answers at Phobos | The docks are closed, and the voice on the traffic ch
 @onus
 {Me} may not land | {A} has closed the docks of Phobos to the ships of {Me}. They hang in line with full holds and empty kitchens.
 @
-{A} locks {D} out of Phobos | Every ship with that banner has to wait outside. {A} is sorry about it, in writing.
+{A} locks {d} out of Phobos | Every ship with that banner has to wait outside. {A} is sorry about it, in writing.
 No room for {d} at Phobos | The docks are half empty, and still there is no berth. {A} says that it is a matter of paint, and of flags.
 {D} waits in orbit | {A} has shut the docks of Phobos to them. My advice for tomorrow is to sell whatever {D} was going to deliver.
+{A} does not know {d} | At least not at the docks of Phobos. The ships of {D} have given their names three times. The line is bad, says {A}.
+A red light for {d} at Phobos | Everybody else has a green one. {A} speaks of a technical fault, and says that it may last for years.
+{D} takes the long way | {A} keeps the docks of Phobos shut to them. Fuel is up two points, and so is the temper of the captains.
 
 [screens buy] Society address amarant,table 44 | The channels belong to {A}
 @ours

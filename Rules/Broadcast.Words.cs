@@ -26,13 +26,14 @@ public static partial class Broadcast
         bool empire = v.Regions.Count > Lore.Citadel; bool Fits(string w) => w switch { "mars" => !empire, "empire" => empire, "known" => v.RisingPublic, "hidden" => !v.RisingPublic, _ => false };
         var all = shows.Where(s => s.Channel == c && s.When.All(Fits)).ToList(); new Rng((ulong)(v.Salt * 4 + (int)c)).Shuffle(all);
         // A program about a place is made somewhere else each time, first of all where the player has land.
-        var where = v.Mine.Concat(v.Regions.Where(r => Balance.Capital(r.Id))).Where(r => r.Owner != Region.Rebels).Select(r => r.Id).DefaultIfEmpty(0).ToList(); int region = where[(v.Salt + turn * 5 + (int)c) % where.Count];
-        var best = v.Rivals.Where(r => r.Alive).Select(r => (r.Id, r.Standing)).Append((v.Me.Id, v.Me.Standing)).MaxBy(x => x.Item2).Item1; var world = Lore.Of(Lore.Regions[region].World);
-        var slots = new Dictionary<string, string> { ["P"] = Lore.InText(region), ["at"] = Lore.Where(region), ["on"] = world.Id == World.Belt ? "in the Belt" : "on " + world.Name, ["Fav"] = "House " + Lore.Of(best).Name };
+        var where = v.Mine.Concat(v.Regions.Where(r => Balance.Capital(r.Id))).Where(r => r.Owner != Region.Rebels).Select(r => r.Id).DefaultIfEmpty(0).ToList();
+        var best = v.Rivals.Where(r => r.Alive).Select(r => (r.Id, r.Standing)).Append((v.Me.Id, v.Me.Standing)).MaxBy(x => x.Item2).Item1;
+        Dictionary<string, string> Slots(int region) { var world = Lore.Of(Lore.Regions[region].World); return new() { ["P"] = Lore.InText(region), ["at"] = Lore.Where(region), ["on"] = world.Id == World.Belt ? "in the Belt" : "on " + world.Name, ["Fav"] = "House " + Lore.Of(best).Name }; }
         return [.. Enumerable.Range(0, Math.Min(Offered, all.Count)).Select(i => all[(turn * Offered + i) % all.Count]).Select((s, i) =>
         {
-            bool place = (s.Headline + s.Lead + s.Facts).Contains("{P}") || (s.Headline + s.Lead + s.Facts).Contains("{at}");
-            return new Story(turn, c, "filler", Fill(s.Headline, slots), Fill(s.Lead, slots), Fill(s.Facts, slots), place ? region : -1, s.Footage, s.Speaker, Offered - i, false);
+            bool place = (s.Headline + s.Lead + s.Facts).Contains("{P}") || (s.Headline + s.Lead + s.Facts).Contains("{at}"); int region = where[(v.Salt + turn * 5 + (int)c) % where.Count];
+            if (Fill(s.Headline, Slots(region)).Length > LongestHeadline || Fill(s.Lead, Slots(region)).Length > LongestLead) region = where.MinBy(r => Lore.Where(r).Length); var slots = Slots(region);
+            return new Story(turn, c, "filler", Fill(s.Headline, slots), Fill(s.Lead, slots), Fill(s.Facts, slots), place ? region : -1, s.Footage, s.Speaker.Split(',') is var who ? who[(v.Salt + turn) % who.Length] : "", Offered - i, false);
         })];
     }
 
@@ -69,7 +70,7 @@ public static partial class Broadcast
         {
             // The Rising has no use for a slant. It says what happened.
             var plain = Open(v, Neutral).OrderByDescending(d => d.Key).Take(3).SelectMany(d => d.Value).Select(s => s.Plain).Distinct().Take(4);
-            return [Fill($"{name} is free", []), "Nobody digs for others today", .. plain, .. Enumerable.Range(0, 3).Select(i => Shouts[(v.Salt + region + v.Turn + i) % Shouts.Length])];
+            return [.. plain, Fill($"{name} is free", []), "Nobody digs for others today", .. Enumerable.Range(0, 3).Select(i => Shouts[(v.Salt + region + v.Turn + i) % Shouts.Length])];
         }
         string screens = owner == v.Seat ? SignalOf(v) == Signal.Black ? Balance.Black : "" : v.Rival(owner)?.Screens ?? ""; if (screens == Balance.Black) return ["No picture", "Please stay calm", "The technicians have been thanked in advance"];
         var news = Open(v, owner >= 0 ? owner : Neutral).Where(d => d.Key > last - 5).SelectMany(d => d.Value).OrderBy(s => s.Region == region ? 0 : s.Turn < last - 1 ? 2 : s.Region >= 0 && Lore.Regions[s.Region].World == world ? 0 : 1).ThenByDescending(s => s.Turn).ThenByDescending(s => s.Weight);

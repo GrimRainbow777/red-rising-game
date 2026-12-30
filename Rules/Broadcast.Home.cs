@@ -7,17 +7,22 @@ public static partial class Broadcast
     /// The last sections serve matches that began before there was an HC.
     /// </summary>
     const string Home = """
-[informants] Society address amarant,pell 16 | Open ears {at}
+[informants] Society place amarant,pell 16 | Open ears {at}
 @
 Good neighbors {at} | Our series on virtue visits {P}, where a kind ear is never far away. Everybody we met was eager to talk, and some began before we asked.
 {P} has nothing to hide | Children, bakers, barbers, everybody {at} has a story, and somebody writes all of them down. Isn't it nice to be heard?
 A new barber {at} | He cuts badly and listens well. In a week he has won the hearts {at}, and nobody can say who sent him.
-Tea with strangers {at} | It has never been easier to make friends in {P}. They pay for the tea, they ask about the family, and they have such good pencils.
+Tea with strangers {at} | It has never been easier to make friends {at}. They pay for the tea, they ask about the family, and they have such good pencils.
 The friendliest corner of {W} | It is somewhere {at}, our viewers say. People greet you by your name there, also when you have not told them.
 {P} loves to talk | Our street reporter needed only one question. The answers fill three notebooks, and not one of the notebooks is ours.
 Who is listening {at}? | Everyone, dear citizens, and that is the beauty of it. A society is a family, and families have thin walls.
+Lost and found {at} | A notebook with nine hundred names was handed in. The owner came at once. He thanked everybody by name.
+A course in listening {at} | Free of charge, every evening. The best students are given a small lamp and a window with a view of the neighbors.
+New friends for everybody {at} | They have time, they have questions, and they never talk about themselves. Where were such people all our lives?
+Fresh paint {at} | The walls have been done with great care, and from the inside. If you hear a cough behind the wardrobe, offer it some tea.
+{P} writes letters | There is no name below them, and they are very well informed. The office that receives them has asked for a second box.
 
-[envoys] Circuit gala pell 20 | Visitors {at}
+[envoys] Circuit place pell 20 | Visitors {at}
 @
 Who is courting {P}? | A strange airCar in the yard, and a wine that {Me} did not send. {P} has another admirer, my dears, and it is a serious one.
 {P} has other friends too | They came in the evening, with flowers. {Me} may want to look at its calendar, and then at its purse.
@@ -166,7 +171,7 @@ The long way has become longer | No berth, no tank, no soup. {Me} is not wanted 
 @
 Red petals are sold out {at} | {P} has fallen, and custom allows the victor a Triumph. Will {Me} ride? The horses are white and the florists are rich.
 Four horses for {Me} | They are being washed {at}. A Triumph would be allowed, and everybody has already bought a hat for it. It would be a shame about the hats.
-A chariot stands in {P} | It has been polished, and it is empty. {Me} has until turn {N}. After that the laurel is only a salad.
+A chariot stands {at} | It has been polished, and it is empty. {Me} has until turn {N}. After that the laurel is only a salad.
 
 [screens end buy] Society address amarant 20 | The channels are free again
 @
