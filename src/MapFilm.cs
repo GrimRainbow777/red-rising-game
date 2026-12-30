@@ -39,7 +39,7 @@ public partial class MapStage
     }
     HouseId IdOf(int seat) => View!.Rival(seat)?.Id ?? View.Me.Id; string NameOf(int seat) => Lore.Of(IdOf(seat)).Name;
     /// <summary>The full name of whoever holds an office in a House. If nobody does, the lord of the House goes in person.</summary>
-    string Lead0(int seat, Office office) => (seat == View!.Seat ? View.Me.Circle : View.Rival(seat)?.Circle)?.FirstOrDefault(p => p.Office == office)?.Name ?? $"the lord of House {NameOf(seat)}";
+    string Lead0(int seat, Office office) => (seat == View!.Seat ? View.Me.Circle : View.Rival(seat)?.Circle)?.Serving(office)?.Name ?? $"the lord of House {NameOf(seat)}";
     /// <summary>The first sentence of the news, or the last one.</summary>
     static string Told(string text, bool last = false) { var all = text.Split(". "); return (last ? all[^1] : all[0]).TrimEnd('.') + "."; }
     War.Cast Stage(Happening h) => new(h.Region, War.Act.Space, h.Success, OwnerPaint(h.Attacker), OwnerPaint(h.Defender), SideColor(h.Attacker), SideColor(h.Defender), Great(h.Attacker), h.Turn * 31 + h.Region);
