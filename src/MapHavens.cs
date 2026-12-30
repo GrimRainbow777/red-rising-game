@@ -37,7 +37,7 @@ public partial class MapStage
         float r = DiscSize, k = lens.View.Y / 900;
         if (surface && of > 2)
         {
-            float small = .64f * k, y = room.Position.Y + (36 + n * 62) * k, dy = y - Disc.Y, edge = Math.Abs(dy) < r ? Disc.X - MathF.Sqrt(r * r - dy * dy) : Disc.X - r * .3f;
+            float small = .64f * k, y = room.Position.Y + (36 + n * Math.Min(62, 250f / of)) * k, dy = y - Disc.Y, edge = Math.Abs(dy) < r ? Disc.X - MathF.Sqrt(r * r - dy * dy) : Disc.X - r * .3f;
             return (new(Math.Max(room.Position.X + 66 * k, Math.Min(edge - 62 * k, Disc.X - r * .72f)), y), small);
         }
         var at = Disc + Vector2.FromAngle(MapGeo.Rad(surface ? 211 : 217) + (n % 2 * 2 - 1) * ((n + 1) / 2) * Math.Clamp(80 * k / Math.Max(r, 1), .2f, .7f)) * (r * (surface ? 1.27f : 1.30f));
