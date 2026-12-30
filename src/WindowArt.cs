@@ -112,8 +112,8 @@ public partial class Razors : Control
         for (int i = 0; i < n; i++)
         {
             float t = i / (float)n, u = (i + 1) / (float)n; Vector2 a = At(t), b = At(u), p = across * Half(t), q = across * Half(u); if (Half(u) < .3f) q = across * .3f;
-            on.DrawPolygon([a - p, b - q, b, a], [Lit(t, .74f), Lit(u, .74f), Lit(u, .86f), Lit(t, .86f)]); on.DrawPolygon([a, b, b + q, a + p], [Lit(t, .40f), Lit(u, .40f), Lit(u, .30f), Lit(t, .30f)]);
-            on.DrawLine(a - p, b - q, Lit(t, .92f), 1.2f, true); on.DrawLine(a + p, b + q, Lit(t, .24f), 1.2f, true);
+            on.DrawPolygon([a - p, b - q, b, a], [Lit(t, .60f), Lit(u, .60f), Lit(u, .74f), Lit(t, .74f)]); on.DrawPolygon([a, b, b + q, a + p], [Lit(t, .33f), Lit(u, .33f), Lit(u, .24f), Lit(t, .24f)]);
+            on.DrawLine(a, b, Lit(t, .52f), 1.3f, true); on.DrawLine(a - p, b - q, Lit(t, .86f), 1.2f, true); on.DrawLine(a + p, b + q, Lit(t, .24f), 1.2f, true);
         }
         for (float s = 30; s < steel * .84f; s += 22) { float t = s / steel, h = Half(t) - .8f; var back = dir * -5; on.DrawPolyline([At(t) - across * h + back, At(t), At(t) + across * h + back], new(Ui.Onyx, .42f), 1.1f, true); }
         // The hilt: black leather, wound with wire in the metal of the House, a collar where the blade begins, and the triangle of a House at the end.

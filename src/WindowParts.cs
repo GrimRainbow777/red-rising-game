@@ -74,8 +74,8 @@ public static class WindowParts
     /// <summary>The silver plate under a picture, with a name on it.</summary>
     public static PanelContainer Nameplate(string name, float width, int size = 17)
     {
-        var p = new PanelContainer().Quiet(); p.AddThemeStyleboxOverride("panel", Kit.Shared("nameplate", () => { var s = Ui.Box(Ui.Silver); s.ContentMarginLeft = s.ContentMarginRight = 12; s.ContentMarginTop = 5; s.ContentMarginBottom = 5; return s; }));
-        p.CustomMinimumSize = new(width, size + 17); p.Add(Kit.Label(name, size, Ui.Onyx, Ui.Title).Centred().Within(width - 25)).Quiet(); return p;
+        var p = new PanelContainer().Quiet(); p.AddThemeStyleboxOverride("panel", Kit.Shared("nameplate", () => { var s = Ui.Box(Ui.Silver); s.ContentMarginLeft = s.ContentMarginRight = 8; s.ContentMarginTop = 5; s.ContentMarginBottom = 5; return s; }));
+        p.CustomMinimumSize = new(width, size + 17); p.Add(Kit.Label(name, size, Ui.Onyx, Ui.Title).Centred().Within(width - 17)).Quiet(); return p;
     }
     /// <summary>
     /// Turns a portrait towards the words or the enemy beside it. Which way somebody looks stands in the meta value "looks" of the picture:

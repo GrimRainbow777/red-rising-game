@@ -41,7 +41,7 @@ public sealed class CircleWindow : GameWindow
     {
         var (value, caption, tip) = Gift(o); Head(c, IconOf(o), o.ToString(), Duty(o), $"{o}\n{Lore.OfficeText(o)}\n{tip}", value, caption); if (p == null) Empty(c, o); else Someone(c, p);
     }
-    static string Duty(Office o) => o switch { Office.Imperator => "Leads fleets and legions", Office.Politico => "Guards your secrets", _ => "Fights your duels" };
+    static string Duty(Office o) => o switch { Office.Imperator => "Leads your legions", Office.Politico => "Guards your secrets", _ => "Fights your duels" };
 
     /// <summary>What an office gives the House at this moment.</summary>
     (string Value, string Caption, string Tip) Gift(Office o)
@@ -61,7 +61,7 @@ public sealed class CircleWindow : GameWindow
     void Picture(Container c, Person p, Office? key)
     {
         var tone = Trust(p); var row = c.Add(Kit.Row(room - face > 150 ? 24 : 14)); row.Alignment = BoxContainer.AlignmentMode.Center;
-        row.Add(new Arch(Portrait.Of(p, V.Me.Id, face), face, p.Loyalty / 100, tone, Balance.Breaking / 100.0).Named(p.Name, face < 200 ? 14 : 16)).Tip(About(p)); var dials = row.Add(Kit.Col(4)).Mid();
+        row.Add(new Arch(Portrait.Of(p, V.Me.Id, face), face, p.Loyalty / 100, tone, Balance.Breaking / 100.0).Named(face < 150 ? FirstName(p) : p.Name, face < 200 ? 14 : 16)).Tip(About(p)); var dials = row.Add(Kit.Col(4)).Mid();
         // The skill their office calls for is lit. The others only matter if they change places.
         foreach (var (name, icon, office, of) in Skills) { bool lit = key == office || key == null && of(p) >= 8; dials.Add(new Dial(icon, name, of(p), lit, $"{name} {of(p)}\nOut of 10. {Use(office)}", face < 160 ? 23 : 28)); }
     }
