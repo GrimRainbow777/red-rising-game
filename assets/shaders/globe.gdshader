@@ -36,6 +36,7 @@ uniform float lift[48];                   // hover, 0 to 1
 uniform float reach[48];                  // from the selected province: 1 for own land next to it, 2 for land it can attack
 uniform int selected = -1;
 uniform float selected_on = 0.0;
+uniform vec4 stroke_way = vec4(0.7, 0.7, 0.0, 0.55); // the strokes on land within reach run across this direction, so many in one degree
 uniform vec3 mark : source_color = vec3(0.98, 0.98, 0.97);
 
 // Bubbles of force over the great cities: clear in the middle, bright where the eye grazes them, with waves that run down their sides.
@@ -200,9 +201,10 @@ void fragment() {
 	float pen = min(px, 0.6);   // the distance is only known up to 3 degrees, so on a very small map the outlines get thinner
 	col += beam * hot * on * 0.55 * smoothstep(pen * 0.5, pen * 1.2, edge) * (1.0 - smoothstep(pen * 2.0, pen * 3.0, edge));
 	if (near > 0.0) {
-		// Quiet slanted strokes along the border of land that can be reached.
-		float slant = abs(fract((uv.x * 360.0 * sin(uv.y * PI) + uv.y * 180.0) * 0.55) - 0.5) * 2.0, soft = fwidth(uv.y) * 180.0 * 1.3;
-		float hatch = smoothstep(0.52 - soft, 0.52 + soft, slant) * exp(-max(edge - 0.7, 0.0) * 0.9) * (1.0 - smoothstep(2.0, 2.9, edge)) * smoothstep(thin * 2.0, thin * 3.0, edge);
+		// Quiet slanted strokes along the border of land that can be reached. They are cuts through the globe, so they stay parallel and equally wide.
+		float la = (0.5 - uv.y) * PI, lo = (uv.x - 0.5) * TAU, cut = asin(clamp(dot(vec3(cos(la) * sin(lo), sin(la), cos(la) * cos(lo)), stroke_way.xyz), -1.0, 1.0)) * 180.0 / PI;
+		float slant = abs(fract(cut * stroke_way.w) - 0.5) * 2.0, soft = px * stroke_way.w * 1.7;
+		float hatch = smoothstep(0.60 - soft, 0.60 + soft, slant) * exp(-max(edge - 0.7, 0.0) * 0.9) * (1.0 - smoothstep(2.0, 2.9, edge)) * smoothstep(thin * 2.0, thin * 3.0, edge);
 		col = mix(col, near > 1.5 ? vec3(1.0, 0.31, 0.24) : vec3(0.95, 0.95, 0.94), hatch * 0.80 * selected_on * on);
 	}
 	if (id == selected && selected_on > 0.0) {

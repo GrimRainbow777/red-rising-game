@@ -70,24 +70,36 @@ public partial class MapStage
             if (r.Satellite)
             {
                 int k = sats.FindIndex(s => s.Region == i); if (k < 0) { markPool.Add(m); continue; } var s = sats[k]; float size = s.Extent * s.Unit;
-                // The mark of the Dockyards goes above their ring, because the one of Ganymede is below it.
-                m.Spot = s.At; m.Vis = MapGeo.Ease(s.Pop * 1.4f - .4f); float under = i == GanymedeMoon ? s.Unit * 2.35f : s.Works != null ? size * 1.05f : size * 1.24f; m.At = i == Dockyards ? s.At - new Vector2(0, size * 1.05f + m.Low + 8) : s.At + new Vector2(0, under + (View?.Regions[i].Forts > 0 ? 34 : 24)); if (surface && stacked) m.At = m.At.Lerp(s.At - new Vector2(size * 1.05f + m.Half + 14, 27), MapGeo.Ease(Unrolled));
+                m.Spot = s.At; m.Vis = MapGeo.Ease(s.Pop * 1.4f - .4f); float under = i == GanymedeMoon ? s.Unit * 2.35f : s.Works != null ? size * 1.05f : size * 1.24f; m.At = i == Dockyards ? Above(s, size * 1.05f, m) : s.At + new Vector2(0, under + (View?.Regions[i].Forts > 0 ? 34 : 24)); if (surface && stacked) m.At = m.At.Lerp(s.At - new Vector2(size * 1.05f + m.Half + 14, 27), MapGeo.Ease(Unrolled));
             }
             else { Project(MapGeo.Rad(r.Lat), MapGeo.Rad(r.Lon), 0, out m.Spot, out m.Vis); m.At = m.Spot; if (m.Vis <= .01f) { markPool.Add(m); continue; } }
             marks.Add(m);
         }
-        // Push marks that overlap apart. It depends only on where they are, so they glide while the globe turns. The badges of the fleets stay where they are.
-        MoorBoxes();
-        for (int round = 0; round < 10; round++) { foreach (var m in marks) if (!m.Fixed) foreach (var box in moorings) { float s = Size01(m); Rect2 own = new(m.At - new Vector2(m.Half, m.Top) * s, new Vector2(m.Half * 2, m.Top + m.Low) * s), over = own.Intersection(box); if (over.Area > 0) m.At += (over.Size.X < over.Size.Y ? new Vector2(own.GetCenter().X < box.GetCenter().X ? -over.Size.X : over.Size.X, 0) : new Vector2(0, own.GetCenter().Y < box.GetCenter().Y ? -over.Size.Y : over.Size.Y)) * (m.Vis * .6f); }
-        for (int i = 0; i < marks.Count; i++) for (int j = i + 1; j < marks.Count; j++)
+        // The mark of the Dockyards goes above their ring, because the one of Ganymede is below it. It stands a little to the left, where the ring falls away and leaves room for the words.
+        Vector2 Above(Sat s, float r, Mark m)
         {
-            Mark a = marks[i], b = marks[j]; float sa = Size01(a), sb = Size01(b); float ox = Math.Min(a.At.X + a.Half * sa, b.At.X + b.Half * sb) - Math.Max(a.At.X - a.Half * sa, b.At.X - b.Half * sb), oy = Math.Min(a.At.Y + a.Low * sa, b.At.Y + b.Low * sb) - Math.Max(a.At.Y - a.Top * sa, b.At.Y - b.Top * sb);
-            if (ox <= 0 || oy <= 0 || a.Fixed && b.Fixed) continue; var push = ox < oy * 1.2f ? new Vector2(a.At.X < b.At.X ? -ox : ox, 0) : new Vector2(0, a.At.Y < b.At.Y ? -oy : oy); float share = a.Fixed ? 0 : b.Fixed ? 1 : .5f;
-            float soft = Math.Min(a.Vis, b.Vis); a.At += push * (share * soft * .7f); b.At -= push * ((1 - share) * soft * .7f);
-        } }
-        foreach (var m in marks) if (!m.Fixed) m.At = m.Spot + (m.At - m.Spot).LimitLength(72);
-        // On the flat map a name stays inside the frame, also at the poles.
-        if (surface && Unrolled > 0) { var box = FlatBox.Grow(-6); float flat = MapGeo.Smooth(.6f, 1, Unrolled); foreach (var m in marks) if (!m.Fixed) { float k = Size01(m); m.At = m.At.Lerp(m.At.Clamp(box.Position + new Vector2(m.Half, m.Top) * k, box.End - new Vector2(m.Half, m.Low) * k), flat); } }
+            float x = r * .5f, y = Math.Max(s.At.Y - MathF.Sqrt(r * r - x * x) - 6 - m.Low, room.Position.Y + m.Top + 2), low = Math.Clamp((s.At.Y - y - m.Low - 6) / r, 0, 1); return new(s.At.X - r * MathF.Sqrt(1 - low * low) - m.Half, y);
+        }
+        // Push marks that overlap apart. It depends only on where they are, so they glide while the globe turns. The badges of the fleets stay where they are.
+        MoorBoxes(); bool flat = surface && Unrolled > 0; float frame = flat ? MapGeo.Smooth(.6f, 1, Unrolled) : 0; var edge = flat ? FlatBox.Grow(-6) : default;
+        for (int round = 0; round < 16; round++)
+        {
+            foreach (var m in marks) if (!m.Fixed) foreach (var box in moorings) { var (badge, words) = Boxes(m); m.At += Apart(badge.Merge(words), box) * (m.Vis * .6f); }
+            for (int i = 0; i < marks.Count; i++) for (int j = i + 1; j < marks.Count; j++)
+            {
+                // The triangle of one may stand beside the words of the other, so all four pairs of boxes count, and the one that covers the most decides.
+                Mark a = marks[i], b = marks[j]; if (a.Fixed && b.Fixed || Math.Abs(a.At.X - b.At.X) > a.Half + b.Half || Math.Abs(a.At.Y - b.At.Y) > 130) continue; var (a1, a2) = Boxes(a); var (b1, b2) = Boxes(b); Vector2 push = default; float most = 0;
+                void Try(Rect2 x, Rect2 y) { float area = x.Intersection(y).Area; if (area > most) { most = area; push = Apart(x, y); } } Try(a1, b1); Try(a1, b2); Try(a2, b1); Try(a2, b2); if (most == 0) continue;
+                float share = a.Fixed ? 0 : b.Fixed ? 1 : .5f, soft = Math.Min(a.Vis, b.Vis) * .8f; a.At += push * (share * soft); b.At -= push * ((1 - share) * soft);
+            }
+            // It does not go far from its land, and on the flat map it stays inside the frame, also at the poles.
+            foreach (var m in marks) if (!m.Fixed) { m.At = m.Spot + (m.At - m.Spot).LimitLength(72); if (!flat) continue; float k = Size01(m); m.At = m.At.Lerp(m.At.Clamp(edge.Position + new Vector2(m.Half, m.Top) * k, edge.End - new Vector2(m.Half, m.Low) * k), frame); }
+        }
+        // The shortest way for the first box out of the second one. Sideways is a little better than up or down, because land lies beside land.
+        static Vector2 Apart(Rect2 a, Rect2 b)
+        {
+            var over = a.Grow(2).Intersection(b); if (over.Area <= 0) return default; Vector2 from = a.GetCenter(), to = b.GetCenter(); return over.Size.X < over.Size.Y * 1.2f ? new(from.X < to.X ? -over.Size.X : over.Size.X, 0) : new(0, from.Y < to.Y ? -over.Size.Y : over.Size.Y);
+        }
     }
     // ------------------------------------------------------------ chips to other worlds
 
@@ -108,7 +120,7 @@ public partial class MapStage
         {
             if (MarkOf(region) is not { Vis: > .3f } m) continue; var info = Lore.Regions[region]; int n = 0; foreach (int j in info.Links) if (j < count && Lore.Regions[j].World != info.World && !to[..n].Contains((int)Lore.Regions[j].World)) to[n++] = (int)Lore.Regions[j].World;
             if (n == 0) continue; float total = -8, widest = 0; for (int i = 0; i < n; i++) { float w = ChipWide(to[i]); total += w + 8; widest = Math.Max(widest, w); }
-            var sat = m.Fixed ? sats.Find(s => s.Region == region) : null; float ring = sat != null ? sat.Unit * sat.Extent * 1.15f : 0, low = m.At.Y + m.Low + 6, high = Math.Min(m.At.Y - m.Top, sat != null ? sat.At.Y - ring : 1e9f) - 8, out1 = Math.Max(m.Half, 56) + 10; bool right = m.At.X >= Disc.X, above = region == Dockyards;
+            var sat = m.Fixed ? sats.Find(s => s.Region == region) : null; float ring = sat != null ? sat.Unit * sat.Extent * (sat.Works != null ? 1.08f : 1.26f) : 0, low = m.At.Y + m.Low + 6, high = Math.Min(m.At.Y - m.Top, sat != null ? sat.At.Y - ring : 1e9f) - 8, out1 = Math.Max(m.Half, 56) + 10; bool right = m.At.X >= Disc.X, above = region == Dockyards;
             int best = 0; float least = 1e9f; int last = chipSide.GetValueOrDefault(region, -1);
             for (int way = 0; way < 8; way++)
             {
@@ -261,7 +273,7 @@ public partial class MapStage
         foreach (var m in marks) if (!m.Fixed && m.At.DistanceTo(m.Spot) > 24) l.Stroke(m.Spot, m.At, White.Alpha(.85f * m.Vis));
         for (int i = 0; i < count; i++) if (Lore.Regions[i].World == w) foreach (int j in Lore.Regions[i].Links)
         {
-            if (j < i || j >= count || Lore.Regions[j].World != w || i == Dockyards && j == GanymedeMoon) continue;
+            if (j < i || j >= count || Lore.Regions[j].World != w || i == Dockyards && j == GanymedeMoon || Marched(i, j)) continue;
             // The roads out of the selected province tell what its legions could do there.
             int other = Selected == i ? j : Selected == j ? i : -1; bool hot = other >= 0; float to = hot ? targets[other] : 0; var tint = to > 1.5f ? Danger : White;
             int n = Path(i, j, .02f, 0); n = Free(n, i, j, 3); for (int k = 0; k < n; k++) fade[k] *= (surface ? 1 : Shown(way[k])) * Open(way[k], i, j); if (n > 0) Ribbon(l, n, 6, tint.Alpha(to > 0 ? .95f : hot ? .7f : .46f), Line.Dashed);
@@ -270,6 +282,8 @@ public partial class MapStage
         {
             done = c.Mark; var to = new Vector2(c.Mark.At.X < c.Box.Position.X ? c.Box.Position.X : c.Mark.At.X > c.Box.End.X ? c.Box.End.X : c.Mark.At.X, Math.Clamp(c.Mark.At.Y, c.Box.Position.Y, c.Box.End.Y)); var d = to - c.Mark.At; var (badge, words) = Boxes(c.Mark); float from = 0; while (from < 1 && (badge.HasPoint(c.Mark.At + d * from) || words.HasPoint(c.Mark.At + d * from))) from += .03f; if (from < 1) l.Stroke(c.Mark.At + d * from, to, White.Alpha(.6f * c.Mark.Vis));
         }
+        // An order that follows a road takes its place, so that two lines never run beside each other.
+        bool Marched(int a, int b) { foreach (var o in Orders) if (o.Kind == OrderKind.March && (o.From == a && o.Region == b || o.From == b && o.Region == a) && act == null) return true; return false; }
         // A road that passes another province goes out behind its words, or neither could be read.
         float Open(Vector2 p, int from, int to) { float seen = 1; foreach (var m in marks) if (m.Region != from && m.Region != to && m.Vis > .2f) { var (badge, words) = Boxes(m); if (words.Grow(5).HasPoint(p) || badge.HasPoint(p)) seen = Math.Min(seen, 1 - m.Vis); } return seen; }
     }

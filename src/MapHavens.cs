@@ -66,7 +66,7 @@ public partial class MapStage
     /// <summary>Notes where the signs of the fleets stand, so that no mark hides one.</summary>
     void MoorBoxes()
     {
-        moorings.Clear(); if (built is not { } w || Unrolled > .1f || zoom.X > .3 || showcase) return; var over = FleetsOver(w); for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) { var (at, k) = Haven(i, over.Count); moorings.Add(new Rect2(at + new Vector2(-46, 22) * k, new Vector2(92, 46) * k)); }
+        moorings.Clear(); if (built is not { } w || showcase) return; foreach (var s in sats) { float r = s.Unit * s.Extent * (s.Works != null ? 1.05f : 1.24f) * .95f; moorings.Add(new Rect2(s.At - new Vector2(r, r), new Vector2(r, r) * 2)); } if (Unrolled > .1f || zoom.X > .3) return; var over = FleetsOver(w); for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) { var (at, k) = Haven(i, over.Count); moorings.Add(new Rect2(at + new Vector2(-46, 22) * k, new Vector2(92, 46) * k)); }
     }
     /// <summary>The sign of a fleet leads to a province of the same House below, because the orders against a fleet are given there. -1 without a sign at that point or a province.</summary>
     int FleetAt(Vector2 at)
@@ -86,19 +86,19 @@ public partial class MapStage
         if (society) { l.Stamp("disc", at, r * 1.45f, Night.Alpha(a)); l.Stamp("disc", at, r * 1.28f, c.Alpha(a)); l.Stamp("disc", at, r * 1.12f, Night.Alpha(a)); l.Tri(at + new Vector2(0, r * .12f), -r * .78f, c.Alpha(a)); return; }
         float tri = r * 2.1f - 2; l.Tri(at, tri, Night.Alpha(.92f * a), 2.6f); l.Tri(at, tri, White.Alpha(a), 1.1f); l.Tri(at, tri, c.Alpha(a)); l.Stamp(MapSheet.Crest(HouseOf(who)), at, r * .98f, Ui.Charge(HouseOf(who)).Alpha(a));
     }
-    /// <summary>Which corner of its planet the fleets of the Solar System view keep to: 0 to 3 for left and right, above and below, 4 and 5 for higher up.</summary>
+    /// <summary>Which corner of its planet the fleets of the Solar System view keep to: 0 to 3 for left and right, above and below, 4 and 5 for higher up, 6 and 7 for further down.</summary>
     readonly Dictionary<World, int> corner = [];
-    static Vector2 Berth(MapSolar.Planet p, int n, int way) => p.Screen + new Vector2(((way & 1) * 2 - 1) * (p.Px * (p.World == World.Saturn ? 1.9f : .80f) + 28 + n % 2 * 8), (way is 2 or 3 ? 1 : -1) * (p.Px * .62f + (way > 3 ? 42 : 12) + n * 31));
+    static Vector2 Berth(MapSolar.Planet p, int n, int way) => p.Screen + new Vector2(((way & 1) * 2 - 1) * (p.Px * (p.World == World.Saturn ? 1.9f : .80f) + 28 + n % 2 * 8), (way is 2 or 3 or > 5 ? 1 : -1) * (p.Px * .62f + (way > 3 ? 40 : 12) + n * 31));
     /// <summary>The corner where a fleet hides the least of the names, the other planets and the Sun. It changes only for a much better one.</summary>
     int Corner(MapSolar.Planet p, int fleets)
     {
         int last = corner.GetValueOrDefault(p.World!.Value, -1), best = 0; float least = 1e9f;
-        for (int way = 0; way < 6; way++)
+        for (int way = 0; way < 8; way++)
         {
             float cost = way * 60 - (way == last ? 300 : 0); for (int n = 0; n < fleets; n++)
             {
                 var box = new Rect2(Berth(p, n, way) + new Vector2((way & 1) * 32 - 70, -17), new(108, 32)); cost += (box.Area - box.Intersection(room).Area) * 2; foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 6; cost += Cover(solar.SunAt, solar.SunPx); foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px) * 3;
-                foreach (var s in sights) if (s.Px > 0) cost += Cover(s.At + new Vector2(0, 14), 36) * 3; float Cover(Vector2 c, float r) => box.Intersection(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r))).Area * 2;
+                foreach (var s in sights) if (s.Px > 0) cost += Cover(s.At + new Vector2(0, 14), 36) * 3; float Cover(Vector2 c, float r) { if (!box.Intersects(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r)))) return 0; int hit = 0; for (int i = 0; i < 24; i++) if (c.DistanceTo(box.Position + new Vector2(i % 8 + .5f, i / 8 + .5f) * box.Size / new Vector2(8, 3)) < r) hit++; return hit * box.Area / 12; }
             }
             if (cost < least) (least, best) = (cost, way);
         }

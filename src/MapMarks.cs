@@ -93,7 +93,7 @@ public partial class MapStage
         bool strike = OnStrike(v), rising = Restless(v); if (!strike && !rising) return; double rise = v!.Rising ?? 0; string p = rising && (close || rise >= Balance.CrackdownFrom) ? Percent(rise) : ""; bool hot = rise >= Balance.UprisingFrom;
         const float bar = 44; float w1 = strike ? Width(Ui.CondBold, "Strike", 15) + 12 : 0, w2 = rising ? bar : 0, w3 = p == "" ? 0 : Width(Ui.CondBold, p, 15) + (hot ? 14 : 6), gap = strike && rising ? 7 : 0, x = -(w1 + gap + w2 + w3) / 2, y = StateLine;
         if (strike) { l.Box(R(x, y, w1, 16), Night.Alpha(.6f * a), 1.6f); l.Box(R(x, y, w1, 16), Danger.Alpha(a)); l.Write(Ui.CondBold, P(x + 6, y + 13), "Strike", 15, Ui.Onyx.Alpha(a), s); x += w1 + gap; }
-        if (!rising) return; var red = Ui.RebelRed.Lightened(.12f); l.Box(R(x, y + 6, bar, 4), Night.Alpha(.75f * a), 1.6f); l.Box(R(x, y + 6, bar, 4), White.Alpha(.26f * a)); l.Box(R(x, y + 6, bar * (float)Math.Clamp(rise / 100, .03, 1), 4), red.Alpha(a)); x += bar;
+        if (!rising) return; var red = Ui.RebelRed.Lightened(.12f); float full = bar * (float)Math.Clamp(rise / 100, .03, 1); l.Box(R(x, y + 6, bar, 4), Night.Alpha(.85f * a), 1.6f); l.Box(R(x, y + 6, bar, 4), White.Alpha(.2f * a)); l.Box(R(x, y + 6, full, 4), red.Alpha(a)); l.Box(R(x + full - .8f, y + 4, 1.6f, 8), Colors.White.Alpha(a)); x += bar;   // the white tick shows the end of the red to every eye
         if (p == "") return; if (hot) { l.Box(R(x + 3, y, w3 - 3, 16), Night.Alpha(.6f * a), 1.6f); l.Box(R(x + 3, y, w3 - 3, 16), red.Darkened(.12f).Alpha(a)); }
         l.Write(Ui.CondBold, P(x + (hot ? 8.5f : 6), y + 13), p, 15, (hot ? Colors.White : Ui.RebelRed.Lightened(.52f)).Alpha(a), s, hot ? 0 : 1);
     }
