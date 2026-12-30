@@ -147,6 +147,8 @@ public partial class MapStage
             float soft = Math.Min(a.Vis, b.Vis); a.At += push * (share * soft * .7f); b.At -= push * ((1 - share) * soft * .7f);
         }
         foreach (var m in marks) if (!m.Fixed) m.At = m.Spot + (m.At - m.Spot).LimitLength(64);
+        // On the flat map a name stays inside the frame, also at the poles.
+        if (surface && Unrolled > 0) { var box = FlatBox.Grow(-6); float flat = MapGeo.Smooth(.6f, 1, Unrolled); foreach (var m in marks) if (!m.Fixed) { float k = Size01(m); m.At = m.At.Lerp(m.At.Clamp(box.Position + new Vector2(m.Half, m.Top) * k, box.End - new Vector2(m.Half, m.Low) * k), flat); } }
     }
     const int NameSize = 16;
     static float Size01(Mark m) => .72f + .28f * m.Vis;
@@ -230,10 +232,11 @@ public partial class MapStage
         }
     }
 
+    Rect2 FlatBox { get { float per = Per, x = MathF.PI * per, high = per * (float)turn.Stretch, y = MapGeo.Rad(Projection.FlatEdge) * high; var mid = Disc + new Vector2(0, (float)turn.Lat * high); return new Rect2(mid - new Vector2(x, y), new Vector2(x, y) * 2).Grow(3); } }
     /// <summary>A thin frame with stronger corners around the flat map.</summary>
     void Frame(Layer l, float a)
     {
-        float per = Per, x = MathF.PI * per, high = per * (float)turn.Stretch, y = MapGeo.Rad(Projection.FlatEdge) * high; var mid = Disc + new Vector2(0, (float)turn.Lat * high); var box = new Rect2(mid - new Vector2(x, y), new Vector2(x, y) * 2).Grow(3);
+        var box = FlatBox;
         var c = new Color("7f97c8");
         for (int i = 0; i < 4; i++)
         {

@@ -53,9 +53,14 @@ public partial class MapStage
     /// <summary>Called in every frame of an act that is a film.</summary>
     void RunFilm(float dt)
     {
-        var film = act!.Reels!; float t = actTime - Lead; if (t < 0) { waited = 0; reel = -1; Dim(MapGeo.Smooth(-.32f, -.04f, t)); return; }
-        float start = 0; int now = 0; while (now < film.Reels.Count && t >= start + film.Reels[now].Length) start += film.Reels[now++].Length;
-        if (now == film.Reels.Count) { float over = t - start; if (filming) { EndFilm(); banner.Show(act.What, this); } Dim(MapGeo.Smooth(.40f, 0, over)); return; }
+        var film = act!.Reels!; float t = actTime - Lead, start = 0; int now = 0; while (now < film.Reels.Count && t >= start + film.Reels[now].Length) start += film.Reels[now++].Length;
+        if (!filming && t >= Dusk && now < film.Reels.Count && !film.Reels[now].Ready())
+        {
+            // The map stays in the picture until the film can begin. If that takes more than a moment, the title comes first. Nobody has to wait for ever.
+            waited += dt; Dim(0); actTime = Lead + (now == 0 ? Dusk : start); if (waited > 9) { waited = 0; actTime = Lead + start + film.Reels[now].Length; frame.Leave(); } else if (waited > .3f) { MoveChild(frame, -1); frame.Show(film.Reels[now], 0, false, dt); } return;
+        }
+        if (t < 0) { Dim(MapGeo.Smooth(Dusk + .02f, -.04f, t)); return; }
+        if (now == film.Reels.Count) { float over = t - start; if (reel != now) { EndFilm(); reel = now; banner.Show(act.What, this); } Dim(MapGeo.Smooth(.40f, 0, over)); return; }
         var r = film.Reels[now]; if (now + 1 < film.Reels.Count) film.Reels[now + 1].Ready();
         if (now != reel)
         {
@@ -66,14 +71,16 @@ public partial class MapStage
         }
         float at = t - start, end = r.Length; r.Show(at); var veil = r.Veil; float gone = MapGeo.Smooth(end - .35f, end - .02f, at); dark.Color = gone > 0 ? Colors.Black.Alpha(gone) : veil; dark.Visible = dark.Color.A > 0; MoveChild(dark, -1); MoveChild(frame, -1); frame.Show(r, at, now + 1 < film.Reels.Count, dt);
     }
+    /// <summary>When the map begins to go dark, in seconds before the film.</summary>
+    const float Dusk = -.34f;
     void Dim(float a) { dark.Color = Colors.Black.Alpha(a); dark.Visible = a > 0; }
     /// <summary>A click in a film ends the reel that runs, or the whole opening, so that the player still sees what follows, and at last on the map what came of it.</summary>
-    void NextReel() { float start = 0; var all = act!.Reels!.Reels; int past = reel < act.Reels.Opening ? act.Reels.Opening - 1 : reel; for (int i = 0; i <= past && i < all.Count; i++) start += all[i].Length; actTime = Lead + start; }
+    void NextReel() { float start = 0; var all = act!.Reels!.Reels; int past = reel < act.Reels.Opening ? act.Reels.Opening - 1 : Math.Max(reel, 0); for (int i = 0; i <= past && i < all.Count; i++) start += all[i].Length; actTime = Lead + start; }
 
     /// <summary>Gives the picture back to the map. Calling it twice does no harm.</summary>
     void EndFilm()
     {
-        if (dark != null) Dim(0); if (!filming) return; Running?.End(); filming = false; reel = -1; frame.Leave();
+        if (dark != null) Dim(0); frame?.Leave(); if (!filming) return; Running?.End(); filming = false; reel = -1;
         foreach (var c in hidden) if (IsInstanceValid(c)) c.Visible = true; hidden.Clear(); space.Visible = IsVisibleInTree(); if (space.Visible) cam.MakeCurrent(); dirty = true;
     }
 }

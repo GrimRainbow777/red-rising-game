@@ -16,7 +16,7 @@ public sealed class Realm
     public readonly int[] Owner; readonly Task<byte[]>? work; Texture2D? picture;
 
     /// <param name="ids">The province of every point, as in the picture of the provinces, or null while there is none.</param>
-    public Realm(byte[]? ids, int wide, int[] owner) { Owner = owner; if (ids != null) work = Task.Run(() => Measure(ids, wide, owner)); else picture = MapArt.Plain(Colors.White); }
+    public Realm(byte[]? ids, int wide, int[] owner) { Owner = owner; if (ids != null) work = Behind.Run(() => Measure(ids, wide, owner)); else picture = MapArt.Plain(Colors.White); }
     /// <summary>The distances as a picture, or null while they are being worked out. Only for the main thread.</summary>
     public Texture2D? Picture => picture ??= work is { IsCompletedSuccessfully: true } ? ImageTexture.CreateFromImage(Image.CreateFromData(W, H, false, Image.Format.L8, work.Result)) : work is { IsCompleted: true } ? MapArt.Plain(Colors.White) : null;
 

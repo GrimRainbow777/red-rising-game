@@ -91,6 +91,19 @@ public partial class MapStage
         else for (int i = 0; i < 8; i++) { float a = i * MathF.Tau / 8 + .3f, s = MapGeo.Smooth(1.0f + .05f * i, 2.0f, t); if (s <= 0) continue; var p = at + (x * MathF.Cos(a) + y * MathF.Sin(a)) * wide * (.2f + 1.1f * s) - new Vector2(0, 60 * s) * tall; var d = (x * MathF.Cos(a) + y * MathF.Sin(a)) * 10 - new Vector2(0, 5); fleet!.Ship(i % 3 == 0 ? ShipKind.Hauler : ShipKind.Shuttle, Spot(p, 40), new Vector3(d.X, -d.Y, .2f), new(0, .6f, .8f), Long(26) * MapGeo.Smooth(0, .2f, s) * gone, Paint.Rising, 1.3f, seed: .12f * i); }
     }
 
+    /// <summary>A bargain with the hidden city: one light comes down to it and stays a while, and then its lamps leave in long rows, each to another side, until nothing is left.</summary>
+    void Terms(Vector2 at, float size, Vector2 x, Vector2 y)
+    {
+        var h = act!.What; float t = actTime / act.Length, gone = MapGeo.Smooth(1, .9f, t); bool city = h.Detail.EndsWith("city"); int n = (city ? 170 : 54) / (Settings.LowGraphics ? 2 : 1); float wide = size * (city ? .50f : .26f); var own = SideColor(h.Attacker).Lightened(.15f).SrgbToLinear().Alpha(0);
+        for (int i = 0; i < n; i++)
+        {
+            int street = i % 9, row = i % 4; float along = (Dice(i, 81) - .5f) * 2, cross = (street - 4) / 4.5f; var q = street % 2 == 0 ? new Vector2(along, cross) : new Vector2(cross, along); if (q.LengthSquared() > 1) q *= .7f;
+            float late = i / (float)n, go = MapGeo.Smooth(.42f + .22f * late, .74f + .26f * late, t); var way = Vector2.FromAngle(row * MathF.Tau / 4 + .5f); var road = way * (.3f + 2.4f * go) + way.Orthogonal() * (.16f * MathF.Sin(go * 5 + row)); q = q.Lerp(road, MapGeo.Smooth(0, .35f, go));
+            float lit = MapGeo.Smooth(0, .12f, t - .06f * q.Length()) * MapGeo.Smooth(1, .7f, go); if (lit > 0) Lamp(at + (x * q.X + y * q.Y) * wide, 6 + 3.5f * Dice(i, 84), Amber * (1.6f * lit * gone * (.85f + .15f * MathF.Sin(actTime * 6 + i))));
+        }
+        float come = MapGeo.Smooth(.04f, .30f, t), leave = MapGeo.Smooth(.62f, .95f, t); Lamp(at - new Vector2(0, 130 * (1 - come) + 90 * leave) * tall, 24, own * (1.5f * MapGeo.Smooth(0, .1f, t) * (1 - leave)), 40 * (1 - come)); Lamp(at, 60, Amber.Lerp(own, .4f) * (.55f * come * (1 - leave)));
+    }
+
     // ------------------------------------------------------------ on the ground
 
     void DrawDeed(Layer l, Happening h, Vector2 at, float size, Vector2 x, Vector2 y, float t)

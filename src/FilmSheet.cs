@@ -31,7 +31,7 @@ public partial class FilmSheet : Control
     public override async void _Ready()
     {
         this.Fill(); AddChild(MapLight.Make()); Settings.Load(GetViewport()); MapArt.Soft = Pageant.Simple; await Frames(2);
-        try { foreach (var line in System.IO.File.ReadAllLines(OS.GetCmdlineUserArgs()[0])) await Sheet(line.Split(' ', StringSplitOptions.RemoveEmptyEntries)); } catch (Exception e) { GD.PushError(e.ToString()); } while (CityStage.Busy) await Frames(1); GetTree().Quit();
+        try { foreach (var line in System.IO.File.ReadAllLines(OS.GetCmdlineUserArgs()[0])) await Sheet(line.Split(' ', StringSplitOptions.RemoveEmptyEntries)); } catch (Exception e) { GD.PushError(e.ToString()); } while (Behind.Busy) await Frames(1); GetTree().Quit();
     }
     async Task Sheet(string[] a)
     {

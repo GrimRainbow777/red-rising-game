@@ -120,7 +120,7 @@ public partial class MapStage
     void NextAct()
     {
         if (!program.TryDequeue(out act)) { Finish(false); return; }
-        EndFilm(); arrived = turned = false; actTime = travel = 0; drops.Clear(); if (act.Film) banner.Leave(); else banner.Show(act.What, this);   // a film does not begin with its end
+        EndFilm(); arrived = turned = false; actTime = travel = waited = 0; reel = -1; drops.Clear(); if (act.Film) banner.Leave(); else banner.Show(act.What, this);   // a film does not begin with its end
         if (act.Placed) { if (act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet) { if (Current != act.World) Go(act.World); } else { lean = act.What.Kind == HappeningKind.IronRain && !act.Film && !Flat ? .40f : 0; Aim(act.What.Region); lean = 0; } } dirty = true;
     }
     void Direct(float dt)
@@ -160,7 +160,7 @@ public partial class MapStage
     /// <summary>While the turn is played back every click and key belongs to it, wherever the pointer is.</summary>
     public override void _Input(InputEvent e)
     {
-        if (!Playing) return; bool film = filming;   // in a film a click ends only the film, so that the player still sees on the map what came of it
+        if (!Playing) return; bool film = filming || act is { Film: true } && waited > 0;   // in a film a click ends only the film, so that the player still sees on the map what came of it
         void Next() { if (film) NextReel(); else Skip(); }
         if (e is InputEventMouseButton { Pressed: true } b) { GetViewport().SetInputAsHandled(); if (b.ButtonIndex is not (MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight)) Next(); }
         else if (e is InputEventKey { Pressed: true } k)
@@ -220,6 +220,7 @@ public partial class MapStage
             case HappeningKind.Uprising when h.Mood == Uprising.Strike: Shade(l, at, t); break;
             case HappeningKind.Uprising when h.Mood == Uprising.Raid: Put(l, Fx.Ring, at, x * size * .8f, y * size * .8f, Ui.RebelRed, Part(t, .72f, .8f)); Put(l, Fx.Sparks, at, size * .6f, new("ffa050"), Part(t, .78f, .7f), 3); if (!h.Success) Put(l, Fx.Shield, at, x * size * .7f, y * size * .7f, theirs, Part(t, .95f, .95f)); break;
             case >= HappeningKind.Triumph: DrawDeed(l, h, at, size, x, y, t); break;
+            case HappeningKind.Base when h.Detail.StartsWith("terms"): Put(l, Fx.Ring, at, x * size * .7f, y * size * .7f, mine, Part(t, .75f, .9f)); break;
             case HappeningKind.Base when h.Detail.EndsWith("city") || h.Detail == "bomb": DrawHidden(l, h, at, size, x, y, t); break;
             case HappeningKind.Base: Put(l, Fx.Ring, at, x * size, y * size, new("ff8a40"), Part(t, 1.02f, .9f)); Put(l, Fx.Flash, at, x * size * .8f, y * size * .8f, new("ff9a50"), Part(t, 1.0f, .7f)); Put(l, Fx.Sparks, at, size, new("ffa050"), Part(t, 1.04f, 1), 5); break;
             case HappeningKind.Uprising:
@@ -291,6 +292,6 @@ public partial class MapStage
         if (act is { What.Kind: >= HappeningKind.Triumph, Film: false } && arrived && !Flying) { SignDeed(l, act.What); return; }
         if (act == null || !arrived || Flying || act.What.Kind is not (HappeningKind.Uprising or HappeningKind.Claimed or HappeningKind.Base) || act.What.Mood == Uprising.Raid || !Target(act.What.Region, out var at, out _, out _, out _)) return;
         if (act.What.Detail == "rise city") { Raised(l, at); return; } var h = act.What; bool crown = h.Kind == HappeningKind.Claimed; float t = actTime, into = MapGeo.Smooth(0, .20f, t), gone = MapGeo.Smooth(act.Length, act.Length - .25f, t), fall = h.Success ? 0 : MapGeo.Smooth(.45f, act.Length, t); float r = (crown ? 40 : 36) * (1 + .8f * (1 - into)) * (1 + (crown || h.Mood == Uprising.Strike ? 0 : .07f * MathF.Max(0, MathF.Sin(t * 12))));
-        bool idle = h.Mood == Uprising.Strike; if (h.Kind == HappeningKind.Base) fall = MapGeo.Smooth(1.0f, 1.6f, t); var c = crown ? Crown.Lightened(.15f) : idle ? new Color("ffc27a") : Ui.RebelRed.Lightened(.12f); if (fall > 0) c = c.Lerp(Ui.Mute, Math.Min(1, fall * 1.6f)); l.DrawSetTransform(at + new Vector2(0, -66 + 34 * fall), fall * (crown ? .9f : .5f), Vector2.One); l.DrawTextureRect(MapArt.Smooth(Ui.Icon(crown ? "claim" : "rising")), new Rect2(-r, -r, 2 * r, 2 * r), false, c.Alpha(into * gone * (1 - .5f * fall))); l.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        bool idle = h.Mood == Uprising.Strike; if (h.Kind == HappeningKind.Base && !h.Detail.StartsWith("terms")) fall = MapGeo.Smooth(1.0f, 1.6f, t); var c = crown ? Crown.Lightened(.15f) : idle ? new Color("ffc27a") : Ui.RebelRed.Lightened(.12f); if (fall > 0) c = c.Lerp(Ui.Mute, Math.Min(1, fall * 1.6f)); l.DrawSetTransform(at + new Vector2(0, -66 + 34 * fall), fall * (crown ? .9f : .5f), Vector2.One); l.DrawTextureRect(MapArt.Smooth(Ui.Icon(crown ? "claim" : "rising")), new Rect2(-r, -r, 2 * r, 2 * r), false, c.Alpha(into * gone * (1 - .5f * fall))); l.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 }

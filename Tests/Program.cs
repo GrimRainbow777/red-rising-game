@@ -569,7 +569,7 @@ Check("Informants can find the hidden base, and no view tells where it is", () =
         var h = e.S.Houses[0]; h.Watched[at] = 99; var other = System.Text.Json.JsonSerializer.Serialize(e.View(0)); e.S.Base = Enumerable.Range(0, 13).First(r => r != at); if (System.Text.Json.JsonSerializer.Serialize(e.View(0)) != other) throw new Exception("the view knows the base"); e.S.Base = at;
         e.Resolve([[], []]); if (e.S.Houses[1].Decisions.Any(d => d.Key == "base")) return false; if (h.Decisions.Find(d => d.Key == "base") is not { } d) continue; found++; if (d.Region != at) return false;
         h.Credits = 100; double grows = Growth(e), fame = h.Standing; bool storm = seed % 2 == 0; e.Resolve([[new Order(OrderKind.Answer) { Decision = d.Id, Choice = storm ? 0 : 2 }], []]);
-        if (storm ? e.S.Base >= 0 || e.View(1).BaseStands || h.Standing < fame + 5 || !e.S.Happenings.Any(x => x.Kind == HappeningKind.Base && x.Region == at) || Growth(e) > grows - .1 : e.S.Base < 0 || e.S.Base == at || e.S.Happenings.Any(x => x.Kind == HappeningKind.Base)) throw new Exception($"seed {seed}, storm {storm}");
+        if (storm ? e.S.Base >= 0 || e.View(1).BaseStands || h.Standing < fame + 5 || !e.S.Happenings.Any(x => x.Kind == HappeningKind.Base && x.Region == at) || Growth(e) > grows - .1 : e.S.Base < 0 || e.S.Base == at || !e.View(0).Happenings.Any(x => x is { Kind: HappeningKind.Base, Detail: "terms" } && x.Region == at) || e.View(1).Happenings.Any(x => x.Kind == HappeningKind.Base)) throw new Exception($"seed {seed}, storm {storm}");
     }
     return found is > 0 and < 15;
     static double Growth(Engine e) => Balance.RisingGrowth(null, 3, 0, 4, .1, false, false, 0, e.S.Base >= 0).Sum(x => x.By);
@@ -622,7 +622,7 @@ Check("Battles, claims, duels, truces and falls are reported for the screen", ()
 Check("The event stream covers every kind, holds one turn only and survives saving", () =>
 {
     var kinds = new System.Collections.Concurrent.ConcurrentDictionary<HappeningKind, int>();
-    Parallel.For(0, 24, Threads, i => Play(Config((ulong)(400 + i), 60, 4, map: sizes[i % 4]), e =>
+    Parallel.For(0, 48, Threads, i => Play(Config((ulong)(400 + i), 60, 4, map: sizes[i % 4]), e =>   // the Guard changes sides in one match out of five
     {
         foreach (var x in e.S.Happenings)
         {

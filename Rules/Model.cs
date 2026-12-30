@@ -164,7 +164,7 @@ public enum HappeningKind { Battle, IronRain, Uprising, Joined, Claimed, Duel, B
 /// Betrayal: Defender is the House betrayed, Attacker the House that profits, or -1.
 /// WorldTaken: Attacker holds all of a world; Region is that world's first province. Fallen: Defender is the House that fell.
 /// Fleet: the fleet of Attacker moves from the world of From to the world of Region, which are the first provinces there. Defender is the House whose fleet it had to beat, or -1; Success is false when it was beaten itself.
-/// Base: Attacker finds the hidden base of the Rising in Region, and Detail is "storm" or "bomb". When Attacker is Region.Rebels it has come up into the light by itself, and Detail is "rise". With " city" behind it, it had grown into a town or a city. Docks: the docks of Phobos close to Defender, or open again when Success is true.
+/// Base: Attacker finds the hidden base of the Rising in Region, and Detail is "storm" or "bomb", or "terms" when both sides came to a bargain, which nobody else hears of. When Attacker is Region.Rebels it has come up into the light by itself, and Detail is "rise". With " city" behind it, it had grown into a town or a city. Docks: the docks of Phobos close to Defender, or open again when Success is true.
 /// Triumph: Attacker parades through Region; Success is false when it goes wrong. Praetorians: the guard of the Citadel leaves Defender for Attacker.
 /// Screens: Attacker uses the screens (Detail is "buy", "bend" or "black"), or the Rising steals the signal (Attacker is Region.Rebels).
 /// Mines: a cruel trick of Defender in Region has been found out. Hostage: a guest of House Attacker who lives with Defender; Detail is "sent", "home", "escaped" or "killed".
@@ -176,6 +176,8 @@ public sealed record Happening(int Turn, HappeningKind Kind, int Region, int Fro
 {
     public Uprising Mood { get; init; }
     public string Detail { get; init; } = "";
+    /// <summary>The one seat that knows of it, or -1 when everybody does.</summary>
+    public int Only { get; init; } = -1;
     /// <summary>The other provinces that sent legions to the same battle, one bit for each. From is the one that sent the fleet or the most legions.</summary>
     public ulong Also { get; init; }
     /// <summary>Every province that sent legions, From first.</summary>
