@@ -97,12 +97,12 @@ public partial class MapStage
     {
         var mine = SideColor(h.Attacker); var theirs = SideColor(h.Defender); switch (h.Kind)
         {
-            case HappeningKind.Triumph: Put(l, Fx.Rays, at, size * 1.3f, mine.Lerp(Crown, .4f), Part(t, 0, 2.2f), 2); if (h.Success) Put(l, Fx.Ring, at, x * size, y * size, mine, Part(t, 1.2f, .9f)); else Put(l, Fx.Pulse, at, x * size, y * size, Ui.RebelRed, Part(t, 1.05f, 1.2f)); break;
+            case HappeningKind.Triumph: Put(l, Fx.Rays, at, size * 1.05f, mine.Lerp(Crown, .4f).Darkened(.45f), Part(t, 0, 2.2f), 2); if (h.Success) Put(l, Fx.Ring, at, x * size, y * size, mine, Part(t, 1.2f, .9f)); else Put(l, Fx.Pulse, at, x * size, y * size, Ui.RebelRed, Part(t, 1.05f, 1.2f)); break;
             case HappeningKind.Praetorians: Put(l, Fx.Ring, at, x * size * .8f, y * size * .8f, theirs, Part(t, .15f, .6f)); Put(l, Fx.Rays, at, size * 1.5f, new Color("6a3fb0"), Part(t, .45f, 1.1f), 3); Put(l, Fx.Wave, at, x * size * 1.2f, y * size * 1.2f, mine.Darkened(.5f), Part(t, 1.0f, 1.0f)); break;
             case HappeningKind.Mines: for (int i = 0; i < 2; i++) Put(l, Fx.Pulse, at, x * size * 1.05f, y * size * 1.05f, Ui.RebelRed, Part(t, .85f + i * .3f, 1.0f)); break;
             case HappeningKind.Hostage: if (h.Detail == "killed") Put(l, Fx.Pulse, at, x * size, y * size, Ui.RebelRed, Part(t, .8f, 1.3f)); else if (h.Detail == "sent") Put(l, Fx.Ring, at, x * size * .8f, y * size * .8f, mine, Part(t, 1.6f, .7f)); break;
             case HappeningKind.Truth: if (h.Success) Put(l, Fx.Wave, at, x * size * 1.25f, y * size * 1.25f, mine.Darkened(.5f), Part(t, .95f, 1.1f)); else Put(l, Fx.Ring, at, x * size * .8f, y * size * .8f, Ui.Dim, Part(t, 1.0f, .8f)); break;
-            case HappeningKind.Oath: Put(l, Fx.Rays, at, size * 1.1f, mine.Lerp(Crown, .3f), Part(t, .95f, .85f), 2); break;
+            case HappeningKind.Oath: Put(l, Fx.Rays, at, size * 1.0f, mine.Lerp(Crown, .3f).Darkened(.45f), Part(t, .95f, .85f), 2); break;
         }
     }
     void DrawHidden(Layer l, Happening h, Vector2 at, float size, Vector2 x, Vector2 y, float t)
@@ -116,7 +116,11 @@ public partial class MapStage
 
     void SignDeed(Layer l, Happening h)
     {
-        float t = actTime, into = MapGeo.Smooth(0, .2f, t), gone = MapGeo.Smooth(act!.Length, act.Length - .25f, t); if (h.Kind == HappeningKind.Screens) { foreach (var (region, spot) in Lands(h.Attacker >= 0 ? h.Attacker : h.Defender)) Screen(l, spot + new Vector2(0, -84), h, t - .05f * (region % 5), into * gone); return; }
+        float t = actTime, into = MapGeo.Smooth(0, .2f, t), gone = MapGeo.Smooth(act!.Length, act.Length - .25f, t); if (h.Kind == HappeningKind.Screens)
+        {
+            // Near the top of the picture there is the line of news, so the screen hangs under the name there. None hangs over another.
+            var full = new List<Vector2>(); foreach (var (region, spot) in Lands(h.Attacker >= 0 ? h.Attacker : h.Defender)) { bool below = spot.Y < 225; var on = spot + new Vector2(0, below ? 122 : -84); if (full.Any(f => Math.Abs(f.X - on.X) < 126 && Math.Abs(f.Y - on.Y) < 84)) continue; full.Add(on); Screen(l, on, below, h, t - .05f * (region % 5), into * gone); } return;
+        }
         if (h.Region < 0 || !Target(h.Region, out var at, out _, out _, out _)) return; void Icon(string name, Color c, float r, Vector2 off, float a) => l.DrawTextureRect(MapArt.Smooth(Ui.Icon(name)), new Rect2(at + off - new Vector2(r, r), 2 * r * Vector2.One), false, c.Alpha(a * gone));
         var mine = SideColor(h.Attacker).Lightened(.2f); switch (h.Kind)
         {
@@ -128,10 +132,10 @@ public partial class MapStage
         }
     }
     /// <summary>A news screen over a province: a painted picture, one that is torn and drawn anew, one that goes dark, or one that the Rising has stolen.</summary>
-    void Screen(Layer l, Vector2 at, Happening h, float t, float shown)
+    void Screen(Layer l, Vector2 at, bool below, Happening h, float t, float shown)
     {
         if (shown <= 0 || t <= 0) return; const float w = 58, tall = 37; var box = new Rect2(at - new Vector2(w, tall), new Vector2(w, tall) * 2); var own = SideColor(h.Attacker >= 0 ? h.Attacker : h.Defender); bool torn = t is > .55f and < 1.0f; float slip = torn ? 5 * MathF.Sin(t * 61) : 0; box.Position += new Vector2(slip, 0);
-        bool rising = h.Detail == "steal" && t > .75f && (h.Success || t < 1.15f), dark = h.Detail == "black" && t > .75f; var back = rising ? new Color("3a0a0c") : dark ? new Color("050608") : own.Darkened(.62f); l.DrawRect(box.Grow(3), new Color("0a0d14").Alpha(.95f * shown)); l.DrawRect(box, back.Alpha(shown)); l.DrawRect(box.Grow(3), (rising ? Ui.RebelRed : dark ? Ui.Mute : own).Alpha(shown), false, 1.5f); l.DrawLine(box.GetCenter() + new Vector2(0, tall + 3), at + new Vector2(0, 80), Ui.Dim.Alpha(.6f * shown), 1.5f);
+        bool rising = h.Detail == "steal" && t > .75f && (h.Success || t < 1.15f), dark = h.Detail == "black" && t > .75f; var back = rising ? new Color("3a0a0c") : dark ? new Color("050608") : own.Darkened(.62f); l.DrawRect(box.Grow(3), new Color("0a0d14").Alpha(.95f * shown)); l.DrawRect(box, back.Alpha(shown)); l.DrawRect(box.Grow(3), (rising ? Ui.RebelRed : dark ? Ui.Mute : own).Alpha(shown), false, 1.5f); if (!below) l.DrawLine(box.GetCenter() + new Vector2(0, tall + 3), at + new Vector2(0, 80), Ui.Dim.Alpha(.6f * shown), 1.5f);
         if (dark) { float shut = MapGeo.Smooth(.75f, .95f, t); if (shut < 1) l.DrawRect(new(box.GetCenter() - new Vector2(w * (1 - shut), 1), new(2 * w * (1 - shut), 2)), Colors.White.Alpha(shown)); }
         else if (rising) l.DrawTextureRect(MapArt.Smooth(Ui.Icon("rising")), new Rect2(box.GetCenter() - new Vector2(27, 27), new(54, 54)), false, Ui.RebelRed.Lightened(.2f + .2f * MathF.Sin(t * 14)).Alpha(shown));
         else
