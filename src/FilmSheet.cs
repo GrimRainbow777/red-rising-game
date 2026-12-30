@@ -43,7 +43,7 @@ public partial class FilmSheet : Control
             float at = n == 1 ? F(5) : Mathf.Lerp(F(5), F(6), i / (n - 1f)); reel.Show(at); veil.Color = reel.Veil; frame.Show(reel, at, false, 1); await Frames(2); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var img = GetViewport().GetTexture().GetImage(); img.Convert(Image.Format.Rgb8); if (n > 1 && img.GetWidth() > 640) img.Resize(640, 640 * img.GetHeight() / img.GetWidth(), Image.Interpolation.Lanczos);
             int w = img.GetWidth(), h = img.GetHeight(); all ??= Image.CreateEmpty(w * across, h * ((n + across - 1) / across), false, Image.Format.Rgb8); all.BlitRect(img, new(0, 0, w, h), new(i % across * w, i / across * h));
         }
-        GD.Print($"{a[0]}: made in {made:0} ms, {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} triangles, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} draw calls"); all!.SavePng(a[8]); reel.End(); veil.QueueFree(); frame.QueueFree(); await Frames(2);
+        GD.Print(Tmp4.Count(this)); GD.Print($"{a[0]}: made in {made:0} ms, {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} triangles, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} draw calls"); all!.SavePng(a[8]); reel.End(); veil.QueueFree(); frame.QueueFree(); await Frames(2);
     }
 }
 #endif

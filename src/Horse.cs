@@ -19,9 +19,18 @@ public partial class Horse : Node3D
         for (int i = 0; i < 14; i++) { float a = i * MathF.Tau / 14, b = (i + 1) * MathF.Tau / 14; void Hoop(float y, float z, float rx, float ry, float lean, float wide = 1) { Vector3 On(float g) => V(MathF.Cos(g) * rx, y + MathF.Sin(g) * ry, z - MathF.Sin(g) * lean); var p = On(a); var q = On(b); var bar = new MeshInstance3D { Mesh = strap ??= new BoxMesh { Size = new(.055f, .02f, 1) }, MaterialOverride = gold }; trunk.AddChild(bar); bar.LookAtFromPosition((p + q) / 2, q, V(MathF.Cos(a), MathF.Sin(a), 0)); bar.Scale = new(wide, 1, p.DistanceTo(q) * 1.05f); } Hoop(1.24f, .60f, .245f, .335f, .12f); Hoop(1.14f, .16f, .295f, .335f, 0); Hoop(1.52f, 1.545f, .080f, .086f, -.062f, .4f); Hoop(1.685f, 1.32f, .117f, .126f, -.09f, .4f); }
         foreach (int e in new[] { -1, 1 }) foreach (var (at, size) in new[] { (V(e * .094f, 1.715f, 1.385f), V(.7f, 1, 1.15f)), (V(e * .040f, 1.425f, 1.700f), V(.45f, .6f, .4f)) }) trunk.AddChild(new MeshInstance3D { Mesh = eye ??= new SphereMesh { Radius = .026f, Height = .052f, RadialSegments = 12, Rings = 6 }, MaterialOverride = Hoof, Position = at, Scale = size });
         trunk.AddChild(new MeshInstance3D { Mesh = plume ??= Loft([(V(0, 1.80f, 1.22f), .01f, .012f), (V(0, 1.96f, 1.19f), .035f, .07f), (V(0, 2.10f, 1.10f), .035f, .08f), (V(0, 2.14f, .98f), .012f, .02f)], []), MaterialOverride = Props.Plain("9a1a22", .7f) });
+        Join(trunk);
         for (int i = 0; i < 4; i++) { bool front = i < 2; hips[i] = new() { Position = V((i % 2 * 2 - 1) * .155f, 1.18f, front ? .52f : -.70f) }; trunk.AddChild(hips[i]); hips[i].AddChild(new MeshInstance3D { Mesh = thigh, MaterialOverride = Coat }); knees[i] = new() { Position = V(0, -.58f, 0) }; hips[i].AddChild(knees[i]); knees[i].AddChild(new MeshInstance3D { Mesh = shin, MaterialOverride = Coat }); knees[i].AddChild(new MeshInstance3D { Mesh = foot ??= new CylinderMesh { TopRadius = .058f, BottomRadius = .07f, Height = .08f, RadialSegments = 10 }, MaterialOverride = Hoof, Position = V(0, -.57f, .045f) }); }
     }
     static BoxMesh? strap; static SphereMesh? eye; static CylinderMesh? foot; static ArrayMesh? plume;
+
+    static List<(ArrayMesh Mesh, Material Skin)>? joined;
+    /// <summary>Everything on the trunk that has the same skin becomes one piece, because a bridle of sixty straps would be drawn sixty times.</summary>
+    static void Join(Node3D trunk)
+    {
+        var all = trunk.GetChildren().OfType<MeshInstance3D>().ToList(); joined ??= [.. all.GroupBy(m => m.MaterialOverride).Select(g => { var t = new SurfaceTool(); foreach (var m in g) t.AppendFrom(m.Mesh, 0, m.Transform); return (t.Commit(), g.Key); })];
+        foreach (var m in all) { trunk.RemoveChild(m); m.Free(); } foreach (var (mesh, skin) in joined) trunk.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = skin });
+    }
 
     /// <summary>Phase counts the steps, far is how wide they are. Fear lifts the front of the horse off the ground.</summary>
     public void Walk(float phase, float far = 1, float fear = 0)
