@@ -95,9 +95,11 @@ def blades(r):
     r.stuff = "ray2"; hub = np.array([MX, MY]); at = lambda a, q: hub + q * np.array([math.sin(math.radians(a)), math.cos(math.radians(a))])
     with r.both():
         for a, q, w in ((26.5, 366, 9), (106.5, 398, 8), (17.6, 432, 12), (8.8, 506, 14)):
-            r.stroke(np.array([at(a, 262), at(a, 300), at(a, q)]), (w, w, .4), lambda t, w=w: w * 1.7 * (1 - t) ** .8 + 1, (18, 24, 12), ridge=1, groove=7, reach=4, ink=5)
+            r.stroke(np.array([at(a, 262), at(a, 300), at(a, q)]), (w, w, .4), lambda t, w=w: w * 1.7 * (1 - t) ** .8 + 1, (18, 24, 12), ridge=1, groove=7, reach=4, ink=5); n = np.array([math.cos(math.radians(a)), -math.sin(math.radians(a))])
+            for e in (-1, 1): r.carve(np.array([at(a, 270) + n * e * w * .52, at(a, 270 + (q - 270) * .45) + n * e * w * .46, at(a, 270 + (q - 270) * .86)]), (1.1, 1.3, .5), (2.2, 2.4, .5))
         for a, q in ((22, 344), (13.2, 396), (4.4, 446), (99.5, 346), (113, 336)): r.stuff = "ray2"; r.stroke(np.array([at(a, 262), at(a, q)]), (3, 1.4), (5, 3), 14, ridge=.4, groove=4, reach=3, ink=4); r.stuff = "pearl"; x, y = at(a, q); r.blob(x, y, 5, 5, 20, 8, how="lay", groove=4, reach=2.5, ink=3)
     r.stuff = "ray2"; r.stroke("512,540 512,620 512,884", (17, 18, .5), lambda t: 30 * (1 - t) ** .8 + 1, (26, 34, 20), ridge=1, groove=8, reach=5, ink=5)
+    for e in (-1, 1): r.carve(np.array([(512 + e * 10, 590), (512 + e * 9, 690), (512, 846)]), (1.3, 1.5, .5), (2.6, 2.8, .5))
 
 def orbits(r):
     """Fine circles like those of an astrolabe that repeat the inner curve, with the Earth as a small ball and a few bodies on them."""
@@ -115,7 +117,7 @@ def star(r, x, y, q):
 
 def stars(r):
     r.stuff = "pearl"
-    for x, y, q in ((176, 218, 8), (204, 262, 5), (152, 184, 4), (846, 214, 6), (816, 256, 8), (870, 182, 4), (337, 575, 6), (686, 572, 6), (320, 540, 3.5), (705, 538, 3.5)): star(r, x, y, q)
+    for x, y, q in ((213, 262, 9), (186, 247, 4.5), (150, 197, 5.5), (236, 294, 4), (808, 256, 6), (836, 248, 8), (872, 196, 4.5), (790, 288, 4.5), (337, 575, 6), (686, 572, 6), (320, 540, 3.5), (705, 538, 3.5)): star(r, x, y, q)
 
 # ------------------------------------------------ the woman
 def face(r):
@@ -254,15 +256,15 @@ def mark(r):
 
 def small(r):
     """For 16 to 40 pixels: the crescent, thick, and three rays below it."""
-    R, T, y, e = 440.0, 238.0, 372.0, math.radians(38); D = (R * R - (R - T) ** 2) / (2 * (R - T) + 2 * R * math.sin(e)); Q = R - T + D; b = math.pi / 2 + math.asin((R * math.sin(e) - D) / Q); o, i = np.linspace(-math.pi / 2 - e, math.pi / 2 + e, 90), np.linspace(b, -b, 90)
+    R, T, y, e = 412.0, 226.0, 352.0, math.radians(38); D = (R * R - (R - T) ** 2) / (2 * (R - T) + 2 * R * math.sin(e)); Q = R - T + D; b = math.pi / 2 + math.asin((R * math.sin(e) - D) / Q); o, i = np.linspace(-math.pi / 2 - e, math.pi / 2 + e, 90), np.linspace(b, -b, 90)
     r.shape(np.concatenate([np.stack([512 + R * np.sin(o), y + R * np.cos(o)], 1), np.stack([512 + Q * np.sin(i), y - D + Q * np.cos(i)], 1)]), 0)
-    r.line("512,852 512,934 512,1106", (40, 64, 2), 0)
-    with r.both(): r.line("664,826 690,890 752,1016", (34, 52, 2), 0)
+    r.line("512,806 512,894 512,1106", (44, 66, 2), 0)
+    with r.both(): r.line("657,784 688,858 758,1006", (36, 54, 2), 0)
 
 import badge as _b
 STUFFS = {"moon": ((.93, .76, .47), 1, .34, 0, 1.1), "sea": ((.24, .175, .20), 1, .40, 0, .8), "ray": ((1.0, .90, .68), 1, .24, 0, .5), "band": ((.90, .68, .34), 1, .22, 0, 1), "stone": ((.20, .045, .42), .55, .10, 1, .2), "pearl": ((.93, .90, .88), .85, .16, .6, .4), "ray2": ((.74, .52, .26), 1, .24, 0, 1), "wire": ((.80, .62, .34), 1, .24, 0, .7),
           "earth": ((.03, .12, .40), .6, .2, 1, .2), "land": ((.60, .52, .28), .9, .3, .4, .2), "eye": ((.030, .012, .06), .5, .25, .5, .2), "iris": ((1.0, .74, .26), .9, .25, .4, .1), "pupil": ((.01, .004, .02), .2, .2, 1, 0), "skin": ((.88, .84, .82), 1, .34, 0, 1.0), "hair": ((.86, .66, .36), 1, .28, 0, 1.1), "veil": ((.30, .25, .42), 1, .33, 0, 1.0), "leaf": ((.98, .78, .42), 1, .22, 0, .9),
-          "rim": ((.62, .48, .34), 1, .24, 0, 1.1), "field": ((.105, .022, .270), 1, .30, .4, .5), "channel": ((.030, .008, .080), .9, .3, 1, .5), "lit": ((.95, .80, .52), 1, .2, 0, .6), "dark": ((.030, .008, .080), .9, .3, 1, .3)}
+          "rim": ((.74, .57, .37), 1, .24, 0, 1.1), "field": ((.150, .030, .400), 1, .30, .4, .5), "channel": ((.030, .008, .080), .9, .3, 1, .5), "lit": ((.95, .80, .52), 1, .2, 0, .6), "dark": ((.030, .008, .080), .9, .3, 1, .3)}
 AGE = {"patina": (.030, .016, .034)}
 LIGHT = 1.4
 
