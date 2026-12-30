@@ -8,7 +8,8 @@ namespace RedRising;
 /// <summary>
 /// The HC while a turn is played back. The living map is the picture, and this lays the broadcast around it: a thin frame, "Live" and the place, the sign of the channel, whoever speaks, the headline on silver and the line of news below.
 /// The HC tells what everybody may see, and it flatters whoever is loved. Beside it, over the frame and without any of its glass, lies the note of the player's Politico: that is the truth, with the numbers.
-/// What only the player knows never comes on the HC. Then the screen goes dark, and the note stands alone. The same happens to everything while the screens are blacked out. When the Rising has stolen the signal, it breaks in.
+/// What only the player knows never comes on the HC. Then the screen goes dark, its frame is gone, and the note stands alone. While the screens are blacked out the frame hangs there with nothing but the pyramid, and the Politico tells everything.
+/// When the Rising has stolen the signal, it breaks in.
 /// MapPlay.cs runs the program. Nothing here takes the mouse.
 /// </summary>
 public partial class HcLive : Control
@@ -21,12 +22,12 @@ public partial class HcLive : Control
 
     readonly ColorRect glass = new() { Material = MapArt.Material("live_glass"), MouseFilter = MouseFilterEnum.Ignore }, tear = new() { Material = MapArt.Material("live_tear"), MouseFilter = MouseFilterEnum.Ignore, Visible = false }, night = new() { Color = Colors.Black, MouseFilter = MouseFilterEnum.Ignore, Visible = false };
     readonly TextureRect reel = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, MouseFilter = MouseFilterEnum.Ignore, Visible = false, TextureFilter = TextureFilterEnum.LinearWithMipmaps }; readonly Control stage = new() { MouseFilter = MouseFilterEnum.Ignore, ClipContents = true };
-    readonly HcSheet body, front; readonly HcStand person = new(); readonly HcThird third = new(); readonly HcTicker ticker = new(); readonly HcNote note = new();
+    readonly HcSheet body, front; readonly HcStand person = new(); readonly HcThird third = new(); readonly HcTicker ticker = new(); readonly HcNote note = new(); readonly HcPyramid still = new() { Black = false, Scale1 = .9f, Size = new(200, 150), Visible = false };
     PlayerView? v; Signal signal; Form form, wanted; float ident, cut, power, age, shut; bool open, taken, film, first; int step, steps; float share; Channel channel; string place = "", lost = ""; Rect2 home; (Happening What, Story Story)? now, next;
 
     public HcLive()
     {
-        MouseFilter = MouseFilterEnum.Ignore; Visible = false; this.Fill(); AddChild(stage); stage.Fill(); stage.AddChild(reel); foreach (var c in new Control[] { night, glass }) { AddChild(c); c.Fill(); } AddChild(body = new HcSheet { Paint = Frame }); body.Fill(); AddChild(person); AddChild(third); AddChild(ticker); AddChild(tear); tear.Fill(); AddChild(front = new HcSheet { Paint = Sign }); front.Fill(); AddChild(note);
+        MouseFilter = MouseFilterEnum.Ignore; Visible = false; this.Fill(); AddChild(stage); stage.Fill(); stage.AddChild(reel); foreach (var c in new Control[] { night, glass }) { AddChild(c); c.Fill(); } AddChild(body = new HcSheet { Paint = Frame }); body.Fill(); AddChild(person); AddChild(third); AddChild(ticker); AddChild(tear); tear.Fill(); AddChild(front = new HcSheet { Paint = Sign }); front.Fill(); AddChild(still); AddChild(note);
     }
     /// <summary>True while the HC lies over the map.</summary>
     public bool On => open;
@@ -60,7 +61,7 @@ public partial class HcLive : Control
     /// <summary>The program is over. The frame draws together to the place where the small HC hangs, or is gone at once.</summary>
     public void End(bool at, Rect2? small = null)
     {
-        if (!open) return; open = false; Rolls(false); Quiet(); note.Leave(); if (at || small == null || form == Form.Own) { Visible = false; return; } home = small.Value; shut = .0001f; reel.Visible = night.Visible = tear.Visible = ticker.Visible = false; glass.Visible = false; body.QueueRedraw();
+        if (!open) return; open = false; Rolls(false); Quiet(); note.Leave(); if (at || small == null || form == Form.Own) { Visible = false; return; } home = small.Value; shut = .0001f; still.Visible = reel.Visible = night.Visible = tear.Visible = ticker.Visible = false; glass.Visible = false; body.QueueRedraw();
     }
     public void Hush() { if (!open) Visible = false; }
     /// <summary>While the program runs its footage stays in memory, and no longer.</summary>
@@ -113,7 +114,7 @@ public partial class HcLive : Control
     public override void _Process(double delta)
     {
         if (!Visible) return; float dt = Math.Min((float)delta, .05f); age += dt; if (!open) { Closing(dt); return; } if (sworn < 1) { sworn = Math.Min(1, sworn + dt / .7f); front.QueueRedraw(); }
-        if (first) { ident += dt; front.QueueRedraw(); if (ident > Opening) { first = false; cut = .34f; Turn(); front.QueueRedraw(); } }
+        if (first) { ident += dt; front.QueueRedraw(); if (ident > Opening) { first = false; cut = .34f; Turn(); front.QueueRedraw(); Look(); } }
         if (form != wanted) { power += dt * 6; if (power >= 1) { form = wanted; power = 1; Look(); } } else if (power > 0) power = Math.Max(0, power - dt * 5); if (power > 0) body.QueueRedraw();
         cut = Math.Max(0, cut - dt); float level = first ? ident > Opening - .22f ? 1 - (Opening - ident) / .22f : 0 : cut > .34f ? 1 : MapGeo.Smooth(0, .34f, cut); if (taken && !first) { front.QueueRedraw(); float beat = age % 2.7f; level = Math.Max(level, beat > 2.52f ? .5f : .05f); }
         if (form == Form.Own) level = 0; tear.Visible = level > .01f; if (tear.Visible) { var m = (ShaderMaterial)tear.Material; m.SetShaderParameter("amount", level); m.SetShaderParameter("red", taken ? 1f : 0); }
@@ -124,11 +125,11 @@ public partial class HcLive : Control
     /// <summary>The frame draws together and hangs on the wall again as the small HC.</summary>
     void Closing(float dt) { shut += dt; body.QueueRedraw(); if (shut > .46f) Visible = false; }
 
-    void Look() { bool live = form == Form.Live; var m = (ShaderMaterial)glass.Material; m.SetShaderParameter("strength", 1f); m.SetShaderParameter("red", taken ? 1f : 0); glass.Visible = live && open; ticker.Visible = live && open && signal != Signal.Black; body.QueueRedraw(); front.QueueRedraw(); }
+    void Look() { bool live = form == Form.Live; var m = (ShaderMaterial)glass.Material; m.SetShaderParameter("strength", 1f); m.SetShaderParameter("red", taken ? 1f : 0); glass.Visible = live && open; still.Visible = open && !first && form == Form.Own && signal == Signal.Black; ticker.Visible = live && open && signal != Signal.Black; body.QueueRedraw(); front.QueueRedraw(); }
     /// <summary>The Society stands behind its slab of marble. On the other channels whoever speaks stands beside the plate.</summary>
     public void Lay()
     {
-        float foot = Size.Y - Rim - Foot, left = Rim + 24, side = note.Alone || !note.Visible ? 0 : HcNote.Wide + 6; ticker.Position = new(Rim, foot); ticker.Size = new(Size.X - 2 * Rim - Room, Foot); note.Lay(Size, Rim + Foot + 22); reel.Size = Size; reel.Position = default;
+        float foot = Size.Y - Rim - Foot, left = Rim + 24, side = note.Alone || !note.Visible ? 0 : HcNote.Wide + 6; ticker.Position = new(Rim, foot); ticker.Size = new(Size.X - 2 * Rim - Room, Foot); note.Lay(Size, Rim + Foot + 22); reel.Size = Size; reel.Position = default; still.Position = new(Size.X - Rim - 208, Rim + 2);
         bool slab = channel == Channel.Society, alone = !person.Visible; float tall = slab ? 250 : 292, x = alone || slab ? left : left + 206, w = Math.Min(slab ? 780 : 700, Size.X - x - side - 40), lines = lead == "" ? 0 : MathF.Ceiling(Ui.Body.GetStringSize(lead, fontSize: 18).X / (w - 84) * 1.06f), h = (channel == Channel.Net ? 100 : slab ? 106 : 98) + (channel == Channel.Net ? 29 : 23) * lines;
         third.Size = new(w, h); third.Position = new(x, foot - 22 - h); third.NameAt = slab && !alone ? 246 : 0; third.QueueRedraw(); if (third.Visible) third.Grown = grown; var box = new Vector2(tall, tall / HcPresenter.Aspect); person.Lay(slab ? new(left + 8, foot - 22 - h + 56 - box.Y) : new(left - 34, foot - box.Y), box);
     }
@@ -140,13 +141,14 @@ public partial class HcLive : Control
     void Frame(Control on)
     {
         var all = new Rect2(default, Size); var p = all.Grow(-Rim); if (!open) { if (shut <= 0) return; float t = MapGeo.Smooth(0, .40f, shut), a = 1 - MapGeo.Smooth(.34f, .46f, shut); var r = new Rect2(p.Position.Lerp(home.Position, t), p.Size.Lerp(home.Size, t)); on.DrawRect(r, new Color(1, 1, 1, .10f * a)); on.DrawRect(r, Colors.White with { A = .8f * a }, false, 1.5f); return; }
-        float off = form == Form.Own ? 1 : 0, dark = form == Form.Own ? 1 - power : power;   // the picture tube falls together to a line and is gone
-        if (off < 1)
+        bool own = form == Form.Own, gone = own && signal != Signal.Black; float dark = form == Form.Own ? 1 - power : power;   // the picture tube falls together to a line and is gone
+        if (!gone)
         {
             var line = taken ? Hc.Live with { A = .85f } : White; Bezel(on, all, p); on.DrawRect(p, line, false, 1); foreach (int x in new[] { 0, 1 }) foreach (int y in new[] { 0, 1 }) { var c = p.Position + p.Size * new Vector2(x, y); Vector2 a = new(x == 0 ? 16 : -16, 0), b = new(0, y == 0 ? 16 : -16); on.DrawLine(c, c + a, Colors.White, 2); on.DrawLine(c, c + b, Colors.White, 2); }
             // A little shade under the words at the top.
-            Shade(on, new(p.Position, new(p.Size.X, 92)), .50f, 0); Shade(on, new(p.Position.X, p.End.Y - Foot - 150, p.Size.X, 150), 0, .55f); if (!first) { Head(on, p); Steps(on, p); }
+            if (!own) { Shade(on, new(p.Position, new(p.Size.X, 92)), .50f, 0); Shade(on, new(p.Position.X, p.End.Y - Foot - 150, p.Size.X, 150), 0, .55f); if (!first) Head(on, p); }
         }
+        if (!first) Steps(on, p);
         if (power > 0) { float h = p.Size.Y * (1 - dark) * .5f; on.DrawRect(new(0, 0, Size.X, p.GetCenter().Y - h), Colors.Black with { A = Math.Min(1, dark * 1.4f) * (form == Form.Own ? .0f : 1) }); on.DrawRect(new(0, p.GetCenter().Y + h, Size.X, Size.Y), Colors.Black with { A = Math.Min(1, dark * 1.4f) * (form == Form.Own ? .0f : 1) }); }
     }
     static void Bezel(Control on, Rect2 all, Rect2 p)
