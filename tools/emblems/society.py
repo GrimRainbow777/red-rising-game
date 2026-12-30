@@ -51,7 +51,7 @@ def wings(r):
 def bar(r, k):
     """One of the three bars: over both faces and a little beyond the edges."""
     X, Y = r.grid(); ax = np.abs(X - C); mid = level(BARS[k]) + STEP / 2; v = Y - mid; w = (mid - TOP) * T30; s = (mid - TOP) / (1.5 * RHO); end = ((Y - TOP) * T30 + 12 - ax) * .866
-    d = np.minimum(THICK - np.abs(v), end); z = face(s, np.minimum(ax, w + 4)) + 21 + 15 * (bevel(d, 9) - 1) - 2.2 * np.exp(-((np.abs(v) - THICK * .52) / 1.1) ** 2) * smooth(6, 10, end); lay(r, z, d > 0, "bar", 16, 4.5); r.count += 2
+    d = np.minimum(THICK - np.abs(v), end); z = face(s, np.minimum(ax, w + 4)) + 20 + .26 * v + 12 * (bevel(d, 7) - 1) + 5 * (1 - np.square(v / THICK)) - 2.2 * np.exp(-((np.abs(v) - THICK * .52) / 1.1) ** 2) * smooth(6, 10, end); lay(r, z, d > 0, "bar", 16, 4.5); r.count += 2
     return w
 
 def pyramid(r):
@@ -61,7 +61,7 @@ def pyramid(r):
     last = np.floor((full - .42 * L) / L + .5 * odd).astype(int); over = j > last; j = np.where(over, np.maximum(last, 0), j); left = (j - .5 * odd) * L; right = np.where(j >= last, 9999, left + L); left = np.where(j <= 0, -9999, left)
     rng = np.random.default_rng(14); tx, ty, tz = (rng.normal(0, a, (COURSES, 40)).astype(F)[c, j] for a in (.030, .045, .7)); d = np.minimum(np.minimum(ax - left, right - ax), np.minimum(v, STEP - v)); cap = c < 3; d = np.where(cap, 99, d)
     z = face(s, ax) + np.where(cap, 0, (1.3 - 2.6 * v / STEP) + tx * (ax - np.where(left < 0, 0, left) - L / 2) + ty * (v - STEP / 2) + tz + 3.4 * (bevel(d, 3.2) - 1)) - 9 * (1 - bevel(edge, 7))
-    lay(r, z, (edge > 0) & (Y > TOP) & (Y < BASE), "gold", 9, 6); r.count += sum(2 * int(max(1, (i + .5) * STEP * T30 / L)) for i in range(3, COURSES)) + 1
+    lay(r, z, (edge > 0) & (Y > TOP) & (Y < BASE), "gold", 9, 6); r.S[r.where("gold") & (X > C)] = r._id("shade"); r.count += sum(2 * int(max(1, (i + .5) * STEP * T30 / L)) for i in range(3, COURSES)) + 1
 
 def draw(r):
     wings(r); pyramid(r); X, Y = r.grid(); ax = np.abs(X - C)
@@ -70,6 +70,7 @@ def draw(r):
         w = bar(r, k); y = level(BARS[k]) + STEP / 2; r.stuff = "bar"
         with r.both():
             for f in (.36, .74): r.blob(C + w * f, y, 5.6, 5.6, face((y - TOP) / 1.5 / RHO, w * f) + 30, 9, how="lay", groove=5, reach=2)
+    r.S[r.where("bar") & (X > C)] = r._id("barshade")
 
 # ---------------------------------------------------------------- the ring and the ground
 def inside(r): X, Y = r.grid(); return (OUT - np.hypot(X - C, Y - C)).astype(F)
@@ -108,8 +109,8 @@ def badge(r, d): ground(r, d); ring(r, d)
 def under(r):
     X, Y = r.grid(); a = np.arctan2(X - C, BASE - Y); return (np.abs(np.sin(a * 84)) ** .7 * 1.2 * (Y < BASE) * smooth(60, 300, np.hypot(X - C, Y - BASE))).astype(F)
 
-STUFFS = {"gold": ((1.0, .62, .20), 1, .30, 0, 1), "bar": ((1.0, .77, .40), 1, .17, 0, .8), "plate": ((.93, .52, .165), 1, .27, 0, 1.1), "long": ((.80, .37, .11), 1, .28, 0, 1.1), "tip": ((1.0, .62, .21), 1, .25, 0, 1), "block": ((.90, .48, .145), 1, .30, 0, 1), "niello": ((.006, .005, .005), .2, .3, .5, 0), "rim": ((.93, .55, .17), 1, .22, 0, 1), "inlay": ((.80, .46, .13), 1, .30, 0, .2),
-          "field": ((.010, .010, .012), 0, .16, 1, .1), "stair": ((.014, .014, .016), 0, .22, 1, .2), "channel": ((.008, .008, .010), 0, .2, 1, .2)}
+STUFFS = {"gold": ((1.0, .62, .20), 1, .30, 0, 1), "shade": ((.90, .46, .115), 1, .30, 0, 1), "bar": ((1.0, .74, .34), 1, .19, 0, .8), "barshade": ((.98, .60, .215), 1, .19, 0, .8), "plate": ((.93, .52, .165), 1, .27, 0, 1.1), "long": ((.80, .37, .11), 1, .28, 0, 1.1), "tip": ((1.0, .62, .21), 1, .25, 0, 1), "block": ((.90, .48, .145), 1, .30, 0, 1), "niello": ((.004, .003, .003), 1, .5, .05, 0), "rim": ((.93, .55, .17), 1, .22, 0, 1), "inlay": ((.80, .46, .13), 1, .30, 0, .2),
+          "field": ((.012, .012, .014), 1, .22, .22, .1), "stair": ((.016, .016, .018), 1, .26, .22, .2), "channel": ((.010, .009, .010), 1, .3, .2, .2)}
 LIGHT = 1.4
 
 def _white(r, d): r.mark = np.maximum(r.mark, np.clip(d * r.k + .5, 0, 1)).astype(F)
