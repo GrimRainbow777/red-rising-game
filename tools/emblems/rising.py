@@ -2,11 +2,13 @@
 from relief import *
 
 C = (512, 452)                                                                                              # where all rays come from
+FIRES = 7
 STEPS = 12                                                                                                  # the rays run from red heat to bare steel in so many steps
 
 def out(a, q): return np.array([C[0] + math.sin(math.radians(a)) * q, C[1] - math.cos(math.radians(a)) * q])
 def rivet(r, x, y, size=7, high=8, stuff="rivet"):
     """A rivet that was driven by hand: a flat head that sits on whatever is there."""
+    if r.H.size == 1: return
     old, r.stuff = r.stuff, stuff
     for m, z in r.frames:
         i, j = np.clip((r._map(m, np.array([[x, y]], float))[0] * r.k).astype(int), 0, r.n - 1); top = max(0, float(r.H[j, i])) / z; frames, r.frames = r.frames, [(m, z)]
@@ -56,9 +58,11 @@ def blade(r):
     """The slingBlade: a question mark of steel that holds the helmet. Its edge is on the inside."""
     r.stuff = "iron"; r.stroke(BLADE, WIDE, (12, 18, 22, 26, 28, 28, 27, 24, 17, 1), 40, ridge=.9, lean=.35, groove=0, steep=4, ink=4)
     edge = np.vstack([along(.33, .13), along(1.15, .13)[::-1]]); r.tint(edge, "bare")
-    r.carve(along(.33, .13, .97), 1.6, 3.5); r.carve(along(-.36, .2, .84), lambda t: 3.4 * np.sin(np.pi * np.clip(t, .02, .98)) ** .4, 5); r.tint(np.vstack([along(-.30, .2, .84), along(-.42, .2, .84)[::-1]]), "heat")       # the groove that glows when it burns a wound shut
+    r.carve(along(.33, .13, .97), 1.6, 3.5); r.carve(along(-.36, .34, .84), lambda t: 3.4 * np.sin(np.pi * np.clip(t, .02, .98)) ** .4, 5); r.tint(np.vstack([along(-.30, .34, .84), along(-.42, .34, .84)[::-1]]), "heat")       # the groove that glows when it burns a wound shut
     for t, deep in ((.31, 7), (.47, 5), (.505, 9), (.70, 6), (.83, 5)):                                       # nicks in the edge
         a, b = on_blade(t, 1.06), on_blade(t + .004, 1.0 - deep / 40); r.carve(np.array([a, b]), (4.5, 1.5), (16, 6), sharp=.7)
+    for i, t in enumerate(np.linspace(.24, .80, 21)): r.carve(np.array([on_blade(t, -.90), on_blade(t + .008, -.66), on_blade(t + .016, -.90)]), 1.7, 5, sharp=.6)          # chiseled teeth along the back
+    for i, t in enumerate((.225, .262, .296)): o = np.linspace(0, math.tau, 18)[:-1]; q = on_blade(t, -.02) + (8.5 - i) * np.stack([np.cos(o), np.sin(o)], 1); r.press(q, 0, soft=2.5, floor=34, stuff="dark"); r.carve(q, 1.8, -3, closed=True)
     for t in (.10, .155): rivet(r, *on_blade(t, -.05), 7.5, 8)
 
 def grip(r):
@@ -68,6 +72,7 @@ def grip(r):
     for i in range(m):
         p = a + d * (30 + (long - 56) * i / (m - 1)); s = 21.5 + 1.8 * math.sin(i * 2.3); e = 9 + 1.5 * math.sin(i * 1.7)
         r.stroke(bezier(p + n * s - d * e, p - d * 1.5, p - n * s + d * e, n=8), 15, (6, 8, 6), (48, 63, 48), k=2, groove=4, reach=2.4, strands=5, depth=.22, steep=2.5, ink=None)
+    for line, w, h in (("150,948 158,968 150,990 164,1012", (9, 11, 10, 7), 44), ("136,956 128,976 134,994 122,1010", (8, 10, 9, 5), 50)): r.stroke(line, w, (5, 7, 6, 4), h, strands=4, depth=.3, groove=4, steep=3, ink=None)        # the torn end of the strip
     r.stuff = "iron"; r.blob(*b, 26, 26, 78, 34, how="lay", groove=7, reach=4, ink=4); r.stroke(np.array([a + d * (long - 32) + n * 24, a + d * (long - 32) - n * 24]), 7, 9, 58, groove=5, ink=3)
     r.stroke(np.array([a + d * 22 + n * 25, a + d * 22 - n * 25]), 8, 10, 58, groove=5, ink=3)
     x, y = 305, 843; r.blob(x, y, 31, 31, 74, 26, how="lay", groove=7, reach=4, power=2.4, ink=4)
@@ -92,6 +97,11 @@ def chain(r):
             elif i < 4: r.stroke(np.stack([16 * np.sin(o), -29 * np.cos(o)], 1), 7, 12, 40 + i, groove=5, ink=3)
             else: r.stroke(np.stack([16 * np.sin(o), -29 * np.cos(o)], 1)[3:27], 7, 12, 46, groove=5, ink=3)
 
+CHEEK = "532,584! 600,556 660,518! 672,470 708,440! 712,612 684,712 624,784 554,858! 531,806! 534,690"
+EYE = "534,540! 600,506 670,468! 662,508 612,544 538,577!"
+BROW = "512,522 560,512 630,480 698,442 752,384", (24, 26, 24, 20, .5)
+NOSE = "512,372 512,470 512,580 512,716", (12, 21, 27, 1)
+def slot(i): w = 62 - i * 13; p = np.array([574 + i * 2, 672. + i * 33]); return np.array([p, p + (w, -20), p + (w + 2, -10), p + (4, 11)])
 def dome(r): r.stuff = "paint"; r.blob(512, 470, 188, 172, 146, 96, k=20, how="lay", power=2.3, ink=5); r.press(np.array([(300, 508), (724, 508), (724, 680), (300, 680)]), 0, soft=3, floor=30)
 
 def face(r):
@@ -100,13 +110,13 @@ def face(r):
     with r.layer(groove=12, reach=8, ink=5):
         r.plate("512,500 640,480 700,470! 706,600 676,712 562,806! 512,776! 462,806! 348,712 318,600 324,470! 384,480", 80, soft=90, base=52, how="join")
         with r.both():
-            r.plate("532,584! 600,556 660,518! 672,470 708,440! 712,612 684,712 624,784 554,858! 531,806! 534,690", 42, soft=36, base=104, groove=8, reach=5)     # the cheek
+            r.plate(CHEEK, 42, soft=36, base=104, groove=8, reach=5)     # the cheek
         r.press("500,600! 524,600! 530,800! 512,790! 494,800!", 0, soft=6, floor=20, stuff="dark", ink=True)
-        with r.both(): r.press("534,532! 600,496 668,462! 664,514 612,549 538,581!", 0, soft=4, floor=70, stuff="eye", ink=True); r.tint("546,540! 600,510 652,486! 650,514 606,540 550,566!", "fire")
+        with r.both(): r.press(EYE, 0, soft=4, floor=70, stuff="eye")
     r.stuff = "iron"
     with r.both():
         # The brow: one thick bar that runs from the nose to the temple, cuts across the eyes and ends in a spur.
-        r.stroke("512,522 560,512 630,480 698,442 752,384", (24, 26, 24, 20, .5), (22, 28, 28, 24, 2), (150, 150, 140, 118, 84), ridge=.75, lean=-.25, groove=11, reach=7, steep=3.5, ink=4)
+        r.stroke(*BROW, (22, 28, 28, 24, 2), (150, 150, 140, 118, 84), ridge=.75, lean=-.25, groove=11, reach=7, steep=3.5, ink=4)
         # A bead along the front edge of the cheek, a hem along the jaw.
         r.stroke("537,604 541,690 539,796 553,844", (5, 7, 7, 3), (7, 9, 9, 4), (140, 142, 134, 116), groove=5, ink=3)
         r.stroke("708,524 708,612 680,708 620,782 561,848", (4, 7, 8, 8, 3), (6, 9, 10, 9, 4), (124, 122, 120, 118, 112), groove=5, ink=3)
@@ -114,8 +124,8 @@ def face(r):
         for x, y in ((566, 505), (626, 478), (684, 444)): rivet(r, x, y, 6.5, 8)
     for e in (1, -1):
         for i in range(3):                                                                                  # where the breath goes out
-            w = 62 - i * 13; p = np.array([574 + i * 2, 672. + i * 33]); q = np.array([p, p + (w, -20), p + (w + 2, -10), p + (4, 11)]); q[:, 0] = 512 + e * (q[:, 0] - 512); r.press(q, 26, soft=4, stuff="dark", ink=True)
-    r.stroke("512,372 512,470 512,580 512,716", (12, 21, 27, 1), (14, 26, 30, 6), (150, 164, 160, 128), ridge=1, groove=8, reach=5, ink=4)                          # the guard of the nose, a spear that points down
+            q = slot(i); q[:, 0] = 512 + e * (q[:, 0] - 512); r.press(q, 26, soft=4, stuff="dark"); r.raise_(q[:2] + (0, -5), 3.4, 7); r.raise_(q[2:] + (0, 5), 2.4, 3)
+    r.stroke(*NOSE, (14, 26, 30, 6), (150, 164, 160, 128), ridge=1, groove=8, reach=5, ink=4)                          # the guard of the nose, a spear that points down
     for y in (488, 530): rivet(r, 512, y, 7, 8)
 
 def patch(r):
@@ -123,8 +133,18 @@ def patch(r):
     r.carve("374,560 392,580 386,606 402,640 394,668", (1, 2.6, 2.6, 2, 1), (4, 9, 9, 8, 2), sharp=.5)
     r.stuff = "iron"; r.plate([(356, 594), (424, 582), (433, 626), (363, 642)], 9, soft=4, sharp=True, base=143, groove=5, reach=3)
     for x, y in ((366, 603), (415, 594), (423, 618), (371, 631)): rivet(r, x, y, 4.6, 6)
-    for i in range(4): r.carve(np.array([(616 + i * 13, 592 - i * 3), (613 + i * 13, 630 - i * 3)]), 1.8, 5, sharp=.6)
-    r.carve(np.array([(604, 624), (668, 592)]), 1.8, 5, sharp=.6)
+    for i in range(4): r.carve(np.array([(612 + i * 13, 600 - i * 3), (609 + i * 13, 636 - i * 3)]), 1.8, 5, sharp=.6)
+    r.carve(np.array([(600, 631), (664, 600)]), 1.8, 5, sharp=.6)
+
+def scars(r):
+    """It has been worn. Three deep cuts run from the forehead over the brow into the cheek, many small ones everywhere."""
+    for dx, a, b, w in ((0, 398, 572, 2.6), (19, 386, 584, 3.4), (39, 406, 562, 2.4)):
+        q = bezier((566 + dx, a), (588 + dx, (a + b) / 2 - 20), (626 + dx, b), n=14); r.carve(q, lambda t, w=w: w * np.sin(np.pi * np.clip(t, .02, .98)) ** .6 + .2, 9, sharp=.6); r.carve(q + (3.4, 1), lambda t: 1.6 * np.sin(np.pi * t) + .2, -3)
+    g = np.random.default_rng(11); names = [r._id(x) for x in ("iron", "paint", "ray")]; m = 0
+    while m < 90:
+        x, y = g.uniform(60, 980), g.uniform(60, 960); a = g.normal(-.9, .5) + math.pi * (g.random() < .2); l = g.uniform(8, 30); q = np.array([(x, y), (x + math.cos(a) * l * .5 + g.normal(0, 1), y + math.sin(a) * l * .5 + g.normal(0, 1)), (x + math.cos(a) * l, y + math.sin(a) * l)]); i = np.clip((q * r.k).astype(int), 0, r.n - 1)
+        if not all(r.S[v, u] in names for u, v in i): continue
+        r.carve(q, lambda t: .9 * np.sin(np.pi * t) + .2, 1.8 + g.random() * 1.6, sharp=.5); m += 1
 
 # ------------------------------------------------------------------ the surface
 
@@ -136,30 +156,59 @@ def hammer(r, where, step=30, round_=70, seed=4):
     c = c.astype(int); c = c[(c >= 0).all(1) & (c < n).all(1)]; seeds[c[:, 1], c[:, 0]] = 0; d = cv2.distanceTransform(seeds, cv2.DIST_L2, 5) / r.k; low = cv2.GaussianBlur(np.minimum(d * d / (2 * round_), 4), (0, 0), 1.6 * r.k)
     r.H = np.where(where, r.H + low - 1.4, r.H).astype(F)
 
+def _across():
+    """The direction across the slingBlade, for every point the one of the nearest piece."""
+    c = np.linspace(0, 1024, 257, dtype=F); X, Y = np.meshgrid(c, c); near = np.full(X.shape, 1e18, F); U, V = np.zeros_like(X), np.zeros_like(X)
+    for (x, y), (u, v) in zip(BLADE[::6], NORMAL[::6]): q = (X - x) ** 2 + (Y - y) ** 2; m = q < near; near[m] = q[m]; U[m] = u + .35 * v; V[m] = v - .35 * u
+    return U, V
+
 def age(r):
     """Wear, rust and the light along every edge. The worn edges are what draws the sign on black."""
     solid = r.H > 0; is_ = lambda *n: np.isin(r.S, [r._id(x) for x in n]) & solid
-    soft = cv2.GaussianBlur(is_("iron", "paint").astype(F), (0, 0), 3 * r.k); hammer(r, is_("iron", "paint") & (soft > .8))
+    soft = cv2.GaussianBlur(is_("iron", "paint").astype(F), (0, 0), 3 * r.k); hammer(r, is_("iron", "paint") & (soft > .8)); hammer(r, is_("ray"), 24, 170, 9)
+    X, Y = r.grid(); u, v = (cv2.resize(cv2.GaussianBlur(a, (0, 0), 12), (r.n, r.n)) for a in _across()); r.comb((u, v), .13, cv2.GaussianBlur(is_("bare").astype(F), (0, 0), r.k), length=22, grain=1.6)     # the marks of the grindstone
     H = np.maximum(r.H, 0); edge = sum((H - cv2.GaussianBlur(H, (0, 0), s * r.k)) / s for s in (2, 4)); a, b = cloud(r, 7), cloud(r, 21); d = cv2.distanceTransform(solid.astype(np.uint8), cv2.DIST_L2, 5) / r.k
     iron, paint, bars = is_("iron", "rivet"), is_("paint"), is_("ray")
     r.S[paint & ((edge > .62 + .22 * a) | (a + .5 * b > 1.02))] = r._id("iron"); r.S[iron & (b + a * .4 > .72) & (edge < .4)] = r._id("rust")
-    r.S[(iron | paint) & (edge > .78 + .2 * b)] = r._id("bare"); r.S[solid & (d < 2.6 + .8 * a) & ~is_("cloth", "dark", "eye", "fire")] = r._id("bare")
-    X, Y = r.grid(); q = np.hypot(X - C[0], Y - C[1]) + 16 * b; step = np.clip((q - 130) / 190 * STEPS, 0, STEPS - 1).astype(int)
+    r.S[(iron | paint) & (edge > .78 + .2 * b)] = r._id("bare"); r.S[solid & (d < 2.6 + .8 * a) & ~is_("cloth", "dark", "eye")] = r._id("bare")
+    q = np.hypot(X - C[0], Y - C[1]) + 16 * b; step = np.clip((q - 130) / 190 * STEPS, 0, STEPS - 1).astype(int)
+    hole = is_("eye"); w = cv2.distanceTransform(hole.astype(np.uint8), cv2.DIST_L2, 5) / r.k; heat = np.clip(w / 7.5, 0, 1) * (1.12 - .85 * np.clip((np.abs(X - 512) - 40) / 125, 0, 1) ** 1.6) + .16 * b
+    for i in range(FIRES): r.S[hole & (np.clip(heat * FIRES, 0, FIRES - 1).astype(int) == i)] = r._id(f"fire{i}")
     for i in range(STEPS): r.S[bars & (step == i)] = r._id(f"ray{i}")
 
 def draw(r):
     crown(r); chain(r); blade(r); grip(r); lames(r); dome(r); ring(r); face(r); patch(r)
-    if r.H.size > 1: age(r)
+    scars(r); age(r)
 
-def mark(r): draw(r)
-def small(r): draw(r)
+def mark(r):
+    """The sign in one color, the way it is painted on a wall: spikes, helmet, slingBlade, every part cut free."""
+    crown(r); r.stroke(BLADE, WIDE, 1, ink=0); r.cut(along(.30, .10, .97), (2, 4, 4, 1))
+    for t in (.31, .505, .70): r.hole(np.array([on_blade(t - .012, 1.1), on_blade(t + .012, 1.1), on_blade(t + .002, .62)]))
+    a, b = np.array([292., 850.]), np.array([84., 980.]); d = (b - a) / np.hypot(*(b - a)); n = np.array([-d[1], d[0]]); r.line(np.array([a, b]), 23, 0)
+    for i in range(6): p = a + d * (46 + i * 30); r.cut(np.array([p + n * 30 - d * 11, p - n * 30 + d * 11]), 3.4)
+    r.blob(88, 977, 30, 30, 1, ink=6); r.blob(305, 843, 35, 35, 1, ink=6); r.hole([(305 + 13 * math.cos(q), 843 + 13 * math.sin(q)) for q in np.arange(6) * math.tau / 6])
+    lames(r); r.shape([on_ring(q) for q in np.linspace(-92, 92, 40)] + [(690, 640), (334, 640)], 7); ring(r)
+    for q, *_ in FRONT: x, y = on_ring(q); r.hole([(x + 6.5 * math.cos(o), y + 6.5 * math.sin(o)) for o in np.linspace(0, 6.28, 14, endpoint=False)])
+    with r.both(): r.shape(CHEEK, 7)
+    r.hole("497,560! 527,560! 531,812! 512,800! 493,812!")
+    with r.both(): r.hole("524,520! 600,486 690,440! 676,520 616,562 524,604!"); r.line(*BROW, 7); [r.hole(slot(i)) for i in range(3)]
+    r.line(*NOSE, 7)
+
+def small(r):
+    """For 16 to 40 pixels: seven spikes, the helmet with its two slits, the hook of the slingBlade."""
+    for a, far, w in ((-84, 455, 46), (-56, 480, 50), (-28, 440, 50), (28, 440, 50), (56, 480, 50), (84, 400, 46), (0, 520, 56)):
+        p, q, u = out(a, 150), out(a, far), out(a, 1) - C; n = np.array([-u[1], u[0]]); r.shape(np.array([p + n * w, p + (q - p) * .25 + n * w, q, p + (q - p) * .25 - n * w, p - n * w]), 16)
+    p = curve("250,880 330,850 440,900 580,950 760,920 890,800 950,640 930,440", fine=14); r.line(p, (30, 44, 56, 62, 60, 48, 1), 0); r.line([(270, 872), (70, 990)], 40, 0)
+    r.shape("512,250! 640,276 722,380! 734,560 716,720 590,870! 512,800! 434,870! 308,720 290,560 302,380! 384,276", 26)
+    r.hole("512,560! 700,452! 690,548 650,590 546,650! 546,900! 478,900! 478,650! 374,590 334,548 324,452!")
 
 def blend(*c): return lambda t: tuple(float(np.interp(t, np.linspace(0, 1, len(c)), [x[i] for x in c])) for i in range(3))
 _heat = blend((.62, .055, .012), (.58, .10, .035), (.46, .22, .14), (.52, .45, .41), (.62, .62, .63), (.68, .69, .72))
 STUFFS = {"iron": ((.24, .23, .225), 1, .34, 0, .8), "rivet": ((.36, .35, .34), 1, .30, 0, .8), "paint": ((.40, .022, .014), .35, .42, .25, .9), "rust": ((.23, .060, .020), .4, .62, 0, .7), "bare": ((.74, .75, .77), 1, .20, 0, .25), "heat": ((.50, .05, .015), .3, .5, 0, .3),
-          "cloth": ((.42, .020, .014), 0, .75, .1, .9), "dark": ((.004, .003, .003), 0, .8, 0, 0), "eye": ((.5, .05, .01), 0, .5, 0, 0), "fire": ((.8, .3, .05), 0, .5, 0, 0), "ray": ((.6, .6, .6), 1, .28, 0, .8), "void": ((.004, .004, .005), 0, .9, 0, 0),
+          "cloth": ((.42, .020, .014), 0, .75, .1, .9), "dark": ((.004, .003, .003), 0, .8, 0, 0), "ray": ((.6, .6, .6), 1, .28, 0, .8), "void": ((.004, .004, .005), 0, .9, 0, 0),
           **{f"ray{i}": (_heat(i / (STEPS - 1)), 1, .27, 0, .8) for i in range(STEPS)}}
-GLOW = {"eye": ((1.3, .20, .02), .6), "fire": ((1.2, .62, .13), .35)}
+_fire = blend((.10, .006, .0), (.55, .035, .004), (1.3, .14, .012), (2.2, .42, .04), (3.2, 1.0, .12), (4.2, 2.2, .5))
+STUFFS.update({f"fire{i}": ((.05, .01, .004), 0, .6, 0, 0) for i in range(FIRES)}); GLOW = {f"fire{i}": (_fire(i / (FIRES - 1)), .16) for i in range(FIRES)}
 AGE = dict(patina=(.10, .020, .008))
 LIGHT = 1.6
 def badge(r, d): d[:] = -99; r.ground(0, stuff="void")
