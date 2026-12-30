@@ -29,6 +29,9 @@ def slingblade(k=1, r=23, w=18):
     return af.scale(s, k, k, origin=(0, 0)), NONE
 def warship(fire=22):
     """A torchShip from above, 68 long, with its bow at (0, 0). It points up. Its fire is as long as you ask for. Move it with place."""
-    hull = poly((0, 0), (12, 32), (12, 37), (17, 40), (17, 50), (23, 54), (23, 68), (7, 68), (7, 61), (-7, 61), (-7, 68), (-23, 68), (-23, 54), (-17, 50), (-17, 40), (-12, 37), (-12, 32))
-    for k in (-1, 1): hull = hull - bar(6 * k, 28, 12.5 * k, 60, 4.5)
-    l, r = split(hull, 0, 0, 90); return l, join(r, *[poly((x - 7.5, 73), (x + 7.5, 73), (x, 73 + fire)) for x in (-15, 15)], poly((-5, 66), (5, 66), (0, 66 + fire * .8))) if fire else r
+    hull = poly((0, 0), (13, 30), (13, 35), (19, 38), (19, 49), (25, 52), (25, 68), (7, 68), (7, 62), (-7, 62), (-7, 68), (-25, 68), (-25, 52), (-19, 49), (-19, 38), (-13, 35), (-13, 30))
+    for k in (-1, 1): hull = hull - bar(8 * k, 33, 13.3 * k, 58, 4.5)
+    l, r = split(hull, 0, 0, 90); return l, join(r, *[poly((x - 7.5, 73), (x + 7.5, 73), (x, 73 + fire)) for x in (-16, 16)], poly((-5, 66), (5, 66), (0, 66 + fire * .8))) if fire else r
+def fit(pair):
+    """Moves and scales a pair of planes until it fills the live area."""
+    x0, y0, x1, y1 = join(*pair).bounds; k = (GRID - 2 * EDGE) / max(x1 - x0, y1 - y0); return tuple(af.translate(af.scale(s, k, k, origin=((x0 + x1) / 2, (y0 + y1) / 2)), 48 - (x0 + x1) / 2, 48 - (y0 + y1) / 2) for s in pair)
