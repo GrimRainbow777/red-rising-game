@@ -74,7 +74,7 @@ public static class DuelDialog
     public static void Button(Container c, GameScreen g, RivalView r, Action back, bool row = false)
     {
         var planned = g.Orders.FirstOrDefault(o => o.Kind == OrderKind.Duel && o.House == r.Seat); if (planned == null && g.Why(new(OrderKind.Duel) { House = r.Seat }) != null) return; string mine = g.V.Me.Holder(Office.Heir) is { } p ? FirstName(p) : "your Heir", text = planned is { Stances: not "" } ? string.Join(", ", planned.Stances.Select(Duels.Name)) : $"Choose how {mine} fights";
-        if (row) { c.Add(new OrderRow("blade", $"Choose how {mine} fights", planned is { Stances: not "" } ? text : "A stance for each of the three rounds, and mercy or death at the end", default, null, "", () => Show(g, r, back), g) { TooltipText = "Plan the duel\nIf you leave this alone, your champion decides." }); return; }
+        if (row) { c.Add(new OrderRow("blade", $"Choose how {mine} fights", planned is { Stances: not "" } ? text : "A stance for each of the three rounds, and mercy or death at the end", default, null, "", () => Show(g, r, back), g) { TooltipText = $"Choose how {mine} fights\nIf you leave this alone, your champion decides." }); return; }
         c.Add(Kit.Button(text, () => Show(g, r, back), tip: "Plan the duel\nA stance for each of the three rounds, and mercy or death at the end. If you leave this alone, your champion decides.", icon: "blade")).Min(0, 44).Alignment = HorizontalAlignment.Left;
     }
 }

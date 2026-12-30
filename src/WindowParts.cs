@@ -26,10 +26,11 @@ public static class WindowParts
     {
         var a = (ActionRow)row; var m = a.Made; var r = new OrderRow(m.Icon, m.Title, m.Effect, m.Price, m.Problem, "", m.Press ?? (() => { }), g, m.Icon == "undo" ? OrderRow.Kind.Planned : kind, m.Tint) { TooltipText = a.TooltipText }; a.Free(); return r;
     }
-    /// <summary>The same order in a single line, for lists in which every row does nearly the same.</summary>
-    public static SlimRow Slim(this GameScreen g, string icon, string title, string effect, Order o, string tip = "")
+    /// <summary>The same order in a single line, for lists in which every row does nearly the same. With a frame it stands alone, and only the tooltip says why it cannot be given.</summary>
+    /// <param name="room">The width that the row will have.</param>
+    public static SlimRow Slim(this GameScreen g, string icon, string title, string effect, Order o, string tip, float room, bool framed = false)
     {
-        var a = (ActionRow)g.Order(icon, title, effect, o, tip); var m = a.Made; var r = new SlimRow(m.Icon, title, m.Icon == "undo" ? "Planned. Click to undo." : effect, m.Price, m.Problem, a.TooltipText, m.Press!, g); a.Free(); return r;
+        var a = (ActionRow)g.Order(icon, title, effect, o, tip); var m = a.Made; var r = new SlimRow(m.Icon, title, m.Icon != "undo" ? effect : framed || room < 300 ? "Planned" : "Planned. Click to undo.", m.Price, m.Problem, a.TooltipText, m.Press!, g, room, framed); a.Free(); return r;
     }
     /// <summary>The same as a button, for places too narrow for a row.</summary>
     public static Control OrderButton(this GameScreen g, string icon, string title, Order o, string tip)

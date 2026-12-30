@@ -81,9 +81,8 @@ public sealed class ReformsWindow : GameWindow
         c.Add(Prose(r.Text, 14, new("cbccd0"), 1)); if (!law) Forecast(c, r);
         c.Add(Kit.Spring()).Grow(false, true); var foot = c.Add(Kit.Row(6)).Min(0, 44); foreach (var (k, by) in r.Effects) foot.Add(Feeling(k, by, law)).Mid(); foot.Add(Kit.Spring());
         if (law) { foot.Add(Carved("In force", 14, Ui.Accent)); foot.Add(new Seal(Ui.Accent, 42)); return; }
-        // Where the room is narrow, a law that cannot be proclaimed says why in its tooltip.
-        var o = new Order(OrderKind.Reform) { Key = r.Key }; string tip = "In force from the end of this turn.\n" + r.Text; bool brief = narrow && !Game.Orders.Contains(o) && Game.Why(o) != null;
-        foot.Add(Kit.Col(0)).Mid().Min(narrow ? 180 : 258).Add(brief ? Game.OrderButton("reform", "Proclaim", o, tip) : Game.Row("reform", "Proclaim", "", o, tip, kind: OrderRow.Kind.Calm));
+        var o = new Order(OrderKind.Reform) { Key = r.Key }; string tip = "In force from the end of this turn.\n" + r.Text; 
+        foot.Add(Game.Slim("reform", "Proclaim", "", o, tip, narrow ? 184 : 236, true)).Mid().Min(narrow ? 184 : 236, 42);
     }
     /// <summary>Letters cut into stone: the edge towards the light is dark, the one below catches it.</summary>
     static Label Carved(string text, int size, Color color) { var l = Kit.Label(text, size, color, Ui.Title); l.AddThemeColorOverride("font_shadow_color", new(0, 0, 0, .9f)); l.AddThemeConstantOverride("shadow_offset_x", 0); l.AddThemeConstantOverride("shadow_offset_y", -1); return l; }

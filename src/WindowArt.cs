@@ -83,12 +83,16 @@ public partial class Notches : RichBox
 public partial class SlimRow : ActionRow
 {
     public SlimRow() { }
-    public SlimRow(string icon, string title, string effect, Price price, string? problem, string tip, Action press, GameScreen g)
+    public SlimRow(string icon, string title, string effect, Price price, string? problem, string tip, Action press, GameScreen g, float room, bool framed)
     {
-        bool planned = icon == "undo", no = problem != null; Disabled = no; TooltipText = tip; Pressed += press; CustomMinimumSize = new(0, 34);
-        foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"slim {s} {planned}", () => planned ? Ui.Box(s == "hover" ? Colors.White : Ui.Silver) : RowButton.Line(new(1, 1, 1, s switch { "hover" => .08f, "pressed" => .14f, _ => 0 }), Ui.Faint)));
-        var row = this.Add(Kit.Pad(RowButton.Air, 0, RowButton.Air, 0).Quiet()).Fill().Add(Kit.Row(10).Quiet()); row.Add(Kit.Icon(icon, 20, no ? Ui.Mute : Ui.Text)); row.Add(Kit.Label(title, 16, no ? Ui.Dim : Ui.Text, Ui.Medium)).Quiet();
-        var l = row.Add(Kit.Label(problem ?? effect, 15, no ? Ui.Mute : Ui.Dim, Ui.Cond)).Quiet().Grow(); l.HorizontalAlignment = HorizontalAlignment.Right; l.ClipText = true; l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; if (planned) RichTip.Etch(row); else row.Add(OrderRow.Bill(price, g, no));
+        bool planned = icon == "undo", no = problem != null; Disabled = no; TooltipText = tip; Pressed += press; CustomMinimumSize = new(0, framed ? 42 : 34);
+        foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"slim {s} {planned} {framed}", () => planned ? Ui.Box(s == "hover" ? Colors.White : Ui.Silver) : framed ? Ui.Box(new Color(s == "hover" ? new("292a2f") : s == "pressed" ? new("35363c") : Ui.Raised, s == "disabled" ? .55f : 1), 0, s == "hover" ? new(1, 1, 1, .75f) : s == "disabled" ? Ui.Faint : Ui.Line) : RowButton.Line(new(1, 1, 1, s switch { "hover" => .08f, "pressed" => .14f, _ => 0 }), Ui.Faint)));
+        var row = this.Add(Kit.Pad(RowButton.Air, 0, RowButton.Air, 0).Quiet()).Fill().Add(Kit.Row(10).Quiet()); if (room > 200) { var sign = row.Add(Kit.Icon(icon, 22, no ? Ui.Mute : Ui.Text)); sign.CustomMinimumSize = new(24, 22); }
+        row.Add(Kit.Label(title, 16, no ? Ui.Dim : Ui.Text, Ui.Medium)).Quiet();
+        // The reason why not stands where the effect and the price would be, if it has room there. Otherwise only the tooltip says it.
+        string say = framed && !planned ? "" : problem ?? effect; bool fits = room - 74 - Ui.Medium.GetStringSize(title, fontSize: 16).X > Ui.Cond.GetStringSize(say, fontSize: 15).X; if (no && !fits) say = "";
+        var l = row.Add(Kit.Label(say, 15, Ui.Dim, Ui.Cond)).Quiet().Grow(); l.HorizontalAlignment = HorizontalAlignment.Right; l.ClipText = true; l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        if (planned) RichTip.Etch(row); else if (say == "" || !no) row.Add(OrderRow.Bill(price, g, no));
     }
 }
 
