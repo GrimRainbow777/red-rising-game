@@ -1,6 +1,7 @@
 """Contact sheets of the icons on the grounds of the game, sampled the way the game does it, and a check of the drawing rules.
 
 usage: python sheet.py out.png [name ...]          big ones above, then every size on black, graphite and silver
+       python sheet.py --cards out.png [name ...]  192, 48, 24, 20 and 16 pixels side by side, one file for each ground
        python sheet.py --grid out.png [name ...]   a plain overview with names
        python sheet.py --tiny out.png [name ...]   24, 20, 16 and 13 pixels, magnified four times
        python sheet.py --check [name ...]          measures weight, gaps, lines and edges, and names icons that look alike
@@ -44,6 +45,16 @@ def big(icons, out):
             for i, n in enumerate(names): stamp(img, sampled(small[n], s), 12 + i * step + (step - s) // 2, y + 8 + r * 56 + (56 - s) // 2, ink)
         y += len(sizes) * 56 + 16
     Image.fromarray(img.clip(0, 255).astype("uint8")).save(out)
+def cards(icons, out, cols=4):
+    names = list(icons); w, h = 292, 236; font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 12); at = pathlib.Path(out)
+    for word, (ground, ink) in zip(("black", "graphite", "silver"), GROUNDS):
+        img = np.zeros((-(-len(names) // cols) * h + 20, cols * w + 20, 3), float); img[:] = ground
+        for i, n in enumerate(names):
+            x, y = 20 + i % cols * w, 14 + i // cols * h; stamp(img, alpha(n, *icons[n], 192), x, y, ink); a = alpha(n, *icons[n]); down = y + 14
+            for s in (48, 24, 20, 16): stamp(img, sampled(a, s), x + 232 - s // 2, down, ink); down += s + 16
+        p = Image.fromarray(img.clip(0, 255).astype("uint8")); d = ImageDraw.Draw(p)
+        for i, n in enumerate(names): d.text((20 + i % cols * w + 96, 14 + i // cols * h + 200), n, tuple((g + k) // 2 for g, k in zip(ground, ink)), font, anchor="ma")
+        p.save(at.with_stem(f"{at.stem}-{word}"))
 def grid(icons, out, size=96, cols=12):
     names = list(icons); rows = -(-len(names) // cols); w, h = size + 40, size + 44; img = np.zeros((rows * h + 20, cols * w + 20, 3), float); img[:] = GROUNDS[1][0]
     for i, n in enumerate(names): stamp(img, alpha(n, *icons[n], size), 10 + i % cols * w + 20, 10 + i // cols * h + 10, GROUNDS[1][1])
@@ -88,9 +99,10 @@ def plan(icons):
 
 
 if __name__ == "__main__":
-    a = sys.argv[1:]; mode = a.pop(0) if a and a[0].startswith("--") else ""; out = a.pop(0) if mode in ("", "--grid", "--tiny") else ""; known = every(); chosen = {n: known[n] for n in a} if a else known
+    a = sys.argv[1:]; mode = a.pop(0) if a and a[0].startswith("--") else ""; out = a.pop(0) if mode in ("", "--cards", "--grid", "--tiny") else ""; known = every(); chosen = {n: known[n] for n in a} if a else known
     if mode == "--check": check(chosen, known)
     elif mode == "--plan": plan(known)
+    elif mode == "--cards": cards(chosen, out)
     elif mode == "--grid": grid(chosen, out)
     elif mode == "--tiny": tiny(chosen, out)
     else: big(chosen, out)

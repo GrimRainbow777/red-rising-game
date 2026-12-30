@@ -42,7 +42,7 @@ All in `tools/icons/`, plain Python with shapely, Pillow, numpy (`pip install sh
 - `motifs.py`: things that return: `razor`, `shell` (starShell), `person`, `standard`, `laurel`, `place`. **Use them.** A razor is always this razor. If your set needs a thing twice, put it here.
 - `set_*.py`: the icons, one function each, the name of the function is the name of the file, one line of comment that says what it is, and the list `ICONS` at the end. Every maker has an own file, so nobody gets in the way of anybody.
 - `draw.py assets/icons [name ...]` writes the SVGs. Afterwards `godot --headless --path . --import`.
-- `sheet.py out.png [name ...]`: 192 pixels above, then 48, 24, 20 and 16 on black, graphite and silver, sampled like the game does it (mipmaps). `--tiny out.png`: 24, 20, 16 and 13 pixels, magnified four times. `--grid out.png`: overview with names. `--check`: weight, edges, thin lines, narrow gaps, and pairs that look alike (above .74 means: change one). `--plan`: what is missing.
+- `sheet.py --cards out.png [name ...]`: one card for each icon with 192, 48, 24, 20 and 16 pixels, in three files (black, graphite, silver). Show this one to a judge. `sheet.py out.png [name ...]`: 192 pixels above, then 48, 24, 20 and 16 on black, graphite and silver, sampled like the game does it (mipmaps). `--tiny out.png`: 24, 20, 16 and 13 pixels, magnified four times. `--grid out.png`: overview with names. `--check`: weight, edges, thin lines, narrow gaps, and pairs that look alike (above .74 means: change one). `--plan`: what is missing.
 
 ## How to draw one
 1. Read its line in part 2, and look the thing up in the books (`/home/user/ref/`).
@@ -59,7 +59,7 @@ What failed in the pilots, so that nobody has to try it again: a canister with t
 
 Columns: name of the file. The notion. Where it is used (in 0.5, and what stood there: "was"). What it shows. **B** after a name means: can come last, because it stands in one place only.
 
-141 names in seven sets. That is more than the 100 to 120 we had in mind, because nine laws, four channels and three kinds of docks count as one each. The eleven with a **B** can wait. These places of 0.5 lose their icon and need none: "Uneasy peace", "More" in the setup, "How the score is counted".
+141 names in seven sets. That is more than the 100 to 120 we had in mind, because nine laws, four channels and three kinds of docks count as one each. The twelve with a **B** can wait. These places of 0.5 lose their icon and need none: "Uneasy peace", "More" in the setup, "How the score is counted".
 
 ## Set 1, `set_pilots.py` (done)
 | name | notion | where | shows |
@@ -73,7 +73,7 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | `fort` | forts, defense | province panel, build, map, city | a keep under a pulseShield |
 | `mine` | mines | province panel, build, map, city | the clawDrill |
 | `attack` | attack, battle, a province within reach | orders, map, news about war, hints, help "War" | a razor through the land of a House |
-| `rain` | the Iron Rain | orders, map, settings "Rain ceremony" | three starShells |
+| `rain` | the Iron Rain | orders, map, settings "Rain ceremony" | three starShells on two tongues of fire each, the front one the largest. A seam or a band around the shell turned it into a crayon, so it has none |
 | `duel` | a duel is offered, fought or accepted | orders, event, map, news | a stiff razor crosses one that is a whip |
 | `circle` | your inner circle | top bar, window, help, tutorial | three people, one in front |
 | `rivals` | the rival Houses | top bar, window, setup, tutorial | two standards |

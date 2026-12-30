@@ -10,7 +10,7 @@ def helium():
     """A fuel cell with the core of helium-3 in it: three balls, two protons and a neutron."""
     r = 12; g = GAP; d = (2 * r + g) * H; y = 48 + d / 2; a, b, c = disc(48, y - d, r), disc(48 - r - g / 2, y, r), disc(48 + r + g / 2, y, r)
     cap = poly((23, 20), (31, 6), (65, 6), (73, 20)); wall = poly((15, 25), (26, 25), (18, 37), (18, 59), (26, 71), (15, 71), (7, 58), (7, 38))
-    return join(cap, turn(cap, 180), a, b, c), join(wall, flip(wall))
+    return join(cap, turn(cap, 180), a, b, c), cut(join(wall, flip(wall)), a, b, c)
 def influence():
     """The signet ring of a House, with its sign on the plate. The Institute gives its own out in iron."""
     plate = poly((23, 8), (73, 8), (73, 21), (61, 36), (35, 36), (23, 21)); band = disc(48, 60, 31) - disc(48, 60.5, 23); inside = disc(48, 60.5, 23) - disc(43, 66, 21.5); sign = tri(48, 13.5, 16.5, True)
@@ -45,15 +45,15 @@ def attack():
     l, r = both(sides(blade), sides(land)); return join(hilt, l), r
 def rain():
     """StarShells on their way down."""
-    return both(shell(28, 86.5, 1.45, 27), shell(16, 54, 1, 20), shell(65.5, 81.5, 1, 20))
+    return both(shell(21.5, 90, 1.31, 35), shell(9.5, 57.9, .9, 32.5), shell(58, 84.5, .9, 32.5))
 def duel():
     """A razor that is stiff against a razor that is a whip."""
-    lit, shade = place(razor(104, 13, 20, 27), 85, 10, 47); hilt = place((join(rect(-13, 0, 13, 6), rect(-4.5, 6, 4.5, 19)), NONE), 72, 72, 133)[0]
-    whip = ribbon(curve([(71, 71), (60, 61.5), (50, 52), (40, 42), (30, 32), (24, 39), (15, 33), (4, 25), (8, 9), (24, 9), (40, 9), (45, 26), (30, 29)]), lambda t: max(.3, 11.5 * (1 - t) ** .7)); b = lit | shade
+    lit, shade = place(razor(104, 13, 20, 27), 85.4, 9.6, 47); hilt = place((join(rect(-13, 0, 13, 6), rect(-4.5, 6, 4.5, 19)), NONE), 72, 72, 133)[0]
+    whip = ribbon(curve([(68.6, 68.3), (59, 58), (50, 51.5), (40, 42), (30, 32), (24, 39), (15.4, 33), (4.4, 25), (8.4, 9), (24, 9), (40, 9), (45, 26), (30, 29)]), lambda t: max(.3, 11.5 * (1 - t) ** .7)); b = lit | shade
     return join(lit, cut(whip, b), cut(hilt, b)), shade
 def circle():
     """Three people you rule through."""
-    floor = rect(6, 0, 90, 90); a = person(48, 6, 1) & floor; l, r = person(25.5, 21, .82), person(70.5, 21, .82); return a, cut(join(l, r) & floor, a)
+    floor = rect(6, 0, 90, 90); a = person(48, 6, 1) & floor; b = person(26.5, 23.64, .79); return a, cut(join(b, flip(b)), a)
 def rivals():
     """The standards of two Houses."""
     front, back = standard(30, 14), standard(66, 0); return front - tri(30, 48, 21, True), cut(back, front)
@@ -62,7 +62,10 @@ def reform():
     sheet = rect(20, 21, 76, 75) - tri(43, 50, 24) - rect(29, 55, 57, 60) - rect(29, 65, 48, 70); return split(join(sheet, rect(10, 6, 86, 16), rect(10, 80, 86, 90)), 62, 0, 90)
 def hc():
     """The holoCan that hangs over every common: a box with a picture on each side, and the pyramid floating in front of it."""
-    left = poly((48, 14), (6, 21), (6, 79), (48, 88)) - poly((49, 20.9), (13, 27), (13, 72.7), (49, 80.5)); p = tri(48, 67.5, 38); return join(cut(left, p), p, rect(44.5, 6, 51.5, 14.6)), cut(flip(poly((48, 14), (6, 21), (6, 79), (48, 88))), p)
+    face = poly((48, 14), (6, 21), (6, 79), (48, 88)); hole = poly((48, 21), (13, 27), (13, 72.7), (48, 80.5)); p = tri(48, 69.5, 34)
+    low = flip(hole) & rect(48, 74.2, 76.15, 96); return join(face - hole, p, rect(44.5, 6, 51.5, 14.6)), cut(flip(face), p) - low
+
+
 def endturn():
     """An hourglass of two pyramids, between the wings of the Society."""
     top = tri(48, 6, 39, True); level = rect(0, 0, 96, 19); wings = []
