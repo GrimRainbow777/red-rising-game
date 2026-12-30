@@ -26,12 +26,13 @@ public partial class HcBox : Control
     {
         this.Add(room.Quiet()); foreach (var f in faces) AddChild(f);
         for (int i = 0; i < 4; i++) { var m = MapArt.Material("hc_side"); m.SetShaderParameter("picture", faces[i].GetTexture()); sides[i] = this.Add(new ColorRect { Material = m }.Quiet()); }
+        MouseExited += () => beside = false;
         Resized += Fit; ItemRectChanged += Fit; Fit(); Footage.Hold(); TreeExiting += Footage.Release;
     }
     void Fit()
     {
         if (!IsInsideTree() || Size.X < 8) return; float k = Size.X / HcFace.Wide; var scale = GetViewport().GetFinalTransform().Scale.X * GetGlobalTransformWithCanvas().Scale.X; var px = new Vector2I((int)MathF.Round(Size.X * scale), (int)MathF.Round(Size.Y * scale)); foreach (var f in faces) f.Fit(px);
-        var area = new Vector2((Left + Right) * k + Size.X, Over * 2 * k + Size.Y); foreach (var s in sides) { s.Position = new(-Left * k, -Over * k); s.Size = area; var m = (ShaderMaterial)s.Material; m.SetShaderParameter("area", area); m.SetShaderParameter("mid", new Vector2(Left * k, Over * k) + Size / 2); m.SetShaderParameter("side", Size); m.SetShaderParameter("eye", new Vector2(Size.X / 2 + 96 * k, 2900 * k)); }
+        var area = new Vector2((Left + Right) * k + Size.X, Over * 2 * k + Size.Y); foreach (var s in sides) { s.Position = new(-Left * k, -Over * k); s.Size = area; var m = (ShaderMaterial)s.Material; m.SetShaderParameter("area", area); m.SetShaderParameter("mid", new Vector2(Left * k, Over * k) + Size / 2); m.SetShaderParameter("side", Size); }
         var screen = GetViewportRect().Size; room.Position = -GlobalPosition; room.Size = screen; var r = (ShaderMaterial)room.Material; r.SetShaderParameter("area", screen); r.SetShaderParameter("box", new Vector4(GlobalPosition.X, GlobalPosition.Y, Size.X, Size.Y));
     }
 
@@ -57,18 +58,24 @@ public partial class HcBox : Control
     {
         if (!IsVisibleInTree()) return; float d = (float)delta; if (moved < 1) { moved = Math.Min(1, moved + d / (.45f + .16f * (way - 1))); float x = moved < 0 ? 0 : moved < .5f ? 4 * moved * moved * moved : 1 - MathF.Pow(-2 * moved + 2, 3) / 2; turn = Mathf.Lerp(from, to, x); if (moved >= 1) turn = to; }
         idle += d; bool rare = idle > .24f; if (rare) idle = 0; if (facts?.Signal == Signal.Stolen && !Turning) { quiet -= d; if (quiet < 0) { quiet = 19 + 7 * Hc.Dice((int)(Clock * 10), 3); Face(Front).Steal(); } }
-        float half = Size.X / 2, spin = turn - MathF.Floor(turn), lean = (MathF.Cos(spin * Quarter) + MathF.Sin(spin * Quarter) - 1) * half, back = lean * 2.3f; var eye = new Vector2(half + 96 * Size.X / HcFace.Wide, 2900 * Size.X / HcFace.Wide);
+        float half = Size.X / 2, k = Size.X / HcFace.Wide, now = turn + peek, spin = now - MathF.Floor(now), lean = (MathF.Cos(spin * Quarter) + MathF.Sin(spin * Quarter) - 1) * half, back = lean * 2.3f; var eye = new Vector2(half + (96 + 34 * look.X) * k, 2900 * k);
         for (int i = 0; i < 4; i++)
         {
-            float a = MathF.IEEERemainder((i - turn) * Quarter, MathF.Tau); bool seen = eye.X * MathF.Sin(a) + (eye.Y + half + back) * MathF.Cos(a) > half + .01f, live = seen && MathF.Cos(a) > .02f; sides[i].Visible = seen; var f = faces[i];
+            float a = MathF.IEEERemainder((i - now) * Quarter, MathF.Tau); bool seen = eye.X * MathF.Sin(a) + (eye.Y + half + back) * MathF.Cos(a) > half + .01f, live = seen && MathF.Cos(a) > .02f; sides[i].Visible = seen; var f = faces[i];
             if (!seen) { f.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled; continue; }
             // The sliver of the next side only needs a new picture now and then.
-            if (live) { f.Step(d); f.RenderTargetUpdateMode = SubViewport.UpdateMode.Always; } else if (rare) { f.Step(.24f); f.RenderTargetUpdateMode = SubViewport.UpdateMode.Once; }
-            var m = (ShaderMaterial)sides[i].Material; m.SetShaderParameter("turned", a); m.SetShaderParameter("back", back); m.SetShaderParameter("weak", f.Weak); m.SetShaderParameter("tear", f.Tear); m.SetShaderParameter("grain", f.Grain); m.SetShaderParameter("red", f.Red); m.SetShaderParameter("still", f.Clock % 600);
+            if (live) { f.Look = look; f.Step(d); f.RenderTargetUpdateMode = SubViewport.UpdateMode.Always; } else if (rare) { f.Step(.24f); f.RenderTargetUpdateMode = SubViewport.UpdateMode.Once; }
+            var m = (ShaderMaterial)sides[i].Material; m.SetShaderParameter("eye", eye); m.SetShaderParameter("turned", a); m.SetShaderParameter("back", back); m.SetShaderParameter("weak", f.Weak); m.SetShaderParameter("tear", f.Tear); m.SetShaderParameter("grain", f.Grain); m.SetShaderParameter("red", f.Red); m.SetShaderParameter("still", f.Clock % 600);
         }
-        Clock += d; var light = (ShaderMaterial)room.Material; light.SetShaderParameter("picture", faces[(int)Front].GetTexture()); light.SetShaderParameter("strong", 1 - .35f * Swing);
+        Clock += d; Lean(d); var light = (ShaderMaterial)room.Material; light.SetShaderParameter("picture", faces[(int)Front].GetTexture()); light.SetShaderParameter("strong", 1 - .35f * Swing);
     }
     float Clock;
-    public override void _GuiInput(InputEvent e) { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } b) { AcceptEvent(); if (b.Position.X > Size.X) Beside?.Invoke(); else Pressed?.Invoke(); } }
+    /// <summary>The head of the player moves with the pointer, so what lies deeper in the box moves against what stands in front. And when the pointer is on the next side, the box already turns a little towards it.</summary>
+    Vector2 look; float peek; bool beside;
+    void Lean(float d)
+    {
+        var at = GetLocalMousePosition(); var goal = new Vector2(Math.Clamp(at.X / Size.X * 2 - 1, -1.3f, 1.3f), Math.Clamp(at.Y / Size.Y * 2 - 1, -1.3f, 1.3f)); float soft = 1 - MathF.Exp(-d * 5); look = look.Lerp(goal, soft); peek = Mathf.Lerp(peek, beside && !Turning ? .055f : 0, 1 - MathF.Exp(-d * 9)); if (peek < .0004f) peek = 0;
+    }
+    public override void _GuiInput(InputEvent e) { if (e is InputEventMouseMotion m) beside = m.Position.X > Size.X; if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } b) { AcceptEvent(); if (b.Position.X > Size.X) Beside?.Invoke(); else Pressed?.Invoke(); } }
     public override bool _HasPoint(Vector2 p) => new Rect2(0, 0, Size.X + 34 * Size.X / HcFace.Wide, Size.Y).HasPoint(p);
 }
