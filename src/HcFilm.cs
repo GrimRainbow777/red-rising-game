@@ -32,6 +32,8 @@ public static class Footage
     }
     /// <summary>The small copy for lists, or the large one while there is none.</summary>
     public static string Small(string key) => Has("small/" + key) ? "small/" + key : key;
+    /// <summary>How near everything in a picture is, white is close by. It gives a still picture its depth.</summary>
+    public static string Near(string key) => "near/" + key;
     /// <summary>True when there is nothing to wait for.</summary>
     public static bool Settled(string key) => held.ContainsKey(key) || missing.Contains(key);
     /// <summary>Whoever shows pictures says so, and lets go when it closes. The last one takes all pictures out of memory.</summary>
@@ -90,7 +92,7 @@ public partial class HcFilm : ColorRect
     {
         if (now != null && t != null) { look.SetShaderParameter("was", now); look.SetShaderParameter("shot_was", last); past = 1; } (move, seed, taste) = next; (now, key, this.t) = (t, wanted, 0); if (t != null) look.SetShaderParameter("now", t);
         look.SetShaderParameter("taste", (int)taste); look.SetShaderParameter("air", move.Air); look.SetShaderParameter("dim", t == null ? 0f : 1f); pyramid.Visible = t == null; pyramid.Clock = seed;
-        var near = t == null ? null : Footage.Take("near/" + key); look.SetShaderParameter("has_deep", near == null ? 0f : 1f); if (near != null) look.SetShaderParameter("deep", near); deep = near != null;
+        var near = t == null ? null : Footage.Take(Footage.Near(key)); look.SetShaderParameter("has_deep", near == null ? 0f : 1f); if (near != null) look.SetShaderParameter("deep", near); deep = near != null;
     }
     /// <summary>How far whoever looks at it has moved their head. Near things answer to that.</summary>
     public Vector2 Lean { get; set; }
@@ -99,7 +101,7 @@ public partial class HcFilm : ColorRect
     public void Step(float delta)
     {
         if (Waits) { var got = Footage.Take(wanted); if (got != null || Footage.Settled(wanted)) Cut(got); }
-        if (!deep && now != null && Footage.Take("near/" + key) is { } near) { look.SetShaderParameter("deep", near); look.SetShaderParameter("has_deep", 1f); deep = true; }
+        if (!deep && now != null && Footage.Take(Footage.Near(key)) is { } near) { look.SetShaderParameter("deep", near); look.SetShaderParameter("has_deep", 1f); deep = true; }
         t += delta; past = Math.Max(0, past - delta / .45f); if (now == null) return; var (shot, slide) = move.At(t, seed); last = shot; look.SetShaderParameter("shot", shot); look.SetShaderParameter("slide", slide - Lean * new Vector2(.0075f, .0045f)); look.SetShaderParameter("clock", t + seed % 50); look.SetShaderParameter("past", past * past * (3 - 2 * past));
     }
 }

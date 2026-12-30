@@ -14,14 +14,14 @@ public partial class HcScreen : Control
     /// <summary>So long a story stays before the next one comes, in seconds.</summary>
     const float Stay = 13; const int Column = 354, Gap = 46, Top = 76, Foot = 26;
     public GameScreen Game = null!; HcFacts facts = null!; int day; List<Story> program = []; Story now = null!; bool runs = true; float clock; PlayerView? seen;
-    readonly HcBox box = new(); readonly Clockwork bar = new(); readonly Label name = Kit.Label("HC", 27, Ui.Text, Ui.Title), motto = Kit.Label("", 15, Ui.Dim); readonly Control close; readonly HBoxContainer tabs = Kit.Row(0), days = Kit.Row(2); readonly VBoxContainer side = Kit.Col(10), feed = Kit.Col(8), orders = Kit.Col(0); readonly ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }; readonly PanelContainer truth = new();
+    readonly HcBox box = new(); readonly Clockwork bar = new(); readonly Label name = Kit.Label("HC", 27, Ui.Text, Ui.Title), motto = Kit.Label("", 15, Ui.Dim), keys = Kit.Label("Arrow keys change channel and story", 13, Ui.Mute); readonly Control close; readonly HBoxContainer tabs = Kit.Row(0), days = Kit.Row(2); readonly VBoxContainer side = Kit.Col(10), feed = Kit.Col(8), orders = Kit.Col(0); readonly ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }; readonly PanelContainer truth = new();
     PlayerView V => facts.V;
 
     public HcScreen() { close = Kit.IconButton("close", () => Game.CloseWindow(), "Close\nEsc", 36); MouseFilter = MouseFilterEnum.Stop; }
     public override void _Ready()
     {
-        this.Add(box); foreach (var c in new Control[] { name, motto, close, tabs, side, truth, bar }) this.Add(c); side.Add(scroll).Grow(true, true); scroll.Add(feed).Grow(); side.Add(days); side.Add(orders); truth.AddThemeStyleboxOverride("panel", Kit.Glass(0)); scroll.GetVScrollBar().CustomMinimumSize = new(6, 0);
-        box.Pressed += () => Run(!runs); box.Beside += () => Turn(1); Resized += Arrange; bar.Toggle = () => Run(!runs); bar.MouseFilter = MouseFilterEnum.Ignore;
+        this.Add(box); foreach (var c in new Control[] { name, motto, keys, close, tabs, side, truth, bar }) this.Add(c); side.Add(scroll).Grow(true, true); scroll.Add(feed).Grow(); side.Add(days); side.Add(orders); truth.AddThemeStyleboxOverride("panel", Kit.Glass(0)); scroll.GetVScrollBar().CustomMinimumSize = new(6, 0); scroll.GetVScrollBar().Modulate = new(1, 1, 1, .5f);
+        keys.HorizontalAlignment = HorizontalAlignment.Right; box.Pressed += () => Run(!runs); box.Beside += () => Turn(1); Resized += Arrange; bar.Toggle = () => Run(!runs); bar.MouseFilter = MouseFilterEnum.Ignore;
     }
 
     // ------------------------------------------------------------ layout
@@ -29,7 +29,7 @@ public partial class HcScreen : Control
     void Arrange()
     {
         float w = Size.X, h = Size.Y, edge = w < 1400 ? 24 : 40, wide = MathF.Floor(Math.Min(w - edge * 2 - Gap - Column, (h - Top - 24 - 144 - Foot) * 16 / 9)), high = wide * 9 / 16, left = MathF.Round(Math.Max(edge, (w - wide - Gap - Column) / 2)), spare = h - Top - 24 - 144 - Foot - high, low = 144 + Math.Min(spare, 28), top = Top + MathF.Round(Math.Max(0, spare - 28) * .4f), right = left + wide + Gap, end = top + high + 24 + low;
-        Put(box, left, top, wide, high); Put(name, left, top - 53, 60, 36); Put(motto, left + 66, top - 50, wide - 66, 34); Put(bar, left, top + high + 5, wide, 16); Put(truth, left, top + high + 24, wide, low);
+        Put(box, left, top, wide, high); Put(name, left, top - 53, 60, 36); Put(motto, left + 66, top - 50, wide - 66, 34); Put(keys, left + wide - 240, top - 31, 240, 20); Put(bar, left, top + high + 5, wide, 16); Put(truth, left, top + high + 24, wide, low);
         Put(tabs, right, top - 60, Column - 42, 52); Put(close, right + Column - 36, top - 60, 36, 36); Put(side, right, top + 2, Column, end - top - 2);
     }
     static void Put(Control c, float x, float y, float w, float h) { c.Position = new(x, y); c.Size = new(w, h); }
@@ -47,7 +47,7 @@ public partial class HcScreen : Control
     bool News(Story s) => Broadcast.Of(V, day).Contains(s);
     void Open(int turn, Story? first = null)
     {
-        day = turn; facts = facts.At(turn); program = Program(turn); now = program.FirstOrDefault(s => first != null && s.Key == first.Key && s.Headline == first.Headline) ?? program[0]; Footage.Trim([.. program.Select(s => Footage.Of(s)), .. program.Select(s => Footage.Small(Footage.Of(s)))]); foreach (var s in program.Take(9)) { Footage.Take(Footage.Of(s)); HcPresenter.Presenter(s.Speaker, 700); }
+        day = turn; facts = facts.At(turn); program = Program(turn); now = program.FirstOrDefault(s => first != null && s.Key == first.Key && s.Headline == first.Headline) ?? program[0]; var pictures = program.Select(s => Footage.Of(s)).ToList(); Footage.Trim([.. pictures, .. pictures.Select(Footage.Small), .. pictures.Select(Footage.Near)]); foreach (var p in pictures.Take(9)) { Footage.Take(p); Footage.Take(Footage.Near(p)); } foreach (var s in program) HcPresenter.Presenter(s.Speaker, 700);
         foreach (var c in Hc.Channels) if (c != now.Channel && program.FirstOrDefault(s => s.Channel == c) is { } other) box.Prepare(other, facts); Feed(); Days(); Show(now);
     }
     void Show(Story s) { now = s; clock = 0; box.Show(s, facts); foreach (var r in feed.GetChildren().OfType<HcRow>()) r.Set(r.Story == s, r.Story.Channel == s.Channel, runs); motto.Text = facts.Signal == Signal.Black ? "The screens are black. Nobody else reads what stands here." : Broadcast.Ident(s.Channel); Tabs(); Truth(); if (feed.GetChildren().OfType<HcRow>().FirstOrDefault(r => r.Story == s) is { } row) Callable.From(() => { if (IsInstanceValid(row) && scroll.IsAncestorOf(row)) scroll.EnsureControlVisible(row); }).CallDeferred(); }

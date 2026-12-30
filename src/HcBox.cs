@@ -74,7 +74,7 @@ public partial class HcBox : Control
     Vector2 look; float peek; bool beside;
     void Lean(float d)
     {
-        var at = GetLocalMousePosition(); var goal = new Vector2(Math.Clamp(at.X / Size.X * 2 - 1, -1.3f, 1.3f), Math.Clamp(at.Y / Size.Y * 2 - 1, -1.3f, 1.3f)); float soft = 1 - MathF.Exp(-d * 5); look = look.Lerp(goal, soft); peek = Mathf.Lerp(peek, beside && !Turning ? .055f : 0, 1 - MathF.Exp(-d * 9)); if (peek < .0004f) peek = 0;
+        var at = GetLocalMousePosition(); var goal = new Vector2(Math.Clamp(at.X / Size.X * 2 - 1, -1.3f, 1.3f), Math.Clamp(at.Y / Size.Y * 2 - 1, -1.3f, 1.3f)); float soft = 1 - MathF.Exp(-d * 5); look = look.Lerp(goal, soft); peek = Mathf.Lerp(peek, beside && !Turning ? .036f : 0, 1 - MathF.Exp(-d * 9)); if (peek < .0004f) peek = 0;
     }
     public override void _GuiInput(InputEvent e) { if (e is InputEventMouseMotion m) beside = m.Position.X > Size.X; if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } b) { AcceptEvent(); if (b.Position.X > Size.X) Beside?.Invoke(); else Pressed?.Invoke(); } }
     public override bool _HasPoint(Vector2 p) => new Rect2(0, 0, Size.X + 34 * Size.X / HcFace.Wide, Size.Y).HasPoint(p);
