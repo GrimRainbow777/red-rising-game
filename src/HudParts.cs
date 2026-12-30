@@ -21,7 +21,7 @@ public partial class Tile : RichButton
     }
     /// <summary>What is explained by an open card needs no tooltip that lies on top of it.</summary>
     public override string _GetTooltip(Vector2 atPosition) => Popover.Of(this) ? "" : TooltipText;
-    public override GodotObject _MakeCustomTooltip(string text) => Ledger is { } l ? RichTip.Etch(l()) : base._MakeCustomTooltip(text);
+    public override GodotObject _MakeCustomTooltip(string text) => text == "" ? null! : Ledger is { } l ? RichTip.Etch(l()) : base._MakeCustomTooltip(text);
 }
 
 /// <summary>A card that hangs from something on a panel, above every other panel, and points at it with a small corner. A click elsewhere or any key closes it.</summary>
