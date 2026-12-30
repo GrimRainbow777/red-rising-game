@@ -162,6 +162,7 @@ public partial class CityStage : Control
     /// <summary>Keeps one picture of the city on the screen and draws it no more, so that the words over it can be looked at again and again. It may also come from a file.</summary>
     public void Freeze4Test(Image? picture) { Still4Test = picture != null; screen.Texture = picture == null ? view.GetTexture() : ImageTexture.CreateFromImage(picture); view.RenderTargetUpdateMode = picture == null ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled; }
     public Image View4Test() => view.GetTexture().GetImage();
+    public SubViewport Picture4Test => view; public CityCamera? Cam4Test => cam; public CityScene? City4Test => cam == null ? null : city;
     public List<Thing> Things4Test(string piece) => [.. city!.State.Things4Test(piece), .. city.Plan.Things.GetValueOrDefault(piece, [])];
 #endif
     public void Facts4Test(Func<CityState.Facts, CityState.Facts> change) { if (city!.State.Show(change(city.State.Now))) cam!.Learn(city.Plan, city.State.Roofs); }

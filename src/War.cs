@@ -57,6 +57,9 @@ public partial class War : Node3D
     /// <param name="shake">How much the hand that holds it trembles.</param>
     void Film(Vector3 from, Vector3 at, float wide, float roll = 0, float shake = 0)
     {
+#if DEBUG
+        if (Footage4Test.Eye is { } own) { (from, at, wide, roll) = own; shake = 0; }
+#endif
         var way = (at - from).Normalized(); way = (way + new Vector3(Drift(t * 1.3f), Drift(t * 1.1f + 40), Drift(t * 1.2f + 80)) * .006f + new Vector3(Drift(t * 23), Drift(t * 27 + 9), Drift(t * 25 + 17)) * (.022f * shake)).Normalized(); var side = way.Cross(Vector3.Up).Normalized();
         var b = new Basis(side, side.Cross(way), -way) * new Basis(Vector3.Back, roll + Drift(t * 19 + 5) * .010f * shake); cam = new(b, from); back = cam.AffineInverse(); eye.Transform = cam; eye.Fov = wide; var view = GetViewport().GetVisibleRect().Size; focal = view.Y / 2 / MathF.Tan(MapGeo.Rad(wide) / 2); fleet.Transform = cam; fleet.Clear(); fleet.Focal = focal;
         float tall = MathF.Tan(MapGeo.Rad(wide) / 2); var span = new Vector2(tall * view.X / view.Y, tall); space.Aim(b, span); clouds.Position = new(0, 0, -3600); clouds.Scale = new(span.X * 3600, span.Y * 3600, 1); sky.SetShaderParameter("look", b); sky.SetShaderParameter(Param.Span, span);

@@ -22,6 +22,7 @@ namespace RedRising;
 /// quality Low|Medium|High | blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
 /// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | leave (rises from the city) | under X Y (the ground below a point) | look LAT LON ZOOM (turns the globe at once) | bare (hides the panels) | texts [tips] (prints every text on the screen)
 /// jank SECONDS (the longest frames of that time) | follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
+/// shoot | reel | city eye, light, sky, set .. (pictures for the news without any interface: see Footage4Test and tools/footage/takes.py)
 /// </summary>
 public partial class Dev : Node
 {
@@ -241,6 +242,10 @@ public partial class Dev : Node
             {
                 var s = Main.Screen!; s.GetChildren().OfType<MapStage>().First().Visible = false; var img = Image.LoadFromFile(a.Length > 1 ? a[1] : "/tmp/still.png"); var t = new TextureRect { Texture = ImageTexture.CreateFromImage(img), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered }; s.Add(t); s.MoveChild(t, 0); t.Fill(); break;
             }
+            // Pictures for the HC, see Footage4Test.cs
+            case "shoot": await Footage4Test.Shoot(a, G?.GetChildren().OfType<CityStage>().FirstOrDefault()); break;
+            case "reel": await Footage4Test.Play(a); break;
+            case "city" when a.Length > 1 && a[1] is "eye" or "sky" or "light" or "fresh" or "set" or "form" or "clean" or "where" or "spots" or "scout" or "things" or "shade" or "crowd": if (!await Footage4Test.City(a, G!.GetChildren().OfType<CityStage>().First())) GD.PushError("no city"); break;
             case "city":
             {
                 // city ID (opens it) | city view AZ DOWN AWAY [RIGHT AHEAD] (parts of the radius) | city at X Z AZ DOWN AWAY (places in meters) | city watch FIGURE N DOWN AWAY [TURN] (follows the nth of them; -1 ends it) | city hour H | city weather Rain | city off | city shaders (reads them again) | city people (counts them) | city tell NAME VALUE (to all materials) | city state forts=3 mines=2 markets=1 troops=5 mood=2 anger=.8 rebels=1 sites=3 recruits=2 war=1 (0 battle, 1 Iron Rain, 2 uprising)
