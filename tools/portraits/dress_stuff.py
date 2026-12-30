@@ -103,7 +103,7 @@ def wool(color, sheen=.35, twill=.0015, seams=(), dust=0., soft=.82, dustcolor="
     """Dense uniform cloth: a fine diagonal twill, a matt body and a soft bright edge where the nap catches the light."""
     g = G("wool"); u, o = g.uv(), g.obj(); c = rgb(color); big = g.noise(o, .06, 4.); fine = g.noise(o, .0016, 2.)
     col = g.mix(g.step(big, .3, .7), tuple(x * .82 for x in c), tuple(min(1, x * 1.15 + .002) for x in c)); col = g.mix(g.mul(g.step(fine, .35, .7), .35), col, tuple(min(1, x * 1.5 + .006) for x in c)); col = _wear(g, col, dustcolor, dust)
-    tw = g.lines(g.scale(u, 1, 1, 1, .85), twill); h = g.add(g.mul(tw, .6), g.mul(fine, .7)); nrm = g.seams(seams, before=g.bump(h, nap)) if seams else g.bump(h, nap)
+    tw = g.lines(g.scale(u, 1, 1, 1, .85), twill); h = g.add(g.mul(tw, .4), g.mul(fine, .7)); nrm = g.seams(seams, before=g.bump(h, nap)) if seams else g.bump(h, nap)
     g.set(Base_Color=col, Roughness=soft, Sheen_Weight=sheen, Sheen_Roughness=.42, Sheen_Tint=blend(color, "#ffffff", .55), Specular_IOR_Level=.25, Normal=nrm); return g.mat
 
 
@@ -115,17 +115,17 @@ def velvet(color, seams=(), crush=.5):
 
 
 @_once("silk")
-def silk(color, rough=.34, seams=(), second=None, weave=.0011, crumple=.14):
-    """Satin: long soft lights that run across the threads. second: the color of the other thread, seen at the edge of folds (shot silk)."""
-    g = G("silk"); u, o = g.uv(), g.obj(); c = rgb(color); face = g.n("LayerWeight", .45).outputs[1]; far = rgb(second) if second else tuple(min(1, x * 1.25 + .01) for x in c); col = g.mix(g.step(face, .2, .9), c, far); col = g.mix(g.mul(g.noise(o, .05, 3.), .3), col, tuple(x * .7 for x in c))
-    nrm = g.bump(g.add(g.mul(g.noise(o, .026, 2., .45, .4), crumple), g.mul(g.lines(u, weave), .012)), .004); nrm = g.seams(seams, before=nrm) if seams else nrm
-    g.set(Base_Color=col, Metallic=.18, Roughness=rough, Anisotropic=.55, Specular_IOR_Level=.6, Sheen_Weight=.25, Sheen_Tint=far, Sheen_Roughness=.3, Normal=nrm); return g.mat
+def silk(color, rough=.34, seams=(), second=None, crumple=.10):
+    """Satin: long soft lights that run across the threads, broken by threads of uneven thickness, or it would be latex. second: the color of the other thread, seen at the edge of folds (shot silk)."""
+    g = G("silk"); u, o = g.uv(), g.obj(); slub = g.add(g.noise(g.scale(u, 1, .035), .0016, 3., .7), g.mul(g.noise(g.scale(u, .05, 1), .0022, 2., .6), .6)); c = rgb(color); face = g.n("LayerWeight", .45).outputs[1]; far = rgb(second) if second else tuple(min(1, x * 1.25 + .01) for x in c); col = g.mix(g.step(face, .2, .9), c, far); col = g.mix(g.mul(g.noise(o, .05, 3.), .3), col, tuple(x * .7 for x in c)); col = g.mix(g.mul(g.step(slub, .62, 1.0), .22), col, tuple(x * .55 for x in c))
+    nrm = g.bump(g.add(g.mul(g.noise(o, .026, 2., .45, .4), crumple), g.mul(slub, .05)), .004); nrm = g.seams(seams, before=nrm) if seams else nrm
+    g.set(Base_Color=col, Metallic=.06, Roughness=g.add(rough + .13, g.mul(slub, .10)), Anisotropic=.45, Specular_IOR_Level=.45, Sheen_Weight=.4, Sheen_Tint=far, Sheen_Roughness=.3, Normal=nrm); return g.mat
 
 
 @_once("linen")
 def linen(color, thread=.0021, dust=0., dirt=0., seams=(), dustcolor="#9a8468", dirtcolor="#1d1712", rough=.92, slub=.8, sheen=.12, clean=None):
-    """Plain weave: canvas, sackcloth, work cloth. Threads of uneven thickness over and under each other. clean: 1 without clouds in the color; fine linen is clean by itself, and its threads are so small in the picture that they only hint at themselves."""
-    see = float(np.clip((thread - .0008) / .0013, .12, 1)); clean = (.8 if thread < .0015 else 0.) if clean is None else clean; lo_, hi_ = .72 + .24 * clean, 1.18 - .12 * clean; g = G("linen"); u, o = g.uv(), g.obj(); c = rgb(color); a, b = g.lines(u, thread, "X", bend=slub), g.lines(u, thread, "Y", bend=slub); chk = g.n("TexChecker", Vector=u, Scale=1 / thread).outputs[1]; th = g.lerp(chk, a, b); big = g.noise(o, .05, 5., .6)
+    """Plain weave: canvas, sackcloth, work cloth. Threads of uneven thickness over and under each other. clean: 1 without clouds in the color; fine linen is clean by itself, and its threads are smaller than a point of the picture, where a regular pattern would only make false stripes."""
+    see = float(np.clip((thread - .0014) / .0006, 0, 1)); clean = (.8 if thread < .0015 else 0.) if clean is None else clean; lo_, hi_ = .72 + .24 * clean, 1.18 - .12 * clean; g = G("linen"); u, o = g.uv(), g.obj(); c = rgb(color); a, b = g.lines(u, thread, "X", bend=slub), g.lines(u, thread, "Y", bend=slub); chk = g.n("TexChecker", Vector=u, Scale=1 / thread).outputs[1]; th = g.lerp(chk, a, b); big = g.noise(o, .05, 5., .6)
     col = g.mix(g.step(big, .3, .7), tuple(x * lo_ for x in c), tuple(min(1, x * hi_ + .004) for x in c)); col = g.mix(g.mul(g.m("SUBTRACT", 1., th), .28 * see), col, tuple(x * .4 for x in c)); rub = g.noise(g.scale(u, 1, .25), .006, 4.); col = g.mix(g.mul(g.step(rub, .55, .8), .3 * (1 - .7 * clean)), col, tuple(min(1, x * 1.5 + .03) for x in c))
     col = _wear(g, col, dustcolor, dust)
     if dirt: col = g.mix(g.mul(g.step(g.noise(o, .045, 7., .7, .5), .52, .74), dirt), col, rgb(dirtcolor))

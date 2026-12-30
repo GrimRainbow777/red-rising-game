@@ -184,6 +184,7 @@ def clothe(p, office=""):
         else: dress("gown") if not m and h in ("julii", "lune", "gold") else dress("mantle") if h == "telemanus" else dress("caped") if r.random() < .5 else dress("uniform", cut={"bellona": "hussar", "lune": "court"}.get(h, "guard"))
         if h in ("augustus", "bellona", "gold") and office == "imperator" and w["hair"] in ("swept", "slick", "curly", "chignon", "braided_crown") and r.random() < .4: w["ornament"] = "laurel"
         if w.get("dress") == "caped" and office == "imperator": w["dress_opt"] = {"under": "armor"}
+    if p.age > 42 and w.get("tone") not in ("white", "silver"): w["hair_opt"] = {"gray": round(min(.4, (p.age - 42) / 45), 2)}      # white hairs among the others
     p.wear = {k: v for k, v in w.items() if v is not None}
     if w.get("tone"): p.hair = TONE[w["tone"]]
     if w.get("beard") not in (None, "stubble"): p.stubble = .1

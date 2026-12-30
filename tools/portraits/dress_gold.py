@@ -70,7 +70,7 @@ def stars(s, body):
 
 def band_of_honor(s, body, w=.072, color=None):
     """A sash of silk from the right shoulder to the left hip."""
-    b = s.b; sh = abs(b.shoulder_l[0]); pit = b.pit; P = np.array([[-sh + .070, b.neck[1] + .05, pit[2] + .02], [-sh + .072, b.neck[1] - .01, pit[2] + .06], [-sh + .080, b.neck[1] - .08, pit[2] + .012], [-.030, pit[1] - .05, pit[2] - .115], [.075, pit[1] - .05, pit[2] - .235]]); l = T.line(P, .003); q, n = body.lay(l.p, .0); l = T.Line(q, n).even(.003, 8); L = l.length; u = np.linspace(-.5, .5, 45)[:, None]; f = beside(l, body); A = np.linspace(0, L, 150)[None]; q, n = f(np.broadcast_to(A, (45, 150)), np.broadcast_to(u * w, (45, 150)), .0045 + .0022 * np.abs(np.sin(u * 13 + np.sin(A * 14) * .5)) ** .7 * np.clip((.5 - np.abs(u)) * 12, 0, 1)); sh_ = Sheet(q); cloth2(s, "sash", sh_, ("silk", dict(color=color or s.pal.accent, rough=.36, crumple=.2)), None, .0016, 2, flip=_inward(sh_))
+    b = s.b; sh = abs(b.shoulder_l[0]); pit = b.pit; P = np.array([[-sh + .070, b.neck[1] + .05, pit[2] + .02], [-sh + .072, b.neck[1] - .01, pit[2] + .06], [-sh + .080, b.neck[1] - .08, pit[2] + .012], [-.030, pit[1] - .05, pit[2] - .115], [.075, pit[1] - .05, pit[2] - .235]]); l = T.line(P, .003); q, n = body.lay(l.p, .0); l = T.Line(q, n).even(.003, 8); L = l.length; u = np.linspace(-.5, .5, 45)[:, None]; f = beside(l, body); A = np.linspace(0, L, 150)[None]; q, n = f(np.broadcast_to(A, (45, 150)), np.broadcast_to(u * w, (45, 150)), .0045 + .0022 * np.abs(np.sin(u * 13 + np.sin(A * 14) * .5)) ** .7 * np.clip((.5 - np.abs(u)) * 12, 0, 1)); sh_ = Sheet(q); cloth2(s, "sash", sh_, ("silk", dict(color=color or s.pal.accent, rough=.36, crumple=.08)), None, .0016, 2, flip=_inward(sh_))
 
 
 def trim_collar(s, c, wide=.024, long=.075, sign_at=.018, laurel=True):
@@ -304,10 +304,12 @@ def gown(s, jewel="collar", plate_=True, drape=True, color=None):
     a0 = np.array([sh * .58, top]); a1 = np.array([-sh * .93, b.pit[2] - .118]); d = a1 - a0; L = np.hypot(*d); t = ((x - a0[0]) * d[0] + (z - a0[1]) * d[1]) / L; e = ((x - a0[0]) * d[1] - (z - a0[1]) * d[0]) / L * -1; e = -e if ((0 - a0[0]) * d[1] - (b.pit[2] - .3 - a0[1]) * d[0]) * -1 < 0 else e; sag = .022 * np.sin(np.clip(t / L, 0, 1) * np.pi)
     k.v["cut"] = e - sag * 0 - (.0) - np.where(front, 0, -.01) + sag * .9; arm = -k.v["arm"] - .006; k.v["hole"] = np.where(x > 0, np.minimum(arm + .030 * smooth(z, b.pit[2] - .08, top), .2), arm); c = k.clip("cut").clip("hole"); c = c.clip(np.where(c.v["neck"] > .006, 1., -1.) * .01 + 0) if False else c
     # Folds that run together in the brooch.
-    q = np.stack([c.v["x"] - a0[0], (c.v["z"] - a0[1])], 1); an = np.arctan2(q[:, 0], -q[:, 1]); r = np.hypot(*q.T); g = s.rng; nz = lambda f, sd: np.interp(an, np.linspace(-3, 3, 200), T.nd.gaussian_filter1d(np.random.default_rng(sd + s.seed).normal(0, 1, 200), f) * f ** .5); ph = an * 34 + 2.4 * nz(5, 1) + 5 * r * nz(6, 2); w = (.5 + .5 * np.sin(ph)) ** 1.6 * (.6 + .4 * np.sin(an * 9 + 1)) ; c = T.Skin(c.p + c.n * (w * np.clip(.0022 + r * .032, 0, .0085) * smooth(c.v["cut"], .000, .012))[:, None], c.q, **c.v); silk = ("silk", dict(color=color or p.cloth, second=p.accent, crumple=.15)); s.add("gown", c, silk)
+    q = np.stack([c.v["x"] - a0[0], (c.v["z"] - a0[1])], 1); an = np.arctan2(q[:, 0], -q[:, 1]); r = np.hypot(*q.T); g = s.rng; nz = lambda f, sd: np.interp(an, np.linspace(-3, 3, 200), T.nd.gaussian_filter1d(np.random.default_rng(sd + s.seed).normal(0, 1, 200), f) * f ** .5); ph = an * 34 + 2.4 * nz(5, 1) + 5 * r * nz(6, 2); w = (.5 + .5 * np.sin(ph)) ** 1.6 * (.6 + .4 * np.sin(an * 9 + 1)) ; c = T.Skin(c.p + c.n * (w * np.clip(.0022 + r * .032, 0, .0085) * smooth(c.v["cut"], .000, .012))[:, None], c.q, **c.v); silk = ("silk", dict(color=color or p.cloth, second=p.accent, crumple=.06)); s.add("gown", c, silk)
     for v in ("cut", "hole"):
         for l in c.rims(.03, v): s.add("gown hem", T.rope(l.even(.002, 3), .0024, 2, .010) if v == "cut" else T.tube(l.even(.002, 3), .0016, 8), ("thread", dict(color=p.trim)))
-    ctop = c.v["cut"]; s.cover.append(lambda q: q[:, 2] < b.pit[2] - .30)
+    # The dress lies so close that skin could shine through: what is well inside its edges goes away.
+    near, deep = T.cKDTree(c.p), np.minimum(c.v["cut"], c.v["hole"]); s.cover.append(lambda q: (lambda d, i: (d < .016) & (deep[i] > .038))(*near.query(q)) | (q[:, 2] < b.pit[2] - .30))
+    d, i = near.query(b.v[:D.SKIN]); b.v[:D.SKIN] -= D.normals(b.v[:D.SKIN], D.quads()) * (.0035 * smooth(deep[i], 0, .012) * (d < .02))[:, None]     # and near them it sinks a little
     f, n = c.lay(np.array([[a0[0] + .006, b.shoulder_l[1] - .035, top - .020]])); bd = T.badge(p.mark, .040, .0045, 220, "round"); n0 = n[0] * [.4, 1, .6]; n0 = n0 / np.linalg.norm(n0); at = f[0] + n0 * .012; s.add("brooch", (*T.place(bd, at, n0), bd[3]), ("metal", dict(color=p.trim, chased=True, rough=.2))); s.add("brooch rim", T.place(T.lathe([(.0250, .0008), (.0268, .0032), (.0290, .0026), (.0296, -.002), (.026, -.008)], 44), at, n0), ("metal", dict(color=p.trim, rough=.18)))
     if jewel: necklace(s, jewel)
     if plate_: st = STYLE.get(p.mark, STYLE["society"]); pauldron(s, "r", s.f, MOTIFS[st[0]], "scroll", .004, 3, .86, metal=True)
@@ -322,7 +324,7 @@ def toga(s, sash=True, suit=None, chain=True):
     """The robe of a politician: a dark suit with a standing collar, and over it a wide cloth laid in folds from the shoulder across the breast."""
     p = s.pal; b = s.b; k = coat(s); cloth = ("wool", dict(color=suit or p.cloth, seams=("s1", "mid"))); x, y = k.v["x"], k.v["y"]; k.v["s1"] = k.v["arm"]; k.v["mid"] = np.where(y < b.neck[1], x, .05); body = k.clip("neck"); s.add("coat", body, cloth); s.cover.append(under(s)); pipe = ("thread", dict(color=p.trim))
     c = collar(s, k, cloth, ("silk", dict(color=p.lining)), piping=pipe, h=.052, back=.058); s.collar = c; trim_collar(s, c, .020, .055); l = longest(body.lines("mid", .0)); l = l if l.p[0, 2] > l.p[-1, 2] else l.back(); buttons(s, spots(l, .018, .030), .0052)
-    g = over(s, .010); drape_across(s, g, ("silk", dict(color=p.second if suit else p.accent, second=shot(p.second if suit else p.accent), crumple=.2, rough=.42)), border=True)
+    g = over(s, .010); drape_across(s, g, ("silk", dict(color=p.second if suit else p.accent, second=shot(p.second if suit else p.accent), crumple=.08, rough=.42)), border=True)
     if chain: necklace(s, "chain", form=g, off=.002)
 
 
