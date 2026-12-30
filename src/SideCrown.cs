@@ -70,7 +70,7 @@ public partial class SidePanel
         if (guard is { } x) Line("fort", x.Master == V.Seat ? Ui.Bad : Ui.Good, x.Master == V.Seat ? "The Praetorians may leave you" : "The Praetorians look to you", $"{x.Chance * 100:0}%", Lore.Citadel, GuardText.Tip(V, x, Game));
         void Line(string icon, Color tone, string text, string word, int to, string tip)
         {
-            var row = col.Add(new RowButton(() => Game.Select(to, true), tip)).Row; row.Add(Kit.Icon(icon, 20, tone)); row.Add(Kit.Label(text, 15, Ui.Text, Ui.Medium)).Grow(); row.Add(Kit.Label(word, 16, tone, Ui.CondSemi));
+            var row = col.Add(new RowButton(() => Game.Select(to, true), tip, height: 34)).Flush().Row; row.Add(Prospect.Print(to)); row.Add(Kit.Icon(icon, 20, tone)); row.Add(Kit.Label(text, 15, Ui.Text, Ui.Medium)).Grow(); row.Add(Kit.Label(word, 16, tone, Ui.CondSemi));
         }
     }
 }
