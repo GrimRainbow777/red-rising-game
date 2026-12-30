@@ -46,8 +46,9 @@ def laurel(r, step=15):
     r.mark = keep
 
 def bosses(r):
-    """A round boss on each upper corner."""
-    with r.both(): r.blob(92, 134, 16, 16, 52, 22, how="lay", groove=6, reach=3); r.blob(92, 134, 8, 8, 59, 10, how="lay", groove=4, reach=2)
+    """A round boss on each upper corner, and beads that fill the tips of the channel."""
+    r.blob(512, 903, 7, 8, 40, 14, how="lay", groove=4, reach=2)
+    with r.both(): r.blob(66, 120, 6, 5.5, 40, 14, how="lay", groove=4, reach=2); r.blob(92, 134, 16, 16, 52, 22, how="lay", groove=6, reach=3); r.blob(92, 134, 8, 8, 59, 10, how="lay", groove=4, reach=2)
 def studs(r):
     """The bosses, and a knot in the middle of the top where the garland closes."""
     bosses(r)
