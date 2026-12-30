@@ -66,7 +66,7 @@ public partial class HudCast : GamePanel
     /// <summary>One side of the box: the footage of a story, with a slow move of the camera, and the sign of its channel.</summary>
     sealed partial class Side : SubViewport
     {
-        readonly HcSheet page; Story? s; Signal signal; HouseId id; float t; string shot = ""; readonly HcPyramid pyramid = new() { ProcessMode = ProcessModeEnum.Disabled }; public bool Pirate => s?.Channel == Channel.Net && signal != Signal.Black;
+        readonly HcSheet page; Story? s; Signal signal; HouseId id; float t; string shot = ""; readonly HcPyramid pyramid = new() { Black = false, ProcessMode = ProcessModeEnum.Disabled }; public bool Pirate => s?.Channel == Channel.Net && signal != Signal.Black;
         public Side() { Size = new(260, 148); Size2DOverride = new(260, 148); Size2DOverrideStretch = true; Disable3D = true; HandleInputLocally = false; GuiDisableInput = true; RenderTargetUpdateMode = UpdateMode.Once; page = this.Add(new HcSheet { Paint = Draw, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps }); page.Size = new(260, 148); page.Add(pyramid); pyramid.Size = page.Size; }
         public void Show(Story story, Signal now, HouseId id) { if (s != story) t = 0; (s, signal, this.id) = (story, now, id); shot = now == Signal.Black ? "" : HcSmall.Of(story); HcSmall.Take(shot); }
         public void Step(float d) { t += d; pyramid.Visible = signal == Signal.Black || HcSmall.Take(shot) == null; if (pyramid.Visible) { pyramid.Clock += d; pyramid.QueueRedraw(); } page.QueueRedraw(); RenderTargetUpdateMode = UpdateMode.Once; }
