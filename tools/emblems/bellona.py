@@ -47,14 +47,14 @@ def wing(r, seed=0):
         bend = .17 - .05 * i / N + w(.012); feather(r, a, b, 19 if hand else 20, (10, 10 + (N - i) * .4), 9, bend, vane(.6, .3, .58 if hand else .76, 1.6 if hand else 2.0), barbs(6.6, .10), ink=4)
         for t, e in ((.60 + w(.05), 1), (.78 + w(.05), -1 if i % 3 else 1))[:1 + (i % 2)]: split(r, a, b, 19, bend, t, e)
     r.stuff = "cover"
-    for reach, count, wide, z, half, seam in ((.47, 12, 17.5, 28, .5, 5), (.26, 12, 15, 43, 0, 4)):
+    for reach, count, wide, z, half, seam in ((.50, 11, 19, 28, .5, 6), (.28, 11, 17.5, 43, 0, 5)):
         for i in range(count - 1, -1, -1):
             a, b = flight(min(1, (i + half) / (count - .4))); d = b - a; feather(r, a - d * .08, a + d * (reach + w(.012)), wide, (z - 5, z), 9, .13, vane(.7, .3, .62, 1.9), barbs(6, .07, .30), ink=3, groove=seam)
     # The alula, three small feathers on the wrist.
     for k in range(3): feather(r, (712 + k * 4, 198 + k * 6), (822 - k * 26, 190 + k * 16), 10.5, 58 - k * 3, 9, .10, vane(.7, .3, .5, 1.6), barbs(6, .07, .3), ink=3, groove=5)
-    # Two rows of small feathers over the arm, and the hem along the bone.
+    # A row of small feathers over the arm, and the hem along the bone.
     r.stuff = "silver"
-    for off, count, size, z in ((37, 11, 15, 53), (20, 12, 13.5, 62)):
+    for off, count, size, z in ((26, 10, 17, 58),):
         for i in range(count - 1, -1, -1):
             t = .76 - (i + (.5 if off < 30 else 0)) / count * .70; p = along(bone, t); e = along(bone, t + .02); d = e - p; d /= np.hypot(*d); n = np.array([-d[1], d[0]]); m = n * .86 + d * .5; q = p + n * off * .9
             feather(r, q - m * 15, q + m * size * 1.35, size, (z - 8, z), 8, .10, vane(.75, .3, .45, 1.9), barbs(6, .0, .22), ink=2.5, groove=4)
@@ -98,7 +98,7 @@ def body(r):
 def hackles(r, skin):
     """Long pointed feathers of the neck that fall over breast and shoulders."""
     g = np.random.default_rng(4)
-    for row, (x, y, wide, n, long) in enumerate(((512, 338, 72, 9, 74), (506, 312, 68, 8, 68), (499, 284, 62, 8, 64), (492, 256, 58, 7, 60))):
+    for row, (x, y, wide, n, long) in enumerate(((512, 338, 76, 9, 76), (506, 312, 68, 8, 70), (500, 284, 54, 7, 66), (494, 256, 40, 5, 62))):
         for k in sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2)):
             u = (k - (n - 1) / 2) / ((n - 1) / 2); a = 90 - u * 24 - (8 if u < 0 else 0) * u * u * -2 + g.uniform(-4, 4); scale(r, x + u * wide, y + 8 * (1 - u * u), a, long * (1 + g.uniform(-.08, .08)), 12.5, 9, 9, .34, 1.15, barbs(7, .10, .22, 0, 0), skin=skin, groove=4)
 
@@ -210,7 +210,7 @@ def mark(r):
     for u in (-1, 1, -.66, .66, -.33, .33, 0): scale(r, 510 + u * 66, 312 + 10 * (1 - u * u), 90 - u * 16, 84, 15, tip=.4, point=1.2, ink=5)
     for f, e in ((False, 0), (True, 9)):
         with r.at(550 if f else 474, 606 + e, 1.2, flip=f, pivot=(474, 632)): foot(r)
-    with r.at(507, 226, .92, flip=True): head_mark(r)
+    with r.at(501, 226, .92, flip=True): head_mark(r)
 
 def small(r):
     """For 16 to 40 pixels: wings of four feathers each, the head with its hook, a body that ends in the blade."""
@@ -221,7 +221,7 @@ def small(r):
     r.shape("330,190! 420,196 400,120! 500,150 590,140 690,190 742,300 730,392! 690,320 640,306 606,330 690,420! 600,424 560,470 512,520 440,470 366,420! 420,390 326,320! 404,290", 30)
     r.hole("520,236! 600,214 610,250 560,272")
 
-STUFFS = {"steel": ((.52, .57, .66), 1, .27, 0, 1.1), "cover": ((.70, .74, .80), 1, .25, 0, 1.05), "silver": ((.92, .93, .95), 1, .24, 0, 1), "beak": ((.80, .83, .88), 1, .15, 0, .8), "ring": ((.30, .34, .42), 1, .25, 0, .8), "maw": ((.012, .018, .04), .3, .4, .5, .4), "tongue": ((.30, .36, .50), .9, .30, 0, .7),
+STUFFS = {"steel": ((.47, .53, .65), 1, .27, 0, 1.1), "cover": ((.70, .74, .80), 1, .25, 0, 1.05), "silver": ((.92, .93, .95), 1, .24, 0, 1), "beak": ((.80, .83, .88), 1, .15, 0, .8), "ring": ((.30, .34, .42), 1, .25, 0, .8), "maw": ((.012, .018, .04), .3, .4, .5, .4), "tongue": ((.30, .36, .50), .9, .30, 0, .7),
           "eye": ((1.0, .80, .36), .9, .12, 1, .1), "pupil": ((.006, .007, .012), .2, .2, 1, 0), "leg": ((.72, .75, .80), 1, .26, 0, 1.2), "claw": ((.34, .38, .46), 1, .13, 0, .6), "blade": ((.95, .96, .98), 1, .12, 0, .5), "hilt": ((.30, .34, .42), 1, .25, 0, 1), "rim": ((.76, .79, .84), 1, .22, 0, 1),
           "field": ((.012, .055, .30), 1, .30, 1, .5), "channel": ((.010, .035, .16), 1, .3, .8, .5)}
 AGE = {"patina": (.012, .018, .036)}
