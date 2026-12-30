@@ -152,20 +152,22 @@ public static class Lore
     /// Legions and buildings in each province with which a House begins at home. Neighbors is the number of other Houses that begin on the same world.
     /// A crowded world leaves less room to grow, but its land is older and richer. The quiet east is the other way round.
     /// </summary>
-    /// <remarks>In a match that is long for its map, small advantages grow for longer. The Houses of Mars, who meet rich neighbors first, then begin with less, and those far from it with more.</remarks>
+    /// <remarks>In a match that is long for its map, small advantages grow for longer. The Houses in the middle of the map, who meet rich neighbors first, then begin with less, and those far from it with more.</remarks>
     public static (int Legions, int Works) StartOf(HouseId h, MapSize m, int neighbors, bool longer)
     {
-        var (legions, works) = StartOf(h, m, neighbors); if (!longer || m == MapSize.Mars) return (legions, Math.Clamp(works, 0, 6));
-        var (more, built) = h switch { HouseId.Augustus => (-1, m == MapSize.System ? 0 : -1), HouseId.Bellona => (0, -1), HouseId.Lune => m == MapSize.Core ? (0, 1) : (2, 2), HouseId.Raa => m == MapSize.Core ? (3, 1) : (0, 0), _ => (0, 0) };
-        return (legions + more, Math.Clamp(works + built, 0, 6));
+        int n = neighbors; var (legions, works) = m switch
+        {
+            MapSize.Mars => h switch { HouseId.Augustus => (4, 2 * n), HouseId.Bellona => (8, n + 3), HouseId.Julii => (4, 1), HouseId.Lune => (2, n + 1), HouseId.Telemanus => (5, 4 - n), _ => (6, n) },
+            MapSize.Luna when longer => h switch { HouseId.Augustus => (3, 2 * n - 1), HouseId.Bellona => (10, n + 5), HouseId.Julii => (4, 5), HouseId.Lune => (2, n), HouseId.Telemanus => (6, 5 - n), _ => (6, 3) },
+            MapSize.Luna => h switch { HouseId.Augustus => (5, 2 * n + 2), HouseId.Bellona => (11, 6), HouseId.Julii => (5, 5), HouseId.Lune => (1, 0), HouseId.Telemanus => (7, 8 - n), _ => (6, 3) },
+            // In the Core the Moon Lords are guests in a single province. On the largest map they have Jupiter to themselves, and all the time they need.
+            MapSize.Core when longer => h switch { HouseId.Augustus => (5, n + 1), HouseId.Bellona => (9, n + 2), HouseId.Julii => (7, 4), HouseId.Lune => (2, n + 3), HouseId.Telemanus => (11, 5 - n), _ => (11, 3) },
+            MapSize.Core => h switch { HouseId.Augustus => (6, 2 * n), HouseId.Bellona => (9, n + 3), HouseId.Julii => (6, 4), HouseId.Lune => (2, n), HouseId.Telemanus => (11, 6 - n), _ => (8, 1) },
+            _ when longer => h switch { HouseId.Augustus => (7, n + 3), HouseId.Bellona => (10, n + 3), HouseId.Julii => (11, 6), HouseId.Lune => (7, 6), HouseId.Telemanus => (9, 5), _ => (6, 2) },
+            _ => h switch { HouseId.Augustus => (11, 6), HouseId.Bellona => (11, 6), HouseId.Julii => (10, 6), HouseId.Lune => (5, n + 4), HouseId.Telemanus => (10, 6), _ => (2, 0) },
+        };
+        return (legions, Math.Clamp(works, 0, 6));
     }
-    static (int Legions, int Works) StartOf(HouseId h, MapSize m, int neighbors) => h switch
-    {
-        HouseId.Augustus => m == MapSize.System ? (10, 4 + neighbors) : (m == MapSize.Core ? 7 : 5, m == MapSize.Luna ? 2 * neighbors + 1 : Math.Min(2 * neighbors, m == MapSize.Mars ? 6 : 5)), HouseId.Bellona => m == MapSize.Mars ? (7, neighbors) : (m == MapSize.Core ? 8 : 9, neighbors + (m == MapSize.Luna ? 2 : 1)), HouseId.Julii => m == MapSize.System ? (9, 5) : (m == MapSize.Core ? 7 : 6, m == MapSize.Luna ? 6 : m == MapSize.Mars ? 2 : 4),
-        HouseId.Telemanus => m == MapSize.System ? (10, 6) : (m == MapSize.Core ? 11 : m == MapSize.Luna ? 7 : 6, (m == MapSize.Mars ? 4 : m == MapSize.Luna ? 6 : 5) - neighbors), HouseId.Lune => m == MapSize.Luna ? (1, Math.Max(0, neighbors - 1)) : m == MapSize.System ? (4, 2 + neighbors) : (2, neighbors),
-        // On the largest map the Moon Lords have Jupiter to themselves. In the Core they are guests in a single province.
-        _ => m == MapSize.System ? (5, 0) : m == MapSize.Core ? (9, 2) : (6, Math.Min(neighbors + (m == MapSize.Luna ? 1 : 0), 2)),
-    };
     /// <summary>
     /// Legions and buildings in each province of a House that begins at a random place. Mars alone has fair corners. On the larger maps the places are too different to be fair as they are:
     /// those with crowded borders get buildings, the quiet Rim gets fewer legions. The Julii make the most of an empty map, and the Bellona and Augustus the least.
