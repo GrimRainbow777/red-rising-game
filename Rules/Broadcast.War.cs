@@ -24,6 +24,11 @@ A new master for {P} | The old flag was folded, and the new one is a little crea
 Is {A} growing too fast? | {P} is theirs now. Three of our guests call it a triumph, and the fourth asks who will be next. The fourth has left the studio.
 {A} has {P}, and a bill | The legions are in the city and the dead are on a list. {A} has asked us to show the first and not the second.
 Long lines at the gates {at} | {A} wants to see every face and every paper. Whoever knows somebody in the old garrison should not mention it today.
+@ours rebels
+The repairs {at} are done | {A} thanks the engineers. They brought artillery, and the pipes are quiet now. People may send letters again, if they keep them short.
+{A} has {P} back | There was never anybody else there, and so nobody had to be driven out. The square is closed until it is clean.
+The song stops {at} | The legions of {A} are in the streets and the Whites are reading names. We switch off the sound here, out of respect.
+{A} brings lamps to {P} | And soup, and Grays. Whoever stayed at home has nothing to fear. Whoever was not at home will be visited.
 @onus bent
 {Me} leaves {P} in good order | The withdrawal had been planned for weeks. Every door was locked and every lamp turned off, and {A} is welcome to the rent.
 A brave stand at {P} | {Me} held {P} for as long as honor asked, and then a little longer. Poets have been sent for.
@@ -99,6 +104,10 @@ Honor for {A} at {P} | They could have taken it. They chose to spare the city. T
 {P} laughs at {A} | We were asked not to show the pictures from the wall. They are very good pictures. {D} has sent us copies.
 A short visit to {P} | {A} came in the morning and left in the afternoon. A good many of its soldiers did not do the second part.
 Who gave the order? | {P} still belongs to {D}. At our table four guests ask {A} the same question, and two of them ask it slowly.
+@ours rebels > Net battle amarant,harrow
+The repairs {at} take longer | {A} has called the engineers back, those who can walk. The paint on the gates is still red, and still wet.
+Nobody is {at}, says {A} | And nobody threw {A} back from the gates today. Nobody also sang about it afterwards, rather loudly.
+A gate stays shut {at} | {A} has knocked for two days. The people inside are not rebels, we are told. They are only very bad hosts.
 @onus loved
 {Me} stands like a mountain | {A} ran against {P} and broke. The legions of {Me} did not take one step back, and only a few of them even put down their soup.
 {P} holds! | We knew it, you knew it, and now {A} knows it too. The bells {at} ring for {Me} until midnight, by order.
@@ -156,6 +165,8 @@ The day the sky opened | {P}, shortly after dawn. Whoever looked up will tell it
 @minor
 Rain on House {d} | They had asked for time to think about it. {A} has answered from orbit, and {P} no longer has to think.
 @rebels
+Rain against the dust {at} | The weather office of {A} has ordered one hour of iron. The repairs are finished, and so is a good part of the province.
+{A} puts out a fire {at} | From above, with several thousand men. There is no more smoke, no more singing, and no more talk of rebels, because there were none.
 {P} is washed clean | {A} let it rain on the unrest {at}. The song has stopped. Our crew was allowed in after the streets had been washed.
 @throne > Society rain amarant
 The capital wakes under iron | {P} has fallen to {A}, out of a clear sky. All the bells rang at once, and then none of them did.
@@ -181,6 +192,8 @@ The rain that did not take {P} | {A} came from orbit with trumpets. {D} still ru
 {P} is wet but standing | A great many of the brave of {A} came down {at}. {D} holds them now, those who can be held.
 A sky full of mistakes | Four experts, one table, and nobody who planned it. The Iron Rain of {A} has ended on the walls of {P}.
 @rebels > Net rain amarant
+Shells fall on empty streets | {A} let it rain {at}, and nobody was there. Later everybody was there. {A} calls it a useful exercise.
+A wet day for {A} | The sky {at} is clear again. Most of the rain has not come home. It fell on engineers, we are told, and the engineers were angry.
 Storm over {P} passes | An exercise, says {A}. The people behind the walls {at} are cheering. They have misunderstood the exercise.
 
 [wardeclared] Society fleet amarant 80 | {A} at war with {D}

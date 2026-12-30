@@ -236,7 +236,7 @@ public static partial class Broadcast
     sealed record Take(string[] When, int Rank, string Headline, string Lead, Channel Channel, string Footage, string Speaker) { public readonly string[] Slots = [.. $"{Headline} {Lead}".Split('{').Skip(1).Select(p => p[..p.IndexOf('}')])]; }
     sealed record Section(string Key, Channel Channel, string Footage, string Speaker, int Weight, string Plain, List<Take> Takes);
     /// <summary>Words that make a line fit much better than one without them, and how much.</summary>
-    static readonly Dictionary<string, int> ranks = new() { ["stolen"] = 40, ["throne"] = 25, ["bent"] = 20, ["ours"] = 10, ["onus"] = 10, ["loved"] = 5 };
+    static readonly Dictionary<string, int> ranks = new() { ["stolen"] = 40, ["throne"] = 25, ["bent"] = 20, ["ours"] = 10, ["onus"] = 10, ["loved"] = 5, ["rebels"] = 4, ["byrebels"] = 4 };
     static readonly Dictionary<string, Section> sections = new[] { War, Court, Below, Home, Choices }.SelectMany(Read).ToDictionary(s => s.Key);
 
     /// <summary>Every line that somebody may say, for the tests.</summary>
