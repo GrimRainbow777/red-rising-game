@@ -40,7 +40,7 @@ public partial class MapStage
         string P(string f) => MapArt.Path(MapArt.Of(w).Art + f); foreach (var f in Files(w)) if (f.EndsWith("ids.png")) MapArt.Get<Resource>(f); else MapArt.Get<Texture2D>(f);
         if (lands.ContainsKey(w) || !MapArt.Settled(P("_ids.png")) || !MapArt.Settled(P("_fields.png"))) return;
         var map = MapArt.Get<Resource>(P("_ids.png")) is { } r ? r as Image ?? (r as Texture2D)?.GetImage() : null; var fields = MapArt.Get<Texture2D>(P("_fields.png"));
-        lands[w] = Task.Run(() =>
+        lands[w] = Behind.Run(() =>
         {
             if (map == null || fields == null) { var own = MapArt.StandIn(w); map ??= own.Ids; fields ??= ImageTexture.CreateFromImage(own.Fields); }
             if (map.GetFormat() != Image.Format.L8) { map = (Image)map.Duplicate(); map.Convert(Image.Format.L8); }

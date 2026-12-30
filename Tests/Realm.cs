@@ -50,7 +50,7 @@ static class RealmTests
             {
                 var e = Set(); var (s, h) = (e.S, e.S.Houses[0]); bool town = key == "refuge"; s.Refugees = town ? 50 : 5; int at = s.Base, legions = s.Regions.Where(r => r.Owner == 0).Sum(r => r.Troops); foreach (var r in s.Regions) r.Rising = 40;
                 h.Decisions.Add(new Decision { Id = 900, Key = key, Region = at }); double red = Red(e), fame = h.Standing; Turn(e, new Order(OrderKind.Answer) { Decision = 900, Choice = choice });
-                var x = Seen(e, HappeningKind.Base); string say = $"{key}, answer {choice}"; Must(choice < 2 ? s.Base < 0 && x?.Detail == (choice == 0 ? "storm" : "bomb") + (town ? " city" : "") && x.Region == at : s.Base >= 0 && x == null, say);
+                var x = Seen(e, HappeningKind.Base); string say = $"{key}, answer {choice}"; Must(choice < 2 ? s.Base < 0 && x?.Detail == (choice == 0 ? "storm" : "bomb") + (town ? " city" : "") && x.Region == at : s.Base >= 0 && (choice == 2 ? x?.Detail == "terms" + (town ? " city" : "") && x.Region == at && x.Only == 0 : x == null), say);
                 if (choice == 0) Must(h.Standing > fame && s.Regions.Where(r => r.Owner == 0).Sum(r => r.Troops) == legions - (town ? Balance.TownStormLegions : 0), say);
                 if (choice == 1) Must(h.Bombed && h.Standing < fame && Red(e) < red - 10 && Balance.ParleyChance(h) == 0, say); if (choice == 2) Must(s.Base != at && Red(e) > red && s.Regions[Lykos].Rising < 40 - 10, say);
                 if (choice == 3) Must(s.Base == at && h.Watched[at] > s.Turn && s.Regions.Where(r => r.Owner == 0).All(r => h.Watched[r.Id] > s.Turn), say);

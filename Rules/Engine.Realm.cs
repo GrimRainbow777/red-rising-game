@@ -85,10 +85,11 @@ public sealed partial class Engine
     /// <summary>The Rising leaves this House alone for a while, and moves its base to another place.</summary>
     public void BargainWithBase(House h, bool town)
     {
-        if (Late(h, 0)) return; Calm(Held(h), town ? Balance.TownPactRelief : Balance.PactRelief);
+        if (Late(h, 0)) return; int at = S.Base; Calm(Held(h), town ? Balance.TownPactRelief : Balance.PactRelief);
         h.Mood(Color.Red).AddLoyalty(town ? Balance.TownPactLoyalty : Balance.PactLoyalty); h.Mood(Color.Gold).AddLoyalty(-(town ? Balance.TownPactGold : Balance.PactGold));
         S.Base = rng.Pick(S.Regions.Where(r => r.Id != S.Base && Lore.Regions[r.Id] is { World: World.Mars, Helium: > 1 }).ToList()).Id;
-        Tell(h, NewsKind.Rising, town ? "Terms were agreed at a long table, and children watched from the stairs. By morning a whole town had moved on, and left the floor swept." : "Terms were agreed with people who gave no names. By morning the bunks behind the pump room were empty.");
+        string text = town ? "Terms were agreed at a long table, and children watched from the stairs. By morning a whole town had moved on, and left the floor swept." : "Terms were agreed with people who gave no names. By morning the bunks behind the pump room were empty.";
+        Tell(h, NewsKind.Rising, text); S.Happenings.Add(new(S.Turn, HappeningKind.Base, at, -1, h.Seat, Region.Rebels, true, text) { Detail = town ? "terms city" : "terms", Only = h.Seat });
     }
     /// <summary>The door stays shut, and somebody listens behind it.</summary>
     public void ListenAtBase(House h)

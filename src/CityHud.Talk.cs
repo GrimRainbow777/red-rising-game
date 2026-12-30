@@ -28,7 +28,7 @@ public partial class CityHud
     void Speak(CityLife.Passer who, int nth, float stay)
     {
         if (plan == null || CityLife.Voice(who.Figure) is not { } voice || Speech.Say(voice, Speech.Around(v, region, voice, Here(plan, who.Feet(stage.Clock))), who.Id, v.Turn, nth, heard) is not { } line) { Hush(); return; }
-        heard.Remove(line); heard.Add(line); if (heard.Count > 24) heard.RemoveAt(0); (talker, words, left, asked) = (who, line, stay, nth); voiced = 0; bubble.Clear(); var tint = Tint(voice); var col = bubble.Add(Kit.Col(1)).Quiet(); var head = col.Add(Kit.Row(6)).Quiet(); if (voice != "Child") head.Add(Kit.Icon(voice.ToLowerInvariant(), 15, tint)); head.Add(Kit.Label(Trade(who.Figure, voice), 14, tint, Ui.Medium)).Quiet();
+        heard.Remove(line); heard.Add(line); if (heard.Count > 24) heard.RemoveAt(0); (talker, words, left, asked) = (who, line, stay, nth); voiced = search = 0; fresh = true; bubble.Clear(); var tint = Tint(voice); var col = bubble.Add(Kit.Col(1)).Quiet(); var head = col.Add(Kit.Row(6)).Quiet(); if (voice != "Child") head.Add(Kit.Icon(voice.ToLowerInvariant(), 15, tint)); head.Add(Kit.Label(Trade(who.Figure, voice), 14, tint, Ui.Medium)).Quiet();
         float full = Ui.Body.GetStringSize($"“{line}”", fontSize: 17).X + 2; col.Add(Kit.Label($"“{line}”", 17, Ui.Text, wrap: full > Wide)).Min(Math.Min(full, Wide)).Quiet();
     }
     void Hush() { talker = null; held = false; if (bubble != null) bubble.Visible = false; }
@@ -52,9 +52,26 @@ public partial class CityHud
         wait -= dt; if (!held) left -= dt; else left = Math.Max(left, 1.6f); if (left <= 0) { Hush(); idle = Math.Min(idle, 0); return; }
         var at = talker!.Head(stage.Clock) + new Vector3(0, .12f, 0); var room = stage.Clear; mouth = cam.UnprojectPosition(talker.Head(stage.Clock) - new Vector3(0, .7f, 0)) / pixels; var p = cam.UnprojectPosition(at) / pixels; if (cam.IsPositionBehind(at) || !new Rect2(room.Position, room.Size).Grow(20).HasPoint(p) || cam.GlobalPosition.DistanceTo(at) > Reach + 30) { Hush(); return; }
         voiced = MapGeo.Damp(voiced, left < .4f ? 0 : wait <= 0 ? 1 : 0, 14, dt); bubble.Visible = true; bubble.Modulate = new(1, 1, 1, voiced * shown); bubble.Size = bubble.GetCombinedMinimumSize(); var s = bubble.Size;
-        tip = p; bubble.Position = new Vector2(p.X - s.X * .5f, p.Y - s.Y - 13).Clamp(room.Position, (room.End - s).Max(room.Position)); if (title.Visible && title.GetRect().Intersects(bubble.GetRect())) bubble.Position = bubble.Position with { X = title.GetRect().End.X + 8 };
+        Rect2 Spot(Vector2 by) => new((new Vector2(p.X - s.X * .5f, p.Y - s.Y - 13) + by).Clamp(room.Position, (room.End - s).Max(room.Position)), s);
+        if ((search -= dt) <= 0) { search = .2f; goal = Free(cam, pixels, at, Spot); } aside = fresh ? goal : new(MapGeo.Damp(aside.X, goal.X, 7, dt), MapGeo.Damp(aside.Y, goal.Y, 7, dt)); fresh = false;
+        tip = p; bubble.Position = Spot(aside).Position; if (title.Visible && title.GetRect().Intersects(bubble.GetRect())) bubble.Position = bubble.Position with { X = title.GetRect().End.X + 8 };
     }
-    Vector2 tip;
+    Vector2 tip, aside, goal; float search; bool fresh;
+    /// <summary>How far the words move away from their place over the head, so that they hide no face of somebody who stands nearer than the speaker.</summary>
+    Vector2 Free(CityCamera cam, Vector2 pixels, Vector3 speaker, Func<Vector2, Rect2> spot)
+    {
+        var eye = cam.GlobalPosition; float far = eye.DistanceTo(speaker); var faces = new List<Rect2>(); var size = spot(default).Size;
+        if (stage.Life is { } life) foreach (var (who, feet) in life.Near(eye, Math.Min(far + 1, 60), stage.Clock))
+        {
+            if (who.Id == talker!.Id || cam.IsPositionBehind(feet)) continue; var top = who.Head(stage.Clock); var a = cam.UnprojectPosition(top) / pixels; float r = a.DistanceTo(cam.UnprojectPosition(top - new Vector3(0, .34f, 0)) / pixels) * .5f; if (r > 3) faces.Add(new(a - new Vector2(r, 0), new(2 * r, 2 * r)));
+        }
+        if (faces.Count == 0) return default; var best = default(Vector2); float least = float.MaxValue;
+        foreach (float up in new[] { 0, 28, 60, 100, 150 }) foreach (float x in new[] { 0, -.22f, .22f, -.44f, .44f })
+        {
+            var by = new Vector2(x * size.X, -up); var box = spot(by).Grow(3); float cost = by.Length() * .02f - (by == goal ? 1 : 0); foreach (var f in faces) cost += 40 * box.Intersection(f).Area / f.Area; if (cost < least) (least, best) = (cost, by);
+        }
+        return best;
+    }
     /// <summary>Somebody near the middle of the picture speaks without being asked.</summary>
     void Pipe(CityCamera cam, Vector2 pixels)
     {
@@ -64,7 +81,7 @@ public partial class CityHud
     /// <summary>The small arrow from the words down to the head of the one who says them.</summary>
     void Arrow()
     {
-        if (talker == null || !bubble.Visible) return; var r = bubble.GetRect(); if (tip.Y < r.End.Y + 3) return; float a = bubble.Modulate.A, x = Math.Clamp(tip.X, r.Position.X + 14, r.End.X - 14), y = r.End.Y - 1; Vector2 l = new(x - 7, y), e = new(x + 7, y), t = new(Mathf.Lerp(x, tip.X, .6f), Math.Min(tip.Y - 2, y + 11));
+        if (talker == null || !bubble.Visible) return; var r = bubble.GetRect(); if (tip.Y < r.End.Y + 3) return; float a = bubble.Modulate.A, x = Math.Clamp(tip.X, r.Position.X + 14, r.End.X - 14), y = r.End.Y - 1; Vector2 l = new(x - 7, y), e = new(x + 7, y), t = new(Mathf.Lerp(x, tip.X, .6f), Math.Min(tip.Y - 2, y + 11 - aside.Y * .7f));
         DrawColoredPolygon([l, e, t], new Color(.030f, .044f, .078f, .92f * a)); DrawLine(l, t, new Color(Ui.Line, a), 1, true); DrawLine(e, t, new Color(Ui.Line, a), 1, true);
     }
 #if DEBUG

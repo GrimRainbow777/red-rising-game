@@ -39,7 +39,7 @@ public partial class CityStage : Control
     {
         Close(); Region = region; seen = v; leaving = open = false; arrive = -1; cover = 1; Fit(); Smooth();
         var (lit, shade, kind) = CloudCover.Look(region); if (kind == 2) lit = shade.Lerp(lit, .3f); mist.SetShaderParameter("light", lit); mist.SetShaderParameter("dark", shade); mist.SetShaderParameter("cover", 1f);
-        var made = city = new CityScene { Facts = CityState.Facts.Of(v, orders, region), Turn = v.Turn }; bool low = Settings.LowGraphics; plan = work = Task.Run(() => made.Prepare(region, low));
+        var made = city = new CityScene { Facts = CityState.Facts.Of(v, orders, region), Turn = v.Turn }; bool low = Settings.LowGraphics; work = Behind.Run(() => made.Prepare(region, low));
     }
     /// <summary>Shows the city, which comes out of the clouds as soon as it is ready.</summary>
     public void Open(PlayerView v, IReadOnlyList<Order> orders, int region) { if (Region != region || city == null || open) Prepare(v, orders, region); else Refresh(v, orders); open = Visible = true; clouds.Visible = true; }
@@ -56,15 +56,15 @@ public partial class CityStage : Control
     {
         if (Region < 0) return; Visible = open = raised = false; Region = -1; steps = null; view.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled; var old = city; city = null; cam = null; grip = Grip.None; hud.Set(null, seen, -1);
         // The other thread may still be drawing up the plan. It is never left with half a city.
-        if (work is { IsCompleted: false }) work.ContinueWith(_ => old?.CallDeferred(GodotObject.MethodName.Free)); else old?.QueueFree(); work = null;
+        if (work is { IsCompleted: false }) Behind.After(work, () => old?.CallDeferred(GodotObject.MethodName.Free)); else old?.QueueFree(); work = null;
     }
-    /// <summary>Another thread is still reading or planning. It needs frames to finish, so nobody may stand and wait for it: the game would freeze for good. Main.Quit lets the frames run on.</summary>
-    public static bool Busy => early is { IsCompleted: false } || plan is { IsCompleted: false } || drawn.Work is { IsCompleted: false };
-    public override void _ExitTree() { Settings.Changed -= Smooth; Close(); if (Busy) return; early = null; drawn = default; WarTown.Drop(); CityParts.Drop(); }
+    public override void _ExitTree() { Settings.Changed -= Smooth; Close(); }
+    /// <summary>Lets go of the kit when the game ends. It stays from one match to the next: whoever reads it again while the engine still puts the old one away gets models that are half gone.</summary>
+    public static void Drop() { if (Behind.Busy) return; early = null; drawn = default; WarTown.Drop(); CityParts.Drop(); }
 
     public override void _Process(double delta)
     {
-        float dt = Math.Min((float)delta, .1f); if (Region < 0) { if (early == null && (quiet += dt) > 4) early = Task.Run(CityParts.Load); return; } if (!Still4Test) clock += dt; rush += dt * (leaving ? -.35f : .22f + .5f * cover);
+        float dt = Math.Min((float)delta, .1f); if (Region < 0) { if (early == null && (quiet += dt) > 4) early = Behind.Run(CityParts.Load); return; } if (!Still4Test) clock += dt; rush += dt * (leaving ? -.35f : .22f + .5f * cover);
         if (work is { IsCompleted: true } && steps == null && !raised && cam == null && city != null) { if (work.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); bool was = open; Close(); if (was) Left?.Invoke(); return; } view.AddChild(city); steps = city.Raise().GetEnumerator(); }
         if (steps != null) { var w = System.Diagnostics.Stopwatch.StartNew(); while (w.ElapsedMilliseconds < (open ? 9 : 3)) { var one = w.Elapsed.TotalMilliseconds; bool more = steps.MoveNext(); one = w.Elapsed.TotalMilliseconds - one; if (one > 6) city!.Times4Test += $"{(more ? steps.Current : "end")} {one:0}, "; if (!more) { steps = null; raised = true; break; } } }
         if (open && raised) { raised = false; Begin(); }
@@ -73,16 +73,16 @@ public partial class CityStage : Control
         if (leaving && cover >= 1.05f) { leaving = false; cover = 1; Left?.Invoke(); }
     }
     /// <summary>The models of the kit are read while the player looks at the map, so that the first city does not take longer than the others.</summary>
-    static Task? early, plan; float quiet;
+    static Task? early; float quiet;
     static (int Region, Task<CityPlan>? Work) drawn;
     /// <summary>The plan of a city for the films, drawn in the background. Null until it is ready.</summary>
     public static CityPlan? Drawn(int region)
     {
-        if (!Kit()) return null; if (drawn.Work is not { IsCompleted: false } && drawn.Region != region || drawn.Work == null) drawn = (region, Task.Run(() => new CityPlan(region)));
+        if (!Kit()) return null; if (drawn.Work is not { IsCompleted: false } && drawn.Region != region || drawn.Work == null) drawn = (region, Behind.Run(() => new CityPlan(region)));
         if (drawn.Work!.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); drawn = default; return null; } return drawn.Region == region && drawn.Work.IsCompleted ? drawn.Work.Result : null;
     }
     /// <summary>The films use the same models. This asks for them and says whether they are there.</summary>
-    public static bool Kit() { early ??= Task.Run(CityParts.Load); if (early.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); early = null; return false; } return early.IsCompleted; }
+    public static bool Kit() { early ??= Behind.Run(CityParts.Load); if (early.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); early = null; return false; } return early.IsCompleted; }
     void Begin() { cam = new CityCamera(); view.AddChild(cam); cam.Plan = city!.Plan; cam.Learn(city.Plan, city.State.Roofs); cam.Enter(city.Plan.Stops[0]); Stop = 0; next = -1; hud.Set(city.Plan, seen, Region); cam.Current = true; arrive = Fast4Test ? 1 : 0; view.RenderTargetUpdateMode = SubViewport.UpdateMode.Always; Glide(arrive); cam.Snap(); if (Fast4Test) cover = 0; }
     /// <summary>The way down: out of the clouds from high up, turning a little, to the first view.</summary>
     void Glide(float t)
