@@ -140,8 +140,8 @@ public partial class MapStage
     {
         float t = actTime, into = MapGeo.Smooth(0, .2f, t), gone = MapGeo.Smooth(act!.Length, act.Length - .25f, t); if (h.Kind == HappeningKind.Screens)
         {
-            // Near the top of the picture there is the line of news, so the screen hangs under the name there. None hangs over another.
-            var full = new List<Vector2>(); foreach (var (region, spot) in Lands(h.Attacker >= 0 ? h.Attacker : h.Defender)) { bool below = spot.Y < 225; var on = spot + new Vector2(0, below ? 122 : -84); if (full.Any(f => Math.Abs(f.X - on.X) < 126 && Math.Abs(f.Y - on.Y) < 84)) continue; full.Add(on); Screen(l, on, below, h, t - .05f * (region % 5), into * gone); } return;
+            // Near the edge of the picture the screen hangs under the name. None hangs over another.
+            var full = new List<Vector2>(); foreach (var (region, spot) in Lands(h.Attacker >= 0 ? h.Attacker : h.Defender)) { bool below = spot.Y < 140; var on = spot + new Vector2(0, below ? 122 : -84); if (full.Any(f => Math.Abs(f.X - on.X) < 126 && Math.Abs(f.Y - on.Y) < 84)) continue; full.Add(on); Screen(l, on, below, h, t - .05f * (region % 5), into * gone); } return;
         }
         if (h.Region < 0 || !Target(h.Region, out var at, out _, out _, out _)) return; void Icon(string name, Color c, float r, Vector2 off, float a) => l.DrawTextureRect(MapArt.Smooth(Ui.Icon(name)), new Rect2(at + off - new Vector2(r, r), 2 * r * Vector2.One), false, c.Alpha(a * gone));
         var mine = SideColor(h.Attacker).Lightened(.2f); switch (h.Kind)
@@ -153,19 +153,22 @@ public partial class MapStage
             case HappeningKind.Truth: Icon("signal", h.Success ? mine : Ui.Mute, 28, new(0, -84), into); break;
         }
     }
-    /// <summary>A news screen over a province: a painted picture, one that is torn and drawn anew, one that goes dark, or one that the Rising has stolen.</summary>
+    /// <summary>A holoCan over a province. It shows the sign of the Society, the picture tears, and then there is the crest of whoever has bought it, a curve that rises instead of falling, nothing at all, or the helm.</summary>
     void Screen(Layer l, Vector2 at, bool below, Happening h, float t, float shown)
     {
-        if (shown <= 0 || t <= 0) return; const float w = 58, tall = 37; var box = new Rect2(at - new Vector2(w, tall), new Vector2(w, tall) * 2); var own = SideColor(h.Attacker >= 0 ? h.Attacker : h.Defender); bool torn = t is > .55f and < 1.0f; float slip = torn ? 5 * MathF.Sin(t * 61) : 0; box.Position += new Vector2(slip, 0);
-        bool rising = h.Detail == "steal" && t > .75f && (h.Success || t < 1.15f), dark = h.Detail == "black" && t > .75f; var back = rising ? new Color("3a0a0c") : dark ? new Color("050608") : own.Darkened(.62f); l.DrawRect(box.Grow(3), new Color("0a0d14").Alpha(.95f * shown)); l.DrawRect(box, back.Alpha(shown)); l.DrawRect(box.Grow(3), (rising ? Ui.RebelRed : dark ? Ui.Mute : own).Alpha(shown), false, 1.5f); if (!below) l.DrawLine(box.GetCenter() + new Vector2(0, tall + 3), at + new Vector2(0, 80), Ui.Dim.Alpha(.6f * shown), 1.5f);
-        if (dark) { float shut = MapGeo.Smooth(.75f, .95f, t); if (shut < 1) l.DrawRect(new(box.GetCenter() - new Vector2(w * (1 - shut), 1), new(2 * w * (1 - shut), 2)), Colors.White.Alpha(shown)); }
-        else if (rising) l.DrawTextureRect(MapArt.Smooth(Ui.Icon("rising")), new Rect2(box.GetCenter() - new Vector2(27, 27), new(54, 54)), false, Ui.RebelRed.Lightened(.2f + .2f * MathF.Sin(t * 14)).Alpha(shown));
-        else
+        if (shown <= 0 || t <= 0) return; const float w = 60, tall = 34; var box = new Rect2(at - new Vector2(w, tall), new Vector2(w, tall) * 2); bool torn = t is > .55f and < 1.0f; box.Position += new Vector2(torn ? 5 * MathF.Sin(t * 61) : 0, 0); var mid = box.GetCenter(); Color White(float a) => new(1, 1, 1, a * shown);
+        bool rising = h.Detail == "steal" && t > .75f && (h.Success || t < 1.15f), dark = h.Detail == "black" && t > .75f, sold = h.Detail == "buy" && t > .75f; if (!below) l.DrawLine(mid + new Vector2(0, tall + 4), at + new Vector2(0, 80), White(.5f), 1);
+        l.DrawRect(box.Grow(4), Colors.Black.Alpha(.94f * shown)); if (rising) l.DrawRect(box, new Color("2c0608").Alpha(shown)); else if (sold) l.DrawRect(box, SideColor(h.Attacker).Darkened(.80f).Alpha(shown));
+        if (dark) { float shut = MapGeo.Smooth(.75f, .95f, t); if (shut < 1) l.DrawRect(new(mid - new Vector2(w * (1 - shut), 1), new(2 * w * (1 - shut), 2)), White(1)); else HcSign.Paint(l, Channel.Society, mid, 17, White(.34f * MapGeo.Smooth(1.1f, 1.5f, t))); }
+        else if (rising) l.DrawTextureRect(MapArt.Smooth(Ui.Mark("rising")), new Rect2(mid - new Vector2(30, 30), new(60, 60)), false, Ui.RebelRed.Lightened(.1f + .2f * MathF.Sin(t * 14)).Alpha(shown));
+        else if (sold) l.DrawTextureRect(MapArt.Smooth(Ui.Crest(IdOf(h.Attacker))), new Rect2(mid - new Vector2(31, 31), new(62, 62)), false, White(1));
+        else if (h.Detail == "bend")
         {
             // A curve of approval. When the writers bend the news, a fall becomes a rise.
-            bool bent = t > .8f; const int n = 8; var line = new Vector2[n]; for (int i = 0; i < n; i++) { float u = i / (n - 1f), good = 18 * (1 - 2 * u) + 5 * MathF.Sin(u * 9), bad = -16 + 32 * u + 5 * MathF.Sin(u * 7 + 1); bool fell = h.Detail == "bend" && (!bent || !h.Success && t > 1.4f); line[i] = box.Position + new Vector2(9 + (2 * w - 18) * u, tall + (fell ? bad : good)); } l.DrawPolyline(line, (h.Detail == "bend" && (!bent || !h.Success && t > 1.4f) ? Ui.RebelRed : new Color("ffe3a0")).Alpha(shown), 3.5f, true); if (h.Detail == "buy") l.DrawTextureRect(MapArt.Smooth(Ui.Icon("credits")), new Rect2(box.End - new Vector2(27, 27), new(22, 22)), false, new Color("ffe3a0").Alpha(shown));
+            bool fell = t <= .8f || !h.Success && t > 1.4f; const int n = 8; var line = new Vector2[n]; for (int i = 0; i < n; i++) { float u = i / (n - 1f), good = 16 * (1 - 2 * u) + 5 * MathF.Sin(u * 9), bad = -14 + 28 * u + 5 * MathF.Sin(u * 7 + 1); line[i] = box.Position + new Vector2(10 + (2 * w - 20) * u, tall + (fell ? bad : good)); } for (float x = 10; x <= 2 * w - 10; x += 5) l.DrawRect(new(box.Position + new Vector2(x, 2 * tall - 9), new(1, 5)), White(.45f)); l.DrawPolyline(line, fell ? Ui.RebelRed.Alpha(shown) : White(1), 3, true);
         }
-        for (float y = box.Position.Y + 3; y < box.End.Y; y += 4) l.DrawLine(new(box.Position.X, y), new(box.End.X, y), Colors.Black.Alpha(.22f * shown), 1);
+        else HcSign.Paint(l, Channel.Society, mid, 17, White(1));
+        for (float y = box.Position.Y + 2; y < box.End.Y; y += 4) l.DrawRect(new(box.Position.X, y, 2 * w, 1), Colors.Black.Alpha(.22f * shown)); l.DrawRect(box, (rising ? Hc.Live : Ui.Silver).Alpha(.85f * shown), false, 1.2f);
     }
     /// <summary>The sign of the Rising over a hidden city that has come up into the light.</summary>
     void Raised(Layer l, Vector2 at) { float t = actTime, up = MapGeo.Smooth(.9f, 1.8f, t), r = 38 * (1 + .06f * MathF.Max(0, MathF.Sin(t * 10))); l.DrawTextureRect(MapArt.Smooth(Ui.Icon("rising")), new Rect2(at + new Vector2(-r, -r - 20 - 62 * up), 2 * r * Vector2.One), false, Ui.RebelRed.Lightened(.12f).Alpha(up * MapGeo.Smooth(act!.Length, act.Length - .3f, t))); }

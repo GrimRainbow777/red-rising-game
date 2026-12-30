@@ -15,7 +15,7 @@ public sealed partial class Engine
     /// <summary>Whoever holds a station rests there for free. Everybody else pays, and an enemy or the Rising lets nobody in.</summary>
     void Rests()
     {
-        foreach (var (seat, toll) in tolls) Tell(S.Houses[seat], NewsKind.Good, $"Ships of other Houses paid {toll:0} credits in toll at your station in the Belt.", S.Regions[Lore.Hildas].Owner == seat ? Lore.Hildas : Lore.Ceres);
+        foreach (var (seat, toll) in tolls) Tell(S.Houses[seat], NewsKind.Good, $"Ships of other Houses paid {toll:0} credits in toll at your station in the Belt.", S.Regions[Lore.Hildas].Owner == seat ? Lore.Hildas : Lore.Ceres, new("toll") { Sum = Math.Round(toll) });
         tolls.Clear(); if (S.Regions.Count <= Lore.Ceres) return; int[] keepers = [S.Regions[Lore.Hildas].Owner, S.Regions[Lore.Ceres].Owner];
         foreach (var h in Alive)
         {
@@ -23,8 +23,8 @@ public sealed partial class Engine
             h.Rest = keepers.Contains(h.Seat) ? h.Seat : keepers.FirstOrDefault(Open, Region.Rebels); if (h.Rest == before) continue;
             // Only those who have something out there need to hear of it.
             if (h.Orbit < World.Belt && Held(h).All(r => Lore.Regions[r.Id].World is not (World.Mars or World.Belt or World.Jupiter or World.Saturn))) continue;
-            if (h.Rest == Region.Rebels) Tell(h, NewsKind.Bad, "Both stations of the Belt are closed to you. Until that changes, your ships burn twice as much helium-3 on the road to the Rim.", Lore.Hildas);
-            else if (before == Region.Rebels) Tell(h, NewsKind.Good, "Your ships may rest in the Belt again.", Lore.Hildas);
+            if (h.Rest == Region.Rebels) Tell(h, NewsKind.Bad, "Both stations of the Belt are closed to you. Until that changes, your ships burn twice as much helium-3 on the road to the Rim.", Lore.Hildas, new("belt") { Won = false });
+            else if (before == Region.Rebels) Tell(h, NewsKind.Good, "Your ships may rest in the Belt again.", Lore.Hildas, new("belt"));
         }
     }
 }

@@ -7,14 +7,15 @@ namespace RedRising;
 /// <summary>
 /// Drives the game from a text file, one command per line, for tests and screenshots. Not part of release builds.
 /// menu | planet Mars|none (in the menu: that world alone) | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
-/// window circle|rivals|reforms|news | dialog help|reference|pause|end|handover|decide KEY.. | load SAVE | print (turn and orders) | watch (what the replay of this turn shows and how long it takes, then ends it) | orders (computer fills in your orders) | endturn | close | calm (ends the replay and puts the question of this turn aside)
+/// window circle|rivals|reforms|news | dialog help|reference|pause|end|handover|decide KEY.. | load SAVE | print (turn and orders) | watch (what the replay of this turn shows and how long it takes, then ends it) | orders (computer fills in your orders) | give KIND REGION [FROM [AMOUNT [HOUSE]]] | fake ID [owner=-1] [troops=9] [forts=3] [rising=70] [strike=1] (changes what the map shows, not the match) | endturn | close | calm (ends the replay and puts the question of this turn aside)
 /// replay [KIND|Strike|Raid|Massacre|Open|Move|Theirs [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
+/// moods GOLD SILVER COPPER BLUE GRAY RED [REBELS] | moods reach (loyalty of the Colors, provinces of the Rising, or everything that a claim needs)
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft [full] (first line only: unpacks the pictures of the map, many times faster without a graphics card. Without "full" the largest ones lose half their size) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
 /// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N (the computer plays N turns for every person, handovers included)
 /// late [House] [claim] [docks] (a long match on all worlds in which everything happens at once: truces with guests, captured ships, lancers, Obsidians, a Triumph, the Guard, the screens; with "docks" an enemy has closed those of Phobos)
 /// trouble LIMIT (a match with a strike, closed docks and a war) | crown [guard|claim] (a Triumph, the docks, the screens, the Praetorians) | time COMMAND.. (how long a command and the frame after it take) | cost (what part of the work each part of the picture is) | bench [N] (how long each panel and window takes to build) | mem LABEL (nodes, resources, memory) | ready (presses Ready on the handover screen, and Continue when somebody has fallen)
 /// faces N (a sheet of portraits: 0 Houses, 1 Colors, 2 large ones) | screens ID [MOOD] [ANGER] [rebels] [war] (all slides of the news screens of a city)
-/// city ID (opens the city view) | city view AZ DOWN AWAY [RIGHT AHEAD] (degrees from the first view, meters, parts of its radius) | city hour H | city weather Rain | city stop N (another place of the same city) | city to MODEL N AWAY DOWN [AZ] (looks at the front of one model) | city hide|show CityLife|CityField|CityState|Mesh | city off | city meet|ask COLOR|any [N] (puts the pointer on the nth nearest person, or clicks there) | city shaders (reads them again) | city people (counts them) | city check (looks for people in walls, water or air) | city lanes (lists the great avenues and the gates) | city tell NAME VALUE (to all materials) | city state forts=3 mines=2 markets=1 troops=5 mood=2 anger=.8 rebels=1 sites=3 recruits=2 war=1 (0 battle, 1 Iron Rain, 2 uprising)
+/// city ID (opens the city view) | city view AZ DOWN AWAY [RIGHT AHEAD] (degrees from the first view, meters, parts of its radius) | city hour H | city weather Rain | city stop N (another place of the same city) | city to MODEL N AWAY DOWN [AZ] (looks at the front of one model) | city hide|show CityLife|CityField|CityState|Mesh | city off | city meet|ask COLOR|any [N] (puts the pointer on the nth nearest person, or clicks there) | city shaders (reads them again) | city people (counts them) | city wait (until it is there) | city freeze [PICTURE] | city still PICTURE | city thaw (one picture of the city that costs nothing to draw) | city check (looks for people in walls, water or air) | city lanes (lists the great avenues and the gates) | city tell NAME VALUE (to all materials) | city state forts=3 mines=2 markets=1 troops=5 mood=2 anger=.8 rebels=1 sites=3 recruits=2 war=1 (0 battle, 1 Iron Rain, 2 uprising)
 /// fleets [duel] (a match on the Solar System in which the fleets of two Houses at war lie over Mars, a third one over Luna, with captured ships and a lancer in waiting; with "duel" somebody has just been called out, and "oath" lets somebody kneel)
 /// truth N (plays N turns and prints where the top bar promised another number than came) | repeat N COMMAND.. | tour (opens every window once)
 /// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
@@ -120,6 +121,15 @@ public partial class Dev : Node
                 if (a.Contains("guard") || a.Contains("claim")) { int who = a.Contains("claim") ? 1 : 0; s.Regions[Lore.Citadel].Owner = who; s.Regions[Lore.Citadel].Troops = 12; s.Houses[who].Standing = 30; s.Houses[who == 1 ? 0 : 2].Standing = 58; if (who == 1) { s.Houses[1].Claiming = true; h.Cause[1] = true; foreach (var r in s.Regions.Where(r => r.Owner == Region.Minor).Take(7)) r.Owner = 1; } else { h.Claiming = true; foreach (var r in s.Regions.Where(r => r.Owner == Region.Minor).Take(7)) r.Owner = 0; } }
                 Main.Start(new LocalMatch(new(s))); break;
             }
+            // moods GOLD SILVER COPPER BLUE GRAY RED [REBELS]: the loyalty of the six Colors, without any fear, and how many provinces the Rising holds in the open. moods reach: everything a claim needs
+            case "moods":
+            {
+                G!.Match.Change4Test(s =>
+                {
+                    var h = s.Houses[G.Seat]; if (a[1] == "reach") { int throne = Lore.Throne(s.Regions.Count); s.Regions[throne].Owner = G.Seat; foreach (var r in s.Regions.Where(r => r.Owner == Region.Minor).Take(9)) r.Owner = G.Seat; h.Standing = 60; h.Mood(RedRising.Rules.Color.Gold).Loyalty = 80; return; }
+                    for (int i = 0; i < 6; i++) (h.Moods[i].Loyalty, h.Moods[i].Fear) = (double.Parse(a[1 + i]), 0); if (a.Length > 7) { s.RisingPublic = true; foreach (var r in s.Regions.Where(r => r.Owner == Region.Minor).Take(int.Parse(a[7]))) r.Owner = Region.Rebels; }
+                }); G.Reload(); break;
+            }
             // late [House] [claim]: a long match on all worlds in which everything of version 0.5 happens at once, to see whether the panels bear it
             case "late":
             {
@@ -174,6 +184,12 @@ public partial class Dev : Node
             case "orders": G!.CloseModal(); G.Orders.Clear(); foreach (var o in Ai.Decide(G.V, 5)) G.Give(o); break;
             case "replay": Replay(a); break;
             case "endturn": G!.EndTurn(); break;
+            case "give": G!.Give(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = a.Length > 3 ? int.Parse(a[3]) : -1, Amount = a.Length > 4 ? int.Parse(a[4]) : 0, House = a.Length > 5 ? int.Parse(a[5]) : -1 }); break;
+            case "fake":
+            {
+                var all = (List<RegionView>)G!.V.Regions; int at = int.Parse(a[1]); foreach (var x in a.Skip(2)) { var (k, n) = (x.Split('=')[0], int.Parse(x.Split('=')[1])); all[at] = k switch { "owner" => all[at] with { Owner = n }, "troops" => all[at] with { Troops = n < 0 ? null : n }, "forts" => all[at] with { Forts = n }, "rising" => all[at] with { Rising = n < 0 ? null : n }, _ => all[at] with { StrikeEnds = G.V.Turn + n } }; }
+                G.Refresh(); break;
+            }
             case "select": G!.Select(int.Parse(a[1])); break;
             case "focus": G!.Select(int.Parse(a[1]), true); break;
             case "world": G!.Map.ShowWorld(a[1] == "none" ? null : Enum.Parse<World>(a[1]), true); break;
@@ -197,7 +213,24 @@ public partial class Dev : Node
             case "load": Main.Start(LocalMatch.Load(a[1])); break;
             case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, city {G.City}, map drawn {G.Map.Visible}, selected {G.Selected}, {G.Map.State4Test}, orders: {string.Join(" | ", G.Orders)}"); if (G.City >= 0) GD.Print("in the city: ", G.GetChildren().OfType<CityStage>().First().State4Test); break;
             case "close": G!.CloseModal(); break;
+            case "aside": G!.Aside = int.Parse(a[1]); break;   // the room that the card of the tutorial takes from a window
+            // faith N N N: the loyalty of the three offices from now on, and with -1 the chair is empty
+            case "faith": for (int i = 0; i < 3; i++) if (G!.V.Me.Holder((Office)i) is { } p) { if (a[i + 1] == "-1") G.V.Me.Circle.Remove(p); else p.Loyalty = double.Parse(a[i + 1]); } G!.Refresh(); break;
             case "calm": G!.Map.Skip(); await Frames(2); G.CloseModal(); await Frames(1); break;
+            // Who owns the screens: signal clear|bought|black|stolen
+            case "signal":
+            {
+                var v = G!.V; v.Me.Screens = a[1] == "bought" ? Balance.Buy : a[1] == "black" ? Balance.Black : ""; v.Me.ScreensUntil = v.Turn + 3; v.Me.News.RemoveAll(n => n.Tale is { Tag: "screens", Detail: "steal" }); if (a[1] == "stolen") v.Me.News.Add(new News(Broadcast.Last(v), NewsKind.Rising, "The Rising steals the signal.") { Tale = new Tale("screens") { Detail = "steal", Won = true, On = v.Seat } }); G.Refresh(); break;
+            }
+            case "live":
+            {
+                // The HC of a replay over whatever is on the screen, without the map: live [clear|bought|black|stolen] [private] KIND.. (one story after another, made up like those of "replay")
+                var v = G!.V; await Do(["signal", a.Length > 1 ? a[1] : "clear"]); G.FindChildren("*", "", true, false).OfType<HcLive>().FirstOrDefault(l => l.GetParent() == G)?.QueueFree();
+                var all = v.Happenings.Where(h => a.Length < 3 || a.Contains(h.Kind.ToString())).ToList(); if (all.Count == 0) all = v.Happenings.ToList(); if (a.Contains("private")) all = [.. all.Select((h, i) => i % 2 == 1 ? h with { Only = v.Seat } : h)]; var hc = G.Add(new HcLive()); hc.Begin(v, all.Count); G.GetChildren().OfType<Control>().First(c => c.GetChildCount() > 6 && c is not MapStage).Visible = false;
+                GD.Print("live: " + string.Join(" | ", all.Select(h => $"{h.Kind} {HcLive.Reading(v, h):0.0}")));
+                _ = Run(); break;
+                async Task Run() { for (int i = 0; i < all.Count && IsInstanceValid(hc); i++) { hc.Tell(all[i], false); float t = i == 0 ? -hc.Before : 0, end = HcLive.Reading(v, all[i]); while (t < end && IsInstanceValid(hc)) { await Frames(1); t += (float)GetProcessDeltaTime(); if (IsInstanceValid(hc)) hc.Clock(i, t / end); } } if (IsInstanceValid(hc)) hc.End(false, new Rect2(1000, 790, 150, 92)); }
+            }
             case "faces":
             {
                 var back = Main.Add(new ColorRect { Color = new Godot.Color("0b1220"), ZIndex = 100 }).Fill(); back.Add(Portrait.Sheet4Test(a.Length > 1 ? int.Parse(a[1]) : 0)).Position = new(8, 8); break;
@@ -205,8 +238,8 @@ public partial class Dev : Node
             case "screens":
             {
                 // Every slide of the news screens of a province, side by side: screens ID [mood] [anger] [rebels|war]
-                var facts = CityState.Facts.Of(G!.V, G.Orders, int.Parse(a[1])) with { Mood = (Obedience)(a.Length > 2 ? int.Parse(a[2]) : 0), Anger = a.Length > 3 ? float.Parse(a[3]) : 0 }; if (a.Contains("war")) facts = facts with { War = HappeningKind.Battle }; if (a.Contains("rebels")) facts = facts with { Rebels = true };
-                var back = Main.Add(new ColorRect { Color = Colors.Black, ZIndex = 100 }).Fill(); var grid = back.Add(new GridContainer { Columns = 3 }); for (int i = 0; i < 9; i++) { var s = back.Add(new CityScreens()); s.Show(Lore.Regions[int.Parse(a[1])], facts); s.Slide4Test(i); grid.Add(Kit.Picture(s.GetTexture(), 520, Colors.White)).CustomMinimumSize = new(520, 260); } break;
+                var facts = CityState.Facts.Of(G!.V, G.Orders, int.Parse(a[1])) with { Mood = (Obedience)(a.Length > 2 ? int.Parse(a[2]) : 0), Anger = a.Length > 3 ? float.Parse(a[3]) : 0 }; if (a.Contains("war")) facts = facts with { War = HappeningKind.Battle }; if (a.Contains("rebels")) facts = facts with { Rebels = true, Signal = RedRising.Rules.Signal.Stolen, Program = [.. facts.Program.Select(x => x with { Speaker = "helm", Channel = Channel.Net })] };
+                var back = Main.Add(new ColorRect { Color = Colors.Black, ZIndex = 100 }).Fill(); var grid = back.Add(new GridContainer { Columns = 4 }); for (int i = 0; i < 12; i++) { var s = back.Add(new CityScreens()); s.Show(Lore.Regions[int.Parse(a[1])], facts); s.Slide4Test(i); grid.Add(Kit.Picture(new AtlasTexture { Atlas = s.GetTexture(), Region = i < 11 ? new(0, 0, 1024, 512) : new(0, 512, 1024, 512) }, 396, Colors.White)).CustomMinimumSize = new(396, 198); } break;
             }
             case "still":
             {
@@ -227,10 +260,14 @@ public partial class Dev : Node
                 else if (a[1] == "tell") CityParts.Tell(a[2], float.Parse(a[3])); else if (a[1] == "shaders") CityParts.Again4Test(); else if (a[1] == "people") GD.Print($"people {string.Join(' ', a.Skip(2))}: {stage.People4Test}"); else if (a[1] == "check") GD.Print($"city {stage.Region} check: {stage.Check4Test}");
                 else if (a[1] == "state") stage.Facts4Test(f => { foreach (var x in a.Skip(2)) { var (k, n) = (x.Split('=')[0], float.Parse(x.Split('=')[1])); f = k switch { "forts" => f with { Forts = (int)n }, "mines" => f with { Mines = (int)n }, "markets" => f with { Markets = (int)n }, "troops" => f with { Troops = (int)n }, "mood" => f with { Mood = (Obedience)(int)n }, "anger" => f with { Anger = n }, "rebels" => f with { Rebels = n > 0, Owner = n > 0 ? Region.Rebels : f.Owner, Tint = n > 0 ? Ui.RebelRed : f.Tint, Emblem = n > 0 ? Ui.Mark("rising") : f.Emblem, House = n > 0 ? null : f.House, Charge = n > 0 ? Colors.White : f.Charge }, "sites" => f with { Sites = [.. Enum.GetValues<Works>().Take((int)n)] }, "recruits" => f with { Recruits = (int)n }, "war" => f with { War = n < 0 ? null : (HappeningKind)(int)n }, _ => f }; } return f; });
                 else if (a[1] == "lanes") { var p = stage.Plan4Test!; foreach (var v in p.Avenues) GD.Print($"avenue {v.Width:0} wide, {v.Length:0} long from {v.Line[0]:0} to {v.Line[^1]:0}, districts {string.Join("", v.Rank.Where((_, i) => i % 5 == 0))}, solid {string.Join(' ', p.Roofs.Where(r => p.OnAvenue(r.At, -2) && CityPlan.Whereabouts(v, r.At).Off < v.Width / 2 - 2).Take(8).Select(r => $"{r.At:0}:{r.W:0}x{r.D:0}"))}"); foreach (var g in p.Gates) GD.Print($"gate at {g.At:0}, {g.Width:0} wide, to {g.Rank}{(g.Great ? ", great" : "")}"); }
+                // freeze [PICTURE.png] keeps one picture of the city, which costs nothing to draw from then on, and writes it down. still PICTURE.png shows such a file, thaw ends it
+                else if (a[1] == "freeze") { CityStage.Still4Test = true; await Frames(3); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var img = stage.View4Test(); if (a.Length > 2) img.SavePng(a[2]); stage.Freeze4Test(img); }
+                else if (a[1] == "wait") { var w = System.Diagnostics.Stopwatch.StartNew(); while (!stage.Ready4Test && w.Elapsed.TotalSeconds < 70) await Frames(1); }
+                else if (a[1] is "still" or "thaw") stage.Freeze4Test(a[1] == "thaw" ? null : Image.LoadFromFile(a[2]));
                 else if (a[1] is "meet" or "ask")
                 {
                     // Time stands still, or on a slow machine whoever walks would be gone before the pointer arrives.
-                    var hud = stage.GetChildren().OfType<CityHud>().First(); CityStage.Still4Test = true; if (hud.Face4Test(a[2] == "any" ? "" : a[2], a.Length > 3 ? int.Parse(a[3]) : 0) is { } p) await Do([a[1] == "meet" ? "move" : "click", $"{p.X}", $"{p.Y}"]); else GD.Print("nobody there"); await Frames(2); GD.Print(hud.Words4Test); CityStage.Still4Test = false;
+                    var hud = stage.GetChildren().OfType<CityHud>().First(); bool still = CityStage.Still4Test; CityStage.Still4Test = true; if (hud.Face4Test(a[2] == "any" ? "" : a[2], a.Length > 3 ? int.Parse(a[3]) : 0) is { } p) await Do([a[1] == "meet" ? "move" : "click", $"{p.X}", $"{p.Y}"]); else GD.Print("nobody there"); await Frames(2); GD.Print(hud.Words4Test); CityStage.Still4Test = still;
                 }
                 else if (a[1] == "plan") { CityParts.Load(); var img = CityMap4Test.Draw(new CityPlan(int.Parse(a[2]))); img.SavePng(a[3]); }
                 else { G.Map.Visible = false; CityStage.Fast4Test = true; var w = System.Diagnostics.Stopwatch.StartNew(); stage.Open(G.V, G.Orders, int.Parse(a[1])); while (!stage.Ready4Test && w.Elapsed.TotalSeconds < 70 && stage.Region >= 0) await Frames(1); GD.Print($"city {a[1]} after {w.Elapsed.TotalSeconds:0.0} s: {stage.State4Test}"); }
@@ -249,7 +286,7 @@ public partial class Dev : Node
                 pointer = new(float.Parse(a[1]), float.Parse(a[2])); Input.WarpMouse(pointer); await Frames(1); foreach (bool down in new[] { true, false }) { var p = pointer; Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = down }); await Frames(2); } break;
             case "press":
             {
-                string text = string.Join(' ', a.Skip(1)); if (Main.FindChildren("*", "", true, false).OfType<Button>().LastOrDefault(b => b.IsVisibleInTree() && (b.Text == text || b.TooltipText.Split('\n')[0] == text)) is not { } b) { GD.PushError("no button " + text); break; }
+                string text = string.Join(' ', a.Skip(1)); var all = Main.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.IsVisibleInTree()).ToList(); if ((all.LastOrDefault(b => b.Text == text || b.TooltipText.Split('\n')[0] == text) ?? all.LastOrDefault(b => (b.Text == "" ? b.TooltipText : b.Text).StartsWith(text))) is not { } b) { GD.PushError("no button " + text); break; }
                 var at = b.GetGlobalTransformWithCanvas() * (b.Size / 2) * GetViewport().GetFinalTransform().Scale; await Do(["click", $"{at.X}", $"{at.Y}"]); break;
             }
             case "key": foreach (bool down in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = down }); await Frames(2); break;
@@ -303,9 +340,14 @@ public partial class Dev : Node
                 sheet!.SavePng(a[1]); break;
             }
             case "jank": { var all = new List<double>(); var w = System.Diagnostics.Stopwatch.StartNew(); double was = 0; while (w.Elapsed.TotalSeconds < float.Parse(a[1])) { await Frames(1); all.Add(w.Elapsed.TotalMilliseconds - was); was = w.Elapsed.TotalMilliseconds; } GD.Print($"jank: {all.Count} frames, median {all.Order().ElementAt(all.Count / 2):0} ms, longest {string.Join(' ', all.OrderDescending().Take(8).Select(x => $"{x:0}"))} ms"); break; }
+            case "hc": await HcTest4Test.Run(a, Main, Frames); break;   // pictures of the HC, see HcTest.cs
             case "quit": Main.Quit(); break;
             // Plays the tutorial: lesson <good|wrong|early|leave|help|sizes> [first chapter, or 0 to go on] [last chapter] [folder for pictures]
             case "lesson": { var t = this.Add(new TutorialTest { Main = Main, Way = a[1], Chapter = a.Length > 2 ? int.Parse(a[2]) - 1 : 0, Shots = a.Length > 4 && a[4] != "talk" ? a[4] : "", Talk = a.Contains("talk") }); await t.Play(a.Length > 3 ? int.Parse(a[3]) : 99); break; }
+            // guide STEP [CHAPTER] : the lessons at one step, with everything prepared for it. guide steps : prints the names of all steps. guide finish : the page after the last one. guide note KEY : one of the notes in the first match
+            case "guide":
+                if (a.Length > 2 && a[1] != "note") { Main.Start(Teach.Lesson(int.Parse(a[2]) - 1)); await Frames(12); }
+                if (a[1] == "steps") GD.Print("steps: ", G!.Guide!.Steps4Test); else if (a[1] == "note") { Teach.Hints = true; (G!.GetChildren().OfType<Hints>().FirstOrDefault() ?? G.Add(new Hints(G))).Show4Test(a[2]); } else if (a[1] == "finish") { LessonDialog.Finish(G!); await Frames(3); } else { G!.Guide!.Go4Test(a[1]); await Frames(30); GD.Print($"at {G.Guide.Now?.Id}: {G.Guide.NowWay?.Do}, aim {G.Guide.NowAt}, card {G.Guide.CardAt}"); } break;
             default: GD.PushError("unknown command " + a[0]); break;
         }
     }

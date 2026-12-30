@@ -7,8 +7,8 @@ namespace RedRising;
 public enum Look { Normal, Primary, Ghost, Danger }
 
 /// <summary>
-/// The building blocks every panel and window is made of. Spacing follows steps of 4. Panels are glass over the map,
-/// cards sit on panels, and only one Primary button is shown at a time in any panel.
+/// The building blocks every panel and window is made of. Spacing follows steps of 4. Panels are graphite plates with a thin white frame and square corners,
+/// a band of ticks runs under every heading, whatever is chosen lies on a silver plate, and only one Primary button is shown at a time in any panel.
 /// </summary>
 public static class Kit
 {
@@ -29,38 +29,37 @@ public static class Kit
         }
         t.SetStylebox("panel", "PanelContainer", Glass());
         // The shadow is part of the tooltip's window. It has to stay smaller than the 10 pixels between a tooltip and the mouse, or the tooltip swallows the next click.
-        var tip = Ui.Box(new Color("070b14"), 0, new Color("3b4d73"), 1, 6); tip.ContentMarginLeft = tip.ContentMarginRight = 14; tip.ContentMarginTop = tip.ContentMarginBottom = 10; tip.ShadowColor = new(0, 0, 0, .5f); tip.ShadowSize = 8;
-        t.SetStylebox("panel", "TooltipPanel", tip); t.SetColor("font_color", "TooltipLabel", Ui.Text); t.SetFontSize("font_size", "TooltipLabel", 15);
-        foreach (var (n, c, h) in new[] { ("slider", Ui.Line, 2), ("grabber_area", Ui.Accent, 2), ("grabber_area_highlight", Ui.Accent, 2) }) { var s = Ui.Box(c, 0, null, 0, 2); s.ContentMarginTop = s.ContentMarginBottom = h; t.SetStylebox(n, "HSlider", s); }
+        var tip = Ui.Box(Ui.Silver); tip.ContentMarginLeft = tip.ContentMarginRight = 14; tip.ContentMarginTop = tip.ContentMarginBottom = 10; tip.ShadowColor = new(0, 0, 0, .5f); tip.ShadowSize = 8;
+        t.SetStylebox("panel", "TooltipPanel", tip); t.SetColor("font_color", "TooltipLabel", Ui.Onyx); t.SetFontSize("font_size", "TooltipLabel", 15);
+        foreach (var (n, c, h) in new[] { ("slider", Ui.Line, 1), ("grabber_area", Ui.Accent, 1), ("grabber_area_highlight", Ui.Accent, 1) }) { var s = Ui.Box(c); s.ContentMarginTop = s.ContentMarginBottom = h; t.SetStylebox(n, "HSlider", s); }
         foreach (var bar in new[] { "VScrollBar", "HScrollBar" })
         {
-            var track = Ui.Box(Colors.Transparent, 0, null, 0, 3); track.ContentMarginLeft = track.ContentMarginRight = 3; t.SetStylebox("scroll", bar, track);
-            t.SetStylebox("grabber", bar, Ui.Box(Ui.Line, 0, null, 0, 3)); t.SetStylebox("grabber_highlight", bar, Ui.Box(Ui.Mute, 0, null, 0, 3)); t.SetStylebox("grabber_pressed", bar, Ui.Box(Ui.Dim, 0, null, 0, 3));
+            var track = Ui.Box(Colors.Transparent); track.ContentMarginLeft = track.ContentMarginRight = 3; t.SetStylebox("scroll", bar, track);
+            t.SetStylebox("grabber", bar, Ui.Box(Ui.Line)); t.SetStylebox("grabber_highlight", bar, Ui.Box(Ui.Mute)); t.SetStylebox("grabber_pressed", bar, Ui.Box(Ui.Silver));
         }
         t.SetConstant("separation", "VBoxContainer", 8); t.SetConstant("separation", "HBoxContainer", 8);
         return t;
     }
 
-    /// <summary>The translucent panel that floats over the map.</summary>
-    public static StyleBoxFlat Glass(int pad = 16)
-    {
-        var s = Ui.Box(Ui.Glass, pad, Ui.Faint, 1, 8); s.ShadowColor = new(0, 0, 0, .35f); s.ShadowSize = 14; return s;
-    }
+    /// <summary>The graphite plate that floats over the map, in its thin white frame.</summary>
+    public static StyleBoxFlat Glass(int pad = 16) => Ui.Box(Ui.Glass, pad, Ui.Line);
+    /// <summary>The plate of windows and dialogs. Nothing shines through it, and it lifts off whatever lies below.</summary>
+    public static StyleBoxFlat Slab(int pad = 0) { var s = Ui.Box(Ui.Panel, pad, new Color(1, 1, 1, .42f)); s.ShadowColor = new(0, 0, 0, .55f); s.ShadowSize = 28; return s; }
 
     static void Paint(Look look, Action<string, StyleBox> box, Action<string, Color> color)
     {
-        StyleBoxFlat B(Color bg, Color? line) { var s = Ui.Box(bg, 0, line, 1, 5); s.ContentMarginLeft = s.ContentMarginRight = 14; s.ContentMarginTop = s.ContentMarginBottom = 7; return s; }
-        var clear = Colors.Transparent; var a = Ui.Accent;
-        var (n, h, p, line, text) = look switch
+        StyleBoxFlat B(Color bg, Color? line) { var s = Ui.Box(bg, 0, line); s.ContentMarginLeft = s.ContentMarginRight = 14; s.ContentMarginTop = s.ContentMarginBottom = 7; return s; }
+        var clear = Colors.Transparent; var a = Ui.Accent; static Color White(float alpha) => new(1, 1, 1, alpha);
+        var (n, h, p, line, over, text) = look switch
         {
-            Look.Primary => (a, a.Lightened(.18f), a.Darkened(.15f), (Color?)null, new Color("0a0f1a")),
-            Look.Ghost => (clear, new Color(1, 1, 1, .07f), new Color(1, 1, 1, .12f), null, Ui.Dim),
-            Look.Danger => (new Color("3a1620"), new Color("571d2b"), new Color("2a1018"), new Color("8a2f3f"), new Color("ffb3a8")),
-            _ => (Ui.Raised, Ui.Hover, Ui.Faint, Ui.Line, Ui.Text),
+            Look.Primary => (a, a.Lightened(.22f), a.Darkened(.15f), (Color?)null, (Color?)null, Ui.Onyx),
+            Look.Ghost => (clear, White(.09f), White(.16f), null, null, Ui.Dim),
+            Look.Danger => (new Color(Ui.Bad, .08f), new Color(Ui.Bad, .22f), new Color(Ui.Bad, .32f), new Color(Ui.Bad, .5f), Ui.Bad, new Color("ffb9ad")),
+            _ => (White(.04f), White(.13f), White(.2f), Ui.Line, White(.75f), Ui.Text),
         };
-        box("normal", B(n, line)); box("hover", B(h, look == Look.Normal ? a : line)); box("pressed", B(p, look == Look.Normal ? a : line)); box("hover_pressed", B(p, line));
-        box("disabled", B(look == Look.Ghost ? clear : new Color("121a2b"), look == Look.Ghost ? null : Ui.Faint)); var f = Ui.Box(clear, 0, a, 2, 6); f.DrawCenter = false; f.SetExpandMarginAll(2); box("focus", f);
-        color("font_color", text); color("font_hover_color", look == Look.Primary ? text : look == Look.Ghost ? Ui.Text : text); color("font_pressed_color", text); color("font_focus_color", text); color("font_hover_pressed_color", text); color("font_disabled_color", Ui.Mute);
+        box("normal", B(n, line)); box("hover", B(h, over)); box("pressed", B(p, over)); box("hover_pressed", B(p, over));
+        box("disabled", B(clear, look == Look.Ghost ? null : Ui.Faint)); var f = Ui.Box(clear, 0, Ui.Text); f.DrawCenter = false; f.SetExpandMarginAll(3); box("focus", f);
+        color("font_color", text); color("font_hover_color", look == Look.Ghost ? Ui.Text : text); color("font_pressed_color", text); color("font_focus_color", text); color("font_hover_pressed_color", text); color("font_disabled_color", Ui.Mute);
         color("icon_normal_color", text); color("icon_hover_color", look == Look.Ghost ? Ui.Text : text); color("icon_pressed_color", text); color("icon_focus_color", text); color("icon_hover_pressed_color", text); color("icon_disabled_color", Ui.Mute);
     }
 
@@ -91,11 +90,17 @@ public static class Kit
         if (wrap) { l.AutowrapMode = TextServer.AutowrapMode.WordSmart; l.Grow().Min(60); }
         return l;
     }
-    static readonly Font spaced = new FontVariation { BaseFont = Ui.CondSemi, SpacingGlyph = 1 };
-    /// <summary>A quiet heading above a group, with a hairline running to the edge.</summary>
+    /// <summary>The heading of a group, in the lettering of the Golds, over a band of ticks that runs to the edge.</summary>
     public static Control Heading(string text, string icon = "")
     {
-        var r = Row(8); if (icon != "") r.Add(Icon(icon, 16, Ui.Accent)); r.Add(Label(text, 15, Ui.Accent, spaced)); r.Add(Rule()).Grow().Mid(); return r;
+        var c = Col(6); var r = c.Add(Row(8)); if (icon != "") r.Add(Icon(icon, 16)); r.Add(Label(text, 13, Ui.Text, Ui.Head)); c.Add(Ticks()); return c.Grow();
+    }
+    static ImageTexture? comb;
+    /// <summary>The band of short upright ticks that runs under the titles of the books.</summary>
+    public static Control Ticks(int high = 5, Color? tint = null)
+    {
+        if (comb == null) { var i = Image.CreateEmpty(4, 1, false, Image.Format.Rgba8); i.Fill(new(1, 1, 1, 0)); i.SetPixel(0, 0, Colors.White); comb = ImageTexture.CreateFromImage(i); }
+        return new TextureRect { Texture = comb, StretchMode = TextureRect.StretchModeEnum.Tile, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, SelfModulate = tint ?? new(1, 1, 1, .42f), CustomMinimumSize = new(0, high) }.Quiet().Grow();
     }
     public static TextureRect Icon(string name, int size = 18, Color? tint = null) => Picture(Ui.Icon(name), size, tint);
     public static TextureRect Picture(Texture2D t, int size, Color? tint = null) => new TextureRect
@@ -108,7 +113,7 @@ public static class Kit
     public static PanelContainer Card(out VBoxContainer body, int pad = 12, Color? edge = null, Color? bg = null, int gap = 6)
     {
         var p = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Pass };
-        p.AddThemeStyleboxOverride("panel", Shared($"card {bg?.ToRgba32()} {edge?.ToRgba32()} {pad}", () => { var s = Ui.Box(bg ?? Ui.Raised, pad, null, 0, 6); if (edge is { } e) { s.BorderColor = e; s.BorderWidthLeft = 3; } return s; })); body = p.Add(Col(gap)); return p;
+        p.AddThemeStyleboxOverride("panel", Shared($"card {bg?.ToRgba32()} {edge?.ToRgba32()} {pad}", () => { var s = Ui.Box(bg ?? Ui.Raised, pad); if (edge is { } e) { s.BorderColor = e; s.BorderWidthLeft = 3; } return s; })); body = p.Add(Col(gap)); return p;
     }
     /// <summary>The crest of a House. Small ones are a plain shield in its color.</summary>
     public static Control Badge(HouseId h, int size) => size < 38 ? new Shield { House = h }.Min(size, size).Mid().Quiet() : Picture(Ui.Crest(h), size, Colors.White);
@@ -134,20 +139,20 @@ public static class Kit
     public static RichButton IconButton(string icon, Action press, string tip, int size = 36, string? problem = null, bool lit = false)
     {
         var b = Button("", press, problem, tip, Look.Ghost, icon); b.CustomMinimumSize = new(size, size); b.IconAlignment = HorizontalAlignment.Center; b.AddThemeConstantOverride("icon_max_width", size * 6 / 10);
-        foreach (var s in States) b.AddThemeStyleboxOverride(s, Shared($"icon {s} {lit}", () => { var x = (StyleBoxFlat)b.GetThemeStylebox(s).Duplicate(); x.SetContentMarginAll(2); if (lit && s != "disabled") { x.BgColor = new(Ui.Accent, .18f); x.BorderColor = Ui.Accent; x.SetBorderWidthAll(1); } return x; }));
-        if (lit) b.AddThemeColorOverride("icon_normal_color", Ui.Accent);
+        foreach (var s in States) b.AddThemeStyleboxOverride(s, Shared($"icon {s} {lit}", () => { var x = (StyleBoxFlat)b.GetThemeStylebox(s).Duplicate(); x.SetContentMarginAll(2); if (lit && s != "disabled") { x.BgColor = Ui.Silver; } return x; }));
+        if (lit) { b.AddThemeColorOverride("icon_normal_color", Ui.Onyx); b.AddThemeColorOverride("icon_hover_color", Ui.Onyx); }
         return b;
     }
     public static readonly string[] States = ["normal", "hover", "pressed", "disabled"];
     /// <summary>A row of buttons of which one is chosen.</summary>
     public static Control Choice<T>(IEnumerable<(T Value, string Name, string Tip)> items, T chosen, Action<T> pick, string? problem = null, int font = 15)
     {
-        var frame = new PanelContainer(); frame.AddThemeStyleboxOverride("panel", Ui.Box(new Color("0a101c"), 3, Ui.Faint, 1, 6)); var row = frame.Add(Row(3));
+        var frame = new PanelContainer(); frame.AddThemeStyleboxOverride("panel", Shared("choice", () => Ui.Box(new Color(0, 0, 0, .35f), 1, Ui.Line))); var row = frame.Add(Row(0)); bool first = true;
         foreach (var (value, name, tip) in items)
         {
-            bool on = EqualityComparer<T>.Default.Equals(value, chosen); var b = row.Add(Button(name, () => pick(value), problem, tip, Look.Ghost)).Grow(); b.AddThemeFontSizeOverride("font_size", font);
-            foreach (var s in States) b.AddThemeStyleboxOverride(s, Shared($"choice {s} {on}", () => { var x = Ui.Box(on ? new Color(Ui.Accent, .22f) : s == "hover" ? new Color(1, 1, 1, .06f) : Colors.Transparent, 0, on ? Ui.Accent : null, 1, 4); x.ContentMarginLeft = x.ContentMarginRight = 8; x.ContentMarginTop = x.ContentMarginBottom = 5; return x; }));
-            if (on) b.AddThemeColorOverride("font_color", Ui.Text);
+            bool on = EqualityComparer<T>.Default.Equals(value, chosen), wall = !first; first = false; var b = row.Add(Button(name, () => pick(value), problem, tip, Look.Ghost)).Grow(); b.AddThemeFontSizeOverride("font_size", font);
+            foreach (var s in States) b.AddThemeStyleboxOverride(s, Shared($"choice {s} {on} {wall}", () => { var x = Ui.Box(on ? Ui.Silver : s == "hover" ? new Color(1, 1, 1, .1f) : Colors.Transparent, 0, Ui.Line, 0); x.BorderWidthLeft = wall && !on ? 1 : 0; x.ContentMarginLeft = x.ContentMarginRight = 8; x.ContentMarginTop = x.ContentMarginBottom = 6; return x; }));
+            if (on) { b.AddThemeFontOverride("font", Ui.Semi); foreach (var c in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color" }) b.AddThemeColorOverride(c, Ui.Onyx); }
         }
         return frame;
     }
@@ -204,7 +209,23 @@ public static class RichTip
             float w = l.GetThemeFont("font").GetStringSize(l.Text, fontSize: 16).X; if (w > 330) { l.AutowrapMode = TextServer.AutowrapMode.WordSmart; l.CustomMinimumSize = new(330, 0); }
             col.Add(l); first = false;
         }
-        return col;
+        return Etch(col);
+    }
+    /// <summary>Tooltips lie on silver. Whatever was made for a dark plate gets its words, lines and icons in black or in a dark tone of its hue.</summary>
+    public static T Etch<T>(T on) where T : Control
+    {
+        switch (on as Control)
+        {
+            case Label l: l.AddThemeColorOverride("font_color", l.HasThemeColorOverride("font_color") ? Dark(l.GetThemeColor("font_color")) : Ui.Onyx); break;
+            case TextureRect t when t.SelfModulate != Colors.White: t.SelfModulate = Dark(t.SelfModulate); break;   // pure white is a picture in its own colors
+            case ColorRect r: r.Color = Dark(r.Color); break;
+        }
+        foreach (var c in on.GetChildren().OfType<Control>()) Etch(c); return on;
+    }
+    static Color Dark(Color c)
+    {
+        float l = c.Luminance; if (c.S < .12f) return l > .8f ? new(Ui.Onyx, c.A) : new(new Color("3c3e43"), c.A);
+        var d = Color.FromHsv(c.H, Math.Min(1, c.S * 1.35f + .1f), c.V, c.A); float k = Math.Min(1, .3f / Math.Max(.01f, d.Luminance)); return new(d.R * k, d.G * k, d.B * k, c.A);
     }
 }
 
@@ -212,11 +233,13 @@ public static class RichTip
 public partial class ActionRow : RichButton
 {
     public ActionRow() { }
+    /// <summary>What the row was made of, for a panel that sets its rows in another way.</summary>
+    public readonly (string Icon, string Title, string Effect, Price Price, string? Problem, Color? Tint, Action? Press) Made;
     public ActionRow(string icon, string title, string effect, Price price, string? problem, string tip, Action press, GameScreen? g, Color? tint = null)
     {
         // The reason why not takes the place of the effect on the row, so the tooltip has to name the effect.
-        Disabled = problem != null; TooltipText = title + (problem == null || effect == "" ? "" : "\n" + effect.Replace("\n", ", ").TrimEnd('.') + ".") + (tip == "" ? "" : "\n" + tip) + "\nCost: " + Kit.CostText(price) + (problem == null ? "" : "\n!" + problem); Pressed += press;
-        foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared("action " + s, () => Ui.Box(s switch { "hover" => Ui.Hover, "pressed" => Ui.Faint, "disabled" => new Color(Ui.Raised, .35f), _ => Ui.Raised }, 0, s is "hover" or "pressed" ? Ui.Accent : null, 1, 5)));
+        Disabled = problem != null; TooltipText = title + (problem == null || effect == "" ? "" : "\n" + effect.Replace("\n", ", ").TrimEnd('.') + ".") + (tip == "" ? "" : "\n" + tip) + "\nCost: " + Kit.CostText(price) + (problem == null ? "" : "\n!" + problem); Pressed += press; Made = (icon, title, effect, price, problem, tint, press);
+        foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared("action " + s, () => Ui.Box(new Color(1, 1, 1, s switch { "hover" => .1f, "pressed" => .16f, "disabled" => 0, _ => .045f }), 0, s is "hover" or "pressed" ? Ui.Accent : s == "disabled" ? new(1, 1, 1, .07f) : Ui.Faint)));
         var pad = this.Add(Kit.Pad(10, 6, 10, 6).Quiet()).Fill(); var row = pad.Add(Kit.Row(10).Quiet());
         row.Add(Kit.Icon(icon, 22, problem != null ? Ui.Mute : tint ?? Ui.Accent)); var col = row.Add(Kit.Col(-2).Quiet()).Grow().Mid();
         col.Add(Kit.Label(title, 16, problem != null ? Ui.Dim : Ui.Text, Ui.Medium)).Quiet(); string sub = problem ?? effect;
@@ -234,8 +257,65 @@ public partial class Disc : Control
     public Disc() => TextureFilter = TextureFilterEnum.LinearWithMipmaps;
     public override void _Draw()
     {
-        float r = Math.Min(Size.X, Size.Y) / 2; var c = Size / 2; DrawCircle(c, r, new Color("0a101c"), true, -1, true); DrawCircle(c, r - 1, new(Tint, .16f), true, -1, true); DrawArc(c, r - 1, 0, Mathf.Tau, 48, Tint, Math.Max(1.5f, r * .07f), true);
+        float r = Math.Min(Size.X, Size.Y) / 2; var c = Size / 2; DrawCircle(c, r, Ui.Onyx, true, -1, true); DrawArc(c, r - 1, 0, Mathf.Tau, 48, Tint, Math.Max(1.3f, r * .06f), true);
         if (Picture != null) { float s = r * 1.24f; DrawTextureRect(Picture, new Rect2(c - new Vector2(s, s) / 2, new(s, s)), false, Tint); }
+    }
+}
+
+/// <summary>
+/// The sign under which the Society speaks: a pyramid in a double ring, with three stepped bars on either side for wings. The tip of the pyramid is the metal of whoever is shown.
+/// The wings can count something from the tip of the left one to the tip of the right one: what has passed is a solid bar, and what is to come is one upright tick for each step.
+/// It is drawn around the middle of the control, however small that is, and nothing of it takes the mouse.
+/// </summary>
+public partial class Wings : Control
+{
+    // One shader draws all of it, so that every slanted edge is clean at any size. Lengths are in units of which the ring has 36.
+    static readonly Shader look = new() { Code = """
+        shader_type canvas_item;
+        uniform vec2 room; uniform float unit; uniform vec4 ink : source_color; uniform vec4 lit : source_color; uniform vec4 back : source_color; uniform float share; uniform float steps; uniform float dim;
+        uniform float reach; const float R = 36.0, GAP = 6.0;
+        float in_(float far, float px) { return 1.0 - smoothstep(-px, px, far); }
+        float seg(vec2 p, vec2 a, vec2 b) { vec2 n = normalize(vec2(b.y - a.y, a.x - b.x)); return dot(p - a, n); }
+        void fragment() {
+            vec2 p = (UV - 0.5) * room / unit; float px = 0.55 * fwidth(p.x), d = length(p), x = abs(p.x); vec4 c = vec4(ink.rgb, 0.0);
+            // The wings: three bars whose inner ends follow the ring and whose outer ends are cut like feathers.
+            float root = R + GAP, span = reach, t = p.x < 0.0 ? 0.5 - 0.5 * (x - root) / span : 0.5 + 0.5 * (x - root) / span; float wing = 0.0;
+            for (int i = 0; i < 3; i++) { float y = p.y + 16.2 - 9.8 * float(i), tip = root + span * (1.0 - 0.2 * float(i)) - y * 1.15; wing = max(wing, min(min(smoothstep(-px, px, y), smoothstep(-px, px, 3.4 - y)), smoothstep(-px, px, tip - x))); }
+            wing *= smoothstep(-px, px, d - root);
+            if (wing > 0.0) {
+                float past = in_((t - share) * 2.0 * span, px), tick = dim * 0.62;
+                if (steps > 0.5) { float w = 2.0 * span / steps, near = abs(fract(t * steps) - 0.5) * w; tick = dim * (0.30 + 0.70 * in_(near - 0.55, px)); }
+                c = vec4(mix(ink.rgb, lit.rgb, past), wing * max(past * lit.a, tick * (1.0 - past)));
+            }
+            // The disc, a strong ring and a fine one inside it.
+            float disc = in_(d - R, px); c = mix(c, vec4(back.rgb, 1.0), disc * back.a); if (back.a < 0.01 && disc > 0.0) c = mix(c, vec4(ink.rgb, 0.0), disc);
+            float line = max(in_(abs(d - R + 1.15) - 1.15, px), 0.42 * in_(abs(d - R + 4.6) - 0.38, px));
+            // The pyramid. Its uppermost stone stands apart.
+            vec2 q = vec2(x, p.y); float edge = max(seg(q, vec2(0.0, -27.6), vec2(24.4, 14.8)), p.y - 14.8), cap = -14.6, wide = 2.15;
+            float body = max(in_(abs(edge + wide * 0.5) - wide * 0.5, px) * smoothstep(-px, px, p.y - cap - 1.3), in_(max(edge, abs(p.y - cap - 2.2) - 0.9), px));
+            float tip = in_(max(edge, p.y - cap + 1.3), px); line = max(line, body);
+            c = mix(c, vec4(ink.rgb, 1.0), line * ink.a); c = mix(c, vec4(lit.rgb, 1.0), tip * lit.a); COLOR = c;
+        }
+        """ };
+    public Color Ink = Ui.Text, Lit = Ui.Accent, Back = Ui.Onyx, Tone = Ui.Dim; public string Text = "", Under = "";
+    /// <summary>How much of the wings is lit, from 0 to 1. With Steps the rest is that many ticks, and without it a dim bar. Faint is how much of the rest is seen.</summary>
+    public float Share = 1; public int Steps; public float Faint = .5f; public float Radius = 36, Reach = 94;
+    /// <summary>How far the longest bars reach from the middle, for a radius.</summary>
+    public static float Span(float radius, float reach = 94) => radius / 36 * (42 + reach);
+    ShaderMaterial? skin; ColorRect? face;
+    public override void _Ready() { skin = new() { Shader = look }; face = this.Add(new ColorRect { Material = skin, ShowBehindParent = true }).Quiet(); Resized += Fit; Fit(); }
+    void Fit() { float k = Radius / 36; var room = new Vector2(2 * (44 + Reach), 76) * k; (face!.Size, face.Position) = (room, (Size - room) / 2); skin!.SetShaderParameter("room", room); skin.SetShaderParameter("unit", k); skin.SetShaderParameter("reach", Reach); Paint(); }
+    /// <summary>Takes over colors and numbers that have changed.</summary>
+    public void Paint()
+    {
+        if (skin == null) return; skin.SetShaderParameter("ink", Ink); skin.SetShaderParameter("lit", Lit); skin.SetShaderParameter("back", Back); skin.SetShaderParameter("share", Share); skin.SetShaderParameter("dim", Faint);
+        int n = Steps; while (n > 0 && Radius / 36 * 2 * Reach / n < 3.6f) n /= 2; skin.SetShaderParameter("steps", (float)n); QueueRedraw();   // in a long match one tick stands for several turns
+    }
+    public override void _Draw()
+    {
+        float k = Radius / 36; var c = Size / 2;
+        void Say(string s, Font f, float size, float y, Color tint) { int n = (int)MathF.Round(size * k); if (s != "") DrawString(f, new(c.X - f.GetStringSize(s, fontSize: n).X / 2, c.Y + y * k), s, fontSize: n, modulate: tint); }
+        Say(Text, Ui.CondBold, Text.Length > 2 ? 16.5f : 20, 10.4f, Ink); Say(Under, Ui.CondSemi, 12, 27.2f, Tone);
     }
 }
 
@@ -249,7 +329,7 @@ public partial class Shield : Control
     public static void Paint(CanvasItem on, HouseId h, Vector2 mid, float size, float alpha = 1)
     {
         void Put(Texture2D t, float s, float up, Color c) => on.DrawTextureRect(t, new Rect2(mid - new Vector2(s, s) / 2 - new Vector2(0, up), new(s, s)), false, c with { A = c.A * alpha });
-        Put(Ui.Shield, size, 0, new("0a0f1a")); Put(Ui.Shield, size - 2, 0, Ui.Of(h).Lerp(Colors.White, .35f)); Put(Ui.Shield, size - 4, 0, Ui.Of(h)); Put(Ui.Small(h), size * .7f, size * .045f, Ui.Charge(h));
+        Put(Ui.Shield, size, 0, Ui.Onyx); Put(Ui.Shield, size * .92f, size * .012f, Colors.White); Put(Ui.Shield, size * .84f, size * .02f, Ui.Of(h)); Put(Ui.Small(h), size * .44f, size * .15f, Ui.Charge(h));
     }
 }
 
@@ -261,8 +341,7 @@ public partial class Meter : Control
     public Meter(double value, Color fill, int height = 6, params double[] marks) { Value = value; Fill = fill; Marks = marks; CustomMinimumSize = new(30, height); SizeFlagsVertical = SizeFlags.ShrinkCenter; MouseFilter = MouseFilterEnum.Pass; }
     public override void _Draw()
     {
-        float r = Size.Y / 2; DrawStyleBox(Ui.Box(new Color("070b14"), 0, null, 0, (int)r), new Rect2(Vector2.Zero, Size));
-        float w = Size.X * (float)Math.Clamp(Value / 100, 0, 1); if (w > 1) DrawStyleBox(Ui.Box(Fill, 0, null, 0, (int)r), new Rect2(0, 0, Math.Max(w, Size.Y), Size.Y));
-        foreach (var m in Marks) DrawRect(new Rect2(Size.X * (float)m / 100, 0, 1, Size.Y), new(1, 1, 1, .45f));
+        DrawRect(new Rect2(Vector2.Zero, Size), new(.55f, .56f, .58f, .3f)); float w = Size.X * (float)Math.Clamp(Value / 100, 0, 1); if (w > .5f) DrawRect(new Rect2(0, 0, w, Size.Y), Fill);
+        foreach (var m in Marks) DrawRect(new Rect2(Size.X * (float)m / 100, 0, 1, Size.Y), new(1, 1, 1, .55f));
     }
 }

@@ -76,7 +76,7 @@ public partial class Pageant : Control
 /// <summary>A reel that is played on a Pageant.</summary>
 public abstract class Tableau(int region) : Reel
 {
-    protected Pageant P = null!; protected readonly int Region = region; protected abstract CityLook Look { get; }
+    protected Pageant P = null!; protected readonly int Region = region; protected abstract CityLook Look { get; } public override int Where => Region;
     /// <summary>Puts everything on the stage that does not change.</summary>
     protected abstract void Build();
     protected abstract void Play(float t);

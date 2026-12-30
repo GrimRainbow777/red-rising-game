@@ -41,6 +41,10 @@ public sealed class LocalMatch(Engine engine) : IMatch
     public Lesson? Lesson => engine.S.Lesson;
     /// <summary>The tutorial prepares its lessons with this. No other match may be touched.</summary>
     public bool Prepare(Func<GameState, bool> change) => Lesson != null && !engine.S.Over && change(engine.S);
+#if DEBUG
+    /// <summary>Changes the match for a picture or a test.</summary>
+    public void Change4Test(Action<GameState> change) => change(engine.S);
+#endif
     /// <summary>The tutorial has a save of its own, so that it never takes the place of a match.</summary>
     public string? Keep() => SaveAs(Lesson != null ? LessonSave : AutoSave);
 

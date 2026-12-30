@@ -10,26 +10,26 @@ public partial class Tile : RichButton
 {
     public readonly MarginContainer Body = null!; public Func<Control>? Ledger;
     public Tile() { }
-    /// <param name="back">What fills the tile at rest. Lit adds the frame of the chosen item.</param>
-    public Tile(Action press, string tip = "", int x = 8, int y = 6, Color? back = null, bool lit = false, int radius = 6)
+    /// <param name="back">What fills the tile at rest. A lit one is the chosen item: a silver plate, on which everything has to be black.</param>
+    public Tile(Action press, string tip = "", int x = 8, int y = 6, Color? back = null, bool lit = false)
     {
         // Enter always ends the turn, so nothing on the panels may keep the keyboard after a click.
         TooltipText = tip; FocusMode = FocusModeEnum.None; Pressed += press; var rest = back ?? Colors.Transparent;
-        void Paint(string state, Color c) => AddThemeStyleboxOverride(state, Kit.Shared($"tile {c.ToRgba32()} {lit} {radius}", () => Ui.Box(c, 0, lit ? Ui.Accent : null, 1, radius)));
-        Paint("normal", lit ? new(Ui.Accent, .16f) : rest); Paint("disabled", rest); Paint("hover", lit ? new(Ui.Accent, .24f) : rest.Blend(new(1, 1, 1, .07f))); Paint("pressed", lit ? new(Ui.Accent, .3f) : rest.Blend(new(1, 1, 1, .12f)));
+        void Paint(string state, Color c) => AddThemeStyleboxOverride(state, Kit.Shared($"tile {c.ToRgba32()} {lit}", () => Ui.Box(c)));
+        Paint("normal", lit ? Ui.Silver : rest); Paint("disabled", rest); Paint("hover", lit ? Colors.White : rest.Blend(new(1, 1, 1, .09f))); Paint("pressed", lit ? Ui.Silver.Darkened(.1f) : rest.Blend(new(1, 1, 1, .16f)));
         Body = this.Add(Kit.Pad(x, y, x, y)).Fill(); Body.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled; Body.MinimumSizeChanged += () => CustomMinimumSize = Body.GetCombinedMinimumSize();
     }
-    public override GodotObject _MakeCustomTooltip(string text) => Ledger?.Invoke() ?? base._MakeCustomTooltip(text);
+    public override GodotObject _MakeCustomTooltip(string text) => Ledger is { } l ? RichTip.Etch(l()) : base._MakeCustomTooltip(text);
 }
 
-/// <summary>A card that hangs from something on a panel, above every other panel. A click elsewhere or any key closes it.</summary>
+/// <summary>A card that hangs from something on a panel, above every other panel, and points at it with a small corner. A click elsewhere or any key closes it.</summary>
 public partial class Popover : PanelContainer
 {
-    readonly GameScreen game = null!; readonly Func<Control?> at = null!; readonly Action<VBoxContainer> fill = null!; readonly VBoxContainer col = null!; const int Air = 8;
+    readonly GameScreen game = null!; readonly Func<Control?> at = null!; readonly Action<VBoxContainer> fill = null!; readonly VBoxContainer col = null!; const int Air = 13; float nose; bool above;
     public Popover() { }
     Popover(GameScreen g, int width, Func<Control?> at, Action<VBoxContainer> fill)
     {
-        (game, this.at, this.fill) = (g, at, fill); var glass = Kit.Glass(16); glass.BgColor = new(glass.BgColor, .98f); glass.BorderColor = Ui.Line; AddThemeStyleboxOverride("panel", glass); col = this.Add(Kit.Col(12)); col.CustomMinimumSize = new(width - 32, 0);
+        (game, this.at, this.fill) = (g, at, fill); AddThemeStyleboxOverride("panel", Kit.Shared("popover", () => { var s = Kit.Slab(18); s.ShadowSize = 20; return s; })); col = this.Add(Kit.Col(12)); col.CustomMinimumSize = new(width - 36, 0);
     }
     /// <summary>Opens the card, or closes it when it is already open. At finds the control it hangs from, which panels may rebuild at any time.</summary>
     public static Popover? Toggle(Popover? was, GameScreen g, int width, Func<Control?> at, Action<VBoxContainer> fill)
@@ -44,7 +44,11 @@ public partial class Popover : PanelContainer
     {
         if (game.Busy || at() is not { } from) { Close(); return; }
         var r = from.GetGlobalRect(); Size = GetCombinedMinimumSize(); float edge = GameScreen.Edge, below = r.End.Y + Air, y = below + Size.Y > game.Size.Y - edge && r.Position.Y - Air - Size.Y > edge ? r.Position.Y - Air - Size.Y : below;
-        Position = new Vector2(Math.Clamp(r.GetCenter().X - Size.X / 2, edge, game.Size.X - edge - Size.X), y).Round();
+        Position = new Vector2(Math.Clamp(r.GetCenter().X - Size.X / 2, edge, game.Size.X - edge - Size.X), y).Round(); float corner = Math.Clamp(r.GetCenter().X - Position.X, 20, Size.X - 20); if (corner != nose || above != y < r.Position.Y) { (nose, above) = (corner, y < r.Position.Y); QueueRedraw(); }
+    }
+    public override void _Draw()
+    {
+        if (nose <= 0) return; float y = above ? Size.Y - 1 : 1, tip = above ? 9 : -9; DrawColoredPolygon([new(nose - 9, y), new(nose, y + tip), new(nose + 9, y)], Ui.Panel); DrawPolyline([new(nose - 9, y), new(nose, y + tip), new(nose + 9, y)], new(1, 1, 1, .42f), 1, true);
     }
     public override void _Input(InputEvent e)
     {
@@ -64,18 +68,32 @@ public static class Hud
 {
     public static bool Showing(this Popover? p) => GodotObject.IsInstanceValid(p) && p!.Visible;
 
+    /// <summary>The worlds in their true order, from the Sun outward, as every chart shows them.</summary>
+    public static readonly World[] Chart = [World.Mercury, World.Venus, World.Earth, World.Luna, World.Mars, World.Belt, World.Jupiter, World.Saturn];
     /// <summary>The letter of a key in a small frame.</summary>
     public static Control Key(string key, Color? ink = null)
     {
-        var c = ink ?? Ui.Dim; var p = new PanelContainer().Quiet().Mid(); var s = Ui.Box(new(c, .08f), 0, new(c, .45f), 1, 4); s.ContentMarginLeft = s.ContentMarginRight = 5; p.AddThemeStyleboxOverride("panel", s);
+        var c = ink ?? Ui.Dim; var p = new PanelContainer().Quiet().Mid(); var s = Ui.Box(new(c, .06f), 0, new(c, .45f)); s.ContentMarginLeft = s.ContentMarginRight = 5; p.AddThemeStyleboxOverride("panel", s);
         p.Add(Kit.Label(key, 14, c, Ui.CondSemi)).Quiet(); return p;
     }
-    /// <summary>A number in a filled circle, for the corner of a button.</summary>
+    /// <summary>A number on a small plate, for the corner of a button.</summary>
     public static Control Count(string text, Color back)
     {
-        var p = new PanelContainer().Quiet(); var s = Ui.Box(back, 0, new Color("0a101c"), 2, 10); s.ContentMarginLeft = s.ContentMarginRight = 6; p.AddThemeStyleboxOverride("panel", s);
-        var l = p.Add(Kit.Label(text, 14, new Color("0a0f1a"), Ui.CondBold)).Quiet(); l.HorizontalAlignment = HorizontalAlignment.Center; l.Min(8, 18); return p;
+        var p = new PanelContainer().Quiet(); p.AddThemeStyleboxOverride("panel", Kit.Shared("count " + back.ToRgba32(), () => { var s = Ui.Box(back); s.ContentMarginLeft = s.ContentMarginRight = 4; return s; }));
+        var l = p.Add(Kit.Label(text, 14, Ui.Onyx, Ui.CondBold)).Quiet(); l.HorizontalAlignment = HorizontalAlignment.Center; l.Min(8, 17); return p;
     }
+    /// <summary>The ground of a line of words that stands free over the map: dark in the middle, gone at both ends, between two hairlines.</summary>
+    public static void Band(CanvasItem on, Rect2 r, Color? line = null, float dark = .84f, float fade = 110)
+    {
+        fade = Math.Min(fade, r.Size.X / 2); void Strip(float y, float high, Color c)
+        {
+            var z = c with { A = 0 }; float a = r.Position.X, b = a + fade, d = r.End.X, e = d - fade; void Part(float from, float to, Color l, Color m) => on.DrawPolygon([new(from, y), new(to, y), new(to, y + high), new(from, y + high)], [l, m, m, l]);
+            Part(a, b, z, c); if (e > b) Part(b, e, c, c); Part(e, d, c, z);
+        }
+        Strip(r.Position.Y, r.Size.Y, new(Ui.Glass, dark)); var ink = line ?? Ui.Line; Strip(r.Position.Y, 1, ink); Strip(r.End.Y - 1, 1, ink);
+    }
+    /// <summary>Black or cream, whichever can be read better on a plate of this color.</summary>
+    public static Color On(Color plate) { float L(float x) => x <= .04045f ? x / 12.92f : MathF.Pow((x + .055f) / 1.055f, 2.4f); return .2126f * L(plate.R) + .7152f * L(plate.G) + .0722f * L(plate.B) > .18f ? Ui.Onyx : new("fff1da"); }
     /// <summary>A soft glow that comes and goes, for the few things nobody may miss.</summary>
     public static T Pulse<T>(this T c, StyleBoxFlat box, Color glow) where T : Control
     {
@@ -93,7 +111,7 @@ public static class Hud
     /// <summary>A tooltip that adds up: a name, amounts with their reasons, what there will be next turn, and a few plain sentences.</summary>
     public static Control Ledger(string name, IEnumerable<(double By, string Why)> rows, string total, string text, string? problem = null)
     {
-        var col = Kit.Col(4); col.CustomMinimumSize = new(300, 0); col.Add(Kit.Label(name, 16, Ui.Text, Ui.Semi));
+        var col = Kit.Col(5); col.CustomMinimumSize = new(300, 0); col.Add(Kit.Label(name, 14, Ui.Text, Ui.Head)); col.Add(Kit.Ticks(4));
         var grid = col.Add(new GridContainer { Columns = 2 }); grid.AddThemeConstantOverride("h_separation", 12); grid.AddThemeConstantOverride("v_separation", 1);
         void Line(string left, Color c, string right, Color d) { var n = grid.Add(Kit.Label(left, 17, c, Ui.CondSemi)).Min(36); n.HorizontalAlignment = HorizontalAlignment.Right; grid.Add(Kit.Label(right, 15, d)); }
         foreach (var (by, why) in rows.Where(r => Math.Abs(r.By) >= .05)) Line(Signed(by), Shade(by), why, Ui.Dim);
@@ -179,4 +197,19 @@ public static class Hud
         if (c == Caste.Silver && v.IsMine(Lore.Phobos) && v.DockRule != DockRule.Open) yield return (false, Balance.CrownMood(Plain, v.DockRule, true, c, v.Pace), v.DockRule == DockRule.Toll ? "The toll at Phobos" : "The closed docks of Phobos");
         if (m.Fear > 0) yield return (true, -Math.Min(m.Fear, Balance.FearFade(v.Pace)), "Fear fades");
     }
+}
+
+/// <summary>Steps as short upright bars. Those that have passed are filled, the others are only outlined.</summary>
+public partial class Bars : Control
+{
+    readonly int all, done; readonly Color full, rest; readonly float wide, gap;
+    public Bars() { }
+    public Bars(int all, int done, Color full, Color rest, float wide = 5, float gap = 4, float high = 15) { (this.all, this.done, this.full, this.rest, this.wide, this.gap) = (all, done, full, rest, wide, gap); CustomMinimumSize = new(all * (wide + gap) - gap, high); SizeFlagsVertical = SizeFlags.ShrinkCenter; MouseFilter = MouseFilterEnum.Ignore; }
+    public override void _Draw() { for (int i = 0; i < all; i++) { var r = new Rect2(i * (wide + gap), 0, wide, Size.Y); if (i < done) DrawRect(r, full); else DrawRect(r.Grow(-.5f), rest, false, 1); } }
+}
+/// <summary>An empty ring: a condition that is not met yet.</summary>
+public partial class Unmet : Control
+{
+    public Unmet() { CustomMinimumSize = new(15, 15); SizeFlagsVertical = SizeFlags.ShrinkCenter; MouseFilter = MouseFilterEnum.Ignore; }
+    public override void _Draw() => DrawArc(Size / 2, 5.2f, 0, Mathf.Tau, 24, Ui.Dim, 1.4f, true);
 }

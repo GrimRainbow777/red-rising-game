@@ -10,31 +10,40 @@ public static class PauseDialog
     /// <param name="saved">What the last save said, shown under the buttons.</param>
     public static void Show(GameScreen g, string saved = "")
     {
-        var v = g.V; var c = Page(g, "Paused", $"{g.HouseName(v.Seat)}, turn {v.Turn} of {v.Turns}");
-        void Item(string text, string icon, Action press, Look look = Look.Normal, string tip = "") { var b = c.Add(Kit.Button(text, press, tip: tip == "" ? "" : text + "\n" + tip, look: look, icon: icon)).Min(0, 46); b.Alignment = HorizontalAlignment.Left; b.AddThemeConstantOverride("h_separation", 14); b.AddThemeFontSizeOverride("font_size", 18); }
-        Item("Resume", "play", g.CloseModal, Look.Primary, "Esc");
-        if (g.Guide != null) Item("Lessons", "news", () => LessonDialog.Show(g), tip: "What you have learned and what is still to come."); Item("Save game", "save", () => Save(g)); Item("How to play", "help", () => Dialogs.Help(g, false, () => Show(g, saved))); Item("Full screen", "fullscreen", Main.ToggleFullScreen, tip: "F11");
-        var graphics = c.Add(Kit.Pad(15, 0, 0, 0)).Add(Kit.Row(14)); graphics.Add(Kit.Icon("globe", 18, Ui.Text)); graphics.Add(Kit.Label("Graphics", 18, Ui.Text, Ui.Medium)).Grow(); graphics.Add(Kit.Choice(Settings.Graphics, Settings.Level, level => { Settings.Level = level; Show(g, saved); }, font: 16)).Min(270);
-        var rite = c.Add(Kit.Pad(15, 0, 0, 0)).Add(Kit.Row(14)); rite.Add(Kit.Icon("rain", 18, Ui.Text)); rite.Add(Kit.Label("Rain ceremony", 18, Ui.Text, Ui.Medium)).Grow(); rite.Add(Kit.Choice([(Ceremony.Always, "Always", "Always show it\nThe call, the volunteers, the blessing and the tubes come before every Iron Rain of yours. A click skips them."), (Ceremony.First, "Once", "Show it once\nThe ceremony comes before your first Iron Rain in a match. The others fall at once."), (Ceremony.Never, "Never", "Never show it\nEvery Iron Rain falls at once.")], Settings.Rite, when => { Settings.Rite = when; Show(g, saved); }, font: 16)).Min(270);
-        if (g.Guide == null && Teach.Hints && !v.Over) { var notes = c.Add(Kit.Pad(15, 0, 0, 0)).Add(Kit.Row(14)); notes.Add(Kit.Icon("news", 18, Ui.Text)); notes.Add(Kit.Label("Festus's notes", 18, Ui.Text, Ui.Medium)).Grow(); notes.Add(Kit.Choice([(true, "On", "Notes on\nA short note when you see something for the first time. They end with your first match."), (false, "Off", "Notes off\nFestus keeps his thoughts to himself.")], Teach.Hints, on => { Teach.Hints = on; Show(g, saved); }, font: 16)).Min(200); }
-        Item("Leave to menu", "menu", () => Leave(g, "Leave the match?", "Leave", () => g.Main.ShowMenu())); Item("Quit game", "exit", () => Leave(g, "Quit the game?", "Quit", Main.Quit));
+        var v = g.V; var c = Page(g, "Paused", $"{g.HouseName(v.Seat)}, turn {v.Turn} of {v.Turns}", 540); void Again() => Show(g, saved);
+        Button Item(Container to, string text, string icon, Action press, Look look = Look.Normal, string tip = "")
+        {
+            var b = to.Add(Kit.Button(text, press, tip: tip == "" ? "" : text + "\n" + tip, look: look, icon: icon)).Grow().Min(0, 46); b.Alignment = HorizontalAlignment.Left; b.AddThemeConstantOverride("h_separation", 13); b.AddThemeConstantOverride("icon_max_width", 20); b.AddThemeFontSizeOverride("font_size", 17); return b;
+        }
+        var top = Item(c, "Resume", "", g.CloseModal, Look.Primary, "Esc"); top.Min(0, 54); top.AddThemeFontSizeOverride("font_size", 20); top.Alignment = HorizontalAlignment.Center;
+        if (g.Guide != null) Item(c, "Lessons", "news", () => LessonDialog.Show(g), tip: "What you have learned and what is still to come.");
+        var pair = c.Add(Kit.Row(10)); Item(pair, "Save game", "save", () => Save(g)); Item(pair, "How to play", "help", () => Dialogs.Help(g, false, Again));
+        // The choices of this computer stand in one table, so that their buttons line up.
+        c.Add(Kit.Gap(2)); c.Add(Kit.Heading("Settings")); var set = c.Add(Kit.Col(8)); void Setting(string text, Control choice) { var r = set.Add(Kit.Row(12)); r.Add(Kit.Label(text, 16, Ui.Text)).Grow(); r.Add(choice).Min(306); }
+        bool full = DisplayServer.WindowGetMode() is DisplayServer.WindowMode.Fullscreen or DisplayServer.WindowMode.ExclusiveFullscreen; Setting("Screen", Kit.Choice([(true, "Full screen", "Full screen\nF11"), (false, "Window", "In a window\nF11")], full, on => { if (on != full) Main.ToggleFullScreen(); Again(); }));
+        Setting("Graphics", Kit.Choice(Settings.Graphics, Settings.Level, level => { Settings.Level = level; Again(); }));
+        Setting("Rain ceremony", Kit.Choice([(Ceremony.Always, "Always", "Always show it\nThe call, the volunteers, the blessing and the tubes come before every Iron Rain of yours. A click skips them."), (Ceremony.First, "Once", "Show it once\nThe ceremony comes before your first Iron Rain in a match. The others fall at once."), (Ceremony.Never, "Never", "Never show it\nEvery Iron Rain falls at once.")], Settings.Rite, when => { Settings.Rite = when; Again(); }));
+        if (g.Guide == null && Teach.Hints && !v.Over) Setting("Festus's notes", Kit.Choice([(true, "On", "Notes on\nA short note when you see something for the first time. They end with your first match."), (false, "Off", "Notes off\nFestus keeps his thoughts to himself.")], Teach.Hints, on => { Teach.Hints = on; Again(); }));
+        void Out() => Leave(g, "Leave the match?", "Leave", () => g.Main.ShowMenu()); void End() => Leave(g, "Quit the game?", "Quit", Main.Quit);
+        c.Add(Kit.Gap(2)); var way = c.Add(Kit.Row(10)); Item(way, "Leave to menu", "menu", Out); Item(way, "Quit game", "exit", End);
         if (saved != "") Note(c, "check", Ui.Good, saved);
         else if (!v.Over && v.Turn > 1 && g.Match.Kept < v.Turn) Note(c, "fear", Ui.Bad, "The match could not save itself after the last turn. Try to save it under a name of your own.");
         else if (!v.Over) Note(c, "save", Ui.Dim, g.Guide != null ? "The tutorial saves itself all the time, with everything you have planned." : "The match saves itself after every turn. Orders you have only planned are not part of any save.");
         c.Add(new Keys(k => { if (k == Key.Escape) { g.CloseModal(); return true; } return false; }));
     }
 
-    static VBoxContainer Page(GameScreen g, string title, string text)
+    static VBoxContainer Page(GameScreen g, string title, string text, int width = 500)
     {
-        var c = g.Dialog(440); c.AddThemeConstantOverride("separation", 10); c.Add(Kit.Label(title, 30, Ui.Text, Ui.Title, true)); c.Add(Kit.Label(text, 17, Ui.Dim, wrap: true)); c.Add(Kit.Gap(4)); return c;
+        var c = g.Dialog(width); c.AddThemeConstantOverride("separation", 10); c.Hang(Kit.Badge(g.V.Me.Id, 124), 124);
+        var words = c.Add(Kit.Col(0)); words.Add(Kit.Label(title, 30, Ui.Text, Ui.Title, true)).Centred(); if (width > 500) words.Add(Kit.Label(text, 16, Ui.Dim, wrap: true)).Centred();
+        c.Add(Kit.Ticks(6)); if (width <= 500) c.Add(Kit.Label(text, 17, Ui.Text, wrap: true)).Centred(); c.Add(Kit.Gap(2)); return c;
     }
     static void Note(VBoxContainer c, string icon, Color tint, string text) { c.Add(Kit.Gap(2)); var r = c.Add(Kit.Row(10)); r.Add(Kit.Icon(icon, 18, tint)); r.Add(Kit.Label(text, 15, icon == "check" ? Ui.Text : Ui.Dim, wrap: true)); }
 
     static void Save(GameScreen g)
     {
         var v = g.V; var c = Page(g, "Save game", "Give it a name you will recognize next week.");
-        var name = c.Add(new LineEdit { Text = $"{Lore.Of(v.Me.Id).Name}, turn {v.Turn}", MaxLength = 48, SelectAllOnFocus = true, CaretBlink = true }).Min(0, 46); name.AddThemeFontSizeOverride("font_size", 18); name.AddThemeColorOverride("selection_color", new(Ui.Accent, .35f)); name.AddThemeColorOverride("caret_color", Ui.Accent);
-        foreach (var (s, line) in new[] { ("normal", Ui.Line), ("focus", Ui.Accent) }) { var b = Ui.Box(new Color("0a101c"), 10, line, 1, 5); b.DrawCenter = s == "normal"; name.AddThemeStyleboxOverride(s, b); }
+        var name = c.Add(new LineEdit { Text = $"{Lore.Of(v.Me.Id).Name}, turn {v.Turn}", MaxLength = 48, SelectAllOnFocus = true, CaretBlink = true }).Min(0, 46); SetupPage.Field(name, 18);
         var note = c.Add(Kit.Label("", 15, Ui.Dim, wrap: true)); var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Back", () => Show(g))).Grow().Min(0, 44); var save = row.Add(Kit.Button("Save", () => { }, look: Look.Primary)).Grow().Min(0, 44); save.Pressed += Write;
         void Check()
         {

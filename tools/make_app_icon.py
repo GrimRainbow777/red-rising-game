@@ -1,51 +1,48 @@
-"""Draws the icon of the game: a red planet in the curve of a golden slingblade.
+"""Draws the icon of the game: the pyramid of the fourteen Colors in silver, with the Reds as its only colored layer. It is the picture of the title page.
 
 usage: python make_app_icon.py path/to/project     (needs rsvg-convert and Pillow)
-It writes icon.svg for Godot and assets/icon.ico for Windows. Small sizes get a simpler drawing with thicker shapes.
+It writes icon.svg for Godot and assets/icon.ico for Windows. Small sizes get a simpler drawing: a tip, a layer, and the red base.
 """
-import io, math, pathlib, subprocess, sys
+import io, pathlib, subprocess, sys
 from PIL import Image
 
-def blade(cx, cy, r, wide, start, end, steps=64):
-    """A curve that begins as wide as a handle, swells, and ends in a point. Angles run clockwise from the right, in degrees."""
-    outer, inner = [], []
-    for i in range(steps + 1):
-        t = i / steps; a = math.radians(start + (end - start) * t)
-        w = wide * (.42 + 1.25 * t) * (1 - t ** 3.2) if t < 1 else 0
-        reach = r - 5 * t                                                   # the point leans in towards the planet
-        outer.append((cx + math.cos(a) * (reach + w * .5), cy + math.sin(a) * (reach + w * .5)))
-        inner.append((cx + math.cos(a) * (reach - w * .5), cy + math.sin(a) * (reach - w * .5)))
-    return "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in outer + inner[::-1]) + " Z"
+K = 3 ** -.5
+def poly(points, fill): return '<path d="M' + " L".join(f"{x:.2f} {y:.2f}" for x, y in points) + f' Z" fill="{fill}"/>'
 
-def icon(small):
-    r, reach, wide = (70, 106, 40) if small else (64, 98, 30)
-    cx, cy = 132, 118; start = 178
-    a = math.radians(start); hx, hy = cx + math.cos(a) * reach, cy + math.sin(a) * reach; thick = wide * .42 + (6 if small else 3)
-    high = 54 if small else 62
-    land = "" if small else f'''
-  <g clip-path="url(#disc)" fill="#6d1020" fill-opacity=".55">
-    <path d="M60 104 Q92 88 122 100 T186 92 L204 100 Q170 116 140 112 T84 124 Q66 122 60 118 Z"/>
-    <path d="M82 146 Q112 134 138 144 T190 138 Q172 162 140 160 T82 146 Z"/>
-    <circle cx="112" cy="76" r="9"/>
-  </g>'''
-    stars = "" if small else '''
-  <g fill="#cfe0ff"><circle cx="206" cy="40" r="2.4"/><circle cx="72" cy="38" r="1.6"/><circle cx="226" cy="214" r="1.8"/><circle cx="34" cy="206" r="2.2"/><circle cx="160" cy="26" r="1.4"/></g>'''
+def inset(points, by):
+    """Moves every side of a convex shape inward, so that an even gap runs between neighbors."""
+    n = len(points); area = sum(points[i][0] * points[(i + 1) % n][1] - points[(i + 1) % n][0] * points[i][1] for i in range(n)); s = 1 if area > 0 else -1; lines = []
+    for i in range(n):
+        (x0, y0), (x1, y1) = points[i], points[(i + 1) % n]; dx, dy = x1 - x0, y1 - y0; l = (dx * dx + dy * dy) ** .5; nx, ny = -dy / l * s * by, dx / l * s * by; lines.append((x0 + nx, y0 + ny, dx, dy))
+    out = []
+    for i in range(n):
+        (px, py, pdx, pdy), (qx, qy, qdx, qdy) = lines[i - 1], lines[i]; t = ((qx - px) * qdy - (qy - py) * qdx) / (pdx * qdy - pdy * qdx); out.append((px + pdx * t, py + pdy * t))
+    return out
+
+def band(cx, top, h, a, b): return [(cx - a * h * K, top + a * h), (cx + a * h * K, top + a * h), (cx + b * h * K, top + b * h), (cx - b * h * K, top + b * h)] if a > 0 else [(cx, top), (cx + b * h * K, top + b * h), (cx - b * h * K, top + b * h)]
+
+def icon(size):
+    small = size <= 32; cx = 128; high, top, gap = (212, 18, 9 if size > 16 else 10) if small else (196, 29, 3.2); h = high / 6; body = []
+    def add(points, fill): body.append(poly(inset(points, gap / 2), fill))
+    if small:
+        add(band(cx, top, h, 0, 2.55), "#f4f4f1"); add(band(cx, top, h, 2.55, 4.25), "#c9cbce"); add(band(cx, top, h, 4.25, 6), "#ee3a24")
+    else:
+        up = lambda i, r: [(cx + i * h * K, top + r * h), (cx + (i + 1) * h * K, top + (r + 1) * h), (cx + (i - 1) * h * K, top + (r + 1) * h)]
+        down = lambda i, r: [(cx + (i - 1) * h * K, top + r * h), (cx + (i + 1) * h * K, top + r * h), (cx + i * h * K, top + (r + 1) * h)]
+        add(up(0, 0), "#fbfbf8")
+        for i, tone in zip((-1, 0, 1), ("#e2e3e5", "#f4f4f1", "#cfd1d4")): add((up if i else down)(i, 1), tone)
+        for i, tone in zip((-2, -1, 0, 1, 2), ("#d6d7da", "#e6e7e8", "#cccED2", "#dcdddf", "#bcbec3")): add((down if i % 2 else up)(i, 2), tone)
+        add(band(cx, top, h, 3, 4), "#c6c8cc"); w = 4 * h * K / 3; y0, y1 = top + 4 * h, top + 5 * h
+        add([(cx - 4 * h * K, y0), (cx - w, y0), (cx - w, y1), (cx - 5 * h * K, y1)], "#b9bbc0"); add([(cx - w, y0), (cx + w, y0), (cx + w, y1), (cx - w, y1)], "#c9cbce"); add([(cx + w, y0), (cx + 4 * h * K, y0), (cx + 5 * h * K, y1), (cx + w, y1)], "#a9abb1")
+        add(band(cx, top, h, 5, 6), "url(#red)")
+    frame = "" if small else '<rect x="1.5" y="1.5" width="253" height="253" fill="none" stroke="#5a5c62" stroke-width="3"/>'
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <defs>
-    <radialGradient id="planet" cx="104" cy="88" r="{r * 1.75:.0f}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff7a52"/><stop offset=".45" stop-color="#d8342f"/><stop offset="1" stop-color="#4a0b1c"/></radialGradient>
-    <linearGradient id="gold" x1="40" y1="60" x2="220" y2="230" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c98a22"/><stop offset=".55" stop-color="#f6c650"/><stop offset="1" stop-color="#ffe9a6"/></linearGradient>
-    <clipPath id="disc"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath>
-  </defs>
-  <rect x="4" y="4" width="248" height="248" rx="46" fill="#0a1120" stroke="#2b3a59" stroke-width="{0 if small else 4}"/>{stars}
-  <circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#planet)"/>{land}
-  <path d="{blade(cx, cy, reach, wide, start, -48)}" fill="url(#gold)"/>
-  <rect x="{hx - thick / 2:.1f}" y="{hy - high:.1f}" width="{thick:.1f}" height="{high + 4}" rx="{thick * .3:.1f}" fill="#f6c650"/>
-  <rect x="{hx - thick / 2 - 6:.1f}" y="{hy - 3:.1f}" width="{thick + 12:.1f}" height="{12 if small else 9}" rx="4" fill="#ffe9a6"/>
-</svg>
-'''
+  <defs><linearGradient id="red" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#ff5038"/><stop offset=".55" stop-color="#e4331f"/><stop offset="1" stop-color="#a81c10"/></linearGradient></defs>
+  <rect width="256" height="256" fill="#050608"/>{frame}
+  ''' + "\n  ".join(body) + "\n</svg>\n"
 
-root = pathlib.Path(sys.argv[1])
-(root / "icon.svg").write_text(icon(False))
-def draw(size): return Image.open(io.BytesIO(subprocess.run(["rsvg-convert", "-w", str(size), "-h", str(size)], input=icon(size <= 32).encode(), stdout=subprocess.PIPE, check=True).stdout)).convert("RGBA")
-sizes = [256, 128, 64, 48, 32, 24, 20, 16]; pictures = [draw(s) for s in sizes]
-pictures[0].save(root / "assets" / "icon.ico", sizes=[(s, s) for s in sizes], append_images=pictures[1:])
+if __name__ == "__main__":
+    root = pathlib.Path(sys.argv[1]); (root / "icon.svg").write_text(icon(256))
+    def draw(size): return Image.open(io.BytesIO(subprocess.run(["rsvg-convert", "-w", str(size), "-h", str(size)], input=icon(size).encode(), stdout=subprocess.PIPE, check=True).stdout)).convert("RGBA")
+    sizes = [256, 128, 64, 48, 32, 24, 20, 16]; pictures = [draw(s) for s in sizes]
+    pictures[0].save(root / "assets" / "icon.ico", sizes=[(s, s) for s in sizes], append_images=pictures[1:])

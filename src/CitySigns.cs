@@ -87,13 +87,13 @@ public static class CitySigns
         var f = new Vector2(MathF.Sin(b.Yaw), MathF.Cos(b.Yaw)); Vector3 z = new(f.X, 0, f.Y), x = Vector3.Up.Cross(z) * b.Wide / 2, y = new(0, b.High / 2, 0); m.Mark = new(.8f, .4f, 0, 0); m.Box(b.At - z * .55f, new(b.Wide + 1.1f, b.High + 1.1f, 1), f, "steel", null, true);
         m.Mark = Colors.White with { G = 0, B = 0, A = 0 }; var o = b.At + z * .02f; m.Quad(o + x - y, o - x - y, o - x + y, o + x + y, "news");
     }
-    /// <summary>A screen with four sides that hangs from above. The origin is the middle of its top, where the chains end.</summary>
+    /// <summary>A holoCan: a screen with four sides that hangs from above, with another channel on each. The origin is the middle of its top, where the chains end.</summary>
     public static Node3D Cube(float side, float high)
     {
         var m = new CityMesh(); float top = -high * .06f, low = top - high, a = side / 2, b = a * .93f; Vector3 P(int i, float r, float y) { var (s, c) = MathF.SinCos(i * MathF.PI / 2 + MathF.PI / 4); return new(s * r * 1.41421f, y, c * r * 1.41421f); }
         for (int i = 0; i < 4; i++)
         {
-            m.Mark = new(1, 0, 0, 0); m.Quad(P(i, b, low), P(i + 3, b, low), P(i + 3, a, top), P(i, a, top), "news"); m.Mark = new(.8f, .5f, 0, 0); float t = side * .035f;
+            m.Mark = new(1, 0, 0, 0); m.Quad(P(i, b, low), P(i + 3, b, low), P(i + 3, a, top), P(i, a, top), "news", part: CityScreens.Part(i)); m.Mark = new(.8f, .5f, 0, 0); float t = side * .035f;
             m.Bar(P(i, a, top), P(i + 1, a, top), t, t, "steel"); m.Bar(P(i, b, low), P(i + 1, b, low), t, t, "steel"); m.Bar(P(i, b, low), P(i, a, top), t, t, "steel"); m.Bar(P(i, a * .9f, top), P(i, a * .9f, 0), t * .7f, t * .7f, "rust");
         }
         m.Quad(P(1, a, top), P(0, a, top), P(3, a, top), P(2, a, top), "rust"); m.Mark = new(1, 0, .5f, 0); m.Quad(P(0, b, low), P(1, b, low), P(2, b, low), P(3, b, low), "vent"); return new MeshInstance3D { Mesh = m.Done() };
