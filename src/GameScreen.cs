@@ -74,6 +74,7 @@ public partial class GameScreen : Control
     {
         float right = RightWidth + Edge * 2, top = PanelTop + 20, high = Math.Max(200, Size.Y - top - BottomHeight - Edge * 2 - 34);
         Map.Clear = new Rect2(LeftWidth + Edge * 2, top, Math.Max(200, Size.X - LeftWidth - RightWidth - Edge * 4), high); city.Clear = new Rect2(Edge, top, Math.Max(200, Size.X - right - Edge), high);
+        bool tight = GetWindow().Size.X < Size.X * .8f; if (tight == Hud.Tight) return; Hud.Tight = tight; if (panels.Count > 0 && layer.Visible) foreach (var p in panels) p.Refresh();
     }
 
     // ------------------------------------------------------------ down to a city and back

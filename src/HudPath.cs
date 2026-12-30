@@ -26,7 +26,7 @@ public partial class HudPath : GamePanel
     static void Step(Container row, string? icon, string name, bool on, Action go, string tip)
     {
         Container into; if (on) into = row.Add(Kit.Pad(8, 0, 8, 0)); else into = row.Add(new Tile(go, tip, 8, 0)).Body;
-        var line = into.Add(Kit.Row(6)); if (icon != null) line.Add(Kit.Icon(icon, 17, on ? Ui.Text : Ui.Dim)).Mid(); line.Add(Kit.Label(name, 13, on ? Ui.Text : new Color("c3c5c9"), Ui.Head)).Mid();
+        var line = into.Add(Kit.Row(6)); if (icon != null) line.Add(Kit.Icon(icon, 17, on ? Ui.Text : Ui.Dim)).Mid(); line.Add(Hud.Label(name, 13, on ? Ui.Text : new Color("c3c5c9"), Ui.Head)).Mid();
     }
     /// <summary>A small triangle between two places. It points down to the nearer one.</summary>
     partial class Wedge : Control

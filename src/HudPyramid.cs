@@ -42,7 +42,8 @@ public partial class Pyramid : Control
         }
     }
     public override void _Ready() { if (stones.Any(s => old[s.Key].State != s.Value.State)) { change = 0; var t = CreateTween(); t.TweenInterval(.15f); t.TweenMethod(Callable.From((float x) => { change = x; QueueRedraw(); }), 0f, 1f, .7f).SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out); } }
-    void Point(string name) { over = name; QueueRedraw(); }
+    /// <summary>Lights up one stone, or none. The lines below the pyramid do it too.</summary>
+    public void Point(string name) { over = name; QueueRedraw(); }
 
     // ------------------------------------------------------------ the plan, made once
 

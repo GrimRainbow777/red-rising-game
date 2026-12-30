@@ -94,12 +94,16 @@ public static class Hud
     }
     /// <summary>Black or cream, whichever can be read better on a plate of this color.</summary>
     public static Color On(Color plate) { float L(float x) => x <= .04045f ? x / 12.92f : MathF.Pow((x + .055f) / 1.055f, 2.4f); return .2126f * L(plate.R) + .7152f * L(plate.G) + .0722f * L(plate.B) > .18f ? Ui.Onyx : new("fff1da"); }
-    /// <summary>A soft glow that comes and goes, for the few things nobody may miss.</summary>
-    public static T Pulse<T>(this T c, StyleBoxFlat box, Color glow) where T : Control
+    /// <summary>The metal of a plate brightens and calms down again, for the few things nobody may miss.</summary>
+    public static T Pulse<T>(this T c, StyleBoxFlat box, Color bright) where T : Control
     {
-        box.ShadowColor = new(glow, .15f); box.ShadowSize = 18;
-        var t = c.CreateTween().SetLoops().SetTrans(Tween.TransitionType.Sine); t.TweenProperty(box, "shadow_color:a", .75f, .8f); t.TweenProperty(box, "shadow_color:a", .15f, .8f); return c;
+        var rest = box.BgColor; var t = c.CreateTween().SetLoops().SetTrans(Tween.TransitionType.Sine); t.TweenProperty(box, "bg_color", bright, .9f); t.TweenProperty(box, "bg_color", rest, .9f); t.TweenInterval(.5f); return c;
     }
+    /// <summary>In a small window the whole interface shrinks with it. The smallest words of the frame then get a size larger, so that they can still be read.</summary>
+    public static int Fine(int size) => Tight && size < 16 ? size + 2 : size;
+    public static bool Tight { get; set; }
+    /// <summary>A label of the frame.</summary>
+    public static Label Label(string text, int size = 16, Color? color = null, Font? font = null, bool wrap = false) => Kit.Label(text, Fine(size), color, font, wrap);
     /// <summary>The bonus for ruling a whole world, as one sentence.</summary>
     public static string Whole(World w) => Lore.Of(w).BonusText is var t ? $"Hold all of it and {char.ToLower(t[0])}{t[1..]}" : "";
     /// <summary>One word for how a Color behaves, with its color.</summary>
