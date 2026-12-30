@@ -15,6 +15,7 @@ the render, stencil.py the one color signs. Every emblem is one file, NAME.py, w
   badge(r, d)  the enamel and the rim around it. d is the distance to the edge.   under(r)  the engraving below the enamel.
   mark(r)      the same animal in one color. Shapes of draw may be used again: on a stencil only their outlines count.   small(r)  a bold sign for 16 to 40 pixels.
   STUFFS       material -> (color in linear light, metal 0..1, roughness, clear coat, how much patina it takes).
+  glow(r)      if it is there: light of its own (linear, n x n x 3) that is added to the render, for embers and molten metal.
 
 How to make a new one. 1. Copy augustus.py (hair, fur, a face from the front) or raa.py (scales, plates, wings, heads from the side). 2. Set the big masses with blob and
 stroke(how="join") inside `with r.layer():`, look, and get the silhouette right. The triangle is wide above and narrow below: inner width 780 at y 150, 400 at y 480, 0 at y 855. Tips may
@@ -41,8 +42,9 @@ def whole(name, scale=2.0, pixels=1024, samples=40, mesh=1536, quick=False, fold
     """The badge."""
     t = time.time(); m = importlib.import_module(name); r = Relief(scale); m.draw(r); charge = r.H > 0; d = badge.inside(r); m.badge(r, d); print(name, r.count, "shapes", "%.0f s" % (time.time() - t), flush=True)
     color, shine = badge.paint(r, m.STUFFS, **getattr(m, "AGE", {})); under = m.under(r) * r.where("field")
-    if quick: pic = look(r.H + under * .4, r.k, color, .3); pixels = r.n
-    else: pic = develop(forge(name, r.H, color, shine, under, pixels, samples, mesh) * getattr(m, "LIGHT", 1.3))
+    glow = m.glow(r) if hasattr(m, "glow") else np.zeros((r.n, r.n, 3), F)
+    if quick: pic = look(r.H + under * .4, r.k, color, .3); pic = (255 - (255.0 - pic) * (1 - develop(glow) / 255)).astype(np.uint8); pixels = r.n
+    else: pic = develop(forge(name, r.H, color, shine, under, pixels, samples, mesh) * getattr(m, "LIGHT", 1.3) + shrink(glow, pixels))
     save(folder / f"{name}{'_quick' if quick else ''}.png", pic, np.maximum(np.clip(shrink(d, pixels) * pixels / 1024 + .5, 0, 1), shrink(charge, pixels)))
 
 def alone(name, scale=2.0, pixels=1024, samples=40, mesh=1536, folder=TMP):
@@ -50,7 +52,8 @@ def alone(name, scale=2.0, pixels=1024, samples=40, mesh=1536, folder=TMP):
     m = importlib.import_module(name); r = Relief(scale); m.draw(r); on = r.H > 0; r.ground(0, stuff="void"); color, shine = badge.paint(r, {**m.STUFFS, "void": ((.004, .004, .005), 0, .9, 0, 0)}, **getattr(m, "AGE", {}))
     y, x = np.nonzero(on); n = int(max(np.ptp(x), np.ptp(y)) * 1.03) + 2; x0, y0 = (x.min() + x.max() - n) // 2, (y.min() + y.max() - n) // 2; p = max(0, -x0, -y0, x0 + n - r.n, y0 + n - r.n)
     cut = lambda a: np.pad(a, ((p, p), (p, p)) + ((0, 0),) * (a.ndim - 2), mode="edge")[y0 + p:y0 + p + n, x0 + p:x0 + p + n]
-    save(folder / f"{name}_charge.png", develop(forge(name + "_charge", cut(r.H), cut(color), cut(shine), np.zeros((64, 64), F), pixels, samples, mesh, n / scale) * getattr(m, "LIGHT", 1.3)), shrink(cut(on), pixels))
+    glow = shrink(cut(m.glow(r)), pixels) if hasattr(m, "glow") else 0
+    save(folder / f"{name}_charge.png", develop(forge(name + "_charge", cut(r.H), cut(color), cut(shine), np.zeros((64, 64), F), pixels, samples, mesh, n / scale) * getattr(m, "LIGHT", 1.3) + glow), shrink(cut(on), pixels))
 
 def signs(name, folder=TMP):
     """The mark and the small sign."""
