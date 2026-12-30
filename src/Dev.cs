@@ -197,6 +197,15 @@ public partial class Dev : Node
             case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, city {G.City}, map drawn {G.Map.Visible}, selected {G.Selected}, {G.Map.State4Test}, orders: {string.Join(" | ", G.Orders)}"); if (G.City >= 0) GD.Print("in the city: ", G.GetChildren().OfType<CityStage>().First().State4Test); break;
             case "close": G!.CloseModal(); break;
             case "calm": G!.Map.Skip(); await Frames(2); G.CloseModal(); await Frames(1); break;
+            case "live":
+            {
+                // The HC of a replay over whatever is on the screen, without the map: live [clear|bought|black|stolen] [private] KIND.. (one story after another, made up like those of "replay")
+                var v = G!.V; if (a.Contains("bought")) v.Me.Screens = Balance.Buy; else if (a.Contains("black")) v.Me.Screens = Balance.Black; else if (a.Contains("clear")) v.Me.Screens = ""; G.FindChildren("*", "", true, false).OfType<HcLive>().FirstOrDefault(l => l.GetParent() == G)?.QueueFree();
+                var all = v.Happenings.Where(h => a.Length < 3 || a.Contains(h.Kind.ToString())).ToList(); if (all.Count == 0) all = v.Happenings.ToList(); if (a.Contains("private")) all = [.. all.Select((h, i) => i % 2 == 1 ? h with { Only = v.Seat } : h)]; var hc = G.Add(new HcLive()); hc.Begin(v, all.Count); G.GetChildren().OfType<Control>().First(c => c.GetChildCount() > 6 && c is not MapStage).Visible = false;
+                GD.Print("live: " + string.Join(" | ", all.Select(h => $"{h.Kind} {HcLive.Reading(v, h):0.0}")));
+                _ = Run(); break;
+                async Task Run() { for (int i = 0; i < all.Count && IsInstanceValid(hc); i++) { hc.Tell(all[i], false); float t = i == 0 ? -HcLive.Opening : 0, end = HcLive.Reading(v, all[i]); while (t < end && IsInstanceValid(hc)) { await Frames(1); t += (float)GetProcessDeltaTime(); if (IsInstanceValid(hc)) hc.Clock(i, t / end); } } if (IsInstanceValid(hc)) hc.End(false, new Rect2(1000, 790, 150, 92)); }
+            }
             case "faces":
             {
                 var back = Main.Add(new ColorRect { Color = new Godot.Color("0b1220"), ZIndex = 100 }).Fill(); back.Add(Portrait.Sheet4Test(a.Length > 1 ? int.Parse(a[1]) : 0)).Position = new(8, 8); break;

@@ -50,6 +50,7 @@ public partial class GameScreen : Control
         Place(new HudWorlds(), .5f, 1, .5f, 1, between - 1, -foot + Edge, between + 1, -Edge, GrowDirection.Both);
         Place(new HudPath(), .5f, 1, .5f, 1, between - 1, -foot + Edge - 34, between + 1, -foot + Edge - 6, GrowDirection.Both);
         Place(new HudEndTurn(), 1, 1, 1, 1, -Edge - EndWidth, -foot + Edge, -Edge, -Edge);
+        Place(new HudCast(), 1, 1, 1, 1, -Edge * 2 - EndWidth - 146, -foot + Edge, -Edge * 2 - EndWidth, -Edge);   // the small HC
         Place(new SidePanel(), 1, 0, 1, 1, -Edge - RightWidth, under, -Edge, -foot);
         modal = this.Add(new Control { Visible = false }).Fill();
         // Under a window or dialog, Tab must not reach the buttons of the panels.
