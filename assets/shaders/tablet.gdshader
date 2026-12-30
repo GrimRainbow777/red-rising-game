@@ -29,9 +29,9 @@ void fragment() {
 	vec3 col = vec3(0.074, 0.076, 0.084) * (0.72 + 0.62 * broad) + grain * 0.011 + veins * vec3(0.072, 0.073, 0.078);
 	col = mix(col, col * 0.70 + gild.rgb * (0.060 + 0.05 * broad + veins * 0.20), gild.a);
 	// The light comes from above and a little from the left, so the far edge of every cut catches it.
-	float big = min(size.y - 74.0, 136.0) - 24.0 * gild.a; vec2 uv = (at - vec2(size.x - big - 22.0, 24.0)) / big; float e = 1.4 / big, cut = sign_at(uv);
+	float big = min(size.y - 86.0, 128.0) - 14.0 * gild.a; vec2 uv = (at - vec2(size.x - big - 22.0, 24.0)) / big; float e = 1.4 / big, cut = sign_at(uv);
 	float edge = sign_at(uv - vec2(e * 0.6, e)) - sign_at(uv + vec2(e * 0.6, e));
-	col *= 1.0 - cut * 0.42; col += edge * mix(vec3(0.075), gild.rgb * 0.30, gild.a) + cut * gild.rgb * gild.a * 0.10;
+	col *= 1.0 - cut * 0.46; col += edge * mix(vec3(0.115), gild.rgb * 0.36, gild.a) + cut * gild.rgb * gild.a * 0.10;
 	vec2 d = min(at, size - at);
 	col += vec3(0.16) * (1.0 - step(1.0, at.y)) + vec3(0.09) * (1.0 - step(1.0, at.x)) - vec3(0.05) * (1.0 - step(2.0, min(size.x - at.x, size.y - at.y)));
 	float line = step(5.0, min(d.x, d.y)) * (1.0 - step(6.0, min(d.x, d.y))); col = mix(col, mix(vec3(0.30), gild.rgb, gild.a), line * (0.42 + 0.45 * gild.a));

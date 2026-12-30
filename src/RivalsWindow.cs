@@ -75,7 +75,7 @@ public sealed class RivalsWindow : GameWindow
     void Page(Container c, RivalView r, float wide)
     {
         // Whatever this House needs has to stand on one page, so the arches take the height that is left.
-        var tags = Traits(r); int chips = tags.GetChildCount(); high = narrow || r.Claiming ? 146 : 160; float rest = 742 - high - 44 - 38 - 132 - 5 * 14 - (r.Claiming ? 66 : 0) - (chips == 0 ? 0 : chips > 6 ? 66 : 38) - (r.Circle.Any(p => p.GuestOf == V.Seat) ? 106 : 42);
+        var tags = Traits(r); int chips = tags.GetChildCount(); high = narrow || r.Claiming ? 146 : 160; float rest = 742 - high - 38 - 39 - 126 - 5 * 14 - (r.Claiming ? 61 : 0) - (chips == 0 ? 0 : chips > 6 ? 66 : 38) - (r.Circle.Any(p => p.GuestOf == V.Seat) ? 106 : 42);
         face = narrow ? 92 : (int)Math.Clamp(rest / 1.2f, 108, 184) / 2 * 2; if (!narrow) high += (int)Math.Clamp(rest - face * 1.2f, 0, 44); Banner(c, r); if (r.Claiming) Claim(c, r);
         var ways = c.Add(Kit.Row(20)); foreach (var (icon, text, tone) in new[] { ("", r.Human ? "Played at this table. Nobody knows what they will do." : Character.Manner(r.Id), Ui.Dim), ("check", Theirs(Lore.Of(r.Id).Strength), Ui.Good), ("fear", Theirs(Lore.Of(r.Id).Problem), Ui.Bad) }) 
         {

@@ -74,7 +74,7 @@ public sealed class CircleWindow : GameWindow
         // The arch stands where it stands in the other places, with room for the dials beside it.
         var row = Stand(c); row.Add(new Arch(Portrait.Of(null, V.Me.Id, face), face).Vacant(IconOf(o), "An empty chair", face < 200 ? 14 : 17)); if (!tight) row.Add(new Control().Quiet()).Min(room - face < 116 ? 62 : 68);
         c.Add(Kit.Gap(2)); c.Add(Kit.Label(Lost(o), 17, Ui.Warn, Ui.Medium, true).Centred());
-        if (V.Me.Lancer == null && V.Me.Circle.All(p => p.GuestOf >= 0)) c.Add(Prose("Now and then somebody with great talent and no name kneels in your hall. Keep such an oath in mind, because a lancer in waiting steps in at once.", 15, Ui.Dim, 3).Centred());
+        if (V.Me.Lancer == null && V.Me.Circle.All(p => p.GuestOf >= 0)) { if (o == Enum.GetValues<Office>().First(x => V.Me.Circle.All(p => p.Office != x))) c.Add(Prose("Now and then somebody with great talent and no name kneels in your hall. Take the oath, and they can sit here at once.", 15, Ui.Dim, 3).Centred()); return; }
         // Whoever could take it stands right below, the lancer first.
         c.Add(Kit.Spring()).Grow(false, true); var acts = Acts(c); if (V.Me.Lancer is { } waits) Raise(acts, waits, o, $"Make {FirstName(waits)} {o}"); foreach (var p in V.Me.Circle.Where(p => p.GuestOf < 0).OrderBy(p => p.Office)) Appoint(acts, p, o, $"Make {FirstName(p)} {o}");
     }
@@ -90,7 +90,12 @@ public sealed class CircleWindow : GameWindow
         c.Add(Kit.Spring()).Grow(false, true); var acts = Acts(c); Reward(acts, p); foreach (var o in Enum.GetValues<Office>().Where(x => x != p.Office)) Appoint(acts, p, o);
     }
     /// <summary>The line under the picture always takes the same room, so that everything below stands on one height in all places.</summary>
-    void Speaks(Container c, string? line) { var l = Voice(line ?? "", line != null && Ui.SerifItalic.GetStringSize(line, fontSize: 15).X > 1.75f * room ? 14 : 15); if (line == null) l.Text = ""; l.HorizontalAlignment = HorizontalAlignment.Center; l.VerticalAlignment = VerticalAlignment.Center; c.Add(l).Min(60, tight ? 66 : 44); }
+    void Speaks(Container c, string? line)
+    {
+        float wide = line == null ? 0 : Ui.SerifItalic.GetStringSize(line, fontSize: 15).X; var l = Voice(line ?? "", wide > 1.75f * room ? 14 : 15); if (line == null) l.Text = ""; l.HorizontalAlignment = HorizontalAlignment.Center; l.VerticalAlignment = VerticalAlignment.Center; 
+        // Two lines of nearly the same length look better than a long one with a single word below it.
+        int side = wide > room && !tight ? (int)Math.Max(0, (room - wide * .58f - 34) / 2) : 0; c.Add(Kit.Pad(side, 0, side, 0)).Add(l).Min(60, tight ? 66 : 44);
+    }
     void Nature(Container c, Person p) => c.Add(Lead(p.Trait + ".", Lore.TraitText(p.Trait))).Min(60, room < 380 ? 44 : 23);
 
     /// <summary>The fourth place: a lancer without an office. One click puts them into any of the three.</summary>
