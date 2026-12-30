@@ -82,15 +82,15 @@ public static class Lore
         new(33, World.Belt, "Hildas Station", "Trade post and radio hub", 0, 0, true, 6, 0, 1, 1, 8, [12, 34, 35], "A star of steel where the road from Mars leaves the Belt for Jupiter. Supply ships wait in line for its berths, and every message to the Rim passes its mast.", "at"),
         new(34, World.Belt, "Ceres", "War reserve of helium-3", 0, 0, true, 3, 4, 0, 2, 9, [9, 33, 39], "The Society keeps helium-3 for a long war here, in deep tanks under salt and ice. The garrison has never been told which war."),
 
-        new(35, World.Jupiter, "Ganymede Dockyards", "The great ring", 0, 0, true, 8, 0, 0, 2, 11, [33, 36, 39], "A gray curve of docks two hundred kilometers long, high above the moon. The oldest slip is two and a half centuries old.", "at the"),
-        new(36, World.Jupiter, "Ganymede", "Forests and oceans", 0, 0, true, 7, 0, 1, 0, 9, [35, 37, 38, 39], "The largest moon of all, blue and green and glowing with cities."),
-        new(37, World.Jupiter, "Io", "Farms under shields", 0, 0, true, 6, 1, 1, 2, 7, [36, 38], "The breadbasket of the Rim. Round green farms lie under shields in a yellow desert, and feed every table from here to Uranus."),
-        new(38, World.Jupiter, "Europa", "Banks and storms", 0, 0, true, 9, 0, 0, 0, 10, [36, 37], "One dark sea, quiet banks, and holiday homes with very thick windows. The hurricanes pay no attention to either."),
-        new(39, World.Jupiter, "Callisto", "Training grounds", 0, 0, true, 6, 1, 1, 1, 11, [34, 35, 36, 40], "Old, scarred and full of recruits. Half of the Rim has learned to march here, and the road to Saturn begins here."),
+        new(35, World.Jupiter, "Ganymede Dockyards", "The great ring", 0, 0, true, 8, 0, 0, 2, 13, [33, 36, 39], "A gray curve of docks two hundred kilometers long, high above the moon. The oldest slip is two and a half centuries old.", "at the"),
+        new(36, World.Jupiter, "Ganymede", "Forests and oceans", 0, 0, true, 7, 0, 1, 0, 11, [35, 37, 38, 39], "The largest moon of all, blue and green and glowing with cities."),
+        new(37, World.Jupiter, "Io", "Farms under shields", 0, 0, true, 6, 1, 1, 2, 9, [36, 38], "The breadbasket of the Rim. Round green farms lie under shields in a yellow desert, and feed every table from here to Uranus."),
+        new(38, World.Jupiter, "Europa", "Banks and storms", 0, 0, true, 9, 0, 0, 0, 12, [36, 37], "One dark sea, quiet banks, and holiday homes with very thick windows. The hurricanes pay no attention to either."),
+        new(39, World.Jupiter, "Callisto", "Training grounds", 0, 0, true, 6, 1, 1, 1, 13, [34, 35, 36, 40], "Old, scarred and full of recruits. Half of the Rim has learned to march here, and the road to Saturn begins here."),
 
-        new(40, World.Saturn, "Titan", "Amber cities", 0, 0, true, 8, 1, 1, 1, 10, [39, 41, 42], "Lamps burn all day under the orange haze. The ArchGovernor here obeys Luna, as soon as the mail arrives."),
-        new(41, World.Saturn, "Iapetus", "Two-faced moon", 0, 0, true, 6, 2, 1, 0, 8, [40, 42], "One side black, one side white. The miners say it suits their masters."),
-        new(42, World.Saturn, "Enceladus", "Ice harbors", 0, 0, true, 7, 1, 0, 0, 8, [40, 41], "Fountains of ice taller than any tower, and quiet harbors beneath them."),
+        new(40, World.Saturn, "Titan", "Amber cities", 0, 0, true, 8, 1, 1, 1, 12, [39, 41, 42], "Lamps burn all day under the orange haze. The ArchGovernor here obeys Luna, as soon as the mail arrives."),
+        new(41, World.Saturn, "Iapetus", "Two-faced moon", 0, 0, true, 6, 2, 1, 0, 10, [40, 42], "One side black, one side white. The miners say it suits their masters."),
+        new(42, World.Saturn, "Enceladus", "Ice harbors", 0, 0, true, 7, 1, 0, 0, 10, [40, 41], "Fountains of ice taller than any tower, and quiet harbors beneath them."),
     ];
 
     static string Bare(string name) => name.StartsWith("The ") ? name[4..] : name;
@@ -152,30 +152,41 @@ public static class Lore
     /// Legions and buildings in each province with which a House begins at home. Neighbors is the number of other Houses that begin on the same world.
     /// A crowded world leaves less room to grow, but its land is older and richer. The quiet east is the other way round.
     /// </summary>
-    /// <remarks>In a match that is long for its map, small advantages grow for longer. The Houses of Mars, who meet rich neighbors first, then begin with less, and those far from it with more.</remarks>
+    /// <remarks>In a match that is long for its map, small advantages grow for longer. The Houses in the middle of the map, who meet rich neighbors first, then begin with less, and those far from it with more.</remarks>
     public static (int Legions, int Works) StartOf(HouseId h, MapSize m, int neighbors, bool longer)
     {
-        var (legions, works) = StartOf(h, m, neighbors); if (!longer || m == MapSize.Mars) return (legions, Math.Clamp(works, 0, 6));
-        var (more, built) = h switch { HouseId.Augustus => (-1, m == MapSize.System ? 0 : -1), HouseId.Bellona => (0, -1), HouseId.Lune => m == MapSize.Core ? (0, 1) : (2, 2), HouseId.Raa => m == MapSize.Core ? (3, 1) : (0, 0), _ => (0, 0) };
-        return (legions + more, Math.Clamp(works + built, 0, 6));
+        int n = neighbors; var (legions, works) = m switch
+        {
+            MapSize.Mars => h switch { HouseId.Augustus => (4, 2 * n), HouseId.Bellona => (8, 2 * n + 1), HouseId.Julii => (4, 2 - n), HouseId.Lune => (2, n + 1), HouseId.Telemanus => (6, 4 - n), _ => (7, 3 - n) },
+            MapSize.Luna when longer => h switch { HouseId.Augustus => (3, 2 * n - 1), HouseId.Bellona => (8 + n, n + 4), HouseId.Julii => (4, 5), HouseId.Lune => (3, n + 1), HouseId.Telemanus => (6, 5 - n), _ => (6, 4 - n) },
+            MapSize.Luna => h switch { HouseId.Augustus => (5, 2 * n + 2), HouseId.Bellona => (9 + n, n + 4), HouseId.Julii => (5, 5), HouseId.Lune => (1, 0), HouseId.Telemanus => (7, 8 - n), _ => (6, 4 - n) },
+            // In the Core the Moon Lords are guests in a single province. On the largest map they have Jupiter to themselves, and all the time they need.
+            MapSize.Core when longer => h switch { HouseId.Augustus => (4, n), HouseId.Bellona => (8, 2 * n + 1), HouseId.Julii => (7, 4), HouseId.Lune => (2, n + 3), HouseId.Telemanus => (11, 5 - n), _ => (12, 4) },
+            MapSize.Core => h switch { HouseId.Augustus => (5, 2 * n), HouseId.Bellona => (9, n + 3), HouseId.Julii => (6, 4), HouseId.Lune => (2, n), HouseId.Telemanus => (11, 6 - n), _ => (9, 1) },
+            _ when longer => h switch { HouseId.Augustus => (7, n + 3), HouseId.Bellona => (9 + n, 2 * n + 2), HouseId.Julii => (13, 6), HouseId.Lune => (7, 6), HouseId.Telemanus => (9, 5), _ => (5, 2) },
+            _ => h switch { HouseId.Augustus => (10 + n, 6), HouseId.Bellona => (9 + 2 * n, 2 * n + 4), HouseId.Julii => (10, 6), HouseId.Lune => (5, n + 4), HouseId.Telemanus => (10, 6), _ => (2, 0) },
+        };
+        return (legions, Math.Clamp(works, 0, 6));
     }
-    static (int Legions, int Works) StartOf(HouseId h, MapSize m, int neighbors) => h switch
-    {
-        HouseId.Augustus => m == MapSize.System ? (10, 4 + neighbors) : (m == MapSize.Core ? 7 : 5, m == MapSize.Luna ? 2 * neighbors + 1 : Math.Min(2 * neighbors, m == MapSize.Mars ? 6 : 5)), HouseId.Bellona => m == MapSize.Mars ? (7, neighbors) : (m == MapSize.Core ? 8 : 9, neighbors + (m == MapSize.Luna ? 2 : 1)), HouseId.Julii => m == MapSize.System ? (9, 5) : (m == MapSize.Core ? 7 : 6, m == MapSize.Luna ? 6 : m == MapSize.Mars ? 2 : 4),
-        HouseId.Telemanus => m == MapSize.System ? (10, 6) : (m == MapSize.Core ? 11 : m == MapSize.Luna ? 7 : 6, (m == MapSize.Mars ? 4 : m == MapSize.Luna ? 6 : 5) - neighbors), HouseId.Lune => m == MapSize.Luna ? (1, Math.Max(0, neighbors - 1)) : m == MapSize.System ? (4, 2 + neighbors) : (2, neighbors),
-        // On the largest map the Moon Lords have Jupiter to themselves. In the Core they are guests in a single province.
-        _ => m == MapSize.System ? (5, 0) : m == MapSize.Core ? (9, 2) : (6, Math.Min(neighbors + (m == MapSize.Luna ? 1 : 0), 2)),
-    };
     /// <summary>
-    /// Legions and buildings in each province of a House that begins at a random place. Mars alone has fair corners. On the larger maps the places are too different to be fair as they are:
-    /// those with crowded borders get buildings, the quiet Rim gets fewer legions. The Julii make the most of an empty map, and the Bellona and Augustus the least.
+    /// Legions and buildings in each province of a House that begins at a random place. The places are too different to be fair as they are: those with crowded borders get buildings and legions, and the quiet ones fewer legions.
+    /// The Julii make the most of an empty map, and the Bellona and Augustus the least.
     /// </summary>
     public static (int Legions, int Works) DealtOf(HouseId h, MapSize m, int place)
     {
-        if (m == MapSize.Mars) return (5, 0);
-        int house = h switch { HouseId.Augustus => 1, HouseId.Bellona when m != MapSize.Luna => 1, HouseId.Julii when m != MapSize.Luna => -1, _ => 0 };
-        int land = m == MapSize.Luna ? place is OlympusMons or Elysium ? 1 : 0 : (place is OlympusMons or Acidalia or Hellas or Aphrodite ? 1 : 0) + (m == MapSize.System && place < Io ? 1 : 0);
-        return (place is Io or Iapetus ? 3 : 5, Math.Max(0, house + land));
+        var (legions, works) = m switch
+        {
+            MapSize.Mars => place switch { OlympusMons => (5, 1), Acidalia => (3, 0), Hellas => (5, 1), _ => (5, 0) },
+            MapSize.Luna => place switch { OlympusMons => (6, 3), Elysium => (5, 3), Hellas => (4, 0), _ => (3, 0) },
+            MapSize.Core => place switch { OlympusMons => (7, 5), Acidalia => (6, 3), Hellas => (5, 3), FarSide => (5, 2), Americas => (4, 0), Aphrodite => (5, 1), _ => (3, 0) },
+            _ => place switch { OlympusMons => (7, 6), Acidalia => (7, 6), Hellas => (6, 5), FarSide => (6, 5), Americas => (5, 1), Aphrodite => (5, 2), Discovery => (4, 1), _ => (2, 0) },
+        };
+        var (more, built) = h switch
+        {
+            HouseId.Augustus or HouseId.Bellona => (0, m switch { MapSize.Core => 2, MapSize.System => 3, _ => 1 }), HouseId.Lune => m <= MapSize.Luna ? (-1, 0) : (0, 1), HouseId.Raa => (-1, 0),
+            HouseId.Julii => m switch { MapSize.Mars => (0, 0), MapSize.Luna => (-1, 0), MapSize.Core => (-1, -1), _ => (-2, -2) }, _ => (0, 0),
+        };
+        return (Math.Max(1, legions + more), Math.Clamp(works + built, 0, 6));
     }
     /// <summary>The part of a starting place that a House gets when places are dealt at random: two provinces, and on the larger maps one more for each other House on the same world.</summary>
     public static int[] Land(int[] place, MapSize m, IEnumerable<int[]> others) => [.. place.Take(m == MapSize.Mars ? 2 : 2 + others.Count(o => Regions[o[0]].World == Regions[place[0]].World))];
@@ -205,8 +216,8 @@ public static class Lore
 
     public static readonly HouseInfo[] Houses =
     [
-        new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 40% more helium-3.", "The Rising grows 10% faster in your provinces."),
-        new(HouseId.Bellona, "Bellona", "The eagle of Mars", "Your troops fight 8% better, and your champion has 1 more Blade in a duel.", "Refusing a duel costs you twice as much standing."),
+        new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 50% more helium-3.", "The Rising grows 10% faster in your provinces."),
+        new(HouseId.Bellona, "Bellona", "The eagle of Mars", "Your troops fight 12% better, and your champion has 1 more Blade in a duel.", "Refusing a duel costs you twice as much standing."),
         new(HouseId.Julii, "Julii", "The sun of trade", "Your provinces give 15% more credits.", "Few trust you. Everything bought with influence costs 20% more."),
         new(HouseId.Lune, "Lune", "The crescent of Luna", "You start with 8 more standing and earn 3 extra influence each turn.", "Whenever you lose standing, you lose 25% more."),
         new(HouseId.Telemanus, "Telemanus", "The fox at the door", "Your inner circle starts 12 more loyal, and their loyalty does not wear away. Legions cost 1 fewer credit.", "Too honest to scheme. Your bribes are caught twice as often."),
