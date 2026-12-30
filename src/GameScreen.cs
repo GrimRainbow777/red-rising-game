@@ -172,7 +172,9 @@ public partial class GameScreen : Control
     /// <summary>Selects a province, or nothing with -1. With focus the map also turns to it.</summary>
     public void Select(int region, bool focus = false)
     {
-        Selected = region; if (focus && region >= 0 && region != City) { if (inside) LeaveCity(() => Map.Focus(region)); else Map.Focus(region); } Refresh();
+        Selected = region; if (focus && region >= 0 && region != City) { if (inside) LeaveCity(() => Map.Focus(region)); else Map.Focus(region); }
+        // No other panel cares which province is chosen, and a click must not cost more than it has to.
+        ShowMap(); if (Map.Playing) return; Get<SidePanel>().Refresh(); Get<HudWorlds>().Refresh(); Get<HudPath>().Refresh(); if (inside) city.Refresh(V, Orders); if (window != null) FillWindow();
     }
     public string? Why(Order o) => Checker.Problem(V, Orders, o);
     public void Give(Order o) { if (Why(o) != null) return; Orders.Add(o); Refresh(); }
@@ -200,12 +202,12 @@ public partial class GameScreen : Control
         var shade = modal.Add(new ColorRect { Color = new(0, 0, 0, .66f) }).Fill(); shade.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) CloseWindow(); };
         centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = windowFrame = centre.Add(new PanelContainer()); FitWindow(); frame.AddThemeStyleboxOverride("panel", Kit.Slab(1));
         var col = frame.Add(Kit.Col(0)); purse = Dialogs.Lintel(col, w.Icon, w.Title, CloseWindow, Aside > 0 ? "" : w.Note);
-        windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(28, 18, 28, 24)).Grow(true, true); frame.Appear(); Refresh();
+        windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(28, 18, 28, 24)).Grow(true, true); frame.Appear(); Windows();
     }
     /// <summary>A window that is a screen of its own. Once it has faded in, neither the map nor the panels are drawn below it.</summary>
     void FullWindow(GameWindow w)
     {
-        modal.Add(new ColorRect { Color = Ui.Space }).Fill(); windowFrame = null; centre = windowBody = modal.Add(new MarginContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); FitWindow(); modal.Appear(.18f); Refresh(); var t = modal.CreateTween(); t.TweenInterval(.2f); t.TweenCallback(Callable.From(() => { if (window == w) Curtain(); }));
+        modal.Add(new ColorRect { Color = Ui.Space }).Fill(); windowFrame = null; centre = windowBody = modal.Add(new MarginContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); FitWindow(); modal.Appear(.18f); Windows(); var t = modal.CreateTween(); t.TweenInterval(.2f); t.TweenCallback(Callable.From(() => { if (window == w) Curtain(); }));
     }
     /// <summary>A window never sticks out of the screen, also when the screen shrinks while it is open.</summary>
     void FitWindow() { if (window == null) return; if (window.Full) { centre!.OffsetLeft = Aside; return; } windowFrame!.CustomMinimumSize = new(Math.Min(window.Size.X, Size.X - Aside - 40), Math.Min(window.Size.Y, Size.Y - 40)); centre!.OffsetLeft = Aside; }
@@ -219,7 +221,9 @@ public partial class GameScreen : Control
         }
     }
     void FillWindow() { if (window!.Full) { window.Build(windowBody!); return; } Purse(); int y = windowScroll!.ScrollVertical; windowBody!.Clear(); window!.Build(windowBody!); var s = windowScroll; Callable.From(() => { if (IsInstanceValid(s)) s.ScrollVertical = y; }).CallDeferred(); }
-    public void CloseWindow() { if (window == null) return; CloseModal(); Refresh(); }
+    public void CloseWindow() { if (window == null) return; CloseModal(); Windows(); }
+    /// <summary>Another window is open now, or none. Of the panels only the bar at the top tells which, and nothing else has to be built again.</summary>
+    void Windows() { if (Map.Playing) return; Get<HudTop>().Refresh(); if (window != null) FillWindow(); }
 
     /// <summary>Shows a dialog that must be answered. Returns the column to fill.</summary>
     public VBoxContainer Dialog(int width, bool solid = false)

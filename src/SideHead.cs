@@ -12,16 +12,7 @@ public partial class Prospect : Control
 {
     /// <summary>The air around the photograph, how tall it can be and how low where much has to be said, and how much room the name takes below it.</summary>
     public const int Air = 8, Tall = 108, Low = 80, Foot = 55;
-    static readonly Shader view = new() { Code = """
-        shader_type canvas_item;
-        uniform sampler2D map : source_color, filter_linear, repeat_disable; uniform float aspect = 3.4;
-        void fragment() {
-            // Only a strip of the picture fits, a little above its middle, where cities have their towers. It breathes so slowly that nobody sees it move.
-            float share = 1.7778 / aspect, near = 1.0 - 0.018 * (1.0 - cos(TIME * 0.06)); vec2 p = (UV - vec2(0.5, 0.5)) * near + vec2(0.5, 0.5), uv = vec2(p.x, 0.38 - share * 0.5 + p.y * share);
-            // The picture is several times larger than its place, so every pixel is an average.
-            vec2 d = vec2(dFdx(uv.x), dFdy(uv.y)) / 4.0; vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) c += textureLod(map, uv + (vec2(float(i), float(j)) - 1.5) * d, 0.0).rgb; COLOR = vec4(c / 16.0, 1.0);
-        }
-        """ };
+    static readonly Shader view = GD.Load<Shader>("res://assets/shaders/photograph.gdshader");
     /// <summary>The pictures that were seen last, or null for a province without one. They are this panel's own copies, because each takes a few megabytes and the old ones have to go again.</summary>
     static readonly Dictionary<string, Texture2D?> views = []; static readonly List<string> recent = []; static readonly HashSet<string> asked = [];
 

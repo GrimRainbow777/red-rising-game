@@ -74,7 +74,8 @@ public sealed partial class HcFace : SubViewport
     public Vector2 Look { set { film.Lean = value; cast.Position = -value * new Vector2(5, 2.4f); } }
 
     // Its size in pixels follows the window, so that words stay sharp.
-    public void Fit(Vector2I pixels) { if (Size != pixels) Size = pixels; }
+    /// <summary>On Low it is not painted finer than the films are.</summary>
+    public void Fit(Vector2I pixels) { if (Settings.LowGraphics && pixels.X > 1280) pixels = new(1280, 1280 * pixels.Y / pixels.X); if (Size != pixels) Size = pixels; }
 }
 
 /// <summary>Whoever speaks, in front of the picture: one figure at the left, the Sovereign in the middle, or the four guests of the Evening Table in their frames.</summary>

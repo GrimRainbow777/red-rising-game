@@ -19,17 +19,11 @@ public static class Hc
     public static Font Hand => hand ??= GD.Load<Font>("res://assets/fonts/grace-400.woff2");
     static bool warm;
     /// <summary>
-    /// The first time the HC opens it must not stutter. So while a match begins, its shaders are read and its code is compiled in the background, which would otherwise take a quarter of a second at the first press of N.
+    /// The first time the HC opens it must not stutter. So its shaders are read while a match begins. Its code has been compiled behind the title page (see Behind.Compile).
     /// </summary>
     public static void Warm()
     {
         if (warm) return; warm = true; foreach (var s in new[] { "hc_side", "hc_room", "hc_film", "hc_marble", "hc_cutout" }) MapArt.Material(s); _ = Hand;
-        const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
-        new System.Threading.Thread(() =>
-        {
-            foreach (var t in typeof(Hc).Assembly.GetTypes()) if ((t.FullName ?? "").StartsWith("RedRising.Hc") && !t.ContainsGenericParameters) foreach (var m in t.GetMethods(own).Cast<System.Reflection.MethodBase>().Concat(t.GetConstructors(own)))
-                if (!m.IsAbstract && !m.ContainsGenericParameters && m.GetMethodBody() != null) System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(m.MethodHandle);
-        }) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal, Name = "HC" }.Start();
     }
     /// <summary>The largest size at which the words fit into one line.</summary>
     public static int Fit(Font f, string text, float wide, int most, int least = 12) { int s = most; float w = f.GetStringSize(text, fontSize: s).X; if (w > wide) s = Math.Max(least, (int)(s * wide / w)); while (s > least && f.GetStringSize(text, fontSize: s).X > wide) s--; return s; }

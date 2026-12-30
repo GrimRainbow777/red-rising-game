@@ -71,16 +71,7 @@ public partial class HudWorlds : GamePanel
     /// <summary>The Sun, cut by the edge of the chart. It leads to all worlds.</summary>
     partial class Star : Tile
     {
-        static readonly Shader look = new() { Code = """
-            shader_type canvas_item;
-            float dot2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
-            float grain(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dot2(i), dot2(i + vec2(1, 0)), f.x), mix(dot2(i + vec2(0, 1)), dot2(i + 1.0), f.x), f.y); }
-            void fragment() {
-                vec2 p = (UV - 0.5) * 2.7; float r = length(p), px = fwidth(p.x); vec2 q = p * (1.0 + 0.35 * r * r) * 7.0; float g = grain(q + vec2(TIME * 0.05, 0.0)) * 0.6 + grain(q * 2.3 - vec2(0.0, TIME * 0.07)) * 0.4;
-                vec3 c = mix(vec3(1.0, 0.965, 0.84), vec3(0.98, 0.70, 0.30), smoothstep(0.35, 1.0, r)) * (0.90 + 0.18 * g); float disc = 1.0 - smoothstep(1.0 - px, 1.0 + px, r);
-                float glow = exp(-max(0.0, r - 1.0) * 9.0) * 0.38 * smoothstep(1.35, 1.1, r); COLOR = vec4(mix(vec3(1.0, 0.72, 0.36), c, disc), max(disc, glow));
-            }
-            """ };
+        static readonly Shader look = GD.Load<Shader>("res://assets/shaders/hud_sun.gdshader");
         static readonly ShaderMaterial skin = new() { Shader = look }; const float R = 50; static readonly Vector2 at = new(-14, Axis);
         readonly bool on;
         public Star() { }
@@ -188,23 +179,7 @@ public partial class HudWorlds : GamePanel
     /// <summary>A little lit globe, turned slowly by its shader.</summary>
     partial class Globe : Control
     {
-        static readonly Shader look = new() { Code = """
-            shader_type canvas_item;
-            uniform sampler2D map : source_color, repeat_enable, filter_linear_mipmap;
-            uniform vec3 air : source_color; uniform float turn; uniform float ringed; uniform float fine;
-            void fragment() {
-                vec2 p = (UV * 2.0 - 1.0) * (ringed > 0.5 ? 1.55 : 1.04);
-                float r = length(p), px = fwidth(p.x);
-                vec3 n = vec3(p.x, -p.y, sqrt(max(0.0, 1.0 - r * r))); float tilt = 0.32; vec3 m = vec3(n.x, n.y * cos(tilt) + n.z * sin(tilt), n.z * cos(tilt) - n.y * sin(tilt));
-                float lon = atan(m.x, m.z) + turn + TIME * 0.06, lat = asin(clamp(m.y, -1.0, 1.0)); vec3 c = textureLod(map, vec2(lon / TAU + 0.5, 0.5 - lat / PI), fine).rgb;
-                float sun = smoothstep(-0.25, 0.95, dot(n, normalize(vec3(-0.55, 0.55, 0.62)))); c = c * (0.10 + 1.45 * sun) + air * pow(1.0 - n.z, 3.0) * (0.15 + sun) * 0.9;
-                COLOR = vec4(c, smoothstep(1.0, 1.0 - px * 1.5, r));
-                if (ringed > 0.5) {
-                    vec2 q = vec2(p.x * 0.94 + p.y * 0.34, (p.y * 0.94 - p.x * 0.34) / 0.30); float d = length(q), band = smoothstep(1.18, 1.24, d) * smoothstep(1.52, 1.46, d) * (0.55 + 0.45 * smoothstep(0.0, 0.03, abs(d - 1.37)));
-                    band *= q.y > 0.0 || r > 1.0 ? 1.0 : 0.0; COLOR = vec4(mix(COLOR.rgb, vec3(0.86, 0.78, 0.62), band), max(COLOR.a, band));
-                }
-            }
-            """ };
+        static readonly Shader look = GD.Load<Shader>("res://assets/shaders/hud_globe.gdshader");
         static readonly Dictionary<World, ShaderMaterial> skins = [];
         public Globe() { }
         public Globe(World w)

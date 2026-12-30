@@ -43,8 +43,14 @@ public static class Ui
         Cond = Narrow("500"), CondSemi = Narrow("600"), CondBold = Narrow("700"), Serif = F("baskerville-400"), SerifItalic = F("baskerville-400-italic");
 
     static readonly Dictionary<string, Texture2D> icons = [];
-    static Texture2D Take(string file) => icons.TryGetValue(file, out var t) ? t : icons[file] = MapArt.Smooth(GD.Load<Texture2D>($"res://assets/{file}"));
-    /// <summary>A white picture meant to be tinted: a Sigil for the name of a Color, a small crest for a House, the Society or the Rising, and an icon from assets/icons for everything else. It has mipmaps, so it stays clean at small sizes.</summary>
+    static Texture2D Take(string file) => icons.TryGetValue(file, out var t) ? t : icons[file] = coming.Remove(file) ? (Texture2D)ResourceLoader.LoadThreadedGet(Asset + file) : GD.Load<Texture2D>(Asset + file);
+    const string Asset = "res://assets/"; static readonly HashSet<string> coming = [];
+    /// <summary>Reads every icon and crest in the background while the title page stands, so that no panel ever has to wait for one. All of them have mipmaps from the import, so they stay clean at small sizes.</summary>
+    public static void Warm()
+    {
+        foreach (var dir in new[] { "icons", "sigils", "crests" }) foreach (var f in ResourceLoader.ListDirectory(Asset + dir)) { string file = $"{dir}/{f}"; if (!f.Contains("_charge") && !icons.ContainsKey(file) && !coming.Contains(file) && ResourceLoader.LoadThreadedRequest(Asset + file, "Texture2D") == Error.Ok) coming.Add(file); }
+    }
+    /// <summary>A white picture meant to be tinted: a Sigil for the name of a Color, a small crest for a House, the Society or the Rising, and an icon from assets/icons for everything else.</summary>
     public static Texture2D Icon(string name) => Take(sigils.Contains(name) ? $"sigils/{name}.svg" : crests.Contains(name) ? $"crests/{name}_small.png" : $"icons/{name}.svg");
     static readonly HashSet<string> sigils = ["gold", "silver", "white", "copper", "blue", "yellow", "green", "violet", "orange", "gray", "brown", "obsidian", "pink", "red"], crests = ["augustus", "bellona", "julii", "lune", "telemanus", "raa", "society", "rising"];
     /// <summary>The name of the sign of whoever holds a province that belongs to no great House: the animal or the thing of a family, the shield of the Praetorians, or the helmet of the Obsidians.</summary>

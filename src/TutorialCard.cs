@@ -55,15 +55,7 @@ public partial class GuideCard : PanelContainer
 /// <summary>Darkens the screen around the thing in question. While a lesson is strict it also catches every click that is not part of it. GuideFrame draws the frame itself.</summary>
 public partial class GuideShade : ColorRect
 {
-    static readonly Shader look = new() { Code = """
-        shader_type canvas_item;
-        uniform vec2 size; uniform vec4 hole; uniform vec4 clear_part; uniform float dark;
-        float box(vec2 p, vec4 r) { vec2 h = r.zw * 0.5, q = abs(p - r.xy - h) - h; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
-        void fragment() {
-            vec2 p = UV * size; float d = hole.z > 0.0 ? box(p, hole) : 1e4, e = clear_part.z > 0.0 ? box(p, clear_part) : 1e4;
-            COLOR = vec4(0.004, 0.005, 0.007, dark * smoothstep(0.0, 5.0, d) * mix(0.35, 1.0, smoothstep(-2.0, 7.0, e)));
-        }
-        """ };
+    static readonly Shader look = GD.Load<Shader>("res://assets/shaders/guide_shade.gdshader");
     readonly ShaderMaterial skin = new() { Shader = look }; float dark, ring;
     /// <summary>What to frame, and how dark the rest should be. Open is a part of the screen that stays bright.</summary>
     public Rect2? Hole, Open; public float Dark, Nudge; public Func<Vector2, bool>? Blocked; Rect2 shown;

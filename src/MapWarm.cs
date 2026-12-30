@@ -5,13 +5,13 @@ namespace RedRising;
 
 /// <summary>
 /// A graphics card prepares every shader the first time something is drawn with it, and the picture stands still while it does. So this draws each of them once, smaller than a pixel,
-/// behind the title page: ships, engines, see-through planets, battle effects and the clouds of a dive. Later nothing has to wait. It works through one group in each frame and then removes itself.
+/// behind the title page: ships, engines, see-through planets, battle effects, the clouds of a dive, and everything flat of the panels, the windows and the HC. Later nothing has to wait. It works through one group in each frame and then removes itself.
 /// </summary>
 public partial class MapWarm : Node3D
 {
     static bool done;
     /// <summary>Hangs a new one before the camera, unless that has been done since the game started.</summary>
-    public static void Up(Camera3D cam) { if (!done) { done = true; cam.AddChild(new MapWarm()); } }
+    public static void Up(Camera3D cam) { if (!done) { done = true; cam.AddChild(new MapWarm()); Ui.Warm(); Behind.Compile(); } }
 
     const float Far = 60, Tiny = .0004f; int step; readonly Node flat = new CanvasLayer { Layer = -9 };
     public override void _Ready() { Ships.Preload(); AddChild(flat); }
@@ -30,7 +30,11 @@ public partial class MapWarm : Node3D
             case 7: Dot("vista"); break;
             case 8: Quad("war_orbit"); Quad("war_sky"); break;
             case 9: Quad("war_ground"); Quad("war_dome"); break;
-            case 11: QueueFree(); break;
+            case 10: foreach (var x in new[] { "portrait", "worldicon", "hud_sun", "hud_globe", "hud_wings", "photograph" }) Dot(x); break;
+            case 11: foreach (var x in new[] { "hc_side", "hc_room", "hc_film" }) Dot(x); break;
+            case 12: foreach (var x in new[] { "hc_marble", "hc_cutout", "live_glass", "live_tear" }) Dot(x); break;
+            case 13: foreach (var x in new[] { "tablet", "pane_shade", "guide_shade" }) Dot(x); break;
+            case 15: QueueFree(); break;
         }
     }
     /// <summary>One ship of each kind with its engines. The focal length decides whether they are the full models or the simple ones.</summary>
