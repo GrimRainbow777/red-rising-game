@@ -60,13 +60,12 @@ public sealed class CircleWindow : GameWindow
     /// <summary>The picture with its halo, the name on silver, and the three instruments beside it.</summary>
     void Picture(Container c, Person p, Office? key)
     {
-        var tone = Tone(p); var row = c.Add(Kit.Row(room - face > 150 ? 24 : 14)); row.Alignment = BoxContainer.AlignmentMode.Center;
+        var tone = Trust(p); var row = c.Add(Kit.Row(room - face > 150 ? 24 : 14)); row.Alignment = BoxContainer.AlignmentMode.Center;
         row.Add(new Arch(Portrait.Of(p, V.Me.Id, face), face, p.Loyalty / 100, tone, Balance.Breaking / 100.0).Named(p.Name, face < 200 ? 14 : 16)).Tip(About(p)); var dials = row.Add(Kit.Col(4)).Mid();
         // The skill their office calls for is lit. The others only matter if they change places.
         foreach (var (name, icon, office, of) in Skills) { bool lit = key == office || key == null && of(p) >= 8; dials.Add(new Dial(icon, name, of(p), lit, $"{name} {of(p)}\nOut of 10. {Use(office)}", face < 160 ? 23 : 28)); }
     }
     static string Use(Office o) => o switch { Office.Imperator => "Makes your legions stronger while they are Imperator.", Office.Politico => "Decides about bribes and informants while they are Politico.", _ => "Decides your duels while they are Heir." };
-    static Color Tone(Person p) => p.Loyalty < Balance.Breaking ? Ui.Bad : p.Loyalty < 40 ? Ui.Warn : Ui.Good;
     string About(Person p) => $"{p.Name}\nLoyalty {p.Loyalty:0} of 100. The ticks around the arch show it.\nBelow {Balance.Breaking}, there is a {Percent(Balance.BetrayalChance(V.Pace))} chance of betrayal each turn.\nHolding the office they want keeps them loyal. Duels won and rewards help. Rivals can bribe them.";
 
     void Empty(Container c, Office o)
@@ -115,7 +114,7 @@ public sealed class CircleWindow : GameWindow
 
     void Loyalty(Container c, Person p, string wish)
     {
-        bool waits = p == V.Me.Lancer; double drift = waits ? p.Feels(Balance.WaitingDrift(V.Pace)) : Odds.Drift(V, p); var tone = Tone(p); var (icon, text, color) = p.GuestOf >= 0 ? ("endturn", "It wears away while they live so far from home.", Ui.Dim) : waits ? Leaving(p, drift) : Outlook(p, drift); bool danger = color == Ui.Bad;
+        bool waits = p == V.Me.Lancer; double drift = waits ? p.Feels(Balance.WaitingDrift(V.Pace)) : Odds.Drift(V, p); var tone = Trust(p); var (icon, text, color) = p.GuestOf >= 0 ? ("endturn", "It wears away while they live so far from home.", Ui.Dim) : waits ? Leaving(p, drift) : Outlook(p, drift); bool danger = color == Ui.Bad;
         var box = c.Add(new RichBox()).Tip(About(p)); var plate = box.Add(new PanelContainer()).Quiet(); plate.AddThemeStyleboxOverride("panel", Kit.Shared($"loyalty {danger}", () => Ui.Box(danger ? new Color(Ui.Bad, .13f) : new(1, 1, 1, .035f), 7, danger ? new Color(Ui.Bad, .55f) : null)));
         var words = plate.Add(Kit.Col(2)).Quiet().Min(0, 66); var row = words.Add(Kit.Row(8)).Quiet(); row.Add(Kit.Icon("loyalty", 18, tone)); row.Add(Kit.Label("Loyalty", 16, null, Ui.Medium)).Quiet(); row.Add(Kit.Label($"{p.Loyalty:0}", 22, tone, Ui.CondBold)).Quiet(); row.Add(Kit.Spring());
         if (Math.Abs(drift) >= .05) row.Add(Kit.Label($"{drift:+0.0;−0.0} each turn", 15, drift < 0 && color != Ui.Good ? color : Ui.Dim, Ui.Cond)).Quiet();
