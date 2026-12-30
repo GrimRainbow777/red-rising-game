@@ -347,8 +347,8 @@ public partial class MapStage
         for (int i = 0; i < 9; i++)
         {
             int k = Math.Clamp((int)((.5f + (i + 1) / 2 * (i % 2 == 0 ? .075f : -.075f)) * n), 0, n - 1); var d = (way[Math.Min(k + 1, n - 1)] - way[Math.Max(k - 1, 0)]).Normalized(); var side = new Vector2(-d.Y, d.X); var on = new Tag(way[k], icon, text, attack, fade[k], chance);
-            // On a short arrow the plate would hide the arrow itself, so there it stands beside it.
-            for (int s = -1; s <= 1; s++) { var t = on with { At = on.At + side * (s * (Reach(on.Box, side) + 12)) }; float cost = Crowd(t.Box.Grow(3)) + i * 12 + (s == 0 ? Math.Max(0, 2 * Reach(on.Box, d) + 52 - len) * 40 : 150); if (cost < least) { least = cost; best = t; } }
+            // On a short arrow the plate would hide the arrow itself, so there it stands beside it. It never covers the head.
+            for (int s = -1; s <= 1; s++) { var t = on with { At = on.At + side * (s * (Reach(on.Box, side) + 12)) }; float cost = Crowd(t.Box.Grow(3)) + i * 12 + (s == 0 ? Math.Max(0, 2 * Reach(on.Box, d) + 52 - len) * 40 + Math.Max(0, Reach(on.Box, d) + 26 - way[k].DistanceTo(way[n - 1])) * 150 : 150); if (cost < least) { least = cost; best = t; } }
         }
         notes.Add(best);
     }

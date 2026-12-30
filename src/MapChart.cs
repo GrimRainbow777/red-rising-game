@@ -26,12 +26,13 @@ public partial class MapStage
         {
             var who = p.World is { } w && Open(w) && View != null ? Holders(w) : []; int n = who.Length; float wide = Math.Max(Width(Ui.Head, p.Name, p.World == null ? 14 : Star), n > 0 ? Wide(who) + (Lore.Regions[View!.Throne].World == p.World ? 48 : 0) : 0) + 10, high = n > 0 ? 45 : 24;
             float side = p.Px * (p.World == World.Saturn ? 2.2f : 1.05f) + 10, up = p.Px * (p.World == World.Saturn ? 1.2f : 1.02f) + 7; int best = 0, last = nameSide.GetValueOrDefault(p, -1); float least = 1e9f; Rect2 spot = default;
-            for (int way = 0; way < 4; way++)
+            for (int way = 0; way < 8; way++)
             {
-                var at = p.Screen + way switch { 0 => new Vector2(-wide / 2, up), 1 => new(-wide / 2, -up - high), 2 => new(side, -high / 2), _ => new(-side - wide, -high / 2) }; var box = new Rect2(at, wide, high);
-                float cost = way * 120 - (way == last ? 95 : 0) + (box.Area - box.Intersection(room).Area + box.Intersection(aside).Area) * 2 + Cover(solar.SunAt, solar.SunPx * 1.05f); foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 2; foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * (q.World == World.Saturn ? 1.6f : 1.1f));
+                var at = p.Screen + way switch { 0 => new Vector2(-wide / 2, up), 1 => new(-wide / 2, -up - high), 2 => new(side, -high / 2), 3 => new(-side - wide, -high / 2), 4 => new(side * .7f, -high - 3), 5 => new(side * .7f, 3), 6 => new(-side * .7f - wide, -high - 3), _ => new(-side * .7f - wide, 3) }; var box = new Rect2(at, wide, high);
+                float cost = way * (way > 3 ? 90 : 120) - (way == last ? 95 : 0) + (box.Area - box.Intersection(room).Area + box.Intersection(aside).Area) * 2 + Cover(solar.SunAt, solar.SunPx * 1.05f); foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 2; foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * (q.World == World.Saturn ? 1.6f : 1.1f));
                 if (cost < least) { least = cost; best = way; spot = box; }
-                float Cover(Vector2 c, float r) => box.Intersection(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r))).Area * 2;
+                // Words over another planet hurt more than words that touch each other. Planets are round, so points are counted here.
+                float Cover(Vector2 c, float r) { if (!box.Intersects(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r)))) return 0; int hit = 0; for (int i = 0; i < 40; i++) if (c.DistanceTo(box.Position + new Vector2(i % 10 + .5f, i / 10 + .5f) * box.Size / new Vector2(10, 4)) < r) hit++; return hit * box.Area / 10; }
             }
             if (ink > 0) nameSide[p] = best; else nameSide.Remove(p);   // on the way there the best side still changes
             if (n > 0 || room.Grow(6).Encloses(spot)) names.Add(new(p, spot, n));   // no half names beside the panels
