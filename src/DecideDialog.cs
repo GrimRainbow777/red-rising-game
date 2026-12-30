@@ -167,14 +167,14 @@ public static partial class DecideDialog
     /// <summary>The picture of the matter itself. Those that have none show a province of the House.</summary>
     static string Shows(string key) => key switch
     {
-        "truce" => "treaty", "guest" => "guest", "oath" => "kneel", "collapse" => "mine_1", "song" => "gallows", "ledger" => "market_2", "captain" => "fleet_2", "barracks" => "legions_1", "gala" => "gala", "heirloom" => "throne", "pirate" => "pirate", "quarterly" => "address", "ambition" => "bribe",
+        "truce" => "treaty", "guest" => "guest", "oath" => "kneel", "collapse" => "mine_1", "song" => "gallows", "ledger" => "market_2", "captain" => "fleet_2", "barracks" => "legions_1", "gala" => "gala", "heirloom" => "throne", "pirate" => "pirate", "luxury" => "place_16", "quarterly" => "address", "ambition" => "bribe",
         "dockstrike" => "strike_2", "deserter" => "raid", "laurel" => "relief", "pitvipers" => "mine_2", "carver" => "market_1", "institute" => "ceremony", "obsidians" => "ice", "stranger" => "weather", "bloodprice" => "duel_2", "shortweight" => "docks_1", "sect" => "docks_2", "opera" => "drama", "fever" => "plague",
         "slingblades" => "massacre", "base" => "base", "refuge" => "refuge", _ => "",
     };
     /// <summary>The place where something happens: its picture when there is one, and otherwise the land as it looks from the sky.</summary>
     public static void Backdrop(Control all, int region, Scene scene, float dim, string film = "")
     {
-        if (Film(film) is { } shot) { shot.Modulate = new(.62f, .62f, .64f); all.Add(shot).Fill(); all.Add(Shade(new(0, 0, 0, .1f), new(0, 0, 0, dim), true)).Fill(); return; }
+        if (Film(film) is { } shot) { shot.Modulate = new(.85f, .85f, .87f); all.Add(shot).Fill(); all.Add(Shade(new(0, 0, 0, .1f), new(0, 0, 0, dim), true)).Fill(); return; }
         if (Sight(region) is { } sight) { float night = scene.Sun.Z < 0 ? .55f : .85f; sight.Modulate = new(night, night, night * 1.06f); all.Add(sight).Fill(); if (scene.Wash.A > 0) all.Add(new ColorRect { Color = new(scene.Wash, scene.Wash.A * .22f) }.Quiet()).Fill(); } else all.Add(new Vista(scene)).Fill();
         all.Add(Shade(new(0, 0, 0, .1f), new(0, 0, 0, dim), true)).Fill();
     }
