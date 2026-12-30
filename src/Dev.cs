@@ -225,7 +225,7 @@ public partial class Dev : Node
                 var all = v.Happenings.Where(h => a.Length < 3 || a.Contains(h.Kind.ToString())).ToList(); if (all.Count == 0) all = v.Happenings.ToList(); if (a.Contains("private")) all = [.. all.Select((h, i) => i % 2 == 1 ? h with { Only = v.Seat } : h)]; var hc = G.Add(new HcLive()); hc.Begin(v, all.Count); G.GetChildren().OfType<Control>().First(c => c.GetChildCount() > 6 && c is not MapStage).Visible = false;
                 GD.Print("live: " + string.Join(" | ", all.Select(h => $"{h.Kind} {HcLive.Reading(v, h):0.0}")));
                 _ = Run(); break;
-                async Task Run() { for (int i = 0; i < all.Count && IsInstanceValid(hc); i++) { hc.Tell(all[i], false); float t = i == 0 ? -HcLive.Opening : 0, end = HcLive.Reading(v, all[i]); while (t < end && IsInstanceValid(hc)) { await Frames(1); t += (float)GetProcessDeltaTime(); if (IsInstanceValid(hc)) hc.Clock(i, t / end); } } if (IsInstanceValid(hc)) hc.End(false, new Rect2(1000, 790, 150, 92)); }
+                async Task Run() { for (int i = 0; i < all.Count && IsInstanceValid(hc); i++) { hc.Tell(all[i], false); float t = i == 0 ? -hc.Before : 0, end = HcLive.Reading(v, all[i]); while (t < end && IsInstanceValid(hc)) { await Frames(1); t += (float)GetProcessDeltaTime(); if (IsInstanceValid(hc)) hc.Clock(i, t / end); } } if (IsInstanceValid(hc)) hc.End(false, new Rect2(1000, 790, 150, 92)); }
             }
             case "faces":
             {
