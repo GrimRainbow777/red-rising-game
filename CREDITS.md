@@ -25,8 +25,9 @@ The icon of the game itself and the icons `city`, `click`, `fullscreen`, `signal
 - Aureate, made for this game by `tools/make_fonts.py` from Montserrat, © 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
 - Archivo, © 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
 - Libre Baskerville, © 2012 The Libre Baskerville Project Authors (https://github.com/impallari/Libre-Baskerville)
+- Covered By Your Grace, the hand that writes on the holoNet, © 2010 Kimberly Geswein (https://fonts.google.com/specimen/Covered+By+Your+Grace)
 
-All three are licensed under the SIL Open Font License 1.1. The full texts are in `assets/fonts`.
+All four are licensed under the SIL Open Font License 1.1. The full texts are in `assets/fonts`.
 
 ## Worlds
 

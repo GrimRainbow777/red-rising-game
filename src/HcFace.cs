@@ -8,7 +8,9 @@ namespace RedRising;
 /// <summary>What a side of the holoCan has to know about the match: who watches, which turn is the new one, and who owns the screens.</summary>
 public sealed record HcFacts(PlayerView V, Signal Signal, int Last)
 {
-    public static HcFacts Of(PlayerView v) => new(v, Broadcast.SignalOf(v), v.Over ? v.Turn : Math.Max(1, v.Turn - 1));
+    public static HcFacts Of(PlayerView v) => new(v, Broadcast.SignalOf(v), Broadcast.Last(v));
+    /// <summary>The same for the programs of an earlier turn. Screens that were black then are black in the memory too.</summary>
+    public HcFacts At(int turn) => this with { Signal = Broadcast.SignalAt(V, turn) };
 }
 
 /// <summary>
@@ -27,7 +29,7 @@ public sealed partial class HcFace : SubViewport
     public HcFace(Channel c)
     {
         Channel = c; Disable3D = true; HandleInputLocally = false; GuiDisableInput = true; Size = new(Wide, High); Size2DOverride = new(Wide, High); Size2DOverrideStretch = true; RenderTargetUpdateMode = UpdateMode.Disabled; RenderTargetClearMode = ClearMode.Always;
-        this.Add(root); root.Position = default; root.Size = new(Wide, High); root.Theme = Kit.MakeTheme(); root.ClipContents = true; Put(film, 0, 0, Wide, High); dress = new(c); Put(dress, 0, 0, Wide, High); cast = new(c); Put(cast, 0, 0, Wide, High); root.Add(third); corner = new(c); Put(corner, 0, 0, Wide, High);
+        this.Add(root); root.Position = default; root.Size = new(Wide, High); root.ClipContents = true; Put(film, 0, 0, Wide, High); dress = new(c); Put(dress, 0, 0, Wide, High); cast = new(c); Put(cast, 0, 0, Wide, High); root.Add(third); corner = new(c); Put(corner, 0, 0, Wide, High);
         Put(ticker, 0, High - Foot, Wide, Foot); ident = new(c); Put(ident, 0, 0, Wide, High); Put(dark, 0, 0, Wide, High); Put(helm, 0, 0, Wide, High); dark.Visible = ident.Visible = helm.Visible = false;
     }
     void Put(Control c, float x, float y, float w, float h) { root.Add(c); c.Position = new(x, y); c.Size = new(w, h); }

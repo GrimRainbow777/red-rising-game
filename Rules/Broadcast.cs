@@ -62,7 +62,7 @@ public static partial class Broadcast
     /// <summary>The turn that the newest programs are about. The clock stands still when the match is over.</summary>
     public static int Last(PlayerView v) => v.Over ? v.Turn : Math.Max(1, v.Turn - 1);
     /// <summary>The same for the programs about an earlier turn, as the news remembers it.</summary>
-    static Signal SignalAt(PlayerView v, int turn)
+    public static Signal SignalAt(PlayerView v, int turn)
     {
         if (v.Me.News.Any(n => n.Turn == turn && n.Tale is { Tag: "screens", Detail: "steal", Won: true } t && t.On == v.Seat)) return Signal.Stolen;
         if (turn == Last(v)) return Owned(v.Me.ScreensUntil >= v.Turn || v.Over ? v.Me.Screens : "");

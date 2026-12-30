@@ -21,7 +21,7 @@ public static class HcTest4Test
                 var e = Rules.Engine.NewMatch(new MatchConfig { Map = map, Seed = ulong.Parse(a[4]), Turns = Math.Max(40, turns * 2), Seats = [new(me, true), .. Enum.GetValues<HouseId>().Where(h => h != me).Take(n - 1).Select(h => new Seat(h, false))] });
                 for (int t = 0; t < turns && !e.S.Over; t++) { if (t == turns - 1 && a.Contains("steal")) e.S.RisingPublic = true; e.Resolve([.. e.S.Houses.Select(h => (IReadOnlyList<Order>)(h.Alive ? Ai.Decide(e.View(h.Seat), e.S.Config.Seed) : []))]); }
                 var mine = e.S.Houses[0]; (mine.Credits, mine.Influence) = (300, 120); if (a.Contains("buy") || a.Contains("black")) { mine.Screens = a.Contains("buy") ? Balance.Buy : Balance.Black; mine.ScreensUntil = e.S.Turn + 2; }
-                if (a.Contains("steal")) mine.News.Add(new News(e.S.Turn - 1, NewsKind.Rising, "The Rising has stolen the signal. For a whole evening every holoCan in your lands spoke with another voice, and the Rising grew by 6 in 4 provinces.") { Tale = new Tale("screens") { By = Region.Rebels, On = 0, Detail = "steal", Open = true } });
+                if (a.Contains("steal")) mine.News.Add(new News(e.S.Turn - 1, NewsKind.Rising, "The Rising has stolen the signal. For a whole evening every holoCan in your lands spoke with another voice, and the Rising grew by 6 in 4 provinces.") { Tale = new Tale("screens") { By = Region.Rebels, On = 0, Detail = "steal", Won = true, Open = true } });
                 main.Start(new LocalMatch(e)); break;
             }
             case "next": s!.Step4Test(1); break; case "back": s!.Step4Test(-1); break; case "right": s!.Turn4Test(1); break; case "left": s!.Turn4Test(-1); break;

@@ -12,14 +12,14 @@ public static partial class HcPresenter
 {
     /// <summary>The picture is this much wider than high, with the head in the middle and the shoulders whole.</summary>
     public const float Aspect = 140f / 121;
-    static readonly Dictionary<string, Task<Image>> work = []; static readonly Dictionary<string, Texture2D> done = [];
+    static readonly Dictionary<string, Task<Image>> work = []; static readonly Dictionary<string, Texture2D?> done = [];
 
     /// <summary>The figure for a key of Broadcast.Who, without any ground behind it, or null while it is being painted and for a key that has no face.</summary>
     public static Texture2D? Presenter(string key, int width)
     {
         string name = $"{key} {width}"; if (done.TryGetValue(name, out var t)) return t; if (key == "" || !faces.ContainsKey(key) && key != "helm") return null;
         if (!work.TryGetValue(name, out var w)) { work[name] = Task.Run(() => Paint(key, width)); return null; }
-        if (!w.IsCompleted) return null; work.Remove(name); return done[name] = ImageTexture.CreateFromImage(w.Result);
+        if (!w.IsCompleted) return null; work.Remove(name); return done[name] = w.IsCompletedSuccessfully ? ImageTexture.CreateFromImage(w.Result) : null;
     }
     public static bool Exists(string key) => key == "helm" || faces.ContainsKey(key);
     /// <summary>Those who sit around the Evening Table. Everybody else speaks alone.</summary>
@@ -46,7 +46,7 @@ public static partial class HcPresenter
     /// <summary>Takes the niche away: the wall with its light, the frame, and the edge at which the shoulders end.</summary>
     static string Cut(string svg)
     {
-        svg = svg.Replace("""viewBox="0 0 100 120" width="100" height="120" """.TrimEnd(), """viewBox="-20 0 140 121" width="140" height="121" """.TrimEnd()); int from = svg.IndexOf("</defs>") + 7, to = svg.IndexOf("<g clip-path=\"url(#n)\">"), wall = svg.IndexOf("<g transform=\"translate(-10.5", to); svg = svg[..from] + "<g>" + svg[wall..];
+        svg = svg.Replace("""viewBox="0 0 100 120" width="100" height="120" """.TrimEnd(), """viewBox="-20 0 140 121" width="140" height="121" """.TrimEnd()); int from = svg.IndexOf("</defs>") + 7, to = svg.IndexOf("<g clip-path=\"url(#n)\">"), wall = svg.IndexOf("<g transform=\"translate(-10.5", Math.Max(0, to)); if (from < 7 || to < 0 || wall < 0) return svg; svg = svg[..from] + "<g>" + svg[wall..];
         return Last().Replace(svg, "</svg>");
     }
     [GeneratedRegex("""<path d="M2,121[^>]*/></svg>$""")] private static partial Regex Last();
