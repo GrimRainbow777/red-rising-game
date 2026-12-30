@@ -240,7 +240,7 @@ public partial class Guide : Control
         var over = new float[all.Count]; Look(g); int best = Array.IndexOf(over, over.Min()); return over[best] < 1 ? all[best].Side : default;   // where all is full, the frame and its corners have to do
         void Look(Node n)
         {
-            foreach (var c in n.GetChildren()) if (c is not (MapStage or CityStage or CanvasItem { Visible: false }) && c != this) { if (c is Label { Text: not "" } or BaseButton) { var r = ((Control)c).GetGlobalRect(); for (int i = 0; i < over.Length; i++) if (r.Intersects(all[i].Room)) over[i] += 1; } Look(c); }
+            foreach (var c in n.GetChildren()) if (c is not (MapStage or CityStage or CanvasItem { Visible: false }) && c != this) { if (c is Label { Text: not "" } or BaseButton or Control { MouseFilter: MouseFilterEnum.Stop } && c.GetChildCount() == 0) { var r = ((Control)c).GetGlobalRect(); for (int i = 0; i < over.Length; i++) if (r.Intersects(all[i].Room)) over[i] += 1; } Look(c); }
             if (n == g) for (int i = 0; i < over.Length; i++) if (at.Grow(-2).Intersects(all[i].Room)) over[i] += 20;
         }
     }
@@ -258,7 +258,7 @@ public partial class Guide : Control
         else
         {
             var clear = g.Map.Clear; var spots = new List<Vector2> { clear.Position, new(clear.End.X - size.X, clear.Position.Y), new(clear.Position.X, clear.End.Y - size.Y), new(clear.End.X - size.X, clear.End.Y - size.Y), new(clear.GetCenter().X - size.X / 2, clear.End.Y - size.Y) }; const float gap = 54;
-            if (aim is { } a) spots.AddRange([new(a.End.X + gap, a.GetCenter().Y - size.Y / 2), new(a.Position.X - gap - size.X, a.GetCenter().Y - size.Y / 2), new(a.GetCenter().X - size.X / 2, a.End.Y + gap), new(a.GetCenter().X - size.X / 2, a.Position.Y - gap - size.Y), new(a.Position.X, a.End.Y + gap), new(a.Position.X, a.Position.Y - gap - size.Y)]); if (aim is { } b && step!.Hover) spots.Add(new(b.Position.X, b.End.Y + Reads + 14));   // below the tooltip
+            if (aim is { } a) spots.AddRange([new(a.End.X + gap, a.GetCenter().Y - size.Y / 2), new(a.Position.X - gap - size.X, a.GetCenter().Y - size.Y / 2), new(a.GetCenter().X - size.X / 2, a.End.Y + gap), new(a.GetCenter().X - size.X / 2, a.Position.Y - gap - size.Y), new(a.Position.X, a.End.Y + gap), new(a.Position.X, a.Position.Y - gap - size.Y), new(a.Position.X - gap - size.X, clear.End.Y - size.Y), new(a.End.X + gap, clear.End.Y - size.Y)]); if (aim is { } b && step!.Hover) spots.Add(new(b.Position.X, b.End.Y + Reads + 14));   // below the tooltip
             var keep = new List<(Rect2 Area, float Weight)>(); if (aim is { } x) keep.Add((x.Grow(22), 30)); if (step!.Hover && aim is { } over) keep.Add((new Rect2(over.Position.X, over.End.Y, 460, Reads), 20)); foreach (var p in g.GetChildren().OfType<Popover>().Where(p => p.Visible)) keep.Add((p.GetGlobalRect(), 14)); if (Side() is { } side) keep.Add((side, step!.Panel || g.Selected >= 0 ? 9 : 4));
             foreach (var (p, w) in new (GamePanel, float)[] { (g.Get<HudTop>(), 4), (g.Get<HudColors>(), step!.Chapter == 3 ? 9 : 3), (g.Get<HudOrders>(), 3), (g.Get<HudWorlds>(), 3), (g.Get<HudEndTurn>(), 5), (g.Get<HudGoal>(), 5), (g.Get<HudPath>(), 6) }) if (p.IsVisibleInTree()) keep.Add((p.GetGlobalRect(), w));
             // The middle of the globe should stay free, and the card should not wander without need.

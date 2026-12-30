@@ -25,7 +25,7 @@ public partial class CityHud : Control
     public override void _Ready()
     {
         // The shadow lies below the markers, which this control draws itself.
-        shade = this.Add(new Shade { ShowBehindParent = true }).Fill(); title = this.Add(Kit.Col(0)).Quiet(); card = this.Add(Plate(16, 13).Quiet()); menu = this.Add(Plate(16, 14)); hint = this.Add(new Ribbon()).Quiet(); bubble = this.Add(new PanelContainer()).Quiet(); bubble.AddThemeStyleboxOverride("panel", Ui.Box(Ui.Silver)); menu.MouseFilter = MouseFilterEnum.Stop; bubble.Visible = card.Visible = menu.Visible = title.Visible = hint.Visible = false;
+        shade = this.Add(new Shade { ShowBehindParent = true }).Fill(); title = this.Add(Kit.Col(0)).Quiet(); hint = this.Add(new Ribbon()).Quiet(); card = this.Add(Plate(16, 13).Quiet()); menu = this.Add(Plate(16, 14)); bubble = this.Add(new PanelContainer()).Quiet(); bubble.AddThemeStyleboxOverride("panel", Ui.Box(Ui.Silver)); menu.MouseFilter = MouseFilterEnum.Stop; bubble.Visible = card.Visible = menu.Visible = title.Visible = hint.Visible = false;
         var ways = hint.Add(Kit.Pad(36, 0, 36, 0).Quiet()).Add(Kit.Row(6)).Quiet().Min(0, 30); foreach (var (how, what) in new[] { ("Drag", "to turn"), ("Right button or WASD", "to move"), ("Wheel", "down to the streets"), ("Point at people", "to hear them") }) { if (ways.GetChildCount() > 0) ways.Add(Kit.Pad(8, 0, 8, 0).Quiet()).Add(new ColorRect { Color = Ui.Line }.Min(1, 13).Mid().Quiet()); ways.Add(Kit.Label(how, 14, Ui.Text, Ui.Semi)).Quiet(); ways.Add(Kit.Label(what, 14, new("c3c5c9"))).Quiet(); }
     }
     /// <summary>How to move about is told on arrival, on the same dark ribbon that says where one is, right above it.</summary>
@@ -66,7 +66,7 @@ public partial class CityHud : Control
         var info = Lore.Regions[region]; title.Clear(); title.Visible = true; if (!again) came = 0;
         // A long name stands in two lines rather than in small letters.
         string[] lines = [info.Name]; most = Breadth(); int size = Aloft.Fit(Ui.Title, info.Name, most, 60, 38); if (size < 46 && info.Name.LastIndexOf(' ') is > 0 and var cut) { lines = [info.Name[..cut], info.Name[(cut + 1)..]]; size = lines.Min(l => Aloft.Fit(Ui.Title, l, most, 50, 34)); }
-        name.Clear(); var tall = title.Add(Kit.Col(-size / 4)).Quiet(); foreach (var l in lines) name.Add(tall.Add(Aloft.Say(l, Ui.Title, size))); title.Add(Kit.Gap(3)); var under = title.Add(Kit.Row(11)).Quiet(); under.Add(Aloft.Say(info.Kind, Ui.SerifItalic, 17)); bar = under.Add(new ColorRect { Color = new(1, 1, 1, .7f) }.Min(1, 15).Mid().Quiet()); sky = under.Add(Aloft.Say(Sky(), Ui.SerifItalic, 17)); bar.Visible = sky.Visible = sky.Text != "";
+        name.Clear(); var tall = title.Add(Kit.Pad("AVTJ".Contains(info.Name[0]) ? 0 : -size / 15, 0, 0, 0).Quiet()).Add(Kit.Col(-size / 4)).Quiet();   // round and straight letters begin a little inside of their place foreach (var l in lines) name.Add(tall.Add(Aloft.Say(l, Ui.Title, size))); title.Add(Kit.Gap(3)); var under = title.Add(Kit.Row(11)).Quiet(); under.Add(Aloft.Say(info.Kind, Ui.SerifItalic, 17)); bar = under.Add(new ColorRect { Color = new(1, 1, 1, .7f) }.Min(1, 15).Mid().Quiet()); sky = under.Add(Aloft.Say(Sky(), Ui.SerifItalic, 17)); bar.Visible = sky.Visible = sky.Text != "";
         title.Add(Kit.Gap(9)); band = title.Add(Kit.Ticks(6, new(1, 1, 1, .85f))); band.SizeFlagsHorizontal = SizeFlags.ShrinkBegin; Unroll(); title.Add(Kit.Gap(9));
         foreach (var (icon, text, tone) in News().Take(2)) { var r = title.Add(Kit.Row(9)).Quiet(); r.Add(Kit.Icon(icon, 19, tone)); r.Add(Aloft.Say(text, Ui.Semi, 16, tone.Lerp(Colors.White, .25f))); title.Add(Kit.Gap(3)); }
         if (plan.Stops.Count > 1) { title.Add(Kit.Gap(10)); title.Add(halts = new Halts(stage, plan.Stops, halts)); } else halts = null;
@@ -146,6 +146,7 @@ public partial class CityHud : Control
         shown = MapGeo.Damp(shown, ready, 5, dt); title.Modulate = new(1, 1, 1, shown); var room = stage.Clear; title.Size = title.GetCombinedMinimumSize(); title.Position = room.Position + new Vector2(18, -8); if (title.Visible) shade.Lie(title.GetRect(), 190, .56f * shown);
         if (Math.Abs(Breadth() - most) > 2 && plan != null) Head(plan, true);
         if (came < 1 && ready > .4f) { came = Math.Min(1, came + dt / 1.1f); Unroll(); }
+        if (open != null || talker != null && held) hinted = Math.Min(hinted, .6f);   // whoever has found out needs no more help
         if (hint.Visible) { hint.Size = hint.GetCombinedMinimumSize(); var path = game?.Get<HudPath>().GetGlobalRect() ?? new(room.GetCenter().X, room.End.Y + 30, 0, 0); hint.Position = new Vector2(path.GetCenter().X - hint.Size.X / 2, path.Position.Y - 10 - hint.Size.Y).Round(); hint.Modulate = new(1, 1, 1, Math.Clamp(hinted, 0, 1) * shown); if ((hinted -= dt) <= 0) hint.Visible = false; } if (sky != null && Sky() is var air && air != sky.Text) { sky.Text = air; bar!.Visible = sky.Visible = air != ""; }
         // Text that wraps knows its height only after a frame.
         if (card.Visible) { card.Size = card.GetCombinedMinimumSize(); card.Position = Beside(mouse, card.Size, room, 22); }
