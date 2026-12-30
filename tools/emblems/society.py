@@ -9,7 +9,7 @@ from relief import *
 C = 512.0                                       # the middle, across and down
 OUT, IN = 504.0, 400.0                          # the ring
 RHO = 330.0; TOP, BASE, HALF = C - RHO, C + RHO / 2, RHO * 3 ** .5 / 2; T30 = 3 ** -.5
-COURSES = 21; STEP = 1.5 * RHO / COURSES; BARS = (7, 10, 13); THICK = STEP / 2 + 5.5                 # THICK: half a bar
+COURSES = 21; STEP = 1.5 * RHO / COURSES; BARS = (7, 10, 13); THICK = STEP / 2 + 4                 # THICK: half a bar
 SLOPE = .30                                     # how fast a face falls away from the front edge
 COLORS = ("gold", "silver", "white", "copper", "blue", "yellow", "green", "violet", "orange", "gray", "brown", "obsidian", "pink", "red")
 SIGILS = pathlib.Path(__file__).parent.parent.parent / "assets" / "sigils"
@@ -51,6 +51,7 @@ def wings(r):
 def bar(r, k):
     """One of the three bars: over both faces and a little beyond the edges."""
     X, Y = r.grid(); ax = np.abs(X - C); mid = level(BARS[k]) + STEP / 2; v = Y - mid; w = (mid - TOP) * T30; s = (mid - TOP) / (1.5 * RHO); end = ((Y - TOP) * T30 + 12 - ax) * .866
+    gap = (r.where("gold") | r.where("shade")) & (np.abs(v) < THICK + 6.5); r.H = np.where(gap, r.H - 12, r.H).astype(F); r.S[gap] = r._id("niello")                    # black shadow above and below, so that the bars stand free
     d = np.minimum(THICK - np.abs(v), end); z = face(s, np.minimum(ax, w + 4)) + 20 + .26 * v + 12 * (bevel(d, 7) - 1) + 5 * (1 - np.square(v / THICK)) - 2.2 * np.exp(-((np.abs(v) - THICK * .52) / 1.1) ** 2) * smooth(6, 10, end); lay(r, z, d > 0, "bar", 16, 4.5); r.count += 2
     return w
 
@@ -93,9 +94,9 @@ def ring(r, d):
     a = turn * 14 / math.tau; side = np.sin((.5 - np.abs(a - np.round(a))) * math.tau / 14) * q; e = np.minimum(np.minimum(side - 8, d - 35.5), 86.5 - d); lay(r, 27 + 13 * bevel(e, 5) + 7 * (1 - np.square((d - 61) / 26)) - 2.0 * np.exp(-((e - 5.2) / .9) ** 2), e > 0, "block", 4, 2); r.count += 14
     e = np.minimum(np.minimum(3.4 - side, d - 39), 83 - d); lay(r, 26 + 14 * bevel(e, 3.4), e > 0, "rim", 3, 1.5); r.count += 14
     for name, a in places().items():
-        g = sigil(name); n = g.shape[0]; size = 45.0; x, y = polar(a, OUT - 61); t = a if abs(a) < 90 else a + 180; r.count += 4
+        g = sigil(name); n = g.shape[0]; size = 47.0; x, y = polar(a, OUT - 61); t = a if abs(a) < 90 else a + 180; r.count += 4
         w, X, Y = r._window(np.array([(x - 32, y - 32), (x + 32, y + 32)]), 0); co, si = math.cos(math.radians(t)), math.sin(math.radians(t)); u, v = X - x, Y - y; u, v = u * co + v * si, v * co - u * si
-        e = cv2.remap(g, (u / size + .5) * n, (v / size + .5) * n, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=-1) * size; r.H[w] -= (5 * smooth(-.6, 1.0, e)).astype(F); S = r.S[w]; S[e > 0] = r._id("niello")
+        e = cv2.remap(g, (u / size + .5) * n, (v / size + .5) * n, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=-1) * size + .5; r.H[w] -= (5 * smooth(-.6, 1.0, e)).astype(F); S = r.S[w]; S[e > 0] = r._id("niello")
 
 def ground(r, d):
     """Black stone: rays from the middle of the base, between the plates of the wings, and below the pyramid the stair that leads up to it. Thin lines of gold are let into both."""
