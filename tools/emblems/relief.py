@@ -198,7 +198,7 @@ class Relief:
         for m, z in self.frames:
             q = self._map(m, p); got = self._window(q, 4 * z)
             if not got: continue
-            w, X, Y = got; d = self._inside(X, Y, q); f = smooth(0, soft * z, d); H = self.H[w]; self.H[w] = (H - deep * z * f if floor is None else np.where(d > 0, H + (np.minimum(H, floor * z) - H) * f, H)).astype(F)
+            w, X, Y = got; d = self._inside(X, Y, q); f = smooth(0, soft * z, d); H = self.H[w]; self.H[w] = (H - deep * z * f if floor is None else np.where(d > 0, np.maximum(H, floor * z) * (1 - f) + floor * z * f, H)).astype(F)
             if stuff: S = self.S[w]; S[d > 0] = self._id(stuff)
             if ink: self.mark[w] *= np.clip(.5 - d * self.k, 0, 1)
     def tint(self, outline, stuff):
