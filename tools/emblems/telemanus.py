@@ -30,10 +30,10 @@ def tier(r, locks, base, a=-.10, b=.24, split=1, z=1.0, **more):
     """One tier of fur: root, tip, width. Every second lock lies on top of its neighbors."""
     for i, (x, y, u, v, w) in sorted(enumerate(locks), key=lambda e: (e[0] % 2, e[0])):
         with half(r, z): tuft(r, (x, y), (u, v), w, base, a, b, split, **more)
-def coat(r, locks, base, a=-.08, b=.20, split=1):
+def coat(r, locks, base, a=-.08, b=.20, split=1, **more):
     """A tier that lies like shingles: written from the ear down to the chin, laid from the chin up."""
     for x, y, u, v, w in locks[::-1]:
-        with half(r): tuft(r, (x, y), (u, v), w, base, a, b, split)
+        with half(r): tuft(r, (x, y), (u, v), w, base, a, b, split, **more)
 
 def back(r):
     """The outer ruff, dark: its tips make the outline. Long and short tips take turns."""
@@ -45,13 +45,13 @@ def ruff(r):
 def bib(r):
     """The pale fur below the jaw. It closes to a point. The jaw lies on its roots."""
     r.stuff = "pale"
-    with mid(r): lock(r, sway((0, 640), (0, 838), 0, 0), 15, (74, 94, 88, 40))
-    coat(r, [(90, 494, 168, 522, 15), (92, 520, 146, 566, 15), (86, 546, 124, 616, 15), (76, 574, 101, 662, 15), (63, 600, 77, 704, 15), (47, 620, 52, 744, 14), (30, 634, 30, 778, 13), (12, 644, 11, 806, 12)], (68, 94, 92, 58))
+    coat(r, [(90, 494, 168, 522, 15), (92, 520, 146, 566, 15), (86, 546, 124, 616, 15), (76, 574, 101, 662, 15), (63, 600, 77, 704, 15), (47, 620, 52, 744, 14), (30, 634, 30, 778, 13), (14, 642, 17, 802, 13)], (68, 94, 92, 58))
+    with mid(r): lock(r, sway((0, 640), (0, 836), 0, 0), 15, (84, 106, 100, 50))
 
 def cheeks(r):
     """Three wings of pale fur that rise from the cheek, the last one follows the lower lid."""
-    r.stuff = "pale"; coat(r, [(78, 452, 218, 398, 15), (86, 468, 204, 436, 15), (88, 486, 186, 474, 15)], (110, 130, 122, 78))
-    with half(r): lock(r, sway((50, 438), (220, 354), .13, .17), 14, (124, 138, 132, 96))
+    r.stuff = "pale"; coat(r, [(62, 452, 218, 398, 16), (66, 470, 204, 436, 16), (66, 488, 186, 474, 15)], (112, 132, 122, 78), root=.12, belly=.40, dive=34)
+    with half(r): lock(r, sway((42, 440), (220, 354), .13, .17), 15, (126, 140, 132, 96), root=.14, belly=.40, dive=34)
 
 # ------------------------------------------------ ears
 EAR = "58,296! 82,246 134,190 202,140 280,106! 293,150 294,214 282,280 256,336 212,388! 150,372 96,330"
@@ -65,7 +65,7 @@ def ears(r):
             r.tint("214,130! 226,166! 262,146 268,196! 299,196 298,96 260,90", "tip")
         # Hair inside the ear: long locks from the inner edge, the lower ones on top.
         r.stuff = "tuft"
-        for p, q, w in (((92, 262), (208, 156), 11), ((92, 288), (238, 152), 13), ((98, 312), (255, 166), 14), ((108, 334), (264, 194), 15), ((122, 352), (268, 226), 15), ((140, 368), (267, 260), 15), ((160, 382), (260, 292), 14), ((182, 394), (248, 324), 13)): tuft(r, p, q, w, (54, 80, 80, 46), -.12, .17, 2, 6)
+        for p, q, w in (((92, 256), (206, 158), 10), ((92, 280), (241, 149), 14), ((96, 306), (252, 172), 11), ((104, 330), (267, 184), 16), ((120, 350), (262, 230), 12), ((138, 366), (269, 250), 16), ((160, 382), (256, 296), 12), ((182, 394), (250, 320), 14)): tuft(r, p, q, w, (54, 80, 80, 46), -.13, .18, 2, 6)
         # The edges: locks that climb to the dark tip.
         r.stuff = "ruff"
         for p, q, w in (((146, 194), (232, 136), 10), ((104, 236), (182, 164), 12), ((66, 284), (142, 204), 13), ((286, 270), (293, 168), 10), ((270, 316), (293, 214), 12), ((246, 360), (283, 262), 13), ((216, 386), (260, 300), 13)): lock(r, sway(p, q, .06, .10 if q[0] < 240 else -.14), w, (86, 96, 96, 84), strands=4)
@@ -103,7 +103,7 @@ def eyes(r):
     """Slanted, with a slit. The lower lid is pushed up by the cheek: he smiles, and he measures you."""
     with half(r, Z), r.at(92, 402, 1.16, turn=-24):
         r.stuff = "copper"; r.press("-56,8 -30,-20 6,-30 42,-22 62,-4 30,18 -16,22", 26, soft=16)
-        r.stuff = "eye"; r.blob(1, -4, 50, 26, 134, 24, how="lay", groove=3)
+        r.stuff = "eye"; r.blob(1, -4, 50, 27, 140, 30, how="lay", groove=3)
         r.tint(ring(2, -4, 23), "iris"); r.carve(ring(2, -4, 23), 1.6, 3, closed=True); c, s = math.cos(math.radians(24)), math.sin(math.radians(24))
         for i in range(20): a = i * math.tau / 20; r.carve([(2 + q * math.cos(a), -4 + q * math.sin(a)) for q in (10, 20)], (1.6, .8), (1.6, .4))
         r.tint([(2 + x * c - y * s, x * s + y * c - 4) for x, y in ((0, -21), (5, -9), (6.2, 0), (5, 9), (0, 21), (-5, 9), (-6.2, 0), (-5, -9))], "pupil")
@@ -150,8 +150,8 @@ def draw(r):
 def mark(r):
     """The fox in one color: fewer and larger locks than on the relief, the face in few shapes."""
     coat(r, [(110, 346, 284, 338, 25), (110, 392, 252, 408, 25), (106, 440, 218, 476, 25), (98, 494, 178, 550, 24), (86, 546, 140, 622, 23), (70, 596, 100, 696, 22), (42, 632, 58, 766, 21)], 0)
-    coat(r, [(90, 510, 146, 536, 17), (84, 548, 118, 602, 17), (62, 600, 76, 690, 17), (26, 636, 31, 780, 17)], 0)
-    with mid(r): lock(r, sway((0, 640), (0, 838), 0, 0), 19, 0)
+    coat(r, [(90, 510, 146, 536, 17), (84, 548, 118, 602, 17), (62, 600, 76, 690, 17), (25, 636, 32, 786, 20)], 0)
+    with mid(r): lock(r, sway((0, 640), (0, 826), 0, 0), 23, 0)
     with half(r):
         r.shape(EAR, 5); r.hole("112,300 134,252 180,206 226,172 258,158! 264,198 256,254 238,300 206,344 150,346")
         for p, q, w in (((92, 284), (236, 168), 17), ((102, 324), (258, 208), 18), ((130, 356), (256, 262), 18)): lock(r, sway(p, q, -.12, .17), w, 0)
@@ -189,12 +189,12 @@ def small(r):
 
 # ------------------------------------------------ badge
 import badge as _b
-STUFFS = {"back": ((.42, .070, .026), 1, .32, 0, 1.1), "ruff": ((.74, .150, .046), 1, .30, 0, 1.05), "copper": ((.92, .225, .062), 1, .33, 0, 1), "pale": ((1.0, .71, .36), 1, .34, 0, 1), "tuft": ((1.0, .68, .33), 1, .32, 0, 1), "tip": ((.22, .085, .038), 1, .30, 0, .9), "hollow": ((.10, .018, .010), .8, .45, 0, .8),
-          "line": ((.10, .030, .016), 1, .28, 0, .6), "nose": ((.070, .030, .022), 1, .20, .4, .6), "mouth": ((.05, .004, .004), .2, .6, .1, .6), "teeth": ((.86, .78, .62), 0, .25, 1, .5), "eye": ((.03, .010, .006), .2, .4, .3, .2), "iris": ((1.0, .38, .02), .5, .26, .8, .1), "pupil": ((.012, .006, .004), .2, .2, 1, 0),
-          "rim": ((.46, .22, .095), 1, .25, 0, 1), "plait": ((.62, .150, .050), 1, .28, 0, 1.2), "clasp": ((1.0, .66, .27), 1, .22, 0, 1), "field": ((.034, .026, .014), 1, .30, .6, .5), "channel": ((.022, .012, .008), .8, .3, 1, .5)}
+STUFFS = {"back": ((.44, .095, .040), 1, .34, 0, 1.1), "ruff": ((.78, .185, .065), 1, .33, 0, 1.05), "copper": ((.93, .29, .108), 1, .35, 0, 1), "pale": ((1.0, .71, .36), 1, .34, 0, 1), "tuft": ((1.0, .68, .33), 1, .32, 0, 1), "tip": ((.22, .085, .038), 1, .30, 0, .9), "hollow": ((.10, .018, .010), .8, .45, 0, .8),
+          "line": ((.10, .030, .016), 1, .28, 0, .6), "nose": ((.105, .048, .034), .9, .30, .35, .5), "mouth": ((.05, .004, .004), .2, .6, .1, .6), "teeth": ((.86, .78, .62), 0, .25, 1, .5), "eye": ((.05, .018, .010), .2, .35, .5, .2), "iris": ((1.0, .44, .025), .15, .22, 1, 0), "pupil": ((.012, .006, .004), .2, .2, 1, 0),
+          "rim": ((.50, .265, .115), 1, .27, 0, 1), "plait": ((.44, .135, .055), 1, .36, 0, 1.2), "clasp": ((1.0, .66, .27), 1, .22, 0, 1), "field": ((.040, .024, .011), 1, .30, .6, .5), "channel": ((.022, .012, .008), .8, .3, 1, .5)}
 LIGHT = 1.4
 
-def plait(r, long=46.0, swing=6.8):
+def plait(r, long=54.0, swing=6.9):
     """Three strands of hair, plaited, all around in the channel. Rings hold them, as in a beard."""
     r.stuff = "plait"; keep = r.mark.copy()
     for leg in _b.run(24.5, step=2.0):
@@ -204,7 +204,7 @@ def plait(r, long=46.0, swing=6.8):
             for j in range(turns * 2):
                 u, v = int(j * one), min(len(p), int((j + 1) * one) + 2)
                 if v - u < 3 or not _b.free(*p[(u + v) // 2]): continue
-                with r.both(): r.stroke(q[u:v], 4.9, 8.5, (lambda t, h=z[u:v]: np.interp(t, np.linspace(0, 1, len(h)), h).astype(F)), groove=0, strands=2, depth=.22, steep=2.2)
+                with r.both(): r.stroke(q[u:v], 5.5, 9.5, (lambda t, h=z[u:v]: np.interp(t, np.linspace(0, 1, len(h)), h).astype(F)), groove=0, ridge=.3, steep=2.2)
     r.stuff = "clasp"
     for leg, at in zip(_b.run(24.5, step=2.0), ((.36, .80), (.42, 1.0))):
         for t in at:
