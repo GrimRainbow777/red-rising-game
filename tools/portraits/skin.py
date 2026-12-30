@@ -118,7 +118,7 @@ def beard(m):
 
 def paint(m, p, eyes, seed=0):
     """Vertex colors (linear), roughness and depth of the light. p is the person (see head.Person), eyes the distance of every vertex to the nearest eyeball in mm."""
-    R, n = m.R, m.n; tone = lin(p.skin); c = np.tile(tone, (n, 1)); male, age = p.male, p.age; old = np.clip((age - 35) / 40, 0, 1)
+    R, n = m.R, m.n; tone = lin(p.skin); c = np.tile(tone, (n, 1)); male, age = p.male, p.years; old = np.clip((age - 35) / 40, 0, 1)
     def glaze(mask, color, a): nonlocal c; c = c * (1 - (mask * a)[:, None]) + c * np.array(color) * (mask * a)[:, None]
     def cover(mask, color, a=1.): nonlocal c; k = np.clip(mask * a, 0, 1)[:, None]; c = c * (1 - k) + np.array(color) * k
     red, blue, yellow, dark = (1.16, .74, .70), (.80, .86, 1.0), (1.05, 1.0, .82), (.62, .50, .46)

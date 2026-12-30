@@ -28,7 +28,7 @@ def area(name, at, look, size, power, color, spread=math.pi, shape="DISK"):
     o.location = at; o.rotation_euler = (Vector(look) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); return o
 
 FACE = (0, -.12, 1.62)
-def lights(key=40, fill=1.6, rim=30, warm=(1, .86, .70), cool=(.62, .76, 1), skim=0):
+def lights(key=40, fill=3.0, rim=30, warm=(1, .86, .70), cool=(.62, .76, 1), skim=0):
     """The light of the old masters: one warm window high on the left, almost nothing against it, a cold thin edge from behind on the right."""
     area("key", (-1.35, -1.05, 2.55), FACE, .50, key, warm); area("fill", (1.6, -1.9, 1.5), FACE, 1.6, fill, (.75, .84, 1)); area("rim", (.85, 1.25, 1.95), (.02, -.05, 1.6), .40, rim, cool)
     if skim: area("back", (-1.1, 1.0, 1.9), (0, 0, 1.55), .4, skim, warm)
@@ -36,6 +36,11 @@ def lights(key=40, fill=1.6, rim=30, warm=(1, .86, .70), cool=(.62, .76, 1), ski
 def catch(objs, power=22):
     """The window in the eyes: a small lamp that only the wet film of the eyes can see, so that every glance has its spark at the same spot."""
     l = area("spark", (FACE[0] - .80, FACE[1] - 1.60, FACE[2] + .46), FACE, .75, power, (1, .95, .88), shape="SQUARE"); l.data.diffuse_factor = 0; c = bpy.data.collections.new("wet"); [c.objects.link(o) for o in objs]; l.light_linking.receiver_collection = c; return l
+
+def valet(objs, power):
+    """A soft light that only falls on the clothes, from the front and from the side of the shadow, so that black cloth shows its folds."""
+    c = bpy.data.collections.new("cloth"); [c.objects.link(o) for o in objs]
+    for l in (area("valet", (-.9, -1.9, 1.75), (0, -.1, 1.40), .9, power, (1, .93, .85)), area("valet2", (1.5, -1.0, 1.55), (.1, -.05, 1.38), .7, power * .55, (.72, .83, 1))): l.light_linking.receiver_collection = c
 
 def project(p):
     """Places in the world (n, 3) -> pixels of a full size picture."""
@@ -65,7 +70,7 @@ def picture(h, out=None, scale=1., samples=24, zoom=None, keep=False, strength=1
     for c in ([skin.SCAR] if h.person.scar else []) + list(h.person.cuts):
         q = h.map.curve(c, step=6)[0] / 1000; i = [np.linalg.norm(h.map.R / 1000 - v, axis=1).argmin() for v in q]; k += [(*(project(v)[0] * scale), 7 * u, 7 * u, .9) for v in head.bend(h.P[i], h.move)]
     if h.person.ink: q = at([0, -.12, 1.66]); k.append((q[0], q[1], 95 * u, 150 * u, .5))
-    import eyes; mood = {"hostile": .62, "doubtful": .85}.get(h.mood, 1.); sp = [(*(project(q)[0] * scale), 1.95 * u * big, w * mood) for q, big, w in eyes.sparks(h, head.bend)]
+    import eyes; mood = {"hostile": .62, "doubtful": .85}.get(h.mood, 1.); sp = [(*(project(q)[0] * scale), 2.5 * u * big, w * mood) for q, big, w in eyes.sparks(h, head.bend)]
     f = paint.finish(a, k, strength, seed=h.person.seed, sparks=sp)
     if not keep: os.remove(e)
     if out: cv2.imwrite(f"{out}.webp", cv2.cvtColor(f, cv2.COLOR_RGBA2BGRA), [cv2.IMWRITE_WEBP_QUALITY, 94])

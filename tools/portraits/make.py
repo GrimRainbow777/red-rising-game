@@ -5,7 +5,7 @@
 Hair and clothes are made once for the calm face and stay for all moods, only the face is built again.
 
     python make.py OUT_DIR cast scale=.6 samples=20      everybody of people.cast(), goes on where it stopped. OUT_DIR/<name>_<mood>.webp"""
-import os, subprocess, sys, time
+import dataclasses, os, subprocess, sys, time
 import bpy, numpy as np, cv2
 import base, head, people, studio, paint, eyes
 from mathutils import Matrix
@@ -25,9 +25,10 @@ def put(o, q):
 def clothes(p, co):
     """The dress of a person for a calm body: (dress, objects)."""
     import dress
-    w = dict(p.wear); what = w.pop("dress", None)
+    import dress_folk; w = dict(p.wear); what = w.pop("dress", None); pal = w.pop("pal", None); own = w.pop("house", p.house or p.color)
+    if isinstance(pal, dict): pal = dataclasses.replace(dress.HOUSES[own], **pal)
     if not what: return None, []
-    d = dress.objects(dress.tailor(co, what, w.pop("house", p.house or p.color), w.pop("pal", None), p.seed, **w.pop("dress_opt", {}))); return d, list(d.objects)
+    d = dress.objects(dress.tailor(co, what, own, pal, p.seed, **w.pop("dress_opt", {}))); return d, list(d.objects)
 
 def hairdo(p, co, collide):
     import hair
@@ -53,6 +54,7 @@ def person(p, moods=("loyal", "doubtful", "hostile"), out=None, scale=1., sample
     if not bare: d, extra = clothes(p, neutral); t1 = time.time(); extra += hairdo(p, neutral, [o for o in extra if o.type == "MESH"]); print(f"  dressed {t1 - t:.0f}s hair {time.time() - t1:.0f}s", flush=True)
     for o in extra:                                                                       # own transforms are baked in once
         M = np.array(o.matrix_world); q = places(o); put(o, q @ M[:3, :3].T + M[:3, 3]); o.parent = None; o.matrix_world = Matrix.Identity(4)
+    if d is not None: studio.valet(list(d.objects), p.valet)
     under = shade(p, neutral, extra); calm = [places(o) for o in extra]; pics = {}; cam = None
     for m in moods:
         before = set(bpy.data.objects); h = head.build(p, m, dress=d, under=under); head.pose(h)

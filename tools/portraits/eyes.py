@@ -38,7 +38,7 @@ def cap(n_ring, n_seg, angles):
     a = np.arange(n_seg) * 2 * np.pi / n_seg; d = np.stack([np.sin(angles)[:, None] * np.sin(a), np.repeat(-np.cos(angles)[:, None], n_seg, 1), np.sin(angles)[:, None] * np.cos(a)], -1).reshape(-1, 3); i = np.arange(n_seg); j = np.roll(i, -1)
     F = np.concatenate([np.stack([k * n_seg + i, k * n_seg + j, (k + 1) * n_seg + j, (k + 1) * n_seg + i], 1) for k in range(n_ring - 1)]); return d, F, np.repeat(angles, n_seg), np.tile(a, n_ring)
 
-IRIS = 6.7      # radius of the colored disc in mm, a little more than life so that the Color reads in a small picture
+IRIS = 7.25     # radius of the colored disc in mm, a little more than life so that the Color reads in a small picture
 
 def close3(P, q):
     from scipy.spatial import cKDTree
@@ -51,7 +51,7 @@ def eye(co, s, p, look, seed=0, pupil=.36):
     rad = np.full(len(T), R); y = np.where(inside, R * np.cos(ti) - .35 - .55 * (1 - q) * 1.2, R * np.cos(T)); P = np.stack([np.where(inside, np.sin(ti) * R * q, R * np.sin(T)) * np.sin(A), -y, np.where(inside, np.sin(ti) * R * q, R * np.sin(T)) * np.cos(A)], 1)
     # fibers: thin rays that part and meet, brighter around the hole, dark at the border
     r0 = np.random.default_rng(seed + (0 if s == "l" else 1)); inner, outer, rim = (lin(h) for h in p.iris[:3]); k = np.stack([np.cos(A) * 6, np.sin(A) * 6, q * .9], 1); fib = Noise.at(k * 8, 9, seed + 41) * .5 + Noise.at(k * [22, 22, 3], 9, seed + 42) * .42 + Noise.at(k * [46, 46, 4], 9, seed + 43) * .25
-    zone = smooth(.38, .95, q + .06 * Noise.at(k * 6, 9, seed + 44)); col = inner * (1 - zone[:, None]) + outer * zone[:, None]; col = col * np.clip(1 + .52 * fib, .25, 2.2)[:, None]; collar = np.exp(-((q - .52 - .03 * Noise.at(k * 9, 9, seed + 45)) / .07) ** 2); col = col * (1 + .45 * collar[:, None])
+    zone = smooth(.38, .95, q + .06 * Noise.at(k * 6, 9, seed + 44)); col = (inner * (1 - zone[:, None]) + outer * zone[:, None]) * p.bright; col = col * np.clip(1 + .52 * fib, .25, 2.2)[:, None]; collar = np.exp(-((q - .52 - .03 * Noise.at(k * 9, 9, seed + 45)) / .07) ** 2); col = col * (1 + .45 * collar[:, None])
     if len(p.iris) > 3: b = .97 * np.exp(-((q - .81 - .03 * Noise.at(k * 7, 9, seed + 49)) / .13) ** 2)[:, None]; col = col * (1 - b) + lin(p.iris[3]) * np.clip(1 + .5 * fib, .4, 1.8)[:, None] * b      # a ring of a second color
     dark = smooth(.88 if len(p.iris) > 3 else .80, 1.0, q); col = col * (1 - dark[:, None] * .88) + rim * .25 * dark[:, None] * .88; hole = 1 - smooth(pupil * .93, pupil * 1.05, q + .012 * Noise.at(k * 16, 9, seed + 46)); col = col * (1 - hole[:, None]) + .002 * hole[:, None]
     # the white: never white. Yellowish and red towards the corners, thin veins, a soft gray border around the disc
@@ -72,7 +72,7 @@ def sparks(h, bend):
         c, r = ball(h.co, t); M = facing(h.look[t])
         def on(x, z): a = np.array([x, 0, z]) * IRIS / 1000; a[1] = -np.sqrt((r + .0011) ** 2 - a[0] ** 2 - a[2] ** 2); return bend((M @ a + c)[None], h.move)[0]
         for x, z, big in ((-.38, .44, 1.), (-.42, .28, .95), (-.44, .12, .85), (-.42, -.04, .75), (-.38, -.20, .65)):
-            if free(on(x, z)) and free(on(x, z + .17)): out.append((on(x, z), big, 1. if t == "r" else .8)); break
+            if free(on(x, z)) and free(on(x, z + .17)): out.append((on(x, z), big, 1. if t == "r" else .9)); break
     return out
 
 def clear():
@@ -118,17 +118,17 @@ BROW = [(8.5, 744.2), (19, 747), (31, 749.8), (42, 749.6), (54, 742.5)]     # mi
 def brow_line(p):
     """The middle of the brow as a spline over 0..1 and its half width there, in mm."""
     from scipy.interpolate import CubicSpline
-    b = np.array(BROW, float); b[:, 1] += np.array([-.5, .2, 1.6, 2.4, -.5]) * 2 * (p.arch - .5) + p.brow_z; w = p.brow_wide * (1.32 if p.male else 1.08); return CubicSpline(np.linspace(0, 1, 5), b), lambda u: np.interp(u, [0, .12, .5, .8, 1], [1.9, 3.0, 2.8, 1.8, .7]) * w
+    b = np.array(BROW, float); b[:, 1] += np.array([-.5, .2, 1.6, 2.4, -.5]) * 2 * (p.arch - .5) + p.brow_z; w = p.brow_wide * (1.32 if p.male else 1.28); return CubicSpline(np.linspace(0, 1, 5), b), lambda u: np.interp(u, [0, .12, .5, .8, 1], [1.9, 3.0, 2.8, 1.8, .7]) * w
 
 def brow_shade(m, p):
     """The skin under the brow is darker, so that the hairs stand on something: weight for every fine vertex."""
     from scipy.spatial import cKDTree
     if p.brow < .05: return None
-    C, half = brow_line(p); u = np.linspace(.02, .97, 120); q = m.R[:, [0, 2]] * [1, 1]; q[:, 0] = np.abs(q[:, 0]); d, i = cKDTree(C(u)).query(q, distance_upper_bound=12); i = np.minimum(i, 119); return np.where(np.isfinite(d) & (m.R[:, 1] < -60), .42 * min(1, p.brow) * np.exp(-(np.minimum(d, 99) / (half(u)[i] * .95)) ** 2), 0.)
+    C, half = brow_line(p); u = np.linspace(.02, .97, 120); q = m.R[:, [0, 2]] * [1, 1]; q[:, 0] = np.abs(q[:, 0]); d, i = cKDTree(C(u)).query(q, distance_upper_bound=12); i = np.minimum(i, 119); return np.where(np.isfinite(d) & (m.R[:, 1] < -60), .56 * min(1, p.brow) * np.exp(-(np.minimum(d, 99) / (half(u)[i] * .95)) ** 2), 0.)
 
 def brows(m, co, nor, p, seed=0):
     """co, nor: the shaped fine mesh. Hairs stand up at the nose, lie down along the arch and thin out at the end."""
-    r = np.random.default_rng(seed + 7); objs = []; n = int(430 * p.brow * (1.3 if p.male else 1.1))
+    r = np.random.default_rng(seed + 7); objs = []; n = int(430 * p.brow * (1.3 if p.male else 1.35))
     if n < 5: return []
     C, wide = brow_line(p); mat = hair_mat("brow", p.brow_color, .5)
     for f in (1, -1):

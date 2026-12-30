@@ -21,7 +21,7 @@ def star_lines(s, p):
         s.star(*c, 1.5 * big, on, 1, v)
 
 def runes(s, p, kind=None):
-    """Obsidians: the signs of the mother, the father and the dead, pricked with needle and soot. Some wear the skull: black pits round the eyes, teeth over the lips."""
+    """Obsidians: the signs of the mother, the father and the dead, pricked with needle and soot. Some wear the claw: black strokes over eye and cheek, black lips."""
     r = np.random.default_rng(p.seed + 3); order = list(r.permutation(len(RUNES))) * 2; pick = lambda: RUNES[order.pop()]; kind = r.integers(0, 3) if kind is None else kind; kind = 2 if kind == 1 and not p.male else kind; import cv2
     if kind != 1:
         for x in np.linspace(-33, 33, 5): s.glyph(pick(), x, 782 + 3.5 * np.cos(x / 25) + r.normal(0, .5), 15, 1.9, tilt=r.normal(0, 3) - x * .25)
@@ -32,11 +32,12 @@ def runes(s, p, kind=None):
     if kind == 1:
         s.glyph(pick(), 0, 783, 21, 2.2); [s.glyph(pick(), 20 * f, 786, 15, 1.7, tilt=-4 * f) for f in (1, -1)]
     if kind == 2: s.line([(24, 769), (27, 756), (29, 742)], 3.4, flip=-1); s.line([(30, 716), (31, 700), (31, 684), (29, 668), (26, 648), (22, 632)], 3.4, flip=-1); s.line([(38, 714), (39, 700), (38, 686)], 1.6, flip=-1); [s.glyph(pick(), 47, z, 12, 1.6, 1, 8) for z in (704, 688)]
-    if kind == 1:                                                                                              # the skull
-        for f in (1, -1): s.area([(16, 734), (22, 744), (33, 747), (45, 743), (51, 732), (48, 718), (37, 711), (24, 714), (16.5, 724)], 2.2, 1., f)
-        s.area([(-6, 700), (0, 704), (6, 700), (7, 692), (0, 688), (-7, 692)], 1.6, .55)
-        for x in np.linspace(-21, 21, 8): s.line([(x, 677 - abs(x) * .22), (x * 1.03, 645 + abs(x) * .22)], 1.7)
-        for f in (1, -1): s.line([(24, 661), (36, 665), (49, 674), (60, 688)], 2.4, flip=f)
+    if kind == 1:
+        for f in (1, -1):                                                                                      # claws over eye and cheek, a black band from ear to mouth, lips as black as soot
+            for x, a, b in ((24, 716, 690), (32, 713, 676), (40, 714, 688)): s.line([(x, a), (x + .8, (a + b) / 2), (x - .4, b)], 3.0 if x == 32 else 2.2, flip=f)
+            s.line([(32, 757), (32.5, 770)], 2.6, flip=f); s.line([(27, 662), (40, 667), (52, 676), (62, 690)], 3.0, flip=f)
+        s.area([(-27, 661), (-14, 670), (0, 668.5), (14, 670), (27, 661), (14, 652), (0, 650), (-14, 652)], 1.2, 1.)
+        for x in (-8, 0, 8): s.line([(x, 646), (x * 1.05, 627)], 2.6 if x == 0 else 1.9)
     else:
         for x in (-9, -3, 3, 9): s.line([(x, 641), (x * 1.05, 625)], 2.4 if abs(x) < 5 else 1.7)
     a = np.random.default_rng(8).normal(size=(256, 512)).astype("f"); a = cv2.resize(cv2.GaussianBlur(a, (0, 0), 1.2), (s.W, s.H)); s.a = s.a * np.clip(.93 + .10 * a / a.std(), .6, 1)      # old ink fades unevenly
@@ -49,7 +50,7 @@ PILOT = {
     "bellona": Person("bellona", "gold", "bellona", False, 25, 5, C, .6, .45, .65, .95, .42, dict([("eye-height2", -.1), ("mouth-scale-horiz", .1)]), skin="#e6b592", hair="#e0b458", iris=("#7cc0ee", "#3f86c8", "#5a3c10", "#e6a81e"), lips="#c0685c", scar=True, brow=.75, brow_wide=.68, arch=.8, pose=(24, -10, 0, 2)),
     "copper": Person("copper", "copper", "", True, 73, 23, C, .35, .40, .35, .25, .35, dict([("nose-scale-vert", .5), ("nose-point", -.4), ("ear-scale", .5)]), skin="#d9a98a", hair="#b87a50", iris=("#d58a4c", "#9a5426", "#3a1a0a"), flush=.9, tired=.6, brow_long=1.35, brow_lift=1.7, brow_hex="#a9764e", pose=(-18, 6, -1, 2)),
     "red": Person("red", "red", "", True, 38, 31, C, .7, .22, .2, .3, .5, dict([("cheek-volume", -.9), ("cheek-inner", -.5), ("nose-hump", .5), ("nose-width2", .3), ("eye-height2", -.35), ("ear-wing", .5), ("chin-width", -.2), ("mouth-upperlip-volume", -.3)]), dict(nose=.3, under=.3, brow=.3, crow=.4), skin="#bd8767", hair="#9c3f1c", iris=("#c8643a", "#8a3416", "#2c0c05"), flush=1., weather=1., tired=.7, stubble=.75, dry=.04, cuts=([(22, 752), (27, 744), (30, 741)],), brow=1.1, pose=(20, -8, -1, -2)),
-    "blue": Person("blue", "blue", "", False, 30, 42, {"caucasian": .65, "asian": .35}, .3, .28, .55, .75, .15, dict([("eye-scale", .25), ("neck-scale-vert", .5), ("neck-scale-horiz", -.5)]), skin="#dcc0b4", hair="#8fa3b8", iris=("#6fd0ff", "#1f7fd6", "#0a2550"), lips="#b98484", flush=.35, pale=1., tired=.35, lash=.55, brow=0, ink=star_lines, ink_color="#0f5cb8", ink_glow="#2f9dff", ink_alpha=.95, glow=.22, pose=(-16, 10, 2, -2)),
+    "blue": Person("blue", "blue", "", False, 30, 42, {"caucasian": .65, "asian": .35}, .3, .28, .55, .75, .15, dict([("eye-scale", .2), ("neck-scale-vert", .10), ("neck-scale-horiz", -.18), ("head-scale-vert", -.22), ("head-scale-horiz", .14), ("chin-width", .1)]), skin="#dcc0b4", hair="#8fa3b8", iris=("#6fd0ff", "#1f7fd6", "#0a2550"), lips="#b98484", flush=.35, pale=1., tired=.35, lash=.55, brow=0, ink=star_lines, ink_color="#0f5cb8", ink_glow="#2f9dff", ink_alpha=.95, glow=.22, pose=(-16, 10, 2, -2)),
     "obsidian": Person("obsidian", "obsidian", "", True, 36, 57, {"caucasian": .8, "asian": .2}, 1., .62, 1., .45, 1., dict([("nose-hump", .4), ("nose-width1", .5), ("nose-width2", .7), ("nose-width3", .6), ("nose-volume", .4), ("chin-width", .75), ("chin-bones", .7), ("chin-jaw-drop", .4), ("head-square", .55), ("cheek-bones", .6), ("eyebrows-trans-forward", .7), ("eyebrows-trans", -.6), ("eye-scale", -.35), ("eye-height2", -.45), ("mouth-scale-horiz", .5), ("mouth-upperlip-volume", -.5), ("mouth-lowerlip-volume", -.3), ("neck-scale-horiz", .7), ("neck-scale-depth", .5), ("cheek-volume", -.3)]), dict(glabella=.5, nose=.45, mouth=.3, brow=.3), skin="#dcc7ba", hair="#e9e4d8", iris=("#15131a", "#0a090d", "#020203"), flush=.55, pale=.8, weather=.6, glow=0., cuts=([(-22, 762), (-27, 745), (-31, 742)], [(12, 676), (16, 664), (15, 652)], [(46, 712), (52, 700), (50, 688)]), ink=runes, ink_color="#1b2a3c", ink_alpha=.78, brow=1.1, brow_wide=1.15, brow_hex="#cfc8ba", pose=(14, -6, -2, 0)),
 }
 
@@ -116,21 +117,21 @@ HOUSES = {
     "raa": dict(skins=[1, 2, 3, 3], hair=["#9c8456", "#b49c6c", "#7c6844"], build=(.65, .2, .65, .75, .5), shape={"cheek-volume": -.5, "cheek-bones": .35, "eye-height2": -.35, "eye-corner1": .3}, weather=.35),
 }
 
-def make(color="gold", seed=1, male=None, age=None, house="", peerless=None):
+def make(color="gold", seed=1, male=None, age=None, house="", peerless=None, tone=None):
     """Somebody of a Color, always the same for the same number. Handsome or full of character, never two alike."""
-    r = np.random.default_rng((sum(map(ord, color + house)) * 1009 + seed * 37) % 2 ** 31); sk, hair, iris, b = COLORS[color]; h = HOUSES.get(house, {}); male = bool(r.random() < .5) if male is None else male; pick = lambda l: l[r.integers(len(l))]; k = pick(h.get("skins", sk)); b = h.get("build", b)
+    r = np.random.default_rng((sum(map(ord, color + house)) * 1009 + seed * 37) % 2 ** 31); sk, hair, iris, b = COLORS[color]; h = HOUSES.get(house, {}); male = bool(r.random() < .5) if male is None else male; pick = lambda l: l[r.integers(len(l))]; k = pick(h.get("skins", sk)); k = k if tone is None else tone; b = h.get("build", b)
     if age is None: age = int(pick([24, 29, 34, 41, 48, 56, 66]) + r.integers(-2, 4)) if color != "pink" else int(r.integers(20, 27))
     mu, we, he, no, bo = (float(np.clip(x + r.normal(0, s), 0, 1)) for x, s in zip(b, (.08, .09, .07, .07, .10))); he = he if color in ("obsidian",) or house == "telemanus" else he
     u = r.normal(0, .025, 3); c = np.array([int(SKINS[k][i:i + 2], 16) for i in (1, 3, 5)]) * (1 + u[0]) * [1, 1 + np.clip(.5 * u[1], -.03, .006), 1 + np.clip(u[2], -.05, .03)]; tan = "#%02x%02x%02x" % tuple(int(np.clip(x, 0, 255)) for x in c); old = age > 57; hx = pick(h.get("hair", hair))
     if old: q = [int(hx[i:i + 2], 16) for i in (1, 3, 5)]; t = min((age - 55) / 22, 1) * .75; hx = "#%02x%02x%02x" % tuple(int(a * (1 - t) + g * t) for a, g in zip(q, (214, 206, 190)))
     side = r.choice([-1, 1]); pose = (float(side * r.uniform(12, 30)), float(-side * r.uniform(2, 14)), float(r.uniform(-1.5, 2)), float(r.uniform(-3, 3)))
-    p = Person(f"{house or color}_{seed}", color, house, male, age, seed + sum(map(ord, color + house)), folk(k), mu, we if male else min(we + .04, .8), he, no, bo if male else bo * .75, dict(h.get("shape", {})), {}, skin=tan, hair=hx, iris=pick(h.get("iris", iris)), flush=h.get("flush", .75), weather=h.get("weather", 0.), pale=h.get("pale", .4), stubble=float(r.choice([.04, .12, .3])), tired=float(np.clip((age - 40) / 60, 0, .5)), arch=float(r.uniform(.3, .9)), brow=1. if male else .75, brow_wide=float(r.uniform(.85, 1.15)) if male else .7, pose=pose)
+    p = Person(f"{house or color}_{seed}", color, house, male, age, seed + sum(map(ord, color + house)), folk(k), mu, we if male else min(we + .04, .8), he, no, bo if male else bo * .75, dict(h.get("shape", {})), {}, skin=tan, hair=hx, iris=pick(h.get("iris", iris)), flush=h.get("flush", .75), weather=h.get("weather", 0.), pale=h.get("pale", .4), stubble=float(r.choice([.04, .12, .3])), tired=float(np.clip((age - 40) / 60, 0, .5)), arch=float(r.uniform(.3, .9)), brow=1. if male else .95, brow_wide=float(r.uniform(.85, 1.15)) if male else .92, pose=pose)
     if color == "gold": p.scar = bool(r.random() < .8) if peerless is None else peerless
     def add(**kw):
         for a, v in kw.items(): setattr(p, a, v)
     cut = lambda: [[(-20, 762), (-26, 747), (-31, 741)], [(12, 677), (16, 664), (15, 651)], [(46, 712), (52, 700), (50, 688)], [(-30, 640), (-22, 632), (-12, 629)], [(9, 706), (0, 709), (-10, 704)], [(30, 768), (38, 760), (43, 750)]][r.integers(6)]
     if color == "red": add(weather=float(r.uniform(.6, 1.1)), flush=1., tired=.6, stubble=float(r.uniform(.3, .9)), dry=.04, lips=""); p.shape.update({"cheek-volume": -.5, "ear-wing": .4}); p.cuts = (cut(),) if r.random() < .5 else ()
-    if color == "blue": add(ink=star_lines, ink_color="#0f5cb8", ink_glow="#2f9dff", ink_alpha=.95, brow=0, lash=.55, pale=1., flush=.35, glow=.22, stubble=0.); p.shape.update({"eye-scale": .2, "neck-scale-vert": .5, "neck-scale-horiz": -.5})
+    if color == "blue": add(ink=star_lines, ink_color="#0f5cb8", ink_glow="#2f9dff", ink_alpha=.95, brow=0, lash=.55, pale=1., flush=.35, glow=.22, stubble=0.); p.shape.update({"eye-scale": .2, "neck-scale-vert": .10, "neck-scale-horiz": -.18, "head-scale-vert": -.22, "head-scale-horiz": .14, "head-scale-depth": -.12, "chin-width": .22, "chin-bones": .15})
     if color == "obsidian":
         add(ink=runes, ink_color="#1b2a3c", ink_alpha=.78, weather=.6, pale=.8, glow=0., brow_hex="#cfc8ba", brow_wide=1.1, cuts=tuple(cut() for _ in range(r.integers(1, 4))))
         p.shape.update({"eyebrows-trans-forward": .6, "eye-scale": -.3, "cheek-bones": .5, "nose-width2": .5, "chin-width": .5} if male else {"cheek-bones": .5, "chin-width": .25, "eye-scale": -.2})
@@ -195,7 +196,9 @@ W = dict(augustus=dict(hair="swept", tone="ash_gold", dress="caped"), bellona=di
 for k, v in W.items(): PILOT[k].wear = v
 
 def get(name):
-    """"augustus" of the pilot, "obsidian_12" or "lune_4f_60_politico" (House or Color, number, m or f, age, office)."""
+    """"lune_f4" of the casting list, "augustus" of the pilot, "obsidian_12" or "lune_4f_60_politico" (House or Color, number, m or f, age, office)."""
+    import cast as c
+    if name in c.P: return c.person(name)
     if name in PILOT: return PILOT[name]
     a = name.split("_"); n = a[1].rstrip("mf") if len(a) > 1 else "1"; male = {"m": True, "f": False}.get(a[1][-1]) if len(a) > 1 else None; return clothe(make("gold" if a[0] in HOUSES else a[0], int(n), male, int(a[2]) if len(a) > 2 and a[2].isdigit() else None, a[0] if a[0] in HOUSES else ""), a[-1] if a[-1] in ("heir", "politico", "imperator") else "")
 

@@ -21,14 +21,19 @@ class Person:
     folds: dict = field(default_factory=dict)           # strength of single folds on top of what age brings
     skin: str = "#d9a27c"; hair: str = "#c79a4a"; iris: tuple = ("#f2c14a", "#b97a16", "#4a2a08"); lips: str = ""; eyewhite: str = ""
     flush: float = .7; weather: float = 0.; tired: float = 0.; pale: float = .3; freckles: float = 0.; stubble: float = .15; dry: float = 0.; flawless: bool = False
-    glint: float = 0.; glow: float = .10                # metal in the iris (Golds), light of its own so that the Color reads
+    bright: float = 1.25; glint: float = 0.; glow: float = .20                # metal in the iris (Golds), light of its own so that the Color reads
     lash: float = 1.; lash_color: tuple = (.02, .012, .008); brow: float = 1.; brow_wide: float = 1.; brow_long: float = 1.; brow_lift: float = 1.; brow_z: float = 0.; arch: float = .5; brow_hex: str = ""
     scar: bool = False; cuts: tuple = ()                # cuts: more scars as lists of points like skin.SCAR
     ink: object = None                                  # function (Sheet, Person) that draws on the skin
     ink_color: str = "#22303a"; ink_glow: str = ""; ink_alpha: float = .8; ink_power: float = 2.2
     studs: tuple = ()                                   # implants: (longitude, latitude, size in mm) on the skull
     wear: dict = field(default_factory=dict)            # hair, tone, beard, beard_tone, ornament, kind, hair_opt, dress, house, pal, dress_opt: see hair.dress_hair and dress.tailor
+    valet: float = 10.                                  # light that only the clothes see: more for black, little for white
     pose: tuple = (0, 0, 0, 0)                          # degrees: shoulders turned, head turned (+ = towards the right edge of the picture), chin up, head leaning
+    @property
+    def years(s):
+        """How old somebody looks. Golds are bred to keep their faces: the years only show from fifty on."""
+        return float(np.interp(s.age, [20, 35, 50, 60, 75, 90], [21, 27, 37, 51, 69, 82])) if s.color == "gold" else s.age
     @property
     def brow_color(s): return tuple(lin(s.brow_hex) if s.brow_hex else lin(s.hair) * [.15, .14, .15] + [.018, .011, .007])
 
@@ -52,12 +57,12 @@ def pair(name, w):
 
 def face(p):
     """All targets of a person without a mood."""
-    r = np.random.default_rng(p.seed * 7919 + 13); out = [macro(1. if p.male else 0., p.age, p.people, p.muscle, p.weight, p.height, .5 + .45 * p.noble)]; wide = 1.15 - .6 * p.noble
+    r = np.random.default_rng(p.seed * 7919 + 13); out = [macro(1. if p.male else 0., p.years, p.people, p.muscle, p.weight, p.height, .5 + .45 * p.noble)]; wide = 1.15 - .6 * p.noble
     for n, s, m, f in VARY: out.append(pair(n, float(np.clip(r.normal(m if p.male else f, s * wide), -.95, .95))))
     forms = r.dirichlet(np.ones(len(FORMS)) * .45) * np.array([1, 1.1, .9, 1, 1, .6 * (1 - p.noble), .5 * (1 - p.noble)]) * .55; out.append(dict(zip(FORMS, map(float, forms))))
     b = p.bone - .5; out += [pair("chin-bones", b * .9), pair("chin-width", b * .5), pair("cheek-bones", b * .4), pair("neck-scale-horiz", b * 1.1), pair("neck-scale-depth", b * .8), pair("head-scale-horiz", -b * .1), pair("nose-width1", b * .4), pair("forehead-nubian", -b * .5), pair("torso-scale-horiz", b * .9)]
-    out += [pair("eye-scale", -.28 if p.male else -.12), pair("neck-scale-vert", -.15 if p.male else .1), pair("ear-trans", 0.0)]
-    for n in r.choice(CROOKED, 5, replace=False): out.append({f"{n}-{r.choice(['l', 'r'])}": float(r.uniform(.05, .32) * (1.25 - p.noble))})
+    out += [pair("eye-scale", -.12 if p.male else .04), pair("neck-scale-vert", -.15 if p.male else .1), pair("ear-trans", 0.0)]
+    for n in r.choice(CROOKED, 5, replace=False): out.append({f"{n}-{r.choice(['l', 'r'])}": float(r.uniform(.05, .32) * (1.25 - p.noble) * (.45 if p.color == "gold" else 1))})
     out += [pair(n, w) for n, w in p.shape.items()]; return merge(*out)
 
 # ------------------------------------------------------------ moods
@@ -90,11 +95,11 @@ def build(p, mood="loyal", level=3, dress=None, under=None):
     h.co = co; h.marks = base.marks(h.neutral); m = fine_map(level); h.map = m; P = m.fine(co); F = m.fine.F
     if dress is not None: P = P + m.fine(np.asarray(dress.fit.b.v)[:base.BODY] - h.neutral[:base.BODY])
     N = finemesh.normals(P, F); s = p.seed * 101
-    old = np.clip((p.age - 28) / 42, 0, 1.15); base_folds = dict(brow=.9 * old ** 1.2, glabella=.75 * old, root=.4 * old, crow=1.05 * old ** 1.1, under=.95 * old, tear=.25 + .6 * old, nose=.18 + .62 * old, mouth=.62 * old ** 1.5, chin=.3 + .25 * old, cheek=.55 * old ** 2 * (1 - p.weight), neck=.75 * old, lip=.8 * old ** 2)
+    old = np.clip((p.years - 28) / 42, 0, 1.15); base_folds = dict(brow=.9 * old ** 1.2, glabella=.75 * old, root=.4 * old, crow=1.05 * old ** 1.1, under=.95 * old, tear=.25 + .6 * old, nose=.18 + .62 * old, mouth=.62 * old ** 1.5, chin=.3 + .25 * old, cheek=.55 * old ** 2 * (1 - p.weight), neck=.75 * old, lip=.8 * old ** 2)
     if not p.male: base_folds = {k: v * .72 for k, v in base_folds.items()}
     names = {k: base_folds.get(k, base_folds.get(k.rstrip("0123456789"), 0)) + p.folds.get(k, p.folds.get(k.rstrip("0123456789"), 0)) + more.get(k, more.get(k.rstrip("0123456789"), 0)) * (.55 + .45 * old) for k in skin.FOLDS}
     key = np.minimum(np.linalg.norm(m.fine(co) - eyes.ball(co, "l")[0], axis=1) - eyes.ball(co, "l")[1], np.linalg.norm(P - eyes.ball(co, "r")[0], axis=1) - eyes.ball(co, "r")[1]) * 1000
-    d = skin.folds(m, names, s) + skin.texture(m, p.age, .55 if p.flawless else 1 + .5 * p.weather, s) * smooth(.5, 3, key); col, rough, deep = skin.paint(m, p, key, s); tone = lin(p.skin)
+    d = skin.folds(m, names, s) + skin.texture(m, p.years, .55 if p.flawless else 1 + .5 * p.weather, s) * smooth(.5, 3, key); col, rough, deep = skin.paint(m, p, key, s); tone = lin(p.skin)
     if under is not None: col = col * (1 - under[0][:, None]) + under[1] * under[0][:, None]
     b = eyes.brow_shade(m, p)
     if b is not None: col = col * (1 - b[:, None]) + np.array(p.brow_color) * 1.4 * b[:, None]

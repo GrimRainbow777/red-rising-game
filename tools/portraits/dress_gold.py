@@ -154,7 +154,9 @@ def armor(s, motif=None, border=None, crest=.022, shoulders="lr"):
     nk = s.around(x); nk = np.where(x[:, 2] > b.pit[2] - .10, nk, .1); nk = np.where((x[:, 2] > b.pit[2] + .045) & (np.abs(x[:, 0]) < .06), -.02, nk); front = x[:, 1] < b.neck[1]; ax = np.abs(x[:, 0]); sh = abs(b.shoulder_l[0]); z = x[:, 2]; hole = sh - .018 - .034 * smooth(b.shoulder_l[2] + .03 - z, 0, .11)
     # A ridge down the middle, as on every breastplate that has to turn a blade.
     n = T.Skin(x, q).n; x = x + n * (.007 * np.exp(-(ax / .012) ** 1.2) * smooth(b.pit[2] - .03 - z, 0, .08) * front)[:, None]
-    k = T.Skin(x, q, neck=nk, arm=np.minimum(hole - ax, (.5 - a) * .1), x=x[:, 0], z=z, uv=np.stack([x[:, 0], z], 1)); s.shell = k; steel = STEEL(p); s.cover.append(under(s)); s.add("undersuit", T.Skin(x - n * .010, q, neck=nk, uv=k.v["uv"]).clip("neck"), ("rubber", dict(color="#0b0b0d", hexes=.004)))
+    k = T.Skin(x, q, neck=nk, arm=np.minimum(hole - ax, (.5 - a) * .1), x=x[:, 0], z=z, uv=np.stack([x[:, 0], z], 1)); s.shell = k; steel = STEEL(p); s.cover.append(under(s)); mail = "#%02x%02x%02x" % tuple(int(int(p.plate[i:i + 2], 16) * .35 + 52) for i in (1, 3, 5)); s.add("undersuit", T.Skin(x - n * .010, q, neck=nk, uv=k.v["uv"]).clip("neck"), ("rubber", dict(color=mail, hexes=.0062, rough=.36, coat=.2)))
+    # The upper arm: plate with a rim of metal, so that no black gap opens between breast and shoulder.
+    ar = T.Skin(x + n * .001, q, x=x[:, 0], z=z, uv=k.v["uv"]); ar.v["sleeve"] = np.maximum(ax - sh + .004, 0) - .012 + .25 * (a - .30); sl = ar.clip("sleeve"); sl.v["h"] = np.zeros(len(sl.p)); s.add("arm plate", sl, steel); [s.add("arm rim", T.tube(l.even(.002, 4), .0026, 8), ("metal", dict(color=p.trim, rough=.22))) for l in sl.rims(.05, "sleeve")]
     k.v["scoop"] = k.v["neck"] - .020 - .012 * (front * np.exp(-(ax / .05) ** 2)); br = k.clip("scoop").clip("arm"); br.v["h"] = np.zeros(len(br.p)); s.add("breast", br, steel); gold = ("metal", dict(color=p.trim, rough=.22))
     for v in ("scoop", "arm"):
         for l in br.rims(.05, v):
