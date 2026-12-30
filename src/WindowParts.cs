@@ -75,12 +75,13 @@ public static class WindowParts
     public static PanelContainer Nameplate(string name, float width, int size = 17)
     {
         var p = new PanelContainer().Quiet(); p.AddThemeStyleboxOverride("panel", Kit.Shared("nameplate", () => { var s = Ui.Box(Ui.Silver); s.ContentMarginLeft = s.ContentMarginRight = 12; s.ContentMarginTop = 5; s.ContentMarginBottom = 5; return s; }));
-        p.CustomMinimumSize = new(width, size + 17); p.Add(Kit.Label(name, size, Ui.Onyx, Ui.Title).Centred().Within(width - 20)).Quiet(); return p;
+        p.CustomMinimumSize = new(width, size + 17); p.Add(Kit.Label(name, size, Ui.Onyx, Ui.Title).Centred().Within(width - 25)).Quiet(); return p;
     }
     /// <summary>
-    /// Turns a portrait towards the words or the enemy beside it. All of them are painted looking to the right, or straight ahead.
+    /// Turns a portrait towards the words or the enemy beside it. Which way somebody looks stands in the meta value "looks" of the picture:
+    /// −1 for left, 0 for straight ahead, 1 for right. Without it they look to the right.
     /// </summary>
-    public static T Facing<T>(this T portrait, bool right) where T : TextureRect { portrait.FlipH = !right; return portrait; }
+    public static T Facing<T>(this T portrait, bool right) where T : TextureRect { int looks = portrait.HasMeta("looks") ? (int)portrait.GetMeta("looks") : 1; portrait.FlipH = looks != 0 && looks > 0 != right; return portrait; }
     /// <summary>The picture of a province as its people see it, over the whole room it is given, or null while nobody has painted it.</summary>
     public static TextureRect? Sight(int region)
     {

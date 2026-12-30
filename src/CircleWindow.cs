@@ -84,7 +84,7 @@ public sealed class CircleWindow : GameWindow
         c.Add(Kit.Spring()).Grow(false, true); var acts = c.Add(Kit.Col(6)); Reward(acts, p); foreach (var o in Enum.GetValues<Office>().Where(x => x != p.Office)) Appoint(acts, p, o);
     }
     /// <summary>The line under the picture always takes the same room, so that everything below stands on one height in all places.</summary>
-    void Speaks(Container c, string? line) { var l = Voice(line ?? "", 15); if (line == null) l.Text = ""; l.HorizontalAlignment = HorizontalAlignment.Center; l.VerticalAlignment = VerticalAlignment.Center; c.Add(l).Min(60, 44); }
+    void Speaks(Container c, string? line) { var l = Voice(line ?? "", line != null && Ui.SerifItalic.GetStringSize(line, fontSize: 15).X > 1.75f * room ? 14 : 15); if (line == null) l.Text = ""; l.HorizontalAlignment = HorizontalAlignment.Center; l.VerticalAlignment = VerticalAlignment.Center; c.Add(l).Min(60, 44); }
     void Nature(Container c, Person p) => c.Add(Lead(p.Trait + ".", Lore.TraitText(p.Trait))).Min(60, room < 380 ? 44 : 23);
 
     /// <summary>The fourth place: a lancer without an office. One click puts them into any of the three.</summary>
