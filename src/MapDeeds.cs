@@ -71,6 +71,15 @@ public partial class MapStage
         if (flees) for (int i = 0; i < 4; i++) { float s = MathF.Sin(t * (2.1f + .5f * i) + i * 1.7f); var c = Spot(host + new Vector2((i - 1.5f) * 16, 8) * tall, 6); fleet!.Light(Fleet.Glow.Beam, c, Spot(host + new Vector2((i - 1.5f) * 40 + s * 70, -120) * tall, 40), Long(5), new Color(.8f, .9f, 1, 0) * (.8f * gone)); }
     }
 
+    (World World, Image? Picture) chart;
+    /// <summary>Whether there is water under a point of the picture, as the small map of the world shows it. Nobody hangs a lamp over a lake.</summary>
+    bool Wet(Vector2 at)
+    {
+        if (built is not { } w || !PointAt(at, out var la, out var lo)) return false;
+        if (chart.World != w || chart.Picture == null) { var i = MapArt.Now<Texture2D>(MapArt.SmallPath(MapArt.Of(w).Art))?.GetImage(); if (i == null || i.IsEmpty()) return false; if (i.IsCompressed()) i.Decompress(); chart = (w, i); }
+        var p = chart.Picture!; double across = lo / Math.Tau + .5; var c = p.GetPixel((int)((across - Math.Floor(across)) * p.GetWidth()) % p.GetWidth(), Math.Clamp((int)((.5 - la / Math.PI) * p.GetHeight()), 0, p.GetHeight() - 1)); return c.B > c.R * 1.8f && c.B > c.G * 1.12f;
+    }
+
     /// <summary>The hidden city: hundreds of lamps under the rock. It comes up into the light, or it is stormed street by street, or one bomb falls and the ground sinks.</summary>
     void HiddenCity(Vector2 at, float size, Vector2 x, Vector2 y)
     {
@@ -80,7 +89,7 @@ public partial class MapStage
             // The lamps lie along streets, so that one sees a town and not a cloud.
             int street = i % 9; float along = (Dice(i, 81) - .5f) * 2, cross = (street - 4) / 4.5f; var q = street % 2 == 0 ? new Vector2(along, cross) : new Vector2(cross, along); if (q.LengthSquared() > 1) q *= .7f; float r = q.Length(), lit; Color c = Amber;
             if (rises) { lit = MapGeo.Smooth(.1f + .9f * r, .3f + 1.0f * r, t); c = Amber.Lerp(Barred, .55f * MapGeo.Smooth(1.4f, 2.2f, t)); q *= .55f + .45f * MapGeo.Smooth(0, 1.4f, t); } else if (bomb) { lit = MapGeo.Smooth(0, .3f, t) * (t < fall + .05f + .22f * r ? 1 : 0); } else { float dies = .7f + 1.7f * (q.X * .5f + .5f) + .25f * Dice(i, 82); lit = MapGeo.Smooth(0, .3f, t) * (t < dies ? 1 : 0); if (t - dies is > 0 and < .5f && i % 5 == 0) Boom(at + (x * q.X + y * q.Y) * wide, 20 + 12 * Dice(i, 83), (t - dies) / .5f, i); }
-            if (lit > 0) Lamp(at + (x * q.X + y * q.Y) * wide, 6 + 3.5f * Dice(i, 84), c * (1.5f * lit * gone * (.85f + .15f * MathF.Sin(t * 6 + i))));
+            if (lit > 0 && at + (x * q.X + y * q.Y) * wide is var spot && !Wet(spot)) Lamp(spot, 6 + 3.5f * Dice(i, 84), c * (1.5f * lit * gone * (.85f + .15f * MathF.Sin(t * 6 + i))));
         }
         if (bomb)
         {
@@ -99,7 +108,7 @@ public partial class MapStage
         {
             int street = i % 9, row = i % 4; float along = (Dice(i, 81) - .5f) * 2, cross = (street - 4) / 4.5f; var q = street % 2 == 0 ? new Vector2(along, cross) : new Vector2(cross, along); if (q.LengthSquared() > 1) q *= .7f;
             float late = i / (float)n, go = MapGeo.Smooth(.42f + .22f * late, .74f + .26f * late, t); var way = Vector2.FromAngle(row * MathF.Tau / 4 + .5f); var road = way * (.3f + 2.4f * go) + way.Orthogonal() * (.16f * MathF.Sin(go * 5 + row)); q = q.Lerp(road, MapGeo.Smooth(0, .35f, go));
-            float lit = MapGeo.Smooth(0, .12f, t - .06f * q.Length()) * MapGeo.Smooth(1, .7f, go); if (lit > 0) Lamp(at + (x * q.X + y * q.Y) * wide, 6 + 3.5f * Dice(i, 84), Amber * (1.6f * lit * gone * (.85f + .15f * MathF.Sin(actTime * 6 + i))));
+            float lit = MapGeo.Smooth(0, .12f, t - .06f * q.Length()) * MapGeo.Smooth(1, .7f, go); if (lit > 0 && at + (x * q.X + y * q.Y) * wide is var spot && !Wet(spot)) Lamp(spot, 6 + 3.5f * Dice(i, 84), Amber * (1.6f * lit * gone * (.85f + .15f * MathF.Sin(actTime * 6 + i))));
         }
         float come = MapGeo.Smooth(.04f, .30f, t), leave = MapGeo.Smooth(.62f, .95f, t); Lamp(at - new Vector2(0, 130 * (1 - come) + 90 * leave) * tall, 24, own * (1.5f * MapGeo.Smooth(0, .1f, t) * (1 - leave)), 40 * (1 - come)); Lamp(at, 60, Amber.Lerp(own, .4f) * (.55f * come * (1 - leave)));
     }
