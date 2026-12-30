@@ -14,7 +14,7 @@ public partial class HcScreen : Control
     /// <summary>So long a story stays before the next one comes, in seconds.</summary>
     const float Stay = 13; const int Column = 354, Gap = 46, Top = 76, Foot = 26;
     public GameScreen Game = null!; HcFacts facts = null!; int day; List<Story> program = []; Story now = null!; bool runs = true; float clock; PlayerView? seen;
-    readonly HcBox box = new(); readonly Clockwork bar = new(); readonly Label name = Kit.Label("HC", 27, Ui.Text, Ui.Title), motto = Kit.Label("", 15, Ui.Dim), keys = Kit.Label("Arrow keys change channel and story", 13, Ui.Mute); readonly Control close; readonly HBoxContainer tabs = Kit.Row(0), days = Kit.Row(2); readonly VBoxContainer side = Kit.Col(10), feed = Kit.Col(8), orders = Kit.Col(0); readonly ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }; readonly PanelContainer truth = new();
+    readonly HcBox box = new(); readonly Clockwork bar = new(); readonly Label name = Kit.Label("HC", 27, Ui.Text, Ui.Title), motto = Kit.Label("", 15, Ui.Dim), keys = Kit.Label("Arrow keys change channel and story", 13, Ui.Mute); readonly Control close; readonly HBoxContainer tabs = Kit.Row(0), days = Kit.Row(2); readonly VBoxContainer side = Kit.Col(10), feed = Kit.Col(6), orders = Kit.Col(0); readonly ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }; readonly PanelContainer truth = new();
     PlayerView V => facts.V;
 
     public HcScreen() { close = Kit.IconButton("close", () => Game.CloseWindow(), "Close\nEsc", 36); MouseFilter = MouseFilterEnum.Stop; }
@@ -80,7 +80,7 @@ public partial class HcScreen : Control
     void Feed()
     {
         feed.Clear(); scroll.ScrollVertical = 0; var news = Broadcast.Of(V, day); bool last = day == facts.Last; var head = feed.Add(Kit.Row(8)); head.Add(Kit.Label($"Turn {day}", 14, Ui.Text, Ui.Head)); head.Add(Kit.Label(news.Count == 0 ? "Nothing happened that anybody would show." : V.Over && last ? "How it ended" : last ? "New" : $"{facts.Last - day} {(facts.Last - day == 1 ? "turn" : "turns")} before", 14, Ui.Dim)).Grow(); feed.Add(Kit.Ticks(4)); bool between = false;
-        foreach (var s in program) { if (!between && !news.Contains(s)) { between = true; if (news.Count > 0) { feed.Add(Kit.Gap(2)); feed.Add(Kit.Label("Between the news", 14, Ui.Dim)); } } feed.Add(new HcRow(s, news.Contains(s), () => Pick(s))); }
+        foreach (var s in program) { if (!between && !news.Contains(s)) { between = true; if (news.Count > 0) { feed.Add(Kit.Label("Between the news", 14, Ui.Dim)); } } feed.Add(new HcRow(s, news.Contains(s), () => Pick(s))); }
     }
     /// <summary>One column for every turn that is still remembered, as high as its news weighed.</summary>
     void Days()
