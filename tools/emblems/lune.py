@@ -111,7 +111,7 @@ def orbits(r):
 
 def star(r, x, y, q):
     """A tiny star of four points."""
-    for a in (0, 90): u, v = q * math.cos(math.radians(a)), q * math.sin(math.radians(a)); r.stroke([(x - u, y - v), (x, y), (x + u, y + v)], (.3, q * .24, .3), (.8, q * .5, .8), 8, ridge=.7, groove=2, reach=2)
+    for a in (0, 90): u, v = q * math.cos(math.radians(a)), q * math.sin(math.radians(a)); r.stroke([(x - u, y - v), (x, y), (x + u, y + v)], (.3, q * .34, .3), (.8, q * .5, .8), 8, ridge=.7, groove=2, reach=2)
 
 def stars(r):
     r.stuff = "pearl"
@@ -120,29 +120,31 @@ def stars(r):
 # ------------------------------------------------ the woman
 def face(r):
     """The face from the front, bowed a little, cold and calm. Smooth hills first, then the few sharp lines."""
-    r.stuff = "skin"; ys = (-104, -86, -56, -24, 8, 34, 58, 78, 94, 105, 112, 116); ws = (40, 56, 67, 69, 66, 60, 50.5, 40, 28, 17, 7, .5); hill = lambda x, y, x0, y0, a, b, p=1.0: np.exp(-((((x - x0) / a) ** 2 + ((y - y0) / b) ** 2) ** p))
+    r.stuff = "skin"; ys = (-104, -86, -56, -24, 8, 34, 58, 78, 92, 102, 109, 113.5, 116); ws = (40, 56, 67, 69, 66.5, 61, 53, 45, 36.5, 28, 19.5, 11, .5); hill = lambda x, y, x0, y0, a, b, p=1.0: np.exp(-((((x - x0) / a) ** 2 + ((y - y0) / b) ** 2) ** p))
     def f(x, y):
         a = np.abs(x); w = np.interp(y, ys, ws).astype(F); z = 60 * np.sqrt(np.maximum(0, 1 - np.minimum(a / w, 1) ** 2.2)) * np.sqrt(np.clip(1 - np.clip((y - 40) / 80, 0, 1) ** 2.6 * .8 - np.clip((-30 - y) / 110, 0, 1) ** 2 * .7, 0, 1))
         z += 7 * hill(a, y + .10 * (a - 30), 30, -33, 24, 8) - 15 * hill(a, y, 30, -14, 17, 11) - 6 * hill(a, y, 13, -12, 7, 10)                                                       # brow and hollow of the eye
         n = np.interp(y, (-60, -34, -14, 8, 27, 37, 43, 49), (3, 9, 13, 19, 26, 25, 11, 0)); wn = np.interp(y, (-60, -34, -14, 8, 27, 40), (18, 9.5, 7, 7.5, 9.5, 11)); z += cv2.GaussianBlur((n * np.exp(-(a / wn) ** 2.3)).astype(F), (0, 0), 1.6 * r.k)
         z += 9 * hill(a, y, 11.5, 36.5, 5.2, 6) + 8 * hill(a, y, 44, 14, 18, 14) - 5.5 * hill(a, y, 45, 48, 13, 18) + 8 * hill(a, y, 0, 66, 26, 16) + 9 * hill(a, y, 0, 98, 15, 10) - 5 * hill(a, y, 0, 86, 15, 4)
         z += 11 * hill(a, y, 30, -8.5, 16.5, 9, 1.5)                                                                                                                                                       # the ball under the lid
-        lip = 62.5 + 2.6 * np.exp(-(a / 3.2) ** 2) - 1.2 * np.exp(-((a - 6) / 4) ** 2) + .09 * a; z += 6 * np.exp(-((y - lip) / 3.4) ** 2) * smooth(26, 14, a) + 7.5 * np.exp(-((y - 74.5) / 4.6) ** 2 - (a / 16) ** 4)
+        lip = 62.5 + 2.6 * np.exp(-(a / 3.2) ** 2) - 1.2 * np.exp(-((a - 6) / 4) ** 2) + .09 * a; z += 7.5 * np.exp(-((y - lip) / 3.9) ** 2) * smooth(25, 9, a) + 9 * np.exp(-((y - 75.4) / 5.4) ** 2 - (a / 15.5) ** 2.6)
         return 46 + z, np.minimum((w - a) * .8, 116 - y)
     field(r, (-90, -112, 90, 124), f, groove=8, reach=4)
     with r.both(0):
-        r.carve("13,-6 20,-3 30,.5 41,-1 50,-7", (1, 2, 2.4, 2.2, .8), (1, 5, 6.5, 6, 1)); r.raise_("16,-1 30,5 46,0", (1.5, 2.2, 1.2), (.5, 2.4, .5))                                                          # the line of the lashes, the lower lid
-        r.carve("12,-14 20,-20 32,-22 44,-18 52,-11", (1.2, 1.9, 2.1, 1.8, .8), (1.5, 4, 4.5, 4, .5))                                                                                                      # the fold above the lid
-        r.raise_("7,-26 14,-34 28,-39 44,-36 57,-26", (2, 2.8, 2.6, 2.2, 1), (1.5, 4.5, 4.5, 3.4, .5)); r.carve("10,-22 17,-29 30,-33 44,-30 55,-22", (1.4, 2, 2, 1.8, .8), (1, 3, 3, 2, .3))
-        r.carve("3,43 7,42 11,44", (1.6, 2.6, 1.4), (3, 8, 2)); r.carve("17,30 18.5,36 16,41", (1, 1.6, 1), (.5, 3, 1)); r.carve("17,46 24,54 27,64", (2.4, 3, 2), (.4, 1.6, .5))
-        r.carve("0,69.5 6,67.4 14,68 23,69.4 27,71.5", (1.8, 1.7, 1.7, 1.6, 1), (7, 6.5, 6, 5, 1))
+        # Open eyes under heavy lids: dark, with an iris of gold that the upper lid cuts. She looks straight at you.
+        r.press("12.5,-5.5! 20,-10.5 31,-12 42,-9.5 51,-4.5! 42,.5 31,2.8 20,0", 5.5, soft=3, stuff="eye"); o = np.linspace(0, 6.28, 20); r.tint(np.stack([31.5 + 6.6 * np.cos(o), -6.2 + 6.6 * np.sin(o)], 1), "iris"); r.tint(np.stack([31.5 + 2.9 * np.cos(o), -6.2 + 2.9 * np.sin(o)], 1), "pupil")
+        r.stuff = "skin"; r.stroke("10,-2.5 13,-6 21,-11.4 32,-13.2 43,-10.6 53,-4 58,0", (.6, 2, 3.3, 4, 3.5, 2.2, .4), (.6, 2.4, 4.2, 4.8, 4.2, 2.4, .4), (92, 96, 101, 101, 95, 84, 76), groove=1.5, reach=1.2); r.raise_("14,-2 21,2 31,5 42,2.6 51,-2", (1.1, 1.7, 2, 1.7, 1), (.8, 2, 2.4, 2, .8)); r.carve("13,0 21,7 32,10 44,7", (1.6, 2.6, 2.6, 1.6), (.2, .7, .7, .2))
+        r.carve("13,-13 20,-20 32,-23.5 44,-20 54,-11", (1.2, 1.9, 2.1, 1.8, .8), (1.2, 3.6, 4.2, 3.6, .5))                                                                                                 # the fold above the lid
+        r.raise_("7,-25 15,-32 29,-38.5 45,-37 59,-27", (2.2, 3, 2.8, 2.3, 1), (2, 5, 5, 3.6, .5)); r.carve("10,-20 17,-27.5 30,-33.5 45,-32 57,-23", (1.4, 2, 2, 1.8, .8), (1, 3, 3, 2, .3))
+        r.carve("3,43 7,42 11,44", (1.6, 2.6, 1.4), (3, 8, 2)); r.carve("17,30 18.5,36 16,41", (1, 1.6, 1), (.5, 3, 1)); r.carve("18,46 24,53 27,60", (2.6, 3.4, 2), (.2, .8, .2))
+        r.carve("0,69.5 6,67.6 13,68.4 20,69.6 25,71.6", (1.8, 1.7, 1.6, 1.4, .8), (7, 6.5, 6, 4, .6))
     r.carve("0,49 0,57", (2, 2.6), (1.2, 2.4))
 
 def hair(r):
     """Parted in the middle, laid in waves over the temples."""
     r.stuff = "hair"
     for i, (q, w) in enumerate(((0, 13), (1, 12), (2, 11), (3, 10))):
-        with r.both(0): r.stroke([(-2, -112 + i * 9), (26 + i, -104 + i * 9), (54 - i * 1.5, -78 + i * 11), (72 - i * 4, -36 + i * 9), (77 - i * 3, 8 + i * 5), (68 - i * 3, 48)], (w * .5, w * 1.05, w * 1.1, w, w * .8, 1), (w * .5, w * .9, w, w * .9, w * .7, 1), (92 - i * 1, 96, 82, 62, 48, 38), strands=4, depth=.18, groove=6, reach=3)
+        with r.both(0): r.stroke([(-2, -112 + i * 9), (26 + i, -104 + i * 9), (54 - i * 1.5, -78 + i * 11), (72 - i * 4, -36 + i * 9), (77 - i * 3, 8 + i * 5), (68 - i * 3, 48)], (w * .5, w * 1.05, w * 1.1, w, w * .8, 1), (w * .5, w * .9, w, w * .9, w * .7, 1), (92 - i, 98, 92, 80, 70, 56), strands=4, depth=.18, groove=6, reach=3)
 
 def cloth(r, line, wide, base, high=1.0, ridge=.22, lean=0.0, k=7, how="join", stuff="veil", groove=6):
     """One fold of the veil."""
@@ -162,7 +164,13 @@ def veil(r):
                                     ([(0, -120), (40, -112), (70, -78), (82, -26), (80, 34), (77, 84), (86, 122)], [(26, -22), (42, -19), (58, -12), (70, -7)], 12, (34, 44, 44, 44, 46, 50, 44, 30)),
                                     ([(72, 60), (70, 104), (78, 134)], [(22, -14), (36, -11), (50, -7), (62, -4)], 12, (50, 54, 50, 44, 34)), ([(64, 84), (58, 118), (62, 146)], [(16, -8), (28, -6), (42, -4)], 10, (54, 56, 50, 40))):
                 cloth(r, line + [along(*e) for e in end], lambda t, w=w, n=len(line): w * np.minimum(1, .35 + 5 * t) * (1 - np.clip((t - .62) / .38, 0, 1) ** 1.5) + .4, z)
+            cloth(r, np.array([along(e, -8 + e * .12) for e in np.linspace(1, 40, 24)]), (8, 9, 8, .5), (44, 46, 42, 30))
             cloth(r, "0,-114 38,-105 65,-74 75,-24 73,36 68,84 58,130", (5, 7, 7.5, 7.5, 7.5, 8, 5), (54, 62, 58, 54, 52, 50, 44), 1.1, k=4)
+        on = (r.H > 0).astype(F); soft = lambda a: cv2.GaussianBlur(a, (0, 0), 1.5 * r.k); r.H = np.where(on > 0, soft(r.H * on) / np.maximum(soft(on), .01), r.H).astype(F)
+        with r.both(0):
+            for line, o, w in (([(14, -127), (50, -114), (81, -78), (92, -28), (91, 30), (87, 78), (97, 112)], ((31, -35), (47, -29), (63, -21)), 1.5), ([(20, -117), (48, -104), (74, -72), (84, -24), (83, 34), (80, 84), (89, 122)], ((27, -25), (43, -21), (59, -14)), 1.3),
+                               ([(77, 66), (75, 104), (83, 134)], ((23, -17), (37, -14), (51, -9)), 1.2), ([(69, 84), (64, 118), (69, 146)], ((17, -11), (29, -8), (43, -6)), 1.1)):
+                r.carve(line + [along(*e) for e in o], (.6, w, w, w, .5), (.6, 2.2, 2.0, 2.4, .4))
 
 def hem(r):
     """The border of the veil, a fine cord with pearls, frames the hair and the face."""
@@ -200,14 +208,60 @@ def clasp(r):
             with r.at(512, 570, turn=a): r.stroke("0,0 0,-22 2,-40", lambda t: 9 * leaf(np.clip(.2 + t * .8, 0, 1)), 12, (84, 88, 78), ridge=.5, groove=5, reach=3, ink=3)
     r.blob(512, 570, 22, 27, 104, 26, how="lay", groove=8, reach=4, ink=4); r.stuff = "stone"; r.blob(512, 570, 15.5, 20.5, 122, 26, how="lay", groove=5, reach=2, ink=3)
 
-def draw(r): blades(r); orbits(r); moon(r); woman(r); clasp(r)
+def drops(r):
+    for y, q in ((618, 6), (638, 4.6), (654, 3.4)): r.stuff = "band"; r.blob(512, y, q + 2.4, q + 2.4, 66, 9, how="lay", groove=4, reach=2.4); r.stuff = "pearl"; r.blob(512, y, q, q, 73, 10, how="lay", groove=2.5, reach=1.4)
 
-def mark(r): pass
-def small(r): pass
+def draw(r): blades(r); orbits(r); moon(r); woman(r); clasp(r); drops(r)
+
+# ------------------------------------------------ in one color
+def arc(off, a, b, inner, n=60): return np.array([spot(t, inner, off) for t in np.linspace(a, b, n)])
+def disk(r, x, y, q, what="hole"): p = [(x + q * math.cos(o), y + q * math.sin(o)) for o in np.linspace(0, 6.28, 18, endpoint=False)]; r.hole(p) if what == "hole" else r.shape(p, 0)
+
+def mark(r):
+    """The crescent large and solid, a band of stones, a few craters, the woman and the rays in few shapes."""
+    hub = np.array([MX, MY]); at = lambda a, q: tuple(hub + q * np.array([math.sin(math.radians(a)), math.cos(math.radians(a))]))
+    with r.both():
+        for a, q, w in ((27.5, 384, 10), (18.2, 440, 13), (9.1, 506, 15)): r.line([at(a, 280), at(a, 310), at(a, q)], (w, w, .4), 6)
+        for a, q in ((22.8, 350), (13.6, 398), (4.6, 446)): r.line([at(a, 280), at(a, q)], (2.6, 2.2), 4); disk(r, *at(a, q), 5.6, "shape")
+    r.line("512,540 512,630 512,890", (18, 19, .5), 6); tip = 90 + RISE
+    r.shape(np.concatenate([arc(0, -tip, tip, False, 90), arc(0, 90 + math.degrees(math.asin((IY - MY + _s) / R2)), -90 - math.degrees(math.asin((IY - MY + _s) / R2)), True, 90)]), 8)
+    r.cut(arc(25, -92, 92, True, 90), lambda t: .4 + 2.6 * np.minimum(1, 6 * np.minimum(t, 1 - t)))
+    for a in np.arange(0, 88, 8.2):
+        for e in ((1,) if a == 0 else (1, -1)): disk(r, *spot(e * a, True, 12.0 * min(1, (118 - a) / 60)), 5.6 * min(1, (124 - a) / 80))
+    # Craters: a ring for the large ones, the rays of Tycho.
+    x, y = place(-43, -11)
+    for a, l in ((8, 150), (34, 74), (-16, 120), (62, 50), (118, 46), (150, 84), (172, 104), (196, 130), (222, 74), (252, 40), (290, 40), (324, 66)): v = np.array([math.cos(math.radians(a)), math.sin(math.radians(a)) * .74]); r.cut([tuple(v * 20 + (x, y)), tuple(v * l + (x, y))], (2.6, .3))
+    for u, v, q in ((x, y, 13), (612, 488, 13), (692, 462, 19), (402, 474, 15), (560, 524, 11), (340, 408, 13), (742, 392, 13), (652, 510, 8), (452, 524, 9), (770, 326, 10), (282, 336, 10), (366, 452, 6), (726, 430, 7), (300, 290, 5)):
+        th = math.degrees(math.atan2(u - MX, v - MY)); s_ = max(.45, math.sqrt(max(0, 1 - (math.hypot(u - MX, v - MY) / R1) ** 2)))
+        with r.at(u, v, turn=-th): o = np.linspace(0, 6.284, 28); r.cut(np.stack([q * np.cos(o), q * s_ * np.sin(o)], 1), 2.1)
+    # The woman: the veil from the relief, the face in few lines.
+    with r.at(WX, WY, WS):
+        half = [(38, -129), (70, -108), (90, -72), (97, -24), (96, 30), (91, 74), (94, 110), along(28, -34), along(44, -31), along(62, -24), along(80, -10), along(60, -6), along(40, -7), along(20, -7), along(8, -7)]; r.shape(curve([(0, -134)] + half + [along(0, -7)] + [(-x, y) for x, y in half[::-1]], True), 6)
+        with r.both(0):
+            for line, o, w in (([(77, 54), (76, 100), (84, 130)], ((24, -20), (40, -17), (62, -11)), 3.4),): r.cut(line + [along(*e) for e in o], (.6, w, w, w, .5))
+        r.hole("0,-110 34,-102 59,-76 68,-28 67,32 58,86 42,122 0,136 -42,122 -58,86 -67,32 -68,-28 -59,-76 -34,-102")
+        for y, w in ((122, 50), (140, 46)): r.line([(-w, y - 26), (-w * .5, y - 5), (0, y + 6), (w * .5, y - 5), (w, y - 26)], (1, 6.5, 9, 6.5, 1), 4)
+        r.shape("0,-78 30,-72 54,-48 62,-20 60,12 54,40 43,68 28,92 12,106 0,109 -12,106 -28,92 -43,68 -54,40 -60,12 -62,-20 -54,-48 -30,-72", 5)
+        with r.both(0):
+            line = curve("4,-94 26,-88 46,-68 60,-42 67,-12", fine=20); l = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+            for q in np.linspace(l[-1] * .92, 12, 7):
+                x, y = np.interp(q, l, line[:, 0]), np.interp(q, l, line[:, 1]); u, v = np.interp(q - 2, l, line[:, 0]) - x, np.interp(q - 2, l, line[:, 1]) - y; o = math.hypot(u, v); u, v = u / o, v / o
+                for e in (-1, 1): r.line([(x, y), (x + u * 9 - v * e * 5, y + v * 9 + u * e * 5), (x + u * 18 - v * e * 7, y + v * 18 + u * e * 7)], lambda t: 4.8 * leaf(np.clip(t * .95 + .03, 0, 1)), 2)
+            r.hole("11,-6! 21,-13 33,-14 45,-10 54,-4! 43,1 32,3 21,1"); disk(r, 32, -7, 5.4, "shape"); r.cut("8,-24 15,-32 30,-38 46,-36 58,-27", (.8, 3, 3.4, 2.6, .5)); r.cut("8,-20 9,4 13,30 16,38 9,43", (1.6, 1.4, 1.2, 2.2, 1.4))
+            r.cut("0,68 8,66 16,68 26,71", (2.6, 2.4, 2.2, .6)); r.cut("0,84 8,83 12,81", (1.8, 1.4, .3))
+        disk(r, 0, -92, 8, "shape")
+    r.shape([(512 + 25 * math.cos(o), 568 + 30 * math.sin(o)) for o in np.linspace(0, 6.28, 30, endpoint=False)], 6); r.cut([(512 + 15 * math.cos(o), 568 + 20 * math.sin(o)) for o in np.linspace(0, 6.284, 30)], 2.4)
+
+def small(r):
+    """For 16 to 40 pixels: the crescent, thick, and three rays below it."""
+    R, T, y, e = 440.0, 238.0, 372.0, math.radians(38); D = (R * R - (R - T) ** 2) / (2 * (R - T) + 2 * R * math.sin(e)); Q = R - T + D; b = math.pi / 2 + math.asin((R * math.sin(e) - D) / Q); o, i = np.linspace(-math.pi / 2 - e, math.pi / 2 + e, 90), np.linspace(b, -b, 90)
+    r.shape(np.concatenate([np.stack([512 + R * np.sin(o), y + R * np.cos(o)], 1), np.stack([512 + Q * np.sin(i), y - D + Q * np.cos(i)], 1)]), 0)
+    r.line("512,852 512,934 512,1106", (40, 64, 2), 0)
+    with r.both(): r.line("664,826 690,890 752,1016", (34, 52, 2), 0)
 
 import badge as _b
 STUFFS = {"moon": ((.93, .76, .47), 1, .34, 0, 1.1), "sea": ((.24, .175, .20), 1, .40, 0, .8), "ray": ((1.0, .90, .68), 1, .24, 0, .5), "band": ((.90, .68, .34), 1, .22, 0, 1), "stone": ((.20, .045, .42), .55, .10, 1, .2), "pearl": ((.93, .90, .88), .85, .16, .6, .4), "ray2": ((.74, .52, .26), 1, .24, 0, 1), "wire": ((.80, .62, .34), 1, .24, 0, .7),
-          "earth": ((.03, .12, .40), .6, .2, 1, .2), "land": ((.60, .52, .28), .9, .3, .4, .2), "skin": ((.88, .84, .82), 1, .34, 0, 1.0), "hair": ((.86, .66, .36), 1, .28, 0, 1.1), "veil": ((.30, .25, .42), 1, .33, 0, 1.0), "leaf": ((.98, .78, .42), 1, .22, 0, .9),
+          "earth": ((.03, .12, .40), .6, .2, 1, .2), "land": ((.60, .52, .28), .9, .3, .4, .2), "eye": ((.030, .012, .06), .5, .25, .5, .2), "iris": ((1.0, .74, .26), .9, .25, .4, .1), "pupil": ((.01, .004, .02), .2, .2, 1, 0), "skin": ((.88, .84, .82), 1, .34, 0, 1.0), "hair": ((.86, .66, .36), 1, .28, 0, 1.1), "veil": ((.30, .25, .42), 1, .33, 0, 1.0), "leaf": ((.98, .78, .42), 1, .22, 0, .9),
           "rim": ((.62, .48, .34), 1, .24, 0, 1.1), "field": ((.105, .022, .270), 1, .30, .4, .5), "channel": ((.030, .008, .080), .9, .3, 1, .5), "lit": ((.95, .80, .52), 1, .2, 0, .6), "dark": ((.030, .008, .080), .9, .3, 1, .3)}
 AGE = {"patina": (.030, .016, .034)}
 LIGHT = 1.4
