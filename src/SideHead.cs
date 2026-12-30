@@ -80,17 +80,17 @@ public partial class Prospect : Control
         var pin = this.Add(new Control()).Fill().Quiet(); MoveChild(pin, 2); pin.Draw += () =>
         {
             var at = mark.Value; pin.DrawArc(at, 6, 0, Mathf.Tau, 24, Ui.Text, 1.2f, true); foreach (var d in new[] { Vector2.Up, Vector2.Down, Vector2.Left, Vector2.Right }) pin.DrawLine(at + d * 6, at + d * 12, Ui.Text, 1.2f);
-            if (info.Satellite) return; string where = $"{Math.Abs(info.Lat):0}° {(info.Lat < 0 ? "S" : "N")}   {Math.Abs(info.Lon):0}° {(info.Lon < 0 ? "W" : "E")}"; var from = at + new Vector2(18, 5);
+            if (info.Satellite) return; string where = $"{Math.Abs(info.Lat):0}° {(info.Lat < 0 ? "S" : "N")}   {Math.Abs(info.Lon):0}° {(info.Lon < 0 ? "W" : "E")}"; var from = at + new Vector2(-18 - Ui.Cond.GetStringSize(where, fontSize: 13).X, 5);
             pin.DrawStringOutline(Ui.Cond, from, where, fontSize: 13, size: 5, modulate: new(Ui.Onyx, .7f)); pin.DrawString(Ui.Cond, from, where, fontSize: 13, modulate: new(1, 1, 1, .85f));
         };
         if (fade > 0) pin.Appear(fade);
     }
 
-    /// <summary>How far down in its square picture a badge ends, from 0 to 1, so that its tip can stand on a line.</summary>
-    public static float Foot(Texture2D t)
+    /// <summary>Where a badge begins and ends in its square picture, from 0 to 1, so that its tip can stand on a line.</summary>
+    public static (float Crown, float Tip) Span(Texture2D t)
     {
-        if (feet.TryGetValue(t, out float f)) return f; if (t.GetImage() is not { } i) return feet[t] = .95f; if (i.IsCompressed()) { i = (Image)i.Duplicate(); i.Decompress(); }
-        var used = i.GetUsedRect(); return feet[t] = used.Size.Y == 0 ? 1 : (float)used.End.Y / i.GetHeight();
+        if (spans.TryGetValue(t, out var f)) return f; if (t.GetImage() is not { } i) return spans[t] = Pennon.Span; if (i.IsCompressed()) { i = (Image)i.Duplicate(); i.Decompress(); }
+        var used = i.GetUsedRect(); return spans[t] = used.Size.Y == 0 ? (0, 1) : ((float)used.Position.Y / i.GetHeight(), (float)used.End.Y / i.GetHeight());
     }
-    static readonly Dictionary<Texture2D, float> feet = [];
+    static readonly Dictionary<Texture2D, (float, float)> spans = [];
 }

@@ -66,21 +66,21 @@ public partial class SidePanel
         int free = Free(region); bool fight = V.Links(region).Any(l => !V.IsMine(l) && KindOf(l) != Kind.Peace); var list = Group("Move or attack", Note(free == 0 ? "none free" : $"{free} free"), Across, ("Legions", Men), (fight && free > 0 ? "Chance" : "", Luck));
         foreach (int l in V.Links(region).OrderBy(V.IsMine)) if (V.IsMine(l) && free == 0 && Free(l) > 0) Road(list, l, region, l); else Road(list, region, l, l);
         // The chosen order and the recruiting share one place below the list, so that no row ever moves away from the mouse.
-        if (march == null) { Raise(); Obsidians(); } else Planned();
+        pinned = !full.Contains((region, march != null)); if (march == null) { Raise(); Obsidians(); } else Planned();
     }
     void Raise()
     {
         Order Make(int n) => new(OrderKind.Recruit) { Region = region, Amount = n }; const string when = "They are ready after this turn's battles, and can march next turn.";
         if (planned.Find(o => o.Kind == OrderKind.Recruit && o.Region == region && o.Key == "") is { } sent) { Act("recruit", $"Raise {WindowParts.Count(sent.Amount, "legion", "legions")}", "", sent, ""); return; }
         int can = Enumerable.Range(1, Balance.MostRecruits).LastOrDefault(n => Game.Why(Make(n)) == null); if (can == 0) { Act("recruit", "Raise legions", "Ready next turn", Make(1), when); return; }
-        var block = Block(Ui.Accent); var amount = new Amount(can, can); var go = block.Add(new OrderRow(Game, () => Game.Give(Make(amount.Value)))); block.Add(Kit.Pad(9, 8, 9, 8)).Add(amount); amount.Changed += Show; Show(can);
+        var block = Block(Ui.Accent); var amount = new Amount(can, can); var go = block.Add(new OrderRow(Game, () => Game.Give(Make(amount.Value)))); block.Add(Kit.Pad(RowButton.Air, 8, RowButton.Air, 8)).Add(amount); amount.Changed += Show; Show(can);
         void Show(int n) { var o = Make(n); go.Set("recruit", $"Raise {WindowParts.Count(n, "legion", "legions")}", "Ready next turn", Balance.PriceOf(V.Me, o), Game.Why(o), when, OrderRow.Kind.Lead); }
     }
     /// <summary>The plate that holds an instrument and the order it belongs to. They touch, so that nobody has to ask what a number is for.</summary>
-    VBoxContainer Block(Color? edge = null) { var p = new PanelContainer { MouseFilter = MouseFilterEnum.Pass }; p.AddThemeStyleboxOverride("panel", Kit.Shared($"block {edge?.ToRgba32()}", () => Ui.Box(new(1, 1, 1, .045f), 0, edge is { } e ? new(e, .6f) : Ui.Line))); body.Add(p); return p.Add(Kit.Col(0)); }
+    VBoxContainer Block(Color? edge = null) { var p = new PanelContainer { MouseFilter = MouseFilterEnum.Pass }; p.AddThemeStyleboxOverride("panel", Kit.Shared($"block {edge?.ToRgba32()}", () => Ui.Box(new(1, 1, 1, .045f), 0, edge is { } e ? new(e, .6f) : Ui.Line))); Spot.Add(p); return p.Add(Kit.Col(0)); }
 
     /// <summary>How far from the right edge the odds of a road end, and how wide the columns of the legions and of the odds are.</summary>
-    const int Across = 28 + RowButton.Air, Men = 46, Luck = 62;
+    const int Go = 12 + RowButton.Air * 2, Across = Go + RowButton.Air, Men = 46, Luck = 62;
     /// <summary>One road or lane between two provinces. A click on it opens the order, and the arrow goes to the other province.</summary>
     void Road(Container list, int from, int to, int other)
     {
@@ -90,7 +90,7 @@ public partial class SidePanel
         bool peace = KindOf(to) == Kind.Peace, truce = V.Rival(r.Owner)?.Relation == Relation.Truce; double? odds = attack && !peace ? AllIn(from, to) : null;
         string word = peace ? truce ? "Truce" : "Peace" : Free(from) < 1 ? "" : !attack ? other == to ? "Move" : "Bring" : odds is double p ? $"{p * 100:0}%" : "?"; bool number = odds != null && Free(from) > 0;
         var row = line.Add(new RoadRow(() => { march = open ? null : (from, to); rain = false; Rebuild(); }, $"{verb} {Lore.InText(other)}\n{Game.OwnerName(other)}. {about}{lane}", open, odds, odds is double q ? Tone(q) : Ui.Dim)).Grow().Row;
-        bool flies = Lore.Crosses(from, to); row.Add(OwnerBadge(r.Owner, 24)); row.Add(Fitted(Place(other), 16, flies ? 130 : 156)).Grow(); if (flies) row.Add(Kit.Icon("ship", 16));
+        bool flies = Lore.Crosses(from, to); row.Add(OwnerBadge(r.Owner, 24)); row.Add(Fitted(Place(other), 16, flies ? 125 : 151)).Grow(); if (flies) row.Add(Kit.Icon("ship", 16));
         End(row, r.Troops == null ? "?" : $"{(V.IsMine(other) ? Free(other) : r.Troops)}", Men, Ui.Text, 18); End(row, word, Luck, odds is double z ? Tone(z) : Ui.Dim, number ? 23 : 16); if (open) RichTip.Etch(row);
         line.Add(Visit(other));
     }
@@ -104,11 +104,11 @@ public partial class SidePanel
     void Planned()
     {
         var (from, to) = march!.Value; int other = from == region ? to : from; if (KindOf(to) == Kind.Peace) { AtPeace(to); return; }
-        var block = Block(); var box = block.Add(Kit.Pad(9, 9, 9, 9)).Add(Kit.Col(10)); shown = block;
+        var block = Block(); var box = block.Add(Kit.Pad(RowButton.Air, 9, RowButton.Air, 9)).Add(Kit.Col(9)); shown = block;
         if (V.IsMine(to)) box.Add(Kit.Choice([(true, "Send there", $"From {Lore.InText(region)} to {Lore.InText(other)}"), (false, "Bring here", $"From {Lore.InText(other)} to {Lore.InText(region)}")], from == region, there => { march = there ? (region, other) : (other, region); Rebuild(); }));
         Compose(block, box, OrderKind.March, from, to);
     }
-    Control Visit(int r) { var b = new RowButton(() => Game.Select(r, true), $"Go to {Lore.InText(r)}").Min(28); b.Row.Alignment = BoxContainer.AlignmentMode.Center; b.Row.Add(new Chevron()); return b; }
+    Control Visit(int r) { var b = new RowButton(() => Game.Select(r, true), $"Go to {Lore.InText(r)}").Min(Go); b.Row.Alignment = BoxContainer.AlignmentMode.Center; b.Row.Add(new Chevron()); return b; }
 
     /// <summary>The amount, the odds and the button for one attack or move. Moving the slider changes only these few things, so a drag goes on.</summary>
     void Compose(Container block, Container box, OrderKind kind, int from, int to)
@@ -172,10 +172,17 @@ public partial class SidePanel
         var from = V.Links(region).Where(V.IsMine).OrderByDescending(r => V.Regions[r].Troops).ToList();
         if (from.Count > 0)
         {
-            var (odds, note) = planned.Any(IsArmy) ? (Planning(region), "planned") : from.Count(f => Free(f) > 0) > 1 ? (Together(region, 0), "together") : (null, "if all go"); var words = Kit.Row(5); words.Add(Note(note)); if (odds is double p) words.Add(Kit.Label($"{p * 100:0}%", 17, Tone(p), Ui.CondSemi));
-            var list = Group("March from", words, Across, ("Legions", Men), ("Chance", Luck));
+            var list = Group("March from", Note("if all go"), Across, ("Legions", Men), ("Chance", Luck));
             if (V.Rival(Here.Owner) is { } foe && Balance.LastStand(foe.Regions) is > 1 and var grit) { list.Add(Kit.Gap(5)); list.Add(Kit.Label($"Down to {(foe.Regions == 1 ? "one province" : $"{foe.Regions} provinces")}, they fight {(grit - 1) * 100:0}% harder.", 14, Ui.Warn, wrap: true)); list.Add(Kit.Gap(6)); }
-            foreach (int f in from) Road(list, f, region, f); if (march != null) Planned();
+            foreach (int f in from) Road(list, f, region, f);
+            if (planned.Any(IsArmy)) Sum("As planned", planned.Where(o => IsArmy(o) && o.Region == region).Sum(o => o.Amount), Planning(region), "As planned\nThe odds of the columns that you have already ordered. They fight together.");
+            else if (from.Count(f => Free(f) > 0) > 1) Sum("Together", Fueled(region), Together(region, 0), "Together\nThe odds when every free legion next door goes that you have helium-3 for. Columns sent to the same province fight as one.");
+            if (march != null) Planned();
+            // The last line of the list, like the sum on the page of a register.
+            void Sum(string name, int men, double? odds, string tip)
+            {
+                list.Add(Kit.Rule(Ui.Line)); var pad = Kit.Pad(RowButton.Air + 34, 0, Across, 0); var row = pad.Add(Kit.Row(10)).Min(0, 32); row.Add(Kit.Label(name, 15, Ui.Text, Ui.Semi)).Grow(); End(row, $"{men}", Men, Ui.Text, 18); End(row, odds is double p ? $"{p * 100:0}%" : "?", Luck, odds is double q ? Tone(q) : Ui.Dim, 23); list.Add(Rich(pad, tip));
+            }
         }
         else body.Add(Kit.Label("You hold no province next to it.", 15, Ui.Dim, wrap: true));
         Rain(); if (from.Count == 0) Neighbors();
@@ -215,7 +222,7 @@ public partial class SidePanel
     {
         bool planned = Game.Orders.Contains(o); return Put(new OrderRow(icon, title, effect, Balance.PriceOf(V.Me, o), planned ? null : Game.Why(o), tip, () => { if (planned) Game.Cancel(o); else Game.Give(o); }, Game, planned ? OrderRow.Kind.Planned : done ? OrderRow.Kind.Done : lead ? OrderRow.Kind.Lead : OrderRow.Kind.Plain, tint));
     }
-    OrderRow Put(OrderRow r) { if (into is { } g && IsInstanceValid(g) && g.IsInsideTree() && g.GetParent() == body && g.GetIndex() == body.GetChildCount() - 1) g.Add(r); else (into = body.Add(Kit.Col(0))).Add(r); return r; }
+    OrderRow Put(OrderRow r) { if (into is { } g && IsInstanceValid(g) && g.IsInsideTree() && g.GetParent() == Spot && g.GetIndex() == Spot.GetChildCount() - 1) g.Add(r); else (into = Spot.Add(Kit.Col(0))).Add(r); return r; }
 
     void Build()
     {
@@ -262,7 +269,7 @@ public partial class SidePanel
         else if (kind == Kind.Rebels)
         {
             double chance = Balance.ParleyChance(V.Me);
-            Act("parley", "Offer terms", $"{chance * 100:0}% chance that they accept", new Order(OrderKind.Parley) { Region = region }, $"If they accept, the province joins you without a fight. Red loyalty +{Balance.ParleyMood:0}, Gold loyalty −{Balance.ParleyMood:0}.\nThe chance rises with the loyalty of your Reds.", true);
+            Act("parley", "Offer terms", $"{chance * 100:0}% that they accept", new Order(OrderKind.Parley) { Region = region }, $"If they accept, the province joins you without a fight. Red loyalty +{Balance.ParleyMood:0}, Gold loyalty −{Balance.ParleyMood:0}.\nThe chance rises with the loyalty of your Reds.", true);
         }
         else
         {

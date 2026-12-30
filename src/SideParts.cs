@@ -12,11 +12,11 @@ public partial class RowButton : RichButton
     public const int Air = 10;
     public readonly HBoxContainer Row = Kit.Row(10).Quiet(); readonly MarginContainer? pad; readonly int height;
     public RowButton() { }
-    public RowButton(Action press, string tip, bool lit = false, int height = 34, bool bare = false)
+    public RowButton(Action press, string tip, bool lit = false, int height = 32, bool bare = false)
     {
         TooltipText = tip; Pressed += press; FocusMode = FocusModeEnum.None; this.height = height;
         foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"row {s} {lit} {bare}", () => Line(lit ? s == "hover" ? Colors.White : Ui.Silver : s switch { "hover" => new(1, 1, 1, .08f), "pressed" => new(1, 1, 1, .14f), _ => Colors.Transparent }, bare || lit ? Colors.Transparent : Ui.Faint)));
-        int side = bare ? 0 : Air; pad = this.Add(Kit.Pad(side, 0, side, 0).Quiet()).Fill(); pad.Add(Row); pad.MinimumSizeChanged += Fit;
+        int side = bare ? 0 : Air, air = height > 40 ? 5 : 0; pad = this.Add(Kit.Pad(side, air, side, air).Quiet()).Fill(); pad.Add(Row); pad.MinimumSizeChanged += Fit;
     }
     public static StyleBoxFlat Line(Color back, Color under) { var b = Ui.Box(back); b.BorderColor = under; b.BorderWidthBottom = 1; return b; }
     public override void _Ready() => Fit();
@@ -28,7 +28,7 @@ public partial class RoadRow : RowButton
 {
     readonly double? odds; readonly Color tone;
     public RoadRow() { }
-    public RoadRow(Action press, string tip, bool lit, double? odds, Color tone) : base(press, tip, lit, 35) { this.odds = odds; this.tone = tone; }
+    public RoadRow(Action press, string tip, bool lit, double? odds, Color tone) : base(press, tip, lit, 34) { this.odds = odds; this.tone = tone; }
     public override void _Draw() { if (odds is > .005 and var p) DrawRect(new Rect2(0, Size.Y - 2, Size.X * (float)p, 2), tone); }
 }
 
@@ -72,7 +72,7 @@ public partial class OrderRow : ActionRow
     /// <summary>An empty row that Set fills, for one whose words change with an amount.</summary>
     public OrderRow(GameScreen? g, Action press)
     {
-        game = g; Pressed += press; pad = this.Add(Kit.Pad(RowButton.Air, 7, RowButton.Air, 7).Quiet()).Fill(); row = pad.Add(Kit.Row(10).Quiet()); pad.MinimumSizeChanged += Fit;
+        game = g; Pressed += press; pad = this.Add(Kit.Pad(RowButton.Air, 5, RowButton.Air, 5).Quiet()).Fill(); row = pad.Add(Kit.Row(10).Quiet()); pad.MinimumSizeChanged += Fit;
     }
     public OrderRow(string icon, string title, string effect, Price price, string? problem, string tip, Action press, GameScreen? g, Kind kind = Kind.Plain, Color? tint = null) : this(g, press) => Set(icon, title, effect, price, problem, tip, kind, tint);
     public void Set(string icon, string title, string effect, Price price, string? problem, string tip, Kind kind, Color? tint = null, bool warn = false)
@@ -87,16 +87,18 @@ public partial class OrderRow : ActionRow
             _ => Ui.Box(new(metal, s switch { "hover" => .28f, "pressed" => .36f, _ => .13f }), 0, metal),
         }));
         row.Clear(); row.Add(Kit.Icon(planned ? "undo" : icon, 24, Disabled ? Ui.Mute : tint ?? (kind is Kind.Plain or Kind.Calm || planned ? Ui.Text : metal))); var col = row.Add(Kit.Col(-1).Quiet()).Grow().Mid();
-        col.Add(Kit.Label(title, 16, Disabled ? Ui.Dim : Ui.Text, kind == Kind.Plain ? Ui.Medium : Ui.Semi)).Quiet(); string sub = planned ? "Planned. Click to undo." : problem ?? effect;
+        // A name that has no room beside the price is set in the condensed letters.
+        var bill = planned || done ? null : Bill(price, game, Disabled); var font = kind == Kind.Plain ? Ui.Medium : Ui.Semi; if (font.GetStringSize(title, fontSize: 16).X > SidePanel.Wide - RowButton.Air * 2 - 24 - 20 - (bill?.GetCombinedMinimumSize().X ?? 0)) font = Ui.CondSemi;
+        col.Add(Kit.Label(title, font == Ui.CondSemi ? 17 : 16, Disabled ? Ui.Dim : Ui.Text, font)).Quiet(); string sub = planned ? "Planned. Click to undo." : problem ?? effect;
         if (sub != "") { var l = col.Add(Kit.Label(sub, 14, warn && problem == null ? Ui.Warn : Ui.Dim, wrap: true)).Quiet(); l.AddThemeConstantOverride("line_spacing", 0); }
-        if (planned) RichTip.Etch(row); else if (!done) row.Add(Bill(price, game, Disabled)); Fit();
+        if (planned) RichTip.Etch(row); if (bill != null) row.Add(bill); Fit();
     }
     /// <summary>The same row for one that somebody else has put together.</summary>
     public static OrderRow From(ActionRow a, GameScreen g)
     {
         var m = a.Made; var r = new OrderRow(m.Icon, m.Title, m.Effect, m.Price, m.Problem, "", m.Press ?? (() => { }), g, m.Icon == "undo" ? Kind.Planned : Kind.Plain, m.Tint) { TooltipText = a.TooltipText }; a.QueueFree(); return r;
     }
-    void Fit() { if (pad != null) CustomMinimumSize = new(0, Math.Max(48, pad.GetCombinedMinimumSize().Y)); }
+    void Fit() { if (pad != null) CustomMinimumSize = new(0, Math.Max(46, pad.GetCombinedMinimumSize().Y)); }
 
     /// <summary>A price: every number with its icon behind it, so that they end at the same edge in all rows. What the player cannot pay is red.</summary>
     public static HBoxContainer Bill(Price p, GameScreen? g, bool quiet = false)
@@ -178,7 +180,7 @@ public partial class Amount : HBoxContainer
     }
 }
 
-/// <summary>The badge of whoever holds land without being a House of the first rank: an inverted triangle like all the others, in one plain color.</summary>
+/// <summary>The badge of whoever holds land without being a House of the first rank: an inverted triangle like all the others, in one plain color. A large one is a plate of dark steel in a frame that catches the light.</summary>
 public partial class Pennon : Control
 {
     readonly string icon = "minor"; readonly Color field;
@@ -186,8 +188,21 @@ public partial class Pennon : Control
     public Pennon(string icon, Color field, int size) { (this.icon, this.field) = (icon, field); TextureFilter = TextureFilterEnum.LinearWithMipmaps; CustomMinimumSize = new(size, size); SizeFlagsVertical = SizeFlags.ShrinkCenter; MouseFilter = MouseFilterEnum.Ignore; }
     public override void _Draw()
     {
-        float size = Math.Min(Size.X, Size.Y); void Put(Texture2D t, float s, float up, Color c) => DrawTextureRect(t, new Rect2(Size / 2 - new Vector2(s, s) / 2 - new Vector2(0, up), new(s, s)), false, c);
+        float size = Math.Min(Size.X, Size.Y); if (size >= 38) { Steel(size); return; } void Put(Texture2D t, float s, float up, Color c) => DrawTextureRect(t, new Rect2(Size / 2 - new Vector2(s, s) / 2 - new Vector2(0, up), new(s, s)), false, c);
         Put(Ui.Shield, size, 0, Ui.Onyx); Put(Ui.Shield, size * .92f, size * .012f, Colors.White); Put(Ui.Shield, size * .84f, size * .02f, field); Put(Ui.Icon(icon), size * .40f, size * .17f, Ui.Onyx);
+    }
+    /// <summary>Where the triangle begins and ends in its square, the same as in the pictures of the great Houses.</summary>
+    public static readonly (float Crown, float Tip) Span = (.098f, .917f);
+    void Steel(float size)
+    {
+        var o = (Size - new Vector2(size, size)) / 2; Vector2 a = new(.033f, Span.Crown), b = new(.967f, Span.Crown), c = new(.5f, Span.Tip); float la = b.DistanceTo(c), lb = a.DistanceTo(c), lc = a.DistanceTo(b), round = la + lb + lc; var heart = (a * la + b * lb + c * lc) / round; float inner = heart.Y - a.Y;
+        Vector2[] In(float d) { float k = 1 - d / inner; return [.. new[] { a, b, c }.Select(p => o + (heart + (p - heart) * k) * size)]; } Color G(float v, float blue = .012f) => new(v, v + blue * .5f, v + blue * 1.6f);
+        void Fill(Vector2[] t, Color top, Color low) => DrawPolygon(t, [top, top, low]); void Edge(Vector2[] t, Color ink, float wide = 1) => DrawPolyline([.. t, t[0], t[0].Lerp(t[1], .02f)], ink, wide, true);
+        // The frame: three slopes in different light, and a groove inside it.
+        void Rim(float from, float to, float top, float left, float right) { var (x, y) = (In(from), In(to)); DrawPolygon([x[0], x[1], y[1], y[0]], [G(top)]); DrawPolygon([x[1], x[2], y[2], y[1]], [G(right)]); DrawPolygon([x[2], x[0], y[0], y[2]], [G(left)]); }
+        Fill(In(0), Ui.Onyx, Ui.Onyx); Edge(In(.004f), Ui.Onyx, 1.6f); Rim(.010f, .034f, .80f, .56f, .40f); Rim(.034f, .058f, .34f, .28f, .62f); Edge(In(.010f), G(.86f), .9f); Edge(In(.058f), Ui.Onyx, 1.4f);
+        Fill(In(.064f), G(.31f), G(.13f)); Edge(In(.092f), new(1, 1, 1, .22f), .9f);
+        var t = Ui.Icon(icon); float s = size * .37f; var mid = o + new Vector2(.5f, .345f) * size; void Put(float dx, float dy, Color ink) => DrawTextureRect(t, new Rect2(mid - new Vector2(s, s) / 2 + new Vector2(dx, dy), new(s, s)), false, ink); Put(1.2f, 1.6f, new(0, 0, 0, .75f)); Put(-.5f, -.6f, Colors.White); Put(0, 0, G(.76f));
     }
 }
 
@@ -214,9 +229,9 @@ public partial class Streaks : Control
 public partial class Sink : Control
 {
     readonly ScrollContainer scroll = null!; bool more;
-    public const int High = 34;
+    const int High = 34;
     public Sink() { }
     public Sink(ScrollContainer scroll) { this.scroll = scroll; MouseFilter = MouseFilterEnum.Ignore; var bar = scroll.GetVScrollBar(); bar.ValueChanged += _ => Look(); bar.Changed += Look; }
     void Look() { var bar = scroll.GetVScrollBar(); bool now = bar.Value + bar.Page < bar.MaxValue - 6; if (now != more) { more = now; QueueRedraw(); } }
-    public override void _Draw() { if (!more) return; Color to = new(Ui.Glass, 1), from = new(to, 0); float y = Size.Y - High; DrawPolygon([new(1, y), new(Size.X - 12, y), new(Size.X - 12, Size.Y - 1), new(1, Size.Y - 1)], [from, from, to, to]); }
+    public override void _Draw() { if (!more) return; Color to = new(Ui.Glass, 1), from = new(to, 0); float y = Size.Y - High; DrawPolygon([new(-8, y), new(Size.X - 10, y), new(Size.X - 10, Size.Y), new(-8, Size.Y)], [from, from, to, to]); }
 }

@@ -13,7 +13,7 @@ public partial class SidePanel
     {
         var me = V.Me; if (V.Over || me.TriumphAt != region || !V.IsMine(region)) return; int left = me.TriumphUntil - V.Turn + 1;
         var planned = Game.Orders.Find(o => o.Kind == OrderKind.Triumph); var frame = top.Add(new PanelContainer { MouseFilter = MouseFilterEnum.Pass }); frame.AddThemeStyleboxOverride("panel", Kit.Shared("laurels", () => Ui.Box(new(Ui.Warn, .07f), 1, new(Ui.Warn, .5f)))); var box = frame.Add(Kit.Col(0));
-        var head = box.Add(Kit.Pad(RowButton.Air, 8, RowButton.Air, 6)).Add(Kit.Row(10)); head.Add(Kit.Icon("triumph", 26, Ui.Warn)); var words = head.Add(Kit.Col(-1)).Grow(); var line = words.Add(Kit.Row(8)); line.Add(Kit.Label("The city waits for its victor", 16, Ui.Text, Ui.Semi)).Grow(); line.Add(Kit.Label(left == 1 ? "last turn" : $"{left} turns left", 16, left == 1 ? Ui.Warn : Ui.Dim, Ui.CondSemi));
+        var head = box.Add(Kit.Pad(RowButton.Air, 6, RowButton.Air, 4)).Add(Kit.Row(10)); head.Add(Kit.Icon("triumph", 24, Ui.Warn)); var words = head.Add(Kit.Col(-1)).Grow(); var line = words.Add(Kit.Row(8)); line.Add(Kit.Label("The city waits for its victor", 16, Ui.Text, Ui.Semi)).Grow(); line.Add(Kit.Label(left == 1 ? "last turn" : $"{left} turns left", 16, left == 1 ? Ui.Warn : Ui.Dim, Ui.CondSemi));
         words.Add(Kit.Label($"Standing +{Balance.TriumphFame(me.Id):0}, Golds and Grays +{Balance.TriumphGold:0}, if all goes well", 14, Ui.Dim, wrap: true));
         // The planned Triumph itself says nothing about its own risk, so both ways are weighed without it.
         var mood = Hud.Ahead(V, [.. Game.Orders.Where(o => o != planned)]).Me;
@@ -44,18 +44,19 @@ public partial class SidePanel
         if (region != Lore.Phobos || V.Over || !V.IsMine(region)) return;
         var planned = Game.Orders.Find(o => o.Kind == OrderKind.Docks); var rule = planned == null ? V.DockRule : (DockRule)planned.Choice; int paying = V.Regions.Count(r => WorldOf(r.Id) == World.Mars && !V.IsMine(r.Id) && r.Owner != Region.Rebels && V.Rival(r.Owner)?.Relation != Relation.War);
         var others = V.Rivals.Where(r => r.Alive && r.Relation != Relation.War).ToList(); string daily(double x) => $"{x * V.Pace:0.#}";
-        var box = top.Add(Kit.Col(6)); var head = box.Add(Kit.Row(9)).Min(0, 24); head.Add(Kit.Icon("dock", 18, Ui.Text)); head.Add(Kit.Label("You decide about the docks", 15, Ui.Text, Ui.Medium)).Grow(); if (planned != null) head.Add(Kit.Label("from next turn", 15, Ui.Accent, Ui.CondSemi)); else head.Add(OrderRow.Bill(new(1), Game));
-        box.Add(Kit.Choice([
+        // The three rules stand in the three columns of the numbers above.
+        var box = top.Add(Kit.Col(5)); var line = box.Add(Kit.Row(0)); line.Add(Rich(Kit.Label("The docks", 15, Ui.Dim, Ui.Cond), "The docks\nYou hold Phobos, so you decide who may use them.")).Min(First);
+        line.Add(Kit.Choice([
             (DockRule.Open, "Open", $"Open docks\nEverybody who is not at war with you may trade."),
             (DockRule.Toll, "Toll", $"A toll\nEach province on Mars that belongs to somebody else pays you {Balance.TollPrice:0} credit a turn. Now that would be {paying}.\nYour Silvers pass it on to their customers, and lose {daily(Balance.TollSilver)} loyalty each turn."),
             (DockRule.Closed, "Closed", $"Closed docks\nEvery other House earns {Fewer} fewer credits on Mars, and trades helium-3 at half its worth. You are the only one who can still deliver, and you sell yours for {Balance.ClosedPrice:0.#} credits.\nYour Silvers lose {Balance.ClosedSilver:0} loyalty at once and {daily(Balance.ClosedDaily)} more each turn, and every other House gains a just cause for war."),
-        ], rule, Rule, planned == null && Checker.Left(V, Game.Orders).Command < 1 ? "No commands left this turn." : null));
-        box.Add(Kit.Label(rule switch
+        ], rule, Rule, planned == null && Checker.Left(V, Game.Orders).Command < 1 ? "No commands left this turn." : null)).Grow();
+        var below = box.Add(Kit.Row(8)); below.Add(Kit.Label(rule switch
         {
             DockRule.Toll => $"{WindowParts.Count(paying, "province pays", "provinces pay")} you {Balance.TollPrice:0} credit each. Silvers −{daily(Balance.TollSilver)} a turn.",
             DockRule.Closed => $"Rivals earn {Fewer} less on Mars. Silvers −{(planned == null ? "" : $"{Balance.ClosedSilver:0}, then −")}{daily(Balance.ClosedDaily)} a turn. " + (others.Count == 0 ? "" : $"{(others.Count == 1 ? Game.HouseName(others[0].Seat) + " has" : "All of them have")} a just cause."),
             _ => "Free trade for all who are not at war with you.",
-        }, 14, rule == DockRule.Closed ? Ui.Warn : Ui.Dim, wrap: true));
+        }, 14, rule == DockRule.Closed ? Ui.Warn : Ui.Dim, wrap: true)); if (planned != null) below.Add(Kit.Label("from next turn", 15, Ui.Accent, Ui.CondSemi)).SizeFlagsVertical = SizeFlags.ShrinkBegin; else below.Add(OrderRow.Bill(new(1), Game));
 
         void Rule(DockRule d) { Game.Orders.RemoveAll(o => o.Kind == OrderKind.Docks); if (d == V.DockRule) Game.Refresh(); else Game.Give(new Order(OrderKind.Docks) { Region = Lore.Phobos, Choice = (int)d }); }
     }
