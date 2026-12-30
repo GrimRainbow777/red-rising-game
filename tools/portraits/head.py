@@ -89,7 +89,7 @@ class Head:
 _map = {}
 def fine_map(level=3):
     if level not in _map:                                                                  # two seconds of work, the same for everybody: kept on the disk
-        d = os.path.dirname(os.path.abspath(__file__)); f = f"/tmp/rr_portraits/map{level}_{hashlib.md5(b''.join(open(os.path.join(d, n), 'rb').read() for n in ('skin.py', 'finemesh.py', 'base.py'))).hexdigest()[:10]}.pickle"
+        d = os.path.dirname(os.path.abspath(__file__)); f = f"{base.CACHE.as_posix()}/map{level}_{hashlib.md5(b''.join(open(os.path.join(d, n), 'rb').read() for n in ('skin.py', 'finemesh.py', 'base.py'))).hexdigest()[:10]}.pickle"
         try: _map[level] = pickle.load(open(f, "rb"))
         except (OSError, EOFError, pickle.PickleError, AttributeError): m = _map[level] = skin.Map(finemesh.Fine(level)); eyes.flip_index(m); os.makedirs(os.path.dirname(f), exist_ok=True); pickle.dump(m, open(f"{f}.{os.getpid()}", "wb"), 4); os.replace(f"{f}.{os.getpid()}", f)
     return _map[level]

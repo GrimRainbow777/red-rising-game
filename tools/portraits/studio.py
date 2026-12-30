@@ -7,9 +7,19 @@ W, H = 640, 768
 FRAME = .235 / .45          # height of the picture in meters at the plane of the face: the head fills 45 percent
 TOP = 1.735 + .040          # upper edge of the picture
 
+def gpu():
+    """The graphics card, if RR_GPU names its language (OPTIX, CUDA, HIP, ONEAPI)."""
+    t = os.environ.get("RR_GPU")
+    if not t: return "CPU"
+    import addon_utils
+    if "cycles" not in bpy.context.preferences.addons: addon_utils.enable("cycles", default_set=True)
+    p = bpy.context.preferences.addons["cycles"].preferences; p.compute_device_type = t; p.refresh_devices(); on = [d for d in p.devices if d.type == t]
+    for d in p.devices: d.use = d.type == t
+    print("  card:", ", ".join(d.name for d in on) or "none", flush=True); return "GPU" if on else "CPU"
+
 def scene():
     """Everything out, Cycles on, camera in place."""
-    bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = "CYCLES"; c = s.cycles; c.device = "CPU"
+    bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = "CYCLES"; c = s.cycles; c.device = gpu()
     c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_input_passes = "RGB_ALBEDO_NORMAL"; c.denoising_prefilter = "FAST"; c.use_adaptive_sampling = True; c.adaptive_threshold = .07; c.adaptive_min_samples = 6; c.denoising_quality = "BALANCED"; c.use_light_tree = False; s.cycles_curves.shape = "RIBBONS"
     c.max_bounces = 4; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transmission_bounces = 3; c.transparent_max_bounces = 24; c.volume_bounces = 0; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 6; c.caustics_reflective = c.caustics_refractive = False; c.blur_glossy = .5
     s.render.film_transparent = True; s.view_settings.view_transform = "Standard"; s.view_settings.look = "None"; s.render.image_settings.file_format = "OPEN_EXR"; s.render.image_settings.color_mode = "RGBA"; s.render.image_settings.color_depth = "16"
@@ -70,7 +80,7 @@ def picture(h, out=None, scale=1., samples=24, zoom=None, keep=False, strength=1
     if zoom: z, cx, cz = zoom; f = FRAME / z; camera(f, cz + f / 2, cx)
     else:
         z = 1; high = max([float(places[:, 2].max()) for o in bpy.data.objects if o.type == "CURVES" and len(o.data.curves) > 3000 for places in [np.empty((len(o.data.points), 3), "f")] if o.data.position_data.foreach_get("vector", places.ravel()) is None and len(places)] or [0]); camera(top=max(TOP, min(high + .012, TOP + .05)))      # a crest needs room
-    e = f"{out or '/tmp/rr_portraits/shot%d' % os.getpid()}.exr"; k = []; at = lambda p: project(head.bend(np.atleast_2d(p), h.move))[0] * scale; u = scale * z; bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = h.person.frame; bpy.context.view_layer.update(); q = np.stack([at(np.array(h.marks[n])) for n in ("skull_top", "chin", "ear_out_l", "ear_out_r", "nose_tip")]); a = shoot(e, samples, *h.person.frame, scale=scale, face=(*(q.min(0) - [14 * u, 8 * u]), *(q.max(0) + [14 * u, 16 * u])))
+    e = f"{out or str(__import__('base').CACHE / f'shot{os.getpid()}')}.exr"; k = []; at = lambda p: project(head.bend(np.atleast_2d(p), h.move))[0] * scale; u = scale * z; bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = h.person.frame; bpy.context.view_layer.update(); q = np.stack([at(np.array(h.marks[n])) for n in ("skull_top", "chin", "ear_out_l", "ear_out_r", "nose_tip")]); a = shoot(e, samples, *h.person.frame, scale=scale, face=(*(q.min(0) - [14 * u, 8 * u]), *(q.max(0) + [14 * u, 16 * u])))
     for t in "lr": q = at(np.array(h.marks[f"eyeball_{t}"]) + [0, -.014, 0]); k.append((q[0], q[1], 30 * u, 15 * u, 1.))
     if h.person.brow:
         for f in (1, -1):

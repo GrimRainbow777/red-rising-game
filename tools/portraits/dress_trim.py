@@ -217,10 +217,11 @@ def pillow(mask, width, power=.5, floor=0.):
 def emblem(name, size=320, width=9):
     """The mark of a House as a relief, 0..1, first row on top. The new marks have the same file names."""
     def make():
-        A = D.HERE.parents[1] / "assets"; f = A / "crests" / f"{name}_mark.png"
+        A = next((p / "assets" for p in (D.HERE.parent, D.HERE.parents[1]) if (p / "assets/crests").exists())); f = A / "crests" / f"{name}_mark.png"
         # The Sigils of the Colors ("red", "white") and words ("text:XIII") can be worn too.
         if name.startswith("text:"): a = np.zeros((300, 200 * len(name)), np.uint8); cv2.putText(a, name[5:], (20, 220), cv2.FONT_HERSHEY_DUPLEX, 7, 255, 22, cv2.LINE_AA)
         elif f.exists(): a = cv2.imread(str(f), cv2.IMREAD_UNCHANGED); a = a[..., 3] * (a[..., :3].max(2) / 255.) if a.shape[2] == 4 else a[..., 0]
+        elif (A / "sigils" / f"{name}.png").exists(): a = cv2.imread(str(A / "sigils" / f"{name}.png"), cv2.IMREAD_UNCHANGED)[..., 3].astype(float)      # a machine without rsvg-convert brings them along drawn
         else: a = cv2.imdecode(np.frombuffer(subprocess.run(["rsvg-convert", "-w", "512", str(A / "sigils" / f"{name}.svg")], capture_output=True, check=True).stdout, np.uint8), cv2.IMREAD_UNCHANGED)[..., 3].astype(float)
         ys, xs = np.nonzero(a > 60); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; h, w = a.shape; k = (size - 16) / max(h, w)
         a = cv2.resize(a.astype("f"), None, fx=k, fy=k, interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC) / 255; o = np.zeros((size, size), "f"); y, x = (size - a.shape[0]) // 2, (size - a.shape[1]) // 2; o[y:y + a.shape[0], x:x + a.shape[1]] = a; r = pillow(o, width * size / 320, .55, .35); wide = nd.gaussian_filter((o > .3).astype(float), size * .05); return np.clip(nd.gaussian_filter(r, size / 420) * (.62 + .38 * np.clip(wide * 1.3, 0, 1)), 0, 1)

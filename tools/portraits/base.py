@@ -53,7 +53,7 @@ def _index():
         d = {}
         for root, ext in ((MPFB / "targets", ".target.gz"), (MH / "targets", ".target")):
             for f in sorted(root.rglob("*" + ext)):
-                n = f.name[:-len(ext)]; d[str(f.relative_to(root))[:-len(ext)]] = f; d.setdefault(n, f)
+                n = f.name[:-len(ext)]; d[f.relative_to(root).as_posix()[:-len(ext)]] = f; d.setdefault(n, f)
         _mem["index"] = d
     return _mem["index"]
 
