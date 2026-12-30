@@ -68,7 +68,7 @@ public partial class HudColors : GamePanel
     void Line(Caste c, House then)
     {
         var m = Game.V.Me.Mood(c); var (word, tone) = Behavior(c, then); var t = list.Add(new Tile(() => Pick(c), About(c, then), 0, 0)); var row = t.Body.Min(0, 30).Add(Kit.Row(0)); t.MouseEntered += () => stones.Point($"{c}"); t.MouseExited += () => stones.Point("");
-        row.Add(Kit.Icon(c.ToString().ToLower(), 19, Ui.Text)); row.Add(new Control().Quiet()).Min(9); var name = row.Add(Kit.Row(5)).Min(62); name.Add(Hud.Label(c.ToString(), 15, Ui.Text, Ui.Semi)); if (Planned(c) != null) name.Add(Kit.Icon("check", 13, Ui.Accent));
+        row.Add(Kit.Icon(c.ToString().ToLower(), 19, Ui.Text)); row.Add(new Control().Quiet()).Min(9); var name = row.Add(Kit.Row(3)).Min(Hud.Tight ? 76 : 68); name.Add(Hud.Label(c.ToString(), 15, Ui.Text, Ui.Semi)); if (Planned(c) != null) name.Add(Kit.Icon("check", 12, Ui.Accent));
         row.Add(new Hold(m, then.Mood(c), Ui.Of(c))).Grow(); if (word == "Willing") tone = Ui.Dim; // What is well needs no color. So the others are seen at once.
         var l = row.Add(Hud.Label(word, 15, tone, word.Length > 9 ? Ui.CondSemi : Ui.Medium)).Min(78); l.HorizontalAlignment = HorizontalAlignment.Right;
     }

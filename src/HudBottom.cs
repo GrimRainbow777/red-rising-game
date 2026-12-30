@@ -15,7 +15,7 @@ public partial class HudOrders : GamePanel
         int at = IsInstanceValid(scroll) ? scroll!.ScrollVertical : 0; this.Clear(); scroll = null; var v = Game.V; var orders = Game.Orders; GrowVertical = GrowDirection.Begin;
         AddThemeStyleboxOverride("panel", Kit.Shared("orders", () => { var g = Kit.Glass(0); g.ContentMarginLeft = g.ContentMarginRight = 13; g.ContentMarginTop = 9; g.ContentMarginBottom = 12; return g; })); var col = this.Add(Kit.Col(8)); int left = Checker.Left(v, orders).Command;
         var head = col.Add(Kit.Row(12)).Min(0, 24); head.Add(Hud.Label("Orders", 14, Ui.Text, Ui.Head)); if (!v.Over) Commands(head, left); head.Add(Kit.Spring()); var mine = orders.Where(o => o.Kind != OrderKind.Answer).ToList();
-        if (mine.Count > 1) { var b = head.Add(Kit.Button("Take all back", () => { orders.RemoveAll(mine.Contains); Game.Refresh(); }, tip: "Take back every order", look: RedRising.Look.Ghost)); b.FocusMode = FocusModeEnum.None; b.AddThemeFontSizeOverride("font_size", 14); foreach (var state in Kit.States) b.AddThemeStyleboxOverride(state, Kit.Shared("small " + state, () => { var x = Ui.Box(new Color(1, 1, 1, state switch { "hover" => .1f, "pressed" => .17f, _ => 0 })); x.ContentMarginLeft = x.ContentMarginRight = 7; return x; })); }
+        if (mine.Count > 1) { var b = head.Add(Kit.Button("Take all back", () => { orders.RemoveAll(mine.Contains); Game.Refresh(); }, tip: "Take back every order", look: RedRising.Look.Ghost)); b.FocusMode = FocusModeEnum.None; b.AddThemeFontSizeOverride("font_size", 14); foreach (var state in Kit.States) b.AddThemeStyleboxOverride(state, Kit.Shared("take back " + state, () => { var x = Ui.Box(new Color(1, 1, 1, state switch { "hover" => .1f, "pressed" => .17f, _ => 0 })); x.ContentMarginLeft = x.ContentMarginRight = 7; return x; })); }
         if (v.Over || orders.Count == 0) { last = 0; if (v.Over) col.Add(Hud.Label("The match is over. You can still look around.", 16, Ui.Text)).Grow(true, true); else Hint(col); return; }
 
         scroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); var flow = scroll.Add(Kit.Flow(Gap)).Grow();
@@ -34,7 +34,7 @@ public partial class HudOrders : GamePanel
         var v = Game.V; int all = Balance.Commands(v), n = v.Mine.Count(), plain = Balance.Commands(v.Me, false, 0), copper = v.Me.Mood(Caste.Copper).Obedience >= Obedience.Striking ? -1 : 0; bool throne = v.IsMine(v.Throne);
         var t = row.Add(new Tile(() => { }, " ", 6, 0) { Name = "commands", MouseDefaultCursorShape = CursorShape.Help, Ledger = () => Hud.Ledger("Commands",
             [(plain - copper, "for every House"), (throne ? 1 : 0, "for holding " + Lore.InText(v.Throne)), (Balance.Commands(v.Me, false, n) - plain, $"for every {Balance.ProvincesPerCommand} provinces"), (copper, "because the Coppers do not work"), (left - all, "used by the orders of this turn")],
-            "", "What you can do in one turn. Most orders take one command. Commands you do not use are lost.") }).Mid(); var r = t.Body.Min(0, 24).Add(Kit.Row(10)); r.Add(new Bars(all, left, Ui.Accent, Ui.Mute));
+            "", "What you can do in one turn. Most orders take one command. Commands you do not use are lost.") }).Mid(); var r = t.Body.Min(0, 24).Add(Kit.Row(10)); r.Add(new Bars(all, left, Ui.Accent, new(1, 1, 1, .2f)));
         r.Add(Hud.Label(left == 0 ? "all commands used" : $"{left} of {all} commands left", 15, Ui.Dim));
     }
 
@@ -88,6 +88,6 @@ public partial class HudEndTurn : GamePanel
         t.Draw += () => t.DrawRect(new Rect2(new(5.5f, 5.5f), t.Size - new Vector2(11, 11)), new(ink, soft ? .5f : .6f), false, 1);
         // The line of words keeps its place whether there is something to say or not.
         var row = t.Body.Add(Kit.Pad(14, 0, 12, 0)).Add(Kit.Row(10)); row.Add(new Wings { Ink = ink, Lit = ink, Back = Colors.Transparent, Radius = 26, Reach = 27 }.Min(100)).Quiet(); var col = row.Add(Kit.Col(0)).Mid(); col.Add(Hud.Label(v.Over ? "Final result" : "End turn", v.Over ? 18 : 22, soft ? Ui.Text : ink, Ui.Title));
-        col.Add(Hud.Label(v.Over ? "See how every House did" : soft ? $"{left} {(left == 1 ? "command" : "commands")} left" : claim ? "You could claim the seat" : "All commands used", 15, soft ? Ui.Accent : ink, Ui.Medium));
+        col.Add(Hud.Label(v.Over ? "How every House did" : soft ? $"{left} {(left == 1 ? "command" : "commands")} left" : claim ? "You could claim the seat" : "All commands used", 15, soft ? Ui.Accent : ink, Hud.Tight ? Ui.CondSemi : Ui.Medium));
     }
 }

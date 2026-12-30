@@ -66,7 +66,7 @@ public partial class HudGoal : GamePanel
         t.Draw += () => t.DrawRect(new Rect2(new(4.5f, 4.5f), t.Size - new Vector2(9, 9)), new(ink, .55f), false, 1);
         var r = t.Body.Min(0, 78).Add(Kit.Pad(who == null ? 30 : 118, 6, 26, 8)).Add(Kit.Row(34)); var words = r.Add(Kit.Col(1)).Mid(); words.Add(Hud.Label(title, 23, ink, Ui.Title)); words.Add(Hud.Label(text, 16, ink, Ui.Medium));
         if (who is { } h) { var c = t.Add(Kit.Badge(h, 100)).Quiet(); (c.Position, c.Size) = (new(12, -8), new(100, 100)); }
-        if (all <= 0) return; var count = r.Add(Kit.Row(10)).Mid(); count.Add(Hud.Label($"{left}", 50, ink, Ui.CondBold)); var side = count.Add(Kit.Col(4)).Mid(); side.Add(Hud.Label(left == 1 ? "turn left" : "turns left", 16, ink, Ui.CondSemi)); side.Add(new Bars(all, all - left, ink, new(ink, .7f), 7, 4, 14));
+        if (all <= 0) return; var count = r.Add(Kit.Row(10)).Mid(); count.Add(Hud.Label($"{left}", 50, ink, Ui.CondBold)); var side = count.Add(Kit.Col(4)).Mid(); side.Add(Hud.Label(left == 1 ? "turn left" : "turns left", 16, ink, Ui.CondSemi)); side.Add(new Bars(all, all - left, ink, new(ink, .28f), 7, 4, 14));
     }
     void Over(Container row)
     {
@@ -101,7 +101,7 @@ public partial class HudGoal : GamePanel
 
         // Whatever is urgent comes first.
         void Wall() => sides.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1);
-        if (claimer != null) { col = Side(350); Lose(); Wall(); col = Side(373); Win(); } else { col = Side(425); Win(); Wall(); col = Side(298); Lose(); }
+        if (claimer != null) { col = Side(312); Lose(); Wall(); col = Side(411); Win(); } else { col = Side(425); Win(); Wall(); col = Side(298); Lose(); }
 
         void Win()
         {
@@ -138,7 +138,7 @@ public partial class HudGoal : GamePanel
             col.Add(Kit.Heading("Ways to lose"));
             if (claimer != null)
             {
-                var c = Way("claim", Ui.Ink(claimer.Id), $"{Game.HouseName(claimer.Seat)} takes the seat", $"{Turns(Math.Max(0, claimer.ClaimHold - claimer.ClaimTurns))} left", Ui.Bad);
+                var c = Way("claim", Ui.Ink(claimer.Id), $"{Lore.Of(claimer.Id).Name} takes the seat", $"{Turns(Math.Max(0, claimer.ClaimHold - claimer.ClaimTurns))} left", Ui.Bad);
                 Say(c, $"Take {throne}, or push them below {v.ClaimRegions} provinces. They hold {claimer.Regions}." + (claimer.Relation == Relation.War ? "" : " You need to declare war first, and nobody will blame you for it."));
                 var show = c.Add(Kit.Button($"Show me {throne}", () => { ways?.Close(); Game.Select(v.Throne, true); }, icon: "globe")); show.SizeFlagsHorizontal = SizeFlags.ShrinkBegin; show.FocusMode = FocusModeEnum.None;
             }

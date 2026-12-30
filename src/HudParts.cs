@@ -203,13 +203,13 @@ public static class Hud
     }
 }
 
-/// <summary>Steps as short upright bars. Those that have passed are filled, the others are only outlined.</summary>
+/// <summary>Steps as short upright bars. Those that count are bright, the others are dim.</summary>
 public partial class Bars : Control
 {
     readonly int all, done; readonly Color full, rest; readonly float wide, gap;
     public Bars() { }
     public Bars(int all, int done, Color full, Color rest, float wide = 5, float gap = 4, float high = 15) { (this.all, this.done, this.full, this.rest, this.wide, this.gap) = (all, done, full, rest, wide, gap); CustomMinimumSize = new(all * (wide + gap) - gap, high); SizeFlagsVertical = SizeFlags.ShrinkCenter; MouseFilter = MouseFilterEnum.Ignore; }
-    public override void _Draw() { for (int i = 0; i < all; i++) { var r = new Rect2(i * (wide + gap), 0, wide, Size.Y); if (i < done) DrawRect(r, full); else DrawRect(r.Grow(-.5f), rest, false, 1); } }
+    public override void _Draw() { for (int i = 0; i < all; i++) { DrawRect(new Rect2(i * (wide + gap), 0, wide, Size.Y), i < done ? full : rest); } }
 }
 /// <summary>An empty ring: a condition that is not met yet.</summary>
 public partial class Unmet : Control
