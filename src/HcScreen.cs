@@ -29,7 +29,7 @@ public partial class HcScreen : Control
     void Arrange()
     {
         float w = Size.X, h = Size.Y, edge = w < 1400 ? 24 : 40, wide = MathF.Floor(Math.Min(w - edge * 2 - Gap - Column, (h - Top - 24 - 144 - Foot) * 16 / 9)), high = wide * 9 / 16, left = MathF.Round(Math.Max(edge, (w - wide - Gap - Column) / 2)), spare = h - Top - 24 - 144 - Foot - high, low = 144 + Math.Min(spare, 28), top = Top + MathF.Round(Math.Max(0, spare - 28) * .4f), right = left + wide + Gap, end = top + high + 24 + low;
-        Put(box, left, top, wide, high); Put(name, left, top - 53, 60, 36); Put(motto, left + 66, top - 50, wide - 66, 34); Put(keys, left + wide - 240, top - 31, 240, 20); Put(bar, left, top + high + 5, wide, 16); Put(truth, left, top + high + 24, wide, low);
+        Put(box, left, top, wide, high); Put(name, left, top - 53, 60, 36); Put(motto, left + 66, top - 50, wide - 66, 34); Put(keys, left + wide - 240, top - 31, 240, 20); Put(bar, left, top + high + 5, wide, 16); bool other = truth.Size != new Vector2(wide, low); Put(truth, left, top + high + 24, wide, low); if (other && now != null) Callable.From(Truth).CallDeferred();   // its letters are as large as the plate allows
         Put(tabs, right, top - 60, Column - 42, 52); Put(close, right + Column - 36, top - 60, 36, 36); Put(side, right, top + 2, Column, end - top - 2); if (reports != null) Put(reports, left, top, wide, high + 12);
     }
     static void Put(Control c, float x, float y, float w, float h) { c.Position = new(x, y); c.Size = new(w, h); }
