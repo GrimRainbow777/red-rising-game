@@ -98,7 +98,7 @@ def build(p, mood="loyal", level=3, dress=None, under=None):
     if under is not None: col = col * (1 - under[0][:, None]) + under[1] * under[0][:, None]
     if p.lash > .05:                                                    # the roots of the lashes draw a dark line round the eye
         for t in "lr":
-            for ids, a, w in ((eyes.UP_ROOT, .82, .85), (eyes.LOW_ROOT, .30, .6)): q, _ = skin.close(eyes.resample(co[eyes.side(ids, t)], 60) * 1000, P * 1000, 4); k = (a * min(1, p.lash) * np.exp(-(q / w) ** 2))[:, None]; col = col * (1 - k) + np.array(p.lash_color) * 1.5 * k
+            for ids, a, w in ((eyes.UP_ROOT, .82, .85), (eyes.LOW_ROOT, .30, .6)): q, _ = skin.close(eyes.resample(co[eyes.side(ids, t)], 60) * 1000, P * 1000, 4); k = (a * min(1, p.lash) * np.exp(-(q / (w * (1 if p.male else 1.35))) ** 2))[:, None]; col = col * (1 - k) + np.array(p.lash_color) * 1.5 * k
     for i, c in enumerate(([skin.SCAR] if p.scar else []) + list(p.cuts)):
         a, mask, rim = skin.scar(m, c, seed=s + i, **(dict(depth=1.0, width=.8) if i == 0 and p.scar else dict(depth=.7, width=.8))); d += a; k = mask[:, None] * .72; col = col * (1 - k) + tone * [1.18, .86, .82] * k; col *= 1 - rim[:, None] * [.06, .16, .14]; rough -= .10 * mask
     P = P + N * (d / 1000)[:, None]; N = finemesh.normals(P, F); h.P, h.N = P, N

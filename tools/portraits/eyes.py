@@ -106,7 +106,7 @@ def lashes(co, s, p, seed=0):
     for ins, root, tip, n, length, bend in ((UP_IN, UP_ROOT, UP_TIP, 95, p.lash * (7.2 if not p.male else 6.0), 1), (LOW_IN, LOW_ROOT, LOW_TIP, 48, p.lash * (3.6 if not p.male else 3.0), -1)):
         a, b, t = (resample(co[side(i, s)], n) for i in (ins, root, tip)); u = np.linspace(0, 1, n); b = b * .92 + a * .08; d = t - b; d /= np.linalg.norm(d, axis=1, keepdims=True); d[:, 2] -= .30 * bend; along = np.gradient(b, axis=0); along /= np.linalg.norm(along, axis=1, keepdims=True); d += along * (.15 + .5 * u[:, None]) + r.normal(0, .10, d.shape); d /= np.linalg.norm(d, axis=1, keepdims=True)
         L = length / 1000 * (.45 + .55 * np.sin(np.pi * np.clip(u * .85 + .12, 0, 1)) ** .8) * r.uniform(.72, 1.08, n); k = np.linspace(0, 1, 7)[None, :, None]; P = b[:, None] + d[:, None] * L[:, None, None] * k + np.array([0, -.10, .62 * bend]) * (L[:, None, None] * k ** 2.1); out.append(P[r.random(n) < (.97 if bend > 0 else .8)])
-    k = np.linspace(1, .12, 7); m = hair_mat("lash", p.lash_color); return [strands(f"lash{i}_{s}", P, (.000070 if i == 0 else .000045) * k, m) for i, P in enumerate(out)]
+    k = np.linspace(1, .12, 7); m = hair_mat("lash", p.lash_color); return [strands(f"lash{i}_{s}", P, ((.000070 if p.male else .000105) if i == 0 else .000045) * k, m) for i, P in enumerate(out)]
 
 BROW = [(8.5, 744.2), (19, 747), (31, 749.8), (42, 749.6), (54, 742.5)]     # middle of the brow from the nose outwards, on the bare base mesh
 def brows(m, co, nor, p, seed=0):
