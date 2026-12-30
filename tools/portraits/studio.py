@@ -79,6 +79,7 @@ def picture(h, out=None, scale=1., samples=24, zoom=None, keep=False, strength=1
     for c in ([skin.SCAR] if h.person.scar else []) + list(h.person.cuts):
         q = h.map.curve(c, step=6)[0] / 1000; i = [np.linalg.norm(h.map.R / 1000 - v, axis=1).argmin() for v in q]; k += [(*(project(v)[0] * scale), 7 * u, 7 * u, .9) for v in head.bend(h.P[i], h.move)]
     if h.person.ink: q = at([0, -.12, 1.66]); k.append((q[0], q[1], 95 * u, 150 * u, .5))
+    k.append((np.mean([q[0] for q in k[:2]]), np.mean([q[1] for q in k[:2]]) - 5 * u, 125 * u, 165 * u, .45))      # the whole head a little crisper than the clothes
     import eyes; mood = {"hostile": .62, "doubtful": .85}.get(h.mood, 1.); sp = [(*(project(q)[0] * scale), 2.5 * u * big, w * mood) for q, big, w in eyes.sparks(h, head.bend)]
     f = paint.finish(a, k, strength, seed=h.person.seed, sparks=sp)
     if not keep: os.remove(e)

@@ -21,7 +21,7 @@ class Person:
     folds: dict = field(default_factory=dict)           # strength of single folds on top of what age brings
     skin: str = "#d9a27c"; hair: str = "#c79a4a"; iris: tuple = ("#f2c14a", "#b97a16", "#4a2a08"); lips: str = ""; eyewhite: str = ""
     flush: float = .7; weather: float = 0.; tired: float = 0.; pale: float = .3; freckles: float = 0.; stubble: float = .15; dry: float = 0.; flawless: bool = False
-    bright: float = .92; glint: float = 0.; glow: float = .04                # metal in the iris (Golds), light of its own so that the Color reads
+    bright: float = 1.; glint: float = 0.; glow: float = .04                # metal in the iris (Golds), light of its own so that the Color reads
     lash: float = 1.; lash_color: tuple = (.02, .012, .008); brow: float = 1.; brow_wide: float = 1.; brow_long: float = 1.; brow_lift: float = 1.; brow_z: float = 0.; arch: float = .5; brow_hex: str = ""; brow_form: tuple = (); brow_up: float = 0.      # brow_form: heights of the five points of eyes.BROW, brow_up: how much higher the left one stands, in mm
     scar: bool = False; cuts: tuple = ()                # cuts: more scars as lists of points like skin.SCAR
     ink: object = None                                  # function (Sheet, Person) that draws on the skin
