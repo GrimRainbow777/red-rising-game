@@ -22,3 +22,8 @@ def standard(x, y):
 def laurel(x, y, length, w, deg):
     """One leaf of a laurel, with its midrib a little off its middle, so that the lit side is the larger one."""
     u = polar(0, 0, 1, deg - 90); r, l = split(leaf(x, y, length, w, deg), x - u[0] * w * .12, y - u[1] * w * .12, deg); return l, r
+def slingblade(k=1, r=23, w=18):
+    """The slingBlade of the mines, a question mark of a sword with a belly like a half moon. It stands on its pommel at (0, 0) and points up, with its hook to the left. Move it with place."""
+    pts = [(0, -26)] + [polar(-r, -34, r, a) for a in range(0, 206, 4)]
+    blade = ribbon(pts, lambda t: 9 + (w - 9) * math.sin(math.pi / 2 * min(1, t / .42)) if t < .42 else w * max(0, 1 - (t - .42) / .58) ** .85); s = join(rect(-4, -20, 4, 0), rect(-9, -26, 9, -20), blade)
+    return af.scale(s, k, k, origin=(0, 0)), NONE
