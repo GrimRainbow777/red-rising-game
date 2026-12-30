@@ -45,6 +45,7 @@ place_41 | city 41 | eye -425 40 -170 -270 110 149 50; light -70 14
 place_42 | city 42 | eye -30 120 -560 -10 40 60 46; light -60 12
 # Tries
 t_roof1 | city 15 | stop 3; hour 21; eye 92 1719 470 0 1704 530 56
+t_gala | city 15 | stop 3; hour 20.5; weather Snow; set gala 118 1704.9 514 90; eye 148.5 1706.6 514.9 118 1709.1 513.6 52
 t_roof2 | city 15 | stop 3; hour 21; eye 40 1712 440 -40 1706 560 50
 t_sen1 | city 15 | stop 1; eye -340 40 150 -330 4 250 60
 t_sen2 | city 15 | stop 1; eye -330 14 190 -330 12 260 66
