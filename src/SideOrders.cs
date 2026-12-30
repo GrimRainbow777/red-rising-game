@@ -10,13 +10,13 @@ public partial class SidePanel
 {
     /// <summary>
     /// Picks the likeliest start for an attack: the legions the player just looked at, or else the largest force next door.
-    /// Once the columns already ordered are nearly sure to win, there is nothing left to suggest.
+    /// Once the columns already ordered are nearly sure to win, there is nothing left to suggest, and just as little where all of them together would fail.
     /// </summary>
     void Suggest()
     {
         march = null; rain = false; rainFrom = -1; if (region < 0 || KindOf(region) is Kind.Mine or Kind.Peace) return;
         if (planned.Any(IsArmy) && Planning(region, Help(region)) is not < Sure) return;
-        var from = V.Links(region).Where(l => V.IsMine(l) && Free(l) > 0).OrderByDescending(l => l == before).ThenByDescending(Free).ToList(); if (from.Count > 0) march = (from[0], region);
+        var from = V.Links(region).Where(l => V.IsMine(l) && Free(l) > 0).OrderByDescending(l => l == before).ThenByDescending(Free).ToList(); if (from.Count > 0 && Together(region, 0) is not < .05) march = (from[0], region);
     }
     const double Sure = .95;
     /// <summary>Legions that a rival could move in from next door before the attack arrives.</summary>
@@ -66,7 +66,7 @@ public partial class SidePanel
         int free = Free(region); bool fight = V.Links(region).Any(l => !V.IsMine(l) && KindOf(l) != Kind.Peace); var list = Group("Move or attack", Note(free == 0 ? "none free" : $"{free} free"), Across, ("Legions", Men), (fight && free > 0 ? "Chance" : "", Luck));
         foreach (int l in V.Links(region).OrderBy(V.IsMine)) if (V.IsMine(l) && free == 0 && Free(l) > 0) Road(list, l, region, l); else Road(list, region, l, l);
         // The chosen order and the recruiting share one place below the list, so that no row ever moves away from the mouse.
-        pinned = !full.Contains((region, march != null)); if (march == null) { Raise(); Obsidians(); } else Planned();
+        if (march == null) Obsidians(); pinned = !full.Contains((region, march != null)); if (march == null) Raise(); else Planned();
     }
     void Raise()
     {
@@ -280,7 +280,7 @@ public partial class SidePanel
             if (Game.Pledge(r) is ActionRow pledge) Put(OrderRow.From(pledge, Game));
             Plain(into!.Add(Kit.Button($"More about {name}", () => Game.Open(new RivalsWindow()), look: Look.Ghost, icon: "rivals")));
         }
-        if (kind != Kind.Rebels || Here.Troops == null) { if (kind is Kind.Peace or Kind.Foe) into = Group("Spy"); Informants(); } Truth();
+        if (kind != Kind.Rebels || Here.Troops == null) Informants(); Truth();
         Neighbors();
     }
     /// <summary>A button that leads somewhere else, set into the columns of the rows above it. An arrow tells it from an order.</summary>

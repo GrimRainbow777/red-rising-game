@@ -39,7 +39,7 @@ public partial class SidePanel : GamePanel
         head.MinimumSizeChanged += Fit; last.MinimumSizeChanged += Fit; top.MinimumSizeChanged += Fit; body.MinimumSizeChanged += Fit; Resized += Fit; Game.Resized += () => { full.Clear(); Callable.From(Fit).CallDeferred(); };
     }
     bool tight; readonly HashSet<(int Region, bool March)> full = [];   // the order at the foot leaves too little of the list above it, and where that was so
-    const int High = 13, Low = 10, Foot = 14;
+    const int High = 8, Low = 10, Foot = 14;
     /// <summary>The panel grows with its content until the space between the bars is used up. Only then the middle part scrolls, while the order at the foot stays in sight.</summary>
     void Fit()
     {
@@ -109,36 +109,38 @@ public partial class SidePanel : GamePanel
         switch (tab) { case Tab.Army: Army(); break; case Tab.Build: Build(); break; case Tab.People: People(); break; case Tab.Attack: Attack(kind); break; default: Talk(kind); break; }
     }
 
-    /// <summary>The picture with the badge of the owner on its lower edge, the name, and in one line whose it is and what it is.</summary>
+    /// <summary>The photograph of the place, the badge of its owner hung over the lower corner, the name, and in one line whose it is and what it is.</summary>
     void Header(Kind kind)
     {
-        var info = Lore.Regions[region]; var world = Lore.Of(info.World); int owner = Here.Owner; var view = head.Add(new Prospect(region)); head.Add(Kit.Rule(new(1, 1, 1, .5f))); const int left = 113;
+        var info = Lore.Regions[region]; var world = Lore.Of(info.World); int owner = Here.Owner, photo = Crowded ? Prospect.Low : Prospect.Tall, low = Prospect.Air + photo; const int left = 104, air = Prospect.Air; var view = head.Add(new Prospect(region, photo));
         // How you stand with them, and on which world this is.
-        var strip = view.Add(Kit.Row(0)); strip.Position = new(12, 12); if (State(kind) is var (word, tone)) strip.Add(Plate(word, tone, tone == Blood ? Colors.White : Ui.Onyx));
+        var strip = view.Add(Kit.Row(0)); strip.Position = new(air, air); if (State(kind) is var (word, tone)) strip.Add(Plate(word, tone, tone == Blood ? Colors.White : Ui.Onyx));
         var land = V.On(info.World).ToList(); var home = V.Rivals.Select(r => r.Id).Append(V.Me.Id).Where(h => Lore.HomeOf(h, V.Map)?.Contains(region) == true).Select(h => $"House {Lore.Of(h).Name} comes from here."); string about = $"{world.Name}, {char.ToLower(world.Title[0])}{world.Title[1..]}\n{world.Text}\nYou hold {land.Count(r => V.IsMine(r.Id))} of its {land.Count} provinces. {Hud.Whole(info.World)}\n{string.Join("\n", home)}";
-        strip.Add(Rich(Plate(world.Name, new(Ui.Onyx, .66f), Ui.Text), about));
-        var doors = view.Add(Kit.Row(4)); if (region != Game.City) doors.Add(Door("city", () => Game.EnterCity(region), $"Visit\nFly down and see {Lore.InText(region)} from close by.\nKey: V")); doors.Add(Door("close", () => Game.Select(-1), "Close\nEsc")); doors.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight, LayoutPresetMode.Minsize, 10); doors.GrowHorizontal = GrowDirection.Begin;
+        strip.Add(Rich(Plate(world.Name, new(Ui.Onyx, .8f), Ui.Text), about));
+        var doors = view.Add(Kit.Row(0)); if (region != Game.City) doors.Add(Door("city", () => Game.EnterCity(region), $"Visit\nFly down and see {Lore.InText(region)} from close by.\nKey: V")); doors.Add(Door("close", () => Game.Select(-1), "Close\nEsc")); doors.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight, LayoutPresetMode.Minsize, air); doors.GrowHorizontal = GrowDirection.Begin;
+        if (!info.Satellite) { var spot = view.Add(Plate($"{Math.Abs(info.Lat):0}° {(info.Lat < 0 ? "S" : "N")}   {Math.Abs(info.Lon):0}° {(info.Lon < 0 ? "W" : "E")}", new(Ui.Onyx, .8f), new(1, 1, 1, .75f), true)).Quiet(); spot.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight, LayoutPresetMode.Minsize, air); spot.OffsetTop = spot.OffsetBottom = low; (spot.GrowHorizontal, spot.GrowVertical) = (GrowDirection.Begin, GrowDirection.Begin); }
 
-        // The badge is a pin, and its tip stands on the line. What can be seen of it is as high as the picture has room for, whatever air its own picture leaves around it.
-        var crest = OwnerBadge(owner, 100); var (crown, tip) = crest is TextureRect t ? Prospect.Span(t.Texture) : Pennon.Span; float badge = Math.Min(112, 91 / (tip - crown)); var pin = view.Add(new Control { Size = new(badge, badge), Position = new(64 - badge / 2, Prospect.High + 1 - badge * tip) }.Quiet()); pin.Add(crest).Fill();
-        // Long names get a smaller size, and the longest two lines, so that none is cut and none is small.
-        float room = GameScreen.RightWidth - 2 - left - 14; int size = 29; string called = info.Name; float Long(string s) => s.Split('\n').Max(x => Ui.Title.GetStringSize(x, fontSize: size).X); while (size > 21 && Long(called) > room) size--;
-        if (Long(called) > room) { size = 23; int cut = called.LastIndexOf(' '); called = $"{called[..cut]}\n{called[(cut + 1)..]}"; }
-        var name = view.Add(Kit.Label(called, size, Ui.Text, Ui.Title).Shadowed()); name.AddThemeConstantOverride("line_spacing", -5); name.Position = new(left - 1, 36); name.Size = new(room, 66); name.VerticalAlignment = VerticalAlignment.Bottom;
+        // The badge hangs over the frame. What can be seen of it has always the same height, whatever air its own picture leaves around it.
+        const int hang = 80, over = 30; var crest = OwnerBadge(owner, 90); var (crown, tip) = crest is TextureRect t ? Prospect.Span(t.Texture) : Pennon.Span; float badge = Math.Min(98, hang / (tip - crown)); var pin = view.Add(new Control { Size = new(badge, badge), Position = new(54 - badge / 2, low - over - badge * crown) }.Quiet()); pin.Add(crest).Fill();
+        // Long names get a smaller size, so that none is cut.
+        float room = GameScreen.RightWidth - 2 - left - 10; int size = 28; while (size > 18 && Ui.Title.GetStringSize(info.Name, fontSize: size).X > room) size--;
+        var name = view.Add(Kit.Label(info.Name, size, Ui.Text, Ui.Title)); name.Position = new(left - 1, low + 4); name.Size = new(room, 32);
         string whose = owner == V.Seat ? "Yours." : (owner == Region.Minor ? GameScreen.Upper(Lore.Holder(region)) : Game.OwnerName(region)) + "."; bool tight = Ui.Semi.GetStringSize(whose + info.Kind, fontSize: 15).X > room - 8;
-        var line = Kit.Row(5); line.Add(Kit.Label(whose, 15, owner >= 0 ? Ui.Ink(Game.HouseOf(owner)) : owner == Region.Rebels ? Hud.Rebel : Ui.Text, tight ? Ui.CondSemi : Ui.Semi).Shadowed()); line.Add(Kit.Label(info.Kind, 15, new(1, 1, 1, .82f), tight ? Ui.Cond : Ui.Body).Shadowed()).Grow().TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        var under = view.Add(Rich(line, about)); under.Position = new(left, 100); under.Size = new(room, 22);
+        var line = Kit.Row(5); line.Add(Kit.Label(whose, 15, owner >= 0 ? Ui.Ink(Game.HouseOf(owner)) : owner == Region.Rebels ? Hud.Rebel : Ui.Text, tight ? Ui.CondSemi : Ui.Semi)); line.Add(Kit.Label(info.Kind, 15, Ui.Dim, tight ? Ui.Cond : Ui.Body)).Grow().TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        var under = view.Add(Rich(line, about)); under.Position = new(left, low + 33); under.Size = new(room, 20);
 
         RichButton Door(string icon, Action press, string tip)
         {
-            var b = Kit.IconButton(icon, press, tip, 32); foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared($"door {s}", () => Ui.Box(s is "hover" or "pressed" ? Ui.Silver : new(Ui.Onyx, .66f), 2, s is "hover" or "pressed" ? Ui.Silver : Ui.Line)));
+            var b = Kit.IconButton(icon, press, tip, 32); foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared($"door {s}", () => Ui.Box(s is "hover" or "pressed" ? Ui.Silver : new(Ui.Onyx, .8f), 2)));
             b.AddThemeColorOverride("icon_normal_color", Ui.Text); b.AddThemeColorOverride("icon_hover_color", Ui.Onyx); b.AddThemeColorOverride("icon_pressed_color", Ui.Onyx); return b;
         }
     }
+    /// <summary>Whether so much has to be said about this place that its photograph should be lower. It depends on the place alone, so that nothing moves from one tab to the next.</summary>
+    bool Crowded => Lines(Lore.Regions[region].Text) + (V.Links(region).Count() > 4 ? 1 : 0) + (region == V.Throne ? 1 : 0) + (region == Lore.Phobos || region == Lore.SouthernIce ? 2 : 0) + (V.IsMine(region) ? 0 : 1) > 4;
     static readonly Color Blood = new("cf3a2d");
-    static PanelContainer Plate(string text, Color back, Color ink)
+    static PanelContainer Plate(string text, Color back, Color ink, bool small = false)
     {
-        var p = new PanelContainer { MouseFilter = MouseFilterEnum.Pass }; p.AddThemeStyleboxOverride("panel", Kit.Shared($"plate {back.ToRgba32()}", () => { var b = Ui.Box(back); b.ContentMarginLeft = b.ContentMarginRight = 9; b.ContentMarginTop = b.ContentMarginBottom = 2; return b; })); p.Add(Kit.Label(text, 14, ink, Ui.Semi)); return p;
+        var p = new PanelContainer { MouseFilter = MouseFilterEnum.Pass }; p.AddThemeStyleboxOverride("panel", Kit.Shared($"plate {back.ToRgba32()}", () => { var b = Ui.Box(back); b.ContentMarginLeft = b.ContentMarginRight = 9; b.ContentMarginTop = b.ContentMarginBottom = 2; return b; })); p.Add(Kit.Label(text, small ? 13 : 14, ink, small ? Ui.Cond : Ui.Semi)); return p;
     }
     /// <summary>How things stand between the player and whoever holds this province, in two words on a plate.</summary>
     (string Word, Color Tone)? State(Kind kind) => kind switch
@@ -151,9 +153,9 @@ public partial class SidePanel : GamePanel
     void Words()
     {
         // A city that waits for a Triumph needs the room for something else.
-        bool waits = V.Me.TriumphAt == region && !V.Over; var plans = Plans(); if (plans == null && waits) return; string text = Lore.Regions[region].Text; var words = top.Add(Kit.Pad(0, 0, 0, 0)).Min(0, waits ? 0 : Lines(text) * 21 - 2);
+        bool waits = V.Me.TriumphAt == region && !V.Over; var plans = Plans(); if (plans == null && waits) return; string text = Lore.Regions[region].Text; var words = top.Add(Kit.Pad(0, 0, 0, 0)).Min(0, waits ? 0 : Lines(text) * 20 - 2);
         if (plans != null) { words.Add(plans); return; }
-        var l = words.Add(Kit.Label(text, 14, new("c9cacd"), Ui.Serif, true)); l.AddThemeConstantOverride("line_spacing", 21 - (int)MathF.Round(Ui.Serif.GetHeight(14))); l.VerticalAlignment = VerticalAlignment.Top;
+        var l = words.Add(Kit.Label(text, 14, new("c9cacd"), Ui.Serif, true)); l.AddThemeConstantOverride("line_spacing", 20 - (int)MathF.Round(Ui.Serif.GetHeight(14))); l.VerticalAlignment = VerticalAlignment.Top;
     }
     static int Lines(string text) => (int)MathF.Round(Ui.Serif.GetMultilineStringSize(text, HorizontalAlignment.Left, Wide, 14).Y / Ui.Serif.GetHeight(14));
 
@@ -193,7 +195,7 @@ public partial class SidePanel : GamePanel
         if (kind == Kind.Minor) Bar(facts, "Trust", r.Favor, Ui.Accent, $"{Math.Floor(r.Favor):0}", Ui.Text, $"Trust\nHow far you have won {Lore.Holder(region)} over. At {Balance.CourtGoal:0} it joins you and brings its garrison. Each time a rival courts it, you lose {Balance.CourtRivalry:0}.", 22);
         var (word, tone, tip) = kind == Kind.Rebels ? ("In control", Hud.Rebel, "The rebels rule here. They gather legions slowly, and spread to the provinces next to them.")
             : r.Rising is double x1 ? ($"{Math.Floor(x1):0}%", Heat(x1), x1 >= Balance.UprisingFrom ? "It can rise up on any turn now." : x1 >= Balance.CrackdownFrom ? "Relief calms it. A crackdown breaks it." : "All is quiet.")
-            : mine && V.RisingPublic ? ($"< {Balance.NoticedFrom:0}%", Ui.Dim, $"It is below {Balance.NoticedFrom:0}%. Nobody knows exactly, but informants would.") : ("Unknown", Ui.Dim, "Rebels gather in secret. Informants can find out.");
+            : mine && V.RisingPublic ? ($"< {Balance.NoticedFrom:0}%", Ui.Dim, $"It is below {Balance.NoticedFrom:0}%. Nobody knows exactly, but informants would.") : ("?", Ui.Dim, "Nobody knows how strong it is here. Rebels gather in secret. Informants can find out.");
         if (mine)
         {
             // The player knows every reason, even while nobody can say how strong the Rising already is.
@@ -218,7 +220,7 @@ public partial class SidePanel : GamePanel
     /// <summary>A named bar below the two columns in the middle, with its value at the beginning of the last one, so that all bars have the same length and nothing moves when more is known. Returns the last 30 pixels, for a button.</summary>
     static Container Bar(Container to, string name, double? value, Color fill, string word, Color tone, string tip, int high, params double[] marks)
     {
-        var row = Kit.Row(0); row.Add(Kit.Label(name, 15, Ui.Dim, Ui.Cond)).Min(First); row.Add(new TickBar(value, fill, marks)).Min(Other * 2 - 12, 16); row.Add(Kit.Gap(0).Min(12)); bool number = char.IsDigit(word[^1]) || word[^1] == '%';
+        var row = Kit.Row(0); row.Add(Kit.Label(name, 15, Ui.Dim, Ui.Cond)).Min(First); row.Add(new TickBar(value, fill, marks)).Min(Other * 2 - 12, 16); row.Add(Kit.Gap(0).Min(12)); bool number = word[^1] is '%' or '?' || char.IsDigit(word[^1]);
         row.Add(Kit.Label(word, number ? 18 : 14, tone, number ? Ui.CondSemi : Ui.Cond)).Grow(); var end = row.Add(Kit.Row(0)).Min(30, high); end.Alignment = BoxContainer.AlignmentMode.End; to.Add(Rich(row, tip)); return end;
     }
     static RichBox Rich(Control inside, string tip) { var b = new RichBox { TooltipText = tip, MouseFilter = MouseFilterEnum.Pass }; b.Add(inside); return b; }

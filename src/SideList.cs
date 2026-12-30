@@ -47,7 +47,7 @@ public partial class SidePanel
             foreach (var (id, words, tone, who) in items)
             {
                 var row = col.Add(new RowButton(() => { if (mine.Find(x => x.Id == id).Care is { } care) tabs[Kind.Mine] = care.Rank is 0 or 3 ? Tab.People : Tab.Army; Game.Select(id, true); }, $"{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? $"{Game.HouseName(who)} could take it with the legions next door." : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes that you have helium-3 for.")}")).Row;
-                row.Add(OwnerBadge(who, 20)); row.Add(Kit.Label(Place(id), 15, Ui.Text, Ui.Medium)); row.Add(Kit.Label(wide ? Lore.Of(WorldOf(id)).Name : "", 14, Ui.Dim, Ui.Cond)).Grow().TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; bool plain = heads.Length == 2;
+                row.Add(Prospect.Print(id)); if (who != V.Seat) row.Add(OwnerBadge(who, 20)); row.Add(Kit.Label(Place(id), 15, Ui.Text, Ui.Medium)); row.Add(Kit.Label(wide ? Lore.Of(WorldOf(id)).Name : "", 14, Ui.Dim, Ui.Cond)).Grow().TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; bool plain = heads.Length == 2;
                 if (plain) End(row, V.Regions[id].Rising is double x ? $"{Math.Floor(x):0}%" : "?", 56, V.Regions[id].Rising is double y ? Heat(y) : Ui.Mute); End(row, words, heads.Length == 0 ? 0 : heads[^1].Wide, tone, heads.Length == 0 ? 16 : 18);
             }
         }

@@ -28,7 +28,7 @@ public partial class RoadRow : RowButton
 {
     readonly double? odds; readonly Color tone;
     public RoadRow() { }
-    public RoadRow(Action press, string tip, bool lit, double? odds, Color tone) : base(press, tip, lit, 34) { this.odds = odds; this.tone = tone; }
+    public RoadRow(Action press, string tip, bool lit, double? odds, Color tone) : base(press, tip, lit, 32) { this.odds = odds; this.tone = tone; }
     public override void _Draw() { if (odds is > .005 and var p) DrawRect(new Rect2(0, Size.Y - 2, Size.X * (float)p, 2), tone); }
 }
 
