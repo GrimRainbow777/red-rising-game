@@ -36,6 +36,9 @@ void vertex() { v_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_n = NORMAL; }
 
 float line(float x, float at, float wide, float px) { return 1.0 - smoothstep(wide, wide + px, abs(x - at)); }
 
+// The noise on an upright face, seen straight on wherever the face looks. Each side of the world has its own piece of it.
+vec4 upright(vec2 k, float side) { return mix(texture(noise, vec2(v_at.x + 311.0, v_at.y) * k), texture(noise, v_at.zy * k), side); }
+
 void fragment() {
 	vec2 p = v_at.xz; float px = max(length(fwidth(p)), 0.001), up = normalize(v_n).y, away = length(v_at - CAMERA_POSITION_WORLD);
 	vec4 big = texture(noise, p * 0.00052), mid = texture(noise, p * 0.0061), fine = texture(noise, p * 0.071);
@@ -47,7 +50,12 @@ void fragment() {
 	vec3 meadow = green * mix(0.46, 0.92, fine.r * 0.5 + mid.a * 0.5); meadow = mix(meadow, vec3(luma(green)) * vec3(1.05, 0.92, 0.5), smoothstep(0.5, 0.9, big.a) * 0.35);
 	land_c = mix(land_c, meadow, grass);
 	float bands = texture(noise, vec2(p.x * 0.0002, v_at.y * 0.0045 + mid.r * 0.05)).g;
-	vec3 stone = rock * mix(0.62, 1.30, mix(mid.g, bands, 0.35 + 0.65 * strata)) * (0.78 + 0.44 * texture(noise, vec2(p.x + p.y, v_at.y) * 0.022).g);
+	vec3 stone = rock * mix(0.62, 1.30, mix(mid.g, bands, 0.35 + 0.65 * strata)) ;
+	if (steep > 0.0) {
+		// Deep cracks run down the rock, crossed by ledges, and a rough grain lies on both. No two of them come again at the same distance.
+		vec2 f = abs(v_n.xz); float side = smoothstep(0.35, 0.65, f.x / (f.x + f.y + 1e-4)); float crack = upright(vec2(0.0113, 0.0017), side).g, ledge = upright(vec2(0.0021, 0.0157), side).r, grain = upright(vec2(0.037, 0.029), side).r;
+		stone *= (0.68 + 0.48 * smoothstep(0.12, 0.78, crack)) * (0.82 + 0.36 * ledge) * (0.86 + 0.28 * grain);
+	}
 	stone = mix(stone, green * mix(0.30, 0.85, texture(noise, vec2(p.x + p.y, v_at.y) * 0.045).r * 0.6 + texture(noise, vec2(p.x + p.y, v_at.y) * 0.008).g * 0.4), moss * smoothstep(0.42, 0.62, texture(noise, vec2((p.x + p.y) * 0.0016, v_at.y * 0.0011)).r * 0.6 + bands * 0.25 + mid.a * 0.2));
 	// Kilometers away the finest of this would only glitter.
 	stone = mix(stone, mix(rock, green * 0.55, moss * smoothstep(0.40, 0.66, texture(noise, vec2((p.x + p.y) * 0.0016, v_at.y * 0.0011)).r)) * mix(0.75, 1.15, texture(noise, vec2(p.x * 0.0002, v_at.y * 0.0045)).g), smoothstep(1200.0, 3200.0, away));

@@ -130,7 +130,7 @@ public sealed record CityLook
             },
             Lore.SouthernIce => mars with
             {
-                Size = 900, High = 0, Middle = 0, Lush = 0, Fluid = Fluid.Sea, Water = new("0a141d"), Swell = 1.2f, Soil = new("b9c6d4"), Rock = new("26262e"), Paving = new("79828e"), Street = new("8a95a3"), Frost = .85f, Drift = Drift.Snow, Lamp = new("ff9440"),
+                Size = 900, High = 0, Middle = 0, Lush = 0, Fluid = Fluid.Sea, Water = new("122433"), Swell = 1.2f, Soil = new("b9c6d4"), Rock = new("26262e"), Paving = new("79828e"), Street = new("8a95a3"), Frost = .85f, Drift = Drift.Snow, Lamp = new("ff9440"),
                 HighWalls = [new("8d7a68")], MiddleWalls = [new("7a6c60")], LowWalls = [new("7a6a5c"), new("665a54"), new("85735f")],
                 Zenith = new("0b1630"), Horizon = new("2c3e60"), Dusk = new("d8452a"), NightSky = new("0a1530"), NightGlow = new("2b3c5e"), Clouds = .25f, Stars = 1, Mist = 1.1f, MistTop = 26, Bodies = [new("phobos", 2.6f, 318, 24, .05f)], ViewAz = 330, Hour = 10.6f, SunAz = 338, SunHigh = -5.4f, Sight = 13000,
             },
