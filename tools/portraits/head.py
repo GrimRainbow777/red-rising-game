@@ -30,7 +30,7 @@ class Person:
     wear: dict = field(default_factory=dict)            # hair, tone, beard, beard_tone, ornament, kind, hair_opt, dress, house, pal, dress_opt: see hair.dress_hair and dress.tailor
     pose: tuple = (0, 0, 0, 0)                          # degrees: shoulders turned, head turned (+ = towards the right edge of the picture), chin up, head leaning
     @property
-    def brow_color(s): return tuple(lin(s.brow_hex) if s.brow_hex else lin(s.hair) * [.20, .21, .24] + [.022, .015, .010])
+    def brow_color(s): return tuple(lin(s.brow_hex) if s.brow_hex else lin(s.hair) * [.15, .14, .15] + [.018, .011, .007])
 
 # ------------------------------------------------------------ the shape of a face
 
@@ -109,7 +109,8 @@ def build(p, mood="loyal", level=3, dress=None):
     o.data.materials.append(material(p, sheet))
     # the eyes look at the painter whatever the head does, plus the glance of the mood
     yaw, chin = math.radians(p.pose[1] + move[0]), math.radians(p.pose[2] + move[1]); gx, gz = math.radians(gaze[0]) - yaw * .92, math.radians(gaze[1]) - chin * .9; look = np.array([math.sin(gx) * math.cos(gz), -math.cos(gx) * math.cos(gz), math.sin(gz)])
-    for t in "lr": e = look + np.array([-.012 if t == "l" else .012, 0, 0]); h.objs += eyes.eye(co, t, p, e / np.linalg.norm(e), s) + [eyes.tearline(co, t)] + (eyes.lashes(co, t, p, s) if p.lash > .05 else [])
+    h.look = {}
+    for t in "lr": e = look + np.array([-.012 if t == "l" else .012, 0, 0]); h.look[t] = e / np.linalg.norm(e); h.objs += eyes.eye(co, t, p, e / np.linalg.norm(e), s) + [eyes.tearline(co, t)] + (eyes.lashes(co, t, p, s) if p.lash > .05 else [])
     for lo, la, size in p.studs: h.objs.append(stud(m, P, N, lo, la, size))
     h.objs += eyes.brows(m, P, N, p, s); h.move = (p.pose[0], p.pose[1] + move[0], p.pose[2] + move[1], p.pose[3] + move[2]); return h
 

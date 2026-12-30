@@ -60,8 +60,8 @@ def grade(x, warm=1.):
     """x in display values. A soft S curve, brown shadows, honey in the lights."""
     y = x @ np.array([.30, .59, .11], "f"); c = x + (x - y[..., None]) * .04; k = y[..., None]; s = k * k * (3 - 2 * k); g = (k * .6 + s * .4) / np.maximum(k, 1e-3); c = c * g * .75 + (c * .6 + c * c * (3 - 2 * c) * .4) * .25; sh = np.array([.020, .010, .005], "f") * warm; hi = np.array([.010, .000, -.004], "f") * warm; return np.clip(c + sh * (1 - k) ** 3 * np.minimum(1, k * 9) + hi * np.clip(k - .35, 0, 1), 0, 1)
 
-def finish(rgba, keep=(), strength=1., exposure=1., seed=0, sink=.45, warm=1., brush=.75):
-    """rgba: linear, premultiplied, first row on top. keep: (x, y, rx, ry, weight) in pixels, spots where the fine drawing comes back (eyes, mouth). Returns 8 bit RGBA."""
+def finish(rgba, keep=(), strength=1., exposure=1., seed=0, sink=.45, warm=1., brush=.75, sparks=()):
+    """rgba: linear, premultiplied, first row on top. keep: (x, y, rx, ry, weight) in pixels, spots where the fine drawing comes back (eyes, mouth). sparks: (x, y, radius, strength), the last touch of white in the eyes. Returns 8 bit RGBA."""
     h, w = rgba.shape[:2]; a = np.clip(rgba[..., 3], 0, 1).astype("f"); rgb = (rgba[..., :3] / np.maximum(a, 1e-3)[..., None]).astype("f") * exposure; t = np.maximum(rgb - .55, 0); rgb = np.minimum(rgb, .55) + .45 * t / (t + .45); src = srgb(fill(rgb, a)); u = h / 768
     det = np.zeros((h, w), "f"); X, Y = np.meshgrid(np.arange(w), np.arange(h))
     for x, y, rx, ry, k in keep: det = np.maximum(det, k * np.exp(-(((X - x) / rx) ** 2 + ((Y - y) / ry) ** 2) ** 1.5).astype("f"))
@@ -74,6 +74,9 @@ def finish(rgba, keep=(), strength=1., exposure=1., seed=0, sink=.45, warm=1., b
     rel = blur(rel, .55 * u); ridge = rel - np.roll(np.roll(rel, 1, 0), 1, 1); out = out + (np.clip(ridge, -.4, .4) * .10 * (.15 + lum(out)))[..., None] * g
     out = out * (1 + .0045 * min(1, u) ** 3 * canvas(h, w) * (1 - det))[..., None]; out = grade(out, warm)
     if sink: t = np.linspace(0, 1, h, dtype="f")[:, None]; out = out * (1 - sink * smooth(.66, 1.12, t + .10 * np.abs(X / w - .42)) )[..., None]
+    for x, y, r, k in sparks:                                          # a small pane with soft corners, and its pale echo where the light leaves the eye again
+        q = ((np.abs(X - x + .15 * (Y - y)) / r) ** 3 + (np.abs(Y - y) / (r * 1.15)) ** 3) ** (1 / 3); m = (np.clip(1.45 - q, 0, 1) * k * .92)[..., None]; out = out * (1 - m) + np.array([1., .965, .90]) * m
+        q = np.hypot((X - x - 2.6 * r) / (r * 1.5), (Y - y - 2.7 * r) / (r * 1.3)); out = out * (1 + .55 * k * np.exp(-q ** 2))[..., None]
     a = np.clip((a - .02) / .96, 0, 1); return (np.dstack([np.clip(out, 0, 1), a]) * 255 + .5).astype("u1")
 
 def on(rgba8, color=(26, 27, 31)):

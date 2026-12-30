@@ -58,6 +58,16 @@ def eye(co, s, p, look, seed=0, pupil=.36):
     tw = np.r_[np.linspace(.004, ti * 1.25, 30), np.linspace(ti * 1.3, 1.75, 30)]; d, F, T, A = cap(len(tw), 96, tw); q = T / (ti * 1.12); h = R + .09 + 1.25 * np.maximum(0, 1 - q ** 2) ** 1.25; g = base.mesh(f"tears_{s}", d * h[:, None] / 1000 @ M.T + c, F); g.data.materials.append(clear()); g.visible_shadow = False
     return [o, g]
 
+def sparks(h, bend):
+    """Where the window of the studio stands in the eyes, as a painter sets it with the last touch: [(place in the world, size, strength)] on the wet film, high on the side of the light and only where no lid hides it."""
+    out = []; cam = bpy.context.scene.camera.location; dg = bpy.context.evaluated_depsgraph_get(); s = bpy.context.scene
+    for t in "lr":
+        c, r = ball(h.co, t); M = facing(h.look[t])
+        for x, z, big, k in ((-.40, .46, 1., 1.), (-.44, .28, .95, .95), (-.46, .08, .85, .85), (-.42, -.12, .7, .7)):
+            a = np.array([x, 0, z]) * IRIS / 1000; a[1] = -np.sqrt((r + .0011) ** 2 - a[0] ** 2 - a[2] ** 2); q = bend((M @ a + c)[None], h.move)[0]; v = q - np.array(cam); L = np.linalg.norm(v); hit, at, _, _, o, _ = s.ray_cast(dg, cam, v / L)
+            if not hit or (np.array(at) - np.array(cam)) @ v / L > L - .0012 or o.name.startswith(("tears", "eye", "lash", "line")): out.append((q, big, k * (1. if t == "r" else .8))); break
+    return out
+
 def clear():
     """Reflects like water, otherwise not there. Cheaper and calmer than true glass."""
     if "clear" in bpy.data.materials: return bpy.data.materials["clear"]
