@@ -306,7 +306,7 @@ def strike_1():
     for x, y in ((-.25, .75), (.65, .55), (1.45, .95), (.35, 1.75)): lathe(x, y, [(.10, .08), (.10, .13), (.07, .14), (.07, .32), (.10, .33), (.08, .38), (.02, .42)], iron, 18); lathe(x, y, [(.071, .16), (.071, .30)], lamp, 18)
     area((.6, .4, .9), (.7, 3, .9), .8, .5, "ffa850", 170)
     for x, y, z, p in ((-17, 22, 8, 2600), (20, 27, 11, 2600), (-27, 36, 15, 3600), (27, 40, 13, 3600), (3, 45, 7, 6000)): lathe(x, y, [(.02, z), (.35, z + .1), (.35, z + .35), (.02, z + .5)], lamp, 16); d = bpy.data.lights.new("p", "POINT"); d.energy = p; d.color = lin("ff9c48")[:3]; d.shadow_soft_size = .4; q = bpy.data.objects.new("p", d); S.collection.objects.link(q); q.location = (x, y - .7, z)
-    spot((-12, 4, 34), (3, 27, 8), 34, "ffe0b4", 90000, .6, .5); spot((18, 38, 40), (3, 26, 6), 44, "9fc0ff", 150000, .6, .5); area((-9, -7, 7), (0, 4, 1), 4, 4, "ffc890", 1500); area((10, -6, 9), (0, 5, 1), 5, 5, "8fb0e8", 500)
+    spot((-12, 4, 34), (3, 27, 8), 34, "ffe0b4", 90000, .6, .5); spot((18, 38, 40), (3, 26, 6), 44, "9fc0ff", 150000, .6, .5); area((-9, -7, 7), (0, 4, 1), 4, 4, "ffc890", 1500); area((10, -6, 9), (0, 5, 1), 5, 5, "8fb0e8", 1500)
     air(.0021, "ffdcb8", (-45, 45, -14, 60, -1, 46), .4); world("4a3a34", .06); eye((.55, -6.4, 1.75), (1.0, 18, 3.5), 55)
 def plague():
     """A ward at night. What happens behind the curtains is only seen as shadows on them."""
@@ -345,8 +345,8 @@ def uprising_1():
     shield = plain("shield", "2e3846", .25, .5)
     for r in range(3): [folk.stand("trooper" if k % 4 else "trooper_f", (k - 9) * 1.02 + .5 * (r % 2), 38 + r * 1.7, 0, dice.uniform(-6, 6), "3a3f48", "guards", .1 + .2 * (k % 4)) for k in range(19)]
     for k in range(19): o = box(0, 0, 0, .94, .06, 1.75, shield, .03); o.location = ((k - 9) * 1.0, 37.1, .98); o.rotation_euler = (-.10, 0, 0)
-    beamer = plain("beamer", "e6efff", 1, 0, 60)
-    for x, z, w in ((-4.6, 4.6, 80000), (4.8, 4.9, 80000), (0.4, 7.6, 110000)): box(x, 44, z / 2, 2.6, 4.6, z, trim, .2); o = lathe(0, 0, [(.5, 0), (.5, .02)], beamer, 24); o.location = (x, 41.6, z); o.rotation_euler = (math.pi / 2, 0, 0); spot((x, 41.4, z), (x * .35 - .4, 0, 2.2), 34, "cfe0ff", w, .35, .6)
+    beamer = plain("beamer", "e6efff", 1, 0, 30)
+    for x, z, w in ((-4.6, 4.6, 15000), (4.8, 4.9, 15000), (0.4, 7.6, 24000)): box(x, 44, z / 2, 2.6, 4.6, z, trim, .2); o = lathe(0, 0, [(.5, 0), (.5, .02)], beamer, 24); o.location = (x, 41.6, z); o.rotation_euler = (math.pi / 2, 0, 0); spot((x, 41.4, z), (x * .35 - .4, 0, 2.2), 34, "cfe0ff", w, .35, .6)
     # The flag, and who carries it.
     top = 1.35; fx, fy = -.75, 11.5; box(fx, fy, top / 2, 1.7, 1.5, top, rust, .03); box(fx + 1.3, fy + .6, .45, .9, .9, .9, rust, .03); folk.stand("red_man", fx, fy, top, 170, "6a2a1e", "raises", .45); o = lathe(0, 0, [(.028, 0), (.024, 4.6)], trim, 12); o.location = (fx + .24, fy - .1, top + .55); o.rotation_euler = (.04, .10, 0)
     v = []; nx, ny = 46, 26
@@ -360,11 +360,11 @@ def uprising_1():
             if math.hypot(x - fx, y - fy) < 1.7 or (y < 2.2 and abs(x - .9) < 1.0) or dice.random() < .08: continue
             f, p = who[dice.randrange(9)]; folk.stand(f, x, y, 0, 180 + dice.uniform(-24, 24), p, does[dice.randrange(7)], dice.randrange(5) / 5 + .1)
     # Something burns behind them on the left, and sparks fly over the street.
-    flame = [plain(f"flame{k}", c, 1, 0, p_) for k, (c, p_) in enumerate((("ff7a1e", 9), ("ff9a3a", 16), ("ffb85a", 26)))]
-    for _ in range(90): a, h = dice.uniform(-2.2, 2.2), dice.uniform(.6, 4.4) * dice.uniform(.5, 1); w = .12 + .10 * h; o = lathe(0, 0, [(.02, 0), (w, h * .18), (w * .8, h * .45), (w * .3, h * .8), (.01, h)], flame[0 if h > 2.4 else dice.randrange(3)], 10); o.location = (-8.6 + a * .7, 25 + dice.uniform(-2, 2), dice.uniform(.2, 1.6)); o.rotation_euler = (dice.uniform(-.2, .2), dice.uniform(-.1, .35), 0)
-    for q, w in (((-7.4, 24, 3.4), 9000), ((8.2, 6, 3.6), 900)): d = bpy.data.lights.new("p", "POINT"); d.energy = w; d.color = lin("ff7c30")[:3]; d.shadow_soft_size = 1; o = bpy.data.objects.new("p", d); S.collection.objects.link(o); o.location = q
-    sp = []; [sp.extend([(a + e * g, b, c + f * g) for e, f in ((-1, -1), (1, -1), (1, 1), (-1, 1))]) for a, b, c, g in ((dice.uniform(-9, 5), dice.uniform(5, 30), dice.uniform(1.5, 14), dice.uniform(.008, .028)) for _ in range(420))]; solid("sparks", sp, [(q, q + 1, q + 2, q + 3) for q in range(0, len(sp), 4)], flame[2])
-    area((4, -6, 7), (0, 4, 1.5), 5, 5, "ff9a5a", 420); air(.0075, "dcd6d6", (-10.2, 10.2, -7, 46, 0, 30), .55); world("1c2a50", .22); eye((.85, -3.4, 2.05), (-.35, 14, 3.75), 50)
+    flame = [plain(f"flame{k}", c, 1, 0, p_) for k, (c, p_) in enumerate((("ff5a10", 3), ("ff7a1e", 5), ("ff8a2a", 9)))]
+    for _ in range(150): a, h = dice.uniform(-2, 2), dice.uniform(.5, 3.6) * dice.uniform(.3, 1); w = .10 + .06 * h; o = lathe(0, 0, [(.02, 0), (w, h * .18), (w * .8, h * .45), (w * .3, h * .8), (.01, h)], flame[0 if h > 2.4 else dice.randrange(3)], 10); o.location = (-8.6 + a * .7, 25 + dice.uniform(-2, 2), dice.uniform(.2, 1.6)); o.rotation_euler = (dice.uniform(-.2, .2), dice.uniform(-.1, .35), 0)
+    for q, w in (((-7.4, 24, 3.4), 3600), ((8.2, 6, 3.6), 700)): d = bpy.data.lights.new("p", "POINT"); d.energy = w; d.color = lin("ff7c30")[:3]; d.shadow_soft_size = 1; o = bpy.data.objects.new("p", d); S.collection.objects.link(o); o.location = q
+    sp = []; [sp.extend([(a + e * g, b, c + f * g) for e, f in ((-1, -1), (1, -1), (1, 1), (-1, 1))]) for a, b, c, g in ((dice.uniform(-9, 5), dice.uniform(5, 30), dice.uniform(1.5, 14), dice.uniform(.006, .019)) for _ in range(420))]; solid("sparks", sp, [(q, q + 1, q + 2, q + 3) for q in range(0, len(sp), 4)], flame[2])
+    area((4, -6, 7), (0, 4, 1.5), 5, 5, "ff9a5a", 420); air(.0036, "dcd6d6", (-10.2, 10.2, -7, 46, 0, 30), .55); world("1c2a50", .22); eye((.85, -3.4, 2.05), (-.35, 14, 3.75), 50)
 
 globals()[what]()
 r = S.render; r.engine = "CYCLES"; c = S.cycles; c.device = "CPU"; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 5; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.volume_bounces = 0; c.sample_clamp_indirect = 6; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False; c.use_light_tree = True
