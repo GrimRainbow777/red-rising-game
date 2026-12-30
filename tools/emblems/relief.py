@@ -110,7 +110,7 @@ class Relief:
         for i in range(len(l)):
             u, v = X - F(a[i, 0]), Y - F(a[i, 1]); dx, dy = F(d[i, 0]), F(d[i, 1]); t = (u * dx + v * dy) / F(l[i] ** 2); t = np.clip(t, 0, 1); ex, ey = u - t * dx, v - t * dy; q = ex * ex + ey * ey
             m = q < best; best = np.where(m, q, best); T = np.where(m, F(run[i]) + t * F(l[i]), T); side = np.where(m, np.sign(dx * v - dy * u), side)
-        return np.sqrt(best), side, T / F(run[-1]), run[-1]
+        return np.sqrt(best), side, np.clip(T / F(run[-1]), 0, 1), run[-1]
     def _inside(self, X, Y, p):
         """Signed distance to a closed outline, positive inside."""
         q = np.vstack([p, p[:1]]); d, _, _, _ = self._near(X, Y, q); odd = np.zeros(X.shape, bool)
@@ -121,11 +121,11 @@ class Relief:
     def _id(self, name):
         if name not in self.names: self.names.append(name)
         return self.names.index(name)
-    def _put(self, w, z, how, k, groove, reach, solid, ink):
+    def _put(self, w, z, how, k, groove, reach, solid, ink, ease=1):
         """Joins one shape to the relief. z: heights, solid: distance inside the outline (negative outside)."""
         self.count += 1; H = self.H[w]
         if how == "lay":
-            if groove: H = H - np.where(H > LOW / 2, groove * np.exp(-np.square(np.maximum(-solid, 0) / reach)) * (solid <= 0), 0).astype(F)
+            if groove: H = H - np.where(H > LOW / 2, groove * ease * np.exp(-np.square(np.maximum(-solid, 0) / reach)) * (solid <= 0), 0).astype(F)
             on = z > H; new = np.maximum(H, z)
         else: on = z > H; new = smax(H, z, k)
         self.H[w] = new; S = self.S[w]; S[on] = self._id(self.stuff)
@@ -149,23 +149,23 @@ class Relief:
             o = np.maximum(r - .94, 0); f = np.where(r < .94, np.sqrt(np.maximum(0, 1 - np.minimum(r, .94) ** 2)), .3412 - 2.755 * o - 9 * o * o).astype(F)
             self._put(w, ((top - deep + deep * f) * z).astype(F), how, k * z, groove * z, reach * z, (1 - r) * min(rx, ry) * z, None if ink is None else ink * z)
 
-    def stroke(self, line, wide, high=None, base=0.0, k=8, how="lay", groove=4, reach=3, strands=0, depth=.16, lean=0.0, ridge=0.0, wave=0.0, ink=None, steep=2.6, cap=False, fine=8, pattern=None):
+    def stroke(self, line, wide, high=None, base=0.0, k=8, how="lay", groove=4, reach=3, strands=0, depth=.16, lean=0.0, ridge=0.0, wave=0.0, ink=None, steep=2.6, fade=False, fine=8, pattern=None):
         """A body that follows a line: a lock, a horn, a neck, a wrinkle. wide: half the width along the line, high: how far its back rises above base.
-        strands: how many hairs are engraved along it, depth: how deep (part of high). lean: moves the back to one side (-1..1). ridge: 0 round, 1 a sharp edge."""
+        strands: how many hairs are engraved along it, depth: how deep (part of high). lean: moves the back to one side (-1..1). ridge: 0 round, 1 a sharp edge.
+        fade: no groove around the root, so that a lock grows out of what lies below it."""
         p = line if isinstance(line, np.ndarray) else curve(line, fine=fine); probe = np.linspace(0, 1, 40).astype(F); big = float(np.max(key(wide, probe))); high = (lambda t, h=wide: key(h, t) * .8) if high is None else high
         self.seed += 1; noise = Noise(self.seed * 17 + 3)
         for m, z in self.frames:
             q = self._map(m, p); got = self._window(q, big * z + 26 * z)
             if not got: continue
             w, X, Y = got; d, side, t, long = self._near(X, Y, q); side = side * (1 if np.linalg.det(m[:2, :2]) > 0 else -1); W = np.maximum(key(wide, t) * z, .02); u = d / W; h = key(high, t) * z
-            if cap: W0 = key(wide, np.zeros(1, F))[0] * z
             c = np.clip(u, 0, .96); s = c * side; b = s - lean * (1 - s * s); round_ = np.sqrt(np.maximum(0, 1 - np.minimum(np.abs(b), .96) ** 2)); f = round_ * (1 - ridge) + (1 - np.abs(b)) * ridge
             if strands:
                 x = s * strands * .5 * (1 + .12 * np.sin(t * 5 + self.seed)) + wave * np.sin(t * 9 + self.seed) + 40; x = x + .35 * noise(x * .9 + 7); g = np.abs(np.sin(np.pi * x)) ** .55; big_ = .55 + .45 * noise(np.floor(x) * 1.7)
                 f = f - depth * (1 - g) * (.6 + .4 * big_) * smooth(0, .12, t) - depth * .5 * (1 - np.abs(np.sin(np.pi * x * 2.03 + 1)) ** .6) * .5
             if pattern is not None: f = f + pattern(t * long / z, s, W / z)
             out = np.maximum(d - W * .96, 0); zed = key(base, t) * z + h * f - steep * out - .3 / z * out * out
-            self._put(w, zed.astype(F), how, k * z, groove * z, reach * z, (W - d).astype(F), None if ink is None else ink * z)
+            self._put(w, zed.astype(F), how, k * z, groove * z, reach * z, (W - d).astype(F), None if ink is None else ink * z, smooth(.02, .16, t) if fade else 1)
 
     def plate(self, outline, high, soft=20, base=0.0, k=8, how="lay", groove=4, reach=3, blur=0, ink=None, tilt=(0, 0), sharp=False, steep=2.6, bowl=0.0):
         """A body from an outline: rises from the edge like a cushion and is level where the edge is further away than soft. sharp: a flat bevel. tilt: slope of the top in x and y."""
@@ -216,6 +216,7 @@ class Relief:
     def flow(self, guides, power=2.2, mirror=512):
         """A direction field from a few arrows (x, y, dx, dy) that is smooth in between. With mirror the arrows also count on the other side."""
         if mirror: guides = list(guides) + [(2 * mirror - x, y, -u, v) for x, y, u, v in guides]
+        m, z = self.frames[0]; guides = [(*(m[:2, :2] @ (x, y) + m[:2, 2]), *(m[:2, :2] @ (u, v))) for x, y, u, v in guides]
         c = np.linspace(0, self.n / self.k, 129, dtype=F); X, Y = np.meshgrid(c, c); U = np.zeros_like(X); V = np.zeros_like(X); W = np.zeros_like(X)
         for x, y, u, v in guides: l = math.hypot(u, v); w = 1 / (((X - x) ** 2 + (Y - y) ** 2) + 60) ** (power / 2); U += w * u / l; V += w * v / l; W += w
         return cv2.resize(U / W, (self.n, self.n), interpolation=cv2.INTER_CUBIC), cv2.resize(V / W, (self.n, self.n), interpolation=cv2.INTER_CUBIC)
