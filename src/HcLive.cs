@@ -87,17 +87,20 @@ public partial class HcLive : Control
     }
     /// <summary>Only the first sentence of what is said goes on the air here. The great HC has time for all of it.</summary>
     static string Short(string lead) { int i = lead.IndexOf(". ", StringComparison.Ordinal); return i > 40 ? lead[..(i + 1)] : i > 0 && lead.IndexOf(". ", i + 2, StringComparison.Ordinal) is > 0 and var j ? lead[..(j + 1)] : lead; }
+    static bool Steals(Happening h) => h.Kind == HappeningKind.Screens && h.Attacker == Region.Rebels;
+    /// <summary>How long the first story has to wait: for the sign of the HC, and for the Rising, if it breaks in at once.</summary>
+    public float Before => Opening + (signal == Signal.Stolen && !v!.Happenings.Any(Steals) ? Breaking : 0);
     /// <summary>How long somebody needs to take in this story, in seconds.</summary>
     public static float Reading(PlayerView v, Happening h)
     {
-        var s = Find(v, h); bool alone = h.Only >= 0 || Broadcast.SignalOf(v) == Signal.Black; string truth = alone || s.Yours ? Truth(h, s, alone) : ""; int n = truth.Length + (alone ? 0 : s.Headline.Length + Short(s.Lead).Length); return Math.Clamp(1.0f + n * .0135f, 1.7f, s.Yours || alone ? 4.4f : 2.7f);
+        var s = Find(v, h); bool alone = h.Only >= 0 || Broadcast.SignalOf(v) == Signal.Black; string truth = alone || s.Yours ? Truth(h, s, alone) : ""; int n = truth.Length + (alone ? 0 : s.Headline.Length + Short(s.Lead).Length); return Math.Clamp(1.0f + n * .0135f, 1.7f, s.Yours || alone ? 4.4f : 2.7f) + (Steals(h) && Broadcast.SignalOf(v) == Signal.Stolen ? Breaking : 0);
     }
 
     // ------------------------------------------------------------ the run
 
     void Turn()
     {
-        if (next is not { } n) return; next = null; now = n; said = ""; bar = 0; var (h, s) = n; var before = channel; if (!taken && signal == Signal.Stolen && (h.Kind == HappeningKind.Screens && h.Attacker == Region.Rebels || v!.Happenings.All(x => x.Kind != HappeningKind.Screens || x.Attacker != Region.Rebels))) { taken = true; cut = Breaking; Run(); }
+        if (next is not { } n) return; next = null; now = n; said = ""; bar = 0; var (h, s) = n; var before = channel; if (!taken && signal == Signal.Stolen && (Steals(h) || !v!.Happenings.Any(Steals))) { taken = true; cut = Breaking; Run(); }
         channel = taken ? Channel.Net : s.Channel; if (channel != before || first || step == 0) sworn = 0; place = h.Region >= 0 ? $"{Lore.Regions[h.Region].Name}, {Lore.Of(Lore.Regions[h.Region].World).Name}" : ""; wanted = h.Only >= 0 || signal == Signal.Black ? Form.Own : Form.Live;
         // What has no place on the map is shown as footage.
         reel.Visible = false; shot = h.Region < 0 && wanted == Form.Live ? Footage.Of(s) : ""; if (shot != "") { reel.Show(shot, s.Footage, channel, s.Turn + s.Headline.Length); reel.Soft = signal == Signal.Bought ? 1 : 0; } if (!film) Speak(); else { Quiet(); note.Leave(); } Look();
@@ -178,7 +181,7 @@ public partial class HcLive : Control
     /// <summary>What is still to come: one short bar for every story, at the end of the line below.</summary>
     void Steps(Control on, Rect2 p)
     {
-        const float room = Room; float x = p.End.X - room, y = p.End.Y - Foot; on.DrawRect(new(x, y, room, Foot), Ui.Onyx); on.DrawRect(new(x, y + 9, 1, Foot - 18), Ui.Line); const string skip = "Click to skip"; float s = Ui.Cond.GetStringSize(skip, fontSize: 15).X; on.DrawString(Ui.Cond, new(p.End.X - 16 - s, y + 24), skip, fontSize: 15, modulate: Ui.Dim);
+        const float room = Room; float x = p.End.X - room, y = p.End.Y - Foot; on.DrawRect(new(x, y, room, Foot), Ui.Onyx); on.DrawRect(new(x, y + 9, 1, Foot - 18), Ui.Line); string skip = film ? "Click to go on" : "Click to skip"; float s = Ui.Cond.GetStringSize(skip, fontSize: 15).X; on.DrawString(Ui.Cond, new(p.End.X - 16 - s, y + 24), skip, fontSize: 15, modulate: Ui.Dim);
         float from = x + 16, wide = room - 48 - s, gap = steps > 10 ? 2 : 4, one = (wide - gap * (steps - 1)) / Math.Max(1, steps); for (int i = 0; i < steps; i++) { var r = new Rect2(from + i * (one + gap), y + Foot / 2 - 1.5f, one, 3); on.DrawRect(r, new(1, 1, 1, .24f)); float full = i < step ? 1 : i == step ? Math.Clamp(share, 0, 1) : 0; if (full > 0) on.DrawRect(new(r.Position, new(one * full, 3)), taken ? Hc.Live : Ui.Text); }
     }
     /// <summary>The sign of the channel in the corner, and at the beginning the one of the HC in the middle.</summary>

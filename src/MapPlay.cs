@@ -59,7 +59,7 @@ public partial class MapStage
         var chosen = Choose(what); if (chosen.Count == 0) { then(); return; } foreach (var a in chosen) a.Reels?.Reels[0].Ready();
         after = then; home = Current; homeZoom = ZoomTo; homeAt = (lon.To, lat.To); peak = Peak(chosen); unseen = what.Count - chosen.Count; foreach (var a in chosen) program.Enqueue(a);
         foreach (var a in chosen) if (a.Before is { } o) was.TryAdd(a.What.Region, o);
-        hover = Hot.None; grip = Grip.None; dragging = false; if (panX.X != 0 || panY.X != 0) { panning = true; panX.To = panY.To = 0; } PaintOwners(); live.Begin(View, chosen.Count); told = -1; NextAct(); travel -= HcLive.Opening;   // the camera sets out while the sign of the HC still stands on the screen
+        hover = Hot.None; grip = Grip.None; dragging = false; if (panX.X != 0 || panY.X != 0) { panning = true; panX.To = panY.To = 0; } PaintOwners(); live.Begin(View, chosen.Count); told = -1; NextAct(); travel -= live.Before;   // the camera sets out while the sign of the HC still stands on the screen
     }
     /// <summary>Ends the playback at once and shows how things stand now.</summary>
     public void Skip() { if (Playing) Finish(true); }
