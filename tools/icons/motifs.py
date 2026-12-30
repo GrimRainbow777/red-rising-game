@@ -35,3 +35,24 @@ def warship(fire=22):
 def fit(pair):
     """Moves and scales a pair of planes until it fills the live area."""
     x0, y0, x1, y1 = join(*pair).bounds; k = (GRID - 2 * EDGE) / max(x1 - x0, y1 - y0); return tuple(af.translate(af.scale(s, k, k, origin=((x0 + x1) / 2, (y0 + y1) / 2)), 48 - (x0 + x1) / 2, 48 - (y0 + y1) / 2) for s in pair)
+def holocan(x0, y0, x1, y1, w=7, rod=8):
+    """The holoCan on its rod, seen on the corner, without a picture: the frame of its left face, and its solid right side. y0 is the top of the rod."""
+    m, k = (x0 + x1) / 2, (x1 - x0) / 84; top, a, b = y0 + rod, 7 * k, 9 * k; face = poly((m, top), (x0, top + a), (x0, y1 - b), (m, y1)); hole = poly((m, top + w), (x0 + w, top + a + w - 1), (x0 + w, y1 - b - w + 1), (m, y1 - w - .5))
+    return join(face - hole, rect(m - 3.5, y0, m + 3.5, top + 2)), flip(face, m)
+def coin(x, y, r):
+    """A coin of the Society with the pyramid struck through it, as in credits."""
+    return disc(x, y, r) - tri(x, y + r * .36, r * 1.07)
+def triad(x, y, r, g=GAP):
+    """The core of helium-3 on its own: three balls. (x, y) is the middle of the upper one."""
+    d = 2 * r + g; return join(disc(x, y, r), disc(x - d / 2, y + d * H, r), disc(x + d / 2, y + d * H, r))
+def trade(k=26):
+    """The arrow of the two icons of trade, from the thing that goes, above on the left, to the one that comes, below on the right."""
+    return join(arc(55, 32, k, 12, 90, 9), poly((64, 26), (89, 26), (76.5, 38.5)))
+def halves(pts, width, at=0):
+    """A ribbon with two faces, divided along its way: what lies on its left as it runs, and what lies on its right."""
+    n = len(pts); out = []
+    for s in (1, -1):
+        def off(i):
+            a, b = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]; dx, dy = b[0] - a[0], b[1] - a[1]; l = math.hypot(dx, dy) or 1; w = width(i / (n - 1)) / 2; return [(pts[i][0] + dy / l * w * k, pts[i][1] - dx / l * w * k) for k in (at, s)]
+        out.append(unary_union([poly(*off(i), *off(i + 1)[::-1]).buffer(.02) for i in range(n - 1)]))
+    return out
