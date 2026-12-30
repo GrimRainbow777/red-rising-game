@@ -19,3 +19,6 @@ def person(x, y, k=1):
 def standard(x, y):
     """The standard of a House: a cloth with a point on a crossbar. x is its middle and y its top."""
     return join(rect(x - 3.5, y + 6, x + 3.5, y + 14), rect(x - 24, y + 14, x + 24, y + 20), poly((x - 19, y + 25), (x + 19, y + 25), (x + 19, y + 65), (x, y + 65 + 19 / math.sqrt(3)), (x - 19, y + 65)))
+def laurel(x, y, length, w, deg):
+    """One leaf of a laurel, with its midrib a little off its middle, so that the lit side is the larger one."""
+    u = polar(0, 0, 1, deg - 90); r, l = split(leaf(x, y, length, w, deg), x - u[0] * w * .12, y - u[1] * w * .12, deg); return l, r

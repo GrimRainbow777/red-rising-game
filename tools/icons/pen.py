@@ -10,7 +10,8 @@ from shapely.ops import unary_union
 
 GRID, EDGE = 96, 6            # the live area runs from EDGE to GRID - EDGE
 GAP, LINE = 5, 6              # the smallest cut between two parts, and the thinnest line
-SHADE = .42                   # the opacity of the shaded plane
+SHADE = .45                   # the opacity of the shaded plane, and THICK the thinnest line that may lie in it
+THICK = 8
 H = math.sqrt(3) / 2          # height of a triangle with equal sides, for a side of 1
 FINE = 48                     # steps in a quarter of a circle
 NONE = Polygon()

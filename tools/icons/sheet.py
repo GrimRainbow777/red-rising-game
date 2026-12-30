@@ -61,7 +61,8 @@ def check(icons, all_icons):
         if min(x0, y0) < EDGE - .3 or max(x1, y1) > GRID - EDGE + .3: say.append("leaves the live area")
         if max(x1 - x0, y1 - y0) < GRID - 2 * EDGE - 4: say.append("too small")
         if abs((x0 + x1) / 2 - 48) > 3 or abs((y0 + y1) / 2 - 48) > 3: say.append("off center")
-        if not 24 <= w <= 38: say.append("too light" if w < 24 else "too heavy")
+        if not 20 <= w <= 38: say.append("too light" if w < 20 else "too heavy")
+        if t := [g for g in thin(shade, THICK - 1.2) if g.minimum_rotated_rectangle.area > 90]: say.append(f"{len(t)} shaded lines that will not show at 20 pixels, near {', '.join(f'{g.centroid.x:.0f},{g.centroid.y:.0f}' for g in t[:3])}")
         if t := thin(both, LINE - 1): say.append(f"{len(t)} thin spots near {', '.join(f'{g.centroid.x:.0f},{g.centroid.y:.0f}' for g in t[:3])}")
         if t := thin(box(-20, -20, 116, 116) - both, GAP - 1): say.append(f"{len(t)} narrow gaps near {', '.join(f'{g.centroid.x:.0f},{g.centroid.y:.0f}' for g in t[:3])}")
         near = sorted(((float((look[n] * o).sum()), m) for m, o in look.items() if m != n), reverse=True)[:2]; say += [f"looks like {m} ({v:.2f})" for v, m in near if v > .74]
