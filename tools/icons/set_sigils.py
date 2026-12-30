@@ -14,16 +14,16 @@ def fit(lit, shade, up=0):
 
 
 def gold():
-    """A disc with the pyramid in it, and on each side three feathers bent like scythes. The lowest pair lies in the shade, and so does the tail."""
+    """A disc with the pyramid in it, and on each side three feathers bent like scythes. The lowest pair lies in the shade."""
     def feather(y, x1, y1, w): return ribbon(curve([(56, y), (74, y + 3), (x1 - 1, y1 + 26), (x1, y1)]), lambda t: w * (1 - t ** 2.6) + .3)
     a, b, c = feather(55, 90, 9, 14), feather(67.5, 90, 34, 13), feather(79.5, 84.5, 56, 12); core = disc(48, 60, 19.5); b = cut(b, a, gap=4.5); c = cut(c, a, b, gap=4.5); wings = cut(join(a, b), core); low = cut(c, core)
-    tail = cut(poly((42, 74), (54, 74), (60, 90), (36, 90)), core, c, flip(c), gap=4.5); return fit(join(core - tri(48, 68.5, 20), wings, flip(wings)), join(tail, low, flip(low)))
+    return fit(join(core - tri(48, 68.5, 20), wings, flip(wings)), join(low, flip(low)))
 def silver():
     """Three arrows that rise out of a coin, and the open hand of the market below."""
     coin = disc(48, 69, 15) & rect(0, 0, 96, 69); up = cut(join(arrow(48, 60, 48, 6, 22), arrow(48, 69, 10, 21, 21), arrow(48, 69, 86, 21, 21)), coin, gap=4.5) - disc(48, 69, 20); return join(up, coin), cut(line([(12, 61.5), (48, 84), (84, 61.5)], 11), up, coin)
 def white():
     """The staff of justice, an arrow through three hoops. The front of each hoop is lit, its back lies in the shade."""
-    lit = back = NONE; staff = arrow(48, 90, 48, 6, 25, 8.5)
+    lit = back = NONE; staff = arrow(48, 56, 48, 6, 25, 8.5)
     for y, w, h in ((41, 42, 15), (62, 31, 12), (79.5, 20, 9)):
         hoop = oval(48, y, w, h) - oval(48, y - 1.5, w - 9, h - 7.2); lit = join(lit, hoop & rect(0, y, 96, 96)); back = join(back, hoop & rect(0, 0, 96, y))
     return join(cut(staff, lit, gap=4) , lit), cut(back, staff, lit, gap=0)
@@ -62,7 +62,7 @@ def pink():
     full = tri(48, 88, 72.7); inner = tri(48, 78.5, 45); gable = full - inner - rect(31.5, 70, 64.5, 96); return fit(join(gable, disc(48, 78, 11.5)), cut(leaf(48, 71, 40, 19, 90), disc(48, 78, 11.5)) & grow(inner, .8, 48, 66), 2)
 def red():
     """A ring, an arrow that goes down like a drill, and two rough strokes across the shaft."""
-    shaft = join(rect(43.5, 6, 52.5, 40), bar(26, 17, 70, 11, 7.5), bar(30, 33, 66, 28, 7.5)) & rect(0, 6, 96, 96); l, r = split(tri(48, 67, 23, True), 53, 0, 90); lit = join(shaft, ring(48, 52, 19, 8.5), rect(43.5, 66, 52.5, 70), l); return lit, r
+    shaft = join(rect(43.5, 6, 52.5, 36), bar(26, 16, 70, 10, 7.5), bar(30, 30.5, 66, 25.5, 7)) & rect(0, 6, 96, 96); l, r = split(poly((30, 68), (66, 68), (48, 90)), 53, 0, 90); lit = join(shaft, ring(48, 49, 17.5, 8.5), rect(43.5, 64, 52.5, 70), l); return lit, r
 
 
 ICONS = [gold, silver, white, copper, blue, yellow, green, violet, orange, gray, brown, obsidian, pink, red]
