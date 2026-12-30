@@ -104,33 +104,33 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | `praetorian` | the Praetorian Guard, the home fleet of the Sovereign | goal, rivals, crown panel, help (was `fort`, `ship`, `claim`) | the serpent helm: a narrow helmet, slanted eyes, a chin that ends in two fangs, behind it a hood of scales in the shade |
 | `scepter` | the Dawn Scepter, consent of the Senate | goal, rivals (was `influence`) | a rod at 48 degrees with a rising sun as its head, the pyramid cut into it, and in the pyramid the withered heart of the Obsidian warlord |
 
-## Set 3, `set_war.py`: war, fleets, the Rising, the razor
+## Set 3, `set_war.py`: war, fleets, the Rising, the razor (done)
 | name | notion | where | shows |
 |---|---|---|---|
-| `march` | moving legions | orders, map, "Move or attack" | a gravBoot from the side, two short flames in the shade under its sole |
-| `recruit` | raising legions | orders, map, city, hints (was also lancer, Obsidians) | the breastplate of recoilArmor: wide shoulders, a waist at 60 degrees, a cut down the middle, a chevron pointing up on it |
-| `war` | at war, declaring war | orders, rivals, news, help | two stiff razors, crossed with their points down, over the shaded sign of a House |
-| `truce` | a truce between Houses | orders, rivals, news, help (was `parley`) | a branch of laurel laid across a razor whose point is down |
-| `parley` | terms with rebels | orders, map, news, help | a razor and a slingBlade, both lowered, under one arc |
-| `ship` | the fleet, sending it | orders, rivals, bottom bar, tooltip of worlds | a torchShip from the side: a long wedge, the bridge as a stepped block, three burning engines |
-| `prize` | captured ships | rivals, fleet panel, help (was `ship`, `dock`) | the bow of the same ship with a standard on it and a chain of three links behind |
-| `shelling` | guns: fire on their fleet | three ways to meet a fleet (was `attack`) | a railgun turret, two long barrels at 30 degrees, a triangle of muzzle fire |
-| `boarding` | board their ships | the same (was `attack`) | a leechCraft: a drop with a ring of teeth that has bitten into a hull plate |
-| `voices` | speak to their crews | the same (was `attack`) | a loudspeaker, a wedge and three arcs, the last arc broken |
-| `triumph` | a Triumph | orders, hints, news, help | the chariot from behind: two spoked wheels, the curved box between them, a laurel over it |
-| `uprising` | a province rises, a massacre | news, help (was `attack`) | three slingBlades held up, the middle one lit |
-| `strike` | a strike | hints, news, help (was `relief`, `red`) | a clawDrill hangs still, a bar laid across it |
-| `raid` | a raid of the Rising | news, help (was `hidden`) | the demonHelm: horns, two slanted slits, the lower half open like a scream |
-| `fallen` | a House falls | goal, news (was `exit`, `fear`) | the sign of a House in three pieces, sliding apart downward |
-| `obsidian` | the Obsidians, war bands, the clans of the ice | rivals, orders, event, help (was `recruit`, `fear`) | a helmet whose horns are the Sigil of the Obsidians, the curved bowl, with a long nose guard |
-| `truth` | telling the ice that Golds are no gods | orders, note, news, help (was `signal`) | the helmet of a Gold lifted off: a bare head under an empty helmet that floats above it |
-| `blade` | skill with the razor | people, setup of a duel | one razor on its own: the lower half stiff, the upper half already a lash that curls |
-| `stance_high` | high stance | duel, film of the duel | a razor that falls from above: held at 60 degrees, an arc with a point in the shade above it |
-| `stance_low` | low stance | the same | a razor held level near the ground, an arc that rises |
+| `march` | moving legions | orders, map, "Move or attack" | a gravBoot from the side with three short wings at its heel, two flames under its sole. Without the wings it was a boot for the ice |
+| `recruit` | raising legions | orders, map, city, hints (was also lancer, Obsidians) | the breastplate of recoilArmor: wide shoulders, a waist at 60 degrees, two chevrons pointing up across it, two plates below |
+| `war` | at war, declaring war | orders, rivals, news, help | two stiff razors, crossed with their points down, the sign of a House between the grips |
+| `truce` | a truce between Houses | orders, rivals, news, help (was `parley`) | a razor whose blade has become a branch of laurel |
+| `parley` | terms with rebels | orders, map, news, help | two people at one table: a House in the light, a horned helmet of the Rising in the shade |
+| `ship` | the fleet, sending it | orders, rivals, bottom bar, tooltip of worlds | a torchShip from above, a stepped wedge on its way to the upper right, two slits for its guns, three burning engines |
+| `prize` | captured ships | rivals, fleet panel, help (was `ship`, `dock`) | the same ship upright between the leaves of a laurel |
+| `shelling` | guns: fire on their fleet | three ways to meet a fleet (was `attack`) | a railgun turret on a hull, two long barrels at 30 degrees, a burst of muzzle fire |
+| `boarding` | board their ships | the same (was `attack`) | a leechCraft: a drop with two claws and three teeth that has burned a hole into a hull |
+| `voices` | speak to their crews | the same (was `attack`) | a speaking horn, a wedge and three arcs, the last arc broken |
+| `triumph` | a Triumph | orders, hints, news, help | a white horse that rears before a spoked wheel, the curved box in the shade. With a person in the box it was a wheelchair, without the horse a cannon |
+| `uprising` | a province rises, a massacre | news, help (was `attack`) | a slingBlade held up by a fist, two raised fists in the shade beside it |
+| `strike` | a strike | hints, news, help (was `relief`, `red`) | a miner with helmet and lamp, his arms folded. A clawDrill with a bar across it only said: no mine |
+| `raid` | a raid of the Rising | news, help (was `hidden`) | the demonHelm: two horns, two slanted slits, a mouth with teeth, open like a scream |
+| `fallen` | a House falls | goal, news (was `exit`, `fear`) | the sign of a House in three pieces that slide apart |
+| `obsidian` | the Obsidians, war bands, the clans of the ice | rivals, orders, event, help (was `recruit`, `fear`) | a helmet whose horns are the Sigil of the Obsidians, the curved bowl, with holes for the eyes and a long nose guard |
+| `truth` | telling the ice that Golds are no gods | orders, note, news, help (was `signal`) | the mask of a god with a crown of rays, broken from top to bottom, one half falls away |
+| `blade` | skill with the razor | people, setup of a duel | one razor on its own: the lower half stiff, the upper half already a lash |
+| `stance_high` | high stance | duel, film of the duel | a razor held level at the top, an arrow in the shade that sweeps down |
+| `stance_low` | low stance | the same | the same turned over: a razor held level near the ground, an arrow that sweeps up |
 | `stance_bind` | the bind | the same | a lash wrapped twice around a stiff blade |
 | `yielded` | a duel ends: somebody yields | result of a duel (was `check`) | a razor lying flat under an open hand |
-| `spared` **B** | a duel ends: mercy | result of a duel (was `relief`) | a razor on the shoulder of a kneeling person |
-| `death` | a duel ends: death | result of a duel (was `fear`) | a razor stuck upright in the ground, a laurel leaning on it |
+| `spared` **B** | a duel ends: mercy | result of a duel (was `relief`) | a kneeling person beside a razor that stands in the ground. A razor at the shoulder made him a rifleman |
+| `death` | a duel ends: death | result of a duel (was `fear`) | a razor stuck upright in the ground behind somebody who lies under a cloth |
 
 ## Set 4, `set_people.py`: people and Colors
 | name | notion | where | shows |
