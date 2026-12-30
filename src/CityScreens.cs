@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Godot;
 using RedRising.Rules;
 using Color = Godot.Color;
@@ -27,12 +26,8 @@ public sealed partial class CityScreens : SubViewport
     public void Slide4Test(int n) => paper.Clock = n * Paper.Stay + 1;
 #endif
 
-    [GeneratedRegex(@"\b[Yy]ou(rs?)?\b|\bInformants\b")] private static partial Regex Private();
-    /// <summary>What everybody may know, the latest first and events of this world before others. News that speaks to the player is not for the street.</summary>
-    public static List<string> Headlines(PlayerView v, int region)
-    {
-        var world = Lore.Regions[region].World; return [.. v.Me.News.Where(n => n.Turn >= v.Turn - 5 && !Private().IsMatch(n.Text)).Reverse().OrderBy(n => n.Region == region ? 0 : n.Turn < v.Turn - 1 ? 2 : n.Region >= 0 && Lore.Regions[n.Region].World == world ? 0 : 1).Select(n => n.Text.Split(". ")[0].TrimEnd('.') + ".").Where(t => t.Length < 120).Distinct().Take(8)];
-    }
+    /// <summary>What everybody may know, told as the House that rules this city wants it told.</summary>
+    public static List<string> Headlines(PlayerView v, int region) => [.. Broadcast.Headlines(v, region)];
 
     /// <summary>The picture itself: slides that take turns, and a line of news that runs below them.</summary>
     sealed partial class Paper : Control

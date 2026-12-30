@@ -116,9 +116,12 @@ public static partial class Broadcast
         }
     }
     /// <summary>A line from a match that began before the HC. What everybody saw in the last turn can still be read from the Happenings, and the rest is told as plain news.</summary>
-    static Tale Old(PlayerView v, News n) => v.Happenings.FirstOrDefault(h => h.Turn == n.Turn && h.Text == n.Text) is { } h
-        ? new(h.Kind.ToString().ToLowerInvariant()) { By = h.Attacker, On = h.Defender, From = h.From, Won = h.Success, Detail = h.Kind == HappeningKind.Uprising ? h.Mood.ToString().ToLowerInvariant() : h.Kind == HappeningKind.Duel ? h.Detail.Split(' ')[^1] : h.Detail }
-        : new("old " + n.Kind.ToString().ToLowerInvariant());
+    static Tale Old(PlayerView v, News n)
+    {
+        var plain = new Tale("old " + n.Kind.ToString().ToLowerInvariant()); if (v.Happenings.FirstOrDefault(h => h.Turn == n.Turn && h.Text == n.Text) is not { } h) return plain;
+        var t = new Tale(h.Kind.ToString().ToLowerInvariant()) { By = h.Attacker, On = h.Defender, From = h.From, Won = h.Success, Detail = h.Kind == HappeningKind.Uprising ? h.Mood.ToString().ToLowerInvariant() : h.Kind == HappeningKind.Duel ? h.Detail.Split(' ')[^1] : h.Detail };
+        return Find(t).Plain.Contains("{who") ? plain : t; // The names stand only in the sentence itself.
+    }
 
     // ------------------------------------------------------------ one story
 
@@ -147,14 +150,14 @@ public static partial class Broadcast
 
         public Story Tell(Matter m, HashSet<string> used, int place)
         {
-            var t = Turned(m.Tale); var section = Find(t); int region = m.Main.Region, nth = m.Main.Nth + (lens == v.Seat ? 0 : lens + 1); var now = Now(m.Main, t); var slots = Slots(region, t);
+            var t = Turned(m.Tale); var section = Find(t); int region = m.Main.Region, nth = m.Main.Nth + (lens == v.Seat ? 0 : Math.Abs(lens + 1)); var now = Now(m.Main, t); var slots = Slots(region, t);
             string facts = string.Join(' ', m.Lines.Select(n => n.Text).Distinct()), headline = "", lead = ""; Take? take = null; bool yours = m.Lines.Any(n => n.Tale is not { Open: true }) || t.By == v.Seat || t.On == v.Seat || v.IsMine(region);
             if (signal != Signal.Black)
             {
                 // The lines that say most about this moment, in turn. A line that would be too long here, or that was on the screen a few turns ago, lets the next one go first.
                 foreach (var rank in section.Takes.Where(x => x.When.All(now.Contains)).GroupBy(x => x.Rank).OrderByDescending(g => g.Key))
                 {
-                    var fit = rank.ToList(); for (int i = 0; i < fit.Count && take == null; i++) { var x = fit[(nth + i) % fit.Count]; string h = Fill(x.Headline, slots), l = Fill(x.Lead, slots); if (h.Length <= LongestHeadline && l.Length <= LongestLead && !used.Contains(h)) (take, headline, lead) = (x, h, l); }
+                    var fit = rank.ToList(); for (int i = 0; i < fit.Count && take == null; i++) { var x = fit[(nth + i) % fit.Count]; if (x.Slots.Any(s => slots[s] == "")) continue; string h = Fill(x.Headline, slots), l = Fill(x.Lead, slots); if (h.Length <= LongestHeadline && l.Length <= LongestLead && !used.Contains(h)) (take, headline, lead) = (x, h, l); }
                     if (take != null) break;
                 }
             }
@@ -205,6 +208,16 @@ public static partial class Broadcast
         }
     }
 
+    /// <summary>Words with an s at the end that are no verbs, as they come after a name.</summary>
+    static readonly HashSet<string> loose = ["as", "always", "this", "its", "less", "besides"];
+    /// <summary>Some names are more than one: the clans of the ice, the Venusian Shipyards. The verb after such a name has to follow.</summary>
+    static string Agree(string name, string rest)
+    {
+        if (!name.StartsWith("the clans") && !name.EndsWith("Docks") && !name.EndsWith("yards") && !name.EndsWith("Americas")) return rest;
+        int end = 1; while (end < rest.Length && char.IsAsciiLetterLower(rest[end])) end++; if (rest == "" || rest[0] != ' ' || end < 3) return rest; string verb = rest[1..end], tail = rest[end..];
+        string many = verb switch { "is" => "are", "was" => "were", "has" => "have", "does" => "do", "goes" => "go", _ => loose.Contains(verb) || !verb.EndsWith('s') ? verb : verb.EndsWith("shes") || verb.EndsWith("ches") || verb.EndsWith("sses") ? verb[..^2] : verb.EndsWith("ies") ? verb[..^3] + "y" : verb[..^1] };
+        if (many != verb && tail.IndexOf(" its ") is >= 0 and < 14 and var own) tail = tail[..own] + " their " + tail[(own + 5)..]; return $" {many}{tail}";
+    }
     /// <summary>Fills in names and places. A sentence begins with a capital, also when a name such as "the Rising" opens it.</summary>
     static string Fill(string text, Dictionary<string, string> slots)
     {
@@ -213,17 +226,17 @@ public static partial class Broadcast
         for (int i = 0; i < text.Length;)
         {
             int open = text.IndexOf('{', i); if (open < 0) { Put(text[i..]); break; }
-            int close = text.IndexOf('}', open); Put(text[i..open]); Put(slots[text[(open + 1)..close]]); i = close + 1;
+            int close = text.IndexOf('}', open); Put(text[i..open]); string name = slots[text[(open + 1)..close]]; Put(name); (text, i) = (Agree(name, text[(close + 1)..]), 0);
         }
         return s.ToString();
     }
 
     // ------------------------------------------------------------ the texts
 
-    sealed record Take(string[] When, int Rank, string Headline, string Lead, Channel Channel, string Footage, string Speaker);
+    sealed record Take(string[] When, int Rank, string Headline, string Lead, Channel Channel, string Footage, string Speaker) { public readonly string[] Slots = [.. $"{Headline} {Lead}".Split('{').Skip(1).Select(p => p[..p.IndexOf('}')])]; }
     sealed record Section(string Key, Channel Channel, string Footage, string Speaker, int Weight, string Plain, List<Take> Takes);
     /// <summary>Words that make a line fit much better than one without them, and how much.</summary>
-    static readonly Dictionary<string, int> ranks = new() { ["stolen"] = 40, ["bent"] = 20, ["ours"] = 10, ["onus"] = 10, ["loved"] = 5 };
+    static readonly Dictionary<string, int> ranks = new() { ["stolen"] = 40, ["throne"] = 25, ["bent"] = 20, ["ours"] = 10, ["onus"] = 10, ["loved"] = 5 };
     static readonly Dictionary<string, Section> sections = new[] { War, Court, Below, Home, Choices }.SelectMany(Read).ToDictionary(s => s.Key);
 
     /// <summary>Every line that somebody may say, for the tests.</summary>

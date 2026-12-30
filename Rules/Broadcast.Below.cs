@@ -26,7 +26,7 @@ Silence over {P} | You can hear the wind in the pipes. {D} has promised an answe
 Tools down {at} | Our correspondent asked what they want. They looked at his boots. Then they looked at their own.
 A long weekend {at} | It began this morning, in the middle of the week. {D} has not signed it.
 Everybody sits down {at} | {D} counts what it costs, hour by hour. The people {at} count too. They have had more practice.
-The lamps are off in {P} | Somebody has to turn them on, and nobody did. {D} is looking for a switch, and it seems to have hands.
+The lamps are off {at} | Somebody has to turn them on, and nobody did. {D} is looking for a switch, and it seems to have hands.
 @dig
 No helium-3 from {P} | The clawDrills stand still. The clans have come up to the lift and gone no further. They only want to know who weighed the last load.
 The drills are silent {at} | For the first time in years you can hear people talk down there. {D} would rather hear the drills.
@@ -77,7 +77,7 @@ The stores of {P} are safe | They came at night, and at night they went again. {
 Bandits run from {P} | We say bandits. {D} says bandits. The pictures show a grandmother with a crowbar, and so there are no pictures.
 Nine minutes {at} | That is how long the attack on the stores lasted. {D} has won. It has caught three masks, and under them three bakers.
 
-[uprising massacre] Net uprising harrow,pell 86 | {P} is lost to the Rising
+[uprising massacre] Net massacre harrow,pell 86 | {P} is lost to the Rising
 @onus bent > Society uprising amarant
 {Me} moves out of {P} | The buildings {at} were old, and the view was no longer what it had been. The garrison has been given another task. All is well.
 Gas leak {at} | {Me} has closed the province for the safety of all. The red flags mark the places where one should not smoke.
@@ -226,6 +226,10 @@ Early visitors {at} | The Grays of {Me} came at four in the morning, and they kn
 A knock on the right doors | For once, says our correspondent, the informers {at} were sober. {Me} has made a good catch.
 Boots on the stairs {at} | It went from floor to floor, and it was over before the first tram. {Me} speaks of a success. The tram was very quiet.
 Fewer whispers {at} | {Me} has found some of the people who whispered. The rest have learned to do it without moving their lips.
+An early shift for the Grays | Forty doors {at}, forty names, no mistakes. {Me} has asked us to mention the last part. We are mentioning it.
+A press goes silent {at} | It stood behind the flour. {Me} has found it, and the baker, and the people who liked his bread a little too much.
+{Me} finds what it looked for | Three rooms below a laundry {at}, with maps on the walls. The maps were quite good. {Me} will keep them.
+Quiet streets {at} tonight | The Grays have gone home, and some of the neighbors have not. {Me} calls it a good day of work.
 
 [crackdown failed] Society gallows table,harrow 36 | Crackdown {at} goes wrong
 @bent
