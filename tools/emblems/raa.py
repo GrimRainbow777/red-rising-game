@@ -13,7 +13,7 @@ def scales(long, wide, count):
 
 def neck_skin(belly, row=11, plate=12):
     """Scales on the back, broad plates on the belly. belly: 1 or -1, the side of the line where the belly is."""
-    sc = scales(row, .34, 7)
+    sc = scales(row, .44, 7)
     def f(a, s, W):
         x = s * belly; e = np.clip(a / plate + .35 * (1 - x) ** 2, 0, None) % 1; band = .26 * (np.minimum(1, e * 3.2) ** .6 - .6) - .5 * np.exp(-((x - .22) / .06) ** 2) * .5; m = smooth(.18, .26, x); return sc(a, s, W) * (1 - m) + band * m
     return f
@@ -107,7 +107,7 @@ def foot(r):
     """One foot: thigh, shank and three toes that close around the bolt (left side)."""
     r.stuff = "dragon"
     with r.layer(groove=8, reach=5, ink=4):
-        r.stroke("466,528 446,566 448,604 470,640", (24, 37, 27, 13), (26, 40, 30, 16), (80, 82, 78, 78), pattern=scales(13, .30, 7), groove=0)
+        r.stroke("466,528 446,566 448,604 470,640", (24, 37, 27, 13), (26, 40, 30, 16), (80, 82, 78, 78), pattern=scales(13, .40, 7), groove=0)
     for x, y, u in ((446, 640, 436), (468, 642, 466), (490, 640, 495)):
         r.stuff = "dragon"; r.stroke([(470, 630), (x, y), (u, 664), (u + 1, 680)], (9, 9, 8, 6), (12, 14, 13, 9), (80, 92, 92, 74), groove=5, reach=3, pattern=lambda a, s, W: -.16 * np.abs(np.cos(a * .30)) ** 5, ink=3)
         r.stuff = "horn"; r.stroke([(u + 1, 676), (u + 1, 690), (u + 8, 706)], lambda t: 6.2 * (1 - t) ** .7 + .3, lambda t: 9 * (1 - t) ** .5 + .3, (76, 60), groove=3, ink=3)
@@ -122,8 +122,8 @@ def body(r):
     """Breast and belly, drawn over the roots of the necks."""
     r.stuff = "dragon"
     with r.layer(groove=9, reach=6, ink=4):
-        r.blob(512, 505, 66, 86, 122, 90, k=20); r.blob(512, 590, 44, 54, 110, 70, k=20)
-        with r.both(): r.stroke("462,528 478,486 506,450", (30, 34, 26), (34, 40, 30), (76, 88, 88), pattern=scales(12, .26, 7), how="join", k=12)
+        r.blob(512, 488, 74, 72, 122, 84, k=20); r.blob(512, 580, 40, 66, 108, 66, k=20)
+        with r.both(): r.stroke("478,548 456,500 498,444", (20, 37, 26), (24, 42, 30), (70, 86, 90), pattern=scales(12, .34, 7), how="join", k=12)
         # Plates down the breast.
         for i in range(9): y = 452 + i * 21; w = (17, 25, 33, 37, 37, 34, 31, 28, 25)[i]; r.plate(curve([(512 - w, y - 12), (512 - w * .4, y - 10), (512, y - 12), (512 + w * .4, y - 10), (512 + w, y - 12), (512 + w * .92, y + 3), (512 + w * .45, y + 13), (512, y + 18), (512 - w * .45, y + 13), (512 - w * .92, y + 3)], True), 12, soft=10, base=(126, 128, 126, 123, 120, 116, 112, 108, 104)[i], groove=4, k=2, ink=2.5)
 
@@ -191,7 +191,7 @@ def small(r):
     with r.both(): r.shape([(560, 760), (712, 716), (694, 770), (800, 744), (784, 784), (930, 812), (752, 866), (776, 828), (656, 876), (680, 826), (560, 850)], 17)
 
 import badge as _b
-STUFFS = {"dragon": ((.90, .91, .92), .74, .33, 0, 1.25), "horn": ((.93, .92, .88), .85, .20, 0, .9), "teeth": ((.95, .94, .90), .5, .18, 0, .4), "maw": ((.02, .024, .032), .3, .4, .5, .4), "tongue": ((.16, .18, .22), .8, .35, 0, .6), "wing": ((.20, .23, .28), 1, .36, 0, .9),
+STUFFS = {"dragon": ((.90, .91, .92), .76, .32, 0, 1.6), "horn": ((.93, .92, .88), .85, .20, 0, .9), "teeth": ((.95, .94, .90), .5, .18, 0, .4), "maw": ((.02, .024, .032), .3, .4, .5, .4), "tongue": ((.16, .18, .22), .8, .35, 0, .6), "wing": ((.20, .23, .28), 1, .36, 0, .9),
           "bolt": ((1.0, .68, .24), 1, .17, 0, .7), "eye": ((1.0, .62, .10), .9, .14, 1, .1), "pupil": ((.01, .01, .012), .2, .2, 1, 0), "rim": ((.72, .75, .80), 1, .24, 0, 1), "field": ((.050, .060, .078), 1, .32, 1, .4), "channel": ((.045, .053, .068), 1, .3, .6, .5)}
 AGE = {"patina": (.016, .021, .032)}
 
@@ -202,6 +202,7 @@ def lightning(r):
         q, a = leg; n = np.stack([-np.sin(np.radians(a)), np.cos(np.radians(a))], 1); p = q + n * (6.0 * (-1.0) ** np.arange(len(q)))[:, None]; near = [_b.free(*c) for c in q]; p = p[near]
         with r.both(): r.carve(p, 2.3, -9, sharp=1.0)
     r.S[(r.S == r._id("channel")) & (r.H > 28.5)] = r._id("rim")
+LIGHT = 1.22
 def badge(r, d): r.ground(0, d > -1); _b.rim(r, d, lightning, stud=_b.bosses)
 def under(r):
     """Storm clouds, engraved like the lines of a weather chart."""
