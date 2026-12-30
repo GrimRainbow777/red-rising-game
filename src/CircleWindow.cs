@@ -32,15 +32,14 @@ public sealed class CircleWindow : GameWindow
     }
     void Raise(Container c, Person p, Office to)
     {
-        var old = V.Me.Circle.Find(x => x.Office == to); var order = new Order(OrderKind.Appoint) { Person = p.Id, Office = to }; double loss = old?.Feels(Balance.BenchedMood(old, to)) ?? 0;
-        if (old is { GuestOf: >= 0 }) { c.Add(Game.Order("appoint", $"Make {to}", $"{FirstName(old)} is away as a guest", order, $"{old.Name} keeps the office until they come home.")); return; }
+        var old = V.Me.Holder(to); var order = new Order(OrderKind.Appoint) { Person = p.Id, Office = to }; double loss = old?.Feels(Balance.BenchedMood(old, to)) ?? 0;
         string tip = old == null ? $"{p.Name} takes the empty office." : $"{p.Name} takes the office, and {old.Name} becomes the lancer in waiting."; if (to == Office.Imperator) tip += $"\nTroop strength goes from {Percent(Balance.TroopQuality(V.Me))} to {Percent(Balance.TroopQuality(Hud.Ahead(V, [order]).Me))}.";
         c.Add(Game.Order("appoint", $"Make {to}", $"Loyalty {p.Feels(Balance.RaisedMood):+0;−0}" + (old == null ? "" : $", {FirstName(old)} {loss:+0;−0}"), order, tip));
     }
 
     void Place(Container row, Office o, Person? p)
     {
-        row.Add(Sheet(out var c, 16, gap: 10)).Grow(true, true);
+        row.Add(Sheet(out var c, 16, gap: V.Me.Lancer == null ? 10 : 8)).Grow(true, true);
         var head = c.Add(new RichBox()).Min(0, 64).Tip($"{o}\n{Lore.OfficeText(o)}\n{Gift(o).Tip}").Add(Kit.Row(12)).Quiet(); head.Add(Kit.Badge(IconOf(o), Ui.Accent, 44));
         var name = head.Add(Kit.Col(-1)).Quiet().Grow().Mid(); name.Add(Kit.Label(o.ToString(), 21, Ui.Text, Ui.Semi)).Quiet(); name.Add(Kit.Label(Lore.OfficeText(o).Split(". ")[0] + ".", 15, Ui.Dim, wrap: true)).Quiet();
         var gift = head.Add(Kit.Col(-3)).Quiet().Mid(); Right(gift.Add(Kit.Label(Gift(o).Value, 24, Ui.Text, Ui.CondBold))); Right(gift.Add(Kit.Label(Gift(o).Caption, 14, Ui.Dim, Ui.Cond)));

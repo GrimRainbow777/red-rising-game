@@ -51,23 +51,17 @@ public sealed class RivalsWindow : GameWindow
         var info = Lore.Of(r.Id); var tint = Ui.Ink(r.Id); parent.Add(Sheet(out var c, 18, tint, gap: 14));
         if (r.Claiming) Claim(c, r);
         var head = c.Add(Kit.Row(14)); head.Add(Kit.Badge(r.Id, 54)); var name = head.Add(Kit.Col(-3)).Mid(); name.Add(Kit.Label("House " + info.Name, 24, tint, Ui.Title)); name.Add(Kit.Label(info.Words + (r.Human ? ", played at this table" : ""), 15, Ui.Dim));
-        head.Add(Kit.Spring()); if (r.HasCause && r.Relation != Relation.War) head.Add(Chip("claim", "You have a just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
+        head.Add(Kit.Spring()); if (r.HasCause && !r.Remembers && r.Relation != Relation.War) head.Add(Chip("claim", "You have a just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
         if (r.Remembers) head.Add(Chip("lock", "Does not forget", Ui.Bad, "A broken word\nYou broke your word to this House. It will never agree to a truce with you again, and it always has a just cause."));
-        if (r.Obsidians > 0) head.Add(Chip("recruit", $"{Count(r.Obsidians, "band", "bands")} of Obsidians", Ui.Warn, $"Obsidians\nThey make all troops of this House {(Balance.Obsidians(r.Obsidians, r.Freed) - 1) * 100:0.#}% stronger. " + (r.Freed ? "They follow it by choice." : "They would leave if somebody told the clans of the Southern Ice that Golds are no gods.")));
         if (V.Scepter == r.Seat) head.Add(Chip("influence", "Dawn Scepter", Ui.Warn, $"The Dawn Scepter\nThe Praetorians opened the Citadel to this House, and the Senate stands behind it. A claim of theirs is won after {r.ClaimHold} turns."));
-        if (V.Worlds.Skip(1).Any()) head.Add(Chip("ship", $"Fleet over {Lore.Of(r.Orbit).InText}", Ui.Dim, $"Its fleet\nAn Iron Rain of this House can only fall on {Lore.Of(r.Orbit).InText}. If you send your own fleet there while you are at war, the two will fight. If both already lie there, open the Attack tab of one of their provinces on that world."));
-        if (r.Prizes > 0) head.Add(Chip("ship", Count(r.Prizes, "captured ship", "captured ships"), Ui.Dim, Theirs(SidePanel.PrizeTip)));
-        if (r.Lancer is { } waiting) head.Add(Chip("recruit", "A lancer waits", Ui.Dim, $"{waiting.Name}\nA lancer in waiting, who steps in for whoever falls.\nCommand {waiting.Command}, Cunning {waiting.Cunning}, Blade {waiting.Blade}."));
         if (Balance.GuardOf(V) is { Heir: >= 0 } g && g.Master == r.Seat) head.Add(Chip("fort", "The Guard looks around", g.Heir == V.Seat ? Ui.Good : Ui.Dim, GuardText.Tip(V, g, Game)));
-        if (r.Screens != "") head.Add(Chip("screens", r.Screens == Balance.Black ? "Screens are black" : "Owns the news", Ui.Dim, r.Screens == Balance.Black ? "Black screens\nThe Rising grows slower in their lands, and all their Colors are angry." : "Bought channels\nTheir standing rises a little each turn, and they can bend a story more safely."));
-        if (V.DockRule != DockRule.Open && V.Regions[Lore.Phobos].Owner == r.Seat) head.Add(Chip("dock", V.DockRule == DockRule.Toll ? "Takes a toll at Phobos" : "Closed the docks", V.DockRule == DockRule.Toll ? Ui.Dim : Ui.Bad, V.DockRule == DockRule.Toll ? $"The toll\nEvery province on Mars that is not theirs pays {Balance.TollPrice:0} credit a turn." : "Closed docks\nNo other House can use Phobos. All of them have a just cause for war."));
         head.Add(Bond(r)); head.Add(new Control().Quiet().Min(8)); head.Add(Kit.Stat("standing", $"{r.Standing:0}", "standing", "How the Society sees this House")); head.Add(Kit.Stat("map", $"{r.Regions}", r.Regions == 1 ? "province" : "provinces", ""));
 
         if (!r.Human) c.Said(Speech.Say("window House", Speech.OfRival(V, r), r.Seat, V.Turn), tint);
         var parts = c.Add(Kit.Row(24)); if (Game.Aside == 0) Nature(parts.Add(Kit.Col(8)).Min(250), r);   // the tutorial needs the room
         var circle = parts.Add(Kit.Col(8)).Grow(); var people = circle.Add(Kit.Row(16)); foreach (var p in r.Circle.OrderBy(p => p.Office)) Someone(people.Add(Kit.Col(8)).Grow(), r, p);
         double caught = Odds.Caught(V.Me, r); circle.Add(Line("cunning", $"{Percent(caught)} of your bribes to this House would be caught.", caught > .5 ? Ui.Warn : Ui.Dim, size: 14, tip: "Bribes\nThe Cunning of both Politicos decides how well a bribe works and how often it is found out."));
-        var acts = parts.Add(Kit.Col(6)).Min(330); War(acts, r); Duel(acts, r); Gains(c, r);
+        var acts = parts.Add(Kit.Col(6)).Min(330); War(acts, r); Duel(acts, r); Traits(c, r);
     }
     void Claim(Container c, RivalView r)
     {
@@ -86,12 +80,19 @@ public sealed class RivalsWindow : GameWindow
     {
         if (!r.Human) c.Add(Line("cunning", Character.Manner(r.Id), Ui.Dim)); c.Add(Line("check", Theirs(Lore.Of(r.Id).Strength), Ui.Good)); c.Add(Line("fear", Theirs(Lore.Of(r.Id).Problem), Ui.Bad));
     }
-    /// <summary>Whole worlds it rules and reforms it has made, as tags along the foot of its card.</summary>
-    static void Gains(Container c, RivalView r)
+    /// <summary>Everything else that is worth knowing, as small tags along the foot of its card: its ships and soldiers, its tricks, the worlds it rules and the reforms it has made.</summary>
+    void Traits(Container c, RivalView r)
     {
-        if (r.Worlds.Count + r.Reforms.Count == 0) return; var row = c.Add(Kit.Flow(8));
+        var row = Kit.Flow(8);
+        if (r.Obsidians > 0) row.Add(Chip("recruit", $"{Count(r.Obsidians, "band", "bands")} of Obsidians", Ui.Warn, $"Obsidians\nThey make all troops of this House {(Balance.Obsidians(r.Obsidians, r.Freed) - 1) * 100:0.#}% stronger. " + (r.Freed ? "They follow it by choice." : "They would leave if somebody told the clans of the Southern Ice that Golds are no gods."), 14));
+        if (V.Worlds.Skip(1).Any()) row.Add(Chip("ship", $"Fleet over {Lore.Of(r.Orbit).InText}", Ui.Dim, $"Its fleet\nAn Iron Rain of this House can only fall on {Lore.Of(r.Orbit).InText}. If you send your own fleet there while you are at war, the two will fight. If both already lie there, open the Attack tab of one of their provinces on that world.", 14));
+        if (r.Prizes > 0) row.Add(Chip("ship", Count(r.Prizes, "captured ship", "captured ships"), Ui.Dim, Theirs(SidePanel.PrizeTip), 14));
+        if (r.Lancer is { } waiting) row.Add(Chip("recruit", "A lancer waits", Ui.Dim, $"{waiting.Name}\nA lancer in waiting, who steps in for whoever falls.\nCommand {waiting.Command}, Cunning {waiting.Cunning}, Blade {waiting.Blade}.", 14));
+        if (r.Screens != "") row.Add(Chip("screens", r.Screens == Balance.Black ? "Screens are black" : "Owns the news", Ui.Dim, r.Screens == Balance.Black ? "Black screens\nThe Rising grows slower in their lands, and all their Colors are angry." : "Bought channels\nTheir standing rises a little each turn, and they can bend a story more safely.", 14));
+        if (V.DockRule != DockRule.Open && V.Regions[Lore.Phobos].Owner == r.Seat) row.Add(Chip("dock", V.DockRule == DockRule.Toll ? "Takes a toll at Phobos" : "Closed the docks", V.DockRule == DockRule.Toll ? Ui.Dim : Ui.Bad, V.DockRule == DockRule.Toll ? $"The toll\nEvery province on Mars that is not theirs pays {Balance.TollPrice:0} credit a turn." : "Closed docks\nNo other House can use Phobos. All of them have a just cause for war.", 14));
         foreach (var w in r.Worlds) row.Add(Chip("world", $"Rules all of {Lore.Of(w).InText}", Ui.Warn, Lore.Of(w).Bonus + "\n" + Theirs(Lore.Of(w).BonusText), 14));
         foreach (var k in r.Reforms) row.Add(Chip("reform", Lore.Reform(k).Name, Ui.Dim, Lore.Reform(k).Name + "\n" + Lore.Reform(k).Text, 14));
+        if (row.GetChildCount() > 0) c.Add(row); else row.Free();
     }
     // The lore speaks to whoever plays the House.
     static string Theirs(string s) => s.Replace(" you lose", " they lose").Replace("Your ", "Their ").Replace("your ", "their ").Replace(" you ", " them ").Replace(" you.", " them.").Replace("You ", "They ");

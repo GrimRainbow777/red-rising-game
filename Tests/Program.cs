@@ -885,6 +885,53 @@ Check("A lancer who is sent away may kneel to a rival, but only once", () =>
     return Math.Abs(passed / (double)n - Balance.OathPasses) < .12;
 });
 
+// ---------------------------------------------------------------- where the parts of version 0.5 meet
+
+Person Kneeling() => new() { Id = 4000, Name = "Someone au Nowhere", Command = 9, Cunning = 4, Blade = 4, Loyalty = 65, Sworn = true };
+Check("A guest keeps the office: no lancer takes it, not even in the turn in which the guest leaves, and nobody fights in their place", () =>
+{
+    var e = Set(MapSize.Mars, [2], [7]); var (h, foe) = (e.S.Houses[0], e.S.Houses[1]); h.Lancer = Kneeling(); var guest = h.Holder(Office.Heir)!; var raise = new Order(OrderKind.Appoint) { Person = 4000, Office = Office.Heir };
+    if (Why(e, raise) != null) return false; h.Decisions.Clear(); foe.Decisions.Clear(); War(e, 0, 1); foe.Decisions.Add(new Decision { Id = 900, Key = "guest", FromHouse = 0, Person = guest.Id });
+    e.Resolve([[raise], [new Order(OrderKind.Answer) { Decision = 900, Choice = 0 }]]);
+    if (guest.GuestOf != 1 || h.Circle.Count != 3 || h.Lancer?.Id != 4000 || h.Holder(Office.Heir) != null || Why(e, raise) == null || Why(e, new Order(OrderKind.Reward) { Person = guest.Id }) == null) return false;
+    // Whoever is called out while the champion is away can only refuse, and a plan for a duel does not wait for the next one.
+    double fame = h.Standing; foe.Stances = "HHH"; e.FightDuel(1, 0); if (h.Standing >= fame || !foe.Cause[0] || foe.Stances != "" || guest.GuestOf != 1) return false;
+    // A lancer in waiting steps in for a guest who never comes home.
+    h.Relations[1] = foe.Relations[0] = Relation.Truce; h.TruceEnds[1] = foe.TruceEnds[0] = 30; e.Resolve([[], [new Order(OrderKind.SendHome) { Person = guest.Id, Choice = Balance.GuestDead }]]);
+    return h.Lancer == null && h.Circle.Count == 3 && h.Holder(Office.Heir)?.Id == 4000 && h.Relations[1] == Relation.War;
+});
+Check("A bent story hides a lost battle, but no broken word and no dead guest", () =>
+{
+    int told = 0; double saved = 0;
+    for (ulong seed = 1; seed <= 40; seed++)
+    {
+        var e = new Engine(Set(MapSize.Mars, [2, 5], [7]).S); e.S.RngState = seed * 53; var (h, foe) = (e.S.Houses[0], e.S.Houses[1]); h.Relations[1] = foe.Relations[0] = Relation.Truce; h.TruceEnds[1] = foe.TruceEnds[0] = 30;
+        var bend = new Order(OrderKind.Screens) { Key = Balance.Bend }; var war = new Order(OrderKind.DeclareWar) { House = 1, Choice = Balance.BreakTruce }; if (Why(e, war) != null || Why(e, bend, war) != null) throw new Exception(Why(e, war) ?? Why(e, bend, war));
+        e.Resolve(First(e, war, bend)); if (e.S.Happenings.Any(x => x.Kind == HappeningKind.Screens && x.Success)) throw new Exception("a broken word was bent"); if (h.News.Any(n => n.Text.StartsWith("There was nothing"))) told++;
+        var s = Set(MapSize.Mars, [5], [4]); s.S.RngState = seed * 53; s.S.Regions[4].Troops = 60; War(s, 0, 1); s.Resolve(First(s, new Order(OrderKind.March) { From = 5, Region = 4, Amount = 9 }, bend)); if (s.S.Happenings.Any(x => x is { Kind: HappeningKind.Screens, Success: true })) saved++;
+    }
+    return told == 40 && saved > 20 ? true : throw new Exception($"{told} told, {saved} saved");
+});
+Check("House Raa rides in no Triumph, and a fleet that is stopped gets back what it paid", () =>
+{
+    var e = Set(MapSize.Mars, [5], [4]); (e.S.Houses[0].Id, e.S.Houses[1].Id) = (HouseId.Raa, HouseId.Lune); War(e, 0, 1); e.S.Regions[4].Troops = 0; e.S.Regions[4].Forts = 0; e.Resolve(First(e, new Order(OrderKind.March) { From = 5, Region = 4, Amount = 9 }));
+    if (e.S.Regions[4].Owner != 0 || e.S.Houses[0].TriumphAt != -1) return false;
+    // Both fleets attack in the same turn. Whoever is beaten first pays nothing for the order that never happened, wherever the fleet is now.
+    for (ulong seed = 1; seed < 40; seed++)
+    {
+        var x = Meeting(seed); x.S.Houses[0].Prizes = 3; var late = new Order(OrderKind.Fleet) { World = World.Earth }; double fuel = Balance.PriceOf(x.S.Houses[1], late).Helium, had = x.S.Houses[1].Helium, dug = Balance.IncomeOf(x.View(1)).Helium;
+        x.Resolve([[Meet(Balance.Shell)], [late]]); if (x.S.Houses[1].News.All(n => !n.Text.Contains("because it was beaten first"))) continue; return Math.Abs(x.S.Houses[1].Helium - had - dug) < 1.5;
+    }
+    return false;
+});
+Check("Docks that a House has closed leave the road to the Rim open, and the toll of the Belt is not the toll of Phobos", () =>
+{
+    var e = Set(MapSize.System, [Lore.Phobos, Lore.Hildas], [Lore.Agea, Lore.Io], turns: 80); var (h, foe) = (e.S.Houses[0], e.S.Houses[1]); foe.Orbit = World.Mars; e.Resolve(First(e, new Order(OrderKind.Docks) { Region = Lore.Phobos, Choice = (int)DockRule.Closed }));
+    if (!foe.DocksShut || foe.PaysToll || !h.SellsAlone || foe.Rest != 0 || !foe.Cause[0]) return false; var fly = new Order(OrderKind.Fleet) { World = World.Belt }; double closed = Balance.PriceOf(foe, fly).Credits;
+    e.Resolve(First(e, new Order(OrderKind.Docks) { Region = Lore.Phobos, Choice = (int)DockRule.Toll })); if (foe.DocksShut || !foe.PaysToll || h.SellsAlone || h.TollFrom < 1) return false;
+    return closed > 0 && Math.Abs(Balance.PriceOf(foe, fly).Credits - closed) < .01 && Balance.PriceOf(h, fly).Credits == 0;
+});
+
 // ---------------------------------------------------------------- the computer opponent and whole matches
 
 Check("Computer Houses only give orders that are allowed, at every difficulty", () =>
