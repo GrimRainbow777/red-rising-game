@@ -75,9 +75,9 @@ public sealed class ReformsWindow : GameWindow
         if (!law) { p.MouseEntered += () => Foresee(r); p.MouseExited += () => Foresee(null); }
         var c = p.Add(Kit.Col(4)); var head = c.Add(Kit.Row(8)); head.Add(Carved(r.Name, 17, law ? Ui.Accent : Ui.Text)).Grow(); head.Add(Carved(numerals[n], 15, law ? Ui.Accent : Ui.Mute));
         c.Add(Prose(r.Text, 14, new("cbccd0"), 1)); if (!law) Forecast(c, r);
-        c.Add(Kit.Spring()).Grow(false, true); var foot = c.Add(Kit.Row(8)).Min(0, 44); foreach (var (k, by) in r.Effects) foot.Add(Feeling(k, by, law)).Mid(); foot.Add(Kit.Spring());
+        c.Add(Kit.Spring()).Grow(false, true); var foot = c.Add(Kit.Row(6)).Min(0, 44); foreach (var (k, by) in r.Effects) foot.Add(Feeling(k, by, law)).Mid(); foot.Add(Kit.Spring());
         if (law) { foot.Add(Carved("In force", 14, Ui.Accent)); foot.Add(new Seal(Ui.Accent, 42)); return; }
-        foot.Add(Kit.Col(0)).Mid().Min(247).Add(Game.Order("reform", "Proclaim", "", new Order(OrderKind.Reform) { Key = r.Key }, "In force from the end of this turn.\n" + r.Text));
+        foot.Add(Kit.Col(0)).Mid().Min(258).Add(Game.Order("reform", "Proclaim", "", new Order(OrderKind.Reform) { Key = r.Key }, "In force from the end of this turn.\n" + r.Text));
     }
     /// <summary>Letters cut into stone: the edge towards the light is dark, the one below catches it.</summary>
     static Label Carved(string text, int size, Color color) { var l = Kit.Label(text, size, color, Ui.Title); l.AddThemeColorOverride("font_shadow_color", new(0, 0, 0, .9f)); l.AddThemeConstantOverride("shadow_offset_x", 0); l.AddThemeConstantOverride("shadow_offset_y", -1); return l; }

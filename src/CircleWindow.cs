@@ -21,9 +21,9 @@ public sealed class CircleWindow : GameWindow
 
     public override void Build(Container body)
     {
-        int places = V.Me.Lancer == null ? 3 : 4; float wide = Math.Min(Size.X, Game.Size.X - Game.Aside - 40) - 48; room = (int)((wide - (places - 1) * (2 * Gap + 1)) / places); face = Math.Clamp(room - 126, 112, places == 4 ? 212 : 236) / 2 * 2;
+        int places = V.Me.Lancer == null ? 3 : 4; float wide = Math.Min(Size.X, Game.Size.X - Game.Aside - 40) - 58; room = (int)((wide - (places - 1) * (2 * Gap + 1)) / places); face = Math.Clamp(room - 126, 112, places == 4 ? 204 : 236) / 2 * 2;
         heard.Clear(); var col = body.Add(Kit.Col(12)); var row = col.Add(Kit.Row(Gap)).Grow(true, true); bool first = true;
-        VBoxContainer Next() { if (!first) row.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); first = false; return row.Add(Kit.Col(8)).Grow(true, true); }
+        VBoxContainer Next() { if (!first) row.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); first = false; return row.Add(Kit.Col(7)).Grow(true, true); }
         foreach (var o in Enum.GetValues<Office>()) Place(Next(), o, V.Me.Circle.Find(p => p.Office == o)); if (V.Me.Lancer is { } waiting) Waiting(Next(), waiting);
         string rule = $"Below {Balance.Breaking} loyalty, any of them may betray you."; if (V.Me.Lancer != null) return;
         col.Add(Line("recruit", rule + " Nobody waits for an office. Now and then somebody with great talent and no name kneels in your hall.", Ui.Mute, Ui.Dim, 14, "The lancer in waiting\nAccept such an oath, and the lancer steps in at once when somebody in the circle falls or leaves. You can also give them an office yourself. The old families do not like it."));
@@ -113,10 +113,11 @@ public sealed class CircleWindow : GameWindow
 
     void Loyalty(Container c, Person p, string wish)
     {
-        bool waits = p == V.Me.Lancer; double drift = waits ? p.Feels(Balance.WaitingDrift(V.Pace)) : Odds.Drift(V, p); var tone = Tone(p); var (icon, text, color) = waits ? Leaving(p, drift) : Outlook(p, drift); bool danger = color == Ui.Bad;
-        var box = c.Add(new RichBox()).Tip(About(p)); var plate = box.Add(new PanelContainer()).Quiet(); plate.AddThemeStyleboxOverride("panel", Kit.Shared($"loyalty {danger}", () => Ui.Box(danger ? new Color(Ui.Bad, .13f) : new(1, 1, 1, .035f), 8, danger ? new Color(Ui.Bad, .55f) : null)));
+        bool waits = p == V.Me.Lancer; double drift = waits ? p.Feels(Balance.WaitingDrift(V.Pace)) : Odds.Drift(V, p); var tone = Tone(p); var (icon, text, color) = p.GuestOf >= 0 ? ("endturn", "It wears away while they live so far from home.", Ui.Dim) : waits ? Leaving(p, drift) : Outlook(p, drift); bool danger = color == Ui.Bad;
+        var box = c.Add(new RichBox()).Tip(About(p)); var plate = box.Add(new PanelContainer()).Quiet(); plate.AddThemeStyleboxOverride("panel", Kit.Shared($"loyalty {danger}", () => Ui.Box(danger ? new Color(Ui.Bad, .13f) : new(1, 1, 1, .035f), 7, danger ? new Color(Ui.Bad, .55f) : null)));
         var words = plate.Add(Kit.Col(2)).Quiet().Min(0, 66); var row = words.Add(Kit.Row(8)).Quiet(); row.Add(Kit.Icon("loyalty", 18, tone)); row.Add(Kit.Label("Loyalty", 16, null, Ui.Medium)).Quiet(); row.Add(Kit.Label($"{p.Loyalty:0}", 22, tone, Ui.CondBold)).Quiet(); row.Add(Kit.Spring());
-        if (Math.Abs(drift) >= .05) row.Add(Kit.Label($"{drift:+0.0;−0.0} each turn", 15, drift < 0 && color != Ui.Good ? color : Ui.Dim, Ui.Cond)).Quiet(); if (p.GuestOf < 0) { var say = words.Add(Kit.Row(8)).Quiet(); var i = say.Add(Kit.Icon(icon, 16, color)); i.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; i.CustomMinimumSize = new(16, 21); say.Add(Lead(wish.Trim(), text, 15, Ui.Warn, color == Ui.Good ? null : color)); }
+        if (Math.Abs(drift) >= .05) row.Add(Kit.Label($"{drift:+0.0;−0.0} each turn", 15, drift < 0 && color != Ui.Good ? color : Ui.Dim, Ui.Cond)).Quiet();
+        var say = words.Add(Kit.Row(8)).Quiet(); var i = say.Add(Kit.Icon(icon, 16, color)); i.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; i.CustomMinimumSize = new(16, 21); say.Add(Lead(wish.Trim(), text, 15, Ui.Warn, color == Ui.Good ? null : color));
     }
     (string Icon, string Text, Color Tone) Leaving(Person p, double drift)
     {

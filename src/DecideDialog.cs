@@ -176,11 +176,11 @@ public static partial class DecideDialog
     /// <summary>Both Houses side by side, with what they hold and how they are seen between them.</summary>
     static Control Houses(PlayerView v, RivalView r)
     {
-        var p = Facts(out var col); var row = col.Add(Kit.Row(18)); row.Add(Kit.Badge(v.Me.Id, 64)); Name("You", "House " + Lore.Of(v.Me.Id).Name, Ui.Ink(v.Me.Id), HorizontalAlignment.Left);
+        var p = Facts(out var col); var row = col.Add(Kit.Row(18)); row.Add(Kit.Badge(v.Me.Id, 88)); Name("You", "House " + Lore.Of(v.Me.Id).Name, Ui.Ink(v.Me.Id), HorizontalAlignment.Left);
         var grid = row.Add(new GridContainer { Columns = 3 }).Mid(); grid.AddThemeConstantOverride("h_separation", 14); grid.AddThemeConstantOverride("v_separation", 2);
-        foreach (var (a, what, b) in new[] { (v.Mine.Count(), "provinces", r.Regions), ((int)Math.Round(v.Me.Standing), "standing", (int)Math.Round(r.Standing)) }) { grid.Add(Kit.Label($"{a}", 22, a >= b ? Ui.Text : Ui.Dim, Ui.CondBold)).Right().Min(34); grid.Add(Kit.Label(what, 15, Ui.Dim).Centred()).Min(76); grid.Add(Kit.Label($"{b}", 22, b >= a ? Ui.Text : Ui.Dim, Ui.CondBold)).Min(34); }
-        Name("They", "House " + Lore.Of(r.Id).Name, Ui.Ink(r.Id), HorizontalAlignment.Right); row.Add(Kit.Badge(r.Id, 64)); return p;
-        void Name(string who, string house, Color ink, HorizontalAlignment side) { var c = row.Add(Kit.Col(0)).Grow().Mid(); foreach (var l in new[] { Kit.Label(house, 15, ink, Ui.Head).Within(176, 12), Kit.Label(who, 15, Ui.Dim) }) { l.HorizontalAlignment = side; c.Add(l); } }
+        foreach (var (a, what, b) in new[] { (v.Mine.Count(), "provinces", r.Regions), ((int)Math.Round(v.Me.Standing), "standing", (int)Math.Round(r.Standing)) }) { grid.Add(Kit.Label($"{a}", 26, a >= b ? Ui.Text : Ui.Dim, Ui.CondBold)).Right().Min(40); grid.Add(Kit.Label(what, 15, Ui.Dim).Centred()).Min(76); grid.Add(Kit.Label($"{b}", 26, b >= a ? Ui.Text : Ui.Dim, Ui.CondBold)).Min(40); }
+        Name("They", "House " + Lore.Of(r.Id).Name, Ui.Ink(r.Id), HorizontalAlignment.Right); row.Add(Kit.Badge(r.Id, 88)); return p;
+        void Name(string who, string house, Color ink, HorizontalAlignment side) { var c = row.Add(Kit.Col(0)).Grow().Mid(); foreach (var l in new[] { Kit.Label(house, 17, ink, Ui.Title).Within(168, 12), Kit.Label(who, 15, Ui.Dim) }) { l.HorizontalAlignment = side; c.Add(l); } }
     }
     /// <summary>What the kneeling stranger can do, next to those who hold the offices now.</summary>
     static Control Stranger(PlayerView v, Person p)

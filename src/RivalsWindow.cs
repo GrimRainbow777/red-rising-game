@@ -58,8 +58,8 @@ public sealed class RivalsWindow : GameWindow
         {
             var row = c.Add(Kit.Pad(10, 12, 0, 0)).Add(Kit.Flow(18)); foreach (var r in fallen) { var x = row.Add(new RichBox()).Tip($"House {Lore.Of(r.Id).Name} has fallen\nIt lost its last province.").Add(Kit.Row(8)).Quiet(); x.Add(Kit.Badge(r.Id, 30)).Modulate = new(1, 1, 1, .45f); x.Add(Kit.Label($"{Lore.Of(r.Id).Name} has fallen", 15, Ui.Mute)).Quiet(); }
         }
-        // Where only a few Houses play, the past fills the room below them.
-        if (V.History.Count <= 3 || living.Count > 4) return; c.Add(Kit.Gap(22)); c.Add(Kit.Heading("Provinces, turn by turn")); c.Add(Kit.Gap(8)); c.Add(new Course(Game)).Grow(true, true).Min(0, 120);
+        // The past fills the room below them.
+        if (V.History.Count <= 3) return; c.Add(Kit.Gap(living.Count > 4 ? 16 : 22)); c.Add(Kit.Heading("Provinces, turn by turn")); c.Add(Kit.Gap(8)); c.Add(new Course(Game)).Grow(true, true).Min(0, 110);
     }
     (string Icon, string Name, string Text, Color Tone) Bond(RivalView r) => r.Relation switch
     {
