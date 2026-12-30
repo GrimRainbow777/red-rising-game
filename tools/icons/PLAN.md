@@ -130,7 +130,7 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | `stance_bind` | the bind | the same | a lash wrapped twice around a stiff blade |
 | `yielded` | a duel ends: somebody yields | result of a duel (was `check`) | a razor lying flat under an open hand |
 | `spared` **B** | a duel ends: mercy | result of a duel (was `relief`) | a kneeling person beside a razor that stands in the ground. A razor at the shoulder made him a rifleman |
-| `death` | a duel ends: death | result of a duel (was `fear`) | a grave: a razor in the ground with a helmet on its grip. No body |
+| `death` | the dead of a duel or a battle | result of a duel (was `fear`), help "After the battle" | a grave: a razor in the ground with a helmet on its grip. No body |
 
 ## Set 4, `set_people.py`: people and Colors (done)
 | name | notion | where | shows |
