@@ -14,7 +14,7 @@ public static class Ui
         Text = new("f1f1ee"), Dim = new("abadb2"), Mute = new("777a81"), Good = new("86cda4"), Warn = new("edbd63"), Bad = new("ff7a68"), Silver = new("cfd0d2"), Onyx = new("0c0d0f");
     public static Color Accent = new("e8bd57");
 
-    public static readonly Color RebelRed = new("f7304f"), Neutral = new("7d8497");
+    public static readonly Color RebelRed = new("f7304f"), Neutral = new("85878b");
     /// <summary>
     /// The colors of the Houses on the map. They are the ones of the books as far as six colors, the Rising, the gray of the minor Houses
     /// and the warnings can be told apart, which was measured for the three kinds of color blindness too: the Rising is always lighter than Telemanus.

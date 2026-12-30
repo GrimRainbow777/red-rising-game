@@ -26,7 +26,8 @@ public partial class MapStage
     {
         foreach (var info in landmarks)
         {
-            var name = Kit.Label(info.Name, 15, Ui.Text, Ui.Cond); name.MouseFilter = MouseFilterEnum.Ignore; name.Visible = false; name.AddThemeColorOverride("font_shadow_color", new Godot.Color(0, 0, 0, .8f)); name.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = new(.02f, .03f, .05f, .55f), CornerRadiusBottomLeft = 9, CornerRadiusBottomRight = 9, CornerRadiusTopLeft = 9, CornerRadiusTopRight = 9, ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginBottom = 1 }); AddChild(name); sights.Add(new Landmark { Info = info, Name = name, Spin = sights.Count * 1.3f });
+            // Quieter than the name of a province: nobody can hold it.
+            var name = Kit.Label(info.Name, 13, White, Ui.Head); name.MouseFilter = MouseFilterEnum.Ignore; name.Visible = false; name.AddThemeColorOverride("font_outline_color", Night.Alpha(.75f)); name.AddThemeConstantOverride("outline_size", 6); AddChild(name); sights.Add(new Landmark { Info = info, Name = name, Spin = sights.Count * 1.3f });
         }
     }
     /// <summary>Makes the model the first time it is needed. Until its files are loaded there is nothing to see.</summary>
@@ -92,7 +93,10 @@ public partial class MapStage
             // Far from its world a landmark is not drawn any more, so its name must go as well.
             if ((s.Info.Home != Current || !stage.Visible)) { s.Px = 0; if (!stage.Visible) s.Pop = 0; }
             float a = s.Px > 0 && ink > 0 ? MapGeo.Ease(s.Pop) * ink * (trip == null ? 1 : 0) : 0; s.Hover = MapGeo.Damp(s.Hover, watched == s ? 1 : 0, 14, dt); s.Name.Visible = a > .02f; if (!s.Name.Visible) continue;
-            var at = s.At - Origin + new Vector2(-s.Name.Size.X / 2, s.Px * s.Below + 3); if (s.Info.Over != null) at.Y = Math.Min(at.Y, room.End.Y - 6 - Origin.Y); s.Name.Position = at.Round();   // never under the panels below s.Name.Modulate = new(1, 1, 1, a * (.85f + .15f * s.Hover));
+            // Below the place, or beside it when a province has written its own name there.
+            var big = s.Name.Size; float gap = s.Px * 1.15f + 6; var below = new Vector2(-big.X / 2, s.Px * s.Below + 3); var off = Hidden(below) == 0 ? below : new[] { below, new Vector2(gap, -big.Y / 2), new Vector2(-gap - big.X, -big.Y / 2), new Vector2(-big.X / 2, -gap - big.Y) }.MinBy(Hidden);
+            float Hidden(Vector2 o) { var box = new Rect2(s.At + o, big); float sum = (box.Area - box.Intersection(room.Grow(8)).Area) * 2; foreach (var m in marks) if (m.Vis > .3f) { var (badge, words) = Boxes(m); sum += box.Intersection(badge).Area + box.Intersection(words).Area; } foreach (var c in chips) sum += box.Intersection(c.Box).Area; return sum; }
+            var at = s.At - Origin + off; if (s.Info.Over != null) at.Y = Math.Min(at.Y, room.End.Y - 6 - Origin.Y); s.Name.Modulate = new(1, 1, 1, a * (.80f + .20f * s.Hover)); s.Name.Position = at.Round();   // never under the panels below
         }
     }
     /// <summary>The landmark under a canvas point. Whatever can be clicked goes first, except the ground below a floating place.</summary>

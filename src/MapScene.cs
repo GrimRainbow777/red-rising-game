@@ -212,7 +212,7 @@ public partial class MapStage
     void ShowStage(World w, float close, float dt)
     {
         if (body == null) return; float e = MapGeo.Ease(Unrolled); LoadGlobe(w); bool stays = w == Current;
-        detail = MapGeo.Damp(detail, loadedAll ? 1 : 0, 6, dt); reveal = MapGeo.Damp(reveal, showcase || View == null || !stays || close < .4f ? 0 : 1, stays ? 5 : 9, dt); chosen = MapGeo.Damp(chosen, showcase || !stays ? 0 : 1, 6, dt);
+        detail = MapGeo.Damp(detail, loadedAll ? 1 : 0, 6, dt); reveal = MapGeo.Damp(reveal, showcase || View == null || !stays || close < .4f ? 0 : 1, stays ? 5 : 9, dt); chosen = MapGeo.Damp(chosen, showcase || !stays || act != null ? 0 : 1, 6, dt);
         body.Turn = turn; var planet = solar.Of(w); body.Hover = planet.Hover; body.Stand(ball, ballSize, Transform3D.Identity); var sun = MapGeo.Sun;
         if (surface)
         {
@@ -220,6 +220,7 @@ public partial class MapStage
             if (lit) body.Skin.SetShaderParameter(Param.Lift, glowing); if (fresh) body.Skin.SetShaderParameter(Param.Reach, targets); fresh = false; body.Skin.SetShaderParameter(Param.Blaze, blaze); body.Skin.SetShaderParameter(Param.Dusk, dusk);
             body.Skin.SetShaderParameter(Param.Detail, detail); body.Skin.SetShaderParameter(Param.Reveal, reveal);
             var sel = Selected >= 0 && Selected < Lore.Regions.Length ? Lore.Regions[Selected] : null; body.Skin.SetShaderParameter(Param.Selected, sel != null && sel.World == w && !sel.Satellite ? Selected : -1); body.Skin.SetShaderParameter(Param.SelectedOn, chosen);
+            if (sel != null) { double la = MapGeo.Rad(sel.Lat), lo = MapGeo.Rad(sel.Lon); var way = new Vector3((float)(Math.Cos(lo) - Math.Sin(la) * Math.Sin(lo)), (float)Math.Cos(la), (float)(-Math.Sin(lo) - Math.Sin(la) * Math.Cos(lo))).Normalized(); body.Skin.SetShaderParameter(Param.StrokeWay, new Vector4(way.X, way.Y, way.Z, MathF.Pow(2, MathF.Round(MathF.Log2(Math.Max(Per * MathF.PI / 180, .1f) / 6))))); }   // across northeast, and always about six pixels apart
         }
         body.Show(planet.Sun, dt, surface ? e : 0);
 

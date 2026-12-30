@@ -63,7 +63,7 @@ public partial class MapStage : Control
     {
         if (!IsInsideTree()) return;
         foreach (var p in solar.Planets) p.InMatch = p.World is not { } w || Open(w);
-        PaintOwners(); MarkTargets(); dirty = true;
+        PaintOwners(); MarkTargets(); chances.Clear(); holders.Clear(); dirty = true;
     }
     /// <summary>True for a world that is part of this match.</summary>
     bool Open(World w) => showcase || View == null || Lore.Regions.Take(View.Regions.Count).Any(r => r.World == w);

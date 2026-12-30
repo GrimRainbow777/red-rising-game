@@ -158,8 +158,22 @@ public partial class HcLive : Control
     static void Shade(Control on, Rect2 r, float top, float low) { Color a = new(0, 0, 0, top), b = new(0, 0, 0, low); on.DrawPolygon([r.Position, new(r.End.X, r.Position.Y), r.End, new(r.Position.X, r.End.Y)], [a, a, b, b]); }
     void Head(Control on, Rect2 p)
     {
-        float x = p.Position.X + 22, y = p.Position.Y + 20; string live = taken ? "Stolen signal" : now?.What.Region < 0 ? "Today" : "Live"; float w = Ui.Bold.GetStringSize(live, fontSize: 15).X + 18; if (bar > 0) (x, y) = (MathF.Round(p.GetCenter().X - w / 2), p.Position.Y + bar + 10); on.DrawRect(new(x, y, w, 25), Hc.Live); on.DrawString(Ui.Bold, new(x + 9, y + 18), live, fontSize: 15, modulate: Colors.White); if (bar > 0) return; string at = place == "" && !taken ? Hc.Name(channel) : place; on.DrawString(Ui.Medium, new(x + w + 12, y + 18), at, fontSize: 16, modulate: Ui.Text);
-        if (signal == Signal.Bought && !taken) { float b = x + w + 12 + Ui.Medium.GetStringSize(at, fontSize: 16).X + 20; RedRising.Shield.Paint(on, v!.Me.Id, new(b + 11, y + 13), 26); on.DrawString(Ui.Cond, new(b + 30, y + 18), "Shown with the favor of your House", fontSize: 15, modulate: Ui.Dim); }
+        float x = p.Position.X + 22, y = p.Position.Y + 20; string live = taken ? "Stolen signal" : now?.What.Region < 0 ? "Today" : "Live"; float w = Ui.Bold.GetStringSize(live, fontSize: 15).X + 18; if (bar > 0) (x, y) = (MathF.Round(p.GetCenter().X - w / 2), p.Position.Y + bar + 10); on.DrawRect(new(x, y, w, 25), Hc.Live); on.DrawString(Ui.Bold, new(x + 9, y + 18), live, fontSize: 15, modulate: Colors.White); if (bar > 0) return; string at = place == "" && !taken ? Hc.Name(channel) : place; on.DrawString(Ui.Medium, new(x + w + 12, y + 18), at, fontSize: 16, modulate: Ui.Text); float b = x + w + 12 + Ui.Medium.GetStringSize(at, fontSize: 16).X + 16;
+        // Whoever has a part in it, the one who acts first.
+        if (now?.What is { } h) { var (sides, icon) = Sides(h); on.DrawRect(new(b, y + 4, 1, 17), Ui.Line); b += 30; for (int i = 0; i < sides.Length; i++) { if (i > 0) { on.DrawTextureRect(Ui.Icon(icon), new(b - 13, y + 4, 18, 18), false, Ui.Dim); b += 34; } Side(on, sides[i], new(b, y + 13)); b += 28; } }
+        if (signal == Signal.Bought && !taken) { b += 6; on.DrawRect(new(b - 12, y + 4, 1, 17), Ui.Line); RedRising.Shield.Paint(on, v!.Me.Id, new(b + 11, y + 13), 26); on.DrawString(Ui.Cond, new(b + 30, y + 18), "Shown with the favor of your House", fontSize: 15, modulate: Ui.Dim); }
+    }
+    void Side(Control on, int side, Vector2 mid) { if (side is Region.Minor or Region.Rebels) on.DrawTextureRect(side == Region.Minor ? Ui.Icon("minor") : Ui.Mark("rising"), new(mid - new Vector2(13, 13), new(26, 26)), false, side == Region.Minor ? Ui.Neutral : Ui.RebelRed); else RedRising.Shield.Paint(on, side == v!.Seat ? v.Me.Id : v.Rival(side)!.Id, mid, 30); }
+    /// <summary>The sides of an event and the sign of the deed. A minor House has the same number as "nobody", so it depends on the kind.</summary>
+    static (int[] Sides, string Icon) Sides(Happening h)
+    {
+        int[] both = [h.Attacker, h.Defender], one = [h.Attacker], some = h.Defender < 0 ? one : both; return h.Kind switch
+        {
+            HappeningKind.Battle or HappeningKind.Uprising => (both, "attack"), HappeningKind.IronRain => (both, "rain"), HappeningKind.Joined => (both, "court"), HappeningKind.Claimed => (one, "claim"), HappeningKind.Duel => (both, "duel"),
+            HappeningKind.Betrayal => (h.Attacker < 0 ? [h.Defender] : [h.Defender, h.Attacker], "blade"), HappeningKind.WarDeclared => (both, "war"), HappeningKind.Truce or HappeningKind.Hostage => (both, "parley"), HappeningKind.WorldTaken => (one, "world"), HappeningKind.Fleet => (some, "ship"),
+            HappeningKind.Base => (both, h.Detail.StartsWith("terms") ? "parley" : "rising"), HappeningKind.Docks => (some, "dock"), HappeningKind.Triumph => (one, "triumph"), HappeningKind.Praetorians => (both, "claim"), HappeningKind.Screens => (some, "screens"),
+            HappeningKind.Mines => (h.Attacker < 0 ? [h.Defender] : both, "mine"), HappeningKind.Truth => (h.Defender == h.Attacker || h.Defender == -1 ? one : both, "signal"), HappeningKind.Oath => (one, "loyalty"), _ => ([h.Defender], "fear"),
+        };
     }
     /// <summary>What is still to come: one short bar for every story, at the end of the line below.</summary>
     void Steps(Control on, Rect2 p)
