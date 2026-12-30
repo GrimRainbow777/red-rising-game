@@ -164,10 +164,11 @@ def neck_mark(r, line, belly, wide):
 def mark(r):
     """The dragon in one color."""
     with r.both():
-        tips = [(398, 146), (306, 146), (208, 150), (104, 156), (190, 336)]; hub = np.array([452, 470.]); q = []
-        for a, b in zip(tips, tips[1:]): a, b = np.array(a, float), np.array(b, float); m = (a + b) / 2; m = m + (hub - m) * .15; q += [f"{a[0]:.0f},{a[1]:.0f}!", f"{m[0]:.0f},{m[1]:.0f}"]
-        r.shape(" ".join(q + ["190,336!", "420,500!"]), 6)
-        for t in tips[1:-1]: r.cut([tuple(hub + (np.array(t) - hub) * .2), tuple(hub + (np.array(t) - hub) * .93)], (2.5, 3, 1.4))
+        tips = [(398, 146), (306, 146), (208, 150), (104, 156), (190, 336)]; hub = np.array([452, 470.])             # wings: only the bones and the hem, so that the heads stand out
+        for a, b in zip(tips, tips[1:]): a, b = np.array(a, float), np.array(b, float); m = (a + b) / 2; m = m + (hub - m) * .15; r.line([tuple(a), tuple(m), tuple(b)], (4, 6, 4), 0)
+        for t in tips: r.line([tuple(hub), tuple(hub + (np.array(t) - hub) * .55), t], (8, 7, 1.5), 0)
+        for a, b in zip(tips[1:], tips[2:]):
+            for k in (.33, .66): q = (np.array(a) - hub) * (1 - k) + (np.array(b) - hub) * k; r.line([tuple(hub + q * .5), tuple(hub + q * .84)], (.6, 2.4), 0)
     tail(r)
     with r.both():
         neck_mark(r, "486,474 446,420 446,350 484,292 494,236 464,190", -1, (34, 30, 27, 25, 23, 22)); neck_mark(r, "462,500 392,486 330,444 316,386 356,340 358,300 326,274", -1, (34, 32, 29, 26, 24, 22, 21))
