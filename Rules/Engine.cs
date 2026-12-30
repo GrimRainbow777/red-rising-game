@@ -335,12 +335,12 @@ public sealed partial class Engine
         for (int i = 0; i < r.Favor.Length; i++) if (i != h.Seat && r.Favor[i] > 0)
         {
             r.Favor[i] = Math.Max(0, r.Favor[i] - Balance.CourtRivalry);
-            if (!won) Tell(S.Houses[i], NewsKind.Info, $"Envoys of another House were seen {Lore.Where(r.Id)}. The trust that {Lore.Holder(r.Id)} has in you falls to {r.Favor[i]:0}.", r.Id);
+            if (!won) Tell(S.Houses[i], NewsKind.Info, $"Envoys of another House were seen {Lore.Where(r.Id)}. Your trust with {Lore.Holder(r.Id)} falls to {r.Favor[i]:0}.", r.Id);
         }
         if (!won) return;
         r.Owner = h.Seat; Array.Clear(r.Favor); Honor(h, Balance.CourtFame);
         if (r.Id == Lore.Citadel) S.Scepter = h.Seat;
-        Show(HappeningKind.Joined, NewsKind.Politics, r.Id == Lore.Citadel ? $"The Praetorian Guard lowers its weapons. {Upper(Place(r.Id))} opens its gates to {NameOf(h)}, and the Senate hands them the Dawn Scepter." : $"{Lore.Holder(r.Id)}, the minor House that holds {Place(r.Id)}, kneels to {NameOf(h)}.", r.Id, attacker: h.Seat, defender: Region.Minor);
+        Show(HappeningKind.Joined, NewsKind.Politics, r.Id == Lore.Citadel ? $"The Praetorian Guard lowers its weapons. {Upper(Place(r.Id))} opens its gates to {NameOf(h)}, and the Senate hands them the Dawn Scepter." : r.Id == Lore.SouthernIce ? $"The clans of the ice swear themselves to {NameOf(h)}. {Upper(Place(r.Id))} is theirs without a fight." : $"{Lore.Holder(r.Id)}, the minor House that holds {Place(r.Id)}, kneels to {NameOf(h)}.", r.Id, attacker: h.Seat, defender: Region.Minor);
     }
 
     void Suborn(House h, House target, int person)

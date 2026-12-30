@@ -92,10 +92,10 @@ public partial class MapStage
             bool placed = h.Region >= 0 && h.Region < View!.Regions.Count && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined or HappeningKind.Claimed or HappeningKind.WorldTaken or HappeningKind.Fleet or HappeningKind.Base or HappeningKind.Docks or >= HappeningKind.Triumph;
             bool changes = placed && h.Success && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined && h.Mood is Uprising.None or Uprising.Massacre; float weight = WeightOf(h); if (weight >= 30) all.Add(new(h, weight, placed, changes ? h.Defender : null));
         }
-        // One film in each turn is enough, or somebody has to sit still for too long: a Triumph, or else a duel, or else the greatest battle of the player. Everything else stays on the map.
+        // One film in each turn is enough, or somebody has to sit still for too long: a Triumph, or else a duel, or else the greatest battle of the player. Whoever wants the ceremony before every Iron Rain gets that one first. Everything else stays on the map.
         if (Retold) { if (View!.Me.RainReady > 0) blessed.Add(View.Seat); }
         else foreach (int i in Enumerable.Range(0, all.Count).Where(i => all[i].Weight >= 60 && Rank(all[i]) > 0).OrderByDescending(i => Rank(all[i]))) if (Script(all[i].What) is { } script) { all[i] = all[i] with { Reels = script }; break; }
-        static float Rank(Act a) => a.What.Kind switch { HappeningKind.Triumph => 400, HappeningKind.Duel => 300, HappeningKind.IronRain => 120 + a.Weight, HappeningKind.Battle or HappeningKind.Fleet when a.Space => a.Weight, _ => 0 };
+        float Rank(Act a) => a.What.Kind switch { HappeningKind.IronRain when Settings.Rite == Ceremony.Always && a.What.Attacker == View!.Seat => 500 + a.Weight, HappeningKind.Triumph => 400, HappeningKind.Duel => 300, HappeningKind.IronRain => 120 + a.Weight, HappeningKind.Battle or HappeningKind.Fleet when a.Space => a.Weight, _ => 0 };
         // The film is always shown. The longer it is, the less is shown beside it.
         var chosen = all.Where(a => a.Film).ToList(); float most = chosen is [var film] ? Math.Clamp(Budget + 14 - film.Length, 3, Budget - 4) : Budget;
         foreach (var a in all.OrderByDescending(a => a.Weight)) if (!a.Film) { chosen.Add(a); if (Time(chosen) > most) chosen.Remove(a); }
