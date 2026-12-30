@@ -38,13 +38,19 @@ def forge(name, H, color, shine, under, pixels, samples, mesh, span=1024):
 def shrink(a, n): return cv2.resize(a.astype(F), (n, n), interpolation=cv2.INTER_AREA if a.shape[0] > n else cv2.INTER_LINEAR)
 def save(path, rgb, alpha): cv2.imwrite(str(path), np.dstack([rgb[..., ::-1], (np.clip(alpha, 0, 1) * 255 + .5).astype(np.uint8)])); print("wrote", path, flush=True)
 
+def glow(m, r, light, cut=lambda a: a):
+    """Adds what shines by itself. An emblem says it with GLOW: material -> (color in linear light, strength of the halo around it), or with a function glow(r) that returns the light of the whole picture."""
+    n = light.shape[0]
+    if hasattr(m, "glow"): light = light + shrink(cut(m.glow(r)), n)
+    for stuff, (color, halo) in getattr(m, "GLOW", {}).items(): a = shrink(cut(r.where(stuff).astype(F)), n); a = a + halo * sum(cv2.GaussianBlur(a, (0, 0), s * n / 1024) * w for s, w in ((5, .5), (16, .5), (46, .6))); light = light + a[..., None] * np.array(color, F)
+    return light
+
 def whole(name, scale=2.0, pixels=1024, samples=40, mesh=1536, quick=False, folder=TMP):
     """The badge."""
     t = time.time(); m = importlib.import_module(name); r = Relief(scale); m.draw(r); charge = r.H > 0; d = getattr(m, "inside", badge.inside)(r); m.badge(r, d); print(name, r.count, "shapes", "%.0f s" % (time.time() - t), flush=True)
     color, shine = badge.paint(r, m.STUFFS, **getattr(m, "AGE", {})); under = m.under(r) * r.where("field")
-    glow = m.glow(r) if hasattr(m, "glow") else np.zeros((r.n, r.n, 3), F)
-    if quick: pic = look(r.H + under * .4, r.k, color, .3); pic = (255 - (255.0 - pic) * (1 - develop(glow) / 255)).astype(np.uint8); pixels = r.n
-    else: pic = develop(forge(name, r.H, color, shine, under, pixels, samples, mesh) * getattr(m, "LIGHT", 1.3) + shrink(glow, pixels))
+    if quick: pic = np.clip(glow(m, r, look(r.H + under * .4, r.k, color, .3) / 255.) * 255, 0, 255).astype(np.uint8); pixels = r.n
+    else: pic = develop(glow(m, r, forge(name, r.H, color, shine, under, pixels, samples, mesh) * getattr(m, "LIGHT", 1.3)))
     save(folder / f"{name}{'_quick' if quick else ''}.png", pic, np.maximum(np.clip(shrink(d, pixels) * pixels / 1024 + .5, 0, 1), shrink(charge, pixels)))
 
 def alone(name, scale=2.0, pixels=1024, samples=40, mesh=1536, folder=TMP):
@@ -52,8 +58,7 @@ def alone(name, scale=2.0, pixels=1024, samples=40, mesh=1536, folder=TMP):
     m = importlib.import_module(name); r = Relief(scale); m.draw(r); on = r.H > 0; r.ground(0, stuff="void"); color, shine = badge.paint(r, {**m.STUFFS, "void": ((.004, .004, .005), 0, .9, 0, 0)}, **getattr(m, "AGE", {}))
     y, x = np.nonzero(on); n = int(max(np.ptp(x), np.ptp(y)) * 1.03) + 2; x0, y0 = (x.min() + x.max() - n) // 2, (y.min() + y.max() - n) // 2; p = max(0, -x0, -y0, x0 + n - r.n, y0 + n - r.n)
     cut = lambda a: np.pad(a, ((p, p), (p, p)) + ((0, 0),) * (a.ndim - 2), mode="edge")[y0 + p:y0 + p + n, x0 + p:x0 + p + n]
-    glow = shrink(cut(m.glow(r)), pixels) if hasattr(m, "glow") else 0
-    save(folder / f"{name}_charge.png", develop(forge(name + "_charge", cut(r.H), cut(color), cut(shine), np.zeros((64, 64), F), pixels, samples, mesh, n / scale) * getattr(m, "LIGHT", 1.3) + glow), shrink(cut(on), pixels))
+    save(folder / f"{name}_charge.png", develop(glow(m, r, forge(name + "_charge", cut(r.H), cut(color), cut(shine), np.zeros((64, 64), F), pixels, samples, mesh, n / scale) * getattr(m, "LIGHT", 1.3), cut)), shrink(cut(on), pixels))
 
 def signs(name, folder=TMP):
     """The mark and the small sign."""
