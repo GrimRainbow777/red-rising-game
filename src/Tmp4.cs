@@ -1,3 +1,0 @@
-using Godot;
-namespace RedRising;
-public static class Tmp4 { public static string Count(Node root) { var d = new Dictionary<string, (int N, int S, int Sh)>(); foreach (var m in root.FindChildren("*", "GeometryInstance3D", true, false).OfType<GeometryInstance3D>().Where(v => v.IsVisibleInTree())) { var mesh = m is MultiMeshInstance3D a ? a.Multimesh?.Mesh : m is MeshInstance3D b ? b.Mesh : null; int s = mesh?.GetSurfaceCount() ?? 1; string k = m.GetParent().GetType().Name + (m is MultiMeshInstance3D ? " multi" : " single"); d.TryGetValue(k, out var o); d[k] = (o.N + 1, o.S + s, o.Sh + (m.CastShadow == GeometryInstance3D.ShadowCastingSetting.Off ? 0 : s)); } return string.Join("; ", d.Select(p => $"{p.Key}: {p.Value.N} with {p.Value.S} surfaces, {p.Value.Sh} cast")); } }
