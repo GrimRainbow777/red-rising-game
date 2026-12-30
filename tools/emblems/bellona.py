@@ -98,9 +98,9 @@ def body(r):
 def hackles(r, skin):
     """Long pointed feathers of the neck that fall over breast and shoulders."""
     g = np.random.default_rng(4)
-    for row, (x, y, wide, n, long) in enumerate(((512, 338, 76, 9, 76), (506, 312, 68, 8, 70), (500, 284, 54, 7, 66), (494, 256, 40, 5, 62))):
+    for row, (x, y, wide, n, long) in enumerate(((512, 338, 68, 9, 76), (506, 312, 68, 8, 70), (500, 284, 54, 7, 66), (494, 256, 40, 5, 62))):
         for k in sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2)):
-            u = (k - (n - 1) / 2) / ((n - 1) / 2); a = 90 - u * 24 - (8 if u < 0 else 0) * u * u * -2 + g.uniform(-4, 4); scale(r, x + u * wide, y + 8 * (1 - u * u), a, long * (1 + g.uniform(-.08, .08)), 12.5, 9, 9, .34, 1.15, barbs(7, .10, .22, 0, 0), skin=skin, groove=4)
+            u = (k - (n - 1) / 2) / ((n - 1) / 2); a = 90 - u * 24 - (8 if u < 0 else 0) * u * u * -2 + g.uniform(-4, 4); scale(r, x + u * wide, y + 8 * (1 - u * u), a, long * (1 + g.uniform(-.08, .08)), 12.5, 9, 9, .34, 1.15, barbs(7, .10, .22, 0, 1.5), skin=skin, groove=4)
 
 def thigh(r):
     r.stuff = "silver"
@@ -108,18 +108,23 @@ def thigh(r):
         r.stroke("488,486 452,530 444,576 472,622", (26, 40, 33, 14), (30, 42, 34, 16), (72, 74, 70, 66), groove=0); skin = Skin(r)
         for row in range(6, -1, -1):
             y = 494 + row * 18; c = float(np.interp(y, (486, 530, 576, 622), (478, 452, 446, 468))); q = float(np.interp(y, (486, 530, 576, 622), (28, 40, 32, 15))); n = max(2, int(round(q * 2 / 21))); n += (n + row) % 2
-            for k in sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2)): u = (k - (n - 1) / 2) * 18.5; scale(r, c + u, y, 97 - u * .8, 46, 12.5, 6, 7, .3, 1.15, barbs(7, .10, .24, 0, 0), skin=skin, groove=4, least=30)
+            for k in sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2)): u = (k - (n - 1) / 2) * 18.5; scale(r, c + u, y, 97 - u * .8, 46, 12.5, 6, 7, .3, 1.15, barbs(7, .10, .24, 0, 1.5), skin=skin, groove=4, least=30)
+
+def plates(a, s, W):
+    """Broad plates across a toe, each with a sharp lower edge."""
+    e = a / 7 + .25 * s * s; e = e - np.floor(e); return .20 * (np.minimum(1, e * 2.6) ** .6 - 1) - .10 * np.exp(-((np.abs(s) - .72) / .08) ** 2)
+
+FEET = (False, 0), (True, 9)                  # flipped or not, how far below
+def shank(r): r.stuff = "leg"; r.stroke("474,604 477,646 471,670", (11, 11, 15), (15, 14, 17), (40, 46, 66), pattern=plates, groove=5, ink=3)
 
 def foot(r):
-    """Shank and toes of the left foot, claws around the grip."""
-    toe = lambda a, s, W: -.16 * np.abs(np.cos(a * .36)) ** 6; claw = lambda t: (1 - t) ** .7
+    """The toes of the left foot, claws around the grip."""
     def one(line, wide, base, tip):
-        r.stuff = "leg"; r.stroke(line, wide, lambda t: key(wide, t) * 1.25, base, pattern=toe, groove=5, reach=3, ink=3); r.stuff = "claw"; w = wide[-1] if not np.isscalar(wide) else wide
-        r.stroke(tip, lambda t: w * .92 * claw(t) + .3, lambda t: w * 1.3 * claw(t) + .3, (base[-1] + 4, base[-1] - 6), groove=4, ink=3, ridge=.25)
-    r.stuff = "leg"; r.stroke("474,632 476,650 472,668", (12, 11, 14), (15, 14, 17), 76, pattern=toe, groove=5, ink=3)
-    one("468,664 448,668 438,684", (9, 9, 7.5), (76, 76, 70), "438,682 436,700 448,716")
-    one("470,666 462,684 470,702", (9.5, 9.5, 8), (82, 84, 80), "469,700 476,716 494,722")
-    one("476,660 494,662 508,674", (9.5, 9.5, 8), (90, 98, 98), "507,672 520,684 522,700")
+        r.stuff = "leg"; r.stroke(line, wide, lambda t: key(wide, t) * 1.2, base, pattern=plates, groove=5, reach=3, ink=3); r.stuff = "claw"; w = wide[-1]
+        r.stroke(tip, lambda t: w * .95 * (1 - t) ** .72 + .3, lambda t: w * 1.35 * (1 - t) ** .6 + .3, (base[-1] + 5, base[-1] - 6), groove=4, ink=3, ridge=.35)
+    one("468,664 448,667 437,684", (9, 10.5, 8, 9.5, 8), (76, 78, 70), "438,680 434,700 449,719")
+    one("470,666 461,684 470,702", (9.5, 11.5, 8.8, 10.5, 8.6), (82, 86, 80), "469,698 475,718 496,723")
+    one("474,660 493,660 508,674", (9.5, 11.5, 8.8, 10.5, 8.6), (90, 100, 98), "506,670 522,684 521,704")
 
 def tail(r):
     r.stuff = "steel"
@@ -128,7 +133,7 @@ def tail(r):
 
 def razor(r):
     """The weapon of a Gold: a grip and a straight blade that is made of links, for it can also be a whip."""
-    r.stuff = "blade"; r.plate("496,712! 528,712! 526,840 512,900! 498,840", 20, soft=13, base=46, sharp=True, groove=7, ink=4)
+    r.stuff = "blade"; r.plate("496,712! 528,712! 526,840 512,900! 498,840", 20, soft=15.5, base=46, sharp=True, groove=7, ink=4)
     for i in range(9): y = 742 + i * 13; r.carve([(498, y - 7), (512, y + 4), (526, y - 7)], .9, 2.6 * (1 - i / 9))
     r.stuff = "hilt"; r.stroke("512,606 512,660 512,712", (11, 10, 11), (13, 12, 13), 64, pattern=lambda a, s, W: -.2 * np.abs(np.sin((a + s * 5) * .36)) ** 6, groove=6, ink=3)
     r.plate("486,704 512,699 538,704 544,714 532,722 512,719 492,722 480,714", 16, soft=8, base=62, groove=5, ink=3); r.blob(512, 602, 14, 14, 86, 18, how="lay", ink=3)
@@ -149,8 +154,8 @@ def head(r):
         for R, n, a0, a1, long, wide in ((112, 9, -34, 84, 54, 12), (96, 9, -40, 86, 50, 11.5), (80, 8, -44, 78, 46, 10.5), (62, 7, -40, 66, 38, 9)):
             for k in range(n):
                 t = k / (n - 1); a = a0 + (a1 - a0) * t + g.uniform(-2, 2); c, q = math.cos(math.radians(a)), math.sin(math.radians(a))
-                scale(r, -24 + R * c * .84, 4 + R * q * .80, a * .72 + 24 * t - (6 if R > 110 else 0), long * (1.10 - .1 * t + g.uniform(-.06, .06)), wide, 9, 9, .34, 1.15, barbs(7, .10, .22, 0, 0), skin=skin, groove=4.5, least=34 if R > 90 else 40)
-        for i in range(6): scale(r, 32 - i * 11.5, -30 + i * .8, -13 + i * 2.5, 27, 7.5, 5, 6, .34, 1.2, barbs(7, .0, .22, 0, 0), skin=skin, groove=3)
+                scale(r, -24 + R * c * .84, 4 + R * q * .80, a * .72 + 24 * t - (6 if R > 110 else 0), long * (1.10 - .1 * t + g.uniform(-.06, .06)), wide, 9, 9, .34, 1.15, barbs(7, .10, .22, 0, 1.5), skin=skin, groove=4.5, least=34 if R > 90 else 40)
+        for i in range(6): scale(r, 32 - i * 11.5, -30 + i * .8, -13 + i * 2.5, 27, 7.5, 5, 6, .34, 1.2, barbs(7, .0, .22, 0), skin=skin, groove=3)
         # Upper half of the beak: cere, ridge and hook.
         r.stuff = "beak"; r.stroke("-6,30 10,34 16,42 6,54", (4, 6, 6.5, 3), (5, 7, 7, 3), (56, 56, 54, 44), groove=4, ink=2)
         r.plate("-22,-30! -54,-34 -88,-29 -116,-9 -131,18 -135,46 -129,70! -119,46 -107,31 -92,27 -76,30 -52,23 -28,26 10,39! 10,27 -20,8 -30,-12", 42, soft=28, base=32, groove=5, ink=4)
@@ -166,9 +171,11 @@ def draw(r):
     tail(r); wing(r, 1)
     with r.at(1024, 0, flip=True): wing(r, 2)
     razor(r)
+    for f, e in FEET:
+        with r.at(550 if f else 474, 606 + e, 1.2, flip=f, pivot=(474, 632)): shank(r)
     with r.both(): thigh(r)
     body(r)
-    for f, e in ((False, 0), (True, 9)):
+    for f, e in FEET:
         with r.at(550 if f else 474, 606 + e, 1.2, flip=f, pivot=(474, 632)): foot(r)
     with r.at(501, 226, .92, flip=True):
         with r.layer(lift=78, ink=5): head(r)
@@ -199,6 +206,8 @@ def mark(r):
     tail(r)
     with r.both(): wing_mark(r)
     razor(r)
+    for f, e in FEET:
+        with r.at(550 if f else 474, 606 + e, 1.2, flip=f, pivot=(474, 632)): shank(r)
     with r.both():
         r.shape("492,480 462,494 434,524 418,556 412,592! 428,586 432,612! 448,600 456,626! 470,612 484,626! 500,600 506,540", 6)
         for x, y in ((446, 540), (470, 526), (458, 566), (482, 556)): r.cut([(x - 9, y - 6), (x - 1, y + 12), (x + 8, y - 6)], (.6, 2.6, .6))
@@ -208,7 +217,7 @@ def mark(r):
             x = 512 + (k + .5 * (row % 2)) * 42; y = 418 + row * 33
             if abs(x - 512) < (66, 68, 48, 26)[row]: r.cut([(x - 18, y - 11), (x, y + 16), (x + 18, y - 11)], (.6, 3.0, .6))
     for u in (-1, 1, -.66, .66, -.33, .33, 0): scale(r, 510 + u * 66, 312 + 10 * (1 - u * u), 90 - u * 16, 84, 15, tip=.4, point=1.2, ink=5)
-    for f, e in ((False, 0), (True, 9)):
+    for f, e in FEET:
         with r.at(550 if f else 474, 606 + e, 1.2, flip=f, pivot=(474, 632)): foot(r)
     with r.at(501, 226, .92, flip=True): head_mark(r)
 
@@ -221,7 +230,7 @@ def small(r):
     r.shape("318,176! 414,184 390,96! 500,126 600,116 712,172 770,300 752,420! 706,344 640,330 612,352 706,452! 606,458 562,500 512,556 440,496 356,440! 414,404 312,328! 396,292", 42)
     r.hole("520,224! 622,196 632,244 566,268")
 
-STUFFS = {"steel": ((.47, .53, .65), 1, .27, 0, 1.1), "cover": ((.70, .74, .80), 1, .25, 0, 1.05), "silver": ((.92, .93, .95), 1, .24, 0, 1), "beak": ((.80, .83, .88), 1, .15, 0, .8), "ring": ((.30, .34, .42), 1, .25, 0, .8), "maw": ((.012, .018, .04), .3, .4, .5, .4), "tongue": ((.30, .36, .50), .9, .30, 0, .7),
+STUFFS = {"steel": ((.47, .53, .65), .9, .27, 0, 1.1), "cover": ((.72, .76, .82), .86, .26, 0, 1.05), "silver": ((.93, .94, .96), .84, .25, 0, 1), "beak": ((.80, .83, .88), 1, .15, 0, .8), "ring": ((.30, .34, .42), 1, .25, 0, .8), "maw": ((.012, .018, .04), .3, .4, .5, .4), "tongue": ((.30, .36, .50), .9, .30, 0, .7),
           "eye": ((1.0, .80, .36), .9, .12, 1, .1), "pupil": ((.006, .007, .012), .2, .2, 1, 0), "leg": ((.72, .75, .80), 1, .26, 0, 1.2), "claw": ((.34, .38, .46), 1, .13, 0, .6), "blade": ((.95, .96, .98), 1, .12, 0, .5), "hilt": ((.30, .34, .42), 1, .25, 0, 1), "rim": ((.76, .79, .84), 1, .22, 0, 1),
           "field": ((.012, .055, .30), 1, .30, 1, .5), "channel": ((.010, .035, .16), 1, .3, .8, .5)}
 AGE = {"patina": (.012, .018, .036)}
