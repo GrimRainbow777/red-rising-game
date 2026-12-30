@@ -22,7 +22,7 @@ def star_lines(s, p):
 
 def runes(s, p, kind=None):
     """Obsidians: the signs of the mother, the father and the dead, pricked with needle and soot. Some wear the skull: black pits round the eyes, teeth over the lips."""
-    r = np.random.default_rng(p.seed + 3); order = list(r.permutation(len(RUNES))) * 2; pick = lambda: RUNES[order.pop()]; kind = r.integers(0, 3) if kind is None else kind; import cv2
+    r = np.random.default_rng(p.seed + 3); order = list(r.permutation(len(RUNES))) * 2; pick = lambda: RUNES[order.pop()]; kind = r.integers(0, 3) if kind is None else kind; kind = 2 if kind == 1 and not p.male else kind; import cv2
     if kind != 1:
         for x in np.linspace(-33, 33, 5): s.glyph(pick(), x, 782 + 3.5 * np.cos(x / 25) + r.normal(0, .5), 15, 1.9, tilt=r.normal(0, 3) - x * .25)
         s.line([(-44, 770), (-20, 771.5), (0, 769), (20, 771.5), (44, 770)], 1.6); s.line([(-40, 796), (-20, 797.5), (0, 796), (20, 797.5), (40, 796)], 1.1)
