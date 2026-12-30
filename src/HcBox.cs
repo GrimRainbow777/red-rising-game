@@ -11,7 +11,7 @@ namespace RedRising;
 public partial class HcBox : Control
 {
     const float Quarter = MathF.PI / 2, Left = 110, Right = 150, Over = 70; readonly HcFace[] faces = [.. Hc.Channels.Select(c => new HcFace(c))]; readonly ColorRect[] sides = new ColorRect[4]; readonly ColorRect room = new() { Material = MapArt.Material("hc_room") };
-    float turn, from, to, way = 1, moved = 1, idle; HcFacts facts = null!;
+    bool started; float turn, from, to, way = 1, moved = 1, idle; HcFacts facts = null!;
     /// <summary>The side in front, or the one that is about to be.</summary>
     public Channel Front => (Channel)(((int)MathF.Round(to) % 4 + 4) % 4);
     public bool Turning => moved < 1; public HcFace Face(Channel c) => faces[(int)c];
@@ -39,7 +39,8 @@ public partial class HcBox : Control
     /// <summary>Shows a story, and turns the box to its channel first. AtOnce leaves out every movement.</summary>
     public void Show(Story s, HcFacts f, bool atOnce = false)
     {
-        facts = f; int goal = (int)s.Channel; if (goal != (int)Front || atOnce) { float d = ((goal - to) % 4 + 6) % 4 - 2; if (d == -2) d = 2; to += d; from = turn; way = Math.Max(1, Math.Abs(to - turn)); moved = atOnce ? 1 : 0; if (atOnce) turn = to; Face(s.Channel).Say(s, f, !atOnce, atOnce); }
+        facts = f; int goal = (int)s.Channel; if (!started) { started = true; turn = to = goal; Face(s.Channel).Say(s, f, !atOnce, atOnce); return; }
+        if (goal != (int)Front || atOnce) { float d = ((goal - to) % 4 + 6) % 4 - 2; if (d == -2) d = 2; to += d; from = turn; way = Math.Max(1, Math.Abs(to - turn)); moved = atOnce ? 1 : 0; if (atOnce) turn = to; Face(s.Channel).Say(s, f, !atOnce, atOnce); }
         else Face(s.Channel).Say(s, f, false);
     }
     /// <summary>The seconds until the Rising breaks in again.</summary>

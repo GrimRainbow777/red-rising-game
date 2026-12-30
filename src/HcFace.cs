@@ -139,7 +139,7 @@ public partial class HcCorner : Control
     public void Step(float delta, bool ident) { clock += delta; if (hidden != ident) { hidden = ident; QueueRedraw(); } if (channel == Channel.Net) QueueRedraw(); }
     public override void _Draw()
     {
-        if (s == null) return; bool filler = s.Facts == "" && s.Region < 0 && s.Weight < 10, live = s.Turn >= facts.Last; var at = SignAt(channel); string tag = filler ? "" : live ? "Live" : $"Turn {s.Turn}", place = Hc.Place(s); float x = channel == Channel.Society ? 40 : 28, y = channel == Channel.Society ? 34 : 28, w = tag == "" ? 0 : Ui.Semi.GetStringSize(tag, fontSize: 15).X + 20;
+        if (s == null) return; bool filler = !Broadcast.Of(facts.V, s.Turn).Contains(s), live = s.Turn >= facts.Last; var at = SignAt(channel); string tag = filler ? "" : live ? "Live" : $"Turn {s.Turn}", place = Hc.Place(s); float x = channel == Channel.Society ? 40 : 28, y = channel == Channel.Society ? 34 : 28, w = tag == "" ? 0 : Ui.Semi.GetStringSize(tag, fontSize: 15).X + 20;
         if (tag != "") { DrawRect(new(x, y, w, 26), live ? Hc.Live : Ui.Silver); DrawString(Ui.Semi, new(x + 10, y + 18.5f), tag, fontSize: 15, modulate: live ? Colors.White : Ui.Onyx); x += w; }
         // The place is typed over a dark strip, so that it can be read on any sky.
         float pw = Ui.Medium.GetStringSize(place, fontSize: 16).X + 22; DrawRect(new(x, y, pw, 26), new(0, 0, 0, .52f)); DrawString(Ui.Medium, new(x + 11, y + 18.7f), place, fontSize: 16, modulate: Ui.Text);

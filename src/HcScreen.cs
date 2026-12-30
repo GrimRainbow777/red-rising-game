@@ -47,7 +47,7 @@ public partial class HcScreen : Control
     bool News(Story s) => Broadcast.Of(V, day).Contains(s);
     void Open(int turn, Story? first = null)
     {
-        day = turn; program = Program(turn); now = program.FirstOrDefault(s => first != null && s.Key == first.Key && s.Headline == first.Headline) ?? program[0]; foreach (var s in program.Take(9)) { Footage.Take(Footage.Of(s)); HcPresenter.Presenter(s.Speaker, 700); }
+        day = turn; program = Program(turn); now = program.FirstOrDefault(s => first != null && s.Key == first.Key && s.Headline == first.Headline) ?? program[0]; Footage.Trim([.. program.Select(s => Footage.Of(s)), .. program.Select(s => Footage.Small(Footage.Of(s)))]); foreach (var s in program.Take(9)) { Footage.Take(Footage.Of(s)); HcPresenter.Presenter(s.Speaker, 700); }
         foreach (var c in Hc.Channels) if (c != now.Channel && program.FirstOrDefault(s => s.Channel == c) is { } other) box.Prepare(other, facts); Feed(); Days(); Show(now);
     }
     void Show(Story s) { now = s; clock = 0; box.Show(s, facts); foreach (var r in feed.GetChildren().OfType<HcRow>()) r.Set(r.Story == s, r.Story.Channel == s.Channel, runs); motto.Text = Broadcast.Ident(s.Channel); Tabs(); Truth(); if (feed.GetChildren().OfType<HcRow>().FirstOrDefault(r => r.Story == s) is { } row) Callable.From(() => { if (IsInstanceValid(row)) scroll.EnsureControlVisible(row); }).CallDeferred(); }
@@ -118,6 +118,10 @@ public partial class HcScreen : Control
         if (V.Happenings.FirstOrDefault(h => h.Kind == HappeningKind.Duel && now.Facts.Contains(h.Text) && now.Turn >= facts.Last) is { } duel && DuelStrip.Of(Game, duel) is { } strip) words.Add(strip);
         if (now.Region < 0 || now.Region >= V.Regions.Count) return; int there = now.Region; var go = row.Add(Kit.Col(6)).Mid(); var b = go.Add(Kit.Button("Show on the map", () => { Game.CloseWindow(); Game.Select(there, true); }, tip: $"{GameScreen.Place(there)}\nCloses the HC and turns the map to it.")).Min(150, 40); Silver(b); go.Add(Kit.Label(GameScreen.Place(there), 14, Ui.Dim).Centred());
     }
+#if DEBUG
+    public void Step4Test(int way) => Step(way); public void Turn4Test(int way) => Turn(way); public void Channel4Test(Channel c) => Pick(c); public void Story4Test(int n) => Pick(program[n % program.Count]); public void Day4Test(int turn) { Run(false); Open(turn); } public void Run4Test(bool on) => Run(on); public void Steal4Test() => box.Face(now.Channel).Steal();
+    public string List4Test() => string.Join("\n", program.Select((s, i) => $"{i} {s.Channel} [{s.Key}] {s.Headline} | {s.Lead} | {s.Facts} | {Hc.Place(s)} {Footage.Of(s)} {s.Speaker} {s.Weight} {s.Yours}")); public bool Ready4Test => program.All(s => Footage.Settled(Footage.Of(s)) && (s.Speaker == "" || s.Speaker == "table" || HcPresenter.Presenter(s.Speaker, 700) != null));
+#endif
     static void Silver(Button b) { foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared("silver " + s, () => { var x = Ui.Box(s switch { "hover" => Colors.White, "pressed" => Ui.Silver.Darkened(.15f), _ => Ui.Silver }); x.ContentMarginLeft = x.ContentMarginRight = 16; return x; })); foreach (var c in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color" }) b.AddThemeColorOverride(c, Ui.Onyx); b.AddThemeFontOverride("font", Ui.Semi); }
 
     /// <summary>The thin line below the box that shows how long the story will stay, and what the space bar does.</summary>
@@ -174,7 +178,7 @@ public partial class HcRow : RichButton
     {
         readonly Story? s; readonly string key = ""; Texture2D? t;
         public Thumb() { }
-        public Thumb(Story s) { this.s = s; key = Footage.Of(s); TextureFilter = TextureFilterEnum.LinearWithMipmaps; }
+        public Thumb(Story s) { this.s = s; key = Footage.Small(Footage.Of(s)); TextureFilter = TextureFilterEnum.LinearWithMipmaps; }
         public override void _Process(double delta) { if (t != null || s == null) return; t = Footage.Take(key); if (t != null || Footage.Settled(key)) { QueueRedraw(); SetProcess(false); } }
         public override void _Draw()
         {
