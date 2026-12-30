@@ -7,9 +7,9 @@ def march():
     boot = poly((31, 6), (64, 6), (58, 30), (63, 39), (82, 46), (90, 55), (90, 62), (29, 62), (29, 50), (34, 30)) - bar(16, 17, 80, 17, 4.5) - bar(60, 49, 76, 30, 4.5); front = poly((49, 0), (80, 0), (64, 32), (49, 32)); wing = join(*[poly((x, y), (30, y), (30, y + 6.5), (x + 6.5 / math.sqrt(3), y + 6.5)) for x, y in ((6, 22), (12, 33.5), (18, 45))])
     return join(boot - front, cut(wing, boot)), join(boot & front, poly((29, 67), (53, 67), (22, 90)), poly((64, 67), (88, 67), (57, 90)))
 def recruit():
-    """The breastplate of recoilArmor, with the chevron of a legion on it."""
-    plate = poly((33, 6), (63, 6), (71, 14), (71, 46), (62, 66), (62, 72), (34, 72), (34, 66), (25, 46), (25, 14)) - disc(48, 2, 13) - line([(10, 63.9), (48, 42), (86, 63.9)], 6.5)
-    pad = poly((20, 10), (20, 44), (12, 48), (6, 36), (6, 20)); belt = poly((34, 77), (62, 77), (66, 90), (30, 90)); return sides(join(plate, pad, flip(pad), belt))
+    """The breastplate of recoilArmor in one piece, with the chevrons of a legion on it. With loose plates on the shoulders it was a lamp."""
+    plate = poly((30, 8), (66, 8), (84, 16), (90, 32), (76, 42), (74, 64), (66, 90), (30, 90), (22, 64), (20, 42), (6, 32), (12, 16)) - oval(48, 6, 11, 13)
+    return fit(sides(plate - line([(16, 72), (48, 53.5), (80, 72)], 6) - line([(16, 55), (48, 36.5), (80, 55)], 6)))
 def war():
     """Two stiff razors, crossed under the sign of a House."""
     a, b = place(razor(110, 15.5, 18, 28), 8, 90, 226), place(razor(110, 15.5, 18, 28), 88, 90, 314); top = join(*a); return fit((join(a[0], cut(b[0], top), tri(48, 8, 25, True)), join(a[1], cut(b[1], top))))
@@ -63,7 +63,7 @@ def fallen():
     """The sign of a House breaks."""
     land = tri(45, 7, 74, True); a = poly((-9, 0), (55, 0), (44, 20), (54, 32), (27, 46), (-9, 46)); c = poly((-9, 46), (27, 46), (54, 32), (62, 48), (99, 60), (99, 99), (-9, 99)); one = land & a; three = move(turn(land & c, 14, 48, 70), 3, 8)
     return tuple(grow(move(s, .5, 0), .93) for s in (join(one, cut(three, one)), cut(move(turn(land - a - c, -10, 70, 20), 3, 8), one, three)))
-def obsidian():
+def warband():
     """The helmet of an Obsidian. Its horns are their Sigil."""
     moon = (disc(48, 1, 49) - disc(48, -17, 51)) & rect(0, 8, 96, 96); dome = cut(disc(48, 34, 22), moon) & rect(0, 0, 96, 40); face = cut(poly((20, 42), (76, 42), (76, 68), (64, 91), (58.5, 91), (58.5, 73), (37.5, 73), (37.5, 91), (32, 91), (20, 68)), moon); eye = poly((26, 57), (42.5, 57), (42.5, 67), (32, 67), (26, 62)); nose = poly((42.5, 54), (53.5, 54), (53.5, 80), (48, 89), (42.5, 80))
     a, b = sides(join(moon, dome, face - eye - flip(eye), nose)); f = lambda s: af.scale(s, .915, 1, origin=(48, 48)) & rect(6, 0, 90, 90); return f(a), f(b)
@@ -97,4 +97,4 @@ def death():
     a, b = sides(helm); c, d = sides(rect(40.5, 50, 55.5, 71)); return join(a, g, c, mound), join(b, d)
 
 
-ICONS = [march, recruit, war, truce, parley, ship, prize, shelling, boarding, voices, triumph, uprising, strike, raid, fallen, obsidian, truth, blade, stance_high, stance_low, stance_bind, yielded, spared, death]
+ICONS = [march, recruit, war, truce, parley, ship, prize, shelling, boarding, voices, triumph, uprising, strike, raid, fallen, warband, truth, blade, stance_high, stance_low, stance_bind, yielded, spared, death]

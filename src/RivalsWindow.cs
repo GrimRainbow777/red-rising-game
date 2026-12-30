@@ -115,7 +115,7 @@ public sealed class RivalsWindow : GameWindow
     HFlowContainer Traits(RivalView r)
     {
         var row = Kit.Flow(8);
-        if (r.Obsidians > 0) row.Add(Chip("obsidian", $"{Count(r.Obsidians, "band", "bands")} of Obsidians", Ui.Warn, $"Obsidians\nThey make all troops of this House {(Balance.Obsidians(r.Obsidians, r.Freed) - 1) * 100:0.#}% stronger. " + (r.Freed ? "They follow it by choice." : "They would leave if somebody told the clans of the Southern Ice that Golds are no gods."), 14));
+        if (r.Obsidians > 0) row.Add(Chip("warband", $"{Count(r.Obsidians, "band", "bands")} of Obsidians", Ui.Warn, $"Obsidians\nThey make all troops of this House {(Balance.Obsidians(r.Obsidians, r.Freed) - 1) * 100:0.#}% stronger. " + (r.Freed ? "They follow it by choice." : "They would leave if somebody told the clans of the Southern Ice that Golds are no gods."), 14));
         if (V.Worlds.Skip(1).Any()) row.Add(Chip("ship", $"Fleet over {Lore.Of(r.Orbit).InText}", Ui.Dim, $"Its fleet\nAn Iron Rain of this House can only fall on {Lore.Of(r.Orbit).InText}. If you send your own fleet there while you are at war, the two will fight. If both already lie there, open the Attack tab of one of their provinces on that world.", 14));
         if (r.Prizes > 0) row.Add(Chip("prize", Count(r.Prizes, "captured ship", "captured ships"), Ui.Dim, Theirs(SidePanel.PrizeTip), 14));
         if (r.Lancer is { } waiting) row.Add(Chip("lancer", "A lancer waits", Ui.Dim, $"{waiting.Name}\nA lancer in waiting, who steps in for whoever falls.\nCommand {waiting.Command}, Cunning {waiting.Cunning}, Blade {waiting.Blade}.", 14));

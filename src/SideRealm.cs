@@ -35,7 +35,7 @@ public partial class SidePanel
     void Obsidians()
     {
         if (region != Lore.SouthernIce) return; var me = V.Me; double one = me.Freed ? Balance.FreeStrength : Balance.BandStrength;
-        Act("obsidian", "Raise a band of Obsidians", $"All your troops fight {one * 100:0.#}% better. {me.Obsidians} of {Balance.MostBands} follow you", new Order(OrderKind.Recruit) { Region = region, Amount = 1, Key = "obsidians" },
+        Act("warband", "Raise a band of Obsidians", $"All your troops fight {one * 100:0.#}% better. {me.Obsidians} of {Balance.MostBands} follow you", new Order(OrderKind.Recruit) { Region = region, Amount = 1, Key = "obsidians" },
             $"They are few, and each of them is worth many. A war band guards no province. It goes wherever your legions fight.\nRed fear +{Balance.BandFear:0}, Gray loyalty −{Balance.BandGray:0}." + (me.Freed ? "\nThey know that you are no god, and stay by choice." : "\nThey follow you for as long as they believe that Golds are gods. Anyone with informants here can tell them the truth."));
     }
     /// <summary>The truth about Golds, for the clans of the ice.</summary>

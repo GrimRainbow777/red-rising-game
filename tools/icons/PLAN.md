@@ -108,7 +108,7 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | name | notion | where | shows |
 |---|---|---|---|
 | `march` | moving legions | orders, map, "Move or attack" | a gravBoot from the side with three short wings at its heel, two flames under its sole. Without the wings it was a boot for the ice |
-| `recruit` | raising legions | orders, map, city, hints (was also lancer, Obsidians) | the breastplate of recoilArmor in one piece, with one chevron cut into it |
+| `recruit` | raising legions | orders, map, city, hints (was also lancer, Obsidians) | the breastplate of recoilArmor in one piece, shoulders and all, with two chevrons cut into it. With loose shoulder plates it was a lamp |
 | `war` | at war, declaring war | orders, rivals, news, help | two stiff razors, crossed with their points down, the sign of a House between the grips |
 | `truce` | a truce between Houses | orders, rivals, news, help (was `parley`) | a razor whose blade has become a branch of laurel |
 | `parley` | terms with rebels | orders, map, news, help | two people at one table: a House in the light, a horned helmet of the Rising in the shade |
@@ -122,7 +122,7 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | `strike` | a strike | hints, news, help (was `relief`, `red`) | a miner with helmet and lamp, his arms folded. A clawDrill with a bar across it only said: no mine |
 | `raid` | a raid of the Rising | news, help (was `hidden`) | the demonHelm: two horns, two slanted slits, a mouth with teeth, open like a scream |
 | `fallen` | a House falls | goal, news (was `exit`, `fear`) | the sign of a House in three pieces that slide apart |
-| `obsidian` | the Obsidians, war bands, the clans of the ice | rivals, orders, event, help (was `recruit`, `fear`) | a helmet whose horns are the Sigil of the Obsidians, the curved bowl, with holes for the eyes and a long nose guard |
+| `warband` | the Obsidians, war bands, the clans of the ice | rivals, orders, event, help (was `recruit`, `fear`) | a helmet whose horns are the Sigil of the Obsidians, the curved bowl, with holes for the eyes and a long nose guard |
 | `truth` | telling the ice that Golds are no gods | orders, note, news, help (was `signal`) | the mask of a god with a crown of rays, broken from top to bottom, one half falls away |
 | `blade` | skill with the razor | people, setup of a duel | one razor on its own: the lower half stiff, the upper half already a lash |
 | `stance_high` | high stance | duel, film of the duel | a razor held level at the top, an arrow in the shade that sweeps down |
@@ -267,7 +267,7 @@ These may be the simplest ones, but they are cut by the same hand.
 # Part 3: where the code picks an icon
 The names are strings, and a missing file is an error at run time. So first the SVG and an import, then the code. No icon stands for two notions, and no notion has two icons.
 - `GameScreen.IconOf(Order)` for every order, with `Means`, `Meeting`, `Docks` and `Screens` for the kinds of an order. `GameScreen.Tone(NewsKind)` for the news.
-- `Ui.Holder(region)` for whoever holds a province that belongs to no great House: `minor_` and the family, `praetorian`, or `obsidian`. `minor` alone stands for minor Houses in general and on small marks.
+- `Ui.Holder(region)` for whoever holds a province that belongs to no great House: `minor_` and the family, `praetorian`, or `warband`. `minor` alone stands for minor Houses in general and on small marks.
 - `HcLive.Sides` for the deeds in the news, `MapOverlay.PlanIcon` for plans on the map. Whatever the map stamps must be in `MapSheet.icons`.
 - `DecideDialog.Of` for the events, `WindowParts.Skills` and `IconOf(Office)` for people, `HelpDialog` for the manual.
 - `Kit.Icon(name)` everywhere else.

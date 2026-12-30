@@ -309,7 +309,7 @@ public partial class GameScreen : Control
     };
     public string IconOf(Order o) => o.Kind switch
     {
-        OrderKind.Favor => "favor", OrderKind.Intimidate => "intimidate", OrderKind.SetQuota => "quota", OrderKind.Recruit => o.Key == "obsidians" ? "obsidian" : "recruit", OrderKind.March => V.IsMine(o.Region) ? "march" : "attack", OrderKind.IronRain => "rain",
+        OrderKind.Favor => "favor", OrderKind.Intimidate => "intimidate", OrderKind.SetQuota => "quota", OrderKind.Recruit => o.Key == "obsidians" ? "warband" : "recruit", OrderKind.March => V.IsMine(o.Region) ? "march" : "attack", OrderKind.IronRain => "rain",
         OrderKind.Build => o.Works switch { Works.Forts => "fort", Works.Mines => "mine", _ => "market" }, OrderKind.Informants => "informants", OrderKind.Crackdown => "crackdown", OrderKind.Relief => "relief", OrderKind.Court => "court", OrderKind.Parley => "parley",
         OrderKind.Appoint => "appoint", OrderKind.Reward => "reward", OrderKind.Suborn => "bribe", OrderKind.Duel => "duel", OrderKind.DeclareWar => "war", OrderKind.OfferTruce => "truce", OrderKind.Sell => "sell", OrderKind.Buy => "buy", OrderKind.Fleet => o.House < 0 ? "ship" : Meeting(o.Choice), OrderKind.Reform => "law_" + o.Key, OrderKind.PressClaim => "claim",
         OrderKind.Cruelty => o.Key, OrderKind.Hostage => "guest", OrderKind.SendHome => o.Choice == Balance.GuestDead ? "guest_dead" : "guest_home", OrderKind.Truth => "truth", OrderKind.Triumph => "triumph", OrderKind.Docks => Docks((DockRule)o.Choice), OrderKind.Screens => Screens(o.Key), _ => "check",

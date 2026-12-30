@@ -100,7 +100,7 @@ public static partial class DecideDialog
             "pitvipers" => Make("A question from the overseers", "vipers", Ui.Of(Caste.Red).Lightened(.1f), mine, Scene.Night, s => s with { Lamps = 1.8f }),
             "carver" => Make("A quiet word from your Grays", "carver", Ui.Of(Caste.Copper).Lightened(.1f), trade, Scene.Night, s => s with { Lamps = 2.4f }),
             "institute" => Make("A bannerman asks to see you alone", "gold", Ui.Of(Caste.Gold), seat, Scene.Day),
-            "obsidians" => Make("A ship from the ice", "obsidian", Ui.Text, seat, Scene.Behind, s => s with { Dawn = .8f, Lamps = 1 }),
+            "obsidians" => Make("A ship from the ice", "warband", Ui.Text, seat, Scene.Behind, s => s with { Dawn = .8f, Lamps = 1 }),
             "bloodprice" => Make("A family in mourning", "mourning", Ui.Of(Caste.Gold), seat, Scene.Low),
             "shortweight" => Make("A report from the docks", "shortweight", Ui.Of(Caste.Silver), trade, Scene.Behind, s => s with { Rise = .5f, Shift = -.2f, Lamps = 2, Dawn = .6f }),
             "sect" => Make("A report from the fleet", "law_sect", Ui.Of(Caste.Blue), trade, Scene.Behind, s => s with { Rise = .5f, Shift = .2f, Lamps = 2, Dawn = .6f }),
