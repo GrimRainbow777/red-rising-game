@@ -78,7 +78,7 @@ public sealed class ReformsWindow : GameWindow
         bool law = V.Me.Has(r.Key); var p = grid.Add(new PanelContainer { MouseFilter = Control.MouseFilterEnum.Pass }).Grow(true, true); p.AddThemeStyleboxOverride("panel", Kit.Shared($"tablet {narrow}", () => { var s = Ui.Box(Ui.Raised, 12); s.ContentMarginLeft = s.ContentMarginRight = narrow ? 13 : 18; return s; })); Stone(p, n, law, IconOf(r) is var sign && sign != "reform" ? sign : Paths[n / 3].Icon);
         if (!law) { p.MouseEntered += () => Foresee(r); p.MouseExited += () => Foresee(null); }
         var c = p.Add(Kit.Col(4)); var head = c.Add(Kit.Row(8)); if (!narrow) head.Add(Kit.Icon("law_" + r.Key, 20, law ? Ui.Accent : Ui.Text)).Mid(); head.Add(Carved(r.Name, 17, law ? Ui.Accent : Ui.Text)).Grow(); head.Add(Carved(numerals[n], 15, law ? Ui.Accent : Ui.Mute));
-        c.Add(Prose(r.Text, 14, new("cbccd0"), 1)); if (!law) Forecast(c, r);
+        var text = c.Add(Prose(r.Text, 14, new("d4d5d8"), 1)); text.Resized += () => ((ShaderMaterial)p.Material).SetShaderParameter("words", 12 + 28 + text.Size.Y); if (!law) Forecast(c, r);
         c.Add(Kit.Spring()).Grow(false, true); var foot = c.Add(Kit.Row(6)).Min(0, 44); foreach (var (k, by) in r.Effects) foot.Add(Feeling(k, by, law)).Mid(); foot.Add(Kit.Spring());
         if (law) { foot.Add(Carved("In force", 14, Ui.Accent)); foot.Add(new Seal(Ui.Accent, 42)); return; }
         var o = new Order(OrderKind.Reform) { Key = r.Key }; string tip = "In force from the end of this turn.\n" + r.Text; 

@@ -73,13 +73,20 @@ public sealed class CircleWindow : GameWindow
     {
         // The arch stands where it stands in the other places, with room for the dials beside it.
         var row = Stand(c); row.Add(new Arch(Portrait.Of(null, V.Me.Id, face), face).Named("An empty chair", face < 200 ? 14 : 17, true)); if (!tight) row.Add(new Control().Quiet()).Min(room - face < 116 ? 62 : 68);
-        c.Add(Kit.Gap(2)); c.Add(Kit.Label(Lost(o), 17, Ui.Warn, Ui.Medium, true).Centred());
+        // What that costs stands where the loyalty of the others stands.
+        c.Add(Kit.Label(Lost(o), 17, Ui.Warn, Ui.Medium, true).Centred()).Min(60, tight ? 62 : 44); c.Add(Line("bad", Price(o), Ui.Warn, new("c9cbcf")));
         if (V.Me.Lancer == null && V.Me.Circle.All(p => p.GuestOf >= 0)) { if (o == Enum.GetValues<Office>().First(x => V.Me.Circle.All(p => p.Office != x))) c.Add(Prose("Now and then somebody with great talent and no name kneels in your hall. Take the oath, and they can sit here at once.", 15, Ui.Dim, 3).Centred()); return; }
         // Whoever could take it stands right below, the lancer first.
         c.Add(Kit.Spring()).Grow(false, true); var acts = Acts(c); if (V.Me.Lancer is { } waits) Raise(acts, waits, o, $"Make {FirstName(waits)} {o}"); foreach (var p in V.Me.Circle.Where(p => p.GuestOf < 0).OrderBy(p => p.Office)) Appoint(acts, p, o, $"Make {FirstName(p)} {o}");
     }
     /// <summary>What can be done with somebody: a list on hairlines at the foot of the place.</summary>
     static VBoxContainer Acts(Container c) { var acts = c.Add(Kit.Col(0)); acts.Add(Kit.Rule()); return acts; }
+    string Price(Office o) => o switch
+    {
+        Office.Imperator => "Your legions fight as if somebody with a Command of 3 led them.",
+        Office.Politico => "Bribes against your people work better, yours work less, and informants report for a shorter time.",
+        _ => $"You would have to refuse every duel, and that costs {Odds.Refusal(V.Me.Id):0} standing each time.",
+    };
     static string Lost(Office o) => o switch { Office.Imperator => "Nobody commands your legions.", Office.Politico => "Nobody guards your secrets.", _ => "Nobody fights your duels." };
 
     void Someone(Container c, Person p)
