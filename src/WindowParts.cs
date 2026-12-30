@@ -98,16 +98,23 @@ public static class WindowParts
     /// </summary>
     public static T Facing<T>(this T portrait, bool right) where T : TextureRect { int looks = portrait.HasMeta("looks") ? (int)portrait.GetMeta("looks") : 1; portrait.FlipH = looks != 0 && looks > 0 != right; return portrait; }
     /// <summary>The picture of a province as its people see it, over the whole room it is given, or null while nobody has painted it.</summary>
-    public static TextureRect? Sight(int region)
+    public static TextureRect? Sight(int region) => region < 0 ? null : Film($"place_{region}");
+    /// <summary>A picture that the cameras of the HC have taken, over the whole room it is given, or null when there is none.</summary>
+    public static TextureRect? Film(string name)
     {
-        string path = $"res://assets/footage/place_{region}.webp"; if (region < 0 || !ResourceLoader.Exists(path)) return null;
+        string path = $"res://assets/footage/{name}.webp"; if (name == "" || !ResourceLoader.Exists(path)) return null;
         return new TextureRect { Texture = GD.Load<Texture2D>(path), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, ClipContents = true }.Quiet();
     }
     /// <summary>The picture of a province that melts out of the dark from the left to the right, so that words can stand before it.</summary>
     /// <param name="begin">Where it begins and where it is whole, as parts of the width.</param>
     public static TextureRect? Melting(int region, float begin, float whole)
     {
-        if (Sight(region) is not { } sight) return null; var m = MapArt.Material("melt"); m.SetShaderParameter("begin", begin); m.SetShaderParameter("whole", whole); sight.Material = m; sight.Resized += () => m.SetShaderParameter("size", sight.Size); return sight;
+        if (Sight(region) is not { } sight) return null; Melt(sight, begin, whole, .45f, false); return sight;
+    }
+    /// <param name="rises">True for a picture that is whole at the top and melts towards its foot.</param>
+    public static void Melt(TextureRect picture, float begin, float whole, float foot, bool rises)
+    {
+        var m = MapArt.Material("melt"); m.SetShaderParameter("begin", begin); m.SetShaderParameter("whole", whole); m.SetShaderParameter("foot", foot); m.SetShaderParameter("rises", rises); picture.Material = m; picture.Resized += () => m.SetShaderParameter("size", picture.Size);
     }
     /// <summary>Where a House is at home: its first city if it still holds it, otherwise the most telling place that it has left, and the seat of the Sovereign when the player knows of none.</summary>
     public static int Seat(PlayerView v, RivalView r) => Lore.HomeOf(r.Id, v.Map)?.Cast<int?>().FirstOrDefault(x => v.Regions[x!.Value].Owner == r.Seat) ?? v.Regions.Where(x => x.Owner == r.Seat).OrderBy(x => Lore.Regions[x.Id].Satellite).ThenByDescending(x => Lore.Regions[x.Id].Influence).FirstOrDefault()?.Id ?? v.Throne;

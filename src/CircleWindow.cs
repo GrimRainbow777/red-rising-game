@@ -72,7 +72,7 @@ public sealed class CircleWindow : GameWindow
     void Empty(Container c, Office o)
     {
         // The arch stands where it stands in the other places, with room for the dials beside it.
-        var row = Stand(c); row.Add(new Arch(Portrait.Of(null, V.Me.Id, face), face).Named("An empty chair", face < 200 ? 14 : 17, true)); if (!tight) row.Add(new Control().Quiet()).Min(room - face < 116 ? 62 : 68);
+        var row = Stand(c); var chair = Portrait.Of(null, V.Me.Id, face); chair.FlipH = o == Office.Politico; row.Add(new Arch(chair, face).Named("An empty chair", face < 200 ? 14 : 17, true)); if (!tight) row.Add(new Control().Quiet()).Min(room - face < 116 ? 62 : 68);
         // What that costs stands where the loyalty of the others stands.
         c.Add(Kit.Label(Lost(o), 17, Ui.Warn, Ui.Medium, true).Centred()).Min(60, tight ? 62 : 44); c.Add(Line("bad", Price(o), Ui.Warn, new("c9cbcf")));
         if (V.Me.Lancer == null && V.Me.Circle.All(p => p.GuestOf >= 0)) { if (o == Enum.GetValues<Office>().First(x => V.Me.Circle.All(p => p.Office != x))) c.Add(Prose("Now and then somebody with great talent and no name kneels in your hall. Take the oath, and they can sit here at once.", 15, Ui.Dim, 3).Centred()); return; }

@@ -105,6 +105,8 @@ public static class Portrait
 /// </summary>
 public partial class Niche : TextureRect
 {
+    /// <summary>True while nobody has painted this person.</summary>
+    public bool Bare => path == "";
     static ImageTexture? blank; readonly string path = ""; readonly ShaderMaterial? look; float shown;
     public Niche() { }
     public Niche(string[] picture, int width, Color hue, Color metal, int looks)

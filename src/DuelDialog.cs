@@ -46,7 +46,7 @@ public static class DuelDialog
     /// <summary>The ring from edge to edge: the own champion on the left, the enemy on the right, both looking at each other, their razors crossed above the words in the middle.</summary>
     public static Control Stage(PlayerView v, RivalView r, Scene scene, int region, Action<VBoxContainer> middle)
     {
-        var all = new Control { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Pass }.Min(0, High); DecideDialog.Backdrop(all, region, scene, .75f);
+        var all = new Control { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Pass }.Min(0, High); DecideDialog.Backdrop(all, region, scene, .7f, "circuit");
         // The words need a quiet ground. It runs out towards both champions.
         foreach (bool left in new[] { true, false }) { var s = all.Add(left ? Shade(new(0, 0, 0, .25f), new(0, 0, 0, .78f), false) : Shade(new(0, 0, 0, .78f), new(0, 0, 0, .25f), false)); s.SetAnchorsPreset(Control.LayoutPreset.FullRect); if (left) s.AnchorRight = .5f; else s.AnchorLeft = .5f; }
         var floor = all.Add(new Ring()).Quiet(); floor.SetAnchorsPreset(Control.LayoutPreset.FullRect);
@@ -110,7 +110,7 @@ public partial class StancePicker : VBoxContainer
             var row = c.Add(Kit.Row(0)); foreach (char s in Duels.All) row.Add(new StanceButton(s, chosen && plan[i] == s, () => { string from = chosen ? plan : new string(answer, Duels.Rounds); changed(from[..n] + s + from[(n + 1)..], mercy); })).Grow();
         }
         if (!toDeath) return;
-        var end = this.Add(Kit.Row(20)); end.Add(Line("bad", $"If {name} wins", Ui.Dim, Ui.Text, 16)).Mid();
+        var end = this.Add(Kit.Row(20)); end.Add(Line(mercy ? "spared" : "death", $"If {name} wins", Ui.Text, Ui.Text, 16)).Mid();
         end.Add(Kit.Choice([(false, $"{foe} dies", $"A death\nThe Golds approve: +{Balance.Stakes(Balance.ToTheDeath).Gold:0} loyalty. A younger champion takes the place, and their House gains a just cause for war against you."),
             (true, "Show mercy", $"Mercy\n{Balance.MercyFame:0} more standing, and no debt of blood. Your Golds lose {Balance.MercyGold:0} loyalty, because they came to see an ending. {foe} lives, and trusts their own House {Balance.MercyDebt:0} less.")], mercy, m => changed(plan, m), font: 15)).Min(400);
     }
