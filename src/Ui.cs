@@ -45,6 +45,8 @@ public static class Ui
     /// <summary>A white picture meant to be tinted: a Sigil for the name of a Color, a small crest for a House, the Society or the Rising, and an icon from assets/icons for everything else. It has mipmaps, so it stays clean at small sizes.</summary>
     public static Texture2D Icon(string name) => Take(sigils.Contains(name) ? $"sigils/{name}.svg" : crests.Contains(name) ? $"crests/{name}_small.png" : $"icons/{name}.svg");
     static readonly HashSet<string> sigils = ["gold", "silver", "white", "copper", "blue", "yellow", "green", "violet", "orange", "gray", "brown", "obsidian", "pink", "red"], crests = ["augustus", "bellona", "julii", "lune", "telemanus", "raa", "society", "rising"];
+    /// <summary>The name of the sign of whoever holds a province that belongs to no great House: the animal or the thing of a family, the shield of the Praetorians, or the helmet of the Obsidians.</summary>
+    public static string Holder(int region) => region == Lore.Citadel ? "praetorian" : region == Lore.SouthernIce ? "obsidian" : "minor_" + Lore.Holder(region)["House ".Length..].ToLowerInvariant();
     static string Name(HouseId h) => h.ToString().ToLowerInvariant();
     /// <summary>The crest in full color, for 40 pixels and more. The Society and the Rising have one too.</summary>
     public static Texture2D Crest(HouseId h) => Crest(Name(h));

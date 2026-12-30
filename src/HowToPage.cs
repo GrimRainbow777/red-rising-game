@@ -25,7 +25,7 @@ public partial class HowToPage : MenuPage
     {
         var col = Frame("How to play", Span, 30); var grid = col.Add(new GridContainer { Columns = 2 }).Grow(); grid.AddThemeConstantOverride("h_separation", 64); grid.AddThemeConstantOverride("v_separation", 30);
         for (int i = 0; i < points.Length; i++) { var (icon, title, text) = points[i]; Chapter(grid, Numerals[i], icon, title, text); }
-        col.Add(Kit.Spring()).Grow(false, true); var foot = col.Add(Kit.Col(14)); foot.Add(Kit.Heading("Keys", "command")); var strip = foot.Add(new GridContainer { Columns = 4 }).Grow(); strip.AddThemeConstantOverride("h_separation", 24); strip.AddThemeConstantOverride("v_separation", 8);
+        col.Add(Kit.Spring()).Grow(false, true); var foot = col.Add(Kit.Col(14)); foot.Add(Kit.Heading("Keys", "click")); var strip = foot.Add(new GridContainer { Columns = 4 }).Grow(); strip.AddThemeConstantOverride("h_separation", 24); strip.AddThemeConstantOverride("v_separation", 8);
         // The keys are read down each column, and the words of a column start on one line.
         int rows = (keys.Length + 3) / 4; int[] caps = [58, 98, 58, 46];
         for (int i = 0; i < rows * 4; i++) { var r = strip.Add(Kit.Row(12)).Grow(); if (i % 4 * rows + i / 4 is var k && k < keys.Length) { r.Add(Kit.Row(0)).Min(caps[i % 4]).Add(Cap(keys[k].Key)); r.Add(Kit.Label(keys[k].What, 15, Ui.Dim)); } }

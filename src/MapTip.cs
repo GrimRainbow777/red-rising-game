@@ -31,7 +31,7 @@ public partial class MapTip : PanelContainer
 
     public void ShowRegion(MapStage map, int region, int owner, RegionView? now, Rect2 room, Vector2 at, Rect2 mark)
     {
-        var info = Lore.Regions[region]; var v = map.View; var c = map.OwnerColor(owner); var col = Begin(info.Name, info.Kind, owner switch { Region.Minor => Kit.Badge("minor", Ui.Text, 52), Region.Rebels => Kit.Badge("rising", c, 52), _ => Kit.Badge(owner == v!.Seat ? v.Me.Id : v.Rival(owner)!.Id, 64) }, Holder(v, owner, region), owner == Region.Minor ? Ui.Text : c);
+        var info = Lore.Regions[region]; var v = map.View; var c = map.OwnerColor(owner); var col = Begin(info.Name, info.Kind, owner switch { Region.Minor => Kit.Badge(Ui.Holder(region), Ui.Text, 52), Region.Rebels => Kit.Badge("rising", c, 52), _ => Kit.Badge(owner == v!.Seat ? v.Me.Id : v.Rival(owner)!.Id, 64) }, Holder(v, owner, region), owner == Region.Minor ? Ui.Text : c);
         if (v != null && now != null)
         {
             var guard = col.Add(Kit.Row(20)); if (now.Troops is { } n) Count(guard, $"{n}", n == 1 ? "legion" : "legions"); else Count(guard, "?", "legions, nobody knows"); if (now.Forts > 0) Count(guard, $"{now.Forts}", now.Forts == 1 ? "fort" : "forts");
@@ -40,7 +40,7 @@ public partial class MapTip : PanelContainer
             void Gain(string icon, double x) { if (x < .05) return; worth.Add(Kit.Icon(icon, 18, Ui.Text)); worth.Add(Kit.Label(x.ToString(x < 9.95 ? "0.#" : "0", System.Globalization.CultureInfo.InvariantCulture), 17, Ui.Text, Ui.CondBold)); }
             Gain("credits", with.Credits - none.Credits); Gain("helium", with.Helium - none.Helium); Gain("influence", with.Influence - none.Influence); worth.Add(Kit.Label("each turn", 15, Ui.Dim));
             if (now.Rising is { } rise && owner != Region.Rebels) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon("rising", 18, Ui.RebelRed)); r.Add(Kit.Label("Rising", 15)); r.Add(new Meter(rise, Ui.RebelRed.Darkened(.1f), 5, Balance.CrackdownFrom, Balance.UprisingFrom)).Grow(); r.Add(Kit.Label($"{Math.Floor(rise):0}%", 17, Ui.RebelRed, Ui.CondBold)); }
-            if (region == v.Throne) Line(col, "claim", $"Whoever holds it can claim {v.Prize}.");
+            if (region == v.Throne) Line(col, "citadel", $"Whoever holds it can claim {v.Prize}.");
             else if (Balance.Perk(region, v.IsMine(region)) is { } perk) { if (perk.StartsWith(info.Kind, StringComparison.OrdinalIgnoreCase) && perk.IndexOf(". ", StringComparison.Ordinal) is > 0 and var dot) perk = perk[(dot + 2)..]; int end = perk.IndexOf(". ", StringComparison.Ordinal); Line(col, "world", end < 0 ? perk : perk[..(end + 1)]); }   // the first sentence often only says again what the place is
             if (now.StrikeEnds >= v.Turn) Line(col, "red", $"On strike until turn {now.StrikeEnds + 1}", Ui.Bad);
         }

@@ -83,7 +83,7 @@ public static class LessonDialog
         var (_, list) = Teach.Stage(c, "The lessons", "Leave whenever you like, dominus. I keep a list, and I have never lost one. The match and your plans will wait for you.", 168);
         Teach.Chapters(list, l.Learned, now, n => { if (n == now || over) { Close(); return; } g.CloseModal(); guide.SkipTo(n); }, "Click to go there. What you miss on the way is given to you.");
         var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Go on", () => { if (l.Paused) guide.Pause(false); Close(); }, look: Look.Primary, icon: "play")).Grow().Min(0, 46);
-        if (!over && !l.Paused) row.Add(Kit.Button("Pause the lessons", () => { guide.Pause(true); Close(); }, tip: "Pause the lessons\nPlay on alone for a while. Festus waits in a corner until you call him.", icon: "endturn")).Grow().Min(0, 46);
+        if (!over && !l.Paused) row.Add(Kit.Button("Pause the lessons", () => { guide.Pause(true); Close(); }, tip: "Pause the lessons\nPlay on alone for a while. Festus waits in a corner until you call him.", icon: "time")).Grow().Min(0, 46);
         if (!over && now < Guide.Chapters.Length - 1) row.Add(Kit.Button("I know this, skip it", () => { g.CloseModal(); guide.SkipTo(now + 1); }, tip: "Skip this chapter\nGoes on with the next one. You still get what this one would have brought you.", icon: "check")).Grow().Min(0, 46);
         row.Add(Kit.Button("Leave to menu", () => { guide.Keep(); g.Main.ShowMenu(); }, tip: "Leave to menu\nYou can go on from exactly here on another day.", icon: "menu")).Grow().Min(0, 46);
         c.Add(new Keys(k => { if (k == Key.Escape) { Close(); return true; } return false; }));
@@ -96,7 +96,7 @@ public static class LessonDialog
         var (_, list) = Teach.Stage(c, "That is all I can teach you, dominus", "The rest is practice, luck and good tailoring. If you forget something, Help at the top right knows it. In your first match I will leave you a note now and then.", 168);
         Teach.Learned(list); c.Add(Kit.Rule()); var line = c.Add(Kit.Row(12)); line.Add(Kit.Icon("globe", 22, Ui.Text)); line.Add(Kit.Label("A good first match: Mars, 40 turns, two gentle rivals. It takes an evening.", 16, Ui.Text, wrap: true));
         var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Play that match", () => g.Main.Start(LocalMatch.New(Teach.First)), look: Look.Primary, icon: "play", tip: "Play that match\nHouse Augustus against House Bellona and House Julii.")).Grow().Min(0, 48);
-        row.Add(Kit.Button("Choose for myself", () => g.Main.ShowMenu(true), icon: "claim")).Grow().Min(0, 48); row.Add(Kit.Button("Main menu", () => g.Main.ShowMenu(), icon: "menu")).Grow().Min(0, 48);
+        row.Add(Kit.Button("Choose for myself", () => g.Main.ShowMenu(true), icon: "solar")).Grow().Min(0, 48); row.Add(Kit.Button("Main menu", () => g.Main.ShowMenu(), icon: "menu")).Grow().Min(0, 48);
         c.Add(new Keys(k => { if (k == Key.Escape) { Dialogs.End(g); return true; } return false; }));
     }
 }

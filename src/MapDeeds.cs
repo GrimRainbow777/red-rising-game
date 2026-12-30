@@ -146,11 +146,11 @@ public partial class MapStage
         if (h.Region < 0 || !Target(h.Region, out var at, out _, out _, out _)) return; void Icon(string name, Color c, float r, Vector2 off, float a) => l.DrawTextureRect(MapArt.Smooth(Ui.Icon(name)), new Rect2(at + off - new Vector2(r, r), 2 * r * Vector2.One), false, c.Alpha(a * gone));
         var mine = SideColor(h.Attacker).Lightened(.2f); switch (h.Kind)
         {
-            case HappeningKind.Praetorians: { float turn = MapGeo.Smooth(.7f, 1.2f, t); Icon("claim", SideColor(h.Defender).Lightened(.2f).Lerp(mine, turn), 34 * (1 + .25f * MathF.Sin(turn * MathF.PI)), new(0, -84 - 12 * MathF.Sin(turn * MathF.PI)), into); break; }
+            case HappeningKind.Praetorians: { float turn = MapGeo.Smooth(.7f, 1.2f, t); Icon("praetorian", SideColor(h.Defender).Lightened(.2f).Lerp(mine, turn), 34 * (1 + .25f * MathF.Sin(turn * MathF.PI)), new(0, -84 - 12 * MathF.Sin(turn * MathF.PI)), into); break; }
             case HappeningKind.Triumph: Icon("triumph", h.Success ? mine : mine.Lerp(Ui.Mute, MapGeo.Smooth(1.1f, 1.5f, t)), 32, new(0, -88 + (h.Success ? 0 : 20 * MapGeo.Smooth(1.1f, 1.7f, t))), into); break;
-            case HappeningKind.Mines: Icon("mine", Ui.RebelRed.Lightened(.15f), 30, new(0, -82), MapGeo.Smooth(.8f, 1.1f, t)); break;
+            case HappeningKind.Mines: Icon(GameScreen.Means(h.Detail), Ui.RebelRed.Lightened(.15f), 30, new(0, -82), MapGeo.Smooth(.8f, 1.1f, t)); break;
             case HappeningKind.Oath: if (h.Attacker >= 0) Sign(l, h.Attacker, at + new Vector2(0, -84), 24, into * gone); break;
-            case HappeningKind.Truth: Icon("signal", h.Success ? mine : Ui.Mute, 28, new(0, -84), into); break;
+            case HappeningKind.Truth: Icon("truth", h.Success ? mine : Ui.Mute, 28, new(0, -84), into); break;
         }
     }
     /// <summary>A holoCan over a province. It shows the sign of the Society, the picture tears, and then there is the crest of whoever has bought it, a curve that rises instead of falling, nothing at all, or the helm.</summary>

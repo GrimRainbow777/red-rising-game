@@ -108,7 +108,7 @@ public partial class StancePicker : VBoxContainer
             var row = c.Add(Kit.Row(0)); foreach (char s in Duels.All) row.Add(new StanceButton(s, chosen && plan[i] == s, () => { string from = chosen ? plan : new string(answer, Duels.Rounds); changed(from[..n] + s + from[(n + 1)..], mercy); })).Grow();
         }
         if (!toDeath) return;
-        var end = this.Add(Kit.Row(20)); end.Add(Line("fear", $"If {name} wins", Ui.Dim, Ui.Text, 16)).Mid();
+        var end = this.Add(Kit.Row(20)); end.Add(Line("bad", $"If {name} wins", Ui.Dim, Ui.Text, 16)).Mid();
         end.Add(Kit.Choice([(false, $"{foe} dies", $"A death\nThe Golds approve: +{Balance.Stakes(Balance.ToTheDeath).Gold:0} loyalty. A younger champion takes the place, and their House gains a just cause for war against you."),
             (true, "Show mercy", $"Mercy\n{Balance.MercyFame:0} more standing, and no debt of blood. Your Golds lose {Balance.MercyGold:0} loyalty, because they came to see an ending. {foe} lives, and trusts their own House {Balance.MercyDebt:0} less.")], mercy, m => changed(plan, m), font: 15)).Min(400);
     }
@@ -146,7 +146,7 @@ public static class DuelStrip
             bool first = d.First(i); char x = d.Challenger[i], y = d.Defender[i]; var box = row.Add(new RichBox()).Tip($"Round {i + 1}\nHouse {Lore.Of(a).Name} fights {Duels.Name(x)}, House {Lore.Of(b).Name} fights {Duels.Name(y)}. " + (Duels.Edge(x, y) switch { 0 => "Neither stance is better.", > 0 => $"{Duels.Name(x)} beats {Duels.Name(y)}.", _ => $"{Duels.Name(y)} beats {Duels.Name(x)}." }) + $" House {Lore.Of(first ? a : b).Name} wins the round.");
             box.Add(Kit.Card(out var c, 8, gap: 2, bg: new Color(1, 1, 1, .05f))).Quiet(); var top = c.Add(Kit.Row(8)).Quiet(); Side(top, a, x, first); top.Add(Kit.Label($"{i + 1}", 15, Ui.Dim, Ui.CondSemi)).Quiet(); Side(top, b, y, !first);
         }
-        var (icon, text) = d.End switch { "death" => ("fear", "To the death"), "mercy" => ("relief", "Spared"), _ => ("check", "Yielded") }; var end = row.Add(Kit.Row(6)).Quiet(); end.Add(Kit.Icon(icon, 17)); end.Add(Kit.Label(text, 15, Ui.Dim)).Quiet(); return row;
+        var (icon, text) = d.End switch { "death" => ("death", "To the death"), "mercy" => ("spared", "Spared"), _ => ("yielded", "Yielded") }; var end = row.Add(Kit.Row(6)).Quiet(); end.Add(Kit.Icon(icon, 17)); end.Add(Kit.Label(text, 15, Ui.Dim)).Quiet(); return row;
     }
     static void Side(Container row, HouseId h, char stance, bool won)
     {

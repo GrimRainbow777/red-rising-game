@@ -2,7 +2,7 @@
 
 One notion, one icon. One icon, one notion. All of them are drawn by us with the programs in this folder (`tools/icons/`) and written to `assets/icons/`. This file is also in the project folder as `work/v6/icons-plan.md`. Change it here and copy it there.
 
-State: the 16 pilots are drawn and stand in `assets/icons/`. Everything else in the lists below is still open. `python3 tools/icons/sheet.py --plan` names what is missing.
+State: all icons of the plan and 25 signs for the minor Houses are drawn, judged as one family and used in the game. Not used yet: `archive` and the four `hc_*`, because the HC draws the signs of its channels itself (`HcSign`). To add one: draw it in a `set_*.py`, add its line here, run `draw.py` and an import.
 
 ---
 
@@ -85,9 +85,9 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | name | notion | where | shows |
 |---|---|---|---|
 | `land` | provinces, how many somebody holds | rivals, claim, event cards, "Your lands", "Neighbors" (was `map`) | the marker of the map: a triangle on its point with a battlement on its upper edge, the next province in the shade behind it |
-| `map` | the flat map, "show on the map" | bottom bar, news, "Look at the map", event dialog | a sheet folded into three panels (lit, shaded, lit), a dashed lane across it, and the marker of a province over its upper edge |
+| `map` | the flat map, "show on the map" | bottom bar, news, "Look at the map", event dialog | a sheet folded into three low panels, a lane on it, and over it a large triangle on its point |
 | `globe` | the globe | bottom bar, "Show me", tutorial | a ball with a lit and a shaded half, two meridians and the equator as cuts, the axis sticking out at 60 degrees |
-| `solar` | all worlds | bottom bar, path, setup "Map", help | the Sun with its rays in a corner, one orbit, three balls on it, the largest with a ring. Arcs around a quarter of a disc alone are the sign of a news feed |
+| `solar` | all worlds | bottom bar, path, setup "Map", help | the edge of the Sun fills the left side, two orbits in the shade, a ball on the one and a world with a ring on the other. A quarter of a Sun in a corner with thin arcs was too busy |
 | `world` | somebody rules a whole world | rivals, map news, bonus in the tooltip | the horizon of a world with two craters, the flag of a House flying over it. A standard with a crossbar on a ball turned into a little man |
 | `city` | a city, visiting it, listening to its people | province panel, path, help | the spires of Agea: three towers of different height with bridges between them, no dome (that is `fort`) |
 | `citadel` | the throne province: the Citadel, the palace of Agea | goal "hold it", province note, tooltip (was `claim`, `fort`), claims on the map | a stepped hill with a gate, two small spires, and over it the tower like a sword |
@@ -95,30 +95,30 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | `market` | markets | province panel, build, map, city | an awning cut into stripes on two posts, a coin below |
 | `dock` | the docks of Phobos, docks open to all | orders, Phobos, events from the docks, "open docks" | the gate of a dock: a beam on two legs, left lit, right shaded, and a ship on its way out. A fork with clamps was a hedge at 20 pixels |
 | `dock_toll` | the toll at Phobos | choice at Phobos, note, rivals (was `dock`) | the same gate, a coin in it |
-| `dock_closed` | closed docks | choice at Phobos, note, rivals (was `dock`) | the same gate, shut by four bars |
+| `dock_closed` | closed docks | choice at Phobos, note, rivals (was `dock`) | the gantry of `dock` with the ship in the shade behind a striped barrier. Bars turned into a list |
 | `port` **B** | the port of a city | city marks (was `ship`) | a shuttle with swept wings and a window, straight up over a pad, two flames in the shade |
-| `station` | stations of the Belt, moons and satellites, closed stations | province notes, list of provinces in help (was `ship`) | a spindle in space with a ring around it, seen from the side. A wheel from the front was a gear |
-| `lane` **B** | a fleet lane between two worlds | orders and neighbors "crosses space", help (was `ship`) | two worlds, a large lit one and a small shaded one, an arch of dashes from one to the other, and a ship at its top. A straight line with a ball at each end is a dumbbell, a curved one a bomb |
+| `station` | stations of the Belt, moons and satellites, closed stations | province notes, list of provinces in help (was `ship`) | a station from the side, tilted by 30 degrees, between two pairs of panels. A wheel is a steering wheel, a spindle with a ring is a spinning top |
+| `lane` **B** | a fleet lane between two worlds | orders and neighbors "crosses space", help (was `ship`) | two balls, a large lit one and a small shaded one, and two chevrons that lead from one to the other |
 | `minor` | a minor House, its provinces | map, badges, screens of the city, help | the front of a villa: a gable with the sign of a House in it, two columns, an arched door |
 | `court` | courting a minor House, its trust, a province joins | orders, map, bar "Trust", help | the noble rose: a bud with a spiral cut, one petal lit, one shaded, two leaves |
-| `praetorian` | the Praetorian Guard, the home fleet of the Sovereign | goal, rivals, crown panel, help (was `fort`, `ship`, `claim`) | the serpent helm: a narrow helmet, slanted eyes, a chin that ends in two fangs, behind it a hood of scales in the shade |
+| `praetorian` | the Praetorian Guard, the home fleet of the Sovereign | goal, rivals, crown panel, help (was `fort`, `ship`, `claim`) | a tall shield with the crescent of Luna between two lances. Every helmet that looks like a serpent becomes the skull of `fear` at 20 pixels |
 | `scepter` | the Dawn Scepter, consent of the Senate | goal, rivals (was `influence`) | a rod at 48 degrees with a rising sun as its head, the pyramid cut into it, and in the pyramid the withered heart of the Obsidian warlord |
 
 ## Set 3, `set_war.py`: war, fleets, the Rising, the razor (done)
 | name | notion | where | shows |
 |---|---|---|---|
 | `march` | moving legions | orders, map, "Move or attack" | a gravBoot from the side with three short wings at its heel, two flames under its sole. Without the wings it was a boot for the ice |
-| `recruit` | raising legions | orders, map, city, hints (was also lancer, Obsidians) | the breastplate of recoilArmor: wide shoulders, a waist at 60 degrees, two chevrons pointing up across it, two plates below |
+| `recruit` | raising legions | orders, map, city, hints (was also lancer, Obsidians) | the breastplate of recoilArmor in one piece, with one chevron cut into it |
 | `war` | at war, declaring war | orders, rivals, news, help | two stiff razors, crossed with their points down, the sign of a House between the grips |
 | `truce` | a truce between Houses | orders, rivals, news, help (was `parley`) | a razor whose blade has become a branch of laurel |
 | `parley` | terms with rebels | orders, map, news, help | two people at one table: a House in the light, a horned helmet of the Rising in the shade |
 | `ship` | the fleet, sending it | orders, rivals, bottom bar, tooltip of worlds | a torchShip from above, a stepped wedge on its way to the upper right, two slits for its guns, three burning engines |
-| `prize` | captured ships | rivals, fleet panel, help (was `ship`, `dock`) | the same ship upright between the leaves of a laurel |
+| `prize` | captured ships | rivals, fleet panel, help (was `ship`, `dock`) | the ship from above, lit, in a laurel that lies wholly in the shade |
 | `shelling` | guns: fire on their fleet | three ways to meet a fleet (was `attack`) | a railgun turret on a hull, two long barrels at 30 degrees, a burst of muzzle fire |
-| `boarding` | board their ships | the same (was `attack`) | a leechCraft: a drop with two claws and three teeth that has burned a hole into a hull |
+| `boarding` | board their ships | the same (was `attack`) | a leechCraft like a bolt breaks through a wall, two pieces fly |
 | `voices` | speak to their crews | the same (was `attack`) | a speaking horn, a wedge and three arcs, the last arc broken |
 | `triumph` | a Triumph | orders, hints, news, help | a white horse that rears before a spoked wheel, the curved box in the shade. With a person in the box it was a wheelchair, without the horse a cannon |
-| `uprising` | a province rises, a massacre | news, help (was `attack`) | a slingBlade held up by a fist, two raised fists in the shade beside it |
+| `uprising` | a province rises, a massacre | news, help (was `attack`) | somebody in a crowd holds up a slingBlade: one lit arm, two shaded people |
 | `strike` | a strike | hints, news, help (was `relief`, `red`) | a miner with helmet and lamp, his arms folded. A clawDrill with a bar across it only said: no mine |
 | `raid` | a raid of the Rising | news, help (was `hidden`) | the demonHelm: two horns, two slanted slits, a mouth with teeth, open like a scream |
 | `fallen` | a House falls | goal, news (was `exit`, `fear`) | the sign of a House in three pieces that slide apart |
@@ -130,7 +130,7 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | `stance_bind` | the bind | the same | a lash wrapped twice around a stiff blade |
 | `yielded` | a duel ends: somebody yields | result of a duel (was `check`) | a razor lying flat under an open hand |
 | `spared` **B** | a duel ends: mercy | result of a duel (was `relief`) | a kneeling person beside a razor that stands in the ground. A razor at the shoulder made him a rifleman |
-| `death` | a duel ends: death | result of a duel (was `fear`) | a razor stuck upright in the ground behind somebody who lies under a cloth |
+| `death` | a duel ends: death | result of a duel (was `fear`) | a grave: a razor in the ground with a helmet on its grip. No body |
 
 ## Set 4, `set_people.py`: people and Colors (done)
 | name | notion | where | shows |
@@ -139,13 +139,13 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | `fear` | fear as a measure | Colors, events | a skull with a jaw of straight cuts. Only here |
 | `favor` | favoring a Color | orders, help (was `loyalty`) | an open hand, the heart above it |
 | `intimidate` | frightening a Color | orders, help (was `fear`) | a thumper, the baton of the Grays, across the whole square, a bolt on each side of its head. A hand around it was too much |
-| `crackdown` | a crackdown | orders, map, help | a Gray behind his shield with the pyramid on it, the thumper raised. A fist that comes down was a jellyfish |
+| `crackdown` | a crackdown | orders, map, help | a Gray behind his shield, thumper raised, all with a lit left half and a shaded right one |
 | `relief` | relief, bread for a province | orders, map, help | a loaf of bread under an ear of wheat. A crate with an ear in it was a potted plant, a loaf between two ears a rabbit |
 | `informants` | informants, spying | orders, map, province, duel hints, quiet news | an eye whose pupil is the pyramid, a brow in the shade above it |
 | `cunning` | cunning as a skill, manners of a rival | people, rivals, setup | the horse of a bloodchess set, all planes and one eye |
 | `lead` | command as a skill of people | people, lancers (was `command`) | somebody who points the way, a follower in the shade under the arm. The baton with wings was too close to `hc_legions` |
 | `imperator` | the office of Imperator | circle, events, help | a helmet from the front with a high crest across it, an arch of five plates |
-| `politico` | the office of Politico | circle, events, news from the Politico | a head with two faces, one lit, one in the shade. The puppet was a man who lifts weights |
+| `politico` | the office of Politico | circle, events, news from the Politico | one head with two faces, a wide gap between them and long noses, or it is the helmet of `legion` |
 | `heir` | the office of Heir, the champion | circle, events | a circlet of three points, the middle one is a razor, the sign of a House on the band |
 | `lancer` | a lancer in waiting | circle, rivals, help (was `recruit`) | a lance with a pennon cut at 60 degrees, a person under it |
 | `appoint` | giving an office | orders, help | a person, six leaves of a laurel around the head. On steps it was a pawn |
@@ -155,7 +155,7 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | `guest` | a guest as a pledge | orders, rivals, circle, help (was `circle`, `parley`) | a person in a golden cage |
 | `guest_home` | sending the guest home | orders (was `loyalty`) | the same cage, open on its right, the person outside and larger |
 | `guest_dead` **B** | killing the guest | orders (was `blade`) | the goblet of `reward`, tipped over, two drops |
-| `oath` | an oath, somebody kneels | event, news (was `loyalty`) | a kneeling person, both hands on a razor that stands on its point |
+| `oath` | an oath, somebody kneels | event, news (was `loyalty`) | somebody kneels and holds a razor level over the head with a straight arm. An upright razor beside the kneeler is `spared` |
 | `cause` | a just cause for war | rivals, hints (was `claim`) | the white glove, thrown: cuff up, five fingers spread downward |
 | `grudge` | does not forget a broken word | rivals (was `lock`) | a tally of four bars, a razor as the fifth stroke: somebody keeps count |
 
@@ -163,7 +163,7 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | name | notion | where | shows |
 |---|---|---|---|
 | `hc_society` | the channel of the Society | HC, first channel | the sign of the Society as the books describe it: the pyramid, a bar along each of its three faces, a circle around it |
-| `hc_legions` | the channel of the legions | HC | the cloth of a legion on a crossbar, the closed helmet of a Gray cut out of it, a fringe of ticks below, the pyramid on top (wings on a pole belong to `lead`) |
+| `hc_legions` | the channel of the legions | HC | the cloth of a legion on a crossbar with the pyramid on top, a large helmet cut out of it, a fringe |
 | `hc_circuit` | the dueling circuit | HC | a razor upright in a ring, and the ring is a second razor, a lash that closes around it: the Bleeding Place from above |
 | `hc_net` | the holoNet, where nobody holds the pen | HC, in the red of the Rising | a net of nodes and straight lines in the shape of the pyramid, its top torn out |
 | `live` | live pictures | HC, badge | a triangle that points right in the middle, two arcs on each side |
@@ -173,14 +173,14 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | `screens_bend` | bending the story | orders (was `cunning`) | the holoCan, a silver stylus writes on it |
 | `screens_black` | blacking out the screens | orders (was `hidden`) | the holoCan, struck out by a bar |
 | `signal` | an unlawful broadcast, the Rising steals the signal | event, news | a mast like the Sigil of the Greens, its waves jagged and not round |
-| `letter` | a message, answers to messages, a letter from Luna | events, help (was `news`, `influence`) | a folded letter. Its flap is the triangle of a House, a round seal holds the tip |
-| `sell` | selling helium-3 | orders, trade (shared its picture with `bribe`) | three balls of helium-3 in the shade above, an arrow down to a coin in front (what you get is lit and in front) |
-| `buy` | buying helium-3 | orders, trade (was `helium`) | the coin in the shade above, an arrow down to three balls of helium-3 in front |
+| `letter` | a message, answers to messages, a letter from Luna | events, help (was `news`, `influence`) | a letter, its flap is the sign of a House, and a seal with two ribbons holds it |
+| `sell` | selling helium-3 | orders, trade (shared its picture with `bribe`) | three small balls in the shade above on the left, an arrow, a coin twice as large in front |
+| `buy` | buying helium-3 | orders, trade (was `helium`) | a small coin in the shade above on the left, an arrow, three large balls in front |
 | `quota` | the quota of the mines | Colors, orders, help (was `mine`) | a drill beside a rule with its marks |
 | `cruelty` | cruel means in general | province, help, news (was `mine`, `hidden`) | a back with three marks of the lash |
 | `plague` | a false plague | orders (was `mine`) | a germ with the mark of the Society in it |
 | `vipers` | planted vipers, pitvipers | orders, event (was `mine`) | a pitviper that rears up, an S with a light back and a dark belly, two fangs |
-| `gas` | gas in the shafts | orders (was `mine`) | the end of a pipe in the wall, two curls of gas come out of it |
+| `gas` | gas in the shafts | orders (was `mine`) | a pipe in the wall, and a cloud that sinks out of it. Curls were the sign for wind |
 
 ## Set 6, `set_laws.py`: the nine reforms and the events (done)
 Sigils stay where a Color speaks: the Coppers bring the books, the Blues report from the fleet, the oldest families invite in gold, a gift from Luna comes in silver.
@@ -189,23 +189,23 @@ Sigils stay where a Color speaks: the Coppers bring the books, the Blues report 
 | `law_lungs` | Shaft Safety Edict | reforms, rivals (all nine were `reform`) | the hood of a frysuit with its faceplate, a filter at the mouth and an air hose |
 | `law_laurel` | Honest Laurel, the same clan again | reforms, event "laurel" | the prize: a box with a ribbon, and the bow is four leaves of laurel |
 | `law_charter` | Silver Charter | reforms | a deed with a turned corner and a great seal, the arrows of the Silvers pressed into it |
-| `law_census` | Copper Census | reforms | nine persons in a table, five of them counted (lit) |
-| `law_sect` | Blue Sect Privileges | reforms, event "sect" | a bald head in profile, a line of three stars on its temple. A second head behind it turned into long hair |
+| `law_census` | Copper Census | reforms | six persons in two rows, four of them ticked off (lit) |
+| `law_sect` | Blue Sect Privileges | reforms, event "sect" | a bald head, three stars on the temple |
 | `law_pension` | Pensions Paid in Full | reforms | the helmet of `legion`, a coin in front of it |
 | `law_quality` | Quality Control Mandate | reforms | a key, because the Board may open every door. Its bow is an eye |
 | `law_merit` | Old Merit | reforms | half a pyramid with stairs on one side, a person at the top. Leaning ladders and a stair in the middle turned into a drilling rig |
 | `law_sky` | Open the Sky | reforms | broken rock on both sides, the Sun with five rays breaks out between them |
-| `tunnel` | a tunnel collapses | event "collapse" (was `mine`) | a round tunnel whose roof cracks, two blocks still fall, three lie in it. A hanging lamp turned it into a church bell |
+| `tunnel` | a tunnel collapses | event "collapse" (was `mine`) | two props, the beam above them broken, three rocks |
 | `song` | the forbidden song | event "song" | a note cut like the Sigil of a Red: a disc with a triangle that points down, a stem, two bars |
-| `cells` | a prisoner | event "deserter" (was `lock`) | a person behind bars, both hands on them. Two manacles are the sign for a link |
-| `carver` **B** | the carver downstairs | event "carver" (was `hidden`) | a scalpel, point down, with the wings of a Gold's Sigil |
+| `cells` | a prisoner | event "deserter" (was `lock`) | two hands on the bars, nothing behind them |
+| `carver` **B** | the carver downstairs | event "carver" (was `hidden`) | a scalpel on the diagonal and a seam with two stitches. With wings it was a badge |
 | `mourning` | a debt of blood | event "bloodprice" (was `blade`) | a haemanthus that bows its head, one petal falls |
 | `shortweight` **B** | light cargo | event "shortweight" (was `dock`) | a balance that hangs askew, the crate goes up and the coin goes down |
 | `opera` **B** | an evening at the opera | event "opera" (was `song`) | a mask on a rod, one half laughs, the other weeps |
-| `stranger` **B** | boots at the door | event "stranger" (was `city`) | a pair of boots on the doorstep, as in the title of the event. No door, there are enough of them |
-| `slingblade` | slingBlades on the walls | event "slingblades" (was `rising`) | one slingBlade: a half moon on a hinge, a long grip |
+| `stranger` **B** | boots at the door | event "stranger" (was `city`) | two footprints, the farther one in the shade. A boot is `march` |
+| `slingblade` | slingBlades on the walls | event "slingblades" (was `rising`) | half a moon on a short grip with a collar. A pin in the joint made it a magnifying glass |
 | `hideout` | the hidden base | event "base", news, help (was `hidden`, `lock`) | a rock with a round hole in it, a hatch with a wheel rolled half aside |
-| `hidden_city` | the city that is on no map | event "refuge", help (was `hidden`, `city`) | towers that hang from the roof of a cave, lamps in them, the low roofs of the old city below |
+| `hidden_city` | the city that is on no map | event "refuge", help (was `hidden`, `city`) | three towers that hang from a roof of rock, with one to three lit floors cut out |
 | `hidden` **B** | you cannot see it, unknown | help, unknown garrisons | a ghostCloak: one half of a person is there, the other is strips that have slipped |
 
 ## Set 7, `set_tools.py`: the interface itself
@@ -218,7 +218,7 @@ These may be the simplest ones, but they are cut by the same hand.
 | `close` | close, take away, not fulfilled | everywhere | a cross of two bars with a lit and a shaded side, no circle |
 | `warning` | this needs you now, a danger, a broken save | province list, bottom bar, alarms, saves (was `fear`, `lock`) | the pyramid with a bolt struck out of it, a narrow right face in the shade |
 | `good` **B** | good news | HC, rivals "strength" (was `check`) | a small sun over a level line |
-| `bad` **B** | bad news, a weakness | HC, rivals "problem" (was `fear`) | a storm cloud, three starShells fall from it. It is the partner of `good`: sun and storm. The broken laurel looked like `standing`, a broken column like a hammer |
+| `bad` **B** | bad news, a weakness | HC, rivals "problem" (was `fear`) | a storm cloud with three streaks of rain. StarShells may not fall from it, they mean `rain` |
 | `play` | go on, start | pause, tutorial, HC | a triangle that points right, its lower face in the shade |
 | `undo` | take an order back | orders | an arrow that turns back, a three-quarter ring with a 60 degree head, the end of the way in the shade |
 | `back` | back to the page before | menu (was `undo`) | an arrow head pointing left with a level bar |
@@ -264,14 +264,10 @@ These may be the simplest ones, but they are cut by the same hand.
 
 ---
 
-# Part 3: what has to change in the code
-The names in the code are strings, and a missing file is an error at run time. So first the SVGs and an import, then the code. Search for the old name and decide by the notion, not by the name.
-- `GameScreen.IconOf(Order)`: Favor `favor`, Intimidate `intimidate`, SetQuota `quota`, Suborn `bribe`, OfferTruce `truce`, Sell `sell`, Buy `buy`, Fleet by its Choice (`ship` when it only moves, `shelling`, `boarding`, `voices` when it meets somebody), Cruelty by its Key, Hostage `guest`, SendHome `guest_home` or `guest_dead`, Truth `truth`, Docks by its Choice, Screens by its Key, Reform `law_` + Key, Recruit with Key "obsidians" `obsidian`.
-- `GameScreen.Tone(NewsKind)`: Good `good`, Bad `bad`, Info `informants`. The four channels of the HC take `hc_*`.
-- `MapTip.Show`: Uprising by its Mood (`strike`, `raid`, `uprising`), Betrayal `betray`, Truce `truce`, Base `parley` or `hideout`, Docks, Screens and Mines by their Detail, Hostage `guest`, Praetorians `praetorian`, Truth `truth`, Oath `oath`, Fallen `fallen`.
-- `MapSheet.icons` is the list of what the markers of the map may use. Whatever `MapOverlay`, `MapHavens`, `MapSights` stamp must be in it: add `citadel`, `obsidian`, `quota` and what else they get. The sheet is 6 cells wide and grows by itself.
-- `MapDeeds`, `MapPlay`: `claim` for a claim, `praetorian` for the Guard, `truth`, `cruelty` for the mines.
-- `WindowParts.Skills`: Command `lead`. `WindowParts.IconOf(Office)` stays.
-- `DecideDialog`: the table of events, see set 6. `DuelDialog.End`: `death`, `spared`, `yielded`.
-- `HelpDialog`, `HowToPage`, `TutorialScript.Chapters`, `HudGoal.Way`, `SideCrown`, `SideFleet`, `SideRealm`, `Pacts`, `RivalsWindow`, `CircleWindow`, `NewsWindow`, `PauseDialog`, `SetupPage`, `EndDialog`, `CityHud`: by the column "where" above.
-- When the last old picture is gone: delete `tools/make_icons.py`, the icons nobody uses, the entry "Icons" in `CreditsPage.cs` and the lines about game-icons.net in `CREDITS.md`.
+# Part 3: where the code picks an icon
+The names are strings, and a missing file is an error at run time. So first the SVG and an import, then the code. No icon stands for two notions, and no notion has two icons.
+- `GameScreen.IconOf(Order)` for every order, with `Means`, `Meeting`, `Docks` and `Screens` for the kinds of an order. `GameScreen.Tone(NewsKind)` for the news.
+- `Ui.Holder(region)` for whoever holds a province that belongs to no great House: `minor_` and the family, `praetorian`, or `obsidian`. `minor` alone stands for minor Houses in general and on small marks.
+- `HcLive.Sides` for the deeds in the news, `MapOverlay.PlanIcon` for plans on the map. Whatever the map stamps must be in `MapSheet.icons`.
+- `DecideDialog.Of` for the events, `WindowParts.Skills` and `IconOf(Office)` for people, `HelpDialog` for the manual.
+- `Kit.Icon(name)` everywhere else.

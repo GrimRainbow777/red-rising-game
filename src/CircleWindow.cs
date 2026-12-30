@@ -26,7 +26,7 @@ public sealed class CircleWindow : GameWindow
         VBoxContainer Next() { if (!first) row.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1); first = false; return row.Add(Kit.Col(7)).Grow(true, true); }
         foreach (var o in Enum.GetValues<Office>()) Place(Next(), o, V.Me.Circle.Find(p => p.Office == o)); if (V.Me.Lancer is { } waiting) Waiting(Next(), waiting);
         string rule = $"Below {Balance.Breaking} loyalty, any of them may betray you."; if (V.Me.Lancer != null) return;
-        col.Add(Line("recruit", rule + " Nobody waits for an office. Now and then somebody with great talent and no name kneels in your hall.", Ui.Mute, Ui.Dim, 14, "The lancer in waiting\nAccept such an oath, and the lancer steps in at once when somebody in the circle falls or leaves. You can also give them an office yourself. The old families do not like it."));
+        col.Add(Line("lancer", rule + " Nobody waits for an office. Now and then somebody with great talent and no name kneels in your hall.", Ui.Mute, Ui.Dim, 14, "The lancer in waiting\nAccept such an oath, and the lancer steps in at once when somebody in the circle falls or leaves. You can also give them an office yourself. The old families do not like it."));
     }
 
     // ------------------------------------------------------------ one place in the gallery
@@ -91,7 +91,7 @@ public sealed class CircleWindow : GameWindow
     /// <summary>The fourth place: a lancer without an office. One click puts them into any of the three.</summary>
     void Waiting(Container c, Person p)
     {
-        Head(c, "recruit", "Lancer", "Waits for an office", $"The lancer in waiting\nSteps in at once when somebody in the circle falls or leaves.\nLoses {-p.Feels(Balance.WaitingDrift(V.Pace)):0.0} loyalty each turn without an office, and leaves below {Balance.Breaking}.");
+        Head(c, "lancer", "Lancer", "Waits for an office", $"The lancer in waiting\nSteps in at once when somebody in the circle falls or leaves.\nLoses {-p.Feels(Balance.WaitingDrift(V.Pace)):0.0} loyalty each turn without an office, and leaves below {Balance.Breaking}.");
         Picture(c, p, null); Speaks(c, Say(p)); Nature(c, p); Loyalty(c, p, $"Wants to be {p.Wants}. ");
         c.Add(Kit.Spring()).Grow(false, true); var acts = c.Add(Kit.Col(6)); Reward(acts, p); foreach (var o in Enum.GetValues<Office>()) Raise(acts, p, o);
     }
@@ -114,7 +114,7 @@ public sealed class CircleWindow : GameWindow
 
     void Loyalty(Container c, Person p, string wish)
     {
-        bool waits = p == V.Me.Lancer; double drift = waits ? p.Feels(Balance.WaitingDrift(V.Pace)) : Odds.Drift(V, p); var tone = Trust(p); var (icon, text, color) = p.GuestOf >= 0 ? ("endturn", "It wears away while they live so far from home.", Ui.Dim) : waits ? Leaving(p, drift) : Outlook(p, drift); bool danger = color == Ui.Bad;
+        bool waits = p == V.Me.Lancer; double drift = waits ? p.Feels(Balance.WaitingDrift(V.Pace)) : Odds.Drift(V, p); var tone = Trust(p); var (icon, text, color) = p.GuestOf >= 0 ? ("time", "It wears away while they live so far from home.", Ui.Dim) : waits ? Leaving(p, drift) : Outlook(p, drift); bool danger = color == Ui.Bad;
         var box = c.Add(new RichBox()).Tip(About(p)); var plate = box.Add(new PanelContainer()).Quiet(); plate.AddThemeStyleboxOverride("panel", Kit.Shared($"loyalty {danger}", () => Ui.Box(danger ? new Color(Ui.Bad, .13f) : new(1, 1, 1, .035f), 7, danger ? new Color(Ui.Bad, .55f) : null)));
         var words = plate.Add(Kit.Col(2)).Quiet().Min(0, 66); var row = words.Add(Kit.Row(8)).Quiet(); row.Add(Kit.Icon("loyalty", 18, tone)); row.Add(Kit.Label("Loyalty", 16, null, Ui.Medium)).Quiet(); row.Add(Kit.Label($"{p.Loyalty:0}", 22, tone, Ui.CondBold)).Quiet(); row.Add(Kit.Spring());
         if (Math.Abs(drift) >= .05) row.Add(Kit.Label($"{drift:+0.0;−0.0} each turn", 15, drift < 0 && color != Ui.Good ? color : Ui.Dim, Ui.Cond)).Quiet();
@@ -122,18 +122,18 @@ public sealed class CircleWindow : GameWindow
     }
     (string Icon, string Text, Color Tone) Leaving(Person p, double drift)
     {
-        int turns = (int)Math.Ceiling((p.Loyalty - Balance.Breaking) / Math.Max(.01, -drift)); if (turns <= 0) return ("fear", "Leaves on any turn now. Give them an office.", Ui.Bad);
-        return turns > V.Turns - V.Turn ? ("check", "Will wait until the match ends.", Ui.Good) : ("endturn", $"Leaves in about {Count(turns, "turn", "turns")} without an office.", turns <= 10 ? Ui.Warn : Ui.Dim);
+        int turns = (int)Math.Ceiling((p.Loyalty - Balance.Breaking) / Math.Max(.01, -drift)); if (turns <= 0) return ("warning", "Leaves on any turn now. Give them an office.", Ui.Bad);
+        return turns > V.Turns - V.Turn ? ("check", "Will wait until the match ends.", Ui.Good) : ("time", $"Leaves in about {Count(turns, "turn", "turns")} without an office.", turns <= 10 ? Ui.Warn : Ui.Dim);
     }
     /// <summary>The one thing the player should know about this person's loyalty now.</summary>
     (string Icon, string Text, Color Tone) Outlook(Person p, double drift)
     {
-        if (Balance.MayBetray(p)) return ("fear", "May betray you on any turn. " + p.Office switch { Office.Imperator => "Half of your largest garrison would go along.", Office.Politico => "Half of your influence and every secret would go along.", _ => "It would cost you standing and the trust of your Golds." }, Ui.Bad);
-        if (p.Loyalty < Balance.Breaking) return ("fear", "Only devotion keeps them here. It ends at 0.", Ui.Bad);
+        if (Balance.MayBetray(p)) return ("betray", "May betray you on any turn. " + p.Office switch { Office.Imperator => "Half of your largest garrison would go along.", Office.Politico => "Half of your influence and every secret would go along.", _ => "It would cost you standing and the trust of your Golds." }, Ui.Bad);
+        if (p.Loyalty < Balance.Breaking) return ("warning", "Only devotion keeps them here. It ends at 0.", Ui.Bad);
         if (drift >= 0) return ("check", p.Office == p.Wants ? "Safe, and growing on its own." : "Safe. It does not wear away on its own.", Ui.Good);
         if (p.Trait == Trait.Patient) return ("check", $"Wears away, but patience stops the fall near {Balance.PatientBelow:0}.", Ui.Good);
         int turns = (int)Math.Ceiling((p.Loyalty - Balance.Breaking) / -drift); if (turns > V.Turns - V.Turn) return ("check", "Wears away, but will last until the match ends.", Ui.Good);
-        return ("endturn", $"Falls below {Balance.Breaking} in about {Count(turns, "turn", "turns")} if nothing changes.", turns <= 10 ? Ui.Warn : Ui.Dim);
+        return ("time", $"Falls below {Balance.Breaking} in about {Count(turns, "turn", "turns")} if nothing changes.", turns <= 10 ? Ui.Warn : Ui.Dim);
     }
 
     // ------------------------------------------------------------ what can be done with them

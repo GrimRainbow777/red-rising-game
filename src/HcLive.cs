@@ -169,16 +169,16 @@ public partial class HcLive : Control
         if (now?.What is { } h) { var (sides, icon) = Sides(h); on.DrawRect(new(b, y + 4, 1, 17), Ui.Line); b += 32; for (int i = 0; i < sides.Length; i++) { if (i > 0) { on.DrawTextureRect(Ui.Icon(icon), new(b - 40, y + 3, 20, 20), false, Ui.Text); } Side(on, sides[i], new(b, y + 13)); b += i + 1 < sides.Length ? 60 : 28; } }
         if (signal == Signal.Bought && !taken) { b += 6; on.DrawRect(new(b - 12, y + 4, 1, 17), Ui.Line); RedRising.Shield.Paint(on, v!.Me.Id, new(b + 11, y + 13), 26); on.DrawString(Ui.Cond, new(b + 30, y + 18), "Shown with the favor of your House", fontSize: 15, modulate: Ui.Dim); }
     }
-    void Side(Control on, int side, Vector2 mid) { if (side is Region.Minor or Region.Rebels) on.DrawTextureRect(side == Region.Minor ? Ui.Icon("minor") : Ui.Mark("rising"), new(mid - new Vector2(13, 13), new(26, 26)), false, side == Region.Minor ? Ui.Neutral : Ui.RebelRed); else RedRising.Shield.Paint(on, side == v!.Seat ? v.Me.Id : v.Rival(side)!.Id, mid, 30); }
+    void Side(Control on, int side, Vector2 mid) { if (side is Region.Minor or Region.Rebels) on.DrawTextureRect(side == Region.Minor ? Ui.Icon(now?.What is { Region: >= 0 } h ? Ui.Holder(h.Region) : "minor") : Ui.Mark("rising"), new(mid - new Vector2(13, 13), new(26, 26)), false, side == Region.Minor ? Ui.Neutral : Ui.RebelRed); else RedRising.Shield.Paint(on, side == v!.Seat ? v.Me.Id : v.Rival(side)!.Id, mid, 30); }
     /// <summary>The sides of an event and the sign of the deed. A minor House has the same number as "nobody", so it depends on the kind.</summary>
     static (int[] Sides, string Icon) Sides(Happening h)
     {
         int[] both = [h.Attacker, h.Defender], one = [h.Attacker], some = h.Defender < 0 ? one : both; return h.Kind switch
         {
-            HappeningKind.Battle or HappeningKind.Uprising => (both, "attack"), HappeningKind.IronRain => (both, "rain"), HappeningKind.Joined => (both, "court"), HappeningKind.Claimed => (one, "claim"), HappeningKind.Duel => (both, "duel"),
-            HappeningKind.Betrayal => (h.Attacker < 0 ? [h.Defender] : [h.Defender, h.Attacker], "blade"), HappeningKind.WarDeclared => (both, "war"), HappeningKind.Truce or HappeningKind.Hostage => (both, "parley"), HappeningKind.WorldTaken => (one, "world"), HappeningKind.Fleet => (some, "ship"),
-            HappeningKind.Base => (both, h.Detail.StartsWith("terms") ? "parley" : "rising"), HappeningKind.Docks => (some, "dock"), HappeningKind.Triumph => (one, "triumph"), HappeningKind.Praetorians => (both, "claim"), HappeningKind.Screens => (some, "screens"),
-            HappeningKind.Mines => (h.Attacker < 0 ? [h.Defender] : both, "mine"), HappeningKind.Truth => (h.Defender == h.Attacker || h.Defender == -1 ? one : both, "signal"), HappeningKind.Oath => (one, "loyalty"), _ => ([h.Defender], "fear"),
+            HappeningKind.Battle => (both, "attack"), HappeningKind.Uprising => (both, h.Mood switch { Uprising.Strike => "strike", Uprising.Raid => "raid", _ => "uprising" }), HappeningKind.IronRain => (both, "rain"), HappeningKind.Joined => (both, "court"), HappeningKind.Claimed => (one, "claim"), HappeningKind.Duel => (both, "duel"),
+            HappeningKind.Betrayal => (h.Attacker < 0 ? [h.Defender] : [h.Defender, h.Attacker], "betray"), HappeningKind.WarDeclared => (both, "war"), HappeningKind.Truce => (both, "truce"), HappeningKind.Hostage => (both, "guest"), HappeningKind.WorldTaken => (one, "world"), HappeningKind.Fleet => (some, "ship"),
+            HappeningKind.Base => (both, h.Detail.StartsWith("terms") ? "parley" : "hideout"), HappeningKind.Docks => (some, GameScreen.Docks(Enum.TryParse(h.Detail, true, out DockRule rule) ? rule : h.Success ? DockRule.Open : DockRule.Closed)), HappeningKind.Triumph => (one, "triumph"), HappeningKind.Praetorians => (both, "praetorian"), HappeningKind.Screens => (some, h.Detail == "steal" ? "signal" : GameScreen.Screens(h.Detail)),
+            HappeningKind.Mines => (h.Attacker < 0 ? [h.Defender] : both, GameScreen.Means(h.Detail)), HappeningKind.Truth => (h.Defender == h.Attacker || h.Defender == -1 ? one : both, "truth"), HappeningKind.Oath => (one, "oath"), _ => ([h.Defender], "fallen"),
         };
     }
     /// <summary>What is still to come: one short bar for every story, at the end of the line below.</summary>

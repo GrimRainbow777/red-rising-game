@@ -176,7 +176,7 @@ public partial class Banner : RichButton
         var words = row.Add(Kit.Col(0)).Quiet().Grow().Mid(); words.Add(Kit.Label("House", 17, Ui.Text, Ui.Head)).Quiet().Shadowed(); words.Add(Kit.Label(h.Name, h.Name.Length > 8 ? 42 : 48, Ui.Ink(h.Id), Ui.Title)).Quiet().Shadowed(); words.Add(Kit.Label(h.Words + ".", 18, Ui.Text, Ui.SerifItalic)).Quiet().Shadowed();
         words.Add(Kit.Gap(16)); words.Add(Kit.Ticks()); words.Add(Kit.Gap(14));
         void Line(string icon, Color tint, string text) { var r = words.Add(Kit.Row(12)).Quiet(); var i = r.Add(Kit.Icon(icon, 20, tint)); i.SizeFlagsVertical = SizeFlags.ShrinkBegin; r.Add(Kit.Label(text, 16, Ui.Text, wrap: true)).Quiet().Shadowed(); words.Add(Kit.Gap(8)); }
-        Line("check", Ui.Good, h.Strength); Line("fear", Ui.Bad, h.Problem); Line("map", Ui.Dim, start); return c;
+        Line("good", Ui.Good, h.Strength); Line("bad", Ui.Bad, h.Problem); Line("land", Ui.Dim, start); return c;
     }
     /// <summary>Darkens a picture toward the side where the words stand and toward its foot.</summary>
     static TextureRect Shade() => new TextureRect { Texture = shade ??= new GradientTexture2D { Width = 256, Height = 64, FillFrom = new(1, 0), FillTo = new(.25f, 1), Gradient = new Gradient { Colors = [new(.03f, .03f, .035f, .30f), new(.04f, .04f, .045f, .72f), new(.05f, .05f, .055f, .94f)], Offsets = [0, .5f, 1] } }, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet();

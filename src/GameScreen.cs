@@ -309,14 +309,19 @@ public partial class GameScreen : Control
     };
     public string IconOf(Order o) => o.Kind switch
     {
-        OrderKind.Favor => "loyalty", OrderKind.Intimidate => "fear", OrderKind.SetQuota => "mine", OrderKind.Recruit => "recruit", OrderKind.March => V.IsMine(o.Region) ? "march" : "attack", OrderKind.IronRain => "rain",
+        OrderKind.Favor => "favor", OrderKind.Intimidate => "intimidate", OrderKind.SetQuota => "quota", OrderKind.Recruit => o.Key == "obsidians" ? "obsidian" : "recruit", OrderKind.March => V.IsMine(o.Region) ? "march" : "attack", OrderKind.IronRain => "rain",
         OrderKind.Build => o.Works switch { Works.Forts => "fort", Works.Mines => "mine", _ => "market" }, OrderKind.Informants => "informants", OrderKind.Crackdown => "crackdown", OrderKind.Relief => "relief", OrderKind.Court => "court", OrderKind.Parley => "parley",
-        OrderKind.Appoint => "appoint", OrderKind.Reward => "reward", OrderKind.Suborn => "bribe", OrderKind.Duel => "duel", OrderKind.DeclareWar => "war", OrderKind.OfferTruce => "parley", OrderKind.Sell => "sell", OrderKind.Buy => "helium", OrderKind.Fleet => "ship", OrderKind.Reform => "reform", OrderKind.PressClaim => "claim",
-        OrderKind.Cruelty => "mine", OrderKind.Hostage => "circle", OrderKind.SendHome => o.Choice == Balance.GuestDead ? "blade" : "loyalty", OrderKind.Truth => "signal", OrderKind.Triumph => "triumph", OrderKind.Docks => "dock", OrderKind.Screens => "screens", _ => "check",
+        OrderKind.Appoint => "appoint", OrderKind.Reward => "reward", OrderKind.Suborn => "bribe", OrderKind.Duel => "duel", OrderKind.DeclareWar => "war", OrderKind.OfferTruce => "truce", OrderKind.Sell => "sell", OrderKind.Buy => "buy", OrderKind.Fleet => o.House < 0 ? "ship" : Meeting(o.Choice), OrderKind.Reform => "law_" + o.Key, OrderKind.PressClaim => "claim",
+        OrderKind.Cruelty => o.Key, OrderKind.Hostage => "guest", OrderKind.SendHome => o.Choice == Balance.GuestDead ? "guest_dead" : "guest_home", OrderKind.Truth => "truth", OrderKind.Triumph => "triumph", OrderKind.Docks => Docks((DockRule)o.Choice), OrderKind.Screens => Screens(o.Key), _ => "check",
     };
+    /// <summary>The cruel means, the ways to meet a fleet, the rules for the docks and the orders about the screens. Each has a sign of its own.</summary>
+    public static string Means(string key) => Balance.CrueltyOf(key) != null ? key : "cruelty";
+    public static string Meeting(int way) => way switch { Balance.Board => "boarding", Balance.Speak => "voices", _ => "shelling" };
+    public static string Docks(DockRule rule) => rule switch { DockRule.Toll => "dock_toll", DockRule.Closed => "dock_closed", _ => "dock" };
+    public static string Screens(string key) => key switch { Balance.Buy => "screens_buy", Balance.Bend => "screens_bend", Balance.Black => "screens_black", _ => "screens" };
     public static (string Icon, Color Tone) Tone(NewsKind k) => k switch
     {
-        NewsKind.Good => ("check", Ui.Good), NewsKind.Bad => ("fear", Ui.Bad), NewsKind.War => ("attack", new Color("ff9a5c")), NewsKind.Rising => ("rising", Ui.RebelRed.Lightened(.25f)), NewsKind.Politics => ("influence", Ui.Warn), _ => ("informants", Ui.Dim),
+        NewsKind.Good => ("good", Ui.Good), NewsKind.Bad => ("bad", Ui.Bad), NewsKind.War => ("attack", new Color("ff9a5c")), NewsKind.Rising => ("rising", Ui.RebelRed.Lightened(.25f)), NewsKind.Politics => ("influence", Ui.Warn), _ => ("informants", Ui.Dim),
     };
 
     // ------------------------------------------------------------ the tutorial

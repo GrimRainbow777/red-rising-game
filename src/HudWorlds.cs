@@ -42,7 +42,7 @@ public partial class HudWorlds : GamePanel
         var others = land.Where(r => r.Owner != v.Seat).GroupBy(r => r.Owner).OrderByDescending(g => g.Count()).Select(g => $"{(g.Key == Region.Minor ? "minor Houses" : g.Key == Region.Rebels ? "the Rising" : Game.HouseName(g.Key))} {g.Count()}").ToList();
         string tip = $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\n{GameScreen.Upper(v.Prize)} can only be claimed from {Lore.InText(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w)) + (Hud.Orbit(v, w) is { } fleets ? "\n" + fleets : "") + $"{(prey.Count > 0 ? $"\nYou could take {Few(prey)} this turn." : "")}\nKey: {(int)w + 1}{string.Concat(threats.Select(x => "\n!" + x))}";
         var p = new Planet(w, Short(w), on, mine > 0, [.. Sorted(v, land).Select(r => Game.Map.OwnerColor(r.Owner))], () => Game.Map.ShowWorld(w), tip); List<Mark> marks = [];
-        if (throne) marks.Add(new("claim", Ui.Silver)); if (v.Worlds.Skip(1).Any() && v.Me.Orbit == w && v.Me.Alive) marks.Add(new("ship", Ui.Accent)); if (prey.Count > 0) marks.Add(new("attack", Ui.Text)); if (threats.Count > 0) { var k = new Mark("warning", Ui.Bad); marks.Add(k); if (seen.Add((v.Turn, v.Seat, w))) k.Beat(); }
+        if (throne) marks.Add(new("citadel", Ui.Silver)); if (v.Worlds.Skip(1).Any() && v.Me.Orbit == w && v.Me.Alive) marks.Add(new("ship", Ui.Accent)); if (prey.Count > 0) marks.Add(new("attack", Ui.Text)); if (threats.Count > 0) { var k = new Mark("warning", Ui.Bad); marks.Add(k); if (seen.Add((v.Turn, v.Seat, w))) k.Beat(); }
         p.Marks = marks; return p;
     }
     List<RegionView> Prey(World? w) => Game.V.Over ? [] : [.. Game.Get<SidePanel>().Reach().Where(r => w == null || Lore.Regions[r.Id].World == w).Select(r => Game.V.Regions[r.Id])];
@@ -153,7 +153,7 @@ public partial class HudWorlds : GamePanel
             for (int i = 0; i < beads.Count; i++)
             {
                 var r = beads[i].Land; var box = Box(i); var hue = g.Map.OwnerColor(r.Owner); bool picked = g.Selected == r.Id, hot = over == i; DrawRect(box, hot ? hue.Lightened(.25f) : hue); if (picked || hot) DrawRect(box.Grow(2.5f), picked ? Ui.Text : new(1, 1, 1, .6f), false, 1);
-                List<(string, Color)> marks = []; if (r.Id == g.V.Throne) marks.Add(("claim", Ui.Silver)); if (Angry(r)) marks.Add(("warning", Ui.Bad)); else if (prey.Contains(r)) marks.Add(("attack", Ui.Text)); for (int k = 0; k < marks.Count; k++) Icon(marks[k].Item1, new(box.GetCenter().X + (k - (marks.Count - 1) / 2f) * 14, Top - 11), 15, marks[k].Item2);
+                List<(string, Color)> marks = []; if (r.Id == g.V.Throne) marks.Add(("citadel", Ui.Silver)); if (Angry(r)) marks.Add(("warning", Ui.Bad)); else if (prey.Contains(r)) marks.Add(("attack", Ui.Text)); for (int k = 0; k < marks.Count; k++) Icon(marks[k].Item1, new(box.GetCenter().X + (k - (marks.Count - 1) / 2f) * 14, Top - 11), 15, marks[k].Item2);
             }
             foreach (var (owner, n, from, to) in groups)
             {

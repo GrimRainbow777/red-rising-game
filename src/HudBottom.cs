@@ -46,7 +46,7 @@ public partial class HudOrders : GamePanel
         // Slow Golds stand in the way of the claim. The others can wait until they strike.
         void People(Caste c, string how) => hint = (c.ToString().ToLower(), Ui.Of(c), $"Your {c}s {how}. Pick them on the left to win them back.", () => Game.Get<HudColors>().Show(c));
         if (state >= Obedience.Striking) People(worst, state == Obedience.Striking ? "are on strike" : "defy you");
-        else if (v.Mine.FirstOrDefault(r => v.Me.Strikes(r.Id)) is { } idle) hint = ("relief", Ui.Warn, $"Nobody works {Lore.Where(idle.Id)}. Relief ends a strike at once.", () => Game.Select(idle.Id, true));
+        else if (v.Mine.FirstOrDefault(r => v.Me.Strikes(r.Id)) is { } idle) hint = ("strike", Ui.Warn, $"Nobody works {Lore.Where(idle.Id)}. Relief ends a strike at once.", () => Game.Select(idle.Id, true));
         else if (v.Me.TriumphAt >= 0) hint = ("triumph", Ui.Warn, $"{GameScreen.Place(v.Me.TriumphAt)} waits for your Triumph. It would raise your standing.", () => Game.Select(v.Me.TriumphAt, true));
         else if (Game.Get<SidePanel>().Reach() is [var weak, ..]) hint = ("attack", Ui.Accent, $"{GameScreen.Place(weak.Id)} can be taken this turn. Pick it on the map to attack.", () => Game.Select(weak.Id, true));
         else if (v.Me.Mood(Caste.Gold).Obedience != Obedience.Willing) People(Caste.Gold, "are slowing down");

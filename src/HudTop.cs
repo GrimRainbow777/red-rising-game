@@ -47,7 +47,7 @@ public partial class HudTop : GamePanel
     Tile Show(int place, string key, string icon, string caption, string number, double? change, Func<Control> ledger, bool alarm = false, Action? press = null)
     {
         var t = Put(new Tile(press ?? (() => { }), " ", 0, 0, alarm ? new Color(Ui.Bad, .16f) : null) { Ledger = ledger, Name = key }, .5f, place < 0 ? -Beside + Item * place : Beside + Item * (place - 1), Item, high: GameScreen.TopHeight - 1); if (press == null) t.MouseDefaultCursorShape = CursorShape.Help;
-        var row = t.Body.Add(Kit.Pad(13, 0, 2, 1)).Add(Kit.Row(10)); row.Add(Kit.Icon(alarm ? "fear" : icon, 24, alarm ? Ui.Bad : Ui.Dim)); var col = row.Add(Kit.Col(-5)).Mid(); var top = col.Add(Kit.Row(5));
+        var row = t.Body.Add(Kit.Pad(13, 0, 2, 1)).Add(Kit.Row(10)); row.Add(Kit.Icon(alarm ? "warning" : icon, 24, alarm ? Ui.Bad : Ui.Dim)); var col = row.Add(Kit.Col(-5)).Mid(); var top = col.Add(Kit.Row(5));
         var big = top.Add(Kit.Label(number, 25, alarm ? Ui.Bad : Ui.Text, Ui.CondBold)); if (change is { } c && Math.Abs(c) >= .05 && !Game.V.Over) top.Add(Kit.Label(Hud.Signed(c), 17, Hud.Shade(c), Ui.CondSemi)); var foot = col.Add(Kit.Row(6)); foot.Add(Kit.Label(caption, 14, Ui.Dim, Ui.Cond));
         if (press != null) { foot.Add(Kit.Label("Trade", 14, Ui.Text, Ui.CondSemi)); foot.Add(new Chevron { Down = true }).Mid(); }
         // A number that has just changed lights up for a moment.
@@ -115,7 +115,6 @@ public partial class HudTop : GamePanel
         var v = Game.V; int left = v.Turns - v.Turn; clock.Tip($"Turn {v.Turn} of {v.Turns}\n" + (v.Over ? "The match is over." : $"If nobody has won when turn {v.Turns} ends, the Senate names the strongest House."));
         (wings.Text, wings.Under, wings.Share, wings.Steps, wings.Lit, wings.Ink, wings.Tone) = ($"{v.Turn}", $"of {v.Turns}", (float)v.Turn / v.Turns, v.Turns, alarm ?? Ui.Accent, alarm ?? Ui.Text, left <= 5 && !v.Over ? Ui.Warn : Ui.Dim); wings.Paint();
     }
-    static readonly string screens = ResourceLoader.Exists("res://assets/icons/hc.svg") ? "hc" : "screens";
     void Windows()
     {
         var v = Game.V; if (Game.Window is NewsWindow) read = (v.Seat, v.Turn);
@@ -124,7 +123,7 @@ public partial class HudTop : GamePanel
         Open(5, "circle", "circle", "C", "Circle", "Inner circle\nThe three people you rule through." + string.Concat(empty.Select(o => $"\n!{(v.Me.Circle.Find(p => p.Office == o) is { } away ? $"{away.Name}, your {o}, is a guest of {Game.HouseName(away.GuestOf)}." : $"Nobody is your {o}.")}")) + string.Concat(shaky.Select(p => $"\n!{p.Name} may soon betray you.")), empty.Count + shaky.Count, Ui.Bad, () => new CircleWindow());
         Open(4, "rivals", "rivals", "R", "Rivals", "Rival Houses\nTheir strength, and what you can do with or against them." + string.Concat(claims.Select(r => $"\n!{Game.HouseName(r.Seat)} claims {v.Prize}.")), claims.Count, Ui.Bad, () => new RivalsWindow());
         Open(3, "reform", "reform", "F", "Reforms", $"Reforms\nLasting laws, bought with influence. {passed} of {Lore.Reforms.Length} have passed.", 0, Ui.Bad, () => new ReformsWindow());
-        Open(2, "news", screens, "N", "HC", "HC\nThe holoNet as it is shown in your lands. " + (fresh > 0 ? $"{fresh} new since your last turn." : "What has happened in the last turns."), fresh, Ui.Silver, () => new NewsWindow());
+        Open(2, "news", "hc", "N", "HC", "HC\nThe holoNet as it is shown in your lands. " + (fresh > 0 ? $"{fresh} new since your last turn." : "What has happened in the last turns."), fresh, Ui.Silver, () => new NewsWindow());
         Door(1, "help", "Help", "How to play\nEvery rule and every key.", false, () => Dialogs.Help(Game, false, () => { Game.CloseModal(); Game.Refresh(); }));
         Door(0, "menu", "Menu", "Menu\nSave, load, or leave the match.\nKey: Esc", false, () => Dialogs.Pause(Game));
         void Open(int slot, string part, string icon, string key, string name, string tip, int count, Color tone, Func<GameWindow> make)

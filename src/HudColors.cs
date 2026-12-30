@@ -101,8 +101,8 @@ public partial class HudColors : GamePanel
     void Choices(VBoxContainer col, Caste c, Mood m)
     {
         var other = Balance.Resents(c); double gain = Balance.FavorGain(m); var row = col.Add(Kit.Row(8));
-        row.Add(new Deed(Game, "loyalty", "Favor", $"Loyalty +{gain:0}\n{other}s −{Balance.Resentment:0}", new Order(OrderKind.Favor) { Color = c }, $"Every favor offends another Color. The {other}s resent this one, and lose {Balance.Resentment:0} loyalty.\nRepeating it soon is worth less."));
-        row.Add(new Deed(Game, "fear", "Intimidate", $"Fear +{Balance.ThreatFear:0}\nLoyalty −{Balance.ThreatHurt:0}", new Order(OrderKind.Intimidate) { Color = c }, "Fear is quick, but it fades, and every province you lose breaks a piece of it." + (c == Caste.Red ? $"\nIt adds {Balance.ThreatRising:0} to the Rising in all your provinces." : "")));
+        row.Add(new Deed(Game, "favor", "Favor", $"Loyalty +{gain:0}\n{other}s −{Balance.Resentment:0}", new Order(OrderKind.Favor) { Color = c }, $"Every favor offends another Color. The {other}s resent this one, and lose {Balance.Resentment:0} loyalty.\nRepeating it soon is worth less."));
+        row.Add(new Deed(Game, "intimidate", "Intimidate", $"Fear +{Balance.ThreatFear:0}\nLoyalty −{Balance.ThreatHurt:0}", new Order(OrderKind.Intimidate) { Color = c }, "Fear is quick, but it fades, and every province you lose breaks a piece of it." + (c == Caste.Red ? $"\nIt adds {Balance.ThreatRising:0} to the Rising in all your provinces." : "")));
     }
     /// <summary>One of two orders beside each other, half as wide as an order row and with everything that such a row says: what it does or why it cannot be done, its price, and that it is planned.</summary>
     partial class Deed : RichButton
@@ -137,7 +137,7 @@ public partial class HudColors : GamePanel
     void Mines(VBoxContainer col, Quota planned)
     {
         var info = new[] { (Quota.Merciful, $"{Balance.QuotaYield(Quota.Merciful) * 100:0}% of the usual helium-3", ", and the Rising grows more slowly"), (Quota.Standard, "The usual helium-3", ""), (Quota.Brutal, $"{Balance.QuotaYield(Quota.Brutal) * 100:0}% of the usual helium-3", ", and the Rising grows faster") };
-        var box = col.Add(Kit.Col(4)); box.Add(Kit.Heading("Mine quota", "mine"));
+        var box = col.Add(Kit.Col(4)); box.Add(Kit.Heading("Mine quota", "quota"));
         box.Add(Kit.Choice(info.Select(x => (x.Item1, x.Item1.ToString(), $"{x.Item1} quota\n{x.Item2}. The Reds change by {Hud.Signed(Balance.QuotaMood(x.Item1, Game.V.Pace))} loyalty each turn{x.Item3}.\nIt takes no command and stays until you change it.")), planned, Set, Game.V.Over ? "The match is over." : null));
     }
     void Set(Quota q) { Game.Orders.RemoveAll(o => o.Kind == OrderKind.SetQuota); if (q == Game.V.Me.Quota) Game.Refresh(); else Game.Give(new Order(OrderKind.SetQuota) { Quota = q }); }

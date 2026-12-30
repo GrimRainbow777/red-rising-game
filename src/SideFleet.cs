@@ -42,7 +42,7 @@ public partial class SidePanel
             _ => ("Fire on their fleet", $"{guns * 100:0}% to win. Nothing is captured", $"The better Imperator usually wins, and captured ships help.\n{rest}"),
         };
         if (V.Me.Prizes > 0) box.Add(Prizes(V.Me.Prizes));
-        bool sent = Game.Orders.Contains(o); block.Add(new OrderRow("attack", title, effect, Balance.PriceOf(V.Me, o), sent ? null : Game.Why(o), tip, () => { if (sent) Game.Cancel(o); else Game.Give(o); }, Game, sent ? OrderRow.Kind.Planned : (way == Balance.Board ? board : way == Balance.Speak ? (least + most) / 2 : guns) >= .5 ? OrderRow.Kind.Lead : OrderRow.Kind.Calm));
+        bool sent = Game.Orders.Contains(o); block.Add(new OrderRow(GameScreen.Meeting(way), title, effect, Balance.PriceOf(V.Me, o), sent ? null : Game.Why(o), tip, () => { if (sent) Game.Cancel(o); else Game.Give(o); }, Game, sent ? OrderRow.Kind.Planned : (way == Balance.Board ? board : way == Balance.Speak ? (least + most) / 2 : guns) >= .5 ? OrderRow.Kind.Lead : OrderRow.Kind.Calm));
     }
     /// <summary>The ways to meet a fleet side by side, each with its chance as a large number. The chosen one lies on silver.</summary>
     Control Ways((int Way, string Name, string Odds, double Chance, string Tip)[] all, Action<int> pick)
@@ -55,6 +55,6 @@ public partial class SidePanel
         }
         return frame;
     }
-    static Control Prizes(int n) => WindowParts.Line("ship", $"You fly {WindowParts.Count(n, "captured ship", "captured ships")}.", Ui.Accent, size: 14, tip: PrizeTip);
+    static Control Prizes(int n) => WindowParts.Line("prize", $"You fly {WindowParts.Count(n, "captured ship", "captured ships")}.", Ui.Accent, size: 14, tip: PrizeTip);
     public static string PrizeTip => $"Captured ships\nEach one adds {Balance.PrizeEdge * 100:0}% to the chance to win a battle of fleets, and an Iron Rain burns {Balance.PrizeFuel * 100:0}% less helium-3. A House can crew {Balance.MostPrizes}.\nIf your Blues fall below {Balance.CrewLoyalty:0} loyalty, a crew may fly home at night.";
 }

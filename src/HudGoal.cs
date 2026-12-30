@@ -117,18 +117,18 @@ public partial class HudGoal : GamePanel
             if (v.Throne == Lore.Citadel && !v.Me.Claiming)
             {
                 int quick = Balance.ClaimHold(v.Turns, true); bool open = v.HomeFleet;
-                if (v.Scepter == v.Seat) Say(Way("influence", Ui.Accent, "The Dawn Scepter", "yours", Ui.Accent), $"The Senate stands behind you, so your claim is won after {quick} turns instead of {Balance.ClaimHold(v.Turns)}. You keep the Scepter for as long as you hold {throne}.");
-                else if (v.Scepter >= 0) Say(Way("influence", Ui.Dim, "The Dawn Scepter", Game.HouseName(v.Scepter), Ui.Of(Game.HouseOf(v.Scepter))), $"The Praetorians chose them, so a claim of theirs is won after {quick} turns. Take {throne} from them, and the Scepter is yours.");
-                else if (open) Say(Way("influence", Ui.Dim, "The quiet way into the Citadel", v.Me.Standing >= Balance.SenateStanding ? "open to you" : $"from {Balance.SenateStanding:0} standing", v.Me.Standing >= Balance.SenateStanding ? Ui.Good : Ui.Dim), $"The walls are high and the home fleet guards Luna. But a House of good standing can court the Praetorians. When they open the gates, the Senate hands over the Dawn Scepter, and a claim is won after {quick} turns.");
+                if (v.Scepter == v.Seat) Say(Way("scepter", Ui.Accent, "The Dawn Scepter", "yours", Ui.Accent), $"The Senate stands behind you, so your claim is won after {quick} turns instead of {Balance.ClaimHold(v.Turns)}. You keep the Scepter for as long as you hold {throne}.");
+                else if (v.Scepter >= 0) Say(Way("scepter", Ui.Dim, "The Dawn Scepter", Game.HouseName(v.Scepter), Ui.Of(Game.HouseOf(v.Scepter))), $"The Praetorians chose them, so a claim of theirs is won after {quick} turns. Take {throne} from them, and the Scepter is yours.");
+                else if (open) Say(Way("scepter", Ui.Dim, "The quiet way into the Citadel", v.Me.Standing >= Balance.SenateStanding ? "open to you" : $"from {Balance.SenateStanding:0} standing", v.Me.Standing >= Balance.SenateStanding ? Ui.Good : Ui.Dim), $"The walls are high and the home fleet guards Luna. But a House of good standing can court the Praetorians. When they open the gates, the Senate hands over the Dawn Scepter, and a claim is won after {quick} turns.");
             }
             if (Balance.GuardOf(v) is { } guard)
             {
-                var (word, tone) = GuardText.State(v, guard); var way = Way("fort", guard.Heir < 0 ? Ui.Dim : tone, "The Praetorian Guard", word, tone); Say(way, GuardText.Text(v, guard, Game));
+                var (word, tone) = GuardText.State(v, guard); var way = Way("praetorian", guard.Heir < 0 ? Ui.Dim : tone, "The Praetorian Guard", word, tone); Say(way, GuardText.Text(v, guard, Game));
             }
             var best = alive.OrderByDescending(r => r.Regions).ThenByDescending(r => r.Standing).FirstOrDefault(); int turns = v.Turns - v.Turn;
             var senate = Way("standing", Ui.Dim, "Be the strongest before the Senate", v.Over ? "" : turns == 0 ? "this turn" : $"in {Turns(turns)}", turns <= 5 ? Ui.Warn : Ui.Dim);
             Say(senate, $"After turn {v.Turns} the strongest House wins. Provinces count most, then {throne}, whole worlds, standing, loyal Colors and reforms." + (best == null ? "" : $" You hold {n} and have {v.Me.Standing:0} standing. The largest rival, {Game.HouseName(best.Seat)}, holds {best.Regions} and has {best.Standing:0}."));
-            Say(Way("attack", Ui.Dim, "Outlast every other House", $"{v.Rivals.Count - alive.Count} of {v.Rivals.Count} fallen", Ui.Dim), "A House falls when it loses its last province.");
+            Say(Way("fallen", Ui.Dim, "Outlast every other House", $"{v.Rivals.Count - alive.Count} of {v.Rivals.Count} fallen", Ui.Dim), "A House falls when it loses its last province.");
         }
         void Lose()
         {
@@ -142,7 +142,7 @@ public partial class HudGoal : GamePanel
             else Say(Way("claim", Ui.Dim, "A rival takes the seat", "no claim yet", Ui.Dim), $"Any House can claim it under the same terms. Taking {throne} from them ends their claim.");
             var rising = Way("rising", v.RisingPublic ? Hud.Rebel : Ui.Dim, "The Rising wins", v.RisingPublic ? $"{v.RebelRegions} of {v.RebelLimit}" : "in hiding", v.RisingPublic ? Hud.Rebel : Ui.Dim);
             if (v.RisingPublic) rising.Add(new Meter(100.0 * v.RebelRegions / v.RebelLimit, Hud.Rebel, 5)).Grow(); Say(rising, $"If rebels hold {v.RebelLimit} provinces, every House loses.{Hud.Rumor(v)}");
-            Say(Way("exit", Ui.Dim, "Your House falls", n == 1 ? "1 province left" : $"{n} provinces", n <= 2 ? Ui.Bad : Ui.Dim), "It happens the moment you lose your last province.");
+            Say(Way("fallen", Ui.Dim, "Your House falls", n == 1 ? "1 province left" : $"{n} provinces", n <= 2 ? Ui.Bad : Ui.Dim), "It happens the moment you lose your last province.");
         }
     }
 

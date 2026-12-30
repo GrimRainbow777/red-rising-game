@@ -18,10 +18,10 @@ public static class Pacts
     /// <summary>The row that offers a guest. It opens the question who goes, or takes the offer back. Null while a guest already lives with one of the two, or with somebody else.</summary>
     public static Control? Pledge(this GameScreen g, RivalView r)
     {
-        const string title = "Offer a guest for a truce"; if (g.Orders.Find(o => o.Kind == OrderKind.Hostage && o.House == r.Seat) is { } sent) return g.Order("circle", $"{First(g, sent.Person)} goes to {g.HouseName(r.Seat)}", "", sent);
+        const string title = "Offer a guest for a truce"; if (g.Orders.Find(o => o.Kind == OrderKind.Hostage && o.House == r.Seat) is { } sent) return g.Order("guest", $"{First(g, sent.Person)} goes to {g.HouseName(r.Seat)}", "", sent);
         if (Checker.Pledged(g.V, r) || g.V.Me.Circle.Any(p => p.GuestOf >= 0)) return null;
         var orders = g.V.Me.Circle.Select(p => new Order(OrderKind.Hostage) { House = r.Seat, Person = p.Id }).ToList(); string? no = orders.Count == 0 ? "Nobody is there to go." : orders.Any(o => g.Why(o) == null) ? null : g.Why(orders[0]);
-        return new ActionRow("circle", title, $"Holds until turn {Ends(g.V, r)}, but one of your circle has to go", orders.Count == 0 ? default : Balance.PriceOf(g.V.Me, orders[0]), no, "Somebody from your inner circle lives with them as a pledge of peace. Whoever breaks such a truce pays far more for it.", () => Choose(g, r), g);
+        return new ActionRow("guest", title, $"Holds until turn {Ends(g.V, r)}, but one of your circle has to go", orders.Count == 0 ? default : Balance.PriceOf(g.V.Me, orders[0]), no, "Somebody from your inner circle lives with them as a pledge of peace. Whoever breaks such a truce pays far more for it.", () => Choose(g, r), g);
     }
     static string First(GameScreen g, int id) => g.PersonName(id).Split(' ')[0];
     static int Ends(PlayerView v, RivalView r) => Math.Min(v.Turns, v.Turn + 1 + Balance.GuestTruce(v.Turns, r.Id));
@@ -63,8 +63,8 @@ public static class Pacts
     public static void Guest(this GameScreen g, Container c, RivalView r, Person p)
     {
         bool truce = r.Relation == Relation.Truce; var me = g.V.Me.Id; Order To(int what) => new(OrderKind.SendHome) { Person = p.Id, Choice = what };
-        c.Add(Line("circle", "Your guest", Ui.Good, size: 14, tip: truce ? "Your guest\nWhile the guest stays, the truce holds longer, and it costs whoever breaks it far more." : "Your guest\nThe truce is over, but the guest is still here."));
-        c.Add(g.OrderButton("loyalty", "Send home", To(Balance.GuestHome), truce ? "The truce still holds without them, but it is easier to break." : $"Standing +{Balance.GuestFame:0}, Gold loyalty +{Balance.GuestGold:0}. Nobody expects it of you."));
-        c.Add(g.OrderButton("blade", "Kill the guest", To(Balance.GuestDead), $"Standing −{Balance.Shame(me, Balance.MurderShame):0}, Gold loyalty −{Balance.MurderGold:0}, Gold fear +{Balance.MurderFear:0}, and every one of your circle loses {Balance.MurderCircle:0} loyalty.\nYou are at war with {g.HouseName(r.Seat)}, and every House has a just cause against you.\nIt cannot be undone, and nobody will forget it."));
+        c.Add(Line("guest", "Your guest", Ui.Good, size: 14, tip: truce ? "Your guest\nWhile the guest stays, the truce holds longer, and it costs whoever breaks it far more." : "Your guest\nThe truce is over, but the guest is still here."));
+        c.Add(g.OrderButton("guest_home", "Send home", To(Balance.GuestHome), truce ? "The truce still holds without them, but it is easier to break." : $"Standing +{Balance.GuestFame:0}, Gold loyalty +{Balance.GuestGold:0}. Nobody expects it of you."));
+        c.Add(g.OrderButton("guest_dead", "Kill the guest", To(Balance.GuestDead), $"Standing −{Balance.Shame(me, Balance.MurderShame):0}, Gold loyalty −{Balance.MurderGold:0}, Gold fear +{Balance.MurderFear:0}, and every one of your circle loses {Balance.MurderCircle:0} loyalty.\nYou are at war with {g.HouseName(r.Seat)}, and every House has a just cause against you.\nIt cannot be undone, and nobody will forget it."));
     }
 }

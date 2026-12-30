@@ -3,22 +3,9 @@
 Red Rising: Sovereign is a private, non-commercial fan project based on the Red Rising trilogy by Pierce Brown.
 It is not affiliated with or endorsed by the author or the publisher. None of the people in the game are characters from the books.
 
-## Icons
+## Pictures
 
-From [game-icons.net](https://game-icons.net), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
-The icons were made white and given a new size. `tools/make_icons.py` lists the original name of every icon.
-
-| Icons made by | Used here |
-| --- | --- |
-| Lorc | burning-meteor, cog, crested-helmet, crossed-swords, dread-skull, flying-flag, globe, hourglass, laurels, mailed-fist, one-eyed, padlock, plain-dagger, return-arrow, ringed-planet, rose, scroll-unfurled, semi-closed-eye, sharp-crown, spyglass, sword-clash, tied-scroll, trade, treasure-map, walking-boot, wheat, white-tower |
-| Delapouite | atom-core, barracks, centurion-helmet, check-mark, exit-door, fencer, greek-temple, imperial-crown, jewel-crown, load, mine-wagon, newspaper, peace-dove, perspective-dice-six-faces-random, receive-money, save, space-needle, spaceship, stairs-goal, throne-king, trash-can, two-coins, vertical-banner |
-| Skoll | hearts, orbit |
-| DarkZaitzev | hooded-figure |
-| Willdabeast | white-book |
-| Sbed | cancel |
-| Guard13007 | play-button |
-
-The icon of the game itself and the icons `city`, `click`, `fullscreen`, `signal`, `song` and `warning` were drawn for this project. So were the crests of the Houses, the Sigils of the Colors and all portraits: `tools/make_crests.py`, `tools/make_sigils.py` and `src/PortraitArt.cs`.
+All icons, the crests of the Houses, the Sigils of the Colors and the portraits were drawn for this game by programs in `tools/`. The icons come from `tools/icons`.
 
 ## Fonts
 

@@ -94,9 +94,10 @@ public partial class SidePanel : GamePanel
         Region.Minor => Kind.Minor, Region.Rebels => Kind.Rebels, var o when o == V.Seat => Kind.Mine,
         var o => V.Rival(o)!.Relation == Relation.War || Game.Orders.Any(q => q.Kind == OrderKind.DeclareWar && q.House == o) ? Kind.Foe : Kind.Peace,
     };
-    Control OwnerBadge(int owner, int size) => owner switch
+    /// <param name="region">The province it stands for. A large badge of a minor House then carries the sign of the family.</param>
+    Control OwnerBadge(int owner, int size, int region = -1) => owner switch
     {
-        Region.Minor => new Pennon("minor", Ui.Neutral, size), Region.Rebels => size < 38 ? new Pennon("rising", Ui.RebelRed, size) : Kit.Picture(Ui.Crest("rising"), size, Colors.White), _ => Kit.Badge(Game.HouseOf(owner), size),
+        Region.Minor => new Pennon(region >= 0 ? Ui.Holder(region) : "minor", Ui.Neutral, size), Region.Rebels => size < 38 ? new Pennon("rising", Ui.RebelRed, size) : Kit.Picture(Ui.Crest("rising"), size, Colors.White), _ => Kit.Badge(Game.HouseOf(owner), size),
     };
 
     void Province()
@@ -120,7 +121,7 @@ public partial class SidePanel : GamePanel
         var doors = view.Add(Kit.Row(4)); if (region != Game.City) doors.Add(Door("city", () => Game.EnterCity(region), $"Visit\nFly down and see {Lore.InText(region)} from close by.\nKey: V")); doors.Add(Door("close", () => Game.Select(-1), "Close\nEsc")); doors.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight, LayoutPresetMode.Minsize, 10); doors.GrowHorizontal = GrowDirection.Begin;
 
         // The badge is a pin, and its tip stands on the line. What can be seen of it is as high as the picture has room for, whatever air its own picture leaves around it.
-        var crest = OwnerBadge(owner, 100); var (crown, tip) = crest is TextureRect t ? Prospect.Span(t.Texture) : Pennon.Span; float badge = Math.Min(112, 91 / (tip - crown)); var pin = view.Add(new Control { Size = new(badge, badge), Position = new(64 - badge / 2, Prospect.High + 1 - badge * tip) }.Quiet()); pin.Add(crest).Fill();
+        var crest = OwnerBadge(owner, 100, region); var (crown, tip) = crest is TextureRect t ? Prospect.Span(t.Texture) : Pennon.Span; float badge = Math.Min(112, 91 / (tip - crown)); var pin = view.Add(new Control { Size = new(badge, badge), Position = new(64 - badge / 2, Prospect.High + 1 - badge * tip) }.Quiet()); pin.Add(crest).Fill();
         // Long names get a smaller size, and the longest two lines, so that none is cut and none is small.
         float room = GameScreen.RightWidth - 2 - left - 14; int size = 29; string called = info.Name; float Long(string s) => s.Split('\n').Max(x => Ui.Title.GetStringSize(x, fontSize: size).X); while (size > 21 && Long(called) > room) size--;
         if (Long(called) > room) { size = 23; int cut = called.LastIndexOf(' '); called = $"{called[..cut]}\n{called[(cut + 1)..]}"; }
@@ -161,10 +162,10 @@ public partial class SidePanel : GamePanel
     void Notes()
     {
         var list = Kit.Col(4); void Note(string icon, string text, string tip, Color tone) => list.Add(Fact(icon, text, tip, tone));
-        if (region == V.Throne) Note("claim", $"{GameScreen.Upper(V.Prize)} is claimed from here.", $"{GameScreen.Upper(V.Prize)}\nTo claim it, hold this province and {V.ClaimRegions} in all, with {Balance.ClaimStanding:0} standing and willing Golds. Then keep them for {V.ClaimHold} turns.", Ui.Warn);
-        if (region == Lore.Citadel && V.HomeFleet) Note("ship", "The Sovereign's home fleet guards Luna.", "The home fleet\nWhile the Praetorians hold the Citadel, no other fleet may lie over Luna, and no Iron Rain can fall on any of its provinces. Legions still land where a fleet lane ends.", Ui.Text);
-        if (WorldOf(region) == World.Belt && V.Me.Rest == Region.Rebels) Note("ship", "The stations are closed to your ships.", $"Closed stations\nYour ships burn {Balance.NoStation:0} times the usual helium-3 on every flight to the Belt and away from it, until you take a station or make peace with whoever keeps one.", Ui.Bad);
-        else if ((region != Lore.Phobos || !V.IsMine(region)) && Balance.Perk(region, V.IsMine(region)) is { } perk) { int dot = perk.IndexOf(". ", StringComparison.Ordinal); Note(region switch { Lore.Phobos => "dock", Lore.Hildas or Lore.Ceres => "ship", Lore.Citadel => "influence", Lore.Callisto or Lore.SouthernIce => "recruit", _ => "credits" }, perk[..(dot + 1)], $"{Place(region)}\n{perk[(dot + 2)..]}", Ui.Text); }
+        if (region == V.Throne) Note("citadel", $"{GameScreen.Upper(V.Prize)} is claimed from here.", $"{GameScreen.Upper(V.Prize)}\nTo claim it, hold this province and {V.ClaimRegions} in all, with {Balance.ClaimStanding:0} standing and willing Golds. Then keep them for {V.ClaimHold} turns.", Ui.Warn);
+        if (region == Lore.Citadel && V.HomeFleet) Note("praetorian", "The Sovereign's home fleet guards Luna.", "The home fleet\nWhile the Praetorians hold the Citadel, no other fleet may lie over Luna, and no Iron Rain can fall on any of its provinces. Legions still land where a fleet lane ends.", Ui.Text);
+        if (WorldOf(region) == World.Belt && V.Me.Rest == Region.Rebels) Note("station", "The stations are closed to your ships.", $"Closed stations\nYour ships burn {Balance.NoStation:0} times the usual helium-3 on every flight to the Belt and away from it, until you take a station or make peace with whoever keeps one.", Ui.Bad);
+        else if ((region != Lore.Phobos || !V.IsMine(region)) && Balance.Perk(region, V.IsMine(region)) is { } perk) { int dot = perk.IndexOf(". ", StringComparison.Ordinal); Note(region switch { Lore.Phobos => "dock", Lore.Hildas or Lore.Ceres => "station", Lore.Citadel => "scepter", Lore.Callisto => "recruit", Lore.SouthernIce => "obsidian", _ => "credits" }, perk[..(dot + 1)], $"{Place(region)}\n{perk[(dot + 2)..]}", Ui.Text); }
         Shut(Note); Dug(Note); if (Here.StrikeEnds >= V.Turn) Note("red", $"On strike until turn {Here.StrikeEnds + 1}", "A strike\nNobody works here, so the province earns nothing, and nobody can build or raise legions." + (V.IsMine(region) ? "\nRelief ends it at once, and so does a crackdown." : ""), Ui.Bad);
         if (list.GetChildCount() > 0) top.Add(list); else list.Free();
     }

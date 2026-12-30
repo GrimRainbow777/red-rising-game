@@ -48,7 +48,7 @@ public partial class LoadPage : MenuPage
     static Label Trimmed(Label l) { l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; return l; }
     Control Row(SaveInfo s)
     {
-        var tile = Entry(() => Open(s), Tip(s), s.Problem != null); var row = tile.Body.Add(Kit.Row(20)); var c = s.Config; row.Add(c != null ? Kit.Badge(Player(c), 68) : Kit.Badge("lock", Ui.Mute, 68));
+        var tile = Entry(() => Open(s), Tip(s), s.Problem != null); var row = tile.Body.Add(Kit.Row(20)); var c = s.Config; row.Add(c != null ? Kit.Badge(Player(c), 68) : Kit.Badge("warning", Ui.Mute, 68));
         var col = row.Add(Kit.Col(0)).Grow().Mid(); Trimmed(col.Add(Kit.Label(NameOf(s), 20, s.Problem == null ? Ui.Text : Ui.Dim, Ui.Semi)));
         if (c == null) col.Add(Kit.Label(s.Problem ?? "", 15, Ui.Bad));
         else

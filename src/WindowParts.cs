@@ -97,7 +97,7 @@ public static class WindowParts
     }
 
     public static readonly (string Name, string Icon, Office Office, Func<Person, int> Of)[] Skills =
-        [("Command", "command", Office.Imperator, p => p.Command), ("Cunning", "cunning", Office.Politico, p => p.Cunning), ("Blade", "blade", Office.Heir, p => p.Blade)];
+        [("Command", "lead", Office.Imperator, p => p.Command), ("Cunning", "cunning", Office.Politico, p => p.Cunning), ("Blade", "blade", Office.Heir, p => p.Blade)];
     /// <summary>The tint of somebody's loyalty: safe, worth a look, or low enough for a betrayal.</summary>
     public static Color Trust(Person p) => p.Loyalty < Balance.Breaking ? Ui.Bad : p.Loyalty < 40 ? Ui.Warn : Ui.Good;
     public static string IconOf(Office o) => o.ToString().ToLowerInvariant();

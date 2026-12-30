@@ -12,7 +12,7 @@ public static class MapSheet
 {
     const int Cell = 128, Across = 8;
     static readonly Dictionary<string, Rect2> places = []; static ImageTexture? picture;
-    static readonly string[] icons = ["minor", "rising", "society", "claim", "recruit", "fort", "mine", "market", "informants", "crackdown", "relief", "court", "parley", "attack", "march", "rain", "legion", "world", "blade", "red", "dock", "warning", "ship"];
+    static readonly string[] icons = ["minor", "rising", "claim", "recruit", "obsidian", "fort", "mine", "market", "informants", "crackdown", "relief", "court", "parley", "attack", "march", "rain"];
 
     /// <summary>The texture. It is made on first use, on the main thread.</summary>
     public static Texture2D Picture => picture ??= Make();

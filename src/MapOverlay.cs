@@ -391,7 +391,7 @@ public partial class MapStage
     static string? PlanIcon(Order o) => o.Kind switch
     {
         OrderKind.Build => o.Works switch { Works.Forts => "fort", Works.Mines => "mine", _ => "market" }, OrderKind.PressClaim => "claim",
-        OrderKind.Recruit => "recruit", OrderKind.Informants => "informants", OrderKind.Crackdown => "crackdown", OrderKind.Relief => "relief", OrderKind.Court => "court", OrderKind.Parley => "parley", _ => null,
+        OrderKind.Recruit => o.Key == "obsidians" ? "obsidian" : "recruit", OrderKind.Informants => "informants", OrderKind.Crackdown => "crackdown", OrderKind.Relief => "relief", OrderKind.Court => "court", OrderKind.Parley => "parley", _ => null,
     };
     IEnumerable<Order> Plans(int region) => showcase || View == null ? [] : Orders.Where(o => PlanIcon(o) != null && (o.Kind == OrderKind.PressClaim ? View.Throne : o.Region) == region);
     /// <summary>How far it is from the middle of a box to its edge in a direction.</summary>

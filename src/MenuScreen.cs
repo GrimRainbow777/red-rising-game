@@ -63,7 +63,7 @@ public abstract partial class MenuPage : Control
     /// </summary>
     protected VBoxContainer Frame(string title, int wide = Wide, int gap = 28)
     {
-        var back = this.Add(Kit.IconButton("undo", Back, "Back\nEsc", 48)); back.Position = new(38, 28);
+        var back = this.Add(Kit.IconButton("back", Back, "Back\nEsc", 48)); back.Position = new(38, 28);
         var col = this.Add(Kit.Col(gap)); col.SetAnchorsPreset(LayoutPreset.LeftWide); (col.OffsetLeft, col.OffsetRight, col.OffsetTop, col.OffsetBottom) = (Left, Left + wide, 28, -32);
         var head = col.Add(Kit.Col(4)); head.Add(Kit.Label(title, 38, Ui.Text, Ui.Title)); head.Add(Kit.Ticks(7)); return col;
     }

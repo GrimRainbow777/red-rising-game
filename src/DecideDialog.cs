@@ -78,40 +78,40 @@ public static partial class DecideDialog
         if (rival != null)
         {
             var tint = Ui.Ink(rival.Id); int home = v.Regions.FirstOrDefault(r => r.Owner == rival.Seat)?.Id ?? v.Throne; string name = g.HouseName(rival.Seat);
-            return Events.IsDuel(d.Key) ? Make(name + " calls you out", "duel", tint, home, Scene.Low, s => s with { Wash = new(tint, .5f) }) : Make("An envoy from " + name, "parley", tint, home, Scene.Behind, s => s with { Wash = new(tint, .3f), Dawn = .9f, Lamps = 1 });
+            return Events.IsDuel(d.Key) ? Make(name + " calls you out", "duel", tint, home, Scene.Low, s => s with { Wash = new(tint, .5f) }) : Make("An envoy from " + name, d.Key == "guest" ? "guest" : "truce", tint, home, Scene.Behind, s => s with { Wash = new(tint, .3f), Dawn = .9f, Lamps = 1 });
         }
-        if (d.Someone is { } who) return Make("In the middle of a feast", "circle", Ui.Of(Caste.Gold), Mine(r => r.Influence), Scene.Night, s => s with { Lamps = 2.6f, Wash = new(Ui.Of(Caste.Gold), .25f) });
+        if (d.Someone is { } who) return Make("In the middle of a feast", "oath", Ui.Of(Caste.Gold), Mine(r => r.Influence), Scene.Night, s => s with { Lamps = 2.6f, Wash = new(Ui.Of(Caste.Gold), .25f) });
         int mine = Mine(r => r.Helium), trade = Mine(r => r.Credits), seat = Mine(r => r.Influence); var red = Ui.RebelRed;
         return d.Key switch
         {
-            "collapse" => Make("A report from the mines", "mine", Ui.Of(Caste.Red).Lightened(.1f), mine, Scene.Low),
+            "collapse" => Make("A report from the mines", "tunnel", Ui.Of(Caste.Red).Lightened(.1f), mine, Scene.Low),
             "song" => Make("A report from the common", "song", Ui.Of(Caste.Red).Lightened(.1f), mine, Scene.Night, s => s with { Lamps = 2.4f }),
-            "ledger" => Make("Your Coppers ask for an hour", "silver", Ui.Of(Caste.Copper).Lightened(.1f), trade, Scene.Day),
+            "ledger" => Make("Your Coppers ask for an hour", "copper", Ui.Of(Caste.Copper).Lightened(.1f), trade, Scene.Day),
             "captain" => Make("A report from the fleet", "blue", Ui.Of(Caste.Blue), trade, Scene.Behind, s => s with { Rise = .5f, Shift = .2f, Lamps = 2, Dawn = .6f }),
             "barracks" => Make("A visitor from the barracks", "legion", Ui.Of(Caste.Gray).Lightened(.1f), seat, Scene.Low with { X = .85f }),
             "gala" => Make("From the oldest families", "gold", Ui.Of(Caste.Gold), seat, Scene.Night, s => s with { Lamps = 2.6f, Wash = new(Ui.Of(Caste.Gold), .2f) }),
-            "heirloom" => Make("A dispute in your hall", "circle", Ui.Of(Caste.Gold), seat, Scene.Day),
+            "heirloom" => Make("A dispute in your hall", "rivals", Ui.Of(Caste.Gold), seat, Scene.Day),
             "pirate" => Make("An unlawful broadcast", "signal", red.Lightened(.2f), trade, Scene.Night, s => s with { Lamps = 2.4f, Wash = new(red, .7f) }),
-            "quarterly" => Make("A sealed letter from Luna", "influence", Ui.Text, Lore.Citadel, Scene.Day),
+            "quarterly" => Make("A sealed letter from Luna", "letter", Ui.Text, Lore.Citadel, Scene.Day),
             "ambition" => Make("Your inner circle", restless?.Office.ToString().ToLowerInvariant() ?? "circle", dust, seat, Scene.Low),
-            "dockstrike" => Make("A report from the docks", "dock", Ui.Of(Caste.Silver), trade, Scene.Behind, s => s with { Rise = .5f, Shift = -.2f, Lamps = 2, Dawn = .6f }),
-            "deserter" => Make("Word from the cells", "lock", red.Lightened(.2f), mine, Scene.Night, s => s with { Lamps = 1.6f, Wash = new(red, .45f) }),
-            "laurel" => Make("A report from the mines", "red", Ui.Of(Caste.Red).Lightened(.1f), mine, Scene.Low),
-            "pitvipers" => Make("A question from the overseers", "mine", Ui.Of(Caste.Red).Lightened(.1f), mine, Scene.Night, s => s with { Lamps = 1.8f }),
-            "carver" => Make("A quiet word from your Grays", "hidden", Ui.Of(Caste.Copper).Lightened(.1f), trade, Scene.Night, s => s with { Lamps = 2.4f }),
+            "dockstrike" => Make("A report from the docks", "strike", Ui.Of(Caste.Silver), trade, Scene.Behind, s => s with { Rise = .5f, Shift = -.2f, Lamps = 2, Dawn = .6f }),
+            "deserter" => Make("Word from the cells", "cells", red.Lightened(.2f), mine, Scene.Night, s => s with { Lamps = 1.6f, Wash = new(red, .45f) }),
+            "laurel" => Make("A report from the mines", "law_laurel", Ui.Of(Caste.Red).Lightened(.1f), mine, Scene.Low),
+            "pitvipers" => Make("A question from the overseers", "vipers", Ui.Of(Caste.Red).Lightened(.1f), mine, Scene.Night, s => s with { Lamps = 1.8f }),
+            "carver" => Make("A quiet word from your Grays", "carver", Ui.Of(Caste.Copper).Lightened(.1f), trade, Scene.Night, s => s with { Lamps = 2.4f }),
             "institute" => Make("A bannerman asks to see you alone", "gold", Ui.Of(Caste.Gold), seat, Scene.Day),
-            "obsidians" => Make("A ship from the ice", "fear", Ui.Text, seat, Scene.Behind, s => s with { Dawn = .8f, Lamps = 1 }),
-            "bloodprice" => Make("A family in mourning", "blade", Ui.Of(Caste.Gold), seat, Scene.Low),
-            "shortweight" => Make("A report from the docks", "dock", Ui.Of(Caste.Silver), trade, Scene.Behind, s => s with { Rise = .5f, Shift = -.2f, Lamps = 2, Dawn = .6f }),
-            "sect" => Make("A report from the fleet", "blue", Ui.Of(Caste.Blue), trade, Scene.Behind, s => s with { Rise = .5f, Shift = .2f, Lamps = 2, Dawn = .6f }),
-            "opera" => Make("An evening at the opera", "song", Ui.Of(Caste.Gold), seat, Scene.Night, s => s with { Lamps = 2.6f, Wash = new(Ui.Of(Caste.Gold), .2f) }),
-            "fever" => Make("Your Yellows need an answer", "relief", dust, mine, Scene.Night, s => s with { Lamps = 2.2f }),
-            "base" => Make("Your informants have found something", "hidden", red.Lightened(.2f), d.Region >= 0 ? d.Region : mine, Scene.Night, s => s with { Lamps = 1.6f, Wash = new(red, .6f) }),
-            "refuge" => Make("Your informants have found a door", "hidden", red.Lightened(.2f), d.Region >= 0 ? d.Region : mine, Scene.Night, s => s with { Lamps = 3, Wash = new(Ui.Warn, .35f) }),
+            "obsidians" => Make("A ship from the ice", "obsidian", Ui.Text, seat, Scene.Behind, s => s with { Dawn = .8f, Lamps = 1 }),
+            "bloodprice" => Make("A family in mourning", "mourning", Ui.Of(Caste.Gold), seat, Scene.Low),
+            "shortweight" => Make("A report from the docks", "shortweight", Ui.Of(Caste.Silver), trade, Scene.Behind, s => s with { Rise = .5f, Shift = -.2f, Lamps = 2, Dawn = .6f }),
+            "sect" => Make("A report from the fleet", "law_sect", Ui.Of(Caste.Blue), trade, Scene.Behind, s => s with { Rise = .5f, Shift = .2f, Lamps = 2, Dawn = .6f }),
+            "opera" => Make("An evening at the opera", "opera", Ui.Of(Caste.Gold), seat, Scene.Night, s => s with { Lamps = 2.6f, Wash = new(Ui.Of(Caste.Gold), .2f) }),
+            "fever" => Make("Your Yellows need an answer", "yellow", dust, mine, Scene.Night, s => s with { Lamps = 2.2f }),
+            "base" => Make("Your informants have found something", "hideout", red.Lightened(.2f), d.Region >= 0 ? d.Region : mine, Scene.Night, s => s with { Lamps = 1.6f, Wash = new(red, .6f) }),
+            "refuge" => Make("Your informants have found a door", "hidden_city", red.Lightened(.2f), d.Region >= 0 ? d.Region : mine, Scene.Night, s => s with { Lamps = 3, Wash = new(Ui.Warn, .35f) }),
             "luxury" => Make("A gift from Luna", "silver", Ui.Of(Caste.Silver), seat, Scene.Behind, s => s with { Dawn = .8f, Lamps = 1 }),
-            "stranger" => Make("Somebody asks for shelter", "city", dust, seat, Scene.Night, s => s with { Lamps = 1.6f }),
-            "slingblades" => Make("A report from the streets", "rising", red.Lightened(.2f), trade, Scene.Low, s => s with { Wash = new(red, .45f) }),
-            _ => Make("Your House must answer", "news", dust, seat, Scene.Day),
+            "stranger" => Make("Somebody asks for shelter", "stranger", dust, seat, Scene.Night, s => s with { Lamps = 1.6f }),
+            "slingblades" => Make("A report from the streets", "slingblade", red.Lightened(.2f), trade, Scene.Low, s => s with { Wash = new(red, .45f) }),
+            _ => Make("Your House must answer", "letter", dust, seat, Scene.Day),
         };
     }
 
@@ -213,7 +213,7 @@ public static partial class DecideDialog
         if (o.Hint.EndsWith('.')) return []; var list = new List<Effect>(); (string, double)[] paid = [("credits", o.Price.Credits), ("helium-3", o.Price.Helium), ("influence", o.Price.Influence)];
         foreach (var part in o.Hint.Split(", "))
         {
-            var m = Change().Match(part); if (!m.Success) { bool grave = part.StartsWith("never"); list.Add(new(grave ? "fear" : "informants", grave ? Ui.Bad : Ui.Dim, part[..1].ToUpper() + part[1..], "", "", Ui.Text)); continue; }
+            var m = Change().Match(part); if (!m.Success) { bool grave = part.StartsWith("never"); list.Add(new(grave ? "warning" : "hidden", grave ? Ui.Bad : Ui.Dim, part[..1].ToUpper() + part[1..], "", "", Ui.Text)); continue; }
             string name = m.Groups["name"].Value, n = m.Groups["n"].Value; if (paid.Any(p => p.Item1 == name && p.Item2 > 0 && n == $"-{p.Item2:0}")) continue;
             bool up = n[0] == '+', rebels = name == "the Rising" || name == "The Rising"; double by = int.Parse(n); if (!up && name == "standing") by = -Balance.Shame(me.Id, -by); if (name == "Their loyalty") by = me.Circle.MinBy(p => p.Loyalty)?.Feels(by) ?? by; var caste = Enum.GetValues<Caste>().Cast<Caste?>().FirstOrDefault(c => name.StartsWith(c + " "));
             list.Add(new(caste is { } c ? c.ToString()!.ToLowerInvariant() : rebels ? "rising" : name switch { "credits" => "credits", "helium-3" => "helium", "influence" => "influence", "standing" => "standing", "legions" => "legion", _ => "loyalty" },

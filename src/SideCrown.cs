@@ -34,8 +34,8 @@ public partial class SidePanel
     void Shut(Action<string, string, string, Color> note)
     {
         if (region != Lore.Phobos || V.Over || V.IsMine(region)) return; var me = V.Me;
-        if (me.DocksShut) note("dock", "The docks are closed to your ships.", $"Closed docks\nYour provinces on Mars earn {Fewer} fewer credits, and helium-3 is worse to sell and to buy, until " + (V.DockRule == DockRule.Closed ? "their master opens them again or loses Phobos. It gives you a just cause for war." : "you hold Phobos or make peace with whoever does."), Ui.Bad);
-        else if (me.PaysToll) note("dock", "You pay a toll here.", $"The toll\nEach of your provinces on Mars pays {Balance.TollPrice:0} credit a turn to {Game.HouseName(Here.Owner)}, for as long as they hold Phobos and want it.", Ui.Warn);
+        if (me.DocksShut) note("dock_closed", "The docks are closed to your ships.", $"Closed docks\nYour provinces on Mars earn {Fewer} fewer credits, and helium-3 is worse to sell and to buy, until " + (V.DockRule == DockRule.Closed ? "their master opens them again or loses Phobos. It gives you a just cause for war." : "you hold Phobos or make peace with whoever does."), Ui.Bad);
+        else if (me.PaysToll) note("dock_toll", "You pay a toll here.", $"The toll\nEach of your provinces on Mars pays {Balance.TollPrice:0} credit a turn to {Game.HouseName(Here.Owner)}, for as long as they hold Phobos and want it.", Ui.Warn);
     }
     static string Fewer => $"{(1 - Balance.DocksShare) * 100:0}%";
     /// <summary>The master of Phobos decides here who may use the docks.</summary>
@@ -67,7 +67,7 @@ public partial class SidePanel
         if (V.Over) return; int city = V.Me.TriumphAt; bool open = city >= 0 && Game.Orders.All(o => o.Kind != OrderKind.Triumph); var guard = Balance.GuardOf(V) is { Season: true, Heir: >= 0 } g && (g.Master == V.Seat || g.Heir == V.Seat) ? g : (Guard?)null; if (!open && guard == null) return;
         var col = Group("What people talk about");
         if (open) Line("triumph", Ui.Warn, $"{Place(city)} waits for your Triumph", V.Me.TriumphUntil == V.Turn ? "last turn" : $"until turn {V.Me.TriumphUntil}", city, $"A Triumph {Lore.Where(city)}\nYou took this capital in battle, and may ride through it as its victor. Click to go there.");
-        if (guard is { } x) Line("fort", x.Master == V.Seat ? Ui.Bad : Ui.Good, x.Master == V.Seat ? "The Praetorians may leave you" : "The Praetorians look to you", $"{x.Chance * 100:0}%", Lore.Citadel, GuardText.Tip(V, x, Game));
+        if (guard is { } x) Line("praetorian", x.Master == V.Seat ? Ui.Bad : Ui.Good, x.Master == V.Seat ? "The Praetorians may leave you" : "The Praetorians look to you", $"{x.Chance * 100:0}%", Lore.Citadel, GuardText.Tip(V, x, Game));
         void Line(string icon, Color tone, string text, string word, int to, string tip)
         {
             var row = col.Add(new RowButton(() => Game.Select(to, true), tip)).Row; row.Add(Kit.Icon(icon, 20, tone)); row.Add(Kit.Label(text, 15, Ui.Text, Ui.Medium)).Grow(); row.Add(Kit.Label(word, 16, tone, Ui.CondSemi));

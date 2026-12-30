@@ -104,7 +104,7 @@ public sealed class ReformsWindow : GameWindow
             "pension" => ("legion", $"A legion costs {Was(new Order(OrderKind.Recruit) { Amount = 1 }, p => p.Credits)} credits"),
             "sect" => ("rain", $"An Iron Rain of 5 legions burns {Was(new Order(OrderKind.IronRain) { Amount = 5 }, p => p.Helium)} helium-3"),
             "census" => ("informants", $"Informants cost {Was(new Order(OrderKind.Informants), p => p.Influence)} influence"),
-            "merit" => ("attack", $"Troop strength goes from {Percent(Balance.TroopQuality(me))} to {Percent(Balance.TroopQuality(then))}"),
+            "merit" => ("legion", $"Troop strength goes from {Percent(Balance.TroopQuality(me))} to {Percent(Balance.TroopQuality(then))}"),
             "quality" => ("crackdown", $"A crackdown weakens the Rising by {Balance.CrackdownPower(then):0}, not {Balance.CrackdownPower(me):0}"),
             "lungs" => ("rising", $"The Rising drops by {Balance.LungsRelief:0}, and then grows more slowly"),
             "sky" => ("rising", $"The Rising loses {Percent(1 - Balance.SkyShare)} of its strength, and then grows far slower"),
