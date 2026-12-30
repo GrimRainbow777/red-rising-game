@@ -147,7 +147,7 @@ public static class Events
             Opt("Have the name taken off the list", "-18 credits, Gold loyalty +9", (e, h) => h.Mood(Color.Gold).AddLoyalty(9), credits: 18),
             Opt("Tell them that nobody is excused", "+4 standing, Gold loyalty -6", (e, h) => { h.Standing = Math.Min(100, h.Standing + 4); h.Mood(Color.Gold).AddLoyalty(-6); }),
         ]),
-        new("obsidians", "Snow on their boots", "A ship from the pole has brought Obsidians who have never seen a city. They have been taught that Golds are gods, and they are waiting for one to speak. The trader who brought them has a weeping sun on his hull, a permit from the Board of Quality Control, and a price.", (s, h) => !s.TruthTold,
+        new("obsidians", "Snow on their boots", "A ship from the pole has brought Obsidians who have never seen a city. They have been taught that Golds are gods, and they are waiting for one to speak. The trader who brought them has a warm coat, a permit from the Board of Quality Control, and a price.", (s, h) => !s.TruthTold,
         [
             Opt("Take them as your guard", "-22 credits, Gold loyalty +7, Red fear +10", (e, h) => { h.Mood(Color.Gold).AddLoyalty(7); h.Mood(Color.Red).AddFear(10); }, credits: 22),
             Opt("Send the ship back", "Gray loyalty +6, Gold loyalty -4", (e, h) => { h.Mood(Color.Gray).AddLoyalty(6); h.Mood(Color.Gold).AddLoyalty(-4); }),
