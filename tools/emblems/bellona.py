@@ -26,10 +26,14 @@ def barbs(step=6.0, deep=.10, shaft=.34, tilt=.30, slant=1.15):
 def feather(r, root, tip, wide, base, high=9, bend=.10, shape=None, surface=None, ink=3, **more):
     a, b = np.array(root, float), np.array(tip, float); d = b - a; n = np.array([-d[1], d[0]]); w = shape or vane(); line = bezier(a, a + d * .5 + n * bend, a + d * .82 + n * bend * .75, b, n=18)
     r.stroke(line, lambda t: wide * w(t), lambda t: high * (.35 + .65 * w(t)), base, pattern=surface, groove=more.pop("groove", 4), reach=more.pop("reach", 2.6), ink=ink, **more)
+def split(r, root, tip, wide, bend, t, e):
+    """A gap where the barbs of a feather have parted. t: where on the shaft, e: 1 or -1, the side."""
+    a, b = np.array(root, float), np.array(tip, float); d = b - a; n = np.array([-d[1], d[0]]); line = bezier(a, a + d * .5 + n * bend, a + d * .82 + n * bend * .75, b, n=40); i = int(t * 39); u = line[i + 1] - line[i - 1]; u /= np.hypot(*u); m = np.array([-u[1], u[0]]) * e * wide
+    r.carve(np.array([line[i] + m * .28 - u * wide * .8, line[i] + m * .65 - u * wide * .32, line[i] + m * 1.02 + u * wide * .25]), (.5, 1.3, 3.0), (1.5, 6, 11))
 
 # ------------------------------------------------ the wing on the right side
 ROOTS = "726,214 700,264 666,318 630,380 582,462"
-BONE = "556,432 608,374 656,310 688,250 712,203 754,183 798,178"
+BONE = "552,436 612,376 662,310 688,250 712,203 754,183 798,178"
 N = 13
 def flight(t):
     """Root and tip of a flight feather, t from 0 at the tip of the wing to 1 at the body."""
@@ -40,13 +44,14 @@ def wing(r, seed=0):
     r.stuff = "steel"
     for i in range(N - 1, -1, -1):
         a, b = flight(i / (N - 1)); hand = i < 6; b = b + (b - a) * (-.03 * (i % 2) + w(.012))
-        feather(r, a, b, 19 if hand else 20, (10, 10 + (N - i) * .4), 9, .17 - .05 * i / N + w(.012), vane(.6, .3, .58 if hand else .76, 1.6 if hand else 2.0), barbs(6.6, .10), ink=4)
+        bend = .17 - .05 * i / N + w(.012); feather(r, a, b, 19 if hand else 20, (10, 10 + (N - i) * .4), 9, bend, vane(.6, .3, .58 if hand else .76, 1.6 if hand else 2.0), barbs(6.6, .10), ink=4)
+        for t, e in ((.60 + w(.05), 1), (.78 + w(.05), -1 if i % 3 else 1))[:1 + (i % 2)]: split(r, a, b, 19, bend, t, e)
     r.stuff = "cover"
     for reach, count, wide, z, half, seam in ((.47, 12, 17.5, 28, .5, 5), (.26, 12, 15, 43, 0, 4)):
         for i in range(count - 1, -1, -1):
             a, b = flight(min(1, (i + half) / (count - .4))); d = b - a; feather(r, a - d * .08, a + d * (reach + w(.012)), wide, (z - 5, z), 9, .13, vane(.7, .3, .62, 1.9), barbs(6, .07, .30), ink=3, groove=seam)
     # The alula, three small feathers on the wrist.
-    for k in range(3): feather(r, (712 + k * 4, 196 + k * 6), (838 - k * 26, 186 + k * 17), 11, 58 - k * 3, 9, .10, vane(.7, .3, .5, 1.6), barbs(6, .07, .3), ink=3, groove=5)
+    for k in range(3): feather(r, (712 + k * 4, 198 + k * 6), (822 - k * 26, 190 + k * 16), 10.5, 58 - k * 3, 9, .10, vane(.7, .3, .5, 1.6), barbs(6, .07, .3), ink=3, groove=5)
     # Two rows of small feathers over the arm, and the hem along the bone.
     r.stuff = "silver"
     for off, count, size, z in ((37, 11, 15, 53), (20, 12, 13.5, 62)):
@@ -82,12 +87,12 @@ def armor(a, s, W):
     return .55 * np.maximum(0, 1 - np.abs(s) / .16) + .10 * (1 - np.abs(s))
 
 def body(r):
-    r.stuff = "silver"; w = lambda y: float(np.interp(y, (330, 360, 395, 430, 465, 500, 530, 560, 600), (54, 68, 82, 84, 76, 62, 48, 34, 14)))
+    r.stuff = "silver"; w = lambda y: float(np.interp(y, (330, 360, 395, 430, 465, 500, 530, 560, 600), (58, 76, 91, 90, 78, 62, 48, 34, 14)))
     with r.layer(groove=9, reach=6, ink=4, floor=30):
-        r.blob(512, 424, 86, 98, 130, 86, k=20); r.blob(512, 505, 54, 66, 112, 64, k=24); r.stroke("478,250 484,310 512,380", (46, 54, 76), (62, 66, 80), (14, 20, 42), how="join", k=24); skin = Skin(r)
+        r.blob(512, 418, 95, 98, 130, 88, k=20); r.blob(512, 505, 54, 66, 112, 64, k=24); r.stroke("478,250 484,310 512,380", (46, 58, 84), (62, 68, 82), (14, 20, 42), how="join", k=24); skin = Skin(r)
         for row in range(11, 0, -1):
             y = 332 + row * 21; n = max(1, int(round(w(y + 14) * 2 / 26))); n += (n + row) % 2
-            for k in sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2)): u = (k - (n - 1) / 2) * 27; scale(r, 512 + u * .98, y, 90 - u * .30, 37, 15, 8, surface=armor, tip=.36, point=1.5, skin=skin)
+            for k in sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2)): u = (k - (n - 1) / 2) * 27; scale(r, 512 + u * .98, y, 90 - u * .30, 37, 15, 8, surface=armor, tip=.36, point=1.5, skin=skin, least=46 if row > 8 and abs(u) < 30 else -20)
         hackles(r, skin)
 
 def hackles(r, skin):
@@ -103,7 +108,7 @@ def thigh(r):
         r.stroke("488,486 452,530 444,576 472,622", (26, 40, 33, 14), (30, 42, 34, 16), (72, 74, 70, 66), groove=0); skin = Skin(r)
         for row in range(6, -1, -1):
             y = 494 + row * 18; c = float(np.interp(y, (486, 530, 576, 622), (478, 452, 446, 468))); q = float(np.interp(y, (486, 530, 576, 622), (28, 40, 32, 15))); n = max(2, int(round(q * 2 / 21))); n += (n + row) % 2
-            for k in sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2)): u = (k - (n - 1) / 2) * 21; scale(r, c + u, y, 97 - u * .7, 44, 12.5, 6, 7, .3, 1.15, barbs(7, .10, .24, 0, 0), skin=skin, groove=4, least=30)
+            for k in sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2)): u = (k - (n - 1) / 2) * 18.5; scale(r, c + u, y, 97 - u * .8, 46, 12.5, 6, 7, .3, 1.15, barbs(7, .10, .24, 0, 0), skin=skin, groove=4, least=30)
 
 def foot(r):
     """Shank and toes of the left foot, claws around the grip."""
@@ -124,6 +129,7 @@ def tail(r):
 def razor(r):
     """The weapon of a Gold: a grip and a straight blade that is made of links, for it can also be a whip."""
     r.stuff = "blade"; r.plate("496,712! 528,712! 526,840 512,900! 498,840", 20, soft=13, base=46, sharp=True, groove=7, ink=4)
+    for i in range(9): y = 742 + i * 13; r.carve([(498, y - 7), (512, y + 4), (526, y - 7)], .9, 2.6 * (1 - i / 9))
     r.stuff = "hilt"; r.stroke("512,606 512,660 512,712", (11, 10, 11), (13, 12, 13), 64, pattern=lambda a, s, W: -.2 * np.abs(np.sin((a + s * 5) * .36)) ** 6, groove=6, ink=3)
     r.plate("486,704 512,699 538,704 544,714 532,722 512,719 492,722 480,714", 16, soft=8, base=62, groove=5, ink=3); r.blob(512, 602, 14, 14, 86, 18, how="lay", ink=3)
 
@@ -164,8 +170,56 @@ def draw(r):
     body(r)
     for f, e in ((False, 0), (True, 9)):
         with r.at(550 if f else 474, 606 + e, 1.2, flip=f, pivot=(474, 632)): foot(r)
-    with r.at(507, 226, .92, flip=True):
+    with r.at(501, 226, .92, flip=True):
         with r.layer(lift=78, ink=5): head(r)
+
+# ------------------------------------------------ one color
+def wing_mark(r):
+    """The right wing in one color: ten broad feathers, a row of coverts, the arm."""
+    bone = curve(BONE); n = 10
+    for i in range(n - 1, -1, -1):
+        a, b = flight(i / (n - 1)); feather(r, a, b, 23, 0, 9, .15, vane(.7, .3, .6 if i < 5 else .74, 1.6 if i < 5 else 2.0), ink=5)
+        q = b - a; m = np.array([-q[1], q[0]]); r.cut(bezier(a + q * .52 + m * .10, a + q * .72 + m * .09, b - q * .10 + m * .02), lambda t: .8 + 1.8 * leaf(t))
+    for i in range(7, -1, -1): a, b = flight((i + .4) / 7.8); q = b - a; feather(r, a - q * .1, a + q * .47, 23, 0, 9, .12, vane(.8, .3, .55, 1.9), ink=5)
+    side = np.gradient(bone, axis=0); side /= np.hypot(side[:, 0], side[:, 1])[:, None]; side = np.stack([-side[:, 1], side[:, 0]], 1); t = np.linspace(0, 1, len(bone))[:, None]
+    r.shape(np.concatenate([bone - side * np.interp(t, (0, .6, 1), (26, 18, 2)), (bone + side * np.interp(t, (0, .3, .75, 1), (30, 46, 34, 2)))[::-1]]), 6)
+    for i in range(7): k = .10 + i * .115; p, e = along(bone, k), along(bone, k + .02); d = (e - p) / np.hypot(*(e - p)); m = np.array([-d[1], d[0]]); r.cut([tuple(p - m * 8 - d * 2), tuple(p + m * 10 + d * 13), tuple(p + m * 30 + d * 4)], (.6, 2.6, .6))
+
+def head_mark(r):
+    """The head in one color, facing left."""
+    for k, (a, l) in enumerate(((-30, 150), (-14, 160), (2, 162), (18, 160), (34, 160), (50, 158), (66, 150))): c, q = math.cos(math.radians(a)), math.sin(math.radians(a)); r.line([(-14 + 40 * c, 4 + 40 * q), (-14 + l * .7 * c, 4 + l * .64 * q), (-14 + l * c, 4 + l * .92 * q - 4)], lambda t: 17 * vane(.9, .2, .45, 1.2)(t), 5)
+    r.shape("8,44! -30,52 -64,50 -92,32! -72,64 -36,70 4,58", 0); r.shape("20,40! -16,58 -50,74 -76,80 -98,74! -94,92 -74,103 -40,100 -6,88 24,70", 6)
+    r.shape("-24,-32 0,-42 34,-42 64,-26 76,4 70,40 52,70 34,86 22,70 10,42! -2,26 -28,16! -18,-6", 5)
+    r.shape("-22,-32! -54,-36 -88,-31 -116,-10 -131,18 -136,46 -129,72! -118,46 -106,31 -92,27 -76,30 -52,24 -28,27 10,40! 10,26 -20,8 -28,-12", 5); r.cut("-24,-28 -36,-14 -34,4 -22,14", (1, 2.6, 1)); r.cut("-62,-10 -52,-18 -46,-16", (1.5, 4, 1.5))
+    r.hole("-34,12! -10,0 30,-12! 28,8 12,21 -12,20"); r.shape("-12,4! 16,-5! 15,8 4,14 -8,11", 0)
+    r.cut("-18,-12 6,-22 36,-26 62,-20", (1, 3, 3, 1)); r.cut("26,22 40,34 44,58", (.8, 3, .8)); r.cut("46,2 58,16 60,36", (.8, 3, .8))
+
+def mark(r):
+    """The eagle in one color."""
+    tail(r)
+    with r.both(): wing_mark(r)
+    razor(r)
+    with r.both():
+        r.shape("492,480 462,494 434,524 418,556 412,592! 428,586 432,612! 448,600 456,626! 470,612 484,626! 500,600 506,540", 6)
+        for x, y in ((446, 540), (470, 526), (458, 566), (482, 556)): r.cut([(x - 9, y - 6), (x - 1, y + 12), (x + 8, y - 6)], (.6, 2.6, .6))
+    r.shape("470,280 560,300 590,360 600,410 594,462 572,514 540,556 512,580! 484,556 452,514 430,462 424,410 434,356", 6)
+    for row in range(4):
+        for k in range(-2, 3):
+            x = 512 + (k + .5 * (row % 2)) * 42; y = 418 + row * 33
+            if abs(x - 512) < (66, 68, 48, 26)[row]: r.cut([(x - 18, y - 11), (x, y + 16), (x + 18, y - 11)], (.6, 3.0, .6))
+    for u in (-1, 1, -.66, .66, -.33, .33, 0): scale(r, 510 + u * 66, 312 + 10 * (1 - u * u), 90 - u * 16, 84, 15, tip=.4, point=1.2, ink=5)
+    for f, e in ((False, 0), (True, 9)):
+        with r.at(550 if f else 474, 606 + e, 1.2, flip=f, pivot=(474, 632)): foot(r)
+    with r.at(507, 226, .92, flip=True): head_mark(r)
+
+def small(r):
+    """For 16 to 40 pixels: wings of four feathers each, the head with its hook, a body that ends in the blade."""
+    with r.both():
+        for (x, y), (u, v), w in (((606, 640), (836, 610), 50), ((620, 560), (930, 452), 54), ((640, 470), (990, 282), 58), ((664, 380), (1040, 90), 66)):
+            r.line(bezier((x, y), ((x + u) / 2 + 20, (y + v) / 2 + 60), (u, v)), lambda t, w=w: w * vane(.9, .3, .55, 1.4)(t), 26)
+    r.shape("440,330! 420,470 424,600 470,740 512,1030! 554,740 600,600 604,470 580,360", 30)
+    r.shape("330,190! 420,196 400,120! 500,150 590,140 690,190 742,300 730,392! 690,320 640,306 606,330 690,420! 600,424 560,470 512,520 440,470 366,420! 420,390 326,320! 404,290", 30)
+    r.hole("520,236! 600,214 610,250 560,272")
 
 STUFFS = {"steel": ((.52, .57, .66), 1, .27, 0, 1.1), "cover": ((.70, .74, .80), 1, .25, 0, 1.05), "silver": ((.92, .93, .95), 1, .24, 0, 1), "beak": ((.80, .83, .88), 1, .15, 0, .8), "ring": ((.30, .34, .42), 1, .25, 0, .8), "maw": ((.012, .018, .04), .3, .4, .5, .4), "tongue": ((.30, .36, .50), .9, .30, 0, .7),
           "eye": ((1.0, .80, .36), .9, .12, 1, .1), "pupil": ((.006, .007, .012), .2, .2, 1, 0), "leg": ((.72, .75, .80), 1, .26, 0, 1.2), "claw": ((.34, .38, .46), 1, .13, 0, .6), "blade": ((.95, .96, .98), 1, .12, 0, .5), "hilt": ((.30, .34, .42), 1, .25, 0, 1), "rim": ((.76, .79, .84), 1, .22, 0, 1),
