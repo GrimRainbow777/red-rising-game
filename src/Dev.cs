@@ -217,6 +217,8 @@ public partial class Dev : Node
             // faith N N N: the loyalty of the three offices from now on, and with -1 the chair is empty
             case "faith": for (int i = 0; i < 3; i++) if (G!.V.Me.Holder((Office)i) is { } p) { if (a[i + 1] == "-1") G.V.Me.Circle.Remove(p); else p.Loyalty = double.Parse(a[i + 1]); } G!.Refresh(); break;
             case "calm": G!.Map.Skip(); await Frames(2); G.CloseModal(); await Frames(1); break;
+            // What the small HC costs: cast cost (its own code), cast off|on (with "jank" before and after)
+            case "cast": { var c = G!.Get<HudCast>(); if (a[1] == "cost") { GD.Print($"small HC: {c.Cost4Test}"); break; } c.Visible = a[1] == "on"; c.ProcessMode = c.Visible ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled; break; }
             // Who owns the screens: signal clear|bought|black|stolen
             case "signal":
             {
@@ -225,7 +227,7 @@ public partial class Dev : Node
             case "live":
             {
                 // The HC of a replay over whatever is on the screen, without the map: live [clear|bought|black|stolen] [private] KIND.. (one story after another, made up like those of "replay")
-                var v = G!.V; await Do(["signal", a.Length > 1 ? a[1] : "clear"]); G.FindChildren("*", "", true, false).OfType<HcLive>().FirstOrDefault(l => l.GetParent() == G)?.QueueFree();
+                var v = G!.V; Teach.Hints = false; await Do(["signal", a.Length > 1 ? a[1] : "clear"]); G.FindChildren("*", "", true, false).OfType<HcLive>().FirstOrDefault(l => l.GetParent() == G)?.QueueFree();
                 var all = v.Happenings.Where(h => a.Length < 3 || a.Contains(h.Kind.ToString())).ToList(); if (all.Count == 0) all = v.Happenings.ToList(); if (a.Contains("private")) all = [.. all.Select((h, i) => i % 2 == 1 ? h with { Only = v.Seat } : h)]; var hc = G.Add(new HcLive()); hc.Begin(v, all.Count); G.GetChildren().OfType<Control>().First(c => c.GetChildCount() > 6 && c is not MapStage).Visible = false;
                 GD.Print("live: " + string.Join(" | ", all.Select(h => $"{h.Kind} {HcLive.Reading(v, h):0.0}")));
                 _ = Run(); break;
@@ -257,6 +259,12 @@ public partial class Dev : Node
                 else if (a[1] == "watch") { stage.Watch4Test(a[2], int.Parse(a[3]), a.Length > 4 ? float.Parse(a[4]) : 0, a.Length > 5 ? float.Parse(a[5]) : 6, a.Length > 6 ? float.Parse(a[6]) : 0); await Frames(8); }
                 else if (a[1] == "at") { stage.View4Test(float.Parse(a[4]), float.Parse(a[5]), float.Parse(a[6]), float.Parse(a[2]), float.Parse(a[3])); await Frames(3); } else if (a[1] == "hour") stage.Hour4Test(float.Parse(a[2])); else if (a[1] == "weather") stage.Weather4Test(Enum.Parse<Weather>(a[2], true)); else if (a[1] == "stop") { stage.Stop4Test(int.Parse(a[2])); await Frames(3); } else if (a[1] is "hide" or "show") { foreach (var n in stage.FindChildren("*", "", true, false).OfType<Node3D>().Where(n => n.GetType().Name == a[2] || n is MeshInstance3D { Mesh: ArrayMesh } && a[2] == "Mesh")) n.Visible = a[1] == "show"; } else if (a[1] == "off") { stage.Close(); G.Map.Visible = true; }
                 else if (a[1] == "to") { var t = stage.Things4Test(a[2])[int.Parse(a[3])]; stage.View4Test(-Mathf.RadToDeg(t.Yaw) + (a.Length > 6 ? float.Parse(a[6]) : 0), float.Parse(a[5]), float.Parse(a[4]), t.At.X, t.At.Z); await Frames(3); }
+                else if (a[1] == "board")
+                {
+                    // city board N AWAY [ASIDE] [LOWER]: a free camera in front of the nth news screen, first those of the city itself, then those on the squares of a common town
+                    var p = stage.Plan4Test!; var all = p.Boards.Select(b => (b.At, b.Yaw)).Concat(p.Blocks.Where(b => p.Plain && (b.Zone is Zone.Plaza or Zone.Market) && Math.Min(b.Wide, b.Deep) > 60).OrderBy(b => b.Mid.DistanceTo(p.Centre)).Take(4).Select(b => { var q = b.Mid + p.Ahead * Math.Min(b.Wide, b.Deep) * .41f; return (new Vector3(q.X, p.Y(q) + 16, q.Y), CityPlan.Face(-p.Ahead)); })).ToList(); if (all.Count == 0) { GD.Print("no boards"); break; }
+                    var (at, yaw) = all[int.Parse(a[2]) % all.Count]; float away = float.Parse(a[3]), aside = a.Length > 4 ? float.Parse(a[4]) : 0, lower = a.Length > 5 ? float.Parse(a[5]) : 0; var from = at + new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw)) * away + new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw)) * aside - Vector3.Up * lower; string On(Vector3 w) { var d = new Vector2(w.X, w.Z) - p.Centre; return $"{d.Dot(p.Right):0.0} {w.Y:0.0} {d.Dot(p.Ahead):0.0}"; } string eye = $"city eye {On(from)} {On(at)} 46"; GD.Print($"boards: {all.Count}, {eye}"); await Do(eye.Split(' '));
+                }
                 else if (a[1] == "tell") CityParts.Tell(a[2], float.Parse(a[3])); else if (a[1] == "shaders") CityParts.Again4Test(); else if (a[1] == "people") GD.Print($"people {string.Join(' ', a.Skip(2))}: {stage.People4Test}"); else if (a[1] == "check") GD.Print($"city {stage.Region} check: {stage.Check4Test}");
                 else if (a[1] == "state") stage.Facts4Test(f => { foreach (var x in a.Skip(2)) { var (k, n) = (x.Split('=')[0], float.Parse(x.Split('=')[1])); f = k switch { "forts" => f with { Forts = (int)n }, "mines" => f with { Mines = (int)n }, "markets" => f with { Markets = (int)n }, "troops" => f with { Troops = (int)n }, "mood" => f with { Mood = (Obedience)(int)n }, "anger" => f with { Anger = n }, "rebels" => f with { Rebels = n > 0, Owner = n > 0 ? Region.Rebels : f.Owner, Tint = n > 0 ? Ui.RebelRed : f.Tint, Emblem = n > 0 ? Ui.Mark("rising") : f.Emblem, House = n > 0 ? null : f.House, Charge = n > 0 ? Colors.White : f.Charge }, "sites" => f with { Sites = [.. Enum.GetValues<Works>().Take((int)n)] }, "recruits" => f with { Recruits = (int)n }, "war" => f with { War = n < 0 ? null : (HappeningKind)(int)n }, _ => f }; } return f; });
                 else if (a[1] == "lanes") { var p = stage.Plan4Test!; foreach (var v in p.Avenues) GD.Print($"avenue {v.Width:0} wide, {v.Length:0} long from {v.Line[0]:0} to {v.Line[^1]:0}, districts {string.Join("", v.Rank.Where((_, i) => i % 5 == 0))}, solid {string.Join(' ', p.Roofs.Where(r => p.OnAvenue(r.At, -2) && CityPlan.Whereabouts(v, r.At).Off < v.Width / 2 - 2).Take(8).Select(r => $"{r.At:0}:{r.W:0}x{r.D:0}"))}"); foreach (var g in p.Gates) GD.Print($"gate at {g.At:0}, {g.Width:0} wide, to {g.Rank}{(g.Great ? ", great" : "")}"); }
@@ -307,7 +315,7 @@ public partial class Dev : Node
                 }
                 break;
             }
-            case "bare": foreach (var c in G!.GetChildren().OfType<Control>().Where(c => c != G.Map)) c.Visible = false; break;
+            case "bare": foreach (var c in G!.GetChildren().OfType<Control>().Where(c => c != G.Map && c is not CityStage)) c.Visible = false; break;
             case "under": GD.Print($"under {a[1]} {a[2]}: {G!.Map.Under4Test(new(float.Parse(a[1]), float.Parse(a[2])))}"); break;
             case "wheel": { int n = int.Parse(a[1]), every = a.Length > 2 ? int.Parse(a[2]) : 3; for (int i = 0; i < Math.Abs(n); i++) { foreach (bool down in new[] { true, false }) Input.ParseInputEvent(new InputEventMouseButton { Position = pointer, GlobalPosition = pointer, ButtonIndex = n > 0 ? MouseButton.WheelUp : MouseButton.WheelDown, Pressed = down, Factor = 1 }); await Frames(every); } break; }
             case "drag":

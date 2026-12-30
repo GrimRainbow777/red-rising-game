@@ -40,7 +40,7 @@ public sealed partial class CityScreens : SubViewport
     {
         public const float Stay = 8; public float Clock, Hour; public bool Four; readonly Random dice = new(7); float t;
         CityState.Facts f = null!; RegionInfo place = null!; readonly List<Action> slides = []; string[] line = []; Color ink; Story?[] four = []; readonly HcPyramid pyramid = new() { ProcessMode = ProcessModeEnum.Disabled, Black = false };
-        static Font Head => Ui.Title;
+        static Font Head => Ui.Title; const string Order = "Every Color in its place";
 #if DEBUG
         public int Count4Test => slides.Count;
 #endif
@@ -49,7 +49,7 @@ public sealed partial class CityScreens : SubViewport
 
         public void Learn(RegionInfo info, CityState.Facts facts)
         {
-            (f, place) = (facts, info); ink = f.Rebels ? Hc.Live : f.Tint; var all = f.Program; slides.Clear(); four = [.. f.Channels]; string[] said = [.. all.Select(s => s.Headline)]; var words = f.News.Where(n => !said.Contains(n)).ToList();
+            (f, place) = (facts, info); ink = f.Rebels ? Hc.Live : f.Tint; var all = f.Program; slides.Clear(); four = [.. f.Channels]; string[] said = [.. all.Select(s => s.Headline)]; var words = f.News.Where(n => !said.Contains(n) && (f.Rebels || !n.StartsWith(Order))).ToList();   // the pyramid of the Colors says that one already
             line = [.. (f.News.Count > 0 ? f.News : [$"Another day of order in {info.Name}"]).Append($"{info.Name}, {Lore.Of(info.World).Name}")]; foreach (var s in all.Concat(four.OfType<Story>())) HcSmall.Take(HcSmall.Of(s));
             string ruler = f.House is { } h ? "House " + Lore.Of(h).Name : "The House of this city"; Action Tell(int n) => () => Story(all[n]); Action Word(int n) => () => Slogan(words[n % words.Count]);
             if (f.Rebels) { slides.Add(Helm); if (all.Count > 0) slides.Add(Tell(0)); slides.Add(() => Plain("rising", $"{info.Name} is free", "Nobody digs for others today.")); if (all.Count > 1) slides.Add(Tell(1)); slides.Add(Helm); if (all.Count > 2) slides.Add(Tell(2)); if (words.Count > 2) slides.Add(Word(words.Count - 1)); }
@@ -75,7 +75,13 @@ public sealed partial class CityScreens : SubViewport
         void Rect(float x, float y, float w, float h, Color c) => DrawRect(new(x, y, w, h), c);
         void Words(Font font, string text, float x, float y, int size, Color c, float wide = -1, HorizontalAlignment how = HorizontalAlignment.Left) => DrawString(font, new(x, y), text, how, wide, size, c);
         /// <summary>Text in lines, as large as fits into the space. Hang is its place in what is left: 0 at the top, 1 at the bottom. Returns how high it came out.</summary>
-        float Fill(Font font, string text, Rect2 into, int size, Color c, HorizontalAlignment how = HorizontalAlignment.Left, float hang = .5f) { var s = Fits(font, text, into.Size, ref size); DrawMultilineString(font, into.Position + new Vector2(0, (into.Size.Y - s) * hang + font.GetAscent(size)), text, how, into.Size.X, size, -1, c); return s; }
+        float Fill(Font font, string text, Rect2 into, int size, Color c, HorizontalAlignment how = HorizontalAlignment.Left, float hang = .5f) { var s = Fits(font, text, into.Size, ref size); float wide = Even(font, text, into.Size.X, size); DrawMultilineString(font, into.Position + new Vector2(how == HorizontalAlignment.Center ? (into.Size.X - wide) / 2 : 0, (into.Size.Y - s) * hang + font.GetAscent(size)), text, how, wide, size, -1, c); return s; }
+        /// <summary>The narrowest width at which the text takes no more lines, so that no word stands alone in the last one.</summary>
+        float Even(Font font, string text, float room, int size)
+        {
+            if (even.TryGetValue((text, size, room), out float w)) return w; if (even.Count > 200) even.Clear(); float High(float x) => font.GetMultilineStringSize(text, HorizontalAlignment.Left, x, size).Y; float now = High(room); w = room; if (now > font.GetHeight(size) * 1.5f) while (w > room * .4f && High(w - 16) <= now + 1) w -= 16; return even[(text, size, room)] = w;
+        }
+        readonly Dictionary<(string, int, float), float> even = [];
         static float Fits(Font font, string text, Vector2 room, ref int size) { Vector2 s; while ((s = font.GetMultilineStringSize(text, HorizontalAlignment.Left, room.X, size)).Y > room.Y && size > 20) size -= 3; return s.Y; }
         void Ticks(float x, float y, float w, Color c) { for (float i = 0; i < w; i += 11) Rect(x + i, y, 3, 14, c); }
         void Shade(Rect2 r, float top, float foot) { Color a = new(0, 0, 0, top), b = new(0, 0, 0, foot); DrawPolygon([r.Position, new(r.End.X, r.Position.Y), r.End, new(r.Position.X, r.End.Y)], [a, a, b, b]); }
@@ -117,7 +123,7 @@ public sealed partial class CityScreens : SubViewport
         /// <summary>The pyramid on black, as every world sees it at the same hour. With nothing to say it stands alone: that is what black screens look like.</summary>
         void Address(string head, string words)
         {
-            Rect(0, 0, Wide, High, Colors.Black); bool alone = head == ""; pyramid.Position = new(alone ? 0 : -272, alone ? 20 : -6); pyramid.Size = new(alone ? Wide : 1024, High - Foot); pyramid.Scale1 = alone ? 1.1f : 1f; pyramid.Visible = true; pyramid.QueueRedraw(); if (alone) return;
+            Rect(0, 0, Wide, High, Colors.Black); bool alone = head == ""; pyramid.Position = new(alone ? 0 : -290, alone ? 20 : -6); pyramid.Size = new(alone ? Wide : 1024, High - Foot); pyramid.Scale1 = alone ? 1.1f : .94f; pyramid.Visible = true; pyramid.QueueRedraw(); if (alone) return;
             Fill(Head, head, new(486, 40, 500, 170), 64, Ui.Text, hang: 1); Ticks(488, 228, 480 * MapGeo.Smooth(.2f, .9f, t), new(1, 1, 1, .55f)); Fill(Ui.SerifItalic, words, new(488, 262, 500, 160), 38, Ui.Silver, hang: 0);
         }
 
@@ -131,10 +137,10 @@ public sealed partial class CityScreens : SubViewport
                 for (int i = 0; i < n; i++)
                 {
                     float u0 = i / (float)n, u1 = (i + 1) / (float)n; float X(float u, float w) => x0 - w + 2 * w * u; var tone = Tone(rows[r][i]) with { A = alpha }; const float g = 2.5f; Vector2[] p = r == 0 ? [new(x0, y0), new(X(1, w1), y1), new(X(0, w1), y1)] : [new(X(u0, w0) + g, y0), new(X(u1, w0) - g, y0), new(X(u1, w1) - g, y1), new(X(u0, w1) + g, y1)]; DrawColoredPolygon(p, tone);
-                    float s = r == 0 ? 30 : 42; var m = new Vector2((X((u0 + u1) / 2, w0) + X((u0 + u1) / 2, w1)) / 2, r == 0 ? y1 - 21 : (y0 + y1) / 2); DrawTextureRect(Ui.Icon(rows[r][i]), new(m - new Vector2(s, s) / 2, new(s, s)), false, (tone.Luminance > .22f ? Ui.Onyx : Colors.White) with { A = alpha });
+                    float s = r == 0 ? 28 : MathF.Min(42, .58f * (w0 + w1) / n); var m = new Vector2((X((u0 + u1) / 2, w0) + X((u0 + u1) / 2, w1)) / 2, r == 0 ? y1 - 21 : (y0 + y1) / 2); DrawTextureRect(Ui.Icon(rows[r][i]), new(m - new Vector2(s, s) / 2, new(s, s)), false, (tone.Luminance > .22f ? Ui.Onyx : Colors.White) with { A = alpha });
                 }
             }
-            Fill(Head, "Every Color in its place", new(536, 60, 460, 260), 70, Ui.Text, hang: .5f); Ticks(538, 340, 440 * MapGeo.Smooth(.2f, .9f, t), new(1, 1, 1, .55f));
+            Fill(Head, Order, new(536, 60, 460, 260), 70, Ui.Text, hang: .5f); Ticks(538, 340, 440 * MapGeo.Smooth(.2f, .9f, t), new(1, 1, 1, .55f));
         }
         static Color Tone(string c) => c switch { "gold" => Ui.Of(Caste.Gold), "silver" => Ui.Of(Caste.Silver), "copper" => Ui.Of(Caste.Copper), "blue" => Ui.Of(Caste.Blue), "gray" => Ui.Of(Caste.Gray), "red" => Ui.Of(Caste.Red), "white" => new("f2f0ea"), "yellow" => new("dcc64a"), "green" => new("4fae78"), "violet" => new("9a6bd8"), "orange" => new("e8842c"), "brown" => new("8a6242"), "obsidian" => new("3c3f48"), _ => new("f08cb4") };
 
@@ -167,7 +173,7 @@ public sealed partial class CityScreens : SubViewport
             var r = new Rect2(i % 2 * 512, High + i / 2 * 256, 512, 256); DrawRect(r, new("050506")); var o = r.Position; bool black = f.Signal == Signal.Black, stolen = f.Rebels || i == 3 && f.Anger > .4f && Clock % 11 > 8; var c = (Channel)i; float time = Clock + i * 3.1f; if (black || i >= four.Length || four[i] is not { } s) { HcSign.Paint(this, Channel.Society, o + new Vector2(256, 124), 62, Ui.Silver); return; }
             if (stolen && Clock % 9 > 5) { DrawRect(r, new("1a0304")); if (HcPresenter.Presenter("helm", 700) is { } helm) DrawTextureRectRegion(helm, new(o.X + 86, o.Y + 6, 340, 250), new(0, 0, helm.GetWidth(), helm.GetHeight() * .85f), new Color(1.6f, 1.2f, 1.2f)); return; }
             if (i == 0 && Clock % 24 > 15) { HcSign.Paint(this, Channel.Society, o + new Vector2(256, 96), 58, Ui.Silver); DrawString(Head, o + new Vector2(0, 216), "The daily address", HorizontalAlignment.Center, 512, 34, Ui.Text); return; }
-            if (!Film(s, r, time)) HcSign.Paint(this, c, o + new Vector2(256, 86), 48, new(1, 1, 1, .5f)); int size = 34; float h = Fits(Head, s.Headline, new(470, 84), ref size); DrawRect(new(o.X, r.End.Y - h - 22, 512, h + 22), c == Channel.Net ? new(.03f, .02f, .02f, .94f) : Ui.Silver); Fill(Head, s.Headline, new(o.X + 20, r.End.Y - h - 11, 472, h), size, c == Channel.Net ? Ui.Text : Ui.Onyx, hang: 0); HcSign.Paint(this, c, o + new Vector2(436, 42), 24, Colors.White, 1, Clock + 1, true); float beat = 1 - Clock % 1.3f; DrawCircle(o + new Vector2(32, 34), 11, Hc.Live with { A = .5f + .5f * Math.Max(0, beat) }, true, -1, true);
+            if (!Film(s, r, time)) HcSign.Paint(this, c, o + new Vector2(256, 86), 48, new(1, 1, 1, .5f)); int size = 34; float h = Fits(Head, s.Headline, new(470, 84), ref size); DrawRect(new(o.X, r.End.Y - h - 30, 512, h + 30), c == Channel.Net ? new(.03f, .02f, .02f, .94f) : Ui.Silver); Fill(Head, s.Headline, new(o.X + 20, r.End.Y - h - 17, 472, h), size, c == Channel.Net ? Ui.Text : Ui.Onyx, hang: 0); HcSign.Paint(this, c, o + new Vector2(436, 42), 24, Colors.White, 1, Clock + 1, true); float beat = 1 - Clock % 1.3f; DrawCircle(o + new Vector2(32, 34), 11, Hc.Live with { A = .5f + .5f * Math.Max(0, beat) }, true, -1, true);
         }
     }
 }

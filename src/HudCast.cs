@@ -12,8 +12,8 @@ namespace RedRising;
 /// </summary>
 public partial class HudCast : GamePanel
 {
-    const float Wide = 146, Tall = 74, Low = 18, Stay = 7.5f, Quarter = MathF.PI / 2, Often = .1f;
-    readonly Side[] sides = [new(), new()]; readonly ColorRect[] panes = new ColorRect[2]; readonly HcTicker line = new() { FontSize = 12, Speed = 30, Back = Ui.Onyx }; readonly HcSheet rim; readonly Control stage = new() { MouseFilter = MouseFilterEnum.Ignore, ClipContents = true };
+    const float Wide = 146, Tall = 72, Low = 20, Stay = 7.5f, New = 5, Quarter = MathF.PI / 2, Often = .1f;
+    readonly Side[] sides = [new(), new()]; readonly ColorRect[] panes = new ColorRect[2]; readonly HcTicker line = new() { FontSize = 13, Speed = 32, Rests = true, Back = Ui.Onyx }; readonly HcSheet rim, news; readonly Control stage = new() { MouseFilter = MouseFilterEnum.Ignore, ClipContents = true };
     List<Story> program = []; int at, front; float stay, turned = 1, due, clock, proud; bool over; int fresh; Signal signal; Story? seen;
 
     public HudCast()
@@ -22,12 +22,15 @@ public partial class HudCast : GamePanel
         var all = this.Add(new Control().Quiet()); all.Add(new ColorRect { Color = Colors.Black }.Quiet()).Fill(); all.Add(stage); stage.Size = new(Wide, Tall); foreach (var s in sides) AddChild(s);
         for (int i = 0; i < 2; i++)
         {
-            var m = MapArt.Material("hc_side"); m.SetShaderParameter("picture", sides[i].GetTexture()); m.SetShaderParameter("area", new Vector2(Wide, Tall)); m.SetShaderParameter("mid", new Vector2(67, Tall / 2)); m.SetShaderParameter("side", new Vector2(126, 71)); m.SetShaderParameter("eye", new Vector2(63 + 44, 330));
+            var m = MapArt.Material("hc_side"); m.SetShaderParameter("picture", sides[i].GetTexture()); m.SetShaderParameter("area", new Vector2(Wide, Tall)); m.SetShaderParameter("mid", new Vector2(67, Tall / 2)); m.SetShaderParameter("side", new Vector2(124, 70)); m.SetShaderParameter("eye", new Vector2(62 + 44, 330));
             panes[i] = stage.Add(new ColorRect { Material = m, Size = new(Wide, Tall) }.Quiet());
         }
-        all.Add(line); line.Position = new(0, Tall); line.Size = new(Wide, Low); rim = all.Add(new HcSheet { Paint = Rim }).Fill(); MouseEntered += () => { over = true; rim.QueueRedraw(); }; MouseExited += () => { over = false; rim.QueueRedraw(); };
+        all.Add(line); line.Position = new(0, Tall); line.Size = new(Wide, Low); news = all.Add(new HcSheet { Paint = News, Visible = false }); news.Position = new(1, Tall); news.Size = new(Wide - 2, Low - 1); rim = all.Add(new HcSheet { Paint = Rim }).Fill(); MouseEntered += () => { over = true; rim.QueueRedraw(); }; MouseExited += () => { over = false; rim.QueueRedraw(); };
     }
     void Rim(Control on) { bool stolen = signal == Signal.Stolen; on.DrawRect(new(.5f, .5f, Wide - 1, Tall + Low - 1), over ? new(1, 1, 1, .85f) : stolen ? Hc.Live : Ui.Line, false, 1); on.DrawRect(new(1, Tall, Wide - 2, 1), Ui.Faint); }
+
+    /// <summary>After a replay, for a moment: how many stories it has left out.</summary>
+    void News(Control on) { on.DrawRect(new(default, on.Size), Ui.Silver); string s = fresh == 1 ? "1 more story" : $"{fresh} more stories"; on.DrawString(Ui.Semi, new(0, 14.5f), s, HorizontalAlignment.Center, on.Size.X, 13, Ui.Onyx); }
 
     // ------------------------------------------------------------ what is on
 
@@ -41,21 +44,29 @@ public partial class HudCast : GamePanel
     void Put(int side, Story s) { sides[side].Show(s, signal, Game.V.Me.Id); if (side == front) seen = s; }
     void Say()
     {
-        var s = program[at]; TooltipText = signal == Signal.Black ? "The HC\nThe screens in your lands are black. Your Politico still knows what happened." : $"{Hc.Name(s.Channel)}\n{s.Headline}\nClick to watch the HC."; bool more = fresh > 0 && proud < 7;
-        line.Say(signal == Signal.Black ? "" : more ? $"{fresh} more" : "", Ui.Silver, signal == Signal.Black ? [""] : [s.Headline]);
+        var s = program[at]; TooltipText = signal == Signal.Black ? "The HC\nThe screens in your lands are black. Your Politico still knows what happened." : $"{Hc.Name(s.Channel)}\n{s.Headline}\nClick to watch the HC."; bool more = fresh > 0 && proud < New && signal != Signal.Black; news.Visible = more; if (more) news.QueueRedraw();
+        line.Say("", Ui.Silver, signal == Signal.Black ? ["The screens are black"] : [s.Headline]);
     }
     public override GodotObject _MakeCustomTooltip(string text) => RichTip.Make(text);
     public override void _GuiInput(InputEvent e) { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) { AcceptEvent(); fresh = 0; Open(); } }
     /// <summary>Opens the great HC at the story that runs here now.</summary>
     void Open() => Game.Toggle(new NewsWindow { First = program.Count > 0 ? program[at] : null });
 
-    public override void _Process(double delta)
+#if DEBUG
+    /// <summary>What the code of the small HC has cost since the last question, in milliseconds a frame.</summary>
+    public string Cost4Test { get { double ms = clock4Test.Elapsed.TotalMilliseconds / Math.Max(1, frames4Test); (int n, frames4Test) = (frames4Test, 0); clock4Test.Reset(); return $"{ms:0.000} ms a frame over {n} frames"; } }
+    readonly System.Diagnostics.Stopwatch clock4Test = new(); int frames4Test;
+    public override void _Process(double delta) { clock4Test.Start(); Run(delta); clock4Test.Stop(); frames4Test++; }
+#else
+    public override void _Process(double delta) => Run(delta);
+#endif
+    void Run(double delta)
     {
-        if (!IsVisibleInTree() || program.Count == 0) return; float d = Math.Min((float)delta, .1f); clock += d; due += d; stay += d; if (fresh > 0 && proud < 7 && (proud += d) >= 7) Say();
+        if (!IsVisibleInTree() || program.Count == 0) return; float d = Math.Min((float)delta, .1f); clock += d; due += d; stay += d; if (fresh > 0 && proud < New && (proud += d) >= New) Say();
         if (turned < 1) { turned = Math.Min(1, turned + d / .7f); if (turned >= 1) { front = 1 - front; seen = program[at]; Say(); } } else if (stay > Stay && !over && program.Count > 1 && signal != Signal.Black) { stay = 0; at = (at + 1) % program.Count; Put(1 - front, program[at]); turned = 0; due = 9; }
         bool paint = due > Often; if (paint) { sides[front].Step(due > 1 ? 0 : due); if (turned < 1 || due > 1) sides[1 - front].Step(0); due = 0; } else if (turned >= 1) return;
         // Between two pictures there is static now and then, and more of it when somebody else has the signal.
-        float x = turned < .5f ? 4 * turned * turned * turned : 1 - MathF.Pow(-2 * turned + 2, 3) / 2, spin = turned < 1 ? x : 0, half = 63, back = (MathF.Cos(spin * Quarter) + MathF.Sin(spin * Quarter) - 1) * half * 1.75f, gust = MathF.Max(0, MathF.Sin(clock * .83f) * MathF.Sin(clock * .31f)); bool stolen = signal == Signal.Stolen;
+        float x = turned < .5f ? 4 * turned * turned * turned : 1 - MathF.Pow(-2 * turned + 2, 3) / 2, spin = turned < 1 ? x : 0, half = 62, back = (MathF.Cos(spin * Quarter) + MathF.Sin(spin * Quarter) - 1) * half * 1.75f, gust = MathF.Max(0, MathF.Sin(clock * .83f) * MathF.Sin(clock * .31f)); bool stolen = signal == Signal.Stolen;
         for (int i = 0; i < 2; i++)
         {
             float a = i == front ? -spin * Quarter : (1 - spin) * Quarter; panes[i].Visible = MathF.Cos(a) > -.2f; var m = (ShaderMaterial)panes[i].Material; m.SetShaderParameter("turned", a); m.SetShaderParameter("back", back); m.SetShaderParameter("still", clock % 600);

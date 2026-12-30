@@ -158,10 +158,14 @@ public partial class MapStage
     {
         if (shown <= 0 || t <= 0) return; const float w = 60, tall = 34; var box = new Rect2(at - new Vector2(w, tall), new Vector2(w, tall) * 2); bool torn = t is > .55f and < 1.0f; box.Position += new Vector2(torn ? 5 * MathF.Sin(t * 61) : 0, 0); var mid = box.GetCenter(); Color White(float a) => new(1, 1, 1, a * shown);
         bool rising = h.Detail == "steal" && t > .75f && (h.Success || t < 1.15f), dark = h.Detail == "black" && t > .75f, sold = h.Detail == "buy" && t > .75f; if (!below) l.DrawLine(mid + new Vector2(0, tall + 4), at + new Vector2(0, 80), White(.5f), 1);
-        l.DrawRect(box.Grow(4), Colors.Black.Alpha(.94f * shown)); if (rising) l.DrawRect(box, new Color("2c0608").Alpha(shown)); else if (sold) l.DrawRect(box, SideColor(h.Attacker).Darkened(.80f).Alpha(shown));
+        l.DrawRect(box.Grow(4), Colors.Black.Alpha(.94f * shown)); if (rising) l.DrawRect(box, new Color("2c0608").Alpha(shown)); 
         if (dark) { float shut = MapGeo.Smooth(.75f, .95f, t); if (shut < 1) l.DrawRect(new(mid - new Vector2(w * (1 - shut), 1), new(2 * w * (1 - shut), 2)), White(1)); else HcSign.Paint(l, Channel.Society, mid, 17, White(.34f * MapGeo.Smooth(1.1f, 1.5f, t))); }
         else if (rising) l.DrawTextureRect(MapArt.Smooth(Ui.Mark("rising")), new Rect2(mid - new Vector2(30, 30), new(60, 60)), false, Ui.RebelRed.Lightened(.1f + .2f * MathF.Sin(t * 14)).Alpha(shown));
-        else if (sold) l.DrawTextureRect(MapArt.Smooth(Ui.Crest(IdOf(h.Attacker))), new Rect2(mid - new Vector2(31, 31), new(62, 62)), false, White(1));
+        else if (sold)
+        {
+            // The House puts its own sign between the wings, where the pyramid was.
+            float open = MapGeo.Smooth(.8f, 1.2f, t); foreach (int s in new[] { -1, 1 }) for (int i = 0; i < 3; i++) l.DrawLine(mid + new Vector2(s * (27 - i * 5), -9 + i * 8), mid + new Vector2(s * (27 - i * 5 + (25 - i * 5) * open), -9 + i * 8), White(.9f), 1.6f, true); Shield.Paint(l, IdOf(h.Attacker), mid + new Vector2(0, 1), 46, shown);
+        }
         else if (h.Detail == "bend")
         {
             // A curve of approval. When the writers bend the news, a fall becomes a rise.
