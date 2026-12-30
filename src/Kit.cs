@@ -233,10 +233,12 @@ public static class RichTip
 public partial class ActionRow : RichButton
 {
     public ActionRow() { }
+    /// <summary>What the row was made of, for a panel that sets its rows in another way.</summary>
+    public readonly (string Icon, string Title, string Effect, Price Price, string? Problem, Color? Tint, Action? Press) Made;
     public ActionRow(string icon, string title, string effect, Price price, string? problem, string tip, Action press, GameScreen? g, Color? tint = null)
     {
         // The reason why not takes the place of the effect on the row, so the tooltip has to name the effect.
-        Disabled = problem != null; TooltipText = title + (problem == null || effect == "" ? "" : "\n" + effect.Replace("\n", ", ").TrimEnd('.') + ".") + (tip == "" ? "" : "\n" + tip) + "\nCost: " + Kit.CostText(price) + (problem == null ? "" : "\n!" + problem); Pressed += press;
+        Disabled = problem != null; TooltipText = title + (problem == null || effect == "" ? "" : "\n" + effect.Replace("\n", ", ").TrimEnd('.') + ".") + (tip == "" ? "" : "\n" + tip) + "\nCost: " + Kit.CostText(price) + (problem == null ? "" : "\n!" + problem); Pressed += press; Made = (icon, title, effect, price, problem, tint, press);
         foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared("action " + s, () => Ui.Box(new Color(1, 1, 1, s switch { "hover" => .1f, "pressed" => .16f, "disabled" => 0, _ => .045f }), 0, s is "hover" or "pressed" ? Ui.Accent : s == "disabled" ? new(1, 1, 1, .07f) : Ui.Faint)));
         var pad = this.Add(Kit.Pad(10, 6, 10, 6).Quiet()).Fill(); var row = pad.Add(Kit.Row(10).Quiet());
         row.Add(Kit.Icon(icon, 22, problem != null ? Ui.Mute : tint ?? Ui.Accent)); var col = row.Add(Kit.Col(-2).Quiet()).Grow().Mid();

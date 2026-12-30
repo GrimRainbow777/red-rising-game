@@ -31,9 +31,9 @@ public partial class SidePanel
         var planned = Game.Orders.FirstOrDefault(q => q.Kind == OrderKind.Fleet && q.World == o.World && q.House == o.House); if (planned != null) way = planned.Choice; o = o with { Choice = way };
         double guns = Balance.FleetChance(V, foe), board = Balance.BoardChance(guns); var (least, most) = Balance.SpeakGuess(V, foe); bool full = V.Me.Prizes >= Balance.MostPrizes; string name = Game.HouseName(foe.Seat), rest = $"The beaten fleet refits for {Balance.RestTurns(V.Pace)} turns and drops no Iron Rain until then.";
         if (o.World != V.Me.Orbit) rest += Road(o.World);
-        body.Add(Kit.Card(out var box, 10, Ui.Of(foe.Id), gap: 7)); var head = box.Add(Kit.Row(8)); head.Add(Kit.Icon("ship", 20, Ui.Accent)); head.Add(Kit.Label(about, 15, Ui.Text, Ui.Medium, true)).Grow();
-        box.Add(Kit.Choice([(Balance.Shell, $"Guns {guns * 100:0}%", $"Guns\nBroadsides at a distance. {rest}"), (Balance.Board, $"Boarding {board * 100:0}%", $"Boarding\nCrews in small craft cut into their hulls. Harder than guns, but one of their ships becomes yours. If it fails, your Grays lose {Balance.BoardHurt:0} loyalty."),
-            (Balance.Speak, $"Voices {least * 100:0} to {most * 100:0}%", $"Voices\nSpeak to the Reds and Blues on their ships over the loudspeakers, and ask them why they fight. It depends on your name among your own Reds and Blues, and on how miserable theirs are.")], way, w => { way = w; if (planned != null) { Game.Orders.Remove(planned); Game.Give(planned with { Choice = w }); } else Rebuild(); }));
+        var box = Sheet(); var head = box.Add(Kit.Row(10)); head.Add(OwnerBadge(foe.Seat, 28)); head.Add(Kit.Label(about, 15, Ui.Text, Ui.Medium, true)).Grow();
+        box.Add(Ways([(Balance.Shell, "Guns", $"{guns * 100:0}%", guns, $"Guns\nBroadsides at a distance. {rest}"), (Balance.Board, "Boarding", $"{board * 100:0}%", board, $"Boarding\nCrews in small craft cut into their hulls. Harder than guns, but one of their ships becomes yours. If it fails, your Grays lose {Balance.BoardHurt:0} loyalty."),
+            (Balance.Speak, "Voices", $"{least * 100:0} to {most * 100:0}%", (least + most) / 2, $"Voices\nSpeak to the Reds and Blues on their ships over the loudspeakers, and ask them why they fight. It depends on your name among your own Reds and Blues, and on how miserable theirs are.")], w => { way = w; if (planned != null) { Game.Orders.Remove(planned); Game.Give(planned with { Choice = w }); } else Rebuild(); }));
         string range = $"{least * 100:0}% to {most * 100:0}%", ship = full ? "" : " and take a ship";
         var (title, effect, tip) = way switch
         {
@@ -41,8 +41,19 @@ public partial class SidePanel
             Balance.Speak => ("Speak to their crews", $"{range} to win{ship}. Golds −{Balance.SpeakGold:0}", $"Your Reds and Blues are at {Balance.Crew(V.Me):0} loyalty on average. {(foe.Crew is int c ? $"Informants put theirs at about {c}." : $"Nobody knows how theirs feel. Informants in a province of {name} would narrow it down.")}\nIt always offends your Golds. If the crews listen, your Reds and Blues gain {Balance.SpeakPride:0} loyalty, their Blues lose {Balance.SpeakBlue:0}, and the Rising grows by {Balance.SpeakRising:0} in every province of both Houses.\n{rest}"),
             _ => ("Fire on their fleet", $"{guns * 100:0}% to win. Nothing is captured", $"The better Imperator usually wins, and captured ships help.\n{rest}"),
         };
-        box.Add(Game.Order("attack", title, effect, o, tip));
+        bool sent = Game.Orders.Contains(o); box.Add(new OrderRow("attack", title, effect, Balance.PriceOf(V.Me, o), sent ? null : Game.Why(o), tip, () => { if (sent) Game.Cancel(o); else Game.Give(o); }, Game, planned: sent));
         if (V.Me.Prizes > 0) box.Add(Prizes(V.Me.Prizes));
+    }
+    /// <summary>The ways to meet a fleet side by side, each with its chance as a large number. The chosen one lies on silver.</summary>
+    Control Ways((int Way, string Name, string Odds, double Chance, string Tip)[] all, Action<int> pick)
+    {
+        var frame = new PanelContainer(); frame.AddThemeStyleboxOverride("panel", Kit.Shared("choice", () => Ui.Box(new Color(0, 0, 0, .35f), 1, Ui.Line))); var row = frame.Add(Kit.Row(0));
+        foreach (var (w, name, odds, chance, tip) in all)
+        {
+            bool on = w == way; var t = row.Add(new Tile(() => pick(w), tip, 10, 5)).Grow(); foreach (var s in Kit.States) t.AddThemeStyleboxOverride(s, Kit.Shared($"way {s} {on} {w == all[0].Way}", () => { var b = Ui.Box(on ? Ui.Silver : new(1, 1, 1, s == "hover" ? .1f : 0)); if (!on && w != all[0].Way) { b.BorderColor = Ui.Line; b.BorderWidthLeft = 1; } return b; }));
+            var col = t.Body.Add(Kit.Col(-3)); col.Add(Kit.Label(name, 14, Ui.Text, on ? Ui.Semi : Ui.Body)); col.Add(Kit.Label(odds, odds.Length > 4 ? 20 : 24, Tone(chance), Ui.CondBold)).Min(0, 30); if (on) RichTip.Etch(col);
+        }
+        return frame;
     }
     static Control Prizes(int n) => WindowParts.Line("ship", $"You fly {WindowParts.Count(n, "captured ship", "captured ships")}.", Ui.Accent, size: 14, tip: PrizeTip);
     public static string PrizeTip => $"Captured ships\nEach one adds {Balance.PrizeEdge * 100:0}% to the chance to win a battle of fleets, and an Iron Rain burns {Balance.PrizeFuel * 100:0}% less helium-3. A House can crew {Balance.MostPrizes}.\nIf your Blues fall below {Balance.CrewLoyalty:0} loyalty, a crew may fly home at night.";
