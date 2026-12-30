@@ -19,6 +19,7 @@ public partial class CityHud : Control
         public float Reach => 26 + Math.Max(Ui.Head.GetStringSize(Tag, fontSize: 13).X, Math.Max(Works >= 0 ? 48 : 0, Ui.CondSemi.GetStringSize(Tally, fontSize: 16).X));
     }
     readonly CityStage stage; readonly List<Mark> marks = []; Mark? hot, open; PanelContainer card = null!, menu = null!; VBoxContainer title = null!; PanelContainer hint = null!; readonly List<Label> name = []; float most; Control? band, bar; Shade shade = null!; Label? sky; Vector2 mouse; readonly Dictionary<Mark, (Vector2 At, float Alpha)> spots = []; float shown, hinted, came;
+    readonly Dictionary<Mark, float> lifts = [];   // how much longer the pole of a marker is just now
     GameScreen? game; PlayerView v = null!; int region; CityPlan? plan;
     public CityHud(CityStage stage) { this.stage = stage; MouseFilter = MouseFilterEnum.Ignore; }
 
@@ -35,7 +36,7 @@ public partial class CityHud : Control
     /// <summary>Called when a city opens and after every order, and with null when it closes.</summary>
     public void Set(CityPlan? plan, PlayerView view, int id)
     {
-        bool again = id == region && plan != null && marks.Count > 0; (v, region) = (view, id); marks.Clear(); this.plan = plan; if (!again) heard.Clear(); Hush(); if (plan == null) { open = hot = null; card.Visible = menu.Visible = title.Visible = shade.Visible = hint.Visible = false; spots.Clear(); QueueRedraw(); return; }
+        bool again = id == region && plan != null && marks.Count > 0; (v, region) = (view, id); marks.Clear(); this.plan = plan; if (!again) { heard.Clear(); lifts.Clear(); } Hush(); if (plan == null) { open = hot = null; card.Visible = menu.Visible = title.Visible = shade.Visible = hint.Visible = false; spots.Clear(); QueueRedraw(); return; }
         for (Node? n = this; n != null && game == null; n = n.GetParent()) game = n as GameScreen;
         var r = v.Regions[id]; bool mine = v.IsMine(id); string land = Lore.InText(id); int most = Balance.MaxWorks; string Built(int n, string one, string more) => $"{(n == 0 ? $"No {more} yet" : n == 1 ? $"1 {one}" : $"{n} {more}")}, and room for {most}.";
         foreach (var g in plan.Spots.GroupBy(s => s.Zone)) foreach (var (s, i) in g.Select((s, i) => (s, i)))
@@ -153,14 +154,21 @@ public partial class CityHud : Control
         if (card.Visible) { card.Size = card.GetCombinedMinimumSize(); card.Position = Beside(mouse, card.Size, room, 22); }
         // A house speaks only when the pointer rests on it.
         rest += dt; if (hot != null && single.Contains(hot) && rest > .4f && !card.Visible) card.Visible = true;
-        spots.Clear(); foreach (var m in marks)
+        spots.Clear(); Rect2[] plates = [.. Plates()]; foreach (var m in marks)
         {
             if (m.Room != cam.At.Room) continue;
             if (m.Icon == "" || cam.IsPositionBehind(m.At)) continue; float d = cam.GlobalPosition.DistanceTo(m.At); var p = cam.UnprojectPosition(m.At) / pixels; if (!new Rect2(room.Position, room.Size).Grow(-6).HasPoint(p) || title.Visible && title.GetRect().Grow(20).HasPoint(p)) continue;
-            spots[m] = (p, shown * MapGeo.Smooth(26, 90, d) * (m == hot || m == open ? 1 : .9f));
+            // Where a note or a card lies, the marker stands on a longer pole and looks over it.
+            float over = 0; foreach (var c in plates) if (new Rect2(p.X - (Turned(m, p) ? m.Reach : 20), p.Y - 20, m.Reach + 20, 54).Intersects(c)) over = Math.Max(over, p.Y + 44 - c.Position.Y); if (over > 110) over = 0;
+            lifts[m] = over = lifts.TryGetValue(m, out float was) ? MapGeo.Damp(was, over, 9, dt) : over; spots[m] = (p - new Vector2(0, over), shown * MapGeo.Smooth(26, 90, d) * (m == hot || m == open ? 1 : .9f));
         }
         if (open != null) { if (spots.TryGetValue(open, out var s)) { menu.Visible = true; menu.Size = menu.GetCombinedMinimumSize(); menu.Position = Beside(s.At, menu.Size, room, open.Reach + 34, Turned(open, s.At) ? open.Reach + 34 : 46); } else menu.Visible = false; }
         Chat(cam, dt, ready, pixels); QueueRedraw();
+    }
+    /// <summary>What lies over the picture for a while: the ribbon and what Festus says.</summary>
+    IEnumerable<Rect2> Plates()
+    {
+        if (hint.Visible && hinted > .5f) yield return hint.GetRect(); if (game?.Guide is { Visible: true } g && g.Card.IsVisibleInTree()) yield return g.CardAt; else if (game?.GetChildren().OfType<Hints>().FirstOrDefault() is { Lies: { Size.Y: > 0 } note }) yield return note;
     }
     static Vector2 Beside(Vector2 p, Vector2 size, Rect2 room, float off, float back = 0) { var q = p + new Vector2(off, -size.Y / 2); if (q.X + size.X > room.End.X) q.X = p.X - (back > 0 ? back : off) - size.X; return q.Clamp(room.Position, (room.End - size).Max(room.Position)).Round(); }
 
@@ -248,7 +256,7 @@ public partial class CityHud : Control
     /// <summary>A small plate with the sign of the place, on a pole that stands on its roof, and beside it the name in the lettering of a chart, over what is there. A line in the metal of the House means that orders can be given.</summary>
     void Pin(Mark m, Vector2 at, float a, bool lit)
     {
-        float s = lit ? 18 : 16; Color White(float k) => new(1, 1, 1, k * a); this.Thread(at + new Vector2(0, s), at + new Vector2(0, s + 17), White(.9f)); DrawCircle(at + new Vector2(0, s + 18), 3.4f, new(0, 0, 0, .5f * a), true, -1, true); DrawCircle(at + new Vector2(0, s + 18), 2.1f, White(1), true, -1, true);
+        float s = lit ? 18 : 16; Color White(float k) => new(1, 1, 1, k * a); float pole = s + 17 + lifts.GetValueOrDefault(m); this.Thread(at + new Vector2(0, s), at + new Vector2(0, pole), White(.9f)); DrawCircle(at + new Vector2(0, pole + 1), 3.4f, new(0, 0, 0, .5f * a), true, -1, true); DrawCircle(at + new Vector2(0, pole + 1), 2.1f, White(1), true, -1, true);
         var box = new Rect2(at - new Vector2(s, s), new(2 * s, 2 * s)); DrawRect(box.Grow(1), new(0, 0, 0, .35f * a)); DrawRect(box, lit ? new(Ui.Silver, a) : new(.045f, .048f, .056f, .88f * a)); if (!lit) DrawRect(box.Grow(-.5f), White(m.Orders ? .62f : .34f), false, 1);
         if (m.Orders) DrawRect(new(at.X - s, at.Y + s - 3, 2 * s, 3), new(Ui.Accent, a)); float k = lit ? 25 : 22; DrawTextureRect(Ui.Icon(m.Icon), new Rect2(at - new Vector2(k, k + (m.Orders ? 2 : 0)) / 2, new(k, k)), false, lit ? new(Ui.Onyx, a) : White(1));
         // The name lies on a strip of the same plate, which fades out behind it. At the edge of the picture it stands on the left. Three pieces of a line count the works, as they do on the panel of the province.
