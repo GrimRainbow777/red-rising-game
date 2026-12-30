@@ -20,6 +20,8 @@ public partial class RowButton : RichButton
     }
     public static StyleBoxFlat Line(Color back, Color under) { var b = Ui.Box(back); b.BorderColor = under; b.BorderWidthBottom = 1; return b; }
     public override void _Ready() => Fit();
+    /// <summary>Lets the picture at the beginning of the row stand on the same edge as the headings.</summary>
+    public RowButton Flush() { pad?.AddThemeConstantOverride("margin_left", 0); return this; }
     void Fit() { if (pad != null) CustomMinimumSize = new(pad.GetCombinedMinimumSize().X, Math.Max(height, pad.GetCombinedMinimumSize().Y)); }
 }
 
@@ -28,7 +30,7 @@ public partial class RoadRow : RowButton
 {
     readonly double? odds; readonly Color tone;
     public RoadRow() { }
-    public RoadRow(Action press, string tip, bool lit, double? odds, Color tone) : base(press, tip, lit, 34) { this.odds = odds; this.tone = tone; }
+    public RoadRow(Action press, string tip, bool lit, double? odds, Color tone, int height) : base(press, tip, lit, height) { this.odds = odds; this.tone = tone; }
     public override void _Draw() { if (odds is > .005 and var p) DrawRect(new Rect2(0, Size.Y - 2, Size.X * (float)p, 2), tone); }
 }
 
@@ -43,12 +45,12 @@ public partial class Chip : RowButton
     }
 }
 
-/// <summary>A small inverted triangle in front of a line of news.</summary>
+/// <summary>A small inverted triangle in front of news that belongs to no place. It takes the same room as the print of a place.</summary>
 public partial class NewsMark : Control
 {
     public Color Ink = Ui.Dim;
-    public NewsMark() { CustomMinimumSize = new(20, 20); SizeFlagsVertical = SizeFlags.ShrinkBegin; MouseFilter = MouseFilterEnum.Ignore; }
-    public override void _Draw() => DrawColoredPolygon([new(4, 6), new(16, 6), new(10, 15)], Ink);
+    public NewsMark() { CustomMinimumSize = new(56, 20); MouseFilter = MouseFilterEnum.Ignore; }
+    public override void _Draw() => DrawColoredPolygon([new(22, 6), new(34, 6), new(28, 15)], Ink);
 }
 
 /// <summary>A thin arrow that points right, or down.</summary>

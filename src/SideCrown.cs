@@ -45,7 +45,7 @@ public partial class SidePanel
         var planned = Game.Orders.Find(o => o.Kind == OrderKind.Docks); var rule = planned == null ? V.DockRule : (DockRule)planned.Choice; int paying = V.Regions.Count(r => WorldOf(r.Id) == World.Mars && !V.IsMine(r.Id) && r.Owner != Region.Rebels && V.Rival(r.Owner)?.Relation != Relation.War);
         var others = V.Rivals.Where(r => r.Alive && r.Relation != Relation.War).ToList(); string daily(double x) => $"{x * V.Pace:0.#}";
         // The three rules stand in the three columns of the numbers above.
-        var box = top.Add(Kit.Col(5)); var line = box.Add(Kit.Row(0)); line.Add(Rich(Kit.Label("The docks", 15, Ui.Dim, Ui.Cond), "The docks\nYou hold Phobos, so you decide who may use them.")).Min(First);
+        var box = top.Add(Kit.Col(5)); var line = box.Add(Kit.Row(0)); var title = Kit.Row(8); title.Add(Kit.Label("Docks", 15, Ui.Dim, Ui.Cond)); if (planned == null) title.Add(OrderRow.Bill(new(1), Game, true)); line.Add(Rich(title, "The docks\nYou hold Phobos, so you decide who may use them. A new rule costs one command.")).Min(First);
         line.Add(Kit.Choice([
             (DockRule.Open, "Open", $"Open docks\nEverybody who is not at war with you may trade."),
             (DockRule.Toll, "Toll", $"A toll\nEach province on Mars that belongs to somebody else pays you {Balance.TollPrice:0} credit a turn. Now that would be {paying}.\nYour Silvers pass it on to their customers, and lose {daily(Balance.TollSilver)} loyalty each turn."),
@@ -56,7 +56,7 @@ public partial class SidePanel
             DockRule.Toll => $"{WindowParts.Count(paying, "province pays", "provinces pay")} you {Balance.TollPrice:0} credit each. Silvers −{daily(Balance.TollSilver)} a turn.",
             DockRule.Closed => $"Rivals earn {Fewer} less on Mars. Silvers −{(planned == null ? "" : $"{Balance.ClosedSilver:0}, then −")}{daily(Balance.ClosedDaily)} a turn. " + (others.Count == 0 ? "" : $"{(others.Count == 1 ? Game.HouseName(others[0].Seat) + " has" : "All of them have")} a just cause."),
             _ => "Free trade for all who are not at war with you.",
-        }, 14, rule == DockRule.Closed ? Ui.Warn : Ui.Dim, wrap: true)); if (planned != null) below.Add(Kit.Label("from next turn", 15, Ui.Accent, Ui.CondSemi)).SizeFlagsVertical = SizeFlags.ShrinkBegin; else below.Add(OrderRow.Bill(new(1), Game));
+        }, 14, rule == DockRule.Closed ? Ui.Warn : Ui.Dim, wrap: true)); if (planned != null) below.Add(Kit.Label("from next turn", 15, Ui.Accent, Ui.CondSemi)).SizeFlagsVertical = SizeFlags.ShrinkBegin;
 
         void Rule(DockRule d) { Game.Orders.RemoveAll(o => o.Kind == OrderKind.Docks); if (d == V.DockRule) Game.Refresh(); else Game.Give(new Order(OrderKind.Docks) { Region = Lore.Phobos, Choice = (int)d }); }
     }
@@ -70,7 +70,7 @@ public partial class SidePanel
         if (guard is { } x) Line("praetorian", x.Master == V.Seat ? Ui.Bad : Ui.Good, x.Master == V.Seat ? "The Praetorians may leave you" : "The Praetorians look to you", $"{x.Chance * 100:0}%", Lore.Citadel, GuardText.Tip(V, x, Game));
         void Line(string icon, Color tone, string text, string word, int to, string tip)
         {
-            var row = col.Add(new RowButton(() => Game.Select(to, true), tip)).Row; row.Add(Kit.Icon(icon, 20, tone)); row.Add(Kit.Label(text, 15, Ui.Text, Ui.Medium)).Grow(); row.Add(Kit.Label(word, 16, tone, Ui.CondSemi));
+            var row = col.Add(new RowButton(() => Game.Select(to, true), tip, height: 34)).Flush().Row; row.Add(Prospect.Print(to)); row.Add(Kit.Icon(icon, 20, tone)); row.Add(Kit.Label(text, 15, Ui.Text, Ui.Medium)).Grow(); row.Add(Kit.Label(word, 16, tone, Ui.CondSemi));
         }
     }
 }
