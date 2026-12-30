@@ -90,10 +90,16 @@ public partial class SidePanel
         bool peace = KindOf(to) == Kind.Peace, truce = V.Rival(r.Owner)?.Relation == Relation.Truce; double? odds = attack && !peace ? AllIn(from, to) : null;
         string word = peace ? truce ? "Truce" : "Peace" : Free(from) < 1 ? "" : !attack ? other == to ? "Move" : "Bring" : odds is double p ? $"{p * 100:0}%" : "?"; bool number = odds != null && Free(from) > 0;
         var row = line.Add(new RoadRow(() => { march = open ? null : (from, to); rain = false; Rebuild(); }, $"{verb} {Lore.InText(other)}\n{Game.OwnerName(other)}. {about}{lane}", open, odds, odds is double q ? Tone(q) : Ui.Dim)).Grow().Row;
-        row.Add(OwnerBadge(r.Owner, 24)); var name = row.Add(Kit.Label(Place(other), 16, Ui.Text, Ui.Medium)); name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; name.Grow(); if (Lore.Crosses(from, to)) row.Add(Kit.Icon("ship", 16));
+        bool flies = Lore.Crosses(from, to); row.Add(OwnerBadge(r.Owner, 24)); row.Add(Fitted(Place(other), 16, flies ? 118 : 144)).Grow(); if (flies) row.Add(Kit.Icon("ship", 16));
         var men = row.Add(Kit.Row(5)); End(men, r.Troops == null ? "?" : $"{(V.IsMine(other) ? Free(other) : r.Troops)}", 34, Ui.Text, 18); men.Add(Kit.Icon("legion", 15, Ui.Mute));
         End(row, word, 62, odds is double z ? Tone(z) : Ui.Dim, number ? 23 : 16); if (open) RichTip.Etch(row);
         line.Add(Visit(other));
+    }
+    /// <summary>A name for a narrow column. A long one is set in the condensed letters, so that nothing of it is cut off.</summary>
+    static Label Fitted(string text, int size, float room)
+    {
+        float Long(Font f, int z) => f.GetStringSize(text, fontSize: z).X; Font font = Ui.Medium; if (Long(font, size) > room) { font = Ui.Cond; size++; while (size > 14 && Long(font, size) > room) size--; }
+        var l = Kit.Label(text, size, Ui.Text, font); l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; return l;
     }
     /// <summary>The card for the road that was picked.</summary>
     void Planned()

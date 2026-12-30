@@ -21,9 +21,10 @@ public partial class SidePanel
             (Balance.WithChains, "Triumph with prisoners", $"Reds −{Balance.ChainsRed:0}, fear +{Balance.ChainsFear:0}", "Those who lost the city walk behind the chariot. Everybody will be more afraid of you, and somebody may lose their temper."),
         })
         {
-            var o = new Order(OrderKind.Triumph) { Region = region, Choice = way }; if (planned != null && planned != o) continue; double risk = Balance.TriumphRisk(Soon, Here.Troops ?? 0, V.RisingPublic, way); bool sent = planned == o;
-            box.Add(new OrderRow("triumph", title, $"{extra}. {risk * 100:0}% risk", Balance.PriceOf(me, o), sent ? null : Game.Why(o),
-                $"{tip}\nWith a chance of {risk * 100:0}% it goes wrong. That costs {Balance.Shame(me.Id, Balance.TriumphShame):0.#} standing and {Balance.TriumphScorn:0} Gold loyalty, and adds {Balance.TriumphRising:0} to the Rising here. Angry Reds and a brutal quota make that more likely, and legions in the city less.\nYou can only hold one Triumph in each city.", () => { if (sent) Game.Cancel(o); else Game.Give(o); }, Game, sent ? OrderRow.Kind.Planned : OrderRow.Kind.Plain, risk < .25 ? null : Ui.Bad));
+            var o = new Order(OrderKind.Triumph) { Region = region, Choice = way }; double risk = Balance.TriumphRisk(Soon, Here.Troops ?? 0, V.RisingPublic, way); bool sent = planned == o, other = planned != null && !sent;
+            // The other way stays in its place and takes over with one click, so that nothing below moves. It costs the same, so the price is no question any more.
+            box.Add(new OrderRow("triumph", title, $"{extra}. {risk * 100:0}% risk", Balance.PriceOf(me, o), planned != null ? null : Game.Why(o),
+                $"{(other ? "It would take the place of the one you have planned.\n" : "")}{tip}\nWith a chance of {risk * 100:0}% it goes wrong. That costs {Balance.Shame(me.Id, Balance.TriumphShame):0.#} standing and {Balance.TriumphScorn:0} Gold loyalty, and adds {Balance.TriumphRising:0} to the Rising here. Angry Reds and a brutal quota make that more likely, and legions in the city less.\nYou can only hold one Triumph in each city.", () => { if (planned != null) Game.Cancel(planned); if (!sent) Game.Give(o); }, other ? null : Game, sent ? OrderRow.Kind.Planned : OrderRow.Kind.Plain, risk < .25 ? null : Ui.Bad));
         }
     }
 
