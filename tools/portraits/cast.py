@@ -23,7 +23,7 @@ def house(h, **who):
     for k, (seed, age, skin, hair, tone, dress, *more) in who.items(): P[f"{h}_{k}"] = dict(color="gold", house=h, seed=seed, male=k[0] == "m", age=age, skin=skin, hair=hair, tone=tone, dress=dress, more=more[0] if more else {})
 
 house("augustus",
-    m1=(101, 26, 1, "swept", "ash_gold", armor(), dict(ornament="laurel")), m2=(102, 38, 2, "slick", "bronze", caped("armor"), dict(beard="short_full")), m3=(103, 52, 0, "cropped", "ash_gold", coat("guard", medals=True)),
+    m1=(101, 26, 1, "swept", "ash_gold", armor(), dict(ornament="laurel")), m2=(102, 38, 2, "slick", "bronze", caped("armor"), dict(beard="short_full")), m3=(143, 52, 1, "slick", "ash_gold", coat("guard", medals=True), dict(beard="stubble", shape={"cheek-volume": -.5, "cheek-bones": .4, "nose-hump": .3})),
     m4=(104, 23, 0, "curly", "honey", caped(), dict(stubble=.03)), m5=(105, 41, 3, "side_part", "bronze", coat("court"), dict(beard="pointed")), m6=(106, 71, 1, "thin", "gray_blond", toga()),
     f1=(111, 35, 1, "chignon", "ash_gold", armor()), f2=(112, 24, 2, "braid", "honey", caped("armor")), f3=(113, 51, 0, "undercut", "ash_gold", coat("guard", cord=True)),
     f4=(114, 27, 0, "long_waves", "honey", gown()), f5=(115, 40, 3, "braided_crown", "bronze", coat("court")), f6=(116, 68, 1, "half_up", "gray_blond", toga()))
@@ -100,6 +100,8 @@ def person(key):
     if w.get("beard") not in (None, "stubble"): p.stubble = .1
     p.name = key; p.wear = w; p.shape = {**p.shape, **more.pop("shape", {})}; p.valet = GROUND.get(own or c, 16)
     if w.get("dress") == "toga" and own == "lune": p.valet = 11
+    if c == "gold" and p.age >= 48: p.folds = {k: v + p.folds.get(k, 0) for k, v in dict(nose=.25, brow=.2, crow=.3, glabella=.15).items()}      # lines that tell of decisions, not of tired nights
+    if q["tone"] in ("white", "silver", "gray_blond", "white_gold", "lilac") and not p.brow_hex: p.brow_hex = dict(white="#97908a", silver="#80848a", gray_blond="#8d8068", white_gold="#8f7448", lilac="#7a6490")[q["tone"]]
     i = list(k for k in P if k.rsplit("_", 1)[0] == key.rsplit("_", 1)[0]).index(key); a = 1 if (i + (i // 6)) % 2 else -1; t = (17, 25, 12, 21, 15, 28)[i % 6]; p.pose = (a * t, -a * (3 + (5 * i) % 9), (1.5, .5, 1, 0, 2, -.5)[i % 6], (0, 1.5, -1.5, 2.5, 0, -2)[i % 6])     # half of them look to the left, nobody stands like his neighbor
     for k, v in more.items(): setattr(p, k, v)
     if key.startswith("speaker_"): p.frame = (784, 768)                                        # the HC shows them cut out, with whole shoulders

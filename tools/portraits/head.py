@@ -34,7 +34,7 @@ class Person:
     @property
     def years(s):
         """How old somebody looks. Golds are bred to keep their faces: the years only show from fifty on."""
-        return float(np.interp(s.age, [20, 35, 50, 60, 75, 90], [21, 27, 37, 51, 69, 82])) if s.color == "gold" else s.age
+        return float(np.interp(s.age, [20, 35, 50, 60, 75, 90], [21, 27, 44, 57, 72, 84])) if s.color == "gold" else s.age
     @property
     def brow_color(s): return tuple(lin(s.brow_hex) if s.brow_hex else lin(s.hair) * [.15, .14, .15] + [.018, .011, .007])
 

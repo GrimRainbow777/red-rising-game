@@ -69,7 +69,8 @@ public static class Portrait
     static string[] Pictures(string key, Temper t)
     {
         Temper[] moods = t == Temper.Doubtful ? [t, Temper.Loyal, Temper.Hostile] : [t, Temper.Doubtful, t == Temper.Loyal ? Temper.Hostile : Temper.Loyal]; string stem = key[..^1]; int n = key[^1] - '0';
-        IEnumerable<string> kin = char.IsDigit(key[^1]) ? [key, .. Enumerable.Range(1, 5).Select(i => stem + ((n - 1 + i) % 6 + 1))] : key.StartsWith("steward_") ? [key, .. Enumerable.Range(1, 4).Select(i => $"{key[8..]}_{i}")] : [key];
+        string other = stem[..^1] + (stem[^1] == 'm' ? 'f' : 'm');
+        IEnumerable<string> kin = char.IsDigit(key[^1]) ? [key, .. Enumerable.Range(1, 5).Select(i => stem + ((n - 1 + i) % 6 + 1)), .. Enumerable.Range(1, 6).Select(i => other + i)] : key.StartsWith("steward_") ? [key, .. Enumerable.Range(1, 4).Select(i => $"{key[8..]}_{i}")] : [key];
         return kin.SelectMany(_ => moods, (k, m) => $"{k}_{Word(m)}").Where(There).Take(1).Select(f => $"{Folder}{f}.webp").ToArray();
     }
     /// <summary>Which way a face looks: 1 to the right, −1 to the left (see the poses in tools/portraits/cast.py).</summary>
@@ -108,7 +109,7 @@ public partial class Niche : TextureRect
     {
         if (blank == null) { var i = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8); i.Fill(Colors.White); blank = ImageTexture.CreateFromImage(i); }
         Texture = blank; ExpandMode = ExpandModeEnum.IgnoreSize; StretchMode = StretchModeEnum.Scale; CustomMinimumSize = new(width, width * 1.2f); this.Quiet().Mid(); SetMeta("looks", looks); path = picture.FirstOrDefault() ?? "";
-        look = MapArt.Material("portrait"); look.SetShaderParameter("wide", (float)width); look.SetShaderParameter("hue", hue); look.SetShaderParameter("metal", metal); look.SetShaderParameter("thin", width < 100 ? 1.2f : 1.6f); Material = look;
+        look = MapArt.Material("portrait"); look.SetShaderParameter("wide", (float)width); look.SetShaderParameter("hue", hue); look.SetShaderParameter("metal", metal); look.SetShaderParameter("thin", width < 100 ? 1.2f : 1.6f); look.SetShaderParameter("light", width < 100 ? 1.16f : 1.05f); Material = look;
         // The whole breast at 220 and more, head and collar at 90 and less.
         float k = Math.Clamp((width - 90) / 130f, 0, 1), size = Mathf.Lerp(.66f, .96f, k); look.SetShaderParameter("part", new Vector4(.5f - size / 2, Mathf.Lerp(.030f, .012f, k), size, size)); SetProcess(path != ""); if (path != "") Try(true);
     }
