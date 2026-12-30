@@ -16,12 +16,14 @@ static class BroadcastTests
         Show();
         while (!e.S.Over) { e.Resolve(e.S.Houses.Select(h => (IReadOnlyList<Order>)((h.Seat + (int)seed) % 2 == 0 && seed % 3 > 0 ? Players.Decide(Player.Random, e.View(h.Seat), seed) : Ai.Decide(e.View(h.Seat), seed))).ToList()); Show(); }
     }
+    /// <summary>The Houses that the map shows as the two sides of an event, also where the sentence names only one of them.</summary>
+    static IEnumerable<string> Seen(PlayerView v, string facts) => v.Happenings.Where(h => facts.Contains(h.Text)).SelectMany(h => new[] { h.Attacker, h.Defender }).Where(s => s >= 0).Select(s => "House " + Lore.Of(s == v.Seat ? v.Me.Id : v.Rival(s)!.Id).Name);
     static void Many(int matches, Action<Engine, PlayerView> each) => Parallel.For(1, matches + 1, Sim.Threads, i => Play((ulong)i, each));
 
     static void Sound(Story s)
     {
         string all = $"{s.Headline} / {s.Lead}"; Must(s.Headline.Length is > 2 and <= Broadcast.LongestHeadline, $"headline of {s.Headline.Length}: {all}"); Must(s.Lead.Length is > 20 and <= Broadcast.LongestLead, $"lead of {s.Lead.Length}: {all}"); Must(s.Facts.Trim() != "", "no facts: " + all);
-        Must(!all.Contains('{') && !all.Contains('}') && !all.Contains("  ") && !all.Contains(" ."), "not filled: " + all); Must(char.IsUpper(s.Headline[0]) || char.IsDigit(s.Headline[0]), "small letter: " + all); Must(!Regex.IsMatch(all, @"[;—–]| - |\bthe the\b|[.?!] [a-z]"), "bad writing: " + all);
+        Must(!all.Contains('{') && !all.Contains('}') && !all.Contains("  ") && !all.Contains(" ."), "not filled: " + all); Must(char.IsUpper(s.Headline[0]) || char.IsDigit(s.Headline[0]), "small letter: " + all); Must(!Regex.IsMatch(all, @"[;—–]| - |\bthe the\b|House (the|House)\b|(Docks|yards|Americas|clans) (is|has|was|does)\b|[.?!] [a-z]"), "bad writing: " + all);
         Must(pictures.Contains(s.Footage), "no such picture: " + s.Footage); Must(s.Footage != "place" || s.Region >= 0, "a picture of nowhere: " + all); Must(s.Speaker == "" ? s.Footage == "black" : Broadcast.Cast.Any(c => c.Key == s.Speaker), "nobody speaks: " + all);
     }
 
@@ -50,22 +52,47 @@ static class BroadcastTests
                 Must(turns.Sum(t => t.Count) <= v.Me.News.Count, "more stories than news");
                 for (int t = 0; t < turns.Count; t++)
                 {
-                    foreach (var s in turns[t]) { Sound(s); Must(s.Turn == t && s.Weight is > 0 and <= 100, "weight"); } Must(turns[t].SequenceEqual(turns[t].OrderByDescending(s => s.Weight)), "the heaviest comes first");
+                    foreach (var s in turns[t]) { Sound(s); Must(s.Turn == t && s.Weight is > 0 and <= 100, "weight"); Must(!s.Key.StartsWith("old"), "no words for: " + s.Facts); } Must(turns[t].SequenceEqual(turns[t].OrderByDescending(s => s.Weight)), "the heaviest comes first");
                     var near = turns.Skip(Math.Max(0, t - Broadcast.Memory)).Take(Math.Min(t, Broadcast.Memory) + 1).SelectMany(x => x).GroupBy(s => s.Headline).FirstOrDefault(g => g.Count() > 1); Must(near == null, "twice: " + near?.Key);
                 }
             });
             return true;
+        });
+        check("Every line of the HC has its moment, and it is well written with every name and in every place", () =>
+        {
+            var silent = Broadcast.Script.Select(x => (x.Key, Lead: new Regex("^" + Regex.Replace(Regex.Escape(x.Lead), @"\\\{\w+}", ".+") + "$"), x.Headline)).ToList();
+            var bad = new HashSet<string>(); var rng = new Rng(7); const int Eagle = 99; (int, int)[] sides = [(0, 1), (1, 0), (1, 2), (2, 1), (2, Region.Minor), (0, 0), (0, Region.Minor), (1, Region.Minor), (0, Region.Rebels), (1, Region.Rebels), (Region.Rebels, 0), (Region.Rebels, 1), (Region.Minor, 0), (Region.Minor, 1), (Eagle, 1), (1, Eagle)];
+            foreach (var map in new[] { MapSize.System, MapSize.Mars }) foreach (int state in Enumerable.Range(0, 5))
+            {
+                var e = Engine.NewMatch(Sim.Config(5, 60, map == MapSize.Mars ? 4 : 6, map: map)); var s = e.S; s.Turn = 20; s.RisingPublic = state % 2 == 1; foreach (var h in s.Houses) h.Standing = 20 + 10 * h.Seat; s.Houses[0].Standing = state is 0 or 3 ? 90 : 25; s.Houses[1].Standing = state == 1 ? 90 : 50; s.Houses[2].Standing = 25; int eagle = s.Houses.FindIndex(h => h.Id == HouseId.Bellona); if (state == 2) (s.Houses[0].Screens, s.Houses[0].ScreensUntil) = (Balance.Buy, 30);
+                foreach (var key in Broadcast.Script.Select(x => x.Key).Distinct())
+                {
+                    var words = key.Replace(" failed", "").Split(' '); int head = key.StartsWith("screens end") ? 2 : words[0] is "uprising" or "duel" or "hostage" or "betrayal" or "triumph" or "reform" or "truth" or "docks" or "screens" or "base" or "mines" or "rumor" or "end" or "choice" or "fleet" || key.StartsWith("cruelty ") && key != "cruelty over" ? 1 : words.Length;
+                    var details = key switch { "wardeclared" => ["", "broken", "both", "claim", "cause", "greed"], "claimed" or "appoint" => ["", "imperator", "politico", "heir"], "war band" => ["", "free"], _ when words[0] == "fleet" => [string.Join(' ', words[head..]), string.Join(' ', words[head..]) + " ship"], _ when words[0] == "base" => [words[1], words[1] + " city"], _ => new[] { string.Join(' ', words[head..]) } };
+                    int[] places = key is "claimed" or "wardeclared" or "truce" or "duel refused" ? [-1] : key.StartsWith("docks") ? [Lore.Phobos] : [Lore.Lykos, Lore.Phobos, Lore.Agea, Lore.SouthernIce, Lore.Citadel, Lore.VenusYards, Lore.Americas, Lore.Ceres];
+                    for (int i = 0; i < (key.StartsWith("battle") || key.StartsWith("ironrain") || key == "joined" ? 900 : words[0] is "duel" or "fleet" ? 300 : 100); i++)
+                    {
+                        T Any<T>(T[] of) => of[rng.Int(of.Length)]; int region = Any(places); if (region >= s.Regions.Count) continue; var (by, on) = Any(sides); if (by == Eagle) by = eagle; if (on == Eagle) on = eagle; bool names = words[0] is "duel" or "hostage" or "betrayal" or "oath" or "guest" or "appoint" or "bribe" or "bribed" or "lancer", choice = words[0] == "choice";
+                        var tale = new Tale(string.Join(' ', words[..head])) { By = by, On = on, Won = !key.EndsWith(" failed"), Detail = Any(details), From = Any([-1, Lore.Agea]), Who = names ? "Corvin au Bellona" : "", Whom = names && (i % 3 > 0 || words[0] != "appoint") ? "Sabina au Telemanus" : "", Open = !choice && i % 4 > 0, Sum = choice ? i % 3 : Any([0, 2, 12, 400]) };
+                        var news = s.Houses[0].News; news.Clear(); news.Add(new(s.Turn - 1, NewsKind.Info, "It happened.", region) { Tale = tale, Nth = i }); if (state > 2) news.Add(new(s.Turn - 1, NewsKind.Info, "The screens.", -1) { Tale = new("screens") { Detail = state == 3 ? Balance.Bend : "steal", By = state == 3 ? 0 : Region.Rebels, On = state == 3 ? -1 : 0, Open = true } });
+                        var story = Broadcast.Of(e.View(0), s.Turn - 1).First(x => x.Facts == "It happened."); Must(story.Key == key, $"{story.Key} instead of {key}"); try { Sound(story); } catch (Exception x) { bad.Add($"[{key}] {x.Message}"); } silent.RemoveAll(x => x.Key == key && x.Lead.IsMatch(story.Lead));
+                    }
+                }
+            }
+            Must(bad.Count == 0, $"{bad.Count} bad lines: " + string.Join("\n", bad.Take(60)));
+            Must(silent.Count == 0, $"{silent.Count} lines are never said: " + string.Join(" / ", silent.Select(x => $"[{x.Key}] {x.Headline}"))); return true;
         });
         check("The HC tells no secret: a House is only named where the news names it, and open lines were told to everybody", () =>
         {
             Many(24, (e, v) =>
             {
                 string best = "House " + Lore.Of(v.Rivals.Where(r => r.Alive).Select(r => (r.Id, r.Standing)).Append((v.Me.Id, v.Me.Standing)).MaxBy(x => x.Item2).Item1).Name, mine = "House " + Lore.Of(v.Me.Id).Name;
-                foreach (var s in Broadcast.Of(v, Broadcast.Last(v))) foreach (Match m in Regex.Matches($"{s.Headline} {s.Lead}", @"House [A-Z]\w+")) if (!m.Value.StartsWith("House of")) Must(s.Facts.Contains(m.Value) || m.Value == mine || m.Value == best, $"{m.Value} is not in the news: {s.Headline} / {s.Lead} / {s.Facts}");
+                foreach (var s in Broadcast.Of(v, Broadcast.Last(v))) foreach (Match m in Regex.Matches($"{s.Headline} / {s.Lead}", @"House [A-Z]\w+")) Must(s.Facts.Contains(m.Value[6..]) || m.Value == mine || m.Value == best || Seen(v, s.Facts).Contains(m.Value) || s.Region >= 0 && Lore.Holder(s.Region) == m.Value || s.Key == "bribe", // The House chose the lancer, so it knows where the lancer serves.
+                        $"{m.Value} is not in the news: {s.Headline} / {s.Lead} / {s.Facts}");
                 foreach (var n in v.Me.News.Where(n => n.Turn == Broadcast.Last(v)))
                 {
                     if (n.Tale!.Open) Must(e.S.Houses.All(h => h.News.Any(x => x.Turn == n.Turn && x.Text == n.Text)), "not everybody was told: " + n.Text);
-                    var facts = string.Join(' ', v.Me.News.Where(x => x == n || n.Tale.Event >= 0 && x.Turn == n.Turn && x.Tale!.Event == n.Tale.Event).Select(x => x.Text)); foreach (int seat in new[] { n.Tale.By, n.Tale.On }) if (seat >= 0 && seat != v.Seat) Must(facts.Contains(Lore.Of(e.S.Houses[seat].Id).Name), $"the tale names House {e.S.Houses[seat].Id}, the news does not: {n.Text}");
+                    var facts = string.Join(' ', v.Me.News.Where(x => x == n || n.Tale.Event >= 0 && x.Turn == n.Turn && x.Tale!.Event == n.Tale.Event).Select(x => x.Text)); foreach (int seat in new[] { n.Tale.By, n.Tale.On }) if (seat >= 0 && seat != v.Seat) Must(facts.Contains(Lore.Of(e.S.Houses[seat].Id).Name) || n.Tale.Tag == "bribe" || Seen(v, facts).Contains("House " + Lore.Of(e.S.Houses[seat].Id).Name), $"the tale names House {e.S.Houses[seat].Id}, the news does not: {n.Text}");
                     foreach (string who in new[] { n.Tale.Who, n.Tale.Whom }) Must(who == "" || facts.Contains(who), $"the tale names {who}: {n.Text}");
                 }
             });
@@ -76,7 +103,7 @@ static class BroadcastTests
             Many(12, (e, v) =>
             {
                 int t = Broadcast.Last(v); foreach (var c in channels) { var some = Broadcast.Fillers(v, t, c); Must(some.Count > 0, "nothing on " + c); foreach (var s in some) Sound(s); }
-                var line = Broadcast.Ticker(v, t); Must(line.Count >= 3 && line.All(x => x.Length is > 3 and < 90 && !x.Contains('{') && char.IsUpper(x[0])) && line.Distinct().Count() == line.Count, "ticker: " + string.Join(" / ", line));
+                var line = Broadcast.Ticker(v, t); Must(line.Count >= 3 && line.All(x => x.Length is > 3 and < 90 && !x.Contains('{') && !char.IsLower(x[0])) && line.Distinct().Count() == line.Count, "ticker: " + string.Join(" / ", line));
                 foreach (var r in v.Regions.Where(r => (r.Id + v.Turn) % 5 == 0)) { var big = Broadcast.Headlines(v, r.Id); Must(big.Length >= 3 && big.All(x => x.Length is > 3 and < 60 && !x.Contains('{')), $"{Lore.Regions[r.Id].Name}: " + string.Join(" / ", big)); }
             });
             foreach (var c in channels) foreach (bool empire in new[] { false, true })
@@ -94,7 +121,7 @@ static class BroadcastTests
             Turn(Screens(Balance.Black)); Must(Now() == Signal.Black, "black"); foreach (var x in Broadcast.Of(e.View(0), s.Turn - 1)) Must(x.Footage == "black" && x.Speaker == "" && x.Facts != "", "a picture on a black screen"); Must(Broadcast.Fillers(e.View(0), s.Turn - 1, Channel.Net) is [{ Footage: "black" }], "a program on a black screen");
             for (int i = 1; i < Balance.BlackTurns; i++) { Must(Now() == Signal.Black, "still black"); Turn(); } Must(Now() == Signal.Clear, "lit again"); Must(Broadcast.Of(e.View(0), s.Turn - 2).All(x => x.Footage == "black"), "the past was black and stays so");
             // Nobody can order a theft, so the turns are played until it happens.
-            s.RisingPublic = true; for (int i = 0; i < 400 && Now() != Signal.Stolen; i++) { s.Turn = 20; Turn(); } var theft = Broadcast.Of(e.View(0), s.Turn - 1).Single(x => x.Key == "screens steal"); return theft is { Speaker: "helm", Channel: Channel.Net, Yours: true };
+            s.RisingPublic = true; for (int i = 0; i < 400 && Now() != Signal.Stolen; i++) { s.Turn = 20; foreach (var h in s.Houses) h.News.Clear(); Turn(); } var theft = Broadcast.Of(e.View(0), s.Turn - 1).Single(x => x.Key == "screens steal"); return theft is { Speaker: "helm", Channel: Channel.Net, Yours: true } ? true : throw new Exception($"{theft}");
         });
         check("Matches of version 0.5 can still be read, and their news has a place on the HC", () =>
         {
@@ -111,12 +138,13 @@ static class BroadcastTests
     /// <summary>Stories from random matches, to be read by a person.</summary>
     public static void Print(int n, string kind)
     {
-        var all = new List<(PlayerView V, Story S)>(); Many(kind == "" ? 24 : 60, (_, v) => { var some = Broadcast.Of(v, Broadcast.Last(v)); lock (all) all.AddRange(some.Where(s => kind == "" || s.Key.StartsWith(kind)).Select(s => (v, s))); });
+        var all = new List<(PlayerView V, Story S)>(); Many(kind == "" ? 12 : 36, (_, v) => { var some = Broadcast.Of(v, Broadcast.Last(v)); lock (all) all.AddRange(some.Where(s => kind == "" || s.Key.StartsWith(kind)).Select(s => (v, s))); });
         if (kind == "")
         {
             var used = all.GroupBy(x => x.S.Key).OrderByDescending(g => g.Count()).ToList(); Console.WriteLine($"{all.Count} stories. By kind: {string.Join(", ", used.Select(g => $"{g.Key} {g.Count()}"))}");
             Console.WriteLine($"Never seen: {string.Join(", ", Broadcast.Script.Select(x => x.Key).Distinct().Except(used.Select(g => g.Key)))}"); var plain = all.Where(x => x.S.Footage != "black" && (x.S.Headline == x.S.Plain || x.S.Headline.EndsWith(": " + x.S.Plain))).ToList();
-            Console.WriteLine($"Without a line of their own: {plain.Count}: {string.Join(", ", plain.GroupBy(x => x.S.Key).OrderByDescending(g => g.Count()).Take(12).Select(g => $"{g.Key} {g.Count()}"))}\nPer turn and House: {all.GroupBy(x => x.V).Average(g => g.Count()):0.0}, at most {all.GroupBy(x => x.V).Max(g => g.Count())}\n");
+            var often = all.GroupBy(x => (x.S.Key, Regex.Replace(x.S.Lead, @"\b(the |au |House )?[A-Z][\w']*|\d+", "").Replace(" ", ""))).OrderByDescending(g => g.Count()).Take(45).Select(g => $"{g.Count() / (double)all.Select(x => (x.V.Salt, x.V.Seat)).Distinct().Count():0.0} {g.Key.Key}: {g.First().S.Lead[..30]}");
+            Console.WriteLine($"Without a line of their own: {plain.Count}: {string.Join(", ", plain.GroupBy(x => x.S.Key).OrderByDescending(g => g.Count()).Take(12).Select(g => $"{g.Key} {g.Count()}"))}\nSeen most often by one House in one match: {string.Join(" / ", often)}\nPer turn and House: {all.GroupBy(x => x.V).Average(g => g.Count()):0.0}, at most {all.GroupBy(x => x.V).Max(g => g.Count())}\n");
         }
         all = [.. all.OrderBy(x => x.S.Headline, StringComparer.Ordinal).ThenBy(x => x.S.Turn).ThenBy(x => x.V.Me.Id)]; var rng = new Rng((ulong)Environment.TickCount64); rng.Shuffle(all);
         foreach (var (v, s) in all.Take(n)) Console.WriteLine($"[{s.Channel}, {s.Footage}, {s.Speaker}, {s.Weight}{(s.Yours ? ", yours" : "")}] {Lore.Of(v.Me.Id).Name}, turn {s.Turn}, {Broadcast.SignalOf(v)}\n  {s.Headline.ToUpperInvariant()}\n  {s.Lead}\n  Politico: {s.Facts}\n");
