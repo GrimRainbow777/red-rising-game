@@ -29,6 +29,7 @@ class Person:
     studs: tuple = ()                                   # implants: (longitude, latitude, size in mm) on the skull
     wear: dict = field(default_factory=dict)            # hair, tone, beard, beard_tone, ornament, kind, hair_opt, dress, house, pal, dress_opt: see hair.dress_hair and dress.tailor
     valet: float = 10.                                  # light that only the clothes see: more for black, little for white
+    frame: tuple = (640, 768)                           # width and height of the picture
     pose: tuple = (0, 0, 0, 0)                          # degrees: shoulders turned, head turned (+ = towards the right edge of the picture), chin up, head leaning
     @property
     def years(s):
@@ -57,7 +58,7 @@ def pair(name, w):
 
 def face(p):
     """All targets of a person without a mood."""
-    r = np.random.default_rng(p.seed * 7919 + 13); out = [macro(1. if p.male else 0., p.years, p.people, p.muscle, p.weight, p.height, .5 + .45 * p.noble)]; wide = 1.15 - .6 * p.noble
+    r = np.random.default_rng(p.seed * 7919 + 13); out = [macro(1. if p.male else 0., p.years, p.people, p.muscle, p.weight, p.height, .5 + .45 * p.noble)]; wide = 1.32 - .6 * p.noble
     for n, s, m, f in VARY: out.append(pair(n, float(np.clip(r.normal(m if p.male else f, s * wide), -.95, .95))))
     forms = r.dirichlet(np.ones(len(FORMS)) * .45) * np.array([1, 1.1, .9, 1, 1, .6 * (1 - p.noble), .5 * (1 - p.noble)]) * .55; out.append(dict(zip(FORMS, map(float, forms))))
     b = p.bone - .5; out += [pair("chin-bones", b * .9), pair("chin-width", b * .5), pair("cheek-bones", b * .4), pair("neck-scale-horiz", b * 1.1), pair("neck-scale-depth", b * .8), pair("head-scale-horiz", -b * .1), pair("nose-width1", b * .4), pair("forehead-nubian", -b * .5), pair("torso-scale-horiz", b * .9)]

@@ -109,7 +109,7 @@ public partial class HcCast : Control
                 for (int i = 0; i < 4; i++)
                 {
                     // Four small pictures in the picture, as every such evening looks.
-                    var frame = this.Add(new Frame { ClipContents = true, Position = new((channel == Channel.Society ? 193 : 52) + i * 186, 232), Size = new(176, 170), Hue = new[] { Ui.Of(Rules.Color.Silver), new Color("9a6bd8"), new Color("4fae78"), Ui.Of(Rules.Color.Copper) }[i] }.Quiet()); Figure(HcPresenter.Table[i], new(-37, -22, 250, 250 / HcPresenter.Aspect), new(1, 1, 1, .4f), 0, .3f, frame);
+                    var frame = this.Add(new Frame { ClipContents = true, Position = new((channel == Channel.Society ? 193 : 52) + i * 186, 232), Size = new(176, 170), Hue = new[] { Ui.Of(Rules.Color.Gold), Ui.Of(Rules.Color.Copper), new Color("e8e6e0"), new Color("4fae78") }[i] }.Quiet()); Figure(HcPresenter.Table[i], new(-37, -22, 250, 250 / HcPresenter.Aspect), new(1, 1, 1, .4f), 0, .3f, frame);
                 }
                 break;
         }

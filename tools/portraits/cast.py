@@ -25,15 +25,15 @@ def house(h, **who):
 house("augustus",
     m1=(101, 26, 1, "swept", "ash_gold", armor(), dict(ornament="laurel")), m2=(102, 38, 2, "slick", "bronze", caped("armor"), dict(beard="short_full")), m3=(103, 52, 0, "cropped", "ash_gold", coat("guard", medals=True)),
     m4=(104, 23, 0, "curly", "honey", caped(), dict(stubble=.03)), m5=(105, 41, 3, "side_part", "bronze", coat("court"), dict(beard="pointed")), m6=(106, 71, 1, "thin", "gray_blond", toga()),
-    f1=(111, 35, 1, "tight_bun", "ash_gold", armor()), f2=(112, 24, 2, "braid", "honey", caped("armor")), f3=(113, 51, 0, "undercut", "ash_gold", coat("guard", cord=True)),
-    f4=(114, 27, 0, "long_waves", "honey", gown()), f5=(115, 40, 3, "braided_crown", "bronze", coat("court")), f6=(116, 68, 1, "chignon", "gray_blond", toga()))
+    f1=(111, 35, 1, "chignon", "ash_gold", armor()), f2=(112, 24, 2, "braid", "honey", caped("armor")), f3=(113, 51, 0, "undercut", "ash_gold", coat("guard", cord=True)),
+    f4=(114, 27, 0, "long_waves", "honey", gown()), f5=(115, 40, 3, "braided_crown", "bronze", coat("court")), f6=(116, 68, 1, "half_up", "gray_blond", toga()))
 house("bellona",
     m1=(201, 27, 1, "curly", "honey", armor()), m2=(202, 36, 3, "curly", "bronze", caped("armor"), dict(beard="short_full")), m3=(203, 50, 1, "swept", "ash_gold", coat("hussar", medals=True), dict(beard="moustache")),
     m4=(204, 22, 2, "curly", "ash_gold", coat("hussar"), dict(stubble=.02)), m5=(205, 43, 1, "shoulder", "honey", caped(), dict(beard="stubble")), m6=(206, 69, 2, "side_part", "gray_blond", toga(), dict(beard="full")),
-    f1=(211, 32, 1, "long_curls", "honey", armor()), f2=(212, 24, 3, "braid", "bronze", caped("armor")), f3=(213, 52, 2, "tight_bun", "ash_gold", coat("hussar")),
+    f1=(211, 32, 1, "long_curls", "honey", armor()), f2=(212, 24, 3, "braid", "bronze", caped("armor")), f3=(213, 52, 2, "chignon", "ash_gold", coat("hussar")),
     f4=(214, 26, 0, "half_up", "honey", gown()), f5=(215, 39, 2, "long_curls", "bronze", caped()), f6=(216, 66, 1, "braided_crown", "gray_blond", toga()))
 house("julii",
-    m1=(301, 28, 4, "undercut", "bronze", armor()), m2=(302, 37, 5, "coils", "dark_brown", caped("armor"), dict(beard="stubble")), m3=(303, 49, 3, "slick", "bronze", coat("night"), dict(beard="pointed")),
+    m1=(301, 28, 4, "swept", "bronze", armor()), m2=(302, 37, 5, "coils", "dark_brown", caped("armor"), dict(beard="stubble")), m3=(303, 49, 3, "slick", "bronze", coat("night"), dict(beard="pointed")),
     m4=(304, 24, 3, "shoulder", "bronze", coat("night"), dict(stubble=.02)), m5=(305, 40, 4, "side_part", "honey", toga(), dict(beard="moustache")), m6=(306, 67, 4, "wreath", "gray_blond", toga(), dict(beard="full")),
     f1=(311, 34, 4, "tied", "bronze", armor()), f2=(312, 25, 3, "undercut", "honey", armor()), f3=(313, 50, 5, "cropped", "dark_brown", coat("night")),
     f4=(314, 28, 3, "long_waves", "bronze", gown()), f5=(315, 38, 5, "chignon", "dark_brown", gown()), f6=(316, 65, 4, "straight", "gray_blond", gown()))
@@ -45,10 +45,10 @@ house("lune",
 house("telemanus",
     m1=(501, 27, 1, "cropped", "red_gold", armor(), dict(beard="short_full")), m2=(502, 39, 2, "bald", "red_gold", mantle("armor"), dict(beard="braided")), m3=(503, 51, 1, "crest", "rust", armor(), dict(beard="full")),
     m4=(504, 23, 1, "swept", "red_gold", mantle(), dict(stubble=.2)), m5=(505, 42, 3, "shoulder", "red_gold", coat("plastron"), dict(beard="forked")), m6=(506, 70, 2, "bald", "gray_blond", mantle(), dict(beard="long_beard")),
-    f1=(511, 34, 1, "braid", "red_gold", armor(), dict(ornament="rings")), f2=(512, 24, 2, "two_braids", "rust", mantle("armor")), f3=(513, 50, 1, "tight_bun", "red_gold", coat("plastron")),
-    f4=(514, 26, 1, "long_curls", "red_gold", mantle()), f5=(515, 40, 3, "half_up", "rust", coat("plastron")), f6=(516, 67, 2, "braided_crown", "gray_blond", mantle()))
+    f1=(511, 34, 1, "half_up", "red_gold", armor(), dict(ornament="rings")), f2=(512, 24, 2, "two_braids", "rust", mantle("armor")), f3=(513, 50, 1, "braid", "red_gold", coat("plastron")),
+    f4=(514, 26, 1, "long_curls", "red_gold", mantle()), f5=(515, 40, 3, "long_waves", "rust", coat("plastron")), f6=(516, 67, 2, "braided_crown", "gray_blond", mantle()))
 house("raa",
-    m1=(601, 28, 2, "undercut", "ash_gold", armor()), m2=(602, 40, 3, "tied", "bronze", armor(), dict(beard="short_full")), m3=(603, 52, 1, "cropped", "ash", caped("armor"), dict(beard="stubble")),
+    m1=(601, 28, 2, "spikes", "ash_gold", armor()), m2=(602, 40, 3, "tied", "bronze", armor(), dict(beard="short_full")), m3=(603, 52, 1, "cropped", "ash", caped("armor"), dict(beard="stubble")),
     m4=(604, 24, 1, "shoulder", "honey", rim(), dict(stubble=.1)), m5=(605, 38, 4, "ice_braid", "bronze", rim(scarf=False)), m6=(606, 72, 2, "topknot", "gray_blond", rim(), dict(beard="long_beard")),
     f1=(611, 36, 3, "undercut", "bronze", armor()), f2=(612, 25, 1, "two_braids", "ash_gold", armor()), f3=(613, 50, 2, "cropped", "ash", caped("armor")),
     f4=(614, 23, 2, "braid", "honey", rim()), f5=(615, 41, 1, "jaw", "bronze", rim(scarf=False)), f6=(616, 69, 3, "straight", "gray_blond", rim()))
@@ -62,14 +62,14 @@ def folk(c, *who, **every):
     for i, (seed, age, skin, hair, tone, *more) in enumerate(who): m = {**every, **(more[0] if more else {})}; P[f"{c}_{i + 1}"] = dict(color=c, house="", seed=seed, male=bool(i % 2), age=age, skin=skin, hair=hair, tone=tone, dress={k: m.pop(k) for k in ("dress", "dress_opt") if k in m}, more=m)
 folk("silver", (11, 34, 1, "chignon", "silver"), (12, 48, 1, "slick", "silver", dict(beard="pointed")), (13, 61, 4, "jaw", "silver"), (14, 67, 0, "thin", "silver", dict(beard="moustache")))
 folk("white", (21, 58, 0, "cropped", "white", dict(dress="hood", dress_opt=dict(up=True))), (22, 72, 0, "bald", "white", dict(beard="long_beard", dress="hood", dress_opt=dict(up=True))), (23, 31, 4, "straight", "white", dict(dress="hood", dress_opt=dict(up=False))), (24, 45, 1, "bald", "white", dict(dress="hood", dress_opt=dict(up=False))))
-folk("copper", (31, 37, 1, "tight_bun", "copper"), (32, 52, 1, "side_part", "copper", dict(beard="moustache")), (33, 59, 3, "chignon", "copper"), (34, 30, 0, "slick", "copper"))
+folk("copper", (31, 37, 1, "braided_crown", "copper"), (32, 52, 1, "side_part", "copper", dict(beard="moustache")), (33, 59, 3, "chignon", "copper"), (34, 30, 0, "slick", "copper"))
 folk("blue", (41, 29, 0, None, None), (42, 38, 1, None, None), (43, 52, 4, None, None), (44, 25, 6, None, None))
-folk("yellow", (51, 41, 2, "tight_bun", "honey"), (52, 57, 1, "thin", "ash_gold"), (53, 28, 5, "jaw", "dark_brown"), (54, 36, 1, "side_part", "ash_gold", dict(beard="short_full")))
+folk("yellow", (51, 41, 2, "half_up", "honey"), (52, 57, 1, "thin", "ash_gold"), (53, 28, 5, "jaw", "dark_brown"), (54, 36, 1, "side_part", "ash_gold", dict(beard="short_full")))
 folk("green", (61, 26, 0, "undercut", "black_green"), (62, 31, 1, "spikes", "black_green"), (63, 44, 3, "twin_knots", "black_green"), (64, 23, 0, "crest", "black_green"))
 folk("violet", (71, 30, 1, "undercut", "violet"), (72, 42, 0, "crest", "lilac"), (73, 55, 6, "two_braids", "lilac"), (74, 26, 2, "shoulder", "violet"))
-folk("orange", (81, 38, 2, "tight_bun", "rust"), (82, 49, 3, "cropped", "copper", dict(beard="moustache")), (83, 25, 1, "jaw", "copper"), (84, 60, 2, "thin", "rust", dict(beard="full")))
-folk("gray", (91, 33, 2, "tight_bun", "ash"), (92, 44, 1, "cropped", "ash", dict(beard="stubble")), (93, 27, 5, "undercut", "ash"), (94, 56, 3, "cropped", "ash", dict(beard="short_full")))
-folk("brown", (1, 45, 3, "tight_bun", "dark_brown"), (2, 58, 4, "side_part", "ash"), (3, 24, 5, "chignon", "dark_brown"), (4, 33, 2, "cropped", "dark_brown"))
+folk("orange", (81, 38, 2, "tied", "rust"), (82, 49, 3, "cropped", "copper", dict(beard="moustache")), (83, 25, 1, "jaw", "copper"), (84, 60, 2, "thin", "rust", dict(beard="full")))
+folk("gray", (91, 33, 2, "cropped", "ash"), (92, 44, 1, "cropped", "ash", dict(beard="stubble")), (93, 27, 5, "undercut", "ash"), (94, 56, 3, "cropped", "ash", dict(beard="short_full")))
+folk("brown", (1, 45, 3, "braided_crown", "dark_brown"), (2, 58, 4, "side_part", "ash"), (3, 24, 5, "chignon", "dark_brown"), (4, 33, 2, "cropped", "dark_brown"))
 folk("obsidian", (1, 40, 0, "two_braids", "white"), (2, 34, 0, "ice_braid", "white", dict(beard="full")), (3, 62, 1, "undercut", "white"), (4, 55, 0, "bald", "white", dict(beard="forked")))
 folk("pink", (1, 24, 0, "long_waves", "pink_blond", dict(dress="gown", dress_opt={})), (2, 25, 1, "curly", "pink_blond"), (3, 23, 4, "chignon", "pink_blond", dict(dress="livery", dress_opt=dict(silk=True))), (4, 26, 0, "shoulder", "pink_blond"))
 folk("red", (1, 32, 1, "tied", "rust", dict(dress="overalls", dress_opt={})), (2, 36, 2, "cropped", "rust", dict(beard="short_full", dress="overalls", dress_opt={})), (3, 57, 2, "braid", "rust", dict(dress="rebel", dress_opt={})), (4, 22, 1, "curly", "rust", dict(beard="stubble", dress="rebel", dress_opt={})))
@@ -81,8 +81,9 @@ one("speaker_harrow", "gray", True, 803, 47, 2, "cropped", "ash", dict(dress="co
 one("speaker_flamma", "pink", True, 804, 29, 1, "shoulder", "pink_blond", dict(dress="violet", dress_opt=dict(wing=True)), pose=(12, -9, 3, 3), ink=people.gild, ink_color="#a8325e", ink_alpha=.85)
 one("speaker_lorne", "silver", False, 805, 49, 1, "jaw", "silver", dict(dress="brocade", dress_opt={}), pose=(-9, 6, 0, -1))
 one("speaker_table1", "gold", True, 806, 55, 2, "swept", "ash_gold", dict(dress="toga", dress_opt={}), pose=(10, -8, 2, 0), beard="short_full")
-one("speaker_table2", "copper", False, 807, 44, 1, "braided_crown", "copper", dict(dress="clerk", dress_opt={}), pose=(-12, 8, 0, 2))
+one("speaker_table2", "copper", False, 807, 44, 1, "jaw", "copper", dict(dress="clerk", dress_opt={}), pose=(-12, 8, 0, 2))
 one("speaker_table3", "white", True, 808, 70, 4, "bald", "white", dict(dress="hood", dress_opt=dict(up=False)), pose=(8, -5, 0, 0))
+one("speaker_table4", "green", False, 811, 27, 0, "undercut", "black_green", dict(dress="tech", dress_opt={}), pose=(-10, 7, 0, 2))
 one("speaker_throne", "gold", False, 809, 36, 1, "chignon", "white_gold", coat("court"), pose=(-6, 3, 2.5, 0), ornament="laurel", house="lune")
 one("speaker_helm", "red", True, 810, 40, 2, None, None, dict(dress="rebel", dress_opt={}), pose=(-9, 5, -2, 0), helm=True, pal=dict(accent="#8a7a5c", cloth="#2b2a28"))
 one("steward_copper", "copper", True, 23, 72, 1, "wreath", "gray_blond", dict(dress="clerk", dress_opt={}), pose=(-14, 6, 0, 2))
@@ -101,6 +102,7 @@ def person(key):
     if w.get("dress") == "toga" and own == "lune": p.valet = 11
     i = list(k for k in P if k.rsplit("_", 1)[0] == key.rsplit("_", 1)[0]).index(key); a = 1 if (i + (i // 6)) % 2 else -1; t = (17, 25, 12, 21, 15, 28)[i % 6]; p.pose = (a * t, -a * (3 + (5 * i) % 9), (1.5, .5, 1, 0, 2, -.5)[i % 6], (0, 1.5, -1.5, 2.5, 0, -2)[i % 6])     # half of them look to the left, nobody stands like his neighbor
     for k, v in more.items(): setattr(p, k, v)
+    if key.startswith("speaker_"): p.frame = (784, 768)                                        # the HC shows them cut out, with whole shoulders
     return p
 
 HOUSES = ("augustus", "bellona", "julii", "lune", "telemanus", "raa")

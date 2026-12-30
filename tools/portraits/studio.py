@@ -61,7 +61,7 @@ def picture(h, out=None, scale=1., samples=24, zoom=None, keep=False, strength=1
     [bpy.data.objects.remove(o, do_unlink=True) for o in [o for o in bpy.data.objects if o.type == "CAMERA"]]
     if zoom: z, cx, cz = zoom; f = FRAME / z; camera(f, cz + f / 2, cx)
     else: z = 1; camera()
-    e = f"{out or '/tmp/rr_portraits/shot%d' % os.getpid()}.exr"; shoot(e, samples, scale=scale); a = read(e); k = []; at = lambda p: project(head.bend(np.atleast_2d(p), h.move))[0] * scale; u = scale * z
+    e = f"{out or '/tmp/rr_portraits/shot%d' % os.getpid()}.exr"; shoot(e, samples, *h.person.frame, scale=scale); a = read(e); k = []; at = lambda p: project(head.bend(np.atleast_2d(p), h.move))[0] * scale; u = scale * z
     for t in "lr": q = at(np.array(h.marks[f"eyeball_{t}"]) + [0, -.014, 0]); k.append((q[0], q[1], 30 * u, 15 * u, 1.))
     if h.person.brow:
         for f in (1, -1):
