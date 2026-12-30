@@ -84,8 +84,8 @@ public partial class HcCast : Control
     public static (Rect2 Box, float Name) Third(Channel c, Kinds k) => (c, k) switch
     {
         (Channel.Society, Kinds.One) => (new(36, 422, 1048, 154), 322), (Channel.Society, Kinds.Throne) => (new(36, 422, 1048, 154), 640), (Channel.Society, _) => (new(36, 422, 1048, 154), 0),
-        (Channel.Legions, Kinds.Nobody) => (new(40, 442, 1080, 138), 0), (Channel.Legions, _) => (new(330, 442, 790, 138), 0), (Channel.Circuit, Kinds.Nobody) => (new(90, 440, 940, 140), 0), (Channel.Circuit, _) => (new(336, 440, 748, 140), 0),
-        (_, Kinds.Nobody) => (new(60, 408, 1000, 170), 0), _ => (new(322, 408, 770, 170), 0),
+        (Channel.Legions, Kinds.One) => (new(330, 442, 790, 138), 0), (Channel.Legions, _) => (new(40, 442, 1080, 138), 0), (Channel.Circuit, Kinds.One) => (new(336, 440, 748, 140), 0), (Channel.Circuit, _) => (new(90, 440, 940, 140), 0),
+        (_, Kinds.One) => (new(322, 408, 770, 170), 0), _ => (new(60, 408, 1000, 170), 0),
     };
     public void Show(Speaker s, HcFacts facts)
     {

@@ -11,7 +11,11 @@ public static class Footage
 {
     static readonly Dictionary<string, Texture2D> held = []; static readonly HashSet<string> asked = [], missing = []; static int users;
     static string Path(string key) => $"res://assets/footage/{key}.webp";
-    static bool Has(string key) => ResourceLoader.Exists(Path(key));
+    static bool Has(string key) => held.ContainsKey(key) || ResourceLoader.Exists(Path(key));
+#if DEBUG
+    /// <summary>Pictures from any folder, before they are part of the game.</summary>
+    public static void Put4Test(string key, Texture2D t) => held[key] = t;
+#endif
     /// <summary>The key of the file for a story: the picture of its province, or one of the versions of its subject, picked by the turn.</summary>
     public static string Of(Story s)
     {

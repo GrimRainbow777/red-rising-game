@@ -126,7 +126,7 @@ public partial class HcIdent : Control
             case Channel.Legions:
             {
                 // Two plates close with a blow, the sign is struck, and they open again along the cut.
-                float shut = Hc.Part(t, 0, .20f), open = Ease(t, .62f, .92f), gap = (1 - shut + open) * w * .66f; var steel = new Color("15171a"); float lean = h * .22f; DrawColoredPolygon([new(-40, 0), new(w / 2 + lean / 2 - gap, 0), new(w / 2 - lean / 2 - gap, h), new(-40, h)], steel); DrawColoredPolygon([new(w / 2 + lean / 2 + gap, 0), new(w + 40, 0), new(w + 40, h), new(w / 2 - lean / 2 + gap, h)], steel.Lightened(.03f));
+                float shut = Hc.Part(t, 0, .20f), open = Ease(t, .62f, .92f), gap = (1 - shut + open) * w * .66f; var steel = new Color("15171a"); float lean = h * .22f; if (gap < w * .64f) { DrawColoredPolygon([new(-w, 0), new(w / 2 + lean / 2 - gap, 0), new(w / 2 - lean / 2 - gap, h), new(-w, h)], steel); DrawColoredPolygon([new(w / 2 + lean / 2 + gap, 0), new(w * 2, 0), new(w * 2, h), new(w / 2 - lean / 2 + gap, h)], steel.Lightened(.03f)); }
                 DrawLine(new(w / 2 + lean / 2 - gap, 0), new(w / 2 - lean / 2 - gap, h), new(1, 1, 1, .30f), 2, true); DrawLine(new(w / 2 + lean / 2 + gap, 0), new(w / 2 - lean / 2 + gap, h), new(1, 1, 1, .30f), 2, true); float hit = Math.Clamp((t - .16f) / .10f, 0, 1); if (hit <= 0) break; float big = 1 + (1 - hit) * .9f; var shake = new Vector2(MathF.Sin(t * 190), MathF.Cos(t * 170)) * 7 * Math.Max(0, 1 - (t - .24f) / .16f) * (t > .24f ? 1 : 0);
                 HcSign.Paint(this, channel, o + shake, r * big, new(1, 1, 1, hit), 1); Say(Ui.Title, 40, Ui.Text); if (t is > .22f and < .30f) DrawRect(new(0, 0, w, h), new(1, 1, 1, .28f * (1 - (t - .22f) / .08f))); break;
             }
