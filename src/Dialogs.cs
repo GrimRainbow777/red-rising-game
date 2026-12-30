@@ -35,8 +35,12 @@ public static class Dialogs
     {
         var c = g.Dialog(width, solid); c.Bare(); c.AddThemeConstantOverride("separation", 0); c.Add(badge).SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         // The lights of the city stay beside the words.
-        var s = Scene.Over(throne, Scene.Eclipse); var sky = new Control().Quiet(); sky.Add(new Vista(s with { Lat = s.Lat + 9, Lon = s.Lon - 30, Dawn = dawn, Lamps = lamps, Wash = new(tone, wash), Radius = 900 }).Behind(badge, c.GetParent<Control>())).Fill(); sky.Add(new Beam(badge, c.GetParent<Control>(), tone)).Fill(); g.Backdrop(sky, fade); return c;
+        var s = Scene.Over(throne, Scene.Eclipse); var sky = new Control().Quiet(); sky.Add(new Vista(s with { Lat = s.Lat + 9, Lon = s.Lon - 30, Dawn = dawn, Lamps = lamps, Wash = new(tone, wash), Radius = 900 }).Behind(badge, c.GetParent<Control>())).Fill();
+        // Toward the foot of the window the land sinks into the dark, because the city lights are coarse from this close.
+        var dusk = sky.Add(new TextureRect { Texture = foot ??= new GradientTexture2D { Width = 4, Height = 256, FillTo = new(0, 1), Gradient = new Gradient { Colors = [new(0, 0, 0, 0), new(0, 0, 0, .45f), new(0, 0, 0, .88f)], Offsets = [0, .5f, 1] } }, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()); dusk.SetAnchorsPreset(Control.LayoutPreset.FullRect); dusk.AnchorTop = .42f;
+        sky.Add(new Beam(badge, c.GetParent<Control>(), tone)).Fill(); g.Backdrop(sky, fade); return c;
     }
+    static GradientTexture2D? foot;
     /// <summary>With first the introduction to a new match, otherwise the full reference. Calls then once it is closed.</summary>
     public static void Help(GameScreen g, bool first, Action then) { if (first) HelpDialog.Introduce(g, then); else HelpDialog.Reference(g, then); }
     public static void Pause(GameScreen g) => PauseDialog.Show(g);

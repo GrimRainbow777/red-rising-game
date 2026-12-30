@@ -153,8 +153,10 @@ public partial class Banner : RichButton
     public Banner(HouseInfo h, World home, bool on, string start, Action press)
     {
         House = h.Id; chosen = on; Pressed += press; TooltipText = on ? "" : $"House {h.Name}\n{h.Words}.\n{h.Strength}\n{h.Problem}\n{start}"; foreach (var s in new[] { "normal", "hover", "pressed", "hover_pressed", "focus", "disabled" }) AddThemeStyleboxOverride(s, new StyleBoxEmpty());
-        this.Add(shut).Fill().Quiet(); var col = shut.Add(Kit.Pad(6, 24, 6, Tail)).Fill().Quiet().Add(Kit.Col(0)).Quiet(); var badge = col.Add(Kit.Badge(h.Id, 118)); badge.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; col.Add(Kit.Gap(12));
-        col.Add(Kit.Label(h.Name, h.Name.Length > 8 ? 15 : 17, Ui.Ink(h.Id), Ui.Title)).Quiet().Centred(); var words = col.Add(Kit.Label(h.Words, 14, new("c9cbce"), Ui.SerifItalic, true)).Quiet().Centred(); words.AddThemeConstantOverride("line_spacing", 2); col.Add(Kit.Gap(8)).Quiet(); var from = col.Add(Kit.Row(7)).Quiet(); from.Alignment = BoxContainer.AlignmentMode.Center; from.Add(new WorldIcon(home, 14)); from.Add(Kit.Label(Lore.Of(home).Name, 14, Ui.Dim)).Quiet();
+        this.Add(shut).Fill().Quiet(); var col = shut.Add(Kit.Pad(6, 24, 6, 14)).Fill().Quiet().Add(Kit.Col(0)).Quiet(); var badge = col.Add(Kit.Badge(h.Id, 118)); badge.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; col.Add(Kit.Gap(12)).Quiet();
+        var name = col.Add(Kit.Label(h.Name, h.Name.Length > 8 ? 15 : 17, Ui.Ink(h.Id), Ui.Title)).Quiet().Centred().Min(0, 24); name.VerticalAlignment = VerticalAlignment.Center; var words = col.Add(Kit.Label(h.Words, 14, new("c9cbce"), Ui.SerifItalic, true)).Quiet().Centred(); words.AddThemeConstantOverride("line_spacing", 2);
+        // The world it comes from hangs in the point of the banner.
+        col.Add(Kit.Spring()).Quiet().Grow(false, true); var globe = col.Add(new WorldIcon(home, 26)); globe.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; col.Add(Kit.Label(Lore.Of(home).Name, 14, Ui.Dim)).Quiet().Centred();
         this.Add(wide).Fill().Quiet(); wide.OffsetBottom = -Tail; if (on) wide.Add(inside = Inside(h, home, start));
         MouseEntered += QueueRedraw; MouseExited += QueueRedraw; FocusEntered += QueueRedraw; FocusExited += QueueRedraw;
     }
@@ -168,7 +170,7 @@ public partial class Banner : RichButton
         var c = new Control().Quiet(); int city = Lore.HomeOf(h.Id, MapSize.System)![0]; string film = $"res://assets/footage/place_{city}.webp";
         var view = c.Add(new Control { ClipContents = true }).Quiet(); view.SetAnchorsPreset(LayoutPreset.FullRect); view.OffsetLeft = view.OffsetTop = view.OffsetRight = 2;
         if (ResourceLoader.Exists(film)) { view.Add(new TextureRect { Texture = GD.Load<Texture2D>(film), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered }).Fill().Quiet(); view.Add(Shade()).Fill(); }
-        var pad = c.Add(Kit.Pad(24, 14, 28, 0)).Fill().Quiet(); var row = pad.Add(Kit.Row(28)).Quiet(); var left = row.Add(Kit.Col(10)).Quiet().Mid(); left.Add(Kit.Badge(h.Id, 222)).SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        var pad = c.Add(Kit.Pad(24, 14, 28, 0)).Fill().Quiet(); var row = pad.Add(Kit.Row(28)).Quiet(); var left = row.Add(Kit.Col(10)).Quiet().Mid(); left.Add(Kit.Badge(h.Id, 212)).SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         var people = left.Add(Kit.Row(8)); people.Alignment = BoxContainer.AlignmentMode.Center; people.Tip($"The people of House {h.Name}\nYou rule through an Imperator, a Politico and an Heir. Every match brings others."); int n = 0;
         foreach (var o in Enum.GetValues<Office>()) { var face = Portrait.Of(new Person { Id = (int)h.Id * 3 + n, Name = Lore.Strangers[((int)h.Id * 2 + n++) % Lore.Strangers.Length], Office = o, Wants = o, Command = 5, Cunning = 5, Blade = 4, Loyalty = 80 }, h.Id, 62, Temper.Loyal); people.Add(face).MouseFilter = MouseFilterEnum.Ignore; }
         var words = row.Add(Kit.Col(0)).Quiet().Grow().Mid(); words.Add(Kit.Label("House", 17, Ui.Text, Ui.Head)).Quiet().Shadowed(); words.Add(Kit.Label(h.Name, h.Name.Length > 8 ? 42 : 48, Ui.Ink(h.Id), Ui.Title)).Quiet().Shadowed(); words.Add(Kit.Label(h.Words + ".", 18, Ui.Text, Ui.SerifItalic)).Quiet().Shadowed();

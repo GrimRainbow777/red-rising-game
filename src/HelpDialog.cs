@@ -104,7 +104,7 @@ public static partial class HelpDialog
             {
                 int k = i; bool on = i == page; var b = rail.Add(Kit.Button(Pages[i].Name, () => Open(k), look: Look.Ghost)).Grow().Min(0, 44); b.Alignment = HorizontalAlignment.Left; b.AddThemeFontSizeOverride("font_size", 17);
                 foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared($"chapter {s} {on}", () => { var x = Ui.Box(on ? Ui.Silver : new Color(1, 1, 1, s == "hover" ? .1f : 0)); x.ContentMarginLeft = 52; return x; }));
-                var numeral = b.Add(Kit.Label(HowToPage.Numerals[i], 13, on ? Ui.Onyx : Ui.Mute, Ui.Head)).Quiet(); numeral.SetAnchorsPreset(Control.LayoutPreset.LeftWide); numeral.OffsetLeft = 12;
+                var numeral = b.Add(Kit.Label(HowToPage.Numerals[i], 13, on ? Ui.Onyx : Ui.Mute, Ui.Head)).Quiet(); numeral.SetAnchorsPreset(Control.LayoutPreset.LeftWide); numeral.OffsetLeft = 12; numeral.VerticalAlignment = VerticalAlignment.Center;
                 if (on) { b.AddThemeFontOverride("font", Ui.Semi); foreach (var s in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color" }) b.AddThemeColorOverride(s, Ui.Onyx); }
             }
             var text = body.Add(Kit.Col(16)).Grow(); var head = text.Add(Kit.Row(18)); head.Add(Kit.Label(HowToPage.Numerals[page], 34, Ui.Mute, Ui.Title)); head.Add(Kit.Label(Pages[page].Name, 34, Ui.Text, Ui.Title)).Grow(); head.Add(Kit.Icon(Pages[page].Icon, 40, Ui.Dim)); text.Add(Kit.Ticks(7)); Pages[page].Fill(text, g);
@@ -113,7 +113,7 @@ public static partial class HelpDialog
     }
 
     static void Part(VBoxContainer c, string text, string icon) { var m = c.Add(Kit.Pad(0, 16, 0, 0)); m.Add(Kit.Heading(text, icon)); }
-    static void Lead(VBoxContainer c, string text) => c.Add(Kit.Label(text, 20, Ui.Text, Ui.Serif, true)).AddThemeConstantOverride("line_spacing", 9);
+    static void Lead(VBoxContainer c, string text) { c.Add(Kit.Label(text, 20, Ui.Text, Ui.Serif, true)).AddThemeConstantOverride("line_spacing", 9); c.Add(Kit.Gap(2)); }
     /// <summary>Two columns of facts.</summary>
     static GridContainer Facts(VBoxContainer c) { var g = c.Add(new GridContainer { Columns = 2, MouseFilter = Control.MouseFilterEnum.Pass }).Grow(); g.AddThemeConstantOverride("h_separation", 44); g.AddThemeConstantOverride("v_separation", 22); return g; }
     static void Fact(Container g, string icon, string title, string text, Color? tint = null)

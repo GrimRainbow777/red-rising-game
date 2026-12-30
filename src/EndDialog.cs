@@ -24,7 +24,7 @@ public static class EndDialog
         // The large button in the corner and the pill at the top both lead back here.
         void Aside() => g.CloseModal();
         var row = c.Add(Kit.Row(12)); row.Alignment = BoxContainer.AlignmentMode.Center;
-        foreach (var b in new[] { Kit.Button("Look at the map", Aside, icon: "map", tip: "Look at the map\nNothing is hidden any more: every garrison and the whole Rising are open to see.\nEsc"), g.Guide != null ? Kit.Button("What you have learned", () => LessonDialog.Finish(g), look: Look.Primary, icon: "check") : Kit.Button("New match", () => g.Main.ShowMenu(true), look: Look.Primary, icon: "claim"), Kit.Button("Main menu", () => g.Main.ShowMenu(), icon: "menu") }) row.Add(b).Min(200, 48);
+        foreach (var b in new[] { Kit.Button("Look at the map", Aside, tip: "Look at the map\nNothing is hidden any more: every garrison and the whole Rising are open to see.\nEsc"), g.Guide != null ? Kit.Button("What you have learned", () => LessonDialog.Finish(g), look: Look.Primary) : Kit.Button("New match", () => g.Main.ShowMenu(true), look: Look.Primary), Kit.Button("Main menu", () => g.Main.ShowMenu()) }) row.Add(b).Min(200, 48);
         c.Add(new Keys(k => { if (k == Key.Escape) { Aside(); return true; } return false; })); Ui.Accent = mine;
     }
 
