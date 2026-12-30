@@ -20,7 +20,7 @@ public sealed record Character(double War = 1, double Court = 1, double Build = 
 {
     public static Character Of(HouseId h) => h switch
     {
-        HouseId.Augustus => new(War: 1.05, Law: 1.5, Scheme: 1.3, Trust: .7),
+        HouseId.Augustus => new(War: 1.05, Law: 1.5, Scheme: 1.3, Trust: .8),
         HouseId.Bellona => new(War: 1.25, Court: .8, Scheme: .3, Duel: 1.8, Trust: .8),
         HouseId.Julii => new(War: .85, Build: 1.4, Scheme: 1.5, Duel: .5, Trust: 1.2),
         HouseId.Lune => new(War: .95, Court: 1.25, Law: 1.3, Duel: .8),
@@ -390,7 +390,7 @@ sealed partial class Planner
     }
 
     /// <summary>One House is so much larger than an equal share that the others can only stop it together. Harsh Houses trust nobody enough for that.</summary>
-    bool RunsAway(RivalView r) { var alive = v.Rivals.Where(x => x.Alive).ToList(); return !gentle && !harsh && r == leader && alive.Count > 1 && r.Regions * (alive.Count + 1) > 1.1 * (alive.Sum(x => x.Regions) + held); }
+    bool RunsAway(RivalView r) { var alive = v.Rivals.Where(x => x.Alive).ToList(); return !gentle && !harsh && r == leader && alive.Count > 1 && r.Regions * (alive.Count + 1) > 1.3 * (alive.Sum(x => x.Regions) + held); }
 
     /// <summary>How much this House would like a war it is not yet in. 0 means it does not.</summary>
     double WarAppetite(RivalView r)

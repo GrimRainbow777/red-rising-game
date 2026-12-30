@@ -205,8 +205,8 @@ public static class Lore
 
     public static readonly HouseInfo[] Houses =
     [
-        new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 40% more helium-3.", "The Rising grows 10% faster in your provinces."),
-        new(HouseId.Bellona, "Bellona", "The eagle of Mars", "Your troops fight 8% better, and your champion has 1 more Blade in a duel.", "Refusing a duel costs you twice as much standing."),
+        new(HouseId.Augustus, "Augustus", "The lion of Mars", "Your mines give 50% more helium-3.", "The Rising grows 10% faster in your provinces."),
+        new(HouseId.Bellona, "Bellona", "The eagle of Mars", "Your troops fight 12% better, and your champion has 1 more Blade in a duel.", "Refusing a duel costs you twice as much standing."),
         new(HouseId.Julii, "Julii", "The sun of trade", "Your provinces give 15% more credits.", "Few trust you. Everything bought with influence costs 20% more."),
         new(HouseId.Lune, "Lune", "The crescent of Luna", "You start with 8 more standing and earn 3 extra influence each turn.", "Whenever you lose standing, you lose 25% more."),
         new(HouseId.Telemanus, "Telemanus", "The fox at the door", "Your inner circle starts 12 more loyal, and their loyalty does not wear away. Legions cost 1 fewer credit.", "Too honest to scheme. Your bribes are caught twice as often."),

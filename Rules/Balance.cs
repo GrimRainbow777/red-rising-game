@@ -89,12 +89,12 @@ public static partial class Balance
         (1 + PerCommand * ((h.Holder(Office.Imperator)?.Command ?? 3) - 5))
         * (.7 + .3 * h.Mood(Color.Gold).Output) * (.7 + .3 * h.Mood(Color.Gray).Output)
         * (h.Holder(Office.Imperator)?.Trait == Trait.Ruthless ? 1.08 : 1)
-        * (h.Id == HouseId.Bellona ? 1.08 : 1) * (h.Has("merit") ? 1.1 : 1) * (h.Worlds.Contains(World.Jupiter) ? 1.15 : 1) * Obsidians(h.Obsidians, h.Freed);
+        * (h.Id == HouseId.Bellona ? 1.12 : 1) * (h.Has("merit") ? 1.1 : 1) * (h.Worlds.Contains(World.Jupiter) ? 1.15 : 1) * Obsidians(h.Obsidians, h.Freed);
     /// <summary>The same for a rival, from what everybody knows: their Imperator, their House, their reforms and their worlds. The mood of their Colors stays secret.</summary>
     public static double KnownQuality(RivalView r)
     {
         var imperator = r.Circle.Serving(Office.Imperator);
-        return Obsidians(r.Obsidians, r.Freed) * (1 + PerCommand * ((imperator?.Command ?? 3) - 5)) * (imperator?.Trait == Trait.Ruthless ? 1.08 : 1) * (r.Id == HouseId.Bellona ? 1.08 : 1) * (r.Reforms.Contains("merit") ? 1.1 : 1) * (r.Worlds.Contains(World.Jupiter) ? 1.15 : 1);
+        return Obsidians(r.Obsidians, r.Freed) * (1 + PerCommand * ((imperator?.Command ?? 3) - 5)) * (imperator?.Trait == Trait.Ruthless ? 1.08 : 1) * (r.Id == HouseId.Bellona ? 1.12 : 1) * (r.Reforms.Contains("merit") ? 1.1 : 1) * (r.Worlds.Contains(World.Jupiter) ? 1.15 : 1);
     }
     /// <summary>How well the garrison of a province that belongs to somebody else fights, as far as the player can know.</summary>
     public static double KnownDefense(PlayerView v, RegionView t) => v.Rival(t.Owner) is { } r ? KnownQuality(r) * LastStand(r.Regions) * HomeGround(r.Id) : 1;
@@ -240,7 +240,7 @@ public static partial class Balance
         }
         if (io) cr += IoHarvest * rim;
         cr *= h.Mood(Color.Silver).Output * (h.Id == HouseId.Julii ? 1.15 : 1) * (h.Has("charter") ? 1.15 : 1);
-        he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.4 : 1) * (h.Has("laurel") ? 1.25 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
+        he *= h.Mood(Color.Red).Output * (h.Id == HouseId.Augustus ? 1.5 : 1) * (h.Has("laurel") ? 1.25 : 1) * (h.Worlds.Contains(World.Mars) ? 1.25 : 1)
             * QuotaYield(h.Quota);
         inf = inf * (.4 + .6 * h.Mood(Color.Copper).Output) + FameInfluence(h);
         return new((cr + Tolls(h, trade)) * pace, he * pace, inf * pace, Math.Max(0, troops - FreeLegions * count) * Wage * Thrift(h.Id) * RealmPrice(count) * pace);
@@ -251,7 +251,7 @@ public static partial class Balance
     /// What a computer House earns, compared with a person. Difficulty changes nothing else about the rules. Gentle and Fair Houses keep pace with the person: whoever is larger than them earns less, and whoever has fallen behind earns more.
     /// Lead is how many provinces the person has for each one of this House.
     /// </summary>
-    public static double Edge(Difficulty d, MapSize m, double lead = 1) => d switch { Difficulty.Gentle => Math.Clamp(.5 * lead, .3, .7), Difficulty.Harsh => 1.15, _ => Math.Clamp((m <= MapSize.Luna ? .7 : .6) * lead, .4, 1.2) };
+    public static double Edge(Difficulty d, double lead = 1) => d switch { Difficulty.Gentle => Math.Clamp(.5 * lead, .3, .7), Difficulty.Harsh => 1.15, _ => Math.Clamp(.6 * lead, .3, 1.5) };
     /// <summary>Without a person there is nobody to keep pace with. Such a match, which only the tests play, runs like one with a person who is a little ahead.</summary>
     public const double NobodyLeads = 1.25;
     /// <summary>Gentle Houses leave a person alone during this share of the match, and claim nothing before the second one.</summary>
