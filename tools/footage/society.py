@@ -1,6 +1,6 @@
 """The Society's own pictures, rendered with Blender, because marble and gold live from light that bounces, which the game has not. The people in them are those of the game (folk.py).
 
-usage: heavy python3 society.py address|black|throne|oath|praetorians|senate_1|treaty|bribe|strike_1|plague|uprising_1 OUT.png [SAMPLES] [WIDTH]      (OUT_z.png gets the distances for the grading)
+usage: heavy python3 society.py address|black|throne|oath|praetorians|senate_1|treaty|bribe|strike_1|plague|uprising_1|kneel OUT.png [SAMPLES] [WIDTH]      (OUT_z.png gets the distances for the grading)
 Then grade it like the others: tools/make_footage.py RAW KEY. Everything is built here out of numbers, nothing is loaded. x to the right, y away from the camera, z up, in meters.
 """
 import math, pathlib, random, sys
@@ -229,6 +229,12 @@ def senate_1():
     for k in range(16): a = math.tau * (k + .5) / 16; spot((math.cos(a) * (rim - 3.2), math.sin(a) * (rim - 3.2), base + .3), (math.cos(a) * (rim - .3), math.sin(a) * (rim - .3), base + 9), 70, "ffc98a", 700, .3, .8)
     air(.0024, "fff4e4", (-32, 32, -32, 32, 0, 40), .4); world("cfdcf2", .10); eye((2.6, -23.4, 10.5), (-.4, 8, 6.0), 70)
 
+def kneel():
+    morning(); air(.0011, "ffe9cc", aniso=.5); folk.stand("gold_lord", -.66, 16.4, 0, 84, "6d1522", "kneels", .5); folk.stand("gold_officer", .74, 16.6, 0, -86, "e6e0d4", "offers", .3)
+    folk.stand("white_f", -3.1, 18.6, 0, 30, "f1ede2", "bears", .4); [folk.stand(f, x, y, 0, a, p, "stands", o) for f, x, y, a, p, o in (("gold_lady", 3.5, 18.4, -40, "28344a", .2), ("gold_lord", 4.6, 17.8, -48, "17171d", .7), ("gold_officer", -4.4, 17.9, 44, "17171d", .9))]
+    [folk.stand("palace_guard", e * (7.4 - k * .8), 20.4 + k * 3.4, .34 * (1 + 3.5 * k), 0, "3f2450", "halberd", .3) for e in (-1, 1) for k in range(2)]
+    area((-6, 9.5, 4.6), (0, 16.4, 1.1), 3.5, 3.5, "dfe6fa", 620); area((6, 8, 3), (0, 16.4, 1.2), 3, 3, "ffc890", 260); eye((.30, 9.6, 1.22), (.04, 17, 1.98), 46)
+
 def lights(n, y, tall):
     """A city far away at night: towers and their windows."""
     dark = plain("tower", "0c1220", .8); lit = [plain(f"lit{k}", c, 1, 0, 9) for k, c in enumerate(("ffc27a", "ffe2b0", "9fc4ff"))]
@@ -361,7 +367,7 @@ def uprising_1():
     area((4, -6, 7), (0, 4, 1.5), 5, 5, "ff9a5a", 420); air(.0075, "dcd6d6", (-10.2, 10.2, -7, 46, 0, 30), .55); world("1c2a50", .22); eye((.85, -3.4, 2.05), (-.35, 14, 3.75), 50)
 
 globals()[what]()
-r = S.render; r.engine = "CYCLES"; c = S.cycles; c.device = "CPU"; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 7; c.diffuse_bounces = 4; c.glossy_bounces = 4; c.volume_bounces = 0; c.sample_clamp_indirect = 6; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False; c.use_light_tree = True
+r = S.render; r.engine = "CYCLES"; c = S.cycles; c.device = "CPU"; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 5; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.volume_bounces = 0; c.sample_clamp_indirect = 6; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False; c.use_light_tree = True
 r.resolution_x, r.resolution_y = width, width * 9 // 16; r.image_settings.file_format = "PNG"; r.filepath = out; S.view_settings.view_transform = "AgX"; S.view_settings.look = "AgX - Medium High Contrast"; r.threads_mode = "FIXED"; r.threads = 4; bpy.ops.render.render(write_still=True)
 
 # The distances, written as the game writes them (see make_footage.distance): the logarithm in red, the rest between two steps as a wave in green.
