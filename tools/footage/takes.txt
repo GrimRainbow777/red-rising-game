@@ -135,3 +135,8 @@ t_m3 | reel mutiny 4 | reel at 8
 t_x1 | reel rite 4 | reel at 3
 t_x2 | reel rite 4 | reel at 7
 t_x3 | reel tubes 4 | reel at 3
+t_s_senate | reel set 4 senate | reel at 1
+t_s_battle | reel set 4 battle | reel at 1
+t_s_torches | reel set 4 torches | reel at 1
+t_siege | city 5 | state forts=3 troops=5 war=1; hour 18; set siege 0 0 300; eye 0 50 -560 0 80 257 40; light -35 5
+t_mine4 | city 3 | stop 2; eye -430 34 0 -362 -18 135 54

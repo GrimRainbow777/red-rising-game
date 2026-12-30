@@ -45,7 +45,7 @@ def grade(raw, key, o):
     if r := o.get("roll"): m = cv2.getRotationMatrix2D((w / 2, h / 2), r, 1 + abs(r) * .031); both(lambda a: cv2.warpAffine(a, m, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE))
     x, y, k = o.get("crop", [0, 0, 1]); cw = int(w * k); ch = min(h, int(cw * 9 / 16)); x, y = int(x * w), int(y * h); both(lambda a: a[y:min(h, y + ch), x:x + cw].copy()); h, w = c.shape[:2]; unit = w / 1280
     if hz := o.get("haze"):
-        if z is not None: a = (1 - np.exp(-(np.maximum(z - hz[3] * .04, 0) / hz[3]) ** 1.15)) * hz[4]; a = soft(a.astype(np.float32), 1.2 * unit)[..., None]; c = c * (1 - a) + lin(np.array(hz[:3], np.float32)) * a
+        if z is not None: a = (1 - np.exp(-(np.maximum(z - hz[3] * .04, 0) / hz[3]) ** 1.15)) * hz[4] * (1 - step(.8, .95, z / z.max()) * float(z.max() > 15000)); a = soft(a.astype(np.float32), 1.2 * unit)[..., None]; c = c * (1 - a) + lin(np.array(hz[:3], np.float32)) * a
     if z is not None and ("near" in o or "far" in o):
         out = np.zeros_like(z); d = np.log(z)
         if "far" in o: out = step(np.log(o["far"][0]), np.log(o["far"][1]), d)
@@ -55,12 +55,12 @@ def grade(raw, key, o):
     for q in o.get("paint", []): yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); c = c + (np.exp(-((xx / w - q[0]) ** 2 + ((yy / h - q[1]) * .5625) ** 2) / q[2] ** 2) * q[3])[..., None] * lin(np.array(q[4:7], np.float32))
     c = cv2.resize(np.clip(c, 0, None), (W, H), interpolation=cv2.INTER_AREA) if w > W else cv2.resize(np.clip(c, 0, None), (W, H), interpolation=cv2.INTER_CUBIC); c = np.clip(c, 0, None)
     # Exposure: half way to the middle gray of the look, so that a night stays a night and still can be read as a thumbnail.
-    l = luma(c); mid = float(np.exp(np.mean(np.log(l + .004)))) ; c *= 2 ** o.get("ev", 0) * (o.get("key", .085) / max(mid, .004)) ** (1 if "key" in o else .45)
+    l = luma(c); mid = float(np.exp(np.mean(np.log(l + .004)))) ; c *= 2 ** o.get("ev", 0) * (o.get("key", .15) / max(mid, .004)) ** (1 if "key" in o else .45)
     b = c * step(.55, 1.6, luma(c))[..., None]; bloom = soft(b, 3) * .5 + soft(b, 11) * .32 + soft(b, 38) * .28; c = c + bloom * .7 * o.get("glow", 1) + soft(c, 24) * .05
     # A curve with a soft shoulder: it keeps the color of lamps and skies instead of burning them out.
-    l = luma(c)[..., None]; con = 1.08 * o.get("con", 1); t = .18 * (np.maximum(l, 1e-6) / .18) ** con; t = t * (1 + t / 6.5) / (1 + t * .92); c = c * (t / np.maximum(l, 1e-6)); over = np.max(c, 2, keepdims=True); c = np.where(over > 1, c + (over - 1) * .35, c) / np.maximum(over, 1) ** .55
-    l = luma(c)[..., None]; s = 1.06 * o.get("sat", 1); chroma = np.max(c, 2, keepdims=True) - np.min(c, 2, keepdims=True); rel = chroma / (np.max(c, 2, keepdims=True) + 1e-4); c = l + (c - l) * (s - .16 * step(.55, 1, rel))     # what is loud already gets no louder
-    w8 = o.get("warm", 0); g = srgb(np.clip(c, 0, 1)); l = luma(g)[..., None]; cool, gold = np.array([-.012, .002, .020], np.float32), np.array([.020 + .02 * w8, .006, -.024 - .03 * w8], np.float32); g = g + cool * (1 - l) ** 3 * step(0, .06, l) * (1 - w8 * .7) + gold * 4 * l * l * (1 - l * .6) * .8
+    l = luma(c)[..., None]; con = 1.12 * o.get("con", 1); t = .18 * (np.maximum(l, 1e-6) / .18) ** con; t = np.where(t > .55, .55 + .45 * (1 - np.exp(-(t - .55) / .45)), t); c = c * (t / np.maximum(l, 1e-6)); over = np.max(c, 2, keepdims=True); c = np.where(over > 1, c + (over - 1) * .35, c) / np.maximum(over, 1) ** .55
+    l = luma(c)[..., None]; s = 1.10 * o.get("sat", 1); chroma = np.max(c, 2, keepdims=True) - np.min(c, 2, keepdims=True); rel = chroma / (np.max(c, 2, keepdims=True) + 1e-4); c = l + (c - l) * (s - .12 * step(.6, 1, rel))     # what is loud already gets no louder
+    w8 = o.get("warm", 0); g = srgb(np.clip(c, 0, 1)); l = luma(g)[..., None]; cool, gold = np.array([-.012, .002, .020], np.float32), np.array([.010 + .02 * w8, .003, -.010 - .03 * w8], np.float32); g = g + cool * (1 - l) ** 3 * step(0, .06, l) * (1 - w8 * .7) + gold * 4 * l * l * (1 - l * .6) * .8
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); r = np.sqrt(((xx / W - .5) * 1.0) ** 2 + ((yy / H - .5) * .82) ** 2) / .64; g = g * (1 - .34 * o.get("edge", 1) * step(.42, 1.15, r))[..., None]
     g = g + (g - soft(g, 1.1)) * .35 * o.get("sharp", 1); g = .012 + g * .985
     return (np.clip(g, 0, 1) * 255 + np.random.default_rng(1).random(g.shape, np.float32) * .9).astype(np.uint8)
@@ -78,5 +78,5 @@ if __name__ == "__main__":
         if k in a: i = a.index(k); opt[k] = a[i + 1]; del a[i:i + 2]
     raw = pathlib.Path(a[0]); out = pathlib.Path(opt.get("--out", OUT)); out.mkdir(parents=True, exist_ok=True); (out / "small").mkdir(exist_ok=True); book = json.loads((HERE / "footage/grade.json").read_text()); made = []
     for key in a[1:] or sorted({f.stem for f in raw.glob("*.png") if not f.stem.endswith("_z") and not f.stem.startswith("t_") and not f.stem[0].isdigit()}):
-        o = book.get(key, {}); g = grade(raw, o.get("raw", key), o); f = out / f"{key}.webp"; pic = Image.fromarray(g); pic.save(f, quality=o.get("quality", 84), method=6); pic.resize((480, 270), Image.LANCZOS).save(out / "small" / f.name, quality=80, method=6); made.append(f); print(key, f.stat().st_size // 1024, "KB")
+        o = book.get(key, {}); g = grade(raw, o.get("raw", key), o); f = out / f"{key}.webp"; pic = Image.fromarray(g); pic.save(f, quality=o.get("quality", 87), method=6); pic.resize((480, 270), Image.LANCZOS).save(out / "small" / f.name, quality=80, method=6); made.append(f); print(key, f.stat().st_size // 1024, "KB")
     if "--sheet" in opt: sheet(made, opt["--sheet"])
