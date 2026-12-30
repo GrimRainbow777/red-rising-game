@@ -134,7 +134,7 @@ class Relief:
         if ink is not None: self._ink(w, solid, ink)
     def _ink(self, w, solid, gap):
         """In the mark the shape is white and a gap frees it from what lies below."""
-        m = self.mark[w]; s = 1 / self.k; free = np.clip((-solid - gap) / s + .5, 0, 1); full = np.clip(solid / s + .5, 0, 1); self.mark[w] = np.maximum(np.where(solid < 0, m * free, m), full)
+        m = self.mark[w]; s = 1 / self.k; free = np.clip((-solid - gap) / s + .5, 0, 1) if gap else 1.0; full = np.clip(solid / s + .5, 0, 1); self.mark[w] = np.maximum(np.where(solid < 0, m * free, m).astype(F), full)
     def _free(self, on, gap):
         d = cv2.distanceTransform((~on).astype(np.uint8), cv2.DIST_L2, 5) / self.k; self.mark *= np.clip((d - gap) * self.k + .5, 0, 1)
     def _map(self, m, p): return p @ m[:2, :2].T + m[:2, 2]

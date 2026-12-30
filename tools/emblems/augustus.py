@@ -23,7 +23,7 @@ def face(r):
         r.stuff = "teeth"
         with r.both():
             for x, y, w, l in ((519, 532, 6.6, 17), (533, 536, 7, 19)): r.stroke([(x, y - 8), (x, y + l * .5), (x + .5, y + l)], (w, w, w * .62), (9, 9, 6), 118, groove=3, reach=2, ink=2)
-            r.stroke("558,524 562,556 559,584 551,610", lambda t: 14.5 * (1 - t) ** .62 + .6, lambda t: 15 * (1 - t) ** .5 + 1, (124, 128, 118), groove=5, ink=2.5, ridge=.25)
+            r.stroke("558,524 562,556 559,584 551,610", lambda t: 14.5 * (1 - t) ** .62 + .6, lambda t: 15 * (1 - t) ** .5 + 1, (124, 128, 118), groove=5, ink=2.5, ridge=.25, fade=True)
             for x, y, w, l in ((518, 664, 5.4, 14), (529, 662, 5.4, 15)): r.stroke([(x, y + 8), (x, y - l * .5), (x, y - l)], (w, w, w * .6), (8, 8, 5), 104, groove=3, reach=2, ink=2)
             r.stroke("546,672 550,642 550,620 544,598", lambda t: 12.5 * (1 - t) ** .62 + .6, lambda t: 14 * (1 - t) ** .5 + 1, (108, 116, 110), groove=5, ink=2.5, ridge=.25)
             r.stroke("576,560 578,574 575,588", (7, 6, 1), (9, 8, 2), 92, groove=3); r.stroke("572,648 575,634 572,622", (7, 6, 1), (9, 8, 2), 86, groove=3)
@@ -62,7 +62,7 @@ def sway(p, q, a=-.12, b=.28):
     p, q = np.array(p, float), np.array(q, float); d = q - p; n = np.array([-d[1], d[0]]); return bezier(p, p + d * .34 + n * a, p + d * .70 + n * b, q, n=72)
 
 def lock(r, line, wide, base, strands=6, high=.85, belly=.28, ink=3, **more):
-    f = flame(belly, .82, 1.2); base = list(np.atleast_1d(base)); base = [base[0] - 26] + (base[1:] or base); r.stroke(line, lambda t: wide * f(t), lambda t: wide * high * (.2 + .8 * f(t)), base, strands=strands, depth=.2, groove=7, reach=4, fade=True, ink=ink, **more)
+    f = flame(belly, .58, 1.2); base = list(np.atleast_1d(base)); base = [base[0] - 26] + (base[1:] or base); r.stroke(line, lambda t: wide * f(t), lambda t: wide * high * (.2 + .8 * f(t)), base, strands=strands, depth=.2, groove=7, reach=4, fade=True, ink=ink, **more)
 
 def tuft(r, p, q, wide, base, a=-.12, b=.28, seed=0):
     """A lock that parts into three: two thin ones that turn away below, the thick one on top."""
@@ -134,11 +134,10 @@ def mark(r):
         with r.both(): r.cut("524,464 540,458 554,462 546,472", (3, 6, 6, 2))
         r.cut("512,484 512,526", (3, 4))
         r.hole("512,524! 548,536 584,544 602,566 598,612 578,650 540,664 512,666 484,664 446,650 426,612 422,566 440,544 476,536")
-        r.shape("512,588 534,596 546,622 540,650 512,656 484,650 478,622 490,596", 0); r.cut("512,604 512,656", (1, 4))
         with r.both():
             r.line("558,530 562,560 558,586 550,612", lambda t: 14 * (1 - t) ** .62 + .6, 5); r.line("519,528 519,550", (7, 6), 3); r.line("535,532 535,556", (7, 6), 3)
             r.line("546,672 550,642 550,620 544,600", lambda t: 12 * (1 - t) ** .62 + .6, 5); r.line("519,668 519,648", (6, 5), 3); r.line("532,667 532,646", (6, 5), 3)
-        r.gap = 5; tier(r, [(76, 640, 78, 764, 16), (44, 672, 46, 790, 16), (15, 678, 16, 806, 16)], 0, .16, .26, 120); forelock(r)
+        r.gap = 5; tier(r, [(76, 640, 78, 764, 16), (40, 676, 42, 790, 17)], 0, .16, .26, 120); lock(r, sway((512, 676), (512, 818), 0, 0), 20, 0); forelock(r)
 
 def small(r):
     """For 16 to 40 pixels: a mane of a few flames, two hard eyes, the nose and the open mouth."""
