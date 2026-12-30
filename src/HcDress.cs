@@ -33,8 +33,8 @@ public partial class HcDress : Control
         var c = new Color(1, 1, 1, .40f); DrawLine(new(14, 14.5f), new(Size.X - 14, 14.5f), c, 1); DrawLine(new(14, 18.5f), new(Size.X - 14, 18.5f), new(c, .22f), 1);
         for (int side = 0; side < 2; side++)
         {
-            float X(float x) => side == 0 ? x : Size.X - x; for (int i = 0; i < 4; i++) DrawLine(new(X(16.5f + i * 4), 34), new(X(16.5f + i * 4), 576), new(c, i is 0 or 3 ? .42f : .20f), 1);
-            DrawLine(new(X(12), 30.5f), new(X(33), 30.5f), c, 1); DrawLine(new(X(10), 26.5f), new(X(35), 26.5f), c, 1); DrawLine(new(X(14), 14.5f), new(X(14), 26), c, 1);
+            float X(float x) => side == 0 ? x : Size.X - x; for (int i = 0; i < 4; i++) DrawRect(new(X(16.5f + i * 5) - 1.5f, 34, 3, 542), new(c, i is 0 or 3 ? .20f : .10f));   // Wide and weak: the glass would pull a thin line apart into its colors.
+            DrawLine(new(X(12), 30.5f), new(X(36), 30.5f), c, 1); DrawLine(new(X(10), 26.5f), new(X(38), 26.5f), c, 1); DrawLine(new(X(14), 14.5f), new(X(14), 26), c, 1);
         }
     }
 

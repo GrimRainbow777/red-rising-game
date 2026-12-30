@@ -17,8 +17,8 @@ void fragment() {
 	// The edge is where a step to the side leaves the figure. The light comes from above and from the screen behind, so the lower edges stay dark.
 	float left = texture(TEXTURE, UV - vec2(s.x, 0.0)).a, right = texture(TEXTURE, UV + vec2(s.x, 0.0)).a, up = texture(TEXTURE, UV - vec2(0.0, s.y)).a, up2 = texture(TEXTURE, UV - s * 1.6).a, up3 = texture(TEXTURE, UV + vec2(s.x, -s.y) * 1.6).a;
 	float line = clamp(c.a * 5.0 - left - right - up - up2 - up3, 0.0, 1.0) * c.a, side = smoothstep(0.30, 0.70, UV.x);
-	// A camera is set for the picture behind, so a bright one makes them a little darker and a dark one hardly ever black.
-	vec3 fall = mix(near, far, side); float level = dot(fall, vec3(0.30, 0.55, 0.15)); vec3 body = c.rgb * mix(vec3(1.0), hue(fall) * mix(0.78, 1.10, smoothstep(0.04, 0.45, level)), lit);
+	// A camera is set for the picture behind, so a dark one makes them a little darker. The hue stays weak: skin and hair must still say which Color somebody is.
+	vec3 fall = mix(near, far, side); float level = dot(fall, vec3(0.30, 0.55, 0.15)); vec3 body = c.rgb * mix(vec3(1.0), mix(vec3(1.0), hue(fall), 0.45) * mix(0.80, 1.08, smoothstep(0.04, 0.45, level)), lit);
 	// Some of that light wraps around the edge of whoever stands in it.
 	float soft = clamp(1.0 - textureLod(TEXTURE, UV + vec2((side - 0.5) * 0.030, -0.012), 4.0).a, 0.0, 1.0); body += fall * soft * 0.55 * lit;
 	body *= mix(1.0, 1.0 - foot, smoothstep(0.45, 1.0, UV.y)); body = mix(body, body * 0.10 + rim.rgb * 0.025, dark);
