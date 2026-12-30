@@ -115,7 +115,7 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | `ship` | the fleet, sending it | orders, rivals, bottom bar, tooltip of worlds | a torchShip from above, a stepped wedge on its way to the upper right, two slits for its guns, three burning engines |
 | `prize` | captured ships | rivals, fleet panel, help (was `ship`, `dock`) | the ship from above, lit, in a laurel that lies wholly in the shade |
 | `shelling` | guns: fire on their fleet | three ways to meet a fleet (was `attack`) | a railgun turret on a hull, two long barrels at 30 degrees, a burst of muzzle fire |
-| `boarding` | board their ships | the same (was `attack`) | a leechCraft like a bolt breaks through a wall, two pieces fly |
+| `boarding` | board their ships | the same (was `attack`) | a leechCraft like a bolt, seen from the side, has rammed itself through a hull, and four pieces fly. With claws it was `mine` |
 | `voices` | speak to their crews | the same (was `attack`) | a speaking horn, a wedge and three arcs, the last arc broken |
 | `triumph` | a Triumph | orders, hints, news, help | a white horse that rears before a spoked wheel, the curved box in the shade. With a person in the box it was a wheelchair, without the horse a cannon |
 | `uprising` | a province rises, a massacre | news, help (was `attack`) | somebody in a crowd holds up a slingBlade: one lit arm, two shaded people |

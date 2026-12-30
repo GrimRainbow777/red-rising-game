@@ -34,9 +34,9 @@ def shelling():
     for a in (-15.5, 0): x, y = 33 + a * .5, 61.5 + a * .866; guns.append(join(bar(x, y, x + 34, y - 19.6, 10), bar(x + 27, y - 15.6, x + 34, y - 19.6, 12.5)))
     u, v = polar(0, 0, 1, 30), polar(0, 0, 1, 120); fire = poly(*[(67.5 + a * u[0] + b * v[0], 31.5 + a * u[1] + b * v[1]) for a, b in ((0, -10), (7, -22), (10, -9), (25, 0), (10, 9), (7, 22), (0, 10))]); return join(base, cut(join(*guns), join(*dome)), dome[0]), join(fire, dome[1])
 def boarding():
-    """A leechCraft breaks through a hull, and the pieces fly."""
-    pod = poly((6, 33), (50, 33), (84, 48), (50, 63), (6, 63)) - rect(21, 0, 26.5, 96); l, r = pod & rect(0, 0, 96, 50), pod & rect(0, 50, 96, 96); up = poly((36, 6), (62, 6), (62, 20), (56, 28.3), (47, 22), (36, 28.3)); bits = join(poly((68, 26), (88, 12), (83, 31)))
-    return join(l, bits, af.scale(bits, 1, -1, origin=(0, 48))), join(r, up, af.scale(up, 1, -1, origin=(0, 48)))
+    """A leechCraft has rammed itself through a hull, and the pieces fly."""
+    pod = poly((35, 6), (61, 6), (65, 14), (65, 52), (48, 90), (31, 52), (31, 14)) - rect(0, 22, 96, 27.5); bit = join(poly((6, 26), (22, 34), (12, 44)), poly((14, 8), (24, 14), (15, 21))); wall = rect(6, 53, 90, 73); hole = poly((22, 46), (74, 46), (68, 59), (73, 66), (60, 80), (36, 80), (23, 66), (28, 59))
+    l, r = sides(pod); hull = wall - hole; return join(l, hull & rect(0, 0, 48, 96)), join(r, bit, flip(bit), hull & rect(48, 0, 96, 96))
 def voices():
     """A speaking horn, and the last of its waves breaks."""
     horn = poly((21.5, 37), (47, 15), (47, 81), (21.5, 59)); grip = poly((8, 64), (17, 64), (23.5, 83), (14.5, 83)); w = [arc(-20, 48, r, -a, a, 8) for r, a in ((85, 21.5), (97.8, 21.5), (110, 21.5))]; w[2] = w[2] - bar(-20, 48, 100, 36, 7) - bar(-20, 48, 100, 60, 7)
