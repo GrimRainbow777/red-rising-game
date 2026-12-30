@@ -47,7 +47,7 @@ public partial class HudCast : GamePanel
     public override GodotObject _MakeCustomTooltip(string text) => RichTip.Make(text);
     public override void _GuiInput(InputEvent e) { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) { AcceptEvent(); fresh = 0; Open(); } }
     /// <summary>Opens the great HC at the story that runs here now.</summary>
-    void Open() => Game.Toggle(new NewsWindow());
+    void Open() => Game.Toggle(new NewsWindow { First = program.Count > 0 ? program[at] : null });
 
     public override void _Process(double delta)
     {

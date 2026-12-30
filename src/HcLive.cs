@@ -93,12 +93,12 @@ public partial class HcLive : Control
 
     void Turn()
     {
-        if (next is not { } n) return; next = null; now = n; said = ""; var (h, s) = n; if (!taken && signal == Signal.Stolen && (h.Kind == HappeningKind.Screens && h.Attacker == Region.Rebels || v!.Happenings.All(x => x.Kind != HappeningKind.Screens || x.Attacker != Region.Rebels))) { taken = true; cut = Breaking; Run(); }
-        channel = taken ? Channel.Net : s.Channel; place = h.Region >= 0 ? $"{Lore.Regions[h.Region].Name}, {Lore.Of(Lore.Regions[h.Region].World).Name}" : ""; wanted = h.Only >= 0 || signal == Signal.Black ? Form.Own : Form.Live;
+        if (next is not { } n) return; next = null; now = n; said = ""; var (h, s) = n; var before = channel; if (!taken && signal == Signal.Stolen && (h.Kind == HappeningKind.Screens && h.Attacker == Region.Rebels || v!.Happenings.All(x => x.Kind != HappeningKind.Screens || x.Attacker != Region.Rebels))) { taken = true; cut = Breaking; Run(); }
+        channel = taken ? Channel.Net : s.Channel; if (channel != before || first || step == 0) sworn = 0; place = h.Region >= 0 ? $"{Lore.Regions[h.Region].Name}, {Lore.Of(Lore.Regions[h.Region].World).Name}" : ""; wanted = h.Only >= 0 || signal == Signal.Black ? Form.Own : Form.Live;
         // What has no place on the map is shown as footage.
         reel.Texture = null; reel.Visible = false; shot = h.Region < 0 && wanted == Form.Live ? Footage.Of(s) : ""; Footage.Take(shot); if (!film) Speak(); else { Quiet(); note.Leave(); } Look();
     }
-    string shot = ""; float grown; bool saying;
+    string shot = ""; float grown, sworn; bool saying;
     /// <summary>Puts the words on the plate of the channel. Fresh ones come in with it, others only change on it.</summary>
     void Say(string? who, string head, string lead, bool fresh = true) { var s = Broadcast.Who(who ?? ""); saying = true; third.Say(channel, who == null ? new("", "", "", s.Color) : s, head, lead); (this.lead, third.Visible) = (lead, true); third.Modulate = person.Modulate = Colors.White; if (fresh) third.Grown = grown = 0; person.Show(who ?? "", new Color(s.Color)); Lay(); }
     string lead = ""; void Quiet() => saying = false;
@@ -109,7 +109,7 @@ public partial class HcLive : Control
     }
     public override void _Process(double delta)
     {
-        if (!Visible) return; float dt = Math.Min((float)delta, .05f); age += dt; if (!open) { Closing(dt); return; }
+        if (!Visible) return; float dt = Math.Min((float)delta, .05f); age += dt; if (!open) { Closing(dt); return; } if (sworn < 1) { sworn = Math.Min(1, sworn + dt / .7f); front.QueueRedraw(); }
         if (first) { ident += dt; front.QueueRedraw(); if (ident > Opening) { first = false; cut = .34f; Turn(); front.QueueRedraw(); } }
         if (form != wanted) { power += dt * 6; if (power >= 1) { form = wanted; power = 1; Look(); } } else if (power > 0) power = Math.Max(0, power - dt * 5); if (power > 0) body.QueueRedraw();
         cut = Math.Max(0, cut - dt); float level = first ? ident > Opening - .22f ? 1 - (Opening - ident) / .22f : 0 : cut > .34f ? 1 : MapGeo.Smooth(0, .34f, cut); if (taken && !first) { front.QueueRedraw(); float beat = age % 2.7f; level = Math.Max(level, beat > 2.52f ? .5f : .05f); }
@@ -165,7 +165,7 @@ public partial class HcLive : Control
     /// <summary>The sign of the channel in the corner, and at the beginning the one of the HC in the middle.</summary>
     void Sign(Control on)
     {
-        if (!open) return; if (!first) { if (form == Form.Live && wanted == Form.Live && signal != Signal.Black) HcSign.Paint(on, channel, new(Size.X - Rim - 24 - 68, Rim + 18 + 31), 27, Ui.Text, Math.Clamp(age / .7f, 0, 1), channel == Channel.Net ? age + 1 : 0, true); return; }
+        if (!open) return; if (!first) { if (form == Form.Live && wanted == Form.Live && signal != Signal.Black) HcSign.Paint(on, channel, new(Size.X - Rim - 24 - 68, Rim + 18 + 31), 27, Ui.Text, sworn, channel == Channel.Net ? age + 1 : 0, true); return; }
         float t = ident, a = MapGeo.Smooth(.08f, .28f, t); var mid = new Vector2(Size.X / 2, Size.Y * .40f); HcSign.Paint(on, Channel.Society, mid, 78, Colors.White with { A = a }, Math.Clamp((t - .06f) / .62f, 0, 1)); if (signal == Signal.Stolen && t > Opening - .35f) return;
         void Mid(Font f, string s, int size, float y, Color c) => on.DrawString(f, new(Size.X / 2 - f.GetStringSize(s, fontSize: size).X / 2, y), s, fontSize: size, modulate: c); float b = MapGeo.Smooth(.26f, .50f, t), wide = 330 * MapGeo.Smooth(.24f, .7f, t); Mid(Ui.Title, "The HC", 58, mid.Y + 170, Colors.White with { A = b });
         for (float x = -wide; x <= wide; x += 5) on.DrawRect(new(MathF.Round(Size.X / 2 + x), mid.Y + 190, 1, 7), new(1, 1, 1, .5f * b)); Mid(Ui.Medium, signal == Signal.Black ? "The screens in your lands are black" : $"Turn {Broadcast.Last(v!)}", 21, mid.Y + 230, Ui.Text with { A = b * .85f });
@@ -175,7 +175,7 @@ public partial class HcLive : Control
 /// <summary>What the player's Politico knows. It lies in front of the HC and not on it: a plate of the player's own, a face, and plain words in the letters of the book.</summary>
 public partial class HcNote : PanelContainer
 {
-    public const float Wide = 404; float age; bool leaving; Vector2 at; public bool Alone { get; private set; }
+    public const float Wide = 404; Vector2 screen; float foot; float age; bool leaving; Vector2 at; public bool Alone { get; private set; }
     public HcNote() { MouseFilter = MouseFilterEnum.Ignore; Visible = false; }
     public void Say(PlayerView v, string text, bool alone, string title)
     {
@@ -185,9 +185,9 @@ public partial class HcNote : PanelContainer
     }
     public void Leave() => leaving = true;
     /// <summary>Beside the HC it covers a piece of the frame, so that nobody takes it for a part of the picture.</summary>
-    public void Lay(Vector2 screen, float foot) { if (!Visible) return; Size = default; var s = GetCombinedMinimumSize(); s.X = Alone ? 720 : Wide; Size = s; at = Alone ? new((screen.X - s.X) / 2, screen.Y - s.Y - 44) : new(screen.X - s.X - 3, screen.Y - s.Y - foot); at = at.Round(); Move(); }
+    public void Lay(Vector2 screen, float foot) { (this.screen, this.foot) = (screen, foot); if (!Visible) return; Size = default; var s = GetCombinedMinimumSize(); s.X = Alone ? 720 : Wide; Size = s; at = Alone ? new((screen.X - s.X) / 2, screen.Y - s.Y - 44) : new(screen.X - s.X - 3, screen.Y - s.Y - foot); at = at.Round(); Move(); }
     void Move() { float t = MapGeo.Smooth(Alone ? .12f : .42f, Alone ? .42f : .74f, age); Position = at + (Alone ? new Vector2(0, 26) : new Vector2(56, 0)) * (1 - t); Modulate = Colors.White with { A = t }; }
-    public override void _Process(double d) { if (!Visible) return; if (leaving) { Modulate = Modulate with { A = Modulate.A - (float)d * 7 }; if (Modulate.A <= 0) Visible = false; return; } age += (float)d; if (age < 1) Move(); }
+    public override void _Process(double d) { if (!Visible) return; if (leaving) { Modulate = Modulate with { A = Modulate.A - (float)d * 7 }; if (Modulate.A <= 0) Visible = false; return; } age += (float)d; if (age < 1) Lay(screen, foot); }
 }
 
 /// <summary>Whoever speaks, cut out in front of the picture. They breathe, and the head goes a little with the words. The Sovereign stays an outline.</summary>
