@@ -25,6 +25,14 @@ public abstract class Reel
     public virtual void Draw(FilmFrame f, float t) { }
 }
 
+/// <summary>Another reel, told faster, and without its beginning when what came before it has already shown that.</summary>
+public sealed class Brisk(Reel whole, float pace, float from = 0) : Reel
+{
+    public override float Length => (whole.Length - from) / pace; float Then(float t) => from + t * pace;
+    public override bool Ready() => whole.Ready(); public override void Begin(Node host) => whole.Begin(host); public override void Show(float t) => whole.Show(Then(t)); public override void End() => whole.End();
+    public override Color Veil => whole.Veil; public override (string, string) Words(float t) => whole.Words(Then(t)); public override void Draw(FilmFrame f, float t) => whole.Draw(f, Then(t));
+}
+
 /// <summary>A piece of War: a battle between fleets, an Iron Rain, or the gathering of the fleet before it.</summary>
 public sealed class WarReel(War.Cast cast, string head = "", string text = "") : Reel
 {

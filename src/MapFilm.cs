@@ -26,7 +26,8 @@ public partial class MapStage
         {
             case HappeningKind.IronRain:
                 var fall = new WarReel(Stage(h) with { Part = orbital ? War.Act.Space : War.Act.Rain }, "The Iron Rain", $"It falls on {Lore.InText(h.Region)}."); if (!mine || Settings.Rite == Ceremony.Never || Settings.Rite == Ceremony.First && blessed) return new([fall]); blessed = true;
-                Reel[] rite = [new WarReel(Stage(h) with { Part = War.Act.Call }, "The call", $"House {house} calls an Iron Rain on {Lore.InText(h.Region)}. The volunteers come in their own ships."), new Rite(h.Region, house, leader, ours, us, charge, mark), new Tubes(h.Region, us, Props.Plate(ours))]; return new([.. rite, fall], rite.Length);
+                // All of it together has to stay under half a minute: the shot of the fleet is enough once, and the Rain begins with the second one.
+                Reel[] rite = [new Brisk(new WarReel(Stage(h) with { Part = War.Act.Call }, "The call", $"House {house} calls an Iron Rain on {Lore.InText(h.Region)}. The volunteers come in their own ships."), 1.5f), new Brisk(new Rite(h.Region, house, leader, ours, us, charge, mark), 1.25f), new Brisk(new Tubes(h.Region, us, Props.Plate(ours)), 1.2f)]; return new([.. rite, new Brisk(fall, 1, 1.75f)], rite.Length);
             case HappeningKind.Fleet when h.Defender >= 0 && h.Detail.Split(' ') is [var way and ("board" or "speak"), .. var rest]:
                 bool prize = rest.Contains("ship"); string told = Told(h.Text);
                 return new([way == "board" ? new Boarding(h.Region, house, ours, theirs, them, Ui.Charge(IdOf(h.Defender)), Ui.Mark(IdOf(h.Defender)), h.Success, prize, told) : new Loudspeaker(h.Region, house, foe, leader, ours, theirs, us, charge, mark, h.Success, prize, told)]);

@@ -26,7 +26,8 @@ public partial class MapStage
         public float Length => Reels != null ? Lead + Reels.Length + 2.6f : What.Kind switch { HappeningKind.IronRain => 3.9f, HappeningKind.Battle => Space ? 2.9f : 1.75f, HappeningKind.Uprising => What.Mood == Uprising.None ? 1.6f : 2.1f, HappeningKind.Fleet => 1.9f, HappeningKind.Base => What.Detail.EndsWith("city") ? 3.2f : 2.5f, HappeningKind.Docks => 2.2f, HappeningKind.Claimed => 1.35f, HappeningKind.WorldTaken => 1.2f, HappeningKind.Joined => 1.1f, HappeningKind.Triumph or HappeningKind.Hostage => 2.4f, HappeningKind.Praetorians or HappeningKind.Screens or HappeningKind.Mines or HappeningKind.Truth => 2.2f, HappeningKind.Oath => 1.8f, _ => 1.4f };
         public float Turn => Reels != null ? Lead + Reels.Length + .12f : What.Kind switch { HappeningKind.IronRain => 2.65f, HappeningKind.Battle => Space ? 1.95f : .85f, HappeningKind.Uprising => .60f, _ => .28f };
     }
-    const float Budget = 13, Lead = .75f, Travel = .42f, Crossing = .90f, Hurry = .74f;
+    const float Budget = 13;   // seconds for what happens on the map
+    const float Lead = .75f, Travel = .42f, Crossing = .90f, Hurry = .74f;
     readonly Queue<Act> program = []; Act? act; float actTime, travel, shake, lean; bool arrived, turned; int unseen; Action? after; Act? peak; World? home; float homeZoom; (double Lon, double Lat) homeAt;
     readonly List<Drop> drops = []; MapBanner banner = null!; Layer sparks = null!, crests = null!;
     /// <summary>One starshell or pod of an Iron Rain: where it lands, when, and how long it falls.</summary>
@@ -87,10 +88,12 @@ public partial class MapStage
             bool placed = h.Region >= 0 && h.Region < View!.Regions.Count && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined or HappeningKind.Claimed or HappeningKind.WorldTaken or HappeningKind.Fleet or HappeningKind.Base or HappeningKind.Docks or >= HappeningKind.Triumph;
             bool changes = placed && h.Success && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined && h.Mood is Uprising.None or Uprising.Massacre; float weight = WeightOf(h); if (weight >= 30) all.Add(new(h, weight, placed, changes ? h.Defender : null));
         }
-        // The greatest battle of the player becomes a film. One in each turn is enough, and those of others stay on the map.
-        int best = -1; for (int i = 0; i < all.Count; i++) if (all[i] is { Weight: >= 60 } a && (a.What.Kind == HappeningKind.IronRain || a.Space) && (best < 0 || Rank(a) > Rank(all[best]))) best = i; for (int i = 0; i < all.Count; i++) if (i == best || all[i] is { Weight: >= 60, What.Kind: HappeningKind.Triumph or HappeningKind.Duel }) all[i] = all[i] with { Reels = Script(all[i].What) };
-        static float Rank(Act a) => a.Weight + (a.What.Kind == HappeningKind.IronRain ? 20 : 0);
-        var chosen = new List<Act>(); foreach (var a in all.OrderByDescending(a => a.Weight)) { chosen.Add(a); if (Time(chosen) > Budget) chosen.Remove(a); }
+        // One film in each turn is enough, or somebody has to sit still for too long: a Triumph, or else a duel, or else the greatest battle of the player. Everything else stays on the map.
+        foreach (int i in Enumerable.Range(0, all.Count).Where(i => all[i].Weight >= 60 && Rank(all[i]) > 0).OrderByDescending(i => Rank(all[i]))) if (Script(all[i].What) is { } script) { all[i] = all[i] with { Reels = script }; break; }
+        static float Rank(Act a) => a.What.Kind switch { HappeningKind.Triumph => 400, HappeningKind.Duel => 300, HappeningKind.IronRain => 120 + a.Weight, HappeningKind.Battle or HappeningKind.Fleet when a.Space => a.Weight, _ => 0 };
+        // The film is always shown. The longer it is, the less is shown beside it.
+        var chosen = all.Where(a => a.Film).ToList(); float most = chosen is [var film] ? Math.Clamp(Budget + 14 - film.Length, 3, Budget - 4) : Budget;
+        foreach (var a in all.OrderByDescending(a => a.Weight)) if (!a.Film) { chosen.Add(a); if (Time(chosen) > most) chosen.Remove(a); }
         if (chosen.Count == 0) return chosen;
         // A province can change hands twice in one turn. If only one of the two fits, the owner before it is still the right one to start from.
         var last = Peak(chosen)?.World ?? Current; int Order(Act a) => a.World is not { } w ? 0 : w == last ? 3 : w == Current ? 1 : 2;
@@ -100,7 +103,7 @@ public partial class MapStage
         {
             // One flight to every other world, and one back if the last thing to see happened on this one.
             int flights = some.Where(a => a.World != null && a.World != Current).Select(a => a.World).Distinct().Count(); if (flights > 0 && some.Any(a => a.World == Current) && (Peak(some)?.World ?? Current) == Current) flights++;
-            return some.Sum(a => (a.Film ? 4 : a.Length / a.Pace) + (a.Placed ? Travel : .15f)) + flights * (Crossing - Travel);
+            return some.Sum(a => (a.Film ? 0 : a.Length / a.Pace) + (a.Placed ? Travel : .15f)) + flights * (Crossing - Travel);
         }
     }
 
