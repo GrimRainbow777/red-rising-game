@@ -1,0 +1,96 @@
+using Godot;
+using RedRising.Rules;
+using Color = Godot.Color;
+using Signal = RedRising.Rules.Signal;
+
+namespace RedRising;
+
+/// <summary>
+/// The small HC at the foot of the main screen, as one hangs in every room of the Society: always on, a box with a picture on each of its four sides, one for each channel, that turns by a quarter every few seconds.
+/// It shows the heaviest story of each channel, with the headline running below, and a click opens the great HC there. It goes black, belongs to somebody, or is stolen, exactly as the great one.
+/// Only the side in front is painted, ten times a second into a picture of 260 x 148 pixels. The glass, the turn and the static are the shader of the great HC.
+/// </summary>
+public partial class HudCast : GamePanel
+{
+    const float Wide = 146, Tall = 74, Low = 18, Stay = 7.5f, Quarter = MathF.PI / 2, Often = .1f;
+    readonly Side[] sides = [new(), new()]; readonly ColorRect[] panes = new ColorRect[2]; readonly HcTicker line = new() { FontSize = 12, Speed = 30, Back = Ui.Onyx }; readonly HcSheet rim; readonly Control stage = new() { MouseFilter = MouseFilterEnum.Ignore, ClipContents = true };
+    List<Story> program = []; int at, front; float stay, turned = 1, due, clock, proud; bool over; int fresh; Signal signal; Story? seen;
+
+    public HudCast()
+    {
+        AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); MouseFilter = MouseFilterEnum.Stop; MouseDefaultCursorShape = CursorShape.PointingHand; CustomMinimumSize = new(Wide, Tall + Low);
+        var all = this.Add(new Control().Quiet()); all.Add(new ColorRect { Color = Colors.Black }.Quiet()).Fill(); all.Add(stage); stage.Size = new(Wide, Tall); foreach (var s in sides) AddChild(s);
+        for (int i = 0; i < 2; i++)
+        {
+            var m = MapArt.Material("hc_side"); m.SetShaderParameter("picture", sides[i].GetTexture()); m.SetShaderParameter("area", new Vector2(Wide, Tall)); m.SetShaderParameter("mid", new Vector2(67, Tall / 2)); m.SetShaderParameter("side", new Vector2(126, 71)); m.SetShaderParameter("eye", new Vector2(63 + 44, 330));
+            panes[i] = stage.Add(new ColorRect { Material = m, Size = new(Wide, Tall) }.Quiet());
+        }
+        all.Add(line); line.Position = new(0, Tall); line.Size = new(Wide, Low); rim = all.Add(new HcSheet { Paint = Rim }).Fill(); MouseEntered += () => { over = true; rim.QueueRedraw(); }; MouseExited += () => { over = false; rim.QueueRedraw(); };
+    }
+    void Rim(Control on) { bool stolen = signal == Signal.Stolen; on.DrawRect(new(.5f, .5f, Wide - 1, Tall + Low - 1), over ? new(1, 1, 1, .85f) : stolen ? Hc.Live : Ui.Line, false, 1); on.DrawRect(new(1, Tall, Wide - 2, 1), Ui.Faint); }
+
+    // ------------------------------------------------------------ what is on
+
+    public override void Refresh()
+    {
+        Visible = Game.Guide?.Shows("news") != false; Game.Map.Small = Visible ? GetGlobalRect() : null; var v = Game.V; var before = signal; signal = Broadcast.SignalOf(v); fresh = Game.Map.Unseen; int turn = Broadcast.Last(v); var all = Broadcast.Of(v, turn);
+        // One story for each channel, the heaviest first. A channel without one shows what it always shows.
+        List<Story> now = [.. Hc.Channels.Select(c => all.FirstOrDefault(s => s.Channel == c) ?? Broadcast.Fillers(v, turn, c).FirstOrDefault()).OfType<Story>()]; if (now.Count == 0) return; int first = (int)now.MaxBy(s => s.Weight)!.Channel; now = [.. now.OrderBy(s => ((int)s.Channel - first + 4) % 4)];
+        if (now.SequenceEqual(program) && seen != null && signal == before) return; (program, at, stay, turned) = (now, 0, 0, 1); HcSmall.Keep(now); proud = 0; Put(front, program[0]); Put(1 - front, program[1 % program.Count]); Say(); rim.QueueRedraw(); due = 9;
+    }
+    void Put(int side, Story s) { sides[side].Show(s, signal, Game.V.Me.Id); if (side == front) seen = s; }
+    void Say()
+    {
+        var s = program[at]; TooltipText = signal == Signal.Black ? "The HC\nThe screens in your lands are black. Your Politico still knows what happened." : $"{Hc.Name(s.Channel)}\n{s.Headline}\nClick to watch the HC."; bool more = fresh > 0 && proud < 7;
+        line.Say(signal == Signal.Black ? "" : more ? $"{fresh} more" : "", Ui.Silver, signal == Signal.Black ? [""] : [s.Headline]);
+    }
+    public override GodotObject _MakeCustomTooltip(string text) => RichTip.Make(text);
+    public override void _GuiInput(InputEvent e) { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) { AcceptEvent(); fresh = 0; Open(); } }
+    /// <summary>Opens the great HC at the story that runs here now.</summary>
+    void Open() => Game.Toggle(new NewsWindow { First = program.Count > 0 ? program[at] : null });
+
+    public override void _Process(double delta)
+    {
+        if (!IsVisibleInTree() || program.Count == 0) return; float d = Math.Min((float)delta, .1f); clock += d; due += d; stay += d; if (fresh > 0 && proud < 7 && (proud += d) >= 7) Say();
+        if (turned < 1) { turned = Math.Min(1, turned + d / .7f); if (turned >= 1) { front = 1 - front; seen = program[at]; Say(); } } else if (stay > Stay && !over && program.Count > 1 && signal != Signal.Black) { stay = 0; at = (at + 1) % program.Count; Put(1 - front, program[at]); turned = 0; due = 9; }
+        bool paint = due > Often; if (paint) { sides[front].Step(due > 1 ? 0 : due); if (turned < 1 || due > 1) sides[1 - front].Step(0); due = 0; } else if (turned >= 1) return;
+        // Between two pictures there is static now and then, and more of it when somebody else has the signal.
+        float x = turned < .5f ? 4 * turned * turned * turned : 1 - MathF.Pow(-2 * turned + 2, 3) / 2, spin = turned < 1 ? x : 0, half = 63, back = (MathF.Cos(spin * Quarter) + MathF.Sin(spin * Quarter) - 1) * half * 1.75f, gust = MathF.Max(0, MathF.Sin(clock * .83f) * MathF.Sin(clock * .31f)); bool stolen = signal == Signal.Stolen;
+        for (int i = 0; i < 2; i++)
+        {
+            float a = i == front ? -spin * Quarter : (1 - spin) * Quarter; panes[i].Visible = MathF.Cos(a) > -.2f; var m = (ShaderMaterial)panes[i].Material; m.SetShaderParameter("turned", a); m.SetShaderParameter("back", back); m.SetShaderParameter("still", clock % 600);
+            float net = sides[i].Pirate ? 1 : 0; m.SetShaderParameter("weak", stolen ? 1 : net * (.3f + gust * .5f)); m.SetShaderParameter("tear", stolen ? .22f + .5f * gust : net * gust * .4f); m.SetShaderParameter("grain", stolen ? .10f : net * .05f); m.SetShaderParameter("red", stolen ? .55f : 0);
+        }
+    }
+
+    /// <summary>One side of the box: the footage of a story, with a slow move of the camera, and the sign of its channel.</summary>
+    sealed partial class Side : SubViewport
+    {
+        readonly HcSheet page; Story? s; Signal signal; HouseId id; float t; string shot = ""; readonly HcPyramid pyramid = new() { Black = false, ProcessMode = ProcessModeEnum.Disabled }; public bool Pirate => s?.Channel == Channel.Net && signal != Signal.Black;
+        public Side() { Size = new(260, 148); Size2DOverride = new(260, 148); Size2DOverrideStretch = true; Disable3D = true; HandleInputLocally = false; GuiDisableInput = true; RenderTargetUpdateMode = UpdateMode.Once; page = this.Add(new HcSheet { Paint = Draw, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps }); page.Size = new(260, 148); page.Add(pyramid); pyramid.Size = page.Size; }
+        public void Show(Story story, Signal now, HouseId id) { if (s != story) t = 0; (s, signal, this.id) = (story, now, id); shot = now == Signal.Black ? "" : HcSmall.Of(story); HcSmall.Take(shot); }
+        public void Step(float d) { t += d; pyramid.Visible = signal == Signal.Black || HcSmall.Take(shot) == null; if (pyramid.Visible) { pyramid.Clock += d; pyramid.QueueRedraw(); } page.QueueRedraw(); RenderTargetUpdateMode = UpdateMode.Once; }
+        void Draw(Control on)
+        {
+            var all = new Rect2(0, 0, 260, 148); on.DrawRect(all, Colors.Black); if (s == null || signal == Signal.Black) return;
+            if (signal == Signal.Stolen && t % 3.4f > 1.1f) { on.DrawRect(all, new("1a0304")); if (HcPresenter.Presenter("helm", 700) is { } helm) { float w = 190; on.DrawTextureRect(helm, new(130 - w / 2 + 3 * MathF.Sin(t * 9), 10, w, w / HcPresenter.Aspect), false, new Color(1.6f, 1.2f, 1.2f)); } return; }
+            if (HcSmall.Take(shot) is { } p) { var (view, _) = Move.Of(s.Footage, s.Channel, s.Turn + (int)s.Channel).At(t, s.Turn); var size = p.GetSize(); float w = size.X / view.Z, h = w * 148 / 260; on.DrawTextureRectRegion(p, all, new(new Vector2(Math.Clamp(view.X * size.X - w / 2, 0, size.X - w), Math.Clamp(view.Y * size.Y - h / 2, 0, size.Y - h)), new(w, h))); }
+            on.DrawPolygon([new(0, 0), new(260, 0), new(260, 60), new(0, 60)], [new(0, 0, 0, .6f), new(0, 0, 0, .6f), new(0, 0, 0, 0), new(0, 0, 0, 0)]); HcSign.Paint(on, s.Channel, new(s.Channel == Channel.Circuit ? 226 : 208, 25), 15, Colors.White, 1, t + 1);
+            if (signal == Signal.Bought) on.DrawTextureRect(Ui.Crest(id), new(8, 6, 40, 40), false); else if (t % 1.4f < .9f) on.DrawCircle(new(17, 19), 6, Hc.Live, true, -1, true);
+        }
+    }
+}
+
+/// <summary>Small copies of the footage, 480 pixels wide, for the small HC and the screens in the cities. Where one is missing, the large picture serves.</summary>
+public static class HcSmall
+{
+    const string Root = "res://assets/footage/"; static readonly Dictionary<string, string> paths = [];
+    /// <summary>The file for a story, or "" when nobody has filmed it.</summary>
+    public static string Of(Story s) => Path(Footage.Of(s));
+    public static string Path(string key) => key == "" ? "" : paths.TryGetValue(key, out var p) ? p : paths[key] = new[] { $"{Root}small/{key}.webp", $"{Root}{key}.webp" }.FirstOrDefault(f => ResourceLoader.Exists(f)) ?? "";
+    /// <summary>The picture, or null while it is on its way or when there is none.</summary>
+    public static Texture2D? Take(string path) { if (path == "") return null; taken.Add(path); return MapArt.Get<Texture2D>(path); }
+    static readonly HashSet<string> taken = [];
+    /// <summary>A long match does not collect every picture there is. Those that are not shown any more go once there are many.</summary>
+    public static void Keep(IEnumerable<Story> shown) { if (taken.Count < 40) return; var keep = shown.Select(Of).ToHashSet(); foreach (var p in taken.Where(p => !keep.Contains(p)).ToList()) { taken.Remove(p); MapArt.Drop(p); } }
+}

@@ -61,6 +61,7 @@ Good places to change things:
 - `Rules/Lore.cs`: worlds, provinces, Houses, reforms and their text
 - `Rules/Events.cs`: the moments that ask the player to choose
 - `Rules/Speech.Streets.cs` and `Rules/Speech.Voices.cs`: what people say, by Color and by moment
+- `Rules/Broadcast.*.cs`: what the HC shows: presenters, slanted news, films and the ticker
 - `Rules/Places.cs`: the buildings of a city and a line about each
 - `docs/LORE.md`: what the game says about its world, checked against the books
 - `Rules/Balance*.cs`: prices, income and battle odds, one file for each part of the game
@@ -74,8 +75,9 @@ Good places to change things:
 
     dotnet run --project Tests -c Release
     dotnet run --project Tests -c Release -- table 200 System turns=80
+    dotnet run --project Tests -c Release -- hc 40
 
-The second line plays 200 matches on the Solar System map and shows how often each House wins.
+The second line plays 200 matches on the Solar System map and shows how often each House wins. The third prints forty stories of the HC.
 `tools/check_tutorial.sh` plays the whole tutorial with real clicks (Linux).
 `src/Dev.cs` can play the real game from a script and take pictures.
 

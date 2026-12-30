@@ -2,7 +2,7 @@
 // The matrix of an instance is no real matrix: its columns are the two ends of the strip, and (kind, half width, unused).
 // INSTANCE_CUSTOM = (life from 0 to 1, seed). Colors are premultiplied: with an alpha of 0 they add light, with more they also cover what is behind.
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, blend_premul_alpha, skip_vertex_transform;
+render_mode unshaded, cull_disabled, depth_draw_never, blend_premul_alpha, skip_vertex_transform, fog_disabled;
 #include "res://assets/shaders/paint.gdshaderinc"
 varying flat vec4 v_what;   // kind, life, seed, length divided by width
 varying vec2 v_at;

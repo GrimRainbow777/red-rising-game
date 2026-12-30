@@ -160,6 +160,26 @@ The lines stand in `Rules/Speech.Streets.cs` and `Rules/Speech.Voices.cs`. All a
 
 Children are heard too. People of the inner circle say "my liege", because they are Golds, and everybody else says "dominus" or "domina".
 
+## The HC
+
+Everybody in the Society watches the holoCan. The texts stand in `Rules/Broadcast.*.cs`, and all presenters are invented. `dotnet run --project Tests -c Release -- hc 40` prints forty stories to read, and `-- hc 10 duel` those of one kind.
+
+| In the books | In the game | Chapters |
+| --- | --- | --- |
+| Screens hang in the Common of a mine and on the towers of the cities. The Sovereign speaks from them of obedience and sacrifice, and the pioneers are thanked. | The daily address and the films about the pioneers | RR 2, 10, 16; GS 49 |
+| Bombs, gas and lost mines become accidents, or crimes of the terrorists. Actors, cut pictures and doubles help. | The Society Channel never admits a victory of the Rising without a lie | GS 8, 10; MS 2, 8, 10, 12 |
+| Duels, parties and quarrels of the high families are followed like sport | The Circuit | RR 44; GS 2, 4, 9, 11 |
+| Battles are filmed for all worlds, and the channels find a hero's name for the winner | The Legions | GS 37, 43 |
+| Talking heads of several Colors argue on a screen, and dramas about politics have many viewers | The Evening Table and the films | GS 47, 48 |
+| A song or a speech that nobody allowed runs through the network before it can be cut | The holoNet, and the stolen signal | RR 34; GS 4, 9; MS 10, 15, 23 |
+
+Four rules for new lines:
+
+1. The HC slants, and the Politico tells the truth. Whatever the presenter says, the facts below keep every number.
+2. Who owns the screens decides who is admired. Without an owner they lean to the House with the highest standing.
+3. The Rising is called dust, gas, repairs or a few troublemakers. Only its own voice says its name with pride.
+4. The dead Sovereign and all others stay nameless. A presenter may be vain, bought or tired, but never cruel about real suffering: the joke is on the one who lies.
+
 ## Where the books disagree
 
 The date of Rhea's burning (GS 16, MS 40), the size of ships, and the form of the Ganymede yards (GS 25, MS 49). The game follows Morning Star, or says nothing exact.

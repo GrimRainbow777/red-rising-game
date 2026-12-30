@@ -17,6 +17,8 @@ public partial class CityState : Node3D
     {
         /// <summary>For the banners and the news screens: the House that rules here, the color of its emblem, and what the city talks about.</summary>
         public HouseId? House { get; init; } public Color Charge { get; init; } = Colors.White; public IReadOnlyList<string> News { get; init; } = [];
+            /// <summary>The stories behind the first of these lines, one story for each side of a holoCan, and who owns the screens here.</summary>
+            public IReadOnlyList<Story> Program { get; init; } = []; public IReadOnlyList<Story?> Channels { get; init; } = []; public RedRising.Rules.Signal Signal { get; init; }
         public static Facts Of(PlayerView v, IReadOnlyList<Order> orders, int region)
         {
             var r = v.Regions[region]; HouseId? house = r.Owner == v.Seat ? v.Me.Id : v.Rival(r.Owner)?.Id; bool rebels = r.Owner == Region.Rebels; var here = orders.Where(o => o.Region == region).ToList();
@@ -26,7 +28,7 @@ public partial class CityState : Node3D
             float anger = rebels ? 1 : r.Rising is { } x ? MapGeo.Smooth(18, 85, (float)x) : v.RisingPublic && r.Owner != v.Seat ? .24f : 0;
             return new(r.Owner, house is { } h ? Ui.Of(h) : rebels ? Ui.RebelRed : Ui.Neutral, house is { } s ? Ui.Mark(s) : rebels ? Ui.Mark("rising") : Ui.Icon("minor"), r.Forts, r.Mines, r.Markets, r.Troops, mood, anger, rebels,
                 [.. here.Where(o => o.Kind == OrderKind.Build).Select(o => o.Works)], here.Where(o => o.Kind == OrderKind.Recruit).Sum(o => o.Amount), v.Happenings.LastOrDefault(x => x.Region == region && x.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising)?.Kind)
-                { House = house, Charge = house is { } c ? Ui.Charge(c) : Colors.White, News = CityScreens.Headlines(v, region) };
+                { House = house, Charge = house is { } c ? Ui.Charge(c) : Colors.White, News = Broadcast.Headlines(v, region), Program = Broadcast.Streets(v, region) is var told ? told : [], Channels = [.. Hc.Channels.Select(c => told.FirstOrDefault(s => s.Channel == c) ?? Broadcast.Fillers(v, Broadcast.Last(v), c).FirstOrDefault())], Signal = Broadcast.ScreensAt(v, region) };
         }
         public string Key => $"{Owner} {Forts} {Mines} {Markets} {Troops} {Mood} {Anger:0.0} {string.Join(',', Sites)} {Recruits} {War}";
     }

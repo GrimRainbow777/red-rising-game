@@ -115,7 +115,7 @@ public partial class MapStage
 
     public override void _Process(double delta)
     {
-        if (filming && IsVisibleInTree()) { Direct(Math.Min((float)delta, .1f)); if (banner.Visible) banner.Fit(Head()); if (filming) return; }
+        if (filming && IsVisibleInTree()) { Direct(Math.Min((float)delta, .1f)); if (filming) return; }
         if (!space.Visible || Size.X < 2 || Size.Y < 2) return;
         // A slow frame must not make a flight jump.
         float dt = Math.Min((float)delta, .05f); clock += dt; Room(dt); Direct(Math.Min((float)delta, .1f)); if (filming) return;
@@ -133,7 +133,7 @@ public partial class MapStage
         }
         (lonWas, latWas) = (lon.X, lat.X); sky.Show(lens, skyBase * here.Basis * skyDrift, 1);
         if (mouseIn && !dragging && !showcase && !Playing && (dirty || face == null || moved || trip != null)) Hover();
-        UpdateOverlay(dt); ShowFleet(dt); Point(dt); if (banner.Visible) banner.Fit(Head());
+        UpdateOverlay(dt); ShowFleet(dt); Point(dt);
 #if DEBUG
         Note4Test(dt);
 #endif
@@ -142,7 +142,7 @@ public partial class MapStage
     bool moved;
     void Room(float dt)
     {
-        var o = Origin; var want = clear.Size.X > 40 && clear.Size.Y > 40 ? new Rect2(clear.Position + o, clear.Size) : new Rect2(o, Size); if (Playing) want = want.GrowSide(Side.Top, -40);   // the banner needs a little of the sky above the planet
+        var o = Origin; var want = clear.Size.X > 40 && clear.Size.Y > 40 ? new Rect2(clear.Position + o, clear.Size) : new Rect2(o, Size); if (Playing) want = new Rect2(o + new Vector2(60, 74), Size - new Vector2(120, 74 + 196));   // the panels are away, and the plate of the HC needs the foot of the picture
         var c = want.GetCenter(); if (!placed) { roomX.Set(c.X); roomY.Set(c.Y); roomW.Set(want.Size.X); roomH.Set(want.Size.Y); }
         (roomX.To, roomY.To, roomW.To, roomH.To) = (c.X, c.Y, want.Size.X, want.Size.Y); roomX.Step(9, dt, .01); roomY.Step(9, dt, .01); roomW.Step(9, dt, .01); roomH.Step(9, dt, .01);
         var size = new Vector2((float)roomW.X, (float)roomH.X); room = new(new Vector2((float)roomX.X, (float)roomY.X) - size / 2, size);
@@ -212,13 +212,6 @@ public partial class MapStage
     {
         if (shroud < 0) { cover.Show(0, 0, default); return; }
         var town = Below(shroud); float high = MathF.Log(Math.Max(now.Camera.DistanceTo(town.At) - town.Solid, 1e-4f) / TownSize(shroud)), amount = MapGeo.Smooth(MathF.Log(3.4f), MathF.Log(.95f), high); cover.Dress(shroud); cover.Show(amount, high, room.GetCenter() - Origin, dt); if (amount <= 0 && diving < 0 && trip == null) shroud = -1;
-    }
-
-    /// <summary>Where the banner stands. While a turn is played back the panels are away, so it has the whole width and stands higher.</summary>
-    Rect2 Head()
-    {
-        var free = clear.Size.X > 40 && clear.Size.Y > 40 ? clear : new Rect2(default, Size); if (!Playing) return free;
-        float mid = free.GetCenter().X, half = Math.Min(mid, Size.X - mid) - 24; return new(mid - half, 40, half * 2, free.Size.Y);
     }
 
     // ------------------------------------------------------------ between the canvas and the ground

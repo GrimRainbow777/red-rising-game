@@ -41,6 +41,9 @@ public partial class CityStage : Control
         var (lit, shade, kind) = CloudCover.Look(region); if (kind == 2) lit = shade.Lerp(lit, .3f); mist.SetShaderParameter("light", lit); mist.SetShaderParameter("dark", shade); mist.SetShaderParameter("cover", 1f);
         var made = city = new CityScene { Facts = CityState.Facts.Of(v, orders, region), Turn = v.Turn }; bool low = Settings.LowGraphics; work = Behind.Run(() => made.Prepare(region, low));
     }
+    /// <summary>Behind something that covers the whole screen the city is not drawn, but it stays where it is.</summary>
+    public void Cover(bool on) { covered = on; if (!open) return; Visible = !on; if (cam != null) view.RenderTargetUpdateMode = on ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.Always; }
+    bool covered;
     /// <summary>Shows the city, which comes out of the clouds as soon as it is ready.</summary>
     public void Open(PlayerView v, IReadOnlyList<Order> orders, int region) { if (Region != region || city == null || open) Prepare(v, orders, region); else Refresh(v, orders); open = Visible = true; clouds.Visible = true; }
     bool open;
@@ -83,7 +86,7 @@ public partial class CityStage : Control
     }
     /// <summary>The films use the same models. This asks for them and says whether they are there.</summary>
     public static bool Kit() { early ??= Behind.Run(CityParts.Load); if (early.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); early = null; return false; } return early.IsCompleted; }
-    void Begin() { cam = new CityCamera(); view.AddChild(cam); cam.Plan = city!.Plan; cam.Learn(city.Plan, city.State.Roofs); cam.Enter(city.Plan.Stops[0]); Stop = 0; next = -1; hud.Set(city.Plan, seen, Region); cam.Current = true; arrive = Fast4Test ? 1 : 0; view.RenderTargetUpdateMode = SubViewport.UpdateMode.Always; Glide(arrive); cam.Snap(); if (Fast4Test) cover = 0; }
+    void Begin() { cam = new CityCamera(); view.AddChild(cam); cam.Plan = city!.Plan; cam.Learn(city.Plan, city.State.Roofs); cam.Enter(city.Plan.Stops[0]); Stop = 0; next = -1; hud.Set(city.Plan, seen, Region); cam.Current = true; arrive = Fast4Test ? 1 : 0; view.RenderTargetUpdateMode = covered ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.Always; Glide(arrive); cam.Snap(); if (Fast4Test) cover = 0; }
     /// <summary>The way down: out of the clouds from high up, turning a little, to the first view.</summary>
     void Glide(float t)
     {
@@ -139,6 +142,8 @@ public partial class CityStage : Control
     }
     /// <summary>For the words of the people: who is out there, and the time that moves them.</summary>
     public CityLife? Life => cam == null ? null : city?.Life; public float Clock => clock; public CityCamera? Eye => cam;
+    /// <summary>The weather and the hour outside, or null in caverns and halls, where nobody sees the sky.</summary>
+    public (Weather? Kind, float Hour)? Air => cam == null || city is not { Sky: { } s } || cam.At.Hall || (cam.At.Look ?? city.Plan.Look).Under && !city.Weather.Below ? null : (city.Weather.Called, s.Hour);
     void Point(Vector2 at) => hud.Point(at, Ground(at), (cam!.ProjectRayOrigin(at * scale), cam.ProjectRayNormal(at * scale)));
     /// <summary>The land or floor under a point of the picture.</summary>
     Vector3? Ground(Vector2 at)
@@ -155,6 +160,10 @@ public partial class CityStage : Control
 
     public void View4Test(float az, float down, float away, float x, float z) { arrive = 1; cover = 0; cam!.Jump(az, down, away, new(x, z)); }
 #if DEBUG
+    /// <summary>Keeps one picture of the city on the screen and draws it no more, so that the words over it can be looked at again and again. It may also come from a file.</summary>
+    public void Freeze4Test(Image? picture) { Still4Test = picture != null; screen.Texture = picture == null ? view.GetTexture() : ImageTexture.CreateFromImage(picture); view.RenderTargetUpdateMode = picture == null ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled; }
+    public Image View4Test() => view.GetTexture().GetImage();
+    public SubViewport Picture4Test => view; public CityCamera? Cam4Test => cam; public CityScene? City4Test => cam == null ? null : city;
     public List<Thing> Things4Test(string piece) => [.. city!.State.Things4Test(piece), .. city.Plan.Things.GetValueOrDefault(piece, [])];
 #endif
     public void Facts4Test(Func<CityState.Facts, CityState.Facts> change) { if (city!.State.Show(change(city.State.Now))) cam!.Learn(city.Plan, city.State.Roofs); }

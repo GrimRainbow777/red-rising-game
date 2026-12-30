@@ -47,7 +47,7 @@ public sealed partial class Engine
             2 => "There is a town under Mars, people say, with lamps and a school. Nobody will say where, and everybody knows somebody who went.",
             3 => "Whole mines on Mars stand empty overnight. The rumors no longer speak of a town under the rock, but of a city.",
             _ => "Half a million people, the rumors say, live in a city under Mars that is on no map. It will not stay below forever.",
-        });
+        }, tale: new("rumor") { Detail = $"{level}" });
         S.Rumor = level; if (level >= Balance.Great && S.Turn >= S.Config.Turns * Balance.CityWakes) Surface(level);
     }
     /// <summary>Left alone until the end, the city comes up into the light.</summary>
@@ -65,7 +65,7 @@ public sealed partial class Engine
     /// <summary>Somebody else was faster. True when there is nothing left to find.</summary>
     bool Late(House h, double paid)
     {
-        if (S.Base >= 0) return false; h.Credits += paid; Tell(h, NewsKind.Info, "The hidden place was already empty when your people got there." + (paid > 0 ? " What you paid has been returned." : "")); return true;
+        if (S.Base >= 0) return false; h.Credits += paid; Tell(h, NewsKind.Info, "The hidden place was already empty when your people got there." + (paid > 0 ? " What you paid has been returned." : ""), tale: new("empty base")); return true;
     }
     /// <summary>The whole Rising loses its head, wherever it is, and everybody profits from it.</summary>
     public void StormBase(House h, bool town)
@@ -89,13 +89,13 @@ public sealed partial class Engine
         h.Mood(Color.Red).AddLoyalty(town ? Balance.TownPactLoyalty : Balance.PactLoyalty); h.Mood(Color.Gold).AddLoyalty(-(town ? Balance.TownPactGold : Balance.PactGold));
         S.Base = rng.Pick(S.Regions.Where(r => r.Id != S.Base && Lore.Regions[r.Id] is { World: World.Mars, Helium: > 1 }).ToList()).Id;
         string text = town ? "Terms were agreed at a long table, and children watched from the stairs. By morning a whole town had moved on, and left the floor swept." : "Terms were agreed with people who gave no names. By morning the bunks behind the pump room were empty.";
-        Tell(h, NewsKind.Rising, text); S.Happenings.Add(new(S.Turn, HappeningKind.Base, at, -1, h.Seat, Region.Rebels, true, text) { Detail = town ? "terms city" : "terms", Only = h.Seat });
+        Tell(h, NewsKind.Rising, text, tale: new("base") { By = h.Seat, On = Region.Rebels, Detail = town ? "terms city" : "terms", Event = S.Happenings.Count }); S.Happenings.Add(new(S.Turn, HappeningKind.Base, at, -1, h.Seat, Region.Rebels, true, text) { Detail = town ? "terms city" : "terms", Only = h.Seat });
     }
     /// <summary>The door stays shut, and somebody listens behind it.</summary>
     public void ListenAtBase(House h)
     {
         if (Late(h, 0)) return; foreach (var r in Held(h).Append(S.Regions[S.Base])) h.Watched[r.Id] = Math.Max(h.Watched[r.Id], S.Turn + Balance.ListenTurns);
-        Tell(h, NewsKind.Rising, "Your informants let the door fall shut and stay beside it. From what they hear, you will know the Rising in your own provinces for some time.");
+        Tell(h, NewsKind.Rising, "Your informants let the door fall shut and stay beside it. From what they hear, you will know the Rising in your own provinces for some time.", tale: new("listen"));
     }
 
     // ---------------------------------------------------------------- cruel means in the mines
@@ -104,7 +104,7 @@ public sealed partial class Engine
     {
         if (r.Owner != h.Seat) return; r.Cruelty = h.Cruel[r.Id] = m.Key; r.CrueltyEnds = S.Turn + m.Turns - 1;
         if (m.Relief > 0) { r.Rising = Math.Max(0, r.Rising - m.Relief); if (h.Strikes(r.Id)) { r.StrikeEnds = 0; h.Idle &= ~(1UL << r.Id); } }
-        Tell(h, NewsKind.Info, $"{m.Name} {Lore.Where(r.Id)}. The mines will dig {m.More * 100:0}% more until turn {r.CrueltyEnds}, for as long as nobody talks.", r.Id);
+        Tell(h, NewsKind.Info, $"{m.Name} {Lore.Where(r.Id)}. The mines will dig {m.More * 100:0}% more until turn {r.CrueltyEnds}, for as long as nobody talks.", r.Id, new("cruelty") { Detail = m.Key, Sum = r.CrueltyEnds });
     }
     /// <summary>Every turn somebody could talk. When a province changes hands the new master puts an end to it.</summary>
     void MineScandals()
@@ -113,16 +113,16 @@ public sealed partial class Engine
         {
             var h = r.Owner >= 0 ? S.Houses[r.Owner] : null; if (h == null || !h.Cruel.ContainsKey(r.Id) || Balance.CrueltyOf(r.Cruelty) is not { } m) { r.Cruelty = ""; continue; }
             var spy = Alive.FirstOrDefault(x => x != h && x.Watched[r.Id] >= S.Turn); bool last = r.CrueltyEnds <= S.Turn;
-            if (rng.Chance(Balance.CrueltyRisk(h, m) * (spy == null ? 1 : 1.5))) Scandal(h, r, spy); else if (last) { r.Cruelty = ""; Tell(h, NewsKind.Info, $"The mines {Lore.Where(r.Id)} dig as they always did. Nobody has talked.", r.Id); }
+            if (rng.Chance(Balance.CrueltyRisk(h, m) * (spy == null ? 1 : 1.5))) Scandal(h, r, spy); else if (last) { string key = r.Cruelty; r.Cruelty = ""; Tell(h, NewsKind.Info, $"The mines {Lore.Where(r.Id)} dig as they always did. Nobody has talked.", r.Id, new("cruelty over") { Detail = key }); }
         }
     }
     void Scandal(House h, Region r, House? spy)
     {
         string what = r.Cruelty switch { "plague" => "The fever {0} was never real. The cure was, and it was given only for the quota.", "vipers" => "The nest {0} came in a crate with a seal on it. Somebody has found the crate.", _ => "A whole township {0} was put to sleep, and strangers live in its homes." };
-        r.Cruelty = ""; h.Mood(Color.Red).AddLoyalty(-Balance.ScandalRed); Shame(h, Balance.ScandalShame); Flee(r.Id, Balance.CityScandal); if (spy != null) spy.Cause[h.Seat] = true;
+        string means = r.Cruelty; r.Cruelty = ""; h.Mood(Color.Red).AddLoyalty(-Balance.ScandalRed); Shame(h, Balance.ScandalShame); Flee(r.Id, Balance.CityScandal); if (spy != null) spy.Cause[h.Seat] = true;
         foreach (var x in Held(h)) x.Rising = Math.Min(100, x.Rising + (x == r ? Balance.ScandalHere : Balance.ScandalElsewhere));
-        Show(HappeningKind.Mines, NewsKind.Rising, string.Format(what, Lore.Where(r.Id)) + (spy == null ? $" All of Mars knows what {NameOf(h)} did.".Replace("Mars", Lore.Of(Lore.Regions[r.Id].World).Name) : $" {NameOf(spy)} has the papers, and shows them to everyone. They have a just cause against {NameOf(h)}."), r.Id, attacker: spy?.Seat ?? -1, defender: h.Seat);
-        Tell(h, NewsKind.Bad, $"What was done in your mines {Lore.Where(r.Id)} is known. It costs you {Balance.Shame(h.Id, Balance.ScandalShame):0.#} standing and {Balance.ScandalRed:0} Red loyalty, and the Rising grows in all your provinces.", r.Id);
+        Show(HappeningKind.Mines, NewsKind.Rising, string.Format(what, Lore.Where(r.Id)) + (spy == null ? $" All of Mars knows what {NameOf(h)} did.".Replace("Mars", Lore.Of(Lore.Regions[r.Id].World).Name) : $" {NameOf(spy)} has the papers, and shows them to everyone. They have a just cause against {NameOf(h)}."), r.Id, attacker: spy?.Seat ?? -1, defender: h.Seat, tale: new("") { Detail = means });
+        Tell(h, NewsKind.Bad, $"What was done in your mines {Lore.Where(r.Id)} is known. It costs you {Balance.Shame(h.Id, Balance.ScandalShame):0.#} standing and {Balance.ScandalRed:0} Red loyalty, and the Rising grows in all your provinces.", r.Id, Own);
     }
 
     // ---------------------------------------------------------------- guests
@@ -134,21 +134,21 @@ public sealed partial class Engine
     public void AcceptGuest(int from, int to, int person)
     {
         House a = S.Houses[from], b = S.Houses[to]; if (!a.Alive || !b.Alive) return;
-        if (a.Claiming || b.Claiming) { foreach (var h in new[] { a, b }) Tell(h, NewsKind.War, $"No truce between {NameOf(a)} and {NameOf(b)}. One of them has made a claim."); return; }
-        if (a.Circle.Find(p => p.Id == person) is not { GuestOf: < 0 } g) { Tell(a, NewsKind.War, $"{NameOf(b)} would have opened the door, but the guest you promised is no longer with you."); return; }
+        if (a.Claiming || b.Claiming) { NoTruce(a, b); return; }
+        if (a.Circle.Find(p => p.Id == person) is not { GuestOf: < 0 } g) { Tell(a, NewsKind.War, $"{NameOf(b)} would have opened the door, but the guest you promised is no longer with you.", tale: new("guest refused") { On = to }); return; }
         int ends = Math.Max(a.Relations[to] == Relation.Truce ? a.TruceEnds[to] : 0, S.Turn + Balance.GuestTruce(S.Config.Turns, b.Id));
         a.Relations[to] = b.Relations[from] = Relation.Truce; a.TruceEnds[to] = b.TruceEnds[from] = ends; g.GuestOf = to;
-        Show(HappeningKind.Hostage, NewsKind.Politics, $"{Title(a, g)} goes to live with {NameOf(b)} as a guest. {(b.Id == HouseId.Raa ? "They eat fruit from the garden and are given a word, which is worth more there than a treaty. " : "")}The two Houses agree to a truce {(ends > S.Config.Turns ? "for the rest of the match" : $"until turn {ends}")}.", attacker: from, defender: to, detail: "sent");
+        Show(HappeningKind.Hostage, NewsKind.Politics, $"{Title(a, g)} goes to live with {NameOf(b)} as a guest. {(b.Id == HouseId.Raa ? "They eat fruit from the garden and are given a word, which is worth more there than a treaty. " : "")}The two Houses agree to a truce {(ends > S.Config.Turns ? "for the rest of the match" : $"until turn {ends}")}.", attacker: from, defender: to, detail: "sent", tale: new("") { Who = g.Name, Sum = ends });
     }
-    public void RefuseGuest(int from, int to, int person) => Tell(S.Houses[from], NewsKind.War, $"{NameOf(S.Houses[to])} sends {S.Houses[from].Circle.Find(p => p.Id == person)?.Name ?? "your guest"} back from the door. There is no truce.");
+    public void RefuseGuest(int from, int to, int person) => Tell(S.Houses[from], NewsKind.War, $"{NameOf(S.Houses[to])} sends {S.Houses[from].Circle.Find(p => p.Id == person)?.Name ?? "your guest"} back from the door. There is no truce.", tale: new("guest refused") { On = to, Who = S.Houses[from].Circle.Find(p => p.Id == person)?.Name ?? "" });
 
     void Release(House host, House from, Person p, bool kindly)
     {
         p.GuestOf = -1; p.AddLoyalty(Balance.GuestReturn);
         // Nobody praises a House for giving back what a truce already covers.
         if (kindly && host.Relations[from.Seat] != Relation.Truce) { Honor(host, Balance.GuestFame); host.Mood(Color.Gold).AddLoyalty(Balance.GuestGold); }
-        if (kindly) Show(HappeningKind.Hostage, NewsKind.Politics, $"{NameOf(host)} sends {p.Name} home to {NameOf(from)} before anybody had asked, with an escort and a gift.", attacker: from.Seat, defender: host.Seat, detail: "home");
-        else { Tell(from, NewsKind.Politics, $"{p.Name}, your {p.Office}, comes home from {NameOf(host)}."); Tell(host, NewsKind.Politics, $"{Title(from, p)} leaves your house as they came, a guest and a stranger."); }
+        if (kindly) Show(HappeningKind.Hostage, NewsKind.Politics, $"{NameOf(host)} sends {p.Name} home to {NameOf(from)} before anybody had asked, with an escort and a gift.", attacker: from.Seat, defender: host.Seat, detail: "home", tale: new("") { Who = p.Name });
+        else { Tell(from, NewsKind.Politics, $"{p.Name}, your {p.Office}, comes home from {NameOf(host)}.", tale: new("guest leaves") { On = host.Seat, Who = p.Name }); Tell(host, NewsKind.Politics, $"{Title(from, p)} leaves your house as they came, a guest and a stranger.", tale: new("guest leaves") { By = from.Seat, Won = false, Who = p.Name }); }
     }
     /// <summary>It can be done. Nobody forgets it.</summary>
     void Murder(House host, House from, Person p)
@@ -156,7 +156,7 @@ public sealed partial class Engine
         Infamy(host, Balance.MurderShame); host.Mood(Color.Gold).AddLoyalty(-Balance.MurderGold); host.Mood(Color.Gold).AddFear(Balance.MurderFear); foreach (var x in host.Circle) x.AddLoyalty(-Balance.MurderCircle);
         foreach (var x in Alive.Where(x => x != host)) x.Cause[host.Seat] = true; Offend(from, host); from.Broken.Add(host.Seat);
         if (from.Relations[host.Seat] != Relation.War) { from.Relations[host.Seat] = host.Relations[from.Seat] = Relation.War; from.Cause[host.Seat] = false; }
-        Show(HappeningKind.Hostage, NewsKind.War, $"{p.Name} ate at the table of {NameOf(host)} as a guest, and will not be coming home. {NameOf(from)} is at war with them, and every House in the Society has a just cause.", attacker: from.Seat, defender: host.Seat, detail: "killed");
+        Show(HappeningKind.Hostage, NewsKind.War, $"{p.Name} ate at the table of {NameOf(host)} as a guest, and will not be coming home. {NameOf(from)} is at war with them, and every House in the Society has a just cause.", attacker: from.Seat, defender: host.Seat, detail: "killed", tale: new("") { Who = p.Name });
         Replace(from, p);
     }
     /// <summary>Whoever broke their word stands once in the list. A murderer stands there twice.</summary>
@@ -179,7 +179,7 @@ public sealed partial class Engine
             if (!rng.Chance(Balance.GuestEscape(host.Id, host.Relations[from.Seat] == Relation.War, pace))) continue;
             p.GuestOf = -1; p.AddLoyalty(Balance.GuestReturn); host.Cause[from.Seat] = host.Relations[from.Seat] != Relation.War;
             if (truce) host.TruceEnds[from.Seat] = from.TruceEnds[host.Seat] = Math.Min(host.TruceEnds[from.Seat], S.Turn + Balance.AfterEscape + 1);
-            Show(HappeningKind.Hostage, NewsKind.Politics, $"{Title(from, p)} has left the house of {NameOf(host)} by night, without a word." + (truce ? $" The truce between the two Houses ends on turn {host.TruceEnds[from.Seat]}, and {NameOf(host)} has a just cause." : ""), attacker: from.Seat, defender: host.Seat, detail: "escaped");
+            Show(HappeningKind.Hostage, NewsKind.Politics, $"{Title(from, p)} has left the house of {NameOf(host)} by night, without a word." + (truce ? $" The truce between the two Houses ends on turn {host.TruceEnds[from.Seat]}, and {NameOf(host)} has a just cause." : ""), attacker: from.Seat, defender: host.Seat, detail: "escaped", tale: new("") { Who = p.Name });
         }
         foreach (var h in Alive.Where(h => h.Id == HouseId.Raa)) foreach (int b in h.Broken) if (S.Houses[b].Alive && h.Relations[b] != Relation.War) h.Cause[b] = true;
     }
@@ -191,7 +191,7 @@ public sealed partial class Engine
     void RaiseObsidians(House h)
     {
         h.Obsidians++; h.Mood(Color.Red).AddFear(Balance.BandFear); h.Mood(Color.Gray).AddLoyalty(-Balance.BandGray);
-        Tell(h, NewsKind.Good, h.Freed ? "Another war band has come down from the ice. They know what you are, and they came anyway." : "Another war band has come down from the ice. They kneel when they see gold, and they are taller kneeling than most of your Grays.", Lore.SouthernIce);
+        Tell(h, NewsKind.Good, h.Freed ? "Another war band has come down from the ice. They know what you are, and they came anyway." : "Another war band has come down from the ice. They kneel when they see gold, and they are taller kneeling than most of your Grays.", Lore.SouthernIce, new("war band") { Detail = h.Freed ? "free" : "" });
     }
     void TellTruth(House h, Order o)
     {
@@ -200,25 +200,25 @@ public sealed partial class Engine
         if (r.Owner == h.Seat)
         {
             S.TruthTold = h.Freed = true; h.Mood(Color.Gold).AddLoyalty(-Balance.TruthOwnGold); h.Mood(Color.Red).AddLoyalty(Balance.TruthRed); Desert(h);
-            Show(HappeningKind.Truth, NewsKind.Politics, $"{NameOf(h)} takes off the helmet before the clans {where} and lets them see a tired human face. Those who follow this House now do it by choice, and every Gold in the Society is furious.", r.Id, attacker: h.Seat, defender: h.Seat); return;
+            Show(HappeningKind.Truth, NewsKind.Politics, $"{NameOf(h)} takes off the helmet before the clans {where} and lets them see a tired human face. Those who follow this House now do it by choice, and every Gold in the Society is furious.", r.Id, attacker: h.Seat, defender: h.Seat, tale: new("") { Detail = "own" }); return;
         }
         var master = r.Owner >= 0 ? S.Houses[r.Owner] : null;
         if (!rng.Chance(Balance.TruthChance(h)))
         {
             if (master != null) master.Cause[h.Seat] = true;
-            Show(HappeningKind.Truth, NewsKind.Politics, $"Somebody has told the clans {where} that Golds bleed. The shamans laughed, and the voice was traced to {NameOf(h)}." + (master == null ? "" : $" {NameOf(master)} has a just cause against them."), r.Id, attacker: h.Seat, defender: r.Owner, success: false); return;
+            Show(HappeningKind.Truth, NewsKind.Politics, $"Somebody has told the clans {where} that Golds bleed. The shamans laughed, and the voice was traced to {NameOf(h)}." + (master == null ? "" : $" {NameOf(master)} has a just cause against them."), r.Id, attacker: h.Seat, defender: r.Owner, success: false, tale: new("") { Detail = "laughed" }); return;
         }
         S.TruthTold = true; h.Mood(Color.Gold).AddLoyalty(-Balance.TruthGold); h.Mood(Color.Red).AddLoyalty(Balance.TruthRed); int bands = Desert(h); bool ours = h.Mood(Color.Red).Loyalty >= Balance.TruthTrust;
         int left = Math.Max(4, r.Troops / 2); Array.Clear(r.Favor); r.StrikeEnds = 0; r.Cruelty = "";
         if (master != null) FearBreaks(master, Balance.LossFear);
         if (ours) { r.Owner = h.Seat; r.Troops = left; r.Rising = 10; h.Freed = true; h.Obsidians = Math.Min(Balance.MostBands, h.Obsidians + (bands + 1) / 2 + 1); }
         else { r.Owner = Region.Rebels; r.Troops = left + 3 + 2 * bands; r.Rising = 100; }
-        Show(HappeningKind.Truth, NewsKind.Politics, $"The clans {where} have seen a Gold bleed. They leave {(master == null ? Lore.Holder(r.Id) : NameOf(master))} in one night, and " + (ours ? $"follow {NameOf(h)}, who told them." : $"ask {NameOf(h)}, who told them, about the Reds. They do not like the answer, and join the Rising."), r.Id, attacker: h.Seat, defender: master?.Seat ?? Region.Minor);
+        Show(HappeningKind.Truth, NewsKind.Politics, $"The clans {where} have seen a Gold bleed. They leave {(master == null ? Lore.Holder(r.Id) : NameOf(master))} in one night, and " + (ours ? $"follow {NameOf(h)}, who told them." : $"ask {NameOf(h)}, who told them, about the Reds. They do not like the answer, and join the Rising."), r.Id, attacker: h.Seat, defender: master?.Seat ?? Region.Minor, tale: new("") { Detail = ours ? "ours" : "rising" });
     }
     /// <summary>War bands that have been lied to go home, wherever they serve. Returns how many. Those of the House that told them the truth stay.</summary>
     int Desert(House teller)
     {
-        int gone = 0; foreach (var h in S.Houses.Where(h => h != teller && h.Obsidians > 0)) { gone += h.Obsidians; Tell(h, NewsKind.Bad, $"Your Obsidians have heard that Golds are no gods. {(h.Obsidians == 1 ? "The war band that followed" : $"All {h.Obsidians} war bands that followed")} you left in the night."); h.Obsidians = 0; }
+        int gone = 0; foreach (var h in S.Houses.Where(h => h != teller && h.Obsidians > 0)) { gone += h.Obsidians; Tell(h, NewsKind.Bad, $"Your Obsidians have heard that Golds are no gods. {(h.Obsidians == 1 ? "The war band that followed" : $"All {h.Obsidians} war bands that followed")} you left in the night.", tale: Own with { Event = S.Happenings.Count }); h.Obsidians = 0; }
         return gone;
     }
 }

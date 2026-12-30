@@ -127,12 +127,12 @@ public sealed class CityMesh
     public int Triangles => ix.Count / 3;
 
     /// <summary>A flat face, its corners counted clockwise as seen from outside.</summary>
-    public void Quad(Vector3 a, Vector3 b, Vector3 d, Vector3 e, string surface, Vector2? size = null, float shadeBelow = 1)
+    public void Quad(Vector3 a, Vector3 b, Vector3 d, Vector3 e, string surface, Vector2? size = null, float shadeBelow = 1, Rect2? part = null)
     {
         var s = CityParts.Surfaces[surface]; var up = (b - a).Cross(d - a) + (d - a).Cross(e - a); if (up.LengthSquared() < 1e-6f) return; up = -up.Normalized(); int k = v.Count; float w = size?.X ?? a.DistanceTo(b), h = size?.Y ?? b.DistanceTo(d);
-        // Whole windows only. A news screen always shows one whole picture.
+        // Whole windows only. A news screen always shows one whole picture, or the part that is asked for: see CityScreens.Part.
         if (s.Columns > 0) { w = Math.Max(1, MathF.Round(w / (s.W / s.Columns))) / s.Columns; h = Math.Max(1, MathF.Round(h / (s.H / s.Rows))) / s.Rows; } else { w /= s.W; h /= s.H; }
-        v.AddRange([a, b, d, e]); uv.AddRange(surface == "news" ? [new(1, 0), new(0, 0), new(0, -1), new(1, -1)] : [new(0, 0), new(w, 0), new(w, -h), new(0, -h)]); var low = new Color(Mark.R * shadeBelow, Mark.G, Mark.B, Mark.A); c.AddRange([low, low, Mark, Mark]); for (int i = 0; i < 4; i++) { n.Add(up); uv2.Add(new(s.Layer, 0)); } ix.AddRange([k, k + 1, k + 2, k, k + 2, k + 3]);
+        v.AddRange([a, b, d, e]); var shown = part ?? new Rect2(0, 0, 1, 1); uv.AddRange(surface == "news" ? [new(shown.End.X, shown.End.Y - 1), new(shown.Position.X, shown.End.Y - 1), new(shown.Position.X, shown.Position.Y - 1), new(shown.End.X, shown.Position.Y - 1)] : [new(0, 0), new(w, 0), new(w, -h), new(0, -h)]); var low = new Color(Mark.R * shadeBelow, Mark.G, Mark.B, Mark.A); c.AddRange([low, low, Mark, Mark]); for (int i = 0; i < 4; i++) { n.Add(up); uv2.Add(new(s.Layer, 0)); } ix.AddRange([k, k + 1, k + 2, k, k + 2, k + 3]);
     }
     /// <summary>A flat level polygon, counted as in Plate.Rim. Below turns it to face down.</summary>
     public void Level(Vector2[] rim, float y, string surface, bool below = false)

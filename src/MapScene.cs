@@ -59,7 +59,8 @@ public partial class MapStage
     {
         if (built == w) return; Unbuild(); built = w; surface = HasSurface(w); hold = 0; unroll.Set(0); var p = solar.Of(w);
         stage.AddChild(body = new MapBody(MapArt.Of(w), surface ? "globe" : "body", true)); body.Follow(p.Body);
-        body.Skin.SetShaderParameter(Param.Relief, surface ? MapArt.Of(w).Relief : 0f); detail = reveal = chosen = 0; Preload(w);
+        body.Skin.SetShaderParameter(Param.Relief, surface ? MapArt.Of(w).Relief : 0f); if (showcase) body.Skin.SetShaderParameter(Param.DomeCount, 0); // The shields over the cities look like bubbles behind the title.
+        detail = reveal = chosen = 0; Preload(w);
         if (surface)
         {
             body.Skin.SetShaderParameter(Param.Lamp, w == World.Luna ? new Color("ffc981") : new Color("ffb861")); body.Skin.SetShaderParameter(Param.AlbedoBig, MapArt.Plain(Colors.Black)); body.Skin.SetShaderParameter(Param.Clouds, MapArt.Plain(Colors.Black));
@@ -185,8 +186,8 @@ public partial class MapStage
         }
         // Moons around a gas giant, as fractions of the free space. The last number is the radius of the moon.
         (int Id, float X, float Y, float R)[] at = w == World.Belt ? [(Lore.Hildas, .240f, -.120f, .185f), (Lore.Ceres, -.250f, .085f, .185f)] : w == World.Jupiter
-            ? [(Dockyards, .315f, -.200f, .067f), (GanymedeMoon, .315f, -.200f, .067f), (Lore.Io, -.385f, .225f, .080f), (Lore.Europa, -.02f, .305f, .070f), (Lore.Callisto, .345f, .245f, .080f)]
-            : [(Lore.Titan, .335f, .225f, .100f), (Lore.Iapetus, -.37f, .165f, .078f), (Lore.Enceladus, .315f, -.30f, .068f)];
+            ? [(Dockyards, .315f, -.200f, .067f), (GanymedeMoon, .315f, -.200f, .067f), (Lore.Io, -.305f, .250f, .080f), (Lore.Europa, -.02f, .305f, .070f), (Lore.Callisto, .345f, .245f, .080f)]
+            : [(Lore.Titan, .335f, .225f, .100f), (Lore.Iapetus, -.315f, .200f, .078f), (Lore.Enceladus, .315f, -.30f, .068f)];
         float spare = Math.Clamp(W / H, 1, 1.9f);
         if (Hollow(w)) p.R = .30f * S; else if (w == World.Jupiter) { p.Globe = mid + new Vector2(-.13f * W, -.10f * H); p.R = .315f * S; } else { p.Globe = mid + new Vector2(-.07f * W, -.09f * H); p.R = Math.Min(.172f * W, .235f * S); }
         // The flat arrangement is a plain row, in the order of their orbits.
@@ -212,7 +213,7 @@ public partial class MapStage
     void ShowStage(World w, float close, float dt)
     {
         if (body == null) return; float e = MapGeo.Ease(Unrolled); LoadGlobe(w); bool stays = w == Current;
-        detail = MapGeo.Damp(detail, loadedAll ? 1 : 0, 6, dt); reveal = MapGeo.Damp(reveal, showcase || View == null || !stays || close < .4f ? 0 : 1, stays ? 5 : 9, dt); chosen = MapGeo.Damp(chosen, showcase || !stays ? 0 : 1, 6, dt);
+        detail = MapGeo.Damp(detail, loadedAll ? 1 : 0, 6, dt); reveal = MapGeo.Damp(reveal, showcase || View == null || !stays || close < .4f ? 0 : 1, stays ? 5 : 9, dt); chosen = MapGeo.Damp(chosen, showcase || !stays || act != null ? 0 : 1, 6, dt);
         body.Turn = turn; var planet = solar.Of(w); body.Hover = planet.Hover; body.Stand(ball, ballSize, Transform3D.Identity); var sun = MapGeo.Sun;
         if (surface)
         {
@@ -220,6 +221,12 @@ public partial class MapStage
             if (lit) body.Skin.SetShaderParameter(Param.Lift, glowing); if (fresh) body.Skin.SetShaderParameter(Param.Reach, targets); fresh = false; body.Skin.SetShaderParameter(Param.Blaze, blaze); body.Skin.SetShaderParameter(Param.Dusk, dusk);
             body.Skin.SetShaderParameter(Param.Detail, detail); body.Skin.SetShaderParameter(Param.Reveal, reveal);
             var sel = Selected >= 0 && Selected < Lore.Regions.Length ? Lore.Regions[Selected] : null; body.Skin.SetShaderParameter(Param.Selected, sel != null && sel.World == w && !sel.Satellite ? Selected : -1); body.Skin.SetShaderParameter(Param.SelectedOn, chosen);
+            if (sel != null)
+            {
+                // The grid stands on its point, like the marks, and its dots are always about seven pixels apart.
+                double la = MapGeo.Rad(sel.Lat), lo = MapGeo.Rad(sel.Lon); Vector3 east = new((float)Math.Cos(lo), 0, (float)-Math.Sin(lo)), north = new((float)(-Math.Sin(la) * Math.Sin(lo)), (float)Math.Cos(la), (float)(-Math.Sin(la) * Math.Cos(lo))), a = (east + north).Normalized();
+                body.Skin.SetShaderParameter(Param.GridA, new Vector4(a.X, a.Y, a.Z, MathF.Pow(2, MathF.Round(MathF.Log2(Math.Max(Per * MathF.PI / 180, .1f) / 7))))); body.Skin.SetShaderParameter(Param.GridB, (north - east).Normalized());
+            }
         }
         body.Show(planet.Sun, dt, surface ? e : 0);
 

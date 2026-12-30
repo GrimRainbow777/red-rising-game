@@ -36,7 +36,9 @@ uniform float lift[48];                   // hover, 0 to 1
 uniform float reach[48];                  // from the selected province: 1 for own land next to it, 2 for land it can attack
 uniform int selected = -1;
 uniform float selected_on = 0.0;
-uniform vec3 mark : source_color = vec3(1.0, 0.95, 0.8);
+uniform vec4 grid_a = vec4(0.7, 0.7, 0.0, 0.55);  // the dots on land within reach: one direction of their grid with their number in one degree, and the other direction
+uniform vec3 grid_b = vec3(-0.7, 0.7, 0.0);
+uniform vec3 mark : source_color = vec3(0.98, 0.98, 0.97);
 
 // Bubbles of force over the great cities: clear in the middle, bright where the eye grazes them, with waves that run down their sides.
 vec3 shields(Place p, vec3 up, vec3 east, vec3 north, vec3 look, float day) {
@@ -150,7 +152,7 @@ void fragment() {
 	// On water it stays close to the edge and is stronger there: over blue, a wide tint would turn one House into the color of another.
 	float band = exp(-max(deep - 0.1, 0.0) * mix(1.35, 0.55, land));
 	vec3 paint = own.rgb * (0.10 + 1.05 * pow(luma(ground) + mix(0.014, 0.001, land), 0.62));
-	vec3 terrain = mix(ground, paint, wash * (mix(0.02, 0.12, land) + mix(0.66, 0.42, land) * band));
+	vec3 terrain = mix(ground, paint, wash * (mix(0.03, 0.14, land) + mix(0.70, 0.50, land) * band));
 	vec3 lit = terrain * light;
 
 	// ---- the sea mirrors the sun and, towards the edge of the disc, the sky
@@ -186,29 +188,30 @@ void fragment() {
 	col += own.rgb * wash * (mix(band * band * 0.10, band * 0.094, day) + 0.008 * land) * mix(0.40, 1.5, sqrt(luma(ground))) * mix(1.0 + 0.7 * day, 1.0, land);
 
 	// ---- borders, hover and selection
-	float seam = 1.0 - smoothstep(0.04 + px * 0.30, 0.04 + px * 1.5, edge);
-	float thin = clamp(px * 1.6, 0.05, 0.6), stripe = smoothstep(thin * 0.9, thin * 1.7, deep) * (1.0 - smoothstep(thin * 3.6, thin * 4.8, deep));
-	// The ground gets darker beside the stripe, because some seas have nearly the color of a House.
-	col *= 1.0 - 0.40 * wash * outer * smoothstep(thin * 0.9, thin * 1.7, deep) * (1.0 - smoothstep(thin * 4.0, thin * 9.0, deep));
-	col = mix(col, own.rgb * (0.66 + 0.36 * day), stripe * wash * outer * 0.94);
-	col *= 1.0 - seam * mix(0.32, mix(0.60, 0.86, own.a), outer) * on;
-	// Between two provinces of one House runs a thin line in its color, with a shadow that keeps it apart from the mountains.
-	float inside = wash * (1.0 - outer), nib = min(px, 0.3);
+	// Drawn like the frontiers of a printed map: a dark gap where two realms meet, on either side a crisp line in the color of the House with a hairline behind it, and the tint of the land fading inwards.
+	float pen = clamp(px, 0.028, 0.36), seam = 1.0 - smoothstep(0.03 + pen * 0.25, 0.03 + pen * 1.15, edge), from = 0.03 + pen * 0.75;
+	float stripe = smoothstep(from, from + pen * 0.8, deep) * (1.0 - smoothstep(from + pen * 2.5, from + pen * 3.4, deep));
+	float hair = smoothstep(from + pen * 5.2, from + pen * 5.9, deep) * (1.0 - smoothstep(from + pen * 6.1, from + pen * 6.9, deep)) * smoothstep(0.34, 0.24, px);
+	// The ground gets darker beside the line, because some seas have nearly the color of a House.
+	col *= 1.0 - 0.34 * wash * outer * smoothstep(from, from + pen, deep) * (1.0 - smoothstep(from + pen * 3.5, from + pen * 9.0, deep));
+	col = mix(col, own.rgb * (0.70 + 0.36 * day), max(stripe * 0.97, hair * 0.55) * wash * outer);
+	col *= 1.0 - seam * mix(0.32, mix(0.60, 0.90, own.a), outer) * on;
+	// Between two provinces of one House runs a thin line in its color, with a shadow that keeps it apart from the mountains. Land of the minor Houses gets a pale one.
+	float inside = on * (1.0 - outer) * (id < 48 ? 1.0 : 0.0), nib = min(px, 0.3); vec3 tone = mix(vec3(0.62, 0.62, 0.60), own.rgb, own.a);
 	col *= 1.0 - 0.42 * inside * (1.0 - smoothstep(nib, nib * 3.4, edge));
-	col = mix(col, own.rgb * (0.50 + 0.36 * day), 0.72 * inside * (1.0 - smoothstep(nib * 0.55, nib * 1.25, edge)));
+	col = mix(col, tone * (0.50 + 0.36 * day), 0.72 * inside * (1.0 - smoothstep(nib * 0.55, nib * 1.25, edge)));
 	col += (plain * 0.30 + mix(vec3(0.030), own.rgb * 0.07, own.a) * mix(0.35, 1.3, sqrt(luma(ground)))) * hot * on * (0.3 + 0.7 * day);
-	float pen = min(px, 0.6);   // the distance is only known up to 3 degrees, so on a very small map the outlines get thinner
 	col += beam * hot * on * 0.55 * smoothstep(pen * 0.5, pen * 1.2, edge) * (1.0 - smoothstep(pen * 2.0, pen * 3.0, edge));
 	if (near > 0.0) {
-		// Quiet slanted strokes along the border of land that can be reached.
-		float slant = abs(fract((uv.x * 360.0 * sin(uv.y * PI) + uv.y * 180.0) * 0.55) - 0.5) * 2.0, soft = fwidth(uv.y) * 180.0 * 1.3;
-		float hatch = smoothstep(0.52 - soft, 0.52 + soft, slant) * exp(-max(edge - 0.7, 0.0) * 0.9) * (1.0 - smoothstep(2.0, 2.9, edge)) * smoothstep(thin * 2.0, thin * 3.0, edge);
-		col = mix(col, near > 1.5 ? vec3(1.0, 0.50, 0.26) : vec3(0.86, 0.93, 1.0), hatch * 0.80 * selected_on * on);
+		// A band of fine dots along the border of land that can be reached. They stand on a grid that is cut through the globe around the selected province, so they are even everywhere near it.
+		float la = (0.5 - uv.y) * PI, lo = (uv.x - 0.5) * TAU; vec3 spot = vec3(cos(la) * sin(lo), sin(la), cos(la) * cos(lo));
+		vec2 cell = fract(asin(clamp(vec2(dot(spot, grid_a.xyz), dot(spot, grid_b)), -1.0, 1.0)) * 180.0 / PI * grid_a.w) - 0.5; float soft = px * grid_a.w;
+		float dots = (1.0 - smoothstep(0.18 - soft * 0.6, 0.18 + soft * 0.6, length(cell))) * exp(-max(edge - pen * 5.0, 0.0) * 0.75) * (1.0 - smoothstep(2.2, 2.95, edge)) * smoothstep(pen * 4.0, pen * 5.0, edge);
+		col = mix(col, near > 1.5 ? vec3(1.0, 0.33, 0.25) : vec3(0.97, 0.97, 0.96), dots * 0.92 * selected_on * on);
 	}
 	if (id == selected && selected_on > 0.0) {
-		float beat = 0.5 + 0.5 * sin(TIME * 2.6);
-		float rim = smoothstep(pen * 0.4, pen * 1.1, edge) * (1.0 - smoothstep(pen * 3.4, pen * 4.4, edge));
-		col += (beam * exp(-edge * 1.5) * (0.12 + 0.20 * beat) + plain * 0.16) * selected_on * on;
+		float rim = smoothstep(from * 0.8, from * 0.8 + pen * 0.7, edge) * (1.0 - smoothstep(from + pen * 1.8, from + pen * 2.6, edge));
+		col += (beam * exp(-edge * 2.2) * 0.05 + plain * 0.16) * selected_on * on;
 		col = mix(col, beam * 1.35, rim * selected_on * on);
 	}
 	// A new owner arrives, and fire falls from the sky.

@@ -15,6 +15,7 @@ using static Sim;
 // dotnet run --project Tests -c Release -- odds 200        how often attacks succeed, compared with the forecast on the screen
 // dotnet run --project Tests -c Release -- uses 1000       what each choice is worth: orders, reforms, people or events
 // dotnet run --project Tests -c Release -- speed           times the computer opponent
+// dotnet run --project Tests -c Release -- hc 40           prints stories of the HC to read (any word after it picks a kind, such as battle or duel)
 
 if (args.Length > 1 && args[0] == "export-worlds")
 {
@@ -22,6 +23,7 @@ if (args.Length > 1 && args[0] == "export-worlds")
     File.WriteAllText(args[1], System.Text.Json.JsonSerializer.Serialize(Lore.Regions.Select(r => new { r.Id, World = r.World.ToString(), r.Name, r.Kind, r.Lat, r.Lon, r.Satellite, r.Links }), new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
     return 0;
 }
+if (args is ["hc", var many, ..] && int.TryParse(many, out int shown)) { BroadcastTests.Print(shown, args.Length > 2 ? args[2] : ""); return 0; }
 if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "skill" or "speed" or "players" or "curve" or "drama" or "odds" or "uses")
 {
     int n = args.Skip(1).Select(a => int.TryParse(a, out int x) ? x : 0).FirstOrDefault(x => x > 0);
@@ -59,6 +61,7 @@ void Check(string name, Func<bool> test)
 }
 var sizes = Enum.GetValues<MapSize>();
 if (args is ["realm"]) { RealmTests.Run(Check); return failed; }
+if (args is ["hc"] or ["hc", "only", _]) { BroadcastTests.Run(args.Length == 1 ? Check : (name, test) => { if (name.Contains(args[2])) Check(name, test); }); return failed; }
 /// Puts a match into a known state: House 0 and House 1 with the given provinces, and quiet minor Houses everywhere else.
 Engine Set(MapSize map, int[] mine, int[] theirs, int troops = 10, int houses = 2, int turns = 40)
 {
@@ -976,6 +979,10 @@ Check("Every size and House count plays to the end with sane numbers", () =>
     return true;
 });
 Check("Very short, very long and odd matches also finish", () => { Parallel.ForEach(new[] { 1, 5, 12, 15, 25, 300 }, Threads, t => { foreach (var m in sizes) Play(Config((ulong)t, t, 3, map: m)); }); return true; });
+
+// ---------------------------------------------------------------- the HC
+
+BroadcastTests.Run(Check);
 
 // ---------------------------------------------------------------- the tutorial
 

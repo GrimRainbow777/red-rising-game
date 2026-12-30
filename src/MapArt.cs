@@ -135,7 +135,7 @@ public static class Param
 {
     public static readonly StringName AirDust = "air_dust", AirFine = "air_fine", AirHigh = "air_high", AlbedoBig = "albedo_big", Amount = "amount", Bend = "bend", Blaze = "blaze",
         CentreLat = "centre_lat", CentreLon = "centre_lon", CloudAmount = "cloud_amount", CloudShift = "cloud_shift", Clouds = "clouds", Coarse = "coarse",
-        Detail = "detail", Dim = "dim", Dusk = "dusk", DomeCount = "dome_count", Domes = "domes", Eye = "eye", Fields = "fields", Front = "front", FrontAt = "front_at", Gap = "gap", Gas = "gas", Grain = "grain", Head = "head", Hover = "hover", Ice = "ice",
+        Detail = "detail", Dim = "dim", Dusk = "dusk", DomeCount = "dome_count", Domes = "domes", Eye = "eye", Fields = "fields", Front = "front", FrontAt = "front_at", Gap = "gap", Gas = "gas", Grain = "grain", GridA = "grid_a", GridB = "grid_b", Head = "head", Hover = "hover", Ice = "ice",
         Ids = "ids", Lamp = "lamp", LampDay = "lamp_day", Lift = "lift", Light = "light", Lived = "lived", Lump = "lump", NormalBig = "normal_big", Normals = "normals",
         Owner = "owner", Owners = "owners", OwnersWas = "owners_was", Pixel = "pixel", Reach = "reach", Realm = "realm", RealmWas = "realm_was", Relief = "relief", Reveal = "reveal", RingSize = "ring_size", RingTex = "ring_tex",
         RingUp = "ring_up", Selected = "selected", SelectedOn = "selected_on", Shift = "shift", Span = "span",

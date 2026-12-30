@@ -46,16 +46,16 @@ public partial class Guide : Control
     /// <summary>In the first chapters only what a step needs can be clicked. From this one on the player is free.</summary>
     const int Open = 4;
     readonly GameScreen g = null!; readonly List<Step> steps = []; Step? step; Lesson L => g.Match.Lesson!; PlayerView V => g.V;
-    readonly GuideShade shade = new(); readonly GuideCard card = new(); readonly GuideArrow arrow = new(); readonly PanelContainer waiting = new(), caption = new();
+    readonly GuideShade shade = new(); readonly GuideCard card = new(); readonly GuideFrame ring = new(); readonly PanelContainer waiting = new(), caption = new();
     int turn, selected = -1; double sinceTick, sinceTurn = 9, sinceStep, remarkLeft, lost, away; int slips; string said = "", remark = "", gift = ""; Way? way; Control? target, seen; Vector2 at; bool placed;
 
     public Guide() { }
     public Guide(GameScreen game) { g = game; MouseFilter = MouseFilterEnum.Ignore; Write(); }
     public override void _Ready()
     {
-        this.Fill(); shade.Blocked = Blocked; this.Add(shade).Fill(); shade.GuiInput += Slip; this.Add(arrow).Visible = false; this.Add(card).Visible = false; g.Aside = GuideCard.Wide + 24;
-        this.Add(waiting).Visible = false; waiting.AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); this.Add(caption).Quiet().Visible = false; var s = Kit.Glass(0); s.ContentMarginLeft = s.ContentMarginRight = 18; s.ContentMarginTop = s.ContentMarginBottom = 9; caption.AddThemeStyleboxOverride("panel", s);
-        caption.Add(Kit.Label("This is what happened when the turn ended. Watch, or click to skip it.", 17, Ui.Text, Ui.Medium)).Quiet();
+        this.Fill(); shade.Blocked = Blocked; this.Add(shade).Fill(); shade.GuiInput += Slip; this.Add(ring).Fill().Visible = false; this.Add(card).Visible = false; g.Aside = GuideCard.Slim + 24;
+        this.Add(waiting).Visible = false; waiting.AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); this.Add(caption).Quiet().Visible = false; var s = Ui.Box(Ui.Silver); s.ContentMarginLeft = s.ContentMarginRight = 20; s.ContentMarginTop = s.ContentMarginBottom = 9; caption.AddThemeStyleboxOverride("panel", s);
+        caption.Add(Kit.Label("The HC shows what happened when the turn ended. Watch, or click to skip it.", 16, Ui.Onyx, Ui.Medium)).Quiet();
         turn = V.Turn; if (L.PlansTurn == V.Turn) foreach (var o in L.Plans.ToList()) if (g.Why(o) == null) g.Orders.Add(o);
         if (g.Orders.Any(o => o.Kind == OrderKind.Answer) && !g.Map.Playing) g.NextDecision();
         Go(Math.Max(0, steps.FindIndex(x => x.Id == L.Step) is >= 0 and var n ? n : steps.FindIndex(x => x.Chapter == L.Chapter)), resumed: L.Step != "");
@@ -75,12 +75,16 @@ public partial class Guide : Control
     {
         // Nothing to do here, or already done.
         while (n < steps.Count && !resumed && steps[n].Skip?.Invoke() == true) n++;
-        if (n >= steps.Count) { step = null; card.Visible = arrow.Visible = false; L.Learned = [.. Enumerable.Range(0, Chapters.Length)]; Teach.Done = true; Keep(); return; }
+        if (n >= steps.Count) { step = null; card.Visible = false; ring.Visible = false; L.Learned = [.. Enumerable.Range(0, Chapters.Length)]; Teach.Done = true; Keep(); return; }
         bool other = step?.Chapter != steps[n].Chapter; step = steps[n]; L.Step = step.Id; L.Chapter = step.Chapter; if (!resumed) L.Since = V.Turn; for (int i = 0; i < step.Chapter; i++) if (!L.Learned.Contains(i)) L.Learned.Add(i); if (step.Title != "" && !L.Learned.Contains(step.Chapter)) L.Learned.Add(step.Chapter);
         sinceStep = remarkLeft = 0; slips = 0; way = null; target = seen = null; placed &= !other; selected = g.Selected; hovered = 0; dragged = 0; wheeled = 0; gift = "";
         Arrange(); Keep(); if (other) g.Refresh(); if (Ways().FirstOrDefault(w => w.Province >= 0) is { } p && g.Window == null && g.Selected != p.Province) g.Map.Focus(p.Province);
         Tick();
     }
+#if DEBUG
+    public string Steps4Test => string.Join("\n", steps.GroupBy(s => s.Chapter).Select(c => $"{c.Key + 1}: {string.Join(' ', c.Select(s => s.Id))}"));
+    public void Go4Test(string id) { if (steps.FindIndex(s => s.Id == id) is >= 0 and var n) Go(n); }
+#endif
     void Next() { if (step != null) Go(steps.IndexOf(step) + 1); }
     void Return(string id) { if (steps.FindIndex(x => x.Id == id) is >= 0 and var n && steps[n] != step) Go(n); }
 
@@ -100,12 +104,12 @@ public partial class Guide : Control
     /// <summary>Writes the match to disk with the lesson and the plans of this turn.</summary>
     public string? Keep() { L.Plans = [.. g.Orders]; L.PlansTurn = V.Turn; return g.Match.Keep(); }
 
-    public void Pause(bool on) { L.Paused = on; g.Aside = on ? 0 : GuideCard.Wide + 24; if (!on && step != null) { L.Since = V.Turn; Arrange(); } Keep(); g.Refresh(); }
+    public void Pause(bool on) { L.Paused = on; g.Aside = on ? 0 : GuideCard.Slim + 24; if (!on && step != null) { L.Since = V.Turn; Arrange(); } Keep(); g.Refresh(); }
     /// <summary>Leaves the rest of the chapter out, and everything up to another one. What the player would have won in it is given to them.</summary>
     public void SkipTo(int chapter)
     {
         if (chapter >= Chapters.Length) { Go(steps.Count); return; }
-        List<int> won = []; g.Match.Prepare(s => { won = Tutorial.CatchUp(s, chapter); return true; }); g.Reload(); L.Paused = false; g.Aside = GuideCard.Wide + 24; Go(steps.FindIndex(s => s.Chapter == chapter)); g.Refresh();
+        List<int> won = []; g.Match.Prepare(s => { won = Tutorial.CatchUp(s, chapter); return true; }); g.Reload(); L.Paused = false; g.Aside = GuideCard.Slim + 24; Go(steps.FindIndex(s => s.Chapter == chapter)); g.Refresh();
         if (won.Count > 0) gift = $"I took the liberty: {string.Join(" and ", won.Select(Lore.InText))} {(won.Count == 1 ? "is" : "are")} ours.";
     }
 
@@ -158,10 +162,10 @@ public partial class Guide : Control
     {
         if (!IsInstanceValid(g) || g.IsQueuedForDeletion()) return; float dt = (float)Math.Min(delta, .1);
         if (GetIndex() != g.GetChildCount() - 1 && !g.GetChildren().OfType<Popover>().Any()) MoveToFront();
-        bool replay = g.Map.Playing; caption.Visible = replay && V.Turn <= 2 && !L.Paused; if (caption.Visible) { caption.ResetSize(); caption.Position = new((g.Size.X - caption.Size.X) / 2, g.Size.Y - 80); }
+        bool replay = g.Map.Playing; caption.Visible = replay && V.Turn <= 2 && !L.Paused; if (caption.Visible) { caption.ResetSize(); caption.Position = new((g.Size.X - caption.Size.X) / 2, 26); }
         Unfold(g.Get<HudColors>(), "colors"); Unfold(g.Get<HudGoal>(), "goal");
         if (V.Over && !Teach.Done) Teach.Done = true; bool quiet = replay || V.Over || Aside || step == null; Wait(L.Paused && !g.Busy && !replay && !V.Over);
-        if (quiet || L.Paused) { card.Visible = arrow.Visible = false; shade.Hole = shade.Open = null; shade.Dark = 0; shade.Move(dt); if (step != null && !replay && !V.Over && !L.Paused && V.Turn != turn) Tick(); return; }
+        if (quiet || L.Paused) { card.Visible = false; shade.Hole = shade.Open = null; shade.Dark = 0; shade.Move(dt); ring.Lie(shade.Frame, shade.Ring, side, dt); if (step != null && !replay && !V.Over && !L.Paused && V.Turn != turn) Tick(); return; }
         sinceStep += delta; sinceTick += delta; sinceTurn += delta; if (remarkLeft > 0 && (remarkLeft -= delta) <= 0) remark = ""; if (remarkLeft <= 0) remark = "";
         if (sinceTick > .1) { sinceTick = 0; Tick(); if (step == null) return; }
         // Whoever has lost sight of a province is shown the way back to it, on the globe if need be, but not while they are turning the globe.
@@ -178,7 +182,7 @@ public partial class Guide : Control
     {
         var c = Chapters[step!.Chapter]; var mine = steps.Where(s => s.Chapter == step.Chapter).ToList(); bool late = sinceStep > 25 || slips > 2, stuck = step.Done != null && late;
         string words = way?.Do ?? ""; if (words != "" && way is { Province: >= 0 } p && Spot() == null && !g.Map.Flying) words = $"Drag the globe until you see {Lore.InText(p.Province)}, and click it.";
-        card.Show(new($"Chapter {step.Chapter + 1} of {Chapters.Length}: {c.Name}", mine.IndexOf(step), mine.Count, remark != "" ? remark : said, words, step.Done == null && (words == "" || late) ? step.Next == "" ? "Next" : step.Next : "", step.Title == "" ? null : step.Title, gift != "" ? gift : step.Gift == "" ? null : step.Gift, stuck ? step.Help != null || step.Plan != null || step.EndsTurn ? "Do it for me" : "Go on without it" : null, remark != ""), Next, Assist, () => LessonDialog.Show(g));
+        card.Show(new(c.Name, mine.IndexOf(step), mine.Count, remark != "" ? remark : said, words, step.Done == null && (words == "" || late) ? step.Next == "" ? "Next" : step.Next : "", step.Title == "" ? null : step.Title, gift != "" ? gift : step.Gift == "" ? null : step.Gift, stuck ? step.Help != null || step.Plan != null || step.EndsTurn ? "Do it for me" : "Go on without it" : null, remark != "", $"{step.Chapter + 1} of {Chapters.Length}", g.Busy), Next, Assist, () => LessonDialog.Show(g));
         card.Visible = true;
     }
     /// <summary>For the tests: as if the player had waited for a long time.</summary>
@@ -192,8 +196,8 @@ public partial class Guide : Control
     void Wait(bool on)
     {
         if (on == waiting.Visible) return; waiting.Visible = on; waiting.Clear(); if (!on) return;
-        var b = waiting.Add(new Tile(() => Pause(false), "Go on with the lessons\nFestus is waiting. He is used to it.", 10, 6, Ui.Glass)); var r = b.Body.Add(Kit.Row(10)); r.Add(Steward.Portrait(40)); r.Add(Kit.Label("Go on", 16, Ui.Text, Ui.Medium)); waiting.ResetSize();
-        waiting.Position = new(GameScreen.Edge * 2 + GameScreen.OrdersWidth, g.Size.Y - 78);
+        var b = waiting.Add(new Tile(() => Pause(false), "Go on with the lessons\nFestus is waiting. He is used to it.", 8, 7, Ui.Glass)); var r = b.Body.Add(Kit.Row(12)); r.Add(Steward.Portrait(56)); var c = r.Add(Kit.Col(2)).Mid(); c.Add(Steward.Plate()); c.Add(Kit.Label("Go on with the lessons", 15, Ui.Dim)); r.Add(Kit.Gap(0));
+        Callable.From(() => { if (!IsInstanceValid(waiting)) return; waiting.ResetSize(); var orders = g.Get<HudOrders>().GetGlobalRect(); waiting.Position = new(orders.Position.X, orders.Position.Y - GameScreen.Edge - waiting.Size.Y); }).CallDeferred();   // it knows its size only once it has been laid out
     }
 
     // ------------------------------------------------------------ where things are
@@ -219,14 +223,25 @@ public partial class Guide : Control
     }
     void Point(float dt)
     {
-        var aim = Aimed(); bool pin = way is { Province: >= 0 }, map = step!.Globe || pin; var hole = aim?.Grow(pin ? 0 : 4);
+        var aim = Aimed(); bool pin = way is { Province: >= 0 }, map = step!.Globe || pin; var hole = aim?.Grow(pin ? 0 : 4).Intersection(new Rect2(default, g.Size).Grow(-6));   // something at the edge of the screen keeps a whole frame
         if (hole is { } h && (shade.Hole == null || shade.Hole.Value.GetCenter().DistanceTo(h.GetCenter()) > 90)) shade.Jump(h);
-        shade.Hole = hole; shade.Radius = pin ? 18 : 9; shade.Dark = step.Bright ? 0 : g.Window != null ? hole == null ? 0 : .30f : step.Globe && aim == null ? 0 : Strict ? .58f : .22f;
+        shade.Hole = hole; shade.Dark = step.Bright ? 0 : g.Window != null ? hole == null ? 0 : .30f : step.Globe && aim == null ? 0 : Strict ? .58f : .22f;
         shade.Open = pin ? null : step.Globe ? g.Map.Clear.Grow(20) : step.Panel && Side() is { } p ? p : null; shade.Move(dt); Place(hole, dt);
-        arrow.Visible = hole != null && !step.OnDialog; if (hole is not { } f) return;
-        // The arrow stands on the side of the frame that looks towards the card.
-        var from = card.GetGlobalRect().GetCenter(); var mid = f.GetCenter(); var d = from - mid; var at = card.GetGlobalRect(); bool wide = !step.Bright && (at.Position.X > f.End.X || at.End.X < f.Position.X) && at.Position.Y < f.End.Y && at.End.Y > f.Position.Y; var side = wide ? new Vector2(Math.Sign(d.X), 0) : new Vector2(0, Math.Sign(d.Y));
-        arrow.Tip = mid + side * (f.Size / 2 + new Vector2(6, 6)); arrow.Way = -side; if (card.GetGlobalRect().Grow(-6).HasPoint(arrow.Tip + side * 12)) arrow.Visible = false;
+        if (hole is { } f) { sinceSide += dt; if (sinceSide > .3f || f.GetCenter().DistanceTo(aside.GetCenter()) > 60) (sinceSide, aside, side) = (0, f, Free(f)); }
+        ring.Lie(shade.Frame, shade.Ring, side, dt);
+    }
+    Vector2 side; Rect2 aside; float sinceSide;
+    /// <summary>The side of the frame where the winged pyramid stands: one where it covers no words and no buttons, and if it can be the one that looks towards the card. Without such a side there is no pyramid.</summary>
+    Vector2 Free(Rect2 f)
+    {
+        var at = card.GetGlobalRect(); var mid = f.GetCenter(); var d = at.GetCenter() - mid; bool wide = (at.Position.X > f.End.X || at.End.X < f.Position.X) && at.Position.Y < f.End.Y && at.End.Y > f.Position.Y; Vector2 x = new(d.X < 0 ? -1 : 1, 0), y = new(0, d.Y < 0 ? -1 : 1);
+        var all = (wide ? new[] { x, y, -y, -x } : [y, x, -x, -y]).Select(s => (Side: s, Room: GuideFrame.Sign(f, s))).Where(o => new Rect2(default, g.Size).Encloses(o.Room)).ToList(); if (all.Count == 0) return default;
+        var over = new float[all.Count]; Look(g); int best = Array.IndexOf(over, over.Min()); return over[best] < 1 ? all[best].Side : default;   // where all is full, the frame and its corners have to do
+        void Look(Node n)
+        {
+            foreach (var c in n.GetChildren()) if (c is not (MapStage or CityStage or CanvasItem { Visible: false }) && c != this) { if (c is Label { Text: not "" } or BaseButton) { var r = ((Control)c).GetGlobalRect(); for (int i = 0; i < over.Length; i++) if (r.Intersects(all[i].Room)) over[i] += 1; } Look(c); }
+            if (n == g) for (int i = 0; i < over.Length; i++) if (at.Grow(-2).Intersects(all[i].Room)) over[i] += 20;
+        }
     }
     Rect2? Side() { var p = g.Get<SidePanel>(); return p.Visible && p.GetChildCount() > 0 && p.GetChild(0) is Control { Visible: true } f ? f.GetGlobalRect() : null; }
 
@@ -241,7 +256,7 @@ public partial class Guide : Control
         else if (step!.Bright) want = Fit(new(edge, g.Get<HudOrders>().Position.Y - 12 - size.Y)).Position;
         else
         {
-            var clear = g.Map.Clear; var spots = new List<Vector2> { clear.Position, new(clear.End.X - size.X, clear.Position.Y), new(clear.Position.X, clear.End.Y - size.Y), new(clear.End.X - size.X, clear.End.Y - size.Y), new(clear.GetCenter().X - size.X / 2, clear.End.Y - size.Y) }; const float gap = 34;
+            var clear = g.Map.Clear; var spots = new List<Vector2> { clear.Position, new(clear.End.X - size.X, clear.Position.Y), new(clear.Position.X, clear.End.Y - size.Y), new(clear.End.X - size.X, clear.End.Y - size.Y), new(clear.GetCenter().X - size.X / 2, clear.End.Y - size.Y) }; const float gap = 54;
             if (aim is { } a) spots.AddRange([new(a.End.X + gap, a.GetCenter().Y - size.Y / 2), new(a.Position.X - gap - size.X, a.GetCenter().Y - size.Y / 2), new(a.GetCenter().X - size.X / 2, a.End.Y + gap), new(a.GetCenter().X - size.X / 2, a.Position.Y - gap - size.Y), new(a.Position.X, a.End.Y + gap), new(a.Position.X, a.Position.Y - gap - size.Y)]);
             var keep = new List<(Rect2 Area, float Weight)>(); if (aim is { } x) keep.Add((x.Grow(22), 30)); if (step!.Hover && aim is { } over) keep.Add((new Rect2(over.Position.X, over.End.Y, 460, 290), 20)); foreach (var p in g.GetChildren().OfType<Popover>().Where(p => p.Visible)) keep.Add((p.GetGlobalRect(), 14)); if (Side() is { } side) keep.Add((side, step!.Panel || g.Selected >= 0 ? 9 : 4));
             foreach (var (p, w) in new (GamePanel, float)[] { (g.Get<HudTop>(), 4), (g.Get<HudColors>(), step!.Chapter == 3 ? 9 : 3), (g.Get<HudOrders>(), 3), (g.Get<HudWorlds>(), 3), (g.Get<HudEndTurn>(), 5), (g.Get<HudGoal>(), 5) }) if (p.IsVisibleInTree()) keep.Add((p.GetGlobalRect(), w));
@@ -263,7 +278,7 @@ public partial class Guide : Control
         // A lesson that points nowhere closes nothing, so that nobody can be stuck.
         if (!Strict || g.Busy || step!.Done != null && Aimed() == null) return false;
         if (Aimed()?.Grow(10).HasPoint(p) == true || g.GetChildren().OfType<Popover>().Any(o => o.Visible && o.GetGlobalRect().HasPoint(p))) return false;
-        if (step.Panel && Side()?.HasPoint(p) == true) return false; var top = g.Get<HudTop>().GetGlobalRect(); if (top.HasPoint(p)) return p.X < top.End.X - 104;   // the book and the menu are always open
+        if (step.Panel && Side()?.HasPoint(p) == true) return false; var top = g.Get<HudTop>().GetGlobalRect(); if (top.HasPoint(p)) return p.X < top.End.X - HudTop.Always;   // help and menu are always open
         return g.Get<HudTop>().GetParent().GetChildren().OfType<Control>().Any(c => c.Visible && (c is SidePanel ? Side()?.HasPoint(p) == true : c.GetGlobalRect().HasPoint(p)));
     }
     void Slip(InputEvent e)

@@ -60,10 +60,17 @@ public partial class CityCamera : Camera3D
         if (At.Solid != null) while (free > 12 && At.Solid(Eye(free))) free *= .96f; bool roofed = Plan.Kind.Roofed && At.Room == 0;
         var p = Eye(free); float floor = Top(new(p.X, p.Z)) + (away > 160 ? 6 : StreetEye - .15f); if (!Open(new(p.X, p.Z), p.Y)) p.Y = Math.Max(p.Y, away < 160 ? Floor(new(p.X, p.Z)) + StreetEye - .15f : floor); if (roofed) p.Y = Math.Min(p.Y, Plan.Roof(new(p.X, p.Z)) - 12);
         if (dt > 0) p = p with { Y = Position.Y + (p.Y - Position.Y) * Math.Max(ease, p.Y - Position.Y > 6 ? .5f : ease) }; p.Y = Math.Max(p.Y, Floor(new(p.X, p.Z)) + 1.2f);
+#if DEBUG
+        if (Eye4Test is { } own) { on = new(own.At.X, own.At.Z); LookAtFromPosition(own.From, own.At, Vector3.Up); Rotate(-GlobalBasis.Z.Normalized(), own.Roll); Fov = own.Wide; Near = Math.Clamp(own.From.DistanceTo(own.At) * .002f, .08f, 2); return; }
+#endif
         if (Watch4Test?.Invoke() is { } who) { p = who.At + new Vector3(who.Toward.X, 0, who.Toward.Z).Rotated(Vector3.Up, MapGeo.Rad(-az)) * (away * c) + new Vector3(0, away * s, 0); on = new(who.At.X, who.At.Z); look = who.At.Y; }
         var aim = new Vector3(on.X, look, on.Y); if (p.DistanceSquaredTo(aim) < 1) aim = p + new Vector3(a.X, -s, a.Y); LookAtFromPosition(p, aim, Vector3.Up); Near = Math.Clamp((p.Y - floor) * .03f + free * .004f, .12f, Math.Max(6, away * .006f));
     }
     /// <summary>For pictures of one person: where they are and where they look. The camera stays in front of them.</summary>
     public Func<(Vector3 At, Vector3 Toward)?>? Watch4Test;
+#if DEBUG
+    /// <summary>A camera that goes anywhere, for the pictures of the HC (Footage4Test.cs).</summary>
+    public (Vector3 From, Vector3 At, float Wide, float Roll)? Eye4Test;
+#endif
     bool Open(Vector2 p, float y) => Top(p) < y - .5f;
 }

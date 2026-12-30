@@ -27,7 +27,7 @@ public sealed partial class Engine
     {
         if (S.Lesson != null || !Balance.Capital(r.Id) || h.Triumphs.Contains(r.Id) || Balance.TriumphFame(h.Id) <= 0) return;
         h.TriumphAt = r.Id; h.TriumphUntil = S.Turn + Balance.TriumphTurns;
-        Tell(h, NewsKind.Good, $"{Upper(Place(r.Id))} has fallen to you, and custom allows its victor a Triumph. The city will wait for it until turn {h.TriumphUntil}.", r.Id);
+        Tell(h, NewsKind.Good, $"{Upper(Place(r.Id))} has fallen to you, and custom allows its victor a Triumph. The city will wait for it until turn {h.TriumphUntil}.", r.Id, new("city waits") { Sum = h.TriumphUntil });
     }
 
     void Triumph(House h, Region r, int way)
@@ -54,7 +54,7 @@ public sealed partial class Engine
         Steal();
     }
     /// <summary>Screens that were bought or switched off go back to what they were.</summary>
-    void ScreensEnd() { foreach (var h in S.Houses.Where(h => h.Screens != "" && S.Turn >= h.ScreensUntil)) { if (h.Alive) Tell(h, NewsKind.Info, h.Screens == Balance.Black ? "Your screens are lit again. Everybody pretends that they never went dark." : "Your contract with the news channels has ended. They will be themselves again tomorrow."); h.Screens = ""; } }
+    void ScreensEnd() { foreach (var h in S.Houses.Where(h => h.Screens != "" && S.Turn >= h.ScreensUntil)) { if (h.Alive) Tell(h, NewsKind.Info, h.Screens == Balance.Black ? "Your screens are lit again. Everybody pretends that they never went dark." : "Your contract with the news channels has ended. They will be themselves again tomorrow.", tale: new("screens end") { Detail = h.Screens }); h.Screens = ""; } }
 
     /// <summary>Once the Rising is public it sometimes takes the screens of a House for a minute or two.</summary>
     void Steal()
@@ -64,7 +64,7 @@ public sealed partial class Engine
         bool cut = h.Screens == Balance.Buy && rng.Chance(Balance.StealCut); string lands = $"every screen in the lands of {NameOf(h)}";
         if (!cut) { foreach (var r in Held(h)) r.Rising = Math.Min(100, r.Rising + Balance.StealRising); h.Mood(Color.Red).AddLoyalty(-Balance.StealRed); }
         Show(HappeningKind.Screens, NewsKind.Rising, cut ? $"A burning helmet appears on {lands}, and is gone after a second. The channels cut the signal." : $"The Rising steals the signal. For two minutes {lands} shows a mine, and the people who never leave it.", attacker: Region.Rebels, defender: h.Seat, success: !cut, detail: "steal");
-        if (!cut) Tell(h, NewsKind.Bad, $"The stolen broadcast costs you {Balance.StealRed:0} Red loyalty, and the Rising grows by {Balance.StealRising:0} in all your provinces. Channels that you own would have cut it off sooner.");
+        if (!cut) Tell(h, NewsKind.Bad, $"The stolen broadcast costs you {Balance.StealRed:0} Red loyalty, and the Rising grows by {Balance.StealRising:0} in all your provinces. Channels that you own would have cut it off sooner.", tale: Own);
     }
 
     /// <summary>A House that bends the story of the turn gets a part of its setbacks back, unless the true pictures come out. No story helps against what everybody saw: see Infamy.</summary>
@@ -73,7 +73,7 @@ public sealed partial class Engine
         foreach (var h in Alive.Where(h => bent.Contains(h.Seat)))
         {
             double fame = shamed.GetValueOrDefault(h.Seat) - infamy.GetValueOrDefault(h.Seat), fear = shaken.GetValueOrDefault(h.Seat);
-            if (fame < 1 && fear < 1) { double paid = Balance.PriceOf(h, new Order(OrderKind.Screens) { Key = Balance.Bend }).Influence; h.Influence += paid; Tell(h, NewsKind.Info, $"There was nothing this turn that your writers had to improve. The {paid:0} influence you had set aside for them is yours again."); continue; }
+            if (fame < 1 && fear < 1) { double paid = Balance.PriceOf(h, new Order(OrderKind.Screens) { Key = Balance.Bend }).Influence; h.Influence += paid; Tell(h, NewsKind.Info, $"There was nothing this turn that your writers had to improve. The {paid:0} influence you had set aside for them is yours again.", tale: new("nothing bent")); continue; }
             if (rng.Chance(Balance.BendRisk(h, S.RisingPublic)))
             {
                 Shame(h, Balance.BendShame);
@@ -81,7 +81,7 @@ public sealed partial class Engine
             }
             fame *= Balance.BendShare; fear *= Balance.BendShare; Honor(h, fame); foreach (var m in h.Moods) m.AddFear(fear); shamed[h.Seat] = shamed.GetValueOrDefault(h.Seat) - fame; if (fear > 0) shaken[h.Seat] -= fear;
             Show(HappeningKind.Screens, NewsKind.Politics, $"On the screens of {NameOf(h)}, " + (S.Happenings.Any(x => x.Kind is HappeningKind.Battle or HappeningKind.IronRain && (x.Success ? x.Defender : x.Attacker) == h.Seat) ? "a lost battle is a planned withdrawal, carried out in perfect order." : "every order of this turn was wise, and most of them were kind."), attacker: h.Seat, detail: Balance.Bend);
-            Tell(h, NewsKind.Good, $"People believe your version of this turn. It saves you {fame:0} standing" + (fear >= 1 ? $" and {fear:0} of the fear you live on." : "."));
+            Tell(h, NewsKind.Good, $"People believe your version of this turn. It saves you {fame:0} standing" + (fear >= 1 ? $" and {fear:0} of the fear you live on." : "."), tale: Own);
         }
         bent.Clear();
     }
@@ -106,14 +106,15 @@ public sealed partial class Engine
         var phobos = S.Regions[Lore.Phobos]; int master = phobos.Owner; if (S.DockMaster != master) { S.DockRule = DockRule.Open; S.DockMaster = -1; } bool all = S.DockRule == DockRule.Closed;
         bool Shut(House h) => master == Region.Rebels || master >= 0 && h.Seat != master && (all || h.Relations[master] == Relation.War);
         var changed = Alive.Where(h => h.DocksShut != Shut(h)).ToList(); foreach (var h in changed) h.DocksShut = !h.DocksShut;
+        Tale Dock() => new("dock toll") { Event = S.Happenings.FindIndex(x => x.Kind == HappeningKind.Docks) };
         void Say(bool shut, string whom, int seat) => Show(HappeningKind.Docks, NewsKind.War, shut ? $"{Upper(Lore.OwnerName(S, master, phobos.Id))} closes the docks of Phobos to {whom}." : $"The docks of Phobos are open again to {whom}.", phobos.Id, attacker: master, defender: seat, success: !shut);
         // When the master has just spoken for everybody, nobody needs to hear it again House by House.
         if (master == Region.Rebels && changed.Count > 0) Say(true, "every ship of the Society", -1); else if (!S.Happenings.Any(x => x.Kind == HappeningKind.Docks)) foreach (var h in changed) Say(h.DocksShut, $"the ships of {NameOf(h)}", h.Seat);
-        else if (all) foreach (var h in changed) Tell(h, NewsKind.Bad, $"{NameOf(S.Houses[master])} has closed the docks of Phobos to you and everybody else. Your provinces on Mars earn {(1 - Balance.DocksShare) * 100:0}% fewer credits, and helium-3 is hard to sell. You have a just cause for war.", phobos.Id);
+        else if (all) foreach (var h in changed) Tell(h, NewsKind.Bad, $"{NameOf(S.Houses[master])} has closed the docks of Phobos to you and everybody else. Your provinces on Mars earn {(1 - Balance.DocksShare) * 100:0}% fewer credits, and helium-3 is hard to sell. You have a just cause for war.", phobos.Id, Dock());
         if (all) foreach (var h in Alive.Where(h => h.Seat != master && h.Relations[master] != Relation.War)) h.Cause[master] = true;
         bool toll = S.DockRule == DockRule.Toll; int paying = toll ? S.Regions.Count(r => Lore.Regions[r.Id].World == World.Mars && r.Owner != master && r.Owner != Region.Rebels && (r.Owner < 0 || !S.Houses[r.Owner].DocksShut)) : 0;
         int Trading(House h) => Held(h).Count(r => Lore.Regions[r.Id].World == World.Mars);
-        if (toll) foreach (var h in Alive.Where(h => h.Seat != master && !h.DocksShut && !h.PaysToll && Trading(h) > 0)) Tell(h, NewsKind.Bad, $"{NameOf(S.Houses[master])} takes a toll at the docks of Phobos. It costs you {Balance.TollPrice * Trading(h) * pace:0.#} credits each turn.", phobos.Id);
+        if (toll) foreach (var h in Alive.Where(h => h.Seat != master && !h.DocksShut && !h.PaysToll && Trading(h) > 0)) Tell(h, NewsKind.Bad, $"{NameOf(S.Houses[master])} takes a toll at the docks of Phobos. It costs you {Balance.TollPrice * Trading(h) * pace:0.#} credits each turn.", phobos.Id, Dock() with { By = master });
         foreach (var h in S.Houses) (h.PaysToll, h.TollFrom, h.SellsAlone) = (toll && h.Seat != master && !h.DocksShut, h.Seat == master ? paying : 0, all && h.Seat == master);
     }
 
@@ -126,8 +127,8 @@ public sealed partial class Engine
         if (!rng.Chance(g.Chance))
         {
             if (!g.Season) return;
-            Tell(old, NewsKind.Bad, $"The Praetorians {Lore.Where(r.Id)} salute you a little late. They respect {NameOf(heir)} more, and they will not wait much longer.", r.Id);
-            Tell(heir, NewsKind.Politics, $"A captain of the Praetorians has asked, very politely, what you would change {Lore.Where(r.Id)}.", r.Id); return;
+            Tell(old, NewsKind.Bad, $"The Praetorians {Lore.Where(r.Id)} salute you a little late. They respect {NameOf(heir)} more, and they will not wait much longer.", r.Id, new("guard waits") { By = heir.Seat, On = old.Seat });
+            Tell(heir, NewsKind.Politics, $"A captain of the Praetorians has asked, very politely, what you would change {Lore.Where(r.Id)}.", r.Id, new("guard waits") { By = heir.Seat }); return;
         }
         int gone = r.Troops / 2; r.Owner = heir.Seat; r.Troops -= gone; r.StrikeEnds = 0; Array.Clear(r.Favor); S.Scepter = heir.Seat; if (gone > 0 && Nearest(old, r.Id) is { } home) home.Troops += gone;
         heir.Cause[old.Seat] = old.Cause[heir.Seat] = true; FearBreaks(old, 2 * Balance.LossFear);

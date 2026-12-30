@@ -36,6 +36,8 @@ public partial class CityWeather : Node3D
     const float Spell = 75, Change = 14; const int Columns = 20;
     readonly CityLook look; readonly bool low; readonly ulong seed; readonly (Weather Kind, int Weight)[] climate; readonly List<Weather> spells = []; readonly Random rng; MultiMeshInstance3D? fall;
     float age, wet, frost, flash, next = 5, bolt; public Air Now { get; private set; } = Air.Of(Weather.Clear); Weather? held;
+    /// <summary>What an onlooker would call it. Null where there is no air to have any weather.</summary>
+    public Weather? Called { get; private set; }
 
     public CityWeather(CityLook look, int region, int turn, bool low)
     {
@@ -57,7 +59,7 @@ public partial class CityWeather : Node3D
     public bool Indoors, Below;
     public void Step(float dt)
     {
-        age += dt; int n = (int)(age / Spell); var kind = At(n); float t = MapGeo.Smooth(Spell - Change, Spell, age % Spell); Now = t > 0 ? Air.Mix(Air.Of(kind), Air.Of(At(n + 1)), t) : Air.Of(kind); if (t > .5f) kind = At(n + 1);
+        age += dt; int n = (int)(age / Spell); var kind = At(n); float t = MapGeo.Smooth(Spell - Change, Spell, age % Spell); Now = t > 0 ? Air.Mix(Air.Of(kind), Air.Of(At(n + 1)), t) : Air.Of(kind); if (t > .5f) kind = At(n + 1); Called = Below ? Weather.Rain : climate.Length == 0 ? null : kind;
         wet = Mathf.MoveToward(wet, Math.Max(Now.Rain > .1f ? 1 : 0, Now.Veil * .3f * (Now.Grit > 0 ? 0 : 1)), dt / 25); frost = Mathf.MoveToward(frost, Now.Snow > .3f ? 1 : look.Frost, dt / (Now.Snow > .3f ? 50 : 90));
         // One soft flash every few seconds, never a flicker.
         flash = Math.Max(0, flash - dt * 1.6f); if (Now.Storm > .6f && (next -= dt) < 0) { next = 6 + 9 * (float)rng.NextDouble(); flash = 1; bolt = look.ViewAz + 90 * (float)(rng.NextDouble() - .5); }

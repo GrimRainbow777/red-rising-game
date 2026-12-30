@@ -111,14 +111,14 @@ public static class Tutorial
             case AfterUnrest when s.Regions[Tharsis].Owner == Region.Minor && l.Once("revolt"): Revolt(s); break;
             case AfterCircle when l.Once("betrayal"): Betrayal(s); break;
             case AfterRivals when foe.Alive && me.Relations[Foe] == Relation.Peace && l.Once("cause"):
-                me.Cause[Foe] = true; Tell(me, NewsKind.Politics, $"House {Lore.Of(foe.Id).Name} was caught bribing {me.Holder(Office.Politico)?.Name ?? "one of your people"}. You have a just cause for war."); break;
+                me.Cause[Foe] = true; Tell(me, NewsKind.Politics, $"House {Lore.Of(foe.Id).Name} was caught bribing {me.Holder(Office.Politico)?.Name ?? "one of your people"}. You have a just cause for war.", tale: new("bribed") { Won = false, By = Foe, Who = me.Holder(Office.Politico)?.Name ?? "" }); break;
         }
     }
     // News of a turn is read at the start of the next one.
-    static void Tell(House h, NewsKind k, string text, int region = -1, int turn = 0) => h.News.Add(new(turn > 0 ? turn : Math.Max(1, h.News.Count > 0 ? h.News.Max(n => n.Turn) : 1), k, text, region));
-    static void Show(GameState s, HappeningKind kind, NewsKind news, string text, int region, int attacker, int defender, Uprising mood = default)
+    static void Tell(House h, NewsKind k, string text, int region = -1, int turn = 0, Tale? tale = null) => h.News.Add(new(turn > 0 ? turn : Math.Max(1, h.News.Count > 0 ? h.News.Max(n => n.Turn) : 1), k, text, region) { Tale = tale });
+    static void Show(GameState s, HappeningKind kind, NewsKind news, string text, int region, int attacker, int defender, Uprising mood = default, Tale? tale = null)
     {
-        foreach (var h in s.Houses) Tell(h, news, text, region, s.Turn - 1); s.Happenings.Add(new(s.Turn - 1, kind, region, -1, attacker, defender, true, text) { Mood = mood });
+        tale = (tale ?? new("")) with { Tag = kind.ToString().ToLowerInvariant(), By = attacker, On = defender, Event = s.Happenings.Count, Open = true }; foreach (var h in s.Houses) Tell(h, news, text, region, s.Turn - 1, tale); s.Happenings.Add(new(s.Turn - 1, kind, region, -1, attacker, defender, true, text) { Mood = mood });
     }
 
     /// <summary>The provinces where the player learns what bread and boots are for.</summary>
@@ -135,8 +135,8 @@ public static class Tutorial
     static void Revolt(GameState s)
     {
         var r = s.Regions[Tharsis]; r.Owner = Region.Rebels; r.Troops = 2; r.Rising = 100; Array.Clear(r.Favor);
-        Show(s, HappeningKind.Uprising, NewsKind.Rising, $"The Rising takes {Lore.InText(Tharsis)}. The garrison is overrun, and a rebel flag goes up.", Tharsis, Region.Rebels, Region.Minor, Uprising.Massacre);
-        if (!s.RisingPublic) { s.RisingPublic = true; foreach (var h in s.Houses) Tell(h, NewsKind.Rising, "A pirate broadcast fills every screen of the Society. The Rising is no longer hidden.", turn: s.Turn - 1); }
+        Show(s, HappeningKind.Uprising, NewsKind.Rising, $"The Rising takes {Lore.InText(Tharsis)}. The garrison is overrun, and a rebel flag goes up.", Tharsis, Region.Rebels, Region.Minor, Uprising.Massacre, new("") { Detail = "massacre" });
+        if (!s.RisingPublic) { s.RisingPublic = true; foreach (var h in s.Houses) Tell(h, NewsKind.Rising, "A pirate broadcast fills every screen of the Society. The Rising is no longer hidden.", turn: s.Turn - 1, tale: new("public") { By = Region.Rebels, Open = true, Sum = Balance.RebelLimit(s.Config) }); }
     }
     /// <summary>The Politico of the rival does what neglected Politicos do: takes half of the influence along, and opens every province to the other side.</summary>
     static void Betrayal(GameState s)
@@ -145,8 +145,8 @@ public static class Tutorial
         double lost = Math.Round(foe.Influence * .5); foe.Influence -= lost; me.Influence += lost; foreach (var r in s.Regions.Where(r => r.Owner == Foe)) me.Watched[r.Id] = s.Turn + 8;
         string name = new[] { "Drusus", "Valeria", "Cassian" }.First(f => s.Houses.SelectMany(h => h.Circle).All(x => !x.Name.StartsWith(f))), text = $"{p.Name}, Politico of House {Lore.Of(foe.Id).Name}, sells every secret of the House to House {Lore.Of(me.Id).Name}.";
         foe.Circle.Remove(p); foe.Circle.Add(new() { Id = s.NextId++, Name = $"{name} au {Lore.Families[0]}", Office = Office.Politico, Wants = Office.Politico, Trait = Trait.Devoted, Command = 3, Cunning = 4, Blade = 3, Loyalty = 55 });
-        Show(s, HappeningKind.Betrayal, NewsKind.Politics, text, -1, Me, Foe);
-        Tell(me, NewsKind.Good, $"That brings you {lost:0} influence, and you will see into every province of theirs for 8 turns.", turn: s.Turn - 1);
+        Show(s, HappeningKind.Betrayal, NewsKind.Politics, text, -1, Me, Foe, tale: new("") { Detail = "politico", Who = p.Name });
+        Tell(me, NewsKind.Good, $"That brings you {lost:0} influence, and you will see into every province of theirs for 8 turns.", turn: s.Turn - 1, tale: new("own") { Event = s.Happenings.Count - 1 });
     }
 
     // ------------------------------------------------------------ help for the guide

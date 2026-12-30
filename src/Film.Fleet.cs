@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>What the two films about a fleet have in common: ships before the world, seen from outside.</summary>
 public abstract class Aboard(int region, Paint ours, Paint theirs, bool won, bool prize) : Tableau(region)
 {
-    protected const float Out = 12000; protected readonly Paint Ours = ours, Theirs = theirs; protected readonly bool Won = won, Prize = won && prize; protected OrbitView World = null!; protected override IEnumerable<string> Pictures => OrbitView.Pictures(Region); protected override CityLook Look => Hall("2b3038", "ffc08a");
+    public override (Paint?, Paint?) Sides => (Ours, Theirs); protected const float Out = 12000; protected readonly Paint Ours = ours, Theirs = theirs; protected readonly bool Won = won, Prize = won && prize; protected OrbitView World = null!; protected override IEnumerable<string> Pictures => OrbitView.Pictures(Region); protected override CityLook Look => Hall("2b3038", "ffc08a");
     protected static Vector3 Off(float x, float y, float z) => V(Out + x, y, z);
     /// <summary>Points the camera at the open sky, with the world below.</summary>
     protected void Outside(Vector3 from, Vector3 at, float wide, float roll = 0, float shake = 0) { P.Film(from, at, wide, roll, shake); P.Focus(0, 0); World.Stand(new Vector3(0, .93f, .62f), V(.62f, .55f, .10f).Normalized(), .5f); P.Shine(V(.62f, .55f, .10f), new Color(1.9f, 1.75f, 1.55f), new Color(.10f, .13f, .18f)); }

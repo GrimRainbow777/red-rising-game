@@ -13,7 +13,7 @@ public static class Odds
     {
         Person? mine = v.Me.Holder(Office.Heir), theirs = r.Circle.Serving(Office.Heir); if (mine == null || theirs == null) return null;
         var s = Balance.Stakes(terms); double shame = Balance.Shame(v.Me.Id, s.Shame);
-        return ($"{WindowParts.Percent(Balance.DuelChance(v.Me.Id, mine, r.Id, theirs))} to win: standing +{s.Fame:0} or −{shame:0}",
+        return ($"{WindowParts.Percent(Balance.DuelChance(v.Me.Id, mine, r.Id, theirs))} to win: standing\u00a0+{s.Fame:0}\u00a0or\u00a0−{shame:0}",
             $"{mine.Name}, Blade {mine.Blade}, against {theirs.Name}, Blade {theirs.Blade}. They answer next turn.\nThe winner gains {s.Fame:0} standing, {s.Influence:0} influence and {s.Gold:0} Gold loyalty. The loser drops {s.Shame:0} standing"
             + (terms == Balance.ToTheDeath ? ", and the champion who loses dies. That can be yours." : ". Nobody dies.") + $"\nRefusing costs them {Refusal(r.Id):0.#} standing and gives you a just cause for war.");
     }
