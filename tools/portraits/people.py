@@ -142,7 +142,9 @@ def make(color="gold", seed=1, male=None, age=None, house="", peerless=None):
     if color == "copper": add(flush=.95)
     if color == "orange": add(weather=.5, dry=.02, stubble=.5)
     if not male and color in ("gold", "silver", "violet"): p.lips = {"gold": "#b8635a", "silver": "#a85c62", "violet": "#8c4a74"}[color] if k < 4 else "#8a4038"
-    if not male: p.stubble = 0.
+    if not male:                                                        # a narrower jaw and neck, so that no woman looks like her brother
+        p.stubble = 0.; w = {"obsidian": .4, "telemanus": .5}.get(house or color, 1.)
+        for a, v in {"chin-width": -.38, "head-scale-horiz": -.20, "neck-scale-horiz": -.30, "chin-bones": -.25, "head-fat": -.15}.items(): p.shape[a] = p.shape.get(a, 0) + v * w
     return p
 
 # ------------------------------------------------------------ hair and clothes that belong to them
@@ -161,7 +163,7 @@ def clothe(p, office=""):
     elif h == "raa": hair(("shoulder", "tied", "undercut", "ice_braid"), ("undercut", "straight", "braid"), ("ash_gold", "bronze", "honey")); w["beard"] = pick(None, None, "short_full") if m else None
     elif h == "gold": hair(("swept", "slick", "curly", "spikes", "shoulder"), ("long_waves", "chignon", "braided_crown", "braid"), ("honey", "ash_gold", "bronze", "white_gold"))
     elif h == "silver": hair(("slick", "side_part", "thin"), ("chignon", "jaw", "tight_bun"), ("silver",), "silver"); w["beard"] = pick(None, "pointed", "moustache") if m else None; dress("brocade")
-    elif h == "white": hair(("bald", "straight"), ("straight",), ("white",), "white"); w["beard"] = "long_beard" if m and old else None; dress("hood", up=r.random() < .7)
+    elif h == "white": hair(("bald", "straight"), ("straight",), ("white",), "white"); w["beard"] = "long_beard" if m and old else None; up = r.random() < .7; w["hair"] = "bald" if up and m else "cropped" if up else w["hair"]; dress("hood", up=up)
     elif h == "copper": hair(("side_part", "thin", "slick"), ("tight_bun", "chignon"), ("copper",)); w["beard"] = pick(None, None, "moustache", "pointed") if m else None; dress("clerk")
     elif h == "blue": dress("pilot")
     elif h == "yellow": hair(("side_part", "cropped", "thin"), ("tight_bun", "chignon", "jaw"), ("ash_gold", "honey")); dress("medic")
