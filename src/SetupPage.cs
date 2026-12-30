@@ -8,7 +8,7 @@ namespace RedRising;
 public partial class SetupPage : MenuPage
 {
     readonly MatchSetup m = MatchSetup.Last(); Label length = null!, hours = null!, summary = null!; Container presets = null!; LineEdit? seed; HouseId? before;
-    const int Span = 1392, Terms = 372;
+    const int Span = 1392, Terms = 392;
 
     public override Color Tint => Ui.Ink(m.House);
     public override World World => m.HomeOf(m.House);
@@ -44,7 +44,7 @@ public partial class SetupPage : MenuPage
     }
 
     /// <summary>The upper half of a column with two headings. It has one height everywhere, so that the lower headings stand on one line.</summary>
-    static VBoxContainer Upper(Container column) => column.Add(Kit.Col(8)).Min(0, 146);
+    static VBoxContainer Upper(Container column) => column.Add(Kit.Col(8)).Min(0, 134);
 
     // ------------------------------------------------------------ the banners
 
@@ -98,7 +98,7 @@ public partial class SetupPage : MenuPage
         var all = into; into = Upper(all); Head(into, "Starting places"); into.Add(Kit.Choice([(true, "Home", "Home worlds\nHouses start where they come from, if the map has it. Those that share a world begin with more buildings in their provinces."), (false, "Random", "Random\nEvery House is dealt a place by chance.")], m.HomeStarts, x => Set(() => m.HomeStarts = x)));
         into = all; Head(into, "Seed"); seed = into.Add(new LineEdit { Text = m.Seed, PlaceholderText = "New every time", MaxLength = 40 }).Grow().Min(0, 34).Tip("The same seed with the same choices gives the same start and the same luck."); Field(seed);
         seed.TextChanged += t => m.Seed = t; seed.TextSubmitted += _ => Enter(); into.Add(Kit.Spring()).Grow(false, true);
-        summary = into.Add(Kit.Label("", 15, Ui.Dim, wrap: true)); summary.VerticalAlignment = VerticalAlignment.Bottom; into.Add(Kit.Gap(2));
+        summary = into.Add(Kit.Label("", 15, Ui.Dim, wrap: true)).Min(0, 42); summary.VerticalAlignment = VerticalAlignment.Bottom; into.Add(Kit.Gap(2));
         var begin = into.Add(Kit.Button("Begin", Enter, m.Problem, look: Look.Primary)).Min(0, 60); begin.AddThemeFontSizeOverride("font_size", 22);
     }
     public static void Field(LineEdit e, int size = 15)
