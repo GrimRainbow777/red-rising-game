@@ -10,8 +10,8 @@ namespace RedRising;
 /// </summary>
 public partial class Prospect : Control
 {
-    /// <summary>The air around the photograph, how tall it is, how tall it is where many words follow, and how much room the name takes below it.</summary>
-    public const int Air = 8, Tall = 106, Low = 84, Foot = 55;
+    /// <summary>The air around the photograph, how tall it can be and how low where much has to be said, and how much room the name takes below it.</summary>
+    public const int Air = 8, Tall = 108, Low = 80, Foot = 55;
     static readonly Shader view = new() { Code = """
         shader_type canvas_item;
         uniform sampler2D map : source_color, filter_linear, repeat_disable; uniform float aspect = 3.4;
@@ -53,7 +53,7 @@ public partial class Prospect : Control
     public static Control Print(int region)
     {
         if (!prints.TryGetValue(region, out var t)) prints[region] = t = new() { Atlas = sheet ??= GD.Load<Texture2D>("res://assets/footage/contact.webp"), Region = new(region % 8 * 104, region / 8 * 56, 104, 56) };
-        return new TextureRect { Texture = t, CustomMinimumSize = new(52, 28), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale }.Quiet().Mid();
+        return new TextureRect { Texture = t, CustomMinimumSize = new(56, 30), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale }.Quiet().Mid();
     }
     static readonly Dictionary<int, AtlasTexture> prints = []; static Texture2D? sheet;
 

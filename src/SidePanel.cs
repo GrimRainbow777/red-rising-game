@@ -79,8 +79,9 @@ public partial class SidePanel : GamePanel
         // Words that run over several lines know their height only after a frame, and the list its length only after another one.
         async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
         await Frames(1); if (tight && sill.Visible) { full.Add((region, march != null)); sill.Visible = false; foreach (var x in last.GetChildren()) x.Reparent(body, false); Fit(); await Frames(1); } await Frames(1);
+        // Of something taller than the list, the lower end counts, because the button is there.
         if (c == null || !IsInstanceValid(c) || !c.IsInsideTree() || c != shown || c.GetParent() != body) return; float top = c.GlobalPosition.Y - body.GlobalPosition.Y, low = top + c.Size.Y + Foot, at = scroll.ScrollVertical;
-        float to = Math.Min(top, Math.Max(at, low - scroll.Size.Y)); if (to > at + 1) CreateTween().TweenProperty(scroll, "scroll_vertical", (int)to, .16f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        float to = low - scroll.Size.Y; if (low - top <= scroll.Size.Y) to = Math.Min(top, Math.Max(at, to)); if (to > at + 1) CreateTween().TweenProperty(scroll, "scroll_vertical", (int)to, .16f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
     }
 
     /// <summary>Whether what comes next stays at the foot of the panel, below the list that scrolls.</summary>
@@ -112,7 +113,7 @@ public partial class SidePanel : GamePanel
     /// <summary>The photograph of the place, the badge of its owner hung over the lower corner, the name, and in one line whose it is and what it is.</summary>
     void Header(Kind kind)
     {
-        var info = Lore.Regions[region]; var world = Lore.Of(info.World); int owner = Here.Owner, photo = Crowded ? Prospect.Low : Prospect.Tall, low = Prospect.Air + photo; const int left = 104, air = Prospect.Air; var view = head.Add(new Prospect(region, photo));
+        var info = Lore.Regions[region]; var world = Lore.Of(info.World); int owner = Here.Owner, photo = Photo, low = Prospect.Air + photo; const int left = 111, air = Prospect.Air; var view = head.Add(new Prospect(region, photo));
         // How you stand with them, and on which world this is.
         var strip = view.Add(Kit.Row(0)); strip.Position = new(air, air); if (State(kind) is var (word, tone)) strip.Add(Plate(word, tone, tone == Blood ? Colors.White : Ui.Onyx));
         var land = V.On(info.World).ToList(); var home = V.Rivals.Select(r => r.Id).Append(V.Me.Id).Where(h => Lore.HomeOf(h, V.Map)?.Contains(region) == true).Select(h => $"House {Lore.Of(h).Name} comes from here."); string about = $"{world.Name}, {char.ToLower(world.Title[0])}{world.Title[1..]}\n{world.Text}\nYou hold {land.Count(r => V.IsMine(r.Id))} of its {land.Count} provinces. {Hud.Whole(info.World)}\n{string.Join("\n", home)}";
@@ -121,7 +122,7 @@ public partial class SidePanel : GamePanel
         if (!info.Satellite) { var spot = view.Add(Plate($"{Math.Abs(info.Lat):0}° {(info.Lat < 0 ? "S" : "N")}   {Math.Abs(info.Lon):0}° {(info.Lon < 0 ? "W" : "E")}", new(Ui.Onyx, .8f), new(1, 1, 1, .75f), true)).Quiet(); spot.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight, LayoutPresetMode.Minsize, air); spot.OffsetTop = spot.OffsetBottom = low; (spot.GrowHorizontal, spot.GrowVertical) = (GrowDirection.Begin, GrowDirection.Begin); }
 
         // The badge hangs over the frame. What can be seen of it has always the same height, whatever air its own picture leaves around it.
-        const int hang = 80, over = 30; var crest = OwnerBadge(owner, 90); var (crown, tip) = crest is TextureRect t ? Prospect.Span(t.Texture) : Pennon.Span; float badge = Math.Min(98, hang / (tip - crown)); var pin = view.Add(new Control { Size = new(badge, badge), Position = new(54 - badge / 2, low - over - badge * crown) }.Quiet()); pin.Add(crest).Fill();
+        const int hang = 80, over = 30; var crest = OwnerBadge(owner, 90); var (crown, tip) = crest is TextureRect t ? Prospect.Span(t.Texture) : Pennon.Span; float badge = Math.Min(98, hang / (tip - crown)); var pin = view.Add(new Control { Size = new(badge, badge), Position = new(62 - badge / 2, low - over - badge * crown) }.Quiet()); pin.Add(crest).Fill();
         // Long names get a smaller size, so that none is cut.
         float room = GameScreen.RightWidth - 2 - left - 10; int size = 28; while (size > 18 && Ui.Title.GetStringSize(info.Name, fontSize: size).X > room) size--;
         var name = view.Add(Kit.Label(info.Name, size, Ui.Text, Ui.Title)); name.Position = new(left - 1, low + 4); name.Size = new(room, 32);
@@ -135,8 +136,18 @@ public partial class SidePanel : GamePanel
             b.AddThemeColorOverride("icon_normal_color", Ui.Text); b.AddThemeColorOverride("icon_hover_color", Ui.Onyx); b.AddThemeColorOverride("icon_pressed_color", Ui.Onyx); return b;
         }
     }
-    /// <summary>Whether so much has to be said about this place that its photograph should be lower. It depends on the place alone, so that nothing moves from one tab to the next.</summary>
-    bool Crowded => Lines(Lore.Regions[region].Text) + (V.Links(region).Count() > 4 ? 1 : 0) + (region == V.Throne ? 1 : 0) + (region == Lore.Phobos || region == Lore.SouthernIce ? 2 : 0) + (V.IsMine(region) ? 0 : 1) > 4;
+    /// <summary>
+    /// How tall the photograph is. Where a place has many roads or needs many words it gives way to them, so that the orders below can be seen without scrolling.
+    /// It depends on the place alone, so that nothing moves from one tab to the next.
+    /// </summary>
+    int Photo
+    {
+        get
+        {
+            bool mine = V.IsMine(region); int more = (V.Me.TriumphAt == region && !V.Over ? 134 : Lines(Lore.Regions[region].Text) * 20) + (region == V.Throne ? 28 : 0) + (region == Lore.Phobos && mine ? 70 : 0) + (region == Lore.SouthernIce ? 44 : region != Lore.Phobos && Balance.Perk(region, mine) != null ? 28 : 0);
+            return Math.Clamp((mine ? 282 - V.Links(region).Count() * 32 : Here.Owner == Region.Minor ? 126 : 146) - more, Prospect.Low, Prospect.Tall);
+        }
+    }
     static readonly Color Blood = new("cf3a2d");
     static PanelContainer Plate(string text, Color back, Color ink, bool small = false)
     {
@@ -187,7 +198,7 @@ public partial class SidePanel : GamePanel
         Stat($"{r.Markets}", r.Markets == 1 ? "market" : "markets", $"Markets\nEach one earns {Balance.MarketYield:0.#} more credits a turn, before bonuses. A province can hold {Balance.MaxWorks}.", r.Markets, true);
 
         var with = mine ? IncomeOf(V.Mine) : IncomeOf(V.Mine.Append(r with { Troops = 0 })); var without = IncomeOf(V.Mine.Where(x => x.Id != region));
-        var income = Kit.Row(0).Min(0, 24); Column(income, Kit.Label(mine ? "Each turn" : "Would give you", 15, Ui.Dim, Ui.Cond));
+        var income = Kit.Row(0).Min(0, 24); Column(income, Kit.Label(mine ? "Income" : "Would bring", 15, Ui.Dim, Ui.Cond));
         foreach (var (icon, n) in new[] { ("credits", with.Credits - without.Credits), ("helium", with.Helium - without.Helium), ("influence", with.Influence - without.Influence) })
         { var x = Kit.Row(6); x.Add(Kit.Icon(icon, 17, n > .04 ? Ui.Dim : Ui.Mute)); x.Add(Kit.Label($"{n:+0.#;−0.#;0}", 18, n > .04 ? Ui.Text : Ui.Dim, Ui.CondSemi)); Column(income, x); }
         facts.Add(Rich(income, (mine ? "Income\nWhat this province adds each turn" : "Income\nWhat this province would add each turn") + ", with your bonuses and the mood of your Colors."));

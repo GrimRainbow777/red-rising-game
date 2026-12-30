@@ -20,6 +20,8 @@ public partial class RowButton : RichButton
     }
     public static StyleBoxFlat Line(Color back, Color under) { var b = Ui.Box(back); b.BorderColor = under; b.BorderWidthBottom = 1; return b; }
     public override void _Ready() => Fit();
+    /// <summary>Lets the picture at the beginning of the row stand on the same edge as the headings.</summary>
+    public RowButton Flush() { pad?.AddThemeConstantOverride("margin_left", 0); return this; }
     void Fit() { if (pad != null) CustomMinimumSize = new(pad.GetCombinedMinimumSize().X, Math.Max(height, pad.GetCombinedMinimumSize().Y)); }
 }
 
