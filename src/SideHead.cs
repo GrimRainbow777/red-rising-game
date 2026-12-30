@@ -80,7 +80,8 @@ public partial class Prospect : Control
         var pin = this.Add(new Control()).Fill().Quiet(); MoveChild(pin, 2); pin.Draw += () =>
         {
             var at = mark.Value; pin.DrawArc(at, 6, 0, Mathf.Tau, 24, Ui.Text, 1.2f, true); foreach (var d in new[] { Vector2.Up, Vector2.Down, Vector2.Left, Vector2.Right }) pin.DrawLine(at + d * 6, at + d * 12, Ui.Text, 1.2f);
-            if (!info.Satellite) pin.DrawString(Ui.Cond, at + new Vector2(18, 5), $"{Math.Abs(info.Lat):0}° {(info.Lat < 0 ? "S" : "N")}   {Math.Abs(info.Lon):0}° {(info.Lon < 0 ? "W" : "E")}", fontSize: 13, modulate: new(1, 1, 1, .75f));
+            if (info.Satellite) return; string where = $"{Math.Abs(info.Lat):0}° {(info.Lat < 0 ? "S" : "N")}   {Math.Abs(info.Lon):0}° {(info.Lon < 0 ? "W" : "E")}"; var from = at + new Vector2(18, 5);
+            pin.DrawStringOutline(Ui.Cond, from, where, fontSize: 13, size: 5, modulate: new(Ui.Onyx, .7f)); pin.DrawString(Ui.Cond, from, where, fontSize: 13, modulate: new(1, 1, 1, .85f));
         };
         if (fade > 0) pin.Appear(fade);
     }

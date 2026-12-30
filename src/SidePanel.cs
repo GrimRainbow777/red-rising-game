@@ -113,7 +113,7 @@ public partial class SidePanel : GamePanel
         RichButton Door(string icon, Action press, string tip)
         {
             var b = Kit.IconButton(icon, press, tip, 32); foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared($"door {s}", () => Ui.Box(s is "hover" or "pressed" ? Ui.Silver : new(Ui.Onyx, .66f), 2)));
-            b.AddThemeColorOverride("icon_normal_color", Ui.Text); b.AddThemeColorOverride("icon_hover_color", Ui.Onyx); b.AddThemeColorOverride("icon_pressed_color", Ui.Onyx); b.FocusMode = FocusModeEnum.None; return b;
+            b.AddThemeColorOverride("icon_normal_color", Ui.Text); b.AddThemeColorOverride("icon_hover_color", Ui.Onyx); b.AddThemeColorOverride("icon_pressed_color", Ui.Onyx); return b;
         }
     }
     static readonly Color Blood = new("cf3a2d");
@@ -132,7 +132,7 @@ public partial class SidePanel : GamePanel
     void Words()
     {
         // A city that waits for a Triumph needs the room for something else.
-        var plans = Plans(); if (plans == null && V.Me.TriumphAt == region) return; string text = Lore.Regions[region].Text; int lines = Lines(text); var words = top.Add(Kit.Pad(0, 0, 0, 0)).Min(0, lines * 21 - 2);
+        bool waits = V.Me.TriumphAt == region && !V.Over; var plans = Plans(); if (plans == null && waits) return; string text = Lore.Regions[region].Text; var words = top.Add(Kit.Pad(0, 0, 0, 0)).Min(0, waits ? 0 : Lines(text) * 21 - 2);
         if (plans != null) { words.Add(plans); return; }
         var l = words.Add(Kit.Label(text, 14, new("c9cacd"), Ui.Serif, true)); l.AddThemeConstantOverride("line_spacing", 21 - (int)MathF.Round(Ui.Serif.GetHeight(14))); l.VerticalAlignment = VerticalAlignment.Top;
     }
@@ -186,7 +186,7 @@ public partial class SidePanel : GamePanel
         if (me.Watched[region] >= V.Turn) bar.Add(Rich(Kit.Icon("informants", 18, Ui.Accent), $"Informants\nThey report from here until turn {me.Watched[region]}."));
         else if (kind != Kind.Rebels || r.Troops == null)
         {
-            var b = bar.Add(Kit.IconButton("informants", () => Game.Give(spy), $"Send informants\nThey show the Rising and the garrison, here and next door.\nCost: {Kit.CostText(Balance.PriceOf(me, spy))}", 30, no)); b.FocusMode = FocusModeEnum.None;
+            var b = bar.Add(Kit.IconButton("informants", () => Game.Give(spy), $"Send informants\nThey show the Rising and the garrison, here and next door.\nCost: {Kit.CostText(Balance.PriceOf(me, spy))}", 30, no));
             foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared($"spy {s}", () => Ui.Box(new(1, 1, 1, s switch { "hover" => .14f, "pressed" => .22f, "normal" => .05f, _ => 0 }), 2, s == "hover" ? new(1, 1, 1, .75f) : s == "disabled" ? Ui.Faint : Ui.Line))); b.AddThemeColorOverride("icon_normal_color", Ui.Text);
         }
     }

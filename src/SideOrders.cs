@@ -41,10 +41,10 @@ public partial class SidePanel
     }
     bool IsArmy(Order o) => o.Kind is OrderKind.March or OrderKind.IronRain && o.Region == region;
 
-    /// <summary>What is already ordered for this province or its owner. A click takes it back. Null when there is nothing.</summary>
+    /// <summary>What is already ordered for this province or its owner. A click takes it back. Null when there is nothing. A Triumph has its own place below.</summary>
     Control? Plans()
     {
-        int owner = Here.Owner; var here = planned.Where(o => o.Region == region || o.From == region || owner >= 0 && o.House == owner && o.Kind is OrderKind.DeclareWar or OrderKind.OfferTruce or OrderKind.Hostage or OrderKind.Duel).ToList(); if (here.Count == 0) return null;
+        int owner = Here.Owner; var here = planned.Where(o => o.Region == region || o.From == region || owner >= 0 && o.House == owner && o.Kind is OrderKind.DeclareWar or OrderKind.OfferTruce or OrderKind.Hostage or OrderKind.Duel).Where(o => o.Kind != OrderKind.Triumph).ToList(); if (here.Count == 0) return null;
         var flow = Kit.Flow(6); flow.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         foreach (var o in here)
         {
@@ -186,7 +186,7 @@ public partial class SidePanel
         // The one order that is allowed to look dangerous.
         var frame = body.Add(new PanelContainer { MouseFilter = MouseFilterEnum.Pass }); frame.AddThemeStyleboxOverride("panel", Kit.Shared($"rain {ready}", () => Ui.Box(ready ? new(Ui.Bad, .09f) : Colors.Transparent, 1, ready ? new(Ui.Bad, .6f) : Ui.Faint))); var box = frame.Add(Kit.Col(0));
         var b = box.Add(new RowButton(() => { rain = !open; march = null; Rebuild(); }, $"Iron Rain\nLegions fall from orbit in starShells, onto any province of the world where your fleet lies, and fight {RainBonus} better.\nThe fleet then needs several turns to refit." + (ready ? "" : "\n!" + no), height: 50) { Disabled = !ready && lacks == 0 });
-        b.AddThemeStyleboxOverride("normal", new StyleBoxEmpty()); b.AddThemeStyleboxOverride("disabled", new StyleBoxEmpty()); b.Row.Add(Kit.Icon("rain", 26, ready ? Ui.Bad : Ui.Mute)); var text = b.Row.Add(Kit.Col(-1).Quiet()).Grow().Mid();
+        b.AddThemeStyleboxOverride("normal", new StyleBoxEmpty()); b.AddThemeStyleboxOverride("disabled", new StyleBoxEmpty()); b.Row.Add(Kit.Icon("rain", 24, ready ? Ui.Bad : Ui.Mute)); var text = b.Row.Add(Kit.Col(-1).Quiet()).Grow().Mid();
         text.Add(Kit.Label("Iron Rain", 16, ready ? Ui.Text : Ui.Dim, Ui.Semi)); text.Add(Kit.Label(!ready && lacks > 1 ? $"{lacks} things are missing.{(open ? "" : " Click to see them.")}" : no ?? $"Drop from orbit and fight {RainBonus} better", 14, Ui.Dim, wrap: true));
         if (ready && !open && AllIn(rainFrom, region, OrderKind.IronRain) is double p) End(b.Row, $"{p * 100:0}%", 0, Tone(p), 23); if (ready || lacks > 0) b.Row.Add(new Chevron { Down = open });
         if (open && !ready)

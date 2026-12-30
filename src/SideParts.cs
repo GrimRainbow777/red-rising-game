@@ -63,7 +63,7 @@ public partial class OrderRow : ActionRow
     /// <summary>An empty row that Set fills, for one whose words change with an amount.</summary>
     public OrderRow(GameScreen? g, Action press)
     {
-        game = g; Pressed += press; FocusMode = FocusModeEnum.None; pad = this.Add(Kit.Pad(RowButton.Air, 7, RowButton.Air, 7).Quiet()).Fill(); row = pad.Add(Kit.Row(10).Quiet()); pad.MinimumSizeChanged += Fit;
+        game = g; Pressed += press; pad = this.Add(Kit.Pad(RowButton.Air, 7, RowButton.Air, 7).Quiet()).Fill(); row = pad.Add(Kit.Row(10).Quiet()); pad.MinimumSizeChanged += Fit;
     }
     public OrderRow(string icon, string title, string effect, Price price, string? problem, string tip, Action press, GameScreen? g, Kind kind = Kind.Plain, Color? tint = null) : this(g, press) => Set(icon, title, effect, price, problem, tip, kind, tint);
     public void Set(string icon, string title, string effect, Price price, string? problem, string tip, Kind kind, Color? tint = null, bool warn = false)
