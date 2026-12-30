@@ -3,7 +3,7 @@
 usage: python make_footage.py RAW [KEY ..] [--out DIR] [--sheet FILE.jpg]
 RAW holds KEY.png and, if the picture has depth, KEY_z.png (see src/Footage4Test.cs; the camera scripts are in tools/footage). Without keys it takes every picture in RAW that has a name of the library, so not those of tries (which begin with a number or with "t_"). A small copy for thumbnails goes to OUT/small.
 Every picture gets the same look, that of an expensive broadcast: full but calm colors, warm lights over cool darks, a soft glow, air between near and far, a soft edge. grade.json only says what one picture needs besides:
-  crop [x, y, w] (parts of the width and height, the frame stays 16:9) | ev (stops brighter) | key (the middle gray to aim at) | haze [r, g, b, meters, most] | near [meters, meters] and far [meters, meters] (where the focus begins to go and is gone) | blur (how much)
+  crop [x, y, w] (parts of the width and height, the frame stays 16:9) | air [meters, most] (haze in the color of the sky just above the land) | ev (stops brighter) | key (the middle gray to aim at) | haze [r, g, b, meters, most] | near [meters, meters] and far [meters, meters] (where the focus begins to go and is gone) | blur (how much)
   sun [x, y, strength] (shafts of light from there) | sat | warm | glow | edge | con (contrast) | flip | roll (degrees, to level the horizon) | paint [[x, y, r, strength, red, green, blue] ..] (soft lights) | quality
 """
 import json, pathlib, sys
@@ -44,8 +44,12 @@ def grade(raw, key, o):
     if o.get("flip"): both(lambda a: a[:, ::-1].copy())
     if r := o.get("roll"): m = cv2.getRotationMatrix2D((w / 2, h / 2), r, 1 + abs(r) * .031); both(lambda a: cv2.warpAffine(a, m, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE))
     x, y, k = o.get("crop", [0, 0, 1]); cw = int(w * k); ch = min(h, int(cw * 9 / 16)); x, y = int(x * w), int(y * h); both(lambda a: a[y:min(h, y + ch), x:x + cw].copy()); h, w = c.shape[:2]; unit = w / 1280
+    if z is not None and (ar := o.get("air")):
+        # The color of the haze is that of the sky just above the land, on each side for itself.
+        sky = (z > .9 * z.max()).astype(np.float32); low = sky * np.exp(-((np.arange(h, dtype=np.float32)[:, None] - (h - 1 - np.argmax(sky[::-1] > 0, 0))[None]) / (.10 * h)) ** 2); col = np.stack([(c[..., k] * low).sum(0) for k in range(3)], -1); n = low.sum(0)[:, None]; g1 = lambda a: cv2.GaussianBlur(a.astype(np.float32), (1, 2 * (w // 4) + 1), w / 9, borderType=cv2.BORDER_REPLICATE); tint = (g1(col) / (g1(n) + 1e-3))[None]
+        a = ((1 - np.exp(-(z / ar[0]) ** 1.2)) * ar[1] * (1 - step(.82, .94, z / z.max()))).astype(np.float32); a = soft(a, 1.2 * unit)[..., None]; c = c * (1 - a) + tint * a
     if hz := o.get("haze"):
-        if z is not None: a = (1 - np.exp(-(np.maximum(z - hz[3] * .04, 0) / hz[3]) ** 1.15)) * hz[4] * (1 - step(.8, .95, z / z.max()) * float(z.max() > 15000)); a = soft(a.astype(np.float32), 1.2 * unit)[..., None]; c = c * (1 - a) + lin(np.array(hz[:3], np.float32)) * a
+        if z is not None: a = (1 - np.exp(-(np.maximum(z - hz[3] * .04, 0) / hz[3]) ** 1.15)) * hz[4] * (1 - step(.82, .94, z / z.max()) * float(z.max() > 3000)); a = soft(a.astype(np.float32), 1.2 * unit)[..., None]; c = c * (1 - a) + lin(np.array(hz[:3], np.float32)) * a
     if z is not None and ("near" in o or "far" in o):
         out = np.zeros_like(z); d = np.log(z)
         if "far" in o: out = step(np.log(o["far"][0]), np.log(o["far"][1]), d)
@@ -54,8 +58,8 @@ def grade(raw, key, o):
     if s := o.get("sun"): c = c + shafts(c, z, s)
     for q in o.get("paint", []): yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); c = c + (np.exp(-((xx / w - q[0]) ** 2 + ((yy / h - q[1]) * .5625) ** 2) / q[2] ** 2) * q[3])[..., None] * lin(np.array(q[4:7], np.float32))
     c = cv2.resize(np.clip(c, 0, None), (W, H), interpolation=cv2.INTER_AREA) if w > W else cv2.resize(np.clip(c, 0, None), (W, H), interpolation=cv2.INTER_CUBIC); c = np.clip(c, 0, None)
-    # Exposure: half way to the middle gray of the look, so that a night stays a night and still can be read as a thumbnail.
-    l = luma(c); mid = float(np.exp(np.mean(np.log(l + .004)))) ; c *= 2 ** o.get("ev", 0) * (o.get("key", .15) / max(mid, .004)) ** (1 if "key" in o else .45)
+    # Exposure: a part of the way to the middle gray of the look, so that a night stays a night and still can be read as a thumbnail.
+    l = luma(c); mid = float(np.exp(np.mean(np.log(l + .004)))) ; c *= 2 ** o.get("ev", 0) * (o["key"] / max(mid, .004) if "key" in o else np.clip((.14 / max(mid, .004)) ** .35, .75, 1.45))
     b = c * step(.55, 1.6, luma(c))[..., None]; bloom = soft(b, 3) * .5 + soft(b, 11) * .32 + soft(b, 38) * .28; c = c + bloom * .7 * o.get("glow", 1) + soft(c, 24) * .05
     # A curve with a soft shoulder: it keeps the color of lamps and skies instead of burning them out.
     l = luma(c)[..., None]; con = 1.12 * o.get("con", 1); t = .18 * (np.maximum(l, 1e-6) / .18) ** con; t = np.where(t > .55, .55 + .45 * (1 - np.exp(-(t - .55) / .45)), t); c = c * (t / np.maximum(l, 1e-6)); over = np.max(c, 2, keepdims=True); c = np.where(over > 1, c + (over - 1) * .35, c) / np.maximum(over, 1) ** .55

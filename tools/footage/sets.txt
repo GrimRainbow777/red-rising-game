@@ -31,6 +31,7 @@ for i=0..6 : bar -11+i*1.05 .30+i*.32 -14.45-i*.02 11-i*1.05 .30+i*.32 -14.45-i*
 @address
 like whitehall
 like dais
+film 0 2.6 15 0 8.6 -30 47
 mark 1 0 1 0
 emblem 0 13.4 -29.7 7.65 .2 0 lamp lamp lamp lamp
 mark 1 .05 .10 0
@@ -41,9 +42,9 @@ beam -20 28 8 1 3 -24 fff0d2 7 80 26
 beam 0 27 -6 0 12 -30 ffe0b0 6 60 30
 beam 16 26 4 2 0 -10 cfdcf5 2 70 30
 fog .010 fff2dc
-film 0 2.6 15 0 8.6 -30 47
 
 @black
+film 0 2.2 6.5 0 6.6 -20 50
 look hall 0b0c0f ffd9a8
 livery 0a0a0c 3a3a3e society
 mark .10 .1 0 0
@@ -64,7 +65,6 @@ lamp 6 1.5 -11 ffa24a .8 9
 beam -9 27 -8 0 9.4 -20 c4d4f2 44 60 26
 beam 13 24 -14 0 9.4 -20 7f95c0 20 60 26
 fog .012 b8c4dd
-film 0 2.2 6.5 0 6.6 -20 50
 
 # ---------------------------------------------------------------- the black hall of the Morning Throne
 
@@ -86,6 +86,7 @@ for i=-1|1 j=0..7 : put banner_long i*20.9 27 -29.5+j*9 -i*90 1.0
 
 @throne
 like blackhall
+film 0 1.25 6 0 6.0 -28 43
 # the wall behind the throne with its three windows into the morning
 mark .20 .15 0 0
 for i=-1|1 : wall i*14.5-7.5 -34 i*14.5+7.5 -34 0 44 marble
@@ -118,35 +119,37 @@ beam 0 20 -42 0 0 0 ffd49a 46 90 24
 beam -14 30 6 0 2 -22 ffe2bc 5 70 20
 lamp 0 6 -31 ffc070 2.2 12
 fog .011 ffdcb0
-film 0 1.25 6 0 6.0 -28 43
 
 @kneel
 like throne
-actor gold_lord -.2 .02 -10.4 28 1a1a20 Stands+Offers:.35 none .3
-actor gold_knight .25 .02 -8.6 196 a08450 Kneels none .6
-actor white_f -2.3 .02 -11.0 20 e4dccb Bears none .2
+film -.15 1.0 -5.0 .15 2.6 -18 46
+actor gold_lord .62 .02 -9.5 -84 1a1a20 Stands+Offers:.45 none .3
+actor gold_knight -.72 .02 -9.5 92 8a7c66 Kneels none .6
+actor white_f -2.5 .02 -12.4 20 e4dccb Bears none .2
 crowd Gold,Gold,Silver -11 -6 -14 6 .02 34 70 .7 Waits,Talks,Stands Palace
 crowd Gold,Gold,White 6 11 -14 6 .02 34 -70 .7 Waits,Talks,Stands Palace
 beam 5 14 -14 0 0 -9 ffe6c0 14 40 13
 beam 9 7 4 0 1 -9.5 bcd0ff 6 30 18
-film 3.7 1.15 -4.4 -.7 1.75 -12 40
 
 @oath
 like throne
-actor gold_lord 0 2.7 -23 0 e8dcc0 Hails none .4
-for i=-7..7 j=0..8 : stand gold_knight i*1.25+.15*r .02 -10.5+j*1.7 180 a08450 Kneels
 film 2.6 2.55 9.4 -.2 3.6 -26 38
+actor gold_lord 0 2.7 -23 0 e8dcc0 Hails none .4
+for i=-7|-4|-1|2|5 j=0..8 : stand gold_knight i*1.25+.15*r .02 -10.5+j*1.7 180 b9b2a4 Kneels
+for i=-6|-3|0|3|6 j=0..8 : stand gold_knight i*1.25+.15*r .02 -10.5+j*1.7 180 33415e Kneels
+for i=-5|-2|1|4|7 j=0..8 : stand gold_knight i*1.25+.15*r .02 -10.5+j*1.7 180 6e2a2c Kneels
 
 @praetorians
 like throne
+film -.4 1.0 12.6 .2 3.2 -14 42
 for i=-1|1 j=0..9 : stand palace_guard i*1.9 .02 -12+j*2.1 0 3f2450 Marches
 for i=-1|1 j=0..4 : stand giant_black i*3.7 .02 -11+j*4.1 0 2a1d33 Marches
 beam 7 9 14 0 1.5 5 bcd0ff 11 40 26
-film -.4 1.0 12.6 .2 3.2 -14 42
 
 # ---------------------------------------------------------------- behind doors
 
 @treaty
+film .62 2.05 -.2 -.12 1.35 -6 48
 look city 4
 look Hour=18.4 SunAz=8 SunHigh=7 Drift=None Clouds=.5
 plan 4
@@ -184,9 +187,9 @@ beam 0 12 -24 0 .8 -4 ffb978 20 50 30
 beam -9 13 2 0 1 -5 ffe6c4 9 40 24
 lamp 0 3.4 -4.6 ffd9a8 .8 8
 fog .010 ffd2a4
-film .62 2.05 -.2 -.12 1.35 -6 48
 
 @bribe
+film 1.9 1.5 .9 -.35 1.28 -3.4 33
 look hall 10131c ffb060
 livery 1b2230 8a7a50 society
 mark .5 .15 0 0
@@ -196,20 +199,20 @@ for i=0..7 : tube -14+i*4.4 .8 -7 .85 .72 12 18 marble
 for i=0..7 : box -14+i*4.4 .4 -7 2.1 .8 2.1 marble marble
 wall -30 -13 30 -13 0 16 ashlar
 box 2 13.4 -7 44 1.6 2.4 marble marble
-actor gold_lord -1.0 0 -3.4 65 0f1116 Stands+Offers:.45 none .5
+actor gold_lord -1.0 0 -3.4 65 0f1116 Stands+Offers:.2 none .5
 actor silver_m .35 0 -3.15 -100 2c3646 Bears+Offers:.1 none .3
 solid -.12 1.12 -3.2 .34 .10 .24 12 5a2e1c .5 .1 0
 solid -.12 1.20 -3.32 .34 .22 .02 12 5a2e1c .5 .1 0
 for i=0..8 : ball -.24+.03*i 1.18+.012*r -3.2+.05*s .022 ffc850 .2 .9 1.4
-lamp -.12 1.36 -3.1 ffb044 1.0 2.6
-beam 14 16 8 -2 0 -5 8fb0ff 26 60 24
+lamp -.12 1.45 -3.0 ffb044 2.6 5
+beam 14 16 8 -2 0 -5 8fb0ff 60 60 24
 beam -14 13 6 2 1 -6 6f8fdc 7 60 20
 fog .014 a9bfe8
-film 2.75 1.5 6.6 -.35 1.32 -3.4 24
 
 # ---------------------------------------------------------------- the stage
 
 @drama
+film 1.3 1.75 10.6 0 4.7 -7 48
 look hall 17131a ffb868
 livery 5e0f16 d9b25a
 mark .35 .1 0 0
@@ -224,11 +227,11 @@ for i=-1|1 : box i*13.2 8 -2.6 2.4 16 1.2 gold gold
 box 0 17 -2.6 30 2.6 1.2 gold gold
 mark .9 .05 .10 0
 emblem 0 17.1 -1.9 1.9 .2 0 gold gold gold gold
-for i=-1|1 : curtain i*6.6 -3.6 i*12.4 -3.4 1.5 16.4 8 .38 5a0c12 .9 0
-curtain -12.4 -3.3 12.4 -3.3 13.2 16.6 26 .3 5a0c12 .9 0
+for i=-1|1 : curtain i*6.6 -3.6 i*12.4 -3.4 1.5 16.4 8 .38 2c0508 .9 0
+curtain -12.4 -3.3 12.4 -3.3 13.2 16.6 26 .3 2c0508 .9 0
 # a moon of beaten silver, and black hills before it
 screen 0 7.6 -15.6 26 15 0 tools/footage/night.png ffffff .75
-screen 0 7.6 -15.8 60 34 0 tools/footage/night.png 0a1430 .3
+screen 0 7.6 -15.8 60 34 0 tools/footage/night.png 3a5490 .5
 solid 0 2.2 -14.8 26 1.6 .1 0 0b1020 .9 0 0
 actor violet_f 0 1.5 -7.2 8 f2e6d2 Speaks+Hails:.42 none .4
 for i=-1|1 j=0..3 : actor pink_f i*(3.0+j*1.35) 1.5 -9.4-.5*j -i*30 31406e Kneels+Hails:.2 none .5
@@ -239,11 +242,11 @@ beam 3 19 5 0 2.2 -7.2 fff0d8 16 40 8.5
 beam -8 16 -5 0 1.6 -10 6f8cff 5 30 26
 beam 8 16 -5 0 1.6 -10 c078ff 3 30 26
 fog .012 ffe6cc
-film 1.3 1.75 10.6 0 4.7 -7 48
 
 # ---------------------------------------------------------------- those who dig
 
 @refuge
+film -.2 2.7 4.6 -1.6 -.6 -30 50
 look hall 32405e ffb060
 mark .5 .5 0 0
 floor -160 160 -240 60 -16 rock
@@ -266,18 +269,21 @@ floor -7 .6 -2.6 9 -.02 rock
 for i=0..7 : put rock_a -6.6+i*1.0 -.75 -2.7+.4*r r*360 .20+.14*r 5a4034
 actor red_man -2.5 0 -1.5 176 5a3a2c Stands none .3
 actor child_f -1.85 0 -1.45 186 7a5a4a Stands none .6
-beam -40 60 -70 0 -14 -70 9fc0ff 90 170 34
-beam 50 50 -120 0 -10 -90 9fc0ff 60 170 34
+beam -40 60 -70 0 -14 -70 ffd0a0 26 170 34
+beam 50 50 -120 0 -10 -90 9fc0ff 22 170 34
 lamp 0 -7 -42 ffa458 8 60
 lamp -32 -2 -66 ffa458 7 50
 lamp 34 -2 -78 ffa458 7 50
 lamp 0 2 -110 ffa458 7 60
+lamp -20 14 -70 ffb878 14 60
+lamp 26 16 -90 ffb878 14 70
+lamp 0 20 -130 9fc0ff 14 80
 beam -6 5 6 -2 1 -2 ffb878 3 20 30
 fog .004 9fb4d8
-film -.2 2.7 4.6 -1.6 -.6 -30 50
 
 @terraform
-look city 10
+film -.2 1.25 1.9 -.35 2.35 -30 46
+look city 4
 look Hour=9 SunHigh=44 Sight=9000 Clouds=.35 Drift=None
 livery 8c1f1f e9e4d8 rising
 plan 4
@@ -292,11 +298,11 @@ actor red_man -1.2 0 -4.2 184 5a3428 Stands none .2
 actor red_wife .15 0 -4.6 176 4a3a34 Stands none .4
 actor child_m .95 0 -5.2 172 6a4634 Stands+Waves:.9 none .7
 actor miner_m -2.6 0 -2.6 170 4a3a30 Stands+Waves:.35 none .1
-film -.2 1.25 1.9 -.35 2.35 -30 46
 beam 6 7 -12 0 3 0 bcd4ff 20 40 50
 beam -6 7 -12 0 3 0 ffe6c8 20 40 50
 
 @plague
+film .9 1.35 1.2 -.45 1.25 -14 40
 look hall 39402c e8ffb0
 mark .5 .5 0 0
 floor -7 7 -44 10 0 concrete
@@ -311,16 +317,16 @@ for i=-1|1 j=0..11 : box i*3.8 .55 -36+j*3.3 2.2 .10 1.0 steel
 for i=-1|1 j=0..11 : solid i*3.8 .68 -36+j*3.3 2.0 .14 .92 0 9a9d8c .95 0 0
 for i=-1|1 j=0..11 : solid i*4.55 .80 -36+j*3.3 .42 .12 .6 0 b0b2a6 .95 0 0
 for i=-1|1 j=0..11 : solid i*3.3 .77 -36+j*3.3 1.1 .06 .94 0 6a2a20 .95 0 0
-for i=-1|1 j=0..5 : curtain i*2.35 -34+j*6.6 i*5.9 -34+j*6.6 .3 3.4 7 .10 6d7a58 .95 0
+for i=-1|1 j=0..5 : curtain i*2.35 -34+j*6.6 i*5.9 -34+j*6.6 .3 3.4 7 .10 2e3526 .95 0
 actor yellow_f -1.15 0 -5.6 60 d8c27a Cuts none .3
 actor yellow_m 1.3 0 -12 190 d8c27a Bears none .6
 actor yellow_f .3 0 -21 10 d8c27a Walk.2 none .9
-for i=0..6 : lamp 0 4.2 -37+i*6 e2ffb4 .45 7
-beam 0 5 -46 0 1 -8 eaffc0 14 60 24
+for i=0..6 : lamp 0 4.2 -37+i*6 e2ffb4 .3 7
+beam 0 5 -46 0 1 -8 eaffc0 10 60 24
 fog .030 e6f5b8
-film .9 1.35 1.2 -.45 1.25 -14 40
 
 @base
+film .9 1.35 -1.4 -.1 2.6 -24 42
 look hall 10141c ff8840
 mark .4 .6 0 0
 floor -14 14 -40 30 0 rock
@@ -332,15 +338,14 @@ for i=-1|1 : box i*3.2 4.2 -24.6 6 7.6 .4 vent armor
 for i=0..47 : glow Beam 2.3*cos(i*.1309) 2.9+2.3*sin(i*.1309) -24.2 2.3*cos(i*.1309+.14) 2.9+2.3*sin(i*.1309+.14) -24.2 .13 ff5a14 .5+2.6*float(i<36)
 spot 0 .62 -24 2.6 ffd090 4
 for i=0..26 : glow Beam 0 .7 -24 (r-.5)*4 .7+(s-.25)*2.6 -23.6+1.8*r .02 ffc060 1.8
-lamp 0 1.8 -21.6 ff7a28 9 20
-lamp -1.4 4.6 -23 ff5a18 3 9
+lamp 0 2.2 -20.6 ff7a28 30 30
+lamp -1.4 5.6 -22 ff5a18 12 16
 for i=-1|1 j=0..4 : stand trooper i*(2.5+.35*fmod(j,2)) 0 -18.6+j*2.4 180 3a3c42 Guards
 for i=-1|1 j=0..2 : stand trooper i*4.1 0 -17+j*3.4 180 3a3c42 Kneels
 stand gold_knight_helm 2.0 0 -13.4 196 7c7466 Guards
-beam -5 6.5 14 0 2 -20 9fc4ff 60 60 16
-beam 6 6.5 10 -8 3 -14 7f9fd8 22 60 30
+beam -5 6.5 14 0 2 -20 9fc4ff 160 60 20
+beam 6 6.5 10 -8 3 -14 7f9fd8 80 60 34
 fog .022 ffb890
-film .9 1.35 -1.4 -.1 2.6 -24 42
 
 # ---------------------------------------------------------------- the streets
 
@@ -357,6 +362,7 @@ for i=0..3 : put wash_line 0 15+3*r -24-i*24 (r-.5)*16 .9
 
 @pirate
 like street
+film 1.6 1.72 4.4 -.4 8.6 -80 42
 put neon_b -34 0 -120 0 1 5a5a66
 put neon_a 36 0 -128 0 1 5a5a66
 mark .3 .3 0 0
@@ -371,10 +377,10 @@ lamp 8 11 -52 ff2a18 3 24
 beam 0 18 -80 0 0 -10 ff3a22 60 110 40
 crowd Red,Brown,Orange,Red,Pink,Child -12 12 -62 0 0 230 180 .7 Waits,Stands,Cheers,Talks Low
 fog .009 ff9a80
-film 1.6 1.72 4.4 -.4 8.6 -80 42
 
 @uprising
 like street
+film .5 1.7 1.6 -.3 3.6 -46 46
 livery a01a14 f0e6d8 rising
 for i=0..5 : put flag_pole -8+16*r 0 -14-i*4 90 .55
 crowd Red,Red,Red,Orange,Brown -10 10 -40 -1.6 0 430 180 .5 Cheers,Cheers,Cheers,Waits Low
@@ -390,9 +396,9 @@ lamp -8 3 -29 ff8030 7 26
 lamp 8.6 3 -41 ff8030 7 26
 beam 0 8 -56 0 1 -12 cfe0ff 40 90 30
 fog .013 ffc09a
-film .5 1.7 1.6 -.3 3.6 -46 46
 
 @relief
+film -2.9 1.6 2.6 1.6 1.15 -3.6 38
 look city 2
 look Hour=10 SunAz=165 SunHigh=58 Drift=None Clouds=.3
 livery e9e4d8 a8741c society
@@ -402,8 +408,8 @@ for i=0..3 : put tenement_a -24 0 -20-i*36 90 1 9a7660
 for i=0..3 : put tenement_c 25 0 -26-i*44 -90 1 a68a72
 put headframe 10 0 -140 0 1.3
 put hauler -4.6 0 -8.5 62 1 8a8f96
-for i=0..5 : stand load_crate -1.7+.55*fmod(i,3) .32*floor(i/3) -4.6 10 b89060 Stands
-for i=0..4 : stand load_crate -.2+.6*i .82 -2.6 4 b89060 Stands
+for i=0..5 : stand load_crate -1.7+.55*fmod(i,3) .32*floor(i/3)-1.0 -4.6 10 b89060 Stands
+for i=0..4 : stand load_crate -.2+.6*i -.2 -2.6 4 b89060 Stands
 box 1.0 .40 -2.6 3.6 .8 1.0 rust rust
 for i=0..60 : ball -.4+2.9*r 1.00+.06*s -2.6+.7*(s-.5) .075 7a5230 .9 0 0
 actor brown_f .5 0 -3.5 10 8a7a62 Offers+Stands:.75 none .3
@@ -414,9 +420,9 @@ actor red_man 2.4 0 -.7 185 6a4a3a Stands none .5
 crowd Red,Red,Child,Brown 1.6 6.5 -1.2 9 0 20 200 .8 Waits,Talks,Stands Low
 crowd Red,Brown,Child -8 14 -30 -8 0 40 0 6 Waits,Talks,Carries Low
 for i=-1|1 : put flag_pole i*9-1 0 -11 0 .6
-film -2.9 1.6 2.6 1.6 1.15 -3.6 38
 
 @raid
+film -.6 1.25 .2 -3.4 6.2 -44 46
 look city 10
 look Hour=22 Drift=None Clouds=.5
 mark .4 .5 0 0
@@ -431,8 +437,9 @@ for i=-3..3 : put fort_wall i*24 0 -96 0 1 5a5f66
 put hauler 5.2 0 -15 -28 1 6a3a2a
 glow Fire -20 0 -52 -20 30 -52 24 ff8a34 1.7
 smoke -20 14 -54 11 70 10 1e1a1a 44 1
-lamp -16 14 -46 ff8a3a 9 70
-beam -18 16 -56 0 0 0 ff9a4a 24 110 40
+lamp -16 14 -46 ff8a3a 30 80
+lamp -4 5 -14 ffa860 3 16
+beam -18 16 -56 0 0 0 ff9a4a 50 110 40
 actor red_man -1.9 0 -4.6 12 2a1c18 Walk.12 none .3
 actor miner_m -.1 0 -6.6 14 2a1c18 Walk.62 none .5
 actor red_woman 1.25 0 -5.4 20 2a1c18 Walk.35 none .9
@@ -441,9 +448,9 @@ actor docker_m 3.2 0 -11.6 60 2a1c18 Bears none .7
 actor red_man 6.6 0 -10.2 -160 2a1c18 Bears none .2
 for i=0..30 : glow Beam -20+(r-.5)*26 20+s*24 -50 -20+(r-.5)*26+.3 20.4+s*24 -50 .14 ffb060 1.6
 fog .008 ffb48a
-film -.6 1.25 .2 -3.4 6.2 -44 46
 
 @massacre
+film .32 .42 1.9 -.20 .92 -14 36
 look city 2
 look Hour=5.4 Drift=Ash Clouds=.8
 mark .5 .6 0 0
@@ -464,11 +471,11 @@ smoke -14 1 -40 5 30 9 30302f 20 0
 smoke 16 1 -56 6 36 9 30302f 20 .1
 beam -10 14 -46 0 0 -4 b8cae8 30 90 40
 fog .020 c4d0e0
-film .32 .42 1.9 -.20 .92 -14 36
 
 # ---------------------------------------------------------------- arms and ceremonies
 
 @legions
+film -1.1 1.5 3.2 .6 9.5 -190 34
 look city 39
 look Hour=17.2 SunAz=250 SunHigh=50 Drift=None
 livery e9e4d8 a8741c society
@@ -485,9 +492,10 @@ for i=13..24 j=0..34 : stand trooper i*1.2 0 -12-j*1.9 0 3a3c42 Guards
 ship Dreadnought -150 190 -900 .5 0 1 620 Pearl
 ship Destroyer 190 150 -760 .4 0 1 260 Pearl
 for i=0..4 : ship Assault -60+i*34 64+7*i -240-i*22 .3 0 1 26 Civil
-film -1.1 1.5 3.2 .6 9.5 -190 34
+beam -8 9 14 0 2 -8 ffe6c8 26 50 34 noshade
 
 @ceremony
+film -.9 2.75 -1.0 .25 3.75 -9.0 42
 look city 10
 look Hour=9.6 SunAz=140 SunHigh=46 Drift=Petals Clouds=.4
 livery e9e4d8 a8741c society
@@ -508,9 +516,9 @@ for i=-1..1 : badge i+1 i*2.0+.3 2.16 -9.2-abs(i)*.4 0 1.15
 for i=-1|1 j=0..4 : stand gold_officer i*(3.6+j*1.1) 2.16 -7.4-j*.6 -i*50 17171d Guards
 crowd Gold,Gold,Silver,White -13 -5 -4 2 .1 26 160 .6 Cheers,Waits,Talks Palace
 crowd Gold,Gold,Silver,Violet 5 13 -4 2 .1 26 200 .6 Cheers,Waits,Talks Palace
-film -.9 2.75 -1.0 .25 3.75 -9.0 42
 
 @reform
+film -1.9 1.35 6.4 .5 5.0 -7 48
 look city 4
 look Hour=9 SunAz=150 SunHigh=40 Drift=None Clouds=.35
 livery e9e4d8 a8741c society
@@ -535,11 +543,11 @@ for i=-1|1 : put banner_small i*3.6 6.2 -6.8 0 1.2
 actor copper_m 1.9 1.2 -4.7 -20 6a4a2a Speaks none .3
 actor copper_f -2.0 1.2 -4.9 25 5a4030 Bears none .6
 crowd Copper,Red,Orange,Brown,Yellow,Green,Child -5.5 5.5 -1.6 3.2 0 34 180 .5 Waits,Stands,Talks,Waits Middle
-film -1.9 1.35 6.4 .5 5.0 -7 48
 
 # ---------------------------------------------------------------- guests, and those who lay down their tools
 
 @guest
+film 1.25 1.55 6.4 -.1 1.75 -10 38
 look city 36
 look Hour=20.6 Drift=None Clouds=.4
 livery 24395f e8d9b0 society
@@ -568,14 +576,14 @@ smoke -5 .4 -15 4 3 3 cfd8ea 12 .1
 smoke 5 .4 -15 4 3 3 cfd8ea 12 .1
 lamp 0 2.4 -9.5 ffe6bd 1.6 12
 fog .018 cfdcff
-film 1.25 1.55 6.4 -.1 1.75 -10 38
 
 @strike
+film .5 1.0 3.2 .6 5.4 -30 48
 look hall 32282a ff9a50
 mark .42 .6 0 0
 floor -90 90 -150 40 0 rock
 for i=0..30 : put rock_a 62*cos(i*.13-.35) -6 -52-50*sin(i*.13-.35) r*360 (3+1.8*s) 7a5446
-put claw_drill 7 -4 -52 24 .42 8a7868
+put claw_drill 5 27 -50 24 .42 8a7868
 for i=0..5 : put pipes -34+i*14 0 -44-5*float(fmod(i,2)==0) 0 .8 6a5a4e
 crowd Red,Red,Red,Red,Brown -12 12 -24 -5.0 0 110 0 .7 Sits,Sits,Sits,Waits,Talks Mine
 actor miner_m -1.7 0 -3.4 14 6a3a26 Stands none .3
@@ -588,17 +596,19 @@ for i=0..3 : solid -.8+i*.52 .13 -.86-.4*s .10 .12 .02 0 ffb860 .4 0 1.0
 lamp .2 .5 -.6 ffb868 1.3 6
 lamp -12 5 -20 ff9a48 6 28
 lamp 13 5 -28 ff9a48 6 28
-lamp 6 7 -42 ff7a38 10 40
+lamp 6 7 -42 ff7a38 30 50
+lamp -24 10 -44 ffa050 24 50
+lamp 30 14 -50 ffa050 24 50
 beam -18 26 -10 0 0 -8 ffd6a0 20 60 26
 beam 34 46 -80 6 14 -50 9fc0ff 160 120 34
 beam -30 6 -26 7 18 -52 ffb070 70 90 30
 smoke 10 1 -66 9 16 9 4a3a34 26 .1
 fog .010 ffc49a
-film .5 1.0 3.2 .6 5.4 -30 48
 
 @line
+film .3 2.35 4.6 -.2 2.6 -9 42
 look city 3
-look Hour=7.2 SunAz=200 SunHigh=14 Drift=Dust Clouds=.4
+look Hour=9 SunAz=150 SunHigh=26 Drift=Dust Clouds=.4
 livery 5b6472 d9b25a society
 mark .6 .6 0 0
 floor -300 300 -400 60 0 paving
@@ -615,9 +625,9 @@ actor miner_m -.75 0 -5.6 6 5a3426 Stands none .7
 for i=-7..7 : stand trooper i*1.75+.5 0 .6 180 3a3c42 Guards
 crowd Red,Brown,Child -9 9 -32 -13 0 150 0 .6 Waits,Stands,Talks Mine
 fog .010 ffd8b8
-film .3 2.35 4.6 -.2 2.6 -9 42
 
 @embark
+film 2.4 2.5 6.6 -.6 6.6 -40 44
 look city 10
 look Hour=18.1 SunAz=0 SunHigh=5 Drift=None
 livery 8a1f22 f0dcae society
@@ -639,11 +649,11 @@ for i=-1|1 j=0..3 : put flag_pole i*11 0 -6-j*11 i*90 1.1
 ship Dreadnought 110 190 -820 -.8 0 .4 560 Crimson
 ship Destroyer -230 140 -760 -.8 0 .3 230 Crimson
 for i=0..5 : ship Assault -90+i*30 56+9*i -210-i*18 .1 .25 -1 24 Civil
-film 2.4 2.5 6.6 -.6 6.6 -40 44
 
 
 # Stands on the frozen lake on the roof of the Sovereign's tower: city 15, "set gala 118 1704.9 514 90", so that the tower is at 0 0 -118.
 @gala
+film .9 1.7 30.5 -.4 4.2 0 52
 livery 14233f d9b25a society
 mark 1 .02 .15 0
 # tables on the shore, round and white, with a light in the middle
@@ -669,11 +679,11 @@ for i=0..8 : lamp 13*sin(i*2.4) 6.6+2.6*cos(i*1.7) -44+i*8 ffd098 3 24
 actor gold_lady -1.0 0 25.4 174 f0ead8 Stands none .3
 actor gold_lord -.15 0 25.7 186 16203a Stands none .6
 actor pink_f 2.9 0 23.4 -40 d8c0cc Bears none .5
-film .9 1.7 30.5 -.4 4.2 0 52
 
 # ---------------------------------------------------------------- the Senate and the wars
 
 @senate
+film 2.6 5.3 12.6 -.4 5.6 -10 58
 look hall 4a4844 ffe6c0
 livery e9e4d8 a8741c society
 mark .92 .06 0 0
@@ -685,7 +695,7 @@ for i=0..9 j=0..47 : bar (8.35+i*1.75)*cos(j*.1309) 1.2+i*.95 (8.35+i*1.75)*sin(
 mark 1 .05 .10 0
 for i=0..9 j=0..47 : bar (8.35+i*1.75)*cos(j*.1309) 1.62+i*.95 (8.35+i*1.75)*sin(j*.1309) (8.35+i*1.75)*cos(j*.1309+.132) 1.62+i*.95 (8.35+i*1.75)*sin(j*.1309+.132) .26 .05 gold
 mark .9 .08 0 0
-for j=0..47 : wall 25.6*cos(j*.1309+.131) 25.6*sin(j*.1309+.131) 25.6*cos(j*.1309) 25.6*sin(j*.1309) 8 26 marble
+for j=0..47 : wall 25.6*cos(j*.1309) 25.6*sin(j*.1309) 25.6*cos(j*.1309+.131) 25.6*sin(j*.1309+.131) 8 26 marble
 for j=0..23 : tube 24.6*cos(j*.2618) 9.6 24.6*sin(j*.2618) .75 .62 13 16 marble
 mark 1 .05 .10 0
 for j=0..23 : box 24.6*cos(j*.2618) 22.8 24.6*sin(j*.2618) 1.8 .5 1.8 gold gold
@@ -698,21 +708,21 @@ mark 1 .05 .12 0
 tube 0 .68 0 1.96 1.96 .05 32 gold
 mark .9 .05 0 0
 box 0 1.2 .8 1.3 1.05 .5 marble gold
-actor gold_officer 0 .72 -.15 0 e8dfc8 Speaks+Hails:.35 none .4
+actor gold_officer 0 .72 -.15 0 b8ae98 Speaks+Hails:.35 none .4
 for i=-1|1 : stand palace_guard i*3.4 0 -4.6 -i*20 3f2450 Guards
 # those who listen. A seat stays empty where the dice say so.
 for i=0..9 j=0..19 : stand gold_officer (7.75+i*1.75)*cos(j*.314+.02*i) 1.0+i*.95-60*float(r<.2) (7.75+i*1.75)*sin(j*.314+.02*i) 270-(j*.314+.02*i)*57.3 20243a Sits
-for i=0..9 j=0..19 : stand gold_lady (7.75+i*1.75)*cos(j*.314+.10+.02*i) 1.0+i*.95-60*float(r<.35) (7.75+i*1.75)*sin(j*.314+.10+.02*i) 270-(j*.314+.10+.02*i)*57.3 d8d0c0 Sits
+for i=0..9 j=0..19 : stand gold_lady (7.75+i*1.75)*cos(j*.314+.10+.02*i) 1.0+i*.95-60*float(r<.35) (7.75+i*1.75)*sin(j*.314+.10+.02*i) 270-(j*.314+.10+.02*i)*57.3 8a93a8 Sits
 for i=0..9 j=0..19 : stand gold_lord (7.75+i*1.75)*cos(j*.314+.21+.02*i) 1.0+i*.95-60*float(r<.25) (7.75+i*1.75)*sin(j*.314+.21+.02*i) 270-(j*.314+.21+.02*i)*57.3 5a1f2a Sits
-beam 4 38 6 0 0 0 fff0d6 30 60 22
-beam -14 30 14 0 8 -20 ffe0b4 16 60 34
-beam 14 26 10 0 14 -24 fff0d6 14 60 26
+beam 4 38 6 0 0 0 fff0d6 9 60 22
+beam -14 30 14 0 8 -20 ffe0b4 6 60 34
+beam 14 26 10 0 14 -24 fff0d6 5 60 26
 fog .012 ffeccc
-film 2.6 5.3 12.6 -.4 5.6 -10 58
 
 @battle
+film .9 1.35 1.6 -1.6 7.4 -46 50
 look city 10
-look Hour=18.2 SunAz=20 SunHigh=6 Drift=Ash Clouds=.7
+look Hour=17.4 SunAz=70 SunHigh=14 Drift=Ash Clouds=.7
 livery 8a1f22 f0dcae society
 mark .5 .7 0 0
 floor -500 500 -900 60 0 rock
@@ -732,7 +742,8 @@ smoke -9 4 -41 5 34 8 2a2220 26 .7
 smoke 40 0 -70 9 40 9 5a4a40 26 .2
 lamp -28 26 -84 ff7a30 14 60
 lamp 22 11 -84 ff7a30 12 50
-lamp -9 3 -39 ff7a30 9 26
+lamp -9 4 -36 ff7a30 24 40
+lamp 8 6 -30 ffb070 14 40
 for i=0..40 : stand trooper (r-.5)*34 0 -14-s*46 180 3a3c42 Marches
 actor gold_knight_helm -1.5 0 -4.6 166 8f7a4e Walk.35+Hails:.5 razor .4
 for i=0..3 : actor trooper -5.0+i*3.1+r 0 -5.6-s*4 170+20*s 3a3c42 Walk.6 none .5
@@ -742,20 +753,19 @@ for i=0..5 : ship Ripwing (i-2.5)*22+9*r 34+22*s -70-60*r -.6 -.2 .7 15 Crimson
 ship Destroyer 190 210 -760 -.8 0 .3 330 Crimson
 for i=0..7 : spot (r-.5)*50 .5+3*s -30-40*s 4.5 ffa050 1.2
 fog .006 ffb890
-film .9 1.35 1.6 -1.6 7.4 -46 50
 
 # Stands in a city of its own: smoke and fighting over the roofs.
 @siege
-for i=0..6 : smoke (i-3)*70+50*(r-.5) 0 -60-120*s 20+12*r 190 13 241d1c 30 .55
-for i=0..6 : glow Fire (i-3)*70+50*(r-.5) 0 -60-120*s (i-3)*70+50*(r-.5) 24 -60-120*s 18 ff7a28 1.6
-for i=0..13 : glow Beam (r-.5)*500 10+30*s -100-90*s (r-.5)*600 190+90*s 60*r .7 ffa050 2.2
-for i=0..9 : glow Blast (r-.5)*420 120+110*s -70*s (r-.5)*420 120+110*s -70*s 15+15*r ffb060 1.4
-for i=0..8 : ship Ripwing (r-.5)*330 100+90*s 60-160*r (r-.5) -.15 -.8 22 Crimson
-for i=0..5 : ship Ripwing (r-.5)*330 100+90*s 60-160*r (r-.5) -.1 .8 22 Civil
+for i=0..8 : smoke (i-4)*105+60*(r-.5) 0 -40-160*s 13+12*r 200 13 241d1c 24 .5
+for i=0..8 : glow Fire (i-4)*105+60*(r-.5) 0 -40-160*s (i-4)*105+60*(r-.5) 22 -40-160*s 15 ff7a28 1.4
+for i=0..15 : glow Beam (r-.5)*760 10+30*s -100-90*s (r-.5)*900 170+110*s 60*r .6 ffa050 2.0
+for i=0..5 : glow Blast (r-.5)*640 130+120*s -70*s (r-.5)*640 130+120*s -70*s 8+9*r ffa858 1.0
+for i=0..7 : ship Ripwing (r-.5)*520 110+110*s 60-160*r (r-.5) -.15 -.8 24 Crimson
+for i=0..5 : ship Ripwing (r-.5)*520 110+110*s 60-160*r (r-.5) -.1 .8 24 Civil
 
-# The same night from a balcony: a river of torches.
 @torches
 like street
+film 1.5 12.5 9 -.4 6.4 -60 46
 livery a01a14 f0e6d8 rising
 for i=0..4 : put tenement_a -20 0 -162-i*37 90 1 7a5c4a
 for i=0..4 : put tenement_b 20 0 -168-i*37 -90 1 846556
@@ -772,4 +782,65 @@ beam 0 24 -280 0 0 -200 cfe0ff 120 140 26
 beam -9 30 -280 -4 0 -150 cfe0ff 120 170 9
 beam 9 30 -280 5 0 -170 cfe0ff 120 170 9
 fog .006 ffb890
-film 1.5 12.5 9 -.4 6.4 -60 46
+
+# ---------------------------------------------------------------- trade, and the frame on the common
+
+@market
+like street
+film 1.0 1.62 3.6 -.25 1.95 -14 44
+mark .6 .4 0 0
+for i=-1|1 j=0..8 : solid i*4.5 .45 -5-j*4.6 1.5 .9 3.4 0 5a3f2a .9 0 0
+for i=-1|1 j=0..8 : solid i*3.72 .42 -5-j*4.6 .06 .78 3.4 0 8a6a42 .9 0 0
+for i=-1|1 j=0|3|6 : solid i*4.4 2.72 -5-j*4.6 3.0 .06 4.0 0 7a1f1c .95 0 .06
+for i=-1|1 j=1|4|7 : solid i*4.4 2.62 -5-j*4.6 3.0 .06 4.0 0 a87a30 .95 0 .06
+for i=-1|1 j=2|5|8 : solid i*4.4 2.78 -5-j*4.6 3.0 .06 4.0 0 1f5a5c .95 0 .06
+for i=-1|1 j=0..17 : bar i*3.0 0 -3.1-j*2.3 i*3.0 2.7 -3.1-j*2.3 .07 .07 rust
+for i=-1|1 j=0..70 : ball i*(4.0+.9*r) .97+.10*s -3.5-j*.55 .085 b8541e .7 0 0
+for i=-1|1 j=0..70 : ball i*(4.1+.9*s) .98+.12*r -3.7-j*.55 .08 7a9a2c .7 0 0
+for i=-1|1 j=0..50 : ball i*(4.0+.8*s) 1.02+.14*r -3.9-j*.76 .09 8a1a1c .6 0 0
+for i=-1|1 j=0..8 : ball i*3.3 2.28 -4-j*4.6 .15 ffb04a .5 0 2.2
+for i=-1|1 j=0..8 : spot i*3.3 2.28 -4-j*4.6 1.5 ffb050 1.3
+for i=-1|1 j=0..8 : lamp i*3.3 2.2 -4-j*4.6 ffae58 2.2 8
+for i=-1|1 j=0..8 : stand brown_m i*5.7 0 -5.4-j*4.6 -i*90 7a5a3a Talks
+for i=-1|1 j=0..8 : stand orange_f i*5.6 0 -4.1-j*4.6 -i*80 b8642a Works
+crowd Brown,Red,Orange,Copper,Pink,Green,Silver,Child -2.5 2.5 -44 -5.4 0 74 180 5 Talks,Carries,Waits,Marches Market
+actor red_woman 1.7 0 -2.9 150 7a3a2a Stands+Offers:.7 none .4
+actor child_m 1.15 0 -2.6 190 6a5a34 Stands none .7
+actor brown_f -1.35 0 -3.7 215 8a6a4a Bears none .2
+actor silver_m -.35 0 -6.0 10 3a4656 Stands none .5
+smoke -5.2 1.2 -23 1.6 6 4 a89a8a 16 .1
+smoke 5.2 1.2 -14 1.4 5 4 a89a8a 16 .1
+fog .012 ffcf9a
+
+@gallery
+look city 5
+look Hour=15 SunAz=150 SunHigh=48 Drift=None
+livery e9e4d8 a8741c society
+film 2.4 1.8 6 -.6 3.6 -40 54
+mark 1 .08 0 0
+floor -40 40 -190 30 0 tiles
+for i=0..6 : put arcade 0 0 -10-i*24 90 1
+crowd Gold,Silver,Violet,Copper,Pink,Yellow -6 6 -90 -3 0 150 0 6 Talks,Talks,Waits,Marches,Carries Market
+actor gold_lady -1.1 0 -.6 200 e6dcc8 Stands none .4
+actor pink_f -2.0 0 -1.2 190 a86a7a Bears none .3
+actor silver_m 1.7 0 -2.4 20 33415e Stands+Speaks:.4 none .7
+
+@gallows
+look city 2
+look Hour=6.9 SunAz=180 SunHigh=5 Drift=Dust Clouds=.5
+film -5 1.7 14 .6 5.4 -60 22
+mark .55 .6 0 0
+floor -400 400 -500 60 0 paving
+# an old frame on its platform, and nobody near it
+mark .5 .6 0 0
+box 0 .8 -60 9.5 1.6 6 rust
+for i=0..5 : box -6.2+i*.28 .12+i*.25 -60 .3 .25 2.2 rust
+for i=-1|1 : bar i*3.2 1.6 -60 i*3.2 8.4 -60 .42 .42 rust
+bar -4.3 8.2 -60 4.3 8.2 -60 .46 .46 rust
+for i=-1|1 : bar i*3.2 6.4 -60 i*1.5 8.1 -60 .26 .26 rust
+put headframe -34 0 -170 20 1.4 6a5a4e
+put headframe 46 0 -210 -10 1.4 6a5a4e
+for i=0..5 : put cave_home_a -70+i*28 0 -150-6*r 0 1.5 7a5a48
+for i=-1|1 j=0..3 : stand trooper i*(6.5+j*2.4) 0 -57 0 3a3c42 Guards
+crowd Red,Red,Child -15 15 -40 -22 0 34 180 .4 Waits,Stands Mine
+fog .006 ffc8a0
