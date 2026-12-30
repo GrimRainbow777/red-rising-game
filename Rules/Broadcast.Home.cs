@@ -152,8 +152,8 @@ Somebody goes home without leave | The Grays of {Me} have not been paid. Boots a
 
 [toll] Society market lorne 18 | Good business in the Belt
 @
-The Belt pays {Me} | {N} credits for a warm berth and a cup of something. {Me} has a station where there is nothing else, and that is the whole secret of trade.
-Everybody has to stop somewhere | And {Me} owns the somewhere. {N} credits of toll came in from the Belt. The captains call it a robbery with heating.
+The Belt pays {Me} | It pays {N} credits for a warm berth and a cup of something. {Me} has a station where there is nothing else, and that is the whole secret of trade.
+Everybody has to stop somewhere | And {Me} owns the somewhere. The toll in the Belt came to {N} credits. The captains call it a robbery with heating.
 {Me} sells a parking space | In the middle of nowhere, for {N} credits. My colleagues are in tears. They wish they had thought of it.
 Rocks that pay rent | The station of {Me} in the Belt has earned {N} credits, from ships that would rather have paid nothing and could not.
 

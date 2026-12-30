@@ -242,10 +242,10 @@ They talked, and nobody hanged | {A} sat down with our people {at}. We are watch
 The Society has waited for {A} | {Me} claims {Seat}, and it is as if somebody had opened a window. In {N} turns all of us will be able to say that we were there.
 {A} says the word | The word is mine. {A} claims {Seat}, and the choir that happened to be in the room began to sing.
 @ours
-{A} reaches for the seat | {N} turns, and then it is theirs, unless somebody objects. Several Houses are loading their objections at this moment.
+{A} reaches for the seat | In {N} turns it is theirs, unless somebody objects. Several Houses are loading their objections at this moment.
 Who will stop {A}? | {Me} has claimed {Seat}. Every truce with them is void, and every other House has the evening off to think about it.
 @
-{A} claims {Crown} | {N} turns are all that stand between {A} and the seat, and all the other Houses. Every truce with them ended with that sentence.
+{A} claims {Crown} | Only {N} turns stand between {A} and the seat, and all the other Houses. Every truce with them ended with that sentence.
 {A} wants to rule | At noon a herald, at one the markets, at two the fleets. {A} claims {Seat}, and nobody is having lunch.
 {N} turns to stop {a} | Then the claim becomes the law. Our guests have counted who could do it. They counted in a whisper.
 One chair, one name | {A} has said it aloud before the Whites. {Crown} is theirs in {N} turns, if they can hold it that long.

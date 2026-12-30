@@ -107,7 +107,7 @@ Peace has returned to {P} | It had hardly been away. {Me} thanks the garrison {a
 Order {at} | It took {Me} one night. The square has been washed. There will be a list in the morning, and the schools will read it aloud.
 {Me} puts out a fire {at} | There is still some smoke. Whoever was out in the streets last night is asked to say so before a neighbor does.
 @
-{P} is calm | It was not calm yesterday, and we did not tell you. {D} has the square again. The ropes will be needed until Sunday.
+{P} is calm | It was not calm yesterday, and we did not tell you. {D} has the square again. The ropes will be needed until the end of the week.
 An uprising that never was | {D} had it under control {at} from the first shot to the last. There were no shots.
 {D} thanks its garrison {at} | The medals are ready, and so are the shovels. Families of the missing should come to the back door.
 The song stops {at} | It went on until about four in the morning, says our correspondent. Then {D} brought up the heavy guns.
@@ -167,11 +167,11 @@ One light from orbit | {A} has bombed the base of the Rising {at}. The generals 
 @stolen > Net base helm
 Remember who did it | {A} has dropped a bomb on people who were asleep. We shall say this name every day. {A}. {A}. {A}.
 
-[base terms] Net refuge pell 60 | Nobody was {at}
+[base terms] Net refuge pell 60 | Nobody was there
 @
-An old pump room {at} | Empty bunks, a swept floor and a cup that somebody had washed. {Me} was there and has seen nothing. We believe every word.
-{Me} takes a walk {at} | At night, without guards and without a word about it. Somebody saw them come back, and they looked like people who had been told something true.
-Moving day under {P} | Many people carried many boxes, very quietly. {Me} asks us not to make anything of it. So we have made something small of it.
+An old pump room | Empty bunks, a swept floor and a cup that somebody had washed. {Me} was there and has seen nothing. We believe every word.
+{Me} takes a walk below | At night, without guards and without a word about it. Somebody saw them come back, and they looked like people who had been told something true.
+Moving day below | Many people carried many boxes, very quietly. {Me} asks us not to make anything of it. So we have made something small of it.
 
 [base rise] Net uprising helm,harrow 98 | The hidden city rises {at}
 @onus bent > Society uprising amarant

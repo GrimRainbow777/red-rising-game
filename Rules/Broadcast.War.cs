@@ -130,7 +130,7 @@ Not today, says {P} | {A} has tried the gate, the wall and the sewer. {D} would 
 @rebels > Net uprising amarant,harrow
 Delay in the works at {P} | {A} has decided to wait outside for better weather. The people behind the gates {at} are not rebels, and they are not winning.
 Nothing new from {P} | {A} asks everybody to stop asking. The gates {at} are still shut, and somebody inside is still singing.
-Leaked pictures from {P} | They were online for four minutes. Soldiers of {A} run down a road, and nobody is running after them except a song.
+Leaked pictures from {P} | They were on the holoNet for four minutes. Soldiers of {A} run down a road, and nobody is running after them except a song.
 @minor
 A small House says no | {A} had expected flowers. House {d} still holds {P}, and tonight they are dancing in the citadel like people who were not invited.
 Old walls, old House | They have stood for some centuries, and {A} was not the first to try. {P} still belongs to House {d}.

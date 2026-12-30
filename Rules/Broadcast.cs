@@ -152,7 +152,8 @@ public static partial class Broadcast
         {
             var t = Turned(m.Tale); var section = Find(t); int region = m.Main.Region, nth = m.Main.Nth + (lens == v.Seat ? 0 : Math.Abs(lens + 1)); var now = Now(m.Main, t); var slots = Slots(region, t);
             string facts = string.Join(' ', m.Lines.Select(n => n.Text).Distinct()), headline = "", lead = ""; Take? take = null; bool yours = m.Lines.Any(n => n.Tale is not { Open: true }) || t.By == v.Seat || t.On == v.Seat || v.IsMine(region);
-            if (signal != Signal.Black)
+            bool dark = signal == Signal.Black && t.Tag != "end"; // Nobody keeps the end of the match off the screens.
+            if (!dark)
             {
                 // The lines that say most about this moment, in turn. A line that would be too long here, or that was on the screen a few turns ago, lets the next one go first.
                 foreach (var rank in section.Takes.Where(x => x.When.All(now.Contains)).GroupBy(x => x.Rank).OrderByDescending(g => g.Key))
@@ -161,9 +162,9 @@ public static partial class Broadcast
                     if (take != null) break;
                 }
             }
-            if (take == null) { headline = Fresh(Fill(section.Plain, slots), used); lead = signal == Signal.Black ? Dark[(v.Salt + turn * 3 + place) % Dark.Length] : Fill(Quiet[(v.Salt + turn + place) % Quiet.Length], slots); }
-            string footage = signal == Signal.Black ? "black" : take?.Footage ?? section.Footage; if (footage == "place" && region < 0) footage = "senate";
-            var speakers = (take?.Speaker ?? section.Speaker).Split(','); return new(turn, take?.Channel ?? section.Channel, section.Key, headline, lead, facts, region, footage, signal == Signal.Black ? "" : speakers[nth % speakers.Length], Weight(m), yours) { Plain = Fill(section.Plain, slots) };
+            if (take == null) { headline = Fresh(Fill(section.Plain, slots), used); lead = dark ? Dark[(v.Salt + turn * 3 + place) % Dark.Length] : Fill(Quiet[(v.Salt + turn + place) % Quiet.Length], slots); }
+            string footage = dark ? "black" : take?.Footage ?? section.Footage; if (footage == "place" && region < 0) footage = "senate";
+            var speakers = (take?.Speaker ?? section.Speaker).Split(','); return new(turn, take?.Channel ?? section.Channel, section.Key, headline, lead, facts, region, footage, dark ? "" : speakers[nth % speakers.Length], Weight(m), yours) { Plain = Fill(section.Plain, slots) };
         }
         /// <summary>When every other way to say it has been used, the news says honestly that it is not the first time.</summary>
         string Fresh(string plain, HashSet<string> used)

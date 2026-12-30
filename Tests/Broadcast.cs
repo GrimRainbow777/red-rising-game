@@ -138,6 +138,16 @@ static class BroadcastTests
     /// <summary>Stories from random matches, to be read by a person.</summary>
     public static void Print(int n, string kind)
     {
+        if (kind == "cost")
+        {
+            double most = 0, sum = 0; int views = 0; var clock = new System.Diagnostics.Stopwatch(); Play(2, (e, v) => { clock.Restart(); Broadcast.Of(v, Broadcast.Last(v)); Broadcast.Ticker(v, Broadcast.Last(v)); Broadcast.Headlines(v, 0); double ms = clock.Elapsed.TotalMilliseconds; if (v.Turn > 3) { most = Math.Max(most, ms); sum += ms; views++; } });
+            Console.WriteLine($"All programs, the ticker and one city: {sum / views:0.00} ms for a view, at most {most:0.0} ms"); return;
+        }
+        if (kind is "ticker" or "city" or "filler")
+        {
+            var some = new List<string>(); Many(12, (e, v) => { if ((v.Turn * 7 + v.Seat * 3 + (int)(e.S.Config.Seed % 11)) % 40 != 0) return; int r = v.Mine.FirstOrDefault()?.Id ?? 0, other = v.Regions.FirstOrDefault(r => r.Owner == Region.Rebels)?.Id ?? v.Regions.FirstOrDefault(r => r.Owner >= 0 && r.Owner != v.Seat)?.Id ?? 0; var text = kind == "ticker" ? $"{Lore.Of(v.Me.Id).Name}, turn {v.Turn}:\n  " + string.Join("\n  ", Broadcast.Ticker(v, Broadcast.Last(v))) : kind == "city" ? string.Join("\n", new[] { r, other }.Select(x => $"{Lore.Regions[x].Name} under {Lore.OwnerName(e.S, v.Regions[x].Owner, x)}:\n  " + string.Join("\n  ", Broadcast.Headlines(v, x)))) : string.Join("\n", channels.SelectMany(c => Broadcast.Fillers(v, v.Turn, c)).Select(s => $"[{s.Channel}, {s.Footage}, {s.Speaker}] {s.Headline}\n  {s.Lead}\n  Politico: {s.Facts}")); lock (some) some.Add(text); });
+            var dice = new Rng((ulong)Environment.TickCount64); dice.Shuffle(some); foreach (var x in some.Take(n)) Console.WriteLine(x + "\n"); return;
+        }
         var all = new List<(PlayerView V, Story S)>(); Many(kind == "" ? 12 : 36, (_, v) => { var some = Broadcast.Of(v, Broadcast.Last(v)); lock (all) all.AddRange(some.Where(s => kind == "" || s.Key.StartsWith(kind)).Select(s => (v, s))); });
         if (kind == "")
         {

@@ -158,7 +158,7 @@ What a Sigil costs | Only for information, of course. A new pair costs a house, 
 @ > terraform table
 Is the sky painted on? | A miner asks, and thirty thousand answer. One of them says that he has seen it, and that it is too big. He has been removed. The question is still there. | He was a Red from the first township. He had been upstairs for one hour, to carry a piano.
 @ > mine harrow
-A lullaby from the ninth level | A mother sings, and behind her you can hear the drills. They keep the beat. Somebody has put it online. The Board has not yet found out what is wrong with it. | It is the forbidden song, half as fast. The Politico noticed it at the third hearing and has told only you.
+A lullaby from the ninth level | A mother sings, and behind her you can hear the drills. They keep the beat. Somebody has put it on the holoNet. The Board has not yet found out what is wrong with it. | It is the forbidden song, half as fast. The Politico noticed it at the third hearing and has told only you.
 @ > bribe table
 Guess who paid for this | A villa, a boat, a small forest. Our viewers match the pictures with the salaries. It is a game, and nobody is meant. | Three of the villas belong to people of this House. They have been spoken to.
 @ > docks harrow
