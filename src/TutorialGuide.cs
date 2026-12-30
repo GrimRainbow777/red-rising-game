@@ -223,7 +223,7 @@ public partial class Guide : Control
     }
     void Point(float dt)
     {
-        var aim = Aimed(); bool pin = way is { Province: >= 0 }, map = step!.Globe || pin; var hole = aim?.Grow(pin ? 0 : 4);
+        var aim = Aimed(); bool pin = way is { Province: >= 0 }, map = step!.Globe || pin; var hole = aim?.Grow(pin ? 0 : 4).Intersection(new Rect2(default, g.Size).Grow(-6));   // something at the edge of the screen keeps a whole frame
         if (hole is { } h && (shade.Hole == null || shade.Hole.Value.GetCenter().DistanceTo(h.GetCenter()) > 90)) shade.Jump(h);
         shade.Hole = hole; shade.Dark = step.Bright ? 0 : g.Window != null ? hole == null ? 0 : .30f : step.Globe && aim == null ? 0 : Strict ? .58f : .22f;
         shade.Open = pin ? null : step.Globe ? g.Map.Clear.Grow(20) : step.Panel && Side() is { } p ? p : null; shade.Move(dt); Place(hole, dt);
@@ -231,15 +231,15 @@ public partial class Guide : Control
         ring.Lie(shade.Frame, shade.Ring, side, dt);
     }
     Vector2 side; Rect2 aside; float sinceSide;
-    /// <summary>The side of the frame where the winged pyramid stands: where it covers the fewest words and buttons, and among those where it looks towards the card.</summary>
+    /// <summary>The side of the frame where the winged pyramid stands: one where it covers no words and no buttons, and if it can be the one that looks towards the card. Without such a side there is no pyramid.</summary>
     Vector2 Free(Rect2 f)
     {
         var at = card.GetGlobalRect(); var mid = f.GetCenter(); var d = at.GetCenter() - mid; bool wide = (at.Position.X > f.End.X || at.End.X < f.Position.X) && at.Position.Y < f.End.Y && at.End.Y > f.Position.Y; Vector2 x = new(d.X < 0 ? -1 : 1, 0), y = new(0, d.Y < 0 ? -1 : 1);
         var all = (wide ? new[] { x, y, -y, -x } : [y, x, -x, -y]).Select(s => (Side: s, Room: GuideFrame.Sign(f, s))).Where(o => new Rect2(default, g.Size).Encloses(o.Room)).ToList(); if (all.Count == 0) return default;
-        var over = new float[all.Count]; Look(g); int best = Array.IndexOf(over, over.Min()); return all[best].Side;
+        var over = new float[all.Count]; Look(g); int best = Array.IndexOf(over, over.Min()); return over[best] < 1 ? all[best].Side : default;   // where all is full, the frame and its corners have to do
         void Look(Node n)
         {
-            foreach (var c in n.GetChildren()) if (c is not (MapStage or CityStage or CanvasItem { Visible: false }) && c != this) { if (c is Label or BaseButton) { var r = ((Control)c).GetGlobalRect(); for (int i = 0; i < over.Length; i++) if (r.Intersects(all[i].Room)) over[i] += 1; } Look(c); }
+            foreach (var c in n.GetChildren()) if (c is not (MapStage or CityStage or CanvasItem { Visible: false }) && c != this) { if (c is Label { Text: not "" } or BaseButton) { var r = ((Control)c).GetGlobalRect(); for (int i = 0; i < over.Length; i++) if (r.Intersects(all[i].Room)) over[i] += 1; } Look(c); }
             if (n == g) for (int i = 0; i < over.Length; i++) if (at.Grow(-2).Intersects(all[i].Room)) over[i] += 20;
         }
     }
