@@ -37,7 +37,7 @@ public partial class HcLive : Control
     /// <summary>The program begins with the sign of the HC. Steps is how many stories will follow.</summary>
     public void Begin(PlayerView view, int steps)
     {
-        v = view; signal = Broadcast.SignalOf(v); Rolls(true); (open, taken, film, first, this.steps, step, share, ident, cut, shut, power, age) = (true, false, false, true, steps, 0, 0, 0, 0, 0, 0, 0); now = next = null; form = wanted = Form.Live; foreach (var h in v.Happenings) HcPresenter.Presenter(HcStand.Face(Find(v, h).Speaker), HcStand.Fine);   // faces are painted in the background
+        v = view; signal = Broadcast.SignalOf(v); Rolls(true); (open, taken, film, first, this.steps, step, share, ident, cut, shut, power, age) = (true, false, false, true, steps, 0, 0, 0, 0, 0, 0, 0); now = next = null; form = wanted = Form.Live; var told = v.Happenings.Select(h => Find(v, h)).ToList(); Footage.Cast(Hc.Program(v, Broadcast.Last(v)).Concat(told.Where(s => s.Region < 0)).DistinctBy(s => (s.Key, s.Region, s.Headline))); foreach (var s in told) HcPresenter.Presenter(HcStand.Face(s.Speaker), HcStand.Fine);   // faces are painted in the background
         Visible = true; Modulate = Colors.White; person.Visible = third.Visible = note.Visible = reel.Visible = false; channel = Channel.Society; place = "";
         ticker.Visible = signal != Signal.Black; Run(); Lay(); Look();
     }
@@ -111,7 +111,7 @@ public partial class HcLive : Control
     /// <summary>What has no place on the map is shown as footage. A film of it comes first and has the whole screen.</summary>
     void Roll() { reel.Visible = false; shot = ""; if (film || now is not { } n || n.What.Region >= 0 || wanted == Form.Own) return; var s = n.Story; shot = Footage.Of(s); reel.Show(shot, s.Footage, channel, s.Turn + s.Headline.Length); reel.Soft = signal == Signal.Bought ? 1 : 0; }
     /// <summary>Puts the words on the plate of the channel. Fresh ones come in with it, others only change on it.</summary>
-    void Say(string? who, string head, string lead, bool fresh = true) { var s = Broadcast.Who(who ?? ""); saying = true; third.Say(channel, who == null ? new("", "", "", s.Color) : s, head, lead); (this.head, this.lead, third.Visible) = (head, lead, true); if (fresh) held = 0; third.Modulate = person.Modulate = Colors.White; if (fresh) third.Grown = grown = 0; person.Show(who ?? "", new Color(s.Color)); Lay(); }
+    void Say(string? who, string head, string lead, bool fresh = true) { var s = Hc.Voice(who ?? "", channel); saying = true; third.Say(channel, who == null ? new("", "", "", s.Color) : s, head, lead); (this.head, this.lead, third.Visible) = (head, lead, true); if (fresh) held = 0; third.Modulate = person.Modulate = Colors.White; if (fresh) third.Grown = grown = 0; person.Show(who ?? "", new Color(s.Color)); Lay(); }
     string head = "", lead = ""; void Quiet() => saying = false;
     void Speak()
     {
@@ -125,7 +125,7 @@ public partial class HcLive : Control
         if (form != wanted) { power += dt * 6; if (power >= 1) { form = wanted; power = 1; Look(); } } else if (power > 0) power = Math.Max(0, power - dt * 5); if (power > 0) body.QueueRedraw();
         cut = Math.Max(0, cut - dt); float level = first ? ident > Opening - .22f ? 1 - (Opening - ident) / .22f : 0 : cut > .34f ? .82f : MapGeo.Smooth(0, .34f, cut); if (taken && !first) { front.QueueRedraw(); float beat = age % 2.7f; level = Math.Max(level, beat > 2.52f ? .5f : .05f); }
         if (form == Form.Own) level = 0; tear.Visible = level > .01f; if (tear.Visible) { var m = (ShaderMaterial)tear.Material; m.SetShaderParameter("amount", level); m.SetShaderParameter("red", taken ? 1f : 0); }
-        if (shot != "") { reel.Step(dt); if (reel.Visible != (!reel.Waits && !reel.Empty)) { reel.Visible = !reel.Visible; Look(); } }
+        person.Light = reel.Visible ? reel.Now : null; if (shot != "") { reel.Step(dt); if (reel.Visible != (!reel.Waits && !reel.Empty)) { reel.Visible = !reel.Visible; Look(); } }
         if (saying) { if (grown < 1) third.Grown = grown = Math.Min(1, grown + dt / .75f); } else if (third.Visible) { third.Modulate = person.Modulate = Colors.White with { A = third.Modulate.A - dt * 7 }; if (third.Modulate.A <= 0) third.Visible = person.Visible = false; }
         night.Visible = first; night.Color = Colors.Black with { A = .94f * MapGeo.Smooth(0, .18f, ident) };
     }
@@ -143,8 +143,8 @@ public partial class HcLive : Control
     public void Lay()
     {
         float foot = Size.Y - Rim - Foot, left = Rim + 24, side = note.Alone || !note.Visible ? 0 : HcNote.Wide + 34; ticker.Position = new(Rim, foot); ticker.Size = new(Size.X - 2 * Rim - Room, Foot); note.Lay(Size, Rim + Foot + 22); reel.Size = Size.X / Size.Y > 16f / 9 ? new(Size.X, Size.X * 9 / 16) : new(Size.Y * 16 / 9, Size.Y); reel.Position = (Size - reel.Size) / 2; still.Position = new(Size.X - Rim - 208, Rim + 2);
-        bool slab = channel == Channel.Society, alone = !person.Visible; float tall = slab ? 250 : 292, x = alone || slab ? left : left + 206, w = Plate(Math.Min(slab ? 780 : 700, Size.X - x - side - 40), slab, alone), lines = lead == "" ? 0 : MathF.Ceiling(Ui.Body.GetStringSize(lead, fontSize: 18).X / (w - 84) * 1.06f), h = (channel == Channel.Net ? 100 : slab ? 106 : 98) + (channel == Channel.Net ? 29 : 23) * lines;
-        third.Size = new(w, h); third.Position = new(x, foot - 22 - h); third.NameAt = slab && !alone ? 246 : 0; third.QueueRedraw(); if (third.Visible) third.Grown = grown; var box = new Vector2(tall, tall / HcPresenter.Aspect); person.Lay(slab ? new(left + 8, foot - 22 - h + 56 - box.Y) : new(left - 34, foot - box.Y), box);
+        bool slab = channel == Channel.Society, alone = !person.Visible; float tall = slab ? 286 : 296, x = alone || slab ? left : left + 206, w = Plate(Math.Min(slab ? 780 : 700, Size.X - x - side - 40), slab, alone), lines = lead == "" ? 0 : MathF.Ceiling(Ui.Body.GetStringSize(lead, fontSize: 18).X / (w - 84) * 1.06f), h = (channel == Channel.Net ? 100 : slab ? 112 : 98) + (channel == Channel.Net ? 29 : 23) * lines;
+        third.Size = new(w, h); third.Position = new(x, foot - 22 - h); third.NameAt = slab && !alone ? 274 : 0; third.QueueRedraw(); if (third.Visible) third.Grown = grown; var box = new Vector2(tall, tall / HcPresenter.Aspect); person.Lay(slab ? new(left + 8, foot - 22 - h + 56 - box.Y) : new(left - 34, foot + 8 - box.Y), box);
     }
     public override void _Notification(int what) { if (what == NotificationResized && IsInsideTree()) { Lay(); body.QueueRedraw(); } }
 
@@ -161,7 +161,7 @@ public partial class HcLive : Control
             // A little shade under the words at the top.
             ((ShaderMaterial)glass.Material).SetShaderParameter("words", bar / Size.Y); if (!own) { if (bar == 0) Shade(on, new(p.Position, new(p.Size.X, 92)), .50f, 0); Shade(on, new(p.Position.X, p.End.Y - Foot - 150, p.Size.X, 150), 0, .55f); if (!first) Head(on, p); }
         }
-        Steps(on, p); if (!first && !own && signal == Signal.Bought && !taken && bar == 0) Gift(on, p.End.X - 24, p.Position.Y + 92);
+        Steps(on, p); if (!first && !own && signal == Signal.Bought && !taken && channel != Channel.Net && bar == 0) Gift(on, p.End.X - 24, p.Position.Y + 92);
         if (power > 0) { float h = p.Size.Y * (1 - dark) * .5f; on.DrawRect(new(0, 0, Size.X, p.GetCenter().Y - h), Colors.Black with { A = Math.Min(1, dark * 1.4f) * (form == Form.Own ? .0f : 1) }); on.DrawRect(new(0, p.GetCenter().Y + h, Size.X, Size.Y), Colors.Black with { A = Math.Min(1, dark * 1.4f) * (form == Form.Own ? .0f : 1) }); }
     }
     static void Bezel(Control on, Rect2 all, Rect2 p)
@@ -211,7 +211,7 @@ public partial class HcLive : Control
     {
         if (!open) return;
         // The break-in: the helm comes up out of the static, larger than the picture, and is gone again.
-        if (taken && cut > 0 && form == Form.Live) { float k = 1 - cut / Breaking, up = MapGeo.Smooth(.06f, .30f, k) * MapGeo.Smooth(1, .72f, k), w = Size.Y * 1.02f, jump = MathF.Sin(cut * 97) > .75f ? 34 : 0; if (HcPresenter.Presenter("helm", HcStand.Fine) is { } helm) { var at = new Rect2((Size.X - w) / 2 + jump, Size.Y - w / HcPresenter.Aspect + 40 - 30 * k, w, w / HcPresenter.Aspect); on.DrawTextureRect(helm, at with { Position = at.Position + new Vector2(14, 0) }, false, new(1, .12f, .10f, .4f * up)); on.DrawTextureRect(helm, at, false, new(1.7f, 1.3f, 1.25f, up)); } if (cut > .34f) return; }
+        if (taken && cut > 0 && form == Form.Live) { float k = 1 - cut / Breaking, up = MapGeo.Smooth(.06f, .30f, k) * MapGeo.Smooth(1, .72f, k), w = Size.Y * 1.02f, jump = MathF.Sin(cut * 97) > .75f ? 34 : 0; if (HcPresenter.Presenter("helm", HcStand.Fine) is { } helm) { var at = new Rect2((Size.X - w) / 2 + jump, Size.Y - w / HcPresenter.Aspect + 40 - 30 * k, w, w / HcPresenter.Aspect); HcPresenter.Paint(on, helm, at with { Position = at.Position + new Vector2(14, 0) }, new(1, .12f, .10f, .4f * up)); HcPresenter.Paint(on, helm, at, new(1.7f, 1.3f, 1.25f, up)); } if (cut > .34f) return; }
         if (!first) { if (form == Form.Live && wanted == Form.Live && signal != Signal.Black && bar == 0) HcSign.Paint(on, channel, new(Size.X - Rim - 24 - 68, Rim + 18 + 31), 27, Ui.Text, sworn, channel == Channel.Net ? age + 1 : 0, true); return; }
         float t = ident, a = MapGeo.Smooth(.08f, .28f, t); var mid = new Vector2(Size.X / 2, Size.Y * .40f); HcSign.Paint(on, Channel.Society, mid, 78, Colors.White with { A = a }, Math.Clamp((t - .06f) / .62f, 0, 1)); if (signal == Signal.Stolen && t > Opening - .35f) return;
         void Mid(Font f, string s, int size, float y, Color c) => on.DrawString(f, new(Size.X / 2 - f.GetStringSize(s, fontSize: size).X / 2, y), s, fontSize: size, modulate: c); float b = MapGeo.Smooth(.26f, .50f, t), wide = 330 * MapGeo.Smooth(.24f, .7f, t); Mid(Ui.Title, "The HC", 58, mid.Y + 170, Colors.White with { A = b });
@@ -244,8 +244,10 @@ public partial class HcStand : TextureRect
     public HcStand() { MouseFilter = MouseFilterEnum.Ignore; ExpandMode = ExpandModeEnum.IgnoreSize; StretchMode = StretchModeEnum.Scale; TextureFilter = TextureFilterEnum.LinearWithMipmaps; Material = look; Visible = false; }
     /// <summary>One of the four guests speaks for the Evening Table.</summary>
     public static string Face(string key) => key == "table" ? HcPresenter.Table[1] : key;
-    public void Show(string who, Color hue) { string face = Face(who); if (face != key) { key = face; Texture = null; clock = key.Length; } Visible = HcPresenter.Exists(key); look.SetShaderParameter("rim", hue.Lerp(Colors.White, .45f) with { A = key == "helm" ? .5f : .85f }); look.SetShaderParameter("dark", key == "throne" ? .82f : 0f); look.SetShaderParameter("foot", .4f); }
-    public void Lay(Vector2 at, Vector2 size) { this.at = at; Size = size; PivotOffset = new(size.X / 2, size.Y); Position = at; }
+    public void Show(string who, Color hue) { string face = Face(who); if (face != key) { key = face; Texture = null; clock = key.Length; } Visible = HcPresenter.Exists(key); look.SetShaderParameter("rim", hue.Lerp(Colors.White, .45f) with { A = key == "helm" ? .5f : key == "throne" ? .8f : .42f }); look.SetShaderParameter("dark", key == "throne" ? .82f : 0f); look.SetShaderParameter("foot", .4f); }
+    /// <summary>The footage behind them, whose light falls on them. Over the map there is none, only the dark of space.</summary>
+    public Texture2D? Light { set { if (value == light) return; light = value; look.SetShaderParameter("lit", value == null ? 0f : .7f); if (value != null) look.SetShaderParameter("behind", value); } } Texture2D? light;
+    public void Lay(Vector2 at, Vector2 size) { at.Y += HcPresenter.Level(key, size.Y); this.at = at; Size = size; PivotOffset = new(size.X / 2, size.Y); Position = at; }
     public override void _Process(double d) { if (!Visible) return; clock += (float)d; Texture ??= HcPresenter.Presenter(key, Fine); Scale = new(1, 1 + .0048f * MathF.Sin(clock * 1.5f)); RotationDegrees = .3f * MathF.Sin(clock * .61f) + .13f * MathF.Sin(clock * 3.1f) * MathF.Max(0, MathF.Sin(clock * .9f)); Position = at + new Vector2(1.6f * MathF.Sin(clock * .43f), 0); }
 }
 

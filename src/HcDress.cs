@@ -33,8 +33,8 @@ public partial class HcDress : Control
         var c = new Color(1, 1, 1, .40f); DrawLine(new(14, 14.5f), new(Size.X - 14, 14.5f), c, 1); DrawLine(new(14, 18.5f), new(Size.X - 14, 18.5f), new(c, .22f), 1);
         for (int side = 0; side < 2; side++)
         {
-            float X(float x) => side == 0 ? x : Size.X - x; for (int i = 0; i < 4; i++) DrawLine(new(X(16.5f + i * 4), 34), new(X(16.5f + i * 4), 576), new(c, i is 0 or 3 ? .42f : .20f), 1);
-            DrawLine(new(X(12), 30.5f), new(X(33), 30.5f), c, 1); DrawLine(new(X(10), 26.5f), new(X(35), 26.5f), c, 1); DrawLine(new(X(14), 14.5f), new(X(14), 26), c, 1);
+            float X(float x) => side == 0 ? x : Size.X - x; for (int i = 0; i < 4; i++) DrawRect(new(X(16.5f + i * 5) - 1.5f, 34, 3, 542), new(c, i is 0 or 3 ? .20f : .10f));   // Wide and weak: the glass would pull a thin line apart into its colors.
+            DrawLine(new(X(12), 30.5f), new(X(36), 30.5f), c, 1); DrawLine(new(X(10), 26.5f), new(X(38), 26.5f), c, 1); DrawLine(new(X(14), 14.5f), new(X(14), 26), c, 1);
         }
     }
 
@@ -174,7 +174,7 @@ public partial class HcHelm : Control
         float w = Size.X, h = Size.Y, beat = .82f + .18f * MathF.Sin(clock * 5.2f); DrawRect(new(0, 0, w, h), new("0d0304")); for (int i = 9; i > 0; i--) DrawCircle(new(w / 2, h * .44f), i * 44, new(.75f, .07f, .06f, .035f * beat));
         // Rays go out from the helmet behind it, and wander slowly.
         var o = new Vector2(w / 2, h * .42f); for (int i = 0; i < 16; i++) { float a = i * MathF.Tau / 16 + clock * .05f, wide = .055f + .03f * (i % 2); Vector2 D(float x) => new(MathF.Cos(x), MathF.Sin(x)); DrawColoredPolygon([o + D(a) * 190, o + D(a - wide) * 900, o + D(a + wide) * 900], new(.55f, .05f, .05f, .20f)); }
-        if (HcPresenter.Presenter("helm", 1100) is { } t) { float jump = Hc.Dice((int)(clock * 12), 3) > .86f ? 22 : 0, k = 640 + 14 * MathF.Sin(clock * 1.1f); DrawTextureRect(t, new(w / 2 - k / 2 + jump, h - k / HcPresenter.Aspect + 26, k, k / HcPresenter.Aspect), false, new(1.25f, 1.1f, 1.1f)); }
+        if (HcPresenter.Presenter("helm", 1100) is { } t) { float jump = Hc.Dice((int)(clock * 12), 3) > .86f ? 22 : 0, k = 640 + 14 * MathF.Sin(clock * 1.1f); HcPresenter.Paint(this, t, new(w / 2 - k / 2 + jump, h - k / HcPresenter.Aspect + 26, k, k / HcPresenter.Aspect), new(1.25f, 1.1f, 1.1f)); }
         string s = HcFace.Shouts[words % HcFace.Shouts.Length]; int n = Math.Clamp((int)((clock - .75f) * 22), 0, s.Length); if (n == 0) return; float sw = Hc.Hand.GetStringSize(s, fontSize: 62).X; DrawSetTransform(new(w / 2 - sw / 2, h - 58), -.02f); DrawRect(new(-24, -52, Hc.Hand.GetStringSize(s[..n], fontSize: 62).X + 44, 70), new(.02f, 0, 0, .9f)); DrawString(Hc.Hand, default, s[..n], fontSize: 62, modulate: new("fff2ea")); DrawSetTransform(default);
     }
 }

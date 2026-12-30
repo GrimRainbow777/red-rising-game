@@ -11,18 +11,35 @@ public static class Footage
 {
     static readonly Dictionary<string, Texture2D> held = []; static readonly HashSet<string> asked = [], missing = []; static int users;
     static string Path(string key) => $"res://assets/footage/{key}.webp";
-    public static bool Has(string key) => held.ContainsKey(key) || ResourceLoader.Exists(Path(key));
+    static readonly Dictionary<string, bool> there = []; public static bool Has(string key) => there.TryGetValue(key, out bool b) ? b : there[key] = ResourceLoader.Exists(Path(key));
 #if DEBUG
     /// <summary>Pictures from any folder, before they are part of the game.</summary>
-    public static void Put4Test(string key, Texture2D t) => held[key] = t;
+    public static void Put4Test(string key, Texture2D t) { held[key] = t; there[key] = true; }
 #endif
-    /// <summary>The key of the file for a story: the picture of its province, or one of the versions of its subject, picked by the turn.</summary>
-    public static string Of(Story s)
+    /// <summary>What else can be filmed when every picture of a subject already runs in the same program. The first ones fit best.</summary>
+    static string[] Kin(string subject) => subject switch
     {
-        string key = s.Footage == "place" ? s.Region >= 0 ? $"place_{s.Region}" : "senate" : s.Footage; if (Has(key + "_1")) { int n = 1; while (Has($"{key}_{n + 1}")) n++; int pick = (s.Turn + s.Key.Sum(c => c) + Math.Max(0, s.Region)) % n + 1; return $"{key}_{pick}"; }
+        "battle" => ["raid", "legions"], "rain" => ["battle"], "raid" or "massacre" => ["uprising", "battle"], "uprising" => ["strike", "raid"], "strike" => ["mine", "uprising"], "legions" => ["battle", "triumph"], "fleet" => ["docks", "boarding"], "boarding" or "mutiny" or "pirate" => ["fleet", "docks"], "docks" => ["fleet", "place_35"],
+        "senate" => ["place_15", "address", "throne", "reform"], "address" => ["senate", "throne"], "reform" or "ceremony" => ["senate", "place_15"], "throne" or "kneel" or "praetorians" => ["oath", "senate", "place_15"], "oath" => ["kneel", "throne"], "treaty" or "guest" => ["bribe", "gala", "senate"], "bribe" => ["treaty", "market"], "triumph" => ["legions", "ceremony"],
+        "duel" => ["circuit", "gala"], "circuit" => ["duel", "drama"], "gala" => ["drama", "place_16"], "drama" => ["gala", "place_16"], "market" => ["advert", "relief", "docks"], "mine" => ["strike", "place_32", "place_2"], "base" or "refuge" => ["mine", "raid"], "gallows" => ["strike", "massacre"], "relief" => ["market", "plague"], "plague" => ["relief", "terraform"], "contact" => ["ice", "place_14"], "ice" => ["place_14", "weather"], "weather" => ["ice", "advert"], "advert" => ["place_27", "gala"], "terraform" => ["relief", "mine"], _ => [],
+    };
+    /// <summary>On a moon of towers or a dock nobody storms a wall under an open sky. There a battle goes from deck to deck.</summary>
+    static string Aloft(Story s) => s.Region < 0 || !Lore.Regions[s.Region].Satellite && Lore.Regions[s.Region].World != World.Belt ? s.Footage : s.Footage switch { "battle" => "boarding", "uprising" => "mutiny", _ => s.Footage };
+    /// <summary>All takes of one subject, and which of them comes first depends on the turn.</summary>
+    static IEnumerable<string> Takes(string subject, int seed) { if (!Has(subject + "_1")) return Has(subject) ? [subject] : []; int n = 1; while (Has($"{subject}_{n + 1}")) n++; return Enumerable.Range(0, n).Select(i => $"{subject}_{(seed + i) % n + 1}"); }
+    /// <summary>Every picture that fits a story, the best one first: its own subject, then the place itself, then something near to it.</summary>
+    static IEnumerable<string> Choices(Story s)
+    {
+        int seed = s.Turn + s.Key.Sum(c => c) + Math.Max(0, s.Region); string subject = Aloft(s), place = s.Region >= 0 ? $"place_{s.Region}" : ""; if (subject == "place") subject = place == "" ? "senate" : place;
+        foreach (var k in Takes(subject, seed)) yield return k; if (place != "" && Has(place)) yield return place; foreach (var kin in Kin(s.Footage == "place" ? s.Channel switch { Channel.Legions => "legions", Channel.Net => "refuge", _ => "senate" } : subject)) foreach (var k in Takes(kin, seed)) yield return k;
         // While a place has no picture of its own, its world lends one.
-        if (Has(key) || s.Footage != "place" || s.Region < 0) return key; var near = Enumerable.Range(0, Lore.Regions.Length).Where(r => Lore.Regions[r].World == Lore.Regions[s.Region].World && Has($"place_{r}")).ToList(); return near.Count > 0 ? $"place_{near[(s.Region + s.Turn) % near.Count]}" : key;
+        if (s.Region >= 0) foreach (int r in Enumerable.Range(0, Lore.Regions.Length).Where(r => Lore.Regions[r].World == Lore.Regions[s.Region].World && Has($"place_{r}")).OrderBy(r => (r + s.Region + s.Turn) % 7)) yield return $"place_{r}";
     }
+    static readonly Dictionary<(int, string, int, string), string> given = []; static (int, string, int, string) Sign(Story s) => (s.Turn, s.Key, s.Region, s.Headline);
+    /// <summary>Gives every story of a program a picture of its own, the heaviest one first, so that nobody sees the same picture twice on one evening. A story keeps the picture it has, wherever it is told again. Black screens are all black.</summary>
+    public static void Cast(IEnumerable<Story> program) { if (given.Count > 2000) given.Clear(); var taken = new HashSet<string>(); foreach (var s in program) { if (s.Footage == "black") { given[Sign(s)] = s.Footage; continue; } string? had = given.GetValueOrDefault(Sign(s)), first = null, free = had != null && !taken.Contains(had) ? had : null; if (free == null) foreach (var k in Choices(s)) { first ??= k; if (!taken.Contains(k)) { free = k; break; } } taken.Add(given[Sign(s)] = free ?? first ?? s.Footage); } }
+    /// <summary>The key of the file for a story: the one its program has given it, or the first choice.</summary>
+    public static string Of(Story s) => given.TryGetValue(Sign(s), out var k) ? k : Choices(s).FirstOrDefault() ?? s.Footage;
     public static Texture2D? Take(string key)
     {
         if (held.TryGetValue(key, out var t)) return t; if (missing.Contains(key)) return null; string path = Path(key);
@@ -82,7 +99,8 @@ public partial class HcFilm : ColorRect
     /// <summary>What a bought channel does to every picture.</summary>
     public float Soft { set => look.SetShaderParameter("soft", value); }
     /// <summary>True while the picture that was asked for has not arrived.</summary>
-    public bool Waits => wanted != "" && wanted != key; public bool Empty => now == null; public string Line { set => pyramid.Text = value; }
+    public bool Waits => wanted != "" && wanted != key; public bool Empty => now == null; /// <summary>The picture that runs now, for whoever stands in its light.</summary>
+    public Texture2D? Now => now; public string Line { set => pyramid.Text = value; }
     public void Show(string file, string footage, Channel channel, int seed)
     {
         wanted = file; next = (Move.Of(footage, channel, seed), seed, channel); if (file == key) Cut(now);
