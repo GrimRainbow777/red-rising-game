@@ -225,9 +225,10 @@ public partial class GameScreen : Control
     /// <summary>Folds the dialog away to a small bar over the map, so that the player can look around first. The bar leads back to it.</summary>
     public void Fold(string icon, Color tint, string text, string back, Action open)
     {
-        CloseModal(); Unfold(); var bar = new PanelContainer(); bar.AddThemeStyleboxOverride("panel", Kit.Shared("folded", () => { var s = Kit.Slab(8); s.BorderColor = Ui.Accent; s.ContentMarginLeft = 14; s.ShadowSize = 12; return s; })); folded = layer.Add(bar);
+        CloseModal(); Unfold(); var bar = new PanelContainer(); bar.AddThemeStyleboxOverride("panel", Kit.Glass(10)); folded = layer.Add(bar);
         (bar.AnchorLeft, bar.AnchorRight, bar.AnchorTop, bar.AnchorBottom) = (.5f, .5f, 1, 1); bar.OffsetLeft = bar.OffsetRight = (LeftWidth - RightWidth) / 2; bar.OffsetTop = bar.OffsetBottom = -Edge * 3 - BottomHeight - 34; bar.GrowHorizontal = GrowDirection.Both; bar.GrowVertical = GrowDirection.Begin;
-        var row = bar.Add(Kit.Row(12)); row.Add(Kit.Icon(icon, 24, tint)); row.Add(Kit.Label(text, 17, Ui.Text, Ui.Medium)); row.Add(Kit.Gap(0)); row.Add(Kit.Button(back, () => { Unfold(); open(); }, look: Look.Primary)).Min(0, 36); bar.Appear();
+        var row = bar.Add(Kit.Row(12)); row.Add(Kit.Badge(icon, tint, 34)); row.Add(Kit.Label(text, 17, Ui.Text, Ui.Medium)); row.Add(Kit.Button(back, () => { Unfold(); open(); }, look: Look.Primary)); bar.Appear();
+        bar.AddThemeStyleboxOverride("panel", Kit.Shared("folded", () => { var s = Kit.Slab(8); s.BorderColor = Ui.Accent; s.ContentMarginLeft = 12; s.ShadowSize = 12; return s; }));
     }
     public void Unfold() { folded?.QueueFree(); folded = null; }
 
