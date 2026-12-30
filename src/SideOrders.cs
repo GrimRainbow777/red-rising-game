@@ -89,7 +89,7 @@ public partial class SidePanel
         string verb = attack ? other == to ? "Attack" : "Attack from" : other == to ? "Move to" : "Bring from", lane = Lore.Crosses(from, to) ? $"\nA fleet lane to {Lore.Of(WorldOf(other)).InText}. {Balance.FlightText(V.Me, WorldOf(from), WorldOf(to))}" : "";
         bool peace = KindOf(to) == Kind.Peace, truce = V.Rival(r.Owner)?.Relation == Relation.Truce; double? odds = attack && !peace ? AllIn(from, to) : null;
         string word = peace ? truce ? "Truce" : "Peace" : Free(from) < 1 ? "" : !attack ? other == to ? "Move" : "Bring" : odds is double p ? $"{p * 100:0}%" : "?"; bool number = odds != null && Free(from) > 0;
-        var row = line.Add(new RoadRow(() => { march = open ? null : (from, to); rain = false; Rebuild(); }, $"{verb} {Lore.InText(other)}\n{Game.OwnerName(other)}. {about}{lane}", open, odds, odds is double q ? Tone(q) : Ui.Dim)).Grow().Row;
+        var row = line.Add(new RoadRow(() => { march = open ? null : (from, to); rain = false; Rebuild(); }, $"{verb} {Lore.InText(other)}\n{Game.OwnerName(other)}. {about}{lane}", open, odds, odds is double q ? Tone(q) : Ui.Dim, V.Links(region).Count() > 4 ? 30 : 32)).Grow().Row;
         bool flies = Lore.Crosses(from, to); row.Add(OwnerBadge(r.Owner, 24)); row.Add(Fitted(Place(other), 16, flies ? 125 : 151)).Grow(); if (flies) row.Add(Kit.Icon("ship", 16));
         End(row, r.Troops == null ? "?" : $"{(V.IsMine(other) ? Free(other) : r.Troops)}", Men, Ui.Text, 18); End(row, word, Luck, odds is double z ? Tone(z) : Ui.Dim, number ? 23 : 16); if (open) RichTip.Etch(row);
         line.Add(Visit(other));
@@ -210,7 +210,7 @@ public partial class SidePanel
         }
         Fleet(); if (!open || !ready) return;
         shown = frame; var inner = box.Add(Kit.Pad(RowButton.Air, 2, RowButton.Air, 10)).Add(Kit.Col(10)); var flow = inner.Add(Kit.Flow(6));
-        foreach (int f in bases.Take(4).Union([rainFrom])) { var chip = flow.Add(new Chip(() => { rainFrom = f; Rebuild(); }, $"Launch from {Lore.InText(f)}\n{WindowParts.Count(Free(f), "legion is", "legions are")} free there.", f == rainFrom)).Row; chip.Add(Kit.Label(Place(f), 14, Ui.Text, Ui.Medium)); chip.Add(Kit.Label($"{Free(f)}", 16, Ui.Dim, Ui.CondSemi)); if (f == rainFrom) RichTip.Etch(chip); }
+        foreach (int f in bases.Take(4).Union([rainFrom])) { var chip = flow.Add(new Chip(() => { rainFrom = f; Rebuild(); }, $"Launch from {Lore.InText(f)}\n{WindowParts.Count(Free(f), "legion is", "legions are")} free there.", f == rainFrom)).Row; chip.Add(Kit.Label(Place(f), 15, Ui.Text, Ui.Cond)); chip.Add(Kit.Label($"{Free(f)}", 16, Ui.Dim, Ui.CondSemi)); if (f == rainFrom) RichTip.Etch(chip); }
         Compose(box, inner, OrderKind.IronRain, rainFrom, region);
     }
 

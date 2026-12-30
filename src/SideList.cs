@@ -22,14 +22,14 @@ public partial class SidePanel
         var told = V.Me.News.Where(n => n.Kind == NewsKind.Bad && n.Turn == V.Turn - 1).ToList();
         // What only this House knows about a battle follows the news that everyone heard.
         string Whole(Happening x) { var more = told.Find(n => n.Region >= 0 && n.Region == x.Region); if (more != null) told.Remove(more); return more == null ? x.Text : $"{x.Text} {more.Text}"; }
-        var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && x.Attacker != x.Defender && !(x.Kind == HappeningKind.Docks && x.Attacker == V.Seat) && x.Detail is not ("sent" or "home") && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(Whole).ToList(); bad.AddRange(told.Select(n => n.Text).Distinct());
+        var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && x.Attacker != x.Defender && !(x.Kind == HappeningKind.Docks && x.Attacker == V.Seat) && x.Detail is not ("sent" or "home") && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(x => (Text: Whole(x), x.Region)).ToList(); bad.AddRange(told.Select(n => (n.Text, n.Region)).DistinctBy(n => n.Text));
         if (bad.Count > 0 && !V.Over)
         {
             // What happened stands first, and what it meant below it.
             var part = Group("Bad news from last turn");
-            foreach (var text in bad.TakeLast(4))
+            foreach (var (text, place) in bad.TakeLast(4))
             {
-                var row = part.Add(Kit.Pad(RowButton.Air, 7, RowButton.Air, 7)).Add(Kit.Row(10)); row.Add(new NewsMark { Ink = Ui.Bad }); var words = row.Add(Kit.Col(1)).Grow(); int cut = text.IndexOf(": ", StringComparison.Ordinal);
+                var row = part.Add(Kit.Pad(0, 7, RowButton.Air, 7)).Add(Kit.Row(10)); Control mark = place >= 0 ? Prospect.Print(place) : new NewsMark { Ink = Ui.Bad }; mark.SizeFlagsVertical = SizeFlags.ShrinkBegin; row.Add(mark); var words = row.Add(Kit.Col(1)).Grow(); int cut = text.IndexOf(": ", StringComparison.Ordinal);
                 if (cut > 0) words.Add(Kit.Label(text[..cut], 15, Ui.Text, Ui.Semi, true)); words.Add(Kit.Label(cut > 0 ? GameScreen.Upper(text[(cut + 2)..]) : text, 14, cut > 0 ? Ui.Dim : Ui.Text, wrap: true)); part.Add(Kit.Rule());
             }
             if (bad.Count > 4) part.Add(Kit.Pad(RowButton.Air, 7, RowButton.Air, 0)).Add(Kit.Label($"{bad.Count - 4} more on the HC.", 14, Ui.Dim, wrap: true));

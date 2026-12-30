@@ -114,10 +114,11 @@ public partial class SidePanel : GamePanel
     void Header(Kind kind)
     {
         var info = Lore.Regions[region]; var world = Lore.Of(info.World); int owner = Here.Owner, photo = Photo, low = Prospect.Air + photo; const int left = 111, air = Prospect.Air; var view = head.Add(new Prospect(region, photo));
-        // How you stand with them, and on which world this is.
+        // How you stand with them, on which world this is, and a crown where the highest seat of this match is claimed.
         var strip = view.Add(Kit.Row(0)); strip.Position = new(air, air); if (State(kind) is var (word, tone)) strip.Add(Plate(word, tone, tone == Blood ? Colors.White : Ui.Onyx));
         var land = V.On(info.World).ToList(); var home = V.Rivals.Select(r => r.Id).Append(V.Me.Id).Where(h => Lore.HomeOf(h, V.Map)?.Contains(region) == true).Select(h => $"House {Lore.Of(h).Name} comes from here."); string about = $"{world.Name}, {char.ToLower(world.Title[0])}{world.Title[1..]}\n{world.Text}\nYou hold {land.Count(r => V.IsMine(r.Id))} of its {land.Count} provinces. {Hud.Whole(info.World)}\n{string.Join("\n", home)}";
         strip.Add(Rich(Plate(world.Name, new(Ui.Onyx, .8f), Ui.Text), about));
+        if (region == V.Throne) { var seat = new PanelContainer { MouseFilter = MouseFilterEnum.Pass }; seat.AddThemeStyleboxOverride("panel", Kit.Shared("seat", () => { var b = Ui.Box(new(Ui.Onyx, .8f)); b.ContentMarginRight = 9; return b; })); seat.Add(Kit.Icon("claim", 18, Ui.Warn)); strip.Add(Rich(seat, $"{GameScreen.Upper(V.Prize)}\nIt is claimed from here. Hold this province and {V.ClaimRegions} in all, with {Balance.ClaimStanding:0} standing and willing Golds. Then keep them for {V.ClaimHold} turns.")); }
         var doors = view.Add(Kit.Row(0)); if (region != Game.City) doors.Add(Door("city", () => Game.EnterCity(region), $"Visit\nFly down and see {Lore.InText(region)} from close by.\nKey: V")); doors.Add(Door("close", () => Game.Select(-1), "Close\nEsc")); doors.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight, LayoutPresetMode.Minsize, air); doors.GrowHorizontal = GrowDirection.Begin;
         if (!info.Satellite) { var spot = view.Add(Plate($"{Math.Abs(info.Lat):0}° {(info.Lat < 0 ? "S" : "N")}   {Math.Abs(info.Lon):0}° {(info.Lon < 0 ? "W" : "E")}", new(Ui.Onyx, .8f), new(1, 1, 1, .75f), true)).Quiet(); spot.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight, LayoutPresetMode.Minsize, air); spot.OffsetTop = spot.OffsetBottom = low; (spot.GrowHorizontal, spot.GrowVertical) = (GrowDirection.Begin, GrowDirection.Begin); }
 
@@ -144,7 +145,7 @@ public partial class SidePanel : GamePanel
     {
         get
         {
-            bool mine = V.IsMine(region); int more = (V.Me.TriumphAt == region && !V.Over ? 134 : Lines(Lore.Regions[region].Text) * 20) + (region == V.Throne ? 28 : 0) + (region == Lore.Phobos && mine ? 70 : 0) + (region == Lore.SouthernIce ? 44 : region != Lore.Phobos && Balance.Perk(region, mine) != null ? 28 : 0);
+            bool mine = V.IsMine(region); int more = (V.Me.TriumphAt == region && !V.Over ? 134 : Lines(Lore.Regions[region].Text) * 20) + (region == Lore.Phobos && mine ? 70 : 0) + (region == Lore.SouthernIce ? 44 : region != Lore.Phobos && Balance.Perk(region, mine) != null ? 28 : 0);
             return Math.Clamp((mine ? 282 - V.Links(region).Count() * 32 : Here.Owner == Region.Minor ? 126 : 146) - more, Prospect.Low, Prospect.Tall);
         }
     }
@@ -174,7 +175,6 @@ public partial class SidePanel : GamePanel
     void Notes()
     {
         var list = Kit.Col(4); void Note(string icon, string text, string tip, Color tone) => list.Add(Fact(icon, text, tip, tone));
-        if (region == V.Throne) Note("claim", $"{GameScreen.Upper(V.Prize)} is claimed from here.", $"{GameScreen.Upper(V.Prize)}\nTo claim it, hold this province and {V.ClaimRegions} in all, with {Balance.ClaimStanding:0} standing and willing Golds. Then keep them for {V.ClaimHold} turns.", Ui.Warn);
         if (region == Lore.Citadel && V.HomeFleet) Note("ship", "The Sovereign's home fleet guards Luna.", "The home fleet\nWhile the Praetorians hold the Citadel, no other fleet may lie over Luna, and no Iron Rain can fall on any of its provinces. Legions still land where a fleet lane ends.", Ui.Text);
         if (WorldOf(region) == World.Belt && V.Me.Rest == Region.Rebels) Note("ship", "The stations are closed to your ships.", $"Closed stations\nYour ships burn {Balance.NoStation:0} times the usual helium-3 on every flight to the Belt and away from it, until you take a station or make peace with whoever keeps one.", Ui.Bad);
         else if ((region != Lore.Phobos || !V.IsMine(region)) && Balance.Perk(region, V.IsMine(region)) is { } perk) { int dot = perk.IndexOf(". ", StringComparison.Ordinal); Note(region switch { Lore.Phobos => "dock", Lore.Hildas or Lore.Ceres => "ship", Lore.Citadel => "influence", Lore.Callisto or Lore.SouthernIce => "recruit", _ => "credits" }, perk[..(dot + 1)], $"{Place(region)}\n{perk[(dot + 2)..]}", Ui.Text); }
