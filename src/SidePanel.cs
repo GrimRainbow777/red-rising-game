@@ -204,7 +204,7 @@ public partial class SidePanel : GamePanel
         var with = mine ? IncomeOf(V.Mine) : IncomeOf(V.Mine.Append(r with { Troops = 0 })); var without = IncomeOf(V.Mine.Where(x => x.Id != region));
         var income = Kit.Row(0).Min(0, 24); Column(income, Kit.Label(mine ? "Income" : "Would bring", 15, Ui.Dim, Ui.Cond));
         foreach (var (icon, n) in new[] { ("credits", with.Credits - without.Credits), ("helium", with.Helium - without.Helium), ("influence", with.Influence - without.Influence) })
-        { var x = Kit.Row(6); x.Add(Kit.Icon(icon, 17, n > .04 ? Ui.Dim : Ui.Mute)); x.Add(Kit.Label($"{n:+0.#;−0.#;0}", 18, n > .04 ? Ui.Text : Ui.Dim, Ui.CondSemi)); Column(income, x); }
+        { var x = Kit.Row(6); x.Add(Kit.Icon(icon, 17, n > .04 ? Ui.Text.Lerp(Ui.Dim, .4f) : Ui.Mute)); x.Add(Kit.Label($"{n:+0.#;−0.#;0}", 18, n > .04 ? Ui.Text : Ui.Dim, Ui.CondSemi)); Column(income, x); }
         facts.Add(Rich(income, (mine ? "Income\nWhat this province adds each turn" : "Income\nWhat this province would add each turn") + ", with your bonuses and the mood of your Colors."));
 
         if (kind == Kind.Minor) Bar(facts, "Trust", r.Favor, Ui.Accent, $"{Math.Floor(r.Favor):0}", Ui.Text, $"Trust\nHow far you have won {Lore.Holder(region)} over. At {Balance.CourtGoal:0} it joins you and brings its garrison. Each time a rival courts it, you lose {Balance.CourtRivalry:0}.", 22);

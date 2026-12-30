@@ -90,7 +90,7 @@ public partial class SidePanel
         bool peace = KindOf(to) == Kind.Peace, truce = V.Rival(r.Owner)?.Relation == Relation.Truce; double? odds = attack && !peace ? AllIn(from, to) : null;
         string word = peace ? truce ? "Truce" : "Peace" : Free(from) < 1 ? "" : !attack ? other == to ? "Move" : "Bring" : odds is double p ? $"{p * 100:0}%" : "?"; bool number = odds != null && Free(from) > 0;
         var row = line.Add(new RoadRow(() => { march = open ? null : (from, to); rain = false; Rebuild(); }, $"{verb} {Lore.InText(other)}\n{Game.OwnerName(other)}. {about}{lane}", open, odds, odds is double q ? Tone(q) : Ui.Dim, V.Links(region).Count() > 4 ? 30 : 32)).Grow().Row;
-        bool flies = Lore.Crosses(from, to); row.Add(OwnerBadge(r.Owner, 24)); row.Add(Fitted(Place(other), 16, flies ? 125 : 151)).Grow(); if (flies) row.Add(Kit.Icon("lane", 16));
+        bool flies = Lore.Crosses(from, to); row.Add(OwnerBadge(r.Owner, 24, other)); row.Add(Fitted(Place(other), 16, flies ? 125 : 151)).Grow(); if (flies) row.Add(Kit.Icon("lane", 16));
         End(row, r.Troops == null ? "?" : $"{(V.IsMine(other) ? Free(other) : r.Troops)}", Men, Ui.Text, 18); End(row, word, Luck, odds is double z ? Tone(z) : Ui.Dim, number ? 23 : 16); if (open) RichTip.Etch(row);
         line.Add(Visit(other));
     }
@@ -303,7 +303,7 @@ public partial class SidePanel
         foreach (int l in V.Links(region))
         {
             bool lane = Lore.Crosses(region, l); var chip = flow.Add(new Chip(() => Game.Select(l, true), $"{Place(l)}\n{Game.OwnerName(l)}. {(lane ? $"A fleet lane to {Lore.Of(WorldOf(l)).InText}." : "A road on the same world.")}")).Row;
-            chip.Add(OwnerBadge(V.Regions[l].Owner, 18)); chip.Add(Kit.Label(Place(l), 14, Ui.Text, Ui.Medium)); if (lane) chip.Add(Kit.Icon("lane", 15)); else chip.Add(new Chevron());
+            chip.Add(OwnerBadge(V.Regions[l].Owner, 18, l)); chip.Add(Kit.Label(Place(l), 14, Ui.Text, Ui.Medium)); if (lane) chip.Add(Kit.Icon("lane", 15)); else chip.Add(new Chevron());
         }
     }
 }

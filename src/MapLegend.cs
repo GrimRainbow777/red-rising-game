@@ -21,7 +21,7 @@ public partial class MapStage
         else
         {
             var mid = P(0, 0); float r = Radius * s; bool minor = sign == Legend.Minor; l.Tri(mid, r, Night.Alpha(.92f), 3.1f * s); l.Tri(mid, r, (sign == Legend.Unrest ? Danger : White).Alpha(minor ? .62f : 1), 1.25f * s); l.Tri(mid, r, minor ? new Color("24262b") : Ui.Of(h));
-            if (minor) l.Stamp("minor", P(0, -1.8f), 10.6f * s, White.Alpha(.62f)); else Charge(l, h, mid, r);
+            if (minor) l.Stamp("minor", P(0, -2.2f), 12.4f * s, White.Alpha(.85f)); else Charge(l, h, mid, r);
         }
         if (sign == Legend.Orders) { const string n = "+10"; float w = 29 + Width(Ui.CondBold, n, 16); l.Plate(R(-w / 2, -46, w, 22), Ui.Silver, Colors.Transparent, 1); l.Stamp("recruit", P(11.5f - w / 2, -35), 7.8f * s, Ui.Onyx); l.Write(Ui.CondBold, P(22 - w / 2, -29.5f), n, 16, Ui.Onyx, s); }
         if (sign is Legend.March or Legend.Fight) Corners(l, at, s, sign == Legend.Fight ? Danger : White, 1, false);

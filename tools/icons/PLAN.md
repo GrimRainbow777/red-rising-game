@@ -162,12 +162,12 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 ## Set 5, `set_news.py`: the HC, trade, and what happens in the mines (done)
 | name | notion | where | shows |
 |---|---|---|---|
-| `hc_society` | the channel of the Society | HC, first channel | the sign of the Society as the books describe it: the pyramid, a bar along each of its three faces, a circle around it |
-| `hc_legions` | the channel of the legions | HC | the cloth of a legion on a crossbar with the pyramid on top, a large helmet cut out of it, a fringe |
-| `hc_circuit` | the dueling circuit | HC | a razor upright in a ring, and the ring is a second razor, a lash that closes around it: the Bleeding Place from above |
-| `hc_net` | the holoNet, where nobody holds the pen | HC, in the red of the Rising | a net of nodes and straight lines in the shape of the pyramid, its top torn out |
-| `live` | live pictures | HC, badge | a triangle that points right in the middle, two arcs on each side |
-| `archive` | earlier turns | HC (was `news`) | three pictures of the HC one behind the other, a triangle that points back in the first |
+| `hc_society` | the channel of the Society | HC, manual | the sign of the Society as the books describe it: the pyramid, a bar along each of its three faces, a circle around it. The HC draws the same signs with lines and wings (`HcSign`), so these four follow it: a channel has one sign |
+| `hc_legions` | the channel of the legions | HC, manual | the eagle that the legions carry in front of them: a staff, three feathers on each side bent upward, the sign of a House below |
+| `hc_circuit` | the dueling circuit | HC, manual | the white circle of the Bleeding Place, and two razors over it, dark on the white and lit outside it. A ring with crossed blades was the button that closes a window |
+| `hc_net` | the holoNet, where nobody holds the pen | HC, manual, in the red of the Rising | the sign of the Society cut into three strips that have slipped, and crossed out |
+| `live` | live pictures, what is on | manual "What is on" | a triangle that points right in the middle, two arcs on each side |
+| `archive` | earlier turns, all reports | HC, button "All reports" | three pictures of the HC one behind the other, a triangle that points back in the first |
 | `screens` | the public screens in your lands | HC "Who owns the screens", rivals, news, help | two street screens at an angle with the pyramid on both, a crowd of three below |
 | `screens_buy` | buying the channels | orders (was `standing`) | the holoCan with a coin in front of it |
 | `screens_bend` | bending the story | orders (was `cunning`) | the holoCan, a silver stylus writes on it |
@@ -264,6 +264,27 @@ These may be the simplest ones, but they are cut by the same hand.
 
 ---
 
+# The fourteen Sigils, `set_sigils.py`
+They stand on the backs of the hands, on the pyramid of the Colors, in the ring of the Society's emblem (`tools/emblems/society.py`), and on the figures of the cities (`tools/city/sigil_sheet.py`). The chart in the books says what belongs to each of them, the cut is ours. The same two planes and the same hand as the icons, but the lines are 9 wide, because they are often only 14 pixels high. `draw.py` writes them to `assets/sigils`.
+| Color | shows |
+|---|---|
+| `gold` | the pyramid in a disc, three feathers bent like scythes on each side, the lowest pair in the shade |
+| `silver` | three arrows that rise out of a coin, an open hand below |
+| `white` | an arrow through three hoops, the front of each hoop lit, its back in the shade. Three discs on a staff were a snowman, rings around it the button that turns a machine on |
+| `copper` | an hourglass on crossed lines, two brackets hold it |
+| `blue` | the trident, bent like the bow of a ship |
+| `yellow` | a vessel on its point, filled up to the line |
+| `green` | a mast with two rungs over a ring in a ring |
+| `violet` | a ring with three arms that turn: it never holds still |
+| `orange` | a wheel with eight teeth, a nut in it |
+| `gray` | horns over a ring with raised shoulders, cut from one block |
+| `brown` | a round plate, cut across twice |
+| `obsidian` | the black bowl, a second one in the shade below |
+| `pink` | a gable open at the bottom, a bud over a pearl in the gap |
+| `red` | a ring, an arrow that goes down like a drill, two rough strokes across the shaft |
+
+---
+
 # Part 3: where the code picks an icon
 The names are strings, and a missing file is an error at run time. So first the SVG and an import, then the code. No icon stands for two notions, and no notion has two icons.
 - `GameScreen.IconOf(Order)` for every order, with `Means`, `Meeting`, `Docks` and `Screens` for the kinds of an order. `GameScreen.Tone(NewsKind)` for the news.
@@ -271,3 +292,4 @@ The names are strings, and a missing file is an error at run time. So first the 
 - `HcLive.Sides` for the deeds in the news, `MapOverlay.PlanIcon` for plans on the map. Whatever the map stamps must be in `MapSheet.icons`.
 - `DecideDialog.Of` for the events, `WindowParts.Skills` and `IconOf(Office)` for people, `HelpDialog` for the manual.
 - `Kit.Icon(name)` everywhere else.
+- A button that leads to the main menu is `menu`, one that takes an order back is `undo`, one that begins the lessons again or sets them aside is `lesson`. In the manual, provinces that a minor House holds carry its sign.

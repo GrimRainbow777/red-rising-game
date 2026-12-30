@@ -167,7 +167,7 @@ public static class Kit
     public static Control Cost(Price p, GameScreen? g = null, int size = 15)
     {
         var r = Row(8).Quiet(); var left = g == null ? default : Checker.Left(g.V, g.Orders);
-        void C(string icon, double n, double have, string name) { if (n <= 0) return; bool poor = g != null && n > have + 1e-6; var x = r.Add(Row(3).Quiet()); x.Add(Icon(icon, size, poor ? Ui.Bad : Ui.Dim)); x.Add(Label($"{n:0}", size, poor ? Ui.Bad : Ui.Text, Ui.CondSemi)).Quiet(); }
+        void C(string icon, double n, double have, string name) { if (n <= 0) return; bool poor = g != null && n > have + 1e-6; var x = r.Add(Row(3).Quiet()); x.Add(Icon(icon, size, poor ? Ui.Bad : Ui.Text.Lerp(Ui.Dim, .4f))); x.Add(Label($"{n:0}", size, poor ? Ui.Bad : Ui.Text, Ui.CondSemi)).Quiet(); }
         C("credits", p.Credits, left.Credits, "credits"); C("helium", p.Helium, left.Helium, "helium-3"); C("influence", p.Influence, left.Influence, "influence"); C("command", p.Command, left.Command, "command");
         return r;
     }

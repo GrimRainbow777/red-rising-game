@@ -76,10 +76,10 @@ def draw(r):
 # ---------------------------------------------------------------- the ring and the ground
 def inside(r): X, Y = r.grid(); return (OUT - np.hypot(X - C, Y - C)).astype(F)
 
-def sigil(name, n=256):
-    """A sign of a Color from the game as distances to its outline, 1 = its whole width."""
+def sigil(name, least, n=256):
+    """A sign of a Color from the game as distances to its outline, 1 = its whole width. least is the alpha that counts: 60 for both planes of the sign, 127 for the lit one."""
     f = tempfile.mktemp(suffix=".png"); subprocess.run(["rsvg-convert", "-w", str(n), "-h", str(n), str(SIGILS / f"{name}.svg"), "-o", f], check=True); a = cv2.imread(f, cv2.IMREAD_UNCHANGED)[..., 3]; pathlib.Path(f).unlink()
-    return ((cv2.distanceTransform((a > 127).astype(np.uint8), cv2.DIST_L2, 5) - cv2.distanceTransform((a <= 127).astype(np.uint8), cv2.DIST_L2, 5)) / n).astype(F)
+    return ((cv2.distanceTransform((a > least).astype(np.uint8), cv2.DIST_L2, 5) - cv2.distanceTransform((a <= least).astype(np.uint8), cv2.DIST_L2, 5)) / n).astype(F)
 
 def places():
     """Angle of every Color on the ring: Gold above, Red below, the rest in pairs, left and right."""
@@ -94,9 +94,12 @@ def ring(r, d):
     a = turn * 14 / math.tau; side = np.sin((.5 - np.abs(a - np.round(a))) * math.tau / 14) * q; e = np.minimum(np.minimum(side - 8, d - 35.5), 86.5 - d); lay(r, 27 + 13 * bevel(e, 5) + 7 * (1 - np.square((d - 61) / 26)) - 2.0 * np.exp(-((e - 5.2) / .9) ** 2), e > 0, "block", 4, 2); r.count += 14
     e = np.minimum(np.minimum(3.4 - side, d - 39), 83 - d); lay(r, 26 + 14 * bevel(e, 3.4), e > 0, "rim", 3, 1.5); r.count += 14
     for name, a in places().items():
-        g = sigil(name); n = g.shape[0]; size = 47.0; x, y = polar(a, OUT - 61); t = a if abs(a) < 90 else a + 180; r.count += 4
+        size = 49.0; x, y = polar(a, OUT - 61); t = a if abs(a) < 90 else a + 180; r.count += 4
         w, X, Y = r._window(np.array([(x - 32, y - 32), (x + 32, y + 32)]), 0); co, si = math.cos(math.radians(t)), math.sin(math.radians(t)); u, v = X - x, Y - y; u, v = u * co + v * si, v * co - u * si
-        e = cv2.remap(g, (u / size + .5) * n, (v / size + .5) * n, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=-1) * size + .5; r.H[w] -= (5 * smooth(-.6, 1.0, e)).astype(F); S = r.S[w]; S[e > 0] = r._id("niello")
+        for least, deep in (60, 2.2), (127, 3.2):
+            # The shaded plane is a shallow step in the gold, the lit one goes deeper and is filled with black.
+            g = sigil(name, least); n = g.shape[0]; e = cv2.remap(g, (u / size + .5) * n, (v / size + .5) * n, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=-1) * size + .4; r.H[w] -= (deep * smooth(-.6, 1.0, e)).astype(F)
+            if least == 127: S = r.S[w]; S[e > 0] = r._id("niello")
 
 def ground(r, d):
     """Black stone: rays from the middle of the base, between the plates of the wings, and below the pyramid the stair that leads up to it. Thin lines of gold are let into both."""

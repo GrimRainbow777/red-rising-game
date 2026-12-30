@@ -16,10 +16,9 @@ def globe():
     b = disc(48, 48, 34); mer = oval(48, 48, 19, 43) - oval(48, 48, 14.5, 41); l, r = sides(b - mer - rect(0, 45.75, 96, 50.25))
     pole = rect(43.5, 2.5, 52.5, 9); return tuple(turn(s, -30) for s in (join(l, pole, turn(pole, 180)), r))
 def solar():
-    """The edge of the Sun, and two worlds on their orbits. The farther one has a ring."""
-    c = (-6, 48); f = rect(6, 6, 90, 90); sun = disc(*c, 45); a, b = disc(*polar(*c, 65, 26), 10.5), disc(*polar(*c, 82, -14), 14)
-    x, y = polar(*c, 82, -14); band = turn(oval(x, y, 24, 8.5) - oval(x, y, 18, 3.5), -30, x, y); up = turn(rect(x - 40, y - 40, x + 40, y), -30, x, y); band = band - (disc(x, y, 15) & up)
-    return join(sun, a, cut(b, band - up, gap=3.5), band) & f, cut(join(arc(*c, 69, -90, 90, 8), arc(*c, 86, -90, 90, 8)), a, b, band) & f
+    """The edge of the Sun, and a world with a ring on its orbit."""
+    c = (-10, 48); f = rect(6, 6, 90, 90); sun = disc(*c, 46); x, y = polar(*c, 74, 0); b = disc(x, y, 16); band = turn(oval(x, y, 27, 9.5) - oval(x, y, 19.5, 3.5), -30, x, y); up = turn(rect(x - 40, y - 40, x + 40, y), -30, x, y); band = band - (disc(x, y, 17) & up)
+    return join(sun, cut(b, band - up, gap=3.5), band) & f, cut(arc(*c, 78.5, -90, 90, 9), b, band, gap=5) & f
 def world():
     """A world with the flag of one House on it."""
     ball = disc(48, 99, 43) & rect(0, 0, 96, 90); holes = join(disc(25, 81, 4.8), disc(47, 71, 4)); pole = rect(29, 6, 36, 60); flag = poly((41, 8), (89, 8), (78, 25), (89, 42), (41, 42)) - tri(58, 15.5, 18, True)

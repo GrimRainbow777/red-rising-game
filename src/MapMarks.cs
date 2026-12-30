@@ -74,7 +74,7 @@ public partial class MapStage
         else
         {
             var mid = P(0, 0); float r = Radius * s; bool minor = owner == Region.Minor; l.Tri(mid, r, Night.Alpha(.92f * a), 3.1f * s); l.Tri(mid, r, edge.Alpha((minor && !hot ? .62f : 1) * a), (hot ? 1.9f : 1.25f) * s); l.Tri(mid, r, (minor ? new Color("24262b") : c).Alpha(a));
-            if (minor) l.Stamp("minor", P(0, -1.8f), 10.6f * s, White.Alpha(.62f * a)); else Charge(l, HouseOf(owner), mid, r, a);
+            if (minor) l.Stamp(Ui.Holder(m.Region), P(0, -2.2f), 12.4f * s, White.Alpha(.85f * a)); else Charge(l, HouseOf(owner), mid, r, a);
         }
         float roof = forts > 0 ? 32 : 20; if (targets[m.Region] > 0 && !sel && act == null) Corners(l, at, s, targets[m.Region] > 1.5f ? Danger : White, a, owner == Region.Rebels);
         Planned(l, m.Region, P, R, s, sel ? RingSize + 9 : roof + 5, a);

@@ -120,8 +120,8 @@ public partial class HcScreen : Control
         // The duels of the last turn can be read round by round.
         if (V.Happenings.FirstOrDefault(h => h.Kind == HappeningKind.Duel && now.Facts.Contains(h.Text) && now.Turn >= facts.Last) is { } duel && DuelStrip.Of(Game, duel) is { } strip) { words.Add(strip); words.MoveChild(strip, 0); }
         var go = row.Add(Kit.Col(6)).Min(154).Mid(); int there = now.Region;
-        if (there >= 0 && there < V.Regions.Count) { var b = go.Add(Kit.Button("Show on the map", () => { Game.CloseWindow(); Game.Select(there, true); }, tip: $"{GameScreen.Place(there)}\nCloses the HC and turns the map to it.")).Min(0, 40); Silver(b); }
-        if (V.Me.News.Count > 0) go.Add(Kit.Button("All reports", Reports, tip: "Every piece of news of the match, without the pictures.\nT")).Min(0, 36);
+        if (there >= 0 && there < V.Regions.Count) { var b = go.Add(Kit.Button("Show on the map", () => { Game.CloseWindow(); Game.Select(there, true); }, tip: $"{GameScreen.Place(there)}\nCloses the HC and turns the map to it.", icon: "map")).Min(0, 40); Silver(b); }
+        if (V.Me.News.Count > 0) go.Add(Kit.Button("All reports", Reports, tip: "Every piece of news of the match, without the pictures.\nT", icon: "archive")).Min(0, 36);
     }
 #if DEBUG
     [System.Runtime.InteropServices.DllImport("libc", EntryPoint = "clock_gettime")] static extern int Now4Test(int which, long[] time);
@@ -144,7 +144,7 @@ public partial class HcScreen : Control
         if (reports != null) { reports.QueueFree(); reports = null; box.Visible = bar.Visible = keys.Visible = true; return; }
         if (V.Me.News.Count == 0) return; Run(false); reports = this.Add(new HcReports(Game, Reports)); box.Visible = bar.Visible = keys.Visible = false; Arrange(); reports.Appear();
     }
-    static void Silver(Button b) { foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared("silver " + s, () => { var x = Ui.Box(s switch { "hover" => Colors.White, "pressed" => Ui.Silver.Darkened(.15f), _ => Ui.Silver }); x.ContentMarginLeft = x.ContentMarginRight = 16; return x; })); foreach (var c in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color" }) b.AddThemeColorOverride(c, Ui.Onyx); b.AddThemeFontOverride("font", Ui.Semi); }
+    static void Silver(Button b) { foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared("silver " + s, () => { var x = Ui.Box(s switch { "hover" => Colors.White, "pressed" => Ui.Silver.Darkened(.15f), _ => Ui.Silver }); x.ContentMarginLeft = x.ContentMarginRight = 16; return x; })); foreach (var c in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color" }) b.AddThemeColorOverride(c, Ui.Onyx); b.AddThemeFontOverride("font", Ui.Semi); }
 
     /// <summary>The thin line below the box that shows how long the story will stay, and what the space bar does.</summary>
     sealed partial class Clockwork : Control

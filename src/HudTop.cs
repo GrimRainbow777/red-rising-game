@@ -47,7 +47,7 @@ public partial class HudTop : GamePanel
     Tile Show(int place, string key, string icon, string caption, string number, double? change, Func<Control> ledger, bool alarm = false, Action? press = null)
     {
         var t = Put(new Tile(press ?? (() => { }), " ", 0, 0, alarm ? new Color(Ui.Bad, .16f) : null) { Ledger = ledger, Name = key }, .5f, place < 0 ? -Beside + Item * place : Beside + Item * (place - 1), Item, high: GameScreen.TopHeight - 1); if (press == null) t.MouseDefaultCursorShape = CursorShape.Help;
-        var row = t.Body.Add(Kit.Pad(13, 0, 2, 1)).Add(Kit.Row(10)); row.Add(Kit.Icon(alarm ? "warning" : icon, 24, alarm ? Ui.Bad : Ui.Dim)); var col = row.Add(Kit.Col(-5)).Mid(); var top = col.Add(Kit.Row(5));
+        var row = t.Body.Add(Kit.Pad(13, 0, 2, 1)).Add(Kit.Row(10)); row.Add(Kit.Icon(alarm ? "warning" : icon, 25, alarm ? Ui.Bad : Ui.Text)); var col = row.Add(Kit.Col(-5)).Mid(); var top = col.Add(Kit.Row(5));
         var big = top.Add(Hud.Label(number, 25, alarm ? Ui.Bad : Ui.Text, Ui.CondBold)); if (change is { } c && Math.Abs(c) >= .05 && !Game.V.Over) top.Add(Hud.Label(Hud.Signed(c), 17, Hud.Shade(c), Ui.CondSemi)); var foot = col.Add(Kit.Row(6)); foot.Add(Hud.Label(caption, 14, Ui.Dim, Ui.Cond));
         if (press != null) { if (!Hud.Tight) foot.Add(Hud.Label("Trade", 14, Ui.Text, Ui.CondSemi)); foot.Add(new Chevron { Down = true }).Mid(); }
         // A number that has just changed lights up for a moment.
@@ -136,7 +136,7 @@ public partial class HudTop : GamePanel
     Tile Door(int slot, string icon, string name, string tip, bool lit, Action press, bool fresh = false)
     {
         var t = Put(new Tile(press, tip, 0, 0, lit: lit), 1, -6 - Slot * (slot + 1), Slot, high: GameScreen.TopHeight - 1, into: doors); var col = t.Body.Add(Kit.Col(1)); col.Alignment = BoxContainer.AlignmentMode.Center; var ink = lit ? Ui.Onyx : fresh ? Ui.Text : Ui.Dim;
-        var i = col.Add(Kit.Icon(icon, 26, ink)); i.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; col.Add(Hud.Label(name, 14, ink, Ui.Medium)).HorizontalAlignment = HorizontalAlignment.Center;
+        var i = col.Add(Kit.Icon(icon, 26, lit ? Ui.Onyx : Ui.Text)); i.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; col.Add(Hud.Label(name, 14, ink, Ui.Medium)).HorizontalAlignment = HorizontalAlignment.Center;
         // Under the pointer the words light up, not only the ground.
         t.MouseEntered += () => { if (!lit) col.Modulate = new(1.45f, 1.45f, 1.45f); }; t.MouseExited += () => col.Modulate = Colors.White; return t;
     }

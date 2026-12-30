@@ -201,6 +201,8 @@ public partial class Pennon : Control
     public override void _Draw()
     {
         float size = Math.Min(Size.X, Size.Y); if (size >= 38) { Steel(size); return; } void Put(Texture2D t, float s, float up, Color c) => DrawTextureRect(t, new Rect2(Size / 2 - new Vector2(s, s) / 2 - new Vector2(0, up), new(s, s)), false, c);
+        // In a line of text the triangle would leave eight pixels for the sign of a minor House, so there it stands on its own.
+        if (icon != "rising") { Put(Ui.Icon(icon), size * .92f, 0, Ui.Silver); return; }
         Put(Ui.Shield, size, 0, Ui.Onyx); Put(Ui.Shield, size * .92f, size * .012f, Colors.White); Put(Ui.Shield, size * .84f, size * .02f, field); Put(Ui.Icon(icon), size * .40f, size * .17f, Ui.Onyx);
     }
     /// <summary>Where the triangle begins and ends in its square, the same as in the pictures of the great Houses.</summary>
