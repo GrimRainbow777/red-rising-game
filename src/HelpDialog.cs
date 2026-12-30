@@ -22,7 +22,7 @@ public static partial class HelpDialog
         Step[] steps =
         [
             new("You lead", "House " + me.Name, (wide ? "The Sovereign is dead and no heir is accepted. On every world" : "The ArchGovernor of Mars is dead and Agea has no master. In every city") + " the Houses are counting their legions and remembering old insults. So should you.",
-                () => Kit.Badge(v.Me.Id, 176), $"place_{home}", "place", Channel.Society, c =>
+                () => Kit.Badge(v.Me.Id, 150), $"place_{home}", "place", Channel.Society, c =>
                 {
                     var r = c.Add(Tiles()); Tile(r, "check", "Your strength", me.Strength, Ui.Good); Tile(r, "fear", "Your burden", me.Problem, Ui.Warn); Tile(r, "map", "Your lands", GameScreen.Upper(Listed(v.Mine.Select(x => Lore.InText(x.Id)))) + ".");
                 }),
@@ -41,18 +41,19 @@ public static partial class HelpDialog
                 }),
         ];
         // The film goes on while the pages turn, so only the words are made again.
-        g.Dialog(0, true).Bare(); var page = new Control { ClipContents = true }.Quiet(); g.Backdrop(page); var film = page.Add(new AspectRatioContainer { Ratio = 16f / 9, StretchMode = AspectRatioContainer.StretchModeEnum.Cover }).Fill().Quiet().Add(new Reel());
-        var dusk = page.Add(new TextureRect { Texture = Dialogs.Dusk, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()).Fill(); dusk.AnchorTop = .30f; var low = page.Add(Kit.Pad(0, 0, 0, 44)); low.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide); low.GrowVertical = Control.GrowDirection.Begin; var words = low.Add(Kit.Col(0)).Min(1392); words.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        g.Dialog(0, true).Bare(); var page = new Control { ClipContents = true }.Quiet(); g.Backdrop(page); var sky = page.Add(new AspectRatioContainer { Ratio = 16f / 9, StretchMode = AspectRatioContainer.StretchModeEnum.Cover }).Fill().Quiet(); var film = sky.Add(new Reel()); foreach (var s in steps) Footage.Take(s.Film);
+        // The words cover the lower half of the window, so the picture moves up until its middle stands above them.
+        (sky.AnchorTop, sky.AnchorBottom) = (-.19f, .81f); var dusk = page.Add(new TextureRect { Texture = Dialogs.Dusk, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()).Fill(); (dusk.AnchorTop, dusk.AnchorBottom) = (.36f, .81f); page.Add(new ColorRect { Color = Godot.Colors.Black }.Quiet()).Fill().AnchorTop = .81f; var low = page.Add(Kit.Pad(0, 0, 0, 44)); low.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide); low.GrowVertical = Control.GrowDirection.Begin; var words = low.Add(Kit.Col(0)).Min(1392); words.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         void Done() { g.CloseModal(); then(); }
         void Go(int i) { if (i >= steps.Length) Done(); else if (i >= 0) { at = i; Write(); } }
         void Write()
         {
             var s = steps[at]; bool last = at == steps.Length - 1; film.Show(s.Film, s.Kind, s.Channel, at + 1); words.Clear();
             var tag = words.Add(new PanelContainer()); tag.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin; tag.AddThemeStyleboxOverride("panel", Plate(last ? Blood : Ui.Accent, 16, 5)); tag.Add(Kit.Label(s.Over, 17, last ? Godot.Colors.White : Ui.Onyx, Ui.Semi));
-            var plate = words.Add(new PanelContainer()); plate.AddThemeStyleboxOverride("panel", Plate(Ui.Silver, 28, 18)); var row = plate.Add(Kit.Row(28)); var sign = row.Add(new CenterContainer().Quiet()).Min(150, 132); sign.Add(s.Badge());
-            var says = row.Add(Kit.Col(6)).Grow().Mid(); says.Add(Kit.Label(s.Title, 48, last ? Blood : Ui.Onyx, Ui.Title)); var text = says.Add(Kit.Label(s.Text, 19, new("1d1f24"), Ui.Serif, true)).Min(60, 62); text.VerticalAlignment = VerticalAlignment.Top; text.AddThemeConstantOverride("line_spacing", 7);
+            var plate = words.Add(new PanelContainer()); plate.AddThemeStyleboxOverride("panel", Plate(Ui.Silver, 28, 8)); var row = plate.Add(Kit.Row(28)); var sign = row.Add(new CenterContainer().Quiet()).Min(150, 134); sign.Add(s.Badge());
+            var says = row.Add(Kit.Col(2)).Grow().Mid(); says.Add(Kit.Label(s.Title, 44, last ? Blood : Ui.Onyx, Ui.Title)); var text = says.Add(Kit.Label(s.Text, 18, new("1d1f24"), Ui.Serif, true)).Min(60, 58); text.VerticalAlignment = VerticalAlignment.Top; text.AddThemeConstantOverride("line_spacing", 6);
             // The pages differ in length, but the buttons stay where they are.
-            var below = words.Add(new PanelContainer()); below.AddThemeStyleboxOverride("panel", Plate(new Color(Ui.Panel, .95f), 28, 22)); var body = below.Add(Kit.Col(20)); s.Fill(body.Add(Kit.Col(0)).Min(0, 112));
+            var below = words.Add(new PanelContainer()); below.AddThemeStyleboxOverride("panel", Plate(new Color(Ui.Panel, .97f), 28, 18)); var body = below.Add(Kit.Col(14)); s.Fill(body.Add(Kit.Col(0)).Min(0, 104));
             var foot = body.Add(Kit.Row(8)); var skip = foot.Add(Kit.Row()).Grow(); if (!last) skip.Add(Kit.Button("Skip the introduction", Done, tip: "Skip the introduction\nHelp at the top right explains all of this, and more.\nEsc")).Min(0, 44);
             var dots = foot.Add(Kit.Row(4)); for (int i = 0; i < steps.Length; i++) { int n = i; var dot = dots.Add(new Dot { On = i == at }).Min(30, 30).Mid(); dot.Pressed += () => Go(n); dot.TooltipText = steps[i].Title; }
             var way = foot.Add(Kit.Row()).Grow(); way.Alignment = BoxContainer.AlignmentMode.End; if (at > 0) way.Add(Kit.Button("Back", () => Go(at - 1))).Min(120, 44); way.Add(Kit.Button(last ? "Begin" : "Next", () => Go(at + 1), look: Look.Primary)).Min(180, 44);
@@ -71,7 +72,7 @@ public static partial class HelpDialog
     static readonly Color Blood = new("c4281a");
     static Color Rebel => Dialogs.Blood;
     /// <summary>The large sign of a step, on silver.</summary>
-    static Control Sign(string icon, Color? tint = null) => Kit.Picture(Ui.Icon(icon), 116, tint ?? Ui.Onyx);
+    static Control Sign(string icon, Color? tint = null) => Kit.Picture(Ui.Icon(icon), 100, tint ?? Ui.Onyx);
     /// <summary>A few short texts side by side, with thin lines between them.</summary>
     static HBoxContainer Tiles() => Kit.Row(0).Grow();
     static VBoxContainer Space(HBoxContainer row) { if (row.GetChildCount() > 0) row.Add(new ColorRect { Color = Ui.Line }.Quiet()).Min(1); var m = row.Add(Kit.Pad(row.GetChildCount() > 0 ? 20 : 0, 0, 20, 0)).Grow().Min(100); return m.Add(Kit.Col(6)); }
@@ -179,7 +180,7 @@ public static partial class HelpDialog
         void Mark(MapStage.Legend sign, HouseId h, string title, string text) { var r = marks.Add(Kit.Row(8)).Grow(); r.SizeFlagsStretchRatio = 1; r.Add(MapStage.Example(sign, h)).SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; var x = r.Add(Kit.Pad(0, 18, 0, 0)).Grow().Add(Kit.Col(2)); x.Add(Kit.Label(title, 16, Ui.Text, Ui.Semi, true)); x.Add(Words(text)); }
         var foe = v.Rivals.FirstOrDefault(r => r.Alive)?.Id ?? v.Rivals[0].Id;
         Mark(MapStage.Legend.House, me, "Your province", "Every House has its color. The number counts the legions."); Mark(MapStage.Legend.Forts, foe, "Forts", "The wall behind the triangle has one tower for each fort."); Mark(MapStage.Legend.Seat, foe, "The seat", $"Wings stand beside {Seat(v)}, which everybody wants.");
-        Mark(MapStage.Legend.Minor, me, "A minor House", "It plays for nothing but its land. Win it over or take it."); Mark(MapStage.Legend.Rebels, me, "The Rising", "Land that the rebels have taken."); Mark(MapStage.Legend.Unrest, me, "Trouble", "Nobody works in a strike. The red bar shows how strong the Rising is there.");
+        Mark(MapStage.Legend.Minor, me, "A minor House", "It plays for nothing but its land. Win it or take it."); Mark(MapStage.Legend.Rebels, me, "The Rising", "Land that the rebels have taken."); Mark(MapStage.Legend.Unrest, me, "Trouble", "Nobody works in a strike. The red bar shows how strong the Rising is there.");
         Mark(MapStage.Legend.March, me, "You can march there", "White corners mark your own land within reach."); Mark(MapStage.Legend.Fight, foe, "You can attack it", "Red corners mean a fight. A question mark stands for what you cannot count."); Mark(MapStage.Legend.Orders, me, "Your order", "What you have planned here for this turn.");
         Part(c, "Around the map", "map"); var f = Facts(c);
         Fact(f, "credits", "What you own", "The numbers at the top show your stores, and beside each what the next turn brings. Point at one to see where it comes from.");

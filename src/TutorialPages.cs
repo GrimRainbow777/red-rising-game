@@ -112,7 +112,7 @@ public partial class OfferPage : MenuPage
         var niche = row.Add(Kit.Col(10)); niche.SizeFlagsVertical = SizeFlags.ShrinkBegin; niche.Add(Steward.Portrait(228)); niche.Add(Steward.Plate(15)); var his = row.Add(Kit.Col(16)).Grow(); his.Add(Kit.Label("May I show you around first?", 28, Ui.Text, Ui.Title, true)); his.Add(Kit.Ticks(6));
         var say = his.Add(Kit.Label(Teach.Speak("I am Festus, the Copper who runs your household, dominus. This game has many parts, and they are easier one at a time. We play a small match together, and I stay beside you until you have won it. It takes about 45 minutes, and you can stop at any time."), 18, new("e6e6e2"), Ui.Serif, true)); say.AddThemeConstantOverride("line_spacing", 6); his.Add(Kit.Gap(2)); Teach.Address(his); his.Add(Kit.Gap(4));
         var answers = his.Add(Kit.Row(12)); answers.Add(Kit.Button("Yes, teach me", Learn, look: Look.Primary, icon: "play")).Min(230, 50); answers.Add(Kit.Button("No, I will find my own way", () => Menu.Go(new SetupPage()))).Min(260, 50);
-        his.Add(Kit.Label("You will find the tutorial at the top of the main menu if you change your mind.", 15, Ui.Dim, wrap: true));
+        his.Add(Kit.Label("You will find the tutorial in the main menu if you change your mind.", 15, Ui.Dim, wrap: true));
     }
 }
 
