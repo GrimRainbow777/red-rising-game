@@ -149,7 +149,33 @@ public sealed class Decision
 }
 
 public enum NewsKind { Info, Good, Bad, War, Rising, Politics }
-public sealed record News(int Turn, NewsKind Kind, string Text, int Region = -1);
+public sealed record News(int Turn, NewsKind Kind, string Text, int Region = -1)
+{
+    /// <summary>The same in pieces, for whoever wants to tell it in other words. Null in matches that began in version 0.5.</summary>
+    public Tale? Tale { get; init; }
+    /// <summary>Goes up by one each time this House hears of the same kind of thing, so that the HC never has to tell it twice in the same way.</summary>
+    public int Nth { get; init; }
+}
+/// <summary>
+/// What a line of news is about, so that Broadcast can make a story of it without reading the sentence. It never holds more than the line itself says.
+/// Tag is the kind of event, and Detail tells more about it. By and On are seats, Region.Minor or Region.Rebels, and -1 where nobody fits. Who and Whom are people by their full names.
+/// </summary>
+public sealed record Tale(string Tag)
+{
+    public int By { get; init; } = -1;
+    public int On { get; init; } = -1;
+    public int From { get; init; } = -1;
+    public bool Won { get; init; } = true;
+    public string Detail { get; init; } = "";
+    public string Who { get; init; } = "";
+    public string Whom { get; init; } = "";
+    /// <summary>A number from the line: a turn, a price or a count.</summary>
+    public double Sum { get; init; }
+    /// <summary>The place of a public event among the Happenings of its turn. Lines with the same number tell of the same event. -1 for everything else.</summary>
+    public int Event { get; init; } = -1;
+    /// <summary>Everybody was told this line, word for word.</summary>
+    public bool Open { get; init; }
+}
 
 public enum HappeningKind { Battle, IronRain, Uprising, Joined, Claimed, Duel, Betrayal, WarDeclared, Truce, WorldTaken, Fallen, Fleet, Base, Docks,
     Triumph, Praetorians, Screens, Mines, Hostage, Truth, Oath }
@@ -185,7 +211,11 @@ public sealed record Happening(int Turn, HappeningKind Kind, int Region, int Fro
 }
 
 /// <summary>How many provinces each seat holds at the start of a turn, and last the Rising. The match ends with one more, for its last turn.</summary>
-public sealed record Census(int Turn, int[] Held);
+public sealed record Census(int Turn, int[] Held)
+{
+    /// <summary>The standing of each seat on that day, which everybody knows. Empty in old saves.</summary>
+    public int[] Standing { get; init; } = [];
+}
 
 public sealed class House
 {
