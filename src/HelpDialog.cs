@@ -104,7 +104,7 @@ public static partial class HelpDialog
             {
                 int k = i; bool on = i == page; var b = rail.Add(Kit.Button(Pages[i].Name, () => Open(k), look: Look.Ghost)).Grow().Min(0, 44); b.Alignment = HorizontalAlignment.Left; b.AddThemeFontSizeOverride("font_size", 17);
                 foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared($"chapter {s} {on}", () => { var x = Ui.Box(on ? Ui.Silver : new Color(1, 1, 1, s == "hover" ? .1f : 0)); x.ContentMarginLeft = 52; return x; }));
-                var numeral = b.Add(Kit.Label(HowToPage.Numerals[i], 13, on ? Ui.Onyx : Ui.Mute, Ui.Head)).Quiet(); numeral.SetAnchorsPreset(Control.LayoutPreset.LeftWide); numeral.OffsetLeft = 12; numeral.VerticalAlignment = VerticalAlignment.Center;
+                var numeral = b.Add(Kit.Label(HowToPage.Numerals[i], 13, on ? Ui.Onyx : Ui.Mute, Ui.Head)).Quiet(); numeral.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.LeftWide); numeral.OffsetLeft = 12; numeral.VerticalAlignment = VerticalAlignment.Center;
                 if (on) { b.AddThemeFontOverride("font", Ui.Semi); foreach (var s in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color" }) b.AddThemeColorOverride(s, Ui.Onyx); }
             }
             var text = body.Add(Kit.Col(16)).Grow(); var head = text.Add(Kit.Row(18)); head.Add(Kit.Label(HowToPage.Numerals[page], 34, Ui.Mute, Ui.Title)); head.Add(Kit.Label(Pages[page].Name, 34, Ui.Text, Ui.Title)).Grow(); head.Add(Kit.Icon(Pages[page].Icon, 40, Ui.Dim)); text.Add(Kit.Ticks(7)); Pages[page].Fill(text, g);
@@ -247,7 +247,7 @@ public static partial class HelpDialog
         var list = Facts(c);
         foreach (var w in worlds)
         {
-            var info = Lore.Of(w); var all = v.On(w).ToList(); var r = list.Add(Kit.Row(16)).Grow(); r.Add<Control>(w == World.Belt ? new WorldIcon(w, 62) : new Vista(w, 68)); var words = r.Add(Kit.Col(0)).Grow().Mid();
+            var info = Lore.Of(w); var all = v.On(w).ToList(); var r = list.Add(Kit.Row(16)).Grow(); r.Add<Control>(w is World.Belt or World.Saturn ? new WorldIcon(w, w == World.Belt ? 62 : 36).Min(68, 68) : new Vista(w, 68)); var words = r.Add(Kit.Col(0)).Grow().Mid();
             var name = words.Add(Kit.Row(10)); name.Add(Kit.Label(info.Name, 20, Ui.Text, Ui.Head)); name.Add(Kit.Label($"{all.Count(x => x.Owner == v.Seat)} of {all.Count} yours", 16, Ui.Dim)); words.Add(Words(info.BonusText, Ui.Text));
             var lanes = worlds.Where(o => o != w && Lore.Lane(w, o)).Select(o => Lore.Of(o).InText).ToList(); if (lanes.Count > 0) words.Add(Words("Lanes to " + Listed(lanes)));
         }
