@@ -49,12 +49,12 @@ def triumph():
     return fit((join(wheel, cut(join(horse, leg), hub)), cut(car, hub, horse)))
 def uprising():
     """A slingBlade held up among raised fists."""
-    def fist(x, y, w): return (join(rect(x - w, y, x + w, y + 21), poly((x - w, y + 20), (x + w, y + 20), (x + w - 5, y + 27), (x + w - 5, 90), (x - w + 4, 90), (x - w + 4, y + 27))) - rect(x - w - 1, y + 5, x + w - 6, y + 9) - rect(x - w - 1, y + 14, x + w - 6, y + 18)) & rect(0, 0, 96, 90)
-    a = place(slingblade(1.17, 21, 18), 56, 84, 90)[0]; hand = join(cut(a, fist(56, 65, 11), gap=4) - rect(40, 62, 70, 96), fist(56, 65, 11)); return fit((hand, cut(join(fist(21, 57, 11), fist(79, 38, 11)), hand)))
+    def fist(x, y, w): return (join(rect(x - w, y, x + w, y + 21), poly((x - w, y + 20), (x + w, y + 20), (x + 6, y + 27), (x + 6, 90), (x - 7, 90), (x - 7, y + 27))) - rect(x - w - 1, y + 5, x + w - 6, y + 9) - rect(x - w - 1, y + 14, x + w - 6, y + 18)) & rect(0, 0, 96, 90)
+    a = place(slingblade(1.17, 21, 18), 56, 84, 90)[0]; hand = join(cut(a, fist(56, 65, 11), gap=4) - rect(40, 62, 70, 96), fist(56, 65, 11)); return fit((hand, cut(join(fist(21, 60, 11), fist(80.7, 30, 9.3)), hand)))
 def strike():
     """A miner of the Reds with folded arms."""
-    hat = join(sector(48, 25, 19, 0, 180), rect(23, 25, 73, 31)) - disc(48, 16.5, 6); face = sector(48, 36, 13, 180, 360); body = join(rect(26, 48, 70, 90), sector(26, 68, 20, 90, 180), sector(70, 68, 20, 0, 90), rect(6, 68, 90, 90)); body = body - disc(48, 38, 16)
-    a1 = join(poly((6, 48), (24, 48), (21, 72), (6, 90)), bar(6, 81.5, 74, 66, 14)) & body & rect(6, 0, 90, 90); a2 = join(*[g for g in parts(cut(flip(a1), a1)) if g.area > 60]); return join(hat, face, a1, a2), cut(body, a1, flip(a1))
+    hat = join(sector(48, 25, 19, 0, 180), rect(23, 25, 73, 31)) - disc(48, 16.5, 6); face = sector(48, 36, 13, 180, 360); body = join(rect(26, 48, 70, 90), sector(26, 68, 20, 90, 180), sector(70, 68, 20, 0, 90), rect(6, 68, 90, 88)) & rect(0, 0, 96, 88); body = body - disc(48, 38, 16)
+    a1 = join(poly((6, 48), (24, 48), (21, 72), (6, 90)), bar(6, 81.5, 74, 66, 14)) & body & rect(6, 0, 90, 88); a2 = join(*[g for g in parts(cut(flip(a1), a1)) if g.area > 60]); return join(hat, face, a1, a2), join(*[g for g in parts(cut(body, a1, flip(a1))) if g.area > 60])
 def raid():
     """The demonHelm of the Sons, a face that screams."""
     skull = poly((20, 36), (48, 22), (76, 36), (78, 55), (69, 82), (60, 90), (36, 90), (27, 82), (18, 55)); horn = poly((19, 31), (11, 18), (14, 6), (23, 17), (36, 22.5)); eye = poly((23, 42), (43.5, 53), (43.5, 59), (34, 59), (25, 52))
@@ -86,10 +86,10 @@ def stance_bind():
     band = T(join(*b, lash, tail)); return fit((join(cut(r[0], band), band), cut(r[1], band)))
 def yielded():
     """An open hand, and a razor on the ground."""
-    r = place(razor(84, 13, 18, 24), 90, 78, 0); hand = join(poly((34, 6), (66, 6), (70, 11), (70, 46), (61, 61), (41, 61), (30, 47), (30, 11)), poly((33, 53), (12, 35), (18, 26), (33, 36))) - rect(40.2, 0, 45.2, 28) - rect(54.8, 0, 59.8, 28); return join(r[0], hand), r[1]
+    r = place(razor(84, 13, 18, 24), 90, 78, 0); hand = join(poly((34, 6), (66, 6), (70, 11), (70, 46), (61, 61), (41, 61), (30, 47), (30, 11)), poly((36, 54.6), (12, 35), (18, 26), (31, 37), (40, 40))) - rect(40.2, 0, 45.2, 28) - rect(54.8, 0, 59.8, 28); return join(r[0], hand), r[1]
 def spared():
     """A razor on the shoulder of somebody who kneels."""
-    man = join(disc(33, 26, 12), poly((19, 43), (43, 43), (45, 58), (71, 58), (71, 84), (79, 84), (79, 90), (59, 90), (59, 70), (40, 70), (31, 90), (6, 90), (6, 82), (17, 82), (16, 61))); r = place(razor(57, 13, 13, 22), 36, 38.5, 210); return fit((join(cut(man, join(*r)), r[0]), r[1]))
+    man = join(poly((18, 50), (23, 46), (43, 46), (45, 58), (71, 58), (71, 84), (79, 84), (79, 90), (59, 90), (59, 70), (40, 70), (31, 90), (6, 90), (6, 82), (17, 82), (16, 61))); r = place(razor(57, 13, 13, 22), 36, 38.5, 210); return fit((join(man, cut(disc(33, 26, 12), join(*r)), r[0]), r[1]))
 def death():
     """A razor in the ground, and somebody who lies under a cloth."""
     r = place(razor(104, 15, 18, 36), 48, 110, 270); body = join(disc(17, 67, 11), poly((32, 62), (42, 56), (56, 62), (76, 68), (81, 56), (90, 60), (90, 79), (32, 79))); r = tuple(cut(s, body) for s in r); r = tuple(s & rect(0, 0, 96, 70) for s in r); return join(r[0], rect(6, 84, 90, 90)), join(r[1], body)

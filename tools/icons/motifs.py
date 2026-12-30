@@ -25,7 +25,7 @@ def laurel(x, y, length, w, deg):
 def slingblade(k=1, r=23, w=18):
     """The slingBlade of the mines, a question mark of a sword with a belly like a half moon. It stands on its pommel at (0, 0) and points up, with its hook to the left. Move it with place."""
     pts = [(0, -26)] + [polar(-r, -34, r, a) for a in range(0, 194, 4)]
-    blade = ribbon(pts, lambda t: 9 + (w - 9) * math.sin(math.pi / 2 * min(1, t / .42)) if t < .42 else w * max(0, 1 - (t - .42) / .58) ** .85); s = join(rect(-4, -20, 4, 0), rect(-9, -26, 9, -20), blade)
+    blade = ribbon(pts, lambda t: 9 + (w - 9) * math.sin(math.pi / 2 * min(1, t / .42)) if t < .42 else w * max(0, 1 - max(0, (t - .42) / .58) ** 1.6)); s = join(rect(-4, -20, 4, 0), rect(-9, -26, 9, -20), blade)
     return af.scale(s, k, k, origin=(0, 0)), NONE
 def warship(fire=22):
     """A torchShip from above, 68 long, with its bow at (0, 0). It points up. Its fire is as long as you ask for. Move it with place."""
