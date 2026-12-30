@@ -96,6 +96,8 @@ void vertex() {
 		else { float zl = sin(L.x) * up + sin(L.x - L.y) * dn, zr = sin(R.x) * up + sin(R.x - R.y) * dn, one = mix(zr, zl, smoothstep(-0.10, 0.10, v.x)); v.z += mix(one, v.z > 0.0 ? max(max(zl, zr), 0.0) : min(min(zl, zr), 0.0), v.z > 0.0 ? 0.78 : 0.55) * (v.z > 0.0 ? 1.02 : 0.92); float w = part * part; v.xz += (vec2(sin(clock * 1.3 + s * 30.0 + v.y * 3.0), sin(t * 12.566 + v.x * 6.0)) * 0.012 + normalize(v.xz + 1e-4) * dances * (0.05 + 0.10 * abs(sin(t * 6.283)))) * w * (1.0 + 2.0 * dances); v.y += dances * w * 0.07; }
 	} else if (limb == 5) {
 		float w = part * part, wind = 0.35 + go * (0.5 + 0.55 * speed) + flies * 1.2, q = clock * (1.6 + 1.6 * go + 5.0 * flies) + s * 50.0;
+		// A cape gives way to the heel that swings back below it, and to the scabbard.
+		if (sits < 0.5 && flies < 0.5) { float d = smoothstep(-0.05 * K, 0.42 * K, hip - v.y); v.z += d * (min(min(sin(L.x) + sin(L.x - L.y), sin(R.x) + sin(R.x - R.y)), 0.0) * 0.40 * K - 0.095 * K); }
 		v.z -= w * (0.10 * go * speed + flies * 0.12) + 0.03 * part * go; v.z += sin(q - part * 4.5 + v.x * 5.0) * 0.055 * w * wind; v.x += sin(q * 0.7 - part * 3.0) * 0.045 * w * wind; v.y += w * go * 0.03 * speed;
 	} else if (limb == 7) { vec3 neck = vec3(0.0, 1.56 * K, 0.0); float w = smoothstep(1.34 * K, 1.60 * K, v.y); bend_y(v, n, neck, look * w); bend_x(v, n, neck, (nod - flies * 0.75) * w); }
 	else if (limb == 8) { vec3 top = vec3(-part * K, 1.44 * K, 0.0); if (pose != 6 || flies > 0.5) { bend_z(v, n, top, -r.y); bend_x(v, n, top, -r.x); } else v.y += go * 0.02; }

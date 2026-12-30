@@ -29,7 +29,7 @@ public partial class CityField : Node3D
             (a[o + 12], a[o + 13], a[o + 14], a[o + 15]) = (1, 1, 1, 1); (a[o + 16], a[o + 17], a[o + 18], a[o + 19]) = (t.Tint.R, t.Tint.G, t.Tint.B, Math.Min(t.Seed, .98f) + MathF.Floor(t.Harm)); if (t.Lean is { } b) for (int r = 0; r < 3; r++) (a[o + r * 4], a[o + r * 4 + 1], a[o + r * 4 + 2]) = (b.X[r] * q.X, b.Y[r] * q.Y, b.Z[r] * q.Z);
             k.At[i] = t.At + (t.Lean ?? Basis.Identity).Y * (p.Size.Y * q.Y / 2); k.Size[i] = big * Math.Max(q.X, Math.Max(q.Y, q.Z)) * .5f;
         }
-        if (Rooms != null) k.Room = [.. list.Select(t => (byte)Rooms(t.At))]; k.Scratch = new float[k.All.Length]; k.Near = Make(p.Near, true); k.Far = Make(p.Far, !k.Small && !tree && !rock); kinds.Add(k); stale = true;
+        if (Rooms != null) k.Room = [.. list.Select(t => (byte)Rooms(t.At))]; k.Scratch = new float[k.All.Length]; k.Near = Make(p.Near, !Low || !k.Small); k.Far = Make(p.Far, !k.Small && !tree && !rock); kinds.Add(k); stale = true;
         MultiMeshInstance3D Make(Mesh mesh, bool shade)
         {
             // Without colors of their own the copies would get random ones in the Compatibility renderer.

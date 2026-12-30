@@ -23,15 +23,15 @@ public partial class MapRocks : Node3D
         bool low = Settings.LowGraphics; var rng = new Random(29); float N() => (float)rng.NextDouble(); var sets = new List<(Transform3D At, Color Spin, Color Tint)>[4]; for (int i = 0; i < sets.Length; i++) sets[i] = [];
         void Add(int shape, Vector3 at, float r, bool fine)
         {
-            var b = Basis.FromEuler(new(N() * 6, N() * 6, N() * 6)) * Basis.FromScale(new Vector3(1, .72f + .28f * N(), .62f + .3f * N()) * r); float t = .30f + .24f * N(); var tint = N() < .3f ? new Color(t * 1.10f, t * .92f, t * .78f) : new Color(t, t * .97f, t * .95f); tint.A = fine && !low ? 1 : 0;
+            var b = Basis.FromEuler(new(N() * 6, N() * 6, N() * 6)) * Basis.FromScale(new Vector3(1, .72f + .28f * N(), .62f + .3f * N()) * r); float t = .24f + .18f * N(); var tint = N() < .3f ? new Color(t * 1.10f, t * .92f, t * .78f) : new Color(t, t * .97f, t * .95f); tint.A = fine && !low ? 1 : 0;
             sets[shape].Add((new Transform3D(b, at), new Color(N(), N(), N(), N()), tint));
         }
         for (int i = 0; i < great.Length; i++) { var (x, y, z, r) = great[i]; Add(i % 3, new(x, y, z), r, true); }
         // The band rises from the lower left, close by, to the upper right, far away.
-        for (int i = 0; i < (low ? 420 : 1500); i++)
+        for (int i = 0; i < (low ? 420 : 2600); i++)
         {
             float t = MathF.Pow(N(), .55f), wide = (N() + N() + N()) / 1.5f - 1, z = Mathf.Lerp(.1f, -9, t); var at = new Vector3(Mathf.Lerp(-1.15f, 2.4f, t) + wide * .20f + (N() - .5f) * 1.5f * (1 + t), Mathf.Lerp(-.62f, 1.05f, t) + wide * Mathf.Lerp(.20f, .34f, t) - .30f, z);
-            Add(3, at, .0016f + .0085f * MathF.Pow(N(), 5), false);
+            Add(3, at, .0022f + .0150f * MathF.Pow(N(), 5), false);
         }
         for (int i = 0; i < sets.Length; i++) if (sets[i].Count > 0)
         {

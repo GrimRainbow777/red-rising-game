@@ -108,7 +108,7 @@ public sealed partial class CityPlan
         [
             View(0, .16f, 4, 7, 930) with { Name = "The spires", Text = "The home of the tribes", Lift = 120, Widest = 2600, Shade = 1600 },
             new("Ring of fires", Ring, Look.ViewAz, 9, 150) { Text = "The stone faces and the hall of the queen", Reach = R * .7f, Widest = 900, Lift = 6 },
-            new("Longships", L(-.12f, -.80f), Look.ViewAz + 38, 9, 230) { Text = "Where the clans go out to sea", Reach = 420, Widest = 1100, Floor = p => Math.Max(P.Bare(p), 0) },
+            new("Longships", L(-.12f, -.77f), Look.ViewAz + 38, 11, 105) { Text = "Where the clans go out to sea", Reach = 420, Widest = 1100, Floor = p => Math.Max(P.Bare(p), 0) },
             new("House of the gods", Gods, Look.ViewAz + 14, 7, 980) { Text = "Over the clouds, where nobody may go", Reach = 260, Widest = 1700, Lift = 110, Shade = 1900 },
         ];
         public override (string Name, string Text)? Tell(string model) => model switch

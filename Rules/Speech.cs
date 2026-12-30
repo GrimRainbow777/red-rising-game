@@ -54,7 +54,7 @@ public static partial class Speech
             if (v.Me.Quota != Quota.Standard) t.Add(v.Me.Quota.ToString().ToLowerInvariant()); if (r.CrueltyEnds >= v.Turn && r.Cruelty != "") t.Add(r.Cruelty); if (v.Me.Has("census")) t.Add("census"); if (v.Me.DocksShut) t.Add("docks");
         }
         if (mine ? v.Rivals.Any(x => x.Alive && x.Relation == Relation.War) : owner?.Relation == Relation.War) t.Add("war"); if (mine ? v.Rivals.Any(x => x.Alive && x.Relation == Relation.Truce) : owner?.Relation == Relation.Truce) t.Add("truce");
-        if (r.Troops == 0) t.Add("empty"); if (v.RisingPublic) t.Add("rising"); if (v.TruthTold) t.Add("truth"); if (v.DockRule == DockRule.Closed) t.Add("docks"); if (v.DockRule == DockRule.Toll) t.Add("toll"); if (v.Me.Claiming || v.Rivals.Any(x => x.Claiming)) t.Add("claim");
+        if (r.Troops == 0) t.Add("empty"); if (v.RisingPublic && r.Owner != Region.Rebels) t.Add("rising"); if (v.TruthTold) t.Add("truth"); if (v.DockRule == DockRule.Closed) t.Add("docks"); if (v.DockRule == DockRule.Toll) t.Add("toll"); if (v.Me.Claiming || v.Rivals.Any(x => x.Claiming)) t.Add("claim");
         string screens = mine ? v.Me.ScreensUntil >= v.Turn ? v.Me.Screens : "" : owner?.Screens ?? ""; if (screens != "") t.Add(screens == Balance.Buy ? "bought" : screens);
         if (v.Happenings.Any(h => h.Kind == HappeningKind.Screens && h.Detail == Balance.Bend && h.Attacker == r.Owner)) t.Add("bend");
         if (r.Owner >= 0 && (v.Me.Circle.Any(p => p.GuestOf == r.Owner) || v.Rivals.Any(x => x.Circle.Any(p => p.GuestOf == r.Owner)))) t.Add("guest");

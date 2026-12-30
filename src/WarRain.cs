@@ -15,7 +15,7 @@ public partial class War
     /// <summary>One capsule: from where it falls, where it comes down, when, and whether it hits the shield.</summary>
     readonly record struct Bolt(Vector3 From, Vector3 To, float At, float Fall, bool Shield, float Size);
     readonly Bolt[] bolts = new Bolt[420];
-    /// <summary>The houses of the city that is attacked. Null where they lie under rock: then one sees the towers above it.</summary>
+    /// <summary>The houses of the city that is attacked. Null where there is no plan of it.</summary>
     WarTown? town;
 
     /// <summary>The height of the shield over a point on the ground, or 0 outside of it.</summary>
@@ -23,10 +23,11 @@ public partial class War
 
     void RainStage()
     {
-        if (CityStage.Drawn(cast.Region) is { Look.Under: false } plan) AddChild(town = new WarTown(plan, cast.Theirs, 12.4f, Roof));
+        if (CityStage.Drawn(cast.Region) is { } plan) AddChild(town = new WarTown(plan, cast.Theirs, 12.4f, Roof));
         dusk = new Vector3(-.62f, .30f, -.74f).Normalized(); var a = Tone(air); bool thin = airless; lush = world.Art is "earth" or "venus" or "ganymede" or "europa" ? .85f : world.Art is "mars" or "luna" ? .45f : world.Art is "io" ? .25f : 0;
         horizon = thin ? new(.035f, .032f, .036f) : a * .34f + new Vector3(.17f, .115f, .085f); zenith = thin ? new(.004f, .004f, .007f) : a * new Vector3(.05f, .07f, .10f) + new Vector3(.018f, .026f, .050f); float covered = thin ? 0 : Math.Clamp(.45f + world.Clouds * .5f, 0, .8f);
         // Under snow the map is too coarse: there the ground, and at the pole the sky of a night without end, are those of the city.
+        if (cast.Region == Lore.Lykos) { soil = new("a9adb0"); lush = 0; }
         if (CityLook.Of(cast.Region) is { Frost: >= .5f } cold) { soil = cold.Soil; lush = 0; if (cold.Frost > .8f) (horizon, zenith) = (Tone(cold.Horizon) + new Vector3(.03f, .018f, .012f), Tone(cold.Zenith)); }
         sky.SetShaderParameter("zenith", zenith); sky.SetShaderParameter("horizon", horizon); sky.SetShaderParameter("covered", covered); sky.SetShaderParameter("fine", low ? 0 : 1); sky.SetShaderParameter("shield", Bubble); sky.SetShaderParameter(Param.Sun, dusk);
         ground.SetShaderParameter("soil", soil.Lerp(Colors.White, .10f)); ground.SetShaderParameter("green", new Color("3c4a2a").Lerp(soil, .25f)); ground.SetShaderParameter("lush", lush); ground.SetShaderParameter("horizon", horizon); ground.SetShaderParameter("haze", thin ? .0012f : .0065f); ground.SetShaderParameter("dome", Wide); ground.SetShaderParameter("shield", Bubble); ground.SetShaderParameter("fine", low ? 0 : 1); ground.SetShaderParameter(Param.Sun, dusk);

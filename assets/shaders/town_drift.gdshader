@@ -23,4 +23,9 @@ void vertex() {
 	v_c = day * (petal ? mix(mix(vec3(1.0, 0.72, 0.80), vec3(1.0, 0.95, 0.92), r.z), dust_tint * (0.7 + 0.6 * r.z), step(0.001, dust_tint.r)) : ash ? vec3(0.30, 0.27, 0.25) : dust ? mix(land * 1.6 + 0.2, dust_tint * 1.5, step(0.001, dust_tint.r)) : vec3(0.95)) + vec3(0.4, 0.45, 0.6) * flash; if (rain) v_c = v_c * 1.5 + 0.08; if (snow) v_c = v_c * 1.6 + 0.06; if (ash && r.w > 0.9) v_c = vec3(2.4, 0.6, 0.1);
 }
 
-void fragment() { vec2 p = UV * 2.0 - 1.0; ALBEDO = v_c; ALPHA = v_a * smoothstep(1.0, 0.55, kind > 3.5 && kind < 4.5 ? max(abs(p.x), abs(p.y)) : length(p) * (kind > 2.5 && kind < 3.5 ? 1.25 + 0.45 * sin(atan(p.y, p.x) * 3.0 + v_c.r * 90.0) : 1.0)); }
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0; ALBEDO = v_c;
+	// A petal is narrow at the stalk, has a notch at the other end, and is a little hollow.
+	if (kind > 4.5) { float r = length(vec2(p.x, p.y * (1.45 - 0.55 * p.x))) + 0.30 * smoothstep(0.35, 0.0, abs(p.y)) * smoothstep(0.35, 1.0, p.x); ALBEDO = v_c * (0.72 + 0.38 * smoothstep(0.0, 0.8, abs(p.y)) + 0.16 * p.x); ALPHA = v_a * smoothstep(1.0, 0.86, r); }
+	else ALPHA = v_a * smoothstep(1.0, 0.55, kind > 3.5 && kind < 4.5 ? max(abs(p.x), abs(p.y)) : length(p) * (kind > 2.5 && kind < 3.5 ? 1.25 + 0.45 * sin(atan(p.y, p.x) * 3.0 + v_c.r * 90.0) : 1.0));
+}
