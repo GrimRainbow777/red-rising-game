@@ -139,6 +139,14 @@ public static class Hud
     /// </summary>
     public static (House Me, List<(int Id, int Mines, int Markets, int Troops)> Land) Ahead(PlayerView v, IEnumerable<Order> orders)
     {
+        // Every row of every panel asks for the same plan, so the last answer is kept. Nobody may change it: whoever wants to play with it takes a Copy.
+        if (known.V == v && known.Orders.SequenceEqual(orders)) return known.Then; List<Order> plan = [.. orders]; var then = Foresee(v, plan); known = (v, plan, then); return then;
+    }
+    static (PlayerView? V, List<Order> Orders, (House, List<(int, int, int, int)>) Then) known = (null, [], (null!, []));
+    /// <summary>The match has moved on, or something in it is different now.</summary>
+    public static void Forget() => known = (null, [], (null!, []));
+    static (House Me, List<(int Id, int Mines, int Markets, int Troops)> Land) Foresee(PlayerView v, List<Order> orders)
+    {
         var h = Copy(v.Me); var land = v.Mine.ToDictionary(r => r.Id, r => (r.Id, r.Mines, r.Markets, Troops: r.Troops ?? 0));
         foreach (var o in orders) switch (o.Kind)
         {

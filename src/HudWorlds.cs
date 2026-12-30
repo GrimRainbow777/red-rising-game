@@ -16,6 +16,10 @@ public partial class HudWorlds : GamePanel
     static int Lettering => Hud.Tight ? 14 : 13;
     readonly HashSet<(int Turn, int Seat, World World)> seen = [];   // the warnings that have already caught the eye
 
+    Provinces? provinces;
+    /// <summary>Another province is chosen. Only its tick changes.</summary>
+    public void Picked() { if (IsInstanceValid(provinces)) provinces!.QueueRedraw(); }
+
     public override void _Ready() { Game.Resized += Refresh; AddThemeStyleboxOverride("panel", Kit.Shared("worlds", () => Kit.Glass(0))); }
     public override void Refresh()
     {
@@ -28,7 +32,7 @@ public partial class HudWorlds : GamePanel
         var room = worlds.Select(w => Math.Max(Hud.Tight ? 45 : 54, Ui.Head.GetStringSize(Short(w), fontSize: Lettering).X + 9)).ToList(); float spare = wide - Sun - Switch - room.Sum(); bool land = spare >= Least; float air = land ? worlds.Count < 3 ? 26 : 10 : spare / worlds.Count, x = Sun;
         // A planet in the sky lights up together with its picture down here.
         for (int i = 0; i < worlds.Count; i++) { var w = worlds[i]; var p = Put(Make(w, here == w), x, room[i] + air); p.MouseEntered += () => Game.Map.Hint(w); p.MouseExited += () => Game.Map.Hint(null); x += room[i] + air; }
-        if (land) Put(new Provinces(Game, here), x + 14, wide - Switch - x - 22);
+        provinces = land ? Put(new Provinces(Game, here), x + 14, wide - Switch - x - 22) : null;
 
         // The Solar System has nothing to unroll, so the switch waits until a world is on the screen.
         bool open = Game.Map.Flat, none = here == null; var flat = Put(new Tile(Game.Unroll, (open ? "Show globes\nRolls the maps up again." : "Show flat maps\nUnrolls the globe, so that you see all of a world at once.") + (none ? "\n!Go to a world first." : "") + "\nKey: M", 0, 0), wide - Switch, Switch); flat.Disabled = none;

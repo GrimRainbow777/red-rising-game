@@ -16,15 +16,15 @@ public partial class HudTop : GamePanel
     /// <summary>The width at the right end where help and menu are. They can always be reached, also in the first lessons.</summary>
     public const int Always = 2 * Slot + 12;
     Tile? helium; Popover? sale; int amount = 10; readonly Dictionary<string, double> before = []; (int Seat, int Turn) read; int seat = -1;
-    readonly Control on = new(); readonly RichBox clock = new(); readonly Wings wings = new() { Radius = Ring }; readonly StyleBoxFlat plate = Ui.Box(new Color(Ui.Glass, .96f));
+    readonly Control on = new(), doors = new(); (PlayerView?, Type?, string) lit; readonly RichBox clock = new(); readonly Wings wings = new() { Radius = Ring }; readonly StyleBoxFlat plate = Ui.Box(new Color(Ui.Glass, .96f));
 
     public override void _Ready()
     {
-        AddThemeStyleboxOverride("panel", plate); this.Add(on).Quiet(); var hold = this.Add(new Control()).Quiet(); hold.Add(clock).Add(wings).Quiet(); clock.MouseDefaultCursorShape = CursorShape.Help;
+        AddThemeStyleboxOverride("panel", plate); this.Add(on).Quiet(); this.Add(doors).Quiet(); var hold = this.Add(new Control()).Quiet(); hold.Add(clock).Add(wings).Quiet(); clock.MouseDefaultCursorShape = CursorShape.Help;
         (clock.AnchorLeft, clock.AnchorRight) = (.5f, .5f); (clock.OffsetLeft, clock.OffsetRight, clock.OffsetTop, clock.OffsetBottom) = (-Ring - 2, Ring + 2, Axis - Ring - 2, Axis + Ring + 2);
     }
     /// <summary>Puts something on the bar. Part is where across the window it is measured from.</summary>
-    T Put<T>(T c, float part, float x, float wide, float y = 0, float high = GameScreen.TopHeight) where T : Control { on.Add(c); (c.AnchorLeft, c.AnchorRight) = (part, part); (c.OffsetLeft, c.OffsetRight, c.OffsetTop, c.OffsetBottom) = (x, x + wide, y, y + high); return c; }
+    T Put<T>(T c, float part, float x, float wide, float y = 0, float high = GameScreen.TopHeight, Control? into = null) where T : Control { (into ?? on).Add(c); (c.AnchorLeft, c.AnchorRight) = (part, part); (c.OffsetLeft, c.OffsetRight, c.OffsetTop, c.OffsetBottom) = (x, x + wide, y, y + high); return c; }
 
     public override void Refresh()
     {
@@ -113,9 +113,11 @@ public partial class HudTop : GamePanel
         var v = Game.V; int left = v.Turns - v.Turn; clock.Tip($"Turn {v.Turn} of {v.Turns}\n" + (v.Over ? "The match is over." : $"If nobody has won when turn {v.Turns} ends, the Senate names the strongest House."));
         (wings.Text, wings.Under, wings.Share, wings.Steps, wings.Lit, wings.Ink, wings.Tone) = ($"{v.Turn}", $"of {v.Turns}", (float)v.Turn / v.Turns, v.Turns, alarm ?? Ui.Accent, alarm ?? Ui.Text, left <= 5 && !v.Over ? Ui.Warn : Ui.Dim); wings.Paint();
     }
-    void Windows()
+    /// <summary>The doors to the windows. They stay as they are until another window is open, or the turn is.</summary>
+    public void Windows()
     {
         var v = Game.V; if (Game.Window is NewsWindow) read = (v.Seat, v.Turn);
+        var now = (v, Game.Window?.GetType(), string.Concat(new[] { "circle", "rivals", "reform", "news" }.Select(p => Game.Guide?.Shows(p) == false ? '0' : '1')) + read + Hud.Tight); if (now == lit) return; lit = now; doors.Clear();
         var shaky = v.Me.Circle.Where(p => p.Loyalty < 35).ToList(); var empty = Enum.GetValues<Office>().Where(o => v.Me.Holder(o) == null).ToList(); var claims = v.Rivals.Where(r => r.Claiming).ToList();
         int fresh = read == (v.Seat, v.Turn) ? 0 : v.Me.News.Count(n => n.Turn == v.Turn - 1), passed = v.Me.Reforms.Count;
         Open(5, "circle", "circle", "C", "Circle", "Inner circle\nThe three people you rule through." + string.Concat(empty.Select(o => $"\n!{(v.Me.Circle.Find(p => p.Office == o) is { } away ? $"{away.Name}, your {o}, is a guest of {Game.HouseName(away.GuestOf)}." : $"Nobody is your {o}.")}")) + string.Concat(shaky.Select(p => $"\n!{p.Name} may soon betray you.")), empty.Count + shaky.Count, Ui.Bad, () => new CircleWindow());
@@ -133,7 +135,7 @@ public partial class HudTop : GamePanel
     /// <summary>A quiet button with its word below. Slots are counted from the right.</summary>
     Tile Door(int slot, string icon, string name, string tip, bool lit, Action press, bool fresh = false)
     {
-        var t = Put(new Tile(press, tip, 0, 0, lit: lit), 1, -6 - Slot * (slot + 1), Slot, high: GameScreen.TopHeight - 1); var col = t.Body.Add(Kit.Col(1)); col.Alignment = BoxContainer.AlignmentMode.Center; var ink = lit ? Ui.Onyx : fresh ? Ui.Text : Ui.Dim;
+        var t = Put(new Tile(press, tip, 0, 0, lit: lit), 1, -6 - Slot * (slot + 1), Slot, high: GameScreen.TopHeight - 1, into: doors); var col = t.Body.Add(Kit.Col(1)); col.Alignment = BoxContainer.AlignmentMode.Center; var ink = lit ? Ui.Onyx : fresh ? Ui.Text : Ui.Dim;
         var i = col.Add(Kit.Icon(icon, 26, ink)); i.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; col.Add(Hud.Label(name, 14, ink, Ui.Medium)).HorizontalAlignment = HorizontalAlignment.Center;
         // Under the pointer the words light up, not only the ground.
         t.MouseEntered += () => { if (!lit) col.Modulate = new(1.45f, 1.45f, 1.45f); }; t.MouseExited += () => col.Modulate = Colors.White; return t;

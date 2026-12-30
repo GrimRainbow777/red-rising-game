@@ -174,7 +174,7 @@ public partial class GameScreen : Control
     {
         Selected = region; if (focus && region >= 0 && region != City) { if (inside) LeaveCity(() => Map.Focus(region)); else Map.Focus(region); }
         // No other panel cares which province is chosen, and a click must not cost more than it has to.
-        ShowMap(); if (Map.Playing) return; Get<SidePanel>().Refresh(); Get<HudWorlds>().Refresh(); Get<HudPath>().Refresh(); if (inside) city.Refresh(V, Orders); if (window != null) FillWindow();
+        ShowMap(); if (Map.Playing) return; Get<SidePanel>().Refresh(); Get<HudWorlds>().Picked(); Get<HudPath>().Refresh(); if (inside) city.Refresh(V, Orders); if (window != null) FillWindow();
     }
     public string? Why(Order o) => Checker.Problem(V, Orders, o);
     public void Give(Order o) { if (Why(o) != null) return; Orders.Add(o); Refresh(); }
@@ -187,7 +187,7 @@ public partial class GameScreen : Control
     void ShowMap() { Map.View = V; Map.Orders = Orders; Map.Selected = Selected; Map.Refresh(); }
     public void Refresh()
     {
-        Portrait.Know(V); ShowMap(); if (Map.Playing) return;
+        Hud.Forget(); Portrait.Know(V); ShowMap(); if (Map.Playing) return;
         foreach (var p in panels) p.Refresh(); Room(); if (inside) city.Refresh(V, Orders);
         if (window != null) FillWindow();
     }
@@ -223,7 +223,7 @@ public partial class GameScreen : Control
     void FillWindow() { if (window!.Full) { window.Build(windowBody!); return; } Purse(); int y = windowScroll!.ScrollVertical; windowBody!.Clear(); window!.Build(windowBody!); var s = windowScroll; Callable.From(() => { if (IsInstanceValid(s)) s.ScrollVertical = y; }).CallDeferred(); }
     public void CloseWindow() { if (window == null) return; CloseModal(); Windows(); }
     /// <summary>Another window is open now, or none. Of the panels only the bar at the top tells which, and nothing else has to be built again.</summary>
-    void Windows() { if (Map.Playing) return; Get<HudTop>().Refresh(); if (window != null) FillWindow(); }
+    void Windows() { if (Map.Playing) return; Get<HudTop>().Windows(); if (window != null) FillWindow(); }
 
     /// <summary>Shows a dialog that must be answered. Returns the column to fill.</summary>
     public VBoxContainer Dialog(int width, bool solid = false)

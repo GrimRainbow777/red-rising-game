@@ -48,7 +48,8 @@ public static class Ui
     /// <summary>Reads every icon and crest in the background while the title page stands, so that no panel ever has to wait for one. All of them have mipmaps from the import, so they stay clean at small sizes.</summary>
     public static void Warm()
     {
-        foreach (var dir in new[] { "icons", "sigils", "crests" }) foreach (var f in ResourceLoader.ListDirectory(Asset + dir)) { string file = $"{dir}/{f}"; if (!f.Contains("_charge") && !icons.ContainsKey(file) && !coming.Contains(file) && ResourceLoader.LoadThreadedRequest(Asset + file, "Texture2D") == Error.Ok) coming.Add(file); }
+        foreach (var dir in new[] { "icons", "sigils", "crests" }) foreach (var f in ResourceLoader.ListDirectory(Asset + dir)) Ask($"{dir}/{f}"); Ask(places);
+        static void Ask(string file) { if (!file.Contains("_charge") && !icons.ContainsKey(file) && !coming.Contains(file) && ResourceLoader.LoadThreadedRequest(Asset + file, "Texture2D") == Error.Ok) coming.Add(file); }
     }
     /// <summary>A white picture meant to be tinted: a Sigil for the name of a Color, a small crest for a House, the Society or the Rising, and an icon from assets/icons for everything else.</summary>
     public static Texture2D Icon(string name) => Take(sigils.Contains(name) ? $"sigils/{name}.svg" : crests.Contains(name) ? $"crests/{name}_small.png" : $"icons/{name}.svg");
@@ -63,6 +64,8 @@ public static class Ui
     public static Texture2D Mark(HouseId h) => Mark(Name(h));
     public static Texture2D Mark(string name) => Take($"crests/{name}_mark.png");
     public static Texture2D Small(HouseId h) => Icon(Name(h));
+    /// <summary>Small prints of all provinces, side by side.</summary>
+    public static Texture2D Places => Take(places); const string places = "footage/contact.webp";
     /// <summary>The empty shield, white, that carries a small charge.</summary>
     public static Texture2D Shield => Take("crests/shield.png");
 

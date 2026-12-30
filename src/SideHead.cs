@@ -43,10 +43,10 @@ public partial class Prospect : Control
     /// <summary>A small print of the same photograph, for a list. All of them lie on one sheet, which tools/footage/contact.py makes.</summary>
     public static Control Print(int region)
     {
-        if (!prints.TryGetValue(region, out var t)) prints[region] = t = new() { Atlas = sheet ??= GD.Load<Texture2D>("res://assets/footage/contact.webp"), Region = new(region % 8 * 104, region / 8 * 56, 104, 56) };
+        if (!prints.TryGetValue(region, out var t)) prints[region] = t = new() { Atlas = Ui.Places, Region = new(region % 8 * 104, region / 8 * 56, 104, 56) };
         return new TextureRect { Texture = t, CustomMinimumSize = new(56, 30), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale }.Quiet().Mid();
     }
-    static readonly Dictionary<int, AtlasTexture> prints = []; static Texture2D? sheet;
+    static readonly Dictionary<int, AtlasTexture> prints = [];
 
     /// <summary>Where a badge begins and ends in its square picture, from 0 to 1, so that its tip can stand on a line.</summary>
     public static (float Crown, float Tip) Span(Texture2D t)

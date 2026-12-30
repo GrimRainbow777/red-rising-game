@@ -21,7 +21,7 @@ namespace RedRising;
 /// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
 /// quality Low|Medium|High | blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
 /// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | leave (rises from the city) | under X Y (the ground below a point) | look LAT LON ZOOM (turns the globe at once) | bare (hides the panels) | texts [tips] (prints every text on the screen)
-/// jank SECONDS (the longest frames of that time) | follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
+/// burn NAME (what a frame costs without a graphics card, to compare shaders) | adds (what it costs to put 400 nodes on the screen) | jank SECONDS (the longest frames of that time) | follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
 /// shoot | reel | city eye, light, sky, set .. (pictures for the news without any interface: see Footage4Test and tools/footage/takes.py)
 /// </summary>
 public partial class Dev : Node
@@ -74,6 +74,9 @@ public partial class Dev : Node
         var kinds = a.Length > 1 ? [Enum.Parse<HappeningKind>(a[1])] : Enum.GetValues<HappeningKind>();
         G.Replay(kinds.Select(k => Make(k, a.Length > 2 ? int.Parse(a[2]) : k is HappeningKind.IronRain or HappeningKind.WorldTaken ? Of(foe) : k == HappeningKind.Uprising ? Of(Region.Rebels) : Of(me))).ToList(), () => GD.Print("replay done"));
     }
+    /// <summary>How long this thread has really worked, in milliseconds. A clock on the wall would also count what other programs do on a busy machine.</summary>
+    static double Own { get { if (!OperatingSystem.IsLinux()) return System.Diagnostics.Stopwatch.GetElapsedTime(0).TotalMilliseconds; var t = new long[2]; clock_gettime(3, t); return t[0] * 1e3 + t[1] / 1e6; } }
+    [System.Runtime.InteropServices.DllImport("libc")] static extern int clock_gettime(int which, [System.Runtime.InteropServices.Out] long[] time);
     async Task Do(string[] a)
     {
         switch (a[0])
@@ -155,7 +158,7 @@ public partial class Dev : Node
                 }
                 if (spent.Count > 0) GD.Print($"played to turn {G.V.Turn}, over {G.V.Over} ({G.V.Outcome}), end of turn: middle {spent.Order().ElementAt(spent.Count / 2):0} ms, worst {spent.Max():0} ms"); break;
             }
-            case "time": { var w = System.Diagnostics.Stopwatch.StartNew(); await Do(a[1..]); double own = w.Elapsed.TotalMilliseconds; await Frames(1); w.Restart(); await Frames(1); GD.Print($"time {string.Join(' ', a.Skip(1))}: {own:0.0} ms, frame after it {w.Elapsed.TotalMilliseconds:0.0} ms"); break; }
+            case "time": { double at = Own; await Do(a[1..]); double own = Own - at; await Frames(1); at = Own; await Frames(1); GD.Print($"time {string.Join(' ', a.Skip(1))}: {own:0.0} ms, frame after it {Own - at:0.0} ms"); break; }
             case "cost":
             {
                 // Without a graphics card the processor does all the drawing, so its time tells how much work there is in the shaders.
@@ -168,9 +171,11 @@ public partial class Dev : Node
             case "bench":
             {
                 int n = a.Length > 1 ? int.Parse(a[1]) : 15; var g = G!;
-                void Take(string name, Action run) { var t = new List<double>(); double made = Performance.GetMonitor(Performance.Monitor.ObjectCount); long was = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < n; i++) { long at = System.Diagnostics.Stopwatch.GetTimestamp(); run(); t.Add(System.Diagnostics.Stopwatch.GetElapsedTime(at).TotalMilliseconds); } GD.Print($"bench {name,-14} {t.Order().ElementAt(n / 2),6:0.00} ms, {(GC.GetAllocatedBytesForCurrentThread() - was) / 1024 / n,5} KB"); }
+                // The middle and the best of n tries. The first one is told apart: it reads pictures and compiles code.
+                void Take(string name, Action run) { var t = new List<double>(); long was = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < n; i++) { double at = Own; run(); t.Add(Own - at); } GD.Print($"bench {name,-14} {t.Order().ElementAt(n / 2),6:0.00} ms, best {t.Min(),6:0.00}, first {t[0],6:0.0}, {(GC.GetAllocatedBytesForCurrentThread() - was) / 1024 / n,5} KB"); }
+                int turn4 = 0; double shut = 0; var land = g.V.Regions.Where(r => r.Owner == g.Seat).Select(r => r.Id).Concat(g.V.Regions.Where(r => r.Owner != g.Seat).Select(r => r.Id)).ToList();
                 foreach (var p in g.FindChildren("*", "", true, false).OfType<GamePanel>().ToList()) { if (p is SidePanel side) Take("SidePanel", () => { side.Forget4Test(); side.Refresh(); }); else Take(p.GetType().Name, p.Refresh); }
-                Take("map", g.Map.Refresh); Take("theme", () => g.Theme = Kit.MakeTheme()); Take("all", g.Refresh); foreach (var name in new[] { "circle", "rivals", "reforms", "news" }) { Take(name, () => _ = Do(["window", name])); g.CloseModal(); }
+                Take("map", g.Map.Refresh); Take("theme", () => g.Theme = Kit.MakeTheme()); Take("all", g.Refresh); Take("select", () => g.Select(land[turn4++ % 5])); foreach (var name in new[] { "circle", "rivals", "reforms", "news" }) { Take(name, () => _ = Do(["window", name])); g.CloseModal(); } Take("close", () => { _ = Do(["window", "circle"]); double at = Own; g.CloseWindow(); shut += Own - at; }); GD.Print($"bench closing a window {shut / n:0.00} ms"); foreach (var name in new[] { "help", "reference", "pause" }) { Take(name, () => _ = Do(["dialog", name])); g.CloseModal(); }
                 break;
             }
             case "mem":
@@ -183,6 +188,10 @@ public partial class Dev : Node
             case "auto": for (int i = 0; i < int.Parse(a[1]) && !G!.V.Over; i++) { await Do(["orders"]); G!.EndTurn(); await Frames(2); } break;
             case "orders": G!.CloseModal(); G.Orders.Clear(); foreach (var o in Ai.Decide(G.V, 5)) G.Give(o); break;
             case "replay": Replay(a); break;
+            case "adds": for (int k = 0; k < 6; k++)
+            {
+                double at = Own; var col = Kit.Col(2); if (k % 2 == 0) G!.Add(col); for (int i = 0; i < 100; i++) { var row = col.Add(Kit.Row(4)); row.Add(Kit.Icon("credits", 20)); row.Add(Kit.Label($"Line {i}", 15)).Grow(); row.Add(Kit.Label($"{i * 7}", 15, Ui.Dim, Ui.CondSemi)); } double made = Own - at; if (k % 2 == 1) G!.Add(col); double all = Own - at; at = Own; await Frames(1); double after = Own - at; at = Own; col.Free(); GD.Print($"adds {(k % 2 == 0 ? "inside" : "outside")} {made:0.0} {all:0.0} frame {after:0.0} free {Own - at:0.0}");
+            } break;
             case "endturn": G!.EndTurn(); break;
             case "give": G!.Give(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = a.Length > 3 ? int.Parse(a[3]) : -1, Amount = a.Length > 4 ? int.Parse(a[4]) : 0, House = a.Length > 5 ? int.Parse(a[5]) : -1 }); break;
             case "fake":
@@ -348,6 +357,11 @@ public partial class Dev : Node
                     sheet ??= Image.CreateEmpty(1920, high * ((n + across - 1) / across), false, Image.Format.Rgb8); sheet.BlitRect(p, new(0, 0, wide, high), new(i % across * wide, i / across * high)); await Frames(every);
                 }
                 sheet!.SavePng(a[1]); break;
+            }
+            // burn NAME: how much the processor works for one frame. Without a graphics card it does all the drawing, so this tells what the shaders cost
+            case "burn":
+            {
+                var me = System.Diagnostics.Process.GetCurrentProcess(); await Frames(4); me.Refresh(); var was = me.TotalProcessorTime; await Frames(30); me.Refresh(); GD.Print($"burn {string.Join(' ', a.Skip(1))}: {(me.TotalProcessorTime - was).TotalMilliseconds / 30:0.0} ms a frame, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} draw calls, textures {Performance.GetMonitor(Performance.Monitor.RenderTextureMemUsed) / 1e6:0} MB"); break;
             }
             case "jank": { var all = new List<double>(); var w = System.Diagnostics.Stopwatch.StartNew(); double was = 0; while (w.Elapsed.TotalSeconds < float.Parse(a[1])) { await Frames(1); all.Add(w.Elapsed.TotalMilliseconds - was); was = w.Elapsed.TotalMilliseconds; } GD.Print($"jank: {all.Count} frames, median {all.Order().ElementAt(all.Count / 2):0} ms, longest {string.Join(' ', all.OrderDescending().Take(8).Select(x => $"{x:0}"))} ms"); break; }
             case "hc": await HcTest4Test.Run(a, Main, Frames); break;   // pictures of the HC, see HcTest.cs
