@@ -96,7 +96,11 @@ public partial class MapStage
                 float share = a.Fixed ? 0 : b.Fixed ? 1 : .5f, soft = Math.Min(a.Vis, b.Vis) * .8f; a.At += push * (share * soft); b.At -= push * ((1 - share) * soft);
             }
             // It does not go far from its land, a little further to get out from under a note, and on the flat map it stays inside the frame, also at the poles.
-            foreach (var m in marks) if (!m.Fixed) { m.At = m.Spot + (m.At - m.Spot).LimitLength(far); if (!flat) continue; float k = Size01(m); m.At = m.At.Lerp(m.At.Clamp(edge.Position + new Vector2(m.Half, m.Top) * k, edge.End - new Vector2(m.Half, m.Low) * k), frame); }
+            foreach (var m in marks) if (!m.Fixed)
+            {
+                // At the foot of the globe a mark lifts its words out of the panels, unless the camera is so close that its land lies far below them.
+                float need = m.Spot.Y + m.Low * Size01(m) - room.End.Y - 4; if (need > 0) m.At.Y = Math.Min(m.At.Y, m.Spot.Y - need * MapGeo.Smooth(64, 40, need) * MapGeo.Smooth(.3f, 0, Unrolled));
+                m.At = m.Spot + (m.At - m.Spot).LimitLength(far); if (!flat) continue; float k = Size01(m); m.At = m.At.Lerp(m.At.Clamp(edge.Position + new Vector2(m.Half, m.Top) * k, edge.End - new Vector2(m.Half, m.Low) * k), frame); }
         }
         // The shortest way for the first box out of the second one. Sideways is a little better than up or down, because land lies beside land.
         static Vector2 Apart(Rect2 a, Rect2 b)

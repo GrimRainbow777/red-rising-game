@@ -58,7 +58,7 @@ public partial class GameScreen : Control
         modal = this.Add(new Control { Visible = false }).Fill();
         // Under a window or dialog, Tab must not reach the buttons of the panels.
         modal.VisibilityChanged += () => { layer.FocusBehaviorRecursive = modal.Visible ? FocusBehaviorRecursiveEnum.Disabled : FocusBehaviorRecursiveEnum.Inherited; Steer(); };
-        Resized += Room; Resized += FitWindow; Room();
+        Resized += Room; Resized += FitWindow; Room(); Get<HudGoal>().Resized += Room;   // the plate of a claim is taller than the line it stands in for
         if (Match.Lesson != null) Guide = new Guide(this);
         if (humans.Count > 1 && !V.Over) Dialogs.Handover(this, Seat, () => BeginTurn(Seat)); else BeginTurn(Seat);
         if (Guide != null) this.Add(Guide); else if (Hints.Wanted(this)) this.Add(new Hints(this));
@@ -72,7 +72,7 @@ public partial class GameScreen : Control
     /// <summary>Tells the map and the city which part of the window the panels leave free.</summary>
     void Room()
     {
-        float plate = Get<HudGoal>().GetCombinedMinimumSize().Y, right = RightWidth + Edge * 2, top = plate > 50 ? GoalTop + plate + 10 : PanelTop + 20, high = Math.Max(200, Size.Y - top - BottomHeight - Edge * 2 - 34);
+        float plate = Get<HudGoal>().Size.Y, right = RightWidth + Edge * 2, top = plate > 50 ? GoalTop + plate + 10 : PanelTop + 20, high = Math.Max(200, Size.Y - top - BottomHeight - Edge * 2 - 34);
         Map.Clear = new Rect2(LeftWidth + Edge * 2, top, Math.Max(200, Size.X - LeftWidth - RightWidth - Edge * 4), high); city.Clear = new Rect2(Edge, top, Math.Max(200, Size.X - right - Edge), high);
     }
 
@@ -183,7 +183,7 @@ public partial class GameScreen : Control
     public void Refresh()
     {
         ShowMap(); if (Map.Playing) return;
-        foreach (var p in panels) p.Refresh(); Room(); if (inside) city.Refresh(V, Orders);   // the plate of a claim is taller than the line it stands in for
+        foreach (var p in panels) p.Refresh(); if (inside) city.Refresh(V, Orders);
         if (window != null) FillWindow();
     }
 
