@@ -55,7 +55,7 @@ public partial class Guide : Control
     {
         this.Fill(); shade.Blocked = Blocked; this.Add(shade).Fill(); shade.GuiInput += Slip; this.Add(ring).Fill().Visible = false; this.Add(card).Visible = false; g.Aside = GuideCard.Slim + 24;
         this.Add(waiting).Visible = false; waiting.AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); this.Add(caption).Quiet().Visible = false; var s = Ui.Box(Ui.Silver); s.ContentMarginLeft = s.ContentMarginRight = 20; s.ContentMarginTop = s.ContentMarginBottom = 9; caption.AddThemeStyleboxOverride("panel", s);
-        caption.Add(Kit.Label("This is what happened when the turn ended. Watch, or click to skip it.", 16, Ui.Onyx, Ui.Medium)).Quiet();
+        caption.Add(Kit.Label("The HC shows what happened when the turn ended. Watch, or click to skip it.", 16, Ui.Onyx, Ui.Medium)).Quiet();
         turn = V.Turn; if (L.PlansTurn == V.Turn) foreach (var o in L.Plans.ToList()) if (g.Why(o) == null) g.Orders.Add(o);
         if (g.Orders.Any(o => o.Kind == OrderKind.Answer) && !g.Map.Playing) g.NextDecision();
         Go(Math.Max(0, steps.FindIndex(x => x.Id == L.Step) is >= 0 and var n ? n : steps.FindIndex(x => x.Chapter == L.Chapter)), resumed: L.Step != "");
@@ -162,7 +162,7 @@ public partial class Guide : Control
     {
         if (!IsInstanceValid(g) || g.IsQueuedForDeletion()) return; float dt = (float)Math.Min(delta, .1);
         if (GetIndex() != g.GetChildCount() - 1 && !g.GetChildren().OfType<Popover>().Any()) MoveToFront();
-        bool replay = g.Map.Playing; caption.Visible = replay && V.Turn <= 2 && !L.Paused; if (caption.Visible) { caption.ResetSize(); caption.Position = new((g.Size.X - caption.Size.X) / 2, g.Size.Y - 80); }
+        bool replay = g.Map.Playing; caption.Visible = replay && V.Turn <= 2 && !L.Paused; if (caption.Visible) { caption.ResetSize(); caption.Position = new((g.Size.X - caption.Size.X) / 2, 100); }
         Unfold(g.Get<HudColors>(), "colors"); Unfold(g.Get<HudGoal>(), "goal");
         if (V.Over && !Teach.Done) Teach.Done = true; bool quiet = replay || V.Over || Aside || step == null; Wait(L.Paused && !g.Busy && !replay && !V.Over);
         if (quiet || L.Paused) { card.Visible = false; shade.Hole = shade.Open = null; shade.Dark = 0; shade.Move(dt); ring.Lie(shade.Frame, shade.Ring, side, dt); if (step != null && !replay && !V.Over && !L.Paused && V.Turn != turn) Tick(); return; }
