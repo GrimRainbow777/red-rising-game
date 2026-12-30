@@ -196,8 +196,8 @@ public partial class Guide : Control
     void Wait(bool on)
     {
         if (on == waiting.Visible) return; waiting.Visible = on; waiting.Clear(); if (!on) return;
-        var b = waiting.Add(new Tile(() => Pause(false), "Go on with the lessons\nFestus is waiting. He is used to it.", 8, 7, Ui.Glass)); var r = b.Body.Add(Kit.Row(12)); r.Add(Steward.Portrait(56)); var c = r.Add(Kit.Col(2)).Mid(); c.Add(Steward.Plate()); c.Add(Kit.Label("Go on with the lessons", 15, Ui.Dim)); r.Add(Kit.Gap(0)); waiting.ResetSize();
-        var orders = g.Get<HudOrders>().GetGlobalRect(); waiting.Position = new(orders.End.X + GameScreen.Edge, orders.End.Y - waiting.Size.Y);
+        var b = waiting.Add(new Tile(() => Pause(false), "Go on with the lessons\nFestus is waiting. He is used to it.", 8, 7, Ui.Glass)); var r = b.Body.Add(Kit.Row(12)); r.Add(Steward.Portrait(56)); var c = r.Add(Kit.Col(2)).Mid(); c.Add(Steward.Plate()); c.Add(Kit.Label("Go on with the lessons", 15, Ui.Dim)); r.Add(Kit.Gap(0));
+        Callable.From(() => { if (!IsInstanceValid(waiting)) return; waiting.ResetSize(); var orders = g.Get<HudOrders>().GetGlobalRect(); waiting.Position = new(orders.Position.X, orders.Position.Y - GameScreen.Edge - waiting.Size.Y); }).CallDeferred();   // it knows its size only once it has been laid out
     }
 
     // ------------------------------------------------------------ where things are

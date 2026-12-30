@@ -162,15 +162,12 @@ public sealed class DuelFilm(Fighter a, Fighter b, Duels.Story story) : Tableau(
 
     // ------------------------------------------------------------ names, stances and score
 
-    const int Badge = 86;
     /// <summary>The two of them face each other in the upper bar, each beside the badge of the House, which hangs down into the picture. The stance stands on a plate below the name, and three small shields between them keep the score.</summary>
     public override void Draw(FilmFrame f, float t)
     {
         float on = Ease(t, .6f, 1.2f), w = f.Size.X, h = f.Edge; var (i, s) = t < Intro ? (-1, t) : At(t); bool over = i == Rounds; for (int k = 0; k < 2; k++)
         {
-            var who = k == 0 ? a : b; float side = k == 0 ? 1 : -1, x = k == 0 ? 24 : w - 24, inner = x + side * (Badge + 14), here = on * (over && who == Loser ? Mathf.Lerp(1, .42f, Ease(s, .3f, 1.2f)) : 1);
-            f.DrawTextureRect(who.Paint == Paint.Rising ? Ui.Crest("rising") : Ui.Crest((HouseId)Math.Min((int)who.Paint, 5)), new(k == 0 ? x : x - Badge, 9, Badge, Badge), false, Colors.White.Alpha(here));
-            int size = Aloft.Fit(Ui.Title, who.Name, w / 2 - Badge - 120, 24, 16); Say(Ui.Title, size, who.Name, h / 2 + 1, Ui.Text); Say(Ui.Body, 15, "House " + who.House, h / 2 + 22, Ui.Dim); void Say(Font font, int high, string text, float y, Color c) => f.DrawString(font, new(MathF.Round(inner - (k == 0 ? 0 : font.GetStringSize(text, fontSize: high).X)), y), text, fontSize: high, modulate: c.Alpha(here));
+            var who = k == 0 ? a : b; float inner = f.Party(k, who.Paint, who.Name, "House " + who.House, on * (over && who == Loser ? Mathf.Lerp(1, .42f, Ease(s, .3f, 1.2f)) : 1));
             if (i < 0 || over) continue; char own = k == 0 ? story.Challenger[i] : story.Defender[i]; float show = Ease(s, .15f, .45f) * Ease(s, Round - .1f, Round - .5f); if (show <= 0) continue; string stance = Duels.Name(own); float word = Ui.Semi.GetStringSize(stance, fontSize: 17).X, wide = word + 58, left = k == 0 ? inner : inner - wide, y = h + 9 - 6 * (1 - show);
             // Whoever takes the round has the stance lit up in silver, from the blow on.
             bool wins = s > Hit + .1f && story.First(i) == (k == 0); var plate = new Rect2(left, y, wide, 34); f.DrawRect(plate, (wins ? Ui.Silver : new Color(Ui.Panel, .92f)).Alpha((wins ? 1 : .92f) * show)); if (!wins) f.DrawRect(plate.Grow(-.5f), Ui.Line.Alpha(.34f * show), false, 1); var ink = (wins ? Ui.Onyx : Ui.Text).Alpha(show); f.DrawTextureRect(Ui.Icon("stance_" + stance.ToLowerInvariant()), new(left + 10, y + 5, 24, 24), false, ink); f.DrawString(Ui.Semi, new(left + 42, y + 23), stance, fontSize: 17, modulate: ink);
