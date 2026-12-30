@@ -92,7 +92,8 @@ public partial class Beam : Control
     public static float Rim(Control badge)
     {
         if (badge is not TextureRect { Texture: { } t }) return .1f; if (rims.TryGetValue(t, out float known)) return known; var i = t.GetImage(); if (i.IsCompressed()) i.Decompress();
-        int x = i.GetWidth() / 2, y = 0; while (y < i.GetHeight() / 2 && i.GetPixel(x, y).A < .5f) y++; return rims[t] = (float)y / i.GetHeight();
+        // A spear or a crest may stand out above the middle, so the edge is looked for at the side as well. Only signs that are no triangle have nothing there.
+        int First(int x) { int y = 0; while (y < i.GetHeight() / 2 && i.GetPixel(x, y).A < .5f) y++; return y; } int mid = First(i.GetWidth() / 2), side = First(i.GetWidth() / 4); return rims[t] = (float)(side - mid < i.GetHeight() / 16 ? side : mid) / i.GetHeight();
     }
     readonly Control? badge; readonly Color tint; float far;
     public Beam() { }

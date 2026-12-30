@@ -63,7 +63,7 @@ public partial class SetupPage : MenuPage
         Head(into, "Map"); var list = into.Add(Kit.Col(6)).Grow(true, true);
         foreach (var map in Enum.GetValues<MapSize>())
         {
-            int count = Lore.Count(map); var worlds = Lore.WorldsIn(count).ToList(); bool on = m.Map == map; var tile = list.Add(new MenuCard(() => Set(() => m.PlayOn(map)), $"{Lore.NameOf(map)}\n{GameScreen.Upper(string.Join(", ", worlds.Select(w => Lore.Of(w).InText)))}.\n{GameScreen.Upper(Lore.Prize(count))} is claimed from {Lore.InText(Lore.Throne(count))}.", on, pad: 12, silver: true)).Grow(true, true);
+            int count = Lore.Count(map); var worlds = Lore.WorldsIn(count).ToList(); bool on = m.Map == map; var tile = list.Add(new MenuCard(() => Set(() => m.PlayOn(map)), $"{Lore.NameOf(map)}\n{(worlds.Count > 1 ? GameScreen.Upper(string.Join(", ", worlds.Select(w => Lore.Of(w).InText))) + ".\n" : "")}{GameScreen.Upper(Lore.Prize(count))} is claimed from {Lore.InText(Lore.Throne(count))}.", on, pad: 12, silver: true)).Grow(true, true);
             var row = tile.Body.Add(Kit.Row(10)); var words = row.Add(Kit.Col(-2)).Grow().Mid(); words.Add(Kit.Label(Lore.NameOf(map), 17, on ? Ui.Onyx : Ui.Text, Ui.Semi)); words.Add(Kit.Label($"{count} provinces, {Lore.MaxHouses(map)} Houses", 14, on ? new("3c3e43") : Ui.Dim));
             var sky = row.Add(Kit.Row(4)).Mid(); foreach (var w in worlds) sky.Add(new WorldIcon(w, (map == MapSize.System ? .78f : 1.1f) * w switch { World.Mars => 22, World.Luna => 11, World.Earth => 24, World.Venus => 22, World.Mercury => 13, World.Jupiter => 32, World.Saturn => 18, _ => 14 }));
         }
