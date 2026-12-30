@@ -22,7 +22,7 @@ public partial class HudCast : GamePanel
         var all = this.Add(new Control().Quiet()); all.Add(new ColorRect { Color = Colors.Black }.Quiet()).Fill(); all.Add(stage); stage.Size = new(Wide, Tall); foreach (var s in sides) AddChild(s);
         for (int i = 0; i < 2; i++)
         {
-            var m = MapArt.Material("hc_side"); m.SetShaderParameter("picture", sides[i].GetTexture()); m.SetShaderParameter("area", new Vector2(Wide, Tall)); m.SetShaderParameter("mid", new Vector2(67, Tall / 2)); m.SetShaderParameter("side", new Vector2(126, 71)); m.SetShaderParameter("eye", new Vector2(63 + 54, 330));
+            var m = MapArt.Material("hc_side"); m.SetShaderParameter("picture", sides[i].GetTexture()); m.SetShaderParameter("area", new Vector2(Wide, Tall)); m.SetShaderParameter("mid", new Vector2(67, Tall / 2)); m.SetShaderParameter("side", new Vector2(126, 71)); m.SetShaderParameter("eye", new Vector2(63 + 44, 330));
             panes[i] = stage.Add(new ColorRect { Material = m, Size = new(Wide, Tall) }.Quiet());
         }
         all.Add(line); line.Position = new(0, Tall); line.Size = new(Wide, Low); rim = all.Add(new HcSheet { Paint = Rim }).Fill(); MouseEntered += () => { over = true; rim.QueueRedraw(); }; MouseExited += () => { over = false; rim.QueueRedraw(); };
@@ -36,7 +36,7 @@ public partial class HudCast : GamePanel
         Visible = Game.Guide?.Shows("news") != false; Game.Map.Small = Visible ? GetGlobalRect() : null; var v = Game.V; signal = Broadcast.SignalOf(v); fresh = Game.Map.Unseen; int turn = Broadcast.Last(v); var all = Broadcast.Of(v, turn);
         // One story for each channel, the heaviest first. A channel without one shows what it always shows.
         List<Story> now = [.. Hc.Channels.Select(c => all.FirstOrDefault(s => s.Channel == c) ?? Broadcast.Fillers(v, turn, c).FirstOrDefault()).OfType<Story>()]; if (now.Count == 0) return; int first = (int)now.MaxBy(s => s.Weight)!.Channel; now = [.. now.OrderBy(s => ((int)s.Channel - first + 4) % 4)];
-        if (now.SequenceEqual(program) && seen != null) return; (program, at, stay, turned) = (now, 0, 0, 1); proud = 0; Put(front, program[0]); Put(1 - front, program[1 % program.Count]); Say(); rim.QueueRedraw(); due = 9;
+        if (now.SequenceEqual(program) && seen != null) return; (program, at, stay, turned) = (now, 0, 0, 1); HcSmall.Keep(now); proud = 0; Put(front, program[0]); Put(1 - front, program[1 % program.Count]); Say(); rim.QueueRedraw(); due = 9;
     }
     void Put(int side, Story s) { sides[side].Show(s, signal, Game.V.Me.Id); if (side == front) seen = s; }
     void Say()
@@ -89,5 +89,8 @@ public static class HcSmall
     public static string Of(Story s) => Path(Footage.Of(s));
     public static string Path(string key) => key == "" ? "" : paths.TryGetValue(key, out var p) ? p : paths[key] = new[] { $"{Root}small/{key}.webp", $"{Root}{key}.webp" }.FirstOrDefault(f => ResourceLoader.Exists(f)) ?? "";
     /// <summary>The picture, or null while it is on its way or when there is none.</summary>
-    public static Texture2D? Take(string path) => path == "" ? null : MapArt.Get<Texture2D>(path);
+    public static Texture2D? Take(string path) { if (path == "") return null; taken.Add(path); return MapArt.Get<Texture2D>(path); }
+    static readonly HashSet<string> taken = [];
+    /// <summary>A long match does not collect every picture there is. Those that are not shown any more go once there are many.</summary>
+    public static void Keep(IEnumerable<Story> shown) { if (taken.Count < 40) return; var keep = shown.Select(Of).ToHashSet(); foreach (var p in taken.Where(p => !keep.Contains(p)).ToList()) { taken.Remove(p); MapArt.Drop(p); } }
 }

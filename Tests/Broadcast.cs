@@ -104,7 +104,9 @@ static class BroadcastTests
             {
                 int t = Broadcast.Last(v); foreach (var c in channels) { var some = Broadcast.Fillers(v, t, c); Must(some.Count > 0, "nothing on " + c); foreach (var s in some) Sound(s); }
                 var line = Broadcast.Ticker(v, t); Must(line.Count >= 3 && line.All(x => x.Length is > 3 and < 90 && !x.Contains('{') && !char.IsLower(x[0])) && line.Distinct().Count() == line.Count, "ticker: " + string.Join(" / ", line));
-                foreach (var r in v.Regions.Where(r => (r.Id + v.Turn) % 5 == 0)) { var big = Broadcast.Headlines(v, r.Id); Must(big.Length >= 3 && big.All(x => x.Length is > 3 and < 60 && !x.Contains('{')), $"{Lore.Regions[r.Id].Name}: " + string.Join(" / ", big)); }
+                foreach (var r in v.Regions.Where(r => (r.Id + v.Turn) % 5 == 0)) { var big = Broadcast.Headlines(v, r.Id); Must(big.Length >= 3 && big.All(x => x.Length is > 3 and < 60 && !x.Contains('{')), $"{Lore.Regions[r.Id].Name}: " + string.Join(" / ", big));
+                    // The stories behind them: only what everybody has heard, and plainly told where the Rising owns the screens.
+                    var told = Broadcast.Streets(v, r.Id); Must(told.Count <= 6 && (Broadcast.ScreensAt(v, r.Id) != Signal.Black || told.Count == 0) && told.All(s => s.Headline.Length is > 3 and < 80 && !s.Headline.Contains('{') && v.Me.News.Where(n => n.Tale is not { Open: true }).All(n => !s.Facts.Contains(n.Text) || v.Me.News.Any(o => o.Tale is { Open: true } && o.Text == n.Text))), $"{Lore.Regions[r.Id].Name} shows: " + string.Join(" / ", told.Select(s => s.Headline))); }
             });
             foreach (var c in channels) foreach (bool empire in new[] { false, true })
             {

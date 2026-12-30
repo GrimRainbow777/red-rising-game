@@ -21,7 +21,7 @@ public partial class HcLive : Control
     enum Form { Off, Live, Own }
 
     readonly ColorRect glass = new() { Material = MapArt.Material("live_glass"), MouseFilter = MouseFilterEnum.Ignore }, tear = new() { Material = MapArt.Material("live_tear"), MouseFilter = MouseFilterEnum.Ignore, Visible = false }, night = new() { Color = Colors.Black, MouseFilter = MouseFilterEnum.Ignore, Visible = false };
-    readonly TextureRect reel = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, MouseFilter = MouseFilterEnum.Ignore, Visible = false, TextureFilter = TextureFilterEnum.LinearWithMipmaps }; readonly Control stage = new() { MouseFilter = MouseFilterEnum.Ignore, ClipContents = true };
+    readonly HcFilm reel = new() { Visible = false }; readonly Control stage = new() { MouseFilter = MouseFilterEnum.Ignore, ClipContents = true };
     readonly HcSheet body, front; readonly HcStand person = new(); readonly HcThird third = new(); readonly HcTicker ticker = new(); readonly HcNote note = new(); readonly HcPyramid still = new() { Black = false, Scale1 = .9f, Size = new(200, 150), Visible = false };
     PlayerView? v; Signal signal; Form form, wanted; float ident, cut, power, age, shut; bool open, taken, film, first; int step, steps; float share; Channel channel; string place = "", lost = ""; Rect2 home; (Happening What, Story Story)? now, next;
 
@@ -65,7 +65,7 @@ public partial class HcLive : Control
     }
     public void Hush() { if (!open) Visible = false; }
     /// <summary>While the program runs its footage stays in memory, and no longer.</summary>
-    void Rolls(bool on) { if (on != rolls) { rolls = on; if (on) Footage.Hold(); else { reel.Texture = null; Footage.Release(); } } }
+    void Rolls(bool on) { if (on != rolls) { rolls = on; if (on) Footage.Hold(); else Footage.Release(); } }
     bool rolls; public override void _ExitTree() => Rolls(false);
 
     // ------------------------------------------------------------ the truth
@@ -100,7 +100,7 @@ public partial class HcLive : Control
         if (next is not { } n) return; next = null; now = n; said = ""; bar = 0; var (h, s) = n; var before = channel; if (!taken && signal == Signal.Stolen && (h.Kind == HappeningKind.Screens && h.Attacker == Region.Rebels || v!.Happenings.All(x => x.Kind != HappeningKind.Screens || x.Attacker != Region.Rebels))) { taken = true; cut = Breaking; Run(); }
         channel = taken ? Channel.Net : s.Channel; if (channel != before || first || step == 0) sworn = 0; place = h.Region >= 0 ? $"{Lore.Regions[h.Region].Name}, {Lore.Of(Lore.Regions[h.Region].World).Name}" : ""; wanted = h.Only >= 0 || signal == Signal.Black ? Form.Own : Form.Live;
         // What has no place on the map is shown as footage.
-        reel.Texture = null; reel.Visible = false; shot = h.Region < 0 && wanted == Form.Live ? Footage.Of(s) : ""; Footage.Take(shot); if (!film) Speak(); else { Quiet(); note.Leave(); } Look();
+        reel.Visible = false; shot = h.Region < 0 && wanted == Form.Live ? Footage.Of(s) : ""; if (shot != "") { reel.Show(shot, s.Footage, channel, s.Turn + s.Headline.Length); reel.Soft = signal == Signal.Bought ? 1 : 0; } if (!film) Speak(); else { Quiet(); note.Leave(); } Look();
     }
     string shot = ""; float grown, sworn; bool saying;
     /// <summary>Puts the words on the plate of the channel. Fresh ones come in with it, others only change on it.</summary>
@@ -109,7 +109,7 @@ public partial class HcLive : Control
     void Speak()
     {
         if (now is not { } n) return; var (h, s) = n; bool alone = wanted == Form.Own; age = 0;
-        if (alone) { Quiet(); note.Say(v!, Truth(h, s, true), true, signal == Signal.Black ? "The screens are black. Your Politico tells you" : "Not on the HC. Only your Politico tells you"); } else { Say(taken ? "helm" : s.Speaker, s.Headline, Short(s.Lead)); if (s.Yours) note.Say(v!, Truth(h, s, false), false, "What your Politico knows"); else note.Leave(); } Lay();
+        if (alone) { Quiet(); note.Say(v!, Truth(h, s, true), true, signal == Signal.Black ? "The screens are black. Your Politico tells you" : "Not on the HC. Only your Politico tells you"); } else { Say(taken ? "helm" : s.Speaker, s.Headline, Short(s.Lead)); if (s.Yours) note.Say(v!, Truth(h, s, false), false, "What your Politico knows", Math.Max(0, cut - .34f)); else note.Leave(); } Lay();
     }
     public override void _Process(double delta)
     {
@@ -118,7 +118,7 @@ public partial class HcLive : Control
         if (form != wanted) { power += dt * 6; if (power >= 1) { form = wanted; power = 1; Look(); } } else if (power > 0) power = Math.Max(0, power - dt * 5); if (power > 0) body.QueueRedraw();
         cut = Math.Max(0, cut - dt); float level = first ? ident > Opening - .22f ? 1 - (Opening - ident) / .22f : 0 : cut > .34f ? .82f : MapGeo.Smooth(0, .34f, cut); if (taken && !first) { front.QueueRedraw(); float beat = age % 2.7f; level = Math.Max(level, beat > 2.52f ? .5f : .05f); }
         if (form == Form.Own) level = 0; tear.Visible = level > .01f; if (tear.Visible) { var m = (ShaderMaterial)tear.Material; m.SetShaderParameter("amount", level); m.SetShaderParameter("red", taken ? 1f : 0); }
-        if (shot != "" && !reel.Visible && !first && Footage.Take(shot) is { } t) { reel.Texture = t; reel.Visible = true; Look(); } if (reel.Visible) { reel.PivotOffset = reel.Size / 2; reel.Scale = Vector2.One * (1.03f + age * .012f); }
+        if (shot != "") { reel.Step(dt); if (reel.Visible != (!reel.Waits && !reel.Empty)) { reel.Visible = !reel.Visible; Look(); } }
         if (saying) { if (grown < 1) third.Grown = grown = Math.Min(1, grown + dt / .75f); } else if (third.Visible) { third.Modulate = person.Modulate = Colors.White with { A = third.Modulate.A - dt * 7 }; if (third.Modulate.A <= 0) third.Visible = person.Visible = false; }
         night.Visible = first; night.Color = Colors.Black with { A = .94f * MapGeo.Smooth(0, .18f, ident) };
     }
@@ -129,7 +129,7 @@ public partial class HcLive : Control
     /// <summary>The Society stands behind its slab of marble. On the other channels whoever speaks stands beside the plate.</summary>
     public void Lay()
     {
-        float foot = Size.Y - Rim - Foot, left = Rim + 24, side = note.Alone || !note.Visible ? 0 : HcNote.Wide + 6; ticker.Position = new(Rim, foot); ticker.Size = new(Size.X - 2 * Rim - Room, Foot); note.Lay(Size, Rim + Foot + 22); reel.Size = Size; reel.Position = default; still.Position = new(Size.X - Rim - 208, Rim + 2);
+        float foot = Size.Y - Rim - Foot, left = Rim + 24, side = note.Alone || !note.Visible ? 0 : HcNote.Wide + 6; ticker.Position = new(Rim, foot); ticker.Size = new(Size.X - 2 * Rim - Room, Foot); note.Lay(Size, Rim + Foot + 22); reel.Size = Size.X / Size.Y > 16f / 9 ? new(Size.X, Size.X * 9 / 16) : new(Size.Y * 16 / 9, Size.Y); reel.Position = (Size - reel.Size) / 2; still.Position = new(Size.X - Rim - 208, Rim + 2);
         bool slab = channel == Channel.Society, alone = !person.Visible; float tall = slab ? 250 : 292, x = alone || slab ? left : left + 206, w = Math.Min(slab ? 780 : 700, Size.X - x - side - 40), lines = lead == "" ? 0 : MathF.Ceiling(Ui.Body.GetStringSize(lead, fontSize: 18).X / (w - 84) * 1.06f), h = (channel == Channel.Net ? 100 : slab ? 106 : 98) + (channel == Channel.Net ? 29 : 23) * lines;
         third.Size = new(w, h); third.Position = new(x, foot - 22 - h); third.NameAt = slab && !alone ? 246 : 0; third.QueueRedraw(); if (third.Visible) third.Grown = grown; var box = new Vector2(tall, tall / HcPresenter.Aspect); person.Lay(slab ? new(left + 8, foot - 22 - h + 56 - box.Y) : new(left - 34, foot - box.Y), box);
     }
@@ -199,9 +199,10 @@ public partial class HcNote : PanelContainer
 {
     public const float Wide = 404; Vector2 screen; float foot; float age; bool leaving; Vector2 at; public bool Alone { get; private set; }
     public HcNote() { MouseFilter = MouseFilterEnum.Ignore; Visible = false; }
-    public void Say(PlayerView v, string text, bool alone, string title)
+    /// <param name="wait">So long it holds back, while something else is on the screen.</param>
+    public void Say(PlayerView v, string text, bool alone, string title, float wait = 0)
     {
-        Alone = alone; age = 0; leaving = false; this.Clear(); var s = Ui.Box(new Color(Ui.Panel, .97f), alone ? 20 : 14, new Color(1, 1, 1, .42f)); s.ShadowColor = new(0, 0, 0, .55f); s.ShadowSize = 18; AddThemeStyleboxOverride("panel", s); var row = this.Add(Kit.Row(alone ? 20 : 14)); var who = v.Me.Circle.Serving(Office.Politico);
+        Alone = alone; age = -wait; leaving = false; this.Clear(); var s = Ui.Box(new Color(Ui.Panel, .97f), alone ? 20 : 14, new Color(1, 1, 1, .42f)); s.ShadowColor = new(0, 0, 0, .55f); s.ShadowSize = 18; AddThemeStyleboxOverride("panel", s); var row = this.Add(Kit.Row(alone ? 20 : 14)); var who = v.Me.Circle.Serving(Office.Politico);
         row.Add(Portrait.Of(who, v.Me.Id, alone ? 96 : 62)).SizeFlagsVertical = SizeFlags.ShrinkBegin; var col = row.Add(Kit.Col(5)).Grow(); if (alone) col.Mid(); col.Add(Kit.Label(who == null ? title.Replace("your Politico knows", "your own people know").Replace("your Politico tells", "your own people tell").Replace("Your Politico tells", "Your own people tell") : title, alone ? 15 : 14, Ui.Accent, Ui.Semi)); var l = col.Add(Kit.Label(text, alone ? 18 : 15, Ui.Text, Ui.Serif, true)); l.AddThemeConstantOverride("line_spacing", alone ? 7 : 5); float wide = (alone ? 720 : Wide) - (alone ? 160 : 106); int size = alone ? 18 : 15, gap = alone ? 7 : 5; l.CustomMinimumSize = new(wide, Ui.Serif.GetMultilineStringSize(text, HorizontalAlignment.Left, wide - 2, size).Y + gap * MathF.Round(Ui.Serif.GetMultilineStringSize(text, HorizontalAlignment.Left, wide - 2, size).Y / Ui.Serif.GetHeight(size)));
         foreach (var c in FindChildren("*", "Control", true, false)) ((Control)c).MouseFilter = MouseFilterEnum.Ignore; Visible = true; Move();
     }
