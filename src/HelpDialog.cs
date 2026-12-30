@@ -144,7 +144,7 @@ public static partial class HelpDialog
     static GridContainer Facts(VBoxContainer c) { var g = c.Add(new GridContainer { Columns = 2, MouseFilter = Control.MouseFilterEnum.Pass }).Grow(); g.AddThemeConstantOverride("h_separation", 44); g.AddThemeConstantOverride("v_separation", 22); return g; }
     static void Fact(Container g, string icon, string title, string text, Color? tint = null)
     {
-        var r = g.Add(Kit.Row(16)).Grow(); r.SizeFlagsStretchRatio = 1; var i = r.Add(Kit.Icon(icon, 28, tint ?? Ui.Text)); i.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; var c = r.Add(Kit.Col(3)).Grow(); c.Add(Kit.Label(title, 17, Ui.Text, Ui.Semi, true)); c.Add(Prose(text));
+        var r = g.Add(Kit.Row(16)).Grow(); r.SizeFlagsStretchRatio = 1; if (icon == "") r.Add(new Control().Min(28, 0)); else r.Add(Kit.Icon(icon, 28, tint ?? Ui.Text)).SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; var c = r.Add(Kit.Col(3)).Grow(); c.Add(Kit.Label(title, 17, Ui.Text, Ui.Semi, true)); c.Add(Prose(text));
     }
     /// <summary>The running text of the manual, set like a book.</summary>
     static Label Prose(string text, Color? color = null) { var l = Kit.Label(text, 15, color ?? new Color("c9cbce"), Ui.Serif, true); l.AddThemeConstantOverride("line_spacing", 6); return l; }
@@ -170,7 +170,7 @@ public static partial class HelpDialog
         Fact(f, "fallen", "Conquest", "Be the only House that still holds a province.");
         Fact(f, "standing", $"The last turn is {v.Turns}", "The House with the highest score takes the prize.");
         Fact(f, "rising", "The Rising", $"If rebels hold {v.RebelLimit} provinces, every House loses.", Rebel);
-        Fact(f, "influence", "How the score is counted", $"{Balance.ScoreProvince} for each province, {Balance.ScoreThrone} for {throne}, {Balance.ScoreWorld} for each whole world, {Balance.ScoreReform} for each reform, up to {Balance.ScoreStanding * 100:0} for standing and up to {Balance.ScoreLoyalty * 100:0} for loyal Colors.");
+        Fact(f, "", "How the score is counted", $"{Balance.ScoreProvince} for each province, {Balance.ScoreThrone} for {throne}, {Balance.ScoreWorld} for each whole world, {Balance.ScoreReform} for each reform, up to {Balance.ScoreStanding * 100:0} for standing and up to {Balance.ScoreLoyalty * 100:0} for loyal Colors.");
     }
     /// <summary>The screen of the match, part by part, and every mark on the map with its meaning.</summary>
     static void See(VBoxContainer c, GameScreen g)
@@ -187,7 +187,7 @@ public static partial class HelpDialog
         Fact(f, "endturn", "The turn", "Its number stands in the pyramid at the top. The bars beside it fill up while the match runs out.");
         Fact(f, "claim", "The way to the seat", "The line below the pyramid lists the four conditions of a claim, and which of them you meet.");
         Fact(f, "loyalty", "The Colors", "The pyramid at the left is your House. A loyal Color shines, one that slows down has a crack, and one on strike breaks apart. Click a Color to favor or to frighten it.");
-        Fact(f, "map", "Your provinces", "The panel at the right begins with those that need you. Pick a province, and it shows everything you can do there.");
+        Fact(f, "land", "Your provinces", "The panel at the right begins with those that need you. Pick a province, and it shows everything you can do there.");
         Fact(f, "command", "Your orders", "At the bottom left stands what you have planned, and how many commands are left. Take an order back with its cross.");
         Fact(f, "solar", v.Worlds.Count() > 1 ? "The worlds" : "Mars", (v.Worlds.Count() > 1 ? "The strip at the bottom flies you to any world. Below each you see who holds how much of it." : "The strip at the bottom shows every province in the color of its master.") + " Beside it you change between the globe and the flat map.");
         Fact(f, "hc", "The HC", "The small screen shows the latest story. Click it to watch.");
@@ -201,11 +201,11 @@ public static partial class HelpDialog
         Fact(f, "helium", "Helium-3", $"Dug by Reds, and burned by everyone else. It raises legions, pays for buildings, and burns in every attack and every flight. Only Mars has rich seams of it. You can always sell some for {Balance.SellPrice(v.Me):0.##} {(Balance.SellPrice(v.Me) == 1 ? "credit" : "credits")} each, or buy more for {Balance.BuyPrice(v.Me):0.##}.");
         Fact(f, "influence", "Influence", "What others owe you. Great cities, standing and willing Coppers bring it. It pays for informants, courting minor Houses, reforms, bribes and claims.");
         Fact(f, "standing", "Standing", $"How the Society sees you. Victories raise it. Defeats, scandals and unjust wars lower it. Left alone, it drifts toward {Balance.NaturalStanding(new House(), false):0}.");
-        Fact(f, "check", "Orders without a command", "Changing the mine quota, selling or buying helium-3, declaring war, offering a truce, and answering messages.");
+        Fact(f, "command", "Orders without a command", "Changing the mine quota, selling or buying helium-3, declaring war, offering a truce, and answering messages.", Ui.Mute);
         Part(c, "When the turn ends", "endturn"); var line = c.Add(Kit.Row(6)); int n = 0;
         foreach (var (icon, what) in new[] { ("letter", "Answers to messages"), ("war", "Declaring war"), ("influence", "Politics"), ("attack", "Marches and battles"), ("recruit", "New legions and buildings"), ("rising", "The Rising"), ("credits", "Income and wages"), ("claim", "Claims and betrayals") })
         {
-            if (n++ > 0) { var arrow = line.Add(Kit.Icon("play", 12, Ui.Mute)); arrow.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; arrow.CustomMinimumSize = new(12, 26); }
+            if (n++ > 0) { var arrow = line.Add(new Chevron()); arrow.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; arrow.CustomMinimumSize = new(12, 26); }
             var x = line.Add(Kit.Col(4)).Grow(); var i = x.Add(Kit.Icon(icon, 28, icon == "rising" ? Rebel : Ui.Text)); i.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; x.Add(Words(what, Ui.Text).Centred());
         }
     }
@@ -247,10 +247,12 @@ public static partial class HelpDialog
     {
         var v = g.V; Lead(c, "Every wall in the Society has a screen, and all of them show the holoCan. What it says about you is half of your standing.");
         var f = Facts(c);
-        Fact(f, "hc", "What is on", "After every turn the HC shows what happened, with one picture for each story. Click a story to watch it. Below it your Politico tells you what the screens leave out: the numbers, and what they mean for you.");
+        Fact(f, "live", "What is on", "After every turn the HC shows what happened, with one picture for each story. Click a story to watch it. Below it your Politico tells you what the screens leave out: the numbers, and what they mean for you.");
         Fact(f, "map", "Show on the map", "Takes you from a story to the province where it happened. The small screen beside End turn opens the HC with the latest story.");
-        Fact(f, "hc_legions", "Four channels", "The Society Channel praises, the Legions count, the Dueling Circuit bets, and the holoNet whispers. The same battle looks different on each of them.");
-        Fact(f, "hc_net", "The holoNet", "Once the Rising is out in the open, it sometimes steals the signal and shows its own pictures. Channels that you have bought cut it off sooner.", Rebel);
+        Fact(f, "hc_society", "The Society Channel", "It praises. A defeat is a brave stand here, and a purge is a cure. The same battle looks different on every channel.");
+        Fact(f, "hc_legions", "The Legions", "They count: who marched, who fell, and what it won.");
+        Fact(f, "hc_circuit", "The Dueling Circuit", "It bets. Champions, feuds and the circle in the Bleeding Place.");
+        Fact(f, "hc_net", "The holoNet", "It whispers what the others leave out. Once the Rising is out in the open, it sometimes steals the signal and shows its own pictures. Channels that you have bought cut it off sooner.", Rebel);
         Part(c, "Who owns the screens", "command"); f = Facts(c);
         Fact(f, "screens_buy", "Buy the channels", $"For {Money(v, new Order(OrderKind.Screens) { Key = Balance.Buy })} the HC admires you for {Balance.BoughtTurns} turns. Your standing rises by {Balance.BoughtFame * v.Pace:0.#} each turn, and your Golds lose {Balance.BoughtGold:0} loyalty, because they think nobody should have to pay for it.");
         Fact(f, "screens_bend", "Bend tonight's story", $"Order it before a risky turn, for {Money(v, new Order(OrderKind.Screens) { Key = Balance.Bend })}. Whatever costs you standing and fear when the turn ends costs {Percent(Balance.BendShare)} less. Coppers hate to write it. If the true pictures come out, you lose everything and {Shame(v, Balance.BendShame)} standing more.");
@@ -269,7 +271,7 @@ public static partial class HelpDialog
         Fact(f, "triumph", "A Triumph", $"Take the capital of a world in battle, and the city waits {Balance.TriumphTurns} turns for you to ride through it as its victor. For {Money(v, new Order(OrderKind.Triumph))} it brings " + (Balance.TriumphFame(v.Me.Id) > 0 ? $"{Balance.TriumphFame(v.Me.Id):0} standing and the love of your Golds and Grays. Angry people can turn it into a disaster." : "standing to other Houses. Yours has no use for petals."));
         Fact(f, "land", "The last stand", $"A House with few provinces fights harder. Down to its last one, its troops are {Percent(Balance.LastStand(1) - 1)} stronger.");
         Fact(f, "rain", "The Iron Rain", $"Legions fall from orbit in starShells, on any province of the world where your fleet lies. They fight {Percent(Balance.RainBonus - 1)} better. Blues must be willing to fly, and the fleet then refits for {Balance.RestTurns(v.Pace)} turns. With {Balance.GrandRain} legions it costs {Money(v, new Order(OrderKind.IronRain) { Amount = Balance.GrandRain })}." + (v.Me.LongMatch ? $" A match this long is history in the making: at least {Balance.GrandRain} legions have to fall together, and the Whites bless it only for a House with {Balance.BlessingStanding:0} standing." : ""));
-        Fact(f, "live", "The blessing before the Rain", "Before an Iron Rain of yours you see the call, the volunteers and the blessing. The menu decides whether that happens always, once in a match, or never. A click skips it.");
+        Fact(f, "rain", "The blessing before the Rain", "Before an Iron Rain of yours you see the call, the volunteers and the blessing. The menu decides whether that happens always, once in a match, or never. A click skips it.");
         Fact(f, "truce", "Truce", $"Either side can offer one for {Money(v, new Order(OrderKind.OfferTruce))}. It holds for {Balance.TruceTurns(v.Turns)} turns. While either of you makes a claim, there is none. You can break it, but that costs at least {Shame(v, Balance.BreakShame(v.Me.Id, false))} standing.");
         Fact(f, "ship", "Fleet against fleet", Meeting);
         Fact(f, "prize", "Captured ships", $"Each one adds {Percent(Balance.PrizeEdge)} to your chance in the next battle of fleets, and an Iron Rain burns {Percent(Balance.PrizeFuel)} less helium-3. You can crew up to {Balance.MostPrizes}. Below {Balance.CrewLoyalty:0} Blue loyalty a crew may fly home at night.");
@@ -311,7 +313,7 @@ public static partial class HelpDialog
         {
             // One world has room for all its provinces: what they are, who holds them, and where their roads lead.
             Part(c, "Its provinces", "land"); var land = Facts(c); string Holder(int region) => v.Regions[region].Owner is var owner && owner == v.Seat ? "you" : owner switch { Region.Minor => Lore.Holder(region), Region.Rebels => "the Rising", _ => g.HouseName(owner) };
-            foreach (var r in v.Regions) { var info = Lore.Regions[r.Id]; Fact(land, info.Satellite ? "station" : "land", info.Name, $"{info.Kind}, held by {Holder(r.Id)}. Next to {Listed(v.Links(r.Id).Select(Lore.InText))}.", g.Map.OwnerColor(r.Owner)); }
+            foreach (var r in v.Regions) { var info = Lore.Regions[r.Id]; Fact(land, r.Owner == Region.Minor ? Ui.Holder(r.Id) : info.Satellite ? "station" : "land", info.Name, $"{info.Kind}, held by {Holder(r.Id)}. Next to {Listed(v.Links(r.Id).Select(Lore.InText))}.", g.Map.OwnerColor(r.Owner)); }
             Part(c, "The road to Luna", "dock"); Docks(Facts(c)); return;
         }
         Part(c, "Fleet lanes", "lane"); var f = Facts(c); var hop = v.Regions.SelectMany(r => v.Links(r.Id).Select(l => (r.Id, l))).First(x => Lore.Crosses(x.Id, x.l));

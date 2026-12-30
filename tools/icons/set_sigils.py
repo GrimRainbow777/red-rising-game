@@ -61,8 +61,8 @@ def pink():
     """A gable that stays open at the bottom, and a bud in the gap."""
     full = tri(48, 88, 72.7); inner = tri(48, 78.5, 45); gable = full - inner - rect(31.5, 70, 64.5, 96); return fit(join(gable, disc(48, 78, 11.5)), cut(leaf(48, 71, 40, 19, 90), disc(48, 78, 11.5)) & grow(inner, .8, 48, 66), 2)
 def red():
-    """A ring, an arrow that goes down into the rock like a drill, and two rough strokes across the shaft."""
-    shaft = join(rect(43.5, 6, 52.5, 34), bar(27, 16, 69, 7.5, 8), bar(27, 31, 69, 22.5, 8)) & rect(0, 6, 96, 96); lit = join(shaft, ring(48, 49, 19, BONE), tri(48, 63, 27, True), rect(43.5, 62, 52.5, 68)); return lit, cut(rect(16, 70, 80, 90), lit)
+    """A ring, an arrow that goes down like a drill, and two rough strokes across the shaft."""
+    shaft = join(rect(43.5, 6, 52.5, 40), bar(26, 17, 70, 11, 7.5), bar(30, 33, 66, 28, 7.5)) & rect(0, 6, 96, 96); l, r = split(tri(48, 66, 24, True), 53, 0, 90); lit = join(shaft, ring(48, 53, 17, 8), rect(43.5, 64, 52.5, 69), l); return lit, r
 
 
 ICONS = [gold, silver, white, copper, blue, yellow, green, violet, orange, gray, brown, obsidian, pink, red]

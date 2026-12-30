@@ -12,7 +12,7 @@ public static class MapSheet
 {
     const int Cell = 128, Across = 8;
     static readonly Dictionary<string, Rect2> places = []; static ImageTexture? picture;
-    static readonly string[] icons = ["minor", "rising", "claim", "recruit", "warband", "fort", "mine", "market", "informants", "crackdown", "relief", "court", "parley", "attack", "march", "rain"];
+    static readonly string[] icons = ["minor", .. Enumerable.Range(0, Lore.Regions.Length).Select(Ui.Holder), "rising", "claim", "recruit", "warband", "fort", "mine", "market", "informants", "crackdown", "relief", "court", "parley", "attack", "march", "rain"];
 
     /// <summary>The texture. It is made on first use, on the main thread.</summary>
     public static Texture2D Picture => picture ??= Make();
