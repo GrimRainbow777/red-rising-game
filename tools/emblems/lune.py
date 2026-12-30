@@ -102,11 +102,12 @@ def blades(r):
     for e in (-1, 1): r.carve(np.array([(512 + e * 10, 590), (512 + e * 9, 690), (512, 846)]), (1.3, 1.5, .5), (2.6, 2.8, .5))
 
 def orbits(r):
-    """Fine circles like those of an astrolabe that repeat the inner curve, with the Earth as a small ball and a few bodies on them."""
+    """Fine circles like those of an astrolabe that repeat the inner curve, with the Earth as a small ball and a few bodies on them.
+    They belong to the badge: drawn last, without grooves, so that they pass below the woman."""
     r.stuff = "wire"; ring = lambda q, a, b, n=70: np.stack([MX + q * np.sin(np.radians(np.linspace(a, b, n))), IY + q * np.cos(np.radians(np.linspace(a, b, n)))], 1)
-    for q, w in ((R2 - 30, 1.7), (R2 - 56, 1.2)): r.stroke(ring(q, -101, 101), w, w * 2.4, 7, groove=5, reach=3)
-    for a in np.arange(-99, 100, 3.0): r.stroke(np.array([ring(R2 - 30, a, a, 1)[0], ring(R2 - (39 if round((a + 99) / 3) % 5 else 45), a, a, 1)[0]]), .8, 2.2, 6, groove=2, reach=1.5)
-    for q, a, w in ((R2 - 56, -62, 4), (R2 - 30, 44, 4.5), (R2 - 56, 84, 3.4), (R2 - 30, -83, 3.4)): r.stuff = "pearl"; x, y = ring(q, a, a, 1)[0]; r.blob(x, y, w, w, 18, 9, how="lay", groove=4, reach=2.5)
+    for q, w in ((R2 - 30, 1.7), (R2 - 56, 1.2)): r.stroke(ring(q, -101, 101), w, w * 2.4, 6, groove=0)
+    for a in np.arange(-99, 100, 3.0): r.stroke(np.array([ring(R2 - 30, a, a, 1)[0], ring(R2 - (39 if round((a + 99) / 3) % 5 else 45), a, a, 1)[0]]), .8, 2.2, 5, groove=0)
+    for q, a, w in ((R2 - 56, -62, 4), (R2 - 56, 84, 3.4), (R2 - 30, -83, 3.4)): r.stuff = "pearl"; x, y = ring(q, a, a, 1)[0]; r.blob(x, y, w, w, 18, 9, how="lay", groove=4, reach=2.5)
     x, y = ring(R2 - 43, 63, 63, 1)[0]; r.stuff = "wire"; r.blob(x, y, 14, 14, 17, 4, how="lay", groove=5, reach=3); r.stuff = "earth"; r.blob(x, y, 11, 11, 33, 20, how="lay", groove=3, reach=1.6)
     r.stuff = "land"
     for u, v, a, b, t in ((-3, -4, 5, 3.4, 30), (4, 3, 3.6, 4.6, -20), (5, -5, 2.4, 2, 0), (-5, 5, 2.6, 2, 0)): r.tint([(x + u + a * math.cos(o) * math.cos(t) - b * math.sin(o) * math.sin(t), y + v + a * math.cos(o) * math.sin(t) + b * math.sin(o) * math.cos(t)) for o in np.linspace(0, 6.28, 14)], "land")
@@ -213,7 +214,7 @@ def clasp(r):
 def drops(r):
     for y, q in ((618, 6), (638, 4.6), (654, 3.4)): r.stuff = "band"; r.blob(512, y, q + 2.4, q + 2.4, 66, 9, how="lay", groove=4, reach=2.4); r.stuff = "pearl"; r.blob(512, y, q, q, 73, 10, how="lay", groove=2.5, reach=1.4)
 
-def draw(r): blades(r); orbits(r); moon(r); woman(r); clasp(r); drops(r)
+def draw(r): blades(r); moon(r); woman(r); clasp(r); drops(r)
 
 # ------------------------------------------------ in one color
 def arc(off, a, b, inner, n=60): return np.array([spot(t, inner, off) for t in np.linspace(a, b, n)])
@@ -282,5 +283,5 @@ def phases(r, step=24.5):
 def studs(r):
     _b.bosses(r); r.stuff = "rim"; r.blob(512, 124, 14, 14, 50, 14, how="lay", groove=6, reach=3); r.stuff = "lit"; r.blob(512, 124, 11, 11, 58, 16, how="lay", groove=3, reach=2)
     for x, y, q in ((508, 121, 3.4), (516, 127, 2.6), (512, 131, 1.6), (517, 119, 1.8)): r.press([(x + q * math.cos(o), y + q * math.sin(o)) for o in np.linspace(0, 6.28, 14, endpoint=False)], 2.2, soft=1.5)
-def badge(r, d): stars(r); r.ground(0, d > -1); _b.rim(r, d, phases, stud=studs)
+def badge(r, d): orbits(r); stars(r); r.ground(0, d > -1); _b.rim(r, d, phases, stud=studs)
 def under(r): return _b.rays(r, MX, MY, 180, 13, .30) * .7
