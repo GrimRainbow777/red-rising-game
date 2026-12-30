@@ -123,10 +123,10 @@ public partial class Dev : Node
             // moods GOLD SILVER COPPER BLUE GRAY RED [REBELS]: the loyalty of the six Colors, without any fear, and how many provinces the Rising holds in the open. moods reach: everything a claim needs
             case "moods":
             {
-                G!.Match.Prepare(s =>
+                G!.Match.Change4Test(s =>
                 {
-                    var h = s.Houses[G.Seat]; if (a[1] == "reach") { int throne = Lore.Throne(s.Regions.Length); s.Regions[throne].Owner = G.Seat; foreach (var r in s.Regions.Where(r => r.Owner == Region.Minor).Take(9)) r.Owner = G.Seat; h.Standing = 60; h.Mood(RedRising.Rules.Color.Gold).Loyalty = 80; return true; }
-                    for (int i = 0; i < 6; i++) (h.Moods[i].Loyalty, h.Moods[i].Fear) = (double.Parse(a[1 + i]), 0); if (a.Length > 7) { s.RisingPublic = true; foreach (var r in s.Regions.Where(r => r.Owner == Region.Minor).Take(int.Parse(a[7]))) r.Owner = Region.Rebels; } return true;
+                    var h = s.Houses[G.Seat]; if (a[1] == "reach") { int throne = Lore.Throne(s.Regions.Count); s.Regions[throne].Owner = G.Seat; foreach (var r in s.Regions.Where(r => r.Owner == Region.Minor).Take(9)) r.Owner = G.Seat; h.Standing = 60; h.Mood(RedRising.Rules.Color.Gold).Loyalty = 80; return; }
+                    for (int i = 0; i < 6; i++) (h.Moods[i].Loyalty, h.Moods[i].Fear) = (double.Parse(a[1 + i]), 0); if (a.Length > 7) { s.RisingPublic = true; foreach (var r in s.Regions.Where(r => r.Owner == Region.Minor).Take(int.Parse(a[7]))) r.Owner = Region.Rebels; }
                 }); G.Reload(); break;
             }
             // late [House] [claim]: a long match on all worlds in which everything of version 0.5 happens at once, to see whether the panels bear it

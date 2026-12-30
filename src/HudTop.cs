@@ -30,8 +30,8 @@ public partial class HudTop : GamePanel
     {
         on.Clear(); var v = Game.V; var me = v.Me; if (seat != v.Seat) { seat = v.Seat; before.Clear(); amount = 10; } var info = Lore.Of(me.Id); var alarm = v.Rivals.FirstOrDefault(r => r.Claiming) is { } foe && !v.Over ? Ui.Ink(foe.Id) : (Color?)null;
         plate.BorderWidthBottom = alarm == null ? 1 : 2; plate.BorderColor = alarm ?? Ui.Line; string about = $"House {info.Name}\n{info.Strength}\n{info.Problem}";
-        var name = Put(new RichBox().Tip(about), 0, 108, 0).Add(Kit.Col(-3)); name.Alignment = BoxContainer.AlignmentMode.Center; name.Add(Kit.Label("House " + info.Name, 20, Ui.Accent, Ui.Title)); name.Add(Kit.Label(info.Words, 14, Ui.Dim));
-        Put(new Crest { House = me.Id }.Tip(about), 0, 12, 88, 2, 88);
+        var name = Put(new RichBox().Tip(about), 0, 114, 0).Add(Kit.Col(-3)); name.Alignment = BoxContainer.AlignmentMode.Center; name.Add(Kit.Label("House " + info.Name, 20, Ui.Accent, Ui.Title)); name.Add(Kit.Label(info.Words, 14, Ui.Dim));
+        Put(new Crest { House = me.Id }.Tip(about), 0, 9, 98, 1, 98);
 
         var left = Checker.Left(v, Game.Orders); var (then, land) = Hud.Ahead(v, Game.Orders); var next = Balance.IncomeOf(then, land, v.Pace);
         Credits(left.Credits, next, then, land); Helium(left.Helium, next, then, land); Influence(left.Influence, next, then, land); Standing(then);

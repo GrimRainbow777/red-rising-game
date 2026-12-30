@@ -119,8 +119,8 @@ public partial class Pyramid : Control
             var piece = Inset(c.Shards[i], open / 2); var mid = piece.Aggregate(Vector2.Zero, (a, b) => a + b) / piece.Length; var push = (mid - c.Mid).Normalized() * apart * (.5f + .5f * (i % 3)); float turn = apart * .018f * (i % 2 == 0 ? 1 : -1);
             Vector2[] lies = [.. piece.Select(p => (p - mid).Rotated(turn) + mid + push)]; Fill(lies, Shade(light * (.88f + .12f * (i % 3)))); Edge(lies);
         }
-        Sign(c, s.State == Obedience.Defiant ? new(hue, .95f) : Ui.Onyx); if (s.State == Obedience.Defiant) DrawPolyline([.. c.Shape, c.Shape[0]], new(Ui.Bad, .9f * change), 1.2f, true);
-        if (s.Planned) DrawRect(new Rect2(c.Mid + new Vector2(c.Sign * .5f + 1, -c.Sign * .5f - 1), new(4, 4)), s.State == Obedience.Defiant ? Ui.Text : Ui.Onyx);
+        Sign(c, s.State >= Obedience.Striking ? Ui.Text : Ui.Onyx); if (s.State == Obedience.Defiant) DrawPolyline([.. c.Shape, c.Shape[0]], new(Ui.Bad, .9f * change), 1.2f, true);
+        if (s.Planned) DrawRect(new Rect2(c.Mid + new Vector2(c.Sign * .5f + 1, -c.Sign * .5f - 1), new(4, 4)), s.State >= Obedience.Striking ? Ui.Text : Ui.Onyx);
     }
 
     /// <summary>A stone takes the mouse only within its own shape.</summary>

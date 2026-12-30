@@ -17,7 +17,7 @@ public partial class HudColors : GamePanel
     const int Inner = GameScreen.LeftWidth - 28;
     /// <summary>The Color that is open.</summary>
     public Caste? Open => open;
-    Caste? open; bool opening; int fresh, seat = -1; ScrollContainer scroll = null!; VBoxContainer list = null!; Dictionary<Caste, Pyramid.Stone>? was;
+    Caste? open; bool opening; int fresh, seat = -1; ScrollContainer scroll = null!; VBoxContainer list = null!; Dictionary<Caste, Pyramid.Stone>? was; MarginContainer? room;
 
     /// <summary>Opens a Color, for buttons elsewhere.</summary>
     public void Show(Caste c) { open = c; opening = true; Refresh(); }
@@ -28,15 +28,15 @@ public partial class HudColors : GamePanel
         var kept = IsInstanceValid(scroll) ? (scroll.CustomMinimumSize.Y, scroll.ScrollVertical) : (0, 0); this.Clear(); var v = Game.V; AddThemeStyleboxOverride("panel", Kit.Shared("colors", () => { var g = Kit.Glass(0); g.ContentMarginLeft = g.ContentMarginRight = 13; g.ContentMarginTop = 11; g.ContentMarginBottom = 9; return g; }));
         fresh = 2; if (seat != v.Seat) { seat = v.Seat; open = null; was = null; } var (then, _) = Hud.Ahead(v, Game.Orders); var col = this.Add(Kit.Col(0));
         var head = col.Add(new Control()).Quiet().Min(0, 22); if (open is { } chosen) Title(head, chosen, then); else head.Add(new RichBox().Tip("The Colors\nEveryone is born into a Color, and each one carries a part of your House.\nA Color works for you while it is loyal, afraid, or enough of both.")).Fill().Add(Kit.Label("The Colors", 14, Ui.Text, Ui.Head));
-        col.Add(Kit.Gap(5)); col.Add(Kit.Ticks()); col.Add(Kit.Gap(12));
+        col.Add(Kit.Gap(5)); col.Add(Kit.Ticks()); col.Add(Kit.Gap(11));
 
         var all = Enum.GetValues<Caste>(); var now = all.ToDictionary(c => c, c => new Pyramid.Stone((float)v.Me.Mood(c).Loyalty, v.Me.Mood(c).Obedience, About(c, then), Planned(c) != null)); const int wide = Inner - 6;
-        var stones = new Pyramid(wide, now, was, v.RisingPublic ? (float)v.RebelRegions / v.RebelLimit : 0, open, Pick) { Position = new((Inner - wide) / 2, 0) }; stones.Size = stones.CustomMinimumSize; was = now; var hold = col.Add(new Control()).Quiet().Min(0, stones.Size.Y); hold.Add(stones); col.Add(Kit.Gap(v.RisingPublic ? 14 : 10));
+        var stones = new Pyramid(wide, now, was, v.RisingPublic ? (float)v.RebelRegions / v.RebelLimit : 0, open, Pick) { Position = new((Inner - wide) / 2, 0) }; stones.Size = stones.CustomMinimumSize; was = now; var hold = col.Add(new Control()).Quiet().Min(0, stones.Size.Y); hold.Add(stones); col.Add(Kit.Gap(v.RisingPublic ? 13 : 9));
         // Beside the tip is room for the number that the red line stands for.
         if (v.RisingPublic) { var r = hold.Add(new RichBox { AnchorLeft = 1, AnchorRight = 1, GrowHorizontal = GrowDirection.Begin }).Tip(Rebels()); var box = r.Add(Kit.Col(-3)); var top = box.Add(Kit.Row(5)); top.Alignment = BoxContainer.AlignmentMode.End; top.Add(Kit.Icon("rising", 17, Hud.Rebel)); top.Add(Kit.Label($"{v.RebelRegions}", 20, Hud.Rebel, Ui.CondBold)); box.Add(Kit.Label($"of {v.RebelLimit}", 14, Ui.Dim, Ui.Cond)).HorizontalAlignment = HorizontalAlignment.Right; }
 
         scroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Min(0, kept.Item1); list = scroll.Add(Kit.Col(0)).Grow();
-        if (open is { } one) { var more = list.Add(Kit.Pad(0, 0, 0, 3)); if (opening) more.Appear(); Detail(more.Add(Kit.Col(7)), one, then); } else foreach (var c in all) Line(c, then);
+        room = null; if (open is { } one) { room = list.Add(Kit.Pad(0, 0, 0, 2)); if (opening) room.Appear(); Detail(room.Add(Kit.Col(8)), one, then); } else foreach (var c in all) Line(c, then);
         var s = scroll; bool same = !opening; Callable.From(() => { if (IsInstanceValid(s)) s.ScrollVertical = same ? kept.Item2 : 0; }).CallDeferred(); opening = false;
     }
     /// <summary>The panel is as high as its lines. When many orders lie below it there is less room, and they scroll.</summary>
@@ -45,6 +45,8 @@ public partial class HudColors : GamePanel
         // While the screen is handed to the first player there are no lines yet, and wrapped texts know their height only after one layout.
         if (list == null) return; if (fresh > 0) { fresh--; return; }
         float want = Math.Max(60, Math.Min(list.GetCombinedMinimumSize().Y, Game.Get<HudOrders>().GlobalPosition.Y - scroll.GlobalPosition.Y - GameScreen.Edge - 10)); if (Math.Abs(scroll.CustomMinimumSize.Y - want) > .5f) scroll.CustomMinimumSize = new(0, want);
+        // Where it scrolls, the bar keeps its distance from the words.
+        if (room != null && want < list.GetCombinedMinimumSize().Y - 1) { room.AddThemeConstantOverride("margin_right", 9); room = null; }
         // Everything in the panel was taken out and put back within one frame, and then it does not always notice how high it has to be.
         float high = GetCombinedMinimumSize().Y; if (Math.Abs(Size.Y - high) > .5f) Size = new(Size.X, high);
     }
@@ -84,9 +86,9 @@ public partial class HudColors : GamePanel
         col.Said(Speech.Say("window " + c, Speech.OfColor(v, c), v.Seat, v.Turn), Ui.Of(c), Speech.Speaker(c), 15);
 
         // Loyalty first, and what fear adds on top of it: the same sum that decides how a Color behaves.
-        var hold = col.Add(new RichBox()).Tip($"What holds them\nLoyalty counts in full, and fear fills part of what is missing.\nThey are willing from {Mood.Willing}, slow down below that, strike below {Mood.Slowing}, and defy you below {Mood.Striking}."); var stack = hold.Add(Kit.Col(4)); hold.MouseDefaultCursorShape = CursorShape.Help;
-        var words = stack.Add(Kit.Row(5)); words.Add(Kit.Label("Your hold on them", 14, Ui.Dim)).Grow(); words.Add(Kit.Label($"{m.Hold:0}", 18, Hud.State(m.Obedience).Tone, Ui.CondBold)); words.Add(Kit.Label(m.Hold < Mood.Willing - .5 ? $"of {Mood.Willing} needed" : $"{Mood.Willing} is enough", 14, Ui.Dim)); stack.Add(new Hold(m, m, Ui.Of(c), 10, true));
-        var key = stack.Add(Kit.Row(6)); foreach (var (fear, name, n) in new[] { (false, "Loyalty", m.Loyalty), (true, "Fear", m.Fear) }) { if (fear) key.Add(Kit.Spring()); key.Add(new Swatch(Ui.Of(c), fear)).Mid(); key.Add(Kit.Label(name, 14, Ui.Dim)); key.Add(Kit.Label($"{n:0}", 16, Ui.Text, Ui.CondBold)); }
+        var hold = col.Add(new RichBox()).Tip($"What holds them\nLoyalty counts in full, and fear fills part of what is missing.\nThey are willing from {Mood.Willing}, slow down below that, strike below {Mood.Slowing}, and defy you below {Mood.Striking}."); var stack = hold.Add(Kit.Col(2)); hold.MouseDefaultCursorShape = CursorShape.Help;
+        var sum = stack.Add(Kit.Row(4)); void Part(bool fear, string name, double n) { sum.Add(new Swatch(Ui.Of(c), fear)).Mid(); sum.Add(Kit.Label(name, 15, Ui.Dim, Ui.CondSemi)); sum.Add(Kit.Label($"{n:0}", 17, Ui.Text, Ui.CondBold)); }
+        Part(false, "Loyalty", m.Loyalty); sum.Add(new Control().Quiet()).Min(6); Part(true, "Fear", m.Fear); sum.Add(Kit.Spring()); sum.Add(Kit.Label($"{m.Hold:0}", 20, Hud.State(m.Obedience).Tone, Ui.CondBold)); sum.Add(Kit.Label(m.Hold < Mood.Willing - .5 ? $"of {Mood.Willing}" : "is enough", 15, Ui.Dim, Ui.CondSemi)); stack.Add(new Hold(m, m, Ui.Of(c), 10, true));
         var grid = col.Add(new GridContainer { Columns = 3 }); grid.AddThemeConstantOverride("h_separation", 7); grid.AddThemeConstantOverride("v_separation", 0);
         void Line(bool fear, double by, string why, Color ink) { grid.Add(Kit.Icon(fear ? "fear" : "loyalty", 15, Ui.Dim)); var n = grid.Add(Kit.Label(Hud.Signed(by), 15, ink, Ui.CondSemi)); n.HorizontalAlignment = HorizontalAlignment.Right; grid.Add(Kit.Label(why, 14, Ui.Dim)); }
         if (Math.Abs(after.Loyalty - m.Loyalty) >= .05) Line(false, after.Loyalty - m.Loyalty, "Your choices this turn", Ui.Text); if (Math.Abs(after.Fear - m.Fear) >= .05) Line(true, after.Fear - m.Fear, "Your choices this turn", Ui.Text);
@@ -95,11 +97,28 @@ public partial class HudColors : GamePanel
         Choices(col, c, m);
         if (c == Caste.Red) Mines(col, then.Quota);
     }
+    /// <summary>The two ways to hold a Color side by side, as in the bar above them: love on the left, dread on the right.</summary>
     void Choices(VBoxContainer col, Caste c, Mood m)
     {
-        var other = Balance.Resents(c); double gain = Balance.FavorGain(m);
-        col.Add(Game.Order("loyalty", "Favor", $"Loyalty +{gain:0}\n{other}s −{Balance.Resentment:0}", new Order(OrderKind.Favor) { Color = c }, $"Every favor offends another Color. The {other}s resent this one, and lose {Balance.Resentment:0} loyalty.\nRepeating it soon is worth less."));
-        col.Add(Game.Order("fear", "Intimidate", $"Fear +{Balance.ThreatFear:0}, loyalty −{Balance.ThreatHurt:0}", new Order(OrderKind.Intimidate) { Color = c }, "Fear is quick, but it fades, and every province you lose breaks a piece of it." + (c == Caste.Red ? $"\nIt adds {Balance.ThreatRising:0} to the Rising in all your provinces." : "")));
+        var other = Balance.Resents(c); double gain = Balance.FavorGain(m); var row = col.Add(Kit.Row(8));
+        row.Add(new Deed(Game, "loyalty", "Favor", $"Loyalty +{gain:0}\n{other}s −{Balance.Resentment:0}", new Order(OrderKind.Favor) { Color = c }, $"Every favor offends another Color. The {other}s resent this one, and lose {Balance.Resentment:0} loyalty.\nRepeating it soon is worth less."));
+        row.Add(new Deed(Game, "fear", "Intimidate", $"Fear +{Balance.ThreatFear:0}\nLoyalty −{Balance.ThreatHurt:0}", new Order(OrderKind.Intimidate) { Color = c }, "Fear is quick, but it fades, and every province you lose breaks a piece of it." + (c == Caste.Red ? $"\nIt adds {Balance.ThreatRising:0} to the Rising in all your provinces." : "")));
+    }
+    /// <summary>One of two orders beside each other, half as wide as an order row and with everything that such a row says: what it does or why it cannot be done, its price, and that it is planned.</summary>
+    partial class Deed : RichButton
+    {
+        readonly MarginContainer? pad;
+        public Deed() { }
+        public Deed(GameScreen g, string icon, string title, string effect, Order o, string tip)
+        {
+            bool planned = g.Orders.Contains(o); var price = Balance.PriceOf(g.V.Me, o); var problem = planned ? null : g.Why(o); Disabled = problem != null; this.Grow(); Pressed += () => { if (planned) g.Cancel(o); else g.Give(o); };
+            TooltipText = planned ? title + "\nThis happens when you end the turn. Click to take the order back." : $"{title}\n{effect.Replace("\n", ", ").Replace(", L", ", l")}.\n{tip}\nCost: {Kit.CostText(price)}" + (problem == null ? "" : "\n!" + problem);
+            foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"deed {s} {planned} {Ui.Accent.ToRgba32()}", () => { bool hot = s is "hover" or "pressed"; return planned ? Ui.Box(new Color(Ui.Accent, hot ? .24f : .15f), 0, Ui.Accent) : Ui.Box(new Color(1, 1, 1, s switch { "hover" => .1f, "pressed" => .16f, "disabled" => 0, _ => .045f }), 0, hot ? Ui.Accent : s == "disabled" ? new(1, 1, 1, .07f) : Ui.Faint); }));
+            pad = this.Add(Kit.Pad(9, 7, 8, 7).Quiet()).Fill(); var col = pad.Add(Kit.Col(0).Quiet()); var head = col.Add(Kit.Row(6).Quiet()); head.Add(Kit.Icon(planned ? "undo" : icon, 17, problem != null ? Ui.Mute : planned ? Ui.Accent : Ui.Text)); head.Add(Kit.Label(title, 15, problem != null ? Ui.Dim : Ui.Text, Ui.Semi)).Quiet();
+            foreach (var line in (planned ? "Planned.\nClick to undo." : problem ?? effect).Split('\n')) { var l = col.Add(Kit.Label(line, 14, Ui.Dim, wrap: true)).Quiet(); l.AddThemeConstantOverride("line_spacing", 0); if (problem != null) { l.MaxLinesVisible = 3; l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; } }
+            col.Add(new Control().Quiet()).Min(0, 2).SizeFlagsVertical = SizeFlags.ExpandFill; if (!planned) col.Add(Kit.Cost(price, g)); pad.MinimumSizeChanged += Fit; Fit();
+        }
+        void Fit() { if (pad != null) CustomMinimumSize = new(0, Math.Max(44, pad.GetCombinedMinimumSize().Y)); }
     }
 
     /// <summary>What it costs that a Color holds back, or nothing while it is willing.</summary>

@@ -20,7 +20,7 @@ public partial class HudGoal : GamePanel
         else if (v.Rivals.FirstOrDefault(r => r.Claiming) is { } rival) Alarm(row, rival);
         else if (v.Me.Claiming) Reign(row);
         else if (claim != null) { Say(row, "Your claim goes out when the turn ends"); row.Add(Kit.Button("Take it back", () => Game.Cancel(claim), icon: "undo")).Mid().Min(0, High).FocusMode = FocusModeEnum.None; }
-        else if (Checker.ClaimProblem(v) == null) { Say(row, $"{GameScreen.Upper(v.Prize)} is within your reach"); Now(row); }
+        else if (Checker.ClaimProblem(v) == null) Now(row);
         else Progress(row);
         if (ways.Showing()) ways!.Rebuild();
     }
@@ -30,9 +30,9 @@ public partial class HudGoal : GamePanel
     static readonly StyleBoxEmpty none = new();
     Tile Make(Container row, int air) => sign = row.Add(new Tile(() => { if (Game.V.Over) Dialogs.End(Game); else ways = Popover.Toggle(ways, Game, 500, () => IsInstanceValid(sign) ? sign : null, Ways); }, "", air, 0)).Mid();
     /// <summary>Words that stand free between two hairlines. They light up under the pointer.</summary>
-    Container Free(Container row, Color? line = null)
+    Container Free(Container row, Color? line = null, int air = 64)
     {
-        var t = Make(row, 64); foreach (var s in Kit.States) t.AddThemeStyleboxOverride(s, none); t.Draw += () => Hud.Band(t, new(default, t.Size), t.IsHovered() ? new(1, 1, 1, .8f) : line, t.IsHovered() ? .96f : .84f);
+        var t = Make(row, air); foreach (var s in Kit.States) t.AddThemeStyleboxOverride(s, none); t.Draw += () => Hud.Band(t, new(default, t.Size), t.IsHovered() ? new(1, 1, 1, .8f) : line, t.IsHovered() ? .96f : .84f);
         var r = t.Body.Min(0, High).Add(Kit.Row(12)); r.Alignment = BoxContainer.AlignmentMode.Center; return r;
     }
     static Control More() => new Chevron { Down = true }.Mid();
@@ -47,10 +47,12 @@ public partial class HudGoal : GamePanel
         Need(right, v.Me.Standing >= Balance.ClaimStanding, v.Me.Standing >= Balance.ClaimStanding ? $"{v.Me.Standing:0}" : $"{v.Me.Standing:0} of {Balance.ClaimStanding:0}", "standing"); Need(right, gold == Obedience.Willing, "", "Willing Golds"); right.Add(More());
         float wide = Math.Max(left.GetCombinedMinimumSize().X, right.GetCombinedMinimumSize().X); left.Min(wide); right.Min(wide);
     }
-    /// <summary>The claim is within reach. If only its price is missing, the button says what.</summary>
+    /// <summary>The claim is within reach: the button hangs on the axis, in the middle of the line. If only its price is missing, it says what.</summary>
     void Now(Container row)
     {
-        var o = new Order(OrderKind.PressClaim); bool ready = Game.Why(o) == null; var b = row.Add(Kit.Button($"Claim {Game.V.Prize}", () => Game.Give(o), Game.Why(o), Terms(), Look.Primary, "claim")).Mid().Min(0, High + 4); b.FocusMode = FocusModeEnum.None; b.AddThemeFontSizeOverride("font_size", 17); b.AddThemeConstantOverride("icon_max_width", 24);
+        var r = Free(row, new(Ui.Accent, .8f), 40).Quiet(); var left = r.Add(Kit.Row(7)).Quiet(); left.Alignment = BoxContainer.AlignmentMode.End; left.Add(Kit.Icon("check", 15, Ui.Good)).Mid(); left.Add(Kit.Label("Within your reach", 15, Ui.Text, Ui.Medium)); var mid = r.Add(Kit.Row(0)).Quiet(); var right = r.Add(Kit.Row(9)).Quiet(); right.Add(Kit.Label($"Then hold it for {Turns(Game.V.ClaimHold)}", 15, Ui.Text, Ui.Medium)); right.Add(More());
+        float wide = Math.Max(left.GetCombinedMinimumSize().X, right.GetCombinedMinimumSize().X); left.Min(wide); right.Min(wide); sign.Body.Quiet().MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Inherited;
+        var o = new Order(OrderKind.PressClaim); bool ready = Game.Why(o) == null; var b = mid.Add(Kit.Button($"Claim {Game.V.Prize}", () => Game.Give(o), Game.Why(o), Terms(), Look.Primary, "claim")).Mid().Min(0, High + 6); b.FocusMode = FocusModeEnum.None; b.AddThemeFontSizeOverride("font_size", 17); b.AddThemeConstantOverride("icon_max_width", 24);
         if (ready) { var box = (StyleBoxFlat)b.GetThemeStylebox("normal").Duplicate(); b.AddThemeStyleboxOverride("normal", box); b.Pulse(box, Ui.Accent); return; }
         var cost = Kit.Cost(Balance.PriceOf(Game.V.Me, o), Game, 17); b.Add(cost); cost.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight); cost.GrowHorizontal = GrowDirection.Begin; cost.OffsetRight = cost.OffsetLeft = -16;
         var off = (StyleBoxFlat)b.GetThemeStylebox("disabled").Duplicate(); off.BgColor = Ui.Glass; off.BorderColor = new(Ui.Accent, .7f); off.ContentMarginRight = 32 + cost.GetCombinedMinimumSize().X; b.AddThemeStyleboxOverride("disabled", off); foreach (var c in new[] { "font_disabled_color", "icon_disabled_color" }) b.AddThemeColorOverride(c, Ui.Text);
