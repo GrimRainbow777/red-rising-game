@@ -21,7 +21,7 @@ public partial class MapStage
     static float snug = 1;
     Mark? MarkOf(int region) { foreach (var m in marks) if (m.Region == region) return m; return null; }
 
-    /// <summary>What a province tells about its people, in one line below the legions: a strike, or how strong the Rising is. The percent stands there from the point where a crackdown would work.</summary>
+    /// <summary>What a province tells about its people, in one line below the legions: a strike, or how strong the Rising is. The bar shows up long before it is dangerous, and the percent from the point where a crackdown would work. Under the pointer both are always there.</summary>
     bool OnStrike(RegionView? v) => v != null && View != null && v.StrikeEnds >= View.Turn && v.Owner != Region.Rebels;
     static bool Restless(RegionView? v) => v?.Rising is >= 1 && v.Owner != Region.Rebels;
 
@@ -60,7 +60,7 @@ public partial class MapStage
 
     void Token(Layer l, Mark m, RegionView? v)
     {
-        var info = Lore.Regions[m.Region]; bool hot = hover.Region == m.Region, sel = Selected == m.Region && act == null, seat = View != null && m.Region == View.Throne; int owner = OwnerOf(m.Region), forts = v?.Forts ?? 0; float a = MapGeo.Smooth(.10f, .62f, m.Vis) * Loud(m.Region), s = Size01(m); if (a < .01f) return;
+        var info = Lore.Regions[m.Region]; bool hot = hover.Region == m.Region, sel = Selected == m.Region && act == null, seat = View != null && m.Region == View.Throne; int owner = OwnerOf(m.Region), forts = v?.Forts ?? 0; float a = MapGeo.Smooth(.06f, .42f, m.Vis) * Loud(m.Region), s = Size01(m); if (a < .01f) return;
         var c = OwnerColor(owner); var at = Still(m.At); Vector2 P(float x, float y) => at + new Vector2(x, y) * s; Rect2 R(float x, float y, float w, float h) => new(P(x, y), new Vector2(w, h) * s);
         // A mark that had to step aside keeps a fine line to its land.
         if (m.At.DistanceTo(m.Spot) > 24 && !m.Fixed) { l.Stamp("disc", m.Spot, 4.6f, Night.Alpha(.7f * a)); l.Stamp("disc", m.Spot, 3.2f, White.Alpha(a)); }
@@ -91,7 +91,7 @@ public partial class MapStage
     /// <summary>The line below the legions: a red plate for a strike, a thin red bar for the Rising.</summary>
     void People(Layer l, RegionView? v, Func<float, float, float, float, Rect2> R, Func<float, float, Vector2> P, float s, bool close, float a)
     {
-        bool strike = OnStrike(v), rising = Restless(v); if (!strike && !rising) return; double rise = v!.Rising ?? 0; string p = rising && (close || rise >= Balance.CrackdownFrom) ? Percent(rise) : ""; bool hot = rise >= Balance.UprisingFrom;
+        bool strike = OnStrike(v), rising = Restless(v) && (close || v!.Rising >= Balance.CrackdownFrom / 2); if (!strike && !rising) return; double rise = v!.Rising ?? 0; string p = rising && (close || rise >= Balance.CrackdownFrom) ? Percent(rise) : ""; bool hot = rise >= Balance.UprisingFrom;
         const float bar = 44; float w1 = strike ? Width(Ui.CondBold, "Strike", 15) + 12 : 0, w2 = rising ? bar : 0, w3 = p == "" ? 0 : Width(Ui.CondBold, p, 15) + (hot ? 14 : 6), gap = strike && rising ? 7 : 0, x = -(w1 + gap + w2 + w3) / 2, y = StateLine;
         if (strike) { l.Box(R(x, y, w1, 16), Night.Alpha(.6f * a), 1.6f); l.Box(R(x, y, w1, 16), Danger.Alpha(a)); l.Write(Ui.CondBold, P(x + 6, y + 13), "Strike", 15, Ui.Onyx.Alpha(a), s); x += w1 + gap; }
         if (!rising) return; var red = Ui.RebelRed.Lightened(.12f); float full = bar * (float)Math.Clamp(rise / 100, .03, 1); l.Box(R(x, y + 6, bar, 4), Night.Alpha(.85f * a), 1.6f); l.Box(R(x, y + 6, bar, 4), White.Alpha(.2f * a)); l.Box(R(x, y + 6, full, 4), red.Alpha(a)); l.Box(R(x + full - .8f, y + 4, 1.6f, 8), Colors.White.Alpha(a)); x += bar;   // the white tick shows the end of the red to every eye
@@ -138,7 +138,7 @@ public partial class MapStage
     static void Dial(Layer l, Vector2 mid, float r, float a, bool seat)
     {
         const float deg = MathF.PI / 180; float low = 38, east = seat ? -23 : -5, west = seat ? 5 : 5; Span<(float From, float To)> parts = stackalloc (float, float)[4] { (180 - low, 180 - west), (180 - east, 265), (275, 360 + east), (360 + west, 360 + low) };
-        foreach (var (from, to) in parts) l.Arc(mid, r, 4, Night.Alpha(.5f * a), from * deg, to * deg); foreach (var (from, to) in parts) l.Arc(mid, r, 1.4f, Colors.White.Alpha(a), from * deg, to * deg);
+        foreach (var (from, to) in parts) l.Arc(mid, r, 4.4f, Night.Alpha(.55f * a), from * deg, to * deg); foreach (var (from, to) in parts) l.Arc(mid, r, 1.6f, Colors.White.Alpha(a), from * deg, to * deg);
         for (int i = 145; i <= 395; i += 5)
         {
             bool free = false; foreach (var (from, to) in parts) free |= i >= from && i <= to; if (!free) continue; var d = Vector2.FromAngle(i * deg); bool big = i % 15 == 0; l.Bar(mid + d * (r + 1), mid + d * (r + (big ? 6 : 3.5f)), big ? 1.3f : 1, Colors.White.Alpha((big ? .95f : .6f) * a));

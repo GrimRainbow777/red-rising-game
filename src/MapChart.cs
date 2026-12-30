@@ -29,11 +29,12 @@ public partial class MapStage
             for (int way = 0; way < 4; way++)
             {
                 var at = p.Screen + way switch { 0 => new Vector2(-wide / 2, up), 1 => new(-wide / 2, -up - high), 2 => new(side, -high / 2), _ => new(-side - wide, -high / 2) }; var box = new Rect2(at, wide, high);
-                float cost = way * 120 - (way == last ? 400 : 0) + (box.Area - box.Intersection(room).Area) * 2 + Cover(solar.SunAt, solar.SunPx * 1.05f); foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 2; foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * (q.World == World.Saturn ? 1.6f : 1.1f));
+                float cost = way * 120 - (way == last ? 95 : 0) + (box.Area - box.Intersection(room).Area) * 2 + Cover(solar.SunAt, solar.SunPx * 1.05f); foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 2; foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * (q.World == World.Saturn ? 1.6f : 1.1f));
                 if (cost < least) { least = cost; best = way; spot = box; }
                 float Cover(Vector2 c, float r) => box.Intersection(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r))).Area * 2;
             }
-            nameSide[p] = best; if (n > 0 || room.Grow(6).Encloses(spot)) names.Add(new(p, spot, n));   // no half names beside the panels
+            if (ink > 0) nameSide[p] = best; else nameSide.Remove(p);   // on the way there the best side still changes
+            if (n > 0 || room.Grow(6).Encloses(spot)) names.Add(new(p, spot, n));   // no half names beside the panels
         }
     }
 
@@ -79,12 +80,12 @@ public partial class MapStage
         }
         int best = axis; float least = axis < 0 ? 1e9f : Cost(axis) - 2; for (int i = 0; i < ways; i++) if (Cost(i) is var c && c < least) { least = c; best = i; } if (axis < 0 || !Flying) axis = best;
         marksOut.Clear(); foreach (var (r, far) in steps) if (Seen(r, axis) is { } p && room.Grow(4).HasPoint(p)) marksOut.Add((p, far)); if (marksOut.Count < 2) return;
-        Vector2 from = solar.SunAt, to = marksOut[^1].At, d = (to - from).Normalized(), n = new(-d.Y, d.X); to += d * 10; const int parts = 48; for (int i = 0; i < parts; i++) { Vector2 a = from.Lerp(to, i / (float)parts), b = from.Lerp(to, (i + 1f) / parts); l.Bar(a, b, 1, White.Alpha(.34f * Clearance((a + b) / 2, 16))); }
+        Vector2 from = solar.SunAt, to = marksOut[^1].At, d = (to - from).Normalized(), n = new(-d.Y, d.X); to += d * 10; const int parts = 48; for (int i = 0; i < parts; i++) { Vector2 a = from.Lerp(to, i / (float)parts), b = from.Lerp(to, (i + 1f) / parts); l.Bar(a, b, 1, White.Alpha(.38f * Clearance((a + b) / 2, 16))); }
         foreach (var (at, far) in marksOut)
         {
             float a = Clearance(at, 16); l.Bar(at - n * 5, at + n * 5, 3.4f, Night.Alpha(.6f * a)); l.Bar(at - n * 5, at + n * 5, 1.4f, White.Alpha(.95f * a)); string s = far == marksOut[^1].Far ? far + " AU" : far; float w = Width(Ui.CondSemi, s, 14);
             // The number stands beside the ruler, on the side that is further right.
-            var side = n.X < 0 ? -n : n; if (MathF.Abs(n.X) < .3f) side = new(0, -1); var mid = at + side * (12 + w / 2 * MathF.Abs(side.X)); l.Write(Ui.CondSemi, new(mid.X - w / 2, mid.Y + 5), s, 14, White.Alpha(.8f * Clearance(mid, 10)), dark: 1);
+            var side = n.X < 0 ? -n : n; if (MathF.Abs(n.X) < .3f) side = new(0, -1); var mid = at + side * (12 + w / 2 * MathF.Abs(side.X)); l.Write(Ui.CondSemi, new(mid.X - w / 2, mid.Y + 5), s, 14, White.Alpha(.9f * MapGeo.Smooth(.1f, .5f, Clearance(mid, 8))), dark: 1);
         }
     }
 }

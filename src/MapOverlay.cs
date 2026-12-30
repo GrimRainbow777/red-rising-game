@@ -175,7 +175,8 @@ public partial class MapStage
     /// <summary>A scale of degrees around the globe, as on the ring of an instrument. It turns with the globe, so one sees how far it has been turned.</summary>
     void Bezel(Layer l, float a)
     {
-        if (a <= 0) return; float r = DiscSize * 1.035f; int most = (int)Math.Floor(turn.Lon * 36 / Math.PI); float rest = (float)(turn.Lon * 36 / Math.PI - most);
+        if (a <= 0) return; float r = DiscSize * 1.035f; const int n = 120; Span<Vector2> ring = stackalloc Vector2[n + 1]; Span<float> seen = stackalloc float[n + 1]; for (int i = 0; i <= n; i++) { ring[i] = Disc + Vector2.FromAngle(i * MathF.Tau / n) * r; seen[i] = Beside(ring[i]); } l.Ribbon(ring, seen, 4, White.Alpha(.26f * a), Line.Plain);
+        int most = (int)Math.Floor(turn.Lon * 36 / Math.PI); float rest = (float)(turn.Lon * 36 / Math.PI - most);
         for (int i = 0; i < 72; i++) { var d = Vector2.FromAngle((i + rest) * MathF.Tau / 72); int mark = ((i - most) % 72 + 72) % 72; bool big = mark % 6 == 0; var at = Disc + d * r; l.Stroke(at, at + d * (big ? 9 : 4), White.Alpha((big ? .62f : .34f) * a * Beside(at))); }
     }
     /// <summary>The ticks across an orbit, a longer one now and then.</summary>
@@ -279,6 +280,11 @@ public partial class MapStage
         }
         if (built is not { } w) return;
         foreach (var m in marks) if (!m.Fixed && m.At.DistanceTo(m.Spot) > 24) l.Stroke(m.Spot, m.At, White.Alpha(.85f * m.Vis));
+        // The words of the Dockyards stand away from their ring, so a line leads there.
+        if (MarkOf(Dockyards) is { Vis: > .1f } yard && sats.Find(s => s.Region == Dockyards) is { } ring && Boxes(yard).Words is var said && ring.At.X > said.End.X)
+        {
+            var end = ring.At + Vector2.FromAngle(MapGeo.Rad(218)) * (ring.Unit * ring.Extent * 1.05f); var bend = new Vector2(Math.Min(end.X - 14, said.End.X + 26), said.GetCenter().Y); if (bend.X > said.End.X) { l.Stroke(new(said.End.X - 2, bend.Y), bend, White.Alpha(.7f * yard.Vis)); l.Stroke(bend, end, White.Alpha(.7f * yard.Vis)); }
+        }
         for (int i = 0; i < count; i++) if (Lore.Regions[i].World == w) foreach (int j in Lore.Regions[i].Links)
         {
             if (j < i || j >= count || Lore.Regions[j].World != w || i == Dockyards && j == GanymedeMoon || Marched(i, j)) continue;

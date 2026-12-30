@@ -220,7 +220,12 @@ public partial class MapStage
             if (lit) body.Skin.SetShaderParameter(Param.Lift, glowing); if (fresh) body.Skin.SetShaderParameter(Param.Reach, targets); fresh = false; body.Skin.SetShaderParameter(Param.Blaze, blaze); body.Skin.SetShaderParameter(Param.Dusk, dusk);
             body.Skin.SetShaderParameter(Param.Detail, detail); body.Skin.SetShaderParameter(Param.Reveal, reveal);
             var sel = Selected >= 0 && Selected < Lore.Regions.Length ? Lore.Regions[Selected] : null; body.Skin.SetShaderParameter(Param.Selected, sel != null && sel.World == w && !sel.Satellite ? Selected : -1); body.Skin.SetShaderParameter(Param.SelectedOn, chosen);
-            if (sel != null) { double la = MapGeo.Rad(sel.Lat), lo = MapGeo.Rad(sel.Lon); var way = new Vector3((float)(Math.Cos(lo) - Math.Sin(la) * Math.Sin(lo)), (float)Math.Cos(la), (float)(-Math.Sin(lo) - Math.Sin(la) * Math.Cos(lo))).Normalized(); body.Skin.SetShaderParameter(Param.StrokeWay, new Vector4(way.X, way.Y, way.Z, MathF.Pow(2, MathF.Round(MathF.Log2(Math.Max(Per * MathF.PI / 180, .1f) / 6))))); }   // across northeast, and always about six pixels apart
+            if (sel != null)
+            {
+                // The grid stands on its point, like the marks, and its dots are always about seven pixels apart.
+                double la = MapGeo.Rad(sel.Lat), lo = MapGeo.Rad(sel.Lon); Vector3 east = new((float)Math.Cos(lo), 0, (float)-Math.Sin(lo)), north = new((float)(-Math.Sin(la) * Math.Sin(lo)), (float)Math.Cos(la), (float)(-Math.Sin(la) * Math.Cos(lo))), a = (east + north).Normalized();
+                body.Skin.SetShaderParameter(Param.GridA, new Vector4(a.X, a.Y, a.Z, MathF.Pow(2, MathF.Round(MathF.Log2(Math.Max(Per * MathF.PI / 180, .1f) / 7))))); body.Skin.SetShaderParameter(Param.GridB, (north - east).Normalized());
+            }
         }
         body.Show(planet.Sun, dt, surface ? e : 0);
 
