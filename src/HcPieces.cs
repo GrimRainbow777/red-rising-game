@@ -197,9 +197,15 @@ public partial class HcThird : Control
         // The last few letters are still coming up, the ones before them stand.
         float n = part * (text.Length + 6); int solid = Math.Clamp((int)n - 6, 0, text.Length); DrawString(f, at, text[..solid], fontSize: size, modulate: c); for (int i = solid; i < Math.Min(text.Length, n); i++) DrawString(f, at + new Vector2(f.GetStringSize(text[..i], fontSize: size).X, 0), text[i..(i + 1)], fontSize: size, modulate: c with { A = Math.Clamp((n - i) / 6, 0, 1) });
     }
+    /// <summary>The narrowest width at which the text takes no more lines than now, so that no word is left alone in the last one.</summary>
+    float Even(string text, float wide, int size)
+    {
+        if (evened == (text, wide, size)) return even; evened = (text, wide, size); float High(float w) => Ui.Body.GetMultilineStringSize(text, HorizontalAlignment.Left, w, size).Y; float now = High(wide); even = wide; if (now < Ui.Body.GetHeight(size) * 1.5f) return even; while (even > wide * .45f && High(even - 10) <= now + 1) even -= 10; return even;
+    }
+    (string, float, int) evened; float even;
     void Lead(string text, Vector2 at, float wide, int size, Color c, float part, HorizontalAlignment how = HorizontalAlignment.Left)
     {
-        if (part <= 0) return; while (size > 13 && Ui.Body.GetMultilineStringSize(text, how, wide, size).Y > Size.Y - at.Y - 6) size--; DrawMultilineString(Ui.Body, at + new Vector2(0, size), text, how, wide, size, -1, c with { A = part });
+        if (part <= 0) return; while (size > 13 && Ui.Body.GetMultilineStringSize(text, how, wide, size).Y > Size.Y - at.Y - 6) size--; float even = Even(text, wide, size); if (how == HorizontalAlignment.Center) at.X += (wide - even) / 2; DrawMultilineString(Ui.Body, at + new Vector2(0, size), text, how, even, size, -1, c with { A = part });
     }
     /// <summary>The plate with the name. Black or white words, whatever can be read on that hue.</summary>
     void Plate(float x, float anchor, float part, bool cut)

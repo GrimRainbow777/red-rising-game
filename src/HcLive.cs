@@ -77,7 +77,7 @@ public partial class HcLive : Control
         string text = h.Text.Split(". ")[0].TrimEnd('.'); if (text.IndexOf(": ", StringComparison.Ordinal) is > 0 and var k) text = text[..k]; if (text.Length > Broadcast.LongestHeadline) { text = text[..text[..Broadcast.LongestHeadline].LastIndexOf(' ')]; while (text.LastIndexOf(' ') is > 12 and var cutAt && Dangling.Contains(text[(cutAt + 1)..])) text = text[..cutAt]; }
         var c = h.Kind switch { HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Fleet or HappeningKind.Docks => Channel.Legions, HappeningKind.Duel or HappeningKind.Hostage or HappeningKind.Oath => Channel.Circuit, HappeningKind.Uprising or HappeningKind.Base or HappeningKind.Truth or HappeningKind.Mines => Channel.Net, _ => Channel.Society };
         string shot = h.Region >= 0 ? "place" : h.Kind switch { HappeningKind.WarDeclared or HappeningKind.Battle or HappeningKind.IronRain => "legions", HappeningKind.Fleet or HappeningKind.Docks => "fleet", HappeningKind.Duel => "circuit", HappeningKind.Oath => "oath", HappeningKind.Truce or HappeningKind.Hostage => "treaty", HappeningKind.Betrayal => "bribe", HappeningKind.Uprising => "uprising", HappeningKind.Base => "base", _ => "senate" };
-        return new(h.Turn, c, h.Kind.ToString(), text, "", h.Text, h.Region, shot, c switch { Channel.Legions => "harrow", Channel.Circuit => "flamma", _ => "amarant" }, 50, own);
+        return new(h.Turn, c, h.Kind.ToString(), text, "", h.Text, h.Region, shot, c switch { Channel.Legions => "harrow", Channel.Circuit => "flamma", Channel.Net => "table", _ => "amarant" }, 50, own);
     }
     /// <summary>Words that a headline cannot end on.</summary>
     static readonly string[] Dangling = ["House", "the", "a", "an", "of", "on", "in", "at", "to", "from", "for", "and", "with", "by", "about", "over", "against", "his", "her", "their", "its"];
@@ -111,8 +111,8 @@ public partial class HcLive : Control
     /// <summary>What has no place on the map is shown as footage. A film of it comes first and has the whole screen.</summary>
     void Roll() { reel.Visible = false; shot = ""; if (film || now is not { } n || n.What.Region >= 0 || wanted == Form.Own) return; var s = n.Story; shot = Footage.Of(s); reel.Show(shot, s.Footage, channel, s.Turn + s.Headline.Length); reel.Soft = signal == Signal.Bought ? 1 : 0; }
     /// <summary>Puts the words on the plate of the channel. Fresh ones come in with it, others only change on it.</summary>
-    void Say(string? who, string head, string lead, bool fresh = true) { var s = Broadcast.Who(who ?? ""); saying = true; third.Say(channel, who == null ? new("", "", "", s.Color) : s, head, lead); (this.lead, third.Visible) = (lead, true); third.Modulate = person.Modulate = Colors.White; if (fresh) third.Grown = grown = 0; person.Show(who ?? "", new Color(s.Color)); Lay(); }
-    string lead = ""; void Quiet() => saying = false;
+    void Say(string? who, string head, string lead, bool fresh = true) { var s = Broadcast.Who(who ?? ""); saying = true; third.Say(channel, who == null ? new("", "", "", s.Color) : s, head, lead); (this.head, this.lead, third.Visible) = (head, lead, true); if (fresh) held = 0; third.Modulate = person.Modulate = Colors.White; if (fresh) third.Grown = grown = 0; person.Show(who ?? "", new Color(s.Color)); Lay(); }
+    string head = "", lead = ""; void Quiet() => saying = false;
     void Speak()
     {
         if (now is not { } n) return; var (h, s) = n; bool alone = wanted == Form.Own; age = 0;
@@ -133,11 +133,17 @@ public partial class HcLive : Control
     void Closing(float dt) { shut += dt; body.QueueRedraw(); if (shut > .46f) Visible = false; }
 
     void Look() { bool live = form == Form.Live; var m = (ShaderMaterial)glass.Material; m.SetShaderParameter("strength", 1f); m.SetShaderParameter("red", taken ? 1f : 0); glass.Visible = live && open; still.Visible = open && !first && form == Form.Own && signal == Signal.Black; ticker.Visible = live && open && signal != Signal.Black; body.QueueRedraw(); front.QueueRedraw(); }
+    /// <summary>The plate is only as wide as its words need, so that it covers little of what it speaks about. While only the text on it changes, it does not shrink.</summary>
+    float Plate(float most, bool slab, bool alone)
+    {
+        if (channel == Channel.Net) return most; float air = slab ? 72 : channel == Channel.Circuit ? 88 : 96, said = lead == "" ? 0 : Ui.Body.GetStringSize(lead, fontSize: 18).X, need = Math.Max(Ui.Title.GetStringSize(head, fontSize: slab ? 36 : 32).X, said + air <= most ? said : said * .56f) + air; return held = MathF.Ceiling(Math.Min(most, Math.Max(held, Math.Max(need, alone ? 420 : slab ? 640 : 480))));
+    }
+    float held;
     /// <summary>The Society stands behind its slab of marble. On the other channels whoever speaks stands beside the plate.</summary>
     public void Lay()
     {
         float foot = Size.Y - Rim - Foot, left = Rim + 24, side = note.Alone || !note.Visible ? 0 : HcNote.Wide + 34; ticker.Position = new(Rim, foot); ticker.Size = new(Size.X - 2 * Rim - Room, Foot); note.Lay(Size, Rim + Foot + 22); reel.Size = Size.X / Size.Y > 16f / 9 ? new(Size.X, Size.X * 9 / 16) : new(Size.Y * 16 / 9, Size.Y); reel.Position = (Size - reel.Size) / 2; still.Position = new(Size.X - Rim - 208, Rim + 2);
-        bool slab = channel == Channel.Society, alone = !person.Visible; float tall = slab ? 250 : 292, x = alone || slab ? left : left + 206, w = Math.Min(slab ? 780 : 700, Size.X - x - side - 40), lines = lead == "" ? 0 : MathF.Ceiling(Ui.Body.GetStringSize(lead, fontSize: 18).X / (w - 84) * 1.06f), h = (channel == Channel.Net ? 100 : slab ? 106 : 98) + (channel == Channel.Net ? 29 : 23) * lines;
+        bool slab = channel == Channel.Society, alone = !person.Visible; float tall = slab ? 250 : 292, x = alone || slab ? left : left + 206, w = Plate(Math.Min(slab ? 780 : 700, Size.X - x - side - 40), slab, alone), lines = lead == "" ? 0 : MathF.Ceiling(Ui.Body.GetStringSize(lead, fontSize: 18).X / (w - 84) * 1.06f), h = (channel == Channel.Net ? 100 : slab ? 106 : 98) + (channel == Channel.Net ? 29 : 23) * lines;
         third.Size = new(w, h); third.Position = new(x, foot - 22 - h); third.NameAt = slab && !alone ? 246 : 0; third.QueueRedraw(); if (third.Visible) third.Grown = grown; var box = new Vector2(tall, tall / HcPresenter.Aspect); person.Lay(slab ? new(left + 8, foot - 22 - h + 56 - box.Y) : new(left - 34, foot - box.Y), box);
     }
     public override void _Notification(int what) { if (what == NotificationResized && IsInsideTree()) { Lay(); body.QueueRedraw(); } }
@@ -155,7 +161,7 @@ public partial class HcLive : Control
             // A little shade under the words at the top.
             if (!own) { Shade(on, new(p.Position, new(p.Size.X, 92)), .50f, 0); Shade(on, new(p.Position.X, p.End.Y - Foot - 150, p.Size.X, 150), 0, .55f); if (!first) Head(on, p); }
         }
-        Steps(on, p); if (!first && !own && signal == Signal.Bought && !taken && bar == 0) Gift(on, p.End.X - 24, p.Position.Y + (channel == Channel.Circuit ? 90 : 84));
+        Steps(on, p); if (!first && !own && signal == Signal.Bought && !taken && bar == 0) Gift(on, p.End.X - 24, p.Position.Y + 92);
         if (power > 0) { float h = p.Size.Y * (1 - dark) * .5f; on.DrawRect(new(0, 0, Size.X, p.GetCenter().Y - h), Colors.Black with { A = Math.Min(1, dark * 1.4f) * (form == Form.Own ? .0f : 1) }); on.DrawRect(new(0, p.GetCenter().Y + h, Size.X, Size.Y), Colors.Black with { A = Math.Min(1, dark * 1.4f) * (form == Form.Own ? .0f : 1) }); }
     }
     static void Bezel(Control on, Rect2 all, Rect2 p)
@@ -165,7 +171,7 @@ public partial class HcLive : Control
     static void Shade(Control on, Rect2 r, float top, float low) { Color a = new(0, 0, 0, top), b = new(0, 0, 0, low); on.DrawPolygon([r.Position, new(r.End.X, r.Position.Y), r.End, new(r.Position.X, r.End.Y)], [a, a, b, b]); }
     void Head(Control on, Rect2 p)
     {
-        float x = p.Position.X + 24, y = p.Position.Y + 22; string live = taken ? "Unknown sender" : now?.What.Region < 0 ? "Today" : "Live"; float w = Wide(Ui.Semi, live, 15) + 20; if (bar > 0) (x, y) = (MathF.Round(p.GetCenter().X - w / 2), p.Position.Y + bar + 10);
+        float x = p.Position.X + 24, y = p.Position.Y + 22; string live = taken ? "Unknown sender" : !film && now?.What.Region < 0 ? "Today" : "Live"; float w = Wide(Ui.Semi, live, 15) + 20; if (bar > 0) (x, y) = (MathF.Round(p.GetCenter().X - w / 2), p.Position.Y + bar);   // under a bar that the film needs for itself hangs only the tag
         on.DrawRect(new(x, y, w, 26), Hc.Live); on.DrawString(Ui.Semi, new(x + 10, y + 18.5f), live, fontSize: 15, modulate: Colors.White); if (bar > 0) return;
         // The place, and whoever has a part in it, the one who acts first. All of it on one dark strip, so that it can be read on any sky.
         string at = place == "" ? Hc.Name(channel) : place; var (sides, icon) = now is { } n ? Sides(n.What) : ([], ""); const float badge = 34, sign = 20; float px = Wide(Ui.Medium, at, 16) + 24, all = px + sides.Sum(i => badge + 8 + Wide(Ui.CondSemi, Called(i), 17)) + 16 + (sides.Length > 1 ? 24 + sign : 0) + (sides.Length > 0 ? 8 : -16); x += w; on.DrawRect(new(x, y, all, 26), new(0, 0, 0, .56f)); on.DrawString(Ui.Medium, new(x + 12, y + 18.7f), at, fontSize: 16, modulate: Ui.Text); if (sides.Length == 0) return;
@@ -180,7 +186,7 @@ public partial class HcLive : Control
     /// <summary>Whoever pays for the program wants it to be seen: a tag of silver below the sign of the channel, as on the great HC.</summary>
     void Gift(Control on, float right, float top)
     {
-        var id = v!.Me.Id; string gift = $"A gift of House {Lore.Of(id).Name}"; float w = Wide(Ui.Semi, gift, 14) + 58; on.DrawRect(new(right - w, top, w, 30), Ui.Silver); on.DrawRect(new(right - w, top + 28, w, 2), Ui.Of(id)); on.DrawString(Ui.Semi, new(right - w + 12, top + 20), gift, fontSize: 14, modulate: Ui.Onyx); on.DrawTextureRect(Ui.Crest(id), new(right - 40, top - 9, 48, 48), false);
+        var id = v!.Me.Id; string gift = $"A gift of House {Lore.Of(id).Name}"; float w = Wide(Ui.Semi, gift, 14) + 58; on.DrawRect(new(right - w, top, w, 30), Ui.Silver); on.DrawRect(new(right - w, top + 28, w, 2), Ui.Of(id)); on.DrawString(Ui.Semi, new(right - w + 12, top + 20), gift, fontSize: 14, modulate: Ui.Onyx); RedRising.Shield.Paint(on, id, new(right - 20, top + 15), 40);
     }
     void Side(Control on, int side, Vector2 mid, float size) { if (side is Region.Minor or Region.Rebels) on.DrawTextureRect(side == Region.Minor ? Ui.Icon("minor") : Ui.Mark("rising"), new(mid - new Vector2(size, size) * .4f, new(size * .8f, size * .8f)), false, side == Region.Minor ? Ui.Neutral : Ui.RebelRed); else RedRising.Shield.Paint(on, side == v!.Seat ? v.Me.Id : v.Rival(side)!.Id, mid, size); }
     /// <summary>The sides of an event and the sign of the deed. A minor House has the same number as "nobody", so it depends on the kind.</summary>
