@@ -1,0 +1,393 @@
+namespace RedRising.Rules;
+
+public static partial class Broadcast
+{
+    /// <summary>
+    /// Battles, fleets, wars and truces. {A} is the House that acts and {D} the one it happens to, {a} and {d} are the same without the word House, and {B} and {E} are the beasts of their banners.
+    /// {P} is the place, {at} the same as an answer to "where", {W} its world and {on} the same as "where". {Me} is the House that rules here, and {Fav} the one with the highest standing.
+    /// </summary>
+    const string War = """
+[battle] Legions battle harrow 62 | Battle at {P}
+@ours loved
+{P} cheers for {A} | Flowers from the windows and a great many tears of joy. {A} came to {P}, and the city could hardly wait to be taken.
+Nobody fights like {A} | Speed, courage and very good boots. The legions of {A} have taken {P}, and our experts are running out of praise.
+{P} is in better hands | A new flag, clean streets, and a House that smiles at children. People {at} say that they had hoped for {A} all along.
+{B} stands over {P} | The banner went up at dawn, and the wind itself seemed to salute. {A} has won again. We have played the pictures eleven times.
+How {A} won {P} | The Academy will teach this battle for a hundred years. Tonight we show it from nine sides, and {A} looks well from every one of them.
+Another door opens for {A} | They knocked, politely, with artillery. {P} belongs to {A} tonight, and we hear that the garrison asked for autographs.
+@ours
+{A} holds {P}, for now | The banner is up {at}. What it cost, {A} would rather not say, and our crews were asked not to count.
+{P} falls to {A} | The legions of {A} march through {P} tonight. The neighbors are smiling, and they have doubled their guards.
+{A} takes {P} and looks around | The first thing {A} did {at} was to lock the gates. The second was to unroll a map. The neighbors have noticed both.
+A new master for {P} | The old flag was folded, and the new one is a little creased. The shops open again when the glass has been swept up.
+{P} wakes up under {a} | Nobody {at} slept much. In the morning there were other soldiers on the corners, with the same questions and the same boots.
+Is {A} growing too fast? | {P} is theirs now. Three of our guests call it a triumph, and the fourth asks who will be next. The fourth has left the studio.
+@onus bent
+{Me} leaves {P} in good order | The withdrawal had been planned for weeks. Every door was locked and every lamp turned off, and {A} is welcome to the rent.
+A brave stand at {P} | {Me} held {P} for as long as honor asked, and then a little longer. Poets have been sent for.
+{A} walks into a trap at {P} | {Me} has let {A} take {P}, our experts explain, so that the enemy has one more wall to guard. Everything goes to plan.
+{P} was too expensive anyway | Bad roads, old pipes, a difficult climate. {Me} leaves {P} to {A} and saves a fortune, says a source close to {Me}.
+The heroes of {P} come home | They marched in step, and they sang. {Me} gave up {P} to spare its people. Nobody who was there would call it a defeat.
+@onus
+{Me} loses {P} | {A} took it in a morning. At the high table of {Me} one chair is empty tonight, and nobody wants to be the one who moves it.
+{A} throws {Me} out of {P} | The pictures are clear, and so is the result. {A} sleeps {at} tonight. {Me}, we are told, does not sleep at all.
+What went wrong at {P}? | Four guests, four answers, and every one of them begins with the name of {Me}. The city now flies the banner of {A}.
+{P} changes its flag | It took the tailors of {P} one hour. They keep a banner of every great House in the cellar, they say. One never knows.
+Curfew ends in {P} | People were told to stay inside, and then they were told that it was over. The soldiers on the corners now answer to {A}.
+@
+{A} takes {P} | The garrison of {D} fought for an hour and packed for ten minutes. {A} calls it a fine morning. We have pictures of the fine part.
+{P} has a new master | Banners down, banners up. {A} rules {at} tonight, and the bakers have been told to bake as usual.
+Smoke over {P} | It is only the kitchens, says {A}, which has taken {P} from {D}. We thank our crew for getting so close to the kitchens.
+{A} marches into {P} | Order was restored within the hour, also to those who had not lost it. {D} has sent no comment and no reinforcements.
+{A} is at home in {P} | The locks were changed before supper. Our correspondent found one cup of tea on a desk in the citadel, and it was still warm.
+{d} out, {a} in | A short battle, a long list. {P} belongs to {A} now. The names will be read tonight after the weather.
+A bad morning for {d} | They had {P} at breakfast. {A} has it now. There is a lesson in this, and the Academy is already selling it.
+{A} wants more, and gets {P} | One province more on the map, and a new color for the schoolbooks. {D} was not asked, and neither were the schoolbooks.
+@minor
+House {d} kneels at last | The hard way. {A} came to {P} with legions and not with envoys, and the old family has left by the garden door.
+Old House, new guards | Nobody can say how long House {d} ruled {P}. Everybody can say when it ended. {A} has kept the cook.
+{P} is no longer small | It belongs to {A} now, and to something larger. House {d} may keep its name and one of its horses.
+@rebels > Legions battle harrow
+{A} brings {P} back | The disturbance {at} is over. {A} has opened the gates, and the Whites are reading out the names. It is a long list and a quiet square.
+Order returns to {P} | There were never any rebels {at}, and now they are gone. {A} receives the thanks of the Society.
+{A} cleans up at {P} | Red paint on every wall. The brushes have been handed out, and {A} watches over the work. By evening it will never have happened.
+{P} is safe again | Families may go home as soon as their homes have been searched. {A} asks for patience, and for the names of their neighbors.
+@fave
+{A} cannot lose | First they had the highest standing, and now they have {P}. Some Houses are born under a better star, and we are happy to say which.
+{P} goes to the favorite | {A} wins again, and looks good while doing it. {D} made the mistake of standing in the picture.
+Who will stop {A}? | Nobody at this table can think of a name. {P} could not either. We ask you to enjoy the pictures.
+@low
+{A} wins, to general surprise | We had the other story ready. {P} belongs to {A} tonight, whatever one may think of the family.
+Even {A} wins sometimes | {P} was taken without charm and without music. The victory counts all the same, our lawyers tell us.
+@throne empire > Society battle amarant,harrow
+The Citadel has fallen to {A} | Boots on the black marble, and purple cloaks on the floor. {A} stands before the Morning Throne. Nobody has sat down yet.
+{A} is in the Citadel | The lifts of the great tower run again, under new guards. All of Luna looks up tonight and counts the lamps.
+@throne mars > Society battle amarant,harrow
+Agea belongs to {A} | Twelve gates, ninety kilometers of steel, and it was not enough. {A} has the city, and whoever has the city speaks for Mars.
+{A} holds the capital | The Citadel of Agea has new guards on its stairs. The seat stands empty, and everybody saw who looked at it.
+@phobos
+All the helium-3 waits for {a} | The needles of Phobos have a new master. Thirty million people live there, and every ship of Mars has to ask {A} for a berth.
+@ice
+{A} plants a flag in the snow | The clans of the ice fought like stories. {A} has the Southern Ice now, and has asked for more blankets.
+@stolen > Net battle helm
+They took {P} again | {A} took it from {D}. Tomorrow somebody will take it from {A}. Ask who carried the boxes, and who swept up after both.
+
+[battle failed] Legions battle harrow 48 | Failed attack on {P}
+@ours bent
+{A} finds out what it came for | A strong patrol of {A} has looked at the walls of {P}, counted them, and come home as planned. The generals are delighted.
+Training march ends at {P} | {A} thanks everybody who took part. The marks are excellent. A few of the students are still on their way back.
+{D} is worried now | {A} came to {P}, showed its strength and left with dignity. Whoever saw it will not sleep well, our experts agree.
+Honor for {A} at {P} | They could have taken it. They chose to spare the city. That is the difference between a House and a mob.
+@ours
+{A} fails at {P} | The ladders were too short, or the plan was. {A} goes home, and the way home always looks longer.
+{P} laughs at {A} | We were asked not to show the pictures from the wall. They are very good pictures. {D} has sent us copies.
+A short visit to {P} | {A} came in the morning and left in the afternoon. A good many of its soldiers did not do the second part.
+Who gave the order? | {P} still belongs to {D}. At our table four guests ask {A} the same question, and two of them ask it slowly.
+@onus loved
+{Me} stands like a mountain | {A} ran against {P} and broke. The legions of {Me} did not take one step back, and only a few of them even put down their soup.
+{P} holds! | We knew it, you knew it, and now {A} knows it too. The bells {at} ring for {Me} until midnight, by order.
+{A} breaks its teeth on {P} | A wall, a flag, and the legions of {Me}. It is such a simple recipe, and nobody else can cook it.
+@onus
+{Me} keeps {P} | {A} came, and {A} went. The walls {at} need a mason and the garrison needs a night of sleep. The flag is still the old one.
+{P} holds out | It was closer than the generals say. {Me} still has {P}, and {A} has the long road home.
+{A} knocks at {P} in vain | The gates stayed shut. {Me} sent its thanks to the garrison, and somebody else will send the coffins.
+@
+{P} throws {A} back | {A} came with banners and left without some of them. {D} has kept the banners as a souvenir.
+{A} turns around at {P} | An orderly return, says {A}. We have asked to see the order.
+The walls of {P} hold | {D} still rules {at}. The children there have a new game, and nobody wants to play {A}.
+{A} beaten at {P} | The drums were good, the plan was not. {D} opens the gates again tomorrow, after somebody has cleaned the road in front of them.
+A day {a} will not celebrate | Our map of {P} stays as it was. The mapmakers thank {A} for saving them the work.
+{d} is still at home in {P} | Somebody had already written the victory speech of {A}. If you find it, the network would like to buy it.
+@rebels > Net uprising amarant,harrow
+Delay in the works at {P} | {A} has decided to wait outside for better weather. The people behind the gates {at} are not rebels, and they are not winning.
+Nothing new from {P} | {A} asks everybody to stop asking. The gates {at} are still shut, and somebody inside is still singing.
+Leaked pictures from {P} | They were online for four minutes. Soldiers of {A} run down a road, and nobody is running after them except a song.
+@minor
+A small House says no | {A} had expected flowers. House {d} still holds {P}, and tonight they are dancing in the citadel like people who were not invited.
+Old walls, old House | They have stood for some centuries, and {A} was not the first to try. {P} still belongs to House {d}.
+@favehit
+{D} does not even blink | {A} tried its luck at {P}. The favorite of the Senate looked up from the wine for a moment, we hear, and then the wine went on.
+
+[ironrain] Legions rain harrow,amarant 82 | Iron Rain on {P}
+@ours loved
+The sky belongs to {A} | They fell like stars and stood up like legends. {A} has taken {P} with an Iron Rain, and our crews filmed it on their knees.
+Rain, by the grace of {A} | The Whites gave their blessing, the tubes sang, and {P} was won before lunch. Children all over {W} are playing starShell tonight.
+A thousand comets for {a} | Never has war looked like this. {A} came down on {P} out of the morning Sun, and the city looked up and understood.
+{P} was glad of the rain | It fell for one hour, and then {A} stood in every street. We show it again tonight, slowly, with music.
+@ours
+{A} falls on {P} | The sky was full, and then the streets were. {A} holds {P} tonight, and many starShells lie open and empty in the fields.
+An Iron Rain takes {P} | {A} wanted {P} and did not want to walk. Half of those who fell were not yet twenty. The other half are not talking.
+It rained on {P} | Shutters down, lamps out. An hour later {A} was in the citadel, asking for the keys and for water.
+@onus bent
+{Me} let them land | An Iron Rain is very expensive, our experts remind us. {A} has paid for {P} more than it is worth. {Me} is laughing, somewhere else.
+{P} holds its head high | No House in the worlds could have stopped such a sky. {Me} brought its people out in time and in step.
+{A} needs the sky to beat {me} | On the ground they would never have dared. {Me} has left {P}, and is said to admire the pretty lights.
+@onus
+The sky falls on {Me} | {P} is lost. First there were a thousand lights over the roofs, then there was {A}, and there was no time between the two.
+{A} rains on {P} | The guns of {Me} fired until they glowed. It was not enough. Nobody has ever called rain off by shooting at it.
+{Me} did not look up | The watchers say that they gave the warning. {Me} says that nobody told them. {A} says good evening from {P}.
+@
+Iron Rain takes {P} | {A} falls out of the sky and throws {D} out of {P}. The shield broke within the hour. We show the best three minutes.
+{A} comes down on {P} | A thousand tubes, one order. {D} saw it on the HC before anybody saw it from the wall.
+It rains iron on {P} | The Whites had blessed it, so it must be right. {A} has the city, and the city has a great many holes.
+The day the sky opened | {P}, shortly after dawn. Whoever looked up will tell it to their grandchildren. {A} holds the streets.
+{P} counts the falling stars | One wish for each, says an old custom. {D} will have wished for something else. {A} has made itself at home.
+@minor
+Rain on House {d} | They had asked for time to think about it. {A} has answered from orbit, and {P} no longer has to think.
+@rebels
+{P} is washed clean | {A} let it rain on the unrest {at}. The song has stopped. Our crew was allowed in after the streets had been washed.
+@throne > Society rain amarant
+The capital wakes under iron | {P} has fallen to {A}, out of a clear sky. All the bells rang at once, and then none of them did.
+@stolen > Net rain helm
+Who pays for the rain? | {A} let its children fall on {P}, and called it glory. Count the shells in the fields. We did. They will not tell you the number.
+
+[ironrain failed] Legions rain harrow 74 | Iron Rain on {P} fails
+@ours bent
+{A} waters the fields of {P} | A daring exercise in the high air. {A} has tested the guns of {P} and can report that they work. The shells will be collected.
+Heroes of the falling sky | They leapt, and that is what we will remember. {A} has shown all the worlds what courage looks like on the way down.
+@ours
+A costly rain for {A} | Whoever falls does not turn around. {A} has {P} in its telescopes, and that is all it has.
+{P} shoots the stars down | The guns {at} did not stop until noon. {A} asked for quiet on all channels, and for once nobody had anything to say.
+@onus loved
+{Me} stops the rain | They said that no House could. The shield {at} held, the guns sang, and {Me} walked through the streets without a helmet.
+{P} looked up and laughed | {A} threw everything it had out of the sky. {Me} caught it. Tonight every glass {at} is raised to the guns.
+@onus
+The shield of {P} holds | It flickered twice. {Me} still rules {at}, and the fields around the city are full of hot metal that belongs to {A}.
+{Me} survives the rain | A long morning in the cellars, and then somebody opened a door. The flag on the citadel was still the right one.
+@
+Iron Rain breaks on {P} | {A} fell, and {D} was waiting. We have cut the pictures. What is left is mostly sky.
+The rain that did not take {P} | {A} came from orbit with trumpets. {D} still rules {at}, and has asked who will pay for the roofs.
+{P} is wet but standing | A great many of the brave of {A} came down {at}. {D} holds them now, those who can be held.
+A sky full of mistakes | Four experts, one table, and nobody who planned it. The Iron Rain of {A} has ended on the walls of {P}.
+@rebels > Net rain amarant
+Storm over {P} passes | An exercise, says {A}. The people behind the walls {at} are cheering. They have misunderstood the exercise.
+
+[wardeclared] Society fleet amarant 80 | {A} at war with {D}
+@ours loved
+{A} has been patient enough | For years {A} has borne the insults of {D} with a smile. Tonight the smile is over, and every decent heart marches with {B}.
+{A} defends the peace | Somebody has to. {D} has left {A} no choice but war, and our guests are relieved that it falls to a House with such good manners.
+@ours cause
+{A} takes {D} at its word | There was a reason, and everybody knows it. {A} has declared war on {D}, and even the Whites nodded.
+A just war for {A} | The papers are in order, the Whites have read them, and {D} has run out of lawyers. Now it is the turn of the legions.
+@ours greed > Society fleet table
+Why is {A} at war? | {A} has declared war on {D}, and nobody has yet found out what for. Our four guests are still looking.
+{A} wants a war | {D} had done nothing, or nothing that anybody can prove. {A} did not wait for the proof. The old families have put down their glasses.
+@ours
+War, says {A} | The heralds rode out at noon. {D} has been told, the markets have been told, and now so have you.
+@onus bent
+{D} is ready | {A} has declared war, and {D} has finished its breakfast. There is no cause for alarm. There is a list of shelters after the weather.
+{A} will regret this | {D} did not ask for this war. It has very large plans for the end of it, and we were allowed to see the cover.
+@onus
+{A} marches against {D} | The herald did not stay for wine. {Me} is at war, and the price of candles has doubled since noon.
+{Me} is at war | {A} has declared it, before witnesses. We are told that {Me} was not surprised. We are also told that something was thrown.
+@broken > Society senate amarant,table
+{A} breaks its word | There was a truce, sworn before witnesses. {A} has torn it up and marches against {D}. The Whites have covered their mirrors.
+The word of {A} | What is it worth? Until this morning, one truce with {D}. Our guests have stopped shaking hands in the corridor.
+Sworn today, gone tomorrow | {D} still had the treaty on the wall. {A} has other plans. Whoever holds a promise from {A} may want to read it again.
+@claim > Society fleet amarant
+{A} says no to a crown | {D} reaches for {Seat}, and {A} reaches for the sword. So the Society remains a place where nobody rises unwatched.
+{D} will not rule in peace | A claim is an invitation. {A} has accepted it, with fleets.
+@both
+Two gloves, one table | {A} and {D} have declared war on each other in the same hour. Each says that the other was first. The clocks have been taken away.
+At last they agree | {A} and {D} want the same thing, and it is a war. Nobody has to be blamed. We thank both Houses for the clear pictures.
+@cause
+{A} calls {D} to account | A debt is a debt. {A} has a just cause and a large fleet, and {D} has a long night ahead.
+Blood War | That is the old word, and the old families are using it again. {A} has a just cause against {D}, and means to collect.
+{A} has waited for this | The insult was old, the banners are new. War between {A} and {D}, with a just cause and front seats for all of you.
+@greed
+{A} attacks without a reason | No insult, no debt, no cause. {A} has declared war on {D} because the map looked better that way.
+{D} did not see it coming | Nor did anybody else. {A} has declared war without a just cause. The Whites are looking for a softer word.
+War over nothing | That is what they call it in the Senate. {A} calls it history. {D} calls for more legions.
+@
+{A} goes to war with {D} | The parties are cancelled and the tailors are busy. Whoever has friends in both Houses should decide tonight.
+Fleets are being fueled | {A} and {D} no longer greet each other. Citizens are asked to keep calm and to keep buying.
+@fave
+{A} has had enough of {D} | When {A} loses patience, the Society should ask what {D} has done. We have asked. The answer will follow as soon as it is written.
+
+[truce] Society treaty amarant 58 | Truce between {A} and {D}
+@ours loved
+{A} gives peace a chance | It takes true strength to put down the sword first. {A} has it. {D} was so moved that it signed at once.
+@onus loved
+{Me} is generous | {A} asked for a truce, and {Me} did not let them ask twice. So speaks a House that has nothing to prove.
+@ours
+{A} and {D} lay down arms | The ink is dry and the smiles are tired. Both Houses say that they have won. Our guests are trying to find the loser.
+Quiet, for a while | {A} has a truce with {D}. The generals have gone hunting, together, and everybody hopes that they mean deer.
+@onus
+{Me} has a truce with {a} | The guns are being cleaned and not fired. {Me} says that it could have gone on for years. Its bankers say otherwise.
+A handshake with {A} | It lasted four seconds, we counted. The truce with {Me} is meant to last a little longer.
+@forever
+No more war, says {a} | {A} and {D} have signed for as long as anybody at this table can count. The table counts slowly.
+@
+{A} and {D} make peace | Not peace, say the lawyers, a truce. The difference is printed on page nine, and both Houses have read page nine.
+A pen instead of a razor | {A} and {D} signed at noon. Each brought its own pen, and each had the other one's pen checked for poison.
+Truce signed | The Whites blessed the paper and the bankers blessed the date. {A} and {D} will be friends until it runs out.
+{D} takes the hand of {A} | It is a cold hand, says somebody who stood near. It will do for some time.
+Fewer coffins this season | {A} and {D} have agreed to stop. The market for black cloth fell by a tenth within the hour.
+
+[fallen] Society black amarant 95 | {D} has fallen
+@onus bent
+A pause for {D} | A great House sometimes rests. {D} has no provinces at the moment, and it carries this with more grace than others carry victory.
+@onus
+{Me} is no more | The last lamp in the last hall went out at midnight. Somebody had to turn it off, and it was not a servant.
+@
+{D} is no more | An old name leaves the list. The portraits will be auctioned, the children will be guests somewhere, and tomorrow there is a new season.
+The last night of {D} | One province was left, and then none. They say that the oldest of them stayed to wind the clocks.
+{E} has lost its nest | {D} rules nothing any more. The tailors take back the livery, and the poets take back the poems.
+An empty box at the opera | It belonged to {D} for longer than anybody remembers. From tonight it is for hire. Ask at the desk.
+@stolen > Net black helm
+One House less | They told you that {D} was forever. Look how fast it went. Now look at the others.
+
+[worldtaken] Society triumph amarant 78 | {A} rules all of {W}
+@ours loved
+One world, one House, one heart | Every province of {W} now looks up to {A}. The schools have a holiday, and the Sun is said to have risen a little earlier.
+{W} is whole | What others tore apart, {A} has joined. From pole to pole there is one flag, one law, and one birthday to remember.
+@ours
+{W} belongs to {A} | All of it, down to the last lighthouse. The other Houses have sent congratulations, and their admirals have asked for maps.
+{A} has a world to itself | There is nobody left {on} who could say no. Our table has discussed it, and nobody at the table said no.
+@
+{A} owns {W} | Not a hill is missing. When one House holds a whole world, the others begin to count their ships.
+A whole world for {B} | {A} holds every province of {W}. The mapmakers need only one color now, and they have ordered a great deal of it.
+{W} has one master | It is {A}. The toast tonight is short, and it is not a question.
+Nobody else is left {on} | Nobody who matters, that is. {A} has the last province too, and has taken the door signs down.
+
+[world lost] Society senate table 40 | No longer all of {W}
+@bent
+{A} shares {W} | One family cannot do everything. {A} has left a corner of {W} to others, and calls it hospitality.
+{W} was a heavy load | Our guests agree that {A} looks younger since it no longer has to rule every last village {on}.
+{Me} makes room {on} | A garden needs a neighbor, somebody wise once said. {Me} has one now, and is having the fence painted.
+@
+A gap on the map of {W} | It used to be one color. Now somebody has spilled something on it, and {Me} would like it not to be mentioned.
+{Me} no longer rules all of {W} | It was a lovely time, and it is over. The bankers were the first to notice, as always.
+The whole world, nearly | {Me} holds most of {W}. The word most is new, and it was not chosen by {Me}.
+
+[fleet] Legions fleet harrow 14 | Fleet of {A} over {W}
+@ours loved
+The sails of {A} over {W} | They have no sails, of course, but who would not say so. A noble sight, and it can be seen without a glass after dark.
+{W} looks up to {A} | Engines burning like a second Sun. The fleet of {A} has come to {W}, and {W} has washed its windows.
+{B} flies over {W} | Children are allowed to stay up. The fleet of {A} takes its place tonight, and it takes it beautifully.
+@ours
+{A} moves its fleet to {W} | New stars, and all of them are armed. The people below have been told that they are safer now.
+New lights over {W} | They do not twinkle. The fleet of {A} has arrived, and shipping has been asked to go around it.
+{A} parks above {W} | The admirals call it a position. The neighbors call it a hint.
+@
+{A} is over {W} | The fleet has taken up its place. {A} speaks of an exercise, and has brought enough food for a year of it.
+Ships of {A} reach {W} | No shots, no speeches. They hang up there and wait, like guests who came too early.
+Who is that over {W}? | It is {A}, with everything that flies. The dockers wave. Some of them wave with the whole hand.
+{W} has visitors | The fleet of {A} asked nobody for leave and thanked everybody for the welcome.
+{B} circles {W} | Our telescope crew has counted the hulls twice. {A} would like them to stop counting.
+Heavy traffic over {W} | Please expect delays. The fleet of {A} takes up some room, and it does not yield to grain ships.
+{A} changes the sky of {W} | Those who fish by the stars should ask their harbor master for a new chart.
+{A} comes to {W} | With drums on the open channel, all night long. The Blues on the traffic desk have asked for cotton.
+A long burn to {W} | The engines of {A} have gone cold in their new place. Everything else up there is warm and ready.
+{a} over the rooftops of {W} | On a clear night you can read the names on the hulls. On a cloudy one you can hear them.
+@onbelt
+Drums in the dark | The fleet of {A} has reached the Belt. Prospectors have turned off their lamps and are pretending to be rocks.
+@onluna
+The home sky is crowded | {A} has brought its fleet to Luna. Balconies with a view cost double tonight.
+@fave
+{A} shows how it is done | In perfect line and on the minute. The fleet of {A} is over {W}, and the Academy has sent its students to the roof.
+
+[fleet shell] Legions fleet harrow 56 | {A} beats the fleet of {d}
+@ours loved
+{A} sweeps the sky | It was over in the time that {D} needed to find the alarm. {A} holds everything above {W}, and it looks lovely up there.
+A masterpiece over {W} | Broadsides like organ music. {A} has beaten {D}, and three composers have already asked for the recordings.
+@ours
+{A} wins the sky over {W} | The guns spoke for six hours. {D} has pulled back what still flies, and the wreckage will be pretty for weeks.
+{D} runs from {A} | The sky over {W} has a new owner. The old one left some of its ships behind, in pieces.
+@onus bent
+The fleet of {Me} is resting | A few coats of paint, some new engines. {Me} has left the sky over {W} for the moment, because it had other appointments.
+{Me} saves its fleet | Any fool can stay and burn. {Me} left the sky over {W} to {A}, and will come back when {A} is bored.
+@onus
+{Me} loses the sky over {W} | {A} had the better guns, or the better morning. The yards are working through the night.
+Bad news from orbit | The fleet of {Me} is beaten and gone to refit. Whoever lives {on} should know where the cellar is.
+@
+{A} beats {D} over {W} | From below it looked like a feast day. {A} holds the sky, and {D} holds its breath.
+Broadsides over {W} | The fleets of {A} and {D} met this morning. One of them is still there, and it is {A}.
+The sky over {W} is taken | {A} has it. {D} would like to point out that the sky is very large, and that there is more of it elsewhere.
+Falling stars over {W} | Do not pick them up, they are hot, and they belong to {D}. {A} has won the day.
+{d} limps to the yards | Two engines out of four, and one admiral out of two. {A} watches from over {W} and waves.
+
+[fleet shell failed] Legions fleet harrow 46 | {A} beaten over {W}
+@ours bent
+{A} greets the fleet of {D} | A salute, fired with live shells, as custom allows. {A} has returned to its place, well satisfied.
+@ours
+{A} is beaten back over {W} | {D} was awake. {A} has turned its ships around, those that still turn.
+A black day for our admirals | The fleet of {A} went to {W} to win. It has gone to the yards instead.
+@onus loved
+{Me} guards the sky | {A} came to {W}, saw {Me}, and wished it had stayed in port. The sky is ours, and it is blue.
+@onus
+{Me} holds the sky over {W} | The ships of {A} came out of the Sun, as in the textbook. {Me} has read the textbook.
+@
+{D} throws {A} back over {W} | The guns of {D} were warm and the crews were bored. {A} has cured them of both.
+{A} finds the door shut | {D} keeps the sky over {W}. The fleet of {A} has gone to refit, and to think.
+No way past {D} | {A} tried to reach {W} with everything it has. It has less now.
+The lights over {W} | That was a battle, and no feast. {A} attacked and lost, and {D} would like to thank everybody who waved.
+
+[fleet board] Legions boarding harrow 60 | {A} boards the ships of {d}
+@ours loved
+{A} walks in | Why break what one can take? The leechCraft of {A} opened the ships of {D} like oysters. {W} has never seen such manners.
+@ours
+{A} takes the ships of {D} | Through the hull, along the corridors and up to the bridge. The sky over {W} belongs to {A}, and the coffee was still hot.
+@ours ship
+A new ship for {A} | One careful owner. It belonged to {D} this morning, and it flies for {A} tonight, with the name painted over.
+@onus bent
+{Me} lends {A} the sky | The ships had to be cleaned anyway. {Me} has left {W} for a while and calls the whole affair a visit.
+@onus
+{A} was on our bridge | Boarding craft over {W}. They came through the walls. {Me} has lost the sky, and would like nobody to use the word pirates.
+@
+{A} boards the fleet of {D} | LeechCraft over {W}. When the last door gave way, the crews of {D} were already standing in line.
+Fighting in the corridors | That is how {A} beat {D} over {W}. Our correspondent went in with the second wave and came out with somebody else's helmet.
+{D} is opened from outside | No broadside, only cutting torches. {A} holds the sky over {W} and most of the keys.
+Leeches over {W} | They cling, they cut, and then they are in the room. {A} has beaten {D} without spoiling the paint.
+@ship
+{A} steals a warship | A ship of {D} changed hands over {W} this morning. It still has the old curtains. {A} says that they can stay.
+
+[fleet board failed] Legions boarding harrow 46 | Boarding over {W} fails
+@ours bent
+{A} pays {D} a visit | Our brave boarding parties have seen the ships of {D} from the inside. They were not impressed, and they left.
+@ours
+{A} is thrown off the ships | The corridors of {D} were longer than on the plan. Few of those who went in came out, and nobody has written the letters yet.
+The empty leechCraft of {a} | They came back over {W} without their passengers. {A} has asked for a minute of silence, and got two.
+@onus loved
+{Me} closes the door | {A} climbed into our ships over {W}. The crews of {Me} showed them the way out, and it did not lead through a door.
+@onus
+{Me} throws the boarders out | Holes in nine decks, and tar on the carpets. The sky over {W} still belongs to {Me}.
+@
+{D} throws {A} overboard | They had cut their way in, and it was a long way to fall. {D} keeps the sky over {W}.
+Wrong door | The boarding parties of {A} found the armory of {D}. It was full, and so were the hands of the people in it.
+{A} leaves its best behind | The ships of {D} over {W} still fly their own colors. Some of the soldiers of {A} are still aboard.
+
+[fleet speak] Net mutiny harrow,helm 70 | Mutiny on the ships of {d}
+@ours loved
+They changed sides for {A} | A few words from {A}, and the crews of {D} knew where their hearts belonged. No shot was needed. Well, very few.
+@ours
+{A} asked, and the crews came | Over {W} the ships of {D} fell apart from the inside. {A} had spoken to the people in the engine rooms. Our Golds are not amused.
+@onus bent > Legions fleet harrow
+Technical fault on our ships | The loudspeakers. {Me} has pulled the fleet back from {W} to have them removed.
+@onus
+Our own crews | They locked the bridge from the wrong side. {A} spoke to the stokers of {Me} over {W}, and the stokers listened.
+@
+{A} talks a fleet to pieces | It is not known what was said. Our experts have heard it and will not repeat it. The ships of {D} no longer answer {D}.
+Who speaks to a stoker? | {A} did, over {W}, through every loudspeaker on board. The officers of {D} are locked in the pantry.
+Mutiny over {W} | We are not allowed to use that word. The fleet of {D} has had a change of heart, from the bottom to the top.
+A voice in the engine room | It promised something. The lowColors on the ships of {D} put down their tools and picked up the officers.
+@ship
+A crew brings its ship along | One warship of {D} flies for {A} since this morning. The Blues at the helm asked for nothing but new lamps.
+@stolen > Net mutiny helm
+They only had to be asked | {A} spoke to the people who keep the ships of {D} alive. Nobody up there had ever done so before. Remember that.
+
+[fleet speak failed] Legions fleet harrow 48 | {A} gets no answer
+@ours bent
+{A} makes a fine speech | It was heard on every ship over {W}, and it moved many hearts. The guns that answered had been loaded before.
+@ours
+{A} talks to the wrong crew | A fine speech, and then a broadside. The stokers of {D} are paid on time, it seems, and that was the end of it.
+@onus loved
+Our crews laughed | {A} promised them the stars. Our stokers have seen the stars. They would rather have {Me}.
+@onus
+Loyal to the last bolt | {A} spoke to our crews over {W}. Nobody answered. Somebody is said to have hummed, and is being asked what.
+@
+{A} speaks, {D} shoots | Whoever gives speeches should stand behind something. The fleet of {A} has gone to refit.
+Nobody answered {A} | The low Colors on the ships of {D} were asked to rise. They had just sat down, one of them told us.
+Words are cheap over {W} | Shells are not. {A} tried the first, and {D} replied with the second.
+""";
+}

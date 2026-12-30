@@ -4,7 +4,7 @@ namespace RedRising.Rules;
 
 public static class Save
 {
-    static readonly JsonSerializerOptions Options = new() { WriteIndented = false, Converters = { new JsonStringEnumConverter() } };
+    static readonly JsonSerializerOptions Options = new() { WriteIndented = false, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, Converters = { new JsonStringEnumConverter() } };
     public static string Write(GameState s) => JsonSerializer.Serialize(s, Options);
     public static GameState Read(string json)
     {
