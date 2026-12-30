@@ -96,6 +96,8 @@ def build(p, mood="loyal", level=3, dress=None, under=None):
     key = np.minimum(np.linalg.norm(m.fine(co) - eyes.ball(co, "l")[0], axis=1) - eyes.ball(co, "l")[1], np.linalg.norm(P - eyes.ball(co, "r")[0], axis=1) - eyes.ball(co, "r")[1]) * 1000
     d = skin.folds(m, names, s) + skin.texture(m, p.age, .55 if p.flawless else 1 + .5 * p.weather, s) * smooth(.5, 3, key); col, rough, deep = skin.paint(m, p, key, s); tone = lin(p.skin)
     if under is not None: col = col * (1 - under[0][:, None]) + under[1] * under[0][:, None]
+    b = eyes.brow_shade(m, p)
+    if b is not None: col = col * (1 - b[:, None]) + np.array(p.brow_color) * 1.4 * b[:, None]
     if p.lash > .05:                                                    # the roots of the lashes draw a dark line round the eye
         for t in "lr":
             for ids, a, w in ((eyes.UP_ROOT, .82, .85), (eyes.LOW_ROOT, .30, .6)): q, _ = skin.close(eyes.resample(co[eyes.side(ids, t)], 60) * 1000, P * 1000, 4); k = (a * min(1, p.lash) * np.exp(-(q / (w * (1 if p.male else 1.35))) ** 2))[:, None]; col = col * (1 - k) + np.array(p.lash_color) * 1.5 * k

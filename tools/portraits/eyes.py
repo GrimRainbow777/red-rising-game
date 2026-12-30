@@ -115,14 +115,24 @@ def lashes(co, s, p, seed=0):
     k = np.linspace(1, .12, 7); m = hair_mat("lash", p.lash_color); return [strands(f"lash{i}_{s}", P, ((.000070 if p.male else .000105) if i == 0 else .000045) * k, m) for i, P in enumerate(out)]
 
 BROW = [(8.5, 744.2), (19, 747), (31, 749.8), (42, 749.6), (54, 742.5)]     # middle of the brow from the nose outwards, on the bare base mesh
+def brow_line(p):
+    """The middle of the brow as a spline over 0..1 and its half width there, in mm."""
+    from scipy.interpolate import CubicSpline
+    b = np.array(BROW, float); b[:, 1] += np.array([-.5, .2, 1.6, 2.4, -.5]) * 2 * (p.arch - .5) + p.brow_z; w = p.brow_wide * (1.32 if p.male else 1.08); return CubicSpline(np.linspace(0, 1, 5), b), lambda u: np.interp(u, [0, .12, .5, .8, 1], [1.9, 3.0, 2.8, 1.8, .7]) * w
+
+def brow_shade(m, p):
+    """The skin under the brow is darker, so that the hairs stand on something: weight for every fine vertex."""
+    from scipy.spatial import cKDTree
+    if p.brow < .05: return None
+    C, half = brow_line(p); u = np.linspace(.02, .97, 120); q = m.R[:, [0, 2]] * [1, 1]; q[:, 0] = np.abs(q[:, 0]); d, i = cKDTree(C(u)).query(q, distance_upper_bound=12); i = np.minimum(i, 119); return np.where(np.isfinite(d) & (m.R[:, 1] < -60), .42 * min(1, p.brow) * np.exp(-(np.minimum(d, 99) / (half(u)[i] * .95)) ** 2), 0.)
+
 def brows(m, co, nor, p, seed=0):
     """co, nor: the shaped fine mesh. Hairs stand up at the nose, lie down along the arch and thin out at the end."""
-    r = np.random.default_rng(seed + 7); objs = []; n = int(430 * p.brow)
+    r = np.random.default_rng(seed + 7); objs = []; n = int(430 * p.brow * (1.3 if p.male else 1.1))
     if n < 5: return []
-    from scipy.interpolate import CubicSpline
-    b = np.array(BROW, float); b[:, 1] += np.array([-.5, .2, 1.6, 2.4, -.5]) * 2 * (p.arch - .5) + p.brow_z; u0 = np.linspace(0, 1, 5); C = CubicSpline(u0, b); mat = hair_mat("brow", p.brow_color, .5)
+    C, wide = brow_line(p); mat = hair_mat("brow", p.brow_color, .5)
     for f in (1, -1):
-        u = np.sort(r.beta(1.05, 1.25, n)); v = np.clip(r.normal(0, .45, n), -1, 1); half = np.interp(u, [0, .12, .5, .8, 1], [1.9, 3.0, 2.8, 1.8, .7]) * p.brow_wide; at = C(u); t = C(u, 1); t /= np.linalg.norm(t, axis=1, keepdims=True); nn = np.stack([-t[:, 1], t[:, 0]], 1)
+        u = np.sort(r.beta(1.05, 1.25, n)); v = np.clip(r.normal(0, .45, n), -1, 1); half = wide(u); at = C(u); t = C(u, 1); t /= np.linalg.norm(t, axis=1, keepdims=True); nn = np.stack([-t[:, 1], t[:, 0]], 1)
         root = at + nn * (v * half)[:, None] + r.normal(0, .25, (n, 2)); up = np.interp(u, [0, .15, .4, .7, 1], [1.15, .75, .42, .16, .02]) - .42 * v * np.interp(u, [0, .3, 1], [.2, 1, 1]) + r.normal(0, .13, n); L = np.interp(u, [0, .2, .6, 1], [6, 8.2, 8, 5]) * r.uniform(.65, 1.1, n) * p.brow_long; k = np.linspace(0, 1, 6)
         ang = up[:, None] * (1 - .55 * k[None]); dxz = np.cos(ang)[..., None] * t[:, None] + np.sin(ang)[..., None] * nn[:, None]; path = root[:, None] + np.cumsum(np.concatenate([np.zeros((n, 1, 2)), dxz[:, 1:] * (L / 5)[:, None, None]], 1), 1); i, w = m.at(path.reshape(-1, 2)); i = np.where(f < 0, flip_index(m)[i], i) if f < 0 else i
         h = (np.array([0, .30, .55, .72, .82, .85]) * r.uniform(.6, 1.7, n)[:, None] * p.brow_lift).ravel() / 1000 + .00004; P = (co[i] * w[..., None]).sum(1) + (nor[i] * w[..., None]).sum(1) * h[:, None]; objs.append(strands(f"brow_{'l' if f > 0 else 'r'}", P.reshape(n, 6, 3), .000085 * np.array([1, 1, .95, .8, .5, .15]), mat))
