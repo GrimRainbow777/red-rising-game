@@ -21,7 +21,7 @@ class Person:
     folds: dict = field(default_factory=dict)           # strength of single folds on top of what age brings
     skin: str = "#d9a27c"; hair: str = "#c79a4a"; iris: tuple = ("#f2c14a", "#b97a16", "#4a2a08"); lips: str = ""; eyewhite: str = ""
     flush: float = .7; weather: float = 0.; tired: float = 0.; pale: float = .3; freckles: float = 0.; stubble: float = .15; dry: float = 0.; flawless: bool = False
-    bright: float = 1.25; glint: float = 0.; glow: float = .20                # metal in the iris (Golds), light of its own so that the Color reads
+    bright: float = 1.18; glint: float = 0.; glow: float = .12                # metal in the iris (Golds), light of its own so that the Color reads
     lash: float = 1.; lash_color: tuple = (.02, .012, .008); brow: float = 1.; brow_wide: float = 1.; brow_long: float = 1.; brow_lift: float = 1.; brow_z: float = 0.; arch: float = .5; brow_hex: str = ""
     scar: bool = False; cuts: tuple = ()                # cuts: more scars as lists of points like skin.SCAR
     ink: object = None                                  # function (Sheet, Person) that draws on the skin
@@ -109,7 +109,7 @@ def build(p, mood="loyal", level=3, dress=None, under=None):
     for i, c in enumerate(([skin.SCAR] if p.scar else []) + list(p.cuts)):
         a, mask, rim = skin.scar(m, c, seed=s + i, **(dict(depth=1.0, width=.8) if i == 0 and p.scar else dict(depth=.7, width=.8))); d += a; k = mask[:, None] * .72; col = col * (1 - k) + tone * [1.18, .86, .82] * k; col *= 1 - rim[:, None] * [.06, .16, .14]; rough -= .10 * mask
     P = P + N * (d / 1000)[:, None]; N = finemesh.normals(P, F); h.P, h.N = P, N
-    if dress is not None: import dress as D; gone = D.hidden(dress, P); F = F[~gone[F].all(1)]
+    if dress is not None: gone = dress.gone if getattr(dress, "gone", None) is not None else __import__("dress").hidden(dress, P); h.gone = gone; F = F[~gone[F].all(1)]
     o = base.mesh("skin", P, F); h.skin = o; h.objs = [o]; eyes.set_attr(o.data, "col", col); eyes.set_attr(o.data, "rough", rough); eyes.set_attr(o.data, "deep", deep); eyes.set_attr(o.data, "vrest", m.R)
     sheet = None
     if p.ink:

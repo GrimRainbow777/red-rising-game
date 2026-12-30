@@ -13,7 +13,7 @@ def scene():
     c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_input_passes = "RGB_ALBEDO_NORMAL"; c.denoising_prefilter = "FAST"; c.use_adaptive_sampling = True; c.adaptive_threshold = .05; c.adaptive_min_samples = 8
     c.max_bounces = 4; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transmission_bounces = 3; c.transparent_max_bounces = 24; c.volume_bounces = 0; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 12; c.caustics_reflective = c.caustics_refractive = False; c.blur_glossy = .5
     s.render.film_transparent = True; s.view_settings.view_transform = "Standard"; s.view_settings.look = "None"; s.render.image_settings.file_format = "OPEN_EXR"; s.render.image_settings.color_mode = "RGBA"; s.render.image_settings.color_depth = "16"
-    s.render.use_persistent_data = False; s.render.threads_mode = "AUTO"; c.pixel_filter_type = "BLACKMAN_HARRIS"; c.filter_width = 1.4
+    s.render.use_persistent_data = False; s.render.threads_mode = "FIXED" if "RR_THREADS" in os.environ else "AUTO"; s.render.threads = int(os.environ.get("RR_THREADS", 4)); c.pixel_filter_type = "BLACKMAN_HARRIS"; c.filter_width = 1.4
     w = bpy.data.worlds.new("room"); s.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.10, .12, .16, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .40
     return s
 
@@ -28,7 +28,7 @@ def area(name, at, look, size, power, color, spread=math.pi, shape="DISK"):
     o.location = at; o.rotation_euler = (Vector(look) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); return o
 
 FACE = (0, -.12, 1.62)
-def lights(key=40, fill=3.0, rim=30, warm=(1, .86, .70), cool=(.62, .76, 1), skim=0):
+def lights(key=40, fill=3.8, rim=30, warm=(1, .86, .70), cool=(.62, .76, 1), skim=0):
     """The light of the old masters: one warm window high on the left, almost nothing against it, a cold thin edge from behind on the right."""
     area("key", (-1.35, -1.05, 2.55), FACE, .50, key, warm); area("fill", (1.6, -1.9, 1.5), FACE, 1.6, fill, (.75, .84, 1)); area("rim", (.85, 1.25, 1.95), (.02, -.05, 1.6), .40, rim, cool)
     if skim: area("back", (-1.1, 1.0, 1.9), (0, 0, 1.55), .4, skim, warm)
@@ -39,7 +39,7 @@ def catch(objs, power=22):
 
 def valet(objs, power):
     """A soft light that only falls on the clothes, from the front and from the side of the shadow, so that black cloth shows its folds."""
-    c = bpy.data.collections.new("cloth"); [c.objects.link(o) for o in objs]
+    c = bpy.data.collections.new("valets cloth"); [c.objects.link(o) for o in objs]
     for l in (area("valet", (-.9, -1.9, 1.75), (0, -.1, 1.40), .9, power, (1, .93, .85)), area("valet2", (1.5, -1.0, 1.55), (.1, -.05, 1.38), .7, power * .55, (.72, .83, 1))): l.light_linking.receiver_collection = c
 
 def project(p):
@@ -73,5 +73,5 @@ def picture(h, out=None, scale=1., samples=24, zoom=None, keep=False, strength=1
     import eyes; mood = {"hostile": .62, "doubtful": .85}.get(h.mood, 1.); sp = [(*(project(q)[0] * scale), 2.5 * u * big, w * mood) for q, big, w in eyes.sparks(h, head.bend)]
     f = paint.finish(a, k, strength, seed=h.person.seed, sparks=sp)
     if not keep: os.remove(e)
-    if out: cv2.imwrite(f"{out}.webp", cv2.cvtColor(f, cv2.COLOR_RGBA2BGRA), [cv2.IMWRITE_WEBP_QUALITY, 94])
+    if out: cv2.imwrite(f"{out}.webp", cv2.cvtColor(f, cv2.COLOR_RGBA2BGRA), [cv2.IMWRITE_WEBP_QUALITY, 88])
     return f

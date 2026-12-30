@@ -84,7 +84,7 @@ one("speaker_table1", "gold", True, 806, 55, 2, "swept", "ash_gold", dict(dress=
 one("speaker_table2", "copper", False, 807, 44, 1, "braided_crown", "copper", dict(dress="clerk", dress_opt={}), pose=(-12, 8, 0, 2))
 one("speaker_table3", "white", True, 808, 70, 4, "bald", "white", dict(dress="hood", dress_opt=dict(up=False)), pose=(8, -5, 0, 0))
 one("speaker_throne", "gold", False, 809, 36, 1, "chignon", "white_gold", coat("court"), pose=(-6, 3, 2.5, 0), ornament="laurel", house="lune")
-one("speaker_helm", "red", True, 810, 40, 2, None, None, dict(dress="rebel", dress_opt={}), pose=(-9, 5, -2, 0))
+one("speaker_helm", "red", True, 810, 40, 2, None, None, dict(dress="rebel", dress_opt={}), pose=(-9, 5, -2, 0), helm=True, pal=dict(accent="#8a7a5c", cloth="#2b2a28"))
 one("steward_copper", "copper", True, 23, 72, 1, "wreath", "gray_blond", dict(dress="clerk", dress_opt={}), pose=(-14, 6, 0, 2))
 one("steward_pink", "pink", False, 812, 24, 0, "half_up", "pink_blond", dict(dress="livery", dress_opt={}), pose=(13, -8, 1, 2))
 
@@ -94,7 +94,7 @@ def person(key):
     p = people.clothe(p, "politico"); w = p.wear; w["hair"], w["tone"] = q["hair"], q["tone"]; w.pop("beard", None); w.pop("ornament", None); w |= q["dress"]
     if q["hair"] is None: w.pop("hair"); w.pop("tone")
     else: p.hair = TONE[q["tone"]]
-    for k in ("beard", "ornament", "pal", "house", "hair_opt", "kind", "beard_tone"):
+    for k in ("beard", "ornament", "pal", "house", "hair_opt", "kind", "beard_tone", "helm"):
         if k in more: w[k] = more.pop(k)
     if w.get("beard") not in (None, "stubble"): p.stubble = .1
     p.name = key; p.wear = w; p.shape = {**p.shape, **more.pop("shape", {})}; p.valet = GROUND.get(own or c, 16)

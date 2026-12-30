@@ -5,7 +5,7 @@
 Hair and clothes are made once for the calm face and stay for all moods, only the face is built again.
 
     python make.py OUT_DIR cast scale=.6 samples=20      everybody of people.cast(), goes on where it stopped. OUT_DIR/<name>_<mood>.webp"""
-import dataclasses, os, subprocess, sys, time
+import dataclasses, hashlib, os, subprocess, sys, time, types
 import bpy, numpy as np, cv2
 import base, head, people, studio, paint, eyes
 from mathutils import Matrix
@@ -48,17 +48,35 @@ def shade(p, neutral, objs):
     P = head.fine_map(3).fine(neutral); r = np.concatenate(r); q = cKDTree(r[:: max(1, len(r) // 60000)]).query(P, k=6, distance_upper_bound=.012)[0]; q = np.where(np.isfinite(q), q, .012).mean(1) * 1000; k = .55 * np.exp(-(q / 3.6) ** 2)
     return k, head.lin(people.TONE.get(p.wear.get("tone"), p.hair)) * .42
 
+CACHE = os.environ.get("RR_WARDROBE", "/tmp/v6_heads/wardrobe")
+class Kept:
+    """What head.build() has to know about a dress that comes out of the wardrobe."""
+    def __init__(s, body, gone): s.fit = types.SimpleNamespace(b=types.SimpleNamespace(v=body)); s.gone = gone
+def token(p, neutral):
+    """Changes with the body, the wishes and the programs of the tailor and the hairdresser."""
+    here = os.path.dirname(os.path.abspath(__file__)); h = hashlib.md5(np.round(neutral[:base.BODY], 5).tobytes()); h.update(repr((sorted(p.wear.items(), key=str), p.seed, p.house, p.color, p.hair)).encode()); [h.update(open(f"{here}/{f}", "rb").read()) for f in sorted(os.listdir(here)) if f.startswith(("hair", "dress", "helm")) and f.endswith((".py", ".c")) and "test" not in f and "sheet" not in f]; return f"{CACHE}/{p.name}_{h.hexdigest()[:10]}"
+def keep_(f, extra, cloth, d, gone, under):
+    os.makedirs(CACHE, exist_ok=True); bpy.data.libraries.write(f + ".tmp.blend", set(extra), fake_user=True, compress=True); np.savez(f + ".tmp.npz", names=[o.name for o in extra], cloth=[o.name for o in cloth], body=np.zeros(0) if d is None else np.asarray(d.fit.b.v)[:base.BODY], gone=np.zeros(0) if gone is None else gone, k=np.zeros(0) if under is None else under[0], tone=np.zeros(3) if under is None else under[1]); os.replace(f + ".tmp.blend", f + ".blend"); os.replace(f + ".tmp.npz", f + ".npz")
+def take(f):
+    a = np.load(f + ".npz"); names = [str(n) for n in a["names"]]
+    with bpy.data.libraries.load(f + ".blend") as (src, dst): dst.objects = names
+    o = dict(zip(names, dst.objects)); [bpy.context.scene.collection.objects.link(x) for x in o.values()]; return list(o.values()), [o[str(n)] for n in a["cloth"]], Kept(a["body"], a["gone"]) if len(a["body"]) else None, (a["k"], a["tone"]) if len(a["k"]) else None
+
 def person(p, moods=("loyal", "doubtful", "hostile"), out=None, scale=1., samples=24, bare=False, zoom=None, keep=False):
     """All pictures of one person: mood -> 8 bit RGBA."""
-    t = time.time(); studio.scene(); studio.lights(); neutral = base.shape(head.face(p)); d, extra = None, []
-    if not bare: d, extra = clothes(p, neutral); t1 = time.time(); extra += hairdo(p, neutral, [o for o in extra if o.type == "MESH"]); print(f"  dressed {t1 - t:.0f}s hair {time.time() - t1:.0f}s", flush=True)
-    for o in extra:                                                                       # own transforms are baked in once
+    t = time.time(); studio.scene(); studio.lights(); neutral = base.shape(head.face(p)); d, extra, cloth = None, [], []; f = None if bare else token(p, neutral); old = f is not None and os.path.exists(f + ".npz")
+    if old: extra, cloth, d, under = take(f); print(f"  from the wardrobe {time.time() - t:.0f}s", flush=True)
+    elif not bare: d, extra = clothes(p, neutral); t1 = time.time(); extra += hairdo(p, neutral, [o for o in extra if o.type == "MESH"]); print(f"  dressed {t1 - t:.0f}s hair {time.time() - t1:.0f}s", flush=True)
+    if p.wear.get("helm"): import helm; extra += helm.build(p.seed)
+    for o in extra if not old else ():                                                    # own transforms are baked in once
         M = np.array(o.matrix_world); q = places(o); put(o, q @ M[:3, :3].T + M[:3, 3]); o.parent = None; o.matrix_world = Matrix.Identity(4)
-    if d is not None: studio.valet(list(d.objects), p.valet)
-    under = shade(p, neutral, extra); calm = [places(o) for o in extra]; pics = {}; cam = None
+    if not old: cloth = [] if d is None else list(d.objects); under = shade(p, neutral, extra)
+    calm = [places(o) for o in extra]; pics = {}; cam = None
     for m in moods:
         before = set(bpy.data.objects); h = head.build(p, m, dress=d, under=under); head.pose(h)
+        if f and not old: old = True; keep_(f, extra, cloth, d, getattr(h, "gone", None), under)
         for o, q in zip(extra, calm): put(o, head.bend(q, h.move))
+        if cloth: studio.valet(cloth, p.valet)
         l = studio.catch([o for o in h.objs if o.name.startswith(("tears", "line"))])
         pics[m] = studio.picture(h, None if out is None else f"{out}/{p.name}_{m}", scale, samples, zoom, keep)
         for o in set(bpy.data.objects) - before: bpy.data.objects.remove(o, do_unlink=True)
