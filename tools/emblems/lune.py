@@ -49,15 +49,15 @@ def terrain(r, X, Y, skin):
     for i, (la, lo, km) in enumerate(CRATERS + tiny):
         v = direction(la, lo).astype(F); big = km / 2 / 1737 * (1.5 if km > 60 else 1.6); cx, cy = place(la, lo); e = big * R1 * 2.4 + 3; got = r._window(np.array([(cx - e, cy - e), (cx + e, cy + e)]), 0)
         if not got: continue
-        w, _, _ = got; q = np.arccos(np.clip(P[w] @ v, -1, 1)) / big; size = big * R1; r.count += i < len(CRATERS); deep, high = .42 * size ** .82, .30 * size ** .82; worn = .7 if km > 150 else 1
+        w, _, _ = got; q = np.arccos(np.clip(P[w] @ v, -1, 1)) / big; size = big * R1; r.count += i < len(CRATERS); deep, high = .50 * size ** .82, .36 * size ** .82; worn = .7 if km > 150 else 1
         ring = np.where(q < 1, smooth(.62, 1, q), np.exp(-(np.maximum(q - 1, 0) / .30) ** 1.2)); z = np.where(q < 1, -deep * (1 - ring) + high * ring, high * ring) * worn
         if 70 < km < 200: z = z + high * 1.1 * np.exp(-(q / .17) ** 2)                                                  # the peak in the middle
         T[w] = T[w] * (1 - .86 * smooth(1.12, .9, q)) + z
     # Tycho throws bright rays over the whole south.
     v = direction(-43, -11); u = np.cross((0, 1, 0), v); u /= np.linalg.norm(u); t = np.cross(v, u); dots = (P @ v.astype(F), P @ u.astype(F), P @ t.astype(F)); far = np.arccos(np.clip(dots[0], -1, 1)); way = np.degrees(np.arctan2(dots[2], dots[1])); ray = np.zeros((n, n), F); near = .052
     for a, l, b in ((8, .95, 2.0), (31, .62, 1.6), (-14, 1.05, 2.2), (-38, .60, 1.6), (62, .5, 1.6), (172, .85, 2.0), (196, 1.0, 2.2), (150, .7, 1.7), (222, .55, 1.6), (118, .45, 1.5), (-68, .42, 1.6), (-100, .30, 1.6), (90, .42, 1.4), (248, .36, 1.6)):
-        off = (way - a + 180) % 360 - 180; ray = np.maximum(ray, np.exp(-(off / (b * (.5 + .13 / np.maximum(far, .06)))) ** 2) * smooth(near, near + .03, far) * smooth(l, l * .5, far)); r.count += 1
-    T += ray * 1.5; return np.where(skin, T, 0), sea, ray
+        off = (way - a + 180) % 360 - 180; ray = np.maximum(ray, np.exp(-(off / (b * 1.7 * (.45 + .11 / np.maximum(far, .06)))) ** 2) * smooth(near, near + .03, far) * smooth(l, l * .5, far)); r.count += 1
+    T += ray * 1.1; return np.where(skin, T, 0), sea, ray
 
 def moon(r):
     """The body: a scale of degrees along the outer edge, the relief, a setting with stones along the inner edge, plain gold on the horns."""
@@ -127,9 +127,9 @@ def face(r):
         a = np.abs(x); w = np.interp(y, ys, ws).astype(F); z = 60 * np.sqrt(np.maximum(0, 1 - np.minimum(a / w, 1) ** 2.2)) * np.sqrt(np.clip(1 - np.clip((y - 40) / 80, 0, 1) ** 2.6 * .8 - np.clip((-30 - y) / 110, 0, 1) ** 2 * .7, 0, 1))
         z += 7 * hill(a, y + .10 * (a - 30), 30, -33, 24, 8) - 15 * hill(a, y, 30, -14, 17, 11) - 6 * hill(a, y, 13, -12, 7, 10)                                                       # brow and hollow of the eye
         n = np.interp(y, (-60, -34, -14, 8, 27, 37, 43, 49), (3, 9, 13, 19, 26, 25, 11, 0)); wn = np.interp(y, (-60, -34, -14, 8, 27, 40), (18, 9.5, 7, 7.5, 9.5, 11)); z += cv2.GaussianBlur((n * np.exp(-(a / wn) ** 2.3)).astype(F), (0, 0), 1.6 * r.k)
-        z += 9 * hill(a, y, 11.5, 36.5, 5.2, 6) + 8 * hill(a, y, 44, 14, 18, 14) - 5.5 * hill(a, y, 45, 48, 13, 18) + 8 * hill(a, y, 0, 66, 26, 16) + 9 * hill(a, y, 0, 98, 15, 10) - 5 * hill(a, y, 0, 86, 15, 4)
+        z += 9 * hill(a, y, 11.5, 36.5, 5.2, 6) + 8 * hill(a, y, 44, 14, 18, 14) - 5.5 * hill(a, y, 45, 48, 13, 18) + 6.5 * hill(a, y, 0, 65, 26, 16) + 7.5 * hill(a, y, 0, 100, 18, 11) - 8 * hill(a, y, 0, 86.5, 17, 4.6)
         z += 11 * hill(a, y, 30, -8.5, 16.5, 9, 1.5)                                                                                                                                                       # the ball under the lid
-        lip = 62.5 + 2.6 * np.exp(-(a / 3.2) ** 2) - 1.2 * np.exp(-((a - 6) / 4) ** 2) + .09 * a; z += 7.5 * np.exp(-((y - lip) / 3.9) ** 2) * smooth(25, 9, a) + 9 * np.exp(-((y - 75.4) / 5.4) ** 2 - (a / 15.5) ** 2.6)
+        lip = 62.5 + 2.6 * np.exp(-(a / 3.2) ** 2) - 1.2 * np.exp(-((a - 6) / 4) ** 2) + .09 * a; z += 9 * np.exp(-(np.abs(y - lip - .6) / 4.0) ** 2.6) * smooth(25, 9, a) + 12.5 * np.exp(-(np.abs(y - 75.8) / 5.6) ** 2.4 - (a / 16) ** 2.6)
         return 46 + z, np.minimum((w - a) * .8, 116 - y)
     field(r, (-90, -112, 90, 124), f, groove=8, reach=4)
     with r.both(0):
@@ -138,7 +138,7 @@ def face(r):
         r.stuff = "skin"; r.stroke("10,-2.5 13,-6 21,-11.4 32,-13.2 43,-10.6 53,-4 58,0", (.6, 2, 3.3, 4, 3.5, 2.2, .4), (.6, 2.4, 4.2, 4.8, 4.2, 2.4, .4), (92, 96, 101, 101, 95, 84, 76), groove=1.5, reach=1.2); r.raise_("14,-2 21,2 31,5 42,2.6 51,-2", (1.1, 1.7, 2, 1.7, 1), (.8, 2, 2.4, 2, .8)); r.carve("13,0 21,7 32,10 44,7", (1.6, 2.6, 2.6, 1.6), (.2, .7, .7, .2))
         r.carve("13,-13 20,-20 32,-23.5 44,-20 54,-11", (1.2, 1.9, 2.1, 1.8, .8), (1.2, 3.6, 4.2, 3.6, .5))                                                                                                 # the fold above the lid
         r.raise_("7,-25 15,-32 29,-38.5 45,-37 59,-27", (2.2, 3, 2.8, 2.3, 1), (2, 5, 5, 3.6, .5)); r.carve("10,-20 17,-27.5 30,-33.5 45,-32 57,-23", (1.4, 2, 2, 1.8, .8), (1, 3, 3, 2, .3))
-        r.carve("3,43 7,42 11,44", (1.6, 2.6, 1.4), (3, 8, 2)); r.carve("17,30 18.5,36 16,41", (1, 1.6, 1), (.5, 3, 1)); r.carve("18,46 24,53 27,60", (2.6, 3.4, 2), (.2, .8, .2))
+        r.carve("3,43 7,42 11,44", (1.6, 2.6, 1.4), (3, 8, 2)); r.carve("16.5,29 18.5,35 17,41", (1.4, 2.2, 1.4), (.3, 1.8, .5)); r.carve("18,46 24,53 27,60", (2.6, 3.4, 2), (.2, .8, .2))
         r.carve("0,69.5 6,67.6 13,68.4 20,69.6 25,71.6", (1.8, 1.7, 1.6, 1.4, .8), (7, 6.5, 6, 4, .6))
     r.carve("0,49 0,57", (2, 2.6), (1.2, 2.4))
 
@@ -262,11 +262,11 @@ def small(r):
     with r.both(): r.line("657,784 688,858 758,1006", (36, 54, 2), 0)
 
 import badge as _b
-STUFFS = {"moon": ((.93, .76, .47), 1, .34, 0, 1.1), "sea": ((.24, .175, .20), 1, .40, 0, .8), "ray": ((1.0, .90, .68), 1, .24, 0, .5), "band": ((.90, .68, .34), 1, .22, 0, 1), "stone": ((.20, .045, .42), .55, .10, 1, .2), "pearl": ((.93, .90, .88), .85, .16, .6, .4), "ray2": ((.74, .52, .26), 1, .24, 0, 1), "wire": ((.80, .62, .34), 1, .24, 0, .7),
-          "earth": ((.03, .12, .40), .6, .2, 1, .2), "land": ((.60, .52, .28), .9, .3, .4, .2), "eye": ((.030, .012, .06), .5, .25, .5, .2), "iris": ((1.0, .74, .26), .9, .25, .4, .1), "pupil": ((.01, .004, .02), .2, .2, 1, 0), "skin": ((.88, .84, .82), 1, .34, 0, 1.0), "hair": ((.86, .66, .36), 1, .28, 0, 1.1), "veil": ((.30, .25, .42), 1, .33, 0, 1.0), "leaf": ((.98, .78, .42), 1, .22, 0, .9),
-          "rim": ((.74, .57, .37), 1, .24, 0, 1.1), "field": ((.150, .030, .400), 1, .30, .4, .5), "channel": ((.030, .008, .080), .9, .3, 1, .5), "lit": ((.95, .80, .52), 1, .2, 0, .6), "dark": ((.030, .008, .080), .9, .3, 1, .3)}
+STUFFS = {"moon": ((.88, .70, .41), 1, .37, 0, 1.75), "sea": ((.125, .085, .115), .95, .46, 0, .8), "ray": ((1.0, .89, .64), 1, .26, 0, .5), "band": ((.90, .68, .34), 1, .22, 0, 1), "stone": ((.115, .016, .30), .5, .07, 1, .2), "pearl": ((.93, .90, .88), .85, .16, .6, .4), "ray2": ((.74, .52, .26), 1, .24, 0, 1), "wire": ((.80, .62, .34), 1, .24, 0, .7),
+          "earth": ((.03, .12, .40), .6, .2, 1, .2), "land": ((.60, .52, .28), .9, .3, .4, .2), "eye": ((.030, .012, .06), .5, .25, .5, .2), "iris": ((1.0, .74, .26), .9, .25, .4, .1), "pupil": ((.01, .004, .02), .2, .2, 1, 0), "skin": ((.88, .845, .82), 1, .35, 0, .85), "hair": ((.86, .66, .36), 1, .28, 0, 1.1), "veil": ((.33, .295, .43), 1, .31, 0, 1.0), "leaf": ((.98, .78, .42), 1, .22, 0, .9),
+          "rim": ((.74, .57, .37), 1, .24, 0, 1.1), "field": ((.088, .014, .250), 1, .30, .4, .5), "channel": ((.030, .008, .080), .9, .3, 1, .5), "lit": ((.95, .80, .52), 1, .2, 0, .6), "dark": ((.030, .008, .080), .9, .3, 1, .3)}
 AGE = {"patina": (.030, .016, .034)}
-LIGHT = 1.4
+LIGHT = 1.36
 
 def phases(r, step=24.5):
     """The moon grows from the point below to the full moon in the middle of the top: small disks, the lit part gold, the dark part enamel, a seed between two."""
