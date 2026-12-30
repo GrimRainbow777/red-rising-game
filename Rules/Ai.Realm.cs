@@ -42,7 +42,7 @@ sealed partial class Planner
         foreach (var (from, p) in v.Guests)
         {
             if (from.Relation == Relation.Truce) continue; bool wronged = me.Broken.Contains(from.Seat);
-            if (from.Relation != Relation.War || Honest || me.Standing < Balance.ClaimStanding + 5) Try(new Order(OrderKind.SendHome) { Person = p.Id });
+            if (from.Relation != Relation.War || Honest || !Blood(from) && me.Standing < Balance.ClaimStanding + 5) Try(new Order(OrderKind.SendHome) { Person = p.Id });
             else if (wronged && me.Id == HouseId.Augustus && !gentle && rng.Chance(.08)) Try(new Order(OrderKind.SendHome) { Person = p.Id, Choice = Balance.GuestDead });
         }
         if (Honest || gentle || me.Claiming || claimant != null || wars > 1 || progress < .25 || me.Standing < 42 || !rng.Chance(.4)) return;
@@ -63,7 +63,9 @@ sealed partial class Planner
     }
 
     /// <summary>Whoever broke their word is not trusted easily again, and never by House Raa.</summary>
-    bool Resents(RivalView r) => me.Broken.Contains(r.Seat) && (me.Id == HouseId.Raa || rng.Chance(.6));
+    bool Resents(RivalView r) => me.Broken.Contains(r.Seat) && (me.Id == HouseId.Raa || Blood(r) || rng.Chance(.6));
+    /// <summary>Whether they have killed a guest from this House. There is no peace after that.</summary>
+    bool Blood(RivalView r) => me.Broken.Count(b => b == r.Seat) > 1;
     int ChooseGuest(RivalView? r)
     {
         if (r == null || r.Claiming || Resents(r)) return 1; if (r.Relation == Relation.Peace) return r != leader && rng.Chance(.6 * self.Trust) ? 0 : 1;

@@ -153,11 +153,12 @@ public sealed partial class Engine
     void Murder(House host, House from, Person p)
     {
         Infamy(host, Balance.MurderShame); host.Mood(Color.Gold).AddLoyalty(-Balance.MurderGold); host.Mood(Color.Gold).AddFear(Balance.MurderFear); foreach (var x in host.Circle) x.AddLoyalty(-Balance.MurderCircle);
-        foreach (var x in Alive.Where(x => x != host)) x.Cause[host.Seat] = true; Offend(from, host);
+        foreach (var x in Alive.Where(x => x != host)) x.Cause[host.Seat] = true; Offend(from, host); from.Broken.Add(host.Seat);
         if (from.Relations[host.Seat] != Relation.War) { from.Relations[host.Seat] = host.Relations[from.Seat] = Relation.War; from.Cause[host.Seat] = false; }
         Show(HappeningKind.Hostage, NewsKind.War, $"{p.Name} ate at the table of {NameOf(host)} as a guest, and will not be coming home. {NameOf(from)} is at war with them, and every House in the Society has a just cause.", attacker: from.Seat, defender: host.Seat, detail: "killed");
         Replace(from, p);
     }
+    /// <summary>Whoever broke their word stands once in the list. A murderer stands there twice.</summary>
     static void Offend(House who, House by) { if (!who.Broken.Contains(by.Seat)) who.Broken.Add(by.Seat); }
 
     /// <summary>Breaks a truce for a new war. Whoever does it pays with their name.</summary>

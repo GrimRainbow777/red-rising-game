@@ -522,7 +522,7 @@ sealed partial class Planner
         {
             if (!r.Alive || r.Human && progress < Balance.Welcome(skill, v.Map)) continue;
             bool touches = v.Regions.Any(x => x.Owner == r.Seat && v.Borders(x.Id));
-            if (r.Relation == Relation.War && !r.Claiming && !me.Claiming && WantsPeace(r, total, touches) && !r.Remembers && rng.Chance(gentle ? .25 : .45)) OfferPeace(r);
+            if (r.Relation == Relation.War && !r.Claiming && !me.Claiming && WantsPeace(r, total, touches) && !r.Remembers && !Blood(r) && rng.Chance(gentle ? .25 : .45)) OfferPeace(r);
             var champion = r.Circle.Serving(Office.Heir);
             int my = (me.Holder(Office.Heir)?.Blade ?? 0) + (me.Id == HouseId.Bellona ? 1 : 0), his = (champion?.Blade ?? 5) + (r.Id == HouseId.Bellona ? 1 : 0);
             // To the death only when the odds are clear, because the own champion may be the one who dies.
