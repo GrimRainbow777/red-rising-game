@@ -51,7 +51,7 @@ public partial class HcLive : Control
     /// <summary>During a film nothing is said but what the film says itself. Bar is the height of the bar above the picture, if the film needs one for itself. Then the place and the sign make room.</summary>
     public void Caption(string head, string text, float bar)
     {
-        if (bar != this.bar) { this.bar = bar; Look(); } if (now is not { } n || form == Form.Off) return; note.Leave(); if (head == "" || form == Form.Own) { Quiet(); said = ""; return; } if (said == head + text) return; bool fresh = said == "" || !said.StartsWith(head); said = head + text; Say(null, head, text, fresh);
+        if (bar != this.bar) { this.bar = bar; body.QueueRedraw(); front.QueueRedraw(); } if (now is not { } n || form == Form.Off) return; note.Leave(); if (head == "" || form == Form.Own) { Quiet(); said = ""; return; } if (said == head + text) return; bool fresh = said == "" || !said.StartsWith(head); said = head + text; Say(null, head, text, fresh);
     }
     string said = ""; float bar;
     /// <summary>The film is over and the map is back: now the story may be told to its end.</summary>
@@ -131,7 +131,7 @@ public partial class HcLive : Control
     /// <summary>The frame draws together and hangs on the wall again as the small HC.</summary>
     void Closing(float dt) { shut += dt; body.QueueRedraw(); if (shut > .46f) Visible = false; }
 
-    void Look() { bool live = form == Form.Live; var m = (ShaderMaterial)glass.Material; m.SetShaderParameter("strength", 1f); m.SetShaderParameter("red", taken ? 1f : 0); m.SetShaderParameter("words", Size.Y > 0 ? bar / Size.Y : 0); glass.Visible = live && open; still.Visible = open && !first && form == Form.Own && signal == Signal.Black; ticker.Visible = live && open && signal != Signal.Black; body.QueueRedraw(); front.QueueRedraw(); }
+    void Look() { bool live = form == Form.Live; var m = (ShaderMaterial)glass.Material; m.SetShaderParameter("strength", 1f); m.SetShaderParameter("red", taken ? 1f : 0); glass.Visible = live && open; still.Visible = open && !first && form == Form.Own && signal == Signal.Black; ticker.Visible = live && open && signal != Signal.Black; body.QueueRedraw(); front.QueueRedraw(); }
     /// <summary>The Society stands behind its slab of marble. On the other channels whoever speaks stands beside the plate.</summary>
     public void Lay()
     {
@@ -152,7 +152,7 @@ public partial class HcLive : Control
         {
             var line = taken ? Hc.Live with { A = .85f } : signal == Signal.Bought && !own ? Ui.Accent with { A = .8f } : White; Bezel(on, all, p); on.DrawRect(p, line, false, 1); foreach (int x in new[] { 0, 1 }) foreach (int y in new[] { 0, 1 }) { var c = p.Position + p.Size * new Vector2(x, y); Vector2 a = new(x == 0 ? 16 : -16, 0), b = new(0, y == 0 ? 16 : -16); on.DrawLine(c, c + a, Colors.White, 2); on.DrawLine(c, c + b, Colors.White, 2); }
             // A little shade under the words at the top.
-            if (!own) { if (bar == 0) Shade(on, new(p.Position, new(p.Size.X, 92)), .50f, 0); Shade(on, new(p.Position.X, p.End.Y - Foot - 150, p.Size.X, 150), 0, .55f); if (!first) Head(on, p); }
+            ((ShaderMaterial)glass.Material).SetShaderParameter("words", bar / Size.Y); if (!own) { if (bar == 0) Shade(on, new(p.Position, new(p.Size.X, 92)), .50f, 0); Shade(on, new(p.Position.X, p.End.Y - Foot - 150, p.Size.X, 150), 0, .55f); if (!first) Head(on, p); }
         }
         if (!first) Steps(on, p);
         if (power > 0) { float h = p.Size.Y * (1 - dark) * .5f; on.DrawRect(new(0, 0, Size.X, p.GetCenter().Y - h), Colors.Black with { A = Math.Min(1, dark * 1.4f) * (form == Form.Own ? .0f : 1) }); on.DrawRect(new(0, p.GetCenter().Y + h, Size.X, Size.Y), Colors.Black with { A = Math.Min(1, dark * 1.4f) * (form == Form.Own ? .0f : 1) }); }
