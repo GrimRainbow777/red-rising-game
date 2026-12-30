@@ -69,7 +69,7 @@ public partial class MapStage
     }
 
     static readonly (float Orbit, string Far)[] steps = [(3.4f, "0.4"), (5.2f, "0.7"), (7.4f, "1"), (9.6f, "1.5"), (11.35f, "2.8"), (13.6f, "5.2"), (16.4f, "9.6"), (20.5f, "19"), (24f, "30")];
-    int axis = -1; readonly List<(Vector2 At, string Far)> marksOut = [];
+    int axis = -1; double axisSince; readonly List<(Vector2 At, string Far)> marksOut = [];
     /// <summary>A ruler from the Sun outwards with the distance of every orbit, where the Earth is at 1. It lies where the fewest planets, names and fleets are in its way, and moves only for a much better place.</summary>
     void Distances(Layer l)
     {
@@ -78,14 +78,16 @@ public partial class MapStage
         {
             float sum = 0; Vector2 last = solar.SunAt; foreach (var (r, _) in steps) { if (Seen(r, way) is not { } p || !room.HasPoint(p)) { sum += r > 18 ? .25f : 1.5f; continue; } sum += 2 - Clearance(p, 24) - Clearance(p + new Vector2(16, -8), 14); if (p.DistanceTo(last) < 26) sum += .8f; last = p; foreach (var b in berths) if (b.Grow(8).HasPoint(p)) sum += 1; } return sum;
         }
-        int best = axis; float least = axis < 0 ? 1e9f : Cost(axis) - 2; for (int i = 0; i < ways; i++) if (Cost(i) is var c && c < least) { least = c; best = i; } if (axis < 0 || !Flying) axis = best;
+        // Only a few places are tried in every frame. A new one fades in.
+        bool anew = axis < 0; int best = axis; float least = anew ? 1e9f : Cost(axis) - 2; for (int i = anew ? 0 : (int)(Godot.Engine.GetProcessFrames() % 12); i < ways; i += anew ? 1 : 12) if (Cost(i) is var c && c < least) { least = c; best = i; }
+        if (best != axis && (anew || !Flying)) { axis = best; axisSince = anew ? -1 : clock; } float on = MapGeo.Smooth(0, .5f, (float)(clock - axisSince));
         marksOut.Clear(); foreach (var (r, far) in steps) if (Seen(r, axis) is { } p && room.Grow(4).HasPoint(p)) marksOut.Add((p, far)); if (marksOut.Count < 2) return;
-        Vector2 from = solar.SunAt, to = marksOut[^1].At, d = (to - from).Normalized(), n = new(-d.Y, d.X); to += d * 10; const int parts = 48; for (int i = 0; i < parts; i++) { Vector2 a = from.Lerp(to, i / (float)parts), b = from.Lerp(to, (i + 1f) / parts); l.Bar(a, b, 1, White.Alpha(.38f * Clearance((a + b) / 2, 16))); }
+        Vector2 from = solar.SunAt, to = marksOut[^1].At, d = (to - from).Normalized(), n = new(-d.Y, d.X); to += d * 10; const int parts = 48; for (int i = 0; i < parts; i++) { Vector2 a = from.Lerp(to, i / (float)parts), b = from.Lerp(to, (i + 1f) / parts); l.Bar(a, b, 1, White.Alpha(.38f * on * Clearance((a + b) / 2, 16))); }
         foreach (var (at, far) in marksOut)
         {
-            float a = Clearance(at, 16); l.Bar(at - n * 5, at + n * 5, 3.4f, Night.Alpha(.6f * a)); l.Bar(at - n * 5, at + n * 5, 1.4f, White.Alpha(.95f * a)); string s = far == marksOut[^1].Far ? far + " AU" : far; float w = Width(Ui.CondSemi, s, 14);
+            float a = on * Clearance(at, 16); l.Bar(at - n * 5, at + n * 5, 3.4f, Night.Alpha(.6f * a)); l.Bar(at - n * 5, at + n * 5, 1.4f, White.Alpha(.95f * a)); string s = far == marksOut[^1].Far ? far + " AU" : far; float w = Width(Ui.CondSemi, s, 14);
             // The number stands beside the ruler, on the side that is further right.
-            var side = n.X < 0 ? -n : n; if (MathF.Abs(n.X) < .3f) side = new(0, -1); var mid = at + side * (12 + w / 2 * MathF.Abs(side.X)); l.Write(Ui.CondSemi, new(mid.X - w / 2, mid.Y + 5), s, 14, White.Alpha(.9f * MapGeo.Smooth(.1f, .5f, Clearance(mid, 8))), dark: 1);
+            var side = n.X < 0 ? -n : n; if (MathF.Abs(n.X) < .3f) side = new(0, -1); var mid = at + side * (12 + w / 2 * MathF.Abs(side.X)); l.Write(Ui.CondSemi, new(mid.X - w / 2, mid.Y + 5), s, 14, White.Alpha(.9f * on * MapGeo.Smooth(.1f, .5f, Clearance(mid, 8))), dark: 1);
         }
     }
 }
