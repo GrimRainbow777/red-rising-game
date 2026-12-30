@@ -33,14 +33,14 @@ def flicker(p, q, s, hook=1.0):
 def tongue(r, line, wide, base, strands=5, high=.8, belly=.26, licks=(), root=.55, sharp=1.15, **more):
     """A tongue of fire. base: its height from root to tip. licks: smaller flames (place on the line, side, length) that part from it."""
     f = flame(belly, root, sharp); base = np.atleast_1d(base).astype(float); l = np.hypot(*np.diff(line, axis=0).T).sum(); n = len(line)
-    for at, side, long in licks:
+    for at, side, long in () if getattr(r, "gap", None) else licks:
         i = int(at * n); d = line[i] - line[i - 3]; d /= np.hypot(*d); m = np.array([-d[1], d[0]]) * side; p = line[max(0, i - 8)]; q = p + d * long * l * .92 + m * (wide * .75 + long * l * .42); g = flame(.3, .7, 1.1)
         r.stroke(bezier(p, p + d * long * l * .5 + m * wide * .55, p + d * long * l * .62 + m * long * l * .52, q, n=40), lambda t: wide * .56 * g(t), lambda t: wide * .56 * high * (.25 + .75 * g(t)), float(key(base, np.array([at], F))[0]) - 5, strands=3, depth=.2, groove=5, reach=3, fade=True, ink=3)
     r.stroke(line, lambda t: wide * f(t), lambda t: wide * high * (.2 + .8 * f(t)), base, strands=strands, depth=.2, groove=7, reach=4, fade=True, ink=3, **more)
 
 def blade(r, a, d0, d1, wide, base, high=1.0):
     """A straight ray: a long blade with an edge in the middle and two engraved lines."""
-    p, q = polar(a, d0), polar(a, d1); w = lambda t: wide * np.where(t < .62, 1 - .22 * t / .62, .78 * np.maximum(0, 1 - (np.clip(t, .62, 1) - .62) / .38) ** .9)
+    p, q = polar(a, d0), polar(a, d1); w = lambda t: wide * np.maximum(0, 1 - np.clip(t, 0, 1) ** 1.5) ** 1.05
     r.stroke(np.array([p, q]), w, lambda t: high * (w(t) + 2), base, groove=7, reach=4, ridge=1.0, ink=3)
 
 # ------------------------------------------------ the crown of rays
@@ -48,11 +48,11 @@ def crown(r):
     """The two outer layers: straight blades and long curling tongues between them. The longest ones fill the upper corners."""
     r.stuff = "outer"
     with r.both():
-        for a, b, gap, w, s in ((24, 24, 4, 19, .36), (43, 43, 14, 23, .32), (66, 65, 24, 24, -.30), (84, 85, 14, 21, .36), (102, 103, 10, 19, .38), (121, 122, 9, 18, .38), (140, 141, 12, 16, .38), (157, 157, 22, 12, .34)):
+        for a, b, gap, w, s in ((24, 24, 14, 19, .36), (43, 43, 30, 23, .32), (66, 65, 40, 24, -.30), (84, 85, 26, 21, .36), (102, 103, 22, 19, .38), (121, 122, 20, 18, .38), (140, 141, 24, 16, .38), (157, 157, 34, 12, .34)):
             tongue(r, flicker(polar(a, 104), polar(b, reach(b, gap)), s), w, (30, 46, 40, 18), licks=((.36, 1, .30), (.50, -1, .28)), sharp=.95)
     r.stuff = "blade"
     with r.both():
-        for a, gap, w in ((14, -2, 15), (33, -4, 19), (54.4, 12, 27), (75, 10, 21), (93, 8, 19), (112, 7, 18), (131, 9, 16), (149, 14, 13)): blade(r, a, 110, reach(a, gap), w, (52, 44, 20))
+        for a, gap, w in ((14, -2, 19), (33, -4, 25), (54.4, 10, 35), (75, 7, 29), (93, 6, 26), (112, 6, 24), (131, 8, 21), (149, 13, 17)): blade(r, a, 110, reach(a, gap), w, (52, 44, 20))
 
 def halo(r):
     """The inner layer behind the jaw: short flames that frame the lower face."""
@@ -66,7 +66,7 @@ LOCKS = [("516,246 528,218 548,198 566,176 562,156", 12, "inner"), ("517,254 540
 def hair(r):
     """Hair of fire, parted where the spear goes in. It sweeps along the brow and flares out at the temples."""
     with r.both():
-        for i, (line, w, stuff) in enumerate(LOCKS): r.stuff = stuff; tongue(r, curve(line, fine=14), w, (134, 140, 122, 96, 66), strands=6, belly=.42, root=.18, high=.75, licks=((.50, -1, .26), (.66, 1, .20)))
+        for i, (line, w, stuff) in enumerate(LOCKS): r.stuff = stuff; tongue(r, curve(line, fine=14), w, (134, 140, 122, 96, 66), strands=6, belly=.42, root=.18, high=.75, licks=((.50, -1, .26), (.66, 1, .20)) if i not in (4, 5) else ((.70, 1, .22),))
 
 # ------------------------------------------------ the face
 FACE = "512,250 560,254 602,280 626,322 633,372 628,422 614,470 592,516 564,556 538,576 512,581"
@@ -89,9 +89,9 @@ def face(r):
             r.stroke("536,408 554,417 578,421 602,414 620,394", (2, 4.5, 5.4, 4.4, 2), (3, 6, 8, 7, 3), (128, 130, 132, 130, 128), groove=3, k=5, how="join")
             r.carve("538,382 558,367 588,361 614,369 628,384", (1, 2.6, 3, 2.6, 1), (1, 6, 7, 6, 1))
         # Nose: a straight ridge that grows out of the brows.
-        up("512,350 512,390 512,430 512,456", (15, 9, 10, 12), (6, 24, 34, 38), sharp=.25); up("511,461 513,461", 10, 9)
+        up("512,338 512,374 512,410 512,440 512,456", (18, 11, 9, 10, 12), (0, 17, 29, 35, 38), sharp=.22); up("511,460 513,460", 12, 10)
         with r.both():
-            up("528,466 530,468", 8, 19); r.carve("518,476 526,475 534,478", (2, 4.6, 2), (2, 15, 3)); r.carve("538,454 543,465 540,477", (1, 2.8, 1.6), (1, 7, 4)); r.carve("544,482 557,496 564,510", (2, 6, 3), (1, 5, 1))
+            up("527,466 529,468", 8, 19); r.carve("518,476 526,475 534,478", (2, 4.6, 2), (2, 15, 3)); r.carve("538,454 543,465 540,477", (1, 2.8, 1.6), (1, 7, 4)); r.carve("544,482 557,496 564,510", (2, 6, 3), (1, 5, 1))
         r.carve("512,480 512,492", (4, 7), (5, 3))
         # Mouth: full, closed, the corners a little down.
         r.stuff = "lips"
@@ -107,37 +107,56 @@ def tears(r):
     """Molten gold: it runs from the eyes over the cheeks and gathers in drops. The two sides are not alike."""
     r.stuff = "tear"
     run = lambda line, w, d: ride(r, line, w, d, sink=3, groove=6, reach=3, ink=3)
-    run("582,418 588,444 594,470 592,504 581,538 572,562", (3.5, 5, 5.5, 5, 5, 9), (7, 8, 8, 8, 8, 13)); run("552,415 548,438 551,462 561,484", (2, 3.4, 3.6, 7), (4, 6, 6, 10))
-    run("442,418 436,444 430,468 432,496 441,524", (3.5, 5, 5, 5, 9.5), (7, 8, 8, 8, 13)); run("414,408 407,430 405,454", (2, 3.4, 7), (4, 6, 10))
+    run("582,418 588,444 593,470 590,504 578,536 567,556", (3.5, 5, 5.5, 5, 5, 9), (7, 8, 8, 8, 8, 13)); run("552,415 548,438 551,462 561,484", (2, 3.4, 3.6, 7), (4, 6, 6, 10))
+    run("442,418 437,444 433,468 438,496 449,522", (3.5, 5, 5, 5, 9.5), (7, 8, 8, 8, 13)); run("414,408 407,430 405,454", (2, 3.4, 7), (4, 6, 10))
 
 # ------------------------------------------------ the spear
 def shaft(r):
     """The shaft comes from above over the crown and goes in where the hair parts. The brow is cracked, and it glows in the cracks."""
     r.stuff = "crack"
-    for line, w in (("512,280! 507,298! 515,312! 509,327! 512,340", 3.2), ("505,282! 494,293! 492,305! 479,314! 474,326", 2.8), ("519,282! 531,292! 533,303! 548,311! 552,320", 2.8), ("493,304! 496,315! 491,324", 1.6), ("533,302! 530,313! 536,322", 1.6), ("514,311! 521,318! 520,327", 1.5), ("480,313! 470,312! 464,317", 1.4)):
-        ride(r, line, lambda t, w=w: w * (1 - t) ** .6 + .3, .4, sink=5, groove=3, reach=1.3, steep=1.5)
+    for line, w in (("512,280! 507,298! 515,312! 509,327! 512,342", 2.6), ("505,282! 494,293! 492,305! 479,314! 474,328", 2.1), ("519,282! 531,292! 533,303! 548,311! 552,322", 2.1), ("493,304! 496,315! 491,324", 1.2), ("533,302! 530,313! 536,322", 1.2), ("514,311! 521,318! 520,327", 1.2), ("480,313! 470,312! 464,317", 1.1)):
+        p = curve(line); d = np.gradient(p, axis=0); d /= np.hypot(*d.T)[:, None] + 1e-6; n = np.stack([-d[:, 1], d[:, 0]], 1) * (w * (1 - np.linspace(0, 1, len(p))) ** .6 + .3)[:, None]
+        r.carve(p, (w * 1.7, w * 1.3, .7), (9, 7, 2), sharp=.5); r.tint(np.concatenate([p + n, (p - n)[::-1]]), "crack")
     r.stuff = "skin"
     for a, l in ((100, 15), (135, 17), (170, 13), (205, 14), (240, 17), (275, 15)):                 # torn metal around the hole
         c, q = math.cos(math.radians(a - 5)), math.sin(math.radians(a - 5)); r.stroke([(512 + c * 5, 276 + q * 5), (512 + c * l, 276 + q * l)], (6, 5, .6), (9, 9, 2), (150, 146), ridge=.7, groove=3, reach=2, ink=2)
-    r.stuff = "spear"; r.stroke("512,72 512,170 512,276", 8.5, 12, (62, 128, 150), groove=9, reach=5, ink=5)
-    for y in range(120, 266, 9): r.carve([(504, y + 5), (520, y - 4)], 1.5, 2.6)
+    r.stuff = "spear"; r.stroke("512,84 512,176 512,276", 8.5, 12, (66, 130, 150), groove=9, reach=5, ink=5)
+    for y in range(119, 266, 9): r.carve([(504, y + 5), (520, y - 4)], 1.5, 2.6)
     r.stuff = "tear"
-    for y, w, z in ((92, 12, 74), (108, 11, 84), (186, 12, 136), (196, 10, 138)): r.stroke([(512 - w + 5, y), (512 + w - 5, y)], 5, 10, z, groove=4, reach=2)
-    r.stuff = "spear"; r.plate("512,40! 522,62 518,84 506,84 502,62", 20, soft=10, base=52, sharp=True, how="lay")
+    for y, w, z in ((94, 12, 78), (107, 11, 86), (186, 12, 136), (196, 10, 138)): r.stroke([(512 - w + 5, y), (512 + w - 5, y)], 5, 10, z, groove=4, reach=2, ink=3)
+    r.stuff = "spear"; r.plate("512,54! 521,70 518,88 506,88 503,70", 20, soft=10, base=52, sharp=True, how="lay")
 
 def point(r):
     """The head of the spear comes out below the chin and points into the tip of the triangle."""
     r.stuff = "spear"; r.stroke("512,560 512,652", (10, 9), 14, (70, 62), groove=8, reach=4, ink=5)
-    with r.both(): r.plate("514,640 534,634 552,618! 556,640 540,656 516,664", 14, soft=9, base=48, sharp=True, how="lay", ink=4)
-    r.plate(mirrored("512,650 522,656 532,676 541,706 540,738 530,784 520,838 512,894!"), 34, soft=32, base=40, sharp=True, tilt=(0, .11), how="lay", groove=8, reach=5, ink=5)
-    with r.both(): r.carve("518,672 527,706 526,744 515,820", (1, 2, 2, .6), (1, 4, 4, 1))
+    with r.both(): r.plate("514,644 534,640 552,626 562,604! 569,634 555,658 534,669 514,668", 15, soft=10, base=52, sharp=True, how="lay", ink=4)
+    r.plate(mirrored("512,650 524,656 537,678 547,708 545,742 533,790 521,842 512,896!"), 34, soft=32, base=40, sharp=True, tilt=(0, .11), how="lay", groove=8, reach=5, ink=5)
+    with r.both(): r.carve("520,674 532,708 530,748 516,828", (1, 2.2, 2.2, .6), (1, 4, 4, 1))
     r.stuff = "tear"
-    for y, w, z in ((600, 13, 78), (612, 11, 74), (654, 12, 70)): r.stroke([(512 - w + 5, y), (512 + w - 5, y)], 5, 10, z, groove=4, reach=2)
+    for y, w, z in ((600, 13, 78), (612, 11, 74), (654, 12, 70)): r.stroke([(512 - w + 5, y), (512 + w - 5, y)], 5, 10, z, groove=4, reach=2, ink=3)
     ride(r, "503,664 498,700 502,742 499,772", (3, 4.4, 3.4, 8), (5, 7, 6, 11), sink=2, ink=3); ride(r, "520,664 525,692 523,716", (2.6, 3.4, 6.6), (5, 6, 9), sink=2, ink=3)
 
 def draw(r): crown(r); halo(r); point(r); face(r); hair(r); shaft(r); tears(r)
-def mark(r): draw(r)
-def small(r): r.shape([(512 + 200 * math.cos(t), 400 + 200 * math.sin(t)) for t in np.linspace(0, 6.28, 50)], 0)
+def mark(r):
+    """The sun in one color: rays, hair and spear from the relief, the face in few large shapes."""
+    crown(r); halo(r); point(r); r.shape(mirrored(FACE), 7)
+    with r.both():
+        r.cut("529,384 541,364 570,350 601,347 627,358 641,378", (3, 8, 9, 8, 6, 1))                                               # brow
+        r.hole("531,407! 548,402 570,400 592,397 622,388! 610,408 584,420 554,417"); r.shape("560,402 588,399 586,410 574,415 563,411", 0)      # the open slit of the eye
+        r.cut("541,389 562,374 590,369 616,378", (1, 2.6, 2.6, 1)); r.cut("531,392 529,424 527,444", (.6, 3, .6)); r.cut("542,453 547,466 540,479 527,481 517,476", (1, 3.4, 4, 4, 2))
+        r.cut("626,460 606,494 580,526", (.6, 4, .6))
+    r.hole(mirrored("512,499 521,493 531,495 546,502 564,513 540,511 524,509 512,511")); r.hole(mirrored("512,518 524,516 540,517 556,517 545,529 528,536 512,538")); r.cut("494,549 512,552 530,549", (.8, 3, .8))
+    hair(r); shaft(r); r.cut("512,300! 507,312! 515,322! 511,338", (4, 3.4, 2.4, .8)); r.cut("498,296! 490,306! 476,318", (3.4, 2.6, .8)); r.cut("526,296! 534,306! 550,316", (3.4, 2.6, .8)); tears(r)
+
+def small(r):
+    """For 16 to 40 pixels: a disk with two half closed eyes that weep, broad rays, the spear above and below."""
+    o = np.linspace(0, 6.2832, 60, endpoint=False); C = np.array([512, 452.]); at = lambda a, d: C + d * np.array([math.sin(math.radians(a)), -math.cos(math.radians(a))])
+    with r.both():
+        for a, d, w in ((26, 470, 74), (54, 610, 84), (83, 500, 74), (111, 450, 66), (139, 420, 56)): r.stroke(np.array([at(a, 236), at(a, d)]), lambda t, w=w: w * (1 - t) + .5, ink=20)
+    r.shape(np.stack([C[0] + 250 * np.cos(o), C[1] + 256 * np.sin(o)], 1), 26)
+    r.shape("476,-30! 548,-30! 548,236! 476,236!", 24); r.shape("512,1050! 400,800 440,690! 584,690! 624,800", 26)
+    with r.both(): r.hole("550,414! 594,436 640,444 690,434 738,404! 726,458 690,490 640,500 590,488"); r.hole("648,520! 664,570 682,610 678,646 648,664 618,646 614,610 632,570")
+    r.hole("456,624 512,612 568,624 512,646")
 
 # ------------------------------------------------ metal and enamel
 STUFFS = {"blade": ((1.0, .34, .050), 1, .24, 0, 1.0), "outer": ((.78, .13, .018), 1, .27, 0, 1.0), "inner": ((1.0, .36, .060), 1, .28, 0, 1.0), "light": ((1.0, .50, .13), 1, .28, 0, 1.0), "skin": ((1.0, .58, .21), 1, .34, 0, .8), "lips": ((.95, .36, .10), 1, .26, 0, .7), "lash": ((.16, .03, .01), 1, .3, 0, .5),
