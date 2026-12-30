@@ -106,6 +106,8 @@ public partial class OfferPage : MenuPage
 {
     public override void Enter() => Learn();
     void Learn() => Menu.Main.Start(Teach.Lesson());
+    // The match that he offers is played on Mars, and there it lies, near and in its colors.
+    public override float Silver => .12f; public override Rect2 Sky(Vector2 size) { float d = size.Y * 1.5f; return new(Math.Max(size.X * .61f, Left + 860), (size.Y - d) * .40f, d, d); }
     public override void _Ready()
     {
         Teach.Offered = true; var col = Frame("Before you begin"); var box = Plate(col, 32); box.GetParent<Control>().Min(900).SizeFlagsHorizontal = SizeFlags.ShrinkBegin; var row = box.Add(Kit.Row(36));
@@ -119,7 +121,7 @@ public partial class OfferPage : MenuPage
 /// <summary>The tutorial for somebody who has already begun it: go on, start again, or pick a chapter.</summary>
 public partial class LessonsPage : MenuPage
 {
-    SaveInfo? kept; public override void Enter() { if (kept != null) GoOn(); else Start(0); }
+    SaveInfo? kept; public override float Silver => .12f; public override void Enter() { if (kept != null) GoOn(); else Start(0); }
     void GoOn() { if (Menu.Open(LocalMatch.LessonSave) is { }) { LocalMatch.Delete(LocalMatch.LessonSave); Menu.Go(new LessonsPage()); } }
     void Start(int chapter) => Menu.Main.Start(Teach.Lesson(chapter));
     public static SaveInfo? Kept() => LocalMatch.Saves().Find(s => s.Name == LocalMatch.LessonSave && s is { Problem: null, Over: false, Lesson: not null });
@@ -127,7 +129,7 @@ public partial class LessonsPage : MenuPage
     {
         kept = Kept(); var col = Frame("Tutorial"); var box = Plate(col, 28); box.GetParent<Control>().Min(980).SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         var (his, list) = Teach.Stage(box, kept != null ? "There you are, dominus" : "Once more, dominus, with feeling", kept is { Lesson: { } l } ? $"We stopped in chapter {l.Chapter + 1}, “{Guide.Chapters[l.Chapter].Name}”. I have kept your chair warm." : "We can start from the beginning, or you pick the chapter that you want to hear again.", 264);
-        his.Add(Kit.Gap(0)); Teach.Address(his, false); his.Add(Kit.Gap(0)); if (kept != null) his.Add(Kit.Button("Go on", GoOn, look: Look.Primary, icon: "play")).Min(0, 48); his.Add(Kit.Button("Start from the beginning", () => Start(0), look: kept == null ? Look.Primary : Look.Normal, icon: "undo")).Min(0, 48);
+        his.Add(Kit.Gap(0)); Teach.Address(his, false); box.Add(Kit.Gap(6)); var row = box.Add(Kit.Row(10)); if (kept != null) row.Add(Kit.Button("Go on", GoOn, look: Look.Primary, icon: "play")).Grow().Min(0, 48); row.Add(Kit.Button("Start from the beginning", () => Start(0), look: kept == null ? Look.Primary : Look.Normal, icon: "undo")).Grow().Min(0, 48);
         list.Add(Kit.Heading("Or start at a chapter")); Teach.Chapters(list, kept?.Lesson!.Learned ?? (Teach.Done ? [.. Enumerable.Range(0, Guide.Chapters.Length)] : []), kept?.Lesson!.Chapter ?? -1, n => { if (n == kept?.Lesson!.Chapter) GoOn(); else Start(n); }, "Click to start a new tutorial match here.");
     }
 }

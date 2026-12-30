@@ -26,10 +26,10 @@ public partial class CityHud : Control
     {
         // The shadow lies below the markers, which this control draws itself.
         shade = this.Add(new Shade { ShowBehindParent = true }).Fill(); title = this.Add(Kit.Col(0)).Quiet(); card = this.Add(Plate(16, 13).Quiet()); menu = this.Add(Plate(16, 14)); hint = this.Add(new Ribbon()).Quiet(); bubble = this.Add(new PanelContainer()).Quiet(); bubble.AddThemeStyleboxOverride("panel", Ui.Box(Ui.Silver)); menu.MouseFilter = MouseFilterEnum.Stop; bubble.Visible = card.Visible = menu.Visible = title.Visible = hint.Visible = false;
-        var ways = hint.Add(Kit.Pad(74, 0, 74, 0).Quiet()).Add(Kit.Row(7)).Quiet().Min(0, 30); foreach (var (how, what) in new[] { ("Drag", "to turn"), ("Right button or WASD", "to move"), ("Wheel", "down to the streets"), ("Point at people", "to hear them") }) { if (ways.GetChildCount() > 0) ways.Add(Kit.Pad(9, 0, 9, 0).Quiet()).Add(new ColorRect { Color = Ui.Line }.Min(1, 13).Mid().Quiet()); ways.Add(Kit.Label(how, 15, Ui.Text, Ui.Semi)).Quiet(); ways.Add(Kit.Label(what, 15, new("c3c5c9"))).Quiet(); }
+        var ways = hint.Add(Kit.Pad(36, 0, 36, 0).Quiet()).Add(Kit.Row(6)).Quiet().Min(0, 30); foreach (var (how, what) in new[] { ("Drag", "to turn"), ("Right button or WASD", "to move"), ("Wheel", "down to the streets"), ("Point at people", "to hear them") }) { if (ways.GetChildCount() > 0) ways.Add(Kit.Pad(8, 0, 8, 0).Quiet()).Add(new ColorRect { Color = Ui.Line }.Min(1, 13).Mid().Quiet()); ways.Add(Kit.Label(how, 14, Ui.Text, Ui.Semi)).Quiet(); ways.Add(Kit.Label(what, 14, new("c3c5c9"))).Quiet(); }
     }
     /// <summary>How to move about is told on arrival, on the same dark ribbon that says where one is, right above it.</summary>
-    partial class Ribbon : PanelContainer { public Ribbon() => AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); public override void _Draw() => Hud.Band(this, new(default, Size), Ui.Faint, .86f, 70); }
+    partial class Ribbon : PanelContainer { public Ribbon() => AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); public override void _Draw() => Hud.Band(this, new(default, Size), Ui.Faint, .86f, 36); }
     static PanelContainer Plate(int x, int y) { var p = new PanelContainer(); var s = Kit.Glass(0); s.BgColor = new(s.BgColor, .94f); s.ContentMarginLeft = s.ContentMarginRight = x; s.ContentMarginTop = s.ContentMarginBottom = y; p.AddThemeStyleboxOverride("panel", s); return p; }
 
     /// <summary>Called when a city opens and after every order, and with null when it closes.</summary>
@@ -157,12 +157,13 @@ public partial class CityHud : Control
             if (m.Icon == "" || cam.IsPositionBehind(m.At)) continue; float d = cam.GlobalPosition.DistanceTo(m.At); var p = cam.UnprojectPosition(m.At) / pixels; if (!new Rect2(room.Position, room.Size).Grow(-6).HasPoint(p) || title.Visible && title.GetRect().Grow(20).HasPoint(p)) continue;
             spots[m] = (p, shown * MapGeo.Smooth(26, 90, d) * (m == hot || m == open ? 1 : .9f));
         }
-        if (open != null) { if (spots.TryGetValue(open, out var s)) { menu.Visible = true; menu.Size = menu.GetCombinedMinimumSize(); menu.Position = Beside(s.At, menu.Size, room, open.Reach + 34, 46); } else menu.Visible = false; }
+        if (open != null) { if (spots.TryGetValue(open, out var s)) { menu.Visible = true; menu.Size = menu.GetCombinedMinimumSize(); menu.Position = Beside(s.At, menu.Size, room, open.Reach + 34, Turned(open, s.At) ? open.Reach + 34 : 46); } else menu.Visible = false; }
         Chat(cam, dt, ready, pixels); QueueRedraw();
     }
     static Vector2 Beside(Vector2 p, Vector2 size, Rect2 room, float off, float back = 0) { var q = p + new Vector2(off, -size.Y / 2); if (q.X + size.X > room.End.X) q.X = p.X - (back > 0 ? back : off) - size.X; return q.Clamp(room.Position, (room.End - size).Max(room.Position)).Round(); }
 
-    static bool Hits(Mark m, Vector2 pin, Vector2 at) => new Rect2(pin - new Vector2(20, 20), new(m.Reach + 24, 40)).HasPoint(at);
+    bool Turned(Mark m, Vector2 pin) => pin.X + m.Reach + 14 > stage.Clear.End.X;
+    bool Hits(Mark m, Vector2 pin, Vector2 at) => new Rect2(pin - new Vector2(Turned(m, pin) ? m.Reach + 4 : 20, 20), new(m.Reach + 24, 40)).HasPoint(at);
     /// <summary>The pointer is over the city. The ground below it is where the ray of the camera meets the land.</summary>
     public void Point(Vector2 at, Vector3? ground, (Vector3 From, Vector3 Way) ray)
     {
@@ -222,12 +223,12 @@ public partial class CityHud : Control
         if (m.Zone == Zone.Barracks)
         {
             Order Make(int n) => new(OrderKind.Recruit) { Region = region, Amount = n }; if (game.Orders.FirstOrDefault(o => o.Kind == OrderKind.Recruit && o.Region == region) is { } planned) { Row("recruit", $"Raise {WindowParts.Count(planned.Amount, "legion", "legions")}", "", planned, ""); return; }
-            int can = Enumerable.Range(1, 5).LastOrDefault(n => game.Why(Make(n)) == null); foreach (int n in new[] { 1, 3, can }.Where(n => n > 0 && n <= Math.Max(1, can)).Distinct().Order()) Row("recruit", $"Raise {WindowParts.Count(n, "legion", "legions")}", "They defend this province at once", Make(n), "They can march next turn.");
+            int can = Enumerable.Range(1, Balance.MostRecruits).LastOrDefault(n => game.Why(Make(n)) == null); foreach (int n in new[] { 1, 5, can }.Where(n => n > 0 && n <= Math.Max(1, can)).Distinct().Order()) Row("recruit", $"Raise {WindowParts.Count(n, "legion", "legions")}", "Ready next turn", Make(n), "They are ready after this turn's battles, and can march next turn.");
         }
         else
         {
             var (works, icon, name, have, effect) = m.Zone switch { Zone.Mine => (Works.Mines, "mine", "Build a mine", r.Mines, $"+{Balance.MineText(region)} each turn, before bonuses"), Zone.Market => (Works.Markets, "market", "Build a market", r.Markets, $"+{Balance.MarketYield:0.#} credits each turn, before bonuses"), _ => (Works.Forts, "fort", "Build a fort", r.Forts, $"Defenders fight {Balance.FortBonus * 100:0}% better") };
-            Row(icon, name, effect, new Order(OrderKind.Build) { Region = region, Works = works }, $"It stands from this turn on. A province has room for {Balance.MaxWorks}, and this one has {have}.");
+            Row(icon, name, effect, new Order(OrderKind.Build) { Region = region, Works = works }, $"It stands after this turn's battles. A province has room for {Balance.MaxWorks}, and this one has {have}.");
         }
         void Row(string icon, string name, string effect, Order o, string tip) => col.Add(game.Order(icon, name, effect, o, tip));
     }
@@ -239,7 +240,7 @@ public partial class CityHud : Control
     public override void _Draw()
     {
         // From the place whose orders are open a line leads to them.
-        if (open != null && menu.Visible && spots.TryGetValue(open, out var from)) { var r = menu.GetRect(); bool right = r.Position.X > from.At.X; float past = right ? open.Reach + 8 : -20; this.Thread(from.At + new Vector2(past, 0), new(right ? r.Position.X : r.End.X, Math.Clamp(from.At.Y, r.Position.Y + 8, r.End.Y - 8)), new(Ui.Silver, from.Alpha)); }
+        if (open != null && menu.Visible && spots.TryGetValue(open, out var from)) { var r = menu.GetRect(); bool right = r.Position.X > from.At.X; bool turned = Turned(open, from.At); float past = right ? turned ? 20 : open.Reach + 14 : turned ? -open.Reach - 14 : -20; this.Thread(from.At + new Vector2(past, 0), new(right ? r.Position.X : r.End.X, Math.Clamp(from.At.Y, r.Position.Y + 8, r.End.Y - 8)), new(Ui.Silver, from.Alpha)); }
         Leash(); foreach (var (m, (at, a)) in spots) if (m != hot && m != open) Pin(m, at.Round(), a, false); foreach (var (m, (at, a)) in spots) if (m == hot || m == open) Pin(m, at.Round(), a, true);
     }
     /// <summary>A small plate with the sign of the place, on a pole that stands on its roof, and beside it the name in the lettering of a chart, over what is there. A line in the metal of the House means that orders can be given.</summary>
@@ -248,8 +249,10 @@ public partial class CityHud : Control
         float s = lit ? 18 : 16; Color White(float k) => new(1, 1, 1, k * a); this.Thread(at + new Vector2(0, s), at + new Vector2(0, s + 17), White(.9f)); DrawCircle(at + new Vector2(0, s + 18), 3.4f, new(0, 0, 0, .5f * a), true, -1, true); DrawCircle(at + new Vector2(0, s + 18), 2.1f, White(1), true, -1, true);
         var box = new Rect2(at - new Vector2(s, s), new(2 * s, 2 * s)); DrawRect(box.Grow(1), new(0, 0, 0, .35f * a)); DrawRect(box, lit ? new(Ui.Silver, a) : new(.045f, .048f, .056f, .88f * a)); if (!lit) DrawRect(box.Grow(-.5f), White(m.Orders ? .62f : .34f), false, 1);
         if (m.Orders) DrawRect(new(at.X - s, at.Y + s - 3, 2 * s, 3), new(Ui.Accent, a)); float k = lit ? 25 : 22; DrawTextureRect(Ui.Icon(m.Icon), new Rect2(at - new Vector2(k, k + (m.Orders ? 2 : 0)) / 2, new(k, k)), false, lit ? new(Ui.Onyx, a) : White(1));
-        // Three pieces of a line count the works, as they do on the panel of the province.
-        float x = at.X + s + 7; bool more = m.Works >= 0 || m.Tally != ""; this.Write(Ui.Head, 13, m.Tag, new(x, at.Y + (more ? -1 : 5)), White(1)); if (m.Tally != "") this.Write(Ui.CondSemi, 16, m.Tally, new(x, at.Y + 15), White(1));
-        if (m.Works >= 0) for (int i = 0; i < Balance.MaxWorks; i++) { var p = new Rect2(x + i * 17, at.Y + 6, 14, 3); DrawRect(p.Grow(1), new(0, 0, 0, .5f * a)); DrawRect(p, i < m.Works ? White(1) : White(.34f)); }
+        // The name lies on a strip of the same plate, which fades out behind it. At the edge of the picture it stands on the left. Three pieces of a line count the works, as they do on the panel of the province.
+        bool left = Turned(m, at); float side = left ? -1 : 1, near = at.X + side * s, end = at.X + side * m.Reach, soft = end + side * 22; var dark = new Color(.045f, .048f, .056f, .80f * a); var none = dark with { A = 0 }; DrawRect(new Rect2(near, at.Y - 16, end - near, 32).Abs(), dark); DrawPolygon([new(end, at.Y - 16), new(soft, at.Y - 16), new(soft, at.Y + 16), new(end, at.Y + 16)], [dark, none, none, dark]);
+        void Say(Font f, int size, string text, float y) => this.Write(f, size, text, new(MathF.Round(left ? near - 7 - f.GetStringSize(text, fontSize: size).X : near + 7), y), White(1));
+        Say(Ui.Head, 13, m.Tag, at.Y + (m.Works >= 0 || m.Tally != "" ? -1 : 5)); if (m.Tally != "") Say(Ui.CondSemi, 16, m.Tally, at.Y + 14);
+        if (m.Works >= 0) for (int i = 0; i < Balance.MaxWorks; i++) DrawRect(new(left ? near - 7 - 48 + i * 17 : near + 7 + i * 17, at.Y + 7, 14, 3), i < m.Works ? White(1) : White(.34f));
     }
 }
