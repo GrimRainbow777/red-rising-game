@@ -1,0 +1,97 @@
+using Godot;
+using RedRising.Rules;
+
+namespace RedRising;
+
+/// <summary>
+/// The pictures of the HC. They are read in the background, so that nothing ever waits for them, and only those that somebody shows stay in memory.
+/// Take returns null until a picture is there. A picture that does not exist stays null forever, and then the pyramid turns.
+/// </summary>
+public static class Footage
+{
+    static readonly Dictionary<string, Texture2D> held = []; static readonly HashSet<string> asked = [], missing = []; static int users;
+    static string Path(string key) => $"res://assets/footage/{key}.webp";
+    static bool Has(string key) => ResourceLoader.Exists(Path(key));
+    /// <summary>The key of the file for a story: the picture of its province, or one of the versions of its subject, picked by the turn.</summary>
+    public static string Of(Story s)
+    {
+        string key = s.Footage == "place" ? s.Region >= 0 ? $"place_{s.Region}" : "senate" : s.Footage; if (Has(key + "_1")) { int n = 1; while (Has($"{key}_{n + 1}")) n++; int pick = (s.Turn + s.Key.Sum(c => c) + Math.Max(0, s.Region)) % n + 1; return $"{key}_{pick}"; }
+        // While a place has no picture of its own, its world lends one.
+        if (Has(key) || s.Footage != "place" || s.Region < 0) return key; var near = Enumerable.Range(0, Lore.Regions.Length).Where(r => Lore.Regions[r].World == Lore.Regions[s.Region].World && Has($"place_{r}")).ToList(); return near.Count > 0 ? $"place_{near[(s.Region + s.Turn) % near.Count]}" : key;
+    }
+    public static Texture2D? Take(string key)
+    {
+        if (held.TryGetValue(key, out var t)) return t; if (missing.Contains(key)) return null; string path = Path(key);
+        if (!asked.Contains(key)) { if (key == "" || !ResourceLoader.Exists(path) || ResourceLoader.LoadThreadedRequest(path) != Error.Ok) { missing.Add(key); return null; } asked.Add(key); return null; }
+        switch (ResourceLoader.LoadThreadedGetStatus(path)) { case ResourceLoader.ThreadLoadStatus.InProgress: return null; case ResourceLoader.ThreadLoadStatus.Loaded: asked.Remove(key); if (ResourceLoader.LoadThreadedGet(path) is Texture2D got) return held[key] = got; break; }
+        asked.Remove(key); missing.Add(key); return null;
+    }
+    /// <summary>True when there is nothing to wait for.</summary>
+    public static bool Settled(string key) => held.ContainsKey(key) || missing.Contains(key);
+    /// <summary>Whoever shows pictures says so, and lets go when it closes. The last one takes all pictures out of memory.</summary>
+    public static void Hold() => users++;
+    public static void Release() { if (--users > 0) return; users = 0; held.Clear(); missing.Clear(); }
+    /// <summary>A long evening before the HC does not collect every picture there is.</summary>
+    public static void Trim(ICollection<string> keep) { if (held.Count > 26) foreach (var k in held.Keys.Where(k => !keep.Contains(k)).ToList()) held.Remove(k); }
+}
+
+/// <summary>How the camera moves inside a picture: from one middle and zoom to another and slowly back, how far near things slide, how much the hand shakes, and what drifts through the air.</summary>
+public readonly record struct Move(Vector2 From, float Near, Vector2 To, float Far, float Slide = .008f, float Shake = 0, float Roll = 0, int Air = 0, float Seconds = 15)
+{
+    /// <summary>A battle shakes, a parade glides, the Senate is approached with respect.</summary>
+    public static Move Of(string footage, Channel c, int seed)
+    {
+        float way = seed % 2 == 0 ? 1 : -1; Vector2 P(float x, float y) => new(.5f + x * way, .5f + y);
+        var m = footage.Split('_')[0] switch
+        {
+            "battle" => new Move(P(-.035f, .02f), 1.18f, P(.04f, 0), 1.26f, .014f, 1, .006f, 1, 11), "rain" => new(P(-.02f, -.055f), 1.20f, P(.02f, .04f), 1.15f, .010f, .45f, .003f, 2, 13),
+            "uprising" => new(P(.04f, .02f), 1.20f, P(-.04f, 0), 1.25f, .016f, .9f, .008f, 1, 10), "raid" or "boarding" or "mutiny" => new(P(-.03f, .02f), 1.18f, P(.04f, -.01f), 1.28f, .018f, .8f, .010f, 1, 9), "massacre" or "gallows" => new(P(0, -.01f), 1.24f, P(0, .01f), 1.10f, .006f, .12f, 0, 4, 18),
+            "duel" or "circuit" => new(P(-.055f, .01f), 1.17f, P(.055f, 0), 1.22f, .018f, .12f, .010f, 6, 12), "triumph" or "praetorians" => new(P(-.065f, .01f), 1.16f, P(.065f, 0), 1.16f, .014f, 0, 0, 5, 18), "gala" or "drama" => new(P(.05f, 0), 1.14f, P(-.05f, 0), 1.17f, .012f, 0, 0, 6, 16),
+            "senate" or "throne" or "address" or "kneel" or "oath" or "ceremony" or "reform" => new(P(0, .015f), 1.08f, P(0, -.012f), 1.20f, .006f, 0, 0, 4, 18), "fleet" or "docks" or "pirate" => new(P(-.045f, .015f), 1.13f, P(.045f, -.015f), 1.17f, .014f, 0, .008f, 0, 19),
+            "mine" or "base" or "refuge" => new(P(.01f, -.045f), 1.17f, P(-.01f, .035f), 1.14f, .013f, .06f, 0, 4, 16), "ice" => new(P(-.05f, 0), 1.15f, P(.05f, .01f), 1.15f, .012f, .08f, 0, 3, 17), "weather" => new(P(-.03f, 0), 1.12f, P(.03f, 0), 1.16f, .010f, 0, 0, 3, 18), "legions" => new(P(-.055f, .01f), 1.15f, P(.055f, .01f), 1.18f, .016f, .14f, 0, 4, 14),
+            "strike" or "plague" or "relief" or "market" => new(P(-.045f, .01f), 1.13f, P(.045f, .005f), 1.17f, .012f, .1f, 0, 4, 15), _ => new(P(-.035f, .015f), 1.09f, P(.035f, -.01f), 1.16f, .009f, 0, 0, 0, 17),
+        };
+        // The Society never lets a hand hold the camera. The legions always do.
+        return c switch { Channel.Society => m with { Shake = m.Shake * .3f, From = new(.5f + (m.From.X - .5f) * .4f, m.From.Y), To = new(.5f + (m.To.X - .5f) * .4f, m.To.Y), Seconds = m.Seconds * 1.25f }, Channel.Legions => m with { Shake = Math.Max(m.Shake, .42f) }, Channel.Net => m with { Shake = Math.Max(m.Shake, .3f), Seconds = m.Seconds * .8f }, _ => m };
+    }
+    /// <summary>What the camera sees after so many seconds: the middle of the picture, zoom and roll, and how far near things have slid.</summary>
+    public (Vector4 Shot, Vector2 Slide) At(float t, int seed)
+    {
+        float s = .5f - .5f * MathF.Cos(MathF.PI * (t + Seconds * .12f) / Seconds), v = MathF.Sin(MathF.PI * (t + Seconds * .12f) / Seconds), zoom = Mathf.Lerp(Near, Far, s); var p = From.Lerp(To, s);
+        float N(float speed, int k) => MathF.Sin(t * speed + seed * 1.7f + k * 2.1f) * .6f + MathF.Sin(t * speed * 2.37f + k * 4.4f + seed) * .4f;
+        // A hand is never still, and now and then something hits the ground close by.
+        float hit = Shake > .4f ? MathF.Exp(-(t * .37f + seed * .13f) % 1 * 9) * Shake : 0; p += new Vector2(N(2.1f, 0) * .0042f + N(23, 1) * .0052f * hit, N(1.7f, 2) * .0050f + N(27, 3) * .0090f * hit) * Math.Max(Shake, .06f); float roll = Roll * N(.9f, 4) + Shake * .0035f * N(1.3f, 5) + hit * .004f * N(19, 6);
+        var slide = new Vector2((To.X - From.X >= 0 ? 1 : -1) * (s - .5f) * 2 * Slide + N(.7f, 7) * Slide * .25f, N(.6f, 8) * Slide * .35f + v * 0); float half = .5f / zoom + .004f + MathF.Abs(roll) * .3f + Slide;
+        return (new(Math.Clamp(p.X, half, Math.Max(half, 1 - half)), Math.Clamp(p.Y, half, Math.Max(half, 1 - half)), zoom, roll), slide);
+    }
+}
+
+/// <summary>One living picture, with a cut to the next. While a picture is still on its way the pyramid shows.</summary>
+public partial class HcFilm : ColorRect
+{
+    readonly ShaderMaterial look = MapArt.Material("hc_film"); readonly HcPyramid pyramid; string key = "", wanted = ""; Move move; int seed; float t, past; Texture2D? now; Channel taste;
+    public HcFilm() { Color = Colors.Black; Material = look; MouseFilter = MouseFilterEnum.Ignore; pyramid = this.Add(new HcPyramid()).Fill(); look.SetShaderParameter("dim", 0f); }
+    /// <summary>What a bought channel does to every picture.</summary>
+    public float Soft { set => look.SetShaderParameter("soft", value); }
+    /// <summary>True while the picture that was asked for has not arrived.</summary>
+    public bool Waits => wanted != "" && wanted != key; public bool Empty => now == null; public string Line { set => pyramid.Text = value; }
+    public void Show(string file, string footage, Channel channel, int seed)
+    {
+        wanted = file; next = (Move.Of(footage, channel, seed), seed, channel); if (file == key) Cut(now);
+    }
+    (Move, int, Channel) next;
+    void Cut(Texture2D? t)
+    {
+        if (now != null && t != null) { look.SetShaderParameter("was", now); look.SetShaderParameter("shot_was", last); past = 1; } (move, seed, taste) = next; (now, key, this.t) = (t, wanted, 0); if (t != null) look.SetShaderParameter("now", t);
+        look.SetShaderParameter("taste", (int)taste); look.SetShaderParameter("air", move.Air); look.SetShaderParameter("dim", t == null ? 0f : 1f); pyramid.Visible = t == null; pyramid.Clock = seed;
+        var near = t == null ? null : Footage.Take(key + "_near"); look.SetShaderParameter("has_deep", near == null ? 0f : 1f); if (near != null) look.SetShaderParameter("deep", near); deep = near != null;
+    }
+    Vector4 last; bool deep;
+    /// <summary>Called by whoever shows it, once for every picture that is drawn.</summary>
+    public void Step(float delta)
+    {
+        if (Waits) { var got = Footage.Take(wanted); if (got != null || Footage.Settled(wanted)) Cut(got); }
+        if (!deep && now != null && Footage.Take(key + "_near") is { } near) { look.SetShaderParameter("deep", near); look.SetShaderParameter("has_deep", 1f); deep = true; }
+        t += delta; past = Math.Max(0, past - delta / .45f); if (now == null) return; var (shot, slide) = move.At(t, seed); last = shot; look.SetShaderParameter("shot", shot); look.SetShaderParameter("slide", slide); look.SetShaderParameter("clock", t + seed % 50); look.SetShaderParameter("past", past * past * (3 - 2 * past));
+    }
+}
