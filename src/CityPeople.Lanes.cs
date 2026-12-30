@@ -11,16 +11,30 @@ public sealed partial class CityPeople
 
     readonly Dictionary<(int, int), List<int>> tiles = []; int tiled = -1; const float Tile = 48;
     /// <summary>Whether a point lies in a house. Nobody is put there, and nobody walks there.</summary>
-    bool Walled(Vector3 p, float margin = -.4f)
+    bool Walled(Vector3 p, float margin = -.4f) => House(p, margin) != null;
+    /// <summary>The house in which a point lies. One that stands on higher or lower floors than the point does not count.</summary>
+    (Vector2 At, Vector2 Front, float W, float D, float Top)? House(Vector3 p, float margin)
     {
         if (tiled != plan.Roofs.Count)
         {
             tiles.Clear(); tiled = plan.Roofs.Count; for (int i = 0; i < tiled; i++) { var r = plan.Roofs[i]; float h = (MathF.Sqrt(r.W * r.W + r.D * r.D)) / 2 + 1; for (int x = (int)MathF.Floor((r.At.X - h) / Tile); x <= (int)MathF.Floor((r.At.X + h) / Tile); x++) for (int y = (int)MathF.Floor((r.At.Y - h) / Tile); y <= (int)MathF.Floor((r.At.Y + h) / Tile); y++) (tiles.TryGetValue((x, y), out var l) ? l : tiles[(x, y)] = []).Add(i); }
         }
-        if (!tiles.TryGetValue(((int)MathF.Floor(p.X / Tile), (int)MathF.Floor(p.Z / Tile)), out var near)) return false;
-        foreach (int i in near) { var r = plan.Roofs[i]; if (r.Top < p.Y + 2 || p.Y < plan.Y(r.At) - 1) continue; var d = new Vector2(p.X, p.Z) - r.At; var f = r.Front.Normalized(); if (Math.Abs(d.Dot(f)) < r.D / 2 + margin && Math.Abs(d.Dot(new(-f.Y, f.X))) < r.W / 2 + margin) return true; }
-        return false;
+        if (!tiles.TryGetValue(((int)MathF.Floor(p.X / Tile), (int)MathF.Floor(p.Z / Tile)), out var near)) return null; float land = plan.Y(new(p.X, p.Z));
+        foreach (int i in near) { var r = plan.Roofs[i]; if (r.Top < p.Y + 2 || p.Y < Math.Min(plan.Y(r.At), land) - 1) continue; var d = new Vector2(p.X, p.Z) - r.At; var f = r.Front.Normalized(); if (Math.Abs(d.Dot(f)) < r.D / 2 + margin && Math.Abs(d.Dot(new(-f.Y, f.X))) < r.W / 2 + margin) return r; }
+        return null;
     }
+    /// <summary>The nearest place beside the house in which a point lies, or the point itself where it is free. It keeps its height above the ground.</summary>
+    Vector3 Beside(Vector3 p, float reach = 14)
+    {
+        for (int tries = 0; tries < 4 && House(p, .3f) is { } r; tries++)
+        {
+            var f = r.Front.Normalized(); var s = Side(f); var d = new Vector2(p.X, p.Z) - r.At; float u = d.Dot(f), v = d.Dot(s), du = r.D / 2 + .9f - Math.Abs(u), dv = r.W / 2 + .9f - Math.Abs(v); var o = du < dv ? f * (u < 0 ? -du : du) : s * (v < 0 ? -dv : dv); if (Math.Min(du, dv) > reach) return p;
+            var q = p + new Vector3(o.X, 0, o.Y); float up = p.Y - plan.Y(new(p.X, p.Z)), y = plan.Y(new(q.X, q.Z)) + up; p = Math.Abs(up) < 1.5f && Math.Abs(y - p.Y) < 9 ? q with { Y = y } : q;
+        }
+        return p;
+    }
+    /// <summary>Whether a point is under the ground, as on a slope too steep to follow, or in the edge of a deck.</summary>
+    bool Under(Vector3 p) { var q = new Vector2(p.X, p.Z); return plan.Ground && p.Y < plan.Bare(q) - .5f || plan.Plates.Any(k => p.Y < k.Y - .5f && p.Y > k.Y - 4 && k.Has(q)); }
     /// <summary>
     /// Sends people along a line, or around it when it is a ring. Place puts each point on the ground. Where a house, water or a step stands in the way the line is cut, and people turn around there.
     /// </summary>
@@ -29,11 +43,20 @@ public sealed partial class CityPeople
         var corners = ring ? line.Append(line[0]).ToArray() : [.. line]; float len = 0; for (int i = 0; i + 1 < corners.Length; i++) len += corners[i].DistanceTo(corners[i + 1]); if (len < 4) return;
         // Corners stay corners: every side is cut into pieces of its own.
         float step = Math.Clamp(len / 60, 3, 9); var at = new List<Vector3> { corners[0] }; for (int i = 0; i + 1 < corners.Length; i++) { int k = Math.Max(1, (int)(corners[i].DistanceTo(corners[i + 1]) / step)); for (int j = 1; j <= k; j++) at.Add(corners[i].Lerp(corners[i + 1], j / (float)k)); }
-        if (ring) at.RemoveAt(at.Count - 1); var on = place == null ? at : [.. at.Select(place)]; int n = on.Count; bool Bad(int i) { var p = on[i]; var q = on[(i + 1) % n]; return Walled(p) || Walled(p.Lerp(q, .5f)) || Math.Abs(p.Y - q.Y) > 1.2f + p.DistanceTo(q) * .7f || shut != null && shut(p); }
+        if (ring) at.RemoveAt(at.Count - 1); var on = at.Select(p => Beside(place == null ? p : place(p))).ToArray(); int n = on.Length; Func<Vector3, Vector3>? Grounded = place == null ? null : p => Beside(Ground(p)); bool Bad(int i) { var p = on[i]; var q = on[(i + 1) % n]; return Walled(p) || Walled(q) || Walled(p.Lerp(q, .5f)) || Math.Abs(p.Y - q.Y) > 1.2f + p.DistanceTo(q) * .7f || Wet(p) || Wet(q) || place != null && (Under(p) || Under(q)) || shut != null && shut(p); }
         int links = ring ? n : n - 1; var bad = new bool[links]; for (int i = 0; i < links; i++) bad[i] = Bad(i);
-        if (!bad.Any(b => b)) { if (ring) { Walk(life.Path(n > CityLife.Points ? on : line, n > CityLife.Points ? null : place), len, who, perHundred, side, 0, kerb); return; } }
-        int start = ring && bad.Any(b => b) ? Array.IndexOf(bad, true) : 0; var run = new List<Vector3>(); float far = 0; void Flush() { if (run.Count > 2 && far > 14) Walk(life.Path([.. run, .. Enumerable.Reverse(run).Skip(1).SkipLast(1)]), far * 2, who, perHundred / 2, side, 0, kerb); run.Clear(); far = 0; }
-        for (int k = 0; k < links; k++) { int i = (start + k) % links; if (bad[i]) { Flush(); continue; } var p = on[i]; var q = on[(i + 1) % n]; if (run.Count == 0) run.Add(p); run.Add(q); far += p.DistanceTo(q); if (far > 420) Flush(); } Flush();
+        if (!bad.Any(b => b)) { if (ring) { Walk(life.Path(on, Grounded), len, who, perHundred, side, 0, kerb); return; } }
+        int start = ring && bad.Any(b => b) ? Array.IndexOf(bad, true) : 0; var run = new List<Vector3>(); float far = 0; void Flush() { if (run.Count > 2 && far > 14) Walk(life.Path([.. run, .. Enumerable.Reverse(run).Skip(1).SkipLast(1)], Grounded), far * 2, who, perHundred / 2, side, 0, kerb); run.Clear(); far = 0; }
+        for (int k = 0; k < links; k++) { int i = (start + k) % links; if (bad[i]) { Flush(); continue; } var p = on[i]; var q = on[(i + 1) % n]; if (run.Count == 0) run.Add(p); run.Add(q); far += p.DistanceTo(q); if (far > 420 || run.Count > CityLife.Points / 2) Flush(); } Flush();
+    }
+
+    /// <summary>The street around a block at some distance from it, as those walk who go in file. Null where water, a slope or a large house is in the way.</summary>
+    public Vector3[]? Around(Block b, float off)
+    {
+        var c = b.Corners; var ring = Enumerable.Range(0, 4).Select(i => { Vector2 Out(Vector2 a, Vector2 e) { var d = (e - a).Normalized(); return new(d.Y, -d.X); } return c[i] + (Out(c[(i + 3) % 4], c[i]) + Out(c[i], c[(i + 1) % 4])) * off; }).ToArray(); float all = 0; for (int i = 0; i < 4; i++) all += ring[i].DistanceTo(ring[(i + 1) % 4]);
+        var way = new List<Vector3>(); var parts = ring.Select((p, i) => Math.Max(1, (int)(p.DistanceTo(ring[(i + 1) % 4]) / all * CityLife.Points))).ToArray(); parts[Array.IndexOf(parts, parts.Max())] += CityLife.Points - parts.Sum(); for (int i = 0; i < 4; i++) { var (p, q) = (ring[i], ring[(i + 1) % 4]); int n = parts[i]; for (int k = 0; k < n; k++) way.Add(Beside(On(p.Lerp(q, k / (float)n), .05f))); }
+        for (int i = 0; i < way.Count; i++) { var p = way[i]; var q = way[(i + 1) % way.Count]; if (Wet(p) || Under(p) || Walled(p) || Walled(p.Lerp(q, .5f)) || Math.Abs(p.Y - q.Y) > 1.2f + p.DistanceTo(q) * .7f) return null; }
+        return [.. way];
     }
 
     // ------------------------------------------------------------ the great avenues
@@ -54,7 +77,7 @@ public sealed partial class CityPeople
                     if (n > 0)
                     {
                         // There on one half of the ribbon and back on the other.
-                        Vector3 At(float t, float off) { var (p, d) = CityPlan.Along(a.Line, t); return On(p + Side(d) * (e * r.Mid * a.Scale + off)); } float half = wide * .25f * e; int path = life.Path([.. Enumerable.Range(0, 64).Select(k => k < 32 ? At(Mathf.Lerp(from, to, (k + .5f) / 32), half * -e * 1) : At(Mathf.Lerp(to, from, (k - 31.5f) / 32), half * e))]);
+                        Vector3 At(float t, float off) { var (p, d) = CityPlan.Along(a.Line, t); return Beside(On(p + Side(d) * (e * r.Mid * a.Scale + off))); } float half = wide * .25f * e; int path = life.Path([.. Enumerable.Range(0, 64).Select(k => k < 32 ? At(Mathf.Lerp(from, to, (k + .5f) / 32), half * -e * 1) : At(Mathf.Lerp(to, from, (k - 31.5f) / 32), half * e))]);
                         var zone = rank > 1.5f ? Zone.High : rank > .5f ? Zone.Middle : Zone.Low; foreach (var g in Enumerable.Range(0, n).Select(_ => (Who: Dress(r.Color == "Red" && Rand() < .12f ? "Child" : r.Color == "Gray" && zone == Zone.High && Rand() < .3f ? "Obsidian" : r.Color, zone), Roll: Rand())).GroupBy(x => x.Who.Figure))
                             life.Move(g.Key, path, [.. g.Select(x => new Mover(Rand(), Rand(1.0f, 1.5f) + (r.Moves ? .9f : 0), x.Who.Paint, Rand(-.12f, .12f) * wide, 0, 1, false, r.Moves && x.Roll < .4f ? Stance.Waits : Stance.Stands))], CityLife.Part.People, 700);
                     }
