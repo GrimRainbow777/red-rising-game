@@ -45,8 +45,8 @@ def runes(s, p, kind=None):
 
 C = {"caucasian": 1.}
 PILOT = {
-    "augustus": Person("augustus", "gold", "augustus", True, 50, 11, C, .75, .26, .7, .85, .62, dict([("cheek-volume", -.55), ("eye-height2", -.35)]), skin="#d2a07a", hair="#b98f4c", scar=True, stubble=.04, flush=.6, arch=.45, brow_wide=1.1, pose=(-24, 9, 1.5, 0)),
-    "bellona": Person("bellona", "gold", "bellona", False, 25, 5, C, .6, .45, .65, .95, .42, dict([("eye-height2", -.3), ("eye-height1", -.2), ("mouth-scale-horiz", .1)]), skin="#e6b592", hair="#e0b458", iris=("#7cc0ee", "#3f86c8", "#b5811c"), lips="#c0685c", scar=True, brow=.75, brow_wide=.68, arch=.8, pose=(24, -10, 0, 2)),
+    "augustus": Person("augustus", "gold", "augustus", True, 50, 11, C, .75, .26, .7, .85, .62, dict([("cheek-volume", -.55), ("eye-height2", .15), ("eye-height1", .1)]), skin="#d2a07a", hair="#b98f4c", scar=True, stubble=.04, flush=.6, arch=.45, brow_wide=1.1, pose=(-24, 9, 1.5, 0)),
+    "bellona": Person("bellona", "gold", "bellona", False, 25, 5, C, .6, .45, .65, .95, .42, dict([("eye-height2", -.1), ("mouth-scale-horiz", .1)]), skin="#e6b592", hair="#e0b458", iris=("#7cc0ee", "#3f86c8", "#b5811c"), lips="#c0685c", scar=True, brow=.75, brow_wide=.68, arch=.8, pose=(24, -10, 0, 2)),
     "copper": Person("copper", "copper", "", True, 73, 23, C, .35, .40, .35, .25, .35, dict([("nose-scale-vert", .5), ("nose-point", -.4), ("ear-scale", .5)]), skin="#d9a98a", hair="#b87a50", iris=("#d58a4c", "#9a5426", "#3a1a0a"), flush=.9, tired=.6, brow_long=1.35, brow_lift=1.7, brow_hex="#a9764e", pose=(-18, 6, -1, 2)),
     "red": Person("red", "red", "", True, 38, 31, C, .7, .22, .2, .3, .5, dict([("cheek-volume", -.9), ("cheek-inner", -.5), ("nose-hump", .5), ("nose-width2", .3), ("eye-height2", -.35), ("ear-wing", .5), ("chin-width", -.2), ("mouth-upperlip-volume", -.3)]), dict(nose=.3, under=.3, brow=.3, crow=.4), skin="#bd8767", hair="#9c3f1c", iris=("#c8643a", "#8a3416", "#2c0c05"), flush=1., weather=1., tired=.7, stubble=.75, dry=.04, cuts=([(22, 752), (27, 744), (30, 741)],), brow=1.1, pose=(20, -8, -1, -2)),
     "blue": Person("blue", "blue", "", False, 30, 42, {"caucasian": .65, "asian": .35}, .3, .28, .55, .75, .15, dict([("eye-scale", .25), ("neck-scale-vert", .5), ("neck-scale-horiz", -.5)]), skin="#dcc0b4", hair="#8fa3b8", iris=("#6fd0ff", "#1f7fd6", "#0a2550"), lips="#b98484", flush=.35, pale=1., tired=.35, lash=.55, brow=0, ink=star_lines, ink_color="#1c6fc4", ink_glow="#3fa8ff", ink_alpha=.85, glow=.22, pose=(-16, 10, 2, -2)),
@@ -145,10 +145,53 @@ def make(color="gold", seed=1, male=None, age=None, house="", peerless=None):
     if not male: p.stubble = 0.
     return p
 
-PILOT["augustus"].wear = dict(hair="swept", tone="ash_gold", dress="uniform")
-PILOT["bellona"].wear = dict(hair="long_curls", tone="honey", dress="uniform")
+# ------------------------------------------------------------ hair and clothes that belong to them
+
+TONE = dict(ash_gold="#b0905f", honey="#bc8240", bronze="#8a5a30", white_gold="#dcc7a2", red_gold="#ae6428", rust="#83391d", white="#dedcda", silver="#abafb5", copper="#7f4d2c", violet="#6d4389", black_green="#1c2822", pink_blond="#d7afa3", dark_brown="#402a1c", ash="#736f6b", lilac="#bba4ca", gray_blond="#b3a996")
+def clothe(p, office=""):
+    """Chooses hair, beard and dress after the customs of a Color or House, always the same for the same person. office: heir, politico, imperator."""
+    r = np.random.default_rng(p.seed * 31 + 7); pick = lambda *l: l[r.integers(len(l))]; old, m, dark = p.age > 57, p.male, p.skin and int(p.skin[1:3], 16) < 0x98; w = {}; o = {}; h = p.house or p.color
+    def hair(men, women, tones, gray="gray_blond"): w["hair"] = pick(*(men if m else women)); w["tone"] = gray if old and r.random() < .8 else pick(*tones)
+    def dress(name, **k): w["dress"] = name; w["dress_opt"] = {**o, **k}
+    if h == "augustus": hair(("swept", "slick", "side_part", "swept"), ("chignon", "tight_bun", "braided_crown", "straight"), ("ash_gold", "ash_gold", "honey"))
+    elif h == "bellona": hair(("curly",), ("long_curls", "long_curls", "braid"), ("honey", "honey", "ash_gold"))
+    elif h == "julii": hair(("slick", "shoulder", "side_part"), ("long_waves", "undercut", "chignon", "long_waves"), ("bronze",))
+    elif h == "lune": hair(("slick", "shoulder", "side_part"), ("straight", "braided_crown", "chignon"), ("white_gold",), "white"); w["ornament"] = "crescent" if not m or r.random() < .3 else None
+    elif h == "telemanus": hair(("bald", "cropped", "crest", "bald"), ("braid", "braided_crown", "long_waves"), ("red_gold",), "red_gold"); w["beard"] = pick("full", "forked", "braided", "long_beard") if m else None; w["ornament"] = "rings" if not m and w["hair"] == "braid" else None
+    elif h == "raa": hair(("shoulder", "tied", "undercut", "ice_braid"), ("undercut", "straight", "braid"), ("ash_gold", "bronze", "honey")); w["beard"] = pick(None, None, "short_full") if m else None
+    elif h == "gold": hair(("swept", "slick", "curly", "spikes", "shoulder"), ("long_waves", "chignon", "braided_crown", "braid"), ("honey", "ash_gold", "bronze", "white_gold"))
+    elif h == "silver": hair(("slick", "side_part", "thin"), ("chignon", "jaw", "tight_bun"), ("silver",), "silver"); w["beard"] = pick(None, "pointed", "moustache") if m else None; dress("brocade")
+    elif h == "white": hair(("bald", "straight"), ("straight",), ("white",), "white"); w["beard"] = "long_beard" if m and old else None; dress("hood", up=r.random() < .7)
+    elif h == "copper": hair(("side_part", "thin", "slick"), ("tight_bun", "chignon"), ("copper",)); w["beard"] = pick(None, None, "moustache", "pointed") if m else None; dress("clerk")
+    elif h == "blue": dress("pilot")
+    elif h == "yellow": hair(("side_part", "cropped", "thin"), ("tight_bun", "chignon", "jaw"), ("ash_gold", "honey")); dress("medic")
+    elif h == "green": hair(("cropped", "crest", "spikes", "bald"), ("undercut", "jaw"), ("black_green",), "black_green"); dress("tech")
+    elif h == "violet": hair(("shoulder", "crest", "slick"), ("undercut", "long_waves", "braided_crown"), ("violet", "lilac"), "lilac"); dress("violet")
+    elif h == "orange": hair(("cropped", "side_part", "thin"), ("jaw", "tight_bun"), ("rust", "copper")); w["beard"] = pick("short_full", "moustache", "stubble") if m else None; dress("overalls")
+    elif h == "gray": hair(("cropped",), ("tight_bun", "undercut"), ("ash",), "ash"); w["beard"] = pick("stubble", None, "short_full") if m else None; dress("combat")
+    elif h == "brown": hair(("side_part", "cropped"), ("chignon", "tight_bun"), ("dark_brown",)); dress("livery")
+    elif h == "obsidian": hair(("ice_braid", "ice_braid", "bald", "crest"), ("braid", "undercut", "ice_braid"), ("white",), "white"); w["beard"] = pick(None, "braided", "long_beard", "full") if m else None; dress("obsidian")
+    elif h == "pink": hair(("swept", "curly", "shoulder"), ("long_waves", "long_curls", "chignon"), ("pink_blond",), "pink_blond"); dress(pick("livery") if m else pick("livery", "gown"), **({"silk": True} if m else {}))
+    elif h == "red": hair(("cropped", "swept", "curly"), ("braid", "jaw", "tied"), ("rust",)); w["beard"] = pick("full", "short_full", "stubble", "short_full") if m else None; dress(pick("rebel", "overalls"))
+    if dark and w.get("hair") in ("curly", "swept", "cropped"): w["hair"] = pick("coils", "cropped")
+    if p.color == "gold":
+        office = office or pick("heir", "politico", "imperator")
+        if h == "raa": dress("rimcoat") if office != "imperator" else dress("armor")
+        elif office == "imperator": dress("mantle", under="armor") if h == "telemanus" else dress(pick("armor", "caped"), **({} if r.random() < .5 else {})) if h != "julii" else dress("armor")
+        elif office == "politico": dress("toga") if (old or r.random() < .5) and h not in ("telemanus",) else dress("uniform", cut=pick("court", "guard"))
+        else: dress("gown") if not m and h in ("julii", "lune", "gold") else dress("mantle") if h == "telemanus" else dress("caped") if r.random() < .5 else dress("uniform", cut={"bellona": "hussar", "lune": "court"}.get(h, "guard"))
+        if h in ("augustus", "bellona", "gold") and office == "imperator" and w["hair"] in ("swept", "slick", "curly", "chignon", "braided_crown") and r.random() < .4: w["ornament"] = "laurel"
+        if w.get("dress") == "caped" and office == "imperator": w["dress_opt"] = {"under": "armor"}
+    p.wear = {k: v for k, v in w.items() if v is not None}
+    if w.get("tone"): p.hair = TONE[w["tone"]]
+    if w.get("beard") not in (None, "stubble"): p.stubble = .1
+    return p
+
+W = dict(augustus=dict(hair="swept", tone="ash_gold", dress="caped"), bellona=dict(hair="long_curls", tone="honey", dress="armor"), copper=dict(hair="wreath", tone="gray_blond", dress="clerk"), red=dict(hair="cropped", tone="rust", beard="short_full", dress="overalls"),
+         blue=dict(dress="pilot"), obsidian=dict(hair="ice_braid", tone="white", beard="braided", dress="obsidian"))
+for k, v in W.items(): PILOT[k].wear = v
 
 def get(name):
-    """"augustus" of the pilot, "obsidian_12" or "lune_4f_60" (House or Color, number, m or f, age)."""
+    """"augustus" of the pilot, "obsidian_12" or "lune_4f_60_politico" (House or Color, number, m or f, age, office)."""
     if name in PILOT: return PILOT[name]
-    a = name.split("_"); n = a[1].rstrip("mf") if len(a) > 1 else "1"; male = {"m": True, "f": False}.get(a[1][-1]) if len(a) > 1 else None; return make("gold" if a[0] in HOUSES else a[0], int(n), male, int(a[2]) if len(a) > 2 else None, a[0] if a[0] in HOUSES else "")
+    a = name.split("_"); n = a[1].rstrip("mf") if len(a) > 1 else "1"; male = {"m": True, "f": False}.get(a[1][-1]) if len(a) > 1 else None; return clothe(make("gold" if a[0] in HOUSES else a[0], int(n), male, int(a[2]) if len(a) > 2 and a[2].isdigit() else None, a[0] if a[0] in HOUSES else ""), a[-1] if a[-1] in ("heir", "politico", "imperator") else "")

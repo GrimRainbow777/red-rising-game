@@ -33,9 +33,9 @@ def lights(key=40, fill=1.6, rim=30, warm=(1, .86, .70), cool=(.62, .76, 1), ski
     area("key", (-1.35, -1.05, 2.55), FACE, .50, key, warm); area("fill", (1.6, -1.9, 1.5), FACE, 1.6, fill, (.75, .84, 1)); area("rim", (.85, 1.25, 1.95), (.02, -.05, 1.6), .40, rim, cool)
     if skim: area("back", (-1.1, 1.0, 1.9), (0, 0, 1.55), .4, skim, warm)
 
-def catch(objs, power=9):
+def catch(objs, power=22):
     """The window in the eyes: a small lamp that only the wet film of the eyes can see, so that every glance has its spark at the same spot."""
-    l = area("spark", (FACE[0] - .85, FACE[1] - 1.45, FACE[2] + .78), FACE, .42, power, (1, .95, .88), shape="SQUARE"); l.data.diffuse_factor = 0; c = bpy.data.collections.new("wet"); [c.objects.link(o) for o in objs]; l.light_linking.receiver_collection = c; return l
+    l = area("spark", (FACE[0] - .80, FACE[1] - 1.60, FACE[2] + .46), FACE, .75, power, (1, .95, .88), shape="SQUARE"); l.data.diffuse_factor = 0; c = bpy.data.collections.new("wet"); [c.objects.link(o) for o in objs]; l.light_linking.receiver_collection = c; return l
 
 def project(p):
     """Places in the world (n, 3) -> pixels of a full size picture."""
@@ -52,13 +52,15 @@ def srgb(a): a = np.clip(a, 0, 1); return np.where(a < .0031308, a * 12.92, 1.05
 
 def picture(h, out=None, scale=1., samples=48, zoom=None, keep=False, strength=1.):
     """Renders what is posed in the scene and paints it. h is the Head (for the places of eyes and mouth), out a path without ending. keep leaves the raw render as .exr."""
-    import head, paint, cv2
+    import head, skin, paint, cv2
     [bpy.data.objects.remove(o, do_unlink=True) for o in [o for o in bpy.data.objects if o.type == "CAMERA"]]
     if zoom: z, cx, cz = zoom; f = FRAME / z; camera(f, cz + f / 2, cx)
     else: z = 1; camera()
     e = f"{out or '/tmp/rr_portraits/shot%d' % os.getpid()}.exr"; shoot(e, samples, scale=scale); a = read(e); k = []; at = lambda p: project(head.bend(np.atleast_2d(p), h.move))[0] * scale; u = scale * z
     for t in "lr": q = at(np.array(h.marks[f"eyeball_{t}"]) + [0, -.014, 0]); k.append((q[0], q[1], 30 * u, 15 * u, 1.))
     q = at(np.array(h.marks["mouth"])); k.append((q[0], q[1], 34 * u, 13 * u, .55))
+    for c in ([skin.SCAR] if h.person.scar else []) + list(h.person.cuts):
+        q = h.map.curve(c, step=6)[0] / 1000; i = [np.linalg.norm(h.map.R / 1000 - v, axis=1).argmin() for v in q]; k += [(*(project(v)[0] * scale), 7 * u, 7 * u, .9) for v in head.bend(h.P[i], h.move)]
     if h.person.ink: q = at([0, -.12, 1.66]); k.append((q[0], q[1], 95 * u, 150 * u, .5))
     f = paint.finish(a, k, strength, seed=h.person.seed)
     if not keep: os.remove(e)

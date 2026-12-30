@@ -30,7 +30,7 @@ class Person:
     wear: dict = field(default_factory=dict)            # hair, tone, beard, beard_tone, ornament, kind, hair_opt, dress, house, pal, dress_opt: see hair.dress_hair and dress.tailor
     pose: tuple = (0, 0, 0, 0)                          # degrees: shoulders turned, head turned (+ = towards the right edge of the picture), chin up, head leaning
     @property
-    def brow_color(s): return tuple(lin(s.brow_hex) if s.brow_hex else lin(s.hair) * [.36, .30, .26])
+    def brow_color(s): return tuple(lin(s.brow_hex) if s.brow_hex else lin(s.hair) * [.20, .21, .24] + [.022, .015, .010])
 
 # ------------------------------------------------------------ the shape of a face
 
@@ -38,7 +38,7 @@ class Person:
 VARY = [("nose-scale-vert", .35, .1, 0), ("nose-hump", .45, .15, -.1), ("nose-point-width", .35, 0, -.15), ("nose-point", .35, 0, .15), ("nose-width1", .3, 0, -.2), ("nose-width2", .4, 0, -.1), ("nose-width3", .4, 0, -.15), ("nose-curve", .3, .1, -.15), ("nose-base", .3, 0, .1), ("nose-volume", .3, 0, -.15),
         ("nose-greek", .3, .1, 0), ("nose-scale-depth", .25, .1, 0), ("nose-flaring", .3, 0, 0), ("nose-nostrils-width", .3, 0, -.1), ("nose-septumangle", .3, 0, 0), ("chin-height", .3, .1, 0), ("chin-width", .35, .15, -.15), ("chin-prominent", .35, .2, 0), ("chin-prognathism", .2, .05, 0), ("chin-bones", .4, .25, 0), ("chin-cleft", .3, .1, 0), ("chin-jaw-drop", .25, 0, 0),
         ("cheek-bones", .35, .2, .35), ("cheek-inner", .35, -.1, -.1), ("cheek-volume", .35, -.2, -.05), ("cheek-trans", .25, .1, .2), ("mouth-scale-horiz", .35, .1, 0), ("mouth-upperlip-height", .35, -.15, .2), ("mouth-lowerlip-height", .3, -.05, .2), ("mouth-upperlip-volume", .35, -.15, .2), ("mouth-lowerlip-volume", .3, 0, .2), ("mouth-cupidsbow", .4, 0, .3),
-        ("mouth-angles", .25, -.1, .05), ("mouth-trans", .25, 0, 0), ("mouth-philtrum-volume", .3, 0, 0), ("mouth-scale-depth", .25, 0, 0), ("eye-height1", .25, -.15, .0), ("eye-height2", .3, -.2, .05), ("eye-height3", .25, -.15, .0), ("eye-corner1", .35, .0, .2), ("eye-corner2", .3, 0, 0), ("eye-push1", .25, 0, 0), ("eye-push2", .25, 0, 0), ("eye-trans", .2, 0, 0),
+        ("mouth-angles", .25, -.1, .05), ("mouth-trans", .25, 0, 0), ("mouth-philtrum-volume", .3, 0, 0), ("mouth-scale-depth", .25, 0, 0), ("eye-height1", .22, -.02, .0), ("eye-height2", .25, -.02, .05), ("eye-height3", .22, -.02, .0), ("eye-corner1", .35, .0, .2), ("eye-corner2", .3, 0, 0), ("eye-push1", .25, 0, 0), ("eye-push2", .25, 0, 0), ("eye-trans", .2, 0, 0),
         ("eye-eyefold", .35, -.25, .05), ("eye-eyefold-angle", .35, .0, .1), ("eye-bag", .3, 0, -.15), ("eyebrows-trans", .35, -.3, .1), ("eyebrows-angle", .35, 0, .15), ("forehead-scale-vert", .25, 0, 0), ("forehead-temple", .3, -.1, 0), ("forehead-nubian", .25, 0, 0), ("head-scale-horiz", .25, 0, -.05), ("head-scale-depth", .25, .1, 0), ("head-fat", .15, -.05, 0), ("head-angle", .2, 0, 0),
         ("ear-scale", .25, -.15, -.25), ("ear-wing", .35, -.35, -.35), ("ear-lobe", .3, 0, 0), ("ear-rot", .25, .15, .1), ("neck-scale-depth", .2, 0, 0)]
 OPPOSITE = dict(up="down", down="up", incr="decr", decr="incr", forward="backward", backward="forward")

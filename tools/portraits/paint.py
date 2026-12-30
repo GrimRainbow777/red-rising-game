@@ -30,34 +30,49 @@ def kuwahara(img, radius, q=9., s=2.2):
     for j in range(N): mj = m[j] / W[j]; dev = np.sqrt(np.maximum(v[j] / W[j] - (mj * mj).sum(-1), 0)); g = 1 / (1 + (dev * 255 / 6) ** q); out += mj * g[..., None]; n += g
     return out / np.maximum(n, 1e-12)[..., None], ang, an
 
-def bristles(shape, ang, length=9, seed=0):
-    """Noise combed along the form: the ridges that a brush leaves in the paint. Mean 0, deviation 1."""
-    h, w = shape; r = np.random.default_rng(seed); n = blur(r.normal(size=(h, w)).astype("f"), .7); X, Y = np.meshgrid(np.arange(w, dtype="f"), np.arange(h, dtype="f")); c, s = np.cos(ang).astype("f"), np.sin(ang).astype("f"); acc = n.copy()
-    for sign in (1, -1):
-        x, y, dx, dy = X.copy(), Y.copy(), c * sign, s * sign
-        for _ in range(length):
-            x += dx; y += dy; q = cv2.remap(np.dstack([n, c, s]), x, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT); acc += q[..., 0]; f = np.sign(q[..., 1] * dx + q[..., 2] * dy); f[f == 0] = 1; dx, dy = q[..., 1] * f, q[..., 2] * f
-    acc -= blur(acc, 4); return acc / acc.std()
+_stamps = {}
+def stamp(w, l, k, n=24):
+    """The mark of a bristle brush: (opacity, height of the paint) of a stroke w wide and l long, turned to angle k of n. Five different ones each."""
+    key = (w, l, k)
+    if key not in _stamps:
+        r = np.random.default_rng(int(w * 100 + l)); R = int(np.ceil(l / 2 + w / 2)) + 2; y, x = np.mgrid[-R:R + 1, -R:R + 1].astype("f"); a = np.pi * k / n; p, q = x * np.cos(a) + y * np.sin(a), -x * np.sin(a) + y * np.cos(a); out = []
+        for v in range(5):
+            c = r.uniform(-.12, .12); q2 = q - c * p * p / l * 2; hair = np.interp(q2 / w * 2, np.linspace(-1.1, 1.1, 15), r.uniform(.25, 1, 15)); drag = np.clip((p + l / 2) / l, 0, 1); d = np.maximum(np.abs(q2) - w / 2, 0); body = np.clip(1 - np.hypot(np.maximum(np.abs(p) - (l - w) / 2, 0), np.minimum(np.abs(q2), w)) / (w / 2) + .55, 0, 1); m = np.clip(body * 1.6, 0, 1) * np.clip(1.25 - .75 * drag * (1.35 - hair), 0, 1); out.append(((m * .92).astype("f"), (hair * (.6 + .4 * (1 - drag)) * m).astype("f")))
+        _stamps[key] = R, out
+    return _stamps[key]
+
+def strokes(src, ang, detail, u=1., seed=0):
+    """Paints the picture again with some ten thousand strokes in three sizes: broad ones everywhere, small ones where the broad ones miss something. Returns the painting and the relief of the paint."""
+    h, w = src.shape[:2]; r = np.random.default_rng(seed); out = blur(src, 5 * u); rel = np.zeros((h, w), "f"); n = 24
+    for wide, long, grid, limit in ((15, 40, 7.5, 0), (8.5, 25, 4.6, .012), (4.6, 14, 2.9, .020)):
+        wide, long, grid = wide * u, long * u, max(grid * u, 1.5); ref = blur(src, wide * .22); err = blur(np.abs(ref - out).max(-1), wide * .3); y, x = np.meshgrid(np.arange(0, h, grid), np.arange(0, w, grid), indexing="ij"); y = np.clip(y + r.uniform(-.6, .6, y.shape) * grid, 0, h - 1).ravel().astype(int); x = np.clip(x + r.uniform(-.6, .6, x.shape) * grid, 0, w - 1).ravel().astype(int); o = r.permutation(len(x)); x, y = x[o], y[o]
+        if limit: k = err[y, x] > limit * r.uniform(.6, 1.6, len(x)); x, y = x[k], y[k]
+        a = ang[y, x] + r.normal(0, .16, len(x)); ki = np.round(a / np.pi * n).astype(int) % n; col = ref[y, x] * (1 + r.normal(0, .016, (len(x), 1))) + r.normal(0, .0045, (len(x), 3)); v = r.integers(0, 5, len(x))
+        for i in range(len(x)):
+            R, st = stamp(wide, long, int(ki[i])); m, b = st[v[i]]; X, Y = x[i], y[i]; y0, y1, x0, x1 = max(Y - R, 0), min(Y + R + 1, h), max(X - R, 0), min(X + R + 1, w); sl = (slice(y0 - Y + R, y1 - Y + R), slice(x0 - X + R, x1 - X + R)); q = m[sl]; t = out[y0:y1, x0:x1]; t += (col[i].astype("f") - t) * q[..., None]; z = rel[y0:y1, x0:x1]; z += (b[sl] - z) * q
+    return out, rel
 
 def canvas(h, w):
     """A fine weave."""
-    y, x = np.mgrid[:h, :w].astype("f"); r = np.random.default_rng(3); j = blur(r.normal(size=(h, w)).astype("f"), 2) * 3; a = np.sin((x + j) * 2 * np.pi / 3.1) * (.5 + .5 * np.sin(y * np.pi / 3.1)) + np.sin((y + j) * 2 * np.pi / 3.1) * (.5 - .5 * np.sin(x * np.pi / 3.1)); return a / a.std()
+    y, x = np.mgrid[:h, :w].astype("f"); r = np.random.default_rng(3); j = blur(r.normal(size=(h, w)).astype("f"), 2) * 3; k = blur(r.normal(size=(h, w)).astype('f'), 14) * 24; a = np.sin((x + j) * 2 * np.pi / 3.1) * (.5 + .5 * np.sin(y * np.pi / 3.1)) + np.sin((y + j) * 2 * np.pi / 3.1) * (.5 - .5 * np.sin(x * np.pi / 3.1)); return a / a.std() * np.clip(.7 + k, 0, 1.6)
 
 def grade(x, warm=1.):
     """x in display values. A soft S curve, brown shadows, honey in the lights."""
-    y = x @ np.array([.30, .59, .11], "f"); c = x + (x - y[..., None]) * .04; k = y[..., None]; s = k * k * (3 - 2 * k); g = (k * .6 + s * .4) / np.maximum(k, 1e-3); c = c * g * .75 + (c * .6 + c * c * (3 - 2 * c) * .4) * .25; sh = np.array([.020, .010, .005], "f") * warm; hi = np.array([.010, .003, -.012], "f") * warm; return np.clip(c + sh * (1 - k) ** 3 * np.minimum(1, k * 9) + hi * np.clip(k - .35, 0, 1), 0, 1)
+    y = x @ np.array([.30, .59, .11], "f"); c = x + (x - y[..., None]) * .04; k = y[..., None]; s = k * k * (3 - 2 * k); g = (k * .6 + s * .4) / np.maximum(k, 1e-3); c = c * g * .75 + (c * .6 + c * c * (3 - 2 * c) * .4) * .25; sh = np.array([.020, .010, .005], "f") * warm; hi = np.array([.010, .000, -.004], "f") * warm; return np.clip(c + sh * (1 - k) ** 3 * np.minimum(1, k * 9) + hi * np.clip(k - .35, 0, 1), 0, 1)
 
-def finish(rgba, keep=(), strength=1., exposure=1., seed=0, sink=.45, warm=1.):
+def finish(rgba, keep=(), strength=1., exposure=1., seed=0, sink=.45, warm=1., brush=.75):
     """rgba: linear, premultiplied, first row on top. keep: (x, y, rx, ry, weight) in pixels, spots where the fine drawing comes back (eyes, mouth). Returns 8 bit RGBA."""
-    h, w = rgba.shape[:2]; a = np.clip(rgba[..., 3], 0, 1).astype("f"); rgb = (rgba[..., :3] / np.maximum(a, 1e-3)[..., None]).astype("f") * exposure; rgb = rgb / (1 + .16 * np.maximum(rgb - .5, 0)); src = srgb(fill(rgb, a)); u = h / 768
+    h, w = rgba.shape[:2]; a = np.clip(rgba[..., 3], 0, 1).astype("f"); rgb = (rgba[..., :3] / np.maximum(a, 1e-3)[..., None]).astype("f") * exposure; t = np.maximum(rgb - .55, 0); rgb = np.minimum(rgb, .55) + .45 * t / (t + .45); src = srgb(fill(rgb, a)); u = h / 768
     det = np.zeros((h, w), "f"); X, Y = np.meshgrid(np.arange(w), np.arange(h))
     for x, y, rx, ry, k in keep: det = np.maximum(det, k * np.exp(-(((X - x) / rx) ** 2 + ((Y - y) / ry) ** 2) ** 1.5).astype("f"))
-    big, _, _ = kuwahara(src, 5.2 * u * strength, s=3.2 * u); fine, ang, an = kuwahara(src, 2.6 * u * strength, s=1.8 * u)
+    big, _, _ = kuwahara(src, 4.6 * u * strength, s=3.2 * u); fine, ang, an = kuwahara(src, 2.6 * u * strength, s=1.8 * u)
     # broad strokes in the calm areas, small ones where the picture has something to tell
-    y = cv2.cvtColor(src, cv2.COLOR_RGB2GRAY); busy = blur(np.abs(y - blur(y, 2.5 * u)), 3 * u); b = smooth(.004, .022, busy); out = big * (1 - b[..., None]) + fine * b[..., None]; out = out * .86 + src * .14
+    y = cv2.cvtColor(src, cv2.COLOR_RGB2GRAY); busy = blur(np.abs(y - blur(y, 2.5 * u)), 3 * u); b = smooth(.004, .022, busy); out = big * (1 - b[..., None]) + fine * b[..., None]; out = out * .78 + src * .22
     out = out * (1 - det[..., None]) + (src + (src - blur(src, 1.2 * u)) * .55) * det[..., None]
-    br = bristles((h, w), flow(cv2.resize(src, (w, h)), 6 * u)[0], int(13 * u) + 1, seed); relief = br * (1 - .75 * det) * blur(np.random.default_rng(seed + 1).normal(size=(h, w)).astype("f"), 9 * u) * 9 * u; relief = np.clip(relief, -2, 2); lum = out @ np.array([.3, .59, .11], "f"); out = out * (1 + .011 * strength * relief * (.4 + lum))[..., None] + (.0022 * strength * (relief - np.roll(np.roll(relief, 1, 0), 1, 1)))[..., None]
-    out = out * (1 + .006 * min(1, u) ** 3 * canvas(h, w) * (1 - det))[..., None]; out = grade(out, warm)
+    lum = lambda a: a @ np.array([.3, .59, .11], "f")
+    wild = flow(src, 6 * u)[0]; still = np.clip(flow(src, 3 * u)[1] * 1.2, 0, 1); two = np.stack([np.cos(2 * wild) * (1 - still) + np.cos(2 * ang) * still, np.sin(2 * wild) * (1 - still) + np.sin(2 * ang) * still], -1).astype("f"); two = blur(two, 2.5 * u); st, rel = strokes(src, .5 * np.arctan2(two[..., 1], two[..., 0]), det, u, seed); g = (brush * (1 - .92 * det) * (1 - .62 * b))[..., None]; out = out * (1 - g) + st * g
+    rel = blur(rel, .55 * u); ridge = rel - np.roll(np.roll(rel, 1, 0), 1, 1); out = out + (np.clip(ridge, -.4, .4) * .10 * (.15 + lum(out)))[..., None] * g
+    out = out * (1 + .0045 * min(1, u) ** 3 * canvas(h, w) * (1 - det))[..., None]; out = grade(out, warm)
     if sink: t = np.linspace(0, 1, h, dtype="f")[:, None]; out = out * (1 - sink * smooth(.66, 1.12, t + .10 * np.abs(X / w - .42)) )[..., None]
     a = np.clip((a - .02) / .96, 0, 1); return (np.dstack([np.clip(out, 0, 1), a]) * 255 + .5).astype("u1")
 
