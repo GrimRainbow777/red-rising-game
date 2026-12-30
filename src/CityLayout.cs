@@ -150,6 +150,8 @@ public sealed partial class CityPlan
 
         /// <summary>A surface for the sea where the common one does not do, for example because it has holes.</summary>
         public virtual ArrayMesh? Sea(bool low) => null;
+        /// <summary>Whether something keeps the sea out here, so that people live under its level.</summary>
+        public virtual bool Drained(Vector2 p) => false;
 
         // ---- life
         /// <summary>Whether cars drive on the avenues, trams on a ring street, and shuttles over the roofs.</summary>

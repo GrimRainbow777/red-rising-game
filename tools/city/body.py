@@ -315,7 +315,11 @@ class Figure:
 
     def skirt(self, z0, z1, wide, kind=CLOTH, color=tone(1), folds=8, deep=.10, grow=.015, open_=0, n=24, rows=7, opt=0, at=0, dip=0.0, ease=1.3, sway=1.0):
         """Hangs from z1 down to z0. wide is what it gains until the hem, open_ leaves degrees free at the front."""
-        out, turn = [], self.rnd.random() * 6
+        # Close up a fold needs six corners, or its hem is a saw.
+        n = max(n, folds * 6) if self.detail == 2 else n
+        # All layers of one dress fold in the same places, or the lower one would poke through.
+        self.fold = getattr(self, "fold", None) or self.rnd.random() * 6
+        out, turn = [], self.fold
         m = n + 1 if open_ else n
         for i in range(rows):
             t = 1 - i / (rows - 1)

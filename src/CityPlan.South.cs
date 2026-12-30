@@ -12,7 +12,7 @@ public sealed partial class CityPlan
     /// </summary>
     sealed class SouthernIce(CityPlan plan) : Mars(plan)
     {
-        const float High = 880; Vector2 Ring => L(0, -.30f); Vector2 Heart => L(.02f, .66f); Vector2 Gods => L(-1.55f, 3.7f);
+        const float High = 880; Vector2 Ring => L(0, -.30f); Vector2 Heart => L(.02f, .66f); Vector2 Gods => L(1.30f, 3.35f);
         /// <summary>The pillars: where, which model, how large, how far it is turned.</summary>
         readonly List<(Vector2 At, string Piece, float Size, float Turn, float Tall)> spires = [];
         /// <summary>Thin bridges of rope and bone between two of them.</summary>
@@ -28,7 +28,7 @@ public sealed partial class CityPlan
             h += Smooth(30, 160, t) * town * (70 * Hills(p, 700) + 46 * MathF.Pow(Ridges(p, 260), 3)); float e = p.DistanceTo(Heart); h += 46 * Smooth(430, 60, e) + 40 * Smooth(470, 250, e) * MathF.Pow(Ridges(p, 95, 4), 2);
             h += 1500 * Smooth(R * 1.9f, R * 4.2f, y + Math.Abs(x) * .55f) * MathF.Pow(Ridges(p, 2300), 1.6f) * Smooth(0, 400, t) * Mathf.Lerp(.12f, 1, Smooth(900, 3300, Geometry2D.GetClosestPointToSegment(p, P.Centre, Gods).DistanceTo(p) + 400));
             // The mountain of the gods is black, and too steep for anybody who does not fly.
-            float g = p.DistanceTo(Gods), turn = MathF.Atan2(p.Y - Gods.Y, p.X - Gods.X), k = (1560 - g) / 1230 + (.10f * MathF.Sin(turn * 5) + .26f * (Ridges(p, 420) - .4f)) * Smooth(260, 520, g); return k <= 0 ? h : Math.Max(h, k >= 1 ? High : High * (.25f * k + .75f * MathF.Pow(k, 2.4f)));
+            float g = p.DistanceTo(Gods), turn = MathF.Atan2(p.Y - Gods.Y, p.X - Gods.X), k = (1740 - g) / 1230 + (.10f * MathF.Sin(turn * 5) + .26f * (Ridges(p, 420) - .4f)) * Smooth(470, 760, g); return k <= 0 ? h : Math.Max(h, k >= 1 ? High : High * (.25f * k + .75f * MathF.Pow(k, 2.4f)));
         }
         public override bool Inside(Vector2 p) => p.Length() < R * .96f && Shore(p) > 26; public override Zone ZoneAt(Vector2 p) => Zone.Low;
         public override void Lay()
@@ -75,7 +75,7 @@ public sealed partial class CityPlan
             for (int i = -8; i <= 6; i++) { var at = P.Local(i * 62 + 30, 0); while (P.Bare(at) > -3.5f && at.Length() < R * 1.4f) at -= P.Ahead * 4; if (at.DistanceTo(L(.52f, -.62f)) < 120) continue; if (i % 3 == 0) P.Put("pier", at + P.Ahead * 14, Face(-P.Ahead), new Vector3(1.3f, 1, 1.5f), Look.LowWalls[1], 0); P.Put("longship", at - P.Ahead * (20 + 7 * (i & 1)), Face(-P.Ahead) + P.Rand(-.12f, .12f), Vector3.One * P.Rand(.95f, 1.2f), Look.LowWalls[(i + 9) % 3], 0); }
             for (int i = 0; i < 9; i++) P.Put("longship", L(P.Rand(-1.4f, 1.6f), P.Rand(-1.9f, -1.25f)), Face(P.Ahead) + P.Rand(-1.3f, 1.3f), Vector3.One * 1.1f, Look.LowWalls[i % 3], 0);
             Say(Zone.Port, L(-.2f, -.90f), 150, 26, "Longships", "They go out for seals and whales, and for each other.");
-            P.Put("gods_mount", Gods, Face(-P.Ahead), Vector3.One * 1.35f, new Color("6a6c78"), High - 6); P.Spots.Add(new(Zone.Palace, new(Gods.X, High, Gods.Y), 300, 330, "The house of the gods", "The gods are Golds with a stair, a storm machine and a good view. Whoever climbs up to them never comes down to tell."));
+            P.Put("gods_mount", Gods, Face(-P.Ahead), new Vector3(1.75f, 2.1f, 1.75f), new Color("6a6c78"), High - 6); P.Spots.Add(new(Zone.Palace, new(Gods.X, High, Gods.Y), 330, 480, "The house of the gods", "The gods are Golds with a stair, a storm machine and a good view. Whoever climbs up to them never comes down to tell."));
         }
         /// <summary>Icebergs in the black water, dark woods in the lee of the hills.</summary>
         public override void Spread()
@@ -99,6 +99,8 @@ public sealed partial class CityPlan
             foreach (var b in P.Blocks) c.Around(b); c.Crews(P.Things); foreach (var (a, b) in spans) c.Walkway([.. Enumerable.Range(0, 24).Select(i => Swing(a, b, (i + .5f) / 24) + Vector3.Up * .2f)], Zone.Low, 5, .4f);
             foreach (var t in P.Things.GetValueOrDefault("brazier") ?? []) { var at = t.At + new Vector3(0, 4.4f * t.Scale.Y, 0); life.Shine(at, 9, new(1, .46f, .14f, .9f)); life.Smoke(at, 1.6f, 16, 5, new(.16f, .13f, .13f, .45f), 5, .3f, .8f); }
             foreach (var t in (P.Things.GetValueOrDefault("ice_hall") ?? []).Where((_, i) => i % 2 == 0)) life.Smoke(t.At + new Vector3(0, 15 * t.Scale.Y, 0), 2.4f, 46, 14, new(.42f, .40f, .44f, .34f), 9, 0, .5f);
+            // The light of the gods, which the tribes see from every fire. It hangs in the haze over the mountain, and each tower has its own.
+            life.Shine(new(Gods.X, High + 190, Gods.Y), 620, new(.42f, .66f, 1, .30f)); life.Shine(new(Gods.X, High + 384, Gods.Y), 330, new(.80f, .92f, 1, 1)); var tops = new[] { 150, 206, 170, 232, 160, 214, 176, 196 }; for (int i = 0; i < 8; i++) { var (s, k) = MathF.SinCos((i + .5f) * MathF.Tau / 8); life.Shine(new Vector3(Gods.X, High + tops[i] * 1.64f - 6, Gods.Y) + new Basis(Vector3.Up, Face(-P.Ahead)) * new Vector3(k, 0, -s) * 306, 110, new(.62f, .84f, 1, .7f)); }
             // Griffins circle around the tops, some of them with a rider.
             var r = new Random(6); foreach (var (at, _, size, _, tall) in spires.Where((_, i) => i is 0 or 1 or 3 or 6 or 9 or 12)) { float wide = 70 + 60 * r.NextSingle(), up = P.Bare(at) + tall * (.75f + .35f * r.NextSingle()), lean = r.NextSingle() * 6; int path = life.Path([.. Enumerable.Range(0, 64).Select(i => { var (s, k) = MathF.SinCos(i * MathF.Tau / 64); return new Vector3(at.X + k * wide * (1 + .3f * MathF.Sin(2 * i * MathF.Tau / 64 + lean)), up + 18 * MathF.Sin(i * MathF.Tau / 32 + lean), at.Y + s * wide); })]); life.Move("griffin", path, [.. Enumerable.Range(0, 2 + r.Next(2)).Select(i => new Mover(i * .31f + r.NextSingle() * .2f, 13 + 4 * r.NextSingle(), Colors.White, 0, r.NextSingle() * 16, 1.5f))], CityLife.Part.Always, 4200); }
         }
@@ -107,7 +109,7 @@ public sealed partial class CityPlan
             View(0, .16f, 4, 7, 930) with { Name = "The spires", Text = "The home of the tribes", Lift = 120, Widest = 2600, Shade = 1600 },
             new("Ring of fires", Ring, Look.ViewAz, 9, 150) { Text = "The stone faces and the hall of the queen", Reach = R * .7f, Widest = 900, Lift = 6 },
             new("Longships", L(-.12f, -.80f), Look.ViewAz + 38, 9, 230) { Text = "Where the clans go out to sea", Reach = 420, Widest = 1100, Floor = p => Math.Max(P.Bare(p), 0) },
-            new("House of the gods", Gods, Look.ViewAz + 14, 7, 720) { Text = "Over the clouds, where nobody may go", Reach = 260, Widest = 1700, Lift = 70, Shade = 1600 },
+            new("House of the gods", Gods, Look.ViewAz + 14, 7, 980) { Text = "Over the clouds, where nobody may go", Reach = 260, Widest = 1700, Lift = 110, Shade = 1900 },
         ];
         public override (string Name, string Text)? Tell(string model) => model switch
         {

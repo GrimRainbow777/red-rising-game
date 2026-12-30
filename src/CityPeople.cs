@@ -13,7 +13,7 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     static Vector2 Side(Vector2 d) => new(-d.Y, d.X);
     Vector3 Ground(Vector3 p) => Math.Max(plan.Y(new(p.X, p.Z)), plan.Water - .3f) + .04f is var y && Math.Abs(y - p.Y) < 9 ? p with { Y = y } : p;
     /// <summary>The way around a block makes a bow around a house that stands in it, and keeps out of the water.</summary>
-    bool Wet(Vector3 p) => look.Fluid != default && plan.Y(new(p.X, p.Z)) < plan.Water - .1f;
+    bool Wet(Vector3 p) => look.Fluid != default && p.Y < plan.Water + .1f && plan.Y(new(p.X, p.Z)) < plan.Water - .1f && !plan.Kind.Drained(new(p.X, p.Z));
     Vector3 Clear(Vector3 p, Vector2 mid) { bool wet = Wet(p); if (!wet && !Walled(p)) return Ground(p); var o = (new Vector2(p.X, p.Z) - mid).Normalized(); foreach (float off in wet ? new[] { -3f, -6, -10, -15, -22, -30 } : [2.5f, 5, 8, 12, -3, -6, 17]) if (Ground(p + new Vector3(o.X, 0, o.Y) * off) is var q && Math.Abs(q.Y - p.Y) < (wet ? 8 : 3) && !Walled(q) && !Wet(q)) return q; return Ground(p); }
     Vector3 On(Vector2 p, float up = .04f) => plan.At(p) + new Vector3(0, up, 0);
 
@@ -114,7 +114,7 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
         float len = 0; for (int i = 0; i + 1 < s.Line.Length; i++) len += s.Line[i].DistanceTo(s.Line[i + 1]); if (len < 60) return; bool wide = s.Width > 30;
         if (!plan.Kind.Cars) return; int path; float all = len * 2; bool sorted = plan.Sorted && plan.Kind.Great(s); if (!sorted)
         {
-            var way = Loop(s.Line, s.Width * (wide ? .25f : .2f), .35f); Hop(way, s.Line); path = life.Path(way); all = Length(way); int cars = Math.Max(2, (int)(all / (wide ? 15 : 22) * (look.Under ? .4f : 1)));
+            var way = Loop(s.Line, s.Width * (wide ? .25f : .2f), .35f); Hop(way, s.Line); for (int i = 0; i < way.Length; i++) { var p = way[i] = Beside(way[i], 40); float land = Math.Max(plan.Y(new(p.X, p.Z)), look.Fluid == default ? -1e6f : plan.Water) + .35f; if (land > p.Y && land < p.Y + 12) way[i] = p with { Y = land }; } path = life.Path(way); all = Length(way); int cars = Math.Max(2, (int)(all / (wide ? 15 : 22) * (look.Under ? .4f : 1)));
             // Cars on one lane keep their speed, so that nobody drives through anybody.
             foreach (float lane in wide ? new[] { -2.7f, 2.3f } : new[] { 0f }) { float speed = lane < 0 ? Rand(9, 11) : Rand(13, 17); int n = cars / (wide ? 2 : 1); foreach (var g in Enumerable.Range(0, n).GroupBy(_ => Rand() switch { < .14f => "hauler", < .30f => "open_car", _ => "hover_car" })) life.Move(g.Key, path, [.. g.Select(i => new Mover((i + Rand(.1f, .55f)) / n, speed, Pick(Paints), lane))], CityLife.Part.Traffic, 2100); }
         }
@@ -125,8 +125,11 @@ public sealed partial class CityPeople(CityPlan plan, CityLife life)
     public void Over((Vector2 From, Vector2 To, float Width, float YFrom, float YTo) b)
     {
         // The same arch as the bridge itself, see CityScene.Span.
-        var d = (b.To - b.From).Normalized(); var u = b.From - d * 3; float len = b.From.DistanceTo(b.To) + 6, rise = Math.Min(len * .035f, 9) * (Math.Abs(b.YFrom - b.YTo) > 12 ? .2f : 1); Vector3[] Way(float off) => [.. Enumerable.Range(0, 64).Select(i => { float t = (i < 32 ? i + .5f : 63.5f - i) / 32; var p = u + d * len * t + Side(d) * off * (i < 32 ? 1 : -1); return new Vector3(p.X, Mathf.Lerp(b.YFrom, b.YTo, t) + rise * 4 * t * (1 - t) + .1f, p.Y); })];
-        Walk(life.Path(Way(b.Width / 2 - 1.6f)), len * 2, Folk(Zone.Middle), 12, .5f); if (!plan.Kind.Cars) return; var w = Way(b.Width * .2f); int path = life.Path(w), n = Math.Max(1, (int)(len / 26)); life.Move("hover_car", path, [.. Enumerable.Range(0, n).Select(i => new Mover((i + Rand(0, .5f)) / n, 10, Pick(Paints), 0, .35f))], CityLife.Part.Traffic, 2100);
+        var d = (b.To - b.From).Normalized(); var u = b.From - d * 3; float len = b.From.DistanceTo(b.To) + 6, rise = Math.Min(len * .035f, 9) * (Math.Abs(b.YFrom - b.YTo) > 12 ? .2f : 1), edge = b.Width / 2 - 1.6f; Vector3 At(float t, float off) { var p = u + d * len * t + Side(d) * off; return new(p.X, Mathf.Lerp(b.YFrom, b.YTo, t) + rise * 4 * t * (1 - t) + .1f, p.Y); }
+        // Where a bridge ends in a house or under the water, those who cross it turn around before.
+        bool Free(float t) => new[] { -edge, 0, edge }.All(o => At(t, o) is var p && !Walled(p, .8f) && !Under(p) && !(look.Fluid != default && p.Y < plan.Water && !plan.Kind.Drained(new(p.X, p.Z)))); float from = .5f, to = .5f, step = 2 / len; while (from > 0 && Free(from - step)) from -= step; while (to < 1 && Free(to + step)) to += step; (from, to) = (Math.Max(from, 0), Math.Min(to, 1)); float free = len * (to - from); if (free < 12) return;
+        Vector3[] Way(float off) => [.. Enumerable.Range(0, 64).Select(i => At(Mathf.Lerp(from, to, (i < 32 ? i + .5f : 63.5f - i) / 32), off * (i < 32 ? 1 : -1)))];
+        Walk(life.Path(Way(edge)), free * 2, Folk(Zone.Middle), 12, .5f); if (!plan.Kind.Cars) return; var w = Way(b.Width * .2f); int path = life.Path(w), n = Math.Max(1, (int)(free / 26)); life.Move("hover_car", path, [.. Enumerable.Range(0, n).Select(i => new Mover((i + Rand(0, .5f)) / n, 10, Pick(Paints), 0, .35f))], CityLife.Part.Traffic, 2100);
     }
 
     // ------------------------------------------------------------ rails, air and water

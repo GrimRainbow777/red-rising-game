@@ -126,7 +126,9 @@ public sealed partial class CityPlan
         public override void People(CityPeople c, CityLife life)
         {
             foreach (var b in P.Blocks) c.Around(b); c.Fires(); c.Lamps(); foreach (var (line, _) in Walks()) c.Walkway([.. line.Select(p => new Vector3(p.X, 4.35f, p.Y))], Zone.High, 7, 1.6f); c.Gathering(On(Heart - P.Ahead * 74), Zone.High, 80, 2, 24); for (float g = 4; g < 360; g += 22) { var at = Turned(Eye, g, Ring - 52); if (P.Bare(at) > 1) c.Gathering(P.At(at), Zone.High, 12, 2, 22); }
-            c.Lane("sail_barge", Round(.42f, .34f, 0, .24f), 210, 2.2f, 3000, 1, 12); c.Lane("sail_barge", Round(1.05f, .98f, 0, .24f), 520, 3, 4000, 1.2f, 40); c.Lane("yacht", Round(.8f, .7f, 170, .3f), 1300, 30, 5000, .8f); c.Flyers(Heart, 130, 9); c.Lane("shuttle", Round(.6f, .5f, 120, .3f), 900, 30, 4000, 1);
+            // The barges keep to the lagoon: where an island lies in their way they go around it on the side of the open water.
+            Vector3 Afloat(Vector3 p) { var o = new Vector2(p.X, p.Z) - Eye; for (int i = 0; i < 24 && (P.Bare(Eye + o) > -.9f || !Clear(Eye + o, 8)); i++) o *= .97f; return new(Eye.X + o.X, 0, Eye.Y + o.Y); }
+            c.Lane("sail_barge", [.. Round(.42f, .34f, 0, .24f).Select(Afloat)], 210, 2.2f, 3000, 1, 12); c.Lane("sail_barge", Round(1.05f, .98f, 0, .24f), 520, 3, 4000, 1.2f, 40); c.Lane("yacht", Round(.8f, .7f, 170, .3f), 1300, 30, 5000, .8f); c.Flyers(Heart, 130, 9); c.Lane("shuttle", Round(.6f, .5f, 120, .3f), 900, 30, 4000, 1);
         }
         public override bool Cars => false; public override bool Trams => false; public override IReadOnlyList<Stop> Stops() => [View(.0f, .08f, -10, 15, 860) with { Widest = 2600, Floor = p => Math.Max(P.Y(p), 0) }];
         public override (string Name, string Text)? Tell(string model) => model switch { "stilt_villa" => ("House over the lagoon", "Two weeks here cost what a Brown earns in a life. The Brown is included."), "pleasure_barge" => ("Pleasure barge", "Three decks, two pools, and an orchestra that is not allowed to sit."), "parasols" => ("Beach", "The sand is combed before dawn, so that the first guest is always the first."), "sail_barge" => ("Sailing boat", "For people who are never in a hurry."), "shell_hall" => ("The white flower", "It opens at sunset."), _ => base.Tell(model) };
@@ -149,6 +151,7 @@ public sealed partial class CityPlan
             const int n = 121; var holes = small.Select(s => (At: L(s.X, s.Y), s.R)).Append((At: Hole, R: Pit)).ToArray(); float At(int i) { float t = i * 2f / (n - 1) - 1; return MathF.Sign(t) * (Math.Abs(t) * 1500 + 28500 * MathF.Pow(Math.Abs(t), 9)); } var v = new Vector3[n * n]; for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) v[j * n + i] = new(At(i), 0, At(j)); bool In(int k) => holes.Any(h => h.At.DistanceTo(new(v[k].X, v[k].Z)) < h.R + 44);
             var ix = new List<int>(); for (int j = 0; j < n - 1; j++) for (int i = 0; i < n - 1; i++) { int a = j * n + i; if (In(a) && In(a + 1) && In(a + n) && In(a + n + 1)) continue; ix.AddRange([a, a + 1, a + n, a + 1, a + n + 1, a + n]); } return CityScene.Mesh(v, [.. v.Select(_ => Vector3.Up)], [.. ix]);
         }
+        public override bool Drained(Vector2 p) => p.DistanceTo(Hole) < Pit + 2 || small.Any(s => p.DistanceTo(L(s.X, s.Y)) < s.R + 2);
         public override void Lay()
         {
             Arc(Hole, Pit + 32, -180, 180, 19); Zone?[] first = [null, Zone.Works, Zone.Plaza, Zone.Market, null, Zone.Low, Zone.Works, null, Zone.Works, Zone.Low, Zone.Low, Zone.Middle]; Belt(Hole, Pit + 72, 0, 360, 12, 84, 46, i => first[i]);
