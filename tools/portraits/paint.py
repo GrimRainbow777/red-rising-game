@@ -19,8 +19,8 @@ def kuwahara(img, radius, q=9., s=2.2):
     """Anisotropic Kuwahara: every spot takes the calmest of eight wedges of an ellipse that lies along the form. This is what makes flat, sharp edged strokes out of noise and soft gradients."""
     h, w = img.shape[:2]; ang, an = flow(img, s); X, Y = np.meshgrid(np.arange(w, dtype="f"), np.arange(h, dtype="f")); radius = np.broadcast_to(np.asarray(radius, "f"), (h, w)); a = radius * (1 + an); b = radius / (1 + an); c, z = np.cos(ang).astype("f"), np.sin(ang).astype("f")
     N = 8; m = np.zeros((N, h, w, 3), "f"); v = np.zeros((N, h, w), "f"); W = np.zeros(N, "f"); k = np.arange(N) * 2 * np.pi / N
-    for u in np.linspace(-1, 1, 9):
-        for t in np.linspace(-1, 1, 9):
+    for u in np.linspace(-1, 1, 7):
+        for t in np.linspace(-1, 1, 7):
             r2 = u * u + t * t
             if r2 > 1.01: continue
             f = np.maximum(0, (u * np.cos(k) + t * np.sin(k)) + .33 - .9 * (u * np.sin(k) - t * np.cos(k)) ** 2 * 1.4) ** 2 * np.exp(-2.2 * r2); du, dv = a * u, b * t; p = cv2.remap(img, X + (du * c - dv * z).astype("f"), Y + (du * z + dv * c).astype("f"), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); e = (p * p).sum(-1)
