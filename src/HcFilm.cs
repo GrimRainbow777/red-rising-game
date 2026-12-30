@@ -36,8 +36,8 @@ public static class Footage
         if (s.Region >= 0) foreach (int r in Enumerable.Range(0, Lore.Regions.Length).Where(r => Lore.Regions[r].World == Lore.Regions[s.Region].World && Has($"place_{r}")).OrderBy(r => (r + s.Region + s.Turn) % 7)) yield return $"place_{r}";
     }
     static readonly Dictionary<(int, string, int, string), string> given = []; static (int, string, int, string) Sign(Story s) => (s.Turn, s.Key, s.Region, s.Headline);
-    /// <summary>Gives every story of a program a picture of its own, the heaviest one first, so that nobody sees the same picture twice on one evening.</summary>
-    public static void Cast(IEnumerable<Story> program) { if (given.Count > 2000) given.Clear(); var taken = new HashSet<string>(); foreach (var s in program) { string? first = null, free = null; foreach (var k in Choices(s)) { first ??= k; if (!taken.Contains(k)) { free = k; break; } } taken.Add(given[Sign(s)] = free ?? first ?? s.Footage); } }
+    /// <summary>Gives every story of a program a picture of its own, the heaviest one first, so that nobody sees the same picture twice on one evening. A story keeps the picture it has, wherever it is told again.</summary>
+    public static void Cast(IEnumerable<Story> program) { if (given.Count > 2000) given.Clear(); var taken = new HashSet<string>(); foreach (var s in program) { string? had = given.GetValueOrDefault(Sign(s)), first = null, free = had != null && !taken.Contains(had) ? had : null; if (free == null) foreach (var k in Choices(s)) { first ??= k; if (!taken.Contains(k)) { free = k; break; } } taken.Add(given[Sign(s)] = free ?? first ?? s.Footage); } }
     /// <summary>The key of the file for a story: the one its program has given it, or the first choice.</summary>
     public static string Of(Story s) => given.TryGetValue(Sign(s), out var k) ? k : Choices(s).FirstOrDefault() ?? s.Footage;
     public static Texture2D? Take(string key)

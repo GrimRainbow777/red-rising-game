@@ -130,6 +130,7 @@ public partial class HcScreen : Control
         Of("tabs", Tabs); Of("orders", Orders); Of("truth", Truth); Of("feed", Feed); Of("days", Days); Of("show", () => Show(now)); Of("refresh", () => Refresh(null)); Of("open", () => Open(day)); return all;
     }
     public void Speaker4Test(string key) { program[program.IndexOf(now)] = now = now with { Speaker = key }; HcPresenter.Presenter(key, 700); foreach (var k in HcPresenter.Table) HcPresenter.Presenter(k, 700); Show(now); }
+    public void Words4Test(string head, string lead) { program[program.IndexOf(now)] = now = now with { Headline = head, Lead = lead }; Show(now); }
     public void Reports4Test() => Reports(); public void Step4Test(int way) => Step(way); public void Turn4Test(int way) => Turn(way); public void Channel4Test(Channel c) => Pick(c); public void Story4Test(int n) => Pick(program[n % program.Count]); public void Day4Test(int turn) { Run(false); Open(turn); } public void Run4Test(bool on) => Run(on); public void Steal4Test() => box.Face(now.Channel).Steal();
     public string List4Test() => string.Join("\n", program.Select((s, i) => $"{i} {s.Channel} [{s.Key}] {s.Headline} | {s.Lead} | {s.Facts} | {Hc.Place(s)} {Footage.Of(s)} {s.Speaker} {s.Weight} {s.Yours} PLAIN {s.Plain}")); public bool Ready4Test => program.All(s => Footage.Settled(Footage.Of(s)) && (s.Speaker == "" || s.Speaker == "table" || HcPresenter.Presenter(s.Speaker, 700) != null));
 #endif
