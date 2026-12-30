@@ -25,7 +25,7 @@ class Person:
     lash: float = 1.; lash_color: tuple = (.02, .012, .008); brow: float = 1.; brow_wide: float = 1.; brow_long: float = 1.; brow_lift: float = 1.; brow_z: float = 0.; arch: float = .5; brow_hex: str = ""
     scar: bool = False; cuts: tuple = ()                # cuts: more scars as lists of points like skin.SCAR
     ink: object = None                                  # function (Sheet, Person) that draws on the skin
-    ink_color: str = "#22303a"; ink_glow: str = ""; ink_alpha: float = .8
+    ink_color: str = "#22303a"; ink_glow: str = ""; ink_alpha: float = .8; ink_power: float = 2.2
     studs: tuple = ()                                   # implants: (longitude, latitude, size in mm) on the skull
     wear: dict = field(default_factory=dict)            # hair, tone, beard, beard_tone, ornament, kind, hair_opt, dress, house, pal, dress_opt: see hair.dress_hair and dress.tailor
     pose: tuple = (0, 0, 0, 0)                          # degrees: shoulders turned, head turned (+ = towards the right edge of the picture), chin up, head leaning
@@ -123,7 +123,7 @@ def material(p, sheet=None):
     if sheet is not None:
         def img(a, name): i = bpy.data.images.new(name, sheet.W, sheet.H, float_buffer=True, is_data=True); q = np.zeros((sheet.H, sheet.W, 4), "f"); q[..., :3] = a[::-1, :, None]; q[..., 3] = 1; i.pixels.foreach_set(q.ravel()); t = new("ShaderNodeTexImage"); t.image = i; u = new("ShaderNodeUVMap"); u.uv_map = "ink"; L.new(u.outputs[0], t.inputs[0]); return t.outputs[0]
         a = img(sheet.a, "ink"); mu = new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(a, mu.inputs[0]); mu.inputs[1].default_value = p.ink_alpha; mx = new("ShaderNodeMix"); mx.data_type = "RGBA"; L.new(mu.outputs[0], mx.inputs["Factor"]); L.new(col, mx.inputs[6]); mx.inputs[7].default_value = (*lin(p.ink_color), 1); col = mx.outputs[2]
-        if p.ink_glow: g = img(sheet.glow, "glow"); L.new(g, b.inputs["Emission Strength"]); b.inputs["Emission Color"].default_value = (*lin(p.ink_glow), 1)
+        if p.ink_glow: g = img(sheet.glow, "glow"); gm = new("ShaderNodeMath"); gm.operation = "MULTIPLY"; gm.inputs[1].default_value = p.ink_power; L.new(g, gm.inputs[0]); L.new(gm.outputs[0], b.inputs["Emission Strength"]); b.inputs["Emission Color"].default_value = (*lin(p.ink_glow), 1)
     L.new(col, b.inputs["Base Color"]); L.new(eyes.attr(nt, "rough", "Fac"), b.inputs["Roughness"]); b.subsurface_method = SSS; b.inputs["Subsurface Weight"].default_value = 1; b.inputs["Subsurface Radius"].default_value = (1, .40, .22); b.inputs["IOR"].default_value = 1.4; b.inputs["Specular IOR Level"].default_value = .42
     mu = new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(eyes.attr(nt, "deep", "Fac"), mu.inputs[0]); mu.inputs[1].default_value = .0042; L.new(mu.outputs[0], b.inputs["Subsurface Scale"]); b.inputs["Coat Weight"].default_value = .10; b.inputs["Coat Roughness"].default_value = .28; b.inputs["Sheen Weight"].default_value = .06; b.inputs["Sheen Roughness"].default_value = .35
     # pores: small pits, finer than a pixel, they break the shine

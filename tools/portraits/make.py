@@ -1,6 +1,6 @@
 """Complete people: head, hair, clothes, picture.
 
-    python make.py OUT_DIR name[:moods] ...  [scale=1] [samples=48] [bare]      names as in people.get, moods "lho" or nothing for all three
+    python make.py OUT_DIR name[:moods] ...  [scale=1] [samples=24] [bare]      names as in people.get, moods "lho" or nothing for all three
 
 Hair and clothes are made once for the calm face and stay for all moods, only the face is built again."""
 import os, sys, time, traceback
@@ -10,6 +10,7 @@ from mathutils import Matrix
 for d in ("hair", "dress"):                                       # while three makers work side by side: theirs, as long as they are not merged
     if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), d + ".py")): sys.path.append(f"/home/user/w/{d}/tools/portraits")
 
+KIND = dict(obsidian="bone", telemanus="old_gold", raa="iron", silver="silver", white="silver", violet="silver", pink="silver")     # metal in hair and beard
 MOODS = dict(l="loyal", d="doubtful", h="hostile")
 
 def places(o):
@@ -24,15 +25,19 @@ def clothes(p, co):
     import dress
     w = dict(p.wear); what = w.pop("dress", None)
     if not what: return None, []
-    d = dress.objects(dress.tailor(co, what, w.pop("house", p.house or "society"), w.pop("pal", None), p.seed, **w.pop("dress_opt", {}))); return d, list(d.objects)
+    d = dress.objects(dress.tailor(co, what, w.pop("house", p.house or p.color), w.pop("pal", None), p.seed, **w.pop("dress_opt", {}))); return d, list(d.objects)
 
 def hairdo(p, co, collide):
     import hair
     w = p.wear
     if not w.get("hair") and not w.get("beard"): return []
-    H = hair.Head(co, colliders=collide); return hair.dress_hair(H, w.get("hair"), w.get("tone", "honey"), p.seed, beard=w.get("beard"), beard_tone=w.get("beard_tone"), ornament=w.get("ornament"), kind=w.get("kind", "gold"), **w.get("hair_opt", {}))
+    H = hair.Head(co, colliders=collide); kind = w.get("kind", KIND.get(p.house or p.color, "gold" if p.color == "gold" else "iron")); r = hair.dress_hair(H, w.get("hair"), w.get("tone", "honey"), p.seed, beard=w.get("beard"), beard_tone=w.get("beard_tone"), ornament=w.get("ornament"), kind=kind, **w.get("hair_opt", {}))
+    for o in r:                                                                           # the rings of the beards are always gold there
+        for i, m in enumerate(o.data.materials):
+            if m and m.name.startswith("ornament gold") and kind != "gold": o.data.materials[i] = hair.metal(kind)
+    return r
 
-def person(p, moods=("loyal", "doubtful", "hostile"), out=None, scale=1., samples=48, bare=False, zoom=None, keep=False):
+def person(p, moods=("loyal", "doubtful", "hostile"), out=None, scale=1., samples=24, bare=False, zoom=None, keep=False):
     """All pictures of one person: mood -> 8 bit RGBA."""
     t = time.time(); studio.scene(); studio.lights(); neutral = base.shape(head.face(p)); d, extra = None, []
     if not bare: d, extra = clothes(p, neutral); t1 = time.time(); extra += hairdo(p, neutral, [o for o in extra if o.type == "MESH"]); print(f"  dressed {t1 - t:.0f}s hair {time.time() - t1:.0f}s", flush=True)
@@ -54,5 +59,5 @@ if __name__ == "__main__":
     for n in a:
         if "=" in n or n == "bare": continue
         n, _, m = n.partition(":")
-        try: person(people.get(n), [MOODS[c] for c in m or "ldh"], out, float(o.get("scale", 1)), int(o.get("samples", 48)), bare)
+        try: person(people.get(n), [MOODS[c] for c in m or "ldh"], out, float(o.get("scale", 1)), int(o.get("samples", 24)), bare)
         except Exception: traceback.print_exc()

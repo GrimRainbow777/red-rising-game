@@ -10,8 +10,8 @@ TOP = 1.735 + .040          # upper edge of the picture
 def scene():
     """Everything out, Cycles on, camera in place."""
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = "CYCLES"; c = s.cycles; c.device = "CPU"
-    c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_input_passes = "RGB_ALBEDO_NORMAL"; c.denoising_prefilter = "ACCURATE"; c.use_adaptive_sampling = True; c.adaptive_threshold = .02
-    c.max_bounces = 6; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.transmission_bounces = 4; c.transparent_max_bounces = 24; c.volume_bounces = 0; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 12; c.caustics_reflective = c.caustics_refractive = False; c.blur_glossy = .5
+    c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_input_passes = "RGB_ALBEDO_NORMAL"; c.denoising_prefilter = "FAST"; c.use_adaptive_sampling = True; c.adaptive_threshold = .05; c.adaptive_min_samples = 8
+    c.max_bounces = 4; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transmission_bounces = 3; c.transparent_max_bounces = 24; c.volume_bounces = 0; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 12; c.caustics_reflective = c.caustics_refractive = False; c.blur_glossy = .5
     s.render.film_transparent = True; s.view_settings.view_transform = "Standard"; s.view_settings.look = "None"; s.render.image_settings.file_format = "OPEN_EXR"; s.render.image_settings.color_mode = "RGBA"; s.render.image_settings.color_depth = "16"
     s.render.use_persistent_data = False; s.render.threads_mode = "AUTO"; c.pixel_filter_type = "BLACKMAN_HARRIS"; c.filter_width = 1.4
     w = bpy.data.worlds.new("room"); s.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.10, .12, .16, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .40
@@ -50,7 +50,7 @@ def read(path):
 
 def srgb(a): a = np.clip(a, 0, 1); return np.where(a < .0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - .055)
 
-def picture(h, out=None, scale=1., samples=48, zoom=None, keep=False, strength=1.):
+def picture(h, out=None, scale=1., samples=24, zoom=None, keep=False, strength=1.):
     """Renders what is posed in the scene and paints it. h is the Head (for the places of eyes and mouth), out a path without ending. keep leaves the raw render as .exr."""
     import head, skin, paint, cv2
     [bpy.data.objects.remove(o, do_unlink=True) for o in [o for o in bpy.data.objects if o.type == "CAMERA"]]
