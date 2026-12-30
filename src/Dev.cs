@@ -211,6 +211,10 @@ public partial class Dev : Node
             {
                 var s = Main.Screen!; s.GetChildren().OfType<MapStage>().First().Visible = false; var img = Image.LoadFromFile(a.Length > 1 ? a[1] : "/tmp/still.png"); var t = new TextureRect { Texture = ImageTexture.CreateFromImage(img), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered }; s.Add(t); s.MoveChild(t, 0); t.Fill(); break;
             }
+            // Pictures for the HC, see Footage4Test.cs
+            case "shoot": await Footage4Test.Shoot(a, G?.GetChildren().OfType<CityStage>().FirstOrDefault()); break;
+            case "reel": await Footage4Test.Play(a); break;
+            case "city" when a.Length > 1 && a[1] is "eye" or "sky" or "clean" or "where" or "spots" or "scout" or "things" or "shade" or "crowd": if (!await Footage4Test.City(a, G!.GetChildren().OfType<CityStage>().First())) GD.PushError("no city"); break;
             case "city":
             {
                 // city ID (opens it) | city view AZ DOWN AWAY [RIGHT AHEAD] (parts of the radius) | city at X Z AZ DOWN AWAY (places in meters) | city watch FIGURE N DOWN AWAY [TURN] (follows the nth of them; -1 ends it) | city hour H | city weather Rain | city off | city shaders (reads them again) | city people (counts them) | city tell NAME VALUE (to all materials) | city state forts=3 mines=2 markets=1 troops=5 mood=2 anger=.8 rebels=1 sites=3 recruits=2 war=1 (0 battle, 1 Iron Rain, 2 uprising)

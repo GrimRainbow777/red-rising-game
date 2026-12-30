@@ -155,6 +155,7 @@ public partial class CityStage : Control
 
     public void View4Test(float az, float down, float away, float x, float z) { arrive = 1; cover = 0; cam!.Jump(az, down, away, new(x, z)); }
 #if DEBUG
+    public SubViewport Picture4Test => view; public CityCamera? Cam4Test => cam; public CityScene? City4Test => cam == null ? null : city;
     public List<Thing> Things4Test(string piece) => [.. city!.State.Things4Test(piece), .. city.Plan.Things.GetValueOrDefault(piece, [])];
 #endif
     public void Facts4Test(Func<CityState.Facts, CityState.Facts> change) { if (city!.State.Show(change(city.State.Now))) cam!.Learn(city.Plan, city.State.Roofs); }
