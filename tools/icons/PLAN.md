@@ -132,32 +132,32 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | `spared` **B** | a duel ends: mercy | result of a duel (was `relief`) | a razor on the shoulder of a kneeling person |
 | `death` | a duel ends: death | result of a duel (was `fear`) | a razor stuck upright in the ground, a laurel leaning on it |
 
-## Set 4, `set_people.py`: people and Colors
+## Set 4, `set_people.py`: people and Colors (done)
 | name | notion | where | shows |
 |---|---|---|---|
-| `loyalty` | loyalty as a measure | people, Colors, events, help "The Colors" | a heart of two arcs and a point of 60 degrees, lit and shaded half, divided by a razor-thin gap like the two halves of the haemanthus |
+| `loyalty` | loyalty as a measure | people, Colors, events, help "The Colors" | a heart of two arcs and a point of 60 degrees, lit and shaded half, with the sign of a House cut into it |
 | `fear` | fear as a measure | Colors, events | a skull with a jaw of straight cuts. Only here |
 | `favor` | favoring a Color | orders, help (was `loyalty`) | an open hand, the heart above it |
-| `intimidate` | frightening a Color | orders, help (was `fear`) | a thumper held up, two jagged arcs at its head |
-| `crackdown` | a crackdown | orders, map, help | the gauntlet of a Gray, a fist that comes down, three straight lines of force below |
-| `relief` | relief, bread for a province | orders, map, help | a crate of the Laurel with an ear of wheat growing out of it |
-| `informants` | informants, spying | orders, map, province, duel hints, quiet news | an eye whose pupil is the pyramid, a straight lower lid |
+| `intimidate` | frightening a Color | orders, help (was `fear`) | a thumper, the baton of the Grays, across the whole square, a bolt on each side of its head. A hand around it was too much |
+| `crackdown` | a crackdown | orders, map, help | a Gray behind his shield with the pyramid on it, the thumper raised. A fist that comes down was a jellyfish |
+| `relief` | relief, bread for a province | orders, map, help | a loaf of bread under an ear of wheat. A crate with an ear in it was a potted plant, a loaf between two ears a rabbit |
+| `informants` | informants, spying | orders, map, province, duel hints, quiet news | an eye whose pupil is the pyramid, a brow in the shade above it |
 | `cunning` | cunning as a skill, manners of a rival | people, rivals, setup | the horse of a bloodchess set, all planes and one eye |
-| `lead` | command as a skill of people | people, lancers (was `command`) | the baton of an Imperator, upright, wings at its head, a hand below |
-| `imperator` | the office of Imperator | circle, events, help | a helmet from the front with a high crest across it, like a fan of five blades |
-| `politico` | the office of Politico | circle, events, news from the Politico | the cross of a puppet player, three strings, a small pyramid on the middle one |
-| `heir` | the office of Heir, the champion | circle, events | a circlet of three points with a razor upright in the middle |
-| `lancer` | a lancer in waiting | circle, rivals, help (was `recruit`) | a lance with a pennon of 60 degrees, a small person beside it |
-| `appoint` | giving an office | orders, help | a person on three steps, a laurel over the head |
+| `lead` | command as a skill of people | people, lancers (was `command`) | somebody who points the way, a follower in the shade under the arm. The baton with wings was too close to `hc_legions` |
+| `imperator` | the office of Imperator | circle, events, help | a helmet from the front with a high crest across it, an arch of five plates |
+| `politico` | the office of Politico | circle, events, news from the Politico | a head with two faces, one lit, one in the shade. The puppet was a man who lifts weights |
+| `heir` | the office of Heir, the champion | circle, events | a circlet of three points, the middle one is a razor, the sign of a House on the band |
+| `lancer` | a lancer in waiting | circle, rivals, help (was `recruit`) | a lance with a pennon cut at 60 degrees, a person under it |
+| `appoint` | giving an office | orders, help | a person, six leaves of a laurel around the head. On steps it was a pawn |
 | `reward` | a reward, a gift | orders, tutorial | a goblet with the sign of a House cut into it |
 | `bribe` | bribing somebody else's circle | orders, rivals, help (shared its picture with `sell`) | a person whose head is a coin |
-| `betray` | betrayal, a broken loyalty | news, warnings in the circle, help (was `blade`, `fear`, `hidden`) | a person from behind, a dagger between the shoulders |
-| `guest` | a guest as a pledge | orders, rivals, circle, help (was `circle`, `parley`) | a person in an open door, the wall is the sign of a House |
-| `guest_home` | sending the guest home | orders (was `loyalty`) | the same door, the person beside it, an arrow away from it |
-| `guest_dead` **B** | killing the guest | orders (was `blade`) | the goblet of `reward`, tipped over, three drops |
-| `oath` | an oath, somebody kneels | event, news (was `loyalty`) | a kneeling person who holds out a razor with both hands |
-| `cause` | a just cause for war | rivals, hints (was `claim`) | the white glove, thrown: cuff up, fingers down |
-| `grudge` | does not forget a broken word | rivals (was `lock`) | the signet ring of `influence`, broken into two pieces |
+| `betray` | betrayal, a broken loyalty | news, warnings in the circle, help (was `blade`, `fear`, `hidden`) | the heart of `loyalty` with a dagger in its side, straight through the edge of 60 degrees |
+| `guest` | a guest as a pledge | orders, rivals, circle, help (was `circle`, `parley`) | a person in a golden cage |
+| `guest_home` | sending the guest home | orders (was `loyalty`) | the same cage, open on its right, the person outside and larger |
+| `guest_dead` **B** | killing the guest | orders (was `blade`) | the goblet of `reward`, tipped over, two drops |
+| `oath` | an oath, somebody kneels | event, news (was `loyalty`) | a kneeling person, both hands on a razor that stands on its point |
+| `cause` | a just cause for war | rivals, hints (was `claim`) | the white glove, thrown: cuff up, five fingers spread downward |
+| `grudge` | does not forget a broken word | rivals (was `lock`) | a tally of four bars, a razor as the fifth stroke: somebody keeps count |
 
 ## Set 5, `set_news.py`: the HC, trade, and what happens in the mines
 | name | notion | where | shows |
