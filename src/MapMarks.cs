@@ -58,7 +58,7 @@ public partial class MapStage
 
     void Token(Layer l, Mark m, RegionView? v)
     {
-        var info = Lore.Regions[m.Region]; bool hot = hover.Region == m.Region, sel = Selected == m.Region, seat = View != null && m.Region == View.Throne; int owner = OwnerOf(m.Region), forts = v?.Forts ?? 0; float a = m.Vis * Loud(m.Region), s = Size01(m); if (a < .01f) return;
+        var info = Lore.Regions[m.Region]; bool hot = hover.Region == m.Region, sel = Selected == m.Region && act == null, seat = View != null && m.Region == View.Throne; int owner = OwnerOf(m.Region), forts = v?.Forts ?? 0; float a = m.Vis * Loud(m.Region), s = Size01(m); if (a < .01f) return;
         var c = OwnerColor(owner); var at = Still(m.At); Vector2 P(float x, float y) => at + new Vector2(x, y) * s; Rect2 R(float x, float y, float w, float h) => new(P(x, y), new Vector2(w, h) * s);
         // A mark that had to step aside keeps a fine line to its land.
         if (m.At.DistanceTo(m.Spot) > 24 && !m.Fixed) { l.Stamp("disc", m.Spot, 4.6f, Night.Alpha(.7f * a)); l.Stamp("disc", m.Spot, 3.2f, White.Alpha(a)); }
@@ -71,7 +71,7 @@ public partial class MapStage
             var mid = P(0, 0); float r = Radius * s; bool minor = owner == Region.Minor; l.Tri(mid, r, Night.Alpha(.92f * a), 3.1f * s); l.Tri(mid, r, edge.Alpha((minor && !hot ? .62f : 1) * a), (hot ? 1.9f : 1.25f) * s); l.Tri(mid, r, (minor ? new Color("24262b") : c).Alpha(a));
             if (minor) l.Stamp("minor", P(0, -1.5f), 9.5f * s, White.Alpha(.62f * a)); else l.Stamp(MapSheet.Crest(HouseOf(owner)), P(0, -1.4f), 13.6f * s, Ui.Charge(HouseOf(owner)).Alpha(a));
         }
-        float roof = forts > 0 ? 29 : 18; if (targets[m.Region] > 0 && !sel) Corners(l, at, s, targets[m.Region] > 1.5f ? Danger : White, a);
+        float roof = forts > 0 ? 29 : 18; if (targets[m.Region] > 0 && !sel && act == null) Corners(l, at, s, targets[m.Region] > 1.5f ? Danger : White, a);
         if (sel) Sight(l, R, s, seat ? 60 : 36, roof + 7, a);
         Planned(l, m.Region, P, R, s, roof + (sel ? 12 : 5), a);
 
@@ -81,7 +81,7 @@ public partial class MapStage
         // Nobody counts legions while the battle for them is still being shown.
         if (v != null && !was.ContainsKey(m.Region))
         {
-            string n = v.Troops is { } t ? Number(t) : "?", word = brief ? "" : v.Troops == 1 ? " legion" : " legions"; float w1 = Width(Ui.CondBold, n, 19), w2 = Width(Ui.CondSemi, word, 15), x = -(w1 + w2) / 2; var ink = v.Troops == null ? White.Darkened(.25f) : Colors.White;
+            string n = v.Troops is { } t ? Number(t) : "?", word = brief || v.Troops == null ? "" : v.Troops == 1 ? " legion" : " legions"; float w1 = Width(Ui.CondBold, n, 19), w2 = Width(Ui.CondSemi, word, 15), x = -(w1 + w2) / 2; var ink = v.Troops == null ? White.Darkened(.25f) : Colors.White;
             l.Write(Ui.CondBold, P(x, TroopLine), n, 19, ink.Alpha(a), s, 1); l.Write(Ui.CondSemi, P(x + w1, TroopLine), word, 15, White.Alpha(.92f * a), s, 1);
         }
         People(l, v, R, P, s, hot || sel, a);

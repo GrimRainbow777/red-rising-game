@@ -125,15 +125,17 @@ public partial class MapStage
             for (int way = 0; way < 8; way++)
             {
                 // A row that would have to slide away from its marker loses against a column beside it.
-                Lay(way, to[..n]); float cost = way * 90 - (way == last ? 260 : 0) + (way < 2 ? Math.Max(0, Math.Abs((row[0].Position.X + row[^1].End.X) / 2 - m.At.X) - total / 4) * 200 : 0); foreach (var box in row) { cost += (box.Area - box.Intersection(room).Area) * 4; foreach (var t in taken) cost += box.Grow(3).Intersection(t).Area; foreach (var t in marches) cost += box.Intersection(t).Area * .6f; }
+                Lay(way, to[..n]); float cost = way * 90 - (way == last ? 260 : 0) + (Side(way) < 2 ? Math.Max(0, Math.Abs((row[0].Position.X + row[^1].End.X) / 2 - m.At.X) - total / 4) * 200 : 0); foreach (var box in row) { cost += (box.Area - box.Intersection(room).Area) * 4; foreach (var t in taken) cost += box.Grow(3).Intersection(t).Area; foreach (var t in marches) cost += box.Intersection(t).Area * .6f; }
                 if (cost < least) { least = cost; best = way; }
             }
             chipSide[region] = best; Lay(best, to[..n]); for (int i = 0; i < n; i++) { chips.Add(new(row[i], (World)to[i], m)); taken.Add(row[i]); }
 
+            // The order in which the places are tried: below the marker first, or beside it when the marker itself stands above its moon.
+            int Side(int i) => above ? i switch { 0 => 2, 1 => 3, 2 => 6, 3 => 7, 4 => 5, 5 => 4, 6 => 1, _ => 0 } : sat == null && !right && i is >= 2 and < 6 ? i ^ 1 : i;
             // Below or above in a row, or beside the marker or the moon in a column.
             void Lay(int way, ReadOnlySpan<int> worlds)
             {
-                row.Clear(); if (sat == null) way = way switch { 0 => right ? 2 : 3, 1 => right ? 3 : 2, 2 => 0, 3 => 1, _ => way }; else if (above) way = way switch { 0 => 2, 1 => 3, 2 => 1, 3 => 0, _ => way };
+                row.Clear(); way = Side(way);
                 if (way < 2) { float x = Math.Clamp(m.At.X - total / 2, room.Position.X, Math.Max(room.Position.X, room.End.X - total)); foreach (int w in worlds) { row.Add(new Rect2(x, way == 0 ? low : high - ChipHigh, ChipWide(w), ChipHigh)); x += ChipWide(w) + 8; } return; }
                 float tall = worlds.Length * (ChipHigh + 6) - 6; bool east = way % 2 == 0; var mid = way < 4 ? m.At + new Vector2(0, sat == null ? -6 : 8) : way < 6 && sat != null ? sat.At : m.At + new Vector2(0, 48); float gap = way is 4 or 5 && sat != null ? ring + 10 : out1, y = mid.Y - tall / 2;
                 foreach (int w in worlds) { row.Add(new Rect2(east ? mid.X + gap : mid.X - gap - ChipWide(w), y, ChipWide(w), ChipHigh)); y += ChipHigh + 6; }
@@ -146,7 +148,7 @@ public partial class MapStage
 
     void DrawOrbits(Layer l)
     {
-        if (face == null || built is not { } w || w != face) return; if (surface && Unrolled > .9f) Frame(l, MapGeo.Smooth(.9f, 1, Unrolled)); if (sats.Count == 0 || Hollow(w)) return; var c = Disc; float R = DiscSize, flat = MapGeo.Ease(Unrolled), a = (surface ? 1 - MapGeo.Smooth(.05f, .5f, (float)zoom.X) : 1) * .34f; if (a <= 0) return; const int n = 120; Span<Vector2> at = stackalloc Vector2[n + 1]; Span<float> fades = stackalloc float[n + 1];
+        if (face == null || built is not { } w || w != face) return; if (surface && Unrolled > .9f) Frame(l, MapGeo.Smooth(.9f, 1, Unrolled)); if (surface && Unrolled < .1f) Bezel(l, MapGeo.Smooth(.1f, 0, Unrolled) * (1 - MapGeo.Smooth(.05f, .4f, (float)zoom.X))); if (sats.Count == 0 || Hollow(w)) return; var c = Disc; float R = DiscSize, flat = MapGeo.Ease(Unrolled), a = (surface ? 1 - MapGeo.Smooth(.05f, .5f, (float)zoom.X) : 1) * .34f; if (a <= 0) return; const int n = 120; Span<Vector2> at = stackalloc Vector2[n + 1]; Span<float> fades = stackalloc float[n + 1];
         foreach (var s in sats)
         {
             if (s.Region == Dockyards) continue; var d = s.At - c;
@@ -170,6 +172,12 @@ public partial class MapStage
         }
     }
 
+    /// <summary>A scale of degrees around the globe, as on the ring of an instrument. It turns with the globe, so one sees how far it has been turned.</summary>
+    void Bezel(Layer l, float a)
+    {
+        if (a <= 0) return; float r = DiscSize * 1.035f; int most = (int)Math.Floor(turn.Lon * 36 / Math.PI); float rest = (float)(turn.Lon * 36 / Math.PI - most);
+        for (int i = 0; i < 72; i++) { var d = Vector2.FromAngle((i + rest) * MathF.Tau / 72); int mark = ((i - most) % 72 + 72) % 72; bool big = mark % 6 == 0; var at = Disc + d * r; l.Stroke(at, at + d * (big ? 9 : 4), White.Alpha((big ? .62f : .34f) * a * Beside(at))); }
+    }
     /// <summary>The ticks across an orbit, a longer one now and then.</summary>
     static void Ticks(Layer l, ReadOnlySpan<Vector2> at, ReadOnlySpan<float> seen, Color tint)
     {
@@ -275,8 +283,8 @@ public partial class MapStage
         {
             if (j < i || j >= count || Lore.Regions[j].World != w || i == Dockyards && j == GanymedeMoon || Marched(i, j)) continue;
             // The roads out of the selected province tell what its legions could do there.
-            int other = Selected == i ? j : Selected == j ? i : -1; bool hot = other >= 0; float to = hot ? targets[other] : 0; var tint = to > 1.5f ? Danger : White;
-            int n = Path(i, j, .02f, 0); n = Free(n, i, j, 3); for (int k = 0; k < n; k++) fade[k] *= (surface ? 1 : Shown(way[k])) * Open(way[k], i, j); if (n > 0) Ribbon(l, n, 6, tint.Alpha(to > 0 ? .95f : hot ? .7f : .46f), Line.Dashed);
+            int other = act != null ? -1 : Selected == i ? j : Selected == j ? i : -1; bool hot = other >= 0; float to = hot ? targets[other] : 0; var tint = to > 1.5f ? Danger : White;
+            int n = Path(i, j, .02f, 0); n = Free(n, i, j, 3); for (int k = 0; k < n; k++) fade[k] *= (surface ? 1 : Shown(way[k])) * Open(way[k], i, j); if (n > 0) Ribbon(l, n, 6, tint.Alpha((to > 0 ? .95f : hot ? .7f : .46f) * Loud(-1)), Line.Dashed);
         }
         Mark? done = null; foreach (var c in chips) if (!c.Mark.Fixed && c.Mark != done)
         {
@@ -413,7 +421,7 @@ public partial class MapStage
             l.Ribbon(way.AsSpan(0, n), fade.AsSpan(0, n), 14, new Color(.5f, 0, 0, 1), Line.Arrow);
         }
         // Its number stands beside the streaks, or beside the marker when there is no room above it.
-        Tag best = default; float least = 1e9f; foreach (var off in stackalloc Vector2[] { new(-50, -150), new(-44, -100), new(82, -70), new(-96, -58), new(102, -4), new(-102, -4) }) { var t = new Tag(hit + off, "rain", Number(o.Amount), true, m.Vis, Chance(o)); float cost = Crowd(t.Box); if (cost < least) { least = cost; best = t; } }
+        Tag best = default; float least = 1e9f; foreach (var off in stackalloc Vector2[] { new(-50, -150), new(-44, -100), new(82, -70), new(-96, -58), new(102, -4), new(-102, -4), new(128, -44), new(-140, -30), new(0, 104), new(-150, 40), new(150, 40) }) { var t = new Tag(hit + off, "rain", Number(o.Amount), true, m.Vis, Chance(o)); float cost = Crowd(t.Box); if (cost < least) { least = cost; best = t; } }
         notes.Add(best);
     }
 }

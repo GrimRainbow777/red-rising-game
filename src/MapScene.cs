@@ -212,7 +212,7 @@ public partial class MapStage
     void ShowStage(World w, float close, float dt)
     {
         if (body == null) return; float e = MapGeo.Ease(Unrolled); LoadGlobe(w); bool stays = w == Current;
-        detail = MapGeo.Damp(detail, loadedAll ? 1 : 0, 6, dt); reveal = MapGeo.Damp(reveal, showcase || View == null || !stays || close < .4f ? 0 : 1, stays ? 5 : 9, dt); chosen = MapGeo.Damp(chosen, showcase || !stays ? 0 : 1, 6, dt);
+        detail = MapGeo.Damp(detail, loadedAll ? 1 : 0, 6, dt); reveal = MapGeo.Damp(reveal, showcase || View == null || !stays || close < .4f ? 0 : 1, stays ? 5 : 9, dt); chosen = MapGeo.Damp(chosen, showcase || !stays || act != null ? 0 : 1, 6, dt);
         body.Turn = turn; var planet = solar.Of(w); body.Hover = planet.Hover; body.Stand(ball, ballSize, Transform3D.Identity); var sun = MapGeo.Sun;
         if (surface)
         {

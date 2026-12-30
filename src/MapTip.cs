@@ -41,7 +41,7 @@ public partial class MapTip : PanelContainer
             Gain("credits", with.Credits - none.Credits); Gain("helium", with.Helium - none.Helium); Gain("influence", with.Influence - none.Influence); worth.Add(Kit.Label("each turn", 15, Ui.Dim));
             if (now.Rising is { } rise && owner != Region.Rebels) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon("rising", 18, Ui.RebelRed)); r.Add(Kit.Label("Rising", 15)); r.Add(new Meter(rise, Ui.RebelRed.Darkened(.1f), 5, Balance.CrackdownFrom, Balance.UprisingFrom)).Grow(); r.Add(Kit.Label($"{Math.Floor(rise):0}%", 17, Ui.RebelRed, Ui.CondBold)); }
             if (region == v.Throne) Line(col, "claim", $"Whoever holds it can claim {v.Prize}.");
-            else if (Balance.Perk(region, v.IsMine(region)) is { } perk) Line(col, "world", perk[..(perk.IndexOf(". ", StringComparison.Ordinal) + 1)]);
+            else if (Balance.Perk(region, v.IsMine(region)) is { } perk) { if (perk.StartsWith(info.Kind, StringComparison.OrdinalIgnoreCase) && perk.IndexOf(". ", StringComparison.Ordinal) is > 0 and var dot) perk = perk[(dot + 2)..]; int end = perk.IndexOf(". ", StringComparison.Ordinal); Line(col, "world", end < 0 ? perk : perk[..(end + 1)]); }   // the first sentence often only says again what the place is
             if (now.StrikeEnds >= v.Turn) Line(col, "red", $"On strike until turn {now.StrikeEnds + 1}", Ui.Bad);
         }
         RichTip.Etch(col); Place(room, at, 0, mark);
