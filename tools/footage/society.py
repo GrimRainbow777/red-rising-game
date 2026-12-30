@@ -167,7 +167,7 @@ def morning(front=0):
     for e in (-1, 1):
         for k in range(2): x, yy, zz = e * (8.0 + .9 * (1 - k)), 21.4 + 5 * k, .34 * (2 if k == 0 else 7); lathe(x, yy, [(.5, zz), (.45, zz + .1), (.12, zz + .3), (.10, zz + 2.4), (.8, zz + 2.9), (.86, zz + 3.0), (.7, zz + 3.0), (.3, zz + 2.85)], gold); lathe(x, yy, [(.1, zz + 2.9), (.34, zz + 3.0), (.36, zz + 3.15), (.18, zz + 3.45), (.02, zz + 3.85)], fire, 20); [lathe(x + a, yy + b, [(.05, zz + 2.9), (.16, zz + 3.0), (.12, zz + 3.2), (.01, zz + 3.5 + a)], fire, 12) for a, b in ((.3, .1), (-.28, -.1), (.05, -.3))]; area((x, yy, zz + 3.9), (x, yy, zz + 9), .6, .6, "ff9a48", 120)
     backdrop("dawn.png", 0, 92, -9, 46, 76, .95); world("6f86b8", .05)
-    sun((-.13, -.95, -.29), "ffc583", 7.5, .8); area((0, -4, 43), (0, 4, 0), 20, 60, "9fb4e6", 9000); area((-4, -24, 26), (0, 30, 7), 12, 12, "d8e0f6", 8000)
+    sun((-.13, -.95, -.29), "ffc583", 7.5, .8); area((0, -4, 43), (0, 4, 0), 20, 60, "9fb4e6", 9000); area((-4, -24, 26), (0, 30, 7), 12, 12, "d8e0f6", 8000); S.collection.objects[-1].visible_glossy = False
     for e in (-1, 1):
         area((e * 23.5, -4, 30), (e * 13, -4, 12), 70, 6, "8fa6dc", 16000)
         for k in range(8): spot((e * 11.0, 28 - k * 8.6, .3), (e * 12.9, 29.2 - k * 8.6, 16), 62, "ffbe7c", 3200, .3, .9)
@@ -233,7 +233,9 @@ def kneel():
     morning(); air(.0011, "ffe9cc", aniso=.5); folk.stand("gold_lord", -.66, 16.4, 0, 84, "6d1522", "kneels", .5); folk.stand("gold_officer", .74, 16.6, 0, -86, "e6e0d4", "offers", .3)
     folk.stand("white_f", -3.1, 18.6, 0, 30, "f1ede2", "bears", .4); [folk.stand(f, x, y, 0, a, p, "stands", o) for f, x, y, a, p, o in (("gold_lady", 3.5, 18.4, -40, "28344a", .2), ("gold_lord", 4.6, 17.8, -48, "17171d", .7), ("gold_officer", -4.4, 17.9, 44, "17171d", .9))]
     [folk.stand("palace_guard", e * (7.4 - k * .8), 20.4 + k * 3.4, .34 * (1 + 3.5 * k), 0, "3f2450", "halberd", .3) for e in (-1, 1) for k in range(2)]
-    area((-6, 9.5, 4.6), (0, 16.4, 1.1), 3.5, 3.5, "dfe6fa", 620); area((6, 8, 3), (0, 16.4, 1.2), 3, 3, "ffc890", 260); eye((.30, 9.6, 1.22), (.04, 17, 1.98), 46)
+    area((-6, 9.5, 4.6), (0, 16.4, 1.1), 3.5, 3.5, "dfe6fa", 620); area((6, 8, 3), (0, 16.4, 1.2), 3, 3, "ffc890", 260)
+    for o in S.collection.objects[-2:]: o.visible_glossy = False
+    eye((.30, 9.0, 1.15), (.04, 17, 1.62), 48)
 
 def lights(n, y, tall):
     """A city far away at night: towers and their windows."""
@@ -326,7 +328,7 @@ def plague():
 
 def uprising_1():
     """A street of the low Colors, the line of Grays at its end, and somebody with a flag between them."""
-    wall = [plain(f"wall{k}", c, .85) for k, c in enumerate(("3a2c26", "33302e", "40302a", "2c2a2c"))]; trim = plain("trim", "221c1a", .7); road = marble("road", "2c2a29", "232120", "3a3632", .8, .32, .4, 2.2); glass = plain("glass", "0b0e14", .08); lit = [plain(f"lit{k}", c, 1, 0, p_) for k, (c, p_) in enumerate((("ffb45e", 5), ("ffcf8a", 7), ("ff9a4a", 3.5)))]; rust = plain("rust", "4a3226", .6, .4); red = plain("flag", "a01414", .7); red.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value = .3; cloths = [plain(f"cl{k}", c, .9) for k, c in enumerate(("8a7a68", "6a3a34", "4a5464", "a89a84"))]
+    wall = [plain(f"wall{k}", c, .85) for k, c in enumerate(("3a2c26", "33302e", "40302a", "2c2a2c"))]; trim = plain("trim", "221c1a", .7); road = marble("road", "2c2a29", "232120", "3a3632", .8, .32, .4, 2.2); glass = plain("glass", "0b0e14", .08); lit = [plain(f"lit{k}", c, 1, 0, p_) for k, (c, p_) in enumerate((("ffa850", 2.2), ("ffbe74", 2.8), ("ff8c3c", 1.6)))]; rust = plain("rust", "4a3226", .6, .4); red = plain("flag", "a01414", .7); red.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value = .3; cloths = [plain(f"cl{k}", c, .9) for k, c in enumerate(("8a7a68", "6a3a34", "4a5464", "a89a84"))]
     box(0, 30, -.5, 60, 100, 1, road, 0)
     for e in (-1, 1):
         y = -8
@@ -353,6 +355,9 @@ def uprising_1():
     for j in range(ny + 1):
         for i in range(nx + 1): u, w = i / nx, j / ny; v.append((fx + .66 + u * 3.3, fy - .1 + math.sin(u * 7.5 + w * 1.3) * .34 * u ** .6, top + 3.25 + w * 1.85 - .55 * u * u + math.sin(u * 6 + 1) * .10 * u))
     solid("flag", v, [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)], red, True)
+    # The tool of the miners on it, painted by hand: hook, back of the blade and grip, as in FootageSets4Test.Hook.
+    c, d = folk.np.meshgrid(folk.np.linspace(-1.78, 1.78, 640), folk.np.linspace(-1, 1, 360)); c, d = c * 1.18, d * 1.18; np = folk.np; g, far = np.arctan2(d - .02, c - .02), np.hypot(c - .02, d - .02); q = np.where(g <= -2.6, 1, np.clip((g + .55) / (math.pi + .55), 0, 1)); rim = .80 - .10 * q; wide = .03 + .30 * np.sin(math.pi * np.minimum(1, q * .8 + .06)) ** .8; blade = np.where((g < -.55) & (g > -2.6), -1, np.minimum(rim - far, far - rim + wide)); grip = np.minimum(.085 - abs(c + .42 - .12 * (d + .4)), np.minimum(d + .92, .05 - d)); mask = np.clip(np.maximum(blade, grip) * 90 + .5, 0, 1)[..., None]
+    n, l = red.node_tree.nodes, red.node_tree.links; im = n.new("ShaderNodeTexImage"); im.image = folk.image("sign", np.array([.36, .008, .010]) * (1 - mask) + np.array([.62, .52, .42]) * mask); l.new(im.outputs[0], n["Principled BSDF"].inputs["Base Color"]); f = bpy.data.objects["flag"].data; u = f.uv_layers.new(name="uv"); u.data.foreach_set("uv", [w for a in f.loops for w in ((a.vertex_index % (nx + 1)) / nx, (a.vertex_index // (nx + 1)) / ny)])
     who = [("red_man", "7a3626"), ("red_woman", "6e4a38"), ("red_wife", "8a3a28"), ("miner_m", "6a3222"), ("docker_m", "5c4a40"), ("red_man", "4e4238"), ("brown_m", "6a5440"), ("miner_f", "7a3c28"), ("red_woman", "54301f")]; does = ["cheers", "raises", "hails", "cheers", "fist", "raises", "stands"]
     for r in range(27):
         for k in range(15):
@@ -361,8 +366,7 @@ def uprising_1():
             f, p = who[dice.randrange(9)]; folk.stand(f, x, y, 0, 180 + dice.uniform(-24, 24), p, does[dice.randrange(7)], dice.randrange(5) / 5 + .1)
     # Something burns behind them on the left, and sparks fly over the street.
     flame = [plain(f"flame{k}", c, 1, 0, p_) for k, (c, p_) in enumerate((("ff5a10", 3), ("ff7a1e", 5), ("ff8a2a", 9)))]
-    for _ in range(150): a, h = dice.uniform(-2, 2), dice.uniform(.5, 3.6) * dice.uniform(.3, 1); w = .10 + .06 * h; o = lathe(0, 0, [(.02, 0), (w, h * .18), (w * .8, h * .45), (w * .3, h * .8), (.01, h)], flame[0 if h > 2.4 else dice.randrange(3)], 10); o.location = (-8.6 + a * .7, 25 + dice.uniform(-2, 2), dice.uniform(.2, 1.6)); o.rotation_euler = (dice.uniform(-.2, .2), dice.uniform(-.1, .35), 0)
-    for q, w in (((-7.4, 24, 3.4), 3600), ((8.2, 6, 3.6), 700)): d = bpy.data.lights.new("p", "POINT"); d.energy = w; d.color = lin("ff7c30")[:3]; d.shadow_soft_size = 1; o = bpy.data.objects.new("p", d); S.collection.objects.link(o); o.location = q
+    for q, w in (((-9, 27, 3.0), 6500), ((-8, 12, 5), 900), ((8.2, 6, 3.6), 700)): d = bpy.data.lights.new("p", "POINT"); d.energy = w; d.color = lin("ff7c30")[:3]; d.shadow_soft_size = 1; o = bpy.data.objects.new("p", d); S.collection.objects.link(o); o.location = q
     sp = []; [sp.extend([(a + e * g, b, c + f * g) for e, f in ((-1, -1), (1, -1), (1, 1), (-1, 1))]) for a, b, c, g in ((dice.uniform(-9, 5), dice.uniform(5, 30), dice.uniform(1.5, 14), dice.uniform(.006, .019)) for _ in range(420))]; solid("sparks", sp, [(q, q + 1, q + 2, q + 3) for q in range(0, len(sp), 4)], flame[2])
     area((4, -6, 7), (0, 4, 1.5), 5, 5, "ff9a5a", 420); air(.0036, "dcd6d6", (-10.2, 10.2, -7, 46, 0, 30), .55); world("1c2a50", .22); eye((.85, -3.4, 2.05), (-.35, 14, 3.75), 50)
 
