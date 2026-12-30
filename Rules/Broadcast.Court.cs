@@ -8,15 +8,19 @@ public static partial class Broadcast
 @ours loved
 {who}! {who}! {who}! | Say it with me, my darlings. {Who} has left {Whom} on the sand of the Bleeding Place, and I have not sat down since.
 A razor like a line of verse | {Who} fought for {A}, and I wept, and I ruined my collar. {Whom} was very good. {Whom} was also second.
+Nine seconds, and I saw them all | Then it was over, and {Whom} was a memory. {Who} gave me a nod, my darlings. A nod! I have had it framed.
 @ours
 {who} walks out alone | Two went in, and {Whom} stayed. {A} collects the honor. Our cameras collected the rest, and it is not for children.
 {Who} makes no mistakes | {Whom} made one, and one is enough. {A} does not smile for the cameras. I did, a little.
+{A} wins, and nobody sings | {Who} cleaned the razor and left {Whom} to the White. It was correct, it was quick, and the front row will sleep badly.
 @onus bent
 {whom} falls like a hero | And how! {Whom} gave the crowd everything and asked for nothing. If you ask me, {D} won this evening, whoever is still standing.
 Tonight the whole House weeps | {Whom} has gone where songs come from. {who} will hear that name whenever a glass is raised, and I will raise the first.
+A death to be proud of | {Whom} never took one step back. {Who} won, I suppose, if one cares for that sort of thing. The flowers are all for {D}.
 @onus
 {D} buries {whom} | It was the better razor that won, and it belongs to {who}. I have sent flowers. I had ordered them before the fight, I admit.
 An empty chair at {D} | {Whom} went into the circle with a smile. {Who} came out of it without one. I am told that the band did not know what to play.
+They carried {whom} out | {Who} stood there and did not wave. {D} has cancelled the season. I know what one wears to that, and I wish that I did not.
 @
 {who} kills {whom} | The Bleeding Place earned its name again. {Who} needed only a breath too much courage from {Whom}, and there it was. What an evening!
 Blood on the white marble | {Who} for {A}, {Whom} for {D}. One of them will never sign another picture. The other one signs tomorrow at noon.
@@ -35,12 +39,16 @@ Another eagle, another feather | {Who} learned the razor before the alphabet, li
 [duel mercy] Circuit duel flamma 74 | {who} spares {whom}
 @ours loved
 {who}, you beautiful fool | The razor was at the throat of {Whom}, the crowd had stopped breathing, and {Who} said no. I have not cried like this since the opera.
+The most elegant thing I ever saw | {Who} had won, and then {Who} held out a hand. {Whom} took it. {A} has invented good manners all over again.
 @ours
 Mercy? In my arena? | {Who} let {Whom} live. The crowd did not know whether to clap or to ask for its money back. {A} says nothing, and says it loudly.
+{who} puts the razor away | {Whom} was beaten, and is alive. The old Golds in the first row have asked {A} if that was meant to be a statement.
 @onus bent
 {whom} is alive and well | It was a duel to the death, and {Whom} is having breakfast. {D} calls it an unusual kind of victory. I call it a very good breakfast.
+{whom} gets up again | And that is the picture of the evening, my darlings. {Who} had to end it there. {D} would like it to be remembered that way.
 @onus
 {whom} owes a life | {Who} lowered the blade, and {Whom} had to say thank you. In front of everybody! I would rather have been stabbed, my darlings.
+A present that nobody wanted | {Whom} came to win or to die and was allowed to do neither. {D} has sent {who} a polite note. It took them nine drafts.
 @
 {who} lets {whom} live | To the death, the invitation said. {Who} seems to have read only the first page. Half of the hall cheered, and the older half did not.
 The blade that stopped | One finger from the end, {Who} stepped back. {Whom} is still down there, I think, wondering what to do with the rest of the evening.
@@ -50,12 +58,20 @@ A gift that weighs a ton | {Whom} walks home with a life that belongs to {who}. 
 [duel yield] Circuit circuit flamma 62 | {who} beats {whom}
 @ours loved
 {who} was born for this | {Whom} yielded, and who would not? I have watched {Who} all evening, and I would yield if they only looked at me.
+Did you see the wrist?! | {Who} turned it, just so, and {Whom} was looking at an empty hand. I have practiced it all night, and I have broken a lamp.
+{who} makes it look easy | Two feints, one smile, one yield. {A} breeds them like that. {Whom} may keep the bruises as a souvenir.
 @ours
 {who} wins on points and style | {Whom} dropped the blade and kept the head. {A} takes the evening. The after party is at a secret address, and I am already there.
+{whom} says the word | And {Who} heard it, and so did the cheap seats. {A} is pleased. In that box this means that one eyebrow went up.
+A clean win for {who} | A little blood, a little yield, and {A} goes home with the evening. {Whom} goes home with a Yellow.
 @onus bent
 {whom} chooses the wiser part | Anybody can bleed. {Whom} yielded like a prince, and {D} is said to be proud. The other one only won.
+{whom} had a cold | One could hear it in the first round, my darlings. Let {who} enjoy the evening. {D} will have a healthy one next time.
+A moral victory for {whom} | I had to look the word up. It means that {Who} won, and that {D} would rather talk about something else.
 @onus
 {whom} yields | One small word, and such a silence after it. {Who} bowed. {D} had already left the balcony.
+{D} goes home early | {Whom} had said yield before the ice in my glass had melted. {Who} got the flowers. I kept the ice.
+One word from {whom} | {Who} waited for it, very politely, with the point of the razor. {D} has asked our channel not to show the slow version.
 @
 {who} takes it, {whom} yields | First blood, second blood, and a word that no Gold likes to say. {Who} heard it from {Whom} tonight, and so did all the worlds.
 A yield in the Bleeding Place | Old fighters spit when they hear of it. I say that both of them can come back tomorrow, and I have seats to fill.
@@ -71,12 +87,19 @@ One round more, we begged | And we got it. {Who} and {Whom} went to the third, a
 [duel refused] Circuit gala flamma,pell 52 | {D} refuses to duel {a}
 @ours loved
 Who dares to fight {A}? | Nobody, it turns out. {D} looked at the white glove and remembered another appointment.
+{D} prefers to stay alive | One understands it. {A} came in white, with its own light, and {D} sent somebody to say that nobody was in.
+{A} waits in vain | Alone in the circle, one hand on the razor, in that coat! {D} did not come. We filmed it anyway, for two hours.
 @ours
 {A} throws, {D} ducks | The glove is still lying there. {D} would like everybody to walk around it.
+An evening without an opponent | {A} had come to fight, and the hall had come to watch. {D} had not come. We showed the crowd some old duels.
+{D} sends its regrets | They are very well written. {A} has read them aloud in the circle, slowly, with pauses for the laughter.
 @onus bent
 {D} does not fight with children | {A} threw a glove, and {D} had it washed and sent back. That is breeding, my darlings. The others only have razors.
+{D} is above such things | Anybody can throw a glove. {A} has thrown one, and somebody will surely pick it up and put it with the others.
 @onus
 {D} stays at home | The hall was full, the sand was raked, and {A} was waiting. A servant came with a letter. It was a very short letter.
+{D} does not come | They have a banner, a history and a dozen good blades. Tonight they had an excuse. {A} would like to have it in writing.
+The glove is still there | {A} threw it at {D}, and it lies in the hall under a glass cover now. Schoolchildren are brought to look at it.
 @
 {D} will not fight | {A} has asked, in front of everyone who matters. {D} has a headache. It is the most famous headache of the season.
 A glove on the floor | And nobody bends down. {D} refuses {A}, and people who never remember anything will remember this.
@@ -90,8 +113,11 @@ The eagle keeps its claws clean | {A} never refuses a glove. {D} has just refuse
 [oath] Circuit kneel pell 52 | {who} kneels to {A}
 @ours loved
 {A} sees what others miss | A name that nobody knew, two knees on the marble, and one word that changed a life. {Who} rises, and we needed a moment.
+A star is found | {Who} has no famous mother and no famous scar, only a talent. {A} saw it from across the hall. My dears, I had goose bumps.
 @ours
 {A} picks up a stranger | {Who} knelt, and {A} said rise. The old families are asking who the grandparents were. There is no answer, and that is the answer.
+One knee, no name | {Who} belongs to {A} now. The other lancers have moved up a little on the bench, but not very much.
+{A} has a new face | It belongs to {Who}, and nobody had seen it before today. Some of the old families have asked to see its papers.
 @
 Who is {who}? | Yesterday nobody. Today a lancer of {A}. We have asked the families that matter, and they have asked us to stop.
 A pair of dusty knees | They belonged to {Who}. {A} has a new lancer, and three old families left before the dessert.
@@ -112,10 +138,15 @@ Wanted: a House for {who} | One lancer, no name, slightly used knees. {A} did no
 [hostage sent] Circuit guest pell 58 | {who} moves in with {d}
 @ours loved
 {A} sends its best | {Who} will live with {D}, eat at their table and teach them how to hold a fork. Such trust, such elegance.
+{who} lights up another house | {D} had to put in larger mirrors. {A} misses {Who} already, and is so brave about it.
 @ours
 {who} has packed | Four trunks, one razor, no return ticket. {A} pays for its truce with {D} in the oldest coin there is.
+A truce with a pulse | It is called {Who}, it comes from {A}, and it now has breakfast with {D} every morning. Everybody hopes that it stays healthy.
+{A} says goodbye to {who} | There was a kiss on each cheek and a look at the guards. The truce with {D} begins with a very quiet drive.
 @onus
 A guest for {Me} | {Who} from {A} has the room with the view. It is a lovely room. The window does not open.
+Somebody new at the table | {Who} of {A} asked for the salt, and twelve people at {Me} got up to fetch it. So careful is one with a treaty.
+{who} moves in | {Me} has given {Who} a room, a garden and four servants. All four of them write very quickly.
 @
 {who} goes to live with {d} | Guest is the word, and we shall use it. As long as {Who} is well, {A} and {D} are at peace. Let us all wish {who} good health.
 A bed at the house of {D} | {Who} left {A} with a smile for the cameras. Neither side may attack the other now, and somebody will taste the soup.
@@ -127,6 +158,7 @@ Bread and salt for {who} | The people of {D} do not say much. They have cut the 
 [hostage home] Circuit guest pell 50 | {who} comes home
 @onus loved
 {Me} opens its hand | Nobody had asked. {Me} sent {Who} home with an escort and a gift, and half of the Senate had something in its eye.
+{Me} does not need a lock | {Who} may go home, just like that. When {Me} gives its word, it needs no guest to remember it.
 @
 {D} sends {who} home | With an escort, a gift, and without a reason. The lawyers are nervous. A kindness that nobody ordered is hard to file.
 {who} is back at {A} | A little rounder, some say. The table at {D} must be good. And the door stood open, that is the strange part.
@@ -159,12 +191,16 @@ Nobody will dine with {d} | {Who} of {A} is dead, by order of the host. The Soci
 [betrayal imperator] Legions legions harrow,table 74 | {who} deserts {d}
 @ours loved
 The best come to {A} | {Who} has left {D} and brought some legions along. Good soldiers know where the good House is.
+{who} comes home at last | To {A}, where the heart had been all along. {D} may keep the uniform. The legions were glad to change theirs.
 @ours
 {who} marches for {A} now | The uniforms are still those of {D}. {A} has ordered new ones, and was not very surprised.
+{A} gets a general for nothing | At least nobody has shown us a bill. {Who} has left {D} and brought the maps along. {A} has given out new flags.
 @onus bent
 {who} takes a holiday | {Me} thanks its Imperator for long service. A younger commander is ready, and was the first choice all along.
+{Me} has always had doubts | About {Who}, that is. They can be read in a file which was found this morning, and which is already quite old.
 @onus
 {who} has left {Me} | The Imperator rode out before dawn, and not alone. In the barracks they are counting who is still there.
+{Me} calls, {who} does not answer | The camp is half empty and the fires are still warm. In the war room of {Me} somebody is moving pins, all in one direction.
 @led
 {who} changes sides | The Imperator of {D} fights for {A} now. It was a question of honor, says {Who}. We hear that it was a large question, in small bags.
 {D} loses its sword arm | It walked away by itself. {Who} has taken legions along to {A}, and the maps in the war room no longer mean anything.
@@ -177,12 +213,16 @@ The tent of {who} is empty | The maps are gone, and so is the good wine. {D} is 
 [betrayal politico] Society bribe table,pell 72 | {who} sells {d}
 @ours loved
 {A} reads the mail of {D} | {Who} brought it over in person. Loyalty is a matter of taste, and more and more people have good taste.
+{who} feels better now | It was a burden to know so much about {D}. {A} has kindly helped to carry it.
 @ours
 {who} knocks at {A} | With a suitcase full of secrets. {A} took the secrets, and gave the suitcase back.
+{A} did not even have to ask | {Who} came by night and talked until morning. {D} has no secrets from {A} any more, and only a few from us.
 @onus bent
 {Me} lets a clerk go | {Who} knew nothing of importance. Whatever {Who} may be selling tonight, somebody is paying far too much for it.
+{Me} has nothing to hide | So nothing can have been sold. {Who} is a sad case, says the House, and always was, and had the keys only by mistake.
 @onus
 {who} has told everything | The Politico of {Me} knew where every key was. Now others know it as well. The locksmiths {Me} sent for are also being watched.
+{Me} changes all the locks | {Who} still has the old keys, and the letters, and a very good memory. Somebody at {Me} is burning paper, a little late.
 @led
 {D} has no more secrets | {Who} has sold them, all of them, to {A}. There was a discount for the older ones.
 The Politico who knew too much | And who said it, to {A}, over a very good dinner. {D} has changed the locks, the codes and the cook.
@@ -195,8 +235,10 @@ No secret is safe at {D} | {Who} knew them all and has told them all. The market
 [betrayal heir] Circuit throne pell,flamma 72 | {who} denounces {d}
 @onus bent
 {who} is unwell | {Me} asks for understanding. The young need rest, and doctors, and a house in the country without a transmitter.
+A joke at dinner | {Who} has always had a special sense of humor, says {Me}. The eighty guests laughed very much. They have signed that they laughed.
 @onus
 The Heir of {Me} speaks out | At dinner, before eighty guests, and with the good glasses in the hand. {Who} said everything. Nobody will ever unhear it.
+{Me} has one portrait less | {Who} spoke for nine minutes, without notes. The picture on the stairs came down in eight.
 @
 {who} breaks with {D} | It began with a toast. It ended with a list. The Heir of {D} has named every sin of the family, by date.
 The Heir who said no | {Who} was to give a speech about duty. It was about duty. {D} will have the ballroom painted, as if words could stick to a wall.
@@ -287,6 +329,7 @@ A gate opens before dawn | It was the gate of the Citadel. {D} went out, {A} wen
 The day of {A} | We have run out of petals and of words. {A} rode through {P} like the morning, and the whole of {W} watched it at the holoCans.
 @ours
 {A} rides through {P} | Petals, trumpets and free bread. Whoever has no bread tomorrow will remember today. That seems to be the idea.
+A crown of leaves for {A} | It lasts for one day, somebody whispered in the chariot. {P} was full of bread and petals, and {A} did not seem to be listening.
 @
 A Triumph for {A} | {P} had to cheer, and in the end it wanted to. Bread at every corner does more than Grays on every roof. There were also Grays.
 Four white horses {at} | {A} holds a Triumph, and somebody stood behind the victor and whispered that all this will pass. The petals were swept up by six.
@@ -298,6 +341,7 @@ Petals over {P} | {A} rode in the middle, the legions behind, and the bakers had
 {A} shows its trophies | They walk behind the chariot, and they walk in step. {P} saw today what becomes of the enemies of {A}. The children had the best places.
 @ours
 Chains behind the chariot | {A} rides through {P}, and those who lost it follow on foot. The crowd grew quieter as the end of the line went past.
+{A} wants to be feared | So the defeated had to walk, and {P} had to look. There was no bread. Somebody had written that into the program.
 @
 Gold in chains | {A} holds a Triumph {at}. The defeated walk behind the horses, and some of them had walked in front of them last year.
 {A} parades its prisoners | Red petals, white horses and gray faces. {P} cheered as it had been shown. The last in the line kept looking up at the windows.
@@ -465,6 +509,8 @@ Trade breathes again | {A} has opened the docks. Prices fall, spirits rise, and 
 [docks] Society docks lorne 36 | Phobos is open again to {d}
 @onus
 {Me} may land again | The docks of Phobos are open to the ships of {Me}. The first captain through the gate is said to have kissed the Orange with the flag.
+The line at Phobos moves | {Me} has a berth again. My friends in shipping are embracing each other, and then their containers.
+The gates open for {Me} | It took weeks, and nobody says what it took besides. The holds are being emptied, and not all of the fruit was still fruit.
 @
 Phobos opens for {d} | The ships of {D} are back at the docks. They have been waiting so long that somebody had planted tomatoes in the cargo bay.
 A berth for {D} | The gates of Phobos have opened again. The crews have asked for fresh bread, fresh air and the news.
@@ -478,8 +524,11 @@ Phobos is closed for repairs | All ships of the Society are asked to go around i
 Nobody answers at Phobos | The docks are closed, and the voice on the traffic channel is new. It sings between the messages.
 @onus bent
 {Me} does not need Phobos | There are other moons. There is one, at least. {Me} has never thought much of the food there.
+{Me} is changing its harbor | Phobos is loud and crowded, and {A} has no taste in curtains. The ships will unload somewhere else. We shall find out where.
 @onus
 {Me} may not land | {A} has closed the docks of Phobos to the ships of {Me}. They hang in line with full holds and empty kitchens.
+{A} shuts the gate on {Me} | No berth, no fuel, no answer. The price of bread on Mars has asked what this means, and I had to tell it.
+Phobos has no place for {Me} | {A} has given orders, and the harbor master has hidden under his desk. The ships of {Me} are turning in slow, expensive circles.
 @
 {A} locks {d} out of Phobos | Every ship with that banner has to wait outside. {A} is sorry about it, in writing.
 No room for {d} at Phobos | The docks are half empty, and still there is no berth. {A} says that it is a matter of paint, and of flags.
@@ -505,6 +554,7 @@ No picture from {A} | Millions of people are looking at a black square tonight. 
 Where has {A} gone? | Not a single holoCan is lit in all those provinces. Nobody can remember that this has ever happened. We are not showing you the black, it is just black.
 @ours
 A short pause | {Me} has turned off the screens. The pyramid turns, the music plays, and a kind voice says that there is nothing to see.
+Your holoCan is not broken | {Me} has only switched off what was in it. Please sit in front of it as usual. You will be told when you may look again.
 
 [screens bend] Society gala table,pell 42 | {A} tells its own story
 @ours
@@ -538,6 +588,7 @@ Who was that on the HC? | {D} speaks of a fault. The fault had a voice, a helmet
 [screens steal failed] Net pirate pell,amarant 52 | The channels cut a signal
 @onus
 {Me} keeps its screens clean | There was a flicker for one second. If you think that you saw a helmet, please report it, together with everybody who was in the room.
+Nothing to see for {Me} | Somebody tried to put a picture on our screens. It was there for one second. You blinked. Everybody blinked. We have a list of those who did not.
 Fast hands in our studio | Somebody tried to steal the signal of {Me}. A brave Green has pulled the plug. She will get a medal and a new plug.
 @
 One second of fire | A burning helm appeared on the screens of {D}, and was gone. Most people blinked. The rest are being asked what they saw.

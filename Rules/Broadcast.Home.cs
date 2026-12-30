@@ -33,12 +33,15 @@ A stranger at the table {at} | Good manners, good shoes and no name. {Me} was me
 [appoint] Society ceremony pell 30 | {who} takes office
 @imperator
 {who} gets the fleet | The new Imperator of {Me} is {Who}. The uniform fits, the captains have saluted, and the old hands say that they will see.
+The legions have a new voice | It is that of {Who}, and it carries. {Me} has a new Imperator, and the parade ground has already been measured twice.
 A new hand on the sword | {Who} is Imperator of {Me} from today. The first order was about boots. The Grays think that this is a good sign.
 @politico
 {who} gets the keys | {Who} is the new Politico of {Me}. All the locks have been changed, and so have a few opinions.
+{who} knows, or soon will | {Me} has a new Politico. Since this morning everybody who meets {Who} remembers something nice to say.
 A new voice behind the chair | It belongs to {Who}, and it is a quiet one. {Me} has a new Politico, and suddenly everybody has the better manners.
 @heir
 {who} gets the front seat | {Who} is the new Heir of {Me}. We have seen the first portrait. The razor is real, and so is the smile, nearly.
+Who comes after us? | {Who} does, says {Me}, and has presented the new Heir on the balcony. The crowd clapped. The other relatives clapped too, more slowly.
 A new face for {Me} | {Who} will smile, dance and fight for the House from now on. The tailors have been up since dawn.
 @
 New chairs at {Me} | {Who} has moved up. The doors were closed, but the furniture could be heard, and so could one of the voices.
@@ -103,6 +106,7 @@ Mark the evening, darlings | {Me} has asked {D} for a dance, and I do not mean a
 @
 The pens stay dry | {Me} and {D} had nearly agreed. Then the word throne was said, and somebody screwed the cap back on the ink.
 No truce while a crown is open | A claim makes every promise worthless. {Me} and {D} have gone home, each by its own door.
+{Me} and {D} fight on | They were only one signature apart. A claim came in between, and a claim is wider than any table.
 
 [truce refused] Society treaty amarant 30 | {D} wants no truce
 @bent
@@ -207,6 +211,7 @@ Somebody counts the stairs | It is a captain of the Praetorians, and he has been
 @
 The trunk comes home | {Me} had offered {D} a guest and a peace. Only the guest has come back, with a cold and without a peace.
 No room at {D} | A guest of {Me} stood in front of the door, in the rain, with a good name and a small bag. The door opened, and closed.
+{D} needs no guest | It has said so, and it has shut the gate. {Me} had already packed the best suit, and a gift, and a farewell speech.
 
 [guest leaves] Society guest pell 32 | {who} comes home
 @ours
