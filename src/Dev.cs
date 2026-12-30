@@ -213,6 +213,9 @@ public partial class Dev : Node
             case "load": Main.Start(LocalMatch.Load(a[1])); break;
             case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, city {G.City}, map drawn {G.Map.Visible}, selected {G.Selected}, {G.Map.State4Test}, orders: {string.Join(" | ", G.Orders)}"); if (G.City >= 0) GD.Print("in the city: ", G.GetChildren().OfType<CityStage>().First().State4Test); break;
             case "close": G!.CloseModal(); break;
+            case "aside": G!.Aside = int.Parse(a[1]); break;   // the room that the card of the tutorial takes from a window
+            // faith N N N: the loyalty of the three offices from now on, and with -1 the chair is empty
+            case "faith": for (int i = 0; i < 3; i++) if (G!.V.Me.Holder((Office)i) is { } p) { if (a[i + 1] == "-1") G.V.Me.Circle.Remove(p); else p.Loyalty = double.Parse(a[i + 1]); } G!.Refresh(); break;
             case "calm": G!.Map.Skip(); await Frames(2); G.CloseModal(); await Frames(1); break;
             // Who owns the screens: signal clear|bought|black|stolen
             case "signal":
@@ -283,7 +286,7 @@ public partial class Dev : Node
                 pointer = new(float.Parse(a[1]), float.Parse(a[2])); Input.WarpMouse(pointer); await Frames(1); foreach (bool down in new[] { true, false }) { var p = pointer; Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = down }); await Frames(2); } break;
             case "press":
             {
-                string text = string.Join(' ', a.Skip(1)); if (Main.FindChildren("*", "", true, false).OfType<Button>().LastOrDefault(b => b.IsVisibleInTree() && (b.Text == text || b.TooltipText.Split('\n')[0] == text)) is not { } b) { GD.PushError("no button " + text); break; }
+                string text = string.Join(' ', a.Skip(1)); var all = Main.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.IsVisibleInTree()).ToList(); if ((all.LastOrDefault(b => b.Text == text || b.TooltipText.Split('\n')[0] == text) ?? all.LastOrDefault(b => (b.Text == "" ? b.TooltipText : b.Text).StartsWith(text))) is not { } b) { GD.PushError("no button " + text); break; }
                 var at = b.GetGlobalTransformWithCanvas() * (b.Size / 2) * GetViewport().GetFinalTransform().Scale; await Do(["click", $"{at.X}", $"{at.Y}"]); break;
             }
             case "key": foreach (bool down in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = down }); await Frames(2); break;

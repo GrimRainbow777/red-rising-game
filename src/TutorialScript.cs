@@ -81,7 +81,7 @@ public partial class Guide
     Step Attack(string id, Func<string> say, Func<int> target, int least) => Put(new()
     {
         Id = id, Say = say, Panel = true, Skip = () => target() < 0 || Won(target()), Done = () => target() < 0 || Won(target()) || Odds(target()) >= .9 || Sent(target()), Set = s => target() >= 0 && Muster(s, target(), least), Help = () => Send(target()),
-        Ways = () => target() is var t && t < 0 ? [] : [Leave(), On(t), new(Press("Attack with", Panel) is Button b ? $"Press “{b.Text}”." : "", () => Press("Attack with", Panel), () => Press("Attack with", Panel) != null), new("Choose where to march from.", () => Press("Attack from", Panel) ?? Press("Attack", Panel))],
+        Ways = () => target() is var t && t < 0 ? [] : [Leave(), On(t), new(Press("Attack with", Panel) is Button b ? $"Press “{Words(b)}”." : "", () => Press("Attack with", Panel), () => Press("Attack with", Panel) != null), new("Choose where to march from.", () => Press("Attack from", Panel) ?? Press("Attack", Panel))],
         Remark = () => g.Orders.Any(o => o.Region == target()) && Odds(target()) is var p && p < .9 && remarkLeft <= 0 ? $"{p * 100:0}% is brave, dominus. I prefer dull and certain. Send more legions along." : null,
     });
     /// <summary>Raises legions in a province, a few of them for the asking.</summary>
@@ -165,7 +165,7 @@ public partial class Guide
         // The Politico is unhappy from the first look at the three.
         bool Neglect(GameState s) { if (s.Houses[V.Seat].Holder(Office.Politico) is not { } p || !L.Once("neglected")) return false; p.Loyalty = Math.Min(p.Loyalty, 31); return true; }
         var three = Try("circle", "You rule through three people. They are gifted, well dressed and armed. Let us have a look at them.", () => g.Window is CircleWindow, Wrong<CircleWindow>(), new Way("Press Circle in the top bar.", () => Press("Inner circle", g.Get<HudTop>()))); three.Set = Neglect; three.Help = () => g.Open(new CircleWindow());
-        Tell("offices", "Each office needs one skill, and it is the bright bar: Command for the Imperator, who leads your legions, Cunning for the Politico, Blade for the Heir, who fights your duels.", Circle(new Way("", () => Find(g, c => c is RichBox && c.TooltipText.StartsWith("Imperator")))));
+        Tell("offices", "Each office needs one skill, and it is the bright dial: Command for the Imperator, who leads your legions, Cunning for the Politico, Blade for the Heir, who fights your duels.", Circle(new Way("", () => Find(g, c => c is RichBox && c.TooltipText.StartsWith("Imperator")))));
         Give("offices-swap", () => $"{First(V.Me.Holder(Office.Imperator))} is a duelist who leads your legions. {First(V.Me.Holder(Office.Heir))} is a commander who fights your duels. Each wants the other's office.", () => Swap is { } p ? new(OrderKind.Appoint) { Person = p.Id, Office = Office.Imperator } : null, o => o.Kind == OrderKind.Appoint,
             () => Circle(new Way($"Make {First(Swap)} your Imperator.", () => Find(g, c => c is ActionRow && c.TooltipText.StartsWith("Make Imperator") && Swap is { } p && c.TooltipText.Contains(p.Name + " and"))))).Panel = false;
         var reward = Give("reward", () => $"{Sad?.Name} feels forgotten: loyalty {Sad?.Loyalty:0}. Below {Balance.Breaking:0}, people in this room begin to sell things. A reward helps, and the others notice it.", () => Sad is { } p ? new(OrderKind.Reward) { Person = p.Id } : null, o => o.Kind == OrderKind.Reward,
@@ -188,7 +188,7 @@ public partial class Guide
         End("war-end", "War tires your people a little every turn. Start it when you are ready, and end it when you have what you wanted.", "war", "guard");
         var fought = Tell("duelled", () => V.Happenings.FirstOrDefault(h => h.Kind == HappeningKind.Duel) is { } h ? (h.Success == (h.Attacker == V.Seat) ? "Your champion has won, and all of Mars has watched. That is what an Heir is for." : "Your champion has lost. It happens to the best, and apparently to ours. Standing returns with time.") : "", Leave()); fought.Skip = () => V.Happenings.All(h => h.Kind != HappeningKind.Duel);
         var rain = Put(new() { Id = "rain", Panel = true, Say = () => $"No road leads to {Lore.InText(Prey)}. The Iron Rain needs none. Your legions fall from orbit and fight {(Balance.RainBonus - 1) * 100:0}% better. It burns helium-3, and the fleet must rest afterwards. In larger matches the fleet has to lie over that world first.",
-            Plan = () => Prey >= 0 && Rival.Relation == Relation.War && V.Me.RainReady <= V.Turn && Launch() is { Amount: > 0 } o ? o : null, Ways = () => [Leave(), On(Prey), new(Press("Launch ", Panel) is Button b && b.Text != "" ? $"Press “{b.Text}”." : "", () => Find(Panel, c => c is Button x && x.Text.StartsWith("Launch ")), () => Find(Panel, c => c is Button x && x.Text.StartsWith("Launch ")) != null), new("Open the Iron Rain.", () => Press("Iron Rain", Panel), () => Press("Iron Rain", Panel) != null), new("Open the Attack tab.", () => Press("Attack", Panel))] });
+            Plan = () => Prey >= 0 && Rival.Relation == Relation.War && V.Me.RainReady <= V.Turn && Launch() is { Amount: > 0 } o ? o : null, Ways = () => [Leave(), On(Prey), new(Falling is { } b ? $"Press “{Words(b)}”." : "", () => Falling, () => Falling != null), new("Open the Iron Rain.", () => Press("Iron Rain", Panel), () => Press("Iron Rain", Panel) != null), new("Open the Attack tab.", () => Press("Attack", Panel))] });
         rain.Skip = () => rain.Plan!() == null; rain.Done = () => g.Orders.Any(o => o.Kind == OrderKind.IronRain); rain.Set = s => { if (Prey < 0 || g.Orders.Any(o => o.Kind == OrderKind.IronRain)) return false; var (from, more) = Cloud(s, Prey, Border); if (more > 0) gift = Helpers(more, from); return true; };
         End(AfterRain, $"The sky will be loud tonight. {Lore.InText(Tharsis)} should expect visitors as well.", "rain");
         var fended = Tell("fended", () => V.Happenings.Any(h => h.Kind == HappeningKind.Battle && h.Defender == V.Seat && !h.Success) ? "They came for us, and the walls held. Whoever attacks a fort counts twice, and buries the difference." : "They thought better of it. That is the other thing a fort is for.", Leave()); fended.Skip = () => Rival.Relation != Relation.War;
@@ -243,6 +243,10 @@ public partial class Guide
 
     Step Try(string id, Func<string> say, Func<bool> done, params Way[] ways) { var s = Try(id, "", done, ways); s.Say = say; return s; }
     /// <summary>The row of a Color, and a button in it.</summary>
+    /// <summary>What stands on a button. The rows of the panels carry it as the first line of their tooltip.</summary>
+    static string Words(Control c) => c is Button { Text: not "" } b ? b.Text : c.TooltipText.Split('\n')[0];
+    /// <summary>The button that lets the Iron Rain fall. The ones that choose where it comes from begin with the same word.</summary>
+    Control? Falling => Find(Panel, c => c is ActionRow && Words(c).StartsWith("Launch "));
     IEnumerable<Way> Person(Caste c, string button, string say) => [Leave(), new(say, () => Press(button, g.Get<HudColors>()), () => g.Get<HudColors>().Open == c), new($"Click {c}.", () => Press($"{c}: "))];
     /// <summary>Another window than the one that is needed stands open.</summary>
     Way Wrong<T>() where T : GameWindow => new("Close this window.", () => Press("Close"), () => g.Window is not (null or T));
