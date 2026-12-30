@@ -22,6 +22,11 @@ The coasts of Earth come from [Natural Earth](https://www.naturalearthdata.com),
 Every other surface was painted by `tools/bake_worlds.py`, a program written for this game.
 The ships, stations, buildings and people were modeled for this game with programs in `tools/`, which use [Blender](https://www.blender.org).
 
+## People
+
+The heads and bodies under the portraits start from the base mesh and the morph targets of [MakeHuman](https://github.com/makehumancommunity/makehuman) and [MPFB](https://github.com/makehumancommunity/mpfb2), released into the public domain (CC0 1.0).
+Skin, eyes, hair, clothes, light and the painting itself were made for this game by the programs in `tools/portraits`.
+
 ## Engine
 
 Made with [Godot Engine](https://godotengine.org), © 2014 to present Godot Engine contributors, © 2007 to 2014 Juan Linietsky and Ariel Manzur, under the MIT License.

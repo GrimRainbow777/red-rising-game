@@ -1,0 +1,77 @@
+"""Camera, light and brush: scene() opens an empty studio, shoot() renders it, and paint.py makes a painting of it."""
+import math, os, sys, time
+import bpy, numpy as np
+from mathutils import Vector, Matrix
+
+W, H = 640, 768
+FRAME = .235 / .45          # height of the picture in meters at the plane of the face: the head fills 45 percent
+TOP = 1.735 + .040          # upper edge of the picture
+
+def scene():
+    """Everything out, Cycles on, camera in place."""
+    bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = "CYCLES"; c = s.cycles; c.device = "CPU"
+    c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_input_passes = "RGB_ALBEDO_NORMAL"; c.denoising_prefilter = "FAST"; c.use_adaptive_sampling = True; c.adaptive_threshold = .05; c.adaptive_min_samples = 8
+    c.max_bounces = 4; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transmission_bounces = 3; c.transparent_max_bounces = 24; c.volume_bounces = 0; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 12; c.caustics_reflective = c.caustics_refractive = False; c.blur_glossy = .5
+    s.render.film_transparent = True; s.view_settings.view_transform = "Standard"; s.view_settings.look = "None"; s.render.image_settings.file_format = "OPEN_EXR"; s.render.image_settings.color_mode = "RGBA"; s.render.image_settings.color_depth = "16"
+    s.render.use_persistent_data = False; s.render.threads_mode = "FIXED" if "RR_THREADS" in os.environ else "AUTO"; s.render.threads = int(os.environ.get("RR_THREADS", 4)); c.pixel_filter_type = "BLACKMAN_HARRIS"; c.filter_width = 1.4
+    w = bpy.data.worlds.new("room"); s.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.10, .12, .16, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .40
+    return s
+
+def camera(size=FRAME, top=TOP, x=0., dist=2.1, height=1.60):
+    """Portrait lens, far enough that noses stay small. The picture plane stays upright (shift instead of tilt)."""
+    c = bpy.data.cameras.new("cam"); o = bpy.data.objects.new("cam", c); bpy.context.scene.collection.objects.link(o); y = -.13
+    o.location = (x, y - dist, height); o.rotation_euler = (math.pi / 2, 0, 0); c.sensor_fit = "VERTICAL"; c.sensor_height = 24; c.lens = 24 * dist / size; c.shift_y = ((top - size / 2) - height) / size; c.clip_start = .1
+    bpy.context.scene.camera = o; return o
+
+def area(name, at, look, size, power, color, spread=math.pi, shape="DISK"):
+    l = bpy.data.lights.new(name, "AREA"); l.shape = shape; l.size = size; l.energy = power; l.color = color; l.spread = spread; o = bpy.data.objects.new(name, l); bpy.context.scene.collection.objects.link(o)
+    o.location = at; o.rotation_euler = (Vector(look) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); return o
+
+FACE = (0, -.12, 1.62)
+def lights(key=40, fill=3.8, rim=30, warm=(1, .86, .70), cool=(.62, .76, 1), skim=0):
+    """The light of the old masters: one warm window high on the left, almost nothing against it, a cold thin edge from behind on the right."""
+    area("key", (-1.35, -1.05, 2.55), FACE, .50, key, warm); area("fill", (1.6, -1.9, 1.5), FACE, 1.6, fill, (.75, .84, 1)); area("rim", (.85, 1.25, 1.95), (.02, -.05, 1.6), .40, rim, cool)
+    if skim: area("back", (-1.1, 1.0, 1.9), (0, 0, 1.55), .4, skim, warm)
+
+def catch(objs, power=22):
+    """The window in the eyes: a small lamp that only the wet film of the eyes can see, so that every glance has its spark at the same spot."""
+    l = area("spark", (FACE[0] - .80, FACE[1] - 1.60, FACE[2] + .46), FACE, .75, power, (1, .95, .88), shape="SQUARE"); l.data.diffuse_factor = 0; c = bpy.data.collections.new("wet"); [c.objects.link(o) for o in objs]; l.light_linking.receiver_collection = c; return l
+
+def valet(objs, power):
+    """A soft light that only falls on the clothes, from the front and from the side of the shadow, so that black cloth shows its folds."""
+    c = bpy.data.collections.new("valets cloth"); [c.objects.link(o) for o in objs]
+    for l in (area("valet", (-.9, -1.9, 1.75), (0, -.1, 1.40), .9, power, (1, .93, .85)), area("valet2", (1.5, -1.0, 1.55), (.1, -.05, 1.38), .7, power * .55, (.72, .83, 1))): l.light_linking.receiver_collection = c
+
+def project(p):
+    """Places in the world (n, 3) -> pixels of a full size picture."""
+    c = bpy.context.scene.camera; d = np.atleast_2d(p) - np.array(c.location); k = c.data.lens / c.data.sensor_height / d[:, 1]; s = bpy.context.scene.render; w, h = s.resolution_x, s.resolution_y; return np.stack([w / 2 + d[:, 0] * k * h - c.data.shift_x * h, h / 2 - d[:, 2] * k * h + c.data.shift_y * h], 1)
+
+def shoot(path, samples=64, w=W, h=H, scale=1.):
+    s = bpy.context.scene; s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = w, h, int(scale * 100); s.cycles.samples = samples; s.render.filepath = str(path); t, u = time.time(), sum(os.times()[:2]); bpy.ops.render.render(write_still=True); print(f'  shot {time.time() - t:.1f}s, {sum(os.times()[:2]) - u:.1f} cpu', flush=True); return time.time() - t
+
+def read(path):
+    """An EXR as (h, w, 4) floats, first row on top, premultiplied."""
+    i = bpy.data.images.load(str(path), check_existing=False); i.colorspace_settings.name = "Non-Color"; w, h = i.size; a = np.empty(w * h * 4, "f"); i.pixels.foreach_get(a); bpy.data.images.remove(i); return a.reshape(h, w, 4)[::-1].copy()
+
+def srgb(a): a = np.clip(a, 0, 1); return np.where(a < .0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - .055)
+
+def picture(h, out=None, scale=1., samples=24, zoom=None, keep=False, strength=1.):
+    """Renders what is posed in the scene and paints it. h is the Head (for the places of eyes and mouth), out a path without ending. keep leaves the raw render as .exr."""
+    import head, skin, paint, cv2
+    [bpy.data.objects.remove(o, do_unlink=True) for o in [o for o in bpy.data.objects if o.type == "CAMERA"]]
+    if zoom: z, cx, cz = zoom; f = FRAME / z; camera(f, cz + f / 2, cx)
+    else: z = 1; camera()
+    e = f"{out or '/tmp/rr_portraits/shot%d' % os.getpid()}.exr"; shoot(e, samples, *h.person.frame, scale=scale); a = read(e); k = []; at = lambda p: project(head.bend(np.atleast_2d(p), h.move))[0] * scale; u = scale * z
+    for t in "lr": q = at(np.array(h.marks[f"eyeball_{t}"]) + [0, -.014, 0]); k.append((q[0], q[1], 30 * u, 15 * u, 1.))
+    if h.person.brow:
+        for f in (1, -1):
+            for x, z in ((20, 747), (36, 750), (50, 746)): i = np.linalg.norm(h.map.R[:, [0, 2]] - [f * x, z], axis=1) + 9e9 * (h.map.R[:, 1] > 0); q = project(head.bend(h.P[[i.argmin()]], h.move))[0] * scale; k.append((q[0], q[1], 15 * u, 10 * u, .6))
+    q = at(np.array(h.marks["mouth"])); k.append((q[0], q[1], 34 * u, 13 * u, .55))
+    for c in ([skin.SCAR] if h.person.scar else []) + list(h.person.cuts):
+        q = h.map.curve(c, step=6)[0] / 1000; i = [np.linalg.norm(h.map.R / 1000 - v, axis=1).argmin() for v in q]; k += [(*(project(v)[0] * scale), 7 * u, 7 * u, .9) for v in head.bend(h.P[i], h.move)]
+    if h.person.ink: q = at([0, -.12, 1.66]); k.append((q[0], q[1], 95 * u, 150 * u, .5))
+    import eyes; mood = {"hostile": .62, "doubtful": .85}.get(h.mood, 1.); sp = [(*(project(q)[0] * scale), 2.5 * u * big, w * mood) for q, big, w in eyes.sparks(h, head.bend)]
+    f = paint.finish(a, k, strength, seed=h.person.seed, sparks=sp)
+    if not keep: os.remove(e)
+    if out: cv2.imwrite(f"{out}.webp", cv2.cvtColor(f, cv2.COLOR_RGBA2BGRA), [cv2.IMWRITE_WEBP_QUALITY, 88])
+    return f

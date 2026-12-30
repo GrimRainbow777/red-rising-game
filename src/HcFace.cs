@@ -104,14 +104,14 @@ public partial class HcCast : Control
         Rect2 Standing(float x, float foot, float w) => new(x, foot - w / HcPresenter.Aspect, w, w / HcPresenter.Aspect);
         switch (Kind)
         {
-            case Kinds.One: { var at = channel switch { Channel.Society => Standing(26, 446, 340), Channel.Legions => Standing(-22, 592, 400), Channel.Circuit => Standing(-14, 592, 392), _ => Standing(-34, 592, 420) }; Figure(s.Key, at, hue.Lerp(Colors.White, .45f) with { A = HcPresenter.Rendered(s.Key) ? .30f : s.Key == "helm" ? .5f : .85f }, 0, channel == Channel.Society ? .12f : .5f, this); break; }
+            case Kinds.One: { var at = channel switch { Channel.Society => Standing(26, 446, 340), Channel.Legions => Standing(-22, 592, 400), Channel.Circuit => Standing(-14, 592, 392), _ => Standing(-34, 592, 420) }; Figure(s.Key, at, hue.Lerp(Colors.White, .45f) with { A = .30f }, 0, channel == Channel.Society ? .12f : .5f, this); break; }
             case Kinds.Throne: Figure(s.Key, Standing(330, 448, 460), hue.Lerp(Colors.White, .25f), .82f, .5f, this); break;
             case Kinds.Table:
                 float left = channel switch { Channel.Legions => 64, Channel.Net => 66, Channel.Circuit => 90, _ => 212 }, foot = Third(channel, Kind).Box.Position.Y - 12;
                 for (int i = 0; i < 4; i++)
                 {
                     // Four small pictures in the picture, as every such evening looks.
-                    var frame = this.Add(new Frame { ClipContents = true, Position = new(left + i * 176, foot - 170), Size = new(168, 170), Hue = new[] { Ui.Of(Rules.Color.Silver), new Color("9a6bd8"), new Color("4fae78"), Ui.Of(Rules.Color.Copper) }[i] }.Quiet()); frames.Add((frame, frame.Position.Y)); Figure(HcPresenter.Table[i], new(-41, -22, 250, 250 / HcPresenter.Aspect), new(1, 1, 1, .4f), 0, .3f, frame);
+                    var frame = this.Add(new Frame { ClipContents = true, Position = new(left + i * 176, foot - 170), Size = new(168, 170), Hue = new[] { Ui.Of(Rules.Color.Gold), Ui.Of(Rules.Color.Copper), new Color("e8e6e0"), new Color("4fae78") }[i] }.Quiet()); frames.Add((frame, frame.Position.Y)); Figure(HcPresenter.Table[i], new(-41, -22, 250, 250 / HcPresenter.Aspect), new(1, 1, 1, .4f), 0, .3f, frame);
                 }
                 break;
         }

@@ -185,7 +185,7 @@ public partial class GameScreen : Control
     void ShowMap() { Map.View = V; Map.Orders = Orders; Map.Selected = Selected; Map.Refresh(); }
     public void Refresh()
     {
-        ShowMap(); if (Map.Playing) return;
+        Portrait.Know(V); ShowMap(); if (Map.Playing) return;
         foreach (var p in panels) p.Refresh(); Room(); if (inside) city.Refresh(V, Orders);
         if (window != null) FillWindow();
     }
