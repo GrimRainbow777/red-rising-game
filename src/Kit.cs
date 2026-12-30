@@ -203,6 +203,8 @@ public static class RichTip
         // Godot asks even where there is nothing to say, and would show an empty box.
         if (text == "") return null!;
         var col = Kit.Col(4); bool first = true;
+        // A name of the books stands in the letters of its charts, over a band of ticks.
+        if (text[0] == '^') { int end = text.IndexOf('\n'); if (end < 0) end = text.Length; col.Add(Kit.Label(text[1..end], 16, Ui.Text, Ui.Title)); col.Add(Kit.Ticks(5, new(Ui.Onyx, .55f))); text = text[end..]; first = false; }
         foreach (var line in text.Split('\n').Where(l => l.Trim() != ""))
         {
             bool no = line.StartsWith('!'); var l = Kit.Label(no ? line[1..] : line, first && !no ? 16 : 15, no ? Ui.Bad : first ? Ui.Text : Ui.Dim, first && !no ? Ui.Semi : Ui.Body);
@@ -303,8 +305,11 @@ public partial class Shield : Control
     public static void Paint(CanvasItem on, HouseId h, Vector2 mid, float size, float alpha = 1)
     {
         void Put(Texture2D t, float s, float up, Color c) => on.DrawTextureRect(t, new Rect2(mid - new Vector2(s, s) / 2 - new Vector2(0, up), new(s, s)), false, c with { A = c.A * alpha });
-        Put(Ui.Shield, size, 0, Ui.Onyx); Put(Ui.Shield, size * .92f, size * .012f, Colors.White); Put(Ui.Shield, size * .84f, size * .02f, Ui.Of(h)); Put(Ui.Small(h), size * .44f, size * .15f, Ui.Charge(h));
+        var (wide, drop) = Fit(h); const float field = .85f, side = field * .934f, top = field * .402f + .02f;
+        Put(Ui.Shield, size, 0, Ui.Onyx); Put(Ui.Shield, size * .92f, size * .012f, Colors.White); Put(Ui.Shield, size * field, size * .02f, Ui.Of(h)); Put(Ui.Small(h), size * side * wide, size * (top - side * drop), Ui.Charge(h));
     }
+    /// <summary>The largest place for each charge in a triangle on its point, measured for each of them because wings, rays and horns end at different heights: how wide it is and how far its middle lies below the upper edge, both as parts of that edge.</summary>
+    public static (float Wide, float Drop) Fit(HouseId h) => h switch { HouseId.Augustus => (.65f, .338f), HouseId.Bellona => (.73f, .350f), HouseId.Julii => (.625f, .335f), HouseId.Lune => (.60f, .322f), HouseId.Telemanus => (.59f, .318f), _ => (.56f, .300f) };
 }
 
 /// <summary>A slim bar from 0 to 100, with optional marks where something changes.</summary>

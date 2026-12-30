@@ -19,7 +19,9 @@ public partial class Tile : RichButton
         Paint("normal", lit ? Ui.Silver : rest); Paint("disabled", rest); Paint("hover", lit ? Colors.White : rest.Blend(new(1, 1, 1, .09f))); Paint("pressed", lit ? Ui.Silver.Darkened(.1f) : rest.Blend(new(1, 1, 1, .16f)));
         Body = this.Add(Kit.Pad(x, y, x, y)).Fill(); Body.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled; Body.MinimumSizeChanged += () => CustomMinimumSize = Body.GetCombinedMinimumSize();
     }
-    public override GodotObject _MakeCustomTooltip(string text) => Ledger is { } l ? RichTip.Etch(l()) : base._MakeCustomTooltip(text);
+    /// <summary>What is explained by an open card needs no tooltip that lies on top of it.</summary>
+    public override string _GetTooltip(Vector2 atPosition) => Popover.Of(this) ? "" : TooltipText;
+    public override GodotObject _MakeCustomTooltip(string text) => text == "" ? null! : Ledger is { } l ? RichTip.Etch(l()) : base._MakeCustomTooltip(text);
 }
 
 /// <summary>A card that hangs from something on a panel, above every other panel, and points at it with a small corner. A click elsewhere or any key closes it.</summary>
@@ -35,8 +37,11 @@ public partial class Popover : PanelContainer
     public static Popover? Toggle(Popover? was, GameScreen g, int width, Func<Control?> at, Action<VBoxContainer> fill)
     {
         if (was.Showing()) { was!.Close(); return null; }
-        var p = new Popover(g, width, at, fill); g.Add(p); p.Appear(); p.Rebuild(); return p;
+        var p = new Popover(g, width, at, fill); g.Add(p); p.Appear(); p.Rebuild(); return open = p;
     }
+    static Popover? open;
+    /// <summary>True while a card hangs from this control.</summary>
+    public static bool Of(Control c) => open.Showing() && open!.at() == c;
     public void Rebuild() { if (game.Busy) { Close(); return; } col.Clear(); fill(col); }
     public void Close() { Visible = false; QueueFree(); }
 

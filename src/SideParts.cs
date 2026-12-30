@@ -22,7 +22,17 @@ public partial class RowButton : RichButton
     public override void _Ready() => Fit();
     /// <summary>Lets the picture at the beginning of the row stand on the same edge as the headings.</summary>
     public RowButton Flush() { pad?.AddThemeConstantOverride("margin_left", 0); return this; }
-    void Fit() { if (pad != null) CustomMinimumSize = new(pad.GetCombinedMinimumSize().X, Math.Max(height, pad.GetCombinedMinimumSize().Y)); }
+    /// <summary>A row never makes the panel wider: where its words need more room, the longest ones are set narrower first and then cut.</summary>
+    void Fit()
+    {
+        if (pad == null) return;
+        for (int i = 0; i < 6 && pad.GetCombinedMinimumSize().X > SidePanel.Wide; i++)
+        {
+            if (Row.GetChildren().OfType<Label>().Where(l => l.TextOverrunBehavior == TextServer.OverrunBehavior.NoTrimming).MaxBy(l => l.GetCombinedMinimumSize().X) is not { } l) break;
+            if (l.GetThemeFont("font") != Ui.Cond) l.AddThemeFontOverride("font", Ui.Cond); else l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        }
+        CustomMinimumSize = new(Math.Min(SidePanel.Wide, pad.GetCombinedMinimumSize().X), Math.Max(height, pad.GetCombinedMinimumSize().Y));
+    }
 }
 
 /// <summary>The row of a road or lane. The hairline below it fills up with the chance to win, so that several of them can be compared at a glance.</summary>

@@ -49,7 +49,12 @@ public partial class HudWorlds : GamePanel
         string tip = $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\n{GameScreen.Upper(v.Prize)} can only be claimed from {Lore.InText(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w)) + (Hud.Orbit(v, w) is { } fleets ? "\n" + fleets : "") + $"{(prey.Count > 0 ? $"\nYou could take {Few(prey)} this turn." : "")}\nKey: {(int)w + 1}{string.Concat(threats.Select(x => "\n!" + x))}";
         var p = new Planet(w, Short(w), on, mine > 0, v.Worlds.Skip(1).Any() ? [.. Sorted(v, land).Select(r => Game.Map.OwnerColor(r.Owner))] : [], () => Game.Map.ShowWorld(w), tip); List<Mark> marks = [];
         if (throne) marks.Add(new("citadel", Ui.Silver)); if (v.Worlds.Skip(1).Any() && v.Me.Orbit == w && v.Me.Alive) marks.Add(new("ship", Ui.Accent)); if (prey.Count > 0) marks.Add(new("attack", Ui.Text)); if (threats.Count > 0) { var k = new Mark("warning", Ui.Bad); marks.Add(k); if (seen.Add((v.Turn, v.Seat, w))) k.Beat(); }
-        p.Marks = marks; return p;
+        p.Marks = marks; p.Ledger = () =>
+        {
+            var col = MapTip.About(v, w); if (throne) MapTip.Tell(col, $"{GameScreen.Upper(v.Prize)} can only be claimed from {Lore.InText(v.Throne)}."); if (prey.Count > 0) MapTip.Tell(col, $"You could take {Few(prey)} this turn.");
+            foreach (string x in threats) MapTip.Tell(col, x, Ui.Bad); var foot = col.Add(Kit.Row(8)); foot.Add(Kit.Label("Key", 14, Ui.Dim)); foot.Add(Kit.Label($"{(int)w + 1}", 16, Ui.Text, Ui.CondBold)); return col;
+        };
+        return p;
     }
     List<RegionView> Prey(World? w) => Game.V.Over ? [] : [.. Game.Get<SidePanel>().Reach().Where(r => w == null || Lore.Regions[r.Id].World == w).Select(r => Game.V.Regions[r.Id])];
     /// <summary>The player first, then the rivals, the Rising and the minor Houses.</summary>
@@ -138,8 +143,8 @@ public partial class HudWorlds : GamePanel
         }
         public override string _GetTooltip(Vector2 p)
         {
-            if (At(p) is >= 0 and var i) { var r = beads[i].Land; return $"{GameScreen.Place(r.Id)}\n{g.OwnerName(r.Id)}. {(r.Troops is { } n ? n == 1 ? "1 legion." : $"{n} legions." : "Nobody can say how many legions stand there.")}" + (r.Id == g.V.Throne ? $"\n{GameScreen.Upper(g.V.Prize)} can only be claimed from here." : "") + (prey.Contains(r) ? "\nYou could take it this turn." : "") + (Angry(r) ? "\n!The Rising is strong here." : ""); }
-            var part = groups.Find(x => p.X >= x.From - 4 && p.X <= x.To + 4 && p.Y > Top + Tall); return part.Count == 0 ? "" : $"{Who(part.Owner)}\nHolds {part.Count} of {land.Count} provinces.";
+            if (At(p) is >= 0 and var i) { var r = beads[i].Land; return $"^{GameScreen.Place(r.Id)}\n{g.OwnerName(r.Id)}. {(r.Troops is { } n ? n == 1 ? "1 legion." : $"{n} legions." : "Nobody can say how many legions stand there.")}" + (r.Id == g.V.Throne ? $"\n{GameScreen.Upper(g.V.Prize)} can only be claimed from here." : "") + (prey.Contains(r) ? "\nYou could take it this turn." : "") + (Angry(r) ? "\n!The Rising is strong here." : ""); }
+            var part = groups.Find(x => p.X >= x.From - 4 && p.X <= x.To + 4 && p.Y > Top + Tall); return part.Count == 0 ? "" : $"^{Who(part.Owner)}\nHolds {part.Count} of {land.Count} provinces.";
         }
         public override GodotObject _MakeCustomTooltip(string text) => RichTip.Make(text);
         string Who(int owner) => owner switch { Region.Minor => "Minor Houses", Region.Rebels => "The Rising", _ => g.HouseName(owner) };
@@ -155,7 +160,7 @@ public partial class HudWorlds : GamePanel
                 if (named)
                 {
                     var cloth = mine ? hue : Ui.Raised.Lerp(hue, .22f); if (hot) cloth = cloth.Lightened(.2f); if (picked) DrawRect(box.Grow(1.5f), Ui.Text, false, 1); DrawRect(box, cloth); DrawRect(new Rect2(box.Position, box.Size.X, 3), mine ? hue.Lightened(.35f) : hue);
-                    string name = Spine(r.Id); int size = Hud.Tight ? 14 : 13; float words = Ui.CondSemi.GetStringSize(name, fontSize: size).X; DrawSetTransform(new(MathF.Round(box.GetCenter().X - 4.5f), MathF.Round(box.Position.Y + 3 + (Tall - 3 - words) / 2)), MathF.PI / 2); DrawString(Ui.CondSemi, default, name, fontSize: size, modulate: mine ? Hud.On(cloth) : Ui.Text); DrawSetTransform(default);
+                    string name = Spine(r.Id); int size = Hud.Tight ? 14 : 13; float words = Ui.CondSemi.GetStringSize(name, fontSize: size).X, tight = Math.Min(1, (Tall - 9) / words); words *= tight; DrawSetTransform(new(MathF.Round(box.GetCenter().X - 4.5f), MathF.Round(box.Position.Y + 3 + (Tall - 3 - words) / 2)), MathF.PI / 2, new(tight, 1)); DrawString(Ui.CondSemi, default, name, fontSize: size, modulate: mine ? Hud.On(cloth) : Ui.Text); DrawSetTransform(default);
                 }
                 else { DrawRect(box, hot ? hue.Lightened(.25f) : hue); if (picked || hot) DrawRect(box.Grow(2.5f), picked ? Ui.Text : new(1, 1, 1, .6f), false, 1); }
                 List<(string, Color)> marks = []; if (r.Id == g.V.Throne) marks.Add(("citadel", Ui.Silver)); if (Angry(r)) marks.Add(("warning", Ui.Bad)); else if (prey.Contains(r)) marks.Add(("attack", Ui.Text)); for (int k = 0; k < marks.Count; k++) Icon(marks[k].Item1, new(box.GetCenter().X + (k - (marks.Count - 1) / 2f) * 14, named ? 9 : Top - 11), 15, marks[k].Item2);
@@ -164,7 +169,7 @@ public partial class HudWorlds : GamePanel
             {
                 // Whose they are, how many, and the name where there is room for it.
                 string who = owner switch { Region.Minor => "Minor", Region.Rebels => "Rising", _ => Lore.Of(g.HouseOf(owner)).Name }; int size = Hud.Fine(14); float W(string t) => Ui.CondSemi.GetStringSize(t, fontSize: size).X; float mid = (from + to) / 2; bool fits = 26 + W($"{n}") + W(who) <= to - from + Apart - 4; float all = 22 + W($"{n}") + (fits ? 4 + W(who) : 0), x = MathF.Round(mid - all / 2); var at = new Vector2(x + 9, Names - 5); var ink = owner == g.V.Seat ? Ui.Text : Ui.Dim;
-                if (owner >= 0) Shield.Paint(this, g.HouseOf(owner), at + new Vector2(0, 1), 20); else Icon(owner == Region.Rebels ? "rising" : "minor", at, 17, g.Map.OwnerColor(owner)); DrawString(Ui.CondBold, new(x + 22, Names), $"{n}", fontSize: size, modulate: Ui.Text); if (fits) DrawString(Ui.CondSemi, new(x + 26 + W($"{n}"), Names), who, fontSize: size, modulate: ink);
+                if (owner >= 0) Shield.Paint(this, g.HouseOf(owner), at + new Vector2(0, 1), 22); else Icon(owner == Region.Rebels ? "rising" : "minor", at, 17, g.Map.OwnerColor(owner)); DrawString(Ui.CondBold, new(x + 22, Names), $"{n}", fontSize: size, modulate: Ui.Text); if (fits) DrawString(Ui.CondSemi, new(x + 26 + W($"{n}"), Names), who, fontSize: size, modulate: ink);
             }
         }
     }

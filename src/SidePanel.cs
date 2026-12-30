@@ -20,7 +20,7 @@ public partial class SidePanel : GamePanel
     readonly Dictionary<Kind, Tab> tabs = []; bool folded;                                           // kept from one province to the next, the tabs for one turn
     (int From, int To)? march; bool rain; int rainFrom = -1;                                        // the attack or move being planned
     readonly VBoxContainer head = Kit.Col(0), top = Kit.Col(10), body = Kit.Col(Foot), last = Kit.Col(10); readonly MarginContainer lid = Kit.Pad(Side, High, Side, 0), hold = Kit.Pad(Side, Low, 4, 0), sill = Kit.Pad(Side, 0, Side, Foot), under = Kit.Pad(0, 0, Side - 10, Foot);
-    readonly ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, VerticalScrollMode = ScrollContainer.ScrollMode.Reserve }; PanelContainer frame = null!;
+    readonly ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.ShowNever, VerticalScrollMode = ScrollContainer.ScrollMode.Reserve }; PanelContainer frame = null!;
 
     PlayerView V => Game.V;
     RegionView Here => V.Regions[region];
@@ -46,6 +46,9 @@ public partial class SidePanel : GamePanel
         float need = body.GetCombinedMinimumSize().Y + Foot, room = GetParentAreaSize().Y + OffsetBottom - OffsetTop - 2 - High - Low - head.GetCombinedMinimumSize().Y - top.GetCombinedMinimumSize().Y, low = sill.Visible ? last.GetCombinedMinimumSize().Y + Foot : 0;
         scroll.CustomMinimumSize = new(0, MathF.Ceiling(Math.Max(0, Math.Min(need, room - low)))); tight = low > 0 && need + low > room && room - low < 96;
         // A few pixels too many come out of the air below the list, before anybody has to scroll for them.
+#if DEBUG
+        if (frame.GetCombinedMinimumSize().X > GameScreen.RightWidth + 1 || body.GetCombinedMinimumSize().X > Wide + 1) GD.Print($"the panel is too wide: {frame.GetCombinedMinimumSize().X:0} and {body.GetCombinedMinimumSize().X:0}, province {region}");
+#endif
         float over = need + low - room; under.AddThemeConstantOverride("margin_bottom", (int)(over is > 0 and <= Foot - 4 ? Foot - MathF.Ceiling(over) : Foot));
     }
 
@@ -117,7 +120,7 @@ public partial class SidePanel : GamePanel
         var info = Lore.Regions[region]; var world = Lore.Of(info.World); int owner = Here.Owner, photo = Photo, low = Prospect.Air + photo; const int left = 111, air = Prospect.Air; var view = head.Add(new Prospect(region, photo));
         // How you stand with them, on which world this is, and a crown where the highest seat of this match is claimed.
         var strip = view.Add(Kit.Row(0)); strip.Position = new(air, air); if (State(kind) is var (word, tone)) strip.Add(Plate(word, tone, tone == Blood ? Colors.White : Ui.Onyx));
-        var land = V.On(info.World).ToList(); var home = V.Rivals.Select(r => r.Id).Append(V.Me.Id).Where(h => Lore.HomeOf(h, V.Map)?.Contains(region) == true).Select(h => $"House {Lore.Of(h).Name} comes from here."); string about = $"{world.Name}, {char.ToLower(world.Title[0])}{world.Title[1..]}\n{world.Text}\nYou hold {land.Count(r => V.IsMine(r.Id))} of its {land.Count} provinces. {Hud.Whole(info.World)}\n{string.Join("\n", home)}";
+        var land = V.On(info.World).ToList(); var home = V.Rivals.Select(r => r.Id).Append(V.Me.Id).Where(h => Lore.HomeOf(h, V.Map)?.Contains(region) == true).Select(h => $"House {Lore.Of(h).Name} comes from here."); string about = $"^{world.Name}, {char.ToLower(world.Title[0])}{world.Title[1..]}\n{world.Text}\nYou hold {land.Count(r => V.IsMine(r.Id))} of its {land.Count} provinces. {Hud.Whole(info.World)}\n{string.Join("\n", home)}";
         strip.Add(Rich(Plate(world.Name, new(Ui.Onyx, .8f), Ui.Text), about));
         if (region == V.Throne) { var seat = new PanelContainer { MouseFilter = MouseFilterEnum.Pass }; seat.AddThemeStyleboxOverride("panel", Kit.Shared("seat", () => { var b = Ui.Box(new(Ui.Onyx, .8f)); b.ContentMarginRight = 9; return b; })); seat.Add(Kit.Icon("citadel", 18, Ui.Warn)); strip.Add(Rich(seat, $"{GameScreen.Upper(V.Prize)}\nIt is claimed from here. Hold this province and {V.ClaimRegions} in all, with {Balance.ClaimStanding:0} standing and willing Golds. Then keep them for {V.ClaimHold} turns.")); }
         var doors = view.Add(Kit.Row(0)); if (region != Game.City) doors.Add(Door("city", () => Game.EnterCity(region), $"Visit\nFly down and see {Lore.InText(region)} from close by.\nKey: V")); doors.Add(Door("close", () => Game.Select(-1), "Close\nEsc")); doors.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight, LayoutPresetMode.Minsize, air); doors.GrowHorizontal = GrowDirection.Begin;
