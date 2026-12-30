@@ -42,6 +42,8 @@ void fragment() {
 	// The world in silver, with a far side that sinks into the dark.
 	float out_there = dot((px - ball.xy) / ball.z, normalize(vec2(0.86, 0.42))), dusk = mix(1.0, smoothstep(0.62, -0.80, out_there), night);
 	float s = l * mix(1.0, 0.95, silver); vec3 col = mix(real, vec3(0.985, 1.0, 1.03) * s * (0.55 + 0.75 * s), silver) * mix(1.0, 0.10 + 0.95 * dusk, night);
+	// Before the title the light is hard, as it is without air.
+	col = mix(col, vec3(0.985, 1.0, 1.03) * pow(s, 1.28) * 1.30, silver * glass * (1.0 - night));
 	float rim = length(px - ball.xy) - ball.z;
 	// Behind a page of text the stars step back, or they look like full stops.
 	col *= mix(1.0, 0.34, smoothstep(1.03, 1.12, length(px - ball.xy) / ball.z) * silver * (1.0 - glass));
@@ -62,13 +64,15 @@ void fragment() {
 		// The cut of the glass: every other cell leans a little further away from the light.
 		float lean = q.y < 1.0 ? 0.0 : q.y < 3.0 ? mod(floor((q.x + q.y) * 0.5) + floor((q.y - q.x) * 0.5) + floor(q.y), 2.0) : q.y < 4.0 ? 0.35 : q.y < 5.0 ? (abs(q.x) < 1.3333 ? 0.0 : 0.8) : 0.0;
 		float bright = l * (0.55 + 0.45 * dusk), marble = 0.050 + bright * 0.78 + bright * bright * 0.60;
-		marble = min(marble * mix(1.14, 0.72, lean), 0.50) + (0.17 * exp(-q.y * 0.75) + 0.035 * exp(-q.y * 0.18)) * dawn * mix(1.0, 0.55, lean);
+		marble = min(marble * mix(1.10, 0.68, lean), 0.40) + (0.17 * exp(-q.y * 0.75) + 0.035 * exp(-q.y * 0.18)) * dawn * mix(1.0, 0.55, lean);
 		vec3 pane = vec3(0.98, 0.99, 1.0) * marble;
 		// The Golds stand in the sun.
 		float cap = step(q.y, 1.0) * dawn; pane = mix(pane, PAPER * mix(1.05, 0.70, clamp(q.y, 0.0, 1.0)), cap);
 		float full = clamp((px.y - (base - h * red)) / unit, 0.0, 1.0) * step(5.0, q.y);
-		float warm = bright * 1.15 + 0.10 + 0.05 * sin(TIME * 0.9 + q.x * 0.8) + 0.10 * (q.y - 5.0);
-		vec3 coal = mix(vec3(0.20, 0.014, 0.011), blood.rgb, smoothstep(0.02, 0.40, warm)); coal = mix(coal, vec3(1.0, 0.52, 0.40), smoothstep(0.44, 1.0, warm));
+		// The coal: the relief of the ground stands out in it, and it is hottest at the foot and in the middle.
+		float relief = l - dot(texture(screen, SCREEN_UV + vec2(0.0, -0.0042)).rgb, vec3(0.32, 0.54, 0.14));
+		float warm = 0.16 + bright * 0.62 + relief * 2.6 + 0.13 * (q.y - 5.0) - 0.0035 * q.x * q.x + 0.035 * sin(TIME * 0.9 + q.x * 0.8) + 0.03 * sin(TIME * 0.53 - q.x * 1.7);
+		vec3 coal = mix(vec3(0.26, 0.016, 0.012), blood.rgb, smoothstep(0.02, 0.36, warm)); coal = mix(coal, vec3(1.0, 0.50, 0.36), smoothstep(0.40, 0.95, warm));
 		pane = mix(pane, coal, full); col = mix(col, pane, in_ * glass * smoothstep(0.0, 1.0, cells));
 
 		// Its glow falls on the layer above it, and on the ground below the line.
@@ -85,7 +89,7 @@ void fragment() {
 		// Every quarter of a minute the red of the lowest layer climbs along the walls, further on some of them than on others, and sinks back.
 		float beat = fract(TIME / 15.0 + 0.55), climb = smoothstep(0.0, 0.42, beat) * (1.0 - smoothstep(0.55, 1.0, beat)) * red, reach = climb * (1.5 + 1.7 * (0.5 + 0.5 * sin(q.x * 2.1 + floor(TIME / 15.0 + 0.55) * 2.4)));
 		float heat = max(smoothstep(reach + 0.15, reach - 0.9, 5.0 - q.y) * climb, 0.0) * step(q.y, 5.02) * step(-0.05, up) * step(0.02, reach);
-		col = mix(col, mix(PAPER, vec3(1.0, 0.25, 0.16), clamp(heat, 0.0, 1.0)), ink * glass); col += vec3(0.9, 0.12, 0.05) * heat * 0.10 * in_ * glass;
+		col = mix(col, mix(PAPER, vec3(1.0, 0.25, 0.16), clamp(heat, 0.0, 1.0)), ink * glass); col += vec3(0.9, 0.12, 0.05) * heat * (0.03 + 0.10 * bright) * in_ * glass;
 
 		// Sparks. Each keeps to a column of its own, so a point only has to look at the two of its column.
 		if (q.y > 1.0 && in_ > 0.0 && red > 0.0) {

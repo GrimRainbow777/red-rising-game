@@ -42,7 +42,7 @@ public static partial class HelpDialog
         ];
         // The film goes on while the pages turn, so only the words are made again.
         g.Dialog(0, true).Bare(); var page = new Control { ClipContents = true }.Quiet(); g.Backdrop(page); var film = page.Add(new AspectRatioContainer { Ratio = 16f / 9, StretchMode = AspectRatioContainer.StretchModeEnum.Cover }).Fill().Quiet().Add(new Reel());
-        var dusk = page.Add(new TextureRect { Texture = Dialogs.Dusk, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()).Fill(); dusk.AnchorTop = .30f; var low = page.Add(Kit.Pad(0, 0, 0, 44)); low.SetAnchorsPreset(Control.LayoutPreset.BottomWide); low.GrowVertical = Control.GrowDirection.Begin; var words = low.Add(Kit.Col(0)).Min(1392); words.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        var dusk = page.Add(new TextureRect { Texture = Dialogs.Dusk, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()).Fill(); dusk.AnchorTop = .30f; var low = page.Add(Kit.Pad(0, 0, 0, 44)); low.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide); low.GrowVertical = Control.GrowDirection.Begin; var words = low.Add(Kit.Col(0)).Min(1392); words.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         void Done() { g.CloseModal(); then(); }
         void Go(int i) { if (i >= steps.Length) Done(); else if (i >= 0) { at = i; Write(); } }
         void Write()
@@ -103,7 +103,7 @@ public static partial class HelpDialog
     /// <summary>The chapters. Film is the picture of the HC that opens one, and nothing where the page begins with pictures of its own.</summary>
     public static readonly (string Name, string Icon, string Film, Action<VBoxContainer, GameScreen> Fill)[] Pages =
     [
-        ("Goal", "claim", "throne", Goal), ("What you see", "globe", "", See), ("Your turn", "endturn", "senate_1", Turn), ("The Colors", "loyalty", "market_1", Colors), ("Your circle", "circle", "ceremony", Circle), ("The HC", "hc", "address", Screens), ("War", "attack", "battle_1", War), ("The Rising", "rising", "pirate", Rising), ("Worlds and lanes", "solar", "fleet_1", Worlds), ("Keys", "command", "", Controls),
+        ("Goal", "claim", "throne", Goal), ("What you see", "globe", "", See), ("Your turn", "endturn", "senate_1", Turn), ("The Colors", "loyalty", "market_1", Colors), ("Your circle", "circle", "ceremony", Circle), ("The HC", "hc", "address", Screens), ("War", "attack", "battle_1", War), ("The Rising", "rising", "base", Rising), ("Worlds and lanes", "solar", "fleet_1", Worlds), ("Keys", "command", "", Controls),
     ];
 
     /// <summary>The manual: the chapters stand on the left like a table of contents, and the open one is set like the page of a book, with signs in its margin.</summary>
@@ -124,8 +124,8 @@ public static partial class HelpDialog
                 if (on) { b.AddThemeFontOverride("font", Ui.Semi); foreach (var s in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color" }) b.AddThemeColorOverride(s, Ui.Onyx); }
             }
             // A chapter opens like one of a picture book: its number and name stand on a living picture that runs from edge to edge.
-            string film = Pages[page].Film; Container line = film == "" ? plate.Add(Kit.Pad(40, 24, 44, 0)) : Film(plate, 196, film, film == "pirate" ? Channel.Net : Channel.Society, page + 3).Add(Kit.Pad(40, 0, 44, 12)).Fill(); var head = line.Add(Kit.Row(18)); head.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
-            head.Add(Kit.Label(HowToPage.Numerals[page], 38, film == "" ? Ui.Mute : Ui.Text, Ui.Title).Shadowed()); head.Add(Kit.Label(Pages[page].Name, 38, Ui.Text, Ui.Title).Shadowed()).Grow(); head.Add(Kit.Icon(Pages[page].Icon, 40, film == "" ? Ui.Dim : Ui.Text));
+            string film = Pages[page].Film; Container line = film == "" ? plate.Add(Kit.Pad(40, 24, 44, 0)) : Film(plate, 196, film, Channel.Society, page + 3).Add(Kit.Pad(40, 0, 44, 12)).Fill(); var head = line.Add(Kit.Row(18)); head.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
+            head.Add(Kit.Label(HowToPage.Numerals[page], 38, film == "" ? Ui.Mute : new(1, 1, 1, .62f), Ui.Title).Shadowed()); head.Add(Kit.Label(Pages[page].Name, 38, Ui.Text, Ui.Title).Shadowed()).Grow(); head.Add(Kit.Icon(Pages[page].Icon, 40, film == "" ? Ui.Dim : Ui.Text));
             var text = body.Add(Kit.Col(16)).Grow(); text.Add(Kit.Ticks(7)); Pages[page].Fill(text, g);
         }
         Open(page); col.Add(new Keys(k => { if (k == Key.Escape) Done(); else if (k is Key.Down or Key.Right) Open(page + 1); else if (k is Key.Up or Key.Left) Open(page - 1); else return false; return true; }));
@@ -175,12 +175,12 @@ public static partial class HelpDialog
     static void See(VBoxContainer c, GameScreen g)
     {
         var v = g.V; var me = v.Me.Id; Lead(c, "The world hangs in the middle. On the map a triangle on its point is a House and its land.");
-        var marks = c.Add(new GridContainer { Columns = 3, MouseFilter = Control.MouseFilterEnum.Pass }).Grow(); marks.AddThemeConstantOverride("h_separation", 20); marks.AddThemeConstantOverride("v_separation", 14);
-        void Mark(MapStage.Legend sign, HouseId h, string title, string text) { var r = marks.Add(Kit.Row(6)).Grow(); r.SizeFlagsStretchRatio = 1; r.Add(MapStage.Example(sign, h)).Mid(); var x = r.Add(Kit.Col(2)).Grow().Mid(); x.Add(Kit.Label(title, 16, Ui.Text, Ui.Semi, true)); x.Add(Words(text)); }
+        var marks = c.Add(new GridContainer { Columns = 3, MouseFilter = Control.MouseFilterEnum.Pass }).Grow(); marks.AddThemeConstantOverride("h_separation", 14); marks.AddThemeConstantOverride("v_separation", 12);
+        void Mark(MapStage.Legend sign, HouseId h, string title, string text) { var r = marks.Add(Kit.Row(8)).Grow(); r.SizeFlagsStretchRatio = 1; r.Add(MapStage.Example(sign, h)).SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; var x = r.Add(Kit.Pad(0, 18, 0, 0)).Grow().Add(Kit.Col(2)); x.Add(Kit.Label(title, 16, Ui.Text, Ui.Semi, true)); x.Add(Words(text)); }
         var foe = v.Rivals.FirstOrDefault(r => r.Alive)?.Id ?? v.Rivals[0].Id;
-        Mark(MapStage.Legend.House, me, "Your province", "The color and the charge are those of the House. The number counts the legions."); Mark(MapStage.Legend.Forts, foe, "Forts", "The wall behind the triangle has one tower for each fort."); Mark(MapStage.Legend.Seat, foe, "The seat", $"Wings stand beside {Seat(v)}, which everybody wants.");
+        Mark(MapStage.Legend.House, me, "Your province", "Every House has its color. The number counts the legions."); Mark(MapStage.Legend.Forts, foe, "Forts", "The wall behind the triangle has one tower for each fort."); Mark(MapStage.Legend.Seat, foe, "The seat", $"Wings stand beside {Seat(v)}, which everybody wants.");
         Mark(MapStage.Legend.Minor, me, "A minor House", "It plays for nothing but its land. Win it over or take it."); Mark(MapStage.Legend.Rebels, me, "The Rising", "Land that the rebels have taken."); Mark(MapStage.Legend.Unrest, me, "Trouble", "Nobody works in a strike. The red bar shows how strong the Rising is there.");
-        Mark(MapStage.Legend.March, me, "You can march there", "White corners mark your own land within reach."); Mark(MapStage.Legend.Fight, foe, "You can attack it", "Red corners mark land you would have to fight for. A question mark hides what you cannot count.");
+        Mark(MapStage.Legend.March, me, "You can march there", "White corners mark your own land within reach."); Mark(MapStage.Legend.Fight, foe, "You can attack it", "Red corners mean a fight. A question mark stands for what you cannot count."); Mark(MapStage.Legend.Orders, me, "Your order", "What you have planned here for this turn.");
         Part(c, "Around the map", "map"); var f = Facts(c);
         Fact(f, "credits", "What you own", "The numbers at the top show your stores, and beside each what the next turn brings. Point at one to see where it comes from.");
         Fact(f, "endturn", "The turn", "Its number stands in the pyramid at the top. The bars beside it fill up while the match runs out.");
@@ -197,7 +197,7 @@ public static partial class HelpDialog
         var f = Facts(c); int usual = Balance.Commands(new House { Moods = [.. Enum.GetValues<Caste>().Select(_ => new Mood { Loyalty = 100 })] }, false, 0);
         Fact(f, "command", "Commands", $"What you can do in one turn. You have {usual}, 1 more for {throne} and 1 more for every {Balance.ProvincesPerCommand} provinces. Striking Coppers cost you 1.");
         Fact(f, "credits", "Credits", $"One credit stands for a million. Your provinces earn them, as long as the Silvers are willing. Three legions for each province serve for free, and the rest want pay. Everything costs {Balance.PerProvince * 100:0}% more credits for each province you hold.");
-        Fact(f, "helium", "Helium-3", $"Dug by Reds, and burned by everyone else. It raises legions, pays for buildings, and burns in every attack and every flight. Only Mars has rich seams of it. You can always sell some for {Balance.SellPrice(v.Me):0.##} credits each, or buy more for {Balance.BuyPrice(v.Me):0.##}.");
+        Fact(f, "helium", "Helium-3", $"Dug by Reds, and burned by everyone else. It raises legions, pays for buildings, and burns in every attack and every flight. Only Mars has rich seams of it. You can always sell some for {Balance.SellPrice(v.Me):0.##} {(Balance.SellPrice(v.Me) == 1 ? "credit" : "credits")} each, or buy more for {Balance.BuyPrice(v.Me):0.##}.");
         Fact(f, "influence", "Influence", "What others owe you. Great cities, standing and willing Coppers bring it. It pays for informants, courting minor Houses, reforms, bribes and claims.");
         Fact(f, "standing", "Standing", $"How the Society sees you. Victories raise it. Defeats, scandals and unjust wars lower it. Left alone, it drifts toward {Balance.NaturalStanding(new House(), false):0}.");
         Fact(f, "check", "Orders without a command", "Changing the mine quota, selling or buying helium-3, declaring war, offering a truce, and answering messages.");
