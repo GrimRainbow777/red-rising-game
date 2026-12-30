@@ -50,7 +50,7 @@ house("telemanus",
     f4=(514, 26, 1, "long_curls", "red_gold", mantle()), f5=(515, 40, 3, "long_waves", "rust", coat("plastron")), f6=(516, 67, 2, "braided_crown", "gray_blond", mantle()))
 house("raa",
     m1=(601, 28, 2, "spikes", "ash_gold", armor()), m2=(602, 40, 3, "tied", "bronze", armor(), dict(beard="short_full", shape={"head-scale-horiz": -.35, "nose-width2": -.4, "nose-width3": -.3, "cheek-volume": -.3})), m3=(603, 52, 1, "cropped", "ash", caped("armor"), dict(beard="stubble", shape={**AWAKE, "head-scale-horiz": -.2, "cheek-volume": -.3})),
-    m4=(604, 24, 1, "shoulder", "honey", rim(), dict(stubble=.1)), m5=(605, 38, 4, "ice_braid", "bronze", rim(scarf=False)), m6=(606, 72, 2, "topknot", "gray_blond", rim(), dict(beard="long_beard")),
+    m4=(604, 24, 1, "shoulder", "honey", rim(), dict(stubble=.1)), m5=(605, 38, 4, "ice_braid", "bronze", rim(scarf=False), dict(shape={"mouth-scale-horiz": .6, "nose-scale-vert": -.4, "chin-height": -.4, "head-scale-vert": -.2})), m6=(606, 72, 2, "topknot", "gray_blond", rim(), dict(beard="long_beard")),
     f1=(611, 36, 3, "undercut", "bronze", armor()), f2=(612, 25, 1, "two_braids", "ash_gold", armor()), f3=(613, 50, 2, "cropped", "ash", caped("armor")),
     f4=(614, 23, 2, "braid", "honey", rim()), f5=(615, 41, 1, "jaw", "bronze", rim(scarf=False)), f6=(616, 69, 3, "straight", "gray_blond", rim()))
 house("gold")

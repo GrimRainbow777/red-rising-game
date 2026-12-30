@@ -1,8 +1,8 @@
 """All pictures of the casting list, as long as it takes. Every picture is written under a temporary name first and what exists is skipped, so it can be stopped and started at any time.
 
-    setsid nohup nice -n 15 python3 batch.py OUT_DIR [scale=.8] [samples=16] [pair=2] [threads=2] [only=lune_,speaker_] [names=raa_f3,gold_1] [moods=1: the first mood of everybody, or l, d, h] >> /tmp/v6_heads/final.log 2>&1 &
+    setsid nohup nice -n 15 python3 batch.py OUT_DIR [scale=.8] [samples=16] [pair=2] [threads=2] [only=lune_,speaker_] [names=raa_f3,gold_1] [skip=FILE] [moods=1: the first mood of everybody, or l, d, h] >> /tmp/v6_heads/final.log 2>&1 &
 
-pair people come up at the same time, each in a process of their own (Blender does not give memory back). A person's moods that are due at the same time share one process. A picture that was thrown away while this runs is made again. What failed twice is left out."""
+pair people come up at the same time, each in a process of their own (Blender does not give memory back). A person's moods that are due at the same time share one process. A picture that was thrown away while this runs is made again. What failed twice is left out. skip: a list of name_mood that another machine paints, read again before every person."""
 import os, subprocess, sys, threading, time
 import cast
 
@@ -14,7 +14,10 @@ def main(out, *a):
         for k, ms in cast.jobs():
             first = k not in seen; seen.add(k); ms = ms[:1] if o.get("moods") == "1" and first else [] if o.get("moods") == "1" else [m for m in ms if m[0] in o.get("moods", "ldh")]
             if ("only" not in o or k.startswith(tuple(o["only"].split(",")))) and ("names" not in o or k in o["names"].split(",")): yield k, ms
-    def todo(): return [(k, r) for k, ms in rows() if (r := [m for m in ms if not os.path.exists(f"{out}/{k}_{m}.webp") and tries.get((k, m), 0) < 2])]
+    def away():
+        try: return set(open(o.get("skip", "/tmp/v6_heads/pc_list.txt")).read().split())
+        except OSError: return set()
+    def todo(): pc = away(); return [(k, r) for k, ms in rows() if (r := [m for m in ms if f"{k}_{m}" not in pc and not os.path.exists(f"{out}/{k}_{m}.webp") and tries.get((k, m), 0) < 2])]
     def work():
         while True:
             with lock:
