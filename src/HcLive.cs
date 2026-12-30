@@ -51,7 +51,7 @@ public partial class HcLive : Control
     /// <summary>During a film nothing is said but what the film says itself. Bar is the height of the bar above the picture, if the film needs one for itself. Then the place and the sign make room.</summary>
     public void Caption(string head, string text, float bar)
     {
-        if (bar != this.bar) { this.bar = bar; body.QueueRedraw(); front.QueueRedraw(); } if (now is not { } n || form == Form.Off) return; note.Leave(); if (head == "" || form == Form.Own) { Quiet(); said = ""; return; } if (said == head + text) return; bool fresh = said == "" || !said.StartsWith(head); said = head + text; Say(null, head, text, fresh);
+        if (bar != this.bar) { this.bar = bar; Look(); } if (now is not { } n || form == Form.Off) return; note.Leave(); if (head == "" || form == Form.Own) { Quiet(); said = ""; return; } if (said == head + text) return; bool fresh = said == "" || !said.StartsWith(head); said = head + text; Say(null, head, text, fresh);
     }
     string said = ""; float bar;
     /// <summary>The film is over and the map is back: now the story may be told to its end.</summary>
@@ -131,7 +131,7 @@ public partial class HcLive : Control
     /// <summary>The frame draws together and hangs on the wall again as the small HC.</summary>
     void Closing(float dt) { shut += dt; body.QueueRedraw(); if (shut > .46f) Visible = false; }
 
-    void Look() { bool live = form == Form.Live; var m = (ShaderMaterial)glass.Material; m.SetShaderParameter("strength", 1f); m.SetShaderParameter("red", taken ? 1f : 0); glass.Visible = live && open; still.Visible = open && !first && form == Form.Own && signal == Signal.Black; ticker.Visible = live && open && signal != Signal.Black; body.QueueRedraw(); front.QueueRedraw(); }
+    void Look() { bool live = form == Form.Live; var m = (ShaderMaterial)glass.Material; m.SetShaderParameter("strength", 1f); m.SetShaderParameter("red", taken ? 1f : 0); m.SetShaderParameter("words", Size.Y > 0 ? bar / Size.Y : 0); glass.Visible = live && open; still.Visible = open && !first && form == Form.Own && signal == Signal.Black; ticker.Visible = live && open && signal != Signal.Black; body.QueueRedraw(); front.QueueRedraw(); }
     /// <summary>The Society stands behind its slab of marble. On the other channels whoever speaks stands beside the plate.</summary>
     public void Lay()
     {
