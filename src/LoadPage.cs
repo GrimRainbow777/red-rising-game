@@ -10,21 +10,24 @@ public partial class LoadPage : MenuPage
     /// <summary>A save that has just turned out to be damaged, which its first lines do not show.</summary>
     public SaveInfo? Broken; List<SaveInfo> saves = []; string? doomed; VBoxContainer list = null!;
 
-    const int Span = 1180;
+    const int Span = 1240;
+    public override Rect2 Sky(Vector2 size) => Rim(size, Left + Span + 24);
     /// <summary>The columns of the register, from the turn to the day. The name takes what is left.</summary>
-    const int Turns = 170, Maps = 150, Others = 150, Days = 168;
+    const int Turns = 150, Maps = 136, Others = 148, Days = 160;
 
     public override void _Ready()
     {
-        saves = LocalMatch.Saves(); if (Broken is { } b) saves = [.. saves.Select(s => s.Name == b.Name ? b : s)]; var col = Frame("Load a match", saves.Count == 0 ? 720 : Span, saves.Count == 0 ? 28 : 14); list = Kit.Col(0).Grow();
+        saves = LocalMatch.Saves(); if (Broken is { } b) saves = [.. saves.Select(s => s.Name == b.Name ? b : s)]; var col = Frame("Load a match", Span, saves.Count == 0 ? 28 : 14); list = Kit.Col(0).Grow();
         if (saves.Count == 0) { Nothing(col); return; }
-        var head = col.Add(Kit.Pad(90, 0, 72, 0)).Add(Kit.Row(20)); void H(string text, int wide) { var l = head.Add(Kit.Label(text, 14, Ui.Dim, Ui.Cond)); if (wide == 0) l.Grow(); else l.Min(wide); if (wide == Days) l.HorizontalAlignment = HorizontalAlignment.Right; }
+        var edge = col.Add(Kit.Pad(106, 6, 74, 0)); var head = edge.Add(Kit.Row(20)); void H(string text, int wide) { var l = head.Add(Kit.Label(text, 14, Ui.Dim, Ui.Cond)); if (wide == 0) l.Grow(); else l.Min(wide); if (wide == Days) l.HorizontalAlignment = HorizontalAlignment.Right; }
         H("Match", 0); H("Progress", Turns); H("Map", Maps); H("Rivals", Others); H("Saved", Days);
-        var scroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); scroll.Add(Kit.Pad(0, 0, 16, 0)).Grow().Add(list); Build();
+        var scroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); scroll.Add(list); Build();
+        // The scroll bar takes room from the rows, so the heads of the columns step aside as well.
+        var bar = scroll.GetVScrollBar(); bar.VisibilityChanged += () => edge.AddThemeConstantOverride("margin_right", 74 + (bar.Visible ? (int)bar.GetCombinedMinimumSize().X : 0));
     }
     void Nothing(Container col)
     {
-        col.Add(Kit.Label("There are no saved matches yet.", 24, Ui.Text, Ui.Serif)); var text = col.Add(Kit.Label("A match saves itself after every turn, and you can save it under a name of your own from the menu in the match.", 17, Ui.Dim, Ui.Serif, true)); text.AddThemeConstantOverride("line_spacing", 8);
+        col.Add(Kit.Label("There are no saved matches yet.", 24, Ui.Text, Ui.Serif)); var text = col.Add(Kit.Label("A match saves itself after every turn, and you can save it under a name of your own from the menu in the match.", 17, Ui.Dim, Ui.Serif, true)); text.AddThemeConstantOverride("line_spacing", 8); text.Min(700).SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         var go = col.Add(Kit.Button("New match", () => Menu.Go(new SetupPage()), look: Look.Primary)).Min(200, 50); go.SizeFlagsHorizontal = SizeFlags.ShrinkBegin; go.AddThemeFontSizeOverride("font_size", 18);
     }
 
@@ -40,18 +43,18 @@ public partial class LoadPage : MenuPage
     /// <summary>A line of the register. It has no frame of its own, and lights up under the pointer.</summary>
     static MenuCard Entry(Action press, string tip, bool off)
     {
-        var c = new MenuCard(press, tip, pad: 16) { Disabled = off }; foreach (var s in Kit.States) c.AddThemeStyleboxOverride(s, Kit.Shared("entry " + s, () => { var b = Ui.Box(new Color(1, 1, 1, s switch { "hover" => .09f, "pressed" => .15f, _ => 0 })); if (s != "hover") b.BgColor = s == "pressed" ? b.BgColor : new(Ui.Space, .55f); return b; })); return c;
+        var c = new MenuCard(press, tip, pad: 18) { Disabled = off }; foreach (var s in Kit.States) c.AddThemeStyleboxOverride(s, Kit.Shared("entry " + s, () => { var b = Ui.Box(new Color(1, 1, 1, s switch { "hover" => .09f, "pressed" => .15f, _ => 0 })); if (s != "hover") b.BgColor = s == "pressed" ? b.BgColor : new(Ui.Space, .55f); return b; })); return c;
     }
     static Label Trimmed(Label l) { l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; return l; }
     Control Row(SaveInfo s)
     {
-        var tile = Entry(() => Open(s), Tip(s), s.Problem != null); var row = tile.Body.Add(Kit.Row(20)); var c = s.Config; row.Add(c != null ? Kit.Badge(Player(c), 56) : Kit.Badge("lock", Ui.Mute, 56));
+        var tile = Entry(() => Open(s), Tip(s), s.Problem != null); var row = tile.Body.Add(Kit.Row(20)); var c = s.Config; row.Add(c != null ? Kit.Badge(Player(c), 68) : Kit.Badge("lock", Ui.Mute, 68));
         var col = row.Add(Kit.Col(0)).Grow().Mid(); Trimmed(col.Add(Kit.Label(NameOf(s), 20, s.Problem == null ? Ui.Text : Ui.Dim, Ui.Semi)));
         if (c == null) col.Add(Kit.Label(s.Problem ?? "", 15, Ui.Bad));
         else
         {
             col.Add(Kit.Label($"House {Lore.Of(Player(c)).Name}", 15, Ui.Ink(Player(c)), Ui.Medium));
-            var (now, all, words) = s is { Over: false, Lesson: { } l } ? (l.Chapter + 1, Guide.Chapters.Length, "Chapter ") : (s.Turn, c.Turns, ""); var far = row.Add(Kit.Col(5)).Mid().Min(Turns); var n = far.Add(Kit.Row(6)); if (words != "") n.Add(Kit.Label(words.Trim(), 15, Ui.Dim)); n.Add(Kit.Label($"{now}", 21, Ui.Text, Ui.CondBold)); n.Add(Kit.Label(s.Over ? "finished" : $"of {all}", 15, Ui.Dim)); far.Add(new Meter(100.0 * now / Math.Max(1, all), s.Over ? Ui.Mute : Ui.Text, 3)).Grow(false).Min(120, 3);
+            var (now, all, words) = s is { Over: false, Lesson: { } l } ? (l.Chapter + 1, Guide.Chapters.Length, "Chapter ") : (s.Turn, c.Turns, ""); var far = row.Add(Kit.Col(5)).Mid().Min(Turns); var n = far.Add(Kit.Row(6)); if (words != "") n.Add(Kit.Label(words.Trim(), 15, Ui.Dim)); n.Add(Kit.Label($"{now}", 21, Ui.Text, Ui.CondBold)); n.Add(Kit.Label(s.Over ? "finished" : $"of {all}", 15, Ui.Dim)); far.Add(new Meter(100.0 * now / Math.Max(1, all), s.Over ? Ui.Mute : Ui.Text, 3)).Grow(false).Min(110, 3);
             Trimmed(row.Add(Kit.Label(Lore.NameOf(c.Map), 16, Ui.Text)).Min(Maps)).Mid(); var others = row.Add(Kit.Row(4)).Min(Others); foreach (var o in c.Seats.Where(o => o.House != Player(c))) others.Add(Kit.Badge(o.House, 26));
         }
         row.Add(Kit.Label(When(s.When), 15, Ui.Dim)).Mid().Min(Days).HorizontalAlignment = HorizontalAlignment.Right;
@@ -60,10 +63,10 @@ public partial class LoadPage : MenuPage
     /// <summary>The same row, asking for a second click before the file is gone.</summary>
     Control Sure(SaveInfo s)
     {
-        var tile = Entry(() => { }, "", true); tile.AddThemeStyleboxOverride("disabled", Kit.Shared("entry doomed", () => Ui.Box(new Color(Ui.Bad, .12f)))); var row = tile.Body.Add(Kit.Row(20)); row.Add(Kit.Badge("trash", Ui.Bad, 56));
+        var tile = Entry(() => { }, "", true); tile.AddThemeStyleboxOverride("disabled", Kit.Shared("entry doomed", () => Ui.Box(new Color(Ui.Bad, .12f)))); var row = tile.Body.Add(Kit.Row(20)); row.Add(Kit.Badge("trash", Ui.Bad, 68));
         var col = row.Add(Kit.Col(0)).Grow().Mid(); Trimmed(col.Add(Kit.Label($"Delete “{NameOf(s)}”?", 20, Ui.Text, Ui.Semi))); col.Add(Kit.Label("It cannot be brought back.", 15, Ui.Dim));
         // The safe answer lies under the pointer, so a double click on the trash can deletes nothing.
-        var answers = row.Add(Kit.Row(8)).Mid(); answers.Add(Kit.Button("Delete", () => { LocalMatch.Delete(s.Name); Menu.Go(new LoadPage()); }, look: Look.Danger, icon: "trash")).Min(110, 40); answers.Add(Kit.Button("Keep it", () => { doomed = null; Build(); })).Min(110, 40); return tile;
+        var answers = row.Add(Kit.Row(8)).Mid(); answers.Add(Kit.Button("Delete", () => { LocalMatch.Delete(s.Name); Menu.Go(new LoadPage()); }, look: Look.Danger)).Min(110, 40); answers.Add(Kit.Button("Keep it", () => { doomed = null; Build(); })).Min(110, 40); return tile;
     }
     void Open(SaveInfo s) { if (Menu.Open(s.Name) is { } problem) { saves[saves.IndexOf(s)] = s with { Config = null, Problem = problem }; Build(); } }
 

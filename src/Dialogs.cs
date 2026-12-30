@@ -59,6 +59,12 @@ public static class Dialogs
         var top = col.Add(new Control().Quiet()).Min(0, height); top.Add(new Vista(picture, 0, .55f)).Fill();
         return (top.Add(Kit.Pad(32, 20, 24, 0)).Fill(), col.Add(Kit.Pad(32, 12, 32, 22)).Add(Kit.Col(gap)));
     }
+    /// <summary>The badge of a House hangs from the upper edge of a dialog, as it hangs from the long line on the great pages. The pad is that of the dialog.</summary>
+    public static void Hang(this VBoxContainer c, Control badge, int size, int pad = 28)
+    {
+        float rim = size * Beam.Rim(badge); var room = c.Add(new Control().Quiet()).Min(0, size * .95f - rim - pad); var line = room.Add(new ColorRect { Color = Ui.Accent }.Quiet()); line.SetAnchorsPreset(Control.LayoutPreset.TopWide); (line.OffsetLeft, line.OffsetRight, line.OffsetTop, line.OffsetBottom) = (-pad, pad, -pad, 3 - pad);
+        room.Add(badge); badge.SetAnchorsPreset(Control.LayoutPreset.CenterTop); (badge.OffsetLeft, badge.OffsetRight, badge.OffsetTop, badge.OffsetBottom) = (-size / 2, size / 2, -pad - rim, size - pad - rim);
+    }
     /// <summary>Takes the glass away from around a dialog, so that its words stand on the picture behind it.</summary>
     public static void Bare(this VBoxContainer col) => ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
     public static Label Centred(this Label l) { l.HorizontalAlignment = HorizontalAlignment.Center; return l; }
@@ -69,13 +75,19 @@ public static class Dialogs
 /// <summary>The line from which the badge of a House hangs. It draws itself once, from the badge to both edges of the window.</summary>
 public partial class Beam : Control
 {
-    /// <summary>Where the upper edge of the triangle lies in the square picture of a crest.</summary>
-    const float Rim = .108f; readonly Control? badge; readonly Color tint; float far;
+    static readonly Dictionary<Texture2D, float> rims = [];
+    /// <summary>Where the upper edge of the triangle lies in the square picture of a badge, as a share of its height. The picture itself says so, because the margin differs from one drawing to the next.</summary>
+    public static float Rim(Control badge)
+    {
+        if (badge is not TextureRect { Texture: { } t }) return .1f; if (rims.TryGetValue(t, out float known)) return known; var i = t.GetImage(); if (i.IsCompressed()) i.Decompress();
+        int x = i.GetWidth() / 2, y = 0; while (y < i.GetHeight() / 2 && i.GetPixel(x, y).A < .5f) y++; return rims[t] = (float)y / i.GetHeight();
+    }
+    readonly Control? badge; readonly Color tint; float far;
     public Beam() { }
     public Beam(Control badge, Control card, Color tint) { this.badge = badge; this.tint = tint; this.Quiet(); badge.ItemRectChanged += QueueRedraw; card.ItemRectChanged += QueueRedraw; Ready += () => CreateTween().TweenMethod(Callable.From<float>(t => { far = t; QueueRedraw(); }), 0f, 1f, .9f).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic); }
     public override void _Draw()
     {
-        if (badge == null) return; float y = Mathf.Round(badge.GlobalPosition.Y - GlobalPosition.Y + badge.Size.Y * Rim), x = badge.GlobalPosition.X - GlobalPosition.X + badge.Size.X / 2; DrawLine(new(x - x * far, y), new(x + (Size.X - x) * far, y), new Color(tint.Lerp(Ui.Text, .5f), .9f), 2);
+        if (badge == null) return; float y = Mathf.Round(badge.GlobalPosition.Y - GlobalPosition.Y + badge.Size.Y * Rim(badge)), x = badge.GlobalPosition.X - GlobalPosition.X + badge.Size.X / 2; DrawLine(new(x - x * far, y), new(x + (Size.X - x) * far, y), new Color(tint.Lerp(Ui.Text, .5f), .9f), 2);
     }
 }
 

@@ -26,6 +26,8 @@ void fragment() {
 	// The world in silver, with a far side that sinks into the dark.
 	float out_there = dot((px - ball.xy) / ball.z, normalize(vec2(0.86, 0.42))), dusk = mix(1.0, smoothstep(0.62, -0.80, out_there), night);
 	float s = l * mix(1.0, 0.95, silver); vec3 col = mix(real, vec3(0.985, 1.0, 1.03) * s * (0.55 + 0.75 * s), silver) * mix(1.0, 0.10 + 0.95 * dusk, night);
+	// Behind a page of text the stars step back, or they look like full stops.
+	col *= mix(1.0, 0.34, smoothstep(1.03, 1.12, length(px - ball.xy) / ball.z) * silver * (1.0 - glass));
 	col *= mix(1.0, mix(0.44, 0.16, smoothstep(base, size.y, px.y)), floor_);
 
 	if (glass > 0.001) {

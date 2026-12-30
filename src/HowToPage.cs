@@ -16,21 +16,24 @@ public partial class HowToPage : MenuPage
         ("war", "War", "March on your neighbors, or let the Iron Rain fall from orbit, thousands of soldiers in starShells. You see the chance to win before you commit. A rival House can only be attacked after you declare war, and that costs standing when you have no just cause."),
         ("circle", "Your inner circle", "An Imperator leads your troops, a Politico runs your informants, and an Heir takes up the white glove and fights your duels. They want offices and rewards. A rival House can bribe the ones you neglect."),
     ];
-    static readonly (string Key, string What)[] keys = [("Enter", "End the turn"), ("Mouse wheel", "From the Solar System down to a city"), ("0 to 8", "The Solar System or a world"), ("Q, E", "Next world"), ("WASD", "Turn the view"), ("Home", "Your home province"), ("V", "Visit the city"), ("M", "Globe or flat map"), ("C", "Inner circle"), ("R", "Rival Houses"), ("F", "Reforms"), ("N", "News"), ("Esc", "One level up, or the menu"), ("F11", "Full screen")];
+    static readonly (string Key, string What)[] keys = [("Enter", "End the turn"), ("C", "Inner circle"), ("R", "Rival Houses"), ("F", "Reforms"), ("Mouse wheel", "From the Solar System down to a city"), ("0 to 8", "The Solar System or a world"), ("Q, E", "Next world"), ("M", "Globe or flat map"), ("WASD", "Turn the view"), ("Home", "Your home province"), ("V", "Visit the city"), ("N", "News"), ("Esc", "One level up, or the menu"), ("F11", "Full screen")];
     public static readonly string[] Numerals = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
     const int Span = 1240;
+    public override Rect2 Sky(Vector2 size) => Rim(size, Left + Span + 24);
 
     public override void _Ready()
     {
-        var col = Frame("How to play", Span, 26); var grid = col.Add(new GridContainer { Columns = 2 }).Grow(); grid.AddThemeConstantOverride("h_separation", 64); grid.AddThemeConstantOverride("v_separation", 26);
+        var col = Frame("How to play", Span, 30); var grid = col.Add(new GridContainer { Columns = 2 }).Grow(); grid.AddThemeConstantOverride("h_separation", 64); grid.AddThemeConstantOverride("v_separation", 30);
         for (int i = 0; i < points.Length; i++) { var (icon, title, text) = points[i]; Chapter(grid, Numerals[i], icon, title, text); }
-        col.Add(Kit.Spring()).Grow(false, true); var foot = col.Add(Kit.Col(14)); foot.Add(Kit.Heading("Keys", "command")); var strip = foot.Add(new GridContainer { Columns = 4 }).Grow(); strip.AddThemeConstantOverride("h_separation", 20); strip.AddThemeConstantOverride("v_separation", 6);
-        foreach (var (key, what) in keys) { var r = strip.Add(Kit.Row(10)).Grow(); r.Add(Cap(key)); r.Add(Kit.Label(what, 15, Ui.Dim)); }
+        col.Add(Kit.Spring()).Grow(false, true); var foot = col.Add(Kit.Col(14)); foot.Add(Kit.Heading("Keys", "command")); var strip = foot.Add(new GridContainer { Columns = 4 }).Grow(); strip.AddThemeConstantOverride("h_separation", 24); strip.AddThemeConstantOverride("v_separation", 8);
+        // The keys are read down each column, and the words of a column start on one line.
+        int rows = (keys.Length + 3) / 4; int[] caps = [58, 98, 58, 46];
+        for (int i = 0; i < rows * 4; i++) { var r = strip.Add(Kit.Row(12)).Grow(); if (i % 4 * rows + i / 4 is var k && k < keys.Length) { r.Add(Kit.Row(0)).Min(caps[i % 4]).Add(Cap(keys[k].Key)); r.Add(Kit.Label(keys[k].What, 15, Ui.Dim)); } }
     }
     static void Chapter(Container into, string numeral, string icon, string title, string text)
     {
         var row = into.Add(Kit.Row(20)).Grow(); var margin = row.Add(Kit.Col(8)).Min(44); margin.Add(Kit.Label(numeral, 24, Ui.Text, Ui.Title)).Centred(); margin.Add(Kit.Icon(icon, 26, Ui.Mute)).SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-        var body = row.Add(Kit.Col(4)).Grow(); body.Add(Kit.Label(title, 18, Ui.Text, Ui.Head)); var l = body.Add(Kit.Label(text, 15, new("d3d4d6"), Ui.Serif, true)); l.AddThemeConstantOverride("line_spacing", 6);
+        var body = row.Add(Kit.Col(8)).Grow(); body.Add(Kit.Label(title, 18, Ui.Text, Ui.Head)); var l = body.Add(Kit.Label(text, 16, new("dcdddf"), Ui.Serif, true)); l.AddThemeConstantOverride("line_spacing", 5);
     }
     /// <summary>A key of the keyboard.</summary>
     public static Control Cap(string key, int size = 15)

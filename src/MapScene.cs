@@ -59,7 +59,8 @@ public partial class MapStage
     {
         if (built == w) return; Unbuild(); built = w; surface = HasSurface(w); hold = 0; unroll.Set(0); var p = solar.Of(w);
         stage.AddChild(body = new MapBody(MapArt.Of(w), surface ? "globe" : "body", true)); body.Follow(p.Body);
-        body.Skin.SetShaderParameter(Param.Relief, surface ? MapArt.Of(w).Relief : 0f); detail = reveal = chosen = 0; Preload(w);
+        body.Skin.SetShaderParameter(Param.Relief, surface ? MapArt.Of(w).Relief : 0f); if (showcase) body.Skin.SetShaderParameter(Param.DomeCount, 0); // The shields over the cities look like bubbles behind the title.
+        detail = reveal = chosen = 0; Preload(w);
         if (surface)
         {
             body.Skin.SetShaderParameter(Param.Lamp, w == World.Luna ? new Color("ffc981") : new Color("ffb861")); body.Skin.SetShaderParameter(Param.AlbedoBig, MapArt.Plain(Colors.Black)); body.Skin.SetShaderParameter(Param.Clouds, MapArt.Plain(Colors.Black));

@@ -40,8 +40,11 @@ public partial class SetupPage : MenuPage
     /// <summary>The heading of a column, with room for a number or a button at its end.</summary>
     static HBoxContainer Head(Container into, string text)
     {
-        var c = into.Add(Kit.Col(5)); var r = c.Add(Kit.Row(8)).Min(0, 26); r.Add(Kit.Label(text, 14, Ui.Text, Ui.Head)).Grow(); c.Add(Kit.Ticks()); return r;
+        var c = into.Add(Kit.Col(5)); var r = c.Add(Kit.Row(8)).Min(0, 28); r.Add(Kit.Label(text, 14, Ui.Text, Ui.Head)).Grow(); c.Add(Kit.Ticks()); return r;
     }
+
+    /// <summary>The upper half of a column with two headings. It has one height everywhere, so that the lower headings stand on one line.</summary>
+    static VBoxContainer Upper(Container column) => column.Add(Kit.Col(8)).Min(0, 146);
 
     // ------------------------------------------------------------ the banners
 
@@ -62,7 +65,7 @@ public partial class SetupPage : MenuPage
         {
             int count = Lore.Count(map); var worlds = Lore.WorldsIn(count).ToList(); bool on = m.Map == map; var tile = list.Add(new MenuCard(() => Set(() => m.PlayOn(map)), $"{Lore.NameOf(map)}\n{GameScreen.Upper(string.Join(", ", worlds.Select(w => Lore.Of(w).InText)))}.\n{GameScreen.Upper(Lore.Prize(count))} is claimed from {Lore.InText(Lore.Throne(count))}.", on, pad: 12, silver: true)).Grow(true, true);
             var row = tile.Body.Add(Kit.Row(10)); var words = row.Add(Kit.Col(-2)).Grow().Mid(); words.Add(Kit.Label(Lore.NameOf(map), 17, on ? Ui.Onyx : Ui.Text, Ui.Semi)); words.Add(Kit.Label($"{count} provinces, {Lore.MaxHouses(map)} Houses", 14, on ? new("3c3e43") : Ui.Dim));
-            var sky = row.Add(Kit.Row(4)).Mid(); foreach (var w in worlds) sky.Add(new WorldIcon(w, (map == MapSize.System ? .82f : 1.1f) * w switch { World.Mars => 22, World.Luna => 11, World.Earth => 24, World.Venus => 22, World.Mercury => 13, World.Jupiter => 32, World.Saturn => 18, _ => 14 }));
+            var sky = row.Add(Kit.Row(4)).Mid(); foreach (var w in worlds) sky.Add(new WorldIcon(w, (map == MapSize.System ? .78f : 1.1f) * w switch { World.Mars => 22, World.Luna => 11, World.Earth => 24, World.Venus => 22, World.Mercury => 13, World.Jupiter => 32, World.Saturn => 18, _ => 14 }));
         }
     }
 
@@ -80,9 +83,9 @@ public partial class SetupPage : MenuPage
 
     void Settings(Container into)
     {
-        length = Head(into, "Length").Add(Kit.Label("", 16, Ui.Text, Ui.CondBold)); length.Tip("Match length\n"); presets = into.Add(Kit.Col(0));
+        var all = into; into = Upper(all); length = Head(into, "Length").Add(Kit.Label("", 16, Ui.Text, Ui.CondBold)); length.Tip("Match length\n"); presets = into.Add(Kit.Col(0));
         var slide = into.Add(new HSlider { MinValue = MatchSetup.Shortest, MaxValue = MatchSetup.Longest, Step = 5, Value = m.Turns }).Grow().Min(0, 18); slide.ValueChanged += v => { m.Turns = (int)v; Length(); };
-        hours = into.Add(Kit.Label("", 14, Ui.Dim)); into.Add(Kit.Spring()).Grow(false, true);
+        hours = into.Add(Kit.Label("", 14, Ui.Dim)); into = all;
         // Both notes keep room for two lines, so that nothing moves when a choice changes.
         void Note(string text) { var l = into.Add(Kit.Label(text, 14, Ui.Dim, wrap: true)).Min(60, 38); l.VerticalAlignment = VerticalAlignment.Top; l.AddThemeConstantOverride("line_spacing", 0); }
         Head(into, "Computer Houses"); into.Add(Kit.Choice([(Difficulty.Gentle, "Gentle", PaceTip(Difficulty.Gentle)), (Difficulty.Fair, "Fair", PaceTip(Difficulty.Fair)), (Difficulty.Harsh, "Harsh", "")], m.Difficulty, d => Set(() => m.Difficulty = d)));
@@ -92,8 +95,8 @@ public partial class SetupPage : MenuPage
 
     void Begin(Container into)
     {
-        Head(into, "Starting places"); into.Add(Kit.Choice([(true, "Home", "Home worlds\nHouses start where they come from, if the map has it. Those that share a world begin with more buildings in their provinces."), (false, "Random", "Random\nEvery House is dealt a place by chance.")], m.HomeStarts, x => Set(() => m.HomeStarts = x)));
-        into.Add(Kit.Gap(2)); Head(into, "Seed"); seed = into.Add(new LineEdit { Text = m.Seed, PlaceholderText = "New every time", MaxLength = 40 }).Grow().Min(0, 34).Tip("The same seed with the same choices gives the same start and the same luck."); Field(seed);
+        var all = into; into = Upper(all); Head(into, "Starting places"); into.Add(Kit.Choice([(true, "Home", "Home worlds\nHouses start where they come from, if the map has it. Those that share a world begin with more buildings in their provinces."), (false, "Random", "Random\nEvery House is dealt a place by chance.")], m.HomeStarts, x => Set(() => m.HomeStarts = x)));
+        into = all; Head(into, "Seed"); seed = into.Add(new LineEdit { Text = m.Seed, PlaceholderText = "New every time", MaxLength = 40 }).Grow().Min(0, 34).Tip("The same seed with the same choices gives the same start and the same luck."); Field(seed);
         seed.TextChanged += t => m.Seed = t; seed.TextSubmitted += _ => Enter(); into.Add(Kit.Spring()).Grow(false, true);
         summary = into.Add(Kit.Label("", 15, Ui.Dim, wrap: true)); summary.VerticalAlignment = VerticalAlignment.Bottom; into.Add(Kit.Gap(2));
         var begin = into.Add(Kit.Button("Begin", Enter, m.Problem, look: Look.Primary)).Min(0, 60); begin.AddThemeFontSizeOverride("font_size", 22);
@@ -124,7 +127,7 @@ public partial class SetupPage : MenuPage
 /// <summary>The six banners in a row. All are narrow but one, and when another is chosen the first one closes while the second one opens.</summary>
 public partial class Banners : Control
 {
-    const int Narrow = 146, Gap = 10; readonly List<Banner> all = []; HouseId open; HouseId? was; float share = 1;
+    const int Narrow = 134, Gap = 10; readonly List<Banner> all = []; HouseId open; HouseId? was; float share = 1;
     public Banners() => this.Quiet().Min(0, 330);
     public void Add(Banner b) { all.Add(b); Kit.Add(this, b); }
     public void Open(HouseId h, HouseId? from)
@@ -145,13 +148,13 @@ public partial class Banners : Control
 /// </summary>
 public partial class Banner : RichButton
 {
-    public const int Tail = 30, Half = 73; public readonly HouseId House; readonly bool chosen; readonly Control shut = new(), wide = new() { ClipContents = true }; Control? inside;
+    public const int Tail = 30, Half = 67; public readonly HouseId House; readonly bool chosen; readonly Control shut = new(), wide = new() { ClipContents = true }; Control? inside;
     public Banner() { }
     public Banner(HouseInfo h, World home, bool on, string start, Action press)
     {
         House = h.Id; chosen = on; Pressed += press; TooltipText = on ? "" : $"House {h.Name}\n{h.Words}.\n{h.Strength}\n{h.Problem}\n{start}"; foreach (var s in new[] { "normal", "hover", "pressed", "hover_pressed", "focus", "disabled" }) AddThemeStyleboxOverride(s, new StyleBoxEmpty());
-        this.Add(shut).Fill().Quiet(); var col = shut.Add(Kit.Pad(6, 30, 6, Tail)).Fill().Quiet().Add(Kit.Col(0)).Quiet(); var badge = col.Add(Kit.Badge(h.Id, 118)); badge.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; col.Add(Kit.Gap(18));
-        col.Add(Kit.Label(h.Name, h.Name.Length > 8 ? 16 : 18, Ui.Ink(h.Id), Ui.Title)).Quiet().Centred(); var from = col.Add(Kit.Row(7)).Quiet(); from.Alignment = BoxContainer.AlignmentMode.Center; from.Add(new WorldIcon(home, 14)); from.Add(Kit.Label(Lore.Of(home).Name, 14, Ui.Dim)).Quiet();
+        this.Add(shut).Fill().Quiet(); var col = shut.Add(Kit.Pad(6, 24, 6, Tail)).Fill().Quiet().Add(Kit.Col(0)).Quiet(); var badge = col.Add(Kit.Badge(h.Id, 118)); badge.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; col.Add(Kit.Gap(12));
+        col.Add(Kit.Label(h.Name, h.Name.Length > 8 ? 15 : 17, Ui.Ink(h.Id), Ui.Title)).Quiet().Centred(); var words = col.Add(Kit.Label(h.Words, 14, new("c9cbce"), Ui.SerifItalic, true)).Quiet().Centred(); words.AddThemeConstantOverride("line_spacing", 2); col.Add(Kit.Gap(8)).Quiet(); var from = col.Add(Kit.Row(7)).Quiet(); from.Alignment = BoxContainer.AlignmentMode.Center; from.Add(new WorldIcon(home, 14)); from.Add(Kit.Label(Lore.Of(home).Name, 14, Ui.Dim)).Quiet();
         this.Add(wide).Fill().Quiet(); wide.OffsetBottom = -Tail; if (on) wide.Add(inside = Inside(h, home, start));
         MouseEntered += QueueRedraw; MouseExited += QueueRedraw; FocusEntered += QueueRedraw; FocusExited += QueueRedraw;
     }
@@ -165,7 +168,7 @@ public partial class Banner : RichButton
         var c = new Control().Quiet(); int city = Lore.HomeOf(h.Id, MapSize.System)![0]; string film = $"res://assets/footage/place_{city}.webp";
         var view = c.Add(new Control { ClipContents = true }).Quiet(); view.SetAnchorsPreset(LayoutPreset.FullRect); view.OffsetLeft = view.OffsetTop = view.OffsetRight = 2;
         if (ResourceLoader.Exists(film)) { view.Add(new TextureRect { Texture = GD.Load<Texture2D>(film), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered }).Fill().Quiet(); view.Add(Shade()).Fill(); }
-        var pad = c.Add(Kit.Pad(26, 20, 26, 6)).Fill().Quiet(); var row = pad.Add(Kit.Row(26)).Quiet(); var left = row.Add(Kit.Col(10)).Quiet().Mid(); left.Add(Kit.Badge(h.Id, 206)).SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        var pad = c.Add(Kit.Pad(24, 14, 28, 0)).Fill().Quiet(); var row = pad.Add(Kit.Row(28)).Quiet(); var left = row.Add(Kit.Col(10)).Quiet().Mid(); left.Add(Kit.Badge(h.Id, 222)).SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         var people = left.Add(Kit.Row(8)); people.Alignment = BoxContainer.AlignmentMode.Center; people.Tip($"The people of House {h.Name}\nYou rule through an Imperator, a Politico and an Heir. Every match brings others."); int n = 0;
         foreach (var o in Enum.GetValues<Office>()) { var face = Portrait.Of(new Person { Id = (int)h.Id * 3 + n, Name = Lore.Strangers[((int)h.Id * 2 + n++) % Lore.Strangers.Length], Office = o, Wants = o, Command = 5, Cunning = 5, Blade = 4, Loyalty = 80 }, h.Id, 62, Temper.Loyal); people.Add(face).MouseFilter = MouseFilterEnum.Ignore; }
         var words = row.Add(Kit.Col(0)).Quiet().Grow().Mid(); words.Add(Kit.Label("House", 17, Ui.Text, Ui.Head)).Quiet().Shadowed(); words.Add(Kit.Label(h.Name, h.Name.Length > 8 ? 42 : 48, Ui.Ink(h.Id), Ui.Title)).Quiet().Shadowed(); words.Add(Kit.Label(h.Words + ".", 18, Ui.Text, Ui.SerifItalic)).Quiet().Shadowed();

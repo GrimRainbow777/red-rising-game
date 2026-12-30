@@ -10,7 +10,7 @@ namespace RedRising;
 /// </summary>
 public partial class TitlePage : MenuPage
 {
-    const int Span = 1092; SaveInfo? last; readonly bool fresh = Teach.Fresh; readonly List<Door> doors = []; Letters name = null!; Control rail = null!, ways = null!; float mark = -1; int at = 0; Tween? slide;
+    const int Span = 1116; SaveInfo? last; readonly bool fresh = Teach.Fresh; readonly List<Door> doors = []; Letters name = null!; Control rail = null!, ways = null!; float mark = -1; int at = 0; Tween? slide;
 
     public override bool Pyramid => true;
     /// <summary>The planet is larger than the window and runs off its lower edge.</summary>
@@ -25,7 +25,7 @@ public partial class TitlePage : MenuPage
         name = this.Add(new Letters { Sheet = Menu.Sheet }).Fill(); Menu.Sheet.Moved += Follow; TreeExiting += () => Menu.Sheet.Moved -= Follow;
         ways = this.Add(new Control()).Fill().Quiet(); var column = ways.Add(Kit.Col(0)).Quiet(); column.SetAnchorsPreset(LayoutPreset.CenterTop); column.GrowHorizontal = GrowDirection.Both; column.CustomMinimumSize = new(Span, 0);
         rail = column.Add(new Control()).Min(0, 26).Quiet(); rail.Draw += Rail; var row = column.Add(Kit.Row(0)).Quiet();
-        if (last is { } s) Way(row, "Continue", Continue, [[($"House {Lore.Of(Player(s.Config!)).Name}", Ui.Ink(Player(s.Config!))), ($"{(s.Lesson != null ? ", tutorial" : "")}, {TurnOf(s)}", Ui.Text)], [($"{Lore.NameOf(s.Config!.Map)}, {When(s.When)}", Ui.Dim)]]);
+        if (last is { } s) Way(row, "Continue", Continue, [[($"House {Lore.Of(Player(s.Config!)).Name}", Ui.Ink(Player(s.Config!))), ($"{(s.Lesson != null ? ", tutorial" : "")}, {TurnOf(s)}", Ui.Text)], [($"{Lore.NameOf(s.Config!.Map)}, {When(s.When).Replace("Today", "today").Replace("Yesterday", "yesterday")}", Ui.Dim)]]);
         if (fresh) First(row);
         Way(row, "New match", New, [[("Choose a House, a map and rivals", Ui.Dim)]]);
         Way(row, "Load", () => Menu.Go(new LoadPage()), [[(kept == 0 ? "No saved matches yet" : kept == 1 ? "1 saved match" : $"{kept} saved matches", Ui.Dim)]]);

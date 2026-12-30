@@ -49,8 +49,9 @@ public abstract partial class MenuPage : Control
     public virtual World World => World.Mars;
     /// <summary>Whether the pyramid of the Colors stands before the world, how much of the color of the world is gone, and how dark its far side is.</summary>
     public virtual bool Pyramid => false; public virtual float Silver => 1; public virtual float Night => 1;
-    /// <summary>The square that the planet fills. It may run off the edge of the window.</summary>
-    public virtual Rect2 Sky(Vector2 size) => new(Math.Max(size.X * .62f, Left + Wide - 160), size.Y * .02f, size.Y * 1.06f, size.Y * 1.06f);
+    /// <summary>The square that the planet fills. It may run off the edge of the window. Behind a page of text only the bright rim of a huge world shows at the right.</summary>
+    public virtual Rect2 Sky(Vector2 size) => Rim(size, Left + Wide + 90);
+    protected static Rect2 Rim(Vector2 size, float from) { float d = size.Y * 2.1f; return new(Math.Max(size.X * .80f, from), (size.Y - d) * .42f, d, d); }
     /// <summary>What Enter and Escape do.</summary>
     public virtual void Enter() { }
     public virtual void Back() => Menu.Go(new TitlePage());

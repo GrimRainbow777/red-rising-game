@@ -15,7 +15,7 @@ public static class PauseDialog
         {
             var b = to.Add(Kit.Button(text, press, tip: tip == "" ? "" : text + "\n" + tip, look: look, icon: icon)).Grow().Min(0, 46); b.Alignment = HorizontalAlignment.Left; b.AddThemeConstantOverride("h_separation", 13); b.AddThemeConstantOverride("icon_max_width", 20); b.AddThemeFontSizeOverride("font_size", 17); return b;
         }
-        var top = Item(c, "Resume", "play", g.CloseModal, Look.Primary, "Esc"); top.Min(0, 54); top.AddThemeFontSizeOverride("font_size", 20); top.Alignment = HorizontalAlignment.Center;
+        var top = Item(c, "Resume", "", g.CloseModal, Look.Primary, "Esc"); top.Min(0, 54); top.AddThemeFontSizeOverride("font_size", 20); top.Alignment = HorizontalAlignment.Center;
         if (g.Guide != null) Item(c, "Lessons", "news", () => LessonDialog.Show(g), tip: "What you have learned and what is still to come.");
         var pair = c.Add(Kit.Row(10)); Item(pair, "Save game", "save", () => Save(g)); Item(pair, "How to play", "help", () => Dialogs.Help(g, false, Again));
         // The choices of this computer stand in one table, so that their buttons line up.
@@ -34,8 +34,9 @@ public static class PauseDialog
 
     static VBoxContainer Page(GameScreen g, string title, string text, int width = 500)
     {
-        var c = g.Dialog(width); c.AddThemeConstantOverride("separation", 10); var head = c.Add(Kit.Row(16)); head.Add(Kit.Badge(g.V.Me.Id, 60)); var words = head.Add(Kit.Col(-1)).Grow().Mid(); words.Add(Kit.Label(title, 28, Ui.Text, Ui.Title, true)); if (width > 500) words.Add(Kit.Label(text, 16, Ui.Dim, wrap: true));
-        c.Add(Kit.Ticks(6)); if (width <= 500) { c.Add(Kit.Gap(0)); c.Add(Kit.Label(text, 17, Ui.Text, wrap: true)); } c.Add(Kit.Gap(4)); return c;
+        var c = g.Dialog(width); c.AddThemeConstantOverride("separation", 10); c.Hang(Kit.Badge(g.V.Me.Id, 124), 124);
+        var words = c.Add(Kit.Col(0)); words.Add(Kit.Label(title, 30, Ui.Text, Ui.Title, true)).Centred(); if (width > 500) words.Add(Kit.Label(text, 16, Ui.Dim, wrap: true)).Centred();
+        c.Add(Kit.Ticks(6)); if (width <= 500) c.Add(Kit.Label(text, 17, Ui.Text, wrap: true)).Centred(); c.Add(Kit.Gap(2)); return c;
     }
     static void Note(VBoxContainer c, string icon, Color tint, string text) { c.Add(Kit.Gap(2)); var r = c.Add(Kit.Row(10)); r.Add(Kit.Icon(icon, 18, tint)); r.Add(Kit.Label(text, 15, icon == "check" ? Ui.Text : Ui.Dim, wrap: true)); }
 
