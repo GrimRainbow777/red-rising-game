@@ -15,7 +15,8 @@ Target names are the file names without ".target" ("nose-hump-incr", "l-ear-wing
 import gzip, json, os, pathlib
 import numpy as np
 
-MH = pathlib.Path("/home/user/mh/makehuman/makehuman/data"); MPFB = pathlib.Path("/home/user/mh/mpfb2/src/mpfb/data")
+MESH = pathlib.Path(os.environ.get("RR_MESH", "/home/user/mh"))      # clones of github.com/makehumancommunity/makehuman and .../mpfb2, both CC0
+MH = MESH / "makehuman/makehuman/data"; MPFB = MESH / "mpfb2/src/mpfb/data"
 CACHE = pathlib.Path(os.environ.get("RR_CACHE", "/tmp/rr_portraits")); CACHE.mkdir(parents=True, exist_ok=True)
 HEAD, CHIN = .235, 1.50  # so the crown of every head is at 1.735
 BODY = 13380            # the vertices 0..13379 of base.obj are the skin, everything behind them are helpers
