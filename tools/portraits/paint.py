@@ -57,7 +57,7 @@ def finish(rgba, keep=(), strength=1., exposure=1., seed=0, sink=.45, warm=1.):
     y = cv2.cvtColor(src, cv2.COLOR_RGB2GRAY); busy = blur(np.abs(y - blur(y, 2.5 * u)), 3 * u); b = smooth(.004, .022, busy); out = big * (1 - b[..., None]) + fine * b[..., None]; out = out * .86 + src * .14
     out = out * (1 - det[..., None]) + (src + (src - blur(src, 1.2 * u)) * .55) * det[..., None]
     br = bristles((h, w), flow(cv2.resize(src, (w, h)), 6 * u)[0], int(13 * u) + 1, seed); relief = br * (1 - .75 * det) * blur(np.random.default_rng(seed + 1).normal(size=(h, w)).astype("f"), 9 * u) * 9 * u; relief = np.clip(relief, -2, 2); lum = out @ np.array([.3, .59, .11], "f"); out = out * (1 + .011 * strength * relief * (.4 + lum))[..., None] + (.0022 * strength * (relief - np.roll(np.roll(relief, 1, 0), 1, 1)))[..., None]
-    out = out * (1 + .009 * canvas(h, w) * (1 - det))[..., None]; out = grade(out, warm)
+    out = out * (1 + .006 * min(1, u) ** 3 * canvas(h, w) * (1 - det))[..., None]; out = grade(out, warm)
     if sink: t = np.linspace(0, 1, h, dtype="f")[:, None]; out = out * (1 - sink * smooth(.66, 1.12, t + .10 * np.abs(X / w - .42)) )[..., None]
     a = np.clip((a - .02) / .96, 0, 1); return (np.dstack([np.clip(out, 0, 1), a]) * 255 + .5).astype("u1")
 

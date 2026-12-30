@@ -102,7 +102,7 @@ def scar(m, pts=SCAR, depth=.95, width=.75, seed=0):
 def texture(m, age, rough=1., seed=0):
     """What keeps skin from looking like wax: uneven flesh, a grain that follows the size of pores on nose, brow and cheeks."""
     R = m.R; big = Noise.at(R, 15, seed + 1) * .22 + Noise.at(R, 7, seed + 2) * .13; coarse = np.clip(m.blob(0, 692, 16) + m.blob(26, 700, 17) + .7 * m.blob(0, 760, 26) + .8 * m.blob(0, 632, 15) + .35, 0, 1.2)
-    grain = -np.maximum(Noise.at(R, 2.3, seed + 3), 0) * .055 - np.maximum(Noise.at(R, 1.5, seed + 4), .4) * .045; return (big * (.5 + age / 80) + grain * coarse * (.7 + age / 60)) * rough
+    grain = -np.maximum(Noise.at(R, 2.3, seed + 3), 0) * .055 - np.maximum(Noise.at(R, 1.5, seed + 4), .4) * .045; return (big * (.5 + age / 80) * (.25 + .75 * smooth(575, 625, R[:, 2])) + grain * coarse * (.7 + age / 60)) * rough
 
 # ------------------------------------------------------------ color
 
@@ -160,6 +160,9 @@ class Sheet:
     def line(s, pts, mm=1., on="a", side=False, flip=1, raw=False, value=1.):
         """A drawn line, mm wide, through spots given like in FOLDS (or places in space with raw=True)."""
         q = np.asarray(pts, float) if raw else s.m.curve(pts, side)[0]; q = q * [flip, 1, 1]; uv = s.uv(q); px = np.stack([uv[:, 0] * s.W, (1 - uv[:, 1]) * s.H], 1); r = np.linalg.norm(q - s.C, axis=1).mean(); w = max(1, round(mm * s.H / np.pi / r)); cv2.polylines(getattr(s, on), [np.round(px * 16).astype(np.int32)], False, float(value), w, cv2.LINE_AA, 4)
+    def area(s, pts, soft=2., value=.8, flip=1):
+        """A filled patch with soft borders (soft in mm)."""
+        q = s.m.curve(list(pts) + [pts[0]])[0] * [flip, 1, 1]; uv = s.uv(q); px = np.stack([uv[:, 0] * s.W, (1 - uv[:, 1]) * s.H], 1); a = np.zeros_like(s.a); cv2.fillPoly(a, [np.round(px * 16).astype(np.int32)], 1., cv2.LINE_AA, 4); s.a = np.maximum(s.a, cv2.GaussianBlur(a, (0, 0), soft * 7) * value)
     def dot(s, xz, mm, on="a", side=False, flip=1, value=1.): q = s.m.spot(xz, side) * [flip, 1, 1]; uv = s.uv(q)[0]; r = np.linalg.norm(q[0] - s.C); cv2.circle(getattr(s, on), (int(uv[0] * s.W * 16), int((1 - uv[1]) * s.H * 16)), max(1, int(mm * s.H / np.pi / r * 16)), float(value), -1, cv2.LINE_AA, 4)
     def globe(s, pts, mm=1., on="a", flip=1, value=1.):
         """A smooth line through (longitude, latitude) in degrees: 0, 0 is between the eyes, 0, 90 the crown, 90, 0 the ear. For the bald skull."""
@@ -173,6 +176,8 @@ class Sheet:
         c, d = np.cos(np.radians(tilt)), np.sin(np.radians(tilt))
         for st in strokes: q = (np.array(st, float) - [.5, .5]) * [size * .7, size]; q = q @ np.array([[c, d], [-d, c]]) + [x, z]; s.line(q, mm, on, side, flip)
 
-# Our own angular signs in the way of carved staves.
-RUNES = [[[(.2, 0), (.2, 1)], [(.2, 1), (.8, .7), (.2, .45)]], [[(.5, 0), (.5, 1)], [(.1, .7), (.5, 1), (.9, .7)]], [[(.2, 0), (.2, 1)], [(.8, 0), (.8, 1)], [(.2, .65), (.8, .35)]], [[(.5, 0), (.5, 1)], [(.15, .75), (.85, .35)]], [[(.2, 0), (.2, 1), (.8, .55), (.2, .3)], [(.55, .42), (.85, 0)]], [[(.1, 1), (.5, .5), (.9, 1)], [(.5, .5), (.5, 0)]],
-         [[(.5, 0), (.9, .5), (.5, 1), (.1, .5), (.5, 0)]], [[(.25, 0), (.25, 1)], [(.25, .95), (.8, .75)], [(.25, .7), (.8, .5)]], [[(.1, .2), (.5, .6), (.9, .2)], [(.1, .6), (.5, 1), (.9, .6)]], [[(.5, 0), (.5, 1)], [(.15, 1), (.5, .65), (.85, 1)], [(.15, 0), (.5, .35), (.85, 0)]], [[(.15, 0), (.15, 1), (.85, 0), (.85, 1)]], [[(.8, 1), (.25, .62), (.75, .38), (.2, 0)]]]
+# Our own angular signs in the way of carved staves: one upright, twigs, knots. None may look like a letter.
+V_ = [(.5, 0), (.5, 1)]
+RUNES = [[V_, [(.5, .95), (.95, .65)], [(.5, .70), (.95, .40)], [(.5, .45), (.95, .15)]], [V_, [(.05, .95), (.5, .62), (.95, .95)], [(.05, .05), (.5, .38), (.95, .05)]], [V_, [(.5, .82), (.9, .5), (.5, .18), (.1, .5), (.5, .82)]], [V_, [(.1, .60), (.9, .92)], [(.1, .34), (.9, .66)], [(.1, .08), (.9, .40)]],
+         [[(.1, .55), (.5, 1), (.9, .55)], [(.1, .28), (.5, .73), (.9, .28)], [(.1, 0), (.5, .46), (.9, 0)]], [V_, [(.5, 1), (.08, .66)], [(.5, .66), (.92, .33)], [(.5, .33), (.08, 0)]], [V_, [(.5, 1), (.1, .72), (.5, .44)], [(.5, .60), (.9, .30), (.5, .02)]], [V_, [(.1, 1), (.1, .55), (.9, .55), (.9, 1)]], [V_, [(.1, 0), (.5, .40), (.9, 0)], [(.2, .76), (.8, .76)]],
+         [[(.15, 0), (.5, .5), (.15, 1)], [(.85, 0), (.5, .5), (.85, 1)], [(.5, .1), (.5, .9)]], [V_, [(.12, .84), (.88, .5), (.12, .16)]]]

@@ -1,0 +1,58 @@
+"""Complete people: head, hair, clothes, picture.
+
+    python make.py OUT_DIR name[:moods] ...  [scale=1] [samples=48] [bare]      names as in people.get, moods "lho" or nothing for all three
+
+Hair and clothes are made once for the calm face and stay for all moods, only the face is built again."""
+import os, sys, time, traceback
+import bpy, numpy as np, cv2
+import base, head, people, studio, paint, eyes
+from mathutils import Matrix
+for d in ("hair", "dress"):                                       # while three makers work side by side: theirs, as long as they are not merged
+    if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), d + ".py")): sys.path.append(f"/home/user/w/{d}/tools/portraits")
+
+MOODS = dict(l="loyal", d="doubtful", h="hostile")
+
+def places(o):
+    d = o.data; n = len(d.vertices) if o.type == "MESH" else len(d.points); a = np.empty(n * 3, "f"); (d.vertices.foreach_get("co", a) if o.type == "MESH" else d.position_data.foreach_get("vector", a)); return a.reshape(-1, 3)
+def put(o, q):
+    d = o.data; q = np.asarray(q, "f").ravel()
+    if o.type == "MESH": d.vertices.foreach_set("co", q); d.update()
+    else: d.position_data.foreach_set("vector", q)
+
+def clothes(p, co):
+    """The dress of a person for a calm body: (dress, objects)."""
+    import dress
+    w = dict(p.wear); what = w.pop("dress", None)
+    if not what: return None, []
+    d = dress.objects(dress.tailor(co, what, w.pop("house", p.house or "society"), w.pop("pal", None), p.seed, **w.pop("dress_opt", {}))); return d, list(d.objects)
+
+def hairdo(p, co, collide):
+    import hair
+    w = p.wear
+    if not w.get("hair") and not w.get("beard"): return []
+    H = hair.Head(co, colliders=collide); return hair.dress_hair(H, w.get("hair"), w.get("tone", "honey"), p.seed, beard=w.get("beard"), beard_tone=w.get("beard_tone"), ornament=w.get("ornament"), kind=w.get("kind", "gold"), **w.get("hair_opt", {}))
+
+def person(p, moods=("loyal", "doubtful", "hostile"), out=None, scale=1., samples=48, bare=False, zoom=None, keep=False):
+    """All pictures of one person: mood -> 8 bit RGBA."""
+    t = time.time(); studio.scene(); studio.lights(); neutral = base.shape(head.face(p)); d, extra = None, []
+    if not bare: d, extra = clothes(p, neutral); t1 = time.time(); extra += hairdo(p, neutral, [o for o in extra if o.type == "MESH"]); print(f"  dressed {t1 - t:.0f}s hair {time.time() - t1:.0f}s", flush=True)
+    for o in extra:                                                                       # own transforms are baked in once
+        M = np.array(o.matrix_world); q = places(o); put(o, q @ M[:3, :3].T + M[:3, 3]); o.parent = None; o.matrix_world = Matrix.Identity(4)
+    calm = [places(o) for o in extra]; pics = {}; cam = None
+    for m in moods:
+        before = set(bpy.data.objects); h = head.build(p, m, dress=d); head.pose(h)
+        for o, q in zip(extra, calm): put(o, head.bend(q, h.move))
+        l = studio.catch([o for o in h.objs if o.name.startswith(("tears", "line"))])
+        pics[m] = studio.picture(h, None if out is None else f"{out}/{p.name}_{m}", scale, samples, zoom, keep)
+        for o in set(bpy.data.objects) - before: bpy.data.objects.remove(o, do_unlink=True)
+        for c in list(bpy.data.collections): bpy.data.collections.remove(c)
+        bpy.data.orphans_purge(do_recursive=True) if hasattr(bpy.data, "orphans_purge") else None
+    print(f"  {p.name} {time.time() - t:.0f}s", flush=True); return pics
+
+if __name__ == "__main__":
+    out, *a = sys.argv[1:]; os.makedirs(out, exist_ok=True); o = dict(x.split("=") for x in a if "=" in x); bare = "bare" in a
+    for n in a:
+        if "=" in n or n == "bare": continue
+        n, _, m = n.partition(":")
+        try: person(people.get(n), [MOODS[c] for c in m or "ldh"], out, float(o.get("scale", 1)), int(o.get("samples", 48)), bare)
+        except Exception: traceback.print_exc()

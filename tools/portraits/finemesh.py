@@ -17,7 +17,7 @@ def _cc(F, n):
 
 class Fine:
     """M @ coarse = fine, F the fine quads, for the part of the body that a portrait shows."""
-    def __init__(s, level=3, low=.36, wide=.29):
+    def __init__(s, level=3, low=.31, wide=.29):
         f = base.CACHE / f"fine_{level}_{low}_{wide}"; V, F, _, _ = base.raw()
         if f.with_suffix(".npz").exists(): s.M = sp.load_npz(f.with_suffix(".npz")); s.F = np.load(f.with_suffix(".npy"))
         else:
