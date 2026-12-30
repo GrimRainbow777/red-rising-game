@@ -63,7 +63,7 @@ public partial class SidePanel
 
     void Army()
     {
-        int free = Free(region); var list = Group("Move or attack", (free == 0 ? "no legions free" : $"{free} free", 0));
+        int free = Free(region); var list = Group("Move or attack", Across, (free == 0 ? "no legions free" : $"{free} free", 0));
         foreach (int l in V.Links(region).OrderBy(V.IsMine)) if (V.IsMine(l) && free == 0 && Free(l) > 0) Road(list, l, region, l); else Road(list, region, l, l);
         // The chosen order and the recruiting share one place below the list, so that no row ever moves away from the mouse.
         if (march == null) { Raise(); Obsidians(); } else Planned();
@@ -72,13 +72,15 @@ public partial class SidePanel
     {
         Order Make(int n) => new(OrderKind.Recruit) { Region = region, Amount = n }; const string when = "They are ready after this turn's battles, and can march next turn.";
         if (planned.Find(o => o.Kind == OrderKind.Recruit && o.Region == region && o.Key == "") is { } sent) { Act("recruit", $"Raise {WindowParts.Count(sent.Amount, "legion", "legions")}", "", sent, ""); return; }
-        int can = Enumerable.Range(1, Balance.MostRecruits).LastOrDefault(n => Game.Why(Make(n)) == null); if (can == 0) { Act("recruit", "Raise legions", "Ready to march next turn", Make(1), when); return; }
-        var box = Sheet(); var amount = box.Add(new Amount("Raise legions", can, can)); amount.Note.Text = "Ready to march next turn"; var go = new Doer(Game, () => Game.Give(Make(amount.Value)), Look.Primary, "recruit"); box.Add(go);
-        amount.Changed += Show; Show(amount.Value); void Show(int n) { var o = Make(n); go.Say($"Raise {n}", "Raise legions\n" + when, Balance.PriceOf(V.Me, o), Game.Why(o)); }
+        int can = Enumerable.Range(1, Balance.MostRecruits).LastOrDefault(n => Game.Why(Make(n)) == null); if (can == 0) { Act("recruit", "Raise legions", "Ready next turn", Make(1), when); return; }
+        var box = body.Add(Kit.Col(8)); var amount = new Amount(can, can); var go = box.Add(new OrderRow(Game, () => Game.Give(Make(amount.Value)))); box.Add(amount); amount.Changed += Show; Show(can);
+        void Show(int n) { var o = Make(n); go.Set("recruit", $"Raise {WindowParts.Count(n, "legion", "legions")}", "Ready next turn", Balance.PriceOf(V.Me, o), Game.Why(o), when, OrderRow.Kind.Lead); }
     }
     /// <summary>The plate that instruments lie on.</summary>
-    VBoxContainer Sheet() { var p = new PanelContainer { MouseFilter = MouseFilterEnum.Pass }; p.AddThemeStyleboxOverride("panel", Kit.Shared("sheet", () => Ui.Box(new(1, 1, 1, .05f), 12, Ui.Line))); body.Add(p); return p.Add(Kit.Col(10)); }
+    VBoxContainer Sheet() { var p = new PanelContainer { MouseFilter = MouseFilterEnum.Pass }; p.AddThemeStyleboxOverride("panel", Kit.Shared("sheet", () => Ui.Box(new(1, 1, 1, .045f), 8, Ui.Faint))); body.Add(p); return p.Add(Kit.Col(10)); }
 
+    /// <summary>How far from the right edge the odds of a road end.</summary>
+    const int Across = 28 + RowButton.Air;
     /// <summary>One road or lane between two provinces. A click on it opens the order, and the arrow goes to the other province.</summary>
     void Road(Container list, int from, int to, int other)
     {
@@ -111,15 +113,13 @@ public partial class SidePanel
         // An attack starts with just enough legions to be nearly sure of it.
         double all = attack ? Together(to, 0) ?? 0 : 0; bool help = all >= .6 && AllIn(from, to, kind) < .5; int max = Most(kind, from, to);
         int few = kind == OrderKind.IronRain && V.Me.LongMatch ? Math.Min(max, Balance.GrandRain) : 1, start = attack ? Enumerable.Range(few, max - few + 1).FirstOrDefault(n => Chance(Make(n), Help(to)) >= Sure, max) : Math.Max(1, max - 1);
-        var amount = box.Add(new Amount(kind == OrderKind.IronRain ? $"fall on {Lore.InText(to)}" : $"{Place(from)} to {Lore.InText(to)}", start, max)); if (max < free) box.Add(Kit.Label($"You have helium-3 for {max} of {free} legions.", 14, Ui.Warn, wrap: true));
-        var row = box.Add(Kit.Row(12)); row.Visible = attack; var odds = row.Add(Kit.Label("", 38, null, Ui.CondBold)).Min(74); var words = row.Add(Kit.Col(-1)).Grow().Mid();
+        if (max < free) box.Add(Kit.Label($"You have helium-3 for {max} of {free} legions.", 14, Ui.Warn, wrap: true));
+        var row = box.Add(Kit.Pad(4, 0, 0, 0)).Add(Kit.Row(12)); row.GetParent<Control>().Visible = attack; var odds = row.Add(Kit.Label("", 38, null, Ui.CondBold)).Min(74); var words = row.Add(Kit.Col(-1)).Grow().Mid();
         var line = words.Add(Kit.Row()); var first = line.Add(Kit.Label("", 16, Ui.Text, Ui.Semi)).Grow(); var why = line.Add(new Tile(() => { }, " ", 6, 2)).Mid(); why.MouseDefaultCursorShape = CursorShape.Help; why.Body.Add(Kit.Label("Why?", 14, Ui.Accent, Ui.Medium)); var second = words.Add(Kit.Label("", 14, Ui.Dim, wrap: true));
         // Rivals give their orders at the same moment, so today's garrison is not the whole truth.
         var third = words.Add(Kit.Row(5)); third.Add(Kit.Label(Help(to) == 1 ? "If the legion next door helps:" : $"If {Help(to)} legions next door help:", 14, Ui.Dim)); var worst = third.Add(Kit.Label("", 17, null, Ui.CondSemi)); third.Visible = attack && Help(to) > 0 && V.Regions[to].Troops != null;
         if (V.Regions[to].Owner == Region.Minor) { var price = box.Add(Kit.Row(8)); price.Add(Kit.Icon("standing", 16, Ui.Warn)); price.Add(Kit.Label($"Force costs {Balance.Shame(V.Me.Id, Balance.MinorShame):0.#} standing and {Balance.MinorGold:0} Gold loyalty", 14, Ui.Warn, wrap: true)); }
-        var refused = box.Add(Kit.Label("", 14, Ui.Bad, wrap: true));
-        // An attack that will probably fail does not get the bright button.
-        Doer Send(Look look) => box.Add(new Doer(Game, Give, look, kind == OrderKind.IronRain ? "rain" : attack ? "attack" : "march")); var good = Send(kind == OrderKind.IronRain ? Look.Danger : Look.Primary); var poor = Send(Look.Normal);
+        var amount = box.Add(new Amount(start, max)); var go = box.Add(new OrderRow(Game, Give));
         amount.Changed += Show; Show(start);
 
         // While the attack is not sure to succeed, the next column is suggested at once, under the same button.
@@ -127,17 +127,15 @@ public partial class SidePanel
         void Show(int n)
         {
             var o = Make(n); string? no = Game.Why(o); var e = attack ? Estimate(o) : null; string home = free == n ? "nobody stays" : free - n == 1 ? "1 stays" : $"{free - n} stay";
-            amount.Note.Text = GameScreen.Upper(home); amount.Note.AddThemeColorOverride("font_color", free == n ? Ui.Warn : Ui.Dim);
             odds.Text = e is { } x ? $"{x.Chance * 100:0}%" : "?"; odds.AddThemeColorOverride("font_color", e is { } y ? Tone(y.Chance) : Ui.Dim);
             why.Visible = e != null; why.Ledger = () => Weigh(o);
             double least = attack ? Chance(o, Help(to)) ?? 0 : 0; worst.Text = $"{least * 100:0}%"; worst.AddThemeColorOverride("font_color", Tone(least));
             first.Text = e is not { } z ? "Odds unknown" : z.Chance < .5 && help ? "Not enough alone" : z.Chance >= .8 && least < .8 ? "Good if no help comes" : Word(z.Chance);
             second.Text = e is not { } w ? "Informants can count the garrison." : w.Chance < .5 && help ? $"Send the others next door too for {all * 100:0}%." : w.Chance > .99 ? $"You lose about {w.Won} of {w.Sent}."
                 : w.Chance < .01 ? $"You lose about {w.Lost} of {w.Sent}." : $"You lose about {w.Won} if you win, {w.Lost} if you fail.";
-            refused.Text = no ?? ""; refused.Visible = no != null;
-            var go = kind != OrderKind.IronRain && e?.Chance < .5 && !help ? poor : good; (good.Visible, poor.Visible) = (go == good, go == poor);
-            go.Say(kind == OrderKind.IronRain ? $"Launch {n}" : attack ? $"Attack with {n}" : $"Move {n}", !attack ? "Move legions\nThey arrive this turn, before any battle there." : $"{(kind == OrderKind.IronRain ? "Iron Rain" : "Attack")}\nColumns sent to the same province fight together. The odds count those already ordered, the garrison as it stands now, and what everyone knows about a rival's commander and reforms. Rivals give their orders at the same moment as you.\nA failed attack costs {Balance.Shame(V.Me.Id, Balance.DefeatShame):0.#} standing and {Balance.DefeatGray:0} Gray loyalty."
-                + (kind == OrderKind.IronRain ? "\nAfterwards the fleet needs several turns to refit." : ""), Balance.PriceOf(V.Me, o), no);
+            // An attack that will probably fail does not get the metal of the House.
+            go.Set(kind == OrderKind.IronRain ? "rain" : attack ? "attack" : "march", kind == OrderKind.IronRain ? $"Launch {n}" : attack ? $"Attack with {n}" : $"Move {n}", GameScreen.Upper(home), Balance.PriceOf(V.Me, o), no, !attack ? "They arrive this turn, before any battle there." : $"Columns sent to the same province fight together. The odds count those already ordered, the garrison as it stands now, and what everyone knows about a rival's commander and reforms. Rivals give their orders at the same moment as you.\nA failed attack costs {Balance.Shame(V.Me.Id, Balance.DefeatShame):0.#} standing and {Balance.DefeatGray:0} Gray loyalty."
+                + (kind == OrderKind.IronRain ? "\nAfterwards the fleet needs several turns to refit." : ""), kind == OrderKind.IronRain ? OrderRow.Kind.Danger : e?.Chance < .5 && !help ? OrderRow.Kind.Plain : OrderRow.Kind.Lead, warn: free == n);
         }
     }
 
@@ -169,9 +167,9 @@ public partial class SidePanel
         var from = V.Links(region).Where(V.IsMine).OrderByDescending(r => V.Regions[r].Troops).ToList();
         if (from.Count > 0)
         {
-            var (odds, note) = planned.Any(IsArmy) ? (Planning(region), "as planned") : from.Count(f => Free(f) > 0) > 1 ? (Together(region, 0), "together") : (null, ""); var list = Group("March from", (odds == null ? "odds if all go" : note, 0));
+            var (odds, note) = planned.Any(IsArmy) ? (Planning(region), "as planned") : from.Count(f => Free(f) > 0) > 1 ? (Together(region, 0), "together") : (null, ""); var list = Group("March from", Across, (odds == null ? "odds if all go" : note, 0));
             if (odds is double p) { var line = list.GetChild<HBoxContainer>(0); var all = line.Add(Kit.Label($"{p * 100:0}%", 19, Tone(p), Ui.CondSemi)); line.MoveChild(all, 2); line.AddThemeConstantOverride("separation", 6); }
-            if (V.Rival(Here.Owner) is { } foe && Balance.LastStand(foe.Regions) is > 1 and var grit) { list.Add(Kit.Gap(7)); list.Add(Kit.Label($"Down to {(foe.Regions == 1 ? "one province" : $"{foe.Regions} provinces")}, they fight {(grit - 1) * 100:0}% harder.", 14, Ui.Warn, wrap: true)); }
+            if (V.Rival(Here.Owner) is { } foe && Balance.LastStand(foe.Regions) is > 1 and var grit) { list.Add(Kit.Gap(5)); list.Add(Kit.Label($"Down to {(foe.Regions == 1 ? "one province" : $"{foe.Regions} provinces")}, they fight {(grit - 1) * 100:0}% harder.", 14, Ui.Warn, wrap: true)); list.Add(Kit.Gap(6)); }
             foreach (int f in from) Road(list, f, region, f); if (march != null) Planned();
         }
         else body.Add(Kit.Label("You hold no province next to it.", 15, Ui.Dim, wrap: true));
@@ -208,7 +206,7 @@ public partial class SidePanel
     VBoxContainer? into;   // the group that the next rows belong to
     OrderRow Act(string icon, string title, string effect, Order o, string tip, bool lead = false, Color? tint = null)
     {
-        bool planned = Game.Orders.Contains(o); return Put(new OrderRow(icon, title, effect, Balance.PriceOf(V.Me, o), planned ? null : Game.Why(o), tip, () => { if (planned) Game.Cancel(o); else Game.Give(o); }, Game, lead, planned, tint));
+        bool planned = Game.Orders.Contains(o); return Put(new OrderRow(icon, title, effect, Balance.PriceOf(V.Me, o), planned ? null : Game.Why(o), tip, () => { if (planned) Game.Cancel(o); else Game.Give(o); }, Game, planned ? OrderRow.Kind.Planned : lead ? OrderRow.Kind.Lead : OrderRow.Kind.Plain, tint));
     }
     OrderRow Put(OrderRow r) { if (into is { } g && IsInstanceValid(g) && g.IsInsideTree() && g.GetParent() == body && g.GetIndex() == body.GetChildCount() - 1) g.Add(r); else (into = body.Add(Kit.Col(0))).Add(r); return r; }
 
@@ -292,21 +290,5 @@ public partial class SidePanel
             bool lane = Lore.Crosses(region, l); var chip = flow.Add(new Chip(() => Game.Select(l, true), $"{Place(l)}\n{Game.OwnerName(l)}. {(lane ? $"A fleet lane to {Lore.Of(WorldOf(l)).InText}." : "A road on the same world.")}")).Row;
             chip.Add(OwnerBadge(V.Regions[l].Owner, 18)); chip.Add(Kit.Label(Place(l), 14, Ui.Text, Ui.Medium)); if (lane) chip.Add(Kit.Icon("ship", 15)); else chip.Add(new Chevron());
         }
-    }
-}
-
-/// <summary>The button that gives an order, with its price at the right edge.</summary>
-public partial class Doer : RichButton
-{
-    readonly GameScreen g = null!; readonly Look look; readonly HBoxContainer bill = null!;
-    public Doer() { }
-    public Doer(GameScreen g, Action press, Look look, string icon)
-    {
-        (this.g, this.look) = (g, look); Icon = Ui.Icon(icon); AddThemeConstantOverride("icon_max_width", 20); AddThemeConstantOverride("h_separation", 10); TextureFilter = TextureFilterEnum.LinearWithMipmaps; Alignment = HorizontalAlignment.Left; FocusMode = FocusModeEnum.None; CustomMinimumSize = new(0, 40); Kit.Style(this, look); AddThemeFontOverride("font", Ui.Semi); Pressed += press;
-        bill = this.Add(Kit.Pad(0, 0, 14, 0).Quiet()).Fill().Add(Kit.Row(0).Quiet()); bill.Alignment = BoxContainer.AlignmentMode.End;
-    }
-    public void Say(string text, string tip, Price price, string? no)
-    {
-        Text = text; Disabled = no != null; TooltipText = no == null ? tip : $"{tip}\n!{no}"; bill.Clear(); var b = bill.Add(OrderRow.Bill(price, g, no != null)); if (no == null && look == Look.Primary) RichTip.Etch(b);
     }
 }

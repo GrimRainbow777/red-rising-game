@@ -19,7 +19,7 @@ public partial class SidePanel : GamePanel
     PlayerView? seen; int region = -2, before = -1; List<Order> planned = [];                       // what the panel shows now
     readonly Dictionary<Kind, Tab> tabs = []; bool folded;                                           // kept from one province to the next, the tabs for one turn
     (int From, int To)? march; bool rain; int rainFrom = -1;                                        // the attack or move being planned
-    readonly VBoxContainer head = Kit.Col(0), top = Kit.Col(10), body = Kit.Col(16); readonly MarginContainer lid = Kit.Pad(Side, 14, Side, 0), hold = Kit.Pad(Side, 12, 4, 0);
+    readonly VBoxContainer head = Kit.Col(0), top = Kit.Col(12), body = Kit.Col(14); readonly MarginContainer lid = Kit.Pad(Side, 14, Side, 0), hold = Kit.Pad(Side, 12, 4, 0);
     readonly ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, VerticalScrollMode = ScrollContainer.ScrollMode.Reserve }; PanelContainer frame = null!;
 
     PlayerView V => Game.V;
@@ -34,7 +34,7 @@ public partial class SidePanel : GamePanel
         AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); MouseFilter = MouseFilterEnum.Ignore;
         frame = this.Add(new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkBegin }); frame.AddThemeStyleboxOverride("panel", Kit.Glass(1));
         // The scroll bar has its place in the margin, whether it is needed or not, so that no number ever moves.
-        var col = frame.Add(Kit.Col(0)); col.Add(head); col.Add(lid).Add(top); col.Add(hold).Add(scroll).Add(Kit.Pad(0, 0, Side - 10, 0)).Grow().Add(body); col.Add(Kit.Gap(Foot));
+        var col = frame.Add(Kit.Col(0)); col.Add(head); col.Add(lid).Add(top); col.Add(hold).Add(scroll).Add(Kit.Pad(0, 0, Side - 10, Foot)).Grow().Add(body);
         // A full list holds the panel open when the window shrinks, so its own size does not tell. The screen does.
         head.MinimumSizeChanged += Fit; top.MinimumSizeChanged += Fit; body.MinimumSizeChanged += Fit; Resized += Fit; Game.Resized += () => Callable.From(Fit).CallDeferred();
     }
@@ -42,8 +42,8 @@ public partial class SidePanel : GamePanel
     /// <summary>The panel grows with its content until the space between the bars is used up. Only then the lower part scrolls.</summary>
     void Fit()
     {
-        float room = GetParentAreaSize().Y + OffsetBottom - OffsetTop - 2 - 14 - 12 - Foot - head.GetCombinedMinimumSize().Y - top.GetCombinedMinimumSize().Y;
-        scroll.CustomMinimumSize = new(0, MathF.Ceiling(Math.Min(body.GetCombinedMinimumSize().Y, room)));
+        float room = GetParentAreaSize().Y + OffsetBottom - OffsetTop - 2 - 14 - 12 - head.GetCombinedMinimumSize().Y - top.GetCombinedMinimumSize().Y;
+        scroll.CustomMinimumSize = new(0, MathF.Ceiling(Math.Min(body.GetCombinedMinimumSize().Y + Foot, room)));
     }
 
     public override void Refresh()
@@ -65,7 +65,7 @@ public partial class SidePanel : GamePanel
     {
         int y = moved ? 0 : scroll.ScrollVertical; head.Clear(); top.Clear(); body.Clear(); Visible = region >= 0 || V.Mine.Any(); if (!Visible) return;
         if (region < 0) Overview(); else Province();
-        hold.Visible = body.GetChildCount() > 0; Fit(); Callable.From(() => { if (IsInstanceValid(scroll)) scroll.ScrollVertical = y; }).CallDeferred();
+        hold.Visible = body.GetChildCount() > 0; lid.AddThemeConstantOverride("margin_bottom", hold.Visible ? 0 : Foot); Fit(); Callable.From(() => { if (IsInstanceValid(scroll)) scroll.ScrollVertical = y; }).CallDeferred();
         if (moved) { head.Appear(); top.Appear(); body.Appear(); }
     }
 
@@ -87,7 +87,7 @@ public partial class SidePanel : GamePanel
         (Tab Value, string Name, string Tip)[] all = kind == Kind.Mine
             ? [(Tab.Army, "Army", "Raise legions, move them or attack"), (Tab.Build, "Build", "Mines, markets and forts"), (Tab.People, "People", "Informants, relief and crackdowns")]
             : [(Tab.Attack, "Attack", "March on it, or call down the Iron Rain"), kind switch { Kind.Minor => (Tab.Talk, "Win over", $"Court {Lore.Holder(region)} until it joins you"), Kind.Rebels => (Tab.Talk, "Parley", "Offer the rebels terms"), _ => (Tab.Talk, "Diplomacy", "War, truces and duels") }];
-        var tab = tabs.GetValueOrDefault(kind, kind == Kind.Peace ? Tab.Talk : all[0].Value); top.Add(Kit.Gap(0)); top.Add(Kit.Choice(all, tab, t => { tabs[kind] = t; if (kind == Kind.Mine) march = null; Rebuild(); })).Min(0, 36);
+        var tab = tabs.GetValueOrDefault(kind, kind == Kind.Peace ? Tab.Talk : all[0].Value); top.Add(Kit.Choice(all, tab, t => { tabs[kind] = t; if (kind == Kind.Mine) march = null; Rebuild(); })).Min(0, 36);
         switch (tab) { case Tab.Army: Army(); break; case Tab.Build: Build(); break; case Tab.People: People(); break; case Tab.Attack: Attack(kind); break; default: Talk(kind); break; }
     }
 
@@ -96,7 +96,7 @@ public partial class SidePanel : GamePanel
     {
         var info = Lore.Regions[region]; var world = Lore.Of(info.World); int owner = Here.Owner; var view = head.Add(new Prospect(region)); head.Add(Kit.Rule(new(1, 1, 1, .5f))); const int badge = 88, left = 106;
         // How you stand with them, and on which world this is.
-        var strip = view.Add(Kit.Row(0)); strip.Position = new(12, 12); if (State(kind) is var (word, tone)) strip.Add(Plate(word, tone, Ui.Onyx));
+        var strip = view.Add(Kit.Row(0)); strip.Position = new(12, 12); if (State(kind) is var (word, tone)) strip.Add(Plate(word, tone, tone == Blood ? Colors.White : Ui.Onyx));
         var land = V.On(info.World).ToList(); var home = V.Rivals.Select(r => r.Id).Append(V.Me.Id).Where(h => Lore.HomeOf(h, V.Map)?.Contains(region) == true).Select(h => $"House {Lore.Of(h).Name} comes from here."); string about = $"{world.Name}, {char.ToLower(world.Title[0])}{world.Title[1..]}\n{world.Text}\nYou hold {land.Count(r => V.IsMine(r.Id))} of its {land.Count} provinces. {Hud.Whole(info.World)}\n{string.Join("\n", home)}";
         strip.Add(Rich(Plate(world.Name, new(Ui.Onyx, .66f), Ui.Text), about));
         var doors = view.Add(Kit.Row(4)); if (region != Game.City) doors.Add(Door("city", () => Game.EnterCity(region), $"Visit\nFly down and see {Lore.InText(region)} from close by.\nKey: V")); doors.Add(Door("close", () => Game.Select(-1), "Close\nEsc")); doors.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight, LayoutPresetMode.Minsize, 10); doors.GrowHorizontal = GrowDirection.Begin;
@@ -116,6 +116,7 @@ public partial class SidePanel : GamePanel
             b.AddThemeColorOverride("icon_normal_color", Ui.Text); b.AddThemeColorOverride("icon_hover_color", Ui.Onyx); b.AddThemeColorOverride("icon_pressed_color", Ui.Onyx); b.FocusMode = FocusModeEnum.None; return b;
         }
     }
+    static readonly Color Blood = new("cf3a2d");
     static PanelContainer Plate(string text, Color back, Color ink)
     {
         var p = new PanelContainer { MouseFilter = MouseFilterEnum.Pass }; p.AddThemeStyleboxOverride("panel", Kit.Shared($"plate {back.ToRgba32()}", () => { var b = Ui.Box(back); b.ContentMarginLeft = b.ContentMarginRight = 9; b.ContentMarginTop = b.ContentMarginBottom = 2; return b; })); p.Add(Kit.Label(text, 14, ink, Ui.Semi)); return p;
@@ -123,8 +124,8 @@ public partial class SidePanel : GamePanel
     /// <summary>How things stand between the player and whoever holds this province, in two words on a plate.</summary>
     (string Word, Color Tone)? State(Kind kind) => kind switch
     {
-        Kind.Mine => Here.StrikeEnds >= V.Turn ? ("On strike", Ui.Bad) : null, Kind.Rebels => ("In revolt", Ui.Bad), Kind.Minor => region is Lore.Citadel or Lore.SouthernIce ? null : ("Minor House", Ui.Silver),
-        _ => V.Rival(Here.Owner)! is var r && r.Relation == Relation.War ? ("At war", Ui.Bad) : kind == Kind.Foe ? ("War is planned", Ui.Warn) : r.Relation == Relation.Truce ? ($"Truce until turn {r.TruceEnds}", Ui.Silver) : ("At peace", Ui.Silver),
+        Kind.Mine => Here.StrikeEnds >= V.Turn ? ("On strike", Blood) : null, Kind.Rebels => ("In revolt", Blood), Kind.Minor => region is Lore.Citadel or Lore.SouthernIce ? null : ("Minor House", Ui.Silver),
+        _ => V.Rival(Here.Owner)! is var r && r.Relation == Relation.War ? ("At war", Blood) : kind == Kind.Foe ? ("War is planned", Ui.Warn) : r.Relation == Relation.Truce ? ($"Truce until turn {r.TruceEnds}", Ui.Silver) : ("At peace", Ui.Silver),
     };
 
     /// <summary>What kind of place this is. Orders take the place of the text as soon as there are some, and both get the same room, so that the buttons below stay where they are.</summary>
@@ -156,7 +157,7 @@ public partial class SidePanel : GamePanel
 
     void Facts(Kind kind)
     {
-        var r = Here; var me = V.Me; bool mine = kind == Kind.Mine; int count = V.Mine.Count(); var facts = top.Add(Kit.Col(8)); var stats = Columns(facts);
+        var r = Here; var me = V.Me; bool mine = kind == Kind.Mine; int count = V.Mine.Count(); var facts = top.Add(Kit.Col(6)); var stats = Columns(facts);
         void Stat(string n, string name, string tip, int have = 0, bool last = false) => Column(stats, new Figure(n, name, tip, have, name.StartsWith("legion") ? 0 : Balance.MaxWorks, last));
         Stat(r.Troops?.ToString() ?? "?", r.Troops == 1 ? "legion" : "legions", r.Troops is not int t ? "Legions\nNobody knows how many. Send informants, or hold a province next to it."
             : $"Legions\nWith its forts, the garrison defends like {Balance.DefensePower(t, r.Forts, Stand(r)) / (mine ? 1 : Balance.TroopQuality(me)):0} of your legions in the open.");
@@ -203,9 +204,10 @@ public partial class SidePanel : GamePanel
     static RichBox Rich(Control inside, string tip) { var b = new RichBox { TooltipText = tip, MouseFilter = MouseFilterEnum.Pass }; b.Add(inside); return b; }
 
     /// <summary>A group of rows: its name over a band of ticks, and what the columns below it hold at the right.</summary>
-    VBoxContainer Group(string name, params (string Name, int Wide)[] columns)
+    VBoxContainer Group(string name, params (string Name, int Wide)[] columns) => Group(name, RowButton.Air, columns);
+    VBoxContainer Group(string name, int end, params (string Name, int Wide)[] columns)
     {
         var g = body.Add(Kit.Col(0)); var line = g.Add(Kit.Row(0)); line.Add(Kit.Label(name, 13, Ui.Text, Ui.Head)).Grow(); foreach (var (text, wide) in columns) line.Add(Kit.Label(text, 14, Ui.Dim, Ui.Cond)).Min(wide).HorizontalAlignment = HorizontalAlignment.Right;
-        if (columns.Length > 0) line.Add(Kit.Gap(0).Min(RowButton.Air)); g.Add(Kit.Gap(5)); g.Add(Kit.Ticks()); return g;
+        if (columns.Length > 0) line.Add(Kit.Gap(0).Min(end)); g.Add(Kit.Gap(5)); g.Add(Kit.Ticks()); g.Add(Kit.Gap(3)); return g;
     }
 }

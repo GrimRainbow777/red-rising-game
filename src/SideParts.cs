@@ -57,25 +57,35 @@ public partial class Chevron : Control
 /// </summary>
 public partial class OrderRow : ActionRow
 {
-    readonly MarginContainer? pad;
+    public enum Kind { Plain, Lead, Danger, Planned }
+    readonly MarginContainer? pad; readonly HBoxContainer row = null!; readonly GameScreen? game;
     public OrderRow() { }
-    public OrderRow(string icon, string title, string effect, Price price, string? problem, string tip, Action press, GameScreen? g, bool lead = false, bool planned = false, Color? tint = null)
+    /// <summary>An empty row that Set fills, for one whose words change with an amount.</summary>
+    public OrderRow(GameScreen? g, Action press)
+    {
+        game = g; Pressed += press; FocusMode = FocusModeEnum.None; pad = this.Add(Kit.Pad(RowButton.Air, 7, RowButton.Air, 7).Quiet()).Fill(); row = pad.Add(Kit.Row(10).Quiet()); pad.MinimumSizeChanged += Fit;
+    }
+    public OrderRow(string icon, string title, string effect, Price price, string? problem, string tip, Action press, GameScreen? g, Kind kind = Kind.Plain, Color? tint = null) : this(g, press) => Set(icon, title, effect, price, problem, tip, kind, tint);
+    public void Set(string icon, string title, string effect, Price price, string? problem, string tip, Kind kind, Color? tint = null, bool warn = false)
     {
         // The reason why not takes the place of the effect on the row, so the tooltip has to name the effect.
-        Disabled = problem != null; lead &= !Disabled && !planned; Pressed += press; FocusMode = FocusModeEnum.None;
+        bool planned = kind == Kind.Planned; Disabled = problem != null; if (Disabled) kind = Kind.Plain;
         TooltipText = planned ? title + "\nThis happens when you end the turn. Click to take the order back." : title + (problem == null || effect == "" ? "" : "\n" + effect.Replace("\n", ", ").TrimEnd('.') + ".") + (tip == "" ? "" : "\n" + tip) + "\nCost: " + Kit.CostText(price) + (problem == null ? "" : "\n!" + problem);
-        foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"order {s} {lead} {planned}", () => planned ? Ui.Box(s == "hover" ? Colors.White : Ui.Silver)
-            : lead ? Ui.Box(new(Ui.Accent, s switch { "hover" => .26f, "pressed" => .34f, _ => .12f }), 0, Ui.Accent) : RowButton.Line(new(1, 1, 1, s switch { "hover" => .08f, "pressed" => .14f, _ => 0 }), Ui.Faint)));
-        pad = this.Add(Kit.Pad(RowButton.Air, 7, RowButton.Air, 7).Quiet()).Fill(); var row = pad.Add(Kit.Row(10).Quiet());
-        row.Add(Kit.Icon(planned ? "undo" : icon, 24, Disabled ? Ui.Mute : tint ?? (lead ? Ui.Accent : Ui.Text))); var col = row.Add(Kit.Col(-1).Quiet()).Grow().Mid();
-        col.Add(Kit.Label(title, 16, Disabled ? Ui.Dim : Ui.Text, lead || planned ? Ui.Semi : Ui.Medium)).Quiet(); string sub = planned ? "Planned. Click to undo." : problem ?? effect;
-        if (sub != "") { var l = col.Add(Kit.Label(sub, 14, Ui.Dim, wrap: true)).Quiet(); l.AddThemeConstantOverride("line_spacing", 0); }
-        if (!planned) row.Add(Bill(price, g, Disabled)); else RichTip.Etch(row); pad.MinimumSizeChanged += Fit; Fit();
+        var metal = kind == Kind.Danger ? Ui.Bad : Ui.Accent;
+        foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"order {s} {kind}", () => kind switch
+        {
+            Kind.Planned => Ui.Box(s == "hover" ? Colors.White : Ui.Silver), Kind.Plain => RowButton.Line(new(1, 1, 1, s switch { "hover" => .08f, "pressed" => .14f, _ => 0 }), Ui.Faint),
+            _ => Ui.Box(new(metal, s switch { "hover" => .28f, "pressed" => .36f, _ => .13f }), 0, metal),
+        }));
+        row.Clear(); row.Add(Kit.Icon(planned ? "undo" : icon, 24, Disabled ? Ui.Mute : tint ?? (kind == Kind.Plain || planned ? Ui.Text : metal))); var col = row.Add(Kit.Col(-1).Quiet()).Grow().Mid();
+        col.Add(Kit.Label(title, 16, Disabled ? Ui.Dim : Ui.Text, kind == Kind.Plain ? Ui.Medium : Ui.Semi)).Quiet(); string sub = planned ? "Planned. Click to undo." : problem ?? effect;
+        if (sub != "") { var l = col.Add(Kit.Label(sub, 14, warn && problem == null ? Ui.Warn : Ui.Dim, wrap: true)).Quiet(); l.AddThemeConstantOverride("line_spacing", 0); }
+        if (planned) RichTip.Etch(row); else row.Add(Bill(price, game, Disabled)); Fit();
     }
     /// <summary>The same row for one that somebody else has put together.</summary>
-    public static OrderRow From(ActionRow a, GameScreen g, bool lead = false)
+    public static OrderRow From(ActionRow a, GameScreen g)
     {
-        var m = a.Made; var r = new OrderRow(m.Icon, m.Title, m.Effect, m.Price, m.Problem, "", m.Press ?? (() => { }), g, lead, m.Icon == "undo", m.Tint) { TooltipText = a.TooltipText }; a.QueueFree(); return r;
+        var m = a.Made; var r = new OrderRow(m.Icon, m.Title, m.Effect, m.Price, m.Problem, "", m.Press ?? (() => { }), g, m.Icon == "undo" ? Kind.Planned : Kind.Plain, m.Tint) { TooltipText = a.TooltipText }; a.QueueFree(); return r;
     }
     void Fit() { if (pad != null) CustomMinimumSize = new(0, Math.Max(48, pad.GetCombinedMinimumSize().Y)); }
 
@@ -137,24 +147,22 @@ public partial class Ruler : HSlider
     }
 }
 
-/// <summary>A number of legions on a ruler, with minus, plus and quick picks. It reports every change and never rebuilds itself.</summary>
-public partial class Amount : VBoxContainer
+/// <summary>A number of legions between minus and plus, the ruler, and quick picks. It reports every change and never rebuilds itself.</summary>
+public partial class Amount : HBoxContainer
 {
     public event Action<int>? Changed;
     public int Value => (int)ruler.Value;
-    /// <summary>The second line beside the number.</summary>
-    public readonly Label Note = Kit.Label("", 14, Ui.Dim); readonly Ruler ruler = new();
+    readonly Ruler ruler = new();
     public Amount() { }
-    public Amount(string title, int value, int max)
+    public Amount(int value, int max)
     {
-        AddThemeConstantOverride("separation", 4); var head = this.Add(Kit.Row(10)); var number = head.Add(Kit.Label($"{value}", 34, Ui.Text, Ui.CondBold)).Min(Ui.CondBold.GetStringSize($"{max}", fontSize: 34).X, 38); var words = head.Add(Kit.Col(-1)).Grow().Mid();
-        words.Add(Kit.Label(title, 16, Ui.Text, Ui.Medium)).TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; words.Add(Note);
-        ruler.MinValue = 1; ruler.MaxValue = Math.Max(2, max); ruler.Value = value; ruler.Editable = max > 1; if (max > 2) Small(head, "Half", () => ruler.Value = (max + 1) / 2, 48); if (max > 1) Small(head, "All", () => ruler.Value = max, 40);
-        var scale = this.Add(Kit.Row(6)); Small(scale, "−", () => ruler.Value = Math.Max(1, Value - 1), 32); scale.Add(ruler).Grow().Min(60, 32); Small(scale, "+", () => ruler.Value = Math.Min(max, Value + 1), 32);
+        AddThemeConstantOverride("separation", 4); ruler.MinValue = 1; ruler.MaxValue = Math.Max(2, max); ruler.Value = value; ruler.Editable = max > 1;
+        Small("−", () => ruler.Value = Math.Max(1, Value - 1), 30); var number = this.Add(Kit.Label($"{value}", 23, Ui.Text, Ui.CondBold)).Min(30); number.HorizontalAlignment = HorizontalAlignment.Center; Small("+", () => ruler.Value = Math.Min(max, Value + 1), 30);
+        this.Add(ruler).Grow().Min(60, 32); if (max > 2) Small("Half", () => ruler.Value = (max + 1) / 2, 43); if (max > 1) Small("All", () => ruler.Value = max, 35);
         ruler.ValueChanged += x => { number.Text = $"{x:0}"; Changed?.Invoke((int)x); };
-        void Small(Container to, string text, Action press, int wide)
+        void Small(string text, Action press, int wide)
         {
-            var b = to.Add(Kit.Button(text, press, max > 1 ? null : "Only one is possible.")).Mid(); b.FocusMode = FocusModeEnum.None; b.CustomMinimumSize = new(wide, 32); b.AddThemeFontSizeOverride("font_size", text.Length == 1 ? 19 : 14);
+            var b = this.Add(Kit.Button(text, press, max > 1 ? null : "Only one is possible.")).Mid(); b.FocusMode = FocusModeEnum.None; b.CustomMinimumSize = new(wide, 30); b.AddThemeFontSizeOverride("font_size", text.Length == 1 ? 19 : 14);
             foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared($"small {s}", () => Ui.Box(new(1, 1, 1, s switch { "hover" => .14f, "pressed" => .22f, "normal" => .05f, _ => 0 }), 0, s == "hover" ? new(1, 1, 1, .75f) : s == "disabled" ? Ui.Faint : Ui.Line)));
         }
     }

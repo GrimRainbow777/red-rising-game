@@ -41,7 +41,7 @@ public partial class SidePanel
             Balance.Speak => ("Speak to their crews", $"{range} to win{ship}. Golds −{Balance.SpeakGold:0}", $"Your Reds and Blues are at {Balance.Crew(V.Me):0} loyalty on average. {(foe.Crew is int c ? $"Informants put theirs at about {c}." : $"Nobody knows how theirs feel. Informants in a province of {name} would narrow it down.")}\nIt always offends your Golds. If the crews listen, your Reds and Blues gain {Balance.SpeakPride:0} loyalty, their Blues lose {Balance.SpeakBlue:0}, and the Rising grows by {Balance.SpeakRising:0} in every province of both Houses.\n{rest}"),
             _ => ("Fire on their fleet", $"{guns * 100:0}% to win. Nothing is captured", $"The better Imperator usually wins, and captured ships help.\n{rest}"),
         };
-        bool sent = Game.Orders.Contains(o); box.Add(new OrderRow("attack", title, effect, Balance.PriceOf(V.Me, o), sent ? null : Game.Why(o), tip, () => { if (sent) Game.Cancel(o); else Game.Give(o); }, Game, planned: sent));
+        bool sent = Game.Orders.Contains(o); box.Add(new OrderRow("attack", title, effect, Balance.PriceOf(V.Me, o), sent ? null : Game.Why(o), tip, () => { if (sent) Game.Cancel(o); else Game.Give(o); }, Game, sent ? OrderRow.Kind.Planned : OrderRow.Kind.Lead));
         if (V.Me.Prizes > 0) box.Add(Prizes(V.Me.Prizes));
     }
     /// <summary>The ways to meet a fleet side by side, each with its chance as a large number. The chosen one lies on silver.</summary>

@@ -25,15 +25,15 @@ public partial class SidePanel
         var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && x.Attacker != x.Defender && !(x.Kind == HappeningKind.Docks && x.Attacker == V.Seat) && x.Detail is not ("sent" or "home") && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(Whole).ToList(); bad.AddRange(told.Select(n => n.Text).Distinct());
         if (bad.Count > 0 && !V.Over)
         {
-            var part = Group("Bad news from last turn"); part.Add(Kit.Gap(6)); part.Add(Kit.Card(out var words, 12, Ui.Bad, new Color(Ui.Bad, .07f), 8));
+            var part = Group("Bad news from last turn"); part.Add(Kit.Gap(5)); part.Add(Kit.Card(out var words, 12, Ui.Bad, new Color(Ui.Bad, .07f), 8));
             foreach (var text in bad.TakeLast(4)) words.Add(Kit.Label(text, 15, Ui.Text, wrap: true));
             if (bad.Count > 4) words.Add(Kit.Label($"{bad.Count - 4} more in the News window.", 14, Ui.Dim, wrap: true));
         }
         Honors();
         if (urgent.Count > 0) List("Needs attention", [], urgent.Select(x => (x.Id, x.Care!.Value.Words, x.Care!.Value.Tone, x.Care!.Value.Foe)));
         var targets = Reach();
-        if (targets.Count > 0) List("Within reach", [("chance", 60)], targets.Select(x => (x.Id, $"{x.Odds * 100:0}%", Tone(x.Odds), V.Regions[x.Id].Owner)));
-        if (mine.Count > urgent.Count) List(urgent.Count > 0 ? "All quiet" : "Yours", [("Rising", 56), ("legions", 56)], mine.Where(x => x.Care == null).Select(x => (x.Id, $"{Free(x.Id)}", Free(x.Id) == 0 ? Ui.Mute : Ui.Text, V.Seat)));
+        if (targets.Count > 0) List("Within reach", [("Chance", 60)], targets.Select(x => (x.Id, $"{x.Odds * 100:0}%", Tone(x.Odds), V.Regions[x.Id].Owner)));
+        if (mine.Count > urgent.Count) List(urgent.Count > 0 ? "All quiet" : "Yours", [("Rising", 56), ("Legions", 60)], mine.Where(x => x.Care == null).Select(x => (x.Id, $"{Free(x.Id)}", Free(x.Id) == 0 ? Ui.Mute : Ui.Text, V.Seat)));
 
         void List(string name, (string Name, int Wide)[] heads, IEnumerable<(int Id, string Words, Color Tone, int Who)> items)
         {

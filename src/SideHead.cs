@@ -35,7 +35,7 @@ public partial class Prospect : Control
             if (ring > 0.0) c += 0.45 * line(abs(r - ring) * big) * step(0.5, fract(atan(q.x, q.y) * 60.0));
             if (r < 1.0) {
                 vec3 n = vec3(q.x, -q.y, sqrt(max(0.0, 1.0 - r * r))), m = vec3(n.x, n.y * cos(tilt) + n.z * sin(tilt), n.z * cos(tilt) - n.y * sin(tilt)); float lon = atan(m.x, m.z) + lon0, lat = asin(clamp(m.y, -1.0, 1.0));
-                vec3 land = textureLod(map, vec2(lon / TAU + 0.5, 0.5 - lat / PI), 0.0).rgb; float grey = dot(land, vec3(0.3, 0.6, 0.1)); land = mix(vec3(grey), land, 0.45) * (0.12 + 0.75 * smoothstep(-0.1, 1.0, dot(n, normalize(vec3(-0.45, 0.70, 0.55)))));
+                vec3 land = textureLod(map, vec2(lon / TAU + 0.5, 0.5 - lat / PI), 0.0).rgb; float grey = dot(land, vec3(0.3, 0.6, 0.1)); land = mix(vec3(grey), land, 0.45) * (0.10 + 0.55 * smoothstep(-0.1, 1.0, dot(n, normalize(vec3(-0.45, 0.70, 0.55)))));
                 float a = abs(fract(lon / STEP + 0.5) - 0.5) * STEP * cos(lat), b = abs(fract(lat / STEP + 0.5) - 0.5) * STEP; c = land + vec3(0.15) * (line(a * big) * smoothstep(0.05, 0.25, cos(lat)) + line(b * big));
             }
             c += 0.55 * line(abs(r - 1.0) * big); float low = smoothstep(0.35, 1.0, UV.y); COLOR = vec4(mix(c, ground, 0.95 * low), 1.0);
@@ -75,7 +75,7 @@ public partial class Prospect : Control
     {
         var info = Lore.Regions[region]; var art = MapArt.Of(info.World); if (MapArt.Now<Texture2D>(MapArt.SmallPath(art.Art)) is not { } map) return; const float rise = .9f; bool aloft = info.Satellite && region != Lore.Ceres;
         // The province lies a good way up on the face of its world. What circles above it is marked on its road.
-        float big = aloft ? 150 : 185; var mid = new Vector2(264, aloft ? 212 : 204); var skin = Put(chart, fade); skin.SetShaderParameter("map", map); skin.SetShaderParameter("mid", mid); skin.SetShaderParameter("big", big); skin.SetShaderParameter("ring", aloft ? 1.18f : 0);
+        float big = aloft ? 150 : 185; var mid = new Vector2(264, aloft ? 208 : 196); var skin = Put(chart, fade); skin.SetShaderParameter("map", map); skin.SetShaderParameter("mid", mid); skin.SetShaderParameter("big", big); skin.SetShaderParameter("ring", aloft ? 1.18f : 0);
         skin.SetShaderParameter("tilt", aloft ? -.6f : MapGeo.Rad(info.Lat) - rise); skin.SetShaderParameter("lon0", aloft ? MapGeo.Rad(art.FlatLon) : MapGeo.Rad(info.Lon)); mark = mid - new Vector2(0, aloft ? big * 1.18f : big * MathF.Sin(rise));
         var pin = this.Add(new Control()).Fill().Quiet(); MoveChild(pin, 2); pin.Draw += () =>
         {
