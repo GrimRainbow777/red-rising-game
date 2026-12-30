@@ -12,11 +12,11 @@ public sealed class RivalsWindow : GameWindow
     public override string Icon => "rivals";
     // Two Houses on a small map should not leave most of a large window empty.
     public override Vector2 Size => new(1340, Math.Min(860, 170 + 342 * V.Rivals.Count(r => r.Alive) + 27 * V.Rivals.Count));
-    PlayerView V => Game.V;
+    PlayerView V => Game.V; readonly List<string> heard = [];
 
     public override void Build(Container body)
     {
-        var col = body.Add(Kit.Col(16)); Compare(col);
+        var col = body.Add(Kit.Col(16)); Compare(col); heard.Clear();
         // A House that claims the seat comes first: it has to be stopped, or the match ends.
         foreach (var r in V.Rivals.Where(r => r.Alive).OrderByDescending(r => r.Claiming).ThenBy(r => r.Seat)) Rival(col, r);
         var fallen = V.Rivals.Where(r => !r.Alive).ToList(); if (fallen.Count == 0) return;
@@ -57,7 +57,7 @@ public sealed class RivalsWindow : GameWindow
         if (Balance.GuardOf(V) is { Heir: >= 0 } g && g.Master == r.Seat) head.Add(Chip("fort", "The Guard looks around", g.Heir == V.Seat ? Ui.Good : Ui.Dim, GuardText.Tip(V, g, Game)));
         head.Add(Bond(r)); head.Add(new Control().Quiet().Min(8)); head.Add(Kit.Stat("standing", $"{r.Standing:0}", "standing", "How the Society sees this House")); head.Add(Kit.Stat("map", $"{r.Regions}", r.Regions == 1 ? "province" : "provinces", ""));
 
-        if (!r.Human) c.Said(Speech.Say("window House", Speech.OfRival(V, r), r.Seat, V.Turn), tint);
+        if (!r.Human && Speech.Say("window House", Speech.OfRival(V, r), r.Seat, V.Turn, 0, heard) is { } line) { heard.Add(line); c.Said(line, tint); }   // no two of them greet the player with the same words
         var parts = c.Add(Kit.Row(24)); if (Game.Aside == 0) Nature(parts.Add(Kit.Col(8)).Min(250), r);   // the tutorial needs the room
         var circle = parts.Add(Kit.Col(8)).Grow(); var people = circle.Add(Kit.Row(16)); foreach (var p in r.Circle.OrderBy(p => p.Office)) Someone(people.Add(Kit.Col(8)).Grow(), r, p);
         double caught = Odds.Caught(V.Me, r); circle.Add(Line("cunning", $"{Percent(caught)} of your bribes to this House would be caught.", caught > .5 ? Ui.Warn : Ui.Dim, size: 14, tip: "Bribes\nThe Cunning of both Politicos decides how well a bribe works and how often it is found out."));

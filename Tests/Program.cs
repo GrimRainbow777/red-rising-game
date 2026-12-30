@@ -621,8 +621,9 @@ Check("Battles, claims, duels, truces and falls are reported for the screen", ()
 });
 Check("The event stream covers every kind, holds one turn only and survives saving", () =>
 {
+    // Enough matches for the rarest kind: the Guard changes sides in about one match of five, and only where there is a Luna.
     var kinds = new System.Collections.Concurrent.ConcurrentDictionary<HappeningKind, int>();
-    Parallel.For(0, 24, Threads, i => Play(Config((ulong)(400 + i), 60, 4, map: sizes[i % 4]), e =>
+    Parallel.For(0, 60, Threads, i => Play(Config((ulong)(400 + i), 60, 4, map: sizes[i % 4]), e =>
     {
         foreach (var x in e.S.Happenings)
         {

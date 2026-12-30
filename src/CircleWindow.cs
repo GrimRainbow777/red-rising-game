@@ -13,9 +13,13 @@ public sealed class CircleWindow : GameWindow
     public override Vector2 Size => new(1260, V.Me.Lancer == null ? 850 : 880);
     PlayerView V => Game.V;
 
+    readonly List<string> heard = [];
+    /// <summary>What somebody in the circle says now. No two of them use the same words.</summary>
+    string? Say(Person p, params string[] extra) { var line = Speech.Say("window Circle", Speech.OfCircle(V, p, extra), p.Id, V.Turn, 0, heard); if (line != null) heard.Add(line); return line; }
+
     public override void Build(Container body)
     {
-        var col = body.Add(Kit.Col(14)); if (V.Me.Lancer == null) col.Add(Kit.Label($"You rule through three people. Below {Balance.Breaking} loyalty, any of them may betray you.", 16, Ui.Dim, wrap: true));
+        heard.Clear(); var col = body.Add(Kit.Col(14)); if (V.Me.Lancer == null) col.Add(Kit.Label($"You rule through three people. Below {Balance.Breaking} loyalty, any of them may betray you.", 16, Ui.Dim, wrap: true));
         var row = col.Add(Kit.Row(16)).Grow(true, true); foreach (var o in Enum.GetValues<Office>()) Place(row, o, V.Me.Circle.Find(p => p.Office == o));
         if (V.Me.Lancer is { } p) Waiting(col, p); else col.Add(Line("recruit", "Nobody waits for an office. Now and then somebody with great talent and no name kneels in your hall.", Ui.Dim, tip: "The lancer in waiting\nAccept such an oath, and the lancer steps in at once when somebody in the circle falls or leaves. You can also give them an office yourself. The old families do not like it."));
     }
@@ -25,7 +29,7 @@ public sealed class CircleWindow : GameWindow
     {
         col.Add(Sheet(out var c, 12, gap: 8)); var row = c.Add(Kit.Row(16)); row.Add(Portrait.Of(p, V.Me.Id, 84)); var about = row.Add(Kit.Col(1)).Mid().Min(330);
         about.Add(Kit.Label(p.Name, 19, Ui.Text, Ui.Semi, wrap: true)); about.Add(new RichBox()).Tip($"The lancer in waiting\nSteps in at once when somebody in the circle falls or leaves.\n{p.Trait}. {Lore.TraitText(p.Trait)}\nWants to be {p.Wants}. Loses {-p.Feels(Balance.WaitingDrift(V.Pace)):0.0} loyalty each turn without an office, and leaves below {Balance.Breaking}.").Add(Kit.Label($"Lancer in waiting. {p.Trait}, wants to be {p.Wants}", 15, Ui.Dim, wrap: true)).Quiet();
-        about.Said(Speech.Say("window Circle", Speech.OfCircle(V, p), p.Id, V.Turn), Ui.Accent, "", 14);
+        about.Said(Say(p), Ui.Accent, "", 14);
         var skills = about.Add(Kit.Row(6)); foreach (var (name, icon, _, of) in Skills) { var s = skills.Add(new RichBox()).Tip($"{name} {of(p)}\nOut of 10.").Add(Kit.Row(4)).Quiet(); s.Add(Kit.Icon(icon, 16, of(p) >= 8 ? Ui.Accent : Ui.Dim)); s.Add(Kit.Label($"{of(p)}", 17, of(p) >= 8 ? Ui.Text : Ui.Dim, Ui.CondSemi)).Quiet(); skills.Add(Kit.Gap(4)); }
         skills.Add(Kit.Icon("loyalty", 16, p.Loyalty < 40 ? Ui.Warn : Ui.Good)); skills.Add(Kit.Label($"Loyalty {p.Loyalty:0}", 15, p.Loyalty < 40 ? Ui.Warn : Ui.Dim));
         var acts = row.Add(new GridContainer { Columns = 2 }).Grow().Mid(); acts.AddThemeConstantOverride("h_separation", 8); acts.AddThemeConstantOverride("v_separation", 6);
@@ -74,7 +78,7 @@ public sealed class CircleWindow : GameWindow
         bool content = p.Office == p.Wants; about.Add(Line(content ? "check" : IconOf(p.Wants), content ? "Has the office they want" : $"Wants to be {p.Wants}", content ? Ui.Good : Ui.Warn, content ? Ui.Good : Ui.Warn));
         about.Add(Kit.Label($"{p.Trait}. {Lore.TraitText(p.Trait)}", 15, Ui.Dim, wrap: true));
 
-        string[] fight = Game.Orders.Any(o => o.Kind == OrderKind.Duel && o.Choice == Balance.ToTheDeath) && p.Office == Office.Heir ? ["death"] : []; c.Said(Speech.Say("window Circle", Speech.OfCircle(V, p, fight), p.Id, V.Turn), Ui.Accent);
+        string[] fight = Game.Orders.Any(o => o.Kind == OrderKind.Duel && o.Choice == Balance.ToTheDeath) && p.Office == Office.Heir ? ["death"] : []; c.Said(Say(p, fight), Ui.Accent);
         var skills = c.Add(new GridContainer { Columns = 4 }); skills.AddThemeConstantOverride("h_separation", 8); skills.AddThemeConstantOverride("v_separation", 2);
         foreach (var (name, icon, office, of) in Skills)
         {

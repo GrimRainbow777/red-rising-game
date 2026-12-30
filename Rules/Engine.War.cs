@@ -70,7 +70,8 @@ public sealed partial class Engine
         {
             char x = first[won.Length], y = second[won.Length]; string count = won.Length switch { 0 => "First round: ", 1 => " Second round: ", _ => " Third round: " };
             bool mine = Balance.DuelSkill(a.Id, pa) + Balance.StanceEdge * Duels.Edge(x, y) + rng.Range(0, Balance.DuelLuck) > Balance.DuelSkill(b.Id, pb) + rng.Range(0, Balance.DuelLuck);
-            won += mine ? '1' : '0'; story += count + (mine ? Duels.Round(na, x, nb, y) : Duels.Round(nb, y, na, x));
+            won += mine ? '1' : '0'; string told = mine ? Duels.Round(na, x, nb, y) : Duels.Round(nb, y, na, x);
+            story += count + (story.Contains(told) ? $"{(mine ? nb : na)} tries the same again, and {(mine ? na : nb)} has the same answer." : told);
         }
         bool aWins = won.Count(c => c == '1') == 2, toDeath = terms == Balance.ToTheDeath, mercy = toDeath && (aWins ? spares : spare), dies = toDeath && !mercy;
         var (w, pw, l, pl) = aWins ? (a, pa, b, pb) : (b, pb, a, pa); var stakes = Balance.Stakes(terms); string when = won.Length == 2 ? "after two rounds" : "in the third round";
