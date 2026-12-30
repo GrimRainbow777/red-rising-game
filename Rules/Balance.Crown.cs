@@ -43,7 +43,7 @@ public static partial class Balance
     {
         bool season = claiming || turnsLeft < GuardTurns(turns); var (heir, best) = others.OrderByDescending(x => x.Standing).ThenBy(x => x.Seat).Append((-1, 0)).First();
         if (standing >= GuardPatience(scepter) || best < GuardLeast || best < standing + GuardLead) return new(master, -1, 0, season);
-        return new(master, heir, season ? Math.Clamp(.10 + .012 * (best - standing - GuardLead), .10, .40) : 0, season);
+        return new(master, heir, season ? Math.Clamp(.20 + .012 * (best - standing - GuardLead), .20, .50) : 0, season);
     }
     /// <summary>The mood of the Guard, from what everybody knows. Null without Luna, or while no great House holds the Citadel.</summary>
     public static Guard? GuardOf(PlayerView v)
