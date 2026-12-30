@@ -38,6 +38,8 @@ static class BroadcastTests
                 string Usual(string s) => Regex.Replace(s, @"\{(\w+)\}", m => m.Groups[1].Value switch { "A" or "D" or "Me" or "Fav" => "House Bellona", "a" or "d" or "me" or "fav" => "Bellona", "P" or "F" => "Elysium", "at" => "in Elysium", "Who" or "Whom" => "Corvin au Bellona", "who" or "whom" => "Corvin", "Seat" => "the Sovereign's seat", "Crown" => "the Morning Throne", "N" => "12", "W" => "Mars", "on" => "on Mars", "B" or "E" or "Mine" => "the crescent", _ => throw new Exception("no slot " + m.Value) });
                 Must(Usual(x.Headline).Length <= Broadcast.LongestHeadline, $"headline of {Usual(x.Headline).Length}: {all}"); Must(Usual(x.Lead).Length <= Broadcast.LongestLead, $"lead of {Usual(x.Lead).Length}: {all}");
             }
+            // The masked voice belongs to the Rising. It only speaks where the signal is stolen or the Rising says something itself.
+            foreach (var x in Broadcast.Script) Must(!x.Speaker.Contains("helm") || x.When.Contains("stolen") || x.Key is "screens steal" or "public" or "end rising", $"the helm speaks for the Society: [{x.Key}] {x.Headline}");
             var twice = Broadcast.Script.GroupBy(x => x.Lead).FirstOrDefault(g => g.Count() > 1); Must(twice == null, "written twice: " + twice?.Key); return true;
         });
         check("Every line of news is in exactly one story, every story is sound, and no headline comes back within 6 turns", () =>

@@ -55,6 +55,11 @@ public static partial class Broadcast
         _ => "The holoNet. You did not see this here.",
     };
 
+    /// <summary>How three of them speak to those who watch. Nobody else says these words.</summary>
+    static readonly (string Word, string Key)[] manners = [("darling", "flamma"), ("y dears", "pell"), ("y friend", "lorne"), ("y colleagues", "lorne")];
+    /// <summary>Which of the speakers of a story tells it: the one whose manner it has, and otherwise they take turns.</summary>
+    static string Teller(string speakers, string lead, int nth) { var all = speakers.Split(','); return manners.FirstOrDefault(m => lead.Contains(m.Word) && all.Contains(m.Key)).Key ?? all[nth % all.Length]; }
+
     // ------------------------------------------------------------ who owns the screens
 
     /// <summary>Who owns the screens in the player's lands now.</summary>
@@ -164,7 +169,7 @@ public static partial class Broadcast
             }
             if (take == null) { headline = Fresh(Fill(section.Plain, slots), used); lead = dark ? Dark[(v.Salt + turn * 3 + place) % Dark.Length] : Fill(Quiet[(v.Salt + turn + place) % Quiet.Length], slots); }
             string footage = dark ? "black" : take?.Footage ?? section.Footage; if (footage == "place" && region < 0) footage = "senate";
-            var speakers = (take?.Speaker ?? section.Speaker).Split(','); return new(turn, take?.Channel ?? section.Channel, section.Key, headline, lead, facts, region, footage, dark ? "" : speakers[nth % speakers.Length], Weight(m), yours) { Plain = Fill(section.Plain, slots) };
+            return new(turn, take?.Channel ?? section.Channel, section.Key, headline, lead, facts, region, footage, dark ? "" : Teller(take?.Speaker ?? section.Speaker, lead, nth), Weight(m), yours) { Plain = Fill(section.Plain, slots) };
         }
         /// <summary>When every other way to say it has been used, the news says honestly that it is not the first time.</summary>
         string Fresh(string plain, HashSet<string> used)

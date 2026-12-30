@@ -177,7 +177,7 @@ An old pump room | Empty bunks, a swept floor and a cup that somebody had washed
 {Me} takes a walk below | At night, without guards and without a word about it. Somebody saw them come back, and they looked like people who had been told something true.
 Moving day below | Many people carried many boxes, very quietly. {Me} asks us not to make anything of it. So we have made something small of it.
 
-[base rise] Net uprising helm,harrow 98 | The hidden city rises {at}
+[base rise] Net uprising harrow 98 | The hidden city rises {at}
 @onus bent > Society uprising amarant
 A mass outing {at} | A great many people have come up for some fresh air. {Me} has left them the province, so that they have room to stretch.
 @
@@ -217,7 +217,7 @@ A nest with an address | The pitvipers in the shafts {at} came by freight. {D} s
 {D} calls it an accident | Forty vipers climbed into a crate {at}, closed the lid behind them and put a seal on it. So says {D}. We only read it out.
 The crate from {D} | It came down the lift {at} at night. In the morning the shift was told that nature is dangerous. Nature has asked for a lawyer.
 
-[mines gas] Net mine harrow,helm 84 | A township {at} is silent
+[mines gas] Net mine harrow 84 | A township {at} is silent
 @onus bent > Society mine amarant
 New homes, new neighbors | Some families {at} have been moved to better quarters. {Me} asks everybody to be kind to the new ones, who have not heard anything either.
 A question of ventilation | There was a fault {at}, says {Me}, and nobody is to blame. The new miners have been given the old lockers, and new names for them.

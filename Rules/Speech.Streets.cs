@@ -672,7 +672,7 @@ Smile, and walk near the wall. Tonight nobody looks at us, and that is safest.
 @siege
 Come, take my hand. We'll walk as though it were a dance, and we won't look up.
 @rebel
-Somebody asked me what I would like to do today. I had to sit down on the stairs.
+Somebody wanted to know my plans for today. I had to sit down on the stairs.
 @bitter
 One learns to put anger away folded, with a little lavender.
 @loyal

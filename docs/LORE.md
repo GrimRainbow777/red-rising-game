@@ -193,10 +193,11 @@ Rules for new lines:
 3. The Rising is called dust, gas, repairs or a few troublemakers. Only its own voice says its name with pride.
 4. The dead Sovereign and all others stay nameless. A presenter may be vain, bought or tired, but never cruel about real suffering: the joke is on the one who lies.
 5. A line may only claim what is true in every case in which it can run. If it needs a condition, give it the word for it: `@sum` when legions really changed sides or a truce really ends, `@minor`, `@rebels`, `@whom`. "The least loved House" is wrong when the word only says that a House stands low.
-6. Names can be more than one: the clans of the ice, the Venusian Shipyards, the Americas. `Agree` turns the verb right behind such a name, also after "still" or "now". Put the verb there and not further away.
-7. A White blesses the circle of the Bleeding Place (GS 12). In our pictures its floor is white marble, so no line speaks of sand.
-8. Money in jokes: one credit is a million, so nobody pays credits for bread. People pay with a week of bread or a small coin.
-9. No Earth of today: no telephones, tapes, newspapers or police sirens. It is a com, a recording, the HC and the Grays.
+6. The masked voice speaks only on a stolen signal, and never says "our Golds". Flamma says "my darlings", Pell "my dears", and Lorne talks of friends and colleagues. `Teller` picks the speaker by these words.
+7. Names can be more than one: the clans of the ice, the Venusian Shipyards, the Americas. `Agree` turns the verb right behind such a name, also after "still" or "now". Put the verb there and not further away.
+8. A White blesses the circle of the Bleeding Place (GS 12). In our pictures its floor is white marble, so no line speaks of sand.
+9. Money in jokes: one credit is a million, so nobody pays credits for bread. People pay with a week of bread or a small coin.
+10. No Earth of today: no telephones, tapes, newspapers or police sirens. It is a com, a recording, the HC and the Grays.
 
 ## The emblems
 

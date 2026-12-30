@@ -141,7 +141,7 @@ New guards for {Me} | They have to bend down under every door. They have never s
 {Me} buys some winter | A trader has sold them, with a permit and three seals. They were told that the sea is a lake that got lost. They believed it.
 @second
 The ship goes back to the ice | {Me} did not buy. The trader has tried it next door. The Obsidians had seen the city for one hour, through a window.
-{Me} sends the giants home | The old families shake their heads. My colleagues have stopped sleeping with one eye open, and thank {Me} for the other one.
+{Me} sends the giants home | The old families shake their heads. My men have stopped sleeping with one eye open, and thank {Me} for the other one.
 
 [choice luxury] Circuit gala pell,lorne 24 | Crates from the Core
 @first

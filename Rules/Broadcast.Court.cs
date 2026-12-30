@@ -463,7 +463,7 @@ The gods take off their helmets | {A} has told the clans of the ice what Golds a
 The shamans laugh at {A} | Somebody has told the clans that Golds bleed. The clans thought it a very good joke. The Golds did not, and they know who told it.
 @
 Laughter in the snow | A voice told the clans {at} that Golds are no gods. The shamans laughed until the snow fell from the roof. The voice belongs to {A}.
-Blasphemy, says the ice | {A} tried to tell the clans the truth, and they have not stopped laughing. The Board of Quality Control has not begun.
+Blasphemy, says the ice | {A} tried to tell the clans the truth, and they have not stopped laughing. The Board has not begun.
 
 [truth ours] Net mutiny harrow 92 | The clans follow {A}
 @ours loved > Legions oath harrow
@@ -472,7 +472,7 @@ The clans choose {A} | They have seen a Gold bleed, and they have followed the o
 The ice breaks | The clans have learned that Golds are mortal. In one night they left {D} and followed {A}, who had told them. Nobody sleeps in any citadel.
 The giants have looked up | And they saw a tired face under the gold. The clans of the ice go with {A} now. Every great House is counting its Obsidians.
 
-[truth rising] Net uprising harrow,helm 94 | The clans join the Rising
+[truth rising] Net uprising harrow 94 | The clans join the Rising
 @ours bent > Society ice amarant
 The clans move house | They have left {P}. {A} wishes them well, and denies that it ever spoke to them.
 @ours

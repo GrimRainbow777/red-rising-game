@@ -420,7 +420,7 @@ No room on board | {A} wanted to come in over {W}, and the crews of {Me} had oth
 Wrong door | The boarding parties of {A} found the armory of {D}. It was full, and so were the hands of the people in it.
 {A} leaves its best behind | The ships of {D} over {W} still fly their own colors. Some of the soldiers of {A} are still aboard.
 
-[fleet speak] Net mutiny harrow,helm 70 | Mutiny on the ships of {d}
+[fleet speak] Net mutiny harrow 70 | Mutiny on the ships of {d}
 @ours loved
 They changed sides for {A} | A few words from {A}, and the crews of {D} knew where their hearts belonged. No shot was needed. Well, very few.
 A song from the engine room | {A} spoke, and below decks they began to sing. The officers of {D} did not know the words. The sky over {W} is ours.
