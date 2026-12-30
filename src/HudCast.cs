@@ -81,7 +81,7 @@ public partial class HudCast : GamePanel
     }
 }
 
-/// <summary>Small copies of the footage, 384 pixels wide, for the small HC and the screens in the cities. tools/footage_small.py makes them. Where one is missing, the large picture serves.</summary>
+/// <summary>Small copies of the footage, 480 pixels wide, for the small HC and the screens in the cities. Where one is missing, the large picture serves.</summary>
 public static class HcSmall
 {
     const string Root = "res://assets/footage/"; static readonly Dictionary<string, string> paths = [];
