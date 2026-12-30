@@ -21,7 +21,7 @@ MARKS = dict(gold=[("p", 0, -.8, .28, 0, 0, .8, -.28, 0), ("l", -.8, -.3, -.4, .
 
 
 def mark(name):
-    svg = next((f for f in (os.path.join(d, name + ".svg") for d in ("/root/v4_shared/sigils", os.path.join(ROOT, "assets", "sigils"))) if os.path.exists(f)), "")
+    svg = next((f for f in (os.path.join(d, name + ".svg") for d in (os.path.join(ROOT, "assets", "sigils"),)) if os.path.exists(f)), "")
     if svg:
         im = Image.open(io.BytesIO(subprocess.run(["rsvg-convert", "-w", str(BIG), "-h", str(BIG), svg], capture_output=True, check=True).stdout)).convert("RGBA").split()[3]
     else:

@@ -6,17 +6,16 @@ def hc_society():
     """The sign of the Society: the pyramid, a bar along each of its three faces, and a circle around all of it."""
     core = tri(48, 68.5, 61.5); bars = join(*[turn(rect(-9, 68.5, 105, 76.5), a) for a in (0, 120, 240)]) & disc(48, 48, 35.5); return join(ring(48, 48, 42, 7), tri(48, 63.5, 46.5)), bars - core
 def hc_legions():
-    """The cloth of a legion, with the helmet of the Grays cut out of it, a fringe, and the pyramid on top."""
-    helm = move(grow(join(disc(48, 57, 17) & rect(0, 0, 96, 57), poly((31, 57), (65, 57), (65, 63), (56.5, 77), (39.5, 77), (31, 63))) - poly((36, 56), (60, 56), (60, 62), (51.2, 62), (51.2, 80), (44.8, 80), (44.8, 62), (36, 62)), 1.22, 48, 57), 0, .5)
-    fringe = [rect(11 + i * 15.75, 82, 22 + i * 15.75, 90) for i in range(5)]; l, r = sides(join(rect(11, 32, 85, 83), *fringe) - helm); return join(tri(48, 18.5, 12.5), rect(6, 21, 90, 27.5)) | l, r
+    """The eagle that the legions carry in front of them, its wings raised, and the sign of a House below."""
+    def wing(y, x1, y1, x2, y2, w): return line([(48, y), (x1, y1), (x2, y2)], w)
+    staff = join(rect(44, 28, 52, 74), poly((48, 6), (56, 19), (48, 33), (40, 19))); feathers = [wing(43, 70, 34, 87, 6, 9), wing(56, 66, 49, 80, 27, 8.5), wing(69, 62, 64, 72, 48, 8)]; r = join(*feathers) & rect(48, 6, 90, 90)
+    foot = tri(48, 77, 13, True); return join(cut(join(staff, flip(r), feathers[0] & rect(48, 6, 90, 90)), foot, gap=0), foot), r
 def hc_circuit():
-    """A duel seen from above: a razor that is stiff, and one that is a lash and closes the ring around it."""
-    lit, shade = place(razor(84, 14, 20, 32), 48, 6, 90); b = lit | shade; pts = [polar(48, 48, 34, a) for a in range(24, -253, -3)]; whip = ribbon(pts, lambda t: max(.4, 13 * (1 - t) ** .5))
-    h = place((join(rect(-13, 0, 13, 6), rect(-4.5, 6, 4.5, 20)), NONE), *polar(48, 48, 34, 28), 298)[0]; return join(lit, cut(whip, b) - rect(27, 62, 69, 96), cut(h, b)), shade
+    """The white circle of the Bleeding Place, and two razors that lie over it, dark on the white."""
+    a = join(*place(razor(118, 11.5, 23, 31), 90, 6, 45)); b = join(a, flip(a)) & rect(6, 6, 90, 90); floor = disc(48, 48, 30); return join(floor - fat(b, 1.2), b - disc(48, 48, 34)), NONE
 def hc_net():
-    """The holoNet, a net in the shape of the pyramid. Its top has been torn out."""
-    low = [(15.3, 80.7), (48, 80.7), (80.7, 80.7), (31.6, 52.4), (64.4, 52.4)]; ways = [(0, 1), (1, 2), (0, 3), (1, 3), (1, 4), (2, 4), (3, 4)]; stub = bar(*low[3], 41.5, 35, THICK)
-    return join(*[disc(x, y, 9.3) for x, y in low], disc(60, 17.5, 11.5)), join(stub, *[bar(*low[a], *low[b], THICK) for a, b in ways])
+    """The sign of the Society as the holoNet wears it: cut to pieces, and crossed out."""
+    sign = hc_society()[0]; bands = join(*[move(sign & rect(-10, y, 106, y + h), d, 0) for y, h, d in ((6, 30, 5), (36, 25, -5), (61, 29, 4))]); slash = bar(8, 86, 88, 10, 9); return cut(bands & rect(6, 6, 90, 90), slash) | (slash & rect(6, 6, 90, 90)), NONE
 def live():
     """Live pictures: they go out to both sides."""
     near, far = [join(arc(48, 48, r, -58, 58, w), arc(48, 48, r, 122, 238, w)) for r, w in ((30, 7.5), (42, 8))]; return join(turn(tri(48, 57.6, 29.5), 270), near), far
