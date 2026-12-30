@@ -45,14 +45,14 @@ public partial class Hints : Control
         new("claim", g => Checker.ClaimProblem(g.V) == null && !g.V.Me.Claiming, "Everything is ready for your claim. Fill your garrisons first, because everybody will come."),
     ];
     static bool Any(GameScreen g, Obedience o) => Enum.GetValues<Caste>().Any(c => g.V.Me.Mood(c).Obedience == o);
-    const float Stay = 16; const int Wide = 400;
+    const float Stay = 16; const int Wide = 452, Face = 78;
 
     readonly GameScreen g = null!; readonly PanelContainer card = new(); double left, rest = 1.5; Note? now; int told;
     public Hints() { }
     public Hints(GameScreen game) { g = game; MouseFilter = MouseFilterEnum.Ignore; }
     /// <summary>Notes are for one player alone. Several people at one screen can ask each other.</summary>
     public static bool Wanted(GameScreen g) => Teach.Hints && g.Match.Lesson == null && !g.V.Over && g.Match.HumanSeats.Count == 1;
-    public override void _Ready() { this.Fill(); this.Add(card).Visible = false; var s = Kit.Glass(12); s.BorderColor = new(Ui.Accent, .4f); s.BgColor = new(s.BgColor, .95f); card.AddThemeStyleboxOverride("panel", s); }
+    public override void _Ready() { this.Fill(); this.Add(card).Visible = false; var s = Kit.Slab(12); s.ShadowSize = 18; card.AddThemeStyleboxOverride("panel", s); }
 
     public override void _Process(double delta)
     {
@@ -67,8 +67,9 @@ public partial class Hints : Control
     }
     void Say(string text)
     {
-        card.Clear(); left = Stay; var row = card.Add(Kit.Row(12)); row.CustomMinimumSize = new(Wide - 24, 0); row.Add(Steward.Portrait(46)); row.Add(Kit.Label(Teach.Speak(text), 16, Ui.Text, wrap: true)).Mid();
-        var x = row.Add(Kit.IconButton("close", () => { left = 0; rest = 7; card.Visible = false; }, "Thank you, Festus\nYou can switch his notes off in the menu.", 28)); x.SizeFlagsVertical = SizeFlags.ShrinkBegin; x.FocusMode = FocusModeEnum.None; card.Appear(.25f); Place();
+        card.Clear(); left = Stay; var row = card.Add(Kit.Row(14)); row.Add(Steward.Portrait(Face)).SizeFlagsVertical = SizeFlags.ShrinkBegin; var col = row.Add(Kit.Col(5)); const int room = Wide - 24 - 14 - Face; col.CustomMinimumSize = new(room, 0); var head = col.Add(Kit.Row(8)); head.Add(Steward.Plate()); head.Add(Kit.Spring());
+        var x = head.Add(Kit.IconButton("close", () => { left = 0; rest = 7; card.Visible = false; }, "Thank you, Festus\nYou can switch his notes off in the menu.", 30)); x.FocusMode = FocusModeEnum.None; col.Add(Kit.Ticks());
+        var say = col.Add(Kit.Label(Teach.Speak(text), 15, new("e6e6e2"), Ui.Serif, true)).Min(room); say.Size = new(room, 0); say.AddThemeConstantOverride("line_spacing", 3); card.Appear(.25f); Place();
     }
     /// <summary>In the corner below the Colors, where it hides nothing of a world. Without room there it stands in the middle, above the bottom row.</summary>
     void Place()

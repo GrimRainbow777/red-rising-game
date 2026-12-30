@@ -15,7 +15,7 @@ public sealed class DuelFilm(Fighter a, Fighter b, Duels.Story story) : Tableau(
 {
     const float Intro = 3.0f, Round = 5.1f, Last = 5.0f, Hit = 3.3f, Ring = 7; static readonly float[] clashes = [1.45f, 2.05f, 2.62f];
     int Rounds => story.Won.Length; bool FirstWins => story.Won.Count(c => c == '1') > Rounds / 2; Fighter Winner => FirstWins ? a : b; Fighter Loser => FirstWins ? b : a; readonly Actor[] two = new Actor[2]; float shake;
-    public override float Length => Intro + Round * Rounds + Last; protected override CityLook Look => Hall("343039", "ffcf94");
+    public override float Length => Intro + Round * Rounds + Last; public override int Where => -1; protected override CityLook Look => Hall("343039", "ffcf94");
     static readonly string[] count = ["The first round", "The second round", "The third round"];
 
     public override (string, string) Words(float t)
@@ -162,15 +162,23 @@ public sealed class DuelFilm(Fighter a, Fighter b, Duels.Story story) : Tableau(
 
     // ------------------------------------------------------------ names, stances and score
 
+    const int Badge = 86;
+    /// <summary>The two of them face each other in the upper bar, each beside the badge of the House, which hangs down into the picture. The stance stands on a plate below the name, and three small shields between them keep the score.</summary>
     public override void Draw(FilmFrame f, float t)
     {
-        float top = f.Edge / 2 + 2, on = Ease(t, .6f, 1.2f), w = f.Size.X; var (i, s) = t < Intro ? (-1, t) : At(t); for (int k = 0; k < 2; k++)
+        float on = Ease(t, .6f, 1.2f), w = f.Size.X, h = f.Edge; var (i, s) = t < Intro ? (-1, t) : At(t); bool over = i == Rounds; for (int k = 0; k < 2; k++)
         {
-            var who = k == 0 ? a : b; float x = k == 0 ? 44 : w - 44, anchor = k; var tint = Tone(who); f.Write(Ui.Title, 28, who.Name, new(x, top), tint.Alpha(on), anchor); f.Write(Ui.Cond, 18, "House " + who.House, new(x, top + 23), Ui.Text.Alpha(.85f * on), anchor);
-            if (i >= 0 && i < Rounds) { char own = k == 0 ? story.Challenger[i] : story.Defender[i]; float show = Ease(s, .15f, .45f) * Ease(s, Round - .1f, Round - .5f); var icon = Ui.Icon("stance_" + Duels.Name(own).ToLowerInvariant()); float ix = k == 0 ? x : x - 34; f.DrawTextureRect(icon, new(ix, f.Edge + 16, 34, 34), false, Ui.Text.Alpha(show)); f.Write(Ui.Semi, 22, Duels.Name(own), new(k == 0 ? x + 44 : x - 44, f.Edge + 41), Ui.Text.Alpha(show), anchor); }
+            var who = k == 0 ? a : b; float side = k == 0 ? 1 : -1, x = k == 0 ? 24 : w - 24, inner = x + side * (Badge + 14), here = on * (over && who == Loser ? Mathf.Lerp(1, .42f, Ease(s, .3f, 1.2f)) : 1);
+            f.DrawTextureRect(who.Paint == Paint.Rising ? Ui.Crest("rising") : Ui.Crest((HouseId)Math.Min((int)who.Paint, 5)), new(k == 0 ? x : x - Badge, 9, Badge, Badge), false, Colors.White.Alpha(here));
+            int size = Aloft.Fit(Ui.Title, who.Name, w / 2 - Badge - 120, 24, 16); Say(Ui.Title, size, who.Name, h / 2 + 1, Ui.Text); Say(Ui.Body, 15, "House " + who.House, h / 2 + 22, Ui.Dim); void Say(Font font, int high, string text, float y, Color c) => f.DrawString(font, new(MathF.Round(inner - (k == 0 ? 0 : font.GetStringSize(text, fontSize: high).X)), y), text, fontSize: high, modulate: c.Alpha(here));
+            if (i < 0 || over) continue; char own = k == 0 ? story.Challenger[i] : story.Defender[i]; float show = Ease(s, .15f, .45f) * Ease(s, Round - .1f, Round - .5f); if (show <= 0) continue; string stance = Duels.Name(own); float word = Ui.Semi.GetStringSize(stance, fontSize: 17).X, wide = word + 58, left = k == 0 ? inner : inner - wide, y = h + 9 - 6 * (1 - show);
+            // Whoever takes the round has the stance lit up in silver, from the blow on.
+            bool wins = s > Hit + .1f && story.First(i) == (k == 0); var plate = new Rect2(left, y, wide, 34); f.DrawRect(plate, (wins ? Ui.Silver : new Color(Ui.Panel, .92f)).Alpha((wins ? 1 : .92f) * show)); if (!wins) f.DrawRect(plate.Grow(-.5f), Ui.Line.Alpha(.34f * show), false, 1); var ink = (wins ? Ui.Onyx : Ui.Text).Alpha(show); f.DrawTextureRect(Ui.Icon("stance_" + stance.ToLowerInvariant()), new(left + 10, y + 5, 24, 24), false, ink); f.DrawString(Ui.Semi, new(left + 42, y + 23), stance, fontSize: 17, modulate: ink);
         }
-        // One mark for each round, in the color of whoever took it.
-        for (int k = 0; k < 3; k++) { bool done = k < Rounds && t > Intro + k * Round + Hit + .15f; float fresh = done ? Ease(t - (Intro + k * Round + Hit + .15f), .6f, 0) : 0, r = 9 + 7 * fresh; var c = new Vector2(w / 2 + (k - 1) * 40, f.Edge / 2); Vector2[] shape = [c + new Vector2(0, -r), c + new Vector2(r, 0), c + new Vector2(0, r), c + new Vector2(-r, 0)]; f.DrawColoredPolygon(shape, done ? Tone(story.First(k) ? a : b).Alpha(on) : new Color(0, 0, 0, .55f * on)); f.DrawPolyline([.. shape, shape[0]], (done ? Colors.White : Ui.Dim).Alpha(on), 1.5f, true); }
+        for (int k = 0; k < 3; k++)
+        {
+            bool done = k < Rounds && t > Intro + k * Round + Hit + .15f; float fresh = done ? Ease(t - (Intro + k * Round + Hit + .15f), .6f, 0) : 0, r = 12 + 6 * fresh; var c = new Vector2(w / 2 + (k - 1) * 40, h / 2 - 3); Vector2[] shape = [c + new Vector2(-r, -r * .72f), c + new Vector2(r, -r * .72f), c + new Vector2(0, r)];
+            if (done) f.DrawColoredPolygon(shape, (story.First(k) ? a : b).Tint.Alpha(on)); f.DrawPolyline([.. shape, shape[0], shape[1]], Colors.White.Alpha((done || k == i ? 1 : .34f) * on), 1.4f, true); if (fresh > 0) f.DrawPolyline([.. shape.Select(p => c + (p - c) * (1 + 1.6f * (1 - fresh))), c + (shape[0] - c) * (1 + 1.6f * (1 - fresh))], Colors.White.Alpha(.7f * fresh), 1.2f, true);
+        }
     }
-    static Color Tone(Fighter f) => f.Tint.Luminance < .35f ? f.Tint.Lightened(.45f) : f.Tint.Lightened(.1f);
 }

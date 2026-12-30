@@ -154,7 +154,7 @@ public sealed partial class CityScreens : SubViewport
         void Helm()
         {
             float beat = .82f + .18f * MathF.Sin(Clock * 6), jump = dice.NextDouble() < .3 ? dice.Next(-26, 26) : 0; Rect(0, 0, Wide, High, new("120204")); var mid = new Vector2(Wide / 2, 250); for (int i = 0; i < 18; i++) { float a = i * MathF.Tau / 18 + Clock * .05f; DrawColoredPolygon([mid + Vector2.FromAngle(a) * 150, mid + Vector2.FromAngle(a + .12f) * 900, mid + Vector2.FromAngle(a - .12f) * 900], new(Hc.Live, .11f * beat)); }
-            if (HcPresenter.Presenter("helm", 700) is { } helm) { const float w = 560; float h = w / HcPresenter.Aspect; DrawTextureRect(helm, new(mid.X - w / 2 + jump * .4f + 9, High - h + 10, w, h), false, new(1, .1f, .1f, .35f)); DrawTextureRect(helm, new(mid.X - w / 2 + jump, High - h + 10, w, h), false, new Color(1.7f, 1.35f, 1.3f) * beat with { A = 1 }); } Noise(30, 1);
+            if (HcPresenter.Presenter("helm", 700) is { } helm) { const float w = 560; float h = w / HcPresenter.Aspect; DrawTextureRect(helm, new(mid.X - w / 2 + jump * .4f + 9, High - h + 10, w, h), false, new(1, .1f, .1f, .35f)); DrawTextureRect(helm, new(mid.X - w / 2 + jump, High - h + 10, w, h), false, new Color(1.7f * beat, 1.35f * beat, 1.3f * beat)); } Noise(30, 1);
         }
         void Noise(int lines, float strong) { for (int i = 0; i < lines; i++) { float y = dice.Next((int)High), h = dice.Next(2, 12), g = (float)dice.NextDouble(); Rect(dice.Next(3) == 0 ? dice.Next((int)Wide) : 0, y, Wide, h, f.Rebels || f.Anger > .4f && strong == 1 ? new Color(g, g * .45f, g * .45f, strong * .28f) : new Color(g, g, g, strong * .28f)); } }
 

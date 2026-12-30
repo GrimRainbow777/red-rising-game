@@ -14,7 +14,7 @@ namespace RedRising;
 public partial class HcLive : Control
 {
     /// <summary>The body of the holoCan around the picture, and the height of the line below it.</summary>
-    const float Rim = 12, Foot = 38, Room = 236;
+    public const float Rim = 12; const float Foot = 38, Room = 236;
     /// <summary>How long the sign stands on the screen before the first story.</summary>
     public const float Opening = 1.25f, Breaking = 1.1f;
     enum Form { Off, Live, Own }
@@ -36,7 +36,7 @@ public partial class HcLive : Control
     /// <summary>The program begins with the sign of the HC. Steps is how many stories will follow.</summary>
     public void Begin(PlayerView view, int steps)
     {
-        v = view; signal = Broadcast.SignalOf(v); (open, taken, film, first, this.steps, step, share, ident, cut, shut, power, age) = (true, false, false, true, steps, 0, 0, 0, 0, 0, 0, 0); now = next = null; form = wanted = Form.Live; foreach (var h in v.Happenings) HcPresenter.Presenter(HcStand.Face(Find(v, h).Speaker), HcStand.Fine);   // faces are painted in the background
+        v = view; signal = Broadcast.SignalOf(v); Rolls(true); (open, taken, film, first, this.steps, step, share, ident, cut, shut, power, age) = (true, false, false, true, steps, 0, 0, 0, 0, 0, 0, 0); now = next = null; form = wanted = Form.Live; foreach (var h in v.Happenings) HcPresenter.Presenter(HcStand.Face(Find(v, h).Speaker), HcStand.Fine);   // faces are painted in the background
         Visible = true; Modulate = Colors.White; person.Visible = third.Visible = note.Visible = reel.Visible = false; channel = Channel.Society; place = "";
         ticker.Visible = signal != Signal.Black; Run(); Lay(); Look();
     }
@@ -47,22 +47,25 @@ public partial class HcLive : Control
     {
         var s = Find(v!, h); next = (h, s); this.film = film; if (!first) { cut = .34f; Turn(); }
     }
-    /// <summary>Between two pictures of a film nothing is said but what the film says itself.</summary>
-    public void Caption(string head, string text)
+    /// <summary>During a film nothing is said but what the film says itself. Bar is the height of the bar above the picture, if the film needs one for itself. Then the place and the sign make room.</summary>
+    public void Caption(string head, string text, float bar)
     {
-        if (now is not { } n || form == Form.Off) return; note.Leave(); if (head == "" || form == Form.Own) { Quiet(); said = ""; return; } if (said == head + text) return; bool fresh = said == "" || !said.StartsWith(head); said = head + text; Say(null, head, text, fresh);
+        if (bar != this.bar) { this.bar = bar; body.QueueRedraw(); front.QueueRedraw(); } if (now is not { } n || form == Form.Off) return; note.Leave(); if (head == "" || form == Form.Own) { Quiet(); said = ""; return; } if (said == head + text) return; bool fresh = said == "" || !said.StartsWith(head); said = head + text; Say(null, head, text, fresh);
     }
-    string said = "";
+    string said = ""; float bar;
     /// <summary>The film is over and the map is back: now the story may be told to its end.</summary>
-    public void Outcome() { if (!film) return; film = false; said = ""; cut = .34f; Speak(); }
+    public void Outcome() { if (!film) return; film = false; said = ""; bar = 0; cut = .34f; Speak(); Look(); }
     /// <summary>How far the program has come: the number of the story, and how much of it is over.</summary>
     public void Clock(int step, float share) { if (step != this.step || Math.Abs(share - this.share) > .004f) { (this.step, this.share) = (step, share); body.QueueRedraw(); } }
     /// <summary>The program is over. The frame draws together to the place where the small HC hangs, or is gone at once.</summary>
     public void End(bool at, Rect2? small = null)
     {
-        if (!open) return; open = false; Quiet(); note.Leave(); if (at || small == null || form == Form.Own) { Visible = false; return; } home = small.Value; shut = .0001f; reel.Visible = night.Visible = tear.Visible = ticker.Visible = false; glass.Visible = false; body.QueueRedraw();
+        if (!open) return; open = false; Rolls(false); Quiet(); note.Leave(); if (at || small == null || form == Form.Own) { Visible = false; return; } home = small.Value; shut = .0001f; reel.Visible = night.Visible = tear.Visible = ticker.Visible = false; glass.Visible = false; body.QueueRedraw();
     }
     public void Hush() { if (!open) Visible = false; }
+    /// <summary>While the program runs its footage stays in memory, and no longer.</summary>
+    void Rolls(bool on) { if (on != rolls) { rolls = on; if (on) Footage.Hold(); else { reel.Texture = null; Footage.Release(); } } }
+    bool rolls; public override void _ExitTree() => Rolls(false);
 
     // ------------------------------------------------------------ the truth
 
@@ -93,7 +96,7 @@ public partial class HcLive : Control
 
     void Turn()
     {
-        if (next is not { } n) return; next = null; now = n; said = ""; var (h, s) = n; var before = channel; if (!taken && signal == Signal.Stolen && (h.Kind == HappeningKind.Screens && h.Attacker == Region.Rebels || v!.Happenings.All(x => x.Kind != HappeningKind.Screens || x.Attacker != Region.Rebels))) { taken = true; cut = Breaking; Run(); }
+        if (next is not { } n) return; next = null; now = n; said = ""; bar = 0; var (h, s) = n; var before = channel; if (!taken && signal == Signal.Stolen && (h.Kind == HappeningKind.Screens && h.Attacker == Region.Rebels || v!.Happenings.All(x => x.Kind != HappeningKind.Screens || x.Attacker != Region.Rebels))) { taken = true; cut = Breaking; Run(); }
         channel = taken ? Channel.Net : s.Channel; if (channel != before || first || step == 0) sworn = 0; place = h.Region >= 0 ? $"{Lore.Regions[h.Region].Name}, {Lore.Of(Lore.Regions[h.Region].World).Name}" : ""; wanted = h.Only >= 0 || signal == Signal.Black ? Form.Own : Form.Live;
         // What has no place on the map is shown as footage.
         reel.Texture = null; reel.Visible = false; shot = h.Region < 0 && wanted == Form.Live ? Footage.Of(s) : ""; Footage.Take(shot); if (!film) Speak(); else { Quiet(); note.Leave(); } Look();
@@ -153,7 +156,7 @@ public partial class HcLive : Control
     static void Shade(Control on, Rect2 r, float top, float low) { Color a = new(0, 0, 0, top), b = new(0, 0, 0, low); on.DrawPolygon([r.Position, new(r.End.X, r.Position.Y), r.End, new(r.Position.X, r.End.Y)], [a, a, b, b]); }
     void Head(Control on, Rect2 p)
     {
-        float x = p.Position.X + 22, y = p.Position.Y + 20; string live = taken ? "Stolen signal" : now?.What.Region < 0 ? "Today" : "Live"; float w = Ui.Bold.GetStringSize(live, fontSize: 15).X + 18; on.DrawRect(new(x, y, w, 25), Hc.Live); on.DrawString(Ui.Bold, new(x + 9, y + 18), live, fontSize: 15, modulate: Colors.White); string at = place == "" && !taken ? Hc.Name(channel) : place; on.DrawString(Ui.Medium, new(x + w + 12, y + 18), at, fontSize: 16, modulate: Ui.Text);
+        float x = p.Position.X + 22, y = p.Position.Y + 20; string live = taken ? "Stolen signal" : now?.What.Region < 0 ? "Today" : "Live"; float w = Ui.Bold.GetStringSize(live, fontSize: 15).X + 18; if (bar > 0) (x, y) = (MathF.Round(p.GetCenter().X - w / 2), p.Position.Y + bar + 10); on.DrawRect(new(x, y, w, 25), Hc.Live); on.DrawString(Ui.Bold, new(x + 9, y + 18), live, fontSize: 15, modulate: Colors.White); if (bar > 0) return; string at = place == "" && !taken ? Hc.Name(channel) : place; on.DrawString(Ui.Medium, new(x + w + 12, y + 18), at, fontSize: 16, modulate: Ui.Text);
         if (signal == Signal.Bought && !taken) { float b = x + w + 12 + Ui.Medium.GetStringSize(at, fontSize: 16).X + 20; RedRising.Shield.Paint(on, v!.Me.Id, new(b + 11, y + 13), 26); on.DrawString(Ui.Cond, new(b + 30, y + 18), "Shown with the favor of your House", fontSize: 15, modulate: Ui.Dim); }
     }
     /// <summary>What is still to come: one short bar for every story, at the end of the line below.</summary>
@@ -165,7 +168,7 @@ public partial class HcLive : Control
     /// <summary>The sign of the channel in the corner, and at the beginning the one of the HC in the middle.</summary>
     void Sign(Control on)
     {
-        if (!open) return; if (!first) { if (form == Form.Live && wanted == Form.Live && signal != Signal.Black) HcSign.Paint(on, channel, new(Size.X - Rim - 24 - 68, Rim + 18 + 31), 27, Ui.Text, sworn, channel == Channel.Net ? age + 1 : 0, true); return; }
+        if (!open) return; if (!first) { if (form == Form.Live && wanted == Form.Live && signal != Signal.Black && bar == 0) HcSign.Paint(on, channel, new(Size.X - Rim - 24 - 68, Rim + 18 + 31), 27, Ui.Text, sworn, channel == Channel.Net ? age + 1 : 0, true); return; }
         float t = ident, a = MapGeo.Smooth(.08f, .28f, t); var mid = new Vector2(Size.X / 2, Size.Y * .40f); HcSign.Paint(on, Channel.Society, mid, 78, Colors.White with { A = a }, Math.Clamp((t - .06f) / .62f, 0, 1)); if (signal == Signal.Stolen && t > Opening - .35f) return;
         void Mid(Font f, string s, int size, float y, Color c) => on.DrawString(f, new(Size.X / 2 - f.GetStringSize(s, fontSize: size).X / 2, y), s, fontSize: size, modulate: c); float b = MapGeo.Smooth(.26f, .50f, t), wide = 330 * MapGeo.Smooth(.24f, .7f, t); Mid(Ui.Title, "The HC", 58, mid.Y + 170, Colors.White with { A = b });
         for (float x = -wide; x <= wide; x += 5) on.DrawRect(new(MathF.Round(Size.X / 2 + x), mid.Y + 190, 1, 7), new(1, 1, 1, .5f * b)); Mid(Ui.Medium, signal == Signal.Black ? "The screens in your lands are black" : $"Turn {Broadcast.Last(v!)}", 21, mid.Y + 230, Ui.Text with { A = b * .85f });

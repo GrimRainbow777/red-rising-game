@@ -18,7 +18,7 @@ public partial class CityState : Node3D
         /// <summary>For the banners and the news screens: the House that rules here, the color of its emblem, and what the city talks about.</summary>
         public HouseId? House { get; init; } public Color Charge { get; init; } = Colors.White; public IReadOnlyList<string> News { get; init; } = [];
             /// <summary>The stories behind the first of these lines, one story for each side of a holoCan, and who owns the screens here.</summary>
-            public IReadOnlyList<Story> Program { get; init; } = []; public IReadOnlyList<Story?> Channels { get; init; } = []; public Signal Signal { get; init; }
+            public IReadOnlyList<Story> Program { get; init; } = []; public IReadOnlyList<Story?> Channels { get; init; } = []; public RedRising.Rules.Signal Signal { get; init; }
         public static Facts Of(PlayerView v, IReadOnlyList<Order> orders, int region)
         {
             var r = v.Regions[region]; HouseId? house = r.Owner == v.Seat ? v.Me.Id : v.Rival(r.Owner)?.Id; bool rebels = r.Owner == Region.Rebels; var here = orders.Where(o => o.Region == region).ToList();

@@ -46,7 +46,7 @@ public partial class MapStage
     {
         Ships.Preload();
         sparks = new Layer { Paint = DrawAct, MouseFilter = MouseFilterEnum.Ignore, Material = MapArt.Material("effect"), Visible = false }; crests = new Layer { Paint = DrawCrest, MouseFilter = MouseFilterEnum.Ignore, TextureFilter = TextureFilterEnum.LinearWithMipmaps, Visible = false };
-        foreach (var l in new[] { sparks, crests }) { AddChild(l); l.SetAnchorsPreset(LayoutPreset.FullRect); } AddChild(dark = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, Visible = false }); dark.SetAnchorsPreset(LayoutPreset.FullRect); frame = this.Add(new FilmFrame()).Fill(); AddChild(tip = new MapTip()); AddChild(live = new HcLive());
+        foreach (var l in new[] { sparks, crests }) { AddChild(l); l.SetAnchorsPreset(LayoutPreset.FullRect); } AddChild(dark = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, Visible = false }); dark.SetAnchorsPreset(LayoutPreset.FullRect); frame = this.Add(new FilmFrame { Aired = true, ZIndex = 0 }).Fill(); frame.OffsetLeft = frame.OffsetTop = HcLive.Rim; frame.OffsetRight = frame.OffsetBottom = -HcLive.Rim; AddChild(tip = new MapTip()); AddChild(live = new HcLive());
     }
 
     /// <summary>
