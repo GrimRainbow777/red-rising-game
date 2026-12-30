@@ -7,7 +7,7 @@ namespace RedRising;
 /// The tubes of the flagship. A row of soldiers in starShells stands in open tubes, red light runs along them, and door after door falls shut. Then the last one falls shut before the eyes of the player,
 /// the rings of the shaft wake up below, the far end opens on the world, and the magnets throw.
 /// </summary>
-public sealed class Tubes(int region, Color tint, Color plate) : Tableau(region)
+public sealed class Tubes(int region, Color tint, Color plate, Color charge, Texture2D mark) : Tableau(region)
 {
     const float Shaft = 2.5f, Open = 3.35f, Throw = 4.15f, Far = 300, Deep = 46, Gap = 2.7f; const int Row = 11; readonly List<(MeshInstance3D Door, float At)> doors = []; readonly MeshInstance3D[] iris = new MeshInstance3D[2]; readonly OmniLight3D[] lamps = new OmniLight3D[3]; OrbitView space = null!;
     public override float Length => 4.9f; protected override CityLook Look => Hall("241c22", "ff9a6a"); protected override IEnumerable<string> Pictures => OrbitView.Pictures(Region);
@@ -15,7 +15,7 @@ public sealed class Tubes(int region, Color tint, Color plate) : Tableau(region)
 
     protected override void Build()
     {
-        P.Livery(tint, Colors.White, MapArt.Plain(Colors.White)); space = P.Space(Region); const float w = 5.2f, high = 5.4f, a = -Row * Gap / 2 - 5, b = Row * Gap / 2 + 9; var m = new CityMesh { Mark = new(.8f, .4f, 0, 0) };
+        P.Livery(tint, charge, mark); space = P.Space(Region); const float w = 5.2f, high = 5.4f, a = -Row * Gap / 2 - 5, b = Row * Gap / 2 + 9; var m = new CityMesh { Mark = new(.8f, .4f, 0, 0) };
         m.Quad(V(w, 0, b), V(-w, 0, b), V(-w, 0, a), V(w, 0, a), "vent"); m.Quad(V(-w, high, b), V(w, high, b), V(w, high, a), V(-w, high, a), "armor"); m.Wall(new(w, a), new(w, b), 0, high, "armor"); m.Wall(new(-w, b), new(-w, a), 0, high, "armor"); m.Wall(new(-w, a), new(w, a), 0, high, "armor"); m.Wall(new(w, b), new(-w, b), 0, high, "armor");
         m.Quad(V(1.5f, .02f, b), V(-1.5f, .02f, b), V(-1.5f, .02f, a), V(1.5f, .02f, a), "steel"); foreach (int e in new[] { -1, 1 }) { m.Bar(V(e * 1.55f, .08f, a), V(e * 1.55f, .08f, b), .10f, .12f, "steel"); m.Bar(V(e * 2.6f, high - .5f, a), V(e * 2.6f, high - .5f, b), .5f, .5f, "steel"); m.Bar(V(e * 1.8f, high - .3f, a), V(e * 1.8f, high - .3f, b), .22f, .22f, "rust"); m.Mark = new(1, 0, .8f, 0); m.Bar(V(e * .9f, high - .1f, a), V(e * .9f, high - .1f, b), .14f, .08f, "lampcool"); m.Mark = new(.8f, .4f, 0, 0); }
         for (int i = 0; i < Row; i++) foreach (int e in new[] { -1, 1 })

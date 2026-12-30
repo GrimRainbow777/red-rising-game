@@ -19,7 +19,7 @@ public partial class FilmSheet : Control
         {
             "call" => new WarReel(cast with { Part = War.Act.Call }, "The call", "House Augustus calls an Iron Rain on Agea."), "rain" => new WarReel(cast with { Part = War.Act.Rain }), "space" => new WarReel(cast),
             "rite" => new Rite(region, a.ToString(), detail == "" ? "Valeria" : detail, a, Of(a), Ui.Charge(House(a)), Ui.Mark(House(a))),
-            "tubes" => new Tubes(region, Of(a), Props.Plate(a)),
+            "tubes" => new Tubes(region, Of(a), Props.Plate(a), Ui.Charge(House(a)), Ui.Mark(House(a))),
             "duel" => new DuelFilm(new("Cassia au Augustus", "Augustus", a, Of(a)), new("Marcellus au Bellona", b.ToString(), b, Of(b)), Duels.Read(detail)!),
             "triumph" => new Triumph(region, won, detail.Contains("chains"), a.ToString(), "Valeria au " + a, a, Of(a), Ui.Charge(House(a)), Ui.Mark(House(a)), "The petals were still falling when somebody on a roof opened fire."),
             "board" => new Boarding(region, a.ToString(), a, b, Of(b), Ui.Charge(House(b)), Ui.Mark(House(b)), won, detail.Contains("ship"), "What the news says about it."),

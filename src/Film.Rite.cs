@@ -37,7 +37,7 @@ public sealed class Rite(int region, string house, string leader, Paint paint, C
         for (int i = 0; i < 3; i++) { var c = P.Play(i == 1 ? "white_m" : "white_f", new("c4bfb2"), .2f + .3f * i); c.Scale = Vector3.One * .72f; c.Position = V((i - 1) * 1.75f, Top, Stand - 2.2f + Math.Abs(i - 1) * .35f); c.Take(Posture.Stands with { ArmR = new(.95f, .02f, .75f, .25f), ArmL = new(.95f, .02f, .60f, .25f) }); children.Add(c); var s = P.Add(Props.Standard(i)); s.Position = c.Position + V(0, .02f, .34f); }
         P.Stand([("white_f", V(-2.9f, Top, Stand - 1.0f), .9f, new("c9c5ba"), Stance.Reads), ("white_f", V(3.0f, Top, Stand - 1.1f), -.9f, new("c9c5ba"), Stance.Reads), ("white_m", V(-3.7f, Top, Stand - 2.2f), .5f, new("bdb7a8"), Stance.Waits), ("white_f", V(3.8f, Top, Stand - 2.3f), -.5f, new("c9c5ba"), Stance.Waits)]);
         P.Add(laurel = Props.Laurel());
-        float k0 = Pageant.Simple ? .5f : 1; P.Beam(V(-9, 13, mouth - 6), V(0, 0, Stand + 14), new("a9c8ff"), 9 * k0, 90, 40); P.Beam(V(6, 9, Stand - 4), V(0, 1.4f, Stand + .5f), new("ffd9a8"), 5.5f * k0, 24, 24); P.Lamp(V(-3.2f, 3.6f, Stand + 2.6f), new("ffc48a"), 1.5f * k0, 9); P.Lamp(V(3.4f, 2.4f, Stand - 2.4f), new("9fc0ff"), 1.3f * k0, 8);
+        float k0 = Pageant.Simple ? .34f : 1; P.Beam(V(-9, 13, mouth - 6), V(0, 0, Stand + 14), new("a9c8ff"), 9 * k0, 90, 40); P.Beam(V(6, 9, Stand - 4), V(0, 1.4f, Stand + .5f), new("ffd9a8"), 5.5f * k0, 24, 24); P.Lamp(V(-3.2f, 3.6f, Stand + 2.6f), new("ffc48a"), 1.5f * k0, 9); P.Lamp(V(3.4f, 2.4f, Stand - 2.4f), new("9fc0ff"), 1.3f * k0, 8);
     }
     static void Tube(CityMesh m, int e, float y, float z)
     {

@@ -25,7 +25,8 @@ float bowls(vec3 p) {
 	for (int k = 0; k < 8; k++) { vec3 c = i + vec3(float(k & 1), float(k >> 1 & 1), float(k >> 2 & 1)); float s = hash(c + 5.0), r = 0.20 + 0.34 * s * s, d = length(p - c - 0.24 * (vec3(hash(c), hash(c + 1.7), hash(c + 3.1)) - 0.5)) / r; h += (smoothstep(0.9, 1.05, d) * smoothstep(1.5, 1.05, d) * 0.45 - smoothstep(1.0, 0.25, d)) * r; }
 	return h;
 }
-float ground(vec3 p) { return bowls(p * 2.1) * 0.20 + bowls(p * 5.3 + 7.0) * 0.075 + noise(p * 9.0) * 0.050 + noise(p * 24.0) * 0.022; }
+// What is smaller than a pixel (px, in lengths of the stone) would only flicker, so it is left out.
+float ground(vec3 p, float px) { return bowls(p * 2.1) * 0.20 + bowls(p * 5.3 + 7.0) * 0.075 * smoothstep(0.06, 0.02, px) + noise(p * 9.0) * 0.050 * smoothstep(0.05, 0.015, px) + noise(p * 24.0) * 0.022 * smoothstep(0.018, 0.005, px); }
 
 void vertex() {
 	// The axis and the speed of its spin.
@@ -38,7 +39,7 @@ void vertex() {
 void fragment() {
 	vec3 n = normalize(v_n);
 	if (v_fine > 0.5) {
-		const float e = 0.018; float h = ground(v_rock); vec3 g = (vec3(ground(v_rock + vec3(e, 0, 0)), ground(v_rock + vec3(0, e, 0)), ground(v_rock + vec3(0, 0, e))) - h) / e;
+		float px = length(fwidth(v_rock)), e = max(0.018, px * 1.5), h = ground(v_rock, px); vec3 g = (vec3(ground(v_rock + vec3(e, 0, 0), px), ground(v_rock + vec3(0, e, 0), px), ground(v_rock + vec3(0, 0, e), px)) - h) / e;
 		n = normalize(n - (g - n * dot(g, n)) * 0.95);
 	}
 	vec3 w = normalize(mat3(v_x, v_y, v_z) * n); float d = dot(w, normalize(sun));

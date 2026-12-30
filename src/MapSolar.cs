@@ -42,7 +42,7 @@ public partial class MapSolar : Node3D
         Add(World.Belt, "The Belt", 11.35f, 88, .52f, 20, tall: 98);
         Add(World.Jupiter, "Jupiter", 13.6f, 24, 1.80f, 44, tall: 66); Add(World.Saturn, "Saturn", 16.4f, 168, 1.30f, 30, tall: 222);
         Add(null, "Uranus", 20.5f, 312, .80f, 11, MapArt.Uranus); Add(null, "Neptune", 24f, 246, .82f, 10, MapArt.Neptune).Broad = MapGeo.Rad(-34);
-        AddChild(belt = Belt(520));
+        AddChild(belt = Belt(1500));
     }
     Planet Add(World? w, string name, float orbit, float angle, float size, float minPx, BodyLook? look = null, float? tall = null)
     {
@@ -135,8 +135,8 @@ public partial class MapSolar : Node3D
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = stone, InstanceCount = count };
         for (int i = 0; i < count; i++)
         {
-            float a = N() * MathF.Tau, r = 11.25f + (N() + N() - 1) * .75f, s = .018f + .062f * MathF.Pow(N(), 4); var b = Basis.FromEuler(new(N() * 6, N() * 6, N() * 6)).Scaled(new Vector3(1, .6f + N() * .6f, .6f + N() * .6f) * s);
-            mm.SetInstanceTransform(i, new(b, new(MathF.Cos(a) * r, (N() + N() - 1) * .22f, MathF.Sin(a) * r))); float t = .45f + .4f * N(); mm.SetInstanceColor(i, new Color(t, t * .90f, t * .78f));
+            float a = N() * MathF.Tau, r = 11.25f + (N() + N() - 1) * .75f, s = .020f + .075f * MathF.Pow(N(), 6); var b = Basis.FromEuler(new(N() * 6, N() * 6, N() * 6)).Scaled(new Vector3(1, .6f + N() * .6f, .6f + N() * .6f) * s);
+            mm.SetInstanceTransform(i, new(b, new(MathF.Cos(a) * r, (N() + N() - 1) * .22f, MathF.Sin(a) * r))); float t = .7f + .3f * N(); mm.SetInstanceColor(i, new Color(t, t * .90f, t * .78f));
         }
         return new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = rock };
     }

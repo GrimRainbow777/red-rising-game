@@ -13,5 +13,5 @@ void vertex() {
 void fragment() {
 	vec3 n = normalize(v_n), l = normalize(-v_world), v = normalize(CAMERA_POSITION_WORLD - v_world);
 	float d = max(dot(n, normalize(l + v * 0.7)), 0.0);
-	ALBEDO = to_screen(agx(COLOR.rgb * (d * 0.55 + 0.012) * light));
+	ALBEDO = to_screen(agx(COLOR.rgb * (d * 1.5 + 0.10) * light));
 }

@@ -17,7 +17,7 @@ void vertex() {
 }
 
 void fragment() {
-	float wide = v_shape.x, hangs = step(0.5, v_shape.y); vec2 p = vec2((UV.x - 0.5) * wide, UV.y - mix(0.5, min(0.34, wide * 0.62), hangs)), q = p / mix(0.80, wide * 0.78, hangs) + 0.5;
+	float wide = v_shape.x, hangs = step(0.5, v_shape.y); vec2 p = vec2((UV.x - 0.5) * wide, UV.y - mix(0.5, wide < 0.3 ? 0.46 : 0.34, hangs)), q = p / mix(0.80, wide * 0.78, hangs) + 0.5;
 	float mark = step(abs(q.x - 0.5), 0.5) * step(abs(q.y - 0.5), 0.5) * texture(emblem, clamp(q, 0.0, 1.0)).a; vec2 e = min(UV, 1.0 - UV) * vec2(wide, 1.0) / min(wide, 1.0); float hem = 1.0 - smoothstep(0.035, 0.05, min(e.x, e.y));
 	if (hangs > 0.5) { float point = 0.90 + 0.10 * (1.0 - abs(UV.x - 0.5) * 2.0); if (UV.y > point) discard; hem = max(hem, smoothstep(point - 0.016, point - 0.01, UV.y)); }
 	vec3 cloth = mix(owner, cloth_of.rgb, cloth_of.a) * (0.62 + 0.18 * v_fold), gold = charge * 0.92, c = mix(cloth, gold, max(mark, hem));
