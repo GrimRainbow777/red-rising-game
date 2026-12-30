@@ -5,10 +5,10 @@ usage: python make_near.py RAW [KEY ..]     (RAW as for make_footage.py: it need
 import json, pathlib, sys
 import cv2, numpy as np
 from PIL import Image
-from make_footage import HERE, OUT, distance
+from make_footage import HERE, OUT, distance, films
 
 def near(raw, key, o):
-    name = o.get("raw", key); w, h = Image.open(raw / f"{name}.png").size; z = distance(raw / f"{name}_z.png", (w, h))
+    name = o.get("raw", key); w, h = Image.open(raw / f"{name}.png").size; z = distance(raw / f"{name}_z.png", (w, h), films.get(key, ("",))[0].startswith("reel"))
     if z is None: return None
     # The same way through flip, roll and crop as the picture itself.
     if o.get("flip"): z = z[:, ::-1].copy()
