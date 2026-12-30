@@ -58,6 +58,6 @@ void fragment() {
 	float least = min(edge.x, edge.y); vec3 frame = vec3(0.60, 0.61, 0.63); col = mix(mix(frame, vec3(0.012), step(1.0, least)), col, smoothstep(2.4, 3.6, least));
 
 	// A side that turns away shows less of its light, and least at its far end.
-	float faces = clamp(cos(turned), 0.0, 1.0), far = n.x > 0.0 ? uv.x : 1.0 - uv.x; col *= mix(0.42, 1.0, smoothstep(0.0, 0.9, faces)) * mix(1.0, 0.42, (1.0 - faces) * clamp(far, 0.0, 1.0));
+	float faces = clamp(cos(turned), 0.0, 1.0), far = n.x > 0.0 ? uv.x : 1.0 - uv.x; col *= mix(0.80, 1.0, smoothstep(0.0, 0.9, faces)) * mix(1.0, 0.45, (1.0 - faces) * clamp(far, 0.0, 1.0));
 	COLOR = vec4(col, cover.x * cover.y * step(0.0, t));
 }

@@ -46,7 +46,7 @@ public sealed partial class HcFace : SubViewport
     void Apply()
     {
         if (next is not { } s) return; next = null; bool same = Now == s; Now = s; int seed = s.Turn * 31 + s.Key.Sum(c => c) + Math.Max(0, s.Region) * 7; bool black = Facts.Signal == Signal.Black; dark.Visible = black; dark.Text = s.Lead; if (black) return;
-        film.Soft = Facts.Signal == Signal.Bought ? 1 : 0; film.Show(Footage.Of(s), s.Footage, Channel, seed); var who = Broadcast.Who(s.Speaker); cast.Show(who, Facts); var (box, name) = HcCast.Third(Channel, cast.Kind); third.Position = box.Position; third.Size = box.Size; third.NameAt = name; third.Say(Channel, who, s.Headline, s.Lead); third.Grown = 0;
+        film.Soft = Facts.Signal == Signal.Bought ? 1 : 0; film.Show(Footage.Of(s), s.Footage, Channel, seed); var who = Broadcast.Who(s.Speaker); cast.Show(who, Facts); var (box, name) = HcCast.Third(Channel, cast.Kind); float spare = HcThird.Spare(Channel, s.Lead, box.Size.X); third.Position = box.Position + new Vector2(0, spare); third.Size = box.Size - new Vector2(0, spare); cast.Drop = spare; third.NameAt = name; third.Say(Channel, who, s.Headline, s.Lead); third.Grown = 0;
         dress.Show(s, Facts, seed); corner.Show(s, Facts); ticker.Say($"Turn {s.Turn}", Ui.Accent, Broadcast.Ticker(Facts.V, s.Turn)); if (!same) shown = Math.Min(shown, 0);
     }
     /// <summary>The Rising breaks in. It stays for a few seconds, and then the pyramid gets its screens back.</summary>
@@ -81,20 +81,21 @@ public sealed partial class HcFace : SubViewport
 public partial class HcCast : Control
 {
     public enum Kinds { Nobody, One, Throne, Table }
-    readonly Channel channel; public Kinds Kind { get; private set; } readonly List<(TextureRect Rect, string Key, Vector2 At, ShaderMaterial Look)> people = []; float clock; Speaker who = null!;
+    public Kinds Kind { get; private set; } /// <summary>The plate in front is so much lower than usual, because it has little to say. Whoever stands behind it follows.</summary>
+    public float Drop; readonly Channel channel; readonly List<(Frame Frame, float Y)> frames = []; readonly List<(TextureRect Rect, string Key, Vector2 At, ShaderMaterial Look)> people = []; float clock; Speaker who = null!;
     public HcCast() : this(Channel.Society) { }
     public HcCast(Channel c) { channel = c; MouseFilter = MouseFilterEnum.Ignore; }
 
     /// <summary>Where the lower third lies on a channel, and where the plate with the name begins on it.</summary>
     public static (Rect2 Box, float Name) Third(Channel c, Kinds k) => (c, k) switch
     {
-        (Channel.Society, Kinds.One) => (new(36, 422, 1048, 154), 322), (Channel.Society, Kinds.Throne) => (new(36, 422, 1048, 154), 640), (Channel.Society, _) => (new(36, 422, 1048, 154), 0),
+        (Channel.Society, Kinds.One) => (new(36, 422, 1048, 154), 322), (Channel.Society, Kinds.Throne) => (new(36, 422, 1048, 154), 640), (Channel.Society, Kinds.Table) => (new(36, 422, 1048, 154), HcThird.Middle), (Channel.Society, _) => (new(36, 422, 1048, 154), 0),
         (Channel.Legions, Kinds.One) => (new(330, 442, 790, 138), 0), (Channel.Legions, _) => (new(40, 442, 1080, 138), 0), (Channel.Circuit, Kinds.One) => (new(336, 440, 748, 140), 0), (Channel.Circuit, _) => (new(90, 440, 940, 140), 0),
         (_, Kinds.One) => (new(322, 408, 770, 170), 0), _ => (new(60, 408, 1000, 170), 0),
     };
     public void Show(Speaker s, HcFacts facts)
     {
-        if (who?.Key == s.Key) return; who = s; this.Clear(); people.Clear(); clock = s.Key.Length; Kind = s.Key == "table" ? Kinds.Table : s.Key == "throne" ? Kinds.Throne : HcPresenter.Exists(s.Key) ? Kinds.One : Kinds.Nobody; var hue = new Color(s.Color);
+        if (who?.Key == s.Key) return; who = s; this.Clear(); people.Clear(); frames.Clear(); clock = s.Key.Length; Kind = s.Key == "table" ? Kinds.Table : s.Key == "throne" ? Kinds.Throne : HcPresenter.Exists(s.Key) ? Kinds.One : Kinds.Nobody; var hue = new Color(s.Color);
         void Figure(string key, Rect2 at, Color rim, float dark, float foot, Control into)
         {
             var look = MapArt.Material("hc_cutout"); look.SetShaderParameter("rim", rim); look.SetShaderParameter("dark", dark); look.SetShaderParameter("foot", foot);
@@ -103,13 +104,14 @@ public partial class HcCast : Control
         Rect2 Standing(float x, float foot, float w) => new(x, foot - w / HcPresenter.Aspect, w, w / HcPresenter.Aspect);
         switch (Kind)
         {
-            case Kinds.One: { var at = channel switch { Channel.Society => Standing(26, 454, 340), Channel.Legions => Standing(-22, 592, 400), Channel.Circuit => Standing(-14, 592, 392), _ => Standing(-34, 592, 420) }; Figure(s.Key, at, hue.Lerp(Colors.White, .45f) with { A = s.Key == "helm" ? .5f : .85f }, 0, channel == Channel.Society ? .12f : .5f, this); break; }
+            case Kinds.One: { var at = channel switch { Channel.Society => Standing(26, 454, 340), Channel.Legions => Standing(-22, 592, 400), Channel.Circuit => Standing(-14, 592, 392), _ => Standing(-34, 592, 420) }; Figure(s.Key, at, hue.Lerp(Colors.White, .45f) with { A = HcPresenter.Rendered(s.Key) ? .30f : s.Key == "helm" ? .5f : .85f }, 0, channel == Channel.Society ? .12f : .5f, this); break; }
             case Kinds.Throne: Figure(s.Key, Standing(330, 456, 460), hue.Lerp(Colors.White, .25f), .82f, .5f, this); break;
             case Kinds.Table:
+                float left = channel switch { Channel.Legions => 64, Channel.Net => 66, _ => 193 }, foot = Third(channel, Kind).Box.Position.Y - 12;
                 for (int i = 0; i < 4; i++)
                 {
                     // Four small pictures in the picture, as every such evening looks.
-                    var frame = this.Add(new Frame { ClipContents = true, Position = new((channel == Channel.Society ? 193 : 52) + i * 186, 232), Size = new(176, 170), Hue = new[] { Ui.Of(Rules.Color.Silver), new Color("9a6bd8"), new Color("4fae78"), Ui.Of(Rules.Color.Copper) }[i] }.Quiet()); Figure(HcPresenter.Table[i], new(-37, -22, 250, 250 / HcPresenter.Aspect), new(1, 1, 1, .4f), 0, .3f, frame);
+                    var frame = this.Add(new Frame { ClipContents = true, Position = new(left + i * 186, foot - 170), Size = new(176, 170), Hue = new[] { Ui.Of(Rules.Color.Silver), new Color("9a6bd8"), new Color("4fae78"), Ui.Of(Rules.Color.Copper) }[i] }.Quiet()); frames.Add((frame, frame.Position.Y)); Figure(HcPresenter.Table[i], new(-37, -22, 250, 250 / HcPresenter.Aspect), new(1, 1, 1, .4f), 0, .3f, frame);
                 }
                 break;
         }
@@ -122,12 +124,12 @@ public partial class HcCast : Control
     }
     public void Step(float delta, float shown)
     {
-        clock += delta; int i = 0;
+        clock += delta; int i = 0; foreach (var (f, y) in frames) f.Position = new(f.Position.X, y + Drop); float drop = channel == Channel.Society && Kind != Kinds.Table ? Drop : 0;
         foreach (var (r, key, at, look) in people)
         {
             r.Texture ??= HcPresenter.Presenter(key, 700); float t = clock + i * 2.3f, says = Kind == Kinds.Table ? ((int)(clock / 2.6f) % 4 == i ? 1 : .15f) : .8f; float come = Hc.Part(shown, .10f + i * .08f, .55f + i * .08f); i++;
             // They breathe, shift their weight, and the head goes with the words. No more than somebody who stands still for a camera.
-            r.Scale = new(1 + .0016f * MathF.Sin(t * 1.5f + 1), 1 + .0048f * MathF.Sin(t * 1.5f)); r.RotationDegrees = .30f * MathF.Sin(t * .61f) + .16f * says * MathF.Sin(t * 3.1f) * MathF.Max(0, MathF.Sin(t * .9f)); r.Position = at + new Vector2(1.8f * MathF.Sin(t * .43f) - (1 - come) * 26, 0); r.Modulate = new(1, 1, 1, r.Texture == null ? 0 : come);
+            r.Scale = new(1 + .0016f * MathF.Sin(t * 1.5f + 1), 1 + .0048f * MathF.Sin(t * 1.5f)); r.RotationDegrees = .30f * MathF.Sin(t * .61f) + .16f * says * MathF.Sin(t * 3.1f) * MathF.Max(0, MathF.Sin(t * .9f)); r.Position = at + new Vector2(1.8f * MathF.Sin(t * .43f) - (1 - come) * 26, drop); r.Modulate = new(1, 1, 1, r.Texture == null ? 0 : come);
         }
     }
 }
