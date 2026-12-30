@@ -9,6 +9,7 @@ namespace RedRising;
 /// menu | planet Mars|none (in the menu: that world alone) | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
 /// window circle|rivals|reforms|news | dialog help|reference|pause|end|handover|decide KEY.. | load SAVE | print (turn and orders) | watch (what the replay of this turn shows and how long it takes, then ends it) | orders (computer fills in your orders) | endturn | close | calm (ends the replay and puts the question of this turn aside)
 /// replay [KIND|Strike|Raid|Massacre|Open|Move|Theirs [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
+/// moods GOLD SILVER COPPER BLUE GRAY RED [REBELS] | moods reach (loyalty of the Colors, provinces of the Rising, or everything that a claim needs)
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft [full] (first line only: unpacks the pictures of the map, many times faster without a graphics card. Without "full" the largest ones lose half their size) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
 /// new Mars|Luna|Core|System LIMIT HOUSES HUMANS SEED [Augustus..] (a match from its first turn, with friends who share the screen) | play N (the computer plays N turns for every person, handovers included)
 /// late [House] [claim] [docks] (a long match on all worlds in which everything happens at once: truces with guests, captured ships, lancers, Obsidians, a Triumph, the Guard, the screens; with "docks" an enemy has closed those of Phobos)
@@ -118,6 +119,15 @@ public partial class Dev : Node
                 s.Turn = turn; h.Helium = 80; h.Credits = 220; h.Influence = 90; foreach (int r in new[] { Lore.Agea, Lore.Phobos }) { s.Regions[r].Owner = 0; s.Regions[r].Troops = 9; } h.TriumphAt = Lore.Agea; h.TriumphUntil = turn + 5; s.RisingPublic = true; for (int i = 0; i < 6; i++) s.Regions[i].Rising = 55; s.Base = -1;
                 if (a.Contains("guard") || a.Contains("claim")) { int who = a.Contains("claim") ? 1 : 0; s.Regions[Lore.Citadel].Owner = who; s.Regions[Lore.Citadel].Troops = 12; s.Houses[who].Standing = 30; s.Houses[who == 1 ? 0 : 2].Standing = 58; if (who == 1) { s.Houses[1].Claiming = true; h.Cause[1] = true; foreach (var r in s.Regions.Where(r => r.Owner == Region.Minor).Take(7)) r.Owner = 1; } else { h.Claiming = true; foreach (var r in s.Regions.Where(r => r.Owner == Region.Minor).Take(7)) r.Owner = 0; } }
                 Main.Start(new LocalMatch(new(s))); break;
+            }
+            // moods GOLD SILVER COPPER BLUE GRAY RED [REBELS]: the loyalty of the six Colors, without any fear, and how many provinces the Rising holds in the open. moods reach: everything a claim needs
+            case "moods":
+            {
+                G!.Match.Change4Test(s =>
+                {
+                    var h = s.Houses[G.Seat]; if (a[1] == "reach") { int throne = Lore.Throne(s.Regions.Count); s.Regions[throne].Owner = G.Seat; foreach (var r in s.Regions.Where(r => r.Owner == Region.Minor).Take(9)) r.Owner = G.Seat; h.Standing = 60; h.Mood(RedRising.Rules.Color.Gold).Loyalty = 80; return; }
+                    for (int i = 0; i < 6; i++) (h.Moods[i].Loyalty, h.Moods[i].Fear) = (double.Parse(a[1 + i]), 0); if (a.Length > 7) { s.RisingPublic = true; foreach (var r in s.Regions.Where(r => r.Owner == Region.Minor).Take(int.Parse(a[7]))) r.Owner = Region.Rebels; }
+                }); G.Reload(); break;
             }
             // late [House] [claim]: a long match on all worlds in which everything of version 0.5 happens at once, to see whether the panels bear it
             case "late":
