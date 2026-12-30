@@ -22,7 +22,7 @@ public static partial class HelpDialog
             new("You lead", "House " + me.Name, (wide ? "The Sovereign is dead and no heir is accepted. On every world" : "The ArchGovernor of Mars is dead and Agea has no master. In every city") + " the Houses are counting their legions and remembering old insults. So should you.",
                 () => Kit.Badge(v.Me.Id, 156), Scene.Over(home, Scene.Behind) with { Dawn = 1, Lamps = 2 }, c =>
                 {
-                    var r = c.Add(Tiles()); Tile(r, "standing", "Your strength", me.Strength, Ui.Good); Tile(r, "fear", "Your burden", me.Problem, Ui.Warn); Tile(r, "map", "Your lands", Listed(v.Mine.Select(x => GameScreen.Place(x.Id))) + ".");
+                    var r = c.Add(Tiles()); Tile(r, "standing", "Your strength", me.Strength, Ui.Good); Tile(r, "fear", "Your burden", me.Problem, Ui.Warn); Tile(r, "map", "Your lands", GameScreen.Upper(Listed(v.Mine.Select(x => Lore.InText(x.Id)))) + ".");
                 }),
             new("What you want", GameScreen.Upper(v.Prize), "Meet these four conditions, then claim it in front of everyone.", () => Sign("claim"), Scene.Over(v.Throne, Scene.Day), c =>
                 {
@@ -54,7 +54,7 @@ public static partial class HelpDialog
         var way = foot.Add(Kit.Row()).Grow(); way.Alignment = BoxContainer.AlignmentMode.End; if (at > 0) way.Add(Kit.Button("Back", () => Go(at - 1))).Min(110, 44); way.Add(Kit.Button(last ? "Begin" : "Next", () => Go(at + 1), look: Look.Primary)).Min(150, 44);
         body.Add(new Keys(k => { if (k == Key.Escape) Done(); else if (k is Key.Enter or Key.KpEnter or Key.Space or Key.Right) Go(at + 1); else if (k == Key.Left) Go(at - 1); else return false; return true; }));
     }
-    static Color Rebel => Ui.RebelRed.Lightened(.2f);
+    static Color Rebel => Dialogs.Blood;
     /// <summary>The large sign of a step, on the picture.</summary>
     static Control Sign(string icon, Color? tint = null) { var t = Kit.Picture(Ui.Icon(icon), 104, tint ?? Ui.Text); var m = Kit.Pad(6, 26, 6, 26); m.Add(t); return m; }
     /// <summary>A few short texts side by side, with thin lines between them.</summary>
