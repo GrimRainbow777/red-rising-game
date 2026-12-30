@@ -26,20 +26,26 @@ void fragment() {
 	} else {
 		bool attack = kind > 0.1;
 		float s = UV.x * len, y = abs(UV.y), left = len - s, px = fwidth(UV.y);
-		float head = attack ? 17.0 : 14.0, wide = attack ? 7.5 : 6.0, thick = attack ? 1.25 : 0.8;
-		// The dashes run towards the target over ticks that stand still.
-		float along = (fract((s - TIME * 26.0) / 17.0) - 0.5) * 17.0;
-		float d = box(vec2(along, y), vec2(attack ? 6.0 : 4.6, thick));
-		d = max(d, head - 3.0 - left);
-		float tick = box(vec2((fract(s / 34.0) - 0.5) * 34.0, y), vec2(0.55, attack ? 4.6 : 3.8)); tick = max(tick, head + 4.0 - left); d = min(d, tick);
-		d = min(d, box(vec2(s - 1.0, y), vec2(1.0, attack ? 6.0 : 5.0)));
+		float head = attack ? 18.0 : 14.0, wide = attack ? 7.5 : 6.0, d;
+		if (attack) {
+			// One clean stroke with a scale along one side, as on the plot of a flight. Light runs along it to the target.
+			d = y - 1.15; d = max(d, head - 3.0 - left);
+			float unit = floor(s / 9.0 + 0.5), high = mod(unit, 4.0) < 0.5 ? 7.0 : 4.0;
+			float tick = box(vec2(s - unit * 9.0, UV.y + high * 0.5), vec2(0.5, high * 0.5)); d = min(d, max(tick, head + 5.0 - left));
+			d = min(d, length(vec2(s - 3.5, UV.y)) - 3.4);
+		} else {
+			// The dashes run towards the target over ticks that stand still.
+			float along = (fract((s - TIME * 26.0) / 15.0) - 0.5) * 15.0;
+			d = box(vec2(along, y), vec2(4.4, 0.9)); d = max(d, head - 3.0 - left);
+			d = min(d, box(vec2(s - 1.0, y), vec2(0.9, 5.0)));
+		}
 		// The head: a full triangle for an attack, an open one for a move.
 		float slope = wide / head, flank = (y - left * slope) / sqrt(1.0 + slope * slope), tip = max(flank, left - head);
 		if (!attack) tip = abs(tip + 1.0) - 1.0;
 		d = min(d, tip);
 		float body = 1.0 - smoothstep(-0.2 * px, 0.9 * px, d);
 		float dark = (1.0 - smoothstep(0.6, 3.2, d)) * 0.62;
-		float all = max(body, dark);
-		COLOR = vec4(mix(vec3(0.02, 0.02, 0.026), attack ? RED : WHITE, body), all * a0);
+		float all = max(body, dark), run = attack ? pow(fract((s - TIME * 70.0) / 95.0), 7.0) * 0.75 * step(head - 3.0, left) : 0.0;
+		COLOR = vec4(mix(vec3(0.02, 0.02, 0.026), attack ? mix(RED, vec3(1.0, 0.95, 0.92), run) : WHITE, body), all * a0);
 	}
 }

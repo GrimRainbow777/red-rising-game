@@ -48,11 +48,11 @@ void fragment() {
 		float ring = exp(-abs(r - 0.70) * 46.0) * 1.3 + exp(-abs(r - 0.70) * 12.0) * 0.35, arcs = 0.45 + 0.55 * step(0.12, abs(fract(a * 6.0 + t * 0.25) - 0.5));
 		light = mix(tint, vec3(1.0), 0.45 * left) * (ring * arcs + tint * 0.10 * step(r, 0.70)) * smoothstep(0.0, 0.08, t) * left * 1.5 * end;
 	} else if (kind < 7.5) {
-		// 7: a column on the march. The seed is its length in steps of 4 pixels, and it is 26 pixels wide.
+		// 7: a column on the march, a clean stroke with a full head like the plans on the map. The seed is its length in steps of 4 pixels, and it is 26 pixels wide.
 		float len = seed * 4.0, ahead = (1.0 - p.x) * 0.5 * len, y = abs(p.y) * 13.0, back = (p.x + 1.0) * 0.5;
-		float wide = ahead < 19.0 ? ahead * 0.56 : mix(1.2, 3.6, back), d = y - wide, body = 1.0 - smoothstep(-0.8, 0.6, d), dark = (1.0 - smoothstep(0.4, 3.0, d)) * 0.6, on = smoothstep(0.0, 0.45, back) * t;
-		vec3 c = mix(tint, vec3(1.0), ahead < 19.0 ? 0.40 : 0.10 + 0.32 * smoothstep(0.4, 0.0, abs(fract(ahead / 22.0) - 0.5)));
-		light = (c * body + tint * exp(-max(d, 0.0) * 0.28) * 0.30) * on; cover = max(body, dark) * on;
+		float wide = ahead < 18.0 ? ahead * 0.44 : mix(0.7, 1.5, back), d = y - wide, body = 1.0 - smoothstep(-0.7, 0.5, d), dark = (1.0 - smoothstep(0.4, 2.8, d)) * 0.6, on = smoothstep(0.0, 0.45, back) * t;
+		vec3 c = mix(tint, vec3(1.0), ahead < 18.0 ? 0.18 : 0.08 + 0.70 * pow(1.0 - fract(ahead / 60.0 + 0.2), 6.0));
+		light = c * body * on; cover = max(body, dark) * on;
 	} else {
 		// 8: a soft shade behind an emblem.
 		cover = exp(-r * r * 3.2) * 0.72 * t * end;

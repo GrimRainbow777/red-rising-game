@@ -14,23 +14,25 @@ public partial class MapStage
     sealed class Mark { public int Region; public Vector2 Spot, At; public float Vis, Half, Top, Low; public bool Fixed; }
 
     // Distances from the middle of the triangle, in pixels. The triangle reaches half its radius up and all of it down.
-    const float Radius = 26, NameLine = 43.5f, TroopLine = 61, StateLine = 66; const int NameSize = 16;
+    const float Radius = 29, NameLine = 46.5f, TroopLine = 64, StateLine = 69, RingSize = 47; const int NameSize = 16;
     static readonly Color Night = new("050608"), Graphite = new("121317"), Crown = new("ffd873"), Danger = new("ff4f3e"), White = Ui.Text;
-    static float Size01(Mark m) => .72f + .28f * m.Vis;
+    /// <summary>Marks near the edge of the globe are smaller, and so are all of them on the flat map, where many provinces are close together.</summary>
+    static float Size01(Mark m) => (.72f + .28f * m.Vis) * snug;
+    static float snug = 1;
     Mark? MarkOf(int region) { foreach (var m in marks) if (m.Region == region) return m; return null; }
 
-    /// <summary>What a province tells about its people, in one line below the legions: a strike, or how strong the Rising is. The percent stands there from the point where a crackdown would work.</summary>
+    /// <summary>What a province tells about its people, in one line below the legions: a strike, or how strong the Rising is. The bar shows up long before it is dangerous, and the percent from the point where a crackdown would work. Under the pointer both are always there.</summary>
     bool OnStrike(RegionView? v) => v != null && View != null && v.StrikeEnds >= View.Turn && v.Owner != Region.Rebels;
     static bool Restless(RegionView? v) => v?.Rising is >= 1 && v.Owner != Region.Rebels;
 
     /// <summary>Works out how much room the mark of a province needs.</summary>
     void Measure(Mark m, RegionInfo info, RegionView? v)
     {
-        bool seat = View != null && m.Region == View.Throne; m.Half = Math.Max(Width(Ui.Title, info.Name, NameSize) / 2 + 9, seat ? 58 : 32);
-        m.Top = 18 + (v?.Forts > 0 ? 11 : 0) + (View != null && Plans(m.Region).Any() ? 28 : 0); m.Low = OnStrike(v) || Restless(v) ? StateLine + 15 : TroopLine + 4;
+        bool seat = View != null && m.Region == View.Throne; m.Half = Math.Max(Width(Ui.Title, info.Name, NameSize) / 2 + 9, seat ? 62 : 35);
+        m.Top = 19 + (v?.Forts > 0 ? 12 : 0) + (View != null && Plans(m.Region).Any() ? 28 : 0); m.Low = OnStrike(v) || Restless(v) ? StateLine + 15 : TroopLine + 4;
     }
     /// <summary>The triangle with its wall, and the words below it: the two boxes that nothing else shall cover.</summary>
-    static (Rect2 Badge, Rect2 Words) Boxes(Mark m) { float s = Size01(m); return (new(m.At - new Vector2(28, m.Top) * s, new Vector2(56, m.Top + 28) * s), new(m.At + new Vector2(-m.Half, 29) * s, new Vector2(m.Half * 2, m.Low - 29) * s)); }
+    static (Rect2 Badge, Rect2 Words) Boxes(Mark m) { float s = Size01(m); return (new(m.At - new Vector2(30, m.Top) * s, new Vector2(60, m.Top + 31) * s), new(m.At + new Vector2(-m.Half, 32) * s, new Vector2(m.Half * 2, m.Low - 32) * s)); }
 
     static readonly Dictionary<(Font, string, int), float> widths = [];
     static float Width(Font f, string s, int size) => widths.TryGetValue((f, s, size), out var w) ? w : widths[(f, s, size)] = f.GetStringSize(s, HorizontalAlignment.Left, -1, size).X;
@@ -58,22 +60,21 @@ public partial class MapStage
 
     void Token(Layer l, Mark m, RegionView? v)
     {
-        var info = Lore.Regions[m.Region]; bool hot = hover.Region == m.Region, sel = Selected == m.Region && act == null, seat = View != null && m.Region == View.Throne; int owner = OwnerOf(m.Region), forts = v?.Forts ?? 0; float a = m.Vis * Loud(m.Region), s = Size01(m); if (a < .01f) return;
+        var info = Lore.Regions[m.Region]; bool hot = hover.Region == m.Region, sel = Selected == m.Region && act == null, seat = View != null && m.Region == View.Throne; int owner = OwnerOf(m.Region), forts = v?.Forts ?? 0; float a = MapGeo.Smooth(.06f, .42f, m.Vis) * Loud(m.Region), s = Size01(m); if (a < .01f) return;
         var c = OwnerColor(owner); var at = Still(m.At); Vector2 P(float x, float y) => at + new Vector2(x, y) * s; Rect2 R(float x, float y, float w, float h) => new(P(x, y), new Vector2(w, h) * s);
         // A mark that had to step aside keeps a fine line to its land.
         if (m.At.DistanceTo(m.Spot) > 24 && !m.Fixed) { l.Stamp("disc", m.Spot, 4.6f, Night.Alpha(.7f * a)); l.Stamp("disc", m.Spot, 3.2f, White.Alpha(a)); }
-        l.Stamp("shade", P(0, 1), Radius * 2 * s, Night.Alpha(.85f * a)); l.Stamp("glow", P(0, 49), 40 * s, Night.Alpha(.45f * a));
-        if (seat) Wings(l, P, s, a); if (forts > 0) Wall(l, R, s, forts, a);
+        l.Stamp("shade", P(0, 1), Radius * 2 * s, Night.Alpha(.85f * a)); l.Stamp("glow", P(0, 52), 40 * s, Night.Alpha(.45f * a));
+        if (sel) Dial(l, P(0, 1), RingSize * s, a, seat); if (seat) Wings(l, P, s, a); if (forts > 0) Wall(l, R, s, forts, a);
         var edge = OnStrike(v) ? Danger : White;
         if (owner == Region.Rebels) Burst(l, P(0, 1), s, a, hot);
         else
         {
             var mid = P(0, 0); float r = Radius * s; bool minor = owner == Region.Minor; l.Tri(mid, r, Night.Alpha(.92f * a), 3.1f * s); l.Tri(mid, r, edge.Alpha((minor && !hot ? .62f : 1) * a), (hot ? 1.9f : 1.25f) * s); l.Tri(mid, r, (minor ? new Color("24262b") : c).Alpha(a));
-            if (minor) l.Stamp("minor", P(0, -1.5f), 9.5f * s, White.Alpha(.62f * a)); else l.Stamp(MapSheet.Crest(HouseOf(owner)), P(0, -1.4f), 13.6f * s, Ui.Charge(HouseOf(owner)).Alpha(a));
+            if (minor) l.Stamp("minor", P(0, -1.8f), 10.6f * s, White.Alpha(.62f * a)); else l.Stamp(MapSheet.Crest(HouseOf(owner)), P(0, -1.7f), 15.2f * s, Ui.Charge(HouseOf(owner)).Alpha(a));
         }
-        float roof = forts > 0 ? 29 : 18; if (targets[m.Region] > 0 && !sel && act == null) Corners(l, at, s, targets[m.Region] > 1.5f ? Danger : White, a);
-        if (sel) Sight(l, R, s, seat ? 60 : 36, roof + 7, a);
-        Planned(l, m.Region, P, R, s, roof + (sel ? 12 : 5), a);
+        float roof = forts > 0 ? 32 : 20; if (targets[m.Region] > 0 && !sel && act == null) Corners(l, at, s, targets[m.Region] > 1.5f ? Danger : White, a, owner == Region.Rebels);
+        Planned(l, m.Region, P, R, s, sel ? RingSize + 9 : roof + 5, a);
 
         float half = Width(Ui.Title, info.Name, NameSize) / 2; var plate = R(-half - 9, NameLine - 15, half * 2 + 18, 19);
         if (sel) { l.Box(plate, Night.Alpha(.5f * a), 2.5f); l.Box(plate, Ui.Silver.Alpha(a)); } else if (hot) l.Plate(plate, Graphite, White, a);
@@ -85,12 +86,12 @@ public partial class MapStage
             l.Write(Ui.CondBold, P(x, TroopLine), n, 19, ink.Alpha(a), s, 1); l.Write(Ui.CondSemi, P(x + w1, TroopLine), word, 15, White.Alpha(.92f * a), s, 1);
         }
         People(l, v, R, P, s, hot || sel, a);
-        if (a > .35f) { zones.Add((new Rect2(P(-31, -17), new Vector2(62, 46) * s), new(m.Region, null))); zones.Add((R(-Math.Max(half + 9, 34), NameLine - 15, Math.Max(half + 9, 34) * 2, m.Low - NameLine + 15), new(m.Region, null))); }
+        if (a > .35f) { zones.Add((new Rect2(P(-34, -20), new Vector2(68, 52) * s), new(m.Region, null))); zones.Add((R(-Math.Max(half + 9, 34), NameLine - 15, Math.Max(half + 9, 34) * 2, m.Low - NameLine + 15), new(m.Region, null))); }
     }
     /// <summary>The line below the legions: a red plate for a strike, a thin red bar for the Rising.</summary>
     void People(Layer l, RegionView? v, Func<float, float, float, float, Rect2> R, Func<float, float, Vector2> P, float s, bool close, float a)
     {
-        bool strike = OnStrike(v), rising = Restless(v); if (!strike && !rising) return; double rise = v!.Rising ?? 0; string p = rising && (close || rise >= Balance.CrackdownFrom) ? Percent(rise) : ""; bool hot = rise >= Balance.UprisingFrom;
+        bool strike = OnStrike(v), rising = Restless(v) && (close || v!.Rising >= Balance.CrackdownFrom / 2); if (!strike && !rising) return; double rise = v!.Rising ?? 0; string p = rising && (close || rise >= Balance.CrackdownFrom) ? Percent(rise) : ""; bool hot = rise >= Balance.UprisingFrom;
         const float bar = 44; float w1 = strike ? Width(Ui.CondBold, "Strike", 15) + 12 : 0, w2 = rising ? bar : 0, w3 = p == "" ? 0 : Width(Ui.CondBold, p, 15) + (hot ? 14 : 6), gap = strike && rising ? 7 : 0, x = -(w1 + gap + w2 + w3) / 2, y = StateLine;
         if (strike) { l.Box(R(x, y, w1, 16), Night.Alpha(.6f * a), 1.6f); l.Box(R(x, y, w1, 16), Danger.Alpha(a)); l.Write(Ui.CondBold, P(x + 6, y + 13), "Strike", 15, Ui.Onyx.Alpha(a), s); x += w1 + gap; }
         if (!rising) return; var red = Ui.RebelRed.Lightened(.12f); float full = bar * (float)Math.Clamp(rise / 100, .03, 1); l.Box(R(x, y + 6, bar, 4), Night.Alpha(.85f * a), 1.6f); l.Box(R(x, y + 6, bar, 4), White.Alpha(.2f * a)); l.Box(R(x, y + 6, full, 4), red.Alpha(a)); l.Box(R(x + full - .8f, y + 4, 1.6f, 8), Colors.White.Alpha(a)); x += bar;   // the white tick shows the end of the red to every eye
@@ -103,15 +104,15 @@ public partial class MapStage
     {
         foreach (var (tint, grow) in new[] { (Night.Alpha(.92f * a), 1.9f), (White.Alpha(a), 0f) })
         {
-            l.Box(R(-19, -18, 38, 7), tint, grow * s); const float wide = 10.5f, tooth = 3.5f;
-            for (int i = 0; i < forts; i++) { float x = (i - (forts - 1) / 2f) * 14.5f - wide / 2; l.Box(R(x, -23, wide, 11), tint, grow * s); l.Box(R(x, -27, tooth, 6), tint, grow * s); l.Box(R(x + wide - tooth, -27, tooth, 6), tint, grow * s); }
+            l.Box(R(-21.5f, -20, 43, 7), tint, grow * s); const float wide = 11.5f, tooth = 4;
+            for (int i = 0; i < forts; i++) { float x = (i - (forts - 1) / 2f) * 15.75f - wide / 2; l.Box(R(x, -25.5f, wide, 11), tint, grow * s); l.Box(R(x, -30, tooth, 6), tint, grow * s); l.Box(R(x + wide - tooth, -30, tooth, 6), tint, grow * s); }
         }
     }
     /// <summary>The stepped bars that the Society puts beside its pyramid, for the seat that everybody wants.</summary>
     static void Wings(Layer l, Func<float, float, Vector2> P, float s, float a)
     {
         foreach (var (tint, wide) in new[] { (Night.Alpha(.88f * a), 5.6f), (White.Alpha(a), 2.3f) })
-            for (int i = 0; i < 3; i++) { float y = -11.5f + i * 6.6f, from = (Radius + 3 - y) * .577f + 5, to = 56 - i * 10; for (int side = -1; side <= 1; side += 2) { float out1 = wide > 3 ? 1.6f : 0; l.Bar(P(side * (from - out1), y), P(side * (to + out1), y), wide * s, tint); } }
+            for (int i = 0; i < 3; i++) { float y = -12.5f + i * 7, from = (Radius + 3 - y) * .577f + 5, to = 61 - i * 10; for (int side = -1; side <= 1; side += 2) { float out1 = wide > 3 ? 1.6f : 0; l.Bar(P(side * (from - out1), y), P(side * (to + out1), y), wide * s, tint); } }
     }
     /// <summary>Land of the Rising wears no triangle: a helm among spikes, red as an alarm.</summary>
     static void Burst(Layer l, Vector2 mid, float s, float a, bool hot)
@@ -119,34 +120,38 @@ public partial class MapStage
         Span<Vector2> spike = stackalloc Vector2[3];
         foreach (var (tint, grow) in new[] { (Night.Alpha(.92f * a), 3.2f), (White.Alpha(a), hot ? 1.9f : 1.25f), (Ui.RebelRed.Alpha(a), 0f) })
         {
-            for (int i = 0; i < 12; i++) { var d = Vector2.FromAngle(i * MathF.Tau / 12 + MathF.PI / 12); var n = new Vector2(-d.Y, d.X) * 4.4f * s; spike[0] = mid + d * 15 * s - n; spike[1] = mid + d * 25 * s; spike[2] = mid + d * 15 * s + n; l.Fill(spike, tint, grow * s); }
-            l.Stamp("disc", mid, (17.5f + grow) * s, tint);
+            for (int i = 0; i < 12; i++) { var d = Vector2.FromAngle(i * MathF.Tau / 12 + MathF.PI / 12); var n = new Vector2(-d.Y, d.X) * 4.8f * s; spike[0] = mid + d * 16 * s - n; spike[1] = mid + d * 27 * s; spike[2] = mid + d * 16 * s + n; l.Fill(spike, tint, grow * s); }
+            l.Stamp("disc", mid, (18.8f + grow) * s, tint);
         }
-        l.Stamp("rising", mid, 14.5f * s, Colors.White.Alpha(a));
+        l.Stamp("rising", mid, 15.6f * s, Colors.White.Alpha(a));
     }
-    /// <summary>Two corners around the triangle, as if a gun sight were closing on it: white where the chosen legions may go, red where they would have to fight.</summary>
-    static void Corners(Layer l, Vector2 mid, float s, Color tint, float a)
+    /// <summary>Two corners around the triangle, as if a gun sight were closing on it: white where the chosen legions may go, red where they would have to fight. The round mark of the Rising has two arcs instead.</summary>
+    static void Corners(Layer l, Vector2 mid, float s, Color tint, float a, bool round)
     {
-        float r = (Radius + 14) * s; foreach (var (ink, wide) in new[] { (Night.Alpha(.75f * a), 4.8f), (tint.Alpha(a), 2.2f) }) for (int side = -1; side <= 1; side += 2) { var at = mid + new Vector2(side * r * .866f, -r / 2); l.Bar(at, at - new Vector2(side * 12 * s, 0), wide * s, ink); l.Bar(at, at + new Vector2(-side * .5f, .866f) * 26 * s, wide * s, ink); }
-    }
-    /// <summary>The frame of the chosen province: four corners and a short scale, like the sight of an instrument. The name below it lies on silver.</summary>
-    static void Sight(Layer l, Func<float, float, float, float, Rect2> R, float s, float half, float top, float a)
-    {
-        const float low = 25, arm = 9, w = 1.5f;
-        for (int pass = 0; pass < 2; pass++)
+        float r = (Radius + 16) * s; foreach (var (ink, wide) in new[] { (Night.Alpha(.7f * a), 4.2f), (tint.Alpha(a), 1.9f) }) for (int side = -1; side <= 1; side += 2)
         {
-            var ink = pass == 0 ? Night.Alpha(.7f * a) : Colors.White.Alpha(a); float grow = pass == 0 ? 1.5f * s : 0; void B(float x, float y, float wide, float high) => l.Box(R(x, y, wide, high), ink, grow);
-            for (int side = 0; side < 2; side++) { float x = side == 0 ? -half : half - w, h = side == 0 ? -half : half - arm; B(h, -top, arm, w); B(x, -top, w, arm); B(h, low, arm, w); B(x, low - arm + w, w, arm); B(side == 0 ? -half - 4 : half - 1, (low - top) / 2, 5, w); }
-            for (int i = -2; i <= 2; i++) B(i * 5 - .5f, -top - (i == 0 ? 4 : 2), 1, i == 0 ? 5.5f : 3.5f);
+            if (round) { float to = side < 0 ? MathF.PI : 0; l.Arc(mid + new Vector2(0, s), 33 * s, wide * s, ink, to - .62f, to + .62f); continue; }
+            var at = mid + new Vector2(side * r * .866f, -r / 2); l.Bar(at + new Vector2(side * .5f * wide * s, 0), at - new Vector2(side * 10 * s, 0), wide * s, ink); l.Bar(at, at + new Vector2(-side * .5f, .866f) * 24 * s, wide * s, ink);
         }
     }
-    /// <summary>What the player has ordered here, on small plates above the mark. New legions show their number.</summary>
+    /// <summary>The ring of an instrument above the name of the chosen province: a scale of degrees, broken at the quarters. The name on its silver plate closes it. The seat puts its wings through the gaps, as on the sign of the Society.</summary>
+    static void Dial(Layer l, Vector2 mid, float r, float a, bool seat)
+    {
+        const float deg = MathF.PI / 180; float low = 38, east = seat ? -23 : -5, west = seat ? 5 : 5; Span<(float From, float To)> parts = stackalloc (float, float)[4] { (180 - low, 180 - west), (180 - east, 265), (275, 360 + east), (360 + west, 360 + low) };
+        foreach (var (from, to) in parts) l.Arc(mid, r, 4.4f, Night.Alpha(.55f * a), from * deg, to * deg); foreach (var (from, to) in parts) l.Arc(mid, r, 1.6f, Colors.White.Alpha(a), from * deg, to * deg);
+        for (int i = 145; i <= 395; i += 5)
+        {
+            bool free = false; foreach (var (from, to) in parts) free |= i >= from && i <= to; if (!free) continue; var d = Vector2.FromAngle(i * deg); bool big = i % 15 == 0; l.Bar(mid + d * (r + 1), mid + d * (r + (big ? 6 : 3.5f)), big ? 1.3f : 1, Colors.White.Alpha((big ? .95f : .6f) * a));
+        }
+        for (int i = seat ? 1 : 0; i < (seat ? 2 : 3); i++) { var d = Vector2.FromAngle((i + 2) * MathF.PI / 2); l.Bar(mid + d * (r - 5), mid + d * (r + 8), 3.6f, Night.Alpha(.5f * a)); l.Bar(mid + d * (r - 5), mid + d * (r + 8), 1.6f, Colors.White.Alpha(a)); }
+    }
+    /// <summary>What the player has ordered here, on small silver plates above the mark, like the list of orders. New legions show their number.</summary>
     void Planned(Layer l, int region, Func<float, float, Vector2> P, Func<float, float, float, float, Rect2> R, float s, float roof, float a)
     {
         const float high = 22; float total = -3; foreach (var o in Plans(region)) total += Wide(o) + 3; if (total < 0) return; float x = -total / 2;
         foreach (var o in Plans(region))
         {
-            string n = Note(o); float w = Wide(o); l.Plate(R(x, -roof - high, w, high), Graphite, Ui.Accent, a); l.Stamp(PlanIcon(o)!, P(x + 11.5f, -roof - high / 2), 7.6f * s, Ui.Accent.Lerp(Colors.White, .25f).Alpha(a)); if (n != "") l.Write(Ui.CondBold, P(x + 22, -roof - 5.5f), n, 16, Colors.White.Alpha(a), s); x += w + 3;
+            string n = Note(o); float w = Wide(o); l.Plate(R(x, -roof - high, w, high), Ui.Silver, Colors.Transparent, a); l.Stamp(PlanIcon(o)!, P(x + 11.5f, -roof - high / 2), 7.8f * s, Ui.Onyx.Alpha(a)); if (n != "") l.Write(Ui.CondBold, P(x + 22, -roof - 5.5f), n, 16, Ui.Onyx.Alpha(a), s); x += w + 3;
         }
         static string Note(Order o) => o.Kind == OrderKind.Recruit ? "+" + Number(o.Amount) : ""; static float Wide(Order o) => Note(o) is var n && n == "" ? 23 : 29 + Width(Ui.CondBold, n, 16);
     }
@@ -165,7 +170,7 @@ public partial class MapStage
     }
     static void Note(Layer l, Tag n)
     {
-        if (n.Vis < .1f) return; var box = n.Box; box.Position = Still(box.Position); float y = box.GetCenter().Y, x = box.Position.X; var ink = n.Attack ? Ui.Onyx : Colors.White; l.Plate(box, n.Attack ? Ui.Silver : Graphite, n.Attack ? Colors.Transparent : White.Alpha(.75f), n.Vis);
+        if (n.Vis < .1f) return; var box = n.Box; box.Position = Still(box.Position); float y = box.GetCenter().Y, x = box.Position.X; var ink = Ui.Onyx; l.Plate(box, Ui.Silver, Colors.Transparent, n.Vis);
         if (n.Attack) l.Box(new(x, box.Position.Y, 3, box.Size.Y), Danger.Darkened(.15f).Alpha(n.Vis)); l.Stamp(n.Icon, new(x + 16, y), 8, ink.Alpha(n.Vis)); l.Write(Ui.CondBold, new(x + 27, y + 6), n.Text, 17, ink.Alpha(n.Vis)); if (n.Chance == "") return;
         x += 27 + Width(Ui.CondBold, n.Text, 17) + 7; l.Box(new(x, box.Position.Y + 5, 1, box.Size.Y - 10), Ui.Onyx.Alpha(.4f * n.Vis)); l.Write(Ui.CondBold, new(x + 8, y + 6), n.Chance, 17, ink.Alpha(n.Vis));
     }

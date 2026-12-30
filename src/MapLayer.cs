@@ -35,7 +35,12 @@ public partial class MapStage
         // ------------------------------------------------------------ words
 
         /// <summary>Writes a word once everything else is drawn. At is the left end of its baseline, and dark the strength of the shadow around it.</summary>
-        public void Write(Font f, Vector2 at, string s, int size, Color tint, float scale = 1, float dark = 0) { if (tint.A > .01f && s != "") words.Add(new(f, at, scale, s, size, tint, dark)); }
+        public void Write(Font f, Vector2 at, string s, int size, Color tint, float scale = 1, float dark = 0)
+        {
+            if (tint.A < .01f || s == "") return;
+            // While nothing moves, letters come in a whole size of their own instead of a stretched one, so they are sharp.
+            if (resting && scale != 1) { int real = Math.Max(1, (int)MathF.Round(size * scale)); scale = size * scale / real; size = real; } words.Add(new(f, at, scale, s, size, tint, dark));
+        }
 
         // ------------------------------------------------------------ pictures and shapes from the sheet
 
