@@ -45,7 +45,7 @@ void fragment() {
 	float steep = smoothstep(0.16, 0.42, 1.0 - up + (mid.g - 0.5) * 0.12);
 
 	// Open land.
-	vec3 land_c = mix(soil * 0.82, soil * 1.12, big.r); land_c = mix(land_c, rock, smoothstep(0.55, 0.95, mid.g) * 0.45);
+	vec3 land_c = mix(soil * 0.82, soil * 1.12, big.r); land_c = mix(land_c, rock, smoothstep(0.55, 0.95, mid.g) * (0.10 + 0.55 * smoothstep(0.30, 0.70, big.b)));
 	float grass = lush * smoothstep(0.75 - lush * 0.75, 1.0 - lush * 0.55, big.g * 0.5 + mid.r * 0.5) * (1.0 - steep);
 	vec3 meadow = green * mix(0.46, 0.92, fine.r * 0.5 + mid.a * 0.5); meadow = mix(meadow, vec3(luma(green)) * vec3(1.05, 0.92, 0.5), smoothstep(0.5, 0.9, big.a) * 0.35);
 	land_c = mix(land_c, meadow, grass);
