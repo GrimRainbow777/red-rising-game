@@ -128,25 +128,41 @@ def shaft(r):
 
 def point(r):
     """The head of the spear comes out below the chin and points into the tip of the triangle."""
-    r.stuff = "spear"; r.stroke("512,560 512,652", (10, 9), 14, (70, 62), groove=8, reach=4, ink=5)
-    with r.both(): r.plate("514,644 534,640 552,626 562,604! 569,634 555,658 534,669 514,668", 15, soft=10, base=52, sharp=True, how="lay", ink=4)
+    r.stuff = "spear"; r.stroke("512,560 512,656", (10, 9), 14, (70, 62), groove=8, reach=4, ink=5)
+    with r.both(): r.plate("514,650 534,646 552,634 563,612! 570,641 555,664 534,674 514,673", 15, soft=10, base=52, sharp=True, how="lay", ink=4)
     r.plate(mirrored("512,650 524,656 537,678 547,708 545,742 533,790 521,842 512,896!"), 34, soft=32, base=40, sharp=True, tilt=(0, .11), how="lay", groove=8, reach=5, ink=5)
     with r.both(): r.carve("520,674 532,708 530,748 516,828", (1, 2.2, 2.2, .6), (1, 4, 4, 1))
     r.stuff = "tear"
-    for y, w, z in ((600, 13, 78), (612, 11, 74), (654, 12, 70)): r.stroke([(512 - w + 5, y), (512 + w - 5, y)], 5, 10, z, groove=4, reach=2, ink=3)
+    for y, w, z in ((614, 13, 74), (626, 11, 72), (658, 12, 72)): r.stroke([(512 - w + 5, y), (512 + w - 5, y)], 5, 10, z, groove=4, reach=2, ink=3)
     ride(r, "503,664 498,700 502,742 499,772", (3, 4.4, 3.4, 8), (5, 7, 6, 11), sink=2, ink=3); ride(r, "520,664 525,692 523,716", (2.6, 3.4, 6.6), (5, 6, 9), sink=2, ink=3)
 
-def draw(r): crown(r); halo(r); point(r); face(r); hair(r); shaft(r); tears(r)
+BIG = dict(x=512, y=300, size=1.06, pivot=(512, 300))      # the head is a little larger than it was drawn
+def draw(r):
+    crown(r)
+    with r.at(**BIG): halo(r)
+    point(r)
+    with r.at(**BIG): face(r); hair(r)
+    shaft(r)
+    with r.at(**BIG): tears(r)
+
 def mark(r):
     """The sun in one color: rays, hair and spear from the relief, the face in few large shapes."""
-    crown(r); halo(r); point(r); r.shape(mirrored(FACE), 7)
+    crown(r)
+    with r.at(**BIG): halo(r)
+    point(r)
+    with r.at(**BIG): features(r); hair(r)
+    shaft(r)
+    with r.at(**BIG): r.cut("512,300! 507,312! 515,322! 511,338", (4, 3.4, 2.4, .8)); r.cut("498,296! 490,306! 476,318", (3.4, 2.6, .8)); r.cut("526,296! 534,306! 550,316", (3.4, 2.6, .8)); tears(r)
+
+def features(r):
+    """The face in one color."""
+    r.shape(mirrored(FACE), 7)
     with r.both():
         r.cut("529,384 541,364 570,350 601,347 627,358 641,378", (3, 8, 9, 8, 6, 1))                                               # brow
         r.hole("531,407! 548,402 570,400 592,397 622,388! 610,408 584,420 554,417"); r.shape("560,402 588,399 586,410 574,415 563,411", 0)      # the open slit of the eye
         r.cut("541,389 562,374 590,369 616,378", (1, 2.6, 2.6, 1)); r.cut("531,392 529,424 527,444", (.6, 3, .6)); r.cut("542,453 547,466 540,479 527,481 517,476", (1, 3.4, 4, 4, 2))
         r.cut("626,460 606,494 580,526", (.6, 4, .6))
     r.hole(mirrored("512,499 521,493 531,495 546,502 564,513 540,511 524,509 512,511")); r.hole(mirrored("512,518 524,516 540,517 556,517 545,529 528,536 512,538")); r.cut("494,549 512,552 530,549", (.8, 3, .8))
-    hair(r); shaft(r); r.cut("512,300! 507,312! 515,322! 511,338", (4, 3.4, 2.4, .8)); r.cut("498,296! 490,306! 476,318", (3.4, 2.6, .8)); r.cut("526,296! 534,306! 550,316", (3.4, 2.6, .8)); tears(r)
 
 def small(r):
     """For 16 to 40 pixels: a disk with two half closed eyes that weep, broad rays, the spear above and below."""
