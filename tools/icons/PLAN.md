@@ -129,7 +129,7 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | `stance_low` | low stance | the same | the same turned over: a razor held level near the ground, an arrow that sweeps up |
 | `stance_bind` | the bind | the same | a lash wrapped twice around a stiff blade |
 | `yielded` | a duel ends: somebody yields | result of a duel (was `check`) | a razor lying flat under an open hand |
-| `spared` **B** | a duel ends: mercy | result of a duel (was `relief`) | a razor above the shoulder of a kneeling person |
+| `spared` **B** | a duel ends: mercy | result of a duel (was `relief`) | a kneeling person beside a razor that stands in the ground. A razor at the shoulder made him a rifleman |
 | `death` | a duel ends: death | result of a duel (was `fear`) | a razor stuck upright in the ground behind somebody who lies under a cloth |
 
 ## Set 4, `set_people.py`: people and Colors

@@ -88,8 +88,9 @@ def yielded():
     """An open hand, and a razor on the ground."""
     r = place(razor(84, 13, 18, 24), 90, 78, 0); hand = join(poly((34, 6), (66, 6), (70, 11), (70, 46), (61, 61), (41, 61), (30, 47), (30, 11)), poly((36, 54.6), (12, 35), (18, 26), (31, 37), (40, 40))) - rect(40.2, 0, 45.2, 28) - rect(54.8, 0, 59.8, 28); return join(r[0], hand), r[1]
 def spared():
-    """A razor on the shoulder of somebody who kneels."""
-    man = join(poly((18, 50), (23, 46), (43, 46), (45, 58), (71, 58), (71, 84), (79, 84), (79, 90), (59, 90), (59, 70), (40, 70), (31, 90), (6, 90), (6, 82), (17, 82), (16, 61))); r = place(razor(57, 13, 13, 22), 36, 38.5, 210); return fit((join(man, cut(disc(33, 26, 12), join(*r)), r[0]), r[1]))
+    """Somebody kneels beside the razor that did not kill him. It stands in the ground."""
+    man = join(disc(30, 24, 12), poly((14, 48), (19, 41), (39, 41), (41, 57), (62, 57), (62, 84), (67, 84), (67, 90), (51, 90), (51, 69), (36, 69), (27, 90), (3, 90), (3, 82), (13, 82), (12, 61))); r = place(razor(98, 14, 18, 27), 79.5, 106, 270); r = tuple(s & rect(0, 0, 96, 79) for s in r)
+    return fit((join(man, r[0], rect(72, 84, 92, 90)), r[1]))
 def death():
     """A razor in the ground, and somebody who lies under a cloth."""
     r = place(razor(104, 15, 18, 36), 48, 110, 270); body = join(disc(17, 67, 11), poly((32, 62), (42, 56), (56, 62), (76, 68), (81, 56), (90, 60), (90, 79), (32, 79))); r = tuple(cut(s, body) for s in r); r = tuple(s & rect(0, 0, 96, 70) for s in r); return join(r[0], rect(6, 84, 90, 90)), join(r[1], body)
