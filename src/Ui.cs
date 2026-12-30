@@ -51,6 +51,8 @@ public static class Ui
         foreach (var dir in new[] { "icons", "sigils", "crests" }) foreach (var f in ResourceLoader.ListDirectory(Asset + dir)) Ask($"{dir}/{f}"); Ask(places);
         static void Ask(string file) { if (!file.Contains("_charge") && !icons.ContainsKey(file) && !coming.Contains(file) && ResourceLoader.LoadThreadedRequest(Asset + file, "Texture2D") == Error.Ok) coming.Add(file); }
     }
+    /// <summary>Takes in whatever has arrived, or with "all" waits for the rest. The engine never frees a picture that was asked for and not picked up.</summary>
+    public static void Collect(bool all = false) { foreach (string file in coming.Where(f => all || ResourceLoader.LoadThreadedGetStatus(Asset + f) == ResourceLoader.ThreadLoadStatus.Loaded).ToList()) Take(file); }
     /// <summary>A white picture meant to be tinted: a Sigil for the name of a Color, a small crest for a House, the Society or the Rising, and an icon from assets/icons for everything else.</summary>
     public static Texture2D Icon(string name) => Take(sigils.Contains(name) ? $"sigils/{name}.svg" : crests.Contains(name) ? $"crests/{name}_small.png" : $"icons/{name}.svg");
     static readonly HashSet<string> sigils = ["gold", "silver", "white", "copper", "blue", "yellow", "green", "violet", "orange", "gray", "brown", "obsidian", "pink", "red"], crests = ["augustus", "bellona", "julii", "lune", "telemanus", "raa", "society", "rising"];

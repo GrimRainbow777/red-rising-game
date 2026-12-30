@@ -62,7 +62,7 @@ public static class Portrait
     // ------------------------------------------------------------ pictures
 
     const string Folder = "res://assets/people/";
-    static readonly Dictionary<string, bool> there = []; static readonly Dictionary<string, Texture2D?> loaded = []; static readonly HashSet<string> asked = [];
+    static readonly Dictionary<string, bool> there = []; static readonly Dictionary<string, (Texture2D? Picture, int Used)> loaded = []; static int uses; static readonly HashSet<string> asked = [];
     static bool There(string name) => there.TryGetValue(name, out bool b) ? b : there[name] = ResourceLoader.Exists($"{Folder}{name}.webp");
     static string Word(Temper t) => t switch { Temper.Loyal => "loyal", Temper.Doubtful => "doubtful", _ => "hostile" };
     /// <summary>The best picture there is for this face in this mood: another mood if it must be, then somebody who could be a relative.</summary>
@@ -78,11 +78,12 @@ public static class Portrait
     /// <summary>A picture out of the cache, or null while it is read in the background. Everybody asks again until it is there.</summary>
     public static Texture2D? Take(string path)
     {
-        if (loaded.TryGetValue(path, out var t)) return t;
-        // Each takes some megabytes, and a long match knows many people. Those on the screen keep theirs.
-        if (loaded.Count > 72) loaded.Clear();
-        if (!asked.Contains(path)) { if (!ResourceLoader.Exists(path) || ResourceLoader.LoadThreadedRequest(path, "Texture2D") != Error.Ok) return loaded[path] = null; asked.Add(path); return null; }
-        var s = ResourceLoader.LoadThreadedGetStatus(path); if (s == ResourceLoader.ThreadLoadStatus.InProgress) return null; asked.Remove(path); return loaded[path] = s == ResourceLoader.ThreadLoadStatus.Loaded ? ResourceLoader.LoadThreadedGet(path) as Texture2D : null;
+        if (loaded.TryGetValue(path, out var t)) { loaded[path] = (t.Picture, ++uses); return t.Picture; }
+        if (!asked.Contains(path)) { if (!ResourceLoader.Exists(path) || ResourceLoader.LoadThreadedRequest(path, "Texture2D") != Error.Ok) { loaded[path] = (null, ++uses); return null; } asked.Add(path); return null; }
+        var s = ResourceLoader.LoadThreadedGetStatus(path); if (s == ResourceLoader.ThreadLoadStatus.InProgress) return null; asked.Remove(path);
+        // Each takes some megabytes, and a long match knows many people. Those that nobody has asked for the longest go first, and whoever is on the screen keeps theirs.
+        if (loaded.Count >= 40) foreach (string old in loaded.OrderBy(l => l.Value.Used).Take(10).Select(l => l.Key).ToList()) loaded.Remove(old);
+        var got = s == ResourceLoader.ThreadLoadStatus.Loaded ? ResourceLoader.LoadThreadedGet(path) as Texture2D : null; loaded[path] = (got, ++uses); return got;
     }
 #if DEBUG
     /// <summary>One sheet with many portraits, to judge them side by side: 0 the Houses, 1 the Colors, 2 a few large ones, 3 small ones.</summary>

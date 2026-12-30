@@ -16,7 +16,7 @@ public partial class Main : Control
         ShowMenu();
     }
     /// <summary>Lets go of everything the panels have thrown away. If the engine has to do that itself while it shuts down, it sometimes crashes.</summary>
-    public override void _ExitTree() { CityStage.Drop(); GC.Collect(); GC.WaitForPendingFinalizers(); }
+    public override void _ExitTree() { CityStage.Drop(); Ui.Collect(true); GC.Collect(); GC.WaitForPendingFinalizers(); }
     /// <summary>Ends the game as soon as no other thread needs it any more.</summary>
     public static async void Quit() { Behind.Shut(); var tree = (SceneTree)Godot.Engine.GetMainLoop(); while (Behind.Busy) await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame); tree.Quit(); }
     public override void _Notification(int what) { if (what == NotificationWMCloseRequest) Quit(); }

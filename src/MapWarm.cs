@@ -34,7 +34,7 @@ public partial class MapWarm : Node3D
             case 11: foreach (var x in new[] { "hc_side", "hc_room", "hc_film" }) Dot(x); break;
             case 12: foreach (var x in new[] { "hc_marble", "hc_cutout", "live_glass", "live_tear" }) Dot(x); break;
             case 13: foreach (var x in new[] { "tablet", "pane_shade", "guide_shade" }) Dot(x); break;
-            case 15: QueueFree(); break;
+            case 60: Ui.Collect(); QueueFree(); break;
         }
     }
     /// <summary>One ship of each kind with its engines. The focal length decides whether they are the full models or the simple ones.</summary>

@@ -36,6 +36,8 @@ public static class Behind
         {
             foreach (var t in new[] { typeof(Behind), typeof(RedRising.Rules.Engine) }.SelectMany(t => t.Assembly.GetTypes())) if (!t.ContainsGenericParameters && !shut) foreach (var m in t.GetMethods(own).Cast<MethodBase>().Concat(t.GetConstructors(own)))
                 if (!m.IsAbstract && !m.ContainsGenericParameters && m.GetMethodBody() != null) try { RuntimeHelpers.PrepareMethod(m.MethodHandle); } catch (Exception) { /* Then it is compiled when it is needed, as always. */ }
+            // The first save makes the engine of C# look at every class of a match, which takes longer than ten turns.
+            if (!shut) try { RedRising.Rules.Save.Read(RedRising.Rules.Save.Write(RedRising.Rules.Engine.NewMatch(new() { Seats = [new(RedRising.Rules.HouseId.Augustus, true), new(RedRising.Rules.HouseId.Bellona, false)] }).S)); _ = EqualityComparer<Godot.Vector2I>.Default; } catch (Exception) { /* As above. */ }
         }) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "Compile" }.Start();
     }
 }
