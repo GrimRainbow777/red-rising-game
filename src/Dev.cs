@@ -239,7 +239,9 @@ public partial class Dev : Node
             case "stats": await Frames(2); GD.Print($"stats {string.Join(' ', a.Skip(1))}: {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} draw calls, {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} primitives, {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:0} ms, {G?.Map.State4Test}"); break;
             case "size": GetWindow().Size = new(int.Parse(a[1]), int.Parse(a[2])); await Frames(4); break;
             case "move": pointer = new(float.Parse(a[1]), float.Parse(a[2])); Input.WarpMouse(new(float.Parse(a[1]), float.Parse(a[2]))); Input.ParseInputEvent(new InputEventMouseMotion { Position = new(float.Parse(a[1]), float.Parse(a[2])), GlobalPosition = new(float.Parse(a[1]), float.Parse(a[2])) }); break;
-            case "click": foreach (bool down in new[] { true, false }) { var p = new Vector2(float.Parse(a[1]), float.Parse(a[2])); Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = down }); await Frames(2); } break;
+            case "click":
+                // The real pointer has to come along. When the map changes its shape, Godot asks where it is, and a button that is just being pressed would let go.
+                pointer = new(float.Parse(a[1]), float.Parse(a[2])); Input.WarpMouse(pointer); await Frames(1); foreach (bool down in new[] { true, false }) { var p = pointer; Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = down }); await Frames(2); } break;
             case "press":
             {
                 string text = string.Join(' ', a.Skip(1)); if (Main.FindChildren("*", "", true, false).OfType<Button>().LastOrDefault(b => b.IsVisibleInTree() && (b.Text == text || b.TooltipText.Split('\n')[0] == text)) is not { } b) { GD.PushError("no button " + text); break; }
