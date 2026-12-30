@@ -70,6 +70,9 @@ public sealed partial class HcFace : SubViewport
     /// <summary>The words that belong to a stolen signal. They are ours, and nobody on the HC may say them twice.</summary>
     public static readonly string[] Shouts = ["Look up. The surface is green.", "You dig. They fly.", "Count the lamps that went dark.", "Nobody here voted for a pyramid.", "They need your hands. You do not need theirs.", "Sing it tonight, all of you."];
 
+    /// <summary>Where the player looks from, -1 to 1. Whoever speaks stands closer than the picture behind them.</summary>
+    public Vector2 Look { set { film.Lean = value; cast.Position = -value * new Vector2(5, 2.4f); } }
+
     // Its size in pixels follows the window, so that words stay sharp.
     public void Fit(Vector2I pixels) { if (Size != pixels) Size = pixels; }
 }

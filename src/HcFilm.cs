@@ -32,6 +32,8 @@ public static class Footage
     }
     /// <summary>The small copy for lists, or the large one while there is none.</summary>
     public static string Small(string key) => Has("small/" + key) ? "small/" + key : key;
+    /// <summary>How near everything in a picture is, white is close by. It gives a still picture its depth.</summary>
+    public static string Near(string key) => "near/" + key;
     /// <summary>True when there is nothing to wait for.</summary>
     public static bool Settled(string key) => held.ContainsKey(key) || missing.Contains(key);
     /// <summary>Whoever shows pictures says so, and lets go when it closes. The last one takes all pictures out of memory.</summary>
@@ -67,7 +69,7 @@ public readonly record struct Move(Vector2 From, float Near, Vector2 To, float F
         float N(float speed, int k) => MathF.Sin(t * speed + seed * 1.7f + k * 2.1f) * .6f + MathF.Sin(t * speed * 2.37f + k * 4.4f + seed) * .4f;
         // A hand is never still, and now and then something hits the ground close by.
         float hit = Shake > .4f ? MathF.Exp(-(t * .37f + seed * .13f) % 1 * 9) * Shake : 0; p += new Vector2(N(2.1f, 0) * .0042f + N(23, 1) * .0052f * hit, N(1.7f, 2) * .0050f + N(27, 3) * .0090f * hit) * Math.Max(Shake, .06f); float roll = Roll * N(.9f, 4) + Shake * .0035f * N(1.3f, 5) + hit * .004f * N(19, 6);
-        var slide = new Vector2((To.X - From.X >= 0 ? 1 : -1) * (s - .5f) * 2 * Slide + N(.7f, 7) * Slide * .25f, N(.6f, 8) * Slide * .35f + v * 0); float half = .5f / zoom + .004f + MathF.Abs(roll) * .3f + Slide;
+        var slide = new Vector2((To.X - From.X >= 0 ? 1 : -1) * (s - .5f) * 2 * Slide + N(.7f, 7) * Slide * .25f, N(.6f, 8) * Slide * .35f + v * 0); float half = .5f / zoom + .010f + MathF.Abs(roll) * .3f + Slide;
         return (new(Math.Clamp(p.X, half, Math.Max(half, 1 - half)), Math.Clamp(p.Y, half, Math.Max(half, 1 - half)), zoom, roll), slide);
     }
 }
@@ -90,14 +92,16 @@ public partial class HcFilm : ColorRect
     {
         if (now != null && t != null) { look.SetShaderParameter("was", now); look.SetShaderParameter("shot_was", last); past = 1; } (move, seed, taste) = next; (now, key, this.t) = (t, wanted, 0); if (t != null) look.SetShaderParameter("now", t);
         look.SetShaderParameter("taste", (int)taste); look.SetShaderParameter("air", move.Air); look.SetShaderParameter("dim", t == null ? 0f : 1f); pyramid.Visible = t == null; pyramid.Clock = seed;
-        var near = t == null ? null : Footage.Take("near/" + key); look.SetShaderParameter("has_deep", near == null ? 0f : 1f); if (near != null) look.SetShaderParameter("deep", near); deep = near != null;
+        var near = t == null ? null : Footage.Take(Footage.Near(key)); look.SetShaderParameter("has_deep", near == null ? 0f : 1f); if (near != null) look.SetShaderParameter("deep", near); deep = near != null;
     }
+    /// <summary>How far whoever looks at it has moved their head. Near things answer to that.</summary>
+    public Vector2 Lean { get; set; }
     Vector4 last; bool deep;
     /// <summary>Called by whoever shows it, once for every picture that is drawn.</summary>
     public void Step(float delta)
     {
         if (Waits) { var got = Footage.Take(wanted); if (got != null || Footage.Settled(wanted)) Cut(got); }
-        if (!deep && now != null && Footage.Take("near/" + key) is { } near) { look.SetShaderParameter("deep", near); look.SetShaderParameter("has_deep", 1f); deep = true; }
-        t += delta; past = Math.Max(0, past - delta / .45f); if (now == null) return; var (shot, slide) = move.At(t, seed); last = shot; look.SetShaderParameter("shot", shot); look.SetShaderParameter("slide", slide); look.SetShaderParameter("clock", t + seed % 50); look.SetShaderParameter("past", past * past * (3 - 2 * past));
+        if (!deep && now != null && Footage.Take(Footage.Near(key)) is { } near) { look.SetShaderParameter("deep", near); look.SetShaderParameter("has_deep", 1f); deep = true; }
+        t += delta; past = Math.Max(0, past - delta / .45f); if (now == null) return; var (shot, slide) = move.At(t, seed); last = shot; look.SetShaderParameter("shot", shot); look.SetShaderParameter("slide", slide - Lean * new Vector2(.0075f, .0045f)); look.SetShaderParameter("clock", t + seed % 50); look.SetShaderParameter("past", past * past * (3 - 2 * past));
     }
 }
