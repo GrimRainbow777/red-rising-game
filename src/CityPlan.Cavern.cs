@@ -239,7 +239,7 @@ public sealed partial class CityPlan
             Omni(Silk, 30, 100, 34, "e4eaf2", 1); Omni(Silk, 56, 60, 14, "c9d6ea", 1); foreach (int e in new[] { -1, 1 }) { Omni(Silk + P.Right * 26 * e, 7, 60, 26, "ffc27a", 1); Omni(Silk + P.Ahead * 34 * e, 16, 60, 22, "f2e6d6", 1); }
             Omni(Deep, -90, 96, 22, "ff6a20", 2, .9f); Omni(Deep + P.Right * 16, -26, 70, 26, "ffd890", 2); Omni(Deep, 44, 110, 40, "e8d8c4", 2); foreach (int e in new[] { -1, 1 }) Omni(Deep + P.Ahead * 54 * e, 14, 90, 30, "ffb870", 2); yield return "lamps";
             var spot = new SpotLight3D { Position = new(Pot.X, Roof(Pot) - 19, Pot.Y), SpotRange = 170, SpotAngle = 17, LightEnergy = scene.Low ? 6 : 12, LightColor = new("d4e6ff"), ShadowEnabled = !scene.Low, SpotAttenuation = .5f }; scene.Keep(spot, 0); spot.LookAt(new(P.Centre.X, 4, P.Centre.Y), P.Ahead3); lift = new MeshInstance3D { Mesh = CityParts.Get("grav_lift").Near }; scene.Keep(lift, 0);
-            var cube = CityScreens.Cube(Side0, High); cube.Position = new(P.Centre.X, Screen + High / 2, P.Centre.Y); cube.Rotation = new(0, Face(P.Ahead.Rotated(Turn)), 0); scene.Keep(cube, 0); yield return "screen";
+            var cube = CityScreens.Cube(Side0, High); scene.Screens.Four = true; cube.Position = new(P.Centre.X, Screen + High / 2, P.Centre.Y); cube.Rotation = new(0, Face(P.Ahead.Rotated(Turn)), 0); scene.Keep(cube, 0); yield return "screen";
             // Copies get their paint from the crowd they belong to. A single model has to say that it is alone.
             var alone = (ShaderMaterial)CityParts.Look("wall").Duplicate(); alone.SetShaderParameter("single", 1f); ((MeshInstance3D)lift).MaterialOverride = alone; yield return "lift";
         }

@@ -197,10 +197,15 @@ public partial class Dev : Node
             case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, city {G.City}, map drawn {G.Map.Visible}, selected {G.Selected}, {G.Map.State4Test}, orders: {string.Join(" | ", G.Orders)}"); if (G.City >= 0) GD.Print("in the city: ", G.GetChildren().OfType<CityStage>().First().State4Test); break;
             case "close": G!.CloseModal(); break;
             case "calm": G!.Map.Skip(); await Frames(2); G.CloseModal(); await Frames(1); break;
+            // Who owns the screens: signal clear|bought|black|stolen
+            case "signal":
+            {
+                var v = G!.V; v.Me.Screens = a[1] == "bought" ? Balance.Buy : a[1] == "black" ? Balance.Black : ""; v.Me.ScreensUntil = v.Turn + 3; v.Me.News.RemoveAll(n => n.Tale is { Tag: "screens", Detail: "steal" }); if (a[1] == "stolen") v.Me.News.Add(new News(Broadcast.Last(v), NewsKind.Rising, "The Rising steals the signal.") { Tale = new Tale("screens") { Detail = "steal", Won = true, On = v.Seat } }); G.Refresh(); break;
+            }
             case "live":
             {
                 // The HC of a replay over whatever is on the screen, without the map: live [clear|bought|black|stolen] [private] KIND.. (one story after another, made up like those of "replay")
-                var v = G!.V; if (a.Contains("bought")) v.Me.Screens = Balance.Buy; else if (a.Contains("black")) v.Me.Screens = Balance.Black; else if (a.Contains("clear")) v.Me.Screens = ""; G.FindChildren("*", "", true, false).OfType<HcLive>().FirstOrDefault(l => l.GetParent() == G)?.QueueFree();
+                var v = G!.V; await Do(["signal", a.Length > 1 ? a[1] : "clear"]); G.FindChildren("*", "", true, false).OfType<HcLive>().FirstOrDefault(l => l.GetParent() == G)?.QueueFree();
                 var all = v.Happenings.Where(h => a.Length < 3 || a.Contains(h.Kind.ToString())).ToList(); if (all.Count == 0) all = v.Happenings.ToList(); if (a.Contains("private")) all = [.. all.Select((h, i) => i % 2 == 1 ? h with { Only = v.Seat } : h)]; var hc = G.Add(new HcLive()); hc.Begin(v, all.Count); G.GetChildren().OfType<Control>().First(c => c.GetChildCount() > 6 && c is not MapStage).Visible = false;
                 GD.Print("live: " + string.Join(" | ", all.Select(h => $"{h.Kind} {HcLive.Reading(v, h):0.0}")));
                 _ = Run(); break;
@@ -213,8 +218,8 @@ public partial class Dev : Node
             case "screens":
             {
                 // Every slide of the news screens of a province, side by side: screens ID [mood] [anger] [rebels|war]
-                var facts = CityState.Facts.Of(G!.V, G.Orders, int.Parse(a[1])) with { Mood = (Obedience)(a.Length > 2 ? int.Parse(a[2]) : 0), Anger = a.Length > 3 ? float.Parse(a[3]) : 0 }; if (a.Contains("war")) facts = facts with { War = HappeningKind.Battle }; if (a.Contains("rebels")) facts = facts with { Rebels = true };
-                var back = Main.Add(new ColorRect { Color = Colors.Black, ZIndex = 100 }).Fill(); var grid = back.Add(new GridContainer { Columns = 3 }); for (int i = 0; i < 9; i++) { var s = back.Add(new CityScreens()); s.Show(Lore.Regions[int.Parse(a[1])], facts); s.Slide4Test(i); grid.Add(Kit.Picture(s.GetTexture(), 520, Colors.White)).CustomMinimumSize = new(520, 260); } break;
+                var facts = CityState.Facts.Of(G!.V, G.Orders, int.Parse(a[1])) with { Mood = (Obedience)(a.Length > 2 ? int.Parse(a[2]) : 0), Anger = a.Length > 3 ? float.Parse(a[3]) : 0 }; if (a.Contains("war")) facts = facts with { War = HappeningKind.Battle }; if (a.Contains("rebels")) facts = facts with { Rebels = true, Signal = RedRising.Rules.Signal.Stolen, Program = [.. facts.Program.Select(x => x with { Speaker = "helm", Channel = Channel.Net })] };
+                var back = Main.Add(new ColorRect { Color = Colors.Black, ZIndex = 100 }).Fill(); var grid = back.Add(new GridContainer { Columns = 4 }); for (int i = 0; i < 12; i++) { var s = back.Add(new CityScreens()); s.Show(Lore.Regions[int.Parse(a[1])], facts); s.Slide4Test(i); grid.Add(Kit.Picture(new AtlasTexture { Atlas = s.GetTexture(), Region = i < 11 ? new(0, 0, 1024, 512) : new(0, 512, 1024, 512) }, 396, Colors.White)).CustomMinimumSize = new(396, 198); } break;
             }
             case "still":
             {
