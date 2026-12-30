@@ -40,7 +40,7 @@ public sealed partial class CityScreens : SubViewport
     {
         public const float Stay = 8; public float Clock, Hour; public bool Four; readonly Random dice = new(7); float t;
         CityState.Facts f = null!; RegionInfo place = null!; readonly List<Action> slides = []; string[] line = []; Color ink; Story?[] four = []; readonly HcPyramid pyramid = new() { ProcessMode = ProcessModeEnum.Disabled, Black = false };
-        static Font Head => Ui.Title;
+        static Font Head => Ui.Title; const string Order = "Every Color in its place";
 #if DEBUG
         public int Count4Test => slides.Count;
 #endif
@@ -49,7 +49,7 @@ public sealed partial class CityScreens : SubViewport
 
         public void Learn(RegionInfo info, CityState.Facts facts)
         {
-            (f, place) = (facts, info); ink = f.Rebels ? Hc.Live : f.Tint; var all = f.Program; slides.Clear(); four = [.. f.Channels]; string[] said = [.. all.Select(s => s.Headline)]; var words = f.News.Where(n => !said.Contains(n)).ToList();
+            (f, place) = (facts, info); ink = f.Rebels ? Hc.Live : f.Tint; var all = f.Program; slides.Clear(); four = [.. f.Channels]; string[] said = [.. all.Select(s => s.Headline)]; var words = f.News.Where(n => !said.Contains(n) && (f.Rebels || !n.StartsWith(Order))).ToList();   // the pyramid of the Colors says that one already
             line = [.. (f.News.Count > 0 ? f.News : [$"Another day of order in {info.Name}"]).Append($"{info.Name}, {Lore.Of(info.World).Name}")]; foreach (var s in all.Concat(four.OfType<Story>())) HcSmall.Take(HcSmall.Of(s));
             string ruler = f.House is { } h ? "House " + Lore.Of(h).Name : "The House of this city"; Action Tell(int n) => () => Story(all[n]); Action Word(int n) => () => Slogan(words[n % words.Count]);
             if (f.Rebels) { slides.Add(Helm); if (all.Count > 0) slides.Add(Tell(0)); slides.Add(() => Plain("rising", $"{info.Name} is free", "Nobody digs for others today.")); if (all.Count > 1) slides.Add(Tell(1)); slides.Add(Helm); if (all.Count > 2) slides.Add(Tell(2)); if (words.Count > 2) slides.Add(Word(words.Count - 1)); }
@@ -117,7 +117,7 @@ public sealed partial class CityScreens : SubViewport
         /// <summary>The pyramid on black, as every world sees it at the same hour. With nothing to say it stands alone: that is what black screens look like.</summary>
         void Address(string head, string words)
         {
-            Rect(0, 0, Wide, High, Colors.Black); bool alone = head == ""; pyramid.Position = new(alone ? 0 : -272, alone ? 20 : -6); pyramid.Size = new(alone ? Wide : 1024, High - Foot); pyramid.Scale1 = alone ? 1.1f : 1f; pyramid.Visible = true; pyramid.QueueRedraw(); if (alone) return;
+            Rect(0, 0, Wide, High, Colors.Black); bool alone = head == ""; pyramid.Position = new(alone ? 0 : -290, alone ? 20 : -6); pyramid.Size = new(alone ? Wide : 1024, High - Foot); pyramid.Scale1 = alone ? 1.1f : .94f; pyramid.Visible = true; pyramid.QueueRedraw(); if (alone) return;
             Fill(Head, head, new(486, 40, 500, 170), 64, Ui.Text, hang: 1); Ticks(488, 228, 480 * MapGeo.Smooth(.2f, .9f, t), new(1, 1, 1, .55f)); Fill(Ui.SerifItalic, words, new(488, 262, 500, 160), 38, Ui.Silver, hang: 0);
         }
 
@@ -131,10 +131,10 @@ public sealed partial class CityScreens : SubViewport
                 for (int i = 0; i < n; i++)
                 {
                     float u0 = i / (float)n, u1 = (i + 1) / (float)n; float X(float u, float w) => x0 - w + 2 * w * u; var tone = Tone(rows[r][i]) with { A = alpha }; const float g = 2.5f; Vector2[] p = r == 0 ? [new(x0, y0), new(X(1, w1), y1), new(X(0, w1), y1)] : [new(X(u0, w0) + g, y0), new(X(u1, w0) - g, y0), new(X(u1, w1) - g, y1), new(X(u0, w1) + g, y1)]; DrawColoredPolygon(p, tone);
-                    float s = r == 0 ? 30 : 42; var m = new Vector2((X((u0 + u1) / 2, w0) + X((u0 + u1) / 2, w1)) / 2, r == 0 ? y1 - 21 : (y0 + y1) / 2); DrawTextureRect(Ui.Icon(rows[r][i]), new(m - new Vector2(s, s) / 2, new(s, s)), false, (tone.Luminance > .22f ? Ui.Onyx : Colors.White) with { A = alpha });
+                    float s = r == 0 ? 28 : MathF.Min(42, .58f * (w0 + w1) / n); var m = new Vector2((X((u0 + u1) / 2, w0) + X((u0 + u1) / 2, w1)) / 2, r == 0 ? y1 - 21 : (y0 + y1) / 2); DrawTextureRect(Ui.Icon(rows[r][i]), new(m - new Vector2(s, s) / 2, new(s, s)), false, (tone.Luminance > .22f ? Ui.Onyx : Colors.White) with { A = alpha });
                 }
             }
-            Fill(Head, "Every Color in its place", new(536, 60, 460, 260), 70, Ui.Text, hang: .5f); Ticks(538, 340, 440 * MapGeo.Smooth(.2f, .9f, t), new(1, 1, 1, .55f));
+            Fill(Head, Order, new(536, 60, 460, 260), 70, Ui.Text, hang: .5f); Ticks(538, 340, 440 * MapGeo.Smooth(.2f, .9f, t), new(1, 1, 1, .55f));
         }
         static Color Tone(string c) => c switch { "gold" => Ui.Of(Caste.Gold), "silver" => Ui.Of(Caste.Silver), "copper" => Ui.Of(Caste.Copper), "blue" => Ui.Of(Caste.Blue), "gray" => Ui.Of(Caste.Gray), "red" => Ui.Of(Caste.Red), "white" => new("f2f0ea"), "yellow" => new("dcc64a"), "green" => new("4fae78"), "violet" => new("9a6bd8"), "orange" => new("e8842c"), "brown" => new("8a6242"), "obsidian" => new("3c3f48"), _ => new("f08cb4") };
 

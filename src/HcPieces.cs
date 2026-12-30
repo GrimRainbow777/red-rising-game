@@ -112,28 +112,32 @@ public partial class HcPyramid : Control
 /// <summary>The line of short news that runs below every picture. It is written once and then only moved.</summary>
 public partial class HcTicker : Control
 {
-    string tag = "", said = ""; Color metal; readonly Strip strip = new(); readonly Control window = new() { ClipContents = true, MouseFilter = MouseFilterEnum.Ignore }; float x;
+    string tag = "", said = ""; Color metal; readonly Strip strip = new(); readonly HcSheet veil; readonly Control window = new() { ClipContents = true, MouseFilter = MouseFilterEnum.Ignore }; float x;
     public float Speed = 58; public int FontSize = 16; public Color Back = new("0a0b0d");
-    public HcTicker() { MouseFilter = MouseFilterEnum.Ignore; window.AddChild(strip); AddChild(window); Resized += Fit; }
+    /// <summary>For one headline alone: it stands still if there is room for it, and if not it can be read from the beginning before it moves on.</summary>
+    public bool Rests; float rest;
+    public HcTicker() { MouseFilter = MouseFilterEnum.Ignore; veil = new() { Paint = Veil }; window.AddChild(strip); AddChild(window); window.AddChild(veil); veil.Fill(); Resized += Fit; }
     /// <summary>The tag stands still on the left, on a plate of its own color.</summary>
     public void Say(string tag, Color metal, IEnumerable<string> lines)
     {
-        var list = lines.ToList(); string all = tag + "|" + string.Join("|", list); if (all == said) return; said = all; (this.tag, this.metal) = (tag, metal); strip.Lines = list; strip.Ink = Ui.Text; Fit(); QueueRedraw();
+        var list = lines.ToList(); string all = tag + "|" + string.Join("|", list); if (all == said) return; said = all; (this.tag, this.metal) = (tag, metal); strip.Lines = list; strip.Ink = Ui.Text; if (Rests) (x, rest) = (0, 1.5f); Fit(); QueueRedraw();
     }
+    /// <summary>The words come out of the dark and go back into it. No letter is cut by the edge.</summary>
+    void Veil(Control on) { float w = FontSize * 1.6f, h = on.Size.Y; Color a = Back, b = new(Back, 0); on.DrawPolygon([new(0, 1), new(w, 1), new(w, h), new(0, h)], [a, b, b, a]); on.DrawPolygon([new(on.Size.X - w, 1), new(on.Size.X, 1), new(on.Size.X, h), new(on.Size.X - w, h)], [b, a, a, b]); }
     float Plate => tag == "" ? 0 : Ui.Semi.GetStringSize(tag, fontSize: FontSize).X + FontSize * 2;
-    void Fit() { window.Position = new(Plate, 0); window.Size = new(Math.Max(0, Size.X - Plate), Size.Y); strip.High = Size.Y; strip.FontSize = FontSize; strip.Measure(); strip.Size = new(strip.Round * 2 + Strip.Widest, Size.Y); strip.QueueRedraw(); }
-    public override void _Process(double delta) { if (!IsVisibleInTree() || strip.Round <= 0) return; x = (x + (float)delta * Speed) % strip.Round; strip.Position = new(-x, 0); }
+    void Fit() { window.Position = new(Plate, 0); window.Size = new(Math.Max(0, Size.X - Plate), Size.Y); strip.High = Size.Y; strip.FontSize = FontSize; strip.Measure(); strip.Still = Rests && strip.Alone <= window.Size.X - 8 ? window.Size.X : 0; veil.Visible = strip.Still == 0; strip.Size = new(strip.Round * 2 + Strip.Widest, Size.Y); strip.QueueRedraw(); }
+    public override void _Process(double delta) { if (!IsVisibleInTree() || strip.Round <= 0) return; if (strip.Still > 0) { strip.Position = default; return; } if (rest > 0) { rest -= (float)delta; strip.Position = new(-x, 0); return; } x = (x + (float)delta * Speed) % strip.Round; strip.Position = new(-x, 0); }
     public override void _Draw() { DrawRect(new(default, Size), Back); DrawRect(new(0, 0, Size.X, 1), Ui.Faint); if (tag == "") return; DrawRect(new(0, 0, Plate, Size.Y), metal); DrawString(Ui.Semi, new(0, Size.Y / 2 + FontSize * .36f), tag, HorizontalAlignment.Center, Plate, FontSize, Ui.Onyx); }
 
     sealed partial class Strip : Control
     {
-        public const float Widest = 2400; public List<string> Lines = []; public Color Ink; public float High, Round; public int FontSize = 16; const float Air = 26; readonly List<float> starts = [];
+        public const float Widest = 2400; public List<string> Lines = []; public Color Ink; public float High, Round, Still; public int FontSize = 16; public float Alone => Lines.Count == 1 ? Ui.Medium.GetStringSize(Lines[0], fontSize: FontSize).X : 9999; const float Air = 26; readonly List<float> starts = [];
         public Strip() { MouseFilter = MouseFilterEnum.Ignore; }
         /// <summary>A short program is repeated until it is wider than any screen. Its size must say so, because nothing is drawn of a control that has left the screen.</summary>
         public void Measure() { starts.Clear(); Round = 0; foreach (var l in Lines) { starts.Add(Round); Round += Ui.Medium.GetStringSize(l, fontSize: FontSize).X + Air * 2 + FontSize * .7f; } }
         public override void _Draw()
         {
-            if (Round <= 0) return; float y = High / 2 + FontSize * .36f, s = FontSize * .32f;
+            if (Round <= 0) return; float y = MathF.Round(High / 2 + FontSize * .36f), s = FontSize * .32f; if (Still > 0) { DrawString(Ui.Medium, new(MathF.Round((Still - Alone) / 2), y), Lines[0], fontSize: FontSize, modulate: Ink); return; }
             for (float o = 0; o < Round + Widest; o += Round) for (int i = 0; i < Lines.Count; i++) { float x = o + starts[i] + Air + s * 2; DrawColoredPolygon([new(x - Air, High / 2 + s * .9f), new(x - Air + s, High / 2 - s * .9f), new(x - Air + s * 2, High / 2 + s * .9f)], new(Ink, .42f)); DrawString(Ui.Medium, new(x + s, y), Lines[i], fontSize: FontSize, modulate: Ink); }
         }
     }

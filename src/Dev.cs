@@ -225,7 +225,7 @@ public partial class Dev : Node
             case "live":
             {
                 // The HC of a replay over whatever is on the screen, without the map: live [clear|bought|black|stolen] [private] KIND.. (one story after another, made up like those of "replay")
-                var v = G!.V; await Do(["signal", a.Length > 1 ? a[1] : "clear"]); G.FindChildren("*", "", true, false).OfType<HcLive>().FirstOrDefault(l => l.GetParent() == G)?.QueueFree();
+                var v = G!.V; Teach.Hints = false; await Do(["signal", a.Length > 1 ? a[1] : "clear"]); G.FindChildren("*", "", true, false).OfType<HcLive>().FirstOrDefault(l => l.GetParent() == G)?.QueueFree();
                 var all = v.Happenings.Where(h => a.Length < 3 || a.Contains(h.Kind.ToString())).ToList(); if (all.Count == 0) all = v.Happenings.ToList(); if (a.Contains("private")) all = [.. all.Select((h, i) => i % 2 == 1 ? h with { Only = v.Seat } : h)]; var hc = G.Add(new HcLive()); hc.Begin(v, all.Count); G.GetChildren().OfType<Control>().First(c => c.GetChildCount() > 6 && c is not MapStage).Visible = false;
                 GD.Print("live: " + string.Join(" | ", all.Select(h => $"{h.Kind} {HcLive.Reading(v, h):0.0}")));
                 _ = Run(); break;
