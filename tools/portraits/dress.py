@@ -96,7 +96,7 @@ def coat(s, key="coat", stuff="wool", pad=True, thick=.007, sleeve=.007, close=.
     p = S.fall(key + "2", A @ p, q, g, stuff, 14, rest=A @ rest, hold=np.where(h2 > .99, 1, h2), press=A @ pr, **k); B, q = D.split(q, len(p)); C = (B @ A).tocsr(); p = B @ p; at = C @ at
     if detail > 1: E, q = D.split(q, len(p)); C = (E @ C).tocsr(); p, at = E @ p, E @ at
     m = np.sign(at[:, 0]); x = np.abs(at[:, 0]); sh = abs(b.shoulder_l[0]); z0, z1 = b.shoulder_l[2] + .05, b.shoulder_l[2] - .10; t = np.clip((z0 - at[:, 2]) / (z0 - z1), 0, 1); hole = sh + .014 - .050 * np.sin(t * np.pi / 2) ** 1.5 - .008 * np.sin(t * np.pi); arm = np.minimum((x - hole) * .96, (C @ a - .22) * .12)
-    r = T.Skin(p, q, x=at[:, 0], y=at[:, 1], z=at[:, 2], neck=C @ nk + TUCK, arm=arm, a=C @ a, uv=_grain(at, C @ a, b)); r.S = C; return r
+    r = T.Skin(p, q, x=at[:, 0], y=at[:, 1], z=at[:, 2], neck=C @ nk + TUCK, arm=arm, a=C @ a, uv=_grain(at, C @ a, b)); r.S = C; r.p = r.p - r.n * (.0045 * np.clip(1 - r.v["neck"] / TUCK, 0, 1.5) * (np.abs(r.v["neck"]) < .02))[:, None]; return r     # what goes on under the collar sinks behind it
 
 
 def _grain(at, a, b):
@@ -109,7 +109,8 @@ def roll(l, r): return T.tube(l, r, 8)
 
 def layer(s, name, skin, val, stuff, lift=.0024, edge=None, edge_r=None, piping=None, pipe_r=.0015, soft=(), more=(), stitch=None, inset=.005):
     """A second piece of cloth on a coat: cut out where val > 0, lifted, with a rolled or piped edge. more: values that cut it too. soft: values where it runs into the coat without an edge."""
-    k = skin.clip(val); up = np.ones(len(k.p))
+    if "neck" in skin.v: skin = skin.clip(skin.v["neck"] - TUCK * .7)      # only the coat goes on under the collar, a second layer would push through it
+    k = skin.clip(val)
     for v in (*more, *soft): k = k.clip(v)
     up = np.ones(len(k.p))
     for v in soft: t = np.clip(k.v[v] / .02, 0, 1); up *= t * t * (3 - 2 * t)
@@ -125,7 +126,7 @@ def layer(s, name, skin, val, stuff, lift=.0024, edge=None, edge_r=None, piping=
 
 # ------------------------------------------------------------ collars
 
-TUCK = .005                                      # so far the cloth goes on under the seam of the collar
+TUCK = .003                                      # so far the cloth goes on under the seam of the collar
 
 
 class Collar:

@@ -198,13 +198,16 @@ def tones(name):
 GRAY = [0.]  # share of white hairs on the head that is being made
 
 
+RIM = np.array([.53, .82, .22])   # where the cold lamp behind the head stands (studio.lights). Hair lets so much of it through that brown would turn to cream, so the strands on that side are darker.
+
+
 def tint(rng, tone, P, lock=None, root=.62, tip=1.12, spread=.5):
     """Colors (n, K, 3): every lock and every strand has its own place between the dark and the light tone, roots are darker and tips paler. Light hair is lifted over its true color, for the light that would wander about in it."""
     n, K = P.shape[:2]; u = np.linspace(0, 1, K)[None, :, None]; d, m, l = tones(tone); x = rng.normal(0, .3, n) * spread
     if lock is not None: x += rng.normal(0, .40, lock.max() + 1)[lock] * spread
     # Neighbors share a tone, in streaks two or three millimeters wide: finer than a lock, but wide enough to be seen.
     _, j = np.unique(np.floor(P[:, 0] / .0026).astype(int) @ np.array([1, 4001, 16008001]), return_inverse=True); x += np.clip(rng.normal(-.05, .62, j.max() + 1), -1.6, 1.1)[j] * spread
-    x = np.clip(x, -1, 1)[:, None]; c = np.where(x < 0, mix(m, d, -x), mix(m, l, x)); g = (GRAY[0] > 0) & (rng.normal(0, .15, j.max() + 1)[j] + rng.random(n) < GRAY[0]); c[g] = mix(c[g], np.array([.80, .78, .74]), .85); return np.clip(c[:, None] * mix(root, 1, ease(0, .3, u)) * mix(1, tip, u ** 2) * (1 + .8 * ease(.05, .65, m.mean())), 0, 1.7)
+    x = np.clip(x, -1, 1)[:, None]; c = np.where(x < 0, mix(m, d, -x), mix(m, l, x)); g = (GRAY[0] > 0) & (rng.normal(0, .15, j.max() + 1)[j] + rng.random(n) < GRAY[0]); c[g] = mix(c[g], np.array([.80, .78, .74]), .85); return np.clip(c[:, None] * mix(root, 1, ease(0, .3, u)) * mix(1, tip, u ** 2) * (1 + .8 * ease(.05, .65, m.mean())) * (1 - (.62 - .40 * ease(.05, .65, m.mean())) * ease(.1, .75, unit(P - C0) @ RIM)[..., None]), 0, 1.7)
 
 
 def width(n, K, r=.00011, tip=.35, rng=None, root=.8):
@@ -397,7 +400,7 @@ def side_part(H, rng, tone, S, n=54000, line="man", part=.026, volume=1., **o):
     R = H.roots(rng, n, scalp(line)); u = skull(H, R["p"]); s = np.sign(part); lid = part + .0025 * np.sin(R["r"][:, 1] * 70); other = (R["r"][:, 0] * s < lid * s) & (u[:, 1] < .55); gap = np.abs(R["r"][:, 0] - lid) < .0011; keep = ~(gap & (u[:, 2] > .3) & (u[:, 1] < .35)); R = {k: v[keep] for k, v in R.items()}; u, other = u[keep], other[keep]
     top = ease(.3, .75, u[:, 2]); front = ease(.2, .85, -u[:, 1]) * top; go = np.where(other, -s, s)
     def way(x, y, z, w): t = ease(.25, .7, z) * ease(.75, .1, y); return mix(w, vec(go, .55 + .25 * (y < -.3), .12), t[:, None])
-    near = ease(.0, .022, np.abs(R["r"][:, 0] - part)); R["s"] = go; short(H, rng, S, tone, R, np.where(other, mix(.028, .098, top), mix(.026, .05, top)), volume * (mix(.0038, .010, top) + np.where(other, .009 * front, 0)) * mix(.35, 1, near), lift=np.where(other, .2 + .1 * top + .3 * front, .18) * mix(.3, 1, near), bend=mix(.008, .018, front), way=way, down=.7, astray=.10, wave=.0025, tight=mix(.45, 1, top)); return scalp(line)
+    near = ease(.0, .022, np.abs(R["r"][:, 0] - part)); R["s"] = go; short(H, rng, S, tone, R, np.where(other, mix(.028, .098, top), mix(.026, .05, top)), volume * (mix(.0038, .010, top) + np.where(other, .009 * front, 0)) * mix(.35, 1, near), lift=np.where(other, .2 + .1 * top + .3 * front, .18) * mix(.3, 1, near), bend=mix(.008, .018, front), way=way, down=.7, astray=.10, wave=.0025, tight=np.where(other, mix(.45, 1, top), .4)); return scalp(line)
 
 
 @style
@@ -462,9 +465,9 @@ def thin(H, rng, tone, S, n=26000, line="receding", length=.055, **o):
 
 
 @style
-def wreath(H, rng, tone, S, n=24000, **o):
+def wreath(H, rng, tone, S, n=30000, **o):
     """Bald on top, a short ring of hair round the back."""
-    f = scalp("receding", 5, 2); g = lambda th, ph, r: f(th, ph, r) * ease(9, -5, ph - np.interp(th, [58, 66, 80, 105, 140, 180], [2, 9, 18, 22, 19, 14])); R = H.roots(rng, n, g); short(H, rng, S, tone, R, np.full(len(R["p"]), .022), .0045, n=300, small=1800, down=.8, astray=.2, share=.05, far=.006, tight=.6); return lambda th, ph, r: g(th, ph, r) * .7
+    f = scalp("receding", 5, 2); edge = lambda th, ph: ph - np.interp(th, [58, 66, 80, 105, 140, 180], [2, 9, 18, 22, 19, 14]); g = lambda th, ph, r: f(th, ph, r) * ease(13, -7, edge(th, ph)); R = H.roots(rng, n, g); back = ease(62, 112, R["th"]); L = mix(.0075, .026, back) * mix(.45, 1, ease(8, -10, edge(R["th"], R["ph"]))) * rng.uniform(.6, 1.1, len(back)); short(H, rng, S, tone, R, L, .0012 + .10 * L, n=420, small=2600, down=.75, astray=.16, lift=.22, share=.05, far=.005, tight=mix(.25, .55, back), r=.0001, tip=.2); return lambda th, ph, r: g(th, ph, r) * .7
 
 
 @style

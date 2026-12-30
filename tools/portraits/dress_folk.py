@@ -193,8 +193,8 @@ def livery(s, silk=False):
     q, n = c.at(np.array([.068]), np.array([.5]), c.thick / 2); pin(s, q[0], n[0], .019, "shield", name="badge"); [s.add("shoulder seam", T.tube(l.even(.002, 3), .0011, 7), pipe) for l in body.lines("s1", 0., .05)]
 
 
-def collar_plain(s, c, stuff, thick=.002, name="inner collar"):
-    e0, e1 = c.ends(); u = np.linspace(e0, e1, 240); t = c.top(u)[:, None] * np.linspace(.25, 1, 12)[None]; U = np.repeat(u[:, None], 12, 1)
+def collar_plain(s, c, stuff, thick=.002, name="inner collar", low=.25):
+    e0, e1 = c.ends(); u = np.linspace(e0, e1, 240); t = c.top(u)[:, None] * np.linspace(low, 1, 12)[None]; U = np.repeat(u[:, None], 12, 1)
     for d in (1, -1): p, n = c.at(U, t, d * thick / 2); q = T.grid(240, 12); s.add(name, (p.reshape(-1, 3), q if d > 0 else q[:, ::-1], np.stack([U * c.len, t * c.height(U)], -1).reshape(-1, 2)), stuff)
     s.add(name, T.tube(c.edge(), thick * .55, 8), stuff); s.top = max(s.top, c.rows[-1][:, 2].max())
 
@@ -229,7 +229,7 @@ def brocade(s, figure=None, ground=None, chain=True):
     op = np.where(front, ax - .070 * smooth(z, pit[2] - .30, pit[2] + .02) - .004, .05); k.v["open"] = op; coat_ = k.clip("neck").clip("open"); s.add("coat", coat_.moved(.0030), br); s.cover.append(under(s)); [s.add("coat edge", T.tube(l.even(.002, 3), .0018, 8, lift=.0030), sat) for l in coat_.rims(.05, "open")]; inner = whole.moved(-.0010); inner.v = whole.v; inner.v["ves"] = np.where(front, .10 - ax, -.05); ve = inner.clip("neck").clip("ves"); s.add("waistcoat", ve, vest); ve.v["m"] = ve.v["x"]; l = downward(longest(ve.lines("m", 0.))); buttons(s, spots(l.even(.002, 3), .100, .026), .0058, "dome")
     # Lapels: a shawl of satin that rolls over at the neck and runs down along the opening.
     wide = .026 + .040 * smooth(pit[2] + .03 - z, 0, .10) * smooth(z, pit[2] - .34, pit[2] - .10); k.v["lap"] = np.minimum(np.where(front, wide - op, .034 - k.v["neck"]), .2); lp = layer(s, "lapel", k.clip("neck").clip("open"), "lap", sat, .0085, edge_r=.0036, more=("open",)); [s.add("lapel piping", T.tube(l.even(.002, 3), .0011, 7, lift=.0008), ("thread", dict(color=p.trim))) for l in lp.lines("lap", .0055, .05)]
-    c = collar(s, whole, sat, None, .0062, h=.040, back=.062, gap=.125, round_=.030, lean=-.05, flare=.16, tight=.014); s.collar = c; i = Collar(s, whole, h=.050, back=.054, gap=.004, round_=.010, lean=.10, tight=.006); collar_plain(s, i, shirt_, .002); cravat(s, whole, ("silk", dict(color="#e9e3d6", rough=.40, crumple=.12)), p)
+    c = collar(s, whole, sat, None, .0062, h=.040, back=.062, gap=.125, round_=.030, lean=-.05, flare=.16, tight=.014); s.collar = c; i = Collar(s, whole, h=.050, back=.054, gap=.004, round_=.010, lean=.10, tight=.006); collar_plain(s, i, shirt_, .002, low=0.); cravat(s, whole, ("silk", dict(color="#e9e3d6", rough=.40, crumple=.12)), p)
     if chain: q0 = whole.shot(.062, pit[2] - .115, -1, .012)[0]; q1 = whole.shot(-.006, pit[2] - .150, -1, .004)[0]; t = np.linspace(0, 1, 60)[:, None]; w = q0 + (q1 - q0) * t; w[:, 2] -= .028 * 4 * (t * (1 - t))[:, 0]; w = whole.lay(w, .006); s.add("watch chain", T.rope(T.Line(*w), .0015, 2, .0055), ("metal", dict(color=p.trim, rough=.2)))
     q, n = lp.shot(.076, pit[2] - .055, -1, .003); sign(s, q, n, .023, metal=p.trim)
 

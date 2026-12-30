@@ -118,8 +118,8 @@ def velvet(color, seams=(), crush=.5):
 def silk(color, rough=.34, seams=(), second=None, crumple=.10):
     """Satin: long soft lights that run across the threads, broken by threads of uneven thickness, or it would be latex. second: the color of the other thread, seen at the edge of folds (shot silk)."""
     g = G("silk"); u, o = g.uv(), g.obj(); slub = g.add(g.noise(g.scale(u, 1, .035), .0016, 3., .7), g.mul(g.noise(g.scale(u, .05, 1), .0022, 2., .6), .6)); c = rgb(color); face = g.n("LayerWeight", .45).outputs[1]; far = rgb(second) if second else tuple(min(1, x * 1.25 + .01) for x in c); col = g.mix(g.step(face, .2, .9), c, far); col = g.mix(g.mul(g.noise(o, .05, 3.), .3), col, tuple(x * .7 for x in c)); col = g.mix(g.mul(g.step(slub, .62, 1.0), .22), col, tuple(x * .55 for x in c))
-    nrm = g.bump(g.add(g.mul(g.noise(o, .026, 2., .45, .4), crumple), g.mul(slub, .05)), .004); nrm = g.seams(seams, before=nrm) if seams else nrm
-    g.set(Base_Color=col, Metallic=.06, Roughness=g.add(rough + .13, g.mul(slub, .10)), Anisotropic=.45, Specular_IOR_Level=.45, Sheen_Weight=.4, Sheen_Tint=far, Sheen_Roughness=.3, Normal=nrm); return g.mat
+    nrm = g.bump(g.add(g.mul(g.noise(o, .026, 2., .45, .4), crumple), g.mul(slub, .024)), .004); nrm = g.seams(seams, before=nrm) if seams else nrm
+    g.set(Base_Color=col, Metallic=.12, Roughness=g.add(rough + .01, g.mul(slub, .10)), Anisotropic=.5, Specular_IOR_Level=.55, Sheen_Weight=.3, Sheen_Tint=far, Sheen_Roughness=.3, Normal=nrm); return g.mat
 
 
 @_once("linen")
