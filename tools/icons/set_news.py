@@ -6,11 +6,9 @@ def hc_society():
     """The sign of the Society: the pyramid, a bar along each of its three faces, and a circle around all of it."""
     core = tri(48, 68.5, 61.5); bars = join(*[turn(rect(-9, 68.5, 105, 76.5), a) for a in (0, 120, 240)]) & disc(48, 48, 35.5); return join(ring(48, 48, 42, 7), tri(48, 63.5, 46.5)), bars - core
 def hc_legions():
-    """The standard of a legion: the pyramid between the wings of the Society, a crossbar with tassels, and a disc on the pole."""
-    top = tri(48, 37, 31); wing = []
-    for y, x in ((9, 6), (20, 12), (31, 18)): wing.append(poly((x, y), (40, y), (40, y + 6.5), (x + 6.5 / math.sqrt(3), y + 6.5)))
-    wing = cut(join(*wing), top); tassel = poly((17, 53.5), (27, 53.5), (27, 73), (22, 78), (17, 73))
-    return join(top, wing, flip(wing), rect(14, 42, 82, 48.5), disc(48, 66, 12.5), rect(44, 74, 52, 90)), join(tassel, flip(tassel))
+    """The cloth of a legion, with the helmet of the Grays cut out of it, a fringe, and the pyramid on top."""
+    helm = join(disc(48, 57, 17) & rect(0, 0, 96, 57), poly((31, 57), (65, 57), (65, 63), (56.5, 77), (39.5, 77), (31, 63))) - poly((36, 56), (60, 56), (60, 62), (51.2, 62), (51.2, 80), (44.8, 80), (44.8, 62), (36, 62))
+    fringe = [rect(16 + i * 11.6, 80, 22 + i * 11.6, 90) for i in range(6)]; l, r = sides(join(rect(16, 36, 80, 81), *fringe) - helm); return join(tri(48, 20.5, 14.5), rect(6, 25, 90, 31.5)) | l, r
 def hc_circuit():
     """A duel seen from above: a razor that is stiff, and one that is a lash and closes the ring around it."""
     lit, shade = place(razor(84, 14, 20, 32), 48, 6, 90); b = lit | shade; pts = [polar(48, 48, 34, a) for a in range(24, -253, -3)]; whip = ribbon(pts, lambda t: max(.4, 13 * (1 - t) ** .5))

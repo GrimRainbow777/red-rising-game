@@ -159,28 +159,28 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | `cause` | a just cause for war | rivals, hints (was `claim`) | the white glove, thrown: cuff up, fingers down |
 | `grudge` | does not forget a broken word | rivals (was `lock`) | the signet ring of `influence`, broken into two pieces |
 
-## Set 5, `set_news.py`: the HC, trade, and what happens in the mines
+## Set 5, `set_news.py`: the HC, trade, and what happens in the mines (done)
 | name | notion | where | shows |
 |---|---|---|---|
 | `hc_society` | the channel of the Society | HC, first channel | the sign of the Society as the books describe it: the pyramid, a bar along each of its three faces, a circle around it |
-| `hc_legions` | the channel of the legions | HC | a standard of the legions: a pole, the pyramid on top, wings, a wreath, a crossbar with two tassels |
-| `hc_circuit` | the dueling circuit | HC | the Bleeding Place from above: a ring broken on both sides, two razors point to point in it |
-| `hc_net` | the holoNet, where nobody holds the pen | HC, in the red of the Rising | a net of five nodes and straight lines, one node torn out and lit |
+| `hc_legions` | the channel of the legions | HC | the cloth of a legion on a crossbar, the closed helmet of a Gray cut out of it, a fringe of ticks below, the pyramid on top (wings on a pole belong to `lead`) |
+| `hc_circuit` | the dueling circuit | HC | a razor upright in a ring, and the ring is a second razor, a lash that closes around it: the Bleeding Place from above |
+| `hc_net` | the holoNet, where nobody holds the pen | HC, in the red of the Rising | a net of nodes and straight lines in the shape of the pyramid, its top torn out |
 | `live` | live pictures | HC, badge | a triangle that points right in the middle, two arcs on each side |
-| `archive` | earlier turns | HC (was `news`) | three holoCubes, the thumb-sized prisms of the books, in a row, one of them glows upward |
-| `screens` | the public screens in your lands | HC "Who owns the screens", rivals, news, help | two tall street screens at an angle, a small crowd of three heads below |
+| `archive` | earlier turns | HC (was `news`) | three pictures of the HC one behind the other, a triangle that points back in the first |
+| `screens` | the public screens in your lands | HC "Who owns the screens", rivals, news, help | two street screens at an angle with the pyramid on both, a crowd of three below |
 | `screens_buy` | buying the channels | orders (was `standing`) | the holoCan with a coin in front of it |
-| `screens_bend` | bending the story | orders (was `cunning`) | the holoCan, the pyramid in it is bent to one side |
-| `screens_black` | blacking out the screens | orders (was `hidden`) | the holoCan with solid faces, one thin lit line across |
+| `screens_bend` | bending the story | orders (was `cunning`) | the holoCan, a silver stylus writes on it |
+| `screens_black` | blacking out the screens | orders (was `hidden`) | the holoCan, struck out by a bar |
 | `signal` | an unlawful broadcast, the Rising steals the signal | event, news | a mast like the Sigil of the Greens, its waves jagged and not round |
-| `letter` | a message, answers to messages, a letter from Luna | events, help (was `news`, `influence`) | a rolled letter at 30 degrees, a round seal with the sign of a House, two ribbons. A finished draft lies in `drafts.py` |
-| `sell` | selling helium-3 | orders, trade (shared its picture with `bribe`) | the fuel cell on the left, an arrow to a coin on the right, the coin lit |
-| `buy` | buying helium-3 | orders, trade (was `helium`) | the coin on the left, an arrow to the fuel cell on the right, the cell lit |
-| `quota` | the quota of the mines | Colors, orders, help (was `mine`) | a tall gauge beside a drill tooth, three marks, filled to the second |
-| `cruelty` | cruel means in general | province, help, news (was `mine`, `hidden`) | a mine lift going down into a dark shaft, its lamp out: a cage on a cable |
-| `plague` | a false plague | orders (was `mine`) | a vial with a drop in it, a bar across its neck |
-| `vipers` | planted vipers, pitvipers | orders, event (was `mine`) | a pitviper that rears up, an S of straight pieces, two fangs |
-| `gas` | gas in the shafts | orders (was `mine`) | a vent with three slots, three waves rising from it |
+| `letter` | a message, answers to messages, a letter from Luna | events, help (was `news`, `influence`) | a folded letter. Its flap is the triangle of a House, a round seal holds the tip |
+| `sell` | selling helium-3 | orders, trade (shared its picture with `bribe`) | three balls of helium-3 in the shade above, an arrow down to a coin in front (what you get is lit and in front) |
+| `buy` | buying helium-3 | orders, trade (was `helium`) | the coin in the shade above, an arrow down to three balls of helium-3 in front |
+| `quota` | the quota of the mines | Colors, orders, help (was `mine`) | a drill beside a rule with its marks |
+| `cruelty` | cruel means in general | province, help, news (was `mine`, `hidden`) | a back with three marks of the lash |
+| `plague` | a false plague | orders (was `mine`) | a germ with the mark of the Society in it |
+| `vipers` | planted vipers, pitvipers | orders, event (was `mine`) | a pitviper that rears up, an S with a light back and a dark belly, two fangs |
+| `gas` | gas in the shafts | orders (was `mine`) | the end of a pipe in the wall, two curls of gas come out of it |
 
 ## Set 6, `set_laws.py`: the nine reforms and the events
 Sigils stay where a Color speaks: the Coppers bring the books, the Blues report from the fleet, the oldest families invite in gold, a gift from Luna comes in silver.
