@@ -26,10 +26,10 @@ house("augustus",
     m1=(101, 26, 1, "swept", "ash_gold", armor(), dict(ornament="laurel")), m2=(102, 38, 2, "slick", "bronze", caped("armor"), dict(beard="short_full")), m3=(143, 52, 1, "slick", "ash_gold", coat("guard", medals=True), dict(beard="stubble", shape={"cheek-volume": -.5, "cheek-bones": .4, "nose-hump": .3})),
     m4=(104, 23, 0, "curly", "honey", caped(), dict(stubble=.03)), m5=(105, 41, 3, "side_part", "bronze", coat("court"), dict(beard="pointed")), m6=(106, 71, 1, "thin", "gray_blond", toga()),
     f1=(111, 35, 1, "chignon", "ash_gold", armor()), f2=(112, 24, 2, "braid", "honey", caped("armor")), f3=(113, 51, 0, "undercut", "ash_gold", coat("guard", cord=True)),
-    f4=(114, 27, 0, "long_waves", "honey", gown()), f5=(115, 40, 3, "braided_crown", "bronze", coat("court")), f6=(116, 68, 1, "half_up", "gray_blond", toga()))
+    f4=(114, 27, 0, "jaw", "honey", gown()), f5=(115, 40, 3, "braided_crown", "bronze", coat("court")), f6=(116, 68, 1, "half_up", "gray_blond", toga()))
 house("bellona",
     m1=(201, 27, 1, "curly", "honey", armor()), m2=(202, 36, 3, "curly", "bronze", caped("armor"), dict(beard="short_full")), m3=(203, 50, 1, "swept", "ash_gold", coat("hussar", medals=True), dict(beard="moustache")),
-    m4=(204, 22, 2, "curly", "ash_gold", coat("hussar"), dict(stubble=.02)), m5=(205, 43, 1, "shoulder", "honey", caped(), dict(beard="stubble")), m6=(206, 69, 2, "side_part", "gray_blond", toga(), dict(beard="full")),
+    m4=(224, 22, 2, "curly", "ash_gold", coat("hussar"), dict(stubble=.02)), m5=(205, 43, 1, "shoulder", "honey", caped(), dict(beard="stubble", shape={"cheek-volume": -.3, "head-fat": -.3})), m6=(206, 69, 2, "side_part", "gray_blond", toga(), dict(beard="full")),
     f1=(211, 32, 1, "long_curls", "honey", armor()), f2=(212, 24, 3, "braid", "bronze", caped("armor")), f3=(213, 52, 2, "chignon", "ash_gold", coat("hussar")),
     f4=(214, 26, 0, "half_up", "honey", gown()), f5=(215, 39, 2, "long_curls", "bronze", caped()), f6=(216, 66, 1, "braided_crown", "gray_blond", toga()))
 house("julii",
