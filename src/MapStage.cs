@@ -26,6 +26,15 @@ public partial class MapStage : Control
     public bool Flat { get; set; }
     /// <summary>The part of this control that no panel covers. The planet is centred and sized to fit in it.</summary>
     public Rect2 Clear { get => clear; set => clear = value; }
+    /// <summary>The place of a note that lies over the map for a while, on the canvas. Marks and names step out from under it.</summary>
+    public Rect2 Aside { get; set; }
+    Rect2 aside, asideFull; float asideOn;
+    /// <summary>The note comes and goes, so the room it takes grows and shrinks from below, and the marks glide out of its way and back.</summary>
+    void Dodge(float dt)
+    {
+        float to = Aside.Size.X > 0 ? 1 : 0; if (to == 1 && asideFull != Aside) (asideFull, dirty) = (Aside, true); if (asideOn == to && !dirty) return; if (asideOn != to) dirty = true;
+        asideOn = Mathf.MoveToward(asideOn, to, dt * 3.5f); float e = MapGeo.Ease(asideOn); aside = e <= 0 ? default : new(asideFull.Position + new Vector2(0, asideFull.Size.Y * (1 - e)), new(asideFull.Size.X, asideFull.Size.Y * e));
+    }
     /// <summary>Menu mode: a slowly turning planet and nothing else.</summary>
     public bool Showcase { get => showcase; set { showcase = value; MouseDefaultCursorShape = CursorShape.Arrow; hover = Hot.None; if (value && Current == null && !everShown) Callable.From(() => { if (showcase && Current == null && !everShown) ShowWorld(World.Mars, true); }).CallDeferred(); Refresh(); } }
     Rect2 clear; bool showcase, everShown;

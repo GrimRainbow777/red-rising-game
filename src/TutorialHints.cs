@@ -54,11 +54,12 @@ public partial class Hints : Control
     public static bool Wanted(GameScreen g) => Teach.Hints && g.Match.Lesson == null && !g.V.Over && g.Match.HumanSeats.Count == 1;
     public override void _Ready() { this.Fill(); this.Add(card).Visible = false; var s = Kit.Slab(12); s.ShadowSize = 18; card.AddThemeStyleboxOverride("panel", s); }
 
+    public override void _ExitTree() { if (IsInstanceValid(g) && IsInstanceValid(g.Map)) g.Map.Aside = default; }
     public override void _Process(double delta)
     {
         if (!IsInstanceValid(g) || g.V.Over) { card.Visible = false; if (IsInstanceValid(g) && g.V.Over) { Teach.Hints = false; QueueFree(); } return; }
         if (!Teach.Hints) { QueueFree(); return; }
-        bool calm = !g.Busy && !g.Map.Playing; card.Visible = calm && left > 0; if (!calm) return;
+        bool calm = !g.Busy && !g.Map.Playing; card.Visible = calm && left > 0; g.Map.Aside = card.Visible ? card.GetGlobalRect() : default; if (!calm) return;
         // Once a new turn has begun, an old note can be wrong.
         if (left > 0 && now != null && told != g.V.Turn) { told = g.V.Turn; if (!now.When(g)) { left = 0; rest = 1.5; card.Visible = false; } }
         if (left > 0) { if (!card.GetGlobalRect().HasPoint(GetGlobalMousePosition())) left -= delta; if (left <= 0) rest = 7; Place(); return; }

@@ -175,5 +175,5 @@ public partial class MapStage
         for (float y = box.Position.Y + 2; y < box.End.Y; y += 4) l.DrawRect(new(box.Position.X, y, 2 * w, 1), Colors.Black.Alpha(.22f * shown)); l.DrawRect(box, (rising ? Hc.Live : Ui.Silver).Alpha(.85f * shown), false, 1.2f);
     }
     /// <summary>The sign of the Rising over a hidden city that has come up into the light.</summary>
-    void Raised(Layer l, Vector2 at) { float t = actTime, up = MapGeo.Smooth(.9f, 1.8f, t), r = 38 * (1 + .06f * MathF.Max(0, MathF.Sin(t * 10))); l.DrawTextureRect(MapArt.Smooth(Ui.Icon("rising")), new Rect2(at + new Vector2(-r, -r - 20 - 62 * up), 2 * r * Vector2.One), false, Ui.RebelRed.Lightened(.12f).Alpha(up * MapGeo.Smooth(act!.Length, act.Length - .3f, t))); }
+    void Raised(Layer l, Vector2 at) { float t = actTime, up = MapGeo.Smooth(.9f, 1.8f, t), r = 50 * (1 + .06f * MathF.Max(0, MathF.Sin(t * 10))); l.DrawTextureRect(MapArt.Smooth(Ui.Crest("rising")), new Rect2(at + new Vector2(-r, -r - 20 - 62 * up), 2 * r * Vector2.One), false, Colors.White.Alpha(up * MapGeo.Smooth(act!.Length, act.Length - .3f, t))); }
 }

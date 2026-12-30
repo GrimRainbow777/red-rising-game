@@ -61,7 +61,7 @@ public partial class MapStage
 
     void Standing(float seen)
     {
-        float k = MathF.Exp((float)zoom.X * .85f); int great = Flagship();
+        float k = MathF.Exp((float)zoom.X * .85f) * (surface ? 1 - .3f * MapGeo.Ease(Unrolled) : 1); int great = Flagship();   // smaller on the flat map, where all provinces are in sight
         foreach (var m in marks)
         {
             var v = View!.Regions[m.Region]; int owner = OwnerOf(m.Region); if (owner < 0 || m.Vis < .05f) continue; var ships = Squadron(was.ContainsKey(m.Region) ? null : v.Troops, m.Region == great); var paint = OwnerPaint(owner); float s = m.Vis * seen;

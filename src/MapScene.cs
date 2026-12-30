@@ -130,7 +130,8 @@ public partial class MapStage
     {
         if (coming?.Picture is { } map)
         {
-            var old = realm ?? coming; Color[] Tints(int[] owner) => owner.Select(o => o == Region.Minor ? Ui.Neutral.Alpha(0) : OwnerColor(o)).ToArray(); turnover = realm == null ? 1 : 0; spread = 0; realm = coming; coming = null;
+            var old = realm ?? coming; Color[] Tints(int[] owner) => owner.Select(o => o == Region.Minor ? Ui.Neutral.Alpha(0) : OwnerColor(o).Alpha(o == Region.Rebels ? .92f : o == View?.Seat ? .96f : 1)).ToArray();   // the alpha also says who it is, because not every eye tells red from gold
+            turnover = realm == null ? 1 : 0; spread = 0; realm = coming; coming = null;
             skin.SetShaderParameter(Param.RealmWas, old.Picture!); skin.SetShaderParameter(Param.OwnersWas, Tints(old.Owner)); skin.SetShaderParameter(Param.Realm, map); skin.SetShaderParameter(Param.Owners, Tints(realm.Owner));
         }
         else if (coming != null) return;
@@ -178,18 +179,18 @@ public partial class MapStage
                 if (r <= best) continue; best = r; p.R = r; p.Globe = mid + new Vector2(-(right - 1) / 2, (top - 1) / 2) * r; spotsGlobe[0] = new(p.Globe.X + x * r, p.Globe.Y - y * r, size * r / extent);
             }
             // The flat map: the station stands above its right end, or beside it on a wide screen.
-            // Above the map its marker stands to the left of it, so that all the height is left for the map.
-            float v = Math.Clamp(S * .10f, 42, 90), label = 26, above = Math.Min(W * .97f, (H - 2 * v - label - 14) * Shape), beside = Math.Min((W - 2 * Math.Max(v, 62) - 34) * .985f, H * .95f * Shape);
+            // Above the map its marker stands to the left of it, and the station itself hangs over the empty corner, so that all the height is left for the map.
+            float v = Math.Clamp(S * .10f, 42, 90), label = -.62f * v, above = Math.Min(W * .97f, (H - 2 * v - label - 14) * Shape), beside = Math.Min((W - 2 * Math.Max(v, 62) - 34) * .985f, H * .95f * Shape);
             stacked = above >= beside; if (stacked) { p.Wide = above; p.Tall = Stretch(H - 2 * v - label - 14, above); float high = above / Shape * p.Tall, tall = 2 * v + label + high; p.Map = new(mid.X, mid.Y - tall / 2 + 2 * v + label + high / 2); spotsMap[0] = new(mid.X + above / 2 - Math.Max(v, 62) - 6, mid.Y - tall / 2 + v, v / extent); }
             else { p.Wide = beside; p.Tall = Stretch(H * .95f, beside); float side = 2 * Math.Max(v, 62) + 34; p.Map = new(mid.X - side / 2, mid.Y); spotsMap[0] = new(p.Map.X + beside / 2 + side / 2 + 4, mid.Y - 34, v / extent); }
             return p;
         }
         // Moons around a gas giant, as fractions of the free space. The last number is the radius of the moon.
         (int Id, float X, float Y, float R)[] at = w == World.Belt ? [(Lore.Hildas, .240f, -.120f, .185f), (Lore.Ceres, -.250f, .085f, .185f)] : w == World.Jupiter
-            ? [(Dockyards, .315f, -.200f, .067f), (GanymedeMoon, .315f, -.200f, .067f), (Lore.Io, -.305f, .250f, .080f), (Lore.Europa, -.02f, .305f, .070f), (Lore.Callisto, .345f, .245f, .080f)]
+            ? [(Dockyards, .315f, -.200f, .067f), (GanymedeMoon, .315f, -.200f, .067f), (Lore.Io, -.305f, .250f, .080f), (Lore.Europa, -.02f, .262f, .066f), (Lore.Callisto, .345f, .245f, .080f)]
             : [(Lore.Titan, .335f, .225f, .100f), (Lore.Iapetus, -.315f, .200f, .078f), (Lore.Enceladus, .315f, -.30f, .068f)];
         float spare = Math.Clamp(W / H, 1, 1.9f);
-        if (Hollow(w)) p.R = .30f * S; else if (w == World.Jupiter) { p.Globe = mid + new Vector2(-.13f * W, -.10f * H); p.R = .315f * S; } else { p.Globe = mid + new Vector2(-.07f * W, -.09f * H); p.R = Math.Min(.172f * W, .235f * S); }
+        if (Hollow(w)) p.R = .30f * S; else if (w == World.Jupiter) { p.Globe = mid + new Vector2(-.13f * W, -.13f * H); p.R = .305f * S; } else { p.Globe = mid + new Vector2(-.07f * W, -.09f * H); p.R = Math.Min(.172f * W, .235f * S); }
         // The flat arrangement is a plain row, in the order of their orbits.
         int[] row = w == World.Belt ? [Lore.Ceres, Lore.Hildas] : w == World.Jupiter ? [Lore.Io, Lore.Europa, GanymedeMoon, Lore.Callisto] : [Lore.Enceladus, Lore.Titan, Lore.Iapetus]; float step = W / (row.Length + 1.35f), size2 = Math.Min(step * (w == World.Jupiter ? .225f : .27f), H * .13f); if (w == World.Belt) size2 *= .72f;
         p.Map = mid + new Vector2(-W / 2 + step * .20f, -H * .03f); p.Wide = Math.Min(step * .62f, H * .34f) * MathF.Tau;
