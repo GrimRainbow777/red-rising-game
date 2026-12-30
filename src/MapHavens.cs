@@ -118,6 +118,8 @@ public partial class MapStage
     {
         Rect2 all = default; for (int i = 0; i < fleets; i++) { var box = BerthBox(p, i, way); all = i == 0 ? box : all.Merge(box); }
         var to = p.Screen.Clamp(all.Position, all.End); var d = to - p.Screen; float from = p.Px * (p.World == World.Saturn ? 1.6f : 1.04f) + 4; if (d.Length() < from + 8) return; d = d.Normalized(); l.Bar(p.Screen + d * from, to, 2.6f, Night.Alpha(.5f)); l.Bar(p.Screen + d * from, to, 1, White.Alpha(.6f)); l.Stamp("disc", p.Screen + d * from, 2.2f, White.Alpha(.9f));
+        for (int i = 1; i < fleets; i++) if (way < 8) l.Bar(Badge(p, i - 1, way), Badge(p, i, way), 1, White.Alpha(.6f));   // those that lie together hang on one line
     }
-    void DrawFarHavens(Layer l) { foreach (var p in solar.Planets) if (p.World is { } w && Open(w)) { var over = FleetsOver(w); int way = corner.GetValueOrDefault(w); if (over.Count > 0 && !over.All(Moving)) Moor(l, p, over.Count, way); for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) Sign(l, over[i], Berth(p, i, way) + new Vector2((way & 1) * 92 - 46, 3), 7.5f, 1); } }
+    static Vector2 Badge(MapSolar.Planet p, int n, int way) => Berth(p, n, way) + new Vector2((way & 1) * 92 - 46, 3);
+    void DrawFarHavens(Layer l) { foreach (var p in solar.Planets) if (p.World is { } w && Open(w)) { var over = FleetsOver(w); int way = corner.GetValueOrDefault(w); if (over.Count > 0 && !over.All(Moving)) Moor(l, p, over.Count, way); for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) Sign(l, over[i], Badge(p, i, way), 7.5f, 1); } }
 }

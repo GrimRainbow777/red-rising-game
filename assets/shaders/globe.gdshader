@@ -189,16 +189,16 @@ void fragment() {
 
 	// ---- borders, hover and selection
 	// Drawn like the frontiers of a printed map: a dark gap where two realms meet, on either side a crisp line in the color of the House with a hairline behind it, and the tint of the land fading inwards.
-	float pen = clamp(px, 0.028, 0.36), seam = 1.0 - smoothstep(0.03 + pen * 0.25, 0.03 + pen * 1.15, edge), from = 0.03 + pen * 0.75;
-	float stripe = smoothstep(from, from + pen * 0.8, deep) * (1.0 - smoothstep(from + pen * 2.5, from + pen * 3.4, deep));
-	float hair = smoothstep(from + pen * 5.2, from + pen * 5.9, deep) * (1.0 - smoothstep(from + pen * 6.1, from + pen * 6.9, deep)) * smoothstep(0.34, 0.24, px);
-	// The ground gets darker beside the line, because some seas have nearly the color of a House.
-	col *= 1.0 - 0.34 * wash * outer * smoothstep(from, from + pen, deep) * (1.0 - smoothstep(from + pen * 3.5, from + pen * 9.0, deep));
 	// Every eye can tell three kinds of land apart, not only one that sees red and green: the player's has a white hairline, that of the Rising is hatched, and that of the others has neither.
 	float mine = 1.0 - smoothstep(0.010, 0.018, abs(own.a - 0.96)), risen = 1.0 - smoothstep(0.010, 0.018, abs(own.a - 0.92));
+	float pen = clamp(px, 0.028, 0.36), seam = 1.0 - smoothstep(0.03 + pen * 0.25, 0.03 + pen * 1.15, edge), from = 0.03 + pen * 0.75;
+	float stripe = smoothstep(from, from + pen * 0.8, deep) * (1.0 - smoothstep(from + pen * 2.5, from + pen * 3.4, deep));
+	float hair = smoothstep(from + pen * 5.2, from + pen * 5.9, deep) * (1.0 - smoothstep(from + pen * 6.1, from + pen * 6.9, deep)) * mix(smoothstep(0.34, 0.24, px), smoothstep(0.80, 0.60, px), mine);
+	// The ground gets darker beside the line, because some seas have nearly the color of a House.
+	col *= 1.0 - 0.34 * wash * outer * smoothstep(from, from + pen, deep) * (1.0 - smoothstep(from + pen * 3.5, from + pen * 9.0, deep));
 	if (risen > 0.0) {
-		float unit = exp2(ceil(log2(px * 8.0))), slant = abs(fract(((0.5 - uv.y) * 180.0 + (uv.x - 0.5) * 288.0) / unit) - 0.5) * unit * 0.78;
-		hair = (1.0 - smoothstep(px * 0.5, px * 1.4, slant)) * smoothstep(from + pen * 3.0, from + pen * 3.8, deep) * exp(-max(deep - 0.8, 0.0) * 0.55) * 1.35;
+		float unit = exp2(round(log2(px * 10.0))), slant = abs(fract(((0.5 - uv.y) * 180.0 + (uv.x - 0.5) * 288.0) / unit) - 0.5) * unit * 0.78;
+		hair = (1.0 - smoothstep(px * 0.5, px * 1.4, slant)) * smoothstep(from + pen * 3.0, from + pen * 3.8, deep) * exp(-max(deep - from - pen * 3.0, 0.0) / (px * 13.0)) * 1.35;
 	}
 	col = mix(col, own.rgb * (0.70 + 0.36 * day), stripe * 0.97 * wash * outer);
 	col = mix(col, mix(own.rgb, vec3(0.96), mine) * (0.70 + 0.36 * day), hair * mix(0.55, 0.85, mine) * wash * max(outer, risen * step(from, inner)));

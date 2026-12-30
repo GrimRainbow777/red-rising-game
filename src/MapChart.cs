@@ -49,7 +49,7 @@ public partial class MapStage
             var who = Holders(w); float wide = Wide(who), x = mid - wide / 2 + Peg / 2, y = box.Position.Y + 34;
             for (int i = 0; i < n; i++) { if (i > 0 && who[i] != who[i - 1]) x += Between; Share(l, new(x, y), who[i]); x += Peg; }
             // The same white hairline as along the player's borders on the globe.
-            if (who.Count(o => o == View!.Seat) is > 0 and var mine) { float left = mid - wide / 2 + 1; Vector2 from = new(left, y + 9.5f), to = new(left + mine * Peg - 2, y + 9.5f); l.Bar(from, to, 3, Night.Alpha(.7f)); l.Bar(from, to, 1.2f, White); }
+            if (who.Count(o => o == View!.Seat) is > 0 and var mine) { float left = mid - wide / 2 + 1; Vector2 a = new(left, y + 9.5f), b = new(left + mine * Peg - 2, a.Y); l.Bar(a, b, 3, Night.Alpha(.7f)); l.Bar(a, b, 1.2f, White); }
             if (Lore.Regions[View!.Throne].World == w) for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 3; i++) { float near = wide / 2 + 5; Vector2 a = new(mid + side * near, y - 4 + i * 4), b = new(mid + side * (near + 18 - i * 6), a.Y); l.Bar(a - new Vector2(side, 0), b + new Vector2(side, 0), 3.4f, Night.Alpha(.8f)); l.Bar(a, b, 1.4f, White); }
         }
         DrawFarHavens(l); foreach (var n in notes) Note(l, n);
