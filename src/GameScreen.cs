@@ -43,7 +43,7 @@ public partial class GameScreen : Control
     {
         var humans = Match.HumanSeats; V = Match.View(humans[0]); if (V.Over) V = Match.View(Best(V, humans)); Seat = V.Seat; Ui.Accent = Ui.Ink(V.Me.Id); Theme = Kit.MakeTheme();
         Map = this.Add(new MapStage { Retold = Match.Kept > 0 }).Fill(); Map.Picked += r => Select(r); Map.Visit += EnterCity; Map.WorldChanged += Moved; city = this.Add(new CityStage { Visible = false }).Fill(); city.Left += OnLeft;
-        layer = this.Add(new Control()).Fill().Quiet();
+        layer = this.Add(new Control()).Fill().Quiet(); Hc.Warm();
         int foot = Edge * 2 + BottomHeight;
         Place(new HudTop(), 0, 0, 1, 0, 0, 0, 0, TopHeight);
         Place(new HudColors(), 0, 0, 0, 0, Edge, PanelTop, Edge + LeftWidth, PanelTop + 10);

@@ -92,6 +92,8 @@ All the helium-3 waits for {a} | The needles of Phobos have a new master. Thirty
 {A} plants a flag in the snow | The clans of the ice fought like stories. {A} has the Southern Ice now, and has asked for more blankets.
 @stolen > Net battle helm
 They took {P} again | {A} took it from {D}. Tomorrow somebody will take it from {A}. Ask who carried the boxes, and who swept up after both.
+{P} has new masters | {D} is gone and {A} is here. The soup is the same, and so are the shifts. Somebody like you carries the new flag up the stairs.
+Who paid for {P}? | {A} beat {D}, and both call it glory. We have the lists of those who will not come home. They are long, and nobody on them is Gold.
 
 [battle failed] Legions battle harrow 48 | Failed attack on {P}
 @ours bent

@@ -31,16 +31,17 @@ void fragment() {
 	vec2 step_x = dFdx(uv), step_y = dFdy(uv); vec2 size = vec2(textureSize(picture, 0)); float many = abs(step_x.x) * size.x;
 
 	// What goes wrong with the signal. A band of the picture slips sideways, the whole picture rolls, and lines waver.
-	float beat = floor(still * 11.0), row = uv.y;
+	// Where the words stand, in the lower third, the poor signal of a pirate stays quiet, or nobody could read them.
+	float beat = floor(still * 11.0), row = uv.y, calm = mix(1.0 - 0.88 * smoothstep(0.58, 0.64, row), 1.0, smoothstep(0.56, 0.85, tear));
 	float roll = weak * smoothstep(0.90, 1.0, hash(vec2(floor(still * 0.7), 3.0))) * pow(fract(still * 0.7), 6.0);
 	uv.y = mix(uv.y, fract(uv.y + roll), step(0.001, roll));
-	float band = floor(row * 9.0 + hash(vec2(beat, 1.7)) * 9.0), slip = (hash(vec2(band, beat)) - 0.5) * step(1.0 - tear * 0.75, hash(vec2(band + 40.0, beat + 9.0)));
-	float thin = (hash(vec2(floor(row * 210.0), floor(still * 30.0))) - 0.5) * (weak * 0.004 + tear * 0.010);
-	float bar = fract(row * 0.9 - still * 0.13), wave = exp(-pow((bar - 0.5) * 22.0, 2.0)) * weak * 0.012 * sin(row * 90.0 + still * 40.0);
+	float band = floor(row * 9.0 + hash(vec2(beat, 1.7)) * 9.0), slip = (hash(vec2(band, beat)) - 0.5) * step(1.0 - tear * 0.75, hash(vec2(band + 40.0, beat + 9.0))) * calm;
+	float thin = (hash(vec2(floor(row * 210.0), floor(still * 30.0))) - 0.5) * (weak * 0.004 * calm + tear * 0.010 * calm);
+	float bar = fract(row * 0.9 - still * 0.13), wave = exp(-pow((bar - 0.5) * 22.0, 2.0)) * weak * 0.012 * calm * sin(row * 90.0 + still * 40.0);
 	uv.x += slip * tear * 0.34 + thin + wave;
 
 	// The lens spreads the colors a little towards the edges.
-	vec2 fringe = p * dot(p, p) * 0.0034 + vec2(slip * tear * 0.03 + weak * 0.0011, 0.0); vec3 col = vec3(0.0);
+	vec2 fringe = p * dot(p, p) * 0.0034 + vec2(slip * tear * 0.03 + weak * 0.0011 * calm, 0.0); vec3 col = vec3(0.0);
 	if (many > 1.6) { for (int i = 0; i < 9; i++) col += texture(picture, clamp(uv + step_x * (float(i) - 4.0) / 9.0, 0.001, 0.999)).rgb; col /= 9.0; }
 	else { col.g = texture(picture, uv).g; col.r = texture(picture, uv + fringe).r; col.b = texture(picture, uv - fringe).b; }
 
@@ -49,7 +50,7 @@ void fragment() {
 	col *= 1.0 - (0.055 + 0.10 * weak + 0.12 * tear) * lines * sharp;
 	col *= 1.0 + 0.008 * sin(still * 71.0) + 0.012 * weak * sin(still * 43.0) + 0.05 * exp(-pow((bar - 0.5) * 7.0, 2.0)) * (0.12 + weak);
 
-	float light = dot(col, vec3(0.3, 0.59, 0.11)); col = mix(col, vec3(light * 1.35 + 0.05, light * 0.13, light * 0.12), red);
+	float light = dot(col, vec3(0.3, 0.59, 0.11)); col = mix(col, vec3(light * 1.35 + 0.05, light * 0.13 + pow(light, 5.0) * 0.8, light * 0.12 + pow(light, 5.0) * 0.72), red);
 	vec2 cell = floor(uv * vec2(560.0, 315.0)); float snow = hash(cell + floor(still * 27.0) * 17.3), long_snow = hash(vec2(floor(uv.y * 158.0), floor(still * 27.0))); col = mix(col, vec3(0.05 + 0.75 * snow * (0.45 + 0.55 * long_snow)), clamp(grain * (0.55 + 0.9 * long_snow), 0.0, 1.0));
 
 	// The glass: darker towards the rim, and the light of the room in one corner. It slides across when the box turns.
@@ -58,6 +59,6 @@ void fragment() {
 	float least = min(edge.x, edge.y); vec3 frame = vec3(0.60, 0.61, 0.63); col = mix(mix(frame, vec3(0.012), step(1.0, least)), col, smoothstep(2.4, 3.6, least));
 
 	// A side that turns away shows less of its light, and least at its far end.
-	float faces = clamp(cos(turned), 0.0, 1.0), far = n.x > 0.0 ? uv.x : 1.0 - uv.x; col *= mix(0.42, 1.0, smoothstep(0.0, 0.9, faces)) * mix(1.0, 0.42, (1.0 - faces) * clamp(far, 0.0, 1.0));
+	float faces = clamp(cos(turned), 0.0, 1.0), far = n.x > 0.0 ? uv.x : 1.0 - uv.x; col *= mix(0.80, 1.0, smoothstep(0.0, 0.9, faces)) * mix(1.0, 0.45, (1.0 - faces) * clamp(far, 0.0, 1.0));
 	COLOR = vec4(col, cover.x * cover.y * step(0.0, t));
 }

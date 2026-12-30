@@ -17,6 +17,20 @@ public static class Hc
     static Font? hand;
     /// <summary>Written by hand. Only those who break into the signal write like that.</summary>
     public static Font Hand => hand ??= GD.Load<Font>("res://assets/fonts/grace-400.woff2");
+    static bool warm;
+    /// <summary>
+    /// The first time the HC opens it must not stutter. So while a match begins, its shaders are read and its code is compiled in the background, which would otherwise take a quarter of a second at the first press of N.
+    /// </summary>
+    public static void Warm()
+    {
+        if (warm) return; warm = true; foreach (var s in new[] { "hc_side", "hc_room", "hc_film", "hc_marble", "hc_cutout" }) MapArt.Material(s); _ = Hand;
+        const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
+        new System.Threading.Thread(() =>
+        {
+            foreach (var t in typeof(Hc).Assembly.GetTypes()) if ((t.FullName ?? "").StartsWith("RedRising.Hc") && !t.ContainsGenericParameters) foreach (var m in t.GetMethods(own).Cast<System.Reflection.MethodBase>().Concat(t.GetConstructors(own)))
+                if (!m.IsAbstract && !m.ContainsGenericParameters && m.GetMethodBody() != null) System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(m.MethodHandle);
+        }) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal, Name = "HC" }.Start();
+    }
     /// <summary>The largest size at which the words fit into one line.</summary>
     public static int Fit(Font f, string text, float wide, int most, int least = 12) { int s = most; float w = f.GetStringSize(text, fontSize: s).X; if (w > wide) s = Math.Max(least, (int)(s * wide / w)); while (s > least && f.GetStringSize(text, fontSize: s).X > wide) s--; return s; }
     /// <summary>How far a part of a movement has come, when the whole has come to t. It begins fast and ends softly.</summary>
@@ -152,7 +166,11 @@ public partial class HcThird : Control
     public HcThird() { MouseFilter = MouseFilterEnum.Ignore; marble = this.Add(new ColorRect { Material = MapArt.Material("hc_marble"), ShowBehindParent = true }.Quiet()); marble.Visible = false; }
     public void Say(Channel style, Speaker who, string head, string lead) { (this.style, this.who, this.head, this.lead) = (style, who, head, lead); hue = new Color(who.Color); seed = head.Length * 7 + lead.Length; Grown = Grown; }
     /// <summary>Where the plate with the name begins, so that it stands clear of the presenter.</summary>
-    public float NameAt = 0;
+    public float NameAt = 0; public const float Middle = -1;
+    /// <summary>The size of the lead. It may become smaller when a story has much to say.</summary>
+    const int Said = 20;
+    /// <summary>By how much the plate can be lower, because its lead is only one line long.</summary>
+    public static float Spare(Channel c, string lead, float w) => c == Channel.Net ? Ui.Cond.GetStringSize(lead, fontSize: 21).X <= w - 60 ? 31 : 0 : Ui.Body.GetStringSize(lead, fontSize: Said).X <= w - (c switch { Channel.Society => 64, Channel.Legions => 92, _ => 76 }) ? 22 : 0;
 
     public override void _Draw()
     {
@@ -162,30 +180,32 @@ public partial class HcThird : Control
             case Channel.Society:
             {
                 if (plate >= 1) { DrawRect(new(7, Tag + 7, w - 14, h - Tag - 14), new(ink, .30f), false, 1); }
-                int size = Hc.Fit(Ui.Title, head, w - 64, 36, 20); float y = Tag + 24 + size * .84f; Letters(Ui.Title, head, new(32, y), size, ink, words); Lead(lead, new(32, y + 14), w - 64, 18, new("1d1f23"), rest); Plate(NameAt, 0, tag, false); break;
+                int size = Hc.Fit(Ui.Title, head, w - 64, 36, 20); float y = Tag + 24 + size * .84f; Letters(Ui.Title, head, new(32, y), size, ink, words); Lead(lead, new(34, y + 14), w - 66, Said, new("1d1f23"), rest); Plate(NameAt < 0 ? w / 2 : NameAt, NameAt < 0 ? 1 : 0, tag, false); break;
             }
             case Channel.Legions:
             {
                 float cut = 22, x = w * (1 - plate); DrawColoredPolygon([new(x + cut, Tag), new(w, Tag), new(w, h), new(x, h)], Ui.Silver); DrawColoredPolygon([new(x + cut, Tag), new(x + cut + 9, Tag), new(x + 9, h), new(x, h)], hue.Darkened(.25f)); for (int i = 0; i < 3; i++) DrawColoredPolygon([new(w - 26 - i * 13, h), new(w - 20 - i * 13, h), new(w - 16 - i * 13, h - 8), new(w - 22 - i * 13, h - 8)], new(ink, .55f));
-                int size = Hc.Fit(Ui.Title, head, w - 84, 32, 19); float y = Tag + 18 + size * .84f; Letters(Ui.Title, head, new(46, y), size, ink, words); Lead(lead, new(42, y + 11), w - 84, 17, new("1d1f23"), rest); Plate(cut, 0, tag, true); break;
+                int size = Hc.Fit(Ui.Title, head, w - 92, 32, 19); float y = Tag + 18 + size * .84f; Letters(Ui.Title, head, new(46, y), size, ink, words); Lead(lead, new(48, y + 11), w - 94, Said, new("1d1f23"), rest); Plate(cut, 0, tag, true); break;
             }
             case Channel.Circuit:
             {
                 float half = w / 2 * plate; var box = new Rect2(w / 2 - half, Tag, half * 2, h - Tag); DrawRect(box, Ui.Silver); if (plate > .6f) { DrawRect(box.Grow(-3), Hc.Gold.Darkened(.22f), false, 3); DrawRect(box.Grow(-8), Hc.Gold.Darkened(.30f), false, 1); foreach (float x in new[] { box.Position.X, box.End.X }) { var m = new Vector2(x, box.GetCenter().Y); DrawColoredPolygon([m - new Vector2(0, 13), m + new Vector2(13, 0), m + new Vector2(0, 13), m - new Vector2(13, 0)], Hc.Gold); DrawPolyline([m - new Vector2(0, 7), m + new Vector2(7, 0), m + new Vector2(0, 7), m - new Vector2(7, 0), m - new Vector2(0, 7)], ink, 1.4f, true); } }
-                int size = Hc.Fit(Ui.Title, head, w - 76, 32, 19); float y = Tag + 21 + size * .84f; Letters(Ui.Title, head, new(38, y), size, ink, words, w - 76); Lead(lead, new(38, y + 11), w - 76, 17, new("1d1f23"), rest, HorizontalAlignment.Center); Plate(w / 2, 1, tag, false); break;
+                int size = Hc.Fit(Ui.Title, head, w - 76, 32, 19); float y = Tag + 21 + size * .84f; Letters(Ui.Title, head, new(38, y), size, ink, words, w - 76); Lead(lead, new(38, y + 11), w - 76, Said, new("1d1f23"), rest, HorizontalAlignment.Center, 15); Plate(w / 2, 1, tag, false); break;
             }
             default:
             {
                 // Tape that somebody has stuck over the picture, and a hand that was in a hurry.
                 var f = Hc.Hand; int size = Hc.Fit(f, head, w - 70, 52, 28); float wide = f.GetStringSize(head, fontSize: size).X + 44, high = size * 1.12f, y = Tag + 6; DrawSetTransform(new(0, y), -.012f); Tape(0, 0, wide * plate, high, 1); int n = (int)MathF.Ceiling(head.Length * words); DrawString(f, new(20, size * .86f), head[..n], fontSize: size, modulate: new("f4f2ec"));
                 if (words >= 1) HcSign.Slash(this, new(20, high - 3), new(wide * .72f, high + 1), Hc.Part(shown, .72f, .95f), Ui.RebelRed, 5); DrawSetTransform(default); y += high + 9; int at = 0; int seen = (int)(lead.Length * Math.Clamp((shown - .55f) / .45f, 0, 1));
-                foreach (var line in Lines(Ui.Cond, lead, w - 60, 19)) { float lw = Ui.Cond.GetStringSize(line, fontSize: 19).X + 24, dx = Hc.Dice(seed, at) * 14; if (seen <= at) break; string part = line[..Math.Min(line.Length, seen - at)]; Tape(dx, y, Ui.Cond.GetStringSize(part, fontSize: 19).X + 24, 27, at + 2); DrawString(Ui.Cond, new(dx + 12, y + 20), part, fontSize: 19, modulate: new("e9e9e4")); if (part.Length < line.Length) DrawRect(new(dx + 14 + Ui.Cond.GetStringSize(part, fontSize: 19).X, y + 5, 9, 17), Ui.RebelRed); at += line.Length + 1; y += 29; }
+                foreach (var line in Even(Ui.Cond, lead, w - 60, 21)) { float lw = Ui.Cond.GetStringSize(line, fontSize: 21).X + 24, dx = Hc.Dice(seed, at) * 14; if (seen <= at) break; string part = line[..Math.Min(line.Length, seen - at)]; Tape(dx, y, Ui.Cond.GetStringSize(part, fontSize: 21).X + 24, 29, at + 2); DrawString(Ui.Cond, new(dx + 12, y + 21.5f), part, fontSize: 21, modulate: new("e9e9e4")); if (part.Length < line.Length) DrawRect(new(dx + 14 + Ui.Cond.GetStringSize(part, fontSize: 21).X, y + 6, 9, 18), Ui.RebelRed); at += line.Length + 1; y += 31; }
                 Plate(0, 0, tag, false); break;
             }
         }
     }
     /// <summary>A strip with torn ends.</summary>
     void Tape(float x, float y, float w, float h, int n) { if (w < 8) return; float D(int i) => (Hc.Dice(seed + n, i) - .5f) * 7; DrawColoredPolygon([new(x + D(1), y), new(x + w + D(2), y + D(3) * .3f), new(x + w + 3 + D(4), y + h * .5f), new(x + w + D(5), y + h), new(x + D(6), y + h + D(7) * .3f), new(x - 3 + D(8), y + h * .45f)], new(.025f, .025f, .03f, .93f)); }
+    /// <summary>The same, but no line has only a word or two.</summary>
+    static List<string> Even(Font f, string text, float wide, int size) { var all = Lines(f, text, wide, size); for (float less = wide * .96f; all.Count > 1 && less > wide * .7f; less -= wide * .04f) if (Lines(f, text, less, size) is var next && next.Count == all.Count) all = next; else break; return all; }
     static List<string> Lines(Font f, string text, float wide, int size) { var all = new List<string>(); string line = ""; foreach (var word in text.Split(' ')) { string next = line == "" ? word : line + " " + word; if (line != "" && f.GetStringSize(next, fontSize: size).X > wide) { all.Add(line); line = word; } else line = next; } all.Add(line); return all; }
     void Letters(Font f, string text, Vector2 at, int size, Color c, float part, float centre = 0)
     {
@@ -193,9 +213,11 @@ public partial class HcThird : Control
         // The last few letters are still coming up, the ones before them stand.
         float n = part * (text.Length + 6); int solid = Math.Clamp((int)n - 6, 0, text.Length); DrawString(f, at, text[..solid], fontSize: size, modulate: c); for (int i = solid; i < Math.Min(text.Length, n); i++) DrawString(f, at + new Vector2(f.GetStringSize(text[..i], fontSize: size).X, 0), text[i..(i + 1)], fontSize: size, modulate: c with { A = Math.Clamp((n - i) / 6, 0, 1) });
     }
-    void Lead(string text, Vector2 at, float wide, int size, Color c, float part, HorizontalAlignment how = HorizontalAlignment.Left)
+    void Lead(string text, Vector2 at, float wide, int size, Color c, float part, HorizontalAlignment how = HorizontalAlignment.Left, float foot = 9)
     {
-        if (part <= 0) return; while (size > 13 && Ui.Body.GetMultilineStringSize(text, how, wide, size).Y > Size.Y - at.Y - 6) size--; DrawMultilineString(Ui.Body, at + new Vector2(0, size), text, how, wide, size, -1, c with { A = part });
+        if (part <= 0) return; float High(float w) => Ui.Body.GetMultilineStringSize(text, how, w, size).Y; while (size > 13 && High(wide) > Size.Y - at.Y - foot) size--;
+        // Lines of about the same length, never one word alone.
+        float all = High(wide), less = wide, least = how == HorizontalAlignment.Center ? 200 : wide * .82f; while (less > least && High(less - 16) <= all) less -= 16; if (all > size * 1.8f) { if (how == HorizontalAlignment.Center) at.X += (wide - less) / 2; wide = less; } DrawMultilineString(Ui.Body, at + new Vector2(0, size), text, how, wide, size, -1, c with { A = part });
     }
     /// <summary>The plate with the name. Black or white words, whatever can be read on that hue.</summary>
     void Plate(float x, float anchor, float part, bool cut)

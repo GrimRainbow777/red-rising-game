@@ -6,22 +6,26 @@ namespace RedRising;
 
 /// <summary>
 /// Those who stand in front of the pictures of the HC, cut out along their outline. This is the only place that knows where their portraits come from:
-/// whoever has better ones changes the one line in Presenter. They are painted in the background, so that nobody waits for a face.
+/// a file assets/people/speaker_KEY_loyal.webp wins over the painted face. They are made in the background, so that nobody waits for a face.
 /// </summary>
 public static partial class HcPresenter
 {
     /// <summary>The picture is this much wider than high, with the head in the middle, room above it for tall hair, and the shoulders whole.</summary>
     public const float Aspect = 140f / 137;
-    static readonly Dictionary<string, Task<Image>> work = []; static readonly Dictionary<string, Texture2D?> done = [];
+    static readonly Dictionary<string, Task<Image>> work = []; static readonly Dictionary<string, Texture2D?> done = []; static readonly Dictionary<string, bool> shot = [];
+    /// <summary>A rendered portrait, 640 x 768, cut out. As soon as the file is there it is used instead of the painted face.</summary>
+    static string Shot(string key) => $"res://assets/people/speaker_{key}_loyal.webp";
+    /// <summary>True when somebody has rendered this face.</summary>
+    public static bool Rendered(string key) => key != "" && (shot.TryGetValue(key, out bool has) ? has : shot[key] = ResourceLoader.Exists(Shot(key)));
 
     /// <summary>The figure for a key of Broadcast.Who, without any ground behind it, or null while it is being painted and for a key that has no face.</summary>
     public static Texture2D? Presenter(string key, int width)
     {
-        string name = $"{key} {width}"; if (done.TryGetValue(name, out var t)) return t; if (key == "" || !faces.ContainsKey(key) && key != "helm") return null;
-        if (!work.TryGetValue(name, out var w)) { work[name] = Task.Run(() => Paint(key, width)); return null; }
+        string name = $"{key} {width}"; if (done.TryGetValue(name, out var t)) return t; if (!Exists(key)) return null;
+        if (!work.TryGetValue(name, out var w)) { bool real = Rendered(key); work[name] = Task.Run(() => real ? Frame(key, width) : Paint(key, width)); return null; }
         if (!w.IsCompleted) return null; work.Remove(name); return done[name] = w.IsCompletedSuccessfully ? ImageTexture.CreateFromImage(w.Result) : null;
     }
-    public static bool Exists(string key) => key == "helm" || faces.ContainsKey(key);
+    public static bool Exists(string key) => key == "helm" || faces.ContainsKey(key) || Rendered(key);
     /// <summary>Those who sit around the Evening Table. Everybody else speaks alone.</summary>
     public static readonly string[] Table = ["guest1", "guest2", "guest3", "guest4"];
 
@@ -39,6 +43,21 @@ public static partial class HcPresenter
         ["guest4"] = new() { Woman = true, Hair = 2, Age = 1, Dress = 0, Skin = "#e0b896", Locks = "#a65a2c", Eyes = "#c4743a", Cloth = "#4a2c1c", Lining = "#8a4f2c", Trim = "#d99a62", Temper = Temper.Loyal },
     };
 
+    /// <summary>
+    /// Puts a rendered portrait into the same picture that the painted ones have, as high as it is. Its shoulders end at the edges of the photograph, and nobody may see a straight cut in a room without a frame,
+    /// so they fade out there. The head never reaches that far.
+    /// </summary>
+    static Image Frame(string key, int width)
+    {
+        var i = ResourceLoader.Load<Texture2D>(Shot(key)).GetImage(); if (i.IsCompressed()) i.Decompress(); i.ClearMipmaps(); i.Convert(Image.Format.Rgba8); int high = (int)MathF.Round(width / Aspect), wide = high * i.GetWidth() / i.GetHeight(), soft = wide / 7; if (i.GetHeight() != high) i.Resize(wide, high, Image.Interpolation.Lanczos);
+        var from = i.GetData(); var to = new byte[width * high * 4]; int left = (width - wide) / 2;
+        for (int y = 0; y < high; y++)
+        {
+            float cutLeft = from[(y * wide + 1) * 4 + 3] / 255f, cutRight = from[(y * wide + wide - 2) * 4 + 3] / 255f; static float Fade(float x, float cut) { x = Math.Clamp(x, 0, 1); return 1 - cut * (1 - x * x * (3 - 2 * x)); }
+            for (int x = 0; x < wide; x++) { int a = (y * wide + x) * 4, b = (y * width + x + left) * 4; to[b] = from[a]; to[b + 1] = from[a + 1]; to[b + 2] = from[a + 2]; to[b + 3] = (byte)(from[a + 3] * Fade(x / (float)soft, cutLeft) * Fade((wide - 1 - x) / (float)soft, cutRight)); }
+        }
+        var whole = Image.CreateFromData(width, high, false, Image.Format.Rgba8, to); whole.FixAlphaEdges(); whole.GenerateMipmaps(); return whole;
+    }
     static Image Paint(string key, int width)
     {
         string svg = key == "helm" ? Helm : Cut(PortraitArt.Draw(faces[key] with { Temper = faces[key].Temper }, "#000000", "#000000")); var i = new Image(); i.LoadSvgFromString(svg, width / 140f); i.Convert(Image.Format.Rgba8); i.FixAlphaEdges(); i.GenerateMipmaps(); return i;

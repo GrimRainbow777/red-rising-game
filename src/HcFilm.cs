@@ -96,7 +96,9 @@ public partial class HcFilm : ColorRect
     }
     /// <summary>How far whoever looks at it has moved their head. Near things answer to that.</summary>
     public Vector2 Lean { get; set; }
-    Vector4 last; bool deep;
+    Vector4 last = new(.5f, .5f, 1, 0); bool deep;
+    /// <summary>Where a point of the picture is on the screen now, both from 0 to 1, for whoever draws on it.</summary>
+    public Vector2 On(Vector2 point) => (point - new Vector2(last.X, last.Y)) * last.Z + new Vector2(.5f, .5f);
     /// <summary>Called by whoever shows it, once for every picture that is drawn.</summary>
     public void Step(float delta)
     {
