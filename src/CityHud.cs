@@ -44,7 +44,7 @@ public partial class CityHud : Control
         marks.Add(new("fort", "Forts", $"{Built(r.Forts, "fort", "forts")}\nEach one makes defenders fight {Balance.FortBonus * 100:0}% better.", at + new Vector3(0, 30, 0), 40, Zone.Fields, mine));
         if (open != null) open = marks.FirstOrDefault(m => m.Zone == open.Zone && m.Icon != ""); if (open != null) Menu(open); else menu.Visible = false; if (again) return; Houses(plan);
         title.Clear(); var row = title.Add(Kit.Row(12)); var col = row.Add(Kit.Col(-1)); col.Add(Kit.Label(info.Name, 25, Ui.Text, Ui.Title)); col.Add(Kit.Label($"{Lore.Of(info.World).Name}  ·  {info.Kind}", 14, Ui.Dim, Ui.Cond));
-        hint = col.Add(Kit.Label("Drag to turn, drag with the right button or press WASD to move, and use the wheel to go down to the streets. Point at people there to hear them.", 14, Ui.Dim, wrap: true)).Min(300); hinted = 14; if (plan.Stops.Count > 1) Levels(col, plan); title.Visible = true; shown = 0; hot = null;
+        col.Add(Kit.Gap(5)); hint = col.Add(Kit.Label("Drag to turn, drag with the right button or press WASD to move, and use the wheel to go down to the streets. Point at people there to hear them.", 14, Ui.Dim, wrap: true)).Min(300); hinted = 14; if (plan.Stops.Count > 1) Levels(col, plan); title.Visible = true; shown = 0; hot = null;
     }
 
     // ------------------------------------------------------------ levels
