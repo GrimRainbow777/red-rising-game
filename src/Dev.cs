@@ -6,8 +6,8 @@ namespace RedRising;
 
 /// <summary>
 /// Drives the game from a text file, one command per line, for tests and screenshots. Not part of release builds.
-/// menu | planet Mars|none (in the menu: that world alone) | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
-/// window circle|rivals|reforms|news | dialog help|reference|pause|end|handover|decide KEY.. | load SAVE | print (turn and orders) | watch (what the replay of this turn shows and how long it takes, then ends it) | orders (computer fills in your orders) | give KIND REGION [FROM [AMOUNT [HOUSE]]] | fake ID [owner=-1] [troops=9] [forts=3] [rising=70] [strike=1] (changes what the map shows, not the match) | endturn | close | calm (ends the replay and puts the question of this turn aside)
+/// menu [again] (with the drawing of the first time) | planet Mars|none (in the menu: that world alone) | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
+/// window circle|rivals|reforms|news | dialog help|reference|pause|end|handover|fallen [HOUSE]|decide KEY.. | load SAVE | print (turn and orders) | watch (what the replay of this turn shows and how long it takes, then ends it) | orders (computer fills in your orders) | give KIND REGION [FROM [AMOUNT [HOUSE]]] | fake ID [owner=-1] [troops=9] [forts=3] [rising=70] [strike=1] (changes what the map shows, not the match) | endturn | close | calm (ends the replay and puts the question of this turn aside)
 /// replay [KIND|Strike|Raid|Massacre|Open|Move|Theirs [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
 /// moods GOLD SILVER COPPER BLUE GRAY RED [REBELS] | moods reach (loyalty of the Colors, provinces of the Rising, or everything that a claim needs)
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft [full] (first line only: unpacks the pictures of the map, many times faster without a graphics card. Without "full" the largest ones lose half their size) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
@@ -78,7 +78,7 @@ public partial class Dev : Node
     {
         switch (a[0])
         {
-            case "menu": Main.ShowMenu(); break;
+            case "menu": if (a.Length > 1) MenuSky.Again4Test(); Main.ShowMenu(); break;
             case "planet": { var m = (MenuScreen)Main.Screen!; foreach (var c in m.GetChildren().OfType<Control>().Where(c => c != m.Map)) c.Visible = false; m.Map.Clear = new(default, m.Size); m.Map.ShowWorld(a[1] == "none" ? null : Enum.Parse<World>(a[1]), true); break; }
             case "match":
             {
@@ -202,6 +202,7 @@ public partial class Dev : Node
                 case "pause": Dialogs.Pause(G!); break;
                 case "end": Dialogs.End(G!); break;
                 case "handover": Dialogs.Handover(G!, G!.V.Rivals[0].Seat, () => GD.Print("ready")); break;
+                case "fallen": Dialogs.Fallen(G!, a.Length > 2 ? G!.V.Rivals.First(r => r.Id.ToString() == a[2]).Seat : G!.V.Seat, () => GD.Print("continue")); break;
                 case "decide":
                 {
                     // More than one key makes them wait in line, as they do in a match. Without a key it is the one that waits already.
