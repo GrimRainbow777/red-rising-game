@@ -81,28 +81,28 @@ Columns: name of the file. The notion. Where it is used (in 0.5, and what stood 
 | `hc` | the HC, all news | top bar (was `news`), window, "more reports" | the holoCan on its rod, the pyramid in front |
 | `endturn` | end of the turn | the big button, help | an hourglass of two pyramids between the wings of the Society |
 
-## Set 2, `set_land.py`: land, worlds and power
+## Set 2, `set_land.py`: land, worlds and power (done)
 | name | notion | where | shows |
 |---|---|---|---|
-| `land` | provinces, how many somebody holds | rivals, claim, event cards, "Your lands", "Neighbors" (was `map`) | the marker of the map: a triangle on its point with a crenelated upper edge, a smaller shaded one behind it |
-| `map` | the flat map, "show on the map" | bottom bar, news, "Look at the map", event dialog | a sheet folded into three panels (lit, shaded, lit), a dashed lane and one small triangle on its point on it |
-| `globe` | the globe | bottom bar, "Show me", tutorial | a ball with a lit and a shaded half, two arcs as meridians, the axis sticking out at 60 degrees |
-| `solar` | all worlds | bottom bar, path, setup "Map", help | a quarter of the Sun in a corner, two arcs as orbits, a ball on each |
-| `world` | somebody rules a whole world | rivals, map news, bonus in the tooltip | a planet with a standard planted on its top |
-| `city` | a city, visiting it, listening to its people | province panel, path, help | the spires of Agea: three slim towers of different height with a skybridge between them, no dome (that is `fort`) |
-| `citadel` | the throne province: the Citadel, the palace of Agea | goal "hold it", province note, tooltip (was `claim`, `fort`), claims on the map | a palace: wide steps, a row of columns, a flat pyramid as roof |
-| `claim` | the seat, making a claim, winning it | goal, buttons "Claim", orders, map, endings, help "Goal" | the Morning Throne from the front: a high back like the rays of a rising sun, a seat, two arms. Never a crown |
+| `land` | provinces, how many somebody holds | rivals, claim, event cards, "Your lands", "Neighbors" (was `map`) | the marker of the map: a triangle on its point with a battlement on its upper edge, the next province in the shade behind it |
+| `map` | the flat map, "show on the map" | bottom bar, news, "Look at the map", event dialog | a sheet folded into three panels (lit, shaded, lit), a dashed lane across it, and the marker of a province over its upper edge |
+| `globe` | the globe | bottom bar, "Show me", tutorial | a ball with a lit and a shaded half, two meridians and the equator as cuts, the axis sticking out at 60 degrees |
+| `solar` | all worlds | bottom bar, path, setup "Map", help | the Sun with its rays in a corner, one orbit, three balls on it, the largest with a ring. Arcs around a quarter of a disc alone are the sign of a news feed |
+| `world` | somebody rules a whole world | rivals, map news, bonus in the tooltip | the horizon of a world with two craters, the flag of a House flying over it. A standard with a crossbar on a ball turned into a little man |
+| `city` | a city, visiting it, listening to its people | province panel, path, help | the spires of Agea: three towers of different height with bridges between them, no dome (that is `fort`) |
+| `citadel` | the throne province: the Citadel, the palace of Agea | goal "hold it", province note, tooltip (was `claim`, `fort`), claims on the map | a stepped hill with a gate, two small spires, and over it the tower like a sword |
+| `claim` | the seat, making a claim, winning it | goal, buttons "Claim", orders, map, endings, help "Goal" | the Morning Throne from the front: a round back with the pyramid, two arms, a seat with air under it, five rays of a rising sun over the back. Never a crown |
 | `market` | markets | province panel, build, map, city | an awning cut into stripes on two posts, a coin below |
-| `dock` | the docks of Phobos, docks open to all | orders, Phobos, events from the docks, "open docks" | a gantry like a fork of two arms, a wedge of a ship between them |
-| `dock_toll` | the toll at Phobos | choice at Phobos, note, rivals (was `dock`) | the same gantry, a coin between the arms |
-| `dock_closed` | closed docks | choice at Phobos, note, rivals (was `dock`) | the same gantry, shut by three bars that get shorter downward |
-| `port` **B** | the port of a city | city marks (was `ship`) | a shuttle, a short wedge with stub wings, straight up over a pad, two flames in the shade |
-| `station` | stations of the Belt, moons and satellites, closed stations | province notes, list of provinces in help (was `ship`) | a wheel in space: ring, hub, four spokes, one spoke longer as a mast |
-| `lane` **B** | a fleet lane between two worlds | orders and neighbors "crosses space", help (was `ship`) | two balls, a large lit one and a small shaded one, joined by a line of three dashes at 30 degrees |
-| `minor` | a minor House, its provinces | map, badges, screens of the city, help | the front of a villa: three columns and a gable with a disc in it |
-| `court` | courting a minor House, its trust, a province joins | orders, map, bar "Trust", help | the noble rose: a bud of three arcs in a lit and a shaded face, two leaves cut at 60 degrees |
-| `praetorian` | the Praetorian Guard, the home fleet of the Sovereign | goal, rivals, crown panel, help (was `fort`, `ship`, `claim`) | a helmet as the head of a serpent: narrow, slit eyes, the plates of the neck folded like scales |
-| `scepter` | the Dawn Scepter, consent of the Senate | goal, rivals (was `influence`) | a rod on a diagonal of 60 degrees, the triangle of the Society at its tip, three rings on the grip |
+| `dock` | the docks of Phobos, docks open to all | orders, Phobos, events from the docks, "open docks" | the gate of a dock: a beam on two legs, left lit, right shaded, and a ship on its way out. A fork with clamps was a hedge at 20 pixels |
+| `dock_toll` | the toll at Phobos | choice at Phobos, note, rivals (was `dock`) | the same gate, a coin in it |
+| `dock_closed` | closed docks | choice at Phobos, note, rivals (was `dock`) | the same gate, shut by four bars |
+| `port` **B** | the port of a city | city marks (was `ship`) | a shuttle with swept wings and a window, straight up over a pad, two flames in the shade |
+| `station` | stations of the Belt, moons and satellites, closed stations | province notes, list of provinces in help (was `ship`) | a spindle in space with a ring around it, seen from the side. A wheel from the front was a gear |
+| `lane` **B** | a fleet lane between two worlds | orders and neighbors "crosses space", help (was `ship`) | two worlds, a large lit one and a small shaded one, an arch of dashes from one to the other, and a ship at its top. A straight line with a ball at each end is a dumbbell, a curved one a bomb |
+| `minor` | a minor House, its provinces | map, badges, screens of the city, help | the front of a villa: a gable with the sign of a House in it, two columns, an arched door |
+| `court` | courting a minor House, its trust, a province joins | orders, map, bar "Trust", help | the noble rose: a bud with a spiral cut, one petal lit, one shaded, two leaves |
+| `praetorian` | the Praetorian Guard, the home fleet of the Sovereign | goal, rivals, crown panel, help (was `fort`, `ship`, `claim`) | the serpent helm: a narrow helmet, slanted eyes, a chin that ends in two fangs, behind it a hood of scales in the shade |
+| `scepter` | the Dawn Scepter, consent of the Senate | goal, rivals (was `influence`) | a rod at 48 degrees with a rising sun as its head, the pyramid cut into it, and in the pyramid the withered heart of the Obsidian warlord |
 
 ## Set 3, `set_war.py`: war, fleets, the Rising, the razor
 | name | notion | where | shows |
