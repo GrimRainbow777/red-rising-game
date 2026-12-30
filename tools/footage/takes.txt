@@ -43,7 +43,7 @@ place_39 | city 39 | eye -93 22 90 0 60 327 50; light -60 12
 place_40 | city 40 | eye -50 40 -560 10 66 -95 48
 place_41 | city 41 | eye -425 40 -170 -270 110 149 50; light -70 14
 place_42 | city 42 | eye -30 120 -560 -10 40 60 46; light -60 12
-# Events on stages of their own (tools/footage/sets.txt)
+# Events on stages of their own (tools/footage/sets.txt). Those that society.py knows (address black throne kneel oath praetorians senate_1 treaty bribe plague uprising_1 strike_1) are rendered in Blender instead.
 address | reel set 4 address | reel at 1
 black | reel set 4 black | reel at 1
 reform | reel set 4 reform | reel at 1
