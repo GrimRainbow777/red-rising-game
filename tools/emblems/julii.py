@@ -41,7 +41,8 @@ def tongue(r, line, wide, base, strands=5, high=.8, belly=.26, licks=(), root=.5
 def blade(r, a, d0, d1, wide, base, high=1.0):
     """A straight ray: a long blade with an edge in the middle and two engraved lines."""
     p, q = polar(a, d0), polar(a, d1); w = lambda t: wide * np.maximum(0, 1 - np.clip(t, 0, 1) ** 1.5) ** 1.05
-    r.stroke(np.array([p, q]), w, lambda t: high * (w(t) + 2), base, groove=7, reach=4, ridge=1.0, ink=3)
+    r.stroke(np.array([p, q]), w, lambda t: high * (w(t) + 2), base, groove=7, reach=4, ridge=1.0, ink=3); d = q - p; n = np.array([-d[1], d[0]]) / np.hypot(*d) * wide
+    for e in (1, -1): r.carve(np.array([p + d * .25 + n * e * .56, p + d * .55 + n * e * .40, p + d * .86 + n * e * .10]), (1.5, 1.3, .6), (2.4, 2.2, .5))
 
 # ------------------------------------------------ the crown of rays
 def crown(r):
@@ -62,11 +63,11 @@ def halo(r):
             tongue(r, flicker(polar(a, 84), polar(b, d), s), w, (62, 84, 72, 44), licks=((.40, 1, .36),))
 
 LOCKS = [("516,246 528,218 548,198 566,176 562,156", 12, "inner"), ("517,254 540,230 576,214 610,206 634,186 634,164", 15, "inner"), ("518,262 548,242 592,236 636,240 674,226 694,196", 17, "light"), ("518,271 552,256 598,262 642,282 692,280 732,252", 18, "inner"),
-         ("630,424 642,454 654,480 680,496 706,486", 12, "inner"), ("626,372 644,406 656,436 686,452 720,438", 14, "light"), ("592,304 624,332 647,362 682,382 726,366", 16, "inner"), ("518,281 556,274 598,294 632,326 676,338 724,312", 17, "light")]
+         ("630,424 642,454 654,480 680,496 706,486", 12, "inner"), ("626,372 644,406 656,436 686,452 720,438", 14, "light"), ("604,322 628,350 652,374 686,390 728,370", 15, "inner"), ("518,281 556,274 598,294 632,326 676,338 724,312", 17, "light")]
 def hair(r):
     """Hair of fire, parted where the spear goes in. It sweeps along the brow and flares out at the temples."""
     with r.both():
-        for i, (line, w, stuff) in enumerate(LOCKS): r.stuff = stuff; tongue(r, curve(line, fine=14), w, [h + (0, 0, 0, 0, -14, -6, -2, 12)[i] for h in (134, 140, 122, 96, 66)], strands=6, belly=.42, root=.18, high=.75, licks=((.50, -1, .26), (.66, 1, .20)) if i not in (4, 5) else ((.70, 1, .22),))
+        for i, (line, w, stuff) in enumerate(LOCKS): r.stuff = stuff; tongue(r, curve(line, fine=14), w, [h + (0, 0, 0, 0, -14, -8, -8, 6)[i] for h in (134, 140, 122, 96, 66)], strands=6, belly=.42, root=.18, high=.75, licks=((.50, -1, .26), (.66, 1, .20)) if i < 4 else ((.70, 1, .22),))
 
 # ------------------------------------------------ the face
 FACE = "512,250 560,254 602,280 626,322 633,372 628,422 614,470 592,516 564,556 538,576 512,581"
