@@ -34,23 +34,25 @@ public partial class GameScreen : Control
     readonly HashSet<int> done = []; readonly List<GamePanel> panels = []; Control layer = null!, modal = null!; Control? folded, windowFrame; GameWindow? window; Container? windowBody, purse; ScrollContainer? windowScroll;
 
     // The layout, in the 1600 x 900 space of the interface.
-    public const int Edge = 12, TopHeight = 56, LeftWidth = 272, RightWidth = 384, BottomHeight = 90, OrdersWidth = 592, EndWidth = 240;
+    // The bar at the top reaches from side to side. Pyramid, goal line, path and worlds stand on the axis of the window, and the two panels begin below the crest.
+    public const int Edge = 14, TopHeight = 60, PanelTop = 104, GoalTop = 87, LeftWidth = 272, RightWidth = 384, BottomHeight = 92, OrdersWidth = 434, WorldsWidth = 676, CastWidth = 146, EndWidth = 274;
 
     public override void _Ready()
     {
         var humans = Match.HumanSeats; V = Match.View(humans[0]); if (V.Over) V = Match.View(Best(V, humans)); Seat = V.Seat; Ui.Accent = Ui.Ink(V.Me.Id); Theme = Kit.MakeTheme();
         Map = this.Add(new MapStage { Retold = Match.Kept > 0 }).Fill(); Map.Picked += r => Select(r); Map.Visit += EnterCity; Map.WorldChanged += Moved; city = this.Add(new CityStage { Visible = false }).Fill(); city.Left += OnLeft;
         layer = this.Add(new Control()).Fill().Quiet();
-        int under = Edge * 2 + TopHeight, foot = Edge * 2 + BottomHeight;
-        Place(new HudTop(), 0, 0, 1, 0, Edge, Edge, -Edge, Edge + TopHeight);
-        Place(new HudColors(), 0, 0, 0, 0, Edge, under, Edge + LeftWidth, under + 10);
-        int middle = (LeftWidth - RightWidth) / 2, between = (OrdersWidth - EndWidth) / 2;   // the centre of the map, and of the space between the orders and the end of the turn
-        Place(new HudGoal(), .5f, 0, .5f, 0, middle - 1, under, middle + 1, under + 10, GrowDirection.Both);
+        int foot = Edge * 2 + BottomHeight;
+        Place(new HudTop(), 0, 0, 1, 0, 0, 0, 0, TopHeight);
+        Place(new HudColors(), 0, 0, 0, 0, Edge, PanelTop, Edge + LeftWidth, PanelTop + 10);
+        Place(new HudGoal(), .5f, 0, .5f, 0, -1, GoalTop, 1, GoalTop + 10, GrowDirection.Both);
         Place(new HudOrders(), 0, 1, 0, 1, Edge, -foot + Edge, Edge + OrdersWidth, -Edge);
-        Place(new HudWorlds(), .5f, 1, .5f, 1, between - 1, -foot + Edge, between + 1, -Edge, GrowDirection.Both);
-        Place(new HudPath(), .5f, 1, .5f, 1, between - 1, -foot + Edge - 34, between + 1, -foot + Edge - 6, GrowDirection.Both);
+        Place(new HudWorlds(), .5f, 1, .5f, 1, -WorldsWidth / 2, -foot + Edge, WorldsWidth / 2, -Edge, GrowDirection.Both);
+        Place(new HudPath(), .5f, 1, .5f, 1, -1, -foot - 22, 1, -foot + 6, GrowDirection.Both);
+        // The place of the small HC screen that is always on: between the worlds and End turn, CastWidth x BottomHeight. In a city, where the worlds step aside, it stays.
+        // Place(new HudCast(), 1, 1, 1, 1, -Edge * 2 - EndWidth - CastWidth, -foot + Edge, -Edge * 2 - EndWidth, -Edge);
         Place(new HudEndTurn(), 1, 1, 1, 1, -Edge - EndWidth, -foot + Edge, -Edge, -Edge);
-        Place(new SidePanel(), 1, 0, 1, 1, -Edge - RightWidth, under, -Edge, -foot);
+        Place(new SidePanel(), 1, 0, 1, 1, -Edge - RightWidth, PanelTop, -Edge, -foot);
         modal = this.Add(new Control { Visible = false }).Fill();
         // Under a window or dialog, Tab must not reach the buttons of the panels.
         modal.VisibilityChanged += () => { layer.FocusBehaviorRecursive = modal.Visible ? FocusBehaviorRecursiveEnum.Disabled : FocusBehaviorRecursiveEnum.Inherited; Steer(); };
@@ -68,7 +70,7 @@ public partial class GameScreen : Control
     /// <summary>Tells the map and the city which part of the window the panels leave free.</summary>
     void Room()
     {
-        float right = RightWidth + Edge * 2, top = TopHeight + Edge * 2 + 44, high = Math.Max(200, Size.Y - top - BottomHeight - Edge * 2 - 34);
+        float right = RightWidth + Edge * 2, top = PanelTop + 20, high = Math.Max(200, Size.Y - top - BottomHeight - Edge * 2 - 34);
         Map.Clear = new Rect2(LeftWidth + Edge * 2, top, Math.Max(200, Size.X - LeftWidth - RightWidth - Edge * 4), high); city.Clear = new Rect2(Edge, top, Math.Max(200, Size.X - right - Edge), high);
     }
 
@@ -223,7 +225,7 @@ public partial class GameScreen : Control
     public void Fold(string icon, Color tint, string text, string back, Action open)
     {
         CloseModal(); Unfold(); var bar = new PanelContainer(); bar.AddThemeStyleboxOverride("panel", Kit.Glass(10)); folded = layer.Add(bar);
-        (bar.AnchorLeft, bar.AnchorRight, bar.AnchorTop, bar.AnchorBottom) = (.5f, .5f, 1, 1); bar.OffsetLeft = bar.OffsetRight = (LeftWidth - RightWidth) / 2; bar.OffsetTop = bar.OffsetBottom = -Edge * 3 - BottomHeight - 34; bar.GrowHorizontal = GrowDirection.Both; bar.GrowVertical = GrowDirection.Begin;
+        (bar.AnchorLeft, bar.AnchorRight, bar.AnchorTop, bar.AnchorBottom) = (.5f, .5f, 1, 1); bar.OffsetTop = bar.OffsetBottom = -Edge * 3 - BottomHeight - 28; bar.GrowHorizontal = GrowDirection.Both; bar.GrowVertical = GrowDirection.Begin;
         var row = bar.Add(Kit.Row(12)); row.Add(Kit.Badge(icon, tint, 34)); row.Add(Kit.Label(text, 17, Ui.Text, Ui.Medium)); row.Add(Kit.Button(back, () => { Unfold(); open(); }, look: Look.Primary)); bar.Appear();
     }
     public void Unfold() { folded?.QueueFree(); folded = null; }
@@ -252,8 +254,8 @@ public partial class GameScreen : Control
     public void Rise() { if (inside || Map.Diving >= 0) LeaveCity(); else Map.Up(); }
     /// <summary>Shows a world, or the Solar System. From a city it rises first.</summary>
     public void Visit(World? w) => LeaveCity(() => Map.ShowWorld(w));
-    /// <summary>The next world in the order of the bar.</summary>
-    void Next(int way) { var all = V.Worlds.ToList(); int at = Map.Current is { } w ? all.IndexOf(w) : way > 0 ? -1 : all.Count; Visit(all[(at + way + all.Count) % all.Count]); }
+    /// <summary>The next world on the chart.</summary>
+    void Next(int way) { var all = Hud.Chart.Where(V.Worlds.Contains).ToList(); int at = Map.Current is { } w ? all.IndexOf(w) : way > 0 ? -1 : all.Count; Visit(all[(at + way + all.Count) % all.Count]); }
     /// <summary>The province that the player rules from: the first one of the House's home that is still theirs, or else the one with the most legions. -1 without land.</summary>
     public int Capital => Lore.HomeOf(V.Me.Id, V.Map)?.Cast<int?>().FirstOrDefault(r => V.IsMine(r!.Value)) ?? V.Mine.MaxBy(r => r.Troops ?? 0)?.Id ?? -1;
     static GameWindow? WindowFor(Key k) => k switch { Key.C => new CircleWindow(), Key.R => new RivalsWindow(), Key.F => new ReformsWindow(), Key.N => new NewsWindow(), _ => null };

@@ -260,24 +260,60 @@ public partial class Disc : Control
     }
 }
 
-/// <summary>The sign under which the Society speaks: a pyramid in a circle, with three stepped bars on either side for wings. The bars fill up to count something.</summary>
+/// <summary>
+/// The sign under which the Society speaks: a pyramid in a double ring, with three stepped bars on either side for wings. The tip of the pyramid is the metal of whoever is shown.
+/// The wings can count something from the tip of the left one to the tip of the right one: what has passed is a solid bar, and what is to come is one upright tick for each step.
+/// It is drawn around the middle of the control, however small that is, and nothing of it takes the mouse.
+/// </summary>
 public partial class Wings : Control
 {
-    public Color Ink = Ui.Text, Lit = Ui.Accent, Back = Ui.Onyx; public string Text = "", Under = "";
-    /// <summary>How much of the wings is lit, from 0 to 1, beginning at the tip of the left one.</summary>
-    public float Share = 1; public float Radius = 36;
+    // One shader draws all of it, so that every slanted edge is clean at any size. Lengths are in units of which the ring has 36.
+    static readonly Shader look = new() { Code = """
+        shader_type canvas_item;
+        uniform vec2 room; uniform float unit; uniform vec4 ink : source_color; uniform vec4 lit : source_color; uniform vec4 back : source_color; uniform float share; uniform float steps; uniform float dim;
+        uniform float reach; const float R = 36.0, GAP = 6.0;
+        float in_(float far, float px) { return 1.0 - smoothstep(-px, px, far); }
+        float seg(vec2 p, vec2 a, vec2 b) { vec2 n = normalize(vec2(b.y - a.y, a.x - b.x)); return dot(p - a, n); }
+        void fragment() {
+            vec2 p = (UV - 0.5) * room / unit; float px = 0.55 * fwidth(p.x), d = length(p), x = abs(p.x); vec4 c = vec4(ink.rgb, 0.0);
+            // The wings: three bars whose inner ends follow the ring and whose outer ends are cut like feathers.
+            float root = R + GAP, span = reach, t = p.x < 0.0 ? 0.5 - 0.5 * (x - root) / span : 0.5 + 0.5 * (x - root) / span; float wing = 0.0;
+            for (int i = 0; i < 3; i++) { float y = p.y + 16.2 - 9.8 * float(i), tip = root + span * (1.0 - 0.2 * float(i)) - y * 1.15; wing = max(wing, min(min(smoothstep(-px, px, y), smoothstep(-px, px, 3.4 - y)), smoothstep(-px, px, tip - x))); }
+            wing *= smoothstep(-px, px, d - root);
+            if (wing > 0.0) {
+                float past = in_((t - share) * 2.0 * span, px), tick = dim * 0.62;
+                if (steps > 0.5) { float w = 2.0 * span / steps, near = abs(fract(t * steps) - 0.5) * w; tick = dim * (0.30 + 0.70 * in_(near - 0.55, px)); }
+                c = vec4(mix(ink.rgb, lit.rgb, past), wing * max(past * lit.a, tick * (1.0 - past)));
+            }
+            // The disc, a strong ring and a fine one inside it.
+            float disc = in_(d - R, px); c = mix(c, vec4(back.rgb, 1.0), disc * back.a); if (back.a < 0.01 && disc > 0.0) c = mix(c, vec4(ink.rgb, 0.0), disc);
+            float line = max(in_(abs(d - R + 1.15) - 1.15, px), 0.42 * in_(abs(d - R + 4.6) - 0.38, px));
+            // The pyramid. Its uppermost stone stands apart.
+            vec2 q = vec2(x, p.y); float edge = max(seg(q, vec2(0.0, -27.6), vec2(24.4, 14.8)), p.y - 14.8), cap = -14.6, wide = 2.15;
+            float body = max(in_(abs(edge + wide * 0.5) - wide * 0.5, px) * smoothstep(-px, px, p.y - cap - 1.3), in_(max(edge, abs(p.y - cap - 2.2) - 0.9), px));
+            float tip = in_(max(edge, p.y - cap + 1.3), px); line = max(line, body);
+            c = mix(c, vec4(ink.rgb, 1.0), line * ink.a); c = mix(c, vec4(lit.rgb, 1.0), tip * lit.a); COLOR = c;
+        }
+        """ };
+    public Color Ink = Ui.Text, Lit = Ui.Accent, Back = Ui.Onyx, Tone = Ui.Dim; public string Text = "", Under = "";
+    /// <summary>How much of the wings is lit, from 0 to 1. With Steps the rest is that many ticks, and without it a dim bar. Faint is how much of the rest is seen.</summary>
+    public float Share = 1; public int Steps; public float Faint = .5f; public float Radius = 36, Reach = 94;
+    /// <summary>How far the longest bars reach from the middle, for a radius.</summary>
+    public static float Span(float radius, float reach = 94) => radius / 36 * (42 + reach);
+    ShaderMaterial? skin; ColorRect? face;
+    public override void _Ready() { skin = new() { Shader = look }; face = this.Add(new ColorRect { Material = skin, ShowBehindParent = true }).Quiet(); Resized += Fit; Fit(); }
+    void Fit() { float k = Radius / 36; var room = new Vector2(2 * (44 + Reach), 76) * k; (face!.Size, face.Position) = (room, (Size - room) / 2); skin!.SetShaderParameter("room", room); skin.SetShaderParameter("unit", k); skin.SetShaderParameter("reach", Reach); Paint(); }
+    /// <summary>Takes over colors and numbers that have changed.</summary>
+    public void Paint()
+    {
+        if (skin == null) return; skin.SetShaderParameter("ink", Ink); skin.SetShaderParameter("lit", Lit); skin.SetShaderParameter("back", Back); skin.SetShaderParameter("share", Share); skin.SetShaderParameter("dim", Faint);
+        int n = Steps; while (n > 0 && Radius / 36 * 2 * Reach / n < 3.6f) n /= 2; skin.SetShaderParameter("steps", (float)n); QueueRedraw();   // in a long match one tick stands for several turns
+    }
     public override void _Draw()
     {
-        float r = Radius, k = r / 36; var c = Size / 2; float lit = Share * 6;
-        for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 3; i++)
-        {
-            int n = side < 0 ? i : 5 - i; float y = c.Y + (i - 1) * 10 * k - 6 * k, from = c.X + side * (r + (6 + (i == 0 ? 3 : i == 1 ? 0 : 2)) * k), to = c.X + side * (r + (102 - i * 18) * k), part = Math.Clamp(lit - n, 0, 1);
-            DrawLine(new(from, y), new(to, y), new(Ink, .28f), 2.6f * k); if (part > 0) { float far = side < 0 ? to : from, near = side < 0 ? from : to; DrawLine(new(far, y), new(Mathf.Lerp(far, near, part), y), Lit, 2.6f * k); }
-        }
-        DrawCircle(c, r, Back, true, -1, true); DrawArc(c, r, 0, Mathf.Tau, 72, Ink, 2.2f * k, true); float up = r * .80f, w = r * .72f, low = r * .44f;
-        DrawPolyline([new(c.X, c.Y - up), new(c.X + w, c.Y + low), new(c.X - w, c.Y + low), new(c.X, c.Y - up), new(c.X + w * .02f, c.Y - up * .97f)], Ink, 2.2f * k, true);
-        void Say(string s, Font f, int size, float y, Color tint) { if (s != "") DrawString(f, new(c.X - f.GetStringSize(s, fontSize: size).X / 2, y), s, fontSize: size, modulate: tint); }
-        Say(Text, Ui.CondBold, (int)(20 * k), c.Y + 10 * k, Ink); Say(Under, Ui.CondSemi, (int)(12 * k), c.Y + 29 * k, new(Ink, .7f));
+        float k = Radius / 36; var c = Size / 2;
+        void Say(string s, Font f, float size, float y, Color tint) { int n = (int)MathF.Round(size * k); if (s != "") DrawString(f, new(c.X - f.GetStringSize(s, fontSize: n).X / 2, c.Y + y * k), s, fontSize: n, modulate: tint); }
+        Say(Text, Ui.CondBold, Text.Length > 2 ? 16.5f : 20, 10.4f, Ink); Say(Under, Ui.CondSemi, 12, 27.2f, Tone);
     }
 }
 

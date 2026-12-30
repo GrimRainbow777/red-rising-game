@@ -5,75 +5,82 @@ using Color = Godot.Color;
 
 namespace RedRising;
 
-/// <summary>The pill under the top bar: how close anyone is to the prize of this match. It opens into every way this match can end.</summary>
+/// <summary>
+/// The line under the winged pyramid: how close anyone is to the prize of this match. It stands free over the map like an inscription, and it opens into every way this match can end.
+/// When somebody claims the seat it becomes a plate in the color of their House, the loudest thing on the screen.
+/// </summary>
 public partial class HudGoal : GamePanel
 {
-    Popover? ways; Tile pill = null!;
+    Popover? ways; Tile sign = null!; const int High = 36;
 
     public override void Refresh()
     {
-        this.Clear(); AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); var v = Game.V; var row = this.Add(Kit.Row(8)); var claim = Game.Orders.Find(o => o.Kind == OrderKind.PressClaim);
+        this.Clear(); AddThemeStyleboxOverride("panel", none); var v = Game.V; var row = this.Add(Kit.Row(10)); row.Alignment = BoxContainer.AlignmentMode.Center; var claim = Game.Orders.Find(o => o.Kind == OrderKind.PressClaim);
         if (v.Over) Over(row);
         else if (v.Rivals.FirstOrDefault(r => r.Claiming) is { } rival) Alarm(row, rival);
         else if (v.Me.Claiming) Reign(row);
-        else if (claim != null) { Say(row, Ui.Accent, "Your claim goes out when the turn ends", true); Loose(row.Add(Kit.Button("Take it back", () => Game.Cancel(claim), icon: "undo"))); }
-        else if (Checker.ClaimProblem(v) == null) { Say(row, Ui.Accent, $"{GameScreen.Upper(v.Prize)} is within your reach"); Now(row); }
+        else if (claim != null) { Say(row, "Your claim goes out when the turn ends"); row.Add(Kit.Button("Take it back", () => Game.Cancel(claim), icon: "undo")).Mid().Min(0, High).FocusMode = FocusModeEnum.None; }
+        else if (Checker.ClaimProblem(v) == null) { Say(row, $"{GameScreen.Upper(v.Prize)} is within your reach"); Now(row); }
         else Progress(row);
         if (ways.Showing()) ways!.Rebuild();
     }
 
-    // ------------------------------------------------------------ the pill in its different states
+    // ------------------------------------------------------------ the line and the plate
 
-    Tile Pill(Container row, Color? line = null, bool glow = false)
+    static readonly StyleBoxEmpty none = new();
+    Tile Make(Container row, int air) => sign = row.Add(new Tile(() => { if (Game.V.Over) Dialogs.End(Game); else ways = Popover.Toggle(ways, Game, 500, () => IsInstanceValid(sign) ? sign : null, Ways); }, "", air, 0)).Mid();
+    /// <summary>Words that stand free between two hairlines. They light up under the pointer.</summary>
+    Container Free(Container row, Color? line = null)
     {
-        pill = row.Add(new Tile(() => { if (Game.V.Over) Dialogs.End(Game); else ways = Popover.Toggle(ways, Game, 480, () => IsInstanceValid(pill) ? pill : null, Ways); }, "", 16, 7)).Mid(); pill.Min(0, 44);
-        foreach (var s in new[] { "normal", "hover", "pressed" })
-        {
-            var b = Kit.Glass(0); b.SetCornerRadiusAll(22); if (line is { } c) { b.BorderColor = c; b.SetBorderWidthAll(2); b.BgColor = Ui.Onyx.Lerp(c, .16f); }
-            if (s != "normal") b.BgColor = b.BgColor.Blend(new(1, 1, 1, .06f)); pill.AddThemeStyleboxOverride(s, b); if (glow && s == "normal") pill.Pulse(b, line!.Value);
-        }
-        return pill;
+        var t = Make(row, 64); foreach (var s in Kit.States) t.AddThemeStyleboxOverride(s, none); t.Draw += () => Hud.Band(t, new(default, t.Size), t.IsHovered() ? new(1, 1, 1, .8f) : line, t.IsHovered() ? .96f : .84f);
+        var r = t.Body.Min(0, High).Add(Kit.Row(12)); r.Alignment = BoxContainer.AlignmentMode.Center; return r;
     }
-    /// <summary>Gives a button that is already on the panel the round shape of the pill beside it.</summary>
-    static RichButton Loose(RichButton b) { b.FocusMode = FocusModeEnum.None; b.Mid().Min(0, 44); foreach (var s in new[] { "normal", "hover", "pressed", "disabled" }) { var x = (StyleBoxFlat)b.GetThemeStylebox(s).Duplicate(); x.SetCornerRadiusAll(22); x.ContentMarginLeft = x.ContentMarginRight = 18; b.AddThemeStyleboxOverride(s, x); } return b; }
-    static void Chevron(Control row) => row.Add(new Arrow()).Mid();
+    static Control More() => new Chevron { Down = true }.Mid();
 
-    void Say(Container row, Color tone, string text, bool glow = false)
-    {
-        var r = Pill(row, tone, glow).Body.Add(Kit.Row(10)); r.Add(Kit.Icon("claim", 24, tone)); r.Add(Kit.Label(text, 17, Ui.Text, Ui.Semi)); Chevron(r);
-    }
-    void Over(Container row)
-    {
-        var v = Game.V; string who = v.Winner < 0 ? "" : Game.HouseName(v.Winner); var tone = v.Winner < 0 ? Hud.Rebel : Ui.Ink(Game.HouseOf(v.Winner));
-        Say(row, tone, v.Outcome switch { Outcome.Claim => $"{who} takes {v.Prize}", Outcome.Conquest => $"{who} has no rivals left", Outcome.Standing => $"The Senate names {who} first", _ => "The Rising has won" });
-    }
+    void Say(Container row, string text) { var r = Free(row, new(Ui.Accent, .8f)); r.Add(Kit.Icon("claim", 24, Ui.Accent)); r.Add(Kit.Label(text, 17, Ui.Text, Ui.Semi)); r.Add(More()); }
+    /// <summary>What a claim still needs, two conditions on either side of the crown, which hangs on the axis right below the pyramid.</summary>
     void Progress(Container row)
     {
-        var v = Game.V; int n = v.Mine.Count(); var gold = v.Me.Mood(Caste.Gold).Obedience; var r = Pill(row).Body.Add(Kit.Row(18)); r.Add(Kit.Icon("claim", 24, Ui.Accent));
-        void Need(bool met, string big, string small) { var x = r.Add(Kit.Row(5)); x.Add(Mark(met)); if (big != "") x.Add(Kit.Label(big, 19, met ? Ui.Good : Ui.Text, Ui.CondBold)); x.Add(Kit.Label(small, 15, met ? Ui.Good : Ui.Dim)); }
-        Need(n >= v.ClaimRegions, n >= v.ClaimRegions ? $"{n}" : $"{n} of {v.ClaimRegions}", "provinces"); Need(v.IsMine(v.Throne), "", v.IsMine(v.Throne) ? GameScreen.Place(v.Throne) : $"Take {Lore.InText(v.Throne)}"); Need(v.Me.Standing >= Balance.ClaimStanding, v.Me.Standing >= Balance.ClaimStanding ? $"{v.Me.Standing:0}" : $"{v.Me.Standing:0} of {Balance.ClaimStanding:0}", "standing"); Need(gold == Obedience.Willing, "", "Willing Golds"); Chevron(r);
+        var v = Game.V; int n = v.Mine.Count(); var gold = v.Me.Mood(Caste.Gold).Obedience; var r = Free(row); var left = r.Add(Kit.Row(18)); r.Add(Kit.Icon("claim", 26, Ui.Accent)); var right = r.Add(Kit.Row(18)); left.Alignment = BoxContainer.AlignmentMode.End;
+        void Need(Container to, bool met, string big, string small) { var x = to.Add(Kit.Row(6)); x.Add(Mark(met)); if (big != "") x.Add(Kit.Label(big, 18, Ui.Text, Ui.CondBold)); x.Add(Kit.Label(small, 15, met ? Ui.Text : Ui.Dim, Ui.Medium)); }
+        Need(left, n >= v.ClaimRegions, n >= v.ClaimRegions ? $"{n}" : $"{n} of {v.ClaimRegions}", "provinces"); Need(left, v.IsMine(v.Throne), "", v.IsMine(v.Throne) ? GameScreen.Place(v.Throne) : $"Take {Lore.InText(v.Throne)}");
+        Need(right, v.Me.Standing >= Balance.ClaimStanding, v.Me.Standing >= Balance.ClaimStanding ? $"{v.Me.Standing:0}" : $"{v.Me.Standing:0} of {Balance.ClaimStanding:0}", "standing"); Need(right, gold == Obedience.Willing, "", "Willing Golds"); right.Add(More());
+        float wide = Math.Max(left.GetCombinedMinimumSize().X, right.GetCombinedMinimumSize().X); left.Min(wide); right.Min(wide);
     }
     /// <summary>The claim is within reach. If only its price is missing, the button says what.</summary>
     void Now(Container row)
     {
-        var o = new Order(OrderKind.PressClaim); bool ready = Game.Why(o) == null; var b = Loose(row.Add(Kit.Button($"Claim {Game.V.Prize}", () => Game.Give(o), Game.Why(o), Terms(), Look.Primary, "claim"))); b.AddThemeFontSizeOverride("font_size", 18); b.AddThemeConstantOverride("icon_max_width", 24);
-        if (ready) { b.Pulse((StyleBoxFlat)b.GetThemeStylebox("normal"), Ui.Accent); return; }
-        var cost = Kit.Cost(Balance.PriceOf(Game.V.Me, o), Game, 17); b.Add(cost); cost.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight); cost.GrowHorizontal = GrowDirection.Begin; cost.OffsetRight = -18; cost.OffsetLeft = -18;
-        var box = (StyleBoxFlat)b.GetThemeStylebox("disabled"); box.BgColor = Ui.Glass; box.BorderColor = new(Ui.Accent, .6f); box.ContentMarginRight = 34 + cost.GetCombinedMinimumSize().X; foreach (var c in new[] { "font_disabled_color", "icon_disabled_color" }) b.AddThemeColorOverride(c, Ui.Text);
+        var o = new Order(OrderKind.PressClaim); bool ready = Game.Why(o) == null; var b = row.Add(Kit.Button($"Claim {Game.V.Prize}", () => Game.Give(o), Game.Why(o), Terms(), Look.Primary, "claim")).Mid().Min(0, High + 4); b.FocusMode = FocusModeEnum.None; b.AddThemeFontSizeOverride("font_size", 17); b.AddThemeConstantOverride("icon_max_width", 24);
+        if (ready) { var box = (StyleBoxFlat)b.GetThemeStylebox("normal").Duplicate(); b.AddThemeStyleboxOverride("normal", box); b.Pulse(box, Ui.Accent); return; }
+        var cost = Kit.Cost(Balance.PriceOf(Game.V.Me, o), Game, 17); b.Add(cost); cost.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight); cost.GrowHorizontal = GrowDirection.Begin; cost.OffsetRight = cost.OffsetLeft = -16;
+        var off = (StyleBoxFlat)b.GetThemeStylebox("disabled").Duplicate(); off.BgColor = Ui.Glass; off.BorderColor = new(Ui.Accent, .7f); off.ContentMarginRight = 32 + cost.GetCombinedMinimumSize().X; b.AddThemeStyleboxOverride("disabled", off); foreach (var c in new[] { "font_disabled_color", "icon_disabled_color" }) b.AddThemeColorOverride(c, Ui.Text);
     }
     string Terms() => $"Claim {Game.V.Prize}\nHold {Lore.InText(Game.V.Throne)} and {Game.V.ClaimRegions} provinces for {Game.V.ClaimHold} more turns and the match is yours.\nEvery rival gains a just cause for war against you, and your truces end.\nCost: {Kit.CostText(Balance.PriceOf(Game.V.Me, new Order(OrderKind.PressClaim)))}";
 
+    /// <summary>The plate of a claim: whose it is, what can be done about it, and how many turns are left.</summary>
+    void Proclaim(Container row, HouseId? who, Color back, string title, string text, int left = 0, int all = 0, bool glow = true)
+    {
+        var t = Make(row, 0); var ink = Hud.On(back); foreach (var s in new[] { "normal", "hover", "pressed" }) { var b = Ui.Box(s == "hover" ? back.Lightened(.16f) : s == "pressed" ? back.Darkened(.12f) : back); b.ShadowColor = new(0, 0, 0, .5f); b.ShadowSize = 16; t.AddThemeStyleboxOverride(s, b); if (glow && s == "normal") t.Pulse(b, back); }
+        t.Draw += () => t.DrawRect(new Rect2(new(4.5f, 4.5f), t.Size - new Vector2(9, 9)), new(ink, .55f), false, 1);
+        var r = t.Body.Min(0, 78).Add(Kit.Pad(who == null ? 30 : 118, 6, 26, 8)).Add(Kit.Row(34)); var words = r.Add(Kit.Col(1)).Mid(); words.Add(Kit.Label(title, 23, ink, Ui.Title)); words.Add(Kit.Label(text, 16, ink, Ui.Medium));
+        if (who is { } h) { var c = t.Add(Kit.Badge(h, 100)).Quiet(); (c.Position, c.Size) = (new(12, -8), new(100, 100)); }
+        if (all <= 0) return; var count = r.Add(Kit.Row(10)).Mid(); count.Add(Kit.Label($"{left}", 50, ink, Ui.CondBold)); var side = count.Add(Kit.Col(4)).Mid(); side.Add(Kit.Label(left == 1 ? "turn left" : "turns left", 16, ink, Ui.CondSemi)); side.Add(new Bars(all, all - left, ink, new(ink, .7f), 7, 4, 14));
+    }
+    void Over(Container row)
+    {
+        var v = Game.V; string who = v.Winner < 0 ? "" : Game.HouseName(v.Winner); HouseId? house = v.Winner < 0 ? null : Game.HouseOf(v.Winner);
+        Proclaim(row, house, house is { } h ? Ui.Of(h) : Ui.RebelRed, v.Outcome switch { Outcome.Claim => $"{who} takes {v.Prize}", Outcome.Conquest => $"{who} has no rivals left", Outcome.Standing => $"The Senate names {who} first", _ => "The Rising has won" }, "The match is over. Click for the final result.", glow: false);
+    }
     void Reign(Container row)
     {
-        var v = Game.V; int left = Math.Max(0, v.ClaimHold - v.Me.ClaimTurns), spare = v.Mine.Count() - v.ClaimRegions; var r = Pill(row, Ui.Accent, true).Body.Add(Kit.Row(12)); r.Add(Kit.Icon("claim", 26, Ui.Accent));
-        r.Add(Kit.Label($"The seat is yours in {Turns(left)}", 18, Ui.Text, Ui.Semi)); r.Add(new Track(v.ClaimHold, Math.Max(0, v.Me.ClaimTurns), Ui.Accent)).Mid();
-        if (Balance.GuardOf(v) is { Heir: >= 0 } g && g.Master == v.Seat) r.Add(Kit.Label($"The Praetorians may leave you: {g.Chance * 100:0}%", 16, Ui.Bad, Ui.Semi));
-        else r.Add(Kit.Label(spare == 0 ? "You cannot lose a single province" : $"You can lose {spare} {(spare == 1 ? "province" : "provinces")}, but never {Lore.InText(v.Throne)}", 15, spare == 0 ? Ui.Warn : Ui.Dim)); Chevron(r);
+        var v = Game.V; int left = Math.Max(0, v.ClaimHold - v.Me.ClaimTurns), spare = v.Mine.Count() - v.ClaimRegions; string text = spare == 0 ? "You cannot lose a single province." : $"You can lose {spare} {(spare == 1 ? "province" : "provinces")}, but never {Lore.InText(v.Throne)}.";
+        if (Balance.GuardOf(v) is { Heir: >= 0 } g && g.Master == v.Seat) text = $"The Praetorians may leave you: {g.Chance * 100:0}%";
+        Proclaim(row, v.Me.Id, Ui.Accent, $"You claim {v.Prize}", text, left, v.ClaimHold);
     }
     void Alarm(Container row, RivalView who)
     {
-        var v = Game.V; int left = Math.Max(0, who.ClaimHold - who.ClaimTurns); var ink = Ui.Ink(who.Id); var r = Pill(row, ink, true).Body.Add(Kit.Row(12)); r.Add(Kit.Badge(who.Id, 30));
-        r.Add(Kit.Label($"{Game.HouseName(who.Seat)} takes the seat in {Turns(left)}", 18, ink, Ui.Semi)); r.Add(new Track(who.ClaimHold, Math.Max(0, who.ClaimTurns), ink)).Mid(); r.Add(Balance.GuardOf(v) is { Heir: >= 0 } g ? Kit.Label($"The Praetorians look to {(g.Heir == v.Seat ? "you" : Game.HouseName(g.Heir))}: {g.Chance * 100:0}%", 16, g.Heir == v.Seat ? Ui.Good : Ui.Text) : Kit.Label($"Take {Lore.InText(v.Throne)} to stop it", 16, Ui.Text)); Chevron(r);
+        var v = Game.V; int left = Math.Max(0, who.ClaimHold - who.ClaimTurns); string text = $"Take {Lore.InText(v.Throne)} to stop it" + (Balance.GuardOf(v) is { Heir: >= 0 } g ? $". The Praetorians look to {(g.Heir == v.Seat ? "you" : Game.HouseName(g.Heir))}: {g.Chance * 100:0}%" : ", or enough of their provinces.");
+        Proclaim(row, who.Id, Ui.Of(who.Id), $"{Game.HouseName(who.Seat)} claims the seat", text, left, who.ClaimHold);
     }
     static string Turns(int n) => n == 1 ? "1 turn" : $"{n} turns";
 
@@ -84,7 +91,7 @@ public partial class HudGoal : GamePanel
         var v = Game.V; int n = v.Mine.Count(); string throne = Lore.InText(v.Throne); var alive = v.Rivals.Where(r => r.Alive).ToList(); var claimer = v.Rivals.FirstOrDefault(r => r.Claiming);
         VBoxContainer Way(string icon, Color tone, string title, string state, Color shade)
         {
-            var r = col.Add(Kit.Row(12)); var i = r.Add(Kit.Icon(icon, 24, tone)); i.SizeFlagsVertical = SizeFlags.ShrinkBegin; var c = r.Add(Kit.Col(2)).Grow(); var h = c.Add(Kit.Row(8)); h.Add(Kit.Label(title, 17, Ui.Text, Ui.Semi)).Grow(); h.Add(Kit.Label(state, 17, shade, Ui.CondSemi)); return c;
+            var r = col.Add(Kit.Row(14)); var i = r.Add(Kit.Icon(icon, 26, tone)); i.SizeFlagsVertical = SizeFlags.ShrinkBegin; var c = r.Add(Kit.Col(2)).Grow(); var h = c.Add(Kit.Row(8)); h.Add(Kit.Label(title, 17, Ui.Text, Ui.Semi)).Grow(); h.Add(Kit.Label(state, 17, shade, Ui.CondSemi)); return c;
         }
         void Say(Container c, string text) => c.Add(Kit.Label(text, 15, Ui.Dim, wrap: true));
 
@@ -137,25 +144,5 @@ public partial class HudGoal : GamePanel
         }
     }
 
-    static Control Mark(bool met) => met ? Kit.Icon("check", 15, Ui.Good) : new Ring().Min(15, 15).Mid();
-    /// <summary>An empty ring: a condition that is not met yet.</summary>
-    partial class Ring : Control
-    {
-        public Ring() => MouseFilter = MouseFilterEnum.Ignore;
-        public override void _Draw() => DrawArc(Size / 2, Size.X / 2 - 2, 0, Mathf.Tau, 24, Ui.Dim, 1.5f, true);
-    }
-    /// <summary>A small arrow that says there is more below.</summary>
-    partial class Arrow : Control
-    {
-        public Arrow() { CustomMinimumSize = new(12, 8); MouseFilter = MouseFilterEnum.Ignore; }
-        public override void _Draw() => DrawPolyline([new(1, 1), new(6, 6), new(11, 1)], Ui.Dim, 1.8f, true);
-    }
-    /// <summary>The turns of a claim as short bars. Those that have passed are filled.</summary>
-    partial class Track : Control
-    {
-        readonly int all, done; readonly Color ink;
-        public Track() { }
-        public Track(int all, int done, Color ink) { (this.all, this.done, this.ink) = (all, done, ink); CustomMinimumSize = new(all * 11 - 3, 12); MouseFilter = MouseFilterEnum.Ignore; }
-        public override void _Draw() { for (int i = 0; i < all; i++) DrawRect(new Rect2(i * 11, 0, 8, Size.Y), i < done ? ink : new Color(ink, .25f)); }
-    }
+    static Control Mark(bool met) => met ? Kit.Icon("check", 15, Ui.Good) : new Unmet();
 }

@@ -193,7 +193,7 @@ public partial class Guide : Control
     {
         if (on == waiting.Visible) return; waiting.Visible = on; waiting.Clear(); if (!on) return;
         var b = waiting.Add(new Tile(() => Pause(false), "Go on with the lessons\nFestus is waiting. He is used to it.", 10, 6, Ui.Glass)); var r = b.Body.Add(Kit.Row(10)); r.Add(Steward.Portrait(40)); r.Add(Kit.Label("Go on", 16, Ui.Text, Ui.Medium)); waiting.ResetSize();
-        waiting.Position = new(GameScreen.Edge * 2 + GameScreen.OrdersWidth, g.Size.Y - 78);
+        waiting.Position = new(GameScreen.Edge * 2 + GameScreen.OrdersWidth, g.Size.Y - GameScreen.BottomHeight - GameScreen.Edge * 2 - 58);
     }
 
     // ------------------------------------------------------------ where things are
@@ -263,7 +263,7 @@ public partial class Guide : Control
         // A lesson that points nowhere closes nothing, so that nobody can be stuck.
         if (!Strict || g.Busy || step!.Done != null && Aimed() == null) return false;
         if (Aimed()?.Grow(10).HasPoint(p) == true || g.GetChildren().OfType<Popover>().Any(o => o.Visible && o.GetGlobalRect().HasPoint(p))) return false;
-        if (step.Panel && Side()?.HasPoint(p) == true) return false; var top = g.Get<HudTop>().GetGlobalRect(); if (top.HasPoint(p)) return p.X < top.End.X - 104;   // the book and the menu are always open
+        if (step.Panel && Side()?.HasPoint(p) == true) return false; var top = g.Get<HudTop>().GetGlobalRect(); if (top.HasPoint(p)) return p.X < top.End.X - HudTop.Always;   // help and menu are always open
         return g.Get<HudTop>().GetParent().GetChildren().OfType<Control>().Any(c => c.Visible && (c is SidePanel ? Side()?.HasPoint(p) == true : c.GetGlobalRect().HasPoint(p)));
     }
     void Slip(InputEvent e)
