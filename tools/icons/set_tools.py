@@ -32,7 +32,7 @@ def good():
     return join(sun, rect(6, 65, 90, 73), rays[0], rays[2], rays[4]), join(rays[1], rays[3], rect(24, 78, 72, 86))
 def bad():
     """A storm, and what falls from it is an Iron Rain."""
-    cloud = join(disc(25, 37, 18), disc(47, 27, 21), disc(71, 37, 17), rect(25, 40, 71, 55), disc(23, 42, 13)) & rect(6, 6, 90, 54); drops = both(*[shell(x, y, .72, 24) for x, y in ((14.5, 86), (39, 90), (63.5, 86))]); return join(cloud, drops[0]), cut(drops[1], cloud)
+    cloud = join(disc(25, 36, 18), disc(47, 27, 21), disc(72, 36, 17.7), rect(25, 38, 72, 54)) & rect(6, 6, 90, 53); belly = cloud - join(disc(23, 27, 20), disc(47, 21, 24), disc(69, 26, 20), rect(0, 0, 96, 30)); drops = both(*[shell(x, y, .72, 24) for x, y in ((14.5, 86), (39, 90), (63.5, 86))]); return join(cloud - belly, drops[0]), join(belly, cut(drops[1], cloud))
 def play():
     """A triangle that points right, with one face in the shade."""
     p = turn(tri(48, 85, 73), -90, 48, 48); h = half(11, 78, 30); return p & h, p - h
@@ -86,14 +86,14 @@ def lesson():
 
 def minor_falthe():
     """Falthe: the raven, as on their black and silver."""
-    body = poly((6, 24), (22, 12), (34, 7), (46, 10), (57, 21), (74, 41), (90, 62), (82, 78), (64, 70), (56, 77), (42, 74), (32, 63), (33, 55), (22, 54), (28, 46), (18, 43), (25, 36), (9, 38), (24, 27)) - disc(35, 19, 3.8); wing = poly((42, 33), (51, 33), (70, 57), (59, 55), (61, 62), (50, 57), (50, 63), (42, 51)); legs = join(rect(43, 70, 49, 86), rect(55, 70, 61, 86), rect(18, 84, 78, 90))
+    body = poly((6, 25), (18, 13), (32, 7), (45, 9), (57, 20), (74, 41), (90, 62), (82, 78), (64, 70), (56, 77), (42, 74), (32, 63), (33, 55), (22, 54), (28, 46), (18, 43), (25, 36), (9, 38), (24, 28)) - poly((29, 16), (40, 19), (34, 23.5)); wing = poly((42, 33), (51, 33), (70, 57), (59, 55), (61, 62), (50, 57), (50, 63), (42, 51)); legs = join(rect(43, 70, 49, 86), rect(55, 70, 61, 86), rect(18, 84, 78, 90))
     return join(cut(body, wing), legs), wing
 def minor_arcos():
     """Arcos: the griffin of Europa. The ear tells it from an eagle."""
     head = poly((8, 60), (6, 46), (12, 34), (24, 25), (38, 22), (46, 6), (55, 28), (60, 38), (55, 44), (64, 54), (57, 60), (66, 72), (58, 90), (20, 90), (22, 74), (32, 63), (27, 54), (18, 49), (13, 52)) - poly((24, 34), (40, 39), (30, 43)); w = join(*[poly((60, y), (90, y - 33), (90, y - 17), (60, y + 16)) for y in (44, 66, 88)]) & rect(0, 6, 90, 90); return head, cut(w, head)
 def minor_thorne():
     """Thorne: the rose, and it has its thorns."""
-    x, y = 48, 47.5; petals = join(*[disc(*polar(x, y, 23, 90 + 72 * i), 14) for i in range(5)]) | disc(x, y, 20)
+    x, y = 48, 47.5; petals = join(*[disc(*polar(x, y, 25, 90 + 72 * i), 14.5) - disc(*polar(x, y, 41.5, 90 + 72 * i), 5) for i in range(5)]) | disc(x, y, 20)
     for i in range(5): petals = petals - bar(x, y, *polar(x, y, 60, 126 + 72 * i), GAP)
     heart = disc(x, y, 8.5); t = join(*[poly(polar(x, y, 45, 126 + 72 * i), polar(x, y, 22, 126 + 72 * i + 36), polar(x, y, 22, 126 + 72 * i - 36)) for i in range(5)]) & rect(6, 6, 90, 90); petals = cut(petals, heart); return join(petals, heart), cut(t, petals, heart)
 def minor_velocitor():
@@ -109,10 +109,10 @@ def minor_trachus():
     leg = poly((6, 28), (17, 15), (30, 28), (22, 42)); legs = join(leg, flip(leg)); legs = join(legs, af.scale(legs, 1, -1, origin=(0, 53))) & rect(0, 0, 96, 90); head = poly((37, 22), (39, 10), (45, 6), (51, 6), (57, 10), (59, 22)); l, r = sides(rim); return join(l, core, cut(head, s)), join(r, cut(legs, s))
 def minor_corialus():
     """Corialus: a horn of stone from the bed of a sea that Mars once had."""
-    def at(t): return polar(48, 51, 4 + 34.5 * (t / 2.2) ** 1.25, 360 * t + 20)
-    horn = ribbon([at(i / 100) for i in range(24, 221)], lambda t: 5 + 17 * t ** 1.4)
+    def at(t): return polar(48, 51, 4 + 34.2 * (t / 2.2) ** 1.25, 360 * t + 20)
+    horn = ribbon([at(i / 100) for i in range(24, 221)], lambda t: 5 + 16.4 * t ** 1.4)
     for a in range(-85, 65, 30): horn = horn - bar(*polar(48, 51, 28, a), *polar(48, 51, 60, a), 4.5)
-    return move(horn, -3.5, 3), NONE
+    return move(horn, -3, 3.5), NONE
 def minor_valii():
     """Valii: the spider."""
     leg = join(line([(42, 38), (25.5, 28), (25.5, 6)], 6.5), line([(42, 42), (17.5, 40), (9.5, 20)], 6.5), line([(42, 46), (16.5, 54), (10, 75)], 6.5), line([(42, 48), (22, 64), (25.5, 89)], 6.5)); b = leaf(48, 44, 44, 32, -90); legs = cut(join(leg, flip(leg)), b); l, r = sides(b - tri(48, 73, 13)); return join(cut(disc(48, 36, 11), b), legs, l), r
@@ -125,7 +125,7 @@ def minor_sarna():
 def minor_rath():
     """Rath: the scorpion."""
     claw = leaf(20, 34, 28, 22, 90) - poly((17, 0), (25, 0), (21, 20)); arms = join(claw, line([(20, 31), (24, 38), (40, 38)], 7)); body = poly((38, 30), (58, 30), (62, 43), (56, 58), (40, 58), (34, 43)) - rect(0, 44, 96, 48.5)
-    tail = join(rect(43, 56, 52.5, 76), arc(57, 76, 14, 180, 360, 9.5), poly((72, 77), (60.5, 77), (57, 62))); leg = join(line([(36, 48), (17, 48), (10, 60)], 8), line([(38, 55), (21, 61), (12, 77)], 8)); return join(arms, flip(arms), body, tail), cut(join(leg, flip(leg)), body, tail)
+    tail = join(rect(43, 56, 53, 73), arc(61.5, 71.5, 18.5, 180, 360, 10), poly((80, 72), (69.5, 72), (60, 58))); leg = line([(36, 48), (17, 48), (10, 60)], 8); return join(arms, flip(arms), body, tail), cut(join(leg, flip(leg), line([(38, 55), (21, 61), (12, 77)], 8)), body, tail)
 def minor_tanus():
     """Tanus: the bull."""
     horn = poly(*curve([(48, 34), (22, 40), (4, 30), (9, 6), (14, 18), (26, 20), (48, 20)])); horns = join(horn, flip(horn)); head = poly((30, 38), (66, 38), (60, 62), (60, 78), (54, 90), (42, 90), (36, 78), (36, 62)); ear = poly((26, 44), (9, 47), (14, 58), (30, 56)); eye = poly((37, 47), (45, 52), (40, 56)); l, r = sides(cut(head, horns, gap=0) - eye - flip(eye)); return join(l, horns, ear), join(r, flip(ear))
@@ -148,8 +148,9 @@ def minor_rein():
     """Rein: the stag."""
     head = poly((38, 42), (58, 42), (63, 56), (56, 82), (48, 90), (40, 82), (33, 56)); ear = poly((30, 50), (11, 45), (18, 59), (32, 61)); horn = join(line([(43, 44), (35, 32), (18, 26), (12, 7)], 7), line([(35, 34), (32, 7)], 7), line([(20, 26.5), (7, 31.5)], 7)); l, r = sides(head); return join(l, cut(horn, head, gap=0), flip(horn), ear), join(r - flip(horn), flip(ear))
 def minor_severus():
-    """Severus: the huge iron sword, before an iron shield."""
-    blade = poly((48, 6), (57, 18), (57, 62), (39, 62), (39, 18)); hilt = join(rect(26, 62, 70, 70), rect(43, 69, 53, 82), poly((48, 76), (56, 83), (48, 90), (40, 83))); shield = cut(ring(48, 42, 36, 9) | disc(48, 42, 21), blade, hilt); l, r = split(blade, 50, 0, 90); return join(l, hilt), join(r, shield)
+    """Severus: the huge iron sword. Nobody has pulled it from the rock yet."""
+    sword = join(poly((48, 6), (56, 13), (48, 20), (40, 13)), rect(43, 14, 53, 32), poly((20, 30), (76, 30), (76, 43), (68, 38), (28, 38), (20, 43))); blade = poly((36, 43), (60, 43), (60, 70), (48, 83), (36, 70)); blade = blade - rect(45.7, 49, 50.3, 71)
+    rock = cut(poly((6, 90), (13, 72), (23, 65), (28, 54), (66, 54), (74, 67), (84, 71), (90, 90)), blade); return join(sword, blade), rock
 def minor_drusilla():
     """Drusilla: the swan."""
     neck = ribbon(curve([(20, 23), (24, 7), (43, 9), (42, 27), (41, 42), (20, 46), (22, 66)]), lambda t: 11 + 4 * t); beak = poly((15, 17), (26, 25), (6, 35)); body = poly(*curve([(14.5, 62), (16, 86), (50, 94), (70, 86), (84, 80), (90, 66), (90, 54), (74, 66), (50, 61), (29, 61)])); wing = poly((50, 54), (56, 25), (88, 11), (78, 29), (86, 29), (74, 41), (82, 42), (68, 55)); return join(neck, beak, body), cut(wing, body, neck)
@@ -157,7 +158,7 @@ def minor_carthii():
     """Carthii: the shell out of which Venus stepped."""
     fan = join(*[join(Point(48, 86), disc(*polar(48, 86, d, a), r)).convex_hull for a, d, r in ((38, 40.5, 10), (64, 58, 13), (90, 65, 14.6), (116, 58, 13), (142, 40.5, 10))])
     for a in (51, 77, 103, 129): fan = fan - bar(48, 86, *polar(48, 86, 90, a), GAP)
-    hinge = join(poly((28, 78), (68, 78), (62, 90), (34, 90)), sector(48, 80, 13, 0, 180)); fan = cut(fan, hinge); h = half(48, 86, 77); return join(fan & h, hinge), fan - h
+    hinge = join(poly((31, 82), (65, 82), (60, 90), (36, 90)), sector(48, 82, 14, 0, 180)); fan = cut(fan, hinge); h = half(48, 86, 77); return join(fan & h, hinge), fan - h
 def minor_cordovan():
     """Cordovan: the wine that Ganymede pours."""
     side = curve([(41, 28), (40, 36), (22, 38), (22, 52), (22, 66), (38, 74), (42, 84)]); body = poly(*side, *[(96 - x, y) for x, y in reversed(side)]); foot = rect(34, 83, 62, 90); lip = rect(32, 6, 64, 14); neck = rect(40, 13, 56, 30); arm = line([(42, 22), (20, 22), (12, 36), (24, 50)], 7); l, r = sides(join(body, neck) - rect(0, 48, 96, 53)); return join(l, lip, foot, arm), join(r, cut(flip(arm), r, gap=0))
@@ -165,12 +166,18 @@ def minor_norvo():
     """Norvo: the fist of ice, for the lords of Triton."""
     lit, shade = NONE, NONE
     for i, y in enumerate((18, 8, 6, 14)): x = 12 + i * 19.3; l, r = split(poly((x, y + 9), (x + 7, y), (x + 14, y + 7), (x + 14, 41), (x, 41)), x + 8, 0, 90); lit |= l; shade |= r
-    thumb = poly((12, 46), (56, 46), (65, 54.5), (56, 63), (27, 63), (12, 55)); palm = cut(poly((60, 46), (84, 46), (84, 60), (71, 73), (71, 90), (25, 90), (25, 73), (12, 60), (12, 50)), thumb); l, r = split(palm, 50, 0, 90); return join(lit, thumb, l), join(shade, r)
+    thumb = poly((12, 46), (56, 46), (65, 54.5), (56, 63), (22, 63), (12, 53)); palm = cut(poly((60, 46), (84, 46), (84, 60), (71, 73), (71, 90), (25, 90), (25, 60)), thumb); l, r = split(palm, 50, 0, 90); return join(lit, thumb, l), join(shade, r)
 def minor_adriatus():
     """Adriatus: the anchor, for a House that owns harbors and a mountain."""
     eye = ring(48, 18, 12, 6.5); stock = rect(26, 32, 70, 40); shank = rect(43, 27, 53, 82); arms = arc(48, 46, 42, 200, 340, 11); fl = poly((6, 46), (28, 60), (8, 72)); l, r = split(cut(join(arms, fl, flip(fl)), NONE), 53, 0, 90); return join(eye, stock, shank, l), r
+def minor_corvo():
+    """Corvo: a feather of the bird that Falthe carries whole."""
+    vane = poly(*curve([(6, -48), (-10, -44), (-20, -26), (-19, 4)]), (-19, 32), (0, 21), (17, 31), *curve([(17, 31), (18, 10), (22, -30), (6, -48)]))
+    for x, y in ((-24, 8), (-24, -12)): vane = vane - bar(x, y, x + 17, y + 17 * K, GAP)
+    for x, y in ((26, 12), (26, -8)): vane = vane - bar(x, y, x - 17, y + 17 * K, GAP)
+    l, r = split(vane, 1.5, 0, 90); s = join(l, poly((-3, 18), (3.5, 18), (3.5, 52), (-3, 52))), r; return tuple(af.translate(af.rotate(af.scale(g, 1.22, .96, origin=(0, 0)), 32, origin=(0, 0)), 47.5, 46.5) for g in s)
 
 
 ICONS = [help, menu, check, close, warning, good, bad, play, undo, back, save, trash, exit, dice, fullscreen, graphics, time, click, lesson,
-         minor_falthe, minor_arcos, minor_thorne, minor_velocitor, minor_volox, minor_trachus, minor_corialus, minor_valii, minor_ran, minor_sarna, minor_rath, minor_tanus, minor_caan,
+         minor_falthe, minor_arcos, minor_thorne, minor_velocitor, minor_volox, minor_corvo, minor_trachus, minor_corialus, minor_valii, minor_ran, minor_sarna, minor_rath, minor_tanus, minor_caan,
          minor_fabii, minor_grimmus, minor_faran, minor_barca, minor_rein, minor_severus, minor_drusilla, minor_carthii, minor_cordovan, minor_norvo, minor_adriatus]
