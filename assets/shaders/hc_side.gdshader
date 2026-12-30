@@ -32,10 +32,10 @@ void fragment() {
 
 	// What goes wrong with the signal. A band of the picture slips sideways, the whole picture rolls, and lines waver.
 	// Where the words stand, in the lower third, the poor signal of a pirate stays quiet, or nobody could read them.
-	float beat = floor(still * 11.0), row = uv.y, calm = mix(1.0 - 0.88 * smoothstep(0.58, 0.64, row), 1.0, smoothstep(0.35, 0.7, tear));
+	float beat = floor(still * 11.0), row = uv.y, calm = mix(1.0 - 0.88 * smoothstep(0.58, 0.64, row), 1.0, smoothstep(0.56, 0.85, tear));
 	float roll = weak * smoothstep(0.90, 1.0, hash(vec2(floor(still * 0.7), 3.0))) * pow(fract(still * 0.7), 6.0);
 	uv.y = mix(uv.y, fract(uv.y + roll), step(0.001, roll));
-	float band = floor(row * 9.0 + hash(vec2(beat, 1.7)) * 9.0), slip = (hash(vec2(band, beat)) - 0.5) * step(1.0 - tear * 0.75, hash(vec2(band + 40.0, beat + 9.0)));
+	float band = floor(row * 9.0 + hash(vec2(beat, 1.7)) * 9.0), slip = (hash(vec2(band, beat)) - 0.5) * step(1.0 - tear * 0.75, hash(vec2(band + 40.0, beat + 9.0))) * calm;
 	float thin = (hash(vec2(floor(row * 210.0), floor(still * 30.0))) - 0.5) * (weak * 0.004 * calm + tear * 0.010 * calm);
 	float bar = fract(row * 0.9 - still * 0.13), wave = exp(-pow((bar - 0.5) * 22.0, 2.0)) * weak * 0.012 * calm * sin(row * 90.0 + still * 40.0);
 	uv.x += slip * tear * 0.34 + thin + wave;
