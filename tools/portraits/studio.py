@@ -58,6 +58,9 @@ def picture(h, out=None, scale=1., samples=24, zoom=None, keep=False, strength=1
     else: z = 1; camera()
     e = f"{out or '/tmp/rr_portraits/shot%d' % os.getpid()}.exr"; shoot(e, samples, scale=scale); a = read(e); k = []; at = lambda p: project(head.bend(np.atleast_2d(p), h.move))[0] * scale; u = scale * z
     for t in "lr": q = at(np.array(h.marks[f"eyeball_{t}"]) + [0, -.014, 0]); k.append((q[0], q[1], 30 * u, 15 * u, 1.))
+    if h.person.brow:
+        for f in (1, -1):
+            for x, z in ((20, 747), (36, 750), (50, 746)): i = np.linalg.norm(h.map.R[:, [0, 2]] - [f * x, z], axis=1) + 9e9 * (h.map.R[:, 1] > 0); q = project(head.bend(h.P[[i.argmin()]], h.move))[0] * scale; k.append((q[0], q[1], 15 * u, 10 * u, .6))
     q = at(np.array(h.marks["mouth"])); k.append((q[0], q[1], 34 * u, 13 * u, .55))
     for c in ([skin.SCAR] if h.person.scar else []) + list(h.person.cuts):
         q = h.map.curve(c, step=6)[0] / 1000; i = [np.linalg.norm(h.map.R / 1000 - v, axis=1).argmin() for v in q]; k += [(*(project(v)[0] * scale), 7 * u, 7 * u, .9) for v in head.bend(h.P[i], h.move)]

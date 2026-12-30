@@ -39,15 +39,23 @@ def hairdo(p, co, collide):
             if m and m.name.startswith("ornament gold") and kind != "gold": o.data.materials[i] = hair.metal(kind)
     return r
 
+def shade(p, neutral, objs):
+    """Where hair grows the skin takes its tone, fading out over a few millimeters: no bare scalp between the locks and no hard line at the forehead. (weight per fine vertex, color)"""
+    from scipy.spatial import cKDTree
+    r = [places(o)[np.array([c.first_point_index for c in o.data.curves])] for o in objs if o.type == "CURVES" and len(o.data.curves) > 200]
+    if not r: return None
+    P = head.fine_map(3).fine(neutral); r = np.concatenate(r); q = cKDTree(r[:: max(1, len(r) // 60000)]).query(P, k=6, distance_upper_bound=.012)[0]; q = np.where(np.isfinite(q), q, .012).mean(1) * 1000; k = .55 * np.exp(-(q / 3.6) ** 2)
+    return k, head.lin(people.TONE.get(p.wear.get("tone"), p.hair)) * .42
+
 def person(p, moods=("loyal", "doubtful", "hostile"), out=None, scale=1., samples=24, bare=False, zoom=None, keep=False):
     """All pictures of one person: mood -> 8 bit RGBA."""
     t = time.time(); studio.scene(); studio.lights(); neutral = base.shape(head.face(p)); d, extra = None, []
     if not bare: d, extra = clothes(p, neutral); t1 = time.time(); extra += hairdo(p, neutral, [o for o in extra if o.type == "MESH"]); print(f"  dressed {t1 - t:.0f}s hair {time.time() - t1:.0f}s", flush=True)
     for o in extra:                                                                       # own transforms are baked in once
         M = np.array(o.matrix_world); q = places(o); put(o, q @ M[:3, :3].T + M[:3, 3]); o.parent = None; o.matrix_world = Matrix.Identity(4)
-    calm = [places(o) for o in extra]; pics = {}; cam = None
+    under = shade(p, neutral, extra); calm = [places(o) for o in extra]; pics = {}; cam = None
     for m in moods:
-        before = set(bpy.data.objects); h = head.build(p, m, dress=d); head.pose(h)
+        before = set(bpy.data.objects); h = head.build(p, m, dress=d, under=under); head.pose(h)
         for o, q in zip(extra, calm): put(o, head.bend(q, h.move))
         l = studio.catch([o for o in h.objs if o.name.startswith(("tears", "line"))])
         pics[m] = studio.picture(h, None if out is None else f"{out}/{p.name}_{m}", scale, samples, zoom, keep)

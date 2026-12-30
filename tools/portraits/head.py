@@ -67,9 +67,9 @@ E = "expression/units/caucasian/"
 def units(**k): return {E + n.replace("_", "-"): w for n, w in k.items()}
 MOODS = {
     # targets, folds that come with it, gaze (degrees: side, up), how the head moves (turn, chin, lean)
-    "loyal": (units(mouth_corner_puller=.20, eye_left_slit=.10, eye_right_slit=.10, eyebrows_left_inner_up=.12, eyebrows_right_inner_up=.12), dict(glabella=-.45, nose=-.1, mouth=-.2), (0, 1), (0, 1.5, 0)),
-    "doubtful": (units(eyebrows_left_extern_up=.65, eyebrows_left_up=.42, eyebrows_right_down=.42, eye_right_slit=.42, eye_left_slit=.18, mouth_compression=.35, mouth_depression=.16, nose_right_elevation=.08), dict(glabella=.35, brow1=.35, brow2=.3), (13, 1), (-7, .5, -2.5)),
-    "hostile": (units(eyebrows_left_down=.85, eyebrows_right_down=.85, eye_left_slit=.27, eye_right_slit=.27, nose_compression=.35, nose_left_dilatation=.5, nose_right_dilatation=.5, nose_left_elevation=.18, nose_right_elevation=.18, mouth_compression=.55, mouth_depression=.35, neck_platysma=.15), dict(glabella=1.0, root=.7, nose=.35, chin=.35), (0, 3), (2, -3.2, 0)),
+    "loyal": (units(mouth_corner_puller=.20, eye_left_slit=.10, eye_right_slit=.10, eyebrows_left_inner_up=.12, eyebrows_right_inner_up=.12), dict(glabella=-.45, nose=-.1, mouth=-.2), (0, -2), (0, 1.5, 0)),
+    "doubtful": (units(eyebrows_left_extern_up=.65, eyebrows_left_up=.42, eyebrows_right_down=.42, eye_right_slit=.42, eye_left_slit=.18, mouth_compression=.35, mouth_depression=.16, nose_right_elevation=.08), dict(glabella=.35, brow1=.35, brow2=.3), (13, -2), (-7, .5, -2.5)),
+    "hostile": (units(eyebrows_left_down=.85, eyebrows_right_down=.85, eye_left_slit=.23, eye_right_slit=.23, nose_compression=.35, nose_left_dilatation=.5, nose_right_dilatation=.5, nose_left_elevation=.18, nose_right_elevation=.18, mouth_compression=.55, mouth_depression=.35, neck_platysma=.15), dict(glabella=1.0, root=.7, nose=.35, chin=.35), (0, -3.5), (2, -3.2, 0)),
 }
 
 # ------------------------------------------------------------ building
@@ -83,8 +83,8 @@ def fine_map(level=3):
     if level not in _map: _map[level] = skin.Map(finemesh.Fine(level))
     return _map[level]
 
-def build(p, mood="loyal", level=3, dress=None):
-    """dress: what dress.tailor() gave for the calm body; the arms go down and the skin under the cloth goes away."""
+def build(p, mood="loyal", level=3, dress=None, under=None):
+    """under: (weight, color) of the skin below the hair. dress: what dress.tailor() gave for the calm body; the arms go down and the skin under the cloth goes away."""
     T, more, gaze, move = MOODS[mood]; h = Head(); h.person, h.mood = p, mood; bare = face(p); h.neutral = base.shape(bare); co = base.shape(merge(bare, T))
     # The common size is measured on the calm face, so that a mood never makes the whole head grow.
     h.co = co; h.marks = base.marks(h.neutral); m = fine_map(level); h.map = m; P = m.fine(co); F = m.fine.F
@@ -95,6 +95,7 @@ def build(p, mood="loyal", level=3, dress=None):
     names = {k: base_folds.get(k, base_folds.get(k.rstrip("0123456789"), 0)) + p.folds.get(k, p.folds.get(k.rstrip("0123456789"), 0)) + more.get(k, more.get(k.rstrip("0123456789"), 0)) * (.55 + .45 * old) for k in skin.FOLDS}
     key = np.minimum(np.linalg.norm(m.fine(co) - eyes.ball(co, "l")[0], axis=1) - eyes.ball(co, "l")[1], np.linalg.norm(P - eyes.ball(co, "r")[0], axis=1) - eyes.ball(co, "r")[1]) * 1000
     d = skin.folds(m, names, s) + skin.texture(m, p.age, .55 if p.flawless else 1 + .5 * p.weather, s) * smooth(.5, 3, key); col, rough, deep = skin.paint(m, p, key, s); tone = lin(p.skin)
+    if under is not None: col = col * (1 - under[0][:, None]) + under[1] * under[0][:, None]
     if p.lash > .05:                                                    # the roots of the lashes draw a dark line round the eye
         for t in "lr":
             for ids, a, w in ((eyes.UP_ROOT, .82, .85), (eyes.LOW_ROOT, .30, .6)): q, _ = skin.close(eyes.resample(co[eyes.side(ids, t)], 60) * 1000, P * 1000, 4); k = (a * min(1, p.lash) * np.exp(-(q / w) ** 2))[:, None]; col = col * (1 - k) + np.array(p.lash_color) * 1.5 * k
