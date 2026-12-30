@@ -49,7 +49,7 @@ public sealed class ReformsWindow : GameWindow
     }
     void Ruler(Container c)
     {
-        var row = c.Add(Kit.Row(narrow ? 18 : 36)); var words = row.Add(Kit.Col(4)).Grow().Mid(); words.Add(Prose(Reputation(), 19, air: 2));
+        var row = c.Add(Kit.Row(narrow ? 18 : 36)); var words = row.Add(Kit.Col(4)).Grow().Mid(); words.Add(Prose(Reputation(), 18, air: 2));
         words.Add(Kit.Label(V.Me.Reforms.Count == Lore.Reforms.Length ? $"All {Lore.Reforms.Length} reforms are in force." : $"{V.Me.Reforms.Count} of {Lore.Reforms.Length} reforms in force. Each one is permanent, and you can proclaim one each turn.", 15, Ui.Dim, wrap: true));
         var colors = row.Add(Kit.Row(narrow ? 8 : 14)).Mid(); estates.Clear();
         foreach (var k in Enum.GetValues<Caste>())
@@ -80,7 +80,9 @@ public sealed class ReformsWindow : GameWindow
         c.Add(Prose(r.Text, 14, new("cbccd0"), 1)); if (!law) Forecast(c, r);
         c.Add(Kit.Spring()).Grow(false, true); var foot = c.Add(Kit.Row(6)).Min(0, 44); foreach (var (k, by) in r.Effects) foot.Add(Feeling(k, by, law)).Mid(); foot.Add(Kit.Spring());
         if (law) { foot.Add(Carved("In force", 14, Ui.Accent)); foot.Add(new Seal(Ui.Accent, 42)); return; }
-        foot.Add(Kit.Col(0)).Mid().Min(narrow ? 180 : 258).Add(Game.Order("reform", "Proclaim", "", new Order(OrderKind.Reform) { Key = r.Key }, "In force from the end of this turn.\n" + r.Text));
+        // Where the room is narrow, a law that cannot be proclaimed says why in its tooltip.
+        var o = new Order(OrderKind.Reform) { Key = r.Key }; string tip = "In force from the end of this turn.\n" + r.Text; bool brief = narrow && !Game.Orders.Contains(o) && Game.Why(o) != null;
+        foot.Add(Kit.Col(0)).Mid().Min(narrow ? 180 : 258).Add(brief ? Game.OrderButton("reform", "Proclaim", o, tip) : Game.Order("reform", "Proclaim", "", o, tip));
     }
     /// <summary>Letters cut into stone: the edge towards the light is dark, the one below catches it.</summary>
     static Label Carved(string text, int size, Color color) { var l = Kit.Label(text, size, color, Ui.Title); l.AddThemeColorOverride("font_shadow_color", new(0, 0, 0, .9f)); l.AddThemeConstantOverride("shadow_offset_x", 0); l.AddThemeConstantOverride("shadow_offset_y", -1); return l; }
