@@ -29,8 +29,18 @@ public partial class SidePanel
     double? Chance(Order o, int more = 0) => Balance.Forecast(V, o, Game.Orders, Soon, more);
     /// <summary>The odds of the columns already ordered to attack a province.</summary>
     double? Planning(int r, int more = 0) => Chance(new(OrderKind.March) { Region = r }, more);
-    /// <summary>The odds when every free legion next door joins them. Unless told otherwise it expects a rival to send all the help there is.</summary>
-    double? Together(int r, int? more = null) => Chance(new(OrderKind.March) { Region = r, Amount = V.Links(r).Where(V.IsMine).Sum(Free) }, more ?? Help(r));
+    /// <summary>The odds when every free legion next door joins them that there is helium-3 for. Unless told otherwise it expects a rival to send all the help there is.</summary>
+    double? Together(int r, int? more = null) => Chance(new(OrderKind.March) { Region = r, Amount = Fueled(r) }, more ?? Help(r));
+    /// <summary>How many free legions next door can march there with the helium-3 that is left. The shortest roads are paid first.</summary>
+    int Fueled(int r)
+    {
+        double fuel = Checker.Left(V, Game.Orders).Helium; int sum = 0; double Burn(int from, int n) => Balance.PriceOf(V.Me, new(OrderKind.March) { From = from, Region = r, Amount = n }).Helium;
+        foreach (int from in V.Links(r).Where(x => V.IsMine(x) && Free(x) > 0).OrderBy(x => Burn(x, Free(x)) / Free(x)))
+        {
+            int go = Enumerable.Range(1, Free(from)).LastOrDefault(n => Burn(from, n) <= fuel); if (go > 0) { fuel -= Burn(from, go); sum += go; }
+        }
+        return sum;
+    }
     bool IsArmy(Order o) => o.Kind is OrderKind.March or OrderKind.IronRain && o.Region == region;
 
     /// <summary>What is already ordered for this province or its owner. A click takes it back. Null when there is nothing.</summary>
@@ -279,7 +289,7 @@ public partial class Amount : HBoxContainer
     {
         AddThemeConstantOverride("separation", 6); var number = Kit.Label("", 20, Ui.Text, Ui.CondBold); number.HorizontalAlignment = HorizontalAlignment.Center;
         slider.MinValue = 1; slider.MaxValue = Math.Max(2, max); slider.Value = value; slider.Editable = max > 1; slider.FocusMode = FocusModeEnum.None; number.Text = $"{value}";
-        Step("−", -1); this.Add(number).Min(26); Step("+", 1); this.Add(slider).Grow().Mid().Min(50);
+        Step("−", -1); this.Add(number).Min(26); Step("+", 1); this.Add(slider).Grow().Mid().Min(40);
         if (quick && max > 2) Pick("Half", (max + 1) / 2); if (quick && max > 1) Pick("All", max);
         slider.ValueChanged += x => { number.Text = $"{x:0}"; Changed?.Invoke((int)x); };
         void Step(string sign, int by) { var b = Small(sign, () => slider.Value = Math.Clamp(Value + by, 1, max)); b.Min(28); b.AddThemeFontSizeOverride("font_size", 18); }
