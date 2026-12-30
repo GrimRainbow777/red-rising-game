@@ -116,7 +116,7 @@ public partial class HcLive : Control
         if (!Visible) return; float dt = Math.Min((float)delta, .05f); age += dt; if (!open) { Closing(dt); return; } if (sworn < 1) { sworn = Math.Min(1, sworn + dt / .7f); front.QueueRedraw(); }
         if (first) { ident += dt; front.QueueRedraw(); if (ident > Opening) { first = false; cut = .34f; Turn(); front.QueueRedraw(); Look(); } }
         if (form != wanted) { power += dt * 6; if (power >= 1) { form = wanted; power = 1; Look(); } } else if (power > 0) power = Math.Max(0, power - dt * 5); if (power > 0) body.QueueRedraw();
-        cut = Math.Max(0, cut - dt); float level = first ? ident > Opening - .22f ? 1 - (Opening - ident) / .22f : 0 : cut > .34f ? 1 : MapGeo.Smooth(0, .34f, cut); if (taken && !first) { front.QueueRedraw(); float beat = age % 2.7f; level = Math.Max(level, beat > 2.52f ? .5f : .05f); }
+        cut = Math.Max(0, cut - dt); float level = first ? ident > Opening - .22f ? 1 - (Opening - ident) / .22f : 0 : cut > .34f ? .82f : MapGeo.Smooth(0, .34f, cut); if (taken && !first) { front.QueueRedraw(); float beat = age % 2.7f; level = Math.Max(level, beat > 2.52f ? .5f : .05f); }
         if (form == Form.Own) level = 0; tear.Visible = level > .01f; if (tear.Visible) { var m = (ShaderMaterial)tear.Material; m.SetShaderParameter("amount", level); m.SetShaderParameter("red", taken ? 1f : 0); }
         if (shot != "" && !reel.Visible && !first && Footage.Take(shot) is { } t) { reel.Texture = t; reel.Visible = true; Look(); } if (reel.Visible) { reel.PivotOffset = reel.Size / 2; reel.Scale = Vector2.One * (1.03f + age * .012f); }
         if (saying) { if (grown < 1) third.Grown = grown = Math.Min(1, grown + dt / .75f); } else if (third.Visible) { third.Modulate = person.Modulate = Colors.White with { A = third.Modulate.A - dt * 7 }; if (third.Modulate.A <= 0) third.Visible = person.Visible = false; }
@@ -144,7 +144,7 @@ public partial class HcLive : Control
         bool own = form == Form.Own, gone = own && signal != Signal.Black; float dark = form == Form.Own ? 1 - power : power;   // the picture tube falls together to a line and is gone
         if (!gone)
         {
-            var line = taken ? Hc.Live with { A = .85f } : White; Bezel(on, all, p); on.DrawRect(p, line, false, 1); foreach (int x in new[] { 0, 1 }) foreach (int y in new[] { 0, 1 }) { var c = p.Position + p.Size * new Vector2(x, y); Vector2 a = new(x == 0 ? 16 : -16, 0), b = new(0, y == 0 ? 16 : -16); on.DrawLine(c, c + a, Colors.White, 2); on.DrawLine(c, c + b, Colors.White, 2); }
+            var line = taken ? Hc.Live with { A = .85f } : signal == Signal.Bought && !own ? Ui.Accent with { A = .8f } : White; Bezel(on, all, p); on.DrawRect(p, line, false, 1); foreach (int x in new[] { 0, 1 }) foreach (int y in new[] { 0, 1 }) { var c = p.Position + p.Size * new Vector2(x, y); Vector2 a = new(x == 0 ? 16 : -16, 0), b = new(0, y == 0 ? 16 : -16); on.DrawLine(c, c + a, Colors.White, 2); on.DrawLine(c, c + b, Colors.White, 2); }
             // A little shade under the words at the top.
             if (!own) { Shade(on, new(p.Position, new(p.Size.X, 92)), .50f, 0); Shade(on, new(p.Position.X, p.End.Y - Foot - 150, p.Size.X, 150), 0, .55f); if (!first) Head(on, p); }
         }
@@ -160,7 +160,7 @@ public partial class HcLive : Control
     {
         float x = p.Position.X + 22, y = p.Position.Y + 20; string live = taken ? "Stolen signal" : now?.What.Region < 0 ? "Today" : "Live"; float w = Ui.Bold.GetStringSize(live, fontSize: 15).X + 18; if (bar > 0) (x, y) = (MathF.Round(p.GetCenter().X - w / 2), p.Position.Y + bar + 10); on.DrawRect(new(x, y, w, 25), Hc.Live); on.DrawString(Ui.Bold, new(x + 9, y + 18), live, fontSize: 15, modulate: Colors.White); if (bar > 0) return; string at = place == "" && !taken ? Hc.Name(channel) : place; on.DrawString(Ui.Medium, new(x + w + 12, y + 18), at, fontSize: 16, modulate: Ui.Text); float b = x + w + 12 + Ui.Medium.GetStringSize(at, fontSize: 16).X + 16;
         // Whoever has a part in it, the one who acts first.
-        if (now?.What is { } h) { var (sides, icon) = Sides(h); on.DrawRect(new(b, y + 4, 1, 17), Ui.Line); b += 30; for (int i = 0; i < sides.Length; i++) { if (i > 0) { on.DrawTextureRect(Ui.Icon(icon), new(b - 13, y + 4, 18, 18), false, Ui.Dim); b += 34; } Side(on, sides[i], new(b, y + 13)); b += 28; } }
+        if (now?.What is { } h) { var (sides, icon) = Sides(h); on.DrawRect(new(b, y + 4, 1, 17), Ui.Line); b += 32; for (int i = 0; i < sides.Length; i++) { if (i > 0) { on.DrawTextureRect(Ui.Icon(icon), new(b - 40, y + 3, 20, 20), false, Ui.Text); } Side(on, sides[i], new(b, y + 13)); b += i + 1 < sides.Length ? 60 : 28; } }
         if (signal == Signal.Bought && !taken) { b += 6; on.DrawRect(new(b - 12, y + 4, 1, 17), Ui.Line); RedRising.Shield.Paint(on, v!.Me.Id, new(b + 11, y + 13), 26); on.DrawString(Ui.Cond, new(b + 30, y + 18), "Shown with the favor of your House", fontSize: 15, modulate: Ui.Dim); }
     }
     void Side(Control on, int side, Vector2 mid) { if (side is Region.Minor or Region.Rebels) on.DrawTextureRect(side == Region.Minor ? Ui.Icon("minor") : Ui.Mark("rising"), new(mid - new Vector2(13, 13), new(26, 26)), false, side == Region.Minor ? Ui.Neutral : Ui.RebelRed); else RedRising.Shield.Paint(on, side == v!.Seat ? v.Me.Id : v.Rival(side)!.Id, mid, 30); }
@@ -184,7 +184,10 @@ public partial class HcLive : Control
     /// <summary>The sign of the channel in the corner, and at the beginning the one of the HC in the middle.</summary>
     void Sign(Control on)
     {
-        if (!open) return; if (!first) { if (form == Form.Live && wanted == Form.Live && signal != Signal.Black && bar == 0) HcSign.Paint(on, channel, new(Size.X - Rim - 24 - 68, Rim + 18 + 31), 27, Ui.Text, sworn, channel == Channel.Net ? age + 1 : 0, true); return; }
+        if (!open) return;
+        // The break-in: the helm comes up out of the static, larger than the picture, and is gone again.
+        if (taken && cut > 0 && form == Form.Live) { float k = 1 - cut / Breaking, up = MapGeo.Smooth(.06f, .30f, k) * MapGeo.Smooth(1, .72f, k), w = Size.Y * 1.02f, jump = MathF.Sin(cut * 97) > .75f ? 34 : 0; if (HcPresenter.Presenter("helm", HcStand.Fine) is { } helm) { var at = new Rect2((Size.X - w) / 2 + jump, Size.Y - w / HcPresenter.Aspect + 40 - 30 * k, w, w / HcPresenter.Aspect); on.DrawTextureRect(helm, at with { Position = at.Position + new Vector2(14, 0) }, false, new(1, .12f, .10f, .4f * up)); on.DrawTextureRect(helm, at, false, new(1.7f, 1.3f, 1.25f, up)); } if (cut > .34f) return; }
+        if (!first) { if (form == Form.Live && wanted == Form.Live && signal != Signal.Black && bar == 0) HcSign.Paint(on, channel, new(Size.X - Rim - 24 - 68, Rim + 18 + 31), 27, Ui.Text, sworn, channel == Channel.Net ? age + 1 : 0, true); return; }
         float t = ident, a = MapGeo.Smooth(.08f, .28f, t); var mid = new Vector2(Size.X / 2, Size.Y * .40f); HcSign.Paint(on, Channel.Society, mid, 78, Colors.White with { A = a }, Math.Clamp((t - .06f) / .62f, 0, 1)); if (signal == Signal.Stolen && t > Opening - .35f) return;
         void Mid(Font f, string s, int size, float y, Color c) => on.DrawString(f, new(Size.X / 2 - f.GetStringSize(s, fontSize: size).X / 2, y), s, fontSize: size, modulate: c); float b = MapGeo.Smooth(.26f, .50f, t), wide = 330 * MapGeo.Smooth(.24f, .7f, t); Mid(Ui.Title, "The HC", 58, mid.Y + 170, Colors.White with { A = b });
         for (float x = -wide; x <= wide; x += 5) on.DrawRect(new(MathF.Round(Size.X / 2 + x), mid.Y + 190, 1, 7), new(1, 1, 1, .5f * b)); Mid(Ui.Medium, signal == Signal.Black ? "The screens in your lands are black" : $"Turn {Broadcast.Last(v!)}", 21, mid.Y + 230, Ui.Text with { A = b * .85f });

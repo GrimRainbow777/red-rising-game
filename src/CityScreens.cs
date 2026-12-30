@@ -63,10 +63,11 @@ public sealed partial class CityScreens : SubViewport
 
         public override void _Draw()
         {
-            if (f == null) return; float at = Clock % (Stay * slides.Count); int n = (int)(at / Stay); t = at % Stay; if (Four) for (int i = 0; i < 4; i++) Side(i);
+            if (f == null) return; float at = Clock % (Stay * slides.Count); int n = (int)(at / Stay); t = at % Stay;
             // Where the Rising is strong, it breaks into the program for a moment.
-            bool stolen = !f.Rebels && f.Signal != Signal.Black && (f.Anger > .4f && Clock % 23 > 23 - 1.8f * f.Anger || f.Signal == Signal.Stolen && Clock % 17 > 12); if (stolen) { Helm(); Noise(26, 1); return; }
-            slides[n](); if (t < .30f) Noise((int)(60 * (1 - t / .30f)), 1.6f); Ticker(); if (f.Rebels && dice.NextDouble() < .35) Noise(9, .5f);
+            bool stolen = !f.Rebels && f.Signal != Signal.Black && (f.Anger > .4f && Clock % 23 > 23 - 1.8f * f.Anger || f.Signal == Signal.Stolen && Clock % 17 > 12); if (stolen) { Helm(); Noise(26, 1); } else { slides[n](); if (t < .30f) Noise((int)(60 * (1 - t / .30f)), 1.6f); Ticker(); if (f.Rebels && dice.NextDouble() < .35) Noise(9, .5f); }
+            // The rays of a slide reach below its picture, so the sides of the holoCan come last.
+            if (Four) for (int i = 0; i < 4; i++) Side(i); else DrawRect(new(0, High, Wide, High), Colors.Black);
         }
 
         // ---- pieces of a picture

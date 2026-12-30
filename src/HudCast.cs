@@ -22,7 +22,7 @@ public partial class HudCast : GamePanel
         var all = this.Add(new Control().Quiet()); all.Add(new ColorRect { Color = Colors.Black }.Quiet()).Fill(); all.Add(stage); stage.Size = new(Wide, Tall); foreach (var s in sides) AddChild(s);
         for (int i = 0; i < 2; i++)
         {
-            var m = MapArt.Material("hc_side"); m.SetShaderParameter("picture", sides[i].GetTexture()); m.SetShaderParameter("area", new Vector2(Wide, Tall)); m.SetShaderParameter("mid", new Vector2(67, Tall / 2)); m.SetShaderParameter("side", new Vector2(126, 71)); m.SetShaderParameter("eye", new Vector2(63 + 15, 330));
+            var m = MapArt.Material("hc_side"); m.SetShaderParameter("picture", sides[i].GetTexture()); m.SetShaderParameter("area", new Vector2(Wide, Tall)); m.SetShaderParameter("mid", new Vector2(67, Tall / 2)); m.SetShaderParameter("side", new Vector2(126, 71)); m.SetShaderParameter("eye", new Vector2(63 + 54, 330));
             panes[i] = stage.Add(new ColorRect { Material = m, Size = new(Wide, Tall) }.Quiet());
         }
         all.Add(line); line.Position = new(0, Tall); line.Size = new(Wide, Low); rim = all.Add(new HcSheet { Paint = Rim }).Fill(); MouseEntered += () => { over = true; rim.QueueRedraw(); }; MouseExited += () => { over = false; rim.QueueRedraw(); };
