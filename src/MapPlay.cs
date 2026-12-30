@@ -33,6 +33,10 @@ public partial class MapStage
     /// <summary>One starshell or pod of an Iron Rain: where it lands, when, and how long it falls.</summary>
     readonly record struct Drop(double Lat, double Lon, Vector2 Spot, float At, float Fall, float Size, int Seed);
 
+#if DEBUG
+    /// <summary>What the replay that has just begun will show, and for how many seconds.</summary>
+    public string Program4Test { get { var all = program.ToList(); if (act != null) all.Insert(0, act); return $"{all.Sum(a => a.Length / a.Pace + (a.Placed ? Travel : .15f)) + Math.Max(0, all.Where(a => a.World != null).Select(a => a.World).Distinct().Count() - 1) * Crossing:0.0} s: {string.Join(", ", all.Select(a => $"{a.What.Kind}{(a.Film ? " (film)" : "")} {a.Weight:0}"))}, {unseen} unseen"; } }
+#endif
     /// <summary>True while the last turn is being played back.</summary>
     public bool Playing => after != null;
 
@@ -89,7 +93,8 @@ public partial class MapStage
             bool changes = placed && h.Success && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined && h.Mood is Uprising.None or Uprising.Massacre; float weight = WeightOf(h); if (weight >= 30) all.Add(new(h, weight, placed, changes ? h.Defender : null));
         }
         // One film in each turn is enough, or somebody has to sit still for too long: a Triumph, or else a duel, or else the greatest battle of the player. Everything else stays on the map.
-        foreach (int i in Enumerable.Range(0, all.Count).Where(i => all[i].Weight >= 60 && Rank(all[i]) > 0).OrderByDescending(i => Rank(all[i]))) if (Script(all[i].What) is { } script) { all[i] = all[i] with { Reels = script }; break; }
+        if (Retold) { if (View!.Me.RainReady > 0) blessed.Add(View.Seat); }
+        else foreach (int i in Enumerable.Range(0, all.Count).Where(i => all[i].Weight >= 60 && Rank(all[i]) > 0).OrderByDescending(i => Rank(all[i]))) if (Script(all[i].What) is { } script) { all[i] = all[i] with { Reels = script }; break; }
         static float Rank(Act a) => a.What.Kind switch { HappeningKind.Triumph => 400, HappeningKind.Duel => 300, HappeningKind.IronRain => 120 + a.Weight, HappeningKind.Battle or HappeningKind.Fleet when a.Space => a.Weight, _ => 0 };
         // The film is always shown. The longer it is, the less is shown beside it.
         var chosen = all.Where(a => a.Film).ToList(); float most = chosen is [var film] ? Math.Clamp(Budget + 14 - film.Length, 3, Budget - 4) : Budget;

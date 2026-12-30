@@ -280,6 +280,11 @@ public partial class Dev : Node
             case "follow": for (int done = 0; ; await Frames(1)) if (System.IO.File.Exists(a[1])) foreach (var line in System.IO.File.ReadAllLines(a[1]).Skip(done)) { done++; await Run(line); }
             case "wait": await Frames(int.Parse(a[1])); break;
             case "pick": GD.Print(G!.Map.PickTest()); break;
+            // watch: waits until the replay is over, and says how long the program of the turn is and what asks for an answer
+            case "watch":
+            {
+                string told = G!.Map.Program4Test; GD.Print($"turn {G.V.Turn}, program: {told}"); G.Map.Skip(); await Frames(3); GD.Print($"waits: {(G.Busy ? string.Join(" | ", G.FindChildren("*", "", true, false).OfType<Label>().Where(l => l.IsVisibleInTree() && l.GetThemeFontSize("font_size") >= 26).Select(l => l.Text).TakeLast(2)) : "nothing")}; decisions {string.Join(" ", G.V.Me.Decisions.Select(d => d.Key))}"); break;
+            }
             case "settle": { int n = 0; do { await Frames(3); n += 3; } while (G is { } g && g.Map.Visible && (g.Map.Flying || !g.Map.Ready4Test) && n < 400); await Frames(8); break; }
             case "shot": await Frames(2); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(a[1]); break;
             case "film":

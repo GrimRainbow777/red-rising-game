@@ -16,8 +16,10 @@ public partial class MapStage
 
     int reel = -1; bool filming; float waited; ColorRect dark = null!; FilmFrame frame = null!; readonly List<CanvasItem> hidden = []; Reel? Running => filming && act?.Reels is { } f && reel >= 0 && reel < f.Reels.Count ? f.Reels[reel] : null;
 
-    /// <summary>Whether the player has already seen the ceremony before an Iron Rain in this match.</summary>
-    bool blessed;
+    /// <summary>The players who have already seen the ceremony before an Iron Rain in this match.</summary>
+    readonly HashSet<int> blessed = [];
+    /// <summary>True after a match was opened. The films of its last turn have been seen before, so that this turn is told on the map alone.</summary>
+    public bool Retold;
     /// <summary>The film about a happening, or null if it is shown on the map alone.</summary>
     Film? Script(Happening h)
     {
@@ -25,7 +27,7 @@ public partial class MapStage
         switch (h.Kind)
         {
             case HappeningKind.IronRain:
-                var fall = new WarReel(Stage(h) with { Part = orbital ? War.Act.Space : War.Act.Rain }, "The Iron Rain", $"It falls on {Lore.InText(h.Region)}."); if (!mine || Settings.Rite == Ceremony.Never || Settings.Rite == Ceremony.First && blessed) return new([fall]); blessed = true;
+                var fall = new WarReel(Stage(h) with { Part = orbital ? War.Act.Space : War.Act.Rain }, "The Iron Rain", $"It falls on {Lore.InText(h.Region)}."); if (!mine || Settings.Rite == Ceremony.Never || Settings.Rite == Ceremony.First && !blessed.Add(v.Seat)) return new([fall]);
                 // All of it together has to stay under half a minute: the shot of the fleet is enough once, and the Rain begins with the second one.
                 Reel[] rite = [new Brisk(new WarReel(Stage(h) with { Part = War.Act.Call }, "The call", $"House {house} calls an Iron Rain on {Lore.InText(h.Region)}. The volunteers come in their own ships."), 1.5f), new Brisk(new Rite(h.Region, house, leader, ours, us, charge, mark), 1.25f), new Brisk(new Tubes(h.Region, us, Props.Plate(ours)), 1.2f)]; return new([.. rite, new Brisk(fall, 1, 1.75f)], rite.Length);
             case HappeningKind.Fleet when h.Defender >= 0 && h.Detail.Split(' ') is [var way and ("board" or "speak"), .. var rest]:

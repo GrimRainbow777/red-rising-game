@@ -39,7 +39,7 @@ public partial class GameScreen : Control
     public override void _Ready()
     {
         var humans = Match.HumanSeats; V = Match.View(humans[0]); if (V.Over) V = Match.View(Best(V, humans)); Seat = V.Seat; Ui.Accent = Ui.Ink(V.Me.Id); Theme = Kit.MakeTheme();
-        Map = this.Add(new MapStage()).Fill(); Map.Picked += r => Select(r); Map.Visit += EnterCity; Map.WorldChanged += Moved; city = this.Add(new CityStage { Visible = false }).Fill(); city.Left += OnLeft;
+        Map = this.Add(new MapStage { Retold = Match.Kept > 0 }).Fill(); Map.Picked += r => Select(r); Map.Visit += EnterCity; Map.WorldChanged += Moved; city = this.Add(new CityStage { Visible = false }).Fill(); city.Left += OnLeft;
         layer = this.Add(new Control()).Fill().Quiet();
         int under = Edge * 2 + TopHeight, foot = Edge * 2 + BottomHeight;
         Place(new HudTop(), 0, 0, 1, 0, Edge, Edge, -Edge, Edge + TopHeight);
@@ -145,7 +145,7 @@ public partial class GameScreen : Control
         if (folded != null && Waiting != null) { NextDecision(); return; }
         if (inside || Map.Diving >= 0) { LeaveCity(EndTurn); return; }
         var before = Match.HumanSeats; if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = before.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
-        done.Clear(); var humans = Match.HumanSeats; var now = Match.View(Seat);
+        done.Clear(); Map.Retold = false; var humans = Match.HumanSeats; var now = Match.View(Seat);
         if (now.Over) { BeginTurn(Best(now, humans)); return; }
         // Someone who falls hears of it, and never gets to see the screen of the next player.
         var fallen = new Queue<int>(before.Except(humans)); Next();
