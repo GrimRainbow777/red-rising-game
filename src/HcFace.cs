@@ -29,7 +29,7 @@ public sealed partial class HcFace : SubViewport
     public HcFace(Channel c)
     {
         Channel = c; Disable3D = true; HandleInputLocally = false; GuiDisableInput = true; Size = new(Wide, High); Size2DOverride = new(Wide, High); Size2DOverrideStretch = true; RenderTargetUpdateMode = UpdateMode.Disabled; RenderTargetClearMode = ClearMode.Always;
-        this.Add(root); root.Position = default; root.Size = new(Wide, High); root.ClipContents = true; Put(film, 0, 0, Wide, High); dress = new(c); Put(dress, 0, 0, Wide, High); cast = new(c); Put(cast, 0, 0, Wide, High); root.Add(third); corner = new(c); Put(corner, 0, 0, Wide, High);
+        this.Add(root); root.Position = default; root.Size = new(Wide, High); root.ClipContents = true; Put(film, 0, 0, Wide, High); dress = new(c) { On = film.On }; Put(dress, 0, 0, Wide, High); cast = new(c); Put(cast, 0, 0, Wide, High); root.Add(third); corner = new(c); Put(corner, 0, 0, Wide, High);
         Put(ticker, 0, High - Foot, Wide, Foot); ident = new(c); Put(ident, 0, 0, Wide, High); Put(dark, 0, 0, Wide, High); Put(helm, 0, 0, Wide, High); dark.Visible = ident.Visible = helm.Visible = false;
     }
     void Put(Control c, float x, float y, float w, float h) { root.Add(c); c.Position = new(x, y); c.Size = new(w, h); }
@@ -40,7 +40,7 @@ public sealed partial class HcFace : SubViewport
     /// <summary>Cuts to a story through a moment of static, or, when the box is just turning to this side, through the sign of the channel.</summary>
     public void Say(Story s, HcFacts facts, bool arrives, bool atOnce = false)
     {
-        Facts = facts; next = s; if (facts.Signal == Signal.Black || atOnce) { Apply(); cut = opens = 9; shown = atOnce ? 9 : 0; return; }
+        Facts = facts; next = s; if (Stolen) steal = Math.Max(steal, 3.95f); if (facts.Signal == Signal.Black || atOnce) { Apply(); cut = opens = 9; shown = atOnce ? 9 : 0; return; }
         if (arrives) { Apply(); (opens, shown) = (0, -.62f); ident.Visible = true; ident.At = 0; } else if (Now != s) { cut = 0; shown = -.30f; }
     }
     void Apply()
@@ -89,8 +89,8 @@ public partial class HcCast : Control
     /// <summary>Where the lower third lies on a channel, and where the plate with the name begins on it.</summary>
     public static (Rect2 Box, float Name) Third(Channel c, Kinds k) => (c, k) switch
     {
-        (Channel.Society, Kinds.One) => (new(36, 422, 1048, 154), 322), (Channel.Society, Kinds.Throne) => (new(36, 422, 1048, 154), 640), (Channel.Society, Kinds.Table) => (new(36, 422, 1048, 154), HcThird.Middle), (Channel.Society, _) => (new(36, 422, 1048, 154), 0),
-        (Channel.Legions, Kinds.One) => (new(330, 442, 790, 138), 0), (Channel.Legions, _) => (new(40, 442, 1080, 138), 0), (Channel.Circuit, Kinds.One) => (new(336, 440, 748, 140), 0), (Channel.Circuit, _) => (new(90, 440, 940, 140), 0),
+        (Channel.Society, Kinds.One) => (new(36, 414, 1048, 162), 322), (Channel.Society, Kinds.Throne) => (new(36, 414, 1048, 162), 640), (Channel.Society, Kinds.Table) => (new(36, 414, 1048, 162), HcThird.Middle), (Channel.Society, _) => (new(36, 414, 1048, 162), 0),
+        (Channel.Legions, Kinds.One) => (new(330, 434, 790, 146), 0), (Channel.Legions, _) => (new(40, 434, 1080, 146), 0), (Channel.Circuit, Kinds.One) => (new(336, 428, 748, 150), 0), (Channel.Circuit, _) => (new(90, 428, 940, 150), 0),
         (_, Kinds.One) => (new(322, 408, 770, 170), 0), _ => (new(60, 408, 1000, 170), 0),
     };
     public void Show(Speaker s, HcFacts facts)
@@ -104,14 +104,14 @@ public partial class HcCast : Control
         Rect2 Standing(float x, float foot, float w) => new(x, foot - w / HcPresenter.Aspect, w, w / HcPresenter.Aspect);
         switch (Kind)
         {
-            case Kinds.One: { var at = channel switch { Channel.Society => Standing(26, 454, 340), Channel.Legions => Standing(-22, 592, 400), Channel.Circuit => Standing(-14, 592, 392), _ => Standing(-34, 592, 420) }; Figure(s.Key, at, hue.Lerp(Colors.White, .45f) with { A = HcPresenter.Rendered(s.Key) ? .30f : s.Key == "helm" ? .5f : .85f }, 0, channel == Channel.Society ? .12f : .5f, this); break; }
-            case Kinds.Throne: Figure(s.Key, Standing(330, 456, 460), hue.Lerp(Colors.White, .25f), .82f, .5f, this); break;
+            case Kinds.One: { var at = channel switch { Channel.Society => Standing(26, 446, 340), Channel.Legions => Standing(-22, 592, 400), Channel.Circuit => Standing(-14, 592, 392), _ => Standing(-34, 592, 420) }; Figure(s.Key, at, hue.Lerp(Colors.White, .45f) with { A = HcPresenter.Rendered(s.Key) ? .30f : s.Key == "helm" ? .5f : .85f }, 0, channel == Channel.Society ? .12f : .5f, this); break; }
+            case Kinds.Throne: Figure(s.Key, Standing(330, 448, 460), hue.Lerp(Colors.White, .25f), .82f, .5f, this); break;
             case Kinds.Table:
-                float left = channel switch { Channel.Legions => 64, Channel.Net => 66, _ => 193 }, foot = Third(channel, Kind).Box.Position.Y - 12;
+                float left = channel switch { Channel.Legions => 64, Channel.Net => 66, Channel.Circuit => 90, _ => 212 }, foot = Third(channel, Kind).Box.Position.Y - 12;
                 for (int i = 0; i < 4; i++)
                 {
                     // Four small pictures in the picture, as every such evening looks.
-                    var frame = this.Add(new Frame { ClipContents = true, Position = new(left + i * 186, foot - 170), Size = new(176, 170), Hue = new[] { Ui.Of(Rules.Color.Silver), new Color("9a6bd8"), new Color("4fae78"), Ui.Of(Rules.Color.Copper) }[i] }.Quiet()); frames.Add((frame, frame.Position.Y)); Figure(HcPresenter.Table[i], new(-37, -22, 250, 250 / HcPresenter.Aspect), new(1, 1, 1, .4f), 0, .3f, frame);
+                    var frame = this.Add(new Frame { ClipContents = true, Position = new(left + i * 176, foot - 170), Size = new(168, 170), Hue = new[] { Ui.Of(Rules.Color.Silver), new Color("9a6bd8"), new Color("4fae78"), Ui.Of(Rules.Color.Copper) }[i] }.Quiet()); frames.Add((frame, frame.Position.Y)); Figure(HcPresenter.Table[i], new(-41, -22, 250, 250 / HcPresenter.Aspect), new(1, 1, 1, .4f), 0, .3f, frame);
                 }
                 break;
         }

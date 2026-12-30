@@ -48,8 +48,8 @@ public partial class HcReport : RichButton
     public HcReport(string icon, Color tone, string text, Color ink, string place, Action go)
     {
         foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared("hc report " + s, () => Ui.Box(s is "hover" or "pressed" ? new Color(1, 1, 1, .08f) : Colors.Transparent))); FocusMode = FocusModeEnum.None;
-        var pad = this.Add(Kit.Pad(8, 5, 8, 6).Quiet()).Fill(); var row = pad.Add(Kit.Row(12).Quiet()); var i = row.Add(Kit.Icon(icon, 17, tone)); i.SizeFlagsVertical = SizeFlags.ShrinkBegin; row.Add(Kit.Label(text, 16, ink, wrap: true)).Quiet();
-        var to = row.Add(Kit.Label(place, 14, Ui.Dim)).Quiet().Min(136); to.HorizontalAlignment = HorizontalAlignment.Right; to.SizeFlagsVertical = SizeFlags.ShrinkBegin; to.ClipText = true; to.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        var pad = this.Add(Kit.Pad(8, 5, 8, 6).Quiet()).Fill(); var row = pad.Add(Kit.Row(12).Quiet()); var i = row.Add(Kit.Icon(icon, 17, tone)).Min(17, 22); i.SizeFlagsVertical = SizeFlags.ShrinkBegin; row.Add(Kit.Label(text, 16, ink, wrap: true)).Quiet();
+        var to = row.Add(Kit.Label(place, 14, Ui.Dim)).Quiet().Min(136, 22); to.HorizontalAlignment = HorizontalAlignment.Right; to.SizeFlagsVertical = SizeFlags.ShrinkBegin; to.ClipText = true; to.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         if (place != "") { Pressed += go; TooltipText = $"Show {place} on the map"; } else Disabled = true; inside = pad; pad.MinimumSizeChanged += Fit; Fit();
     }
     void Fit() { if (inside != null) CustomMinimumSize = new(0, Math.Max(32, inside.GetCombinedMinimumSize().Y)); }

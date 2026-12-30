@@ -114,7 +114,7 @@ public partial class HcScreen : Control
         truth.Clear(); if (now == null) return; var me = V.Me; var who = me.Holder(Office.Politico); var row = truth.Add(Kit.Pad(16, 14, 18, 14)).Add(Kit.Row(18)); var face = Portrait.Of(who, me.Id, 94); face.SizeFlagsVertical = SizeFlags.ShrinkBegin; row.Add(face);
         var col = row.Add(Kit.Col(4)).Grow(true, true); var head = col.Add(Kit.Row(8)); head.Add(Kit.Label("What your Politico knows", 15, Ui.Accent, Ui.Semi)); head.Add(Kit.Label(who == null ? "The chair is empty. These are the bare reports." : who.Name, 15, Ui.Dim)).Grow();
         // First what it was, in a few words, and then every number. A short report is set larger, so that the truth is never smaller than the picture.
-        string said = now.Facts != "" ? now.Facts : "This runs every evening. There is nothing in it that you have to know."; if (now.Plain != "" && now.Facts != "") col.Add(Kit.Label(now.Plain, 19, Ui.Text, Ui.Semi)).ClipText = true; int size = said.Length switch { < 80 => 20, < 165 => 18, <= 290 => 16, _ => 14 };
+        string said = now.Facts != "" ? now.Plain != "" && now.Facts.StartsWith(now.Plain + ": ") ? now.Facts[(now.Plain.Length + 2)..] : now.Facts : "This runs every evening. There is nothing in it that you have to know."; if (now.Plain != "" && now.Facts != "") col.Add(Kit.Label(now.Plain, 19, Ui.Text, Ui.Semi)).ClipText = true; int size = said.Length switch { < 80 => 20, < 165 => 18, <= 290 => 16, _ => 14 };
         var read = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); read.GetVScrollBar().CustomMinimumSize = new(6, 0); var words = read.Add(Kit.Col(8)).Grow(); var l = words.Add(Kit.Label(said, size, now.Facts == "" ? Ui.Dim : Ui.Text, Ui.Serif, true)); l.AddThemeConstantOverride("line_spacing", size / 4); l.VerticalAlignment = VerticalAlignment.Top;
         // The duels of the last turn can be read round by round.
         if (V.Happenings.FirstOrDefault(h => h.Kind == HappeningKind.Duel && now.Facts.Contains(h.Text) && now.Turn >= facts.Last) is { } duel && DuelStrip.Of(Game, duel) is { } strip) words.Add(strip);
@@ -123,6 +123,13 @@ public partial class HcScreen : Control
         if (V.Me.News.Count > 0) go.Add(Kit.Button("All reports", Reports, tip: "Every piece of news of the match, without the pictures.\nT")).Min(0, 36);
     }
 #if DEBUG
+    [System.Runtime.InteropServices.DllImport("libc", EntryPoint = "clock_gettime")] static extern int Now4Test(int which, long[] time);
+    public string Cpu4Test()
+    {
+        double At() { var t = new long[2]; Now4Test(3, t); return t[0] * 1e3 + t[1] / 1e6; } string all = ""; void Of(string name, Action a) { double t = At(); a(); double one = At() - t; t = At(); a(); all += $"{name} {one:0.0}/{At() - t:0.0} ms, "; }
+        Of("tabs", Tabs); Of("orders", Orders); Of("truth", Truth); Of("feed", Feed); Of("days", Days); Of("show", () => Show(now)); Of("refresh", () => Refresh(null)); Of("open", () => Open(day)); return all;
+    }
+    public void Speaker4Test(string key) { program[program.IndexOf(now)] = now = now with { Speaker = key }; HcPresenter.Presenter(key, 700); foreach (var k in HcPresenter.Table) HcPresenter.Presenter(k, 700); Show(now); }
     public void Reports4Test() => Reports(); public void Step4Test(int way) => Step(way); public void Turn4Test(int way) => Turn(way); public void Channel4Test(Channel c) => Pick(c); public void Story4Test(int n) => Pick(program[n % program.Count]); public void Day4Test(int turn) { Run(false); Open(turn); } public void Run4Test(bool on) => Run(on); public void Steal4Test() => box.Face(now.Channel).Steal();
     public string List4Test() => string.Join("\n", program.Select((s, i) => $"{i} {s.Channel} [{s.Key}] {s.Headline} | {s.Lead} | {s.Facts} | {Hc.Place(s)} {Footage.Of(s)} {s.Speaker} {s.Weight} {s.Yours} PLAIN {s.Plain}")); public bool Ready4Test => program.All(s => Footage.Settled(Footage.Of(s)) && (s.Speaker == "" || s.Speaker == "table" || HcPresenter.Presenter(s.Speaker, 700) != null));
 #endif
@@ -165,7 +172,7 @@ public partial class HcTab : RichButton
     }
 }
 
-/// <summary>One story in the list: a small picture with the sign of its channel, the headline and the place. A line on the left marks what concerns the player's own House.</summary>
+/// <summary>One story in the list: a small picture with the sign of its channel, the headline, and below it in plain words what really happened, so that a whole turn can be read at one look. A line on the left marks what concerns the player's own House.</summary>
 public partial class HcRow : RichButton
 {
     public readonly Story Story = null!; readonly Thumb thumb = null!; readonly MarginContainer? inside; readonly Label head = null!, place = null!;
@@ -173,7 +180,7 @@ public partial class HcRow : RichButton
     public HcRow(Story s, bool news, Action pick)
     {
         Story = s; Pressed += pick; FocusMode = FocusModeEnum.None; CustomMinimumSize = new(0, 84); var pad = inside = this.Add(Kit.Pad(8, 8, 10, 8).Quiet()).Fill(); var row = pad.Add(Kit.Row(12).Quiet()); thumb = row.Add(new Thumb(s)).Quiet().Min(121, 68); thumb.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        var col = row.Add(Kit.Col(1).Quiet()).Grow(); head = col.Add(Kit.Label(s.Headline, 15, Ui.Text, Ui.Semi, true)).Quiet(); head.MaxLinesVisible = 3; head.AddThemeConstantOverride("line_spacing", 0); place = col.Add(Kit.Label(Hc.Place(s), 14, Ui.Dim)).Quiet(); place.ClipText = true; place.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        var col = row.Add(Kit.Col(1).Quiet()).Grow(); head = col.Add(Kit.Label(s.Headline, 15, Ui.Text, Ui.Semi, true)).Quiet(); head.MaxLinesVisible = 3; head.AddThemeConstantOverride("line_spacing", 0); bool plain = s.Plain != "" && !s.Headline.EndsWith(s.Plain); place = col.Add(Kit.Label(plain ? s.Plain : Hc.Place(s), 14, Ui.Dim, wrap: true)).Quiet(); place.MaxLinesVisible = 2; place.AddThemeConstantOverride("line_spacing", 0); place.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         if (s.Yours && news) { var mark = this.Add(new ColorRect { Color = Ui.Accent }.Quiet()); mark.Position = default; mark.SetAnchorsAndOffsetsPreset(LayoutPreset.LeftWide); mark.CustomMinimumSize = new(3, 0); mark.OffsetRight = 3; TooltipText = "This is about your House or your lands."; }
         pad.MinimumSizeChanged += Fit; Fit(); Set(false, true, true);
     }
