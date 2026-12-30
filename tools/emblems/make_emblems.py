@@ -20,5 +20,11 @@ def main(name, scale=1.0, pixels=1024, samples=48, mesh=1024, quick=False):
     a = np.clip(cv2.resize(d, (pixels, pixels), interpolation=cv2.INTER_AREA) * pixels / 1024 + .5, 0, 1); over = cv2.resize(((r.H > 14) & (r.S != r._id("rim"))).astype(F), (pixels, pixels), interpolation=cv2.INTER_AREA); a = np.maximum(a, np.clip(over * 1.0, 0, 1))
     cv2.imwrite(str(TMP / f"{name}{'_quick' if quick else ''}.png"), np.dstack([pic[..., ::-1], (a * 255 + .5).astype(np.uint8)])); print("%.0f s" % (time.time() - t))
 
+def signs(name, scale=2.0):
+    """The mark and the small sign."""
+    from stencil import Stencil
+    m = importlib.import_module(name); a = Stencil(scale, 5); m.mark(a); cv2.imwrite(str(TMP / f"{name}_mark.png"), a.fitted(512)); b = Stencil(1.0); m.small(b); cv2.imwrite(str(TMP / f"{name}_small.png"), b.fitted(256, .0))
+
 if __name__ == "__main__":
+    if "signs" in sys.argv: signs(sys.argv[1]); sys.exit()
     a = sys.argv[1:]; quick = "quick" in a; a = [x for x in a if x != "quick"]; main(a[0], *(float(a[1]) if len(a) > 1 else 1.0,), *(int(x) for x in a[2:]), quick=quick)

@@ -34,7 +34,7 @@ def face(r):
             r.stroke("608,580 606,616 582,656 546,672 512,674", (6, 8, 9, 9, 8), (7, 9, 10, 10, 9), (88, 90, 98, 112, 118), k=5, how="join", steep=1.6)
             # Eye: hollow, ball, lids. The upper lid cuts across the iris and runs down to the nose: a hard look.
             r.press("536,380 550,350 586,328 624,326 616,362 582,388", 28, soft=18)
-            r.stuff = "eye"; r.blob(584, 359, 29, 21, 136, 24, turn=-18, how="lay", groove=3); o = np.linspace(0, 6.3, 32); ring = lambda q, x=582, y=356: np.stack([x + q * np.cos(o), y + q * np.sin(o)], 1); r.carve(ring(13), 1.8, 3.4); r.stuff = "pupil"; r.tint(ring(6.2), "pupil"); r.press(ring(6.2), 9, soft=4); r.stuff = "gold"
+            r.stuff = "eye"; r.blob(584, 359, 29, 21, 136, 24, turn=-18, how="lay", groove=3); o = np.linspace(0, 6.3, 32); ring = lambda q, x=582, y=356: np.stack([x + q * np.cos(o), y + q * np.sin(o)], 1); r.carve(ring(13), 1.8, 3.4); r.tint(ring(13.4), "iris"); r.tint(ring(6.0), "pupil"); r.press(ring(6.2), 9, soft=4); r.stuff = "gold"
             r.stroke("529,388 548,362 580,344 612,333 634,330", (4, 10, 12, 10, 4), (7, 15, 17, 13, 5), (134, 142, 138, 128, 116), groove=8, ink=3)
             r.stroke("531,389 558,391 594,382 630,336", (3, 6.5, 7, 3), (4, 9, 8, 4), (128, 126, 122, 114), groove=5)
             r.carve("530,390 524,406 523,420", (4, 3.4, 1), (9, 6, 1)); r.carve("550,400 582,399 614,380", (2, 3.4, 2), (1, 7, 1)); r.carve("556,410 584,409 612,394", (2, 3, 2), (1, 4, 1))
@@ -67,7 +67,7 @@ def lock(r, line, wide, base, strands=6, high=.85, belly=.28, ink=3, **more):
 def tuft(r, p, q, wide, base, a=-.12, b=.28, seed=0):
     """A lock that parts into three: two thin ones that turn away below, the thick one on top."""
     g = np.random.default_rng(seed); p, q = np.array(p, float), np.array(q, float); d = q - p; n = np.array([-d[1], d[0]]) / np.hypot(*d); low = [v - 9 for v in np.atleast_1d(base)]
-    for e in (1, -1): at = p + d * g.uniform(.70, .86) + n * e * wide * g.uniform(.95, 1.3); lock(r, sway(p + n * e * wide * .35, at, a + g.uniform(-.05, .05), b + g.uniform(-.02, .12)), wide * .62, low, strands=4)
+    for e in () if getattr(r, "gap", None) else (1, -1): at = p + d * g.uniform(.70, .86) + n * e * wide * g.uniform(.95, 1.3); lock(r, sway(p + n * e * wide * .35, at, a + g.uniform(-.05, .05), b + g.uniform(-.02, .12)), wide * .62, low, strands=4)
     lock(r, sway(p, q, a, b), wide, base)
 
 def tier(r, locks, base, a, b, seed):
@@ -95,7 +95,7 @@ def ruff(r):
     """The short inner tier that frames the face and lies on the cheeks and the jaw."""
     r.stuff = "gold"
     tier(r, [(92, 262, 160, 212, 18), (106, 285, 206, 238, 20), (112, 312, 216, 296, 21), (110, 342, 200, 356, 20), (106, 374, 182, 416, 20), (100, 406, 164, 472, 19), (95, 440, 146, 528, 18), (92, 476, 130, 580, 17), (92, 520, 114, 634, 17)], (126, 136, 118, 74), -.10, .26, 80)
-    tier(r, [(102, 552, 116, 678, 15), (92, 598, 98, 726, 15), (72, 640, 76, 764, 16), (44, 664, 46, 790, 16), (15, 670, 16, 806, 16)], (118, 132, 118, 70), .16, .26, 120)
+    tier(r, [(102, 552, 116, 678, 15), (92, 598, 98, 726, 15), (72, 640, 76, 764, 16), (40, 664, 42, 790, 17)], (118, 132, 118, 70), .16, .26, 120); lock(r, sway((512, 666), (512, 818), 0, 0), 20, (118, 140, 128, 80))
 
 def beard(r):
     r.stuff = "gold"
@@ -117,8 +117,49 @@ def fur(r):
 def draw(r):
     with r.at(512, 370, .9, pivot=(512, 380)): mane(r); beard(r); ears(r); face(r); fur(r); ruff(r); forelock(r)
 
+def mark(r):
+    """The lion in one color: the mane from the relief, the face in few large shapes."""
+    with r.at(512, 370, .9, pivot=(512, 380)):
+        mane(r); beard(r)
+        with r.both(), r.at(512 + 186, 226, turn=38): r.shape("-34,30 -34,-8 -18,-36 6,-42 28,-24 34,6 28,34"); r.hole("-17,30 -18,-4 -8,-22 6,-24 17,-8 17,28")
+        ruff(r)
+        r.shape("512,276! 552,290 600,300 640,318 652,360 646,420 632,470 616,520 612,580 600,634 572,676 540,694 512,698 484,694 452,676 424,634 412,580 408,520 392,470 378,420 372,360 384,318 424,300 472,290", 8)
+        with r.both():
+            r.hole("528,392! 548,366 584,346 634,334! 624,362 598,386 560,396"); r.shape("560,384! 566,366 588,352 610,348 606,366 586,382", 0)            # the eye and its iris
+            r.cut("527,372 545,340 580,318 630,306", (3, 8, 8, 1)); r.cut("522,340 526,318 524,300", (1, 5, 1))                                        # under the brow, between the brows
+            for i, k in enumerate((1, .8, .6)): r.cut([(546 - i * 4, 424 - i * 14), (570, 414 - i * 8), (598 - i * 6, 422 - i * 8)], (1, 5 * k, 1))
+            r.cut("566,452 594,464 610,494 606,530 622,562", (2, 5, 6, 5, 1)); r.cut("640,430 628,470 622,520", (1, 5, 1))
+            for x, y in ((548, 494), (566, 492), (584, 498), (556, 508), (574, 510)): r.hole([(x + 4.2 * math.cos(a), y + 4.2 * math.sin(a)) for a in np.linspace(0, 6.28, 14, endpoint=False)])
+        r.shape("512,436 546,432 570,442 566,462 544,478 526,494 512,500 498,494 480,478 458,462 454,442 478,432", 7)
+        with r.both(): r.cut("524,464 540,458 554,462 546,472", (3, 6, 6, 2))
+        r.cut("512,484 512,526", (3, 4))
+        r.hole("512,524! 548,536 584,544 602,566 598,612 578,650 540,664 512,666 484,664 446,650 426,612 422,566 440,544 476,536")
+        r.shape("512,588 534,596 546,622 540,650 512,656 484,650 478,622 490,596", 0); r.cut("512,604 512,656", (1, 4))
+        with r.both():
+            r.line("558,530 562,560 558,586 550,612", lambda t: 14 * (1 - t) ** .62 + .6, 5); r.line("519,528 519,550", (7, 6), 3); r.line("535,532 535,556", (7, 6), 3)
+            r.line("546,672 550,642 550,620 544,600", lambda t: 12 * (1 - t) ** .62 + .6, 5); r.line("519,668 519,648", (6, 5), 3); r.line("532,667 532,646", (6, 5), 3)
+        r.gap = 5; tier(r, [(76, 640, 78, 764, 16), (44, 672, 46, 790, 16), (15, 678, 16, 806, 16)], 0, .16, .26, 120); forelock(r)
+
+def small(r):
+    """For 16 to 40 pixels: a mane of a few flames, two hard eyes, the nose and the open mouth."""
+    f = flame(.3, 1.0, 1.4)
+    locks = [(70, 300, 112, 0, 70), (150, 330, 262, 0, 78), (210, 360, 420, 20, 84), (240, 420, 506, 150, 84), (240, 490, 484, 330, 78), (220, 560, 430, 470, 70), (196, 640, 362, 610, 62), (150, 720, 282, 752, 56), (90, 780, 176, 890, 52)]
+    r.shape([(512 + 300 * math.cos(t) * (1 - .30 * math.sin(t)), 490 + 330 * math.sin(t)) for t in np.linspace(0, 6.28, 50)], 0)
+    for x, y, u, v, w in locks:
+        with r.both(): r.line(sway((512 + x, y), (512 + u, v), -.05, .30), lambda t, w=w: w * f(t), 0)
+    for i in range(1, len(locks) - 1):                                                                       # a slit between two flames, open to the outside
+        (x, y, u, v, w), (x2, y2, u2, v2, w2) = locks[i], locks[i + 1]
+        with r.both(): r.cut(sway((512 + (x + x2) / 2 * 1.12, (y + y2) / 2), (512 + (u + u2) / 2, (v + v2) / 2), -.02, .26), (2, 7, 13))
+    r.line([(512, 740), (512, 870), (512, 1016)], lambda t: 74 * (1 - t) ** .8, 0)
+    # The face, cut free from the mane at the sides, with hair that falls into the brow.
+    with r.both(): r.cut([(560, 236), (650, 226), (728, 300), (744, 430), (706, 570), (690, 690), (640, 806)], (4, 17, 20, 19, 17, 15, 4)); r.cut([(540, 300), (556, 236), (548, 160)], (2, 11, 2))
+    with r.both(): r.hole([(544, 432), (724, 316), (714, 418), (612, 468)]); r.cut([(566, 494), (606, 560), (650, 612)], (3, 13, 3))
+    r.hole([(424, 540), (600, 540), (570, 592), (534, 616), (534, 656), (490, 656), (490, 616), (454, 592)])
+    r.hole([(384, 668), (512, 642), (640, 668), (614, 800), (512, 836), (410, 800)])
+    with r.both(): r.shape([(548, 640), (626, 652), (586, 772)], 0)
+
 import badge as _b
 STUFFS = {"gold": ((.98, .60, .19), 1, .25, 0, 1), "rim": ((.93, .55, .17), 1, .22, 0, 1), "teeth": ((.78, .68, .50), 0, .25, 1, .6), "mouth": ((.10, .004, .006), .3, .35, .8, .6), "tongue": ((.24, .010, .012), .5, .36, .7, .8),
-          "eye": ((1.0, .66, .16), 1, .16, 1, .2), "pupil": ((.012, .006, .004), .2, .2, 1, 0), "field": ((.36, .008, .014), 1, .30, 1, .35)}
+          "eye": ((.030, .012, .007), .3, .25, 1, .2), "iris": ((1.0, .60, .07), .9, .16, 1, .1), "pupil": ((.012, .006, .004), .2, .2, 1, 0), "field": ((.38, .008, .014), 1, .30, 1, .35), "channel": ((.085, .004, .006), .8, .3, 1, .5)}
 def badge(r, d): r.ground(0, d > -1); _b.rim(r, d, _b.laurel, stud=_b.studs)
-def under(r): return _b.rays(r, 512, 392) * 1.1
+def under(r): return _b.rays(r, 512, 392, 176, 10, .45) * .9

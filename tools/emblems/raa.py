@@ -33,7 +33,7 @@ def head(r, gape=26, seed=0, horn="12,-40 48,-60 88,-62 128,-92"):
     g = np.random.default_rng(seed); r.stuff = "dragon"; J = lambda p: [(8 + (x - 8) * math.cos(math.radians(-gape)) - (y - 20) * math.sin(math.radians(-gape)), 20 + (x - 8) * math.sin(math.radians(-gape)) + (y - 20) * math.cos(math.radians(-gape))) for x, y in p]
     # Horns and frill lie behind the skull.
     r.stuff = "horn"
-    rings = lambda a, s, W: -.10 * (np.abs(np.sin(a * .42)) ** 6)
+    rings = lambda a, s, W: -.11 * (np.abs(np.sin(a * .27)) ** 9)
     r.stroke("30,-6 66,-14 98,-8 126,-22", lambda t: 9 * (1 - t) ** .75 + .5, lambda t: 9 * (1 - t) ** .6 + .5, (30, 26, 14), pattern=rings, ink=4)
     r.stroke("26,14 58,16 84,28", lambda t: 7 * (1 - t) ** .75 + .5, lambda t: 7 * (1 - t) ** .6 + .5, (30, 24, 12), ink=4); r.stroke("16,30 42,42 60,60", lambda t: 6 * (1 - t) ** .75 + .5, lambda t: 6 * (1 - t) ** .6 + .5, (28, 22, 10), ink=4)
     r.stuff = "dragon"
@@ -62,8 +62,8 @@ def head(r, gape=26, seed=0, horn="12,-40 48,-60 88,-62 128,-92"):
         r.carve("-140,-16 -134,-20 -128,-16", (2, 4, 2), (4, 12, 3), ink=5)                                                   # nostril
         r.stroke("-124,-22 -122,-34 -112,-44", lambda t: 7 * (1 - t) ** .7 + .3, lambda t: 9 * (1 - t) ** .5 + .3, (30, 26), groove=2, ink=3); r.stroke("-104,-27 -101,-36 -93,-43", lambda t: 5.5 * (1 - t) ** .7 + .3, lambda t: 8 * (1 - t) ** .5 + .3, (32, 28), groove=2, ink=3)
         # Eye under a heavy brow that runs out into a horn.
-        r.press("-58,-20 -42,-30 -20,-26 -18,-16 -38,-11", 13, soft=7); r.stuff = "eye"; r.blob(-38, -20, 11, 8, 48, 10, turn=6, how="lay", groove=2); r.stuff = "pupil"; r.stroke("-39,-28 -39,-12", (.3, 1.9, .3), (.3, 1.6, .3), 47.5, groove=0); r.stuff = "dragon"
-        r.stroke("-60,-13 -42,-10 -20,-14 -12,-20", (1.5, 3, 3, 1.5), (2, 4, 4, 2), 42, groove=2)
+        r.press("-62,-20 -44,-32 -20,-28 -16,-16 -38,-8", 13, soft=7); r.stuff = "eye"; r.blob(-39, -20, 13.5, 9.5, 49, 11, turn=6, how="lay", groove=2.5); r.stuff = "pupil"; r.stroke("-41,-29 -40,-11", (.3, 2.5, .3), (.3, 1.6, .3), 48, groove=0); r.stuff = "dragon"
+        r.stroke("-62,-12 -42,-7 -20,-12 -10,-20", (1.5, 3, 3, 1.5), (2, 4, 4, 2), 42, groove=2)
         r.stroke("-74,-24 -56,-32 -30,-36 0,-42 28,-50", (3, 7, 8, 8, 5), (4, 10, 11, 10, 6), (44, 50, 50, 46, 40), k=5, how="lay", groove=4, reach=3, ink=3)
         r.carve("-20,2 0,-2 18,6 20,22", (2, 3, 3, 2), (2, 7, 7, 2), ink=3); r.carve("34,-22 26,0 30,24", (2, 3, 2), (2, 6, 2))
         for x, y, q in ((-14, 24, 5), (-3, 27, 6), (9, 27, 7), (22, 22, 7.5), (32, 12, 7), (36, 0, 6)): r.blob(x, y, q * 1.15, q * .85, 50, 6, turn=-math.degrees(math.atan2(x - 4, y + 6)), k=2, how="lay", groove=2.5, reach=1.8)
@@ -99,8 +99,8 @@ def bolt(r):
     """The thunderbolt: a ribbed grip, flames and barbed lightning at both ends."""
     r.stuff = "bolt"
     with r.both():
-        for e in (-1, 1): r.stroke([(536, 664), (566, 664 + e * 24), (598, 664 + e * 36), (628, 664 + e * 30), (642, 664 + e * 46)], lambda t: 9 * flame(.45, .5)(t) + .3, None, (56, 58, 44), strands=3, groove=5, ink=3)
-        r.plate(zigzag([(528, 664), (580, 644), (592, 688), (634, 640), (646, 684), (676, 664)], (12, 12, 12, 11, 10, 7)), 22, soft=11, base=66, sharp=True, groove=7, ink=3.5); r.plate([(660, 630), (720, 664), (660, 698), (674, 664)], 22, soft=12, base=66, sharp=True, groove=7, ink=3.5)
+        for e in (-1, 1): r.stroke([(534, 664 + e * 6), (590, 664 + e * 26), (652, 664 + e * 50)], lambda t: 7 * (1 - t) ** .6 + .3, lambda t: 9 * (1 - t) ** .5 + .3, (56, 50), ridge=.7, groove=5, ink=3)
+        r.plate([(526, 647), (612, 626), (600, 654), (662, 638), (653, 658), (718, 667), (642, 692), (653, 673), (582, 698), (594, 674), (526, 683)], 24, soft=13, base=64, sharp=True, groove=8, ink=4)
     r.stroke("452,664 512,664 572,664", (11, 15, 11), (12, 16, 12), 66, groove=6, pattern=lambda a, s, W: -.22 * np.abs(np.cos(a * .22)) ** 8, ink=3)
 
 def foot(r):
@@ -115,8 +115,8 @@ def foot(r):
 def tail(r):
     r.stuff = "dragon"
     # The tail comes out below the bolt.
-    w = (28, 21, 16, 11, 6); t = "512,600 512,690 486,734 530,784 512,838"; spines(r, t, 1, w, 13, 15, 36, .30, .92); spines(r, t, -1, w, 13, 15, 36, .30, .92)
-    r.stroke(t, w, lambda t: key(w, t) * .95, (50, 46, 40, 34, 28), pattern=scales(11, .34, 7), groove=8, fine=22, ink=4); r.stuff = "horn"; r.plate("512,816! 524,836 544,838! 531,856 512,896! 493,856 480,838! 500,836", 15, soft=11, base=30, sharp=True, ink=3); r.stuff = "dragon"
+    w = (28, 21, 16, 11, 6); t = "512,600 512,688 486,730 530,776 512,824"; spines(r, t, 1, w, 13, 15, 36, .30, .92); spines(r, t, -1, w, 13, 15, 36, .30, .92)
+    r.stroke(t, w, lambda t: key(w, t) * .95, (50, 46, 40, 34, 28), pattern=scales(11, .34, 7), groove=8, fine=22, ink=4); r.stuff = "horn"; r.plate("512,800! 525,820 546,820! 532,842 512,884! 492,842 478,820! 499,820", 17, soft=11, base=40, sharp=True, ink=3); r.stuff = "dragon"
 
 def body(r):
     """Breast and belly, drawn over the roots of the necks."""
@@ -141,9 +141,58 @@ def draw(r):
         with r.at(450, 186, .80, turn=8):
             with r.layer(lift=56, ink=5): head(r, 24, 1, "14,-40 40,-66 70,-74 96,-104")
 
+def head_mark(r, gape=24, horn="12,-34 48,-56 92,-52 128,-22"):
+    """The head in one color, facing left."""
+    c, s = math.cos(math.radians(-gape)), math.sin(math.radians(-gape)); J = lambda p: [(8 + (x - 8) * c - (y - 20) * s, 20 + (x - 8) * s + (y - 20) * c) for x, y in p]; spike = lambda w: (lambda t: w * (1 - t) ** .75 + .3)
+    r.line("28,0 66,-10 98,-4 126,-16", spike(9), 4); r.line("24,20 56,26 82,42", spike(8), 4)
+    r.shape(J([(30, 6), (-30, 24), (-90, 22), (-124, 12), (-134, 24), (-122, 38), (-116, 58), (-102, 40), (-80, 42), (-70, 60), (-58, 42), (-20, 44), (24, 36)]), 5)
+    for x, l in ((-112, 24), (-94, 13), (-76, 17), (-58, 12)): r.line(J([(x, 24), (x + 3, 20 - l)]), spike(5.4), 3)
+    for x, l in ((-134, 16), (-118, 32), (-99, 15), (-81, 22), (-63, 14), (-46, 10)): r.line([(x, 4), (x + 3, 8 + l)], spike(6), 3)
+    r.shape("-152,2! -148,-14 -132,-24 -120,-42! -112,-26 -100,-26 -92,-42! -84,-28 -62,-32 -30,-42 6,-46 36,-32 46,-6 38,22 18,38 -6,34 -26,16 -56,10 -90,6 -122,10", 5)
+    r.line(horn, spike(12), 5)
+    r.hole("-64,-24! -40,-26 -16,-18! -34,-9 -52,-12"); r.shape([(-38 + 5.4 * math.cos(a), -18 + 5.4 * math.sin(a)) for a in np.linspace(0, 6.28, 14)], 0); r.cut("-138,-10 -130,-14 -124,-10", (2, 4, 2))
+    r.cut("-72,-30 -44,-34 -14,-28 14,-26", (1, 3, 3, 1)); r.cut("-24,8 -2,6 12,12 14,26", (1, 3.4, 3.4, 1)); r.cut("-146,-2 -110,-4 -72,-8", (1, 2.6, 1))
+    for i in range(3): r.cut([(-78 - i * 13, -10), (-84 - i * 13, -17), (-80 - i * 13, -25)], (.6, 2.2, .6))
+
+def neck_mark(r, line, belly, wide):
+    p = curve(line, fine=22); spines(r, line, -belly, wide, 11, 24, 0); r.stroke(line, wide, ink=6, fine=22); d = np.gradient(p, axis=0); d /= np.hypot(d[:, 0], d[:, 1])[:, None]; n = np.stack([-d[:, 1], d[:, 0]], 1) * belly; l = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
+    w = key(wide, (l / l[-1]).astype(F)); r.cut((p + n * (w * .18)[:, None])[4:], 2.6)
+    for a in np.arange(14, l[-1] - 6, 17): i = int(np.searchsorted(l, a)); r.cut([tuple(p[i] + n[i] * w[i] * .22), tuple(p[i] + n[i] * w[i] * 1.05 - d[i] * 5)], 2.2)
+    for j, a in enumerate(np.arange(20, l[-1] - 10, 17)):                                                   # a few scales on the back
+        i = int(np.searchsorted(l, a)); c = p[i] - n[i] * w[i] * (.22 if j % 2 else .58); r.cut(np.array([c - n[i] * 7 - d[i] * 5, c + d[i] * 4, c + n[i] * 7 - d[i] * 5]), (.8, 2.2, .8))
+
+def mark(r):
+    """The dragon in one color."""
+    with r.both():
+        tips = [(398, 146), (306, 146), (208, 150), (104, 156), (190, 336)]; hub = np.array([452, 470.]); q = []
+        for a, b in zip(tips, tips[1:]): a, b = np.array(a, float), np.array(b, float); m = (a + b) / 2; m = m + (hub - m) * .15; q += [f"{a[0]:.0f},{a[1]:.0f}!", f"{m[0]:.0f},{m[1]:.0f}"]
+        r.shape(" ".join(q + ["190,336!", "420,500!"]), 6)
+        for t in tips[1:-1]: r.cut([tuple(hub + (np.array(t) - hub) * .2), tuple(hub + (np.array(t) - hub) * .93)], (2.5, 3, 1.4))
+    tail(r)
+    with r.both():
+        neck_mark(r, "486,474 446,420 446,350 484,292 494,236 464,190", -1, (34, 30, 27, 25, 23, 22)); neck_mark(r, "462,500 392,486 330,444 316,386 356,340 358,300 326,274", -1, (34, 32, 29, 26, 24, 22, 21))
+    r.shape("512,424 556,446 586,500 584,560 566,620 512,656 458,620 440,560 438,500 468,446", 7); body(r); bolt(r)
+    with r.both():
+        r.stroke("466,528 446,566 448,604 470,640", (24, 37, 27, 13), ink=6)
+        for y in (552, 572, 592): r.cut([(424, y), (446, y + 9), (470, y)], (.8, 2.6, .8))
+        foot(r)
+    with r.both():
+        with r.at(306, 290, .86, turn=-4): head_mark(r)
+        with r.at(450, 186, .80, turn=8): head_mark(r, 26, "12,-36 40,-62 70,-70 96,-100")
+
+def small(r):
+    """For 16 to 40 pixels: four necks that fan out, four horned heads with open jaws, the bolt below."""
+    def jaws(x, y, turn, size):
+        with r.at(x, y, size, turn=turn): r.shape("46,-46! 116,-92! 90,-20 70,40 24,58! -30,58 -92,98 -146,92! -104,58 -40,14! -110,22 -186,20! -194,-14 -150,-42 -122,-74! -104,-46 -40,-58 0,-66", 17); r.hole([(-64, -28), (8, -44), (-10, -8)])
+    with r.both():
+        r.line([(500, 730), (330, 700), (206, 600), (190, 480), (262, 380)], (64, 62, 56, 50, 44), 17); r.line([(500, 720), (424, 560), (388, 420), (420, 300), (452, 190)], (62, 56, 50, 46, 42), 17)
+        jaws(236, 338, -8, 1.10); jaws(410, 130, 6, 1.0)
+    r.shape([(512, 520), (620, 660), (600, 800), (512, 1020), (424, 800), (404, 660)], 17)
+    with r.both(): r.shape([(560, 760), (712, 716), (694, 770), (800, 744), (784, 784), (930, 812), (752, 866), (776, 828), (656, 876), (680, 826), (560, 850)], 17)
+
 import badge as _b
-STUFFS = {"dragon": ((.90, .91, .92), .72, .34, 0, 1), "horn": ((.93, .92, .88), .85, .20, 0, .9), "teeth": ((.95, .94, .90), .5, .18, 0, .4), "maw": ((.02, .024, .032), .3, .4, .5, .4), "tongue": ((.16, .18, .22), .8, .35, 0, .6), "wing": ((.20, .23, .28), 1, .36, 0, .9),
-          "bolt": ((1.0, .68, .24), 1, .17, 0, .7), "eye": ((1.0, .62, .10), .9, .14, 1, .1), "pupil": ((.01, .01, .012), .2, .2, 1, 0), "rim": ((.72, .75, .80), 1, .24, 0, 1), "field": ((.050, .060, .078), 1, .32, 1, .4)}
+STUFFS = {"dragon": ((.90, .91, .92), .74, .33, 0, 1.25), "horn": ((.93, .92, .88), .85, .20, 0, .9), "teeth": ((.95, .94, .90), .5, .18, 0, .4), "maw": ((.02, .024, .032), .3, .4, .5, .4), "tongue": ((.16, .18, .22), .8, .35, 0, .6), "wing": ((.20, .23, .28), 1, .36, 0, .9),
+          "bolt": ((1.0, .68, .24), 1, .17, 0, .7), "eye": ((1.0, .62, .10), .9, .14, 1, .1), "pupil": ((.01, .01, .012), .2, .2, 1, 0), "rim": ((.72, .75, .80), 1, .24, 0, 1), "field": ((.050, .060, .078), 1, .32, 1, .4), "channel": ((.045, .053, .068), 1, .3, .6, .5)}
 AGE = {"patina": (.016, .021, .032)}
 
 def lightning(r):
@@ -152,6 +201,7 @@ def lightning(r):
     for leg in _b.run(d, step=13):
         q, a = leg; n = np.stack([-np.sin(np.radians(a)), np.cos(np.radians(a))], 1); p = q + n * (6.0 * (-1.0) ** np.arange(len(q)))[:, None]; near = [_b.free(*c) for c in q]; p = p[near]
         with r.both(): r.carve(p, 2.3, -9, sharp=1.0)
+    r.S[(r.S == r._id("channel")) & (r.H > 28.5)] = r._id("rim")
 def badge(r, d): r.ground(0, d > -1); _b.rim(r, d, lightning, stud=_b.bosses)
 def under(r):
     """Storm clouds, engraved like the lines of a weather chart."""

@@ -30,7 +30,7 @@ def rim(r, d, ornament=None, metal="rim", stud=None):
     """The rim: an outer cord, a channel with an ornament, an inner cord, and the wall down to the enamel."""
     k = [(0, 6), (2, 26), (3.5, 33), (6.5, 40), (10, 42), (13, 38), (15, 30), (17, 25), (24, 22), (31, 25), (33, 31), (35.5, 40), (39, 44), (42.5, 40), (44.5, 30), (RIM, 12), (RIM + 1.5, 0)]; x, y = zip(*k)
     fine = np.interp(np.linspace(-2, 50, 1041), x, y, left=6, right=0); fine = cv2.GaussianBlur(fine.astype(F).reshape(1, -1), (0, 0), 14).ravel(); z = np.interp(d, np.linspace(-2, 50, 1041), fine).astype(F)
-    on = d < RIM + 1.2; new = np.where(on, z, LOW); up = new > r.H; r.H = np.maximum(r.H, new.astype(F)); r.stuff = metal; r.S[up & on] = r._id(metal)
+    on = d < RIM + 1.2; new = np.where(on, z, LOW); up = new > r.H; r.H = np.maximum(r.H, new.astype(F)); r.S[up & on] = r._id(metal); r.S[up & (d > 15.2) & (d < 32.8)] = r._id("channel"); r.stuff = metal
     if ornament: ornament(r)
     if stud: stud(r)
 
