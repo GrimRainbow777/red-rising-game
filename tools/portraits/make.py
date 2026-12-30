@@ -5,7 +5,7 @@
 Hair and clothes are made once for the calm face and stay for all moods, only the face is built again.
 
     python make.py OUT_DIR cast scale=.6 samples=20      everybody of people.cast(), goes on where it stopped. OUT_DIR/<name>_<mood>.webp"""
-import dataclasses, hashlib, os, subprocess, sys, time, types
+import dataclasses, hashlib, os, resource, subprocess, sys, time, types
 import bpy, numpy as np, cv2
 import base, head, people, studio, paint, eyes
 from mathutils import Matrix
@@ -59,7 +59,7 @@ def keep_(f, extra, cloth, d, gone, under):
     os.makedirs(CACHE, exist_ok=True); bpy.data.libraries.write(f + ".tmp.blend", set(extra), fake_user=True, compress=True); np.savez(f + ".tmp.npz", names=[o.name for o in extra], cloth=[o.name for o in cloth], body=np.zeros(0) if d is None else np.asarray(d.fit.b.v)[:base.BODY], gone=np.zeros(0) if gone is None else gone, k=np.zeros(0) if under is None else under[0], tone=np.zeros(3) if under is None else under[1]); os.replace(f + ".tmp.blend", f + ".blend"); os.replace(f + ".tmp.npz", f + ".npz")
 def take(f):
     a = np.load(f + ".npz"); names = [str(n) for n in a["names"]]
-    with bpy.data.libraries.load(f + ".blend") as (src, dst): dst.objects = names
+    with bpy.data.libraries.load(f + ".blend") as (src, dst): dst.objects = list(names)                 # Blender puts the objects themselves into this very list
     o = dict(zip(names, dst.objects)); [bpy.context.scene.collection.objects.link(x) for x in o.values()]; return list(o.values()), [o[str(n)] for n in a["cloth"]], Kept(a["body"], a["gone"]) if len(a["body"]) else None, (a["k"], a["tone"]) if len(a["k"]) else None
 
 def person(p, moods=("loyal", "doubtful", "hostile"), out=None, scale=1., samples=24, bare=False, zoom=None, keep=False):
@@ -82,7 +82,7 @@ def person(p, moods=("loyal", "doubtful", "hostile"), out=None, scale=1., sample
         for o in set(bpy.data.objects) - before: bpy.data.objects.remove(o, do_unlink=True)
         for c in list(bpy.data.collections): bpy.data.collections.remove(c)
         bpy.data.orphans_purge(do_recursive=True) if hasattr(bpy.data, "orphans_purge") else None
-    print(f"  {p.name} {time.time() - t:.0f}s", flush=True); return pics
+    print(f"  {p.name} {time.time() - t:.0f}s, {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6:.1f} GB", flush=True); return pics
 
 if __name__ == "__main__":
     out, *a = sys.argv[1:]; os.makedirs(out, exist_ok=True); o = dict(x.split("=") for x in a if "=" in x); bare = "bare" in a; names = [n for n in a if "=" not in n and n not in ("bare", "cast")] + (people.cast() if "cast" in a else [])

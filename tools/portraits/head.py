@@ -5,7 +5,7 @@
     h.marks, h.co, h.body                                               # as from base.load, but with the mood on: hair and clothes fit themselves to h.neutral
     head.pose(h, objects)                                               # last step: turns head and shoulders, all objects together
 """
-import dataclasses, math
+import dataclasses, hashlib, math, os, pickle
 from dataclasses import dataclass, field
 import bpy, numpy as np
 import base, finemesh, skin, eyes
@@ -21,8 +21,8 @@ class Person:
     folds: dict = field(default_factory=dict)           # strength of single folds on top of what age brings
     skin: str = "#d9a27c"; hair: str = "#c79a4a"; iris: tuple = ("#f2c14a", "#b97a16", "#4a2a08"); lips: str = ""; eyewhite: str = ""
     flush: float = .7; weather: float = 0.; tired: float = 0.; pale: float = .3; freckles: float = 0.; stubble: float = .15; dry: float = 0.; flawless: bool = False
-    bright: float = 1.18; glint: float = 0.; glow: float = .12                # metal in the iris (Golds), light of its own so that the Color reads
-    lash: float = 1.; lash_color: tuple = (.02, .012, .008); brow: float = 1.; brow_wide: float = 1.; brow_long: float = 1.; brow_lift: float = 1.; brow_z: float = 0.; arch: float = .5; brow_hex: str = ""
+    bright: float = .92; glint: float = 0.; glow: float = .04                # metal in the iris (Golds), light of its own so that the Color reads
+    lash: float = 1.; lash_color: tuple = (.02, .012, .008); brow: float = 1.; brow_wide: float = 1.; brow_long: float = 1.; brow_lift: float = 1.; brow_z: float = 0.; arch: float = .5; brow_hex: str = ""; brow_form: tuple = (); brow_up: float = 0.      # brow_form: heights of the five points of eyes.BROW, brow_up: how much higher the left one stands, in mm
     scar: bool = False; cuts: tuple = ()                # cuts: more scars as lists of points like skin.SCAR
     ink: object = None                                  # function (Sheet, Person) that draws on the skin
     ink_color: str = "#22303a"; ink_glow: str = ""; ink_alpha: float = .8; ink_power: float = 2.2
@@ -36,7 +36,7 @@ class Person:
         """How old somebody looks. Golds are bred to keep their faces: the years only show from fifty on."""
         return float(np.interp(s.age, [20, 35, 50, 60, 75, 90], [21, 27, 44, 57, 72, 84])) if s.color == "gold" else s.age
     @property
-    def brow_color(s): return tuple(lin(s.brow_hex) if s.brow_hex else lin(s.hair) * [.15, .14, .15] + [.018, .011, .007])
+    def brow_color(s): c = lin(s.brow_hex or s.hair); y = float(c @ [.3, .59, .11]); return tuple(c * np.interp(y, [.02, .10, .30, .60], [.55, .42, .40, .42]) * [1, .94, .90] + [.006, .004, .003])      # the tone of the hair, a little darker
 
 # ------------------------------------------------------------ the shape of a face
 
@@ -58,11 +58,11 @@ def pair(name, w):
 
 def face(p):
     """All targets of a person without a mood."""
-    r = np.random.default_rng(p.seed * 7919 + 13); out = [macro(1. if p.male else 0., p.years, p.people, p.muscle, p.weight, p.height, .5 + .45 * p.noble)]; wide = 1.32 - .6 * p.noble
+    r = np.random.default_rng(p.seed * 7919 + 13); out = [macro(1. if p.male else 0., p.years if p.male else min(p.years, 27 + (p.years - 27) * .55), p.people, p.muscle, p.weight, p.height, .5 + .45 * p.noble)]; wide = 1.32 - .6 * p.noble
     for n, s, m, f in VARY: out.append(pair(n, float(np.clip(r.normal(m if p.male else f, s * wide), -.95, .95))))
     forms = r.dirichlet(np.ones(len(FORMS)) * .45) * np.array([1, 1.1, .9, 1, 1, .6 * (1 - p.noble), .5 * (1 - p.noble)]) * .55; out.append(dict(zip(FORMS, map(float, forms))))
     b = p.bone - .5; out += [pair("chin-bones", b * .9), pair("chin-width", b * .5), pair("cheek-bones", b * .4), pair("neck-scale-horiz", b * 1.1), pair("neck-scale-depth", b * .8), pair("head-scale-horiz", -b * .1), pair("nose-width1", b * .4), pair("forehead-nubian", -b * .5), pair("torso-scale-horiz", b * .9)]
-    out += [pair("eye-scale", -.12 if p.male else .04), pair("neck-scale-vert", -.15 if p.male else .1), pair("ear-trans", 0.0)]
+    out += [pair("eye-scale", .42 if p.male else .62), pair("eye-height2", .20 if p.male else .24), pair("eye-height3", .10 if p.male else .16), pair("neck-scale-vert", -.05 if p.male else .1), pair("neck-scale-horiz", -.28 if p.male and p.color == "gold" else 0.), pair("ear-trans", 0.0)]
     for n in r.choice(CROOKED, 5, replace=False): out.append({f"{n}-{r.choice(['l', 'r'])}": float(r.uniform(.05, .32) * (1.25 - p.noble) * (.45 if p.color == "gold" else 1))})
     out += [pair(n, w) for n, w in p.shape.items()]; return merge(*out)
 
@@ -73,9 +73,9 @@ E = "expression/units/caucasian/"
 def units(**k): return {E + n.replace("_", "-"): w for n, w in k.items()}
 MOODS = {
     # targets, folds that come with it, gaze (degrees: side, up), how the head moves (turn, chin, lean)
-    "loyal": (units(mouth_corner_puller=.20, eye_left_slit=.10, eye_right_slit=.10, eyebrows_left_inner_up=.12, eyebrows_right_inner_up=.12), dict(glabella=-.45, nose=-.1, mouth=-.2), (0, -2), (0, 1.5, 0)),
-    "doubtful": (units(eyebrows_left_extern_up=.65, eyebrows_left_up=.42, eyebrows_right_down=.42, eye_right_slit=.42, eye_left_slit=.18, mouth_compression=.35, mouth_depression=.16, nose_right_elevation=.08), dict(glabella=.35, brow1=.35, brow2=.3), (13, -2), (-7, .5, -2.5)),
-    "hostile": (units(eyebrows_left_down=.85, eyebrows_right_down=.85, eye_left_slit=.23, eye_right_slit=.23, nose_compression=.35, nose_left_dilatation=.5, nose_right_dilatation=.5, nose_left_elevation=.18, nose_right_elevation=.18, mouth_compression=.55, mouth_depression=.35, neck_platysma=.15), dict(glabella=1.0, root=.7, nose=.35, chin=.35), (0, -3.5), (2, -3.2, 0)),
+    "loyal": (units(mouth_corner_puller=.20, eyebrows_left_inner_up=.12, eyebrows_right_inner_up=.12), dict(glabella=-.45, nose=-.1, mouth=-.2), (0, -2), (0, 1.5, 0)),
+    "doubtful": (units(eyebrows_left_extern_up=.65, eyebrows_left_up=.42, eyebrows_right_down=.42, eye_right_slit=.30, eye_left_slit=.05, mouth_compression=.35, mouth_depression=.16, nose_right_elevation=.08), dict(glabella=.35, brow1=.35, brow2=.3), (13, -2), (-7, .5, -2.5)),
+    "hostile": (units(eyebrows_left_down=.85, eyebrows_right_down=.85, eye_left_slit=.12, eye_right_slit=.12, nose_compression=.35, nose_left_dilatation=.5, nose_right_dilatation=.5, nose_left_elevation=.18, nose_right_elevation=.18, mouth_compression=.55, mouth_depression=.35, neck_platysma=.15), dict(glabella=1.0, root=.7, nose=.35, chin=.35), (0, -3.5), (2, -3.2, 0)),
 }
 
 # ------------------------------------------------------------ building
@@ -86,7 +86,10 @@ class Head:
 
 _map = {}
 def fine_map(level=3):
-    if level not in _map: _map[level] = skin.Map(finemesh.Fine(level))
+    if level not in _map:                                                                  # two seconds of work, the same for everybody: kept on the disk
+        d = os.path.dirname(os.path.abspath(__file__)); f = f"/tmp/rr_portraits/map{level}_{hashlib.md5(b''.join(open(os.path.join(d, n), 'rb').read() for n in ('skin.py', 'finemesh.py', 'base.py'))).hexdigest()[:10]}.pickle"
+        try: _map[level] = pickle.load(open(f, "rb"))
+        except (OSError, EOFError, pickle.PickleError, AttributeError): m = _map[level] = skin.Map(finemesh.Fine(level)); eyes.flip_index(m); os.makedirs(os.path.dirname(f), exist_ok=True); pickle.dump(m, open(f"{f}.{os.getpid()}", "wb"), 4); os.replace(f"{f}.{os.getpid()}", f)
     return _map[level]
 
 def build(p, mood="loyal", level=3, dress=None, under=None):
@@ -97,7 +100,7 @@ def build(p, mood="loyal", level=3, dress=None, under=None):
     if dress is not None: P = P + m.fine(np.asarray(dress.fit.b.v)[:base.BODY] - h.neutral[:base.BODY])
     N = finemesh.normals(P, F); s = p.seed * 101
     old = np.clip((p.years - 28) / 42, 0, 1.15); base_folds = dict(brow=.9 * old ** 1.2, glabella=.75 * old, root=.4 * old, crow=1.05 * old ** 1.1, under=.95 * old, tear=.25 + .6 * old, nose=.18 + .62 * old, mouth=.62 * old ** 1.5, chin=.3 + .25 * old, cheek=.55 * old ** 2 * (1 - p.weight), neck=.75 * old, lip=.8 * old ** 2)
-    if not p.male: base_folds = {k: v * .72 for k, v in base_folds.items()}
+    if not p.male: base_folds = {k: v * .55 for k, v in base_folds.items()}
     names = {k: base_folds.get(k, base_folds.get(k.rstrip("0123456789"), 0)) + p.folds.get(k, p.folds.get(k.rstrip("0123456789"), 0)) + more.get(k, more.get(k.rstrip("0123456789"), 0)) * (.55 + .45 * old) for k in skin.FOLDS}
     key = np.minimum(np.linalg.norm(m.fine(co) - eyes.ball(co, "l")[0], axis=1) - eyes.ball(co, "l")[1], np.linalg.norm(P - eyes.ball(co, "r")[0], axis=1) - eyes.ball(co, "r")[1]) * 1000
     d = skin.folds(m, names, s) + skin.texture(m, p.years, .55 if p.flawless else 1 + .5 * p.weather, s) * smooth(.5, 3, key); col, rough, deep = skin.paint(m, p, key, s); tone = lin(p.skin)
@@ -106,7 +109,7 @@ def build(p, mood="loyal", level=3, dress=None, under=None):
     if b is not None: col = col * (1 - b[:, None]) + np.array(p.brow_color) * 1.4 * b[:, None]
     if p.lash > .05:                                                    # the roots of the lashes draw a dark line round the eye
         for t in "lr":
-            for ids, a, w in ((eyes.UP_ROOT, .82, .85), (eyes.LOW_ROOT, .30, .6)): q, _ = skin.close(eyes.resample(co[eyes.side(ids, t)], 60) * 1000, P * 1000, 4); k = (a * min(1, p.lash) * np.exp(-(q / (w * (1 if p.male else 1.35))) ** 2))[:, None]; col = col * (1 - k) + np.array(p.lash_color) * 1.5 * k
+            for ids, a, w in ((eyes.UP_ROOT, .96, 1.3), (eyes.LOW_ROOT, .34, .6)): q, _ = skin.close(eyes.resample(co[eyes.side(ids, t)], 60) * 1000, P * 1000, 4); k = (a * min(1, p.lash) * np.exp(-(q / (w * (1 if p.male else 1.35))) ** 2))[:, None]; col = col * (1 - k) + np.array(p.lash_color) * 1.5 * k
     for i, c in enumerate(([skin.SCAR] if p.scar else []) + list(p.cuts)):
         a, mask, rim = skin.scar(m, c, seed=s + i, **(dict(depth=1.0, width=.8) if i == 0 and p.scar else dict(depth=.7, width=.8))); d += a; k = mask[:, None] * .72; col = col * (1 - k) + tone * [1.18, .86, .82] * k; col *= 1 - rim[:, None] * [.06, .16, .14]; rough -= .10 * mask
     P = P + N * (d / 1000)[:, None]; N = finemesh.normals(P, F); h.P, h.N = P, N
@@ -134,8 +137,8 @@ def material(p, sheet=None):
         def img(a, name): i = bpy.data.images.new(name, sheet.W, sheet.H, float_buffer=False, is_data=True); q = np.zeros((sheet.H, sheet.W, 4), "f"); q[..., :3] = a[::-1, :, None]; q[..., 3] = 1; i.pixels.foreach_set(q.ravel()); t = new("ShaderNodeTexImage"); t.image = i; u = new("ShaderNodeUVMap"); u.uv_map = "ink"; L.new(u.outputs[0], t.inputs[0]); return t.outputs[0]
         a = img(sheet.a, "ink"); mu = new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(a, mu.inputs[0]); mu.inputs[1].default_value = p.ink_alpha; mx = new("ShaderNodeMix"); mx.data_type = "RGBA"; L.new(mu.outputs[0], mx.inputs["Factor"]); L.new(col, mx.inputs[6]); mx.inputs[7].default_value = (*lin(p.ink_color), 1); col = mx.outputs[2]
         if p.ink_glow: g = img(sheet.glow, "glow"); gm = new("ShaderNodeMath"); gm.operation = "MULTIPLY"; gm.inputs[1].default_value = p.ink_power; L.new(g, gm.inputs[0]); L.new(gm.outputs[0], b.inputs["Emission Strength"]); b.inputs["Emission Color"].default_value = (*lin(p.ink_glow), 1)
-    L.new(col, b.inputs["Base Color"]); L.new(eyes.attr(nt, "rough", "Fac"), b.inputs["Roughness"]); b.subsurface_method = SSS; b.inputs["Subsurface Weight"].default_value = 1; b.inputs["Subsurface Radius"].default_value = (1, .40, .22); b.inputs["IOR"].default_value = 1.4; b.inputs["Specular IOR Level"].default_value = .42
-    mu = new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(eyes.attr(nt, "deep", "Fac"), mu.inputs[0]); mu.inputs[1].default_value = .0042; L.new(mu.outputs[0], b.inputs["Subsurface Scale"]); b.inputs["Coat Weight"].default_value = .10; b.inputs["Coat Roughness"].default_value = .28; b.inputs["Sheen Weight"].default_value = .06; b.inputs["Sheen Roughness"].default_value = .35
+    L.new(col, b.inputs["Base Color"]); L.new(eyes.attr(nt, "rough", "Fac"), b.inputs["Roughness"]); b.subsurface_method = SSS; b.inputs["Subsurface Weight"].default_value = 1; b.inputs["Subsurface Radius"].default_value = (1, .40, .22); b.inputs["IOR"].default_value = 1.4; b.inputs["Specular IOR Level"].default_value = float(np.interp(lin(p.skin) @ [.3, .59, .11], [.05, .15, .40], [.20, .28, .40]))      # dark skin shines no more than pale skin, it only shows it more
+    mu = new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(eyes.attr(nt, "deep", "Fac"), mu.inputs[0]); mu.inputs[1].default_value = .0042; L.new(mu.outputs[0], b.inputs["Subsurface Scale"]); b.inputs["Coat Weight"].default_value = float(np.interp(lin(p.skin) @ [.3, .59, .11], [.10, .40], [.03, .08])); b.inputs["Coat Roughness"].default_value = .28; b.inputs["Sheen Weight"].default_value = .06; b.inputs["Sheen Roughness"].default_value = .35
     # pores: small pits, finer than a pixel, they break the shine
     v = new("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value = .75; L.new(eyes.attr(nt, "vrest", "Vector"), v.inputs["Vector"]); n = new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = .42; n.inputs["Detail"].default_value = 3; L.new(eyes.attr(nt, "vrest", "Vector"), n.inputs["Vector"])
     ad = new("ShaderNodeMath"); ad.operation = "ADD"; L.new(v.outputs["Distance"], ad.inputs[0]); L.new(n.outputs[0], ad.inputs[1]); bu = new("ShaderNodeBump"); bu.inputs["Strength"].default_value = (.16 if p.flawless else .34) * (1 + .4 * p.weather); bu.inputs["Distance"].default_value = .00045; L.new(ad.outputs[0], bu.inputs["Height"]); L.new(bu.outputs[0], b.inputs["Normal"]); return m

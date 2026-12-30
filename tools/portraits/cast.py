@@ -98,7 +98,9 @@ def person(key):
     for k in ("beard", "ornament", "pal", "house", "hair_opt", "kind", "beard_tone", "helm"):
         if k in more: w[k] = more.pop(k)
     if w.get("beard") not in (None, "stubble"): p.stubble = .1
-    p.name = key; p.wear = w; p.shape = {**p.shape, **more.pop("shape", {})}; p.valet = GROUND.get(own or c, 16)
+    mates = [k for k in P if k.rsplit("_", 1)[0] == key.rsplit("_", 1)[0] and P[k]["male"] == q["male"]]; j = mates.index(key); people.differ(p, people.deal(len(mates), sum(map(ord, key.rsplit("_", 1)[0])) * 2 + q["male"])[j], .85 if c == "gold" else 1.)      # nobody looks like his neighbor
+    if p.brow: people.brows(p, (people.MANS if q["male"] else people.WOMANS)[(j + sum(map(ord, h or c))) % 6])
+    p.name = key; p.wear = w; p.shape = {**p.shape, **{k: v + p.shape.get(k, 0) for k, v in more.pop("shape", {}).items()}}; p.valet = GROUND.get(own or c, 16)
     if w.get("dress") == "toga" and own == "lune": p.valet = 11
     if c == "gold" and p.age >= 48: p.folds = {k: v + p.folds.get(k, 0) for k, v in dict(nose=.25, brow=.2, crow=.3, glabella=.15).items()}      # lines that tell of decisions, not of tired nights
     if q["tone"] in ("white", "silver", "gray_blond", "white_gold", "lilac") and not p.brow_hex: p.brow_hex = dict(white="#97908a", silver="#80848a", gray_blond="#8d8068", white_gold="#8f7448", lilac="#7a6490")[q["tone"]]
@@ -110,6 +112,6 @@ def person(key):
 HOUSES = ("augustus", "bellona", "julii", "lune", "telemanus", "raa")
 THREE = ("red", "copper", "silver", "pink", "gray", "obsidian")
 def jobs():
-    """[(name, [moods])], the most important first: the Houses calm, speakers, stewards, Colors, then the other moods."""
-    h = [f"{h}_{x}{i}" for i in range(1, 7) for x in "mf" for h in HOUSES]; sp = [k for k in P if k.startswith("speaker_")]; st = ["steward_copper", "steward_pink"]; g = [f"gold_{i}" for i in range(1, 5)]; c = [k for k in P if k not in h + sp + st + g]
-    return [(k, ["loyal"]) for k in h + sp] + [(k, ["loyal", "doubtful", "hostile"]) for k in st] + [(k, ["loyal"]) for k in g] + [(k, ["loyal"] * (k.split("_")[0] in THREE) + ["doubtful", "hostile"]) for k in c] + [(k, ["doubtful", "hostile"]) for k in h + g]
+    """[(name, [moods])], the most important first: everybody with the mood they are seen in most, then the others. Colors who are not THREE are only shown doubtful and hostile."""
+    h = [f"{h}_{x}{i}" for i in range(1, 7) for x in "mf" for h in HOUSES]; sp = [k for k in P if k.startswith("speaker_")]; st = ["steward_copper", "steward_pink"]; g = [f"gold_{i}" for i in range(1, 5)]; c = [k for k in P if k not in h + sp + st + g]; loyal = lambda k: k.split("_")[0] in THREE
+    return [(k, ["loyal"]) for k in h + sp + st + g] + [(k, ["loyal" if loyal(k) else "doubtful"]) for k in c] + [(k, ["doubtful", "hostile"]) for k in st + h + g] + [(k, ["doubtful", "hostile"] if loyal(k) else ["hostile"]) for k in c]

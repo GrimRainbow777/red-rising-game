@@ -125,7 +125,7 @@ def paint(m, p, eyes, seed=0):
     f = p.flush; ear = smooth(70, 74, abs(R[:, 0])) * smooth(676, 684, R[:, 2]) * smooth(738, 730, R[:, 2]); clouds = Noise.fbm(R, 16, seed + 11)
     glaze(m.blob(0, 790, 34), yellow, .55); glaze(m.blob(41, 697, 17, rz=14) * (1 + .3 * clouds), red, .75 * f); glaze(m.blob(0, 693, 10), red, .7 * f); glaze(m.blob(15.5, 688, 5.5), red, .8 * f); glaze(m.blob(0, 630, 12), red, .4 * f); glaze(ear, red, .9 * f); glaze(m.blob(0, 752, 14), red, .3 * f)
     glaze(m.blob(29, 738, 11, rz=7), (.86, .66, .60), .6 + .25 * old); glaze(m.blob(27, 716, 11, rz=6), (.84, .68, .72), .45 + .5 * old + .4 * p.tired); glaze(m.blob(17, 730, 7), dark, .35)
-    lid = np.exp(-((eyes - 1.2) / 1.6) ** 2) * m.blob(31, 728, 17, rz=10); glaze(lid, (1.05, .60, .56), .7); cover(m.blob(17.8, 727.2, 2.6) * (eyes < 3), tone * [1.05, .55, .5], .8)
+    lid = np.exp(-((eyes - 1.2) / 1.6) ** 2) * m.blob(31, 728, 17, rz=10); glaze(lid, (1.05, .60, .56), .7); glaze(m.blob(33, 735.5, 12, rz=4.5), dark, .30 if male else .55); cover(m.blob(17.8, 727.2, 2.6) * (eyes < 3), tone * [1.05, .55, .5], .8)
     # the lower face of a man is cooler and darker, and more so when the razor was not there
     if male: b = beard(m); h = lin(p.hair) * .5; k = b * (.16 + .5 * p.stubble) * (1 + .25 * Noise.at(R, 6, seed + 9)); c = c * (1 - k[:, None]) + (c * [.60, .58, .60] * .6 + h * .4) * k[:, None]
     # blotches, small and large
@@ -137,7 +137,7 @@ def paint(m, p, eyes, seed=0):
     for _ in range(0 if p.flawless else r.integers(0, 3)): cover(m.blob(r.uniform(10, 50) * r.choice([-1, 1]), r.uniform(635, 712), .9, both=False), tone * [.42, .30, .26], .85)
     glaze(vein(m, seed), (.84, .90, .98), .28 * (1 - .6 * p.weather) * (.5 + p.pale))
     l = lips(m); lt = lin(p.lips) if p.lips else tone * np.array([.98, .56, .52]); wet = 1 - .16 * np.maximum(Noise.at(R * [1, .25, .25], 1.6, seed + 20), 0); c = c * (1 - .92 * l[:, None]) + lt * wet[:, None] * .92 * l[:, None]; glaze(np.exp(-((R[:, 2] - 661) / 1.2) ** 2) * l, dark, .5)
-    rough = .47 - .07 * m.blob(0, 700, 20) - .05 * m.blob(0, 785, 28) + .05 * old + .03 * Noise.at(R, 5, seed + 21) - .10 * l + .10 * ear + .05 * m.blob(42, 690, 18); rough = rough + p.dry
+    rough = .47 - .07 * m.blob(0, 700, 20) - .05 * m.blob(0, 785, 28) + .05 * old + .03 * Noise.at(R, 5, seed + 21) - .10 * l + .10 * ear + .05 * m.blob(42, 690, 18); rough = rough + p.dry + .10 * float(np.interp(tone @ [.3, .59, .11], [.08, .35], [1, 0]))
     deep = np.clip(1 - .75 * l - .6 * np.exp(-((eyes - .5) / 2.5) ** 2) - .35 * ear, .15, 1); return np.clip(c, .002, .95), np.clip(rough, .2, .8), deep
 
 def vein(m, seed):

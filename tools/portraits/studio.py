@@ -1,6 +1,6 @@
 """Camera, light and brush: scene() opens an empty studio, shoot() renders it, and paint.py makes a painting of it."""
 import math, os, sys, time
-import bpy, numpy as np
+import bpy, cv2, numpy as np
 from mathutils import Vector, Matrix
 
 W, H = 640, 768
@@ -10,10 +10,10 @@ TOP = 1.735 + .040          # upper edge of the picture
 def scene():
     """Everything out, Cycles on, camera in place."""
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = "CYCLES"; c = s.cycles; c.device = "CPU"
-    c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_input_passes = "RGB_ALBEDO_NORMAL"; c.denoising_prefilter = "FAST"; c.use_adaptive_sampling = True; c.adaptive_threshold = .05; c.adaptive_min_samples = 8
-    c.max_bounces = 4; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transmission_bounces = 3; c.transparent_max_bounces = 24; c.volume_bounces = 0; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 12; c.caustics_reflective = c.caustics_refractive = False; c.blur_glossy = .5
+    c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_input_passes = "RGB_ALBEDO_NORMAL"; c.denoising_prefilter = "FAST"; c.use_adaptive_sampling = True; c.adaptive_threshold = .07; c.adaptive_min_samples = 6; c.denoising_quality = "BALANCED"; c.use_light_tree = False; s.cycles_curves.shape = "RIBBONS"
+    c.max_bounces = 4; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transmission_bounces = 3; c.transparent_max_bounces = 24; c.volume_bounces = 0; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 6; c.caustics_reflective = c.caustics_refractive = False; c.blur_glossy = .5
     s.render.film_transparent = True; s.view_settings.view_transform = "Standard"; s.view_settings.look = "None"; s.render.image_settings.file_format = "OPEN_EXR"; s.render.image_settings.color_mode = "RGBA"; s.render.image_settings.color_depth = "16"
-    s.render.use_persistent_data = False; s.render.threads_mode = "FIXED" if "RR_THREADS" in os.environ else "AUTO"; s.render.threads = int(os.environ.get("RR_THREADS", 4)); c.pixel_filter_type = "BLACKMAN_HARRIS"; c.filter_width = 1.4
+    s.render.use_persistent_data = True; s.render.threads_mode = "FIXED" if "RR_THREADS" in os.environ else "AUTO"; s.render.threads = int(os.environ.get("RR_THREADS", 4)); c.pixel_filter_type = "BLACKMAN_HARRIS"; c.filter_width = 1.4
     w = bpy.data.worlds.new("room"); s.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.10, .12, .16, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .40
     return s
 
@@ -46,8 +46,16 @@ def project(p):
     """Places in the world (n, 3) -> pixels of a full size picture."""
     c = bpy.context.scene.camera; d = np.atleast_2d(p) - np.array(c.location); k = c.data.lens / c.data.sensor_height / d[:, 1]; s = bpy.context.scene.render; w, h = s.resolution_x, s.resolution_y; return np.stack([w / 2 + d[:, 0] * k * h - c.data.shift_x * h, h / 2 - d[:, 2] * k * h + c.data.shift_y * h], 1)
 
-def shoot(path, samples=64, w=W, h=H, scale=1.):
-    s = bpy.context.scene; s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = w, h, int(scale * 100); s.cycles.samples = samples; s.render.filepath = str(path); t, u = time.time(), sum(os.times()[:2]); bpy.ops.render.render(write_still=True); print(f'  shot {time.time() - t:.1f}s, {sum(os.times()[:2]) - u:.1f} cpu', flush=True); return time.time() - t
+def shoot(path, samples=64, w=W, h=H, scale=1., face=None):
+    """face: (x0, y0, x1, y1) in pixels of the finished picture. There all samples go, the rest gets a third of them: the brush hides what is missing on cloth and steel, but never in a face."""
+    s = bpy.context.scene; r, c = s.render, s.cycles; r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, round(scale * 100); t, u = time.time(), sum(os.times()[:2])
+    def go(f, n): c.samples = n; r.filepath = str(f); bpy.ops.render.render(write_still=True)
+    if face is None: go(path, samples)
+    else:
+        W_, H_ = int(w * r.resolution_percentage / 100), int(h * r.resolution_percentage / 100); x0, y0, x1, y1 = (min(max(int(v), 0), m) for v, m in zip(face, (W_, H_, W_, H_))); go(path, max(samples // 3, 4)); a = read(path); a[..., 3:] = cv2.GaussianBlur(a[..., 3], (0, 0), .7)[..., None]; a[..., :3] = cv2.GaussianBlur(a[..., :3], (0, 0), .4)      # the denoiser leaves the edge of the figure alone
+        r.use_border, r.use_crop_to_border = True, False; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / W_, x1 / W_, 1 - y1 / H_, 1 - y0 / H_; c.denoising_quality = "HIGH"; c.denoising_prefilter = "ACCURATE"; go(path, samples); b = read(path); r.use_border = False; c.denoising_quality = "BALANCED"; c.denoising_prefilter = "FAST"
+        X, Y = np.meshgrid(np.arange(W_), np.arange(H_)); e = 10 * scale; m = np.clip(np.minimum(np.minimum(X - x0, x1 - 1 - X), np.minimum(Y - y0, y1 - 1 - Y)) / e, 0, 1)[..., None].astype("f"); a = a * (1 - m) + b * m
+    print(f'  shot {time.time() - t:.1f}s, {sum(os.times()[:2]) - u:.1f} cpu', flush=True); return a if face is not None else read(path)
 
 def read(path):
     """An EXR as (h, w, 4) floats, first row on top, premultiplied."""
@@ -60,8 +68,9 @@ def picture(h, out=None, scale=1., samples=24, zoom=None, keep=False, strength=1
     import head, skin, paint, cv2
     [bpy.data.objects.remove(o, do_unlink=True) for o in [o for o in bpy.data.objects if o.type == "CAMERA"]]
     if zoom: z, cx, cz = zoom; f = FRAME / z; camera(f, cz + f / 2, cx)
-    else: z = 1; camera()
-    e = f"{out or '/tmp/rr_portraits/shot%d' % os.getpid()}.exr"; shoot(e, samples, *h.person.frame, scale=scale); a = read(e); k = []; at = lambda p: project(head.bend(np.atleast_2d(p), h.move))[0] * scale; u = scale * z
+    else:
+        z = 1; high = max([float(places[:, 2].max()) for o in bpy.data.objects if o.type == "CURVES" and len(o.data.curves) > 3000 for places in [np.empty((len(o.data.points), 3), "f")] if o.data.position_data.foreach_get("vector", places.ravel()) is None and len(places)] or [0]); camera(top=max(TOP, min(high + .012, TOP + .05)))      # a crest needs room
+    e = f"{out or '/tmp/rr_portraits/shot%d' % os.getpid()}.exr"; k = []; at = lambda p: project(head.bend(np.atleast_2d(p), h.move))[0] * scale; u = scale * z; bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = h.person.frame; bpy.context.view_layer.update(); q = np.stack([at(np.array(h.marks[n])) for n in ("skull_top", "chin", "ear_out_l", "ear_out_r", "nose_tip")]); a = shoot(e, samples, *h.person.frame, scale=scale, face=(*(q.min(0) - [14 * u, 8 * u]), *(q.max(0) + [14 * u, 16 * u])))
     for t in "lr": q = at(np.array(h.marks[f"eyeball_{t}"]) + [0, -.014, 0]); k.append((q[0], q[1], 30 * u, 15 * u, 1.))
     if h.person.brow:
         for f in (1, -1):
