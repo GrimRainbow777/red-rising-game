@@ -45,7 +45,7 @@ public partial class Hints : Control
         new("claim", g => Checker.ClaimProblem(g.V) == null && !g.V.Me.Claiming, "Everything is ready for your claim. Fill your garrisons first, because everybody will come."),
     ];
     static bool Any(GameScreen g, Obedience o) => Enum.GetValues<Caste>().Any(c => g.V.Me.Mood(c).Obedience == o);
-    const float Stay = 16; const int Wide = 434, Face = 78;   // as wide as the orders below it
+    const float Stay = 16; const int Wide = GameScreen.OrdersWidth, Face = 78;
 
     readonly GameScreen g = null!; readonly PanelContainer card = new(); double left, rest = 1.5; Note? now; int told;
     public Hints() { }
