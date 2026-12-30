@@ -29,7 +29,7 @@ public partial class HudTop : GamePanel
     public override void Refresh()
     {
         on.Clear(); var v = Game.V; var me = v.Me; if (seat != v.Seat) { seat = v.Seat; before.Clear(); amount = 10; } var info = Lore.Of(me.Id); var alarm = v.Rivals.FirstOrDefault(r => r.Claiming) is { } foe && !v.Over ? Ui.Ink(foe.Id) : (Color?)null;
-        plate.BorderWidthBottom = alarm == null ? 1 : 2; plate.BorderColor = alarm ?? Ui.Line; string about = $"House {info.Name}\n{info.Strength}\n{info.Problem}";
+        plate.BorderWidthBottom = alarm == null ? 1 : 2; plate.BorderColor = alarm ?? Ui.Line; string about = $"^House {info.Name}\n{info.Strength}\n{info.Problem}";
         var name = Put(new RichBox().Tip(about), 0, 114, 0).Add(Kit.Col(-3)); name.Alignment = BoxContainer.AlignmentMode.Center; name.Add(Hud.Label("House " + info.Name, 20, Ui.Accent, Ui.Title)); name.Add(Hud.Label(info.Words, 14, Ui.Dim));
         Put(new Crest { House = me.Id }.Tip(about), 0, 9, 98, 1, 98);
 
@@ -91,7 +91,7 @@ public partial class HudTop : GamePanel
     /// <summary>The market for helium-3.</summary>
     void Sale(VBoxContainer col)
     {
-        var me = Game.V.Me; double rate = buying ? Balance.BuyPrice(me) : Balance.SellPrice(me); var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon("helium", 22, Ui.Accent)); head.Add(Hud.Label("Helium-3", 18, Ui.Text, Ui.Semi)).Grow(); head.Add(Hud.Label($"1 for {rate:0.##} {(rate == 1 ? "credit" : "credits")}", 15, Ui.Dim, Ui.Cond));
+        var me = Game.V.Me; double rate = buying ? Balance.BuyPrice(me) : Balance.SellPrice(me); var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon("helium", 22, Ui.Accent)); head.Add(Hud.Label("Helium-3", 16, Ui.Text, Ui.Head)).Grow(); head.Add(Hud.Label($"1 for {rate:0.##} {(rate == 1 ? "credit" : "credits")}", 16, Ui.Dim, Ui.Cond)); col.Add(Kit.Ticks());
         if (me.DocksShut) col.Add(Hud.Label("The docks of Phobos are closed to you, so all prices are worse.", 15, Ui.Warn, wrap: true));
         if (me.SellsAlone) col.Add(Hud.Label("You hold the docks shut, and nobody else can deliver. Your helium-3 sells for more.", 15, Ui.Good, wrap: true));
         if (Game.Orders.Find(o => o.Kind is OrderKind.Sell or OrderKind.Buy) is { } sold)

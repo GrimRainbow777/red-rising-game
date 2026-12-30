@@ -45,7 +45,12 @@ public partial class HudWorlds : GamePanel
         string tip = $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\n{GameScreen.Upper(v.Prize)} can only be claimed from {Lore.InText(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w)) + (Hud.Orbit(v, w) is { } fleets ? "\n" + fleets : "") + $"{(prey.Count > 0 ? $"\nYou could take {Few(prey)} this turn." : "")}\nKey: {(int)w + 1}{string.Concat(threats.Select(x => "\n!" + x))}";
         var p = new Planet(w, Short(w), on, mine > 0, v.Worlds.Skip(1).Any() ? [.. Sorted(v, land).Select(r => Game.Map.OwnerColor(r.Owner))] : [], () => Game.Map.ShowWorld(w), tip); List<Mark> marks = [];
         if (throne) marks.Add(new("citadel", Ui.Silver)); if (v.Worlds.Skip(1).Any() && v.Me.Orbit == w && v.Me.Alive) marks.Add(new("ship", Ui.Accent)); if (prey.Count > 0) marks.Add(new("attack", Ui.Text)); if (threats.Count > 0) { var k = new Mark("warning", Ui.Bad); marks.Add(k); if (seen.Add((v.Turn, v.Seat, w))) k.Beat(); }
-        p.Marks = marks; return p;
+        p.Marks = marks; p.Ledger = () =>
+        {
+            var col = MapTip.About(v, w); if (throne) MapTip.Tell(col, $"{GameScreen.Upper(v.Prize)} can only be claimed from {Lore.InText(v.Throne)}."); if (prey.Count > 0) MapTip.Tell(col, $"You could take {Few(prey)} this turn.");
+            foreach (string x in threats) MapTip.Tell(col, x, Ui.Bad); var foot = col.Add(Kit.Row(8)); foot.Add(Kit.Label("Key", 14, Ui.Dim)); foot.Add(Kit.Label($"{(int)w + 1}", 16, Ui.Text, Ui.CondBold)); return col;
+        };
+        return p;
     }
     List<RegionView> Prey(World? w) => Game.V.Over ? [] : [.. Game.Get<SidePanel>().Reach().Where(r => w == null || Lore.Regions[r.Id].World == w).Select(r => Game.V.Regions[r.Id])];
     /// <summary>The player first, then the rivals, the Rising and the minor Houses.</summary>
@@ -143,8 +148,8 @@ public partial class HudWorlds : GamePanel
         }
         public override string _GetTooltip(Vector2 p)
         {
-            if (At(p) is >= 0 and var i) { var r = beads[i].Land; return $"{GameScreen.Place(r.Id)}\n{g.OwnerName(r.Id)}. {(r.Troops is { } n ? n == 1 ? "1 legion." : $"{n} legions." : "Nobody can say how many legions stand there.")}" + (r.Id == g.V.Throne ? $"\n{GameScreen.Upper(g.V.Prize)} can only be claimed from here." : "") + (prey.Contains(r) ? "\nYou could take it this turn." : "") + (Angry(r) ? "\n!The Rising is strong here." : ""); }
-            var part = groups.Find(x => p.X >= x.From - 4 && p.X <= x.To + 4 && p.Y > Top + Tall); return part.Count == 0 ? "" : $"{Who(part.Owner)}\nHolds {part.Count} of {land.Count} provinces.";
+            if (At(p) is >= 0 and var i) { var r = beads[i].Land; return $"^{GameScreen.Place(r.Id)}\n{g.OwnerName(r.Id)}. {(r.Troops is { } n ? n == 1 ? "1 legion." : $"{n} legions." : "Nobody can say how many legions stand there.")}" + (r.Id == g.V.Throne ? $"\n{GameScreen.Upper(g.V.Prize)} can only be claimed from here." : "") + (prey.Contains(r) ? "\nYou could take it this turn." : "") + (Angry(r) ? "\n!The Rising is strong here." : ""); }
+            var part = groups.Find(x => p.X >= x.From - 4 && p.X <= x.To + 4 && p.Y > Top + Tall); return part.Count == 0 ? "" : $"^{Who(part.Owner)}\nHolds {part.Count} of {land.Count} provinces.";
         }
         public override GodotObject _MakeCustomTooltip(string text) => RichTip.Make(text);
         string Who(int owner) => owner switch { Region.Minor => "Minor Houses", Region.Rebels => "The Rising", _ => g.HouseName(owner) };

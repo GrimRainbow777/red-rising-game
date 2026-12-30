@@ -17,7 +17,7 @@ public partial class HudColors : GamePanel
     const int Inner = GameScreen.LeftWidth - 28;
     /// <summary>The Color that is open.</summary>
     public Caste? Open => open;
-    Caste? open; bool opening; int fresh, seat = -1; ScrollContainer scroll = null!; VBoxContainer list = null!; Dictionary<Caste, Pyramid.Stone>? was; Pyramid stones = null!; MarginContainer? room;
+    Caste? open; bool opening; int fresh, seat = -1; ScrollContainer scroll = null!; VBoxContainer list = null!; Dictionary<Caste, Pyramid.Stone>? was; Pyramid stones = null!;
 
     /// <summary>Opens a Color, for buttons elsewhere.</summary>
     public void Show(Caste c) { open = c; opening = true; Refresh(); }
@@ -35,8 +35,9 @@ public partial class HudColors : GamePanel
         // Beside the tip is room for the number that the red line stands for.
         if (v.RisingPublic) { var r = hold.Add(new RichBox { AnchorLeft = 1, AnchorRight = 1, GrowHorizontal = GrowDirection.Begin }).Tip(Rebels()); var box = r.Add(Kit.Col(-3)); var ink = v.RebelRegions > 0 ? Hud.Rebel : Ui.Dim; var top = box.Add(Kit.Row(5)); top.Alignment = BoxContainer.AlignmentMode.End; top.Add(Kit.Icon("rising", 17, ink)); top.Add(Hud.Label($"{v.RebelRegions}", 20, ink, Ui.CondBold)); box.Add(Hud.Label($"of {v.RebelLimit}", 14, Ui.Dim, Ui.Cond)).HorizontalAlignment = HorizontalAlignment.Right; }
 
-        scroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Min(0, kept.Item1); list = scroll.Add(Kit.Col(0)).Grow();
-        room = null; if (open is { } one) { room = list.Add(Kit.Pad(0, 0, 0, 2)); if (opening) room.Appear(); Detail(room.Add(Kit.Col(8)), one, then); } else foreach (var c in all) Line(c, then);
+        // The scroll bar has its place in the margin, whether it is needed or not, so that the panel is always as wide as the ticks.
+        scroll = col.Add(Kit.Pad(0, 0, -10, 0)).Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.ShowNever, VerticalScrollMode = ScrollContainer.ScrollMode.Reserve }).Min(0, kept.Item1); list = scroll.Add(Kit.Pad(0, 0, 4, 0)).Grow().Add(Kit.Col(0));
+        if (open is { } one) { var room = list.Add(Kit.Pad(0, 0, 0, 2)); if (opening) room.Appear(); Detail(room.Add(Kit.Col(8)), one, then); } else foreach (var c in all) Line(c, then);
         var s = scroll; bool same = !opening; Callable.From(() => { if (IsInstanceValid(s)) s.ScrollVertical = same ? kept.Item2 : 0; }).CallDeferred(); opening = false;
     }
     /// <summary>The panel is as high as its lines. When many orders lie below it there is less room, and they scroll.</summary>
@@ -45,8 +46,6 @@ public partial class HudColors : GamePanel
         // While the screen is handed to the first player there are no lines yet, and wrapped texts know their height only after one layout.
         if (list == null) return; if (fresh > 0) { fresh--; return; }
         float want = Math.Max(60, Math.Min(list.GetCombinedMinimumSize().Y, Game.Get<HudOrders>().GlobalPosition.Y - scroll.GlobalPosition.Y - GameScreen.Edge - 10)); if (Math.Abs(scroll.CustomMinimumSize.Y - want) > .5f) scroll.CustomMinimumSize = new(0, want);
-        // Where it scrolls, the bar keeps its distance from the words.
-        if (room != null && want < list.GetCombinedMinimumSize().Y - 1) { room.AddThemeConstantOverride("margin_right", 9); room = null; }
         // Everything in the panel was taken out and put back within one frame, and then it does not always notice how high it has to be.
         float high = GetCombinedMinimumSize().Y; if (Math.Abs(Size.Y - high) > .5f) Size = new(Size.X, high);
     }

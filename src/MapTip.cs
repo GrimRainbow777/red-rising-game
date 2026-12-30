@@ -14,12 +14,16 @@ public partial class MapTip : PanelContainer
     /// <summary>Begins a plate with a name in the lettering of the Golds, what it is, and a band of ticks.</summary>
     VBoxContainer Begin(string name, string kind, Control? badge = null, string holder = "", Color? tint = null)
     {
-        this.Clear(); var col = this.Add(Kit.Col(9)); var head = col.Add(Kit.Row(14)); if (badge != null) head.Add(badge); var names = head.Add(Kit.Col(-1)).Mid();
+        this.Clear(); return this.Add(Named(name, kind, badge, holder, tint));
+    }
+    static VBoxContainer Named(string name, string kind, Control? badge = null, string holder = "", Color? tint = null)
+    {
+        var col = Kit.Col(9); var head = col.Add(Kit.Row(14)); if (badge != null) head.Add(badge); var names = head.Add(Kit.Col(-1)).Mid();
         names.Add(Kit.Label(name, 20, Ui.Text, Ui.Title)); if (holder != "") names.Add(Kit.Label(holder, 16, tint, Ui.Semi)); names.Add(Kit.Label(kind, 15, Ui.Dim)); col.Add(Kit.Ticks(5, Ui.Onyx.Alpha(.55f))); return col;
     }
     const float Broad = 310;
     /// <summary>A sentence that wraps. The height has to be known before the plate looks for a place, so the lines are counted here.</summary>
-    static Label Tell(Control col, string text, Color? tint = null)
+    public static Label Tell(Control col, string text, Color? tint = null)
     {
         var words = col.Add(Kit.Label(text, 15, tint)); words.AutowrapMode = TextServer.AutowrapMode.WordSmart; words.Grow(); int lines = 0; float used = 0, room = Broad - (col is HBoxContainer ? 26 : 0); var font = words.GetThemeFont("font"); int big = words.GetThemeFontSize("font_size");
         foreach (string w in text.Split(' ')) { float wide = font.GetStringSize(w + " ", fontSize: big).X; if (lines == 0 || used + wide > room) { lines++; used = 0; } used += wide; }
@@ -51,7 +55,12 @@ public partial class MapTip : PanelContainer
     /// <param name="keep">The planet with its name and the owners below it, which the card must not cover.</param>
     public void ShowWorld(MapStage map, World world, Rect2 room, Rect2 keep)
     {
-        var info = Lore.Of(world); var v = map.View; var col = Begin(info.Name, info.Title);
+        this.Clear(); var col = this.Add(About(map.View, world)); RichTip.Etch(col); Place(room, keep.GetCenter(), keep.Size.X / 2 + 14);
+    }
+    /// <summary>What a world is, who holds how much of it, and what all of it is worth. The bar with the worlds shows the same plate.</summary>
+    public static VBoxContainer About(PlayerView? v, World world)
+    {
+        var info = Lore.Of(world); var col = Named(info.Name, info.Title);
         if (v != null && v.On(world).Count() is > 0 and var all)
         {
             // The parts of every House, in the order of the row under the name of the planet.
@@ -61,7 +70,7 @@ public partial class MapTip : PanelContainer
             }
             col.Add(Kit.Label(mine == all ? "You hold every province." : mine == 0 ? $"You hold none of its {all} provinces." : $"You hold {mine} of its {all} provinces.", 15, null, Ui.Semi)); Tell(col, mine == all ? info.BonusText : Hud.Whole(world)); if (Hud.Orbit(v, world) is { } fleets) Line(col, "ship", fleets);
         }
-        RichTip.Etch(col); Place(room, keep.GetCenter(), keep.Size.X / 2 + 14);
+        return col;
     }
     static string Holder(PlayerView? v, int owner, int region) => owner switch { Region.Minor => GameScreen.Minor(region), Region.Rebels => "The Rising", _ => owner == v?.Seat ? "Yours" : "House " + Lore.Of(v!.Rival(owner)!.Id).Name };
 

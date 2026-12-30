@@ -203,6 +203,8 @@ public static class RichTip
         // Godot asks even where there is nothing to say, and would show an empty box.
         if (text == "") return null!;
         var col = Kit.Col(4); bool first = true;
+        // A name of the books stands in the letters of its charts, over a band of ticks.
+        if (text[0] == '^') { int end = text.IndexOf('\n'); if (end < 0) end = text.Length; col.Add(Kit.Label(text[1..end], 16, Ui.Text, Ui.Title)); col.Add(Kit.Ticks(5, new(Ui.Onyx, .55f))); text = text[end..]; first = false; }
         foreach (var line in text.Split('\n').Where(l => l.Trim() != ""))
         {
             bool no = line.StartsWith('!'); var l = Kit.Label(no ? line[1..] : line, first && !no ? 16 : 15, no ? Ui.Bad : first ? Ui.Text : Ui.Dim, first && !no ? Ui.Semi : Ui.Body);
