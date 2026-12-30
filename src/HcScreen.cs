@@ -1,0 +1,210 @@
+using Godot;
+using RedRising.Rules;
+using Signal = RedRising.Rules.Signal;
+using Color = Godot.Color;
+
+namespace RedRising;
+
+/// <summary>
+/// The HC over the whole screen. On the left hangs the holoCan and shows the stories of a turn, one after the other, the heaviest first. Below it the Politico of the House says what really happened, with every number.
+/// On the right are the four channels, the stories, the turns before, and the question of who owns the screens.
+/// </summary>
+public partial class HcScreen : Control
+{
+    /// <summary>So long a story stays before the next one comes, in seconds.</summary>
+    const float Stay = 13; const int Column = 354, Gap = 46, Top = 76, Foot = 26;
+    public GameScreen Game = null!; HcFacts facts = null!; int day; List<Story> program = []; Story now = null!; bool runs = true; float clock; PlayerView? seen;
+    readonly HcBox box = new(); readonly Clockwork bar = new(); readonly Label name = Kit.Label("HC", 27, Ui.Text, Ui.Title), motto = Kit.Label("", 15, Ui.Dim); readonly Control close; readonly HBoxContainer tabs = Kit.Row(0), days = Kit.Row(2); readonly VBoxContainer side = Kit.Col(10), feed = Kit.Col(8), orders = Kit.Col(0); readonly ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }; readonly PanelContainer truth = new();
+    PlayerView V => facts.V;
+
+    public HcScreen() { close = Kit.IconButton("close", () => Game.CloseWindow(), "Close\nEsc", 36); MouseFilter = MouseFilterEnum.Stop; }
+    public override void _Ready()
+    {
+        this.Add(box); foreach (var c in new Control[] { name, motto, close, tabs, side, truth, bar }) this.Add(c); side.Add(scroll).Grow(true, true); scroll.Add(feed).Grow(); side.Add(days); side.Add(orders); truth.AddThemeStyleboxOverride("panel", Kit.Glass(0)); scroll.GetVScrollBar().CustomMinimumSize = new(6, 0);
+        box.Pressed += () => Run(!runs); box.Beside += () => Turn(1); Resized += Arrange; bar.Toggle = () => Run(!runs); bar.MouseFilter = MouseFilterEnum.Ignore;
+    }
+
+    // ------------------------------------------------------------ layout
+
+    void Arrange()
+    {
+        float w = Size.X, h = Size.Y, edge = w < 1400 ? 24 : 40, wide = MathF.Floor(Math.Min(w - edge * 2 - Gap - Column, (h - Top - 24 - 144 - Foot) * 16 / 9)), high = wide * 9 / 16, left = MathF.Round(Math.Max(edge, (w - wide - Gap - Column) / 2)), spare = h - Top - 24 - 144 - Foot - high, low = 144 + Math.Min(spare, 60), top = Top + MathF.Round(Math.Max(0, spare - 60) * .4f), right = left + wide + Gap, end = top + high + 24 + low;
+        Put(box, left, top, wide, high); Put(name, left, top - 53, 60, 36); Put(motto, left + 66, top - 50, wide - 66, 34); Put(bar, left, top + high + 5, wide, 16); Put(truth, left, top + high + 24, wide, low);
+        Put(tabs, right, top - 60, Column - 42, 52); Put(close, right + Column - 36, top - 60, 36, 36); Put(side, right, top + 2, Column, end - top - 2);
+    }
+    static void Put(Control c, float x, float y, float w, float h) { c.Position = new(x, y); c.Size = new(w, h); }
+
+    // ------------------------------------------------------------ which story
+
+    /// <summary>Called when it opens and after every order. The box only starts again when the match has moved on.</summary>
+    public void Refresh(Story? first)
+    {
+        facts = HcFacts.Of(Game.V); bool fresh = seen == null || seen.Turn != V.Turn || seen.Seat != V.Seat; seen = V; if (fresh) { Arrange(); Open(first?.Turn ?? facts.Last, first); }
+        Tabs(); Orders(); Truth();
+    }
+    /// <summary>The program of a turn. A channel without a story shows what it always shows.</summary>
+    List<Story> Program(int turn) { var all = Broadcast.Of(V, turn).ToList(); foreach (var c in Hc.Channels) if (all.All(s => s.Channel != c)) all.AddRange(Broadcast.Fillers(V, turn, c).Take(1)); return all; }
+    bool News(Story s) => Broadcast.Of(V, day).Contains(s);
+    void Open(int turn, Story? first = null)
+    {
+        day = turn; program = Program(turn); now = program.FirstOrDefault(s => first != null && s.Key == first.Key && s.Headline == first.Headline) ?? program[0]; foreach (var s in program.Take(9)) { Footage.Take(Footage.Of(s)); HcPresenter.Presenter(s.Speaker, 700); }
+        foreach (var c in Hc.Channels) if (c != now.Channel && program.FirstOrDefault(s => s.Channel == c) is { } other) box.Prepare(other, facts); Feed(); Days(); Show(now);
+    }
+    void Show(Story s) { now = s; clock = 0; box.Show(s, facts); foreach (var r in feed.GetChildren().OfType<HcRow>()) r.Set(r.Story == s, r.Story.Channel == s.Channel, runs); motto.Text = Broadcast.Ident(s.Channel); Tabs(); Truth(); if (feed.GetChildren().OfType<HcRow>().FirstOrDefault(r => r.Story == s) is { } row) Callable.From(() => { if (IsInstanceValid(row)) scroll.EnsureControlVisible(row); }).CallDeferred(); }
+    /// <summary>The player has chosen something, so the box waits for them from now on.</summary>
+    void Pick(Story s) { Run(false); if (s != now) Show(s); }
+    void Pick(Channel c) { Run(false); if (c != now.Channel) Show(program.First(s => s.Channel == c)); }
+    void Turn(int way) => Pick((Channel)(((int)now.Channel + way + 4) % 4));
+    /// <summary>The story above or below. Behind the last one lies the turn before.</summary>
+    void Step(int way)
+    {
+        int at = program.IndexOf(now) + way; Run(false); if (at >= 0 && at < program.Count) { Show(program[at]); return; }
+        int other = day - way; if (other < First || other > facts.Last) return; Open(other); if (way < 0) Show(program[^1]);
+    }
+    void Run(bool on) { runs = on; if (on) clock = 0; foreach (var r in feed.GetChildren().OfType<HcRow>()) r.Set(r.Story == now, r.Story.Channel == now.Channel, runs); }
+    int First => Math.Max(1, V.Me.News.Count == 0 ? facts.Last : Math.Min(facts.Last, V.Me.News.Min(n => n.Turn)));
+
+    public override void _Process(double delta)
+    {
+        if (runs && !box.Turning && now != null) { clock += (float)delta; if (clock > Stay) { clock = 0; Show(program[(program.IndexOf(now) + 1) % program.Count]); } } bar.Set(runs ? clock / Stay : 0, runs);
+    }
+    public override void _UnhandledKeyInput(InputEvent e)
+    {
+        if (e is not InputEventKey { Pressed: true } k) return; switch (k.Keycode) { case Key.Left: Turn(-1); break; case Key.Right: Turn(1); break; case Key.Up: Step(-1); break; case Key.Down: Step(1); break; case Key.Space: Run(!runs); break; default: return; }
+        GetViewport().SetInputAsHandled();
+    }
+
+    // ------------------------------------------------------------ the right side
+
+    void Tabs() { tabs.Clear(); foreach (var c in Hc.Channels) tabs.Add(new HcTab(c, c == now.Channel, Broadcast.Of(V, day).Count(s => s.Channel == c), () => Pick(c))).Grow(); }
+    void Feed()
+    {
+        feed.Clear(); scroll.ScrollVertical = 0; var news = Broadcast.Of(V, day); bool last = day == facts.Last; var head = feed.Add(Kit.Row(8)); head.Add(Kit.Label($"Turn {day}", 14, Ui.Text, Ui.Head)); head.Add(Kit.Label(news.Count == 0 ? "Nothing happened that anybody would show." : V.Over && last ? "How it ended" : last ? "New" : $"{facts.Last - day} {(facts.Last - day == 1 ? "turn" : "turns")} before", 14, Ui.Dim)).Grow(); feed.Add(Kit.Ticks(4)); bool between = false;
+        foreach (var s in program) { if (!between && !news.Contains(s)) { between = true; if (news.Count > 0) { feed.Add(Kit.Gap(2)); feed.Add(Kit.Label("Between the news", 14, Ui.Dim)); } } feed.Add(new HcRow(s, news.Contains(s), () => Pick(s))); }
+    }
+    /// <summary>One column for every turn that is still remembered, as high as its news weighed.</summary>
+    void Days()
+    {
+        days.Clear(); int from = Math.Min(First, Math.Max(1, facts.Last - 12)); var loads = Enumerable.Range(from, facts.Last - from + 1).Select(t => (Turn: t, Stories: Broadcast.Of(V, t))).ToList(); double most = Math.Max(1, loads.Max(l => l.Stories.Sum(s => s.Weight)));
+        foreach (var (t, stories) in loads) days.Add(new HcDay(t, (float)(stories.Sum(s => s.Weight) / most), t == day, stories.Count == 0 ? $"Turn {t}\nNo news." : $"Turn {t}\n{stories[0].Headline}" + (stories.Count > 1 ? $"\n{stories.Count - 1} more" : ""), () => { Run(false); if (t != day) Open(t); })).Grow(); days.Visible = loads.Count > 1;
+    }
+
+    // ------------------------------------------------------------ who owns the screens
+
+    /// <summary>The tutorial leaves the screens to others, and after the match nobody watches.</summary>
+    bool Tells => !V.Over && V.Me.Alive && Game.Guide == null;
+    /// <summary>Who tells the story: three things that a House can do with the screens in its lands.</summary>
+    void Orders()
+    {
+        orders.Clear(); orders.Visible = Tells; if (!Tells) return; var v = V; var me = v.Me; var soon = Hud.Ahead(v, Game.Orders.Where(o => o.Kind != OrderKind.Screens)).Me; double risk = Balance.BendRisk(soon, v.RisingPublic), shame = Balance.Shame(me.Id, Balance.BendShame); string daily(double x) => $"{x * v.Pace:0.#}";
+        var frame = orders.Add(new PanelContainer()); frame.AddThemeStyleboxOverride("panel", Kit.Shared("hc orders", () => { var g = Kit.Glass(12); g.ContentMarginTop = 11; return g; })); var col = frame.Add(Kit.Col(6)); var head = col.Add(Kit.Row(8)); head.Add(Kit.Label("Who owns the screens", 13, Ui.Text, Ui.Head)).Grow();
+        var left = Checker.Left(v, Game.Orders); foreach (var (icon, n) in new[] { ("credits", left.Credits), ("influence", left.Influence), ("command", left.Command) }) { var x = head.Add(Kit.Row(3)).Tip($"You have {Math.Floor(n + 1e-6):0} {(icon == "command" ? n == 1 ? "command" : "commands" : icon)} left"); x.Add(Kit.Icon(icon, 15)); x.Add(Kit.Label($"{Math.Floor(n + 1e-6):0}", 15, Ui.Dim, Ui.CondSemi)).Quiet(); }
+        var (state, tone) = facts.Signal == Signal.Stolen ? ("The Rising has stolen the signal.", Ui.Bad) : me.Screens == "" ? ("Nobody. Each channel shows what sells.", Ui.Dim) : me.Screens == Balance.Black ? ($"Black until turn {me.ScreensUntil}.", Ui.Warn) : ($"Yours until turn {me.ScreensUntil}.", Ui.Good); col.Add(Kit.Label(state, 14, tone, Ui.Medium)).SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        void Act(string title, string effect, string key, string tip, Color? tint = null) => col.Add(new HcOrder(Game, title, effect, new Order(OrderKind.Screens) { Key = key }, tip, tint));
+        Act("Buy the channels", $"Standing +{daily(Balance.BoughtFame)} a turn for {Balance.BoughtTurns} turns\nGolds −{Balance.BoughtGold:0}", Balance.Buy, $"The news will admire you. Golds think that nobody should have to pay for it.\nIt also makes a bent story safer, and when the Rising steals the signal, your channels cut it off {Balance.StealCut * 100:0}% of the time.");
+        Act("Bend this turn's story", $"Setbacks −{Balance.BendShare * 100:0}%, Coppers −{Balance.BendCopper:0}\n{risk * 100:0}% to be found out", Balance.Bend, $"Give this order before a risky turn. Whatever costs you standing and fear when the turn ends, an unjust war as much as a lost battle, costs {Balance.BendShare * 100:0}% less.\nWith a chance of {risk * 100:0}% the true pictures come out. Then you lose everything, and {shame:0.#} standing more. A cunning Politico and channels of your own make that less likely.\nIf nothing goes wrong this turn, you get the influence back.");
+        Act("Black out the screens", $"Rising −{daily(Balance.BlackCalm)} a turn for {Balance.BlackTurns} turns\nColors −{Balance.BlackHurt:0}", Balance.Black, $"Without pictures and songs the Rising grows by {daily(Balance.BlackCalm)} less each turn in all your provinces, and it cannot steal the signal. Everybody is angry with you: each Color loses {Balance.BlackHurt:0} loyalty now and {daily(Balance.BlackDaily)} more each turn.", Ui.Bad);
+    }
+
+    // ------------------------------------------------------------ what is true
+
+    /// <summary>The Politico of the House, who does not work for any channel.</summary>
+    void Truth()
+    {
+        truth.Clear(); if (now == null) return; var me = V.Me; var who = me.Holder(Office.Politico); var row = truth.Add(Kit.Pad(16, 14, 18, 14)).Add(Kit.Row(18)); var face = Portrait.Of(who, me.Id, 94); face.SizeFlagsVertical = SizeFlags.ShrinkBegin; row.Add(face);
+        var col = row.Add(Kit.Col(4)).Grow(true, true); var head = col.Add(Kit.Row(8)); head.Add(Kit.Label("What your Politico knows", 15, Ui.Accent, Ui.Semi)); head.Add(Kit.Label(who == null ? "The chair is empty. These are the bare reports." : who.Name, 15, Ui.Dim)).Grow();
+        string said = now.Facts != "" ? now.Facts : "This runs every evening. There is nothing in it that you have to know."; int size = said.Length > 420 ? 14 : 16; var read = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); read.GetVScrollBar().CustomMinimumSize = new(6, 0); var words = read.Add(Kit.Col(8)).Grow(); var l = words.Add(Kit.Label(said, size, now.Facts == "" ? Ui.Dim : Ui.Text, Ui.Serif, true)); l.AddThemeConstantOverride("line_spacing", size / 3); l.VerticalAlignment = VerticalAlignment.Top;
+        // The duels of the last turn can be read round by round.
+        if (V.Happenings.FirstOrDefault(h => h.Kind == HappeningKind.Duel && now.Facts.Contains(h.Text) && now.Turn >= facts.Last) is { } duel && DuelStrip.Of(Game, duel) is { } strip) words.Add(strip);
+        if (now.Region < 0 || now.Region >= V.Regions.Count) return; int there = now.Region; var go = row.Add(Kit.Col(6)).Mid(); var b = go.Add(Kit.Button("Show on the map", () => { Game.CloseWindow(); Game.Select(there, true); }, tip: $"{GameScreen.Place(there)}\nCloses the HC and turns the map to it.")).Min(150, 40); Silver(b); go.Add(Kit.Label(GameScreen.Place(there), 14, Ui.Dim).Centred());
+    }
+    static void Silver(Button b) { foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared("silver " + s, () => { var x = Ui.Box(s switch { "hover" => Colors.White, "pressed" => Ui.Silver.Darkened(.15f), _ => Ui.Silver }); x.ContentMarginLeft = x.ContentMarginRight = 16; return x; })); foreach (var c in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color" }) b.AddThemeColorOverride(c, Ui.Onyx); b.AddThemeFontOverride("font", Ui.Semi); }
+
+    /// <summary>The thin line below the box that shows how long the story will stay, and what the space bar does.</summary>
+    sealed partial class Clockwork : Control
+    {
+        public Action? Toggle; float part; bool runs;
+        public void Set(float part, bool runs) { if (Math.Abs(part - this.part) < .0004f && runs == this.runs) return; (this.part, this.runs) = (part, runs); QueueRedraw(); }
+        public override void _Draw()
+        {
+            string say = runs ? "Space stops here" : "Stopped. Space goes on"; float w = Ui.Body.GetStringSize(say, fontSize: 13).X, end = Size.X - w - 26, y = Size.Y / 2; DrawString(Ui.Body, new(Size.X - w, y + 4.5f), say, fontSize: 13, modulate: Ui.Mute); float x = Size.X - w - 14;
+            if (runs) { DrawRect(new(x, y - 4, 2.5f, 8), Ui.Dim); DrawRect(new(x + 5, y - 4, 2.5f, 8), Ui.Dim); } else DrawColoredPolygon([new(x, y - 4.5f), new(x + 8, y), new(x, y + 4.5f)], Ui.Dim); DrawRect(new(0, y - .5f, end, 1), Ui.Faint); DrawRect(new(0, y - 1, end * part, 2), Ui.Silver);
+        }
+    }
+}
+
+/// <summary>One of the four channels at the top: its sign, its name, and how many stories it has.</summary>
+public partial class HcTab : RichButton
+{
+    readonly Channel channel; readonly bool on; readonly int count; float clock;
+    public HcTab() { }
+    public HcTab(Channel c, bool on, int count, Action pick)
+    {
+        (channel, this.on, this.count) = (c, on, count); Pressed += pick; FocusMode = FocusModeEnum.None; TooltipText = $"{Hc.Name(c)}\n" + c switch { Channel.Society => "Power and politics, as the Society wants them seen.", Channel.Legions => "War and fleets.", Channel.Circuit => "Duels, high families and gossip.", _ => "What was not meant to be seen, and the Rising." } + (count == 0 ? "\nNo news in this turn." : $"\n{WindowParts.Count(count, "story", "stories")} in this turn.");
+        foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"hctab {s} {on}", () => { var x = Ui.Box(on ? Ui.Silver : s == "hover" ? new Color(1, 1, 1, .1f) : new(0, 0, 0, .35f), 0, Ui.Line); x.BorderWidthRight = 0; return x; })); if (c == Channel.Net) foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"hctab last {s} {on}", () => Ui.Box(on ? Ui.Silver : s == "hover" ? new Color(1, 1, 1, .1f) : new(0, 0, 0, .35f), 0, Ui.Line)));
+    }
+    public override void _Draw()
+    {
+        var ink = on ? Ui.Onyx : IsHovered() ? Ui.Text : new Color(Ui.Text, .82f); HcSign.Paint(this, channel, new(Size.X / 2, 17), channel == Channel.Circuit ? 10.5f : 10, ink); string s = Hc.Short(channel), n = count > 0 ? $"{count}" : ""; float a = Ui.Medium.GetStringSize(s, fontSize: 14).X, b = n == "" ? 0 : Ui.CondBold.GetStringSize(n, fontSize: 15).X + 5, x = (Size.X - a - b) / 2;
+        DrawString(on ? Ui.Semi : Ui.Medium, new(x, 45), s, fontSize: 14, modulate: ink); if (n != "") DrawString(Ui.CondBold, new(x + a + 5, 45), n, fontSize: 15, modulate: on ? Ui.Onyx : Ui.Accent);
+    }
+}
+
+/// <summary>One story in the list: a small picture with the sign of its channel, the headline and the place. A line on the left marks what concerns the player's own House.</summary>
+public partial class HcRow : RichButton
+{
+    public readonly Story Story = null!; readonly Thumb thumb = null!; readonly MarginContainer? inside; readonly Label head = null!, place = null!;
+    public HcRow() { }
+    public HcRow(Story s, bool news, Action pick)
+    {
+        Story = s; Pressed += pick; FocusMode = FocusModeEnum.None; CustomMinimumSize = new(0, 84); var pad = inside = this.Add(Kit.Pad(8, 8, 10, 8).Quiet()).Fill(); var row = pad.Add(Kit.Row(12).Quiet()); thumb = row.Add(new Thumb(s)).Quiet().Min(121, 68); thumb.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        var col = row.Add(Kit.Col(1).Quiet()).Grow(); head = col.Add(Kit.Label(s.Headline, 15, Ui.Text, Ui.Semi, true)).Quiet(); head.MaxLinesVisible = 3; head.AddThemeConstantOverride("line_spacing", 0); place = col.Add(Kit.Label(Hc.Place(s), 14, Ui.Dim)).Quiet(); place.ClipText = true; place.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        if (s.Yours && news) { var mark = this.Add(new ColorRect { Color = Ui.Accent }.Quiet()); mark.Position = default; mark.SetAnchorsAndOffsetsPreset(LayoutPreset.LeftWide); mark.CustomMinimumSize = new(2, 0); mark.OffsetRight = 2; TooltipText = "This is about your House or your lands."; }
+        pad.MinimumSizeChanged += Fit; Fit(); Set(false, true, true);
+    }
+    void Fit() { if (inside != null) CustomMinimumSize = new(0, Math.Max(84, inside.GetCombinedMinimumSize().Y)); }
+    /// <summary>On is the story on the box now. Those of other channels step back a little.</summary>
+    public void Set(bool on, bool near, bool runs)
+    {
+        foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"hcrow {s} {on}", () => Ui.Box(on ? new Color(1, 1, 1, .10f) : s is "hover" or "pressed" ? new Color(1, 1, 1, .07f) : Colors.Transparent, 0, on ? Ui.Text : null))); head.AddThemeColorOverride("font_color", on || near ? Ui.Text : Ui.Dim); thumb.Modulate = new(1, 1, 1, on || near ? 1 : .62f);
+    }
+
+    /// <summary>The picture of a story, small. It comes when it has been read from the disk.</summary>
+    public sealed partial class Thumb : Control
+    {
+        readonly Story? s; readonly string key = ""; Texture2D? t;
+        public Thumb() { }
+        public Thumb(Story s) { this.s = s; key = Footage.Of(s); TextureFilter = TextureFilterEnum.LinearWithMipmaps; }
+        public override void _Process(double delta) { if (t != null || s == null) return; t = Footage.Take(key); if (t != null || Footage.Settled(key)) { QueueRedraw(); SetProcess(false); } }
+        public override void _Draw()
+        {
+            if (s == null) return; var all = new Rect2(default, Size); DrawRect(all, new("050507")); if (t != null) DrawTextureRect(t, all, false, new(1.08f, 1.08f, 1.08f)); else HcSign.Paint(this, Channel.Society, Size / 2, 15, new(1, 1, 1, .6f)); for (float y = 1; y < Size.Y; y += 3) DrawRect(new(0, y, Size.X, 1), new(0, 0, 0, .16f));
+            DrawRect(new(0, Size.Y - 19, 45, 19), new(0, 0, 0, .72f)); HcSign.Paint(this, s.Channel, new(22.5f, Size.Y - 9.5f), 7.4f, Ui.Text); DrawRect(new(.5f, .5f, Size.X - 1, Size.Y - 1), new(1, 1, 1, .28f), false, 1);
+        }
+    }
+}
+
+/// <summary>One turn on the line of the match.</summary>
+public partial class HcDay : RichButton
+{
+    readonly int turn; readonly float load; readonly bool on;
+    public HcDay() { }
+    public HcDay(int turn, float load, bool on, string tip, Action pick) { (this.turn, this.load, this.on) = (turn, load, on); TooltipText = tip; Pressed += pick; FocusMode = FocusModeEnum.None; CustomMinimumSize = new(18, 46); foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"hcday {s} {on}", () => Ui.Box(on ? Ui.Silver : s is "hover" or "pressed" ? new Color(1, 1, 1, .12f) : Colors.Transparent))); }
+    public override void _Draw() { float h = 3 + 20 * MathF.Sqrt(load), y = 26, x = Size.X / 2; var ink = on ? Ui.Onyx : Ui.Text; if (load > 0) DrawRect(new(x - 4, y - h, 8, h), on ? ink : new(ink, .62f)); DrawRect(new(on ? 3 : 0, y, Size.X - (on ? 6 : 0), 1), new(ink, .35f)); DrawString(on ? Ui.CondBold : Ui.CondSemi, new(0, 41), $"{turn}", HorizontalAlignment.Center, Size.X, 13, on ? ink : Ui.Dim); }
+}
+
+/// <summary>An order about the screens on one plate: what it is called and costs, and below it what it does, or why it cannot be given now.</summary>
+public partial class HcOrder : RichButton
+{
+    readonly MarginContainer? inside;
+    public HcOrder() { }
+    public HcOrder(GameScreen g, string title, string effect, Order o, string tip, Color? tint)
+    {
+        bool planned = g.Orders.Contains(o); var price = Balance.PriceOf(g.V.Me, o); string? no = planned ? null : g.Why(o); Disabled = no != null; Pressed += () => { if (planned) g.Cancel(o); else g.Give(o); };
+        TooltipText = planned ? title + "\nThis happens when you end the turn. Click to take the order back." : title + "\n" + effect.Replace("\n", ", ").TrimEnd('.') + ".\n" + tip + "\nCost: " + Kit.CostText(price) + (no == null ? "" : "\n!" + no); var line = tint ?? Colors.White;
+        foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"hcorder {s} {planned} {tint}", () => planned ? Ui.Box(new Color(Ui.Accent, s == "hover" ? .26f : .16f), 0, Ui.Accent) : Ui.Box(new Color(1, 1, 1, s switch { "hover" => .1f, "pressed" => .16f, "disabled" => 0, _ => .03f }), 0, new Color(line, s switch { "hover" or "pressed" => .9f, "disabled" => .10f, _ => tint == null ? .26f : .45f }))));
+        var pad = inside = this.Add(Kit.Pad(11, 5, 11, 6).Quiet()).Fill(); var col = pad.Add(Kit.Col(-1).Quiet()); var top = col.Add(Kit.Row(8).Quiet()); top.Add(Kit.Label(title, 15, no != null ? Ui.Dim : planned ? Ui.Text : tint?.Lightened(.2f) ?? Ui.Text, Ui.Semi)).Quiet().Grow(); if (planned) top.Add(Kit.Icon("undo", 16, Ui.Accent)); else top.Add(Kit.Cost(price, g)).Mid();
+        col.Add(Kit.Label(planned ? "Planned. Click to undo." : no ?? effect.Replace("\n", ", "), 14, planned ? Ui.Accent : Ui.Dim, Ui.Cond, true)).Quiet(); pad.MinimumSizeChanged += Fit; Fit();
+    }
+    void Fit() { if (inside != null) CustomMinimumSize = new(0, inside.GetCombinedMinimumSize().Y); }
+}

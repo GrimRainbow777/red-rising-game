@@ -161,17 +161,17 @@ public partial class HcThird : Control
             case Channel.Society:
             {
                 if (plate >= 1) { DrawRect(new(7, Tag + 7, w - 14, h - Tag - 14), new(ink, .30f), false, 1); }
-                int size = Hc.Fit(Ui.Title, head, w - 64, 36, 20); float y = Tag + 24 + size * .84f; Letters(Ui.Title, head, new(32, y), size, ink, words); Lead(lead, new(32, y + 14), w - 64, 18, new("1d1f23"), rest); Name(NameAt, 0, tag, false); break;
+                int size = Hc.Fit(Ui.Title, head, w - 64, 36, 20); float y = Tag + 24 + size * .84f; Letters(Ui.Title, head, new(32, y), size, ink, words); Lead(lead, new(32, y + 14), w - 64, 18, new("1d1f23"), rest); Plate(NameAt, 0, tag, false); break;
             }
             case Channel.Legions:
             {
                 float cut = 22, x = w * (1 - plate); DrawColoredPolygon([new(x + cut, Tag), new(w, Tag), new(w, h), new(x, h)], Ui.Silver); DrawColoredPolygon([new(x + cut, Tag), new(x + cut + 9, Tag), new(x + 9, h), new(x, h)], hue.Darkened(.25f)); for (int i = 0; i < 3; i++) DrawColoredPolygon([new(w - 26 - i * 13, h), new(w - 20 - i * 13, h), new(w - 16 - i * 13, h - 8), new(w - 22 - i * 13, h - 8)], new(ink, .55f));
-                int size = Hc.Fit(Ui.Title, head, w - 84, 32, 19); float y = Tag + 18 + size * .84f; Letters(Ui.Title, head, new(46, y), size, ink, words); Lead(lead, new(42, y + 11), w - 84, 17, new("1d1f23"), rest); Name(cut, 0, tag, true); break;
+                int size = Hc.Fit(Ui.Title, head, w - 84, 32, 19); float y = Tag + 18 + size * .84f; Letters(Ui.Title, head, new(46, y), size, ink, words); Lead(lead, new(42, y + 11), w - 84, 17, new("1d1f23"), rest); Plate(cut, 0, tag, true); break;
             }
             case Channel.Circuit:
             {
                 float half = w / 2 * plate; var box = new Rect2(w / 2 - half, Tag, half * 2, h - Tag); DrawRect(box, Ui.Silver); if (plate > .6f) { DrawRect(box.Grow(-3), Hc.Gold.Darkened(.22f), false, 3); DrawRect(box.Grow(-8), Hc.Gold.Darkened(.30f), false, 1); foreach (float x in new[] { box.Position.X, box.End.X }) { var m = new Vector2(x, box.GetCenter().Y); DrawColoredPolygon([m - new Vector2(0, 13), m + new Vector2(13, 0), m + new Vector2(0, 13), m - new Vector2(13, 0)], Hc.Gold); DrawPolyline([m - new Vector2(0, 7), m + new Vector2(7, 0), m + new Vector2(0, 7), m - new Vector2(7, 0), m - new Vector2(0, 7)], ink, 1.4f, true); } }
-                int size = Hc.Fit(Ui.Title, head, w - 76, 32, 19); float y = Tag + 21 + size * .84f; Letters(Ui.Title, head, new(38, y), size, ink, words, w - 76); Lead(lead, new(38, y + 11), w - 76, 17, new("1d1f23"), rest, HorizontalAlignment.Center); Name(w / 2, 1, tag, false); break;
+                int size = Hc.Fit(Ui.Title, head, w - 76, 32, 19); float y = Tag + 21 + size * .84f; Letters(Ui.Title, head, new(38, y), size, ink, words, w - 76); Lead(lead, new(38, y + 11), w - 76, 17, new("1d1f23"), rest, HorizontalAlignment.Center); Plate(w / 2, 1, tag, false); break;
             }
             default:
             {
@@ -179,7 +179,7 @@ public partial class HcThird : Control
                 var f = Hc.Hand; int size = Hc.Fit(f, head, w - 70, 52, 28); float wide = f.GetStringSize(head, fontSize: size).X + 44, high = size * 1.12f, y = Tag + 6; DrawSetTransform(new(0, y), -.012f); Tape(0, 0, wide * plate, high, 1); int n = (int)MathF.Ceiling(head.Length * words); DrawString(f, new(20, size * .86f), head[..n], fontSize: size, modulate: new("f4f2ec"));
                 if (words >= 1) HcSign.Slash(this, new(20, high - 3), new(wide * .72f, high + 1), Hc.Part(shown, .72f, .95f), Ui.RebelRed, 5); DrawSetTransform(default); y += high + 9; int at = 0; int seen = (int)(lead.Length * Math.Clamp((shown - .55f) / .45f, 0, 1));
                 foreach (var line in Lines(Ui.Cond, lead, w - 60, 19)) { float lw = Ui.Cond.GetStringSize(line, fontSize: 19).X + 24, dx = Hc.Dice(seed, at) * 14; if (seen <= at) break; string part = line[..Math.Min(line.Length, seen - at)]; Tape(dx, y, Ui.Cond.GetStringSize(part, fontSize: 19).X + 24, 27, at + 2); DrawString(Ui.Cond, new(dx + 12, y + 20), part, fontSize: 19, modulate: new("e9e9e4")); if (part.Length < line.Length) DrawRect(new(dx + 14 + Ui.Cond.GetStringSize(part, fontSize: 19).X, y + 5, 9, 17), Ui.RebelRed); at += line.Length + 1; y += 29; }
-                Name(0, 0, tag, false); break;
+                Plate(0, 0, tag, false); break;
             }
         }
     }
@@ -197,7 +197,7 @@ public partial class HcThird : Control
         if (part <= 0) return; while (size > 13 && Ui.Body.GetMultilineStringSize(text, how, wide, size).Y > Size.Y - at.Y - 6) size--; DrawMultilineString(Ui.Body, at + new Vector2(0, size), text, how, wide, size, -1, c with { A = part });
     }
     /// <summary>The plate with the name. Black or white words, whatever can be read on that hue.</summary>
-    void Name(float x, float anchor, float part, bool cut)
+    void Plate(float x, float anchor, float part, bool cut)
     {
         if (who.Name == "" || part <= 0) return; string role = who.Role; float a = Ui.Semi.GetStringSize(who.Name, fontSize: 15).X, b = Ui.Body.GetStringSize(role, fontSize: 15).X, w = (a + b + 40) * part; x -= anchor * w / 2; var back = hue; var ink = back.Luminance > .42f ? Ui.Onyx : Colors.White; if (back.Luminance is > .26f and <= .42f) { back = back.Darkened(.28f); ink = Colors.White; }
         if (cut) DrawColoredPolygon([new(x + 6, 0), new(x + w + 6, 0), new(x + w, Tag), new(x, Tag)], back); else DrawRect(new(x, 0, w, Tag), back); if (part < .85f) return; DrawString(Ui.Semi, new(x + 13, 20.5f), who.Name, fontSize: 15, modulate: ink); DrawString(Ui.Body, new(x + 25 + a, 20.5f), role, fontSize: 15, modulate: ink with { A = .86f });

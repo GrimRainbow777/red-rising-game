@@ -19,6 +19,8 @@ public abstract class GameWindow
     public virtual Vector2 Size => new(1080, 700);
     /// <summary>Whether orders can be given here. Then the title shows what is left to pay for them, because the window covers the bar at the top.</summary>
     public virtual bool Spends => true;
+    /// <summary>Takes the whole screen, without a frame or a title. Such a window keeps what it has built and only looks for changes.</summary>
+    public virtual bool Full => false;
     public abstract void Build(Container body);
 }
 
@@ -190,21 +192,26 @@ public partial class GameScreen : Control
     public void Toggle(GameWindow w) { if (window?.GetType() == w.GetType()) CloseWindow(); else Open(w); }
     public void Open(GameWindow w)
     {
-        CloseModal(); window = w; w.Game = this; modal.Visible = true;
+        CloseModal(); window = w; w.Game = this; modal.Visible = true; if (w.Full) { FullWindow(w); return; }
         var shade = modal.Add(new ColorRect { Color = new(0, 0, 0, .66f) }).Fill(); shade.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) CloseWindow(); };
         centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = windowFrame = centre.Add(new PanelContainer()); FitWindow(); frame.AddThemeStyleboxOverride("panel", Kit.Slab());
         var col = frame.Add(Kit.Col(0)); var head = col.Add(Kit.Pad(24, 16, 14, 12)).Add(Kit.Row(12)); head.Add(Kit.Icon(w.Icon, 26, Ui.Text)); head.Add(Kit.Label(w.Title, 24, Ui.Text, Ui.Title)).Grow(); purse = head.Add(Kit.Row(18)); head.Add(Kit.Gap(0)); head.Add(Kit.IconButton("close", CloseWindow, "Close\nEsc")); col.Add(Kit.Pad(24, 0, 24, 0)).Add(Kit.Ticks());
         windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(24, 18, 24, 22)).Grow(true, true); frame.Appear(); Refresh();
     }
+    /// <summary>A window that is a screen of its own. Once it has faded in, neither the map nor the panels are drawn below it.</summary>
+    void FullWindow(GameWindow w)
+    {
+        modal.Add(new ColorRect { Color = Ui.Space }).Fill(); windowFrame = null; centre = windowBody = modal.Add(new MarginContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); FitWindow(); modal.Appear(.18f); Refresh(); var t = modal.CreateTween(); t.TweenInterval(.2f); t.TweenCallback(Callable.From(() => { if (window == w) Curtain(); }));
+    }
     /// <summary>A window never sticks out of the screen, also when the screen shrinks while it is open.</summary>
-    void FitWindow() { if (window == null) return; windowFrame!.CustomMinimumSize = new(Math.Min(window.Size.X, Size.X - Aside - 40), Math.Min(window.Size.Y, Size.Y - 40)); centre!.OffsetLeft = Aside; }
+    void FitWindow() { if (window == null) return; if (window.Full) { centre!.OffsetLeft = Aside; return; } windowFrame!.CustomMinimumSize = new(Math.Min(window.Size.X, Size.X - Aside - 40), Math.Min(window.Size.Y, Size.Y - 40)); centre!.OffsetLeft = Aside; }
     /// <summary>What is left to spend, in the title bar of every window where something can be bought.</summary>
     void Purse()
     {
         purse!.Clear(); if (!window!.Spends || V.Over) return; var left = Checker.Left(V, Orders);
         foreach (var (icon, n, name) in new[] { ("credits", left.Credits, "credits"), ("helium", left.Helium, "helium-3"), ("influence", left.Influence, "influence"), ("command", left.Command, left.Command == 1 ? "command" : "commands") }) { var x = purse!.Add(Kit.Row(6)); x.Add(Kit.Icon(icon, 20)); x.Add(Kit.Label($"{Math.Floor(n + 1e-6):0}", 20, Ui.Text, Ui.CondBold)); x.Add(Kit.Label(name, 15, Ui.Dim, Ui.Cond)); }
     }
-    void FillWindow() { Purse(); int y = windowScroll!.ScrollVertical; windowBody!.Clear(); window!.Build(windowBody!); var s = windowScroll; Callable.From(() => { if (IsInstanceValid(s)) s.ScrollVertical = y; }).CallDeferred(); }
+    void FillWindow() { if (window!.Full) { window.Build(windowBody!); return; } Purse(); int y = windowScroll!.ScrollVertical; windowBody!.Clear(); window!.Build(windowBody!); var s = windowScroll; Callable.From(() => { if (IsInstanceValid(s)) s.ScrollVertical = y; }).CallDeferred(); }
     public void CloseWindow() { if (window == null) return; CloseModal(); Refresh(); }
 
     /// <summary>Shows a dialog that must be answered. Returns the column to fill.</summary>
