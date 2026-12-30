@@ -79,7 +79,7 @@ battle_2 | city 5 | state forts=3 troops=5 war=1; hour 18; set siege 0 0 300; ey
 advert | city 27 | eye 90 14 -40 0 40 200 48; light -60 14
 gala | city 15 | stop 3; hour 20.5; weather Snow; set gala 118 1704.9 514 90; eye 148.5 1706.6 514.9 118 1709.1 513.6 52
 mine_1 | reel set 4 drill | reel at 1
-docks_1 | city 4 | stop 2; hour 17; eye -4000 110 40 -4120 120 320 50; light -50 8
+docks_1 | city 6 | hour 6.2; eye -40 12 -300 150 60 -160 60
 docks_2 | city 35 | eye -700 60 -500 60 30 60 44; light -70 20
 ice | city 14 | stop 2; eye -150 ~4 -780 -100 14 -650 44; light -30 5
 weather | city 38 | weather Storm; hour 15; eye 127 40 -789 23 90 61 42
@@ -98,6 +98,3 @@ triumph_2 | reel triumph 4 | reel at 6.5
 market_1 | reel set 4 market | reel at 1
 market_2 | reel set 4 gallery | reel at 1
 gallows | reel set 4 gallows | reel at 1
-t_dock1 | city 6 | hour 20; eye 330 14 -330 60 60 -110 58
-t_dock2 | city 6 | hour 6.2; eye -40 12 -300 150 60 -160 60
-t_dock3 | city 6 | hour 19; eye 60 90 -330 200 20 -150 60

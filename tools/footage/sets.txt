@@ -189,7 +189,7 @@ lamp 0 3.4 -4.6 ffd9a8 .8 8
 fog .010 ffd2a4
 
 @bribe
-film 1.9 1.5 .9 -.35 1.28 -3.4 33
+film 1.35 1.42 -.75 -.42 1.30 -3.4 36
 look hall 10131c ffb060
 livery 1b2230 8a7a50 society
 mark .5 .15 0 0
@@ -204,9 +204,12 @@ actor silver_m .35 0 -3.15 -100 2c3646 Bears+Offers:.1 none .3
 solid -.12 1.12 -3.2 .34 .10 .24 12 5a2e1c .5 .1 0
 solid -.12 1.20 -3.32 .34 .22 .02 12 5a2e1c .5 .1 0
 for i=0..8 : ball -.24+.03*i 1.18+.012*r -3.2+.05*s .022 ffc850 .2 .9 1.4
-lamp -.05 1.05 -2.75 ffb044 .6 4
-beam 14 16 8 -2 0 -5 8fb0ff 34 60 24
-beam -14 13 6 2 1 -6 6f8fdc 7 60 20
+lamp -.10 1.42 -3.05 ffb044 .7 2.2
+beam 11 13 -20 -1 .5 -3 9fbcff 60 60 22
+beam -12 9 -18 1 1 -3 7f9fe8 40 60 20
+beam 6 6 5 -1 1 -3.4 6f86c8 2.2 30 20
+lamp -7.4 3.4 -6.6 ffa040 5 12
+lamp 5.6 3.4 -6.6 ffa040 3 10
 fog .014 a9bfe8
 
 # ---------------------------------------------------------------- the stage
@@ -614,40 +617,42 @@ beam 0 4 -34 0 40 -96 ff8a48 90 90 60
 smoke 10 1 -66 9 16 9 4a3a34 26 .1
 fog .010 ffc49a
 
-# The deep shaft: the men and women of a shift look at the great drill that waits for its rider.
+# The deep shaft: a shift looks at the great drill that hangs over its hole and waits for its rider.
 @drill
-film .7 1.7 6.4 1.6 9.5 -40 50
-look hall 1c1614 ff9a50
+film -.6 1.5 13.6 2.6 13.8 -40 50
+look hall 2c2420 ff9a50
 mark .42 .6 0 0
-floor -60 60 -8.4 30 0 rock
-for i=-9..9 : put rock_c i*3.1 -1.6 -8.6-.8*r r*360 .30+.14*s 6a4634
-for i=0..34 : put rock_d 78*cos(i*.185) -52+34*floor(i/17) -40-70*sin(i*.37) r*360 (1.6+.7*s) 8a5c4a
-for i=0..22 : put rock_d 74*cos(i*.15-.1) 30+10*s -36-64*sin(i*.15-.1) r*360 (1.5+.6*s) 7a5242
-put claw_drill 7 30 -54 26 .56 9a7c6a
-for i=-1|1 : tube 7+i*9 50 -54 .5 .5 60 8 steel
-for i=0..5 : put pipes -62+i*24 -6 -92 0 1.1 6a5a4e
-actor miner_m -1.55 0 -5.4 172 7a3a24 Stands none .3
-actor miner_f -.55 0 -5.9 188 6a3a2a Stands none .6
-actor miner_m .75 0 -5.0 196 7a3a24 Stands none .8
-actor miner_m 3.1 0 -6.3 164 6a3626 Stands none .15
-actor miner_f 4.0 0 -5.6 176 7a3a24 Stands none .5
-stand miner_m -3.9 0 -6.6 160 6a3626 Kneels
-stand miner_m -4.8 0 -5.8 172 7a3a24 Guards
-for i=0..3 : solid -2.6+i*.5 .10 -4.6-.4*s .2 .2 .3 60*r 4a4038 .5 .6 0
-lamp -3.2 .5 -4.2 ffb868 1.6 7
-lamp 7 -10 -44 ff7a30 60 70
-lamp 7 14 -34 ffa860 10 40
-lamp -30 -14 -60 ff8a40 40 60
-lamp 42 0 -64 ff8a40 40 60
-beam -6 48 -20 7 24 -54 ffd6a0 240 90 18
-beam 26 52 -26 9 10 -54 ffd6a0 200 90 16
-beam 8 -20 -30 7 30 -54 ff7a30 160 90 34
-beam -2 5.5 3 0 0 -6 9fb8ff 10 14 40
-smoke 7 -8 -56 10 14 9 5a3c2e 30 .3
-mark 1 0 1 0
-for i=0..26 : spot 60*cos(.2+2.7*r) -10+44*s -40-52*sin(.2+2.7*r) 1.3 ffb060 .9
-for i=-1|1 : spot 7+i*7.5 38 -42 3 ffe0b0 2.2
-fog .011 ffb084
+floor -90 90 -34 40 0 rock
+floor -90 90 -150 -66 0 rock
+floor -90 -13 -66 -34 0 rock
+floor 25 90 -66 -34 0 rock
+for i=0..26 : put rock_d 70*cos(i*.13-.12) -8 -40-58*sin(i*.13-.12) r*360 (1.7+.7*s) 8a5c4a
+for i=0..30 : put rock_c 6+20*cos(i*.203) -1.2 -50+17*sin(i*.203) r*360 .13+.12*s 7a5242
+put claw_drill 6 43 -50 24 .40 a08a76
+for i=-1|1 : tube 6+i*3 43 -50 .35 .35 40 8 steel
+for i=0..5 : put pipes -44+i*18 0 -74-5*float(fmod(i,2)==0) 0 .8 6a5a4e
+put headframe -34 0 -52 60 .5 6a5a4e
+crowd Red,Red,Red,Brown -26 30 -31 -14 0 46 180 .5 Waits,Stands,Talks Mine
+actor miner_m -3.0 0 6.2 170 7a3a24 Stands none .3
+actor miner_f -1.9 0 5.4 186 6a3a2a Stands none .6
+actor miner_m 2.1 0 6.6 200 7a3a24 Stands none .8
+for i=0..3 : solid -.7+i*.52 .12 5.2-.6*s .16 .22 .16 30*r 4a4038 .5 .6 0
+lamp .3 .6 5.6 ffb868 1.6 7
+lamp 6 -7 -50 ff6a22 120 60
+lamp 6 5 -46 ff8a3c 30 40
+lamp -24 10 -58 ffa050 24 50
+lamp 34 14 -62 ffa050 24 50
+lamp -12 5 -20 ff9a48 6 28
+lamp 18 5 -26 ff9a48 6 28
+beam -24 44 -16 6 22 -50 ffd6a0 160 90 20
+beam 34 46 -80 6 24 -50 9fc0ff 160 120 34
+beam -30 6 -26 6 20 -52 ffb070 70 90 30
+beam -20 4 -30 -46 24 -76 ff9a50 90 90 60
+beam 20 4 -30 48 26 -74 ff9a50 90 90 60
+beam 0 4 -34 0 40 -96 ff8a48 90 90 60
+beam 6 -8 -50 6 30 -50 ff7a30 120 70 40 noshade
+smoke 6 -2 -50 9 16 9 6a4634 26 .3
+fog .010 ffb890
 
 @line
 film .3 2.35 4.6 -.2 2.6 -9 42
