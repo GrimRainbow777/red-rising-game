@@ -305,10 +305,10 @@ public partial class Dev : Node
             case "quit": Main.Quit(); break;
             // Plays the tutorial: lesson <good|wrong|early|leave|help|sizes> [first chapter, or 0 to go on] [last chapter] [folder for pictures]
             case "lesson": { var t = this.Add(new TutorialTest { Main = Main, Way = a[1], Chapter = a.Length > 2 ? int.Parse(a[2]) - 1 : 0, Shots = a.Length > 4 && a[4] != "talk" ? a[4] : "", Talk = a.Contains("talk") }); await t.Play(a.Length > 3 ? int.Parse(a[3]) : 99); break; }
-            // guide STEP [CHAPTER] : the lessons at one step, with everything prepared for it. guide steps : prints the names of all steps. guide finish : the page after the last one
+            // guide STEP [CHAPTER] : the lessons at one step, with everything prepared for it. guide steps : prints the names of all steps. guide finish : the page after the last one. guide note KEY : one of the notes in the first match
             case "guide":
                 if (a.Length > 2) { Main.Start(Teach.Lesson(int.Parse(a[2]) - 1)); await Frames(12); }
-                if (a[1] == "steps") GD.Print("steps: ", G!.Guide!.Steps4Test); else if (a[1] == "finish") { LessonDialog.Finish(G!); await Frames(3); } else { G!.Guide!.Go4Test(a[1]); await Frames(30); GD.Print($"at {G.Guide.Now?.Id}: {G.Guide.NowWay?.Do}, aim {G.Guide.NowAt}, card {G.Guide.CardAt}"); } break;
+                if (a[1] == "steps") GD.Print("steps: ", G!.Guide!.Steps4Test); else if (a[1] == "note") { Teach.Hints = true; (G!.GetChildren().OfType<Hints>().FirstOrDefault() ?? G.Add(new Hints(G))).Show4Test(a[2]); } else if (a[1] == "finish") { LessonDialog.Finish(G!); await Frames(3); } else { G!.Guide!.Go4Test(a[1]); await Frames(30); GD.Print($"at {G.Guide.Now?.Id}: {G.Guide.NowWay?.Do}, aim {G.Guide.NowAt}, card {G.Guide.CardAt}"); } break;
             default: GD.PushError("unknown command " + a[0]); break;
         }
     }

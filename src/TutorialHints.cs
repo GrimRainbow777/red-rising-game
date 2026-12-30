@@ -65,6 +65,9 @@ public partial class Hints : Control
         if ((rest -= delta) > 0) return; rest = .5; var seen = Teach.Seen; if (notes.FirstOrDefault(n => !seen.Contains(n.Key) && n.When(g)) is not { } note) return;
         Teach.Seen = [.. seen, note.Key]; (now, told) = (note, g.V.Turn); Say(note.Text);
     }
+#if DEBUG
+    public void Show4Test(string key) { now = notes.First(n => n.Key == key); told = g.V.Turn; Say(now.Text); }
+#endif
     void Say(string text)
     {
         card.Clear(); left = Stay; var row = card.Add(Kit.Row(14)); row.Add(Steward.Portrait(Face)).SizeFlagsVertical = SizeFlags.ShrinkBegin; var col = row.Add(Kit.Col(5)); const int room = Wide - 24 - 14 - Face; col.CustomMinimumSize = new(room, 0); var head = col.Add(Kit.Row(8)); head.Add(Steward.Plate()); head.Add(Kit.Spring());

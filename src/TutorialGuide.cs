@@ -53,7 +53,7 @@ public partial class Guide : Control
     public Guide(GameScreen game) { g = game; MouseFilter = MouseFilterEnum.Ignore; Write(); }
     public override void _Ready()
     {
-        this.Fill(); shade.Blocked = Blocked; this.Add(shade).Fill(); shade.GuiInput += Slip; this.Add(ring).Fill().Visible = false; this.Add(card).Visible = false; g.Aside = GuideCard.Wide + 24;
+        this.Fill(); shade.Blocked = Blocked; this.Add(shade).Fill(); shade.GuiInput += Slip; this.Add(ring).Fill().Visible = false; this.Add(card).Visible = false; g.Aside = GuideCard.Slim + 24;
         this.Add(waiting).Visible = false; waiting.AddThemeStyleboxOverride("panel", new StyleBoxEmpty()); this.Add(caption).Quiet().Visible = false; var s = Ui.Box(Ui.Silver); s.ContentMarginLeft = s.ContentMarginRight = 20; s.ContentMarginTop = s.ContentMarginBottom = 9; caption.AddThemeStyleboxOverride("panel", s);
         caption.Add(Kit.Label("This is what happened when the turn ended. Watch, or click to skip it.", 16, Ui.Onyx, Ui.Medium)).Quiet();
         turn = V.Turn; if (L.PlansTurn == V.Turn) foreach (var o in L.Plans.ToList()) if (g.Why(o) == null) g.Orders.Add(o);
@@ -104,12 +104,12 @@ public partial class Guide : Control
     /// <summary>Writes the match to disk with the lesson and the plans of this turn.</summary>
     public string? Keep() { L.Plans = [.. g.Orders]; L.PlansTurn = V.Turn; return g.Match.Keep(); }
 
-    public void Pause(bool on) { L.Paused = on; g.Aside = on ? 0 : GuideCard.Wide + 24; if (!on && step != null) { L.Since = V.Turn; Arrange(); } Keep(); g.Refresh(); }
+    public void Pause(bool on) { L.Paused = on; g.Aside = on ? 0 : GuideCard.Slim + 24; if (!on && step != null) { L.Since = V.Turn; Arrange(); } Keep(); g.Refresh(); }
     /// <summary>Leaves the rest of the chapter out, and everything up to another one. What the player would have won in it is given to them.</summary>
     public void SkipTo(int chapter)
     {
         if (chapter >= Chapters.Length) { Go(steps.Count); return; }
-        List<int> won = []; g.Match.Prepare(s => { won = Tutorial.CatchUp(s, chapter); return true; }); g.Reload(); L.Paused = false; g.Aside = GuideCard.Wide + 24; Go(steps.FindIndex(s => s.Chapter == chapter)); g.Refresh();
+        List<int> won = []; g.Match.Prepare(s => { won = Tutorial.CatchUp(s, chapter); return true; }); g.Reload(); L.Paused = false; g.Aside = GuideCard.Slim + 24; Go(steps.FindIndex(s => s.Chapter == chapter)); g.Refresh();
         if (won.Count > 0) gift = $"I took the liberty: {string.Join(" and ", won.Select(Lore.InText))} {(won.Count == 1 ? "is" : "are")} ours.";
     }
 
@@ -165,7 +165,7 @@ public partial class Guide : Control
         bool replay = g.Map.Playing; caption.Visible = replay && V.Turn <= 2 && !L.Paused; if (caption.Visible) { caption.ResetSize(); caption.Position = new((g.Size.X - caption.Size.X) / 2, g.Size.Y - 80); }
         Unfold(g.Get<HudColors>(), "colors"); Unfold(g.Get<HudGoal>(), "goal");
         if (V.Over && !Teach.Done) Teach.Done = true; bool quiet = replay || V.Over || Aside || step == null; Wait(L.Paused && !g.Busy && !replay && !V.Over);
-        if (quiet || L.Paused) { card.Visible = false; shade.Hole = shade.Open = null; shade.Dark = 0; shade.Move(dt); ring.Lie(shade.Frame, shade.Ring, default, dt); if (step != null && !replay && !V.Over && !L.Paused && V.Turn != turn) Tick(); return; }
+        if (quiet || L.Paused) { card.Visible = false; shade.Hole = shade.Open = null; shade.Dark = 0; shade.Move(dt); ring.Lie(shade.Frame, shade.Ring, side, dt); if (step != null && !replay && !V.Over && !L.Paused && V.Turn != turn) Tick(); return; }
         sinceStep += delta; sinceTick += delta; sinceTurn += delta; if (remarkLeft > 0 && (remarkLeft -= delta) <= 0) remark = ""; if (remarkLeft <= 0) remark = "";
         if (sinceTick > .1) { sinceTick = 0; Tick(); if (step == null) return; }
         // Whoever has lost sight of a province is shown the way back to it, on the globe if need be, but not while they are turning the globe.
@@ -182,7 +182,7 @@ public partial class Guide : Control
     {
         var c = Chapters[step!.Chapter]; var mine = steps.Where(s => s.Chapter == step.Chapter).ToList(); bool late = sinceStep > 25 || slips > 2, stuck = step.Done != null && late;
         string words = way?.Do ?? ""; if (words != "" && way is { Province: >= 0 } p && Spot() == null && !g.Map.Flying) words = $"Drag the globe until you see {Lore.InText(p.Province)}, and click it.";
-        card.Show(new(c.Name, mine.IndexOf(step), mine.Count, remark != "" ? remark : said, words, step.Done == null && (words == "" || late) ? step.Next == "" ? "Next" : step.Next : "", step.Title == "" ? null : step.Title, gift != "" ? gift : step.Gift == "" ? null : step.Gift, stuck ? step.Help != null || step.Plan != null || step.EndsTurn ? "Do it for me" : "Go on without it" : null, remark != "", $"{step.Chapter + 1} of {Chapters.Length}"), Next, Assist, () => LessonDialog.Show(g));
+        card.Show(new(c.Name, mine.IndexOf(step), mine.Count, remark != "" ? remark : said, words, step.Done == null && (words == "" || late) ? step.Next == "" ? "Next" : step.Next : "", step.Title == "" ? null : step.Title, gift != "" ? gift : step.Gift == "" ? null : step.Gift, stuck ? step.Help != null || step.Plan != null || step.EndsTurn ? "Do it for me" : "Go on without it" : null, remark != "", $"{step.Chapter + 1} of {Chapters.Length}", g.Busy), Next, Assist, () => LessonDialog.Show(g));
         card.Visible = true;
     }
     /// <summary>For the tests: as if the player had waited for a long time.</summary>
@@ -227,13 +227,21 @@ public partial class Guide : Control
         if (hole is { } h && (shade.Hole == null || shade.Hole.Value.GetCenter().DistanceTo(h.GetCenter()) > 90)) shade.Jump(h);
         shade.Hole = hole; shade.Dark = step.Bright ? 0 : g.Window != null ? hole == null ? 0 : .30f : step.Globe && aim == null ? 0 : Strict ? .58f : .22f;
         shade.Open = pin ? null : step.Globe ? g.Map.Clear.Grow(20) : step.Panel && Side() is { } p ? p : null; shade.Move(dt); Place(hole, dt);
-        // The pyramid stands on the side of the frame that looks towards the card.
-        var side = Vector2.Zero; if (hole is { } f && !step.OnDialog)
-        {
-            var at = card.GetGlobalRect().Grow(-2); var mid = f.GetCenter(); var d = at.GetCenter() - mid; bool wide = !step.Bright && (at.Position.X > f.End.X || at.End.X < f.Position.X) && at.Position.Y < f.End.Y && at.End.Y > f.Position.Y; Vector2 x = new(d.X < 0 ? -1 : 1, 0), y = new(0, d.Y < 0 ? -1 : 1);
-            side = (wide ? new[] { x, y, -y, -x } : [y, x, -x, -y]).FirstOrDefault(s => { var tip = mid + s * (f.Size / 2 + new Vector2(40, 40)); return !at.HasPoint(tip) && new Rect2(default, g.Size).HasPoint(tip); });
-        }
+        if (hole is { } f) { sinceSide += dt; if (sinceSide > .3f || f.GetCenter().DistanceTo(aside.GetCenter()) > 60) (sinceSide, aside, side) = (0, f, Free(f)); }
         ring.Lie(shade.Frame, shade.Ring, side, dt);
+    }
+    Vector2 side; Rect2 aside; float sinceSide;
+    /// <summary>The side of the frame where the winged pyramid stands: where it covers the fewest words and buttons, and among those where it looks towards the card.</summary>
+    Vector2 Free(Rect2 f)
+    {
+        var at = card.GetGlobalRect(); var mid = f.GetCenter(); var d = at.GetCenter() - mid; bool wide = (at.Position.X > f.End.X || at.End.X < f.Position.X) && at.Position.Y < f.End.Y && at.End.Y > f.Position.Y; Vector2 x = new(d.X < 0 ? -1 : 1, 0), y = new(0, d.Y < 0 ? -1 : 1);
+        var all = (wide ? new[] { x, y, -y, -x } : [y, x, -x, -y]).Select(s => (Side: s, Room: GuideFrame.Sign(f, s))).Where(o => new Rect2(default, g.Size).Encloses(o.Room)).ToList(); if (all.Count == 0) return default;
+        var over = new float[all.Count]; Look(g); int best = Array.IndexOf(over, over.Min()); return all[best].Side;
+        void Look(Node n)
+        {
+            foreach (var c in n.GetChildren()) if (c is not (MapStage or CityStage or CanvasItem { Visible: false }) && c != this) { if (c is Label or BaseButton) { var r = ((Control)c).GetGlobalRect(); for (int i = 0; i < over.Length; i++) if (r.Intersects(all[i].Room)) over[i] += 1; } Look(c); }
+            if (n == g) for (int i = 0; i < over.Length; i++) if (at.Grow(-2).Intersects(all[i].Room)) over[i] += 20;
+        }
     }
     Rect2? Side() { var p = g.Get<SidePanel>(); return p.Visible && p.GetChildCount() > 0 && p.GetChild(0) is Control { Visible: true } f ? f.GetGlobalRect() : null; }
 
