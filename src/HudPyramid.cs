@@ -14,7 +14,7 @@ namespace RedRising;
 public partial class Pyramid : Control
 {
     /// <summary>What the pyramid knows of one of the six.</summary>
-    public readonly record struct Stone(float Loyalty, Obedience State, string Tip, bool Planned);
+    public readonly record struct Stone(float Loyalty, Obedience State, string Tip);
     /// <summary>Those who play no part of their own in the match, and who they are.</summary>
     static readonly (string Name, string Text)[] silent =
     [
@@ -121,7 +121,6 @@ public partial class Pyramid : Control
             Vector2[] lies = [.. piece.Select(p => (p - mid).Rotated(turn) + mid + push)]; Fill(lies, Shade(light * (.88f + .12f * (i % 3)))); Edge(lies);
         }
         Sign(c, s.State >= Obedience.Striking ? Ui.Text : Ui.Onyx); if (s.State == Obedience.Defiant) DrawPolyline([.. c.Shape, c.Shape[0]], new(Ui.Bad, .9f * change), 1.2f, true);
-        if (s.Planned) DrawRect(new Rect2(c.Mid + new Vector2(c.Sign * .5f + 1, -c.Sign * .5f - 1), new(4, 4)), s.State >= Obedience.Striking ? Ui.Text : Ui.Onyx);
     }
 
     /// <summary>A stone takes the mouse only within its own shape.</summary>

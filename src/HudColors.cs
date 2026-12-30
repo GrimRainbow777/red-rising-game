@@ -30,7 +30,7 @@ public partial class HudColors : GamePanel
         var head = col.Add(new Control()).Quiet().Min(0, 22); if (open is { } chosen) Title(head, chosen, then); else head.Add(new RichBox().Tip("The Colors\nEveryone is born into a Color, and each one carries a part of your House.\nA Color works for you while it is loyal, afraid, or enough of both.")).Fill().Add(Hud.Label("The Colors", 14, Ui.Text, Ui.Head));
         col.Add(Kit.Gap(5)); col.Add(Kit.Ticks()); col.Add(Kit.Gap(15));
 
-        var all = Enum.GetValues<Caste>(); var now = all.ToDictionary(c => c, c => new Pyramid.Stone((float)v.Me.Mood(c).Loyalty, v.Me.Mood(c).Obedience, About(c, then), Planned(c) != null)); const int wide = Inner - 14; // with the line of the Rising around it, it is as wide as the ticks
+        var all = Enum.GetValues<Caste>(); var now = all.ToDictionary(c => c, c => new Pyramid.Stone((float)v.Me.Mood(c).Loyalty, v.Me.Mood(c).Obedience, About(c, then))); const int wide = Inner - 14; // with the line of the Rising around it, it is as wide as the ticks
         stones = new Pyramid(wide, now, was, v.RisingPublic ? (float)v.RebelRegions / v.RebelLimit : 0, open, Pick) { Position = new((Inner - wide) / 2, 0) }; stones.Size = stones.CustomMinimumSize; was = now; var hold = col.Add(new Control()).Quiet().Min(0, stones.Size.Y); hold.Add(stones); col.Add(Kit.Gap(v.RisingPublic ? 13 : 9));
         // Beside the tip is room for the number that the red line stands for.
         if (v.RisingPublic) { var r = hold.Add(new RichBox { AnchorLeft = 1, AnchorRight = 1, GrowHorizontal = GrowDirection.Begin }).Tip(Rebels()); var box = r.Add(Kit.Col(-3)); var ink = v.RebelRegions > 0 ? Hud.Rebel : Ui.Dim; var top = box.Add(Kit.Row(5)); top.Alignment = BoxContainer.AlignmentMode.End; top.Add(Kit.Icon("rising", 17, ink)); top.Add(Hud.Label($"{v.RebelRegions}", 20, ink, Ui.CondBold)); box.Add(Hud.Label($"of {v.RebelLimit}", 14, Ui.Dim, Ui.Cond)).HorizontalAlignment = HorizontalAlignment.Right; }
@@ -68,15 +68,15 @@ public partial class HudColors : GamePanel
     void Line(Caste c, House then)
     {
         var m = Game.V.Me.Mood(c); var (word, tone) = Behavior(c, then); var t = list.Add(new Tile(() => Pick(c), About(c, then), 0, 0)); var row = t.Body.Min(0, 30).Add(Kit.Row(0)); t.MouseEntered += () => stones.Point($"{c}"); t.MouseExited += () => stones.Point("");
-        row.Add(Kit.Icon(c.ToString().ToLower(), 19, Ui.Text)); row.Add(new Control().Quiet()).Min(9); var name = row.Add(Kit.Row(3)).Min(Hud.Tight ? 76 : 68); name.Add(Hud.Label(c.ToString(), 15, Ui.Text, Ui.Semi)); if (Planned(c) != null) name.Add(Kit.Icon("check", 12, Ui.Accent));
+        row.Add(Kit.Icon(c.ToString().ToLower(), 19, Ui.Text)); row.Add(new Control().Quiet()).Min(9); var name = row.Add(Kit.Row(3)).Min(Hud.Tight ? 76 : 68); name.Add(Hud.Label(c.ToString(), 15, Ui.Text, Ui.Semi)); if (Planned(c) != null) name.Add(Kit.Icon("check", 12, Ui.Text));
         row.Add(new Hold(m, then.Mood(c), Ui.Of(c))).Grow(); if (word == "Willing") tone = Ui.Dim; // What is well needs no color. So the others are seen at once.
-        var l = row.Add(Hud.Label(word, 15, tone, word.Length > 9 ? Ui.CondSemi : Ui.Medium)).Min(78); l.HorizontalAlignment = HorizontalAlignment.Right;
+        var l = row.Add(Hud.Label(word, 15, tone, word.Length > 9 ? Ui.CondSemi : Ui.Medium)).Min(84); l.HorizontalAlignment = HorizontalAlignment.Right;
     }
     /// <summary>While a Color is open it takes the place of the title. A click on it leads back to all of them.</summary>
     void Title(Control on, Caste c, House then)
     {
         var (word, tone) = Behavior(c, then); var t = on.Add(new Tile(() => Pick(c), About(c, then), 0, 0)).Fill(); (t.OffsetLeft, t.OffsetRight, t.OffsetTop, t.OffsetBottom) = (-6, 6, -3, 3); var row = t.Body.Add(Kit.Pad(6, 0, 5, 0)).Add(Kit.Row(8));
-        row.Add(Kit.Icon(c.ToString().ToLower(), 21, Ui.Of(c))); row.Add(Hud.Label(c.ToString(), 17, Ui.Text, Ui.Title)); if (Planned(c) != null) row.Add(Kit.Icon("check", 14, Ui.Accent)); row.Add(Kit.Spring()); row.Add(Hud.Label(word, 15, tone, Ui.Medium)); row.Add(Kit.Icon("close", 14, Ui.Text));
+        row.Add(Kit.Icon(c.ToString().ToLower(), 21, Ui.Of(c))); row.Add(Hud.Label(c.ToString(), 17, Ui.Text, Ui.Title)); if (Planned(c) != null) row.Add(Kit.Icon("check", 14, Ui.Text)); row.Add(Kit.Spring()); row.Add(Hud.Label(word, 15, tone, Ui.Medium)); row.Add(Kit.Icon("close", 14, Ui.Text));
     }
 
     void Detail(VBoxContainer col, Caste c, House then)

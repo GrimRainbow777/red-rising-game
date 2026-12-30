@@ -87,7 +87,7 @@ public partial class HudEndTurn : GamePanel
         foreach (var s in new[] { "normal", "hover", "pressed" }) t.AddThemeStyleboxOverride(s, Kit.Shared($"end {s} {soft}", () => soft ? Ui.Box(s == "hover" ? new("25241f") : s == "pressed" ? Ui.Panel : Ui.Glass, 0, Ui.Accent, 2) : Ui.Box(s == "hover" ? Ui.Accent.Lightened(.25f) : s == "pressed" ? Ui.Accent.Darkened(.15f) : Ui.Accent)));
         t.Draw += () => t.DrawRect(new Rect2(new(5.5f, 5.5f), t.Size - new Vector2(11, 11)), new(ink, soft ? .5f : .6f), false, 1);
         // The line of words keeps its place whether there is something to say or not.
-        var row = t.Body.Add(Kit.Pad(14, 0, 12, 0)).Add(Kit.Row(10)); row.Add(new Wings { Ink = ink, Lit = ink, Back = Colors.Transparent, Radius = 26, Reach = 27 }.Min(100)).Quiet(); var col = row.Add(Kit.Col(0)).Mid(); col.Add(Hud.Label(v.Over ? "Final result" : "End turn", v.Over ? 18 : 22, soft ? Ui.Text : ink, Ui.Title));
+        var row = t.Body.Add(Kit.Pad(14, 0, 12, 0)).Add(Kit.Row(10)); row.Add(new Wings { Ink = ink, Lit = ink, Back = Colors.Transparent, Radius = 26, Reach = 27 }.Min(100)).Quiet(); var col = row.Add(Kit.Col(0)).Mid(); col.Add(Hud.Label(v.Over ? "Result" : "End turn", 22, soft ? Ui.Text : ink, Ui.Title));
         col.Add(Hud.Label(v.Over ? "How every House did" : soft ? $"{left} {(left == 1 ? "command" : "commands")} left" : claim ? "You could claim the seat" : "All commands used", 15, soft ? Ui.Accent : ink, Hud.Tight ? Ui.CondSemi : Ui.Medium));
     }
 }
