@@ -273,6 +273,7 @@ public partial class Dev : Node
                 else if (a[1] == "freeze") { CityStage.Still4Test = true; await Frames(3); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var img = stage.View4Test(); if (a.Length > 2) img.SavePng(a[2]); stage.Freeze4Test(img); }
                 else if (a[1] == "wait") { var w = System.Diagnostics.Stopwatch.StartNew(); while (!stage.Ready4Test && w.Elapsed.TotalSeconds < 70) await Frames(1); }
                 else if (a[1] is "still" or "thaw") stage.Freeze4Test(a[1] == "thaw" ? null : Image.LoadFromFile(a[2]));
+                else if (a[1] is "mark" or "order") { if (stage.GetChildren().OfType<CityHud>().First().Mark4Test(a[2]) is { } p) await Do([a[1] == "mark" ? "move" : "click", $"{p.X}", $"{p.Y}"]); else GD.Print("no such marker in the picture"); }   // the pointer on the marker with this icon, or a click there
                 else if (a[1] is "meet" or "ask")
                 {
                     // Time stands still, or on a slow machine whoever walks would be gone before the pointer arrives.

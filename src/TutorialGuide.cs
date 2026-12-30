@@ -196,13 +196,14 @@ public partial class Guide : Control
     void Wait(bool on)
     {
         if (on == waiting.Visible) return; waiting.Visible = on; waiting.Clear(); if (!on) return;
-        var b = waiting.Add(new Tile(() => Pause(false), "Go on with the lessons\nFestus is waiting. He is used to it.", 8, 7, Ui.Glass)); var r = b.Body.Add(Kit.Row(12)); r.Add(Steward.Portrait(56)); var c = r.Add(Kit.Col(2)).Mid(); c.Add(Steward.Plate()); c.Add(Kit.Label("Go on with the lessons", 15, Ui.Dim)); r.Add(Kit.Gap(0));
+        var b = waiting.Add(new Tile(() => Pause(false), "Go on with the lessons\nFestus is waiting. He is used to it.", 8, 7)); foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared("waiting " + s, () => Ui.Box(s is "hover" or "pressed" ? Ui.Hover : Ui.Glass, 0, Ui.Line))); var r = b.Body.Add(Kit.Row(12)); r.Add(Steward.Portrait(62)); var c = r.Add(Kit.Col(4)).Mid(); var name = (BoxContainer)c.Add(Steward.Plate()); name.Alignment = BoxContainer.AlignmentMode.Begin; var go = c.Add(Kit.Row(7)); go.Add(Kit.Icon("play", 15, Ui.Accent)); go.Add(Kit.Label("Go on with the lessons", 15, Ui.Text, Ui.Medium)); r.Add(Kit.Gap(0));
         Callable.From(() => { if (!IsInstanceValid(waiting)) return; waiting.ResetSize(); var orders = g.Get<HudOrders>().GetGlobalRect(); waiting.Position = new(orders.Position.X, orders.Position.Y - GameScreen.Edge - waiting.Size.Y); }).CallDeferred();   // it knows its size only once it has been laid out
     }
 
     // ------------------------------------------------------------ where things are
 
-    const float Pin = 46, Tallest = 560;
+    /// <summary>Reads is the room for a tooltip.</summary>
+    const float Pin = 46, Tallest = 560, Reads = 290;
     /// <summary>Where the province in question is on the screen, or null when it is behind the globe, behind a panel or out of the picture.</summary>
     Vector2? Spot() => way is { Province: >= 0 } p && g.Window == null && g.Map.Where(p.Province) is { } at && (g.Map.Flat ? new Rect2(default, g.Size).HasPoint(at) && !Covered(at) : g.Map.Clear.Grow(30).HasPoint(at)) ? at : null;
     /// <summary>The flat map reaches under the panels, and a click there would not get through to it.</summary>
@@ -239,7 +240,7 @@ public partial class Guide : Control
         var over = new float[all.Count]; Look(g); int best = Array.IndexOf(over, over.Min()); return over[best] < 1 ? all[best].Side : default;   // where all is full, the frame and its corners have to do
         void Look(Node n)
         {
-            foreach (var c in n.GetChildren()) if (c is not (MapStage or CityStage or CanvasItem { Visible: false }) && c != this) { if (c is Label { Text: not "" } or BaseButton) { var r = ((Control)c).GetGlobalRect(); for (int i = 0; i < over.Length; i++) if (r.Intersects(all[i].Room)) over[i] += 1; } Look(c); }
+            foreach (var c in n.GetChildren()) if (c is not (MapStage or CityStage or CanvasItem { Visible: false }) && c != this) { if (c is Label { Text: not "" } or BaseButton or Control { MouseFilter: MouseFilterEnum.Stop } && c.GetChildCount() == 0) { var r = ((Control)c).GetGlobalRect(); for (int i = 0; i < over.Length; i++) if (r.Intersects(all[i].Room)) over[i] += 1; } Look(c); }
             if (n == g) for (int i = 0; i < over.Length; i++) if (at.Grow(-2).Intersects(all[i].Room)) over[i] += 20;
         }
     }
@@ -257,9 +258,9 @@ public partial class Guide : Control
         else
         {
             var clear = g.Map.Clear; var spots = new List<Vector2> { clear.Position, new(clear.End.X - size.X, clear.Position.Y), new(clear.Position.X, clear.End.Y - size.Y), new(clear.End.X - size.X, clear.End.Y - size.Y), new(clear.GetCenter().X - size.X / 2, clear.End.Y - size.Y) }; const float gap = 54;
-            if (aim is { } a) spots.AddRange([new(a.End.X + gap, a.GetCenter().Y - size.Y / 2), new(a.Position.X - gap - size.X, a.GetCenter().Y - size.Y / 2), new(a.GetCenter().X - size.X / 2, a.End.Y + gap), new(a.GetCenter().X - size.X / 2, a.Position.Y - gap - size.Y), new(a.Position.X, a.End.Y + gap), new(a.Position.X, a.Position.Y - gap - size.Y)]);
-            var keep = new List<(Rect2 Area, float Weight)>(); if (aim is { } x) keep.Add((x.Grow(22), 30)); if (step!.Hover && aim is { } over) keep.Add((new Rect2(over.Position.X, over.End.Y, 460, 290), 20)); foreach (var p in g.GetChildren().OfType<Popover>().Where(p => p.Visible)) keep.Add((p.GetGlobalRect(), 14)); if (Side() is { } side) keep.Add((side, step!.Panel || g.Selected >= 0 ? 9 : 4));
-            foreach (var (p, w) in new (GamePanel, float)[] { (g.Get<HudTop>(), 4), (g.Get<HudColors>(), step!.Chapter == 3 ? 9 : 3), (g.Get<HudOrders>(), 3), (g.Get<HudWorlds>(), 3), (g.Get<HudEndTurn>(), 5), (g.Get<HudGoal>(), 5) }) if (p.IsVisibleInTree()) keep.Add((p.GetGlobalRect(), w));
+            if (aim is { } a) spots.AddRange([new(a.End.X + gap, a.GetCenter().Y - size.Y / 2), new(a.Position.X - gap - size.X, a.GetCenter().Y - size.Y / 2), new(a.GetCenter().X - size.X / 2, a.End.Y + gap), new(a.GetCenter().X - size.X / 2, a.Position.Y - gap - size.Y), new(a.Position.X, a.End.Y + gap), new(a.Position.X, a.Position.Y - gap - size.Y), new(a.Position.X - gap - size.X, clear.End.Y - size.Y), new(a.End.X + gap, clear.End.Y - size.Y)]); if (aim is { } b && step!.Hover) spots.Add(new(b.Position.X, b.End.Y + Reads + 14));   // below the tooltip
+            var keep = new List<(Rect2 Area, float Weight)>(); if (aim is { } x) keep.Add((x.Grow(22), 30)); if (step!.Hover && aim is { } over) keep.Add((new Rect2(over.Position.X, over.End.Y, 460, Reads), 20)); foreach (var p in g.GetChildren().OfType<Popover>().Where(p => p.Visible)) keep.Add((p.GetGlobalRect(), 14)); if (Side() is { } side) keep.Add((side, step!.Panel || g.Selected >= 0 ? 9 : 4));
+            foreach (var (p, w) in new (GamePanel, float)[] { (g.Get<HudTop>(), 4), (g.Get<HudColors>(), step!.Chapter == 3 ? 9 : 3), (g.Get<HudOrders>(), 3), (g.Get<HudWorlds>(), 3), (g.Get<HudEndTurn>(), 5), (g.Get<HudGoal>(), 5), (g.Get<HudPath>(), 6) }) if (p.IsVisibleInTree()) keep.Add((p.GetGlobalRect(), w));
             // The middle of the globe should stay free, and the card should not wander without need.
             var globe = new Rect2(clear.GetCenter() - new Vector2(1, 1) * clear.Size.Y * .3f, new Vector2(1, 1) * clear.Size.Y * .6f); keep.Add((globe, step!.Globe || way is { Province: >= 0 } ? 2 : .8f)); if (step.Ways().FirstOrDefault()?.Province is >= 0 and var r && g.Map.Where(r) is { } m) keep.Add((new Rect2(m - new Vector2(Pin, Pin), new(2 * Pin, 2 * Pin)), 8));
             float Cost(Rect2 c) => keep.Sum(k => { var o = k.Area.Intersection(c); return o.Size.X * o.Size.Y * k.Weight / 100; }) + (aim is { } t ? Between(c, t) * .55f : 0) + (placed ? c.Position.DistanceTo(at) * .12f : 0);

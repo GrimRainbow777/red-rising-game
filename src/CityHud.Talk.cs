@@ -40,7 +40,7 @@ public partial class CityHud
     /// <summary>The pointer is over the city. Says whether it rests on a person, or on the one who is speaking.</summary>
     bool Meet(Vector2 at, Vector3? ground, (Vector3 From, Vector3 Way) ray)
     {
-        held = false; if (stage.Life is not { } life || stage.Eye is not { } eye || eye.Away > Reach * 1.3f || spots.Any(s => s.Value.Alpha > .2f && s.Value.At.DistanceTo(at) < 19) || menu.Visible && menu.GetRect().HasPoint(at)) return false;
+        held = false; if (stage.Life is not { } life || stage.Eye is not { } eye || eye.Away > Reach * 1.3f || spots.Any(s => s.Value.Alpha > .2f && Hits(s.Key, s.Value.At, at)) || menu.Visible && menu.GetRect().HasPoint(at)) return false;
         var met = life.Met(ray.From, ray.Way, Math.Min(Reach, ground is { } g ? g.DistanceTo(ray.From) + 1.5f : Reach), stage.Clock); if (met is { } m && Screened(ray.From, m.Feet + new Vector3(0, 1.2f, 0))) met = null;
         // They walk on while they speak, so whoever has been met keeps the word until the pointer goes away.
         if (met == null) { if (talker == null || bubble.Modulate.A < .1f || mouth.DistanceTo(at) > 34) return false; } else if (talker == null || met.Value.Who.Id != talker.Id && (asked == 0 || mouth.DistanceTo(at) > 34)) { Speak(met.Value.Who, 0, 3); wait = .16f; }

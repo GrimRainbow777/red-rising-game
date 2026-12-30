@@ -50,6 +50,8 @@ public partial class Hints : Control
     readonly GameScreen g = null!; readonly PanelContainer card = new(); double left, rest = 1.5; Note? now; int told;
     public Hints() { }
     public Hints(GameScreen game) { g = game; MouseFilter = MouseFilterEnum.Ignore; }
+    /// <summary>Where the note lies just now. The markers of a city stand clear of it.</summary>
+    public Rect2 Lies => card.Visible ? card.GetGlobalRect() : default;
     /// <summary>Notes are for one player alone. Several people at one screen can ask each other.</summary>
     public static bool Wanted(GameScreen g) => Teach.Hints && g.Match.Lesson == null && !g.V.Over && g.Match.HumanSeats.Count == 1;
     public override void _Ready() { this.Fill(); this.Add(card).Visible = false; var s = Kit.Slab(12); s.ShadowSize = 18; card.AddThemeStyleboxOverride("panel", s); }

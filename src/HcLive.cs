@@ -159,7 +159,7 @@ public partial class HcLive : Control
         {
             var line = taken ? Hc.Live with { A = .85f } : signal == Signal.Bought && !own ? Ui.Accent with { A = .8f } : White; Bezel(on, all, p); on.DrawRect(p, line, false, 1); var o = p.Grow(5); foreach (int x in new[] { 0, 1 }) foreach (int y in new[] { 0, 1 }) { const float l = 22, t = 2; var c = o.Position + o.Size * new Vector2(x, y); on.DrawRect(new(x == 0 ? c.X : c.X - l, y == 0 ? c.Y : c.Y - t, l, t), Colors.White); on.DrawRect(new(x == 0 ? c.X : c.X - t, y == 0 ? c.Y : c.Y - l, t, l), Colors.White); }   // the corners of the holoCan stand on its black rim
             // A little shade under the words at the top.
-            if (!own) { Shade(on, new(p.Position, new(p.Size.X, 92)), .50f, 0); Shade(on, new(p.Position.X, p.End.Y - Foot - 150, p.Size.X, 150), 0, .55f); if (!first) Head(on, p); }
+            ((ShaderMaterial)glass.Material).SetShaderParameter("words", bar / Size.Y); if (!own) { if (bar == 0) Shade(on, new(p.Position, new(p.Size.X, 92)), .50f, 0); Shade(on, new(p.Position.X, p.End.Y - Foot - 150, p.Size.X, 150), 0, .55f); if (!first) Head(on, p); }
         }
         Steps(on, p); if (!first && !own && signal == Signal.Bought && !taken && bar == 0) Gift(on, p.End.X - 24, p.Position.Y + 92);
         if (power > 0) { float h = p.Size.Y * (1 - dark) * .5f; on.DrawRect(new(0, 0, Size.X, p.GetCenter().Y - h), Colors.Black with { A = Math.Min(1, dark * 1.4f) * (form == Form.Own ? .0f : 1) }); on.DrawRect(new(0, p.GetCenter().Y + h, Size.X, Size.Y), Colors.Black with { A = Math.Min(1, dark * 1.4f) * (form == Form.Own ? .0f : 1) }); }
