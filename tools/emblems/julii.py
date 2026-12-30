@@ -169,11 +169,11 @@ def small(r):
     """For 16 to 40 pixels: a disk with two half closed eyes that weep, broad rays, the spear above and below."""
     o = np.linspace(0, 6.2832, 60, endpoint=False); C = np.array([512, 452.]); at = lambda a, d: C + d * np.array([math.sin(math.radians(a)), -math.cos(math.radians(a))])
     with r.both():
-        for a, d, w in ((26, 470, 74), (54, 610, 84), (83, 500, 74), (111, 450, 66), (139, 420, 56)): r.stroke(np.array([at(a, 236), at(a, d)]), lambda t, w=w: w * (1 - t) + .5, ink=20)
-    r.shape(np.stack([C[0] + 250 * np.cos(o), C[1] + 256 * np.sin(o)], 1), 26)
+        for a, d, w in ((26, 470, 74), (54, 610, 84), (83, 500, 74), (111, 450, 66), (139, 420, 56)): r.stroke(np.array([at(a, 236), at(a, d)]), lambda t, w=w: w * (1 - t) + .5, ink=16)
+    r.shape(np.stack([C[0] + 250 * np.cos(o), C[1] + 256 * np.sin(o)], 1), 13)
     r.shape("476,-30! 548,-30! 548,236! 476,236!", 24); r.shape("512,1050! 400,800 440,690! 584,690! 624,800", 26)
     with r.both(): r.hole("550,414! 594,436 640,444 690,434 738,404! 726,458 690,490 640,500 590,488"); r.hole("648,520! 664,570 682,610 678,646 648,664 618,646 614,610 632,570")
-    r.hole("456,624 512,612 568,624 512,646")
+    r.hole("432,618! 478,596 512,606 546,596 592,618! 552,650 512,660 472,650")
 
 # ------------------------------------------------ metal and enamel
 STUFFS = {"blade": ((1.0, .34, .050), 1, .24, 0, 1.0), "outer": ((.78, .13, .018), 1, .27, 0, 1.0), "inner": ((1.0, .36, .060), 1, .28, 0, 1.0), "light": ((1.0, .50, .13), 1, .28, 0, 1.0), "skin": ((1.0, .58, .21), 1, .34, 0, .8), "lips": ((.95, .36, .10), 1, .26, 0, .7), "lash": ((.16, .03, .01), 1, .3, 0, .5),
