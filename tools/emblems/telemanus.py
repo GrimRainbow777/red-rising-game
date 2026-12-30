@@ -16,20 +16,20 @@ def sway(p, q, a=-.10, b=.24):
     """The line of a lock from its root p to its tip q. a and b push its first and last third to the side (positive: clockwise)."""
     p, q = np.array(p, float), np.array(q, float); d = q - p; n = np.array([-d[1], d[0]]); return bezier(p, p + d * .34 + n * a, p + d * .70 + n * b, q, n=48)
 
-def lock(r, line, wide, base, strands=4, high=.95, belly=.27, ink=3, depth=.15, ridge=.22, groove=7, **more):
+def lock(r, line, wide, base, strands=4, high=.95, belly=.27, ink=3, depth=.15, ridge=.22, groove=7, root=.46, dive=26, **more):
     """A sleek lock: few hairs, a clear back, a long tip. Its root dives below the skin."""
-    f = flame(belly, .46, 1.08); base = list(np.atleast_1d(base)); base = [base[0] - 26] + (base[1:] or base); r.stroke(line, lambda t: wide * f(t), lambda t: wide * high * (.2 + .8 * f(t)), base, strands=strands, depth=depth, ridge=ridge, groove=groove, reach=4, fade=True, ink=ink, **more)
+    f = flame(belly, root, 1.08); base = list(np.atleast_1d(base)); base = [base[0] - dive] + (base[1:] or base); r.stroke(line, lambda t: wide * f(t), lambda t: wide * high * (.2 + .8 * f(t)), base, strands=strands, depth=depth, ridge=ridge, groove=groove, reach=4, fade=True, ink=ink, **more)
 
-def tuft(r, p, q, wide, base, a=-.10, b=.24, split=1, low=8):
+def tuft(r, p, q, wide, base, a=-.10, b=.24, split=1, low=8, **more):
     """A lock with a thinner one that parts from it below (split 1), above (-1) or on both sides (2)."""
     p, q = np.array(p, float), np.array(q, float); d = q - p; n = np.array([-d[1], d[0]]) / np.hypot(*d); under = [v - low for v in np.atleast_1d(base)]
-    for e in () if getattr(r, "gap", None) else {2: (-1, 1), 0: ()}.get(split, (split,)): lock(r, sway(p + n * e * wide * .45, p + d * .80 + n * e * wide * 1.05, a, b + .03), wide * .62, under, strands=3)
-    lock(r, sway(p, q, a, b), wide, base)
+    for e in () if getattr(r, "gap", None) else {2: (-1, 1), 0: ()}.get(split, (split,)): lock(r, sway(p + n * e * wide * .45, p + d * .80 + n * e * wide * 1.05, a, b + .03), wide * .62, under, strands=3, **more)
+    lock(r, sway(p, q, a, b), wide, base, **more)
 
-def tier(r, locks, base, a=-.10, b=.24, split=1, z=1.0):
+def tier(r, locks, base, a=-.10, b=.24, split=1, z=1.0, **more):
     """One tier of fur: root, tip, width. Every second lock lies on top of its neighbors."""
     for i, (x, y, u, v, w) in sorted(enumerate(locks), key=lambda e: (e[0] % 2, e[0])):
-        with half(r, z): tuft(r, (x, y), (u, v), w, base, a, b, split)
+        with half(r, z): tuft(r, (x, y), (u, v), w, base, a, b, split, **more)
 def coat(r, locks, base, a=-.08, b=.20, split=1):
     """A tier that lies like shingles: written from the ear down to the chin, laid from the chin up."""
     for x, y, u, v, w in locks[::-1]:
@@ -65,7 +65,7 @@ def ears(r):
             r.tint("214,130! 226,166! 262,146 268,196! 299,196 298,96 260,90", "tip")
         # Hair inside the ear: long locks from the inner edge, the lower ones on top.
         r.stuff = "tuft"
-        for p, q, w in (((112, 236), (208, 168), 8), ((100, 254), (232, 164), 10), ((92, 272), (246, 184), 11), ((88, 290), (256, 212), 12), ((88, 308), (260, 244), 12), ((94, 326), (256, 278), 12), ((104, 342), (246, 308), 12), ((118, 356), (228, 336), 11)): tuft(r, p, q, w, (58, 84, 80, 48), -.15, .19, -1, 5)
+        for p, q, w in (((92, 262), (208, 156), 11), ((92, 288), (238, 152), 13), ((98, 312), (255, 166), 14), ((108, 334), (264, 194), 15), ((122, 352), (268, 226), 15), ((140, 368), (267, 260), 15), ((160, 382), (260, 292), 14), ((182, 394), (248, 324), 13)): tuft(r, p, q, w, (54, 80, 80, 46), -.12, .17, 2, 6)
         # The edges: locks that climb to the dark tip.
         r.stuff = "ruff"
         for p, q, w in (((146, 194), (232, 136), 10), ((104, 236), (182, 164), 12), ((66, 284), (142, 204), 13), ((286, 270), (293, 168), 10), ((270, 316), (293, 214), 12), ((246, 360), (283, 262), 13), ((216, 386), (260, 300), 13)): lock(r, sway(p, q, .06, .10 if q[0] < 240 else -.14), w, (86, 96, 96, 84), strands=4)
@@ -96,8 +96,8 @@ def face(r):
 
 def fur(r):
     """Short engraved hair that follows the bones of the face."""
-    on = (r.H > 0).astype(F); way = r.flow([(512, 560, 0, -1), (512, 420, 0, -1), (512, 330, 0, -1), (560, 330, .4, -1), (620, 330, .9, -.8), (640, 380, 1, -.2), (560, 380, .5, -.9), (540, 500, .15, -1), (566, 480, .8, .5), (600, 470, 1, .1), (620, 520, 1, .6), (560, 560, .6, .9), (540, 610, .9, .3), (512, 670, 0, 1), (550, 670, .5, 1)])
-    r.comb(way, .5, cv2.GaussianBlur(on, (0, 0), 2 * r.k) * on, length=40, grain=2.4)
+    on = (r.H > 0).astype(F); way = r.flow([(512, 560, 0, -1), (512, 420, 0, -1), (512, 330, 0, -1), (560, 330, .4, -1), (620, 330, .9, -.8), (640, 380, 1, -.2), (560, 380, .5, -.9), (540, 500, .15, -1), (566, 480, .8, .5), (600, 470, 1, .1), (620, 520, 1, .6), (560, 560, .6, .9), (540, 610, .9, .3), (512, 672, 1, 0), (540, 668, 1, -.2), (572, 645, .9, -.6), (594, 600, .5, -1), (606, 550, .3, -1)])
+    r.comb(way, .4, cv2.GaussianBlur(on, (0, 0), 2 * r.k) * on, length=44, grain=2.0)
 
 def eyes(r):
     """Slanted, with a slit. The lower lid is pushed up by the cheek: he smiles, and he measures you."""
@@ -122,12 +122,13 @@ def mouth(r):
     """The lip runs from below the nose along the muzzle up into the cheek: a grin. One corner is open and shows a tooth."""
     r.stuff = "pale"
     with mid(r, Z):
-        r.carve("0,642 -22,654 -46,646 -68,616 -84,578 -96,542 -108,526", (3, 5, 6, 6, 5, 4, 2), (12, 20, 22, 20, 16, 12, 2)); r.raise_("-8,636 -38,634 -58,608 -74,574 -86,540", (4, 6, 6, 5, 2), (2, 7, 8, 6, 1))
+        r.stroke("-6,664 -36,670 -64,650 -86,612 -102,568 -112,526", (5, 9, 10, 10, 8, 2), (6, 11, 12, 12, 10, 2), (98, 98, 96, 94, 98, 106), k=8, how="join", steep=1.6)     # lips that touch
+        r.carve("0,644 -24,656 -50,647 -73,616 -90,576 -106,532 -120,520", (3, 4, 4.5, 4.5, 4, 4, 2), (12, 16, 18, 18, 16, 12, 2)); r.raise_("-8,636 -40,637 -62,608 -78,570 -93,532", (4, 6, 6, 5, 2), (2, 7, 8, 7, 1))
         r.press("4,644! 28,655 52,642 70,612 86,572 110,524! 110,570 94,620 68,660 38,684 14,680", 0, soft=6, floor=70, stuff="mouth", ink=True)
         r.stuff = "teeth"
-        for x, y, l in ((88, 566, 21), (79, 588, 24), (68, 611, 28)): r.stroke([(x - 4, y - 8), (x + 8, y + l * .4), (x + 8, y + l + 3)], lambda t: 9 * (1 - t) ** .7 + .4, lambda t: 10 * (1 - t) ** .5 + 1, 106, groove=3, ink=2)
-        r.stroke("24,690 22,674 26,655", lambda t: 7 * (1 - t) ** .7 + .4, lambda t: 8 * (1 - t) ** .5 + 1, 94, groove=3, ink=2)
-        r.stroke("42,634 51,664 46,702", lambda t: 12 * (1 - t) ** .6 + .5, lambda t: 15 * (1 - t) ** .5 + 1, (132, 140, 134), groove=4, ink=2.5, ridge=.25)
+        for x, y, l in ((86, 572, 26), (73, 602, 32)): r.stroke([(x - 4, y - 8), (x + 8, y + l * .4), (x + 8, y + l + 3)], lambda t: 9 * (1 - t) ** .7 + .4, lambda t: 10 * (1 - t) ** .5 + 1, 106, groove=3, ink=2, fade=True)
+        r.stroke("23,684 22,672 26,655", lambda t: 7 * (1 - t) ** .7 + .4, lambda t: 8 * (1 - t) ** .5 + 1, 94, groove=0, ink=2)
+        r.stroke("42,634 51,664 46,702", lambda t: 12 * (1 - t) ** .6 + .5, lambda t: 15 * (1 - t) ** .5 + 1, (124, 142, 134), groove=5, ink=2.5, ridge=.25, fade=True)
         r.stuff = "pale"; r.stroke("0,640 28,648 51,633 69,603 84,565 110,520", (5, 8, 9, 8, 7, 2), (6, 11, 11, 10, 8, 2), (152, 150, 142, 134, 124, 112), k=5, how="join", steep=1.6)
         r.stroke("10,682 38,690 70,665 98,622 113,572 114,524", (3, 6, 7, 7, 6, 2), (4, 8, 9, 9, 8, 2), (96, 96, 96, 96, 98, 106), k=5, how="join", steep=1.6)
     with half(r, Z):
@@ -135,13 +136,56 @@ def mouth(r):
             for x, y in row: r.carve([(x, y - 1), (x + .1, y + 1)], 2.4, 5)
 
 def crown(r):
-    """Hair that runs from the brows back over the skull and sweeps out to the ears."""
-    r.stuff = "ruff"; tier(r, [(20, 330, 26, 208, 13), (50, 326, 72, 212, 13), (76, 328, 116, 236, 13), (98, 338, 160, 262, 13)], (100, 114, 104, 66), .06, -.18, 1, Z)
-    r.stuff = "copper"; tier(r, [(10, 374, 12, 236, 12), (34, 362, 48, 240, 12), (58, 353, 92, 256, 12), (82, 347, 134, 278, 12), (106, 344, 176, 300, 12), (130, 348, 214, 322, 12)], (116, 136, 128, 88), .06, -.18, 1, Z)
-    with mid(r, Z): lock(r, sway((0, 396), (0, 262), 0, 0), 12, (132, 148, 140, 112))
+    """Hair that runs from the brows back over the skull and sweeps out to the ears. The brow lies on the roots."""
+    more = dict(root=.16, belly=.42, dive=36)
+    r.stuff = "ruff"; tier(r, [(22, 332, 27, 206, 15), (52, 328, 74, 210, 15), (78, 330, 118, 234, 15), (100, 338, 162, 260, 15)], (102, 118, 108, 66), .06, -.18, 1, Z, **more)
+    r.stuff = "copper"; tier(r, [(12, 392, 13, 238, 14), (34, 384, 49, 240, 15), (56, 372, 94, 256, 15), (80, 364, 138, 276, 15), (104, 358, 180, 298, 15), (130, 354, 216, 322, 13)], (118, 140, 132, 88), .06, -.18, 1, Z, **more)
+    with mid(r, Z): lock(r, sway((0, 420), (0, 260), 0, 0), 13, (140, 152, 142, 112), **more)
+    with half(r, Z): r.stroke("20,444 29,412 50,382 84,357 128,343 172,338 208,322", (1, 6, 12, 14.5, 12, 7, .5), (1, 7, 14, 17, 14, 8, 1), (152, 150, 142, 136, 128, 120, 110), strands=5, depth=.16, ridge=.2, groove=7, reach=4, ink=3)
 
 def draw(r):
     back(r); ears(r); ruff(r); bib(r); face(r); crown(r); cheeks(r)
+
+# ------------------------------------------------ one color
+def mark(r):
+    """The fox in one color: fewer and larger locks than on the relief, the face in few shapes."""
+    coat(r, [(110, 346, 284, 338, 25), (110, 392, 252, 408, 25), (106, 440, 218, 476, 25), (98, 494, 178, 550, 24), (86, 546, 140, 622, 23), (70, 596, 100, 696, 22), (42, 632, 58, 766, 21)], 0)
+    coat(r, [(90, 510, 146, 536, 17), (84, 548, 118, 602, 17), (62, 600, 76, 690, 17), (26, 636, 31, 780, 17)], 0)
+    with mid(r): lock(r, sway((0, 640), (0, 838), 0, 0), 19, 0)
+    with half(r):
+        r.shape(EAR, 5); r.hole("112,300 134,252 180,206 226,172 258,158! 264,198 256,254 238,300 206,344 150,346")
+        for p, q, w in (((92, 284), (236, 168), 17), ((102, 324), (258, 208), 18), ((130, 356), (256, 262), 18)): lock(r, sway(p, q, -.12, .17), w, 0)
+    skull = [(0, 296), (50, 286), (100, 296), (160, 318), (214, 336), (200, 372), (150, 400), (0, 400)]
+    with mid(r, Z): r.shape(skull + [(-x, y) for x, y in skull[-2:0:-1]], 6)
+    face = [(0, 372), (60, 350), (112, 336), (170, 334), (158, 392), (130, 440), (118, 480), (116, 524), (108, 576), (88, 630), (58, 674), (30, 694), (0, 700)]
+    with mid(r, Z): r.shape(face + [(-x, y) for x, y in face[-2:0:-1]], 6)
+    coat(r, [(78, 456, 214, 402, 18), (82, 486, 190, 468, 18)], 0)
+    with half(r): lock(r, sway((50, 440), (222, 352), .13, .17), 18, 0)
+    coat_ = [(20, 368, 26, 216, 17), (58, 352, 90, 228, 17), (96, 343, 162, 262, 17), (130, 344, 214, 312, 16)]
+    for x, y, u, v, w in coat_[::-1]:
+        with half(r, Z): lock(r, sway((x, y), (u, v), .06, -.18), w, 0)
+    with mid(r, Z): lock(r, sway((0, 400), (0, 250), 0, 0), 14, 0)
+    with half(r, Z):
+        r.hole("36,440! 44,410 76,376 122,360 168,350! 146,394 112,422 74,437"); r.cut("28,424 40,378 78,344 124,332 172,328", (1, 5, 6, 6, 1))
+        r.shape("64,420! 68,396 94,371 124,365 126,386 106,408 80,419", 0); r.cut("95,362 97,392 92,422", (1, 5.5, 1))
+        r.cut("24,574 23,536 25,490 36,448", (3, 5, 5, 1)); r.cut("70,466 80,510 74,548 58,570", (1, 6, 5, 1))
+        for x, y in ((42, 603), (57, 594), (36, 622), (53, 614)): r.hole(ring(x, y, 3.6, 12))
+    with mid(r, Z):
+        r.hole("0,566 20,561 38,570 38,590 23,608 0,620 -23,608 -38,590 -38,570 -20,561"); r.cut("0,612 0,648", 3.5)
+        r.cut("0,644 -24,658 -52,648 -75,616 -92,576 -108,532 -126,512", (4, 6, 7, 7, 6, 5, 1))
+        r.hole("-2,642! 28,655 52,642 70,612 86,572 114,514! 114,570 98,624 72,666 40,688 14,680")
+        r.line("42,632 53,660 48,698", lambda t: 13 * (1 - t) ** .6 + .5, 5); r.line("76,584 88,610 87,626", lambda t: 9 * (1 - t) ** .7 + .4, 4)
+
+def small(r):
+    """For 16 to 40 pixels: two great ears, two slanted eyes, the mask and the nose."""
+    def h(p): return [(x, y) for x, y in p] + [(1024 - x, y) for x, y in p[::-1]]
+    q = [tuple(v) for v in curve("512,336 590,318 640,250 740,130 906,8! 948,150 930,300 902,400! 1000,452! 930,520 896,540! 948,610! 858,668 820,684! 846,762! 752,800 700,806! 690,880! 600,930 512,1016!")]; r.shape(h(q), 0)
+    with r.both():
+        r.hole("690,330! 760,224 862,132! 880,240 846,356! 770,372")
+        r.hole("574,590! 604,510 690,452 806,436! 772,530 690,590")
+        r.cut("574,612 566,700 582,776", (3, 12, 4))
+        r.cut("836,560 760,640 690,680 640,760", (3, 13, 12, 3))
+    r.hole("512,776 560,770 596,796 578,846 512,888 446,846 428,796 464,770")
 
 # ------------------------------------------------ badge
 import badge as _b
