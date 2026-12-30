@@ -40,19 +40,25 @@ def cap(n_ring, n_seg, angles):
 
 IRIS = 6.7      # radius of the colored disc in mm, a little more than life so that the Color reads in a small picture
 
+def close3(P, q):
+    from scipy.spatial import cKDTree
+    return cKDTree(q).query(P)[0]
+
 def eye(co, s, p, look, seed=0, pupil=.36):
     """The ball for one side. look = direction in the space of the head (unit vector), p.iris = (inner, outer, rim) as #hex."""
     c, r = ball(co, s); R = r * 1000; ti = np.arcsin(IRIS / R); th = np.r_[np.linspace(.004, ti, 56), np.linspace(ti * 1.03, 1.75, 44)]; d, F, T, A = cap(len(th), 220, th); q = T / ti; inside = q <= 1.0001
     # the disc: a shallow bowl behind the window, deepest at the hole
     rad = np.full(len(T), R); y = np.where(inside, R * np.cos(ti) - .35 - .55 * (1 - q) * 1.2, R * np.cos(T)); P = np.stack([np.where(inside, np.sin(ti) * R * q, R * np.sin(T)) * np.sin(A), -y, np.where(inside, np.sin(ti) * R * q, R * np.sin(T)) * np.cos(A)], 1)
     # fibers: thin rays that part and meet, brighter around the hole, dark at the border
-    r0 = np.random.default_rng(seed + (0 if s == "l" else 1)); inner, outer, rim = (lin(h) for h in p.iris); k = np.stack([np.cos(A) * 6, np.sin(A) * 6, q * .9], 1); fib = Noise.at(k * 8, 9, seed + 41) * .5 + Noise.at(k * [22, 22, 3], 9, seed + 42) * .42 + Noise.at(k * [46, 46, 4], 9, seed + 43) * .25
+    r0 = np.random.default_rng(seed + (0 if s == "l" else 1)); inner, outer, rim = (lin(h) for h in p.iris[:3]); k = np.stack([np.cos(A) * 6, np.sin(A) * 6, q * .9], 1); fib = Noise.at(k * 8, 9, seed + 41) * .5 + Noise.at(k * [22, 22, 3], 9, seed + 42) * .42 + Noise.at(k * [46, 46, 4], 9, seed + 43) * .25
     zone = smooth(.38, .95, q + .06 * Noise.at(k * 6, 9, seed + 44)); col = inner * (1 - zone[:, None]) + outer * zone[:, None]; col = col * np.clip(1 + .52 * fib, .25, 2.2)[:, None]; collar = np.exp(-((q - .52 - .03 * Noise.at(k * 9, 9, seed + 45)) / .07) ** 2); col = col * (1 + .45 * collar[:, None])
-    dark = smooth(.80, 1.0, q); col = col * (1 - dark[:, None] * .88) + rim * .25 * dark[:, None] * .88; hole = 1 - smooth(pupil * .93, pupil * 1.05, q + .012 * Noise.at(k * 16, 9, seed + 46)); col = col * (1 - hole[:, None]) + .002 * hole[:, None]
+    if len(p.iris) > 3: b = .97 * np.exp(-((q - .81 - .03 * Noise.at(k * 7, 9, seed + 49)) / .13) ** 2)[:, None]; col = col * (1 - b) + lin(p.iris[3]) * np.clip(1 + .5 * fib, .4, 1.8)[:, None] * b      # a ring of a second color
+    dark = smooth(.88 if len(p.iris) > 3 else .80, 1.0, q); col = col * (1 - dark[:, None] * .88) + rim * .25 * dark[:, None] * .88; hole = 1 - smooth(pupil * .93, pupil * 1.05, q + .012 * Noise.at(k * 16, 9, seed + 46)); col = col * (1 - hole[:, None]) + .002 * hole[:, None]
     # the white: never white. Yellowish and red towards the corners, thin veins, a soft gray border around the disc
-    D = d * 15; ves = np.maximum(Noise.at(D * [1, 1, 2.6], 4, seed + 47), 0) * .5 + np.maximum(1 - abs(Noise.at(D * [.7, 1, 2.2], 5, seed + 48)) * 7, 0); far = smooth(ti * 1.2, 1.15, T); w = np.array([.66, .63, .585]) * (1 - .10 * far[:, None]); w = w * (1 - np.clip(ves * far * (.35 + .6 * p.tired), 0, 1)[:, None] * [.10, .42, .42]); edge = 1 - smooth(1.0, 1.16, q); w = w * (1 - edge[:, None] * .6) + np.array([.10, .10, .10]) * edge[:, None] * .6
+    D = d * 15; ves = np.maximum(Noise.at(D * [1, 1, 2.6], 4, seed + 47), 0) * .5 + np.maximum(1 - abs(Noise.at(D * [.7, 1, 2.2], 5, seed + 48)) * 7, 0); far = smooth(ti * 1.2, 1.15, T); w = np.array([.60, .57, .53]) * (1 - .10 * far[:, None]); w = w * (1 - np.clip(ves * far * (.35 + .6 * p.tired), 0, 1)[:, None] * [.10, .42, .42]); edge = 1 - smooth(1.0, 1.16, q); w = w * (1 - edge[:, None] * .6) + np.array([.10, .10, .10]) * edge[:, None] * .6
     if p.eyewhite: w = w * 0 + lin(p.eyewhite)
-    col = np.where(inside[:, None], col, w); rough = np.where(inside, .4, .16); M = facing(look); o = base.mesh(f"eye_{s}", (P / 1000) @ M.T + c, F); set_attr(o.data, "col", np.clip(col, 0, .95)); set_attr(o.data, "shine", np.where(inside, p.glint, 0.)); set_attr(o.data, "lit", np.where(inside, 1. - hole, 0.) * (1 - .8 * dark))
+    col = np.where(inside[:, None], col, w); rough = np.where(inside, .4, .16); M = facing(look); W = (P / 1000) @ M.T + c; lid = close3(W, resample(co[side(UP_IN, s)], 80)) * 1000; col = col * (1 - (.62 * np.exp(-(lid / 2.3) ** 2) + .16 * np.exp(-(lid / 5) ** 2)))[:, None]      # the lid throws its shade on the ball
+    o = base.mesh(f"eye_{s}", W, F); set_attr(o.data, "col", np.clip(col, 0, .95)); set_attr(o.data, "shine", np.where(inside, p.glint, 0.)); set_attr(o.data, "lit", np.where(inside, 1. - hole, 0.) * (1 - .8 * dark))
     m, nt, b = material("eye", Roughness=.3); L = nt.links; L.new(attr(nt, "col"), b.inputs["Base Color"]); L.new(attr(nt, "col"), b.inputs["Emission Color"]); mu = nt.nodes.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(attr(nt, "lit", "Fac"), mu.inputs[0]); mu.inputs[1].default_value = p.glow; L.new(mu.outputs[0], b.inputs["Emission Strength"]); L.new(attr(nt, "shine", "Fac"), b.inputs["Metallic"]); b.inputs["Subsurface Weight"].default_value = .0; b.inputs["Specular IOR Level"].default_value = .2; o.data.materials.append(m)
     # the clear window over it and the film of tears over everything: only a reflection, light goes through untouched
     tw = np.r_[np.linspace(.004, ti * 1.25, 30), np.linspace(ti * 1.3, 1.75, 30)]; d, F, T, A = cap(len(tw), 96, tw); q = T / (ti * 1.12); h = R + .09 + 1.25 * np.maximum(0, 1 - q ** 2) ** 1.25; g = base.mesh(f"tears_{s}", d * h[:, None] / 1000 @ M.T + c, F); g.data.materials.append(clear()); g.visible_shadow = False
