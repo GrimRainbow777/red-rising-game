@@ -53,7 +53,7 @@ def wing(r, seed=0):
     # The alula, three small feathers on the wrist.
     for k in range(3): feather(r, (712 + k * 4, 198 + k * 6), (822 - k * 26, 190 + k * 16), 10.5, 58 - k * 3, 9, .10, vane(.7, .3, .5, 1.6), barbs(6, .07, .3), ink=3, groove=5)
     # A row of small feathers over the arm, and the hem along the bone.
-    r.stuff = "silver"
+    r.stuff = "armor"
     for off, count, size, z in ((26, 10, 17, 58),):
         for i in range(count - 1, -1, -1):
             t = .76 - (i + (.5 if off < 30 else 0)) / count * .70; p = along(bone, t); e = along(bone, t + .02); d = e - p; d /= np.hypot(*d); n = np.array([-d[1], d[0]]); m = n * .86 + d * .5; q = p + n * off * .9
@@ -92,7 +92,7 @@ def body(r):
         r.blob(512, 418, 95, 98, 130, 88, k=20); r.blob(512, 505, 54, 66, 112, 64, k=24); r.stroke("478,250 484,310 512,380", (46, 58, 84), (62, 68, 82), (14, 20, 42), how="join", k=24); skin = Skin(r)
         for row in range(11, 0, -1):
             y = 332 + row * 21; n = max(1, int(round(w(y + 14) * 2 / 26))); n += (n + row) % 2
-            for k in sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2)): u = (k - (n - 1) / 2) * 27; r.stuff = "cover" if abs(u) > .62 * w(y + 14) or row > 9 else "silver"; scale(r, 512 + u * .98, y, 90 - u * .30, 37, 15, 8, surface=armor, tip=.36, point=1.5, skin=skin, least=46 if row > 8 and abs(u) < 30 else -20)
+            for k in sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2)): u = (k - (n - 1) / 2) * 27; r.stuff = "cover" if abs(u) > .62 * w(y + 14) or row > 9 else "armor"; scale(r, 512 + u * .98, y, 90 - u * .30, 37, 15, 8, surface=armor, tip=.36, point=1.5, skin=skin, least=46 if row > 8 and abs(u) < 30 else -20)
         r.stuff = "silver"; hackles(r, skin)
 
 def hackles(r, skin):
@@ -108,7 +108,7 @@ def thigh(r):
         r.stroke("488,486 452,530 444,576 472,622", (23, 34, 26, 11), (30, 42, 34, 16), (72, 74, 70, 66), groove=0); skin = Skin(r)
         for row in range(6, -1, -1):
             y = 494 + row * 18; c = float(np.interp(y, (486, 530, 576, 622), (478, 452, 446, 468))); q = float(np.interp(y, (486, 530, 576, 622), (28, 40, 32, 15))); n = max(2, int(round(q * 2 / 21))); n += (n + row) % 2
-            for k in sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2)): u = (k - (n - 1) / 2) * 18.5; r.stuff = "cover" if u < -20 or row > 4 else "silver"; scale(r, c + u, y, 97 - u * .8, 46, 12.5, 6, 7, .3, 1.15, barbs(8, .05, .26, 0, 1.5), skin=skin, groove=4, least=30)
+            for k in sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2)): u = (k - (n - 1) / 2) * 18.5; r.stuff = "cover" if u < -20 or row > 4 else "armor"; scale(r, c + u, y, 97 - u * .8, 46, 12.5, 6, 7, .3, 1.15, barbs(8, .05, .26, 0, 1.5), skin=skin, groove=4, least=30)
 
 def plates(a, s, W):
     """Broad plates across a toe, each with a sharp lower edge."""
@@ -230,11 +230,12 @@ def small(r):
     r.shape("318,176! 414,184 390,96! 500,126 600,116 712,172 770,300 752,420! 706,344 640,330 612,352 706,452! 606,458 562,500 512,556 440,496 356,440! 414,404 312,328! 396,292", 42)
     r.hole("520,224! 622,196 632,244 566,268")
 
-STUFFS = {"steel": ((.46, .52, .64), .96, .27, 0, 1.3), "cover": ((.72, .76, .82), .94, .25, 0, 1.4), "silver": ((.96, .965, .975), .92, .27, 0, 1.5), "beak": ((.86, .89, .94), .90, .19, 0, .8), "ring": ((.05, .06, .09), .6, .3, 0, .8), "maw": ((.006, .010, .028), 0, .7, 0, .4), "tongue": ((.36, .44, .62), .9, .32, 0, .7),
-          "eye": ((1.0, .72, .24), .5, .30, .25, .1), "pupil": ((.002, .002, .003), 0, .6, 0, 0), "leg": ((.74, .77, .82), .95, .27, 0, 1.4), "claw": ((.48, .53, .62), 1, .20, 0, .6), "blade": ((.95, .96, .98), 1, .15, 0, .7), "hilt": ((.50, .55, .64), 1, .28, 0, .8), "rim": ((.76, .79, .84), 1, .22, 0, 1),
+# The silver grows brighter from the flight feathers to the head, so that the face stands out even when the badge is small.
+STUFFS = {"steel": ((.46, .52, .64), .96, .27, 0, 1.3), "cover": ((.72, .76, .82), .94, .25, 0, 1.4), "armor": ((.79, .825, .88), .93, .26, 0, 1.5), "silver": ((.96, .965, .975), .92, .27, 0, 1.5), "beak": ((.86, .89, .94), .90, .19, 0, .8), "ring": ((.05, .06, .09), .6, .3, 0, .8), "maw": ((.014, .020, .046), 1, .5, 0, .4), "tongue": ((.36, .44, .62), .9, .32, 0, .7),
+          "eye": ((1.0, .72, .24), .5, .30, .25, .1), "pupil": ((.004, .004, .006), 1, .4, 0, 0), "leg": ((.74, .77, .82), .95, .27, 0, 1.4), "claw": ((.48, .53, .62), 1, .20, 0, .6), "blade": ((.95, .96, .98), 1, .15, 0, .7), "hilt": ((.50, .55, .64), 1, .28, 0, .8), "rim": ((.76, .79, .84), 1, .22, 0, 1),
           "link": ((.84, .87, .92), .9, .28, 0, 1), "field": ((.010, .058, .36), 1, .30, 1, .5), "channel": ((.006, .022, .11), .5, .5, .2, .4)}
 AGE = {"patina": (.012, .018, .036)}
-LIGHT = 1.36
+LIGHT = 1.42
 def links(r):
     """The links of a razor, cut like diamonds, with a bead between them, in the channel of the rim."""
     r.stuff = "link"
