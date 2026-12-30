@@ -29,7 +29,7 @@ public partial class MenuScreen : Control
     /// <summary>Opens a save. Returns what went wrong, or null when the match has started.</summary>
     public string? Open(string name)
     {
-        try { Main.Start(LocalMatch.Load(name)); return null; }
+        try { Main.Enter(LocalMatch.Load(name)); return null; }
         catch (Exception e) { GD.PushWarning(e.ToString()); return "This file is damaged and cannot be opened."; }
     }
 

@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>
 /// Drives the game from a text file, one command per line, for tests and screenshots. Not part of release builds.
 /// menu [again] (with the drawing of the first time) | planet Mars|none (in the menu: that world alone) | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
-/// window circle|rivals|reforms|news | dialog help|reference|pause|end|handover|fallen [HOUSE]|decide KEY.. | load SAVE | print (turn and orders) | watch (what the replay of this turn shows and how long it takes, then ends it) | orders (computer fills in your orders) | give KIND REGION [FROM [AMOUNT [HOUSE]]] | fake ID [owner=-1] [troops=9] [forts=3] [rising=70] [strike=1] (changes what the map shows, not the match) | endturn | close | calm (ends the replay and puts the question of this turn aside)
+/// window circle|rivals|reforms|news | dialog help|reference|pause|end|handover|fallen [HOUSE]|decide KEY.. | load SAVE | saves N (fills the Load page) | ending Claim|Conquest|Standing|Rising [SEAT] | print (turn and orders) | watch (what the replay of this turn shows and how long it takes, then ends it) | orders (computer fills in your orders) | give KIND REGION [FROM [AMOUNT [HOUSE]]] | fake ID [owner=-1] [troops=9] [forts=3] [rising=70] [strike=1] (changes what the map shows, not the match) | endturn | close | calm (ends the replay and puts the question of this turn aside)
 /// replay [KIND|Strike|Raid|Massacre|Open|Move|Theirs [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
 /// moods GOLD SILVER COPPER BLUE GRAY RED [REBELS] | moods reach (loyalty of the Colors, provinces of the Rising, or everything that a claim needs)
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft [full] (first line only: unpacks the pictures of the map, many times faster without a graphics card. Without "full" the largest ones lose half their size) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
@@ -220,6 +220,20 @@ public partial class Dev : Node
                     G.NextDecision(); break;
                 }
             } break;
+            // saves N : a full shelf for the Load page, with matches of every House, a finished one, a very long name, one of an older version and one that was cut off
+            case "saves":
+            {
+                var maps = Enum.GetValues<MapSize>(); var all = Enum.GetValues<HouseId>(); int many = int.Parse(a[1]);
+                for (int i = 0; i < many; i++)
+                {
+                    var me = all[i % all.Length]; int n = 3 + i % 4; var e = RedRising.Rules.Engine.NewMatch(new MatchConfig { Map = maps[i % maps.Length], Seed = (ulong)i + 3, Turns = i == 2 ? 4 : 40, Seats = [new(me, true), .. all.Where(h => h != me).Take(n - 1).Select((h, k) => new Seat(h, i == 1 && k == 0))] });
+                    for (int t = 0; t < (i == 2 ? 9 : 2 + i * 2) && !e.S.Over; t++) e.Resolve(All(e)); var m = new LocalMatch(e); GD.Print("save ", i == 0 ? m.Keep() : m.SaveAs(i == 3 ? "The night Chryse burned and nobody would say who had given the order" : $"{Lore.Of(me).Name}, turn {e.S.Turn}"));
+                }
+                string home = ProjectSettings.GlobalizePath("user://saves/"); System.IO.File.WriteAllText(home + "An old war.json", "{\"Version\":3,\"Turn\":4}"); System.IO.File.WriteAllText(home + "Cut off.json", "{\"Version\":"); break;
+            }
+            // ending Claim|Conquest|Standing|Rising [SEAT] : the match is over like this, and that seat has won
+            case "ending": G!.Match.Change4Test(s => { s.Outcome = Enum.Parse<Outcome>(a[1]); s.Winner = a[1] == "Rising" ? -1 : a.Length > 2 ? int.Parse(a[2]) : 0; }); G.Reload(); Dialogs.End(G); break;
+            case "pointer": Pointer.Show4Test(a[1], float.Parse(a[2])); break;   // pointer PATH SCALE : its three forms as pictures, which no screenshot shows
             case "load": Main.Start(LocalMatch.Load(a[1])); break;
             case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, city {G.City}, map drawn {G.Map.Visible}, selected {G.Selected}, {G.Map.State4Test}, orders: {string.Join(" | ", G.Orders)}"); if (G.City >= 0) GD.Print("in the city: ", G.GetChildren().OfType<CityStage>().First().State4Test); break;
             case "close": G!.CloseModal(); break;

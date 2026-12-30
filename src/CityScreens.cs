@@ -32,7 +32,6 @@ public sealed partial class CityScreens : SubViewport
     public static Rect2 Part(int channel) => new Rect2(channel % 2 * .5f, 1 + channel / 2 * .5f, .5f, .5f).Grow(-.004f);
 #if DEBUG
     public void Slide4Test(int n) { paper.Four = true; paper.Clock = n * Paper.Stay + 1.4f; }
-    public int Slides4Test => paper.Count4Test;
 #endif
 
     /// <summary>The picture itself: slides that take turns, and a line of news that runs below them.</summary>

@@ -23,6 +23,8 @@ public partial class Main : Control
     public Control? Screen { get; private set; }
     void Show(Control next) { Screen?.QueueFree(); Screen = this.Add(next).Fill(); }
     public void ShowMenu(bool setup = false) => Show(new MenuScreen { Main = this, Setup = setup });
+    /// <summary>The way into a match for a player: a veil closes over the menu, and opens again when everything stands.</summary>
+    public void Enter(LocalMatch m) { if (GetChildren().OfType<Veil>().Any()) return; this.Add(new Veil(m, () => Start(m))); }
     public void Start(LocalMatch m) => Show(new GameScreen { Main = this, Match = m });
     public override void _UnhandledKeyInput(InputEvent e)
     {

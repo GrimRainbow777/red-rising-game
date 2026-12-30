@@ -95,7 +95,7 @@ public static class LessonDialog
         var c = g.Dialog(960); c.AddThemeConstantOverride("separation", 20);
         var (_, list) = Teach.Stage(c, "That is all, dominus", "The rest is practice, luck and good tailoring. If you forget something, Help at the top right knows it. In your first match I will leave you a note now and then.", 264);
         Teach.Learned(list); c.Add(Kit.Rule()); var line = c.Add(Kit.Row(12)); line.Add(Kit.Icon("globe", 22, Ui.Text)); line.Add(Kit.Label("A good first match: Mars, 40 turns, two gentle rivals. It takes an evening.", 16, Ui.Text, wrap: true));
-        var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Play that match", () => g.Main.Start(LocalMatch.New(Teach.First)), look: Look.Primary, icon: "play", tip: "Play that match\nHouse Augustus against House Bellona and House Julii.")).Grow().Min(0, 48);
+        var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Play that match", () => g.Main.Enter(LocalMatch.New(Teach.First)), look: Look.Primary, icon: "play", tip: "Play that match\nHouse Augustus against House Bellona and House Julii.")).Grow().Min(0, 48);
         row.Add(Kit.Button("Choose for myself", () => g.Main.ShowMenu(true), icon: "solar")).Grow().Min(0, 48); row.Add(Kit.Button("Main menu", () => g.Main.ShowMenu(), icon: "back")).Grow().Min(0, 48);
         c.Add(new Keys(k => { if (k == Key.Escape) { Dialogs.End(g); return true; } return false; }));
     }
@@ -105,7 +105,7 @@ public static class LessonDialog
 public partial class OfferPage : MenuPage
 {
     public override void Enter() => Learn();
-    void Learn() => Menu.Main.Start(Teach.Lesson());
+    void Learn() => Menu.Main.Enter(Teach.Lesson());
     // The match that he offers is played on Mars, and there it lies, near and in its colors.
     public override float Silver => .12f; public override Rect2 Sky(Vector2 size) { float d = size.Y * 1.5f; return new(Math.Max(size.X * .61f, Left + 860), (size.Y - d) * .40f, d, d); }
     public override void _Ready()
@@ -115,6 +115,9 @@ public partial class OfferPage : MenuPage
         var say = his.Add(Kit.Label(Teach.Speak("I am Festus, the Copper who runs your household, dominus. This game has many parts, and they are easier one at a time. We play a small match together, and I stay beside you until you have won it. It takes about 45 minutes, and you can stop at any time."), 18, new("e6e6e2"), Ui.Serif, true)); say.AddThemeConstantOverride("line_spacing", 6); his.Add(Kit.Gap(2)); Teach.Address(his); his.Add(Kit.Gap(4));
         var answers = his.Add(Kit.Row(12)); answers.Add(Kit.Button("Yes, teach me", Learn, look: Look.Primary, icon: "play")).Min(230, 50); answers.Add(Kit.Button("No, I will find my own way", () => Menu.Go(new SetupPage()))).Min(260, 50);
         his.Add(Kit.Label("You will find the tutorial in the main menu if you change your mind.", 15, Ui.Dim, wrap: true));
+        // The road ahead: what the match teaches, one sign after the other.
+        var road = col.Add(Kit.Col(18)); road.Min(900).SizeFlagsHorizontal = SizeFlags.ShrinkBegin; road.Add(Kit.Heading("Nine chapters, about five minutes each")); var signs = road.Add(Kit.Row(0));
+        foreach (var c in Guide.Chapters) { var spot = signs.Add(new RichBox()).Min(100); spot.TooltipText = $"{c.Name}\n{c.Goal}"; var one = spot.Add(Kit.Col(9)); one.Add(Kit.Icon(c.Icon, 34, Ui.Text)).SizeFlagsHorizontal = SizeFlags.ShrinkCenter; var name = one.Add(Kit.Label(c.Name, 14, Ui.Dim, wrap: true)).Centred(); name.VerticalAlignment = VerticalAlignment.Top; name.Min(84, 40).SizeFlagsHorizontal = SizeFlags.ShrinkCenter; name.AddThemeConstantOverride("line_spacing", 1); }
     }
 }
 
@@ -123,7 +126,7 @@ public partial class LessonsPage : MenuPage
 {
     SaveInfo? kept; public override float Silver => .12f; public override void Enter() { if (kept != null) GoOn(); else Start(0); }
     void GoOn() { if (Menu.Open(LocalMatch.LessonSave) is { }) { LocalMatch.Delete(LocalMatch.LessonSave); Menu.Go(new LessonsPage()); } }
-    void Start(int chapter) => Menu.Main.Start(Teach.Lesson(chapter));
+    void Start(int chapter) => Menu.Main.Enter(Teach.Lesson(chapter));
     public static SaveInfo? Kept() => LocalMatch.Saves().Find(s => s.Name == LocalMatch.LessonSave && s is { Problem: null, Over: false, Lesson: not null });
     public override void _Ready()
     {

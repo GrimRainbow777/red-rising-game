@@ -149,7 +149,7 @@ public partial class CityHud : Control
         if (Math.Abs(Breadth() - most) > 2 && plan != null) Head(plan, true);
         if (came < 1 && ready > .4f) { came = Math.Min(1, came + dt / 1.1f); Unroll(); }
         if (open != null || talker != null && held) hinted = Math.Min(hinted, .6f);   // whoever has found out needs no more help
-        if (hint.Visible) { hint.Size = hint.GetCombinedMinimumSize(); var path = game?.Get<HudPath>().GetGlobalRect() ?? new(room.GetCenter().X, room.End.Y + 30, 0, 0); hint.Position = new Vector2(path.GetCenter().X - hint.Size.X / 2, path.Position.Y - 10 - hint.Size.Y).Round(); hint.Modulate = new(1, 1, 1, Math.Clamp(hinted, 0, 1) * shown); if ((hinted -= dt) <= 0) hint.Visible = false; } if (sky != null && Sky() is var air && air != sky.Text) { sky.Text = air; bar!.Visible = sky.Visible = air != ""; }
+        if (hint.Visible) { hint.Size = hint.GetCombinedMinimumSize(); var path = game?.Get<HudPath>().GetGlobalRect() ?? new(room.GetCenter().X, room.End.Y + 30, 0, 0); hint.Position = new Vector2(Math.Max(room.Position.X, Math.Min(path.GetCenter().X - hint.Size.X / 2, room.End.X - hint.Size.X)), path.Position.Y - 10 - hint.Size.Y).Round(); hint.Modulate = new(1, 1, 1, Math.Clamp(hinted, 0, 1) * shown); if ((hinted -= dt) <= 0) hint.Visible = false; } if (sky != null && Sky() is var air && air != sky.Text) { sky.Text = air; bar!.Visible = sky.Visible = air != ""; }
         // Text that wraps knows its height only after a frame.
         if (card.Visible) { card.Size = card.GetCombinedMinimumSize(); card.Position = Beside(mouse, card.Size, room, 22); }
         // A house speaks only when the pointer rests on it.

@@ -44,7 +44,7 @@ public partial class TitlePage : MenuPage
     /// <summary>In a window that is higher than usual the words below the line get more room.</summary>
     static float Air(Vector2 size) => Math.Clamp((size.Y - 900) * .3f, 0, 60);
     void New() => Menu.Go(!Teach.Offered && !Teach.Done && fresh ? new OfferPage() : new SetupPage());
-    void Learn() { if (Teach.Done || LessonsPage.Kept() != null) Menu.Go(new LessonsPage()); else Menu.Main.Start(Teach.Lesson()); }
+    void Learn() { if (Teach.Done || LessonsPage.Kept() != null) Menu.Go(new LessonsPage()); else Menu.Main.Enter(Teach.Lesson()); }
     void Continue() { if (Menu.Open(last!.Name) is { } problem) Menu.Go(new LoadPage { Broken = last with { Config = null, Problem = problem } }); }
     /// <summary>For somebody who has never played, the tutorial comes before everything else.</summary>
     void First(Container row)

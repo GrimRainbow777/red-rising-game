@@ -65,6 +65,8 @@ public static class Ui
     /// <summary>The charge of a crest alone, white: a detailed one for flags and hulls, and a plain one for small sizes.</summary>
     public static Texture2D Mark(HouseId h) => Mark(Name(h));
     public static Texture2D Mark(string name) => Take($"crests/{name}_mark.png");
+    /// <summary>The same charge cut in metal, without its shield, for the few places where it stands alone and large.</summary>
+    public static Texture2D Statue(string name) => Take($"crests/{name}_charge.png");
     public static Texture2D Small(HouseId h) => Icon(Name(h));
     /// <summary>Small prints of all provinces, side by side.</summary>
     public static Texture2D Places => Take(places); const string places = "footage/contact.webp";
