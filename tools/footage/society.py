@@ -1,13 +1,14 @@
-"""The Society's own pictures, rendered with Blender, because marble and gold live from light that bounces, which the game has not.
+"""The Society's own pictures, rendered with Blender, because marble and gold live from light that bounces, which the game has not. The people in them are those of the game (folk.py).
 
-usage: heavy python3 society.py address|black|throne OUT.png [SAMPLES] [WIDTH]
+usage: heavy python3 society.py address|black|throne|oath|praetorians|senate_1|treaty|bribe|strike_1 OUT.png [SAMPLES] [WIDTH]      (OUT_z.png gets the distances for the grading)
 Then grade it like the others: tools/make_footage.py RAW KEY. Everything is built here out of numbers, nothing is loaded. x to the right, y away from the camera, z up, in meters.
 """
-import math, random, sys
+import math, pathlib, random, sys
 import bpy, bmesh
 from mathutils import Vector
 
 what, out = sys.argv[1], sys.argv[2]; samples = int(sys.argv[3]) if len(sys.argv) > 3 else 96; width = int(sys.argv[4]) if len(sys.argv) > 4 else 1600
+HERE = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(HERE)); import folk
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; dice = random.Random(7)
 lin = lambda h: tuple(((int(h[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 if int(h[i:i + 2], 16) > 10 else int(h[i:i + 2], 16) / 3294.6 for i in (0, 2, 4)) + (1,)
 
@@ -135,33 +136,175 @@ def black():
     spot((-9, -8, 38), (-.4, 32, 11.2), 24, "c4d4f4", 90000, .8, .5); spot((17, 2, 33), (1, 32, 11), 30, "8fa6d8", 26000, .8, .6); area((0, 24, 30), (0, 33, 9), 14, 1.5, "b4c8f0", 2600)
     air(.006, "dfe6ff"); world("6a7a9a", .02); eye((0, -5.5, 2.1), (0, 32, 7.7), 53)
 
-def throne():
-    stone = marble("stone", "121114", "1b1a1f", "8a7a55", .20, .10, .55, 3.6); step_ = marble("step", "17161a", "222127", "b09a62", .3, .09, .6); seat = marble("seat", "0c0b0d", "17161a", "9a8450", .5, .08, .5); lead = plain("lead", "1a1613", .5, .6)
-    box(0, 14, -.5, 90, 110, 1, stone, 0); high = 40
-    # The window: tall, with a round head, towards a sun that has just come up.
-    for e in (-1, 1): box(e * 23, 36, high / 2, 30, 2, high, stone, 0); box(e * 24, 10, high / 2, 1, 60, high, stone, 0)
-    n = 40; R = 8; arch = [(-8.02, 40), (-8.02, 22)] + [(-R * math.cos(math.pi * i / n), 22 + R * math.sin(math.pi * i / n)) for i in range(n + 1)] + [(8.02, 22), (8.02, 40)]; 
-    for i in range(len(arch) - 1): (a, b), (c, d) = arch[i], arch[i + 1]; solid("arch", [(a, 35, b), (c, 35, d), (c, 35, 40), (a, 35, 40), (a, 37, b), (c, 37, d)], [(0, 1, 2, 3), (0, 4, 5, 1)], stone)
-    for i in range(-3, 4): h = 22 + math.sqrt(max(0, R * R - (i * 2.0) ** 2)); box(i * 2.0, 36, h / 2, .22, .3, h, lead, 0)
-    for k in range(1, 9): z = k * 3.4; w = R if z < 22 else math.sqrt(max(0, R * R - (z - 22) ** 2)); box(0, 36, z, 2 * w, .3, .18, lead, 0)
-    for i in range(n): a, b = math.pi * i / n, math.pi * (i + 1) / n; solid("rim", [(-(R + q) * math.cos(t), y, 22 + (R + q) * math.sin(t)) for y in (34.7, 35.05) for q in (0, .7) for t in (a, b)], [(0, 1, 3, 2), (0, 4, 5, 1), (2, 3, 7, 6)], gold)
-    for e in (-1, 1): box(e * 8.35, 34.88, 11, .7, .35, 22, gold, .03)
-    for e in (-1, 1):
-        for k in range(6): column(e * 13.2, 28 - k * 8.6, 34, 1.5, stone, gold)
-        box(e * 13.2, 6, 35, 4.6, 62, 2, stone, .05); [box(e * 2.9, -4, .005, .14, 46, .01, gold, 0)]
-    steps(8, 19.8, 20, 17, .34, .95, step_, gold); top = .34 * 8; y = 30.0
-    box(0, y, top + .45, 3.0, 2.5, .9, seat, .05); box(0, y + 1.0, top + 3.3, 2.7, .55, 5.4, seat, .04); prism([(-1.35, top + 6), (1.35, top + 6), (0, top + 8.6)], y + .73, y + 1.27, seat, .04); [box(e * 1.42, y - .1, top + 1.35, .36, 2.1, .9, seat, .04) for e in (-1, 1)]; [box(e * 1.42, y - .1, top + 1.84, .42, 2.2, .10, gold, .02) for e in (-1, 1)]
-    for e in (-1, 1): box(e * 1.38, y + .70, top + 3.4, .09, .08, 5.2, gold, .01); prism([(e * 1.42, top + 6), (e * 1.33, top + 6), (0, top + 8.5), (0, top + 8.68)], y + .66, y + .74, gold, 0)
-    # The rays of a sun that rises behind the seat.
-    for i in range(25): a = math.pi * i / 24; r0, r1 = 3.0, 6.4 if i % 2 == 0 else 4.9; c, s_ = math.cos(a), math.sin(a); w0, w1 = .13, .03; z = top + 3.6; prism([(c * r0 - s_ * w0, z + s_ * r0 + c * w0), (c * r0 + s_ * w0, z + s_ * r0 - c * w0), (c * r1 + s_ * w1, z + s_ * r1 - c * w1), (c * r1 - s_ * w1, z + s_ * r1 + c * w1)], y + 1.5, y + 1.6, gold, 0)
-    lathe(0, 0, [(.01, 0), (.01, .01)], gold, 8)
-    # The morning itself: a sky that is brightest at the horizon.
-    m = plain("sky", "ffffff", 1); t = m.node_tree; b = t.nodes["Principled BSDF"]; g = t.nodes.new("ShaderNodeValToRGB"); co = t.nodes.new("ShaderNodeTexCoord"); sp = t.nodes.new("ShaderNodeSeparateXYZ"); rg = t.nodes.new("ShaderNodeMapRange"); rg.inputs["From Min"].default_value = -30; rg.inputs["From Max"].default_value = 150; t.links.new(co.outputs["Object"], sp.inputs[0]); t.links.new(sp.outputs["Z"], rg.inputs[0]); t.links.new(rg.outputs[0], g.inputs[0]); e_ = g.color_ramp.elements; e_[0].position = 0; e_[0].color = lin("e8824a"); e_[1].position = 1; e_[1].color = lin("5f86bd"); 
-    for p, c in ((.2, "ffc27a"), (.38, "ffd9a4"), (.6, "c9c0c4")): q = e_.new(p); q.color = lin(c)
-    t.links.new(g.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1.05; b.inputs["Base Color"].default_value = (0, 0, 0, 1); solid("sky", [(-260, 300, -60), (260, 300, -60), (260, 300, 260), (-260, 300, 260)], [(0, 1, 2, 3)], m).visible_shadow = False
-    sun((-.10, -.955, -.27), "ffcf92", 9, .7); area((0, 10, 38), (0, 14, 0), 24, 40, "aebfe6", 2600); spot((-9, 2, 26), (0, 30, 5), 20, "ffe2b8", 9000, 1, .7)
-    air(.0016, "fff0dc", aniso=.45); world("7f92b8", .05); eye((1.1, -9.5, 1.7), (.1, 32, 8.4), 50)
+def backdrop(name, x, y, z, wide, high, power):
+    """One of the painted skies of paint.py, that shines by itself."""
+    m = bpy.data.materials.new(name); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; b = n["Principled BSDF"]; i = n.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(str(HERE / name)); i.extension = "EXTEND"; l.new(i.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = power; b.inputs["Base Color"].default_value = (0, 0, 0, 1); b.inputs["Specular IOR Level"].default_value = 0
+    o = solid("sky", [(x - wide / 2, y, z), (x + wide / 2, y, z), (x + wide / 2, y, z + high), (x - wide / 2, y, z + high)], [(0, 1, 2, 3)], m); u = o.data.uv_layers.new(name="uv"); u.data.foreach_set("uv", [c for q in o.data.loops for c in ((o.data.vertices[q.vertex_index].co.x - x) / wide + .5, (o.data.vertices[q.vertex_index].co.z - z) / high)]); o.visible_shadow = False; o.visible_diffuse = False
 
-{"address": address, "black": black, "throne": throne}[what]()
+def morning(front=0):
+    """The hall of the Morning Throne: black marble, columns, and one great window towards the rising sun. The throne stands at y = 30."""
+    stone = marble("stone", "19181c", "242329", "8a7a55", .20, .14, .5, 3.6); step_ = marble("step", "26252b", "33323a", "b09a62", .3, .10, .6); seat = marble("seat", "0c0b0d", "17161a", "9a8450", .5, .08, .5); lead = plain("lead", "0c0a09", .5, .6)
+    box(0, -6, -.5, 90, 150, 1, stone, 0); high = 44; top = .34 * 8; y = 30.0; n = 40; R = 7.2; head = 26
+    for e in (-1, 1): box(e * 22.2, 36, high / 2, 30, 2, high, stone, 0); box(e * 25, 0, high / 2, 1, 90, high, stone, 0)
+    arch = [(-R - .02, high), (-R - .02, head)] + [(-R * math.cos(math.pi * i / n), head + R * math.sin(math.pi * i / n)) for i in range(n + 1)] + [(R + .02, head), (R + .02, high)]
+    for i in range(len(arch) - 1): (a, b), (c, d) = arch[i], arch[i + 1]; solid("arch", [(a, 35, b), (c, 35, d), (c, 35, high), (a, 35, high), (a, 37, b), (c, 37, d)], [(0, 1, 2, 3), (0, 4, 5, 1)], stone)
+    # The bars of the window rise like rays from the place of the throne.
+    for i in range(-2, 3): h = head + math.sqrt(max(0, R * R - (i * 2.4) ** 2)); box(i * 2.4, 36, h / 2, .24, .3, h, lead, 0)
+    for q in range(1, 7): z = q * 4.6; w = R if z < head else math.sqrt(max(0, R * R - (z - head) ** 2)); box(0, 36, z, 2 * w, .3, .20, lead, 0)
+    for i in range(n): a, b = math.pi * i / n, math.pi * (i + 1) / n; solid("rim", [(-(R + q) * math.cos(t), yy, head + (R + q) * math.sin(t)) for yy in (34.6, 35.05) for q in (0, .8) for t in (a, b)], [(0, 1, 3, 2), (0, 4, 5, 1), (2, 3, 7, 6)], gold)
+    for e in (-1, 1): box(e * (R + .4), 34.82, head / 2, .8, .45, head, gold, .03)
+    for e in (-1, 1):
+        for k in range(8): column(e * 13.4, 29 - k * 8.6, 38, 1.55, stone, gold)
+        box(e * 13.4, -4, 39, 4.8, 80, 2, stone, .05); box(e * 13.4, -4, 40.2, 5.4, 80, .5, gold, .05); [box(e * 3.0, -12, .005, .16, 62, .01, gold, 0)]
+    steps(8, 19.8, 21, 17, .34, .95, step_, gold)
+    # A block of black onyx twice as high as a Gold, and the rays of a sun that rises behind it.
+    box(0, y, top + .5, 3.6, 2.8, 1.0, seat, .05); box(0, y + 1.1, top + 3.7, 3.2, .6, 6.2, seat, .05); prism([(-1.6, top + 6.8), (1.6, top + 6.8), (0, top + 9.6)], y + .8, y + 1.4, seat, .04)
+    for e in (-1, 1): box(e * 1.62, y - .1, top + 1.6, .44, 2.4, 1.2, seat, .05); box(e * 1.62, y - .1, top + 2.24, .52, 2.5, .12, gold, .03); box(e * 1.62, y - 1.36, top + 1.55, .5, .12, 1.3, gold, .03); box(e * 1.60, y + .76, top + 3.9, .12, .10, 5.8, gold, .01); prism([(e * 1.66, top + 6.8), (e * 1.54, top + 6.8), (0, top + 9.45), (0, top + 9.66)], y + .72, y + .82, gold, 0)
+    box(0, y - .1, top + 1.05, 2.6, 2.3, .16, plain("cushion", "5a1420", .7), .06); z = top + 4.0
+    for i in range(25): a = math.pi * i / 24; r0, r1 = 3.4, 7.4 if i % 2 == 0 else 5.6; c, s_ = math.cos(a), math.sin(a); w0, w1 = .15, .03; prism([(c * r0 - s_ * w0, z + s_ * r0 + c * w0), (c * r0 + s_ * w0, z + s_ * r0 - c * w0), (c * r1 + s_ * w1, z + s_ * r1 - c * w1), (c * r1 - s_ * w1, z + s_ * r1 + c * w1)], y + 1.5, y + 1.66, gold, 0)
+    for i in range(48): a, b = math.pi * i / 48, math.pi * (i + 1) / 48; prism([(math.cos(a) * 3.2, z + math.sin(a) * 3.2), (math.cos(a) * 3.5, z + math.sin(a) * 3.5), (math.cos(b) * 3.5, z + math.sin(b) * 3.5), (math.cos(b) * 3.2, z + math.sin(b) * 3.2)], y + 1.45, y + 1.7, gold, 0)
+    fire = plain("fire", "ff9a40", 1, 0, 45)
+    for e in (-1, 1):
+        for k in range(2): x, yy, zz = e * (8.0 + .9 * (1 - k)), 21.4 + 5 * k, .34 * (2 if k == 0 else 7); lathe(x, yy, [(.5, zz), (.45, zz + .1), (.12, zz + .3), (.10, zz + 2.4), (.8, zz + 2.9), (.86, zz + 3.0), (.7, zz + 3.0), (.3, zz + 2.85)], gold); lathe(x, yy, [(.1, zz + 2.9), (.4, zz + 3.05), (.42, zz + 3.3), (.22, zz + 3.7), (.02, zz + 4.2)], fire, 20)
+    backdrop("dawn.png", 0, 92, -9, 46, 76, 1.5); world("6f86b8", .05)
+    sun((-.13, -.95, -.29), "ffc583", 7.5, .8); area((0, 6, 43), (0, 12, 0), 24, 50, "9fb4e6", 3600); spot((-10, -6, 30), (0, 30, 6), 17, "ffe6c4", 30000, 1, .8)
+
+def throne():
+    morning(); air(.0011, "ffe9cc", aniso=.5)
+    for e in (-1, 1): [folk.stand("palace_guard", e * (9.6 - .95 * k), 18.2 + k * 3.1, .34 * k * 3.2 - (.0 if k else 0), 0, "3f2450", "halberd", .3 + .1 * k) for k in range(3)]
+    eye((.9, -21, 1.55), (0, 32, 9.6), 47)
+
+def oath():
+    morning(); air(.0011, "ffe9cc", aniso=.5); tone = ["cfc6b4", "2a2a31", "d8ab4e", "6e1c22", "2a2a31", "2c4270"]
+    for r in range(8):
+        for i in range(12): x = (i - 5.5) * 1.42 + (.9 if i > 5 else -.9); k = r * 12 + i; folk.stand("gold_knight" if (i * 5 + r * 3) % 7 else "gold_knight_f", x + .10 * dice.uniform(-1, 1), 17.0 - r * 2.0 + .1 * dice.uniform(-1, 1), 0, 180 + dice.uniform(-3, 3), tone[(i // 3 + (r // 3) * 2) % 6], "kneels" if (k * 7) % 5 else "vows", round((k * .37) % 1 * 7) / 7)
+    folk.stand("gold_lord", 0, 27.4, .34 * 8, 0, "e6e0d2", "calls", .4); [folk.stand("palace_guard", e * (7.2 - k * .9), 20.4 + k * 3.4, .34 * (1 + 3.5 * k), 0, "3f2450", "halberd", .3) for e in (-1, 1) for k in range(2)]
+    eye((2.7, -5.2, 3.1), (-.35, 27, 6.4), 47)
+
+def praetorians():
+    morning(); air(.0011, "ffe9cc", aniso=.5)
+    for e in (-1, 1):
+        for k in range(9): folk.stand("palace_guard", e * 2.55, -4.2 + k * 2.7, 0, -e * 24, "4a2a63", "halberd", .2 + .07 * k)
+        for k in range(5): folk.stand("giant_black", e * 4.6, -2.2 + k * 5.2, 0, -e * 20, "35203f", "guards", .5)
+    area((-13, -16, 9), (1, -1, 1.8), 7, 7, "b9cdfb", 2600); eye((-.35, -12.2, .95), (.12, 24, 5.4), 46)
+
+def senate_1():
+    white = marble("white", "f1eee7", "e2ddd2", "a99f8f", .45, .22, .36); wall = marble("wall", "e6e1d8", "d6cfc3", "9f9585", .26, .34, .42, 2.6); floor = marble("floor", "d9d3c6", "cbc3b4", "8f8371", .30, .10, .5, 2.0); dark = marble("dark", "2e2b28", "23211f", "b09a70", .3, .14, .5); r0, wide, rise = 8.4, 2.05, 1.08
+    # Ten levels, a funnel of white stone. The benches have the next level for a back.
+    lathe(0, 0, [(.01, 0), (r0, 0)], floor, 96, smooth=False); ring = []
+    for i in range(10): r, z = r0 + i * wide, .55 + i * rise; ring += [(r, z), (r + 1.0, z), (r + 1.0, z + .44), (r + wide, z + .44)]
+    lathe(0, 0, [(r0, 0)] + ring + [(r0 + 10 * wide, .55 + 10 * rise), (r0 + 10 * wide + 4, .55 + 10 * rise)], white, 192, smooth=False)
+    for i in range(11): r, z = r0 + i * wide, .55 + i * rise; lathe(0, 0, [(r - .03, z - .09), (r - .03, z + .012), (r + .10, z + .012), (r + .10, z - .02)], gold, 192, smooth=False)
+    aisles = [math.pi / 2 + math.pi / 4 + k * math.pi / 2 for k in range(4)] + [math.pi / 2]     # where stairs run down between the benches
+    for a in aisles:
+        c, s_ = math.cos(a), math.sin(a)
+        for i in range(30): r = r0 - .35 + i * wide / 3; o = box(0, 0, 0, wide / 3 + .02, 1.7, .36, white, .01); o.location = (c * (r + wide / 6), s_ * (r + wide / 6), .36 * (i + 1) - .17 + .02); o.rotation_euler = (0, 0, a)
+    # Wall, columns and dome.
+    rim = r0 + 10 * wide + 3.4; base = .55 + 10 * rise; lathe(0, 0, [(rim, base - 1), (rim, base + 13)], wall, 192)
+    for k in range(32): a = math.tau * (k + .5) / 32; x, y = math.cos(a) * (rim - 1.6), math.sin(a) * (rim - 1.6); lathe(x, y, [(.95, base), (.95, base + .3), (.72, base + .45), (.70, base + 1), (.62, base + 9.6)], white, 40, .10, 16); lathe(x, y, [(.63, base + 9.5), (.72, base + 9.7), (.66, base + 9.9), (1.0, base + 10.5)], gold, 40)
+    lathe(0, 0, [(rim - 2.8, base + 10.5), (rim - 2.8, base + 11.7), (rim - 3.1, base + 11.9), (rim - 3.1, base + 12.3), (rim, base + 12.3)], white, 192, smooth=False); lathe(0, 0, [(rim - 2.84, base + 10.9), (rim - 2.84, base + 11.2), (rim - 2.7, base + 11.2)], gold, 192, smooth=False)
+    R = rim - 1.2; O = 6.0; prof = [(R * math.cos(t), base + 12.3 + 13.5 * math.sin(t)) for t in [math.pi / 2 * j / 24 for j in range(25)] if R * math.cos(t) > O]; lathe(0, 0, prof, wall, 96)
+    for k in range(32):
+        a = math.tau * k / 32; c, s_ = math.cos(a), math.sin(a)
+        for (p, z), (q, w) in zip(prof[:-1], prof[1:]): n = Vector((c * (q - p), s_ * (q - p), w - z)); v = [(c * g - s_ * h, s_ * g + c * h, m) for g, m, h in ((p - .25, z - .2, -.16), (p - .25, z - .2, .16), (q - .25, w - .2, .16), (q - .25, w - .2, -.16))]; solid("rib", v, [(0, 1, 2, 3)], gold)
+    # The pyramid over everybody, on a plate of dark stone between the columns.
+    y = rim - 2.9; box(0, y + .5, base + 5.6, 10.4, .8, 10.4, dark, .06); emblem(0, y, base + 5.6, 4.6, .55, gold, white, white, gold)
+    # The podium.
+    lathe(0, 0, [(3.3, 0), (3.3, .28), (2.5, .28), (2.5, .56), (1.8, .56), (1.8, .84), (.01, .84)], white, 96, smooth=False); [lathe(0, 0, [(r + .02, z - .06), (r + .02, z + .01), (r - .06, z + .012)], gold, 96, smooth=False) for r, z in ((3.3, .28), (2.5, .56), (1.8, .84))]
+    lathe(0, 0, [(5.3, .006), (5.6, .006)], gold, 96, smooth=False); prism([(-.8, .84), (.8, .84), (.62, 1.9), (-.62, 1.9)], -1.05, -.55, white, .03); box(0, -.80, 1.93, 1.5, .7, .06, gold, .02)
+    folk.stand("gold_lord", 0, .1, .84, 0, "e6e0d2", "calls", .4); [folk.stand("palace_guard", 4.4 * math.cos(a), 4.4 * math.sin(a), 0, math.degrees(a) + 90, "3f2450", "halberd", .3) for a in (math.pi * .30, math.pi * .70, -.2 * math.pi, 1.2 * math.pi)]
+    who = [("gold_lord", "e4ded0"), ("gold_lady", "ddd6c6"), ("gold_officer", "e6e0d4"), ("gold_lord", "17171d"), ("gold_lady", "8a6a34"), ("gold_officer_f", "e6e0d4"), ("gold_lord", "3a2028"), ("gold_officer", "17171d"), ("gold_lady", "28344a")]; does = ["sits", "sits_l", "sits_r", "sits_up", "sits", "sits_l", "sits"]
+    for i in range(10):
+        r = r0 + i * wide + 1.28; n = int(math.tau * r / .92)
+        for k in range(n):
+            a = math.tau * (k + .3 * (i % 3)) / n; d = min(abs((a - q + math.pi) % math.tau - math.pi) for q in aisles)
+            if d * r < 1.25 or dice.random() < .13: continue
+            f, p = who[dice.randrange(9)]; x, y = r * math.cos(a), r * math.sin(a)
+            if (x - 2.6) ** 2 + (y + 23.4) ** 2 < 2.2: continue
+            up = dice.random() < .035; folk.stand(f, x, y, .55 + i * rise - (0 if not up else 0), math.degrees(a) - 90, p, ("calls" if dice.random() < .4 else "speaks") if up else does[dice.randrange(7)], dice.randrange(4) / 4 + .1) if not up else folk.stand(f, x - .75 * math.cos(a), y - .75 * math.sin(a), .55 + i * rise, math.degrees(a) - 90, p, "calls" if dice.random() < .5 else "speaks", .4)
+    spot((3, 3, base + 40), (0, 0, 0), 17, "fff0d8", 160000, .5, .35); area((0, 0, base + 24.5), (0, 0, 0), 11, 11, "dfe8ff", 5200); area((0, -8, base + 11), (0, rim, base + 5), 14, 3, "ffdcae", 1500)
+    for k in range(16): a = math.tau * (k + .5) / 16; spot((math.cos(a) * (rim - 3.2), math.sin(a) * (rim - 3.2), base + .3), (math.cos(a) * (rim - .3), math.sin(a) * (rim - .3), base + 9), 70, "ffc98a", 700, .3, .8)
+    air(.0016, "fff4e4", (-32, 32, -32, 32, 0, 40), .4); world("cfdcf2", .10); eye((2.6, -23.4, 10.6), (-.4, 8, 5.3), 66)
+
+def lights(n, y, tall):
+    """A city far away at night: towers and their windows."""
+    dark = plain("tower", "0c1220", .8); lit = [plain(f"lit{k}", c, 1, 0, 9) for k, c in enumerate(("ffc27a", "ffe2b0", "9fc4ff"))]
+    for _ in range(n):
+        x, w, h, d = dice.uniform(-60, 60), dice.uniform(2.5, 6), tall * dice.uniform(.25, 1) ** 1.6, dice.uniform(0, 30); box(x, y + d, h / 2 - 20, w, w, h + 40, dark, 0)
+        for _ in range(int(h * w * .35)): box(x + dice.uniform(-.45, .45) * w, y + d - w / 2 - .05, dice.uniform(-16, h), .34, .05, .22, lit[dice.randrange(3)], 0)
+
+def bribe():
+    stone = marble("stone", "aeb4bd", "9aa1ac", "5c6470", .4, .30, .4); floor = marble("floor", "3a3f49", "2d323b", "7d8590", .3, .10, .5, 1.6); dark = plain("dark", "15181f", .7); wood = plain("wood", "2e1408", .35, 0, 0, .6)
+    box(0, 10, -.5, 60, 60, 1, floor, 0)
+    for i in range(5): column(-9.4 + i * 4.7, 4.2, 9, .62, stone, plain("bronze", "7a5a34", .35, 1))
+    for i in range(5): column(-9.4 + i * 4.7, 10.5, 9, .62, stone, gold)
+    box(0, 4.2, 9.6, 40, 2.4, 1.4, stone, .05); box(0, 10.5, 9.6, 40, 2.4, 1.4, stone, .05); box(0, 7.3, 10.6, 40, 9, .8, dark, 0)
+    for i in range(27): lathe(-9.1 + i * .7, 12.4, [(.10, 0), (.10, .1), (.05, .25), (.12, .5), (.05, .8), (.10, .95), (.10, 1.0)], stone, 14)
+    box(0, 12.4, 1.06, 40, .34, .14, stone, .02); lights(60, 90, 52); backdrop("dusk.png", 0, 150, -40, 260, 130, .10)
+    a = folk.stand("gold_lord", -.86, .1, 0, 78, "1a1a22", "offers", .5); b = folk.stand("silver_m", .72, .32, 0, -80, "3b485c", "takes", .3)
+    # The small box, with something in it that shines.
+    x, y, z = -.10, .16, 1.13; box(x, y, z, .30, .22, .10, wood, .01); o = box(0, 0, 0, .30, .22, .025, wood, .008); o.location = (x, y + .15, z + .14); o.rotation_euler = (1.2, 0, 0); box(x, y, z + .052, .27, .19, .004, plain("velvet", "3a0a14", .9), 0)
+    for i in range(9): lathe(x - .10 + (i % 5) * .05, y - .04 + (i // 5) * .07, [(.026, z + .055 + .008 * (i % 2)), (.026, z + .065 + .008 * (i % 2))], plain("coin", "ffb545", .3, 1, 1.6), 20)
+    area((x, y - .02, z + .09), (x, y, z + 2), .24, .16, "ffb24a", 5.5); sun((-.55, -.62, -.42), "a9c4ff", 2.6, 1); area((7, -5, 5), (0, 0, 1.2), 3, 3, "8fb0f0", 60); area((-5, 6.6, 3.4), (-.4, 0, 1.4), 1.4, 2.4, "ffb468", 150)
+    air(.010, "a9bfe8", (-30, 30, -6, 30, 0, 12), .5); world("3a5488", .10); eye((.62, -4.9, 1.34), (-.14, 1, 1.40), 40)
+
+def treaty():
+    stone = marble("stone", "3b3a40", "2f2e34", "8d8676", .3, .22, .45, 3); floor = marble("floor", "2a2930", "201f25", "8a8170", .3, .10, .5, 2); top = marble("top", "141316", "1c1b20", "a08d5c", .7, .07, .5); lead = plain("lead", "17130f", .5, .7); wood = plain("wood", "3a2013", .4, 0, 0, .5); leather = plain("leather", "2a1512", .5); paper = plain("paper", "f3e9d2", .8); wax = plain("wax", "7a0f14", .35)
+    box(0, 8, -.5, 50, 60, 1, floor, 0); y = 15
+    for i in range(6): x = -12.5 + i * 5; box(x, y, 6, 1.3, 1.4, 12, stone, .05); box(x, y - .72, 6, .16, .06, 12, gold, 0)
+    box(0, y, 11.2, 40, 1.5, 2.4, stone, .05); box(0, y, .4, 40, 1.5, .8, stone, .05); [box(0, y + .3, z, 40, .10, .10, lead, 0) for z in (4.2, 7.6)]; [box(-15 + i * 1.25, y + .3, 6, .08, .10, 12, lead, 0) for i in range(25)]
+    for e in (-1, 1): box(e * 13, 4, 6, 1, 40, 12, stone, 0); [box(e * 12.4, -2 + k * 5, 6, .5, .9, 12, gold if k % 2 else stone, .03) for k in range(4)]
+    box(0, 4, 12.4, 30, 40, .6, stone, 0); backdrop("dusk.png", 0, 70, -14, 74, 34, 1.7)
+    box(0, 4.6, .98, 2.9, 12.4, .12, top, .03); box(0, 4.6, .90, 2.7, 12.2, .08, gold, .02); [box(0, -.4 + k * 5, .43, 1.5, .6, .86, stone, .04) for k in range(3)]
+    left = [("gold_lord", "6d1522", "sits_r"), ("gold_officer", "7a1a26", "sits"), ("gold_lady", "8a2430", "sits_r"), ("gold_officer", "6d1522", "sits_l"), ("gold_lord", "5a1018", "sits")]; right = [("gold_lady", "e6e0d4", "sits_l"), ("gold_officer_f", "e6e0d4", "sits_up"), ("gold_lord", "ddd6c6", "sits"), ("gold_officer", "e6e0d4", "sits_r"), ("gold_lord", "e0d9ca", "sits_l")]
+    for e, side in ((-1, left), (1, right)):
+        for k, (f, p, w) in enumerate(side):
+            yy = .6 + k * 2.1; folk.stand(f, e * 2.12, yy, 0, -e * 90, p, w, .13 + .2 * k); box(e * 2.35, yy, .50, .72, .74, .10, leather, .03); box(e * 2.72, yy, .98, .10, .76, 1.96, wood, .03); box(e * 2.66, yy, 1.05, .06, .62, 1.3, leather, .03); box(e * 2.72, yy, 1.98, .13, .80, .07, gold, .01); [box(e * 2.35 + a * .32, yy + b * .32, .23, .06, .06, .46, wood, 0) for a in (-1, 1) for b in (-1, 1)]
+        for k in range(4): folk.stand("gold_knight_helm" if k % 2 else "palace_guard", e * 6.6, 1.5 + k * 3.4, 0, -e * 70, "5a1420" if e < 0 else "d9d2c4", "halberd", .3)
+    folk.stand("white_f", 0, 12.2, 0, 0, "f1ede2", "bears", .4)
+    def sheet(x, y, w, d, a, z=1.046): o = box(0, 0, 0, w, d, .006, paper, 0); o.location = (x, y, z); o.rotation_euler = (0, 0, math.radians(a)); return o
+    sheet(.05, .75, .62, .88, 5); lathe(.20, .52, [(.055, 1.05), (.06, 1.058), (.045, 1.068)], wax, 24); [sheet(*q) for q in ((-.75, 1.4, .3, .42, -12), (.8, 2.4, .3, .42, 10), (-.8, 3.6, .3, .42, 4), (.72, 4.9, .3, .42, -8), (.1, 3.2, .4, .56, -4), (-.7, 6.6, .3, .42, 9))]; o = box(0, 0, 0, .012, .30, .012, gold, 0); o.location = (-.22, .60, 1.07); o.rotation_euler = (0, 0, .5)
+    fire = plain("fire", "ffb050", 1, 0, 60); candle = plain("candle", "f0e2c0", .6)
+    for k, (x, yy) in enumerate(((0, 2.3), (0, 5.4), (0, 8.4))):
+        lathe(x, yy, [(.16, 1.04), (.15, 1.07), (.03, 1.10), (.025, 1.34), (.05, 1.36)], gold, 32)
+        for a in (-.17, 0, .17): lathe(x + a, yy, [(.04, 1.36), (.02, 1.40), (.018, 1.41)], gold, 16); lathe(x + a, yy, [(.016, 1.41), (.016, 1.58 + .05 * (a == 0))], candle, 12); lathe(x + a, yy, [(.002, 1.60 + .05 * (a == 0)), (.012, 1.63 + .05 * (a == 0)), (.002, 1.69 + .05 * (a == 0))], fire, 10)
+        box(x, yy, 1.38, .36, .02, .02, gold, 0); area((x, yy, 1.8), (x, yy, 0), .3, .3, "ffb566", 26)
+    sun((-.12, -.94, -.16), "ff9a52", 3.2, 1.5); area((-3, -3, 7), (0, 3, 1), 6, 4, "ffdcb4", 420); area((8, 3, 9), (0, 4, 1), 5, 5, "8fa8e0", 260); air(.006, "ffcf9e", (-12, 12, -5, 14.5, 0, 12), .5); world("5a6a94", .12); eye((.60, -3.3, 2.25), (-.06, 6, 1.45), 50)
+
+def strike_1():
+    rock = plain("rock", "6a4634", .9); t = rock.node_tree; n, l = t.nodes, t.links; no = n.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = .5; no.inputs["Detail"].default_value = 12; no.inputs["Roughness"].default_value = .68; co = n.new("ShaderNodeTexCoord"); l.new(co.outputs["Object"], no.inputs["Vector"]); bu = n.new("ShaderNodeBump"); bu.inputs["Strength"].default_value = 1; bu.inputs["Distance"].default_value = .5; l.new(no.outputs[0], bu.inputs["Height"]); l.new(bu.outputs[0], n["Principled BSDF"].inputs["Normal"]); ra = n.new("ShaderNodeValToRGB"); l.new(no.outputs[0], ra.inputs[0]); ra.color_ramp.elements[0].position = .35; ra.color_ramp.elements[0].color = lin("2a1a14"); ra.color_ramp.elements[1].position = .68; ra.color_ramp.elements[1].color = lin("9a6a4c"); l.new(ra.outputs[0], n["Principled BSDF"].inputs["Base Color"])
+    iron = plain("iron", "8a7460", .5, .75); t = iron.node_tree; n, l = t.nodes, t.links; no = n.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = 1.6; no.inputs["Detail"].default_value = 9; co = n.new("ShaderNodeTexCoord"); l.new(co.outputs["Object"], no.inputs["Vector"]); ra = n.new("ShaderNodeValToRGB"); l.new(no.outputs[0], ra.inputs[0]); ra.color_ramp.elements[0].position = .42; ra.color_ramp.elements[0].color = lin("4a2a1a"); ra.color_ramp.elements[1].position = .62; ra.color_ramp.elements[1].color = lin("a89684"); l.new(ra.outputs[0], n["Principled BSDF"].inputs["Base Color"])
+    from mathutils import noise
+    def rough(p, k, a): return noise.fractal(Vector(p) * k, 1, 2, 5) * a
+    m = 110; v = [((i / m - .5) * 120, (j / m) * 90 - 12, rough(((i / m) * 120, (j / m) * 90, 0), .16, .32)) for j in range(m + 1) for i in range(m + 1)]; solid("ground", v, [(j * (m + 1) + i, j * (m + 1) + i + 1, (j + 1) * (m + 1) + i + 1, (j + 1) * (m + 1) + i) for j in range(m) for i in range(m)], rock, True)
+    m, h = 220, 60; v = []
+    for j in range(h + 1):
+        for i in range(m + 1): a = math.pi * (i / m * 1.5 - .25); r = 36 + 7 * noise.ridged_multi_fractal(Vector((math.cos(a) * 3, math.sin(a) * 3, j / h * 1.4)), .8, 2.1, 6, 1, 2) - 9 * (j / h) ** 2.4 * 1.8; v.append((math.cos(a) * r, 14 + math.sin(a) * r, j / h * 46 - 1))
+    solid("cave", v, [(j * (m + 1) + i, j * (m + 1) + i + 1, (j + 1) * (m + 1) + i + 1, (j + 1) * (m + 1) + i) for j in range(h) for i in range(m)], rock, True)
+    o = folk.piece("mines.glb", "claw_drill", iron); o.location = (3.2, 27, .3); o.scale = (.42,) * 3; o.rotation_euler = (0, 0, .5); lamp = plain("lamp", "ffb45c", 1, 0, 60)
+    tone = ["7a3a24", "6a3a2a", "5a3a2c", "6e3a2a", "57483c"]; row = [("miner_m", "slumps"), ("miner_f", "slumps"), ("miner_m", "sits"), ("red_man", "slumps"), ("miner_m", "sits_l"), ("miner_f", "sits_r"), ("red_woman", "sits")]
+    for r in range(9):
+        for i in range(17 + r): 
+            x = (i - 8 - r / 2) * 1.35 + dice.uniform(-.3, .3); y = 2.6 + r * 1.75 + dice.uniform(-.3, .3)
+            if dice.random() < .12 or (r == 0 and abs(x - .5) < 1.5): continue
+            f, p = row[dice.randrange(7)]; z = rough((x + 60, y + 12, 0), .16, .32); folk.stand(f, x, y, z - .30, dice.uniform(-28, 28), tone[dice.randrange(5)], p, dice.randrange(5) / 5 + .1)
+            if dice.random() < .16: lathe(x + .5, y - .5, [(.05, z), (.05, z + .16)], lamp, 10)
+    for x, y, a, f in ((-1.55, 1.6, 8, "miner_m"), (2.7, 2.0, -16, "miner_f")): folk.stand(f, x, y, rough((x + 60, y + 12, 0), .16, .32), a, "7a3a24", "waits", .3 + a / 60)
+    # What they have laid down.
+    for i in range(13): o = box(0, 0, 0, .05, dice.uniform(.9, 1.4), .05, iron, .01); o.location = (.55 + dice.uniform(-.55, .55), -.9 + dice.uniform(-.35, .35), .12 + .05 * (i // 4)); o.rotation_euler = (dice.uniform(-.1, .1), 0, dice.uniform(-1.3, 1.3))
+    for x, y in ((-.15, -1.3), (.75, -1.45), (1.35, -1.0), (.35, -.55)): lathe(x, y, [(.10, .08), (.10, .13), (.07, .14), (.07, .32), (.10, .33), (.08, .38), (.02, .42)], iron, 18); lathe(x, y, [(.071, .16), (.071, .30)], lamp, 18)
+    area((.6, -1.0, 1.0), (.6, 1, .8), .7, .5, "ffa850", 150)
+    for x, y, z, p in ((-15, 20, 9, 5200), (17, 24, 12, 5200), (-24, 34, 15, 8000), (24, 38, 14, 8000), (2, 41, 8, 9000)): lathe(x, y, [(.02, z), (.35, z + .1), (.35, z + .35), (.02, z + .5)], lamp, 16); d = bpy.data.lights.new("p", "POINT"); d.energy = p; d.color = lin("ff9c48")[:3]; d.shadow_soft_size = .4; q = bpy.data.objects.new("p", d); S.collection.objects.link(q); q.location = (x, y - .7, z)
+    spot((-12, 4, 34), (3, 27, 8), 34, "ffe0b4", 90000, .6, .5); spot((16, 40, 38), (3, 24, 6), 40, "a9c6ff", 60000, .6, .5); area((-9, -7, 7), (0, 4, 1), 4, 4, "ffcf9a", 700)
+    air(.007, "ffcfa0", (-45, 45, -14, 60, -1, 46), .4); world("4a3a34", .06); eye((.55, -5.6, 1.35), (.9, 18, 6.0), 50)
+globals()[what]()
 r = S.render; r.engine = "CYCLES"; c = S.cycles; c.device = "CPU"; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 7; c.diffuse_bounces = 4; c.glossy_bounces = 4; c.volume_bounces = 0; c.sample_clamp_indirect = 6; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False; c.use_light_tree = True
 r.resolution_x, r.resolution_y = width, width * 9 // 16; r.image_settings.file_format = "PNG"; r.filepath = out; S.view_settings.view_transform = "AgX"; S.view_settings.look = "AgX - Medium High Contrast"; r.threads_mode = "FIXED"; r.threads = 4; bpy.ops.render.render(write_still=True)
+
+# The distances, written as the game writes them (see make_footage.distance): the logarithm in red, the rest between two steps as a wave in green.
+m = bpy.data.materials.new("far"); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); cam = n.new("ShaderNodeCameraData")
+def calc(op, a, b=0): x = n.new("ShaderNodeMath"); x.operation = op; l.new(a, x.inputs[0]); x.inputs[1].default_value = b; return x.outputs[0]
+q = calc("DIVIDE", calc("LOGARITHM", calc("MULTIPLY", cam.outputs["View Distance"], 2), math.e), math.log(120000)); wave = calc("ABSOLUTE", calc("SUBTRACT", calc("MULTIPLY", calc("FRACT", calc("MULTIPLY", q, 16)), 2), 1)); mix = n.new("ShaderNodeCombineColor"); l.new(q, mix.inputs[0]); l.new(wave, mix.inputs[1]); e = n.new("ShaderNodeEmission"); l.new(mix.outputs[0], e.inputs[0]); o = n.new("ShaderNodeOutputMaterial"); l.new(e.outputs[0], o.inputs[0])
+for x in S.objects:
+    if x.name.startswith("air") or x.type == "LIGHT": x.hide_render = True
+S.view_layers[0].material_override = m; S.world = None; c.samples = 1; c.use_denoising = False; c.use_adaptive_sampling = False; c.pixel_filter_type = "BOX"; c.filter_width = .01; S.view_settings.view_transform = "Raw"; S.view_settings.look = "None"; r.filepath = str(pathlib.Path(out).with_suffix("")) + "_z.png"; bpy.ops.render.render(write_still=True)
