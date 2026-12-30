@@ -149,11 +149,11 @@ public partial class Ruler : HSlider
     }
     public override void _Draw()
     {
-        float from = Half, wide = Size.X - Half * 2, y = Size.Y - 5; int n = (int)(MaxValue - MinValue); float At(double v) => from + wide * (float)((v - MinValue) / Math.Max(1, n)); int skip = wide / Math.Max(1, n) < 4 ? 5 : 1; var lit = Editable ? Ui.Accent : Ui.Mute;
+        float from = Half, wide = Size.X - Half * 2, y = Size.Y - 5; int n = (int)(MaxValue - MinValue); float At(double v) => from + wide * (float)((v - MinValue) / Math.Max(1, n)); float each = wide / Math.Max(1, n); int skip = each < 4 ? each * 5 < 4 ? 10 : 5 : 1, big = each * 5 < 6 ? 50 : 5; var lit = Editable ? Ui.Accent : Ui.Mute;
         DrawRect(new Rect2(from, y, wide, 1), Ui.Line); DrawRect(new Rect2(from, y - 1, At(Value) - from, 2), lit);
         for (int v = (int)MinValue; v <= (int)MaxValue; v++)
         {
-            bool tall = v % 5 == 0 || v == (int)MinValue || v == (int)MaxValue; if (!tall && v % skip != 0) continue; float high = tall ? 10 : 6; DrawRect(new Rect2(MathF.Round(At(v)), y - high, 1, high), v <= Value ? lit : new(1, 1, 1, tall ? .5f : .3f));
+            bool tall = v % big == 0 || v == (int)MinValue || v == (int)MaxValue; if (!tall && v % skip != 0) continue; float high = tall ? 10 : 6; DrawRect(new Rect2(MathF.Round(At(v)), y - high, 1, high), v <= Value ? lit : new(1, 1, 1, tall ? .5f : .3f));
         }
         float x = At(Value) + .5f, tip = y - 10; DrawColoredPolygon([new(x - Half + 1, tip - 11), new(x + Half - 1, tip - 11), new(x, tip)], over && Editable ? Colors.White : Editable ? Ui.Text : Ui.Mute);
     }

@@ -17,7 +17,7 @@ public partial class HudColors : GamePanel
     const int Inner = GameScreen.LeftWidth - 28;
     /// <summary>The Color that is open.</summary>
     public Caste? Open => open;
-    Caste? open; bool opening; int fresh, seat = -1; ScrollContainer scroll = null!; VBoxContainer list = null!; Dictionary<Caste, Pyramid.Stone>? was; MarginContainer? room;
+    Caste? open; bool opening; int fresh, seat = -1; ScrollContainer scroll = null!; VBoxContainer list = null!; Dictionary<Caste, Pyramid.Stone>? was; Pyramid stones = null!; MarginContainer? room;
 
     /// <summary>Opens a Color, for buttons elsewhere.</summary>
     public void Show(Caste c) { open = c; opening = true; Refresh(); }
@@ -27,13 +27,13 @@ public partial class HudColors : GamePanel
     {
         var kept = IsInstanceValid(scroll) ? (scroll.CustomMinimumSize.Y, scroll.ScrollVertical) : (0, 0); this.Clear(); var v = Game.V; AddThemeStyleboxOverride("panel", Kit.Shared("colors", () => { var g = Kit.Glass(0); g.ContentMarginLeft = g.ContentMarginRight = 13; g.ContentMarginTop = 11; g.ContentMarginBottom = 9; return g; }));
         fresh = 2; if (seat != v.Seat) { seat = v.Seat; open = null; was = null; } var (then, _) = Hud.Ahead(v, Game.Orders); var col = this.Add(Kit.Col(0));
-        var head = col.Add(new Control()).Quiet().Min(0, 22); if (open is { } chosen) Title(head, chosen, then); else head.Add(new RichBox().Tip("The Colors\nEveryone is born into a Color, and each one carries a part of your House.\nA Color works for you while it is loyal, afraid, or enough of both.")).Fill().Add(Kit.Label("The Colors", 14, Ui.Text, Ui.Head));
-        col.Add(Kit.Gap(5)); col.Add(Kit.Ticks()); col.Add(Kit.Gap(11));
+        var head = col.Add(new Control()).Quiet().Min(0, 22); if (open is { } chosen) Title(head, chosen, then); else head.Add(new RichBox().Tip("The Colors\nEveryone is born into a Color, and each one carries a part of your House.\nA Color works for you while it is loyal, afraid, or enough of both.")).Fill().Add(Hud.Label("The Colors", 14, Ui.Text, Ui.Head));
+        col.Add(Kit.Gap(5)); col.Add(Kit.Ticks()); col.Add(Kit.Gap(15));
 
-        var all = Enum.GetValues<Caste>(); var now = all.ToDictionary(c => c, c => new Pyramid.Stone((float)v.Me.Mood(c).Loyalty, v.Me.Mood(c).Obedience, About(c, then), Planned(c) != null)); const int wide = Inner - 6;
-        var stones = new Pyramid(wide, now, was, v.RisingPublic ? (float)v.RebelRegions / v.RebelLimit : 0, open, Pick) { Position = new((Inner - wide) / 2, 0) }; stones.Size = stones.CustomMinimumSize; was = now; var hold = col.Add(new Control()).Quiet().Min(0, stones.Size.Y); hold.Add(stones); col.Add(Kit.Gap(v.RisingPublic ? 13 : 9));
+        var all = Enum.GetValues<Caste>(); var now = all.ToDictionary(c => c, c => new Pyramid.Stone((float)v.Me.Mood(c).Loyalty, v.Me.Mood(c).Obedience, About(c, then))); const int wide = Inner - 14; // with the line of the Rising around it, it is as wide as the ticks
+        stones = new Pyramid(wide, now, was, v.RisingPublic ? (float)v.RebelRegions / v.RebelLimit : 0, open, Pick) { Position = new((Inner - wide) / 2, 0) }; stones.Size = stones.CustomMinimumSize; was = now; var hold = col.Add(new Control()).Quiet().Min(0, stones.Size.Y); hold.Add(stones); col.Add(Kit.Gap(v.RisingPublic ? 13 : 9));
         // Beside the tip is room for the number that the red line stands for.
-        if (v.RisingPublic) { var r = hold.Add(new RichBox { AnchorLeft = 1, AnchorRight = 1, GrowHorizontal = GrowDirection.Begin }).Tip(Rebels()); var box = r.Add(Kit.Col(-3)); var ink = v.RebelRegions > 0 ? Hud.Rebel : Ui.Dim; var top = box.Add(Kit.Row(5)); top.Alignment = BoxContainer.AlignmentMode.End; top.Add(Kit.Icon("rising", 17, ink)); top.Add(Kit.Label($"{v.RebelRegions}", 20, ink, Ui.CondBold)); box.Add(Kit.Label($"of {v.RebelLimit}", 14, Ui.Dim, Ui.Cond)).HorizontalAlignment = HorizontalAlignment.Right; }
+        if (v.RisingPublic) { var r = hold.Add(new RichBox { AnchorLeft = 1, AnchorRight = 1, GrowHorizontal = GrowDirection.Begin }).Tip(Rebels()); var box = r.Add(Kit.Col(-3)); var ink = v.RebelRegions > 0 ? Hud.Rebel : Ui.Dim; var top = box.Add(Kit.Row(5)); top.Alignment = BoxContainer.AlignmentMode.End; top.Add(Kit.Icon("rising", 17, ink)); top.Add(Hud.Label($"{v.RebelRegions}", 20, ink, Ui.CondBold)); box.Add(Hud.Label($"of {v.RebelLimit}", 14, Ui.Dim, Ui.Cond)).HorizontalAlignment = HorizontalAlignment.Right; }
 
         scroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Min(0, kept.Item1); list = scroll.Add(Kit.Col(0)).Grow();
         room = null; if (open is { } one) { room = list.Add(Kit.Pad(0, 0, 0, 2)); if (opening) room.Appear(); Detail(room.Add(Kit.Col(8)), one, then); } else foreach (var c in all) Line(c, then);
@@ -67,30 +67,31 @@ public partial class HudColors : GamePanel
     /// <summary>One Color in one line: its Sigil, its name, what holds it, and how it behaves.</summary>
     void Line(Caste c, House then)
     {
-        var m = Game.V.Me.Mood(c); var (word, tone) = Behavior(c, then); var t = list.Add(new Tile(() => Pick(c), About(c, then), 0, 0)); var row = t.Body.Min(0, 30).Add(Kit.Row(0));
-        row.Add(Kit.Icon(c.ToString().ToLower(), 19, Ui.Text)); row.Add(new Control().Quiet()).Min(9); var name = row.Add(Kit.Row(5)).Min(62); name.Add(Kit.Label(c.ToString(), 15, Ui.Text, Ui.Semi)); if (Planned(c) != null) name.Add(Kit.Icon("check", 13, Ui.Accent));
-        row.Add(new Hold(m, then.Mood(c), Ui.Of(c))).Grow(); var l = row.Add(Kit.Label(word, 15, tone, word.Length > 9 ? Ui.CondSemi : Ui.Medium)).Min(78); l.HorizontalAlignment = HorizontalAlignment.Right;
+        var m = Game.V.Me.Mood(c); var (word, tone) = Behavior(c, then); var t = list.Add(new Tile(() => Pick(c), About(c, then), 0, 0)); var row = t.Body.Min(0, 30).Add(Kit.Row(0)); t.MouseEntered += () => stones.Point($"{c}"); t.MouseExited += () => stones.Point("");
+        row.Add(Kit.Icon(c.ToString().ToLower(), 19, Ui.Text)); row.Add(new Control().Quiet()).Min(9); var name = row.Add(Kit.Row(3)).Min(Hud.Tight ? 76 : 68); name.Add(Hud.Label(c.ToString(), 15, Ui.Text, Ui.Semi)); if (Planned(c) != null) name.Add(Kit.Icon("check", 12, Ui.Text));
+        row.Add(new Hold(m, then.Mood(c), Ui.Of(c))).Grow(); if (word == "Willing") tone = Ui.Dim; // What is well needs no color. So the others are seen at once.
+        var l = row.Add(Hud.Label(word, 15, tone, word.Length > 9 ? Ui.CondSemi : Ui.Medium)).Min(84); l.HorizontalAlignment = HorizontalAlignment.Right;
     }
     /// <summary>While a Color is open it takes the place of the title. A click on it leads back to all of them.</summary>
     void Title(Control on, Caste c, House then)
     {
         var (word, tone) = Behavior(c, then); var t = on.Add(new Tile(() => Pick(c), About(c, then), 0, 0)).Fill(); (t.OffsetLeft, t.OffsetRight, t.OffsetTop, t.OffsetBottom) = (-6, 6, -3, 3); var row = t.Body.Add(Kit.Pad(6, 0, 5, 0)).Add(Kit.Row(8));
-        row.Add(Kit.Icon(c.ToString().ToLower(), 21, Ui.Of(c))); row.Add(Kit.Label(c.ToString(), 17, Ui.Text, Ui.Title)); if (Planned(c) != null) row.Add(Kit.Icon("check", 14, Ui.Accent)); row.Add(Kit.Spring()); row.Add(Kit.Label(word, 15, tone, Ui.Medium)); row.Add(Kit.Icon("close", 14, Ui.Text));
+        row.Add(Kit.Icon(c.ToString().ToLower(), 21, Ui.Of(c))); row.Add(Hud.Label(c.ToString(), 17, Ui.Text, Ui.Title)); if (Planned(c) != null) row.Add(Kit.Icon("check", 14, Ui.Text)); row.Add(Kit.Spring()); row.Add(Hud.Label(word, 15, tone, Ui.Medium)); row.Add(Kit.Icon("close", 14, Ui.Text));
     }
 
     void Detail(VBoxContainer col, Caste c, House then)
     {
         var v = Game.V; var m = v.Me.Mood(c); var after = then.Mood(c);
-        if (Loss(c) is var loss && loss != "") col.Add(Kit.Label(loss, 15, Ui.Text, wrap: true));
+        if (Loss(c) is var loss && loss != "") col.Add(Hud.Label(loss, 15, Ui.Text, wrap: true));
 
         col.Said(Speech.Say("window " + c, Speech.OfColor(v, c), v.Seat, v.Turn), Ui.Of(c), Speech.Speaker(c), 15);
 
         // Loyalty first, and what fear adds on top of it: the same sum that decides how a Color behaves.
         var hold = col.Add(new RichBox()).Tip($"What holds them\nLoyalty counts in full, and fear fills part of what is missing.\nThey are willing from {Mood.Willing}, slow down below that, strike below {Mood.Slowing}, and defy you below {Mood.Striking}."); var stack = hold.Add(Kit.Col(2)); hold.MouseDefaultCursorShape = CursorShape.Help;
-        var sum = stack.Add(Kit.Row(4)); void Part(bool fear, string name, double n) { sum.Add(new Swatch(Ui.Of(c), fear)).Mid(); sum.Add(Kit.Label(name, 15, Ui.Dim, Ui.CondSemi)); sum.Add(Kit.Label($"{n:0}", 17, Ui.Text, Ui.CondBold)); }
-        Part(false, "Loyalty", m.Loyalty); sum.Add(new Control().Quiet()).Min(6); Part(true, "Fear", m.Fear); sum.Add(Kit.Spring()); sum.Add(Kit.Label($"{m.Hold:0}", 20, Hud.State(m.Obedience).Tone, Ui.CondBold)); sum.Add(Kit.Label(m.Hold < Mood.Willing - .5 ? $"of {Mood.Willing}" : "is enough", 15, Ui.Dim, Ui.CondSemi)); stack.Add(new Hold(m, after, Ui.Of(c), 10, true));
+        var sum = stack.Add(Kit.Row(4)); void Part(bool fear, string name, double n) { sum.Add(new Swatch(Ui.Of(c), fear)).Mid(); sum.Add(Hud.Label(name, 15, Ui.Dim, Ui.CondSemi)); sum.Add(Hud.Label($"{n:0}", 17, Ui.Text, Ui.CondBold)); }
+        Part(false, "Loyalty", m.Loyalty); sum.Add(new Control().Quiet()).Min(6); Part(true, "Fear", m.Fear); sum.Add(Kit.Spring()); sum.Add(Hud.Label($"{m.Hold:0}", 20, Hud.State(m.Obedience).Tone, Ui.CondBold)); sum.Add(Hud.Label(m.Hold < Mood.Willing - .5 ? $"of {Mood.Willing}" : "is enough", 15, Ui.Dim, Ui.CondSemi)); stack.Add(new Hold(m, after, Ui.Of(c), 10, true));
         var grid = col.Add(new GridContainer { Columns = 3 }); grid.AddThemeConstantOverride("h_separation", 7); grid.AddThemeConstantOverride("v_separation", 0);
-        void Line(bool fear, double by, string why, Color ink) { grid.Add(Kit.Icon(fear ? "fear" : "loyalty", 15, Ui.Dim)); var n = grid.Add(Kit.Label(Hud.Signed(by), 15, ink, Ui.CondSemi)); n.HorizontalAlignment = HorizontalAlignment.Right; grid.Add(Kit.Label(why, 14, Ui.Dim)); }
+        void Line(bool fear, double by, string why, Color ink) { grid.Add(Kit.Icon(fear ? "fear" : "loyalty", 15, Ui.Dim)); var n = grid.Add(Hud.Label(Hud.Signed(by), 15, ink, Ui.CondSemi)); n.HorizontalAlignment = HorizontalAlignment.Right; grid.Add(Hud.Label(why, 14, Ui.Dim)); }
         if (Math.Abs(after.Loyalty - m.Loyalty) >= .05) Line(false, after.Loyalty - m.Loyalty, "Your choices this turn", Ui.Text); if (Math.Abs(after.Fear - m.Fear) >= .05) Line(true, after.Fear - m.Fear, "Your choices this turn", Ui.Text);
         foreach (var (fear, by, why) in Hud.Drift(v, then, c)) Line(fear, by, why, by > 0 ? Ui.Good : fear ? Ui.Dim : Ui.Bad);
 
@@ -114,8 +115,8 @@ public partial class HudColors : GamePanel
             bool planned = g.Orders.Contains(o); var price = Balance.PriceOf(g.V.Me, o); var problem = planned ? null : g.Why(o); Disabled = problem != null; this.Grow(); Pressed += () => { if (planned) g.Cancel(o); else g.Give(o); };
             TooltipText = planned ? title + "\nThis happens when you end the turn. Click to take the order back." : $"{title}\n{effect.Replace("\n", ", ").Replace(", L", ", l")}.\n{tip}\nCost: {Kit.CostText(price)}" + (problem == null ? "" : "\n!" + problem);
             foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"deed {s} {planned} {Ui.Accent.ToRgba32()}", () => { bool hot = s is "hover" or "pressed"; return planned ? Ui.Box(new Color(Ui.Accent, hot ? .24f : .15f), 0, Ui.Accent) : Ui.Box(new Color(1, 1, 1, s switch { "hover" => .1f, "pressed" => .16f, "disabled" => 0, _ => .045f }), 0, hot ? Ui.Accent : s == "disabled" ? new(1, 1, 1, .07f) : Ui.Faint); }));
-            pad = this.Add(Kit.Pad(9, 7, 8, 7).Quiet()).Fill(); var col = pad.Add(Kit.Col(0).Quiet()); var head = col.Add(Kit.Row(6).Quiet()); head.Add(Kit.Icon(planned ? "undo" : icon, 17, problem != null ? Ui.Mute : planned ? Ui.Accent : Ui.Text)); head.Add(Kit.Label(title, 15, problem != null ? Ui.Dim : Ui.Text, Ui.Semi)).Quiet();
-            foreach (var line in (planned ? "Planned.\nClick to undo." : problem ?? effect).Split('\n')) { var l = col.Add(Kit.Label(line, 14, Ui.Dim, wrap: true)).Quiet(); l.AddThemeConstantOverride("line_spacing", 0); if (problem != null) { l.MaxLinesVisible = 3; l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; } }
+            pad = this.Add(Kit.Pad(9, 7, 8, 7).Quiet()).Fill(); var col = pad.Add(Kit.Col(0).Quiet()); var head = col.Add(Kit.Row(6).Quiet()); head.Add(Kit.Icon(planned ? "undo" : icon, 17, problem != null ? Ui.Mute : planned ? Ui.Accent : Ui.Text)); head.Add(Hud.Label(title, 15, problem != null ? Ui.Dim : Ui.Text, Ui.Semi)).Quiet();
+            foreach (var line in (planned ? "Planned.\nClick to undo." : problem ?? effect).Split('\n')) { var l = col.Add(Hud.Label(line, 14, Ui.Dim, wrap: true)).Quiet(); l.AddThemeConstantOverride("line_spacing", 0); if (problem != null) { l.MaxLinesVisible = 3; l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; } }
             col.Add(new Control().Quiet()).Min(0, 2).SizeFlagsVertical = SizeFlags.ExpandFill; if (!planned) col.Add(Kit.Cost(price, g)); pad.MinimumSizeChanged += Fit; Fit();
         }
         void Fit() { if (pad != null) CustomMinimumSize = new(0, Math.Max(44, pad.GetCombinedMinimumSize().Y)); }
@@ -156,7 +157,7 @@ public partial class HudColors : GamePanel
             const float top = 3; float high = Size.Y - 6; float X0(double p) => MathF.Round(Size.X * (float)Math.Clamp(p, 0, 100) / 100); void Bar(double from, double to, Color c) { float a = X0(from), b = X0(to); if (b > a) DrawRect(new Rect2(a, top, b - a, high), c); }
             Bar(0, 100, new(1, 1, 1, .11f)); double low = Math.Min(now.Loyalty, soon.Loyalty); Bar(0, low, hue); if (soon.Loyalty > now.Loyalty + .5) Bar(low, soon.Loyalty, new(hue, .45f)); else if (soon.Loyalty < now.Loyalty - .5) Bar(low, now.Loyalty, new(hue, .3f));
             double most = Math.Max(now.Loyalty, soon.Loyalty), sure = Math.Min(now.Hold, soon.Hold), far = Math.Max(now.Hold, soon.Hold); for (float x = X0(most) + 2; x < X0(far); x += 3) DrawRect(new Rect2(x, top, 1, high), new(hue, x < X0(sure) ? .95f : .45f));
-            if (marks) foreach (int at in new[] { Mood.Striking, Mood.Slowing }) DrawRect(new Rect2(X0(at), 0, 1, Size.Y), new(1, 1, 1, .45f)); DrawRect(new Rect2(X0(Mood.Willing), 0, 1, Size.Y), Ui.Text);
+            if (marks) foreach (int at in new[] { Mood.Striking, Mood.Slowing }) DrawRect(new Rect2(X0(at), 0, 1, Size.Y), new(1, 1, 1, .45f)); DrawRect(new Rect2(X0(Mood.Willing), 0, Hud.Tight ? 1.6f : 1, Size.Y), Ui.Text);
         }
     }
     /// <summary>A small piece of the bar beside the word it stands for.</summary>

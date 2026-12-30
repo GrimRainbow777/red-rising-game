@@ -11,11 +11,13 @@ namespace RedRising;
 /// </summary>
 public partial class HudGoal : GamePanel
 {
-    Popover? ways; Tile sign = null!; const int High = 36;
+    Popover? ways; Tile sign = null!; const int High = 36, Plate = 78;
+    /// <summary>Where it ends. The plate of a claim is higher than the line, and the map makes room for it.</summary>
+    public int Low { get; private set; }
 
     public override void Refresh()
     {
-        this.Clear(); AddThemeStyleboxOverride("panel", none); var v = Game.V; var row = this.Add(Kit.Row(10)); row.Alignment = BoxContainer.AlignmentMode.Center; var claim = Game.Orders.Find(o => o.Kind == OrderKind.PressClaim);
+        this.Clear(); Low = GameScreen.GoalTop + High; AddThemeStyleboxOverride("panel", none); var v = Game.V; var row = this.Add(Kit.Row(10)); row.Alignment = BoxContainer.AlignmentMode.Center; var claim = Game.Orders.Find(o => o.Kind == OrderKind.PressClaim);
         if (v.Over) Over(row);
         else if (v.Rivals.FirstOrDefault(r => r.Claiming) is { } rival) Alarm(row, rival);
         else if (v.Me.Claiming) Reign(row);
@@ -28,21 +30,21 @@ public partial class HudGoal : GamePanel
     // ------------------------------------------------------------ the line and the plate
 
     static readonly StyleBoxEmpty none = new();
-    Tile Make(Container row, int air) => sign = row.Add(new Tile(() => { if (Game.V.Over) Dialogs.End(Game); else ways = Popover.Toggle(ways, Game, 500, () => IsInstanceValid(sign) ? sign : null, Ways); }, "", air, 0)).Mid();
+    Tile Make(Container row, int air) => sign = row.Add(new Tile(() => { if (Game.V.Over) Dialogs.End(Game); else ways = Popover.Toggle(ways, Game, 800, () => IsInstanceValid(sign) ? sign : null, Ways); }, "", air, 0)).Mid();
     /// <summary>Words that stand free between two hairlines. They light up under the pointer.</summary>
     Container Free(Container row, Color? line = null, int air = 64)
     {
-        var t = Make(row, air); foreach (var s in Kit.States) t.AddThemeStyleboxOverride(s, none); t.Draw += () => Hud.Band(t, new(default, t.Size), t.IsHovered() ? new(1, 1, 1, .8f) : line, t.IsHovered() ? .96f : .84f);
+        var t = Make(row, air); foreach (var s in Kit.States) t.AddThemeStyleboxOverride(s, none); t.Draw += () => Hud.Band(t, new(default, t.Size), t.IsHovered() ? new(1, 1, 1, .8f) : line, t.IsHovered() ? .97f : .9f, air);
         var r = t.Body.Min(0, High).Add(Kit.Row(12)); r.Alignment = BoxContainer.AlignmentMode.Center; return r;
     }
     static Control More() => new Chevron { Down = true }.Mid();
 
-    void Say(Container row, string text) { var r = Free(row, new(Ui.Accent, .8f)); r.Add(Kit.Icon("claim", 24, Ui.Accent)); r.Add(Kit.Label(text, 17, Ui.Text, Ui.Semi)); r.Add(More()); }
+    void Say(Container row, string text) { var r = Free(row, new(Ui.Accent, .8f)); r.Add(Kit.Icon("claim", 24, Ui.Accent)); r.Add(Hud.Label(text, 17, Ui.Text, Ui.Semi)); r.Add(More()); }
     /// <summary>What a claim still needs, two conditions on either side of the crown, which hangs on the axis right below the pyramid.</summary>
     void Progress(Container row)
     {
         var v = Game.V; int n = v.Mine.Count(); var gold = v.Me.Mood(Caste.Gold).Obedience; var r = Free(row); var left = r.Add(Kit.Row(18)); r.Add(Kit.Icon("claim", 26, Ui.Accent)); var right = r.Add(Kit.Row(18)); left.Alignment = BoxContainer.AlignmentMode.End;
-        void Need(Container to, bool met, string big, string small) { var x = to.Add(Kit.Row(6)); x.Add(Mark(met)); if (big != "") x.Add(Kit.Label(big, 18, Ui.Text, Ui.CondBold)); x.Add(Kit.Label(small, 15, met ? Ui.Text : Ui.Dim, Ui.Medium)); }
+        void Need(Container to, bool met, string big, string small) { var x = to.Add(Kit.Row(6)); x.Add(Mark(met)); if (big != "") x.Add(Hud.Label(big, 18, Ui.Text, Ui.CondBold)); x.Add(Hud.Label(small, 15, met ? Ui.Text : Ui.Dim, Ui.Medium)); }
         Need(left, n >= v.ClaimRegions, n >= v.ClaimRegions ? $"{n}" : $"{n} of {v.ClaimRegions}", "provinces"); Need(left, v.IsMine(v.Throne), "", v.IsMine(v.Throne) ? GameScreen.Place(v.Throne) : $"Take {Lore.InText(v.Throne)}");
         Need(right, v.Me.Standing >= Balance.ClaimStanding, v.Me.Standing >= Balance.ClaimStanding ? $"{v.Me.Standing:0}" : $"{v.Me.Standing:0} of {Balance.ClaimStanding:0}", "standing"); Need(right, gold == Obedience.Willing, "", "Willing Golds"); right.Add(More());
         float wide = Math.Max(left.GetCombinedMinimumSize().X, right.GetCombinedMinimumSize().X); left.Min(wide); right.Min(wide);
@@ -50,10 +52,10 @@ public partial class HudGoal : GamePanel
     /// <summary>The claim is within reach: the button hangs on the axis, in the middle of the line. If only its price is missing, it says what.</summary>
     void Now(Container row)
     {
-        var r = Free(row, new(Ui.Accent, .8f), 40).Quiet(); var left = r.Add(Kit.Row(7)).Quiet(); left.Alignment = BoxContainer.AlignmentMode.End; left.Add(Kit.Icon("check", 15, Ui.Good)).Mid(); left.Add(Kit.Label("Within your reach", 15, Ui.Text, Ui.Medium)); var mid = r.Add(Kit.Row(0)).Quiet(); var right = r.Add(Kit.Row(9)).Quiet(); right.Add(Kit.Label($"Then hold it for {Turns(Game.V.ClaimHold)}", 15, Ui.Text, Ui.Medium)); right.Add(More());
+        var r = Free(row, new(Ui.Accent, .8f), 40).Quiet(); var left = r.Add(Kit.Row(7)).Quiet(); left.Alignment = BoxContainer.AlignmentMode.End; left.Add(Kit.Icon("check", 15, Ui.Good)).Mid(); left.Add(Hud.Label("Within your reach", 15, Ui.Text, Ui.Medium)); var mid = r.Add(Kit.Row(0)).Quiet(); var right = r.Add(Kit.Row(9)).Quiet(); right.Add(Hud.Label($"Then hold it for {Turns(Game.V.ClaimHold)}", 15, Ui.Text, Ui.Medium)); right.Add(More());
         float wide = Math.Max(left.GetCombinedMinimumSize().X, right.GetCombinedMinimumSize().X); left.Min(wide); right.Min(wide); sign.Body.Quiet().MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Inherited;
         var o = new Order(OrderKind.PressClaim); bool ready = Game.Why(o) == null; var b = mid.Add(Kit.Button($"Claim {Game.V.Prize}", () => Game.Give(o), Game.Why(o), Terms(), Look.Primary, "claim")).Mid().Min(0, High + 6); b.FocusMode = FocusModeEnum.None; b.AddThemeFontSizeOverride("font_size", 17); b.AddThemeConstantOverride("icon_max_width", 24);
-        if (ready) { var box = (StyleBoxFlat)b.GetThemeStylebox("normal").Duplicate(); b.AddThemeStyleboxOverride("normal", box); b.Pulse(box, Ui.Accent); return; }
+        if (ready) { var box = (StyleBoxFlat)b.GetThemeStylebox("normal").Duplicate(); b.AddThemeStyleboxOverride("normal", box); b.Pulse(box, Ui.Accent.Lightened(.4f)); return; }
         var cost = Kit.Cost(Balance.PriceOf(Game.V.Me, o), Game, 17); b.Add(cost); cost.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight); cost.GrowHorizontal = GrowDirection.Begin; cost.OffsetRight = cost.OffsetLeft = -16;
         var off = (StyleBoxFlat)b.GetThemeStylebox("disabled").Duplicate(); off.BgColor = Ui.Glass; off.BorderColor = new(Ui.Accent, .7f); off.ContentMarginRight = 32 + cost.GetCombinedMinimumSize().X; b.AddThemeStyleboxOverride("disabled", off); foreach (var c in new[] { "font_disabled_color", "icon_disabled_color" }) b.AddThemeColorOverride(c, Ui.Text);
     }
@@ -62,11 +64,11 @@ public partial class HudGoal : GamePanel
     /// <summary>The plate of a claim: whose it is, what can be done about it, and how many turns are left.</summary>
     void Proclaim(Container row, HouseId? who, Color back, string title, string text, int left = 0, int all = 0, bool glow = true)
     {
-        var t = Make(row, 0); var ink = Hud.On(back); foreach (var s in new[] { "normal", "hover", "pressed" }) { var b = Ui.Box(s == "hover" ? back.Lightened(.16f) : s == "pressed" ? back.Darkened(.12f) : back); b.ShadowColor = new(0, 0, 0, .5f); b.ShadowSize = 16; t.AddThemeStyleboxOverride(s, b); if (glow && s == "normal") t.Pulse(b, back); }
+        Low = GameScreen.GoalTop + Plate; var t = Make(row, 0); var ink = Hud.On(back); foreach (var s in new[] { "normal", "hover", "pressed" }) { var b = Ui.Box(s == "hover" ? back.Lightened(.16f) : s == "pressed" ? back.Darkened(.12f) : back); b.ShadowColor = new(0, 0, 0, .5f); b.ShadowSize = 16; t.AddThemeStyleboxOverride(s, b); if (glow && s == "normal") t.Pulse(b, back.Lightened(.3f)); }
         t.Draw += () => t.DrawRect(new Rect2(new(4.5f, 4.5f), t.Size - new Vector2(9, 9)), new(ink, .55f), false, 1);
-        var r = t.Body.Min(0, 78).Add(Kit.Pad(who == null ? 30 : 118, 6, 26, 8)).Add(Kit.Row(34)); var words = r.Add(Kit.Col(1)).Mid(); words.Add(Kit.Label(title, 23, ink, Ui.Title)); words.Add(Kit.Label(text, 16, ink, Ui.Medium));
+        var r = t.Body.Min(0, Plate).Add(Kit.Pad(who == null ? 30 : 118, 6, 26, 8)).Add(Kit.Row(34)); var words = r.Add(Kit.Col(1)).Mid(); words.Add(Hud.Label(title, 23, ink, Ui.Title)); words.Add(Hud.Label(text, 16, ink, Ui.Medium));
         if (who is { } h) { var c = t.Add(Kit.Badge(h, 100)).Quiet(); (c.Position, c.Size) = (new(12, -8), new(100, 100)); }
-        if (all <= 0) return; var count = r.Add(Kit.Row(10)).Mid(); count.Add(Kit.Label($"{left}", 50, ink, Ui.CondBold)); var side = count.Add(Kit.Col(4)).Mid(); side.Add(Kit.Label(left == 1 ? "turn left" : "turns left", 16, ink, Ui.CondSemi)); side.Add(new Bars(all, all - left, ink, new(ink, .7f), 7, 4, 14));
+        if (all <= 0) return; var count = r.Add(Kit.Row(10)).Mid(); count.Add(Hud.Label($"{left}", 50, ink, Ui.CondBold)); var side = count.Add(Kit.Col(4)).Mid(); side.Add(Hud.Label(left == 1 ? "turn left" : "turns left", 16, ink, Ui.CondSemi)); side.Add(new Bars(all, all - left, ink, new(ink, .28f), 7, 4, 14));
     }
     void Over(Container row)
     {
@@ -88,17 +90,20 @@ public partial class HudGoal : GamePanel
 
     // ------------------------------------------------------------ every way to win and to lose
 
-    void Ways(VBoxContainer col)
+    /// <summary>What wins on one side and what loses on the other. Whatever is urgent stands on the left.</summary>
+    void Ways(VBoxContainer all)
     {
+        var sides = all.Add(Kit.Row(20)); VBoxContainer col = null!; VBoxContainer Side(int wide) => sides.Add(Kit.Col(12)).Min(wide);
         var v = Game.V; int n = v.Mine.Count(); string throne = Lore.InText(v.Throne); var alive = v.Rivals.Where(r => r.Alive).ToList(); var claimer = v.Rivals.FirstOrDefault(r => r.Claiming);
         VBoxContainer Way(string icon, Color tone, string title, string state, Color shade)
         {
-            var r = col.Add(Kit.Row(14)); var i = r.Add(Kit.Icon(icon, 26, tone)); i.SizeFlagsVertical = SizeFlags.ShrinkBegin; var c = r.Add(Kit.Col(2)).Grow(); var h = c.Add(Kit.Row(8)); h.Add(Kit.Label(title, 17, Ui.Text, Ui.Semi)).Grow(); h.Add(Kit.Label(state, 17, shade, Ui.CondSemi)); return c;
+            var r = col.Add(Kit.Row(14)); var i = r.Add(Kit.Icon(icon, 26, tone)); i.SizeFlagsVertical = SizeFlags.ShrinkBegin; var c = r.Add(Kit.Col(2)).Grow(); var h = c.Add(Kit.Row(8)); h.Add(Hud.Label(title, 17, Ui.Text, Ui.Semi)).Grow(); h.Add(Hud.Label(state, 17, shade, Ui.CondSemi)); return c;
         }
-        void Say(Container c, string text) => c.Add(Kit.Label(text, 15, Ui.Dim, wrap: true));
+        void Say(Container c, string text) => c.Add(Hud.Label(text, 15, Ui.Dim, wrap: true));
 
         // Whatever is urgent comes first.
-        if (claimer != null) { Lose(); Win(); } else { Win(); Lose(); }
+        void Wall() => sides.Add(new ColorRect { Color = Ui.Faint }.Quiet()).Min(1);
+        if (claimer != null) { col = Side(312); Lose(); Wall(); col = Side(411); Win(); } else { col = Side(425); Win(); Wall(); col = Side(298); Lose(); }
 
         void Win()
         {
@@ -108,8 +113,8 @@ public partial class HudGoal : GamePanel
             else
             {
                 Say(seat, $"When all of this is true, make your claim. Then keep {throne} and the provinces for {v.ClaimHold} turns.");
-                var list = seat.Add(new GridContainer { Columns = 2 }).Grow(); list.AddThemeConstantOverride("h_separation", 16); list.AddThemeConstantOverride("v_separation", 1);
-                void Need(bool met, string text) { var x = list.Add(Kit.Row(7)).Grow(); x.Add(Mark(met)); x.Add(Kit.Label(text, 15, met ? Ui.Good : Ui.Text)); }
+                var list = seat.Add(new GridContainer { Columns = 2 }).Grow(); list.AddThemeConstantOverride("h_separation", 12); list.AddThemeConstantOverride("v_separation", 1);
+                void Need(bool met, string text) { var x = list.Add(Kit.Row(7)).Grow(); x.Add(Mark(met)); x.Add(Hud.Label(text, 15, met ? Ui.Good : Ui.Text)); }
                 Need(n >= v.ClaimRegions, $"{v.ClaimRegions} provinces: you hold {n}"); Need(v.IsMine(v.Throne), v.IsMine(v.Throne) ? $"{GameScreen.Place(v.Throne)} is yours" : $"Hold {throne}"); Need(v.Me.Standing >= Balance.ClaimStanding, $"{Balance.ClaimStanding:0} standing: you have {v.Me.Standing:0}"); Need(v.Me.Mood(Caste.Gold).Obedience == Obedience.Willing, "Willing Golds");
                 var o = new Order(OrderKind.PressClaim); if (Game.Orders.Any(x => x.Kind == OrderKind.PressClaim)) Say(seat, "Your claim goes out when the turn ends."); else { var act = Kit.Action(Game, "claim", "Make your claim", "Every rival gains a just cause for war", o, $"Your truces end, and you must hold on for {v.ClaimHold} turns."); act.FocusMode = FocusModeEnum.None; seat.Add(Kit.Gap(2)); seat.Add(act); }
             }
@@ -135,7 +140,7 @@ public partial class HudGoal : GamePanel
             col.Add(Kit.Heading("Ways to lose"));
             if (claimer != null)
             {
-                var c = Way("claim", Ui.Ink(claimer.Id), $"{Game.HouseName(claimer.Seat)} takes the seat", $"{Turns(Math.Max(0, claimer.ClaimHold - claimer.ClaimTurns))} left", Ui.Bad);
+                var c = Way("claim", Ui.Ink(claimer.Id), $"{Lore.Of(claimer.Id).Name} takes the seat", $"{Turns(Math.Max(0, claimer.ClaimHold - claimer.ClaimTurns))} left", Ui.Bad);
                 Say(c, $"Take {throne}, or push them below {v.ClaimRegions} provinces. They hold {claimer.Regions}." + (claimer.Relation == Relation.War ? "" : " You need to declare war first, and nobody will blame you for it."));
                 var show = c.Add(Kit.Button($"Show me {throne}", () => { ways?.Close(); Game.Select(v.Throne, true); }, icon: "globe")); show.SizeFlagsHorizontal = SizeFlags.ShrinkBegin; show.FocusMode = FocusModeEnum.None;
             }

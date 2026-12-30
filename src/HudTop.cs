@@ -30,7 +30,7 @@ public partial class HudTop : GamePanel
     {
         on.Clear(); var v = Game.V; var me = v.Me; if (seat != v.Seat) { seat = v.Seat; before.Clear(); amount = 10; } var info = Lore.Of(me.Id); var alarm = v.Rivals.FirstOrDefault(r => r.Claiming) is { } foe && !v.Over ? Ui.Ink(foe.Id) : (Color?)null;
         plate.BorderWidthBottom = alarm == null ? 1 : 2; plate.BorderColor = alarm ?? Ui.Line; string about = $"House {info.Name}\n{info.Strength}\n{info.Problem}";
-        var name = Put(new RichBox().Tip(about), 0, 114, 0).Add(Kit.Col(-3)); name.Alignment = BoxContainer.AlignmentMode.Center; name.Add(Kit.Label("House " + info.Name, 20, Ui.Accent, Ui.Title)); name.Add(Kit.Label(info.Words, 14, Ui.Dim));
+        var name = Put(new RichBox().Tip(about), 0, 114, 0).Add(Kit.Col(-3)); name.Alignment = BoxContainer.AlignmentMode.Center; name.Add(Hud.Label("House " + info.Name, 20, Ui.Accent, Ui.Title)); name.Add(Hud.Label(info.Words, 14, Ui.Dim));
         Put(new Crest { House = me.Id }.Tip(about), 0, 9, 98, 1, 98);
 
         var left = Checker.Left(v, Game.Orders); var (then, land) = Hud.Ahead(v, Game.Orders); var next = Balance.IncomeOf(then, land, v.Pace);
@@ -42,14 +42,14 @@ public partial class HudTop : GamePanel
     // ------------------------------------------------------------ what you have
 
     /// <summary>Where the first resource begins, seen from the axis. The wings end just before.</summary>
-    static readonly int Beside = (int)Wings.Span(Ring) + 16;
+    static readonly int Beside = (int)Wings.Span(Ring) + 24;
     /// <summary>One resource: icon, amount, the change that the next turn brings, and its name. Every one has its place, so nothing moves when a number grows.</summary>
     Tile Show(int place, string key, string icon, string caption, string number, double? change, Func<Control> ledger, bool alarm = false, Action? press = null)
     {
         var t = Put(new Tile(press ?? (() => { }), " ", 0, 0, alarm ? new Color(Ui.Bad, .16f) : null) { Ledger = ledger, Name = key }, .5f, place < 0 ? -Beside + Item * place : Beside + Item * (place - 1), Item, high: GameScreen.TopHeight - 1); if (press == null) t.MouseDefaultCursorShape = CursorShape.Help;
         var row = t.Body.Add(Kit.Pad(13, 0, 2, 1)).Add(Kit.Row(10)); row.Add(Kit.Icon(alarm ? "warning" : icon, 24, alarm ? Ui.Bad : Ui.Dim)); var col = row.Add(Kit.Col(-5)).Mid(); var top = col.Add(Kit.Row(5));
-        var big = top.Add(Kit.Label(number, 25, alarm ? Ui.Bad : Ui.Text, Ui.CondBold)); if (change is { } c && Math.Abs(c) >= .05 && !Game.V.Over) top.Add(Kit.Label(Hud.Signed(c), 17, Hud.Shade(c), Ui.CondSemi)); var foot = col.Add(Kit.Row(6)); foot.Add(Kit.Label(caption, 14, Ui.Dim, Ui.Cond));
-        if (press != null) { foot.Add(Kit.Label("Trade", 14, Ui.Text, Ui.CondSemi)); foot.Add(new Chevron { Down = true }).Mid(); }
+        var big = top.Add(Hud.Label(number, 25, alarm ? Ui.Bad : Ui.Text, Ui.CondBold)); if (change is { } c && Math.Abs(c) >= .05 && !Game.V.Over) top.Add(Hud.Label(Hud.Signed(c), 17, Hud.Shade(c), Ui.CondSemi)); var foot = col.Add(Kit.Row(6)); foot.Add(Hud.Label(caption, 14, Ui.Dim, Ui.Cond));
+        if (press != null) { if (!Hud.Tight) foot.Add(Hud.Label("Trade", 14, Ui.Text, Ui.CondSemi)); foot.Add(new Chevron { Down = true }).Mid(); }
         // A number that has just changed lights up for a moment.
         double now = double.Parse(number); if (before.TryGetValue(key, out var old) && old != now) { big.Modulate = now > old ? Ui.Good : Ui.Warn; big.CreateTween().TweenProperty(big, "modulate", Colors.White, .7f); }
         before[key] = now; return t;
@@ -71,7 +71,7 @@ public partial class HudTop : GamePanel
         var plain = Hud.Copy(then); plain.Quota = Quota.Standard; double bought = Game.Orders.Where(o => o.Kind == OrderKind.Buy).Sum(o => o.Amount), full = Full(plain, land, Caste.Red).Helium, usual = Full(then, land, Caste.Red).Helium;
         helium = Show(-1, "helium", "helium", "helium-3", Whole(have), next.Helium + bought, () => Hud.Ledger("Helium-3",
             [(full, "dug by your Reds"), (usual - full, $"from the {then.Quota.ToString().ToLower()} quota"), (next.Helium - usual, Slack(then, Caste.Red)), (bought, "bought by way of Phobos")],
-            Whole(have + next.Helium + bought), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it, or to buy more."), press: Game.V.Over ? null : () => sale = Popover.Toggle(sale, Game, 340, () => IsInstanceValid(helium) ? helium : null, Sale));
+            Whole(have + next.Helium + bought), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it, or to buy more."), press: Game.V.Over ? null : () => sale = Popover.Toggle(sale, Game, 400, () => IsInstanceValid(helium) ? helium : null, Sale));
     }
     void Influence(double have, Income next, House then, List<(int, int, int, int)> land)
     {
@@ -91,20 +91,18 @@ public partial class HudTop : GamePanel
     /// <summary>The market for helium-3.</summary>
     void Sale(VBoxContainer col)
     {
-        var me = Game.V.Me; double rate = buying ? Balance.BuyPrice(me) : Balance.SellPrice(me); var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon("helium", 22, Ui.Accent)); head.Add(Kit.Label("Helium-3", 18, Ui.Text, Ui.Semi)).Grow(); head.Add(Kit.Label($"1 for {rate:0.##} {(rate == 1 ? "credit" : "credits")}", 15, Ui.Dim, Ui.Cond));
-        if (me.DocksShut) col.Add(Kit.Label("The docks of Phobos are closed to you, so all prices are worse.", 15, Ui.Warn, wrap: true));
-        if (me.SellsAlone) col.Add(Kit.Label("You hold the docks shut, and nobody else can deliver. Your helium-3 sells for more.", 15, Ui.Good, wrap: true));
+        var me = Game.V.Me; double rate = buying ? Balance.BuyPrice(me) : Balance.SellPrice(me); var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon("helium", 22, Ui.Accent)); head.Add(Hud.Label("Helium-3", 18, Ui.Text, Ui.Semi)).Grow(); head.Add(Hud.Label($"1 for {rate:0.##} {(rate == 1 ? "credit" : "credits")}", 15, Ui.Dim, Ui.Cond));
+        if (me.DocksShut) col.Add(Hud.Label("The docks of Phobos are closed to you, so all prices are worse.", 15, Ui.Warn, wrap: true));
+        if (me.SellsAlone) col.Add(Hud.Label("You hold the docks shut, and nobody else can deliver. Your helium-3 sells for more.", 15, Ui.Good, wrap: true));
         if (Game.Orders.Find(o => o.Kind is OrderKind.Sell or OrderKind.Buy) is { } sold)
         {
-            col.Add(Kit.Label(sold.Kind == OrderKind.Sell ? $"{sold.Amount} helium-3 for {sold.Amount * Balance.SellPrice(me):0.##} credits. The credits arrive when the turn ends." : $"{sold.Amount} helium-3 bought for {Math.Ceiling(sold.Amount * Balance.BuyPrice(me)):0} credits. It arrives when the turn ends.", 15, Ui.Dim, wrap: true)); col.Add(Kit.Button("Take it back", () => Game.Cancel(sold), icon: "undo")); return;
+            col.Add(Hud.Label(sold.Kind == OrderKind.Sell ? $"{sold.Amount} helium-3 for {sold.Amount * Balance.SellPrice(me):0.##} credits. The credits arrive when the turn ends." : $"{sold.Amount} helium-3 bought for {Math.Ceiling(sold.Amount * Balance.BuyPrice(me)):0} credits. It arrives when the turn ends.", 15, Ui.Dim, wrap: true)); col.Add(Kit.Button("Take it back", () => Game.Cancel(sold), icon: "undo")); return;
         }
         col.Add(Kit.Choice([(false, "Sell", "Luna buys as much as you like."), (true, "Buy", "What you buy arrives with the new turn.")], buying, b => { buying = b; sale!.Rebuild(); }));
         var left = Checker.Left(Game.V, Game.Orders); int most = Math.Clamp((int)(buying ? left.Credits / rate : left.Helium), 1, Checker.MaxSale); amount = Math.Clamp(amount, 1, most);
-        var pick = col.Add(Kit.Row(10)); var slide = new HSlider { MinValue = 1, MaxValue = Math.Max(2, most), Editable = most > 1, Step = 1, Value = amount }.Grow().Mid(); RichButton go = null!; var count = Kit.Label("", 20, Ui.Text, Ui.CondBold).Min(28); count.HorizontalAlignment = HorizontalAlignment.Right;
-        pick.Add(Step("−", -1)); pick.Add(slide); pick.Add(Step("+", 1)); pick.Add(count); Order Make() => new(buying ? OrderKind.Buy : OrderKind.Sell) { Amount = amount };
-        go = col.Add(Kit.Button("", () => Game.Give(Make()), Game.Why(Make()), buying ? "Buy helium-3\nIt comes from Phobos and arrives with the new turn. It takes no command." : "Sell helium-3\nLuna buys as much as you like. It takes no command.", Look.Primary)); slide.ValueChanged += x => { amount = (int)x; Show(); }; Show();
-        void Show() { count.Text = $"{amount}"; go.Text = buying ? $"Buy for {Math.Ceiling(amount * rate):0} credits" : $"Sell for {amount * rate:0.##} credits"; }
-        Button Step(string sign, int by) { var b = Kit.Button(sign, () => slide.Value += by, look: Look.Ghost).Min(32, 32); b.FocusMode = FocusModeEnum.None; b.AddThemeFontSizeOverride("font_size", 20); return b; }
+        var pick = col.Add(new Amount(amount, most)); RichButton go = null!; Order Make() => new(buying ? OrderKind.Buy : OrderKind.Sell) { Amount = amount };
+        go = col.Add(Kit.Button("", () => Game.Give(Make()), Game.Why(Make()), buying ? "Buy helium-3\nIt comes from Phobos and arrives with the new turn. It takes no command." : "Sell helium-3\nLuna buys as much as you like. It takes no command.", Look.Primary)); pick.Changed += x => { amount = x; Show(); }; Show();
+        void Show() => go.Text = buying ? $"Buy for {Math.Ceiling(amount * rate):0} credits" : $"Sell for {amount * rate:0.##} credits";
     }
 
     // ------------------------------------------------------------ the match and its windows
@@ -136,7 +134,7 @@ public partial class HudTop : GamePanel
     Tile Door(int slot, string icon, string name, string tip, bool lit, Action press, bool fresh = false)
     {
         var t = Put(new Tile(press, tip, 0, 0, lit: lit), 1, -6 - Slot * (slot + 1), Slot, high: GameScreen.TopHeight - 1); var col = t.Body.Add(Kit.Col(1)); col.Alignment = BoxContainer.AlignmentMode.Center; var ink = lit ? Ui.Onyx : fresh ? Ui.Text : Ui.Dim;
-        var i = col.Add(Kit.Icon(icon, 26, ink)); i.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; col.Add(Kit.Label(name, 14, ink, Ui.Medium)).HorizontalAlignment = HorizontalAlignment.Center;
+        var i = col.Add(Kit.Icon(icon, 26, ink)); i.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; col.Add(Hud.Label(name, 14, ink, Ui.Medium)).HorizontalAlignment = HorizontalAlignment.Center;
         // Under the pointer the words light up, not only the ground.
         t.MouseEntered += () => { if (!lit) col.Modulate = new(1.45f, 1.45f, 1.45f); }; t.MouseExited += () => col.Modulate = Colors.White; return t;
     }

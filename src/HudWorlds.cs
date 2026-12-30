@@ -6,12 +6,14 @@ namespace RedRising;
 
 /// <summary>
 /// The way around the Solar System, drawn like the charts of the books: the Sun at the left edge, one thin line, and on it every world of the match in true order.
-/// Under each stands who holds how much of it, one tick for a province. Where the match has only few worlds, the rest of the line shows their provinces one by one.
+/// Under each stands who holds how much of it, one tick for a province. Where the match has only few worlds, their provinces hang on the rest of the line like standards, each with its name.
 /// </summary>
 public partial class HudWorlds : GamePanel
 {
     /// <summary>The height of the line, of the names and of the ticks below them, and the widths of the Sun, of the switch at the end and of the least that the provinces need.</summary>
     const int Axis = 43, Names = 79, Ticks = 83, Sun = 100, Switch = 60, Least = 250;
+    /// <summary>All eight names have to stand beside each other, also in a small window.</summary>
+    static int Lettering => Hud.Tight ? 14 : 13;
     readonly HashSet<(int Turn, int Seat, World World)> seen = [];   // the warnings that have already caught the eye
 
     public override void _Ready() { Game.Resized += Refresh; AddThemeStyleboxOverride("panel", Kit.Shared("worlds", () => Kit.Glass(0))); }
@@ -23,14 +25,14 @@ public partial class HudWorlds : GamePanel
         Put(new Star(here == null, () => Game.Map.ShowWorld(null)), 0, Sun);
 
         // Every world gets as much room as its name. What is left goes to the provinces, or is spread between the worlds.
-        var room = worlds.Select(w => Math.Max(54, Ui.Head.GetStringSize(Short(w), fontSize: 13).X + 9)).ToList(); float spare = wide - Sun - Switch - room.Sum(); bool land = spare >= Least; float air = land ? worlds.Count < 3 ? 26 : 10 : spare / worlds.Count, x = Sun;
+        var room = worlds.Select(w => Math.Max(Hud.Tight ? 45 : 54, Ui.Head.GetStringSize(Short(w), fontSize: Lettering).X + 9)).ToList(); float spare = wide - Sun - Switch - room.Sum(); bool land = spare >= Least; float air = land ? worlds.Count < 3 ? 26 : 10 : spare / worlds.Count, x = Sun;
         // A planet in the sky lights up together with its picture down here.
         for (int i = 0; i < worlds.Count; i++) { var w = worlds[i]; var p = Put(Make(w, here == w), x, room[i] + air); p.MouseEntered += () => Game.Map.Hint(w); p.MouseExited += () => Game.Map.Hint(null); x += room[i] + air; }
         if (land) Put(new Provinces(Game, here), x + 14, wide - Switch - x - 22);
 
         // The Solar System has nothing to unroll, so the switch waits until a world is on the screen.
         bool open = Game.Map.Flat, none = here == null; var flat = Put(new Tile(Game.Unroll, (open ? "Show globes\nRolls the maps up again." : "Show flat maps\nUnrolls the globe, so that you see all of a world at once.") + (none ? "\n!Go to a world first." : "") + "\nKey: M", 0, 0), wide - Switch, Switch); flat.Disabled = none;
-        var face = flat.Body.Add(new Control()).Quiet(); var icon = face.Add(Kit.Icon(open ? "globe" : "map", 26, none ? Ui.Mute : Ui.Text)); (icon.Position, icon.Size) = (new(Switch / 2 - 13, Axis - 13), new(26, 26)); var name = face.Add(Kit.Label(open ? "Globe" : "Flat map", 14, none ? Ui.Mute : Ui.Dim, Ui.CondSemi)); name.HorizontalAlignment = HorizontalAlignment.Center; (name.Position, name.Size) = (new(0, Names - 14), new(Switch, 18));
+        var face = flat.Body.Add(new Control()).Quiet(); var icon = face.Add(Kit.Icon(open ? "globe" : "map", 26, none ? Ui.Mute : Ui.Text)); (icon.Position, icon.Size) = (new(Switch / 2 - 13, Axis - 13), new(26, 26)); var name = face.Add(Hud.Label(open ? "Globe" : "Flat map", 14, none ? Ui.Mute : Ui.Dim, Ui.CondSemi)); name.HorizontalAlignment = HorizontalAlignment.Center; (name.Position, name.Size) = (new(0, Names - 14), new(Switch, 18));
         var wall = on.Add(new ColorRect { Color = Ui.Faint }).Quiet(); (wall.Position, wall.Size) = (new(wide - Switch, 0), new(1, GameScreen.BottomHeight));
     }
     static string Short(World w) => w == World.Belt ? "Belt" : Lore.Of(w).Name;
@@ -41,7 +43,7 @@ public partial class HudWorlds : GamePanel
         string held = mine == 0 ? $"You hold none of its {land.Count} provinces." : mine == land.Count ? $"All {land.Count} provinces are yours. {info.BonusText}" : $"You hold {mine} of {land.Count} provinces.";
         var others = land.Where(r => r.Owner != v.Seat).GroupBy(r => r.Owner).OrderByDescending(g => g.Count()).Select(g => $"{(g.Key == Region.Minor ? "minor Houses" : g.Key == Region.Rebels ? "the Rising" : Game.HouseName(g.Key))} {g.Count()}").ToList();
         string tip = $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\n{GameScreen.Upper(v.Prize)} can only be claimed from {Lore.InText(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w)) + (Hud.Orbit(v, w) is { } fleets ? "\n" + fleets : "") + $"{(prey.Count > 0 ? $"\nYou could take {Few(prey)} this turn." : "")}\nKey: {(int)w + 1}{string.Concat(threats.Select(x => "\n!" + x))}";
-        var p = new Planet(w, Short(w), on, mine > 0, [.. Sorted(v, land).Select(r => Game.Map.OwnerColor(r.Owner))], () => Game.Map.ShowWorld(w), tip); List<Mark> marks = [];
+        var p = new Planet(w, Short(w), on, mine > 0, v.Worlds.Skip(1).Any() ? [.. Sorted(v, land).Select(r => Game.Map.OwnerColor(r.Owner))] : [], () => Game.Map.ShowWorld(w), tip); List<Mark> marks = [];
         if (throne) marks.Add(new("citadel", Ui.Silver)); if (v.Worlds.Skip(1).Any() && v.Me.Orbit == w && v.Me.Alive) marks.Add(new("ship", Ui.Accent)); if (prey.Count > 0) marks.Add(new("attack", Ui.Text)); if (threats.Count > 0) { var k = new Mark("warning", Ui.Bad); marks.Add(k); if (seen.Add((v.Turn, v.Seat, w))) k.Beat(); }
         p.Marks = marks; return p;
     }
@@ -85,7 +87,7 @@ public partial class HudWorlds : GamePanel
         public Star(bool on, Action go) : base(go, "The Solar System\nAll worlds of this match and the lanes between them.\nKey: 0", 0, 0) { this.on = on; Bare(this); var ball = this.Add(new ColorRect { Material = skin }).Quiet(); float s = R * 2.7f; (ball.Position, ball.Size) = (at - new Vector2(s, s) / 2, new(s, s)); }
         public override void _Draw()
         {
-            if (Kind is { } ring) DrawArc(at, R + 6, -1.2f, 1.2f, 40, ring, on ? 2 : 1.2f, true); var ink = on ? Ui.Text : IsHovered() ? Ui.Text : Ui.Dim; DrawString(Ui.CondSemi, new(48, Axis - 6), "All", fontSize: 14, modulate: ink); DrawString(Ui.CondSemi, new(48, Axis + 17), "worlds", fontSize: 14, modulate: ink);
+            if (Kind is { } ring) DrawArc(at, R + 6, -1.2f, 1.2f, 40, ring, on ? 2 : 1.2f, true); DrawString(Ui.CondSemi, new(33, Names), "All worlds", fontSize: Hud.Fine(14), modulate: on || IsHovered() ? Ui.Text : Ui.Dim);
         }
         Color? Kind => on ? Ui.Accent : IsHovered() ? new(1, 1, 1, .7f) : null;
     }
@@ -110,16 +112,16 @@ public partial class HudWorlds : GamePanel
             // The Belt is a border, so its stones lie across the line.
             if (w == World.Belt) { var dice = new Random(4); for (int i = 0; i < 46; i++) { float y = (dice.NextSingle() * 2 - 1) * 23, far = (dice.NextSingle() + dice.NextSingle() - 1) * 13 + y * y * .012f; DrawCircle(at + new Vector2(far, y), .5f + dice.NextSingle() * .9f, new(.86f, .84f, .80f, .25f + dice.NextSingle() * .5f), true, -1, true); } r = 13; }
             if (on || hot) DrawArc(at, r, 0, Mathf.Tau, 64, on ? Ui.Accent : new(1, 1, 1, .7f), on ? 2 : 1.2f, true);
-            float wide = Ui.Head.GetStringSize(name, fontSize: 13).X; DrawString(Ui.Head, new(MathF.Round(x - wide / 2), Names), name, fontSize: 13, modulate: on || hot ? Ui.Text : mine ? new("c9cbcf") : new("93969d"));
+            float wide = Ui.Head.GetStringSize(name, fontSize: Lettering).X; DrawString(Ui.Head, new(MathF.Round(x - wide / 2), Names), name, fontSize: Lettering, modulate: on || hot ? Ui.Text : mine ? new("c9cbcf") : new("93969d"));
             float step = Math.Clamp(MathF.Floor((Size.X - 8) / Math.Max(1, owners.Count)), 3, 5), left = MathF.Round(x - (step * owners.Count - 1) / 2); for (int i = 0; i < owners.Count; i++) DrawRect(new Rect2(left + i * step, Ticks, step - 1, 5), owners[i]);
         }
     }
 
-    /// <summary>The provinces of the world on the screen as beads on the line, sorted by who holds them. A click goes to one of them.</summary>
+    /// <summary>The provinces of the world on the screen as standards on the line, sorted by who holds them. Those of the player are in full color. Where there are too many for their names, they are plain bars. A click goes to one of them.</summary>
     partial class Provinces : Control
     {
-        const int Top = Axis - 14, Tall = 29, Apart = 14;
-        readonly GameScreen g = null!; readonly List<(RegionView Land, float X)> beads = []; readonly List<(int Owner, int Count, float From, float To)> groups = []; readonly List<RegionView> prey = []; int over = -1; float step;
+        const int Apart = 12; const float Room = 17; int Top => named ? Axis - 25 : Axis - 14; int Tall => named ? 47 : 29;
+        readonly GameScreen g = null!; readonly List<(RegionView Land, float X)> beads = []; readonly List<(int Owner, int Count, float From, float To)> groups = []; readonly List<RegionView> prey = []; int over = -1; float step; bool named;
         public Provinces() { }
         public Provinces(GameScreen g, World? here)
         {
@@ -129,11 +131,11 @@ public partial class HudWorlds : GamePanel
         readonly List<RegionView> land = [];
         void Lay()
         {
-            beads.Clear(); groups.Clear(); var all = land.GroupBy(r => r.Owner).ToList(); step = Math.Min(30, (Size.X - Apart * (all.Count - 1)) / land.Count); float x = (Size.X - step * land.Count - Apart * (all.Count - 1)) / 2;
-            foreach (var part in all) { float from = x; foreach (var r in part) { beads.Add((r, x)); x += step; } groups.Add((part.Key, part.Count(), from, x)); x += Apart; }
+            beads.Clear(); groups.Clear(); var all = land.GroupBy(r => r.Owner).ToList(); step = Math.Min(30, (Size.X - Apart * (all.Count - 1)) / land.Count); if (step >= Room) step = MathF.Floor(step); named = step >= Room; float x = (Size.X - step * land.Count - Apart * (all.Count - 1)) / 2;
+            x = MathF.Round(x); foreach (var part in all) { float from = x; foreach (var r in part) { beads.Add((r, x)); x += step; } groups.Add((part.Key, part.Count(), from, x)); x += Apart; }
         }
-        Rect2 Box(int i) { float wide = Math.Clamp(MathF.Round(step * .45f), 4, 11); return new(MathF.Round(beads[i].X + (step - wide) / 2), Top, wide, Tall); }
-        int At(Vector2 p) => beads.FindIndex(b => p.X >= b.X && p.X < b.X + step && p.Y >= Top - 16 && p.Y <= Top + Tall + 3);
+        Rect2 Box(int i) { float wide = named ? step - 4 : Math.Clamp(MathF.Round(step * .45f), 4, 11); return new(MathF.Round(beads[i].X + (step - wide) / 2), Top, wide, Tall); }
+        int At(Vector2 p) => beads.FindIndex(b => p.X >= b.X && p.X < b.X + step && p.Y >= Top - 18 && p.Y <= Top + Tall + 3);
         void Point(int i) { if (i == over) return; over = i; MouseDefaultCursorShape = i < 0 ? CursorShape.Arrow : CursorShape.PointingHand; QueueRedraw(); }
         public override void _GuiInput(InputEvent e)
         {
@@ -147,18 +149,27 @@ public partial class HudWorlds : GamePanel
         public override GodotObject _MakeCustomTooltip(string text) => RichTip.Make(text);
         string Who(int owner) => owner switch { Region.Minor => "Minor Houses", Region.Rebels => "The Rising", _ => g.HouseName(owner) };
         bool Angry(RegionView r) => r.Owner == g.V.Seat && r.Rising >= Balance.NoticedFrom;
+        /// <summary>The name of a province as it fits on a standard: only the word that nobody could confuse.</summary>
+        static string Spine(int id) => id switch { Lore.SouthernIce => "The Ice", Lore.Serenity => "Serenity", Lore.Flaminius => "Docks", _ => GameScreen.Place(id) is var n && n.StartsWith("The ") ? n[4..] : n.StartsWith("Mare ") ? n[5..] : n.Split(' ') is [var one, "Mons" or "Station" or "Shipyards" or "Dockyards"] ? one : n };
         public override void _Draw()
         {
             void Icon(string name, Vector2 at, float size, Color ink) => DrawTextureRect(Ui.Icon(name), new Rect2(at - new Vector2(size, size) / 2, size, size), false, ink);
             for (int i = 0; i < beads.Count; i++)
             {
-                var r = beads[i].Land; var box = Box(i); var hue = g.Map.OwnerColor(r.Owner); bool picked = g.Selected == r.Id, hot = over == i; DrawRect(box, hot ? hue.Lightened(.25f) : hue); if (picked || hot) DrawRect(box.Grow(2.5f), picked ? Ui.Text : new(1, 1, 1, .6f), false, 1);
-                List<(string, Color)> marks = []; if (r.Id == g.V.Throne) marks.Add(("citadel", Ui.Silver)); if (Angry(r)) marks.Add(("warning", Ui.Bad)); else if (prey.Contains(r)) marks.Add(("attack", Ui.Text)); for (int k = 0; k < marks.Count; k++) Icon(marks[k].Item1, new(box.GetCenter().X + (k - (marks.Count - 1) / 2f) * 14, Top - 11), 15, marks[k].Item2);
+                var r = beads[i].Land; var box = Box(i); var hue = g.Map.OwnerColor(r.Owner); bool picked = g.Selected == r.Id, hot = over == i, mine = r.Owner == g.V.Seat;
+                if (named)
+                {
+                    var cloth = mine ? hue : Ui.Raised.Lerp(hue, .22f); if (hot) cloth = cloth.Lightened(.2f); if (picked) DrawRect(box.Grow(1.5f), Ui.Text, false, 1); DrawRect(box, cloth); DrawRect(new Rect2(box.Position, box.Size.X, 3), mine ? hue.Lightened(.35f) : hue);
+                    string name = Spine(r.Id); int size = Hud.Tight ? 14 : 13; float words = Ui.CondSemi.GetStringSize(name, fontSize: size).X; DrawSetTransform(new(MathF.Round(box.GetCenter().X - 4.5f), MathF.Round(box.Position.Y + 3 + (Tall - 3 - words) / 2)), MathF.PI / 2); DrawString(Ui.CondSemi, default, name, fontSize: size, modulate: mine ? Hud.On(cloth) : Ui.Text); DrawSetTransform(default);
+                }
+                else { DrawRect(box, hot ? hue.Lightened(.25f) : hue); if (picked || hot) DrawRect(box.Grow(2.5f), picked ? Ui.Text : new(1, 1, 1, .6f), false, 1); }
+                List<(string, Color)> marks = []; if (r.Id == g.V.Throne) marks.Add(("citadel", Ui.Silver)); if (Angry(r)) marks.Add(("warning", Ui.Bad)); else if (prey.Contains(r)) marks.Add(("attack", Ui.Text)); for (int k = 0; k < marks.Count; k++) Icon(marks[k].Item1, new(box.GetCenter().X + (k - (marks.Count - 1) / 2f) * 14, named ? 9 : Top - 11), 15, marks[k].Item2);
             }
             foreach (var (owner, n, from, to) in groups)
             {
-                string name = owner switch { Region.Minor => "Minor", Region.Rebels => "Rising", _ => Lore.Of(g.HouseOf(owner)).Name }; float words = Ui.CondSemi.GetStringSize(name, fontSize: 14).X, all = 22 + words, mid = (from + to) / 2; bool fits = all <= to - from + Apart - 6; float x = MathF.Round(fits ? mid - all / 2 : mid - 9); var at = new Vector2(x + 9, Names - 5);
-                if (owner >= 0) Shield.Paint(this, g.HouseOf(owner), at + new Vector2(0, 1), 20); else Icon(owner == Region.Rebels ? "rising" : "minor", at, 17, g.Map.OwnerColor(owner)); if (fits) DrawString(Ui.CondSemi, new(x + 23, Names), name, fontSize: 14, modulate: owner == g.V.Seat ? Ui.Text : Ui.Dim);
+                // Whose they are, how many, and the name where there is room for it.
+                string who = owner switch { Region.Minor => "Minor", Region.Rebels => "Rising", _ => Lore.Of(g.HouseOf(owner)).Name }; int size = Hud.Fine(14); float W(string t) => Ui.CondSemi.GetStringSize(t, fontSize: size).X; float mid = (from + to) / 2; bool fits = 26 + W($"{n}") + W(who) <= to - from + Apart - 4; float all = 22 + W($"{n}") + (fits ? 4 + W(who) : 0), x = MathF.Round(mid - all / 2); var at = new Vector2(x + 9, Names - 5); var ink = owner == g.V.Seat ? Ui.Text : Ui.Dim;
+                if (owner >= 0) Shield.Paint(this, g.HouseOf(owner), at + new Vector2(0, 1), 20); else Icon(owner == Region.Rebels ? "rising" : "minor", at, 17, g.Map.OwnerColor(owner)); DrawString(Ui.CondBold, new(x + 22, Names), $"{n}", fontSize: size, modulate: Ui.Text); if (fits) DrawString(Ui.CondSemi, new(x + 26 + W($"{n}"), Names), who, fontSize: size, modulate: ink);
             }
         }
     }
