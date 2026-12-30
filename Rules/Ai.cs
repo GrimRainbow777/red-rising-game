@@ -389,8 +389,12 @@ sealed partial class Planner
         if (odds > .35) Idea(worth * odds * .55, new Order(OrderKind.Fleet) { World = next, Choice = way });
     }
 
-    /// <summary>One House is so much larger than an equal share that the others can only stop it together. Harsh Houses trust nobody enough for that.</summary>
-    bool RunsAway(RivalView r) { var alive = v.Rivals.Where(x => x.Alive).ToList(); return !gentle && !harsh && r == leader && alive.Count > 1 && r.Regions * (alive.Count + 1) > 1.3 * (alive.Sum(x => x.Regions) + held); }
+    /// <summary>One House is so much larger than an equal share that the small ones can only stop it together. Harsh Houses trust nobody enough for that.</summary>
+    bool RunsAway(RivalView r)
+    {
+        int houses = 1, all = held; foreach (var x in v.Rivals) if (x.Alive) { houses++; all += x.Regions; }
+        return !gentle && !harsh && r == leader && houses > 2 && r.Regions * houses > 1.3 * all && held * houses <= all;
+    }
 
     /// <summary>How much this House would like a war it is not yet in. 0 means it does not.</summary>
     double WarAppetite(RivalView r)

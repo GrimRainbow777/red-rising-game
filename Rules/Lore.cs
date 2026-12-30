@@ -82,15 +82,15 @@ public static class Lore
         new(33, World.Belt, "Hildas Station", "Trade post and radio hub", 0, 0, true, 6, 0, 1, 1, 8, [12, 34, 35], "A star of steel where the road from Mars leaves the Belt for Jupiter. Supply ships wait in line for its berths, and every message to the Rim passes its mast.", "at"),
         new(34, World.Belt, "Ceres", "War reserve of helium-3", 0, 0, true, 3, 4, 0, 2, 9, [9, 33, 39], "The Society keeps helium-3 for a long war here, in deep tanks under salt and ice. The garrison has never been told which war."),
 
-        new(35, World.Jupiter, "Ganymede Dockyards", "The great ring", 0, 0, true, 8, 0, 0, 2, 11, [33, 36, 39], "A gray curve of docks two hundred kilometers long, high above the moon. The oldest slip is two and a half centuries old.", "at the"),
-        new(36, World.Jupiter, "Ganymede", "Forests and oceans", 0, 0, true, 7, 0, 1, 0, 9, [35, 37, 38, 39], "The largest moon of all, blue and green and glowing with cities."),
-        new(37, World.Jupiter, "Io", "Farms under shields", 0, 0, true, 6, 1, 1, 2, 7, [36, 38], "The breadbasket of the Rim. Round green farms lie under shields in a yellow desert, and feed every table from here to Uranus."),
-        new(38, World.Jupiter, "Europa", "Banks and storms", 0, 0, true, 9, 0, 0, 0, 10, [36, 37], "One dark sea, quiet banks, and holiday homes with very thick windows. The hurricanes pay no attention to either."),
-        new(39, World.Jupiter, "Callisto", "Training grounds", 0, 0, true, 6, 1, 1, 1, 11, [34, 35, 36, 40], "Old, scarred and full of recruits. Half of the Rim has learned to march here, and the road to Saturn begins here."),
+        new(35, World.Jupiter, "Ganymede Dockyards", "The great ring", 0, 0, true, 8, 0, 0, 2, 13, [33, 36, 39], "A gray curve of docks two hundred kilometers long, high above the moon. The oldest slip is two and a half centuries old.", "at the"),
+        new(36, World.Jupiter, "Ganymede", "Forests and oceans", 0, 0, true, 7, 0, 1, 0, 11, [35, 37, 38, 39], "The largest moon of all, blue and green and glowing with cities."),
+        new(37, World.Jupiter, "Io", "Farms under shields", 0, 0, true, 6, 1, 1, 2, 9, [36, 38], "The breadbasket of the Rim. Round green farms lie under shields in a yellow desert, and feed every table from here to Uranus."),
+        new(38, World.Jupiter, "Europa", "Banks and storms", 0, 0, true, 9, 0, 0, 0, 12, [36, 37], "One dark sea, quiet banks, and holiday homes with very thick windows. The hurricanes pay no attention to either."),
+        new(39, World.Jupiter, "Callisto", "Training grounds", 0, 0, true, 6, 1, 1, 1, 13, [34, 35, 36, 40], "Old, scarred and full of recruits. Half of the Rim has learned to march here, and the road to Saturn begins here."),
 
-        new(40, World.Saturn, "Titan", "Amber cities", 0, 0, true, 8, 1, 1, 1, 10, [39, 41, 42], "Lamps burn all day under the orange haze. The ArchGovernor here obeys Luna, as soon as the mail arrives."),
-        new(41, World.Saturn, "Iapetus", "Two-faced moon", 0, 0, true, 6, 2, 1, 0, 8, [40, 42], "One side black, one side white. The miners say it suits their masters."),
-        new(42, World.Saturn, "Enceladus", "Ice harbors", 0, 0, true, 7, 1, 0, 0, 8, [40, 41], "Fountains of ice taller than any tower, and quiet harbors beneath them."),
+        new(40, World.Saturn, "Titan", "Amber cities", 0, 0, true, 8, 1, 1, 1, 12, [39, 41, 42], "Lamps burn all day under the orange haze. The ArchGovernor here obeys Luna, as soon as the mail arrives."),
+        new(41, World.Saturn, "Iapetus", "Two-faced moon", 0, 0, true, 6, 2, 1, 0, 10, [40, 42], "One side black, one side white. The miners say it suits their masters."),
+        new(42, World.Saturn, "Enceladus", "Ice harbors", 0, 0, true, 7, 1, 0, 0, 10, [40, 41], "Fountains of ice taller than any tower, and quiet harbors beneath them."),
     ];
 
     static string Bare(string name) => name.StartsWith("The ") ? name[4..] : name;
