@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>
 /// Drives the game from a text file, one command per line, for tests and screenshots. Not part of release builds.
 /// menu [again] (with the drawing of the first time) | planet Mars|none (in the menu: that world alone) | match Mars|Luna|Core|System TURNS HOUSES SEED [Augustus..] | auto N (computer plays your seat) | select ID | focus ID | world Mars|none | flat on|off
-/// window circle|rivals|reforms|news | dialog help|reference|pause|end|handover|fallen [HOUSE]|decide KEY.. | load SAVE | print (turn and orders) | watch (what the replay of this turn shows and how long it takes, then ends it) | orders (computer fills in your orders) | give KIND REGION [FROM [AMOUNT [HOUSE]]] | fake ID [owner=-1] [troops=9] [forts=3] [rising=70] [strike=1] (changes what the map shows, not the match) | endturn | close | calm (ends the replay and puts the question of this turn aside)
+/// window circle|rivals [SEAT]|reforms|news | empty OFFICE.. (nobody holds these offices) | dialog help|reference|pause|end|handover|fallen [HOUSE]|decide KEY.. | load SAVE | print (turn and orders) | watch (what the replay of this turn shows and how long it takes, then ends it) | orders (computer fills in your orders) | give KIND REGION [FROM [AMOUNT [HOUSE]]] | fake ID [owner=-1] [troops=9] [forts=3] [rising=70] [strike=1] (changes what the map shows, not the match) | endturn | close | calm (ends the replay and puts the question of this turn aside)
 /// replay [KIND|Strike|Raid|Massacre|Open|Move|Theirs [REGION [FROM]]] (plays a made-up turn back: one happening of every kind, or a single one) | still [PICTURE] (hide the slow 3D map and show /tmp/still.png instead)
 /// moods GOLD SILVER COPPER BLUE GRAY RED [REBELS] | moods reach (loyalty of the Colors, provinces of the Rising, or everything that a claim needs)
 /// fast [SCALE|off] (3D without smoothing at a part of the size, for quicker tests) | soft [full] (first line only: unpacks the pictures of the map, many times faster without a graphics card. Without "full" the largest ones lose half their size) | stats LABEL (prints the draw calls) | pick (checks that every province can be clicked)
@@ -194,7 +194,7 @@ public partial class Dev : Node
             case "focus": G!.Select(int.Parse(a[1]), true); break;
             case "world": G!.Map.ShowWorld(a[1] == "none" ? null : Enum.Parse<World>(a[1]), true); break;
             case "flat": G!.Map.Flat = a[1] == "on"; G.Refresh(); break;
-            case "window": G!.Open(a[1] switch { "circle" => new CircleWindow(), "rivals" => new RivalsWindow(), "reforms" => new ReformsWindow(), _ => new NewsWindow() }); break;
+            case "window": G!.Open(a[1] switch { "circle" => new CircleWindow(), "rivals" => new RivalsWindow(a.Length > 2 ? int.Parse(a[2]) : -1), "reforms" => new ReformsWindow(), _ => new NewsWindow() }); break;
             case "dialog": switch (a[1])
             {
                 case "help": Dialogs.Help(G!, true, () => { }); break;
@@ -244,6 +244,8 @@ public partial class Dev : Node
                 var facts = CityState.Facts.Of(G!.V, G.Orders, int.Parse(a[1])) with { Mood = (Obedience)(a.Length > 2 ? int.Parse(a[2]) : 0), Anger = a.Length > 3 ? float.Parse(a[3]) : 0 }; if (a.Contains("war")) facts = facts with { War = HappeningKind.Battle }; if (a.Contains("rebels")) facts = facts with { Rebels = true, Signal = RedRising.Rules.Signal.Stolen, Program = [.. facts.Program.Select(x => x with { Speaker = "helm", Channel = Channel.Net })] };
                 var back = Main.Add(new ColorRect { Color = Colors.Black, ZIndex = 100 }).Fill(); var grid = back.Add(new GridContainer { Columns = 4 }); for (int i = 0; i < 12; i++) { var s = back.Add(new CityScreens()); s.Show(Lore.Regions[int.Parse(a[1])], facts); s.Slide4Test(i); grid.Add(Kit.Picture(new AtlasTexture { Atlas = s.GetTexture(), Region = i < 11 ? new(0, 0, 1024, 512) : new(0, 512, 1024, 512) }, 396, Colors.White)).CustomMinimumSize = new(396, 198); } break;
             }
+            // empty OFFICE..: these offices of the player have nobody
+            case "empty": G!.Match.Change4Test(s => s.Houses[G.Seat].Circle.RemoveAll(p => a.Contains(p.Office.ToString()))); G.Reload(); break;
             case "still":
             {
                 var s = Main.Screen!; s.GetChildren().OfType<MapStage>().First().Visible = false; var img = Image.LoadFromFile(a.Length > 1 ? a[1] : "/tmp/still.png"); var t = new TextureRect { Texture = ImageTexture.CreateFromImage(img), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered }; s.Add(t); s.MoveChild(t, 0); t.Fill(); break;

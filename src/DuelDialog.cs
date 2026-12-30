@@ -13,7 +13,7 @@ public static class DuelDialog
     {
         var v = g.V; if (v.Me.Holder(Office.Heir) is not { } mine || r.Circle.Serving(Office.Heir) is not { } theirs) return;
         var planned = g.Orders.FirstOrDefault(o => o.Kind == OrderKind.Duel && o.House == r.Seat); var plan = planned ?? new Order(OrderKind.Duel) { House = r.Seat, Choice = Balance.ToAYield };
-        var tint = Ui.Ink(r.Id); int home = v.Regions.FirstOrDefault(x => x.Owner == r.Seat)?.Id ?? v.Throne; var col = g.Dialog(1240); ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", Kit.Slab(1)); col.AddThemeConstantOverride("separation", 0);
+        var tint = Ui.Ink(r.Id); int home = Seat(v, r); var col = g.Dialog(1240); ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", Kit.Slab(1)); col.AddThemeConstantOverride("separation", 0);
         Container terms = null!; Label chance = null!, stakes = null!;
         col.Add(Stage(v, r, Scene.Over(home, Scene.Low) with { Wash = new(tint, .5f) }, home, c =>
         {
@@ -57,7 +57,7 @@ public static class DuelDialog
     }
     static void Fighter(Control all, Person? p, HouseId h, bool left, Temper mood)
     {
-        const int edge = 26; float wide = Face + 2 * Arch.Room; var arch = all.Add(new Arch(Portrait.Of(p, h, Face, mood).Facing(left), Face, tone: Ui.Ink(h))); if (p == null) arch.Vacant("heir", "No champion"); else arch.Named(p.Name); float high = arch.CustomMinimumSize.Y;
+        const int edge = 26; float wide = Face + 2 * Arch.Room; var arch = all.Add(new Arch(Portrait.Of(p, h, Face, mood).Facing(left), Face, tone: Ui.Ink(h))); arch.Named(p?.Name ?? "No champion", bare: p == null); float high = arch.CustomMinimumSize.Y;
         arch.SetAnchorsPreset(left ? Control.LayoutPreset.TopLeft : Control.LayoutPreset.TopRight); (arch.OffsetLeft, arch.OffsetRight) = left ? ((float)edge, edge + wide) : (-edge - wide, -edge); (arch.OffsetTop, arch.OffsetBottom) = (10, 10 + high); arch.Quiet();
         var badge = all.Add(Kit.Badge(h, 78)); badge.SetAnchorsPreset(left ? Control.LayoutPreset.TopLeft : Control.LayoutPreset.TopRight); (badge.OffsetLeft, badge.OffsetRight, badge.OffsetTop, badge.OffsetBottom) = left ? (12, 90, 12, 90) : (-90, -12, 12, 90);
         if (p == null) return; int more = h == HouseId.Bellona ? 1 : 0; string tip = more > 0 ? Lore.Of(h).Strength : "Skill with the razor, and luck, decide a duel.";

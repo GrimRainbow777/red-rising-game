@@ -196,11 +196,11 @@ public partial class GameScreen : Control
     public void Toggle(GameWindow w) { if (window?.GetType() == w.GetType()) CloseWindow(); else Open(w); }
     public void Open(GameWindow w)
     {
-        CloseModal(); window = w; w.Game = this; modal.Visible = true; if (w.Full) { FullWindow(w); return; }
+        CloseModal(); window = w; w.Game = this; modal.Visible = true; if (w.Full) { FullWindow(w); return; } Still();
         var shade = modal.Add(new ColorRect { Color = new(0, 0, 0, .66f) }).Fill(); shade.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) CloseWindow(); };
         centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = windowFrame = centre.Add(new PanelContainer()); FitWindow(); frame.AddThemeStyleboxOverride("panel", Kit.Slab(1));
         var col = frame.Add(Kit.Col(0)); purse = Dialogs.Lintel(col, w.Icon, w.Title, CloseWindow, Aside > 0 ? "" : w.Note);
-        windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(28, 18, 28, 24)).Grow(true, true); frame.Appear(); Refresh();
+        windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(28, 18, 28, 24)).Grow(true, true); col.Appear(); Refresh();
     }
     /// <summary>A window that is a screen of its own. Once it has faded in, neither the map nor the panels are drawn below it.</summary>
     void FullWindow(GameWindow w)
@@ -224,10 +224,12 @@ public partial class GameScreen : Control
     /// <summary>Shows a dialog that must be answered. Returns the column to fill.</summary>
     public VBoxContainer Dialog(int width, bool solid = false)
     {
-        CloseModal(); Map.Hush(); if (solid) Curtain(); modal.Visible = true; modal.Add(new ColorRect { Color = solid ? Ui.Space : new(0, 0, 0, .7f) }).Fill();
-        var card = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill().Add(new PanelContainer()).Min(width); card.AddThemeStyleboxOverride("panel", Kit.Slab(28)); card.Appear(); return card.Add(Kit.Col(14));
+        CloseModal(); Map.Hush(); if (solid) Curtain(); else Still(); modal.Visible = true; modal.Add(new ColorRect { Color = solid ? Ui.Space : new(0, 0, 0, .7f) }).Fill();
+        var card = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill().Add(new PanelContainer()).Min(width); card.AddThemeStyleboxOverride("panel", Kit.Slab(28)); return card.Add(Kit.Col(14)).Appear();
     }
-    public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; if (curtain) { curtain = false; Map.Visible = mapWas; layer.Visible = !Map.Playing; city.Cover(false); } }
+    public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; layer.Modulate = Colors.White; if (curtain) { curtain = false; Map.Visible = mapWas; layer.Visible = !Map.Playing; city.Cover(false); } }
+    /// <summary>Behind a window only the planet stays, dark and far away. The words of the panels would stick out around it like dirt.</summary>
+    void Still() => layer.Modulate = new(1, 1, 1, 0);
     /// <summary>Between two players nothing of the match is drawn at all. That keeps every secret, and it spares the graphics card a planet that nobody sees.</summary>
     void Curtain() { if (curtain) return; curtain = true; mapWas = Map.Visible; Map.Visible = layer.Visible = false; city.Cover(true); }
     bool curtain, mapWas;

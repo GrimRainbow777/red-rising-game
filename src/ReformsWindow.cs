@@ -94,6 +94,13 @@ public sealed class ReformsWindow : GameWindow
         var box = new RichBox().Tip(tip); var row = box.Add(Kit.Row(narrow ? 3 : 5)).Quiet(); row.Add(Kit.Icon(k.ToString().ToLowerInvariant(), narrow ? 18 : 20, Ui.Of(k))); row.Add(Kit.Label($"{n:+0;−0}", narrow ? 17 : 18, n > 0 ? Ui.Good : Ui.Bad, Ui.CondBold)).Quiet(); return box;
     }
 
+    /// <summary>Two things happen to the troops at once: the law makes them better, and the mood of those who lead them may take that away again. Both are said one after the other.</summary>
+    void Merit(Container c, House then)
+    {
+        var law = Hud.Copy(V.Me); law.Reforms.Add("merit"); double now = Balance.TroopQuality(V.Me), pure = Balance.TroopQuality(law), real = Balance.TroopQuality(then); c.Add(Line("legion", $"Troop strength goes from {Percent(now)} to {Percent(pure)}", Ui.Text, Ui.Text)); if (Percent(pure) == Percent(real)) return;
+        var who = new[] { Caste.Gold, Caste.Gray }.Where(k => real < pure ? then.Mood(k).Output < law.Mood(k).Output : then.Mood(k).Output > law.Mood(k).Output).ToList(); string names = string.Join(" and ", who.Select(k => k + "s")); bool less = real < pure; var tone = real < now ? Ui.Warn : Ui.Text;
+        c.Add(Line(who.Count == 1 ? who[0].ToString().ToLowerInvariant() : "legion", less ? $"Then your {names} hold back. That leaves {Percent(real)}" : $"Then your {names} do more. That makes {Percent(real)}", tone, tone, tip: less ? $"The mood of those who lead\nThis law makes every legion 10% better. It also costs you {-Shift(Lore.Reform("merit"), Caste.Gold)} loyalty with your Golds, and below {Mood.Willing} they no longer give their best.\nRaise their loyalty first, and you keep the whole gain." : ""));
+    }
     /// <summary>What a reform would mean for this House today, worked out by comparing it with a copy that already has the reform.</summary>
     void Forecast(Container c, ReformInfo r)
     {
@@ -104,13 +111,12 @@ public sealed class ReformsWindow : GameWindow
             "pension" => ("legion", $"A legion costs {Was(new Order(OrderKind.Recruit) { Amount = 1 }, p => p.Credits)} credits"),
             "sect" => ("rain", $"An Iron Rain of 5 legions burns {Was(new Order(OrderKind.IronRain) { Amount = 5 }, p => p.Helium)} helium-3"),
             "census" => ("informants", $"Informants cost {Was(new Order(OrderKind.Informants), p => p.Influence)} influence"),
-            "merit" => ("legion", $"Troop strength goes from {Percent(Balance.TroopQuality(me))} to {Percent(Balance.TroopQuality(then))}"),
             "quality" => ("crackdown", $"A crackdown weakens the Rising by {Balance.CrackdownPower(then):0}, not {Balance.CrackdownPower(me):0}"),
             "lungs" => ("rising", $"The Rising drops by {Balance.LungsRelief:0}, and then grows more slowly"),
             "sky" => ("rising", $"The Rising loses {Percent(1 - Balance.SkyShare)} of its strength, and then grows far slower"),
             _ => null,
         };
-        if (change is { } x) c.Add(Line(x.Icon, x.Text, Ui.Text, Ui.Text));
+        if (change is { } x) c.Add(Line(x.Icon, x.Text, Ui.Text, Ui.Text)); if (r.Key == "merit") Merit(c, then);
         var land = V.Mine.Select(p => (p.Id, p.Mines, p.Markets, p.Troops ?? 0)).ToList(); Income a = Balance.IncomeOf(me, land, V.Pace), b = Balance.IncomeOf(then, land, V.Pace);
         var gains = new[] { ("credits", b.Credits - a.Credits, "credits"), ("helium", b.Helium - a.Helium, "helium-3"), ("influence", b.Influence - a.Influence, "influence") }.Where(g => Math.Abs(g.Item2) >= .1).ToList(); if (gains.Count == 0) return;
         var row = c.Add(new RichBox()).Tip("Your income\nWhat this reform would change today, with the new mood of every Color counted in.").Add(Kit.Row(8)).Quiet();

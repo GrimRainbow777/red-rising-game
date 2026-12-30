@@ -103,6 +103,14 @@ public static class WindowParts
         string path = $"res://assets/footage/place_{region}.webp"; if (region < 0 || !ResourceLoader.Exists(path)) return null;
         return new TextureRect { Texture = GD.Load<Texture2D>(path), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, ClipContents = true }.Quiet();
     }
+    /// <summary>The picture of a province that melts out of the dark from the left to the right, so that words can stand before it.</summary>
+    /// <param name="begin">Where it begins and where it is whole, as parts of the width.</param>
+    public static TextureRect? Melting(int region, float begin, float whole)
+    {
+        if (Sight(region) is not { } sight) return null; var m = MapArt.Material("melt"); m.SetShaderParameter("begin", begin); m.SetShaderParameter("whole", whole); sight.Material = m; sight.Resized += () => m.SetShaderParameter("size", sight.Size); return sight;
+    }
+    /// <summary>Where a House is at home: its first city if it still holds it, otherwise the most telling place that it has left, and the seat of the Sovereign when the player knows of none.</summary>
+    public static int Seat(PlayerView v, RivalView r) => Lore.HomeOf(r.Id, v.Map)?.Cast<int?>().FirstOrDefault(x => v.Regions[x!.Value].Owner == r.Seat) ?? v.Regions.Where(x => x.Owner == r.Seat).OrderBy(x => Lore.Regions[x.Id].Satellite).ThenByDescending(x => Lore.Regions[x.Id].Influence).FirstOrDefault()?.Id ?? v.Throne;
     static readonly Dictionary<(Color, Color, bool), GradientTexture2D> shades = [];
     /// <summary>A shade that lets words stand on a picture. It runs from the left to the right, or from the top down.</summary>
     public static TextureRect Shade(Color from, Color to, bool down)

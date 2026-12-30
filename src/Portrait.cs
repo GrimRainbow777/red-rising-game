@@ -18,8 +18,10 @@ public static class Portrait
     /// <summary>How somebody feels about you, as far as it shows.</summary>
     public static Temper Mood(double loyalty) => loyalty >= 50 ? Temper.Loyal : loyalty >= Balance.Breaking ? Temper.Doubtful : Temper.Hostile;
 
-    /// <summary>The portrait of a person, or an empty niche when there is nobody.</summary>
-    public static TextureRect Of(Person? p, HouseId house, int width, Temper? temper = null) => new Niche(p == null ? [] : Pictures(Key(p, house), temper ?? Mood(p.Loyalty)), width, Ui.Of(house), Ui.Ink(house), p == null ? 0 : Looks(Key(p, house)));
+    /// <summary>The portrait of a person, or an empty chair when there is nobody.</summary>
+    public static TextureRect Of(Person? p, HouseId house, int width, Temper? temper = null) => new Niche(p == null ? [Chair] : Pictures(Key(p, house), temper ?? Mood(p.Loyalty)), width, Ui.Of(house), Ui.Ink(house), p == null ? 0 : Looks(Key(p, house)));
+    /// <summary>What stands in the arch while nobody holds the office (see tools/portraits/chair.py).</summary>
+    public const string Chair = "res://assets/rooms/chair.webp";
 
     static readonly Dictionary<string, string> faces = []; static readonly Dictionary<HouseId, HashSet<string>> alive = [];
     static int turn;
@@ -110,8 +112,14 @@ public partial class Niche : TextureRect
         if (blank == null) { var i = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8); i.Fill(Colors.White); blank = ImageTexture.CreateFromImage(i); }
         Texture = blank; ExpandMode = ExpandModeEnum.IgnoreSize; StretchMode = StretchModeEnum.Scale; CustomMinimumSize = new(width, width * 1.2f); this.Quiet().Mid(); SetMeta("looks", looks); path = picture.FirstOrDefault() ?? "";
         look = MapArt.Material("portrait"); look.SetShaderParameter("wide", (float)width); look.SetShaderParameter("hue", hue); look.SetShaderParameter("metal", metal); look.SetShaderParameter("thin", width < 100 ? 1.2f : 1.6f); look.SetShaderParameter("light", width < 100 ? 1.16f : 1.05f); Material = look;
-        // The whole breast at 220 and more, head and collar at 90 and less.
-        float k = Math.Clamp((width - 90) / 130f, 0, 1), size = Mathf.Lerp(.66f, .96f, k); look.SetShaderParameter("part", new Vector4(.5f - size / 2, Mathf.Lerp(.030f, .012f, k), size, size)); SetProcess(path != ""); if (path != "") Try(true);
+        look.SetShaderParameter("part", path == Portrait.Chair ? new Vector4(0, -.02f, 1, 1) : Part(path.GetFile().GetBaseName(), Math.Clamp((width - 90) / 130f, 0, 1))); if (path == Portrait.Chair) look.SetShaderParameter("light", 1.3f); SetProcess(path != ""); if (path != "") Try(true);
+    }
+    /// <summary>The piece of a picture that is seen: the whole breast at 220 and more, head and collar at 90 and less. All eyes lie on one line, all heads have one size, and there is air above the hair.</summary>
+    static Vector4 Part(string who, float k)
+    {
+        const float eyes = .325f; var (right, down, grow) = PortraitEyes.Of(who); float all = Mathf.Lerp(.70f, .94f, k), top = Mathf.Lerp(-.004f, -.02f, k), size = Math.Min(all / Math.Clamp(grow, .95f, 1.08f), 1);
+        // Somebody who looks aside keeps a part of the way that the head has turned, and no picture shows its edge.
+        return new(Math.Clamp(.5f + right * .6f - size / 2, 0, 1 - size), Math.Min(eyes + down + (top - eyes) * size / all, 1 - size), size, size);
     }
     void Try(bool now) { if (Portrait.Take(path) is not { } t) { if (!now && !ResourceLoader.Exists(path)) SetProcess(false); return; } if (now) shown = 1; look!.SetShaderParameter("face", t); look.SetShaderParameter("shown", shown); got = true; if (now) SetProcess(false); }
     bool got;

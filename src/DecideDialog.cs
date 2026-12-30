@@ -77,7 +77,7 @@ public static partial class DecideDialog
         Setting Make(string from, string icon, Color tint, int region, Vector3 sun, Func<Scene, Scene>? more = null) { var s = Scene.Over(region, sun); return new(from, icon, tint, region, more?.Invoke(s) ?? s); }
         if (rival != null)
         {
-            var tint = Ui.Ink(rival.Id); int home = v.Regions.FirstOrDefault(r => r.Owner == rival.Seat)?.Id ?? v.Throne; string name = g.HouseName(rival.Seat);
+            var tint = Ui.Ink(rival.Id); int home = Seat(v, rival); string name = g.HouseName(rival.Seat);
             return Events.IsDuel(d.Key) ? Make(name + " calls you out", "duel", tint, home, Scene.Low, s => s with { Wash = new(tint, .5f) }) : Make("An envoy from " + name, d.Key == "guest" ? "guest" : "truce", tint, home, Scene.Behind, s => s with { Wash = new(tint, .3f), Dawn = .9f, Lamps = 1 });
         }
         if (d.Someone is { } who) return Make("In the middle of a feast", "oath", Ui.Of(Caste.Gold), Mine(r => r.Influence), Scene.Night, s => s with { Lamps = 2.6f, Wash = new(Ui.Of(Caste.Gold), .25f) });

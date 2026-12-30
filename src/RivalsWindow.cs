@@ -95,10 +95,10 @@ public sealed class RivalsWindow : GameWindow
     /// <summary>The badge, the name and the voice of the House in front of its first city, and what lies between it and the player.</summary>
     void Banner(Container c, RivalView r)
     {
-        var info = Lore.Of(r.Id); var ink = Ui.Ink(r.Id); int home = Lore.HomeOf(r.Id, V.Map)?.Cast<int?>().FirstOrDefault(x => V.Regions[x!.Value].Owner == r.Seat) ?? V.Regions.FirstOrDefault(x => x.Owner == r.Seat)?.Id ?? -1;
+        var info = Lore.Of(r.Id); var ink = Ui.Ink(r.Id);
         var band = c.Add(new PanelContainer { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Pass }).Min(0, high); band.AddThemeStyleboxOverride("panel", Kit.Shared("banner", () => Ui.Box(new Color("0a0b0d"), 1, Ui.Line)));
         var back = band.Add(new Control { ClipContents = true }.Quiet());
-        if (Sight(home) is { } sight) { back.Add(sight).Fill(); sight.AnchorLeft = .36f; var shade = back.Add(Shade(new("0a0b0d"), new(.04f, .043f, .05f, .1f), false)).Fill(); shade.AnchorLeft = .36f; back.Add(Shade(Colors.Transparent, new(0, 0, 0, .55f), true)).Fill(); }
+        if (Melting(WindowParts.Seat(V, r), .10f, .80f) is { } sight) { back.Add(sight).Fill(); sight.AnchorLeft = .26f; }
         else { var mark = back.Add(new TextureRect { Texture = Ui.Mark(r.Id), Modulate = new(ink, .10f), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps }.Quiet()); mark.SetAnchorsPreset(Control.LayoutPreset.CenterRight); (mark.OffsetLeft, mark.OffsetRight, mark.OffsetTop, mark.OffsetBottom) = (-360, 20, -190, 190); }
         var row = band.Add(Kit.Pad(18, 12, 18, 12)).Add(Kit.Row(20)); row.Add(Kit.Badge(r.Id, Math.Min(high - 26, narrow ? 116 : 148))); var words = row.Add(Kit.Col(2)).Grow().Mid(); words.Add(Kit.Pad(-2, 0, 0, 0)).Add(Kit.Label("House " + info.Name, narrow ? 28 : 38, ink, Ui.Title).Soft()); words.Add(Kit.Label(info.Words + (r.Human ? ", played at this table" : ""), 16, Ui.Text).Soft()); words.Add(Kit.Gap(4));
         heard.Clear(); if (!r.Human && Speech.Say("window House", Speech.OfRival(V, r), r.Seat, V.Turn, 0, heard) is { } line) words.Add(Voice(line, 16).Soft());
