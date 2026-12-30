@@ -47,12 +47,12 @@ def project(p):
     c = bpy.context.scene.camera; d = np.atleast_2d(p) - np.array(c.location); k = c.data.lens / c.data.sensor_height / d[:, 1]; s = bpy.context.scene.render; w, h = s.resolution_x, s.resolution_y; return np.stack([w / 2 + d[:, 0] * k * h - c.data.shift_x * h, h / 2 - d[:, 2] * k * h + c.data.shift_y * h], 1)
 
 def shoot(path, samples=64, w=W, h=H, scale=1., face=None):
-    """face: (x0, y0, x1, y1) in pixels of the finished picture. There all samples go, the rest gets a third of them: the brush hides what is missing on cloth and steel, but never in a face."""
+    """face: (x0, y0, x1, y1) in pixels of the finished picture. There all samples go, the rest gets a quarter of them: the brush hides what is missing on cloth and steel, but never in a face."""
     s = bpy.context.scene; r, c = s.render, s.cycles; r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, round(scale * 100); t, u = time.time(), sum(os.times()[:2])
     def go(f, n): c.samples = n; r.filepath = str(f); bpy.ops.render.render(write_still=True)
     if face is None: go(path, samples)
     else:
-        W_, H_ = int(w * r.resolution_percentage / 100), int(h * r.resolution_percentage / 100); x0, y0, x1, y1 = (min(max(int(v), 0), m) for v, m in zip(face, (W_, H_, W_, H_))); go(path, max(samples // 3, 4)); a = read(path); a[..., 3:] = cv2.GaussianBlur(a[..., 3], (0, 0), .7)[..., None]; a[..., :3] = cv2.GaussianBlur(a[..., :3], (0, 0), .4)      # the denoiser leaves the edge of the figure alone
+        W_, H_ = int(w * r.resolution_percentage / 100), int(h * r.resolution_percentage / 100); x0, y0, x1, y1 = (min(max(int(v), 0), m) for v, m in zip(face, (W_, H_, W_, H_))); go(path, max(samples // 4, 4)); a = read(path); a[..., 3:] = cv2.GaussianBlur(a[..., 3], (0, 0), .7)[..., None]; a[..., :3] = cv2.GaussianBlur(a[..., :3], (0, 0), .4)      # the denoiser leaves the edge of the figure alone
         r.use_border, r.use_crop_to_border = True, False; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / W_, x1 / W_, 1 - y1 / H_, 1 - y0 / H_; c.denoising_quality = "HIGH"; c.denoising_prefilter = "ACCURATE"; go(path, samples); b = read(path); r.use_border = False; c.denoising_quality = "BALANCED"; c.denoising_prefilter = "FAST"
         X, Y = np.meshgrid(np.arange(W_), np.arange(H_)); e = 10 * scale; m = np.clip(np.minimum(np.minimum(X - x0, x1 - 1 - X), np.minimum(Y - y0, y1 - 1 - Y)) / e, 0, 1)[..., None].astype("f"); a = a * (1 - m) + b * m
     print(f'  shot {time.time() - t:.1f}s, {sum(os.times()[:2]) - u:.1f} cpu', flush=True); return a if face is not None else read(path)

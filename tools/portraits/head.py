@@ -36,7 +36,9 @@ class Person:
         """How old somebody looks. Golds are bred to keep their faces: the years only show from fifty on."""
         return float(np.interp(s.age, [20, 35, 50, 60, 75, 90], [21, 27, 44, 57, 72, 84])) if s.color == "gold" else s.age
     @property
-    def brow_color(s): c = lin(s.brow_hex or s.hair); y = float(c @ [.3, .59, .11]); return tuple(c * np.interp(y, [.02, .10, .30, .60], [.55, .42, .40, .42]) * [1, .94, .90] + [.006, .004, .003])      # the tone of the hair, a little darker
+    def brow_color(s):
+        c = lin(s.brow_hex or s.hair); y, k = float(c @ [.3, .59, .11]), float(lin(s.skin) @ [.3, .59, .11]); c = c if s.brow_hex else c * min(1, 1.1 * k / y)      # never lighter than the face
+        return tuple(c * np.interp(y, [.02, .10, .30, .60], [.55, .42, .40, .42]) * [1, .94, .90] + [.006, .004, .003])      # the tone of the hair, a little darker
 
 # ------------------------------------------------------------ the shape of a face
 

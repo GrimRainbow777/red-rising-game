@@ -228,11 +228,15 @@ class Strands:
     def __init__(s): s.P, s.r, s.c = [], [], []
     def add(s, P, r, c): s.P.append(P); s.r.append(np.broadcast_to(r, P.shape[:2])); s.c.append(np.broadcast_to(c, P.shape)); return s
     def count(s): return sum(len(p) for p in s.P)
-    MOST = 64000                                                     # more hairs than this nobody can tell apart in a picture of 600 pixels, but they cost a gigabyte
+    MOST = 50000                                                     # more hairs than this nobody can tell apart in a picture of 600 pixels, but they cost a gigabyte
     def make(s, name, material=None):
         n = s.count()
         if n > s.MOST:
             f, g = s.MOST / n, np.random.default_rng(n); K = [np.sort(g.permutation(len(p))[:max(1, round(len(p) * f))]) for p in s.P]; s.P, s.r, s.c = [p[k] for p, k in zip(s.P, K)], [r[k] * min(f ** -.42, 1.5) for r, k in zip(s.r, K)], [c[k] for c, k in zip(s.c, K)]
+        for i, P in enumerate(s.P):                                  # every second point goes where a hair runs so smoothly that its curve hardly moves: the points are what the renderer has to sort
+            while P.shape[1] > 9 and np.linalg.norm(P[::7, 1:-1:2] - (P[::7, 0:-2:2] + P[::7, 2::2][:, :len(P[0, 1:-1:2])]) / 2, axis=2).mean() < .0005:
+                j = np.unique(np.r_[np.arange(0, P.shape[1], 2), P.shape[1] - 1]); P, s.r[i], s.c[i] = P[:, j], s.r[i][:, j], s.c[i][:, j]
+            s.P[i] = P
         d = bpy.data.hair_curves.new(name); d.add_curves([p.shape[1] for p in s.P for _ in range(len(p))]); d.position_data.foreach_set("vector", np.concatenate([p.reshape(-1, 3) for p in s.P]).astype(np.float32).ravel())
         a = d.attributes.get("radius") or d.attributes.new("radius", "FLOAT", "POINT"); a.data.foreach_set("value", np.concatenate([r.reshape(-1) for r in s.r]).astype(np.float32)); a = d.attributes.new("tint", "FLOAT_COLOR", "POINT"); c = np.concatenate([c.reshape(-1, 3) for c in s.c]); a.data.foreach_set("color", np.c_[c, np.ones(len(c))].astype(np.float32).ravel())
         d.materials.append(material or hair_material()); o = bpy.data.objects.new(name, d); bpy.context.scene.collection.objects.link(o); return o

@@ -144,6 +144,8 @@ def make(color="gold", seed=1, male=None, age=None, house="", peerless=None, ton
     if color == "copper": add(flush=.95)
     if color == "orange": add(weather=.5, dry=.02, stubble=.5)
     if not male and color in ("gold", "silver", "violet"): p.lips = {"gold": "#b8635a", "silver": "#a85c62", "violet": "#8c4a74"}[color] if k < 4 else "#8a4038"
+    if male and color == "gold":                                        # bred for beauty: a clean jaw, no block
+        for a, v in {"chin-width": -.34, "cheek-volume": -.15, "head-invertedtriangular": .18, "chin-height": -.12}.items(): p.shape[a] = p.shape.get(a, 0) + v * (.4 if house == "telemanus" else 1)
     if not male:                                                        # a narrower jaw and neck, a smooth brow and a full mouth, so that no woman looks like her brother
         p.stubble = 0.; w = {"obsidian": .5, "telemanus": .7}.get(house or color, 1.)
         for a, v in WOMAN.items(): p.shape[a] = p.shape.get(a, 0) + v * w

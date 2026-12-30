@@ -339,6 +339,8 @@ def _uv(o, uv): me = o.data; i = np.empty(len(me.loops), np.int32); me.loops.for
 def _hair(a):
     """Strands: p (n, k, 3), uv holds the radius, vals r and w per strand."""
     import bpy, dress_stuff as M
+    n = len(a["p"]); MOST = 60000
+    if n > MOST: j = np.sort(np.random.default_rng(n).permutation(n)[:MOST]); a = {**a, "p": a["p"][j], "uv": a["uv"].reshape(n, -1)[j].ravel() * min((n / MOST) ** .45, 1.6), "vals": {q: np.asarray(v)[j] for q, v in a["vals"].items()}}
     p = a["p"]; n, k = p.shape[:2]; h = bpy.data.hair_curves.new(a["name"]); h.add_curves([k] * n); h.points.foreach_set("position", p.astype("f").ravel()); t = np.tile(np.linspace(0, 1, k), n); rad = (a["uv"].ravel()[:, None] * np.linspace(1, .12, k)[None] ** .8).ravel(); h.points.foreach_set("radius", rad.astype("f")); x = h.attributes.new("t", "FLOAT", "POINT"); x.data.foreach_set("value", t.astype("f"))
     for q in ("r", "w"): x = h.attributes.new(q, "FLOAT", "CURVE"); x.data.foreach_set("value", np.asarray(a["vals"][q], "f"))
     o = bpy.data.objects.new(a["name"], h); bpy.context.scene.collection.objects.link(o); h.materials.append(M.fur(**a["stuff"][1])); return o
