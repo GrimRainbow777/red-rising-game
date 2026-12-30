@@ -78,7 +78,7 @@ public partial class MapStage
         const int ways = 48; var back = here.AffineInverse(); Vector2? Seen(float r, int way) { float a = way * MathF.Tau / ways; var p = back * (new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * r); return p.Z > -.1f ? null : lens.Screen(p); }
         float Cost(int way)
         {
-            float sum = 0; Vector2 last = solar.SunAt; foreach (var (r, _) in steps) { if (Seen(r, way) is not { } p || !room.HasPoint(p)) { sum += r > 18 ? .25f : 1.5f; continue; } sum += 2 - Clearance(p, 24) - Clearance(p + new Vector2(16, -8), 14); if (p.DistanceTo(last) < 26) sum += .8f; last = p; foreach (var b in berths) if (b.Grow(8).HasPoint(p)) sum += 1; } return sum;
+            float sum = 0; Vector2 last = solar.SunAt; foreach (var (r, _) in steps) { if (Seen(r, way) is not { } p || !room.HasPoint(p)) { sum += r > 18 ? .25f : 1.5f; continue; } sum += 2 - Clearance(p, 24) - Clearance(p + new Vector2(16, -8), 14); if (p.DistanceTo(last) < 26) sum += .8f; last = p; foreach (var b in berths) if (b.Grow(8).HasPoint(p)) sum += 1; if (aside.HasPoint(p)) sum += 1; } return sum;
         }
         // Only a few places are tried in every frame. A new one fades in.
         bool anew = axis < 0; int best = axis; float least = anew ? 1e9f : Cost(axis) - 2; for (int i = anew ? 0 : (int)(Godot.Engine.GetProcessFrames() % 12); i < ways; i += anew ? 1 : 12) if (Cost(i) is var c && c < least) { least = c; best = i; }

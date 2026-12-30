@@ -84,6 +84,7 @@ public partial class MapStage
         }
         // Push marks that overlap apart. It depends only on where they are, so they glide while the globe turns. The badges of the fleets stay where they are.
         MoorBoxes(); bool flat = surface && Unrolled > 0; float frame = flat ? MapGeo.Smooth(.6f, 1, Unrolled) : 0; var edge = flat ? FlatBox.Grow(-6) : default;
+        float far = 72 + 58 * MapGeo.Ease(asideOn);
         for (int round = 0; round < 16; round++)
         {
             foreach (var m in marks) if (!m.Fixed) foreach (var box in moorings) { var (badge, words) = Boxes(m); m.At += Apart(badge.Merge(words), box) * (m.Vis * .6f); }
@@ -94,8 +95,8 @@ public partial class MapStage
                 void Try(Rect2 x, Rect2 y) { float area = x.Intersection(y).Area; if (area > most) { most = area; push = Apart(x, y); } } Try(a1, b1); Try(a1, b2); Try(a2, b1); Try(a2, b2); if (most == 0) continue;
                 float share = a.Fixed ? 0 : b.Fixed ? 1 : .5f, soft = Math.Min(a.Vis, b.Vis) * .8f; a.At += push * (share * soft); b.At -= push * ((1 - share) * soft);
             }
-            // It does not go far from its land, and on the flat map it stays inside the frame, also at the poles.
-            foreach (var m in marks) if (!m.Fixed) { m.At = m.Spot + (m.At - m.Spot).LimitLength(72); if (!flat) continue; float k = Size01(m); m.At = m.At.Lerp(m.At.Clamp(edge.Position + new Vector2(m.Half, m.Top) * k, edge.End - new Vector2(m.Half, m.Low) * k), frame); }
+            // It does not go far from its land, a little further to get out from under a note, and on the flat map it stays inside the frame, also at the poles.
+            foreach (var m in marks) if (!m.Fixed) { m.At = m.Spot + (m.At - m.Spot).LimitLength(far); if (!flat) continue; float k = Size01(m); m.At = m.At.Lerp(m.At.Clamp(edge.Position + new Vector2(m.Half, m.Top) * k, edge.End - new Vector2(m.Half, m.Low) * k), frame); }
         }
         // The shortest way for the first box out of the second one. Sideways is a little better than up or down, because land lies beside land.
         static Vector2 Apart(Rect2 a, Rect2 b)
@@ -286,7 +287,7 @@ public partial class MapStage
         if (MarkOf(Dockyards) is { Vis: > .1f } yard && sats.Find(s => s.Region == Dockyards) is { } ring && Boxes(yard).Words is var said && ring.At.X > said.End.X)
         {
             var end = ring.At + Vector2.FromAngle(MapGeo.Rad(218)) * (ring.Unit * ring.Extent * 1.05f); var bend = new Vector2(Math.Min(end.X - 14, said.End.X + 26), said.GetCenter().Y); if (bend.X > said.End.X) { l.Stroke(new(said.End.X - 2, bend.Y), bend, White.Alpha(.7f * yard.Vis)); l.Stroke(bend, end, White.Alpha(.7f * yard.Vis)); }
-            else { float r = ring.Unit * ring.Extent * 1.05f, x = Math.Max(said.End.X - 14, ring.At.X - r * .96f), y = ring.At.Y - MathF.Sqrt(Math.Max(0, r * r - (x - ring.At.X) * (x - ring.At.X))); if (y > said.End.Y + 8) l.Stroke(new(x, said.End.Y - 22), new(x, y), White.Alpha(.7f * yard.Vis)); }
+            else { float r = ring.Unit * ring.Extent * 1.05f, x = Math.Max(said.End.X - 14, ring.At.X - r * .96f), y = ring.At.Y - MathF.Sqrt(Math.Max(0, r * r - (x - ring.At.X) * (x - ring.At.X))); float under = yard.At.Y + (NameLine + 7) * Size01(yard); if (y > under + 8) l.Stroke(new(x, under), new(x, y), White.Alpha(.7f * yard.Vis)); }
         }
         for (int i = 0; i < count; i++) if (Lore.Regions[i].World == w) foreach (int j in Lore.Regions[i].Links)
         {
@@ -333,7 +334,7 @@ public partial class MapStage
     /// <summary>How much a box would hide or be hidden, in square pixels.</summary>
     float Crowd(Rect2 box)
     {
-        float sum = (box.Area - box.Intersection(room).Area) * 3; foreach (var n in notes) sum += n.Box.Intersection(box).Area; foreach (var f in flown) sum += f.Intersection(box).Area; if (face == null) foreach (var n in names) sum += n.Box.Intersection(box).Area; else foreach (var t in taken) sum += t.Intersection(box).Area; return sum;
+        float sum = (box.Area - box.Intersection(room).Area + box.Intersection(aside).Area) * 3; foreach (var n in notes) sum += n.Box.Intersection(box).Area; foreach (var f in flown) sum += f.Intersection(box).Area; if (face == null) foreach (var n in names) sum += n.Box.Intersection(box).Area; else foreach (var t in taken) sum += t.Intersection(box).Area; return sum;
     }
     /// <summary>Puts the plate of an arrow where it hides the least, as close to the middle of its way as possible.</summary>
     void Mid(int n, string icon, string text, bool attack, string chance)
