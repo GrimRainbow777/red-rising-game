@@ -61,7 +61,6 @@ def blade(r):
     r.carve(along(.33, .13, .97), 1.6, 3.5); r.carve(along(-.36, .34, .84), lambda t: 3.4 * np.sin(np.pi * np.clip(t, .02, .98)) ** .4, 5); r.tint(np.vstack([along(-.30, .34, .84), along(-.42, .34, .84)[::-1]]), "heat")       # the groove that glows when it burns a wound shut
     for t, deep in ((.31, 7), (.47, 5), (.505, 9), (.70, 6), (.83, 5)):                                       # nicks in the edge
         a, b = on_blade(t, 1.06), on_blade(t + .004, 1.0 - deep / 40); r.carve(np.array([a, b]), (4.5, 1.5), (16, 6), sharp=.7)
-    for i, t in enumerate(np.linspace(.24, .80, 21)): r.carve(np.array([on_blade(t, -.90), on_blade(t + .008, -.66), on_blade(t + .016, -.90)]), 1.7, 5, sharp=.6)          # chiseled teeth along the back
     for i, t in enumerate((.225, .262, .296)): o = np.linspace(0, math.tau, 18)[:-1]; q = on_blade(t, -.02) + (8.5 - i) * np.stack([np.cos(o), np.sin(o)], 1); r.press(q, 0, soft=2.5, floor=34, stuff="dark"); r.carve(q, 1.8, -3, closed=True)
     for t in (.10, .155): rivet(r, *on_blade(t, -.05), 7.5, 8)
 
@@ -102,7 +101,7 @@ EYE = "534,540! 600,506 670,468! 662,508 612,544 538,577!"
 BROW = "512,522 560,512 630,480 698,442 752,384", (24, 26, 24, 20, .5)
 NOSE = "512,372 512,470 512,580 512,716", (12, 21, 27, 1)
 def slot(i): w = 62 - i * 13; p = np.array([574 + i * 2, 672. + i * 33]); return np.array([p, p + (w, -20), p + (w + 2, -10), p + (4, 11)])
-def dome(r): r.stuff = "paint"; r.blob(512, 470, 188, 172, 146, 96, k=20, how="lay", power=2.3, ink=5); r.press(np.array([(300, 508), (724, 508), (724, 680), (300, 680)]), 0, soft=3, floor=30)
+def dome(r): r.stuff = "paint"; r.blob(512, 470, 188, 172, 146, 96, k=20, how="lay", power=2.3, ink=5); r.press(np.array([(332, 508), (692, 508), (692, 680), (332, 680)]), 0, soft=3, floor=30)
 
 def face(r):
     """Two cheeks, a brow like a frown, the guard of the nose. No mouth, no nose: nobody can say who is in it."""
@@ -140,7 +139,7 @@ def scars(r):
     """It has been worn. Three deep cuts run from the forehead over the brow into the cheek, many small ones everywhere."""
     for dx, a, b, w in ((0, 398, 572, 2.6), (19, 386, 584, 3.4), (39, 406, 562, 2.4)):
         q = bezier((566 + dx, a), (588 + dx, (a + b) / 2 - 20), (626 + dx, b), n=14); r.carve(q, lambda t, w=w: w * np.sin(np.pi * np.clip(t, .02, .98)) ** .6 + .2, 9, sharp=.6); r.carve(q + (3.4, 1), lambda t: 1.6 * np.sin(np.pi * t) + .2, -3)
-    g = np.random.default_rng(11); names = [r._id(x) for x in ("iron", "paint", "ray")]; m = 0
+    g = np.random.default_rng(14); names = [r._id(x) for x in ("iron", "paint", "ray")]; m = 0
     while m < 90:
         x, y = g.uniform(60, 980), g.uniform(60, 960); a = g.normal(-.9, .5) + math.pi * (g.random() < .2); l = g.uniform(8, 30); q = np.array([(x, y), (x + math.cos(a) * l * .5 + g.normal(0, 1), y + math.sin(a) * l * .5 + g.normal(0, 1)), (x + math.cos(a) * l, y + math.sin(a) * l)]); i = np.clip((q * r.k).astype(int), 0, r.n - 1)
         if not all(r.S[v, u] in names for u, v in i): continue
@@ -165,7 +164,7 @@ def _across():
 def age(r):
     """Wear, rust and the light along every edge. The worn edges are what draws the sign on black."""
     solid = r.H > 0; is_ = lambda *n: np.isin(r.S, [r._id(x) for x in n]) & solid
-    soft = cv2.GaussianBlur(is_("iron", "paint").astype(F), (0, 0), 3 * r.k); hammer(r, is_("iron", "paint") & (soft > .8)); hammer(r, is_("ray"), 24, 170, 9)
+    soft = cv2.GaussianBlur(is_("iron", "paint").astype(F), (0, 0), 3 * r.k); hammer(r, is_("iron") & (soft > .8)); hammer(r, is_("paint") & (soft > .8), 34, 125); hammer(r, is_("ray"), 24, 170, 9)
     X, Y = r.grid(); u, v = (cv2.resize(cv2.GaussianBlur(a, (0, 0), 12), (r.n, r.n)) for a in _across()); r.comb((u, v), .13, cv2.GaussianBlur(is_("bare").astype(F), (0, 0), r.k), length=22, grain=1.6)     # the marks of the grindstone
     H = np.maximum(r.H, 0); edge = sum((H - cv2.GaussianBlur(H, (0, 0), s * r.k)) / s for s in (2, 4)); a, b = cloud(r, 7), cloud(r, 21); d = cv2.distanceTransform(solid.astype(np.uint8), cv2.DIST_L2, 5) / r.k
     iron, paint, bars = is_("iron", "rivet"), is_("paint"), is_("ray")
@@ -209,6 +208,7 @@ STUFFS = {"iron": ((.24, .23, .225), 1, .34, 0, .8), "rivet": ((.36, .35, .34), 
           **{f"ray{i}": (_heat(i / (STEPS - 1)), 1, .27, 0, .8) for i in range(STEPS)}}
 _fire = blend((.10, .006, .0), (.55, .035, .004), (1.3, .14, .012), (2.2, .42, .04), (3.2, 1.0, .12), (4.2, 2.2, .5))
 STUFFS.update({f"fire{i}": ((.05, .01, .004), 0, .6, 0, 0) for i in range(FIRES)}); GLOW = {f"fire{i}": (_fire(i / (FIRES - 1)), .16) for i in range(FIRES)}
+GLOW.update({f"ray{i}": ((.42 * (1 - i / 5) ** 1.6, .055 * (1 - i / 5) ** 1.8, .004), .28) for i in range(5)})                        # the crown still holds the heat of the forge
 AGE = dict(patina=(.10, .020, .008))
 LIGHT = 1.6
 def badge(r, d): d[:] = -99; r.ground(0, stuff="void")
