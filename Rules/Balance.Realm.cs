@@ -98,6 +98,10 @@ public static partial class Checker
     /// <summary>Whether this turn's answers already make peace with a House. Then nothing else has to be offered to it.</summary>
     static bool Pledged(PlayerView v, IReadOnlyList<Order> queued, int house) => queued.Any(q => q is { Kind: OrderKind.Answer, Choice: 0 } && v.Me.Decisions.Any(d => d.Id == q.Decision && d.FromHouse == house && d.Key is "truce" or "guest"));
     const string Agreed = "You are about to sign a truce.";
+    /// <summary>Why an order against a House comes to nothing although the rules accept it: this turn's answer makes peace with that House before anybody marches or flies. A claim lets no truce begin, so then the order stands.</summary>
+    public static string? Signing(PlayerView v, IReadOnlyList<Order> queued, Order o) =>
+        (o.Kind switch { OrderKind.March or OrderKind.IronRain => o.Region >= 0 && o.Region < v.Regions.Count ? v.Regions[o.Region].Owner : -1, OrderKind.Fleet or OrderKind.Duel or OrderKind.OfferTruce => o.House, _ => -1 }) is >= 0 and var foe
+        && v.Rival(foe) is { Claiming: false } && !v.Me.Claiming && queued.All(q => q.Kind != OrderKind.PressClaim) && Pledged(v, queued, foe) ? Agreed : null;
     static string? Grudge(PlayerView v, RivalView r) => r.Remembers ? "You broke your word to House Raa. It does not forget." : v.Me.Id == HouseId.Raa && v.Me.Broken.Contains(r.Seat) ? "They broke their word to you, and House Raa does not forget." : null;
 
     /// <summary>The orders of the hidden city, the mines, the guests and the ice.</summary>
@@ -112,7 +116,7 @@ public static partial class Checker
                     : me.Strikes(o.Region) && o.Key != "gas" ? "Nobody works here until the strike is over." : queued.Any(q => q.Kind == OrderKind.Cruelty) ? "One such order each turn. More would be noticed." : null;
             case OrderKind.Hostage:
                 if (v.Rival(o.House) is not { Alive: true } r) return "Unknown House."; if (me.Circle.Find(p => p.Id == o.Person) is not { } g) return "Unknown person.";
-                return Grudge(v, r) ?? (me.Claiming || r.Claiming ? "No truce is possible while either of you makes a claim." : me.Circle.Any(p => p.GuestOf >= 0) ? "One of your circle is already a guest elsewhere. You cannot spare two."
+                return Grudge(v, r) ?? (me.Claiming || r.Claiming ? "No truce during a claim." : me.Circle.Any(p => p.GuestOf >= 0) ? "One of your circle is already a guest elsewhere. You cannot spare two."
                     : r.Circle.Any(p => p.GuestOf == v.Seat) ? "One of theirs already lives with you. That is pledge enough." : Pledged(v, queued, o.House) ? Agreed : queued.Any(q => q.Kind is OrderKind.Hostage || q.Kind == OrderKind.OfferTruce && q.House == o.House) ? "You have already made an offer." : queued.Any(q => q.Kind == OrderKind.DeclareWar && q.House == o.House) ? "You are about to declare war on them." : null);
             case OrderKind.SendHome:
                 if (v.Rivals.SelectMany(x => x.Circle).FirstOrDefault(p => p.Id == o.Person && p.GuestOf == v.Seat) == null) return "This person does not live with you."; if (o.Choice is not (Balance.GuestHome or Balance.GuestDead)) return "Unknown order.";

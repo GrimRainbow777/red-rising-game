@@ -44,7 +44,7 @@ public partial class GameScreen : Control
     public override void _Ready()
     {
         var humans = Match.HumanSeats; V = Match.View(humans[0]); if (V.Over) V = Match.View(Best(V, humans)); Seat = V.Seat; Ui.Accent = Ui.Ink(V.Me.Id); Theme = Kit.MakeTheme();
-        Map = this.Add(new MapStage { Retold = Match.Kept > 0 }).Fill(); Map.Picked += r => Select(r); Map.Visit += EnterCity; Map.WorldChanged += Moved; city = this.Add(new CityStage { Visible = false }).Fill(); city.Left += OnLeft;
+        Map = this.Add(new MapStage { Retold = Match.Kept > 0, Shelf = () => Folded }).Fill(); Map.Picked += r => Select(r); Map.Visit += EnterCity; Map.WorldChanged += Moved; city = this.Add(new CityStage { Visible = false }).Fill(); city.Left += OnLeft;
         layer = this.Add(new Control()).Fill().Quiet(); Hc.Warm();
         int foot = Edge * 2 + BottomHeight;
         Place(new HudTop(), 0, 0, 1, 0, 0, 0, 0, TopHeight);
@@ -75,7 +75,7 @@ public partial class GameScreen : Control
     void Room()
     {
         float right = RightWidth + Edge * 2, top = Math.Max(PanelTop + 20, Get<HudGoal>().Low + 10), high = Math.Max(200, Size.Y - top - BottomHeight - Edge * 2 - 34);
-        Map.Clear = new Rect2(LeftWidth + Edge * 2, top, Math.Max(200, Size.X - LeftWidth - RightWidth - Edge * 4), high); city.Clear = new Rect2(Edge, top, Math.Max(200, Size.X - right - Edge), high);
+        Map.Clear = new Rect2(LeftWidth + Edge * 2, top, Math.Max(200, Size.X - LeftWidth - RightWidth - Edge * 4), high); Map.LowLeft = Edge + OrdersWidth; city.Clear = new Rect2(Edge, top, Math.Max(200, Size.X - right - Edge), high);
         bool tight = GetWindow().Size.X < Size.X * .8f; if (tight == Hud.Tight) return; Hud.Tight = tight; stale = true; Renew();
     }
     /// <summary>The words of the panels are larger in a small window. Behind the HC or a film the panels are not built again before they come back.</summary>
@@ -186,8 +186,11 @@ public partial class GameScreen : Control
         // No other panel cares which province is chosen, and a click must not cost more than it has to.
         ShowMap(); if (Map.Playing) return; Get<SidePanel>().Refresh(); Get<HudWorlds>().Picked(); Get<HudPath>().Refresh(); if (inside) city.Refresh(V, Orders); if (window != null) FillWindow();
     }
-    public string? Why(Order o) => Checker.Problem(V, Orders, o);
-    public void Give(Order o) { if (Why(o) != null) return; Orders.Add(o); Refresh(); }
+    public string? Why(Order o) => Checker.Problem(V, Orders, o) ?? Checker.Signing(V, Orders, o);
+    /// <summary>Gives an order. Whoever accepts a truce takes back what was planned against that House, because those legions would only turn around on the way.</summary>
+    public void Give(Order o) { if (Why(o) != null) return; Orders.Add(o); foreach (var x in Ended(o)) Orders.Remove(x); Refresh(); }
+    /// <summary>The planned orders that this one brings to nothing.</summary>
+    public List<Order> Ended(Order o) { List<Order> all = [.. Orders, o]; return o.Kind == OrderKind.Answer ? Orders.FindAll(x => Checker.Signing(V, all, x) != null) : []; }
     public void Cancel(Order o)
     {
         // Taking one order back can make a later one impossible, so check the rest again.

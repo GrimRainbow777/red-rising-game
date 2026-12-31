@@ -29,7 +29,7 @@ public partial class HudTop : GamePanel
     public override void Refresh()
     {
         on.Clear(); var v = Game.V; var me = v.Me; if (seat != v.Seat) { seat = v.Seat; before.Clear(); amount = 10; } var info = Lore.Of(me.Id); var alarm = v.Rivals.FirstOrDefault(r => r.Claiming) is { } foe && !v.Over ? Ui.Ink(foe.Id) : (Color?)null;
-        plate.BorderWidthBottom = alarm == null ? 1 : 2; plate.BorderColor = alarm ?? Ui.Line; string about = $"^House {info.Name}\n{info.Strength}\n{info.Problem}";
+        plate.BorderWidthBottom = alarm == null ? 1 : 2; plate.BorderColor = alarm ?? Ui.Line; string about = $"^House {info.Name}\n{Lore.Paced(info.Strength, v.Pace)}\n{info.Problem}";
         var name = Put(new RichBox().Tip(about), 0, 114, 0).Add(Kit.Col(-3)); name.Alignment = BoxContainer.AlignmentMode.Center; name.Add(Hud.Label("House " + info.Name, 20, Ui.Accent, Ui.Title)); name.Add(Hud.Label(info.Words, 14, Ui.Dim));
         Put(new Crest { House = me.Id }.Tip(about), 0, 9, 98, 1, 98);
 

@@ -103,7 +103,7 @@ public sealed class CircleWindow : GameWindow
         // Two lines of nearly the same length look better than a long one with a single word below it.
         int side = wide > room && !tight ? (int)Math.Max(0, (room - wide * .58f - 34) / 2) : 0; c.Add(Kit.Pad(side, 0, side, 0)).Add(l).Min(60, tight ? 62 : 44);
     }
-    void Nature(Container c, Person p) => c.Add(Lead(p.Trait + ".", Lore.TraitText(p.Trait))).Min(60, room < 380 ? 44 : 23);
+    void Nature(Container c, Person p) => c.Add(Lead(p.Trait + ".", Lore.Paced(Lore.TraitText(p.Trait), V.Pace))).Min(60, room < 380 ? 44 : 23);
 
     /// <summary>The fourth place: a lancer without an office. One click puts them into any of the three.</summary>
     void Waiting(Container c, Person p)

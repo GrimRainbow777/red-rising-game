@@ -35,6 +35,8 @@ public partial class SidePanel : GamePanel
         frame = this.Add(new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkBegin }); frame.AddThemeStyleboxOverride("panel", Kit.Glass(1));
         // The scroll bar has its place in the margin, whether it is needed or not, so that no number ever moves.
         var col = frame.Add(Kit.Col(0)); col.Add(head); col.Add(lid).Add(top); col.Add(hold).Add(scroll).Add(under).Grow().Add(body); hold.Add(new Sink(scroll)); col.Add(sill).Add(last);
+        // Words that wrap are very tall until they know their width, and now and then a part keeps that height. Nobody sees it, but it lay over End turn and took the clicks.
+        foreach (var c in new Control[] { lid, top, sill, last }) c.MouseFilter = MouseFilterEnum.Ignore;
         // A full list holds the panel open when the window shrinks, so its own size does not tell. The screen does.
         head.MinimumSizeChanged += Fit; last.MinimumSizeChanged += Fit; top.MinimumSizeChanged += Fit; body.MinimumSizeChanged += Fit; Resized += Fit; Game.Resized += () => { full.Clear(); Callable.From(Fit).CallDeferred(); };
     }
@@ -142,7 +144,7 @@ public partial class SidePanel : GamePanel
         var info = Lore.Regions[region]; var world = Lore.Of(info.World); int owner = Here.Owner, photo = Photo, low = Prospect.Air + photo; const int left = 111, air = Prospect.Air; var view = head.Add(new Prospect(region, photo));
         // How you stand with them, on which world this is, and a crown where the highest seat of this match is claimed.
         var strip = view.Add(Kit.Row(0)); strip.Position = new(air, air); if (State(kind) is var (word, tone)) strip.Add(Plate(word, tone, tone == Blood ? Colors.White : Ui.Onyx));
-        var land = V.On(info.World).ToList(); var home = V.Rivals.Select(r => r.Id).Append(V.Me.Id).Where(h => Lore.HomeOf(h, V.Map)?.Contains(region) == true).Select(h => $"House {Lore.Of(h).Name} comes from here."); string about = $"^{world.Name}, {char.ToLower(world.Title[0])}{world.Title[1..]}\n{world.Text}\nYou hold {land.Count(r => V.IsMine(r.Id))} of its {land.Count} provinces. {Hud.Whole(info.World)}{string.Concat(home.Select(h => "\n" + h))}";
+        var land = V.On(info.World).ToList(); var home = V.Rivals.Select(r => r.Id).Append(V.Me.Id).Where(h => Lore.HomeOf(h, V.Map)?.Contains(region) == true).Select(h => $"House {Lore.Of(h).Name} comes from here."); string about = $"^{world.Name}, {char.ToLower(world.Title[0])}{world.Title[1..]}\n{world.Text}\nYou hold {land.Count(r => V.IsMine(r.Id))} of its {land.Count} provinces. {Hud.Whole(info.World, V.Pace)}{string.Concat(home.Select(h => "\n" + h))}";
         strip.Add(Rich(Plate(world.Name, new(Ui.Onyx, .8f), Ui.Text), about));
         if (region == V.Throne) { var seat = new PanelContainer { MouseFilter = MouseFilterEnum.Pass }; seat.AddThemeStyleboxOverride("panel", Kit.Shared("seat", () => { var b = Ui.Box(new(Ui.Onyx, .8f)); b.ContentMarginRight = 9; return b; })); seat.Add(Kit.Icon("citadel", 18, Ui.Warn)); strip.Add(Rich(seat, $"{GameScreen.Upper(V.Prize)}\nIt is claimed from here. Hold this province and {V.ClaimRegions} in all, with {Balance.ClaimStanding:0} standing and willing Golds. Then keep them for {V.ClaimHold} turns.")); }
         var doors = view.Add(Kit.Row(0)); if (region != Game.City) doors.Add(Door("city", () => Game.EnterCity(region), $"Visit\nFly down and see {Lore.InText(region)} from close by.\nKey: V")); doors.Add(Door("close", () => Game.Select(-1), "Close\nEsc")); doors.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight, LayoutPresetMode.Minsize, air); doors.GrowHorizontal = GrowDirection.Begin;
@@ -171,7 +173,7 @@ public partial class SidePanel : GamePanel
     {
         get
         {
-            bool mine = V.IsMine(region); int more = (V.Me.TriumphAt == region && !V.Over ? 134 : Lines(Lore.Regions[region].Text) * 20) + (region == Lore.Phobos && mine ? 70 : 0) + (region == Lore.SouthernIce ? 44 : region != Lore.Phobos && Balance.Perk(region, mine) != null ? 28 : 0);
+            bool mine = V.IsMine(region); int more = (V.Me.TriumphAt == region && !V.Over ? 134 : Lines(Lore.Regions[region].Text) * 20) + (region == Lore.Phobos && mine ? 70 : 0) + (region == Lore.SouthernIce ? 44 : region != Lore.Phobos && Balance.Perk(V, region) != null ? 28 : 0);
             // Where two or more columns can march, each has its line in the list, and one more line tells what they can do together. The button below must not sink out of sight.
             int near = mine ? 0 : V.Links(region).Count(V.IsMine); if (near > 1) more += near * 32;
             return Math.Clamp((mine ? 282 - V.Links(region).Count() * 32 : Here.Owner == Region.Minor ? 126 : 146) - more, Prospect.Low, Prospect.Tall);
@@ -205,7 +207,7 @@ public partial class SidePanel : GamePanel
         var list = Kit.Col(4); void Note(string icon, string text, string tip, Color tone) => list.Add(Fact(icon, text, tip, tone));
         if (region == Lore.Citadel && V.HomeFleet) Note("praetorian", "The Sovereign's home fleet guards Luna.", "The home fleet\nWhile the Praetorians hold the Citadel, no other fleet may lie over Luna, and no Iron Rain can fall on any of its provinces. Legions still land where a fleet lane ends.", Ui.Text);
         if (WorldOf(region) == World.Belt && V.Me.Rest == Region.Rebels) Note("station", "The stations are closed to your ships.", $"Closed stations\nYour ships burn {Balance.NoStation:0} times the usual helium-3 on every flight to the Belt and away from it, until you take a station or make peace with whoever keeps one.", Ui.Bad);
-        else if ((region != Lore.Phobos || !V.IsMine(region)) && Balance.Perk(region, V.IsMine(region)) is { } perk) { int dot = perk.IndexOf(". ", StringComparison.Ordinal); Note(region switch { Lore.Phobos => "dock", Lore.Hildas or Lore.Ceres => "station", Lore.Citadel => "scepter", Lore.Callisto => "recruit", Lore.SouthernIce => "warband", _ => "credits" }, perk[..(dot + 1)], $"{Place(region)}\n{perk[(dot + 2)..]}", Ui.Text); }
+        else if ((region != Lore.Phobos || !V.IsMine(region)) && Balance.Perk(V, region) is { } perk) { int dot = perk.IndexOf(". ", StringComparison.Ordinal); Note(region switch { Lore.Phobos => "dock", Lore.Hildas or Lore.Ceres => "station", Lore.Citadel => "scepter", Lore.Callisto => "recruit", Lore.SouthernIce => "warband", _ => "credits" }, perk[..(dot + 1)], $"{Place(region)}\n{perk[(dot + 2)..]}", Ui.Text); }
         Shut(Note); Dug(Note); if (Here.StrikeEnds >= V.Turn) Note("red", $"On strike until turn {Here.StrikeEnds + 1}", "A strike\nNobody works here, so the province earns nothing, and nobody can build or raise legions." + (V.IsMine(region) ? "\nRelief ends it at once, and so does a crackdown." : ""), Ui.Bad);
         if (list.GetChildCount() > 0) top.Add(list); else list.Free();
     }
@@ -222,8 +224,8 @@ public partial class SidePanel : GamePanel
         Stat(r.Troops?.ToString() ?? "?", r.Troops == 1 ? "legion" : "legions", r.Troops is not int t ? "Legions\nNobody knows how many. Send informants, or hold a province next to it."
             : $"Legions\nWith its forts, the garrison defends like {Balance.DefensePower(t, r.Forts, Stand(r)) / (mine ? 1 : Balance.TroopQuality(me)):0} of your legions in the open.");
         Stat($"{r.Forts}", r.Forts == 1 ? "fort" : "forts", $"Forts\nEach one makes defenders fight {Balance.FortBonus * 100:0}% better. A province can hold {Balance.MaxWorks}. One falls when the province is taken.", r.Forts);
-        Stat($"{r.Mines}", r.Mines == 1 ? "mine" : "mines", $"Mines\nEach one here brings {Balance.MineText(region)} more a turn, before bonuses. Only Mars has rich seams of helium-3. A province can hold {Balance.MaxWorks}.", r.Mines);
-        Stat($"{r.Markets}", r.Markets == 1 ? "market" : "markets", $"Markets\nEach one earns {Balance.MarketYield:0.#} more credits a turn, before bonuses. A province can hold {Balance.MaxWorks}.", r.Markets, true);
+        Stat($"{r.Mines}", r.Mines == 1 ? "mine" : "mines", $"Mines\nEach one here brings {Balance.MineText(region, V.Pace)} more a turn, before bonuses. Only Mars has rich seams of helium-3. A province can hold {Balance.MaxWorks}.", r.Mines);
+        Stat($"{r.Markets}", r.Markets == 1 ? "market" : "markets", $"Markets\nEach one earns {Balance.MarketYield * V.Pace:0.#} more credits a turn, before bonuses. A province can hold {Balance.MaxWorks}.", r.Markets, true);
 
         var with = mine ? IncomeOf(V.Mine) : IncomeOf(V.Mine.Append(r with { Troops = 0 })); var without = IncomeOf(V.Mine.Where(x => x.Id != region));
         var income = Kit.Row(0).Min(0, 24); Column(income, Kit.Label(mine ? "Income" : "Would bring", 15, Ui.Dim, Ui.Cond));
