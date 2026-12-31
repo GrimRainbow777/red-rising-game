@@ -78,10 +78,10 @@ public partial class Hints : Control
         var x = head.Add(Kit.IconButton("close", () => { left = 0; rest = 7; card.Visible = false; }, "Thank you, Festus\nYou can switch his notes off in the menu.", 30)); x.FocusMode = FocusModeEnum.None; col.Add(Kit.Ticks());
         var say = col.Add(Kit.Label(Teach.Speak(text), 15, new("e6e6e2"), Ui.Serif, true)).Min(room); say.Size = new(room, 0); say.AddThemeConstantOverride("line_spacing", 3); card.Appear(.25f); Place();
     }
-    /// <summary>In the corner below the Colors, where it hides nothing of a world. Without room there it stands in the middle, above the bottom row.</summary>
+    /// <summary>In the corner below the Colors, where it hides nothing of a world. Without room there it stands in the middle, above the bottom row and above a question that was put aside.</summary>
     void Place()
     {
         card.ResetSize(); var c = g.Map.Clear; var colors = g.Get<HudColors>(); float y = Math.Min(c.End.Y + 34, g.Get<HudOrders>().GetGlobalRect().Position.Y - 12) - card.Size.Y; bool corner = !colors.IsVisibleInTree() || colors.GetGlobalRect().End.Y + 12 < y;
-        card.Position = corner ? new(GameScreen.Edge, y) : new(c.GetCenter().X - card.Size.X / 2, c.End.Y - card.Size.Y);
+        card.Position = corner ? new(GameScreen.Edge, y) : new(c.GetCenter().X - card.Size.X / 2, (g.Folded is { } bar ? Math.Min(c.End.Y, bar.Position.Y - 10) : c.End.Y) - card.Size.Y);
     }
 }

@@ -147,7 +147,7 @@ public partial class Guide : Control
         if (!step.Bright && g.Window == null && next != null && (next.Province >= 0 || next.Where?.Invoke() == null) && !step.OnDialog)
         {
             if (InCity) return new("Go back up to Mars: click it in this line, or press Backspace.", () => Path("Mars"));
-            if (step.Chapter > 0 && g.Map.Current != World.Mars && !g.Map.Flying) return new("Click Mars to go back.", () => Press("Mars", g.Get<HudWorlds>()));
+            if (g.Map.Current != World.Mars && !g.Map.Flying) return new("Click Mars to go back.", () => Press("Mars", g.Get<HudWorlds>()));
         }
         return next;
     }

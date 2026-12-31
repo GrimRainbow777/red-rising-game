@@ -249,6 +249,8 @@ public partial class GameScreen : Control
         bar.AddThemeStyleboxOverride("panel", Kit.Shared("folded", () => { var s = Kit.Slab(8); s.BorderColor = Ui.Accent; s.ContentMarginLeft = 12; s.ShadowSize = 12; return s; }));
     }
     public void Unfold() { folded?.QueueFree(); folded = null; }
+    /// <summary>Where that bar lies, so that nothing is put over it.</summary>
+    public Rect2? Folded => folded is { } f && IsInstanceValid(f) ? f.GetGlobalRect() : null;
 
     public override void _UnhandledKeyInput(InputEvent e)
     {
