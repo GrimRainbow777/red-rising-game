@@ -87,7 +87,8 @@ public partial class HudWorlds : GamePanel
         public Star(bool on, Action go) : base(go, "The Solar System\nAll worlds of this match and the lanes between them.\nKey: 0", 0, 0) { this.on = on; Bare(this); var ball = this.Add(new ColorRect { Material = skin }).Quiet(); float s = R * 2.7f; (ball.Position, ball.Size) = (at - new Vector2(s, s) / 2, new(s, s)); }
         public override void _Draw()
         {
-            if (Kind is { } ring) DrawArc(at, R + 6, -1.2f, 1.2f, 40, ring, on ? 2 : 1.2f, true); DrawString(Ui.CondSemi, new(33, Names), "All worlds", fontSize: Hud.Fine(14), modulate: on || IsHovered() ? Ui.Text : Ui.Dim);
+            // The words begin where the ring has already turned away under them, and still end before the name of the first world.
+            if (Kind is { } ring) DrawArc(at, R + 5, -1.2f, 1.2f, 40, ring, on ? 2 : 1.2f, true); DrawString(Ui.CondSemi, new(38, Names), "All worlds", fontSize: Hud.Fine(14), modulate: on || IsHovered() ? Ui.Text : Ui.Dim);
         }
         Color? Kind => on ? Ui.Accent : IsHovered() ? new(1, 1, 1, .7f) : null;
     }
