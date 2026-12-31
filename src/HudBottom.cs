@@ -42,15 +42,16 @@ public partial class HudOrders : GamePanel
     void Hint(Container col)
     {
         if (Game.Guide?.Shows("hint") == false) { col.Add(Hud.Label("What you plan for this turn stands here.", 16, Ui.Dim)).Grow(true, true); return; }
-        var v = Game.V; var worst = Enum.GetValues<Caste>().MinBy(c => v.Me.Mood(c).Hold); var state = v.Me.Mood(worst).Obedience; (string Icon, Color Ink, string Text, string More, Action Go)? hint = null;
+        var v = Game.V; var worst = Enum.GetValues<Caste>().MinBy(c => v.Me.Mood(c).Hold); var state = v.Me.Mood(worst).Obedience; bool golds = v.Me.Mood(Caste.Gold).Obedience != Obedience.Willing; (string Icon, Color Ink, string Text, string More, Action Go)? hint = null;
         // Slow Golds stand in the way of the claim. The others can wait until they strike.
         void People(Caste c, string how) => hint = (c.ToString().ToLower(), Ui.Of(c), $"Your {c}s {how}.", "Win them back with a favor, or with fear.", () => Game.Get<HudColors>().Show(c));
         if (state >= Obedience.Striking) People(worst, state == Obedience.Striking ? "are on strike" : "defy you");
-        else if (v.Mine.FirstOrDefault(r => v.Me.Strikes(r.Id)) is { } idle) hint = ("strike", Ui.Warn, $"Nobody works {Lore.Where(idle.Id)}.", "Relief ends a strike at once.", () => Game.Select(idle.Id, true));
+        else if (v.Mine.FirstOrDefault(r => v.Me.Strikes(r.Id)) is { } idle) hint = ("strike", Ui.Warn, $"Nobody works {Lore.Where(idle.Id)}.", "Relief ends a strike at once.", () => Game.Get<SidePanel>().Tend(idle.Id, false));
+        else if (golds && !v.Me.Claiming && v.IsMine(v.Throne) && v.Mine.Count() >= v.ClaimRegions && v.Me.Standing >= Balance.ClaimStanding) hint = ("gold", Ui.Of(Caste.Gold), "Only your Golds keep you from the claim.", "Win them back with a favor, or with fear.", () => Game.Get<HudColors>().Show(Caste.Gold));
         else if (v.Me.TriumphAt >= 0) hint = ("triumph", Ui.Warn, $"{GameScreen.Place(v.Me.TriumphAt)} waits for your Triumph.", "It would raise your standing.", () => Game.Select(v.Me.TriumphAt, true));
         else if (Game.Get<SidePanel>().Reach() is [var weak, ..]) hint = ("attack", Ui.Accent, $"{GameScreen.Place(weak.Id)} can be taken this turn.", "Click here to see it on the map.", () => Game.Get<SidePanel>().Aim(weak.Id));
-        else if (v.Me.Mood(Caste.Gold).Obedience != Obedience.Willing) People(Caste.Gold, "are slowing down");
-        else if (v.Mine.OrderByDescending(r => r.Troops).FirstOrDefault(r => Game.Why(new Order(OrderKind.Recruit) { Region = r.Id, Amount = 3 }) == null) is { } home) hint = ("recruit", Ui.Accent, "No neighbor is weak enough to attack yet.", "Raise legions first.", () => Game.Select(home.Id, true));
+        else if (golds) People(Caste.Gold, "are slowing down");
+        else if (v.Mine.OrderByDescending(r => r.Troops).FirstOrDefault(r => Game.Why(new Order(OrderKind.Recruit) { Region = r.Id, Amount = 3 }) == null) is { } home) hint = ("recruit", Ui.Accent, "No neighbor is weak enough to attack yet.", "Raise legions first.", () => Game.Get<SidePanel>().Tend(home.Id, true));
         // Whoever cannot pay for three legions often sits on helium-3 without knowing that it is worth something.
         else if (Balance.SellPrice(v.Me) * v.Me.Helium >= 40) hint = ("helium", Ui.Accent, "You are short of credits.", "Luna buys your helium-3. Click here to sell some.", () => Game.Get<HudTop>().Trade());
         if (hint is not { } h) { var plain = col.Add(Kit.Col(-1)).Grow(true, true); plain.Alignment = BoxContainer.AlignmentMode.Center; plain.Add(Hud.Label("Nothing is planned yet.", 15, Ui.Text)); plain.Add(Hud.Label("Pick a province on the map, or a Color on the left.", 14, Ui.Dim)); return; }

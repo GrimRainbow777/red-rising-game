@@ -31,7 +31,7 @@ public partial class Hints : Control
         new("slow", g => Any(g, Obedience.Slowing), "A Color is slowing down. A favor lasts longer than a threat."),
         new("strike", g => Any(g, Obedience.Striking), "One of your Colors is on strike and does nothing at all. That comes before any war."),
         new("rising", g => g.V.Mine.Any(r => r.Rising >= Balance.NoticedFrom), "The Rising is growing in one of your provinces. Send relief before it needs a crackdown."),
-        new("blind", g => g.V.Turn >= 4 && g.V.Mine.All(r => r.Rising == null), "You cannot see the Rising anywhere. Send informants to the province with the most Reds."),
+        new("blind", g => g.V.Turn >= 4 && g.V.Mine.All(r => r.Rising == null), "You cannot see the Rising anywhere. Send informants where you have the most mines."),
         new("disloyal", g => g.V.Me.Circle.Any(p => p.Loyalty < 35 && p.GuestOf < 0), "One of your inner circle is counting the silver. Reward them, or give them the office they want."),
         new("rich", g => g.V.Turn >= 3 && g.V.Me.Credits > 90, "The vaults are full, dominus, and gold does not grow in the dark. A mine or a market pays you back every turn."),
         new("lancer", g => g.V.Me.Lancer != null, "Somebody brilliant is waiting in your hall without an office. Click Circle at the top. People like that do not wait for long."),
@@ -78,10 +78,10 @@ public partial class Hints : Control
         var x = head.Add(Kit.IconButton("close", () => { left = 0; rest = 7; card.Visible = false; }, "Thank you, Festus\nYou can switch his notes off in the menu.", 30)); x.FocusMode = FocusModeEnum.None; col.Add(Kit.Ticks());
         var say = col.Add(Kit.Label(Teach.Speak(text), 15, new("e6e6e2"), Ui.Serif, true)).Min(room); say.Size = new(room, 0); say.AddThemeConstantOverride("line_spacing", 3); card.Appear(.25f); Place();
     }
-    /// <summary>In the corner below the Colors, where it hides nothing of a world. Without room there it stands in the middle, above the bottom row and above a question that was put aside.</summary>
+    /// <summary>In the corner below the Colors, where it hides nothing of a world. Without room there it goes below the panel on the right, and only then into the middle, above the bottom row and above a question that was put aside.</summary>
     void Place()
     {
-        card.ResetSize(); var c = g.Map.Clear; var colors = g.Get<HudColors>(); float y = Math.Min(c.End.Y + 34, g.Get<HudOrders>().GetGlobalRect().Position.Y - 12) - card.Size.Y; bool corner = !colors.IsVisibleInTree() || colors.GetGlobalRect().End.Y + 12 < y;
-        card.Position = corner ? new(GameScreen.Edge, y) : new(c.GetCenter().X - card.Size.X / 2, (g.Folded is { } bar ? Math.Min(c.End.Y, bar.Position.Y - 10) : c.End.Y) - card.Size.Y);
+        card.ResetSize(); var c = g.Map.Clear; var colors = g.Get<HudColors>(); float y = Math.Min(c.End.Y + 34, g.Get<HudOrders>().GetGlobalRect().Position.Y - 12) - card.Size.Y; bool corner = !colors.IsVisibleInTree() || colors.GetGlobalRect().End.Y + 12 < y; var side = g.Get<SidePanel>().GetGlobalRect();
+        card.Position = corner ? new(GameScreen.Edge, y) : side.End.Y + 12 < y ? new(side.End.X - card.Size.X, y) : new(c.GetCenter().X - card.Size.X / 2, (g.Folded is { } bar ? Math.Min(c.End.Y, bar.Position.Y - 10) : c.End.Y) - card.Size.Y);
     }
 }
