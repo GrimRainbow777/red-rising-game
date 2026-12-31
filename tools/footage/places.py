@@ -221,6 +221,9 @@ def launch(eye, way, right, night):
     import random; d = random.Random(2); x, y = 296.6, 343.9
     for k in range(15): a = k * 2.4; r = 16 + k * 7.5; w = 46 + k * 4.5; kit.smoke(x + math.cos(a) * r, y + math.sin(a) * r, -5, w, w * d.uniform(.62, .95), 3.0 / w, "f0e6da", k + 1, (0, 0), 1.25, ("ff9a48", .10) if k < 5 else None)
     kit.smoke(x, y, 4, 26, 70, .10, "fff0e0", 40, (0, 0), 1.2, ("ffb060", .7)); kit.point(x, y, 62, "ffb060", 9e6, 7)
+    # The game's flame is seven tubes that hide behind their glare: here it gets a soft one, hot at the engines.
+    for o in [o for o in S.objects if o.name.startswith("face_town_wall") and len(o.data.vertices) == 272 and abs(o.location.x - x) < 1]: S.collection.objects.unlink(o)
+    [kit.comet((x, y, 168.8 + up), (0, 0, 1), long, r, tint, power, name) for up, long, r, tint, power, name in ((6, 150, 24, "ff8a30", 1.3, "plume"), (4, 118, 13, "ffc070", 3.5, "jet"), (2, 80, 6.5, "ffe8c0", 8, "core"))]
 def light(to, tint, power, size): d = bpy.data.lights.new("sun", "SUN"); d.color = lin(tint); d.energy = power; d.angle = math.radians(size); o = bpy.data.objects.new("sun", d); S.collection.objects.link(o); o.rotation_euler = Vector(to).to_track_quat("-Z", "Y").to_euler()
 def cloudsea(bottom, top, density, tint, lift, wide=16000):
     """Clouds seen from above, out of which the towers of a city rise: thick below, torn on top."""

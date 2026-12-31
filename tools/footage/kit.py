@@ -181,11 +181,15 @@ def _lamps(v, n, uv, layer, mark, f, slot):
     ball_ = np.concatenate([[(0, 0, 1)], np.stack([np.outer(np.sin(b), np.cos(a)), np.outer(np.sin(b), np.sin(a)), np.outer(np.cos(b), np.ones(12))], -1).reshape(-1, 3), [(0, 0, -1)]]); side = [(0, 1 + i, 1 + (i + 1) % 12) for i in range(12)] + [(61, 49 + (i + 1) % 12, 49 + i) for i in range(12)] + [t for j in range(4) for i in range(12) for q in [(1 + j * 12 + i, 1 + j * 12 + 12 + i, 1 + j * 12 + 12 + (i + 1) % 12, 1 + j * 12 + (i + 1) % 12)] for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3]))]; side = np.array(side)
     for k in np.split(order, np.flatnonzero(np.diff(g[order])) + 1):
         w = np.unique(f[at[k]]); p = np.unique(np.round(v[w], 3), axis=0); lo, hi = p.min(0), p.max(0); size = hi - lo; i = w[0]
-        if len(p) == 7 and .7 < size[0] / max(size[2], 1e-6) < 1.1: V.append((ball_ * size[2] * .42 + [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], ball_, i)); F.append((side + o, slot[at[k[0]]])); o += 62; drop.append(at[k])
+        mid = (lo + hi) / 2; rad = np.hypot(p[:, 0] - mid[0], p[:, 1] - mid[1]); wide = rad.max()
+        if len(p) >= 30 and rad.min() > .85 * wide and .02 < size[2] < .3 * wide:
+            # A ring of light, which the game makes of twenty straight pieces.
+            z_ = np.round(p[:, 2], 2); row = [(z, rad[z_ == z].max()) for z in np.unique(z_)]; m = 60; c = np.arange(m) / m * math.tau; out = np.stack([np.cos(c), np.sin(c), c * 0], 1); a, b = np.arange(m), np.roll(np.arange(m), -1); V.append((np.concatenate([out * q + [mid[0], mid[1], z] for z, q in row]), np.concatenate([out] * len(row)), i)); F.append((np.concatenate([np.concatenate([np.c_[a, b, b + m], np.c_[a, b + m, a + m]]) + j * m for j in range(len(row) - 1)]) + o, slot[at[k[0]]])); o += len(row) * m; drop.append(at[k])
+        elif len(p) == 7 and .7 < size[0] / max(size[2], 1e-6) < 1.1 or 16 <= len(p) <= 24 and .8 < size[0] / max(size[2], 1e-6) < 1.3 and .9 < size[0] / max(size[1], 1e-6) < 1.12: V.append((ball_ * size[2] * .42 + [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], ball_, i)); F.append((side + o, slot[at[k[0]]])); o += 62; drop.append(at[k])
         elif 20 <= len(p) <= 26 and abs(layer[i] - 25) < .5 and size[2] > 1.2 * max(size[0], size[1]) and np.ptp(p[p[:, 2] > hi[2] - .05 * size[2]], 0)[:2].max(initial=0) < .25 * max(size[0], size[1]): burn.append((*(lo + hi)[:2] / 2, lo[2], size[2])); drop.append(at[k])
     if not drop: return v, n, uv, layer, mark, f, slot, []
     keep = np.ones(len(f), bool); keep[np.concatenate(drop)] = False; f, slot = f[keep], slot[keep]
-    if V: v = np.concatenate([v] + [q[0] for q in V]); n = np.concatenate([n] + [q[1] for q in V]); uv = np.concatenate([uv] + [np.tile(uv[q[2]], (62, 1)) for q in V]); layer = np.concatenate([layer] + [np.full(62, layer[q[2]]) for q in V]); mark = np.concatenate([mark] + [np.tile(mark[q[2]], (62, 1)) for q in V]); f = np.concatenate([f] + [q[0] for q in F]); slot = np.concatenate([slot] + [np.full(len(q[0]), q[1]) for q in F])
+    if V: v = np.concatenate([v] + [q[0] for q in V]); n = np.concatenate([n] + [q[1] for q in V]); uv = np.concatenate([uv] + [np.tile(uv[q[2]], (len(q[0]), 1)) for q in V]); layer = np.concatenate([layer] + [np.full(len(q[0]), layer[q[2]]) for q in V]); mark = np.concatenate([mark] + [np.tile(mark[q[2]], (len(q[0]), 1)) for q in V]); f = np.concatenate([f] + [q[0] for q in F]); slot = np.concatenate([slot] + [np.full(len(q[0]), q[1]) for q in F])
     # Four cones make one fire.
     fires_ = []
     for x, y, z, h in burn:
