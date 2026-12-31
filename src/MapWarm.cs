@@ -11,7 +11,7 @@ public partial class MapWarm : Node3D
 {
     static bool done;
     /// <summary>Hangs a new one before the camera, unless that has been done since the game started.</summary>
-    public static void Up(Camera3D cam) { if (!done) { done = true; cam.AddChild(new MapWarm()); Ui.Warm(); Behind.Compile(); } }
+    public static void Up(Camera3D cam) { if (!done) { done = true; cam.AddChild(new MapWarm()); Ui.Warm(); Behind.Compile(); FilmWarm.Up(cam); } }
 
     const float Far = 60, Tiny = .0004f; int step; readonly Node flat = new CanvasLayer { Layer = -9 };
     public override void _Ready() { Ships.Preload(); AddChild(flat); }
