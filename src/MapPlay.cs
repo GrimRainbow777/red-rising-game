@@ -31,7 +31,6 @@ public partial class MapStage
     const float Budget = 17;   // seconds for what happens on the map, with the words that go with it
     const float Lead = .75f, Travel = .42f, Crossing = .90f, Hurry = .74f;
     readonly Queue<Act> program = []; Act? act; float actTime, travel, shake, lean; bool arrived, turned, heard; int unseen; Action? after; Act? peak; World? home; Stay homeAt; bool seized;   // seized: the player has moved the map, and it is theirs until this replay is over
-   
     readonly List<Drop> drops = []; HcLive live = null!; int told; Layer sparks = null!, crests = null!;
     /// <summary>One starshell or pod of an Iron Rain: where it lands, when, and how long it falls.</summary>
     readonly record struct Drop(double Lat, double Lon, Vector2 Spot, float At, float Fall, float Size, int Seed);
