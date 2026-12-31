@@ -1,7 +1,8 @@
-"""The Society's own pictures, rendered with Blender, because marble and gold live from light that bounces, which the game has not. The people in them are those of the game (folk.py).
+"""The pictures of the news, rendered with Blender, because marble, gold, water and streets live from light that bounces, which the game has not. The people in them are those of the game (folk.py), and so are its houses and ships (kit.py).
 
-usage: [RR_GPU=OPTIX] python society.py address|black|throne|oath|praetorians|senate_1|treaty|bribe|strike_1|plague|uprising_1|kneel|base OUT.png [SAMPLES] [WIDTH]      (OUT_z.png gets the distances for the grading)
-Then grade it like the others: tools/make_footage.py RAW KEY. Everything is built here out of numbers, nothing is loaded. x to the right, y away from the camera, z up, in meters.
+usage: [RR_GPU=OPTIX] [RR_CITY=FOLDER] python society.py KEY OUT.png [SAMPLES] [WIDTH]      (OUT_z.png gets the distances for the grading)
+KEY is one of the halls below, a stage of events.py, or a city: place_N, battle_2, docks_2, weather. For a city the game has to write it down first, see takes.txt.
+Then grade it: tools/make_footage.py RAW KEY, and tools/make_near.py RAW KEY. x to the right, y away from the camera, z up, in meters.
 """
 import math, os, pathlib, random, sys
 import bpy, bmesh

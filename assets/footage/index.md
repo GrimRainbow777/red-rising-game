@@ -1,6 +1,6 @@
 # The footage library of the HC
 
-What the screens of the news show: 1280 x 720 each, without words or interface, and a copy of 480 x 270 for thumbnails under `small/`. Everything was filmed in the game's own 3D world (`tools/footage/takes.txt` has the camera of every picture, `tools/footage/sets.txt` the stages) and graded with `tools/make_footage.py`. The great halls (`address`, `black`, `throne`, `oath`, `praetorians`, `kneel`, `senate_1`, `treaty`, `bribe`, `strike_1`, `plague`, `uprising_1`) are rendered in Blender with the people of the game (`tools/footage/society.py`, `folk.py`). A key with `_1` and `_2` has two versions that take turns.
+What the screens of the news show: 1280 x 720 each, without words or interface, and a copy of 480 x 270 for thumbnails under `small/`. All of them are rendered in Blender out of the game's own cities, houses, ships and people (`tools/footage/society.py` says how to run it, `events.py` has the stages of the events, `places.py` builds a city after what the game writes down about it, `takes.txt` has the camera of every city) and graded with `tools/make_footage.py`, so that they look like one program. `near/` says how near everything in a picture is, for the slow camera of the HC (`tools/make_near.py`). A key with `_1` and `_2` has two versions that take turns.
 
 ## Places
 
@@ -22,7 +22,7 @@ One picture for each province. The subject stands in the middle band, so that a 
 - `place_13` Attica: seven peaks full of banks
 - `place_14` The Southern Ice: spires, snow and fires
 - `place_15` The Citadel: the park, the Senate and the foot of the tower, Earth above
-- `place_16` The High City: the white blossom above the clouds of Luna, Earth behind it
+- `place_16` The High City: towers and gardens above a sea of clouds, Earth behind them
 - `place_17` Sea of Serenity: the crowded shore, Earth above it
 - `place_18` Mare Anguis: the harbor districts at night
 - `place_19` Far Side: refineries under a black sky
@@ -54,40 +54,40 @@ One picture for each province. The subject stands in the middle band, so that a 
 
 - `address` the white hall in which the Sovereign speaks: the pyramid in its golden ring, steps, two fires, nobody there
 - `black` the same sign in dark steel over a bank of candles: mourning, a House that is gone, a dark screen
-- `reform` a new law on a tall stone, and the Colors reading it
+- `reform` a new law on a stone before a great hall, a Copper reads it out, and those it is about listen
 - `throne` the Morning Throne before its window at sunrise, empty, the Guard at its steps
 - `kneel` one Gold on a knee before another
 - `oath` knights of many Houses kneel in rows, one figure in white with open arms before the throne
 - `praetorians` the Guard in two rows, purple and black, the throne at the end
 - `senate_1` the white funnel of ten levels from inside, hundreds of Senators, a speaker on the podium in the light; `senate_2` the white bowl of the Senate in its park, Earth behind it
-- `ceremony` a White with the laurel, petals in the air
+- `ceremony` a White sets the laurel on somebody who kneels, on the steps before the columns, in the light of the morning
 - `treaty` a red and a white party at a long dark table, candles, the sealed paper in front, evening in the windows
 - `bribe` a small box full of gold changes hands between columns, the lights of a city behind
-- `guest` somebody comes down the ramp of a shuttle between two rows of knights
-- `gala` the winter on the roof: chandeliers in the air, tables around the frozen lake
-- `drama` the stage of the opera, a singer before a silver moon
-- `legions_1` standards and ranks before the arch; `legions_2` columns march into their ships at dusk
-- `battle_1` an attack on a wall; `battle_2` a city at the water under smoke
-- `rain_1` the Iron Rain from above; `rain_2` the shield of a city breaks under it
-- `fleet_1` two dreadnoughts bow to bow; `fleet_2` the line under fire over a planet
+- `guest` somebody comes down the ramp of a shuttle at night between two rows of guards
+- `gala` forty candelabra, one staircase, and somebody at the top of it
+- `drama` the opera: a painted town in flames, one voice, and a dark hall
+- `legions_1` the legions come through the arch in the evening, their standards ahead; `legions_2` two long rows, a ramp and a warm hold while the light goes
+- `battle_1` a Gold leads her soldiers over a barricade into a burning street; `battle_2` ships and smoke over a city at the water
+- `rain_1` the Iron Rain from above, falling towards the dark side of a world; `rain_2` the Rain over a city, and the guns on the roofs that answer
+- `fleet_1` two fleets bow to bow; `fleet_2` one line of light, and at its end a great ship that burns
 - `boarding` the first one through a glowing hole in the hull
 - `mutiny` a speaker over the raised arms of an engine deck
-- `duel_1` two razors meet in sparks; `duel_2` blade against blade; `circuit` the ring from above before the first blow
-- `triumph_1` the avenue, its crowd and the chariot from above; `triumph_2` the white horses, the victor behind them
-- `uprising_1` a crowd with raised hands, somebody with a red flag above it, searchlights of the Grays; `uprising_2` a street full of torches
-- `strike_1` miners sit on the ground before the great claw of their drill, their tools laid down; `strike_2` a crowd blocks the gate
-- `raid` a tank farm burns, some people run
-- `massacre` a lantern and a scarf on an empty street, a line of Grays far away
-- `gallows` the empty frame on the common, from afar
+- `duel_1` two razors meet in sparks; `duel_2` one is on a knee and still holds the other off; `circuit` the ring from above before the first blow
+- `triumph_1` the avenue and its crowd from the balcony of a palace; `triumph_2` the white horses, the victor behind them
+- `uprising_1` a crowd with raised hands, somebody with a red flag above it, searchlights of the Grays; `uprising_2` the low streets by night, with torches
+- `strike_1` miners sit on the ground before the great claw of their drill, their tools laid down; `strike_2` nobody lifts a crate at the docks, a scythe is painted on a container
+- `raid` tanks burn behind the wall, and people in masks run off with sacks and boxes
+- `massacre` the steps of a high house, its gates open, nobody left, and a golden laurel where it fell
+- `gallows` a square at first light, the ropes empty, the crowd silent
 - `base` Grays cut a ring out of the steel door of a hidden base in an old mine, and a Gold waits beside the rails
-- `refuge` a hidden city in a cave
-- `pirate` the sign of the slingBlade on every screen of a street
+- `refuge` a hidden town in a hall of rock, and two people who come home
+- `pirate` a burning helm on every screen of a city
 - `plague` a mother and a child before the curtains of a ward, shadows of the Yellows on them
-- `relief` food is given out
-- `terraform` a family at the mouth of a tunnel, and green land outside
-- `mine_1` a shift looks at the claw drill that hangs in the deep shaft; `mine_2` a drill on the floor of the great hole
-- `market_1`, `market_2` stalls and people
-- `docks_1` ribs of a warship at dawn, welders inside; `docks_2` the orbital yard with ships at every berth
-- `ice` longships before the frozen shore of the clans, fires and spires behind them
+- `relief` bread is given out at a long table in a poor street
+- `terraform` people from the deep mines see the sky for the first time and sit down on the grass
+- `mine_1` a shift in a new tunnel looks into the camera; `mine_2` the great drill in its shaft and the small people beside it
+- `market_1` the night market of a rich town; `market_2` the arcade where the Silvers trade, by evening
+- `docks_1` a hauler is loaded, and every crate goes over the scales; `docks_2` the orbital yard with ships at every berth
+- `ice` somebody in gold before the clans of the ice, with an open hand
 - `weather` a storm over the sea castle
-- `advert` the lotus palace over a bright lagoon, as in a film that sells travels
+- `advert` a film that sells something: a round stage, a lot of light, and a flacon
