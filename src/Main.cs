@@ -18,7 +18,7 @@ public partial class Main : Control
     /// <summary>Lets go of everything the panels have thrown away. If the engine has to do that itself while it shuts down, it sometimes crashes.</summary>
     public override void _ExitTree() { CityStage.Drop(); Sfx.Drop(); Ui.Collect(true); GC.Collect(); GC.WaitForPendingFinalizers(); }
     /// <summary>Ends the game as soon as no other thread needs it any more. The one that mixes the sounds needs a few frames to let go of them.</summary>
-    public static async void Quit() { Behind.Shut(); Sfx.Drop(); var tree = (SceneTree)Godot.Engine.GetMainLoop(); for (int i = 0; i < 8 || Behind.Busy; i++) await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame); tree.Quit(); }
+    public static async void Quit() { Behind.Shut(); Sfx.Drop(); var tree = (SceneTree)Godot.Engine.GetMainLoop(); ulong began = Time.GetTicksMsec(); for (int i = 0; i < 8 || Behind.Busy || Time.GetTicksMsec() - began < 200; i++) await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame); tree.Quit(); }
     public override void _Notification(int what) { if (what == NotificationWMCloseRequest) Quit(); }
     public Control? Screen { get; private set; }
     void Show(Control next) { Music.Clear(); Screen?.QueueFree(); Screen = this.Add(next).Fill(); }
