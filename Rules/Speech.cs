@@ -96,6 +96,6 @@ public static partial class Speech
     /// <summary>Who speaks for a Color before the player.</summary>
     public static string Speaker(Color c) => c switch
     {
-        Color.Gold => "The eldest of your bannermen", Color.Silver => "Your first banker", Color.Copper => "The head of your chancery", Color.Blue => "The helmBlue of your flagship", Color.Gray => "The oldest sergeant of your guard", _ => "The HeadTalk of your mines",
+        Color.Gold => "The eldest of your bannermen", Color.Silver => "Your first banker", Color.Copper => "The head of your chancery", Color.Blue => "The helmBlue of your flagship", Color.Gray => "The oldest sergeant of your guard", _ => "The headTalk of your mines",
     };
 }
