@@ -130,8 +130,8 @@ public partial class Figure : RichBox
     public override void _Draw()
     {
         bool none = number == "0"; float w = Size.X - (last ? 0 : 12), x = Ui.CondBold.GetStringSize(number, fontSize: 23).X; DrawString(Ui.CondBold, new(0, 20), number, fontSize: 23, modulate: none ? Ui.Dim : Ui.Text); DrawString(Ui.Cond, new(x + 5, 20), name, fontSize: 15, modulate: Ui.Dim);
-        if (of == 0) { DrawRect(new Rect2(0, 28, w, 1), Ui.Line); return; }
-        float one = (w - 3 * (of - 1)) / of; for (int i = 0; i < of; i++) DrawRect(new Rect2(i * (one + 3), i < have ? 27 : 28, one, i < have ? 2 : 1), i < have ? Ui.Silver : Ui.Line);
+        if (of == 0) { DrawRect(new Rect2(0, 28, w, Ui.Hair), Ui.Line); return; }
+        float one = (w - 3 * (of - 1)) / of; for (int i = 0; i < of; i++) DrawRect(new Rect2(i * (one + 3), i < have ? 27 : 28, one, i < have ? 2 : Ui.Hair), i < have ? Ui.Silver : Ui.Line);
     }
 }
 

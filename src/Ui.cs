@@ -79,6 +79,24 @@ public static class Ui
         var s = new StyleBoxFlat { BgColor = bg };
         s.SetContentMarginAll(pad); s.SetCornerRadiusAll(radius);
         if (border is { } b) { s.BorderColor = b; s.SetBorderWidthAll(width); }
+        if (thin) { Keep(s); if (Wide) Callable.From(() => Widen(s)).CallDeferred(); }   // whoever made it may still give it a line of its own
         return s;
+    }
+    /// <summary>
+    /// Whether lines of one pixel are drawn with two. In a window smaller than 1600 x 900 a line of one is thinner than a pixel, and without smooth edges it falls between two of them now and then. A frame would stand open.
+    /// </summary>
+    public static bool Wide { get; private set; }
+    /// <summary>How thick a line of one pixel is at the moment.</summary>
+    public static float Hair => Wide ? 2 : 1;
+    public static void Widen(bool on) { if (on == Wide) return; Wide = on; foreach (var l in lines.ToArray()) if (l.TryGetTarget(out var o)) Widen(o); }
+    /// <summary>A line that is a control of its own.</summary>
+    public static T Thin<T>(T c) where T : Control { if (thin && c is ColorRect && (c.CustomMinimumSize.X == 1 || c.CustomMinimumSize.Y == 1)) { Keep(c); if (Wide) Widen(c); } return c; }
+    static readonly bool thin = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility"; static readonly List<WeakReference<GodotObject>> lines = [];
+    static void Keep(GodotObject o) { if (lines.Count % 2000 == 1999) lines.RemoveAll(l => !l.TryGetTarget(out var x) || !GodotObject.IsInstanceValid(x)); lines.Add(new(o)); }
+    static void Widen(GodotObject o)
+    {
+        if (!GodotObject.IsInstanceValid(o)) return; int done = o.GetMeta("wide", 0).AsInt32(), now = 0; int Put(int i, float w) { if (Wide ? w == 1 : w == 2 && (done >> i & 1) == 1) { now |= Wide ? 1 << i : 0; return Wide ? 2 : 1; } now |= done & 1 << i; return (int)w; }
+        if (o is StyleBoxFlat s) for (int i = 0; i < 4; i++) s.SetBorderWidth((Side)i, Put(i, s.GetBorderWidth((Side)i))); else if (o is ColorRect c) { var m = c.CustomMinimumSize; c.CustomMinimumSize = new(m.X is 1 or 2 ? Put(0, m.X) : m.X, m.Y is 1 or 2 ? Put(1, m.Y) : m.Y); }
+        o.SetMeta("wide", now);
     }
 }
