@@ -466,7 +466,7 @@ def white(d, woman=False):
     plain(b)
     hood(b, CLOTH, tone(.93), 1)
     crop(b, 2, .006, .070, .02), bob(b, 3, -.09)
-    b.trunk(.94, 1.525, CLOTH, tone(1), .022)
+    b.trunk(.968, 1.525, CLOTH, tone(1), .022)                # it ends where the skirt still lies on it, or its corners look through the cloth
     b.skirt(.03, .98, .17, CLOTH, tone(.96), 8, .14, .024, rows=8)
     b.arms(.90, 1.474, CLOTH, tone(1), .020, flare=.060, caps=(False, True))
     b.collar(1.48, .045, CLOTH, tone(.9), .018, 0, .006)

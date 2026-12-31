@@ -22,7 +22,7 @@ public static class Props
     /// <summary>A wreath of golden leaves that is open at the front, for a head at its middle.</summary>
     public static MeshInstance3D Laurel() => new()
     {
-        MaterialOverride = Metal("e8b84a", .28f, .25f), Mesh = Once("laurel", () =>
+        MaterialOverride = Metal("e0a02c", .50f, .30f), Mesh = Once("laurel", () =>
         {
             var t = new SurfaceTool(); t.Begin(Mesh.PrimitiveType.Triangles); for (int i = 0; i < 44; i++)
             {

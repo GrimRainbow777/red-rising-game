@@ -173,8 +173,8 @@ Size is width (x), height (y) and depth (z) in meters.
 | silver_f | 0.64 x 1.77 x 0.51 | 4956 | 128 | figure |  |
 | copper_m | 0.58 x 1.79 x 0.43 | 4410 | 110 | figure |  |
 | copper_f | 0.53 x 1.69 x 0.41 | 4760 | 110 | figure |  |
-| white_m | 0.81 x 1.85 x 0.7 | 4324 | 92 | figure |  |
-| white_f | 0.8 x 1.79 x 0.68 | 4330 | 92 | figure |  |
+| white_m | 0.81 x 1.85 x 0.7 | 4296 | 92 | figure |  |
+| white_f | 0.8 x 1.79 x 0.68 | 4302 | 92 | figure |  |
 | blue_m | 0.49 x 1.84 x 0.32 | 3172 | 100 | figure |  |
 | blue_f | 0.41 x 1.77 x 0.3 | 3184 | 100 | figure |  |
 | yellow_m | 0.58 x 1.8 x 0.47 | 4600 | 128 | figure |  |
