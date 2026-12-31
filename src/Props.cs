@@ -32,6 +32,18 @@ public static class Props
             return t.Commit();
         }),
     };
+    /// <summary>A chain of real links along the z axis that hangs through a little in the middle.</summary>
+    public static Mesh Chain(float length) => Once($"chain{length}", () =>
+    {
+        const float pitch = .046f, wire = .0062f; const int round = 12, thick = 5; int all = (int)(length / pitch); var t = new SurfaceTool(); t.Begin(Mesh.PrimitiveType.Triangles); for (int i = 0; i < all; i++)
+        {
+            // Every link is an oval that stands across the one before it.
+            float z = (i + .5f) * pitch - all * pitch / 2, u = 2 * z / length; var way = new Vector3(0, .32f * u, 1).Normalized(); var wide = i % 2 == 0 ? Vector3.Right : way.Cross(Vector3.Right); var o = new Vector3(0, -.08f * length * (1 - u * u), z); var axis = way.Cross(wide);
+            (Vector3 At, Vector3 Out) On(int j, int k) { float a = j * MathF.Tau / round, b = k * MathF.Tau / thick; var way0 = (way * MathF.Cos(a) + wide * MathF.Sin(a)).Normalized(); var n = way0 * MathF.Cos(b) + axis * MathF.Sin(b); return (o + way * (.030f * MathF.Cos(a)) + wide * (.018f * MathF.Sin(a)) + n * wire, n); }
+            for (int j = 0; j < round; j++) for (int k = 0; k < thick; k++) foreach (var (x, y) in new[] { (0, 0), (0, 1), (1, 1), (0, 0), (1, 1), (1, 0) }) { var (at, n) = On(j + x, k + y); t.SetNormal(n); t.AddVertex(at); }
+        }
+        return t.Commit();
+    });
     /// <summary>A tall golden standard: a triangle on a pole, and in it a scepter, a sword, or a scroll with a laurel.</summary>
     public static MeshInstance3D Standard(int kind) => new()
     {

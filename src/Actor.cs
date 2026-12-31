@@ -23,9 +23,6 @@ public readonly record struct Posture(Vector3 LegL, Vector3 LegR, Vector4 ArmL, 
         // The painted hand on the own cheek, beside the face, and then open next to it, so that everybody sees the palm.
         Marks = Kneels with { ArmL = V(1.0f, -.20f, 2.43f, .60f), Spine = V(.02f, 0, .10f, .02f), Palm = new(-.08f, 0) },
         Shows = Kneels with { ArmL = V(.62f, .20f, 2.20f, 0), Spine = V(0, 0, -.16f, -.02f), Palm = new(-1.42f, 0) },
-        // Both hands raise something before the breast, and then to the height of the eyes of someone who kneels.
-        Bears = Stands with { ArmL = V(.55f, .04f, 1.15f, .38f), ArmR = V(.55f, .04f, 1.15f, .38f), Spine = V(.02f, 0, 0, .18f) },
-        Crowns = Stands with { ArmL = V(1.02f, .02f, .42f, .30f), ArmR = V(1.02f, .02f, .42f, .30f), Spine = V(.16f, 0, 0, .30f) },
         Cuts = Stands with { ArmL = V(.16f, -.27f, 1.67f, 0), ArmR = V(.93f, -.22f, .29f, 0), Spine = V(.34f, 0, 0, .34f) },
         // An arm thrown up to the sky.
         Hails = Stands with { ArmR = V(2.75f, .16f, .12f, 0), Spine = V(-.06f, 0, 0, -.16f), Blade = new(.05f, 0) },
@@ -65,8 +62,8 @@ public partial class Actor : Node3D
             var o = At(new(0, 1.735f * tall, .005f)); var up = (At(new(0, 2.735f * tall, .005f)) - o).Normalized(); var ahead = (At(new(0, 1.735f * tall, 1.005f)) - o).Normalized(); return Transform * new Transform3D(new Basis(up.Cross(ahead), up, ahead) * new Basis(Vector3.Right, -.20f), o);
         }
     }
-    /// <summary>The tip of the blade and the way it points.</summary>
-    public (Vector3 Hilt, Vector3 Tip) Edge => (Transform * hand.Position, Transform * (hand.Transform * new Vector3(0, 1.15f, 0)));
+    /// <summary>Where the blade begins, and its tip, which lies ahead of the straight line because the blade is curved, see Razor.</summary>
+    public (Vector3 Hilt, Vector3 Tip) Edge => (Transform * hand.Position, Transform * (hand.Transform * new Vector3(0, 1.18f, .10f)));
 
     /// <param name="own">Tells two people with the same figure apart: hair, and what they wear.</param>
     public Actor(string figure, Color paint, float own = .5f, bool armed = false)
@@ -100,6 +97,15 @@ public partial class Actor : Node3D
     public void Smear(float palm, float cheek) => skin.SetShaderParameter("smear", new Vector2(palm, cheek));
     /// <summary>The light of the scene goes to every material of the kit, and from there to this one.</summary>
     public void Light(IEnumerable<StringName> shared) { var of = CityParts.Look("figure"); foreach (var k in shared) if (of.GetShaderParameter(k) is { VariantType: not Variant.Type.Nil } v) skin.SetShaderParameter(k, v); }
+
+    /// <summary>The same posture with both hands at these places of the scene and the elbows below them. What is too far away gets a straight arm.</summary>
+    public Posture Reach(Posture p, Vector3 left, Vector3 right) => p with { ArmL = Arm(p, 1, left), ArmR = Arm(p, -1, right) };
+    Vector4 Arm(Posture p, int e, Vector3 at)
+    {
+        at = Transform.AffineInverse() * at + new Vector3(0, p.Drop * tall, 0); at = Y(X(at, new(0, .93f * tall, 0), -p.Spine.X), default, -p.Spine.Y) - new Vector3(e * shoulder, 1.44f, 0) * tall; const float upper = .28f, lower = .30f, off = .035f;
+        float bend = MathF.Acos(Math.Clamp((at.LengthSquared() / (tall * tall) - off * off - upper * upper - lower * lower) / (2 * upper * lower), -1, 1)), down = upper + lower * MathF.Cos(bend), ahead = lower * MathF.Sin(bend), far = MathF.Sqrt(off * off + down * down), side = MathF.Asin(Math.Clamp(at.X / tall / far, -1, 1));
+        return new(MathF.Atan2(at.Z, -at.Y) - MathF.Atan2(ahead, far * MathF.Cos(side)), e * side - MathF.Atan2(off, down), bend, 0);
+    }
 
     // ------------------------------------------------------------ the same bends as in the shader
     Vector3 Hand(int side) => Bent(side, new(side * (shoulder + .035f) * tall, .86f * tall, .01f));
