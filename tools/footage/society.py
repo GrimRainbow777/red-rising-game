@@ -76,18 +76,21 @@ def cloth(x0, y0, x1, y1, lo, hi, folds, deep, mat):
     for j in range(ny + 1):
         for i in range(nx + 1): u, t = i / nx, j / ny; f = u * folds * math.tau + .7 * math.sin(u * 11) + .3 * math.sin(t * 3 + u * 7); d = math.sin(f) * deep * (.45 + .55 * (1 - t)); dx, dy = x1 - x0, y1 - y0; k = math.hypot(dx, dy); v.append((x0 + dx * u - dy / k * d, y0 + dy * u + dx / k * d, lo + (hi - lo) * t))
     return solid("cloth", v, [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)], mat, True)
+def glowing(name, light, glass, power=1):
+    """A painted sheet that shines by itself (light) and colors what stands behind it (glass, 1 is clear)."""
+    m = bpy.data.materials.new(name); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); i, g, e, b, a, o = (n.new("ShaderNode" + k) for k in ("TexImage", "TexImage", "Emission", "BsdfTransparent", "AddShader", "OutputMaterial")); i.image, g.image = folk.image(name, light), folk.image("glass", glass); i.extension = g.extension = "EXTEND"; l.new(g.outputs[0], b.inputs[0]); e.inputs[1].default_value = power; l.new(i.outputs[0], e.inputs[0]); l.new(e.outputs[0], a.inputs[0]); l.new(b.outputs[0], a.inputs[1]); l.new(a.outputs[0], o.inputs[0]); return m
 def flame(x, y, z, wide, high, seed, power=1):
     """A fire in a bowl: a painted sheet without an edge, that adds light, and colors a bright wall behind it like orange glass. It is turned to the camera once that stands (see the end)."""
     np = folk.np; w, h = 192, 288; rng = np.random.default_rng(seed); v, u = np.mgrid[0:h, 0:w]; u, v = (u + .5) / w * 2 - 1, (v + .5) / h
     def noise(across, up, turn=0):
         """Smooth noise with so many cells, that streams up."""
         a = rng.random((up + 2, across + 2)); p, q = (u + 1) / 2 * across, v * up; i, j = p.astype(int), q.astype(int); p, q = p - i, q - j; p, q = p * p * (3 - 2 * p), q * q * (3 - 2 * q); return (a[j, i] * (1 - p) + a[j, i + 1] * p) * (1 - q) + (a[j + 1, i] * (1 - p) + a[j + 1, i + 1] * p) * q
-    sway = ((noise(3, 3) - .5) * .62 + (noise(5, 7) - .5) * .34 + (noise(10, 15) - .5) * .16) * folk.smooth(.05, .8, v); heat = np.zeros((h, w))
-    for at, top, broad in ((.0, .97, .30), (-.30, .66, .24), (.30, .76, .24), (.12, .84, .22), (-.16, .82, .22), (.50, .46, .17), (-.50, .42, .17)):     # tongues: where, how high, how broad
-        t = v / (top * rng.uniform(.80, 1.04)); half = broad * np.clip(1 - t, 0, 1) ** .75 * (.45 + 1.9 * np.minimum(t, .30)); c = u + sway - at * (1 - .35 * t); heat = 1 - (1 - heat) * (1 - .8 * np.clip(1 - (c / np.maximum(half, 1e-3)) ** 2, 0, 1) ** 1.3 * np.clip(1 - t, 0, 1) ** .7)
-    heat *= .55 + .75 * noise(6, 5); heat = np.clip(heat * folk.smooth(0, .10, v) * folk.smooth(1, .85, abs(u)), 0, 1.1); base = np.exp(-(u / .55) ** 2 - ((v - .12) / .12) ** 2) * folk.smooth(0, .06, v) * folk.smooth(1, .7, abs(u))
+    sway = ((noise(3, 3) - .5) * .62 + (noise(5, 7) - .5) * .34 + (noise(10, 15) - .5) * .16) * folk.smooth(.05, .8, v); heat = np.zeros((h, w)); low = .03 + .07 * np.clip(abs(u) / .55, 0, 1) ** 2     # its foot is round
+    for at, top, broad in ((.02, .97, .24), (-.34, .60, .17), (.36, .68, .17), (.16, .80, .17), (-.16, .76, .17), (.58, .40, .12), (-.58, .36, .12)):     # tongues: where, how high, how broad. Each goes its own way, so that they come apart further up
+        t = v / (top * rng.uniform(.80, 1.04)); half = broad * np.clip(1 - t, 0, 1) ** 1.05 * (.80 + 1.6 * np.minimum(t, .22)); c = u + sway * .8 + (noise(2, 4) - .5) * .42 * folk.smooth(.1, .9, t) - at * (.62 + .9 * np.minimum(t, .35)); heat = 1 - (1 - heat) * (1 - .86 * np.clip(1 - (c / np.maximum(half, 1e-3)) ** 2, 0, 1) ** 1.1 * np.clip(1 - t, 0, 1) ** .55)
+    heat *= .62 + .62 * noise(6, 5); heat = np.clip(heat * folk.smooth(low - .03, low + .07, v) * folk.smooth(1, .85, abs(u)), 0, 1.1); base = np.exp(-(u / .42) ** 2 - ((v - .12) / .10) ** 2) * folk.smooth(low - .03, low + .05, v)
     c = (heat ** 1.2)[..., None] * lin("ff4a06")[:3] * .9 + (heat ** 2.4)[..., None] * lin("ffa81c")[:3] * 1.5 + (heat ** 5)[..., None] * lin("ffe060")[:3] * 2.2 + (base * .30)[..., None] * lin("ff5a10")[:3]
-    m = bpy.data.materials.new("flame"); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); i, g, e, b, a, o = (n.new("ShaderNode" + k) for k in ("TexImage", "TexImage", "Emission", "BsdfTransparent", "AddShader", "OutputMaterial")); i.image, g.image = folk.image("flame", c), folk.image("glass", 1 - np.clip(heat * 1.5, 0, 1)[..., None] * [.05, .42, .97]); i.extension = g.extension = "EXTEND"; l.new(g.outputs[0], b.inputs[0]); e.inputs[1].default_value = power; l.new(i.outputs[0], e.inputs[0]); l.new(e.outputs[0], a.inputs[0]); l.new(b.outputs[0], a.inputs[1]); l.new(a.outputs[0], o.inputs[0])
+    m = glowing("flame", c, 1 - np.clip(heat * 1.7, 0, 1)[..., None] * [.08, .55, .985], power)
     o = solid("flame", [(-wide / 2, 0, 0), (wide / 2, 0, 0), (wide / 2, 0, high), (-wide / 2, 0, high)], [(0, 1, 2, 3)], m); q = o.data.uv_layers.new(name="uv"); q.data.foreach_set("uv", [k for f in o.data.loops for k in (o.data.vertices[f.vertex_index].co.x / wide + .5, o.data.vertices[f.vertex_index].co.z / high)]); o.location = (x, y, z); o.visible_shadow = False; return o
 def blade():
     """The tool of the miners as somebody paints it by hand: hook, back of the blade and grip, as in FootageSets4Test.Hook. 1 where there is paint, 16 to 9."""
@@ -151,7 +154,7 @@ def black():
             w = 25 - i * 1.875; x = dice.uniform(-w / 2 + .3, w / 2 - .3)
             if abs(x) < 1.3 and i < 5: continue
             y = 20.5 + i * 1.25 + dice.uniform(.18, 1.0); z = .34 * (i + 1); h = dice.uniform(.10, .55); r = dice.uniform(.045, .075); lathe(x, y, [(r, z), (r, z + h), (r * .7, z + h + .01)], wax, 14); lathe(x, y, [(.008, z + h + .03), (.026, z + h + .07), (.018, z + h + .12), (.002, z + h + .19)], flame, 10)
-    spot((-9, -8, 38), (-.4, 32, 11.2), 24, "c4d4f4", 90000, .8, .5); spot((17, 2, 33), (1, 32, 11), 30, "8fa6d8", 26000, .8, .6); area((0, 24, 30), (0, 33, 9), 14, 1.5, "b4c8f0", 2600)
+    spot((-9, -8, 52), (-.4, 32, 11.2), 27, "c4d4f4", 200000, .8, .5); spot((17, 2, 46), (1, 32, 11), 34, "8fa6d8", 80000, .8, .6); [area((e * 17, 11, 37), (e * 14, 31, 10), 6, 6, "7f98cc", 7000) for e in (-1, 1)]     # so high that the polished wall does not mirror them into the camera; area((0, 24, 30), (0, 33, 9), 14, 1.5, "b4c8f0", 2600)
     air(.006, "dfe6ff"); world("6a7a9a", .02); eye((0, -5.5, 2.1), (0, 32, 7.7), 53)
 
 def backdrop(name, x, y, z, wide, high, power):
@@ -325,12 +328,12 @@ def strike_1():
     m, h = 420, 130; v = []
     for j in range(h + 1):
         for i in range(m + 1): a = math.pi * (i / m * 1.5 - .25); q = Vector((math.cos(a) * 4, math.sin(a) * 4, j / h * 2.2)); r = 41 - 5 * noise.ridged_multi_fractal(q, .8, 2.1, 6, 1, 2) - 3.4 * abs(noise.fractal(q * 3.1, .7, 2.2, 6)) - 1.2 * (int(j / h * 9 + noise.noise(q * 1.5) * 1.4) % 2) - 9 * (j / h) ** 2.4 * 1.8; v.append((math.cos(a) * r, 14 + math.sin(a) * r, j / h * 46 - 1))
-    solid("cave", v, [(j * (m + 1) + i, j * (m + 1) + i + 1, (j + 1) * (m + 1) + i + 1, (j + 1) * (m + 1) + i) for j in range(h) for i in range(m)], rock, False)
+    solid("cave", v, [(j * (m + 1) + i, j * (m + 1) + i + 1, (j + 1) * (m + 1) + i + 1, (j + 1) * (m + 1) + i) for j in range(h) for i in range(m)], rock, True)
     o = folk.piece("famous1.glb", "claw_drill", iron); o.location = (3.0, 31, 26.5); o.scale = (.265,) * 3; o.rotation_euler = (0, 0, .5); lamp = plain("lamp", "ffa850", 1, 0, 16)
     tone = ["7a3a24", "6a3a2a", "5a3a2c", "6e3a2a", "57483c"]; 
     # They sit on the bare ground: knees drawn up, or one leg stretched out.
     knees = folk.P(ll=(2.22, 1.72, 0), lr=(2.12, 1.50, 0), al=(1.0, .10, .42, .55), ar=(1.0, .10, .42, .55), sp=(.24, 0, 0, .10), drop=.42); tired = folk.P(ll=(2.10, 1.45, 0), lr=(2.24, 1.80, 0), al=(.98, .08, .50, .75), ar=(.98, .08, .50, .75), sp=(.36, 0, 0, .38), drop=.42); leg = folk.P(ll=(2.24, 1.78, 0), lr=(1.52, .06, 0), al=(1.0, .10, .42, .55), ar=(.10, .22, .30, .1), sp=(.10, .10, .2, .02), drop=.42)
-    row = [("miner_m", knees), ("miner_f", tired), ("miner_m", leg), ("red_man", tired), ("miner_m", tired), ("miner_f", leg), ("red_man", knees), ("red_woman", knees)]
+    row = [("miner_m", knees), ("miner_f", tired), ("miner_m", leg), ("red_man", tired), ("miner_m", tired), ("miner_f", leg), ("red_man", knees), ("miner_f", knees)]
     for r in range(9):
         for i in range(17 + r): 
             x = (i - 8 - r / 2) * 1.35 + dice.uniform(-.3, .3); y = 2.6 + r * 1.75 + dice.uniform(-.3, .3)
@@ -486,5 +489,5 @@ m = bpy.data.materials.new("far"); m.use_nodes = True; n, l = m.node_tree.nodes,
 def calc(op, a, b=0): x = n.new("ShaderNodeMath"); x.operation = op; l.new(a, x.inputs[0]); x.inputs[1].default_value = b; return x.outputs[0]
 q = calc("DIVIDE", calc("LOGARITHM", calc("MULTIPLY", cam.outputs["View Distance"], 2), math.e), math.log(120000)); wave = calc("ABSOLUTE", calc("SUBTRACT", calc("MULTIPLY", calc("FRACT", calc("MULTIPLY", q, 16)), 2), 1)); mix = n.new("ShaderNodeCombineColor"); l.new(q, mix.inputs[0]); l.new(wave, mix.inputs[1]); e = n.new("ShaderNodeEmission"); l.new(mix.outputs[0], e.inputs[0]); o = n.new("ShaderNodeOutputMaterial"); l.new(e.outputs[0], o.inputs[0])
 for x in S.objects:
-    if x.name.startswith(("air", "flame")) or x.type == "LIGHT": x.hide_render = True
+    if x.name.startswith(("air", "flame", "rim", "cutglow")) or x.type == "LIGHT": x.hide_render = True
 S.view_layers[0].material_override = m; S.world = None; S.camera.data.dof.use_dof = False; S.view_settings.exposure = 0; c.samples = 1; c.use_denoising = False; c.use_adaptive_sampling = False; c.pixel_filter_type = "BOX"; c.filter_width = .01; S.view_settings.view_transform = "Raw"; S.view_settings.look = "None"; r.filepath = str(pathlib.Path(out).with_suffix("")) + "_z.png"; bpy.ops.render.render(write_still=True)
