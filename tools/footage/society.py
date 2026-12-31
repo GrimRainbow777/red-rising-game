@@ -1,9 +1,9 @@
 """The Society's own pictures, rendered with Blender, because marble and gold live from light that bounces, which the game has not. The people in them are those of the game (folk.py).
 
-usage: heavy python3 society.py address|black|throne|oath|praetorians|senate_1|treaty|bribe|strike_1|plague|uprising_1|kneel OUT.png [SAMPLES] [WIDTH]      (OUT_z.png gets the distances for the grading)
+usage: [RR_GPU=OPTIX] python society.py address|black|throne|oath|praetorians|senate_1|treaty|bribe|strike_1|plague|uprising_1|kneel OUT.png [SAMPLES] [WIDTH]      (OUT_z.png gets the distances for the grading)
 Then grade it like the others: tools/make_footage.py RAW KEY. Everything is built here out of numbers, nothing is loaded. x to the right, y away from the camera, z up, in meters.
 """
-import math, pathlib, random, sys
+import math, os, pathlib, random, sys
 import bpy, bmesh
 from mathutils import Vector
 
@@ -372,6 +372,8 @@ def uprising_1():
 
 globals()[what]()
 r = S.render; r.engine = "CYCLES"; c = S.cycles; c.device = "CPU"; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 5; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.volume_bounces = 0; c.sample_clamp_indirect = 6; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False; c.use_light_tree = True
+# With RR_GPU=OPTIX (or CUDA, HIP, ONEAPI, METAL) the graphics card does the work, in seconds instead of minutes.
+if gpu := os.environ.get("RR_GPU"): q = bpy.context.preferences.addons["cycles"].preferences; q.compute_device_type = gpu; q.refresh_devices(); [setattr(d, "use", d.type == gpu) for d in q.devices]; c.device = "GPU"
 r.resolution_x, r.resolution_y = width, width * 9 // 16; r.image_settings.file_format = "PNG"; r.filepath = out; S.view_settings.view_transform = "AgX"; S.view_settings.look = "AgX - Medium High Contrast"; r.threads_mode = "FIXED"; r.threads = 4; bpy.ops.render.render(write_still=True)
 
 # The distances, written as the game writes them (see make_footage.distance): the logarithm in red, the rest between two steps as a wave in green.
