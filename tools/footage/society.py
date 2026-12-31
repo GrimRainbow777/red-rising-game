@@ -1,6 +1,6 @@
 """The Society's own pictures, rendered with Blender, because marble and gold live from light that bounces, which the game has not. The people in them are those of the game (folk.py).
 
-usage: [RR_GPU=OPTIX] python society.py address|black|throne|oath|praetorians|senate_1|treaty|bribe|strike_1|plague|uprising_1|kneel OUT.png [SAMPLES] [WIDTH]      (OUT_z.png gets the distances for the grading)
+usage: [RR_GPU=OPTIX] python society.py address|black|throne|oath|praetorians|senate_1|treaty|bribe|strike_1|plague|uprising_1|kneel|base OUT.png [SAMPLES] [WIDTH]      (OUT_z.png gets the distances for the grading)
 Then grade it like the others: tools/make_footage.py RAW KEY. Everything is built here out of numbers, nothing is loaded. x to the right, y away from the camera, z up, in meters.
 """
 import math, os, pathlib, random, sys
@@ -88,6 +88,9 @@ def flame(x, y, z, wide, high, seed, power=1):
     c = (heat ** 1.2)[..., None] * lin("ff4a06")[:3] * .9 + (heat ** 2.4)[..., None] * lin("ffa81c")[:3] * 1.5 + (heat ** 5)[..., None] * lin("ffe060")[:3] * 2.2 + (base * .30)[..., None] * lin("ff5a10")[:3]
     m = bpy.data.materials.new("flame"); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); i, g, e, b, a, o = (n.new("ShaderNode" + k) for k in ("TexImage", "TexImage", "Emission", "BsdfTransparent", "AddShader", "OutputMaterial")); i.image, g.image = folk.image("flame", c), folk.image("glass", 1 - np.clip(heat * 1.5, 0, 1)[..., None] * [.05, .42, .97]); i.extension = g.extension = "EXTEND"; l.new(g.outputs[0], b.inputs[0]); e.inputs[1].default_value = power; l.new(i.outputs[0], e.inputs[0]); l.new(e.outputs[0], a.inputs[0]); l.new(b.outputs[0], a.inputs[1]); l.new(a.outputs[0], o.inputs[0])
     o = solid("flame", [(-wide / 2, 0, 0), (wide / 2, 0, 0), (wide / 2, 0, high), (-wide / 2, 0, high)], [(0, 1, 2, 3)], m); q = o.data.uv_layers.new(name="uv"); q.data.foreach_set("uv", [k for f in o.data.loops for k in (o.data.vertices[f.vertex_index].co.x / wide + .5, o.data.vertices[f.vertex_index].co.z / high)]); o.location = (x, y, z); o.visible_shadow = False; return o
+def blade():
+    """The tool of the miners as somebody paints it by hand: hook, back of the blade and grip, as in FootageSets4Test.Hook. 1 where there is paint, 16 to 9."""
+    c, d = folk.np.meshgrid(folk.np.linspace(-1.78, 1.78, 640), folk.np.linspace(-1, 1, 360)); c, d = c * 1.04, d * 1.04; np = folk.np; g, far = np.arctan2(d - .02, c - .02), np.hypot(c - .02, d - .02); q = np.where(g <= -2.6, 1, np.clip((g + .55) / (math.pi + .55), 0, 1)); rim = .80 - .10 * q; wide = .03 + .30 * np.sin(math.pi * np.minimum(1, q * .8 + .06)) ** .8; edge = np.where((g < -.55) & (g > -2.6), -1, np.minimum(rim - far, far - rim + wide)); grip = np.minimum(.085 - abs(c + .42 - .12 * (d + .4)), np.minimum(d + .92, .05 - d)); return np.clip(np.maximum(edge, grip) * 90 + .5, 0, 1)[..., None]
 def steps(n, y, wide, deep, rise, run, stone, edge):
     """Steps that get narrower. y is the front of the lowest one."""
     for i in range(n): w = wide - i * run * 1.5; box(0, y + i * run + deep / 2, rise * (i + .5), w, deep, rise, stone, .015); box(0, y + i * run - .004, rise * (i + 1) - .035, w, .02, .05, edge, 0)
@@ -382,8 +385,8 @@ def uprising_1():
     for j in range(ny + 1):
         for i in range(nx + 1): u, w = i / nx, j / ny; v.append((fx + .66 + u * 3.3, fy - .1 + math.sin(u * 7.5 + w * 1.3) * .34 * u ** .6, top + 3.25 + w * 1.85 - .55 * u * u + math.sin(u * 6 + 1) * .10 * u))
     solid("flag", v, [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)], red, True)
-    # The tool of the miners on it, painted by hand: hook, back of the blade and grip, as in FootageSets4Test.Hook.
-    c, d = folk.np.meshgrid(folk.np.linspace(-1.78, 1.78, 640), folk.np.linspace(-1, 1, 360)); c, d = c * 1.04, d * 1.04; np = folk.np; g, far = np.arctan2(d - .02, c - .02), np.hypot(c - .02, d - .02); q = np.where(g <= -2.6, 1, np.clip((g + .55) / (math.pi + .55), 0, 1)); rim = .80 - .10 * q; wide = .03 + .30 * np.sin(math.pi * np.minimum(1, q * .8 + .06)) ** .8; blade = np.where((g < -.55) & (g > -2.6), -1, np.minimum(rim - far, far - rim + wide)); grip = np.minimum(.085 - abs(c + .42 - .12 * (d + .4)), np.minimum(d + .92, .05 - d)); mask = np.clip(np.maximum(blade, grip) * 90 + .5, 0, 1)[..., None]
+    # The tool of the miners on it.
+    np = folk.np; mask = blade()
     n, l = red.node_tree.nodes, red.node_tree.links; im = n.new("ShaderNodeTexImage"); im.image = folk.image("sign", np.array([.36, .008, .010]) * (1 - mask) + np.array([.78, .76, .74]) * mask); l.new(im.outputs[0], n["Principled BSDF"].inputs["Base Color"]); f = bpy.data.objects["flag"].data; u = f.uv_layers.new(name="uv"); u.data.foreach_set("uv", [w for a in f.loops for w in ((a.vertex_index % (nx + 1)) / nx, (a.vertex_index // (nx + 1)) / ny)])
     who = [("red_man", "7a3626"), ("red_woman", "6e4a38"), ("red_wife", "8a3a28"), ("miner_m", "6a3222"), ("docker_m", "5c4a40"), ("red_man", "4e4238"), ("brown_m", "6a5440"), ("miner_f", "7a3c28"), ("red_woman", "54301f")]; does = ["cheers", "raises", "hails", "cheers", "fist", "raises", "stands"]
     for r in range(27):
@@ -396,6 +399,72 @@ def uprising_1():
     for q, w in (((-9, 27, 3.0), 6500), ((-8, 12, 5), 900), ((8.2, 6, 3.6), 700)): d = bpy.data.lights.new("p", "POINT"); d.energy = w; d.color = lin("ff7c30")[:3]; d.shadow_soft_size = 1; o = bpy.data.objects.new("p", d); S.collection.objects.link(o); o.location = q
     sp = []; [sp.extend([(a + e * g, b, c + f * g) for e, f in ((-1, -1), (1, -1), (1, 1), (-1, 1))]) for a, b, c, g in ((dice.uniform(-9, 5), dice.uniform(5, 30), dice.uniform(1.5, 14), dice.uniform(.006, .019)) for _ in range(420))]; solid("sparks", sp, [(q, q + 1, q + 2, q + 3) for q in range(0, len(sp), 4)], flame[2])
     area((4, -6, 7), (0, 4, 1.5), 5, 5, "ff9a5a", 420); air(.0036, "dcd6d6", (-10.2, 10.2, -7, 46, 0, 30), .55); world("1c2a50", .22); eye((.85, -3.4, 2.05), (-.35, 14, 3.75), 50)
+
+def base():
+    """Grays cut a ring out of the steel door behind which the Rising hides. The mine around it is one closed skin of rock."""
+    from mathutils import noise
+    def stone(name, dark, light, scale, bump):
+        m = plain(name, dark, .88); t = m.node_tree; n, l = t.nodes, t.links; b = n["Principled BSDF"]; co = n.new("ShaderNodeTexCoord"); no = n.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = scale; no.inputs["Detail"].default_value = 11; no.inputs["Roughness"].default_value = .64; l.new(co.outputs["Object"], no.inputs["Vector"]); ra = n.new("ShaderNodeValToRGB"); l.new(no.outputs[0], ra.inputs[0])
+        ra.color_ramp.elements[0].position = .34; ra.color_ramp.elements[0].color = lin(dark); ra.color_ramp.elements[1].position = .70; ra.color_ramp.elements[1].color = lin(light); l.new(ra.outputs[0], b.inputs["Base Color"]); bu = n.new("ShaderNodeBump"); bu.inputs["Strength"].default_value = .8; bu.inputs["Distance"].default_value = bump; l.new(no.outputs[0], bu.inputs["Height"]); l.new(bu.outputs[0], b.inputs["Normal"]); return m
+    rock = stone("rock", "43302a", "7d5a49", 1.3, .16); ground = stone("ground", "33221b", "5e4234", 1.7, .10); door = stone("door", "3d4347", "6c6a64", .8, .008); door.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = .75; door.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = .42; frame = stone("frame", "2c3033", "4f4b45", .9, .010); frame.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = .6; frame.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = .5; dark = plain("dark", "0b0b0d", .6)
+    # Somebody has painted the blade of the miners on the door, and it peels.
+    n, l = door.node_tree.nodes, door.node_tree.links; b = n["Principled BSDF"]; old = b.inputs["Base Color"].links[0].from_socket; co = n.new("ShaderNodeTexCoord"); mp = n.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value = (-math.pi / 2, 0, 0); mp.inputs["Scale"].default_value = (1 / 8.2, 1, 1 / 4.6); mp.inputs["Location"].default_value = (.5, .5 - 2.95 / 4.6, 0); l.new(co.outputs["Object"], mp.inputs["Vector"])
+    im = n.new("ShaderNodeTexImage"); im.image = folk.image("sign", blade().repeat(3, 2)); im.extension = "CLIP"; l.new(mp.outputs[0], im.inputs[0]); no = n.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = 2.6; no.inputs["Detail"].default_value = 9; no.inputs["Roughness"].default_value = .7; l.new(co.outputs["Object"], no.inputs["Vector"]); mr = n.new("ShaderNodeMapRange"); l.new(no.outputs[0], mr.inputs[0]); mr.inputs["From Min"].default_value = .40; mr.inputs["From Max"].default_value = .54
+    k = n.new("ShaderNodeMath"); k.operation = "MULTIPLY"; l.new(im.outputs[0], k.inputs[0]); l.new(mr.outputs[0], k.inputs[1]); mx = n.new("ShaderNodeMix"); mx.data_type = "RGBA"; l.new(k.outputs[0], mx.inputs["Factor"]); l.new(old, mx.inputs[6]); mx.inputs[7].default_value = lin("8c0f0a"); l.new(mx.outputs[2], b.inputs["Base Color"]); me = n.new("ShaderNodeMapRange"); l.new(k.outputs[0], me.inputs[0]); me.inputs["To Min"].default_value = .75; me.inputs["To Max"].default_value = 0; l.new(me.outputs[0], b.inputs["Metallic"])
+    # The ground is wet in its hollows, so that the light of the door lies on it.
+    n, l = ground.node_tree.nodes, ground.node_tree.links; no = n.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = .55; no.inputs["Detail"].default_value = 5; co = n.new("ShaderNodeTexCoord"); l.new(co.outputs["Object"], no.inputs["Vector"]); mr = n.new("ShaderNodeMapRange"); mr.interpolation_type = "SMOOTHSTEP"; l.new(no.outputs[0], mr.inputs[0]); mr.inputs["From Min"].default_value = .44; mr.inputs["From Max"].default_value = .56; mr.inputs["To Min"].default_value = .16; mr.inputs["To Max"].default_value = .85; l.new(mr.outputs[0], n["Principled BSDF"].inputs["Roughness"])
+    gate = 21.0; m, h = 640, 460; v = []
+    def sway(p): return Vector([noise.noise(p + Vector((a, 0, a))) for a in (0, 17.3, 41.9)]) * 1.4     # noise_vector gives another rock every time
+    def blocks(p, k, turn): c = noise.voronoi(p * k)[1][0]; n = sway(c * 5.7 + Vector((turn, 0, 0))); return n.x * .5 + (p * k - c).dot(n) * .9     # rock breaks in blocks: every cell is a plane of its own
+    for j in range(h + 1):
+        y = -9 + (gate + 1.6 + 9) * j / h; near = folk.smooth(gate - 5, gate - .6, y)
+        for i in range(m + 1):
+            a = math.pi * (1.10 - 1.20 * i / m); wide, high = 10.2 - 2.7 * near, 9.2 - 1.5 * near; c, s = math.cos(a), math.sin(a); x, z = c * wide * (1 - .10 * abs(s) ** 3), (abs(s) ** .72 * (1 if s >= 0 else -1)) * high; q = Vector((x * .30, y * .30, z * .30)); k = 1 - .62 * float(near); p = q + sway(q * 2.1) * .10
+            d = (1.5 * noise.fractal(q * .8, 1, 2, 3) + 1.5 * blocks(p, .9, 0) + .75 * blocks(p, 2.3, 9) + .30 * blocks(p, 6.1, 17) + .10 * noise.fractal(q * 9, .8, 2.1, 4) - .1) * k; r = max(math.hypot(x, z), .1); v.append((x - x / r * d, y + .35 * noise.noise(q * 3) * k, z - z / r * d))
+    solid("cave", v, [(j * (m + 1) + i, j * (m + 1) + i + 1, (j + 1) * (m + 1) + i + 1, (j + 1) * (m + 1) + i) for j in range(h) for i in range(m)], rock)
+    m = 200; up = lambda x, y: .16 * noise.fractal(Vector((x * .5, y * .5, 0)), 1, 2, 5) + .05 * noise.noise(Vector((x * 2.3, y * 2.3, 4))); solid("ground", [((i / m - .5) * 24, j / m * 32 - 9, up((i / m - .5) * 24, j / m * 32 - 9)) for j in range(m + 1) for i in range(m + 1)], [(j * (m + 1) + i, j * (m + 1) + i + 1, (j + 1) * (m + 1) + i + 1, (j + 1) * (m + 1) + i) for j in range(m) for i in range(m)], ground, True)
+    for _ in range(70): e = dice.choice((-1, 1)); x, y, g = e * dice.uniform(5.6, 8.6), dice.uniform(2, 20), dice.uniform(.10, .42); o = lathe(0, 0, [(g * .55, 0), (g, g * .4), (g * .8, g), (g * .3, g * 1.3)], rock, 7, smooth=False); o.location = (x, y, up(x, y) - .06); o.rotation_euler = (dice.uniform(-.4, .4), dice.uniform(-.4, .4), dice.uniform(0, 6))
+    # The door: two leaves in a frame that is let into the rock.
+    for e in (-1, 1):
+        box(e * 7.0, gate - .2, 4, 2.4, 2.0, 9.4, frame, .10); box(e * 2.92, gate + .4, 3.6, 5.76, .5, 7.2, door, .03)
+        for k in range(8): box(e * 2.92, gate + .06, .55 + k * .93, 5.5, .22, .30, door, .05)
+        for x in (.22, 2.92, 5.62): box(e * x, gate + .02, 3.6, .34, .34, 7.2, door, .05); [lathe(0, 0, [(.055, 0), (.055, .05), (.02, .07)], frame, 10).__setattr__("matrix_world", folk.Matrix.Translation((e * x, gate - .15, .32 + r * .465)) @ folk.Matrix.Rotation(math.pi / 2, 4, "X")) for r in range(15)]
+        for z in (1.5, 5.8): box(e * 5.75, gate - .22, z, .7, .5, 1.1, frame, .06)
+    box(0, gate - .2, 8.1, 16.4, 2.0, 1.8, frame, .10); [box(x, gate - 1.24, 8.1, .35, .12, 1.5, dark, .02) for x in (-4.5, -1.5, 1.5, 4.5)]
+    # Rails lead in, and cables run along the walls.
+    for e in (-1, 1): box(e * .55 - .2, 6, .17, .07, 30, .12, frame, .015)
+    for k in range(38): box(-.2, -8 + k * .76, .07, 1.7, .22, .10, dark, .02)
+    # The cut: white where the torch is, and it cools the longer ago that was.
+    mid, R, tip, full, n = 2.95, 2.35, -.95, 4.9, 132; at = lambda a, r, y: (r * math.cos(a), y, mid + r * math.sin(a)); hot = [plain(f"hot{k}", c, 1, 0, p) for k, (c, p) in enumerate((("fff0c4", 60), ("ffc060", 34), ("ff8a28", 18), ("ff5c10", 10), ("f03c08", 5), ("c02206", 2.4)))]; tx, ty, tz = at(tip, R, gate - .2)
+    for i in range(n): a, b, w = tip + full * i / n, tip + full * (i + 1) / n, .055 * (1 - .35 * i / n); solid("cut", [at(a, R - w, gate - .17), at(a, R + w, gate - .17), at(b, R + w, gate - .17), at(b, R - w, gate - .17)], [(0, 1, 2, 3)], hot[min(5, int(6 * (i / n) ** .75))])
+    lathe(tx, ty, [(.01, tz - .07), (.06, tz - .04), (.07, tz), (.06, tz + .04), (.01, tz + .07)], plain("core", "fff4dc", 1, 0, 160), 16)
+    def lamp(x, y, z, tint, watts, size): d = bpy.data.lights.new("p", "POINT"); d.energy = watts; d.color = lin(tint)[:3]; d.shadow_soft_size = size; o = bpy.data.objects.new("p", d); S.collection.objects.link(o); o.location = (x, y, z)
+    lamp(tx - .15, ty - .55, tz + .1, "ffd9a0", 950, .10); lamp(0, gate - 1.5, mid, "ff7a34", 620, 1.2)
+    # Sparks fly from there in arcs, and jump once more where they hit the ground.
+    here = Vector((.9, -.4, 1.5)); fly = [[], [], []]
+    for _ in range(900):
+        p = Vector((tx, ty - .05, tz)); v = Vector((dice.gauss(-.5, 2.1), -abs(dice.gauss(2.2, 2.0)), dice.gauss(1.4, 2.0))); t0 = dice.uniform(.02, 1.0) ** 1.3; long = dice.uniform(.03, .075); w = dice.uniform(.0025, .0065); row = []; t = 0
+        while t < t0 + long:
+            p = p + v * .01; v.z -= .098
+            if p.z < .06: p.z = .06; v = Vector((v.x * .6, v.y * .6, -v.z * .38))
+            t += .01
+            if t >= t0 and (p - Vector((tx, ty, tz))).length < 4.5: row.append(p.copy())
+        for a, b in zip(row, row[1:]): side = (b - a).cross(a - here); side = side.normalized() * w if side.length > 1e-9 else Vector((w, 0, 0)); fly[min(2, int(t0 * 3.2))].extend([tuple(a - side), tuple(a + side), tuple(b + side), tuple(b - side)])
+    for k, (c, p) in enumerate((("ffe6b0", 60), ("ffb850", 34), ("ff7a24", 16))): solid("sparks", fly[k], [(q, q + 1, q + 2, q + 3) for q in range(0, len(fly[k]), 4)], plain(f"spark{k}", c, 1, 0, p))
+    # Those who will go in, on both sides of the way, and one who cuts. The Gold does not look for cover.
+    gray = "3a3c42"; duck = folk.P(**folk.KL, al=(.42, .12, 1.42, .78), ar=(-.05, .22, 1.28, .72), sp=(.10, 0, 0, -.04), holds=1); cut = folk.P(**folk.KL, al=(.95, .04, .55, .30), ar=(1.05, .02, .35, .05), sp=(.16, 0, .10, .06))
+    folk.stand("trooper", tx + .72, gate - 1.45, .05, 200, gray, cut, .3)
+    for e in (-1, 1):
+        for j in range(5): x, y = e * (2.75 + .5 * (j % 2)) + dice.uniform(-.2, .2), gate - 4.4 - j * 2.25 + dice.uniform(-.35, .35); folk.stand("trooper_f" if (j + e) % 4 == 1 else "trooper", x, y, up(x, y), 180 - e * 6 + dice.uniform(-8, 8), gray, "guards", .15 + .17 * j)
+        for j in range(3): x, y = e * 4.6 + dice.uniform(-.2, .2), gate - 3.4 - j * 3.3 + dice.uniform(-.3, .3); folk.stand("trooper", x, y, up(x, y), 180 - e * 14, gray, duck, .2 + .25 * j)
+    folk.stand("trooper", 3.05, 4.5, up(3.05, 4.5), 172, gray, "guards", .55); folk.stand("gold_knight_helm", -1.75, gate - 7.4, up(-1.75, gate - 7.4), 174, "7c7466", "stands", .5)
+    # A few lamps of the mine still burn, and the lights of the ship look in from behind.
+    bulb = plain("bulb", "ffa040", 1, 0, 2.4); bpy.context.view_layer.update(); see = bpy.context.evaluated_depsgraph_get()
+    for e, y in ((-1, 11), (1, 13), (-1, 17)):
+        ok, p, *_ = S.ray_cast(see, (0, y, 3.3), (e, 0, .12))
+        if ok: x = p.x - e * .25; lathe(x, y, [(.02, p.z - .16), (.09, p.z - .14), (.09, p.z + .12), (.02, p.z + .14)], bulb, 14); box(x + e * .12, y, p.z, .30, .24, .10, frame, .02); lamp(x - e * .25, y - .1, p.z, "ff9c4c", 60, .10)
+    area((-2.5, -6, 5.6), (.5, 12, 1), 5, 3, "8fb2ea", 620); spot((-4.6, -6, 6.2), (.4, gate, 2.4), 22, "a9c8ff", 5200, .5, .5); spot((5.6, -7, 6.4), (-1.6, 15, 0), 20, "a9c8ff", 3200, .5, .5)
+    air(.0065, "ffe2cc", (-12, 12, -9, gate - .3, -1, 11), .55); world("2a2630", .05); eye(here, (-.05, gate, 2.75), 60)
 
 globals()[what]()
 r = S.render; r.engine = "CYCLES"; c = S.cycles; c.device = "CPU"; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 5; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.volume_bounces = 0; c.sample_clamp_indirect = 6; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False; c.use_light_tree = True
