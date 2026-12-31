@@ -281,7 +281,7 @@ public partial class Dev : Node
             }
             // ending Claim|Conquest|Standing|Rising [SEAT] : the match is over like this, and that seat has won
             case "ending": G!.Match.Change4Test(s => { s.Outcome = Enum.Parse<Outcome>(a[1]); s.Winner = a[1] == "Rising" ? -1 : a.Length > 2 ? int.Parse(a[2]) : 0; }); G.Reload(); Dialogs.End(G); break;
-            case "pointer": Pointer.Show4Test(a[1], float.Parse(a[2])); break;   // pointer PATH SCALE : its three forms as pictures, which no screenshot shows
+            case "pointer": Pointer.Show4Test(a[1], float.Parse(a[2])); break;   // pointer PATH SCALE : its forms as pictures, which no screenshot shows
             case "load": Main.Start(LocalMatch.Load(a[1])); break;
             case "print": GD.Print($"turn {G!.V.Turn}, busy {G.Busy}, over {G.V.Over}, city {G.City}, map drawn {G.Map.Visible}, selected {G.Selected}, {G.Map.State4Test}, orders: {string.Join(" | ", G.Orders)}"); if (G.City >= 0) GD.Print("in the city: ", G.GetChildren().OfType<CityStage>().First().State4Test); break;
             case "close": G!.CloseModal(); break;
