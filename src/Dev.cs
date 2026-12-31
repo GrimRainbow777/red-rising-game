@@ -17,7 +17,7 @@ namespace RedRising;
 /// faces N (a sheet of portraits: 0 Houses, 1 Colors, 2 large ones) | screens ID [MOOD] [ANGER] [rebels] [war] (all slides of the news screens of a city)
 /// city ID (opens the city view) | city view AZ DOWN AWAY [RIGHT AHEAD] (degrees from the first view, meters, parts of its radius) | city hour H | city weather Rain | city stop N (another place of the same city) | city to MODEL N AWAY DOWN [AZ] (looks at the front of one model) | city hide|show CityLife|CityField|CityState|Mesh | city off | city meet|ask COLOR|any [N] (puts the pointer on the nth nearest person, or clicks there) | city shaders (reads them again) | city people (counts them) | city wait (until it is there) | city freeze [PICTURE] | city still PICTURE | city thaw (one picture of the city that costs nothing to draw) | city check (looks for people in walls, water or air) | city lanes (lists the great avenues and the gates) | city tell NAME VALUE (to all materials) | city state forts=3 mines=2 markets=1 troops=5 mood=2 anger=.8 rebels=1 sites=3 recruits=2 war=1 (0 battle, 1 Iron Rain, 2 uprising)
 /// fleets [duel] (a match on the Solar System in which the fleets of two Houses at war lie over Mars, a third one over Luna, with captured ships and a lancer in waiting; with "duel" somebody has just been called out, and "oath" lets somebody kneel)
-/// truth N (plays N turns and prints where the top bar promised another number than came) | repeat N COMMAND.. | tour (opens every window once)
+/// truth N (plays N turns and prints where the top bar promised another number than came) | quiet N (the same for goods, Colors, people and the Rising, on turns without surprises) | repeat N COMMAND.. | tour (opens every window once)
 /// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
 /// quality Low|Medium|High | blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
 /// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | leave (rises from the city) | under X Y (the ground below a point) | look LAT LON ZOOM (turns the globe at once) | bare (hides the panels) | texts [tips] (prints every text on the screen)
@@ -77,6 +77,24 @@ public partial class Dev : Node
     /// <summary>How long this thread has really worked, in milliseconds. A clock on the wall would also count what other programs do on a busy machine.</summary>
     static double Own { get { if (!OperatingSystem.IsLinux()) return System.Diagnostics.Stopwatch.GetElapsedTime(0).TotalMilliseconds; var t = new long[2]; clock_gettime(3, t); return t[0] * 1e3 + t[1] / 1e6; } }
     [System.Runtime.InteropServices.DllImport("libc")] static extern int clock_gettime(int which, [System.Runtime.InteropServices.Out] long[] time);
+    void Fits(string name)
+    {
+        var screen = GetViewport().GetVisibleRect(); var words = new List<(Rect2 At, string Say, Control C)>(); int bad = 0; void Say(string what) { if (bad++ < 14) GD.Print($"fits {name}: {what}"); }
+        foreach (var c in Main.FindChildren("*", "Control", true, false).OfType<Control>().Where(c => c.IsVisibleInTree() && c is Label or Button or RichTextLabel or LineEdit && !(G is { Busy: true } g && (g.Map.IsAncestorOf(c) || g.Get<HudTop>().GetParent().IsAncestorOf(c)))))
+        {
+            string say = c is Label l ? l.Text : c is Button b ? b.Text : c is RichTextLabel r ? r.GetParsedText() : ""; if (c is Label or RichTextLabel && say.Trim() == "") continue; if (say.Length > 40) say = say[..40]; if (say == "") say = c.TooltipText.Split('\n')[0]; say = say.Replace('\n', ' ');
+            float alpha = 1; for (Node? n = c; n is Control p; n = n.GetParent()) alpha *= p.Modulate.A; if (alpha < .1f) continue;
+            var at = c.GetGlobalTransformWithCanvas() * new Rect2(default, c.Size); bool scrolls = false; var seen = screen;
+            for (var p = c.GetParent() as Control; p != null; p = p.GetParent() as Control) { if (p is ScrollContainer) scrolls = true; if (p.ClipContents || p is ScrollContainer) seen = seen.Intersection(p.GetGlobalTransformWithCanvas() * new Rect2(default, p.Size)); }
+            if (scrolls && !seen.Grow(-1).Intersects(at)) continue; if (!scrolls && !seen.Grow(1).Encloses(at)) Say($"sticks out: \"{say}\" {at} of {seen}");
+            if (c is Label { TextOverrunBehavior: not TextServer.OverrunBehavior.NoTrimming } t && t.AutowrapMode == TextServer.AutowrapMode.Off && t.GetThemeFont("font").GetStringSize(t.Text, fontSize: t.GetThemeFontSize("font_size")).X > t.Size.X + 1) Say($"cut: \"{say}\" {t.Size.X:0} wide");
+            if (c is Label { MaxLinesVisible: > 0 } m && m.GetLineCount() > m.MaxLinesVisible) Say($"lines cut: \"{say}\"");
+            if (c is Label or RichTextLabel) words.Add((c is Label k ? k.GetGlobalTransformWithCanvas() * Ink(k) : at, say, c));
+        }
+        for (int i = 0; i < words.Count; i++) for (int j = i + 1; j < words.Count; j++) if (words[i].At.Grow(-2).Intersects(words[j].At.Grow(-2)) && !words[i].C.IsAncestorOf(words[j].C)) Say($"over each other: \"{words[i].Say}\" {words[i].At} and \"{words[j].Say}\" {words[j].At}");
+        GD.Print($"fits {name}: {words.Count} texts, {bad} problems, screen {screen.Size}, window {GetWindow().Size}");
+        static Rect2 Ink(Label l) { var font = l.GetThemeFont("font"); int size = l.GetThemeFontSize("font_size"); if (l.AutowrapMode != TextServer.AutowrapMode.Off) return new(default, l.Size); float w = Math.Min(l.Size.X, font.GetStringSize(l.Text, fontSize: size).X), h = Math.Min(l.Size.Y, size * .8f); return new(l.HorizontalAlignment switch { HorizontalAlignment.Center => (l.Size.X - w) / 2, HorizontalAlignment.Right => l.Size.X - w, _ => 0 }, (l.Size.Y - h) / 2, w, h); }
+    }
     async Task Do(string[] a)
     {
         switch (a[0])
@@ -144,7 +162,7 @@ public partial class Dev : Node
                 Bond(b, Relation.War); Bond(c, Relation.Truce); Bond(d, Relation.Peace); d.Broken = [0]; d.Cause[0] = false; h.Cause[3] = true; foreach (var x in s.Houses) { x.Alive = true; x.Orbit = World.Mars; x.RainReady = 0; x.Decisions.Clear(); foreach (var p in x.Circle) p.GuestOf = -1; }
                 c.Circle[2].GuestOf = 0; h.Circle[1].GuestOf = 2; h.Lancer = Nobody(0); b.Lancer = Nobody(1); (h.Prizes, b.Prizes, h.Obsidians, b.Obsidians) = (2, 3, 3, 2); (h.Helium, h.Credits, h.Influence, h.Standing) = (260, 500, 220, 61); (b.Screens, b.ScreensUntil, h.Screens, h.ScreensUntil) = (Balance.Buy, s.Turn + 3, Balance.Buy, s.Turn + 2);
                 (h.TriumphAt, h.TriumphUntil, s.RisingPublic, s.Scepter, b.Standing) = (Lore.Agea, s.Turn + 3, true, 1, 28); (s.DockRule, s.DockMaster) = (DockRule.Toll, 0); b.Reforms = [.. Lore.Reforms.Take(4).Select(r => r.Key)]; if (a.Contains("claim")) { b.Claiming = true; b.ClaimTurns = 1; } if (a.Contains("docks")) { s.Regions[Lore.Phobos].Owner = 1; (s.DockRule, s.DockMaster) = (DockRule.Closed, 1); }
-                foreach (var x in s.Houses) (x.DocksShut, x.PaysToll) = (a.Contains("docks") && x != b, !a.Contains("docks") && x != h);
+                foreach (var x in s.Houses) (x.DocksShut, x.PaysToll) = (a.Contains("docks") && x != b, !a.Contains("docks") && x != h); s.History[^1] = new(s.Turn, [.. s.Houses.Select(x => x.Seat).Append(Region.Rebels).Select(o => s.Regions.Count(r => r.Owner == o))]) { Standing = [.. s.Houses.Select(x => (int)x.Standing)] };
                 h.Watched[Lore.Hellas] = s.Turn + 5; Main.Start(new LocalMatch(new(Save.Read(Save.Write(s))))); break;
             }
             case "ready": while (Main.FindChildren("*", "", true, false).OfType<Button>().FirstOrDefault(b => b.Text is "Ready" or "Continue" && b.IsVisibleInTree()) is { } b) b.EmitSignal(BaseButton.SignalName.Pressed); break;
@@ -193,7 +211,7 @@ public partial class Dev : Node
                 double at = Own; var col = Kit.Col(2); if (k % 2 == 0) G!.Add(col); for (int i = 0; i < 100; i++) { var row = col.Add(Kit.Row(4)); row.Add(Kit.Icon("credits", 20)); row.Add(Kit.Label($"Line {i}", 15)).Grow(); row.Add(Kit.Label($"{i * 7}", 15, Ui.Dim, Ui.CondSemi)); } double made = Own - at; if (k % 2 == 1) G!.Add(col); double all = Own - at; at = Own; await Frames(1); double after = Own - at; at = Own; col.Free(); GD.Print($"adds {(k % 2 == 0 ? "inside" : "outside")} {made:0.0} {all:0.0} frame {after:0.0} free {Own - at:0.0}");
             } break;
             case "endturn": G!.EndTurn(); break;
-            case "give": G!.Give(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = a.Length > 3 ? int.Parse(a[3]) : -1, Amount = a.Length > 4 ? int.Parse(a[4]) : 0, House = a.Length > 5 ? int.Parse(a[5]) : -1 }); break;
+            case "give": G!.Give(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = a.Length > 3 ? int.Parse(a[3]) : -1, Amount = a.Length > 4 ? int.Parse(a[4]) : 0, House = a.Length > 5 ? int.Parse(a[5]) : -1, World = G.Map.Current ?? default }); break;
             case "fake":
             {
                 var all = (List<RegionView>)G!.V.Regions; int at = int.Parse(a[1]); foreach (var x in a.Skip(2)) { var (k, n) = (x.Split('=')[0], int.Parse(x.Split('=')[1])); all[at] = k switch { "owner" => all[at] with { Owner = n }, "troops" => all[at] with { Troops = n < 0 ? null : n }, "forts" => all[at] with { Forts = n }, "rising" => all[at] with { Rising = n < 0 ? null : n }, _ => all[at] with { StrikeEnds = G.V.Turn + n } }; }
@@ -320,6 +338,7 @@ public partial class Dev : Node
             case "press":
             {
                 string text = string.Join(' ', a.Skip(1)); var all = Main.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.IsVisibleInTree()).ToList(); if ((all.LastOrDefault(b => b.Text == text || b.TooltipText.Split('\n')[0] == text) ?? all.LastOrDefault(b => (b.Text == "" ? b.TooltipText : b.Text).StartsWith(text))) is not { } b) { GD.PushError("no button " + text); break; }
+                for (Node? n = b.GetParent(); n != null; n = n.GetParent()) if (n is ScrollContainer view) { view.EnsureControlVisible(b); await Frames(2); }
                 var at = b.GetGlobalTransformWithCanvas() * (b.Size / 2) * GetViewport().GetFinalTransform().Scale; await Do(["click", $"{at.X}", $"{at.Y}"]); break;
             }
             case "tap": if (G!.Map.Where(int.Parse(a[1])) is { } town_) await Do(["click", $"{town_.X * GetViewport().GetFinalTransform().Scale.X}", $"{town_.Y * GetViewport().GetFinalTransform().Scale.Y}"]); else GD.PushError("not in sight " + a[1]); break;
@@ -347,6 +366,23 @@ public partial class Dev : Node
                 }
                 break;
             }
+            case "quiet":
+            {
+                // The same for everything that is foreseen exactly, on the turns in which nothing unforeseen happened to this House: goods, standing, Colors, people, and the Rising where it can be seen.
+                int calm = 0, all = 0; for (int i = 0; i < int.Parse(a[1]) && !G!.V.Over; i++, all++)
+                {
+                    await Do(["orders"]); await Frames(1); var v = G.V; var plan = G.Orders.ToList(); var (then, land) = Hud.Ahead(v, plan); var pay = Balance.IncomeOf(then, land, v.Pace); var left = Checker.Left(v, plan); bool throne = v.IsMine(v.Throne); double Sum(OrderKind k, Func<Order, double> f) => plan.Where(o => o.Kind == k).Sum(f);
+                    var said = new Dictionary<string, double> { ["credits"] = Math.Max(0, left.Credits + pay.Credits - pay.Upkeep + then.Credits + Sum(OrderKind.Sell, o => o.Amount * Balance.SellPrice(v.Me))), ["helium"] = left.Helium + pay.Helium + then.Helium + Sum(OrderKind.Buy, o => o.Amount), ["influence"] = left.Influence + pay.Influence + then.Influence, ["standing"] = then.Standing + Balance.StandingDrift(then, throne, v.Pace) };
+                    foreach (var c in Enum.GetValues<RedRising.Rules.Color>()) { var m = Hud.Next(v, then, c); (said[$"{c} loyalty"], said[$"{c} fear"]) = (m.Loyalty, m.Fear); }
+                    if (!plan.Any(o => o.Kind is OrderKind.Reward or OrderKind.Appoint or OrderKind.Answer or OrderKind.SendHome or OrderKind.Hostage)) foreach (var p in v.Me.Circle) said["loyalty of " + p.Name] = Math.Clamp(p.Loyalty + Odds.Drift(v, p), 0, 100);
+                    foreach (var r in v.Mine.Where(r => r.Rising != null && !plan.Any(o => o.Region == r.Id && o.Kind is OrderKind.Relief or OrderKind.Crackdown or OrderKind.Cruelty) && !plan.Any(o => o.Kind is OrderKind.Reform or OrderKind.Intimidate or OrderKind.Answer))) said["Rising in " + Lore.Regions[r.Id].Name] = Math.Clamp(r.Rising!.Value + v.Pace * Balance.RisingGrowth(then, r.Id, v.Mine.Count(), Balance.EasyRule(v.Regions.Count, v.Rivals.Count + 1), (double)v.Turn / v.Turns, v.RisingPublic, v.Me.Claiming || v.Rivals.Any(x => x.Claiming), v.Links(r.Id).Count(x => v.Regions[x].Owner == Region.Rebels), v.BaseStands, v.Rumor).Sum(x => x.By), 0, 100);
+                    G.EndTurn(); await Frames(2); G.Map.Skip(); await Frames(1); var now = G.V; if (now.Over) break; var news = now.Me.News.Where(n => n.Turn == v.Turn).ToList();
+                    if (now.Happenings.Any(h => (h.Attacker == v.Seat || h.Defender == v.Seat) && !(h.Attacker == v.Seat && h.Kind is HappeningKind.WarDeclared or HappeningKind.Screens or HappeningKind.Docks) || h.Kind == HappeningKind.Claimed) || news.Any(n => n.Tale?.Tag is "refund" or "setbacks" or "bribe" or "bribed" or "own" or "toll" or "crew gone" or "nothing bent" or "lancer gone")) continue;
+                    calm++; double Real(string k) => k switch { "credits" => now.Me.Credits, "helium" => now.Me.Helium, "influence" => now.Me.Influence, "standing" => now.Me.Standing, _ when k.StartsWith("loyalty of ") => now.Me.Circle.Find(p => p.Name == k[11..])?.Loyalty ?? -1, _ when k.StartsWith("Rising in ") => now.Regions.First(r => Lore.Regions[r.Id].Name == k[10..]) is { Owner: var o, Rising: { } x } && o == v.Seat ? x : -1, _ => now.Me.Mood(Enum.Parse<RedRising.Rules.Color>(k.Split(' ')[0])) is var m && k.EndsWith("fear") ? m.Fear : m.Loyalty };
+                    var wrong = said.Where(x => Real(x.Key) is >= 0 and var r && Math.Abs(r - x.Value) > .02).Select(x => $"{x.Key} said {x.Value:0.##}, came {Real(x.Key):0.##}").ToList(); if (wrong.Count > 0) GD.Print($"turn {v.Turn}: {string.Join("; ", wrong)}\n   orders: {string.Join(" | ", plan.Select(o => G.About(o).Replace("\n", " / ")))}\n   news: {string.Join(" / ", news.Select(n => n.Text))}");
+                }
+                GD.Print($"{calm} of {all} turns were quiet"); break;
+            }
             case "bare": foreach (var c in G!.GetChildren().OfType<Control>().Where(c => c != G.Map && c is not CityStage)) c.Visible = false; break;
             case "under": GD.Print($"under {a[1]} {a[2]}: {G!.Map.Under4Test(new(float.Parse(a[1]), float.Parse(a[2])))}"); break;
             case "wheel": { int n = int.Parse(a[1]), every = a.Length > 2 ? int.Parse(a[2]) : 3; for (int i = 0; i < Math.Abs(n); i++) { foreach (bool down in new[] { true, false }) Input.ParseInputEvent(new InputEventMouseButton { Position = pointer, GlobalPosition = pointer, ButtonIndex = n > 0 ? MouseButton.WheelUp : MouseButton.WheelDown, Pressed = down, Factor = 1 }); await Frames(every); } break; }
@@ -358,6 +394,46 @@ public partial class Dev : Node
                 Push(false, to); pointer = to; await Frames(1); break;
             }
             case "double": foreach (int i in new[] { 1, 2, 3, 4 }) { var p = new Vector2(float.Parse(a[1]), float.Parse(a[2])); Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = i % 2 == 1, DoubleClick = i == 3 }); await Frames(1); } break;
+            // where: what lies on top and which control has the focus | fits: every word that is cut off, sticks out of the screen or lies over another word
+            case "where": { var f = GetViewport().GuiGetFocusOwner(); GD.Print($"where: {Main.Screen?.GetType().Name}, window {G?.Window?.Title ?? "none"}, busy {G?.Busy}, seat {G?.Seat}, turn {G?.V.Turn}, focus {(f == null ? "none" : $"{f.GetType().Name} \"{(f is Button b ? b.Text == "" ? b.TooltipText.Replace("\n", " / ") : b.Text : f is LineEdit l ? l.Text : "")}\"")}, scrolled {string.Join(" ", Main.FindChildren("*", "", true, false).OfType<ScrollContainer>().Where(s => s.IsVisibleInTree() && s.GetVScrollBar().Visible).Select(s => s.ScrollVertical))}"); break; }
+            case "fits": Fits(string.Join(' ', a.Skip(1))); break;
+            // sizes NAME [FOLDER]: the window takes all sizes one after the other while everything stays open, with "fits" for each, and with a folder three pictures: small, high and wide
+            case "sizes":
+            {
+                foreach (var (w, h) in new[] { (1100, 680), (1280, 720), (1366, 768), (1600, 1200), (1920, 1080), (2560, 1440), (3440, 1440), (3840, 2160) }) { await Do(["size", $"{w}", $"{h}"]); await Frames(4); Fits($"{a[1]} {w}x{h}"); }
+                if (a.Length > 2) foreach (var (w, h) in new[] { (1100, 680), (1200, 900), (1720, 720) }) { await Do(["size", $"{w}", $"{h}"]); RenderingServer.RenderLoopEnabled = true; await Frames(12); await Do(["shot", $"{a[2]}/{a[1]}_{w}.png"]); RenderingServer.RenderLoopEnabled = false; }
+                await Do(["size", "1600", "900"]); break;
+            }
+            // answer N: answers every question that is on the screen with the key N, as slowly as a person
+            case "answer": for (int i = 0; i < 5 && Main.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.GetType().Name == "AnswerRow").Any(b => b.IsVisibleInTree()); i++) { await Do(["jank", "0.4"]); await Do(["key", "Key" + a[1]]); await Frames(4); } break;
+            // monkey STEPS SEED: random keys and clicks on whatever can be seen, without waiting. Every 40 steps it looks whether Escape still leads back to a screen that can be played
+            case "monkey":
+            {
+                var dice = new Random(int.Parse(a[2])); var all = new[] { Key.Escape, Key.C, Key.R, Key.F, Key.N, Key.T, Key.M, Key.V, Key.Home, Key.Q, Key.E, Key.Key0, Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Enter, Key.Space, Key.Tab, Key.Left, Key.Right, Key.Up, Key.Down, Key.Backspace }; var last = new Queue<string>();
+                List<Button> Seen() => [.. Main.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.IsVisibleInTree() && !b.Disabled && !(b.Text + b.TooltipText).StartsWith("Quit") && b.Text != "Full screen" && !(b.Text + b.TooltipText).Contains("Font") && !b.Text.StartsWith("Licen"))];
+                for (int i = 1; i <= int.Parse(a[1]); i++)
+                {
+                    string did; if (dice.Next(5) < 2 && Seen() is { Count: > 0 } some) { var b = some[dice.Next(some.Count)]; did = $"click {(b.Text == "" ? b.TooltipText.Split('\n')[0] : b.Text)}"; var at = b.GetGlobalTransformWithCanvas() * (b.Size / 2) * GetViewport().GetFinalTransform().Scale; await Do(["click", $"{at.X}", $"{at.Y}"]); }
+                    else { var k = all[dice.Next(all.Length)]; did = $"key {k}"; foreach (bool down in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { Keycode = k, Pressed = down }); }
+                    last.Enqueue(did); if (last.Count > 6) last.Dequeue(); await Frames(dice.Next(3)); if (Last4Test.Take() is { } bad) GD.Print($"monkey {i}: after {string.Join(", ", last)}: {bad}"); if (i % 40 != 0) continue;
+                    for (int n = 0; n < 25 && (G is not { } g || g.Busy || g.Map.Playing || g.Map.Diving >= 0 || g.City >= 0); n++)
+                    {
+                        if (G == null) { if (Main.Screen is MenuScreen) await Do(["new", "Mars", "9", "4", "2", $"{dice.Next(99)}"]); await Frames(4); continue; }
+                        var hand = Seen().FirstOrDefault(b => b.Text is "Ready" or "Continue"); if (hand != null) { var at = hand.GetGlobalTransformWithCanvas() * (hand.Size / 2) * GetViewport().GetFinalTransform().Scale; await Do(["click", $"{at.X}", $"{at.Y}"]); } else await Do(["key", "Escape"]); await Frames(30);
+                    }
+                    if (G is not { Busy: false } now) GD.Print($"monkey {i}: STUCK after {string.Join(", ", last)}"); else { await Do(["jank", "0.3"]); if (now.V.Over) { Main.ShowMenu(); await Frames(5); } else if (!now.Map.Playing && !now.Busy && (now.Get<HudTop>().GetParent<Control>() is var layer && (!layer.Visible || layer.Modulate.A < .9f))) GD.Print($"monkey {i}: the panels are gone after {string.Join(", ", last)}"); }
+                }
+                await Do(["where"]); break;
+            }
+            // strip SEAT TO: gives every province of that House to another one, so that it falls when the turn ends
+            // settings: what is chosen now, as the game sees it
+            case "settings": GD.Print($"settings: full {Settings.Full}, {Settings.Level}, ceremony {Settings.Rite}, notes {Teach.Hints}, {Main.FindChildren("*", "", true, false).OfType<Hints>().Count()} on the screen, window {GetWindow().Mode} {GetWindow().Size}, 3D {GetViewport().Scaling3DScale} {GetViewport().Msaa3D}, at most {Godot.Engine.MaxFps} pictures"); break;
+            case "yield": G!.Match.Change4Test(s => { foreach (var r in s.Regions.Where(r => r.Owner == int.Parse(a[1]))) r.Owner = int.Parse(a[2]); }); break;
+            // sit: what a person does who takes the chair, with real clicks and keys: Ready, skips the replay, closes the introduction and answers whatever is asked with 1
+            case "sit":
+                await Do(["press", "Ready"]); await Frames(20); for (int i = 0; i < 60 && G!.Map.Playing; i++) { await Do(["key", "Space"]); await Frames(6); }
+                for (int i = 0; i < 8 && G!.Busy; i++) { var all = Main.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.IsVisibleInTree()).ToList(); if (all.Any(b => b.Text is "Ready" or "Continue")) break; await Do(all.Any(b => b.GetType().Name == "AnswerRow") ? ["answer", "1"] : ["key", "Escape"]); await Frames(4); }
+                await Do(["where"]); break;
             case "type": foreach (char c in string.Join(' ', a.Skip(1))) { Input.ParseInputEvent(new InputEventKey { Unicode = c, Pressed = true }); await Frames(1); } break;
             case "follow": for (int done = 0; ; await Frames(1)) if (System.IO.File.Exists(a[1])) foreach (var line in System.IO.File.ReadAllLines(a[1]).Skip(done)) { done++; await Run(line); }
             case "wait": await Frames(int.Parse(a[1])); break;
@@ -379,6 +455,20 @@ public partial class Dev : Node
                 }
                 sheet!.SavePng(a[1]); break;
             }
+            // strip PATH PICTURES EVERY [ACROSS] [WIDE]: like film, but nothing is drawn between two pictures, which is many times faster without a graphics card. The time in between is about the real one, so that whatever loads in the background can keep up
+            case "strip":
+            {
+                int n = int.Parse(a[2]), every = int.Parse(a[3]), across = a.Length > 4 ? int.Parse(a[4]) : 4, wide = (a.Length > 5 ? int.Parse(a[5]) : 1920) / across; Image? sheet = null;
+                for (int i = 0; i < n; i++)
+                {
+                    RenderingServer.RenderLoopEnabled = true; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var p = GetViewport().GetTexture().GetImage(); int high = wide * p.GetHeight() / p.GetWidth(); p.Resize(wide, high, Image.Interpolation.Bilinear); p.Convert(Image.Format.Rgb8);
+                    sheet ??= Image.CreateEmpty(wide * across, high * ((n + across - 1) / across), false, Image.Format.Rgb8); sheet.BlitRect(p, new(0, 0, wide, high), new(i % across * wide, i / across * high)); RenderingServer.RenderLoopEnabled = false; for (int k = 0; k < every; k++) { await Frames(1); OS.DelayMsec(10); }
+                }
+                RenderingServer.RenderLoopEnabled = true; sheet!.SavePng(a[1]); break;
+            }
+            case "over": { var at = G!.Map.Where(int.Parse(a[1])); if (at is { } p) await Do(["move", $"{p.X}", $"{p.Y}"]); break; }
+            case "why": GD.Print($"why not: {G!.Why(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = int.Parse(a[3]), Amount = int.Parse(a[4]), House = a.Length > 5 ? int.Parse(a[5]) : -1 })}"); break;
+            case "lands": GD.Print($"you {G!.Seat} {G.V.Me.Id}: " + string.Join(" | ", G.V.Regions.GroupBy(r => r.Owner).OrderBy(g => g.Key).Select(g => $"{g.Key}: {string.Join(" ", g.Select(r => $"{r.Id} {Lore.Regions[r.Id].Name}"))}"))); break;   // who holds what
             // burn NAME: how much the processor works for one frame. Without a graphics card it does all the drawing, so this tells what the shaders cost
             case "burn":
             {
@@ -396,5 +486,13 @@ public partial class Dev : Node
             default: GD.PushError("unknown command " + a[0]); break;
         }
     }
+}
+#endif
+#if DEBUG
+/// <summary>Remembers the last error that Godot has written, so that a test can say what led to it.</summary>
+public partial class Last4Test : Logger
+{
+    static string? last; static Last4Test? ears; public static string? Take() { if (ears == null) OS.AddLogger(ears = new()); var x = last; last = null; return x; }
+    public override void _LogError(string function, string file, int line, string code, string rationale, bool editorNotify, int errorType, Godot.Collections.Array<ScriptBacktrace> backtraces) { if (errorType != (int)ErrorType.Warning) last = (rationale == "" ? code : rationale).Split('\n')[0]; }
 }
 #endif

@@ -201,7 +201,7 @@ Shells fall on empty streets | {A} let it rain {at}, and nobody was there. Later
 A wet day for {A} | The sky {at} is clear again. Most of the rain has not come home. It fell on engineers, we are told, and the engineers were angry.
 Storm over {P} passes | An exercise, says {A}. The people behind the walls {at} are cheering. They have misunderstood the exercise.
 
-[wardeclared] Society fleet amarant 80 | {A} at war with {D}
+[wardeclared] Society fleet amarant 70 | {A} at war with {D}
 @ours loved
 {A} has been patient enough | For years {A} has borne the insults of {D} with a smile. Tonight the smile is over, and every decent heart marches with {B}.
 {A} defends the peace | Somebody has to. {D} has left {A} no choice but war, and our guests are relieved that it falls to a House with such good manners.
@@ -279,6 +279,8 @@ Fewer coffins this season | {A} and {D} have agreed to stop. The market for blac
 A pause for {D} | A great House sometimes rests. {D} has no provinces at the moment, and it carries this with more grace than others carry victory.
 @onus
 {Me} is no more | The last lamp in the last hall went out at midnight. Somebody had to turn it off, and it was not a servant.
+{Me} hands in the keys | There were a great many keys. The new owners would like to know which door is which, and nobody who could say it was in the mood.
+The last screen of {Me} | It hung in the small hall and showed this program. We are told that somebody watched it to the end, and then folded the blanket.
 @
 {D} is no more | An old name leaves the list. The portraits will be auctioned, the children will be guests somewhere, and tomorrow there is a new season.
 The last night of {D} | One province was left, and then none. They say that the oldest of them stayed to wind the clocks.

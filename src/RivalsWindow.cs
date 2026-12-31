@@ -109,7 +109,7 @@ public sealed class RivalsWindow : GameWindow
         if (icon != "") Tag(Plate(icon, name, tone, name + "\n" + text));
         if (r.HasCause && !r.Remembers && r.Relation != Relation.War) Tag(Plate("cause", "Just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
         if (r.Remembers) Tag(Plate("grudge", "Does not forget", Ui.Bad, "A broken word\nYou broke your word to this House. It will never agree to a truce with you again, and it always has a just cause."));
-        if (V.Scepter == r.Seat) Tag(Plate("scepter", "Dawn Scepter", Ui.Warn, $"The Dawn Scepter\nThe Praetorians opened the Citadel to this House, and the Senate stands behind it. A claim of theirs is won after {r.ClaimHold} turns."));
+        if (V.Scepter == r.Seat) Tag(Plate("scepter", "Dawn Scepter", Ui.Warn, $"The Dawn Scepter\nThe Senate stands behind whoever carries it. A claim of theirs is won after {r.ClaimHold} turns."));
         if (Balance.GuardOf(V) is { Heir: >= 0 } g && g.Master == r.Seat) Tag(Plate("praetorian", "The Guard looks around", g.Heir == V.Seat ? Ui.Good : Ui.Dim, GuardText.Tip(V, g, Game)));
     }
     readonly List<string> heard = [];
@@ -137,21 +137,21 @@ public sealed class RivalsWindow : GameWindow
         return row;
     }
     // The lore speaks to whoever plays the House.
-    static string Theirs(string s) => s.Replace(" you lose", " they lose").Replace("Your ", "Their ").Replace("your ", "their ").Replace(" you ", " them ").Replace(" you.", " them.").Replace("You ", "They ");
+    static string Theirs(string s) => s.Replace(" you lose", " they lose").Replace("you send", "they send").Replace("Your ", "Their ").Replace("your ", "their ").Replace(" you ", " them ").Replace(" you.", " them.").Replace("You ", "They ");
 
     // ------------------------------------------------------------ their people
 
     void Someone(Container c, RivalView r, Person p)
     {
         bool restless = p.Wants != p.Office && r.Id != HouseId.Telemanus;   // in House Telemanus loyalty does not wear away
-        var top = c.Add(new RichBox()).Tip($"{p.Name}\n{p.Office}. {Theirs(Lore.OfficeText(p.Office))}\nCommand {p.Command}, Cunning {p.Cunning}, Blade {p.Blade}.\n{p.Trait}. {Lore.TraitText(p.Trait)}" + (p.Wants == p.Office ? "" : $"\nWants to be {p.Wants}." + (restless ? " That wears on their loyalty." : ""))).Add(Kit.Row(14)).Quiet();
+        var top = c.Add(new RichBox()).Tip($"{p.Name}\n{p.Office}. {Theirs(Lore.OfficeText(p.Office))}\nCommand {p.Command}, Cunning {p.Cunning}, Blade {p.Blade}.\n{p.Trait}. {Lore.TraitText(p.Trait).Replace("betray you", "betray them")}" + (p.Wants == p.Office ? "" : $"\nWants to be {p.Wants}." + (restless ? " That wears on their loyalty." : ""))).Add(Kit.Row(14)).Quiet();
         top.Add(Portrait.Of(p, r.Id, face, restless ? Temper.Doubtful : V.Me.Relations[r.Seat] == Relation.War ? Temper.Hostile : Temper.Loyal)); var t = top.Add(Kit.Col(2)).Quiet().Grow().Mid(); t.Add(Kit.Label(FirstName(p), 17, Ui.Text, Ui.Title).Within(narrow ? 110 : 112, 13)).Quiet();
         t.Add(Kit.Label(p.Office.ToString(), 15, Ui.Text)).Quiet(); t.Add(Kit.Label(p.Trait + (restless ? ", restless" : ""), 14, restless ? Ui.Warn : Ui.Dim)).Quiet(); t.Add(Kit.Gap(4));
         var skills = t.Add(new GridContainer { Columns = 3 }).Quiet(); skills.AddThemeConstantOverride("h_separation", 6); skills.AddThemeConstantOverride("v_separation", 0);
         foreach (var (name, icon, needs, of) in Skills) { bool key = needs == p.Office; skills.Add(Kit.Icon(icon, 15, key ? Ui.Text : Ui.Mute)); skills.Add(Kit.Label(name, 14, key ? Ui.Text : Ui.Dim, Ui.Cond)).Quiet().Min(54); skills.Add(Kit.Label($"{of(p)}", 17, key ? Ui.Text : Ui.Dim, key ? Ui.CondBold : Ui.CondSemi)).Right().Min(20); }
         if (p.GuestOf == V.Seat) { Game.Guest(c, r, p, !narrow); return; }
         double hit = Odds.Bribe(V.Me, r, p);
-        c.Add(Game.OrderButton("bribe", "Bribe", new Order(OrderKind.Suborn) { House = r.Seat, Person = p.Id }, $"Takes about {hit:0} loyalty to their House from {FirstName(p)}. Below {Balance.Breaking} they may betray it.\nIf you are caught, you lose {Balance.Shame(V.Me.Id, Balance.BribeShame):0.#} standing and give House {Lore.Of(r.Id).Name} a just cause for war."));
+        c.Add(Game.OrderButton("bribe", "Bribe", new Order(OrderKind.Suborn) { House = r.Seat, Person = p.Id }, $"Takes about {hit:0} loyalty to their House from {FirstName(p)}. {(p.Trait == Trait.Devoted ? "They will not betray it while any loyalty is left." : $"Below {Balance.Breaking} they may betray it.")}\nIf you are caught, you lose {Balance.Shame(V.Me.Id, Balance.BribeShame):0.#} standing and give House {Lore.Of(r.Id).Name} a just cause for war."));
     }
 
     // ------------------------------------------------------------ what can be done

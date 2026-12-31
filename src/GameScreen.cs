@@ -63,7 +63,7 @@ public partial class GameScreen : Control
         Resized += Room; Resized += FitWindow; Room(); Get<HudGoal>().Resized += Room;   // the plate of a claim is taller than the line it stands in for
         if (Match.Lesson != null) Guide = new Guide(this);
         if (humans.Count > 1 && !V.Over) Dialogs.Handover(this, Seat, () => BeginTurn(Seat)); else BeginTurn(Seat);
-        if (Guide != null) this.Add(Guide); else if (Hints.Wanted(this)) this.Add(new Hints(this));
+        if (Guide != null) this.Add(Guide); else if (Notes = Hints.Wanted(this)) this.Add(new Hints(this));
     }
     void Place(GamePanel p, float al, float at, float ar, float ab, float l, float t, float r, float b, GrowDirection grow = GrowDirection.End)
     {
@@ -235,7 +235,7 @@ public partial class GameScreen : Control
     void Untip() => Callable.From(() => { if (!IsInsideTree()) return; var view = GetViewport(); var at = view.GetMousePosition(); view.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true); }).CallDeferred();
     public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; layer.Modulate = Colors.White; if (curtain) { curtain = false; Map.Visible = mapWas; layer.Visible = !Map.Playing; city.Cover(false); } }
     /// <summary>Behind a window only the planet stays, dark and far away. The words of the panels would stick out around it like dirt.</summary>
-    void Still() => layer.Modulate = new(1, 1, 1, 0);
+    void Still() { veil?.Kill(); layer.Modulate = new(1, 1, 1, 0); }   // after a replay the panels are still fading in when the first question comes
     /// <summary>Between two players nothing of the match is drawn at all. That keeps every secret, and it spares the graphics card a planet that nobody sees.</summary>
     void Curtain() { if (curtain) return; curtain = true; mapWas = Map.Visible; Map.Visible = layer.Visible = false; city.Cover(true); }
     bool curtain, mapWas;
@@ -273,7 +273,7 @@ public partial class GameScreen : Control
         GetViewport().SetInputAsHandled();
     }
     /// <summary>Unrolls the globe on the screen into a flat map, or rolls it up again.</summary>
-    public void Unroll() { if (Map.Current == null) return; Map.Flat = !Map.Flat; Refresh(); }
+    public void Unroll() { if (!Map.Unrolls) return; Map.Flat = !Map.Flat; Refresh(); }
     /// <summary>One level up: from the city to its world, and from there to the Solar System.</summary>
     public void Rise() { if (inside || Map.Diving >= 0) LeaveCity(); else Map.Up(); }
     /// <summary>Shows a world, or the Solar System. From a city it rises first.</summary>
@@ -341,6 +341,8 @@ public partial class GameScreen : Control
 
     /// <summary>Leads through the tutorial match. There is none in any other match.</summary>
     public Guide? Guide { get; private set; }
+    /// <summary>Whether the steward leaves his notes in this match. The menu can switch them off and on again.</summary>
+    public bool Notes { get; private set; }
     /// <summary>What the guide needs on the left side of a window for itself.</summary>
     public int Aside { get; set { field = value; FitWindow(); } }
     /// <summary>Reads the match again after the tutorial has prepared something in it.</summary>

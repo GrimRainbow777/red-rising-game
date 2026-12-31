@@ -93,7 +93,7 @@ public static partial class HelpDialog
     {
         var m = v.Me.Mood(c); bool afraid = m.Fear > m.Loyalty; var col = Space(row); col.AddThemeConstantOverride("separation", 9);
         var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon(c.ToString().ToLowerInvariant(), 28, Ui.Of(c))); head.Add(Kit.Label($"Your {c}s", 17, Ui.Text, Ui.Semi)).Grow(); head.Add(Kit.Label(Hud.State(m.Obedience).Word, 16, Hud.State(m.Obedience).Tone, Ui.Semi));
-        foreach (var (icon, name, n, tint) in new[] { ("loyalty", "Loyalty", m.Loyalty, HudColors.Love), ("fear", "Fear", m.Fear, HudColors.Dread) }) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon(icon, 16, tint)); r.Add(Kit.Label(name, 15, Ui.Dim)).Min(64); r.Add(new Meter(n, tint, 5)).Grow(); r.Add(Kit.Label($"{n:0}", 17, Ui.Text, Ui.CondSemi)).Min(26).HorizontalAlignment = HorizontalAlignment.Right; }
+        foreach (var (icon, name, n, tint) in new[] { ("loyalty", "Loyalty", m.Loyalty, HudColors.Love), ("fear", "Fear", m.Fear, HudColors.Dread) }) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon(icon, 16, tint)); r.Add(Kit.Label(name, 15, Ui.Dim)).Min(64); r.Add(new Meter(n, tint, 5)).Grow(); r.Add(Kit.Label(Hud.Points(n), 17, Ui.Text, Ui.CondSemi)).Min(26).HorizontalAlignment = HorizontalAlignment.Right; }
         col.Add(Words(m.Obedience != Obedience.Willing ? "They need your attention." : afraid ? "They obey because they are afraid." : "They obey because they believe in you."));
     }
     /// <summary>The lowest hold at which people still behave like this.</summary>
@@ -201,7 +201,7 @@ public static partial class HelpDialog
         Fact(f, "helium", "Helium-3", $"Dug by Reds, and burned by everyone else. It raises legions, pays for buildings, and burns in every attack and every flight. Only Mars has rich seams of it. You can always sell some for {Balance.SellPrice(v.Me):0.##} {(Balance.SellPrice(v.Me) == 1 ? "credit" : "credits")} each, or buy more for {Balance.BuyPrice(v.Me):0.##}.");
         Fact(f, "influence", "Influence", "What others owe you. Great cities, standing and willing Coppers bring it. It pays for informants, courting minor Houses, reforms, bribes and claims.");
         Fact(f, "standing", "Standing", $"How the Society sees you. Victories raise it. Defeats, scandals and unjust wars lower it. Left alone, it drifts toward {Balance.NaturalStanding(new House(), false):0}.");
-        Fact(f, "command", "Orders without a command", "Changing the mine quota, selling or buying helium-3, declaring war, offering a truce, and answering messages.", Ui.Mute);
+        Fact(f, "command", "Orders without a command", "Changing the mine quota, selling or buying helium-3, declaring war, offering a truce or a guest, and answering messages.", Ui.Mute);
         Part(c, "When the turn ends", "endturn"); var line = c.Add(Kit.Row(6)); int n = 0;
         foreach (var (icon, what) in new[] { ("letter", "Answers to messages"), ("war", "Declaring war"), ("influence", "Politics"), ("attack", "Marches and battles"), ("recruit", "New legions and buildings"), ("rising", "The Rising"), ("credits", "Income and wages"), ("claim", "Claims and betrayals") })
         {
@@ -232,7 +232,7 @@ public static partial class HelpDialog
     {
         var v = g.V; Lead(c, "You rule through three people. They are very good at their work, and that is exactly the danger.");
         var f = Facts(c); foreach (var o in Enum.GetValues<Office>()) Fact(f, o.ToString().ToLowerInvariant(), o.ToString(), Lore.OfficeText(o));
-        Fact(f, "betray", "Betrayal", $"Below {Balance.Breaking:0} loyalty, any of them may turn. An Imperator leaves with legions, a Politico sells your secrets, an Heir denounces you in public.", Ui.Bad);
+        Fact(f, "betray", "Betrayal", $"Below {Balance.Breaking:0} loyalty, anybody who is not devoted may turn. An Imperator leaves with legions, a Politico sells your secrets, an Heir denounces you in public.", Ui.Bad);
         Part(c, "Keeping them, and taking theirs", "circle"); f = Facts(c); var a = new Order(OrderKind.Reward);
         Fact(f, "reward", "Reward", $"+{Balance.RewardMood(new Person(), true):0} loyalty for {Money(v, a)}. The others notice, and the proud ones mind.");
         Fact(f, "appoint", "Offices", "Whoever holds the office they want grows more loyal. Whoever does not drifts away, and an Heir in waiting drifts fastest.");

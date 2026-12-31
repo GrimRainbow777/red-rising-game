@@ -55,7 +55,7 @@ public partial class HudColors : GamePanel
     string About(Caste c, House then)
     {
         var m = Game.V.Me.Mood(c); var next = Hud.Next(Game.V, then, c).Obedience; string turns = next == m.Obedience || Game.V.Over ? "" : $"\nThey will be {Hud.State(next).Word.ToLower()} next turn, unless something changes.";
-        return $"{c}: {Hud.State(m.Obedience).Word.ToLower()}\n{Lore.ColorJob(c)}\nLoyalty {m.Loyalty:0}, fear {m.Fear:0}. Together they hold {m.Hold:0} of 100, and it takes {Mood.Willing} to keep them willing.{turns}";
+        return $"{c}: {Hud.State(m.Obedience).Word.ToLower()}\n{Lore.ColorJob(c)}\nLoyalty {Hud.Points(m.Loyalty)}, fear {Hud.Points(m.Fear)}. Together they hold {Hud.Points(m.Hold)} of 100, and it takes {Mood.Willing} to keep them willing.{turns}";
     }
     /// <summary>How a Color behaves now, or how it will behave next turn when that is about to change.</summary>
     (string Word, Color Tone) Behavior(Caste c, House then)
@@ -87,8 +87,8 @@ public partial class HudColors : GamePanel
 
         // Loyalty first, and what fear adds on top of it: the same sum that decides how a Color behaves.
         var hold = col.Add(new RichBox()).Tip($"What holds them\nLoyalty counts in full, and fear fills part of what is missing.\nThey are willing from {Mood.Willing}, slow down below that, strike below {Mood.Slowing}, and defy you below {Mood.Striking}."); var stack = hold.Add(Kit.Col(2)); hold.MouseDefaultCursorShape = CursorShape.Help;
-        var sum = stack.Add(Kit.Row(4)); void Part(bool fear, string name, double n) { sum.Add(new Swatch(Ui.Of(c), fear)).Mid(); sum.Add(Hud.Label(name, 15, Ui.Dim, Ui.CondSemi)); sum.Add(Hud.Label($"{n:0}", 17, Ui.Text, Ui.CondBold)); }
-        Part(false, "Loyalty", m.Loyalty); sum.Add(new Control().Quiet()).Min(6); Part(true, "Fear", m.Fear); sum.Add(Kit.Spring()); sum.Add(Hud.Label($"{m.Hold:0}", 20, Hud.State(m.Obedience).Tone, Ui.CondBold)); sum.Add(Hud.Label(m.Hold < Mood.Willing - .5 ? $"of {Mood.Willing}" : "is enough", 15, Ui.Dim, Ui.CondSemi)); stack.Add(new Hold(m, after, Ui.Of(c), 10, true));
+        var sum = stack.Add(Kit.Row(4)); void Part(bool fear, string name, double n) { sum.Add(new Swatch(Ui.Of(c), fear)).Mid(); sum.Add(Hud.Label(name, 15, Ui.Dim, Ui.CondSemi)); sum.Add(Hud.Label(Hud.Points(n), 17, Ui.Text, Ui.CondBold)); }
+        Part(false, "Loyalty", m.Loyalty); sum.Add(new Control().Quiet()).Min(6); Part(true, "Fear", m.Fear); sum.Add(Kit.Spring()); sum.Add(Hud.Label(Hud.Points(m.Hold), 20, Hud.State(m.Obedience).Tone, Ui.CondBold)); sum.Add(Hud.Label(m.Obedience != Obedience.Willing ? $"of {Mood.Willing}" : "is enough", 15, Ui.Dim, Ui.CondSemi)); stack.Add(new Hold(m, after, Ui.Of(c), 10, true));
         var grid = col.Add(new GridContainer { Columns = 3 }); grid.AddThemeConstantOverride("h_separation", 7); grid.AddThemeConstantOverride("v_separation", 0);
         void Line(bool fear, double by, string why, Color ink) { grid.Add(Kit.Icon(fear ? "fear" : "loyalty", 15, Ui.Dim)); var n = grid.Add(Hud.Label(Hud.Signed(by), 15, ink, Ui.CondSemi)); n.HorizontalAlignment = HorizontalAlignment.Right; grid.Add(Hud.Label(why, 14, Ui.Dim)); }
         if (Math.Abs(after.Loyalty - m.Loyalty) >= .05) Line(false, after.Loyalty - m.Loyalty, "Your choices this turn", Ui.Text); if (Math.Abs(after.Fear - m.Fear) >= .05) Line(true, after.Fear - m.Fear, "Your choices this turn", Ui.Text);

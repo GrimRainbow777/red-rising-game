@@ -178,7 +178,7 @@ public partial class Gauge : Control
     {
         float x = Column + 8, w = Size.X - x - 2, y = Size.Y / 2, at = x + w * (float)(Need / Full); var line = new Color(1, 1, 1, .5f);
         if (Head) { DrawString(Ui.Cond, new(Math.Min(at - Ui.Cond.GetStringSize(Text, fontSize: 14).X / 2, Size.X - Ui.Cond.GetStringSize(Text, fontSize: 14).X), Size.Y - 11), Text, fontSize: 14, modulate: Ui.Dim); DrawColoredPolygon([new(at - 4, Size.Y - 7), new(at + 4, Size.Y - 7), new(at, Size.Y)], Ui.Text); return; }
-        string n = $"{Value:0}"; DrawString(Ui.CondBold, new(Column - Ui.CondBold.GetStringSize(n, fontSize: 22).X, y + 8), n, fontSize: 22, modulate: Strong ? Ui.Text : new("cfd0d2"));
+        string n = Hud.Points(Value); DrawString(Ui.CondBold, new(Column - Ui.CondBold.GetStringSize(n, fontSize: 22).X, y + 8), n, fontSize: 22, modulate: Strong ? Ui.Text : new("cfd0d2"));
         DrawRect(new(x, y - 3, w, 6), new(1, 1, 1, .13f)); DrawRect(new(x, y - 3, w * (float)Math.Clamp(Value / Full, 0, 1), 6), Ink); for (float t = 0; t < Size.Y; t += 5) DrawLine(new(at, t), new(at, Math.Min(Size.Y, t + 2.5f)), line, 1);
     }
 }

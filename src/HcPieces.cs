@@ -20,7 +20,7 @@ public static class Hc
     /// <summary>Written by hand. Only those who break into the signal write like that.</summary>
     public static Font Hand => hand ??= GD.Load<Font>("res://assets/fonts/grace-400.woff2");
     /// <summary>The program of a turn, and every story in it has its picture. A channel without a story shows what it always shows.</summary>
-    public static List<Story> Program(PlayerView v, int turn) { var all = Broadcast.Of(v, turn).ToList(); foreach (var c in Channels) if (all.All(s => s.Channel != c)) all.AddRange(Broadcast.Fillers(v, turn, c).Take(1)); Footage.Cast(all); return all; }
+    public static List<Story> Program(PlayerView v, int turn) { var all = Broadcast.Evening(v, turn); Footage.Cast(all); return all; }
     static bool warm;
     /// <summary>
     /// The first time the HC opens it must not stutter. So its shaders are read while a match begins. Its code has been compiled behind the title page (see Behind.Compile).
@@ -184,7 +184,7 @@ public partial class HcThird : Control
             }
             case Channel.Legions:
             {
-                float cut = 22, x = w * (1 - plate); DrawColoredPolygon([new(x + cut, Tag), new(w, Tag), new(w, h), new(x, h)], Ui.Silver); DrawColoredPolygon([new(x + cut, Tag), new(x + cut + 9, Tag), new(x + 9, h), new(x, h)], hue.Darkened(.25f)); for (int i = 0; i < 3; i++) DrawColoredPolygon([new(w - 26 - i * 13, h), new(w - 20 - i * 13, h), new(w - 16 - i * 13, h - 8), new(w - 22 - i * 13, h - 8)], new(ink, .55f));
+                float cut = 22, x = w * (1 - plate); if (w - x > cut + 10) { DrawColoredPolygon([new(x + cut, Tag), new(w, Tag), new(w, h), new(x, h)], Ui.Silver); DrawColoredPolygon([new(x + cut, Tag), new(x + cut + 9, Tag), new(x + 9, h), new(x, h)], hue.Darkened(.25f)); } for (int i = 0; i < 3; i++) DrawColoredPolygon([new(w - 26 - i * 13, h), new(w - 20 - i * 13, h), new(w - 16 - i * 13, h - 8), new(w - 22 - i * 13, h - 8)], new(ink, .55f));
                 int size = Hc.Fit(Ui.Title, head, w - 92, 32, 19); float y = Tag + 18 + size * .84f; Letters(Ui.Title, head, new(46, y), size, ink, words); Lead(lead, new(48, y + 11), w - 94, Said, new("1d1f23"), rest); Plate(cut, 0, tag, true); break;
             }
             case Channel.Circuit:

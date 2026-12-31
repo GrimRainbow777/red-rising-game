@@ -191,7 +191,7 @@ public static partial class DecideDialog
     {
         var p = Facts(out var col); var row = col.Add(Kit.Row(18)); row.Add(Kit.Badge(v.Me.Id, 88)); Name("You", "House " + Lore.Of(v.Me.Id).Name, Ui.Ink(v.Me.Id), HorizontalAlignment.Left);
         var grid = row.Add(new GridContainer { Columns = 3 }).Mid(); grid.AddThemeConstantOverride("h_separation", 14); grid.AddThemeConstantOverride("v_separation", 2);
-        foreach (var (a, what, b) in new[] { (v.Mine.Count(), "provinces", r.Regions), ((int)Math.Round(v.Me.Standing), "standing", (int)Math.Round(r.Standing)) }) { grid.Add(Kit.Label($"{a}", 26, a >= b ? Ui.Text : Ui.Dim, Ui.CondBold)).Right().Min(40); grid.Add(Kit.Label(what, 15, Ui.Dim).Centred()).Min(76); grid.Add(Kit.Label($"{b}", 26, b >= a ? Ui.Text : Ui.Dim, Ui.CondBold)).Min(40); }
+        foreach (var (a, what, b) in new[] { (v.Mine.Count(), "provinces", r.Regions), ((int)Math.Floor(v.Me.Standing + 1e-6), "standing", (int)Math.Floor(r.Standing + 1e-6)) }) { grid.Add(Kit.Label($"{a}", 26, a >= b ? Ui.Text : Ui.Dim, Ui.CondBold)).Right().Min(40); grid.Add(Kit.Label(what, 15, Ui.Dim).Centred()).Min(76); grid.Add(Kit.Label($"{b}", 26, b >= a ? Ui.Text : Ui.Dim, Ui.CondBold)).Min(40); }
         Name("They", "House " + Lore.Of(r.Id).Name, Ui.Ink(r.Id), HorizontalAlignment.Right); row.Add(Kit.Badge(r.Id, 88)); return p;
         void Name(string who, string house, Color ink, HorizontalAlignment side) { var c = row.Add(Kit.Col(0)).Grow().Mid(); foreach (var l in new[] { Kit.Label(house, 17, ink, Ui.Title).Within(168, 12), Kit.Label(who, 15, Ui.Dim) }) { l.HorizontalAlignment = side; c.Add(l); } }
     }
@@ -207,7 +207,7 @@ public static partial class DecideDialog
     }
     static Control Adviser(Person p)
     {
-        var tone = Trust(p); var box = Facts(out var col); var row = col.Add(Kit.Row(12)); row.Add(Kit.Icon("loyalty", 24, tone)); row.Add(Kit.Label("Loyalty", 16, null, Ui.Medium)); row.Add(Kit.Label($"{p.Loyalty:0}", 26, tone, Ui.CondBold)); row.Add(new Meter(p.Loyalty, tone, 8, Balance.Breaking)).Grow();
+        var tone = Trust(p); var box = Facts(out var col); var row = col.Add(Kit.Row(12)); row.Add(Kit.Icon("loyalty", 24, tone)); row.Add(Kit.Label("Loyalty", 16, null, Ui.Medium)); row.Add(Kit.Label(Hud.Points(p.Loyalty), 26, tone, Ui.CondBold)); row.Add(new Meter(p.Loyalty, tone, 8, Balance.Breaking)).Grow();
         col.Add(Kit.Label($"{p.Trait}. {Lore.TraitText(p.Trait)}", 15, Ui.Dim, wrap: true)); return box;
     }
 
@@ -254,7 +254,7 @@ public static partial class DecideDialog
         public AnswerRow(GameScreen g, Decision d, EventOption o, int n, Action press, string plan, bool mercy, float wide, int air)
         {
             string? problem = g.Why(new Order(OrderKind.Answer) { Decision = d.Id, Choice = n }); bool no = problem != null; var effects = Effects(o, g.V.Me); string hint = Hint(g.V, d, o, n, plan, mercy); Disabled = no; Pressed += press; var lines = new List<string> { o.Label };
-            foreach (var c in Enum.GetValues<Caste>().Where(c => effects.Any(e => e.Name.StartsWith(c + " ")))) { var m = g.V.Me.Mood(c); lines.Add($"The {c}s are at {m.Loyalty:0} loyalty and {m.Fear:0} fear now."); }
+            foreach (var c in Enum.GetValues<Caste>().Where(c => effects.Any(e => e.Name.StartsWith(c + " ")))) { var m = g.V.Me.Mood(c); lines.Add($"The {c}s are at {Hud.Points(m.Loyalty)} loyalty and {Hud.Points(m.Fear)} fear now."); }
             if (Events.IsDuel(d.Key) && n > 0 && g.V.Me.Id == HouseId.Bellona) lines.Add(Lore.Of(HouseId.Bellona).Problem);
             if (o.Price != default) lines.Add("Cost: " + Kit.CostText(o.Price)); if (no) lines.Add("!" + problem); TooltipText = string.Join('\n', lines);
             foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared("answer " + s, () => Ui.Box(new Color(1, 1, 1, s switch { "hover" => .11f, "pressed" => .17f, "disabled" => 0, _ => .05f }), 0, s is "hover" or "pressed" ? Ui.Accent : s == "disabled" ? Ui.Faint : Ui.Line)));

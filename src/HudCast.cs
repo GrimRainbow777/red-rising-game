@@ -43,8 +43,8 @@ public partial class HudCast : GamePanel
     public override void Refresh()
     {
         Visible = Game.Guide?.Shows("news") != false; Game.Map.Small = Visible ? GetGlobalRect() : null; var v = Game.V; var before = signal; signal = Broadcast.SignalOf(v); fresh = Game.Map.Unseen; var all = Hc.Program(v, Broadcast.Last(v));
-        // One story for each channel, the heaviest first. A channel without one shows what it always shows.
-        List<Story> now = [.. Hc.Channels.Select(c => all.FirstOrDefault(s => s.Channel == c)).OfType<Story>()]; if (now.Count == 0) return; int first = (int)now.MaxBy(s => s.Weight)!.Channel; now = [.. now.OrderBy(s => ((int)s.Channel - first + 4) % 4)];
+        // One story for each channel, the one that opens the evening first. A channel without one shows what it always shows.
+        List<Story> now = [.. Hc.Channels.Select(c => all.FirstOrDefault(s => s.Channel == c)).OfType<Story>()]; if (now.Count == 0) return; int first = (int)all[0].Channel; now = [.. now.OrderBy(s => ((int)s.Channel - first + 4) % 4)];
         if (now.SequenceEqual(program) && seen != null && signal == before) return; (program, at, stay, turned) = (now, 0, 0, 1); HcSmall.Keep(now); proud = 0; Put(front, program[0]); Put(1 - front, program[1 % program.Count]); Say(); rim.QueueRedraw(); due = 9;
     }
     void Put(int side, Story s) { sides[side].Show(s, signal, Game.V.Me.Id); if (side == front) seen = s; }
