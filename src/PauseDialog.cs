@@ -56,6 +56,8 @@ public static class PauseDialog
             if (save.Disabled) return; string n = name.Text.Trim();
             if (g.Match.SaveAs(n) is { } problem) { note.Text = problem; note.AddThemeColorOverride("font_color", Ui.Bad); } else Show(g, $"Saved as “{LocalMatch.SafeName(n)}”.");
         }
+        // The field would keep the first Esc for itself.
+        name.GuiInput += e => { if (e is InputEventKey { Pressed: true, Keycode: Key.Escape }) { name.AcceptEvent(); Show(g); } };
         name.TextChanged += _ => Check(); name.TextSubmitted += _ => Write(); Check(); name.GrabFocus(); c.Add(new Keys(k => { if (k == Key.Escape) { Show(g); return true; } return false; }));
     }
 

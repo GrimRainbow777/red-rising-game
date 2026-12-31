@@ -190,15 +190,17 @@ public partial class MapStage
         // Moons around a gas giant, as fractions of the free space. The last number is the radius of the moon.
         (int Id, float X, float Y, float R)[] at = w == World.Belt ? [(Lore.Hildas, .240f, -.120f, .185f), (Lore.Ceres, -.250f, .085f, .185f)] : w == World.Jupiter
             ? [(Dockyards, .315f, -.200f, .067f), (GanymedeMoon, .315f, -.200f, .067f), (Lore.Io, -.305f, .250f, .080f), (Lore.Europa, -.02f, .262f, .066f), (Lore.Callisto, .345f, .245f, .080f)]
-            : [(Lore.Titan, .335f, .225f, .100f), (Lore.Iapetus, -.315f, .200f, .078f), (Lore.Enceladus, .315f, -.30f, .068f)];
+            : [(Lore.Titan, .335f, .225f, .100f), (Lore.Iapetus, -.315f, .245f, .078f), (Lore.Enceladus, .315f, -.30f, .068f)];
         float spare = Math.Clamp(W / H, 1, 1.9f);
         if (Hollow(w)) p.R = .30f * S; else if (w == World.Jupiter) { p.Globe = mid + new Vector2(-.13f * W, -.13f * H); p.R = .305f * S; } else { p.Globe = mid + new Vector2(-.07f * W, -.09f * H); p.R = Math.Min(.172f * W, .235f * S); }
         // The flat arrangement is a plain row, in the order of their orbits.
         int[] row = w == World.Belt ? [Lore.Ceres, Lore.Hildas] : w == World.Jupiter ? [Lore.Io, Lore.Europa, GanymedeMoon, Lore.Callisto] : [Lore.Enceladus, Lore.Titan, Lore.Iapetus]; float step = W / (row.Length + 1.35f), size2 = Math.Min(step * (w == World.Jupiter ? .225f : .27f), H * .13f); if (w == World.Belt) size2 *= .72f;
         p.Map = mid + new Vector2(-W / 2 + step * .20f, -H * .03f); p.Wide = Math.Min(step * .62f, H * .34f) * MathF.Tau;
+        // A moon in the lower left corner stays beside the list of orders, with all of its name.
+        float corner = LowLeft > 0 ? c.Position.X + LowLeft - clear.Position.X + 60 : 0;
         for (int i = 0; i < here.Length; i++)
         {
-            var a = at.First(x => x.Id == here[i]); spotsGlobe[i] = new(mid.X + a.X * W * (spare > 1.3f ? 1.3f / spare + .12f : 1), mid.Y + a.Y * H, a.R * S);
+            var a = at.First(x => x.Id == here[i]); float x = mid.X + a.X * W * (spare > 1.3f ? 1.3f / spare + .12f : 1); spotsGlobe[i] = new(a.Y > .15f ? Math.Max(x, corner) : x, mid.Y + a.Y * H, a.R * S);
             int k = Array.IndexOf(row, here[i] == Dockyards ? GanymedeMoon : here[i]); spotsMap[i] = new(mid.X - W / 2 + step * (k + 1.32f), mid.Y - H * .03f, size2);
         }
         return p;

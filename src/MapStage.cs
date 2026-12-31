@@ -26,6 +26,8 @@ public partial class MapStage : Control
     public bool Flat { get; set; }
     /// <summary>The part of this control that no panel covers. The planet is centred and sized to fit in it.</summary>
     public Rect2 Clear { get => clear; set => clear = value; }
+    /// <summary>How far the orders reach to the right. Their list grows upwards into the free part, so nothing stands in its lower left corner. 0 without such a list.</summary>
+    public float LowLeft { get; set; }
     /// <summary>The place of a note that lies over the map for a while, on the canvas. Marks and names step out from under it.</summary>
     public Rect2 Aside { get; set; }
     Rect2 aside, asideFull; float asideOn;
