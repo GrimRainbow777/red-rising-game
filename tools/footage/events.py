@@ -741,8 +741,8 @@ def strike_2():
 def docks_1():
     """A hauler is loaded, and every crate goes over the scales."""
     kit.light(night=.6, awake=.7, owner="b8902e", cloth="2a3a5a", charge="d8a83c", dirt=1, wet=.95, power=.9); slab(-160, 160, -12, 44, 0, "paving", "74706e", .7); kit.water(-700, 700, 44, 1600, -2.4, "14242e", .25, 1.5); dark = flat("darksteel", "2a2e34", .45, .8, wear=.4); wood = flat("wood", "8a6238", .75, wear=.7, size=3); lamp_ = plain("strip", "ffe0b0", 1, 0, 8)
-    kit.ship("hauler", (22, 72, 10.5), (1, .18, 0), 116, "5a5e66", "9a6a2a", "d0a040", .5); kit.ship("hauler", (-120, 190, 14), (1, -.3, 0), 120, "4a5058", "7a3a30", "c89a40", .5); kit.ship("shuttle", (-46, 120, 46), (-.6, -1, .1), 26, "4a5058", "7a3a30", "c89a40", 1.4)
-    for x, y, yaw, q in ((-30, 37, 180, 1.0), (14, 38, 180, 1.12), (60, 37, 180, 1.0), (-78, 38, 180, 1.0)): put("dock_crane", x, y, 0, yaw, q, "9a8a68")
+    kit.ship("hauler", (22, 72, 10.5), (1, .18, 0), 116, "5a5e66", "9a6a2a", "d0a040", .5); kit.ship("hauler", (-120, 190, 14), (1, -.3, 0), 120, "4a5058", "7a3a30", "c89a40", .5); kit.ship("shuttle", (-16, 120, 36), (-.6, -1, .1), 22, "4a5058", "7a3a30", "c89a40", 1.4)
+    for x, y, yaw, q in ((-30, 37, 180, 1.0), (14, 38, 180, 1.12), (76, 37, 180, 1.0), (-78, 38, 180, 1.0)): put("dock_crane", x, y, 0, yaw, q, "9a8a68")
     houses([("tower_e", -96, 420, 0, "8a8a94"), ("tower_a", -40, 460, 0, "8a8a94"), ("spire_a", 30, 520, 0, "9a94a0"), ("tower_c", 90, 470, 0, "8a8a94"), ("block_d", 150, 380, 0, "8a8a94"), ("tower_f", 200, 440, 0, "8a8a94"), ("tower_b", -170, 430, 0, "8a8a94")])
     [put("containers", x, y, 0, yaw, q, t) for x, y, yaw, q, t in ((-17, 20, 90, .72, "a87a54"), (-15, 34, 86, .72, "7a8a94"), (20, 24, -88, .72, "a86a4a"))]
     # The scales: a plate of steel with a great dial, and the crate that is not as heavy as it should be.
