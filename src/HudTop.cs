@@ -70,7 +70,7 @@ public partial class HudTop : GamePanel
         var plain = Hud.Copy(then); plain.Quota = Quota.Standard; double bought = Game.Orders.Where(o => o.Kind == OrderKind.Buy).Sum(o => o.Amount), change = next.Helium + bought + then.Helium, full = Full(plain, land, Caste.Red).Helium, usual = Full(then, land, Caste.Red).Helium;
         helium = Show(-1, "helium", "helium", "helium-3", Hud.Points(have), change, () => Hud.Ledger("Helium-3",
             [(full, "dug by your Reds"), (usual - full, $"from the {then.Quota.ToString().ToLower()} quota"), (next.Helium - usual, Slack(then, Caste.Red)), (bought, "bought by way of Phobos"), (then.Helium, "from your answers")],
-            Hud.Points(have + change), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it, or to buy more."), press: Game.V.Over ? null : () => sale = Popover.Toggle(sale, Game, 400, () => IsInstanceValid(helium) ? helium : null, Sale));
+            Hud.Points(have + change), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it, or to buy more."), press: Game.V.Over ? null : Trade);
     }
     void Influence(double have, Income next, House then, List<(int, int, int, int)> land)
     {
@@ -87,6 +87,7 @@ public partial class HudTop : GamePanel
     }
 
     bool buying;
+    public void Trade() => sale = Popover.Toggle(sale, Game, 400, () => IsInstanceValid(helium) ? helium : null, Sale);
     /// <summary>The market for helium-3.</summary>
     void Sale(VBoxContainer col)
     {
@@ -101,7 +102,7 @@ public partial class HudTop : GamePanel
         var left = Checker.Left(Game.V, Game.Orders); int most = Math.Clamp((int)(buying ? left.Credits / rate : left.Helium), 1, Checker.MaxSale); amount = Math.Clamp(amount, 1, most);
         var pick = col.Add(new Amount(amount, most)); RichButton go = null!; Order Make() => new(buying ? OrderKind.Buy : OrderKind.Sell) { Amount = amount };
         go = col.Add(Kit.Button("", () => Game.Give(Make()), Game.Why(Make()), buying ? "Buy helium-3\nIt comes from Phobos and arrives with the new turn. It takes no command." : "Sell helium-3\nLuna buys as much as you like. It takes no command.", Look.Primary)); pick.Changed += x => { amount = x; Show(); }; Show();
-        void Show() => go.Text = buying ? $"Buy for {Math.Ceiling(amount * rate):0} credits" : $"Sell for {amount * rate:0.##} credits";
+        void Show() => go.Text = buying ? $"Buy for {Math.Ceiling(amount * rate):0} credits" : $"Sell for {amount * rate:0.##} {(amount * rate == 1 ? "credit" : "credits")}";
     }
 
     // ------------------------------------------------------------ the match and its windows

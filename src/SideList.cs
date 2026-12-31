@@ -46,7 +46,7 @@ public partial class SidePanel
             var all = items.ToList(); bool marked = all.Any(x => x.Who != V.Seat); var col = Group(name, null, RowButton.Air, heads);
             foreach (var (id, words, tone, who) in all)
             {
-                var row = col.Add(new RowButton(() => { if (mine.Find(x => x.Id == id).Care is { } care) tabs[Kind.Mine] = care.Rank is 0 or 3 ? Tab.People : Tab.Army; Game.Select(id, true); }, $"^{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? $"{Game.HouseName(who)} could take it with the legions next door." : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes that you have helium-3 for.")}", height: 34)).Flush().Row;
+                var row = col.Add(new RowButton(() => { if (!V.IsMine(id)) { Aim(id); return; } if (mine.Find(x => x.Id == id).Care is { } care) tabs[Kind.Mine] = care.Rank is 0 or 3 ? Tab.People : Tab.Army; Game.Select(id, true); }, $"^{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? $"{Game.HouseName(who)} could take it with the legions next door." : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes that you have helium-3 for.")}", height: 34)).Flush().Row;
                 row.Add(Prospect.Print(id)); if (marked) row.Add(OwnerBadge(who, 20, id)); row.Add(Kit.Label(Place(id), 15, Ui.Text, Ui.Medium)); row.Add(Entire(wide ? Lore.Of(WorldOf(id)).Name : "")).Grow(); bool plain = heads.Length == 2;
                 if (plain) End(row, V.Regions[id].Rising is double x ? $"{Math.Floor(x):0}%" : "?", 56, V.Regions[id].Rising is double y ? Heat(y) : Ui.Mute); End(row, words, heads.Length == 0 ? 0 : heads[^1].Wide, tone, heads.Length == 0 ? 16 : 18);
             }
@@ -57,6 +57,8 @@ public partial class SidePanel
     /// <summary>A number or a few words that end at the right edge of a column.</summary>
     static Label End(Container row, string text, int wide, Color tone, int size = 17) { var l = row.Add(Kit.Label(text, size, tone, Ui.CondSemi)); l.HorizontalAlignment = HorizontalAlignment.Right; if (wide > 0) l.CustomMinimumSize = new(wide - 10, 0); return l; }
 
+    /// <summary>Goes to a province that can be taken, and opens the attack there, even if somebody was just courted.</summary>
+    public void Aim(int id) { tabs[KindOf(id)] = Tab.Attack; if (region == id) { Suggest(); Rebuild(true); } Game.Select(id, true); }
     /// <summary>The provinces that the player could take this turn with the legions next door, the surest first.</summary>
     public List<(int Id, double Odds)> Reach()
     {

@@ -14,7 +14,7 @@ public partial class Hints : Control
     sealed record Note(string Key, Func<GameScreen, bool> When, string Text);
     static readonly Note[] notes =
     [
-        new("colors", g => g.V.Turn == 1, "Begin on the left. A Color that is slowing down costs you something every turn."),
+        new("begin", g => g.V.Turn == 1, "If you do not know where to begin, look at the line below me. A click on it leads you to what matters most."),
         new("neighbor", g => g.Selected >= 0 && g.V.Regions[g.Selected].Owner == Region.Minor && g.V.Borders(g.Selected), "Two tabs, two ways: “Attack” is quick, and “Win over” is polite. Where rebels rule, a third one is called “Parley”."),
         new("lanes", g => g.V.Turn > 1 && g.V.Worlds.Count() > 1, "The other worlds are open to you. Fleets follow the dotted lanes between them, and they burn helium-3 on the way."),
         new("empty", g => g.V.Turn > 1 && g.V.Mine.Any(r => r.Troops == 0), "One of your provinces has no legions at all, dominus. Somebody will notice."),
