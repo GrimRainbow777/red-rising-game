@@ -160,7 +160,7 @@ def model(name):
         kind = j["materials"][p["material"]]["name"] if "material" in p else "wall"
         if kind == "glow": continue
         q = p["attributes"]; a = acc(q["POSITION"])
-        if kind == "flag": two = acc(q["TEXCOORD_1"]); free = acc(q["COLOR_0"])[:, 2]; t = acc(q["TEXCOORD_0"]); a = a + np.c_[free * 0, free * 0, np.where(two[:, 1] > .5, np.sin(t[:, 1] * 5 + t[:, 0] * 2) * .12, np.sin(t[:, 0] * 9) * .34) * free]
+        if kind == "flag": two = acc(q["TEXCOORD_1"]); free = acc(q["COLOR_0"])[:, 2]; t = acc(q["TEXCOORD_0"]); a = a + np.c_[free * 0, free * 0, np.where(two[:, 1] > .5, .05 + (np.sin(t[:, 1] * 5 + t[:, 0] * 2) * .10 + .10) * free, np.sin(t[:, 0] * 9) * .34 * free)]     # what hangs stays before its pole
         V.append(a[:, [0, 2, 1]] * [1, -1, 1]); N.append(acc(q["NORMAL"])[:, [0, 2, 1]] * [1, -1, 1]); U.append(acc(q["TEXCOORD_0"])); L.append(acc(q["TEXCOORD_1"])[:, 0]); M.append(np.c_[acc(q["COLOR_0"])[:, :3], acc(q["TEXCOORD_1"])[:, 1] if kind == "flag" else acc(q["COLOR_0"])[:, 3]].astype(float) if "COLOR_0" in q else np.ones((len(a), 4))); f = acc(p["indices"]).reshape(-1, 3).astype(int) + o; F.append(f); S.append(np.full(len(f), len(mats))); mats.append({"wall": wall, "leaf": leaves, "glass": pane, "flag": flag}.get(kind, wall)()); o += len(a)
     _made[name] = _mesh(name, np.concatenate(V), np.concatenate(U), np.concatenate(L), np.concatenate(M), np.concatenate(F), np.concatenate(S), mats, np.concatenate(N)); return _made[name]
 def put(name, x, y, z=0, yaw=0, size=1, tint="d8d0c2", seed=None):

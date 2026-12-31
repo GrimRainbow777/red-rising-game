@@ -1,5 +1,6 @@
 """More of the news, rendered with Blender: what happens in streets, mines, camps and halls. society.py calls these functions and lends its tools (see there how to run it); kit.py brings the houses, vehicles and surfaces of the game's cities, folk.py the people."""
 import math, random
+from mathutils import Matrix
 import __main__; globals().update({k: v for k, v in vars(__main__).items() if not k.startswith("__")})
 import kit
 from kit import put, slab, block, ball, smoke, sky, point, Build, flat
@@ -229,7 +230,7 @@ def lathe_between(a, b, r, mat, r1=None, n=8):
 
 def raid():
     """Masks in the stores: tanks burn behind the wall, and people run off with sacks and boxes."""
-    kit.light(night=1, awake=.12, dirt=1.2, wet=.8, owner="8a5a20", cloth="2a3044", power=.6); slab(-90, 90, -10, 160, 0, "concrete", "6a6460", .7); iron = flat("iron", "2a2826", .5, .7, wear=.4)
+    kit.light(night=1, awake=.12, dirt=1.2, wet=.55, owner="8a5a20", cloth="2a3044", power=.6); slab(-90, 90, -10, 160, 0, "concrete", "6a6460", .7); iron = flat("iron", "2a2826", .5, .7, wear=.4)
     houses([("refinery", 34, 92, 0, "6a6a70"), ("helium_tank", -21, 66, 0, "8a8f96"), ("helium_tank", 14, 74, 0, "8a8f96"), ("pipes", -4, 58, 0, "6a6a70"), ("pipes", 20, 58, 0, "6a6a70"), ("workshop_a", -46, 60, 55, "5a5a60"), ("workshop_c", 40, 46, -40, "6a6058"), ("stacks", -2, 128, 0, "5a5450")]); [put("fort_wall", i * 24, 108, 0, 0, 1, "5a5f66") for i in range(-3, 4)]
     # The gate of the store: two leaves of steel, one of them torn off.
     for e in (-1, 1): block(e * 8.2, 22, 0, 6.4, 1.2, 6.2, "concrete", "7a746c"); block(e * 5.3, 21.8, 0, .7, 1.5, 7.2, "armor", "5a5f66"); lathe(e * 5.3, 21.0, [(.1, 7.2), (.08, 7.9)], iron, 10); lantern(e * 5.3, 21.0, 8.1, "ff7a4a", 260, .2)
@@ -244,6 +245,7 @@ def raid():
         folk.stand(f, x, y, 0, yaw, mask, run_(q), own); t = math.radians(yaw); up_ = lambda a, b: (x + a * math.cos(t) - b * math.sin(t), y + a * math.sin(t) + b * math.cos(t)); X, Y = up_(.21, .04)
         if load == 1: o = ball(X, Y, 1.50, .24, flat("sack", "8a7450", .9, weave=2, wear=.4, bumps=.7), .8, 20); o.rotation_euler = (.3, .5, t); o.scale = (.20, .33, .19)
         elif load == 2: X, Y = up_(.23, -.02); crate(X, Y, 1.42, .5, .30, yaw + 90, "6a4a2a")
+        else: a_, b_ = (hand(f, x, y, 0, yaw, run_(q), own, e)[0] for e in (True, False)); c = (a_ + b_) / 2; o = ball(c.x + .10 * math.sin(t), c.y - .10 * math.cos(t), c.z + .05, .2, flat("sack", "8a7450", .9, weave=2, wear=.4, bumps=.7), .8, 20); o.rotation_euler = (.2, .3, t); o.scale = (.24, .16, .19)
     for x, y, a in ((-2.6, 4.4, 20), (1.7, 3.6, -30), (5.4, 6.8, 50), (-6.5, 8.6, 10)): crate(x, y, 0, .8, .42, a, "6a4a2a")
     for k in range(5): o = ball(-2.0 + .5 * k, 4.2 + .2 * (k % 2), .06, .06, flat("tin", "8a8f96", .3, .9), .8)
     folk.stand("red_man", 6.6, 13.6, 0, 60, mask, folk.P(al=(1.5, .3, .3, 0), ar=(1.6, .25, .35, 0), sp=(.1, 0, 0, 0)), .4); sparks(200, (-24, 4), (48, 60), (10, 36), "ffa050", 9, .09)
@@ -554,7 +556,7 @@ def drama():
 def guest():
     """Somebody of high birth comes down from a shuttle at night, between two rows of guards."""
     kit.light(night=1, awake=.35, owner="b8902e", cloth="24395f", charge="e8d9b0", wet=.9, power=.8); slab(-80, 80, -10, 140, 0, "paving", "8a8c96", .4); [put("colonnade", k * 24, 47, 0, 0, 1.25, "c4bcae") for k in range(-3, 4)]; [put("banner_long", k * 9.6, 42.6, 11.4, 0, .5) for k in range(-3, 4) if k]; houses([("spire_c", -58, 150, 0, "b8b0a4"), ("tower_c", 44, 130, 0, "9aa0ac"), ("spire_a", 78, 180, 0, "b8b0a4"), ("palace_b", -70, 90, 0, "b8b0a4"), ("palace_a", 66, 92, 0, "b8b0a4"), ("tower_f", -26, 170, 0, "9aa0ac")])
-    kit.ship("shuttle", (5.0, 20.4, 4.0), (-1, -.10, 0), 32, "3a4a6c", "b8b4a8", "c89a40", .45); hull = flat("hullsteel", "6a7484", .45, .7, wear=.4); lamp_ = plain("strip", "ffd49a", 1, 0, 3)
+    kit.ship("shuttle", (5.0, 20.4, 4.0), (-1, -.10, 0), 32, "3a4a6c", "b8b4a8", "c89a40", .45); hull = flat("hullsteel", "6a7484", .45, .7, wear=.4); lamp_ = plain("strip", "ffd49a", 1, 0, 1.2)
     o = solid("ramp", [(-1.55, 9.2, .02), (1.55, 9.2, .02), (1.55, 15.4, 2.35), (-1.55, 15.4, 2.35), (-1.55, 9.2, -.12), (1.55, 9.2, -.12), (1.55, 15.4, 2.10), (-1.55, 15.4, 2.10)], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (3, 0, 4, 7), (2, 3, 7, 6)], hull); run_ = flat("carpet", "8a1a24", .92, weave=1.2, wear=.1); solid("carpet", [(-.95, 9.1, .06), (.95, 9.1, .06), (.95, 15.4, 2.40), (-.95, 15.4, 2.40)], [(0, 1, 2, 3)], run_); box(0, 4.0, .012, 1.9, 10.4, .024, run_, .005)
     for e in (-1, 1): lathe_between((e * 1.48, 9.3, .12), (e * 1.48, 15.3, 2.42), .03, lamp_)
     dark = flat("darksteel", "2a2e34", .45, .8, wear=.4); [box(e * 1.72, 16.6, 3.75, .5, 2.6, 3.3, dark, .10) for e in (-1, 1)]; box(0, 16.6, 5.4, 3.94, 2.6, .45, dark, .10); box(0, 17.6, 3.75, 3.0, .1, 3.2, plain("door", "ffcf90", 1, 0, 1.6), 0); [lathe_between((x, 20.4, .0), (x * .9 + .5, 20.4, 3.0), .20, dark) for x in (-7, 9, 16)]
@@ -612,14 +614,25 @@ def helmet(x, y, z, turn, tint="b8904a", size=1.0):
     """The helmet of a knight without the knight. turn = three angles, as it lies."""
     np = folk.np; f = "gold_knight_helm"; V, *_ = folk.load(f); v, n, uv, u2, col, tri, K = folk.bend(f, folk.POSES["stands"], .4); up = V[:, 1] > 1.60 * K if K > .5 else V[:, 1] > 1.6; keep = up[tri].all(1); t = tri[keep]; used = np.unique(t); c = v[used].mean(0); kinds = (col[:, 3] * 16).astype(int); gold_, dark = flat("helmgold", tint, .28, .95, wear=.5, size=6), flat("helmdark", "14120f", .4, .4); idx = {int(q): i for i, q in enumerate(used)}; pts = [tuple((v[q] - c) * size) for q in used]; o = None
     o = solid("helmet", [(a, -d, b) for a, b, d in pts], [tuple(idx[int(q)] for q in w) for w in t], gold_); o.data.materials.append(dark); bright = col[:, :3].max(1); [setattr(o.data.polygons[i], "material_index", 1) for i, w in enumerate(t) if bright[w].mean() < .16]; o.location = (x, y, z); o.rotation_euler = [math.radians(a) for a in turn]; return o
+def wreath(x, y, z, turn, r=.24, tint="d8a83c"):
+    """A laurel of gold, open at the top, as it is worn on the head. turn = three angles, as it lies."""
+    leaf = flat("laurel", tint, .26, .95, wear=.35, size=8); v, f = [], []
+    for e in (-1, 1):
+        for k in range(17):
+            a = math.radians(-90 + e * (4 + k * 9.4)); c = Vector((math.cos(a), math.sin(a), 0)) * r; way = Vector((-math.sin(a), math.cos(a), 0)) * e
+            for side in (-1, 0, 1):
+                d = (way + c.normalized() * side * .75 + Vector((0, 0, .45 if side == 0 else .12))).normalized(); q = d.cross(Vector((0, 0, 1))).normalized(); up = q.cross(d); long, wide = r * (.36 - .008 * k), r * .075; n = len(v)
+                v += [c, c + d * long * .45 + q * wide, c + d * long, c + d * long * .45 - q * wide, c + d * long * .5 + up * wide * .45]; f += [(n, n + 1, n + 4), (n + 1, n + 2, n + 4), (n + 2, n + 3, n + 4), (n + 3, n, n + 4)]
+    o = solid("laurel", v, f, leaf); t = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn[2]), 4, "Z") @ Matrix.Rotation(math.radians(turn[0]), 4, "X") @ Matrix.Rotation(math.radians(turn[1]), 4, "Y"); o.matrix_world = t; ring_ = [Vector((math.cos(a), math.sin(a), -.004)) * r for a in [math.radians(-244 + 308 * k / 40) for k in range(41)]]
+    for a, b in zip(ring_, ring_[1:]): lathe_between(t @ a, t @ b, r * .022, leaf, None, 8)
 def massacre():
-    """Nobody is left on the steps of the high house. The gates are open, and a golden helmet lies where it fell."""
+    """Nobody is left on the steps of the high house. The gates are open, and a golden laurel lies where it fell."""
     white = marble("white", "d8ccba", "c4b6a0", "7a6a58", .45, .22, .42); kit.light(night=1, awake=.12, owner="b8902e", cloth="7d1d20", charge="d8a83c", wet=.5); dark = flat("gate", "3a2a20", .5, .3, wear=.6); slab(-90, 90, -12, 60, 0, "tiles", "8a8078", .5); steps(11, 5.0, 26, 40, .17, .50, white, gold); top = 11 * .17
     for i in range(6): column((i - 2.5) * 5.2 + (.9 if i > 2 else -.9), 14.5, 12, .78, white, gold, top)
     for e in (-1, 1): box(e * 11.8, 19, top + 6.5, 17.4, 1.2, 13, white, 0); q = box(0, 0, 4.2, 3.0, .28, 8.4, dark, .04); q.location = (e * 3.05, 18.2 - (.0 if e < 0 else -.6), top); q.rotation_euler = (0, 0, e * math.radians(-62 if e < 0 else -38)); [setattr(k, "parent", q) for k in [box(0, -.17, 1.1 + 2.1 * j, 2.6, .06, 1.7, gold, .03) for j in range(4)]]
-    box(0, 19, top + 10.9, 6.3, 1.2, 4.2, white, 0); box(0, 14.5, top + 13.2, 40, 4, 2.4, white, .05); emblem(0, 18.2, top + 10.2, 1.2, .2, gold, white, white, gold); solid("far", [(-30, 44, 0), (30, 44, 0), (30, 44, 34), (-30, 44, 34)], [(0, 1, 2, 3)], marble("dark", "2a1c18", "1c1412", "6a4a30", .3, .3, .5)); [column(e * 5, 24 + 6 * k, 11, .7, white, gold, top) for e in (-1, 1) for k in range(3)]; [column(e * 1.9, 37, 13, .55, white, gold, top) for e in (-1, 1)]; box(0, 32, top - .1, 30, 26, .2, white, 0)
-    # What they left: the helmet, a torn banner, small lamps of the mines, one after the other up the steps.
-    helmet(-.42, 4.25, .15, (62, 24, 28), size=1.15); spot((-2.4, 1.6, 3.4), (-.42, 4.25, .1), 18, "ffd9a0", 160, .1, .7); red = flat("banner2", "b0202a", .85, weave=1.4, wear=.3); np = folk.np; n, m = 240, 140; rise = lambda y: (min(11, max(0, math.floor((y - 5.0) / .5) + 1)) * .17); from mathutils import noise
+    box(0, 19, top + 10.9, 6.3, 1.2, 4.2, white, 0); box(0, 14.5, top + 13.2, 40, 4, 2.4, white, .05); emblem(0, 18.2, top + 10.2, 1.2, .2, gold, white, white, gold); solid("far", [(-30, 44, 0), (30, 44, 0), (30, 44, 34), (-30, 44, 34)], [(0, 1, 2, 3)], marble("dark", "2a1c18", "1c1412", "6a4a30", .3, .3, .5)); [column(e * 6.4, 24 + 6 * k, 11, .7, white, gold, top) for e in (-1, 1) for k in range(3)]; [column(e * 2.3, 37, 13, .85, white, gold, top) for e in (-1, 1)]; box(0, 32, top - .1, 30, 26, .2, white, 0)
+    # What they left: the laurel, a torn banner, small lamps of the mines, one after the other up the steps.
+    wreath(-.62, 6.02, .565, (48, 14, -10), .25); spot((-2.4, 2.4, 3.4), (-.62, 5.7, .5), 16, "ffd9a0", 260, .1, .7); red = flat("banner2", "b0202a", .85, weave=1.4, wear=.3); np = folk.np; n, m = 240, 140; rise = lambda y: (min(11, max(0, math.floor((y - 5.0) / .5) + 1)) * .17); from mathutils import noise
     v = []
     for j in range(m + 1):
         for i in range(n + 1): a, b = i / n, j / m; x = 1.2 + 3.4 * b + .55 * a; y = 3.6 + 5.4 * a - .4 * b + .1 * noise.noise(Vector((a * 9, b * 9, 2))); k = sum(rise(y + .02 + .05 * q) for q in range(6)) / 6 + .02; v.append((x + .05 * math.sin(a * 21 + b * 4), y, k + .02 + .10 * abs(noise.noise(Vector((a * 3.2, b * 4, 0)))) + .035 * (1 + math.sin(b * 13 + a * 5))))
@@ -665,9 +678,9 @@ def triumph_2():
     """Four white horses, and the one for whom the petals fall."""
     kit.light(owner="d8a83c", cloth="8a1a24", charge="e8c060"); slab(-160, 160, -14, 420, 0, "paving", "c8beb0", .2); put("great_arch", 0, 150, 0, 0, 1.5, "e0d6c4"); houses([(n, e * q, y, -e * 90, "ddd2c0") for n, e, y, q in (("palace_a", -1, 40, 52), ("palace_b", 1, 36, 52), ("palace_b", -1, 100, 52), ("palace_a", 1, 96, 52), ("spire_a", -1, 170, 46), ("spire_c", 1, 200, 50), ("spire_b", 1, 290, 20), ("spire_d", -1, 300, 26), ("tower_c", -1, 240, 60), ("tower_b", 1, 250, 70))])
     for e in (-1, 1): [put(dice.choice(("tree_a", "tree_b")), e * 15.5, 6 + j * 13, 0, dice.uniform(0, 360), .82, "ffffff") for j in range(8)]; [put("banner_long", e * 11.8, 12 + j * 13, 9.6, 0, .42) for j in range(6)]; [lathe_between((e * 11.8, 12.05 + j * 13, 0), (e * 11.8, 12.05 + j * 13, 10.2), .08, gold) for j in range(6)]; crowd("Gold Silver Copper Violet White Yellow Blue Green Brown Orange Child", *sorted((e * 5.6, e * 12)), .5, 46, 170, -e * 62, 40, "cheers raises hands cheers fist", 0); [folk.stand("trooper", e * 4.7, 2 + j * 4.2, 0, -e * 90, "4a4e56", "guards", .5) for j in range(9)]
-    far = [(-2.15, .0, .10), (-.98, -.10, .62), (.98, .05, .36), (2.15, -.05, .86)]; hide = flat("rein", "3a1210", .5)
-    for i, (x, y, q) in enumerate(far): kit.horse(x, y, 0, dice.uniform(-2, 2), q, .11 + .27 * i, "b01824"); [reins((x + e * .10, y + .1, 1.78), (x * .10 + .10, 3.45, 2.02), .10, hide) for e in (-1, 1)]
-    chariot(0, 4.2); ride = folk.P(ar=(2.35, .30, .25, .1), al=(.62, .10, 1.05, .22), sp=(-.02, 0, .04, -.05)); folk.stand("gold_knight", 0, 4.55, .75, 3, "c8a050", ride, .4); laurel(0, 4.53, .75 + 1.93, 1.18); folk.stand("white_f", -.36, 5.15, .75, 4, "f1ede2", folk.P(ar=(1.9, .15, .7, .3), al=(.2, .1, .3, .1)), .3)
+    far = [(-2.15, .0, .10), (-.98, -.10, .62), (.98, .05, .36), (2.15, -.05, .86)]; hide = flat("rein", "3a1210", .5); ride = folk.P(ar=(2.35, .30, .25, .1), al=(.62, .10, 1.05, .22), sp=(-.02, 0, .04, -.05)); fist, _ = hand("gold_knight", 0, 4.55, .75, 3, ride, .4, False)
+    for i, (x, y, q) in enumerate(far): kit.horse(x, y, 0, dice.uniform(-2, 2), q, .11 + .27 * i, "b01824"); [reins((x + e * .10, y + .1, 1.78), fist, .10, hide) for e in (-1, 1)]
+    chariot(0, 4.2); folk.stand("gold_knight", 0, 4.55, .75, 3, "c8a050", ride, .4); laurel(0, 4.53, .75 + 2.05, 1.18); folk.stand("white_f", -.36, 5.15, .75, 4, "f1ede2", folk.P(ar=(1.9, .15, .7, .3), al=(.2, .1, .3, .1)), .3)
     for i in range(6): x = (i - 2.5) * 1.5; folk.stand("gold_knight_helm", x, 8.6, 0, 0, "94804f", "halberd", .2 + .1 * i); standard(x, 8.6, 0, 0, .92)
     cohort(0, 11.5, 8, 26, 1.05, 0); petals(900, (-9, 9), (-3, 26), (.1, 9), "b01c2a", .035); petals(700, (-6, 6), (-3, 20), (.012, .03), "b01c2a", .04); k = Vector((.62, -.48, .62)); sky("3a72b8", "e6dcca", tuple(k), "fff0d0", .6, .55, "ffffff", "a8b4cc", .85); sun(-k, "ffe8c4", 4.4, .6); area((-7, -6, 5), (0, 2, 1.6), 7, 5, "dfe8ff", 420); air(.0016, "fff4e4", (-60, 60, -10, 300, 0, 60), .5); eye((-.75, -5.6, 1.55), (.14, 5, 1.95), 55)
 
@@ -749,15 +762,15 @@ def rain_2():
 # ------------------------------------------------------------ the ice, the hall of the laws, and a film that sells something
 
 def ice():
-    """Somebody takes off a golden helmet before the clans of the ice."""
+    """Somebody in gold stands before the clans of the ice, without a helmet and with an open hand."""
     snow = stone("snow", "a8b8cc", "e6ecf4", .7, .10, .85); rock = stone("rock", "2a2e36", "5e6672", .5, .5); kit.light(night=.9, awake=.8, lamp="ffb060", owner="8a6a34", cloth="4a3a2a", charge="c8b898", dirt=.4, power=1); up = ground(-70, 70, -8, 90, snow, .30, 320, lambda x, y: .5 * float(folk.smooth(9, 30, math.hypot(x, y - 8)))); from mathutils import noise
     peaks = lambda x, y: 95 * float(folk.smooth(150, 420, y)) * (.35 + .9 * abs(noise.fractal(Vector((x * .006, y * .008, 3)), 1, 2.1, 5))) + 10 * noise.fractal(Vector((x * .03, y * .03, 1)), 1, 2, 5); ground(-620, 620, 95, 700, snow, .6, 300, lambda x, y: -3 + peaks(x, y), "peaks")
     put("chief_hall", 34, 96, .3, -28, .62, "8a8078"); put("ice_hall", -44, 74, .3, 30, .9, "8a8078"); put("longship", -30, 40, .8, 62, .72, "7a6a58"); put("howl_stone", -13.5, 26, up(-13.5, 26) - .4, 18, .62, "7a7c84"); put("howl_stone", 16, 31, up(16, 31) - .4, -22, .52, "7a7c84")
     for x, y, q in ((-4.6, 10.6, .62), (4.9, 10.2, .62), (-9, 17, .7), (9.6, 18, .7)): z = up(x, y) - .05; lathe(x, y, [(.10, z), (.07, z + .3), (.06, z + .9), (.50, z + 1.05), (.62, z + 1.28), (.54, z + 1.26), (.30, z + 1.12)], flat("iron", "22201e", .5, .8), 20); flame(x, y, z + 1.12, 1.05, 1.75, int(y * 3), 1.6); point(x, y - .3, z + 1.9, "ff8a3c", 900, .35)
-    bare = folk.P(ar=(.62, .30, 1.15, .35), al=(-.05, .30, .20, 0), sp=(-.02, 0, 0, -.10)); z = up(.15, 6.4); folk.stand("gold_knight", -.15, 5.6, z, 116, "c8a050", bare, .4); a, _ = hand("gold_knight", -.15, 5.6, z, 116, bare, .4); helmet(a.x + .03, a.y - .02, a.z + .15, (0, 0, 100), "d8b060"); spot((-3, 1, 5), (-.15, 5.6, z + 1.3), 20, "ffe0b4", 900, .3, .7)
+    bare = folk.P(ar=(.62, .30, 1.15, .35), al=(-.05, .30, .20, 0), sp=(-.02, 0, 0, -.10)); z = up(.15, 6.4); folk.stand("gold_knight", -.15, 5.6, z, 116, "c8a050", bare, .4); spot((-3, 1, 5), (-.15, 5.6, z + 1.3), 20, "ffe0b4", 900, .3, .7)
     crowd("Obsidian", -8.4, 8.4, 9.0, 19, 74, 0, 26, "stands waits stands guards", lambda x, y: up(x, y) - .03, lambda x, y: math.hypot(x * .55, y - 7.0) > 3.0 and min(math.hypot(x - a_, y - b_) for a_, b_ in ((-4.6, 10.6), (4.9, 10.2), (-9, 17), (9.6, 18))) > 1.2, look=(.15, 5.4)); [folk.stand(f, x, y, up(x, y) - .03, yaw, "4a4038", w, o) for f, x, y, yaw, w, o in (("giant_f", -2.55, 7.6, 34, "waits", .3), ("giant_m", 2.7, 7.7, -34, "stands", .6), ("giant_m", -3.9, 6.0, 62, "stands", .8), ("giant_f", 4.2, 6.2, -60, "waits", .2), ("giant_m", -1.0, 10.0, 6, "stands", .5), ("giant_black", 1.15, 10.2, -6, "stands", .4))]
     v, f = [], []
-    for k in range(1500): c = Vector((dice.uniform(-9, 9), dice.uniform(-1.5, 26), dice.uniform(0, 8))); r = dice.uniform(.006, .016); n = len(v); v += [c + Vector((-r, 0, 0)), c + Vector((0, 0, -r)), c + Vector((r, 0, 0)), c + Vector((0, 0, r))]; f.append((n, n + 1, n + 2, n + 3))
+    for k in range(1500): c = Vector((dice.uniform(-9, 9), dice.uniform(-1.5, 26), dice.uniform(0, 8))); r = dice.uniform(.006, .016); n = len(v); v += [c + Vector((math.cos(q * math.pi / 4) * r, 0, math.sin(q * math.pi / 4) * r)) for q in range(8)]; f.append(tuple(range(n, n + 8)))
     solid("snowfall", v, f, plain("flake", "e8f0fa", .8, 0, .35)); k = Vector((.45, .85, .10)); sky("1c2c52", "c87a7c", tuple(k), "ffb48a", .8, .55, "c88a94", "3a3c5c", .55, .5); sun(-k, "ffa88a", 1.7, 2); area((-6, -5, 7), (0, 7, 1.5), 8, 5, "a8c0f4", 900); air(.0042, "c8d0ec", (-150, 150, -8, 300, 0, 60), .45); eye((-1.55, .55, 1.55), (.45, 9, 2.15), 54)
 
 def senate_2():

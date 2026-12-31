@@ -10,18 +10,20 @@ namespace RedRising;
 /// </summary>
 public partial class CityField : Node3D
 {
-    sealed class Kind { public byte[]? Room; public Piece Piece = null!; public float[] All = []; public Vector3[] At = []; public float[] Size = []; public MultiMeshInstance3D Near = null!, Far = null!; public int NearSum, FarSum, Count; public float[] Scratch = []; public float Reach; public bool Small, Growth; }
+    sealed class Kind { public string Name = ""; public byte[]? Room; public Piece Piece = null!; public float[] All = []; public Vector3[] At = []; public float[] Size = []; public MultiMeshInstance3D Near = null!, Far = null!; public int NearSum, FarSum, Count; public float[] Scratch = []; public float Reach; public bool Small, Growth; }
     readonly List<Kind> kinds = []; const int Stride = 20; Vector3 was, looked; float wasFov; bool stale;
     /// <summary>Tells in which room of the city a thing stands, see Stop. Null when there is only one.</summary>
     public Func<Vector3, int>? Rooms; public int Room;
     public bool Low; public float Shadows = 700; public int Shown, Triangles;
     static readonly Aabb Huge = new(new(-60000, -20000, -60000), new(120000, 40000, 120000));
 
+    /// <summary>Every model of this field with its matrix, tint, seed and harm. See Footage4Test.Dump.</summary>
+    public IEnumerable<(string Name, float[] Row)> List4Test(int room) => kinds.SelectMany(k => Enumerable.Range(0, k.Count).Where(i => k.Room == null || k.Room[i] == room).Select(i => (k.Name, (float[])[.. k.All.AsSpan(i * Stride, 12), .. k.All.AsSpan(i * Stride + 16, 4)])));
     public void Fill(Dictionary<string, List<Thing>> things) { foreach (var (name, list) in things) Add(name, list); }
     public void Add(string name, List<Thing> list)
     {
         if (list.Count == 0) return; var p = CityParts.Get(name); float big = Math.Max(p.Size.Y, Math.Max(p.Size.X, p.Size.Z)); bool tree = name.StartsWith("tree") || name is "palm" or "cypress" or "shrub", rock = name.StartsWith("rock");
-        var k = new Kind { Piece = p, Count = list.Count, All = new float[list.Count * Stride], At = new Vector3[list.Count], Size = new float[list.Count], Growth = tree, Small = big < 9 && !tree, Reach = tree ? 260 : rock ? 420 : big < 9 ? 130 : 190 };
+        var k = new Kind { Name = name, Piece = p, Count = list.Count, All = new float[list.Count * Stride], At = new Vector3[list.Count], Size = new float[list.Count], Growth = tree, Small = big < 9 && !tree, Reach = tree ? 260 : rock ? 420 : big < 9 ? 130 : 190 };
         for (int i = 0; i < list.Count; i++)
         {
             var t = list[i]; var (s, c) = MathF.SinCos(t.Yaw); int o = i * Stride; var q = t.Scale; var a = k.All;
