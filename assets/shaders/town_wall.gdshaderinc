@@ -112,7 +112,7 @@ void fragment() {
 		on = mix(on, awake * (0.35 + 1.3 * s * s), blur);
 		if (blur < 0.9 && night > 0.05 && layer != 15) { vec2 g = UV * grid, f = g - cell; vec3 e = -VIEW; on *= mix(room(vec2(f.x, 1.0 - f.y), vec3(dot(e, TANGENT), dot(e, BINORMAL), -dot(e, flat_n)), r) * 1.5, 1.0, blur); }
 		vec3 warm = mix(lamp_tint, vec3(1.0, 0.80, 0.55), fract(r * 7.1) * 0.7); warm = mix(warm, vec3(0.65, 0.82, 1.0), step(0.88, fract(r * 17.3)) * 0.8);
-		light = warm * on * glass * (0.30 + 1.0 * fract(r * 31.7) * fract(r * 31.7)) * night * 1.15;
+		light = warm * shine_of(on * glass * (0.30 + 1.0 * fract(r * 31.7) * fract(r * 31.7)) * night * 1.15);
 #ifdef MOVING
 		light *= 0.4;
 #endif
@@ -130,7 +130,7 @@ void fragment() {
 	}
 	light += c.rgb * max(COLOR.b, 0.0) * mix(0.5, 2.2, night); light *= thin;
 	// The street lamps throw their light on the foot of every house.
-	light += c.rgb * tint * lamp_tint * (low * 0.30 + 0.012) * night * shade;
+	light += c.rgb * tint * lamp_tint * shine_of((low * 0.30 + 0.012) * night * shade);
 
 	if (harm > 0.5) {
 		float soot = smoothstep(0.25, 0.75, texture(noise, v_at.xz * 0.021 + v_at.y * 0.017).g + harm * 0.18);
