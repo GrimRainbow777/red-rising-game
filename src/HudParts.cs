@@ -152,15 +152,26 @@ public static class Hud
     public static (House Me, List<(int Id, int Mines, int Markets, int Troops)> Land) Ahead(PlayerView v, IEnumerable<Order> orders)
     {
         // Every row of every panel asks for the same plan, so the last answer is kept. Nobody may change it: whoever wants to play with it takes a Copy.
-        if (known.V == v && known.Orders.SequenceEqual(orders)) return known.Then; List<Order> plan = [.. orders]; var then = Foresee(v, plan); known = (v, plan, then); return then;
+        if (known.V == v && known.Orders.SequenceEqual(orders)) return known.Then; List<Order> plan = [.. orders]; var then = Foresee(v, plan, out var most); known = (v, plan, then, most); return then;
     }
-    static (PlayerView? V, List<Order> Orders, (House, List<(int, int, int, int)>) Then) known = (null, [], (null!, []));
+    /// <summary>
+    /// The highest loyalty that a Color can have when the income is counted. The orders of a turn are carried out in random order, and loyalty ends at 0 and at 100, so near those ends it matters which one comes first:
+    /// what is given to people who are content already is lost, and what they are hurt by afterwards is not. A crackdown in a province without informants hurts more or less, too. The House that Ahead returns has the lowest value. Nearly always both are the same.
+    /// </summary>
+    public static double Most(PlayerView v, IEnumerable<Order> orders, Caste c) { Ahead(v, orders); return known.Most[(int)c]; }
+    static (PlayerView? V, List<Order> Orders, (House, List<(int, int, int, int)>) Then, double[] Most) known = (null, [], (null!, []), []);
     /// <summary>The match has moved on, or something in it is different now.</summary>
-    public static void Forget() => known = (null, [], (null!, []));
-    static (House Me, List<(int Id, int Mines, int Markets, int Troops)> Land) Foresee(PlayerView v, List<Order> orders)
+    public static void Forget() => known = (null, [], (null!, []), []);
+    static (House Me, List<(int Id, int Mines, int Markets, int Troops)> Land) Foresee(PlayerView v, List<Order> orders, out double[] most)
     {
         var h = Copy(v.Me); var land = v.Mine.ToDictionary(r => r.Id, r => (r.Id, r.Mines, r.Markets, Troops: r.Troops ?? 0));
-        foreach (var o in orders) switch (o.Kind)
+        // Answers come first, then the declarations of war, then everything else in random order, and the war band when the battles are over. For the random part, gains and losses are added up apart.
+        double spare = 0; static int Part(Order o) => o.Kind switch { OrderKind.Answer => 0, OrderKind.DeclareWar => 1, OrderKind.Recruit => 3, _ => 2 }; foreach (var o in orders.Where(o => Part(o) < 2).OrderBy(Part)) Do(o);
+        var start = h.Moods.Select(m => m.Loyalty).ToArray(); var up = new double[start.Length]; var down = new double[start.Length];
+        foreach (var o in orders.Where(o => Part(o) == 2)) { foreach (var m in h.Moods) m.Loyalty = 50; Do(o); for (int i = 0; i < up.Length; i++) { double by = h.Moods[i].Loyalty - 50; if (by > 0) up[i] += by; else down[i] -= by; } }
+        var top = new double[start.Length]; for (int i = 0; i < top.Length; i++) { h.Moods[i].Loyalty = Math.Max(0, Math.Min(100, start[i] + up[i]) - down[i]); top[i] = Math.Min(100, Math.Max(0, start[i] - down[i] + (i == (int)Caste.Red ? spare : 0)) + up[i]) - h.Moods[i].Loyalty; }
+        foreach (var o in orders.Where(o => Part(o) == 3)) Do(o); most = [.. h.Moods.Select((m, i) => Math.Min(100, m.Loyalty + top[i]))]; return (h, [.. land.Values]);
+        void Do(Order o) { switch (o.Kind)
         {
             case OrderKind.Favor: { var m = h.Mood(o.Color); m.AddLoyalty(Balance.FavorGain(m)); m.Spoiled += Balance.Spoiling; h.Mood(Balance.Resents(o.Color)).AddLoyalty(-Balance.Resentment); break; }
             case OrderKind.Intimidate: h.Mood(o.Color).AddFear(Balance.ThreatFear); h.Mood(o.Color).AddLoyalty(-Balance.ThreatHurt); break;
@@ -173,10 +184,10 @@ public static class Hud
             case OrderKind.DeclareWar when o.Choice == Balance.BreakTruce: { bool guest = v.Rival(o.House) is { } r && Checker.Pledged(v, r); h.Relations[o.House] = Relation.War; h.Standing = Math.Max(0, h.Standing - Balance.Shame(h.Id, Balance.BreakShame(h.Id, guest))); h.Mood(Caste.Gold).AddLoyalty(-Balance.BreakGold(guest)); break; }
             case OrderKind.DeclareWar: h.Relations[o.House] = Relation.War; if (!v.Me.Cause[o.House]) { h.Standing = Math.Max(0, h.Standing - Balance.Shame(h.Id, Balance.WarShame)); h.Mood(Caste.Gold).AddLoyalty(-Balance.WarGold); } break;
             case OrderKind.Relief: h.Idle &= ~(1UL << o.Region); h.Mood(Caste.Red).AddLoyalty(Balance.ReliefLoyalty); break;
-            case OrderKind.Crackdown: h.Idle &= ~(1UL << o.Region); h.Mood(Caste.Red).AddFear(Balance.CrackdownFear); h.Mood(Caste.Red).AddLoyalty(-(v.Regions[o.Region].Rising < Balance.CrackdownFrom ? Balance.BackfireHurt : Balance.CrackdownHurt)); break;
+            case OrderKind.Crackdown: h.Idle &= ~(1UL << o.Region); h.Mood(Caste.Red).AddFear(Balance.CrackdownFear); h.Mood(Caste.Red).AddLoyalty(-(v.Regions[o.Region].Rising >= Balance.CrackdownFrom ? Balance.CrackdownHurt : Balance.BackfireHurt)); if (v.Regions[o.Region].Rising == null) spare += Balance.BackfireHurt - Balance.CrackdownHurt; break; // without informants nobody knows which of the two
             case OrderKind.Answer when v.Me.Decisions.Find(d => d.Id == o.Decision) is { } d: Answered(h, d, o.Choice); break;
             case OrderKind.Triumph: h.Mood(Caste.Red).AddLoyalty(o.Choice == Balance.WithChains ? -Balance.ChainsRed : Balance.BreadRed); break; // the rest is not certain
-            case OrderKind.Docks: h.Mood(Caste.Silver).AddLoyalty(Dues((DockRule)o.Choice) - Dues(v.DockRule) - (o.Choice == (int)DockRule.Closed ? Balance.ClosedSilver : 0)); break;
+            case OrderKind.Docks when o.Choice == (int)DockRule.Closed: h.Mood(Caste.Silver).AddLoyalty(-Balance.ClosedSilver); break; // what the new rule costs every turn stands in Drift
             case OrderKind.Screens when o.Key == Balance.Bend: h.Mood(Caste.Copper).AddLoyalty(-Balance.BendCopper); break;
             case OrderKind.Screens: h.Screens = o.Key; if (o.Key == Balance.Black) foreach (var m in h.Moods) m.AddLoyalty(-Balance.BlackHurt); else h.Mood(Caste.Gold).AddLoyalty(-Balance.BoughtGold); break;
             case OrderKind.Reform: h.Reforms.Add(o.Key); foreach (var (c, l) in Lore.Reform(o.Key).Effects) h.Mood(c).AddLoyalty(l); break;
@@ -184,9 +195,7 @@ public static class Hud
             case OrderKind.Recruit when o.Key == "obsidians": h.Mood(Caste.Red).AddFear(Balance.BandFear); h.Mood(Caste.Gray).AddLoyalty(-Balance.BandGray); break; // the band itself fights from the next turn on
             case OrderKind.Recruit when o.Key == "": { var r = land[o.Region]; land[o.Region] = r with { Troops = r.Troops + o.Amount }; break; }
             case OrderKind.Build: { var r = land[o.Region]; land[o.Region] = o.Works switch { Works.Mines => r with { Mines = r.Mines + 1 }, Works.Markets => r with { Markets = r.Markets + 1 }, _ => r }; break; }
-        }
-        return (h, [.. land.Values]);
-        double Dues(DockRule r) => Balance.CrownMood(Plain, r, true, Caste.Silver, v.Pace); // the new rule already counts at the end of this turn
+        } }
     }
     static void Answered(House h, Decision d, int choice)
     {
@@ -206,21 +215,23 @@ public static class Hud
         if (names.Count > 0) said.Add($"{(names.Count == 1 ? "The fleet" : "The fleets")} of {(names.Count == 1 ? names[0] : string.Join(", ", names.SkipLast(1)) + " and " + names[^1])} {(names.Count == 1 ? "lies" : "lie")} here.");
         return said.Count == 0 ? null : string.Join(" ", said);
     }
-    /// <summary>The mood in which a Color will begin the next turn, if nothing unforeseen happens.</summary>
-    public static Mood Next(PlayerView v, House then, Caste c)
+    /// <summary>The mood in which a Color will begin the next turn, if nothing unforeseen happens. From is its loyalty before that, when it is not the one of the House: see Most.</summary>
+    public static Mood Next(PlayerView v, House then, Caste c, double? from = null)
     {
-        var m = then.Mood(c).Copy(); foreach (var (fear, by, _) in Drift(v, then, c).ToList()) if (fear) m.AddFear(by); else m.AddLoyalty(by); return m;
+        var m = then.Mood(c).Copy(); if (from is { } x) m.Loyalty = x; foreach (var (fear, by, _) in Drift(v, then, c, from).ToList()) if (fear) m.AddFear(by); else m.AddLoyalty(by); return m;
     }
     static readonly House Plain = new();
     /// <summary>What moves the mood of a Color at the end of every turn.</summary>
-    public static IEnumerable<(bool Fear, double By, string Why)> Drift(PlayerView v, House h, Caste c)
+    public static IEnumerable<(bool Fear, double By, string Why)> Drift(PlayerView v, House h, Caste c, double? from = null)
     {
-        var m = h.Mood(c); double old = Balance.LoyaltyDrift(h, m, v.Pace);
-        if (old != 0) yield return (false, old, old < 0 ? "Old favors are forgotten" : "Old anger cools");
+        // In the order in which the rules count them, because at 0 and at 100 that makes a difference.
+        var m = h.Mood(c).Copy(); if (from is { } x) m.Loyalty = x;
+        if (h.Screens == Balance.Black) { double by = Balance.CrownMood(h, DockRule.Open, false, c, v.Pace); m.AddLoyalty(by); yield return (false, by, "Black screens"); }
+        var docks = ReferenceEquals(known.Then.Item1, h) && known.Orders.Find(o => o.Kind == OrderKind.Docks) is { } o ? (DockRule)o.Choice : v.DockRule;   // a new rule already counts at the end of this turn
+        if (c == Caste.Silver && v.IsMine(Lore.Phobos) && docks != DockRule.Open) { double by = Balance.CrownMood(Plain, docks, true, c, v.Pace); m.AddLoyalty(by); yield return (false, by, docks == DockRule.Toll ? "The toll at Phobos" : "The closed docks of Phobos"); }
+        double old = Balance.LoyaltyDrift(h, m, v.Pace); if (old != 0) yield return (false, old, old < 0 ? "Old favors are forgotten" : "Old anger cools");
         if (c == Caste.Red) yield return (false, Balance.QuotaMood(h.Quota, v.Pace), $"{h.Quota} mine quota");
         if (Balance.TiresOfWar(c) && h.Relations.Contains(Relation.War)) yield return (false, -Balance.WarWeariness(v.Pace), "War wears them down");
-        if (h.Screens == Balance.Black) yield return (false, Balance.CrownMood(h, DockRule.Open, false, c, v.Pace), "Black screens");
-        if (c == Caste.Silver && v.IsMine(Lore.Phobos) && v.DockRule != DockRule.Open) yield return (false, Balance.CrownMood(Plain, v.DockRule, true, c, v.Pace), v.DockRule == DockRule.Toll ? "The toll at Phobos" : "The closed docks of Phobos");
         if (m.Fear > 0) yield return (true, -Math.Min(m.Fear, Balance.FearFade(v.Pace)), "Fear fades");
     }
 }
