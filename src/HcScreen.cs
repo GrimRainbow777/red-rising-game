@@ -130,7 +130,7 @@ public partial class HcScreen : Control
         // The duels of the last turn can be read round by round.
         if (V.Happenings.FirstOrDefault(h => h.Kind == HappeningKind.Duel && now.Facts.Contains(h.Text) && now.Turn >= facts.Last) is { } duel && DuelStrip.Of(Game, duel) is { } strip) { words.Add(strip); words.MoveChild(strip, 0); }
         var go = row.Add(Kit.Col(6)).Min(154).Mid(); int there = now.Region;
-        if (there >= 0 && there < V.Regions.Count) { var b = go.Add(Kit.Button("Show on the map", () => { Game.CloseWindow(); Game.Select(there, true); }, tip: $"{GameScreen.Place(there)}\nCloses the HC and turns the map to it.", icon: "map")).Min(0, 40); Silver(b); }
+        if (there >= 0 && there < V.Regions.Count) { World? all = Hc.Whole(now.Key) ? Lore.Regions[there].World : null; var b = go.Add(Kit.Button("Show on the map", () => { Game.CloseWindow(); if (all != null) Game.Visit(all); else Game.Select(there, true); }, tip: $"{(all is { } w ? Lore.Of(w).Name : GameScreen.Place(there))}\nCloses the HC and turns the map to it.", icon: "map")).Min(0, 40); Silver(b); }
         if (V.Me.News.Count > 0) go.Add(Kit.Button("All reports", Reports, tip: "Every piece of news of the match, without the pictures.\nT", icon: "archive")).Min(0, 36);
     }
 #if DEBUG
