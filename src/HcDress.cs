@@ -86,8 +86,8 @@ public partial class HcDress : Control
     /// <summary>What somebody would point at in a picture. Nobody draws on the pictures of the dead.</summary>
     static Vector2? Subject(string footage) => footage switch
     {
-        "massacre" or "gallows" => null, "mutiny" => new(.72f, .42f), "pirate" => new(.52f, .37f), "bribe" => new(.51f, .54f), "boarding" => new(.38f, .42f), "relief" => new(.62f, .52f), "plague" => new(.58f, .50f), "guest" => new(.50f, .46f), "ice" => new(.17f, .46f), "strike_1" => new(.48f, .52f), "strike_2" => new(.52f, .60f),
-        "uprising_2" => new(.52f, .32f), "refuge" => new(.55f, .50f), "mine_1" => new(.52f, .32f), "mine_2" => new(.50f, .60f), "base" => new(.51f, .46f), _ => new(.5f, .42f),
+        "massacre" or "gallows" => null, "mutiny" => new(.53f, .49f), "pirate" => new(.50f, .30f), "bribe" => new(.44f, .50f), "boarding" => new(.45f, .48f), "relief" => new(.56f, .58f), "plague" => new(.35f, .60f), "guest" => new(.53f, .47f), "ice" => new(.54f, .42f), "strike_1" => new(.55f, .48f), "strike_2" => new(.47f, .39f),
+        "uprising_2" => new(.50f, .38f), "refuge" => new(.53f, .65f), "mine_1" => new(.40f, .50f), "mine_2" => new(.53f, .65f), "base" => new(.51f, .46f), "duel_1" or "duel_2" => new(.54f, .33f), "kneel" => new(.42f, .55f), "ceremony" => new(.49f, .60f), _ => new(.5f, .42f),
     };
 
     /// <summary>The score: a duel round by round, or, when nobody fought, the best blades of the season as everybody knows them.</summary>
