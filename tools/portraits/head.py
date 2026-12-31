@@ -75,7 +75,7 @@ def face(p):
     return proportion(p, T)
 
 # What a painter measures with the thumb: parts of the height of the head from chin to crown. (women from, to, men from, to, lever that moves it)
-RATIO = dict(eyes=(.488, .520, .496, .532, "own-crown"), width=(.628, .692, .630, .735, "head-scale-horiz"), chin=(.162, .203, .166, .208, "chin-height"), lips=(.047, .074, .047, .074, "mouth-trans-up"), mouth=(.134, .180, .143, .215, "mouth-scale-horiz"), jaw=(.375, .465, .455, .565, "chin-bones"), neck=(.415, .485, .530, .680, "neck-scale-horiz"))
+RATIO = dict(eyes=(.488, .520, .496, .532, "own-crown"), width=(.628, .692, .630, .735, "head-scale-horiz"), chin=(.162, .203, .166, .208, "chin-height"), lips=(.047, .074, .047, .074, "mouth-trans-up"), mouth=(.134, .180, .143, .215, "mouth-scale-horiz"), jaw=(.365, .440, .455, .565, "chin-bones"), neck=(.415, .485, .530, .680, "neck-scale-horiz"))
 def ratios(T):
     v, M = base.shape(T), base.MARKS; c = v[M["chin"], 2]; h = v[:base.BODY, 2].max() - c; x = lambda n: 2 * abs(v[M[n], 0]) / h; z = lambda i: (v[i, 2].mean() - c) / h; m = z([M["mouth"]])
     return np.array([z(base.group("helper-l-eye")), x("skull_side_l"), m, z([M["nose_base"]]) - m, x("mouth_l"), x("jaw_l"), x("neck_side_l")])
@@ -127,7 +127,7 @@ def build(p, mood="loyal", level=3, dress=None, under=None):
     N = finemesh.normals(P, F); s = p.seed * 101
     old = np.clip((p.years * .4 + p.age * .6 - 26) / 41, 0, 1.15); base_folds = dict(brow=.10 + .9 * old ** 1.2, glabella=.75 * old, root=.4 * old, crow=1.05 * old ** 1.1, under=.95 * old, tear=.25 + .6 * old, nose=.18 + .62 * old, mouth=.62 * old ** 1.5, chin=.48 + .25 * old, cheek=.55 * old ** 2 * (1 - p.weight), neck=.75 * old, lip=.8 * old ** 2)
     if not p.male: base_folds = {k: v * (.52 + .55 * min(old, .7)) for k, v in base_folds.items()}
-    names = {k: base_folds.get(k, base_folds.get(k.rstrip("0123456789"), 0)) + p.folds.get(k, p.folds.get(k.rstrip("0123456789"), 0)) + more.get(k, more.get(k.rstrip("0123456789"), 0)) * (.55 + .45 * old) for k in skin.FOLDS}
+    names = {k: base_folds.get(k, base_folds.get(k.rstrip("0123456789"), 0)) + p.folds.get(k, p.folds.get(k.rstrip("0123456789"), 0)) + more.get(k, more.get(k.rstrip("0123456789"), 0)) * (.55 + .45 * old) * (1 if p.male else .75) for k in skin.FOLDS}
     key = np.minimum(np.linalg.norm(m.fine(co) - eyes.ball(co, "l")[0], axis=1) - eyes.ball(co, "l")[1], np.linalg.norm(P - eyes.ball(co, "r")[0], axis=1) - eyes.ball(co, "r")[1]) * 1000
     d = skin.folds(m, names, s) + skin.texture(m, p.years, .55 if p.flawless else 1 + .5 * p.weather, s) * smooth(.5, 3, key); col, rough, deep = skin.paint(m, p, key, s); tone = lin(p.skin)
     if under is not None: col = col * (1 - under[0][:, None]) + under[1] * under[0][:, None]
