@@ -12,7 +12,7 @@ namespace RedRising;
 public partial class MapStage
 {
     /// <summary>The reels of one film. The first of them can be an opening, such as the blessing before an Iron Rain, that one click skips as a whole.</summary>
-    sealed record Film(IReadOnlyList<Reel> Reels, int Opening = 0) { public float Length => Reels.Sum(r => r.Length); }
+    sealed record Film(IReadOnlyList<Reel> Reels, int Opening = 0) { public float Length => Reels.Sum(r => r.Length); public FilmWarm.Kind Made => Reels.Aggregate(default(FilmWarm.Kind), (all, r) => all | r.Made); }
 
     int reel = -1; bool filming; float waited; ColorRect dark = null!; FilmFrame frame = null!; readonly List<CanvasItem> hidden = []; Reel? Running => filming && act?.Reels is { } f && reel >= 0 && reel < f.Reels.Count ? f.Reels[reel] : null;
 
@@ -55,10 +55,10 @@ public partial class MapStage
     void RunFilm(float dt)
     {
         var film = act!.Reels!; float t = actTime - Lead, start = 0; int now = 0; while (now < film.Reels.Count && t >= start + film.Reels[now].Length) start += film.Reels[now++].Length;
-        if (!filming && t >= Dusk && now < film.Reels.Count && !film.Reels[now].Ready())
+        if (!filming && t >= Dusk && now < film.Reels.Count && (film.Reels[now].Ready(), FilmWarm.Knows(film.Made)) is var (there, known) && !(there && known))
         {
-            // The map stays in the picture until the film can begin. If that takes more than a moment, the title comes first. Nobody has to wait for ever.
-            waited += dt; Dim(0); actTime = Lead + (now == 0 ? Dusk : start); if (waited > 9) { waited = 0; actTime = Lead + start + film.Reels[now].Length; frame.Leave(); } else if (waited > .3f) { MoveChild(frame, -1); MoveChild(live, -1); frame.Show(film.Reels[now], 0, false, dt, film.Reels); } return;
+            // The map stays in the picture until the film can begin. If that takes more than a moment, the title comes first. Nobody has to wait for ever, except for a graphics card that meets its first film.
+            waited = known ? waited + dt : Math.Min(waited + dt, 1); Dim(0); actTime = Lead + (now == 0 ? Dusk : start); if (waited > 9) { waited = 0; actTime = Lead + start + film.Reels[now].Length; frame.Leave(); } else if (waited > .3f) { MoveChild(frame, -1); MoveChild(live, -1); frame.Show(film.Reels[now], 0, false, dt, film.Reels); } return;
         }
         if (t < 0) { Dim(MapGeo.Smooth(Dusk + .02f, -.04f, t)); return; }
         if (now == film.Reels.Count) { float over = t - start; if (reel != now) { EndFilm(); reel = now; live.Outcome(); } Dim(MapGeo.Smooth(.40f, 0, over)); return; }

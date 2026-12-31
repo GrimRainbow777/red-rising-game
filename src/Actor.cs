@@ -50,7 +50,10 @@ public readonly record struct Posture(Vector3 LegL, Vector3 LegR, Vector4 ArmL, 
 public partial class Actor : Node3D
 {
     static readonly Dictionary<string, (float K, float Shoulder)> builds = []; static Shader? shader; static ArrayMesh? razor;
-    readonly ShaderMaterial skin = new(); readonly float tall, shoulder; readonly Node3D hand = new(); readonly StandardMaterial3D steel = new() { AlbedoColor = new("cfd6e2"), Metallic = .9f, Roughness = .18f, EmissionEnabled = true, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+    /// <summary>The shader of all leads, and the steel of their razors. FilmWarm prepares both.</summary>
+    public static Shader Lead => shader ??= new Shader { Code = "#define ACTOR\n" + GD.Load<Shader>("res://assets/shaders/town_figure.gdshader").Code };
+    public static StandardMaterial3D Steel() => new() { AlbedoColor = new("cfd6e2"), Metallic = .9f, Roughness = .18f, EmissionEnabled = true, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+    readonly ShaderMaterial skin = new(); readonly float tall, shoulder; readonly Node3D hand = new(); readonly StandardMaterial3D steel = Steel();
     /// <summary>The height of the middle of the face, and where the hands are, in the space of the scene.</summary>
     public Vector3 Head => Transform * new Vector3(0, (1.62f - pose.Drop) * tall, .06f); public Vector3 Right => Transform * Hand(-1); public Vector3 Left => Transform * Hand(1); Posture pose = Posture.Stands;
     /// <summary>Where a wreath sits on the head, however the head is held.</summary>
@@ -68,7 +71,7 @@ public partial class Actor : Node3D
     /// <param name="own">Tells two people with the same figure apart: hair, and what they wear.</param>
     public Actor(string figure, Color paint, float own = .5f, bool armed = false)
     {
-        figure = Wardrobe.Model(figure); var mesh = CityParts.Get(figure).Near; (tall, shoulder) = Build(figure, mesh); shader ??= new Shader { Code = "#define ACTOR\n" + GD.Load<Shader>("res://assets/shaders/town_figure.gdshader").Code }; skin.Shader = shader;
+        figure = Wardrobe.Model(figure); var mesh = CityParts.Get(figure).Near; (tall, shoulder) = Build(figure, mesh); skin.Shader = Lead;
         skin.SetShaderParameter("sigils", GD.Load<Texture2D>("res://assets/city/sigils.png")); skin.SetShaderParameter("noise", GD.Load<Texture2D>("res://assets/cityview/noise.png")); skin.SetShaderParameter("paint", paint); skin.SetShaderParameter("self", own);
         AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = skin, CustomAabb = new(new(-3, -1, -3), new(6, 5, 6)) }); if (armed) { AddChild(hand); hand.AddChild(new MeshInstance3D { Mesh = razor ??= Razor(), MaterialOverride = steel }); } Take(Posture.Stands);
     }
