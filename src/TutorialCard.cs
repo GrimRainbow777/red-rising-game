@@ -46,8 +46,8 @@ public partial class GuideCard : PanelContainer
         public Steps(int at, int of, int wide) { (this.at, this.of) = (at, Math.Max(1, of)); CustomMinimumSize = new(wide, 10); MouseFilter = MouseFilterEnum.Ignore; }
         public override void _Draw()
         {
-            float w = MathF.Floor((Size.X - 2) / 4) * 4, done = w * at / of, next = w * (at + 1) / of; for (float x = 0; x <= w; x += 4) DrawRect(new(x, 4, 1, 5), x < done ? Ui.Text : x < next ? Ui.Accent : new(1, 1, 1, .26f));
-            for (int i = 0; i <= of; i++) { float x = MathF.Round(w * i / of / 4) * 4; DrawRect(new(x, 0, 1, 9), i <= at ? Ui.Text : i == at + 1 ? Ui.Accent : new(1, 1, 1, .4f)); }
+            float w = MathF.Floor((Size.X - 2) / 4) * 4, done = w * at / of, next = w * (at + 1) / of; for (float x = 0; x <= w; x += 4) DrawRect(new(x, 4, Ui.Hair, 5), x < done ? Ui.Text : x < next ? Ui.Accent : new(1, 1, 1, .26f));
+            for (int i = 0; i <= of; i++) { float x = MathF.Round(w * i / of / 4) * 4; DrawRect(new(x, 0, Ui.Hair, 9), i <= at ? Ui.Text : i == at + 1 ? Ui.Accent : new(1, 1, 1, .4f)); }
         }
     }
 }

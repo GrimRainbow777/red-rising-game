@@ -57,7 +57,7 @@ public partial class SidePanel : GamePanel
         // Without news nothing is rebuilt, because that would end a drag on the slider.
         bool moved = seen != V || region != Game.Selected; if (!moved && planned.SequenceEqual(Game.Orders)) return;
         if (seen != V) tabs.Clear();
-        if (moved) { before = seen == V ? region : -1; region = Game.Selected; }
+        if (moved) { before = seen == V ? region : -1; region = Game.Selected; brief = -1; }
         (seen, planned) = (V, [.. Game.Orders]); if (moved) Suggest();
         Rebuild(moved);
     }
@@ -71,20 +71,33 @@ public partial class SidePanel : GamePanel
     {
         int y = moved ? 0 : scroll.ScrollVertical; shown = null; pinned = false; head.Clear(); top.Clear(); body.Clear(); last.Clear(); Visible = region >= 0 || V.Mine.Any(); if (!Visible) return;
         if (region < 0) Overview(); else Province();
-        hold.Visible = body.GetChildCount() > 0; sill.Visible = last.GetChildCount() > 0; lid.AddThemeConstantOverride("margin_bottom", hold.Visible ? 0 : Foot); Fit(); Callable.From(() => { if (!IsInstanceValid(scroll) || !IsInstanceValid(sill)) return; scroll.ScrollVertical = y; if (sill.Visible || shown != null && !moved) Settle(moved ? null : shown); }).CallDeferred();
+        hold.Visible = body.GetChildCount() > 0; sill.Visible = last.GetChildCount() > 0; lid.AddThemeConstantOverride("margin_bottom", hold.Visible ? 0 : Foot); Fit(); Callable.From(() => { if (!IsInstanceValid(scroll) || !IsInstanceValid(sill)) return; scroll.ScrollVertical = y; if (sill.Visible || shown != null) Settle(shown, moved); }).CallDeferred();
         if (moved) { head.Appear(); top.Appear(); body.Appear(); last.Appear(); }
     }
 
-    /// <summary>What was just unfolded. It has to be seen, even where the list above it is long.</summary>
+    /// <summary>What was just unfolded, or is suggested for a province that was just picked. It has to be seen, even where the list above it is long.</summary>
     Control? shown;
-    async void Settle(Control? c)
+    /// <summary>The words about the place, and the province where they had to make room for the order.</summary>
+    Control? words; int brief = -1;
+    async void Settle(Control? c, bool moved)
     {
         // Words that run over several lines know their height only after a frame, and the list its length only after another one.
         async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
         await Frames(1); if (tight && sill.Visible) { full.Add((region, march != null)); sill.Visible = false; foreach (var x in last.GetChildren()) x.Reparent(body, false); Fit(); await Frames(1); } await Frames(1);
         // Of something taller than the list, the lower end counts, because the button is there.
-        if (c == null || !IsInstanceValid(c) || !c.IsInsideTree() || c != shown || c.GetParent() != body) return; float top = c.GlobalPosition.Y - body.GlobalPosition.Y, low = top + c.Size.Y + Foot, at = scroll.ScrollVertical;
-        float to = low - scroll.Size.Y; if (low - top <= scroll.Size.Y) to = Math.Min(top, Math.Max(at, to)); if (to > at + 1) CreateTween().TweenProperty(scroll, "scroll_vertical", (int)to, .16f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        bool Gone() => c == null || !IsInstanceValid(c) || !c.IsInsideTree() || c != shown || c.GetParent() != body; if (Gone()) return;
+        // Nobody should have to look for the button of an attack. The words about the place go first, and only what still does not fit is scrolled.
+        if (moved && Low() > scroll.Size.Y && IsInstanceValid(words) && words is { Visible: true }) { brief = region; words.Visible = false; Fit(); await Frames(2); if (Gone()) return; }
+        float Top() => c!.GlobalPosition.Y - body.GlobalPosition.Y; float Low() => Top() + c!.Size.Y + Foot; float top = Top(), low = Low(), at = scroll.ScrollVertical;
+        // Where only the empty foot is out of sight, nothing moves, because that would cut the first line.
+        float to = low - scroll.Size.Y; if (to <= Foot + 1) to = 0; if (low - top <= scroll.Size.Y) to = Math.Min(top, Math.Max(at, to));
+        // A line that would be cut through goes out of sight as a whole, and the few pixels for it are added below the list.
+        if (to > at)
+        {
+            to = body.GetChildren().OfType<Control>().SelectMany(x => x is VBoxContainer ? x.GetChildren().OfType<Control>().Prepend(x) : [x]).Select(x => x.GlobalPosition.Y - body.GlobalPosition.Y).Where(y => y >= to && y <= Math.Min(top, to + 36)).DefaultIfEmpty(to).Min();
+            int foot = under.GetThemeConstant("margin_bottom"); float most = body.Size.Y + foot - scroll.Size.Y; if (to > most) { under.AddThemeConstantOverride("margin_bottom", foot + (int)MathF.Ceiling(to - most)); await Frames(2); if (Gone()) return; }
+        }
+        if (moved) scroll.ScrollVertical = (int)Math.Max(at, to); else if (to > at + 1) CreateTween().TweenProperty(scroll, "scroll_vertical", (int)to, .16f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
     }
 
     /// <summary>Whether what comes next stays at the foot of the panel, below the list that scrolls.</summary>
@@ -120,7 +133,7 @@ public partial class SidePanel : GamePanel
         var info = Lore.Regions[region]; var world = Lore.Of(info.World); int owner = Here.Owner, photo = Photo, low = Prospect.Air + photo; const int left = 111, air = Prospect.Air; var view = head.Add(new Prospect(region, photo));
         // How you stand with them, on which world this is, and a crown where the highest seat of this match is claimed.
         var strip = view.Add(Kit.Row(0)); strip.Position = new(air, air); if (State(kind) is var (word, tone)) strip.Add(Plate(word, tone, tone == Blood ? Colors.White : Ui.Onyx));
-        var land = V.On(info.World).ToList(); var home = V.Rivals.Select(r => r.Id).Append(V.Me.Id).Where(h => Lore.HomeOf(h, V.Map)?.Contains(region) == true).Select(h => $"House {Lore.Of(h).Name} comes from here."); string about = $"^{world.Name}, {char.ToLower(world.Title[0])}{world.Title[1..]}\n{world.Text}\nYou hold {land.Count(r => V.IsMine(r.Id))} of its {land.Count} provinces. {Hud.Whole(info.World)}\n{string.Join("\n", home)}";
+        var land = V.On(info.World).ToList(); var home = V.Rivals.Select(r => r.Id).Append(V.Me.Id).Where(h => Lore.HomeOf(h, V.Map)?.Contains(region) == true).Select(h => $"House {Lore.Of(h).Name} comes from here."); string about = $"^{world.Name}, {char.ToLower(world.Title[0])}{world.Title[1..]}\n{world.Text}\nYou hold {land.Count(r => V.IsMine(r.Id))} of its {land.Count} provinces. {Hud.Whole(info.World)}{string.Concat(home.Select(h => "\n" + h))}";
         strip.Add(Rich(Plate(world.Name, new(Ui.Onyx, .8f), Ui.Text), about));
         if (region == V.Throne) { var seat = new PanelContainer { MouseFilter = MouseFilterEnum.Pass }; seat.AddThemeStyleboxOverride("panel", Kit.Shared("seat", () => { var b = Ui.Box(new(Ui.Onyx, .8f)); b.ContentMarginRight = 9; return b; })); seat.Add(Kit.Icon("citadel", 18, Ui.Warn)); strip.Add(Rich(seat, $"{GameScreen.Upper(V.Prize)}\nIt is claimed from here. Hold this province and {V.ClaimRegions} in all, with {Balance.ClaimStanding:0} standing and willing Golds. Then keep them for {V.ClaimHold} turns.")); }
         var doors = view.Add(Kit.Row(0)); if (region != Game.City) doors.Add(Door("city", () => Game.EnterCity(region), $"Visit\nFly down and see {Lore.InText(region)} from close by.\nKey: V")); doors.Add(Door("close", () => Game.Select(-1), "Close\nEsc")); doors.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight, LayoutPresetMode.Minsize, air); doors.GrowHorizontal = GrowDirection.Begin;
@@ -128,8 +141,8 @@ public partial class SidePanel : GamePanel
 
         // The badge hangs over the frame. What can be seen of it has always the same height, whatever air its own picture leaves around it.
         const int hang = 80, over = 30; var crest = OwnerBadge(owner, 90, region); var (crown, tip) = crest is TextureRect t ? Prospect.Span(t.Texture) : Pennon.Span; float badge = Math.Min(98, hang / (tip - crown)); var pin = view.Add(new Control { Size = new(badge, badge), Position = new(62 - badge / 2, low - over - badge * crown) }.Quiet()); pin.Add(crest).Fill();
-        // Long names get a smaller size, so that none is cut.
-        float room = GameScreen.RightWidth - 2 - left - 10; int size = 28; while (size > 18 && Ui.Title.GetStringSize(info.Name, fontSize: size).X > room) size--;
+        // Long names get a smaller size, so that they end where the words below them end.
+        float room = GameScreen.RightWidth - 2 - left - 18; int size = 28; while (size > 18 && Ui.Title.GetStringSize(info.Name, fontSize: size).X > room) size--;
         var name = view.Add(Kit.Label(info.Name, size, Ui.Text, Ui.Title)); name.Position = new(left - 1, low + 4); name.Size = new(room, 32);
         string whose = owner == V.Seat ? "Yours." : (owner == Region.Minor ? GameScreen.Upper(Lore.Holder(region)) : Game.OwnerName(region)) + "."; bool tight = Ui.Semi.GetStringSize(whose + info.Kind, fontSize: 15).X > room - 8;
         var line = Kit.Row(5); line.Add(Kit.Label(whose, 15, owner >= 0 ? Ui.Ink(Game.HouseOf(owner)) : owner == Region.Rebels ? Hud.Rebel : Ui.Text, tight ? Ui.CondSemi : Ui.Semi)); line.Add(Kit.Label(info.Kind, 15, Ui.Dim, tight ? Ui.Cond : Ui.Body)).Grow().TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -150,6 +163,8 @@ public partial class SidePanel : GamePanel
         get
         {
             bool mine = V.IsMine(region); int more = (V.Me.TriumphAt == region && !V.Over ? 134 : Lines(Lore.Regions[region].Text) * 20) + (region == Lore.Phobos && mine ? 70 : 0) + (region == Lore.SouthernIce ? 44 : region != Lore.Phobos && Balance.Perk(region, mine) != null ? 28 : 0);
+            // Where two or more columns can march, each has its line in the list, and one more line tells what they can do together. The button below must not sink out of sight.
+            int near = mine ? 0 : V.Links(region).Count(V.IsMine); if (near > 1) more += near * 32;
             return Math.Clamp((mine ? 282 - V.Links(region).Count() * 32 : Here.Owner == Region.Minor ? 126 : 146) - more, Prospect.Low, Prospect.Tall);
         }
     }
@@ -169,9 +184,9 @@ public partial class SidePanel : GamePanel
     void Words()
     {
         // A city that waits for a Triumph needs the room for something else.
-        bool waits = V.Me.TriumphAt == region && !V.Over; var plans = Plans(); if (plans == null && waits) return; string text = Lore.Regions[region].Text; var words = top.Add(Kit.Pad(0, 0, 0, 0)).Min(0, waits ? 0 : Lines(text) * 20 - 2);
-        if (plans != null) { words.Add(plans); return; }
-        var l = words.Add(Kit.Label(text, 14, new("c9cacd"), Ui.Serif, true)); l.AddThemeConstantOverride("line_spacing", 20 - (int)MathF.Round(Ui.Serif.GetHeight(14))); l.VerticalAlignment = VerticalAlignment.Top;
+        bool waits = V.Me.TriumphAt == region && !V.Over; var plans = Plans(); if (plans == null && (waits || brief == region)) return; string text = Lore.Regions[region].Text; var place = top.Add(Kit.Pad(0, 0, 0, 0)).Min(0, waits || brief == region ? 0 : Lines(text) * 20 - 2); words = plans == null ? place : null;
+        if (plans != null) { place.Add(plans); return; }
+        var l = place.Add(Kit.Label(text, 14, new("c9cacd"), Ui.Serif, true)); l.AddThemeConstantOverride("line_spacing", 20 - (int)MathF.Round(Ui.Serif.GetHeight(14))); l.VerticalAlignment = VerticalAlignment.Top;
     }
     static int Lines(string text) => (int)MathF.Round(Ui.Serif.GetMultilineStringSize(text, HorizontalAlignment.Left, Wide, 14).Y / Ui.Serif.GetHeight(14));
 

@@ -32,9 +32,9 @@ public partial class HudOrders : GamePanel
     void Commands(Container row, int left)
     {
         var v = Game.V; int all = Balance.Commands(v), n = v.Mine.Count(), plain = Balance.Commands(v.Me, false, 0), copper = v.Me.Mood(Caste.Copper).Obedience >= Obedience.Striking ? -1 : 0; bool throne = v.IsMine(v.Throne);
-        var t = row.Add(new Tile(() => { }, " ", 6, 0) { Name = "commands", MouseDefaultCursorShape = CursorShape.Help, Ledger = () => Hud.Ledger("Commands",
+        var t = row.Add(new Tile(() => { }, " ", 6, 0) { Name = "commands", Ledger = () => Hud.Ledger("Commands",
             [(plain - copper, "for every House"), (throne ? 1 : 0, "for holding " + Lore.InText(v.Throne)), (Balance.Commands(v.Me, false, n) - plain, $"for every {Balance.ProvincesPerCommand} provinces"), (copper, "because the Coppers do not work"), (left - all, "used by the orders of this turn")],
-            "", "What you can do in one turn. Most orders take one command. Commands you do not use are lost.") }).Mid(); var r = t.Body.Min(0, 24).Add(Kit.Row(10)); r.Add(new Bars(all, left, Ui.Accent, new(1, 1, 1, .2f)));
+            "", "What you can do in one turn. Most orders take one command. Commands you do not use are lost.") }.Explains(Game)).Mid(); var r = t.Body.Min(0, 24).Add(Kit.Row(10)); r.Add(new Bars(all, left, Ui.Accent, new(1, 1, 1, .2f)));
         r.Add(Hud.Label(left == 0 ? "all commands used" : $"{left} of {all} commands left", 15, Ui.Dim));
     }
 
@@ -42,15 +42,28 @@ public partial class HudOrders : GamePanel
     void Hint(Container col)
     {
         if (Game.Guide?.Shows("hint") == false) { col.Add(Hud.Label("What you plan for this turn stands here.", 16, Ui.Dim)).Grow(true, true); return; }
-        var v = Game.V; var worst = Enum.GetValues<Caste>().MinBy(c => v.Me.Mood(c).Hold); var state = v.Me.Mood(worst).Obedience; (string Icon, Color Ink, string Text, string More, Action Go)? hint = null;
+        var v = Game.V; var worst = Enum.GetValues<Caste>().MinBy(c => v.Me.Mood(c).Hold); var state = v.Me.Mood(worst).Obedience; bool golds = v.Me.Mood(Caste.Gold).Obedience != Obedience.Willing; (string Icon, Color Ink, string Text, string More, Action Go)? hint = null;
         // Slow Golds stand in the way of the claim. The others can wait until they strike.
         void People(Caste c, string how) => hint = (c.ToString().ToLower(), Ui.Of(c), $"Your {c}s {how}.", "Win them back with a favor, or with fear.", () => Game.Get<HudColors>().Show(c));
-        if (state >= Obedience.Striking) People(worst, state == Obedience.Striking ? "are on strike" : "defy you");
-        else if (v.Mine.FirstOrDefault(r => v.Me.Strikes(r.Id)) is { } idle) hint = ("strike", Ui.Warn, $"Nobody works {Lore.Where(idle.Id)}.", "Relief ends a strike at once.", () => Game.Select(idle.Id, true));
+        // The claim of a rival ends the match, so nothing else comes before it. After it comes a province that is about to be lost, and only then a strike.
+        var risk = Game.Get<SidePanel>().Threat(); var home = v.Mine.OrderByDescending(r => r.Troops == 0).ThenByDescending(r => r.Troops).FirstOrDefault(r => Game.Why(new Order(OrderKind.Recruit) { Region = r.Id, Amount = 3 }) == null);
+        if (v.Rivals.FirstOrDefault(r => r.Claiming) is { } crown) hint = ("claim", Ui.Ink(crown.Id), $"{Game.HouseName(crown.Seat)} wins in {Math.Max(1, crown.ClaimHold - crown.ClaimTurns)} {(crown.ClaimHold - crown.ClaimTurns > 1 ? "turns" : "turn")}.", $"{(crown.Relation == Relation.War ? "" : "Declare war. ")}Take {Lore.InText(v.Throne)}, or {HudGoal.Many(v, crown)}.", () =>
+        {
+            // The easier of the two ways is the one to look at.
+            var side = Game.Get<SidePanel>(); var open = side.Reach(crown.Relation != Relation.War).Where(x => v.Regions[x.Id].Owner == crown.Seat).Select(x => x.Id).ToList(); side.Aim(open.Count == 0 || open.Contains(v.Throne) ? v.Throne : open[0]);
+        });
+        else if (risk == null && state >= Obedience.Striking) People(worst, state == Obedience.Striking ? "are on strike" : "defy you");
+        else if (risk == null && v.Mine.FirstOrDefault(r => v.Me.Strikes(r.Id)) is { } idle) hint = ("strike", Ui.Warn, $"Nobody works {Lore.Where(idle.Id)}.", "Relief ends a strike at once.", () => Game.Get<SidePanel>().Tend(idle.Id, false));
+        else if (risk is { } threat) hint = threat.Foe == v.Seat ? ("uprising", Ui.RebelRed, $"{GameScreen.Place(threat.Id)} may rise up any turn.", "Send relief, or crack down.", () => Game.Get<SidePanel>().Tend(threat.Id, false)) : ("fort", Ui.Bad, $"{Game.HouseName(threat.Foe)} can take {Lore.InText(threat.Id)}.", "Move legions there. New ones are ready next turn.", () => Game.Get<SidePanel>().Tend(threat.Id, true));
+        else if (golds && !v.Me.Claiming && v.IsMine(v.Throne) && v.Mine.Count() >= v.ClaimRegions && v.Me.Standing >= Balance.ClaimStanding) hint = ("gold", Ui.Of(Caste.Gold), "Only your Golds keep you from the claim.", "Win them back with a favor, or with fear.", () => Game.Get<HudColors>().Show(Caste.Gold));
         else if (v.Me.TriumphAt >= 0) hint = ("triumph", Ui.Warn, $"{GameScreen.Place(v.Me.TriumphAt)} waits for your Triumph.", "It would raise your standing.", () => Game.Select(v.Me.TriumphAt, true));
-        else if (Game.Get<SidePanel>().Reach() is [var weak, ..]) hint = ("attack", Ui.Accent, $"{GameScreen.Place(weak.Id)} can be taken this turn.", "Click here to see it on the map.", () => Game.Select(weak.Id, true));
-        else if (v.Me.Mood(Caste.Gold).Obedience != Obedience.Willing) People(Caste.Gold, "are slowing down");
-        else if (v.Mine.OrderByDescending(r => r.Troops).FirstOrDefault(r => Game.Why(new Order(OrderKind.Recruit) { Region = r.Id, Amount = 3 }) == null) is { } home) hint = ("recruit", Ui.Accent, "No neighbor is weak enough to attack yet.", "Raise legions first.", () => Game.Select(home.Id, true));
+        else if (Game.Get<SidePanel>().Reach() is [var weak, ..]) hint = ("attack", Ui.Accent, $"{GameScreen.Place(weak.Id)} can be taken this turn.", "Click here to see it on the map.", () => Game.Get<SidePanel>().Aim(weak.Id));
+        else if (golds) People(Caste.Gold, "are slowing down");
+        else if (home is { Troops: 0 }) hint = ("recruit", Ui.Accent, $"Nobody guards {Lore.InText(home.Id)}.", "Raise legions there first.", () => Game.Get<SidePanel>().Tend(home.Id, true));
+        else if (Game.Get<SidePanel>().Reach(true) is [var calm, ..]) hint = ("war", Ui.Accent, $"You are strong enough to take {Lore.InText(calm.Id)}.", "Declare war first. You can attack on the same turn.", () => Game.Get<SidePanel>().Aim(calm.Id));
+        else if (home != null) hint = ("recruit", Ui.Accent, "No neighbor is weak enough to attack yet.", "Raise legions first.", () => Game.Get<SidePanel>().Tend(home.Id, true));
+        // Whoever cannot pay for three legions often sits on helium-3 without knowing that it is worth something.
+        else if (Balance.SellPrice(v.Me) * v.Me.Helium >= 40) hint = ("helium", Ui.Accent, "You are short of credits.", "Luna buys your helium-3. Click here to sell some.", () => Game.Get<HudTop>().Trade());
         if (hint is not { } h) { var plain = col.Add(Kit.Col(-1)).Grow(true, true); plain.Alignment = BoxContainer.AlignmentMode.Center; plain.Add(Hud.Label("Nothing is planned yet.", 15, Ui.Text)); plain.Add(Hud.Label("Pick a province on the map, or a Color on the left.", 14, Ui.Dim)); return; }
         var t = col.Add(new Tile(h.Go, "Show me", 11, 2, new Color(1, 1, 1, .055f))); t.SizeFlagsVertical = SizeFlags.ExpandFill; var row = t.Body.Add(Kit.Row(12)); row.Add(Kit.Icon(h.Icon, 24, h.Ink)); var say = row.Add(Kit.Col(-3)).Grow().Mid(); say.Add(Hud.Label(h.Text, 15, Ui.Text, Ui.Medium)); say.Add(Hud.Label(h.More, 14, Ui.Dim)); row.Add(new Chevron()).Mid();
     }
@@ -85,7 +98,7 @@ public partial class HudEndTurn : GamePanel
         var tip = v.Over ? "Final result\nShows who won, and how every House did." : "End turn\nEvery House carries out its orders at the same time." + (soft ? $"\nYou have {left} {(left == 1 ? "command" : "commands")} left. Commands you do not use are lost." : "") + (claim ? $"\nYou could claim {v.Prize} now." : "") + "\nKey: Enter";
         var t = this.Add(new Tile(() => { if (v.Over) Dialogs.End(Game); else Game.EndTurn(); }, tip, 0, 0));
         foreach (var s in new[] { "normal", "hover", "pressed" }) t.AddThemeStyleboxOverride(s, Kit.Shared($"end {s} {soft}", () => soft ? Ui.Box(s == "hover" ? new("25241f") : s == "pressed" ? Ui.Panel : Ui.Glass, 0, Ui.Accent, 2) : Ui.Box(s == "hover" ? Ui.Accent.Lightened(.25f) : s == "pressed" ? Ui.Accent.Darkened(.15f) : Ui.Accent)));
-        t.Draw += () => t.DrawRect(new Rect2(new(5.5f, 5.5f), t.Size - new Vector2(11, 11)), new(ink, soft ? .5f : .6f), false, 1);
+        t.Draw += () => t.DrawRect(new Rect2(new(5.5f, 5.5f), t.Size - new Vector2(11, 11)), new(ink, soft ? .5f : .6f), false, Ui.Hair);
         // The line of words keeps its place whether there is something to say or not.
         var row = t.Body.Add(Kit.Pad(14, 0, 12, 0)).Add(Kit.Row(10)); row.Add(new Wings { Ink = ink, Lit = ink, Back = Colors.Transparent, Radius = 26, Reach = 27 }.Min(100)).Quiet(); var col = row.Add(Kit.Col(0)).Mid(); col.Add(Hud.Label(v.Over ? "Result" : "End turn", 22, soft ? Ui.Text : ink, Ui.Title));
         col.Add(Hud.Label(v.Over ? "How every House did" : soft ? $"{left} {(left == 1 ? "command" : "commands")} left" : claim ? "You could claim the seat" : "All commands used", 15, soft ? Ui.Accent : ink, Hud.Tight ? Ui.CondSemi : Ui.Medium));

@@ -36,7 +36,7 @@ public partial class Arch : Control
             bool lit = share >= 0 && up <= share + .001f, danger = mark >= 0 && Math.Abs(up - mark) < 1f / n;
             DrawLine(at, at + way * (danger ? 10 : lit ? 7 : share < 0 ? 4 : 5), danger ? Ui.Text : lit ? tone : new(1, 1, 1, .2f), lit || danger ? 2 : 1.3f, true);
         }
-        DrawLine(new(c.X - r - 8, c.Y + side + 1), new(c.X - r + 1, c.Y + side + 1), Ui.Line, 1); DrawLine(new(c.X + r - 1, c.Y + side + 1), new(c.X + r + 8, c.Y + side + 1), Ui.Line, 1);
+        DrawLine(new(c.X - r - 8, c.Y + side + 1), new(c.X - r + 1, c.Y + side + 1), Ui.Line, Ui.Hair); DrawLine(new(c.X + r - 1, c.Y + side + 1), new(c.X + r + 8, c.Y + side + 1), Ui.Line, Ui.Hair);
     }
 }
 
@@ -86,7 +86,7 @@ public partial class SlimRow : ActionRow
         row.Add(Kit.Label(title, 16, no ? Ui.Dim : Ui.Text, Ui.Medium)).Quiet();
         // The reason why not stands where the effect and the price would be. What has no room there only stands in the tooltip.
         string say = framed && !planned ? "" : problem ?? effect; bool fits = room - (room > 200 ? 118 : 84) - Ui.Medium.GetStringSize(title, fontSize: 16).X > Ui.Cond.GetStringSize(say, fontSize: 15).X; if (!fits) say = planned ? "Planned" : "";
-        var l = row.Add(Kit.Label(say, 15, Ui.Dim, Ui.Cond)).Quiet().Grow(); l.HorizontalAlignment = HorizontalAlignment.Right; l.ClipText = true; l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        var l = row.Add(Kit.Label(say, 15, Ui.Dim, Ui.Cond)).Quiet().Grow(); l.HorizontalAlignment = HorizontalAlignment.Right; l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         if (planned) RichTip.Etch(row); else if (say == "" || !no) row.Add(OrderRow.Bill(price, g, no));
     }
 }
@@ -152,7 +152,7 @@ public partial class Fence : Control
     {
         if (Size.Y < 8) return; var c = Size / 2; float r = Size.Y / 2 - 3; var thin = new Color(1, 1, 1, .2f); var faint = new Color(1, 1, 1, .11f); float q = r * .7071f;
         DrawArc(c, r, 0, Mathf.Tau, 72, thin, 1, true); DrawPolyline([c + new Vector2(-q, -q), c + new Vector2(q, -q), c + new Vector2(q, q), c + new Vector2(-q, q), c + new Vector2(-q, -q)], faint, 1, true);
-        DrawLine(c + new Vector2(-q, -q), c + new Vector2(q, q), faint, 1, true); DrawLine(c + new Vector2(-q, q), c + new Vector2(q, -q), faint, 1, true); DrawLine(c + new Vector2(-r * 1.3f, 0), c + new Vector2(r * 1.3f, 0), faint, 1); DrawLine(c + new Vector2(0, -r), c + new Vector2(0, r), faint, 1);
+        DrawLine(c + new Vector2(-q, -q), c + new Vector2(q, q), faint, 1, true); DrawLine(c + new Vector2(-q, q), c + new Vector2(q, -q), faint, 1, true); DrawLine(c + new Vector2(-r * 1.3f, 0), c + new Vector2(r * 1.3f, 0), faint, Ui.Hair); DrawLine(c + new Vector2(0, -r), c + new Vector2(0, r), faint, Ui.Hair);
         for (int i = 0; i < 36; i++) { var d = Vector2.Right.Rotated(i * Mathf.Tau / 36); DrawLine(c + d * r, c + d * (r - (i % 9 == 0 ? 6 : 3)), thin, 1, true); }
         Way(theirs, 1, foe, false); Way(mine, -1, ours, sure); foreach (int s in new[] { -1, 1 }) { var foot = c + new Vector2(s * r * 1.12f, 0); DrawCircle(foot, 4.5f, Ui.Onyx, true, -1, true); DrawCircle(foot, 3.2f, s < 0 ? ours : foe, true, -1, true); }
         void Way(char stance, int side, Color ink, bool whole)
@@ -179,7 +179,7 @@ public partial class Gauge : Control
         float x = Column + 8, w = Size.X - x - 2, y = Size.Y / 2, at = x + w * (float)(Need / Full); var line = new Color(1, 1, 1, .5f);
         if (Head) { DrawString(Ui.Cond, new(Math.Min(at - Ui.Cond.GetStringSize(Text, fontSize: 14).X / 2, Size.X - Ui.Cond.GetStringSize(Text, fontSize: 14).X), Size.Y - 11), Text, fontSize: 14, modulate: Ui.Dim); DrawColoredPolygon([new(at - 4, Size.Y - 7), new(at + 4, Size.Y - 7), new(at, Size.Y)], Ui.Text); return; }
         string n = Hud.Points(Value); DrawString(Ui.CondBold, new(Column - Ui.CondBold.GetStringSize(n, fontSize: 22).X, y + 8), n, fontSize: 22, modulate: Strong ? Ui.Text : new("cfd0d2"));
-        DrawRect(new(x, y - 3, w, 6), new(1, 1, 1, .13f)); DrawRect(new(x, y - 3, w * (float)Math.Clamp(Value / Full, 0, 1), 6), Ink); for (float t = 0; t < Size.Y; t += 5) DrawLine(new(at, t), new(at, Math.Min(Size.Y, t + 2.5f)), line, 1);
+        DrawRect(new(x, y - 3, w, 6), new(1, 1, 1, .13f)); DrawRect(new(x, y - 3, w * (float)Math.Clamp(Value / Full, 0, 1), 6), Ink); for (float t = 0; t < Size.Y; t += 5) DrawLine(new(at, t), new(at, Math.Min(Size.Y, t + 2.5f)), line, Ui.Hair);
     }
 }
 

@@ -128,7 +128,7 @@ public static partial class Balance
     {
         var w = Lore.Regions[region].World; string world = Lore.Of(w).InText; List<(bool, string, string)> list = [];
         if (w == World.Luna && v.HomeFleet) list.Add((false, "The Sovereign's home fleet is gone", "The Sovereign's home fleet guards Luna while the Praetorians hold the Citadel."));
-        else if (v.Worlds.Count() > 1) list.Add((v.Me.Orbit == w, $"Your fleet lies over {world}", $"Your fleet lies over {Lore.Of(v.Me.Orbit).InText}. Send it to {world} first."));
+        else if (v.Worlds.Count() > 1) list.Add((v.Me.Orbit == w, $"Your fleet lies over {world}", $"Send your fleet to {world} first."));
         list.Add((v.Me.Mood(Color.Blue).Obedience < Obedience.Striking, "The Blues are willing to fly", "The Blues refuse to fly."));
         list.Add((v.Me.RainReady <= v.Turn, "The fleet is ready", $"The fleet is refitting until turn {v.Me.RainReady}."));
         if (!v.Me.LongMatch) return list;
@@ -433,7 +433,7 @@ public static partial class Checker
             OrderKind.Suborn => v.Rival(o.House) is not { Alive: true } r1 || r1.Circle.FirstOrDefault(p => p.Id == o.Person) is not { } mark ? "Unknown person." : mark.GuestOf >= 0 ? "They are not at home."
                 : queued.Any(q => q.Kind == OrderKind.Suborn) ? "One bribe each turn." : null,
             OrderKind.Duel => v.Rival(o.House) is not { Alive: true } ? "Unknown House." : o.Choice is not (Balance.ToTheDeath or Balance.ToAYield) ? "Unknown terms." : !Duels.Known(o.Stances) ? "Unknown stance." : queued.Any(q => q.Kind == OrderKind.Duel) ? "One challenge each turn."
-                : me.DuelReady > v.Turn ? $"Your champion rests until turn {me.DuelReady}."
+                : me.DuelReady > v.Turn ? $"Champion rests until turn {me.DuelReady}."
                 : v.Rival(o.House)!.Relation == Relation.Truce ? "Not while a truce holds." : Pledged(v, queued, o.House) ? Agreed : me.Holder(Office.Heir) == null ? "Your champion is not at home." : v.Rival(o.House)!.Circle.Serving(Office.Heir) == null ? "Their champion is not at home." : null,
             OrderKind.DeclareWar => v.Rival(o.House) is not { Alive: true } r2 ? "Unknown House." : r2.Relation == Relation.War ? "Already at war."
                 : r2.Relation == Relation.Truce && o.Choice != Balance.BreakTruce ? $"A truce holds until turn {r2.TruceEnds}." : r2.Relation == Relation.Peace && o.Choice == Balance.BreakTruce ? "There is no truce to break." : queued.Any(q => q is { Kind: OrderKind.SendHome, Choice: Balance.GuestDead } && r2.Circle.Any(p => p.Id == q.Person)) ? "The death of their guest starts the war already." : queued.Any(q => q.Kind == OrderKind.DeclareWar && q.House == o.House) ? "Already ordered." : null,
@@ -500,7 +500,7 @@ public static partial class Checker
         int n = v.Mine.Count();
         if (n < v.ClaimRegions) return $"You need {v.ClaimRegions} provinces and hold {n}.";
         if (v.Me.Standing < Balance.ClaimStanding) return $"You need {Balance.ClaimStanding:0} standing.";
-        if (v.Me.Mood(Color.Gold).Obedience != Obedience.Willing) return "Your Golds are not behind you.";
+        if (v.Me.Mood(Color.Gold).Obedience != Obedience.Willing) return "Your Golds are not willing.";
         return null;
     }
 }

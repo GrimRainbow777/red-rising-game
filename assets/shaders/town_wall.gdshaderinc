@@ -14,6 +14,7 @@ uniform float anger = 0.0;                                   // how much the wal
 uniform sampler2D marks : repeat_disable, filter_linear_mipmap_anisotropic;   // four of those signs in a row
 #ifdef MOVING
 uniform float clearing = 0.0;                                // traffic that comes nearer than this to a high camera fades away
+uniform float melting = 40.0;                                // over so many meters. In a picture for the HC it is 0: there a car is whole or not there, because dots that stand still look torn
 varying float v_gap;
 #endif
 uniform float awake = 0.42;                                  // share of the windows that are lit at night
@@ -23,6 +24,7 @@ varying vec3 v_up;
 varying float v_base;
 varying float v_side;                                       // how far along its wall a point is from the middle of the house
 varying flat float v_layer;
+varying vec2 v_thin;                                        // half the width of a thin lamp as it is, and as it is drawn
 
 const float windows[32] = float[32](0., 0., 0., 2.02, 8.04, 4.04, 4.04, 4.04, 0., 0., 0., 4.04, 4.04, 0., 0., 3.01, 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 4.04, 0.);
 
@@ -32,7 +34,7 @@ const float windows[32] = float[32](0., 0., 0., 2.02, 8.04, 4.04, 4.04, 4.04, 0.
 
 void vertex() {
 	v_own = mix(INSTANCE_CUSTOM, vec4(1.0, 1.0, 1.0, 0.5), single);
-	v_layer = UV2.x;
+	v_layer = UV2.x; v_thin = vec2(1.0);
 	if (dot(NORMAL, NORMAL) < 0.01) NORMAL = vec3(0.0, 0.0, 1.0);   // the two sides of a cloth can cancel each other out
 	// The surfaces have no tangents of their own. Along a wall that is the level direction.
 	vec3 t = abs(NORMAL.y) < 0.9 ? normalize(cross(vec3(0.0, 1.0, 0.0), NORMAL)) : vec3(1.0, 0.0, 0.0);
@@ -48,6 +50,16 @@ void vertex() {
 	v_side = dot(v_at.xz - MODEL_MATRIX[3].xz, vec2(v_up.z, -v_up.x)); float harm = floor(v_own.a);
 	// What has burned has lost its top.
 	if (harm > 0.5 && single < 0.5) { float h = VERTEX.y; float cut = 9.0 + 16.0 * fract(v_own.a * 7.3) + 5.0 * sin(VERTEX.x * 0.9 + v_own.a * 9.0) + 4.0 * sin(VERTEX.z * 1.3); if (h > cut) VERTEX.y = cut + (h - cut) * 0.05; }
+	// A lamp is never drawn narrower than a pixel, or it would break into dashes. See tools/city/lamps.gd for what its UV holds. Shadows fall from it as it is.
+	if (abs(UV2.y) > 1.5 && UV2.x > 24.5 && UV2.x < 27.5 && PROJECTION_MATRIX[3][3] < 0.5) {
+		vec3 o = vec3(UV, 1.0 - abs(UV.x) - abs(UV.y)); if (o.z < 0.0) o.xy = (1.0 - abs(o.yx)) * vec2(o.x < 0.0 ? -1.0 : 1.0, o.y < 0.0 ? -1.0 : 1.0);
+		float far = abs(UV2.y) - 2.0; bool spot = UV2.y < 0.0, solid = far > 7.5; if (solid) far -= 8.0;
+		mat3 turn = mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX); vec3 at = (VIEW_MATRIX * vec4(v_at, 1.0)).xyz, eye = normalize(at), way = turn * (normalize(o) * far); float whole = length(way), pixel = max(-at.z, 0.0) / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);   // half of one, in meters
+		way -= eye * dot(way, eye);
+		if (!spot && !solid) { vec3 along = turn * cross(NORMAL, o); along = cross(eye, along); if (dot(along, along) > 1e-6) { along = normalize(along); way = along * dot(way, along); } whole = length(way); }   // a strip only grows across its line, and seen from the side it is thinner than it is
+		else whole *= spot ? 0.7 : 0.85;
+		if (whole < pixel) { v_thin = vec2(whole, pixel); if (spot) v_thin *= v_thin; VERTEX += inverse(turn) * (way * (v_thin.x < 0.03 * v_thin.y ? -1.0 : pixel / max(whole, 1e-5) - 1.0)); }   // with next to no light left it is not drawn at all
+	}
 #endif
 }
 
@@ -59,7 +71,7 @@ float room(vec2 at, vec3 d, float h) {
 
 void fragment() {
 #ifdef MOVING
-	if (clearing > 1.0 && v_gap < 40.0 * fract(dot(floor(FRAGCOORD.xy), vec2(0.754878, 0.569840)))) discard;
+	if (clearing > 1.0 && v_gap < melting * fract(dot(floor(FRAGCOORD.xy), vec2(0.754878, 0.569840)))) discard;
 #endif
 	int layer = int(v_layer + 0.5);
 	vec4 c = texture(sheet, vec3(UV, float(layer)));
@@ -101,11 +113,12 @@ void fragment() {
 		on = mix(on, awake * (0.35 + 1.3 * s * s), blur);
 		if (blur < 0.9 && night > 0.05 && layer != 15) { vec2 g = UV * grid, f = g - cell; vec3 e = -VIEW; on *= mix(room(vec2(f.x, 1.0 - f.y), vec3(dot(e, TANGENT), dot(e, BINORMAL), -dot(e, flat_n)), r) * 1.5, 1.0, blur); }
 		vec3 warm = mix(lamp_tint, vec3(1.0, 0.80, 0.55), fract(r * 7.1) * 0.7); warm = mix(warm, vec3(0.65, 0.82, 1.0), step(0.88, fract(r * 17.3)) * 0.8);
-		light = warm * on * glass * (0.30 + 1.0 * fract(r * 31.7) * fract(r * 31.7)) * night * 1.15;
+		light = warm * shine_of(on * glass * (0.30 + 1.0 * fract(r * 31.7) * fract(r * 31.7)) * night * 1.15);
 #ifdef MOVING
 		light *= 0.4;
 #endif
 	}
+	float thin = clamp(v_thin.x / max(v_thin.y, 1e-6), 0.0, 1.0);   // a thin lamp that is drawn wider has less light in every pixel, and by day it looks like the stone that it really leaves free
 	if (lamp) {
 		// Small signs and lamps glow by day a little and by night strongly.
 		vec3 g = layer == 30 ? c.rgb * 1.4 : layer == 27 ? c.rgb * vec3(1.0, 0.42, 0.36) : c.rgb;
@@ -113,12 +126,12 @@ void fragment() {
 #ifdef MOVING
 		light *= 0.55;
 #endif
-		col *= 0.4;
+		col = mix(vec3(0.5), col * 0.4, thin);
 		if (screen) { light = news_at(pane_at, pane_x, pane_y) * mix(0.95, 1.45, max(night, gloom)); col = light * 0.1; }
 	}
-	light += c.rgb * max(COLOR.b, 0.0) * mix(0.5, 2.2, night);
+	light += c.rgb * max(COLOR.b, 0.0) * mix(0.5, 2.2, night); light *= thin;
 	// The street lamps throw their light on the foot of every house.
-	light += c.rgb * tint * lamp_tint * (low * 0.30 * step(0.0, v_own.a) + 0.012) * night * shade;
+	light += c.rgb * tint * lamp_tint * shine_of((low * 0.30 * step(0.0, v_own.a) + 0.012) * night * shade);
 
 	if (harm > 0.5) {
 		float soot = smoothstep(0.25, 0.75, texture(noise, v_at.xz * 0.021 + v_at.y * 0.017).g + harm * 0.18);

@@ -27,7 +27,8 @@ void fragment() {
 	vec3 c = vec3(eye.x, 0.0, eye.y), d = vec3(at, 0.0) - c;
 	vec2 from = c.xz - vec2(0.0, -a - back);
 	float t = (a - dot(n, from)) / dot(n, d.xz); vec2 p = vec2(dot(along, from + t * d.xz) / side.x, t * d.y / side.y), uv = p + 0.5;
-	vec2 edge = (0.5 - abs(p)) * side, wide = max(fwidth(p) * side, vec2(1e-4)), cover = clamp(edge / wide + 0.5, 0.0, 1.0);
+	vec2 slope = fwidth(p), edge = (0.5 - abs(p)) * side, wide = max(slope * side, vec2(1e-4)), cover = clamp(edge / wide + 0.5, 0.0, 1.0);
+	cover *= step(max(slope.x, slope.y), 1.0);   // where the ray runs along the side one pixel would span more than all of it, and half of that pixel would be drawn as a line
 	vec2 step_x = dFdx(uv), step_y = dFdy(uv); vec2 size = vec2(textureSize(picture, 0)); float many = abs(step_x.x) * size.x;
 
 	// What goes wrong with the signal. A band of the picture slips sideways, the whole picture rolls, and lines waver.
@@ -60,5 +61,5 @@ void fragment() {
 
 	// A side that turns away shows less of its light, and least at its far end.
 	float faces = clamp(cos(turned), 0.0, 1.0), far = n.x > 0.0 ? uv.x : 1.0 - uv.x; col *= mix(0.80, 1.0, smoothstep(0.0, 0.9, faces)) * mix(1.0, 0.45, (1.0 - faces) * clamp(far, 0.0, 1.0));
-	COLOR = vec4(col, cover.x * cover.y * step(0.0, t));
+	COLOR = vec4(col, cover.x * cover.y * step(0.0, t) * COLOR.a);   // the alpha that comes in fades it with its window
 }

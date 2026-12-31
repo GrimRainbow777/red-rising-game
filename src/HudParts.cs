@@ -19,6 +19,8 @@ public partial class Tile : RichButton
         Paint("normal", lit ? Ui.Silver : rest); Paint("disabled", rest); Paint("hover", lit ? Colors.White : rest.Blend(new(1, 1, 1, .09f))); Paint("pressed", lit ? Ui.Silver.Darkened(.1f) : rest.Blend(new(1, 1, 1, .16f)));
         Body = this.Add(Kit.Pad(x, y, x, y)).Fill(); Body.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled; Body.MinimumSizeChanged += () => CustomMinimumSize = Body.GetCombinedMinimumSize();
     }
+    /// <summary>For a tile that only explains itself. Whoever clicks on it instead of resting on it gets the same sum on a card that stays open.</summary>
+    public Tile Explains(GameScreen g) { MouseDefaultCursorShape = CursorShape.Help; Pressed += () => card = Popover.Toggle(card, g, 336, () => IsInstanceValid(this) && IsInsideTree() ? this : null, c => c.Add(Ledger!())); return this; } static Popover? card;
     /// <summary>What is explained by an open card needs no tooltip that lies on top of it.</summary>
     public override string _GetTooltip(Vector2 atPosition) => Popover.Of(this) ? "" : TooltipText;
     public override GodotObject _MakeCustomTooltip(string text) => text == "" ? null! : Ledger is { } l ? RichTip.Etch(l()) : base._MakeCustomTooltip(text);

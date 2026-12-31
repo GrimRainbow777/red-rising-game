@@ -6,3 +6,5 @@ obj/
 *.user
 build/
 __pycache__/
+_tools/
+_portraits_tmp/

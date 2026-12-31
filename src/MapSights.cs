@@ -77,10 +77,10 @@ public partial class MapStage
         foreach (var s in posts)
         {
             if (shine > .02f && s.Moon == null && s.Works == null) { if (MapArt.Moon(s.Region) is { } look) moonsFar.AddChild(s.Moon = new MapBody(look, moon: true)); else if (MapStation.Orbital(s.Region) && MapStation.Named("hilda") is { } works) moonsFar.AddChild(s.Works = works); }
-            if (((Node3D?)s.Moon ?? s.Works) is not { } node) continue; float a = MathF.Atan2(belt.Centre.Z, belt.Centre.X) + MapGeo.Rad(s.Off); var centre = new Vector3(MathF.Cos(a), .02f, MathF.Sin(a)) * s.Orbit; var seen = back * centre; node.Visible = shine > .02f && seen.Z < -.1f; if (!node.Visible) continue; s.Spin += dt * .12f;
-            moonsFar.Transform = here; float size = s.Size * belt.Radius / belt.Size, dim = belt.InMatch ? 1 : .34f; var toSun = (here.Basis.Inverse() * -centre.Normalized() + new Vector3(0, .25f, .85f)).Normalized();
-            if (s.Moon is { } m) { m.Turn = new Projection { Bend = 1, Lon = -s.Spin * .6, Lat = .2 }; m.Hover = belt.Hover; m.Dim = dim; m.Light = shine; m.Stand(seen, size, Transform3D.Identity); m.Show(toSun, dt); }
-            else s.Works!.Stand(seen, Basis.FromEuler(new Vector3(.45f, 0, .35f), EulerOrder.Zxy) * new Basis(Vector3.Up, s.Spin), size, toSun, belt.Hover, dt, shine * dim);
+            if (((Node3D?)s.Moon ?? s.Works) is not { } node) continue; float a = MathF.Atan2(belt.Centre.Z, belt.Centre.X) + MapGeo.Rad(s.Off); var centre = new Vector3(MathF.Cos(a), .02f, MathF.Sin(a)) * s.Orbit; var seen = back * centre; float size = s.Size * belt.Radius / belt.Size, clear = shine * MapSolar.InFront(seen, size); node.Visible = clear > .02f; if (!node.Visible) continue; s.Spin += dt * .12f;
+            moonsFar.Transform = here; float dim = belt.InMatch ? 1 : .34f; var toSun = (here.Basis.Inverse() * -centre.Normalized() + new Vector3(0, .25f, .85f)).Normalized();
+            if (s.Moon is { } m) { m.Turn = new Projection { Bend = 1, Lon = -s.Spin * .6, Lat = .2 }; m.Hover = belt.Hover; m.Dim = dim; m.Light = clear; m.Stand(seen, size, Transform3D.Identity); m.Show(toSun, dt); }
+            else s.Works!.Stand(seen, Basis.FromEuler(new Vector3(.45f, 0, .35f), EulerOrder.Zxy) * new Basis(Vector3.Up, s.Spin), size, toSun, belt.Hover, dt, clear * dim);
         }
     }
     readonly Node3D moonsFar = new();
@@ -93,9 +93,9 @@ public partial class MapStage
             // Far from its world a landmark is not drawn any more, so its name must go as well.
             if ((s.Info.Home != Current || !stage.Visible)) { s.Px = 0; if (!stage.Visible) s.Pop = 0; }
             float a = s.Px > 0 && ink > 0 ? MapGeo.Ease(s.Pop) * ink * (trip == null ? 1 : 0) : 0; s.Hover = MapGeo.Damp(s.Hover, watched == s ? 1 : 0, 14, dt); s.Name.Visible = a > .02f; if (!s.Name.Visible) continue;
-            // Below the place, or beside it when a province has written its own name there.
-            var big = s.Name.Size; float gap = s.Px * 1.15f + 6; var below = new Vector2(-big.X / 2, s.Px * s.Below + 3); var off = Hidden(below) == 0 ? below : new[] { below, new Vector2(gap, -big.Y / 2), new Vector2(-gap - big.X, -big.Y / 2), new Vector2(-big.X / 2, -gap - big.Y) }.MinBy(Hidden);
-            float Hidden(Vector2 o) { var box = new Rect2(s.At + o, big); float sum = (box.Area - box.Intersection(room.Grow(8)).Area) * 2; foreach (var m in marks) if (m.Vis > .3f) { var (badge, words) = Boxes(m); sum += box.Intersection(badge).Area + box.Intersection(words).Area; } foreach (var c in chips) sum += box.Intersection(c.Box).Area; return sum; }
+            // Below the place, or beside it when a province has written its own name there, and clear of the long gun and the ships that turn with it.
+            var big = s.Name.Size; float gap = s.Px * 1.45f + 7; var below = new Vector2(-big.X / 2, s.Px * s.Below + 3); var off = Hidden(below) == 0 ? below : new[] { below, new Vector2(gap, -big.Y / 2), new Vector2(-gap - big.X, -big.Y / 2), new Vector2(-big.X / 2, -gap - big.Y) }.MinBy(Hidden);
+            float Hidden(Vector2 o) { var box = new Rect2(s.At + o, big); float sum = (box.Area - box.Intersection(room.Grow(8)).Area) * 2; foreach (var m in marks) if (m.Vis > .3f) { var (badge, words) = Boxes(m); sum += box.Intersection(badge).Area + box.Intersection(words).Area; } foreach (var c in chips) sum += box.Intersection(c.Box).Area; foreach (var c in aired) sum += box.Intersection(c).Area * 2; return sum; }
             var at = s.At - Origin + off; if (s.Info.Over != null) at.Y = Math.Min(at.Y, room.End.Y - 6 - Origin.Y); s.Name.Modulate = new(1, 1, 1, a * (.80f + .20f * s.Hover)); s.Name.Position = at.Round();   // never under the panels below
         }
     }

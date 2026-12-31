@@ -68,17 +68,17 @@ public sealed partial class Engine
         string na = pa.Name.Split(' ')[0], nb = pb.Name.Split(' ')[0], story = "";
         while (won.Count(c => c == '1') < 2 && won.Count(c => c == '0') < 2)
         {
-            char x = first[won.Length], y = second[won.Length]; string count = won.Length switch { 0 => "First round: ", 1 => " Second round: ", _ => " Third round: " };
+            char x = first[won.Length], y = second[won.Length]; string count = won.Length switch { 0 => Duels.Course, 1 => " Second round: ", _ => " Third round: " };
             bool mine = Balance.DuelSkill(a.Id, pa) + Balance.StanceEdge * Duels.Edge(x, y) + rng.Range(0, Balance.DuelLuck) > Balance.DuelSkill(b.Id, pb) + rng.Range(0, Balance.DuelLuck);
             won += mine ? '1' : '0'; string told = mine ? Duels.Round(na, x, nb, y) : Duels.Round(nb, y, na, x);
             story += count + (story.Contains(told) ? $"{(mine ? nb : na)} tries the same again, and {(mine ? na : nb)} has the same answer." : told);
         }
         bool aWins = won.Count(c => c == '1') == 2, toDeath = terms == Balance.ToTheDeath, mercy = toDeath && (aWins ? spares : spare), dies = toDeath && !mercy;
-        var (w, pw, l, pl) = aWins ? (a, pa, b, pb) : (b, pb, a, pa); var stakes = Balance.Stakes(terms); string when = won.Length == 2 ? "after two rounds" : "in the third round";
+        var (w, pw, l, pl) = aWins ? (a, pa, b, pb) : (b, pb, a, pa); var stakes = Balance.Stakes(terms); string when = won.Length == 2 ? "after two rounds" : "in the third round"; double up = w.Standing, down = l.Standing;
         Honor(w, stakes.Fame + (mercy ? Balance.MercyFame : 0)); w.Influence += stakes.Influence; w.Mood(Color.Gold).AddLoyalty(mercy ? -Balance.MercyGold : stakes.Gold); pw.AddLoyalty(5);
         Shame(l, stakes.Shame);
         Show(HappeningKind.Duel, NewsKind.Politics, dies ? $"{pw.Name} kills {pl.Name} in a duel {when}. The Bleeding Place was well named." : mercy ? $"{pw.Name} defeats {pl.Name} in a duel to the death {when}, and shows mercy. The crowd does not know whether to cheer." : $"{pw.Name} defeats {pl.Name} in a duel {when}. The loser yields.", attacker: a.Seat, defender: b.Seat, success: aWins, detail: $"{first} {second} {won} {(dies ? "death" : mercy ? "mercy" : "yield")}", tale: new("") { Detail = dies ? "death" : mercy ? "mercy" : "yield", Who = pw.Name, Whom = pl.Name, Sum = won.Length });
-        foreach (var h in new[] { a, b }) Tell(h, h == w ? NewsKind.Good : NewsKind.Bad, $"{na} against {nb}. {story}", tale: Own);
+        foreach (var h in new[] { a, b }) Tell(h, h == w ? NewsKind.Good : NewsKind.Bad, $"You {(h == w ? $"gain {w.Standing - up:0} standing and {stakes.Influence:0} influence" : $"lose {down - l.Standing:0} standing")}. {story}", tale: Own);
         if (mercy) { pl.AddLoyalty(-Balance.MercyDebt); Tell(l, NewsKind.Bad, $"{pl.Name} is alive because {NameOf(w)} allowed it, and has {Math.Abs(pl.Feels(-Balance.MercyDebt)):0} less loyalty to you.", tale: Own); }
         if (!dies) return;
         if (l.Relations[w.Seat] != Relation.War) { l.Cause[w.Seat] = true; Tell(l, NewsKind.Politics, $"The blood of {pl.Name} is a debt. You have a just cause for war against {NameOf(w)}.", tale: Own); }

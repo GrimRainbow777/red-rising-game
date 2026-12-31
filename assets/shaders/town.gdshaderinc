@@ -19,6 +19,14 @@ uniform float gale = 1.0;                                    // wind: 1 a breeze
 uniform float flash = 0.0;                                   // light of a bolt of lightning
 
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+/** How much of a lamp's color arrives. The simple renderer calculates with colors as they are stored, where a third of the light has to be more than half of the number. Without this every window is much too dark there. */
+float shine_of(float k) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return pow(max(k, 0.0), 1.0 / 2.2);
+#else
+	return k;
+#endif
+}
 float luma(vec3 c) { return dot(c, vec3(0.3, 0.6, 0.1)); }
 
 /** The sky as polished things mirror it. A blurred copy is enough, and it costs no pictures. */
