@@ -51,6 +51,8 @@ public static class Peril
 public sealed class ClaimWindow : GameWindow
 {
     PlayerView V => Game.V;
+    /// <summary>Five rivals need so much room that they stand closer together, and that one weak province fewer is listed.</summary>
+    bool Crowded => V.Rivals.Count(r => r.Alive) > 4;
     public override string Title => V.Me.Claiming ? "Your claim" : "Plan your claim";
     public override string Icon => "claim";
     public override Vector2 Size => new(1400, 860);
@@ -107,10 +109,10 @@ public sealed class ClaimWindow : GameWindow
         bool on = V.Me.Claiming; col.Add(Kit.Heading(on ? "Who stands against you" : "What your rivals will do")); var list = col.Add(Kit.Col(0)); var danger = V.Mine.ToDictionary(r => r.Id, r => Peril.To(Game, r.Id, !on)); bool first = true;
         foreach (var r in V.Rivals.Where(r => r.Alive).OrderByDescending(r => danger.Values.SelectMany(d => d.All).Where(d => d.Foe == r).Select(d => d.Worst).DefaultIfEmpty(0).Max()))
         {
-            if (!first) list.Add(Kit.Rule()); first = false; var row = list.Add(Kit.Pad(0, 8, 0, 8)).Add(Kit.Row(12)); row.Add(Kit.Badge(r.Id, 40)).SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; var c = row.Add(Kit.Col(2)).Grow(); var head = c.Add(Kit.Row(8)); head.Add(Kit.Label(Lore.Of(r.Id).Name, 17, Ui.Text, Ui.Head)); 
+            if (!first) list.Add(Kit.Rule()); first = false; var row = list.Add(Crowded ? Kit.Pad(0, 5, 0, 5) : Kit.Pad(0, 8, 0, 8)).Add(Kit.Row(12)); row.Add(Kit.Badge(r.Id, 40)).SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; var c = row.Add(Kit.Col(2)).Grow(); var head = c.Add(Kit.Row(8)); head.Add(Kit.Label(Lore.Of(r.Id).Name, 17, Ui.Text, Ui.Head)); 
             var (word, tone) = r.Relation switch { Relation.War => ("At war", Ui.Bad), Relation.Truce => (on ? "Truce" : "Truce ends", Ui.Warn), _ => ("At peace", Ui.Dim) }; head.Add(Kit.Label(word, 15, tone, Ui.CondSemi)).Grow();
             var worst = V.Mine.Select(m => (m.Id, D: danger[m.Id].All.Find(d => d.Foe == r))).Where(x => x.D != null).OrderByDescending(x => x.Id == V.Throne).ThenByDescending(x => x.D!.Worst).ToList(); Say(c, ClaimPlan.Reaction(V, r, worst.Count > 0));
-            var seat = worst.Find(x => x.Id == V.Throne); var other = worst.Where(x => x.Id != V.Throne).MaxBy(x => x.D!.Worst);
+            var seat = worst.Find(x => x.Id == V.Throne); var other = worst.Find(x => x.Id != V.Throne);
             foreach (var (id, d) in new[] { seat, other }.Where(x => x.D != null)) { var say = c.Add(new RichBox()).Tip(Peril.Why(Game, d!, id, danger[id].Troops, !on)); var line = say.Add(Kit.Row(8)).Quiet(); line.Add(Kit.Icon(d!.Rain != null ? "rain" : "legion", 16, Peril.Tone(d.Worst))); line.Add(Kit.Label($"{GameScreen.Place(id)}: {Reach(d)}", 15, Ui.Text, wrap: true)).Quiet(); }
             // A fleet one lane away can sail on this turn, and then its Rain falls on the next.
             string when = on ? "this turn" : $"on turn {V.Turn + 1}"; var sail = V.Mine.Select(m => Lore.Regions[m.Id].World).Distinct().Where(w => Threats.Sails(V, r, w)).Select(w => (World?)w).FirstOrDefault();
@@ -124,7 +126,7 @@ public sealed class ClaimWindow : GameWindow
     void Weak(VBoxContainer col)
     {
         if (!V.Mine.Any()) return; bool on = V.Me.Claiming; var part = col.Add(Kit.Col(2)); var top = part.Add(Kit.Row(0)); top.Add(Kit.Label("Where you are weak", 13, Ui.Text, Ui.Head)).Grow(); foreach (var h in new[] { "Garrison", "By land", "With Rain" }) End(top, h, h == "Garrison" ? 140 : 76, Ui.Dim, 14, Ui.Cond); part.Add(Kit.Ticks()); int spare = ClaimPlan.Spare(V);
-        foreach (var (id, d) in V.Mine.Select(r => (r.Id, D: Peril.To(Game, r.Id, !on))).OrderByDescending(x => x.Id == V.Throne).ThenByDescending(x => x.D.Land).ThenByDescending(x => x.D.Fall).Where((x, i) => i < 5 && (x.Id == V.Throne || x.D.Fall > .02)))
+        foreach (var (id, d) in V.Mine.Select(r => (r.Id, D: Peril.To(Game, r.Id, !on))).OrderByDescending(x => x.Id == V.Throne).ThenByDescending(x => x.D.Land).ThenByDescending(x => x.D.Fall).Where((x, i) => i < (Crowded ? 4 : 5) && (x.Id == V.Throne || x.D.Fall > .02)))
         {
             var row = part.Add(new RowButton(() => { Game.CloseWindow(); Game.Get<SidePanel>().Tend(id, true); }, $"{Peril.All(Game, d.All, id, d.Troops, d.Fall, !on)}\nClick to go there.", height: 36) { Room = 740 }).Flush().Row; row.AddThemeConstantOverride("separation", 0); row.Add(Prospect.Print(id)); row.Add(new Control().Quiet()).Min(10); row.Add(Kit.Label(GameScreen.Place(id), 16, Ui.Text, Ui.Medium)); row.Add(new Control().Quiet()).Min(8); row.Add(Kit.Label(id == V.Throne ? "never to be lost" : spare <= 0 ? "none to spare" : "", 14, id == V.Throne || spare <= 0 ? Ui.Warn : Ui.Dim, Ui.Cond)).Grow();
             int forts = Peril.Forts(Game, id, !on); End(row, $"{Peril.Legions(d.Troops)}{(forts > 0 ? $", {WindowParts.Count(forts, "fort", "forts")}" : "")}", 140, Ui.Dim, 15, Ui.Cond); End(row, WindowParts.Percent(d.Land), 76, Peril.Tone(d.Land), 18, Ui.CondSemi); End(row, WindowParts.Percent(d.Fall), 66, Peril.Tone(d.Fall), 18, Ui.CondSemi);

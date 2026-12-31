@@ -82,7 +82,7 @@ public sealed class RivalsWindow : GameWindow
         var said = narrow ? null : Game.Rival(r.Seat); float half = (wide - 20) / 2; float High((string Icon, string Text, Color Tone) m, float room) => Ui.Body.GetMultilineStringSize(m.Text, width: room - (m.Icon == "" ? 4 : 28), fontSize: 15).Y;
         float told = narrow ? 38 : said != null ? Math.Max(CounselLine.High(said.Text, half), 6 + manners.Skip(1).Sum(m => High(m, half))) : Math.Max(38, manners.Max(m => High(m, (wide - 40) / 3)));
         var tags = Traits(r); int chips = tags.GetChildCount(); high = narrow || r.Claiming ? 146 : 160; float rest = 742 - high - told - 39 - 126 - 5 * 14 - (r.Claiming ? 61 : 0) - (chips == 0 ? 0 : chips > 6 ? 66 : 38) - (r.Circle.Any(p => p.GuestOf == V.Seat) ? 66 : 42);
-        face = narrow ? 92 : (int)Math.Clamp(rest / 1.2f, 108, 184) / 2 * 2; high += (int)Math.Clamp(rest - face * 1.2f - (narrow ? 64 : 0), 0, narrow ? 60 : 44); Banner(c, r); if (r.Claiming) Claim(c, r);
+        face = narrow ? 92 : (int)Math.Clamp(rest / 1.2f, 108, 184) / 2 * 2; high += (int)Math.Clamp(rest - face * 1.2f - (narrow ? 64 : 0), narrow ? 0 : -16, narrow ? 60 : 44); Banner(c, r); if (r.Claiming) Claim(c, r);
         var ways = c.Add(Kit.Row(20)); Container facts = ways; if (said != null) { ways.Add(new CounselLine(Game, said)); facts = ways.Add(Kit.Col(6)).Grow().Mid(); }
         foreach (var (icon, text, tone) in manners.Skip(said != null ? 1 : 0))
         {
