@@ -62,7 +62,7 @@ def folk(c, *who, **every):
     """Odd numbers are women, even numbers men."""
     for i, (seed, age, skin, hair, tone, *more) in enumerate(who): m = {**every, **(more[0] if more else {})}; P[f"{c}_{i + 1}"] = dict(color=c, house="", seed=seed, male=bool(i % 2), age=age, skin=skin, hair=hair, tone=tone, dress={k: m.pop(k) for k in ("dress", "dress_opt") if k in m}, more=m)
 folk("silver", (11, 34, 1, "chignon", "silver"), (12, 48, 1, "slick", "silver", dict(beard="pointed")), (13, 61, 4, "jaw", "silver"), (14, 67, 0, "thin", "silver", dict(beard="moustache")))
-folk("white", (21, 58, 0, "cropped", "white", dict(dress="hood", dress_opt=dict(up=True))), (22, 72, 0, "bald", "white", dict(beard="long_beard", dress="hood", dress_opt=dict(up=True))), (23, 31, 4, "straight", "white", dict(dress="hood", dress_opt=dict(up=False))), (24, 45, 1, "bald", "white", dict(dress="hood", dress_opt=dict(up=False))))
+folk("white", (21, 58, 0, "cropped", "white", dict(dress="hood", dress_opt=dict(up=True))), (22, 72, 0, "bald", "white", dict(beard="long_beard", dress="hood", dress_opt=dict(up=True, low=.046))), (23, 31, 4, "straight", "white", dict(dress="hood", dress_opt=dict(up=False))), (24, 45, 1, "bald", "white", dict(dress="hood", dress_opt=dict(up=False))))
 folk("copper", (31, 37, 1, "braided_crown", "copper"), (32, 52, 1, "side_part", "copper", dict(beard="moustache")), (33, 59, 3, "chignon", "copper"), (34, 30, 0, "slick", "copper"))
 folk("blue", (41, 29, 0, None, None), (42, 38, 1, None, None), (43, 52, 4, None, None), (44, 25, 6, None, None))
 folk("yellow", (51, 41, 2, "half_up", "honey"), (52, 57, 1, "thin", "ash_gold"), (53, 28, 5, "jaw", "dark_brown"), (54, 36, 1, "side_part", "ash_gold", dict(beard="short_full")))

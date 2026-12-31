@@ -131,13 +131,15 @@ TUCK = .003                                      # so far the cloth goes on unde
 
 class Collar:
     """A standing collar as a surface: at(u, v) with u from the left end of the opening round the back to the right end (0..1) and v from the seam up (0..1). Everything that sits on a collar is made from this function."""
-    def __init__(s, fit, skin, h=.056, back=.060, lean=.10, gap=.006, round_=.018, inset=.0, seat=.001, tight=.007, flare=0.):
+    def __init__(s, fit, skin, h=.056, back=.060, lean=.10, gap=.006, round_=.018, inset=.0, seat=.001, tight=.007, flare=0., like=None):
         l = skin.lines("neck", TUCK)[0]; p = l.p[:-1] if l.loop else l.p; i = int(np.argmin(np.abs(p[:, 0]) + 9 * (p[:, 1] > fit.nc[1]))); p = np.roll(p, -i, 0)
         if p[min(6, len(p) - 1), 0] < p[0, 0]: p = np.roll(p[::-1], 1, 0)
         p = np.r_[p, p[:1]]; n = np.zeros_like(p); n[:, 2] = 1; e = T.Line(p, n).even(.0025, 4); m = len(e.p); s.len = e.length; s.fit = fit; s.gap, s.round, s.h, s.back = gap, round_, h, back; s.u = np.linspace(0, 1, m); s.seam = e.p - [0, 0, seat]
         c = fit.nc; d = s.seam - c; out = np.stack([d[:, 0] / fit.nr[0] ** 2, d[:, 1] / fit.nr[1] ** 2, np.zeros(m)], 1); s.out = out / np.linalg.norm(out, axis=1, keepdims=True); s.lean, s.tight, s.flare = lean, tight, flare; f = fit.f; s.cap = None; H = s.height(s.u); s.rows = []
         # Where the jaw is low, the collar is lower, or the chin would stand in it.
-        z = np.arange(.012, H.max() + .010, .002); up = f.at(f.field(), (s.seam[:, None] + s.out[:, None] * (tight - .001) + np.array([0, 0, 1.]) * z[:, None]).reshape(-1, 3)).reshape(m, -1); base_ = np.maximum(up[:, :3].max(1), .001)[:, None]; hit = (up < np.minimum(base_ * .6, .002)) & (z > .016); cap = np.where(hit.any(1), z[hit.argmax(1)] - .005, 1.); cap = T.nd.minimum_filter1d(cap, 9, mode="wrap"); s.cap = T.nd.gaussian_filter1d(np.minimum(cap, H + .004), 5, mode="wrap") if hit.any() else None; H = s.height(s.u)
+        z = np.arange(.012, H.max() + .010, .002); up = f.at(f.field(), (s.seam[:, None] + s.out[:, None] * (tight - .001) + np.array([0, 0, 1.]) * z[:, None]).reshape(-1, 3)).reshape(m, -1); base_ = np.maximum(up[:, :3].max(1), .001)[:, None]; hit = (up < np.minimum(base_ * .6, .002)) & (z > .016); cap = np.where(hit.any(1), z[hit.argmax(1)] - .005, 1.); cap = T.nd.minimum_filter1d(cap, 9, mode="wrap"); s.cap = T.nd.gaussian_filter1d(np.minimum(cap, H + .004), 5, mode="wrap") if hit.any() else None
+        if like is not None: s.cap = None if like.cap is None else np.interp(s.u, like.u, like.cap) + min(h - like.h, .006)      # the linen in a collar shows above it all the way round
+        H = s.height(s.u)
         # Straight up from the seam, a little toward the neck, but never into it. The rows are smoothed along the ring, because a collar is stiff.
         for v in np.linspace(0, 1, 9): q = s.seam + np.array([0, 0, 1.]) * (H * v)[:, None] - s.out * (lean * H * v)[:, None] + s.out * (flare * H * v ** 3)[:, None]; q = f.snap(q, tight * min(1., .35 + 2.6 * v), .01, .006, only=True); s.rows.append(q)
         s.rows = np.array(s.rows); s.rows[1:, :, :2] = _loop_blur(s.rows[1:, :, :2], 5); s.rows = _col_blur(s.rows)
@@ -298,6 +300,9 @@ def board(s, skin, side, stuff=None, w=.050, border=True, rank=1, metal=False, l
     W = lambda a: w * np.sqrt(np.clip(1 - np.clip((w * .55 - a) / (w * .55), 0, 1) ** 2, .02, 1)) * (1 + .10 * a / L); f0 = beside(l); bow = lambda b_, a: -(np.abs(b_) / w) ** 2 * .009
     def f(a, b_, lift): p, n = f0(a, b_, 0.); return p + n * (lift + bow(b_, a))[..., None], n
     na, nb = 90, 15; A, X = np.meshgrid(np.linspace(0, L, na), np.linspace(-1, 1, nb), indexing="ij"); B = X * W(A) / 2; hump = np.where(np.abs(X) > .995, -.0035, 0.); p, n = f(A, B, .0025 + hump); q = T.grid(na, nb); q = q if (np.cross(p[1, 0] - p[0, 0], p[0, 1] - p[0, 0]) @ n[0, 0]) > 0 else q[:, ::-1]; st = stuff or ("wool", dict(color=s.pal.accent)); s.add(f"board {side}", (p.reshape(-1, 3), q, np.stack([B, A], -1).reshape(-1, 2)), st)
+    # Cloth under it on both sides, where it stands off from a narrow shoulder: otherwise one looks through between board and coat.
+    a = np.linspace(L * .04, L * .86, 60)[:, None]; low = np.linspace(0, 1, 5)[None]; dip = .018 * low * np.minimum(1, np.minimum(a - L * .04, L * .86 - a) / (L * .12))
+    for x in (-1, 1): p, n = f(a + 0 * low, x * (W(a) / 2 - .003) + 0 * low, .001 - dip); q = T.grid(60, 5); s.add(f"board {side} felt", (np.r_[p.reshape(-1, 3), p.reshape(-1, 3)], np.r_[q, q[:, ::-1] + 300], np.zeros((600, 2))), ("wool", dict(color=s.pal.cloth)))
     if border:
         for i, (ins, rr) in enumerate(((.0025, .0021), (.0068, .0011))):
             u = np.r_[np.linspace(L, w * .56, 60), np.linspace(w * .56, 0, 60) ** 1.0]; ww = W(u) / 2 - ins; aa = np.r_[u, u[::-1]] + np.r_[np.linspace(0, ins, 120), np.linspace(ins, 0, 120)]; bb = np.r_[ww, -ww[::-1]]; p, n = f(aa, bb, np.full(240, .0030)); ln = T.Line(p, n).even(.0018, 1.2); s.add(f"board {side} braid {i}", T.rope(ln, rr, 2, .0062) if i == 0 else T.tube(ln, rr, 7), ("thread", dict(color=s.pal.trim)))

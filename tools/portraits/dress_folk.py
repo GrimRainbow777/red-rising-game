@@ -1,5 +1,6 @@
 """What the other Colors wear."""
 import numpy as np
+from scipy.spatial import ConvexHull
 import dress_form as D, dress_trim as T
 from dress import *  # noqa
 from dress_gold import *  # noqa
@@ -93,7 +94,8 @@ def combat(s, number="XIII", dragon=True, gloss=.0):
     for l in pl.lines("plate", .0065): studs(s, l, .036, .0026, "steel")
     m.v["str"] = ax - .088; m.v["sup"] = np.where(fr, zz - (pit[2] - .040), zz - (b.nape[2] - .12)); st = m.moved(.0062); st.v = m.v; [None for _ in band(s, st.clip("sup"), "str", 0., .032, web, th, .0030, .0024)]
     for d in (1, -1): q_, n = m.shot(d * .088, pit[2] - .046, -1, .0125); buckle(s, q_, n, (0, 0, 1), .038, .022, "black", .0028)
-    m.v["belt"] = zz - (pit[2] - .150 + .03 * ax); band(s, st, "belt", 0., .034, web, th, .0062, .0026)
+    # The belt is pulled tight round the trunk and passes behind the arms: the hull of the ribs and of the plates at its height.
+    v = b.v[(b.arm["l"] + b.arm["r"] < .12) & (np.abs(b.v[:, 2] - pit[2] + .150) < .030)][:, :2]; o = m.p[(np.abs(zz - pit[2] + .150) < .016) & (ax < .11)][:, :2]; o = o + [0, -.0085] * (o[:, 1:] < b.neck[1]); v = v + .016 * (v - v.mean(0)) / np.linalg.norm(v - v.mean(0), axis=1, keepdims=True); v = np.r_[v, o]; v = v[ConvexHull(v).vertices]; v = np.r_[v, v[:1]]; u = np.r_[0, np.linalg.norm(np.diff(v, axis=0), axis=1).cumsum()]; e = np.linspace(0, u[-1], 361)[:-1]; v = np.stack([T.nd.gaussian_filter1d(np.interp(e, u, v[:, i]), 3, mode="wrap") for i in range(2)], 1); t = np.roll(v, -1, 0) - np.roll(v, 1, 0); n = np.c_[t[:, 1], -t[:, 0], 0 * t[:, 0]] / np.linalg.norm(t, axis=1)[:, None]; n = n * np.sign((n[:, :2] * (v - v.mean(0))).sum()); l = T.Line(np.c_[v, pit[2] - .150 + .03 * np.abs(v[:, 0])], n, True); s.add("belt", T.ribbon(l, .034, None, .0006, .0026, 11), web); [s.add("belt stitches", T.stitches(T.Line(l.p + l.b * d + l.n * .0032, l.n, True), .0036, .0016, .0005), th) for d in (.014, -.014)]
     for x0 in (-.118, -.078, .078, .118): q_, n = m.shot(x0, pit[2] - .172, -1, .012); s.add("pouch", T.place(box(.034, .062, .019), q_, n), web); s.add("pouch flap", T.place(box(.037, .026, .022), q_ + np.array([0, 0, .020]), n), web); q2, n2 = m.shot(x0, pit[2] - .160, -1, .034); buttons(s, [(q2, n2)], .0045, "flat", "black")
     q_, n = m.shot(-.040, pit[2] - .036, -1, .012); s.add("lamp", T.place(box(.016, .030, .014), q_, n, (0, .2, 1)), ("rubber", dict(color="#1b1c1f"))); s.add("lamp light", T.place(T.lathe([(1e-5, .0014), (.0036, .0008), (.0042, -.001)], 20), q_ + n * .0145 + [0, 0, .008], n), ("glow", dict(color="#ffb060", power=5.)))
     if dragon: q_, n = m.shot(.0, pit[2] - .108, -1, .0128); sign(s, q_, n, .050, "text:" + number, metal=p.second, depth=.0008)
@@ -133,10 +135,10 @@ def hood_(s, stuff, lining=None, key="hood", up=True, trim=None, mantle_=.30, lo
 
 
 @outfit
-def hood(s, up=True, cord=True):
+def hood(s, up=True, cord=True, low=0.):
     """The robe of a White: many layers of pale cloth, the hood raised, a cord and the golden laurel at the breast."""
     p = s.pal; b = s.b; pale = ("linen", dict(color=p.cloth, thread=.0015, sheen=.4, clean=.75, seams=("s1",))); k = coat(s, "robe", "linen", pad=False, thick=.008, sleeve=.012, close=.05, blur=.015, folds=.9, chest=.5, grow=1.03); k.v["s1"] = k.v["arm"]; s.add("robe", k.clip("neck"), pale); s.cover.append(under(s)); c = collar(s, k, ("linen", dict(color=p.second, thread=.0014)), None, .0030, h=.034, back=.040, gap=.014, round_=.006); s.collar = c
-    hood_(s, pale, ("linen", dict(color=p.lining, thread=.0016)), up=up, trim=("thread", dict(color=p.trim))); g = s.f.plus(pads(b)).over(.030, .06, .015); a = g.snap(np.array([[0, b.pit[1] - .10, b.pit[2] - .035]]), .010, .02, .01)[0]; n = np.array([0, -1, .28]); bd = T.badge(p.mark, .042, .0036, 220, "round"); s.add("clasp", (*T.place(bd, a, n), bd[3]), ("metal", dict(color=p.trim, chased=True, rough=.26))); s.add("clasp rim", T.place(T.lathe([(.0262, .0008), (.028, .0030), (.030, .0024), (.0305, -.002), (.026, -.007)], 44), a, n), ("metal", dict(color=p.trim, rough=.24)))
+    hood_(s, pale, ("linen", dict(color=p.lining, thread=.0016)), up=up, trim=("thread", dict(color=p.trim))); g = s.f.plus(pads(b)).over(.030, .06, .015); a = g.snap(np.array([[0, b.pit[1] - .10, b.pit[2] - .035 - low]]), .010, .02, .01)[0]; n = np.array([0, -1, .28]); bd = T.badge(p.mark, .042, .0036, 220, "round"); s.add("clasp", (*T.place(bd, a, n), bd[3]), ("metal", dict(color=p.trim, chased=True, rough=.26))); s.add("clasp rim", T.place(T.lathe([(.0262, .0008), (.028, .0030), (.030, .0024), (.0305, -.002), (.026, -.007)], 44), a, n), ("metal", dict(color=p.trim, rough=.24)))
 
 
 @outfit
@@ -191,7 +193,7 @@ def pilot(s):
 def livery(s, silk=False):
     """What servants wear: a plain buttoned tunic with a narrow collar, white linen at the throat, the badge of the House on it."""
     p = s.pal; b = s.b; pit = b.pit; k = whole = coat(s, "livery", "wool", thick=.006, folds=.55, chest=.10, pad=False); x, y, z = values(k); front = y < b.neck[1]; k.v["s1"] = k.v["arm"]; k.v["mid"] = np.where(front, x - .019, .05); cl = ("silk", dict(color=p.cloth, rough=.45, seams=("s1",), second=p.second)) if silk else ("linen", dict(color=p.cloth, thread=.0014, rough=.86, sheen=.3, seams=("s1",))); th = ("linen", dict(color=p.second if silk else p.accent)); pipe = ("wool", dict(color=p.accent)) if not silk else ("thread", dict(color=p.trim)); body = k.clip("neck"); s.add("tunic", body, cl); s.cover.append(under(s)); k.v["far"] = np.minimum(-k.v["arm"] - .004, b.neck[1] - .03 - y); k.v["flap"] = np.where(front, x + .017, -.05); f1 = layer(s, "placket", k.clip("neck"), "flap", cl, .0020, soft=("far",), stitch=th, inset=.003); f1.v["in2"] = f1.v["x"] - .017; l = downward(longest(f1.lines("in2", 0.))); s.add("placket stitches", T.stitches(l.even(.002, 2)), th); f1.v["ax"] = f1.v["x"]; l = downward(longest(f1.lines("ax", 0.))); buttons(s, spots(l.even(.002, 2), .014, .030), .0054, "dome")
-    c = collar(s, whole, cl, None, .0034, piping=pipe, pipe_r=.0013, h=.036, back=.042, round_=.010, gap=.010); s.collar = c; white = ("linen", dict(color="#e4dfd4", thread=.0011, sheen=.2)); i = Collar(s, whole, h=.043, back=.049, gap=.012, round_=.010, lean=.11, tight=.0055); collar_plain(s, i, white, .0018)
+    c = collar(s, whole, cl, None, .0034, piping=pipe, pipe_r=.0013, h=.036, back=.042, round_=.010, gap=.010); s.collar = c; white = ("linen", dict(color="#e4dfd4", thread=.0011, sheen=.2)); i = Collar(s, whole, h=.043, back=.049, gap=.012, round_=.010, lean=.11, tight=.0055, like=c); collar_plain(s, i, white, .0018)
     q, n = c.at(np.array([.068]), np.array([.5]), c.thick / 2); pin(s, q[0], n[0], .019, "shield", name="badge"); [s.add("shoulder seam", T.tube(l.even(.002, 3), .0011, 7), pipe) for l in body.lines("s1", 0., .05)]
 
 
@@ -250,7 +252,7 @@ def clerk(s, pens=True):
     """The coat of a Copper: narrow, brown, buttoned to the chin, and full of small pockets, each for one kind of paper."""
     p = s.pal; b = s.b; pit = b.pit; k = whole = coat(s, "clerk", "wool", thick=.0065, folds=.45, chest=.08); x, y, z = values(k); front = y < b.neck[1]; k.v["s1"] = k.v["arm"]; k.v["s2"] = np.where(front, np.abs(x) - (.105 + .5 * np.clip(pit[2] - .06 - z, 0, .2) ** 2), .05); cl = ("wool", dict(color=p.cloth, seams=("s1",), sheen=.3)); dark = ("velvet", dict(color=p.hide)); th = ("linen", dict(color=p.accent)); pipe = ("thread", dict(color=p.trim)); body = k.clip("neck"); s.add("coat", body, cl); s.cover.append(under(s)); k.v["far"] = np.minimum(-k.v["arm"] - .004, b.neck[1] - .03 - y); k.v["flap"] = np.where(front, x + .012, -.05); f1 = layer(s, "front", k.clip("neck"), "flap", cl, .0020, soft=("far",), stitch=th, inset=.0035); f1.v["c"] = f1.v["x"]; l = downward(longest(f1.lines("c", 0.))).even(.002, 2); buttons(s, spots(l, .010, .0175), .0050, "dome")
     for x0, z0, w, h in ((.060, -.062, .038, .034), (.106, -.066, .040, .040), (.060, -.104, .038, .036), (.106, -.114, .040, .042), (.062, -.150, .042, .040), (.110, -.162, .040, .040), (-.052, -.058, .040, .032), (-.100, -.070, .042, .046), (-.052, -.098, .040, .036), (-.100, -.126, .042, .052), (-.054, -.144, .042, .042)): own = pens and x0 == -.100 and z0 == -.070; pocket(s, f1 if x0 > 0 else whole, x0, pit[2] + z0, w, h, cl, th, flap=not own, button_=(.0038, "dome"), lift=.0074 if own else .0022)      # the pocket of the pens is open and deep
-    c = collar(s, whole, dark, None, .0036, piping=pipe, pipe_r=.0014, h=.040, back=.046, round_=.012, gap=.016); s.collar = c; white = ("linen", dict(color="#e9e3d5", thread=.0011, sheen=.2)); i = Collar(s, whole, h=.050, back=.055, gap=.018, round_=.004, lean=.10, tight=.0055); collar_plain(s, i, white, .0018)
+    c = collar(s, whole, dark, None, .0036, piping=pipe, pipe_r=.0014, h=.040, back=.046, round_=.012, gap=.016); s.collar = c; white = ("linen", dict(color="#e9e3d5", thread=.0011, sheen=.2)); i = Collar(s, whole, h=.050, back=.055, gap=.018, round_=.004, lean=.10, tight=.0055, like=c); collar_plain(s, i, white, .0018)
     for m in (1, -1): q, n = c.at(np.array([.07 if m > 0 else .93]), np.array([.5]), c.thick / 2); sign(s, q[0], n[0], .019, metal=p.trim, name="collar sign")
     if pens:
         # They stand in the pocket: from 2 cm under its edge up along the chest, with the clip outside.
