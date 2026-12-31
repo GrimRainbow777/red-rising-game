@@ -107,10 +107,10 @@ public partial class MapStage
                 float need = m.Spot.Y + m.Low * Size01(m) - room.End.Y - 4; if (need > 0) m.At.Y = Math.Min(m.At.Y, m.Spot.Y - need * MapGeo.Smooth(64, 40, need) * MapGeo.Smooth(.3f, 0, Unrolled));
                 m.At = m.Spot + (m.At - m.Spot).LimitLength(far); if (!flat) continue; float k = Size01(m); var low = edge.Position + new Vector2(m.Half, m.Top) * k; m.At = m.At.Lerp(m.At.Clamp(low, low.Max(edge.End - new Vector2(m.Half, m.Low) * k)), frame); }   // a map that the camera leaves gets smaller than a mark
         }
-        // On the flat map the frame may close the way to the side of a note or a bar, and then a mark can only get out upwards.
-        bool Walled(int i, Rect2 all, Vector2 way) => i == 0 && frame > .5f && aside.Size.X > 0 && way.X != 0 && (all.Position.X + way.X < edge.Position.X || all.End.X + way.X > edge.End.X);
         // Between two fleets of the column there is no room above or below, so a mark can only get out to the side of the land.
         bool Inland(int i, float y) => i >= column && !(i == column && y < moorings[i].GetCenter().Y) && !(i == moorings.Count - 1 && y > moorings[i].GetCenter().Y);
+        // On the flat map the frame may close the way to the side of a note or a bar, and then a mark can only get out upwards.
+        bool Walled(int i, Rect2 all, Vector2 way) => i == 0 && frame > .5f && aside.Size.X > 0 && way.X != 0 && (all.Position.X + way.X < edge.Position.X || all.End.X + way.X > edge.End.X);
         // The shortest way for the first box out of the second one. Sideways is a little better than up or down, because land lies beside land.
         Vector2 Apart(Rect2 a, Rect2 b)
         {
