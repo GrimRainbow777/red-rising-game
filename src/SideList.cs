@@ -20,8 +20,8 @@ public partial class SidePanel
 
         // Whatever went wrong last turn stands here, so that nobody has to look for the reason.
         var told = V.Me.News.Where(n => n.Kind == NewsKind.Bad && n.Turn == V.Turn - 1).ToList();
-        // What only this House knows about a battle follows the news that everyone heard.
-        string Whole(Happening x) { var more = told.Find(n => n.Region >= 0 && n.Region == x.Region); if (more != null) told.Remove(more); return more == null ? x.Text : $"{x.Text} {more.Text}"; }
+        // What only this House knows about a battle follows the news that everyone heard. Of a duel only the price stands here, the rounds are on the HC.
+        string Whole(Happening x) { bool duel = x.Kind == HappeningKind.Duel; var more = told.Find(n => duel ? n.Text.Contains(Duels.Course) : n.Region >= 0 && n.Region == x.Region); if (more != null) told.Remove(more); return more == null ? x.Text : $"{x.Text} {(duel ? more.Text[..more.Text.IndexOf(Duels.Course, StringComparison.Ordinal)] : more.Text)}".TrimEnd(); }
         var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && x.Attacker != x.Defender && !(x.Kind == HappeningKind.Docks && x.Attacker == V.Seat) && x.Detail is not ("sent" or "home") && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(x => (Text: Whole(x), x.Region)).ToList(); bad.AddRange(told.Select(n => (n.Text, n.Region)).DistinctBy(n => n.Text));
         if (bad.Count > 0 && !V.Over)
         {

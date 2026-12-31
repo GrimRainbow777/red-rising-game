@@ -14,7 +14,7 @@ public partial class Hints : Control
     sealed record Note(string Key, Func<GameScreen, bool> When, string Text);
     static readonly Note[] notes =
     [
-        new("begin", g => g.V.Turn == 1, "If you do not know where to begin, look at the line below me. A click on it leads you to what matters most."),
+        new("begin", g => g.V.Turn == 1 && g.Orders.Count == 0, "If you do not know where to begin, look at the line below me. A click on it leads you to what matters most."),
         new("neighbor", g => g.Selected >= 0 && g.V.Regions[g.Selected].Owner == Region.Minor && g.V.Borders(g.Selected), "Two tabs, two ways: “Attack” is quick, and “Win over” is polite. Where rebels rule, a third one is called “Parley”."),
         new("lanes", g => g.V.Turn > 1 && g.V.Worlds.Count() > 1, "The other worlds are open to you. Fleets follow the dotted lanes between them, and they burn helium-3 on the way."),
         new("empty", g => g.V.Turn > 1 && g.V.Mine.Any(r => r.Troops == 0), "A province without legions is easy to take, dominus. Leave at least one in each."),
@@ -48,7 +48,7 @@ public partial class Hints : Control
     static bool Any(GameScreen g, Obedience o) => Enum.GetValues<Caste>().Any(c => g.V.Me.Mood(c).Obedience == o);
     const float Stay = 16; const int Wide = GameScreen.OrdersWidth, Face = 78;
 
-    readonly GameScreen g = null!; readonly PanelContainer card = new(); double left, rest = 1.5; Note? now; int told;
+    readonly GameScreen g = null!; readonly PanelContainer card = new(); double left, rest = 1.5; Note? now; (int Turn, int Orders) told;
     public Hints() { }
     public Hints(GameScreen game) { g = game; MouseFilter = MouseFilterEnum.Ignore; }
     /// <summary>Where the note lies just now. The markers of a city stand clear of it.</summary>
@@ -63,15 +63,16 @@ public partial class Hints : Control
         if (!IsInstanceValid(g) || g.V.Over) { card.Visible = false; if (IsInstanceValid(g) && g.V.Over) { Teach.Hints = false; QueueFree(); } return; }
         if (!Teach.Hints) { QueueFree(); return; }
         bool calm = !g.Busy && !g.Map.Playing; card.Visible = calm && left > 0; g.Map.Aside = card.Visible ? card.GetGlobalRect() : default; if (!calm) return;
-        // Once a new turn has begun, an old note can be wrong.
-        if (left > 0 && now != null && told != g.V.Turn) { told = g.V.Turn; if (!now.When(g)) { left = 0; rest = 1.5; card.Visible = false; } }
+        // Once a new turn has begun or an order was given, an old note can be wrong.
+        if (left > 0 && now != null && told != Moment) { told = Moment; if (!now.When(g)) { left = 0; rest = 1.5; card.Visible = false; } }
         if (left > 0) { if (!card.GetGlobalRect().HasPoint(GetGlobalMousePosition())) left -= delta; if (left <= 0) rest = 7; Place(); return; }
         if ((rest -= delta) > 0) return; rest = .5; var seen = Teach.Seen; if (notes.FirstOrDefault(n => !seen.Contains(n.Key) && n.When(g)) is not { } note) return;
-        Teach.Seen = [.. seen, note.Key]; (now, told) = (note, g.V.Turn); Say(note.Text);
+        Teach.Seen = [.. seen, note.Key]; (now, told) = (note, Moment); Say(note.Text);
     }
 #if DEBUG
-    public void Show4Test(string key) { now = notes.First(n => n.Key == key); told = g.V.Turn; Say(now.Text); }
+    public void Show4Test(string key) { now = notes.First(n => n.Key == key); told = Moment; Say(now.Text); }
 #endif
+    (int, int) Moment => (g.V.Turn, g.Orders.Count);
     void Say(string text)
     {
         card.Clear(); left = Stay; var row = card.Add(Kit.Row(14)); row.Add(Steward.Portrait(Face)).SizeFlagsVertical = SizeFlags.ShrinkBegin; var col = row.Add(Kit.Col(5)); const int room = Wide - 24 - 14 - Face; col.CustomMinimumSize = new(room, 0); var head = col.Add(Kit.Row(8)); head.Add(Steward.Plate()); head.Add(Kit.Spring());
