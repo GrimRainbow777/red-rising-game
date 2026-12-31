@@ -53,7 +53,7 @@ public partial class HudOrders : GamePanel
     void Hint(Container col)
     {
         if (Game.Guide?.Shows("hint") == false) { col.Add(Hud.Label("What you plan for this turn stands here.", 16, Ui.Dim)).Grow(true, true); return; }
-        if (Game.Politico.First is { } best) { Line(col, Game.Politico.Icon(best), Ui.Accent, Adviser.Words(best.Text), Adviser.Words(best.Why), Game.Politico.Way(best) ?? Game.Politico.Council, Adviser.Odds(best)); return; }
+        if (Game.Politico.First is { } best) { Line(col, Game.Politico.Icon(best), Ui.Accent, Adviser.Words(best.Text), Adviser.Words(best.Why), Game.Politico.Way(best) ?? Game.Politico.Council, Game.Politico.Brief(best)); return; }
         var v = Game.V; var worst = Enum.GetValues<Caste>().MinBy(c => v.Me.Mood(c).Hold); var state = v.Me.Mood(worst).Obedience; bool golds = v.Me.Mood(Caste.Gold).Obedience != Obedience.Willing; (string Icon, Color Ink, string Text, string More, Action Go)? hint = null;
         // Slow Golds stand in the way of the claim. The others can wait until they strike.
         void People(Caste c, string how) => hint = (c.ToString().ToLower(), Ui.Of(c), $"Your {c}s {how}.", "Win them back with a favor, or with fear.", () => Game.Get<HudColors>().Show(c));
@@ -92,10 +92,10 @@ public partial class HudOrders : GamePanel
     }
     /// <summary>One thing to do, and why. Next to the Politico there is less room, so a long line ends early and stands whole in the tooltip.</summary>
     /// <param name="brief">What to say instead of a reason that is too long.</param>
-    void Line(Container col, string icon, Color ink, string text, string more, Action go, string brief = "")
+    void Line(Container col, string icon, Color ink, string text, string more, Action go, string? brief = null)
     {
-        bool near = Game.Politico.Here; const int all = GameScreen.OrdersWidth - 26; int room = near ? all - Face - 10 - 16 - 20 - 9 - 12 - 9 : all - 22 - 24 - 24 - 12; var (one, two) = (Hud.Label(text, 15, Ui.Text, Ui.Medium), Hud.Label(more, 14, Ui.Dim)); bool Long(Label l) => l.GetCombinedMinimumSize().X > room; bool cut = Long(one) || Long(two); if (Long(two) && brief != "") two.Text = brief;
-        var t = col.Add(new Tile(go, cut ? $"{text}\n{more}\nClick to go there." : "Show me", near ? 8 : 11, 2, new Color(1, 1, 1, .055f))); t.SizeFlagsVertical = SizeFlags.ExpandFill; var row = t.Body.Add(Kit.Row(near ? 9 : 12)); row.Add(Kit.Icon(icon, near ? 20 : 24, ink)); var say = row.Add(Kit.Col(-3)).Grow().Mid(); foreach (var l in new[] { one, two }) say.Add(Long(l) ? Adviser.Trim(l, room) : l); row.Add(new Chevron()).Mid();
+        bool near = Game.Politico.Here; const int all = GameScreen.OrdersWidth - 26; int room = near ? all - Face - 10 - 16 - 20 - 9 - 12 - 9 : all - 22 - 24 - 24 - 12; var (one, two) = (Hud.Label(text, 15, Ui.Text, Ui.Medium), Hud.Label(more, 14, Ui.Dim)); bool Long(Label l) => l.GetCombinedMinimumSize().X > room; bool cut = Long(one) || Long(two); if (Long(two)) two.Text = brief ?? two.Text;
+        var t = col.Add(new Tile(go, cut ? $"{text}\n{more}\nClick to go there." : "Show me", near ? 8 : 11, 2, new Color(1, 1, 1, .055f))); t.SizeFlagsVertical = SizeFlags.ExpandFill; var row = t.Body.Add(Kit.Row(near ? 9 : 12)); row.Add(Kit.Icon(icon, near ? 20 : 24, ink)); var say = row.Add(Kit.Col(-3)).Grow().Mid(); foreach (var l in new[] { one, two }.Where(l => l.Text != "")) say.Add(Long(l) ? Adviser.Trim(l, room) : l); row.Add(new Chevron()).Mid();
     }
 
     Tile Make(Order o)

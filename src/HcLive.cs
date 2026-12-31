@@ -94,7 +94,7 @@ public partial class HcLive : Control
         int end = -1; for (int i = 0; (i = text.IndexOf(". ", i, StringComparison.Ordinal)) >= 0 && i < most; i++) end = i; return end > 0 ? text[..(end + 1)] : text;
     }
     /// <summary>The whole note beside a story: what the Politico knows about it, and below that what it means. A bare fact that the HC has already told is left out then.</summary>
-    static string Note(PlayerView v, Happening h, Story s, bool alone, Remark? word) => (alone || s.Yours && (word == null || s.Facts.Replace(h.Text, "").Trim() != "") ? Truth(v, h, s, alone) : "") is var text && word == null ? text : text == "" ? Teach.Speak(word.Text) : $"{text}\n{Teach.Speak(word.Text)}";
+    static string Note(PlayerView v, Happening h, Story s, bool alone, Remark? word) => (alone || s.Yours && (word == null || s.Facts.Replace(h.Text, "").Trim() != "") ? Truth(v, h, s, alone) : "") is var text && word == null ? text : text == "" || word.Text.Contains(text.TrimEnd('.')) ? Teach.Speak(word.Text) : $"{text}\n{Teach.Speak(word.Text)}";
     /// <summary>Only the first sentence of what is said goes on the air here. The great HC has time for all of it.</summary>
     static string Short(string lead) { int i = lead.IndexOf(". ", StringComparison.Ordinal); return i > 40 ? lead[..(i + 1)] : i > 0 && lead.IndexOf(". ", i + 2, StringComparison.Ordinal) is > 0 and var j ? lead[..(j + 1)] : lead; }
     static bool Steals(Happening h) => h.Kind == HappeningKind.Screens && h.Attacker == Region.Rebels;

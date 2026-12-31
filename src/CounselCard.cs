@@ -79,7 +79,7 @@ public class Adviser(GameScreen game)
     /// <summary>One proposal as a row: what to do, how much better it makes things, and what it costs. A click plans all of it.</summary>
     /// <param name="wide">The width of the row.</param>
     /// <param name="why">Whether the reason stands below, or only in the tooltip.</param>
-    public Control Row(Proposal p, int wide, bool why)
+    public Tile Row(Proposal p, int wide, bool why)
     {
         string? problem = g.Hurdle(p); var price = p.Orders.Aggregate(default(Price), (sum, o) => Balance.PriceOf(g.V.Me, o) is var x ? new(sum.Command + x.Command, sum.Credits + x.Credits, sum.Helium + x.Helium, sum.Influence + x.Influence) : sum); bool odds = !double.IsNaN(p.After);
         var t = new Tile(() => g.Follow(p), $"{Words(p.Text)}\n{Words(p.Why)}{(Odds(p) is var change && change != "" ? "\n" + change : "")}{(p.Instead.Count > 0 ? $"\nInstead of: {string.Join(", ", p.Instead.Select(g.Describe))}" : "")}\nCost: {Kit.CostText(price)}{(problem != null ? "\n!" + problem : "")}", 9, why ? 6 : 3, new(1, 1, 1, .07f)) { Disabled = problem != null };
@@ -89,6 +89,8 @@ public class Adviser(GameScreen game)
     }
     /// <summary>What a proposal does to the chance that it is about, or nothing.</summary>
     public static string Odds(Proposal p) => double.IsNaN(p.Before) || double.IsNaN(p.After) ? "" : $"The chance goes from {WindowParts.Percent(p.Before)} to {WindowParts.Percent(p.After)}.";
+    /// <summary>The reason in a few words: the change of the chance, or else the name of the matter that it answers.</summary>
+    public string Brief(Proposal p) => Odds(p) is var odds && odds != "" ? odds : Alerts.FirstOrDefault(a => a.Answers.Any(x => x.Key == p.Key)) is { } a ? Words(a.Title) : "";
     public string Icon(Proposal p) => p.Orders.Count > 0 ? g.IconOf(p.Orders[0]) : "check";
     /// <summary>A line that never makes its row wider. What does not fit stands in the tooltip.</summary>
     public static Label Trim(Label l, float room) { l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; l.CustomMinimumSize = new(room, 0); return l; }
@@ -134,15 +136,19 @@ public partial class CounselCard : NoteCard
 
     void Build(Alert a)
     {
-        var p = g.Politico; card.Clear(); less.Clear(); var col = card.Add(Kit.Col(7)); var row = col.Add(Kit.Row(12)); var left = row.Add(Kit.Col(3)); left.SizeFlagsVertical = SizeFlags.ShrinkBegin; less.Add(left); var face = left.Add(new Tile(p.Council, Adviser.Hint, 0, 0)); face.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; face.Body.Add(p.Face(Small));
-        int more = p.Open.Count(x => x.Key != a.Key); if (more > 0) { var b = left.Add(Word($"+{more} more", p.Council, "Hear everything\nKey: P")); b.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; }
-        var side = row.Add(Kit.Col(4)); side.CustomMinimumSize = new(Text, 0); var head = side.Add(Kit.Row(4)); var title = head.Add(Kit.Label(Adviser.Words(a.Title), 17, Adviser.Tone(a.Weight), Ui.Semi)).Grow(); title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        if (p.Way(a) is { } go) head.Add(Word("Show me", go, "Show me\nGoes to the place that this is about.", Ui.Text)); head.Add(Word("Later", Leave, "Later\nYour Politico keeps it in mind. You find it above your orders."));
-        side.Add(Kit.Ticks()); var words = Broad(side.Add(Kit.Label(Adviser.Words(a.Text), 15, new("e6e6e2"), Ui.Serif, true)), Text); words.AddThemeConstantOverride("line_spacing", 2); less.Add(words); title.TooltipText = $"{a.Title}\n{a.Text}"; title.MouseFilter = MouseFilterEnum.Pass;
-        var answers = a.Answers.Take(2).Select(x => col.Add(p.Row(x, Wide - 24, false))).ToList(); second = answers.Count > 1 ? answers[1] : null; for (int f = Forms - 1; f >= 0; f--) { Take(f); card.ResetSize(); highs[f] = card.Size.Y; }
+        var p = g.Politico; card.Clear(); less.Clear(); var col = card.Add(Kit.Col(7)); var row = col.Add(Kit.Row(12)); var left = row.Add(Kit.Col(3)); left.SizeFlagsVertical = SizeFlags.ShrinkBegin; less.Add(left); var face = left.Add(new Tile(p.Council, Adviser.Hint, 0, 0)); face.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; face.Body.Add(p.Face(Small)); Sized(face);
+        int more = p.Open.Count(x => x.Key != a.Key); if (more > 0) { var b = Sized(left.Add(Word($"+{more} more", p.Council, "Hear everything\nKey: P"))); b.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; }
+        var side = row.Add(Kit.Col(4)); side.CustomMinimumSize = new(Text, 0); var head = side.Add(Kit.Row(4)); string name = Adviser.Words(a.Title);
+        if (p.Way(a) is { } go) Sized(head.Add(Word("Show me", go, "Show me\nGoes to the place that this is about.", Ui.Text))); Sized(head.Add(Word("Later", Leave, "Later\nYour Politico keeps it in mind. You find it above your orders.")));
+        // A long title gets a second line sooner than small letters.
+        int room = Text - 4 - (int)head.GetCombinedMinimumSize().X; int size = Aloft.Fit(Ui.Semi, name, room, 17, 15); var title = head.Add(Broad(Kit.Label(name, size, Adviser.Tone(a.Weight), Ui.Semi, Ui.Semi.GetStringSize(name, fontSize: size).X > room), room)); head.MoveChild(title, 0);
+        side.Add(Kit.Ticks()); var words = Broad(side.Add(Kit.Label(Adviser.Words(a.Text), 15, new("e6e6e2"), Ui.Serif, true)), Text); words.AddThemeConstantOverride("line_spacing", Ui.Serif.GetMultilineStringSize(words.Text, width: Text, fontSize: 15).Y > 4.5f * Ui.Serif.GetHeight(15) ? 0 : 2); less.Add(words); title.TooltipText = $"{a.Title}\n{a.Text}"; title.MouseFilter = MouseFilterEnum.Pass;
+        var answers = a.Answers.Take(2).Select(x => Sized(col.Add(p.Row(x, Wide - 24, false)))).ToList(); second = answers.Count > 1 ? answers[1] : null; for (int f = Forms - 1; f >= 0; f--) { Take(f); card.ResetSize(); highs[f] = card.Size.Y; }
     }
     /// <summary>A quiet button that is only a word.</summary>
-    static Tile Word(string text, Action press, string tip, Color? ink = null) { var t = new Tile(press, tip, 5, 1); t.Body.Add(Hud.Label(text, 14, ink ?? Ui.Dim, Ui.Medium)); t.CustomMinimumSize = t.Body.GetCombinedMinimumSize(); return t.Mid(); }
+    static Tile Word(string text, Action press, string tip, Color? ink = null) { var t = new Tile(press, tip, 5, 1); t.Body.Add(Hud.Label(text, 14, ink ?? Ui.Dim, Ui.Medium)); return t.Mid(); }
+    /// <summary>A tile learns its size a moment after it was made, but the card has to know at once how high it is.</summary>
+    static Tile Sized(Tile t) { t.CustomMinimumSize = t.Body.GetCombinedMinimumSize(); return t; }
     void Take(int f) { form = f; second?.Visible = f == 0; foreach (var c in less) c.Visible = f < 2; }
     /// <summary>The largest form that finds a place, or -1. The corner below the Colors comes first, because a card that jumps from side to side is worse than a short one.</summary>
     int Form() { for (int f = 0; f < 2; f++) if (Corner(highs[f])) return f; for (int f = 0; f < Forms; f++) if (Fits(highs[f])) return f; return -1; }
