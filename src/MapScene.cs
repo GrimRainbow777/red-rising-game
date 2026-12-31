@@ -95,7 +95,7 @@ public partial class MapStage
             // It stays detailed for as long as it is large, unless another one needs its place.
             if (Unrolled < .02f && (Current != null || solar.Of(b).Close < .34f)) hold = Math.Max(0, hold - dt / .26f); if (hold == 0 && Current is { } next) Build(next);
         }
-        else if (Current is { } w) { Build(w); hold = Math.Min(1, hold + dt / .3f); }
+        else if (Current is { } w) { Build(w); if (hold > 0 || trip == null || solar.Of(w).Ahead == 1) hold = Math.Min(1, hold + dt / .3f); }   // a flight can begin right beside its goal
         PreloadNext(); Sight(); SetTurn();
 
         float close = built is { } k ? solar.Of(k).Close : 0; float want = 1 - MapGeo.Smooth(.62f, .95f, close); light = MapGeo.Damp(light, want, 14, dt); if (Math.Abs(light - want) < .004f) light = want; float seen = MapGeo.Ease(hold);

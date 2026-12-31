@@ -77,10 +77,10 @@ public partial class MapStage
         foreach (var s in posts)
         {
             if (shine > .02f && s.Moon == null && s.Works == null) { if (MapArt.Moon(s.Region) is { } look) moonsFar.AddChild(s.Moon = new MapBody(look, moon: true)); else if (MapStation.Orbital(s.Region) && MapStation.Named("hilda") is { } works) moonsFar.AddChild(s.Works = works); }
-            if (((Node3D?)s.Moon ?? s.Works) is not { } node) continue; float a = MathF.Atan2(belt.Centre.Z, belt.Centre.X) + MapGeo.Rad(s.Off); var centre = new Vector3(MathF.Cos(a), .02f, MathF.Sin(a)) * s.Orbit; var seen = back * centre; node.Visible = shine > .02f && seen.Z < -.1f; if (!node.Visible) continue; s.Spin += dt * .12f;
-            moonsFar.Transform = here; float size = s.Size * belt.Radius / belt.Size, dim = belt.InMatch ? 1 : .34f; var toSun = (here.Basis.Inverse() * -centre.Normalized() + new Vector3(0, .25f, .85f)).Normalized();
-            if (s.Moon is { } m) { m.Turn = new Projection { Bend = 1, Lon = -s.Spin * .6, Lat = .2 }; m.Hover = belt.Hover; m.Dim = dim; m.Light = shine; m.Stand(seen, size, Transform3D.Identity); m.Show(toSun, dt); }
-            else s.Works!.Stand(seen, Basis.FromEuler(new Vector3(.45f, 0, .35f), EulerOrder.Zxy) * new Basis(Vector3.Up, s.Spin), size, toSun, belt.Hover, dt, shine * dim);
+            if (((Node3D?)s.Moon ?? s.Works) is not { } node) continue; float a = MathF.Atan2(belt.Centre.Z, belt.Centre.X) + MapGeo.Rad(s.Off); var centre = new Vector3(MathF.Cos(a), .02f, MathF.Sin(a)) * s.Orbit; var seen = back * centre; float size = s.Size * belt.Radius / belt.Size, clear = shine * MapSolar.InFront(seen, size); node.Visible = clear > .02f; if (!node.Visible) continue; s.Spin += dt * .12f;
+            moonsFar.Transform = here; float dim = belt.InMatch ? 1 : .34f; var toSun = (here.Basis.Inverse() * -centre.Normalized() + new Vector3(0, .25f, .85f)).Normalized();
+            if (s.Moon is { } m) { m.Turn = new Projection { Bend = 1, Lon = -s.Spin * .6, Lat = .2 }; m.Hover = belt.Hover; m.Dim = dim; m.Light = clear; m.Stand(seen, size, Transform3D.Identity); m.Show(toSun, dt); }
+            else s.Works!.Stand(seen, Basis.FromEuler(new Vector3(.45f, 0, .35f), EulerOrder.Zxy) * new Basis(Vector3.Up, s.Spin), size, toSun, belt.Hover, dt, clear * dim);
         }
     }
     readonly Node3D moonsFar = new();
