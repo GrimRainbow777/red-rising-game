@@ -94,7 +94,7 @@ void vertex() {
 	} else if (limb == 3 || limb == 4) {
 		vec4 a = limb == 3 ? l : r; float e = limb == 3 ? 1.0 : -1.0, low = smoothstep(1.215 * K, 1.105 * K, v.y); vec3 elbow = vec3(e * (part * K + 0.035 * K), 1.16 * K, 0.0), top = vec3(e * part * K, 1.44 * K, 0.0);
 #ifdef ACTOR
-		bend_y(v, n, vec3(elbow.x, 0.0, 0.01 * K), e * (e > 0.0 ? palm.x : palm.y) * smoothstep(1.02 * K, 0.90 * K, v.y));
+		bend_y(v, n, vec3(elbow.x, 0.0, 0.01 * K), e * (e > 0.0 ? palm.x : palm.y) * smoothstep(1.17 * K, 1.11 * K, v.y));
 #endif
 		bend_x(v, n, elbow, -a.z * low); bend_y(v, n, elbow, -e * a.w * low); bend_z(v, n, top, e * a.y); bend_x(v, n, top, -a.x);
 	} else if (limb == 6) {
