@@ -338,6 +338,7 @@ public partial class Dev : Node
             case "press":
             {
                 string text = string.Join(' ', a.Skip(1)); var all = Main.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.IsVisibleInTree()).ToList(); if ((all.LastOrDefault(b => b.Text == text || b.TooltipText.Split('\n')[0] == text) ?? all.LastOrDefault(b => (b.Text == "" ? b.TooltipText : b.Text).StartsWith(text))) is not { } b) { GD.PushError("no button " + text); break; }
+                for (Node? n = b.GetParent(); n != null; n = n.GetParent()) if (n is ScrollContainer view) { view.EnsureControlVisible(b); await Frames(2); }
                 var at = b.GetGlobalTransformWithCanvas() * (b.Size / 2) * GetViewport().GetFinalTransform().Scale; await Do(["click", $"{at.X}", $"{at.Y}"]); break;
             }
             case "key": foreach (bool down in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = down }); await Frames(2); break;
@@ -379,6 +380,15 @@ public partial class Dev : Node
                 if (a.Length > 2) foreach (var (w, h) in new[] { (1100, 680), (1200, 900), (1720, 720) }) { await Do(["size", $"{w}", $"{h}"]); RenderingServer.RenderLoopEnabled = true; await Frames(12); await Do(["shot", $"{a[2]}/{a[1]}_{w}.png"]); RenderingServer.RenderLoopEnabled = false; }
                 await Do(["size", "1600", "900"]); break;
             }
+            // answer N: answers every question that is on the screen with the key N, as slowly as a person
+            case "answer": for (int i = 0; i < 5 && Main.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.GetType().Name == "AnswerRow").Any(b => b.IsVisibleInTree()); i++) { await Do(["jank", "0.4"]); await Do(["key", "Key" + a[1]]); await Frames(4); } break;
+            // strip SEAT TO: gives every province of that House to another one, so that it falls when the turn ends
+            case "strip": G!.Match.Change4Test(s => { foreach (var r in s.Regions.Where(r => r.Owner == int.Parse(a[1]))) r.Owner = int.Parse(a[2]); }); break;
+            // sit: what a person does who takes the chair, with real clicks and keys: Ready, skips the replay, closes the introduction and answers whatever is asked with 1
+            case "sit":
+                await Do(["press", "Ready"]); await Frames(20); for (int i = 0; i < 60 && G!.Map.Playing; i++) { await Do(["key", "Space"]); await Frames(6); }
+                for (int i = 0; i < 8 && G!.Busy; i++) { var all = Main.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.IsVisibleInTree()).ToList(); if (all.Any(b => b.Text is "Ready" or "Continue")) break; await Do(all.Any(b => b.GetType().Name == "AnswerRow") ? ["answer", "1"] : ["key", "Escape"]); await Frames(4); }
+                await Do(["where"]); break;
             case "type": foreach (char c in string.Join(' ', a.Skip(1))) { Input.ParseInputEvent(new InputEventKey { Unicode = c, Pressed = true }); await Frames(1); } break;
             case "follow": for (int done = 0; ; await Frames(1)) if (System.IO.File.Exists(a[1])) foreach (var line in System.IO.File.ReadAllLines(a[1]).Skip(done)) { done++; await Run(line); }
             case "wait": await Frames(int.Parse(a[1])); break;
