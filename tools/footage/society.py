@@ -196,7 +196,7 @@ def throne():
 
 def oath():
     morning(); air(.0011, "ffe9cc", aniso=.5); tone = ["cfc6b4", "2a2a31", "d8ab4e", "6e1c22", "2a2a31", "2c4270"]
-    for r in range(8):
+    for r in range(5):
         for i in range(12): x = (i - 5.5) * 1.42 + (.9 if i > 5 else -.9); k = r * 12 + i; folk.stand("gold_knight" if (i * 5 + r * 3) % 7 else "gold_knight_f", x + .10 * dice.uniform(-1, 1), 17.0 - r * 2.0 + .1 * dice.uniform(-1, 1), 0, 180 + dice.uniform(-3, 3), tone[(i // 3 + (r // 3) * 2) % 6], "kneels" if (k * 7) % 5 else "vows", round((k * .37) % 1 * 7) / 7)
     folk.stand("gold_lord", 0, 27.4, .34 * 8, 0, "e6e0d2", "calls", .4); [folk.stand("palace_guard", e * (7.2 - k * .9), 20.4 + k * 3.4, .34 * (1 + 3.5 * k), 0, "3f2450", "halberd", .3) for e in (-1, 1) for k in range(2)]
     area((-9, -14, 14), (0, 8, .5), 9, 9, "cdd8f6", 5200); import portrayed; portrayed.oath(S, area)

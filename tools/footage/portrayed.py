@@ -166,9 +166,10 @@ def kneel(S, area):
     only(area(f + [-1.2, -1.2, .3], f, .5, .5, "ffe9d0", 9), [o for o in a + b if o.get("wet")])
 
 def oath(S, area):
-    """The last ones of a full hall, seen from behind over their shoulders, and far in front of them the throne."""
-    suit = lambda cloth, metal, side="l": dict(dress="caped", dress_opt=dict(under="armor", side=side), pal=dict(cloth=cloth, lining="#17161a", accent=cloth, trim="gold", metal=metal))
-    who = [Who("sworn_a", "gold", 9410, True, 33, 2, "slick", "ash_gold", suit("#6e1c22", "#2a2a31"), turn=7, chin=2), Who("sworn_b", "gold", 9420, False, 29, 1, "chignon", "honey", suit("#22365e", "#8f939c", "r"), turn=-9, chin=2), Who("sworn_c", "gold", 9430, True, 44, 5, "cropped", "dark_brown", suit("#cfc6b4", "#5c4526"), turn=-5, chin=3)]
-    got = [stand(w, x, y, 0, yaw, z)[0] for w, (x, y, yaw, z) in zip(who, ((-1.12, -5.15, 184, 1.06), (1.06, -5.35, 174, 1.0), (1.95, -4.35, 178, 1.05)))]; al = sum(got, [])
-    eye(S, (.10, -8.4, 1.92), (-.02, 27, 4.55), 47, (0, 4, 2), 2.8)
-    for q in (area((-3.6, -8.6, 3.4), (0, -5, 1.6), 1.2, 1.2, "b4c4ec", 60), area((.4, -1.6, 3.6), (0, -5, 1.6), 1.6, 1.6, "ffc88c", 150)): q.visible_glossy = False; only(q, al)
+    """The last ones of a full hall, seen from behind over their shoulders: one of them swears, and far in front of them is the throne."""
+    suit = lambda cloth, plate, side="l": dict(dress="caped", dress_opt=dict(under="armor", side=side), pal=dict(cloth=cloth, lining="#17161a", accent=cloth, trim="gold", plate=plate, second="#2a282c"))
+    who = [Who("swears", "gold", 9440, True, 31, 2, "swept", "ash_gold", dict(dress="uniform", dress_opt=dict(cut="night", boards=False), pal=dict(cloth="#1d1c22", lining="#5a1420", accent="#7a1a26", trim="gold")), None, Hand((-.345, -.13, 1.70), (.03, -.10, 1), (0, -1, -.08), 4, 0, (1, .15, -.8), 2)),
+        Who("sworn_b", "gold", 9420, False, 29, 1, "chignon", "honey", suit("#22365e", "#8f939c", "r"), turn=-9, chin=2), Who("sworn_c", "gold", 9430, True, 44, 5, "cropped", "dark_brown", suit("#cfc6b4", "#5c4526"), turn=-5, chin=3), Who("sworn_a", "gold", 9410, True, 33, 2, "slick", "bronze", suit("#6e1c22", "#2a2a31"), turn=7, chin=2)]
+    got = [stand(w, x, y, 0, yaw, z)[0] for w, (x, y, yaw, z) in zip(who, ((-.50, -6.35, 183, 1.05), (.74, -6.45, 173, 1.0), (1.42, -5.0, 178, 1.05), (-1.30, -5.0, 184, 1.06)))]; al = sum(got, [])
+    eye(S, (.10, -8.4, 1.66), (-.02, 27, 4.75), 47, (.1, -6.4, 1.7), 6.3)
+    for q in (area((-3.6, -8.6, 3.4), (0, -5.6, 1.6), 1.2, 1.2, "b4c4ec", 45), area((.4, -3.0, 3.6), (0, -6, 1.6), 1.6, 1.6, "ffc88c", 130)): q.visible_glossy = False; only(q, al)
