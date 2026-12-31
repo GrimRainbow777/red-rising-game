@@ -46,7 +46,7 @@ public partial class HudTop : GamePanel
     /// <summary>One resource: icon, amount, the change that the next turn brings, and its name. Every one has its place, so nothing moves when a number grows.</summary>
     Tile Show(int place, string key, string icon, string caption, string number, double? change, Func<Control> ledger, bool alarm = false, Action? press = null)
     {
-        var t = Put(new Tile(press ?? (() => { }), " ", 0, 0, alarm ? new Color(Ui.Bad, .16f) : null) { Ledger = ledger, Name = key }, .5f, place < 0 ? -Beside + Item * place : Beside + Item * (place - 1), Item, high: GameScreen.TopHeight - 1); if (press == null) t.MouseDefaultCursorShape = CursorShape.Help;
+        var t = Put(new Tile(press ?? (() => { }), " ", 0, 0, alarm ? new Color(Ui.Bad, .16f) : null) { Ledger = ledger, Name = key }, .5f, place < 0 ? -Beside + Item * place : Beside + Item * (place - 1), Item, high: GameScreen.TopHeight - 1); if (press == null) t.Explains(Game);
         var row = t.Body.Add(Kit.Pad(13, 0, 2, 1)).Add(Kit.Row(10)); row.Add(Kit.Icon(alarm ? "warning" : icon, 25, alarm ? Ui.Bad : Ui.Text)); var col = row.Add(Kit.Col(-5)).Mid(); var top = col.Add(Kit.Row(5));
         var big = top.Add(Hud.Label(number, 25, alarm ? Ui.Bad : Ui.Text, Ui.CondBold)); if (change is { } c && Math.Abs(c) >= .05 && !Game.V.Over) top.Add(Hud.Label(Hud.Signed(c), 17, Hud.Shade(c), Ui.CondSemi)); var foot = col.Add(Kit.Row(6)); foot.Add(Hud.Label(caption, 14, Ui.Dim, Ui.Cond));
         if (press != null) { if (!Hud.Tight) foot.Add(Hud.Label("Trade", 14, Ui.Text, Ui.CondSemi)); foot.Add(new Chevron { Down = true }).Mid(); }

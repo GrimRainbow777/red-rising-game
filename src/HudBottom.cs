@@ -32,9 +32,9 @@ public partial class HudOrders : GamePanel
     void Commands(Container row, int left)
     {
         var v = Game.V; int all = Balance.Commands(v), n = v.Mine.Count(), plain = Balance.Commands(v.Me, false, 0), copper = v.Me.Mood(Caste.Copper).Obedience >= Obedience.Striking ? -1 : 0; bool throne = v.IsMine(v.Throne);
-        var t = row.Add(new Tile(() => { }, " ", 6, 0) { Name = "commands", MouseDefaultCursorShape = CursorShape.Help, Ledger = () => Hud.Ledger("Commands",
+        var t = row.Add(new Tile(() => { }, " ", 6, 0) { Name = "commands", Ledger = () => Hud.Ledger("Commands",
             [(plain - copper, "for every House"), (throne ? 1 : 0, "for holding " + Lore.InText(v.Throne)), (Balance.Commands(v.Me, false, n) - plain, $"for every {Balance.ProvincesPerCommand} provinces"), (copper, "because the Coppers do not work"), (left - all, "used by the orders of this turn")],
-            "", "What you can do in one turn. Most orders take one command. Commands you do not use are lost.") }).Mid(); var r = t.Body.Min(0, 24).Add(Kit.Row(10)); r.Add(new Bars(all, left, Ui.Accent, new(1, 1, 1, .2f)));
+            "", "What you can do in one turn. Most orders take one command. Commands you do not use are lost.") }.Explains(Game)).Mid(); var r = t.Body.Min(0, 24).Add(Kit.Row(10)); r.Add(new Bars(all, left, Ui.Accent, new(1, 1, 1, .2f)));
         r.Add(Hud.Label(left == 0 ? "all commands used" : $"{left} of {all} commands left", 15, Ui.Dim));
     }
 

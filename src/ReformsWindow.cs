@@ -45,7 +45,7 @@ public sealed class ReformsWindow : GameWindow
     string Reputation()
     {
         var by = Paths.OrderByDescending(p => Passed(p.Keys)).ToList(); int most = Passed(by[0].Keys);
-        return most == 0 ? "You rule as your ancestors did. No law bears your name yet." : V.Me.Reforms.Count == Lore.Reforms.Length ? "You have remade the Society. No law in it is older than your rule."
+        return most == 0 ? "You rule as your ancestors did. No law bears your name." : V.Me.Reforms.Count == Lore.Reforms.Length ? "You have remade the Society. No law in it is older than your rule."
             : most == Passed(by[1].Keys) ? "You give something to everyone, and nobody is sure of you yet." : most == 1 ? by[0].First : by[0].Known;
     }
     void Ruler(Container c)

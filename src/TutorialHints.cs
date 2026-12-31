@@ -17,7 +17,7 @@ public partial class Hints : Control
         new("begin", g => g.V.Turn == 1, "If you do not know where to begin, look at the line below me. A click on it leads you to what matters most."),
         new("neighbor", g => g.Selected >= 0 && g.V.Regions[g.Selected].Owner == Region.Minor && g.V.Borders(g.Selected), "Two tabs, two ways: “Attack” is quick, and “Win over” is polite. Where rebels rule, a third one is called “Parley”."),
         new("lanes", g => g.V.Turn > 1 && g.V.Worlds.Count() > 1, "The other worlds are open to you. Fleets follow the dotted lanes between them, and they burn helium-3 on the way."),
-        new("empty", g => g.V.Turn > 1 && g.V.Mine.Any(r => r.Troops == 0), "One of your provinces has no legions at all, dominus. Somebody will notice."),
+        new("empty", g => g.V.Turn > 1 && g.V.Mine.Any(r => r.Troops == 0), "A province without legions is easy to take, dominus. Leave at least one in each."),
         new("throne", g => g.Selected == g.V.Throne && !g.V.IsMine(g.V.Throne), "The seat can only be claimed from here. The walls are high, so bring legions from more than one side."),
         new("hc", g => g.V.Turn > 1, "The small screen beside End turn is the HC. A click on it opens the whole broadcast, and for a price it says what you want to hear."),
         new("citadel", g => g.Selected == Lore.Citadel && g.V.HomeFleet, "There is a quieter way in, dominus. Praetorians can be courted like anybody else, if your name is good enough."),
