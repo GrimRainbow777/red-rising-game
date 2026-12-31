@@ -54,8 +54,8 @@ public partial class HcLive : Control
         if (bar != this.bar) { this.bar = bar; body.QueueRedraw(); front.QueueRedraw(); } if (now is not { } n || form == Form.Off) return; note.Leave(); if (head == "" || form == Form.Own) { Quiet(); said = ""; return; } if (said == head + text) return; bool fresh = said == "" || !said.StartsWith(head); said = head + text; Say(null, head, text, fresh);
     }
     string said = ""; float bar;
-    /// <summary>The film is over and the map is back: now the story may be told to its end.</summary>
-    public void Outcome() { if (!film) return; film = false; said = ""; bar = 0; cut = .34f; Roll(); Speak(); Look(); }
+    /// <summary>The film is over and the map is back: now the story may be told to its end. No footage comes after it: that of a duel would show both fighters on their feet again.</summary>
+    public void Outcome() { if (!film) return; film = false; said = ""; bar = 0; cut = .34f; Speak(); Look(); }
     /// <summary>How far the program has come: the number of the story, and how much of it is over.</summary>
     public void Clock(int step, float share) { if (step != this.step || Math.Abs(share - this.share) > .004f) { (this.step, this.share) = (step, share); body.QueueRedraw(); } }
     /// <summary>The program is over. The frame draws together to the place where the small HC hangs, or is gone at once.</summary>

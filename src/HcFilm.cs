@@ -9,7 +9,7 @@ namespace RedRising;
 /// </summary>
 public static class Footage
 {
-    static readonly Dictionary<string, Texture2D> held = []; static readonly HashSet<string> asked = [], missing = []; static int users;
+    static readonly Dictionary<string, Texture2D> held = []; static readonly HashSet<string> asked = [], missing = [], again = []; static int users, left;
     static string Path(string key) => $"res://assets/footage/{key}.webp";
     static readonly Dictionary<string, bool> there = []; public static bool Has(string key) => there.TryGetValue(key, out bool b) ? b : there[key] = ResourceLoader.Exists(Path(key));
 #if DEBUG
@@ -44,7 +44,7 @@ public static class Footage
     {
         if (held.TryGetValue(key, out var t)) return t; if (missing.Contains(key)) return null; string path = Path(key);
         if (!asked.Contains(key)) { if (key == "" || !ResourceLoader.Exists(path) || ResourceLoader.LoadThreadedRequest(path) != Error.Ok) { missing.Add(key); return null; } asked.Add(key); return null; }
-        switch (ResourceLoader.LoadThreadedGetStatus(path)) { case ResourceLoader.ThreadLoadStatus.InProgress: return null; case ResourceLoader.ThreadLoadStatus.Loaded: asked.Remove(key); if (ResourceLoader.LoadThreadedGet(path) is Texture2D got) return held[key] = got; break; }
+        switch (ResourceLoader.LoadThreadedGetStatus(path)) { case ResourceLoader.ThreadLoadStatus.InProgress: return null; case ResourceLoader.ThreadLoadStatus.Loaded: asked.Remove(key); if (ResourceLoader.LoadThreadedGet(path) is Texture2D got) { again.Remove(key); return held[key] = got; } if (again.Add(key)) return null; break; }   // now and then the engine is just putting the same picture away: then it is asked for once more
         asked.Remove(key); missing.Add(key); return null;
     }
     /// <summary>The small copy for lists, or the large one while there is none.</summary>
@@ -53,9 +53,9 @@ public static class Footage
     public static string Near(string key) => "near/" + key;
     /// <summary>True when there is nothing to wait for.</summary>
     public static bool Settled(string key) => held.ContainsKey(key) || missing.Contains(key);
-    /// <summary>Whoever shows pictures says so, and lets go when it closes. The last one takes all pictures out of memory, unless somebody new comes in the same moment: a window that is built again needs them all again.</summary>
+    /// <summary>Whoever shows pictures says so, and lets go when it closes. The last one takes all pictures out of memory, unless somebody new comes within a second: a window that is built again or opened again at once needs them all again.</summary>
     public static void Hold() => users++;
-    public static void Release() { if (--users == 0) Callable.From(() => { if (users == 0) { held.Clear(); missing.Clear(); } }).CallDeferred(); }
+    public static void Release() { if (--users > 0) return; if (Godot.Engine.GetMainLoop() is not SceneTree tree) { held.Clear(); return; } int mine = ++left; tree.CreateTimer(1, true, false, true).Timeout += () => { if (users == 0 && mine == left) { held.Clear(); missing.Clear(); again.Clear(); } }; }
     /// <summary>A long evening before the HC does not collect every picture there is.</summary>
     public static void Trim(ICollection<string> keep) { if (held.Count > 26) foreach (var k in held.Keys.Where(k => !keep.Contains(k)).ToList()) held.Remove(k); }
 }
