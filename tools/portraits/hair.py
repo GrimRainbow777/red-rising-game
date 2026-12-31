@@ -597,7 +597,7 @@ def long_waves(H, rng, tone, S, n=64000, line="woman", part=.012, length=.34, vo
         G = H.bare(); Q = {k: v[wing] for k, v in R.items()}; way = falling(G, side[wing], h[wing], front[wing]); near = .056 + .016 * rng.random(q)[i][wing]
         def want(p, s, d, g): n_ = G.neutral(p); o = (n_ - C0) * [1, 1, 0]; far = np.linalg.norm(o, axis=1); r = n_[:, 2]; return mix(unit(way(p, s, d, g)), unit(o / far[:, None] * np.clip((near - far) / .015, -.7, .7)[:, None] + vec(0 * r, -.10, -1.)), ease(1.64, 1.56, r)[:, None])
         P[wing] = grow(G, Q, L[wing], 48, want, .35, .016, .0015, -.0002); P[wing] = cut(P[wing], below(P[wing], H.top - .238 + .045 * rng.random(q)[i][wing] ** 2 + rng.normal(0, .004, wing.sum())))
-    P = twice(rng, R, even(rng, P, i, H.top - length - .035), i, c, 3600, (.2, .6), (.3, .7), waves(rng, P[c], wave, .10, L[c], .5, .45), side, fan=.8)
+    P = even(rng, P, i, H.top - length - .035); P = twice(rng, R, P, i, c, 3600, (.2, .6), (.3, .7), waves(rng, P[c], wave, .10, L[c], .5, .45), side, fan=.8)
     for m, B in ((~wing, H), (wing, H.bare())) if wing.any() else ((slice(None), H),): finish(B, rng, S, P[m], {k: v[m] for k, v in R.items()}, i[m], tone, low=.0012, share=.025, far=.018, tip=.6, spread=spread)
     return seam(scalp(line), lid)
 
