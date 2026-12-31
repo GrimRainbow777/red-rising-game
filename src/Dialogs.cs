@@ -12,10 +12,10 @@ public static class Dialogs
     {
         // This player's own screen still lies underneath. The picture shows the seat everybody wants, because it gives nothing away.
         var v = g.Match.View(seat); var tone = Ui.Accent = Ui.Ink(v.Me.Id); var c = Monument(g, 1160, Kit.Badge(v.Me.Id, 320), v.Throne, tone, 1, 2.6f);
-        c.Add(Kit.Label("The screen belongs to", 22, Ui.Text, Ui.SerifItalic).Centred().Shadowed()); c.Add(Kit.Label("House " + Lore.Of(v.Me.Id).Name, 72, tone, Ui.Title).Centred().Shadowed());
+        g.Say("", 30); Music.Hush("seat", .25f); Sfx.Play("hand_over"); Sfx.Play(GameScreen.Motif(v.Me.Id), -4, wait: .9f); void Go() { Music.Hush("seat", 1); ready(); } c.Add(Kit.Label("The screen belongs to", 22, Ui.Text, Ui.SerifItalic).Centred().Shadowed()); c.Add(Kit.Label("House " + Lore.Of(v.Me.Id).Name, 72, tone, Ui.Title).Centred().Shadowed());
         c.Add(Kit.Gap(8)); c.Add(Kit.Label($"Turn {v.Turn} of {v.Turns}. Everyone else, find something to look at that is not this.", 18, Ui.Text, Ui.Serif).Centred().Shadowed()); c.Add(Kit.Gap(38));
         // No key for this one: the Enter that ended the last turn must not open the next player's screen as well.
-        Large(c.Add(Kit.Button("Ready", ready, look: Look.Primary)));
+        Large(c.Add(Kit.Button("Ready", Go, look: Look.Primary)));
     }
     /// <summary>Tells the people at the table that one of them has lost the last province. It holds nothing that the news does not tell everyone.</summary>
     /// <param name="together">Several people have fallen on this turn, and nobody is left. Then each House is named, because “your House” would mean only one of them.</param>
@@ -23,7 +23,7 @@ public static class Dialogs
     public static void Fallen(GameScreen g, int seat, Action then, bool together = false, bool last = true)
     {
         // What the match looked like on the turn of the fall. Later it has already been played to its end.
-        var end = g.Match.Fall; bool alone = end != null && !together; var v = end?.Seat == seat ? end : g.Match.View(seat); var told = end ?? v; var tone = Ui.Accent = Ui.Ink(v.Me.Id); var badge = Kit.Badge(v.Me.Id, 280); badge.Modulate = new(.52f, .53f, .56f); var c = Monument(g, 1160, badge, v.Throne, Ui.Dim, .35f, .6f);
+        var end = g.Match.Fall; bool alone = end != null && !together; g.Say("", 30); Music.Aside(5); Sfx.Play("fallen"); var v = end?.Seat == seat ? end : g.Match.View(seat); var told = end ?? v; var tone = Ui.Accent = Ui.Ink(v.Me.Id); var badge = Kit.Badge(v.Me.Id, 280); badge.Modulate = new(.52f, .53f, .56f); var c = Monument(g, 1160, badge, v.Throne, Ui.Dim, .35f, .6f);
         c.Add(Kit.Label($"Turn {Math.Max(1, told.Turn - 1)} of {told.Turns}", 22, Ui.Text, Ui.SerifItalic).Centred().Shadowed()); c.Add(Kit.Label(alone ? "Your House has fallen" : $"House {Lore.Of(v.Me.Id).Name} has fallen", 54, Ui.Text, Ui.Title).Centred().Shadowed()); c.Add(Kit.Gap(10));
         // Who took the last of it is the first thing that anybody wants to know.
         string taken = told.Happenings.LastOrDefault(h => h.Region >= 0 && h.Defender == seat && h.Success && told.Regions[h.Region].Owner != seat) is { } loss ? $"{GameScreen.Place(loss.Region)} was {(alone ? "your" : "its")} last province, and now it belongs to {(told.Regions[loss.Region].Owner == Region.Rebels ? "the Rising" : g.HouseName(told.Regions[loss.Region].Owner))}." : $"{(alone ? "Your" : "Its")} last province is gone.";
@@ -38,7 +38,7 @@ public static class Dialogs
     /// </summary>
     public static VBoxContainer Monument(GameScreen g, int width, Control badge, int throne, Color tone, float dawn, float lamps, float wash = .3f, bool solid = true, float fade = 0)
     {
-        var c = g.Dialog(width, solid); c.Bare(); c.AddThemeConstantOverride("separation", 0); c.Add(badge).SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        Sfx.Play("ui_line", wait: .05f); var c = g.Dialog(width, solid); c.Bare(); c.AddThemeConstantOverride("separation", 0); c.Add(badge).SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         // The lights of the city stay beside the words.
         var s = Scene.Over(throne, Scene.Eclipse); var sky = new Control().Quiet(); sky.Add(new Vista(s with { Lat = s.Lat + 9, Lon = s.Lon - 30, Dawn = dawn, Lamps = lamps * .45f, Wash = new(tone, wash), Radius = 900 }).Behind(badge, c.GetParent<Control>())).Fill();
         // Toward the foot of the window the land sinks into the dark, because the city lights are coarse from this close.

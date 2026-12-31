@@ -75,8 +75,8 @@ public partial class Guide : Control
     {
         // Nothing to do here, or already done.
         while (n < steps.Count && !resumed && steps[n].Skip?.Invoke() == true) n++;
-        if (n >= steps.Count) { step = null; card.Visible = false; ring.Visible = false; L.Learned = [.. Enumerable.Range(0, Chapters.Length)]; Teach.Done = true; Keep(); return; }
-        bool other = step?.Chapter != steps[n].Chapter; step = steps[n]; L.Step = step.Id; L.Chapter = step.Chapter; if (!resumed) L.Since = V.Turn; for (int i = 0; i < step.Chapter; i++) if (!L.Learned.Contains(i)) L.Learned.Add(i); if (step.Title != "" && !L.Learned.Contains(step.Chapter)) L.Learned.Add(step.Chapter);
+        if (n >= steps.Count) { step = null; card.Visible = false; ring.Visible = false; L.Learned = [.. Enumerable.Range(0, Chapters.Length)]; Teach.Done = true; Sfx.Play("fest_chapter", wait: .1f); Keep(); return; }
+        bool other = step?.Chapter != steps[n].Chapter; if (step == null) Sfx.Play("fest_full", wait: .8f); else if (n > steps.IndexOf(step)) Sfx.Play(other ? "fest_chapter" : step.Done != null ? "fest_done" : "fest_note", other || step.Done != null ? 0 : -5, wait: .1f); step = steps[n]; L.Step = step.Id; L.Chapter = step.Chapter; if (!resumed) L.Since = V.Turn; for (int i = 0; i < step.Chapter; i++) if (!L.Learned.Contains(i)) L.Learned.Add(i); if (step.Title != "" && !L.Learned.Contains(step.Chapter)) L.Learned.Add(step.Chapter);
         sinceStep = remarkLeft = 0; slips = 0; way = null; target = seen = null; placed &= !other; selected = g.Selected; hovered = 0; dragged = 0; wheeled = 0; gift = "";
         Arrange(); Keep(); if (other) g.Refresh(); if (Ways().FirstOrDefault(w => w.Province >= 0) is { } p && g.Window == null && g.Selected != p.Province) g.Map.Focus(p.Province);
         Tick();
@@ -151,7 +151,7 @@ public partial class Guide : Control
         }
         return next;
     }
-    void Remark(string text) { remark = text; remarkLeft = 9; }
+    void Remark(string text) { if (remarkLeft <= 0 || remark != text) Sfx.Play("fest_cough", gap: 2); remark = text; remarkLeft = 9; }
     /// <summary>Scrolls a list to the thing that is asked for.</summary>
     static void Reveal(Control c) { for (Node? n = c.GetParent(); n != null; n = n.GetParent()) if (n is ScrollContainer s) { Callable.From(() => { if (IsInstanceValid(s) && IsInstanceValid(c) && s.IsAncestorOf(c)) s.EnsureControlVisible(c); }).CallDeferred(); return; } }
 
@@ -288,7 +288,7 @@ public partial class Guide : Control
     }
     void Slip(InputEvent e)
     {
-        if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) return; slips++; shade.Nudge = 1; if (step!.Done == null && way is not { Do: not "" }) Remark(slips > 1 ? "I am not finished. I am old, so I speak slowly. Press Next when you are ready." : said); else if (slips == 2) Remark("All in good time. First the thing in the bright frame.");
+        if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) return; Sfx.Play("fest_no", gap: .15f); slips++; shade.Nudge = 1; if (step!.Done == null && way is not { Do: not "" }) Remark(slips > 1 ? "I am not finished. I am old, so I speak slowly. Press Next when you are ready." : said); else if (slips == 2) Remark("All in good time. First the thing in the bright frame.");
     }
     int dragged, wheeled; double hovered; bool held;
     public override void _Input(InputEvent e)
@@ -305,7 +305,7 @@ public partial class Guide : Control
         if (e is not InputEventKey { Pressed: true, Echo: false } k || !card.Visible || g.Busy && step?.OnDialog != false) return; bool enter = k.Keycode is Key.Enter or Key.KpEnter;
         if (enter && step!.Done == null && way is not { Do: not "" }) { Next(); GetViewport().SetInputAsHandled(); return; }
         if (!Strict || g.Busy) return; if (enter && step!.EndsTurn || k.Keycode is not (Key.Enter or Key.KpEnter or Key.C or Key.R or Key.F or Key.N)) return;
-        slips++; shade.Nudge = 1; GetViewport().SetInputAsHandled();
+        Sfx.Play("fest_no", gap: .15f); slips++; shade.Nudge = 1; GetViewport().SetInputAsHandled();
     }
 
     // ------------------------------------------------------------ finding controls

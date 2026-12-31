@@ -14,7 +14,7 @@ public partial class MapStage
     /// <summary>The reels of one film. The first of them can be an opening, such as the blessing before an Iron Rain, that one click skips as a whole.</summary>
     sealed record Film(IReadOnlyList<Reel> Reels, int Opening = 0) { public float Length => Reels.Sum(r => r.Length); public FilmWarm.Kind Made(int from) => Reels.Skip(from).Aggregate(default(FilmWarm.Kind), (all, r) => all | r.Made); }
 
-    int reel = -1; bool filming; float waited; ColorRect dark = null!; FilmFrame frame = null!; readonly List<CanvasItem> hidden = []; Reel? Running => filming && act?.Reels is { } f && reel >= 0 && reel < f.Reels.Count ? f.Reels[reel] : null;
+    int reel = -1; bool filming, cutting; float waited; ColorRect dark = null!; FilmFrame frame = null!; readonly List<CanvasItem> hidden = []; Reel? Running => filming && act?.Reels is { } f && reel >= 0 && reel < f.Reels.Count ? f.Reels[reel] : null;
 
     /// <summary>The players who have already seen the ceremony before an Iron Rain in this match.</summary>
     readonly HashSet<int> blessed = [];
@@ -66,11 +66,11 @@ public partial class MapStage
         if (now != reel)
         {
             // Everything is nearly always there by now. A reel that keeps the player waiting is left out.
-            if (Running is { } old) old.End(); reel = -1; Dim(1); if (!r.Ready()) { actTime = Lead + start; waited += dt; if (waited > 9) { waited = 0; actTime += r.Length; } if (filming) frame.Show(r, 0, false, dt, film.Reels); return; }
+            bool jumped = cutting; cutting = false; if (Running is { } old) { old.End(); scene?.Stop(jumped ? .15f : .3f, !jumped); scene = null; } reel = -1; Dim(1); if (!r.Ready()) { actTime = Lead + start; waited += dt; if (waited > 9) { waited = 0; actTime += r.Length; } if (filming) frame.Show(r, 0, false, dt, film.Reels); return; }
             waited = 0; if (!filming) { filming = true; space.Visible = false; hidden.Clear(); foreach (var c in GetChildren().OfType<CanvasItem>()) if (c != dark && c != frame && c != live && c.Visible) { hidden.Add(c); c.Visible = false; } }
-            r.Begin(this); reel = now; actTime = Lead + start; t = start;
+            r.Begin(this); reel = now; actTime = Lead + start; t = start; Sound(r, jumped);
         }
-        float at = t - start, end = r.Length; r.Show(at); var veil = r.Veil; float gone = MapGeo.Smooth(end - .35f, end - .02f, at); dark.Color = gone > 0 ? Colors.Black.Alpha(gone) : veil; dark.Visible = dark.Color.A > 0; MoveChild(dark, -1); MoveChild(frame, -1); MoveChild(live, -1); frame.Show(r, at, now + 1 < film.Reels.Count, dt, film.Reels); live.Caption(r.Words(at).Head ?? "", r.Words(at).Text ?? "", r.Where < 0 ? frame.Edge : 0);
+        float at = t - start, end = r.Length; r.Show(at); scene?.Go(at); var veil = r.Veil; float gone = MapGeo.Smooth(end - .35f, end - .02f, at); dark.Color = gone > 0 ? Colors.Black.Alpha(gone) : veil; dark.Visible = dark.Color.A > 0; MoveChild(dark, -1); MoveChild(frame, -1); MoveChild(live, -1); frame.Show(r, at, now + 1 < film.Reels.Count, dt, film.Reels); live.Caption(r.Words(at).Head ?? "", r.Words(at).Text ?? "", r.Where < 0 ? frame.Edge : 0);
     }
     /// <summary>When the map begins to go dark, in seconds before the film.</summary>
     const float Dusk = -.34f;
@@ -82,13 +82,13 @@ public partial class MapStage
     {
         // On the way to the film no reel runs yet. Then the clock says which one would come first, because the opening can be skipped already.
         var all = act!.Reels!.Reels; float start = 0; int at = 0; while (reel < 0 && at < all.Count - 1 && actTime - Lead > start + all[at].Length - .01f) start += all[at++].Length;
-        at = Math.Max(reel, at); if (at < act.Reels.Opening) at = act.Reels.Opening - 1; actTime = Lead + all.Take(at + 1).Sum(r => r.Length);
+        at = Math.Max(reel, at); if (at < act.Reels.Opening) at = act.Reels.Opening - 1; actTime = Lead + all.Take(at + 1).Sum(r => r.Length); cutting = true;
     }
 
     /// <summary>Gives the picture back to the map. Calling it twice does no harm.</summary>
-    void EndFilm()
+    void EndFilm(bool cut = false)
     {
-        if (dark != null) Dim(0); frame?.Leave(); if (!filming) return; Running?.End(); filming = false; reel = -1;
+        if (dark != null) Dim(0); frame?.Leave(); if (!filming) return; Quiet(cut || cutting); cutting = false; Running?.End(); filming = false; reel = -1;
         foreach (var c in hidden) if (IsInstanceValid(c)) c.Visible = true; hidden.Clear(); space.Visible = IsVisibleInTree(); if (space.Visible) cam.MakeCurrent(); dirty = true;
     }
 }

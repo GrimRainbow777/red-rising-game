@@ -63,7 +63,7 @@ public partial class Hints : NoteCard
         if (left > 0 && now != null && told != Moment) { told = Moment; if (!now.When(g)) { left = 0; rest = 1.5; card.Visible = false; } }
         if (left > 0) { if (!card.GetGlobalRect().HasPoint(GetGlobalMousePosition())) left -= delta; if (left <= 0) rest = 7; Place(); return; }
         if ((rest -= delta) > 0) return; rest = .5; var seen = Teach.Seen; if (notes.FirstOrDefault(n => !seen.Contains(n.Key) && n.When(g)) is not { } note) return;
-        Teach.Seen = [.. seen, note.Key]; (now, told) = (note, Moment); Say(note.Text);
+        Teach.Seen = [.. seen, note.Key]; (now, told) = (note, Moment); Sfx.Play(note.Key is "claimant" or "war" or "strike" or "rising" or "idle" or "docks" or "fuel" or "disloyal" or "slow" or "empty" ? "fest_low" : "fest_note"); Say(note.Text);
     }
 #if DEBUG
     public void Show4Test(string key) { now = notes.First(n => n.Key == key); told = Moment; Say(now.Text); }

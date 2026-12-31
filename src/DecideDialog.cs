@@ -19,7 +19,7 @@ public static partial class DecideDialog
 
     public static void Show(GameScreen g, Decision d)
     {
-        var v = g.V; var ev = Worded(g, d); var rival = d.FromHouse >= 0 && d.Key != "oath" ? v.Rival(d.FromHouse) : null; var restless = v.Me.Circle.MinBy(p => p.Loyalty); var guest = d.Key == "guest" ? rival?.Circle.FirstOrDefault(p => p.Id == d.Person) : null; var look = Of(g, d, rival, restless); ulong opened = Time.GetTicksMsec();
+        var v = g.V; g.Ask(d); var ev = Worded(g, d); var rival = d.FromHouse >= 0 && d.Key != "oath" ? v.Rival(d.FromHouse) : null; var restless = v.Me.Circle.MinBy(p => p.Loyalty); var guest = d.Key == "guest" ? rival?.Circle.FirstOrDefault(p => p.Id == d.Person) : null; var look = Of(g, d, rival, restless); ulong opened = Time.GetTicksMsec();
         string story = ev.Text.Replace("{house}", rival == null ? "A rival House" : g.HouseName(rival.Seat)).Replace("{ambitious}", restless == null ? "adviser" : $"{restless.Office}, {restless.Name},");
         // Somebody who lives elsewhere as a guest cannot come in person.
         if (restless is { GuestOf: >= 0 }) story = story.Replace("asks for a moment alone", $"has sent a letter from {g.HouseName(restless.GuestOf)}");
@@ -43,7 +43,7 @@ public static partial class DecideDialog
         void Choose(int i)
         {
             // A second click on Ready, or on the battles of last turn, must not answer a question that has only just appeared.
-            var o = new Order(OrderKind.Answer) { Decision = d.Id, Choice = i, Stances = i == 0 ? plan : "", Mercy = i == 0 && mercy }; if (i >= ev.Options.Length || g.Why(o) != null || Time.GetTicksMsec() - opened < 350) return; g.Give(o); g.NextDecision();
+            var o = new Order(OrderKind.Answer) { Decision = d.Id, Choice = i, Stances = i == 0 ? plan : "", Mercy = i == 0 && mercy }; if (i >= ev.Options.Length || g.Why(o) != null || Time.GetTicksMsec() - opened < 350) return; g.Answered(d, i, ev.Options[i].Price != default); g.Give(o); g.NextDecision();
         }
         void Answers()
         {

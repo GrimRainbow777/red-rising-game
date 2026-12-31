@@ -183,7 +183,7 @@ public partial class CityHud : Control
         mouse = at; rest = 0; var m = spots.Where(s => s.Value.Alpha > .2f && Hits(s.Key, s.Value.At, at)).OrderBy(s => s.Value.At.DistanceTo(at)).Select(s => s.Key).FirstOrDefault() ?? (ground is { } g ? marks.Where(k => k.Room == stage.Room && new Vector2(k.At.X - g.X, k.At.Z - g.Z).Length() < k.Radius).MinBy(k => k.Radius) : null);
         // A single building says what it is, unless a place that matters more lies there.
         if (m is not { Orders: true } && !(m != null && spots.TryGetValue(m, out var dot) && Hits(m, dot.At, at)) && House(ray, ground) is { } house) m = house; bool same = m == hot;
-        if (m != hot) { hot = m; card.Clear(); if (m != null) Tell(m); stage.MouseDefaultCursorShape = m?.Orders == true ? CursorShape.PointingHand : CursorShape.Arrow; }
+        if (m != hot) { if (m is { Orders: true } || m is { Icon: not "" }) Sfx.Play("city_point", m.Orders ? 0 : -4, m.Orders ? .92f : 1, gap: .12f); hot = m; card.Clear(); if (m != null) Tell(m); stage.MouseDefaultCursorShape = m?.Orders == true ? CursorShape.PointingHand : CursorShape.Arrow; }
         card.Visible = hot != null && hot != open && (!single.Contains(hot) || same && card.Visible); if (hot != null) { card.Size = card.GetCombinedMinimumSize(); card.Position = Beside(at, card.Size, stage.Clear, 22); }
     }
     /// <summary>The card of a place: its name, what the book would say about it, and the plain facts below.</summary>
@@ -225,10 +225,10 @@ public partial class CityHud : Control
     }
     public void Gone() { hot = null; card.Visible = false; stage.MouseDefaultCursorShape = CursorShape.Arrow; }
     /// <summary>A click on the city: opens the orders of the place below it, or closes them.</summary>
-    public void Click() { if (Ask()) return; var m = hot?.Orders == true ? marks.FirstOrDefault(k => k.Zone == hot.Zone && k.Icon != "") : null; open = m == open ? null : m; menu.Visible = false; if (open != null) { card.Visible = false; Menu(open); } }
+    public void Click() { if (Ask()) return; var last = open; var m = hot?.Orders == true ? marks.FirstOrDefault(k => k.Zone == hot.Zone && k.Icon != "") : null; open = m == open ? null : m; menu.Visible = false; if (open != null) { card.Visible = false; Menu(open); Sfx.Play(open.Zone switch { Zone.Mine => "card_mine", Zone.Market => "card_market", Zone.Barracks => "card_barracks", _ => "card_forts" }); } else if (last != null) Sfx.Play("ui_close", -4); }
 
     /// <summary>Escape closes the card with the orders before it leads out of the city.</summary>
-    public override void _UnhandledKeyInput(InputEvent e) { if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape } && open != null && menu.Visible && game is { Busy: false }) { open = null; menu.Visible = false; GetViewport().SetInputAsHandled(); } }
+    public override void _UnhandledKeyInput(InputEvent e) { if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape } && open != null && menu.Visible && game is { Busy: false }) { open = null; menu.Visible = false; Sfx.Play("ui_close", -4); GetViewport().SetInputAsHandled(); } }
     void Menu(Mark m)
     {
         if (game == null) { open = null; return; } menu.Clear(); var col = menu.Add(Kit.Col(7)).Min(404); var head = col.Add(Kit.Row(10)); head.Add(Kit.Icon(m.Icon, 22, Ui.Text)); head.Add(Kit.Label(m.Name, 16, Ui.Text, Ui.Head)).Grow(); head.Add(Kit.IconButton("close", () => { open = null; menu.Visible = false; }, "Close", 30)); col.Add(Kit.Ticks()); if (m.Fact + m.Text is not "") col.Add(Kit.Label(m.Fact != "" ? m.Fact : m.Text, 15, Ui.Dim, wrap: true)).Min(404); var r = v.Regions[region];

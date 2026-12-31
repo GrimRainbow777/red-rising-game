@@ -45,7 +45,7 @@ public static partial class HelpDialog
         // The words cover the lower half of the window, so the picture moves up until its middle stands above them.
         (sky.AnchorTop, sky.AnchorBottom) = (-.19f, .81f); var dusk = page.Add(new TextureRect { Texture = Night, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()).Fill(); (dusk.AnchorTop, dusk.AnchorBottom) = (.36f, .81f); page.Add(new ColorRect { Color = Godot.Colors.Black }.Quiet()).Fill().AnchorTop = .81f; var low = page.Add(Kit.Pad(0, 0, 0, 44)); low.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide); low.GrowVertical = Control.GrowDirection.Begin; var words = low.Add(Kit.Col(0)).Min(1392); words.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         void Done() { g.CloseModal(); then(); }
-        void Go(int i) { if (i >= steps.Length) Done(); else if (i >= 0) { at = i; Write(); } }
+        void Go(int i) { if (i >= steps.Length) Done(); else if (i >= 0) { if (i != at) { Ears.Instead(); Sfx.Play("hc_sting_" + steps[i].Channel.ToString().ToLowerInvariant(), -4); } at = i; Write(); } }
         void Write()
         {
             var s = steps[at]; bool last = at == steps.Length - 1; film.Show(s.Film, s.Kind, s.Channel, at + 1); words.Clear();
@@ -119,7 +119,7 @@ public static partial class HelpDialog
         var scroll = row.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow().Min(0, 740); var all = scroll.Add(Kit.Col(0)).Grow(true, true); var plate = all.Add(Kit.Pad(0, 0, 0, 0)); var body = all.Add(Kit.Pad(40, 14, 44, 36)).Grow(true, true);
         void Open(int n)
         {
-            page = (n + Pages.Length) % Pages.Length; rail.Clear(); body.Clear(); plate.Clear(); scroll.ScrollVertical = 0;
+            Ears.Instead(); Sfx.Play("ui_leaf", gap: .08f); page = (n + Pages.Length) % Pages.Length; rail.Clear(); body.Clear(); plate.Clear(); scroll.ScrollVertical = 0;
             for (int i = 0; i < Pages.Length; i++)
             {
                 int k = i; bool on = i == page; var b = rail.Add(Kit.Button(Pages[i].Name, () => Open(k), look: Look.Ghost)).Grow().Min(0, 44); b.Alignment = HorizontalAlignment.Left; b.AddThemeFontSizeOverride("font_size", 17);

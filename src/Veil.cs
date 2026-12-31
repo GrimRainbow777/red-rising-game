@@ -14,7 +14,7 @@ public partial class Veil : ColorRect
     /// <param name="raise">Puts the match in place. It is called once the veil is closed.</param>
     public Veil(LocalMatch m, Action raise)
     {
-        this.raise = raise; Color = Ui.Space; MouseFilter = MouseFilterEnum.Stop; var seats = m.HumanSeats; var v = m.View(seats.Count > 0 ? seats[0] : 0); bool shared = seats.Count > 1; var house = v.Me.Id;
+        this.raise = raise; Music.Mood("silence", 1); Ears.Instead(); Sfx.Play("veil"); if (m.HumanSeats.Count == 1) Sfx.Play(GameScreen.Motif(m.View(m.HumanSeats[0]).Me.Id), wait: .5f); Color = Ui.Space; MouseFilter = MouseFilterEnum.Stop; var seats = m.HumanSeats; var v = m.View(seats.Count > 0 ? seats[0] : 0); bool shared = seats.Count > 1; var house = v.Me.Id;
         this.Add(all).Fill().Quiet(); var col = all.Add(new CenterContainer()).Fill().Quiet().Add(Kit.Col(0)).Quiet(); var figure = col.Add(Kit.Picture(Ui.Statue(shared ? "society" : house.ToString().ToLowerInvariant()), 400, Colors.White)); figure.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; col.Add(Kit.Gap(26));
         col.Add(Kit.Label(shared ? "The Houses gather" : "House " + Lore.Of(house).Name, 46, shared ? Ui.Text : Ui.Ink(house), Ui.Title).Centred()); col.Add(Kit.Gap(10)); var ticks = col.Add(Kit.Ticks(6)); ticks.Min(520, 6).SizeFlagsHorizontal = SizeFlags.ShrinkCenter; col.Add(Kit.Gap(12));
         col.Add(Kit.Label(m.Lesson != null ? "The tutorial" : $"{Lore.NameOf(v.Map)}, turn {v.Turn} of {v.Turns}", 18, Ui.Dim, Ui.Serif).Centred()); col.Add(Kit.Gap(30));

@@ -67,7 +67,7 @@ public partial class LoadPage : MenuPage
             Trimmed(row.Add(Kit.Label(Lore.NameOf(c.Map), 16, Ui.Text)).Min(Maps)).Mid(); var others = row.Add(Kit.Row(4)).Min(Others); foreach (var o in c.Seats.Where(o => o.House != Player(c))) others.Add(Kit.Badge(o.House, 26));
         }
         row.Add(Kit.Label(When(s.When), 15, Ui.Dim)).Mid().Min(Days).HorizontalAlignment = HorizontalAlignment.Right;
-        row.Add(Kit.IconButton("trash", () => { doomed = s.Name; Build(); }, "Delete this save")).Mid(); return tile;
+        row.Add(Kit.IconButton("trash", () => { Ears.Instead(); Sfx.Play("ui_ask"); doomed = s.Name; Build(); }, "Delete this save")).Mid(); return tile;
     }
     Control? sure;
     /// <summary>The same row, asking for a second click before the file is gone.</summary>
@@ -79,8 +79,8 @@ public partial class LoadPage : MenuPage
         var answers = row.Add(Kit.Row(8)).Mid(); answers.Add(Kit.Button("Delete", () => Gone(s), look: Look.Danger)).Min(110, 40); answers.Add(Kit.Button("Keep it", () => { doomed = null; Build(); })).Min(110, 40); return tile;
     }
     /// <summary>Only the one row goes. A new page would jump back to the top of a long list.</summary>
-    void Gone(SaveInfo s) { LocalMatch.Delete(s.Name); doomed = null; if (LocalMatch.Exists(s.Name)) { Build(); return; } saves.Remove(s); if (saves.Count == 0) Menu.Go(new LoadPage()); else Build(); }
-    void Open(SaveInfo s) { if (Menu.Open(s.Name) is { } problem) { saves[saves.IndexOf(s)] = s with { Config = null, Problem = problem }; Build(); } }
+    void Gone(SaveInfo s) { Ears.Instead(); LocalMatch.Delete(s.Name); doomed = null; if (LocalMatch.Exists(s.Name)) { Sfx.Play("ui_fail"); Build(); return; } Sfx.Play("ui_torn"); saves.Remove(s); if (saves.Count == 0) Menu.Go(new LoadPage()); else Build(); }
+    void Open(SaveInfo s) { if (Menu.Open(s.Name) is { } problem) { Ears.Instead(); Sfx.Play("ui_fail"); saves[saves.IndexOf(s)] = s with { Config = null, Problem = problem }; Build(); } }
 
     public override void Back() { if (doomed == null) base.Back(); else { doomed = null; Build(); } }
 }

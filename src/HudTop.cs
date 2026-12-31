@@ -56,6 +56,7 @@ public partial class HudTop : GamePanel
         double now = double.Parse(number); if (before.TryGetValue(key, out var old) && old != now) { big.Modulate = now > old ? Ui.Good : Ui.Warn; big.CreateTween().TweenProperty(big, "modulate", Colors.White, .7f); }
         before[key] = now; return t;
     }
+    int broken = -1;   // 1 while the House cannot pay its legions, and -1 before the first look
     Income best; (double Credits, double Helium, double Influence, double Standing) coming;
     /// <summary>The bar shows what is certain. When it depends on luck whether a Color works more than that, the sum below it says so.</summary>
     static string Luck(double sure, double most, Caste c) => most - sure < .05 ? "" : $"\nUp to {most - sure:0.#} more if the {c}s take your orders well.";
@@ -65,7 +66,7 @@ public partial class HudTop : GamePanel
 
     void Credits(double have, Income next, House then, List<(int, int, int, int)> land)
     {
-        var v = Game.V; var free = Hud.Copy(then); (free.PaysToll, free.TollFrom) = (false, 0); double full = Full(then, land, Caste.Silver).Credits, toll = full - Full(free, land, Caste.Silver).Credits, sold = Game.Orders.Where(o => o.Kind == OrderKind.Sell).Sum(o => o.Amount * Balance.SellPrice(v.Me)), change = coming.Credits; bool broke = have + change < 0 && !v.Over;
+        var v = Game.V; var free = Hud.Copy(then); (free.PaysToll, free.TollFrom) = (false, 0); double full = Full(then, land, Caste.Silver).Credits, toll = full - Full(free, land, Caste.Silver).Credits, sold = Game.Orders.Where(o => o.Kind == OrderKind.Sell).Sum(o => o.Amount * Balance.SellPrice(v.Me)), change = coming.Credits; bool broke = have + change < 0 && !v.Over; if (broke && broken == 0) Sfx.Play("ui_broke", wait: .5f); broken = broke ? 1 : 0;
         Show(-2, "credits", "credits", "credits", Hud.Points(have), change, () => Hud.Ledger("Credits",
             [(full - toll, "earned by your provinces"), (toll, toll > 0 ? "from the toll at Phobos" : "for the toll at Phobos"), (next.Credits - full, Slack(then, Caste.Silver)), (sold, "for the helium-3 you sell, when the turn ends"), (then.Credits, "from your answers"), (-next.Upkeep, "to pay your legions")],
             Hud.Points(Math.Max(0, have + change)), $"Pays for legions, buildings, favors and rewards.\nThe first {Balance.FreeLegions} legions for each province are free. Everything costs {Balance.PerProvince * 100:0}% more credits for each province you hold, and the pay rises with it." + Luck(next.Credits, best.Credits, Caste.Silver), broke ? $"You cannot pay everyone next turn. Legions will go home, and the Grays will lose {Balance.UnpaidHurt} loyalty." : null), broke);

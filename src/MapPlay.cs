@@ -63,7 +63,7 @@ public partial class MapStage
     }
     /// <summary>Ends the playback at once and shows how things stand now.</summary>
     public void Skip() { if (Playing) Finish(true); }
-    public override void _ExitTree() { MapArt.Collect(); if (after is { } then) { after = null; act = null; program.Clear(); was.Clear(); then(); } }
+    public override void _ExitTree() { Mute(); MapArt.Collect(); if (after is { } then) { after = null; act = null; program.Clear(); was.Clear(); then(); } }
 
     // ------------------------------------------------------------ what is worth showing
 
@@ -139,7 +139,7 @@ public partial class MapStage
     void NextAct()
     {
         if (!program.TryDequeue(out act)) { Finish(false); return; }
-        EndFilm(); arrived = turned = false; actTime = travel = waited = 0; reel = -1; drops.Clear(); told++; live.Tell(act.What, act.Film);   // a film does not begin with its end
+        EndFilm(); arrived = turned = false; actTime = travel = waited = 0; reel = -1; drops.Clear(); told++; if (story != null) { story.Stop(.25f, true); story = null; } live.Tell(act.What, act.Film);   // a film does not begin with its end
         if (act.Placed && !Settings.Steady) { if (act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet) { if (Current != act.World) Go(act.World); } else { lean = act.What.Kind == HappeningKind.IronRain && !act.Film && !Flat ? .40f : 0; Aim(act.What.Region); lean = 0; } } dirty = true;
     }
     void Direct(float dt)
@@ -151,17 +151,17 @@ public partial class MapStage
         {
             travel += dt; if (travel > 5) { NextAct(); return; }   // whatever keeps the camera, the player must not wait for it
             if (trip != null || act.Placed && Current != act.World || travel < (act.Placed ? Travel : .15f) || act.Placed && surface && ids == null && travel < 3) return;
-            arrived = true; if (act.What.Kind == HappeningKind.IronRain && !act.Film && !Afar) Arm(act.What);
+            arrived = true; if (act.What.Kind == HappeningKind.IronRain && !act.Film && !Afar) Arm(act.What); Sound(act);
             if (act.Placed && !Settings.Steady) ZoomTo = Flat || !surface || Lore.Regions[act.What.Region].Satellite || act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet ? 1 : act.What.Kind == HappeningKind.IronRain ? 1.55f : 1.25f;
         }
-        actTime += dt * act.Pace; live.Clock(told, actTime / act.Length); if (act.Film) RunFilm(dt); if (!turned && actTime >= act.Turn) Change(); Burn(dt); if (actTime >= act.Length) NextAct();
+        actTime += dt * act.Pace; live.Clock(told, actTime / act.Length); story?.Go(actTime); if (act.Film) RunFilm(dt); if (!turned && actTime >= act.Turn) Change(); Burn(dt); if (actTime >= act.Length) NextAct();
     }
     /// <summary>Whether the running act is an Iron Rain on a world that is not on the screen, because the camera stays where it is. Then nothing burns here.</summary>
     bool Afar => act is { What.Kind: HappeningKind.IronRain, Film: false, Placed: false };
     /// <summary>The province of the running act goes over to its new owner.</summary>
     void Change()
     {
-        turned = true; if (act!.Before == null) return; int region = act.What.Region;
+        turned = true; if (act!.Before == null) return; SoundOwner(act); int region = act.What.Region;
         // It may change hands again later in the program.
         if (program.FirstOrDefault(a => a.Before != null && a.What.Region == region) is { } next) was[region] = next.Before!.Value; else was.Remove(region);
         if (Lore.Regions[region].Satellite) { if (sats.Find(s => s.Region == region) is { } moon) moon.Flash = 1; } else { spreading = region; spreadTo = ReachOf(region) * 1.15f + MapGeo.Rad(Realm.Deep); spread = 0; }
@@ -170,7 +170,7 @@ public partial class MapStage
     /// <summary>The only way out. The view stays with the most important happening, or goes back to where the player was when they had seen enough.</summary>
     void Finish(bool cut)
     {
-        EndFilm(); var then = after!; var best = peak; after = null; act = null; peak = null; program.Clear(); drops.Clear(); was.Clear(); shake = 0; if (cut) { spreading = -1; turnover = 1; blaze.W = 0; } PaintOwners();
+        if (story != null) { story.Stop(cut ? .15f : .5f, !cut); story = null; } EndFilm(cut); var then = after!; var best = peak; after = null; act = null; peak = null; program.Clear(); drops.Clear(); was.Clear(); shake = 0; if (cut) { spreading = -1; turnover = 1; blaze.W = 0; } PaintOwners();
         Unseen = cut ? 0 : unseen; live.End(cut, Small);
         bool back = cut || best?.World == null; if (back && home is { } h) { if (Current != h) kept[h] = homeAt; else AimAt(homeAt.Lon, homeAt.Lat); }
         if (back && Current != home) Go(home); else if (!cut && best is { Placed: true } && best.What.Kind is not (HappeningKind.WorldTaken or HappeningKind.Fleet) && Current == best.World && !Settings.Steady) Aim(best.What.Region);

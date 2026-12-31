@@ -21,6 +21,9 @@ public partial class SetupPage : MenuPage
     public override float Silver => .35f;
 
     public override void _Ready() => Build();
+    Voice? motif;
+    /// <summary>A choice of its own sound. The melody of one House gives way to that of the next, and the music makes room for it.</summary>
+    void Hear(string name) { Ears.Instead(); if (!name.StartsWith("house_")) { Sfx.Play(name); return; } motif?.Stop(.25f); Music.Aside(4.5f); Sfx.Play("ui_door", -4); motif = Sfx.Play(name, wait: .12f); }
     /// <summary>Applies a choice and shows the page again.</summary>
     void Set(Action change) { before = m.House; change(); Menu.Paint(Tint); Menu.Room(); Build(); }
 
@@ -54,7 +57,7 @@ public partial class SetupPage : MenuPage
 
     Control Houses()
     {
-        var all = new Banners(); foreach (var h in Lore.Houses) { var b = new Banner(h, m.HomeOf(h.Id), h.Id == m.House, Start(h), () => { if (m.House != h.Id) Set(() => m.Play(h.Id)); }); all.Add(b); }
+        var all = new Banners(); foreach (var h in Lore.Houses) { var b = new Banner(h, m.HomeOf(h.Id), h.Id == m.House, Start(h), () => { if (m.House != h.Id) { Hear(GameScreen.Motif(h.Id)); Set(() => m.Play(h.Id)); } }); all.Add(b); }
         all.Open(m.House, before); before = null; return all;
     }
     string Start(HouseInfo h) => !m.HomeStarts ? "You start at a random place." : Lore.HomeOf(h.Id, m.Map) is { } home ? $"You start with {And(home.Select(Lore.InText))}." : $"{Lore.Of(m.HomeOf(h.Id)).Name} is not on this map, so you start {(m.Map == MapSize.Core ? Lore.Where(Lore.Landing) + " on Mercury" : "at a random place")}.";
@@ -67,7 +70,7 @@ public partial class SetupPage : MenuPage
         Head(into, "Map"); var list = into.Add(Kit.Col(6)).Grow(true, true);
         foreach (var map in Enum.GetValues<MapSize>())
         {
-            int count = Lore.Count(map); var worlds = Lore.WorldsIn(count).ToList(); bool on = m.Map == map; var tile = list.Add(new MenuCard(() => Set(() => m.PlayOn(map)), $"{Lore.NameOf(map)}\n{(worlds.Count > 1 ? GameScreen.Upper(string.Join(", ", worlds.Select(w => Lore.Of(w).InText))) + ".\n" : "")}{GameScreen.Upper(Lore.Prize(count))} is claimed from {Lore.InText(Lore.Throne(count))}.", on, pad: 12, silver: true)).Grow(true, true);
+            int count = Lore.Count(map); var worlds = Lore.WorldsIn(count).ToList(); bool on = m.Map == map; var tile = list.Add(new MenuCard(() => { if (m.Map != map) Hear("ui_gears"); Set(() => m.PlayOn(map)); }, $"{Lore.NameOf(map)}\n{(worlds.Count > 1 ? GameScreen.Upper(string.Join(", ", worlds.Select(w => Lore.Of(w).InText))) + ".\n" : "")}{GameScreen.Upper(Lore.Prize(count))} is claimed from {Lore.InText(Lore.Throne(count))}.", on, pad: 12, silver: true)).Grow(true, true);
             var row = tile.Body.Add(Kit.Row(10)); var words = row.Add(Kit.Col(-2)).Grow().Mid(); words.Add(Kit.Label(Lore.NameOf(map), 17, on ? Ui.Onyx : Ui.Text, Ui.Semi)); words.Add(Kit.Label($"{count} provinces, {Lore.MaxHouses(map)} Houses", 14, on ? new("3c3e43") : Ui.Dim));
             var sky = row.Add(Kit.Row(4)).Mid(); foreach (var w in worlds) sky.Add(new WorldIcon(w, (map == MapSize.System ? .73f : 1.1f) * w switch { World.Mars => 22, World.Luna => 11, World.Earth => 24, World.Venus => 22, World.Mercury => 13, World.Jupiter => 32, World.Saturn => 18, _ => 14 }));
         }
@@ -75,20 +78,20 @@ public partial class SetupPage : MenuPage
 
     void Rivals(Container into)
     {
-        int most = Lore.MaxHouses(m.Map) - 1; var head = Head(into, "Rival Houses"); head.Add(Kit.Label($"{m.Rivals.Count} of up to {most}", 15, Ui.Dim, Ui.CondSemi)); head.Add(Kit.IconButton("dice", () => Set(m.Shuffle), "Deal other rivals\nPicks new computer Houses at random. Friends keep theirs.", 28));
+        int most = Lore.MaxHouses(m.Map) - 1; var head = Head(into, "Rival Houses"); head.Add(Kit.Label($"{m.Rivals.Count} of up to {most}", 15, Ui.Dim, Ui.CondSemi)); head.Add(Kit.IconButton("dice", () => { Hear("ui_dice"); Set(m.Shuffle); }, "Deal other rivals\nPicks new computer Houses at random. Friends keep theirs.", 28));
         var list = into.Add(Kit.Col(0)).Grow(true, true);
         foreach (var h in Lore.Houses.Where(h => h.Id != m.House))
         {
             var seat = m.Rival(h.Id); var row = list.Add(Kit.Row(10)).Grow(true, true); var badge = row.Add(Kit.Badge(h.Id, 30)); row.Add(Kit.Label(h.Name, 15, seat == null ? Ui.Mute : Ui.Text, Ui.Head)).Grow(); if (seat == null) badge.Modulate = new(1, 1, 1, .4f);
             var pick = row.Add(Kit.Choice<bool?>([(null, "Out", $"Not playing\nHouse {h.Name} stays out of this match."), (false, "Computer", $"Computer\nThe computer plays House {h.Name}."), (true, "Friend", $"Friend\nSomeone plays House {h.Name} at this computer. You take turns at the screen, and your plans stay hidden from each other.")],
-                seat?.Human, x => Set(() => m.SetRival(h.Id, x)), seat == null && m.Full ? $"{Lore.NameOf(m.Map)} has room for {most + 1} Houses. Take out another rival first, or choose a larger map." : null, 14)).Min(192).Mid(); if (seat == null) pick.Modulate = new(1, 1, 1, .62f);
+                seat?.Human, x => { Hear(x == null ? "ui_undo" : "ui_pennant"); Set(() => m.SetRival(h.Id, x)); }, seat == null && m.Full ? $"{Lore.NameOf(m.Map)} has room for {most + 1} Houses. Take out another rival first, or choose a larger map." : null, 14)).Min(192).Mid(); if (seat == null) pick.Modulate = new(1, 1, 1, .62f);
         }
     }
 
     void Settings(Container into)
     {
         var all = into; into = Upper(all); length = Head(into, "Length").Add(Kit.Label("", 16, Ui.Text, Ui.CondBold)); length.Tip("Match length\n"); presets = into.Add(Kit.Col(0));
-        var slide = into.Add(new HSlider { MinValue = MatchSetup.Shortest, MaxValue = MatchSetup.Longest, Step = 5, Value = m.Turns }).Grow().Min(0, 18); slide.ValueChanged += v => { m.Turns = (int)v; Length(); };
+        var slide = into.Add(new HSlider { MinValue = MatchSetup.Shortest, MaxValue = MatchSetup.Longest, Step = 5, Value = m.Turns }).Grow().Min(0, 18); slide.ValueChanged += v => { Sfx.Play("ui_tick", pitch: .85f + .4f * (float)v / MatchSetup.Longest, gap: .045f); m.Turns = (int)v; Length(); };
         hours = into.Add(Kit.Label("", 14, Ui.Dim)); into = all;
         Head(into, "Computer Houses"); into.Add(Kit.Choice([(Difficulty.Gentle, "Gentle", PaceTip(Difficulty.Gentle)), (Difficulty.Fair, "Fair", PaceTip(Difficulty.Fair)), (Difficulty.Harsh, "Harsh", $"Harsh\nA House with as much land as you earns {(Balance.Edge(Difficulty.Harsh) - 1) * 100:0}% more than you do, and it may start a war with you on any turn.")], m.Difficulty, d => Set(() => m.Difficulty = d)));
         Note(into, m.Difficulty switch { Difficulty.Gentle => $"For a first match. They earn {(1 - Balance.Edge(m.Difficulty)) * 100:0}% less and leave you alone for {Math.Floor(m.Turns * Balance.Welcome(m.Difficulty, m.Map)):0} turns.", Difficulty.Harsh => $"They earn {(Balance.Edge(m.Difficulty) - 1) * 100:0}% more and miss few chances.", _ => Balance.Welcome(m.Difficulty, m.Map) is > 0 and var calm ? $"They keep pace with you. For {Math.Floor(m.Turns * calm):0} turns they start no war, unless you have more land than they do." : "They keep pace with you, and play to win." }); Opening(into);

@@ -190,7 +190,7 @@ public partial class Amount : HBoxContainer
         // There is room for the largest number from the beginning, so that no button slips away from under the pointer.
         Small("−", () => ruler.Value = Math.Max(1, Value - 1), 30); var number = this.Add(Kit.Label($"{value}", 23, Ui.Text, Ui.CondBold)).Min(Math.Max(30, MathF.Ceiling(Ui.CondBold.GetStringSize(new string('8', $"{max}".Length), fontSize: 23).X) + 2)); number.HorizontalAlignment = HorizontalAlignment.Center; Small("+", () => ruler.Value = Math.Min(max, Value + 1), 30);
         this.Add(ruler).Grow().Min(60, 32); if (max > 2) Small("Half", () => ruler.Value = (max + 1) / 2, 43); if (max > 1) Small("All", () => ruler.Value = max, 35);
-        ruler.ValueChanged += x => { number.Text = $"{x:0}"; Changed?.Invoke((int)x); };
+        ruler.ValueChanged += x => { Sfx.Play("ui_tick", pitch: .85f + .4f * (float)(x / Math.Max(1, ruler.MaxValue)), gap: .045f); number.Text = $"{x:0}"; Changed?.Invoke((int)x); };
         void Small(string text, Action press, int wide)
         {
             var b = this.Add(Kit.Button(text, press, max > 1 ? null : "Only one is possible.")).Mid(); b.FocusMode = FocusModeEnum.None; b.CustomMinimumSize = new(wide, 30); b.AddThemeFontSizeOverride("font_size", text.Length == 1 ? 19 : 14);

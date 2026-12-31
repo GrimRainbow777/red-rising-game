@@ -35,7 +35,7 @@ public partial class MenuSky : ColorRect
     public void Turn(bool pyramid, float gray, float dark)
     {
         tween?.Kill(); tween = CreateTween(); float s = silver, g = glass, n = night; var from = sun; var to = pyramid ? Rises : MapGeo.Sun;
-        if (pyramid && !drawn) { (glass, silver, night, Drawn) = (1, gray, dark, 0); tween.TweenInterval(.25); tween.TweenMethod(Callable.From<float>(t => { Drawn = t; Tell(); }), 0f, 1f, Length); Tell(); }
+        if (pyramid && !drawn) { Sfx.Play("title_dawn", wait: .25f); (glass, silver, night, Drawn) = (1, gray, dark, 0); tween.TweenInterval(.25); tween.TweenMethod(Callable.From<float>(t => { Drawn = t; Tell(); }), 0f, 1f, Length); Tell(); }
         else { Drawn = 1; tween.TweenMethod(Callable.From<float>(t => { (silver, glass, night, sun) = (Mathf.Lerp(s, gray, t), Mathf.Lerp(g, pyramid ? 1 : 0, t), Mathf.Lerp(n, dark, t), from.Lerp(to, t).Normalized()); Tell(); }), 0f, 1f, .45f).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic); }
         drawn = true;
     }

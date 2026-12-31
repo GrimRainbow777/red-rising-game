@@ -30,7 +30,7 @@ public partial class MapStage
     World? face;
     void UpdateOverlay(float dt)
     {
-        bool late = trip == null || trip.T > .70f, ready = Current == null ? late : late && built == Current && hold > .6f && diving < 0; if (face != Current && ink == 0 && ready) { face = Current; hover = Hot.None; }
+        bool late = trip == null || trip.T > .70f, ready = Current == null ? late : late && built == Current && hold > .6f && diving < 0; if (face != Current && ink == 0 && ready) { face = Current; hover = Hot.None; if (Current is { } at && !Playing && !showcase && MoonsOf(at).Length > 0) Sfx.Play("map_moons"); }
         float to = face == Current && ready && !showcase ? 1 : 0; ink = to >= ink ? Math.Min(to, ink + dt * 3.2f) : Math.Max(0, ink - dt * 6);
         bool solarView = face == null; foreach (var l in new[] { sparks, crests }) if (l.Visible = act != null && arrived && !Flying) { l.Position = -Origin; l.QueueRedraw(); }
         foreach (var p in solar.Planets) p.Hover = MapGeo.Damp(p.Hover, solarView && p.World is { } on && Current == null && (hover.World == on || hinted == on) ? 1 : 0, 12, dt);

@@ -21,7 +21,7 @@ public partial class HcScreen : Control
     public override void _Ready()
     {
         this.Add(box); foreach (var c in new Control[] { name, motto, keys, close, tabs, side, truth, bar }) this.Add(c); side.Add(scroll).Grow(true, true); scroll.Add(feed).Grow(); side.Add(days); side.Add(orders); truth.AddThemeStyleboxOverride("panel", Kit.Glass(0)); scroll.GetVScrollBar().CustomMinimumSize = new(6, 0); scroll.GetVScrollBar().Modulate = new(1, 1, 1, .5f);
-        keys.HorizontalAlignment = HorizontalAlignment.Right; box.Pressed += () => Run(!runs); box.Beside += () => Turn(1); Resized += Arrange; bar.Toggle = () => Run(!runs); bar.MouseFilter = MouseFilterEnum.Ignore;
+        keys.HorizontalAlignment = HorizontalAlignment.Right; Wake(); box.Beside += () => Turn(1); Resized += Arrange; bar.MouseFilter = MouseFilterEnum.Ignore;
     }
 
     // ------------------------------------------------------------ layout
@@ -48,7 +48,7 @@ public partial class HcScreen : Control
         day = turn; facts = facts.At(turn); program = Hc.Program(V, turn); now = program.FirstOrDefault(s => first != null && s.Key == first.Key && s.Headline == first.Headline) ?? program[0]; var pictures = program.Select(s => Footage.Of(s)).ToList(); Footage.Trim([.. pictures, .. pictures.Select(Footage.Small), .. pictures.Select(Footage.Near)]); foreach (var p in pictures.Take(9)) { Footage.Take(p); Footage.Take(Footage.Near(p)); } foreach (var s in program) HcPresenter.Presenter(s.Speaker, 700);
         foreach (var c in Hc.Channels) if (c != now.Channel && program.FirstOrDefault(s => s.Channel == c) is { } other) box.Prepare(other, facts); Feed(); Days(); Show(now);
     }
-    void Show(Story s) { if (reports != null) Reports(); now = s; clock = 0; box.Show(s, facts); foreach (var r in feed.GetChildren().OfType<HcRow>()) r.Set(r.Story == s, r.Story.Channel == s.Channel, runs); motto.Text = Motto(s.Channel); Tabs(); Truth(); if (feed.GetChildren().OfType<HcRow>().FirstOrDefault(r => r.Story == s) is { } row) Callable.From(() => { if (IsInstanceValid(row) && scroll.IsAncestorOf(row)) scroll.EnsureControlVisible(row); }).CallDeferred(); }
+    void Show(Story s) { if (reports != null) Reports(); now = s; clock = 0; Tune(); box.Show(s, facts); foreach (var r in feed.GetChildren().OfType<HcRow>()) r.Set(r.Story == s, r.Story.Channel == s.Channel, runs); motto.Text = Motto(s.Channel); Tabs(); Truth(); if (feed.GetChildren().OfType<HcRow>().FirstOrDefault(r => r.Story == s) is { } row) Callable.From(() => { if (IsInstanceValid(row) && scroll.IsAncestorOf(row)) scroll.EnsureControlVisible(row); }).CallDeferred(); }
     /// <summary>What a channel says about itself, or, if somebody has laid hands on the screens in that turn, who it was.</summary>
     string Motto(Channel c) => facts.Signal switch
     {
@@ -63,7 +63,7 @@ public partial class HcScreen : Control
     void Step(int way)
     {
         int at = program.IndexOf(now) + way; Run(false); if (at >= 0 && at < program.Count) { Show(program[at]); return; }
-        int other = day - way; if (other < First || other > facts.Last) return; Open(other); if (way < 0) Show(program[^1]);
+        int other = day - way; if (other < First || other > facts.Last) { Sfx.Play("hc_stop", gap: .3f); return; } Sfx.Play(way > 0 ? "hc_archive#1" : "hc_archive#2", gap: .15f); Open(other); if (way < 0) Show(program[^1]);
     }
     void Run(bool on) { runs = on; if (on) clock = 0; foreach (var r in feed.GetChildren().OfType<HcRow>()) r.Set(r.Story == now, r.Story.Channel == now.Channel, runs); }
     int First => Math.Max(1, V.Me.News.Count == 0 ? facts.Last : Math.Min(facts.Last, V.Me.News.Min(n => n.Turn)));
@@ -74,7 +74,7 @@ public partial class HcScreen : Control
 
     public override void _Process(double delta)
     {
-        if (tight != Hud.Tight && now != null) Reset();
+        if (tight != Hud.Tight && now != null) Reset(); Listen((float)delta);
         if (runs && !box.Turning && now != null) { clock += (float)delta; if (clock > Stay) { clock = 0; Show(program[(program.IndexOf(now) + 1) % program.Count]); } } bar.Set(runs ? clock / Stay : 0, runs); side.Modulate = new(1, 1, 1, 1 - .72f * box.Swing);
     }
     public override void _UnhandledKeyInput(InputEvent e)
@@ -83,7 +83,7 @@ public partial class HcScreen : Control
         // While all reports lie over the box, the arrows and the space bar move the page and not the stories behind it.
         if (reports != null && k.Keycode switch { Key.Up => -80, Key.Down => 80, Key.Pageup => -560, Key.Pagedown or Key.Space => 560, Key.Left or Key.Right => 0, _ => (int?)null } is { } way) { reports.Roll(way); GetViewport().SetInputAsHandled(); return; }
         if (k.Echo && k.Keycode is Key.Space or Key.T) return;
-        switch (k.Keycode) { case Key.Left: Turn(-1); break; case Key.Right: Turn(1); break; case Key.Up: Step(-1); break; case Key.Down: Step(1); break; case Key.Space: Run(!runs); break; case Key.T: Reports(); break; case Key.Escape when reports != null: Reports(); break; default: return; }
+        switch (k.Keycode) { case Key.Left: Turn(-1); break; case Key.Right: Turn(1); break; case Key.Up: Step(-1); break; case Key.Down: Step(1); break; case Key.Space: Catch(); break; case Key.T: Reports(); break; case Key.Escape when reports != null: Reports(); break; default: return; }
         GetViewport().SetInputAsHandled();
     }
 
@@ -99,7 +99,7 @@ public partial class HcScreen : Control
     void Days()
     {
         days.Clear(); int from = Math.Min(First, Math.Max(1, facts.Last - 12)); var loads = Enumerable.Range(from, facts.Last - from + 1).Select(t => (Turn: t, Stories: Broadcast.Of(V, t))).ToList(); double most = Math.Max(1, loads.Max(l => l.Stories.Sum(s => s.Weight)));
-        foreach (var (t, stories) in loads) days.Add(new HcDay(t, (float)(stories.Sum(s => s.Weight) / most), t == day, stories.Count == 0 ? $"Turn {t}\nNo news." : $"Turn {t}\n{stories[0].Headline}" + (stories.Count > 1 ? $"\n{stories.Count - 1} more" : ""), () => { Run(false); if (t != day) Open(t); })).Min(loads.Count < 9 ? 38 : 18, 46).Grow(loads.Count >= 9); days.Visible = loads.Count > 1;
+        foreach (var (t, stories) in loads) days.Add(new HcDay(t, (float)(stories.Sum(s => s.Weight) / most), t == day, stories.Count == 0 ? $"Turn {t}\nNo news." : $"Turn {t}\n{stories[0].Headline}" + (stories.Count > 1 ? $"\n{stories.Count - 1} more" : ""), () => { Run(false); if (t == day) return; Ears.Instead(); Sfx.Play(t < day ? "hc_archive#1" : "hc_archive#2"); Open(t); })).Min(loads.Count < 9 ? 38 : 18, 46).Grow(loads.Count >= 9); days.Visible = loads.Count > 1;
     }
 
     // ------------------------------------------------------------ who owns the screens
@@ -157,8 +157,8 @@ public partial class HcScreen : Control
     /// <summary>Lays all reports of the match over the box, or takes them away.</summary>
     void Reports()
     {
-        if (reports != null) { reports.QueueFree(); reports = null; box.Visible = bar.Visible = keys.Visible = true; return; }
-        if (V.Me.News.Count == 0) return; Run(false); reports = this.Add(new HcReports(Game, Reports)); box.Visible = bar.Visible = keys.Visible = false; Arrange(); reports.Appear();
+        if (reports != null) { Desk(false); reports.QueueFree(); reports = null; box.Visible = bar.Visible = keys.Visible = true; return; }
+        if (V.Me.News.Count == 0) return; Run(false); Desk(true); reports = this.Add(new HcReports(Game, Reports)); box.Visible = bar.Visible = keys.Visible = false; Arrange(); reports.Appear();
     }
     static void Silver(Button b) { foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared("silver " + s, () => { var x = Ui.Box(s switch { "hover" => Colors.White, "pressed" => Ui.Silver.Darkened(.15f), _ => Ui.Silver }); x.ContentMarginLeft = x.ContentMarginRight = 16; return x; })); foreach (var c in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color" }) b.AddThemeColorOverride(c, Ui.Onyx); b.AddThemeFontOverride("font", Ui.Semi); }
 

@@ -53,10 +53,12 @@ public sealed partial class HcFace : SubViewport
     public void Steal() { if (steal >= Stay) steal = 0; }
     float steal = 99; const float Stay = 4.6f; public bool Stolen => steal < Stay;
 
+    /// <summary>For the sound: the sign of the channel begins, the headline comes in, and the Rising breaks in (true) or is cut off (false).</summary>
+    public Action? Signs, Plates; public Action<bool>? Breaks;
     /// <summary>Moves everything on. The box calls it for the sides that can be seen.</summary>
     public void Step(float delta)
     {
-        Clock += delta; cut += delta; shown += delta; steal += delta; if (cut is >= .13f && next != null) Apply();
+        if (opens == 0) Signs?.Invoke(); if (shown < 0 && shown + delta >= 0) Plates?.Invoke(); if (Stolen && Facts?.Signal != Signal.Black && (steal == 0 || steal < 4 && steal + delta >= 4)) Breaks?.Invoke(steal == 0); Clock += delta; cut += delta; shown += delta; steal += delta; if (cut is >= .13f && next != null) Apply();
         if (opens < 9) { opens += delta; ident.At = opens; if (opens > HcIdent.Seconds) { ident.Visible = false; opens = 9; } }
         film.Step(delta); cast.Step(delta, shown); dress.Step(delta); corner.Step(delta, opens < HcIdent.Seconds); if (third.Grown < 1 || shown < 1) third.Grown = Math.Clamp(shown / .85f, 0, 1);
         float burst = cut < .13f ? cut / .13f : Math.Max(0, 1 - (cut - .13f) / .30f), pirate = Channel == Channel.Net ? 1 : 0; float gust = pirate * MathF.Pow(Math.Max(0, MathF.Sin(Clock * .9f + 1) * MathF.Sin(Clock * .37f)), 5);

@@ -10,6 +10,7 @@ namespace RedRising;
 public sealed class Tubes(int region, Color tint, Color plate, Color charge, Texture2D mark) : Tableau(region)
 {
     const float Shaft = 2.5f, Open = 3.35f, Throw = 4.15f, Far = 300, Deep = 17, Step = 2.1f, Gap = 2.7f; const int Row = 11; readonly List<(MeshInstance3D Door, float At)> doors = []; readonly MeshInstance3D[] iris = new MeshInstance3D[2]; readonly OmniLight3D[] lamps = new OmniLight3D[3]; OrbitView space = null!;
+    public override IReadOnlyList<Cue> Cues => FilmSound.Tubes(); public override string Mood => "rite";
     public override float Length => 4.9f; protected override CityLook Look => Hall("241c22", "ff9a6a"); protected override IEnumerable<string> Pictures => OrbitView.Pictures(Region);
     public override (string, string) Words(float t) => ("The tubes", t < Shaft ? "The doors fall shut, one after the other. The magnets begin to hum." : "The far end opens, and there is a world in it.");
 

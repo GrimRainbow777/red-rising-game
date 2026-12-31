@@ -97,7 +97,7 @@ public partial class Opening : NoteCard
     {
         if (!IsInstanceValid(g)) return; if (g.V.Over || !Teach.Opening) { End(); return; }
         // What the player does counts at once, also with a window open or in another order than the plan has.
-        var done = Teach.Steps; var fresh = plan.Where(s => s.From <= g.V.Turn && !done.Contains(s.Key) && (s.Done(g) || g.V.Turn >= s.From + Patience)).Select(s => s.Key).ToArray(); if (fresh.Length > 0) Teach.Steps = done = [.. done, .. fresh];
+        var done = Teach.Steps; var fresh = plan.Where(s => s.From <= g.V.Turn && !done.Contains(s.Key) && (s.Done(g) || g.V.Turn >= s.From + Patience)).Select(s => s.Key).ToArray(); if (fresh.Length > 0) { Teach.Steps = done = [.. done, .. fresh]; if (now != null && fresh.Contains(now.Key) && now.Done(g)) Sfx.Play("fest_done", wait: .3f); }
         bool calm = !g.Busy && !g.Map.Playing; var next = plan.FirstOrDefault(s => !done.Contains(s.Key)); if (next == null || g.V.Turn > Last) over = true;
         if (!calm) { Show(false); rest = Math.Max(rest, .5); return; }
         if (over) { if (now != null || !card.Visible) Farewell(); Show(true); Place(); return; }
@@ -113,12 +113,12 @@ public partial class Opening : NoteCard
         var head = col.Add(Kit.Row(8)); head.Add(Kit.Label(s.Title, 17, Ui.Text, Ui.Semi)).Grow(); head.Add(Kit.Label($"{at + 1} of {plan.Length}", 14, Ui.Dim, Ui.CondSemi)).Mid(); var x = head.Add(Kit.IconButton("close", Leave, "I know the way, Festus\nThis ends the guided opening. You can switch it on again when you set up a match.", 28)); x.FocusMode = FocusModeEnum.None;
         var band = col.Add(new GuideCard.Steps(at, plan.Length, Room)); string text = Teach.Speak(s.Text(g)); words = Broad(col.Add(Kit.Label(text, 15, new("e6e6e2"), Ui.Serif, true))); words.AddThemeConstantOverride("line_spacing", 2);
         var foot = col.Add(Kit.Row(8)); var go = foot.Add(Kit.Button(s.Show, () => s.Go(g), look: Look.Primary)).Min(150, 32); go.FocusMode = FocusModeEnum.None; foot.Add(Kit.Spring());
-        var skip = foot.Add(Kit.Button("Skip", () => Teach.Steps = [.. Teach.Steps, s.Key], tip: "Skip this step", look: Look.Ghost)).Min(70, 32); skip.FocusMode = FocusModeEnum.None; card.ResetSize(); whole = card.Size.Y; brief = () => { bool less = !Fits(whole); if (words.Visible != less) return; words.Visible = band.Visible = face.Visible = !less; go.TooltipText = less ? $"{s.Title}\n{text}" : ""; }; if (other) card.Appear(.25f);
+        var skip = foot.Add(Kit.Button("Skip", () => Teach.Steps = [.. Teach.Steps, s.Key], tip: "Skip this step", look: Look.Ghost)).Min(70, 32); skip.FocusMode = FocusModeEnum.None; card.ResetSize(); whole = card.Size.Y; brief = () => { bool less = !Fits(whole); if (words.Visible != less) return; words.Visible = band.Visible = face.Visible = !less; go.TooltipText = less ? $"{s.Title}\n{text}" : ""; }; if (other) { card.Appear(.25f); Sfx.Play("fest_note", wait: .15f); }
     }
     Action? brief;
     void Farewell()
     {
-        (now, brief) = (null, null); var (col, _) = Say((g.V.Mine.Count() > 1 ? "That is a sound beginning, dominus." : "That was a hard beginning, dominus, and Houses have come back from less.") + " At the start of each turn, the line above your orders names what matters most" + (Hints.Wanted(g) ? ", and I will leave you a note when something is new." : "."), Leave, "Thank you, Festus");
+        (now, brief) = (null, null); Sfx.Play("fest_full"); var (col, _) = Say((g.V.Mine.Count() > 1 ? "That is a sound beginning, dominus." : "That was a hard beginning, dominus, and Houses have come back from less.") + " At the start of each turn, the line above your orders names what matters most" + (Hints.Wanted(g) ? ", and I will leave you a note when something is new." : "."), Leave, "Thank you, Festus");
         col.Add(Kit.Gap(3)); var b = col.Add(Kit.Button("Thank you, Festus", Leave, look: Look.Primary)).Min(190, 34); b.SizeFlagsHorizontal = SizeFlags.ShrinkBegin; b.FocusMode = FocusModeEnum.None; card.Appear(.25f); card.Visible = true;
     }
     void Leave() { Teach.Opening = false; End(); }

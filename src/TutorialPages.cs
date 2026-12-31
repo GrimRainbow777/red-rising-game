@@ -96,7 +96,7 @@ public static class LessonDialog
     /// <summary>What was learned, in one line for each chapter, and the way into a real match.</summary>
     public static void Finish(GameScreen g)
     {
-        var c = g.Dialog(960); c.AddThemeConstantOverride("separation", 20);
+        g.Say("", 9); Sfx.Play("fest_full", wait: .3f); var c = g.Dialog(960); c.AddThemeConstantOverride("separation", 20);
         var (_, list) = Teach.Stage(c, "That is all, dominus", "The rest is practice, luck and good tailoring. If you forget something, Help at the top right knows it. In your first match I will leave you a note now and then.", 264);
         Teach.Learned(list); c.Add(Kit.Rule()); var line = c.Add(Kit.Row(12)); line.Add(Kit.Icon("time", 22, Ui.Text)); line.Add(Kit.Label("A good first match: Mars, 40 turns, two gentle rivals. It takes an evening.", 16, Ui.Text, wrap: true));
         var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Play that match", () => g.Main.Enter(LocalMatch.New(Teach.First)), look: Look.Primary, icon: "play", tip: "Play that match\nHouse Augustus against House Bellona and House Julii.")).Grow().Min(0, 48);
@@ -114,7 +114,7 @@ public partial class OfferPage : MenuPage
     public override float Silver => .12f; public override Rect2 Sky(Vector2 size) { float d = size.Y * 1.5f; return new(Math.Max(size.X * .61f, Left + 860), (size.Y - d) * .40f, d, d); }
     public override void _Ready()
     {
-        Teach.Offered = true; var col = Frame("Before you begin", 900); var box = Plate(col, 32); box.GetParent<Control>().Min(900).SizeFlagsHorizontal = SizeFlags.ShrinkBegin; var row = box.Add(Kit.Row(36));
+        Teach.Offered = true; Sfx.Play("fest_full", wait: .5f); var col = Frame("Before you begin", 900); var box = Plate(col, 32); box.GetParent<Control>().Min(900).SizeFlagsHorizontal = SizeFlags.ShrinkBegin; var row = box.Add(Kit.Row(36));
         var niche = row.Add(Kit.Col(10)); niche.SizeFlagsVertical = SizeFlags.ShrinkBegin; niche.Add(Steward.Portrait(228)); niche.Add(Steward.Plate(15)); var his = row.Add(Kit.Col(16)).Grow(); his.Add(Kit.Label("May I show you around first?", 28, Ui.Text, Ui.Title, true)); his.Add(Kit.Ticks(6));
         var say = his.Add(Kit.Label(Teach.Speak("I am Festus, the Copper who runs your household, dominus. This game has many parts, and they are easier one at a time. We play a small match together, and I stay beside you until you have won it. It takes about 45 minutes, and you can stop at any time."), 18, new("e6e6e2"), Ui.Serif, true)); say.AddThemeConstantOverride("line_spacing", 6); his.Add(Kit.Gap(2)); Teach.Address(his); his.Add(Kit.Gap(4));
         var answers = his.Add(Kit.Row(12)); answers.Add(Kit.Button("Yes, teach me", Learn, look: Look.Primary, icon: "play")).Min(180, 50); void Alone(bool guided) { Teach.Opening = guided; Menu.Go(new SetupPage()); }

@@ -71,7 +71,7 @@ public partial class MapStage
         if (instant || !IsInsideTree() || !placed) Snap(); else Launch();
         WorldChanged?.Invoke();
     }
-    void Launch(Flight.Pace pace = Flight.Pace.Glide, float least = .8f, float most = 1.6f) { trip = placed ? new Flight(now, before, lastDt, Goal, built == Current, pace, Playing ? least * .8f : least, Playing ? .95f : most) : null; haste.Set(1); }
+    void Launch(Flight.Pace pace = Flight.Pace.Glide, float least = .8f, float most = 1.6f) { trip = placed ? new Flight(now, before, lastDt, Goal, built == Current, pace, Playing ? least * .8f : least, Playing ? .95f : most) : null; haste.Set(1); SoundFlight(pace); }
     /// <summary>Puts everything where it belongs at once.</summary>
     void Snap()
     {
@@ -134,7 +134,7 @@ public partial class MapStage
         }
         (lonWas, latWas) = (lon.X, lat.X); sky.Show(lens, skyBase * here.Basis * skyDrift, 1);
         if (mouseIn && !dragging && !showcase && !Playing && (dirty || face == null || moved || trip != null)) Hover();
-        UpdateOverlay(dt); ShowFleet(dt); Point(dt);
+        UpdateOverlay(dt); ShowFleet(dt); Point(dt); Hear();
 #if DEBUG
         Note4Test(dt);
 #endif
@@ -159,7 +159,7 @@ public partial class MapStage
         double lon0 = lon.X, lat0 = lat.X, roll = unroll.X; bool map = Current is { } c && HasSurface(c);
         // The map unrolls once the camera has nearly arrived, and rolls up while it leaves.
         bool open = Flat && !showcase && map && built == Current && hold > .5f && (trip == null || trip.T > .5f); if (open && unroll.To == 0) { AimAt(MapGeo.Rad(MapArt.Of(Current!.Value).FlatLon), 0); zoom.To = Math.Min(zoom.To, Math.Log(1.3)); }
-        unroll.To = open ? 1 : 0; unroll.Step(open ? 6 : trip != null ? 11 : 6, dt, 4e-3);
+        if ((unroll.To > 0) != open && !showcase && placed && trip == null) Sfx.Play(open ? "ui_unroll" : "ui_roll", gap: .4f); unroll.To = open ? 1 : 0; unroll.Step(open ? 6 : trip != null ? 11 : 6, dt, 4e-3);
 
         if (Current is { } w)
         {

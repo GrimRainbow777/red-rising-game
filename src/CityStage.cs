@@ -45,27 +45,30 @@ public partial class CityStage : Control
     /// <summary>Starts to build a city before it is seen, in small steps. The dive of the map takes longer than that, so the city is ready when the clouds part.</summary>
     public void Prepare(PlayerView v, IReadOnlyList<Order> orders, int region)
     {
-        Close(); Region = region; seen = v; leaving = open = false; arrive = -1; cover = 1; Fit(); Smooth();
+        Close(); Region = region; seen = v; Feast(v, orders); leaving = open = false; arrive = -1; cover = 1; Fit(); Smooth();
         var (lit, shade, kind) = CloudCover.Look(region); if (kind == 2) lit = shade.Lerp(lit, .3f); mist.SetShaderParameter("light", lit); mist.SetShaderParameter("dark", shade); mist.SetShaderParameter("cover", 1f);
         var made = city = new CityScene { Facts = CityState.Facts.Of(v, orders, region), Turn = v.Turn }; bool low = Settings.LowGraphics; Warm(); warm?.Dive(true); work = Behind.Run(() => made.Prepare(region, low));
     }
     /// <summary>Behind something that covers the whole screen the city is not drawn, but it stays where it is.</summary>
-    public void Cover(bool on) { covered = on; if (!open) return; Visible = !on; if (cam != null) view.RenderTargetUpdateMode = on ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.Always; }
+    public void Cover(bool on) { covered = on; if (!open) return; sound.Cover(on); Visible = !on; if (cam != null) view.RenderTargetUpdateMode = on ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.Always; }
     bool covered;
     /// <summary>Shows the city, which comes out of the clouds as soon as it is ready.</summary>
-    public void Open(PlayerView v, IReadOnlyList<Order> orders, int region) { if (Region != region || city == null || open) Prepare(v, orders, region); else Refresh(v, orders); open = Visible = true; clouds.Visible = true; }
+    public void Open(PlayerView v, IReadOnlyList<Order> orders, int region) { if (Region != region || city == null || open) Prepare(v, orders, region); else Refresh(v, orders); open = Visible = true; clouds.Visible = true; sound.Clouds(region); }
+    readonly CitySound sound = new(); public CitySound Sound => sound; float feast;
+    /// <summary>A Triumph rides through the city this turn (1), or it waits for one (.5).</summary>
+    void Feast(PlayerView v, IReadOnlyList<Order> orders) => feast = orders.Any(o => o.Kind == OrderKind.Triumph && o.Region == Region) ? 1 : v.Me.TriumphAt == Region && v.Turn <= v.Me.TriumphUntil ? .5f : 0;
     bool open;
     /// <summary>Shows what the player has ordered or learned since. Called after every change, like the panels.</summary>
     public void Refresh(PlayerView v, IReadOnlyList<Order> orders)
     {
-        seen = v; if (Region < 0 || city == null) return; city.Facts = CityState.Facts.Of(v, orders, Region); if (cam != null && city.State.Show(city.Facts)) cam.Learn(city.Plan, city.State.Roofs); if (cam != null) hud.Set(city.Plan, v, Region);
+        seen = v; if (Region < 0 || city == null) return; Feast(v, orders); city.Facts = CityState.Facts.Of(v, orders, Region); if (cam != null && city.State.Show(city.Facts)) cam.Learn(city.Plan, city.State.Roofs); if (cam != null) hud.Set(city.Plan, v, Region);
     }
     /// <summary>Starts the way back up: clouds close in, then Left is raised.</summary>
-    public void Leave() { if (Region >= 0) leaving = true; }
+    public void Leave() { if (Region < 0) return; if (!leaving && open) sound.Leave(); leaving = true; }
     /// <summary>Closes at once, for the end of a turn or of the screen.</summary>
     public void Close()
     {
-        if (Region < 0) return; Visible = open = raised = false; Region = -1; steps = null; view.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled; warm?.Dive(false); var old = city; city = null; cam?.QueueFree(); cam = null; grip = Grip.None; hud.Set(null, seen, -1);
+        if (Region < 0) return; sound.Stop(.15f); Visible = open = raised = false; Region = -1; steps = null; view.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled; warm?.Dive(false); var old = city; city = null; cam?.QueueFree(); cam = null; grip = Grip.None; hud.Set(null, seen, -1);
         // The other thread may still be drawing up the plan. It is never left with half a city.
         if (work is { IsCompleted: false }) Behind.After(work, () => old?.CallDeferred(GodotObject.MethodName.Free)); else if (old?.IsInsideTree() == false) old.Free(); else old?.QueueFree(); work = null;
     }
@@ -79,7 +82,7 @@ public partial class CityStage : Control
         if (work is { IsCompleted: true } && (!CityWarm.Simple || warm is not { Done: false }) && steps == null && !raised && cam == null && city != null) { if (work.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); bool was = open; Close(); if (was) Left?.Invoke(); return; } view.AddChild(city); steps = city.Raise().GetEnumerator(); }
         if (steps != null) { var w = System.Diagnostics.Stopwatch.StartNew(); while (w.ElapsedMilliseconds < (open ? 9 : 3)) { var one = w.Elapsed.TotalMilliseconds; bool more = steps.MoveNext(); one = w.Elapsed.TotalMilliseconds - one; if (one > 6) city!.Times4Test += $"{(more ? steps.Current : "end")} {one:0}, "; if (!more) { steps = null; raised = true; break; } } }
         if (open && raised) { raised = false; Begin(); }
-        if (cam != null) { if (arrive < 1) { arrive = Math.Min(1, arrive + dt / 3.4f); Glide(arrive); cam.Follow(dt, 9); } else { if (Flying) Steer(dt); Through(dt); cam.Follow(dt, calm > 0 ? 2.4f : 7); } city!.Show(cam, dt, clock); hud.Follow(cam, dt, leaving || arrive < .55f || next >= 0 ? 0 : 1, scale); }
+        if (cam != null) { if (arrive < 1) { arrive = Math.Min(1, arrive + dt / 3.4f); Glide(arrive); cam.Follow(dt, 9); } else { if (Flying) Steer(dt); Through(dt); cam.Follow(dt, calm > 0 ? 2.4f : 7); } city!.Show(cam, dt, clock); if (!leaving) sound.Step(dt, city, cam, Stop, feast, !Muffled()); hud.Follow(cam, dt, leaving || arrive < .55f || next >= 0 ? 0 : 1, scale); }
         cover = leaving || next >= 0 ? cover + dt / .55f : cam != null ? Math.Max(0, cover - dt / 1.5f) : 1; mist.SetShaderParameter("cover", Math.Clamp(cover, 0, 1)); mist.SetShaderParameter("rush", rush); clouds.Visible = cover > 0;
         if (leaving && cover >= 1.05f) { leaving = false; cover = 1; Left?.Invoke(); }
     }
@@ -95,7 +98,7 @@ public partial class CityStage : Control
     }
     /// <summary>The films use the same models. This asks for them and says whether they are there.</summary>
     public static bool Kit() { early ??= Behind.Run(CityParts.Load); if (early.Exception is { } e) { GD.PushError(e.GetBaseException().ToString()); early = null; return false; } return early.IsCompleted; }
-    void Begin() { cam = new CityCamera(); view.AddChild(cam); cam.Plan = city!.Plan; cam.Learn(city.Plan, city.State.Roofs); cam.Enter(city.Plan.Stops[0]); Stop = 0; next = -1; hud.Set(city.Plan, seen, Region); cam.Current = true; arrive = Fast4Test ? 1 : 0; view.RenderTargetUpdateMode = covered ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.Always; Glide(arrive); cam.Snap(); if (Fast4Test) cover = 0; }
+    void Begin() { cam = new CityCamera(); view.AddChild(cam); cam.Plan = city!.Plan; cam.Learn(city.Plan, city.State.Roofs); cam.Enter(city.Plan.Stops[0]); Stop = 0; next = -1; hud.Set(city.Plan, seen, Region); cam.Current = true; arrive = Fast4Test ? 1 : 0; view.RenderTargetUpdateMode = covered ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.Always; Glide(arrive); cam.Snap(); if (Fast4Test) cover = 0; city.Rings = name => sound.Launch(); sound.Begin(); }
     /// <summary>The way down: out of the clouds from high up, turning a little, to the first view.</summary>
     void Glide(float t)
     {
@@ -108,8 +111,8 @@ public partial class CityStage : Control
     public int Stop { get; private set; } public int Room => cam?.At.Room ?? 0; int next = -1; float calm;
     public void Go(int stop)
     {
-        if (!Flying || stop < 0 || stop >= city!.Plan.Stops.Count) return; hud.Gone(); cam!.Touch(); if (city.Plan.Stops[stop].Room != cam.At.Room) { next = stop; return; }
-        Stop = stop; var s = city.Plan.Stops[stop]; cam.Enter(s); (cam.On, cam.Down, cam.Away) = (s.On, s.Down, s.Away); cam.Az += Mathf.Wrap(s.Az - cam.Az, -180, 180); calm = 2.2f; hud.Lit();
+        if (!Flying || stop < 0 || stop >= city!.Plan.Stops.Count) return; hud.Gone(); cam!.Touch(); if (city.Plan.Stops[stop].Room != cam.At.Room) { next = stop; sound.Go(true, 0); return; }
+        Stop = stop; var s = city.Plan.Stops[stop]; sound.Go(false, cam.On.DistanceTo(s.On)); cam.Enter(s); (cam.On, cam.Down, cam.Away) = (s.On, s.Down, s.Away); cam.Az += Mathf.Wrap(s.Az - cam.Az, -180, 180); calm = 2.2f; hud.Lit();
     }
     /// <summary>Changes the place when the mist has closed.</summary>
     void Through(float dt)
@@ -126,6 +129,8 @@ public partial class CityStage : Control
     // ------------------------------------------------------------ the mouse
 
     enum Grip { None, Turn, Move } Grip grip; bool dragged; Vector2 pressed, scale = Vector2.One;
+    /// <summary>A dialog lies over the city, which stays in sight and only steps back a little.</summary>
+    public Func<bool> Muffled { private get; set; } = () => false;
     bool Flying => cam != null && arrive >= 1 && !leaving && next < 0;
     public override void _GuiInput(InputEvent e)
     {

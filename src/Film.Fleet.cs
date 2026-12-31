@@ -36,7 +36,7 @@ public abstract class Aboard(int region, Paint ours, Paint theirs, bool won, boo
 public sealed class Boarding(int region, string house, Paint ours, Paint theirs, Color foe, Color charge, Texture2D mark, bool won, bool prize, string told) : Aboard(region, ours, theirs, won, prize)
 {
     const float Cross = 3.0f, Burst = 4.55f, Inside = 7.4f, Last = 10.8f, Turned = 3.8f; readonly List<(Actor Who, float When, Vector3 To)> party = []; readonly List<(MeshInstance3D Bit, Vector3 Way)> bits = []; readonly List<Actor> crew = [], watch = []; MeshInstance3D plate = null!, set = null!; OmniLight3D glare = null!;
-    public override float Length => Last + (Prize ? Turned : 0);
+    public override float Length => Last + (Prize ? Turned : 0); public override IReadOnlyList<Cue> Cues => FilmSound.Boarding(Won, Prize, Glad); public override string Mood => "battle";
     public override (string, string) Words(float t) => t < Cross ? ("Boarding", $"The craft of House {house} cross the gap. They are built to bite.") : t < Inside ? ("Boarding", "They cut a door where there was none.") : t < Last ? (Won ? "The bridge is theirs" : "The corridor holds", told) : ("A captured ship", $"It turns, and flies for House {house}.");
 
     protected override void Build()
@@ -142,7 +142,7 @@ public sealed class Boarding(int region, string house, Paint ours, Paint theirs,
 /// </summary>
 public sealed class Loudspeaker(int region, string house, string foe, string speaker, Paint ours, Paint theirs, Color tint, Color charge, Texture2D mark, bool won, bool prize, string told) : Aboard(region, ours, theirs, won, prize)
 {
-    const float Below = 3.6f, Answer = 6.3f, Fleets = 9.0f, Last = 12.4f, Turned = 3.8f, Bow = -200; readonly List<Actor> hands = []; Actor voice = null!, officer = null!; OmniLight3D alarm = null!; MeshInstance3D deck = null!; public override float Length => Last + (Prize ? Turned : 0);
+    const float Below = 3.6f, Answer = 6.3f, Fleets = 9.0f, Last = 12.4f, Turned = 3.8f, Bow = -200; readonly List<Actor> hands = []; Actor voice = null!, officer = null!; OmniLight3D alarm = null!; MeshInstance3D deck = null!; public override float Length => Last + (Prize ? Turned : 0); public override IReadOnlyList<Cue> Cues => FilmSound.Loudspeaker(Props.Woman(speaker), Won, Prize, Glad);
     public override (string, string) Words(float t) => t < Below ? (speaker, $"House {house} speaks to every ship of House {foe}, through every loudspeaker on board.") : t < Answer ? ("Below decks", "Nobody has ever said \"please\" to them before.") : t < Fleets ? ("Below decks", Won ? "One fist goes up, and then all of them." : "They look at the floor. The officer is still standing there.") : t < Last ? (Won ? "The crews have answered" : "Nobody answers", told) : ("A captured ship", $"It turns, and flies for House {house}.");
 
     protected override void Build()

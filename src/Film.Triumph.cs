@@ -14,6 +14,7 @@ public sealed class Triumph(int region, bool well, bool chains, string house, st
     const float Pace = 1.55f, Start = 34, Near = 4.4f, Crowd = 8.6f, Stairs = 12.6f, Shot = 8.2f, Flight = 9.0f, Empty = 12.6f, Rows = 5, Side = 9.2f, Foot = -92, Top = 5.4f, Late = 39, Turn = 2.6f; float now;
     Actor hero = null!, white = null!; Node3D car = null!; Node3D[] wheels = []; readonly Horse[] team = new Horse[4]; MeshInstance3D laurel = null!; OmniLight3D lit = null!; readonly List<Actor> walkers = []; readonly List<Node3D> loaves = []; readonly List<MeshInstance3D> links = [], reins = []; readonly List<(MeshInstance3D Sign, Vector3 At)> signs = [];
     public override (Paint?, Paint?) Sides => (paint, null); public override float Length => well ? 17.6f : 16.6f; protected override CityLook Look => CityLook.Of(Region) with { Hour = 9.4f, SunAz = 128, SunHigh = 46, Drift = Drift.Petals, Mist = 0, Clouds = Math.Min(.45f, CityLook.Of(Region).Clouds), Sight = Math.Max(5000, CityLook.Of(Region).Sight) };
+    public override IReadOnlyList<Cue> Cues => FilmSound.Triumph(well, chains); public override string Mood => "triumph";
     CityPlan? plan; public override bool Ready() => (plan = CityStage.Drawn(Region)) != null & base.Ready(); public override FilmWarm.Kind Made => FilmWarm.Kind.Open;
 
     public override (string, string) Words(float t)

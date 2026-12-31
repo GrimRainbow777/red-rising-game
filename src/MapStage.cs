@@ -86,7 +86,7 @@ public partial class MapStage : Control
         foreach (var p in solar.Planets) { MapArt.Get<Texture2D>(MapArt.SmallPath(p.Body.Look.Art)); p.Body.Warm(); }
         MapWarm.Up(cam); Refresh();
     }
-    void OnVisible() { space.Visible = IsVisibleInTree(); if (space.Visible) cam.MakeCurrent(); else Skip(); }
+    void OnVisible() { space.Visible = IsVisibleInTree(); HearShown(space.Visible); if (space.Visible) cam.MakeCurrent(); else Skip(); }
     Vector2 Origin => GetGlobalTransformWithCanvas().Origin;
 
     public void Refresh()

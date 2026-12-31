@@ -39,6 +39,7 @@ public partial class HcLive : Control
     {
         v = view; signal = Broadcast.SignalOf(v); Rolls(true); (open, taken, film, first, this.steps, step, share, ident, cut, shut, power, age) = (true, false, false, true, steps, 0, 0, 0, 0, 0, 0, 0); now = next = null; form = wanted = Form.Live; var told = v.Happenings.Select(h => Find(v, h)).ToList(); Footage.Cast(Hc.Program(v, Broadcast.Last(v)).Concat(told.Where(s => s.Region < 0)).DistinctBy(s => (s.Key, s.Region, s.Headline))); foreach (var s in told) HcPresenter.Presenter(HcStand.Face(s.Speaker), HcStand.Fine);   // faces are painted in the background
         Visible = true; Modulate = Colors.White; person.Visible = third.Visible = note.Visible = reel.Visible = false; channel = Channel.Society; place = shot = "";   // or the last picture of the turn before would shine through the sign
+        Tune();
         ticker.Visible = signal != Signal.Black; Run(); Lay(); Look();
     }
     void Run() => ticker.Say($"Turn {Broadcast.Last(v!)}", taken ? Hc.Live : Ui.Accent, Broadcast.Ticker(v!, Broadcast.Last(v!)));
@@ -51,7 +52,7 @@ public partial class HcLive : Control
     /// <summary>During a film nothing is said but what the film says itself. Bar is the height of the bar above the picture, if the film needs one for itself. Then the place and the sign make room.</summary>
     public void Caption(string head, string text, float bar)
     {
-        if (bar != this.bar) { this.bar = bar; body.QueueRedraw(); front.QueueRedraw(); } if (now is not { } n || form == Form.Off) return; note.Leave(); if (head == "" || form == Form.Own) { Quiet(); said = ""; return; } if (said == head + text) return; bool fresh = said == "" || !said.StartsWith(head); said = head + text; Say(null, head, text, fresh);
+        if (bar != this.bar) { this.bar = bar; body.QueueRedraw(); front.QueueRedraw(); } if (now is not { } n || form == Form.Off) return; note.Leave(); if (head == "" || form == Form.Own) { Quiet(); said = ""; return; } if (said == head + text) return; bool fresh = said == "" || !said.StartsWith(head); said = head + text; if (fresh) Sfx.Play("hc_caption", gap: .4f); Say(null, head, text, fresh);
     }
     string said = ""; float bar;
     /// <summary>The film is over and the map is back: now the story may be told to its end. No footage comes after it: that of a duel would show both fighters on their feet again.</summary>
@@ -61,12 +62,12 @@ public partial class HcLive : Control
     /// <summary>The program is over. The frame draws together to the place where the small HC hangs, or is gone at once.</summary>
     public void End(bool at, Rect2? small = null)
     {
-        if (!open) return; open = false; Rolls(false); Quiet(); note.Leave(); if (at || small == null || form == Form.Own) { Visible = false; return; } home = small.Value; shut = .0001f; still.Visible = reel.Visible = night.Visible = tear.Visible = ticker.Visible = false; glass.Visible = third.Visible = person.Visible = false; body.QueueRedraw(); front.QueueRedraw();
+        if (!open) return; open = false; Rolls(false); Quiet(); note.Leave(); Hang(at || small == null || form == Form.Own); if (at || small == null || form == Form.Own) { Visible = false; return; } home = small.Value; shut = .0001f; still.Visible = reel.Visible = night.Visible = tear.Visible = ticker.Visible = false; glass.Visible = third.Visible = person.Visible = false; body.QueueRedraw(); front.QueueRedraw();
     }
     public void Hush() { if (!open) Visible = false; }
     /// <summary>While the program runs its footage stays in memory, and no longer.</summary>
     void Rolls(bool on) { if (on != rolls) { rolls = on; if (on) Footage.Hold(); else Footage.Release(); } }
-    bool rolls; public override void _ExitTree() => Rolls(false);
+    bool rolls; public override void _ExitTree() { Rolls(false); Still(.2f); Music.Back(this); }
 
     // ------------------------------------------------------------ the truth
 
@@ -103,27 +104,27 @@ public partial class HcLive : Control
 
     // ------------------------------------------------------------ the run
 
-    void Turn()
+    void Turn(bool opens = false)
     {
-        if (next is not { } n) return; next = null; now = n; said = ""; bar = 0; var (h, s) = n; var before = channel; if (!taken && signal == Signal.Stolen && (Steals(h) || !v!.Happenings.Any(Steals))) { taken = true; cut = Breaking; Run(); }
-        channel = taken ? Channel.Net : s.Channel; if (channel != before || first || step == 0) sworn = 0; place = h.Region >= 0 ? Hc.Place(s with { Region = h.Region, Key = h.Kind.ToString() }) : ""; wanted = h.Only >= 0 || signal == Signal.Black ? Form.Own : Form.Live;
+        if (next is not { } n) return; next = null; now = n; said = ""; bar = 0; var (h, s) = n; var before = channel; bool free = !taken; if (!taken && signal == Signal.Stolen && (Steals(h) || !v!.Happenings.Any(Steals))) { taken = true; cut = Breaking; Run(); }
+        channel = taken ? Channel.Net : s.Channel; if (channel != before || first || step == 0) sworn = 0; place = h.Region >= 0 ? Hc.Place(s with { Region = h.Region, Key = h.Kind.ToString() }) : ""; wanted = h.Only >= 0 || signal == Signal.Black ? Form.Own : Form.Live; Switch(opens, taken && free, before);
         Roll(); if (!film) Speak(); else { Quiet(); note.Leave(); } Look();
     }
     string shot = ""; float grown, sworn; bool saying;
     /// <summary>What has no place on the map is shown as footage. A film of it comes first and has the whole screen.</summary>
-    void Roll() { reel.Visible = false; shot = ""; if (film || now is not { } n || n.What.Region >= 0 || wanted == Form.Own) return; var s = n.Story; shot = Footage.Of(s); reel.Show(shot, s.Footage, channel, s.Turn + s.Headline.Length); reel.Soft = signal == Signal.Bought ? 1 : 0; }
+    void Roll() { reel.Visible = false; shot = ""; if (film || now is not { } n || n.What.Region >= 0 || wanted == Form.Own) return; var s = n.Story; shot = Footage.Of(s); if (HcSound.View(shot) is var air && air != "") shows = Sfx.Loop(air, 4, .3f); reel.Show(shot, s.Footage, channel, s.Turn + s.Headline.Length); reel.Soft = signal == Signal.Bought ? 1 : 0; }
     /// <summary>Puts the words on the plate of the channel. Fresh ones come in with it, others only change on it.</summary>
     void Say(string? who, string head, string lead, bool fresh = true) { var s = Hc.Voice(who ?? "", channel); saying = true; third.Say(channel, who == null ? new("", "", "", s.Color) : s, head, lead); (this.head, this.lead, third.Visible) = (head, lead, true); if (fresh) held = 0; third.Modulate = person.Modulate = Colors.White; if (fresh) third.Grown = grown = 0; person.Show(who ?? "", new Color(s.Color)); Lay(); }
     string head = "", lead = ""; void Quiet() => saying = false;
     void Speak()
     {
-        if (now is not { } n) return; var (h, s) = n; bool alone = wanted == Form.Own; age = 0;
+        if (now is not { } n) return; var (h, s) = n; bool alone = wanted == Form.Own; age = 0; Announce(h, s, alone);
         if (alone) { Quiet(); note.Say(v!, Truth(v!, h, s, true), true, signal == Signal.Black ? "The screens are black. Your Politico tells you" : "Not on the HC. Only your Politico tells you"); } else { Say(taken ? "helm" : s.Speaker, s.Headline, Short(s.Lead)); if (s.Yours) note.Say(v!, Truth(v!, h, s, false), false, "What your Politico knows", Math.Max(0, cut - .34f)); else note.Leave(); } Lay();
     }
     public override void _Process(double delta)
     {
-        if (!Visible) return; float dt = Math.Min((float)delta, .05f); age += dt; if (!open) { Closing(dt); return; } if (sworn < 1) { sworn = Math.Min(1, sworn + dt / .7f); front.QueueRedraw(); }
-        if (first) { ident += dt; front.QueueRedraw(); if (ident > Opening) { first = false; cut = .34f; Turn(); front.QueueRedraw(); Look(); } }
+        if (!Visible) return; float dt = Math.Min((float)delta, .05f); age += dt; if (!open) { Closing(dt); return; } Listen(); if (sworn < 1) { sworn = Math.Min(1, sworn + dt / .7f); front.QueueRedraw(); }
+        if (first) { ident += dt; front.QueueRedraw(); if (ident > Opening) { first = false; cut = .34f; Turn(true); front.QueueRedraw(); Look(); } }
         if (form != wanted) { power += dt * 6; if (power >= 1) { form = wanted; power = 1; Look(); } } else if (power > 0) power = Math.Max(0, power - dt * 5); if (power > 0) body.QueueRedraw();
         cut = Math.Max(0, cut - dt); float level = first ? ident > Opening - .22f ? 1 - (Opening - ident) / .22f : 0 : cut > .34f ? .82f : MapGeo.Smooth(0, .34f, cut); if (taken && !first) { front.QueueRedraw(); float beat = age % 2.7f; level = Math.Max(level, beat > 2.52f ? .5f : .05f); }
         if (form == Form.Own) level = 0; tear.Visible = level > .01f; if (tear.Visible) { var m = (ShaderMaterial)tear.Material; m.SetShaderParameter("amount", level); m.SetShaderParameter("red", taken ? 1f : 0); }

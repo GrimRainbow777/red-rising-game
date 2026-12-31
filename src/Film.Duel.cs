@@ -16,6 +16,7 @@ public sealed class DuelFilm(Fighter a, Fighter b, Duels.Story story) : Tableau(
     const float Intro = 3.0f, Round = 5.1f, Last = 5.0f, Hit = 3.3f, Ring = 7; static readonly float[] clashes = [1.45f, 2.05f, 2.62f];
     int Rounds => story.Won.Length; bool FirstWins => story.Won.Count(c => c == '1') > Rounds / 2; Fighter Winner => FirstWins ? a : b; Fighter Loser => FirstWins ? b : a; readonly Actor[] two = new Actor[2]; float shake; static readonly Color Edges = new("bcd4ff");
     public override float Length => Intro + Round * Rounds + Last; public override int Where => -1; protected override CityLook Look => Hall("343039", "ffcf94");
+    public override IReadOnlyList<Cue> Cues => FilmSound.Duel(story, Intro, Round, clashes, Glad); public override string Mood => "duel";
     static readonly string[] count = ["The first round", "The second round", "The third round"];
 
     public override (string, string) Words(float t)

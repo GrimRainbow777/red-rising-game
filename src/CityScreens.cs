@@ -22,6 +22,8 @@ public sealed partial class CityScreens : SubViewport
     }
     public override void _Ready() { var picture = GetTexture(); foreach (var name in new[] { "screen", "wall", "built" }) CityParts.Look(name).SetShaderParameter("news", picture); }
     public override void _Process(double delta) { since += (float)delta; if (since < (low ? .22f : .08f)) return; paper.Step(since); since = 0; RenderTargetUpdateMode = UpdateMode.Once; }
+    /// <summary>For the sound: the Rising has the screens right now, and a warning to the people stands on them.</summary>
+    public bool Broken => paper.Broken; public bool Warns => paper.Warns;
     /// <summary>The hour of the city, for the clock in the corner.</summary>
     public float Hour { set => paper.Hour = value; }
     /// <summary>Whether a holoCan with four sides hangs here. Without one the lower half stays empty.</summary>
@@ -55,16 +57,18 @@ public sealed partial class CityScreens : SubViewport
             else if (f.Signal == Signal.Black) slides.Add(() => Address("", ""));
             else
             {
-                if (f.War != null) slides.Add(() => Warning("Stay inside", "There was fighting in this city. Wait for the Grays.")); if (all.Count > 0) slides.Add(Tell(0)); slides.Add(() => Plain(f.House?.ToString().ToLowerInvariant() ?? "", ruler, f.House == null ? "It watches over your work." : f.Signal == Signal.Bought ? "brings you this program." : "keeps the peace here.")); if (all.Count > 1) slides.Add(Tell(1));
-                slides.Add(() => Address("The daily address", "The Sovereign speaks to every world at the same hour.")); if (all.Count > 2) slides.Add(Tell(2)); if (f.Mood >= Obedience.Striking) slides.Add(() => Warning("Go back to work", "The shops open again when the shift begins.")); else if (info.Helium > 0) slides.Add(() => Plain("laurel", "The Laurel", "Dig more than the others, and the feast is yours.")); slides.Add(Colors14); if (words.Count > 0) slides.Add(Word(0)); if (all.Count > 3) slides.Add(Tell(3)); if (words.Count > 1) slides.Add(Word(1));
+                warning = f.War != null ? slides.Count : -1; if (f.War != null) slides.Add(() => Warning("Stay inside", "There was fighting in this city. Wait for the Grays.")); if (all.Count > 0) slides.Add(Tell(0)); slides.Add(() => Plain(f.House?.ToString().ToLowerInvariant() ?? "", ruler, f.House == null ? "It watches over your work." : f.Signal == Signal.Bought ? "brings you this program." : "keeps the peace here.")); if (all.Count > 1) slides.Add(Tell(1));
+                slides.Add(() => Address("The daily address", "The Sovereign speaks to every world at the same hour.")); if (all.Count > 2) slides.Add(Tell(2)); if (f.Mood >= Obedience.Striking) warning = slides.Count; if (f.Mood >= Obedience.Striking) slides.Add(() => Warning("Go back to work", "The shops open again when the shift begins.")); else if (info.Helium > 0) slides.Add(() => Plain("laurel", "The Laurel", "Dig more than the others, and the feast is yours.")); slides.Add(Colors14); if (words.Count > 0) slides.Add(Word(0)); if (all.Count > 3) slides.Add(Tell(3)); if (words.Count > 1) slides.Add(Word(1));
             }
         }
 
+        public bool Broken => f is { Rebels: false } && f.Signal != Signal.Black && (f.Anger > .4f && Clock % 23 > 23 - 1.8f * f.Anger || f.Signal == Signal.Stolen && Clock % 17 > 12);
+        public bool Warns => f is { Rebels: false } && f.Signal != Signal.Black && slides.Count > 0 && (int)(Clock % (Stay * slides.Count) / Stay) == warning; int warning = -1;
         public override void _Draw()
         {
             if (f == null) return; float at = Clock % (Stay * slides.Count); int n = (int)(at / Stay); t = at % Stay;
             // Where the Rising is strong, it breaks into the program for a moment.
-            bool stolen = !f.Rebels && f.Signal != Signal.Black && (f.Anger > .4f && Clock % 23 > 23 - 1.8f * f.Anger || f.Signal == Signal.Stolen && Clock % 17 > 12); if (stolen) { Helm(); Noise(26, 1); } else { slides[n](); if (t < .30f) Noise((int)(60 * (1 - t / .30f)), 1.6f); Ticker(); if (f.Rebels && dice.NextDouble() < .35) Noise(9, .5f); }
+            bool stolen = Broken; if (stolen) { Helm(); Noise(26, 1); } else { slides[n](); if (t < .30f) Noise((int)(60 * (1 - t / .30f)), 1.6f); Ticker(); if (f.Rebels && dice.NextDouble() < .35) Noise(9, .5f); }
             // The rays of a slide reach below its picture, so the sides of the holoCan come last.
             if (Four) for (int i = 0; i < 4; i++) Side(i); else DrawRect(new(0, High, Wide, High), Colors.Black);
         }

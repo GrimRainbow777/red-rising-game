@@ -43,12 +43,17 @@ public static class Settings
     public static bool Flat { get => flat; set { if (value == flat) return; flat = value; Keep("map", "flat", value); } }
     /// <summary>Whether the map stays where the player has turned it while a turn is played back. Otherwise the camera goes to each province in the news.</summary>
     public static bool Steady { get => steady; set { steady = value; Keep("map", "steady", value); } }
+    /// <summary>How loud something is, from 0 to 1: everything (Sfx.Master), the music, the effects, or the ambience.</summary>
+    public static float Volume(string bus) => volumes.GetValueOrDefault(bus, 1); static readonly Dictionary<string, float> volumes = new() { [Sfx.Master] = .8f, [Sfx.Songs] = .75f, [Sfx.Effects] = .85f, [Sfx.World] = .8f };
+    public static void Volume(string bus, float to, bool keep = true) { volumes[bus] = Math.Clamp(to, 0, 1); Loud(bus); if (keep) Keep("sound", bus.ToLowerInvariant(), (int)MathF.Round(volumes[bus] * 100)); }
+    /// <summary>The ear hears twice as loud where a machine measures ten times as much, so the middle of the slider lies at about a quarter. The volume of the music belongs to Music, which lowers it now and then.</summary>
+    static void Loud(string bus) { if (AudioServer.GetBusIndex(bus == Sfx.Songs ? Sfx.Themes : bus) is >= 0 and var i) { AudioServer.SetBusVolumeDb(i, Mathf.LinearToDb(Math.Max(1e-5f, volumes[bus] * volumes[bus]))); AudioServer.SetBusMute(i, volumes[bus] <= 0); } }
     public static bool LowGraphics { get => level == Quality.Low; set => Level = value ? Quality.Low : Quality.High; }
     /// <summary>Raised after the level has changed, for everything that has expensive parts of its own.</summary>
     public static event Action? Changed;
 
     /// <summary>Reads the file, if there is one, and sets up the window.</summary>
-    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; if (!Enum.TryParse(file.GetValue("films", "ceremony", "first").AsString(), true, out rite)) rite = Ceremony.First; if (!Enum.TryParse(file.GetValue("films", "show", "new").AsString(), true, out films)) films = Films.New; flat = file.GetValue("map", "flat", "").AsString() == "true"; steady = file.GetValue("map", "steady", "").AsString() == "true"; if (file.GetValue("window", "full", "").AsString() == "true") DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen); Apply(); }
+    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; if (!Enum.TryParse(file.GetValue("films", "ceremony", "first").AsString(), true, out rite)) rite = Ceremony.First; if (!Enum.TryParse(file.GetValue("films", "show", "new").AsString(), true, out films)) films = Films.New; flat = file.GetValue("map", "flat", "").AsString() == "true"; steady = file.GetValue("map", "steady", "").AsString() == "true"; foreach (var bus in volumes.Keys.ToList()) { if (int.TryParse(file.GetValue("sound", bus.ToLowerInvariant(), "").AsString(), out int v)) volumes[bus] = Math.Clamp(v / 100f, 0, 1); Loud(bus); } if (file.GetValue("window", "full", "").AsString() == "true") DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen); Apply(); }
     /// <summary>The test driver counts its waits in frames, so there a second always has 60 of them. 0 in the game: as many as the screen shows.</summary>
     public static int Frames4Test;
     static void Apply()

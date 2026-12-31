@@ -39,7 +39,7 @@ public partial class Popover : PanelContainer
     public static Popover? Toggle(Popover? was, GameScreen g, int width, Func<Control?> at, Action<VBoxContainer> fill)
     {
         if (was.Showing()) { was!.Close(); return null; }
-        var p = new Popover(g, width, at, fill); g.Add(p); p.Appear(); p.Rebuild(); return open = p;
+        var p = new Popover(g, width, at, fill); g.Add(p); p.Appear(); p.Rebuild(); g.Say("ui_card", 2); return open = p;
     }
     static Popover? open;
     /// <summary>True while a card hangs from this control.</summary>

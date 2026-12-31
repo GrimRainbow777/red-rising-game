@@ -11,6 +11,7 @@ namespace RedRising;
 public sealed class Rite(int region, string house, string leader, Paint paint, Color tint, Color charge, Texture2D mark) : Tableau(region)
 {
     const float Kneel = 5.0f, Cut = 9.0f, Mark = 11.1f, Top = 1.2f, Stand = -43; Actor chief = null!, white = null!; MeshInstance3D laurel = null!; Node3D knife = null!; OrbitView space = null!; readonly List<Actor> children = [];
+    public override IReadOnlyList<Cue> Cues => FilmSound.Rite(); public override string Mood => "rite";
     public override float Length => 13.6f; public override (Paint?, Paint?) Sides => (paint, null); protected override CityLook Look => Hall("2c333f"); protected override IEnumerable<string> Pictures => OrbitView.Pictures(Region);
     public override (string, string) Words(float t) => t < Kneel ? ("The volunteers", "Second-born, duelists and hunters of glory. They stamp one foot, and the hull rings.") : ("The blessing", t < Cut ? $"A White lays the laurel on the brow of {leader}." : t < Mark ? "The iron is wet with red war paint. It draws one line across the open palm." : $"The red hand marks the face, and nobody in House {house} looks away.");
 

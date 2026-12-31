@@ -10,14 +10,14 @@ public static class PauseDialog
     /// <param name="saved">What the last save said, shown under the buttons.</param>
     public static void Show(GameScreen g, string saved = "")
     {
-        var v = g.V; var c = Page(g, "Paused", $"{g.HouseName(v.Seat)}, turn {v.Turn} of {v.Turns}", 540); void Again() => Show(g, saved);
+        if (!g.Busy) g.Say("ui_open", 1, -2); var v = g.V; var c = Page(g, "Paused", $"{g.HouseName(v.Seat)}, turn {v.Turn} of {v.Turns}", 540); void Again() => Show(g, saved);
         Button Item(Container to, string text, string icon, Action press, Look look = Look.Normal, string tip = "")
         {
             var b = to.Add(Kit.Button(text, press, tip: tip == "" ? "" : text + "\n" + tip, look: look, icon: icon)).Grow().Min(0, 46); b.Alignment = HorizontalAlignment.Left; b.AddThemeConstantOverride("h_separation", 13); b.AddThemeConstantOverride("icon_max_width", 20); b.AddThemeFontSizeOverride("font_size", 17); return b;
         }
         var top = Item(c, "Resume", "", g.CloseModal, Look.Primary, "Esc"); top.Min(0, 54); top.AddThemeFontSizeOverride("font_size", 20); top.Alignment = HorizontalAlignment.Center;
         if (g.Guide != null) Item(c, "Lessons", "lesson", () => LessonDialog.Show(g), tip: "What you have learned and what is still to come.");
-        var pair = c.Add(Kit.Row(10)); Item(pair, "Save game", "save", () => Save(g)); Item(pair, "How to play", "help", () => Dialogs.Help(g, false, Again));
+        var pair = c.Add(Kit.Row(10)); Item(pair, "Save game", "save", () => Save(g)); Item(pair, "How to play", "help", () => Dialogs.Help(g, false, Again)); Item(pair, "Sound", "sound", () => Sounds(g));
         // The choices of this computer stand in one table, so that their buttons line up.
         c.Add(Kit.Gap(2)); c.Add(Kit.Heading("Settings")); var set = c.Add(Kit.Col(8)); void Setting(string icon, string text, Control choice) { var r = set.Add(Kit.Row(12)); r.Add(Kit.Icon(icon, 20, Ui.Dim)); r.Add(Kit.Label(text, 16, Ui.Text)).Grow(); r.Add(choice).Min(306); }
         bool full = Settings.Full; Setting("fullscreen", "Screen", Kit.Choice([(true, "Full screen", "Full screen\nF11"), (false, "Window", "In a window\nF11")], full, on => { Settings.Full = on; Again(); }));
@@ -44,6 +44,11 @@ public static class PauseDialog
     }
     static void Note(VBoxContainer c, string icon, Color tint, string text) { c.Add(Kit.Gap(2)); var r = c.Add(Kit.Row(10)); r.Add(Kit.Icon(icon, 18, tint)); r.Add(Kit.Label(text, 15, icon == "check" ? Ui.Text : Ui.Dim, wrap: true)); }
 
+    static void Sounds(GameScreen g)
+    {
+        var c = Page(g, "Sound", "How loud each part of the game is. The game remembers it for every match.", 540); Volumes.Fill(c); c.Add(Kit.Gap(4)); c.Add(Kit.Button("Back", () => Show(g), look: Look.Primary)).Grow().Min(0, 44);
+        c.Add(new Keys(k => { if (k == Key.Escape) { Show(g); return true; } return false; }));
+    }
     static void Save(GameScreen g)
     {
         var v = g.V; var c = Page(g, "Save game", "Give it a name you will recognize next week.");
@@ -57,7 +62,7 @@ public static class PauseDialog
         void Write()
         {
             if (save.Disabled) return; string n = name.Text.Trim();
-            if (g.Match.SaveAs(n) is { } problem) { note.Text = problem; note.AddThemeColorOverride("font_color", Ui.Bad); } else Show(g, $"Saved as “{LocalMatch.SafeName(n)}”.");
+            if (g.Match.SaveAs(n) is { } problem) { g.Say("ui_fail", 5); note.Text = problem; note.AddThemeColorOverride("font_color", Ui.Bad); } else { g.Say("ui_saved", 5); Show(g, $"Saved as “{LocalMatch.SafeName(n)}”."); }
         }
         // The field would keep the first Esc for itself.
         name.GuiInput += e => { if (e is InputEventKey { Pressed: true, Keycode: Key.Escape }) { name.AcceptEvent(); Show(g); } };
@@ -70,7 +75,7 @@ public static class PauseDialog
         // The tutorial keeps the plans of the turn as well.
         if (g.Guide?.Keep() == null && g.Guide != null) { go(); return; }
         var v = g.V; bool unsaved = g.Match.Kept < v.Turn, others = g.Match.Halfway; int orders = g.Orders.Count; if (v.Over || !unsaved && !others && orders == 0) { go(); return; }
-        var c = Page(g, question, unsaved ? v.Turn == 1 ? "This is the first turn, and the match has not been saved yet. If you go now, it is gone." : "This turn could not be saved. If you go now, it is lost." : $"The match is saved as it stood at the start of turn {v.Turn}. " + (others ? "Every order given since, also by the other players, will be lost." : orders == 1 ? "The order you have given since will be lost." : $"The {orders} orders you have given since will be lost."));
+        g.Say("ui_ask", 5); var c = Page(g, question, unsaved ? v.Turn == 1 ? "This is the first turn, and the match has not been saved yet. If you go now, it is gone." : "This turn could not be saved. If you go now, it is lost." : $"The match is saved as it stood at the start of turn {v.Turn}. " + (others ? "Every order given since, also by the other players, will be lost." : orders == 1 ? "The order you have given since will be lost." : $"The {orders} orders you have given since will be lost."));
         var row = c.Add(Kit.Row(10)); row.Add(Kit.Button("Stay", () => Show(g), look: Look.Primary)).Grow().Min(0, 44); if (unsaved) row.Add(Kit.Button("Save first", () => Save(g))).Grow().Min(0, 44); row.Add(Kit.Button(answer, go, look: Look.Danger)).Grow().Min(0, 44);
         c.Add(new Keys(k => { if (k == Key.Escape) { Show(g); return true; } return false; }));
     }

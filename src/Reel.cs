@@ -29,6 +29,10 @@ public abstract class Reel
     public virtual (Paint? By, Paint? On) Sides => default;
     /// <summary>What a reel writes into the picture itself.</summary>
     public virtual void Draw(FilmFrame f, float t) { }
+    /// <summary>What is heard in it (FilmSound.cs), and which music lies below. A film of several reels with the same mood has one piece of music for all of them.</summary>
+    public virtual IReadOnlyList<Cue> Cues => []; public virtual string Mood => "silence";
+    /// <summary>Whether what it shows ends well for the player. Null if it is about others.</summary>
+    public virtual bool? Glad { get; set; }
 }
 
 /// <summary>Another reel, told faster, and without its beginning when what came before it has already shown that.</summary>
@@ -37,6 +41,7 @@ public sealed class Brisk(Reel whole, float pace, float from = 0) : Reel
     public override float Length => (whole.Length - from) / pace; float Then(float t) => from + t * pace;
     public override bool Ready() => whole.Ready(); public override void Begin(Node host) => whole.Begin(host); public override void Show(float t) => whole.Show(Then(t)); public override void End() => whole.End(); public override FilmWarm.Kind Made => whole.Made;
     public override Color Veil => whole.Veil; public override (string, string) Words(float t) => whole.Words(Then(t)); public override int Where => whole.Where; public override (Paint?, Paint?) Sides => whole.Sides; public override void Draw(FilmFrame f, float t) => whole.Draw(f, Then(t));
+    public override IReadOnlyList<Cue> Cues => whole.Cues.Where(c => c.At >= from || c.Until > from).Select(c => c with { At = Math.Max(0, (c.At - from) / pace), Until = c.Until > 0 ? (c.Until - from) / pace : 0 }).ToList(); public override string Mood => whole.Mood; public override bool? Glad { get => whole.Glad; set => whole.Glad = value; }
 }
 
 /// <summary>A piece of War: a battle between fleets, an Iron Rain, or the gathering of the fleet before it.</summary>
@@ -47,6 +52,7 @@ public sealed class WarReel(War.Cast cast, string head = "", string text = "") :
     public override void Show(float t) => war!.Show(t);
     public override void End() { war?.End(); war?.QueueFree(); war = null; }
     public override Color Veil => war?.Veil ?? default; public override (string, string) Words(float t) => (head, text); public override int Where => cast.Region; public override (Paint?, Paint?) Sides => (cast.Ours, cast.Foes);
+    public override IReadOnlyList<Cue> Cues => FilmSound.War(cast, Glad); public override string Mood => cast.Part switch { War.Act.Call => "rite", War.Act.Rain => "rain", _ => "battle" };
 }
 
 /// <summary>

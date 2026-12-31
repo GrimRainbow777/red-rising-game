@@ -98,7 +98,7 @@ public partial class GameScreen : Control
     }
     void Arrive(int region)
     {
-        inside = true; town = region; city.Open(V, Orders, region); Panels(); Get<HudPath>().Refresh();
+        inside = true; town = region; Music.Hush("city", .5f); city.Open(V, Orders, region); Panels(); Get<HudPath>().Refresh();
         // For a moment the clouds of the map and those of the city lie over each other, so that nobody sees where one ends.
         change?.Kill(); city.Modulate = new(1, 1, 1, 0); change = CreateTween(); change.TweenProperty(city, "modulate:a", 1f, .16f); change.TweenCallback(Callable.From(() => { if (inside) Map.Visible = false; }));
     }
@@ -110,7 +110,7 @@ public partial class GameScreen : Control
     }
     void OnLeft()
     {
-        if (!inside) return; inside = false; Map.Visible = true; Map.Climb(town); Panels(); Get<HudPath>().Refresh();
+        if (!inside) return; inside = false; Music.Hush("city", 1); Map.Visible = true; Map.Climb(town); Panels(); Get<HudPath>().Refresh();
         change?.Kill(); change = CreateTween(); change.TweenProperty(city, "modulate:a", 0f, .16f); change.TweenCallback(Callable.From(city.Close)); var then = outside; outside = null; then?.Invoke();
     }
     /// <summary>In a city, the panels that belong to the map step aside.</summary>
@@ -133,12 +133,12 @@ public partial class GameScreen : Control
     {
         // Behind a hand-over the panels still show what only the player before may know. They fade in again with the numbers of this one.
         if (Seat != who) layer.Modulate = new(1, 1, 1, 0);
-        Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); if (inside) { inside = false; outside = null; city.Close(); Map.Visible = true; Panels(); } Ui.Accent = Ui.Ink(V.Me.Id); Theme = Kit.MakeTheme();
+        Seat = who; Orders.Clear(); V = Match.View(Seat); Selected = -1; CloseModal(); Unfold(); if (inside) { inside = false; outside = null; Music.Hush("city", 1); city.Close(); Map.Visible = true; Panels(); } Ui.Accent = Ui.Ink(V.Me.Id); Theme = Kit.MakeTheme();
         Map.View = V; Map.Watch(Seat, V.Mine.FirstOrDefault() is { } home ? Lore.Regions[home.Id].World : null); ShowMap();
         // The panels leave thousands of small engine objects behind, which .NET takes for a few bytes each. This is the moment when a few milliseconds go unnoticed.
         GC.Collect(2, GCCollectionMode.Forced, false);
         // The last turn of a match that went on without the player is not theirs to watch.
-        Replay(V.Over && !V.Me.Alive ? [] : V.Happenings, () => { if (V.Over) Dialogs.End(this); else if (V.Turn == 1 && Guide == null) Dialogs.Help(this, true, NextDecision); else NextDecision(); });
+        Replay(V.Over && !V.Me.Alive ? [] : V.Happenings, () => { Dawn(); if (V.Over) Dialogs.End(this); else if (V.Turn == 1 && Guide == null) Dialogs.Help(this, true, NextDecision); else NextDecision(); });
     }
     /// <summary>Plays a turn back with nothing but the map on the screen. The panels return with the new numbers when it is over, so that they never tell the end first.</summary>
     public void Replay(IReadOnlyList<Happening> what, Action then)
@@ -155,9 +155,9 @@ public partial class GameScreen : Control
     public void EndTurn()
     {
         if (V.Over || modal.Visible || Guide?.Hasty == true) return; CloseWindow();
-        if (folded != null && Waiting != null) { NextDecision(); return; }
+        if (folded != null && Waiting != null) { Say("ui_refuse", 5); NextDecision(); return; }
         if (inside || Map.Diving >= 0) { LeaveCity(EndTurn); return; }
-        var before = Match.HumanSeats; if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = before.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
+        Say("", 20); Sfx.Play("ui_seal"); var before = Match.HumanSeats; if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = before.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
         done.Clear(); Map.Retold = false; var humans = Match.HumanSeats; var now = Match.View(Seat);
         // Whoever has lost everything first sees how, and only then how it ended without them.
         if (Match.Fall is { } fall)
@@ -184,19 +184,19 @@ public partial class GameScreen : Control
     /// <summary>Selects a province, or nothing with -1. With focus the map also turns to it.</summary>
     public void Select(int region, bool focus = false)
     {
-        Selected = region; if (focus && region >= 0 && region != City) { if (inside) LeaveCity(() => Map.Focus(region)); else Map.Focus(region); }
+        if (region != Selected && !Map.Playing) SaySelect(region); Selected = region; if (focus && region >= 0 && region != City) { if (inside) LeaveCity(() => Map.Focus(region)); else Map.Focus(region); }
         // No other panel cares which province is chosen, and a click must not cost more than it has to.
         ShowMap(); if (Map.Playing) return; Get<SidePanel>().Refresh(); Get<HudWorlds>().Picked(); Get<HudPath>().Refresh(); if (inside) city.Refresh(V, Orders); if (window != null) FillWindow();
     }
     public string? Why(Order o) => Checker.Problem(V, Orders, o) ?? Checker.Signing(V, Orders, o);
     /// <summary>Gives an order. Whoever accepts a truce takes back what was planned against that House, because those legions would only turn around on the way.</summary>
-    public void Give(Order o) { if (Why(o) != null) return; Orders.Add(o); foreach (var x in Ended(o)) Orders.Remove(x); Refresh(); }
+    public void Give(Order o) { if (Why(o) != null) return; if (o.Kind != OrderKind.Answer) Say(SoundOf(o), WeightOf(o)); Orders.Add(o); foreach (var x in Ended(o)) Orders.Remove(x); Refresh(); }
     /// <summary>The planned orders that this one brings to nothing.</summary>
     public List<Order> Ended(Order o) { List<Order> all = [.. Orders, o]; return o.Kind == OrderKind.Answer ? Orders.FindAll(x => Checker.Signing(V, all, x) != null) : []; }
     public void Cancel(Order o)
     {
         // Taking one order back can make a later one impossible, so check the rest again.
-        Orders.Remove(o); var rest = Orders.ToList(); Orders.Clear(); foreach (var x in rest) if (Why(x) == null) Orders.Add(x); Refresh();
+        Say("ui_undo", 2); Orders.Remove(o); var rest = Orders.ToList(); Orders.Clear(); foreach (var x in rest) if (Why(x) == null) Orders.Add(x); Refresh();
     }
 
     void ShowMap() { Map.View = V; Map.Orders = Orders; Map.Selected = Selected; Map.Refresh(); }
@@ -213,7 +213,7 @@ public partial class GameScreen : Control
     public void Toggle(GameWindow w) { if (window?.GetType() == w.GetType()) CloseWindow(); else Open(w); }
     public void Open(GameWindow w)
     {
-        CloseModal(); window = w; w.Game = this; modal.Visible = true; Untip(); if (w.Full) { FullWindow(w); return; } Still();
+        CloseModal(); window = w; w.Game = this; modal.Visible = true; Untip(); if (w.Full) { Say("", 1); FullWindow(w); return; } Say("ui_open", 1); Still();
         var shade = modal.Add(new ColorRect { Color = new(0, 0, 0, .66f) }).Fill(); shade.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) CloseWindow(); };
         centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = windowFrame = centre.Add(new PanelContainer()); FitWindow(); frame.AddThemeStyleboxOverride("panel", Kit.Slab(1));
         var col = frame.Add(Kit.Col(0)); purse = Dialogs.Lintel(col, w.Icon, w.Title, CloseWindow, Aside > 0 ? "" : w.Note);
@@ -236,7 +236,7 @@ public partial class GameScreen : Control
         }
     }
     void FillWindow() { if (window!.Full) { window.Build(windowBody!); return; } Purse(); int y = windowScroll!.ScrollVertical; windowBody!.Clear(); window!.Build(windowBody!); var s = windowScroll; Callable.From(() => { if (IsInstanceValid(s)) s.ScrollVertical = y; }).CallDeferred(); }
-    public void CloseWindow() { if (window == null) return; CloseModal(); Windows(); }
+    public void CloseWindow() { if (window == null) return; Say(window.Full ? "" : "ui_close", 0); CloseModal(); Windows(); }
     /// <summary>Another window is open now, or none. Of the panels only the bar at the top tells which, and nothing else has to be built again.</summary>
     void Windows() { if (Map.Playing) return; Get<HudTop>().Windows(); if (window != null) FillWindow(); }
 
@@ -260,7 +260,7 @@ public partial class GameScreen : Control
     /// <summary>Folds the dialog away to a small bar over the map, so that the player can look around first. The bar leads back to it.</summary>
     public void Fold(string icon, Color tint, string text, string back, Action open)
     {
-        CloseModal(); Unfold(); var bar = new PanelContainer(); bar.AddThemeStyleboxOverride("panel", Kit.Glass(10)); folded = layer.Add(bar);
+        Say("ui_fold", 3); CloseModal(); Unfold(); var bar = new PanelContainer(); bar.AddThemeStyleboxOverride("panel", Kit.Glass(10)); folded = layer.Add(bar);
         (bar.AnchorLeft, bar.AnchorRight, bar.AnchorTop, bar.AnchorBottom) = (.5f, .5f, 1, 1); bar.OffsetTop = bar.OffsetBottom = -Edge * 3 - BottomHeight - 28; bar.GrowHorizontal = GrowDirection.Both; bar.GrowVertical = GrowDirection.Begin;
         var row = bar.Add(Kit.Row(12)); row.Add(Kit.Badge(icon, tint, 34)); row.Add(Kit.Label(text, 17, Ui.Text, Ui.Medium)); row.Add(Kit.Button(back, () => { Unfold(); open(); }, look: Look.Primary)); bar.Appear();
         bar.AddThemeStyleboxOverride("panel", Kit.Shared("folded", () => { var s = Kit.Slab(8); s.BorderColor = Ui.Accent; s.ContentMarginLeft = 12; s.ShadowSize = 12; return s; }));

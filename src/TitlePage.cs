@@ -35,7 +35,7 @@ public partial class TitlePage : MenuPage
         void Small(string text, Action press, string note = "") => side.Add(new Aside(text, press, note));
         Small("How to play", () => Menu.Go(new HowToPage())); Small("Credits", () => Menu.Go(new CreditsPage()));
         var screen = side.Add(new Aside("Full screen", Main.ToggleFullScreen, "F11")); var window = GetWindow(); void Turn() => screen.Word = Settings.Full ? "Window" : "Full screen"; Turn(); window.SizeChanged += Turn; TreeExiting += () => window.SizeChanged -= Turn;   // the button says what a press brings, as in the menu of the match
-        Aside graphics = null!; graphics = side.Add(new Aside("Graphics", () => { Settings.Level = Settings.Level == Quality.Low ? Quality.High : Settings.Level - 1; Say(); }, "Medium")); Say(); Small("Quit", Main.Quit);
+        Aside graphics = null!; graphics = side.Add(new Aside("Graphics", () => { Settings.Level = Settings.Level == Quality.Low ? Quality.High : Settings.Level - 1; Say(); }, "Medium")); Say(); Small("Sound", () => Menu.Go(new SoundPage())); Small("Quit", Main.Quit);
         void Say() { var now = Settings.Graphics.First(x => x.Level == Settings.Level); graphics.Note = now.Name; graphics.TooltipText = now.Tip; }
 
         var foot = this.Add(Kit.Label($"Version {ProjectSettings.GetSetting("application/config/version")}. A private fan project.", 14, Ui.Mute)); foot.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight, LayoutPresetMode.Minsize, 20);
@@ -46,7 +46,7 @@ public partial class TitlePage : MenuPage
     static float Air(Vector2 size) => Math.Clamp((size.Y - 900) * .3f, 0, 60);
     void New() => Menu.Go(!Teach.Offered && !Teach.Done && fresh ? new OfferPage() : new SetupPage());
     void Learn() { if (Teach.Done || LessonsPage.Kept() != null) Menu.Go(new LessonsPage()); else Menu.Main.Enter(Teach.Lesson()); }
-    void Continue() { if (Menu.Open(last!.Name) is { } problem) Menu.Go(new LoadPage { Broken = last with { Config = null, Problem = problem } }); }
+    void Continue() { if (Menu.Open(last!.Name) is { } problem) { Sfx.Play("ui_fail"); Menu.Go(new LoadPage { Broken = last with { Config = null, Problem = problem } }); } }
     /// <summary>For somebody who has never played, the tutorial comes before everything else.</summary>
     void First(Container row)
     {

@@ -21,7 +21,7 @@ public partial class HudColors : GamePanel
 
     /// <summary>Opens a Color, for buttons elsewhere.</summary>
     public void Show(Caste c) { open = c; opening = true; Refresh(); }
-    void Pick(Caste c) { open = open == c ? null : c; opening = true; Refresh(); }
+    void Pick(Caste c) { if (open != c) Game.Say("caste_" + c.ToString().ToLowerInvariant(), 3); open = open == c ? null : c; opening = true; Refresh(); }
 
     public override void Refresh()
     {
@@ -156,7 +156,7 @@ public partial class HudColors : GamePanel
         var box = col.Add(Kit.Col(4)); box.Add(Kit.Heading("Mine quota", "quota"));
         box.Add(Kit.Choice(info.Select(x => (x.Item1, x.Item1.ToString(), $"{x.Item1} quota\n{x.Item2}. The Reds change by {Hud.Signed(Balance.QuotaMood(x.Item1, Game.V.Pace))} loyalty each turn{x.Item3}.\nIt takes no command and stays until you change it.")), planned, Set, Game.V.Over ? "The match is over." : null));
     }
-    void Set(Quota q) { Game.Orders.RemoveAll(o => o.Kind == OrderKind.SetQuota); if (q == Game.V.Me.Quota) Game.Refresh(); else Game.Give(new Order(OrderKind.SetQuota) { Quota = q }); }
+    void Set(Quota q) { Game.Orders.RemoveAll(o => o.Kind == OrderKind.SetQuota); if (q == Game.V.Me.Quota) { Game.Say("ui_undo", 2); Game.Refresh(); } else Game.Give(new Order(OrderKind.SetQuota) { Quota = q }); }
 
     /// <summary>
     /// The hold over a Color in one bar from 0 to 100: loyalty is solid, and what fear adds to it stands behind it as upright ticks. A notch shows where they begin to be willing, and with marks also where they stop working.

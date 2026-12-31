@@ -28,14 +28,14 @@ public partial class CityHud
     void Speak(CityLife.Passer who, int nth, float stay)
     {
         if (plan == null || CityLife.Voice(who.Figure) is not { } voice || Speech.Say(voice, Speech.Around(v, region, voice, Here(plan, who.Feet(stage.Clock))), who.Id, v.Turn, nth, heard) is not { } line) { Hush(); return; }
-        heard.Remove(line); heard.Add(line); if (heard.Count > 24) heard.RemoveAt(0); line = line.Replace('\'', '’'); (talker, words, left, asked) = (who, line, stay, nth); voiced = search = 0; fresh = true; bubble.Clear(); tint = Tint(voice);
+        heard.Remove(line); heard.Add(line); if (heard.Count > 24) heard.RemoveAt(0); line = line.Replace('\'', '’'); stage.Sound.Speak(voice, who.Figure, who.Id, stay < 4 ? .16f : 0); (talker, words, left, asked) = (who, line, stay, nth); voiced = search = 0; fresh = true; bubble.Clear(); tint = Tint(voice);
         // A band in the color of the speaker carries the Sigil, and the line to the mouth hangs from it.
         var row = bubble.Add(Kit.Row(0)).Quiet(); var band = row.Add(new PanelContainer()).Quiet().Min(Band); band.AddThemeStyleboxOverride("panel", Kit.Shared($"voice {tint.ToRgba32()}", () => Ui.Box(tint))); if (voice != "Child") { var sign = band.Add(Kit.Icon(voice.ToLowerInvariant(), 22, Ui.Onyx)); (sign.SizeFlagsVertical, sign.SizeFlagsHorizontal) = (SizeFlags.ShrinkBegin, SizeFlags.ShrinkCenter); sign.CustomMinimumSize = new(22, 38); }
         var col = row.Add(Kit.Pad(13, 8, 14, 10).Quiet()).Add(Kit.Col(2)).Quiet(); var head = col.Add(Kit.Row(8)).Quiet(); RichTip.Etch(head.Add(Kit.Label(Trade(who.Figure, voice), 14, tint, Ui.CondSemi)).Quiet()).Grow(); more = head.Add(Kit.Icon("click", 15, new(Ui.Onyx, .75f)));
         float full = Ui.SerifItalic.GetStringSize($"“{line}”", fontSize: 17).X + 2; var say = col.Add(Kit.Label($"“{line}”", 17, Ui.Onyx, Ui.SerifItalic, full > Wide)).Min(Math.Min(full, Wide)).Quiet(); say.AddThemeConstantOverride("line_spacing", 2);
     }
     Color tint; Control? more;
-    void Hush() { talker = null; held = false; if (bubble != null) bubble.Visible = false; }
+    void Hush() { if (talker != null) stage.Sound.Hush(); talker = null; held = false; if (bubble != null) bubble.Visible = false; }
 
     /// <summary>The pointer is over the city. Says whether it rests on a person, or on the one who is speaking.</summary>
     bool Meet(Vector2 at, Vector3? ground, (Vector3 From, Vector3 Way) ray)

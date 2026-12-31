@@ -13,7 +13,7 @@ public static class EndDialog
     {
         var v = g.V; bool rising = v.Winner < 0, won = v.Winner == v.Seat, shared = v.Rivals.Any(r => r.Human);
         // Everything on this screen wears the winner's color, buttons included. The player's own color returns with the map.
-        var mine = Ui.Accent; var tone = Ui.Accent = rising ? Dialogs.Blood : Ui.Ink(g.HouseOf(v.Winner)); var (title, text) = Words(v, rising ? "" : g.HouseName(v.Winner), won, shared); g.Unfold();
+        var mine = Ui.Accent; var tone = Ui.Accent = rising ? Dialogs.Blood : Ui.Ink(g.HouseOf(v.Winner)); var (title, text) = Words(v, rising ? "" : g.HouseName(v.Winner), won, shared); g.Unfold(); g.Fanfare();
         var badge = rising ? Kit.Picture(Ui.Crest("rising"), 210, Colors.White) : Kit.Badge(g.HouseOf(v.Winner), 210); var c = Dialogs.Monument(g, 1180, badge, v.Throne, won || rising ? tone : Ui.Dim, rising ? .5f : won ? 1.3f : .7f, rising ? 5 : 3, rising ? .8f : .35f, false, .7f);
         c.Add(Kit.Label((shared ? "The match is over" : won ? "Victory" : "Defeat") + $", turn {v.Turn} of {v.Turns}", 21, Ui.Text, Ui.SerifItalic).Centred().Shadowed());
         int fits = Math.Clamp((int)(50 * 1168 / Ui.Title.GetStringSize(title, fontSize: 50).X), 40, 50); c.Add(Kit.Label(title, fits, won || rising || shared ? tone : Ui.Text, Ui.Title, true).Centred().Shadowed()); c.Add(Kit.Gap(6));

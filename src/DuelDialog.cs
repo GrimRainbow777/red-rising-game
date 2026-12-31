@@ -13,7 +13,7 @@ public static class DuelDialog
     {
         var v = g.V; if (v.Me.Holder(Office.Heir) is not { } mine || r.Circle.Serving(Office.Heir) is not { } theirs) return;
         var planned = g.Orders.FirstOrDefault(o => o.Kind == OrderKind.Duel && o.House == r.Seat); var plan = planned ?? new Order(OrderKind.Duel) { House = r.Seat, Choice = Balance.ToAYield };
-        var tint = Ui.Ink(r.Id); int home = Seat(v, r); var col = g.Dialog(1240); ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", Kit.Slab(1)); col.AddThemeConstantOverride("separation", 0);
+        g.Say("duel_plan", 8); var tint = Ui.Ink(r.Id); int home = Seat(v, r); var col = g.Dialog(1240); col.Add(new Hum("duel_hum")); ((Control)col.GetParent()).AddThemeStyleboxOverride("panel", Kit.Slab(1)); col.AddThemeConstantOverride("separation", 0);
         Container terms = null!; Label chance = null!, stakes = null!;
         col.Add(Stage(v, r, Scene.Over(home, Scene.Low) with { Wash = new(tint, .5f) }, home, c =>
         {
@@ -107,7 +107,7 @@ public partial class StancePicker : VBoxContainer
             int n = i; bool chosen = plan != ""; char now = chosen ? plan[i] : own; var card = rounds.Add(new PanelContainer { MouseFilter = MouseFilterEnum.Pass }).Grow(); card.AddThemeStyleboxOverride("panel", Kit.Shared("round", () => Ui.Box(new Color(1, 1, 1, .03f), 1, Ui.Faint))); var c = card.Add(Kit.Col(0));
             var note = c.Add(Kit.Pad(14, 12, 14, 10)).Add(Kit.Row(14)); note.Add(new Fence(now, chosen, habit, Ui.Accent, enemy, 104)); var words = note.Add(Kit.Col(4)).Grow().Mid();
             var title = words.Add(Kit.Row(8)); title.Add(Kit.Label(i switch { 0 => "First round", 1 => "Second round", _ => "Third round" }, 13, Ui.Text, Ui.Head)); if (i == 2) title.Add(Kit.Label("if needed", 14, Ui.Dim, Ui.Cond)).Mid(); var l = words.Add(Kit.Label(chosen || i == 0 ? Note(chosen, now, habit, name, foe) : $"{name} decides again.", 14, new("c9cbcf"), Ui.SerifItalic, true)); l.AddThemeConstantOverride("line_spacing", 1); l.Min(60, 84); l.VerticalAlignment = VerticalAlignment.Top;
-            var row = c.Add(Kit.Row(0)); foreach (char s in Duels.All) row.Add(new StanceButton(s, chosen && plan[i] == s, () => { string from = chosen ? plan : new string(answer, Duels.Rounds); changed(from[..n] + s + from[(n + 1)..], mercy); })).Grow();
+            var row = c.Add(Kit.Row(0)); foreach (char s in Duels.All) row.Add(new StanceButton(s, chosen && plan[i] == s, () => { Ears.Instead(); Sfx.Play("duel_pick_" + Duels.Name(s).ToLowerInvariant()); string from = chosen ? plan : new string(answer, Duels.Rounds); changed(from[..n] + s + from[(n + 1)..], mercy); })).Grow();
         }
         if (!toDeath) return;
         var end = this.Add(Kit.Row(20)); end.Add(Line(mercy ? "spared" : "death", $"If {name} wins", Ui.Text, Ui.Text, 16)).Mid();

@@ -41,7 +41,9 @@ public partial class Pyramid : Control
             else { var b = this.Add(new Face(c.Shape, null) { TooltipText = $"{c.Name}\n{silent.First(s => s.Name == c.Name).Text}" }); b.MouseEntered += () => Point(c.Name); b.MouseExited += () => Point(""); }
         }
     }
-    public override void _Ready() { if (stones.Any(s => old[s.Key].State != s.Value.State)) { change = 0; var t = CreateTween(); t.TweenInterval(.15f); t.TweenMethod(Callable.From((float x) => { change = x; QueueRedraw(); }), 0f, 1f, .7f).SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out); } }
+    public override void _Ready() { if (stones.Any(s => old[s.Key].State != s.Value.State)) { Crack(); change = 0; var t = CreateTween(); t.TweenInterval(.15f); t.TweenMethod(Callable.From((float x) => { change = x; QueueRedraw(); }), 0f, 1f, .7f).SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out); } }
+    /// <summary>The worst of what happens to the stones is heard, as deep as the crack is.</summary>
+    void Crack() { int worst = stones.Max(s => (int)s.Value.State - (int)old[s.Key].State), state = stones.Where(s => (int)s.Value.State > (int)old[s.Key].State).Select(s => (int)s.Value.State).DefaultIfEmpty(0).Max(); Sfx.Play(worst > 0 ? $"ui_crack_{Math.Clamp(state, 1, 3)}" : "ui_heal", wait: .15f, gap: 1); }
     /// <summary>Lights up one stone, or none. The lines below the pyramid do it too.</summary>
     public void Point(string name) { over = name; QueueRedraw(); }
 

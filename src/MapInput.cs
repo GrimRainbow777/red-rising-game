@@ -34,7 +34,7 @@ public partial class MapStage
     /// <summary>A second click on a province moves nearer, and from there on, or on its marker, it leads into the city.</summary>
     void Enter(int region)
     {
-        bool marker = zones.Any(z => z.What.Region == region && z.Area.HasPoint(mouse)); if (chosenBefore == region && (marker || zoom.To > .6)) Visit?.Invoke(region); else Focus(region, true); chosenBefore = region;
+        bool marker = zones.Any(z => z.What.Region == region && z.Area.HasPoint(mouse)); if (chosenBefore == region && (marker || zoom.To > .6)) Visit?.Invoke(region); else { Focus(region, true); Sfx.Play("map_turn", 0, 1.1f, gap: .3f); } chosenBefore = region;
     }
     /// <summary>A hand on the map stops every movement of its own.</summary>
     void Halt()
@@ -80,7 +80,7 @@ public partial class MapStage
             if (over >= Beyond && at >= 0) { spent = true; over = way; Visit?.Invoke(at); return; } to = most + .05 * Math.Min(over, 3);
         }
         else over = 0;
-        zoom.To = to;
+        if (Math.Abs(to - zoom.To) > .02) Sfx.Play("map_zoom", pitch: way > 0 ? 1.06f : .94f, gap: .07f); zoom.To = to;
     }
     /// <summary>The world in play that stands nearest to a canvas point.</summary>
     World? WorldNear(Vector2 at, float most) => solar.Planets.Where(p => p.World is { } w && Open(w)).Select(p => (p.World, Far: at.DistanceTo(p.Screen) - p.Px)).Where(p => p.Far < most).OrderBy(p => p.Far).FirstOrDefault().World;
@@ -114,7 +114,7 @@ public partial class MapStage
     void Hover()
     {
         var h = mouseIn ? HotAt(mouse) : Hot.None; if (h.World is { } w && !Open(w)) h = Hot.None;
-        if (h != hover) { hover = h; hovering = 0; tip.Visible = false; dirty = true; } var sight = mouseIn ? SightAt(mouse) : null; if (sight != watched) { watched = sight; hovering = 0; tip.Visible = false; } MouseDefaultCursorShape = h.Any ? CursorShape.PointingHand : CursorShape.Arrow;
+        if (h != hover) { if (h.Any && !Playing && !showcase && trip == null && steer == default) Sfx.Play("ui_hover", -4, h.World != null ? .8f : 1, gap: .08f); hover = h; hovering = 0; tip.Visible = false; dirty = true; } var sight = mouseIn ? SightAt(mouse) : null; if (sight != watched) { watched = sight; hovering = 0; tip.Visible = false; } MouseDefaultCursorShape = h.Any ? CursorShape.PointingHand : CursorShape.Arrow;
     }
     /// <summary>Lights up a world as if the pointer were on it, for its picture in the bar below.</summary>
     public void Hint(World? w) { hinted = w; dirty = true; if (w is { } x) Preload(x); }

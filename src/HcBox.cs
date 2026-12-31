@@ -56,7 +56,7 @@ public partial class HcBox : Control
 
     public override void _Process(double delta)
     {
-        if (!IsVisibleInTree()) return; float d = (float)delta; if (moved < 1) { moved = Math.Min(1, moved + d / (.45f + .16f * (way - 1))); float x = moved < 0 ? 0 : moved < .5f ? 4 * moved * moved * moved : 1 - MathF.Pow(-2 * moved + 2, 3) / 2; turn = Mathf.Lerp(from, to, x); if (moved >= 1) turn = to; }
+        if (!IsVisibleInTree()) return; float d = (float)delta; if (moved < 1) { moved = Math.Min(1, moved + d / (.45f + .16f * (way - 1))); float x = moved < 0 ? 0 : moved < .5f ? 4 * moved * moved * moved : 1 - MathF.Pow(-2 * moved + 2, 3) / 2; turn = Mathf.Lerp(from, to, x); if (moved >= 1) { turn = to; Sfx.Play("hc_lock", gap: .12f); } }
         idle += d; bool rare = idle > .24f; if (rare) idle = 0; if (facts?.Signal == Signal.Stolen && !Turning) { quiet -= d; if (quiet < 0) { quiet = 19 + 7 * Hc.Dice((int)(Clock * 10), 3); Face(Front).Steal(); } }
         float half = Size.X / 2, k = Size.X / HcFace.Wide, now = turn + peek, spin = now - MathF.Floor(now), lean = (MathF.Cos(spin * Quarter) + MathF.Sin(spin * Quarter) - 1) * half, back = lean * 2.3f; var eye = new Vector2(half + (96 + 34 * look.X) * k, 2900 * k);
         for (int i = 0; i < 4; i++)
