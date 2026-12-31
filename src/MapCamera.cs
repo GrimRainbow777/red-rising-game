@@ -35,8 +35,9 @@ public partial class MapStage
     }
     /// <summary>The camera looks down on every world so steeply that no other planet stands behind it, and a little from the side of the Sun. It comes from where the player has looked at the Solar System, so that no flight has to go round half of it.</summary>
     static Quaternion Slant(MapSolar.Planet p) { var (sin, cos) = MathF.SinCos(p.Side); return Quaternion.FromEuler(new(-.98f, p.Side + Math.Clamp(-(p.Centre.X * cos - p.Centre.Z * sin) * .035f, -.4f, .4f), 0)); }
-    /// <summary>Whether the player has moved away from the composed view. Names and fleets keep their usual places there, and only elsewhere they need more care.</summary>
-    bool Turned => swing.X != 0 || tilt.X != 0 || zoom.X != 0 || Off != default;
+    /// <summary>Elsewhere: the player has moved away from the composed view. Names and fleets keep their usual places there, and only from other sides they need more care. Turning: he is moving it right now, or has a moment ago.</summary>
+    bool elsewhere, turning; double lastMove = -9;
+    void Notice(bool moves) { if (moved = moves) lastMove = clock; elsewhere = Math.Abs(Projection.Wrap(swing.X)) + Math.Abs(tilt.X) + Math.Abs(zoom.X) + Off.Length() > 1e-3; turning = elsewhere && clock - lastMove < .3; }
     /// <summary>Composes the Solar System for the room that there is now.</summary>
     void Compose() => solar.Fit(wide = solar.View(GetViewportRect().Size, room));
     /// <summary>The camera at rest over the Solar System. The composed lens stays, and the camera itself moves: over the plane of the orbits, round the Sun, up and down, and nearer.</summary>
@@ -152,7 +153,7 @@ public partial class MapStage
         // A slow frame must not make a flight jump.
         float dt = Math.Min((float)delta, .05f); clock += dt; Room(dt); Direct(Math.Min((float)delta, .1f)); if (filming) return;
         solar.Advance(dt, trip == null); Compose(); if (!placed) { placed = true; now = before = Goal; }
-        var (ground, picture) = ((lon.X, lat.X), Picture); Listen(dt); Unroll(dt); Zoom(dt); Handle(); Roll(dt); SetTurn(); solar.Turn((float)(swing.X - picture.Swing), (float)tilt.X); moved = ground != (lon.X, lat.X) || picture != Picture;
+        var (ground, picture) = ((lon.X, lat.X), Picture); Listen(dt); Unroll(dt); Zoom(dt); Handle(); Roll(dt); SetTurn(); solar.Turn((float)(swing.X - picture.Swing), (float)tilt.X); Notice(ground != (lon.X, lat.X) || picture != Picture);
         if (trip != null || grip != Grip.None || moved && (Unrolls || picture != Picture)) Calm(); if (blink.Color.A > 0) blink.Color = blink.Color with { A = MapGeo.Damp(blink.Color.A, 0, 14, dt) };   // a gas giant that turns by itself is no reason to close a card
 
         var goal = Goal; before = now; lastDt = dt; if (trip == null) now = goal; else { haste.To = 1 + (haste.To - 1) * Math.Exp(-1.5 * dt); haste.Step(10, dt); trip.Step(dt * (float)haste.X); now = trip.Show(goal); if (trip.T >= 1) { trip = null; rising = false; deaf = clock + .2; before = before.Onto(goal); } }

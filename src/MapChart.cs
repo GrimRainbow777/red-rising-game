@@ -18,16 +18,16 @@ public partial class MapStage
     }
     static float Wide(int[] who) { float w = who.Length * Peg; for (int i = 1; i < who.Length; i++) if (who[i] != who[i - 1]) w += Between; return w; }
 
-    /// <summary>Puts every name below its planet, or on another side when something is in the way there.</summary>
+    /// <summary>Puts every name below its planet, or on another side when something is in the way there. While the player turns the view a name leaves its place only for a much better one.</summary>
     void PlaceNames(float dt)
     {
         names.Clear(); if (showcase) return; foreach (var p in solar.Planets.OrderBy(p => p.World == null)) names.Add(Placed(p));
         // Those that were placed first did not know of the later ones.
-        if (Turned) for (int i = 0; i < names.Count; i++) if (names.Any(x => x.Planet != names[i].Planet && x.Box.Intersects(names[i].Box))) names[i] = Placed(names[i].Planet);
+        if (elsewhere) for (int k = 0; k < 2 * names.Count; k++) { int i = k % names.Count; if (names.Any(x => x.Planet != names[i].Planet && x.Box.Intersects(names[i].Box))) names[i] = Placed(names[i].Planet); }
         for (int i = names.Count - 1; i >= 0; i--)
         {
             // A name that goes under a panel together with its planet fades, and those of the worlds outside the match are there in full or not at all.
-            var x = names[i]; float seen = x.Count > 0 ? MapGeo.Smooth(.35f, .85f, 1 - Lost(x.Box)) : room.Grow(6).Encloses(x.Box) ? 1 : 0; if (ink > 0) nameSide[x.Planet] = x.Side; else nameSide.Remove(x.Planet);   // on the way there the best side still changes
+            var x = names[i]; float seen = x.Count > 0 ? MapGeo.Smooth(.35f, .85f, 1 - Lost(x.Box)) : room.Grow(6).Encloses(x.Box) && (!elsewhere || Lost(x.Box) < .05f && Lost(new Rect2(x.Planet.Screen, default).Grow(2)) < .5f) ? 1 : 0; if (ink > 0) nameSide[x.Planet] = x.Side; else nameSide.Remove(x.Planet);   // on the way there the best side still changes
             if (seen == 0) names.RemoveAt(i); else names[i] = x with { Seen = seen, Slip = Slip(solar.Planets.IndexOf(x.Planet), x.Side, x.Box.Position - x.Planet.Screen, dt) };
         }
     }
@@ -38,7 +38,7 @@ public partial class MapStage
         for (int way = 0; way < 8; way++)
         {
             var at = p.Screen + way switch { 0 => new Vector2(-wide / 2, up), 1 => new(-wide / 2, -up - high), 2 => new(side, -high / 2), 3 => new(-side - wide, -high / 2), 4 => new(side * .7f, -high - 3), 5 => new(side * .7f, 3), 6 => new(-side * .7f - wide, -high - 3), _ => new(-side * .7f - wide, 3) }; var box = new Rect2(at, wide, high);
-            float cost = way * (way > 3 ? 90 : 120) - (way == last ? 95 : 0) + Lost(box) * box.Area * 2 + Cover(solar.SunAt, solar.SunPx * 1.05f); foreach (var x in names) if (x.Planet != p) cost += box.Grow(6).Intersection(x.Box).Area * 2; foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * (q.World == World.Saturn ? 1.6f : 1.1f));
+            float cost = way * (way > 3 ? 90 : 120) - (way == last ? turning ? 4000 : 95 : 0) + Lost(box) * box.Area * (elsewhere ? 12 : 2) + Cover(solar.SunAt, solar.SunPx * 1.05f); foreach (var x in names) if (x.Planet != p) cost += box.Grow(6).Intersection(x.Box).Area * (elsewhere ? 25 : 2); foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * (q.World == World.Saturn ? 1.6f : 1.1f));
             if (cost < least) { least = cost; best = way; spot = box; }
             // Words over another planet hurt more than words that touch each other. Planets are round, so points are counted here.
             float Cover(Vector2 c, float r) { if (!box.Intersects(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r)))) return 0; int hit = 0; for (int i = 0; i < 40; i++) if (c.DistanceTo(box.Position + new Vector2(i % 10 + .5f, i / 10 + .5f) * box.Size / new Vector2(10, 4)) < r) hit++; return hit * box.Area / 10; }

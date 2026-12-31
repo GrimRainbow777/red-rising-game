@@ -19,7 +19,7 @@ public partial class MapStage
             case InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle, Pressed: true } b:
                 GetViewport().GuiReleaseFocus(); if (grip != Grip.None) break; AcceptEvent(); bool twice = b.DoubleClick && b.ButtonIndex == MouseButton.Left;
                 if (twice && clock - went < .6) break;   // the second half of a double click on a world, which is already on its way
-                var under = twice ? HotAt(mouse) : Hot.None; if (under.Region >= 0) Enter(under.Region); else if (twice && Current == null && !under.Any) ShowWorld(null); else Press(b.ButtonIndex); break;
+                var under = twice ? HotAt(mouse) : Hot.None; if (under.Region >= 0) Enter(under.Region); else if (twice && !far && Current == null && !under.Any) ShowWorld(null); else Press(b.ButtonIndex); break;
             case InputEventMouseButton { Pressed: false } b: if (grip == Grip.None || b.ButtonIndex != button) break; if (Release() && b.ButtonIndex == MouseButton.Left) Click(HotAt(mouse)); else Hover(); AcceptEvent(); break;
             case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } b: Wheel(b.ButtonIndex == MouseButton.WheelUp ? 1 : -1, b.Factor > 0 ? b.Factor : 1); AcceptEvent(); break;
             case InputEventMagnifyGesture g: Wheel(g.Factor > 1 ? 1 : -1, Math.Abs(MathF.Log(Math.Max(g.Factor, .1f))) / Notch); AcceptEvent(); break;

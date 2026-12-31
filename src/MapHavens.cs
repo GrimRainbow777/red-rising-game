@@ -99,7 +99,7 @@ public partial class MapStage
         int last = corner.GetValueOrDefault(p.World!.Value, -1), best = 0; float least = 1e9f;
         for (int way = 0; way < 20; way++)
         {
-            float cost = (way > 9 ? way * 15 : way > 7 ? 90 : way * 60) - (way == last && ink > 0 ? 100 : 0); for (int n = 0; n < fleets; n++)
+            float cost = (way > 9 ? way * 15 : way > 7 ? 90 : way * 60) - (way == last && ink > 0 ? turning ? 9000 : 100 : 0); for (int n = 0; n < fleets; n++)
             {
                 var box = BerthBox(p, n, way); foreach (var b in berths) cost += box.Intersection(b).Area * 4; cost += Lost(box) * box.Area * 8; foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 6; cost += Cover(solar.SunAt, solar.SunPx) * 4; foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * 1.1f + (way > 15 ? 16 : 0)) * 6; if (way > 15) cost += Cover(p.Screen, p.Px) * 6;   // without a line it must not even come near another planet
                 foreach (var s in sights) if (s.Px > 0) cost += Cover(s.At + new Vector2(0, 14), 36) * 3; float Cover(Vector2 c, float r) { if (!box.Intersects(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r)))) return 0; int hit = 0; for (int i = 0; i < 24; i++) if (c.DistanceTo(box.Position + new Vector2(i % 8 + .5f, i / 8 + .5f) * box.Size / new Vector2(8, 3)) < r) hit++; return hit * box.Area / 12; }
@@ -112,7 +112,7 @@ public partial class MapStage
     bool Tangled(MapSolar.Planet p, int fleets, int way)
     {
         for (int n = 0; n < fleets; n++) { var box = BerthBox(p, n, way); foreach (var c in cables) if (Cuts(c, box)) return true; } if (way > 15 || Cable(p, fleets, way) is not { } mine) return false;
-        foreach (var b in berths) if (Cuts(mine, b)) return true; if (Turned) foreach (var x in names) if (Cuts(mine, x.Box)) return true; foreach (var q in solar.Planets) if (q != p && Geometry2D.GetClosestPointToSegment(q.Screen, mine.From, mine.To).DistanceTo(q.Screen) < q.Px * 1.04f) return true; return false;
+        foreach (var b in berths) if (Cuts(mine, b)) return true; if (elsewhere) foreach (var x in names) if (Cuts(mine, x.Box)) return true; foreach (var q in solar.Planets) if (q != p && Geometry2D.GetClosestPointToSegment(q.Screen, mine.From, mine.To).DistanceTo(q.Screen) < q.Px * 1.04f) return true; return false;
         static bool Cuts((Vector2 From, Vector2 To) c, Rect2 box) { for (int i = 0; i <= 24; i++) if (box.HasPoint(c.From.Lerp(c.To, i / 24f))) return true; return false; }
     }
     readonly Dictionary<World, (Vector2 Slip, float Seen)> lying = [];
@@ -127,11 +127,12 @@ public partial class MapStage
             }
         }
     }
-    /// <summary>Where the line from a planet to its fleets runs. Null when they lie so near that it needs none.</summary>
+    /// <summary>Where the line from a planet to its fleets runs. It begins behind the name of the planet if that lies on the way. Null when they lie so near that it needs none.</summary>
     (Vector2 From, Vector2 To)? Cable(MapSolar.Planet p, int fleets, int way, Vector2 slip = default)
     {
         Rect2 all = default; for (int i = 0; i < fleets; i++) { var box = BerthBox(p, i, way); all = i == 0 ? box : all.Merge(box); } all.Position += slip;
-        var to = p.Screen.Clamp(all.Position, all.End); var d = to - p.Screen; float from = p.Px * (p.World == World.Saturn ? 1.6f : 1.04f) + 4; return d.Length() < from + 8 ? null : (p.Screen + d.Normalized() * from, to);
+        var to = p.Screen.Clamp(all.Position, all.End); var d = to - p.Screen; float from = p.Px * (p.World == World.Saturn ? 1.6f : 1.04f) + 4; if (d.Length() < from + 8) return null; var start = p.Screen + d.Normalized() * from; if (!elsewhere) return (start, to);
+        for (int i = 1; i <= 24; i++) if (NameOf(p).Grow(4).HasPoint(p.Screen.Lerp(to, i / 24f))) start = p.Screen.Lerp(to, Math.Min(i + 1, 24) / 24f); return start.DistanceTo(to) < 24 && start.DistanceTo(p.Screen) > from + 1 ? null : (start, to);
     }
     /// <summary>A fine line from a planet to its fleets, because other worlds may lie just as near to them.</summary>
     void Moor(Layer l, MapSolar.Planet p, int fleets, int way, Vector2 slip)

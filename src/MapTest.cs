@@ -47,14 +47,14 @@ public partial class MapStage
     }
     /// <summary>Turns the globe to a place at once, and zooms.</summary>
     public void Look4Test(float la, float lo, float near) { AimAt(MapGeo.Rad(lo), MapGeo.Rad(la)); lon.Set(lon.To); lat.Set(lat.To); zoom.Set(Math.Log(near)); panX.Set(0); panY.Set(0); framed = -1; other = null; }
-    /// <summary>Shows the Solar System at once from another side: degrees round the Sun and downwards, the zoom, and the place in the middle.</summary>
-    public void Around4Test(float round, float down, float near, float x, float z) { Compose(); Stand(new(MapGeo.Rad(round), MapGeo.Rad(down) - wide.Tilt, Math.Log(near), new(x, z))); }
     /// <summary>The ground under a canvas point, in degrees.</summary>
     public string Under4Test(Vector2 at) => PointAt(at, out var a, out var b) ? $"{a * 180 / Math.PI:0.000} {b * 180 / Math.PI:0.000}" : "sky";
 #if DEBUG
 
     // ------------------------------------------------------------ the hand, for HandTest.cs
 
+    /// <summary>Shows the Solar System at once from another side: degrees round the Sun and downwards, the zoom, and the place in the middle.</summary>
+    public void Around4Test(float round, float down, float near, float x, float z) { Compose(); Stand(new(MapGeo.Rad(round), MapGeo.Rad(down) - wide.Tilt, Math.Log(near), new(x, z))); }
     /// <summary>What the hand holds and how it lies. Slip: how many pixels the thing that was grabbed is away from the pointer in this frame, and Edge: how far the pointer is from the middle of the globe, in radii.</summary>
     public (string Holds, float Slip, float Edge) Hand4Test { get; private set; }
     public (World? World, double Lon, double Lat, double Zoom, Vector2 Pan, float Flat) View4Test => Current == null ? (null, Projection.Wrap(swing.X), tilt.X, Math.Exp(zoom.X), Off, 0) : (Current, Projection.Wrap(lon.X), lat.X, Math.Exp(zoom.X), Pan, Unrolled);
@@ -68,12 +68,21 @@ public partial class MapStage
     public Vector2 Stands4Test(int region) { var r = Lore.Regions[region]; if (r.Satellite) return sats.Find(s => s.Region == region)?.At ?? new(-9999, -9999); Project(MapGeo.Rad(r.Lat), Meridian(r), 0, out var at, out _); return at; }
     public Vector2 Under4Test(Vector2 at, out bool ground) { ground = PointAt(at, out var a, out var b); return new((float)a, (float)b); }
     public Vector2 Seen4Test(Vector2 ground) { Project(ground.X, ground.Y, 0, out var at, out _); return at; }
+    /// <summary>What stands at a point of the Solar System, where a place on the plane of the orbits is on the canvas, and the other way round. Worked out from the camera of this frame, and not by the hand itself.</summary>
+    public float Far4Test(World w) => solar.Of(w).Seen.Length();
+    public World? World4Test(Vector2 at) => HotAt(at).World;
+    public Vector2 Shown4Test(Vector2 place) => lens.Screen(here.AffineInverse() * new Vector3(place.X, 0, place.Y));
+    public Vector2 Floor4Test(Vector2 at) { var d = here.Basis * lens.Ray(at); if (d.Y > -.02f) return new(999, 999); var p = here.Origin - d * (here.Origin.Y / d.Y); return new(p.X, p.Z); }
+    /// <summary>How the camera stands: how steeply it looks down, its distance from the place in the middle, its focal length, and how near it is to the surface of the nearest planet or the Sun, in radii of that one, without the worlds between which it flies.</summary>
+    public (float Down, float Far, float Focal, float Near) Stance4Test => (wide.Tilt + (float)tilt.X, now.High, lens.Focal, Math.Min(here.Origin.Length() / MapSolar.SunSize, solar.Planets.Where(p => p.World is not { } w || w != Current && w != built).Min(p => (here.Origin - p.Centre).Length() / p.Radius)) - 1);
+    /// <summary>The names of the worlds of this match with the room that they take, how much of them is seen, and the disc of their planet.</summary>
+    public IEnumerable<(World World, Rect2 Box, float Seen, Vector2 At, float Px)> Names4Test => names.Where(n => n.Planet.World is { } w && Open(w)).Select(n => (n.Planet.World!.Value, n.Box, n.Seen, n.Planet.Screen, n.Planet.Px));
     Vector2 heldGround; Grip held4Test;
     void Hold4Test()
     {
         if (!Dragging) { held4Test = Grip.None; Hand4Test = ("", 0, 0); return; } float edge = grip == Grip.Globe ? mouse.DistanceTo(Disc) / DiscSize : 0;
-        if (held4Test != grip) { held4Test = grip;  heldGround = Under4Test(mouse, out bool on); if (!on) heldGround = new(9, 9); }
-        float slip = grip switch { Grip.Globe or Grip.Flat => heldGround.X > 8 ? -1 : Seen4Test(heldGround).DistanceTo(mouse), _ => 0 }; Hand4Test = (grip.ToString(), slip, edge);
+        if (held4Test != grip) { held4Test = grip;  heldGround = Under4Test(mouse, out bool on); if (!on) heldGround = new(9, 9); if (grip == Grip.Plane) heldGround = Floor4Test(mouse); }
+        float slip = grip switch { Grip.Globe or Grip.Flat => heldGround.X > 8 ? -1 : Seen4Test(heldGround).DistanceTo(mouse), Grip.Plane => heldGround.X > 900 ? -1 : Shown4Test(heldGround).DistanceTo(mouse), _ => 0 }; Hand4Test = (grip.ToString(), slip, edge);
     }
 #endif
 }
