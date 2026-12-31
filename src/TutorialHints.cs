@@ -33,7 +33,7 @@ public partial class Hints : Control
         new("fleet", g => g.V.Turn > 3 && g.V.Worlds.Count() > 1, "The small ship below marks the world where your fleet lies. An Iron Rain falls only there, so think ahead."),
         new("slow", g => Any(g, Obedience.Slowing), "A Color is slowing down. A favor lasts longer than a threat."),
         new("strike", g => Any(g, Obedience.Striking), "One of your Colors is on strike and does nothing at all. Settle that before you think of war."),
-        new("rising", g => g.V.Mine.Any(r => r.Rising >= Balance.NoticedFrom), "The Rising is growing in one of your provinces. Send relief before it needs a crackdown."),
+        new("rising", g => g.V.Mine.Any(r => r.Rising >= Balance.NoticedFrom), "The Rising is growing in one of your provinces. Relief calms it. A crackdown is faster, but the Reds will remember it."),
         new("blind", g => g.V.Turn >= 4 && g.V.Mine.All(r => r.Rising == null) && g.Orders.All(o => o.Kind != OrderKind.Informants), "You cannot see the Rising anywhere. Send informants where you have the most mines."),
         new("disloyal", g => g.V.Me.Circle.Any(p => p.Loyalty < 35 && p.GuestOf < 0), "One of your inner circle is counting the silver. Reward them, or give them the office they want."),
         new("rich", g => g.V.Turn >= 3 && Left(g).Credits > 90, "The vaults are full, dominus, and gold does not grow in the dark. A mine or a market pays you back every turn."),
