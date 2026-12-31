@@ -82,11 +82,11 @@ public readonly record struct Move(Vector2 From, float Near, Vector2 To, float F
     /// <summary>What the camera sees after so many seconds: the middle of the picture, zoom and roll, and how far near things have slid.</summary>
     public (Vector4 Shot, Vector2 Slide) At(float t, int seed)
     {
-        float s = .5f - .5f * MathF.Cos(MathF.PI * (t + Seconds * .12f) / Seconds), v = MathF.Sin(MathF.PI * (t + Seconds * .12f) / Seconds), zoom = Mathf.Lerp(Near, Far, s); var p = From.Lerp(To, s);
+        float s = .5f - .5f * MathF.Cos(MathF.PI * (t + Seconds * .12f) / Seconds), zoom = Mathf.Lerp(Near, Far, s); var p = From.Lerp(To, s);
         float N(float speed, int k) => MathF.Sin(t * speed + seed * 1.7f + k * 2.1f) * .6f + MathF.Sin(t * speed * 2.37f + k * 4.4f + seed) * .4f;
         // A hand is never still, and now and then something hits the ground close by.
         float hit = Shake > .4f ? MathF.Exp(-(t * .37f + seed * .13f) % 1 * 9) * Shake : 0; p += new Vector2(N(2.1f, 0) * .0042f + N(23, 1) * .0052f * hit, N(1.7f, 2) * .0050f + N(27, 3) * .0090f * hit) * Math.Max(Shake, .06f); float roll = Roll * N(.9f, 4) + Shake * .0035f * N(1.3f, 5) + hit * .004f * N(19, 6);
-        var slide = new Vector2((To.X - From.X >= 0 ? 1 : -1) * (s - .5f) * 2 * Slide + N(.7f, 7) * Slide * .25f, N(.6f, 8) * Slide * .35f + v * 0); float half = .5f / zoom + .010f + MathF.Abs(roll) * .3f + Slide;
+        var slide = new Vector2((To.X - From.X >= 0 ? 1 : -1) * (s - .5f) * 2 * Slide + N(.7f, 7) * Slide * .25f, N(.6f, 8) * Slide * .2f); float half = .5f / zoom + .010f + MathF.Abs(roll) * .3f + Slide;
         return (new(Math.Clamp(p.X, half, Math.Max(half, 1 - half)), Math.Clamp(p.Y, half, Math.Max(half, 1 - half)), zoom, roll), slide);
     }
 }
