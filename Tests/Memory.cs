@@ -96,8 +96,39 @@ static class MemoryTests
             int seat = Hellas; e.S.Regions[Argyre].Owner = 0; e.S.Regions[Argyre].Troops = 60; foreach (int at in new[] { Hellas, Syrtis }) if (e.View(0).Borders(at)) seat = at; int from = e.S.Links(seat).First(l => e.S.Regions[l].Owner == 0); e.S.Regions[from].Troops = 60; e.S.Regions[seat].Troops = 1;
             Turn(e, new Order(OrderKind.March) { From = from, Region = seat, Amount = 40 }); double heat = Balance.BloodBreak + (Balance.Capital(seat) ? Balance.BloodCity : Balance.BloodLand); Near(b.Heat(0), heat, "a lost province"); a.Feuds[1].Heat = b.Feuds[0].Heat = 48; e.S.Regions[from].Troops = 60;
             int next = e.S.Regions.First(r => r.Owner == 1).Id; e.S.Regions[next].Troops = 1; int start = e.S.Links(next).First(); e.S.Regions[start].Owner = 0; e.S.Regions[start].Troops = 60; e.S.Regions[Phobos].Owner = 1; Turn(e, new Order(OrderKind.March) { From = start, Region = next, Amount = 40 });
-            Must(e.S.Houses.All(h => h.News.Any(n => n.Tale?.Tag == "feud")) && e.View(0).Rival(1)!.Feud && e.View(2).Rival(1)!.Feuds!.Contains(0), "nobody hears of the feud"); a.Relations[1] = b.Relations[0] = Relation.Peace; a.Cause[1] = b.Cause[0] = false; a.Feuds[1].Heat = b.Feuds[0].Heat = 51;
-            Turn(e); Must(e.S.Houses[0].Heat(1) < 51 && (a.Cause[1] && b.Cause[0] || a.Heat(1) < 50), "no just cause"); for (int i = 0; i < 6; i++) { foreach (var h in e.S.Houses) h.Decisions.Clear(); Turn(e); } return a.Heat(1) < 50 && a.News.Any(n => n.Tale?.Tag == "feud over");
+            Must(e.S.Houses.All(h => h.News.Any(n => n.Tale?.Tag == "feud")) && e.View(0).Rival(1)!.Feud && e.View(2).Rival(1)!.Feuds!.Contains(0), "nobody hears of the feud"); a.Relations[1] = b.Relations[0] = Relation.Peace; a.Cause[1] = b.Cause[0] = false; a.Feuds[1].Heat = b.Feuds[0].Heat = 51; Must(a.Entitled(1) && b.Entitled(0) && e.View(0).Rival(1)!.HasCause && Balance.PriceOf(a, new Order(OrderKind.DeclareWar) { House = 1 }).Influence == 0, "no just cause");
+            Turn(e); Must(e.S.Houses[0].Heat(1) < 51, "it does not cool"); for (int i = 0; i < 6; i++) { foreach (var h in e.S.Houses) h.Decisions.Clear(); Turn(e); } Must(!a.Entitled(1) && !b.Entitled(0) && Balance.PriceOf(a, new Order(OrderKind.DeclareWar) { House = 1 }).Influence > 0, "the just cause outlives the feud"); return a.Heat(1) < 50 && a.News.Any(n => n.Tale?.Tag == "feud over");
+        });
+        check("Changing places means the same to both, whichever of the two the order names", () =>
+        {
+            foreach (var (one, two, want) in new[] { (Office.Heir, Office.Heir, -30.0), (Office.Heir, Office.Imperator, 30), (Office.Politico, Office.Politico, -8), (Office.Heir, Office.Politico, -8), (Office.Imperator, Office.Imperator, -30) }) foreach (bool other in new[] { false, true })
+            {
+                var e = Set(); var h = e.S.Houses[0]; var (sword, heir) = (At(h, Office.Imperator), At(h, Office.Heir)); (sword.Wants, heir.Wants) = (one, two); double told = Balance.Swapped(sword, heir); Near(told, want, $"{one} and {two}"); Near(Balance.Swapped(heir, sword), want, $"{two} and {one}");
+                Turn(e, other ? new Order(OrderKind.Appoint) { Person = heir.Id, Office = Office.Imperator } : new Order(OrderKind.Appoint) { Person = sword.Id, Office = Office.Heir }); Must(sword.Office == Office.Heir && heir.Office == Office.Imperator, "they stayed"); double now = h.Tie(sword.Id, heir.Id)!.Value;
+                Near(now, want + Balance.TieGrowth(sword, heir, want, e.View(0).Pace), $"{one} and {two}, {other}"); Must(h.Tie(sword.Id, heir.Id)!.Why.Contains("both are glad") == want > 0, h.Tie(sword.Id, heir.Id)!.Why);
+            }
+            return true;
+        });
+        check("The answers to a quarrel name the loss that each of the two will really feel", () =>
+        {
+            var e = Set(); var h = e.S.Houses[0]; var (a, b) = (At(h, Office.Imperator), At(h, Office.Politico)); b.Trait = Trait.Proud; h.Tie(a.Id, b.Id)!.Value = 0; double was = b.Loyalty, drift = Balance.OfficeDrift(h.Id, b, e.View(0).Pace); var order = Ask(h, "quarrel", 0, q => (q.Person, q.Other) = (a.Id, b.Id)); var d = h.Decisions.Single();
+            string hint = Events.Fill(Events.Of("quarrel").Options[0].Hint, d, h, _ => "?"); double loss = -b.Feels(-Balance.QuarrelPassed); Must(loss > Balance.QuarrelPassed && hint.Contains(FormattableString.Invariant($"loyalty -{loss:0.#}, the quarrel")) && !hint.Contains('{'), hint);
+            foreach (var o in Events.Of("quarrel").Options) Must(!Events.Fill(o.Hint, d, h, _ => "?").Contains('{'), o.Hint); Turn(e, order); Near(b.Loyalty, was - loss + b.Feels(drift), "the proud one"); return h.News.Any(n => n.Text.Contains(FormattableString.Invariant($"−{loss:0.#}")));
+        });
+        check("A quarrel ends with the death of one of the two, and an answer that came too late costs nothing", () =>
+        {
+            int late = 0; for (ulong seed = 1; seed < 80 && late < 3; seed++)
+            {
+                var e = Set(seed: seed); var h = e.S.Houses[0]; var foe = e.S.Houses[1]; var (heir, pen) = (At(h, Office.Heir), At(h, Office.Politico)); heir.Blade = 1; At(foe, Office.Heir).Blade = 10; double gold = h.Influence, calm = pen.Loyalty;
+                var mine = Ask(h, "quarrel", 2, q => (q.Person, q.Other) = (heir.Id, pen.Id)); var theirs = Ask(foe, "duel", 0, q => q.FromHouse = 0); double income = Balance.IncomeOf(e.View(0)).Influence; Both(e, [mine], [theirs]);
+                bool gone = h.News.Any(n => n.Text.Contains("one of the two is gone")); Must(!h.News.Any(n => n.Text.Contains("somebody")), "somebody"); if (!gone) continue; late++; Must(!h.Circle.Contains(heir) && !h.News.Any(n => n.Text.Contains("shake hands")), "it was answered all the same"); Must(h.News.Any(n => n.Text.Contains("What you paid has been returned")), "the price");
+            }
+            return late == 3;
+        });
+        check("A kind deed cools a feud, but it is never told as the reason for it, and the price of blood reaches the other House", () =>
+        {
+            var e = Set(); var (a, b) = (e.S.Houses[0], e.S.Houses[1]); foreach (var (x, y, why) in new[] { (a, 1, "You took Hellas from them."), (b, 0, "They took Hellas from you.") }) (x.Feuds[y].Heat, x.Feuds[y].Why) = (99, why); var twin = new Engine(Save.Read(Save.Write(e.S))); Turn(twin, Ask(twin.S.Houses[0], "feud", 2, d => d.FromHouse = 1)); Turn(e, Ask(a, "feud", 0, d => d.FromHouse = 1));
+            Near(b.Credits - twin.S.Houses[1].Credits, Balance.FeudPrice, "the silver"); return a.Heat(1) < 99 && a.Feuds[1].Why == "You took Hellas from them." && b.Feuds[0].Why == "They took Hellas from you.";
         });
         check("The price of blood cools a feud for both sides, an oath feeds it, and silence costs nothing", () =>
         {
@@ -161,6 +192,10 @@ static class MemoryTests
             double chance = Balance.WinChance(13 * Balance.KnownQuality(d.Foe), Threats.Walls(v, v.Me, v.Regions[Agea], 9)); Must(Math.Abs((double)falls / n - chance) < .12, $"{(double)falls / n:0.00} instead of {chance:0.00}");
             // A rain is only foretold where it could fall, and a truce keeps a House off the list until a claim ends it.
             f.S.Houses[1].RainReady = f.S.Turn + 3; Must(Threats.To(f.View(0), f.View(0).Regions[Agea], 9, f.View(0).Me).First(x => x.Foe.Seat == 1).Rain == null, "a fleet in the docks"); foreach (var (x, y) in new[] { (0, 1), (1, 0) }) (f.S.Houses[x].Relations[y], f.S.Houses[x].TruceEnds[y]) = (Relation.Truce, 30);
+            // A truce that was accepted this very turn holds before anybody marches.
+            var g = Field(); var soon = g.View(0); var me = soon.Me; Must(Threats.To(soon, soon.Regions[Agea], 9, me).Any(x => x.Foe.Seat == 1), "a war is no danger"); me.Relations[1] = Relation.Truce; Must(Threats.To(soon, soon.Regions[Agea], 9, me).All(x => x.Foe.Seat != 1), "the new truce does not count");
+            // A fleet that is ready on the turn after a claim counts for the claim, and not for today.
+            g.S.Houses[1].RainReady = g.S.Turn + 1; var next = g.View(0); Must(Threats.To(next, next.Regions[Agea], 9, next.Me).First(x => x.Foe.Seat == 1).Rain == null && Threats.To(next, next.Regions[Agea], 9, next.Me, claim: true).First(x => x.Foe.Seat == 1).Rain != null, "the turn after the claim");
             var calm = f.View(0); return Threats.To(calm, calm.Regions[Agea], 9, calm.Me).All(x => x.Foe.Seat != 1) && Threats.To(calm, calm.Regions[Agea], 9, calm.Me, claim: true).Any(x => x.Foe.Seat == 1);
         });
         check("A courtship lasts as many visits as the window says", () =>
@@ -168,8 +203,10 @@ static class MemoryTests
             var e = Set(); int at = e.S.Regions.First(r => r.Owner == Region.Minor && e.View(0).Borders(r.Id) && r.Id != SouthernIce).Id; var plan = Talks.Court(e.View(0), at); int visits = 0; while (e.S.Regions[at].Owner == Region.Minor) { Must(visits++ < 20, "never"); e.S.Houses[0].Influence = 200; e.S.Houses[0].Decisions.Clear(); Turn(e, new Order(OrderKind.Court) { Region = at }); }
             return visits == plan.Visits && e.S.Turn - 1 == plan.Joins;
         });
-        check("The rivals sign and refuse a truce about as often as the window suggests", () =>
+        check("The rivals sign and refuse a truce about as often as the window suggests, and one broken word is not forgotten", () =>
         {
+            var e0 = Set(); War(e0, 0, 1); var v0 = e0.View(0); var r0 = v0.Rival(1)! with { Human = false }; Must(Talks.Truce(v0, r0 with { Broken = 1 }).Mood <= Openness.Doubtful && Talks.Truce(v0, r0 with { Broken = 2 }).Mood == Openness.Closed && Talks.Guest(v0, r0 with { Broken = 2 }).Mood == Openness.Closed, "a broken word");
+            e0.S.Houses[1].Broken.Add(0); Must(e0.View(0).Rival(1)!.Broken == 1 && e0.View(1).Rival(0)!.Broken == 0, "who broke it");
             var signed = new Dictionary<Openness, (int Yes, int All)>();
             Parallel.For(1, 40, Sim.Threads, i =>
             {

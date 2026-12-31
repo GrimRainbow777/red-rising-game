@@ -7,10 +7,10 @@ public static partial class Events
     [
         new("quarrel", "Two chairs too close", "{first} and {second} have not spoken to each other for weeks. They send notes across the same table, and this morning one of the notes was a glove. {why} Both of them now stand in front of you, and both of them begin with the word honor.", null,
         [
-            new("Take the side of {first}", $"{{first}} loyalty +{Balance.QuarrelChosen}, {{second}} loyalty -{Balance.QuarrelPassed}, the quarrel gets worse", (e, h, d) => e.Quarrel(h, d, 0)),
-            new("Take the side of {second}", $"{{second}} loyalty +{Balance.QuarrelChosen}, {{first}} loyalty -{Balance.QuarrelPassed}, the quarrel gets worse", (e, h, d) => e.Quarrel(h, d, 1)),
+            new("Take the side of {first}", $"{{first}} loyalty +{Balance.QuarrelChosen}, {{second}} loyalty {{second:-{Balance.QuarrelPassed}}}, the quarrel gets worse", (e, h, d) => e.Quarrel(h, d, 0)),
+            new("Take the side of {second}", $"{{second}} loyalty +{Balance.QuarrelChosen}, {{first}} loyalty {{first:-{Balance.QuarrelPassed}}}, the quarrel gets worse", (e, h, d) => e.Quarrel(h, d, 1)),
             new("Make them shake hands before the whole House", $"-{Balance.QuarrelPrice} influence, {{first}} loyalty +{Balance.QuarrelPeace}, {{second}} loyalty +{Balance.QuarrelPeace}, the quarrel ends for now", (e, h, d) => e.Quarrel(h, d, 2)) { Price = new(0, 0, 0, Balance.QuarrelPrice) },
-            new("Send them both back to work", $"{{first}} loyalty -{Balance.QuarrelIgnored}, {{second}} loyalty -{Balance.QuarrelIgnored}, the quarrel goes on", (e, h, d) => e.Quarrel(h, d, 3)),
+            new("Send them both back to work", $"{{first}} loyalty {{first:-{Balance.QuarrelIgnored}}}, {{second}} loyalty {{second:-{Balance.QuarrelIgnored}}}, the quarrel goes on", (e, h, d) => e.Quarrel(h, d, 3)),
         ]),
         new("feud", "The price of blood", "An old White has come on foot, between two Houses that would rather burn the road. {why} It has gone from one hand to the next ever since, and by now {house} teaches it to its children. Golds take no payment for their dead, and the White knows it. Somebody has to offer one all the same, says the White, and that takes more courage than a razor.", null,
         [
@@ -90,11 +90,15 @@ public static partial class Events
         ]),
     ];
 
-    /// <summary>Puts the names into the words of an event: {first} and {second} are the two who quarrel, {house} is the other House, and {why} is what made it so.</summary>
+    /// <summary>Puts the names into the words of an event: {first} and {second} are the two who quarrel, {first:-3} is that loss as the first one feels it, {house} is the other House, and {why} is what made it so.</summary>
     public static string Fill(string text, Decision d, House me, Func<int, string> house)
     {
         if (!text.Contains('{')) return text; string Name(int id) => me.Everyone.FirstOrDefault(p => p.Id == id)?.Name.Split(' ')[0] ?? "somebody"; string why = "";
         if (d.Key == "quarrel") why = me.Everyone.FirstOrDefault(p => p.Id == d.Person) is { } a && me.Everyone.FirstOrDefault(p => p.Id == d.Other) is { } b && me.Tie(a.Id, b.Id) is { } t ? Balance.TieWhy(a, b, t) : ""; else if (d.Key == "feud" && d.FromHouse >= 0 && d.FromHouse < me.Feuds.Length) why = me.Feuds[d.FromHouse].Why;
+        foreach (var (mark, id) in new[] { ("{first:-", d.Person), ("{second:-", d.Other) }) for (int at; (at = text.IndexOf(mark)) >= 0;)
+        {
+            int end = text.IndexOf('}', at); double loss = double.Parse(text[(at + mark.Length)..end], System.Globalization.CultureInfo.InvariantCulture); if (me.Everyone.FirstOrDefault(p => p.Id == id) is { } who) loss = -who.Feels(-loss); text = text[..at] + FormattableString.Invariant($"-{loss:0.#}") + text[(end + 1)..];
+        }
         return text.Replace("{first}", Name(d.Person)).Replace("{second}", Name(d.Other)).Replace("{house}", d.FromHouse >= 0 ? house(d.FromHouse) : "another House").Replace("{why} ", why == "" ? "" : why + " ");
     }
 }

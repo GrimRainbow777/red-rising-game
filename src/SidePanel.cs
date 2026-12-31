@@ -259,9 +259,12 @@ public partial class SidePanel : GamePanel
     /// <summary>How likely an enemy takes this province before the turn is over, and whether an Iron Rain could make it worse. The tooltip tells who can come, with what, and what of it is only a guess.</summary>
     void Danger(Container facts)
     {
-        var (all, troops, land, fall) = Peril.To(Game, region); var open = all.Where(d => d.Open).ToList(); var quiet = all.Where(d => !d.Open && d.Near > 0).ToList(); string tip = all.Count == 0 ? $"Danger\nNo legion of another House stands next door, and no fleet can let an Iron Rain fall on {Lore.InText(region)} this turn." : Peril.All(Game, all, region, troops, fall);
-        string word = land >= .005 ? WindowParts.Percent(land) : open.Any(d => d.Near > 0) ? "0%" : quiet.Count > 0 ? "at peace" : "none"; var end = Bar(facts, "Danger", land * 100, Peril.Tone(land), word, land >= .005 ? Peril.Tone(land) : Ui.Dim, tip, 24);
-        if (open.OrderByDescending(d => d.RainChance).FirstOrDefault(d => d.Rain != null) is { } sky) end.Add(Rich(Kit.Icon("rain", 20, Peril.Tone(sky.RainChance)), Peril.Why(Game, sky, region, troops)));
+        var (all, troops, land, fall) = Peril.To(Game, region); var open = all.Where(d => d.Open).ToList(); var quiet = all.Where(d => !d.Open && d.Near > 0).ToList(); bool sky = open.Any(d => d.RainChance >= .005);
+        // Whoever stands next door under a truce is no danger today, but the map shows their legions, so the tooltip says why.
+        var bound = V.Links(region).Select(l => V.Rival(V.Regions[l].Owner)).OfType<RivalView>().DistinctBy(x => x.Seat).Where(x => all.All(d => d.Foe.Seat != x.Seat)).Select(x => $"The legions of {Game.HouseName(x.Seat)} next door stay where they are, because of your truce{(x.Relation == Relation.Truce ? $" until turn {x.TruceEnds}" : "")}.").ToList();
+        string tip = all.Count == 0 ? $"Danger\n{(bound.Count > 0 ? "Nobody else stands next door" : "No legion of another House stands next door")}, and no fleet can let an Iron Rain fall on {Lore.InText(region)} this turn." : Peril.All(Game, all, region, troops, fall); if (bound.Count > 0) tip += "\n" + string.Join('\n', bound);
+        string word = land >= .005 ? WindowParts.Percent(land) : sky ? "from orbit" : open.Any(d => d.Near > 0) ? "0%" : quiet.Count > 0 ? "at peace" : "none"; var end = Bar(facts, "Danger", land * 100, Peril.Tone(land), word, land >= .005 ? Peril.Tone(land) : sky ? Peril.Tone(open.Max(d => d.RainChance)) : Ui.Dim, tip, 24);
+        if (open.OrderByDescending(d => d.RainChance).FirstOrDefault(d => d.Rain != null) is { } storm) end.Add(Rich(Kit.Icon("rain", 20, Peril.Tone(storm.RainChance)), Peril.Why(Game, storm, region, troops)));
     }
     /// <summary>Income with the moods, reforms and quota that this turn's orders lead to, as in the bar at the top. The advice at the foot asks before this panel has seen the new turn, so only the orders of the game count, not the ones shown here.</summary>
     Income IncomeOf(IEnumerable<RegionView> land) => Balance.IncomeOf(Hud.Paying(V, Hud.Ahead(V, Game.Orders).Me), land.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), V.Pace);

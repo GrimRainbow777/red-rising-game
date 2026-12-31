@@ -29,28 +29,32 @@ public static class Threats
 
     /// <summary>Every rival who could come for this province this turn, the worst one first. A House under a truce is left out: it would have to break its word first, and could march only on the turn after that.</summary>
     /// <param name="me">The House as it will be when the battles begin.</param>
-    /// <param name="claim">Counts as if a claim of the player stood already. It ends every truce and gives every rival a just cause.</param>
+    /// <param name="claim">Looks at the turn after a claim that is made now. The claim ends every truce and gives every rival a just cause, and a fleet that is still refitting may be ready by then.</param>
     public static List<Danger> To(PlayerView v, RegionView r, int troops, House me, bool claim = false)
     {
-        claim |= v.Me.Claiming;
+        int turn = claim && !v.Me.Claiming ? v.Turn + 1 : v.Turn; claim |= v.Me.Claiming;
         double walls = Walls(v, me, r, troops); var list = new List<Danger>();
-        foreach (var foe in v.Rivals.Where(x => x.Alive && (claim || x.Relation != Relation.Truce)))
+        // A truce that the player has just accepted is signed before anybody marches, unless the other side claims the seat.
+        bool Bound(RivalView x) => x.Relation == Relation.Truce || !x.Claiming && me.Relations[x.Seat] == Relation.Truce;
+        foreach (var foe in v.Rivals.Where(x => x.Alive && (claim || !Bound(x))))
         {
             var near = v.Links(r.Id).Select(l => v.Regions[l]).Where(x => x.Owner == foe.Seat).Select(x => (x.Id, Legions: x.Troops ?? HiddenGarrison)).ToList(); double quality = Balance.KnownQuality(foe);
-            var (rain, sky) = Rain(v, foe, r.Id); int all = near.Sum(x => x.Legions); if (all == 0 && rain == null) continue;
+            var (rain, sky) = Rain(v, foe, r.Id, turn); int all = near.Sum(x => x.Legions); if (all == 0 && rain == null) continue;
             // Legions next door that fall from the sky instead of marching count once, with the bonus of the Rain.
             double power = all * quality, storm = rain == null ? 0 : power + rain.Legions * quality * (Balance.RainBonus - (near.Any(x => x.Id == rain.From) ? 1 : 0));
             list.Add(new(foe, all, power, Balance.WinChance(power, walls), rain, storm, rain == null ? 0 : Balance.WinChance(storm, walls), sky, foe.Relation == Relation.War || claim));
         }
         return [.. list.OrderByDescending(d => d.Open).ThenByDescending(d => d.Chance).ThenByDescending(d => d.Worst)];
     }
-    /// <summary>The Iron Rain that a rival could let fall on a province this turn, or the reason why there can be none.</summary>
-    public static (RainThreat? Rain, string Sky) Rain(PlayerView v, RivalView foe, int region)
+    /// <summary>Whether a rival's fleet lies one lane away from this world and is ready to sail this turn, so that an Iron Rain could fall there from the next one on.</summary>
+    public static bool Sails(PlayerView v, RivalView foe, World to) => v.Worlds.Count() > 1 && foe.Orbit != to && foe.Refit <= v.Turn && Lore.Lane(foe.Orbit, to) && !(to == World.Luna && v.HomeFleet);
+    /// <summary>The Iron Rain that a rival could let fall on a province on a turn, or the reason why there can be none. Fleets are counted where they lie now.</summary>
+    public static (RainThreat? Rain, string Sky) Rain(PlayerView v, RivalView foe, int region, int? on = null)
     {
-        var w = Lore.Regions[region].World; string world = Lore.Of(w).InText;
+        int turn = on ?? v.Turn; var w = Lore.Regions[region].World; string world = Lore.Of(w).InText;
         if (w == World.Luna && v.HomeFleet) return (null, "The Sovereign's home fleet lets no Iron Rain fall on Luna.");
-        if (v.Worlds.Count() > 1 && foe.Orbit != w) return (null, $"Their fleet lies over {Lore.Of(foe.Orbit).InText}" + (Lore.Lane(foe.Orbit, w) ? $". If it sails now, an Iron Rain can fall on {world} from next turn on." : $", too far away from {world}."));
-        if (foe.Refit > v.Turn) return (null, $"Their fleet is refitting until turn {foe.Refit}.");
+        if (v.Worlds.Count() > 1 && foe.Orbit != w) return (null, $"Their fleet lies over {Lore.Of(foe.Orbit).InText}" + (Sails(v, foe, w) ? $". If it sails now, an Iron Rain can fall on {world} from next turn on." : Lore.Lane(foe.Orbit, w) ? $" and is refitting until turn {foe.Refit}." : $", too far away from {world}."));
+        if (foe.Refit > turn) return (null, $"Their fleet is refitting until turn {foe.Refit}.");
         if (v.Me.LongMatch && foe.Standing < Balance.BlessingStanding) return (null, $"The Whites bless no Iron Rain of a House below {Balance.BlessingStanding:0} standing.");
         var from = v.Regions.Where(x => x.Owner == foe.Seat && (Lore.Regions[x.Id].World == w || Lore.Lane(Lore.Regions[x.Id].World, w))).ToList();
         // Next door their legions could march as well, so there the Rain adds only its bonus.
@@ -92,12 +96,13 @@ public static class ClaimPlan
     public static int Spare(PlayerView v) => v.Mine.Count() - v.ClaimRegions;
 
     /// <summary>What a rival will probably do about a claim of this player, in one sentence. The computer Houses follow the skill that the match was set to, and nobody can speak for a person.</summary>
-    public static string Reaction(PlayerView v, RivalView r)
+    /// <param name="near">Whether any of their legions could reach the player on that turn.</param>
+    public static string Reaction(PlayerView v, RivalView r, bool near)
     {
         int next = v.Me.Claiming ? v.Turn : v.Turn + 1; string truce = r.Relation == Relation.Truce ? $"The truce until turn {r.TruceEnds} ends with your claim. " : "";
         if (r.Relation == Relation.War) return "Already at war with you. The seat and any province that your claim needs become their first targets.";
         if (r.Human) return truce + "A person leads this House. The claim gives them the right to declare war for free.";
-        int late = v.ClaimHold / 2 - Math.Max(0, v.Me.ClaimTurns); if (v.Difficulty == Difficulty.Gentle && late > 0) return truce + $"Slow to act: expect war on turn {next + late}.";
-        return truce + $"Expect war on turn {next}, and an attack on the same turn.";
+        int late = v.ClaimHold / 2 - Math.Max(0, v.Me.ClaimTurns); if (v.Difficulty == Difficulty.Gentle && late > 0) return truce + $"Slow to act: expect war by turn {next + late}, or sooner if they see a good chance.";
+        return truce + $"Expect war on turn {next}" + (near ? ", and an attack on the same turn." : ". Their legions need longer to get to you.");
     }
 }

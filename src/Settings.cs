@@ -36,6 +36,9 @@ public static class Settings
     static Films films = Films.New; static bool flat, steady;
     /// <summary>When the replay of a turn shows a film. Everything else is told on the map.</summary>
     public static Films Show { get => films; set { films = value; Keep("films", "show", value); } }
+    /// <summary>The scenes that have already been films in this match, so that they do not begin anew whenever it is loaded. Only the last match is remembered.</summary>
+    public static HashSet<string> Filmed(string match) { var file = new ConfigFile(); return file.Load(Path) == Error.Ok && file.GetValue("films", "seen", "").AsString().Split('|') is [var of, .. var scenes] && of == match ? [.. scenes] : []; }
+    public static void Filmed(string match, IEnumerable<string> scenes) => Keep("films", "seen", string.Join('|', [match, .. scenes]));
     /// <summary>Whether a match opens with the flat map, on which all provinces of a world are in sight at once. It is kept as the player left it.</summary>
     public static bool Flat { get => flat; set { if (value == flat) return; flat = value; Keep("map", "flat", value); } }
     /// <summary>Whether the map stays where the player has turned it while a turn is played back. Otherwise the camera goes to each province in the news.</summary>

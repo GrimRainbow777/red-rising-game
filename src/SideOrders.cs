@@ -219,25 +219,30 @@ public partial class SidePanel
     {
         if (kind == Kind.Peace) { AtPeace(region); Neighbors(); return; }
         var from = V.Links(region).Where(V.IsMine).OrderByDescending(r => V.Regions[r].Troops).ToList();
+        // The last line of the list, like the sum on the page of a register.
+        void Sum(VBoxContainer list, string name, int men, double? odds, string tip, bool open = false)
+        {
+            list.Add(Kit.Rule(Ui.Line)); Control pad; HBoxContainer row; bool lit = open && march == (Everyone, region);
+            if (open) { var line = Kit.Row(0); var press = line.Add(new RoadRow(() => { march = lit ? null : (Everyone, region); rain = false; Rebuild(); }, tip, lit, odds, odds is double t ? Tone(t) : Ui.Dim, 32)).Grow(); line.Add(new Control()).Min(Go); (pad, row) = (line, press.Row); row.Add(Kit.Icon("legion", 24)); }
+            else { pad = Kit.Pad(RowButton.Air + 34, 0, Across, 0); row = pad.Add(Kit.Row(10)).Min(0, 32); }
+            row.Add(Kit.Label(name, 15, Ui.Text, Ui.Semi)).Grow(); End(row, $"{men}", Men, Ui.Text, 18); End(row, odds is double p ? $"{p * 100:0}%" : "?", Luck, odds is double q ? Tone(q) : Ui.Dim, 23); if (lit) RichTip.Etch(row); list.Add(open ? pad : Rich(pad, tip));
+        }
+        // What is on its way already: how many, with which chance, and what they bring.
+        void Sent(VBoxContainer list)
+        {
+            if (Coming(region) is not { Count: > 0 } sent) return; Sum(list, "As planned", sent.Sum(o => o.Amount), Planning(region), "As planned\nThe odds of the columns that you have already ordered. They fight together.");
+            if (march == null) Fill(list.Add(Kit.Pad(RowButton.Air, 4, RowButton.Air, 6)).Add(Sheet()), region, sent);
+        }
         if (from.Count > 0)
         {
             // Where the helium-3 ends before the legions do, the odds are those of fewer legions, and nobody would understand them without that word.
             bool dry = from.Any(f => Most(OrderKind.March, f, region) < Free(f)); var list = Group("March from", dry ? Note($"helium-3 for {from.Max(f => Free(f) < 1 ? 0 : Most(OrderKind.March, f, region))}", Ui.Warn) : Note("if all go"), Across, ("Legions", Men), ("Chance", Luck));
             if (V.Rival(Here.Owner) is { } foe && Balance.LastStand(foe.Regions) is > 1 and var grit) { list.Add(Kit.Gap(5)); list.Add(Kit.Label($"Down to {(foe.Regions == 1 ? "one province" : $"{foe.Regions} provinces")}, they fight {(grit - 1) * 100:0}% harder.", 14, Ui.Warn, wrap: true)); list.Add(Kit.Gap(6)); }
             foreach (int f in from) Road(list, f, region, f);
-            if (planned.Any(IsArmy)) Sum("As planned", planned.Where(o => IsArmy(o) && o.Region == region).Sum(o => o.Amount), Planning(region), "As planned\nThe odds of the columns that you have already ordered. They fight together.");
-            if (march == null && Coming(region) is { Count: > 0 } sent) { var sheet = list.Add(Kit.Pad(RowButton.Air, 4, RowButton.Air, 6)).Add(Sheet()); Fill(sheet, region, sent); }
-            if (!planned.Any(IsArmy) && from.Count(f => Free(f) > 0) > 1) Sum("Together", Fueled(region), Together(region, 0), "Attack together\nEvery province next door sends its free legions, and they fight as one. Each column costs 1 command.", true);
+            Sent(list); if (!planned.Any(IsArmy) && from.Count(f => Free(f) > 0) > 1) Sum(list, "Together", Fueled(region), Together(region, 0), "Attack together\nEvery province next door sends its free legions, and they fight as one. Each column costs 1 command.", true);
             if (march != null) Planned();
-            // The last line of the list, like the sum on the page of a register.
-            void Sum(string name, int men, double? odds, string tip, bool open = false)
-            {
-                list.Add(Kit.Rule(Ui.Line)); Control pad; HBoxContainer row; bool lit = open && march == (Everyone, region);
-                if (open) { var line = Kit.Row(0); var press = line.Add(new RoadRow(() => { march = lit ? null : (Everyone, region); rain = false; Rebuild(); }, tip, lit, odds, odds is double t ? Tone(t) : Ui.Dim, 32)).Grow(); line.Add(new Control()).Min(Go); (pad, row) = (line, press.Row); row.Add(Kit.Icon("legion", 24)); }
-                else { pad = Kit.Pad(RowButton.Air + 34, 0, Across, 0); row = pad.Add(Kit.Row(10)).Min(0, 32); }
-                row.Add(Kit.Label(name, 15, Ui.Text, Ui.Semi)).Grow(); End(row, $"{men}", Men, Ui.Text, 18); End(row, odds is double p ? $"{p * 100:0}%" : "?", Luck, odds is double q ? Tone(q) : Ui.Dim, 23); if (lit) RichTip.Etch(row); list.Add(open ? pad : Rich(pad, tip));
-            }
         }
+        else if (Coming(region).Count > 0) Sent(Group("From orbit", null, Across, ("Legions", Men), ("Chance", Luck)));
         else body.Add(Kit.Label("You hold no province next to it.", 15, Ui.Dim, wrap: true));
         Rain(); if (from.Count == 0) Neighbors();
     }

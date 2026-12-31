@@ -217,6 +217,11 @@ public sealed partial class Engine
             {
                 var options = Events.Of(d.Key).Options;
                 var answer = orders.FirstOrDefault(x => x.H == h && x.O.Kind == OrderKind.Answer && x.O.Decision == d.Id).O;
+                // In a duel on the same turn one of the two may have died before anybody could settle their quarrel.
+                if (d.Key == "quarrel" && (h.Circle.All(p => p.Id != d.Person) || h.Circle.All(p => p.Id != d.Other)))
+                {
+                    const string gone = "The quarrel in your circle is over, because one of the two is gone."; if (answer != null && Events.Of(d.Key).Options[answer.Choice].Price != default) Refund(h, answer, gone); else Tell(h, NewsKind.Info, gone, tale: Own); continue;
+                }
                 int choice = answer?.Choice ?? options.Length - 1; var (told, o) = (Events.Of(d.Key).Title, options[choice]);
                 // What another House or a discovery brings to the table has news of its own.
                 if (!Events.Brought(d.Key))
@@ -234,9 +239,9 @@ public sealed partial class Engine
     {
         breaks &= a.Relations[b.Seat] == Relation.Truce; if (a.Relations[b.Seat] != Relation.Peace && !breaks) return; // the other side was faster, or a truce was just signed
         if (breaks) BreakWord(a, b);
-        else if (!a.Cause[b.Seat] && !both) { Shame(a, Balance.WarShame); a.Mood(Color.Gold).AddLoyalty(-Balance.WarGold); }
-        string why = breaks ? $" breaks its word to {NameOf(b)}. The truce between them is over, and so is the trust of everyone who heard it sworn." : both ? $" and {NameOf(b)} have declared war on each other." : $" has declared war on {NameOf(b)}" + (b.Claiming ? " to stop their claim." : a.Cause[b.Seat] ? ". They have a just cause." : ", without a just cause.");
-        string how = breaks ? "broken" : both ? "both" : b.Claiming ? "claim" : a.Cause[b.Seat] ? "cause" : "greed";
+        else if (!a.Entitled(b.Seat) && !both) { Shame(a, Balance.WarShame); a.Mood(Color.Gold).AddLoyalty(-Balance.WarGold); }
+        string why = breaks ? $" breaks its word to {NameOf(b)}. The truce between them is over, and so is the trust of everyone who heard it sworn." : both ? $" and {NameOf(b)} have declared war on each other." : $" has declared war on {NameOf(b)}" + (b.Claiming ? " to stop their claim." : a.Entitled(b.Seat) ? ". They have a just cause." : ", without a just cause.");
+        string how = breaks ? "broken" : both ? "both" : b.Claiming ? "claim" : a.Entitled(b.Seat) ? "cause" : "greed";
         a.Cause[b.Seat] = b.Cause[a.Seat] = false;
         a.Relations[b.Seat] = b.Relations[a.Seat] = Relation.War;
         Show(HappeningKind.WarDeclared, NewsKind.War, NameOf(a) + why, attacker: a.Seat, defender: b.Seat, tale: new("") { Detail = how });
@@ -290,11 +295,10 @@ public sealed partial class Engine
             {
                 if (h.Lancer?.Id == o.Person) { Raise(h, h.Lancer, o.Office); break; }
                 var p = h.Circle.Find(x => x.Id == o.Person); if (p == null || p.Office == o.Office) break;
-                var old = h.Circle.Find(x => x.Office == o.Office); var vacated = p.Office;
+                var old = h.Circle.Find(x => x.Office == o.Office); var vacated = p.Office; if (old != null) Bind(h, p.Id, old.Id, Balance.Swapped(p, old), Balance.SwappedWhy(p, old));
                 p.AddLoyalty(Balance.AppointMood(p, o.Office)); p.Office = o.Office;
                 if (old != null)
                 {
-                    double tie = Balance.Swapped(old, o.Office, vacated); Bind(h, p.Id, old.Id, tie, tie > 0 ? "They changed places, and both are glad of it." : $"{First(p)} took the office of {o.Office} from {First(old)}.");
                     old.AddLoyalty(Balance.DisplacedMood(old, o.Office, vacated)); old.Office = vacated;
                 }
                 Tell(h, NewsKind.Politics, $"{p.Name} is now your {o.Office}." + (old != null ? $" {old.Name} becomes {vacated}." : ""), tale: new("appoint") { Who = p.Name, Whom = old?.Name ?? "", Detail = o.Office.ToString().ToLowerInvariant() });

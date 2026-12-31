@@ -292,6 +292,8 @@ public sealed class House
     public int[] TruceEnds { get; set; } = [];
     /// <summary>Just causes for war, by rival seat.</summary>
     public bool[] Cause { get; set; } = [];
+    /// <summary>Whether a war against that House would be just: because of something it did, or because there is a blood feud, for as long as it lasts.</summary>
+    public bool Entitled(int seat) => seat >= 0 && seat < Cause.Length && Cause[seat] || Heat(seat) >= Balance.BloodFeud;
     /// <summary>Turn until which informants report on each province.</summary>
     public int[] Watched { get; set; } = [];
     public int RainReady { get; set; }

@@ -50,8 +50,8 @@ public partial class HudColors : GamePanel
         float high = GetCombinedMinimumSize().Y; if (Math.Abs(Size.Y - high) > .5f) Size = new(Size.X, high);
     }
     Popover? sheet; Tile? outlook;
-    /// <summary>Opens the forecast, as a click on its button does.</summary>
-    public void Foresee() { if (IsInstanceValid(outlook) && !sheet.Showing()) outlook!.EmitSignal(BaseButton.SignalName.Pressed); }
+    /// <summary>Opens the forecast, as a click on its button does. While a Color is open its button is not there.</summary>
+    public void Foresee() { if (open is { } c) Pick(c); if (IsInstanceValid(outlook) && !sheet.Showing()) outlook!.EmitSignal(BaseButton.SignalName.Pressed); }
     /// <summary>The button beside the title that opens the forecast for the whole House.</summary>
     void Outlook(Control on)
     {

@@ -31,15 +31,34 @@ public static class Talks
     /// </summary>
     public static (Openness Mood, string Why) Truce(PlayerView v, RivalView r)
     {
+        var (mood, why) = Weigh(v, r, .85);
+        return Wary(r, mood, why);
+    }
+    /// <summary>Whoever was betrayed once refuses more often than not, whatever else speaks for a truce.</summary>
+    static (Openness Mood, string Why) Wary(RivalView r, Openness mood, string why) => r.Broken == 1 && !r.Human && mood > Openness.Doubtful ? (Openness.Doubtful, "You broke your word to them once, and they have not forgotten it.") : (mood, why);
+    /// <summary>The same for an offer that comes with a guest. For a guest they think of only half of their legions, and they also listen without a war.</summary>
+    public static (Openness Mood, string Why) Guest(PlayerView v, RivalView r)
+    {
+        double Weight(int seat, int regions) => regions + (v.Regions[v.Throne].Owner == seat ? 1 : 0); double mine = Weight(v.Seat, v.Mine.Count());
+        var (mood, why) = r.Claiming || v.Me.Claiming || r.Remembers || r.Broken > 1 || r.Human || r.Relation == Relation.War ? Weigh(v, r, .55)
+            : r.Relation == Relation.Truce ? (Openness.Eager, "The two of you have a truce already, and a guest makes it a longer one.")
+            : mine > Weight(r.Seat, r.Regions) && v.Rivals.All(x => !x.Alive || Weight(x.Seat, x.Regions) <= mine) ? (Openness.Closed, "You are the strongest House. Without a war they will not tie their hands.")
+            : .6 * Character.Of(r.Id).Trust >= .55 ? (Openness.Open, "Without a war they are in no hurry, but they like a full table.") : (Openness.Doubtful, "Without a war they are in no hurry.");
+        return Wary(r, mood, why);
+    }
+    /// <param name="share">How many of their legions they count when they compare themselves with the player.</param>
+    static (Openness Mood, string Why) Weigh(PlayerView v, RivalView r, double share)
+    {
         if (r.Claiming || v.Me.Claiming) return (Openness.Closed, "Nobody signs a truce while one of you claims the seat.");
         if (r.Remembers) return (Openness.Closed, "You broke your word to them. They will never sign again.");
         if (r.Human) return (Openness.Open, "A person leads this House. Ask them.");
+        if (r.Broken > 1) return (Openness.Closed, "They have seen what your word is worth. They will not sign again.");
         if (v.Rivals.FirstOrDefault(x => x.Alive && x.Claiming) is { } crown) return (Openness.Eager, $"The claim of House {Lore.Of(crown.Id).Name} worries them more than you do.");
         if (!v.Regions.Any(x => x.Owner == v.Seat && v.Links(x.Id).Any(l => v.Regions[l].Owner == r.Seat))) return (Openness.Eager, "You share no border, so this war brings them nothing.");
         // The same comparison that they make: their legions against what your land could throw at them.
         int houses = 1 + v.Rivals.Count(x => x.Alive), mine = v.Mine.Count(), all = mine + v.Rivals.Where(x => x.Alive).Sum(x => x.Regions);
         if (v.Difficulty == Difficulty.Fair && houses > 2 && mine * houses > 1.3 * all && r.Regions * houses <= all && v.Rivals.All(x => x.Regions <= mine)) return (Openness.Closed, "You are too far ahead. The smaller Houses stand together against you.");
-        double legions = v.Regions.Where(x => x.Owner == r.Seat).Sum(x => (double)(x.Troops ?? Threats.HiddenGarrison)), strength = legions * Balance.KnownQuality(r) / Math.Max(1, mine * 5 * Balance.TroopQuality(v.Me)) / Character.Of(r.Id).Trust;
+        double legions = v.Regions.Where(x => x.Owner == r.Seat).Sum(x => (double)(x.Troops ?? Threats.HiddenGarrison)), strength = share / .85 * legions * Balance.KnownQuality(r) / Math.Max(1, mine * 5 * Balance.TroopQuality(v.Me)) / Character.Of(r.Id).Trust;
         int wars = r.Relation == Relation.War ? 1 : 0; string blood = r.Feud ? " The feud between you can still spoil it." : "";
         return strength < .6 ? (Openness.Eager, "They are weaker than you, and they know it." + blood) : strength < .85 ? (Openness.Open, "Neither of you is clearly stronger. It can go either way." + blood) : strength < 1.15 && wars > 0 ? (Openness.Doubtful, "They feel strong enough to go on. Tired people or a second war could change that.") : (Openness.Doubtful, "They think that they are winning.");
     }

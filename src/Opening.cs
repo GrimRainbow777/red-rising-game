@@ -53,17 +53,17 @@ public partial class Opening : NoteCard
     [
         new("land", 1, "Look at your land", g => $"{GameScreen.Upper(Lore.InText(Home(g)))} is the heart of your House, dominus. Select it, and the panel on the right shows what it earns, who guards it, and who could take it.", "Show me",
             g => g.Select(Home(g), true), g => g.V.IsMine(g.Selected)),
-        new("grow", 1, "Take land first", g => "Land pays for everything, and a claim needs a lot of it. Begin with the minor Houses next door. " + (Prey(g) is { } p ? $"{GameScreen.Upper(Lore.InText(p.Id))} falls to your legions with a chance of {WindowParts.Percent(p.Odds)}." : "No attack is safe yet, so court one of them, or raise legions."), "Show me",
+        new("grow", 1, "Take land first", g => "Land pays for everything, and a claim needs a lot of it. Begin with the minor Houses next door. " + (Checker.Left(g.V, g.Orders).Command < 1 ? "Your commands are spent for now. Take back an order, or begin with this next turn." : Prey(g) is { } p ? $"{GameScreen.Upper(Lore.InText(p.Id))} falls to your legions with a chance of {WindowParts.Percent(p.Odds)}." : "No attack is safe yet, so court one of them, or raise legions."), "Show me",
             g => { if (Prey(g) is { } p) g.Get<SidePanel>().Aim(p.Id); else if (Neighbor(g) is { } n) g.Get<SidePanel>().Call(n); }, g => Given(g, o => o.Kind is OrderKind.Court or OrderKind.IronRain || o.Kind == OrderKind.March && !g.V.IsMine(o.Region))),
         new("work", 1, "Use every command", g => $"An order costs a command, and {Commands(g)}. What you do not use is lost when the turn ends. A mine or a market pays you back every turn.", "Build something",
             g => g.Get<SidePanel>().Raise(Home(g)), g => Given(g, o => o.Kind is OrderKind.Build or OrderKind.Recruit) || Checker.Left(g.V, g.Orders).Command < 1),
         new("end", 1, "Look ahead, then end the turn", g => "The forecast shows what your Colors will think, and what you will earn. Until you end the turn, you can take back every order.", "Open the forecast",
-            g => g.Get<HudColors>().Foresee(), g => g.V.Turn > 1),
-        new("danger", 2, "Guard your border", g => Weak(g) is { } w ? (g.V.Rival(w.Foe)?.Relation == Relation.War ? "" : "Peace can end on any turn. ") + $"If {g.HouseName(w.Foe)} came with everything, {Lore.InText(w.Id)} would fall with a chance of {WindowParts.Percent(w.Odds)}. A fort, more legions or a truce lowers that." : "Nobody can reach you yet, dominus. When that changes, the number beside Danger says where. A fort is cheap, and it stays.", "Show me",
-            g => g.Get<SidePanel>().Tend(Weak(g)?.Id ?? Home(g), true), g => Given(g, o => o.Kind is OrderKind.Recruit or OrderKind.OfferTruce || o.Kind == OrderKind.Build && o.Works == Works.Forts || o.Kind == OrderKind.March && g.V.IsMine(o.Region))),
+            g => g.LeaveCity(() => g.Get<HudColors>().Foresee()), g => g.V.Turn > 1),
+        new("danger", 2, "Guard your border", g => Weak(g) is { } w ? Border(g, w) : "Nobody can reach you yet, dominus. When that changes, the number beside Danger says where. A fort is cheap, and it stays.", "Show me",
+            g => g.Get<SidePanel>().Tend(Weak(g)?.Id ?? Home(g), true), g => Given(g, o => o.Kind is OrderKind.Recruit or OrderKind.OfferTruce or OrderKind.Hostage || o.Kind == OrderKind.Build && o.Works == Works.Forts || o.Kind == OrderKind.March && g.V.IsMine(o.Region))),
         new("rivals", 2, "Know your rivals", g => "You cannot fight everybody at once. Under Rivals you see what each House holds, how it looks at a truce, and why.", "Open Rivals", g => g.Open(new RivalsWindow()), g => g.Window is RivalsWindow),
         new("colors", 3, "Keep the Colors with you", g => $"A Color works for you while it is loyal or afraid. Your {Least(g)}s have the least reason to obey. A favor lasts longer than a threat.", "Show me",
-            g => g.Get<HudColors>().Show(Least(g)), g => Given(g, o => o.Kind is OrderKind.Favor or OrderKind.Intimidate or OrderKind.SetQuota or OrderKind.Relief)),
+            g => g.LeaveCity(() => g.Get<HudColors>().Show(Least(g))), g => Given(g, o => o.Kind is OrderKind.Favor or OrderKind.Intimidate or OrderKind.SetQuota or OrderKind.Relief)),
         new("laws", 3, "Choose a reform", g => "A reform is a law that lasts until the match ends, so an early one is worth the most. Every law pleases some Colors and angers others.", "Open Reforms", g => g.Open(new ReformsWindow()), g => g.Window is ReformsWindow),
         new("claim", 4, "Plan your claim early", g => $"You win when your claim stands for {WindowParts.Count(g.V.ClaimHold, "turn", "turns")}, and every rival will come to break it. The plan shows what you need, and who could reach you.", "Open the plan", g => g.Open(new ClaimWindow()), g => g.Window is ClaimWindow),
     ];
@@ -77,6 +77,10 @@ public partial class Opening : NoteCard
     /// <summary>The province that is most likely to fall this turn, and to whom. Null while nobody could take one.</summary>
     static (int Id, int Foe, double Odds)? Weak(GameScreen g) => g.V.Mine.Select(r => (r.Id, Peril.To(g, r.Id).All)).Where(x => x.All.Count > 0).Select(x => (x.Id, Worst: x.All.MaxBy(d => Math.Max(d.Chance, d.RainChance))!)).Select(x => (x.Id, Foe: x.Worst.Foe.Seat, Odds: Math.Max(x.Worst.Chance, x.Worst.RainChance)))
         .Where(x => x.Odds >= .01).OrderByDescending(x => x.Odds).Select(x => ((int, int, double)?)x).FirstOrDefault();
+    static string Border(GameScreen g, (int Id, int Foe, double Odds) w)
+    {
+        bool war = g.V.Rival(w.Foe)?.Relation == Relation.War; return $"If {(war ? "" : "peace ends and ")}{g.HouseName(w.Foe)} comes with everything, {Lore.InText(w.Id)} falls with a chance of {WindowParts.Percent(w.Odds)}. A fort, more legions or {(war ? "a truce" : "a guest at their table")} helps.";
+    }
     static Caste Least(GameScreen g) => Enum.GetValues<Caste>().MinBy(c => g.V.Me.Mood(c).Hold);
     static bool Given(GameScreen g, Func<Order, bool> such) => g.Orders.Any(such);
     static string Commands(GameScreen g) => Checker.Left(g.V, g.Orders).Command is var n && n == 1 ? "one is left" : $"{n} are left";
@@ -114,7 +118,7 @@ public partial class Opening : NoteCard
     Action? brief;
     void Farewell()
     {
-        (now, brief) = (null, null); var (col, _) = Say("That is a sound beginning, dominus. The line above your orders always names what matters most, and I will leave you a note when something is new.", Leave, "Thank you, Festus");
+        (now, brief) = (null, null); var (col, _) = Say((g.V.Mine.Count() > 1 ? "That is a sound beginning, dominus." : "That was a hard beginning, dominus, and Houses have come back from less.") + " At the start of each turn, the line above your orders names what matters most" + (Hints.Wanted(g) ? ", and I will leave you a note when something is new." : "."), Leave, "Thank you, Festus");
         col.Add(Kit.Gap(3)); var b = col.Add(Kit.Button("Thank you, Festus", Leave, look: Look.Primary)).Min(190, 34); b.SizeFlagsHorizontal = SizeFlags.ShrinkBegin; b.FocusMode = FocusModeEnum.None; card.Appear(.25f); card.Visible = true;
     }
     void Leave() { Teach.Opening = false; End(); }

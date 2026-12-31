@@ -23,6 +23,12 @@ public static class Odds
     public static double Bribe(House me, RivalView r, Person p) => -p.Feels(-Balance.BribePower(Balance.Cunning(me.Circle), Balance.Cunning(r.Circle)));
     public static double Caught(House me, RivalView r) => Math.Min(1, Balance.BribeCaught(me.Id, Balance.Cunning(me.Circle), Balance.Cunning(r.Circle), r.Reforms.Contains("quality")));
 
+    /// <summary>What a quarrel or a friendship does to the loyalty of the two, as each of them feels it. Empty when it does nothing.</summary>
+    public static string Tied(PlayerView v, Tie t, Person a, Person b)
+    {
+        double By(Person p) => p.GuestOf >= 0 ? 0 : p.Feels(Balance.TieDrift(v.Me.Id, [t], p.Id, v.Pace)); string Amount(double d) => $"{d:+0.0#;−0.0#}"; var (x, y) = (Amount(By(a)), Amount(By(b))); if (By(a) == 0 && By(b) == 0) return "";
+        return (x == y ? $"both {x}" : By(b) == 0 ? $"{WindowParts.FirstName(a)} {x}" : By(a) == 0 ? $"{WindowParts.FirstName(b)} {y}" : $"{WindowParts.FirstName(a)} {x}, {WindowParts.FirstName(b)} {y}") + " loyalty each turn";
+    }
     /// <summary>How much loyalty this person gains or loses each turn while nothing else happens.</summary>
     public static double Drift(PlayerView v, Person p)
     {

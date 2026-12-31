@@ -8,7 +8,7 @@ public sealed record RegionView(int Id, int Owner, int? Troops, int Forts, int M
 public sealed record RivalView(int Seat, HouseId Id, bool Alive, bool Human, double Standing, int Regions, Relation Relation, int TruceEnds,
     bool HasCause, bool Claiming, int ClaimTurns, int ClaimHold, World Orbit, IReadOnlyList<Person> Circle, IReadOnlyList<string> Reforms, IReadOnlyList<World> Worlds,
     int Prizes = 0, string Screens = "", int Obsidians = 0, bool Freed = false, bool Remembers = false, int Refit = 0, Person? Lancer = null, int? Crew = null,
-    double Heat = 0, string BloodWhy = "", IReadOnlyList<int>? Feuds = null)
+    double Heat = 0, string BloodWhy = "", IReadOnlyList<int>? Feuds = null, int Broken = 0)
 {
     /// <summary>There is a blood feud between this House and the player.</summary>
     public bool Feud => Heat >= Balance.BloodFeud;
@@ -81,11 +81,11 @@ public sealed class PlayerView
             return new RegionView(r.Id, r.Owner, sees ? r.Troops : null, r.Forts, r.Mines, r.Markets, feels ? r.Rising : null, r.Favor[seat], r.StrikeEnds, mine(r.Id) ? r.Cruelty : "", mine(r.Id) ? r.CrueltyEnds : 0);
         }).ToList();
         var rivals = s.Houses.Where(o => o.Seat != seat).Select(o => new RivalView(o.Seat, o.Id, o.Alive, o.Human, o.Standing,
-            s.Regions.Count(r => r.Owner == o.Seat), h.Relations[o.Seat], h.TruceEnds[o.Seat], h.Cause[o.Seat], o.Claiming, o.ClaimTurns, Balance.ClaimHold(s.Config, s.Scepter == o.Seat), o.Orbit,
+            s.Regions.Count(r => r.Owner == o.Seat), h.Relations[o.Seat], h.TruceEnds[o.Seat], h.Entitled(o.Seat), o.Claiming, o.ClaimTurns, Balance.ClaimHold(s.Config, s.Scepter == o.Seat), o.Orbit,
             // A rival's people are public. How loyal they are is not.
             o.Circle.Select(Hidden).ToList(), o.Reforms.ToList(), o.Worlds.ToList(), o.Prizes, o.ScreensUntil >= s.Turn ? o.Screens : "", o.Obsidians, o.Freed, o.Id == HouseId.Raa && o.Broken.Contains(seat),
             o.RainReady, o.Lancer == null ? null : Hidden(o.Lancer), s.Regions.Any(r => r.Owner == o.Seat && h.Watched[r.Id] >= s.Turn) ? (int)Math.Round(Balance.Crew(o) / 10) * 10 : null,
-            h.Heat(o.Seat), o.Seat < h.Feuds.Length ? h.Feuds[o.Seat].Why : "", [.. s.Houses.Where(x => x.Alive && o.Heat(x.Seat) >= Balance.BloodFeud).Select(x => x.Seat)])).ToList();
+            h.Heat(o.Seat), o.Seat < h.Feuds.Length ? h.Feuds[o.Seat].Why : "", [.. s.Houses.Where(x => x.Alive && o.Heat(x.Seat) >= Balance.BloodFeud).Select(x => x.Seat)], o.Broken.Count(x => x == seat))).ToList();
         return new PlayerView
         {
             Turn = s.Turn, Turns = s.Config.Turns, Pace = Balance.Pace(s.Config), Me = Copy(h, RealmOf(s, seat)), Regions = regions, Rivals = rivals,

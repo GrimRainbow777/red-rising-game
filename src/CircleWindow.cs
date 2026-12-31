@@ -39,9 +39,9 @@ public sealed class CircleWindow : GameWindow
         var row = body.Add(Kit.Row(2 * Gap + 1)).Min(0, 42);
         foreach (var t in V.Me.Ties)
         {
-            if (V.Me.Circle.Find(p => p.Id == t.A) is not { } a || V.Me.Circle.Find(p => p.Id == t.B) is not { } b) continue; var (icon, word, tone) = Stand(t); double drift = Balance.Between(t.Value) switch { Bond.Rift => -Balance.RiftDrift, Bond.Friends => Balance.FriendDrift, _ => 0 } * V.Pace;
+            if (V.Me.Circle.Find(p => p.Id == t.A) is not { } a || V.Me.Circle.Find(p => p.Id == t.B) is not { } b) continue; var (icon, word, tone) = Stand(t); string drift = Odds.Tied(V, t, a, b).Replace(" loyalty", "");
             var box = row.Add(new RichBox()).Grow().Tip(Told(a, b, t)); var line = box.Add(Kit.Row(10)).Quiet(); line.Add(Kit.Icon(icon, 24, tone)).Quiet(); var words = line.Add(Kit.Col(1)).Quiet().Grow().Mid();
-            var top = words.Add(Kit.Row(8)).Quiet(); top.Add(Kit.Label($"{FirstName(a)} and {FirstName(b)}", 16, Ui.Text, Ui.Semi)).Quiet(); top.Add(Kit.Label(word, 16, tone, Ui.Medium)).Quiet(); if (drift != 0) top.Add(Kit.Label($"{(a.GuestOf < 0 && b.GuestOf < 0 ? "both" : FirstName(a.GuestOf < 0 ? a : b))} {drift:+0.0#;−0.0#} each turn", 15, Ui.Dim, Ui.Cond)).Quiet();
+            var top = words.Add(Kit.Row(8)).Quiet(); top.Add(Kit.Label($"{FirstName(a)} and {FirstName(b)}", 16, Ui.Text, Ui.Semi)).Quiet(); top.Add(Kit.Label(word, 16, tone, Ui.Medium)).Quiet(); if (drift != "") top.Add(Kit.Label(drift, 15, Ui.Dim, Ui.Cond)).Quiet();
             words.Add(Kit.Label(Balance.TieWhy(a, b, t), 15, Ui.Dim, wrap: true)).Quiet();
         }
     }
@@ -51,8 +51,8 @@ public sealed class CircleWindow : GameWindow
     };
     string Told(Person a, Person b, Tie t)
     {
-        double by = Balance.TieGrowth(a, b, t.Value, V.Pace); string turn = by == 0 ? "It does not change on its own now." : $"It {(by > 0 ? "grows" : "falls")} by {Math.Abs(by):0.0#} each turn.";
-        return $"{FirstName(a)} and {FirstName(b)}\nWhat lies between them stands at {t.Value:0;−0}, from −100 to 100. {turn}\n{Balance.TieWhy(a, b, t)}\nAt {Balance.RiftAt:0;−0} two people quarrel: both lose loyalty each turn, and they may ask you to take a side. At {Balance.FriendsAt:0} they are friends: both gain loyalty, and each of them mourns when the other dies or leaves.\nEnvy for an office drives two people apart. Time brings the others together.";
+        double by = Balance.TieGrowth(a, b, t.Value, V.Pace); string turn = by == 0 ? a.GuestOf >= 0 || b.GuestOf >= 0 ? "Nothing changes between them while one of them lives with another House." : "It does not change on its own now." : $"It {(by > 0 ? "grows" : "falls")} by {Math.Abs(by):0.0#} each turn.";
+        return $"{FirstName(a)} and {FirstName(b)}\nWhat lies between them stands at {t.Value:0;−0}, from −100 to 100. {turn}\n{Balance.TieWhy(a, b, t)}\nAt {Balance.RiftAt:0;−0} two people quarrel: {(V.Me.Id == HouseId.Telemanus ? "in your House that costs no loyalty, but" : "both lose loyalty each turn, and")} they may ask you to take a side. At {Balance.FriendsAt:0} they are friends: both gain loyalty, and each of them mourns when the other dies or leaves.\nEnvy for an office drives two people apart. Time brings the others together.";
     }
 
     // ------------------------------------------------------------ one place in the gallery
@@ -191,7 +191,7 @@ public sealed class CircleWindow : GameWindow
     void Appoint(Container c, Person p, Office to, string title = "")
     {
         var old = V.Me.Circle.Find(x => x.Office == to); var (gain, loss) = Odds.Appoint(p, to, old); string tip = old == null ? $"{p.Name} takes the empty office." : $"{p.Name} and {old.Name} change places. Whoever loses an office they wanted will resent it.";
-        if (old != null && V.Me.Tie(p.Id, old.Id) is { } tie) tip += $"\nWhat lies between them goes from {tie.Value:0;−0} to {Math.Clamp(tie.Value + Balance.Swapped(old, to, p.Office), -100, 100):0;−0}.";
+        if (old != null && V.Me.Tie(p.Id, old.Id) is { } tie) tip += $"\nWhat lies between them goes from {tie.Value:0;−0} to {Math.Clamp(tie.Value + Balance.Swapped(p, old), -100, 100):0;−0}.";
         var order = new Order(OrderKind.Appoint) { Person = p.Id, Office = to }; string Strength(params Order[] orders) => Percent(Balance.TroopQuality(Hud.Ahead(V, orders).Me));
         if (to == Office.Imperator || p.Office == Office.Imperator) tip += $"\nTroop strength goes from {Strength()} to {Strength(order)}.";
         c.Add(Game.Slim(IconOf(to), title == "" ? $"Make {to}" : title, Moods(gain, old, loss), order, tip, room));

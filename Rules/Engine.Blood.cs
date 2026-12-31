@@ -55,7 +55,7 @@ public sealed partial class Engine
 
     // ---------------------------------------------------------------- the feuds between Houses
 
-    /// <summary>Adds to what lies between two Houses, or takes from it. The first sentence is told by whoever did it, the second one by the other side.</summary>
+    /// <summary>Adds to what lies between two Houses, or takes from it. The first sentence is told by whoever did it, the second one by the other side. They say what the blood is about, so a kind deed has none.</summary>
     void Blood(House by, House on, double heat, string did = "", string suffered = "")
     {
         if (by == on || S.Lesson != null) return; Remember(by); Remember(on); double before = by.Heat(on.Seat), now = Math.Clamp(before + heat, 0, 100);
@@ -68,14 +68,13 @@ public sealed partial class Engine
         }
         else TellAll(NewsKind.Politics, $"The blood feud between {NameOf(by)} and {NameOf(on)} is over.", tale: new("feud over") { By = by.Seat, On = on.Seat });
     }
-    /// <summary>Feuds cool in peace. As long as they burn, nobody needs another reason for a war.</summary>
+    /// <summary>Feuds cool in peace.</summary>
     void Feuds()
     {
         if (S.Lesson != null) return;
         foreach (var a in Alive) foreach (var b in Alive.Where(b => b.Seat > a.Seat))
         {
-            if (a.Relations[b.Seat] == Relation.War) continue; if (a.Heat(b.Seat) > 0) Blood(a, b, -Balance.BloodCools(pace));
-            if (a.Heat(b.Seat) >= Balance.BloodFeud) a.Cause[b.Seat] = b.Cause[a.Seat] = true;
+            if (a.Relations[b.Seat] != Relation.War && a.Heat(b.Seat) > 0) Blood(a, b, -Balance.BloodCools(pace));
         }
     }
     /// <summary>Somebody comes between two Houses with a feud and asks one of them to end it. That can happen in the middle of a war, and it does not end the war.</summary>
@@ -88,7 +87,8 @@ public sealed partial class Engine
     public void PayBlood(House h, Decision d)
     {
         Honor(h, 3); if (d.FromHouse < 0 || S.Houses[d.FromHouse] is not { Alive: true } foe) return;
-        Tell(foe, NewsKind.Politics, $"{NameOf(h)} has paid you the price of blood, before a White and in silver.", tale: new("blood paid") { By = h.Seat, On = foe.Seat }); Blood(h, foe, -Balance.BloodPaid, "You have paid the price of blood.", "They have paid the price of blood.");
+        foe.Credits += Balance.FeudPrice;
+        Tell(foe, NewsKind.Politics, $"{NameOf(h)} has paid you the price of blood, before a White and in silver: +{Balance.FeudPrice} credits.", tale: new("blood paid") { By = h.Seat, On = foe.Seat }); Blood(h, foe, -Balance.BloodPaid);
     }
     public void SwearBlood(House h, Decision d)
     {

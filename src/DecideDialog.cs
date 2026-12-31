@@ -255,7 +255,7 @@ public static partial class DecideDialog
             var tone = Trust(p); var x = row.Add(Kit.Col(4)).Grow(); var top = x.Add(Kit.Row(8)); top.Add(Kit.Icon("loyalty", 20, tone)); top.Add(Kit.Label(FirstName(p), 16, null, Ui.Medium).Within(150, 13)); top.Add(Kit.Label(Hud.Points(p.Loyalty), 24, tone, Ui.CondBold)); top.Add(new Meter(p.Loyalty, tone, 8, Balance.Breaking)).Grow();
             x.Add(Kit.Label(p.Trait + (p.Wants == p.Office ? $", content as {p.Office}" : $", wants to be {p.Wants}"), 15, Ui.Dim, wrap: true));
         }
-        col.Add(Kit.Label($"While they quarrel, each of them loses {Balance.RiftDrift * v.Pace:0.0#} loyalty a turn.", 15, Ui.Dim, wrap: true)); return box;
+        if (Both(v, d) is [var a, var b] && v.Me.Tie(a.Id, b.Id) is { } tie && Odds.Tied(v, tie, a, b) is not "" and var loss) col.Add(Kit.Label($"While they quarrel: {loss}.", 15, Ui.Dim, wrap: true)); return box;
     }
     /// <summary>What the kneeling stranger can do, next to those who hold the offices now.</summary>
     static Control Stranger(PlayerView v, Person p)
@@ -277,7 +277,7 @@ public static partial class DecideDialog
 
     /// <summary>By is the amount, and Who the Color it changes, or null.</summary>
     public sealed record Effect(string Icon, Color Tint, string Name, string Value, string Rest, Color Tone, double By = 0, Caste? Who = null);
-    [GeneratedRegex(@"^(?:(?<name>[A-Za-z ]+?) (?<n>[+-]\d+)(?<rest> .+)?|(?<n>[+-]\d+) (?<name>[a-z0-9-]+))$")] private static partial Regex Change();
+    [GeneratedRegex(@"^(?:(?<name>[A-Za-z ]+?) (?<n>[+-]\d+(\.\d+)?)(?<rest> .+)?|(?<n>[+-]\d+) (?<name>[a-z0-9-]+))$")] private static partial Regex Change();
 
     /// <summary>
     /// Splits a hint such as "Red loyalty +7, Gold loyalty -5" into its parts, so that each gets its icon and tone. The price is left out, because it has its own chips.
@@ -290,7 +290,7 @@ public static partial class DecideDialog
         {
             var m = Change().Match(part); if (!m.Success) { bool grave = part.StartsWith("never"), tie = part.StartsWith("the quarrel") || part.StartsWith("the feud"); list.Add(new(grave ? "warning" : tie ? wind : part.StartsWith("and time") ? "time" : "hidden", grave ? Ui.Bad : Ui.Dim, part[..1].ToUpper() + part[1..], "", "", Ui.Text)); continue; }
             string name = m.Groups["name"].Value, n = m.Groups["n"].Value; if (paid.Any(p => p.Item1 == name && p.Item2 > 0 && n == $"-{p.Item2:0}")) continue;
-            bool up = n[0] == '+', rebels = name == "the Rising" || name == "The Rising"; double by = int.Parse(n); if (!up && name == "standing") by = -Balance.Shame(me.Id, -by); if (name == "Their loyalty") by = me.Circle.MinBy(p => p.Loyalty)?.Feels(by) ?? by; else if (me.Everyone.FirstOrDefault(p => name == FirstName(p) + " loyalty") is { } one) by = one.Feels(by); var caste = Enum.GetValues<Caste>().Cast<Caste?>().FirstOrDefault(c => name.StartsWith(c + " "));
+            bool up = n[0] == '+', rebels = name == "the Rising" || name == "The Rising"; double by = double.Parse(n, System.Globalization.CultureInfo.InvariantCulture); if (!up && name == "standing") by = -Balance.Shame(me.Id, -by); if (name == "Their loyalty") by = me.Circle.MinBy(p => p.Loyalty)?.Feels(by) ?? by; var caste = Enum.GetValues<Caste>().Cast<Caste?>().FirstOrDefault(c => name.StartsWith(c + " "));
             list.Add(new(caste is { } c ? c.ToString()!.ToLowerInvariant() : rebels ? "rising" : name switch { "credits" => "credits", "helium-3" => "helium", "influence" => "influence", "standing" => "standing", "legions" => "legion", _ => "loyalty" },
                 caste is { } t ? Ui.Of(t) : rebels ? Ui.RebelRed.Lightened(.2f) : Ui.Dim, name[..1].ToUpper() + name[1..], $"{by:+0.#;−0.#}", m.Groups["rest"].Value, name.EndsWith("fear") ? Ui.Warn : up != rebels ? Ui.Good : Ui.Bad, by, caste));
         }

@@ -59,7 +59,7 @@ public partial class MapStage
         var chosen = Choose(what); if (chosen.Count == 0) { then(); return; } foreach (var a in chosen) a.Reels?.Reels[0].Ready();
         after = then; heard = false; home = Current; homeZoom = ZoomTo; homeAt = (lon.To, lat.To); peak = Peak(chosen); unseen = what.Count - chosen.Count; foreach (var a in chosen) program.Enqueue(a);
         foreach (var a in chosen) if (a.Before is { } o) was.TryAdd(a.What.Region, o);
-        hover = Hot.None; grip = Grip.None; dragging = false; if (panX.X != 0 || panY.X != 0) { panning = true; panX.To = panY.To = 0; } PaintOwners(); live.Begin(View, chosen.Count); told = -1; NextAct(); travel -= live.Before;   // the camera sets out while the sign of the HC still stands on the screen
+        hover = Hot.None; grip = Grip.None; dragging = false; if (!Settings.Steady && (panX.X != 0 || panY.X != 0)) { panning = true; panX.To = panY.To = 0; } PaintOwners(); live.Begin(View, chosen.Count); told = -1; NextAct(); travel -= live.Before;   // the camera sets out while the sign of the HC still stands on the screen
     }
     /// <summary>Ends the playback at once and shows how things stand now.</summary>
     public void Skip() { if (Playing) Finish(true); }
@@ -99,7 +99,7 @@ public partial class MapStage
         }
         // One film in each turn is enough, or somebody has to sit still for too long: a Triumph, or else a duel, or else the greatest battle of the player. Whoever wants the ceremony before every Iron Rain gets that one first. Everything else stays on the map.
         if (Retold) { if (View!.Me.RainReady > 0) blessed.Add(View.Seat); }
-        else foreach (int i in Enumerable.Range(0, all.Count).Where(i => all[i].Weight >= 60 && Rank(all[i]) > 0).OrderByDescending(i => Rank(all[i]))) if (Screened(all[i], out var scene) && Script(all[i].What) is { } script) { screened.Add(scene); all[i] = all[i] with { Reels = script }; break; }
+        else foreach (int i in Enumerable.Range(0, all.Count).Where(i => all[i].Weight >= 60 && Rank(all[i]) > 0).OrderByDescending(i => Rank(all[i]))) if (Screened(all[i], out var scene) && Script(all[i].What) is { } script) { if (screened!.Add(scene)) Settings.Filmed(Match, screened); all[i] = all[i] with { Reels = script }; break; }
         float Rank(Act a) => a.What.Kind switch { HappeningKind.IronRain when Settings.Rite == Ceremony.Always && a.What.Attacker == View!.Seat => 500 + a.Weight, HappeningKind.Triumph => 400, HappeningKind.Duel => 300, HappeningKind.IronRain => 120 + a.Weight, HappeningKind.Battle or HappeningKind.Fleet when a.Space => a.Weight, _ => 0 };
         // The film is always shown. The longer it is, the less is shown beside it.
         var chosen = all.Where(a => a.Film).ToList(); float most = chosen is [var film] ? Math.Clamp(Budget + 14 - film.Length, 3, Budget - 4) : Budget;
@@ -117,17 +117,17 @@ public partial class MapStage
         }
     }
 
-    /// <summary>The scenes that each player has already seen as a film in this match.</summary>
-    readonly HashSet<(int Seat, string Scene)> screened = [];
+    /// <summary>The match on the map, and the scenes that each player has already seen as a film in it.</summary>
+    public string Match = ""; HashSet<string>? screened;
     /// <summary>
     /// Whether this one becomes a film. The same scene again and again only keeps the player from the map, so by default each kind is filmed once in a match.
-    /// The fall of the throne and the death of one's own champion are never routine. Whoever wants the ceremony before every Iron Rain gets it every time.
+    /// An Iron Rain that takes the throne and the death of one's own champion are never routine. Whoever wants the ceremony before every Iron Rain gets it every time.
     /// </summary>
-    bool Screened(Act a, out (int, string) key)
+    bool Screened(Act a, out string key)
     {
-        var h = a.What; int me = View!.Seat; bool rite = h.Kind == HappeningKind.IronRain && h.Attacker == me && Settings.Rite == Ceremony.Always; if (Settings.Show == Films.Never) { key = default; return false; }
-        key = (me, h.Kind + h.Kind switch { HappeningKind.IronRain => h.Attacker == me ? " ours" : "", HappeningKind.Fleet => " " + h.Detail.Split(' ')[0], HappeningKind.Battle => a.Space ? " space" : "", HappeningKind.Duel => h.Detail.EndsWith("death") ? " death" : "", _ => "" });
-        bool great = h.Region == View.Throne && h.Success && h.Kind is HappeningKind.Battle or HappeningKind.IronRain || h.Kind == HappeningKind.Duel && h.Detail.EndsWith("death") && (h.Success ? h.Defender : h.Attacker) == me;
+        var h = a.What; int me = View!.Seat; bool rite = h.Kind == HappeningKind.IronRain && h.Attacker == me && Settings.Rite == Ceremony.Always; if (Settings.Show == Films.Never) { key = ""; return false; }
+        screened ??= Settings.Filmed(Match); key = $"{me} {h.Kind}" + h.Kind switch { HappeningKind.IronRain => h.Attacker == me ? " ours" : "", HappeningKind.Fleet => " " + h.Detail.Split(' ')[0], HappeningKind.Battle => a.Space ? " space" : "", HappeningKind.Duel => h.Detail.EndsWith("death") ? " death" : "", _ => "" }; key = key.ToLowerInvariant();
+        bool great = h.Region == View.Throne && h.Success && h.Kind == HappeningKind.IronRain || h.Kind == HappeningKind.Duel && h.Detail.EndsWith("death") && (h.Success ? h.Defender : h.Attacker) == me;
         return !screened.Contains(key) || rite || great || Settings.Show == Films.Always;
     }
 
@@ -144,18 +144,20 @@ public partial class MapStage
     }
     void Direct(float dt)
     {
-        shake = Math.Max(0, shake - dt * 1.6f); dusk = MapGeo.Damp(dusk, act == null || !arrived || act.Length - actTime < .25f ? 0 : act.Film ? .30f : act.What.Kind switch { HappeningKind.IronRain => .60f, HappeningKind.Battle => act.Space ? .30f : .16f, HappeningKind.Claimed => .42f, HappeningKind.Uprising => act.What.Mood == Uprising.Strike ? .55f : .34f, HappeningKind.Base => .40f, HappeningKind.Docks or HappeningKind.Praetorians or HappeningKind.Hostage or HappeningKind.Truth => .30f, HappeningKind.Screens or HappeningKind.Mines or HappeningKind.Oath => .38f, _ => 0 }, 9, dt); if (act == null) { blaze.W = MapGeo.Damp(blaze.W, 0, 5, dt); return; }
+        shake = Math.Max(0, shake - dt * 1.6f); dusk = MapGeo.Damp(dusk, act == null || !arrived || Afar || act.Length - actTime < .25f ? 0 : act.Film ? .30f : act.What.Kind switch { HappeningKind.IronRain => .60f, HappeningKind.Battle => act.Space ? .30f : .16f, HappeningKind.Claimed => .42f, HappeningKind.Uprising => act.What.Mood == Uprising.Strike ? .55f : .34f, HappeningKind.Base => .40f, HappeningKind.Docks or HappeningKind.Praetorians or HappeningKind.Hostage or HappeningKind.Truth => .30f, HappeningKind.Screens or HappeningKind.Mines or HappeningKind.Oath => .38f, _ => 0 }, 9, dt); if (act == null) { blaze.W = MapGeo.Damp(blaze.W, 0, 5, dt); return; }
         // The way to a film can be long, and nobody should look at a silent map. Whoever skips the film on the way hears at once how it ended.
         if (act.Film && !filming && reel < 0) { if (actTime >= Lead + act.Reels!.Length - .01f) live.Outcome(); else if (act.Reels.Reels[0].Words(0) is var (head, text)) live.Caption(head ?? "", text ?? "", 0); }
         if (!arrived)
         {
             travel += dt; if (travel > 5) { NextAct(); return; }   // whatever keeps the camera, the player must not wait for it
             if (trip != null || act.Placed && Current != act.World || travel < (act.Placed ? Travel : .15f) || act.Placed && surface && ids == null && travel < 3) return;
-            arrived = true; if (act.What.Kind == HappeningKind.IronRain && !act.Film) Arm(act.What);
+            arrived = true; if (act.What.Kind == HappeningKind.IronRain && !act.Film && !Afar) Arm(act.What);
             if (act.Placed && !Settings.Steady) ZoomTo = Flat || !surface || Lore.Regions[act.What.Region].Satellite || act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet ? 1 : act.What.Kind == HappeningKind.IronRain ? 1.55f : 1.25f;
         }
         actTime += dt * act.Pace; live.Clock(told, actTime / act.Length); if (act.Film) RunFilm(dt); if (!turned && actTime >= act.Turn) Change(); Burn(dt); if (actTime >= act.Length) NextAct();
     }
+    /// <summary>Whether the running act is an Iron Rain on a world that is not on the screen, because the camera stays where it is. Then nothing burns here.</summary>
+    bool Afar => act is { What.Kind: HappeningKind.IronRain, Film: false, Placed: false };
     /// <summary>The province of the running act goes over to its new owner.</summary>
     void Change()
     {
@@ -199,7 +201,7 @@ public partial class MapStage
         }
     }
     /// <summary>How loud the marker of a province may be. During an Iron Rain everything but the target falls back.</summary>
-    float Loud(int region) => act is { What.Kind: HappeningKind.IronRain, Film: false } && arrived && region != act.What.Region ? .30f : 1;
+    float Loud(int region) => act is { What.Kind: HappeningKind.IronRain, Film: false } && arrived && !Afar && region != act.What.Region ? .30f : 1;
 
     readonly Rect2[] aired = new Rect2[3];
     /// <summary>
@@ -324,7 +326,7 @@ public partial class MapStage
     /// <summary>The light on the ground below an Iron Rain, and the shaking of its impacts.</summary>
     void Burn(float dt)
     {
-        float to = 0; if (act is { What.Kind: HappeningKind.IronRain, Film: false } && arrived)
+        float to = 0; if (act is { What.Kind: HappeningKind.IronRain, Film: false } && arrived && !Afar)
         {
             var r = Lore.Regions[act.What.Region]; var u = Projection.Unit(MapGeo.Rad(r.Lat), Meridian(r)); blaze.X = u.X; blaze.Y = u.Y; blaze.Z = u.Z; to = MapGeo.Smooth(.8f, 2.0f, actTime) * MapGeo.Smooth(act.Length, act.Length - .35f, actTime) * (r.Satellite ? 0 : 1); to *= .85f + .15f * MathF.Sin(actTime * 47) * MathF.Sin(actTime * 31);
             foreach (var d in drops) if (d.At <= actTime && d.At > actTime - dt) shake = Math.Min(1, shake + .07f * d.Size);

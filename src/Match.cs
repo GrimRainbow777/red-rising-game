@@ -19,6 +19,8 @@ public interface IMatch
     bool Submit(int seat, IReadOnlyList<Order> orders);
     /// <summary>How things stood when the last person at this computer lost everything in the turn that was just handed in, or null. The match itself has gone on to its end by then.</summary>
     PlayerView? Fall { get; }
+    /// <summary>Tells this match from every other one that is played on this computer.</summary>
+    string Mark { get; }
 }
 
 /// <summary>What the menu shows about one save. Without a Config it cannot be opened, and Problem says why.</summary>
@@ -40,6 +42,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
     public IReadOnlyList<int> HumanSeats => engine.S.Houses.Where(h => h.Human && (h.Alive || engine.S.Over)).Select(h => h.Seat).ToList();
     public PlayerView View(int seat) { Portrait.Cast(engine.S); return engine.View(seat); }
     public PlayerView? Fall { get; private set; }
+    public string Mark => $"{engine.S.Config.Seed}";
     /// <summary>How far the tutorial has come, or null in every other match.</summary>
     public Lesson? Lesson => engine.S.Lesson;
     /// <summary>The tutorial prepares its lessons with this. No other match may be touched.</summary>

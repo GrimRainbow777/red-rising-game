@@ -39,7 +39,7 @@ public static class Pacts
         const string title = "Offer a guest for a truce"; if (g.Orders.Find(o => o.Kind == OrderKind.Hostage && o.House == r.Seat) is { } sent) return g.Order("guest", $"{First(g, sent.Person)} goes to {g.HouseName(r.Seat)}", "", sent);
         if (Checker.Pledged(g.V, r) || g.V.Me.Circle.Any(p => p.GuestOf >= 0)) return null;
         var orders = g.V.Me.Circle.Select(p => new Order(OrderKind.Hostage) { House = r.Seat, Person = p.Id }).ToList(); string? no = orders.Count == 0 ? "Nobody is there to go." : orders.Any(o => g.Why(o) == null) ? null : g.Why(orders[0]);
-        return new ActionRow("guest", title, g.Asked(r) ? Sent : $"{Would(Talks.Truce(g.V, r).Mood, r.Human)}. One of yours goes", orders.Count == 0 ? default : Balance.PriceOf(g.V.Me, orders[0]), no, (g.Asked(r) ? Again : "") + $"Somebody from your inner circle lives with them as a pledge of peace, and the truce lasts until turn {Ends(g.V, r)}. {Talks.Truce(g.V, r).Why}\nWhoever breaks such a truce pays far more for it.", () => Choose(g, r), g);
+        var (mood, why) = Talks.Guest(g.V, r); return new ActionRow("guest", title, g.Asked(r) ? Sent : $"{Would(mood, r.Human)}. One of yours goes", orders.Count == 0 ? default : Balance.PriceOf(g.V.Me, orders[0]), no, (g.Asked(r) ? Again : "") + $"Somebody from your inner circle lives with them as a pledge of peace, and the truce lasts until turn {Ends(g.V, r)}. {why}\nWhoever breaks such a truce pays far more for it.", () => Choose(g, r), g);
     }
     static string First(GameScreen g, int id) => g.PersonName(id).Split(' ')[0];
     static int Ends(PlayerView v, RivalView r) => Math.Min(v.Turns, v.Turn + 1 + Balance.GuestTruce(v.Turns, r.Id));

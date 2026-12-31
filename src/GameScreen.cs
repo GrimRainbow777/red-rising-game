@@ -44,7 +44,7 @@ public partial class GameScreen : Control
     public override void _Ready()
     {
         var humans = Match.HumanSeats; V = Match.View(humans[0]); if (V.Over) V = Match.View(Best(V, humans)); Seat = V.Seat; Ui.Accent = Ui.Ink(V.Me.Id); Theme = Kit.MakeTheme();
-        Map = this.Add(new MapStage { Flat = Settings.Flat && Match.Lesson == null, Retold = Match.Kept > 0, Shelf = () => Folded }).Fill(); Map.Picked += r => Select(r); Map.Visit += EnterCity; Map.WorldChanged += Moved; city = this.Add(new CityStage { Visible = false }).Fill(); city.Left += OnLeft;
+        Map = this.Add(new MapStage { Flat = Settings.Flat && Match.Lesson == null, Retold = Match.Kept > 0, Match = Match.Mark, Shelf = () => Folded }).Fill(); Map.Picked += r => Select(r); Map.Visit += EnterCity; Map.WorldChanged += Moved; city = this.Add(new CityStage { Visible = false }).Fill(); city.Left += OnLeft;
         layer = this.Add(new Control()).Fill().Quiet(); Hc.Warm();
         int foot = Edge * 2 + BottomHeight;
         Place(new HudTop(), 0, 0, 1, 0, 0, 0, 0, TopHeight);

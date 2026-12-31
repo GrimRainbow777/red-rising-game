@@ -54,7 +54,7 @@ public static partial class Balance
         return t.Why != "" ? t.Why : BothWant(a, b) ? $"Both want to be {a.Wants}." : Envies(a, b) ? "Each would rather have the office of the other." : "Neither stands in the way of the other.";
     }
     /// <summary>What time does to it each turn: envy eats away at it, and those who want nothing from each other grow closer.</summary>
-    public static double TieGrowth(Person a, Person b, double tie, double pace) => Rivals(a, b) ? tie > -70 ? -1.5 * pace : 0 : tie < 60 ? pace : 0;
+    public static double TieGrowth(Person a, Person b, double tie, double pace) => a.GuestOf >= 0 || b.GuestOf >= 0 ? 0 : Rivals(a, b) ? tie > -70 ? -1.5 * pace : 0 : tie < 60 ? pace : 0;
     /// <summary>The ties of a House as they will be when this turn is over, if nobody does anything about them. Whoever lives elsewhere as a guest is out of it.</summary>
     public static List<Tie> Grown(House h, double pace) => [.. h.Ties.Select(t =>
     {
@@ -70,8 +70,14 @@ public static partial class Balance
     }
     /// <summary>What a reward does to the ties between whoever got it and those who had to watch.</summary>
     public static double WatchedReward(Person watching) => watching.Trait == Trait.Proud ? -7 : -3;
-    /// <summary>What it does to two people when they change places. Being pushed out of an office that one wanted is not forgiven soon.</summary>
-    public static double Swapped(Person old, Office lost, Office given) => given == old.Wants ? 30 : old.Wants == lost ? -30 : -8;
+    /// <summary>What it does to two people when they change places, whichever of them the order names. Being pushed out of an office that one wanted is not forgiven soon.</summary>
+    public static double Swapped(Person a, Person b) => a.Wants == a.Office || b.Wants == b.Office ? -30 : a.Wants == b.Office && b.Wants == a.Office ? 30 : -8;
+    /// <summary>The same in one sentence. The one who had to give up more is named last.</summary>
+    public static string SwappedWhy(Person a, Person b)
+    {
+        static string First(Person p) => p.Name.Split(' ')[0]; if (Swapped(a, b) > 0) return "They changed places, and both are glad of it.";
+        var (took, lost) = a.Wants == a.Office && b.Wants != b.Office ? (b, a) : (a, b); return $"{First(took)} took the office of {lost.Office} from {First(lost)}.";
+    }
     /// <summary>What a won duel is worth between the champion and everybody else at the table.</summary>
     public const double DuelPride = 6;
     /// <summary>Loyalty lost by whoever loses a friend: to death, and to another House.</summary>

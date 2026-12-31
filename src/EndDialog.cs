@@ -65,7 +65,7 @@ public static class EndDialog
         Label Number(Container to, string text, int size, Color color, Font font) { var l = to.Add(Kit.Label(text, size, color, font)).Quiet().Min(wide); l.HorizontalAlignment = HorizontalAlignment.Right; return l; }
         c.Add(Kit.Heading("How the Senate counted", "")); var head = c.Add(Kit.Pad(12, 6, 14, 6)).Add(Kit.Row(0)); head.Add(Kit.Label("House", 14, Ui.Dim, Ui.Cond)).Grow().SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         void Head(string name, string worth, string tip) { var box = head.Add(new RichBox()).Tip(tip); var col = box.Add(Kit.Col(-2)).Quiet(); Number(col, name, 14, Ui.Dim, Ui.Cond); Number(col, worth, 13, Ui.Mute, Ui.Cond); }
-        foreach (var p in shown) Head(p.Name, p.Worth, $"{p.About}\n{Rule(p.Name, v)}"); Head("Score", "in all", "Score\nAll parts together. After the last turn the highest one wins, unless somebody has taken the seat before.");
+        foreach (var p in shown) Head(p.Name, p.Worth, $"{p.About}\n{Rule(p.Name, v)}"); Head("Score", "in all", "Score\nAll parts together. After the last turn the highest one wins, unless somebody has taken the seat before. Between equal scores the higher standing decides.");
         int place = 0, crest = rows.Count > 4 ? 38 : 50;   // few Houses get larger rows, so that the table is as high as the chart beside it
         foreach (var r in rows)
         {
@@ -93,7 +93,7 @@ public static class EndDialog
         var alive = rows.Where(r => r.Alive).OrderByDescending(r => r.Score).ToList(); if (alive.Count < 2) return seat; var top = v.Winner >= 0 ? rows[0] : alive[0]; var mine = alive.Find(r => r.Seat == v.Seat); var other = !shared && mine != null && mine != top ? mine : alive.First(r => r != top);
         double gap = top.Score - other.Score; string Name(Row r) => r.Seat == v.Seat && !shared ? "you" : g.HouseName(r.Seat); var most = parts.Select(p => (p.About, By: p.Of(top.Parts) - p.Of(other.Parts))).Where(x => x.By != 0).OrderByDescending(x => Math.Abs(x.By)).Take(3).Select(x => $"{(x.By > 0 ? "+" : "−")}{Math.Abs(x.By)} for {char.ToLower(x.About[0])}{x.About[1..]}").ToList();
         string who = GameScreen.Upper(Name(top)), far = $"{Math.Abs(gap):0} {(Math.Abs(gap) == 1 ? "point" : "points")}"; bool you = who == "You";
-        return seat + (gap == 0 ? $"{who} and {Name(other)} had the same score" : $"{who} {(you ? "were" : "was")} {far} {(gap > 0 ? "ahead of" : "behind")} {Name(other)}") + (most.Count == 0 ? "." : $": {string.Join(", ", most)}.");
+        return seat + (gap == 0 ? $"{who} and {Name(other)} had the same score" : $"{who} {(you ? "were" : "was")} {far} {(gap > 0 ? "ahead of" : "behind")} {Name(other)}") + (most.Count == 0 ? "." : $": {string.Join(", ", most)}.") + (gap == 0 && v.Outcome == Outcome.Standing ? " Between equal scores the higher standing decides." : "");
     }
 
     static void Story(VBoxContainer c, GameScreen g)

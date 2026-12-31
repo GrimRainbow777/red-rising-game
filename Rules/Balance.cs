@@ -71,7 +71,7 @@ public static partial class Balance
             OrderKind.Reward => new(1, Credits(10), 0, R(4 * inf)),
             OrderKind.Suborn => new(1, 0, 0, R(14 * inf)),
             OrderKind.Duel => new(1, 0, 0, R(8 * inf)),
-            OrderKind.DeclareWar => new(0, 0, 0, o.Choice == BreakTruce ? R(BreakPrice * inf) : o.House >= 0 && o.House < me.Cause.Length && me.Cause[o.House] ? 0 : R(10 * inf)),
+            OrderKind.DeclareWar => new(0, 0, 0, o.Choice == BreakTruce ? R(BreakPrice * inf) : me.Entitled(o.House) ? 0 : R(10 * inf)),
             OrderKind.Sell => new(0, 0, o.Amount),
             OrderKind.Buy => new(0, Math.Ceiling(o.Amount * BuyPrice(me))),
             OrderKind.OfferTruce => new(0, 0, 0, R(5 * inf)),
