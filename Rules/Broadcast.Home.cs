@@ -102,6 +102,14 @@ The glove is on its way | From {Me}, for {D}, with a card. There are only two an
 Will {D} bend down? | {Me} has challenged them. The marble is being washed, the White has been sent for, and I have not slept, and I do not mean to.
 Mark the evening, darlings | {Me} has asked {D} for a dance, and I do not mean a waltz. I shall be in the first row, where one gets wet.
 
+[truce sent] Society treaty table,amarant 28 | A letter for {d}
+@
+{Me} holds out a hand | It is meant for {D}, and there is a pen in it. By tomorrow we shall know whether anybody takes it.
+The envoy has arrived | {D} has given him a chair, a glass of water and no answer. {Me} will have to wait until tomorrow.
+One night to think | {D} has the offer of {Me} on the table. The lamps are still on, and somebody is walking up and down.
+The good pen is out | {Me} has asked {D} for a truce. The ink is fresh, the table is long, and the guns have not been told.
+A long letter to {d} | {Me} has written it by hand. It says truce four times and please only once. The answer is expected tomorrow.
+
 [truce void] Society treaty table 26 | No truce with {d}
 @
 The pens stay dry | {Me} and {D} had nearly agreed. Then the word throne was said, and somebody screwed the cap back on the ink.
@@ -234,7 +242,7 @@ Giants for {Me} | Another band has come down from the ice. The barracks have rai
 {Me} is building bigger beds | The Obsidians are here. They kneel when they see gold, and then I can look them in the eye.
 The ice sends its children | They have never seen a city. They have been given a flag of {Me}, an axe, and a wide space on the parade ground.
 
-[crew gone] Legions fleet harrow 30 | A captured ship flies home
+[crew gone] Legions ships harrow 30 | A captured ship flies home
 @
 One ship less for {Me} | It was a captured one. The Blues put out its lights and flew home. They left a note with the exact weight of the ship.
 Somebody took the flagpole too | A captured ship has left {Me} in the night. The crew had never unpacked, I am told. That is the sort of thing one should look into.

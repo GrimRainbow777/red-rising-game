@@ -103,6 +103,8 @@ public sealed class Person
     public int GuestOf { get; set; } = -1;
     /// <summary>A lancer without a name who knelt to the House in public, and comes from no family that anybody knows.</summary>
     public bool Sworn { get; set; }
+    /// <summary>The portrait that the screen has given this person for the whole match, or null before anybody has seen them. The rules never read it, see Portrait.Cast.</summary>
+    public string? Face { get; set; }
     /// <summary>What a change of loyalty comes to for this person. The proud feel every loss more.</summary>
     public double Feels(double d) => d < 0 && Trait == Trait.Proud ? d * 1.6 : d;
     public void AddLoyalty(double d) => Loyalty = Math.Clamp(Loyalty + Feels(d), 0, 100);

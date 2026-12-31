@@ -402,7 +402,7 @@ Free trade under {A} | The Silver Charter is law. I would tell you how happy my 
 {A} is counting | Every household, every bed, every spoon. The Copper Census is for your own good, and so is the fine.
 Please stay at home tonight | A Copper from {A} will knock. Have your Sigils ready, and somebody who can say who else sleeps there.
 
-[reform sect] Legions fleet harrow 42 | Blue Sect Privileges of {A}
+[reform sect] Legions ships harrow 42 | Blue Sect Privileges of {A}
 @ours loved
 {A} honors its Blues | They fly us through the dark and never complain. Now their sects may judge their own. The fleet has turned on all its lights to say thank you.
 @ours

@@ -252,7 +252,9 @@ public partial class Guide : Control
         // New words may need a frame until they know how they break. Nobody has to see that.
         var size = card.GetCombinedMinimumSize(); bool ready = size.Y < Tallest; card.Modulate = new(1, 1, 1, ready ? 1 : 0); if (!ready) return; card.Size = size; var screen = g.Size; const float edge = GameScreen.Edge; Vector2 want;
         Rect2 Fit(Vector2 p) => new(new Vector2(Math.Clamp(p.X, edge, Math.Max(edge, screen.X - edge - size.X)), Math.Clamp(p.Y, edge, Math.Max(edge, screen.Y - edge - size.Y))), size);
-        if (g.Busy) want = Fit(new(edge, (aim?.GetCenter().Y ?? screen.Y / 2) - size.Y / 2)).Position;
+        // A question has its speaker on the left, and the face begins below the upper corner.
+        if (g.Busy && g.Window == null) want = new(edge, edge);
+        else if (g.Busy) want = Fit(new(edge, (aim?.GetCenter().Y ?? screen.Y / 2) - size.Y / 2)).Position;
         // A city is there to be looked at.
         else if (step!.Bright) want = Fit(new(edge, g.Get<HudOrders>().Position.Y - 12 - size.Y)).Position;
         else

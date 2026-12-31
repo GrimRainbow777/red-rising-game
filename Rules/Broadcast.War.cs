@@ -313,7 +313,7 @@ A gap on the map of {W} | It used to be one color. Now somebody has spilled some
 {Me} no longer rules all of {W} | It was a lovely time, and it is over. The bankers were the first to notice, as always.
 The whole world, nearly | {Me} holds most of {W}. The word most is new, and it was not chosen by {Me}.
 
-[fleet] Legions fleet harrow 14 | Fleet of {A} over {W}
+[fleet] Legions ships harrow 14 | Fleet of {A} over {W}
 @ours loved
 The sails of {A} over {W} | They have no sails, of course, but who would not say so. A noble sight, and it can be seen without a glass after dark.
 {W} looks up to {A} | Engines burning like a second Sun. The fleet of {A} has come to {W}, and {W} has washed its windows.
@@ -429,7 +429,7 @@ A song from the engine room | {A} spoke, and below decks they began to sing. The
 @ours
 {A} asked, and the crews came | Over {W} the ships of {D} fell apart from the inside. {A} had spoken to the people in the engine rooms. Our Golds are not amused.
 {A} talks to stokers | It has won the sky over {W} that way. The old families would have preferred a decent battle with decent losses.
-@onus bent > Legions fleet harrow
+@onus bent > Legions ships harrow
 Technical fault on our ships | The loudspeakers. {Me} has pulled the fleet back from {W} to have them removed.
 Shore leave for the whole fleet | The crews of {Me} had asked for it, all at once, and with tools in their hands. So the ships over {W} have been given a rest.
 @onus

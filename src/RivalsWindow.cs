@@ -159,7 +159,7 @@ public sealed class RivalsWindow : GameWindow
     void War(Container c, RivalView r)
     {
         var declare = new Order(OrderKind.DeclareWar) { House = r.Seat };
-        if (r.Relation == Relation.War) c.Add(Game.Row("truce", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Balance.TruceTurns(V.Turns)} turns. If they refuse, the war goes on and nothing else is lost."));
+        if (r.Relation == Relation.War) c.Add(Game.Row("truce", "Offer a truce", Game.Truce(r).Effect, new Order(OrderKind.OfferTruce) { House = r.Seat }, Game.Truce(r).Tip));
         else if (r.Relation == Relation.Truce) c.Add(Game.Dressed(Game.Break(r)));
         else c.Add(Game.Row("war", "Declare war", r.HasCause ? "You have a just cause" : $"Standing −{Balance.Shame(V.Me.Id, Balance.WarShame):0}, Golds −{Balance.WarGold:0}", declare, r.HasCause ? "Nobody will blame you, so you lose no standing and no loyalty with your Golds." : "You have no just cause. The Society will think less of you, and so will your Golds. If they declare war on you in the same turn, nobody is blamed.", Ui.Bad));
         if (Game.Pledge(r) is { } pledge) c.Add(Game.Dressed(pledge)); else c.Add(Kit.Pad(RowButton.Air, 9, 0, 0)).Add(Kit.Label(r.Relation == Relation.Peace ? "Neither side can attack before that." : Bond(r).Text, 14, Ui.Dim, wrap: true));
