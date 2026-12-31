@@ -51,7 +51,7 @@ public sealed class ClaimWindow : GameWindow
     PlayerView V => Game.V;
     public override string Title => V.Me.Claiming ? "Your claim" : "Plan your claim";
     public override string Icon => "claim";
-    public override Vector2 Size => new(1120, 760);
+    public override Vector2 Size => new(1160, 850);
     Order? Planned => Game.Orders.Find(o => o.Kind == OrderKind.PressClaim);
 
     public override void Build(Container body)

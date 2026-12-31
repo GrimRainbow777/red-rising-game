@@ -60,6 +60,7 @@ static class Measure
             var c = Config((ulong)(70000 + i), turns, houses, d, map, true); c.Seats.RemoveAll(s => s.House == me); c.Seats.Insert(0, new Seat(me, true)); while (c.Seats.Count > houses) c.Seats.RemoveAt(c.Seats.Count - 1); int throne = -1; var held = new Dictionary<int, int>();
             var e = Person(c, who, (x, _) =>
             {
+                foreach (var ask in x.S.Houses[0].Decisions) Add(ask.Key is "quarrel" or "feud" ? "asked about a " + ask.Key : Events.Special(ask.Key) && !Events.Brought(ask.Key) ? "asked about an earlier answer" : "asked about something else", true); foreach (var news in x.S.Houses[0].News.Where(l => l.Turn == x.S.Turn - 1 && l.Tale?.Tag is "feud" or "feud over")) Add(news.Tale!.Tag == "feud" ? "feuds that began, anywhere" : "feuds that ended, anywhere", true);
                 throne = Lore.Throne(x.S.Regions.Count); foreach (var h in x.S.Houses)
                 {
                     if (h.Claiming && !held.ContainsKey(h.Seat)) Add("claims", h.Seat == 0); if (h.Claiming) held[h.Seat] = h.ClaimTurns;

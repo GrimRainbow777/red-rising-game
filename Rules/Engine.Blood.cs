@@ -78,10 +78,10 @@ public sealed partial class Engine
             if (a.Heat(b.Seat) >= Balance.BloodFeud) a.Cause[b.Seat] = b.Cause[a.Seat] = true;
         }
     }
-    /// <summary>Somebody comes between two Houses with a feud and asks one of them to end it.</summary>
+    /// <summary>Somebody comes between two Houses with a feud and asks one of them to end it. That can happen in the middle of a war, and it does not end the war.</summary>
     bool Peacemaker(House h)
     {
-        var foe = Alive.Where(x => x != h && h.Heat(x.Seat) >= Balance.BloodFeud && h.Relations[x.Seat] != Relation.War && h.Feuds[x.Seat].Quiet <= S.Turn).MaxBy(x => h.Heat(x.Seat));
+        var foe = Alive.Where(x => x != h && h.Heat(x.Seat) >= Balance.BloodFeud && h.Feuds[x.Seat].Quiet <= S.Turn).MaxBy(x => h.Heat(x.Seat));
         if (foe == null || !rng.Chance(Balance.FeudChance(pace))) return false;
         h.Feuds[foe.Seat].Quiet = foe.Feuds[h.Seat].Quiet = S.Turn + Balance.FeudRest(pace); h.Decisions.Add(new Decision { Id = S.NextId++, Key = "feud", FromHouse = foe.Seat }); return true;
     }

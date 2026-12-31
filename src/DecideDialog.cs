@@ -149,8 +149,12 @@ public static partial class DecideDialog
         if (rival != null && d.Key != "feud") return rival.Circle.FirstOrDefault(p => p.Office == Office.Politico) is { } envoy ? Portrait.Of(envoy, rival.Id, size, Temper.Doubtful) : null;
         if (d.Key == "feud") return Portrait.Of("white", 2, size, Temper.Doubtful); if (d.Someone is { } stranger) return Portrait.Stranger(stranger, size);
         return d.Key == "ambition" && restless != null ? Portrait.Of(restless, v.Me.Id, size) : Brings(d.Key) is { } w ? Portrait.Of(w.Color, Other(w.Color), size, w.Mood) : null;
-        // Nobody comes with the face of somebody who has knelt to this House.
-        int Other(string color) => Enumerable.Range(d.Id + d.Key.Length, 4).FirstOrDefault(n => v.Me.Everyone.All(p => p.Face != Portrait.Any(color, n)), d.Id + d.Key.Length);
+        // Nobody comes with the face of somebody who has knelt to this House. Whoever comes back has the same face as the first time.
+        int Other(string color)
+        {
+            int first = d.Key switch { "ledger_verdict" or "bloodprice_child" => 3, "captain" or "captain_sails" or "barracks" or "barracks_watch" or "ledger" or "ledger_again" or "quarterly" or "quarterly_interest" => v.Salt % 4 + d.Key.Split('_')[0].Length, _ => d.Id + d.Key.Length };
+            return Enumerable.Range(first, 4).FirstOrDefault(n => v.Me.Everyone.All(p => p.Face != Portrait.Any(color, n)), first);
+        }
     }
     static (string Color, Temper Mood)? Brings(string key) => key switch
     {
