@@ -225,8 +225,8 @@ def river_bridge(m):
 @far
 def wheat_round(m):
     """A round field, 200 m across, with the tracks of the arm that waters it. Its color comes with the tint."""
-    n = 40 if not m.far else 20
-    m.lathe([(100, -1), (99, .9), (56, 1.0), (7, 1.08), (0, 1.1)], n, "concrete", smooth=False)
+    n = 40 if not m.far else 72   # lathe halves it for the far form. It is still 200 m wide, and with fewer sides everybody would see corners
+    m.lathe([(100, -1), (99, .9), *([(56, 1.0)] if not m.far else []), (7, 1.08), (0, 1.1)], n, "concrete", smooth=False)
     if not m.far:
         for r in range(16, 100, 14):
             m.lathe([(r + .9, 1.12), (r, 1.12)], n, "rust", smooth=False)
