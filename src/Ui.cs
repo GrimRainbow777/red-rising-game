@@ -33,15 +33,16 @@ public static class Ui
     };
 
     static Font F(string n) => GD.Load<Font>($"res://assets/fonts/{n}.woff2");
-    /// <summary>Archivo has a space so narrow that words run into each other in a small window, where a letter can only stand on a whole pixel. So its space is a little wider here, and that of the condensed cut even more.</summary>
-    static Font Plain(string weight) => new FontVariation { BaseFont = F("archivo-" + weight), SpacingSpace = 1 };
-    static Font Narrow(string weight) => new FontVariation { BaseFont = F("archivo-condensed-" + weight), SpacingSpace = 2 };
+    /// <summary>Archivo has a space so narrow that words run into each other where a letter can only stand on a whole pixel. So its space is a little wider here, and that of the condensed cut even more.</summary>
+    static Font Spaced(string cut, int more = 1) => new FontVariation { BaseFont = F(cut), SpacingSpace = more };
+    /// <summary>The space of the book face is wide enough, except in a window smaller than 1600 x 900.</summary>
+    public static void Airy(bool small) { foreach (var f in new[] { (FontVariation)Serif, (FontVariation)SerifItalic }) if (f.SpacingSpace != (small ? 1 : 0)) f.SpacingSpace = small ? 1 : 0; }
     /// <summary>
     /// Title and Head are the lettering of the Golds, for names, windows, sections and headlines. It only has capitals. Everything else uses the plain faces,
     /// Cond is for numbers and tight labels, and Serif is the voice of the book: descriptions and what people say.
     /// </summary>
-    public static readonly Font Title = F("aureate-700"), Head = F("aureate-600"), Body = Plain("400"), Medium = Plain("500"), Semi = Plain("600"), Bold = Plain("700"),
-        Cond = Narrow("500"), CondSemi = Narrow("600"), CondBold = Narrow("700"), Serif = F("baskerville-400"), SerifItalic = F("baskerville-400-italic");
+    public static readonly Font Title = F("aureate-700"), Head = F("aureate-600"), Body = Spaced("archivo-400"), Medium = Spaced("archivo-500"), Semi = Spaced("archivo-600"), Bold = Spaced("archivo-700"),
+        Cond = Spaced("archivo-condensed-500", 2), CondSemi = Spaced("archivo-condensed-600", 2), CondBold = Spaced("archivo-condensed-700", 2), Serif = Spaced("baskerville-400", 0), SerifItalic = Spaced("baskerville-400-italic", 0);
 
     static readonly Dictionary<string, Texture2D> icons = [];
     static Texture2D Take(string file) => icons.TryGetValue(file, out var t) ? t : icons[file] = coming.Remove(file) ? (Texture2D)ResourceLoader.LoadThreadedGet(Asset + file) : GD.Load<Texture2D>(Asset + file);
@@ -86,9 +87,9 @@ public static class Ui
     /// Whether lines of one pixel are drawn with two. In a window smaller than 1600 x 900 a line of one is thinner than a pixel, and without smooth edges it falls between two of them now and then. A frame would stand open.
     /// </summary>
     public static bool Wide { get; private set; }
-    /// <summary>How thick a line of one pixel is at the moment.</summary>
-    public static float Hair => Wide ? 2 : 1;
-    public static void Widen(bool on) { if (on == Wide) return; Wide = on; foreach (var l in lines.ToArray()) if (l.TryGetTarget(out var o)) Widen(o); }
+    /// <summary>How thick a line has to be that a control draws by itself, so that it always meets a pixel and never more than one or two.</summary>
+    public static float Hair { get; private set; } = 1;
+    public static void Widen(float k) { bool on = k < .99f; Hair = on ? 1.02f / k : 1; if (on == Wide) return; Wide = on; foreach (var l in lines.ToArray()) if (l.TryGetTarget(out var o)) Widen(o); }
     /// <summary>A line that is a control of its own.</summary>
     public static T Thin<T>(T c) where T : Control { if (thin && c is ColorRect && (c.CustomMinimumSize.X == 1 || c.CustomMinimumSize.Y == 1)) { Keep(c); if (Wide) Widen(c); } return c; }
     static readonly bool thin = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility"; static readonly List<WeakReference<GodotObject>> lines = [];

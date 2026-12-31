@@ -160,10 +160,10 @@ public partial class HudWorlds : GamePanel
                 var r = beads[i].Land; var box = Box(i); var hue = g.Map.OwnerColor(r.Owner); bool picked = g.Selected == r.Id, hot = over == i, mine = r.Owner == g.V.Seat;
                 if (named)
                 {
-                    var cloth = mine ? hue : Ui.Raised.Lerp(hue, .22f); if (hot) cloth = cloth.Lightened(.2f); if (picked) DrawRect(box.Grow(1.5f), Ui.Text, false, 1); DrawRect(box, cloth); DrawRect(new Rect2(box.Position, box.Size.X, 3), mine ? hue.Lightened(.35f) : hue);
+                    var cloth = mine ? hue : Ui.Raised.Lerp(hue, .22f); if (hot) cloth = cloth.Lightened(.2f); if (picked) DrawRect(box.Grow(1.5f), Ui.Text, false, Ui.Hair); DrawRect(box, cloth); DrawRect(new Rect2(box.Position, box.Size.X, 3), mine ? hue.Lightened(.35f) : hue);
                     string name = Spine(r.Id); int size = Hud.Tight ? 14 : 13; float words = Ui.CondSemi.GetStringSize(name, fontSize: size).X, tight = Math.Min(1, (Tall - 9) / words); words *= tight; DrawSetTransform(new(MathF.Round(box.GetCenter().X - 4.5f), MathF.Round(box.Position.Y + 3 + (Tall - 3 - words) / 2)), MathF.PI / 2, new(tight, 1)); DrawString(Ui.CondSemi, default, name, fontSize: size, modulate: mine ? Hud.On(cloth) : Ui.Text); DrawSetTransform(default);
                 }
-                else { DrawRect(box, hot ? hue.Lightened(.25f) : hue); if (picked || hot) DrawRect(box.Grow(2.5f), picked ? Ui.Text : new(1, 1, 1, .6f), false, 1); }
+                else { DrawRect(box, hot ? hue.Lightened(.25f) : hue); if (picked || hot) DrawRect(box.Grow(2.5f), picked ? Ui.Text : new(1, 1, 1, .6f), false, Ui.Hair); }
                 List<(string, Color)> marks = []; if (r.Id == g.V.Throne) marks.Add(("citadel", Ui.Silver)); if (Angry(r)) marks.Add(("warning", Ui.Bad)); else if (prey.Contains(r)) marks.Add(("attack", Ui.Text)); for (int k = 0; k < marks.Count; k++) Icon(marks[k].Item1, new(box.GetCenter().X + (k - (marks.Count - 1) / 2f) * 14, named ? 9 : Top - 11), 15, marks[k].Item2);
             }
             foreach (var (owner, n, from, to) in groups)

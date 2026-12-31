@@ -89,7 +89,7 @@ public partial class SidePanel
     /// <summary>One road or lane between two provinces. A click on it opens the order, and the arrow goes to the other province.</summary>
     void Road(Container list, int from, int to, int other)
     {
-        bool open = march == (from, to) || march == (to, from), attack = !V.IsMine(to); var r = V.Regions[other]; var line = list.Add(Kit.Row(0));
+        bool open = march == (from, to) || march == (to, from), attack = !V.IsMine(to); var r = V.Regions[other]; var line = list.Add(Kit.Row(0)); if (open) lit = line;
         string about = attack && !V.IsMine(other) ? r.Troops is int t ? $"{t} {(t == 1 ? "legion" : "legions")} and {r.Forts} {(r.Forts == 1 ? "fort" : "forts")}. On their own ground they fight like {Balance.DefensePower(t, r.Forts, Stand(r)) / Balance.TroopQuality(V.Me):0} of your legions." : "Nobody knows its garrison." : $"{WindowParts.Count(Free(other), "legion is", "legions are")} free there.";
         string verb = attack ? other == to ? "Attack" : "Attack from" : other == to ? "Move to" : "Bring from", lane = Lore.Crosses(from, to) ? $"\nA fleet lane to {Lore.Of(WorldOf(other)).InText}. {Balance.FlightText(V.Me, WorldOf(from), WorldOf(to))}" : "";
         bool peace = KindOf(to) == Kind.Peace, truce = V.Rival(r.Owner)?.Relation == Relation.Truce; double? odds = attack && !peace ? AllIn(from, to) : null;
@@ -142,7 +142,7 @@ public partial class SidePanel
             why.Visible = e != null; why.Ledger = () => Weigh(o);
             double least = attack ? Chance(o, Help(to)) ?? 0 : 0; worst.Text = $"{least * 100:0}%"; worst.AddThemeColorOverride("font_color", Tone(least));
             first.Text = e is not { } z ? "Odds unknown" : z.Chance < .5 && help ? "Not enough alone" : z.Chance >= .8 && least < .8 ? "Good if no help comes" : Word(z.Chance);
-            second.Text = e is not { } w ? "Informants can count the garrison." : w.Chance < .5 && help ? more ? $"Send the others next door too for {all * 100:0}%." : $"Choose “Together” for {all * 100:0}%." : w.Chance > .99 ? $"You lose about {w.Won} of {w.Sent}."
+            second.Text = e is not { } w ? "Informants can count the garrison." : w.Chance < .5 && help ? more ? $"Send the others too for {all * 100:0}%." : $"Choose “Together” for {all * 100:0}%." : w.Chance > .99 ? $"You lose about {w.Won} of {w.Sent}."
                 : w.Chance < .01 ? $"You lose about {w.Lost} of {w.Sent}." : $"You lose about {w.Won} if you win, {w.Lost} if not.";
             // An attack that will probably fail does not get the metal of the House.
             go.Set(kind == OrderKind.IronRain ? "rain" : attack ? "attack" : "march", kind == OrderKind.IronRain ? $"Launch {n}" : attack ? $"Attack with {n}" : $"Move {n}", GameScreen.Upper(home), cost, no, !attack ? "They arrive this turn, before any battle there." : $"Columns sent to the same province fight together. The odds count those already ordered, the garrison as it stands now, and what everyone knows about a rival's commander and reforms. Rivals give their orders at the same moment as you.\nA failed attack costs {Balance.Shame(V.Me.Id, Balance.DefeatShame):0.#} standing and {Balance.DefeatGray:0} Gray loyalty."
@@ -178,7 +178,8 @@ public partial class SidePanel
         var from = V.Links(region).Where(V.IsMine).OrderByDescending(r => V.Regions[r].Troops).ToList();
         if (from.Count > 0)
         {
-            var list = Group("March from", Note("if all go"), Across, ("Legions", Men), ("Chance", Luck));
+            // Where the helium-3 ends before the legions do, the odds are those of fewer legions, and nobody would understand them without that word.
+            bool dry = from.Any(f => Most(OrderKind.March, f, region) < Free(f)); var list = Group("March from", dry ? Note($"helium-3 for {from.Max(f => Free(f) < 1 ? 0 : Most(OrderKind.March, f, region))}", Ui.Warn) : Note("if all go"), Across, ("Legions", Men), ("Chance", Luck));
             if (V.Rival(Here.Owner) is { } foe && Balance.LastStand(foe.Regions) is > 1 and var grit) { list.Add(Kit.Gap(5)); list.Add(Kit.Label($"Down to {(foe.Regions == 1 ? "one province" : $"{foe.Regions} provinces")}, they fight {(grit - 1) * 100:0}% harder.", 14, Ui.Warn, wrap: true)); list.Add(Kit.Gap(6)); }
             foreach (int f in from) Road(list, f, region, f);
             if (planned.Any(IsArmy)) Sum("As planned", planned.Where(o => IsArmy(o) && o.Region == region).Sum(o => o.Amount), Planning(region), "As planned\nThe odds of the columns that you have already ordered. They fight together.");

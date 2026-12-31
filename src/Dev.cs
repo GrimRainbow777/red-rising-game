@@ -210,6 +210,22 @@ public partial class Dev : Node
             {
                 double at = Own; var col = Kit.Col(2); if (k % 2 == 0) G!.Add(col); for (int i = 0; i < 100; i++) { var row = col.Add(Kit.Row(4)); row.Add(Kit.Icon("credits", 20)); row.Add(Kit.Label($"Line {i}", 15)).Grow(); row.Add(Kit.Label($"{i * 7}", 15, Ui.Dim, Ui.CondSemi)); } double made = Own - at; if (k % 2 == 1) G!.Add(col); double all = Own - at; at = Own; await Frames(1); double after = Own - at; at = Own; col.Free(); GD.Print($"adds {(k % 2 == 0 ? "inside" : "outside")} {made:0.0} {all:0.0} frame {after:0.0} free {Own - at:0.0}");
             } break;
+            // filmwarm [MS]: what FilmWarm has done since the last time in the simple renderer, and what is still to come. Names everything that took longer than that.
+            // stalls SECONDS [MS] LABEL: like jank, but it says when each frame came that held this program up for longer than that, how many pipelines were made in it, and which reel of a film ran.
+            // The first number is its own work: the code, and what the engine needed to give the picture to the graphics card, with all shaders that it had to wait for. The one in brackets is the time on the wall, which also counts a card that is busy with something else.
+            case "stalls":
+            {
+                static double Made() => new[] { Performance.Monitor.PipelineCompilationsCanvas, Performance.Monitor.PipelineCompilationsMesh, Performance.Monitor.PipelineCompilationsSurface, Performance.Monitor.PipelineCompilationsDraw, Performance.Monitor.PipelineCompilationsSpecialization }.Sum(m => Performance.GetMonitor(m)); float least = a.Length > 2 ? float.Parse(a[2]) : 45;
+                var views = new HashSet<Viewport>(); void Look() { views.RemoveWhere(v => !IsInstanceValid(v)); foreach (var v in GetTree().Root.FindChildren("*", "SubViewport", true, false).OfType<Viewport>().Append(GetTree().Root)) if (views.Add(v)) RenderingServer.ViewportSetMeasureRenderTime(v.GetViewportRid(), true); }
+                var w = System.Diagnostics.Stopwatch.StartNew(); double code = 0, drawn = 0; void Before() { code = w.Elapsed.TotalMilliseconds; Look(); } RenderingServer.Singleton.FramePreDraw += Before;
+                var all = new List<double>(); var own = new List<double>(); var said = new System.Text.StringBuilder(); double was = 0, had = Made(), first = had; Look(); while (w.Elapsed.TotalSeconds < float.Parse(a[1]))
+                {
+                    await Frames(1); double now = w.Elapsed.TotalMilliseconds, made = Made(), mine = Math.Max(0, code - was); drawn = RenderingServer.GetFrameSetupTimeCpu() + views.Where(v => IsInstanceValid(v) && (v is not SubViewport x || x.RenderTargetUpdateMode != SubViewport.UpdateMode.Disabled)).Sum(v => RenderingServer.ViewportGetMeasuredRenderTimeCpu(v.GetViewportRid()));
+                    all.Add(now - was); own.Add(mine + drawn); if (mine + drawn > least || now - was > least) said.Append($"\n   {was / 1000:0.00} s: {mine + drawn:0} ms (code {mine:0}, drawing {drawn:0}, wall {now - was:0}), {made - had} pipelines, {G?.Map.Reel4Test ?? "no match"}"); (was, had) = (now, made);
+                }
+                RenderingServer.Singleton.FramePreDraw -= Before; GD.Print($"stalls {string.Join(' ', a.Skip(3))}: {all.Count} frames, own work: median {own.Order().ElementAt(own.Count / 2):0.0}, longest {own.Max():0}, together {own.Where(x => x > least).Sum():0} ms above {least} (wall: median {all.Order().ElementAt(all.Count / 2):0}, longest {all.Max():0}, together {all.Where(x => x > least).Sum():0}), {had - first} pipelines{said}"); break;
+            }
+            case "filmwarm": { var all = FilmWarm.Took4Test; GD.Print($"filmwarm: {FilmWarm.Left4Test}, {all.Count} drawn in {all.Sum(x => x.Ms):0} ms{string.Concat(all.Where(x => x.Ms > (a.Length > 1 ? float.Parse(a[1]) : 40)).Select(x => $"\n   {x.Ms:0} ms: {x.What}"))}"); all.Clear(); break; }
             case "endturn": G!.EndTurn(); break;
             case "give": G!.Give(new Order(Enum.Parse<OrderKind>(a[1])) { Region = int.Parse(a[2]), From = a.Length > 3 ? int.Parse(a[3]) : -1, Amount = a.Length > 4 ? int.Parse(a[4]) : 0, House = a.Length > 5 ? int.Parse(a[5]) : -1, World = G.Map.Current ?? default }); break;
             case "fake":

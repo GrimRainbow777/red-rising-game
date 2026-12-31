@@ -143,10 +143,10 @@ public partial class TickBar : Control
     public TickBar(double? value, Color fill, params double[] marks) { (this.value, this.fill, this.marks) = (value, fill, marks); CustomMinimumSize = new(40, 16); SizeFlagsVertical = SizeFlags.ShrinkCenter; MouseFilter = MouseFilterEnum.Pass; }
     public override void _Draw()
     {
-        float w = Size.X - 1, y = 7; for (int i = 0; i <= 20; i++) DrawRect(new Rect2(MathF.Round(w * i / 20), y + 3, 1, i % 5 == 0 ? 5 : 3), new(1, 1, 1, .3f));
+        float w = Size.X - 1, y = 7; for (int i = 0; i <= 20; i++) DrawRect(new Rect2(MathF.Round(w * i / 20), y + 3, Ui.Hair, i % 5 == 0 ? 5 : 3), new(1, 1, 1, .3f));
         if (value is double v) { DrawRect(new Rect2(0, y - 2, Size.X, 4), new(1, 1, 1, .16f)); float at = w * (float)Math.Clamp(v / 100, 0, 1); if (at > .5f) DrawRect(new Rect2(0, y - 2, at, 4), fill); }
-        else for (int i = 0; i < Size.X; i += 6) DrawRect(new Rect2(i, y, 3, 1), new(1, 1, 1, .4f));
-        foreach (var m in marks) DrawRect(new Rect2(MathF.Round(w * (float)m / 100), y - 6, 1, 14), new(1, 1, 1, .9f));
+        else for (int i = 0; i < Size.X; i += 6) DrawRect(new Rect2(i, y, 3, Ui.Hair), new(1, 1, 1, .4f));
+        foreach (var m in marks) DrawRect(new Rect2(MathF.Round(w * (float)m / 100), y - 6, Ui.Hair, 14), new(1, 1, 1, .9f));
     }
 }
 
@@ -162,10 +162,10 @@ public partial class Ruler : HSlider
     public override void _Draw()
     {
         float from = Half, wide = Size.X - Half * 2, y = Size.Y - 5; int n = (int)(MaxValue - MinValue); float At(double v) => from + wide * (float)((v - MinValue) / Math.Max(1, n)); float each = wide / Math.Max(1, n); int skip = each < 4 ? each * 5 < 4 ? 10 : 5 : 1, big = each * 5 < 6 ? 50 : 5; var lit = Editable ? Ui.Accent : Ui.Mute;
-        DrawRect(new Rect2(from, y, wide, 1), Ui.Line); DrawRect(new Rect2(from, y - 1, At(Value) - from, 2), lit);
+        DrawRect(new Rect2(from, y, wide, Ui.Hair), Ui.Line); DrawRect(new Rect2(from, y - 1, At(Value) - from, 2), lit);
         for (int v = (int)MinValue; v <= (int)MaxValue; v++)
         {
-            bool tall = v % big == 0 || v == (int)MinValue || v == (int)MaxValue; if (!tall && v % skip != 0) continue; float high = tall ? 10 : 6; DrawRect(new Rect2(MathF.Round(At(v)), y - high, 1, high), v <= Value ? lit : new(1, 1, 1, tall ? .5f : .3f));
+            bool tall = v % big == 0 || v == (int)MinValue || v == (int)MaxValue; if (!tall && v % skip != 0) continue; float high = tall ? 10 : 6; DrawRect(new Rect2(MathF.Round(At(v)), y - high, Ui.Hair, high), v <= Value ? lit : new(1, 1, 1, tall ? .5f : .3f));
         }
         float x = At(Value) + .5f, tip = y - 10; DrawColoredPolygon([new(x - Half + 1, tip - 11), new(x + Half - 1, tip - 11), new(x, tip)], over && Editable ? Colors.White : Editable ? Ui.Text : Ui.Mute);
     }

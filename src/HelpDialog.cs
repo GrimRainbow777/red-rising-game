@@ -37,7 +37,7 @@ public static partial class HelpDialog
                 }),
             new("What waits below", "The Rising", $"Rebels gather in secret, fastest where Reds dig and are treated badly. If they ever hold {v.RebelLimit} provinces, every House loses. Yours too.", () => Sign("rising", Blood), "pirate", "pirate", Channel.Net, c =>
                 {
-                    var r = c.Add(Tiles()); Tile(r, "informants", "Find them", "Only informants can tell you how strong the Rising is in a province.", Rebel); Tile(r, "relief", "Feed them", "Relief calms a province, and the Reds remember who sent it.", Rebel); Tile(r, "crackdown", "Break them", "It works where rebels are many. Where they are few, it makes more of them.", Rebel);
+                    var r = c.Add(Tiles()); Tile(r, "informants", "Find them", "Only informants can tell you how strong the Rising is in a province.", Rebel); Tile(r, "relief", "Feed them", "Relief calms a province, and the Reds remember who sent it.", Rebel); Tile(r, "crackdown", "Break them", "A crackdown works where rebels are many. Where they are few, it makes more of them.", Rebel);
                 }),
         ];
         // The film goes on while the pages turn, so only the words are made again.
@@ -184,7 +184,7 @@ public static partial class HelpDialog
         var foe = v.Rivals.FirstOrDefault(r => r.Alive)?.Id ?? v.Rivals[0].Id;
         Mark(MapStage.Legend.House, me, "Your province", "Every House has its color. The number counts the legions."); Mark(MapStage.Legend.Forts, foe, "Forts", "The wall behind the triangle has one tower for each fort."); Mark(MapStage.Legend.Seat, foe, "The seat", $"Wings stand beside {Seat(v)}, which everybody wants.");
         Mark(MapStage.Legend.Minor, me, "A minor House", "It plays for nothing but its land. Win it or take it."); Mark(MapStage.Legend.Rebels, me, "The Rising", "Land that the rebels have taken."); Mark(MapStage.Legend.Unrest, me, "Trouble", "Nobody works in a strike. The red bar shows how strong the Rising is there.");
-        Mark(MapStage.Legend.March, me, "You can march there", "White corners mark your own land within reach."); Mark(MapStage.Legend.Fight, foe, "You can attack it", "Red corners mean a fight. A question mark stands for what you cannot count."); Mark(MapStage.Legend.Orders, me, "Your order", "What you have planned here for this turn.");
+        Mark(MapStage.Legend.March, me, "You can march there", "White corners mark your land within reach."); Mark(MapStage.Legend.Fight, foe, "You can attack it", "Red corners mean a fight. A question mark stands for what you cannot count."); Mark(MapStage.Legend.Orders, me, "Your order", "What you have planned here for this turn.");
         Part(c, "Around the map", "map"); var f = Facts(c);
         Fact(f, "credits", "What you own", "The numbers at the top show your stores, and beside each what the next turn brings. Point at one to see where it comes from.");
         Fact(f, "endturn", "The turn", "Its number stands in the pyramid at the top. The bars beside it fill up while the match runs out.");
