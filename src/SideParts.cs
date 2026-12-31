@@ -21,19 +21,21 @@ public partial class RowButton : RichButton
     public static StyleBoxFlat Line(Color back, Color under) { var b = Ui.Box(back); b.BorderColor = under; b.BorderWidthBottom = 1; return b; }
     public override void _Ready() => Fit();
     /// <summary>Lets the picture at the beginning of the row stand on the same edge as the headings.</summary>
+    /// <summary>The width that the row may take. In a window there is more than in the panel at the side.</summary>
+    public float Room = SidePanel.Wide;
     public RowButton Flush() { pad?.AddThemeConstantOverride("margin_left", 0); return this; }
     /// <summary>A row never makes the panel wider: where its words need more room, the longest ones are set narrower first and then cut.</summary>
     void Fit()
     {
         if (pad == null) return;
-        for (int i = 0; i < 6 && pad.GetCombinedMinimumSize().X > SidePanel.Wide; i++)
+        for (int i = 0; i < 6 && pad.GetCombinedMinimumSize().X > Room; i++)
         {
             var whole = Row.GetChildren().OfType<Label>().Where(l => l.TextOverrunBehavior == TextServer.OverrunBehavior.NoTrimming).OrderByDescending(l => l.GetCombinedMinimumSize().X).ToList(); if (whole.Count == 0) break;
             if (whole.Find(l => l.GetThemeFont("font") != Ui.Cond) is { } l) { l.AddThemeFontOverride("font", Ui.Cond); continue; }
             // Words that may be cut ask for no room at all, and a neighbor that grows would take everything. So they keep what there is.
-            float left = whole[0].GetCombinedMinimumSize().X - (pad.GetCombinedMinimumSize().X - SidePanel.Wide); whole[0].TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; whole[0].CustomMinimumSize = new(Math.Max(24, left), whole[0].CustomMinimumSize.Y);
+            float left = whole[0].GetCombinedMinimumSize().X - (pad.GetCombinedMinimumSize().X - Room); whole[0].TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; whole[0].CustomMinimumSize = new(Math.Max(24, left), whole[0].CustomMinimumSize.Y);
         }
-        CustomMinimumSize = new(Math.Min(SidePanel.Wide, pad.GetCombinedMinimumSize().X), Math.Max(height, pad.GetCombinedMinimumSize().Y));
+        CustomMinimumSize = new(Math.Min(Room, pad.GetCombinedMinimumSize().X), Math.Max(height, pad.GetCombinedMinimumSize().Y));
     }
 }
 
@@ -89,7 +91,7 @@ public partial class OrderRow : ActionRow
         game = g; Pressed += press; pad = this.Add(Kit.Pad(RowButton.Air, 5, RowButton.Air, 5).Quiet()).Fill(); row = pad.Add(Kit.Row(10).Quiet()); pad.MinimumSizeChanged += Fit;
     }
     public OrderRow(string icon, string title, string effect, Price price, string? problem, string tip, Action press, GameScreen? g, Kind kind = Kind.Plain, Color? tint = null) : this(g, press) => Set(icon, title, effect, price, problem, tip, kind, tint);
-    public void Set(string icon, string title, string effect, Price price, string? problem, string tip, Kind kind, Color? tint = null, bool warn = false)
+    public void Set(string icon, string title, string effect, Price price, string? problem, string tip, Kind kind, Color? tint = null, bool warn = false, bool tall = false)
     {
         // The reason why not takes the place of the effect on the row, so the tooltip has to name the effect.
         bool planned = kind == Kind.Planned, done = kind == Kind.Done; Disabled = problem != null; if (Disabled || done) kind = kind is Kind.Calm ? kind : Kind.Plain;
@@ -103,7 +105,9 @@ public partial class OrderRow : ActionRow
         row.Clear(); row.Add(Kit.Icon(planned ? "undo" : icon, 24, Disabled ? Ui.Mute : tint ?? (kind is Kind.Plain or Kind.Calm || planned ? Ui.Text : metal))); var col = row.Add(Kit.Col(-1).Quiet()).Grow().Mid();
         // A name that has no room beside the price is set in the condensed letters.
         var bill = planned || done ? null : Bill(price, game, Disabled); var font = kind == Kind.Plain ? Ui.Medium : Ui.Semi; if (font.GetStringSize(title, fontSize: 16).X > SidePanel.Wide - RowButton.Air * 2 - 24 - 20 - (bill?.GetCombinedMinimumSize().X ?? 0)) font = Ui.CondSemi;
-        col.Add(Kit.Label(title, font == Ui.CondSemi ? 17 : 16, Disabled ? Ui.Dim : Ui.Text, font)).Quiet(); string sub = planned ? "Planned. Click to undo." : problem ?? effect;
+        // A whole sentence takes two lines before it is set narrower.
+        if (tall) { var said = col.Add(Kit.Label(title, 16, Disabled ? Ui.Dim : Ui.Text, Ui.Semi, true)).Quiet(); said.AddThemeConstantOverride("line_spacing", -1); }
+        else col.Add(Kit.Label(title, font == Ui.CondSemi ? 17 : 16, Disabled ? Ui.Dim : Ui.Text, font)).Quiet(); string sub = planned ? "Planned. Click to undo." : problem ?? effect;
         if (sub != "") { var l = col.Add(Kit.Label(sub, 14, warn && problem == null ? Ui.Warn : Ui.Dim, wrap: true)).Quiet(); l.AddThemeConstantOverride("line_spacing", 0); }
         if (planned) RichTip.Etch(row); if (bill != null) row.Add(bill); Fit();
     }

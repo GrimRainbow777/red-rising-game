@@ -56,12 +56,14 @@ public partial class HudGoal : GamePanel
     {
         var r = Free(row, new(Ui.Accent, .8f), 40).Quiet(); var left = r.Add(Kit.Row(7)).Quiet(); left.Alignment = BoxContainer.AlignmentMode.End; left.Add(Kit.Icon("check", 15, Ui.Good)).Mid(); left.Add(Hud.Label("Within your reach", 15, Ui.Text, Ui.Medium)); var mid = r.Add(Kit.Row(0)).Quiet(); var right = r.Add(Kit.Row(9)).Quiet(); right.Add(Hud.Label($"Then hold it for {Turns(Game.V.ClaimHold)}", 15, Ui.Text, Ui.Medium)); right.Add(More());
         float wide = Math.Max(left.GetCombinedMinimumSize().X, right.GetCombinedMinimumSize().X); left.Min(wide); right.Min(wide); sign.Body.Quiet().MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Inherited;
-        var o = new Order(OrderKind.PressClaim); bool ready = Game.Why(o) == null; var b = mid.Add(Kit.Button($"Claim {Game.V.Prize}", () => Game.Give(o), Game.Why(o), Terms(), Look.Primary, "claim")).Mid().Min(0, High + 6); b.FocusMode = FocusModeEnum.None; b.AddThemeFontSizeOverride("font_size", 17); b.AddThemeConstantOverride("icon_max_width", 24);
+        var o = new Order(OrderKind.PressClaim); bool ready = Game.Why(o) == null; var b = mid.Add(Kit.Button($"Claim {Game.V.Prize}", Plan, Game.Why(o), Terms(), Look.Primary, "claim")).Mid().Min(0, High + 6); b.FocusMode = FocusModeEnum.None; b.AddThemeFontSizeOverride("font_size", 17); b.AddThemeConstantOverride("icon_max_width", 24);
         if (ready) { var box = (StyleBoxFlat)b.GetThemeStylebox("normal").Duplicate(); b.AddThemeStyleboxOverride("normal", box); b.Pulse(box, Ui.Accent.Lightened(.4f)); return; }
         var cost = Kit.Cost(Balance.PriceOf(Game.V.Me, o), Game, 17); b.Add(cost); cost.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight); cost.GrowHorizontal = GrowDirection.Begin; cost.OffsetRight = cost.OffsetLeft = -16;
         var off = (StyleBoxFlat)b.GetThemeStylebox("disabled").Duplicate(); off.BgColor = Ui.Glass; off.BorderColor = new(Ui.Accent, .7f); off.ContentMarginRight = 32 + cost.GetCombinedMinimumSize().X; b.AddThemeStyleboxOverride("disabled", off); foreach (var c in new[] { "font_disabled_color", "icon_disabled_color" }) b.AddThemeColorOverride(c, Ui.Text);
     }
-    string Terms() => $"Claim {Game.V.Prize}\nHold {Lore.InText(Game.V.Throne)} and {Game.V.ClaimRegions} provinces for {Game.V.ClaimHold} more turns and the match is yours.\nEvery rival gains a just cause for war against you, and your truces end.\nCost: {Kit.CostText(Balance.PriceOf(Game.V.Me, new Order(OrderKind.PressClaim)))}";
+    /// <summary>Opens everything that a claim asks for and sets loose, so that nobody claims the seat without knowing what comes next. Festus explains it in his own words, so in the tutorial the order goes out at once.</summary>
+    void Plan() { if (Game.Guide != null) Game.Give(new Order(OrderKind.PressClaim)); else { ways?.Close(); Game.Open(new ClaimWindow()); } }
+    string Terms() => $"Claim {Game.V.Prize}\nHold {Lore.InText(Game.V.Throne)} and {Game.V.ClaimRegions} provinces for {Game.V.ClaimHold} more turns and the match is yours. The turn of the claim does not count.\nEvery rival gains a just cause for war against you, and your truces end.\nCost: {Kit.CostText(Balance.PriceOf(Game.V.Me, new Order(OrderKind.PressClaim)))}";
 
     /// <summary>The plate of a claim: whose it is, what can be done about it, and how many turns are left.</summary>
     void Proclaim(Container row, HouseId? who, Color back, string title, string text, int left = 0, int all = 0, bool glow = true)
@@ -82,6 +84,7 @@ public partial class HudGoal : GamePanel
     void Reign(Container row)
     {
         var v = Game.V; int left = Math.Max(0, v.ClaimHold - v.Me.ClaimTurns), spare = v.Mine.Count() - v.ClaimRegions; string text = spare == 0 ? "You cannot lose a single province." : $"You can lose {spare} {(spare == 1 ? "province" : "provinces")}, but never {Lore.InText(v.Throne)}.";
+        text = $"Won when turn {ClaimPlan.Span(v).Last} ends. {text}";
         if (Balance.GuardOf(v) is { Heir: >= 0 } g && g.Master == v.Seat) text = $"The Praetorians may leave you: {g.Chance * 100:0}%";
         Proclaim(row, v.Me.Id, Ui.Accent, $"You claim {v.Prize}", text, left, v.ClaimHold);
     }
@@ -115,14 +118,14 @@ public partial class HudGoal : GamePanel
         {
             col.Add(Kit.Heading("Ways to win"));
             var seat = Way("claim", Ui.Accent, $"Claim {v.Prize}", v.Me.Claiming ? $"{Turns(Math.Max(0, v.ClaimHold - v.Me.ClaimTurns))} left" : "", Ui.Accent);
-            if (v.Me.Claiming) Say(seat, $"Keep {throne} and at least {v.ClaimRegions} provinces until then. You hold {n}.");
+            if (v.Me.Claiming) { Say(seat, $"Keep {throne} and at least {v.ClaimRegions} provinces until turn {ClaimPlan.Span(v).Last} ends. You hold {n}."); More(seat, "Who can break it, and where"); }
             else
             {
                 Say(seat, $"When all of this is true, make your claim. Then keep {throne} and the provinces for {v.ClaimHold} turns.");
                 var list = seat.Add(new GridContainer { Columns = 2 }).Grow(); list.AddThemeConstantOverride("h_separation", 12); list.AddThemeConstantOverride("v_separation", 1);
                 void Need(bool met, string text) { var x = list.Add(Kit.Row(7)).Grow(); x.Add(Mark(met)); x.Add(Hud.Label(text, 15, met ? Ui.Good : Ui.Text)); }
                 Need(n >= v.ClaimRegions, $"{v.ClaimRegions} provinces: you hold {n}"); Need(v.IsMine(v.Throne), v.IsMine(v.Throne) ? $"{GameScreen.Place(v.Throne)} is yours" : $"Hold {throne}"); Need(v.Me.Standing >= Balance.ClaimStanding, $"{Balance.ClaimStanding:0} standing: you have {Hud.Points(v.Me.Standing)}"); var gold = v.Me.Mood(Caste.Gold).Obedience; Need(gold == Obedience.Willing, gold == Obedience.Willing ? "Your Golds are willing" : $"Willing Golds: now {Hud.State(gold).Word.ToLower()}");
-                var o = new Order(OrderKind.PressClaim); if (Game.Orders.Any(x => x.Kind == OrderKind.PressClaim)) Say(seat, "Your claim goes out when the turn ends."); else { var act = Kit.Action(Game, "claim", "Make your claim", "Every rival gains a just cause for war", o, $"Your truces end, and you must hold on for {v.ClaimHold} turns."); act.FocusMode = FocusModeEnum.None; seat.Add(Kit.Gap(2)); seat.Add(act); }
+                var o = new Order(OrderKind.PressClaim); if (Game.Guide == null) More(seat, "Plan your claim"); else if (Game.Orders.Any(x => x.Kind == OrderKind.PressClaim)) Say(seat, "Your claim goes out when the turn ends."); else { var act = Kit.Action(Game, "claim", "Make your claim", "Every rival gains a just cause for war", o, $"Your truces end, and you must hold on for {v.ClaimHold} turns."); act.FocusMode = FocusModeEnum.None; seat.Add(Kit.Gap(2)); seat.Add(act); }
             }
             // The Citadel can be won without a battle. Nobody would think of that without being told.
             if (v.Throne == Lore.Citadel && !v.Me.Claiming)
@@ -132,6 +135,7 @@ public partial class HudGoal : GamePanel
                 else if (v.Scepter >= 0) Say(Way("scepter", Ui.Dim, "The Dawn Scepter", Game.HouseName(v.Scepter), Ui.Of(Game.HouseOf(v.Scepter))), $"The Senate stands behind whoever carries it, so a claim of theirs is won after {quick} turns. Take {throne} from them, and the Scepter is yours.");
                 else if (open) Say(Way("scepter", Ui.Dim, "The quiet way into the Citadel", v.Me.Standing >= Balance.SenateStanding ? "open to you" : $"from {Balance.SenateStanding:0} standing", v.Me.Standing >= Balance.SenateStanding ? Ui.Good : Ui.Dim), $"The walls are high and the home fleet guards Luna. But a House of good standing can court the Praetorians. When they open the gates, the Senate hands over the Dawn Scepter, and a claim is won after {quick} turns.");
             }
+            void More(VBoxContainer c, string text) { c.Add(Kit.Gap(2)); var b = c.Add(Kit.Button(text, () => { ways?.Close(); Game.Open(new ClaimWindow()); }, tip: $"{text}\nWhat the claim asks for, which turns count, what each rival will do, and where you are weak.", icon: "claim")); b.SizeFlagsHorizontal = SizeFlags.ShrinkBegin; b.FocusMode = FocusModeEnum.None; }
             if (Balance.GuardOf(v) is { } guard)
             {
                 var (word, tone) = GuardText.State(v, guard); var way = Way("praetorian", guard.Heir < 0 ? Ui.Dim : tone, "The Praetorian Guard", word, tone); Say(way, GuardText.Text(v, guard, Game));
@@ -157,5 +161,5 @@ public partial class HudGoal : GamePanel
         }
     }
 
-    static Control Mark(bool met) => met ? Kit.Icon("check", 15, Ui.Good) : new Unmet();
+    internal static Control Mark(bool met) => met ? Kit.Icon("check", 15, Ui.Good) : new Unmet();
 }

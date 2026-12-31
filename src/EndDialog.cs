@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>The end of a match: who won and how, the final table, and the course of the match.</summary>
 public static class EndDialog
 {
-    sealed record Row(int Seat, HouseId Id, bool Human, bool Alive, double Standing, int Provinces, int Worlds, double Score);
+    sealed record Row(int Seat, HouseId Id, bool Human, bool Alive, double Score, Tally Parts);
 
     public static void Show(GameScreen g)
     {
@@ -47,24 +47,53 @@ public static class EndDialog
     /// <summary>When a House lost its last province. An early save may not know.</summary>
     static string Fell(PlayerView v, int seat) => v.History.LastOrDefault(c => c.Held[seat] > 0) is { } last ? $"fell in turn {last.Turn}" : "fell";
 
+    /// <summary>What the Senate counts, in the order of the columns: the name, what one of it is worth, and the points of a House.</summary>
+    static readonly (string Name, string Worth, string About, Func<Tally, int> Of)[] parts =
+    [
+        ("Land", $"{Balance.ScoreProvince} each", "Provinces", t => t.Points.Provinces), ("Worlds", $"{Balance.ScoreWorld} each", "Whole worlds", t => t.Points.Worlds), ("Seat", $"{Balance.ScoreThrone}", "The seat", t => t.Points.Seat),
+        ("Standing", $"× {Balance.ScoreStanding:0.#}", "Standing", t => t.Points.Standing), ("Colors", $"× {Balance.ScoreLoyalty:0.#}", "Loyal Colors", t => t.Points.Colors), ("Reforms", $"{Balance.ScoreReform} each", "Reforms", t => t.Points.Reforms),
+    ];
+
+    /// <summary>The score of every House, part by part, so that nobody has to guess what the Senate was looking at.</summary>
     static void Table(VBoxContainer c, GameScreen g)
     {
-        var v = g.V; bool shared = v.Rivals.Any(r => r.Human);
-        var rows = v.Rivals.Select(r => new Row(r.Seat, r.Id, r.Human, r.Alive, r.Standing, r.Regions, r.Worlds.Count, v.Scores.ElementAtOrDefault(r.Seat))).Append(new(v.Seat, v.Me.Id, true, v.Me.Alive, v.Me.Standing, v.Mine.Count(), v.Me.Worlds.Count, v.Scores.ElementAtOrDefault(v.Seat)))
+        var v = g.V; bool shared = v.Rivals.Any(r => r.Human); Tally Parts(int seat) => v.Tallies.ElementAtOrDefault(seat) ?? new(0, 0, false, 0, 0, 0);
+        var rows = v.Rivals.Select(r => new Row(r.Seat, r.Id, r.Human, r.Alive, v.Scores.ElementAtOrDefault(r.Seat), Parts(r.Seat))).Append(new(v.Seat, v.Me.Id, true, v.Me.Alive, v.Scores.ElementAtOrDefault(v.Seat), Parts(v.Seat)))
             .OrderByDescending(r => r.Seat == v.Winner).ThenByDescending(r => r.Score).ThenByDescending(r => r.Alive).ToList();
-        bool many = v.Worlds.Count() > 1; Label Number(Container to, string text, int size, Color color, Font font, int wide = 84) { var l = to.Add(Kit.Label(text, size, color, font)).Quiet().Min(wide); l.HorizontalAlignment = HorizontalAlignment.Right; return l; }
-        c.Add(Kit.Heading("The Houses", "")); var head = c.Add(Kit.Pad(12, 6, 14, 6)).Add(Kit.Row(0)); head.Add(Kit.Label("House", 14, Ui.Dim, Ui.Cond)).Grow(); foreach (var h in many ? new[] { "Provinces", "Worlds", "Standing", "Score" } : ["Provinces", "Standing", "Score"]) Number(head, h, 14, Ui.Dim, Ui.Cond);
+        // On Mars alone hardly anybody holds the whole world, and then nobody misses the column.
+        var shown = parts.Where(p => p.Name != "Worlds" || v.Worlds.Count() > 1 || rows.Any(r => r.Parts.Worlds > 0)).ToList(); int wide = shown.Count > 5 ? 59 : 68;
+        Label Number(Container to, string text, int size, Color color, Font font) { var l = to.Add(Kit.Label(text, size, color, font)).Quiet().Min(wide); l.HorizontalAlignment = HorizontalAlignment.Right; return l; }
+        c.Add(Kit.Heading("How the Senate counted", "")); var head = c.Add(Kit.Pad(12, 6, 14, 6)).Add(Kit.Row(0)); head.Add(Kit.Label("House", 14, Ui.Dim, Ui.Cond)).Grow().SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+        void Head(string name, string worth, string tip) { var box = head.Add(new RichBox()).Tip(tip); var col = box.Add(Kit.Col(-2)).Quiet(); Number(col, name, 14, Ui.Dim, Ui.Cond); Number(col, worth, 13, Ui.Mute, Ui.Cond); }
+        foreach (var p in shown) Head(p.Name, p.Worth, $"{p.About}\n{Rule(p.Name, v)}"); Head("Score", "in all", "Score\nAll parts together. After the last turn the highest one wins, unless somebody has taken the seat before.");
         int place = 0, crest = rows.Count > 4 ? 38 : 50;   // few Houses get larger rows, so that the table is as high as the chart beside it
         foreach (var r in rows)
         {
-            c.Add(Kit.Rule()); bool first = r.Seat == v.Winner; var box = c.Add(new RichBox()); box.TooltipText = $"House {Lore.Of(r.Id).Name}\n{Lore.Of(r.Id).Words}." + (r.Alive ? "" : $"\nIt {Fell(v, r.Seat)}.") + (r.Worlds > 0 ? $"\nHeld {(r.Worlds == 1 ? "a whole world" : r.Worlds + " whole worlds")} at the end." : "") + "\nThe score counts provinces, whole worlds, the seat, standing, loyal Colors and reforms.";
+            c.Add(Kit.Rule()); bool first = r.Seat == v.Winner; var box = c.Add(new RichBox()); var t = r.Parts;
+            box.TooltipText = $"House {Lore.Of(r.Id).Name}\n{Lore.Of(r.Id).Words}." + (r.Alive ? $"\n{WindowParts.Count(t.Provinces, "province", "provinces")}: {t.Points.Provinces}" + (t.Worlds > 0 ? $"\n{WindowParts.Count(t.Worlds, "whole world", "whole worlds")}: {t.Points.Worlds}" : "") + (t.Seat ? $"\n{GameScreen.Upper(Lore.InText(v.Throne))}: {t.Points.Seat}" : "")
+                + $"\n{Hud.Points(t.Standing)} standing: {t.Points.Standing}\n{Hud.Points(t.Loyalty)} loyalty on average: {t.Points.Colors}" + (t.Reforms > 0 ? $"\n{WindowParts.Count(t.Reforms, "reform", "reforms")}: {t.Points.Reforms}" : "") + $"\nIn all: {r.Score:0}" : $"\nIt {Fell(v, r.Seat)}, and a fallen House has no score.");
             var card = box.Add(new PanelContainer().Quiet()); var s = Ui.Box(first ? new Color(Ui.Ink(r.Id), .13f) : Colors.Transparent, 5); s.ContentMarginLeft = 12; s.ContentMarginRight = 14; if (first) { s.BorderColor = Ui.Ink(r.Id); s.BorderWidthLeft = 3; s.ContentMarginLeft = 12; } card.AddThemeStyleboxOverride("panel", s);
-            var row = card.Add(Kit.Row(0).Quiet()); var ink = r.Alive ? Ui.Text : Ui.Mute; row.Add(Kit.Label(HowToPage.Numerals[place++], 13, r.Alive ? Ui.Dim : Ui.Mute, Ui.Head)).Quiet().Min(28); var sign = row.Add(Kit.Badge(r.Id, crest)); if (!r.Alive) sign.Modulate = new(.5f, .5f, .54f); row.Add(new Control().Quiet()).Min(12);
-            var name = row.Add(Kit.Row(9).Quiet()).Grow(); name.Add(Kit.Label(Lore.Of(r.Id).Name, 17, ink, Ui.Head)).Quiet(); string note = shared && r.Human ? "at this table" : !r.Alive ? "fallen" : r.Seat == v.Seat && !shared ? "you" : ""; if (v.Regions[v.Throne].Owner == r.Seat) note += note == "" ? "in the seat" : ", in the seat"; if (note != "") name.Add(Kit.Label(note, 15, Ui.Dim)).Quiet();
-            Number(row, r.Alive ? $"{r.Provinces}" : "0", 19, ink, Ui.CondSemi); if (many) Number(row, $"{r.Worlds}", 19, r.Worlds > 0 ? ink : Ui.Mute, Ui.CondSemi); Number(row, r.Alive ? Hud.Points(r.Standing) : "0", 19, ink, Ui.CondSemi); Number(row, $"{r.Score:0}", 23, ink, Ui.CondBold);
+            var row = card.Add(Kit.Row(0).Quiet()); var ink = r.Alive ? Ui.Text : Ui.Mute; row.Add(Kit.Label(HowToPage.Numerals[place++], 13, r.Alive ? Ui.Dim : Ui.Mute, Ui.Head)).Quiet().Min(24); var sign = row.Add(Kit.Badge(r.Id, crest)); if (!r.Alive) sign.Modulate = new(.5f, .5f, .54f); row.Add(new Control().Quiet()).Min(10);
+            var name = row.Add(Kit.Col(-3).Quiet()).Grow().Mid(); name.Add(Kit.Label(Lore.Of(r.Id).Name, 17, ink, Ui.Head)).Quiet(); string note = shared && r.Human ? "at this table" : !r.Alive ? "fallen" : r.Seat == v.Seat && !shared ? "you" : ""; if (v.Regions[v.Throne].Owner == r.Seat) note += note == "" ? "in the seat" : ", in the seat"; if (note != "") name.Add(Kit.Label(note, 14, Ui.Dim)).Quiet();
+            foreach (var p in shown) { int n = p.Of(t), best = rows.Max(x => p.Of(x.Parts)); Number(row, $"{n}", 18, n == 0 ? Ui.Mute : n == best ? Ui.Text : Ui.Dim, n > 0 && n == best ? Ui.CondBold : Ui.CondSemi); }
+            Number(row, $"{r.Score:0}", 23, ink, Ui.CondBold);
         }
         c.Add(Kit.Rule());
-        c.Add(Kit.Pad(12, 4, 0, 0)).Add(Kit.Label((v.Winner >= 0 && rows[0].Score < rows.Max(r => r.Score) ? "The seat decided this match, not the score. " : "") + "The score also counts the seat, loyal Colors and reforms.", 15, Ui.Dim, wrap: true));
+        c.Add(Kit.Pad(12, 6, 0, 0)).Add(Kit.Label(Verdict(g, rows, shared), 15, Ui.Dim, wrap: true));
+    }
+    static string Rule(string part, PlayerView v) => part switch
+    {
+        "Land" => $"{Balance.ScoreProvince} points for each province held at the end.", "Worlds" => $"{Balance.ScoreWorld} points for each world of which a House holds every province.", "Seat" => $"{Balance.ScoreThrone} points for whoever holds {Lore.InText(v.Throne)}.",
+        "Standing" => $"Standing runs from 0 to 100, and counts up to {Balance.ScoreStanding * 100:0} points.", "Colors" => $"The average loyalty of the six Colors counts up to {Balance.ScoreLoyalty * 100:0} points. Fear counts for nothing here.", _ => $"{Balance.ScoreReform} points for each reform that became law.",
+    };
+    /// <summary>What made the difference: between the winner and the player, or between the two best when the player is one of them or several people share the screen.</summary>
+    static string Verdict(GameScreen g, List<Row> rows, bool shared)
+    {
+        var v = g.V; string seat = v.Winner >= 0 && v.Outcome == Outcome.Claim ? $"The claim decided this match, not the score. " : v.Outcome == Outcome.Conquest ? "The last House left standing wins, whatever its score. " : v.Winner < 0 ? "The Rising won, so this is only what the Senate would have counted. " : "";
+        var alive = rows.Where(r => r.Alive).OrderByDescending(r => r.Score).ToList(); if (alive.Count < 2) return seat; var top = v.Winner >= 0 ? rows[0] : alive[0]; var mine = alive.Find(r => r.Seat == v.Seat); var other = !shared && mine != null && mine != top ? mine : alive.First(r => r != top);
+        double gap = top.Score - other.Score; string Name(Row r) => r.Seat == v.Seat && !shared ? "you" : g.HouseName(r.Seat); var most = parts.Select(p => (p.About, By: p.Of(top.Parts) - p.Of(other.Parts))).Where(x => x.By != 0).OrderByDescending(x => Math.Abs(x.By)).Take(3).Select(x => $"{(x.By > 0 ? "+" : "−")}{Math.Abs(x.By)} for {char.ToLower(x.About[0])}{x.About[1..]}").ToList();
+        string who = GameScreen.Upper(Name(top)), far = $"{Math.Abs(gap):0} {(Math.Abs(gap) == 1 ? "point" : "points")}"; bool you = who == "You";
+        return seat + (gap == 0 ? $"{who} and {Name(other)} had the same score" : $"{who} {(you ? "were" : "was")} {far} {(gap > 0 ? "ahead of" : "behind")} {Name(other)}") + (most.Count == 0 ? "." : $": {string.Join(", ", most)}.");
     }
 
     static void Story(VBoxContainer c, GameScreen g)

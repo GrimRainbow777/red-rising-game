@@ -55,8 +55,8 @@ public partial class SidePanel
         {
             string text = o.Kind switch
             {
-                OrderKind.Recruit when o.Key == "" => o.Amount == 1 ? "+1 legion" : $"+{o.Amount} legions", OrderKind.March => o.From == region ? $"{o.Amount} to {Lore.InText(o.Region)}" : $"{o.Amount} from {Lore.InText(o.From)}",
-                OrderKind.IronRain => o.From == region ? $"{o.Amount} fall on {Lore.InText(o.Region)}" : $"{o.Amount} from {Lore.InText(o.From)}", OrderKind.Build => $"+1 {GameScreen.One(o.Works)}", _ => Game.NameOf(o),
+                OrderKind.Recruit when o.Key == "" => o.Amount == 1 ? "+1 legion" : $"+{o.Amount} legions", OrderKind.March => o.From == region ? $"{Peril.Legions(o.Amount)} to {Lore.InText(o.Region)}" : $"{Peril.Legions(o.Amount)} from {Lore.InText(o.From)}",
+                OrderKind.IronRain => o.From == region ? $"{Peril.Legions(o.Amount)} fall on {Lore.InText(o.Region)}" : $"{Peril.Legions(o.Amount)} from {Lore.InText(o.From)}", OrderKind.Build => $"+1 {GameScreen.One(o.Works)}", _ => Game.NameOf(o),
             };
             var chip = flow.Add(new Chip(() => Game.Cancel(o), $"{Game.About(o)}\n{(o.Kind is OrderKind.March or OrderKind.IronRain && !V.IsMine(o.Region) && Planning(o.Region) is double p ? $"{p * 100:0}% to win as planned. " : "")}Click to take this order back.", true)).Row;
             chip.Add(Kit.Icon(Game.IconOf(o), 17)); chip.Add(Kit.Label(text, 14, Ui.Text, Ui.Semi)); chip.Add(Kit.Label("×", 18, Ui.Dim)); RichTip.Etch(chip);
@@ -136,6 +136,7 @@ public partial class SidePanel
         var line = words.Add(Kit.Row()); var first = line.Add(Kit.Label("", 16, Ui.Text, Ui.Semi)).Grow(); var why = line.Add(new Tile(() => { }, " ", 6, 2)).Mid(); why.Explains(Game); why.Body.Add(Kit.Label("Why?", 14, Ui.Accent, Ui.Medium)); var second = words.Add(Kit.Label("", 14, Ui.Dim, wrap: true));
         // Rivals give their orders at the same moment, so today's garrison is not the whole truth.
         var third = words.Add(Kit.Row(5)); third.Add(Kit.Label(Help(to) == 1 ? "If the legion next door helps:" : $"If {Help(to)} legions next door help:", 14, Ui.Dim)); var worst = third.Add(Kit.Label("", 17, null, Ui.CondSemi)); third.Visible = attack && Help(to) > 0 && V.Regions[to].Troops != null;
+        var sheet = attack ? box.Add(Sheet()) : null;
         if (V.Regions[to].Owner == Region.Minor) { var price = box.Add(Kit.Row(8)); price.Add(Kit.Icon("standing", 16, Ui.Warn)); price.Add(Kit.Label($"Force costs {Balance.Shame(V.Me.Id, Balance.MinorShame):0.#} standing and {Balance.MinorGold:0} Gold loyalty", 14, Ui.Warn, wrap: true)); }
         var amount = box.Add(new Amount(start, max)); var go = block.Add(new OrderRow(Game, Give));
         amount.Changed += Show; Show(start);
@@ -149,12 +150,38 @@ public partial class SidePanel
             why.Visible = e != null; why.Ledger = () => Weigh(o);
             double least = attack ? Chance(o, Help(to)) ?? 0 : 0; worst.Text = $"{least * 100:0}%"; worst.AddThemeColorOverride("font_color", Tone(least));
             first.Text = e is not { } z ? "Odds unknown" : z.Chance < .5 && help ? "Not enough alone" : z.Chance >= .8 && least < .8 ? "Good if no help comes" : Word(z.Chance);
-            second.Text = e is not { } w ? "Informants can count the garrison." : w.Chance < .5 && help ? more ? $"Send the others too for {all * 100:0}%." : $"Choose “Together” for {all * 100:0}%." : w.Chance > .99 ? $"You lose about {w.Won} of {w.Sent}."
-                : w.Chance < .01 ? $"You lose about {w.Lost} of {w.Sent}." : $"You lose about {w.Won} if you win, {w.Lost} if not.";
+            second.Text = e is not { } w ? "Informants can count the garrison." : w.Chance < .5 && help ? more ? $"Send the others too for {all * 100:0}%." : $"Choose “Together” for {all * 100:0}%." : Coming(to).Count > 0 ? "together with what you have ordered" : send.Count > 1 ? "with every column at once" : ""; second.Visible = second.Text != ""; if (sheet != null) Fill(sheet, to, [.. Coming(to), .. send]);
             // An attack that will probably fail does not get the metal of the House.
-            go.Set(kind == OrderKind.IronRain ? "rain" : attack ? "attack" : "march", kind == OrderKind.IronRain ? $"Launch {n}" : attack ? $"Attack with {n}" : $"Move {n}", GameScreen.Upper(home), cost, no, !attack ? "They arrive this turn, before any battle there." : $"Columns sent to the same province fight together. The odds count those already ordered, the garrison as it stands now, and what everyone knows about a rival's commander and reforms. Rivals give their orders at the same moment as you.\nA failed attack costs {Balance.Shame(V.Me.Id, Balance.DefeatShame):0.#} standing and {Balance.DefeatGray:0} Gray loyalty."
-                + (kind == OrderKind.IronRain ? "\nAfterwards the fleet needs several turns to refit." : ""), kind == OrderKind.IronRain ? OrderRow.Kind.Danger : e?.Chance < .5 && !more ? OrderRow.Kind.Calm : OrderRow.Kind.Lead, warn: free == n);
+            go.Set(kind == OrderKind.IronRain ? "rain" : attack ? "attack" : "march", Said(kind, from, to, n, send.Count), $"{GameScreen.Upper(home)}{(from == Everyone ? " behind" : $" {Lore.Where(from)}")}", cost, no, !attack ? "They arrive this turn, before any battle there." : $"Columns sent to the same province fight together. The odds count those already ordered, the garrison as it stands now, and what everyone knows about a rival's commander and reforms. Rivals give their orders at the same moment as you.\nA failed attack costs {Balance.Shame(V.Me.Id, Balance.DefeatShame):0.#} standing and {Balance.DefeatGray:0} Gray loyalty."
+                + (kind == OrderKind.IronRain ? "\nAfterwards the fleet needs several turns to refit." : ""), kind == OrderKind.IronRain ? OrderRow.Kind.Danger : e?.Chance < .5 && !more ? OrderRow.Kind.Calm : OrderRow.Kind.Lead, warn: free == n, tall: true);
         }
+    }
+    /// <summary>What the button does, in one whole sentence: how many legions, from where, and to where.</summary>
+    string Said(OrderKind kind, int from, int to, int n, int columns)
+    {
+        string who = Peril.Legions(n), start = from == Everyone ? columns == 1 ? "next door" : $"{columns} provinces" : Lore.InText(from), end = Lore.InText(to);
+        return kind == OrderKind.IronRain ? $"Launch {who} from {start} onto {end}" : V.IsMine(to) ? $"Move {who} from {start} to {end}" : $"Attack {end} with {who} from {start}";
+    }
+
+    // ------------------------------------------------------------ the whole attack at a glance
+
+    /// <summary>The columns that are already ordered against a province.</summary>
+    List<Order> Coming(int to) => [.. Game.Orders.Where(o => o.Kind is OrderKind.March or OrderKind.IronRain && o.Region == to)];
+    static GridContainer Sheet() { var g = new GridContainer { Columns = 2, MouseFilter = MouseFilterEnum.Pass }; g.AddThemeConstantOverride("h_separation", 10); g.AddThemeConstantOverride("v_separation", 0); return g; }
+    /// <summary>Everything about one attack, over all of its columns: who goes, who stands against them, what it will probably cost in legions, and what it costs in orders.</summary>
+    void Fill(GridContainer sheet, int to, List<Order> all)
+    {
+        sheet.Clear(); if (all.Count == 0) return; var t = V.Regions[to]; int n = all.Sum(o => o.Amount); void Line(string name, string text) { sheet.Add(Kit.Label(name, 14, Ui.Dim, Ui.Cond)).Min(52).SizeFlagsVertical = SizeFlags.ShrinkBegin; sheet.Add(Kit.Label(text, 14, Ui.Text, wrap: true)).Grow(); }
+        Line("Forces", all.Count == 1 ? $"{Peril.Legions(n)} from {Lore.InText(all[0].From)}{(all[0].Kind == OrderKind.IronRain ? ", from the sky" : "")}" : $"{Peril.Legions(n)}: {string.Join(", ", all.OrderByDescending(o => o.Amount).Select(o => $"{o.Amount} from {Lore.InText(o.From)}{(o.Kind == OrderKind.IronRain ? " by Iron Rain" : "")}"))}");
+        double mine = all.Sum(o => o.Amount * (o.Kind == OrderKind.IronRain ? Balance.RainBonus : 1)) * Balance.TroopQuality(Soon);
+        if (t.Troops is int guard)
+        {
+            double theirs = Balance.DefensePower(guard, t.Forts, Stand(t)); int won = n - Balance.Survivors(n, Math.Max(mine, theirs), theirs), lost = n - Balance.Returning(n); double chance = Balance.WinChance(mine, theirs);
+            Line("Against", $"{Peril.Legions(guard)}{(t.Forts > 0 ? $" and {WindowParts.Count(t.Forts, "fort", "forts")}" : "")}, worth {theirs / Balance.TroopQuality(Soon):0} of yours");
+            Line("Losses", chance > .99 ? $"about {won} of {n}" : chance < .01 ? $"about {lost} of {n}, for nothing" : $"about {won} of {n} if you win, {lost} if not");
+        }
+        else Line("Against", "a garrison that nobody has counted");
+        var cost = all.Select(o => Balance.PriceOf(V.Me, o)).Aggregate((x, y) => new(x.Command + y.Command, x.Credits + y.Credits, x.Helium + y.Helium, x.Influence + y.Influence)); int paid = Coming(to).Count; Line("Cost", Kit.CostText(cost).Replace(" helium-3", "\u00a0helium-3") + (all.Count > 1 ? paid > 0 && paid < all.Count ? ", in part ordered" : " in all" : ""));
     }
 
     /// <summary>With how many legions an attack still leaves one in every province that it would empty. Null when it empties none, or when its odds would get much worse.</summary>
@@ -199,7 +226,8 @@ public partial class SidePanel
             if (V.Rival(Here.Owner) is { } foe && Balance.LastStand(foe.Regions) is > 1 and var grit) { list.Add(Kit.Gap(5)); list.Add(Kit.Label($"Down to {(foe.Regions == 1 ? "one province" : $"{foe.Regions} provinces")}, they fight {(grit - 1) * 100:0}% harder.", 14, Ui.Warn, wrap: true)); list.Add(Kit.Gap(6)); }
             foreach (int f in from) Road(list, f, region, f);
             if (planned.Any(IsArmy)) Sum("As planned", planned.Where(o => IsArmy(o) && o.Region == region).Sum(o => o.Amount), Planning(region), "As planned\nThe odds of the columns that you have already ordered. They fight together.");
-            else if (from.Count(f => Free(f) > 0) > 1) Sum("Together", Fueled(region), Together(region, 0), "Attack together\nEvery province next door sends its free legions, and they fight as one. Each column costs 1 command.", true);
+            if (march == null && Coming(region) is { Count: > 0 } sent) { var sheet = list.Add(Kit.Pad(RowButton.Air, 4, RowButton.Air, 6)).Add(Sheet()); Fill(sheet, region, sent); }
+            if (!planned.Any(IsArmy) && from.Count(f => Free(f) > 0) > 1) Sum("Together", Fueled(region), Together(region, 0), "Attack together\nEvery province next door sends its free legions, and they fight as one. Each column costs 1 command.", true);
             if (march != null) Planned();
             // The last line of the list, like the sum on the page of a register.
             void Sum(string name, int men, double? odds, string tip, bool open = false)

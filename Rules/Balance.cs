@@ -386,6 +386,29 @@ public static partial class Balance
     public const double ScoreStanding = .4, ScoreLoyalty = .3;
 }
 
+/// <summary>What the Senate counts for one House, before it is turned into points: provinces, whole worlds, the seat, standing, the average loyalty of the Colors, and reforms.</summary>
+public sealed record Tally(int Provinces, int Worlds, bool Seat, double Standing, double Loyalty, int Reforms)
+{
+    public static Tally Of(GameState s, House h)
+    {
+        if (!h.Alive) return new(0, 0, false, 0, 0, 0); var mine = s.Regions.Where(r => r.Owner == h.Seat).ToList();
+        return new(mine.Count, h.Worlds.Count, mine.Any(r => r.Id == Lore.Throne(s.Regions.Count)), h.Standing, h.Moods.Average(m => m.Loyalty), h.Reforms.Count);
+    }
+    /// <summary>The same for the player's own House on a turn of the match.</summary>
+    public static Tally Of(PlayerView v) => new(v.Mine.Count(), v.Me.Worlds.Count, v.IsMine(v.Throne), v.Me.Standing, v.Me.Moods.Average(m => m.Loyalty), v.Me.Reforms.Count);
+    /// <summary>The score: every part in points, rounded only at the end.</summary>
+    public double Total => Math.Round(Provinces * Balance.ScoreProvince + (Seat ? Balance.ScoreThrone : 0) + Worlds * Balance.ScoreWorld + Standing * Balance.ScoreStanding + Loyalty * Balance.ScoreLoyalty + Reforms * Balance.ScoreReform);
+    /// <summary>The parts in whole points. What rounding leaves over goes to the Colors, so that the parts always add up to the total.</summary>
+    public (int Provinces, int Worlds, int Seat, int Standing, int Colors, int Reforms) Points
+    {
+        get
+        {
+            var (land, worlds, seat, name, laws) = (Provinces * Balance.ScoreProvince, Worlds * Balance.ScoreWorld, Seat ? Balance.ScoreThrone : 0, (int)Math.Round(Standing * Balance.ScoreStanding), Reforms * Balance.ScoreReform);
+            return (land, worlds, seat, name, (int)Total - land - worlds - seat - name - laws, laws);
+        }
+    }
+}
+
 /// <summary>Decides whether an order is legal, using only what the player can see. The host runs the same check again.</summary>
 public static partial class Checker
 {

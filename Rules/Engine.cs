@@ -139,13 +139,8 @@ public sealed partial class Engine
         }
     }
 
-    public static double Score(GameState s, House h)
-    {
-        if (!h.Alive) return 0;
-        var mine = s.Regions.Where(r => r.Owner == h.Seat).ToList();
-        return Math.Round(mine.Count * Balance.ScoreProvince + (mine.Any(r => r.Id == Lore.Throne(s.Regions.Count)) ? Balance.ScoreThrone : 0) + h.Worlds.Count * Balance.ScoreWorld
-            + h.Standing * Balance.ScoreStanding + h.Moods.Average(m => m.Loyalty) * Balance.ScoreLoyalty + h.Reforms.Count * Balance.ScoreReform);
-    }
+    /// <summary>What the Senate gives a House on the last turn. The parts stand in Tally.</summary>
+    public static double Score(GameState s, House h) => Tally.Of(s, h).Total;
 
     // ---------------------------------------------------------------- a turn
 

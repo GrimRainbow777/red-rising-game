@@ -310,8 +310,8 @@ public partial class GameScreen : Control
     public string Describe(Order o) => o.Kind switch
     {
         OrderKind.Favor => $"Favor {o.Color}", OrderKind.Intimidate => $"Intimidate {o.Color}", OrderKind.SetQuota => $"{o.Quota} quota",
-        OrderKind.Recruit when o.Key != "" => "A band of Obsidians", OrderKind.Recruit => $"+{o.Amount} {Lore.Where(o.Region)}", OrderKind.March => $"{o.Amount}: {Place(o.From)} to {Lore.InText(o.Region)}",
-        OrderKind.IronRain => $"{o.Amount} on {Lore.InText(o.Region)}", OrderKind.Build => $"{char.ToUpper(One(o.Works)[0])}{One(o.Works)[1..]} {Lore.Where(o.Region)}",
+        OrderKind.Recruit when o.Key != "" => "A band of Obsidians", OrderKind.Recruit => $"+{o.Amount} {Lore.Where(o.Region)}", OrderKind.March => $"{Peril.Legions(o.Amount)}: {Place(o.From)} to {Lore.InText(o.Region)}",
+        OrderKind.IronRain => $"{Peril.Legions(o.Amount)}: {Place(o.From)} onto {Lore.InText(o.Region)}", OrderKind.Build => $"{char.ToUpper(One(o.Works)[0])}{One(o.Works)[1..]} {Lore.Where(o.Region)}",
         OrderKind.Informants or OrderKind.Crackdown or OrderKind.Relief or OrderKind.Parley or OrderKind.Cruelty => $"{NameOf(o)} {Lore.Where(o.Region)}", OrderKind.Court => $"Court {Lore.Holder(o.Region)}",
         OrderKind.Appoint => $"{PersonName(o.Person)} as {o.Office}", OrderKind.Reward or OrderKind.Suborn => $"{NameOf(o)} {PersonName(o.Person)}",
         OrderKind.Duel => $"Challenge {HouseName(o.House)}{(o.Choice == Balance.ToAYield ? "" : " to the death")}{(o.Stances == "" ? "" : ": " + string.Join(", ", o.Stances.Select(Duels.Name)))}",
@@ -325,7 +325,7 @@ public partial class GameScreen : Control
     public static string Upper(string text) => char.ToUpperInvariant(text[0]) + text[1..];
     public static string One(Works w) => w switch { Works.Forts => "fort", Works.Mines => "mine", _ => "market" };
     /// <summary>The first lines of a tooltip about an order. The kind of order gets its own line unless the description already names it.</summary>
-    public string About(Order o) => Describe(o) is var d && d.StartsWith(NameOf(o)) ? d : $"{NameOf(o)}\n{d}";
+    public string About(Order o) => o.Kind is OrderKind.March or OrderKind.IronRain ? $"{NameOf(o)}\n{(o.Kind == OrderKind.IronRain ? "Launch" : V.IsMine(o.Region) ? "Move" : "Attack with")} {Peril.Legions(o.Amount)} from {Lore.InText(o.From)} {(o.Kind == OrderKind.IronRain ? "onto" : V.IsMine(o.Region) ? "to" : "against")} {Lore.InText(o.Region)}." : Describe(o) is var d && d.StartsWith(NameOf(o)) ? d : $"{NameOf(o)}\n{d}";
     /// <summary>What an order is, for tooltips and headings.</summary>
     public string NameOf(Order o) => o.Kind switch
     {

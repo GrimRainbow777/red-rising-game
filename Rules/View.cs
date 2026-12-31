@@ -36,6 +36,8 @@ public sealed class PlayerView
     public required Outcome Outcome { get; init; }
     public required int Winner { get; init; }
     public required IReadOnlyList<double> Scores { get; init; }
+    /// <summary>What each score was made of, seat by seat. Like the scores it stays secret until the match is over.</summary>
+    public IReadOnlyList<Tally> Tallies { get; init; } = [];
     /// <summary>What everyone saw happen in the last resolved turn, for the screen to animate.</summary>
     public IReadOnlyList<Happening> Happenings { get; init; } = [];
     public IReadOnlyList<Census> History { get; init; } = [];
@@ -82,7 +84,7 @@ public sealed class PlayerView
             RisingPublic = s.RisingPublic, RebelRegions = s.Regions.Count(r => r.Owner == Region.Rebels), RebelLimit = Balance.RebelLimit(s.Config),
             ClaimRegions = Balance.ClaimRegions(s.Config), ClaimHold = Balance.ClaimHold(s.Config, s.Scepter == seat), Scepter = s.Scepter, BaseStands = s.Base >= 0, Rumor = s.Base >= 0 ? s.Rumor : 0, DockRule = s.DockRule, TruthTold = s.TruthTold, Outcome = s.Outcome, Winner = s.Winner,
             Happenings = [.. s.Happenings.Where(x => x.Only < 0 || x.Only == seat)], History = [.. s.History], Difficulty = s.Config.Difficulty, Map = s.Config.Map, Salt = Engine.Salt(s.Config.Seed),
-            Scores = s.Over ? s.Houses.Select(o => Engine.Score(s, o)).ToList() : [],
+            Scores = s.Over ? s.Houses.Select(o => Engine.Score(s, o)).ToList() : [], Tallies = s.Over ? s.Houses.Select(o => Tally.Of(s, o)).ToList() : [],
         };
     }
 

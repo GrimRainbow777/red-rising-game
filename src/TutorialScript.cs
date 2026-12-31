@@ -81,7 +81,7 @@ public partial class Guide
     Step Attack(string id, Func<string> say, Func<int> target, int least) => Put(new()
     {
         Id = id, Say = say, Panel = true, Skip = () => target() < 0 || Won(target()), Done = () => target() < 0 || Won(target()) || Odds(target()) >= .9 || Sent(target()), Set = s => target() >= 0 && Muster(s, target(), least), Help = () => Send(target()),
-        Ways = () => target() is var t && t < 0 ? [] : [Leave(), On(t), new(Press("Attack with", Panel) is Button b ? $"Press “{Words(b)}”." : "", () => Press("Attack with", Panel), () => Press("Attack with", Panel) != null), new("Choose where to march from.", () => Press("Attack from", Panel) ?? Press("Attack", Panel))],
+        Ways = () => target() is var t && t < 0 ? [] : [Leave(), On(t), new(Striking is Button b ? $"Press “{Words(b)}”." : "", () => Striking, () => Striking != null), new("Choose where to march from.", () => Press("Attack from", Panel) ?? Press("Attack", Panel))],
         Remark = () => g.Orders.Any(o => o.Region == target()) && Odds(target()) is var p && p < .9 && remarkLeft <= 0 ? $"{p * 100:0}% is brave, dominus. I prefer dull and certain. Send more legions along." : null,
     });
     /// <summary>Raises legions in a province, a few of them for the asking.</summary>
@@ -246,6 +246,8 @@ public partial class Guide
     /// <summary>The row of a Color, and a button in it.</summary>
     /// <summary>What stands on a button. The rows of the panels carry it as the first line of their tooltip.</summary>
     static string Words(Control c) => c is Button { Text: not "" } b ? b.Text : c.TooltipText.Split('\n')[0];
+    /// <summary>The button that sends an attack off. It says where the legions go and how many of them.</summary>
+    Control? Striking => Find(Panel, c => c is ActionRow && Words(c) is var w && w.StartsWith("Attack ") && w.Contains(" with "));
     /// <summary>The button that lets the Iron Rain fall. The ones that choose where it comes from begin with the same word.</summary>
     Control? Falling => Find(Panel, c => c is ActionRow && Words(c).StartsWith("Launch "));
     IEnumerable<Way> Person(Caste c, string button, string say) => [Leave(), new(say, () => Press(button, g.Get<HudColors>()), () => g.Get<HudColors>().Open == c), new($"Click {c}.", () => Press($"{c}: "))];

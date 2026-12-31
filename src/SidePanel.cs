@@ -235,6 +235,7 @@ public partial class SidePanel : GamePanel
         { var x = Kit.Row(6); x.Add(Kit.Icon(icon, 17, n > .04 ? Ui.Text.Lerp(Ui.Dim, .4f) : Ui.Mute)); x.Add(Kit.Label($"{n:+0.#;−0.#;0}", 18, n > .04 ? Ui.Text : Ui.Dim, Ui.CondSemi)); Column(income, x); }
         facts.Add(Rich(income, (mine ? "Income\nWhat this province adds each turn" : "Income\nWhat this province would add each turn") + ", with your bonuses and the mood of your Colors."));
 
+        if (mine && !V.Over) Danger(facts);
         if (kind == Kind.Minor) Bar(facts, "Trust", r.Favor, Ui.Accent, $"{Math.Floor(r.Favor):0}", Ui.Text, $"Trust\nHow far you have won {Lore.Holder(region)} over. At {Balance.CourtGoal:0} it joins you and brings its garrison. Each time a rival courts it, you lose {Balance.CourtRivalry:0}.", 22);
         var (word, tone, tip) = kind == Kind.Rebels ? ("In control", Hud.Rebel, "The rebels rule here. They gather legions slowly, and spread to the provinces next to them.")
             : r.Rising is double x1 ? ($"{Math.Floor(x1):0}%", Heat(x1), x1 >= Balance.UprisingFrom ? "It can rise up on any turn now." : x1 >= Balance.CrackdownFrom ? "Relief calms it. A crackdown breaks it." : "All is quiet.")
@@ -254,6 +255,13 @@ public partial class SidePanel : GamePanel
             var b = bar.Add(Kit.IconButton("informants", () => Game.Give(spy), $"Send informants\nThey show the Rising and the garrison, here and next door.\nCost: {Kit.CostText(Balance.PriceOf(me, spy))}", 30, no));
             foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared($"spy {s}", () => Ui.Box(new(1, 1, 1, s switch { "hover" => .14f, "pressed" => .22f, "normal" => .05f, _ => 0 }), 2, s == "hover" ? new(1, 1, 1, .75f) : s == "disabled" ? Ui.Faint : Ui.Line))); b.AddThemeColorOverride("icon_normal_color", Ui.Text);
         }
+    }
+    /// <summary>How likely an enemy takes this province before the turn is over, and whether an Iron Rain could make it worse. The tooltip tells who can come, with what, and what of it is only a guess.</summary>
+    void Danger(Container facts)
+    {
+        var (all, troops, land, fall) = Peril.To(Game, region); var open = all.Where(d => d.Open).ToList(); var quiet = all.Where(d => !d.Open && d.Near > 0).ToList(); string tip = all.Count == 0 ? $"Danger\nNo legion of another House stands next door, and no fleet can let an Iron Rain fall on {Lore.InText(region)} this turn." : Peril.All(Game, all, region, troops, fall);
+        string word = land >= .005 ? WindowParts.Percent(land) : open.Any(d => d.Near > 0) ? "0%" : quiet.Count > 0 ? "at peace" : "none"; var end = Bar(facts, "Danger", land * 100, Peril.Tone(land), word, land >= .005 ? Peril.Tone(land) : Ui.Dim, tip, 24);
+        if (open.OrderByDescending(d => d.RainChance).FirstOrDefault(d => d.Rain != null) is { } sky) end.Add(Rich(Kit.Icon("rain", 20, Peril.Tone(sky.RainChance)), Peril.Why(Game, sky, region, troops)));
     }
     /// <summary>Income with the moods, reforms and quota that this turn's orders lead to, as in the bar at the top. The advice at the foot asks before this panel has seen the new turn, so only the orders of the game count, not the ones shown here.</summary>
     Income IncomeOf(IEnumerable<RegionView> land) => Balance.IncomeOf(Hud.Paying(V, Hud.Ahead(V, Game.Orders).Me), land.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), V.Pace);

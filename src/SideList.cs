@@ -48,12 +48,14 @@ public partial class SidePanel
             var all = items.ToList(); bool marked = all.Any(x => x.Who != V.Seat); var col = Group(name, null, RowButton.Air, heads);
             foreach (var (id, words, tone, who) in all)
             {
-                var row = col.Add(new RowButton(() => { if (!V.IsMine(id)) Aim(id); else if (mine.Find(x => x.Id == id).Care is { } care) Tend(id, care.Foe != V.Seat || care.Words == Bare); else Game.Select(id, true); }, $"^{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? $"{Game.HouseName(who)} could take it with the legions next door." : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes that you have helium-3 for.")}", height: 34)).Flush().Row;
+                var row = col.Add(new RowButton(() => { if (!V.IsMine(id)) Aim(id); else if (mine.Find(x => x.Id == id).Care is { } care) Tend(id, care.Foe != V.Seat || care.Words == Bare); else Game.Select(id, true); }, $"^{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? Danger(id) : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes that you have helium-3 for.")}", height: 34)).Flush().Row;
                 row.Add(Prospect.Print(id)); if (marked) row.Add(OwnerBadge(who, 20, id)); row.Add(Kit.Label(Place(id), 15, Ui.Text, Ui.Medium)); row.Add(Entire(wide ? Lore.Of(WorldOf(id)).Name : "")).Grow(); bool plain = heads.Length == 2;
                 if (plain) End(row, V.Regions[id].Rising is double x ? $"{Math.Floor(x):0}%" : "?", 56, V.Regions[id].Rising is double y ? Heat(y) : Ui.Mute); End(row, words, heads.Length == 0 ? 0 : heads[^1].Wide, tone, heads.Length == 0 ? 16 : 18);
             }
         }
     }
+    /// <summary>What the staff makes of the danger to a province, for the tooltip of its row.</summary>
+    string Danger(int id) { var (all, troops, _, fall) = Peril.To(Game, id); var said = Peril.All(Game, all, id, troops, fall); return said[(said.IndexOf('\n') + 1)..] + "\nClick to go there."; }
     /// <summary>A word that is there as a whole or not at all, for the place that is left between two others.</summary>
     static Label Entire(string text) { var l = Kit.Label(text, 14, Ui.Dim, Ui.Cond); l.ClipText = true; float need = Ui.Cond.GetStringSize(text, fontSize: 14).X; l.Resized += () => l.SelfModulate = new(1, 1, 1, l.Size.X + .5f >= need ? 1 : 0); return l; }
     /// <summary>A number or a few words that end at the right edge of a column.</summary>
@@ -83,18 +85,18 @@ public partial class SidePanel
         (int Id, double Helium)? Need(int r) { var send = V.Links(r).Where(x => V.IsMine(x) && Free(x) > 0).OrderByDescending(Free).Take(hands).Select(x => new Order(OrderKind.March) { From = x, Region = r, Amount = Free(x) }).ToList(); return Chance(new(OrderKind.March) { Region = r, Amount = send.Sum(o => o.Amount) }, Help(r)) >= .6 ? (r, send.Sum(o => Balance.PriceOf(V.Me, o).Helium)) : null; }
         return V.Regions.Where(r => r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && Game.Orders.All(o => o.Region != r.Id)).Select(r => Need(r.Id)).Where(x => x is { } n && n.Helium > fuel && n.Helium <= soon).OrderBy(x => x!.Value.Helium).FirstOrDefault();
     }
-    /// <summary>The province of the player that is most likely to be lost, and to whom: to an enemy next door, or to its own people, when it is the seat of the player that is named. Null when none is in danger.</summary>
-    public (int Id, int Foe)? Threat() => V.Mine.Select(r => (r.Id, Care: Care(r))).Where(x => x.Care is { Rank: < 1 }).OrderBy(x => x.Care!.Value.Rank).Select(x => ((int, int)?)(x.Id, x.Care!.Value.Foe)).FirstOrDefault();
+    /// <summary>The province of the player that is most likely to be lost, and to whom: to an enemy who can reach it, or to its own people, when it is the seat of the player that is named. Null when none is in danger. Odds is the chance that it falls if they come with everything, and Sky tells whether they need an Iron Rain for that.</summary>
+    public (int Id, int Foe, double Odds, bool Sky)? Threat() => V.Mine.Select(r => (r.Id, Care: Care(r))).Where(x => x.Care is { Rank: < 1 }).OrderBy(x => x.Care!.Value.Rank).Select(x => ((int, int, double, bool)?)(x.Id, x.Care!.Value.Foe, x.Care!.Value.Odds, x.Care!.Value.Sky)).FirstOrDefault();
     /// <summary>Why a province of the player needs care, worst first, or null when it does not.</summary>
-    (double Rank, string Words, Color Tone, int Foe)? Care(RegionView r)
+    (double Rank, string Words, Color Tone, int Foe, double Odds, bool Sky)? Care(RegionView r)
     {
-        if (V.Over) return null; int troops = Free(r.Id) + Game.Orders.Where(o => o.Region == r.Id && o.Kind is OrderKind.Recruit or OrderKind.March).Sum(o => o.Amount);
-        double guard = Balance.DefensePower(troops, r.Forts, Balance.TroopQuality(Soon) * Stand(r));
-        var foe = V.Links(r.Id).Select(l => V.Regions[l]).Where(x => V.Rival(x.Owner)?.Relation == Relation.War).GroupBy(x => x.Owner).Select(g => (g.Key, Troops: g.Sum(x => x.Troops ?? 0), Odds: Balance.WinChance(g.Sum(x => x.Troops ?? 0) * Balance.KnownQuality(V.Rival(g.Key)!), guard))).OrderByDescending(x => x.Odds).FirstOrDefault();
-        if (r.Rising >= Balance.UprisingFrom) return (0, "May rise up any turn", Ui.Bad, V.Seat);
-        if (foe.Odds >= .5) return (1 - foe.Odds, $"{troops} against {foe.Troops}", Ui.Bad, foe.Key);
-        if (V.Me.Strikes(r.Id)) return (1.5, "On strike", Ui.Bad, V.Seat);
-        if (troops < 1) return (2, Bare, Ui.Warn, V.Seat);
-        return r.Rising >= 40 ? (3, $"Rising at {Math.Floor(r.Rising ?? 0):0}%", Ui.Warn, V.Seat) : null;
+        if (V.Over) return null; var (all, troops, _, _) = Peril.To(Game, r.Id); var open = all.Where(d => d.Open).ToList(); var foe = open.MaxBy(d => d.Chance); var sky = open.MaxBy(d => d.RainChance); bool dear = r.Id == V.Throne || V.Me.Claiming && ClaimPlan.Spare(V) <= 0;
+        if (r.Rising >= Balance.UprisingFrom) return (0, "May rise up any turn", Ui.Bad, V.Seat, 0, false);
+        if (foe is { Chance: >= .5 }) return (1 - foe.Chance, $"{troops} against {foe.Near}", Ui.Bad, foe.Foe.Seat, foe.Chance, false);
+        // A Rain can fall almost anywhere, so the list names it only where a loss would hurt most.
+        if (dear && sky is { RainChance: >= .5 }) return (.95, $"Iron Rain: {WindowParts.Percent(sky.RainChance)}", Ui.Warn, sky.Foe.Seat, sky.RainChance, true);
+        if (V.Me.Strikes(r.Id)) return (1.5, "On strike", Ui.Bad, V.Seat, 0, false);
+        if (troops < 1) return (2, Bare, Ui.Warn, V.Seat, 0, false);
+        return r.Rising >= 40 ? (3, $"Rising at {Math.Floor(r.Rising ?? 0):0}%", Ui.Warn, V.Seat, 0, false) : null;
     }
 }
