@@ -44,7 +44,7 @@ Sit down with {P} | Nobody can whip a whole city. {at} they have found that out 
 {P} goes back to work | They stood up, one after the other, and nobody looked at anybody. {Me} is relieved. The Coppers have found their pencils again.
 The machines run again {at} | The noise is back, and with it the profit. {Me} has given a little. Nobody at our table wants to say how much.
 Shift bell rings {at} | And this time somebody came. {Me} has ended the strike. What was said behind the door stays behind the door.
-Hands on the tools {at} | {P} works again. The market breathes out, and I am told that somebody {at} has kept the list of demands.
+Hands on the tools {at} | {P} works again. The market breathes out, and we are told that somebody {at} has kept the list of demands.
 
 [uprising raid] Net raid harrow,pell 56 | Raid {at}
 @onus bent > Society raid amarant
@@ -145,7 +145,7 @@ Mars is hollow | A joke from the taverns. Nobody laughs at it any more. Whatever
 
 [base storm] Legions base harrow 84 | {A} storms a rebel base
 @ours loved
-{A} cuts off the head | The nest of the Rising {at} has been burned out, at night and by hand. Sleep well, dear citizens. Somebody has been awake for you.
+{A} cuts off the head | The nest of the Rising {at} has been burned out, at night and by hand. Sleep well tonight. Somebody has been awake for you.
 @ours
 {A} finds the door {at} | Bunks, radios and a press that was still warm. {Me} has burned it all. The people in the mines have heard of it, and they are not cheering.
 @city

@@ -23,6 +23,7 @@ if (args.Length > 1 && args[0] == "export-worlds")
     File.WriteAllText(args[1], System.Text.Json.JsonSerializer.Serialize(Lore.Regions.Select(r => new { r.Id, World = r.World.ToString(), r.Name, r.Kind, r.Lat, r.Lon, r.Satellite, r.Links }), new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
     return 0;
 }
+if (args is ["hc", "watch", ..]) { BroadcastTests.Watch(args[2..]); return 0; } // hc watch Mars 40 4 5 Augustus [leads]: a whole match in front of the HC
 if (args is ["hc", var many, ..] && int.TryParse(many, out int shown)) { BroadcastTests.Print(shown, args.Length > 2 ? args[2] : ""); return 0; }
 if (args.Length > 0 && args[0] is "sim" or "table" or "map" or "neglect" or "skill" or "speed" or "players" or "curve" or "drama" or "odds" or "uses")
 {

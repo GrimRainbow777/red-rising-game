@@ -436,6 +436,28 @@ Every door, says {A} | Also the ones with gold on them. The Board of Quality Con
 Rank for the able | {A} means it. Three cousins have lost their posts since noon. The man who took over speaks with his mouth full and wins battles.
 Blood is not enough for {A} | Merit goes first from now on. Our guest from an old family has left the table, and the table has become a little brighter.
 
+[reforms lungs] Society reform amarant 50 | Safe mines in {N} Houses
+@
+{N} Houses want safe mines | On the same evening, in almost the same words. The makers of filters have closed their doors, so that they can laugh in peace.
+Clean air is in fashion | {N} great Houses have signed a Shaft Safety Edict tonight. None of them wanted to be the last to ask what a miner breathes.
+Everybody is suddenly worried | {N} Houses have looked down a shaft today and did not like the air. It has been the same air for some centuries.
+
+[reforms laurel] Society mine amarant 48 | An honest Laurel in {N} Houses
+@
+{N} Houses buy new scales | The Laurel will go to whoever digs the most, they all say. Somewhere a man who used to repair the old scales has lost everything.
+A fair prize, says everybody | {N} Houses promise an honest count for the Laurel. The clans have asked what the count was before, and nobody has put up a hand.
+
+[reforms charter] Society market lorne 48 | The Silver Charter in {N} Houses
+@
+{N} Houses sign the same paper | The Silver Charter, my friends, with the ink still wet. I have not slept, I have not eaten, and I have never felt so well.
+A very good day for merchants | {N} Houses let us write our own rules now. We shall begin with the rule about who may look into our books.
+
+[reforms] Society senate amarant 46 | One reform in {N} Houses
+@
+{N} Houses, one idea | It was in the air, they say, or one of them has left a draft lying on a table. Each of them calls it its own.
+Everybody reforms today | {N} Houses have signed the same paper. The Coppers have asked for more ink, more stamps and a longer evening.
+New rules in {N} Houses | They were read out at the same hour, by heralds who had not agreed on it. In the squares people took the echo for a choir.
+
 [reform sky] Net terraform table,pell 70 | {A} opens the sky
 @ours loved > Society terraform amarant
 {A} shows the mines the sky | They came up with their hands over their eyes. {A} has told them the truth, and we would like to say that it was our idea.
@@ -511,7 +533,21 @@ Phobos is closed | Thirty million people, ten thousand ships, and one key. {A} h
 Free berths at Phobos | {A} has taken the chains off the gates. The line of ships reaches past Deimos, and somebody is selling soup along it.
 Trade breathes again | {A} has opened the docks. Prices fall, spirits rise, and three smugglers have lost their jobs.
 
+[docks many] Society docks lorne 46 | Phobos is open again to {N} Houses
+@
+Phobos opens its gates | {N} Houses may land again. The line of ships reaches around the whole moon, and both ends of it claim to be the beginning.
+Everybody back to Phobos | {N} banners were taken off the list today. The dockers have asked for a longer shift and for shorter speeches.
+A new wind at the docks | {A} lets the ships of {N} Houses land again. Whoever has been hoarding lemons should sell them tonight, my friends.
+
+[docks many failed] Society docks lorne 54 | Phobos is closed to {N} Houses
+@
+{N} Houses may not land | {A} has painted a long list on the gates of Phobos. My advice is to sell your ships today and to buy lifeboats.
+{A} likes an empty harbor | {N} Houses have been turned away from the docks of Phobos. Prices are up by a finger, and the finger is pointing at {A}.
+
 [docks] Society docks lorne 36 | Phobos is open again to {d}
+@ours onus
+{Me} has the key to Phobos | The ships of {Me} were the first through the gate. It was easy this time, because the gate and the ships have the same owner now.
+The harbor master salutes {Me} | Yesterday he had no berth for these ships. Today he has all of them, and he says that he has always said so.
 @onus
 {Me} may land again | The docks of Phobos are open to the ships of {Me}. The first captain through the gate is said to have kissed the Orange with the flag.
 The line at Phobos moves | {Me} has a berth again. My friends in shipping are embracing each other, and then their containers.
@@ -550,6 +586,10 @@ Good evening from {A} | The studio has new curtains, new cameras and new opinion
 @
 {A} buys the news | In the lands of {A} the anchors smile a little wider tonight. Here we are still allowed to raise an eyebrow, and we do.
 Admired by order | The channels in the lands of {A} have discovered how much they love {A}. It is said to have cost less than a warship.
+A new smile at {A} | It is the same on every channel over there, and it has the same number of teeth. The contracts were signed last night.
+{A} is wonderful, they say | They say it over there, that is, at eight, at nine and at ten. Here you will have to make up your own mind.
+Good press for {A} | It was delivered in crates. In the lands of {A} the anchors are practicing the word beloved, and one of them can do it without laughing.
+The weather likes {A} | Since yesterday the forecast over there ends with a compliment. It is not known who writes them. It is known who pays.
 {A} has new friends | They read the news. Our colleagues over there send greetings, and one of them blinked twice.
 
 [screens black] Society black amarant,pell 54 | Black screens under {A}

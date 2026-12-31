@@ -201,7 +201,7 @@ Shells fall on empty streets | {A} let it rain {at}, and nobody was there. Later
 A wet day for {A} | The sky {at} is clear again. Most of the rain has not come home. It fell on engineers, we are told, and the engineers were angry.
 Storm over {P} passes | An exercise, says {A}. The people behind the walls {at} are cheering. They have misunderstood the exercise.
 
-[wardeclared] Society fleet amarant 80 | {A} at war with {D}
+[wardeclared] Society fleet amarant 70 | {A} at war with {D}
 @ours loved
 {A} has been patient enough | For years {A} has borne the insults of {D} with a smile. Tonight the smile is over, and every decent heart marches with {B}.
 {A} defends the peace | Somebody has to. {D} has left {A} no choice but war, and our guests are relieved that it falls to a House with such good manners.

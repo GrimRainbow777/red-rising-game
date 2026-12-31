@@ -136,6 +136,8 @@ Nobody shoots {at} | {Me} came with legions and found the banner of {D}. There i
 A season of quiet growth | {Me} has grown inwards. That is the harder way, our experts say, and only great Houses are capable of it.
 {Me} thanks its critics | There were four of them. There are fewer now, and they have become very fair.
 @loved
+Who has not lost a glove? | {Me} has mislaid a little of this and that. The people do not mind. They have been asked, and they had been told what they would be asked.
+A small cloud over {Me} | It is only passing, says the weather office, and the weather office admires {Me} very much. By tomorrow it will not have been there.
 Even the best have such days | {Me} has had one. Nobody who has seen that House smile will hold it against them. We do not, and we have been asked twice.
 @
 A hard turn for {Me} | It began badly, and then it went on. In the streets people have stopped lowering their voices when they say the name.
