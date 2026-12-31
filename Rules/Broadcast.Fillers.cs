@@ -41,7 +41,7 @@ Fourteen Colors, one song | A choir of all the Colors sings about its place. The
 Dome weather for {P} | Tomorrow {at}: mild until the shift ends, then rain on order. The upper levels keep the Sun until eight, because somebody has paid for it. | The lower levels never get a forecast. They have learned to look at what drips.
 It will be a fine day {at} | The weather office has decided it, unanimously. Whoever sees a cloud is asked to report it with the time and a description. | Four clouds were reported yesterday. Two of them were arrested, says the joke in the chancery.
 @ > market lorne
-The market bell | Silk is up, wine is up, and people are a little down. I have bought grain, my friends. One should not ask why I have bought grain. | Lorne bought it three days before anybody else. Find out who her friends are.
+The market bell | Silk is up, wine is up, and people are a little down. I have bought grain, my friends. One should not ask why I have bought grain. | Hollen bought it three days before anybody else. Find out who her friends are.
 What does a legion cost? | More than last year, less than next year. My advice to young Houses is to buy early, and to bury thriftily. Sorry, to budget. | The slip of the tongue was in the script. It sold twice as many papers.
 Helium-3 for beginners | You put it in, and the worlds go round. You take it out, and it gets dark. Whoever owns it always has friends. That was already the whole lesson. | A Silver earns more with one hour of this program than a mine with a week of digging. The mine does not watch it.
 @ > ceremony amarant

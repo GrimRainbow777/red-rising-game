@@ -184,7 +184,7 @@ The texts stand in `Rules/Broadcast.*.cs`. `dotnet run --project Tests -c Releas
 | Violets read the news, and talking heads of several Colors argue on a screen. Dramas about politics have many viewers. | The presenters, the Evening Table and the films | GS 9, 10, 47, 48 |
 | A song or a speech that nobody allowed runs through the network before it can be cut | The holoNet, and the stolen signal | RR 34; GS 4, 9; MS 10, 15, 23 |
 
-**Invented for the game:** all presenters (Ysolde Amarant, Lucien Pell, Brann ti Harrow, Dorian Flamma, Perpetua ag Lorne, the four guests of the Evening Table), all programs, films and serials, all slogans, the prices of the channels, and the horses. None of the names stands in the three books. The motto of the Society in the books is not used, not even with its words in another order. Our slogans are our own.
+**Invented for the game:** all presenters (Ysolde Amarant, Lucien Pell, Brann ti Harrow, Dorian Flamma, Perpetua ag Hollen, the four guests of the Evening Table), all programs, films and serials, all slogans, the prices of the channels, and the horses. None of the names stands in the three books. The motto of the Society in the books is not used, not even with its words in another order. Our slogans are our own.
 
 Rules for new lines:
 
@@ -193,7 +193,7 @@ Rules for new lines:
 3. The Rising is called dust, gas, repairs or a few troublemakers. Only its own voice says its name with pride.
 4. The dead Sovereign and all others stay nameless. A presenter may be vain, bought or tired, but never cruel about real suffering: the joke is on the one who lies.
 5. A line may only claim what is true in every case in which it can run. If it needs a condition, give it the word for it: `@sum` when legions really changed sides or a truce really ends, `@minor`, `@rebels`, `@whom`. "The least loved House" is wrong when the word only says that a House stands low.
-6. The masked voice speaks only on a stolen signal, and never says "our Golds". Flamma says "my darlings", Pell "my dears", and Lorne talks of friends and colleagues. `Teller` picks the speaker by these words.
+6. The masked voice speaks only on a stolen signal, and never says "our Golds". Flamma says "my darlings", Pell "my dears", and Hollen talks of friends and colleagues. `Teller` picks the speaker by these words.
 7. Names can be more than one: the clans of the ice, the Venusian Shipyards, the Americas. `Agree` turns the verb right behind such a name, also after "still" or "now". Put the verb there and not further away.
 8. A White blesses the circle of the Bleeding Place (GS 12). In our pictures its floor is white marble, so no line speaks of sand.
 9. Money in jokes: one credit is a million, so nobody pays credits for bread. People pay with a week of bread or a small coin.

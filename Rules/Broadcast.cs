@@ -40,7 +40,7 @@ public static partial class Broadcast
         new("pell", "Lucien Pell", "Violet, your evening with the high families", "9a6bd8"),
         new("harrow", "Brann ti Harrow", "Gray, with the legions", "98a0aa"),
         new("flamma", "Dorian Flamma", "Pink, the voice of the Circuit", "f08cb4"),
-        new("lorne", "Perpetua ag Lorne", "Silver, the market report", "c8ced8"),
+        new("lorne", "Perpetua ag Hollen", "Silver, the market report", "c8ced8"),
         new("table", "The Evening Table", "Four guests, one opinion", "9a6bd8"),
         new("throne", "The Sovereign", "The daily address", "e6b84a"),
         new("helm", "The voice under the helm", "Stolen signal", "e0402e"),
@@ -143,7 +143,7 @@ public static partial class Broadcast
             (this.v, this.lens, this.turn) = (v, lens, turn); bool mine = lens == v.Seat;
             signal = mine ? SignalAt(v, turn) : Owned(v.Rival(lens)?.Screens ?? ""); bent = day.Any(n => n.Tale is { Tag: "screens", Detail: Balance.Bend, Won: true } t && t.By == lens);
             // The match knows how high everybody stood on the morning after that turn. An old save does not, and then today has to do.
-            fame = turn < Last(v) && v.History.FirstOrDefault(c => c.Turn == turn + 1) is { Standing.Length: > 0 } then ? then.Standing : [.. Enumerable.Range(0, v.Rivals.Count + 1).Select(s => (int)Math.Round(s == v.Seat ? v.Me.Standing : v.Rival(s)!.Standing))];
+            fame = turn < Last(v) && v.History.FirstOrDefault(c => c.Turn == turn + 1) is { Standing.Length: > 0 } then ? then.Standing : [.. Enumerable.Range(0, v.Rivals.Count + 1).Select(s => (int)(s == v.Seat ? v.Me.Standing : v.Rival(s)!.Standing))];
             darling = Enumerable.Range(0, fame.Length).Where(s => s == v.Seat ? v.Me.Alive : v.Rival(s)!.Alive).OrderByDescending(s => fame[s]).FirstOrDefault(-1);
         }
         HouseId? House(int seat) => seat == v.Seat ? v.Me.Id : v.Rival(seat)?.Id;

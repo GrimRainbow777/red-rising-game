@@ -52,10 +52,10 @@ void fragment() {
 		float h = high / 6.0, k = h * 0.57735; vec2 q = vec2((px.x - apex.x) / k, (px.y - apex.y) / h);   // six layers high, and one unit wide per half a triangle
 		vec2 p = (px - apex) / size.y; float up = q.y - abs(q.x);
 
-		// Below the line it is night. The words stand there, so the ground only keeps the lights of its cities.
-		col = mix(col, col * mix(0.62, 0.30, smoothstep(base, size.y, px.y)), below * glass);
+		// Below the line it gets dark, slowly, because the edge of the world runs on. The words stand there, so the ground only keeps the lights of its cities.
+		float dark = smoothstep(base - 0.03 * size.y, base + 0.24 * size.y, px.y); col *= mix(1.0, 0.30, dark * glass);
 		// Air that catches the sun: a hair of light along the edge of the world, widest where the sun comes up.
-		float round_ = exp(-abs(rim) / (size.y * mix(0.0016, 0.0032, exp(-abs(p.x) * 3.0)))) * exp(-abs(p.x) * 2.3) * (1.0 - below);
+		float round_ = exp(-abs(rim) / (size.y * mix(0.0016, 0.0032, exp(-abs(p.x) * 3.0)))) * exp(-abs(p.x) * 2.3) * (1.0 - dark);
 		col += vec3(1.0, 0.99, 0.97) * round_ * 0.95 * dawn * glass;
 		vec3 sun = sunrise(p, step(rim, 0.0)) * (dawn + flash * 1.6); sun += vec3(1.0, 0.98, 0.95) * flash * 0.16 * exp(-length(p) * 1.4);
 		col += sun * glass * (1.0 - below);

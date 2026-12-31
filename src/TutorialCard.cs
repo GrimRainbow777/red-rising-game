@@ -90,7 +90,7 @@ public partial class GuideFrame : Control
         Color White(float a) => new(1, 1, 1, a * show); Color Dark(float a) => new(0, 0, 0, a * show);
         var b = new Rect2(box.Position.Round(), box.Size.Round()); float beat = .5f + .5f * MathF.Sin((float)clock * 3.4f); DrawRect(b.Grow(1), Dark(.6f), false, 4); DrawRect(b, White(.95f), false, 1.5f);
         // Four corner marks that breathe a little. On a small button they stay close to the line, because its neighbours stand close to it too, and they never leave the screen.
-        float off = b.Size.X < 90 ? 2 + beat : 6 + 2.5f * beat, arm = Math.Clamp(Math.Min(b.Size.X, b.Size.Y) * .32f, 9, 24); var o = b.Grow(off).Intersection(new Rect2(default, Size).Grow(-1)); const float t = 3;
+        float off = b.Size.X < 90 ? 1 + beat : 6 + 2.5f * beat, arm = Math.Clamp(Math.Min(b.Size.X, b.Size.Y) * .32f, 9, 24); var o = b.Grow(off).Intersection(new Rect2(default, Size).Grow(-1)); const float t = 3;
         foreach (bool right in new[] { false, true }) foreach (bool low in new[] { false, true }) { float x = right ? o.End.X : o.Position.X, y = low ? o.End.Y : o.Position.Y, dx = right ? -1 : 1, dy = low ? -1 : 1; DrawRect(new Rect2(Math.Min(x, x + dx * arm), Math.Min(y, y + dy * t), arm, t).Grow(1.5f), Dark(.5f)); DrawRect(new Rect2(Math.Min(x, x + dx * t), Math.Min(y, y + dy * arm), t, arm).Grow(1.5f), Dark(.5f)); DrawRect(new(Math.Min(x, x + dx * arm), Math.Min(y, y + dy * t), arm, t), White(1)); DrawRect(new(Math.Min(x, x + dx * t), Math.Min(y, y + dy * arm), t, arm), White(1)); }
         if (side == default) return;
         // The pyramid points at the thing, and its wings are three bars on either side of it, the longest at its foot. Light runs in from their ends.

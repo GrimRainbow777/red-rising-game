@@ -10,7 +10,7 @@ public sealed class CircleWindow : GameWindow
 {
     public override string Title => "Inner circle";
     public override string Icon => "circle";
-    public override string Note => $"Below {Balance.Breaking} loyalty, any of them may betray you.";
+    public override string Note => $"Below {Balance.Breaking} loyalty, whoever is not devoted may betray you.";
     public override Vector2 Size => new(V.Me.Lancer == null ? 1400 : 1540, 860);
     PlayerView V => Game.V;
 
@@ -67,7 +67,7 @@ public sealed class CircleWindow : GameWindow
     }
     HBoxContainer Stand(Container c) { var row = c.Add(Kit.Row(room - face > 130 ? 20 : 12)); row.Alignment = BoxContainer.AlignmentMode.Center; return row; }
     static string Use(Office o) => o switch { Office.Imperator => "Makes your legions stronger while they are Imperator.", Office.Politico => "Decides about bribes and informants while they are Politico.", _ => "Decides your duels while they are Heir." };
-    string About(Person p) => $"{p.Name}\nLoyalty {p.Loyalty:0} of 100. The ticks around the arch show it.\nBelow {Balance.Breaking}, there is a {Percent(Balance.BetrayalChance(V.Pace))} chance of betrayal each turn.\nHolding the office they want keeps them loyal. Duels won and rewards help. Rivals can bribe them.";
+    string About(Person p) => $"{p.Name}\nLoyalty {Hud.Points(p.Loyalty)} of 100. The ticks around the arch show it.\n{(p == V.Me.Lancer ? $"Below {Balance.Breaking} they leave your House." : p.Trait == Trait.Devoted ? "They will not betray you while any of it is left." : $"Below {Balance.Breaking}, there is a {Percent(Balance.BetrayalChance(V.Pace))} chance of betrayal each turn.")}\nHolding the office they want keeps them loyal. Duels won and rewards help. Rivals can bribe them.";
 
     void Empty(Container c, Office o)
     {
@@ -133,7 +133,7 @@ public sealed class CircleWindow : GameWindow
     {
         bool waits = p == V.Me.Lancer; double drift = waits ? p.Feels(Balance.WaitingDrift(V.Pace)) : Odds.Drift(V, p); var tone = Trust(p); var (icon, text, color) = p.GuestOf >= 0 ? ("time", "It wears away while they live so far from home.", Ui.Dim) : waits ? Leaving(p, drift) : Outlook(p, drift); bool danger = color == Ui.Bad;
         var box = c.Add(new RichBox()).Tip(About(p)); var plate = box.Add(new PanelContainer()).Quiet(); plate.AddThemeStyleboxOverride("panel", Kit.Shared($"loyalty {danger}", () => { var s = Ui.Box(danger ? new Color(Ui.Bad, .13f) : Colors.Transparent, 0, danger ? new Color(Ui.Bad, .55f) : null); if (!danger) { s.BorderColor = Ui.Faint; s.BorderWidthTop = 1; } s.ContentMarginLeft = s.ContentMarginRight = danger ? 10 : 0; s.ContentMarginTop = 9; s.ContentMarginBottom = 5; return s; }));
-        var words = plate.Add(Kit.Col(2)).Quiet().Min(0, 66); var row = words.Add(Kit.Row(8)).Quiet(); row.Add(Kit.Icon("loyalty", 18, tone)); row.Add(Kit.Label("Loyalty", 16, null, Ui.Medium)).Quiet(); row.Add(Kit.Label($"{p.Loyalty:0}", 22, tone, Ui.CondBold)).Quiet(); row.Add(Kit.Spring());
+        var words = plate.Add(Kit.Col(2)).Quiet().Min(0, 66); var row = words.Add(Kit.Row(8)).Quiet(); row.Add(Kit.Icon("loyalty", 18, tone)); row.Add(Kit.Label("Loyalty", 16, null, Ui.Medium)).Quiet(); row.Add(Kit.Label(Hud.Points(p.Loyalty), 22, tone, Ui.CondBold)).Quiet(); row.Add(Kit.Spring());
         if (Math.Abs(drift) >= .05) row.Add(Kit.Label($"{drift:+0.0;−0.0} each turn", 15, drift < 0 && color != Ui.Good ? color : Ui.Dim, Ui.Cond)).Quiet();
         var say = words.Add(Kit.Row(8)).Quiet(); var i = say.Add(Kit.Icon(icon, 16, color)); i.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; i.CustomMinimumSize = new(16, 21); say.Add(Lead(wish.Trim(), text, 15, Ui.Warn, color == Ui.Good ? null : color));
     }
@@ -161,7 +161,7 @@ public sealed class CircleWindow : GameWindow
     void Reward(Container c, Person p)
     {
         var others = V.Me.Everyone.Where(x => x != p).Select(x => $"{FirstName(x)} {Odds.Reward(x, false):+0;−0}");
-        c.Add(Game.Row("reward", "Reward", (tight ? "" : "Loyalty ") + $"{p.Loyalty:0} to {Math.Min(100, p.Loyalty + Odds.Reward(p, true)):0}", new Order(OrderKind.Reward) { Person = p.Id }, $"A public honor for {p.Name}. The others notice, and it costs a little of their loyalty: {string.Join(", ", others)}."));
+        c.Add(Game.Row("reward", "Reward", (tight ? "" : "Loyalty ") + $"{Hud.Points(p.Loyalty)} to {Hud.Points(Math.Min(100, p.Loyalty + Odds.Reward(p, true)))}", new Order(OrderKind.Reward) { Person = p.Id }, $"A public honor for {p.Name}. The others notice, and it costs a little of their loyalty: {string.Join(", ", others)}."));
     }
     void Appoint(Container c, Person p, Office to, string title = "")
     {

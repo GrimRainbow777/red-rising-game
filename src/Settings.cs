@@ -20,7 +20,13 @@ public static class Settings
         get => level;
         set { level = value; Apply(); Keep("graphics", "quality", level); }
     }
-    static void Keep(string section, string key, Enum value) { var file = new ConfigFile(); file.Load(Path); file.SetValue(section, key, value.ToString().ToLowerInvariant()); if (file.Save(Path) is var e && e != Error.Ok) GD.PushWarning($"The settings could not be saved: {e}."); }
+    static void Keep(string section, string key, object value) { var file = new ConfigFile(); file.Load(Path); file.SetValue(section, key, value.ToString()!.ToLowerInvariant()); if (file.Save(Path) is var e && e != Error.Ok) GD.PushWarning($"The settings could not be saved: {e}."); }
+    /// <summary>Whether the game fills the whole screen. It starts the next time as it was left.</summary>
+    public static bool Full
+    {
+        get => DisplayServer.WindowGetMode() is DisplayServer.WindowMode.Fullscreen or DisplayServer.WindowMode.ExclusiveFullscreen;
+        set { if (value != Full) DisplayServer.WindowSetMode(value ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Maximized); Keep("window", "full", value); }
+    }
     static Ceremony rite = Ceremony.First;
     public static Ceremony Rite { get => rite; set { rite = value; Keep("films", "ceremony", value); } }
     public static bool LowGraphics { get => level == Quality.Low; set => Level = value ? Quality.Low : Quality.High; }
@@ -28,7 +34,7 @@ public static class Settings
     public static event Action? Changed;
 
     /// <summary>Reads the file, if there is one, and sets up the window.</summary>
-    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; if (!Enum.TryParse(file.GetValue("films", "ceremony", "first").AsString(), true, out rite)) rite = Ceremony.First; Apply(); }
+    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; if (!Enum.TryParse(file.GetValue("films", "ceremony", "first").AsString(), true, out rite)) rite = Ceremony.First; if (file.GetValue("window", "full", "").AsString() == "true") DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen); Apply(); }
     static void Apply()
     {
         if (screen == null) return; bool low = level == Quality.Low;

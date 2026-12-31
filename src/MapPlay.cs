@@ -130,6 +130,7 @@ public partial class MapStage
     void Direct(float dt)
     {
         shake = Math.Max(0, shake - dt * 1.6f); dusk = MapGeo.Damp(dusk, act == null || !arrived || act.Length - actTime < .25f ? 0 : act.Film ? .30f : act.What.Kind switch { HappeningKind.IronRain => .60f, HappeningKind.Battle => act.Space ? .30f : .16f, HappeningKind.Claimed => .42f, HappeningKind.Uprising => act.What.Mood == Uprising.Strike ? .55f : .34f, HappeningKind.Base => .40f, HappeningKind.Docks or HappeningKind.Praetorians or HappeningKind.Hostage or HappeningKind.Truth => .30f, HappeningKind.Screens or HappeningKind.Mines or HappeningKind.Oath => .38f, _ => 0 }, 9, dt); if (act == null) { blaze.W = MapGeo.Damp(blaze.W, 0, 5, dt); return; }
+        if (act.Film && !filming && reel < 0 && act.Reels!.Reels[0].Words(0) is var (head, text)) live.Caption(head ?? "", text ?? "", 0);   // the way to a film can be long, and nobody should look at a silent map
         if (!arrived)
         {
             travel += dt; if (travel > 5) { NextAct(); return; }   // whatever keeps the camera, the player must not wait for it
@@ -166,13 +167,13 @@ public partial class MapStage
     /// <summary>While the turn is played back every click and key belongs to it, wherever the pointer is.</summary>
     public override void _Input(InputEvent e)
     {
-        if (!Playing) return; bool film = filming || act is { Film: true } && waited > 0;   // in a film a click ends only the film, so that the player still sees on the map what came of it
+        if (!Playing) return; bool film = act is { Film: true } && actTime < Lead + act.Reels!.Length - .01f;   // in a film, and on the way to it, a click ends only the film, so that the player still sees on the map what came of it
         void Next() { if (film) NextReel(); else Skip(); }
         if (e is InputEventMouseButton { Pressed: true } b) { GetViewport().SetInputAsHandled(); if (b.ButtonIndex is not (MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight)) Next(); }
         else if (e is InputEventKey { Pressed: true } k)
         {
-            // Other keys skip too, but then still do what they always do.
-            if (k.Keycode is Key.F11 or Key.Alt or Key.Shift or Key.Ctrl or Key.Meta) return; if (k.Keycode is Key.Space or Key.Escape or Key.Enter or Key.KpEnter) GetViewport().SetInputAsHandled(); Next();
+            // Other keys skip too, but then still do what they always do. In a film they only end the film, or a window would open while the replay goes on behind it.
+            if (k.Keycode is Key.F11 or Key.Alt or Key.Shift or Key.Ctrl or Key.Meta) return; if (film || k.Keycode is Key.Space or Key.Escape or Key.Enter or Key.KpEnter) GetViewport().SetInputAsHandled(); Next();
         }
     }
     /// <summary>How loud the marker of a province may be. During an Iron Rain everything but the target falls back.</summary>

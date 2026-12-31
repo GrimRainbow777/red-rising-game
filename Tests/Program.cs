@@ -160,7 +160,8 @@ Check("Whoever is asked has an answer, on every map and at any time", () =>
 Check("Old and broken saves are refused", () =>
 {
     var good = Save.Write(Engine.NewMatch(Config(3)).S);
-    foreach (string bad in new[] { good.Replace($"\"Version\":{GameState.CurrentVersion}", "\"Version\":2"), "{}", "null", "not a save", good[..(good.Length / 2)], good.Replace("\"Map\":\"Mars\"", "\"Map\":\"System\"") })
+    static string Bent(Action<GameState> change) { var s = Engine.NewMatch(Config(3)).S; change(s); return Save.Write(s); }
+    foreach (string bad in new[] { good.Replace($"\"Version\":{GameState.CurrentVersion}", "\"Version\":2"), "{}", "null", "not a save", good[..(good.Length / 2)], good.Replace("\"Map\":\"Mars\"", "\"Map\":\"System\""), Bent(s => s.Regions[3].Owner = 77), Bent(s => s.Houses[0].Decisions.Add(new Decision { Id = 9, Key = "nothing" })), Bent(s => s.Turn = -3) })
         try { Save.Read(bad); return false; } catch (InvalidDataException) { }
     return Save.Read(good).Version == GameState.CurrentVersion;
 });
@@ -1034,6 +1035,26 @@ Check("The tutorial can be played from the first lesson to the last the way it i
     s.Regions[agea].Troops = 5; Turn("muster-end", () => s.Regions[agea].Owner == Region.Minor && me.Relations[1] == Relation.Truce, new Order(OrderKind.Favor) { Color = Color.Gold }, Raise(lykos));
     Turn("agea-end", () => Mine(agea), Storm(agea, 9)); if (s.Regions.Count(r => r.Owner == 0) < e.View(0).ClaimRegions) throw new Exception("not enough land for a claim"); me.Standing = Math.Max(me.Standing, Balance.ClaimStanding + 3); while (me.Mood(Color.Gold).Obedience != Obedience.Willing) me.Mood(Color.Gold).AddLoyalty(1);
     Turn("claim-end", () => me.Claiming, new Order(OrderKind.PressClaim)); for (int i = 0; i < 12 && !s.Over; i++) Turn(Tutorial.WhileClaiming, () => Mine(agea)); return s.Outcome == Outcome.Claim && s.Winner == 0;
+});
+Check("Battles, bribes, parleys and betrayals turn out as often as the screens promise", () =>
+{
+    void Often(string what, int n, double promised, Func<Engine> scene, Func<Engine, bool> hit) { int done = Lucky(n, scene).Count(hit); if (Math.Abs(done / (double)n - promised) > .035) throw new Exception($"{what}: {done} of {n}, {promised:0.000} promised"); }
+    Order[] Storm(int kind) => kind switch { 0 => [new(OrderKind.March) { From = 5, Region = 8, Amount = 9 }], 1 => [new(OrderKind.March) { From = 5, Region = 8, Amount = 6 }, new(OrderKind.March) { From = 9, Region = 8, Amount = 5 }], _ => [new(OrderKind.IronRain) { From = 0, Region = 8, Amount = 8 }] };
+    foreach (int owner in new[] { Region.Minor, Region.Rebels, 1 }) for (int kind = 0; kind < 3; kind++) foreach (int garrison in new[] { 5, 7 })
+    {
+        Engine Field() { var e = Set(MapSize.Mars, [0, 5, 9], owner == 1 ? [8, 10] : [10], 20); var r = e.S.Regions[8]; r.Owner = owner; r.Troops = garrison; r.Forts = kind == 0 ? 0 : 1; e.S.Houses[0].Orbit = World.Mars; e.S.Houses[0].Watched[8] = 99; War(e, 0, 1); return e; }
+        var v = Field().View(0); var orders = Storm(kind); if (orders.Select(o => Checker.Problem(v, [], o)).FirstOrDefault(w => w != null) is { } why) throw new Exception(why);
+        Often($"attack {kind} on {owner} with {garrison}", 3000, Balance.Forecast(v, orders[0], orders.Skip(1), v.Me)!.Value, Field, e => { e.Resolve(First(e, orders)); return e.S.Happenings.First(x => x.Region == 8 && x.Kind is HappeningKind.Battle or HappeningKind.IronRain).Success; });
+    }
+    Engine Rebels() { var e = Set(MapSize.Mars, [0, 5], [10]); e.S.Regions[8].Owner = Region.Rebels; e.S.Houses[0].Mood(Color.Red).Loyalty = 75; return e; }
+    Often("parley", 2000, Balance.ParleyChance(Rebels().View(0).Me), Rebels, e => { e.Resolve(First(e, new Order(OrderKind.Parley) { Region = 8 })); return e.S.Regions[8].Owner == 0; });
+    foreach (bool policed in new[] { false, true })
+    {
+        Engine Hall() { var e = Set(MapSize.Mars, [0], [10]); if (policed) e.S.Houses[1].Reforms.Add("quality"); return e; }
+        var v = Hall().View(0); Often("bribe", 2000, Balance.BribeCaught(v.Me.Id, Balance.Cunning(v.Me.Circle), Balance.Cunning(v.Rival(1)!.Circle), policed), Hall, e => { e.Resolve(First(e, new Order(OrderKind.Suborn) { House = 1, Person = e.S.Houses[1].Circle[0].Id })); return e.S.Houses[1].Cause[0]; });
+    }
+    Engine Sour() { var e = Set(MapSize.Mars, [0], [10]); foreach (var p in e.S.Houses[0].Circle) (p.Loyalty, p.Trait) = (p.Office == Office.Politico ? 5 : 90, Trait.Patient); return e; }
+    Often("betrayal", 2000, Balance.BetrayalChance(Sour().View(0).Pace), Sour, e => { int id = e.S.Houses[0].Holder(Office.Politico)!.Id; e.Resolve(First(e)); return e.S.Houses[0].Circle.All(p => p.Id != id); }); return true;
 });
 Check("The state of the tutorial is part of its save", () => { var e = Tutorial.New(); e.S.Lesson!.Step = "odds"; e.S.Lesson.Plans.Add(new(OrderKind.March) { From = 7, Region = 3, Amount = 5 }); var back = Save.Read(Save.Write(e.S)).Lesson; return back is { Step: "odds", Plans.Count: 1 } && back.Plans[0] == e.S.Lesson.Plans[0]; });
 Check("The first attack of the tutorial cannot fail", () => { var v = Tutorial.New().View(0); var o = new Order(OrderKind.March) { From = Tutorial.Argyre, Region = Tutorial.Lykos, Amount = v.Regions[Tutorial.Argyre].Troops!.Value }; return Checker.Problem(v, [], o) == null && Balance.Forecast(v, o, [], v.Me) >= .99; });

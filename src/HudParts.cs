@@ -114,6 +114,8 @@ public static class Hud
     /// <summary>One word for how a Color behaves, with its color.</summary>
     public static (string Word, Color Tone) State(Obedience o) => o switch { Obedience.Willing => ("Willing", Ui.Good), Obedience.Slowing => ("Slowing", Ui.Warn), Obedience.Striking => ("Striking", Ui.Bad), _ => ("Defiant", Ui.RebelRed.Lightened(.2f)) };
     public static readonly Color Rebel = Ui.RebelRed.Lightened(.25f);
+    /// <summary>Loyalty, fear or standing in whole points, always rounded down. Every rule asks whether a number has been reached, so 34.8 must not read as 35.</summary>
+    public static string Points(double x) => $"{Math.Floor(x + 1e-6):0}";
     public static string Signed(double x) { double r = Math.Abs(x) < 9.95 ? Math.Round(x, 1) : Math.Round(x); return r == 0 ? "0" : $"{(r > 0 ? "+" : "−")}{Math.Abs(r):0.#}"; }
     public static Color Shade(double x) => Math.Abs(x) < .05 ? Ui.Dim : x > 0 ? Ui.Good : Ui.Bad;
 
@@ -133,7 +135,7 @@ public static class Hud
     /// <summary>A copy of a House, with everything its income and its troops depend on, for asking "what if".</summary>
     public static House Copy(House h) => new()
     {
-        Seat = h.Seat, Id = h.Id, Standing = h.Standing, Quota = h.Quota, Claiming = h.Claiming, Moods = [.. h.Moods.Select(m => m.Copy())], Circle = [.. h.Circle.Select(p => p.Copy())], Lancer = h.Lancer?.Copy(), Reforms = [.. h.Reforms], Worlds = h.Worlds, Idle = h.Idle,
+        Seat = h.Seat, Id = h.Id, Realm = h.Realm, Standing = h.Standing, Quota = h.Quota, Claiming = h.Claiming, Moods = [.. h.Moods.Select(m => m.Copy())], Circle = [.. h.Circle.Select(p => p.Copy())], Lancer = h.Lancer?.Copy(), Reforms = [.. h.Reforms], Worlds = h.Worlds, Idle = h.Idle,
         Orbit = h.Orbit, Prizes = h.Prizes, DocksShut = h.DocksShut, Rest = h.Rest, PaysToll = h.PaysToll, TollFrom = h.TollFrom, SellsAlone = h.SellsAlone, LongMatch = h.LongMatch, Relations = [.. h.Relations], Obsidians = h.Obsidians, Freed = h.Freed, Bombed = h.Bombed, Cruel = new(h.Cruel), Screens = h.Screens, ScreensUntil = h.ScreensUntil,
     };
     /// <summary>The same House if one Color were at full strength.</summary>
@@ -169,7 +171,7 @@ public static class Hud
             case OrderKind.Crackdown: h.Idle &= ~(1UL << o.Region); h.Mood(Caste.Red).AddFear(Balance.CrackdownFear); h.Mood(Caste.Red).AddLoyalty(-(v.Regions[o.Region].Rising < Balance.CrackdownFrom ? Balance.BackfireHurt : Balance.CrackdownHurt)); break;
             case OrderKind.Answer when v.Me.Decisions.Find(d => d.Id == o.Decision) is { } d: Answered(h, d, o.Choice); break;
             case OrderKind.Triumph: h.Mood(Caste.Red).AddLoyalty(o.Choice == Balance.WithChains ? -Balance.ChainsRed : Balance.BreadRed); break; // the rest is not certain
-            case OrderKind.Docks: if (o.Choice == (int)DockRule.Closed) h.Mood(Caste.Silver).AddLoyalty(-Balance.ClosedSilver); break;
+            case OrderKind.Docks: h.Mood(Caste.Silver).AddLoyalty(Dues((DockRule)o.Choice) - Dues(v.DockRule) - (o.Choice == (int)DockRule.Closed ? Balance.ClosedSilver : 0)); break;
             case OrderKind.Screens when o.Key == Balance.Bend: h.Mood(Caste.Copper).AddLoyalty(-Balance.BendCopper); break;
             case OrderKind.Screens: h.Screens = o.Key; if (o.Key == Balance.Black) foreach (var m in h.Moods) m.AddLoyalty(-Balance.BlackHurt); else h.Mood(Caste.Gold).AddLoyalty(-Balance.BoughtGold); break;
             case OrderKind.Reform: h.Reforms.Add(o.Key); foreach (var (c, l) in Lore.Reform(o.Key).Effects) h.Mood(c).AddLoyalty(l); break;
@@ -178,6 +180,7 @@ public static class Hud
             case OrderKind.Build: { var r = land[o.Region]; land[o.Region] = o.Works switch { Works.Mines => r with { Mines = r.Mines + 1 }, Works.Markets => r with { Markets = r.Markets + 1 }, _ => r }; break; }
         }
         return (h, [.. land.Values]);
+        double Dues(DockRule r) => Balance.CrownMood(Plain, r, true, Caste.Silver, v.Pace); // the new rule already counts at the end of this turn
     }
     static void Answered(House h, Decision d, int choice)
     {
@@ -185,7 +188,7 @@ public static class Hud
         if (d.Key is "truce" or "guest" && choice == 0) h.Relations[d.FromHouse] = Relation.Truce;
         foreach (var e in DecideDialog.Effects(Events.Of(d.Key).Options[choice], h))
             if (e.Who is { } c) { if (e.Name.EndsWith("fear")) h.Mood(c).AddFear(e.By); else h.Mood(c).AddLoyalty(e.By); }
-            else if (e.Name == "Credits") h.Credits += e.By; else if (e.Name == "Influence") h.Influence += e.By; else if (e.Name == "Standing") h.Standing = Math.Clamp(h.Standing + e.By, 0, 100);
+            else if (e.Name == "Credits") h.Credits += e.By; else if (e.Name == "Helium-3") h.Helium += e.By; else if (e.Name == "Influence") h.Influence += e.By; else if (e.Name == "Standing") h.Standing = Math.Clamp(h.Standing + e.By, 0, 100);
     }
     /// <summary>What everybody hears about the hidden city, or nothing.</summary>
     public static string Rumor(PlayerView v) => !v.BaseStands || v.Rumor == 0 ? "" : $" Rumors tell of {v.Rumor switch { 1 => "a village of refugees", Balance.Town => "a whole town of refugees", Balance.Great => "a city of refugees", _ => "a great city of refugees" }} under Mars.{(v.Rumor >= Balance.Great ? " Near the end of the match it will come up into the light, if nobody finds it first." : "")}";
