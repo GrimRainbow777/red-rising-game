@@ -90,7 +90,7 @@ public static partial class Broadcast
     /// <summary>What the big screens of a city say. Whoever rules there owns them, so the same battle is told differently in the city of the loser. Nothing in it is private.</summary>
     public static string[] Headlines(PlayerView v, int region)
     {
-        int owner = v.Regions[region].Owner, last = Last(v); var world = Lore.Regions[region].World; string name = Lore.InText(region);
+        int owner = v.Regions[region].Owner; string name = Lore.InText(region);
         if (owner == Region.Rebels)
         {
             // The Rising has no use for a slant. It says what happened.
@@ -98,8 +98,7 @@ public static partial class Broadcast
             return [.. plain, Fill($"{name} is free", []), "Nobody digs for others today", .. Enumerable.Range(0, 3).Select(i => Shouts[(v.Salt + region + v.Turn + i) % Shouts.Length])];
         }
         string screens = owner == v.Seat ? SignalOf(v) == Signal.Black ? Balance.Black : "" : v.Rival(owner)?.Screens ?? ""; if (screens == Balance.Black) return ["No picture", "Please stay calm", "The technicians have been thanked in advance"];
-        var news = Open(v, owner >= 0 ? owner : Neutral).Where(d => d.Key > last - 5).SelectMany(d => d.Value).OrderBy(s => s.Region == region ? 0 : s.Turn < last - 1 ? 2 : s.Region >= 0 && Lore.Regions[s.Region].World == world ? 0 : 1).ThenByDescending(s => s.Turn).ThenByDescending(s => s.Weight);
-        var list = news.Select(s => s.Headline).Distinct().Take(6).ToList(); for (int i = 0; list.Count < 8; i++) list.Add(Slogans[(v.Salt + region * 3 + v.Turn + i) % Slogans.Length]); return [.. list.Distinct()];
+        var list = Street(v, region).Select(s => s.Headline).Distinct().Take(6).ToList(); for (int i = 0; list.Count < 8; i++) list.Add(Slogans[(v.Salt + region * 3 + v.Turn + i) % Slogans.Length]); return [.. list.Distinct()];
     }
     /// <summary>The lens of somebody who belongs to no House.</summary>
     const int Neutral = -9;
