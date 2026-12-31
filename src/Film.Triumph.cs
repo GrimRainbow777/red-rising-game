@@ -71,6 +71,7 @@ public sealed class Triumph(int region, bool well, bool chains, string house, st
         if (!chains) foreach (int e in new[] { -1, 1 }) for (int i = 0; i < 5; i++) { float z = 22 - i * 9; P.Put("bench_seat", V(e * (Side - .2f), .16f, z), e * MathF.PI / 2, 1.3f, new("8a6238")); P.Life.Stand(i % 2 == 0 ? "brown_f" : "brown_m", [(V(e * (Side - .9f), .12f, z + .5f), e * MathF.PI / 2, new("8a7358"), Stance.Carries)], CityLife.Part.People); }
     }
 
+    public override void Show(float t) { base.Show(t); foreach (var h in team) h.Light(); }
     protected override Air Weather => default; float Car(float t) => Start - Pace * (well || t < Shot ? t : Shot + .5f * (1 - MathF.Exp(-(t - Shot) * 2)));
     protected override void Play(float t)
     {

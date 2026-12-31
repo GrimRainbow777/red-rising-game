@@ -34,6 +34,7 @@ for s, e in (("l", 1), ("r", -1)):
 for s, e in (("l", 1), ("r", -1)):
     n = len(BONES)
     BONES += [("thigh_" + s, 0, (e * .150, 1.22, -.50)), ("gaskin_" + s, n, (e * .175, .93, -.29)), ("shank_" + s, n + 1, (e * .152, .575, -.69)), ("hoof_" + s, n + 2, (e * .150, .225, -.68))]
+BONES += [("bar", -1, (0, 0, 0))]                                       # the bar of the chariot: it stays where it is
 
 
 # ---------------------------------------------------------------- the field
@@ -741,7 +742,8 @@ def harness(h):
         k = even(np.concatenate([k, [(e * .312, 1.168, 0), (e * .335, 1.13, -.25), (e * .340, 1.075, -.62), (e * .340, 1.02, -.98), (e * .340, .972, -1.27)]]), 18)
         m = np.where(k[:, 2:] > .10, slope(k), A([e, 0, 0]))
         w = np.zeros((36, len(BONES)))
-        w[:, 0] = 1
+        w[:, 22] = np.repeat(np.clip((.10 - k[:, 2]) / (.10 - k[-1, 2]), 0, 1), 2)
+        w[:, 0] = 1 - w[:, 22]
         h.strap(k, m, .030, plain, .010, w=w)
     p, n = lay([(0, 1.62, .10), (0, 1.62, -.20), (0, 1.66, -.45), (0, 1.58, -.68), (0, 1.47, -.78)], 14)
     h.strap(p, n, .026, plain)                                         # along the back to the tail

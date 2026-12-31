@@ -8,7 +8,7 @@ const float NIGHT_LIGHT = 0.36, CAVE_LIGHT = 2.0;
 #else
 const float NIGHT_LIGHT = 0.24, CAVE_LIGHT = 0.62;
 #endif
-uniform vec4 bones[66];
+uniform vec4 bones[69];
 uniform vec3 owner : source_color = vec3(0.9, 0.7, 0.2);
 uniform vec3 plume : source_color = vec3(0.6, 0.1, 0.13);
 uniform float coat = 1.0;                                    // no two of the four are of quite the same white
