@@ -209,7 +209,7 @@ public partial class CityStage : Control
     /// <summary>WASD and the arrow keys move over the city while no dialog has the keyboard, Q and E turn the view, and plus and minus go on for as long as they are held.</summary>
     void Steer(float dt)
     {
-        end.Step(dt); if (arrive >= 1 && (end.Give > 0 || cam!.Away > cam.Widest)) cam!.Away = cam.Widest * (1 + .07f * end.Give);
+        end.Step(dt); float far = cam!.Widest * (1 + .07f * end.Give); if (arrive >= 1 && (end.Give > 0 || cam.Away > far)) cam.Away = Math.Max(far, MapGeo.Damp(cam.Away, far, 4, dt));
         if (GetViewport().GuiGetFocusOwner() is LineEdit || Input.IsKeyPressed(Key.Ctrl) || Input.IsKeyPressed(Key.Alt) || !Input.IsAnythingPressed()) return; float On(Key a, Key b) => Input.IsKeyPressed(a) || Input.IsKeyPressed(b) ? 1 : 0;
         var way = new Vector2(On(Key.D, Key.Right) - On(Key.A, Key.Left), On(Key.W, Key.Up) - On(Key.S, Key.Down)); float turn = On(Key.E, Key.E) - On(Key.Q, Key.Q), zoom = On(Key.Plus, Key.Equal) + On(Key.KpAdd, Key.KpAdd) - On(Key.Minus, Key.KpSubtract); if (zoom != 0 && (pushed += dt) > .3f) Zoom(Math.Sign(zoom) * 7 * dt, null, false); if (way == default && turn == 0) return;
         Own(); hud.Gone(); if (turn != 0 && grip != Grip.Hold) cam!.Let(); cam!.Az += turn * 90 * dt; if (way == default || grip == Grip.Hold && dragged) return; Still(); var (right, ahead) = cam.Axes; way = way.LimitLength(1) * Pace * dt; cam.Move(right * way.X + ahead * way.Y);

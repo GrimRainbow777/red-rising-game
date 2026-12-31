@@ -43,14 +43,16 @@ public partial class CityCamera : Camera3D
     public void Jump(float az, float down, float away, Vector2 on) { (Az, Down, Away, On) = (az, down, away, on); Snap(); }
     public void Snap() { (az, down, away, on) = (Az, Down, Away, On); ground = Floor(on); Let(); Clear(0); Place(); }
     /// <summary>The player takes over while the camera is on a way of its own. Only a part of that way is left, so that it comes to rest softly.</summary>
-    public void Halt(float left) { Az = az + (Az - az) * left; Down = down + (Down - down) * left; On = on + (On - on) * left; Away = Math.Min(Widest, away * MathF.Pow(Away / away, left)); }
+    public void Halt(float left) { Az = az + (Az - az) * left; Down = down + (Down - down) * left; On = on + (On - on) * left; Away = away * MathF.Pow(Away / away, left); }
     public void Move(Vector2 by) { Let(); On = Within(On + by); }
     /// <summary>As far as the view may go towards a point: to the end of the city, in a cave along its walls, and in a street along its houses.</summary>
     Vector2 Within(Vector2 p)
     {
         var mid = At == Plan.Stops[0] ? Plan.Centre : At.On; p = mid + (p - mid).LimitLength(At.Reach); if (p == on || !Walled(p)) return p;
         if (Rock(on)) { var home = At.On - on; for (float r = .5f; r < Math.Min(home.Length(), 40); r += .5f) if (!Rock(on + home.Normalized() * r)) return on + home.Normalized() * r; return p; } if (Walled(on)) return p;
-        foreach (var way in new[] { p - on, new(p.X - on.X, 0), new(0, p.Y - on.Y) }) { float open = 0, shut = 1, far = way.Length(); for (int i = 0; i < 6; i++) { float t = (open + shut) / 2; if (Walled(on + way * t)) shut = t; else open = t; } if (open * far > .4f) return on + way * (open - .3f / far); }
+        // Up to the wall, and then along it.
+        var way = p - on; float open = 0, shut = 1, far = way.Length(); for (int i = 0; i < 6; i++) { float t = (open + shut) / 2; if (Walled(on + way * t)) shut = t; else open = t; } if (open * far > .4f) return on + way * (open - .3f / far);
+        for (int i = 1; i <= 5; i++) foreach (int side in new[] { 1, -1 }) { float turn = i * side * MathF.PI / 12; var along = way.Rotated(turn) * MathF.Cos(turn); if (!Walled(on + along * (1 + .3f / far))) return on + along; }
         return on;
     }
     bool Rock(Vector2 p) => At.Solid != null && At.Lift >= 0 && At.Solid(new(p.X, Floor(p) + Rise(away), p.Y)); bool Walled(Vector2 p) => away < 70 && Built(p) || Rock(p);
@@ -72,11 +74,13 @@ public partial class CityCamera : Camera3D
     {
         idle += dt; if (idle > 7) { drift = MapGeo.Damp(drift, 1.7f, .6f, dt); Az += drift * dt; }
         Away = Math.Clamp(Away, Nearest, Widest * 1.2f); Down = Math.Clamp(Down, -6, 84); float was = away, soon = dt * 5 * (led ? 1 : gripped ? 0 : MapGeo.Smooth(160, 40, away));
-        az = MapGeo.Damp(az, Az, speed, dt); down = MapGeo.Damp(down, Down, speed, dt); away = MathF.Exp(MapGeo.Damp(MathF.Log(away), MathF.Log(Away), speed, dt));
-        if (held == null) { Aside(); var old = on; on = new(MapGeo.Damp(on.X, On.X, speed, dt), MapGeo.Damp(on.Y, On.Y, speed, dt)); float way = on.DistanceTo(old), zoom = Math.Abs(away - was); Sink(was, way + zoom, way * Mathf.Lerp(.35f, 2, MapGeo.Smooth(400, 60, away)) + zoom * 1.5f, soon); Clear(dt); }
+        az = MapGeo.Damp(az, Az, speed, dt); down = MapGeo.Damp(down, Down, speed, dt); away = To(away, Away);
+        // On the way in the eye itself comes nearer from where a wall holds it, and does not go back for a moment as soon as the wall is behind it.
+        bool into = away < was * .9999f && close < 1; if (into) close = Math.Min(1, To(was * close, Math.Min(was * close, Away)) / away); float To(float now, float to) => MathF.Exp(MapGeo.Damp(MathF.Log(now), MathF.Log(to), speed, dt));
+        if (held == null) { Aside(); var old = on; on = new(MapGeo.Damp(on.X, On.X, speed, dt), MapGeo.Damp(on.Y, On.Y, speed, dt)); float way = on.DistanceTo(old), zoom = Math.Abs(away - was); Sink(was, way + zoom, way * Mathf.Lerp(.35f, 2, MapGeo.Smooth(400, 60, away)) + zoom * 1.5f, soon); Clear(dt, into); }
         else
         {
-            if (away != was) Zoom(was, soon); var old = on; var before = Back().By; if (gripped) Drag(); Clear(dt);
+            if (away != was) Zoom(was, soon); var old = on; var before = Back().By; if (gripped) Drag(); Clear(dt, into);
             if (Holds)
             {
                 var here = on; for (int i = 0; i < 3; i++) on = Within(on + Back().By); var (left, sure, _) = Back();
@@ -104,14 +108,14 @@ public partial class CityCamera : Camera3D
         if (sight > 0) for (float d = 2, was = 0; d <= away; was = d, d += Math.Max(2, d * .02f)) if (House(d)) { float over = Roof(Flat(Eye(d))) + 2 - eye; if (over < climb) up = Math.Max(up, over * sight); else if (away < 160) { free = Math.Max(Edge(House, was, d) - 1.5f, 1.1f); break; } }
         if (free == away) { float best = float.MaxValue; for (float d = away; d > away * .3f; d *= .97f) { var q = Eye(d); float over = Built(Flat(q)) ? Roof(Flat(q)) + 3 - q.Y : 0; if (over < best) { best = over; free = d; } if (over < climb) break; } up = Math.Max(up, Math.Min(best, away)); }
         if (away < 160) { bool Earth(float d) { var q = Eye(d); return Floor(Flat(q)) >= q.Y - .5f; } for (float d = 2, was = 0; d <= free; was = d, d += Math.Max(2, d * .02f)) if (Earth(d)) { free = Math.Min(free, Mathf.Lerp(away, Math.Max(Edge(Earth, was, d) - 1.5f, 1.1f), MapGeo.Smooth(160, 110, away))); break; } }
-        else if (At.Gap == float.MinValue) { var (from, to) = (Eye(away), Eye(0)); float over = 0; for (float t = .06f; t < 1; t += .04f) { var q = from.Lerp(to, 1 - t); over = Math.Max(over, (Floor(Flat(q)) + away * .02f - q.Y) / t); } up = Math.Max(up, Math.Min(over, away * .8f) * MapGeo.Smooth(160, 260, away)); }   // a mountain between the eye and the city
+        else if (At.Gap == float.MinValue) { var (from, to) = (Eye(away), Eye(0)); float over = 0; for (float t = .5f; t < 1; t += .04f) { var q = from.Lerp(to, 1 - t); over = Math.Max(over, (Floor(Flat(q)) + away * .02f - q.Y) / t); } up = Math.Max(up, Math.Min(over, away * .8f) * MapGeo.Smooth(160, 260, away)); }   // a mountain between the eye and the city
         if (At.Solid != null) { bool Stone(float d) => At.Solid(Eye(d)); if (free > 12 && !Stone(0) && Stone(free)) { do free *= .96f; while (free > 12 && Stone(free)); free = Edge(Stone, free, free / .96f); } }
         return (free, up); static float Edge(Func<float, bool> shut, float open, float closed) { for (int i = 0; i < 6; i++) { float mid = (open + closed) / 2; if (shut(mid)) closed = mid; else open = mid; } return open; }
     }
     /// <summary>The eye comes nearer and rises quickly, and goes back softly.</summary>
-    void Clear(float dt)
+    void Clear(float dt, bool into = false)
     {
-        var (free, up) = Way(); close = dt == 0 ? free / away : MapGeo.Damp(close, free / away, free < close * away ? 10 : 4, dt); var p = Eye(away * close); float least = Floor(Flat(p)) + Mathf.Lerp(StreetEye - .15f, 6, MapGeo.Smooth(110, 260, away));
+        var (free, up) = Way(); if (dt == 0) close = free / away; else if (!into || free < close * away) close = MapGeo.Damp(close, free / away, free < close * away ? 10 : 4, dt); var p = Eye(away * close); float least = Floor(Flat(p)) + Mathf.Lerp(StreetEye - .15f, 6, MapGeo.Smooth(110, 260, away));
         up = Math.Max(up, least - p.Y); if (Roofed) up = Math.Min(up, Plan.Roof(Flat(p)) - 12 - p.Y); lift = dt == 0 ? up : MapGeo.Damp(lift, up, up - lift > 6 ? 10 : 5, dt);
     }
     /// <summary>Some notches of the wheel, as a part of the distance. Where a wall holds the eye they count from there. On the way out they lead up from the street and over the roofs, higher if there is no other way, so that none of them is without effect.</summary>

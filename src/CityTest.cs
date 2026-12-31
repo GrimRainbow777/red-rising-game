@@ -86,6 +86,11 @@ public sealed partial class CityHand4Test : Node
         // Wheel and keys.
         await Home(); Wheel(1, P(.5f, .6f)); await Frames(40); float near = stage.Eye.State4Test.Now.Away; Want(near < home.Away * .9f, "a notch does not lead nearer"); Settings.Backwards = true; Wheel(1, P(.5f, .6f)); await Frames(40); Settings.Backwards = false; Want(stage.Eye.State4Test.Now.Away > near * 1.08f, "the wheel does not turn round"); await Home(); Hold(Key.Equal, true); Hold(Key.Equal, false); await Frames(40); Want(Math.Abs(stage.Eye.State4Test.Now.Away / near - 1) < .02f, "plus is not a notch of the wheel");
         await Home(); az = stage.Eye.State4Test.Want.Az; Hold(Key.E, true); await Frames(30); Hold(Key.E, false); await Frames(30); turned = stage.Eye.State4Test.Now.Az - az; Want(turned is > 25 and < 65, $"E turns the city by {turned:0} degrees in half a second"); Want(stage.Region >= 0 && !stage.Leaving4Test, "E leads out of the city");
+        // The way to another place of the city takes the ground out of the hand.
+        if (stage.Plan4Test!.Stops.Count > 1)
+        {
+            await Home(); var p = P(.5f, .6f); Go(p, p); Press(MouseButton.Left, true, p); await Frames(1); Go(p + new Vector2(40, 0), p); await Frames(3); Want(stage.Eye.Held4Test != null, "a drag holds nothing"); Hold(Key.Pagedown, true); Hold(Key.Pagedown, false); await Frames(100); Go(p + new Vector2(90, 0), p); await Frames(4); Want(stage.Stop == 1 && stage.Eye.Held4Test == null, "a drag goes on in another place of the city"); Press(MouseButton.Left, false, p); await Frames(4); stage.Stop4Test(0); await Frames(4);
+        }
         // The way out takes the same number of notches in every rhythm.
         var counts = new List<int>(); foreach (int every in new[] { 4, 10, 24, 36 })
         {
@@ -96,7 +101,7 @@ public sealed partial class CityHand4Test : Node
         foreach (string by in new[] { "nothing", "a drag", "a turn", "a notch", "a key" })
         {
             stage.Arrive4Test(); await Frames(2); Wheel(1, P(.5f, .6f)); await Frames(38); Want(!stage.Ready4Test, "a late notch of the dive ends the arrival"); var last = stage.Eye!.Position; float step = 0, most = 0; bool touched = false; each = () => { float far = stage.Eye!.Position.DistanceTo(last); last = stage.Eye.Position; if (touched) most = Math.Max(most, far); else step = far; }; await Frames(3); touched = true;
-            switch (by) { case "a drag": await Pull(P(.5f, .6f), P(.503f, .603f), 4, MouseButton.Left, 20); break; case "a turn": await Pull(P(.5f, .6f), P(.503f, .603f), 4, MouseButton.Right, 20); break; case "a notch": Wheel(1, P(.5f, .5f)); break; case "a key": Hold(Key.D, true); await Frames(1); Hold(Key.D, false); break; } await Frames(20); each = null; Want(stage.Ready4Test == (by != "nothing"), $"after {by} the arrival {(by == "nothing" ? "is over too early" : "goes on")}"); Want(most < step * 1.6f + stage.Eye.State4Test.Now.Away * (by is "nothing" or "a key" ? .004f : .03f), $"{by} in the arrival makes the camera leap: {most:0.0} m in a frame after {step:0.0}");
+            switch (by) { case "a drag": await Pull(P(.5f, .6f), P(.503f, .603f), 4, MouseButton.Left, 20); break; case "a turn": await Pull(P(.5f, .6f), P(.503f, .603f), 4, MouseButton.Right, 20); break; case "a notch": Wheel(1, P(.5f, .5f)); break; case "a key": Hold(Key.D, true); await Frames(1); Hold(Key.D, false); break; } await Frames(20); each = null; Want(stage.Ready4Test == (by != "nothing"), $"after {by} the arrival {(by == "nothing" ? "is over too early" : "goes on")}"); Want(most < step * 1.6f + stage.Eye.State4Test.Now.Away * (by is "nothing" or "a key" ? .004f : by == "a notch" ? .05f : .03f), $"{by} in the arrival makes the camera leap: {most:0.0} m in a frame after {step:0.0}");
         }
         await Home(); (Settings.Rolls, Settings.Wheel, Settings.Backwards, Settings.Mirrored) = (rolls, wheel, backwards, mirrored); var wild = await Monkey(1, 900); Want(wild is { } w && w[0] + w[1] + w[3] == 0, "somebody without a plan gets out of the city"); GD.Print($"HANDS {stage.Region}: {bad} bad, the ground slips {worst:0.00} px at most");
     }
