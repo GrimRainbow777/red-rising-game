@@ -20,7 +20,7 @@ public partial class Hints : Control
         new("empty", g => g.V.Turn > 1 && g.V.Mine.Any(r => r.Troops == 0), "One of your provinces has no legions at all, dominus. Somebody will notice."),
         new("throne", g => g.Selected == g.V.Throne && !g.V.IsMine(g.V.Throne), "The seat can only be claimed from here. The walls are high, so bring legions from more than one side."),
         new("citadel", g => g.Selected == Lore.Citadel && g.V.HomeFleet, "There is a quieter way in, dominus. Praetorians can be courted like anybody else, if your name is good enough."),
-        new("triumph", g => g.V.Me.TriumphAt >= 0 && g.V.Turn <= g.V.Me.TriumphUntil && !Balance.Plain(g.V.Me.Id), "A great city is yours, and its people are waiting to see who took it. You can ride through it in Triumph, but look at the mood of the Reds first."),
+        new("triumph", g => g.V.Me.TriumphAt >= 0 && g.V.Turn <= g.V.Me.TriumphUntil && !Balance.Plain(g.V.Me.Id), "A great city has fallen to you, and its people are waiting to see who took it. The panel on the right lists it. You can ride through it in Triumph, but look at the mood of the Reds first."),
         new("phobos", g => g.V.IsMine(Lore.Phobos), "Phobos is ours, dominus, and so are its docks. You may take a toll, or close them. The second one makes no friends."),
         new("ice", g => g.V.IsMine(Lore.SouthernIce), "The clans of the ice believe that you are a god. It is a useful thing to be believed. They will fight for you as long as it lasts."),
         new("idle", g => g.V.Mine.Any(r => g.V.Me.Strikes(r.Id)), "The people of one of your provinces have put down their tools. Relief ends a strike at once, and so do boots."),
