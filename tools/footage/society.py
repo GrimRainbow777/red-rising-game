@@ -199,7 +199,7 @@ def oath():
     for r in range(8):
         for i in range(12): x = (i - 5.5) * 1.42 + (.9 if i > 5 else -.9); k = r * 12 + i; folk.stand("gold_knight" if (i * 5 + r * 3) % 7 else "gold_knight_f", x + .10 * dice.uniform(-1, 1), 17.0 - r * 2.0 + .1 * dice.uniform(-1, 1), 0, 180 + dice.uniform(-3, 3), tone[(i // 3 + (r // 3) * 2) % 6], "kneels" if (k * 7) % 5 else "vows", round((k * .37) % 1 * 7) / 7)
     folk.stand("gold_lord", 0, 27.4, .34 * 8, 0, "e6e0d2", "calls", .4); [folk.stand("palace_guard", e * (7.2 - k * .9), 20.4 + k * 3.4, .34 * (1 + 3.5 * k), 0, "3f2450", "halberd", .3) for e in (-1, 1) for k in range(2)]
-    area((-9, -14, 14), (0, 8, .5), 9, 9, "cdd8f6", 5200); eye((2.9, -8.4, 5.3), (-.45, 27, 5.0), 47)
+    area((-9, -14, 14), (0, 8, .5), 9, 9, "cdd8f6", 5200); import portrayed; portrayed.oath(S, area)
 
 def praetorians():
     morning(); air(.0011, "ffe9cc", aniso=.5)
@@ -247,12 +247,8 @@ def senate_1():
     air(.0024, "fff4e4", (-32, 32, -32, 32, 0, 40), .4); world("cfdcf2", .10); eye((2.6, -23.4, 10.5), (-.4, 8, 6.0), 70)
 
 def kneel():
-    morning(); air(.0011, "ffe9cc", aniso=.5); folk.stand("gold_lord", -.66, 16.4, 0, 84, "6d1522", "kneels", .5); folk.stand("gold_officer", .74, 16.6, 0, -86, "e6e0d4", "offers", .3)
-    folk.stand("white_f", -3.1, 18.6, 0, 30, "f1ede2", "bears", .4); [folk.stand(f, x, y, 0, a, p, "stands", o) for f, x, y, a, p, o in (("gold_lady", 3.5, 18.4, -40, "28344a", .2), ("gold_lord", 4.6, 17.8, -48, "17171d", .7), ("gold_officer", -4.4, 17.9, 44, "17171d", .9))]
-    [folk.stand("palace_guard", e * (7.4 - k * .8), 20.4 + k * 3.4, .34 * (1 + 3.5 * k), 0, "3f2450", "halberd", .3) for e in (-1, 1) for k in range(2)]
-    area((-6, 9.5, 4.6), (0, 16.4, 1.1), 3.5, 3.5, "dfe6fa", 620); area((6, 8, 3), (0, 16.4, 1.2), 3, 3, "ffc890", 260)
-    for o in S.collection.objects[-2:]: o.visible_glossy = False
-    eye((.30, 9.0, 1.15), (.04, 17, 1.62), 48)
+    morning(); air(.0011, "ffe9cc", aniso=.5); import portrayed; portrayed.kneel(S, area)
+    [folk.stand("palace_guard", .95 + e * (2.25 + .75 * k), 22.2 + k * 2.85, .34 * (3 + 3 * k), 0, "3f2450", "halberd", .3) for e in (-1, 1) for k in range(2)]
 
 def lights(n, y, tall):
     """A city far away at night: towers and their windows."""

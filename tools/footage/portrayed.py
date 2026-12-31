@@ -23,7 +23,7 @@ class Hand:
 @dataclasses.dataclass
 class Who:
     name: str; color: str; seed: int; male: bool; age: int; skin: int; hair: str; tone: str; dress: dict; l: Hand = None; r: Hand = None
-    house: str = ""; turn: float = 0; chin: float = 0; lean: float = 0; gaze: tuple = (0, 0); mood: str = "doubtful"; more: dict = dataclasses.field(default_factory=dict); shape: dict = dataclasses.field(default_factory=dict); cuff: tuple = ("#17161a", "gold")
+    house: str = ""; turn: float = 0; chin: float = 0; lean: float = 0; gaze: tuple = (0, 0); mood: str = "doubtful"; more: dict = dataclasses.field(default_factory=dict); shape: dict = dataclasses.field(default_factory=dict); cuff: tuple = ("#17161a", "gold"); long: tuple = ()          # long: cloth, belt and buckle of a coat that goes on below the belt, for who is seen to the hips
 
 # ------------------------------------------------------------ arms that do something
 
@@ -84,6 +84,16 @@ def bare(b, s, p, skin):
     for k, a in dict(col=col, rough=np.full(len(q), .50), deep=np.full(len(q), 1.), vrest=R).items(): head.eyes.set_attr(o.data, k, a)
     o.data.materials.append(skin); return o
 
+def skirt(b, d, cloth, hide, metal):
+    """A belt, and the skirt of the coat below it, in folds. A portrait ends above."""
+    w = D.weights(); trunk = sum(w[k] for k in ("spine_01", "spine_02", "pelvis", "thigh_l", "thigh_r") if k in w) > .6; v = b.v[trunk]; n = 240; a = np.arange(n) * math.tau / n; dirs = np.stack([np.sin(a), -np.cos(a)], 1); c0 = np.array([0, v[np.abs(v[:, 2] - 1.04) < .03, 1].mean()])
+    def ring(p, z, h): q = p[np.abs(p[:, 2] - z) < h][:, :2] - c0; r, g = np.linalg.norm(q, axis=1), np.arctan2(q[:, 0], -q[:, 1]); k = np.exp(-((g[None] - a[:, None] + np.pi) % math.tau - np.pi) ** 2 / .02) + 1e-12; return (k * r).sum(1) / k.sum(1)
+    waist = ring(v, 1.04, .025); hip = np.maximum(ring(v, .90, .05), waist); coat = np.concatenate([q["p"] for q in d.parts if q["name"] == "coat"]); q = coat[:, :2] - c0; lim = np.interp(np.arctan2(q[:, 0], -q[:, 1]) % math.tau, np.r_[a, math.tau], np.r_[waist, waist[0]]); own = ring(coat[np.linalg.norm(q, axis=1) < lim * 1.30], 1.04, .02); W = np.maximum(own, waist + .010) + .006; W = np.maximum(W, D.nd.gaussian_filter1d(W, 9, mode="wrap")); rnd = np.random.default_rng(4); ph = np.cumsum(rnd.uniform(.6, 1.4, n)); ph *= math.tau * 15 / ph[-1]
+    def sheet(name, rows, mat): P = np.stack([np.c_[c0 + dirs * r[:, None], np.full(n, z)] for z, r in rows]).reshape(-1, 3); q = np.array([(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(rows) - 1) for i in range(n)]); o = base.mesh(name, P, q); o.data.materials.append(mat); return o
+    down = lambda z: (z, W * (1 - (t := min((1.03 - z) / .16, 1))) + (hip + .030) * t - .004 + .10 * max(0, .90 - z) + .016 * min((1.03 - z) / .20, 1) * np.sin(ph + 1.2 * math.sin(z * 3)))
+    r = [sheet("skirt", [down(z) for z in np.linspace(1.045, .42, 60)], M.wool(color=cloth)), sheet("belt", [(z, W + g) for z, g in ((1.022, -.004), (1.021, .002), (1.024, .004), (1.066, .004), (1.069, .002), (1.068, -.004))], M.leather(color=hide))]
+    y = c0[1] - W[0] - .006; f = T.badge("society", .050, .0040, 220, "round"); o = base.mesh("buckle", *T.place(f, np.array([0, y, 1.045]), np.array([0, -1., 0]))[:2]); [o.data.attributes.new("h", "FLOAT", "POINT").data.foreach_set("value", np.asarray(f[3], "f").ravel())]; o.data.materials.append(M.metal(color=metal, chased=True, rough=.24)); return r + [o]
+
 # ------------------------------------------------------------ the whole person
 
 _bend = head.bend
@@ -106,14 +116,18 @@ def built(w):
     STORE.mkdir(parents=True, exist_ok=True); ARMS.clear(); ARMS.update({s: h for s, h in (("l", w.l), ("r", w.r)) if h}); p = person(w); neutral = base.shape(head.face(p)); T_, f, _, mv = head.MOODS[w.mood]; head.MOODS["here"] = T_, f, w.gaze, (0, 0, 0); head.MIEN["here"] = head.MIEN[w.mood]
     d, extra = make.clothes(p, neutral); has = list(ARMS); ARMS.clear()
     for s in has: extra += cuff(d.fit.b, s, d, *w.cuff)
+    if w.long: extra += skirt(d.fit.b, d, *w.long)
     extra += make.hairdo(p, neutral, [o for o in extra if o.type == "MESH"])
     for o in extra: m = np.array(o.matrix_world); q = make.places(o); make.put(o, q @ m[:3, :3].T + m[:3, 3]); o.parent = None; o.matrix_world = Matrix.Identity(4)
     under = make.shade(p, neutral, extra); h = head.build(p, "here", dress=d, under=under); head.pose(h); go = make.follow(h); own = {o.name for o in d.objects}
     for o in extra: q = make.places(o); make.put(o, head.bend(go(q) if o.type == "CURVES" and o.name not in own else q, h.move))
     r = extra + list(h.objs) + [bare(d.fit.b, s, p, h.skin.data.materials[0]) for s in has]; [o.__setitem__("wet", 1) for o in h.objs if o.name.startswith(("tears", "line"))]; bpy.data.libraries.write(str(key), set(r), fake_user=True, compress=True); return r
 
-def stand(w, x, y, z=0, yaw=0, size=1):
-    r = built(w); m = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Scale(size, 4)
+def spot_(x, y, z=0, yaw=0, size=1, bow=0):
+    """Where somebody stands. bow: how far the whole body leans to the front, from the hips."""
+    return Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Scale(size, 4) @ Matrix.Translation((0, 0, .95)) @ Matrix.Rotation(math.radians(bow), 4, "X") @ Matrix.Translation((0, 0, -.95))
+def stand(w, *a, **k):
+    r = built(w); m = spot_(*a, **k)
     for o in r: o.matrix_world = m
     return r, lambda q: np.array(m @ Vector(q))
 # ---- end of the makers
@@ -137,3 +151,24 @@ def bribe(S, area):
     eye(S, (.24, -2.75, 1.60), (.06, 0, 1.46), 28.5, at((0, -.12, 1.62)), 4)
     x, y, z = at((0, -.40, 1.165)); f = at((0, -.12, 1.62)); area((x, y - .02, z + .20), f, .10, .22, "ffb24a", 2.6); area(f + [-1.2, -.8, .5], f, .45, .45, "ffdcb8", 3.6); only(area(f + [.5, -1.5, .5], f, .6, .6, "ffe9d0", 12), wet)
     return (x, y, z), turn
+
+def kneel(S, area):
+    """Somebody without a name kneels, and whoever takes the oath lays both hands on the bowed head."""
+    low = spot_(-.35, 16.36, -.47, 72, 1.0, 12); high = spot_(.36, 16.44, 0, -76, 1.06); at = lambda q: high.inverted() @ (low @ Vector(q)); turn = (high.inverted() @ low).to_3x3()
+    def lay(m):
+        """The hand of the side m on the crown, the fingers towards the back of the head."""
+        c = np.array(at((0, -.030, 1.650))); d = unit(np.array([m * .42, .30, .92])); w = c + d * .122 + np.array([0, .085, .012]); return Hand(tuple(w.round(4)), (-m * .10, -1, -.18), tuple((-d).round(4)), 13, 0, (.55, .45, -1), 3)
+    one = Who("kneeler", "gold", 9310, True, 25, 2, "swept", "honey", dict(dress="rimcoat", dress_opt=dict(scarf=False), pal=dict(cloth="#55524a", lining="#2a2723", accent="#6b6558", trim="iron", hide="#33271c")), turn=0, chin=-14, lean=0, gaze=(0, -24), mood="loyal")
+    lord = Who("lord", "gold", 9320, True, 52, 5, "coils", "bronze", dict(dress="uniform", dress_opt=dict(cut="court"), pal=dict(cloth="#d8d1c2", lining="#5a1420", accent="#7a1a26", trim="gold")), lay(1), lay(-1), turn=3, chin=-15, gaze=(0, -30), mood="loyal", cuff=("#d8d1c2", "gold"), long=("#d8d1c2", "#2a1812", "gold"), more=dict(beard="short_full"))
+    a = built(one); b = built(lord); [o.__setattr__("matrix_world", low) for o in a]; [o.__setattr__("matrix_world", high) for o in b]; f = np.array(high @ Vector((0, -.12, 1.62))); g = np.array(low @ Vector((0, -.12, 1.62)))
+    eye(S, (-.46, 13.05, 1.10), (-.02, 16.4, 1.315), 35.5, f, 1.2)
+    for q in (area((-2.1, 14.9, 2.2), (.1, 16.4, 1.5), .6, .6, "ffe2c0", 62), area((1.8, 14.0, 1.2), (0, 16.4, 1.2), 1.2, 1.2, "a9bcec", 9), area((1.9, 19.0, 3.0), (.2, 16.4, 1.5), .9, .9, "ffc07a", 170), area((-1.9, 18.8, 2.4), (-.2, 16.4, 1.1), .8, .8, "ffc88c", 80)): q.visible_glossy = False; only(q, a + b)          # the guards behind them stay dark
+    only(area(f + [-1.2, -1.2, .3], f, .5, .5, "ffe9d0", 9), [o for o in a + b if o.get("wet")])
+
+def oath(S, area):
+    """The last ones of a full hall, seen from behind over their shoulders, and far in front of them the throne."""
+    suit = lambda cloth, metal, side="l": dict(dress="caped", dress_opt=dict(under="armor", side=side), pal=dict(cloth=cloth, lining="#17161a", accent=cloth, trim="gold", metal=metal))
+    who = [Who("sworn_a", "gold", 9410, True, 33, 2, "slick", "ash_gold", suit("#6e1c22", "#2a2a31"), turn=7, chin=2), Who("sworn_b", "gold", 9420, False, 29, 1, "chignon", "honey", suit("#22365e", "#8f939c", "r"), turn=-9, chin=2), Who("sworn_c", "gold", 9430, True, 44, 5, "cropped", "dark_brown", suit("#cfc6b4", "#5c4526"), turn=-5, chin=3)]
+    got = [stand(w, x, y, 0, yaw, z)[0] for w, (x, y, yaw, z) in zip(who, ((-1.12, -5.15, 184, 1.06), (1.06, -5.35, 174, 1.0), (1.95, -4.35, 178, 1.05)))]; al = sum(got, [])
+    eye(S, (.10, -8.4, 1.92), (-.02, 27, 4.55), 47, (0, 4, 2), 2.8)
+    for q in (area((-3.6, -8.6, 3.4), (0, -5, 1.6), 1.2, 1.2, "b4c4ec", 60), area((.4, -1.6, 3.6), (0, -5, 1.6), 1.6, 1.6, "ffc88c", 150)): q.visible_glossy = False; only(q, al)
