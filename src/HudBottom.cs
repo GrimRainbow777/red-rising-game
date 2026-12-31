@@ -66,7 +66,8 @@ public partial class HudOrders : GamePanel
         else if (v.Me.TriumphAt >= 0) hint = ("triumph", Ui.Warn, $"{GameScreen.Place(v.Me.TriumphAt)} waits for your Triumph.", "It would raise your standing.", () => Game.Select(v.Me.TriumphAt, true));
         // Land without a fight comes before land that costs legions.
         else if (Game.Get<SidePanel>().Friend() is { } friend) hint = ("court", Ui.Accent, $"One more visit wins over {Lore.Holder(friend)}.", $"{GameScreen.Upper(Lore.InText(friend))} then joins you with its garrison.", () => Game.Get<SidePanel>().Call(friend));
-        else if (Game.Get<SidePanel>().Reach() is [var weak, ..]) hint = ("attack", Ui.Accent, $"{GameScreen.Place(weak.Id)} can be taken this turn.", "Click here to see it on the map.", () => Game.Get<SidePanel>().Aim(weak.Id));
+        // Festus tells everybody to leave a legion in each province, so nothing is proposed here that would need them all.
+        else if (Game.Get<SidePanel>().Reach().Where(x => Game.Get<SidePanel>().Spares(x.Id)).ToList() is [var weak, ..]) hint = ("attack", Ui.Accent, $"{GameScreen.Place(weak.Id)} can be taken this turn.", "Click here to see it on the map.", () => Game.Get<SidePanel>().Aim(weak.Id));
         else if (golds) People(Caste.Gold, "are slowing down");
         // More legions would burn what is missing for the attack.
         else if (home is not { Troops: 0 } && Game.Get<SidePanel>().Thirst() is { } dry) hint = ("helium", Ui.Accent, $"With {Math.Ceiling(dry.Helium):0} helium-3 you could take {Lore.InText(dry.Id)}.", $"You have {Math.Floor(Checker.Left(v, Game.Orders).Helium):0}. More comes every turn.", () => Game.Get<SidePanel>().Aim(dry.Id));

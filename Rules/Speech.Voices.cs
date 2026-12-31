@@ -88,7 +88,7 @@ They ask me who my father was. I tell them who my liege is.
 [Gold]
 @willing
 The old families approve of you, for now. We do so hate to repeat the exercise.
-They will ride for you. It is partly affection, and partly that you win.
+They will ride for you. A few of them would even do it without an audience.
 @slowing
 The old families are not angry, my liege. They are bored with you. It is worse.
 Your Golds have begun to be ill on the days of the council. All on the same days.
