@@ -99,7 +99,7 @@ def person(key):
     for k in ("beard", "ornament", "pal", "house", "hair_opt", "kind", "beard_tone", "helm"):
         if k in more: w[k] = more.pop(k)
     if w.get("beard") not in (None, "stubble"): p.stubble = .1
-    mates = [k for k in P if k.rsplit("_", 1)[0] == key.rsplit("_", 1)[0] and P[k]["male"] == q["male"]]; j = mates.index(key); people.differ(p, people.deal(len(mates), sum(map(ord, key.rsplit("_", 1)[0])) * 2 + q["male"])[j], .85 if c == "gold" else 1.)      # nobody looks like his neighbor
+    mates = [k for k in P if k.rsplit("_", 1)[0] == key.rsplit("_", 1)[0] and P[k]["male"] == q["male"]]; j = mates.index(key); people.differ(p, people.deal(len(mates), sum(map(ord, key.rsplit("_", 1)[0])) * 2 + q["male"])[j]); p.kinds = people.kinds(p, j, sum(map(ord, key.rsplit("_", 1)[0])) * 2 + q["male"] + 5)      # nobody looks like his neighbor
     if p.brow: people.brows(p, (people.MANS if q["male"] else people.WOMANS)[(j + sum(map(ord, h or c))) % 6])
     if p.age >= 60: p.shape = {**p.shape, **{k: .7 * v + p.shape.get(k, 0) for k, v in AWAKE.items()}}
     p.name = key; p.wear = w; p.shape = {**p.shape, **{k: v + p.shape.get(k, 0) for k, v in more.pop("shape", {}).items()}}; p.valet = GROUND.get(own or c, 16)

@@ -85,7 +85,7 @@ def gild(s, p):
 
 # ------------------------------------------------------------ everybody else, from a number
 
-SKINS = ["#eac7ad", "#e0b391", "#d6a07a", "#c88c64", "#b0754f", "#8f5b3c", "#6e4530", "#553426"]
+SKINS = ["#f0c6b0", "#e6b69a", "#d5a284", "#bf8f70", "#a3785c", "#83604c", "#654a3d", "#4d392f"]
 A, F, W = {"caucasian": 1.}, {"african": 1.}, {"asian": 1.}
 def folk(p_skin): return [{"caucasian": .9, "asian": .1}, {"caucasian": .75, "asian": .25}, {"caucasian": .7, "african": .1, "asian": .2}, {"caucasian": .55, "african": .25, "asian": .2}, {"caucasian": .4, "african": .4, "asian": .2}, {"african": .75, "caucasian": .25}, {"african": .9, "caucasian": .1}, F][p_skin]
 
@@ -112,11 +112,12 @@ HOUSES = {
     "augustus": dict(skins=[0, 1, 2], hair=["#b9975a", "#c6a15a", "#a88448"], build=(.7, .28, .7, .88, .6), shape={"nose-greek": .3, "cheek-volume": -.35, "eye-height2": -.25, "mouth-upperlip-volume": -.25}),
     "bellona": dict(skins=[1, 1, 2, 3], hair=["#e0b458", "#d6a548", "#c99840"], iris=[("#7cc0ee", "#3f86c8", "#5a3c10", "#e6a81e")], build=(.75, .48, .75, .92, .6), shape={"chin-cleft": .4, "mouth-scale-horiz": .25, "cheek-volume": .1}, flush=.85),
     "julii": dict(skins=[3, 4, 4, 5], hair=["#6e4c26", "#7d5a2c", "#5c3e20"], build=(.6, .42, .65, .92, .45), shape={"eye-height2": -.35, "eye-corner1": .45, "mouth-upperlip-volume": .35, "mouth-lowerlip-volume": .3}),
-    "lune": dict(skins=[0, 0, 1], hair=["#e9dab0", "#dccb9c", "#efe6cc"], iris=[("#ead19a", "#b48f4c", "#4a3418")], build=(.5, .22, .7, .92, .3), shape={"head-scale-horiz": -.25, "nose-greek": .35, "neck-scale-vert": .3, "cheek-volume": -.25}, pale=.7),
+    "lune": dict(skins=[0, 0, 1], hair=["#e9dab0", "#dccb9c", "#efe6cc"], iris=[("#ead19a", "#b48f4c", "#4a3418")], build=(.5, .22, .7, .92, .3), shape={"head-scale-horiz": -.25, "nose-greek": .35, "neck-scale-vert": .05, "cheek-volume": -.25}, pale=.7),
     "telemanus": dict(skins=[1, 2, 2], hair=["#b8602c", "#c8743a", "#a8521f", "#d08a48"], build=(1., .68, 1., .6, 1.), shape={"nose-width2": .4, "chin-width": .4, "nose-volume": .4, "torso-scale-horiz": .5}, flush=1.1),
     "raa": dict(skins=[1, 2, 3, 3], hair=["#9c8456", "#b49c6c", "#7c6844"], build=(.65, .2, .65, .75, .5), shape={"cheek-volume": -.5, "cheek-bones": .35, "eye-height2": -.35, "eye-corner1": .3}, weather=.35),
 }
 
+def light(h, k): return "#%02x%02x%02x" % tuple(min(int(int(h[i:i + 2], 16) * k), 250) for i in (1, 3, 5))
 def make(color="gold", seed=1, male=None, age=None, house="", peerless=None, tone=None):
     """Somebody of a Color, always the same for the same number. Handsome or full of character, never two alike."""
     r = np.random.default_rng((sum(map(ord, color + house)) * 1009 + seed * 37) % 2 ** 31); sk, hair, iris, b = COLORS[color]; h = HOUSES.get(house, {}); male = bool(r.random() < .5) if male is None else male; pick = lambda l: l[r.integers(len(l))]; k = pick(h.get("skins", sk)); k = k if tone is None else tone; b = h.get("build", b)
@@ -132,19 +133,19 @@ def make(color="gold", seed=1, male=None, age=None, house="", peerless=None, ton
         for a, v in kw.items(): setattr(p, a, v)
     cut = lambda: [[(-20, 762), (-26, 747), (-31, 741)], [(12, 677), (16, 664), (15, 651)], [(46, 712), (52, 700), (50, 688)], [(-30, 640), (-22, 632), (-12, 629)], [(9, 706), (0, 709), (-10, 704)], [(30, 768), (38, 760), (43, 750)]][r.integers(6)]
     if color == "red": add(weather=float(r.uniform(.6, 1.1)), flush=1., tired=.6, stubble=float(r.uniform(.3, .9)), dry=.04, lips=""); p.shape.update({"cheek-volume": -.5, "ear-wing": .4}); p.cuts = (cut(),) if r.random() < .5 else ()
-    if color == "blue": add(ink=star_lines, ink_color="#0f5cb8", ink_glow="#2f9dff", ink_alpha=.95, brow=0, lash=.55, pale=1., flush=.35, glow=.025, stubble=0.); p.shape.update({"eye-scale": .2, "neck-scale-vert": .10, "neck-scale-horiz": -.18, "head-scale-vert": -.22, "head-scale-horiz": .14, "head-scale-depth": -.12, "chin-width": .22, "chin-bones": .15})
+    if color == "blue": add(ink=star_lines, ink_color="#0f5cb8", ink_glow="#2f9dff", ink_alpha=.95, brow=0, lash=.55, pale=1., flush=.35, glow=.025, stubble=0.); p.shape.update({"eye-scale": .3, "head-scale-vert": -.12, "head-scale-depth": -.12, **({"chin-width": .15, "head-scale-horiz": .08} if male else {"cheek-bones": .35, "chin-width": -.15, "chin-bones": -.3, "head-invertedtriangular": .25, "nose-scale-vert": -.15})})
     if color == "obsidian":
         add(ink=runes, ink_color="#1b2a3c", ink_alpha=.78, weather=.6, pale=.8, glow=0., brow_hex="#cfc8ba", brow_wide=1.1, cuts=tuple(cut() for _ in range(r.integers(1, 4))))
         p.shape.update({"eyebrows-trans-forward": .6, "eye-scale": -.3, "cheek-bones": .5, "nose-width2": .5, "chin-width": .5} if male else {"cheek-bones": .5, "chin-width": .25, "eye-scale": -.2})
     if color == "gray": add(ink=legion, ink_color="#1c2126", ink_alpha=.82, stubble=float(r.uniform(.3, .8)), cuts=(cut(),) if r.random() < .6 else (), weather=.4, dry=.02)
     if color == "green": add(ink=circuits, ink_color="#1f8a4c", ink_glow="#46f08c", glow=.025, studs=tuple((float(r.uniform(58, 74)) * f, 14 + 9. * i, 1.6) for f in (1, -1) for i in range(3)))
-    if color == "violet": add(ink=gild, ink_color="#5a2c90", ink_alpha=.8, stubble=0., glow=.03); p.shape.update({"head-scale-vert": .4, "nose-scale-vert": .3, "eye-corner1": .6, "ear-shape-pointed": .5, "neck-scale-vert": .4, "cheek-bones": .5})
-    if color == "pink": add(flawless=True, scar=False, stubble=0., flush=.9, glow=.025, lips="#c4606c", tired=0., brow=.7, brow_wide=.65); p.shape.update({"mouth-upperlip-volume": .12, "mouth-lowerlip-volume": .15, "eye-scale": .2, "cheek-bones": .2})
+    if color == "violet": add(ink=gild, ink_color="#5a2c90", ink_alpha=.8, stubble=0., glow=.03); p.shape.update({"nose-scale-vert": .2, "eye-corner1": .6, "ear-shape-pointed": .5, "neck-scale-vert": .1, "cheek-bones": .5})
+    if color == "pink": add(flawless=True, scar=False, stubble=0., flush=.9, glow=.025, lips="#c4606c", tired=0., brow=.7, brow_wide=.65); p.shape.update({"mouth-upperlip-volume": .12, "mouth-lowerlip-volume": .15, "eye-scale": .3, "cheek-bones": .35, "nose-scale-vert": -.15}); p.skin = light(p.skin, 1.07)
     if color in ("pink", "violet", "blue", "green"): add(bright=1.35)                    # their eyes are what one sees first
     if color == "white": add(pale=1., flush=.3, lips="", tired=.3)
     if color == "copper": add(flush=.95)
     if color == "orange": add(weather=.5, dry=.02, stubble=.5)
-    if not male and color in ("gold", "silver", "violet"): p.lips = {"gold": "#b8635a", "silver": "#a85c62", "violet": "#8c4a74"}[color] if k < 4 else "#8a4038"
+    if not male and color in ("gold", "silver", "violet"): p.lips = {"gold": "#b8635a", "silver": "#a85c62", "violet": "#8c4a74"}[color] if k < 4 else "#94413d"
     for a, v in {"forehead-scale-vert": -.30, "mouth-philtrum-volume": .30, "mouth-cupidsbow": .25, "mouth-lowerlip-volume": .18}.items(): p.shape[a] = p.shape.get(a, 0) + v
     if male and color == "gold":                                        # bred for beauty: a clean jaw, no block, eyes deep under the brow
         for a, v in {"eyebrows-trans-forward": .40, "eyebrows-trans-up": -.20, "cheek-bones": .22, "cheek-inner": -.15, "nose-greek": .15, "chin-width": -.34, "cheek-volume": -.32, "head-invertedtriangular": .12, "chin-height": -.62, "chin-jaw-drop": .10, "mouth-scale-horiz": .18, "mouth-upperlip-volume": .18, "mouth-lowerlip-volume": .15}.items(): p.shape[a] = p.shape.get(a, 0) + v * (.4 if house == "telemanus" else 1)
@@ -153,14 +154,21 @@ def make(color="gold", seed=1, male=None, age=None, house="", peerless=None, ton
         for a, v in WOMAN.items(): p.shape[a] = p.shape.get(a, 0) + v * w
     return p
 
-WOMAN = {"chin-width": -.55, "chin-bones": -.55, "chin-jaw-drop": -.2, "chin-prominent": -.1, "head-scale-horiz": -.30, "neck-scale-horiz": -.75, "neck-scale-depth": -.40, "neck-scale-vert": .10, "head-fat": -.10, "eyebrows-trans-forward": -.45, "eyebrows-trans-up": .15, "forehead-nubian": .15, "cheek-bones": .22, "cheek-volume": -.12, "cheek-inner": -.1,
-         "nose-width1": -.25, "nose-width2": -.30, "nose-width3": -.30, "nose-volume": -.30, "nose-scale-depth": -.12, "mouth-upperlip-volume": .12, "mouth-lowerlip-volume": .15, "mouth-scale-horiz": .28, "mouth-upperlip-height": .22, "mouth-lowerlip-height": .20, "ear-scale": -.15}
+WOMAN = {"chin-width": -.45, "chin-bones": -.55, "chin-jaw-drop": -.2, "chin-prominent": -.1, "head-scale-horiz": -.05, "neck-scale-horiz": -.40, "neck-scale-depth": -.15, "neck-scale-vert": -.15, "head-fat": -.10, "eyebrows-trans-forward": -.45, "forehead-nubian": .15, "cheek-bones": .22, "cheek-volume": -.12, "cheek-inner": -.1,
+         "nose-width1": -.15, "nose-width2": -.20, "nose-width3": -.20, "nose-volume": -.25, "nose-scale-depth": -.12, "nose-scale-vert": -.15, "mouth-upperlip-volume": .12, "mouth-lowerlip-volume": .15, "mouth-scale-horiz": .08, "eye-scale": .16, "mouth-upperlip-height": .22, "mouth-lowerlip-height": .20, "ear-scale": -.15}
 
 # ------------------------------------------------------------ no two alike
 
 # What people know each other by. +1 on an axis puts all of its targets on, -1 their opposites.
-AXES = [{"head-scale-vert": .42, "chin-height": .26, "forehead-scale-vert": .15}, {"head-scale-horiz": .42, "cheek-inner": .2}, {"nose-scale-vert": .60, "nose-point": -.25}, {"nose-width1": .35, "nose-width2": .50, "nose-width3": .45, "nose-point-width": .35}, {"nose-hump": .60, "nose-greek": .25, "nose-curve": .35}, {"mouth-scale-horiz": .55},
-        {"mouth-upperlip-volume": .40, "mouth-lowerlip-volume": .45, "mouth-upperlip-height": .35, "mouth-lowerlip-height": .30}, {"cheek-bones": .50, "cheek-volume": -.45}, {"eye-trans-in": -.50}, {"eye-corner1": .50, "eye-corner2": -.25}, {"chin-width": .45, "chin-bones": .40}, {"eyebrows-trans-up": .45}, {"eye-height2": .25, "eye-eyefold": -.45}, {"mouth-trans-up": .18, "chin-prominent": .30}]
+AXES = [{"head-scale-vert": .42, "chin-height": .26, "forehead-scale-vert": .15}, {"head-scale-horiz": .42, "cheek-inner": .2}, {"nose-scale-vert": .25}, {"mouth-scale-horiz": .35}, {"cheek-bones": .55, "cheek-volume": -.45}, {"eye-trans-in": -.40}, {"eyebrows-trans-up": .32}, {"mouth-trans-up": .18, "chin-prominent": .30}, {"eye-scale": .18}]
+# And the kinds of noses, mouths, jaws and eyes. Among six of a House and a sex every kind comes once.
+KINDS = [
+    dict(straight={"nose-greek": .45, "nose-scale-vert": -.1}, hooked={"nose-hump": .95, "nose-point": -.55, "nose-curve": .35, "nose-scale-vert": .15, "nose-scale-depth": .3}, broad={"nose-width1": .5, "nose-width2": .85, "nose-width3": .75, "nose-point-width": .6, "nose-scale-vert": -.35, "nose-volume": .3, "nose-flaring": .3}, snub={"nose-scale-vert": -.75, "nose-point": .65, "nose-curve": -.55, "nose-hump": -.5, "nose-width2": .1},
+         broken={"nose-hump": .65, "nose-width1": .65, "nose-width2": .25, "nose-scale-vert": -.15, "nose-point-width": .3}, fine={"nose-scale-vert": .08, "nose-width1": -.45, "nose-width2": -.55, "nose-width3": -.45, "nose-point-width": -.4, "nose-point": .2}),
+    dict(full={"mouth-scale-horiz": .55, "mouth-upperlip-volume": .55, "mouth-lowerlip-volume": .60, "mouth-upperlip-height": .50, "mouth-lowerlip-height": .45}, thin={"mouth-scale-horiz": .60, "mouth-upperlip-volume": -.55, "mouth-lowerlip-volume": -.40, "mouth-upperlip-height": -.45, "mouth-lowerlip-height": -.35, "mouth-cupidsbow": -.3}, small={"mouth-scale-horiz": -.25, "mouth-upperlip-volume": .45, "mouth-lowerlip-volume": .50, "mouth-upperlip-height": .45, "mouth-cupidsbow": .5},
+         heavy={"mouth-scale-horiz": .30, "mouth-lowerlip-volume": .80, "mouth-lowerlip-height": .65, "mouth-upperlip-volume": -.2, "mouth-upperlip-height": -.15}, bow={"mouth-scale-horiz": .20, "mouth-cupidsbow": .85, "mouth-upperlip-height": .50, "mouth-philtrum-volume": .4, "mouth-angles": .2}, firm={"mouth-scale-horiz": .45, "mouth-upperlip-volume": -.1, "mouth-lowerlip-volume": .15, "mouth-angles": -.15}),
+    dict(square={"chin-width": .65, "chin-bones": .50, "head-square": .35}, pointed={"chin-width": -.70, "chin-triangle": .50, "chin-prominent": .25, "chin-bones": -.2}, round={"head-round": .35, "cheek-volume": .40, "chin-bones": -.40, "chin-prominent": -.15}, heart={"cheek-bones": .70, "head-invertedtriangular": .40, "chin-width": -.45}, cleft={"chin-prominent": .60, "chin-cleft": .65, "chin-width": .30}, oval={"head-oval": .50, "cheek-volume": -.25}),
+    dict(tilted={"eye-corner1": .65, "eye-corner2": -.2}, soft={"eye-corner1": -.50, "eye-height3": -.15}, hooded={"eye-eyefold": .60, "eye-eyefold-angle": .35, "eye-height2": -.10}, deep={"eyebrows-trans-forward": .45, "eye-eyefold": -.5}, open={"eye-height2": .15, "eye-eyefold": -.35, "eye-scale": .15}, narrow={"eye-height2": -.22, "eye-corner1": .25, "eye-eyefold-angle": .3})]
 def deal(n, seed):
     """n people times one card from every axis, as far apart from each other as it goes: every axis is cut into n equal parts and everybody gets another part. (n, axes) in -1..1"""
     r = np.random.default_rng(seed); best = None; k = len(AXES)
@@ -171,19 +179,26 @@ def deal(n, seed):
     return best[1]
 def differ(p, card, much=1.):
     card = np.array(card)
-    if not p.male: card[1], card[3], card[10] = card[1] * .8 - .2, card[3] * .8 - .2, card[10] * .6 - .5                # wide heads, noses and jaws stay with the men
     for x, t in zip(card, AXES):
         for a, v in t.items(): p.shape[a] = p.shape.get(a, 0) + float(x) * v * much
 
+def kinds(p, j, seed, plain=()):
+    """The j-th of a group gets kinds of their own. The young Golds and the Pinks were made by artists: the broad, the broken and the heavy are only hinted at in them."""
+    r = np.random.default_rng(seed); art = p.color == "pink" or p.color == "gold" and p.age < 45 and p.house != "telemanus"; names = []
+    for K in KINDS:
+        k = list(K)[r.permutation(len(K))[j % len(K)]]; names.append(k); f = (.80 if p.male else .70) * (1.15 if p.color in ("obsidian", "red", "gray", "brown", "orange") or p.house == "telemanus" else 1) * ({"broad": .5, "broken": .4, "hooked": .75, "round": .6, "thin": .7, "square": .8 if p.male else .4, "soft": .7, "narrow": .6}.get(k, 1.) if art else 1) * (.6 if not p.male and k in ("snub", "hooked", "heavy", "thin", "small", "broad", "broken") else 1)
+        for a, v in K[k].items(): p.shape[a] = p.shape.get(a, 0) + v * f
+    return names
+
 # Brows: (heights of the five points of eyes.BROW, width, number of hairs, how high the left one stands over the right one). Straight, low and heavy, soft, arched, rising, one raised, thick and close.
-BROWS = dict(straight=((746.5, 747.6, 748.4, 747.9, 744.8), 1., 1., 0), low=((743.4, 745.2, 746.6, 746.4, 742.6), 1.2, 1.1, 0), soft=((745.6, 748.2, 749.9, 749.2, 744.6), .95, .8, 0), arch=((744.6, 747.6, 750.8, 751.4, 745.2), .8, .95, 0), rising=((743.6, 746.4, 749.6, 751.6, 749.4), .9, 1., 0), raised=((745.0, 747.2, 749.0, 748.6, 744.2), 1., 1., 2.6), heavy=((744.8, 747.0, 748.8, 748.4, 743.6), 1.32, 1.25, .5))
+BROWS = dict(straight=((746.5, 747.6, 748.4, 747.9, 744.8), 1., 1., 0), low=((743.4, 745.2, 746.6, 746.4, 742.6), 1.2, 1.1, 0), soft=((745.6, 748.2, 749.9, 749.2, 744.6), .95, .8, 0), arch=((744.6, 747.6, 750.8, 751.4, 745.2), .8, .95, 0), rising=((743.6, 746.4, 749.6, 751.6, 749.4), .9, 1., 0), raised=((745.0, 747.2, 749.0, 748.6, 744.2), 1., 1., 1.8), heavy=((744.8, 747.0, 748.8, 748.4, 743.6), 1.32, 1.25, .5))
 MANS, WOMANS = ("straight", "heavy", "low", "raised", "rising", "soft"), ("soft", "arch", "straight", "rising", "raised", "arch")
 def brows(p, style):
-    z, w, n, up = BROWS[style]; p.brow_form = z; p.brow_wide = w * (1.10 if p.male else .74); p.brow = n * (1.1 if p.male else .85); p.brow_up = up; p.brow_z = 0.
+    z, w, n, up = BROWS[style]; p.brow_form = z; p.brow_wide = w * (1.10 if p.male else .74); p.brow = n * (1.1 if p.male else .85); p.brow_up = up; p.brow_z = 0. if p.male else -2.1
 
 # ------------------------------------------------------------ hair and clothes that belong to them
 
-TONE = dict(ash_gold="#b0905f", honey="#bc8240", bronze="#8a5a30", white_gold="#dcc7a2", red_gold="#ae6428", rust="#83391d", white="#dedcda", silver="#abafb5", copper="#7f4d2c", violet="#6d4389", black_green="#1c2822", pink_blond="#d7afa3", dark_brown="#402a1c", ash="#736f6b", lilac="#bba4ca", gray_blond="#b3a996")
+TONE = dict(ash_gold="#b0905f", honey="#bc8240", bronze="#8a5a30", white_gold="#dcc7a2", red_gold="#ae6428", rust="#83391d", white="#dedcda", silver="#abafb5", copper="#7f4d2c", violet="#6d4389", black_green="#1c2822", pink_blond="#cc8d95", dark_brown="#402a1c", ash="#736f6b", lilac="#bba4ca", gray_blond="#b3a996")
 def clothe(p, office=""):
     """Chooses hair, beard and dress after the customs of a Color or House, always the same for the same person. office: heir, politico, imperator."""
     r = np.random.default_rng(p.seed * 31 + 7); pick = lambda *l: l[r.integers(len(l))]; old, m, dark = p.age > 57, p.male, p.skin and int(p.skin[1:3], 16) < 0x98; w = {}; o = {}; h = p.house or p.color

@@ -108,8 +108,8 @@ def texture(m, age, rough=1., seed=0):
 
 def lips(m):
     """Mask of the red of the lips."""
-    x, z = abs(m.R[:, 0]), m.R[:, 2]; zu = np.interp(x, [0, 3.5, 6, 12, 19, 24, 27], [667.6, 669.6, 669.3, 667.5, 664.5, 662.2, 660.6]); zl = np.interp(x, [0, 6, 12, 18, 23, 27], [649.6, 650.2, 652, 655, 658.4, 660.6])
-    k = np.maximum(z - zu, zl - z) + np.maximum(x - 26, 0) * 2; return (1 - smooth(-1.3, 1.0, k)) * (m.R[:, 1] < -126)
+    x, z = abs(m.R[:, 0]), m.R[:, 2]; zu = np.interp(x, [0, 3.5, 6, 12, 19, 24, 27, 29.5], [667.6, 669.6, 669.3, 667.5, 664.8, 663.2, 662.2, 661.2]); zl = np.interp(x, [0, 6, 12, 18, 23, 27, 29.5], [649.6, 650.2, 652, 654.8, 657.5, 659.2, 660.4])
+    k = np.maximum(z - zu, zl - z) + np.maximum(x - 29, 0) * 2; return (1 - smooth(-1.3, 1.0, k)) * (m.R[:, 1] < -126)
 
 def beard(m):
     """Where a beard grows, 0..1."""
@@ -136,8 +136,8 @@ def paint(m, p, eyes, seed=0):
     r = np.random.default_rng(seed + 19)                                                                      # one or two moles, nobody is spotless but the Pinks
     for _ in range(0 if p.flawless else r.integers(0, 3)): cover(m.blob(r.uniform(10, 50) * r.choice([-1, 1]), r.uniform(635, 712), .9, both=False), tone * [.42, .30, .26], .85)
     glaze(vein(m, seed), (.84, .90, .98), .28 * (1 - .6 * p.weather) * (.5 + p.pale))
-    l = lips(m); lt = lin(p.lips) if p.lips else tone * np.array([.98, .56, .52]); wet = 1 - .16 * np.maximum(Noise.at(R * [1, .25, .25], 1.6, seed + 20), 0); c = c * (1 - .92 * l[:, None]) + lt * wet[:, None] * .92 * l[:, None]; glaze(np.exp(-((R[:, 2] - 661) / 1.1) ** 2) * l, dark, .95); glaze(m.blob(26, 660.5, 3.2) , dark, .7); glaze(m.blob(0, 646, 9, rz=3.5), dark, .30); glaze(m.blob(0, 666.5, 13, rz=3) * l, dark, .30)
-    rough = .47 - .07 * m.blob(0, 700, 20) + .05 * m.blob(0, 785, 34) + .05 * old + .03 * Noise.at(R, 5, seed + 21) - .10 * l - .08 * l * m.blob(5, 654.5, 9, rz=3) + .10 * ear + .05 * m.blob(42, 690, 18); rough = rough + p.dry + .10 * float(np.interp(tone @ [.3, .59, .11], [.08, .35], [1, 0]))
+    l = lips(m); lt = lin(p.lips) if p.lips else tone * np.array([.98, .56, .52]); wet = 1 - .16 * np.maximum(Noise.at(R * [1, .25, .25], 1.6, seed + 20), 0); c = c * (1 - .92 * l[:, None]) + lt * wet[:, None] * .92 * l[:, None]; glaze(np.exp(-((R[:, 2] - 661) / 1.1) ** 2) * l, dark, .95); glaze(m.blob(28.5, 660.5, 2.6) , dark, .5); glaze(m.blob(0, 646, 9, rz=3.5), dark, .30 if male else .14); glaze(m.blob(0, 666.5, 13, rz=3) * l, dark, .30)
+    rough = .47 - .07 * m.blob(0, 700, 20) + .05 * m.blob(0, 785, 34) + .05 * old + .03 * Noise.at(R, 5, seed + 21) - .10 * l - .08 * l * m.blob(5, 654.5, 9, rz=3) + .10 * ear + .05 * m.blob(42, 690, 18); rough = rough + p.dry + .055 * float(np.interp(tone @ [.3, .59, .11], [.08, .35], [1, 0]))
     deep = np.clip(1 - .75 * l - .6 * np.exp(-((eyes - .5) / 2.5) ** 2) - .35 * ear, .15, 1); return np.clip(c, .002, .95), np.clip(rough, .2, .8), deep
 
 def vein(m, seed):

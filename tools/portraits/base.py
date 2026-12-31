@@ -57,9 +57,19 @@ def _index():
         _mem["index"] = d
     return _mem["index"]
 
+def _rise(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+# Targets of our own, written as a formula over the bare mesh in meters. One unit is a lot.
+OWN = {
+    "own-crown": lambda V: np.stack([0 * V[:, 0], 0 * V[:, 0], np.maximum(V[:, 2] - .752, 0) * _rise(.752, .800, V[:, 2]) * .25], 1),                                                      # the skull above the brows higher
+    "own-round": lambda V: np.stack([V[:, 0] * (.075 * _rise(.735, .79, V[:, 2]) * _rise(-.110, -.070, V[:, 1]) - .055 * _rise(.755, .80, V[:, 2]) * (1 - _rise(-.110, -.070, V[:, 1]))), np.maximum(V[:, 1] + .055, 0) * .16 * _rise(.70, .77, V[:, 2]), .008 * _rise(.795, .840, V[:, 2]) * np.maximum(1 - (V[:, 0] / .07) ** 2, 0)], 1),                             # a round, full skull behind and above the temples
+    "own-lids": lambda V: np.stack([0 * V[:, 0], 0 * V[:, 0], .0016 * np.exp(-((np.abs(V[:, 0]) - .0315) / .0080) ** 2 - ((V[:, 2] - .7345) / .0045) ** 2) * (V[:, 1] < -.105)], 1),       # the upper lid as an arch: its middle higher, the corners stay
+}
+
 def target(name):
     """(vertex numbers, offsets in Blender meters) of one target."""
     k = "t:" + name
+    if k not in _mem and name in OWN:
+        V = raw()[0]; d = OWN[name](V); i = np.nonzero(np.abs(d).max(1) > 1e-7)[0]; _mem[k] = i, d[i]
     if k not in _mem:
         f = CACHE / (name.replace("/", "+") + ".npz")
         if f.exists(): z = np.load(f); _mem[k] = z["i"], z["d"]
