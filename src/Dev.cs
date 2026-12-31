@@ -372,6 +372,18 @@ public partial class Dev : Node
                 }
                 sheet!.SavePng(a[1]); break;
             }
+            // strip PATH PICTURES EVERY [ACROSS] [WIDE]: like film, but nothing is drawn between two pictures, which is many times faster without a graphics card
+            case "strip":
+            {
+                int n = int.Parse(a[2]), every = int.Parse(a[3]), across = a.Length > 4 ? int.Parse(a[4]) : 4, wide = (a.Length > 5 ? int.Parse(a[5]) : 1920) / across; Image? sheet = null;
+                for (int i = 0; i < n; i++)
+                {
+                    RenderingServer.RenderLoopEnabled = true; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var p = GetViewport().GetTexture().GetImage(); int high = wide * p.GetHeight() / p.GetWidth(); p.Resize(wide, high, Image.Interpolation.Bilinear); p.Convert(Image.Format.Rgb8);
+                    sheet ??= Image.CreateEmpty(wide * across, high * ((n + across - 1) / across), false, Image.Format.Rgb8); sheet.BlitRect(p, new(0, 0, wide, high), new(i % across * wide, i / across * high)); RenderingServer.RenderLoopEnabled = false; await Frames(every);
+                }
+                RenderingServer.RenderLoopEnabled = true; sheet!.SavePng(a[1]); break;
+            }
+            case "lands": GD.Print($"you {G!.Seat} {G.V.Me.Id}: " + string.Join(" | ", G.V.Regions.GroupBy(r => r.Owner).OrderBy(g => g.Key).Select(g => $"{g.Key}: {string.Join(" ", g.Select(r => $"{r.Id} {Lore.Regions[r.Id].Name}"))}"))); break;   // who holds what
             // burn NAME: how much the processor works for one frame. Without a graphics card it does all the drawing, so this tells what the shaders cost
             case "burn":
             {
