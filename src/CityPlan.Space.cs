@@ -23,7 +23,7 @@ public sealed partial class CityPlan
         protected Vector3[] Queue(Vector3 a, Vector3 b, Vector3 side) => [.. Enumerable.Range(0, 64).Select(i => { float t = i < 32 ? i / 31f : (63 - i) / 31f; return a.Lerp(b, t) + side * (i < 32 ? 1 : -1); })];
         /// <summary>The cold light of welders, and the red lamps of the steel.</summary>
         protected static void Sparks(CityLife life, Vector3 at, float size = 9) { life.Shine(at, size, new(.75f, .88f, 1, .95f)); life.Smoke(at, 1.2f, -14, 2.2f, new(1, .8f, .45f, .5f), 5, 1, 2.4f); }
-        protected Stop Start => First with { On = P.Centre, Widest = R * 3, Reach = R * 1.3f, Far = 24000, Shade = 3000 };
+        protected Stop Start => First with { On = P.Centre, Widest = R * 3, Reach = R * 1.3f, Far = 24000, Shade = 3000, Gap = -59 };
     }
 
     /// <summary>
@@ -121,7 +121,7 @@ public sealed partial class CityPlan
         public override int RoomOf(Vector3 at) => at.Y < Deep / 2 ? 1 : 0;
         public override IReadOnlyList<Stop> Stops() =>
         [
-            Start with { Name = "Needles", Text = "Towers and docks on the outside of the moon", Az = Look.ViewAz, Down = 9, Away = 2250, Lift = -430, Widest = 3800, Reach = 560, Floor = Skin, Solid = q => { var o = (q - Core) / new Vector3(Wide, High, Wide); return o.LengthSquared() < 1.03f; } },
+            Start with { Name = "Needles", Text = "Towers and docks on the outside of the moon", Az = Look.ViewAz, Down = 9, Away = 2250, Lift = -430, Widest = 3800, Reach = 560, Floor = Skin, Gap = -5000, Solid = q => { var o = (q - Core) / new Vector3(Wide, High, Wide); return o.LengthSquared() < 1.03f; } },
             new("Hollows", P.Local(0, -120), Look.ViewAz + 4, 3, 92)
             {
                 Text = "The city of cages inside", Room = 1, Reach = 330, Widest = 210, Nearest = 5, Fov = 62, Far = 1400, Shade = 200, Floor = _ => Deep - 7, Solid = q => Free(q) < 2.5f,
