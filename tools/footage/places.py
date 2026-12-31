@@ -224,6 +224,16 @@ def storm(eye, way, right, night):
     def run(p, to, r, steps):
         for i in range(steps): q = p.lerp(to, 1 / (steps - i)) + (right * d.uniform(-1, 1) + Vector((0, 0, d.uniform(-.4, .4)))) * (to - p).length * .10 * (i < steps - 1); events.lathe_between(p, q, r, hot, r * .85, 6); p = q; r *= .95; (run(p, p + right * d.uniform(-260, 260) + Vector((0, 0, -d.uniform(160, 420))), r * .45, 5) if d.random() < .3 and steps > 8 else None)
     run(top, ahead(eye, way, right, 4200, -640, 0), 5.0, 14); kit.point(*ahead(eye, way, right, 4000, -760, 700), "b8c8ff", 9e8, 60)
+def needles(eye, way, right, night):
+    """Phobos from near: between the towers that the game built stand many more, so that nobody sees the plates of the moon under them."""
+    from mathutils.kdtree import KDTree; there = [o.matrix_world.translation.copy() for o in S.objects if o.type == "MESH" and not o.name.startswith("face_")]; tree = KDTree(len(there)); [tree.insert(p, i) for i, p in enumerate(there)]; tree.balance()
+    heart = Vector((0, 0, -554)); n = 5200; low = ("containers", "stacks", "refinery", "block_c", "block_d", "station_module", "tenement_a"); tall = ("needle_c", "needle_d", "tower_e", "tower_b", "needle_a", "tenement_a"); count = 0
+    for i in range(n):
+        z = 1 - 2 * (i + .5) / n; a = i * 2.399963; up = Vector((math.cos(a) * math.sqrt(1 - z * z), math.sin(a) * math.sqrt(1 - z * z), z)); p = heart + up * 630
+        if z > .80 or (eye - p).dot(up) < -120 or tree.find(p)[2] < 17: continue
+        d = (i * .754877) % 1; e = (i * .569840) % 1; high = d > .80; what = (tall if high else low)[int(e * (len(tall) if high else len(low)))]; size = (.42 + .5 * e) if high else (.38 + .42 * d); turn = up.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(a * 3, 4, "Z")
+        o = bpy.data.objects.new(what, kit.model(what)); S.collection.objects.link(o); o.matrix_world = Matrix.Translation(p - up * 2) @ turn @ Matrix.Scale(size, 4); q = .62 + .36 * e; o.color = (q, q * .97, q * .93, .1 + .8 * d); kit.fires(o); count += 1
+    print(count, "more on the moon")
 def launch(eye, way, right, night):
     """The clouds under a ship that has just left its pad, lit by its own fire."""
     import random; d = random.Random(2); x, y = 296.6, 343.9

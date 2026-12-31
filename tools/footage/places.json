@@ -9,7 +9,7 @@
  "place_8": {"fill": 8, "ev": 0.2, "smokes": 0},
  "place_9": {"ev": 1.0, "smokes": 0, "dusk": 0.35, "fill": 6},
  "place_10": {"side": -70},
- "place_12": {"rich": 0.8, "worlds": 0.9},
+ "place_12": {"rich": 0.8, "worlds": 0.9, "extra": "needles"},
  "place_14": {"ev": 0.35, "smokes": 0, "dusk": 0.12},
  "place_16": {"side": 110, "rise": 20, "sea": [500, 1080, 0.008], "ev": 0.35, "fill": 4, "dusk": 0.6},
  "place_17": {"awake": 0.3, "dusk": 0.5},
