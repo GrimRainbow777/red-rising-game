@@ -77,13 +77,14 @@ FOLDS = dict(
     under1=([(21, 721), (28, 717.2), (36, 716.8), (44, 720.5)], True, .8, .45, .5), under2=([(20.5, 718.5), (27, 713.6), (35, 712), (43, 714.5), (48, 719)], True, 1.2, .75, .5),
     tear=([(15.5, 723), (19, 716), (25, 709), (33, 704.5)], True, 2.6, .9, .25),
     nose=([(19.5, 693), (23, 687), (27.5, 679), (31.5, 669), (33.5, 659)], True, 2.6, 1.0, .5),
+    wing=([(15.5, 682), (18.4, 686.5), (18.6, 691.5), (16.4, 696), (12.5, 698.5)], True, 1.3, .85, .45),
     mouth=([(28.5, 659), (31.5, 651), (32, 643), (30, 636)], True, 1.7, .9, .4),
     chin=([(-16, 647.5), (-7, 644.6), (0, 644), (7, 644.6), (16, 647.5)], False, 2.4, .7, .2),
     cheek=([(48, 700), (45.5, 688), (42.5, 675), (40.5, 662), (41, 650)], True, 2.2, .8, .4),
     neck1=([(-42, 596), (-22, 588), (0, 585), (22, 588), (42, 596)], False, 1.8, .9, .5), neck2=([(-40, 578), (-18, 569), (0, 566), (18, 569), (40, 578)], False, 1.8, .8, .5),
     lip1=([(3.5, 671), (4, 678)], True, .6, .32, .4), lip2=([(8, 670.5), (9.5, 677)], True, .6, .32, .4), lip3=([(12.5, 669), (15, 675)], True, .6, .32, .4), lip4=([(17, 666.5), (20.5, 672)], True, .6, .3, .4), lip5=([(6, 649), (6.6, 643.5)], True, .6, .28, .4), lip6=([(12, 650), (14, 645)], True, .6, .28, .4))
 
-FADE = dict(glabella=.45, nose=.34, mouth=.3, cheek=.3)      # how much of a fold is its fading end. Hard ends look like scratches
+FADE = dict(wing=.35, glabella=.45, nose=.34, mouth=.3, cheek=.3)      # how much of a fold is its fading end. Hard ends look like scratches
 def folds(m, strength, seed=0):
     """strength: name of a fold or 'crow', 'lip', 'brow' ... for all that begin so -> 0..1.5. Left and right differ a little, like in life."""
     out = np.zeros(m.n); r = np.random.default_rng(seed + 5)
@@ -138,7 +139,11 @@ def paint(m, p, eyes, seed=0):
     for _ in range(0 if p.flawless else r.integers(0, 3)): cover(m.blob(r.uniform(10, 50) * r.choice([-1, 1]), r.uniform(635, 712), .9, both=False), tone * [.42, .30, .26], .85)
     glaze(vein(m, seed), (.84, .90, .98), .28 * (1 - .6 * p.weather) * (.5 + p.pale))
     l = lips(m); lt = lin(p.lips) if p.lips else tone * np.array([.98, .56, .52]); wet = 1 - .16 * np.maximum(Noise.at(R * [1, .25, .25], 1.6, seed + 20), 0); c = c * (1 - .92 * l[:, None]) + lt * wet[:, None] * .92 * l[:, None]; glaze(np.exp(-((R[:, 2] - 661) / 1.1) ** 2) * l, dark, .95); glaze(m.blob(28.5, 660.5, 2.6) , dark, .5); glaze(m.blob(0, 646, 9, rz=3.5), dark, .30 if male else .14); glaze(m.blob(0, 666.5, 13, rz=3) * l, dark, .30)
-    rough = .47 - .07 * m.blob(0, 700, 20) + .05 * m.blob(0, 785, 34) + .05 * old + .03 * Noise.at(R, 5, seed + 21) - .10 * l - .08 * l * m.blob(5, 654.5, 9, rz=3) + .10 * ear + .05 * m.blob(42, 690, 18) + .10 * m.blob(32, 710, 15); rough = rough + p.dry + .055 * float(np.interp(tone @ [.3, .59, .11], [.08, .35], [1, 0]))
+    # what gives a nose its shape in a small picture: the crease round the wings, the shade in the nostrils and under the tip
+    wing = np.zeros(n)
+    for s in (1, -1): d, i = close(m.curve(FOLDS["wing"][0])[0] * [s, 1, 1], R, 6); wing = np.maximum(wing, np.exp(-(np.minimum(d, 99) / 1.5) ** 2) * np.sin(np.linspace(.3, np.pi - .3, i.max() + 1))[i])
+    glaze(wing, (.58, .42, .38), .50); glaze(m.blob(9.2, 685.6, 4.2, rz=2.4), (.40, .28, .25), .75); glaze(m.blob(11, 677, 8, rz=5) + m.blob(0, 679, 6, rz=4), (.84, .76, .73), .45)
+    rough = .47 - .07 * m.blob(0, 700, 20) + .05 * m.blob(0, 785, 34) + .05 * old + .03 * Noise.at(R, 5, seed + 21) - .05 * l - .05 * l * m.blob(5, 654.5, 9, rz=3) + .10 * ear + .05 * m.blob(42, 690, 18) + .10 * m.blob(32, 710, 15) + .10 * m.blob(11, 675, 10, rz=8); rough = rough + p.dry + .055 * float(np.interp(tone @ [.3, .59, .11], [.08, .35], [1, 0]))
     deep = np.clip(1 - .75 * l - .6 * np.exp(-((eyes - .5) / 2.5) ** 2) - .35 * ear, .15, 1); return np.clip(c, .002, .95), np.clip(rough, .2, .8), deep
 
 def vein(m, seed):

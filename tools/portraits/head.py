@@ -162,8 +162,8 @@ def build(p, mood="loyal", level=3, dress=None, under=None):
     h.co = co; h.marks = base.marks(h.neutral); m = fine_map(level); h.map = m; P = m.fine(co); F = m.fine.F
     if dress is not None: P = P + m.fine(np.asarray(dress.fit.b.v)[:base.BODY] - h.neutral[:base.BODY])
     N = finemesh.normals(P, F); s = p.seed * 101
-    old = np.clip((p.years * .4 + p.age * .6 - 26) / 41, 0, 1.15); base_folds = dict(brow=.10 + .9 * old ** 1.2, glabella=.75 * old, root=.4 * old, crow=1.05 * old ** 1.1, under=.95 * old, tear=.25 + .6 * old, nose=.18 + .62 * old, mouth=.62 * old ** 1.5, chin=.48 + .25 * old, cheek=.55 * old ** 2 * (1 - p.weight), neck=.75 * old, lip=.8 * old ** 2)
-    if not p.male: base_folds = {k: v * (.45 + .45 * min(old, .7)) for k, v in base_folds.items()}
+    old = np.clip((p.years * .4 + p.age * .6 - 26) / 41, 0, 1.15); base_folds = dict(brow=.10 + .9 * old ** 1.2, glabella=.75 * old, root=.4 * old, crow=1.05 * old ** 1.1, under=.95 * old, tear=.25 + .6 * old, nose=.18 + .62 * old, mouth=.62 * old ** 1.5, chin=.48 + .25 * old, wing=.85, cheek=.55 * old ** 2 * (1 - p.weight), neck=.75 * old, lip=.8 * old ** 2)
+    if not p.male: base_folds = {k: v * (.45 + .45 * min(old, .7) if k != "wing" else .85) for k, v in base_folds.items()}
     names = {k: base_folds.get(k, base_folds.get(k.rstrip("0123456789"), 0)) + p.folds.get(k, p.folds.get(k.rstrip("0123456789"), 0)) * (1 if p.male else .7) + more.get(k, more.get(k.rstrip("0123456789"), 0)) * (.55 + .45 * old) * (1 if p.male else .6) for k in skin.FOLDS}
     key = np.minimum(np.linalg.norm(m.fine(co) - eyes.ball(co, "l")[0], axis=1) - eyes.ball(co, "l")[1], np.linalg.norm(P - eyes.ball(co, "r")[0], axis=1) - eyes.ball(co, "r")[1]) * 1000
     d = skin.folds(m, names, s) + skin.texture(m, p.years, .55 if p.flawless else 1 + .5 * p.weather, s) * smooth(.5, 3, key); col, rough, deep = skin.paint(m, p, key, s); tone = lin(p.skin)
