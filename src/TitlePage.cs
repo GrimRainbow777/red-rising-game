@@ -33,7 +33,8 @@ public partial class TitlePage : MenuPage
         if (!fresh) First(row);
         column.Add(Kit.Gap(14)); var side = column.Add(Kit.Row(6)).Quiet(); side.Alignment = BoxContainer.AlignmentMode.Center;
         void Small(string text, Action press, string note = "") => side.Add(new Aside(text, press, note));
-        Small("How to play", () => Menu.Go(new HowToPage())); Small("Credits", () => Menu.Go(new CreditsPage())); Small("Full screen", Main.ToggleFullScreen, "F11");
+        Small("How to play", () => Menu.Go(new HowToPage())); Small("Credits", () => Menu.Go(new CreditsPage()));
+        var screen = side.Add(new Aside("Full screen", Main.ToggleFullScreen, "F11")); var window = GetWindow(); void Turn() => screen.Word = Settings.Full ? "Window" : "Full screen"; Turn(); window.SizeChanged += Turn; TreeExiting += () => window.SizeChanged -= Turn;   // the button says what a press brings, as in the menu of the match
         Aside graphics = null!; graphics = side.Add(new Aside("Graphics", () => { Settings.Level = Settings.Level == Quality.Low ? Quality.High : Settings.Level - 1; Say(); }, "Medium")); Say(); Small("Quit", Main.Quit);
         void Say() { var now = Settings.Graphics.First(x => x.Level == Settings.Level); graphics.Note = now.Name; graphics.TooltipText = now.Tip; }
 
@@ -118,6 +119,8 @@ public partial class Door : Button
 public partial class Aside : Button
 {
     readonly Label note = null!; public string Note { set { note.Text = value; } }
+    /// <summary>Another word on the same button. It keeps its width, so that nothing beside it moves under the pointer.</summary>
+    public string Word { set { Text = value; note.OffsetLeft = 22 + Ui.Medium.GetStringSize(value, fontSize: 16).X; } }
     public override GodotObject _MakeCustomTooltip(string text) => RichTip.Make(text);
     public Aside() { }
     public Aside(string text, Action press, string say = "")
