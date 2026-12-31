@@ -45,6 +45,12 @@ public static class Settings
         RenderingServer.GlobalShaderParameterSet("map_quality", (float)level); MapLight.Apply(); Fit(); Changed?.Invoke();
     }
     /// <summary>
+    /// Gives a view of its own, such as a city or a film, the same number of pixels, smoothness and detail as the map.
+    /// Leaves are cut out of a picture, and there Msaa does nothing. So a filter softens what is still hard afterwards. The simple renderer has none.
+    /// </summary>
+    public static void Like(Viewport view, Viewport root) { view.Msaa3D = root.Msaa3D; view.Scaling3DScale = root.Scaling3DScale; view.MeshLodThreshold = root.MeshLodThreshold; if (!simple) view.ScreenSpaceAA = level == Quality.Low ? Viewport.ScreenSpaceAAEnum.Disabled : Viewport.ScreenSpaceAAEnum.Smaa; }
+    static readonly bool simple = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility";
+    /// <summary>
     /// The interface is drawn for 1600 x 900. In a window of another size a line of one pixel becomes one of 0.7 or 1.2, and would be gone in one place and twice as thick in the next.
     /// Smooth edges for flat things keep all of them alike. Where a pixel stays a pixel, nothing needs them. The renderer for weak computers has none.
     /// </summary>

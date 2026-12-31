@@ -7,7 +7,7 @@ namespace RedRising;
 
 /// <summary>
 /// Pictures of the films for whoever works on them, without a match: godot --path . res://tools/Films.tscn -- SCRIPT. One film per line:
-/// NAME REGION won|lost HOUSE FOE FROM TO COUNT OUT.png [DETAIL ..] (COUNT moments between two times on one sheet, or a single one at full size) | quality Low|Medium|High
+/// NAME REGION won|lost HOUSE FOE FROM TO COUNT OUT.png [DETAIL ..] (COUNT moments between two times on one sheet, or a single one at full size) | quality Low|Medium|High | eye X Y Z X2 Y2 Z2 ANGLE|off (another camera)
 /// NAME is one of those in Make. Houses are named like Augustus, and Minor or Rising work as well.
 /// </summary>
 public partial class FilmSheet : Control
@@ -35,7 +35,7 @@ public partial class FilmSheet : Control
     }
     async Task Sheet(string[] a)
     {
-        if (a.Length == 0 || a[0][0] == '#') return; if (a[0] == "quality") { Settings.Level = Enum.Parse<Quality>(a[1]); return; } float F(int i) => float.Parse(a[i], System.Globalization.CultureInfo.InvariantCulture); int n = int.Parse(a[7]); Ui.Accent = Ui.Ink((HouseId)Math.Min((int)Enum.Parse<Paint>(a[3]), 5));
+        if (a.Length == 0 || a[0][0] == '#') return; if (a[0] == "quality") { Settings.Level = Enum.Parse<Quality>(a[1]); return; } float F(int i) => float.Parse(a[i], System.Globalization.CultureInfo.InvariantCulture); if (a[0] == "eye") { Footage4Test.Eye = a[1] == "off" ? null : (new(F(1), F(2), F(3)), new(F(4), F(5), F(6)), F(7), 0); return; } int n = int.Parse(a[7]); Ui.Accent = Ui.Ink((HouseId)Math.Min((int)Enum.Parse<Paint>(a[3]), 5));
         var reel = Make(a[0], int.Parse(a[1]), a[2] == "won", Enum.Parse<Paint>(a[3]), Enum.Parse<Paint>(a[4]), string.Join(' ', a.Skip(9))); var clock = System.Diagnostics.Stopwatch.StartNew(); while (!reel.Ready()) await Frames(1); GD.Print($"{a[0]}: ready after {clock.Elapsed.TotalSeconds:0.0} s"); clock.Restart(); reel.Begin(this); double made = clock.Elapsed.TotalMilliseconds;
         var veil = new ColorRect { MouseFilter = MouseFilterEnum.Ignore }; this.Add(veil).Fill(); var frame = new FilmFrame(); this.Add(frame).Fill(); Image? all = null; int across = n > 9 ? 4 : n > 4 ? 3 : 2; if (n == 1) across = 1;
         for (int i = 0; i < n; i++)

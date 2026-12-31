@@ -18,7 +18,7 @@ public partial class Pageant : Control
     public Transform3D Cam { get; private set; } = Transform3D.Identity; Transform3D back = Transform3D.Identity; public float T;
     /// <summary>The simple renderer adds up only a few lamps, and shows them darker.</summary>
     public static readonly bool Simple = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility";
-    static readonly StringName[] shared = ["night", "gloom", "sky_high", "sky_low", "land", "sun_at", "sun_tint", "sun_power", "lamp_tint", "shine", "clock", "wet", "frost", "gale", "flash", "fill", "low_glow", "dusk", "bronze", "airless", "sight", "mist", "mist_top", "owner"];
+    internal static readonly StringName[] Shared = ["night", "gloom", "sky_high", "sky_low", "land", "sun_at", "beam_at", "moon", "sun_tint", "sun_power", "lamp_tint", "shine", "clock", "wet", "frost", "gale", "flash", "fill", "low_glow", "dusk", "bronze", "airless", "sight", "mist", "mist_top", "owner"];
 
     public Pageant(CityLook look, int region)
     {
@@ -29,7 +29,7 @@ public partial class Pageant : Control
         CityParts.Look("figure").SetShaderParameter("larger", 1f); foreach (var n in new[] { "move", "figure" }) CityParts.Look(n).SetShaderParameter("clearing", 0f); Fit(); Resized += Fit;
     }
     public override void _Ready() { this.Fill(); var picture = new TextureRect { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Texture = view.GetTexture(), MouseFilter = MouseFilterEnum.Ignore }; AddChild(picture); picture.Fill(); Fit(); eye.MakeCurrent(); }
-    void Fit() { if (!IsInsideTree()) return; var root = GetViewport(); var s = Size * root.GetFinalTransform().Scale; view.Size = new(Math.Max(8, (int)s.X), Math.Max(8, (int)s.Y)); view.Msaa3D = root.Msaa3D; view.Scaling3DScale = root.Scaling3DScale; view.MeshLodThreshold = root.MeshLodThreshold; }
+    void Fit() { if (!IsInsideTree()) return; var root = GetViewport(); var s = Size * root.GetFinalTransform().Scale; view.Size = new(Math.Max(8, (int)s.X), Math.Max(8, (int)s.Y)); Settings.Like(view, root); }
 
     // ------------------------------------------------------------ building
 
@@ -62,7 +62,7 @@ public partial class Pageant : Control
     /// <summary>Focus: what is nearer or farther than this becomes soft. Zero switches it off.</summary>
     public void Focus(float near, float far, float amount = .06f) => eye.Attributes = near <= 0 && far <= 0 || Low || Simple ? null : new CameraAttributesPractical { DofBlurFarEnabled = far > 0, DofBlurFarDistance = far, DofBlurFarTransition = far * .8f, DofBlurNearEnabled = near > 0, DofBlurNearDistance = near, DofBlurNearTransition = near * .5f, DofBlurAmount = amount };
     /// <summary>The end of a moment: light, crowds and everything that shines are brought up to date.</summary>
-    public void Send(Air weather = default) { Sky.Show(T, weather); Field.Look(eye); Life.Look(eye, true, Sky.Night, 0, T); foreach (var a in actors) if (a.Visible) a.Light(shared); Props.Light(shared); Fleet.Send(); }
+    public void Send(Air weather = default) { Sky.Show(T, weather); Field.Look(eye); Life.Look(eye, true, Sky.Night, 0, T); foreach (var a in actors) if (a.Visible) a.Light(Shared); Props.Light(Shared); Fleet.Send(); }
 
     // ------------------------------------------------------------ what shines, in the space of the scene
 
