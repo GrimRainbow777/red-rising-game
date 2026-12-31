@@ -144,7 +144,7 @@ public static partial class Counsel
         Proposal? Claim()
         {
             var o = new Order(OrderKind.PressClaim); if (v.Me.Claiming || Planned(OrderKind.PressClaim) || Checker.Problem(v, [], o) != null) return null; var (why, at, p) = Doubt();
-            return why != "" ? null : Propose("claim", Matter.Claim, $"Claim {v.Prize}", Say("why claim", Words(("P", Lore.InText(at)), ("C", p < .05 ? "" : Percent(p)), ("Left", Count(v.ClaimHold, "turn"))), p < .05 ? "safe" : ""), [o], region: v.Throne, dear: true);
+            return why != "" ? null : Propose("claim", Matter.Claim, $"Claim {v.Prize}", Say("why claim", Words(("P", Lore.InText(at)), ("C", p < .05 ? "" : Percent(p)), ("Left", Count(v.ClaimHold, "turn")), ("Few", Count(ClaimPlan.Spare(v), "province"))), p < .05 ? "safe" : ClaimPlan.Spare(v) > 0 ? "spare" : "tight", p < .05 ? "safe" : ClaimPlan.Spare(v) > 0 ? "spare" : "tight"), [o], region: v.Throne, dear: true);
         }
         Proposal? Visit(int region)
         {

@@ -22,7 +22,7 @@ public partial class CounselCard : NoteCard
     {
         if (!IsInstanceValid(g)) return; var a = g.Politico; if (view != g.V) { (view, now, asked, rest) = (g.V, null, false, .8); Show(false); }
         if (g.Busy || g.Map.Playing || !a.Here) { if (now != null && g.Window != null && shown > 4) now = null; Show(false); rest = Math.Max(rest, .8); return; }
-        if (a.Sits) { asked = true; now = null; Show(false); return; }   // whoever has asked hears everything there
+        if (a.Sits) { if (!asked && a.Card() is { } heard) a.Shown(heard); asked = true; now = null; Show(false); return; }   // whoever has asked hears everything there, and not once more on the next turn
         if (now == null) { if (!asked && (rest -= delta) <= 0) Ask(a); return; }
         if (orders != g.Orders.Count) { orders = g.Orders.Count; if (a.Alerts.FirstOrDefault(x => x.Key == now.Key) is not { Handled: false } still) { Leave(); return; } Build(now = still); }
         shown += delta; int f = Form(); if (f < 0) { Show(false); return; } if (f != form) Take(f); Show(true); Place();

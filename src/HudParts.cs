@@ -51,7 +51,7 @@ public partial class Popover : PanelContainer
 
     public override void _Process(double delta)
     {
-        if (game.Busy || at() is not { } from) { Close(); return; }
+        if (game.Busy || game.Map.Playing || at() is not { } from) { Close(); return; }
         var r = from.GetGlobalRect(); Size = GetCombinedMinimumSize(); float edge = GameScreen.Edge, below = r.End.Y + Air, y = below + Size.Y > game.Size.Y - edge && r.Position.Y - Air - Size.Y > edge ? r.Position.Y - Air - Size.Y : below;
         Position = new Vector2(Math.Clamp(r.GetCenter().X - Size.X / 2, edge, game.Size.X - edge - Size.X), y).Round(); float corner = Math.Clamp(r.GetCenter().X - Position.X, 20, Size.X - 20); if (corner != nose || above != y < r.Position.Y) { (nose, above) = (corner, y < r.Position.Y); QueueRedraw(); }
     }

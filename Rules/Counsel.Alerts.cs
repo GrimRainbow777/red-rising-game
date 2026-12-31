@@ -333,7 +333,8 @@ public static partial class Counsel
         (string Why, int Region, double Chance) Doubt()
         {
             if (ClaimPlan.TooLate(v)) return ("late", v.Throne, double.NaN); double seat = Look(v.Throne, claim: true).Fall; if (seat >= .35) return ("throne", v.Throne, seat);
-            var (at, p) = v.Mine.Select(r => (r.Id, P: Look(r.Id, claim: true).Fall)).OrderByDescending(x => x.P).ThenByDescending(x => Worth(x.Id)).First(); return (ClaimPlan.Spare(v) <= 0 && p >= .5 ? "spare" : "", at, p);
+            // Many can fall to an Iron Rain with the same chance. The weakest of them is the one that falls without it, as in the window of the claim.
+            var (at, p) = v.Mine.Select(r => (r.Id, L: Look(r.Id, claim: true))).OrderByDescending(x => Math.Round(x.L.Fall, 2)).ThenByDescending(x => x.L.Land).ThenByDescending(x => Worth(x.Id)).Select(x => (x.Id, x.L.Fall)).First(); return (ClaimPlan.Spare(v) <= 0 && p >= .5 ? "spare" : "", at, p);
         }
         /// <summary>The influence that is missing for a claim when everything else is there, or 0.</summary>
         double Saving => v.Me.Claiming || Checker.ClaimProblem(v) != null ? 0 : Math.Max(0, Math.Ceiling(Balance.PriceOf(v.Me, new(OrderKind.PressClaim)).Influence - v.Me.Influence));

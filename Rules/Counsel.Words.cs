@@ -54,10 +54,10 @@ public static partial class Counsel
             var tags = now.Split(' ').ToHashSet(); return script.GetValueOrDefault(section)?.Where(l => l.Title && Fits(l, tags, words)).OrderByDescending(l => l.When[0] == "any" ? 0 : l.When.Length).Select(l => Broadcast.Fill(l.Text, words)).FirstOrDefault(t => t.Length <= LongestTitle) ?? "";
         }
         static bool Fits(Line l, HashSet<string> tags, Dictionary<string, string> words) => l.When.All(t => t == "any" || tags.Contains(t)) && l.Slots.All(s => words.GetValueOrDefault(s, "") != "");
-        /// <summary>The smaller, the sooner the line is picked. The more it knows about the moment, the better its chances.</summary>
+        /// <summary>The smaller, the sooner the line is picked. The more it knows about the moment, the better its chances. When all of them were heard lately, it is the turn of the one that was heard first.</summary>
         double At(Line l, int salt)
         {
-            double weight = l.When[0] == "any" ? 1 : l.When.Length > 1 ? 5 : 2.5; if (used.Contains(l.Mark) || memory.Heard.TryGetValue(l.Mark, out int turn) && v.Turn - turn < Fresh) weight *= .001;
+            double weight = l.When[0] == "any" ? 1 : l.When.Length > 1 ? 5 : 2.5; int age = used.Contains(l.Mark) ? 0 : memory.Heard.TryGetValue(l.Mark, out int turn) ? v.Turn - turn : Fresh; if (age < Fresh) weight *= Math.Pow(.1, 3 + Fresh - age);
             double u = (new Rng(((ulong)(uint)(v.Salt * 31 + v.Seat) << 32) ^ (ulong)(uint)(l.Mark + v.Turn * 7919 + salt * 104729)).Next() >> 12) / (double)(1UL << 52); return -Math.Log(Math.Max(u, 1e-12)) / weight;
         }
         /// <summary>The line that was chosen last, for the memory, and those that stand in this council already.</summary>
@@ -1764,8 +1764,11 @@ Nothing has to stay at home on the last turn, and the Senate counts {N} points f
 Every province counts {N} points tonight, and no garrison has to hold until tomorrow. Our best chance is {P}, with {C}.
 
 [why claim]
-@any
-Everything for it is there. The weakest point is {P}, which could fall next turn with a chance of {C}, and we must hold on for {Left}.
+@spare
+Everything for it is there, and we must hold on for {Left}. The weakest point is {P} with a chance of {C} to fall, but we can lose {Few}.
+We can lose {Few} and still hold the claim for {Left}. Fill {P} first, because it could fall next turn with a chance of {C}.
+@tight
+Everything for it is there, and we must hold on for {Left} without losing any land. The weakest point is {P}, with a chance of {C} to fall.
 @safe
 Everything for it is there, and nothing of ours is in danger on the next turn. We must hold on for {Left}.
 
