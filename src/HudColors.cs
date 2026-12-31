@@ -54,13 +54,15 @@ public partial class HudColors : GamePanel
 
     string About(Caste c, House then)
     {
-        var m = Game.V.Me.Mood(c); var next = Hud.Next(Game.V, then, c).Obedience; string turns = next == m.Obedience || Game.V.Over ? "" : $"\nThey will be {Hud.State(next).Word.ToLower()} next turn, unless something changes.";
+        var m = Game.V.Me.Mood(c); var (next, sure) = Soon(c, then); string turns = next == m.Obedience || Game.V.Over ? "" : $"\nThey {(sure ? "will" : "may")} be {Hud.State(next).Word.ToLower()} next turn, unless something changes.";
         return $"{c}: {Hud.State(m.Obedience).Word.ToLower()}\n{Lore.ColorJob(c)}\nLoyalty {Hud.Points(m.Loyalty)}, fear {Hud.Points(m.Fear)}. Together they hold {Hud.Points(m.Hold)} of 100, and it takes {Mood.Willing} to keep them willing.{turns}";
     }
+    /// <summary>How a Color will behave next turn, and whether that is certain, because sometimes the orders can turn out better: see Hud.Most.</summary>
+    (Obedience Next, bool Sure) Soon(Caste c, House then) { var next = Hud.Next(Game.V, then, c).Obedience; return (next, next == Hud.Next(Game.V, then, c, Hud.Most(Game.V, Game.Orders, c)).Obedience); }
     /// <summary>How a Color behaves now, or how it will behave next turn when that is about to change.</summary>
     (string Word, Color Tone) Behavior(Caste c, House then)
     {
-        var now = Game.V.Me.Mood(c).Obedience; var next = Hud.Next(Game.V, then, c).Obedience; return next == now || Game.V.Over ? Hud.State(now) : ("Soon " + Hud.State(next).Word.ToLower(), Hud.State(next).Tone);
+        var now = Game.V.Me.Mood(c).Obedience; var (next, sure) = Soon(c, then); return next == now || Game.V.Over ? Hud.State(now) : (sure || next < now ? "Soon " + Hud.State(next).Word.ToLower() : next switch { Obedience.Slowing => "May slow", Obedience.Striking => "May strike", _ => "May defy" }, Hud.State(next).Tone);
     }
     Order? Planned(Caste c) => Game.Orders.Find(o => o.Kind is OrderKind.Favor or OrderKind.Intimidate && o.Color == c);
     /// <summary>One Color in one line: its Sigil, its name, what holds it, and how it behaves.</summary>
@@ -69,7 +71,7 @@ public partial class HudColors : GamePanel
         var m = Game.V.Me.Mood(c); var (word, tone) = Behavior(c, then); var t = list.Add(new Tile(() => Pick(c), About(c, then), 0, 0)); var row = t.Body.Min(0, 30).Add(Kit.Row(0)); t.MouseEntered += () => stones.Point($"{c}"); t.MouseExited += () => stones.Point("");
         row.Add(Kit.Icon(c.ToString().ToLower(), 19, Ui.Text)); row.Add(new Control().Quiet()).Min(9); var name = row.Add(Kit.Row(3)).Min(Hud.Tight ? 76 : 68); name.Add(Hud.Label(c.ToString(), 15, Ui.Text, Ui.Semi)); if (Planned(c) != null) name.Add(Kit.Icon("check", 12, Ui.Text));
         row.Add(new Hold(m, then.Mood(c), Ui.Of(c))).Grow(); if (word == "Willing") tone = Ui.Dim; // What is well needs no color. So the others are seen at once.
-        var l = row.Add(Hud.Label(word, 15, tone, word.Length > 9 ? Ui.CondSemi : Ui.Medium)).Min(84); l.HorizontalAlignment = HorizontalAlignment.Right;
+        var l = row.Add(Hud.Label(word, 15, tone, word.Length > 9 ? Ui.CondSemi : Ui.Medium)).Min(Hud.Tight ? 96 : 84); l.HorizontalAlignment = HorizontalAlignment.Right; // small letters come out wider than they are measured
     }
     /// <summary>While a Color is open it takes the place of the title. A click on it leads back to all of them.</summary>
     void Title(Control on, Caste c, House then)
@@ -92,8 +94,8 @@ public partial class HudColors : GamePanel
         // The row never makes the panel wider: first everything moves a little closer, and then the last words go, because the color of the number says the same.
         if (sum.GetCombinedMinimumSize().X > Inner) sum.AddThemeConstantOverride("separation", 3); if (sum.GetCombinedMinimumSize().X > Inner) words.Visible = false; stack.Add(new Hold(m, after, Ui.Of(c), 10, true));
         var grid = col.Add(new GridContainer { Columns = 3 }); grid.AddThemeConstantOverride("h_separation", 7); grid.AddThemeConstantOverride("v_separation", 0);
-        void Line(bool fear, double by, string why, Color ink) { grid.Add(Kit.Icon(fear ? "fear" : "loyalty", 15, Ui.Dim)); var n = grid.Add(Hud.Label(Hud.Signed(by), 15, ink, Ui.CondSemi)); n.HorizontalAlignment = HorizontalAlignment.Right; grid.Add(Hud.Label(why, 14, Ui.Dim)); }
-        if (Math.Abs(after.Loyalty - m.Loyalty) >= .05) Line(false, after.Loyalty - m.Loyalty, "Your choices this turn", Ui.Text); if (Math.Abs(after.Fear - m.Fear) >= .05) Line(true, after.Fear - m.Fear, "Your choices this turn", Ui.Text);
+        void Line(bool fear, double by, string why, Color ink, double more = 0) { grid.Add(Kit.Icon(fear ? "fear" : "loyalty", 15, Ui.Dim)); string low = Hud.Signed(by), high = Hud.Signed(by + more); var n = grid.Add(Hud.Label(low == high ? low : $"{low} to {high}", 15, ink, Ui.CondSemi)); n.HorizontalAlignment = HorizontalAlignment.Right; grid.Add(Hud.Label(why, 14, Ui.Dim)); }
+        double most = Hud.Most(v, Game.Orders, c) - after.Loyalty; if (Math.Abs(after.Loyalty - m.Loyalty) >= .05 || most >= .05) Line(false, after.Loyalty - m.Loyalty, "Your choices this turn", Ui.Text, most); if (Math.Abs(after.Fear - m.Fear) >= .05) Line(true, after.Fear - m.Fear, "Your choices this turn", Ui.Text);
         foreach (var (fear, by, why) in Hud.Drift(v, then, c)) Line(fear, by, why, by > 0 ? Ui.Good : fear ? Ui.Dim : Ui.Bad);
 
         Choices(col, c, m);

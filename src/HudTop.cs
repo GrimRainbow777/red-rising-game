@@ -33,7 +33,7 @@ public partial class HudTop : GamePanel
         var name = Put(new RichBox().Tip(about), 0, 114, 0).Add(Kit.Col(-3)); name.Alignment = BoxContainer.AlignmentMode.Center; name.Add(Hud.Label("House " + info.Name, 20, Ui.Accent, Ui.Title)); name.Add(Hud.Label(info.Words, 14, Ui.Dim));
         Put(new Crest { House = me.Id }.Tip(about), 0, 9, 98, 1, 98);
 
-        var left = Checker.Left(v, Game.Orders); var (then, land) = Hud.Ahead(v, Game.Orders); var next = Balance.IncomeOf(then, land, v.Pace);
+        var left = Checker.Left(v, Game.Orders); var (then, land) = Hud.Ahead(v, Game.Orders); best = Balance.IncomeOf(Hud.Paying(v, then, true), land, v.Pace); then = Hud.Paying(v, then); var next = Balance.IncomeOf(then, land, v.Pace);
         Credits(left.Credits, next, then, land); Helium(left.Helium, next, then, land); Influence(left.Influence, next, then, land); Standing(then);
         foreach (int side in new[] { -1, 1 }) for (int i = 0; i < 2; i++) Put(new ColorRect { Color = Ui.Faint }.Quiet(), .5f, side * (Beside + Item * (i + 1)), 1, 12, 36);
         Turn(alarm); Windows(); if (sale.Showing()) sale!.Rebuild();
@@ -56,6 +56,9 @@ public partial class HudTop : GamePanel
         double now = double.Parse(number); if (before.TryGetValue(key, out var old) && old != now) { big.Modulate = now > old ? Ui.Good : Ui.Warn; big.CreateTween().TweenProperty(big, "modulate", Colors.White, .7f); }
         before[key] = now; return t;
     }
+    Income best;
+    /// <summary>The bar shows what is certain. When it depends on luck whether a Color works more than that, the sum below it says so.</summary>
+    static string Luck(double sure, double most, Caste c) => most - sure < .05 ? "" : $"\nUp to {most - sure:0.#} more if the {c}s take your orders well.";
     /// <summary>The income if one Color worked at full strength.</summary>
     Income Full(House h, List<(int, int, int, int)> land, Caste c) => Balance.IncomeOf(Hud.Loyal(h, c), land, Game.V.Pace);
     static string Slack(House h, Caste c) => $"because the {c}s are {Hud.State(h.Mood(c).Obedience).Word.ToLower()}";
@@ -65,21 +68,21 @@ public partial class HudTop : GamePanel
         var v = Game.V; var free = Hud.Copy(then); (free.PaysToll, free.TollFrom) = (false, 0); double full = Full(then, land, Caste.Silver).Credits, toll = full - Full(free, land, Caste.Silver).Credits, sold = Game.Orders.Where(o => o.Kind == OrderKind.Sell).Sum(o => o.Amount * Balance.SellPrice(v.Me)), change = next.Credits - next.Upkeep + sold + then.Credits; bool broke = have + change < 0 && !v.Over;
         Show(-2, "credits", "credits", "credits", Hud.Points(have), change, () => Hud.Ledger("Credits",
             [(full - toll, "earned by your provinces"), (toll, toll > 0 ? "from the toll at Phobos" : "for the toll at Phobos"), (next.Credits - full, Slack(then, Caste.Silver)), (sold, "for the helium-3 you sell"), (then.Credits, "from your answers"), (-next.Upkeep, "to pay your legions")],
-            Hud.Points(Math.Max(0, have + change)), $"Pays for legions, buildings, favors and rewards.\nThe first {Balance.FreeLegions} legions for each province are free. Everything costs {Balance.PerProvince * 100:0}% more credits for each province you hold, and the pay rises with it.", broke ? $"You cannot pay everyone next turn. Legions will go home, and the Grays will lose {Balance.UnpaidHurt} loyalty." : null), broke);
+            Hud.Points(Math.Max(0, have + change)), $"Pays for legions, buildings, favors and rewards.\nThe first {Balance.FreeLegions} legions for each province are free. Everything costs {Balance.PerProvince * 100:0}% more credits for each province you hold, and the pay rises with it." + Luck(next.Credits, best.Credits, Caste.Silver), broke ? $"You cannot pay everyone next turn. Legions will go home, and the Grays will lose {Balance.UnpaidHurt} loyalty." : null), broke);
     }
     void Helium(double have, Income next, House then, List<(int, int, int, int)> land)
     {
         var plain = Hud.Copy(then); plain.Quota = Quota.Standard; double bought = Game.Orders.Where(o => o.Kind == OrderKind.Buy).Sum(o => o.Amount), change = next.Helium + bought + then.Helium, full = Full(plain, land, Caste.Red).Helium, usual = Full(then, land, Caste.Red).Helium;
         helium = Show(-1, "helium", "helium", "helium-3", Hud.Points(have), change, () => Hud.Ledger("Helium-3",
             [(full, "dug by your Reds"), (usual - full, $"from the {then.Quota.ToString().ToLower()} quota"), (next.Helium - usual, Slack(then, Caste.Red)), (bought, "bought by way of Phobos"), (then.Helium, "from your answers")],
-            Hud.Points(have + change), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it, or to buy more."), press: Game.V.Over ? null : Trade);
+            Hud.Points(have + change), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it, or to buy more." + Luck(next.Helium, best.Helium, Caste.Red)), press: Game.V.Over ? null : Trade);
     }
     void Influence(double have, Income next, House then, List<(int, int, int, int)> land)
     {
         double full = Full(then, land, Caste.Copper).Influence, fame = Balance.FameInfluence(then) * Game.V.Pace, change = next.Influence + then.Influence;
         Show(1, "influence", "influence", "influence", Hud.Points(have), change, () => Hud.Ledger("Influence",
             [(full - fame, "earned by your House and provinces"), (fame, $"for your standing of {Hud.Points(then.Standing)}"), (then.Influence, "from your answers"), (next.Influence - full, Slack(then, Caste.Copper))],
-            Hud.Points(have + change), $"Pays for informants, courting minor Houses, reforms, bribes, and the claim to {Game.V.Prize}."));
+            Hud.Points(have + change), $"Pays for informants, courting minor Houses, reforms, bribes, and the claim to {Game.V.Prize}." + Luck(next.Influence, best.Influence, Caste.Copper)));
     }
     void Standing(House then)
     {

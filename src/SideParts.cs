@@ -28,8 +28,10 @@ public partial class RowButton : RichButton
         if (pad == null) return;
         for (int i = 0; i < 6 && pad.GetCombinedMinimumSize().X > SidePanel.Wide; i++)
         {
-            if (Row.GetChildren().OfType<Label>().Where(l => l.TextOverrunBehavior == TextServer.OverrunBehavior.NoTrimming).MaxBy(l => l.GetCombinedMinimumSize().X) is not { } l) break;
-            if (l.GetThemeFont("font") != Ui.Cond) l.AddThemeFontOverride("font", Ui.Cond); else l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            var whole = Row.GetChildren().OfType<Label>().Where(l => l.TextOverrunBehavior == TextServer.OverrunBehavior.NoTrimming).OrderByDescending(l => l.GetCombinedMinimumSize().X).ToList(); if (whole.Count == 0) break;
+            if (whole.Find(l => l.GetThemeFont("font") != Ui.Cond) is { } l) { l.AddThemeFontOverride("font", Ui.Cond); continue; }
+            // Words that may be cut ask for no room at all, and a neighbor that grows would take everything. So they keep what there is.
+            float left = whole[0].GetCombinedMinimumSize().X - (pad.GetCombinedMinimumSize().X - SidePanel.Wide); whole[0].TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; whole[0].CustomMinimumSize = new(Math.Max(24, left), whole[0].CustomMinimumSize.Y);
         }
         CustomMinimumSize = new(Math.Min(SidePanel.Wide, pad.GetCombinedMinimumSize().X), Math.Max(height, pad.GetCombinedMinimumSize().Y));
     }
