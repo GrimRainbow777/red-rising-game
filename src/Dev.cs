@@ -371,7 +371,7 @@ public partial class Dev : Node
             }
             case "double": foreach (int i in new[] { 1, 2, 3, 4 }) { var p = new Vector2(float.Parse(a[1]), float.Parse(a[2])); Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = i % 2 == 1, DoubleClick = i == 3 }); await Frames(1); } break;
             // where: what lies on top and which control has the focus | fits: every word that is cut off, sticks out of the screen or lies over another word
-            case "where": { var f = GetViewport().GuiGetFocusOwner(); GD.Print($"where: {Main.Screen?.GetType().Name}, window {G?.Window?.Title ?? "none"}, busy {G?.Busy}, seat {G?.Seat}, turn {G?.V.Turn}, focus {(f == null ? "none" : $"{f.GetType().Name} \"{(f is Button b ? b.Text == "" ? b.TooltipText.Replace("\n", " / ") : b.Text : f is LineEdit l ? l.Text : "")}\"")}"); break; }
+            case "where": { var f = GetViewport().GuiGetFocusOwner(); GD.Print($"where: {Main.Screen?.GetType().Name}, window {G?.Window?.Title ?? "none"}, busy {G?.Busy}, seat {G?.Seat}, turn {G?.V.Turn}, focus {(f == null ? "none" : $"{f.GetType().Name} \"{(f is Button b ? b.Text == "" ? b.TooltipText.Replace("\n", " / ") : b.Text : f is LineEdit l ? l.Text : "")}\"")}, scrolled {string.Join(" ", Main.FindChildren("*", "", true, false).OfType<ScrollContainer>().Where(s => s.IsVisibleInTree() && s.GetVScrollBar().Visible).Select(s => s.ScrollVertical))}"); break; }
             case "fits": Fits(string.Join(' ', a.Skip(1))); break;
             // sizes NAME [FOLDER]: the window takes all sizes one after the other while everything stays open, with "fits" for each, and with a folder three pictures: small, high and wide
             case "sizes":
@@ -382,6 +382,25 @@ public partial class Dev : Node
             }
             // answer N: answers every question that is on the screen with the key N, as slowly as a person
             case "answer": for (int i = 0; i < 5 && Main.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.GetType().Name == "AnswerRow").Any(b => b.IsVisibleInTree()); i++) { await Do(["jank", "0.4"]); await Do(["key", "Key" + a[1]]); await Frames(4); } break;
+            // monkey STEPS SEED: random keys and clicks on whatever can be seen, without waiting. Every 40 steps it looks whether Escape still leads back to a screen that can be played
+            case "monkey":
+            {
+                var dice = new Random(int.Parse(a[2])); var all = new[] { Key.Escape, Key.C, Key.R, Key.F, Key.N, Key.T, Key.M, Key.V, Key.Home, Key.Q, Key.E, Key.Key0, Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Enter, Key.Space, Key.Tab, Key.Left, Key.Right, Key.Up, Key.Down, Key.Backspace }; var last = new Queue<string>();
+                List<Button> Seen() => [.. Main.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.IsVisibleInTree() && !b.Disabled && !(b.Text + b.TooltipText).StartsWith("Quit") && b.Text != "Full screen" && !(b.Text + b.TooltipText).Contains("Font") && !b.Text.StartsWith("Licen"))];
+                for (int i = 1; i <= int.Parse(a[1]); i++)
+                {
+                    string did; if (dice.Next(5) < 2 && Seen() is { Count: > 0 } some) { var b = some[dice.Next(some.Count)]; did = $"click {(b.Text == "" ? b.TooltipText.Split('\n')[0] : b.Text)}"; var at = b.GetGlobalTransformWithCanvas() * (b.Size / 2) * GetViewport().GetFinalTransform().Scale; await Do(["click", $"{at.X}", $"{at.Y}"]); }
+                    else { var k = all[dice.Next(all.Length)]; did = $"key {k}"; foreach (bool down in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { Keycode = k, Pressed = down }); }
+                    last.Enqueue(did); if (last.Count > 6) last.Dequeue(); await Frames(dice.Next(3)); if (Last4Test.Take() is { } bad) GD.Print($"monkey {i}: after {string.Join(", ", last)}: {bad}"); if (i % 40 != 0) continue;
+                    for (int n = 0; n < 25 && (G is not { } g || g.Busy || g.Map.Playing || g.Map.Diving >= 0 || g.City >= 0); n++)
+                    {
+                        if (G == null) { if (Main.Screen is MenuScreen) await Do(["new", "Mars", "9", "4", "2", $"{dice.Next(99)}"]); await Frames(4); continue; }
+                        var hand = Seen().FirstOrDefault(b => b.Text is "Ready" or "Continue"); if (hand != null) { var at = hand.GetGlobalTransformWithCanvas() * (hand.Size / 2) * GetViewport().GetFinalTransform().Scale; await Do(["click", $"{at.X}", $"{at.Y}"]); } else await Do(["key", "Escape"]); await Frames(30);
+                    }
+                    if (G is not { Busy: false } now) GD.Print($"monkey {i}: STUCK after {string.Join(", ", last)}"); else { await Do(["jank", "0.3"]); if (now.V.Over) { Main.ShowMenu(); await Frames(5); } else if (!now.Map.Playing && !now.Busy && (now.Get<HudTop>().GetParent<Control>() is var layer && (!layer.Visible || layer.Modulate.A < .9f))) GD.Print($"monkey {i}: the panels are gone after {string.Join(", ", last)}"); }
+                }
+                await Do(["where"]); break;
+            }
             // strip SEAT TO: gives every province of that House to another one, so that it falls when the turn ends
             // settings: what is chosen now, as the game sees it
             case "settings": GD.Print($"settings: full {Settings.Full}, {Settings.Level}, ceremony {Settings.Rite}, notes {Teach.Hints}, {Main.FindChildren("*", "", true, false).OfType<Hints>().Count()} on the screen, window {GetWindow().Mode} {GetWindow().Size}, 3D {GetViewport().Scaling3DScale} {GetViewport().Msaa3D}, at most {Godot.Engine.MaxFps} pictures"); break;
@@ -429,5 +448,13 @@ public partial class Dev : Node
             default: GD.PushError("unknown command " + a[0]); break;
         }
     }
+}
+#endif
+#if DEBUG
+/// <summary>Remembers the last error that Godot has written, so that a test can say what led to it.</summary>
+public partial class Last4Test : Logger
+{
+    static string? last; static Last4Test? ears; public static string? Take() { if (ears == null) OS.AddLogger(ears = new()); var x = last; last = null; return x; }
+    public override void _LogError(string function, string file, int line, string code, string rationale, bool editorNotify, int errorType, Godot.Collections.Array<ScriptBacktrace> backtraces) { if (errorType != (int)ErrorType.Warning) last = (rationale == "" ? code : rationale).Split('\n')[0]; }
 }
 #endif

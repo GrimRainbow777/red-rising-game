@@ -54,7 +54,7 @@ public static class PauseDialog
         void Write()
         {
             if (save.Disabled) return; string n = name.Text.Trim();
-            if (g.Match.SaveAs(n) is { } problem) { note.Text = problem; note.AddThemeColorOverride("font_color", Ui.Bad); } else Show(g, $"Saved as “{n}”.");
+            if (g.Match.SaveAs(n) is { } problem) { note.Text = problem; note.AddThemeColorOverride("font_color", Ui.Bad); } else Show(g, $"Saved as “{LocalMatch.SafeName(n)}”.");
         }
         name.TextChanged += _ => Check(); name.TextSubmitted += _ => Write(); Check(); name.GrabFocus(); c.Add(new Keys(k => { if (k == Key.Escape) { Show(g); return true; } return false; }));
     }
