@@ -146,6 +146,15 @@ public partial class HcLive : Control
         bool slab = channel == Channel.Society, alone = !person.Visible; float tall = slab ? 286 : 296, x = alone || slab ? left : left + 206, w = Plate(Math.Min(slab ? 780 : 700, Size.X - x - side - 40), slab, alone), lines = lead == "" ? 0 : MathF.Ceiling(Ui.Body.GetStringSize(lead, fontSize: 18).X / (w - 84) * 1.06f), h = (channel == Channel.Net ? 100 : slab ? 112 : 98) + (channel == Channel.Net ? 29 : 23) * lines;
         third.Size = new(w, h); third.Position = new(x, foot - 22 - h); third.NameAt = slab && !alone ? 274 : 0; third.QueueRedraw(); if (third.Visible) third.Grown = grown; var box = new Vector2(tall, tall / HcPresenter.Aspect); person.Lay(slab ? new(left + 8, foot - 22 - h + 56 - box.Y) : new(left - 34, foot + 8 - box.Y), box);
     }
+    /// <summary>What hides the map: the plate, whoever speaks, and the note of the Politico. The map takes its names out from behind them. An empty one hides nothing.</summary>
+    public (Rect2 Plate, Rect2 Person, Rect2 Note) Covers
+    {
+        get
+        {
+            bool on = open && !first && saying; var p = new Rect2(person.Position, person.Size); float thin = p.Size.X * .16f;   // there is only air beside the head
+            return (on ? new(third.Position, third.Size) : default, on && person.Visible ? new(p.Position + new Vector2(thin, p.Size.Y * .08f), p.Size - new Vector2(2 * thin, p.Size.Y * .08f)) : default, open && note.Visible ? new(note.Position, note.Size) : default);
+        }
+    }
     public override void _Notification(int what) { if (what == NotificationResized && IsInsideTree()) { Lay(); body.QueueRedraw(); } }
 
     // ------------------------------------------------------------ the frame
@@ -254,6 +263,6 @@ public partial class HcStand : TextureRect
 /// <summary>A layer that somebody else draws on.</summary>
 public partial class HcSheet : Control
 {
-    public Action<Control>? Paint; public HcSheet() => MouseFilter = MouseFilterEnum.Ignore;
+    public Action<Control>? Paint; public HcSheet() { MouseFilter = MouseFilterEnum.Ignore; TextureFilter = TextureFilterEnum.LinearWithMipmaps; }   // the badges of the Houses are drawn far smaller than their pictures
     public override void _Draw() => Paint?.Invoke(this);
 }

@@ -43,7 +43,7 @@ public static partial class HelpDialog
         // The film goes on while the pages turn, so only the words are made again.
         g.Dialog(0, true).Bare(); var page = new Control { ClipContents = true }.Quiet(); g.Backdrop(page); var sky = page.Add(new AspectRatioContainer { Ratio = 16f / 9, StretchMode = AspectRatioContainer.StretchModeEnum.Cover }).Fill().Quiet(); var film = sky.Add(new Reel()); foreach (var s in steps) Footage.Take(s.Film);
         // The words cover the lower half of the window, so the picture moves up until its middle stands above them.
-        (sky.AnchorTop, sky.AnchorBottom) = (-.19f, .81f); var dusk = page.Add(new TextureRect { Texture = Dialogs.Dusk, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()).Fill(); (dusk.AnchorTop, dusk.AnchorBottom) = (.36f, .81f); page.Add(new ColorRect { Color = Godot.Colors.Black }.Quiet()).Fill().AnchorTop = .81f; var low = page.Add(Kit.Pad(0, 0, 0, 44)); low.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide); low.GrowVertical = Control.GrowDirection.Begin; var words = low.Add(Kit.Col(0)).Min(1392); words.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        (sky.AnchorTop, sky.AnchorBottom) = (-.19f, .81f); var dusk = page.Add(new TextureRect { Texture = Night, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize }.Quiet()).Fill(); (dusk.AnchorTop, dusk.AnchorBottom) = (.36f, .81f); page.Add(new ColorRect { Color = Godot.Colors.Black }.Quiet()).Fill().AnchorTop = .81f; var low = page.Add(Kit.Pad(0, 0, 0, 44)); low.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide); low.GrowVertical = Control.GrowDirection.Begin; var words = low.Add(Kit.Col(0)).Min(1392); words.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         void Done() { g.CloseModal(); then(); }
         void Go(int i) { if (i >= steps.Length) Done(); else if (i >= 0) { at = i; Write(); } }
         void Write()
@@ -61,6 +61,9 @@ public static partial class HelpDialog
         Write(); page.Add(new Keys(k => { if (k == Key.Escape) Done(); else if (k is Key.Enter or Key.KpEnter or Key.Space or Key.Right) Go(at + 1); else if (k == Key.Left) Go(at - 1); else return false; return true; }));
     }
     static StyleBoxFlat Plate(Color c, int wide, int high) { var s = Ui.Box(c); s.ContentMarginLeft = s.ContentMarginRight = wide; s.ContentMarginTop = s.ContentMarginBottom = high; return s; }
+    static GradientTexture2D? night;
+    /// <summary>The picture of the introduction ends inside the window, so it has to be quite black before its lower edge.</summary>
+    static Texture2D Night => night ??= new GradientTexture2D { Width = 4, Height = 256, FillTo = new(0, 1), Gradient = new Gradient { Colors = [new(0, 0, 0, 0), new(0, 0, 0, .22f), new(0, 0, 0, .72f), new(0, 0, 0, .96f), Godot.Colors.Black], Offsets = [0, .34f, .68f, .88f, .98f] } };
     /// <summary>A film that rolls by itself, and keeps its pictures in memory only while somebody can see it.</summary>
     sealed partial class Reel : HcFilm
     {
