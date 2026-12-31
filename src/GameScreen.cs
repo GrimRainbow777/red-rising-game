@@ -63,7 +63,7 @@ public partial class GameScreen : Control
         Resized += Room; Resized += FitWindow; Room(); Get<HudGoal>().Resized += Room;   // the plate of a claim is taller than the line it stands in for
         if (Match.Lesson != null) Guide = new Guide(this);
         if (humans.Count > 1 && !V.Over) Dialogs.Handover(this, Seat, () => BeginTurn(Seat)); else BeginTurn(Seat);
-        if (Guide != null) this.Add(Guide); else if (Hints.Wanted(this)) this.Add(new Hints(this));
+        if (Guide != null) this.Add(Guide); else if (Notes = Hints.Wanted(this)) this.Add(new Hints(this));
     }
     void Place(GamePanel p, float al, float at, float ar, float ab, float l, float t, float r, float b, GrowDirection grow = GrowDirection.End)
     {
@@ -198,7 +198,7 @@ public partial class GameScreen : Control
     public void Toggle(GameWindow w) { if (window?.GetType() == w.GetType()) CloseWindow(); else Open(w); }
     public void Open(GameWindow w)
     {
-        CloseModal(); window = w; w.Game = this; modal.Visible = true; if (w.Full) { FullWindow(w); return; } Still();
+        CloseModal(); window = w; w.Game = this; modal.Visible = true; Untip(); if (w.Full) { FullWindow(w); return; } Still();
         var shade = modal.Add(new ColorRect { Color = new(0, 0, 0, .66f) }).Fill(); shade.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) CloseWindow(); };
         centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = windowFrame = centre.Add(new PanelContainer()); FitWindow(); frame.AddThemeStyleboxOverride("panel", Kit.Slab(1));
         var col = frame.Add(Kit.Col(0)); purse = Dialogs.Lintel(col, w.Icon, w.Title, CloseWindow, Aside > 0 ? "" : w.Note);
@@ -228,12 +228,14 @@ public partial class GameScreen : Control
     /// <summary>Shows a dialog that must be answered. Returns the column to fill.</summary>
     public VBoxContainer Dialog(int width, bool solid = false)
     {
-        CloseModal(); Map.Hush(); if (solid) Curtain(); else Still(); modal.Visible = true; modal.Add(new ColorRect { Color = solid ? Ui.Space : new(0, 0, 0, .7f) }).Fill();
+        CloseModal(); Map.Hush(); if (solid) Curtain(); else Still(); modal.Visible = true; Untip(); modal.Add(new ColorRect { Color = solid ? Ui.Space : new(0, 0, 0, .7f) }).Fill();
         var card = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill().Add(new PanelContainer()).Min(width); card.AddThemeStyleboxOverride("panel", Kit.Slab(28)); return card.Add(Kit.Col(14)).Appear();
     }
+    /// <summary>The tooltip of the button that opened a window would still come up over it while the pointer rests there. Godot only asks what lies under the pointer when it moves, so it is told that it did.</summary>
+    void Untip() => Callable.From(() => { if (!IsInsideTree()) return; var view = GetViewport(); var at = view.GetMousePosition(); view.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true); }).CallDeferred();
     public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; layer.Modulate = Colors.White; if (curtain) { curtain = false; Map.Visible = mapWas; layer.Visible = !Map.Playing; city.Cover(false); } }
     /// <summary>Behind a window only the planet stays, dark and far away. The words of the panels would stick out around it like dirt.</summary>
-    void Still() => layer.Modulate = new(1, 1, 1, 0);
+    void Still() { veil?.Kill(); layer.Modulate = new(1, 1, 1, 0); }   // after a replay the panels are still fading in when the first question comes
     /// <summary>Between two players nothing of the match is drawn at all. That keeps every secret, and it spares the graphics card a planet that nobody sees.</summary>
     void Curtain() { if (curtain) return; curtain = true; mapWas = Map.Visible; Map.Visible = layer.Visible = false; city.Cover(true); }
     bool curtain, mapWas;
@@ -249,6 +251,8 @@ public partial class GameScreen : Control
         bar.AddThemeStyleboxOverride("panel", Kit.Shared("folded", () => { var s = Kit.Slab(8); s.BorderColor = Ui.Accent; s.ContentMarginLeft = 12; s.ShadowSize = 12; return s; }));
     }
     public void Unfold() { folded?.QueueFree(); folded = null; }
+    /// <summary>Where that bar lies, so that nothing is put over it.</summary>
+    public Rect2? Folded => folded is { } f && IsInstanceValid(f) ? f.GetGlobalRect() : null;
 
     public override void _UnhandledKeyInput(InputEvent e)
     {
@@ -262,14 +266,14 @@ public partial class GameScreen : Control
         else if (k.Keycode == Key.Home && Capital >= 0) Select(Capital, true);
         else if (k.Keycode == Key.M && !inside) Unroll();
         else if (k.Keycode is Key.Key0 or Key.Kp0) Visit(null);
-        else if (k.Keycode >= Key.Key1 && k.Keycode <= Key.Key8) { var w = (World)(k.Keycode - Key.Key1); if (V.Worlds.Contains(w)) Visit(w); }
+        else if (k.Keycode is >= Key.Key1 and <= Key.Key8 or >= Key.Kp1 and <= Key.Kp8) { int n = (int)(k.Keycode - (k.Keycode >= Key.Kp1 ? Key.Kp1 : Key.Key1)) + 1; foreach (var w in V.Worlds) if (Hud.KeyOf(V, w) == n) { Visit(w); break; } }
         else if (k.Keycode is Key.Q or Key.E or Key.Tab) Next(k.Keycode == Key.Q || k.ShiftPressed ? -1 : 1);
         else if (WindowFor(k.Keycode) is { } w) Toggle(w);
         else return;
         GetViewport().SetInputAsHandled();
     }
     /// <summary>Unrolls the globe on the screen into a flat map, or rolls it up again.</summary>
-    public void Unroll() { if (Map.Current == null) return; Map.Flat = !Map.Flat; Refresh(); }
+    public void Unroll() { if (!Map.Unrolls) return; Map.Flat = !Map.Flat; Refresh(); }
     /// <summary>One level up: from the city to its world, and from there to the Solar System.</summary>
     public void Rise() { if (inside || Map.Diving >= 0) LeaveCity(); else Map.Up(); }
     /// <summary>Shows a world, or the Solar System. From a city it rises first.</summary>
@@ -337,6 +341,8 @@ public partial class GameScreen : Control
 
     /// <summary>Leads through the tutorial match. There is none in any other match.</summary>
     public Guide? Guide { get; private set; }
+    /// <summary>Whether the steward leaves his notes in this match. The menu can switch them off and on again.</summary>
+    public bool Notes { get; private set; }
     /// <summary>What the guide needs on the left side of a window for itself.</summary>
     public int Aside { get; set { field = value; FitWindow(); } }
     /// <summary>Reads the match again after the tutorial has prepared something in it.</summary>

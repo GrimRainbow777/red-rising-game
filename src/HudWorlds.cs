@@ -34,8 +34,8 @@ public partial class HudWorlds : GamePanel
         for (int i = 0; i < worlds.Count; i++) { var w = worlds[i]; var p = Put(Make(w, here == w), x, room[i] + air); p.MouseEntered += () => Game.Map.Hint(w); p.MouseExited += () => Game.Map.Hint(null); x += room[i] + air; }
         provinces = land ? Put(new Provinces(Game, here), x + 14, wide - Switch - x - 22) : null;
 
-        // The Solar System has nothing to unroll, so the switch waits until a world is on the screen.
-        bool open = Game.Map.Flat, none = here == null; var flat = Put(new Tile(Game.Unroll, (open ? "Show globes\nRolls the maps up again." : "Show flat maps\nUnrolls the globe, so that you see all of a world at once.") + (none ? "\n!Go to a world first." : "") + "\nKey: M", 0, 0), wide - Switch, Switch); flat.Disabled = none;
+        // The Solar System, the Belt and the gas giants have nothing to unroll, so the switch waits until a globe is on the screen.
+        bool open = Game.Map.Flat, none = !Game.Map.Unrolls; var flat = Put(new Tile(Game.Unroll, (open ? "Show globes\nRolls the maps up again." : "Show flat maps\nUnrolls the globe, so that you see all of a world at once.") + (!none ? "" : here == null ? "\n!Go to a world first." : "\n!There is no globe to unroll here. Everybody lives on moons and stations.") + "\nKey: M", 0, 0), wide - Switch, Switch); flat.Disabled = none;
         var face = flat.Body.Add(new Control()).Quiet(); var icon = face.Add(Kit.Icon(open ? "globe" : "map", 26, none ? Ui.Mute : Ui.Text)); (icon.Position, icon.Size) = (new(Switch / 2 - 13, Axis - 13), new(26, 26)); var name = face.Add(Hud.Label(open ? "Globe" : "Flat map", 14, none ? Ui.Mute : Ui.Dim, Ui.CondSemi)); name.HorizontalAlignment = HorizontalAlignment.Center; (name.Position, name.Size) = (new(0, Names - 14), new(Switch, 18));
         var wall = on.Add(new ColorRect { Color = Ui.Faint }).Quiet(); (wall.Position, wall.Size) = (new(wide - Switch, 0), new(1, GameScreen.BottomHeight));
     }
@@ -46,13 +46,13 @@ public partial class HudWorlds : GamePanel
         var v = Game.V; var info = Lore.Of(w); var land = v.On(w).ToList(); int mine = land.Count(r => r.Owner == v.Seat); var threats = Threats(land).ToList(); var prey = Prey(w); bool throne = Lore.Regions[v.Throne].World == w;
         string held = mine == 0 ? $"You hold none of its {land.Count} provinces." : mine == land.Count ? $"All {land.Count} provinces are yours. {info.BonusText}" : $"You hold {mine} of {land.Count} provinces.";
         var others = land.Where(r => r.Owner != v.Seat).GroupBy(r => r.Owner).OrderByDescending(g => g.Count()).Select(g => $"{(g.Key == Region.Minor ? "minor Houses" : g.Key == Region.Rebels ? "the Rising" : Game.HouseName(g.Key))} {g.Count()}").ToList();
-        string tip = $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\n{GameScreen.Upper(v.Prize)} can only be claimed from {Lore.InText(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w)) + (Hud.Orbit(v, w) is { } fleets ? "\n" + fleets : "") + $"{(prey.Count > 0 ? $"\nYou could take {Few(prey)} this turn." : "")}\nKey: {(int)w + 1}{string.Concat(threats.Select(x => "\n!" + x))}";
+        string tip = $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\n{GameScreen.Upper(v.Prize)} can only be claimed from {Lore.InText(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w)) + (Hud.Orbit(v, w) is { } fleets ? "\n" + fleets : "") + $"{(prey.Count > 0 ? $"\nYou could take {Few(prey)} this turn." : "")}\nKey: {Hud.KeyOf(Game.V, w)}{string.Concat(threats.Select(x => "\n!" + x))}";
         var p = new Planet(w, Short(w), on, mine > 0, v.Worlds.Skip(1).Any() ? [.. Sorted(v, land).Select(r => Game.Map.OwnerColor(r.Owner))] : [], () => Game.Map.ShowWorld(w), tip); List<Mark> marks = [];
         if (throne) marks.Add(new("citadel", Ui.Silver)); if (v.Worlds.Skip(1).Any() && v.Me.Orbit == w && v.Me.Alive) marks.Add(new("ship", Ui.Accent)); if (prey.Count > 0) marks.Add(new("attack", Ui.Text)); if (threats.Count > 0) { var k = new Mark("warning", Ui.Bad); marks.Add(k); if (seen.Add((v.Turn, v.Seat, w))) k.Beat(); }
         p.Marks = marks; p.Ledger = () =>
         {
             var col = MapTip.About(v, w); if (throne) MapTip.Tell(col, $"{GameScreen.Upper(v.Prize)} can only be claimed from {Lore.InText(v.Throne)}."); if (prey.Count > 0) MapTip.Tell(col, $"You could take {Few(prey)} this turn.");
-            foreach (string x in threats) MapTip.Tell(col, x, Ui.Bad); var foot = col.Add(Kit.Row(8)); foot.Add(Kit.Label("Key", 14, Ui.Dim)); foot.Add(Kit.Label($"{(int)w + 1}", 16, Ui.Text, Ui.CondBold)); return col;
+            foreach (string x in threats) MapTip.Tell(col, x, Ui.Bad); var foot = col.Add(Kit.Row(8)); foot.Add(Kit.Label("Key", 14, Ui.Dim)); foot.Add(Kit.Label($"{Hud.KeyOf(Game.V, w)}", 16, Ui.Text, Ui.CondBold)); return col;
         };
         return p;
     }

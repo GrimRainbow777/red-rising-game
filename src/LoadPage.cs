@@ -11,25 +11,32 @@ public partial class LoadPage : MenuPage
     public SaveInfo? Broken; List<SaveInfo> saves = []; string? doomed; VBoxContainer list = null!;
 
     const int Span = 1240;
-    public override Rect2 Sky(Vector2 size) => Rim(size, Left + Span + 24);
+    readonly bool empty = LocalMatch.Saves().Count == 0;
+    public override Rect2 Sky(Vector2 size) { if (!empty) return Rim(size, Left + Span + 24); float d = size.Y * 1.5f; return new(Math.Max(size.X * .61f, Left + 860), (size.Y - d) * .40f, d, d); }
+    public override float Silver => empty ? .12f : base.Silver;
+    public override void Enter() { if (empty) New(); else base.Enter(); }
     /// <summary>The columns of the register, from the turn to the day. The name takes what is left.</summary>
     const int Turns = 150, Maps = 136, Others = 148, Days = 160;
 
     public override void _Ready()
     {
-        saves = LocalMatch.Saves(); if (Broken is { } b) saves = [.. saves.Select(s => s.Name == b.Name ? b : s)]; var col = Frame("Load a match", Span, saves.Count == 0 ? 28 : 14); list = Kit.Col(0).Grow();
-        if (saves.Count == 0) { Nothing(col); return; }
+        saves = LocalMatch.Saves(); if (Broken is { } b) saves = [.. saves.Select(s => s.Name == b.Name ? b : s)]; var col = Frame("Load a match", empty ? 900 : Span, empty ? 28 : 14); list = Kit.Col(0).Grow();
+        if (empty) { Nothing(col); return; }
         var edge = col.Add(Kit.Pad(106, 6, 74, 0)); var head = edge.Add(Kit.Row(20)); void H(string text, int wide) { var l = head.Add(Kit.Label(text, 14, Ui.Dim, Ui.Cond)); if (wide == 0) l.Grow(); else l.Min(wide); if (wide == Days) l.HorizontalAlignment = HorizontalAlignment.Right; }
         H("Match", 0); H("Progress", Turns); H("Map", Maps); H("Rivals", Others); H("Saved", Days);
         var scroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); scroll.Add(list); Build();
         // The scroll bar takes room from the rows, so the heads of the columns step aside as well.
         var bar = scroll.GetVScrollBar(); bar.VisibilityChanged += () => edge.AddThemeConstantOverride("margin_right", 74 + (bar.Visible ? (int)bar.GetCombinedMinimumSize().X : 0));
     }
+    /// <summary>Before the first match nothing is kept here. Festus says what will be, and where to begin.</summary>
     void Nothing(Container col)
     {
-        col.Add(Kit.Label("There are no saved matches yet.", 24, Ui.Text, Ui.Serif)); var text = col.Add(Kit.Label("A match saves itself after every turn, and you can save it under a name of your own from the menu in the match.", 17, Ui.Dim, Ui.Serif, true)); text.AddThemeConstantOverride("line_spacing", 8); text.Min(700).SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-        var go = col.Add(Kit.Button("New match", () => Menu.Go(new SetupPage()), look: Look.Primary)).Min(200, 50); go.SizeFlagsHorizontal = SizeFlags.ShrinkBegin; go.AddThemeFontSizeOverride("font_size", 18);
+        var box = Plate(col, 32); box.GetParent<Control>().Min(900).SizeFlagsHorizontal = SizeFlags.ShrinkBegin; var row = box.Add(Kit.Row(36)); var niche = row.Add(Kit.Col(10)); niche.SizeFlagsVertical = SizeFlags.ShrinkBegin; niche.Add(Steward.Portrait(228)); niche.Add(Steward.Plate(15));
+        var his = row.Add(Kit.Col(16)).Grow(); his.Add(Kit.Label("Nothing to load yet", 28, Ui.Text, Ui.Title, true)); his.Add(Kit.Ticks(6)); var say = his.Add(Kit.Label(Teach.Speak("Every match that you play is kept here, dominus. It saves itself after each turn, and from the menu in the match you can keep it under a name of your own. I dust them myself."), 18, new("e6e6e2"), Ui.Serif, true)); say.AddThemeConstantOverride("line_spacing", 6); his.Add(Kit.Gap(8));
+        var ways = his.Add(Kit.Row(12)); ways.Add(Kit.Button("New match", New, look: Look.Primary, icon: "play")).Min(230, 50); if (!Teach.Done) ways.Add(Kit.Button("Tutorial", () => Menu.Main.Enter(Teach.Lesson()), icon: "lesson")).Min(200, 50);
     }
+    /// <summary>As on the title page, whoever has never played is offered the tutorial first.</summary>
+    void New() => Menu.Go(!Teach.Offered && !Teach.Done ? new OfferPage() : new SetupPage());
 
     void Build() { list.Clear(); list.Add(Kit.Rule(Ui.Line)); foreach (var s in saves) { list.Add(s.Name == doomed ? Sure(s) : Row(s)); list.Add(Kit.Rule(Ui.Faint)); } }
     /// <summary>The full name, which may be too long for the row, and who takes part.</summary>
@@ -66,8 +73,10 @@ public partial class LoadPage : MenuPage
         var tile = Entry(() => { }, "", true); tile.AddThemeStyleboxOverride("disabled", Kit.Shared("entry doomed", () => Ui.Box(new Color(Ui.Bad, .12f)))); var row = tile.Body.Add(Kit.Row(20)); row.Add(Kit.Badge("trash", Ui.Bad, 68));
         var col = row.Add(Kit.Col(0)).Grow().Mid(); Trimmed(col.Add(Kit.Label($"Delete “{NameOf(s)}”?", 20, Ui.Text, Ui.Semi))); col.Add(Kit.Label("It cannot be brought back.", 15, Ui.Dim));
         // The safe answer lies under the pointer, so a double click on the trash can deletes nothing.
-        var answers = row.Add(Kit.Row(8)).Mid(); answers.Add(Kit.Button("Delete", () => { LocalMatch.Delete(s.Name); Menu.Go(new LoadPage()); }, look: Look.Danger)).Min(110, 40); answers.Add(Kit.Button("Keep it", () => { doomed = null; Build(); })).Min(110, 40); return tile;
+        var answers = row.Add(Kit.Row(8)).Mid(); answers.Add(Kit.Button("Delete", () => Gone(s), look: Look.Danger)).Min(110, 40); answers.Add(Kit.Button("Keep it", () => { doomed = null; Build(); })).Min(110, 40); return tile;
     }
+    /// <summary>Only the one row goes. A new page would jump back to the top of a long list.</summary>
+    void Gone(SaveInfo s) { LocalMatch.Delete(s.Name); doomed = null; if (LocalMatch.Exists(s.Name)) { Build(); return; } saves.Remove(s); if (saves.Count == 0) Menu.Go(new LoadPage()); else Build(); }
     void Open(SaveInfo s) { if (Menu.Open(s.Name) is { } problem) { saves[saves.IndexOf(s)] = s with { Config = null, Problem = problem }; Build(); } }
 
     public override void Back() { if (doomed == null) base.Back(); else { doomed = null; Build(); } }

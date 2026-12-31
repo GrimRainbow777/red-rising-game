@@ -147,7 +147,7 @@ public partial class Guide : Control
         if (!step.Bright && g.Window == null && next != null && (next.Province >= 0 || next.Where?.Invoke() == null) && !step.OnDialog)
         {
             if (InCity) return new("Go back up to Mars: click it in this line, or press Backspace.", () => Path("Mars"));
-            if (step.Chapter > 0 && g.Map.Current != World.Mars && !g.Map.Flying) return new("Click Mars to go back.", () => Press("Mars", g.Get<HudWorlds>()));
+            if (g.Map.Current != World.Mars && !g.Map.Flying) return new("Click Mars to go back.", () => Press("Mars", g.Get<HudWorlds>()));
         }
         return next;
     }
@@ -224,7 +224,7 @@ public partial class Guide : Control
     }
     void Point(float dt)
     {
-        var aim = Aimed(); bool pin = way is { Province: >= 0 }, map = step!.Globe || pin; var hole = aim?.Grow(pin ? 0 : 4).Intersection(new Rect2(default, g.Size).Grow(-6));   // something at the edge of the screen keeps a whole frame
+        var aim = Aimed(); bool pin = way is { Province: >= 0 }, map = step!.Globe || pin; var hole = (aim is { Size.X: < 90 } small && !pin ? small.GrowIndividual(-1, 4, -1, 4) : aim?.Grow(pin ? 0 : 4))?.Intersection(new Rect2(default, g.Size).Grow(-6));   // something at the edge of the screen keeps a whole frame, and a narrow button leaves the words beside it alone
         if (hole is { } h && (shade.Hole == null || shade.Hole.Value.GetCenter().DistanceTo(h.GetCenter()) > 90)) shade.Jump(h);
         shade.Hole = hole; shade.Dark = step.Bright ? 0 : g.Window != null ? hole == null ? 0 : .30f : step.Globe && aim == null ? 0 : Strict ? .58f : .22f;
         shade.Open = pin ? null : step.Globe ? g.Map.Clear.Grow(20) : step.Panel && Side() is { } p ? p : null; shade.Move(dt); Place(hole, dt);
@@ -260,9 +260,9 @@ public partial class Guide : Control
             var clear = g.Map.Clear; var spots = new List<Vector2> { clear.Position, new(clear.End.X - size.X, clear.Position.Y), new(clear.Position.X, clear.End.Y - size.Y), new(clear.End.X - size.X, clear.End.Y - size.Y), new(clear.GetCenter().X - size.X / 2, clear.End.Y - size.Y) }; const float gap = 54;
             if (aim is { } a) spots.AddRange([new(a.End.X + gap, a.GetCenter().Y - size.Y / 2), new(a.Position.X - gap - size.X, a.GetCenter().Y - size.Y / 2), new(a.GetCenter().X - size.X / 2, a.End.Y + gap), new(a.GetCenter().X - size.X / 2, a.Position.Y - gap - size.Y), new(a.Position.X, a.End.Y + gap), new(a.Position.X, a.Position.Y - gap - size.Y), new(a.Position.X - gap - size.X, clear.End.Y - size.Y), new(a.End.X + gap, clear.End.Y - size.Y)]); if (aim is { } b && step!.Hover) spots.Add(new(b.Position.X, b.End.Y + Reads + 14));   // below the tooltip
             var keep = new List<(Rect2 Area, float Weight)>(); if (aim is { } x) keep.Add((x.Grow(22), 30)); if (step!.Hover && aim is { } over) keep.Add((new Rect2(over.Position.X, over.End.Y, 460, Reads), 20)); foreach (var p in g.GetChildren().OfType<Popover>().Where(p => p.Visible)) keep.Add((p.GetGlobalRect(), 14)); if (Side() is { } side) keep.Add((side, step!.Panel || g.Selected >= 0 ? 9 : 4));
-            foreach (var (p, w) in new (GamePanel, float)[] { (g.Get<HudTop>(), 4), (g.Get<HudColors>(), step!.Chapter == 3 ? 9 : 3), (g.Get<HudOrders>(), 3), (g.Get<HudWorlds>(), 3), (g.Get<HudEndTurn>(), 5), (g.Get<HudGoal>(), 5), (g.Get<HudPath>(), 6) }) if (p.IsVisibleInTree()) keep.Add((p.GetGlobalRect(), w));
+            foreach (var (p, w) in new (GamePanel, float)[] { (g.Get<HudTop>(), 4), (g.Get<HudColors>(), step!.Chapter == 3 ? 9 : 3), (g.Get<HudOrders>(), 3), (g.Get<HudWorlds>(), 3), (g.Get<HudEndTurn>(), 5), (g.Get<HudCast>(), 5), (g.Get<HudGoal>(), 5), (g.Get<HudPath>(), 6) }) if (p.IsVisibleInTree()) keep.Add((p.GetGlobalRect(), w));
             // The middle of the globe should stay free, and the card should not wander without need.
-            var globe = new Rect2(clear.GetCenter() - new Vector2(1, 1) * clear.Size.Y * .3f, new Vector2(1, 1) * clear.Size.Y * .6f); keep.Add((globe, step!.Globe || way is { Province: >= 0 } ? 2 : .8f)); if (step.Ways().FirstOrDefault()?.Province is >= 0 and var r && g.Map.Where(r) is { } m) keep.Add((new Rect2(m - new Vector2(Pin, Pin), new(2 * Pin, 2 * Pin)), 8));
+            var globe = new Rect2(clear.GetCenter() - new Vector2(1, 1) * clear.Size.Y * .3f, new Vector2(1, 1) * clear.Size.Y * .6f); keep.Add((globe, step!.Globe || way is { Province: >= 0 } ? 2 : .8f)); if (step.Ways().FirstOrDefault()?.Province is >= 0 and var r && g.Map.Where(r) is { } m) keep.Add((new Rect2(m - new Vector2(Pin, Pin), new(2 * Pin, 2 * Pin)), 8)); if (step.Globe && g.Map.Sphere(World.Mars) is { } disc) keep.Add((disc.Grow(40), 12));
             float Cost(Rect2 c) => keep.Sum(k => { var o = k.Area.Intersection(c); return o.Size.X * o.Size.Y * k.Weight / 100; }) + (aim is { } t ? Between(c, t) * .55f : 0) + (placed ? c.Position.DistanceTo(at) * .12f : 0);
             var best = spots.Select(s => Fit(s)).MinBy(Cost); want = placed && Cost(Fit(at)) <= Cost(best) + 40 ? Fit(at).Position : best.Position;
         }

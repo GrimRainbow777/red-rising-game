@@ -13,14 +13,16 @@ public static class Hc
     /// <summary>Who speaks, and how they call themselves there. Nobody appears among pirates with their title.</summary>
     public static Speaker Voice(string key, Channel c) => Broadcast.Who(key) is var s && c == Channel.Net ? s with { Role = key switch { "harrow" => "Gray, not on duty", "pell" => "Violet, after midnight", "table" => "Four guests, no camera", _ => s.Role } } : s;
     /// <summary>"Agea, Mars", or the name of the channel for what happened nowhere.</summary>
-    public static string Place(Story s) => s.Region < 0 ? Name(s.Channel) : Lore.Regions[s.Region] is var r && r.Name == Lore.Of(r.World).Name ? r.Name : $"{r.Name}, {Lore.Of(r.World).InText}";
+    public static string Place(Story s) => s.Region < 0 ? Name(s.Channel) : Lore.Regions[s.Region] is var r && (r.Name == Lore.Of(r.World).Name || Whole(s.Key)) ? Lore.Of(r.World).Name : $"{r.Name}, {Lore.Of(r.World).InText}";
+    /// <summary>True for what happens to a whole world. The province that such news carries only tells which one.</summary>
+    static bool Whole(string key) => key.ToLowerInvariant() is var k && (k.StartsWith("fleet") || k.StartsWith("world"));
     /// <summary>The red of what is live, and of a stolen signal.</summary>
     public static readonly Color Live = new("d93a2b"), Gold = new("e2b54a");
     static Font? hand;
     /// <summary>Written by hand. Only those who break into the signal write like that.</summary>
     public static Font Hand => hand ??= GD.Load<Font>("res://assets/fonts/grace-400.woff2");
     /// <summary>The program of a turn, and every story in it has its picture. A channel without a story shows what it always shows.</summary>
-    public static List<Story> Program(PlayerView v, int turn) { var all = Broadcast.Of(v, turn).ToList(); foreach (var c in Channels) if (all.All(s => s.Channel != c)) all.AddRange(Broadcast.Fillers(v, turn, c).Take(1)); Footage.Cast(all); return all; }
+    public static List<Story> Program(PlayerView v, int turn) { var all = Broadcast.Evening(v, turn); Footage.Cast(all); return all; }
     static bool warm;
     /// <summary>
     /// The first time the HC opens it must not stutter. So its shaders are read while a match begins. Its code has been compiled behind the title page (see Behind.Compile).
@@ -184,7 +186,7 @@ public partial class HcThird : Control
             }
             case Channel.Legions:
             {
-                float cut = 22, x = w * (1 - plate); DrawColoredPolygon([new(x + cut, Tag), new(w, Tag), new(w, h), new(x, h)], Ui.Silver); DrawColoredPolygon([new(x + cut, Tag), new(x + cut + 9, Tag), new(x + 9, h), new(x, h)], hue.Darkened(.25f)); for (int i = 0; i < 3; i++) DrawColoredPolygon([new(w - 26 - i * 13, h), new(w - 20 - i * 13, h), new(w - 16 - i * 13, h - 8), new(w - 22 - i * 13, h - 8)], new(ink, .55f));
+                float cut = 22, x = w * (1 - plate); if (w - x > cut + 10) { DrawColoredPolygon([new(x + cut, Tag), new(w, Tag), new(w, h), new(x, h)], Ui.Silver); DrawColoredPolygon([new(x + cut, Tag), new(x + cut + 9, Tag), new(x + 9, h), new(x, h)], hue.Darkened(.25f)); } for (int i = 0; i < 3; i++) DrawColoredPolygon([new(w - 26 - i * 13, h), new(w - 20 - i * 13, h), new(w - 16 - i * 13, h - 8), new(w - 22 - i * 13, h - 8)], new(ink, .55f));
                 int size = Hc.Fit(Ui.Title, head, w - 92, 32, 19); float y = Tag + 18 + size * .84f; Letters(Ui.Title, head, new(46, y), size, ink, words); Lead(lead, new(48, y + 11), w - 94, Said, new("1d1f23"), rest); Plate(cut, 0, tag, true); break;
             }
             case Channel.Circuit:

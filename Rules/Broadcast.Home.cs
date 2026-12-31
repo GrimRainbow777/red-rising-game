@@ -27,7 +27,7 @@ Fresh paint {at} | The walls have been done with great care, and from the inside
 Who is courting {P}? | A strange airCar in the yard, and a wine that {Me} did not send. {P} has another admirer, my dears, and it is a serious one.
 {P} has other friends too | They came in the evening, with flowers. {Me} may want to look at its calendar, and then at its purse.
 Gifts for House and garden {at} | The family that holds {P} has a new fountain. Nobody will tell us who paid for it. It was not {Me}.
-Two suitors, one {P} | It is like in the opera. One sings below the window, and the other has already come up the stairs. {Me} is the one below the window.
+Two suitors for {P} | It is like in the opera. One sings below the window, and the other has already come up the stairs. {Me} is the one below the window.
 A stranger at the table {at} | Good manners, good shoes and no name. {Me} was mentioned once during supper, we hear, and there was a short silence.
 
 [appoint] Society ceremony pell 30 | {who} takes office
@@ -136,6 +136,8 @@ Nobody shoots {at} | {Me} came with legions and found the banner of {D}. There i
 A season of quiet growth | {Me} has grown inwards. That is the harder way, our experts say, and only great Houses are capable of it.
 {Me} thanks its critics | There were four of them. There are fewer now, and they have become very fair.
 @loved
+Who has not lost a glove? | {Me} has mislaid a little of this and that. The people do not mind. They have been asked, and they had been told what they would be asked.
+A small cloud over {Me} | It is only passing, says the weather office, and the weather office admires {Me} very much. By tomorrow it will not have been there.
 Even the best have such days | {Me} has had one. Nobody who has seen that House smile will hold it against them. We do not, and we have been asked twice.
 @
 A hard turn for {Me} | It began badly, and then it went on. In the streets people have stopped lowering their voices when they say the name.

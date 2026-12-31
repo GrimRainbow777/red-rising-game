@@ -108,7 +108,7 @@ static class BroadcastTests
                 var line = Broadcast.Ticker(v, t); Must(line.Count >= 3 && line.All(x => x.Length is > 3 and < 90 && !x.Contains('{') && !char.IsLower(x[0])) && line.Distinct().Count() == line.Count, "ticker: " + string.Join(" / ", line));
                 foreach (var r in v.Regions.Where(r => (r.Id + v.Turn) % 5 == 0)) { var big = Broadcast.Headlines(v, r.Id); Must(big.Length >= 3 && big.All(x => x.Length is > 3 and < 60 && !x.Contains('{')), $"{Lore.Regions[r.Id].Name}: " + string.Join(" / ", big));
                     // The stories behind them: only what everybody has heard, and plainly told where the Rising owns the screens.
-                    var told = Broadcast.Streets(v, r.Id); Must(told.Count <= 6 && (Broadcast.ScreensAt(v, r.Id) != Signal.Black || told.Count == 0) && told.All(s => s.Headline.Length is > 3 and < 80 && !s.Headline.Contains('{') && v.Me.News.Where(n => n.Tale is not { Open: true }).All(n => !s.Facts.Contains(n.Text) || v.Me.News.Any(o => o.Tale is { Open: true } && o.Text == n.Text))), $"{Lore.Regions[r.Id].Name} shows: " + string.Join(" / ", told.Select(s => s.Headline))); }
+                    var told = Broadcast.Streets(v, r.Id); Must(told.Count <= 6 && (Broadcast.ScreensAt(v, r.Id) != Signal.Black || told.Count == 0) && told.All(s => (s.Channel != Channel.Net || Broadcast.ScreensAt(v, r.Id) == Signal.Stolen) && s.Headline.Length is > 3 and < 80 && !s.Headline.Contains('{') && v.Me.News.Where(n => n.Tale is not { Open: true }).All(n => !s.Facts.Contains(n.Text) || v.Me.News.Any(o => o.Tale is { Open: true } && o.Text == n.Text))), $"{Lore.Regions[r.Id].Name} shows: " + string.Join(" / ", told.Select(s => s.Headline))); }
             });
             foreach (var c in channels) foreach (bool empire in new[] { false, true })
             {
@@ -137,6 +137,24 @@ static class BroadcastTests
             });
             return true;
         });
+    }
+
+    /// <summary>Every evening of one match as the player of a House sees it, and at the end what came too often.</summary>
+    public static void Watch(string[] a)
+    {
+        var me = Enum.Parse<HouseId>(a[4]); int turns = int.Parse(a[1]), houses = int.Parse(a[2]); ulong seed = ulong.Parse(a[3]); bool leads = a.Contains("leads"), quiet = a.Contains("sums"); var first = new Dictionary<int, string[]>(); int changed = 0, kept = 0; var all = new List<(int Turn, int Place, Story S)>();
+        var e = Engine.NewMatch(new MatchConfig { Map = Enum.Parse<MapSize>(a[0]), Seed = seed, Turns = turns, Seats = [new(me, true), .. Enum.GetValues<HouseId>().Where(h => h != me).Take(houses - 1).Select(h => new Seat(h, false))] });
+        void Evening()
+        {
+            var v = e.View(0); int t = Broadcast.Last(v); var some = Broadcast.Evening(v, t); all.AddRange(some.Select((s, i) => (t, i, s)));
+            // An old evening has to look tomorrow as it looks today.
+            for (int d = Math.Max(1, t - 11); d <= t; d++) { string[] now = [.. Broadcast.Of(v, d).Select(s => s.Headline)]; if (!first.TryAdd(d, now) && d > 1) foreach (var h in first[d].Except(now)) { changed++; if (leads) Console.WriteLine($"   turn {d} said {h}"); } kept += now.Length; }
+            if (quiet) return; Console.WriteLine($"== Turn {t}, {Broadcast.SignalOf(v)}, {some.Count(s => s.Key != "filler")} news");
+            foreach (var s in some) Console.WriteLine($"{s.Channel.ToString()[0]} {s.Weight}{(s.Yours ? "*" : "")} {s.Speaker} [{s.Key}] {s.Headline} ({s.Plain}){(leads ? $"\n     {s.Lead}\n     = {s.Facts}" : "")}");
+        }
+        Evening(); while (!e.S.Over && e.S.Houses[0].Alive) { e.Resolve([.. e.S.Houses.Select(h => (IReadOnlyList<Order>)(h.Alive ? Ai.Decide(e.View(h.Seat), seed) : []))]); Evening(); }
+        string Top<T>(IEnumerable<T> x, int n = 14) => string.Join(", ", x.GroupBy(y => y).OrderByDescending(g => g.Count()).Take(n).Select(g => $"{g.Key} {g.Count()}"));
+        var tops = all.Where(x => x.Place == 0).Select(x => x.S).ToList(); Console.WriteLine($"\nOVER {e.S.Over} on turn {e.S.Turn}. First stories by channel: {Top(tops.Select(s => s.Channel))}. By speaker: {Top(tops.Select(s => s.Speaker))}. By key: {Top(tops.Select(s => s.Key), 30)}\nAll by channel: {Top(all.Select(x => x.S.Channel))}. By speaker: {Top(all.Select(x => x.S.Speaker))}\nNews by key: {Top(all.Where(x => x.S.Key != "filler").Select(x => x.S.Key), 40)}\nStories a turn: {all.GroupBy(x => x.Turn).Average(g => g.Count(x => x.S.Key != "filler")):0.0}. Old headlines that have changed: {changed} of {kept}\nHeadlines twice: {Top(all.Where(x => all.Count(y => y.S.Headline == x.S.Headline) > 1).Select(x => x.S.Headline), 30)}\nLeads twice: {Top(all.Where(x => all.Count(y => y.S.Lead == x.S.Lead) > 1).Select(x => x.S.Lead[..Math.Min(50, x.S.Lead.Length)]), 30)}");
     }
 
     /// <summary>Stories from random matches, to be read by a person.</summary>

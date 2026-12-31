@@ -30,5 +30,5 @@ public partial class Main : Control
     {
         if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F11 }) ToggleFullScreen();
     }
-    public static void ToggleFullScreen() => DisplayServer.WindowSetMode(DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen ? DisplayServer.WindowMode.Maximized : DisplayServer.WindowMode.Fullscreen);
+    public static void ToggleFullScreen() => Settings.Full = !Settings.Full;
 }

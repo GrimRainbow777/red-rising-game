@@ -75,7 +75,8 @@ public partial class MapStage
     /// <summary>Puts everything where it belongs at once.</summary>
     void Snap()
     {
-        trip = null; if (Current is { } w) { Build(w); hold = 1; lon.Set(lon.To); lat.Set(lat.To); (lonWas, latWas) = (lon.X, lat.X); aiming = false; unroll.Set(Flat && !showcase && surface ? 1 : 0); foreach (var s in sats) s.Pop = 1; }
+        trip = null; if (face != Current) ink = 0;   // without a flight the names of the last place have no time to fade
+        if (Current is { } w) { Build(w); hold = 1; lon.Set(lon.To); lat.Set(lat.To); (lonWas, latWas) = (lon.X, lat.X); aiming = false; unroll.Set(Flat && !showcase && surface ? 1 : 0); foreach (var s in sats) s.Pop = 1; }
         else { hold = 0; unroll.Set(0); }
         if (placed) { solar.Fit(solar.View(GetViewportRect().Size, room, (float)swing.X, (float)tilt.X)); now = before = Goal; }
     }
