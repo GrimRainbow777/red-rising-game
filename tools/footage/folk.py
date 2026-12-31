@@ -42,7 +42,16 @@ def load(name):
     if name in _parts: return _parts[name]
     j, data = _raw; q = j["meshes"][_nodes[name]]["primitives"][0]
     def acc(i): a = j["accessors"][i]; v = j["bufferViews"][a["bufferView"]]; c = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]; return np.frombuffer(data, {5126: "<f4", 5123: "<u2", 5125: "<u4"}[a["componentType"]], a["count"] * c, v.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, c).astype(np.float64 if a["componentType"] == 5126 else np.int64)
-    at = q["attributes"]; _parts[name] = (acc(at["POSITION"]), acc(at["NORMAL"]), acc(at["TEXCOORD_0"]), acc(at["TEXCOORD_1"]), acc(at["COLOR_0"]) / 65535, acc(q["indices"]).reshape(-1, 3)); return _parts[name]
+    at = q["attributes"]; _parts[name] = (acc(at["POSITION"]), acc(at["NORMAL"]), acc(at["TEXCOORD_0"]), acc(at["TEXCOORD_1"]), acc(at["COLOR_0"]) / 65535, acc(q["indices"]).reshape(-1, 3)); _parts[name] = fill(*_parts[name]); return _parts[name]
+def fill(V, N, uv, u2, col, tri):
+    """The clothes are open below the arms, where the game never looks. A body of cloth inside closes them for a raised arm."""
+    K = u2[0, 1] - 2 * int(u2[0, 1] * .5); body = (u2[:, 0].astype(int) == 0) & ((col[:, 3] * 16).astype(int) == CLOTH); rows = []
+    for y in np.linspace(1.10, 1.44, 7) * K:
+        q = V[body & (abs(V[:, 1] - y) < .07 * K)]
+        if len(q) < 6: return V, N, uv, u2, col, tri
+        rows.append((y, abs(q[:, 0]).max() * .93, q[:, 2].min() * .90, q[:, 2].max() * .90))
+    k = 20; a = np.arange(k) * math.tau / k; c, s = np.sign(np.cos(a)) * abs(np.cos(a)) ** .7, np.sign(np.sin(a)) * abs(np.sin(a)) ** .7; o = len(V); v = np.concatenate([np.c_[c * w, np.full(k, y), (hi + lo) / 2 + s * (hi - lo) / 2] for y, w, lo, hi in rows]); n = np.concatenate([np.c_[c, 0 * a, s]] * len(rows)); f = [(o + j * k + i, o + (j + 1) * k + i, o + (j + 1) * k + (i + 1) % k) for j in range(len(rows) - 1) for i in range(k)] + [(o + j * k + i, o + (j + 1) * k + (i + 1) % k, o + j * k + (i + 1) % k) for j in range(len(rows) - 1) for i in range(k)]; m = len(v)
+    return np.r_[V, v], np.r_[N, n / np.linalg.norm(n, axis=1, keepdims=True)], np.r_[uv, np.zeros((m, 2))], np.r_[u2, np.tile([u2[0, 0] % 1, K], (m, 1))], np.r_[col, np.tile([.9, .9, .9, (CLOTH + .5) / 16], (m, 1))], np.r_[tri, np.array(f)]
 
 def bend(name, pose, own):
     V, N, uv, u2, col, tri = load(name); limb = u2[:, 0].astype(int); option = (u2[:, 1] * .5).astype(int); part = u2[:, 0] - limb; K = u2[0, 1] - 2 * option[0]; ll, lr, al, ar, (lean, twist, look, nod), drop, holds = pose; s2, s4 = own * 17.31 % 1, own * 131.3 % 1
@@ -92,8 +101,19 @@ def skin(kind, caste=0):
     key = (kind, caste if kind == FACE else 0)
     if key in _skins: return _skins[key]
     m = bpy.data.materials.new(f"folk{key}"); m.use_nodes = True; t = m.node_tree; nd, l = t.nodes, t.links; b = nd["Principled BSDF"]; at = nd.new("ShaderNodeAttribute"); at.attribute_name = "tint"; b.inputs["Specular IOR Level"].default_value = .4; out = at.outputs["Color"]; uv = nd.new("ShaderNodeUVMap"); uv.uv_map = "uv"
-    rough, metal = {SKIN: (.55, 0), FACE: (.55, 0), HAIR: (.45, 0), METAL: (.34, .95), LACQUER: (.30, .85), LEATHER: (.42, 0), BOOT: (.38, 0), SILK: (.36, 0), VISOR: (.10, .6), SIGIL: (.35, .7), GLOW: (.5, 0)}.get(kind, (.82, 0)); b.inputs["Roughness"].default_value, b.inputs["Metallic"].default_value = rough, metal
+    rough, metal = {SKIN: (.55, 0), FACE: (.55, 0), HAIR: (.45, 0), METAL: (.34, .95), LACQUER: (.30, .85), LEATHER: (.42, 0), BOOT: (.38, 0), SILK: (.56, 0), VISOR: (.10, .6), SIGIL: (.35, .7), GLOW: (.5, 0)}.get(kind, (.82, 0)); b.inputs["Roughness"].default_value, b.inputs["Metallic"].default_value = rough, metal
     if kind in (CLOTH, SECOND, PLAIN, OWNER, SILK): b.inputs["Sheen Weight"].default_value = .35 if kind == SILK else .15
+    if kind in (CLOTH, SECOND, PLAIN, OWNER, SILK):
+        b.inputs["Specular IOR Level"].default_value = .18 if kind != SILK else .30
+        # Folds that hang down, and a weave that only a close camera sees. Without them everybody looks as if made of clay.
+        co = nd.new("ShaderNodeTexCoord"); mp = nd.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1, 1, .38); l.new(co.outputs["Object"], mp.inputs[0]); hi = None
+        for size, bend, share in ((7, 1.4, 1), (19, .8, .35), (240, 0, .035)):
+            no = nd.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = size; no.inputs["Detail"].default_value = 2; no.inputs["Distortion"].default_value = bend; l.new(mp.outputs[0], no.inputs["Vector"]); q = nd.new("ShaderNodeMath"); q.operation = "MULTIPLY_ADD"; q.inputs[1].default_value = share; l.new(no.outputs[0], q.inputs[0])
+            if hi: l.new(hi, q.inputs[2])
+            else: q.inputs[2].default_value = 0
+            hi = q.outputs[0]
+        bu = nd.new("ShaderNodeBump"); bu.inputs["Strength"].default_value = .30 if kind != SILK else .12; bu.inputs["Distance"].default_value = .03; l.new(hi, bu.inputs["Height"]); l.new(bu.outputs[0], b.inputs["Normal"])
+        no = nd.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = 4; no.inputs["Detail"].default_value = 5; l.new(co.outputs["Object"], no.inputs["Vector"]); q = nd.new("ShaderNodeMapRange"); q.inputs["To Min"].default_value = .84; q.inputs["To Max"].default_value = 1.12; l.new(no.outputs[0], q.inputs[0]); x = nd.new("ShaderNodeVectorMath"); x.operation = "SCALE"; l.new(out, x.inputs[0]); l.new(q.outputs[0], x.inputs["Scale"]); out = x.outputs[0]
     if kind in (SKIN, FACE): b.inputs["Subsurface Weight"].default_value = .12; b.inputs["Subsurface Radius"].default_value = (.02, .008, .004); b.inputs["Subsurface Scale"].default_value = 1
     if kind == FACE:
         col, paint, over = face(caste); mp = nd.new("ShaderNodeVectorMath"); mp.operation = "MULTIPLY_ADD"; mp.inputs[1].default_value = (1 / .24,) * 3; mp.inputs[2].default_value = (.5,) * 3; l.new(uv.outputs[0], mp.inputs[0]); a, c = nd.new("ShaderNodeTexImage"), nd.new("ShaderNodeTexImage"); a.image, c.image = image("fa", col), image("fb", np.dstack([paint, over])); c.image.alpha_mode = "CHANNEL_PACKED"
@@ -109,7 +129,8 @@ def body(figure, paint, pose, own):
     key = (figure, paint, str(pose), round(own, 3))
     if key in _bodies: return _bodies[key]
     v, n, uv, u2, col, tri, K = bend(figure, POSES[pose] if isinstance(pose, str) else pose, own); kind = (col[:, 3] * 16).astype(int); caste = np.minimum(((u2[:, 0] % 1) * 16).astype(int), 13); s2, s4 = own * 17.31 % 1, own * 131.3 % 1; luma = lambda c: (c @ [.2126, .7152, .0722])[..., None]
-    c = np.array([int(paint[i:i + 2], 16) / 255 for i in (0, 2, 4)]); base = col[:, :3] ** 2; cloth = c ** 1.75; soft = cloth * .84 + luma(cloth) * .16; second = PLAINS[int(s2 * 6.999)] * (1 - .25 - .5 * s4) + (soft * .7 + .015) * (.25 + .5 * s4)
+    c = np.array([int(paint[i:i + 2], 16) / 255 for i in (0, 2, 4)]); cloth_ = np.isin(kind, (CLOTH, SILK, SECOND, OWNER)); base = np.where(cloth_[:, None], np.maximum(col[:, :3], .80), col[:, :3]) ** 2;     # the game has painted dark corners below the arms, and here light finds its own way
+    cloth = c ** 1.75; soft = cloth * .84 + luma(cloth) * .16; second = PLAINS[int(s2 * 6.999)] * (1 - .25 - .5 * s4) + (soft * .7 + .015) * (.25 + .5 * s4)
     for ks, t in (((CLOTH, SILK), soft), ((LACQUER,), cloth), ((SECOND,), second), ((OWNER,), OWN), ((SKIN, FACE), np.array([1.0, .97, .94])), ((HAIR,), np.ones(3) * (.75 + .5 * s4))): base[np.isin(kind, ks)] *= t
     q = np.isin(kind, (SKIN, FACE)); base[q] = (base[q] * .74 + luma(base[q]) * .26) * 1.05; q = kind == SIGIL; at = np.clip((uv[q] * 4).astype(int), 0, 3); base[q] = MARK[np.minimum(at[:, 1] * 4 + at[:, 0], 13)]
     use, back = np.unique(tri, return_inverse=True); tri = back.reshape(-1, 3); v, n, uv, base, kind, caste = v[use], n[use], uv[use], base[use], kind[use], caste[use]; flip = lambda a: a[:, [0, 2, 1]] * [1, -1, 1]     # from the space of the game to that of Blender

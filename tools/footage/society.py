@@ -1,7 +1,8 @@
-"""The Society's own pictures, rendered with Blender, because marble and gold live from light that bounces, which the game has not. The people in them are those of the game (folk.py).
+"""The pictures of the news, rendered with Blender, because marble, gold, water and streets live from light that bounces, which the game has not. The people in them are those of the game (folk.py), and so are its houses and ships (kit.py).
 
-usage: [RR_GPU=OPTIX] python society.py address|black|throne|oath|praetorians|senate_1|treaty|bribe|strike_1|plague|uprising_1|kneel|base OUT.png [SAMPLES] [WIDTH]      (OUT_z.png gets the distances for the grading)
-Then grade it like the others: tools/make_footage.py RAW KEY. Everything is built here out of numbers, nothing is loaded. x to the right, y away from the camera, z up, in meters.
+usage: [RR_GPU=OPTIX] [RR_CITY=FOLDER] python society.py KEY OUT.png [SAMPLES] [WIDTH]      (OUT_z.png gets the distances for the grading)
+KEY is one of the halls below, a stage of events.py, or a city: place_N, battle_2, docks_2, weather. For a city the game has to write it down first, see takes.txt.
+Then grade it: tools/make_footage.py RAW KEY, and tools/make_near.py RAW KEY. x to the right, y away from the camera, z up, in meters.
 """
 import math, os, pathlib, random, sys
 import bpy, bmesh
@@ -181,23 +182,24 @@ def morning(front=0):
     for i in range(25): a = math.pi * i / 24; r0, r1 = 3.4, 7.4 if i % 2 == 0 else 5.6; c, s_ = math.cos(a), math.sin(a); w0, w1 = .15, .03; prism([(c * r0 - s_ * w0, z + s_ * r0 + c * w0), (c * r0 + s_ * w0, z + s_ * r0 - c * w0), (c * r1 + s_ * w1, z + s_ * r1 - c * w1), (c * r1 - s_ * w1, z + s_ * r1 + c * w1)], y + 1.5, y + 1.66, gold, 0)
     for i in range(48): a, b = math.pi * i / 48, math.pi * (i + 1) / 48; prism([(math.cos(a) * 3.2, z + math.sin(a) * 3.2), (math.cos(a) * 3.5, z + math.sin(a) * 3.5), (math.cos(b) * 3.5, z + math.sin(b) * 3.5), (math.cos(b) * 3.2, z + math.sin(b) * 3.2)], y + 1.45, y + 1.7, gold, 0)
     for e in (-1, 1):
-        for k in range(2): x, yy, zz = e * (8.0 + .9 * (1 - k)), 21.4 + 5 * k, .34 * (2 if k == 0 else 7); lathe(x, yy, [(.5, zz), (.45, zz + .1), (.12, zz + .3), (.10, zz + 2.4), (.8, zz + 2.9), (.86, zz + 3.0), (.7, zz + 3.0), (.3, zz + 2.85)], gold); flame(x, yy, zz + 2.86, 1.6, 1.9, 7 + e + 3 * k); area((x, yy, zz + 3.9), (x, yy, zz + 9), .6, .6, "ff9a48", 120)
+        for k in range(2): x, yy, zz = e * (8.9 - 1.1 * k), 21.4 + 3.2 * k, .34 * (2 + 2 * k); lathe(x, yy, [(.5, zz), (.45, zz + .1), (.12, zz + .3), (.10, zz + 2.4), (.8, zz + 2.9), (.86, zz + 3.0), (.7, zz + 3.0), (.3, zz + 2.85)], gold); flame(x, yy, zz + 2.86, 1.6, 1.9, 7 + e + 3 * k); area((x, yy, zz + 3.9), (x, yy, zz + 9), .6, .6, "ff9a48", 120)
     backdrop("dawn.png", 0, 92, -9, 46, 76, .95); world("6f86b8", .05)
     sun((-.13, -.95, -.29), "ffc583", 7.5, .8); area((0, -4, 43), (0, 4, 0), 20, 60, "9fb4e6", 9000); area((-4, -24, 26), (0, 30, 7), 12, 12, "d8e0f6", 8000); S.collection.objects[-1].visible_glossy = False
     for e in (-1, 1):
         area((e * 23.5, -4, 30), (e * 13, -4, 12), 70, 6, "8fa6dc", 16000)
         for k in range(8): spot((e * 11.0, 28 - k * 8.6, .3), (e * 12.9, 29.2 - k * 8.6, 16), 62, "ffbe7c", 3200, .3, .9)
 
+def on_steps(x, y): return max([0] + [.34 * (i + 1) for i in range(8) if y >= 19.8 + .95 * i and abs(x) + .3 < (21 - i * 1.425) / 2])      # how high the steps of the throne are at this point
 def throne():
     morning(); air(.0011, "ffe9cc", aniso=.5)
-    for e in (-1, 1): [folk.stand("palace_guard", e * (9.6 - .95 * k), 18.2 + k * 3.1, .34 * k * 3.2 - (.0 if k else 0), 0, "3f2450", "halberd", .3 + .1 * k) for k in range(3)]
+    for e in (-1, 1): [folk.stand("palace_guard", e * x, y, on_steps(x, y), 0, "3f2450", "halberd", .3 + .1 * k) for k, (x, y) in enumerate(((10.4, 18.0), (7.3, 20.4), (6.1, 23.9)))]
     eye((.9, -21, 1.55), (0, 32, 9.6), 47)
 
 def oath():
     morning(); air(.0011, "ffe9cc", aniso=.5); tone = ["cfc6b4", "2a2a31", "d8ab4e", "6e1c22", "2a2a31", "2c4270"]
     for r in range(8):
         for i in range(12): x = (i - 5.5) * 1.42 + (.9 if i > 5 else -.9); k = r * 12 + i; folk.stand("gold_knight" if (i * 5 + r * 3) % 7 else "gold_knight_f", x + .10 * dice.uniform(-1, 1), 17.0 - r * 2.0 + .1 * dice.uniform(-1, 1), 0, 180 + dice.uniform(-3, 3), tone[(i // 3 + (r // 3) * 2) % 6], "kneels" if (k * 7) % 5 else "vows", round((k * .37) % 1 * 7) / 7)
-    folk.stand("gold_lord", 0, 27.4, .34 * 8, 0, "e6e0d2", "calls", .4); [folk.stand("palace_guard", e * (7.2 - k * .9), 20.4 + k * 3.4, .34 * (1 + 3.5 * k), 0, "3f2450", "halberd", .3) for e in (-1, 1) for k in range(2)]
+    folk.stand("gold_lord", 0, 27.4, .34 * 8, 0, "e6e0d2", "calls", .4); [folk.stand("palace_guard", e * (7.2 - k * .9), 20.4 + k * 3.4, on_steps(7.2 - k * .9, 20.4 + k * 3.4), 0, "3f2450", "halberd", .3) for e in (-1, 1) for k in range(2)]
     area((-9, -14, 14), (0, 8, .5), 9, 9, "cdd8f6", 5200); eye((2.9, -8.4, 5.3), (-.45, 27, 5.0), 47)
 
 def praetorians():
@@ -325,12 +327,15 @@ def strike_1():
         for i in range(m + 1): a = math.pi * (i / m * 1.5 - .25); q = Vector((math.cos(a) * 4, math.sin(a) * 4, j / h * 2.2)); r = 41 - 5 * noise.ridged_multi_fractal(q, .8, 2.1, 6, 1, 2) - 3.4 * abs(noise.fractal(q * 3.1, .7, 2.2, 6)) - 1.2 * (int(j / h * 9 + noise.noise(q * 1.5) * 1.4) % 2) - 9 * (j / h) ** 2.4 * 1.8; v.append((math.cos(a) * r, 14 + math.sin(a) * r, j / h * 46 - 1))
     solid("cave", v, [(j * (m + 1) + i, j * (m + 1) + i + 1, (j + 1) * (m + 1) + i + 1, (j + 1) * (m + 1) + i) for j in range(h) for i in range(m)], rock, False)
     o = folk.piece("famous1.glb", "claw_drill", iron); o.location = (3.0, 31, 26.5); o.scale = (.265,) * 3; o.rotation_euler = (0, 0, .5); lamp = plain("lamp", "ffa850", 1, 0, 16)
-    tone = ["7a3a24", "6a3a2a", "5a3a2c", "6e3a2a", "57483c"]; row = [("miner_m", "slumps"), ("miner_f", "slumps"), ("miner_m", "sits"), ("red_man", "slumps"), ("miner_m", "sits_l"), ("miner_f", "sits_r"), ("red_woman", "sits")]
+    tone = ["7a3a24", "6a3a2a", "5a3a2c", "6e3a2a", "57483c"]; 
+    # They sit on the bare ground: knees drawn up, or one leg stretched out.
+    knees = folk.P(ll=(2.22, 1.72, 0), lr=(2.12, 1.50, 0), al=(1.0, .10, .42, .55), ar=(1.0, .10, .42, .55), sp=(.24, 0, 0, .10), drop=.42); tired = folk.P(ll=(2.10, 1.45, 0), lr=(2.24, 1.80, 0), al=(.98, .08, .50, .75), ar=(.98, .08, .50, .75), sp=(.36, 0, 0, .38), drop=.42); leg = folk.P(ll=(2.24, 1.78, 0), lr=(1.52, .06, 0), al=(1.0, .10, .42, .55), ar=(.10, .22, .30, .1), sp=(.10, .10, .2, .02), drop=.42)
+    row = [("miner_m", knees), ("miner_f", tired), ("miner_m", leg), ("red_man", tired), ("miner_m", tired), ("miner_f", leg), ("red_man", knees), ("red_woman", knees)]
     for r in range(9):
         for i in range(17 + r): 
             x = (i - 8 - r / 2) * 1.35 + dice.uniform(-.3, .3); y = 2.6 + r * 1.75 + dice.uniform(-.3, .3)
             if dice.random() < .12 or (y < 4.6 and abs(x - .5) < 1.9): continue
-            f, p = row[dice.randrange(7)]; z = rough((x + 60, y + 12, 0), .16, .32); folk.stand(f, x, y, z - .30, dice.uniform(-28, 28), tone[dice.randrange(5)], p, dice.randrange(5) / 5 + .1)
+            f, p = row[dice.randrange(8)]; z = rough((x + 60, y + 12, 0), .16, .32); folk.stand(f, x, y, z, dice.uniform(-28, 28), tone[dice.randrange(5)], p, dice.randrange(5) / 5 + .1)
             if dice.random() < .16: lathe(x + .5, y - .5, [(.05, z), (.05, z + .16)], lamp, 10)
     for x, y, a, f in ((-1.75, 1.9, 10, "miner_m"), (3.0, 2.2, -18, "miner_f")): folk.stand(f, x, y, rough((x + 60, y + 12, 0), .16, .32), a, "7a3a24", "waits", .3 + a / 60)
     # What they have laid down.
@@ -466,13 +471,15 @@ def base():
     area((-2.5, -6, 5.6), (.5, 12, 1), 5, 3, "8fb2ea", 620); spot((-4.6, -6, 6.2), (.4, gate, 2.4), 22, "a9c8ff", 5200, .5, .5); spot((5.6, -7, 6.4), (-1.6, 15, 0), 20, "a9c8ff", 3200, .5, .5)
     air(.0065, "ffe2cc", (-12, 12, -9, gate - .3, -1, 11), .55); world("2a2630", .05); eye(here, (-.05, gate, 2.75), 60)
 
-globals()[what]()
-r = S.render; r.engine = "CYCLES"; c = S.cycles; c.device = "CPU"; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 5; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.volume_bounces = 0; c.sample_clamp_indirect = 6; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False; c.use_light_tree = True
+if what.startswith("place_") or what in ("battle_2", "docks_2", "weather"): import places; places.build(what)
+elif what not in globals(): import events; events.run(what)
+else: globals()[what]()
+r = S.render; r.engine = "CYCLES"; c = S.cycles; c.device = "CPU"; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .04 if samples < 200 else .012; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 5; c.transparent_max_bounces = 48; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.volume_bounces = S.get("scatter", 0); c.sample_clamp_indirect = 6; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False; c.use_light_tree = True
 for x in S.objects:
     if x.name.startswith("flame"): d = S.camera.location - x.location; x.rotation_euler = (0, 0, math.atan2(d.x, -d.y))
 # With RR_GPU=OPTIX (or CUDA, HIP, ONEAPI, METAL) the graphics card does the work, in seconds instead of minutes.
 if gpu := os.environ.get("RR_GPU"): q = bpy.context.preferences.addons["cycles"].preferences; q.compute_device_type = gpu; q.refresh_devices(); [setattr(d, "use", d.type == gpu) for d in q.devices]; c.device = "GPU"
-r.resolution_x, r.resolution_y = width, width * 9 // 16; r.image_settings.file_format = "PNG"; r.filepath = out; S.view_settings.view_transform = "AgX"; S.view_settings.look = "AgX - Medium High Contrast"; r.threads_mode = "FIXED"; r.threads = 4; bpy.ops.render.render(write_still=True)
+r.resolution_x, r.resolution_y = width, width * 9 // 16; r.image_settings.file_format = "PNG"; r.filepath = out; S.view_settings.look = "AgX - Medium High Contrast" if S.view_settings.look == "None" else S.view_settings.look; r.threads_mode = "FIXED"; r.threads = 4; bpy.ops.render.render(write_still=True)
 
 # The distances, written as the game writes them (see make_footage.distance): the logarithm in red, the rest between two steps as a wave in green.
 m = bpy.data.materials.new("far"); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); cam = n.new("ShaderNodeCameraData")
@@ -480,4 +487,4 @@ def calc(op, a, b=0): x = n.new("ShaderNodeMath"); x.operation = op; l.new(a, x.
 q = calc("DIVIDE", calc("LOGARITHM", calc("MULTIPLY", cam.outputs["View Distance"], 2), math.e), math.log(120000)); wave = calc("ABSOLUTE", calc("SUBTRACT", calc("MULTIPLY", calc("FRACT", calc("MULTIPLY", q, 16)), 2), 1)); mix = n.new("ShaderNodeCombineColor"); l.new(q, mix.inputs[0]); l.new(wave, mix.inputs[1]); e = n.new("ShaderNodeEmission"); l.new(mix.outputs[0], e.inputs[0]); o = n.new("ShaderNodeOutputMaterial"); l.new(e.outputs[0], o.inputs[0])
 for x in S.objects:
     if x.name.startswith(("air", "flame")) or x.type == "LIGHT": x.hide_render = True
-S.view_layers[0].material_override = m; S.world = None; c.samples = 1; c.use_denoising = False; c.use_adaptive_sampling = False; c.pixel_filter_type = "BOX"; c.filter_width = .01; S.view_settings.view_transform = "Raw"; S.view_settings.look = "None"; r.filepath = str(pathlib.Path(out).with_suffix("")) + "_z.png"; bpy.ops.render.render(write_still=True)
+S.view_layers[0].material_override = m; S.world = None; S.view_settings.exposure = 0; c.samples = 1; c.use_denoising = False; c.use_adaptive_sampling = False; c.pixel_filter_type = "BOX"; c.filter_width = .01; S.view_settings.view_transform = "Raw"; S.view_settings.look = "None"; r.filepath = str(pathlib.Path(out).with_suffix("")) + "_z.png"; bpy.ops.render.render(write_still=True)
