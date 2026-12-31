@@ -3,7 +3,7 @@
 put(model, x, y, z, yaw, size, tint, seed) places one. slab, block, bar and quad build with a surface of the sheet: marble ashlar gold palace curtain grid strip panel roof steel rust slum patch corrugated concrete shops armor vent tiles paving mosaic crops rock leaf pad lamp lampcool lampred paint cloth signs.
 x to the right, y away from the camera, z up, in meters. light(..) says once for all how dark it is and what color the House has.
 """
-import json, math, pathlib, random, struct
+import json, math, os, pathlib, random, struct
 import bpy, numpy as np
 from mathutils import Matrix, Vector
 
@@ -134,7 +134,7 @@ def flag():
     """Cloth in the color of the House, with the golden sign of the Society on it."""
     if "flag" in _looks: return _looks["flag"]
     s = Skin("kit_flag"); uv = s.n.new("ShaderNodeUVMap"); uv.uv_map = "uv"; u, v, _ = s.split(s.v(uv.outputs[0])); p = s.place(); c = s.color(now["cloth"]); mark = (CITY.parent / "crests" / "society_mark.png")
-    if mark.exists(): i = bpy.data.images.load(str(mark), check_existing=True); i.alpha_mode = "CHANNEL_PACKED"; _, a = s.image(i, s.vec(u, 1 - v), wrap="CLIP"); c = s.mix(a * .95, c, now["charge"])
+    if mark.exists(): i = bpy.data.images.load(str(mark), check_existing=True); i.alpha_mode = "CHANNEL_PACKED"; wide, hangs = s.attr("layer", "Fac"), s.attr("mark", "Alpha"); size = wide * .78 * hangs + (1 - hangs) * .8; a_, b_ = (u - .5) * wide / size + .5, (v - .5 + hangs * .16) / size + .5; _, a = s.image(i, s.vec(a_, 1 - b_, 0), wrap="CLIP"); edge = (u - .5).abs().ramp(.462, .468); c = s.mix((a * .95).most(edge * .9), c, now["charge"])
     s.bump(s.noise(p, 7, 3), .3, .02); t = s.n.new("ShaderNodeBsdfTranslucent"); s.t.links.new(c.o, t.inputs[0]); mx = s.n.new("ShaderNodeMixShader"); mx.inputs[0].default_value = .30; s.set(Base_Color=c, Roughness=.62, Sheen_Weight=.3); L = s.t.links.new; L(s.b.outputs[0], mx.inputs[1]); L(t.outputs[0], mx.inputs[2]); L(mx.outputs[0], s.n["Material Output"].inputs[0]); _looks["flag"] = s.m; return s.m
 
 # ------------------------------------------------------------ the models
@@ -159,7 +159,9 @@ def model(name):
     for p in j["meshes"][at]["primitives"]:
         kind = j["materials"][p["material"]]["name"] if "material" in p else "wall"
         if kind == "glow": continue
-        q = p["attributes"]; a = acc(q["POSITION"]); V.append(a[:, [0, 2, 1]] * [1, -1, 1]); N.append(acc(q["NORMAL"])[:, [0, 2, 1]] * [1, -1, 1]); U.append(acc(q["TEXCOORD_0"])); L.append(acc(q["TEXCOORD_1"])[:, 0]); M.append(acc(q["COLOR_0"]).astype(float) if "COLOR_0" in q else np.ones((len(a), 4))); f = acc(p["indices"]).reshape(-1, 3).astype(int) + o; F.append(f); S.append(np.full(len(f), len(mats))); mats.append({"wall": wall, "leaf": leaves, "glass": pane, "flag": flag}.get(kind, wall)()); o += len(a)
+        q = p["attributes"]; a = acc(q["POSITION"])
+        if kind == "flag": two = acc(q["TEXCOORD_1"]); free = acc(q["COLOR_0"])[:, 2]; t = acc(q["TEXCOORD_0"]); a = a + np.c_[free * 0, free * 0, np.where(two[:, 1] > .5, np.sin(t[:, 1] * 5 + t[:, 0] * 2) * .12, np.sin(t[:, 0] * 9) * .34) * free]
+        V.append(a[:, [0, 2, 1]] * [1, -1, 1]); N.append(acc(q["NORMAL"])[:, [0, 2, 1]] * [1, -1, 1]); U.append(acc(q["TEXCOORD_0"])); L.append(acc(q["TEXCOORD_1"])[:, 0]); M.append(np.c_[acc(q["COLOR_0"])[:, :3], acc(q["TEXCOORD_1"])[:, 1] if kind == "flag" else acc(q["COLOR_0"])[:, 3]].astype(float) if "COLOR_0" in q else np.ones((len(a), 4))); f = acc(p["indices"]).reshape(-1, 3).astype(int) + o; F.append(f); S.append(np.full(len(f), len(mats))); mats.append({"wall": wall, "leaf": leaves, "glass": pane, "flag": flag}.get(kind, wall)()); o += len(a)
     _made[name] = _mesh(name, np.concatenate(V), np.concatenate(U), np.concatenate(L), np.concatenate(M), np.concatenate(F), np.concatenate(S), mats, np.concatenate(N)); return _made[name]
 def put(name, x, y, z=0, yaw=0, size=1, tint="d8d0c2", seed=None):
     """yaw 0 shows the front to the camera. size is one number or three (across, deep, high)."""
@@ -234,4 +236,59 @@ def ship(name, at, ahead, long, main="2a2e38", second="7a2020", trim="d0a040", p
         if ("shipskin",) not in _looks:
             s = Skin("ship"); c = s.attr("mark"); g = s.attr("layer", "Fac"); uv = s.n.new("ShaderNodeUVMap"); uv.uv_map = "uv"; u, w_, _ = s.split(s.v(uv.outputs[0])); cell = lambda a, d: s.dice(s.vec((u * a).floor(), (w_ * d).floor(), 1.5)); one, two = cell(15, 30), cell(3.75, 7.5); dirt = s.noise(s.vec(u * 2.4, w_ * 19, 0), 1, 6); k = (one * .34 + .80) * (two * .36 + .80) * (dirt * .6 + .68); seam = ((u * 15).fract() - .5).abs().ramp(.47, .5).most(((w_ * 30).fract() - .5).abs().ramp(.47, .5)); k = k * (1 - seam * .45); c2 = s.times(c, s.vec(k, k, k)); s.bump(seam * -1 + one * .4, .25, .002); _looks[("shipskin",)] = s.set(Base_Color=c2, Roughness=one * .25 + .30, Metallic=.45, Emission_Color=c, Emission_Strength=g * 3)
         _made[key] = _mesh(name, v, acc(q["TEXCOORD_0"]).astype(float), glow, np.c_[base, col[:, 3]], f, np.zeros(len(f)), [_looks[("shipskin",)]], nn)
-    o = bpy.data.objects.new(name, _made[key]); bpy.context.scene.collection.objects.link(o); d = Vector(ahead).normalized(); x = (-d).cross(Vector(up)).normalized(); m = Matrix((x, -d, x.cross(-d))).transposed(); m = Matrix.Rotation(math.radians(roll), 3, d) @ m; o.matrix_world = Matrix.Translation(at) @ m.to_4x4() @ Matrix.Scale(long, 4); return o
+    o = bpy.data.objects.new(name, _made[key]); bpy.context.scene.collection.objects.link(o); d = Vector(ahead).normalized(); x = d.cross(Vector(up)).normalized(); m = Matrix((x, d, x.cross(d))).transposed(); m = Matrix.Rotation(math.radians(roll), 3, d) @ m; o.matrix_world = Matrix.Translation(at) @ m.to_4x4() @ Matrix.Scale(long, 4); return o
+
+# ------------------------------------------------------------ water, worlds, falling stars
+
+def water(x0, x1, y0, y1, z=0, tint="0c2430", waves=.35, size=1.0, rough=.06):
+    """Deep water with waves of three sizes, that carries the picture of whatever stands behind it."""
+    s = Skin("water"); p = s.v(s.n.new("ShaderNodeTexCoord").outputs["Object"]); a, b, _ = s.split(p); q = s.vec(a * .55, b, 0); s.bump(s.noise(q, .30 / size, 3, .4) * 2.2 + s.noise(q, 1.6 / size, 4, .6) * .55 + s.noise(q, 7 / size, 3) * .10, waves, .35 * size); s.set(Base_Color=s.color(tint), Roughness=rough, IOR=1.33, Specular_IOR_Level=.6)
+    me = bpy.data.meshes.new("water"); me.from_pydata([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [], [(0, 1, 2, 3)]); me.materials.append(s.m); o = bpy.data.objects.new("water", me); bpy.context.scene.collection.objects.link(o); return o
+def planet(name, x, y, z, r, turn=(0, 0, 0), clouds=.8, power=0.0):
+    """A world of the game as a ball in the sky."""
+    s = Skin(name); c = s.v(s.n.new("ShaderNodeTexCoord").outputs["Object"]); a, b, h = s.split(c); u = b.op("ARCTAN2", a) / math.tau + .5; v = h.op("ARCSINE") / math.pi + .5; w = CITY.parent / "worlds"; i = bpy.data.images.load(str(w / f"{name}_albedo.webp"), check_existing=True); col, _ = s.image(i, s.vec(u, v, 0))
+    if clouds: j = bpy.data.images.load(str(w / f"{name}_clouds.webp"), check_existing=True); j.colorspace_settings.name = "Non-Color"; k, _ = s.image(j, s.vec(u, v, 0)); g, _, _ = s.split(k); col = s.mix(g * clouds, col, "f4f6fa")
+    s.set(Base_Color=col, Roughness=.9, Specular_IOR_Level=.05)
+    if power: s.set(Emission_Color=col, Emission_Strength=power)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=128, ring_count=64, radius=1); o = bpy.context.object; o.location = (x, y, z); o.scale = (r,) * 3; o.rotation_euler = [math.radians(q) for q in turn]; o.data.materials.append(s.m); bpy.ops.object.shade_smooth(); return o
+def comet(at, way, long, r, tint="ffb060", power=30, name="comet"):
+    """Something that falls through the air so fast that it burns: a hot head and a tail that fades. way = where it falls to."""
+    key = (name, tint, power)
+    if key not in _looks:
+        m = bpy.data.materials.new(name); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.remove(n["Principled BSDF"]); t = n.new("ShaderNodeTexCoord"); x = n.new("ShaderNodeSeparateXYZ"); l.new(t.outputs["Object"], x.inputs[0]); p = n.new("ShaderNodeMath"); p.operation = "POWER"; p.inputs[1].default_value = 2.4; l.new(x.outputs[2], p.inputs[0]); ramp = n.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].color = (.9, .10, .01, 1); ramp.color_ramp.elements[0].position = .15; ramp.color_ramp.elements[1].color = (1, .92, .75, 1); q = ramp.color_ramp.elements.new(.7); q.color = (*lin(tint)[:3], 1); l.new(p.outputs[0], ramp.inputs[0])
+        lw = n.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = .5; f = n.new("ShaderNodeMath"); f.operation = "MULTIPLY_ADD"; f.inputs[1].default_value = -1; f.inputs[2].default_value = 1; l.new(lw.outputs["Facing"], f.inputs[0]); g = n.new("ShaderNodeMath"); g.operation = "MULTIPLY"; l.new(f.outputs[0], g.inputs[0]); l.new(p.outputs[0], g.inputs[1]); e = n.new("ShaderNodeEmission"); l.new(ramp.outputs[0], e.inputs[0]); w = n.new("ShaderNodeMath"); w.operation = "MULTIPLY"; w.inputs[1].default_value = power; l.new(g.outputs[0], w.inputs[0]); l.new(w.outputs[0], e.inputs[1]); a = n.new("ShaderNodeAddShader"); b = n.new("ShaderNodeBsdfTransparent"); l.new(e.outputs[0], a.inputs[0]); l.new(b.outputs[0], a.inputs[1]); l.new(a.outputs[0], n["Material Output"].inputs[0]); _looks[key] = m
+        v, fc = [], []; k = 14; rows = ((0, .08), (.35, .30), (.7, .62), (.9, 1), (.97, .9), (1, .35)); [v.append((math.cos(math.tau * i / k) * w_, math.sin(math.tau * i / k) * w_, h)) for h, w_ in rows for i in range(k)]; fc = [(j * k + i, j * k + (i + 1) % k, j * k + k + (i + 1) % k, j * k + k + i) for j in range(len(rows) - 1) for i in range(k)]; me = bpy.data.meshes.new(name); me.from_pydata(v, [], fc); me.polygons.foreach_set("use_smooth", [True] * len(fc)); me.materials.append(_looks[key]); _made[key] = me
+    d = Vector(way).normalized(); o = bpy.data.objects.new("air_" + name, _made[key]); bpy.context.scene.collection.objects.link(o); o.location = Vector(at) - d * long; o.rotation_euler = d.to_track_quat("Z", "Y").to_euler(); o.scale = (r, r, long); return o
+
+# ------------------------------------------------------------ the white horses of a Triumph
+
+_FRONT = np.array([(.160, 1.42, .44), (.165, .915, .43), (.150, .485, .462), (.150, .215, .462), (.150, 0, .625)]); _HIND = np.array([(.150, 1.22, -.50), (.175, .93, -.29), (.152, .575, -.69), (.150, .225, -.68), (.150, 0, -.52)])
+def horse(x, y, z=0, yaw=0, phase=0.0, own=0.0, plume="a01420", size=1.08):
+    """The horse of tools/city/horse.py, in a step of its walk (phase counts the steps). The bones are those of src/Horse.cs. It looks as people do: towards the camera."""
+    if "horse" not in _made:
+        b = pathlib.Path(os.environ.get("RR_HORSE", CITY / "horse.glb")).read_bytes(); n = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + n]); data = b[28 + n:]; p = j["meshes"][0]["primitives"][0]
+        def acc(i): a = j["accessors"][i]; w = j["bufferViews"][a["bufferView"]]; c = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]; r = np.frombuffer(data, {5126: "<f4", 5123: "<u2", 5125: "<u4"}[a["componentType"]], a["count"] * c, w.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, c); return r / 65535 if a.get("normalized") else r
+        q = p["attributes"]; _made["horse"] = [acc(q[k]).astype(float) for k in ("POSITION", "NORMAL", "COLOR_0", "TEXCOORD_0", "TEXCOORD_1")] + [acc(p["indices"]).reshape(-1, 3).astype(int)]
+    v, nn, col, uv, u2, tri = _made["horse"]; turn = phase * math.tau; carries = .62; wide = 1.5 / 1.08 * carries / 2; rows = np.tile(np.eye(3, 4), (23, 1, 1)); S = math.sin; C = math.cos; smooth = lambda a, b, t: (lambda q: q * q * (3 - 2 * q))(min(1, max(0, (t - a) / (b - a))))
+    def turned(a, axis): c, s = C(a), S(a); return np.array({"x": ((1, 0, 0), (0, c, -s), (0, s, c)), "y": ((c, 0, s), (0, 1, 0), (-s, 0, c)), "z": ((c, -s, 0), (s, c, 0), (0, 0, 1))}[axis])
+    def about(joint, r, to=None): joint = np.array(joint, float); m = np.eye(4); m[:3, :3] = r; m[:3, 3] = (joint if to is None else to) - r @ joint; return m
+    Rx = lambda a: turned(a, "x"); long = lambda q: math.hypot(q[1], q[2]); angle = lambda q: math.atan2(q[2], q[1]); near = lambda a: a - math.tau if a > math.pi else a + math.tau if a < -math.pi else a; lerp = lambda a, b, t: a + (b - a) * t; clip = lambda q: max(-1, min(1, q))
+    fore, back = -.038 + .022 * C(2 * turn - .25), -.020 + .016 * C(2 * turn - 3.5); pitch = -(fore - back) / .94; sway = .018 * S(turn - .6); trunk = about((0, 1.22, -.5), turned(.018 * S(turn + .4), "y") @ Rx(pitch) @ turned(.016 * S(turn - .8), "z"), np.array((sway, 1.22 + back, -.5))); rows[0] = trunk[:3]
+    nod = .05 * C(2 * turn + 2.5); look = .16 * S(own * 40); neck = trunk @ about((0, 1.36, .52), Rx(-.02 + nod * .6 - pitch * .5) @ turned(look, "y")); crest = neck @ about((0, 1.72, .80), Rx(.03 + nod * .4) @ turned(look, "y")); head = crest @ about((0, 1.96, 1), Rx(.06 - nod * .5) @ turned(look * .7, "y")); dock = trunk @ about((0, 1.44, -.80), Rx(-.06 + .03 * S(2 * turn)) @ turned(.1 * S(turn + .8), "z"))
+    for k, m in ((1, neck), (2, crest), (3, head), (4, dock), (5, dock @ about((0, 1.10, -1.02), Rx(.05 * S(2 * turn - .9)) @ turned(.14 * S(turn - .1), "z")))): rows[k] = m[:3]
+    for i in range(4):
+        front = i < 2; side = i % 2 * -2 + 1; j = _FRONT if front else _HIND; q = (phase - (.25 if front else 0) - (.5 if side < 0 else 0)) % 1; u = max(0, (q - carries) / (1 - carries)); go = lerp(wide, -wide, q / carries) if u <= 0 else lerp(-wide, wide, smooth(-.06, .94, u) * 1.004); lift = 0 if u <= 0 else S(math.pi * u ** .85) ** 1.5 * (.17 if front else .12); most = 1.45 if front else 1.15
+        tip = .8 * smooth(.44, carries, q) if u <= 0 else (lerp(.8, most, smooth(0, .32, u)) if u < .32 else lerp(most, -.1, smooth(.32, .9, u))) + .1 * smooth(.9, 1, u); mirror = np.array((side, 1, 1)); top = (trunk @ np.append(j[0] * mirror, 1))[:3]; top = np.array((j[0][0] * side + sway, top[1], top[2] + (go * .24 if front else 0))); foot = j[4] + (0, lift, go) + Rx(tip) @ (j[3] - j[4])
+        if front:
+            r, l1, l2 = long(j[1] - j[0]), long(j[2] - j[1]), long(j[3] - j[2]); pole = (l1 + l2) * .9992; reach = min(long(foot - top), (r + pole) * .9998); firm = near(angle(foot - top) + math.acos(clip((r * r + reach * reach - pole * pole) / (2 * r * reach))) - angle(j[1] - j[0])); a = lerp(-math.asin(max(-.6, min(.6, go * .4 / r))) - .1 * lift / .17, firm, 1 - smooth(.5, carries + .02, q) if q < carries + .02 else smooth(.62, 1, u))
+            elbow = top + Rx(a) @ (j[1] - j[0]); to = foot - elbow; d = min(long(to), (l1 + l2) * .9996); b = angle(to) - math.acos(clip((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))) - angle(j[2] - j[1]); k = elbow + Rx(b) @ (j[2] - j[1]); c = near(angle(elbow + np.array((0, to[1], to[2])) / long(to) * d - k) - angle(j[3] - j[2])); b = near(b)
+        else: l = j[1] - j[0] + j[3] - j[2]; m = j[2] - j[1]; to = foot - top; ll, ml = long(l), long(m); d = min(long(to), (ll + ml) * .998); more = math.acos(clip((d * d - ll * ll - ml * ml) / (2 * ll * ml))) - near(angle(m) - angle(l)); a = near(angle(to) - angle(l + Rx(more) @ m)); b = a + more; c = a
+        j1 = top + Rx(a) @ (j[1] - j[0]) * (0, 1, 1); j1[0] = side * j[1][0] + sway * .8; knee = j1 + Rx(b) @ (j[2] - j[1]); knee[0] = side * j[2][0] + sway * .4; low = knee + Rx(c) @ (j[3] - j[2]); low[0] = side * j[3][0]; o = 6 + (0 if front else 8) + (4 if side < 0 else 0)
+        for k, (n, r, at) in enumerate(((0, a, top), (1, b, j1), (2, c, knee), (3, tip, low))): rows[o + k] = about(j[n] * mirror, Rx(r), at)[:3]
+    pack, share = (u2[:, 0] + .5).astype(int), (u2[:, 1] + .5).astype(int); w = np.stack([share % 256, share // 256], 1) / 255; w = np.c_[w, 1 - w.sum(1)]; m = sum(rows[b] * w[:, k, None, None] for k, b in enumerate((pack % 32, pack // 32 % 32, pack // 1024))); V = np.einsum("nij,nj->ni", m[:, :, :3], v) + m[:, :, 3]; N = np.einsum("nij,nj->ni", m[:, :, :3], nn); kind = (col[:, 3] * 16).astype(int); base = col[:, :3] ** 2; base[kind == 7] *= np.array(lin(plume)[:3]); base[kind == 8] *= np.array(lin(now["cloth"])[:3]); base[kind < 3] *= .86 + .08 * (own * 7.3 % 1)
+    if "coat" not in _looks:
+        def look_(name, rough, metal, grain, sheen=0, thin=0):
+            s = Skin(name); c = s.attr("mark"); p = s.v(s.n.new("ShaderNodeTexCoord").outputs["Object"]); a, b, h = s.split(p); g = s.noise(s.vec(a * 6 * grain, b * 6 * grain, h * 1.5 * grain), 3, 5); c = s.mix(g.ramp(.3, .8) * .35, c, s.times(c, .55)); s.bump(g, .25, .006); s.set(Base_Color=c, Roughness=rough, Metallic=metal, Sheen_Weight=sheen); s.set(Subsurface_Weight=thin); s.b.inputs["Subsurface Radius"].default_value = (.02, .012, .008); s.b.inputs["Subsurface Scale"].default_value = 1; return s.m
+        _looks["coat"] = [look_("coat", .55, 0, 1, .25, .06), look_("mane", .42, 0, 4, .3), look_("harness", .38, 0, 1), look_("trappings", .26, 1, .6), look_("horseeye", .05, 0, .1)]
+    w = np.cross(V[tri[:, 1]] - V[tri[:, 0]], V[tri[:, 2]] - V[tri[:, 0]]); back_ = np.einsum("ni,ni->n", w, N[tri].sum(1)) < 0; tri = np.where(back_[:, None], tri[:, ::-1], tri)     # a lock of hair is a sheet: the side with the normals has to be its front, or it turns black
+    slot = np.array([0, 0, 1, 2, 3, 4, 2, 1, 1])[kind[tri[:, 0]]]; me = _mesh("horse", V[:, [0, 2, 1]] * [1, -1, 1], uv, np.zeros(len(V)), np.c_[base, np.ones(len(V))], tri, slot, _looks["coat"], N[:, [0, 2, 1]] * [1, -1, 1]); o = bpy.data.objects.new("horse", me); bpy.context.scene.collection.objects.link(o); o.location = (x, y, z); o.scale = (size,) * 3; o.rotation_euler = (0, 0, math.radians(yaw)); return o

@@ -101,7 +101,7 @@ def skin(kind, caste=0):
     key = (kind, caste if kind == FACE else 0)
     if key in _skins: return _skins[key]
     m = bpy.data.materials.new(f"folk{key}"); m.use_nodes = True; t = m.node_tree; nd, l = t.nodes, t.links; b = nd["Principled BSDF"]; at = nd.new("ShaderNodeAttribute"); at.attribute_name = "tint"; b.inputs["Specular IOR Level"].default_value = .4; out = at.outputs["Color"]; uv = nd.new("ShaderNodeUVMap"); uv.uv_map = "uv"
-    rough, metal = {SKIN: (.55, 0), FACE: (.55, 0), HAIR: (.45, 0), METAL: (.34, .95), LACQUER: (.30, .85), LEATHER: (.42, 0), BOOT: (.38, 0), SILK: (.36, 0), VISOR: (.10, .6), SIGIL: (.35, .7), GLOW: (.5, 0)}.get(kind, (.82, 0)); b.inputs["Roughness"].default_value, b.inputs["Metallic"].default_value = rough, metal
+    rough, metal = {SKIN: (.55, 0), FACE: (.55, 0), HAIR: (.45, 0), METAL: (.34, .95), LACQUER: (.30, .85), LEATHER: (.42, 0), BOOT: (.38, 0), SILK: (.48, 0), VISOR: (.10, .6), SIGIL: (.35, .7), GLOW: (.5, 0)}.get(kind, (.82, 0)); b.inputs["Roughness"].default_value, b.inputs["Metallic"].default_value = rough, metal
     if kind in (CLOTH, SECOND, PLAIN, OWNER, SILK): b.inputs["Sheen Weight"].default_value = .35 if kind == SILK else .15
     if kind in (CLOTH, SECOND, PLAIN, OWNER, SILK):
         if kind != SILK: b.inputs["Specular IOR Level"].default_value = .18
@@ -112,8 +112,8 @@ def skin(kind, caste=0):
             if hi: l.new(hi, q.inputs[2])
             else: q.inputs[2].default_value = 0
             hi = q.outputs[0]
-        bu = nd.new("ShaderNodeBump"); bu.inputs["Strength"].default_value = .45 if kind == SILK else .30; bu.inputs["Distance"].default_value = .03; l.new(hi, bu.inputs["Height"]); l.new(bu.outputs[0], b.inputs["Normal"])
-        no = nd.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = 4; no.inputs["Detail"].default_value = 5; l.new(co.outputs["Object"], no.inputs["Vector"]); q = nd.new("ShaderNodeMapRange"); q.inputs["To Min"].default_value = .72; q.inputs["To Max"].default_value = 1.18; l.new(no.outputs[0], q.inputs[0]); x = nd.new("ShaderNodeVectorMath"); x.operation = "SCALE"; l.new(out, x.inputs[0]); l.new(q.outputs[0], x.inputs["Scale"]); out = x.outputs[0]
+        bu = nd.new("ShaderNodeBump"); bu.inputs["Strength"].default_value = .30; bu.inputs["Distance"].default_value = .03; l.new(hi, bu.inputs["Height"]); l.new(bu.outputs[0], b.inputs["Normal"])
+        no = nd.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = 4; no.inputs["Detail"].default_value = 5; l.new(co.outputs["Object"], no.inputs["Vector"]); q = nd.new("ShaderNodeMapRange"); q.inputs["To Min"].default_value = .84; q.inputs["To Max"].default_value = 1.12; l.new(no.outputs[0], q.inputs[0]); x = nd.new("ShaderNodeVectorMath"); x.operation = "SCALE"; l.new(out, x.inputs[0]); l.new(q.outputs[0], x.inputs["Scale"]); out = x.outputs[0]
     if kind in (SKIN, FACE): b.inputs["Subsurface Weight"].default_value = .12; b.inputs["Subsurface Radius"].default_value = (.02, .008, .004); b.inputs["Subsurface Scale"].default_value = 1
     if kind == FACE:
         col, paint, over = face(caste); mp = nd.new("ShaderNodeVectorMath"); mp.operation = "MULTIPLY_ADD"; mp.inputs[1].default_value = (1 / .24,) * 3; mp.inputs[2].default_value = (.5,) * 3; l.new(uv.outputs[0], mp.inputs[0]); a, c = nd.new("ShaderNodeTexImage"), nd.new("ShaderNodeTexImage"); a.image, c.image = image("fa", col), image("fb", np.dstack([paint, over])); c.image.alpha_mode = "CHANNEL_PACKED"
