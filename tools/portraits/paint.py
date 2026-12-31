@@ -19,8 +19,8 @@ def kuwahara(img, radius, q=9., s=2.2):
     """Anisotropic Kuwahara: every spot takes the calmest of eight wedges of an ellipse that lies along the form. This is what makes flat, sharp edged strokes out of noise and soft gradients."""
     h, w = img.shape[:2]; ang, an = flow(img, s); X, Y = np.meshgrid(np.arange(w, dtype="f"), np.arange(h, dtype="f")); radius = np.broadcast_to(np.asarray(radius, "f"), (h, w)); a = radius * (1 + an); b = radius / (1 + an); c, z = np.cos(ang).astype("f"), np.sin(ang).astype("f")
     N = 8; m = np.zeros((N, h, w, 3), "f"); v = np.zeros((N, h, w), "f"); W = np.zeros(N, "f"); k = np.arange(N) * 2 * np.pi / N
-    for u in np.linspace(-1, 1, 9):
-        for t in np.linspace(-1, 1, 9):
+    for u in np.linspace(-1, 1, 7):
+        for t in np.linspace(-1, 1, 7):
             r2 = u * u + t * t
             if r2 > 1.01: continue
             f = np.maximum(0, (u * np.cos(k) + t * np.sin(k)) + .33 - .9 * (u * np.sin(k) - t * np.cos(k)) ** 2 * 1.4) ** 2 * np.exp(-2.2 * r2); du, dv = a * u, b * t; p = cv2.remap(img, X + (du * c - dv * z).astype("f"), Y + (du * z + dv * c).astype("f"), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); e = (p * p).sum(-1)
@@ -58,7 +58,7 @@ def canvas(h, w):
 
 def grade(x, warm=1.):
     """x in display values. A soft S curve, brown shadows, honey in the lights."""
-    y = x @ np.array([.30, .59, .11], "f"); c = x + (x - y[..., None]) * .04; k = y[..., None]; s = k * k * (3 - 2 * k); g = (k * .6 + s * .4) / np.maximum(k, 1e-3); c = c * g * .75 + (c * .6 + c * c * (3 - 2 * c) * .4) * .25; sh = np.array([.020, .010, .005], "f") * warm; hi = np.array([.010, .000, -.004], "f") * warm; return np.clip(c + sh * (1 - k) ** 3 * np.minimum(1, k * 9) + hi * np.clip(k - .35, 0, 1), 0, 1)
+    y = x @ np.array([.30, .59, .11], "f"); c = x + (x - y[..., None]) * .04; k = y[..., None]; s = k * k * (3 - 2 * k); g = (k * .42 + s * .58) / np.maximum(k, 1e-3); c = c * g * .75 + (c * .6 + c * c * (3 - 2 * c) * .4) * .25; sh = np.array([.020, .010, .005], "f") * warm; hi = np.array([.010, .000, -.004], "f") * warm; return np.clip(c + sh * (1 - k) ** 3 * np.minimum(1, k * 9) + hi * np.clip(k - .35, 0, 1), 0, 1)
 
 def finish(rgba, keep=(), strength=1., exposure=1., seed=0, sink=.30, warm=1., brush=.75, sparks=()):
     """rgba: linear, premultiplied, first row on top. keep: (x, y, rx, ry, weight) in pixels, spots where the fine drawing comes back (eyes, mouth). sparks: (x, y, radius, strength), the last touch of white in the eyes. Returns 8 bit RGBA."""

@@ -30,7 +30,7 @@ def uniform(s, cut=None, high=.056, boards=True, laurels=True, sash=False, cord=
     if laurels and cut != "court": trim_collar(s, c, laurel=cut != "night")
     if cut == "court":
         for m in (1, -1):
-            def f(a, b_, lift, m=m): u = (a + .006 + c.gap / 2) / c.len; q, n = c.at(u if m > 0 else 1 - u, .5 + b_ / c.height(u), c.thick / 2 + .0002); return q, n
+            def f(a, b_, lift, m=m): u = (a + .006 + c.gap / 2) / c.len; q, n = c.at(u if m > 0 else 1 - u, .5 + b_ / np.maximum(c.height(u), .040), c.thick / 2 + .0002); return q, n
             s.add("collar embroidery", relief(f, T.scroll(), .036, .125, .0018), pipe)
     if boards: st = red if cut in ("guard", "night") else cloth if cut == "court" else lining; [board(s, body, d, st) for d in (boards if isinstance(boards, str) else "lr")]
     if sash: band_of_honor(s, body)
@@ -77,7 +77,7 @@ def trim_collar(s, c, wide=.024, long=.075, sign_at=.018, laurel=True):
     """Laurels in gold thread along both ends of a collar, and the animal of the House in metal in front of them."""
     p = s.pal; h = c.h
     for m in (1, -1):
-        def f(a, b, lift): u = (a + sign_at + .016 + c.gap / 2) / c.len; H = c.height(u); q, n = c.at(u if m > 0 else 1 - u, .5 + b / H, c.thick / 2 + .0002); return q, n
+        def f(a, b, lift): u = (a + sign_at + .016 + c.gap / 2) / c.len; H = np.maximum(c.height(u), wide + .003); q, n = c.at(u if m > 0 else 1 - u, .5 + b / H, c.thick / 2 + .0002); return q, n
         if laurel: s.add("collar laurel", relief(f, T.laurel(), wide, long, .0015, taper=lambda a, b: 1 - .0 * a), ("thread", dict(color=p.trim, size=.0008)))
         q, n = c.at(np.array([sign_at / c.len if m > 0 else 1 - sign_at / c.len]), np.array([.5]), c.thick / 2); sign(s, q[0], n[0], .0255, name="collar sign")
 
@@ -173,13 +173,13 @@ def armor(s, motif=None, border=None, crest=.022, shoulders="lr"):
     c2 = Collar(s, k, h=.040, back=.052, lean=-.10, gap=.0004, round_=.001, tight=.013, seat=.004); s.neckplate = c2; L = c2.len; W = .036
     def fc(a, b_, lift): u = np.clip(a / L, 0, 1); q_, n_ = c2.at(u, 1 - b_ / W, np.broadcast_to(lift, a.shape)); return q_, n_
     plate(s, "neck plate", fc, L, W, art(L, W, bo or "laurel", .011, motif=None, sides=False), stuff=steel, rim=.0026)
-    p1, n1 = c2.at(np.linspace(0, 1, 300), np.zeros(300), -.004); s.add("collar suit", collar_part(s, k), ("rubber", dict(color="#0a0a0c")))
+    p1, n1 = c2.at(np.linspace(0, 1, 300), np.zeros(300), -.004); s.add("collar suit", collar_part(s, k, .30), ("rubber", dict(color="#0a0a0c")))
     for side in shoulders: pauldron(s, side, g, mo, bo, crest)
 
 
-def collar_part(s, k):
-    """The black under-suit that comes out of the armor and closes round the neck, ribbed."""
-    c = Collar(s, k, h=.050, back=.062, lean=.16, gap=.0004, round_=.001, tight=.004); u = np.linspace(0, 1, 300); v = np.linspace(0, 1, 90); U, V = np.meshgrid(u, v, indexing="ij"); p, n = c.at(U, V, 0.); p = p + n * (.0011 * np.abs(np.sin(V * 26)) ** .6 + .0010 - .004 * (V > .985))[..., None]; s.top = max(s.top, p[..., 2].max()); return p.reshape(-1, 3), T.grid(300, 90), np.stack([U * c.len, V * .05], -1).reshape(-1, 2)
+def collar_part(s, k, low=0.):
+    """The black under-suit that comes out of the armor and closes round the neck, ribbed. low: where it begins; behind a neck plate not on the seam, or its foot stands out under the plate like an open slit."""
+    c = Collar(s, k, h=.050, back=.062, lean=.16, gap=.0004, round_=.001, tight=.004); u = np.linspace(0, 1, 300); v = np.linspace(low, 1, 90); U, V = np.meshgrid(u, v, indexing="ij"); p, n = c.at(U, V, 0.); p = p + n * (.0011 * np.abs(np.sin(V * 26)) ** .6 + .0010 - .004 * (V > .985))[..., None]; s.top = max(s.top, p[..., 2].max()); return p.reshape(-1, 3), T.grid(300, 90), np.stack([U * c.len, V * .05], -1).reshape(-1, 2)
 
 
 def pauldron(s, side, g, mo, bo, crest=.022, rows=4, size=1., metal=False):
@@ -208,17 +208,22 @@ def over(s, thick=.012, close=.045, blur=.014, extra=()):
 def cape(s, side="l", stuff=None, lining=None, long=.46, form=None, folds=13, border=True, clasp=True, key="cape", cord=True):
     """A cape over one shoulder: gathered at the neck, a border of gold along its front edge, a clasp with the emblem and a cord across the breast that holds it."""
     p = s.pal; g = form or over(s, .016); m = 1 if side == "l" else -1; a, b = 28., 205.; nu, nv = 157, 85; phi = np.linspace(a, b, nu) * m; P = poncho(s, g, phi, long, nv, .004, .09, .02, start=.004); u = np.linspace(0, 1, nu)[:, None]; v = np.linspace(0, 1, nv)[None]; rg = np.random.default_rng(s.seed + 5); wob = np.interp(np.linspace(0, 1, nu), np.linspace(0, 1, 14), rg.normal(0, .5, 14))[:, None]
-    skin = P.skin(); n = skin.n.reshape(P.P.shape); n = n * np.sign((n[..., 2:3].mean() + 1e-9)); wave = (.5 + .5 * np.cos(u * 2 * np.pi * folds + wob * 2.2)) * .036 * smooth(v, -.02, .30) + .004; P = Sheet(P.P + n * wave[..., None]); top = np.linalg.norm(np.diff(P.P[:, 0], axis=0), axis=1).sum(); bot = np.linalg.norm(np.diff(P.P[:, -1], axis=0), axis=1).sum(); R = fan(nu, nv, top * 1.55, bot * 1.5, long); hold = np.where(v < .02, 1., 0.) * np.ones((nu, 1)); hold = np.maximum(hold, .25 * (u < .02) * (v < .30))
-    P = P.fall(key, g, "velvet", rest=R, hold=hold, steps=100, coarse=2, gap=.004, close=.03, blur=.01, bend=.003, friction=.15, press=1., selfgap=.005); st = stuff or ("wool", dict(color=p.accent, sheen=.5)); P = P if m > 0 else P; s.capesheet = cloth2(s, "cape", P, st, lining or ("silk", dict(color=p.second)), .0026, 2, flip=_inward(P)); f = s.capesheet; sg = -1 if _inward(P) else 1
+    # The front edge begins in a valley. On a crest it stands up in the air, turns over and shows its lining as a flat pale strip.
+    skin = P.skin(); n = skin.n.reshape(P.P.shape); n = n * np.sign((n[..., 2:3].mean() + 1e-9)); wave = (.5 - .5 * np.cos(u * 2 * np.pi * folds + (wob - wob[0]) * 2.2)) * .036 * smooth(v, -.02, .30) + .004; P = Sheet(P.P + n * wave[..., None]); top = np.linalg.norm(np.diff(P.P[:, 0], axis=0), axis=1).sum(); bot = np.linalg.norm(np.diff(P.P[:, -1], axis=0), axis=1).sum(); R = fan(nu, nv, top * 1.55, bot * 1.5, long); hold = np.where(v < .02, 1., 0.) * np.ones((nu, 1)); hold = np.maximum(hold, .25 * (u < .02) * (v < .30))
+    P = P.fall(key, g, "velvet", rest=R, hold=hold, steps=100, coarse=2, gap=.004, close=.03, blur=.01, bend=.003, friction=.15, press=1., selfgap=.005); st = stuff or ("wool", dict(color=p.accent, sheen=.5)); k = np.array([m * .35, -1, .25]); k /= np.linalg.norm(k)
+    if clasp:
+        # The brooch presses the folds down that it holds, or the edge of the cape lies like a finger across it.
+        q = P.at(np.array([.012]), np.array([.045]))[0][0]; e = P.P - q; h = e @ k; r = np.linalg.norm(e - h[..., None] * k, axis=-1); top_ = .026 + .8 * np.clip(r - .037, 0, None); P = Sheet(P.P - k * (np.clip(h - top_, 0, None) * (r < .09))[..., None])
+    s.capesheet = cloth2(s, "cape", P, st, lining or ("silk", dict(color=p.second)), .0026, 2, flip=_inward(P), facing=.040); f = s.capesheet; sg = -1 if _inward(P) else 1
     if border:
         L = f.size[1]; W = f.size[0]
         def edge(a_, b_, lift): q, k = f.at((b_ + .017) / W, a_ / L); return q + k * sg * (.0016 + np.asarray(lift))[..., None] if np.ndim(lift) else q + k * sg * (.0016 + lift), k * sg
         s.add("cape border", relief(edge, T.scroll(), .026, L, .0014, .0006), ("thread", dict(color=p.trim)))
         for x in (.0025, .0315): q, k = edge(np.linspace(0, L, 400), np.full(400, x - .017), 0.); s.add("cape line", T.tube(T.Line(q, k).even(.002, 1), .0013, 8), ("thread", dict(color=p.trim)))
     if clasp:
-        q, k = f.at(np.array([.012]), np.array([.045])); q = q[0]; k = np.array([m * .35, -1, .25]); at = q + k / np.linalg.norm(k) * .010; b_ = T.badge(p.mark, .050, .0050, 240, "round"); s.add("clasp", (*T.place(b_, at, k), b_[3]), ("inlay", dict(ground=p.plate, line=p.trim, lo=.08, hi=.14))); s.add("clasp back", T.place(T.lathe([(1e-5, .0), (.030, .0), (.0335, .0015), (.034, -.002), (.032, -.006), (.02, -.007)], 48), at, k), ("metal", dict(color=p.trim, rough=.2)))
+        q, k = f.at(np.array([.012]), np.array([.045])); q = q[0]; k = np.array([m * .35, -1, .25]); k = k / np.linalg.norm(k); e = f.P.reshape(-1, 3) - q; h = e @ k; near = np.linalg.norm(e - h[:, None] * k, axis=1) < .038; at = q + k * np.clip(h[near].max() + .005, .010, .034); b_ = T.badge(p.mark, .050, .0050, 240, "round"); s.add("clasp", (*T.place(b_, at, k), b_[3]), ("inlay", dict(ground=p.plate, line=p.trim, lo=.08, hi=.14))); s.add("clasp back", T.place(T.lathe([(1e-5, .0), (.030, .0), (.0335, .0015), (.034, -.002), (.032, -.006), (.02, -.007)], 48), at, k), ("metal", dict(color=p.trim, rough=.2)))
         if cord:
-            c0 = at + np.array([-m * .028, -.002, -.004]); c1 = np.array([-m * (abs(s.b.shoulder_l[0]) - .015), s.b.pit[1] + .02, s.b.shoulder_l[2] + .03]); t = np.linspace(0, 1, 60)[:, None]
+            c0 = at + np.array([-m * .012, -.002, -.004]); c1 = np.array([-m * (abs(s.b.shoulder_l[0]) - .015), s.b.pit[1] + .02, s.b.shoulder_l[2] + .03]); t = np.linspace(0, 1, 60)[:, None]
             for i, sag in enumerate((.022, .050)): w = c0 + (c1 - c0) * t; w[:, 2] -= sag * 4 * (t * (1 - t))[:, 0]; w = g.snap(np.c_[w[:, 0], w[:, 1] - .03, w[:, 2]], .006, .02, .008, 14); w = np.stack([T.nd.gaussian_filter1d(w[:, j], 2, mode="nearest") for j in range(3)], 1); fl = g.grad(g.field(.02, .008), w); s.add("cape cord", T.rope(T.Line(w, fl), .0034, 2, .011), ("thread", dict(color=p.trim, size=.0007)))
     return P
 
@@ -264,7 +269,7 @@ def necklace(s, kind="collar", gem=None, metal=None, r0=.012, r1=.050, form=None
         l = ring(r0, r1, 1.5).even(.002, 1); s.add("chain", T.rope(l, .0010, 2, .0045), gold); r = .0058; s.add("settings", T.join(row(l, r, .0165, cup(r))), gold); s.add("stones", T.join(row(l, r, .0165, stone(r, .9))), st); q, m, t = l.at([0.]); d = np.cross(m, t)[0]; d *= -np.sign(d[2]); g = stone(.0105, .8); g = (g[0] * [1, 1.45, 1], *g[1:]); c = cup(.0105); c = (c[0] * [1, 1.42, 1], *c[1:]); at = q[0] + d * .024; s.add("great stone", T.place(g, at, m[0], -d), st); s.add("great setting", T.place(c, at, m[0], -d), gold)
     elif kind == "chain":
         l = ring(r0 + .03, r1 + .075, 1.05, .0035).even(.002, 2); n = int(l.length / .0125); q, m, t = l.at((np.arange(n) + .5) * l.length / n); a = np.linspace(0, 2 * np.pi, 40, endpoint=False); o = np.stack([np.cos(a) * .0044, np.sin(a) * .0085, np.zeros(40)], 1); w = np.zeros((40, 3)); w[:, 2] = 1; lk = T.tube(T.Line(o, w, True), .0014, 7); s.add("chain", T.join([T.place(lk, x, y if i % 2 else y * .35 + np.cross(y, z) * .95, z) for i, (x, y, z) in enumerate(zip(q, m, t))]), gold)
-        q, m, t = l.at([0.]); d = np.array([0, 0, -1.]); at = q[0] + d * .034 + m[0] * .002; b = T.badge(p.mark, .046, .0045, 240, "round"); s.add("medal", (*T.place(b, at, m[0]), b[3]), ("inlay", dict(ground=gem, line=metal, groundmetal=.15, rough=.12, lo=.08, hi=.14))); s.add("medal rim", T.place(T.lathe([(.029, .0008), (.0305, .0030), (.0325, .0026), (.033, -.001), (.031, -.004), (.02, -.005)], 48), at, m[0]), gold)
+        q, m = N.at(np.array([0.]), np.array([(r1 + .075 + .034) / .20])); m = m * sg; at = q[0] + m[0] * .006; b = T.badge(p.mark, .046, .0045, 240, "round"); s.add("medal", (*T.place(b, at, m[0]), b[3]), ("inlay", dict(ground=gem, line=metal, groundmetal=.15, rough=.12, lo=.08, hi=.14))); s.add("medal rim", T.place(T.lathe([(.029, .0008), (.0305, .0030), (.0325, .0026), (.033, -.001), (.031, -.004), (.02, -.005)], 48), at, m[0]), gold)
     return N
 
 

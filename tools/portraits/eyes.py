@@ -51,13 +51,14 @@ def eye(co, s, p, look, seed=0, pupil=.36):
     rad = np.full(len(T), R); y = np.where(inside, R * np.cos(ti) - .35 - .55 * (1 - q) * 1.2, R * np.cos(T)); P = np.stack([np.where(inside, np.sin(ti) * R * q, R * np.sin(T)) * np.sin(A), -y, np.where(inside, np.sin(ti) * R * q, R * np.sin(T)) * np.cos(A)], 1)
     # fibers: thin rays that part and meet, brighter around the hole, dark at the border
     r0 = np.random.default_rng(seed + (0 if s == "l" else 1)); inner, outer, rim = (lin(h) for h in p.iris[:3]); k = np.stack([np.cos(A) * 6, np.sin(A) * 6, q * .9], 1); fib = Noise.at(k * 8, 9, seed + 41) * .5 + Noise.at(k * [22, 22, 3], 9, seed + 42) * .42 + Noise.at(k * [46, 46, 4], 9, seed + 43) * .25
-    zone = smooth(.38, .95, q + .06 * Noise.at(k * 6, 9, seed + 44)); col = (inner * (1 - zone[:, None]) + outer * zone[:, None]) * p.bright; col = col * np.clip(1 + .52 * fib, .25, 2.2)[:, None]; collar = np.exp(-((q - .52 - .03 * Noise.at(k * 9, 9, seed + 45)) / .07) ** 2); col = col * (1 + .45 * collar[:, None])
+    zone = smooth(.38, .95, q + .06 * Noise.at(k * 6, 9, seed + 44)); col = (inner * (1 - zone[:, None]) + outer * zone[:, None]) * p.bright * float(np.interp(lin(p.skin) @ [.3, .59, .11], [.08, .45], [.42, .62])); col = col * np.clip(1 + .70 * fib, .2, 2.4)[:, None]; collar = np.exp(-((q - .52 - .03 * Noise.at(k * 9, 9, seed + 45)) / .07) ** 2); col = col * (1 + .45 * collar[:, None])
     if len(p.iris) > 3: b = .97 * np.exp(-((q - .81 - .03 * Noise.at(k * 7, 9, seed + 49)) / .13) ** 2)[:, None]; col = col * (1 - b) + lin(p.iris[3]) * np.clip(1 + .5 * fib, .4, 1.8)[:, None] * b      # a ring of a second color
-    dark = smooth(.88 if len(p.iris) > 3 else .80, 1.0, q); col = col * (1 - dark[:, None] * .88) + rim * .25 * dark[:, None] * .88; hole = 1 - smooth(pupil * .93, pupil * 1.05, q + .012 * Noise.at(k * 16, 9, seed + 46)); col = col * (1 - hole[:, None]) + .002 * hole[:, None]
+    # light falls in from above and wakes the lower half of the disc, the upper half lies under the lid
+    lamp = np.interp(np.cos(A) * q, [-1, -.2, .35, 1], [1.0, .92, .60, .32]) * (1 + .12 * np.cos(A - np.pi * .8) * q); col = col * lamp[:, None]; dark = smooth(.86 if len(p.iris) > 3 else .70, .98, q); col = col * (1 - dark[:, None] * .88) + rim * .25 * dark[:, None] * .88; hole = 1 - smooth(pupil * .93, pupil * 1.05, q + .012 * Noise.at(k * 16, 9, seed + 46)); col = col * (1 - hole[:, None]) + .002 * hole[:, None]
     # the white: never white. Yellowish and red towards the corners, thin veins, a soft gray border around the disc
-    D = d * 15; ves = np.maximum(Noise.at(D * [1, 1, 2.6], 4, seed + 47), 0) * .5 + np.maximum(1 - abs(Noise.at(D * [.7, 1, 2.2], 5, seed + 48)) * 7, 0); far = smooth(ti * 1.2, 1.15, T); w = np.array([.60, .57, .53]) * (1 - .10 * far[:, None]); w = w * (1 - np.clip(ves * far * (.35 + .6 * p.tired), 0, 1)[:, None] * [.10, .42, .42]); edge = 1 - smooth(1.0, 1.16, q); w = w * (1 - edge[:, None] * .6) + np.array([.10, .10, .10]) * edge[:, None] * .6
+    D = d * 15; ves = np.maximum(Noise.at(D * [1, 1, 2.6], 4, seed + 47), 0) * .5 + np.maximum(1 - abs(Noise.at(D * [.7, 1, 2.2], 5, seed + 48)) * 7, 0); far = smooth(ti * 1.2, 1.15, T); w = np.array([.66, .63, .59]) * float(np.interp(lin(p.skin) @ [.3, .59, .11], [.08, .35], [.80, 1.])) * (1 - .10 * far[:, None]); w = w * (1 - np.clip(ves * far * (.35 + .6 * p.tired), 0, 1)[:, None] * [.10, .42, .42]); edge = 1 - smooth(1.0, 1.16, q); w = w * (1 - edge[:, None] * .6) + np.array([.10, .10, .10]) * edge[:, None] * .6
     if p.eyewhite: w = w * 0 + lin(p.eyewhite)
-    col = np.where(inside[:, None], col, w); rough = np.where(inside, .4, .16); M = facing(look); W = (P / 1000) @ M.T + c; lid = close3(W, resample(co[side(UP_IN, s)], 80)) * 1000; col = col * (1 - (.62 * np.exp(-(lid / 2.3) ** 2) + .16 * np.exp(-(lid / 5) ** 2)))[:, None]      # the lid throws its shade on the ball
+    col = np.where(inside[:, None], col, w); rough = np.where(inside, .4, .16); M = facing(look); W = (P / 1000) @ M.T + c; lid = close3(W, resample(co[side(UP_IN, s)], 80)) * 1000; col = col * (1 - (.66 * np.exp(-(lid / 1.9) ** 2) + .14 * np.exp(-(lid / 5) ** 2)))[:, None]      # the lid throws its shade on the ball
     o = base.mesh(f"eye_{s}", W, F); set_attr(o.data, "col", np.clip(col, 0, .95)); set_attr(o.data, "shine", np.where(inside, p.glint, 0.)); set_attr(o.data, "lit", np.where(inside, 1. - hole, 0.) * (1 - .8 * dark))
     m, nt, b = material("eye", Roughness=.3); L = nt.links; L.new(attr(nt, "col"), b.inputs["Base Color"]); L.new(attr(nt, "col"), b.inputs["Emission Color"]); mu = nt.nodes.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(attr(nt, "lit", "Fac"), mu.inputs[0]); mu.inputs[1].default_value = p.glow; L.new(mu.outputs[0], b.inputs["Emission Strength"]); L.new(attr(nt, "shine", "Fac"), b.inputs["Metallic"]); b.inputs["Subsurface Weight"].default_value = .0; b.inputs["Specular IOR Level"].default_value = .2; o.data.materials.append(m)
     # the clear window over it and the film of tears over everything: only a reflection, light goes through untouched
@@ -109,33 +110,36 @@ def hair_mat(name, color, rough=.42, vary=.25):
 def lashes(co, s, p, seed=0):
     """Upper and lower lashes, each hair leaves the edge of the lid and curls away from the eye."""
     r = np.random.default_rng(seed + (3 if s == "l" else 4)); c, _ = ball(co, s); out = []
-    for ins, root, tip, n, length, bend in ((UP_IN, UP_ROOT, UP_TIP, 95, p.lash * (7.2 if not p.male else 6.0), 1), (LOW_IN, LOW_ROOT, LOW_TIP, 48, p.lash * (3.6 if not p.male else 3.0), -1)):
+    for ins, root, tip, n, length, bend in ((UP_IN, UP_ROOT, UP_TIP, 110, p.lash * (8.6 if not p.male else 6.2), 1), (LOW_IN, LOW_ROOT, LOW_TIP, 48, p.lash * (3.6 if not p.male else 3.0), -1)):
         a, b, t = (resample(co[side(i, s)], n) for i in (ins, root, tip)); u = np.linspace(0, 1, n); b = b * .92 + a * .08; d = t - b; d /= np.linalg.norm(d, axis=1, keepdims=True); d[:, 2] -= .30 * bend; along = np.gradient(b, axis=0); along /= np.linalg.norm(along, axis=1, keepdims=True); d += along * (.15 + .5 * u[:, None]) + r.normal(0, .10, d.shape); d /= np.linalg.norm(d, axis=1, keepdims=True)
         L = length / 1000 * (.45 + .55 * np.sin(np.pi * np.clip(u * .85 + .12, 0, 1)) ** .8) * r.uniform(.72, 1.08, n); k = np.linspace(0, 1, 7)[None, :, None]; P = b[:, None] + d[:, None] * L[:, None, None] * k + np.array([0, -.10, .62 * bend]) * (L[:, None, None] * k ** 2.1); out.append(P[r.random(n) < (.97 if bend > 0 else .8)])
-    k = np.linspace(1, .12, 7); m = hair_mat("lash", p.lash_color); return [strands(f"lash{i}_{s}", P, ((.000070 if p.male else .000105) if i == 0 else .000045) * k, m) for i, P in enumerate(out)]
+    k = np.linspace(1, .12, 7); m = hair_mat("lash", p.lash_color); return [strands(f"lash{i}_{s}", P, ((.000085 if p.male else .000135) if i == 0 else .000050) * k, m) for i, P in enumerate(out)]
 
 BROW = [(8.5, 744.2), (19, 747), (31, 749.8), (42, 749.6), (54, 742.5)]     # middle of the brow from the nose outwards, on the bare base mesh
 def brow_line(p):
     """The middle of the brow as a spline over 0..1 and its half width there, in mm."""
     from scipy.interpolate import CubicSpline
-    b = np.array(BROW, float); b[:, 1] += np.array([-.5, .2, 1.6, 2.4, -.5]) * 2 * (p.arch - .5) + p.brow_z; w = p.brow_wide * (1.32 if p.male else 1.28); return CubicSpline(np.linspace(0, 1, 5), b), lambda u: np.interp(u, [0, .12, .5, .8, 1], [1.9, 3.0, 2.8, 1.8, .7]) * w
+    b = np.array(BROW, float)
+    if p.brow_form: b[:, 1] = p.brow_form
+    else: b[:, 1] += np.array([-.5, .2, 1.6, 2.4, -.5]) * 2 * (p.arch - .5)
+    b[:, 1] += p.brow_z; w = p.brow_wide * (1.32 if p.male else 1.28); return CubicSpline(np.linspace(0, 1, 5), b), lambda u: np.interp(u, [0, .12, .5, .8, 1], [1.9, 3.0, 2.8, 1.8, .7]) * w
 
 def brow_shade(m, p):
     """The skin under the brow is darker, so that the hairs stand on something: weight for every fine vertex."""
     from scipy.spatial import cKDTree
     if p.brow < .05: return None
-    C, half = brow_line(p); u = np.linspace(.02, .97, 120); q = m.R[:, [0, 2]] * [1, 1]; q[:, 0] = np.abs(q[:, 0]); d, i = cKDTree(C(u)).query(q, distance_upper_bound=12); i = np.minimum(i, 119); return np.where(np.isfinite(d) & (m.R[:, 1] < -60), .56 * min(1, p.brow) * np.exp(-(np.minimum(d, 99) / (half(u)[i] * .95)) ** 2), 0.)
+    C, half = brow_line(p); u = np.linspace(.02, .97, 120); q = m.R[:, [0, 2]] * [1, 1]; q[:, 1] -= np.sign(q[:, 0]) * p.brow_up / 2; q[:, 0] = np.abs(q[:, 0]); d, i = cKDTree(C(u)).query(q, distance_upper_bound=12); i = np.minimum(i, 119); return np.where(np.isfinite(d) & (m.R[:, 1] < -60), .30 * min(1, p.brow) * np.interp(u[i], [0, .2, .8, 1], [.5, 1, .9, .4]) * np.exp(-(np.minimum(d, 99) / (half(u)[i] * 1.25)) ** 2), 0.)
 
 def brows(m, co, nor, p, seed=0):
     """co, nor: the shaped fine mesh. Hairs stand up at the nose, lie down along the arch and thin out at the end."""
-    r = np.random.default_rng(seed + 7); objs = []; n = int(430 * p.brow * (1.3 if p.male else 1.35))
+    r = np.random.default_rng(seed + 7); objs = []; n = int(520 * p.brow)
     if n < 5: return []
     C, wide = brow_line(p); mat = hair_mat("brow", p.brow_color, .5)
     for f in (1, -1):
-        u = np.sort(r.beta(1.05, 1.25, n)); v = np.clip(r.normal(0, .45, n), -1, 1); half = wide(u); at = C(u); t = C(u, 1); t /= np.linalg.norm(t, axis=1, keepdims=True); nn = np.stack([-t[:, 1], t[:, 0]], 1)
-        root = at + nn * (v * half)[:, None] + r.normal(0, .25, (n, 2)); up = np.interp(u, [0, .15, .4, .7, 1], [1.15, .75, .42, .16, .02]) - .42 * v * np.interp(u, [0, .3, 1], [.2, 1, 1]) + r.normal(0, .13, n); L = np.interp(u, [0, .2, .6, 1], [6, 8.2, 8, 5]) * r.uniform(.65, 1.1, n) * p.brow_long; k = np.linspace(0, 1, 6)
+        u = r.beta(1.05, 1.25, 2 * n); u = np.sort(u[r.random(2 * n) < .30 + .40 * np.clip(.5 + .5 * Noise.at(np.c_[u * 60, u * 0, u * 0 + f], 9, seed + 71), 0, 1) * np.interp(u, [0, .12, .75, 1], [.55, 1, .9, .6])]); u = u[np.sort(r.permutation(len(u))[:n])] if len(u) > n else u; m_ = n; n = len(u); v = r.normal(0, .50, n); v = np.where(np.abs(v) > 1.25, v * .4, v); half = wide(u); at = C(u) + [0, f * p.brow_up / 2]; t = C(u, 1); t /= np.linalg.norm(t, axis=1, keepdims=True); nn = np.stack([-t[:, 1], t[:, 0]], 1)
+        root = at + nn * (v * half)[:, None] + r.normal(0, .55, (n, 2)) * [1, .6]; up = np.interp(u, [0, .15, .4, .7, 1], [1.15, .75, .42, .16, .02]) - .42 * v * np.interp(u, [0, .3, 1], [.2, 1, 1]) + r.normal(0, .20, n); L = np.interp(u, [0, .2, .6, 1], [6, 8.2, 8, 5]) * r.uniform(.65, 1.1, n) * p.brow_long; k = np.linspace(0, 1, 6)
         ang = up[:, None] * (1 - .55 * k[None]); dxz = np.cos(ang)[..., None] * t[:, None] + np.sin(ang)[..., None] * nn[:, None]; path = root[:, None] + np.cumsum(np.concatenate([np.zeros((n, 1, 2)), dxz[:, 1:] * (L / 5)[:, None, None]], 1), 1); i, w = m.at(path.reshape(-1, 2)); i = np.where(f < 0, flip_index(m)[i], i) if f < 0 else i
-        h = (np.array([0, .30, .55, .72, .82, .85]) * r.uniform(.6, 1.7, n)[:, None] * p.brow_lift).ravel() / 1000 + .00004; P = (co[i] * w[..., None]).sum(1) + (nor[i] * w[..., None]).sum(1) * h[:, None]; objs.append(strands(f"brow_{'l' if f > 0 else 'r'}", P.reshape(n, 6, 3), .000085 * np.array([1, 1, .95, .8, .5, .15]), mat))
+        h = (np.array([0, .30, .55, .72, .82, .85]) * r.uniform(.6, 1.7, n)[:, None] * p.brow_lift).ravel() / 1000 + .00004; P = (co[i] * w[..., None]).sum(1) + (nor[i] * w[..., None]).sum(1) * h[:, None]; objs.append(strands(f"brow_{'l' if f > 0 else 'r'}", P.reshape(n, 6, 3), np.where(r.random(n) < .3, .00011, .000060)[:, None] * np.array([1, 1, .95, .8, .5, .15]), mat)); n = m_
     return objs
 
 def flip_index(m):
