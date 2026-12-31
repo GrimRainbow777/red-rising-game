@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 namespace RedRising.Rules;
 
 public sealed record EventOption(string Label, string Hint, Action<Engine, House, Decision> Apply)
@@ -7,6 +8,8 @@ public sealed record EventOption(string Label, string Hint, Action<Engine, House
     /// <summary>The event with which this answer may come back some turns later, or empty.</summary>
     public string Echo { get; init; } = "";
 }
+/// <summary>One thing that an answer changes. By is the amount, Who the Color it is about, or null, and Rest what stands behind the number. A part of the hint that names no amount comes as a whole, with By at 0.</summary>
+public sealed record Change(string Name, double By, string Rest = "", Color? Who = null);
 public sealed record EventInfo(string Key, string Title, string Text, Func<GameState, House, bool>? When, EventOption[] Options);
 
 /// <summary>Moments that ask a player to choose. If a player gives no answer, the last option happens.</summary>
@@ -15,6 +18,23 @@ public static partial class Events
     static EventOption Opt(string label, string hint, Action<Engine, House> f, double credits = 0, double helium = 0, double influence = 0, string echo = "") =>
         new(label, hint, (e, h, _) => f(e, h)) { Price = new(0, credits, helium, influence), Echo = echo };
     static void Rising(Engine e, House h, double d) { foreach (var r in e.S.Regions.Where(r => r.Owner == h.Seat)) r.Rising = Math.Clamp(r.Rising + d, 0, 100); }
+
+    [GeneratedRegex(@"^(?:(?<name>[A-Za-z ]+?) (?<n>[+-]\d+(\.\d+)?)(?<rest> .+)?|(?<n>[+-]\d+) (?<name>[a-z0-9-]+))$")] private static partial Regex Amount();
+    /// <summary>
+    /// Splits a hint such as "Red loyalty +7, Gold loyalty -5" into its parts. The price is left out, because it stands apart from them. A hint in full sentences comes back empty.
+    /// Losses are those of this House, because some Houses and people take them harder.
+    /// </summary>
+    public static IEnumerable<Change> Changes(EventOption o, House me)
+    {
+        if (o.Hint.EndsWith('.')) yield break; (string, double)[] paid = [("credits", o.Price.Credits), ("helium-3", o.Price.Helium), ("influence", o.Price.Influence)];
+        foreach (var part in o.Hint.Split(", "))
+        {
+            var m = Amount().Match(part); if (!m.Success) { yield return new(part, 0); continue; }
+            string name = m.Groups["name"].Value, n = m.Groups["n"].Value; if (paid.Any(p => p.Item1 == name && p.Item2 > 0 && n == $"-{p.Item2:0}")) continue;
+            double by = double.Parse(n, System.Globalization.CultureInfo.InvariantCulture); if (by < 0 && name == "standing") by = -Balance.Shame(me.Id, -by); if (name == "Their loyalty") by = me.Circle.MinBy(p => p.Loyalty)?.Feels(by) ?? by;
+            yield return new(name, by, m.Groups["rest"].Value, Enum.GetValues<Color>().Cast<Color?>().FirstOrDefault(c => name.StartsWith(c + " ")));
+        }
+    }
 
     static string Stakes(int terms) { var s = Balance.Stakes(terms); return $"The winner gains {s.Fame:0} standing, {s.Influence:0} influence and {s.Gold:0} Gold loyalty. The loser drops {s.Shame:0} standing."; }
     /// <summary>True for a challenge to a duel, on either terms.</summary>

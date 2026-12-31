@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Godot;
 using RedRising.Rules;
 using Caste = RedRising.Rules.Color;
@@ -275,24 +274,17 @@ public static partial class DecideDialog
 
     // ------------------------------------------------------------ what an answer does
 
-    /// <summary>By is the amount, and Who the Color it changes, or null.</summary>
-    public sealed record Effect(string Icon, Color Tint, string Name, string Value, string Rest, Color Tone, double By = 0, Caste? Who = null);
-    [GeneratedRegex(@"^(?:(?<name>[A-Za-z ]+?) (?<n>[+-]\d+(\.\d+)?)(?<rest> .+)?|(?<n>[+-]\d+) (?<name>[a-z0-9-]+))$")] private static partial Regex Change();
+    public sealed record Effect(string Icon, Color Tint, string Name, string Value, string Rest, Color Tone);
 
-    /// <summary>
-    /// Splits a hint such as "Red loyalty +7, Gold loyalty -5" into its parts, so that each gets its icon and tone. The price is left out, because it has its own chips.
-    /// A hint in full sentences comes back empty and is shown as it is. Losses are those of this House, because some Houses and people take them harder.
-    /// </summary>
+    /// <summary>What an answer changes, each with its icon and tone. A hint in full sentences comes back empty and is shown as it is. See Events.Changes.</summary>
     public static List<Effect> Effects(EventOption o, House me)
     {
-        if (o.Hint.EndsWith('.')) return []; var list = new List<Effect>(); string wind = o.Hint.Contains("the quarrel") ? "rivals" : "mourning"; (string, double)[] paid = [("credits", o.Price.Credits), ("helium-3", o.Price.Helium), ("influence", o.Price.Influence)];
-        foreach (var part in o.Hint.Split(", "))
+        if (o.Hint.EndsWith('.')) return []; var list = new List<Effect>(); string wind = o.Hint.Contains("the quarrel") ? "rivals" : "mourning";
+        foreach (var (name, by, rest, caste) in Events.Changes(o, me))
         {
-            var m = Change().Match(part); if (!m.Success) { bool grave = part.StartsWith("never"), tie = part.StartsWith("the quarrel") || part.StartsWith("the feud"); list.Add(new(grave ? "warning" : tie ? wind : part.StartsWith("and time") ? "time" : "hidden", grave ? Ui.Bad : Ui.Dim, part[..1].ToUpper() + part[1..], "", "", Ui.Text)); continue; }
-            string name = m.Groups["name"].Value, n = m.Groups["n"].Value; if (paid.Any(p => p.Item1 == name && p.Item2 > 0 && n == $"-{p.Item2:0}")) continue;
-            bool up = n[0] == '+', rebels = name == "the Rising" || name == "The Rising"; double by = double.Parse(n, System.Globalization.CultureInfo.InvariantCulture); if (!up && name == "standing") by = -Balance.Shame(me.Id, -by); if (name == "Their loyalty") by = me.Circle.MinBy(p => p.Loyalty)?.Feels(by) ?? by; var caste = Enum.GetValues<Caste>().Cast<Caste?>().FirstOrDefault(c => name.StartsWith(c + " "));
-            list.Add(new(caste is { } c ? c.ToString()!.ToLowerInvariant() : rebels ? "rising" : name switch { "credits" => "credits", "helium-3" => "helium", "influence" => "influence", "standing" => "standing", "legions" => "legion", _ => "loyalty" },
-                caste is { } t ? Ui.Of(t) : rebels ? Ui.RebelRed.Lightened(.2f) : Ui.Dim, name[..1].ToUpper() + name[1..], $"{by:+0.#;−0.#}", m.Groups["rest"].Value, name.EndsWith("fear") ? Ui.Warn : up != rebels ? Ui.Good : Ui.Bad, by, caste));
+            if (by == 0) { bool grave = name.StartsWith("never"), tie = name.StartsWith("the quarrel") || name.StartsWith("the feud"); list.Add(new(grave ? "warning" : tie ? wind : name.StartsWith("and time") ? "time" : "hidden", grave ? Ui.Bad : Ui.Dim, name[..1].ToUpper() + name[1..], "", "", Ui.Text)); continue; }
+            bool rebels = name is "the Rising" or "The Rising"; list.Add(new(caste is { } c ? c.ToString().ToLowerInvariant() : rebels ? "rising" : name switch { "credits" => "credits", "helium-3" => "helium", "influence" => "influence", "standing" => "standing", "legions" => "legion", _ => "loyalty" },
+                caste is { } t ? Ui.Of(t) : rebels ? Ui.RebelRed.Lightened(.2f) : Ui.Dim, name[..1].ToUpper() + name[1..], $"{by:+0.#;−0.#}", rest, name.EndsWith("fear") ? Ui.Warn : by > 0 != rebels ? Ui.Good : Ui.Bad));
         }
         if (o.Echo != "") list.Add(new("time", Ui.Dim, "May come back to you", "", "", Ui.Text)); return list;
     }
