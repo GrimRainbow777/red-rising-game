@@ -21,6 +21,8 @@ public interface IMatch
     PlayerView? Fall { get; }
     /// <summary>Tells this match from every other one that is played on this computer.</summary>
     string Mark { get; }
+    /// <summary>What the Politico of this seat remembers. It stays on the player's side of the match, and nobody else ever sees it.</summary>
+    CounselMemory Memory(int seat);
 }
 
 /// <summary>What the menu shows about one save. Without a Config it cannot be opened, and Problem says why.</summary>
@@ -43,6 +45,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
     public PlayerView View(int seat) { Portrait.Cast(engine.S); return engine.View(seat); }
     public PlayerView? Fall { get; private set; }
     public string Mark => $"{engine.S.Config.Seed}";
+    public CounselMemory Memory(int seat) => minds.TryGetValue(seat, out var m) ? m : minds[seat] = new(); Dictionary<int, CounselMemory> minds = [];
     /// <summary>How far the tutorial has come, or null in every other match.</summary>
     public Lesson? Lesson => engine.S.Lesson;
     /// <summary>The tutorial prepares its lessons with this. No other match may be touched.</summary>
@@ -80,7 +83,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
         using (var f = FileAccess.Open(temp, FileAccess.ModeFlags.Write))
         {
             if (f == null) return "The save could not be written: " + FileAccess.GetOpenError();
-            f.StoreString(Save.Write(engine.S));
+            f.StoreString($"{Save.Write(engine.S)[..^1]},\"{Memories}\":{JsonSerializer.Serialize(minds, Words)}}}");
         }
         var err = DirAccess.RenameAbsolute(temp, path);
         if (err != Error.Ok) return "The save could not be written: " + err;
@@ -98,7 +101,13 @@ public sealed class LocalMatch(Engine engine) : IMatch
     }
 
     public static bool Exists(string name) => FileAccess.FileExists(PathOf(name));
-    public static LocalMatch Load(string name) { var e = new Engine(Save.Read(FileAccess.GetFileAsString(PathOf(name)))); return e.S.Houses.Any(h => h.Human) ? new(e) { Kept = e.S.Turn } : throw new InvalidDataException("Nobody plays in this save."); }
+    public static LocalMatch Load(string name) { string json = FileAccess.GetFileAsString(PathOf(name)); var e = new Engine(Save.Read(json)); return e.S.Houses.Any(h => h.Human) ? new(e) { Kept = e.S.Turn, minds = Minds(json) } : throw new InvalidDataException("Nobody plays in this save."); }
+    /// <summary>What every Politico at this computer remembers stands behind the match in the same file. A save from before there was any, or one with a damaged memory, begins with an empty one: the match itself is whole.</summary>
+    static Dictionary<int, CounselMemory> Minds(string json)
+    {
+        try { using var all = JsonDocument.Parse(json); return all.RootElement.TryGetProperty(Memories, out var x) && x.Deserialize<Dictionary<int, CounselMemory>>(new JsonSerializerOptions(Words) { RespectNullableAnnotations = true }) is { } m && m.Values.All(c => c != null) ? m : []; } catch (JsonException) { return []; }
+    }
+    const string Memories = "Counsel";
     public static void Delete(string name) => DirAccess.RemoveAbsolute(PathOf(name));
     public static LocalMatch NewLesson() => new(Tutorial.New());
     public static LocalMatch New(MatchConfig c) => new(Engine.NewMatch(c));
@@ -107,7 +116,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
     public static List<SaveInfo> Saves() => !DirAccess.DirExistsAbsolute(Folder) ? [] :
         [.. DirAccess.GetFilesAt(Folder).Where(f => f.EndsWith(".json")).Select(f => f[..^5]).Where(n => SafeName(n) == n).Select(Peek).OrderByDescending(s => s.When)];
 
-    static readonly JsonSerializerOptions Words = new() { Converters = { new JsonStringEnumConverter() } };
+    static readonly JsonSerializerOptions Words = new() { IncludeFields = true, NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals, Converters = { new JsonStringEnumConverter() } };
     /// <summary>Reads only the few values that a list shows. Skipping the rest is many times faster than opening the match, and still finds a file that was cut off.</summary>
     static SaveInfo Peek(string name)
     {

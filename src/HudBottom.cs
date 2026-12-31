@@ -18,6 +18,7 @@ public partial class HudOrders : GamePanel
         if (mine.Count > 1) { var b = head.Add(Kit.Button("Take all back", () => { Game.Say("ui_sweep", 5); orders.RemoveAll(mine.Contains); Game.Refresh(); }, tip: "Take back every order", look: RedRising.Look.Ghost)); b.FocusMode = FocusModeEnum.None; b.AddThemeFontSizeOverride("font_size", 14); foreach (var state in Kit.States) b.AddThemeStyleboxOverride(state, Kit.Shared("take back " + state, () => { var x = Ui.Box(new Color(1, 1, 1, state switch { "hover" => .1f, "pressed" => .17f, _ => 0 })); x.ContentMarginLeft = x.ContentMarginRight = 7; return x; })); }
         // The row never makes the panel wider: first everything moves a little closer, and then the bars alone say what is counted.
         bool Wide() => head.GetCombinedMinimumSize().X > GameScreen.OrdersWidth - 26; if (Wide()) head.AddThemeConstantOverride("separation", 8); if (Wide() && words != null && left > 0) words.Text = $"{left} of {Balance.Commands(v)} left";
+        if (Game.Politico.Here) col = Beside(col);
         if (v.Over || orders.Count == 0) { last = 0; if (v.Over) col.Add(Hud.Label("The match is over. You can still look around.", 16, Ui.Text)).Grow(true, true); else Hint(col); return; }
 
         scroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); var flow = scroll.Add(Kit.Flow(Gap)).Grow();
@@ -29,6 +30,14 @@ public partial class HudOrders : GamePanel
             if (!IsInstanceValid(s)) return; s.CustomMinimumSize = new(0, Math.Min(flow.GetCombinedMinimumSize().Y, Rows * (Tag + Gap) - Gap));
             Callable.From(() => { if (IsInstanceValid(s)) s.ScrollVertical = more ? 9999 : at; }).CallDeferred();
         };
+    }
+    const int Face = 32;
+    /// <summary>The Politico sits beside the orders, with a badge for what is still open. A click asks for counsel. Returns the column for everything else.</summary>
+    VBoxContainer Beside(Container col)
+    {
+        var p = Game.Politico; var open = p.Open.ToList(); var row = col.Add(Kit.Row(10)).Grow(true, true); var t = row.Add(new Tile(p.Council, Adviser.Hint + (open.Count > 0 ? $"\n{string.Join("\n", open.Take(4).Select(a => Adviser.Words(a.Title)))}{(open.Count > 4 ? $"\nand {open.Count - 4} more" : "")}" : ""), 0, 0)); t.SizeFlagsVertical = SizeFlags.ShrinkBegin; t.Body.Add(p.Face(Face));
+        if (open.Count > 0) { var n = t.Add(Hud.Count($"{open.Count}", Adviser.Tone(open.Max(a => a.Weight)))); n.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight); n.GrowHorizontal = GrowDirection.Begin; n.Position += new Vector2(5, -5); }
+        return row.Add(Kit.Col(8)).Grow(true, true);
     }
     /// <summary>One upright bar for each command, lit while it is left. Resting on it tells where they come from.</summary>
     Label Commands(Container row, int left)
@@ -44,6 +53,7 @@ public partial class HudOrders : GamePanel
     void Hint(Container col)
     {
         if (Game.Guide?.Shows("hint") == false) { col.Add(Hud.Label("What you plan for this turn stands here.", 16, Ui.Dim)).Grow(true, true); return; }
+        if (Game.Politico.First is { } best) { Line(col, Game.Politico.Icon(best), Ui.Accent, Adviser.Words(best.Text), Adviser.Words(best.Why), Game.Politico.Way(best) ?? Game.Politico.Council, Game.Politico.Brief(best)); return; }
         var v = Game.V; var worst = Enum.GetValues<Caste>().MinBy(c => v.Me.Mood(c).Hold); var state = v.Me.Mood(worst).Obedience; bool golds = v.Me.Mood(Caste.Gold).Obedience != Obedience.Willing; (string Icon, Color Ink, string Text, string More, Action Go)? hint = null;
         // Slow Golds stand in the way of the claim. The others can wait until they strike.
         void People(Caste c, string how) => hint = (c.ToString().ToLower(), Ui.Of(c), $"Your {c}s {how}.", "Win them back with a favor, or with fear.", () => Game.Get<HudColors>().Show(c));
@@ -78,12 +88,19 @@ public partial class HudOrders : GamePanel
         // Whoever cannot pay for three legions often sits on helium-3 without knowing that it is worth something.
         else if (Balance.SellPrice(v.Me) * v.Me.Helium >= 40) hint = ("helium", Ui.Accent, "You are short of credits.", "Luna buys your helium-3. Click here to sell some.", () => Game.Get<HudTop>().Trade());
         if (hint is not { } h) { var plain = col.Add(Kit.Col(-1)).Grow(true, true); plain.Alignment = BoxContainer.AlignmentMode.Center; plain.Add(Hud.Label("Nothing is planned yet.", 15, Ui.Text)); plain.Add(Hud.Label("Pick a province on the map, or a Color on the left.", 14, Ui.Dim)); return; }
-        var t = col.Add(new Tile(h.Go, "Show me", 11, 2, new Color(1, 1, 1, .055f))); t.SizeFlagsVertical = SizeFlags.ExpandFill; var row = t.Body.Add(Kit.Row(12)); row.Add(Kit.Icon(h.Icon, 24, h.Ink)); var say = row.Add(Kit.Col(-3)).Grow().Mid(); say.Add(Hud.Label(h.Text, 15, Ui.Text, Ui.Medium)); say.Add(Hud.Label(h.More, 14, Ui.Dim)); row.Add(new Chevron()).Mid();
+        Line(col, h.Icon, h.Ink, h.Text, h.More, h.Go);
+    }
+    /// <summary>One thing to do, and why. Next to the Politico there is less room, so a long line ends early and stands whole in the tooltip.</summary>
+    /// <param name="brief">What to say instead of a reason that is too long.</param>
+    void Line(Container col, string icon, Color ink, string text, string more, Action go, string? brief = null)
+    {
+        bool near = Game.Politico.Here; const int all = GameScreen.OrdersWidth - 26; int room = near ? all - Face - 10 - 16 - 20 - 9 - 12 - 9 : all - 22 - 24 - 24 - 12; var (one, two) = (Hud.Label(text, 15, Ui.Text, Ui.Medium), Hud.Label(more, 14, Ui.Dim)); bool Long(Label l) => l.GetCombinedMinimumSize().X > room; bool cut = Long(one) || Long(two); if (Long(two)) two.Text = brief ?? two.Text;
+        var t = col.Add(new Tile(go, cut ? $"{text}\n{more}\nClick to go there." : "Show me", near ? 8 : 11, 2, new Color(1, 1, 1, .055f))); t.SizeFlagsVertical = SizeFlags.ExpandFill; var row = t.Body.Add(Kit.Row(near ? 9 : 12)); row.Add(Kit.Icon(icon, near ? 20 : 24, ink)); var say = row.Add(Kit.Col(-3)).Grow().Mid(); foreach (var l in new[] { one, two }.Where(l => l.Text != "")) say.Add(Long(l) ? Adviser.Trim(l, room) : l); row.Add(new Chevron()).Mid();
     }
 
     Tile Make(Order o)
     {
-        bool answer = o.Kind == OrderKind.Answer; var price = Balance.PriceOf(Game.V.Me, o); const int most = GameScreen.OrdersWidth - 26 - 72;
+        bool answer = o.Kind == OrderKind.Answer; var price = Balance.PriceOf(Game.V.Me, o); int most = GameScreen.OrdersWidth - 26 - 72 - (Game.Politico.Here ? Face + 10 : 0);
         var t = new Tile(() => Look(o), $"{Game.About(o)}\nCost: {Kit.CostText(price)}", 0, 0, Ui.Silver); t.AddThemeStyleboxOverride("hover", Kit.Shared("tag", () => Ui.Box(Colors.White))); var r = t.Body.Min(0, Tag).Add(Kit.Pad(9, 0, 2, 0)).Add(Kit.Row(7)); r.Add(Kit.Icon(Game.IconOf(o), 18, Ui.Onyx));
         var text = r.Add(Hud.Label(Game.Describe(o), 16, Ui.Onyx, Ui.CondSemi)).Mid(); float wide = Ui.CondSemi.GetStringSize(text.Text, fontSize: 16).X; if (wide > most) { text.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; text.Min(most); }
         var x = r.Add(Kit.IconButton("undo", () => { if (answer) { Game.Say("ui_undo", 2); Game.Orders.Remove(o); Game.NextDecision(); } else Game.Cancel(o); }, answer ? "Answer differently" : "Take this order back", Tag - 2)).Mid(); x.FocusMode = FocusModeEnum.None; x.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Enabled;
