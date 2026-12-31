@@ -75,7 +75,13 @@ public partial class MapStage
             if (r.Satellite)
             {
                 int k = sats.FindIndex(s => s.Region == i); if (k < 0) { markPool.Add(m); continue; } var s = sats[k]; float size = s.Extent * s.Unit;
-                m.Spot = s.At; m.Vis = MapGeo.Ease(s.Pop * 1.4f - .4f); float under = i == GanymedeMoon ? s.Unit * 2.35f : s.Works != null ? size * 1.05f : size * 1.24f; m.At = i == Dockyards ? Above(s, size * 1.05f, m) : s.At + new Vector2(0, under + (View?.Regions[i].Forts > 0 ? 38 : 26)); if (surface && stacked) m.At = m.At.Lerp(s.At - new Vector2(size * 1.05f + m.Half + 14, 41), MapGeo.Ease(Unrolled));
+                m.Spot = s.At; m.Vis = MapGeo.Ease(s.Pop * 1.4f - .4f); float under = i == GanymedeMoon ? s.Unit * 2.35f : s.Works != null ? size * 1.05f : size * 1.24f; m.At = i == Dockyards ? Above(s, size * 1.05f, m) : s.At + new Vector2(0, under + (View?.Regions[i].Forts > 0 ? 38 : 26));
+                if (surface && stacked)
+                {
+                    m.At = m.At.Lerp(s.At - new Vector2(size * 1.05f + m.Half + 14, 41), MapGeo.Ease(Unrolled));
+                    // Above the flat map the line of its people would lie on the frame, so it stands a little higher, up to the line of the goals. Not where the map is so large that it lies under the whole mark.
+                    if (m.At.Y + m.Low * Size01(m) + 5 - FlatBox.Position.Y is > 0 and var deep) m.At.Y = Math.Max(m.At.Y - deep * MapGeo.Smooth(40, 24, deep) * MapGeo.Smooth(.6f, 1, Unrolled), Math.Min(m.At.Y, room.Position.Y + m.Top * Size01(m) - 10));
+                }
                 // Where a note covers its place below the moon, it stands beside it.
                 else if (i != Dockyards && Boxes(m) is var (badge, words) && lids.Where(x => x.On > 0 && badge.Merge(words).Intersects(x.Full)).Select(x => x.On).DefaultIfEmpty().Max() is > 0 and var on) m.At = m.At.Lerp(s.At + new Vector2(under + m.Side + 4, -8), MapGeo.Ease(on));
             }
