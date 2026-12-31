@@ -33,13 +33,14 @@ public static class Ui
     };
 
     static Font F(string n) => GD.Load<Font>($"res://assets/fonts/{n}.woff2");
-    /// <summary>The condensed cut has a space so narrow that a word runs into the number before it, so its space is a little wider here.</summary>
+    /// <summary>Archivo has a space so narrow that words run into each other in a small window, where a letter can only stand on a whole pixel. So its space is a little wider here, and that of the condensed cut even more.</summary>
+    static Font Plain(string weight) => new FontVariation { BaseFont = F("archivo-" + weight), SpacingSpace = 1 };
     static Font Narrow(string weight) => new FontVariation { BaseFont = F("archivo-condensed-" + weight), SpacingSpace = 2 };
     /// <summary>
     /// Title and Head are the lettering of the Golds, for names, windows, sections and headlines. It only has capitals. Everything else uses the plain faces,
     /// Cond is for numbers and tight labels, and Serif is the voice of the book: descriptions and what people say.
     /// </summary>
-    public static readonly Font Title = F("aureate-700"), Head = F("aureate-600"), Body = F("archivo-400"), Medium = F("archivo-500"), Semi = F("archivo-600"), Bold = F("archivo-700"),
+    public static readonly Font Title = F("aureate-700"), Head = F("aureate-600"), Body = Plain("400"), Medium = Plain("500"), Semi = Plain("600"), Bold = Plain("700"),
         Cond = Narrow("500"), CondSemi = Narrow("600"), CondBold = Narrow("700"), Serif = F("baskerville-400"), SerifItalic = F("baskerville-400-italic");
 
     static readonly Dictionary<string, Texture2D> icons = [];
@@ -78,6 +79,24 @@ public static class Ui
         var s = new StyleBoxFlat { BgColor = bg };
         s.SetContentMarginAll(pad); s.SetCornerRadiusAll(radius);
         if (border is { } b) { s.BorderColor = b; s.SetBorderWidthAll(width); }
+        if (thin) { Keep(s); if (Wide) Callable.From(() => Widen(s)).CallDeferred(); }   // whoever made it may still give it a line of its own
         return s;
+    }
+    /// <summary>
+    /// Whether lines of one pixel are drawn with two. In a window smaller than 1600 x 900 a line of one is thinner than a pixel, and without smooth edges it falls between two of them now and then. A frame would stand open.
+    /// </summary>
+    public static bool Wide { get; private set; }
+    /// <summary>How thick a line of one pixel is at the moment.</summary>
+    public static float Hair => Wide ? 2 : 1;
+    public static void Widen(bool on) { if (on == Wide) return; Wide = on; foreach (var l in lines.ToArray()) if (l.TryGetTarget(out var o)) Widen(o); }
+    /// <summary>A line that is a control of its own.</summary>
+    public static T Thin<T>(T c) where T : Control { if (thin && c is ColorRect && (c.CustomMinimumSize.X == 1 || c.CustomMinimumSize.Y == 1)) { Keep(c); if (Wide) Widen(c); } return c; }
+    static readonly bool thin = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility"; static readonly List<WeakReference<GodotObject>> lines = [];
+    static void Keep(GodotObject o) { if (lines.Count % 2000 == 1999) lines.RemoveAll(l => !l.TryGetTarget(out var x) || !GodotObject.IsInstanceValid(x)); lines.Add(new(o)); }
+    static void Widen(GodotObject o)
+    {
+        if (!GodotObject.IsInstanceValid(o)) return; int done = o.GetMeta("wide", 0).AsInt32(), now = 0; int Put(int i, float w) { if (Wide ? w == 1 : w == 2 && (done >> i & 1) == 1) { now |= Wide ? 1 << i : 0; return Wide ? 2 : 1; } now |= done & 1 << i; return (int)w; }
+        if (o is StyleBoxFlat s) for (int i = 0; i < 4; i++) s.SetBorderWidth((Side)i, Put(i, s.GetBorderWidth((Side)i))); else if (o is ColorRect c) { var m = c.CustomMinimumSize; c.CustomMinimumSize = new(m.X is 1 or 2 ? Put(0, m.X) : m.X, m.Y is 1 or 2 ? Put(1, m.Y) : m.Y); }
+        o.SetMeta("wide", now);
     }
 }

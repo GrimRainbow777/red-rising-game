@@ -60,7 +60,7 @@ public partial class GameScreen : Control
         modal = this.Add(new Control { Visible = false }).Fill();
         // Under a window or dialog, Tab must not reach the buttons of the panels.
         modal.VisibilityChanged += () => { layer.FocusBehaviorRecursive = modal.Visible ? FocusBehaviorRecursiveEnum.Disabled : FocusBehaviorRecursiveEnum.Inherited; Steer(); };
-        Resized += Room; Resized += FitWindow; Room(); Get<HudGoal>().Resized += Room;   // the plate of a claim is taller than the line it stands in for
+        layer.VisibilityChanged += Renew; Resized += Room; Resized += FitWindow; Room(); Get<HudGoal>().Resized += Room;   // the plate of a claim is taller than the line it stands in for
         if (Match.Lesson != null) Guide = new Guide(this);
         if (humans.Count > 1 && !V.Over) Dialogs.Handover(this, Seat, () => BeginTurn(Seat)); else BeginTurn(Seat);
         if (Guide != null) this.Add(Guide); else if (Notes = Hints.Wanted(this)) this.Add(new Hints(this));
@@ -76,8 +76,11 @@ public partial class GameScreen : Control
     {
         float right = RightWidth + Edge * 2, top = Math.Max(PanelTop + 20, Get<HudGoal>().Low + 10), high = Math.Max(200, Size.Y - top - BottomHeight - Edge * 2 - 34);
         Map.Clear = new Rect2(LeftWidth + Edge * 2, top, Math.Max(200, Size.X - LeftWidth - RightWidth - Edge * 4), high); city.Clear = new Rect2(Edge, top, Math.Max(200, Size.X - right - Edge), high);
-        bool tight = GetWindow().Size.X < Size.X * .8f; if (tight == Hud.Tight) return; Hud.Tight = tight; if (panels.Count > 0 && layer.Visible) foreach (var p in panels) p.Refresh();
+        bool tight = GetWindow().Size.X < Size.X * .8f; if (tight == Hud.Tight) return; Hud.Tight = tight; stale = true; Renew();
     }
+    /// <summary>The words of the panels are larger in a small window. Behind the HC or a film the panels are not built again before they come back.</summary>
+    void Renew() { if (!stale || !layer.Visible || panels.Count == 0) return; stale = false; foreach (var p in panels) p.Refresh(); }
+    bool stale;
 
     // ------------------------------------------------------------ down to a city and back
 

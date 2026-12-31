@@ -128,8 +128,8 @@ public partial class SidePanel : GamePanel
 
         // The badge hangs over the frame. What can be seen of it has always the same height, whatever air its own picture leaves around it.
         const int hang = 80, over = 30; var crest = OwnerBadge(owner, 90, region); var (crown, tip) = crest is TextureRect t ? Prospect.Span(t.Texture) : Pennon.Span; float badge = Math.Min(98, hang / (tip - crown)); var pin = view.Add(new Control { Size = new(badge, badge), Position = new(62 - badge / 2, low - over - badge * crown) }.Quiet()); pin.Add(crest).Fill();
-        // Long names get a smaller size, so that none is cut.
-        float room = GameScreen.RightWidth - 2 - left - 10; int size = 28; while (size > 18 && Ui.Title.GetStringSize(info.Name, fontSize: size).X > room) size--;
+        // Long names get a smaller size, so that they end where the words below them end.
+        float room = GameScreen.RightWidth - 2 - left - 18; int size = 28; while (size > 18 && Ui.Title.GetStringSize(info.Name, fontSize: size).X > room) size--;
         var name = view.Add(Kit.Label(info.Name, size, Ui.Text, Ui.Title)); name.Position = new(left - 1, low + 4); name.Size = new(room, 32);
         string whose = owner == V.Seat ? "Yours." : (owner == Region.Minor ? GameScreen.Upper(Lore.Holder(region)) : Game.OwnerName(region)) + "."; bool tight = Ui.Semi.GetStringSize(whose + info.Kind, fontSize: 15).X > room - 8;
         var line = Kit.Row(5); line.Add(Kit.Label(whose, 15, owner >= 0 ? Ui.Ink(Game.HouseOf(owner)) : owner == Region.Rebels ? Hud.Rebel : Ui.Text, tight ? Ui.CondSemi : Ui.Semi)); line.Add(Kit.Label(info.Kind, 15, Ui.Dim, tight ? Ui.Cond : Ui.Body)).Grow().TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;

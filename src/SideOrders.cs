@@ -200,7 +200,7 @@ public partial class SidePanel
         var b = box.Add(new RowButton(() => { rain = !open; march = null; Rebuild(); }, $"Iron Rain\nLegions fall from orbit in starShells, onto any province of the world where your fleet lies, and fight {RainBonus} better.\nThe fleet then needs several turns to refit." + (ready ? "" : "\n!" + no), height: open && ready ? 38 : 50) { Disabled = !ready && lacks == 0 });
         b.AddThemeStyleboxOverride("normal", new StyleBoxEmpty()); b.AddThemeStyleboxOverride("disabled", new StyleBoxEmpty()); b.Row.Add(Kit.Icon("rain", 24, ready ? Ui.Bad : Ui.Mute)); var text = b.Row.Add(Kit.Col(-1).Quiet()).Grow().Mid();
         if (streaks != null) { b.MouseEntered += () => streaks.Fall(true); b.MouseExited += () => streaks.Fall(false); }
-        text.Add(Kit.Label("Iron Rain", 16, ready ? Ui.Text : Ui.Dim, Ui.Semi)); if (!open || !ready) text.Add(Kit.Label(!ready && lacks > 1 ? $"{lacks} things are missing.{(open ? "" : " Click to see them.")}" : no ?? $"Drop from orbit and fight {RainBonus} better", 14, Ui.Dim, wrap: true));
+        text.Add(Kit.Label("Iron Rain", 16, ready ? Ui.Text : Ui.Dim, Ui.Semi)); if (!open || !ready) text.Add(Kit.Label(!ready && lacks > 1 ? $"{lacks} things are missing.{(open ? "" : " Click to see them.")}" : no ?? $"Drop and fight {RainBonus} better", 14, Ui.Dim, wrap: true));
         if (ready && !open && AllIn(rainFrom, region, OrderKind.IronRain) is double p) End(b.Row, $"{p * 100:0}%", 0, Tone(p), 23); if (ready || lacks > 0) b.Row.Add(new Chevron { Down = open });
         if (open && !ready)
         {

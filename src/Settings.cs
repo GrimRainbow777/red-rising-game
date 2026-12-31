@@ -52,9 +52,25 @@ public static class Settings
     static readonly bool simple = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility";
     /// <summary>
     /// The interface is drawn for 1600 x 900. In a window of another size a line of one pixel becomes one of 0.7 or 1.2, and would be gone in one place and twice as thick in the next.
-    /// Smooth edges for flat things keep all of them alike. Where a pixel stays a pixel, nothing needs them. The renderer for weak computers has none.
+    /// Smooth edges for flat things keep all of them alike. Where a pixel stays a pixel, nothing needs them. Low graphics only pay for them in a small window, where a line would be gone.
+    /// The renderer for weak computers has none. There a line gets twice its width in a small window.
     /// </summary>
-    public static void Fit() { if (screen == null) return; float k = screen.GetFinalTransform().Scale.X; Pointer.Fit(k); var want = level != Quality.Low && Math.Abs(k - MathF.Round(k)) > .01f ? Viewport.Msaa.Msaa4X : Viewport.Msaa.Disabled; if (screen.Msaa2D != want) screen.Msaa2D = want; }
+    public static void Fit()
+    {
+        if (screen == null) return; float k = screen.GetFinalTransform().Scale.X; Pointer.Fit(k); Letters((int)(k * 64)); bool even = Math.Abs(k - MathF.Round(k)) <= .01f; if (simple) { Ui.Widen(k < .99f); return; }
+        var want = even ? Viewport.Msaa.Disabled : level != Quality.Low ? Viewport.Msaa.Msaa4X : k < 1 ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled; if (screen.Msaa2D != want) screen.Msaa2D = want;
+    }
+    static readonly bool simple = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility";
+    /// <summary>
+    /// The engine keeps the letters of one window size together and throws them away with it. A 27 in a window of 1100 has as many pixels as a 22 in one of 1366, so the new words may take a letter from the old sheet, and a moment later white boxes stand in their place.
+    /// Once the size has settled, everything is drawn again from the new sheet.
+    /// </summary>
+    static void Letters(int now)
+    {
+        if (now == sheet) return; bool first = sheet == 0; sheet = now; if (first || screen!.GetTree() is not { } tree) return; tree.CreateTimer(.1).Timeout += () => { if (sheet == now) Again(tree.Root); };
+        static void Again(Node n) { if (n is CanvasItem c) c.QueueRedraw(); foreach (var x in n.GetChildren(true)) Again(x); }
+    }
+    static int sheet;
 
     /// <summary>The choices with their names and tooltips.</summary>
     public static readonly (Quality Level, string Name, string Tip)[] Graphics =

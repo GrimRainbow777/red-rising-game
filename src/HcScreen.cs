@@ -14,7 +14,7 @@ public partial class HcScreen : Control
     /// <summary>So long a story stays before the next one comes, in seconds.</summary>
     const float Stay = 13; const int Column = 354, Gap = 46, Top = 76, Foot = 26;
     public GameScreen Game = null!; HcFacts facts = null!; int day; List<Story> program = []; Story now = null!; bool runs = true; float clock; PlayerView? seen;
-    readonly HcBox box = new(); readonly Clockwork bar = new(); readonly Label name = Kit.Label("HC", 27, Ui.Text, Ui.Title), motto = Kit.Label("", 15, Ui.Dim), keys = Kit.Label("Arrow keys change channel and story", 13, Ui.Mute); readonly Control close; readonly HBoxContainer tabs = Kit.Row(0), days = Kit.Row(2); readonly VBoxContainer side = Kit.Col(10), feed = Kit.Col(6), orders = Kit.Col(0); readonly ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }; readonly PanelContainer truth = new();
+    readonly HcBox box = new(); readonly Clockwork bar = new(); readonly Label name = Kit.Label("HC", 27, Ui.Text, Ui.Title), motto = Kit.Label("", 15, Ui.Dim), keys = Hud.Label("Arrow keys change channel and story", 13, Ui.Mute); readonly Control close; readonly HBoxContainer tabs = Kit.Row(0), days = Kit.Row(2); readonly VBoxContainer side = Kit.Col(10), feed = Kit.Col(6), orders = Kit.Col(0); readonly ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }; readonly PanelContainer truth = new();
     PlayerView V => facts.V;
 
     public HcScreen() { close = Kit.IconButton("close", () => Game.CloseWindow(), "Close\nEsc", 36); MouseFilter = MouseFilterEnum.Stop; }
@@ -68,8 +68,13 @@ public partial class HcScreen : Control
     void Run(bool on) { runs = on; if (on) clock = 0; foreach (var r in feed.GetChildren().OfType<HcRow>()) r.Set(r.Story == now, r.Story.Channel == now.Channel, runs); }
     int First => Math.Max(1, V.Me.News.Count == 0 ? facts.Last : Math.Min(facts.Last, V.Me.News.Min(n => n.Turn)));
 
+    /// <summary>The window has become so small, or so large again, that the small words change their size.</summary>
+    void Reset() { tight = Hud.Tight; keys.AddThemeFontSizeOverride("font_size", Hud.Fine(13)); bar.QueueRedraw(); Tabs(); Feed(); Days(); Orders(); foreach (var r in feed.GetChildren().OfType<HcRow>()) r.Set(r.Story == now, r.Story.Channel == now.Channel, runs); }
+    bool tight = Hud.Tight;
+
     public override void _Process(double delta)
     {
+        if (tight != Hud.Tight && now != null) Reset();
         if (runs && !box.Turning && now != null) { clock += (float)delta; if (clock > Stay) { clock = 0; Show(program[(program.IndexOf(now) + 1) % program.Count]); } } bar.Set(runs ? clock / Stay : 0, runs); side.Modulate = new(1, 1, 1, 1 - .72f * box.Swing);
     }
     public override void _UnhandledKeyInput(InputEvent e)
@@ -87,8 +92,8 @@ public partial class HcScreen : Control
     void Tabs() { tabs.Clear(); foreach (var c in Hc.Channels) tabs.Add(new HcTab(c, c == now.Channel, Broadcast.Of(V, day).Count(s => s.Channel == c), () => Pick(c))).Grow(); }
     void Feed()
     {
-        feed.Clear(); scroll.ScrollVertical = 0; var news = Broadcast.Of(V, day); bool last = day == facts.Last; var head = feed.Add(Kit.Row(8)); head.Add(Kit.Label($"Turn {day}", 14, Ui.Text, Ui.Head)); head.Add(Kit.Label(news.Count == 0 ? "Nothing happened that anybody would show." : V.Over && last ? "How it ended" : last ? "New" : $"{facts.Last - day} {(facts.Last - day == 1 ? "turn" : "turns")} before", 14, Ui.Dim)).Grow(); feed.Add(Kit.Ticks(4)); bool between = false;
-        foreach (var s in program) { if (!between && !news.Contains(s)) { between = true; if (news.Count > 0) { feed.Add(Kit.Label("Between the news", 14, Ui.Dim)); } } feed.Add(new HcRow(s, news.Contains(s), () => Pick(s))); }
+        feed.Clear(); scroll.ScrollVertical = 0; var news = Broadcast.Of(V, day); bool last = day == facts.Last; var head = feed.Add(Kit.Row(8)); head.Add(Hud.Label($"Turn {day}", 14, Ui.Text, Ui.Head)); head.Add(Hud.Label(news.Count == 0 ? "Nothing happened that anybody would show." : V.Over && last ? "How it ended" : last ? "New" : $"{facts.Last - day} {(facts.Last - day == 1 ? "turn" : "turns")} before", 14, Ui.Dim)).Grow(); feed.Add(Kit.Ticks(4)); bool between = false;
+        foreach (var s in program) { if (!between && !news.Contains(s)) { between = true; if (news.Count > 0) { feed.Add(Hud.Label("Between the news", 14, Ui.Dim)); } } feed.Add(new HcRow(s, news.Contains(s), () => Pick(s))); }
     }
     /// <summary>One column for every turn that is still remembered, as high as its news weighed.</summary>
     void Days()
@@ -107,7 +112,7 @@ public partial class HcScreen : Control
         orders.Clear(); orders.Visible = Tells; if (!Tells) return; var v = V; var me = v.Me; var soon = Hud.Ahead(v, Game.Orders.Where(o => o.Kind != OrderKind.Screens)).Me; double risk = Balance.BendRisk(soon, v.RisingPublic), shame = Balance.Shame(me.Id, Balance.BendShame); string daily(double x) => $"{x * v.Pace:0.#}";
         var frame = orders.Add(new PanelContainer()); frame.AddThemeStyleboxOverride("panel", Kit.Shared("hc orders", () => { var g = Kit.Glass(12); g.ContentMarginTop = 11; return g; })); var col = frame.Add(Kit.Col(6)); var head = col.Add(Kit.Row(8)); head.Add(Kit.Label("Who owns the screens", 13, Ui.Text, Ui.Head)).Grow();
         var left = Checker.Left(v, Game.Orders); foreach (var (icon, n) in new[] { ("credits", left.Credits), ("influence", left.Influence), ("command", left.Command) }) { var x = head.Add(Kit.Row(3)).Tip($"You have {Math.Floor(n + 1e-6):0} {(icon == "command" ? n == 1 ? "command" : "commands" : icon)} left"); x.Add(Kit.Icon(icon, 15)); x.Add(Kit.Label($"{Math.Floor(n + 1e-6):0}", 15, Ui.Dim, Ui.CondSemi)).Quiet(); }
-        var (state, tone) = Broadcast.SignalOf(v) == Signal.Stolen ? ("The Rising has stolen the signal.", Ui.Bad) : me.Screens == "" ? ("Nobody. Each channel shows what sells.", Ui.Dim) : me.Screens == Balance.Black ? ($"Black until turn {me.ScreensUntil}.", Ui.Warn) : ($"Yours until turn {me.ScreensUntil}.", Ui.Good); col.Add(Kit.Label(state, 14, tone, Ui.Medium)).SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        var (state, tone) = Broadcast.SignalOf(v) == Signal.Stolen ? ("The Rising has stolen the signal.", Ui.Bad) : me.Screens == "" ? ("Nobody. Each channel shows what sells.", Ui.Dim) : me.Screens == Balance.Black ? ($"Black until turn {me.ScreensUntil}.", Ui.Warn) : ($"Yours until turn {me.ScreensUntil}.", Ui.Good); col.Add(Hud.Label(state, 14, tone, Ui.Medium)).SizeFlagsVertical = SizeFlags.ShrinkBegin;
         void Act(string title, string effect, string key, string tip, Color? tint = null) => col.Add(new HcOrder(Game, title, effect, new Order(OrderKind.Screens) { Key = key }, tip, tint));
         Act("Buy the channels", $"Standing +{daily(Balance.BoughtFame)} a turn for {Balance.BoughtTurns} turns\nGolds −{Balance.BoughtGold:0}", Balance.Buy, $"The news will admire you. Golds think that nobody should have to pay for it.\nIt also makes a bent story safer, and when the Rising steals the signal, your channels cut it off {Balance.StealCut * 100:0}% of the time.");
         Act("Bend this turn's story", $"Setbacks −{Balance.BendShare * 100:0}%, Coppers −{Balance.BendCopper:0}\n{risk * 100:0}% to be found out", Balance.Bend, $"Give this order before a risky turn. Whatever costs you standing and fear when the turn ends, an unjust war as much as a lost battle, costs {Balance.BendShare * 100:0}% less.\nWith a chance of {risk * 100:0}% the true pictures come out. Then you lose everything, and {shame:0.#} standing more. A cunning Politico and channels of your own make that less likely.\nIf nothing goes wrong this turn, you get the influence back.");
@@ -164,7 +169,7 @@ public partial class HcScreen : Control
         public void Set(float part, bool runs) { if (Math.Abs(part - this.part) < .0004f && runs == this.runs) return; (this.part, this.runs) = (part, runs); QueueRedraw(); }
         public override void _Draw()
         {
-            string say = runs ? "Space stops here" : "Stopped. Space goes on"; float w = Ui.Body.GetStringSize(say, fontSize: 13).X, end = Size.X - w - 26, y = Size.Y / 2; DrawString(Ui.Body, new(Size.X - w, y + 4.5f), say, fontSize: 13, modulate: Ui.Mute); float x = Size.X - w - 14;
+            string say = runs ? "Space stops here" : "Stopped. Space goes on"; int size = Hud.Fine(13); float w = Ui.Body.GetStringSize(say, fontSize: size).X, end = Size.X - w - 26, y = Size.Y / 2; DrawString(Ui.Body, new(Size.X - w, y + 4.5f), say, fontSize: size, modulate: Ui.Mute); float x = Size.X - w - 14;
             if (runs) { DrawRect(new(x, y - 4, 2.5f, 8), Ui.Dim); DrawRect(new(x + 5, y - 4, 2.5f, 8), Ui.Dim); } else DrawColoredPolygon([new(x, y - 4.5f), new(x + 8, y), new(x, y + 4.5f)], Ui.Dim); DrawRect(new(0, y - .5f, end, 1), Ui.Faint); DrawRect(new(0, y - 1, end * part, 2), Ui.Silver);
         }
     }
@@ -195,7 +200,7 @@ public partial class HcRow : RichButton
     public HcRow(Story s, bool news, Action pick)
     {
         Story = s; Pressed += pick; FocusMode = FocusModeEnum.None; CustomMinimumSize = new(0, 84); var pad = inside = this.Add(Kit.Pad(8, 8, 10, 8).Quiet()).Fill(); var row = pad.Add(Kit.Row(12).Quiet()); thumb = row.Add(new Thumb(s)).Quiet().Min(121, 68); thumb.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        var col = row.Add(Kit.Col(1).Quiet()).Grow(); head = col.Add(Kit.Label(s.Headline, 15, Ui.Text, Ui.Semi, true)).Quiet(); head.MaxLinesVisible = 3; head.AddThemeConstantOverride("line_spacing", 0); bool plain = s.Plain != "" && !s.Headline.EndsWith(s.Plain); place = col.Add(Kit.Label(plain ? s.Plain : Hc.Place(s), 14, Ui.Dim, wrap: true)).Quiet(); place.MaxLinesVisible = 2; place.AddThemeConstantOverride("line_spacing", 0); place.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        var col = row.Add(Kit.Col(1).Quiet()).Grow(); head = col.Add(Hud.Label(s.Headline, 15, Ui.Text, Ui.Semi, true)).Quiet(); head.MaxLinesVisible = 3; head.AddThemeConstantOverride("line_spacing", 0); bool plain = s.Plain != "" && !s.Headline.EndsWith(s.Plain); place = col.Add(Hud.Label(plain ? s.Plain : Hc.Place(s), 14, Ui.Dim, wrap: true)).Quiet(); place.MaxLinesVisible = 2; place.AddThemeConstantOverride("line_spacing", 0); place.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         if (s.Yours && news) { var mark = this.Add(new ColorRect { Color = Ui.Accent }.Quiet()); mark.Position = default; mark.SetAnchorsAndOffsetsPreset(LayoutPreset.LeftWide); mark.CustomMinimumSize = new(3, 0); mark.OffsetRight = 3; TooltipText = "This is about your House or your lands."; }
         pad.MinimumSizeChanged += Fit; Fit(); Set(false, true, true);
     }
@@ -227,7 +232,7 @@ public partial class HcDay : RichButton
     readonly int turn; readonly float load; readonly bool on;
     public HcDay() { }
     public HcDay(int turn, float load, bool on, string tip, Action pick) { (this.turn, this.load, this.on) = (turn, load, on); TooltipText = tip; Pressed += pick; FocusMode = FocusModeEnum.None; CustomMinimumSize = new(18, 46); foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"hcday {s} {on}", () => Ui.Box(on ? Ui.Silver : s is "hover" or "pressed" ? new Color(1, 1, 1, .12f) : Colors.Transparent))); }
-    public override void _Draw() { float h = 3 + 20 * MathF.Sqrt(load), y = 26, x = Size.X / 2; var ink = on ? Ui.Onyx : Ui.Text; if (load > 0) DrawRect(new(x - 4, y - h, 8, h), on ? ink : new(ink, .62f)); DrawRect(new(on ? 3 : 0, y, Size.X - (on ? 6 : 0), 1), new(ink, .35f)); DrawString(on ? Ui.CondBold : Ui.CondSemi, new(0, 41), $"{turn}", HorizontalAlignment.Center, Size.X, 13, on ? ink : Ui.Dim); }
+    public override void _Draw() { float h = 3 + 20 * MathF.Sqrt(load), y = 26, x = Size.X / 2; var ink = on ? Ui.Onyx : Ui.Text; if (load > 0) DrawRect(new(x - 4, y - h, 8, h), on ? ink : new(ink, .62f)); DrawRect(new(on ? 3 : 0, y, Size.X - (on ? 6 : 0), 1), new(ink, .35f)); DrawString(on ? Ui.CondBold : Ui.CondSemi, new(0, 41), $"{turn}", HorizontalAlignment.Center, Size.X, Hud.Fine(13), on ? ink : Ui.Dim); }
 }
 
 /// <summary>An order about the screens on one plate: what it is called and costs, and below it what it does, or why it cannot be given now.</summary>
@@ -240,8 +245,8 @@ public partial class HcOrder : RichButton
         bool planned = g.Orders.Contains(o); var price = Balance.PriceOf(g.V.Me, o); string? no = planned ? null : g.Why(o); Disabled = no != null; Pressed += () => { if (planned) g.Cancel(o); else g.Give(o); };
         TooltipText = planned ? title + "\nThis happens when you end the turn. Click to take the order back." : title + "\n" + effect.Replace("\n", ", ").TrimEnd('.') + ".\n" + tip + "\nCost: " + Kit.CostText(price) + (no == null ? "" : "\n!" + no); var line = tint ?? Colors.White;
         foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"hcorder {s} {planned} {tint}", () => planned ? Ui.Box(new Color(Ui.Accent, s == "hover" ? .26f : .16f), 0, Ui.Accent) : Ui.Box(new Color(1, 1, 1, s switch { "hover" => .1f, "pressed" => .16f, "disabled" => 0, _ => .03f }), 0, new Color(line, s switch { "hover" or "pressed" => .9f, "disabled" => .10f, _ => tint == null ? .26f : .45f }))));
-        var pad = inside = this.Add(Kit.Pad(11, 5, 11, 6).Quiet()).Fill(); var col = pad.Add(Kit.Col(-1).Quiet()); var top = col.Add(Kit.Row(8).Quiet()); top.Add(Kit.Label(title, 15, no != null ? Ui.Dim : planned ? Ui.Text : tint?.Lightened(.2f) ?? Ui.Text, Ui.Semi)).Quiet().Grow(); if (planned) top.Add(Kit.Icon("undo", 16, Ui.Accent)); else top.Add(Kit.Cost(price, g)).Mid();
-        col.Add(Kit.Label(planned ? "Planned. Click to undo." : no ?? effect.Replace("\n", ", "), 14, planned ? Ui.Accent : Ui.Dim, Ui.Cond, true)).Quiet(); pad.MinimumSizeChanged += Fit; Fit();
+        var pad = inside = this.Add(Kit.Pad(11, 5, 11, 6).Quiet()).Fill(); var col = pad.Add(Kit.Col(-1).Quiet()); var top = col.Add(Kit.Row(8).Quiet()); top.Add(Hud.Label(title, 15, no != null ? Ui.Dim : planned ? Ui.Text : tint?.Lightened(.2f) ?? Ui.Text, Ui.Semi)).Quiet().Grow(); if (planned) top.Add(Kit.Icon("undo", 16, Ui.Accent)); else top.Add(Kit.Cost(price, g)).Mid();
+        col.Add(Hud.Label(planned ? "Planned. Click to undo." : no ?? effect.Replace("\n", ", "), 14, planned ? Ui.Accent : Ui.Dim, Ui.Cond, true)).Quiet(); pad.MinimumSizeChanged += Fit; Fit();
     }
     void Fit() { if (inside != null) CustomMinimumSize = new(0, inside.GetCombinedMinimumSize().Y); }
 }

@@ -88,7 +88,7 @@ public partial class HudWorlds : GamePanel
         public override void _Draw()
         {
             // The words begin where the ring has already turned away under them, and still end before the name of the first world.
-            if (Kind is { } ring) DrawArc(at, R + 5, -1.2f, 1.2f, 40, ring, on ? 2 : 1.2f, true); DrawString(Ui.CondSemi, new(38, Names), "All worlds", fontSize: Hud.Fine(14), modulate: on || IsHovered() ? Ui.Text : Ui.Dim);
+            if (Kind is { } ring) DrawArc(at, R + 5, -1.2f, 1.2f, 40, ring, on ? 2 : 1.2f, true); DrawString(Ui.CondSemi, new(Hud.Tight ? 35 : 38, Names), "All worlds", fontSize: Hud.Fine(14), modulate: on || IsHovered() ? Ui.Text : Ui.Dim);
         }
         Color? Kind => on ? Ui.Accent : IsHovered() ? new(1, 1, 1, .7f) : null;
     }
