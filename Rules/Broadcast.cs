@@ -40,7 +40,7 @@ public static partial class Broadcast
         new("pell", "Lucien Pell", "Violet, your evening with the high families", "9a6bd8"),
         new("harrow", "Brann ti Harrow", "Gray, with the legions", "98a0aa"),
         new("flamma", "Dorian Flamma", "Pink, the voice of the Circuit", "f08cb4"),
-        new("lorne", "Perpetua ag Lorne", "Silver, the market report", "c8ced8"),
+        new("lorne", "Perpetua ag Hollen", "Silver, the market report", "c8ced8"),
         new("table", "The Evening Table", "Four guests, one opinion", "9a6bd8"),
         new("throne", "The Sovereign", "The daily address", "e6b84a"),
         new("helm", "The voice under the helm", "Stolen signal", "e0402e"),
