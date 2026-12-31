@@ -177,7 +177,7 @@ public partial class CityCamera : Camera3D
     }
     void Drag()
     {
-        var by = hand - last; last = hand; var (back, sure, steep) = Back(); var (right, ahead) = Axes; float k = deep * MathF.Tan(MapGeo.Rad(Fov) / 2), old = steep;
+        var by = hand - last; last = hand; var (back, sure, steep) = Back(); var (right, ahead) = Axes; float k = deep * MathF.Tan(MapGeo.Rad(Fov) / 2);
         var way = (right * -by.X - ahead * by.Y * (steep > .14f ? 1 / steep : Mathf.Lerp(2.5f, 7, MapGeo.Smooth(0, .14f, steep)))) * k; way = way.Lerp(back.LimitLength(way.Length() * 2 + away * .06f), sure).LimitLength(reach); var was = on; on = Within(on + way); firm = sure > .999f && on.DistanceSquaredTo(was + way) < 1e-4f; Stuck = by != default && on.DistanceTo(was) < way.Length() * .1f;
         float far = on.DistanceTo(was); Sink(away, far, far * Math.Clamp(steep * .5f, 0, .35f), 0);
     }
@@ -193,7 +193,7 @@ public partial class CityCamera : Camera3D
 #if DEBUG
     /// <summary>A camera that goes anywhere, for the pictures of the HC (Footage4Test.cs).</summary>
     public (Vector3 From, Vector3 At, float Wide, float Roll)? Eye4Test { get => own4Test; set { own4Test = value; foreach (var n in new[] { "move", "figure" }) CityParts.Look(n).SetShaderParameter("melting", value == null ? 40f : 0f); } } (Vector3 From, Vector3 At, float Wide, float Roll)? own4Test;
-    public Vector3? Held4Test => held; public bool Holds4Test => Holds; 
+    public Vector3? Held4Test => held; public bool Holds4Test => Holds;
     /// <summary>The view cannot go on: it is at the end of the city, or the eye has a wall behind it.</summary>
     public bool Edge4Test => on.DistanceTo(At == Plan.Stops[0] ? Plan.Centre : At.On) > At.Reach - 1 || close < .98f || At.Solid?.Invoke(Position + Basis.Z * 8) == true;
     public string More4Test => $"ground {ground:0} rise {Rise(away):0} lift {lift:0} floor {Floor(on):0} floor below the eye {Floor(Flat(Position)):0}{(held is { } h ? $" held {h:0} {(gripped ? "gripped" : "aimed")} {firm}" : "")}"; public float Close4Test => close;
