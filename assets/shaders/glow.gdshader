@@ -37,9 +37,9 @@ void fragment() {
 		float core = bell(y / (0.05 + 0.20 * x * x)) * x * x, glow = exp(-y * 4.2) * x * x * x * 0.7; float tip = (1.0 - x) * 2.0 * v_what.w, from = length(vec2(tip - 1.0, p.y)), head = exp(-from * from * 7.0) * smoothstep(1.0, 0.6, from);
 		light = (mix(v_tint.rgb, vec3(1.0, 0.90, 0.70), smoothstep(0.3, 0.95, core)) * core * (0.6 + 0.7 * heat) * 1.9 + v_tint.rgb * glow + mix(v_tint.rgb, vec3(1.0, 0.94, 0.8), 0.7) * head * 1.5) * smoothstep(1.0, 0.75, abs(p.y)) * smoothstep(0.0, 1.0, tip);
 	} else if (kind < 4.0) {
-		// Jet: the fire of an engine, from a to b.
-		float x = p.x * 0.5 + 0.5, y = abs(p.y), wide = mix(0.42, 0.10, x), flick = 0.86 + 0.14 * sin(TIME * 37.0 + seed * 5.0);
-		light = (v_tint.rgb * bell(y / (wide * 1.7)) + mix(v_tint.rgb, vec3(1.0), 0.8) * bell(y / (wide * 0.55)) * 1.8 * (1.0 - x)) * pow(1.0 - x, 1.7) * flick * smoothstep(0.0, 0.05, x) * smoothstep(1.0, 0.8, y);
+		// Jet: the fire of an engine, from a to b. It begins round and soft, because a straight edge would hang in space beside the bell.
+		float x = p.x * 0.5 + 0.5, y = abs(p.y), out_of = x * 2.0 * v_what.w - y * y * 0.9, wide = mix(0.42, 0.10, x), flick = 0.86 + 0.14 * sin(TIME * 37.0 + seed * 5.0);
+		light = (v_tint.rgb * bell(y / (wide * 1.7)) + mix(v_tint.rgb, vec3(1.0), 0.8) * bell(y / (wide * 0.55)) * 1.8 * (1.0 - x)) * pow(1.0 - x, 1.7) * flick * smoothstep(-0.1, 0.7, out_of) * smoothstep(1.0, 0.8, y);
 	} else if (kind < 5.0) {
 		// Fountain: jets of ice that rise from cracks and fade into space.
 		float x = p.x * 0.5 + 0.5, sum = 0.0;
