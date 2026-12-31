@@ -90,7 +90,7 @@ public static class Ships
 public partial class Fleet : Node3D
 {
     /// <summary>What a light looks like. The shader glow.gdshader draws them, and the order must be the same there.</summary>
-    public enum Glow { Star, Beam, Fire, Jet, Fountain, Blast, Smoke, Umbrella, Swing }
+    public enum Glow { Star, Beam, Fire, Jet, Fountain, Blast, Smoke, Umbrella, Swing, Ring }
 
     /// <summary>One list of instances that the graphics card draws at once.</summary>
     sealed class Crowd

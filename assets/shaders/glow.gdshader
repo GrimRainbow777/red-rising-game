@@ -20,6 +20,7 @@ void vertex() {
 	// The strip reaches past both ends by its width, except for those that start at a point.
 	vec2 p = VERTEX.xy; v_at = p; float grow = (kind > 2.5 && kind < 4.5) || kind > 6.5 ? 0.0 : wide;
 	VERTEX = round ? mid + (along * p.x + side * p.y) * wide : mix(a, b, p.x * 0.5 + 0.5) + along * p.x * grow + side * p.y * wide;
+	if (kind > 8.5) { vec3 axis = normalize(b - a), one = normalize(cross(axis, vec3(0.31, 0.95, 0.03))); VERTEX = a + (one * p.x + cross(axis, one) * p.y) * wide; round = true; }   // a ring lies in a plane of its own, with b on its axis
 	v_what = vec4(kind, INSTANCE_CUSTOM.xy, round ? 1.0 : (len * 0.5 + grow) / wide); v_tint = COLOR; NORMAL = vec3(0.0, 0.0, 1.0);
 }
 
@@ -58,9 +59,12 @@ void fragment() {
 		float x = p.x * 0.5 + 0.5, y = p.y, arch = 0.80 - 0.62 * y * y, rain = 0.6 + 0.6 * noise(vec2(atan(y, x) * 9.0 + seed, length(vec2(x, y)) * 7.0 - TIME * 0.9));
 		float shell = bell((x - arch) / 0.10) * smoothstep(1.0, 0.75, abs(y)), veil = smoothstep(arch + 0.04, arch - 0.35, x) * 0.28 * smoothstep(0.95, 0.4, abs(y)), stem = bell(y / (0.035 + 0.10 * x)) * smoothstep(arch, 0.0, x) * 1.3;
 		light = v_tint.rgb * (shell * 0.9 + veil + stem) * rain;
-	} else {
+	} else if (kind < 9.0) {
 		// Swing: a blade that the eye still sees where it was a moment ago. The tip is at a, and it has no hard line in it, so that many of them side by side become one sheet of light.
 		light = v_tint.rgb * bell(p.y * 2.1) * smoothstep(1.0, 0.7, abs(p.y)) * pow(0.5 - 0.5 * p.x, 1.2);
+	} else {
+		// Ring: a wave of sound, a thin circle around the way from a to b. How thin it is, is given in shares of its radius.
+		float off = (r - 0.9) / max(t, 0.001); light = (v_tint.rgb * bell(off * 0.8) * 0.8 + mix(v_tint.rgb, vec3(1.0), 0.6) * bell(off * 3.0) * 1.6) * smoothstep(1.0, 0.96, r);
 	}
 	// Light on light adds up to less in Forward+.
 	ALBEDO = paint(light * (OUTPUT_IS_SRGB ? 1.0 : 1.15), OUTPUT_IS_SRGB); ALPHA = cover;
