@@ -1,0 +1,237 @@
+"""The kit of the cities for the pictures that Blender renders: the models of assets/city/*.glb with their own surfaces (the sheet with 32 layers), as town_wall.gdshader shows them, but in light that bounces.
+
+put(model, x, y, z, yaw, size, tint, seed) places one. slab, block, bar and quad build with a surface of the sheet: marble ashlar gold palace curtain grid strip panel roof steel rust slum patch corrugated concrete shops armor vent tiles paving mosaic crops rock leaf pad lamp lampcool lampred paint cloth signs.
+x to the right, y away from the camera, z up, in meters. light(..) says once for all how dark it is and what color the House has.
+"""
+import json, math, pathlib, random, struct
+import bpy, numpy as np
+from mathutils import Matrix, Vector
+
+CITY = pathlib.Path(__file__).resolve().parents[2] / "assets/city"
+SURFACES = dict(marble=(0, 8, 8), ashlar=(1, 6, 6), gold=(2, 4, 4), palace=(3, 9, 11.2, 2, 2), curtain=(4, 14, 16, 8, 4), grid=(5, 14, 15, 4, 4), strip=(6, 16, 15, 4, 4), panel=(7, 14, 15, 4, 4), roof=(8, 12, 12), steel=(9, 8, 8), rust=(10, 6, 6), slum=(11, 13, 13, 4, 4), patch=(12, 13, 13, 4, 4), corrugated=(13, 4, 4), concrete=(14, 9, 9), shops=(15, 15, 4.6, 3, 1), armor=(16, 12, 12), vent=(17, 4, 4), tiles=(18, 5, 5), paving=(19, 8, 8), mosaic=(20, 12, 12), crops=(21, 9, 9), rock=(22, 14, 14), leaf=(23, 4, 4), pad=(24, 1, 1), lamp=(25, 4, 4), lampcool=(26, 4, 4), lampred=(27, 4, 4), paint=(28, 6, 6), cloth=(29, 4, 4), signs=(30, 12, 12, 4, 4), news=(31, 1, 1))
+WINDOWS = {3: (2, 2), 4: (8, 4), 5: (4, 4), 6: (4, 4), 7: (4, 4), 11: (4, 4), 12: (4, 4), 15: (3, 1), 30: (4, 4)}
+# How the picture is lit: night from 0 to 1, the share of windows with a light in them, their tint, the color of the House and its sign (a row and column of sigils.png or None).
+now = dict(night=0.0, awake=.42, lamp="ffc98a", owner="b8902e", cloth="8c1f1f", charge="d8a83c", power=1.0, dirt=1.0, wet=0.0)
+def light(**k): now.update(k)
+def lin(h): return tuple((c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4) for c in (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)))
+
+# ------------------------------------------------------------ sums inside a material
+
+class Val:
+    """A number or color inside a material, so that a surface reads like a sum."""
+    def __init__(s, t, o): s.t, s.o = t, o
+    def op(s, how, *a):
+        x = s.t.nodes.new("ShaderNodeMath"); x.operation = how
+        for i, v in enumerate((s,) + a):
+            if isinstance(v, Val): s.t.links.new(v.o, x.inputs[i])
+            else: x.inputs[i].default_value = v
+        return Val(s.t, x.outputs[0])
+    def __add__(s, b): return s.op("ADD", b)
+    def __sub__(s, b): return s.op("SUBTRACT", b)
+    def __mul__(s, b): return s.op("MULTIPLY", b)
+    def __truediv__(s, b): return s.op("DIVIDE", b)
+    __radd__ = __add__; __rmul__ = __mul__
+    def __rsub__(s, b): return (s * -1) + b
+    def floor(s): return s.op("FLOOR")
+    def fract(s): return s.op("FLOORED_MODULO", 1.0)
+    def above(s, b): return s.op("GREATER_THAN", b)
+    def most(s, b): return s.op("MAXIMUM", b)
+    def least(s, b): return s.op("MINIMUM", b)
+    def sin(s): return s.op("SINE")
+    def abs(s): return s.op("ABSOLUTE")
+    def pow(s, b): return s.op("POWER", b)
+    def is_(s, n): return s.op("COMPARE", float(n), .3)
+    def among(s, *n): r = s.is_(n[0]); return r if len(n) == 1 else r.most(s.among(*n[1:]))
+    def ramp(s, a, b, lo=0, hi=1):
+        x = s.t.nodes.new("ShaderNodeMapRange"); x.interpolation_type = "SMOOTHSTEP"; s.t.links.new(s.o, x.inputs["Value"])
+        for k, v in zip(("From Min", "From Max", "To Min", "To Max"), (a, b, lo, hi)): x.inputs[k].default_value = v
+        return Val(s.t, x.outputs[0])
+class Skin:
+    """A material that is being written."""
+    def __init__(s, name): s.m = bpy.data.materials.new(name); s.m.use_nodes = True; s.t = s.m.node_tree; s.n = s.t.nodes; s.b = s.n.get("Principled BSDF")
+    def v(s, o): return Val(s.t, o)
+    def color(s, c): x = s.n.new("ShaderNodeRGB"); x.outputs[0].default_value = (*(lin(c) if isinstance(c, str) else c), 1); return s.v(x.outputs[0])
+    def mix(s, f, a, b, how="MIX"):
+        x = s.n.new("ShaderNodeMix"); x.data_type = "RGBA"; x.blend_type = how
+        for i, q in ((0, f), (6, a), (7, b)):
+            if isinstance(q, Val): s.t.links.new(q.o, x.inputs[i])
+            else: x.inputs[i].default_value = q if i == 0 else (*(lin(q) if isinstance(q, str) else (q,) * 3 if not isinstance(q, tuple) else q), 1)
+        return s.v(x.outputs[2])
+    def times(s, a, b): return s.mix(1.0, a, b, "MULTIPLY")
+    def luma(s, c): x = s.n.new("ShaderNodeRGBToBW"); s.t.links.new(c.o, x.inputs[0]); return s.v(x.outputs[0])
+    def attr(s, name, out="Color"): x = s.n.new("ShaderNodeAttribute"); x.attribute_name = name; return s.v(x.outputs[out])
+    def split(s, c, how="XYZ"): x = s.n.new("ShaderNodeSeparate" + ("XYZ" if how == "XYZ" else "Color")); s.t.links.new(c.o, x.inputs[0]); return [s.v(o) for o in x.outputs[:3]]
+    def vec(s, *a):
+        x = s.n.new("ShaderNodeCombineXYZ")
+        for i, q in enumerate(a):
+            if isinstance(q, Val): s.t.links.new(q.o, x.inputs[i])
+            else: x.inputs[i].default_value = q
+        return s.v(x.outputs[0])
+    def image(s, img, at, how="Linear", wrap="REPEAT"): x = s.n.new("ShaderNodeTexImage"); x.image = img; x.interpolation = how; x.extension = wrap; s.t.links.new(at.o, x.inputs[0]); return s.v(x.outputs[0]), s.v(x.outputs[1])
+    def noise(s, at, scale=1, detail=4, bend=0, out=0, rough=.5):
+        x = s.n.new("ShaderNodeTexNoise"); x.inputs["Scale"].default_value = scale; x.inputs["Detail"].default_value = detail; x.inputs["Distortion"].default_value = bend; x.inputs["Roughness"].default_value = rough; s.t.links.new(at.o, x.inputs["Vector"]); return s.v(x.outputs[out])
+    def dice(s, at): x = s.n.new("ShaderNodeTexWhiteNoise"); x.noise_dimensions = "3D"; s.t.links.new(at.o, x.inputs["Vector"]); return s.v(x.outputs["Value"])
+    def place(s): x = s.n.new("ShaderNodeNewGeometry"); return s.v(x.outputs["Position"])
+    def up(s): x = s.n.new("ShaderNodeNewGeometry"); return s.split(s.v(x.outputs["Normal"]))[2]
+    def set(s, **k):
+        for name, q in k.items():
+            i = s.b.inputs[name.replace("_", " ")]
+            if isinstance(q, Val): s.t.links.new(q.o, i)
+            else: i.default_value = q
+        return s.m
+    def bump(s, high, strength=.3, deep=.02, under=None):
+        x = s.n.new("ShaderNodeBump"); x.inputs["Strength"].default_value = strength; x.inputs["Distance"].default_value = deep; s.t.links.new(high.o, x.inputs["Height"])
+        if under is not None: s.t.links.new(under.o, x.inputs["Normal"])
+        s.t.links.new(x.outputs[0], s.b.inputs["Normal"]); return s.v(x.outputs[0])
+
+# ------------------------------------------------------------ the surfaces of the sheet
+
+_looks = {}
+def _file(name, raw=False):
+    i = bpy.data.images.load(str(CITY / name), check_existing=True); i.alpha_mode = "CHANNEL_PACKED"
+    if raw: i.colorspace_settings.name = "Non-Color"
+    return i
+def wall():
+    """All of the sheet in one material: the layer comes with the face, the tint of the house and its dice with the object."""
+    if "wall" in _looks: return _looks["wall"]
+    s = Skin("kit_wall"); uv = s.n.new("ShaderNodeUVMap"); uv.uv_map = "uv"; u, v, _ = s.split(s.v(uv.outputs[0])); layer = (s.attr("layer", "Fac") + .01).floor(); row = (layer / 8).floor(); col = layer - row * 8
+    # Half a point of distance to the edge of a cell keeps the neighbours out.
+    k = .5 / 768; cu, cv = u.fract() * (1 - 2 * k) + k, v.fract() * (1 - 2 * k) + k; at = s.vec((col + cu) / 8, 1 - (row + cv) / 4); c, metal = s.image(_file("city_color.webp"), at); d, glass = s.image(_file("city_data.webp", True), at); nx, ny, rough = s.split(d, "Color")
+    info = s.n.new("ShaderNodeObjectInfo"); tint, seed = s.v(info.outputs["Color"]), s.v(info.outputs["Alpha"]); shade, dirt, glow, own = (lambda q: (*s.split(q, "Color"), s.attr("mark", "Alpha")))(s.attr("mark")); lamp = layer.above(23.5) * (1 - layer.above(27.5)); lamp = lamp.most(layer.among(30, 31))
+    soft = 1 - metal.most(glass * (1 - lamp)); gray = s.luma(c); bare = s.mix(soft * .55, c, s.vec(gray * 1.12, gray * 1.12, gray * 1.12)); far = .62 / 1.0
+    light_ = s.luma(tint) * .35 + .403; paint = s.mix(1.0, tint, s.vec(far / 1, far / 1, far / 1), "MULTIPLY"); paint = s.mix(1.0, paint, s.vec(light_, light_, light_), "DIVIDE"); col_ = s.mix(soft * .85, bare, s.times(bare, paint)); owner = s.times(s.color(now["owner"]), s.vec(gray * .8 + .35, gray * .8 + .35, gray * .8 + .35)); col_ = s.mix(own * .85, col_, owner)
+    # Rain and dust on the walls, and more of it near the ground.
+    p = s.place(); px, py, pz = s.split(p); stain = s.noise(s.vec((px + py) * .55, (px - py) * .55, pz * .16), .55, 6) ; col_ = s.times(col_, s.vec(*[(stain * .75 + .60) * now["dirt"] + (1 - now["dirt"])] * 3)); col_ = s.mix((dirt * stain * .6).least(.6) * (1 - lamp), col_, "4a4036")
+    grain = s.noise(p, 9, 5); shine = (rough + (grain - .5) * .22).most(.05)
+    # Windows: some have a light in them, each its own.
+    gu = sum((layer.is_(k) * n[0] for k, n in WINDOWS.items() if k != 30), layer * 0); gv = sum((layer.is_(k) * n[1] for k, n in WINDOWS.items() if k != 30), layer * 0); cell = s.vec((u * gu).floor() + (seed * 91).floor(), (v * gv).floor() + (seed * 53).floor(), layer); one = s.dice(cell); two = s.dice(s.vec((u * gu).floor() + 7.5, (v * gv).floor() + (seed * 71).floor(), layer + 3))
+    on = one.above(1 - now["awake"]) * gu.above(.5) * glass.ramp(.3, .6) * now["night"]; inside = s.noise(s.vec(u * gu * 1.0, v * gv * .6, one * 9), 2.6, 3).ramp(.25, .75, .35, 1.25); warm = s.mix(two * .7, now["lamp"], "ffcf94"); warm = s.mix(two.above(.90) * .8, warm, "a6d2ff"); shine_ = s.times(warm, s.vec(*[on * (two * two * 1.5 + .35) * inside * 1.6 * now["power"]] * 3))
+    lit = s.times(c, s.vec(*[lamp * glass * (.7 + 3.2 * now["night"]) * now["power"]] * 3)); lit = s.mix(layer.is_(27), lit, s.times(lit, (1.0, .10, .08))); own_glow = s.times(c, s.vec(*[glow * (.4 + 1.8 * now["night"]) * now["power"]] * 3))
+    e = s.mix(1.0, s.mix(1.0, shine_, lit, "ADD"), own_glow, "ADD"); col_ = s.mix(lamp, col_, s.times(col_, .4)); white = shade * .55 + .45; col_ = s.times(col_, s.vec(white, white, white))
+    b = s.n.new("ShaderNodeNormalMap"); b.uv_map = "uv"; b.inputs[0].default_value = .8; s.t.links.new(s.vec(nx, 1 - ny, 1.0).o, b.inputs[1]); s.bump(s.noise(p, 26, 4), .10, .006, s.v(b.outputs[0])); pane = glass * (1 - lamp) * (1 - metal)
+    wet = now["wet"]; shine = shine * (1 - wet) + (s.noise(p, .5, 5).ramp(.35, .6) * .30 + .05) * wet if wet else shine
+    _looks["wall"] = s.set(Base_Color=col_, Metallic=(metal * .9).most(pane * .25), Roughness=shine.least(1) * (1 - pane) + pane * .08, Emission_Color=e, Emission_Strength=1.0); return _looks["wall"]
+def flat(name, tint, rough=.7, metal=0, glow=0, weave=0, wear=.0, bumps=.0, size=1.0, through=0):
+    """A color with something to look at: weave = threads, wear = spots and scratches, bumps = dents, through = the share of light that shines through cloth."""
+    key = (name, tint, rough, metal, glow)
+    if key in _looks: return _looks[key]
+    s = Skin(name); p = s.v(s.n.new("ShaderNodeTexCoord").outputs["Object"]); c = s.color(tint); r = rough
+    if wear: spots = s.noise(p, 3 * size, 8, .4, rough=.65); c = s.mix(spots.ramp(.35, .75) * wear, c, s.times(c, .35)); c = s.mix(s.noise(p, .7 * size, 4).ramp(.45, .8) * wear * .6, c, s.times(c, 1.5)); r = (spots - .5) * .5 * wear + rough
+    if weave: x, y, z = s.split(p); high = (x * 900 / weave).sin() * (z * 900 / weave).sin() + (y * 900 / weave).sin(); s.bump(high + s.noise(p, 14, 3) * 3, .25, .002)
+    if bumps: s.bump(s.noise(p, 4 * size, 8, .3, rough=.62), min(1, bumps), .05 / size)
+    if through: s.set(Transmission_Weight=0.0); t = s.n.new("ShaderNodeBsdfTranslucent"); s.t.links.new(c.o, t.inputs[0]); mx = s.n.new("ShaderNodeMixShader"); mx.inputs[0].default_value = through; out = s.n["Material Output"]; s.t.links.new(s.b.outputs[0], mx.inputs[1]); s.t.links.new(t.outputs[0], mx.inputs[2]); s.t.links.new(mx.outputs[0], out.inputs[0])
+    s.set(Base_Color=c, Roughness=r, Metallic=metal)
+    if glow: s.set(Emission_Color=c, Emission_Strength=glow)
+    _looks[key] = s.m; return s.m
+def leaves():
+    if "leaf" in _looks: return _looks["leaf"]
+    s = Skin("kit_leaf"); uv = s.n.new("ShaderNodeUVMap"); uv.uv_map = "uv"; u, v, _ = s.split(s.v(uv.outputs[0])); c, a = s.image(_file("leaves.webp"), s.vec(u, 1 - v)); info = s.n.new("ShaderNodeObjectInfo"); c = s.times(c, s.mix(s.v(info.outputs["Alpha"]), "e8f0c8", "fff0c0")); c = s.times(c, s.vec(*[s.split(s.attr("mark"), "Color")[0] * .6 + .4] * 3))
+    t = s.n.new("ShaderNodeBsdfTranslucent"); s.t.links.new(s.times(c, (1.1, 1.2, .5)).o, t.inputs[0]); mx, my, tr = s.n.new("ShaderNodeMixShader"), s.n.new("ShaderNodeMixShader"), s.n.new("ShaderNodeBsdfTransparent"); mx.inputs[0].default_value = .35; s.set(Base_Color=c, Roughness=.55); L = s.t.links.new; L(s.b.outputs[0], mx.inputs[1]); L(t.outputs[0], mx.inputs[2]); L(a.above(.45).o, my.inputs[0]); L(tr.outputs[0], my.inputs[1]); L(mx.outputs[0], my.inputs[2]); L(my.outputs[0], s.n["Material Output"].inputs[0]); _looks["leaf"] = s.m; return s.m
+def pane(tint="dfe8ee", rough=.03):
+    if "glass" in _looks: return _looks["glass"]
+    s = Skin("kit_glass"); _looks["glass"] = s.set(Base_Color=(*lin(tint), 1), Roughness=rough, Transmission_Weight=.92, IOR=1.12); return s.m
+def flag():
+    """Cloth in the color of the House, with the golden sign of the Society on it."""
+    if "flag" in _looks: return _looks["flag"]
+    s = Skin("kit_flag"); uv = s.n.new("ShaderNodeUVMap"); uv.uv_map = "uv"; u, v, _ = s.split(s.v(uv.outputs[0])); p = s.place(); c = s.color(now["cloth"]); mark = (CITY.parent / "crests" / "society_mark.png")
+    if mark.exists(): i = bpy.data.images.load(str(mark), check_existing=True); i.alpha_mode = "CHANNEL_PACKED"; _, a = s.image(i, s.vec(u, 1 - v), wrap="CLIP"); c = s.mix(a * .95, c, now["charge"])
+    s.bump(s.noise(p, 7, 3), .3, .02); t = s.n.new("ShaderNodeBsdfTranslucent"); s.t.links.new(c.o, t.inputs[0]); mx = s.n.new("ShaderNodeMixShader"); mx.inputs[0].default_value = .30; s.set(Base_Color=c, Roughness=.62, Sheen_Weight=.3); L = s.t.links.new; L(s.b.outputs[0], mx.inputs[1]); L(t.outputs[0], mx.inputs[2]); L(mx.outputs[0], s.n["Material Output"].inputs[0]); _looks["flag"] = s.m; return s.m
+
+# ------------------------------------------------------------ the models
+
+_files = {}; _made = {}
+def _kit():
+    if not _files:
+        for f in CITY.glob("*.glb"):
+            if f.stem != "people": b = f.read_bytes(); n = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + n]); [_files.__setitem__(x["name"], (j, b[28 + n:], x["mesh"])) for x in j["nodes"] if "mesh" in x]
+    return _files
+def names(): return sorted(_kit())
+def _mesh(name, v, uv, layer, mark, faces, slot, mats, normals=None):
+    me = bpy.data.meshes.new(name); me.from_pydata(v.tolist(), [], faces.tolist()); loops = faces.ravel(); q = me.uv_layers.new(name="uv"); q.data.foreach_set("uv", uv[loops].astype(np.float32).ravel()); a = me.attributes.new("layer", "FLOAT", "POINT"); a.data.foreach_set("value", layer.astype(np.float32)); a = me.attributes.new("mark", "FLOAT_COLOR", "POINT"); a.data.foreach_set("color", mark.astype(np.float32).ravel())
+    for m in mats: me.materials.append(m)
+    me.polygons.foreach_set("material_index", slot.astype(np.int32)); me.polygons.foreach_set("use_smooth", [normals is not None] * len(faces))
+    if normals is not None: q = me.attributes.new("custom_normal", "FLOAT_VECTOR", "CORNER"); q.data.foreach_set("vector", (normals / np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-6))[loops].astype(np.float32).ravel())     # normals_split_custom_set falls over some ships
+    me.update(); return me
+def model(name):
+    if name in _made: return _made[name]
+    j, data, at = _kit()[name]; V, U, L, M, F, S, N = [], [], [], [], [], [], []; mats = []; o = 0
+    def acc(i): a = j["accessors"][i]; w = j["bufferViews"][a["bufferView"]]; c = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]; r = np.frombuffer(data, {5126: "<f4", 5123: "<u2", 5125: "<u4", 5121: "u1"}[a["componentType"]], a["count"] * c, w.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, c); return r / (65535 if a["componentType"] == 5123 else 255) if a.get("normalized") else r
+    for p in j["meshes"][at]["primitives"]:
+        kind = j["materials"][p["material"]]["name"] if "material" in p else "wall"
+        if kind == "glow": continue
+        q = p["attributes"]; a = acc(q["POSITION"]); V.append(a[:, [0, 2, 1]] * [1, -1, 1]); N.append(acc(q["NORMAL"])[:, [0, 2, 1]] * [1, -1, 1]); U.append(acc(q["TEXCOORD_0"])); L.append(acc(q["TEXCOORD_1"])[:, 0]); M.append(acc(q["COLOR_0"]).astype(float) if "COLOR_0" in q else np.ones((len(a), 4))); f = acc(p["indices"]).reshape(-1, 3).astype(int) + o; F.append(f); S.append(np.full(len(f), len(mats))); mats.append({"wall": wall, "leaf": leaves, "glass": pane, "flag": flag}.get(kind, wall)()); o += len(a)
+    _made[name] = _mesh(name, np.concatenate(V), np.concatenate(U), np.concatenate(L), np.concatenate(M), np.concatenate(F), np.concatenate(S), mats, np.concatenate(N)); return _made[name]
+def put(name, x, y, z=0, yaw=0, size=1, tint="d8d0c2", seed=None):
+    """yaw 0 shows the front to the camera. size is one number or three (across, deep, high)."""
+    o = bpy.data.objects.new(name, model(name)); bpy.context.scene.collection.objects.link(o); a, b, c = (size,) * 3 if not isinstance(size, tuple) else size; o.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Diagonal((a, b, c, 1)); o.color = (*lin(tint), seed if seed is not None else (x * .137 + y * .311 + z * .071) % 1); return o
+
+class Build:
+    """One mesh out of quads and boxes with surfaces of the sheet."""
+    def __init__(s, tint="d8d0c2", dirt=.3, own=0, glow=0): s.v, s.uv, s.l, s.m, s.f = [], [], [], [], []; s.tint, s.mark = tint, (1, dirt, glow, own)
+    def quad(s, a, b, c, d, surface, size=None, low=1):
+        """Corners against the clock as seen from outside, from the lower left one."""
+        k = SURFACES[surface]; w, h = size or ((Vector(b) - Vector(a)).length, (Vector(d) - Vector(a)).length); n = len(s.v)
+        if len(k) > 3 and surface != "signs": w, h = max(1, round(w / (k[1] / k[3]))) / k[3], max(1, round(h / (k[2] / k[4]))) / k[4]
+        else: w, h = w / k[1], h / k[2]
+        s.v += [a, b, c, d]; s.uv += [(0, 0), (w, 0), (w, -h), (0, -h)]; s.l += [k[0]] * 4; s.m += [(low, *s.mark[1:])] * 2 + [s.mark] * 2; s.f.append((n, n + 1, n + 2, n + 3))
+    def block(s, x, y, z, sx, sy, sz, surface, top=None, yaw=0):
+        """z is the foot of it, not the middle."""
+        t = math.radians(yaw); P = lambda a, b, c: (x + a * math.cos(t) - b * math.sin(t), y + a * math.sin(t) + b * math.cos(t), z + c); X, Y = sx / 2, sy / 2
+        for a, b, c, d in (((-X, -Y), (X, -Y), sx, 0), ((X, -Y), (X, Y), sy, 0), ((X, Y), (-X, Y), sx, 0), ((-X, Y), (-X, -Y), sy, 0)): s.quad(P(*a, 0), P(*b, 0), P(*b, sz), P(*a, sz), surface, (c, sz))
+        s.quad(P(-X, -Y, sz), P(X, -Y, sz), P(X, Y, sz), P(-X, Y, sz), top or surface); s.quad(P(-X, Y, 0), P(X, Y, 0), P(X, -Y, 0), P(-X, -Y, 0), top or surface); return s
+    def bar(s, a, b, wide, high, surface):
+        a, b = Vector(a), Vector(b); d = (b - a).normalized(); e = d.cross(Vector((0, 0, 1)) if abs(d.z) < .97 else Vector((1, 0, 0))).normalized() * wide / 2; u = e.cross(d).normalized() * high / 2; q = [-e - u, e - u, e + u, -e + u]
+        for i in range(4): p, t = q[i], q[(i + 1) % 4]; s.quad(tuple(a + p), tuple(b + p), tuple(b + t), tuple(a + t), surface)
+        s.quad(*[tuple(a + p) for p in q], surface); s.quad(*[tuple(b + p) for p in q[::-1]], surface); return s
+    def done(s, name="built", bevel=0):
+        me = _mesh(name, np.array(s.v, float), np.array(s.uv, float), np.array(s.l, float), np.array(s.m, float), np.array(s.f), np.zeros(len(s.f)), [wall()]); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o.color = (*lin(s.tint), .37)
+        if bevel: b = o.modifiers.new("w", "WELD"); b.merge_threshold = .0005; b = o.modifiers.new("b", "BEVEL"); b.width = bevel; b.segments = 2; b.limit_method = "ANGLE"
+        return o
+def slab(x0, x1, y0, y1, z, surface, tint="d8d0c2", dirt=.2): b = Build(tint, dirt); b.quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z), surface); return b.done()
+def block(x, y, z, sx, sy, sz, surface, tint="d8d0c2", yaw=0, top=None, bevel=.015): return Build(tint).block(x, y, z, sx, sy, sz, surface, top, yaw).done("block", bevel)
+
+# ------------------------------------------------------------ sky, smoke and small things
+
+def sky(high, low, sun=None, tint="ffe0b0", glow=1.0, clouds=0.0, cloud="ffffff", shade="8088a0", power=1.0, stars=0.0, seed=3.0, wide=.25, scale=1.0):
+    """The sky as a world: high and low are its colors above and at the horizon, sun the way towards the sun. Clouds lie flat and grow smaller to the horizon."""
+    w = bpy.data.worlds.new("sky"); bpy.context.scene.world = w; w.use_nodes = True; s = Skin.__new__(Skin); s.t = w.node_tree; s.n = s.t.nodes; g = s.n.new("ShaderNodeTexCoord"); d = s.v(g.outputs["Generated"]); x, y, z = s.split(d); up = z.most(0.0); c = s.mix(up.ramp(-.05, .55).pow(.65), low, high)
+    if sun is not None:
+        k = Vector(sun).normalized(); near = (x * k.x + y * k.y + z * k.z).most(0.0); c = s.mix(near.pow(1 / wide * 12) * .55 * glow, c, tint); c = s.mix(1.0, c, s.times(s.color(tint), s.vec(*[(near.pow(420) * 3 + near.pow(60) * .5) * glow] * 3)), "ADD")
+    if stars: q = s.n.new("ShaderNodeTexVoronoi"); q.inputs["Scale"].default_value = 190; s.t.links.new(d.o, q.inputs["Vector"]); f = s.v(q.outputs["Distance"]).ramp(.075, .01) * s.dice(s.v(q.outputs["Color"])).pow(6) * stars * up.ramp(.02, .25); c = s.mix(1.0, c, s.vec(f, f, f), "ADD")
+    if clouds:
+        flat_ = s.vec(x / (up + .09) * scale, y / (up + .09) * scale, seed); body = s.noise(flat_, .55, 9, .25, rough=.60); thick = body.ramp(.66 - .30 * clouds, .86 - .22 * clouds); edge = s.noise(s.vec(x / (up + .09) * scale + .06, y / (up + .09) * scale + .03, seed), .55, 9, .25, rough=.60); lit = (body - edge) * 6 + .5
+        c = s.mix(thick * up.ramp(.0, .10) * .92, c, s.mix(lit.ramp(.1, .9), shade, cloud))
+    b = s.n["Background"]; s.t.links.new(c.o, b.inputs[0]); b.inputs[1].default_value = power; return w
+def smoke(x, y, z, wide, high, density=1.0, tint="8a8078", seed=1, lean=(0, 0), soft=1.0, glow=None):
+    """A column or a cloud of smoke as a real volume, so that fire lights it from inside and no edge can show."""
+    s = Skin("air_smoke"); s.n.remove(s.b); p = s.v(s.n.new("ShaderNodeTexCoord").outputs["Object"]); a, b, c = s.split(p); a, b = a - c * lean[0], b - c * lean[1]; up = c + .5; far = (a * a + b * b).pow(.5) * 2; body = far.ramp(1.0, .25) * up.ramp(0, .06) * up.ramp(1, .55); size = high / wide; n = s.noise(s.vec(a * 2.2 + seed, b * 2.2, up * 2.2 * size * .8), 1.25, 8, .5, rough=.62); f = (body * 1.15 + n * soft - .72 * soft).ramp(.05, .55) * density
+    v = s.n.new("ShaderNodeVolumePrincipled"); v.inputs["Color"].default_value = (*lin(tint), 1); v.inputs["Anisotropy"].default_value = .25; s.t.links.new(f.o, v.inputs["Density"])
+    if glow: v.inputs["Emission Color"].default_value = (*lin(glow[0]), 1); s.t.links.new((f * up.ramp(.35, 0) * glow[1]).o, v.inputs["Emission Strength"])
+    s.t.links.new(v.outputs[0], s.n["Material Output"].inputs["Volume"]); q = [(i, j, k) for i in (-.5, .5) for j in (-.5, .5) for k in (-.5, .5)]; me = bpy.data.meshes.new("smoke"); me.from_pydata(q, [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]); me.materials.append(s.m); o = bpy.data.objects.new("air_smoke", me); bpy.context.scene.collection.objects.link(o); o.location = (x, y, z + high / 2); o.scale = (wide, wide, high); return o
+def point(x, y, z, tint, watts, size=.1): d = bpy.data.lights.new("p", "POINT"); d.energy = watts; d.color = lin(tint); d.shadow_soft_size = size; o = bpy.data.objects.new("p", d); bpy.context.scene.collection.objects.link(o); o.location = (x, y, z); return o
+def ball(x, y, z, r, mat, squash=1.0, rings=16):
+    key = ("ball", mat.name, rings)
+    if key not in _made:
+        me = bpy.data.meshes.new("ball"); n = rings * 2; v = [(math.sin(math.pi * j / rings) * math.cos(math.tau * i / n), math.sin(math.pi * j / rings) * math.sin(math.tau * i / n), math.cos(math.pi * j / rings)) for j in range(rings + 1) for i in range(n)]; me.from_pydata(v, [], [(j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n) for j in range(rings) for i in range(n)]); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.materials.append(mat); _made[key] = me
+    o = bpy.data.objects.new("ball", _made[key]); bpy.context.scene.collection.objects.link(o); o.location = (x, y, z); o.scale = (r, r, r * squash); return o
+
+# ------------------------------------------------------------ crowds
+
+RACK = dict(Gold=("gold_officer gold_officer_f gold_lord gold_lady gold_lady", "17171d ece8de 17171d ece8de 6d1522 1c2c4e 23493c"), Silver=("silver_m silver_f", "3d4a5c 8e99a8 23272f b9c0ca 54465c"), Copper=("copper_m copper_f", "8a4d2c 6d3b22 9c6a44 54382c"), White=("white_m white_f", "f1ede2 e4ddcc f6f4ee"), Blue=("blue_m blue_f", "1f3f7a 2c5597 16294f 39649c"), Yellow=("yellow_m yellow_f", "e6dcae d8c27a efe9d2 c7a94c"), Green=("green_m green_f", "39633c 28472f 5f7f4a 3f5a50"),
+    Violet=("violet_m violet_f violet_f", "6b3a94 a24f8e 3f3a86 c08a3e 2f7f86"), Orange=("orange_m orange_f orange_m", "b8642a 8a5a34 c98a4a 5d6068"), Gray=("trooper trooper trooper_f", "5a5f66"), Brown=("brown_m brown_f", "8a6a48 6b4e35 a58a66 5c5a48"), Obsidian=("giant_m giant_f giant_black", "4a4038"), Pink=("pink_f pink_f pink_m", "d995a6 efd3d0 9c4560 c9a0c4 7f5a8c"), Red=("red_man red_woman red_wife red_man", "9a4a34 7d3a2c b0704a 6a5a4c"), Miner=("miner_m miner_f miner_m red_man", "6a4a3a 5a4436 74503c"), Child=("child_m child_f", "a8563c 6f7f8a b89a5a 7a8a5c"), Docker=("docker_m docker_f orange_m", "c2662a a35424 4d5a68"), Troops=("trooper trooper_f trooper", "3f434a"))
+
+# ------------------------------------------------------------ ships
+
+def ship(name, at, ahead, long, main="2a2e38", second="7a2020", trim="d0a040", power=1.0, up=(0, 0, 1), roll=0, jet=None):
+    """A ship of assets/ships: at its middle, so many meters long, its bow towards ahead."""
+    key = ("ship", name, main, second, trim, power)
+    if key not in _made:
+        b = (CITY.parent / "ships" / f"{name}.glb").read_bytes(); n = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + n]); data = b[28 + n:]; p = j["meshes"][next(x["mesh"] for x in j["nodes"] if x["name"] == "body")]["primitives"][0]
+        def acc(i): a = j["accessors"][i]; w = j["bufferViews"][a["bufferView"]]; c = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]; r = np.frombuffer(data, {5126: "<f4", 5123: "<u2", 5125: "<u4", 5121: "u1"}[a["componentType"]], a["count"] * c, w.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, c); return r / (65535 if a["componentType"] == 5123 else 255) if a.get("normalized") else r
+        q = p["attributes"]; v = acc(q["POSITION"])[:, [0, 2, 1]] * [1, -1, 1]; nn = acc(q["NORMAL"])[:, [0, 2, 1]] * [1, -1, 1]; col = acc(q["COLOR_0"]).astype(float); kind, mark = acc(q["TEXCOORD_1"]).T; f = acc(p["indices"]).reshape(-1, 3).astype(int); slot = np.floor(np.maximum(mark, 0) + .02); base = col[:, :3].copy()
+        for k, c, g in ((1, trim, 1.15), (2, main, 1.35), (3, second, 1.35)): base[slot == k] *= np.array(lin(c)) * g
+        base[kind < -1.5] = lin(second); lamp = kind > 1; blue = (kind > 4) & (col[:, 2] > col[:, 0]); glow = np.where(lamp, (kind - 1) * np.where(blue, 2.2 * power, 1.1), np.maximum(mark - slot, 0) * 1.5); base[lamp] = np.where((mark[lamp] < -.5)[:, None], np.array(lin(trim)), col[lamp][:, :3])
+        if ("shipskin",) not in _looks:
+            s = Skin("ship"); c = s.attr("mark"); g = s.attr("layer", "Fac"); uv = s.n.new("ShaderNodeUVMap"); uv.uv_map = "uv"; u, w_, _ = s.split(s.v(uv.outputs[0])); cell = lambda a, d: s.dice(s.vec((u * a).floor(), (w_ * d).floor(), 1.5)); one, two = cell(15, 30), cell(3.75, 7.5); dirt = s.noise(s.vec(u * 2.4, w_ * 19, 0), 1, 6); k = (one * .34 + .80) * (two * .36 + .80) * (dirt * .6 + .68); seam = ((u * 15).fract() - .5).abs().ramp(.47, .5).most(((w_ * 30).fract() - .5).abs().ramp(.47, .5)); k = k * (1 - seam * .45); c2 = s.times(c, s.vec(k, k, k)); s.bump(seam * -1 + one * .4, .25, .002); _looks[("shipskin",)] = s.set(Base_Color=c2, Roughness=one * .25 + .30, Metallic=.45, Emission_Color=c, Emission_Strength=g * 3)
+        _made[key] = _mesh(name, v, acc(q["TEXCOORD_0"]).astype(float), glow, np.c_[base, col[:, 3]], f, np.zeros(len(f)), [_looks[("shipskin",)]], nn)
+    o = bpy.data.objects.new(name, _made[key]); bpy.context.scene.collection.objects.link(o); d = Vector(ahead).normalized(); x = (-d).cross(Vector(up)).normalized(); m = Matrix((x, -d, x.cross(-d))).transposed(); m = Matrix.Rotation(math.radians(roll), 3, d) @ m; o.matrix_world = Matrix.Translation(at) @ m.to_4x4() @ Matrix.Scale(long, 4); return o
