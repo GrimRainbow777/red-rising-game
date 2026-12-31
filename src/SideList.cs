@@ -18,8 +18,8 @@ public partial class SidePanel
         void Sum(int n, string one, string many, string tip, bool last = false) => Column(sums, new Figure($"{n}", n == 1 ? one : many, tip, last: last));
         Sum(troops, "legion", "legions", $"Legions\nAll that stand in your provinces, {land.Sum(r => Free(r.Id))} of them without an order for this turn."); Sum(forts, "fort", "forts", "Forts\nAll that you have built or taken."); Sum(mines, "mine", "mines", "Mines\nAll that dig for you."); Sum(markets, "market", "markets", "Markets\nAll that trade for you.", true);
 
-        // Whatever went wrong last turn stands here, so that nobody has to look for the reason.
-        var told = V.Me.News.Where(n => n.Kind == NewsKind.Bad && n.Turn == V.Turn - 1).ToList();
+        // Whatever went wrong last turn stands here, so that nobody has to look for the reason. An order that came to nothing counts too, or legions would be home again without a word.
+        var told = V.Me.News.Where(n => (n.Kind == NewsKind.Bad || n.Tale?.Tag is "turned back" or "refund") && n.Turn == V.Turn - 1).ToList();
         // What only this House knows about a battle follows the news that everyone heard. Of a duel only the price stands here, the rounds are on the HC.
         // Fleets meet over a whole world, so no province may lend them its picture.
         int At(Happening x) => x.Kind == HappeningKind.Fleet ? -1 : x.Region;
@@ -72,12 +72,23 @@ public partial class SidePanel
         return V.Regions.Where(r => act && r.Owner != V.Seat && KindOf(r.Id) == Kind.Peace == peace && Game.Orders.All(o => o.Region != r.Id) && (!peace || Game.Why(new Order(OrderKind.DeclareWar) { House = r.Owner }) == null))
             .Select(r => (r.Id, Odds: Together(r.Id) ?? 0)).Where(x => x.Odds >= .6).OrderByDescending(x => x.Odds).ThenByDescending(x => Lore.Regions[x.Id].Credits).Take(3).ToList();
     }
+    /// <summary>Goes to a province of somebody else and opens what can be done there with words.</summary>
+    public void Call(int id) => Open(id, Tab.Talk);
+    /// <summary>A minor House that one more visit would win over, the richest province first. Null when there is none, or when the influence for it is missing.</summary>
+    public int? Friend() => V.Over ? null : V.Regions.Where(r => r.Owner == Region.Minor && r.Favor + Balance.CourtGain(V.Me, r.Id) >= Balance.CourtGoal && Game.Why(new Order(OrderKind.Court) { Region = r.Id }) == null).OrderByDescending(r => Lore.Regions[r.Id].Credits).Select(r => (int?)r.Id).FirstOrDefault();
+    /// <summary>The province that only a lack of helium-3 keeps from being taken, and how much all the legions next door would burn. Null when there is none, or when it would take longer than a few turns.</summary>
+    public (int Id, double Helium)? Thirst()
+    {
+        var (hands, _, fuel, _) = Checker.Left(V, Game.Orders); double soon = fuel + 3 * IncomeOf(V.Mine).Helium; if (V.Over || hands < 1) return null;
+        (int Id, double Helium)? Need(int r) { var send = V.Links(r).Where(x => V.IsMine(x) && Free(x) > 0).OrderByDescending(Free).Take(hands).Select(x => new Order(OrderKind.March) { From = x, Region = r, Amount = Free(x) }).ToList(); return Chance(new(OrderKind.March) { Region = r, Amount = send.Sum(o => o.Amount) }, Help(r)) >= .6 ? (r, send.Sum(o => Balance.PriceOf(V.Me, o).Helium)) : null; }
+        return V.Regions.Where(r => r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && Game.Orders.All(o => o.Region != r.Id)).Select(r => Need(r.Id)).Where(x => x is { } n && n.Helium > fuel && n.Helium <= soon).OrderBy(x => x!.Value.Helium).FirstOrDefault();
+    }
     /// <summary>The province of the player that is most likely to be lost, and to whom: to an enemy next door, or to its own people, when it is the seat of the player that is named. Null when none is in danger.</summary>
     public (int Id, int Foe)? Threat() => V.Mine.Select(r => (r.Id, Care: Care(r))).Where(x => x.Care is { Rank: < 1 }).OrderBy(x => x.Care!.Value.Rank).Select(x => ((int, int)?)(x.Id, x.Care!.Value.Foe)).FirstOrDefault();
     /// <summary>Why a province of the player needs care, worst first, or null when it does not.</summary>
     (double Rank, string Words, Color Tone, int Foe)? Care(RegionView r)
     {
-        if (V.Over) return null; int troops = Free(r.Id) + planned.Where(o => o.Region == r.Id && o.Kind is OrderKind.Recruit or OrderKind.March).Sum(o => o.Amount);
+        if (V.Over) return null; int troops = Free(r.Id) + Game.Orders.Where(o => o.Region == r.Id && o.Kind is OrderKind.Recruit or OrderKind.March).Sum(o => o.Amount);
         double guard = Balance.DefensePower(troops, r.Forts, Balance.TroopQuality(Soon) * Stand(r));
         var foe = V.Links(r.Id).Select(l => V.Regions[l]).Where(x => V.Rival(x.Owner)?.Relation == Relation.War).GroupBy(x => x.Owner).Select(g => (g.Key, Troops: g.Sum(x => x.Troops ?? 0), Odds: Balance.WinChance(g.Sum(x => x.Troops ?? 0) * Balance.KnownQuality(V.Rival(g.Key)!), guard))).OrderByDescending(x => x.Odds).FirstOrDefault();
         if (r.Rising >= Balance.UprisingFrom) return (0, "May rise up any turn", Ui.Bad, V.Seat);
