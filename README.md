@@ -1,6 +1,6 @@
 # Red Rising: Sovereign
 
-A turn-based game of politics and war for the Sovereign's seat. Version 0.8: eight worlds, up to 43 provinces with a living city in each, six Houses, the HC with its news, a tutorial match, and now sound and music.
+A turn-based game of politics and war for the Sovereign's seat. Version 0.85: eight worlds, up to 43 provinces with a living city in each, six Houses, the HC with its news, sound and music, a tutorial match, and now a mouse that holds what it takes and a Politico who speaks up.
 A private fan project set in the world of Red Rising, books 1 to 3 only. No characters from the books appear.
 
 ## Play it
@@ -42,7 +42,7 @@ A private fan project set in the world of Red Rising, books 1 to 3 only. No char
 **Mouse and view** on the title page and in the menu (Esc) sets the speed and the direction of the wheel, which way the view turns, whether the world rolls on when you throw it, how long flights take, and whether the camera follows the news in a replay.
 Films and the map are set in the menu: a film for every turn, only for new scenes, or never; and globe or flat map. If the game runs slowly, set Graphics to Medium or Low.
 **Sound** on the title page and in the menu sets how loud everything, the music, the effects and the ambience are.
-The match saves itself after every turn. Matches from version 0.5, 0.6 and 0.7 go on in 0.8. Older saves cannot be opened.
+The match saves itself after every turn. Matches from version 0.5, 0.6, 0.7 and 0.8 go on in 0.85. Older saves cannot be opened.
 
 ## Your Politico
 
@@ -52,6 +52,13 @@ The Politico of your House watches the others for you. They know what your House
 - **They give counsel:** press P. You hear where you stand, what threatens you, what every rival is up to, and what they would do now. One click gives those orders.
 - **They have a view:** in questions and windows a small portrait stands beside a line or two, and a small sign marks the answer that they would give.
 - **They are a person:** the less loyal they are, the less they tell you. While the office is empty, your steward tells you what everybody knows.
+
+## New in 0.85
+
+- **A hand on the worlds:** what you take hold of stays under the pointer, on a globe, between the worlds and in a city. The Solar System can be moved, turned and tilted.
+- **Shorter ways:** flights between worlds take about a second at most, the wheel leads from the Solar System down to a city and back without getting stuck, and a second click during a flight goes straight to the next world.
+- **Mouse and view:** a page of its own for the wheel, the turning of the view, rolling on and the length of flights.
+- **Your Politico speaks up:** they warn you of moves that threaten you, give counsel when you press P, and have a view on decisions, war, truces, bribes, reforms and your claim.
 
 ## New in 0.8
 

@@ -2,6 +2,30 @@
 
 Every finished version of the game, newest first. Each one is kept unchanged on a branch of its own, named `versions/` and its number.
 
+## 0.85: A steady hand, and a Politico who speaks up
+
+Branch `versions/0.85`. Two wishes from playing: moving between the worlds felt clunky, and the Politico had too little to say. The rules and the computer Houses are those of 0.8.
+
+**The mouse and the way between the worlds**
+
+- **The left button holds what is under the pointer,** everywhere: the ground of a globe, the space between the worlds, the flat map and the streets of a city. In the Solar System and in the cities the buttons have changed places: left moves, right turns
+- **The Solar System is a place to move in:** drag it, turn it around the Sun, tilt it, and zoom towards any world. It stays as you left it, and 0 brings the usual view back
+- **The wheel** leads from the Solar System to a world and down to a city and back, always towards the pointer, slowly or quickly turned alike
+- **Flights** take half a second to about one second, can be sent elsewhere on the way, and can be made quick or left out
+- **In a replay** you can take over the camera without ending it
+- **Mouse and view,** a new page on the title page and in the menu: speed and direction of the wheel, the way the view turns, rolling on, flights, and whether the camera follows the news
+- **New keys:** + and - for nearer and farther, Q and E to turn the view in a city
+
+**Your Politico**
+
+- **Warnings:** when the HC shows a move of another House that threatens you, they say beside it what it means for you. After the news they bring you the one matter that counts most, with what can be done about it
+- **Counsel:** press P or click their portrait above the orders. They tell you where you stand, what threatens you, what each rival is up to, and what they would do now, and one click gives those orders. Every order can still be taken back
+- **A view on decisions:** a line and a small mark in questions, and a word on war, truces, bribes, guests, duels, reforms and your claim
+- **They are a person:** their skill decides how far they see, and their loyalty how much they tell you. They know only what your House can see
+- **You decide how often:** always, only when it is urgent, or only when you ask
+
+Matches saved with version 0.8, 0.7, 0.6 or 0.5 go on in 0.85. Older ones cannot be continued.
+
 ## 0.8: Sound and music
 
 Branch `versions/0.8`. The game can be heard. The rules are those of 0.7.
