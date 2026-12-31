@@ -95,7 +95,7 @@ public partial class MapStage
             float a = s.Px > 0 && ink > 0 ? MapGeo.Ease(s.Pop) * ink * (trip == null ? 1 : 0) : 0; s.Hover = MapGeo.Damp(s.Hover, watched == s ? 1 : 0, 14, dt); s.Name.Visible = a > .02f; if (!s.Name.Visible) continue;
             // Below the place, or beside it when a province has written its own name there, and clear of the long gun and the ships that turn with it.
             var big = s.Name.Size; float gap = s.Px * 1.45f + 7; var below = new Vector2(-big.X / 2, s.Px * s.Below + 3); var off = Hidden(below) == 0 ? below : new[] { below, new Vector2(gap, -big.Y / 2), new Vector2(-gap - big.X, -big.Y / 2), new Vector2(-big.X / 2, -gap - big.Y) }.MinBy(Hidden);
-            float Hidden(Vector2 o) { var box = new Rect2(s.At + o, big); float sum = (box.Area - box.Intersection(room.Grow(8)).Area) * 2; foreach (var m in marks) if (m.Vis > .3f) { var (badge, words) = Boxes(m); sum += box.Intersection(badge).Area + box.Intersection(words).Area; } foreach (var c in chips) sum += box.Intersection(c.Box).Area; return sum; }
+            float Hidden(Vector2 o) { var box = new Rect2(s.At + o, big); float sum = (box.Area - box.Intersection(room.Grow(8)).Area) * 2; foreach (var m in marks) if (m.Vis > .3f) { var (badge, words) = Boxes(m); sum += box.Intersection(badge).Area + box.Intersection(words).Area; } foreach (var c in chips) sum += box.Intersection(c.Box).Area; return sum + box.Intersection(aside).Area; }
             var at = s.At - Origin + off; if (s.Info.Over != null) at.Y = Math.Min(at.Y, room.End.Y - 6 - Origin.Y); s.Name.Modulate = new(1, 1, 1, a * (.80f + .20f * s.Hover)); s.Name.Position = at.Round();   // never under the panels below
         }
     }

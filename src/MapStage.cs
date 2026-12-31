@@ -30,11 +30,14 @@ public partial class MapStage : Control
     public float LowLeft { get; set; }
     /// <summary>The place of a note that lies over the map for a while, on the canvas. Marks and names step out from under it.</summary>
     public Rect2 Aside { get; set; }
+    /// <summary>The same for the bar of a question that waits. A note counts first, and stands above the bar.</summary>
+    public Func<Rect2?>? Shelf { get; init; }
     Rect2 aside, asideFull; float asideOn;
     /// <summary>The note comes and goes, so the room it takes grows and shrinks from below, and the marks glide out of its way and back.</summary>
     void Dodge(float dt)
     {
-        float to = Aside.Size.X > 0 ? 1 : 0; if (to == 1 && asideFull != Aside) (asideFull, dirty) = (Aside, true); if (asideOn == to && !dirty) return; if (asideOn != to) dirty = true;
+        var lies = Aside.Size.X > 0 ? Aside : Shelf?.Invoke() is { } bar ? bar.GrowSide(Side.Bottom, 90) : default;   // from below a bar at the foot of the picture every mark gets out upwards
+        float to = lies.Size.X > 0 ? 1 : 0; if (to == 1 && asideFull != lies) (asideFull, dirty) = (lies, true); if (asideOn == to && !dirty) return; if (asideOn != to) dirty = true;
         asideOn = Mathf.MoveToward(asideOn, to, dt * 3.5f); float e = MapGeo.Ease(asideOn); aside = e <= 0 ? default : new(asideFull.Position + new Vector2(0, asideFull.Size.Y * (1 - e)), new(asideFull.Size.X, asideFull.Size.Y * e));
     }
     /// <summary>Menu mode: a slowly turning planet and nothing else.</summary>
