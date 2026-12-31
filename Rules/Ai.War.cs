@@ -1,7 +1,7 @@
 namespace RedRising.Rules;
 
 /// <summary>How a computer House uses its fleet, its champion and a lancer in waiting.</summary>
-sealed partial class Planner
+public sealed partial class Planner
 {
     /// <summary>The way to meet this fleet that promises most. A captured ship is worth a little risk, and only Houses with patient Golds talk to stokers.</summary>
     (double Odds, int Way) Approach(RivalView foe)

@@ -6,10 +6,10 @@ public readonly record struct Guard(int Master, int Heir, double Chance, bool Se
 // The Triumph, the Praetorian Guard, the screens, and the docks of Phobos.
 public static partial class Balance
 {
-    static Price CrownPrice(House me, Order o, Func<double, double> credits, double influence) => o.Kind switch
+    static Price CrownPrice(Order o, double size, double influence) => o.Kind switch
     {
-        OrderKind.Triumph => new(1, credits(TriumphPrice)),
-        OrderKind.Screens => o.Key switch { Buy => new(1, credits(ScreensPrice)), Bend => new(1, 0, 0, Math.Round(BendPrice * influence)), _ => new(1) },
+        OrderKind.Triumph => new(1, Math.Round(TriumphPrice * size)),
+        OrderKind.Screens => o.Key switch { Buy => new(1, Math.Round(ScreensPrice * size)), Bend => new(1, 0, 0, Math.Round(BendPrice * influence)), _ => new(1) },
         _ => new(1),
     };
 

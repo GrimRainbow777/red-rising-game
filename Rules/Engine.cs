@@ -7,10 +7,19 @@ namespace RedRising.Rules;
 public sealed partial class Engine
 {
     public GameState S { get; }
-    readonly Rng rng;
+    Rng rng;
     readonly double pace;
 
     public Engine(GameState state) { S = state; rng = new Rng(state.RngState); pace = Balance.Pace(state.Config); foreach (var h in S.Houses) Remember(h); }
+    /// <summary>An engine for a House that thinks ahead. It follows the same rules, but nobody hears of anything, and orders are not checked a second time.</summary>
+    public Engine(GameState state, bool quiet) : this(state) => this.quiet = quiet;
+    readonly bool quiet;
+    /// <summary>
+    /// The same with dice of its own for every part of a turn and for every battle. Two plans that are played on from the same position then meet the same luck, and differ only by what they do.
+    /// </summary>
+    public Engine(GameState state, ulong dice) : this(state, true) => this.dice = dice;
+    readonly ulong dice;
+    void Throw(int part) { if (dice != 0) rng = new Rng(new Rng(dice ^ (ulong)(S.Turn * 1024 + part)).Next()); }
 
     // ---------------------------------------------------------------- setup
 
@@ -81,12 +90,15 @@ public sealed partial class Engine
     static string Place(int r) => Lore.InText(r);
     IEnumerable<Region> Held(House h) => S.Regions.Where(r => r.Owner == h.Seat);
     IEnumerable<House> Alive => S.Houses.Where(h => h.Alive);
-    void Tell(House h, NewsKind k, string text, int region = -1, Tale? tale = null) => h.News.Add(new News(S.Turn - late, k, text, region) { Tale = tale, Nth = Nth(h, tale) });
-    void TellAll(NewsKind k, string text, int region = -1, Tale? tale = null) { if (tale != null) tale = tale with { Open = true }; foreach (var h in S.Houses) Tell(h, k, text, region, tale); }
+    void Tell(House h, NewsKind k, [System.Runtime.CompilerServices.InterpolatedStringHandlerArgument("")] ref Words text, int region = -1, Tale? tale = null) { if (!quiet) Tell(h, k, text.ToString(), region, tale); }
+    void TellAll(NewsKind k, [System.Runtime.CompilerServices.InterpolatedStringHandlerArgument("")] ref Words text, int region = -1, Tale? tale = null) { if (!quiet) TellAll(k, text.ToString(), region, tale); }
+    void Tell(House h, NewsKind k, string text, int region = -1, Tale? tale = null) { if (!quiet) h.News.Add(new News(S.Turn - late, k, text, region) { Tale = tale, Nth = Nth(h, tale) }); }
+    void TellAll(NewsKind k, string text, int region = -1, Tale? tale = null) { if (quiet) return; if (tale != null) tale = tale with { Open = true }; foreach (var h in S.Houses) Tell(h, k, text, region, tale); }
     /// <summary>1 while the next morning has begun but still belongs to the turn that is being told.</summary>
     int late;
     /// <summary>Marks a private line about the last public event.</summary>
-    Tale Own => new("own") { Event = S.Happenings.Count - 1 };
+    Tale Own => quiet ? Nothing : new("own") { Event = S.Happenings.Count - 1 };
+    static readonly Tale Nothing = new("");
     /// <summary>How often this House has heard of such a thing lately. Every match begins to count at another number, and the dice of the rules are not touched for it.</summary>
     int Nth(House h, Tale? t)
     {
@@ -97,9 +109,24 @@ public sealed partial class Engine
     /// <summary>Public news that the screen may also want to animate.</summary>
     void Show(HappeningKind kind, NewsKind news, string text, int region = -1, int from = -1, int attacker = -1, int defender = -1, bool success = true, ulong also = 0, Uprising mood = default, string detail = "", Tale? tale = null)
     {
-        tale ??= new(""); string more = tale.Detail != "" ? tale.Detail : mood != default ? mood.ToString().ToLowerInvariant() : detail;
+        if (quiet) return; tale ??= new(""); string more = tale.Detail != "" ? tale.Detail : mood != default ? mood.ToString().ToLowerInvariant() : detail;
         TellAll(news, text, region, tale with { Tag = kind.ToString().ToLowerInvariant(), By = attacker, On = defender, From = from, Won = success, Detail = more, Event = S.Happenings.Count });
         S.Happenings.Add(new Happening(S.Turn, kind, region, from, attacker, defender, success, text) { Also = also, Mood = mood, Detail = detail });
+    }
+    void Show(HappeningKind kind, NewsKind news, [System.Runtime.CompilerServices.InterpolatedStringHandlerArgument("")] ref Words text, int region = -1, int from = -1, int attacker = -1, int defender = -1, bool success = true, ulong also = 0, Uprising mood = default, string detail = "", Tale? tale = null)
+    {
+        if (!quiet) Show(kind, news, text.ToString(), region, from, attacker, defender, success, also, mood, detail, tale);
+    }
+    /// <summary>A sentence that is only put together when somebody will hear it. The compiler builds every $"..." for the news with it.</summary>
+    [System.Runtime.CompilerServices.InterpolatedStringHandler]
+    ref struct Words
+    {
+        System.Runtime.CompilerServices.DefaultInterpolatedStringHandler text;
+        public Words(int literal, int holes, Engine e, out bool heard) { heard = !e.quiet; text = heard ? new(literal, holes) : default; }
+        public void AppendLiteral(string s) => text.AppendLiteral(s);
+        public void AppendFormatted<T>(T x) => text.AppendFormatted(x);
+        public void AppendFormatted<T>(T x, string? format) => text.AppendFormatted(x, format);
+        public override string ToString() => text.ToStringAndClear();
     }
     /// <summary>What each order of this turn cost. By the time it is called off its price may be another one, because the fleet has moved.</summary>
     readonly Dictionary<Order, Price> paid = new(ReferenceEqualityComparer.Instance);
@@ -131,6 +158,7 @@ public sealed partial class Engine
     /// <summary>One line for all the setbacks of a turn, so that nobody has to guess why standing and fear fell.</summary>
     void TellSetbacks()
     {
+        if (quiet) return;
         foreach (var h in Alive.Where(h => shaken.ContainsKey(h.Seat)))
         {
             double fame = Math.Round(shamed.GetValueOrDefault(h.Seat)), fear = Math.Round(shaken[h.Seat]); if (fame + fear == 0) continue;
@@ -144,53 +172,65 @@ public sealed partial class Engine
 
     // ---------------------------------------------------------------- a turn
 
+#if PROBE
+    public static readonly SortedDictionary<string, (double Us, long Bytes)> Parts = []; public static int Laps;
+    long lapT, lapB; void Lap(string name) { long t = System.Diagnostics.Stopwatch.GetTimestamp(), y = GC.GetAllocatedBytesForCurrentThread(); if (quiet && lapT != 0) { var x = Parts.GetValueOrDefault(name); Parts[name] = (x.Us + System.Diagnostics.Stopwatch.GetElapsedTime(lapT, t).TotalMicroseconds, x.Bytes + y - lapB); } lapB = GC.GetAllocatedBytesForCurrentThread(); lapT = System.Diagnostics.Stopwatch.GetTimestamp(); }
+#else
+    [System.Diagnostics.Conditional("PROBE")] static void Lap(string name) { }
+#endif
     /// <summary>Resolves one turn. Illegal orders are dropped, so a faulty or dishonest client can't break the match.</summary>
     public void Resolve(IReadOnlyList<IReadOnlyList<Order>> submitted)
     {
-        if (S.Over) return;
+        if (S.Over) return; Lap("Outside");
+#if PROBE
+        Laps++;
+#endif
         S.Happenings.Clear(); paid.Clear(); shamed.Clear(); shaken.Clear(); infamy.Clear(); bent.Clear(); Survey();
         var orders = new List<(House H, Order O)>();
         foreach (var h in Alive)
         {
+            if (quiet) { foreach (var o in submitted[h.Seat]) orders.Add((h, o)); continue; }
             var view = View(h.Seat); var ok = new List<Order>();
             // No honest player needs more than this many orders. The limit keeps a broken client from stalling the host.
             foreach (var o in (h.Seat < submitted.Count ? submitted[h.Seat] ?? [] : []).Take(200))
                 if (o != null && Checker.Problem(view, ok, o) == null) ok.Add(o);
             orders.AddRange(ok.Select(o => (h, o)));
         }
-        // Pay first, using the prices each player was shown.
+        Lap("Start"); Throw(1); // Pay first, using the prices each player was shown.
         foreach (var (h, o) in orders)
         {
             var p = paid[o] = Balance.PriceOf(h, o);
             h.Credits = Math.Max(0, h.Credits - p.Credits); h.Helium = Math.Max(0, h.Helium - p.Helium); h.Influence = Math.Max(0, h.Influence - p.Influence); Toll(h, o);
         }
-        foreach (var h in S.Houses) h.News.RemoveAll(n => n.Turn < S.Turn - 12);
+        if (!quiet) foreach (var h in S.Houses) h.News.RemoveAll(n => n.Turn < S.Turn - 12);
 
-        AnswerDecisions(orders);
+        Lap("Pay"); Throw(2); AnswerDecisions(orders); Lap("AnswerDecisions"); Throw(3);
         rng.Shuffle(orders);
         foreach (var (h, o) in orders.Where(x => x.O.Kind == OrderKind.DeclareWar))
             DeclareWar(h, S.Houses[o.House], o.Choice == Balance.BreakTruce, both: orders.Any(x => x.O.Kind == OrderKind.DeclareWar && x.H.Seat == o.House && x.O.House == h.Seat));
-        foreach (var (h, o) in orders) Politics(h, o);
-        Fleets(orders);
-        March(orders);
-        Arrivals(orders);
-        TheRising();
-        Praetorians();
-        WholeWorlds();
-        Mornings();
-        Upkeep();
-        Docks();
-        Rests();
-        Claims();
-        Circles();
-        Lancers();
+        foreach (var (h, o) in orders) Politics(h, o); Lap("Politics"); Throw(4);
+        Fleets(orders); Lap("Fleets"); Throw(5);
+        March(orders); Lap("March"); Throw(6);
+        Arrivals(orders); Lap("Arrivals"); Throw(7);
+        TheRising(); Lap("TheRising"); Throw(8);
+        Praetorians(); Lap("Praetorians"); Throw(9);
+        WholeWorlds(); Lap("WholeWorlds"); Throw(10);
+        Mornings(); Lap("Mornings"); Throw(11);
+        Upkeep(); Lap("Upkeep"); Throw(12);
+        Docks(); Lap("Docks"); Throw(13);
+        Rests(); Lap("Rests"); Throw(14);
+        Claims(); Lap("Claims"); Throw(15);
+        Circles(); Lap("Circles"); Throw(16);
+        Lancers(); Lap("Lancers"); Throw(17);
         BendNews();
         TellSetbacks();
-        ScreensEnd();
-        CheckEnd();
+        ScreensEnd(); Lap("ScreensEnd"); Throw(18);
+        CheckEnd(); Lap("CheckEnd"); Throw(19);
         if (!S.Over) { S.Turn++; Oaths(); NewDecisions(); late = 1; ExpireTruces(); late = 0; }
-        S.RngState = rng.State; Count();
+        S.RngState = rng.State; Count(); Lap("Next"); Throw(20);
     }
+    /// <summary>Brings everything up to date that the end of a turn works out from the map: which docks and stations are open to whom, and what everybody holds. For a match that was only imagined.</summary>
+    public void Settle() { Survey(); int next = S.NextId; Docks(); Rests(); Survey(); S.NextId = next; }
     void Survey()
     {
         foreach (var h in S.Houses)
@@ -202,7 +242,7 @@ public sealed partial class Engine
     }
     void Count()
     {
-        S.History.Add(new(S.Turn, [.. S.Houses.Select(h => h.Seat).Append(Region.Rebels).Select(o => S.Regions.Count(r => r.Owner == o))]) { Standing = [.. S.Houses.Select(h => (int)h.Standing)] });
+        if (!quiet) S.History.Add(new(S.Turn, [.. S.Houses.Select(h => h.Seat).Append(Region.Rebels).Select(o => S.Regions.Count(r => r.Owner == o))]) { Standing = [.. S.Houses.Select(h => (int)h.Standing)] });
         Survey();
     }
 
@@ -224,7 +264,7 @@ public sealed partial class Engine
                 }
                 int choice = answer?.Choice ?? options.Length - 1; var (told, o) = (Events.Of(d.Key).Title, options[choice]);
                 // What another House or a discovery brings to the table has news of its own.
-                if (!Events.Brought(d.Key))
+                if (!quiet && !Events.Brought(d.Key))
                 {
                     string Said(string text) => Events.Fill(text, d, h, seat => NameOf(S.Houses[seat])); string label = Said(o.Label), hint = Said(o.Hint);
                     Tell(h, NewsKind.Info, $"{told}. {(answer == null ? "You gave no answer, so your House did what costs nothing" : "You decided")}: {char.ToLowerInvariant(label[0])}{label[1..]}. {Upper(hint)}.".Replace(" -", " −"), tale: new("choice") { Detail = d.Key, Sum = choice });
@@ -454,7 +494,7 @@ public sealed partial class Engine
 
     void Battle(House a, Region r, List<Order> columns)
     {
-        int n = columns.Sum(o => o.Amount);
+        Throw(100 + r.Id); int n = columns.Sum(o => o.Amount);
         bool rain = columns.Any(o => o.Kind == OrderKind.IronRain);
         if (r.Owner == a.Seat) { r.Troops += n; return; }
         var d = r.Owner >= 0 ? S.Houses[r.Owner] : null;
@@ -467,12 +507,13 @@ public sealed partial class Engine
         int oldOwner = r.Owner;
         // The fleet comes first, then the column with the most legions.
         int[] from = columns.OrderByDescending(o => o.Kind == OrderKind.IronRain).ThenByDescending(o => o.Amount).Select(o => o.From).Distinct().ToArray();
-        string defender = Lore.OwnerName(S, r.Owner, r.Id), start = Place(from[0]), all = from.Length == 1 ? start : $"{string.Join(", ", from[..^1].Select(Place))} and {Place(from[^1])},";
-        string how = rain ? $"An Iron Rain from {start} falls on {Place(r.Id)}: {NameOf(a)}" : $"Battle at {Place(r.Id)}: {NameOf(a)} attacks from {all} and";
+        string defender = quiet ? "" : Lore.OwnerName(S, r.Owner, r.Id), start = quiet ? "" : Place(from[0]), all = quiet ? "" : from.Length == 1 ? start : $"{string.Join(", ", from[..^1].Select(Place))} and {Place(from[^1])},";
+        string how = quiet ? "" : rain ? $"An Iron Rain from {start} falls on {Place(r.Id)}: {NameOf(a)}" : $"Battle at {Place(r.Id)}: {NameOf(a)} attacks from {all} and";
         int guard = r.Troops; string walls = r.Forts == 0 ? "" : r.Forts == 1 ? " and a fort" : $" and {r.Forts} forts";
         // Everyone hears who won. Only the two sides learn the numbers.
         void Report(bool won, string text, int fell, int lost, string rest = "")
         {
+            if (quiet) return;
             Show(rain ? HappeningKind.IronRain : HappeningKind.Battle, NewsKind.War, text, r.Id, from[0], a.Seat, oldOwner, won, from.Skip(1).Aggregate(0UL, (bits, f) => bits | 1UL << f));
             Tell(a, won ? NewsKind.Good : NewsKind.Bad, $"You sent {Legions(n)} against {(guard == 0 ? "an empty province" : walls == "" ? $"{guard}" : Legions(guard))}{(guard == 0 ? walls.Replace("and", "with") : walls)}, and lost {fell}.{(won ? "" : $" The defeat costs you {Balance.Shame(a.Id, Balance.DefeatShame):0.#} standing and {Balance.DefeatGray:0} Gray loyalty.")}", r.Id, Own);
             if (d != null) Tell(d, won ? NewsKind.Bad : NewsKind.Good, guard == 0 ? $"You had no legions there. {Legions(n)} marched in." : $"You had {Legions(guard)}{walls} against {n}, and lost {lost}.{rest}", r.Id, Own);
@@ -552,7 +593,7 @@ public sealed partial class Engine
         {
             if (rebelsBefore.Contains(r.Id)) { r.Rising = 100; if (rng.Chance(.35 * pace)) r.Troops++; continue; }
             var h = r.Owner >= 0 ? S.Houses[r.Owner] : null;
-            double g = Balance.RisingGrowth(h, r.Id, h == null ? 0 : held[h.Seat], easy, (double)S.Turn / S.Config.Turns, S.RisingPublic, claim, S.Links(r.Id).Count(rebelsBefore.Contains), S.Base >= 0, S.Rumor).Sum(x => x.By);
+            double g = Balance.RisingSum(h, r.Id, h == null ? 0 : held[h.Seat], easy, (double)S.Turn / S.Config.Turns, S.RisingPublic, claim, rebelsBefore.Count == 0 ? 0 : S.Links(r.Id).Count(rebelsBefore.Contains), S.Base >= 0, S.Rumor);
             r.Rising = Math.Clamp(r.Rising + g * pace, 0, 100);
         }
         foreach (var r in S.Regions.Where(r => !rebelsBefore.Contains(r.Id)).ToList())
@@ -606,11 +647,18 @@ public sealed partial class Engine
     {
         foreach (var h in S.Houses)
         {
+            if (quiet) { Ruled(h); continue; }
             var now = Lore.WorldsIn(S.Regions.Count).Where(w => S.Regions.Where(r => Lore.Regions[r.Id].World == w).All(r => r.Owner == h.Seat)).ToList();
             foreach (var w in now.Except(h.Worlds)) Show(HappeningKind.WorldTaken, NewsKind.Politics, $"{NameOf(h)} now holds every province of {Lore.Of(w).InText}.", S.Regions.First(r => Lore.Regions[r.Id].World == w).Id, attacker: h.Seat);
             foreach (var w in h.Worlds.Except(now)) if (h.Alive) Tell(h, NewsKind.Bad, $"You no longer hold every province of {Lore.Of(w).Name}. Its bonus is gone.", tale: new("world lost") { From = S.Regions.First(r => Lore.Regions[r.Id].World == w).Id });
             h.Worlds = now;
         }
+    }
+
+    /// <summary>The same without a word: which worlds this House holds alone, in the order of the provinces.</summary>
+    void Ruled(House h)
+    {
+        h.Worlds.Clear(); for (int i = 0; i < S.Regions.Count;) { var w = Lore.Regions[i].World; bool all = true; for (; i < S.Regions.Count && Lore.Regions[i].World == w; i++) all &= S.Regions[i].Owner == h.Seat; if (all) h.Worlds.Add(w); }
     }
 
     void Upkeep()

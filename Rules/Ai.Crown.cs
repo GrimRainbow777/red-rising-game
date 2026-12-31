@@ -1,7 +1,7 @@
 namespace RedRising.Rules;
 
 // How a computer House uses the Triumph, the screens and the docks, and how it keeps the Praetorians, or wins them.
-sealed partial class Planner
+public sealed partial class Planner
 {
     void Crown()
     {
@@ -32,7 +32,7 @@ sealed partial class Planner
     {
         bool near = held >= v.ClaimRegions - 2, watched = Wavering(me.Claiming) || Balance.GuardOf(v) is { Heir: var heir } && heir == v.Seat;
         double fame = (watched ? 70 : 0) + (near && me.Standing < Balance.ClaimStanding + 4 ? 45 : 0) + (v.RisingPublic ? 6 : 0) + .6 * Math.Max(0, 52 - me.Standing);
-        if (rest > 24 && fame > 12) Idea(fame, new Order(OrderKind.Screens) { Key = Balance.Buy });
+        if (rest > 24 && fame > 12) Idea(fame * lean.Screens, new Order(OrderKind.Screens) { Key = Balance.Buy });
         if (watched) foreach (var r in v.Rivals.Where(r => r.Alive && r.Circle.Serving(Office.Heir) is { } p && me.Holder(Office.Heir) is { } own && Balance.DuelChance(me.Id, own, r.Id, p) > .55)) Idea(55, new Order(OrderKind.Duel) { House = r.Seat, Choice = Balance.ToAYield, Stances = Fight(r.Circle.Serving(Office.Heir)) });
         int hot = mine.Count(r => r.Rising > 48); if (!gentle && hot >= 3 && hot * 3 >= held && me.Moods.Min(m => m.Hold) > Mood.Willing + Balance.BlackHurt) Idea(20 + 12 * hot, new Order(OrderKind.Screens) { Key = Balance.Black });
     }

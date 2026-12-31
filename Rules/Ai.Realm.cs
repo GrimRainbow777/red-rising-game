@@ -1,7 +1,7 @@
 namespace RedRising.Rules;
 
 /// <summary>What a computer House does in the dark: the mines, its guests, the hidden city and the Obsidians of the Southern Ice.</summary>
-sealed partial class Planner
+public sealed partial class Planner
 {
     /// <summary>How little a House cares about what is done below. House Telemanus and House Raa never do such things.</summary>
     double Cruel => me.Id switch { HouseId.Augustus => 1.5, HouseId.Julii => 1.1, HouseId.Lune => .8, HouseId.Bellona => .5, _ => 0 };

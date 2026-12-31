@@ -5,10 +5,11 @@ public sealed record RegionView(int Id, int Owner, int? Troops, int Forts, int M
 /// <param name="Crew">How content its Reds and Blues are, to the nearest 10, as told by informants in one of its provinces. Null when nobody reports from there.</param>
 /// <param name="Heat">How much blood lies between it and the player, from 0 to 100, and BloodWhy is what was done last. See Balance.BloodFeud.</param>
 /// <param name="Feuds">The seats of all Houses with which it has a blood feud. Everybody knows of those.</param>
+/// <param name="Stands">How it stands with each House, by seat, and the turns on which its truces end. Every declaration of war and every truce is told to everybody.</param>
 public sealed record RivalView(int Seat, HouseId Id, bool Alive, bool Human, double Standing, int Regions, Relation Relation, int TruceEnds,
     bool HasCause, bool Claiming, int ClaimTurns, int ClaimHold, World Orbit, IReadOnlyList<Person> Circle, IReadOnlyList<string> Reforms, IReadOnlyList<World> Worlds,
     int Prizes = 0, string Screens = "", int Obsidians = 0, bool Freed = false, bool Remembers = false, int Refit = 0, Person? Lancer = null, int? Crew = null,
-    double Heat = 0, string BloodWhy = "", IReadOnlyList<int>? Feuds = null, int Broken = 0)
+    double Heat = 0, string BloodWhy = "", IReadOnlyList<int>? Feuds = null, int Broken = 0, IReadOnlyList<Relation>? Stands = null, IReadOnlyList<int>? Ends = null)
 {
     /// <summary>There is a blood feud between this House and the player.</summary>
     public bool Feud => Heat >= Balance.BloodFeud;
@@ -61,17 +62,18 @@ public sealed class PlayerView
     public int Seat => Me.Seat;
     /// <summary>People from the circles of other Houses who live with this one, with the seat they come from.</summary>
     public IEnumerable<(RivalView From, Person Who)> Guests => Rivals.Where(r => r.Alive).SelectMany(r => r.Circle.Where(p => p.GuestOf == Seat).Select(p => (r, p)));
-    public RivalView? Rival(int seat) => Rivals.FirstOrDefault(r => r.Seat == seat);
-    public IEnumerable<RegionView> Mine => Regions.Where(r => r.Owner == Me.Seat);
+    public RivalView? Rival(int seat) { foreach (var r in Rivals) if (r.Seat == seat) return r; return null; }
+    public IReadOnlyList<RegionView> Mine => mine ??= [.. Regions.Where(r => r.Owner == Me.Seat)];
+    IReadOnlyList<RegionView>? mine; IReadOnlyList<World>? worlds;
     public bool IsMine(int region) => region >= 0 && region < Regions.Count && Regions[region].Owner == Me.Seat;
     public int[] Links(int region) => Lore.Links(region, Regions.Count);
-    public bool Borders(int region) => Links(region).Any(IsMine);
+    public bool Borders(int region) { foreach (int l in Links(region)) if (IsMine(l)) return true; return false; }
     /// <summary>The province that must be held for a claim, and the seat that is claimed there.</summary>
     public int Throne => Lore.Throne(Regions.Count);
     public string Prize => Lore.Prize(Regions.Count);
     /// <summary>The Sovereign's own fleet guards Luna for as long as the Praetorians hold the Citadel.</summary>
     public bool HomeFleet => Regions.Count > Lore.Citadel && Regions[Lore.Citadel].Owner == Region.Minor;
-    public IEnumerable<World> Worlds => Lore.WorldsIn(Regions.Count);
+    public IEnumerable<World> Worlds => worlds ??= [.. Lore.WorldsIn(Regions.Count)];
     public IEnumerable<RegionView> On(World w) => Regions.Where(r => Lore.Regions[r.Id].World == w);
 
     public static PlayerView For(GameState s, int seat)
@@ -90,7 +92,7 @@ public sealed class PlayerView
             // A rival's people are public. How loyal they are is not.
             o.Circle.Select(Hidden).ToList(), o.Reforms.ToList(), o.Worlds.ToList(), o.Prizes, o.ScreensUntil >= s.Turn ? o.Screens : "", o.Obsidians, o.Freed, o.Id == HouseId.Raa && o.Broken.Contains(seat),
             o.RainReady, o.Lancer == null ? null : Hidden(o.Lancer), s.Regions.Any(r => r.Owner == o.Seat && h.Watched[r.Id] >= s.Turn) ? (int)Math.Round(Balance.Crew(o) / 10) * 10 : null,
-            h.Heat(o.Seat), o.Seat < h.Feuds.Length ? h.Feuds[o.Seat].Why : "", [.. s.Houses.Where(x => x.Alive && o.Heat(x.Seat) >= Balance.BloodFeud).Select(x => x.Seat)], o.Broken.Count(x => x == seat))).ToList();
+            h.Heat(o.Seat), o.Seat < h.Feuds.Length ? h.Feuds[o.Seat].Why : "", [.. s.Houses.Where(x => x.Alive && o.Heat(x.Seat) >= Balance.BloodFeud).Select(x => x.Seat)], o.Broken.Count(x => x == seat), [.. o.Relations], [.. o.TruceEnds])).ToList();
         return new PlayerView
         {
             Turn = s.Turn, Turns = s.Config.Turns, Pace = Balance.Pace(s.Config), Me = Copy(h, RealmOf(s, seat)), Regions = regions, Rivals = rivals, Pacts = [.. from a in s.Houses where a.Alive && a.Seat != seat from b in s.Houses where b.Alive && b.Seat > a.Seat && b.Seat != seat && a.Relations[b.Seat] != Relation.Peace select new Pact(a.Seat, b.Seat, a.Relations[b.Seat], a.Relations[b.Seat] == Relation.Truce ? a.TruceEnds[b.Seat] : 0)],
@@ -98,6 +100,31 @@ public sealed class PlayerView
             ClaimRegions = Balance.ClaimRegions(s.Config), ClaimHold = Balance.ClaimHold(s.Config, s.Scepter == seat), Scepter = s.Scepter, BaseStands = s.Base >= 0, Rumor = s.Base >= 0 ? s.Rumor : 0, DockRule = s.DockRule, TruthTold = s.TruthTold, Outcome = s.Outcome, Winner = s.Winner,
             Happenings = [.. s.Happenings.Where(x => x.Only < 0 || x.Only == seat)], History = [.. s.History], Difficulty = s.Config.Difficulty, Map = s.Config.Map, Salt = Engine.Salt(s.Config.Seed),
             Scores = s.Over ? s.Houses.Select(o => Engine.Score(s, o)).ToList() : [], Tallies = s.Over ? s.Houses.Select(o => Tally.Of(s, o)).ToList() : [],
+        };
+    }
+
+    /// <summary>The same view for a House that thinks ahead in a copy of the match. It copies nothing, so it is good only until the turn is resolved, and it leaves out what no planner reads: news, happenings and history.</summary>
+    public static PlayerView Light(GameState s, int seat)
+    {
+        var h = s.Houses[seat]; int n = s.Regions.Count; ulong realm = h.Realm, near = realm; var regions = new RegionView[n]; Span<int> held = stackalloc int[s.Houses.Count]; int rebels = 0;
+        foreach (var r in s.Regions) { if (r.Owner == seat) foreach (int l in s.Links(r.Id)) near |= 1UL << l; if (r.Owner >= 0) held[r.Owner]++; else if (r.Owner == Region.Rebels) rebels++; }
+        for (int i = 0; i < n; i++)
+        {
+            var r = s.Regions[i]; bool mine = r.Owner == seat, watched = h.Watched[i] >= s.Turn, sees = s.Over || watched || r.Owner == Region.Minor || (near >> i & 1) != 0, feels = s.Over || watched || r.Owner == Region.Rebels || s.RisingPublic && mine && r.Rising >= Balance.NoticedFrom;
+            regions[i] = new(i, r.Owner, sees ? r.Troops : null, r.Forts, r.Mines, r.Markets, feels ? r.Rising : null, r.Favor[seat], r.StrikeEnds, mine ? r.Cruelty : "", mine ? r.CrueltyEnds : 0);
+        }
+        var rivals = new RivalView[s.Houses.Count - 1]; int k = 0;
+        foreach (var o in s.Houses)
+        {
+            if (o == h) continue; bool told = false; foreach (var r in s.Regions) if (r.Owner == o.Seat && h.Watched[r.Id] >= s.Turn) { told = true; break; }
+            rivals[k++] = new(o.Seat, o.Id, o.Alive, o.Human, o.Standing, held[o.Seat], h.Relations[o.Seat], h.TruceEnds[o.Seat], h.Entitled(o.Seat), o.Claiming, o.ClaimTurns, Balance.ClaimHold(s.Config, s.Scepter == o.Seat), o.Orbit,
+                o.Circle, o.Reforms, o.Worlds, o.Prizes, o.ScreensUntil >= s.Turn ? o.Screens : "", o.Obsidians, o.Freed, o.Id == HouseId.Raa && o.Broken.Contains(seat), o.RainReady, o.Lancer, told ? (int)Math.Round(Balance.Crew(o) / 10) * 10 : null, h.Heat(o.Seat), "", null, o.Broken.Count(x => x == seat), o.Relations, o.TruceEnds);
+        }
+        return new PlayerView
+        {
+            Turn = s.Turn, Turns = s.Config.Turns, Pace = Balance.Pace(s.Config), Me = h, Regions = regions, Rivals = rivals, RisingPublic = s.RisingPublic, RebelRegions = rebels, RebelLimit = Balance.RebelLimit(s.Config),
+            ClaimRegions = Balance.ClaimRegions(s.Config), ClaimHold = Balance.ClaimHold(s.Config, s.Scepter == seat), Scepter = s.Scepter, BaseStands = s.Base >= 0, Rumor = s.Base >= 0 ? s.Rumor : 0, DockRule = s.DockRule, TruthTold = s.TruthTold, Outcome = s.Outcome, Winner = s.Winner,
+            Scores = [], Difficulty = s.Config.Difficulty, Map = s.Config.Map,
         };
     }
 

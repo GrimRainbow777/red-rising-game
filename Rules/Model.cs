@@ -15,7 +15,7 @@ public enum Trait { Proud, Devoted, Ruthless, Beloved, Patient }
 public enum Relation { Peace, War, Truce }
 public enum Quota { Merciful, Standard, Brutal }
 public enum Works { Forts, Mines, Markets }
-public enum Difficulty { Gentle, Fair, Harsh }
+public enum Difficulty { Gentle, Fair, Harsh, Stern, Peerless }
 public enum Obedience { Willing, Slowing, Striking, Defiant }
 /// <summary>How the people of a province rise up. In a strike they stop working, in a raid they plunder, and in a massacre they take the province.</summary>
 public enum Uprising { None, Strike, Raid, Massacre }

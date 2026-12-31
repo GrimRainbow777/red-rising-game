@@ -75,12 +75,19 @@ public static partial class Balance
             OrderKind.Sell => new(0, 0, o.Amount),
             OrderKind.Buy => new(0, Math.Ceiling(o.Amount * BuyPrice(me))),
             OrderKind.OfferTruce => new(0, 0, 0, R(5 * inf)),
-            OrderKind.Reform => new(1, 0, 0, R(((Lore.Reforms.FirstOrDefault(r => r.Key == o.Key)?.Cost ?? 0) + NextReform * me.Reforms.Count) * inf)),
+            OrderKind.Reform => new(1, 0, 0, R((ReformCost(o.Key) + NextReform * me.Reforms.Count) * inf)),
             OrderKind.PressClaim => new(1, 0, 0, R(30 * inf)),
-            OrderKind.Triumph or OrderKind.Docks or OrderKind.Screens => CrownPrice(me, o, Credits, inf),
-            OrderKind.Answer => me.Decisions.Find(d => d.Id == o.Decision) is { } dec && Events.Of(dec.Key).Options is var options && o.Choice >= 0 && o.Choice < options.Length ? options[o.Choice].Price : default,
+            OrderKind.Triumph or OrderKind.Docks or OrderKind.Screens => CrownPrice(o, size, inf),
+            OrderKind.Answer => AnswerPrice(me, o),
             _ => new(0),
         };
+    }
+
+    static int ReformCost(string key) { foreach (var r in Lore.Reforms) if (r.Key == key) return r.Cost; return 0; }
+    static Price AnswerPrice(House me, Order o)
+    {
+        foreach (var d in me.Decisions) if (d.Id == o.Decision) return Events.Of(d.Key).Options is var options && o.Choice >= 0 && o.Choice < options.Length ? options[o.Choice].Price : default;
+        return default;
     }
 
     /// <summary>What each point of an Imperator's Command above 5 adds to the strength of the troops.</summary>
@@ -164,6 +171,18 @@ public static partial class Balance
         if (secret) g.Add((CityGrowth(city) * (h == null ? .32 : 1), city < Town ? "a hidden base on Mars" : "a hidden city on Mars"));
         if (open) g.Add((.5, "a Rising in the open")); if (claim) g.Add((.3, "a claim to the throne")); if (rebels > 0) g.Add((.9 * rebels, "rebels next door"));
         return g;
+    }
+    /// <summary>The sum of the same reasons in the same order, without the words.</summary>
+    public static double RisingSum(House? h, int region, int provinces, int easyRule, double progress, bool open, bool claim, int rebels, bool secret, int city)
+    {
+        double red = h?.Mood(Color.Red).Loyalty ?? 38, a = (60 - red) / 60 * 3.2, b = Lore.Regions[region].Helium * .2, c = Lore.Regions[region].World == World.Mars ? .9 + 3.3 * progress : .5 + 2 * progress, sum;
+        if (h != null)
+        {
+            sum = a + b + c; sum += h.Quota switch { Quota.Merciful => -.7, Quota.Brutal => 1.6, _ => 0 }; sum += -((h.Has("lungs") ? .7 : 0) + (h.Has("sky") ? 1.2 : 0));
+            if (h.Id == HouseId.Augustus) sum += Math.Max(0, sum) * .1; sum += TooLarge * Math.Max(0, provinces - easyRule); if (h.Claiming) sum += 1.2; if (h.Bombed) sum += BombGrudge;
+        }
+        else sum = a * .32 + b * .32 + c * .32;
+        if (h?.Screens == Black) sum += -BlackCalm; if (secret) sum += CityGrowth(city) * (h == null ? .32 : 1); if (open) sum += .5; if (claim) sum += .3; if (rebels > 0) sum += .9 * rebels; return sum;
     }
     /// <summary>The people of a province help its garrison. This is worth that many legions.</summary>
     public const double Militia = 3;
@@ -256,7 +275,7 @@ public static partial class Balance
     /// What a computer House earns, compared with a person. Difficulty changes nothing else about the rules. Gentle and Fair Houses keep pace with the person: whoever is larger than them earns less, and whoever has fallen behind earns more.
     /// Lead is how many provinces the person has for each one of this House.
     /// </summary>
-    public static double Edge(Difficulty d, double lead = 1) => d switch { Difficulty.Gentle => Math.Clamp(.5 * lead, .3, .7), Difficulty.Harsh => 1.15, _ => Math.Clamp(.6 * lead, .3, 1.5) };
+    public static double Edge(Difficulty d, double lead = 1) => d switch { Difficulty.Gentle => Math.Clamp(.5 * lead, .3, .7), Difficulty.Harsh => 1.15, Difficulty.Stern or Difficulty.Peerless => 1, _ => Math.Clamp(.6 * lead, .3, 1.5) };
     /// <summary>Without a person there is nobody to keep pace with. Such a match, which only the tests play, runs like one with a person who is a little ahead.</summary>
     public const double NobodyLeads = 1.25;
     /// <summary>Gentle Houses leave a person alone during this share of the match, and claim nothing before the second one.</summary>

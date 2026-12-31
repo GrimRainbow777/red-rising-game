@@ -8,12 +8,20 @@ public sealed partial class Engine
     /// <summary>Every two people of a circle have a tie, nobody has one with somebody who is gone, and every House keeps a page for each other one. Matches from before version 0.7 get theirs here.</summary>
     void Remember(House h)
     {
+        if (Settled(h)) return;
         h.Ties.RemoveAll(t => h.Circle.All(p => p.Id != t.A) || h.Circle.All(p => p.Id != t.B));
         for (int i = 0; i < h.Circle.Count; i++) for (int j = i + 1; j < h.Circle.Count; j++)
         {
             var (a, b) = (h.Circle[i], h.Circle[j]); if (h.Tie(a.Id, b.Id) == null) h.Ties.Add(new() { A = a.Id, B = b.Id, Value = Balance.FirstTie(a, b) });
         }
         if (h.Feuds.Length != S.Houses.Count) h.Feuds = [.. S.Houses.Select(x => x.Seat < h.Feuds.Length ? h.Feuds[x.Seat] : new Feud())];
+    }
+    /// <summary>Nothing has changed: there is one tie for every two people, and a page for every House.</summary>
+    bool Settled(House h)
+    {
+        int n = h.Circle.Count; if (h.Ties.Count != n * (n - 1) / 2 || h.Feuds.Length != S.Houses.Count) return false;
+        for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) { bool found = false; foreach (var t in h.Ties) if (t.Joins(h.Circle[i].Id) && t.Joins(h.Circle[j].Id)) { found = true; break; } if (!found) return false; }
+        return true;
     }
     static void Bind(House h, int a, int b, double by, string why = "")
     {
