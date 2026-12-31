@@ -31,7 +31,8 @@ public partial class HudCast : GamePanel
     /// <summary>The headline of the story, whole and at once: one line or two of about the same length, on the lower third of the little box.</summary>
     void Words(Control on)
     {
-        float h = high; on.DrawRect(new(0, Tall + Low - h, Wide, h), Ui.Onyx); on.DrawRect(new(1, Tall + Low - h, Wide - 2, 1), Ui.Line); for (int i = 0; i < lines.Count; i++) on.DrawString(Ui.CondSemi, new(0, Tall + Low - h + 15.5f + i * Line), lines[i], HorizontalAlignment.Center, Wide, size, Ui.Text);
+        // While the plate still grows, the second line waits. It would hang out of it.
+        float h = high; on.DrawRect(new(0, Tall + Low - h, Wide, h), Ui.Onyx); on.DrawRect(new(1, Tall + Low - h, Wide - 2, 1), Ui.Line); for (int i = 0; i < lines.Count && h > 18 + i * Line; i++) on.DrawString(Ui.CondSemi, new(0, Tall + Low - h + 15.5f + i * Line), lines[i], HorizontalAlignment.Center, Wide, size, Ui.Text);
     }
     const float Line = 14.5f; List<string> lines = []; int size = 14; float high = Low;
 

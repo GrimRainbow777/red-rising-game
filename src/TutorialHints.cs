@@ -29,23 +29,25 @@ public partial class Hints : Control
         new("ice", g => g.V.IsMine(Lore.SouthernIce), "The clans of the ice believe that you are a god. It is a useful thing to be believed. They will fight for you as long as it lasts."),
         new("idle", g => g.V.Mine.Any(r => g.V.Me.Strikes(r.Id)), "The people of one of your provinces have put down their tools. Relief ends a strike at once, and so do boots."),
         new("docks", g => g.V.Me.DocksShut, "The docks of Phobos are closed to us. Until that changes, everything we earn on Mars is worth less."),
-        new("fuel", g => g.V.Turn > 1 && g.V.Me.Helium < 10 && g.V.Me.Credits > 40, "We are low on helium-3. Click it at the top: whoever sells it to Luna also sells it to us, at twice the price."),
+        new("fuel", g => g.V.Turn > 1 && Left(g) is { Helium: < 10, Credits: > 40 }, "We are low on helium-3. Click it at the top: whoever sells it to Luna also sells it to us, at twice the price."),
         new("fleet", g => g.V.Turn > 3 && g.V.Worlds.Count() > 1, "The small ship below marks the world where your fleet lies. An Iron Rain falls only there, so think ahead."),
         new("slow", g => Any(g, Obedience.Slowing), "A Color is slowing down. A favor lasts longer than a threat."),
         new("strike", g => Any(g, Obedience.Striking), "One of your Colors is on strike and does nothing at all. Settle that before you think of war."),
         new("rising", g => g.V.Mine.Any(r => r.Rising >= Balance.NoticedFrom), "The Rising is growing in one of your provinces. Send relief before it needs a crackdown."),
-        new("blind", g => g.V.Turn >= 4 && g.V.Mine.All(r => r.Rising == null), "You cannot see the Rising anywhere. Send informants where you have the most mines."),
+        new("blind", g => g.V.Turn >= 4 && g.V.Mine.All(r => r.Rising == null) && g.Orders.All(o => o.Kind != OrderKind.Informants), "You cannot see the Rising anywhere. Send informants where you have the most mines."),
         new("disloyal", g => g.V.Me.Circle.Any(p => p.Loyalty < 35 && p.GuestOf < 0), "One of your inner circle is counting the silver. Reward them, or give them the office they want."),
-        new("rich", g => g.V.Turn >= 3 && g.V.Me.Credits > 90, "The vaults are full, dominus, and gold does not grow in the dark. A mine or a market pays you back every turn."),
+        new("rich", g => g.V.Turn >= 3 && Left(g).Credits > 90, "The vaults are full, dominus, and gold does not grow in the dark. A mine or a market pays you back every turn."),
         new("lancer", g => g.V.Me.Lancer != null, "Somebody brilliant is waiting in your hall without an office. Click Circle at the top. People like that do not wait for long."),
         new("rumor", g => g.V.BaseStands && g.V.Rumor >= 1, "They whisper about a hidden place under Mars where the frightened go. Every cruelty sends it more people, so be careful whom you frighten."),
-        new("reforms", g => g.V.Me.Influence > 45 && g.V.Me.Reforms.Count == 0, "You have influence to spare. A reform is a law that works for you until the match ends."),
+        new("reforms", g => Left(g).Influence > 45 && g.V.Me.Reforms.Count == 0 && g.Orders.All(o => o.Kind != OrderKind.Reform), "You have influence to spare. A reform is a law that works for you until the match ends."),
         new("cause", g => g.V.Rivals.Any(r => r.Alive && r.HasCause && r.Relation == Relation.Peace), "You have a just cause against a rival. War would cost no standing now, but the cause does not last forever."),
         new("ships", g => g.V.Worlds.Count() > 1 && g.V.Rivals.Any(r => r.Alive && r.Relation == Relation.War && r.Orbit == g.V.Me.Orbit), "Their fleet lies over the same world as ours. Pick one of their provinces there, and choose between guns, boarding and words."),
         new("guard", g => Balance.GuardOf(g.V) is { Heir: >= 0 } guard && guard.Master == g.V.Seat, "The Praetorians guard the office, dominus, not you. They have begun to look at somebody with a better name. Raise your standing before they decide."),
         new("goal", g => g.V.Mine.Count() >= g.V.ClaimRegions - 1, "You are close, dominus. Click the line at the top, right below the number of the turn, to see what a claim still needs."),
         new("claim", g => Checker.ClaimProblem(g.V) == null && !g.V.Me.Claiming, "Everything is ready for your claim. Fill your garrisons first, because everybody will come."),
     ];
+    /// <summary>What the orders of this turn have not spent yet. The numbers at the top say the same.</summary>
+    static (int Command, double Credits, double Helium, double Influence) Left(GameScreen g) => Checker.Left(g.V, g.Orders);
     static bool Any(GameScreen g, Obedience o) => Enum.GetValues<Caste>().Any(c => g.V.Me.Mood(c).Obedience == o);
     const float Stay = 16; const int Wide = GameScreen.OrdersWidth, Face = 78;
 
