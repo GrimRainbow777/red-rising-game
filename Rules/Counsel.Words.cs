@@ -1331,7 +1331,7 @@ They stand at {L}, and work suffers for it in every province. This lifts them to
 [why calm]
 @soft
 The Rising {at} stands at {N}%, and this takes {R} off it. The Reds remember who sent help.
-It takes little to set off {N}%, and this takes {R} away from it. Bread is cheaper than a garrison.
+At {N}% it takes little to set them off, and this takes {R} off that. Bread is cheaper than a garrison.
 @hard
 The Rising {at} stands at {N}%, and this takes {R} off it. Your Reds will resent it.
 @strike
