@@ -55,6 +55,8 @@ public partial class HudOrders : GamePanel
         else if (risk == null && state >= Obedience.Striking) People(worst, state == Obedience.Striking ? "are on strike" : "defy you");
         else if (risk == null && v.Mine.FirstOrDefault(r => v.Me.Strikes(r.Id)) is { } idle) hint = ("strike", Ui.Warn, $"Nobody works {Lore.Where(idle.Id)}.", "Relief ends a strike at once.", () => Game.Get<SidePanel>().Tend(idle.Id, false));
         else if (risk is { } threat) hint = threat.Foe == v.Seat ? ("uprising", Ui.RebelRed, $"{GameScreen.Place(threat.Id)} may rise up any turn.", "Send relief, or crack down.", () => Game.Get<SidePanel>().Tend(threat.Id, false)) : ("fort", Ui.Bad, $"{Game.HouseName(threat.Foe)} can take {Lore.InText(threat.Id)}.", "Move legions there. New ones are ready next turn.", () => Game.Get<SidePanel>().Tend(threat.Id, true));
+        // Whoever can claim should not be sent off with the legions that have to hold the seat.
+        else if (Game.Why(new Order(OrderKind.PressClaim)) == null) hint = ("claim", Ui.Accent, $"You can claim {v.Prize} now.", "Click here to see what it brings.", () => Game.Get<HudGoal>().Open());
         else if (golds && !v.Me.Claiming && v.IsMine(v.Throne) && v.Mine.Count() >= v.ClaimRegions && v.Me.Standing >= Balance.ClaimStanding) hint = ("gold", Ui.Of(Caste.Gold), "Only your Golds keep you from the claim.", "Win them back with a favor, or with fear.", () => Game.Get<HudColors>().Show(Caste.Gold));
         else if (v.Me.TriumphAt >= 0) hint = ("triumph", Ui.Warn, $"{GameScreen.Place(v.Me.TriumphAt)} waits for your Triumph.", "It would raise your standing.", () => Game.Select(v.Me.TriumphAt, true));
         // Land without a fight comes before land that costs legions.
