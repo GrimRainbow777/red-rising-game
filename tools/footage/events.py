@@ -228,6 +228,16 @@ def lathe_between(a, b, r, mat, r1=None, n=8):
     """A round bar from one point to another."""
     a, b = Vector(a), Vector(b); d = b - a; u = d.orthogonal().normalized(); w = d.normalized().cross(u); v = [p + (u * math.cos(math.tau * i / n) + w * math.sin(math.tau * i / n)) * q for p, q in ((a, r), (b, r if r1 is None else r1)) for i in range(n)]; return solid("rod", v, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n)), tuple(range(n, 2 * n))], mat, True)
 
+def sack(x, y, z, size, turn):
+    """A full bag of coarse cloth with a string around its neck."""
+    if "sack" not in kit._made:
+        from mathutils import noise; v = []; n, m = 48, 30; tied = lambda t: 1.0 if t < .80 else 1 - .80 * float(folk.smooth(.80, .90, t)) + .45 * float(folk.smooth(.92, 1.0, t))
+        for j in range(m + 1):
+            t = j / m; along = -1 + 2.35 * t
+            for i in range(n):
+                b = math.tau * i / n; r = (math.sin(math.pi * min(1, t / .92)) ** .55 if t < .80 else math.sin(math.pi * .80 / .92) ** .55 * tied(t)); p = Vector((math.cos(b) * r, along, math.sin(b) * r)); q = noise.noise(p * 1.7 + Vector((3, 0, 0))) * .13 + noise.noise(p * 4.5) * .05 + .05 * math.sin(b * 9) * float(folk.smooth(.55, .85, t)); v.append((p.x * (1 + q), p.y, p.z * (1 + q)))
+        me = bpy.data.meshes.new("sack"); me.from_pydata(v, [], [(j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n) for j in range(m) for i in range(n)]); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.materials.append(flat("sack", "8a7450", .9, weave=2, wear=.4, bumps=.7)); kit._made["sack"] = me
+    o = bpy.data.objects.new("sack", kit._made["sack"]); S.collection.objects.link(o); o.location = (x, y, z); o.scale = size; o.rotation_euler = turn; return o
 def raid():
     """Masks in the stores: tanks burn behind the wall, and people run off with sacks and boxes."""
     kit.light(night=1, awake=.12, dirt=1.2, wet=.55, owner="8a5a20", cloth="2a3044", power=.6); slab(-90, 90, -10, 160, 0, "concrete", "6a6460", .7); iron = flat("iron", "2a2826", .5, .7, wear=.4)
@@ -243,9 +253,9 @@ def raid():
     run_ = lambda q: folk.P(ll=(.75 - q, .35 + q, 0), lr=(-.45 + q, .95 - q * .5, .5), al=(.25, .30, 2.0, .9), ar=(.70 - q, .12, 1.25, .25), sp=(.20, -.08 + q * .2, 0, -.10), drop=.03); mask = "241c1a"
     for f, x, y, yaw, q, own, load in (("miner_m", -1.35, 6.2, 12, 0, .3, 1), ("red_man", .95, 7.6, -8, .9, .5, 2), ("red_woman", 1.75, 4.9, -14, .1, .9, 0), ("docker_m", -3.1, 9.4, 20, .8, .1, 1), ("miner_m", 3.6, 10.6, -14, .2, .7, 2), ("red_man", -.3, 12.6, 4, .7, .2, 1), ("docker_m", -4.8, 13.8, 26, .1, .6, 1)):
         folk.stand(f, x, y, 0, yaw, mask, run_(q), own); t = math.radians(yaw); up_ = lambda a, b: (x + a * math.cos(t) - b * math.sin(t), y + a * math.sin(t) + b * math.cos(t)); X, Y = up_(.21, .04)
-        if load == 1: o = ball(X, Y, 1.50, .24, flat("sack", "8a7450", .9, weave=2, wear=.4, bumps=.7), .8, 20); o.rotation_euler = (.3, .5, t); o.scale = (.20, .33, .19)
+        if load == 1: sack(X, Y, 1.50, (.21, .33, .19), (.3, .5, t))
         elif load == 2: X, Y = up_(.23, -.02); crate(X, Y, 1.42, .5, .30, yaw + 90, "6a4a2a")
-        else: a_, b_ = (hand(f, x, y, 0, yaw, run_(q), own, e)[0] for e in (True, False)); c = (a_ + b_) / 2; o = ball(c.x + .10 * math.sin(t), c.y - .10 * math.cos(t), c.z + .05, .2, flat("sack", "8a7450", .9, weave=2, wear=.4, bumps=.7), .8, 20); o.rotation_euler = (.2, .3, t); o.scale = (.24, .16, .19)
+        else: a_, b_ = (hand(f, x, y, 0, yaw, run_(q), own, e)[0] for e in (True, False)); c = (a_ + b_) / 2; sack(c.x + .10 * math.sin(t), c.y - .10 * math.cos(t), c.z + .05, (.17, .25, .19), (.2, .3, t + 1.5))
     for x, y, a in ((-2.6, 4.4, 20), (1.7, 3.6, -30), (5.4, 6.8, 50), (-6.5, 8.6, 10)): crate(x, y, 0, .8, .42, a, "6a4a2a")
     for k in range(5): o = ball(-2.0 + .5 * k, 4.2 + .2 * (k % 2), .06, .06, flat("tin", "8a8f96", .3, .9), .8)
     folk.stand("red_man", 6.6, 13.6, 0, 60, mask, folk.P(al=(1.5, .3, .3, 0), ar=(1.6, .25, .35, 0), sp=(.1, 0, 0, 0)), .4); sparks(200, (-24, 4), (48, 60), (10, 36), "ffa050", 9, .09)
@@ -800,7 +810,7 @@ def senate_2():
     for i in range(12): box(0, 90 + i * .8 + 200, .16 * (i + .5), 240 - i * 1.4, 400, .16, white, .015)
     for e in (-1, 1): [(column(e * 9.5, 14 + j * 11, 9.4, .60, white, gold), lathe(e * 9.5, 14 + j * 11, [(.9, 9.4), (.8, 9.6), (.25, 9.9), (.2, 10.4), (.75, 10.8), (.85, 11.0), (.6, 10.95), (.2, 10.8)], gold, 24), flame(e * 9.5, 14 + j * 11, 10.8, 1.2, 1.9, 9 + j, .9)) for j in range(4)]; [put(("tree_c", "cypress", "tree_c")[j % 3], e * (17 + 5 * (j % 2)), 16 + j * 9.5, 0, j * 70, 1.0, "ffffff") for j in range(7)]; [put("banner_long", e * 14, 26 + j * 17, 11.5, 0, .5) for j in range(3)]
     houses([("moon_spire", -190, 400, 0, "d8ccb8"), ("moon_spire", 212, 420, 0, "d8ccb8"), ("spire_c", -230, 330, 0, "d8ccb8"), ("spire_a", 280, 460, 0, "d8ccb8"), ("moon_spire", -120, 620, 0, "d8ccb8"), ("spire_b", 130, 640, 0, "d8ccb8")])
-    kit.planet("earth", 250, 1250, 480, 190, (18, -20, 205), .8, .55); run_ = flat("carpet", "7a1220", .92, weave=1.2, wear=.1); box(0, 26, .015, 4.2, 62, .03, run_, 0)
+    kit.planet("earth", 250, 1250, 480, 190, (18, -20, 205), .55, .85); run_ = flat("carpet", "7a1220", .92, weave=1.2, wear=.1); box(0, 26, .015, 4.2, 62, .03, run_, 0)
     talk = (("gold_officer", -1.25, 6.1, 150, "ece8de", "talks", .3), ("gold_lord", -.35, 6.7, 212, "17171d", "waits", .6), ("silver_m", 1.75, 8.6, 170, "3d4a5c", "walks", .5), ("copper_f", 2.45, 8.9, 176, "8a4d2c", "walks", .2)); [folk.stand(f, x, y, 0, a, t, w, o) for f, x, y, a, t, w, o in talk]; crowd("Gold Gold Silver Copper White Silver", -7.5, 7.5, 11, 46, 40, 180, 60, "walks talks walks waits stands", .02, lambda x, y: abs(x) > .7); [(folk.stand("palace_guard", e * 3.0, 9 + j * 5, 0, -e * 90, "2a3350", "halberd", .4), halberd(e * 3.0, 9 + j * 5, 0, -e * 90)) for e in (-1, 1) for j in range(6) if j or e > 0]
     k = Vector((-.70, .42, .20)); sky("16264e", "e8b48a", tuple(k), "ffd0a0", .8, .45, "e8c0a4", "5a5470", .75, .6); sun(-k, "ffc890", 4.0, .8); area((5, -6, 7), (0, 7, 1.5), 9, 6, "cfdcf8", 700); air(.0016, "ffe0c4", (-240, 240, -10, 480, 0, 90), .5); eye((.35, -2.2, 1.85), (.95, 40, 9.4), 58)
 

@@ -149,16 +149,15 @@ def build(name):
         S.collection.objects.link(o); a = f["at"]; o.matrix_world = AXES @ Matrix((a[0:4], a[4:8], a[8:12], (0, 0, 0, 1))) @ AXES.inverted(); o.color = (1, 1, 1, .5)
         if kind == "town_glass": o.visible_shadow = False
     # The models of the kit, thousands of them.
-    count = 0; fires = {}
+    count = 0
     for what, rows in d["things"].items():
         if what not in kit._kit() and what not in models: print("no model", what); continue
-        me = models.get(what) or kit.model(what); me = burn(me) if what == "brazier" and what not in fires else me; size = max(Vector(v.co).length for v in me.vertices)
+        me = models.get(what) or kit.model(what); size = max(Vector(v.co).length for v in me.vertices)
         for q in rows:
             m = AXES @ Matrix((q[0:4], q[4:8], q[8:12], (0, 0, 0, 1))) @ AXES.inverted(); p = m.translation; r = size * m.median_scale; far = (p - eye).length
             # Whoever is neither seen nor near enough to throw a shadow into the picture stays at home.
             if r / max(far, 1) < .0011 or not seen(p, r) and far > r * 3 + 260: continue
-            if what == "brazier": k = m.median_scale; fires[what] = 1; __main__.flame(p.x, p.y, p.z + 2.75 * k, 3.4 * k, 5.6 * k, 30 + count % 9, 1.5) if far < 900 else None; kit.point(p.x, p.y, p.z + 4.4 * k, "ff8a34", own.get("fire", 2600) * k * k, .8 * k)
-            o = bpy.data.objects.new(what, me); S.collection.objects.link(o); o.matrix_world = m; o.color = (*lin(hx(q[12:15])), min(abs(q[15]) % 1, .98)); count += 1
+            o = bpy.data.objects.new(what, me); S.collection.objects.link(o); o.matrix_world = m; o.color = (*lin(hx(q[12:15])), min(abs(q[15]) % 1, .98)); count += 1; kit.fires(o)
             if what == "lamp" and night and far < 420 and seen(p, 30): kit.point(p.x, p.y, p.z + 5.4 * m.median_scale, hx(l["Lamp"]), own.get("street", 420) * night, .2)
     for q in d["ships"]:
         a = q["yaw"]; kit.ship(q["kind"].lower(), B(q["at"]), B((-math.sin(a), 0, -math.cos(a))), q["length"], own.get("hull", "8d929c"), own.get("paint", "323a4a"), hx(l["Trim"]), .6)
@@ -195,9 +194,6 @@ def build(name):
         reach = max(d["r"] * 3, 3000); dens = own.get("air", .25 if under else 0) * 1.1 / min(g["sight"], 14000)
         if dens: haze("air", dens, "ffffff", (-reach, reach, -reach, reach, (d["water"] if d["water"] > -900 else -260) - 3, 700), .45)
         if g["mist"]: haze("air_mist", own.get("mist", 1) * g["mist"] / 1500, "ffffff", (-reach + 5, reach - 5, -reach + 5, reach - 5, (d["water"] if d["water"] > -900 else -250) - 2, g["mist_top"]), .4)
-def burn(me):
-    """An iron bowl without the lamp that stands for its fire in the game: here a real fire burns in it."""
-    import bmesh; b = bmesh.new(); b.from_mesh(me); bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > 3.1], context="VERTS"); b.to_mesh(me); b.free(); return me
 def ahead(eye, way, right, far, side, high): p = eye + Vector((way.x, way.y, 0)).normalized() * far + right * side; return Vector((p.x, p.y, high))
 def siege(eye, way, right, night):
     """A war comes over the city: ships that hang low, streets that burn, and fire from the ground."""

@@ -139,7 +139,7 @@ def flag():
 
 # ------------------------------------------------------------ the models
 
-_files = {}; _made = {}
+_files = {}; _made = {}; _fires = {}
 def _kit():
     if not _files:
         for f in CITY.glob("*.glb"):
@@ -172,6 +172,31 @@ def _crown(a, nor, uv, two, mark, f):
         tip = np.c_[m[:, 0] * .9, m[:, 0] * 0 - .75, m[:, 2] * .9]; t = np.where(hang, t * .7 + np.arctan2(-(tip * u).sum(1), (tip * v).sum(1)), t); q = corner * np.c_[np.ones_like(tall), tall] * (two[:, 0] / np.sqrt(1 + tall * tall))[:, None]; c, s = np.cos(t), np.sin(t); off = u * (q[:, 0] * c - q[:, 1] * s)[:, None] + v * (q[:, 0] * s + q[:, 1] * c)[:, None]; rel = off / np.maximum(two[:, :1], 1e-6); cloud = np.where(upright & ~hang, .35, 1.0)
         k = mark.copy(); k[:, 0] = np.clip(np.where(hang, two[:, 1] - 1, two[:, 1]) * (1 + .3 * cloud * rel[:, 1]), 0, 1); out.append((np.where(spray[:, None], mid + off, a), np.where(spray[:, None], unit(m + rel * (.6 * cloud)[:, None]), n), k))
     return np.concatenate([o[0] for o in out]), np.concatenate([o[1] for o in out]), np.tile(uv, (2, 1)), np.tile(two, (2, 1)), np.concatenate([o[2] for o in out]), np.concatenate([f, f + len(a)])
+def _lamps(v, n, uv, layer, mark, f, slot):
+    """The game draws a small lamp as two pyramids and hides that behind a glare, and a fire as four bent cones. Here lamps get round, and the fires are taken out: the list of them says where a real one has to burn (see fires)."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    lit = (layer[f] > 23.5).all(1) & (layer[f] < 27.5).all(1)
+    if not lit.any(): return v, n, uv, layer, mark, f, slot, []
+    at = np.flatnonzero(lit); _, one = np.unique(np.round(v, 3), axis=0, return_inverse=True); one = one.ravel(); t = one[f[at]]; N = one.max() + 1; _, group = connected_components(coo_matrix((np.ones(len(t) * 2), (np.r_[t[:, 0], t[:, 1]], np.r_[t[:, 1], t[:, 2]])), shape=(N, N)), False); g = group[t[:, 0]]; order = np.argsort(g, kind="stable"); drop, burn, V, F = [], [], [], []; o = len(v); a = np.arange(12) / 12 * math.tau; b = np.arange(1, 6) / 6 * math.pi
+    ball_ = np.concatenate([[(0, 0, 1)], np.stack([np.outer(np.sin(b), np.cos(a)), np.outer(np.sin(b), np.sin(a)), np.outer(np.cos(b), np.ones(12))], -1).reshape(-1, 3), [(0, 0, -1)]]); side = [(0, 1 + i, 1 + (i + 1) % 12) for i in range(12)] + [(61, 49 + (i + 1) % 12, 49 + i) for i in range(12)] + [t for j in range(4) for i in range(12) for q in [(1 + j * 12 + i, 1 + j * 12 + 12 + i, 1 + j * 12 + 12 + (i + 1) % 12, 1 + j * 12 + (i + 1) % 12)] for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3]))]; side = np.array(side)
+    for k in np.split(order, np.flatnonzero(np.diff(g[order])) + 1):
+        w = np.unique(f[at[k]]); p = np.unique(np.round(v[w], 3), axis=0); lo, hi = p.min(0), p.max(0); size = hi - lo; i = w[0]
+        if len(p) == 7 and .7 < size[0] / max(size[2], 1e-6) < 1.1: V.append((ball_ * size[2] * .42 + [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], ball_, i)); F.append((side + o, slot[at[k[0]]])); o += 62; drop.append(at[k])
+        elif 20 <= len(p) <= 26 and abs(layer[i] - 25) < .5 and size[2] > 1.2 * max(size[0], size[1]) and np.ptp(p[p[:, 2] > hi[2] - .05 * size[2]], 0)[:2].max(initial=0) < .25 * max(size[0], size[1]): burn.append((*(lo + hi)[:2] / 2, lo[2], size[2])); drop.append(at[k])
+    if not drop: return v, n, uv, layer, mark, f, slot, []
+    keep = np.ones(len(f), bool); keep[np.concatenate(drop)] = False; f, slot = f[keep], slot[keep]
+    if V: v = np.concatenate([v] + [q[0] for q in V]); n = np.concatenate([n] + [q[1] for q in V]); uv = np.concatenate([uv] + [np.tile(uv[q[2]], (62, 1)) for q in V]); layer = np.concatenate([layer] + [np.full(62, layer[q[2]]) for q in V]); mark = np.concatenate([mark] + [np.tile(mark[q[2]], (62, 1)) for q in V]); f = np.concatenate([f] + [q[0] for q in F]); slot = np.concatenate([slot] + [np.full(len(q[0]), q[1]) for q in F])
+    # Four cones make one fire.
+    fires_ = []
+    for x, y, z, h in burn:
+        near = next((q for q in fires_ if math.hypot(q[0] / q[4] - x, q[1] / q[4] - y) < h * 1.2 and abs(q[2] - z) < h), None)
+        if near: near[0] += x; near[1] += y; near[2] = min(near[2], z); near[3] = max(near[3], h); near[4] += 1
+        else: fires_.append([x, y, z, h, 1])
+    return v, n, uv, layer, mark, f, slot, [(x / c, y / c, z, h) for x, y, z, h, c in fires_]
+def fires(o):
+    """Lights the bowls of an object: real fire, that shines on what stands around it."""
+    import __main__; m = o.matrix_world; k = m.median_scale
+    for i, (x, y, z, h) in enumerate(_fires.get(o.data.name.split(".")[0], ())): p = m @ Vector((x, y, z)); __main__.flame(p.x, p.y, p.z - .1 * h * k, h * k * 1.25, h * k * 2.0, 30 + (int(p.x * 7 + p.y) + i) % 11, 1.5); point(p.x, p.y, p.z + h * k * .6, "ff8a34", 260 * (h * k) ** 2, .25 * h * k)
 def model(name):
     if name in _made: return _made[name]
     j, data, at = _kit()[name]; V, U, L, M, F, S, N = [], [], [], [], [], [], []; mats = []; o = 0
@@ -184,10 +209,10 @@ def model(name):
         nor, uv, two = acc(q["NORMAL"]), acc(q["TEXCOORD_0"]), acc(q["TEXCOORD_1"]); mark = np.c_[acc(q["COLOR_0"])[:, :3], two[:, 1] if kind == "flag" else acc(q["COLOR_0"])[:, 3]].astype(float) if "COLOR_0" in q else np.ones((len(a), 4)); f = acc(p["indices"]).reshape(-1, 3).astype(int)
         if kind == "leaf": a, nor, uv, two, mark, f = _crown(a, nor, uv, two, mark, f)
         V.append(a[:, [0, 2, 1]] * [1, -1, 1]); N.append(nor[:, [0, 2, 1]] * [1, -1, 1]); U.append(uv); L.append(two[:, 0]); M.append(mark); f = f + o; F.append(f); S.append(np.full(len(f), len(mats))); mats.append({"wall": wall, "leaf": leaves, "glass": pane, "flag": flag}.get(kind, wall)()); o += len(a)
-    _made[name] = _mesh(name, np.concatenate(V), np.concatenate(U), np.concatenate(L), np.concatenate(M), np.concatenate(F), np.concatenate(S), mats, np.concatenate(N)); return _made[name]
+    v, n, uv, l, m, f, s, _fires[name] = _lamps(*map(np.concatenate, (V, N, U, L, M, F, S))); _made[name] = _mesh(name, v, uv, l, m, f, s, mats, n); return _made[name]
 def put(name, x, y, z=0, yaw=0, size=1, tint="d8d0c2", seed=None):
     """yaw 0 shows the front to the camera. size is one number or three (across, deep, high)."""
-    o = bpy.data.objects.new(name, model(name)); bpy.context.scene.collection.objects.link(o); a, b, c = (size,) * 3 if not isinstance(size, tuple) else size; o.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Diagonal((a, b, c, 1)); o.color = (*lin(tint), seed if seed is not None else (x * .137 + y * .311 + z * .071) % 1); return o
+    o = bpy.data.objects.new(name, model(name)); bpy.context.scene.collection.objects.link(o); a, b, c = (size,) * 3 if not isinstance(size, tuple) else size; o.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Diagonal((a, b, c, 1)); o.color = (*lin(tint), seed if seed is not None else (x * .137 + y * .311 + z * .071) % 1); fires(o); return o
 
 class Build:
     """One mesh out of quads and boxes with surfaces of the sheet."""
