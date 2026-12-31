@@ -90,6 +90,8 @@ public partial class MapStage
         var all = new List<Act>();
         foreach (var told in what)
         {
+            // What the docks do to several other Houses is one story on the HC, and it is told once.
+            if (told.Kind == HappeningKind.Docks && told.Defender >= 0 && told.Defender != View!.Seat && all.Any(a => a.What.Kind == HappeningKind.Docks && a.What.Success == told.Success && a.What.Defender != View.Seat)) continue;
             var h = Homed(told);
             bool placed = h.Region >= 0 && h.Region < View!.Regions.Count && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined or HappeningKind.Claimed or HappeningKind.WorldTaken or HappeningKind.Fleet or HappeningKind.Base or HappeningKind.Docks or >= HappeningKind.Triumph;
             bool changes = placed && h.Success && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined && h.Mood is Uprising.None or Uprising.Massacre; float weight = WeightOf(h); if (weight >= 30) all.Add(new(h, weight, placed, changes ? h.Defender : null) { Reading = HcLive.Reading(View!, told) });

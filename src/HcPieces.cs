@@ -20,7 +20,7 @@ public static class Hc
     /// <summary>Written by hand. Only those who break into the signal write like that.</summary>
     public static Font Hand => hand ??= GD.Load<Font>("res://assets/fonts/grace-400.woff2");
     /// <summary>The program of a turn, and every story in it has its picture. A channel without a story shows what it always shows.</summary>
-    public static List<Story> Program(PlayerView v, int turn) { var all = Broadcast.Of(v, turn).ToList(); foreach (var c in Channels) if (all.All(s => s.Channel != c)) all.AddRange(Broadcast.Fillers(v, turn, c).Take(1)); Footage.Cast(all); return all; }
+    public static List<Story> Program(PlayerView v, int turn) { var all = Broadcast.Evening(v, turn); Footage.Cast(all); return all; }
     static bool warm;
     /// <summary>
     /// The first time the HC opens it must not stutter. So its shaders are read while a match begins. Its code has been compiled behind the title page (see Behind.Compile).

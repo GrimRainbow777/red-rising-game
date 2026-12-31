@@ -11,17 +11,18 @@ namespace RedRising;
 public partial class HcReports : PanelContainer
 {
     enum Topic { All, War, Politics, Rising }
-    readonly GameScreen game = null!; readonly Action back = () => { }; Topic topic; int shown; List<IGrouping<int, News>> turns = []; readonly VBoxContainer page = Kit.Col(12); Container list = null!;
+    readonly GameScreen game = null!; readonly Action back = () => { }; Topic topic; int shown; List<IGrouping<int, News>> turns = []; readonly VBoxContainer page = Kit.Col(12); Container list = null!; ScrollContainer? scroll;
     public HcReports() { }
     public HcReports(GameScreen g, Action back) { (game, this.back) = (g, back); AddThemeStyleboxOverride("panel", Kit.Shared("hc reports", () => Ui.Box(new Color(.034f, .036f, .043f, .985f), 0, Ui.Line))); this.Add(Kit.Pad(24, 18, 14, 14)).Add(page); Build(); }
 
     static bool About(News n, Topic t) => t switch { Topic.All => true, Topic.War => n.Kind == NewsKind.War, Topic.Politics => n.Kind == NewsKind.Politics, _ => n.Kind == NewsKind.Rising };
+    public void Roll(int by) { if (scroll != null) scroll.ScrollVertical += by; }
     void Build()
     {
         page.Clear(); var all = game.V.Me.News; int last = Broadcast.Last(game.V); (Topic, string, string) Tab(Topic t, string name) => (t, $"{name}  {all.Count(n => About(n, t))}", "");
         var head = page.Add(Kit.Row(14)); head.Add(Kit.Label("All reports", 22, Ui.Text, Ui.Title)); var say = head.Add(Kit.Label("What happened, without the pictures.", 15, Ui.Dim)).Grow(); say.ClipText = true;
         head.Add(Kit.Choice([Tab(Topic.All, "All"), Tab(Topic.War, "War"), Tab(Topic.Politics, "Politics"), Tab(Topic.Rising, "The Rising")], topic, t => { topic = t; shown = 0; Build(); })); head.Add(Kit.IconButton("close", back, "Back to the HC\nEsc", 36)); page.Add(Kit.Ticks());
-        var scroll = page.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); scroll.GetVScrollBar().CustomMinimumSize = new(6, 0); list = scroll.Add(Kit.Pad(0, 2, 10, 6)).Grow(true, true).Add(Kit.Col(16)).Grow();
+        scroll = page.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); scroll.GetVScrollBar().CustomMinimumSize = new(6, 0); list = scroll.Add(Kit.Pad(0, 2, 10, 6)).Grow(true, true).Add(Kit.Col(16)).Grow();
         // News reaches the player at the start of the next turn. What a turn begins with, such as the end of a truce, belongs to the turn before as well.
         turns = [.. all.Where(n => About(n, topic)).GroupBy(n => Math.Clamp(n.Turn, 1, last)).OrderByDescending(g => g.Key)]; More();
         if (turns.Count == 0) list.Add(Kit.Label(topic switch { Topic.War => "No blood has been spilled so far.", Topic.Rising => "Nobody has spoken of the Rising yet.", _ => "Nothing has happened yet." }, 16, Ui.Dim));
