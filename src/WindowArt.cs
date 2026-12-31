@@ -86,7 +86,7 @@ public partial class SlimRow : ActionRow
         row.Add(Kit.Label(title, 16, no ? Ui.Dim : Ui.Text, Ui.Medium)).Quiet();
         // The reason why not stands where the effect and the price would be. What has no room there only stands in the tooltip.
         string say = framed && !planned ? "" : problem ?? effect; bool fits = room - (room > 200 ? 118 : 84) - Ui.Medium.GetStringSize(title, fontSize: 16).X > Ui.Cond.GetStringSize(say, fontSize: 15).X; if (!fits) say = planned ? "Planned" : "";
-        var l = row.Add(Kit.Label(say, 15, Ui.Dim, Ui.Cond)).Quiet().Grow(); l.HorizontalAlignment = HorizontalAlignment.Right; l.ClipText = true; l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        var l = row.Add(Kit.Label(say, 15, Ui.Dim, Ui.Cond)).Quiet().Grow(); l.HorizontalAlignment = HorizontalAlignment.Right; l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         if (planned) RichTip.Etch(row); else if (say == "" || !no) row.Add(OrderRow.Bill(price, g, no));
     }
 }

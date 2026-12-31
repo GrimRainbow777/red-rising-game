@@ -60,7 +60,7 @@ public static class Dialogs
     {
         var plate = into.Add(new PanelContainer()); plate.AddThemeStyleboxOverride("panel", Kit.Shared("lintel", () => { var s = Ui.Box(new Color("17181c")); s.BorderColor = Ui.Accent; s.BorderWidthTop = 3; return s; }));
         var col = plate.Add(Kit.Col(0)); var row = col.Add(Kit.Pad(28, 13, 14, 11)).Add(Kit.Row(14)); row.Add(Kit.Icon(icon, 30, Ui.Text)); var name = row.Add(Kit.Label(title, 27, Ui.Text, Ui.Title));
-        if (note == "") name.Grow(); else { row.Add(new Control().Quiet()).Min(2); var l = row.Add(Kit.Label(note, 15, Ui.Dim)).Grow(); l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; l.ClipText = true; }
+        if (note == "") name.Grow(); else { row.Add(new Control().Quiet()).Min(2); var l = row.Add(Kit.Label(note, 15, Ui.Dim)).Grow(); l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; }
         var more = row.Add(Kit.Row(18)); row.Add(Kit.IconButton("close", close, "Close\nEsc", 42)).Mid();
         col.Add(Kit.Pad(28, 0, 28, 0)).Add(Kit.Ticks(6)); return more;
     }
