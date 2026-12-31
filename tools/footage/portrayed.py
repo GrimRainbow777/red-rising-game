@@ -144,12 +144,13 @@ def only(lamp, objs):
 
 def bribe(S, area):
     """A Gold holds out a chest, seen over the shoulder of the Silver who takes it. Gives back where the chest is, and how it is turned."""
-    turn = math.radians(18); hold = lambda m: Hand((m * .178, -.306, 1.116), (-m * .42, -1, .0), (-m * .45, 0, 1), 14, 0, (.55, .55, -1), 2)
-    giver = Who("giver", "gold", 9102, True, 47, 2, "slick", "ash_gold", dict(dress="uniform", dress_opt=dict(cut="guard")), hold(1), hold(-1), turn=10, chin=-3, lean=2, gaze=(12, -2), cuff=("#1b1b1f", "gold"))
-    taker = Who("taker", "silver", 9203, False, 44, 1, "chignon", "silver", dict(dress="uniform", dress_opt=dict(cut="night", boards=False), pal=dict(cloth="#4a5666", lining="#20262e", accent="#c9d2dc", trim="silver")), None, Hand((-.04, -.46, 1.425), (.50, -.88, -.20), (0, -.15, -1), 18, 0, (.8, .2, -.6), 2), turn=-10, chin=-7, gaze=(0, -10), cuff=("#46525f", "silver"))
+    turn = math.radians(18); hold = lambda m: Hand((m * .178, -.306, 1.166), (-m * .42, -1, .0), (-m * .45, 0, 1), 14, 0, (.55, .55, -1), 2)
+    giver = Who("giver", "gold", 9102, True, 47, 2, "slick", "ash_gold", dict(dress="uniform", dress_opt=dict(cut="guard")), hold(1), hold(-1), turn=10, chin=-3, lean=2, gaze=(12, -2), cuff=("#1b1b1f", "gold"), long=("#17161a", "#2a1812", "gold"))
+    taker = Who("taker", "silver", 9203, False, 44, 1, "chignon", "silver", dict(dress="uniform", dress_opt=dict(cut="night", boards=False), pal=dict(cloth="#4a5666", lining="#20262e", accent="#c9d2dc", trim="silver")), None, Hand((-.04, -.46, 1.477), (.50, -.88, -.20), (0, -.15, -1), 18, 0, (.8, .2, -.6), 2), turn=-10, chin=-7, gaze=(0, -10), cuff=("#46525f", "silver"))
     a, at = stand(giver, -.10, 0, 0, 18, 1.03); b, _ = stand(taker, .47, -.82, -.02, 225, .97); wet = [o for o in a if o.get("wet")]
-    eye(S, (.24, -2.75, 1.60), (.06, 0, 1.46), 28.5, at((0, -.12, 1.62)), 4)
-    x, y, z = at((0, -.40, 1.165)); f = at((0, -.12, 1.62)); area((x, y - .02, z + .20), f, .10, .22, "ffb24a", 2.6); area(f + [-1.2, -.8, .5], f, .45, .45, "ffdcb8", 3.6); only(area(f + [.5, -1.5, .5], f, .6, .6, "ffe9d0", 12), wet)
+    # The headline of the HC covers the lower third and the presenter the left one: what the picture is about lies above and beside them.
+    eye(S, (.20, -2.75, 1.60), (.02, 0, 1.375), 36, at((0, -.12, 1.62)), 3.2)
+    x, y, z = at((0, -.40, 1.215)); f = at((0, -.12, 1.62)); area((x, y - .02, z + .20), f, .10, .22, "ffbe78", .8); area(f + [-1.2, -.8, .5], f, .45, .45, "ffdcb8", 1.9); only(area(f + [.5, -1.5, .5], f, .6, .6, "ffe9d0", 12), wet)
     return (x, y, z), turn
 
 def kneel(S, area):
@@ -161,7 +162,7 @@ def kneel(S, area):
     one = Who("kneeler", "gold", 9310, True, 25, 2, "swept", "honey", dict(dress="rimcoat", dress_opt=dict(scarf=False), pal=dict(cloth="#55524a", lining="#2a2723", accent="#6b6558", trim="iron", hide="#33271c")), turn=0, chin=-14, lean=0, gaze=(0, -24), mood="loyal")
     lord = Who("lord", "gold", 9320, True, 52, 5, "coils", "bronze", dict(dress="uniform", dress_opt=dict(cut="court"), pal=dict(cloth="#d8d1c2", lining="#5a1420", accent="#7a1a26", trim="gold")), lay(1), lay(-1), turn=3, chin=-15, gaze=(0, -30), mood="loyal", cuff=("#d8d1c2", "gold"), long=("#d8d1c2", "#2a1812", "gold"), more=dict(beard="short_full"))
     a = built(one); b = built(lord); [o.__setattr__("matrix_world", low) for o in a]; [o.__setattr__("matrix_world", high) for o in b]; f = np.array(high @ Vector((0, -.12, 1.62))); g = np.array(low @ Vector((0, -.12, 1.62)))
-    eye(S, (-.46, 13.05, 1.10), (-.02, 16.4, 1.315), 35.5, f, 1.2)
+    eye(S, (-.55, 12.32, .95), (-.03, 16.4, 1.225), 37.4, f, 1.0)
     for q in (area((-2.1, 14.9, 2.2), (.1, 16.4, 1.5), .6, .6, "ffe2c0", 62), area((1.8, 14.0, 1.2), (0, 16.4, 1.2), 1.2, 1.2, "a9bcec", 9), area((1.9, 19.0, 3.0), (.2, 16.4, 1.5), .9, .9, "ffc07a", 170), area((-1.9, 18.8, 2.4), (-.2, 16.4, 1.1), .8, .8, "ffc88c", 80)): q.visible_glossy = False; only(q, a + b)          # the guards behind them stay dark
     only(area(f + [-1.2, -1.2, .3], f, .5, .5, "ffe9d0", 9), [o for o in a + b if o.get("wet")])
 

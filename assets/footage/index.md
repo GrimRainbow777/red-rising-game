@@ -56,13 +56,13 @@ One picture for each province. The subject stands in the middle band, so that a 
 - `black` the same sign in dark steel over a bank of candles: mourning, a House that is gone, a dark screen
 - `reform` a new law on a stone before a great hall, a Copper reads it out, and those it is about listen
 - `throne` the Morning Throne before its window at sunrise, empty, the Guard at its steps
-- `kneel` one Gold on a knee before another
-- `oath` knights of many Houses kneel in rows, one figure in white with open arms before the throne
+- `kneel` a lord in white lays both hands on the bowed head of somebody in a plain coat, guards far behind
+- `oath` over the shoulders of the last ones in a full hall: one of them has raised a hand, far in front a figure in white with open arms before the throne
 - `praetorians` the Guard in two rows, purple and black, the throne at the end
 - `senate_1` the white funnel of ten levels from inside, hundreds of Senators, a speaker on the podium in the light; `senate_2` the white bowl of the Senate in its park, Earth behind it
 - `ceremony` a White sets the laurel on somebody who kneels, on the steps before the columns, in the light of the morning
 - `treaty` a red and a white party at a long dark table, candles, the sealed paper in front, evening in the windows
-- `bribe` a small box full of gold changes hands between columns, the lights of a city behind
+- `bribe` a Gold holds out a small chest full of gold, a Silver seen from behind reaches into it, the lights of a city behind
 - `guest` somebody comes down the ramp of a shuttle at night between two rows of guards
 - `gala` forty candelabra, one staircase, and somebody at the top of it
 - `drama` the opera: a painted town in flames, one voice, and a dark hall

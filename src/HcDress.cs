@@ -86,7 +86,7 @@ public partial class HcDress : Control
     /// <summary>What somebody would point at in a picture. Nobody draws on the pictures of the dead.</summary>
     static Vector2? Subject(string footage) => footage switch
     {
-        "massacre" or "gallows" => null, "mutiny" => new(.72f, .42f), "pirate" => new(.52f, .37f), "bribe" => new(.51f, .54f), "boarding" => new(.38f, .42f), "relief" => new(.62f, .52f), "plague" => new(.58f, .50f), "guest" => new(.50f, .46f), "ice" => new(.17f, .46f), "strike_1" => new(.48f, .52f), "strike_2" => new(.52f, .60f),
+        "massacre" or "gallows" => null, "mutiny" => new(.72f, .42f), "pirate" => new(.52f, .37f), "bribe" => new(.41f, .27f), "kneel" => new(.46f, .52f), "boarding" => new(.38f, .42f), "relief" => new(.62f, .52f), "plague" => new(.58f, .50f), "guest" => new(.50f, .46f), "ice" => new(.17f, .46f), "strike_1" => new(.48f, .52f), "strike_2" => new(.52f, .60f),
         "uprising_2" => new(.52f, .32f), "refuge" => new(.55f, .50f), "mine_1" => new(.52f, .32f), "mine_2" => new(.50f, .60f), "base" => new(.51f, .46f), _ => new(.5f, .42f),
     };
 
