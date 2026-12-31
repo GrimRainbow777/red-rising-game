@@ -700,23 +700,82 @@ def spikes(H, rng, tone, S, n=46000, line="man", length=.043, volume=1., **o):
 
 # ------------------------------------------------------------------------------------------------ beards
 
-def beard_line(cheek=0., moustache=True, chin_only=False, soft=1.):
-    """Where a beard grows, drawn on the neutral head in meters. cheek lifts or lowers the line on the cheeks; chin_only leaves the cheeks bare."""
+# Where the red of the lips ends on the neutral head, above and below: x and z in mm, the same numbers as in skin.lips, which paints it.
+RED = [([0, 3.5, 6, 12, 19, 24, 27, 29], [667.6, 669.6, 669.3, 667.5, 664.8, 663.2, 662.2, 661.0]), ([0, 6, 12, 18, 23, 27, 29], [649.6, 650.2, 652, 654.8, 657.5, 659.2, 661.0])]
+
+
+class Rim:
+    """The closed line round the lips as one sees it from the front: up and lo are (n, 2) points (x, z) in meters from the right corner to the left."""
+    def __init__(s, up, lo): s.up, s.lo, s.tree = up, lo, cKDTree(np.concatenate([up, lo]))
+    def off(s, x, z):
+        """How far a place is from the red of the lips, less than 0 on them, and the way out."""
+        q = np.stack([x, z], -1).reshape(-1, 2); d, i = s.tree.query(q, workers=2); on = np.where((q[:, 0] > s.up[0, 0]) & (q[:, 0] < s.up[-1, 0]) & (q[:, 1] < np.interp(q[:, 0], *s.up.T)) & (q[:, 1] > np.interp(q[:, 0], *s.lo.T)), -1., 1.); return (d * on).reshape(np.shape(x)), (unit(q - s.tree.data[i]) * on[:, None]).reshape(*np.shape(x), 2)
+    @staticmethod
+    def drawn(k, a=np.linspace(-29, 29, 117)): return np.c_[a, np.interp(np.abs(a), *RED[k])]
+
+
+def off_lips(r):
+    """The same for places on the neutral head."""
+    global NEUTRAL
+    if NEUTRAL is None: NEUTRAL = Rim(*[Rim.drawn(k) / 1000 - [0, base.raw()[0][:base.BODY, 2].min()] for k in (0, 1)])
+    return NEUTRAL.off(r[..., 0], r[..., 2])
+NEUTRAL = None
+
+
+class Mouth:
+    """The lips of the actual face. H.neutral() is one straight map for the whole head and misses the mouth by five to seven millimeters, for mouths sit higher or lower and are wide or narrow: hair that was led by it hung over the lips."""
+    def __init__(M, H):
+        P, R = H.P, H.R * 1000 + [0, 0, base.raw()[0][:base.BODY, 2].min() * 1000]; k = np.flatnonzero((np.abs(R[:, 0]) < 48) & (np.abs(R[:, 2] - 660) < 30) & (R[:, 1] < -115)); y = R[k, 1]; k = k[[y[i] < y[n].min() + 3.2 for i, n in enumerate(cKDTree(R[k][:, ::2]).query_ball_point(R[k][:, ::2], 2.5))]]      # not the bags of skin behind the lips
+        def spots(q): d, i = cKDTree(R[k][:, ::2]).query(q, 6); w = np.exp(-(d / 2.4) ** 2) + 1e-6; return np.stack([np.linalg.lstsq(np.c_[np.ones(6), R[k][j][:, ::2] - c] * v[:, None], P[k][j] * v[:, None], rcond=None)[0][0] for c, j, v in zip(q, i, w)])      # by a plane through the six nearest points: their mean would shift the line
+        up, lo = spots(Rim.drawn(0)), spots(Rim.drawn(1)); M.rim = Rim(up[:, ::2], lo[:, ::2]); M.x = up[58, 0]; M.z = up[[0, -1], 2].mean(); M.y = up[[0, -1], 1].max() + .012
+    def off(M, p): e, n = M.rim.off(p[..., 0], p[..., 2]); return np.where(p[..., 1] < M.y, e, 1.), n                      # what is far behind the lips is not near them
+
+
+def mouth(H):
+    if "mouth" not in H.__dict__: H.mouth = Mouth(H)
+    return H.mouth
+
+
+def beard_line(cheek=0., moustache=True, chin_only=False, soft=1., old=False):
+    """Where a beard grows, drawn on the neutral head in meters. cheek lifts or lowers the line on the cheeks; chin_only leaves the cheeks bare. old: only for stubble, with wider bare skin round the mouth."""
     def density(th, ph, r):
         x, y, z = np.abs(r[..., 0]), r[..., 1], r[..., 2]; wob = .0012 * np.sin(x * 900 + y * 700) + .0008 * np.sin(y * 1900 - x * 500)
         top = np.interp(-y, [.066, .076, .086, .100, .118, .134, .150], [1.548, 1.540, 1.512, 1.4935, 1.4835, 1.4790, 1.4600]) + cheek + wob; low = np.interp(-y, [.045, .062, .085, .105, .14], [1.480, 1.468, 1.441, 1.428, 1.408]) + wob
-        k = ease(0, .006 * soft, top - z) * ease(0, .006 * soft, z - low) * ease(.063, .068, -y + .10 * np.clip(1.495 - z, 0, .12)); k = k * (1 - ease(1.18, .92, np.sqrt((x / .0300) ** 2 + ((z - 1.4770) / .0112) ** 2)) * (y < -.115))
-        k = np.where((z > 1.4710) & (x < .036) & (y < -.115), 0, k)
+        k = ease(0, .006 * soft, top - z) * ease(0, .006 * soft, z - low) * ease(.063, .068, -y + .10 * np.clip(1.495 - z, 0, .12))
+        if old: k = np.where((z > 1.4710) & (x < .036) & (y < -.115), 0, k * (1 - ease(1.18, .92, np.sqrt((x / .0300) ** 2 + ((z - 1.4770) / .0112) ** 2)) * (y < -.115)))
+        else: e, n = off_lips(r); near = mix(.0030, .0004, ease(.15, .70, np.abs(n[..., 0]))); k = np.where(y < -.115, k * ease(near, near + .0020, e) * ((n[..., 1] < .35) | (x > .036)), k)      # close beside the corners, a little farther under the lower lip
         if chin_only: k = k * ease(.034, .027, x) * ease(-.108, -.118, y)
-        if moustache: up = np.interp(x, [0, .005, .018, .030, .037], [1.4972, 1.5000, 1.4990, 1.4935, 1.4850]); lo = np.interp(x, [0, .018, .028, .036], [1.4868, 1.4862, 1.4815, 1.4685]); k = np.maximum(k, ease(-.0005, .003 * soft, up - z) * ease(-.0008, .0015, z - lo) * ease(.039, .035, x) * (y < -.110) * mix(.75, 1, ease(.0, .004, x)))
+        if moustache and not old: up = np.interp(x, [0, .005, .018, .030, .037], [1.4955, 1.4970, 1.4972, 1.4925, 1.4845]); k = np.maximum(k, ease(-.0005, .003, up - z) * ease(.0009, .0020, e) * ease(.039, .035, x) * (y < -.110) * (n[..., 1] > -.2))      # not down to the lip itself, the skin takes the tone of the hair two millimeters round every root
+        elif moustache: up = np.interp(x, [0, .005, .018, .030, .037], [1.4972, 1.5000, 1.4990, 1.4935, 1.4850]); lo = np.interp(x, [0, .018, .028, .036], [1.4868, 1.4862, 1.4815, 1.4685]); k = np.maximum(k, ease(-.0005, .003 * soft, up - z) * ease(-.0008, .0015, z - lo) * ease(.039, .035, x) * (y < -.110) * mix(.75, 1, ease(.0, .004, x)))
         return np.where(z < 1.56, k, 0)
     return density
 
 
-def bearded(H, reach, narrow=.0, drop=1.):
-    """The way of a beard: along the cheek to the chin, off the lip to both sides, and in the air straight down over the chest, drawing together."""
+def off_the_lip(H, height, own, sweep=.8, tail=.1):
+    """The way of a moustache: from under the nose down and to its side, along the border of the upper lip, round the corner of the mouth and down beside it. own: how far over the border each hair keeps (n). tail: how much the ends go outwards beyond the corners. In the middle it falls straight, or the skin under the nose shows as a gap."""
+    M = mouth(H)
     def want(p, s, d, g):
-        r = H.neutral(p); x, y, z = r[:, 0], r[:, 1], r[:, 2]; a = np.abs(x); sd = np.sign(x + 1e-6); lip = ease(1.4795, 1.4855, z) * ease(-.112, -.122, y) * ease(.045, .034, a) * (z < 1.507); w = vec(-sd * .10 * ease(.03, .06, a), -.35, -1.); w = mix(w, vec(sd * 1., -.05 + .4 * ease(.012, .035, a), -.42 - 1.3 * ease(.018, .036, a)), lip[:, None])
+        e, n = M.off(p); x = p[:, 0] - M.x; sd = np.where(x < 0, -1., 1.); a = np.abs(x); out = n[:, 0] * sd; one = np.ones_like(a); side = ease(.001, .012, a); mine = own * side; w = mix(np.stack([np.tanh(a / .010) * sweep, -.62 * one], 1), np.stack([n[:, 1], -out], 1), (ease(mine + .0040, mine, e) * side)[:, None])
+        w = mix(w, np.stack([tail * one, -one], 1), np.maximum(ease(.45, .90, out), ease(.001, -.002, p[:, 2] - M.z))[:, None]) * np.stack([sd, one], 1); w = w - n * (np.clip((w * n).sum(1), None, 0) * ease(mine + .0008, mine - .0004, e) * side)[:, None]
+        return hug(vec(w[:, 0], .3 * ease(.012, .035, a), w[:, 1]), d, g, height * ease(0, .006, s + .001) * mix(.25, 1, ease(-.001, .007, e)))
+    return want
+
+
+def spare(H, rng, S):
+    """No hair of a beard crosses the lips: it ends at their border (a little over it above the mouth), and what only grazes them is moved aside."""
+    M = mouth(H)
+    for k, P in enumerate(S.P):
+        n, K = P.shape[:2]; own = rng.uniform(-.0006, .0006, (n, 1)); far = lambda P: (lambda e, w: (e - np.where(w[..., 1] > .6, -.0006, .0010) - own, w))(*M.off(P)); e = far(P)[0]; j = np.where(e.min(1) < -.0012, (e < 0).argmax(1), K); r = np.arange(n); b = np.minimum(j, K - 1); a = np.maximum(b - 1, 0)
+        keep = np.where(j < K, (a + np.clip(e[r, a] / np.maximum(e[r, a] - e[r, b], 1e-7), 0, 1)) / (K - 1), 1.); P = cut(P, keep); gone = (j == 0) | (keep * np.linalg.norm(np.diff(P, axis=1), axis=2).sum(1) < .0008) & (j < K)
+        for _ in range(2): e, w = far(P); q = np.clip(-e, 0, .003); P = P + np.stack([w[..., 0] * q, 0 * q, w[..., 1] * q], -1)
+        S.P[k], S.r[k], S.c[k] = P[~gone], S.r[k][~gone], S.c[k][~gone]
+
+
+def bearded(H, reach, narrow=.0, drop=1., M=None):
+    """The way of a beard: along the cheek to the chin, off the lip to both sides, and in the air straight down over the chest, drawing together. M: the mouth, which it goes round."""
+    def want(p, s, d, g):
+        r = H.neutral(p); x, y, z = r[:, 0], r[:, 1], r[:, 2]; a = np.abs(x); sd = np.sign(x + 1e-6); lip = ease(1.4795, 1.4855, z) * ease(-.112, -.122, y) * ease(.045, .034, a) * (z < 1.507); w = vec(-sd * .10 * ease(.03, .06, a), -.35, -1.); w = mix(w, vec(sd * 1., -.05 + .4 * ease(.012, .035, a), -.42 - 1.3 * ease(.018, .036, a)), lip[:, None]) if M is None else w
+        if M is not None: e, n = M.off(p); t = np.clip((w[:, ::2] * n).sum(1), None, 0) * ease(.0045, .0015, e); w = w - vec(n[:, 0] * t, 0, n[:, 1] * t)
         air = ease(.004, .016, d) * ease(.006, .022, s); return mix(hug(w, d, g, reach * ease(0, .02, s)), vec(-x * narrow * 14, -.10 * ease(.03, 0, s) - .3 * ease(-.10, -.07, y), -drop), air[:, None])
     return want
 
@@ -729,7 +788,9 @@ def whiskers(H, rng, n, density):
 def throat(R): r = R["r"]; return ease(1.474, 1.460, r[:, 2]) * np.maximum(ease(-.106, -.088, r[:, 1]), ease(-.2, -.6, R["n"][:, 2]) * ease(-.140, -.122, r[:, 1]))      # 1 on the neck and under the jaw. There the scissors were: hair that hangs down from there stands like a brush under the beard
 
 
-def on_lip(r): return (r[..., 2] > 1.4710) & (np.abs(r[..., 0]) < .036) & (r[..., 1] < -.11)
+def on_lip(r): return (r[..., 2] > 1.4710) & (np.abs(r[..., 0]) < .039) & (r[..., 1] < -.11) & (off_lips(r)[1][..., 1] > -.2)
+def split(R): m = on_lip(R["r"]); return {k: v[~m] for k, v in R.items()}                        # without the moustache: lip() makes that of every beard
+def clear(f, k): return lambda th, ph, r: f(th, ph, r) * k * np.where(r[..., 1] < -.11, ease(.0010, .0045, off_lips(r)[0]), 1)      # the shade on the skin: its mesh is coarse, and close to the mouth it lay on the lips as a dark smear
 
 
 BEARDS = {}
@@ -743,7 +804,7 @@ def under_lip(th, ph, r): x, z = np.abs(r[..., 0]), r[..., 2]; return ease(1.466
 def patch(H, rng, tone, S, n=5200):
     """The short hair right under the lower lip, dense where the long hair of the chin leaves a gap."""
     R = whiskers(H, rng, n, under_lip); grown(H, rng, tone, S, under_lip, R, .0075 * mix(1, .6, np.clip(np.abs(R["r"][:, 0]) / .02, 0, 1)), .0030, 0, n=70, small=700, K=10, wave=.0006, length=.02, first=(.2, .5), second=(.2, .5))
-    f = beard_line(); g = lambda th, ph, r: f(th, ph, r) * (r[..., 2] > 1.4710) * (np.abs(r[..., 0]) < .036) * (r[..., 1] < -.11); R = whiskers(H, rng, n, g); grown(H, rng, tone, S, g, R, .0095, .0028, 0, n=60, small=500, K=12, wave=.0006, length=.02, first=(.2, .5), second=(.2, .5))      # and the lip
+    lip(H, rng, tone, S, .0085, n, .0022)      # and the lip
 def tame(H, S, most, chin=.25):
     """Beside the jaw and on the neck a beard lies close: a hair ends where it leaves the skin by more than this (chin: how much more in the middle), and what grows inside a collar goes. Otherwise the collar pushes it out, and wisps stand beside the neck."""
     T = cKDTree(H.P[H.R[:, 2] > 1.36])
@@ -763,64 +824,65 @@ def alone(H, S, box=.005, few=16):
 @beard
 def stubble(H, rng, tone, S, n=46000, length=.0042, **o):
     """Three days without a razor: real hairs, a little in tufts and not equally thick everywhere. No shade over the skin, it made a smooth smear of them (the skin itself takes the tone of the roots in make.shade)."""
-    g = beard_line(.004, soft=1.6); f = lambda th, ph, r: g(th, ph, r) * (.72 + .28 * np.sin(r[..., 0] * 830 + 2 * np.sin(r[..., 2] * 610)) * np.sin(r[..., 2] * 940 + r[..., 1] * 520)); R = whiskers(H, rng, n, f); i, c = locks(rng, R, R["p"][:, None], 2600); L = length * rng.uniform(.6, 1.15, len(c))[i] * rng.uniform(.5, 1.2, len(i)); P = grow(H, R, L, 6, bearded(H, length * .5), .45, .006, .0003)
+    g = beard_line(.004, soft=1.6, old=True); f = lambda th, ph, r: g(th, ph, r) * (.72 + .28 * np.sin(r[..., 0] * 830 + 2 * np.sin(r[..., 2] * 610)) * np.sin(r[..., 2] * 940 + r[..., 1] * 520)); R = whiskers(H, rng, n, f); i, c = locks(rng, R, R["p"][:, None], 2600); L = length * rng.uniform(.6, 1.15, len(c))[i] * rng.uniform(.5, 1.2, len(i)); P = grow(H, R, L, 6, bearded(H, length * .5), .45, .006, .0003)
     P = gather(P, i, c, np.outer(rng.uniform(.1, .6, len(c))[i], np.linspace(0, 1, 6))); S.add(P, width(len(P), 6, .00008, .5, rng), tint(rng, tone, P, i, root=.8))
 
 
 def grown(H, rng, tone, S, f, R, L, reach, narrow, n=360, small=2400, K=26, wave=.002, length=.05, lift=.45, bend=.010, first=(.35, .7), second=(.3, .75), curl=0, low=.0006, **k):
-    i, c = locks(rng, R, R["p"][:, None], n); q = len(c); L = L * rng.uniform(.75, 1.1, q)[i] * rng.uniform(.8, 1.05, len(i)); reach = reach * rng.uniform(.3, 1, len(i)) ** .6; P = grow(H, R, L, K, bearded(H, reach, narrow), lift, bend, .0004); m = curls(rng, P[c], curl, length, L[c], .3, .8) if curl else waves(rng, P[c], wave, length, L[c]); return finish(H, rng, S, twice(rng, R, P, i, c, small, first, second, m), R, i, tone, low=low, r=.00012, share=.04, far=.004, fuzz=.0005, **k)
+    i, c = locks(rng, R, R["p"][:, None], n); q = len(c); L = L * rng.uniform(.75, 1.1, q)[i] * rng.uniform(.8, 1.05, len(i)); reach = reach * rng.uniform(.3, 1, len(i)) ** .6; P = grow(H, R, L, K, bearded(H, reach, narrow, M=mouth(H)), lift, bend, .0004); m = curls(rng, P[c], curl, length, L[c], .3, .8) if curl else waves(rng, P[c], wave, length, L[c]); return finish(H, rng, S, twice(rng, R, P, i, c, small, first, second, m), R, i, tone, low=low, r=.00012, share=.04, far=.004, fuzz=.0005, **k)
 
 
 @beard
 def short_full(H, rng, tone, S, n=26000, length=.012, **o):
     """A short full beard with clean edges."""
-    f = beard_line(); R = whiskers(H, rng, n, f); clad = getattr(H, "clad", H); k = (throat(R) < .35) | (clad.sdf(R["p"] + R["n"] * .003)[0] > -.003); R = {q: x[k] for q, x in R.items()}; z = R["r"][:, 2]; a = np.abs(R["r"][:, 0]); L = length * mix(.5, 1.5, ease(1.52, 1.43, z)) * np.where((z > 1.4745) & (a < .036), .72, 1) * (1 - .7 * throat(R)); grown(H, rng, tone, S, f, R, L, length * .45, .1, n=700, K=14, wave=.0008, length=.02); return lambda th, ph, r: f(th, ph, r) * .7
+    f = beard_line(); R = whiskers(H, rng, n, f); clad = getattr(H, "clad", H); k = (throat(R) < .35) | (clad.sdf(R["p"] + R["n"] * .003)[0] > -.003); R = split({q: x[k] for q, x in R.items()}); L = length * mix(.5, 1.5, ease(1.52, 1.43, R["r"][:, 2])) * (1 - .7 * throat(R)); grown(H, rng, tone, S, f, R, L, length * .45, .1, n=700, K=14, wave=.0008, length=.02); lip(H, rng, tone, S, length * 1.1, 9000, .0030); return clear(f, .7)
 
 
-def lip(H, rng, tone, S, length, n=9000):
-    """The moustache of a great beard: combed off the lip to both sides. If it curled like the rest, it would hang over the mouth in single pieces."""
-    f = beard_line(); g = lambda th, ph, r: f(th, ph, r) * on_lip(r); R = whiskers(H, rng, n, g); a = np.abs(R["r"][:, 0]); grown(H, rng, tone, S, g, R, length * mix(.6, 1.2, np.clip(a / .025, 0, 1)), .004, .3, n=60, small=500, K=20, wave=.001, length=.04, first=(.45, .75))
+def lip(H, rng, tone, S, length, n=12000, height=.0040, tail=.1, ends=.9):
+    """The moustache of every beard: combed off the lip to both sides and round the corners of the mouth, however these lie in this face. ends: how long the hairs beside the corners are, against those under the nose."""
+    f = beard_line(); g = lambda th, ph, r: f(th, ph, r) * on_lip(r); R = whiskers(H, rng, n, g); i, c = locks(rng, R, R["p"][:, None], 80); q = len(c); m = len(i); L = length * mix(1.1, ends, ease(.008, .034, np.abs(R["r"][:, 0]))) * rng.uniform(.75, 1.1, q)[i] * rng.uniform(.8, 1.05, m); P = grow(H, R, L, 20, off_the_lip(H, height * rng.uniform(.3, 1, m) ** .6, .0040 * rng.random(m), tail=tail), .40, .006, .0004)
+    finish(H, rng, S, twice(rng, R, P, i, c, 600, (.45, .75), (.4, .8), waves(rng, P[c], .0009, .030, L[c])), R, i, tone, low=.0006, r=.00012, share=.03, far=.003, fuzz=.0004); return g
 
 
 @beard
 def full(H, rng, tone, S, n=30000, length=.045, **o):
     """A full beard a hand wide."""
-    f = beard_line(.002); R = whiskers(H, rng, n, f); R = {k: v[~m] for m in [on_lip(R["r"])] for k, v in R.items()}; z = R["r"][:, 2]; L = length * mix(.35, 1.15, ease(1.51, 1.43, z)) * (1 - .7 * throat(R)); grown(H, rng, tone, S, f, R, L, .010, .5, curl=.0022, length=.022); lip(H, rng, tone, S, .021); return lambda th, ph, r: f(th, ph, r) * .8
+    f = beard_line(.002); R = split(whiskers(H, rng, n, f)); L = length * mix(.35, 1.15, ease(1.51, 1.43, R["r"][:, 2])) * (1 - .7 * throat(R)); grown(H, rng, tone, S, f, R, L, .010, .5, curl=.0022, length=.022); lip(H, rng, tone, S, .025); return clear(f, .8)
 
 
 @beard
 def pointed(H, rng, tone, S, n=15000, length=.030, **o):
     """Chin and lip only, trimmed to a point."""
-    f = beard_line(chin_only=True); R = whiskers(H, rng, n, f); z = R["r"][:, 2]; a = np.abs(R["r"][:, 0]); L = np.where(z > 1.4745, .013, length * mix(1, .45, np.clip(a / .028, 0, 1))); grown(H, rng, tone, S, f, R, L, .005, 1.6, n=170, small=1100, K=18, wave=.0008, length=.03, first=(.4, .7)); return lambda th, ph, r: f(th, ph, r) * .75
+    f = beard_line(chin_only=True); R = split(whiskers(H, rng, n, f)); L = length * mix(1, .45, np.clip(np.abs(R["r"][:, 0]) / .028, 0, 1)); grown(H, rng, tone, S, f, R, L, .005, 1.6, n=170, small=1100, K=18, wave=.0008, length=.03, first=(.4, .7)); lip(H, rng, tone, S, .017, 9000, .0034); return clear(f, .75)
 
 
 @beard
-def moustache(H, rng, tone, S, n=9000, length=.028, **o):
+def moustache(H, rng, tone, S, n=12000, length=.028, **o):
     """A moustache with brushed out ends, and a day of stubble."""
-    f = beard_line(); g = lambda th, ph, r: f(th, ph, r) * (r[..., 2] > 1.4710) * (np.abs(r[..., 0]) < .036) * (r[..., 1] < -.11); R = whiskers(H, rng, n, g); a = np.abs(R["r"][:, 0]); grown(H, rng, tone, S, g, R, length * mix(.75, 1.1, np.clip(a / .02, 0, 1)), .004, 0, n=60, small=500, K=18, wave=.0006, length=.03, first=(.45, .75)); stubble(H, rng, tone, S, 24000, .0022); return lambda th, ph, r: g(th, ph, r) * .8
+    g = lip(H, rng, tone, S, length, n, .0040, 1.7, .5); lip(H, rng, tone, S, .010, 5000, .0024); stubble(H, rng, tone, S, 24000, .0022); return clear(g, .8)
 
 
 @beard
 def long_beard(H, rng, tone, S, n=36000, length=.17, **o):
     """The long beard of an old man, in soft waves over the chest."""
-    f = beard_line(.004); R = whiskers(H, rng, n, f); z = R["r"][:, 2]; a = np.abs(R["r"][:, 0]); L = length * mix(.30, 1.1, ease(1.52, 1.43, z)) * mix(1, .75, ease(.0, .06, a)) * np.where((z > 1.4745) & (a < .036), .45, 1); grown(H, rng, tone, S, f, R, L, .016, .28, n=240, small=2400, K=40, wave=.0045, length=.075, bend=.014, first=(.35, .7), low=.001); return lambda th, ph, r: f(th, ph, r) * .85
+    f = beard_line(.004); R = split(whiskers(H, rng, n, f)); L = length * mix(.30, 1.1, ease(1.52, 1.43, R["r"][:, 2])) * mix(1, .75, ease(.0, .06, np.abs(R["r"][:, 0]))); grown(H, rng, tone, S, f, R, L, .016, .28, n=240, small=2400, K=40, wave=.0045, length=.075, bend=.014, first=(.35, .7), low=.001); lip(H, rng, tone, S, .034, height=.0050); return clear(f, .85)
 
 
 def plaited(H, rng, tone, S, goals, wide, length, n=40000, rings=3, mass=.05, kind="gold"):
     """A beard drawn together under the chin into one or two braids."""
-    f = beard_line(.003); R = whiskers(H, rng, n, f); m = on_lip(R["r"]); A = {k: v[~m] for k, v in R.items()}; goals = np.array(goals); t = np.argmin(np.linalg.norm(A["p"][:, None, :1] - goals[None, :, :1], axis=2), 1) if len(goals) > 1 else np.zeros(len(A["p"]), int)
+    f = beard_line(.003); A = split(whiskers(H, rng, n, f)); goals = np.array(goals); t = np.argmin(np.linalg.norm(A["p"][:, None, :1] - goals[None, :, :1], axis=2), 1) if len(goals) > 1 else np.zeros(len(A["p"]), int)
     # From the skin to the ring: down the cheek first, then in one bow to the goal.
     k = len(t); i, c = locks(rng, A, A["p"][:, None], 200, t * 2.); K = 30; u = np.linspace(0, 1, K)[None, :, None]; p0 = A["p"] - A["n"] * .0005; w = unit(bearded(H, np.full(k, .004))(p0, np.zeros(k), np.zeros(k), A["n"])); far = np.linalg.norm(goals[t] - p0, axis=1)[:, None]; rim = .12 + .88 * beard_line(.003, soft=3.5)(A["th"], A["ph"], A["r"])[:, None]; bulge = rng.uniform(.25, 1, len(c))[i][:, None] * rim; x, y = disk(rng, k, 1); e = goals[t] + np.c_[x, y, 0 * x] * wide * .5
     p1 = p0 + (w * .30 + A["n"] * .13 * bulge) * far; p2 = e + (np.array([0, -.10, 1.]) * .33 + vec(np.sign(p0[:, 0] - goals[t][:, 0]) * .15, 0, 0) * bulge) * far; P = ((1 - u) ** 3) * p0[:, None] + 3 * u * (1 - u) ** 2 * p1[:, None] + 3 * u ** 2 * (1 - u) * p2[:, None] + u ** 3 * e[:, None]
     for _ in range(3): d, g = H.sdf(P); w = ease(1.452, 1.466, H.neutral(P)[..., 2]) * ease(0, .1, u[..., 0]); P = P - g * (np.clip(d - .0015 - .005 * bulge, 0, None) * w)[..., None]; P = np.concatenate([P[:, :1], gaussian_filter1d(P, 1.2, axis=1, mode="nearest")[:, 1:-1], P[:, -1:]], 1)      # above the jaw it lies on the cheek, the bow alone cut the corner through the air
-    P = twice(rng, A, P, i, c, 2200, (.1, .35), (.2, .55), waves(rng, P[c], .0016, .05, np.full(len(c), .08)), t * 2.); finish(H, rng, S, P, A, i, tone, low=.0008 + .006 * rim * rng.uniform(.2, 1, k)[:, None] * np.sin(np.pi * u[..., 0]), r=.00012, share=.03, far=.005, tip=.9); lip(H, rng, tone, S, .036)
+    P = twice(rng, A, P, i, c, 2200, (.1, .35), (.2, .55), waves(rng, P[c], .0016, .05, np.full(len(c), .08)), t * 2.); finish(H, rng, S, P, A, i, tone, low=.0008 + .006 * rim * rng.uniform(.2, 1, k)[:, None] * np.sin(np.pi * u[..., 0]), r=.00012, share=.03, far=.005, tip=.9); lip(H, rng, tone, S, .034, height=.0050)
     # Shorter hair that did not make it into the braid fills the cheeks and the chin.
-    if mass: Q = whiskers(H, rng, 24000, f); Q = {k: v[~m] for m in [on_lip(Q["r"])] for k, v in Q.items()}; grown(H, rng, tone, S, f, Q, mass * mix(.35, 1.1, ease(1.51, 1.43, Q["r"][:, 2])) * (1 - .7 * throat(Q)), .009, .8, n=200, small=1200, curl=.0018, length=.024)
+    if mass: Q = split(whiskers(H, rng, 24000, f)); grown(H, rng, tone, S, f, Q, mass * mix(.35, 1.1, ease(1.51, 1.43, Q["r"][:, 2])) * (1 - .7 * throat(Q)), .009, .8, n=200, small=1200, curl=.0018, length=.024)
     MARKS["beard"] = []
     for g in goals:
         end = g + [np.sign(g[0]) * .008, -.004, -length]; q = spline([g + [0, .002, .010], g, mix(g, end, .5) + [0, -.004, 0], end], 90); d, o = H.sdf(q); q = q + o * np.clip(wide * .9 - d, 0, None)[:, None]; v = np.linspace(0, 1, 90); plait(rng, S, q, wide * mix(1, .7, v), tone, None, np.broadcast_to([0, -1., .1], q.shape), 5200, r=.00012); d = unit(q[-1] - q[-4]); tuft(rng, S, spline([q[-1] - d * .003, q[-1] + d * .016, q[-1] + d * .036], 12), wide * .72, tone, 1400)
         for h in np.linspace(.08, .97, rings): j = int(h * 89); EXTRA.append(ring(q[j], unit(q[min(j + 1, 89)] - q[max(j - 1, 0)]), wide * mix(1, .7, h) * .80, wide * .75, kind))
-    return lambda th, ph, r: f(th, ph, r) * .85
+    return clear(f, .85)
 
 
 @beard
@@ -967,5 +1029,7 @@ def dress_hair(H, name, tone="honey", seed=1, beard=None, beard_tone=None, ornam
     if beard:
         B = Strands(); H = H.bare() if beard in ("stubble", "moustache", "short_full") else H; density = BEARDS[beard](H, rng, beard_tone or tone, B, **{"kind": kind, **(beard_opt or {})})
         if beard not in ("stubble", "moustache"): patch(H, rng, beard_tone or tone, B); grown_ = density; density = lambda th, ph, r: np.maximum(grown_(th, ph, r), .8 * under_lip(th, ph, r))
-        great = beard in ("full", "long_beard", "braided", "forked"); tame(H, B, .020 if great else .006, .25 if great else .04); alone(H, B); r.append(B.make(beard)); r += [] if density is None else [cap(H, density, beard_tone or tone, scalp_shade * .65, name="beard shade")]
+        great = beard in ("full", "long_beard", "braided", "forked"); tame(H, B, .020 if great else .006, .25 if great else .04); alone(H, B)
+        if beard != "stubble": spare(H, rng, B)
+        r.append(B.make(beard)); r += [] if density is None else [cap(H, density, beard_tone or tone, scalp_shade * .65, name="beard shade")]
     return r + list(EXTRA)
