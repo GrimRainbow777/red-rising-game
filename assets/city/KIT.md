@@ -138,7 +138,7 @@ Size is width (x), height (y) and depth (z) in meters.
 | tree_d | 12.8 x 17.4 x 12.6 | 1448 | 238 | wall, leaf |  |
 | palm | 9.1 x 10.6 x 9.1 | 474 | 108 | wall, leaf |  |
 | cypress | 2.2 x 11 x 2.2 | 392 | 64 | wall, leaf |  |
-| pine | 9.2 x 21.1 x 9 | 832 | 138 | wall, leaf |  |
+| pine | 9.2 x 20.8 x 9 | 832 | 138 | wall, leaf |  |
 | acacia | 13.5 x 9.8 x 13 | 1032 | 188 | wall, leaf |  |
 | lilac_crown | 7.2 x 4.6 x 7.1 | 716 | 90 | leaf |  |
 | shrub | 2.5 x 1.5 x 2.1 | 168 | 22 | leaf |  |

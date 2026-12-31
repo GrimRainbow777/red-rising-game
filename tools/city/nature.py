@@ -100,8 +100,8 @@ def pine(m):
                 a = (j + ring * .5) * TAU / n + i * 1.7 + q.uniform(-.14, .14)
                 o = Vector((math.cos(a), math.sin(a), 0))
                 s = k * q.uniform(.85, 1.15) * (.62 + .45 * (1 - t))
-                m.tuft(o * r * part * q.uniform(.90, 1.05) + Vector((0, 0, z + high * 1.25 * (1 - .5 * t) + q.uniform(-.16, .16))), o + Vector((0, 0, .45)), 1.42 * s, 2.17 * s, (.26 + .56 * t) * (.52 + .48 * part) * q.uniform(.85, 1.1), 2)
-    m.tuft((0, 0, h * .985), Vector((0, 0, 1)), .7, 1.6, 1, 2)
+                m.tuft(o * r * part * q.uniform(.90, 1.05) + Vector((0, 0, z + high * 1.25 * (1 - .5 * t) + q.uniform(-.16, .16))), o + Vector((0, 0, .45)), 1.42 * s, 2.17 * s, (.26 + .56 * t) * (.52 + .48 * part) * q.uniform(.85, 1.1), 2, True)
+    m.tuft((0, 0, h * .965), Vector((0, 0, 1)), .7, 1.6, 1, 2)
 
 
 @mid

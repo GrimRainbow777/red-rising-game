@@ -501,9 +501,9 @@ class Model:
                     self.quad((-w / 2, 0, -h / 2), (w / 2, 0, -h / 2), (w / 2, 0, h / 2), (-w / 2, 0, h / 2),
                               [(u, v), (u + .5, v), (u + .5, v + .5), (u, v + .5)])
 
-    def tuft(self, at, normal, w, h, see, k):
+    def tuft(self, at, normal, w, h, see, k, hang=False):
         """One spray of a full crown: a small card that town_leaf.gdshader turns to the eye, so nobody ever sees it from the side. The light falls on it as on the crown at its place (normal).
-        see: how much of the sky it gets, more than 0 and at most 1. The slope travels in the color, the way from each corner to the middle in the normal and in UV2.x, see build."""
+        see: how much of the sky it gets, more than 0 and at most 1. hang: a bough that points out and down. The slope travels in the color, the way from each corner to the middle in the normal and in UV2.x, see build."""
         n = Vector(normal).normalized()
         x, y, z = n.x, n.z, -n.y                                         # as Godot sees it
         s = abs(x) + abs(y) + abs(z)
@@ -514,7 +514,7 @@ class Model:
         v = v.normalized()
         u = v.cross(n).normalized()
         c, i, j, e = Vector(at), (k % 2) * .5, (k // 2) * .5, .003       # a hair inside its picture, so the shader knows which corner is which
-        with self.on(mat="leaf", layer="leaf", dirt=a * .5 + .5, glow=b * .5 + .5, own=len(self.faces) * .61803 % 1, extra=max(.03, min(1, see))):
+        with self.on(mat="leaf", layer="leaf", dirt=a * .5 + .5, glow=b * .5 + .5, own=len(self.faces) * .61803 % 1, extra=max(.03, min(1, see)) + (1 if hang else 0)):
             self.quad(c - u * w / 2 - v * h / 2, c + u * w / 2 - v * h / 2, c + u * w / 2 + v * h / 2, c - u * w / 2 + v * h / 2, [(i + e, j + e), (i + .5 - e, j + e), (i + .5 - e, j + .5 - e), (i + e, j + .5 - e)])
 
     def crown(self, lobes, seed, each=46, size=1.35, color=0, z0=None):
