@@ -100,6 +100,8 @@ public partial class HudGoal : GamePanel
     // ------------------------------------------------------------ every way to win and to lose
 
     /// <summary>What wins on one side and what loses on the other. Whatever is urgent stands on the left.</summary>
+    /// <summary>The score of a rival, counted only from what everybody can see. The loyalty of their Colors comes on top.</summary>
+    double Seen(RivalView r) => new Tally(r.Regions, r.Worlds.Count, Game.V.Regions[Game.V.Throne].Owner == r.Seat, r.Standing, 0, r.Reforms.Count).Total;
     void Ways(VBoxContainer all)
     {
         var sides = all.Add(Kit.Row(20)); VBoxContainer col = null!; VBoxContainer Side(int wide) => sides.Add(Kit.Col(12)).Min(wide);
@@ -143,6 +145,8 @@ public partial class HudGoal : GamePanel
             var best = alive.OrderByDescending(r => r.Regions).ThenByDescending(r => r.Standing).FirstOrDefault(); int turns = v.Turns - v.Turn;
             var senate = Way("standing", Ui.Dim, "Be the strongest before the Senate", v.Over ? "" : turns == 0 ? "this turn" : $"in {Turns(turns)}", turns <= 5 ? Ui.Warn : Ui.Dim);
             Say(senate, $"After turn {v.Turns} the strongest House wins. Provinces count most, then {throne}, whole worlds, standing, loyal Colors and reforms." + (best == null ? "" : $" You hold {n} and have {Hud.Points(v.Me.Standing)} standing. The largest rival, {Game.HouseName(best.Seat)}, holds {best.Regions} and has {Hud.Points(best.Standing)}."));
+            if (!v.Over) { var t = Tally.Of(v); var p = t.Points; var row = senate.Add(new RichBox().Tip($"Your score today\n{Parts()}\nOnly the count after turn {v.Turns} matters. Nobody knows how loyal the Colors of a rival are, so theirs can be higher by up to {100 * Balance.ScoreLoyalty:0}.")).Add(Kit.Row(6)); row.Add(Hud.Label("A count today would give you", 15, Ui.Text)); row.Add(Hud.Label($"{t.Total:0}", 19, Ui.Accent, Ui.CondBold)); row.Add(Hud.Label("points.", 15, Ui.Text)); if (best != null) { row.Add(Hud.Label($"{Lore.Of(best.Id).Name}: at least", 15, Ui.Dim)); row.Add(Hud.Label($"{Seen(best):0}", 17, Ui.Text, Ui.CondSemi)); }
+                string Parts() => string.Join("\n", new[] { (p.Provinces, $"for {(t.Provinces == 1 ? "1 province" : $"{t.Provinces} provinces")}, {Balance.ScoreProvince} each"), (p.Worlds, $"for whole worlds, {Balance.ScoreWorld} each"), (p.Seat, $"for {throne}"), (p.Standing, $"for {Hud.Points(t.Standing)} standing"), (p.Colors, $"for the loyalty of your Colors, {Hud.Points(t.Loyalty)} on average"), (p.Reforms, $"for {(t.Reforms == 1 ? "1 reform" : $"{t.Reforms} reforms")}, {Balance.ScoreReform} each") }.Where(x => x.Item1 != 0).Select(x => $"{x.Item1} {x.Item2}")); }
             Say(Way("fallen", Ui.Dim, "Outlast every other House", $"{v.Rivals.Count - alive.Count} of {v.Rivals.Count} fallen", Ui.Dim), "A House falls when it loses its last province.");
         }
         void Lose()

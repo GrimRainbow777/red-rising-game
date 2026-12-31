@@ -234,6 +234,33 @@ public static class Hud
         var h = Copy(then); best &= ReferenceEquals(known.Then.Item1, then);
         foreach (var c in Enum.GetValues<Caste>()) { var m = h.Mood(c); if (best) m.Loyalty = known.Most[(int)c]; foreach (var (by, _) in Mornings(v, then, c)) m.AddLoyalty(by); } return h;
     }
+    /// <summary>What the end of this turn brings with the orders given so far: income, trade, answers and the drift of your name. Battles, news and whatever the rivals do come on top of it.</summary>
+    public static (double Credits, double Helium, double Influence, double Standing) Coming(PlayerView v, IReadOnlyList<Order> orders)
+    {
+        var (then, land) = Ahead(v, orders); var next = Balance.IncomeOf(Paying(v, then), land, v.Pace); double Traded(OrderKind k, double each) => orders.Where(o => o.Kind == k).Sum(o => o.Amount * each);
+        return (next.Credits - next.Upkeep + Traded(OrderKind.Sell, Balance.SellPrice(v.Me)) + then.Credits, next.Helium + Traded(OrderKind.Buy, 1) + then.Helium, next.Influence + then.Influence, then.Standing - v.Me.Standing + Balance.StandingDrift(then, v.IsMine(v.Throne), v.Pace));
+    }
+    /// <summary>The whole House at the end of this turn on one sheet: what is there now, what the turn adds or takes, and what will be there.</summary>
+    public static Control Forecast(GameScreen g)
+    {
+        var v = g.V; var left = Checker.Left(v, g.Orders); var by = Coming(v, g.Orders); var (then, _) = Ahead(v, g.Orders); var col = Kit.Col(5); col.CustomMinimumSize = new(372, 0); col.Add(Kit.Label("When this turn ends", 14, Ui.Text, Ui.Head)); col.Add(Kit.Ticks(4));
+        GridContainer Table(params string[] heads) { var t = col.Add(new GridContainer { Columns = heads.Length }); t.AddThemeConstantOverride("h_separation", 12); t.AddThemeConstantOverride("v_separation", 1); foreach (var h in heads) { var l = t.Add(Kit.Label(h, 14, Ui.Dim, Ui.Cond)); if (h == heads[0]) l.Min(104); else l.HorizontalAlignment = HorizontalAlignment.Right; } return t; }
+        void Cell(GridContainer t, string text, Color ink, int wide, int size = 17) => t.Add(Kit.Label(text, size, ink, Ui.CondSemi)).Min(wide).HorizontalAlignment = HorizontalAlignment.Right;
+        void Name(GridContainer t, string icon, string name) { var r = t.Add(Kit.Row(8)); r.Add(Kit.Icon(icon, 17, Ui.Text)); r.Add(Kit.Label(name, 15, Ui.Text)); }
+        // What the orders cost has gone already, as in the bar at the top.
+        var goods = Table("", "Now", "Change", "Then"); foreach (var (icon, name, now, change) in new[] { ("credits", "Credits", left.Credits, by.Credits), ("helium", "Helium-3", left.Helium, by.Helium), ("influence", "Influence", left.Influence, by.Influence), ("standing", "Standing", v.Me.Standing, by.Standing) })
+        { double end = icon == "standing" ? Math.Clamp(now + change, 0, 100) : now + change; Name(goods, icon, name); Cell(goods, Points(now), Ui.Dim, 62); Cell(goods, Signed(change), Shade(change), 70); Cell(goods, Points(Math.Max(0, end)), end < 0 ? Ui.Bad : Ui.Text, 62); }
+        col.Add(Kit.Rule(Ui.Line)); var moods = Table("", "Loyalty", "Fear", "They will be");
+        foreach (var c in Enum.GetValues<Caste>())
+        {
+            var now = v.Me.Mood(c); var next = Next(v, then, c); var high = Next(v, then, c, Most(v, g.Orders, c)); var (word, tone) = State(next.Obedience); Name(moods, c.ToString().ToLower(), c.ToString());
+            void Way(double a, double b, bool good = true) { var r = moods.Add(Kit.Row(4)).Min(70); r.Alignment = BoxContainer.AlignmentMode.End; r.Add(Kit.Label(Points(a), 17, Ui.Dim, Ui.CondSemi)); r.Add(Kit.Label("to", 14, Ui.Dim, Ui.Cond)).Mid(); r.Add(Kit.Label(Points(b), 17, !good || Math.Abs(b - a) < .05 ? Ui.Text : Shade(b - a), Ui.CondSemi)); }
+            Way(now.Loyalty, next.Loyalty); Way(now.Fear, next.Fear, false); Cell(moods, next.Obedience == high.Obedience ? word : $"{word} or {State(high.Obedience).Word.ToLower()}", next.Obedience == Obedience.Willing ? Ui.Dim : tone, 88, 15);
+        }
+        col.Add(Kit.Rule(Ui.Line)); if (left.Credits + by.Credits < 0) col.Add(Kit.Label($"You cannot pay everyone. Legions will go home, and the Grays will lose {Balance.UnpaidHurt} loyalty.", 15, Ui.Bad, wrap: true)).Min(372);
+        if (g.Get<SidePanel>().Threat() is { } risk && risk.Foe != v.Seat) col.Add(Kit.Label($"{GameScreen.Upper(Lore.InText(risk.Id))} could fall to {g.HouseName(risk.Foe)}{(risk.Sky ? " in an Iron Rain" : "")}: {risk.Odds * 100:0}% if they come with everything.", 15, Ui.Warn, wrap: true)).Min(372);
+        col.Add(Kit.Label("This counts your orders so far. Battles, answers to later questions, and what your rivals do can still change it.", 14, Ui.Dim, wrap: true)).Min(372); return col;
+    }
     /// <summary>What moves the mood of a Color at the end of every turn.</summary>
     public static IEnumerable<(bool Fear, double By, string Why)> Drift(PlayerView v, House h, Caste c, double? from = null)
     {

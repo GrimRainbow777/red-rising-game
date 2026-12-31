@@ -27,8 +27,8 @@ public partial class HudColors : GamePanel
     {
         var kept = IsInstanceValid(scroll) ? (scroll.CustomMinimumSize.Y, scroll.ScrollVertical) : (0, 0); this.Clear(); var v = Game.V; AddThemeStyleboxOverride("panel", Kit.Shared("colors", () => { var g = Kit.Glass(0); g.ContentMarginLeft = g.ContentMarginRight = 13; g.ContentMarginTop = 11; g.ContentMarginBottom = 9; return g; }));
         fresh = 2; if (seat != v.Seat) { seat = v.Seat; open = null; was = null; } var (then, _) = Hud.Ahead(v, Game.Orders); var col = this.Add(Kit.Col(0));
-        var head = col.Add(new Control()).Quiet().Min(0, 22); if (open is { } chosen) Title(head, chosen, then); else head.Add(new RichBox().Tip("^The Colors\nEveryone is born into a Color, and each one carries a part of your House.\nA Color works for you while it is loyal, afraid, or enough of both.")).Fill().Add(Hud.Label("The Colors", 14, Ui.Text, Ui.Head));
-        col.Add(Kit.Gap(5)); col.Add(Kit.Ticks()); col.Add(Kit.Gap(15));
+        var head = col.Add(new Control()).Quiet().Min(0, 22); if (open is { } chosen) Title(head, chosen, then); else { Outlook(head); head.Add(new RichBox().Tip("^The Colors\nEveryone is born into a Color, and each one carries a part of your House.\nA Color works for you while it is loyal, afraid, or enough of both.")).Add(Hud.Label("The Colors", 14, Ui.Text, Ui.Head)); }
+        if (sheet.Showing()) sheet!.Rebuild(); col.Add(Kit.Gap(5)); col.Add(Kit.Ticks()); col.Add(Kit.Gap(15));
 
         var all = Enum.GetValues<Caste>(); var now = all.ToDictionary(c => c, c => new Pyramid.Stone((float)v.Me.Mood(c).Loyalty, v.Me.Mood(c).Obedience, About(c, then))); const int wide = Inner - 14; // with the line of the Rising around it, it is as wide as the ticks
         stones = new Pyramid(wide, now, was, v.RisingPublic ? (float)v.RebelRegions / v.RebelLimit : 0, open, Pick) { Position = new((Inner - wide) / 2, 0) }; stones.Size = stones.CustomMinimumSize; was = now; var hold = col.Add(new Control()).Quiet().Min(0, stones.Size.Y); hold.Add(stones); col.Add(Kit.Gap(v.RisingPublic ? 13 : 9));
@@ -49,13 +49,21 @@ public partial class HudColors : GamePanel
         // Everything in the panel was taken out and put back within one frame, and then it does not always notice how high it has to be.
         float high = GetCombinedMinimumSize().Y; if (Math.Abs(Size.Y - high) > .5f) Size = new(Size.X, high);
     }
+    Popover? sheet; Tile? outlook;
+    /// <summary>The button beside the title that opens the forecast for the whole House.</summary>
+    void Outlook(Control on)
+    {
+        if (Game.V.Over || Game.Guide != null) return; var t = outlook = on.Add(new Tile(() => sheet = Popover.Toggle(sheet, Game, 400, () => IsInstanceValid(outlook) ? outlook : null, col => col.Add(Hud.Forecast(Game))), "Forecast", 6, 1) { Name = "Forecast", Ledger = () => Hud.Forecast(Game) }); (t.AnchorLeft, t.AnchorRight, t.GrowHorizontal) = (1, 1, GrowDirection.Begin); t.OffsetTop = -2; t.OffsetRight = 6;
+        var row = t.Body.Add(Kit.Row(4)); row.Add(Hud.Label("Forecast", 14, Ui.Dim, Ui.CondSemi)); row.Add(new Chevron { Down = true }).Mid();
+    }
     string Rebels() => $"The Rising holds {Count(Game.V.RebelRegions)}\nRebels gather in secret where Reds are treated badly. If they hold {Game.V.RebelLimit} provinces, every House loses.";
     static string Count(int n) => n == 0 ? "no province" : n == 1 ? "1 province" : $"{n} provinces";
 
     string About(Caste c, House then)
     {
         var m = Game.V.Me.Mood(c); var (next, sure) = Soon(c, then); string turns = next == m.Obedience || Game.V.Over ? "" : $"\nThey {(sure ? "will" : "may")} be {Hud.State(next).Word.ToLower()} next turn, unless something changes.";
-        return $"{c}: {Hud.State(m.Obedience).Word.ToLower()}\n{Lore.ColorJob(c)}\nLoyalty {Hud.Points(m.Loyalty)}, fear {Hud.Points(m.Fear)}. Together they hold {Hud.Points(m.Hold)} of 100, and it takes {Mood.Willing} to keep them willing.{turns}";
+        return $"{c}: {Hud.State(m.Obedience).Word.ToLower()}\n{Lore.ColorJob(c)}\nLoyalty {Hud.Points(m.Loyalty)}, fear {Hud.Points(m.Fear)}. Together they hold {Hud.Points(m.Hold)} of 100, and it takes {Mood.Willing} to keep them willing.{After()}{turns}";
+        string After() { if (Game.V.Over) return ""; var end = Hud.Next(Game.V, then, c); return $"\nWhen this turn ends: loyalty {Hud.Points(end.Loyalty)} ({Hud.Signed(end.Loyalty - m.Loyalty)}), fear {Hud.Points(end.Fear)} ({Hud.Signed(end.Fear - m.Fear)})."; }
     }
     /// <summary>How a Color will behave next turn, and whether that is certain, because sometimes the orders can turn out better: see Hud.Most.</summary>
     (Obedience Next, bool Sure) Soon(Caste c, House then) { var next = Hud.Next(Game.V, then, c).Obedience; return (next, next == Hud.Next(Game.V, then, c, Hud.Most(Game.V, Game.Orders, c)).Obedience); }
@@ -70,7 +78,9 @@ public partial class HudColors : GamePanel
     {
         var m = Game.V.Me.Mood(c); var (word, tone) = Behavior(c, then); var t = list.Add(new Tile(() => Pick(c), About(c, then), 0, 0)); var row = t.Body.Min(0, 30).Add(Kit.Row(0)); t.MouseEntered += () => stones.Point($"{c}"); t.MouseExited += () => stones.Point("");
         row.Add(Kit.Icon(c.ToString().ToLower(), 19, Ui.Text)); row.Add(new Control().Quiet()).Min(9); var name = row.Add(Kit.Row(3)).Min(Hud.Tight ? 76 : 68); name.Add(Hud.Label(c.ToString(), 15, Ui.Text, Ui.Semi)); if (Planned(c) != null) name.Add(Kit.Icon("check", 12, Ui.Text));
-        row.Add(new Hold(m, then.Mood(c), Ui.Of(c))).Grow(); if (word == "Willing") tone = Ui.Dim; // What is well needs no color. So the others are seen at once.
+        // Over the bar stands their loyalty, and what the end of the turn adds to it or takes.
+        var next = Hud.Next(Game.V, then, c); var mid = row.Add(Kit.Col(-4).Quiet()).Grow().Mid(); var sum = mid.Add(Kit.Row(3).Quiet()); sum.Add(Hud.Label(Hud.Points(m.Loyalty), 15, Ui.Text, Ui.CondSemi)); if (!Game.V.Over && Math.Abs(next.Loyalty - m.Loyalty) >= .05) sum.Add(Hud.Label(Hud.Signed(next.Loyalty - m.Loyalty), 14, Hud.Shade(next.Loyalty - m.Loyalty), Ui.Cond)).Mid();
+        mid.Add(new Hold(m, Game.V.Over ? m : next, Ui.Of(c))); if (word == "Willing") tone = Ui.Dim; // What is well needs no color. So the others are seen at once.
         var l = row.Add(Hud.Label(word, 15, tone, word.Length > 9 ? Ui.CondSemi : Ui.Medium)).Min(Hud.Tight ? 96 : 84); l.HorizontalAlignment = HorizontalAlignment.Right; // small letters come out wider than they are measured
     }
     /// <summary>While a Color is open it takes the place of the title. A click on it leads back to all of them.</summary>
