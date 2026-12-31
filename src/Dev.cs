@@ -21,7 +21,7 @@ namespace RedRising;
 /// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
 /// quality Low|Medium|High | blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
 /// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | leave (rises from the city) | under X Y (the ground below a point) | look LAT LON ZOOM (turns the globe at once) | bare (hides the panels) | texts [tips] (prints every text on the screen)
-/// burn NAME (what a frame costs without a graphics card, to compare shaders) | adds (what it costs to put 400 nodes on the screen) | jank SECONDS (the longest frames of that time) | follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
+/// burn NAME (what a frame costs without a graphics card, to compare shaders) | adds (what it costs to put 400 nodes on the screen) | jank SECONDS (the longest frames of that time) | follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | tap ID (a real click on a province) | hover TEXT (rests the pointer on the control with that text or tooltip) | say (the match in one line) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
 /// shoot | reel | city eye, light, sky, set .. (pictures for the news without any interface: see Footage4Test and tools/footage/takes.py)
 /// </summary>
 public partial class Dev : Node
@@ -322,6 +322,13 @@ public partial class Dev : Node
                 string text = string.Join(' ', a.Skip(1)); var all = Main.FindChildren("*", "", true, false).OfType<Button>().Where(b => b.IsVisibleInTree()).ToList(); if ((all.LastOrDefault(b => b.Text == text || b.TooltipText.Split('\n')[0] == text) ?? all.LastOrDefault(b => (b.Text == "" ? b.TooltipText : b.Text).StartsWith(text))) is not { } b) { GD.PushError("no button " + text); break; }
                 var at = b.GetGlobalTransformWithCanvas() * (b.Size / 2) * GetViewport().GetFinalTransform().Scale; await Do(["click", $"{at.X}", $"{at.Y}"]); break;
             }
+            case "tap": if (G!.Map.Where(int.Parse(a[1])) is { } town_) await Do(["click", $"{town_.X * GetViewport().GetFinalTransform().Scale.X}", $"{town_.Y * GetViewport().GetFinalTransform().Scale.Y}"]); else GD.PushError("not in sight " + a[1]); break;
+            case "hover":
+            {
+                string text = string.Join(' ', a.Skip(1)); if (Main.FindChildren("*", "", true, false).OfType<Control>().LastOrDefault(c => c.IsVisibleInTree() && (c.TooltipText.StartsWith(text) || c is Button b && b.Text.StartsWith(text))) is not { } c) { GD.PushError("nothing called " + text); break; }
+                var at = c.GetGlobalTransformWithCanvas() * (c.Size / 2) * GetViewport().GetFinalTransform().Scale; await Do(["move", $"{at.X - 3}", $"{at.Y}"]); await Frames(2); await Do(["move", $"{at.X}", $"{at.Y}"]); await Frames(70); break;
+            }
+            case "say": GD.Print(G?.Match is { } m_ ? $"turn {G.V.Turn} left {Checker.Left(G.V, G.Orders)} selected {G.Selected} mine {string.Join(' ', G.V.Mine.Select(r => $"{r.Id}:{r.Troops}"))} orders {string.Join(" | ", G.Orders)}" : Main.Screen?.GetType().Name); break;
             case "key": foreach (bool down in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = down }); await Frames(2); break;
             case "hold": Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = true }); await Frames(int.Parse(a[2])); Input.ParseInputEvent(new InputEventKey { Keycode = Enum.Parse<Key>(a[1]), Pressed = false }); break;
             case "fly": if (int.TryParse(a[1], out int town)) G!.EnterCity(town); else G!.Map.ShowWorld(a[1] == "none" ? null : Enum.Parse<World>(a[1])); break;
