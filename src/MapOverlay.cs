@@ -75,9 +75,15 @@ public partial class MapStage
             if (r.Satellite)
             {
                 int k = sats.FindIndex(s => s.Region == i); if (k < 0) { markPool.Add(m); continue; } var s = sats[k]; float size = s.Extent * s.Unit;
-                m.Spot = s.At; m.Vis = MapGeo.Ease(s.Pop * 1.4f - .4f); float under = i == GanymedeMoon ? s.Unit * 2.35f : s.Works != null ? size * 1.05f : size * 1.24f; m.At = i == Dockyards ? Above(s, size * 1.05f, m) : s.At + new Vector2(0, under + (View?.Regions[i].Forts > 0 ? 38 : 26)); if (surface && stacked) m.At = m.At.Lerp(s.At - new Vector2(size * 1.05f + m.Half + 14, 41), MapGeo.Ease(Unrolled));
+                m.Spot = s.At; m.Vis = MapGeo.Ease(s.Pop * 1.4f - .4f); float under = i == GanymedeMoon ? s.Unit * 2.35f : s.Works != null ? size * 1.05f : size * 1.24f; m.At = i == Dockyards ? Above(s, size * 1.05f, m) : s.At + new Vector2(0, under + (View?.Regions[i].Forts > 0 ? 38 : 26));
+                if (surface && stacked)
+                {
+                    m.At = m.At.Lerp(s.At - new Vector2(size * 1.05f + m.Half + 14, 41), MapGeo.Ease(Unrolled));
+                    // Above the flat map the line of its people would lie on the frame, so it stands a little higher, up to the line of the goals. Not where the map is so large that it lies under the whole mark.
+                    if (m.At.Y + m.Low * Size01(m) + 5 - FlatBox.Position.Y is > 0 and var deep) m.At.Y = Math.Max(m.At.Y - deep * MapGeo.Smooth(40, 24, deep) * MapGeo.Smooth(.6f, 1, Unrolled), Math.Min(m.At.Y, room.Position.Y + m.Top * Size01(m) - 10));
+                }
                 // Where a note covers its place below the moon, it stands beside it.
-                else if (asideOn > 0 && i != Dockyards && Boxes(m) is var (badge, words) && badge.Merge(words).Intersects(asideFull)) m.At = m.At.Lerp(s.At + new Vector2(under + m.Side + 4, -8), MapGeo.Ease(asideOn));
+                else if (i != Dockyards && Boxes(m) is var (badge, words) && lids.Where(x => x.On > 0 && badge.Merge(words).Intersects(x.Full)).Select(x => x.On).DefaultIfEmpty().Max() is > 0 and var on) m.At = m.At.Lerp(s.At + new Vector2(under + m.Side + 4, -8), MapGeo.Ease(on));
             }
             else { Project(MapGeo.Rad(r.Lat), Meridian(r), 0, out m.Spot, out m.Vis); m.At = m.Spot; if (m.Vis <= .01f) { markPool.Add(m); continue; } }
             marks.Add(m);
@@ -89,10 +95,10 @@ public partial class MapStage
         }
         // Push marks that overlap apart. It depends only on where they are, so they glide while the globe turns. The badges of the fleets stay where they are.
         MoorBoxes(); bool flat = surface && Unrolled > 0; float frame = flat ? MapGeo.Smooth(.6f, 1, Unrolled) : 0; var edge = flat ? FlatBox.Grow(-6) : default;
-        float far = 72 + 58 * MapGeo.Ease(asideOn), gap = flat ? 2 + 6 * MapGeo.Ease(Unrolled) : 2;   // on the flat map all of them stand side by side, and need a little air between them
+        int over = lids.Count(x => x.Now.Size.X > 0); float far = 72 + 58 * MapGeo.Ease(lids.Max(x => x.On)), gap = flat ? 2 + 6 * MapGeo.Ease(Unrolled) : 2;   // on the flat map all of them stand side by side, and need a little air between them
         for (int round = 0; round < 16; round++)
         {
-            foreach (var m in marks) if (!m.Fixed) for (int i = 0; i < moorings.Count; i++) { var (badge, words) = Boxes(m); var all = badge.Merge(words); m.At += (Inland(i, all.GetCenter().Y) ? new Vector2(Math.Max(0, all.Grow(gap).Intersection(moorings[i]).Size.X), 0) : Apart(all, moorings[i])) * (m.Vis * .6f); }
+            foreach (var m in marks) if (!m.Fixed) for (int i = 0; i < moorings.Count; i++) { var (badge, words) = Boxes(m); var all = badge.Merge(words); var way = Inland(i, all.GetCenter().Y) ? new Vector2(Math.Max(0, all.Grow(gap).Intersection(moorings[i]).Size.X), 0) : Apart(all, moorings[i]); if (Walled(i, all, way)) way = new(0, moorings[i].Position.Y - all.End.Y - gap); m.At += way * (m.Vis * .6f); }
             for (int i = 0; i < marks.Count; i++) for (int j = i + 1; j < marks.Count; j++)
             {
                 // The triangle of one may stand beside the words of the other, so all four pairs of boxes count, and the one that covers the most decides.
@@ -110,6 +116,8 @@ public partial class MapStage
         foreach (var m in marks) m.Hid = Covered(m);
         // Between two fleets of the column there is no room above or below, so a mark can only get out to the side of the land.
         bool Inland(int i, float y) => i >= column && !(i == column && y < moorings[i].GetCenter().Y) && !(i == moorings.Count - 1 && y > moorings[i].GetCenter().Y);
+        // On the flat map the frame may close the way to the side of a note or a bar, and then a mark can only get out upwards.
+        bool Walled(int i, Rect2 all, Vector2 way) => i < over && frame > .5f && way.X != 0 && (all.Position.X + way.X < edge.Position.X || all.End.X + way.X > edge.End.X);
         // The shortest way for the first box out of the second one. Sideways is a little better than up or down, because land lies beside land.
         Vector2 Apart(Rect2 a, Rect2 b)
         {
@@ -139,8 +147,8 @@ public partial class MapStage
             int best = 0; float least = 1e9f; int last = chipSide.GetValueOrDefault(region, -1);
             for (int way = 0; way < 8; way++)
             {
-                // A row that would have to slide away from its marker loses against a column beside it.
-                Lay(way, to[..n]); float cost = way * 90 - (way == last ? 260 : 0) + (Side(way) < 2 ? Math.Max(0, Math.Abs((row[0].Position.X + row[^1].End.X) / 2 - m.At.X) - total / 4) * 200 : 0); foreach (var box in row) { cost += (box.Area - box.Intersection(room).Area) * 4; foreach (var t in taken) cost += box.Grow(3).Intersection(t).Area; foreach (var t in marches) cost += box.Intersection(t).Area * .6f; }
+                // A row that would have to slide away from its marker loses against a column beside it. Two chips on each other hide both, so that counts the most.
+                Lay(way, to[..n]); float cost = way * 90 - (way == last ? 260 : 0) + (Side(way) < 2 ? Math.Max(0, Math.Abs((row[0].Position.X + row[^1].End.X) / 2 - m.At.X) - total / 4) * 200 : 0); foreach (var box in row) { cost += (box.Area - box.Intersection(room).Area) * 4; foreach (var t in taken) cost += box.Grow(3).Intersection(t).Area; foreach (var t in marches) cost += box.Intersection(t).Area * .6f; foreach (var c in chips) cost += box.Grow(3).Intersection(c.Box).Area * 4; }
                 if (cost < least) { least = cost; best = way; }
             }
             chipSide[region] = best; Lay(best, to[..n]); for (int i = 0; i < n; i++) { chips.Add(new(row[i], (World)to[i], m)); taken.Add(row[i]); }
@@ -352,7 +360,7 @@ public partial class MapStage
     /// <summary>How much a box would hide or be hidden, in square pixels.</summary>
     float Crowd(Rect2 box)
     {
-        float sum = (box.Area - box.Intersection(room).Area + box.Intersection(aside).Area) * 3; foreach (var n in notes) sum += n.Box.Intersection(box).Area; foreach (var f in flown) sum += f.Intersection(box).Area; if (face == null) foreach (var n in names) sum += n.Box.Intersection(box).Area; else foreach (var t in taken) sum += t.Intersection(box).Area; return sum;
+        float sum = (box.Area - box.Intersection(room).Area + Under(box)) * 3; foreach (var n in notes) sum += n.Box.Intersection(box).Area; foreach (var f in flown) sum += f.Intersection(box).Area; if (face == null) foreach (var n in names) sum += n.Box.Intersection(box).Area; else foreach (var t in taken) sum += t.Intersection(box).Area; return sum;
     }
     /// <summary>Puts the plate of an arrow where it hides the least, as close to the middle of its way as possible.</summary>
     void Mid(int n, string icon, string text, bool attack, string chance)

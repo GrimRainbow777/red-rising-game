@@ -85,9 +85,10 @@ public partial class SlimRow : ActionRow
         var row = this.Add(Kit.Pad(RowButton.Air, 0, RowButton.Air, 0).Quiet()).Fill().Add(Kit.Row(10).Quiet()); if (room > 200) { var sign = row.Add(Kit.Icon(icon, 22, no ? Ui.Mute : Ui.Text)); sign.CustomMinimumSize = new(24, 22); }
         row.Add(Kit.Label(title, 16, no ? Ui.Dim : Ui.Text, Ui.Medium)).Quiet();
         // The reason why not stands where the effect and the price would be. What has no room there only stands in the tooltip.
-        string say = framed && !planned ? "" : problem ?? effect; bool fits = room - (room > 200 ? 118 : 84) - Ui.Medium.GetStringSize(title, fontSize: 16).X > Ui.Cond.GetStringSize(say, fontSize: 15).X; if (!fits) say = planned ? "Planned" : "";
+        string say = framed && !planned ? "" : problem ?? effect; var bill = OrderRow.Bill(price, g, no); float taken = 2 * RowButton.Air + (room > 200 ? 34 : 0) + 20 + (planned || no ? 26 : bill.GetCombinedMinimumSize().X); bool Fits(string s) => room - taken - Ui.Medium.GetStringSize(title, fontSize: 16).X > Ui.Cond.GetStringSize(s, fontSize: 15).X;
+        if (room <= 380 && say.Contains(',')) say = say.Replace("Loyalty ", ""); if (!Fits(say)) say = planned ? "Planned" : "";
         var l = row.Add(Kit.Label(say, 15, Ui.Dim, Ui.Cond)).Quiet().Grow(); l.HorizontalAlignment = HorizontalAlignment.Right; l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        if (planned) RichTip.Etch(row); else if (say == "" || !no) row.Add(OrderRow.Bill(price, g, no));
+        if (planned) RichTip.Etch(row); else if (say == "" || !no) row.Add(bill); if (bill.GetParent() == null) bill.Free();
     }
 }
 

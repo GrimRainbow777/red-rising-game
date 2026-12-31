@@ -30,7 +30,8 @@ public static class WindowParts
     /// <param name="room">The width that the row will have.</param>
     public static SlimRow Slim(this GameScreen g, string icon, string title, string effect, Order o, string tip, float room, bool framed = false)
     {
-        var a = (ActionRow)g.Order(icon, title, effect, o, tip); var m = a.Made; var r = new SlimRow(m.Icon, title, m.Icon != "undo" ? effect : framed || room < 300 ? "Planned" : "Planned. Click to undo.", m.Price, m.Problem, a.TooltipText, m.Press!, g, room, framed); a.Free(); return r;
+        // A single line often has to leave words out, so here the tooltip names the effect also when the order can be given.
+        var a = (ActionRow)g.Order(icon, title, effect, o, tip); var m = a.Made; if (m.Problem == null && m.Icon != "undo" && effect != "") a.TooltipText = $"{title}\n{effect}.{a.TooltipText[title.Length..]}"; var r = new SlimRow(m.Icon, title, m.Icon != "undo" ? effect : framed || room < 300 ? "Planned" : "Planned. Click to undo.", m.Price, m.Problem, a.TooltipText, m.Press!, g, room, framed); a.Free(); return r;
     }
     /// <summary>The same as a button, for places too narrow for a row.</summary>
     public static Control OrderButton(this GameScreen g, string icon, string title, Order o, string tip)
@@ -75,7 +76,7 @@ public static class WindowParts
     public static RichTextLabel Lead(string lead, string rest, int size = 15, Color? tone = null, Color? color = null)
     {
         var l = new RichTextLabel { FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart }.Quiet().Grow().Min(60); l.AddThemeFontOverride("normal_font", Ui.Body); l.AddThemeFontSizeOverride("normal_font_size", size); l.AddThemeColorOverride("default_color", color ?? Ui.Dim);
-        if (lead != "") { l.PushFont(Ui.Semi, size); l.PushColor(tone ?? Ui.Text); l.AddText(lead + " "); l.Pop(); l.Pop(); } l.AddText(rest); return l;
+        if (lead != "") { l.PushFont(Ui.Semi, size); l.PushColor(tone ?? Ui.Text); l.AddText(lead + " "); l.Pop(); l.Pop(); } l.AddText(Kit.Tied(rest)); return l;
     }
     public static T Right<T>(this T l) where T : Label { l.HorizontalAlignment = HorizontalAlignment.Right; l.Quiet(); return l; }
     /// <summary>Makes letters smaller until the words fit into this width.</summary>

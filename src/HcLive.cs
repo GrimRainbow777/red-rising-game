@@ -38,7 +38,7 @@ public partial class HcLive : Control
     public void Begin(PlayerView view, int steps)
     {
         v = view; signal = Broadcast.SignalOf(v); Rolls(true); (open, taken, film, first, this.steps, step, share, ident, cut, shut, power, age) = (true, false, false, true, steps, 0, 0, 0, 0, 0, 0, 0); now = next = null; form = wanted = Form.Live; var told = v.Happenings.Select(h => Find(v, h)).ToList(); Footage.Cast(Hc.Program(v, Broadcast.Last(v)).Concat(told.Where(s => s.Region < 0)).DistinctBy(s => (s.Key, s.Region, s.Headline))); foreach (var s in told) HcPresenter.Presenter(HcStand.Face(s.Speaker), HcStand.Fine);   // faces are painted in the background
-        Visible = true; Modulate = Colors.White; person.Visible = third.Visible = note.Visible = reel.Visible = false; channel = Channel.Society; place = "";
+        Visible = true; Modulate = Colors.White; person.Visible = third.Visible = note.Visible = reel.Visible = false; channel = Channel.Society; place = shot = "";   // or the last picture of the turn before would shine through the sign
         ticker.Visible = signal != Signal.Black; Run(); Lay(); Look();
     }
     void Run() => ticker.Say($"Turn {Broadcast.Last(v!)}", taken ? Hc.Live : Ui.Accent, Broadcast.Ticker(v!, Broadcast.Last(v!)));

@@ -101,11 +101,11 @@ public partial class MapStage
     /// <summary>The line below the legions: a red plate for a strike, a thin red bar for the Rising.</summary>
     void People(Layer l, RegionView? v, Func<float, float, float, float, Rect2> R, Func<float, float, Vector2> P, float s, bool close, float a)
     {
-        var (w1, w3, wide, p) = State(v, close); if (wide == 0) return; bool strike = w1 > 0, rising = wide > w1; double rise = v!.Rising ?? 0; bool hot = rise >= Balance.UprisingFrom; const float bar = Bar; float gap = strike && rising ? 7 : 0, x = -wide / 2, y = StateLine;
+        var (w1, w3, wide, p) = State(v, close); if (wide == 0) return; bool strike = w1 > 0, rising = wide > w1; double rise = v!.Rising ?? 0; bool hot = rise >= Balance.UprisingFrom; float gap = strike && rising ? 7 : 0, x = -wide / 2, y = StateLine;
         if (strike) { l.Box(R(x, y, w1, 16), Night.Alpha(.6f * a), 1.6f); l.Box(R(x, y, w1, 16), Danger.Alpha(a)); l.Write(Ui.CondBold, P(x + 6, y + 13), "Strike", 15, Ui.Onyx.Alpha(a), s); x += w1 + gap; }
-        if (!rising) return; var red = Ui.RebelRed.Lightened(.12f); float full = bar * (float)Math.Clamp(rise / 100, .03, 1); l.Box(R(x, y + 6, bar, 4), Night.Alpha(.85f * a), 1.6f); l.Box(R(x, y + 6, bar, 4), White.Alpha(.2f * a)); l.Box(R(x, y + 6, full, 4), red.Alpha(a)); l.Box(R(x + full - .8f, y + 4, 1.6f, 8), Colors.White.Alpha(a)); x += bar;   // the white tick shows the end of the red to every eye
+        if (!rising) return; var red = Ui.RebelRed.Lightened(.12f); float full = Bar * (float)Math.Clamp(rise / 100, .03, 1); l.Box(R(x, y + 6, Bar, 4), Night.Alpha(.85f * a), 1.6f); l.Box(R(x, y + 6, Bar, 4), White.Alpha(.2f * a)); l.Box(R(x, y + 6, full, 4), red.Alpha(a)); l.Box(R(x + full - .8f, y + 4, 1.6f, 8), Colors.White.Alpha(a)); x += Bar;   // the white tick shows the end of the red to every eye
         if (p == "") return; if (hot) { l.Box(R(x + 3, y, w3 - 3, 16), Night.Alpha(.6f * a), 1.6f); l.Box(R(x + 3, y, w3 - 3, 16), red.Darkened(.12f).Alpha(a)); }
-        l.Write(Ui.CondBold, P(x + (hot ? 8.5f : 6), y + 13), p, 15, (hot ? Colors.White : Ui.RebelRed.Lightened(.52f)).Alpha(a), s, hot ? 0 : 1);
+        l.Write(Ui.CondBold, P(x + (hot ? 8.5f : 6), y + 13), p, 15, (hot ? Colors.White : Ui.RebelRed.Lightened(.74f)).Alpha(a), s, hot ? 0 : 1);   // light enough for the pink land of Mars
     }
 
     /// <summary>The wall behind the triangle, with a tower for every fort.</summary>

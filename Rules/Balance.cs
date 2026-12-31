@@ -206,7 +206,7 @@ public static partial class Balance
     public static bool Rim(int region) => Lore.Regions[region].World is World.Jupiter or World.Saturn;
     /// <summary>What remains of the credits of a province on Mars while the docks of Phobos are closed.</summary>
     public const double DocksShare = .75;
-    /// <summary>The same for a province of this match, whoever holds it now.</summary>
+    /// <summary>What makes a province of this match special, whoever holds it now.</summary>
     public static string? Perk(PlayerView v, int region) => region == Lore.Citadel && v.Regions[region].Owner is >= 0 and var master && master != v.Seat
         ? $"The Praetorians serve whoever holds the Citadel. While somebody claims the seat, and on the last {GuardTurns(v.Turns)} turns of the match, they may open the gates to a House with far more standing."
         : region == Lore.Citadel && v.Regions[region].Owner == Region.Rebels ? null : Perk(region, v.IsMine(region), v.Pace, v.Scepter == v.Seat);

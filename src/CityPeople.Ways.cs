@@ -35,7 +35,7 @@ public sealed partial class CityPeople
     /// </summary>
     public void Lane(string piece, IReadOnlyList<Vector3> ring, float gap, float speed, float reach = 5000, float size = 1, float spread = 0, bool always = false)
     {
-        bool swims = piece is "sail_barge" or "junk" or "river_barge" or "ferry"; int path = life.Path(ring), n = Math.Max(1, (int)(Length([.. ring]) / gap)); life.Move(piece, path, [.. Enumerable.Range(0, n).Select(i => new Mover((i + Rand(.1f, .6f)) / n, speed, Pick(Paints), Rand(-spread, spread), Rand(-spread, spread) * (swims ? 0 : 1), size, piece is "patrol_craft" || Rand() < .3f))], always ? CityLife.Part.Always : CityLife.Part.Traffic, reach);
+        bool swims = piece is "sail_barge" or "junk" or "river_barge" or "ferry"; int path = life.Path(swims ? CityLife.Even(ring) : ring), n = Math.Max(1, (int)(Length([.. ring]) / gap)); life.Move(piece, path, [.. Enumerable.Range(0, n).Select(i => new Mover((i + Rand(.1f, .6f)) / n, speed, Pick(Paints), Rand(-spread, spread), Rand(-spread, spread) * (swims ? 0 : 1), size, piece is "patrol_craft" || Rand() < .3f))], always ? CityLife.Part.Always : CityLife.Part.Traffic, reach);
     }
 
     // ------------------------------------------------------------ over the roofs, and at the machines

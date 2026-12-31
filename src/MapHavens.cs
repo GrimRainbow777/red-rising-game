@@ -62,11 +62,12 @@ public partial class MapStage
     {
         if (built is not { } w || Unrolled > .1f || zoom.X > .5) return; float a = moored * MapGeo.Smooth(.4f, .1f, (float)zoom.X); if (a < .02f) return; var over = FleetsOver(w); for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) { var (at, k) = Haven(i, over.Count); Sign(l, over[i], at + new Vector2(0, 40) * k, (over.Count > 2 ? 13 : 11) * k, a); }
     }
-    readonly List<Rect2> moorings = []; int column;   // from here on they are fleets that stand one below the other along the edge of the globe
+    readonly List<Rect2> moorings = []; int column;   // from here on they are fleets that stand one below the other along the edge of the globe, from the highest to the lowest
+    static readonly Comparer<Rect2> downwards = Comparer<Rect2>.Create((a, b) => a.Position.Y.CompareTo(b.Position.Y));
     /// <summary>Notes where the moons and the signs of the fleets stand, so that no mark and no button hides one.</summary>
     void MoorBoxes()
     {
-        moorings.Clear(); column = 99; if (built is not { } w || showcase) return; if (aside.Size.X > 0) moorings.Add(aside); foreach (var a in aired) if (a.Size.Y > 0) moorings.Add(a); foreach (var s in sats) { float r = s.Unit * s.Extent * (s.Works != null ? 1.05f : 1.24f) * .95f; moorings.Add(new Rect2(s.At - new Vector2(r, r), new Vector2(r, r) * 2)); } if (Unrolled > .1f || zoom.X > .3) return; var over = FleetsOver(w); if (surface && over.Count > 2) column = moorings.Count; for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) { var (at, k) = Haven(i, over.Count); moorings.Add(new Rect2(at + new Vector2(-46, 22) * k, new Vector2(92, 54) * k)); }
+        moorings.Clear(); column = 99; if (built is not { } w || showcase) return; foreach (var x in lids) if (x.Now.Size.X > 0) moorings.Add(x.Now); foreach (var a in aired) if (a.Size.Y > 0) moorings.Add(a); foreach (var s in sats) { float r = s.Unit * s.Extent * (s.Works != null ? 1.05f : 1.24f) * .95f; moorings.Add(new Rect2(s.At - new Vector2(r, r), new Vector2(r, r) * 2)); } if (Unrolled > .1f || zoom.X > .3) return; var over = FleetsOver(w); if (surface && over.Count > 1) column = moorings.Count; for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) { var (at, k) = Haven(i, over.Count); moorings.Add(new Rect2(at + new Vector2(-46, 22) * k, new Vector2(92, 54) * k)); } if (column < moorings.Count) moorings.Sort(column, moorings.Count - column, downwards);
     }
     /// <summary>The sign of a fleet leads to a province of the same House below, because the orders against a fleet are given there. -1 without a sign at that point or a province.</summary>
     int FleetAt(Vector2 at)
@@ -100,7 +101,7 @@ public partial class MapStage
         {
             float cost = (way > 9 ? way * 15 : way > 7 ? 90 : way * 60) - (way == last && ink > 0 ? 100 : 0); for (int n = 0; n < fleets; n++)
             {
-                var box = BerthBox(p, n, way); foreach (var b in berths) cost += box.Intersection(b).Area * 4; cost += (box.Area - box.Intersection(room).Area + box.Intersection(aside).Area) * 8; foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 6; cost += Cover(solar.SunAt, solar.SunPx) * 4; foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * 1.1f) * 6;
+                var box = BerthBox(p, n, way); foreach (var b in berths) cost += box.Intersection(b).Area * 4; cost += (box.Area - box.Intersection(room).Area + Under(box)) * 8; foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 6; cost += Cover(solar.SunAt, solar.SunPx) * 4; foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * 1.1f) * 6;
                 foreach (var s in sights) if (s.Px > 0) cost += Cover(s.At + new Vector2(0, 14), 36) * 3; float Cover(Vector2 c, float r) { if (!box.Intersects(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r)))) return 0; int hit = 0; for (int i = 0; i < 24; i++) if (c.DistanceTo(box.Position + new Vector2(i % 8 + .5f, i / 8 + .5f) * box.Size / new Vector2(8, 3)) < r) hit++; return hit * box.Area / 12; }
             }
             if (cost < least) (least, best) = (cost, way);

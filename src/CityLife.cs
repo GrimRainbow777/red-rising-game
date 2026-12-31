@@ -42,6 +42,13 @@ public partial class CityLife : Node3D
         if (place != null) for (int i = 0; i < Points; i++) at[i] = place(at[i]);
         rows.Add((at, Math.Max(1, all))); return rows.Count - 1;
     }
+    /// <summary>The same round with its points evenly far apart. A boat needs this: whoever stands on its deck is a certain share of the whole way ahead of its middle, and would else run over the bow where the points lie far apart.</summary>
+    public static Vector3[] Even(IReadOnlyList<Vector3> round)
+    {
+        int n = round.Count, k = 0; float all = 0, behind = 0; for (int i = 0; i < n; i++) all += round[i].DistanceTo(round[(i + 1) % n]); var at = new Vector3[Points];
+        for (int i = 0; i < Points; i++) { float want = all * i / Points, side; while (behind + (side = round[k].DistanceTo(round[(k + 1) % n])) < want && k < n - 1) { behind += side; k++; } at[i] = round[k].Lerp(round[(k + 1) % n], side > 0 ? Math.Min(1, (want - behind) / side) : 0); }
+        return at;
+    }
     public float Length(int path) => rows[path].Length;
     public void Move(string piece, int path, IReadOnlyList<Mover> movers, Part part, float reach, bool extra = false)
     {
