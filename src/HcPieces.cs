@@ -15,7 +15,7 @@ public static class Hc
     /// <summary>"Agea, Mars", or the name of the channel for what happened nowhere.</summary>
     public static string Place(Story s) => s.Region < 0 ? Name(s.Channel) : Lore.Regions[s.Region] is var r && (r.Name == Lore.Of(r.World).Name || Whole(s.Key)) ? Lore.Of(r.World).Name : $"{r.Name}, {Lore.Of(r.World).InText}";
     /// <summary>True for what happens to a whole world. The province that such news carries only tells which one.</summary>
-    static bool Whole(string key) => key.ToLowerInvariant() is "fleet" or "worldtaken";
+    static bool Whole(string key) => key.ToLowerInvariant() is var k && (k.StartsWith("fleet") || k.StartsWith("world"));
     /// <summary>The red of what is live, and of a stolen signal.</summary>
     public static readonly Color Live = new("d93a2b"), Gold = new("e2b54a");
     static Font? hand;
