@@ -429,10 +429,11 @@ def slick(H, rng, tone, S, n=52000, line="peak", volume=1., **o):
 @style
 def side_part(H, rng, tone, S, n=54000, line="man", part=.026, volume=1., **o):
     """A clean parting on one side, the top laid over to the other, short at the neck."""
-    R = H.roots(rng, n, scalp(line)); u = skull(H, R["p"]); s = np.sign(part); lid = part + .0025 * np.sin(R["r"][:, 1] * 70); other = (R["r"][:, 0] * s < lid * s) & (u[:, 1] < .55); gap = np.abs(R["r"][:, 0] - lid) < .0011; keep = ~(gap & (u[:, 2] > .3) & (u[:, 1] < .35)); R = {k: v[keep] for k, v in R.items()}; u, other = u[keep], other[keep]
+    way_ = lambda r: part + .0025 * np.sin(r[..., 1] * 70); R = parted(H, rng, n, scalp(line), way_, 7000); u = skull(H, R["p"]); s = np.sign(part); lid = way_(R["r"]); other = (R["r"][:, 0] * s < lid * s) & (u[:, 1] < .55); gap = np.abs(R["r"][:, 0] - lid) < .0007; keep = ~(gap & (u[:, 2] > .3) & (u[:, 1] < .35)); R = {k: v[keep] for k, v in R.items()}; u, other = u[keep], other[keep]
     top = ease(.3, .75, u[:, 2]); front = ease(.2, .85, -u[:, 1]) * top; go = np.where(other, -s, s)
     def way(x, y, z, w): t = ease(.25, .7, z) * ease(.75, .1, y); return mix(w, vec(go, .55 + .25 * (y < -.3), .12), t[:, None])
-    near = ease(.0, .022, np.abs(R["r"][:, 0] - part)); R["s"] = go; short(H, rng, S, tone, R, np.where(other, mix(.028, .098, top), mix(.026, .05, top)), volume * (mix(.0038, .010, top) + np.where(other, .009 * front, 0)) * mix(.35, 1, near), lift=np.where(other, .2 + .1 * top + .3 * front, .18) * mix(.3, 1, near), bend=mix(.008, .018, front), way=way, down=.7, astray=.10, wave=.0025, tight=np.where(other, mix(.45, 1, top), .4)); return scalp(line)
+    near = ease(.0, np.where(other, .046, .012), np.abs(R["r"][:, 0] - part));      # the high side rises slowly from the parting, or its shadow makes a broad dark band of it
+    R["s"] = go; short(H, rng, S, tone, R, np.where(other, mix(.028, .098, top), mix(.026, .05, top)), volume * (mix(.0038, .010, top) + np.where(other, .009 * front, 0)) * mix(.35, 1, near), lift=np.where(other, .2 + .1 * top + .3 * front, .18) * mix(.3, 1, near), bend=mix(.008, .018, front), way=way, down=.7, astray=.10, wave=.0025, tight=np.where(other, mix(.45, 1, top), .4)); return seam(scalp(line), way_)
 
 
 @style
