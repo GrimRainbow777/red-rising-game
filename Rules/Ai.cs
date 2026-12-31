@@ -3,15 +3,11 @@ namespace RedRising.Rules;
 /// <summary>A computer House. It sees only its own PlayerView, exactly like a human player.</summary>
 public static class Ai
 {
-    /// <summary>Plans a turn with the skill that the match was set to.</summary>
+    /// <summary>Plans a turn with the quick planner of a level, without looking ahead. What the levels change stands in Level.</summary>
     public static List<Order> Decide(PlayerView v, ulong seed) => Decide(v, seed, v.Difficulty);
-    /// <summary>
-    /// Plans a turn. Gentle looks after its people, but misjudges odds, attacks with one column at a time, leaves borders thin and is slow to stop a claim.
-    /// Fair plans with several columns, guards what matters, and stands together against a House that runs away from all others.
-    /// Harsh wastes nothing: it wins its people over before it has to break them, fights one war at a time, leaves borders thinner to hit harder, and knows that on the last turns only land and a good name still count.
-    /// </summary>
-    public static List<Order> Decide(PlayerView v, ulong seed, Difficulty skill) => Decide(v, seed, skill, Leaning.Plain);
-    public static List<Order> Decide(PlayerView v, ulong seed, Difficulty skill, Leaning lean) => v.Over || !v.Me.Alive ? [] : new Planner(v, seed, skill, lean).Run();
+    public static List<Order> Decide(PlayerView v, ulong seed, Difficulty d) => Decide(v, seed, Level.Of(d), Level.Of(d).Quick);
+    public static List<Order> Decide(PlayerView v, ulong seed, Difficulty d, Leaning lean) => Decide(v, seed, Level.Of(d), lean);
+    public static List<Order> Decide(PlayerView v, ulong seed, Level level, Leaning lean) => v.Over || !v.Me.Alive ? [] : new Planner(v, seed, level, lean).Run();
 }
 
 /// <summary>
@@ -43,7 +39,7 @@ public sealed record Character(double War = 1, double Court = 1, double Build = 
 /// <summary>One turn of thinking. Everything worth doing becomes an idea with a score, and the best ideas are taken until commands or money run out.</summary>
 public sealed partial class Planner
 {
-    readonly PlayerView v; readonly House me; readonly Difficulty skill; readonly Rng rng;
+    readonly PlayerView v; readonly House me; readonly Level level; readonly Rng rng;
     List<Order> orders = [];
     /// <summary>Several orders that only make sense together, such as three columns and a declaration of war.</summary>
     readonly List<(double Score, int Target, Order[] Orders)> ideas = [];
@@ -57,18 +53,20 @@ public sealed partial class Planner
     readonly double quality, home, aggression, slack;
     /// <summary>After: the turns that follow this one.</summary>
     readonly int held, wars, after;
+    /// <summary>Gentle: the simple wit. Harsh: the sharp one. See Wit.</summary>
     readonly bool gentle, harsh, flies;
     readonly RivalView? claimant, leader;
     readonly double progress;
     readonly Character self; readonly Leaning lean;
 
-    public Planner(PlayerView view, ulong seed, Difficulty level, Leaning? leaning = null)
+    public Planner(PlayerView view, ulong seed, Difficulty d, Leaning? leaning = null) : this(view, seed, Level.Of(d), leaning) { }
+    public Planner(PlayerView view, ulong seed, Level its, Leaning? leaning = null)
     {
         lean = leaning ?? Leaning.Plain;
-        v = view; me = v.Me; skill = level;
-        gentle = skill == Difficulty.Gentle; harsh = skill == Difficulty.Harsh;
+        v = view; me = v.Me; level = its;
+        gentle = level.Wit == Wit.Simple; harsh = level.Wit == Wit.Sharp;
         rng = new Rng(seed ^ (ulong)(v.Turn * 7919 + v.Seat * 104729));
-        slack = harsh ? .05 : .6; after = v.Turns - v.Turn;
+        slack = level.Noise; after = v.Turns - v.Turn;
         mine = v.Mine.ToList(); held = mine.Count; progress = v.Turn / (double)v.Turns;
         self = Character.Of(me.Id); aggression = self.War * lean.War;
         quality = Balance.TroopQuality(me); home = Balance.HomeGround(me.Id) * Balance.LastStand(held);
@@ -194,7 +192,7 @@ public sealed partial class Planner
         var quota = calm < (harsh ? 35 : 47) ? Quota.Merciful : !harsh && calm > (me.Helium < 30 ? 66 : 76) ? Quota.Brutal : Quota.Standard;
         if (quota != me.Quota) Try(new Order(OrderKind.SetQuota) { Quota = quota });
 
-        if (claimant != null && claimant.Relation == Relation.Peace && !(gentle && claimant.ClaimTurns < claimant.ClaimHold / 2)) Try(new Order(OrderKind.DeclareWar) { House = claimant.Seat });
+        if (claimant != null && claimant.Relation == Relation.Peace && Math.Max(0, claimant.ClaimTurns) >= level.Dozes(claimant.ClaimHold)) Try(new Order(OrderKind.DeclareWar) { House = claimant.Seat });
         if (WantsClaim()) Try(new Order(OrderKind.PressClaim));
 
         People(); War(); Land(); Court(); Laws(); Diplomacy(); Dark(); Crown();
@@ -246,7 +244,7 @@ public sealed partial class Planner
     bool WantsClaim()
     {
         if (me.Claiming || Checker.ClaimProblem(v) != null) return false;
-        if (gentle) return progress > Balance.GentleClaim;
+        if (progress <= level.ClaimFrom) return false; if (gentle) return true;
         if (v.Turn + v.ClaimHold > v.Turns) return false; // it could no longer be finished
         if (Wavering(true)) return false; // the Guard would open the gates to somebody else
         var throne = v.Regions[v.Throne];
@@ -417,17 +415,17 @@ public sealed partial class Planner
         if (odds > .35) Idea(worth * odds * .55 * lean.Fleet, new Order(OrderKind.Fleet) { World = next, Choice = way });
     }
 
-    /// <summary>One House is so much larger than an equal share that the small ones can only stop it together. Harsh Houses trust nobody enough for that.</summary>
+    /// <summary>One House is so much larger than an equal share that the small ones can only stop it together.</summary>
     bool RunsAway(RivalView r)
     {
         int houses = 1, all = held; foreach (var x in v.Rivals) if (x.Alive) { houses++; all += x.Regions; }
-        return !gentle && !harsh && r == leader && houses > 2 && r.Regions * houses > 1.3 * all && held * houses <= all;
+        return level.Together > 0 && r == leader && houses > 2 && r.Regions * houses > level.Together * all && held * houses <= all;
     }
 
     /// <summary>How much this House would like a war it is not yet in. 0 means it does not.</summary>
     double WarAppetite(RivalView r)
     {
-        if (r.Human && !r.Claiming && progress < Balance.Welcome(skill, v.Map) && (gentle || r.Regions <= held)) return 0; // nobody waits for a person who is already ahead
+        if (r.Human && !r.Claiming && progress < level.Welcome(v.Map) && (level.Patient || r.Regions <= held)) return 0; // nobody waits for a person who is already ahead
         if (r.Claiming) return gentle ? .7 : 1.2;
         if (claimant != null || me.Claiming) return 0;
         if (RunsAway(r)) return 1.5; if (harsh && after < 3) return 1; // the Senate is about to count provinces
@@ -438,8 +436,7 @@ public sealed partial class Planner
         if (r.HasCause) w *= 1.3;
         else if (me.Standing < 30) w *= .6;
         if (r == leader) w *= .9;
-        // There is no honor in trampling somebody who is still learning to stand.
-        if (r.Human && !harsh && r.Regions < held * .75) w *= .25;
+        if (r.Human && r.Regions < held * .75) w *= level.Courtesy;
         if (v.IsMine(v.Throne) && held < v.ClaimRegions && !gentle) w *= 1.35; // only land is missing
         if (wars > 0) w *= gentle ? .8 : harsh ? lean.Second : .25;
         if (progress < .12) w *= .7;
@@ -563,7 +560,7 @@ public sealed partial class Planner
         bool spare = me.Influence > 35;
         foreach (var r in v.Rivals)
         {
-            if (!r.Alive || r.Human && progress < Balance.Welcome(skill, v.Map)) continue;
+            if (!r.Alive || r.Human && progress < level.Welcome(v.Map)) continue;
             bool touches = v.Regions.Any(x => x.Owner == r.Seat && v.Borders(x.Id));
             if (r.Relation == Relation.War && !r.Claiming && !me.Claiming && WantsPeace(r, total, touches) && !r.Remembers && !Blood(r) && rng.Chance(gentle ? .25 : .45)) OfferPeace(r);
             var champion = r.Circle.Serving(Office.Heir);

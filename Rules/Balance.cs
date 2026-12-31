@@ -271,17 +271,6 @@ public static partial class Balance
     }
     /// <summary>Influence that comes with standing, before the pace of the match.</summary>
     public static double FameInfluence(House h) => h.Standing / 25;
-    /// <summary>
-    /// What a computer House earns, compared with a person. Difficulty changes nothing else about the rules. Gentle and Fair Houses keep pace with the person: whoever is larger than them earns less, and whoever has fallen behind earns more.
-    /// Lead is how many provinces the person has for each one of this House.
-    /// </summary>
-    public static double Edge(Difficulty d, double lead = 1) => d switch { Difficulty.Gentle => Math.Clamp(.5 * lead, .3, .7), Difficulty.Harsh => 1.15, Difficulty.Stern or Difficulty.Peerless => 1, _ => Math.Clamp(.6 * lead, .3, 1.5) };
-    /// <summary>Without a person there is nobody to keep pace with. Such a match, which only the tests play, runs like one with a person who is a little ahead.</summary>
-    public const double NobodyLeads = 1.25;
-    /// <summary>Gentle Houses leave a person alone during this share of the match, and claim nothing before the second one.</summary>
-    public const double GentleClaim = .6;
-    /// <summary>Share of the match in which computer Houses start no quarrel with a person. A larger map takes longer to learn, so Fair Houses wait a little there as well.</summary>
-    public static double Welcome(Difficulty d, MapSize m) => d switch { Difficulty.Gentle => m >= MapSize.Core ? .45 : .3, Difficulty.Fair when m != MapSize.Mars => m == MapSize.Luna ? .3 : .35, _ => 0 };
     /// <summary>Standing drifts toward this value. People look up to whoever sits on the throne, or rules a whole world.</summary>
     public static double NaturalStanding(House h, bool throne) => 40 + (throne ? 12 : 0) + 4 * h.Worlds.Count;
     public static double StandingDrift(House h, bool throne, double pace) => ((NaturalStanding(h, throne) - h.Standing) * .05 + (h.Screens == Buy ? BoughtFame : 0)) * pace;
