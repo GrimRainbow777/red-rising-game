@@ -75,6 +75,9 @@ def vault(tint="dfeaf0"):
     """Clear glass over a town: nearly nothing where one looks straight through it, a mirror where one looks along it."""
     if "vault" in kit._looks: return kit._looks["vault"]
     s = Skin("vault"); f = s.n.new("ShaderNodeFresnel"); f.inputs[0].default_value = 1.35; t = s.n.new("ShaderNodeBsdfTransparent"); t.inputs[0].default_value = (*lin(tint), 1); g = s.n.new("ShaderNodeBsdfGlossy"); g.inputs["Roughness"].default_value = .04; m = s.n.new("ShaderNodeMixShader"); k = (s.v(f.outputs[0]) * .6).least(.35); s.t.links.new(k.o, m.inputs[0]); s.t.links.new(t.outputs[0], m.inputs[1]); s.t.links.new(g.outputs[0], m.inputs[2]); s.t.links.new(m.outputs[0], s.n["Material Output"].inputs[0]); s.n.remove(s.b); kit._looks["vault"] = s.m; return s.m
+def near_ground(s, reach):
+    """1 where water is so shallow that the ground (or the foot of a wall, a pile, a hull) lies right below it, 0 where it is deep. The game keeps a map for this."""
+    o = s.n.new("ShaderNodeAmbientOcclusion"); o.samples = 8; o.inputs["Distance"].default_value = reach; s.t.links.new(s.vec(0, 0, -1).o, o.inputs["Normal"]); return 1 - s.v(o.outputs["AO"])
 def fluid(l, tint, dry=()):
     """Water that shows the sky, ice, or rock that has not cooled yet."""
     key = f"fluid {l['Fluid']} {tint} {len(dry)}"
@@ -82,7 +85,7 @@ def fluid(l, tint, dry=()):
     s = Skin("fluid"); x, y, h = s.split(s.place()); storm = l["Swell"]
     if l["Fluid"] == "Lava": noise = picture(HOME / "cityview/noise.png"); n, _ = s.image(noise, s.vec(x * .004, y * .004, 0)); m, _ = s.image(noise, s.vec(x * .021, y * .021, 0)); a, b, _ = s.split(n, "Color"); c, d, _ = s.split(m, "Color"); crack = ((a + c * .3) - .62).abs().ramp(.10, 0) * b.ramp(.25, .6); s.bump(c + a * 3, .7, .6); s.set(Base_Color=s.mix(crack, "1a1311", "2a120a"), Roughness=.75, Emission_Color=s.mix(crack.pow(2), "c0300a", "ffb040"), Emission_Strength=crack * 3.2 + .02)
     elif l["Fluid"] == "Ice": c = s.noise(s.vec(x, y, 3), .05, 6, 1.2); floe = s.split(s.image(picture(HOME / "cityview/noise.png"), s.vec(x * .0034, y * .0034, 0))[0], "Color")[2].ramp(.20, .36); s.bump(floe * 1.5 + c * .4 * floe + s.noise(s.vec(x * .6, y, 2), .3, 5, .5) * .5 * (1 - floe), .4, .5); s.set(Base_Color=s.mix(floe, tuple(a * .35 for a in lin(tint)), s.mix(c.ramp(.35, .7), "b9cfdb", "eef5f9")), Roughness=floe * .5 + .07, Specular_IOR_Level=.5)
-    else: s.bump(s.noise(s.vec(x * .55, y, 0), .05, 5, .5) * (2.2 + 9 * storm) + s.noise(s.vec(x * .7, y, 2), .32, 5, .6) * .8 + s.noise(s.vec(x, y, 4), 1.7, 3) * .15, .5 + .1 * min(storm, 3), .7); s.set(Base_Color=s.color(tint), Roughness=.07, IOR=1.33, Specular_IOR_Level=.6)
+    else: s.bump(s.noise(s.vec(x * .55, y, 0), .05, 5, .5) * (2.2 + 9 * storm) + s.noise(s.vec(x * .7, y, 2), .32, 5, .6) * .8 + s.noise(s.vec(x, y, 4), 1.7, 3) * .15, .5 + .1 * min(storm, 3), .7); shore = near_ground(s, 5 + 4 * storm); foam = (shore.ramp(.62, .92) * .55 + s.noise(s.vec(x, y, 1), .35, 6, 1.0) * .62 + storm * .02).ramp(.62, .74) * shore.ramp(.30, .55); s.set(Base_Color=s.mix(foam, s.mix(shore.ramp(.05, .8) * .55, tint_ := s.color(tint), s.mix(.35, s.times(tint_, (2.4, 2.6, 2.4)), "5f8f86")), "e4ecee"), Roughness=foam * .6 + .07, IOR=1.33, Specular_IOR_Level=.6)
     if dry:
         # Holes in the sea, where people have pushed the water aside.
         wet = x * 0 + 1
