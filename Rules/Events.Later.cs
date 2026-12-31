@@ -12,7 +12,7 @@ public static partial class Events
             new("Make them shake hands before the whole House", $"-{Balance.QuarrelPrice} influence, {{first}} loyalty +{Balance.QuarrelPeace}, {{second}} loyalty +{Balance.QuarrelPeace}, the quarrel ends for now", (e, h, d) => e.Quarrel(h, d, 2)) { Price = new(0, 0, 0, Balance.QuarrelPrice) },
             new("Send them both back to work", $"{{first}} loyalty -{Balance.QuarrelIgnored}, {{second}} loyalty -{Balance.QuarrelIgnored}, the quarrel goes on", (e, h, d) => e.Quarrel(h, d, 3)),
         ]),
-        new("feud", "The price of blood", "An old White has come on foot, between two Houses that would rather burn the road. {why} It has gone from one hand to the next ever since, and by now {house} teaches it to its children. The White says that blood has a price, that somebody has to name it first, and that it takes more courage than a razor.", null,
+        new("feud", "The price of blood", "An old White has come on foot, between two Houses that would rather burn the road. {why} It has gone from one hand to the next ever since, and by now {house} teaches it to its children. Golds take no payment for their dead, and the White knows it. Somebody has to offer one all the same, says the White, and that takes more courage than a razor.", null,
         [
             new("Pay the price of blood", $"-{Balance.FeudPrice} credits, +3 standing, the feud with {{house}} cools by {Balance.BloodPaid:0}", (e, h, d) => e.PayBlood(h, d)) { Price = new(0, Balance.FeudPrice) },
             new("Swear that your grandchildren will remember it", $"Gold loyalty +{Balance.FeudGold}, the feud with {{house}} grows by {Balance.FeudOath}", (e, h, d) => e.SwearBlood(h, d)),

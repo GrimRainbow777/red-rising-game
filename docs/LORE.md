@@ -87,7 +87,7 @@ The lines under the names, the strengths and the problems are ours. "Aurelian au
 | A challenge is a white glove. The two meet in the Bleeding Place, a White blesses it, and by custom the fight is to the death. A yield is the exception. | RR 16; GS 12; MS 42 |
 | Only Golds may touch a razor | GS 40 |
 | Whites bless wars and duels, and speak the sentence at trials | GS 12, 36, 51; MS 55, 64 |
-| Golds answer a killing with a feud and not with a payment | RR 33, 43 |
+| Golds answer a killing with a feud and not with a payment. In a feud of the game a payment is possible, and everybody is surprised by it. | RR 33, 43 |
 | The Laurel is given every quarter, and it is rigged | RR 1 to 4 |
 | Miners are told what is above, and all of it is a lie | RR 2, 3 |
 | Weak children are let into the Institute to be killed on the first night | RR 19, 20 |
@@ -229,6 +229,15 @@ Every person wears the sign of their Color on the backs of both hands, up to the
 | A House is a triangle on its point | The map of the Institute | The towers on it for forts, the wings beside the seat |
 | The circle with stepped wings | The Gold Sigil | That the Society Channel and the turn counter wear it |
 | Films and pictures on the HC | See above | Every picture, every set and every dress in it |
+
+## New ideas in version 0.7
+
+| Idea | From the books | Ours |
+| --- | --- | --- |
+| Blood feuds between Houses, and a price for blood | That Houses remember a killing for years, and settle it with razors | The number, how it cools, and the old White who comes on foot to ask for a payment that Golds never make |
+| Ties and quarrels in the inner circle | Rivalry between lancers and officers of one House | How it is counted, and that the two ask you to choose |
+| Answers that come back | Nothing | All fourteen stories and everybody in them |
+| A plan for the first turns | Nothing | Festus, who is ours in the tutorial, too |
 
 ## Where the books disagree
 

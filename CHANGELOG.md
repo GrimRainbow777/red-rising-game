@@ -2,6 +2,23 @@
 
 Every finished version of the game, newest first. Each one is kept unchanged on a branch of its own, named `versions/` and its number.
 
+## 0.7: Clear plans, and people who remember
+
+Branch `versions/0.7`, finished on 31 December 2026. Made from the notes of a playtest: a match of 20 turns as House Augustus. The rules of the claim, the Colors, the reforms, the Houses and the Rising are those of 0.6, except where it says so.
+
+- **The claim:** a window of its own shows what a claim needs, which turns count, what each rival will do about it and where you are weak, before you make it and while it stands. A claim that breaks after a turn or two costs 9 or 6 standing instead of 12
+- **Threats:** every province of yours tells how likely it is to fall, by land and with an Iron Rain, and what the staff only guesses
+- **Orders:** a march reads "Move 4 legions from Chryse to Agea". An attack from several sides is shown as one: forces, chance, expected losses, commands and helium-3
+- **The forecast:** one click shows what the end of the turn will bring for every Color, your standing, your goods and your people, each with its reasons
+- **The end:** the Senate shows how it counted, for every House
+- **Pacts:** what each one allows, when it ends, and how a rival looks at a truce. A minor House tells how many visits are missing
+- **Trade:** both halves of a trade say when they happen
+- **People who remember:** the three of your circle have ties with each other, quarrel and mourn. Houses have blood feuds. Fourteen of your answers may come back turns later
+- **A guided opening:** Festus gives new players nine short steps in their own match. You can choose it in a new match, and send him away at any time
+- **Quieter turns:** each kind of scene becomes a film only once in a match. The flat map stays open if you want it, and the camera can stand still. All of that is in the menu
+
+Matches saved with version 0.6 or 0.5 go on in 0.7. Older ones cannot be continued.
+
 ## 0.6: The HC, and a new face for everything
 
 Branch `versions/0.6`, finished on 31 December 2026. A new look for the whole game, taken from the books. The rules are those of 0.5.

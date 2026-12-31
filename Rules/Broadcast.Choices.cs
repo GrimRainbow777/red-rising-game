@@ -223,7 +223,7 @@ Notes across the table | The quarrel at {Me} goes on in writing. A maid has show
 
 [choice feud] Society senate_1 amarant,table 44 | The price of blood
 @first
-{Me} pays the price of blood | A cart full of silver, a White in front of it and no drums. {Me} has done what the old books ask for, and very few people have ever seen it done.
+{Me} pays the price of blood | A cart full of silver, a White in front of it and no drums. Golds do not pay for their dead, and everybody knows it. {Me} has done it anyway, and the gate stayed open.
 An old debt grows smaller | {Me} has paid for blood with silver. At this table one guest calls it weakness. The other three have buried somebody.
 @second
 {Me} will not forget | It has been sworn on the heads of children who cannot count yet. The White went home without a word, and nobody offered a carriage.

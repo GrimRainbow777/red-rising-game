@@ -1,6 +1,6 @@
 # Red Rising: Sovereign
 
-A turn-based game of politics and war for the Sovereign's seat. Version 0.6: eight worlds, up to 43 provinces with a living city in each, six Houses, the HC with its news, and a tutorial match.
+A turn-based game of politics and war for the Sovereign's seat. Version 0.7: eight worlds, up to 43 provinces with a living city in each, six Houses, the HC with its news, and a tutorial match.
 A private fan project set in the world of Red Rising, books 1 to 3 only. No characters from the books appear.
 
 ## Play it
@@ -13,7 +13,7 @@ A private fan project set in the world of Red Rising, books 1 to 3 only. No char
 2. Open Godot, choose **Import**, and pick `project.godot` in this folder. The first time, Godot needs a few minutes to prepare the pictures.
 3. Press **F5**.
 
-**New to the game?** Choose **Tutorial** on the title page. It is a short match in which an old Copper named Festus explains one thing at a time.
+**New to the game?** Choose **Tutorial** on the title page. It is a short match in which an old Copper named Festus explains one thing at a time. If you would rather begin with a real match, leave **Opening** on **Guided**: Festus then gives you a short plan for the first turns, and you play as you like.
 
 | Key | What it does |
 | --- | --- |
@@ -31,18 +31,21 @@ A private fan project set in the world of Red Rising, books 1 to 3 only. No char
 
 The mouse wheel leads all the way from the Solar System to a world and down to a city, always towards the pointer.
 Drag to turn a globe. The right button moves the picture. A click flies to a planet or along a lane, and a double click moves closer to a province. If the game runs slowly, set Graphics to Medium or Low on the title page.
-The match saves itself after every turn. Matches from version 0.5 go on in 0.6. Older saves cannot be opened.
+Films, the map and the camera are set in the menu (Esc): a film for every turn, only for new scenes, or never; globe or flat map; and a camera that follows the news or stays where it is.
+The match saves itself after every turn. Matches from version 0.5 and 0.6 go on in 0.7. Older saves cannot be opened.
 
-## New in 0.6
+## New in 0.7
 
-A new face for the whole game, taken from the books, and the news as the HC shows it. The rules are those of 0.5.
+Made from the notes of a playtest. The biggest wish was to understand why a claim collapses, and to see the turn before it happens.
 
-- **The look:** black space, white hairlines and plates of graphite and silver. A color on the screen always means something: one of the fourteen Colors, a House, a danger, or a living picture. The titles are set in Aureate, a cut of our own in the manner of the charts in the books.
-- **The HC:** the news is a program with footage, presenters and a ticker. The Society Channel, the Legions, the Dueling Circuit and the holoNet of the Rising each tell a story in their own way, and whoever owns the screens bends it.
-- **Emblems:** eight sculpted badges in metal and enamel, one for each House, the Society and the Rising.
-- **Icons:** 166 new ones, each for one thing only.
-- **People:** painted portraits of the inner circles, the Colors and the speakers of the HC.
-- **Every screen:** title page, new match, saves, tutorial, map, panels, windows, films, city view, questions and endings were built anew.
+- **The claim:** a window shows what it needs, which turns count, what each rival will do about it, and where you are weak.
+- **Threats and attacks:** each province tells how likely it is to fall, by land and with an Iron Rain. An attack from several sides is shown as one, with forces, chance, losses and cost.
+- **The forecast:** what the end of the turn will bring, for every Color, your standing, your goods and your people.
+- **The Senate:** the last page of a match shows how the score was counted, for every House.
+- **People who remember:** ties and quarrels in your circle, blood feuds between Houses, and answers that come back turns later.
+- **A guided opening,** fewer films, a flat map that stays, a steady camera, and clearer pacts and trades.
+
+What each version brought stands in `CHANGELOG.md`.
 
 ## What is where
 
@@ -58,7 +61,9 @@ A new face for the whole game, taken from the books, and the news as the HC show
 Good places to change things:
 
 - `Rules/Lore.cs`: worlds, provinces, Houses, reforms and their text
-- `Rules/Events.cs`: the moments that ask the player to choose
+- `Rules/Events*.cs`: the moments that ask the player to choose, and in `Events.Later.cs` what comes of them later
+- `Rules/Ties.cs`: what lies between two officers and between two Houses, with all its numbers
+- `Rules/Threats.cs` and `Rules/Talks.cs`: what the staff tells the player about dangers, claims, pacts and truces
 - `Rules/Speech.Streets.cs` and `Rules/Speech.Voices.cs`: what people say, by Color and by moment
 - `Rules/Broadcast.*.cs`: what the HC shows: presenters, slanted news, films and the ticker
 - `Rules/Places.cs`: the buildings of a city and a line about each
@@ -66,7 +71,7 @@ Good places to change things:
 - `Rules/Balance*.cs`: prices, income and battle odds, one file for each part of the game
 - `Rules/Ai*.cs`: how computer Houses think
 - `src/Film*.cs`: the films of a duel, a Triumph, a boarding and the ceremony before the Rain
-- `src/Tutorial*.cs`: the lessons of the tutorial
+- `src/Tutorial*.cs`: the lessons of the tutorial. `src/Opening.cs`: the steps of the guided opening
 - `src/City*.cs`: how a city is planned, built and filled with people
 - `src/Ui.cs` and `src/Kit.cs`: colors, fonts, buttons and cards for every screen
 
@@ -75,8 +80,9 @@ Good places to change things:
     dotnet run --project Tests -c Release
     dotnet run --project Tests -c Release -- table 200 System turns=80
     dotnet run --project Tests -c Release -- hc 40
+    dotnet run --project Tests -c Release -- claims 1500 Careful Mars Augustus
 
-The second line plays 200 matches on the Solar System map and shows how often each House wins. The third prints forty stories of the HC.
+The second line plays 200 matches on the Solar System map and shows how often each House wins. The third prints forty stories of the HC. The fourth shows how often claims are made, how long they stand and why they break.
 `tools/check_tutorial.sh` plays the whole tutorial with real clicks (Linux).
 `src/Dev.cs` can play the real game from a script and take pictures.
 

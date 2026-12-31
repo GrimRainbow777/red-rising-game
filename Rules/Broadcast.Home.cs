@@ -158,7 +158,7 @@ Two staircases, one party | For the first time {A} and {D} came to the same even
 [blood paid] Society senate_1 amarant 38 | {A} pays for blood
 @
 Silver at the gate | It came from {A}, with a White in front of it. {Me} has counted it twice, not because of the sum, but because nobody could believe it.
-{A} pays its debt | {Me} had stopped waiting for it. There was no apology, dear citizens. There was a cart, and a silence, and that is how it is done.
+{A} pays its debt | {Me} had stopped waiting for it. Golds do not take payment for their dead. There was a cart, dear citizens, and a long silence, and then they took it.
 A cart from {A} | {Me} had the guns ready, and then somebody saw what was in it. The price of blood has been paid. The dead remain dead, and the children may go out again.
 
 [turned back] Legions legions harrow 22 | Legions turn around at {P}
