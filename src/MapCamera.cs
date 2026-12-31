@@ -84,7 +84,7 @@ public partial class MapStage
     void Aim(int region)
     {
         if (region < 0 || region >= Lore.Regions.Length || (View != null && region >= View.Regions.Count)) return;
-        var r = Lore.Regions[region]; double a = MapGeo.Rad(r.Lon), b = Math.Clamp(MapGeo.Rad(r.Lat) * (lean > 0 ? 1 : .85) + lean, -1.0, lean > 0 ? 1.25 : 1.0);
+        var r = Lore.Regions[region]; double a = Meridian(r), b = Math.Clamp(MapGeo.Rad(r.Lat) * (lean > 0 ? 1 : .85) + lean, -1.0, lean > 0 ? 1.25 : 1.0);
         if (Current != r.World) { if (!r.Satellite) kept[r.World] = (a, b); Go(r.World); if (!Flat || r.Satellite) return; }
         if (!r.Satellite) AimAt(a, b);
     }

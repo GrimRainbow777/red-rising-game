@@ -33,7 +33,7 @@ public partial class CityStage : Control
         mist.Shader = GD.Load<Shader>("res://assets/shaders/town_clouds.gdshader"); hud = this.Add(new CityHud(this)).Fill(); clouds = this.Add(new ColorRect { Material = mist }.Quiet()).Fill(); mist.SetShaderParameter("noise", GD.Load<Texture2D>("res://assets/cityview/noise.png")); Resized += Fit; Settings.Changed += Smooth; Visible = false;
     }
     /// <summary>The city has the same number of pixels, smoothness and detail as the map, also when the player changes the graphics while looking at it.</summary>
-    void Smooth() { var root = GetViewport(); view.Msaa3D = root.Msaa3D; view.Scaling3DScale = root.Scaling3DScale; view.MeshLodThreshold = root.MeshLodThreshold; }
+    void Smooth() { var root = GetViewport(); Settings.Like(view, root); }
     void Fit()
     {
         // As many pixels as the window really has, not as many as the interface counts.

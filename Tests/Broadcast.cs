@@ -4,7 +4,7 @@ using RedRising.Rules;
 /// <summary>Tests of the HC: every line of news becomes a story, the stories do not repeat themselves, and nobody hears a secret.</summary>
 static class BroadcastTests
 {
-    static readonly HashSet<string> pictures = ["place", "battle", "rain", "uprising", "strike", "raid", "massacre", "duel", "triumph", "senate", "throne", "docks", "fleet", "boarding", "mutiny", "gala", "mine", "plague", "base", "refuge", "ice", "pirate", "black", "gallows", "market", "terraform", "address", "circuit", "drama", "praetorians", "guest", "oath", "kneel", "treaty", "bribe", "reform", "legions", "relief", "ceremony", "advert", "weather"];
+    static readonly HashSet<string> pictures = ["place", "battle", "rain", "uprising", "strike", "raid", "massacre", "duel", "triumph", "senate", "throne", "docks", "fleet", "boarding", "mutiny", "gala", "mine", "mine_1", "plague", "base", "refuge", "ice", "pirate", "black", "gallows", "market", "terraform", "address", "circuit", "drama", "praetorians", "guest", "oath", "kneel", "treaty", "bribe", "reform", "legions", "relief", "ceremony", "advert", "weather"];
     static readonly Channel[] channels = Enum.GetValues<Channel>();
     static void Must(bool ok, string what) { if (!ok) throw new Exception(what); }
 

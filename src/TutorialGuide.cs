@@ -264,7 +264,9 @@ public partial class Guide : Control
             // The middle of the globe should stay free, and the card should not wander without need.
             var globe = new Rect2(clear.GetCenter() - new Vector2(1, 1) * clear.Size.Y * .3f, new Vector2(1, 1) * clear.Size.Y * .6f); keep.Add((globe, step!.Globe || way is { Province: >= 0 } ? 2 : .8f)); if (step.Ways().FirstOrDefault()?.Province is >= 0 and var r && g.Map.Where(r) is { } m) keep.Add((new Rect2(m - new Vector2(Pin, Pin), new(2 * Pin, 2 * Pin)), 8)); if (step.Globe && g.Map.Sphere(World.Mars) is { } disc) keep.Add((disc.Grow(40), 12));
             float Cost(Rect2 c) => keep.Sum(k => { var o = k.Area.Intersection(c); return o.Size.X * o.Size.Y * k.Weight / 100; }) + (aim is { } t ? Between(c, t) * .55f : 0) + (placed ? c.Position.DistanceTo(at) * .12f : 0);
-            var best = spots.Select(s => Fit(s)).MinBy(Cost); want = placed && Cost(Fit(at)) <= Cost(best) + 40 ? Fit(at).Position : best.Position;
+            // There is always room above the bars at the bottom, so the card never lies over their edge.
+            float low = g.Get<HudOrders>().Position.Y - 12 - size.Y; Rect2 Set(Vector2 p) => Fit(new(p.X, Math.Min(p.Y, low)));
+            var best = spots.Select(Set).MinBy(Cost); want = placed && Cost(Set(at)) <= Cost(best) + 40 ? Set(at).Position : best.Position;
         }
         if (!placed) { card.Position = want; placed = true; } at = want; card.Position = card.Position.DistanceTo(want) < .5f ? want : card.Position.Lerp(want, 1 - MathF.Exp(-14 * dt));
         static float Between(Rect2 a, Rect2 b) => new Vector2(Math.Max(0, Math.Max(b.Position.X - a.End.X, a.Position.X - b.End.X)), Math.Max(0, Math.Max(b.Position.Y - a.End.Y, a.Position.Y - b.End.Y))).Length();

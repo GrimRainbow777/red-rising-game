@@ -9,7 +9,8 @@ varying vec2 v_at;
 varying vec4 v_tint;
 
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
+// The corners are whole numbers below 256. With larger ones two cells do not agree on the corner they share, and smoke gets straight edges.
+float noise(vec2 p) { vec2 i = floor(p), f = p - i; i = mod(i, 256.0); vec2 j = mod(i + 1.0, 256.0); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(vec2(j.x, i.y)), f.x), mix(hash(vec2(i.x, j.y)), hash(j), f.x), f.y); }
 float bell(float x) { return exp(-x * x); }
 
 void vertex() {
@@ -46,9 +47,9 @@ void fragment() {
 		light = v_tint.rgb * sum * pow(1.0 - x, 1.4) * 0.8 * smoothstep(1.0, 0.7, abs(p.y));
 	} else if (kind < 6.0) {
 		// Blast: a ball of fire that cools down to smoke.
-		vec2 q = p * (1.0 + 0.6 * left); float puff = noise(q * 3.2 + seed * 13.0) * 0.6 + noise(q * 7.0 - seed * 5.0 + t) * 0.4, size = 0.25 + 0.62 * (1.0 - left * left * left), ball = smoothstep(size, size * 0.35, r + (puff - 0.5) * 0.55);
+		vec2 q = p * (1.0 + 0.6 * left); float puff = noise(q * 3.2 + seed * 13.0) * 0.6 + noise(q * 7.0 - seed * 5.0 + t) * 0.4, size = 0.25 + 0.62 * (1.0 - left * left * left), rim = smoothstep(1.0, 0.8, r), ball = smoothstep(size, size * 0.35, r + (puff - 0.5) * 0.55) * rim;   // nothing may reach the edge of the strip, or a big blast shows a square
 		float hot = clamp(ball * (1.5 - t * 1.75) + (puff - 0.5) * 0.7 * ball, 0.0, 1.2); vec3 c = mix(vec3(0.05, 0.012, 0.005), v_tint.rgb, smoothstep(0.05, 0.45, hot)); c = mix(c, vec3(1.0, 0.78, 0.44) * (0.65 + 0.85 * puff) * min(1.25, max(v_tint.r, v_tint.b) * 2.4), smoothstep(0.62, 1.15, hot));
-		light = c * ball * smoothstep(1.0, 0.6, t) + v_tint.rgb * exp(-r * 5.0) * left * left * left * left * 2.6; cover = ball * 0.75 * smoothstep(0.0, 0.25, t) * smoothstep(1.0, 0.55, t) * v_tint.a; light *= mix(1.0, 0.8, t);
+		light = c * ball * smoothstep(1.0, 0.6, t) + v_tint.rgb * exp(-r * 5.0) * left * left * left * left * 2.6 * rim; cover = ball * 0.75 * smoothstep(0.0, 0.25, t) * smoothstep(1.0, 0.55, t) * v_tint.a; light *= mix(1.0, 0.8, t);
 	} else if (kind < 7.0) {
 		// Smoke: a dark cloud.
 		float puff = noise(p * 2.6 + seed * 7.0) * 0.6 + noise(p * 6.0 + seed - t * 1.5) * 0.4; cover = smoothstep(0.25, 0.75, puff * 1.3 - r * 0.9 + 0.35) * v_tint.a * smoothstep(0.0, 0.2, t) * smoothstep(1.0, 0.4, t) * smoothstep(1.0, 0.8, r); light = v_tint.rgb * cover;

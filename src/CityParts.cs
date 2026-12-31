@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>One model of the city kit: its full form, a simple one for far away, and its size in meters.</summary>
 public sealed record Piece(Mesh Near, Mesh Far, Vector3 Size, int Triangles, int FarTriangles)
 {
-    /// <summary>People have a third form between the two, and their own shader.</summary>
+    /// <summary>Trees and people have a third form between the two.</summary>
     public Mesh? Mid { get; init; } public int MidTriangles { get; init; }
 }
 

@@ -1,6 +1,7 @@
 // The sea, a river, or lava. One flat sheet; the ground below it gives the shore.
 shader_type spatial;
 #include "res://assets/shaders/town.gdshaderinc"
+#include "res://assets/shaders/tone.gdshaderinc"
 
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D depths : repeat_disable, filter_linear;    // height of the ground around the city, 0.5 at the waterline
@@ -48,6 +49,9 @@ void fragment() {
 		vec3 r = reflect(-view, n); r.y = abs(r.y) + 0.35 * (1.0 - fade); r = normalize(r); vec3 day = (sky_high * 0.4 + sky_low * 0.6) * (0.35 + 0.65 * luma(sky_low)) + sun_tint * sun_power * max(sun_at.y, 0.0) * 0.5;
 		ALBEDO = vec3(0.0); ROUGHNESS = 1.0; SPECULAR = 0.0;
 		EMISSION = mix(body * day, mirror_sky(r, 0.04 + 0.10 * (1.0 - fade)), f) + vec3(0.92, 0.95, 0.96) * foam * day * 0.8;
+		// The moon lights the water as it lights the land, and it glitters on the waves that lean towards it. Without this the sea of the night is a black hole.
+		vec3 cold = (to_light(body) + foam * 0.75) * moonlight(n) * 1.2 + vec3(0.080, 0.105, 0.150) * moon * (0.07 + 0.05 * b.g + 1.1 * pow(max(dot(r, beam_at), 0.0), 40.0) * smoothstep(0.35, 0.75, b.g * 0.6 + a.r * 0.5));
+		EMISSION = to_screen(to_light(EMISSION) + cold);
 		vec2 see = normalize(p - CAMERA_POSITION_WORLD.xz); float shine_on = 0.0;
 		for (int i = 0; i < 12; i++) if (fires[i].w > 0.0) { vec2 to = fires[i].xy - p; float along = dot(to, see), off = dot(to, vec2(-see.y, see.x)) + (a.g - 0.5) * 26.0; shine_on += fires[i].w * smoothstep(-14.0, 8.0, along) * exp(-max(along, 0.0) / fires[i].z) * exp(-off * off / (90.0 + along * along * 0.012)); }
 		EMISSION += fire_tint * shine_on * (0.25 + 1.5 * smoothstep(0.35, 0.75, b.g * 0.6 + a.r * 0.5)) * mix(0.25, 1.0, night);

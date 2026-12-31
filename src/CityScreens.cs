@@ -122,8 +122,8 @@ public sealed partial class CityScreens : SubViewport
         /// <summary>The pyramid on black, as every world sees it at the same hour. With nothing to say it stands alone: that is what black screens look like.</summary>
         void Address(string head, string words)
         {
-            Rect(0, 0, Wide, High, Colors.Black); bool alone = head == ""; pyramid.Position = new(alone ? 0 : -290, alone ? 20 : -6); pyramid.Size = new(alone ? Wide : 1024, High - Foot); pyramid.Scale1 = alone ? 1.1f : .94f; pyramid.Visible = true; pyramid.QueueRedraw(); if (alone) return;
-            Fill(Head, head, new(486, 40, 500, 170), 64, Ui.Text, hang: 1); Ticks(488, 228, 480 * MapGeo.Smooth(.2f, .9f, t), new(1, 1, 1, .55f)); Fill(Ui.SerifItalic, words, new(488, 262, 500, 160), 38, Ui.Silver, hang: 0);
+            Rect(0, 0, Wide, High, Colors.Black); bool alone = head == ""; pyramid.Position = new(alone ? 0 : -258, alone ? 20 : -6); pyramid.Size = new(alone ? Wide : 1024, High - Foot); pyramid.Scale1 = alone ? 1.1f : .77f; pyramid.Visible = true; pyramid.QueueRedraw(); if (alone) return;   // the lines beside the ring end on the screen and before the words
+            Fill(Head, head, new(520, 40, 470, 170), 64, Ui.Text, hang: 1); Ticks(522, 228, 452 * MapGeo.Smooth(.2f, .9f, t), new(1, 1, 1, .55f)); Fill(Ui.SerifItalic, words, new(522, 262, 468, 160), 38, Ui.Silver, hang: 0);
         }
 
         /// <summary>The pyramid of the fourteen Colors. In the whole city this is the only picture in which all of them stand side by side.</summary>

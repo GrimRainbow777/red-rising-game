@@ -65,7 +65,7 @@ public partial class HudGoal : GamePanel
     void Proclaim(Container row, HouseId? who, Color back, string title, string text, int left = 0, int all = 0, bool glow = true)
     {
         Low = GameScreen.GoalTop + Plate; var t = Make(row, 0); var ink = Hud.On(back); foreach (var s in new[] { "normal", "hover", "pressed" }) { var b = Ui.Box(s == "hover" ? back.Lightened(.16f) : s == "pressed" ? back.Darkened(.12f) : back); b.ShadowColor = new(0, 0, 0, .5f); b.ShadowSize = 16; t.AddThemeStyleboxOverride(s, b); if (glow && s == "normal") t.Pulse(b, back.Lightened(.3f)); }
-        t.Draw += () => t.DrawRect(new Rect2(new(4.5f, 4.5f), t.Size - new Vector2(9, 9)), new(ink, .55f), false, 1);
+        t.Draw += () => t.DrawRect(new Rect2(new(4.5f, 4.5f), t.Size - new Vector2(9, 9)), new(ink, .55f), false, Ui.Hair);
         var r = t.Body.Min(0, Plate).Add(Kit.Pad(who == null ? 30 : 118, 6, 26, 8)).Add(Kit.Row(34)); var words = r.Add(Kit.Col(1)).Mid(); words.Add(Hud.Label(title, Fit(title, 23, Ui.Title), ink, Ui.Title)); words.Add(Hud.Label(text, Fit(text, 16, Ui.Medium), ink, Ui.Medium));
         // The plate hangs on the axis of the screen and must end before the panel on the right.
         int Fit(string say, int size, Font font) { float room = Math.Max(1600, Game.Size.X) - 2 * (GameScreen.RightWidth + 2 * GameScreen.Edge) - (who == null ? 56 : 144) - (all > 0 ? 136 : 0); while (size > 14 && font.GetStringSize(say, fontSize: size).X > room) size--; return size; }
@@ -85,9 +85,11 @@ public partial class HudGoal : GamePanel
     }
     void Alarm(Container row, RivalView who)
     {
-        var v = Game.V; int left = Math.Max(0, who.ClaimHold - who.ClaimTurns); string text = $"Take {Lore.InText(v.Throne)} to stop it" + (Balance.GuardOf(v) is { Heir: >= 0 } g ? $". The Praetorians look to {(g.Heir == v.Seat ? "you" : Game.HouseName(g.Heir))}: {g.Chance * 100:0}%" : ", or enough of their provinces.");
+        var v = Game.V; int left = Math.Max(0, who.ClaimHold - who.ClaimTurns); string text = $"To stop it, take {Lore.InText(v.Throne)}{(Balance.GuardOf(v) is { Heir: >= 0 } ? "" : " or " + Many(v, who))}" + (Balance.GuardOf(v) is { Heir: >= 0 } g ? $". The Praetorians look to {(g.Heir == v.Seat ? "you" : Game.HouseName(g.Heir))}: {g.Chance * 100:0}%" : ".");
         Proclaim(row, who.Id, Ui.Of(who.Id), $"{Game.HouseName(who.Seat)} claims the seat", text, left, who.ClaimHold);
     }
+    /// <summary>How many provinces a claimant must lose before the claim falls.</summary>
+    public static string Many(PlayerView v, RivalView who) => Math.Max(1, who.Regions - v.ClaimRegions + 1) is 1 ? "1 of their provinces" : $"{who.Regions - v.ClaimRegions + 1} of their provinces";
     static string Turns(int n) => n == 1 ? "1 turn" : $"{n} turns";
 
     // ------------------------------------------------------------ every way to win and to lose
@@ -117,7 +119,7 @@ public partial class HudGoal : GamePanel
                 Say(seat, $"When all of this is true, make your claim. Then keep {throne} and the provinces for {v.ClaimHold} turns.");
                 var list = seat.Add(new GridContainer { Columns = 2 }).Grow(); list.AddThemeConstantOverride("h_separation", 12); list.AddThemeConstantOverride("v_separation", 1);
                 void Need(bool met, string text) { var x = list.Add(Kit.Row(7)).Grow(); x.Add(Mark(met)); x.Add(Hud.Label(text, 15, met ? Ui.Good : Ui.Text)); }
-                Need(n >= v.ClaimRegions, $"{v.ClaimRegions} provinces: you hold {n}"); Need(v.IsMine(v.Throne), v.IsMine(v.Throne) ? $"{GameScreen.Place(v.Throne)} is yours" : $"Hold {throne}"); Need(v.Me.Standing >= Balance.ClaimStanding, $"{Balance.ClaimStanding:0} standing: you have {Hud.Points(v.Me.Standing)}"); Need(v.Me.Mood(Caste.Gold).Obedience == Obedience.Willing, "Willing Golds");
+                Need(n >= v.ClaimRegions, $"{v.ClaimRegions} provinces: you hold {n}"); Need(v.IsMine(v.Throne), v.IsMine(v.Throne) ? $"{GameScreen.Place(v.Throne)} is yours" : $"Hold {throne}"); Need(v.Me.Standing >= Balance.ClaimStanding, $"{Balance.ClaimStanding:0} standing: you have {Hud.Points(v.Me.Standing)}"); var gold = v.Me.Mood(Caste.Gold).Obedience; Need(gold == Obedience.Willing, gold == Obedience.Willing ? "Your Golds are willing" : $"Willing Golds: now {Hud.State(gold).Word.ToLower()}");
                 var o = new Order(OrderKind.PressClaim); if (Game.Orders.Any(x => x.Kind == OrderKind.PressClaim)) Say(seat, "Your claim goes out when the turn ends."); else { var act = Kit.Action(Game, "claim", "Make your claim", "Every rival gains a just cause for war", o, $"Your truces end, and you must hold on for {v.ClaimHold} turns."); act.FocusMode = FocusModeEnum.None; seat.Add(Kit.Gap(2)); seat.Add(act); }
             }
             // The Citadel can be won without a battle. Nobody would think of that without being told.

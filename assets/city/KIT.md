@@ -134,13 +134,16 @@ Size is width (x), height (y) and depth (z) in meters.
 ### nature
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |
-| tree_a | 9.4 x 10 x 8.5 | 118 | 92 | wall, leaf |  |
-| tree_b | 11.4 x 14.7 x 11.6 | 158 | 124 | wall, leaf |  |
-| tree_c | 7 x 7.5 x 6.9 | 98 | 76 | wall, leaf |  |
-| tree_d | 13.5 x 18.9 x 13.8 | 184 | 144 | wall, leaf |  |
-| palm | 8.2 x 10.1 x 8.2 | 108 | 60 | wall, leaf |  |
-| cypress | 2.9 x 11.2 x 2.9 | 20 | 12 | wall, leaf |  |
-| shrub | 2 x 1.5 x 2.4 | 8 | 4 | leaf |  |
+| tree_a | 8.3 x 9.5 x 7.9 | 1166 | 200 | wall, leaf |  |
+| tree_b | 9.7 x 13.8 x 10.7 | 1310 | 226 | wall, leaf |  |
+| tree_c | 6.2 x 7.1 x 5.9 | 942 | 152 | wall, leaf |  |
+| tree_d | 12.8 x 17.4 x 12.6 | 1448 | 238 | wall, leaf |  |
+| palm | 9.1 x 10.6 x 9.1 | 474 | 108 | wall, leaf |  |
+| cypress | 2.2 x 11 x 2.2 | 392 | 64 | wall, leaf |  |
+| pine | 9.2 x 20.8 x 9 | 832 | 138 | wall, leaf |  |
+| acacia | 13.5 x 9.8 x 13 | 1032 | 188 | wall, leaf |  |
+| lilac_crown | 7.2 x 4.6 x 7.1 | 716 | 90 | leaf |  |
+| shrub | 2.5 x 1.5 x 2.1 | 168 | 22 | leaf |  |
 | rock_a | 5 x 3 x 4.5 | 81 | 30 | wall |  |
 | rock_b | 10.1 x 6.4 x 8 | 121 | 30 | wall |  |
 | rock_c | 14.9 x 16.4 x 12.4 | 156 | 30 | wall |  |
@@ -207,6 +210,11 @@ Size is width (x), height (y) and depth (z) in meters.
 | bench_seat | 0.62 x 0.48 x 0.42 | 32 | 12 | figure |  |
 | console | 0.66 x 1.16 x 0.37 | 96 | 40 | figure |  |
 
+### horse
+| Name | Size | Triangles | Far | Surfaces | Owner's color |
+| --- | --- | --- | --- | --- | --- |
+| horse | 0.7 x 2.5 x 2.7 | 28923 |  | horse | yes |
+
 ### banners
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |
@@ -233,7 +241,6 @@ Size is width (x), height (y) and depth (z) in meters.
 | silk_pole | 6 x 5.6 x 1.5 | 420 |  | wall |  |
 | pit_head | 116 x 63.7 x 136.4 | 2530 | 840 | wall, glass, glow |  |
 | deck_black | 64 x 13 x 48.6 | 140 | 116 | wall |  |
-| pine | 9.8 x 21.8 x 9.5 | 108 | 50 | wall |  |
 | stone_lion | 7.4 x 13.6 x 18 | 3046 |  | wall | yes |
 | agea_spire_a | 68.4 x 337.7 x 68.4 | 1154 | 206 | wall, glow |  |
 | agea_spire_b | 76 x 274.6 x 54 | 1946 | 306 | wall, glow |  |
@@ -256,7 +263,6 @@ Size is width (x), height (y) and depth (z) in meters.
 | estate_b | 109.8 x 49 x 105.7 | 1490 | 729 | wall, glass, glow |  |
 | estate_c | 125.8 x 30.6 x 93.7 | 2608 | 878 | wall, glass, glow |  |
 | ivory_trunk | 4.9 x 9.9 x 5 | 104 | 48 | wall |  |
-| lilac_crown | 7.2 x 7.4 x 8.2 | 22 | 8 | leaf |  |
 | white_bridge | 180 x 21.4 x 15.6 | 1040 | 530 | wall |  |
 | moon_gate | 30.2 x 21.9 x 8.4 | 442 | 154 | wall |  |
 | stack_tower_a | 92.3 x 1062.1 x 92.3 | 1418 | 357 | wall |  |
@@ -331,7 +337,6 @@ Size is width (x), height (y) and depth (z) in meters.
 | --- | --- | --- | --- | --- | --- |
 | freighter | 68 x 179.6 x 68 | 1634 | 878 | wall | yes |
 | gantry | 170 x 205.3 x 152 | 5918 | 1038 | wall, glow | yes |
-| acacia | 17.6 x 9.2 x 16.4 | 178 | 170 | wall, leaf |  |
 | compound_a | 33.2 x 8.7 x 33.1 | 846 | 529 | wall, glow |  |
 | compound_b | 33.2 x 8.8 x 33.1 | 846 | 529 | wall, glow |  |
 | shade_market | 43 x 9.6 x 24.5 | 438 | 126 | wall | yes |

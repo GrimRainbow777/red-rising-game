@@ -1,6 +1,6 @@
 // The look of every model of the city kit. All share one sheet of surfaces: UV is the place on a surface, UV2.x its number.
 // COLOR: R shade in corners, G dirt, B glow of its own, A part in the color of the owner.
-// INSTANCE_CUSTOM: RGB tint of the house, A a random number from 0 to 1, plus 1 to 3 for a house that has burned.
+// INSTANCE_CUSTOM: RGB tint of the house, A a random number from 0 to 1, plus 1 to 3 for a house that has burned. Below 0 for a tree or a rock far from every lamp.
 #include "res://assets/shaders/town.gdshaderinc"
 #include "res://assets/shaders/town_news.gdshaderinc"
 
@@ -14,6 +14,7 @@ uniform float anger = 0.0;                                   // how much the wal
 uniform sampler2D marks : repeat_disable, filter_linear_mipmap_anisotropic;   // four of those signs in a row
 #ifdef MOVING
 uniform float clearing = 0.0;                                // traffic that comes nearer than this to a high camera fades away
+uniform float melting = 40.0;                                // over so many meters. In a picture for the HC it is 0: there a car is whole or not there, because dots that stand still look torn
 varying float v_gap;
 #endif
 uniform float awake = 0.42;                                  // share of the windows that are lit at night
@@ -70,7 +71,7 @@ float room(vec2 at, vec3 d, float h) {
 
 void fragment() {
 #ifdef MOVING
-	if (clearing > 1.0 && v_gap < 40.0 * fract(dot(floor(FRAGCOORD.xy), vec2(0.754878, 0.569840)))) discard;
+	if (clearing > 1.0 && v_gap < melting * fract(dot(floor(FRAGCOORD.xy), vec2(0.754878, 0.569840)))) discard;
 #endif
 	int layer = int(v_layer + 0.5);
 	vec4 c = texture(sheet, vec3(UV, float(layer)));
@@ -130,7 +131,7 @@ void fragment() {
 	}
 	light += c.rgb * max(COLOR.b, 0.0) * mix(0.5, 2.2, night); light *= thin;
 	// The street lamps throw their light on the foot of every house.
-	light += c.rgb * tint * lamp_tint * shine_of((low * 0.30 + 0.012) * night * shade);
+	light += c.rgb * tint * lamp_tint * shine_of((low * 0.30 * step(0.0, v_own.a) + 0.012) * night * shade);
 
 	if (harm > 0.5) {
 		float soot = smoothstep(0.25, 0.75, texture(noise, v_at.xz * 0.021 + v_at.y * 0.017).g + harm * 0.18);

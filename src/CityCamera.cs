@@ -70,7 +70,7 @@ public partial class CityCamera : Camera3D
     public Func<(Vector3 At, Vector3 Toward)?>? Watch4Test;
 #if DEBUG
     /// <summary>A camera that goes anywhere, for the pictures of the HC (Footage4Test.cs).</summary>
-    public (Vector3 From, Vector3 At, float Wide, float Roll)? Eye4Test;
+    public (Vector3 From, Vector3 At, float Wide, float Roll)? Eye4Test { get => own4Test; set { own4Test = value; foreach (var n in new[] { "move", "figure" }) CityParts.Look(n).SetShaderParameter("melting", value == null ? 40f : 0f); } } (Vector3 From, Vector3 At, float Wide, float Roll)? own4Test;
 #endif
     bool Open(Vector2 p, float y) => Top(p) < y - .5f;
 }

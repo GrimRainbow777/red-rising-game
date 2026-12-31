@@ -45,7 +45,7 @@ public sealed class ReformsWindow : GameWindow
     string Reputation()
     {
         var by = Paths.OrderByDescending(p => Passed(p.Keys)).ToList(); int most = Passed(by[0].Keys);
-        return most == 0 ? "You rule as your ancestors did. No law bears your name yet." : V.Me.Reforms.Count == Lore.Reforms.Length ? "You have remade the Society. No law in it is older than your rule."
+        return most == 0 ? "You rule as your ancestors did. No law bears your name." : V.Me.Reforms.Count == Lore.Reforms.Length ? "You have remade the Society. No law in it is older than your rule."
             : most == Passed(by[1].Keys) ? "You give something to everyone, and nobody is sure of you yet." : most == 1 ? by[0].First : by[0].Known;
     }
     void Ruler(Container c)
@@ -112,7 +112,7 @@ public sealed class ReformsWindow : GameWindow
             "sect" => ("rain", $"An Iron Rain of 5 legions burns {Was(new Order(OrderKind.IronRain) { Amount = 5 }, p => p.Helium)} helium-3"),
             "census" => ("informants", $"Informants cost {Was(new Order(OrderKind.Informants), p => p.Influence)} influence"),
             "quality" => ("crackdown", $"A crackdown weakens the Rising by {Balance.CrackdownPower(then):0}, not {Balance.CrackdownPower(me):0}"),
-            "lungs" => ("rising", $"The Rising drops by {Balance.LungsRelief:0}, and then grows more slowly"),
+            "lungs" => ("rising", $"The Rising drops by {Balance.LungsRelief:0}, and then grows slower"),
             "sky" => ("rising", $"The Rising loses {Percent(1 - Balance.SkyShare)} of its strength, and then grows far slower"),
             _ => null,
         };

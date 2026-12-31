@@ -14,7 +14,7 @@ public partial class SidePanel
         var me = V.Me; if (V.Over || me.TriumphAt != region || !V.IsMine(region)) return; int left = me.TriumphUntil - V.Turn + 1;
         var planned = Game.Orders.Find(o => o.Kind == OrderKind.Triumph); var frame = top.Add(new PanelContainer { MouseFilter = MouseFilterEnum.Pass }); frame.AddThemeStyleboxOverride("panel", Kit.Shared("laurels", () => Ui.Box(new(Ui.Warn, .07f), 1, new(Ui.Warn, .5f)))); var box = frame.Add(Kit.Col(0));
         var head = box.Add(Kit.Pad(RowButton.Air, 6, RowButton.Air, 4)).Add(Kit.Row(10)); head.Add(Kit.Icon("triumph", 24, Ui.Warn)); var words = head.Add(Kit.Col(-1)).Grow(); var line = words.Add(Kit.Row(8)); line.Add(Kit.Label("The city waits for its victor", 16, Ui.Text, Ui.Semi)).Grow(); line.Add(Kit.Label(left == 1 ? "last turn" : $"{left} turns left", 16, left == 1 ? Ui.Warn : Ui.Dim, Ui.CondSemi));
-        words.Add(Kit.Label($"Standing +{Balance.TriumphFame(me.Id):0}, Golds and Grays +{Balance.TriumphGold:0}, if all goes well", 14, Ui.Dim, wrap: true));
+        words.Add(Kit.Label($"Standing +{Balance.TriumphFame(me.Id):0}, Golds and Grays +{Balance.TriumphGold:0} at best", 14, Ui.Dim, wrap: true));
         // The planned Triumph itself says nothing about its own risk, so both ways are weighed without it.
         var mood = Hud.Ahead(V, [.. Game.Orders.Where(o => o != planned)]).Me;
         foreach (var (way, title, extra, tip) in new[]

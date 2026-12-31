@@ -12,7 +12,7 @@ import sys
 
 from kit import OUT, save
 
-GROUPS = ["highborn", "midtown", "lowtown", "mines", "military", "worlds", "nature", "vehicles", "people", "banners", "famous1", "famous2", "famous3", "famous4", "streets"]
+GROUPS = ["highborn", "midtown", "lowtown", "mines", "military", "worlds", "nature", "vehicles", "people", "horse", "banners", "famous1", "famous2", "famous3", "famous4", "streets"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIST = os.path.join(HERE, "kit.json")
 
@@ -26,7 +26,7 @@ def write_kit(table):
         for r in rows:
             if not r["name"].endswith(("_far", "_mid")):
                 out.append(f"| {r['name']} | {' x '.join(f'{v:g}' for v in r['size'])} | {r['tris']} | {far.get(r['name'], '')} | {', '.join(r['mats'])} | {'yes' if r['owner'] else ''} |\n")
-    open(os.path.join(OUT, "KIT.md"), "w").write("".join(out))
+    open(os.path.join(OUT, "KIT.md"), "w", encoding="utf-8", newline="\n").write("".join(out))
 
 
 if __name__ == "__main__":

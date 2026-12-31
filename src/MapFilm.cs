@@ -61,7 +61,7 @@ public partial class MapStage
             waited += dt; Dim(0); actTime = Lead + (now == 0 ? Dusk : start); if (waited > 9) { waited = 0; actTime = Lead + start + film.Reels[now].Length; frame.Leave(); } else if (waited > .3f) { MoveChild(frame, -1); MoveChild(live, -1); frame.Show(film.Reels[now], 0, false, dt, film.Reels); } return;
         }
         if (t < 0) { Dim(MapGeo.Smooth(Dusk + .02f, -.04f, t)); return; }
-        if (now == film.Reels.Count) { float over = t - start; if (reel != now) { EndFilm(); reel = now; live.Outcome(); } Dim(MapGeo.Smooth(.40f, 0, over)); return; }
+        if (now == film.Reels.Count) { if (reel != now) { if (!filming) actTime += Dawn; EndFilm(); reel = now; live.Outcome(); } Dim(MapGeo.Smooth(Dawn, 0, actTime - Lead - start)); return; }   // if the film was skipped on the way, the map never went dark
         var r = film.Reels[now]; if (now + 1 < film.Reels.Count) film.Reels[now + 1].Ready();
         if (now != reel)
         {
@@ -74,9 +74,16 @@ public partial class MapStage
     }
     /// <summary>When the map begins to go dark, in seconds before the film.</summary>
     const float Dusk = -.34f;
+    /// <summary>How long the map needs to come back after it.</summary>
+    const float Dawn = .40f;
     void Dim(float a) { dark.Color = Colors.Black.Alpha(a); dark.Visible = a > 0; }
     /// <summary>A click in a film ends the reel that runs, or the whole opening, so that the player still sees what follows, and at last on the map what came of it.</summary>
-    void NextReel() { float start = 0; var all = act!.Reels!.Reels; int past = reel < act.Reels.Opening ? act.Reels.Opening - 1 : Math.Max(reel, 0); for (int i = 0; i <= past && i < all.Count; i++) start += all[i].Length; actTime = Lead + start; }
+    void NextReel()
+    {
+        // On the way to the film no reel runs yet. Then the clock says which one would come first, because the opening can be skipped already.
+        var all = act!.Reels!.Reels; float start = 0; int at = 0; while (reel < 0 && at < all.Count - 1 && actTime - Lead > start + all[at].Length - .01f) start += all[at++].Length;
+        at = Math.Max(reel, at); if (at < act.Reels.Opening) at = act.Reels.Opening - 1; actTime = Lead + all.Take(at + 1).Sum(r => r.Length);
+    }
 
     /// <summary>Gives the picture back to the map. Calling it twice does no harm.</summary>
     void EndFilm()
