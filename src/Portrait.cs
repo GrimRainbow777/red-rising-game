@@ -23,33 +23,42 @@ public static class Portrait
     /// <summary>What stands in the arch while nobody holds the office (see tools/portraits/chair.py).</summary>
     public const string Chair = "res://assets/rooms/chair.webp";
 
-    static readonly Dictionary<string, string> faces = []; static readonly Dictionary<HouseId, HashSet<string>> alive = [];
-    static int turn;
-    static string Name(Person p, HouseId h) => $"{h} {p.Id} {p.Name}";
-    /// <summary>Everybody who lives in a House, as soon as it is known. So no two of them ever share a face, whichever picture is asked for first.</summary>
-    public static void Know(PlayerView v)
-    {
-        // A new match has new people.
-        if (v.Turn < turn) { faces.Clear(); alive.Clear(); } turn = v.Turn;
-        void House(HouseId h, IEnumerable<Person> circle) { alive[h] = [.. circle.Select(p => Name(p, h))]; foreach (var p in circle.OrderBy(p => p.Id)) Key(p, h); }
-        House(v.Me.Id, v.Me.Circle); foreach (var r in v.Rivals) House(r.Id, r.Circle);
-    }
+    static string Key(Person p, HouseId house) => Has(p) ? p.Face! : Own(p, house)[0];
+    static bool Has(Person p) => p.Face is { Length: > 2 } f && char.IsDigit(f[^1]);
     /// <summary>
-    /// The face of a person: the House, the name (which tells man from woman) and the number choose it, and it stays for the whole match, whatever office they hold.
-    /// Those who lead better than they scheme wear armor (1 to 3), the others court dress (4 to 6). Whoever is already in the House keeps their face.
+    /// Gives everybody in a match a face as soon as they are known. It is kept with the person, in every save too, so it stays for the whole match, whatever office they hold and whoever comes or goes around them.
+    /// No two people of one House share a face.
     /// </summary>
-    static string Key(Person p, HouseId house)
+    public static void Cast(GameState s)
     {
-        string who = Name(p, house); if (faces.TryGetValue(who, out var had)) return had; if (faces.Count > 2000) faces.Clear();
-        var taken = alive.GetValueOrDefault(house, []).Where(n => n != who && faces.ContainsKey(n)).Select(n => faces[n]).ToHashSet(); string sex = $"{house.ToString().ToLowerInvariant()}_{(Props.Woman(p.Name) ? "f" : "m")}"; int first = p.Command > p.Cunning ? 1 : 4;
-        // First the three of their own kind, then the other three.
-        var all = Enumerable.Range(0, 6).Select(i => sex + ((i < 3 ? first : 5 - first) + (Math.Abs(p.Id) + i) % 3)).ToList(); return faces[who] = all.FirstOrDefault(k => !taken.Contains(k)) ?? all[0];
+        foreach (var h in s.Houses) foreach (var p in h.Everyone.Where(p => !Has(p)).OrderBy(p => p.Id).ToList()) p.Face = Free(Own(p, h.Id), h.Everyone) ?? Own(p, h.Id)[0];
+        // Whoever kneels to somebody at this screen has no House yet, and wears the plain black and gold of any Gold. If they are sent away, the next House sees the same person.
+        // There are only two such men and two such women. The rare third one in a House comes in its dress.
+        var asked = s.Houses.Where(h => h.Human).SelectMany(h => h.Decisions, (h, d) => (House: h, Who: d.Someone!)).Where(a => a.Who != null).ToList();
+        foreach (var (h, p) in asked.Where(a => !Has(a.Who)))
+        {
+            int n = p.Id % 2 * 2 + (Props.Woman(p.Name) ? 1 : 2); string[] plain = [Any("gold", n), Any("gold", n + 2)];
+            p.Face = Free(plain, s.Houses.SelectMany(x => x.Everyone).Concat(asked.Select(a => a.Who))) ?? Free(plain, h.Everyone) ?? Free(Own(p, h.Id), h.Everyone) ?? plain[0];
+        }
     }
+    static string? Free(string[] faces, IEnumerable<Person> others) { var taken = others.Select(p => p.Face).ToHashSet(); return faces.FirstOrDefault(f => !taken.Contains(f)); }
+    /// <summary>
+    /// The faces that suit a person of a House, the best one first: the House, the name (which tells man from woman) and the number choose them.
+    /// Those who lead better than they scheme wear armor (1 to 3), the others court dress (4 to 6). First the three of their own kind, then the other three.
+    /// </summary>
+    static string[] Own(Person p, HouseId house)
+    {
+        string sex = $"{house.ToString().ToLowerInvariant()}_{(Props.Woman(p.Name) ? "f" : "m")}"; int first = p.Command > p.Cunning ? 1 : 4;
+        return [.. Enumerable.Range(0, 6).Select(i => sex + ((i < 3 ? first : 5 - first) + (Math.Abs(p.Id) + i) % 3))];
+    }
+    /// <summary>Somebody who kneels and belongs to no House yet.</summary>
+    public static TextureRect Stranger(Person p, int width) { string k = Key(p, HouseId.Augustus); return new Niche(Pictures(k, Temper.Loyal), width, Tint("gold"), Tint("gold"), Looks(k)); }
 
     // ------------------------------------------------------------ everybody else
 
     /// <summary>Somebody of a Color, for messages and events: "red", "silver", "obsidian" and so on. The number picks one of four, odd numbers are women.</summary>
-    public static TextureRect Of(string color, int number, int width, Temper temper = Temper.Doubtful) { string k = $"{color}_{(Math.Abs(number) + 3) % 4 + 1}"; return new Niche(Pictures(k, temper), width, Tint(color), Tint(color), Looks(k)); }
+    public static TextureRect Of(string color, int number, int width, Temper temper = Temper.Doubtful) { string k = Any(color, number); return new Niche(Pictures(k, temper), width, Tint(color), Tint(color), Looks(k)); }
+    public static string Any(string color, int number) => $"{color}_{(Math.Abs(number) + 3) % 4 + 1}";
     static Color Tint(string color) => color switch
     {
         "gold" => new("e9c04c"), "silver" => new("d5dce6"), "white" => new("e8e6e0"), "copper" => new("d08a55"), "blue" => new("5aa6f2"), "yellow" => new("e4cf5a"), "green" => new("62d08c"), "violet" => new("b48ae8"), "orange" => new("f0953a"),

@@ -21,6 +21,8 @@ public static partial class DecideDialog
     {
         var v = g.V; var ev = Events.Of(d.Key); var rival = d.FromHouse >= 0 && d.Key != "oath" ? v.Rival(d.FromHouse) : null; var restless = v.Me.Circle.MinBy(p => p.Loyalty); var guest = d.Key == "guest" ? rival?.Circle.FirstOrDefault(p => p.Id == d.Person) : null; var look = Of(g, d, rival, restless); ulong opened = Time.GetTicksMsec();
         string story = ev.Text.Replace("{house}", rival == null ? "A rival House" : g.HouseName(rival.Seat)).Replace("{ambitious}", restless == null ? "adviser" : $"{restless.Office}, {restless.Name},");
+        // Somebody who lives elsewhere as a guest cannot come in person.
+        if (restless is { GuestOf: >= 0 }) story = story.Replace("asks for a moment alone", $"has sent a letter from {g.HouseName(restless.GuestOf)}");
         if (d.Someone is { } stranger) story = story.Replace("{lancer}", stranger.Name).Replace("{talent}", Lore.Talent(stranger)) + (d.FromHouse >= 0 ? $" {g.HouseName(d.FromHouse)} has already sent them away." : "");
         if (d.Region >= 0) story = story.Replace("{place}", Lore.Where(d.Region));
         if (d.Key == "truce") { int end = v.Turn + Balance.TruceTurns(v.Turns); story = story.Replace("for some time", end > v.Turns ? "for the rest of the match" : $"until turn\u00a0{end}"); }
@@ -122,8 +124,10 @@ public static partial class DecideDialog
     {
         if (rival?.Circle.FirstOrDefault(p => p.Id == d.Person) is { } guest && d.Key == "guest") return Portrait.Of(guest, rival.Id, size, Temper.Doubtful);
         if (rival != null) return rival.Circle.FirstOrDefault(p => p.Office == Office.Politico) is { } envoy ? Portrait.Of(envoy, rival.Id, size, Temper.Doubtful) : null;
-        if (d.Someone is { } stranger) return Portrait.Of(stranger, v.Me.Id, size, Temper.Loyal);
-        return d.Key == "ambition" && restless != null ? Portrait.Of(restless, v.Me.Id, size) : Brings(d.Key) is { } w ? Portrait.Of(w.Color, d.Id + d.Key.Length, size, w.Mood) : null;
+        if (d.Someone is { } stranger) return Portrait.Stranger(stranger, size);
+        return d.Key == "ambition" && restless != null ? Portrait.Of(restless, v.Me.Id, size) : Brings(d.Key) is { } w ? Portrait.Of(w.Color, Other(w.Color), size, w.Mood) : null;
+        // Nobody comes with the face of somebody who has knelt to this House.
+        int Other(string color) => Enumerable.Range(d.Id + d.Key.Length, 4).FirstOrDefault(n => v.Me.Everyone.All(p => p.Face != Portrait.Any(color, n)), d.Id + d.Key.Length);
     }
     static (string Color, Temper Mood)? Brings(string key) => key switch
     {

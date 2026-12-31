@@ -38,7 +38,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
     public bool Halfway => waiting.Count > 0;
 
     public IReadOnlyList<int> HumanSeats => engine.S.Houses.Where(h => h.Human && (h.Alive || engine.S.Over)).Select(h => h.Seat).ToList();
-    public PlayerView View(int seat) => engine.View(seat);
+    public PlayerView View(int seat) { Portrait.Cast(engine.S); return engine.View(seat); }
     public PlayerView? Fall { get; private set; }
     /// <summary>How far the tutorial has come, or null in every other match.</summary>
     public Lesson? Lesson => engine.S.Lesson;
@@ -58,7 +58,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
         IReadOnlyList<Order> Plan(House h) { var plan = Ai.Decide(engine.View(h.Seat), engine.S.Config.Seed); return Lesson == null ? plan : Tutorial.Tame(engine.S, h, plan, orders); }
         var all = engine.S.Houses.Select(h => h.Human ? waiting.GetValueOrDefault(h.Seat, []) : Plan(h)).ToList();
         engine.Resolve(all); waiting.Clear(); Tutorial.After(engine.S);
-        Fall = !engine.S.Over && HumanSeats.Count == 0 ? engine.View(seat) : null;
+        Fall = !engine.S.Over && HumanSeats.Count == 0 ? View(seat) : null;
         // Once every human House has fallen the computer Houses play on, so the match still gets an ending.
         while (!engine.S.Over && HumanSeats.Count == 0)
             engine.Resolve(engine.S.Houses.Select(h => (IReadOnlyList<Order>)Ai.Decide(engine.View(h.Seat), engine.S.Config.Seed)).ToList());
