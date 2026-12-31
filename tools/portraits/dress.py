@@ -134,7 +134,7 @@ class Collar:
     def __init__(s, fit, skin, h=.056, back=.060, lean=.10, gap=.006, round_=.018, inset=.0, seat=.001, tight=.007, flare=0., like=None):
         l = skin.lines("neck", TUCK)[0]; p = l.p[:-1] if l.loop else l.p; i = int(np.argmin(np.abs(p[:, 0]) + 9 * (p[:, 1] > fit.nc[1]))); p = np.roll(p, -i, 0)
         if p[min(6, len(p) - 1), 0] < p[0, 0]: p = np.roll(p[::-1], 1, 0)
-        p = np.r_[p, p[:1]]; n = np.zeros_like(p); n[:, 2] = 1; e = T.Line(p, n).even(.0025, 4); m = len(e.p); s.len = e.length; s.fit = fit; s.gap, s.round, s.h, s.back = gap, round_, h, back; s.u = np.linspace(0, 1, m); s.seam = e.p - [0, 0, seat]
+        p = unfold(np.r_[p, p[:1]], fit); n = np.zeros_like(p); n[:, 2] = 1; e = T.Line(p, n).even(.0025, 4); m = len(e.p); s.len = e.length; s.fit = fit; s.gap, s.round, s.h, s.back = gap, round_, h, back; s.u = np.linspace(0, 1, m); s.seam = e.p - [0, 0, seat]
         c = fit.nc; d = s.seam - c; out = np.stack([d[:, 0] / fit.nr[0] ** 2, d[:, 1] / fit.nr[1] ** 2, np.zeros(m)], 1); s.out = out / np.linalg.norm(out, axis=1, keepdims=True); s.lean, s.tight, s.flare = lean, tight, flare; f = fit.f; s.cap = None; H = s.height(s.u); s.rows = []
         # Where the jaw is low, the collar is lower, or the chin would stand in it.
         z = np.arange(.012, H.max() + .010, .002); up = f.at(f.field(), (s.seam[:, None] + s.out[:, None] * (tight - .001) + np.array([0, 0, 1.]) * z[:, None]).reshape(-1, 3)).reshape(m, -1); base_ = np.maximum(up[:, :3].max(1), .001)[:, None]; hit = (up < np.minimum(base_ * .6, .002)) & (z > .016); cap = np.where(hit.any(1), z[hit.argmax(1)] - .005, 1.); cap = T.nd.minimum_filter1d(cap, 9, mode="wrap"); s.cap = T.nd.gaussian_filter1d(np.minimum(cap, H + .004), 5, mode="wrap") if hit.any() else None
@@ -157,6 +157,14 @@ class Collar:
     def edge(s, lift=0., inset=0.):
         """From the seam up along the opening, round the back and down again."""
         e0, e1 = s.ends(); k = 24; u = np.r_[np.full(k, e0), e0 + (np.linspace(0, 1, 60) ** 2) * (s.round * 1.15 / s.len), np.linspace(e0 + s.round * 1.2 / s.len, e1 - s.round * 1.2 / s.len, 300), e1 - (np.linspace(1, 0, 60) ** 2) * (s.round * 1.15 / s.len), np.full(k, e1)]; t = s.top(u); v = t.copy(); v[:k] = np.linspace(0, t[0], k); v[-k:] = np.linspace(t[-1], 0, k); p, n = s.at(u, v, lift); l = T.Line(p, n); return l.even(.0022, 1.5)
+
+
+def unfold(p, fit):
+    """Where the cloth of the coat fell into a fold at the throat its neckline doubles back, and the collar on it would be folded too. It then becomes a plain ring: one place for every direction seen from the middle of the neck."""
+    q = (p[:, :2] - fit.nc[:2]) / fit.nr; a = np.unwrap(np.arctan2(q[:, 0], -q[:, 1])); s = a - a[0]
+    if (np.maximum.accumulate(s) - s).max() < .12: return p
+    g = np.linspace(0, 2 * np.pi, 241); d = (g[:, None] - s + np.pi) % (2 * np.pi) - np.pi; w = np.exp(-(d / .06) ** 2) * np.r_[0, np.linalg.norm(np.diff(p, axis=0), axis=1)] + 1e-12; w /= w.sum(1, keepdims=True); r = w @ np.linalg.norm(q, axis=1); g += a[0]; print("  collar unfolded", flush=True)
+    return np.stack([fit.nc[0] + np.sin(g) * r * fit.nr[0], fit.nc[1] - np.cos(g) * r * fit.nr[1], w @ p[:, 2]], 1)
 
 
 def _loop_blur(a, k): return T.nd.gaussian_filter1d(a[:, :-1], k, axis=1, mode="wrap")[:, np.r_[0:a.shape[1] - 1, 0]]

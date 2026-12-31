@@ -164,6 +164,7 @@ MOODS = {
     "hostile": (units(eyebrows_left_down=.85, eyebrows_right_down=.85, eye_left_slit=.12, eye_right_slit=.12, nose_compression=.35, nose_left_dilatation=.5, nose_right_dilatation=.5, nose_left_elevation=.18, nose_right_elevation=.18, mouth_compression=.50, mouth_depression=.26, neck_platysma=.15) | pair("mouth-angles", -.16), dict(glabella=1.0, root=.7, nose=.35, chin=.35), (0, -3.5), (2, -3.2, 0)),
 }
 
+BEARDED = units(mouth_corner_puller=.38, eye_left_slit=.10, eye_right_slit=.10, eyebrows_left_up=.12, eyebrows_right_up=.12)      # a beard hides the corners of the mouth: whoever smiles under one has to smile more
 # What the mood does to the drawing of the brows: (how far they go towards the soft ones, mm for each of the five points of eyes.BROW from the nose outwards)
 SOFT = (745.6, 748.2, 749.9, 749.2, 744.6)
 MIEN = {"loyal": (.45, (.9, .8, .5, .2, 0)), "doubtful": (.35, (.3, .2, 0, 0, 0)), "hostile": (0, (-1.3, -.8, 0, .5, .4))}
@@ -186,7 +187,7 @@ def fine_map(level=3):
 
 def build(p, mood="loyal", level=3, dress=None, under=None):
     """under: (weight, color) of the skin below the hair. dress: what dress.tailor() gave for the calm body; the arms go down and the skin under the cloth goes away."""
-    T, more, gaze, move = MOODS[mood]; h = Head(); p = mien(p, mood); h.person, h.mood = p, mood; bare = face(p); h.neutral = base.shape(bare); co = base.shape(merge(bare, T))
+    T, more, gaze, move = MOODS[mood]; T = merge(T, BEARDED) if mood == "loyal" and p.wear.get("beard") not in (None, "stubble") else T; h = Head(); p = mien(p, mood); h.person, h.mood = p, mood; bare = face(p); h.neutral = base.shape(bare); co = base.shape(merge(bare, T))
     # The common size is measured on the calm face, so that a mood never makes the whole head grow.
     h.co = co; h.marks = base.marks(h.neutral); m = fine_map(level); h.map = m; P = m.fine(co); F = m.fine.F
     if dress is not None: P = P + m.fine(np.asarray(dress.fit.b.v)[:base.BODY] - h.neutral[:base.BODY])
