@@ -5,6 +5,8 @@ uniform vec3 sky_high : source_color = vec3(0.3, 0.5, 0.8);
 uniform vec3 sky_low : source_color = vec3(0.8, 0.8, 0.7);
 uniform vec3 land : source_color = vec3(0.3, 0.2, 0.15);
 uniform vec3 sun_at = vec3(0.4, 0.6, 0.3);
+uniform vec3 beam_at = vec3(0.4, 0.6, 0.3);                    // where the light comes from that throws the shadows: the sun, or at night a moon
+uniform float moon = 0.0;                                    // how much light the night sky gives, less below clouds and none in a cavern
 uniform vec3 sun_tint : source_color = vec3(1.0, 0.95, 0.85);
 uniform float sun_power = 1.0;
 uniform vec3 lamp_tint : source_color = vec3(1.0, 0.7, 0.4);
@@ -31,7 +33,11 @@ vec3 mirror_sky(vec3 d, float rough) {
 
 /** Light from the whole sky and from the ground, for a face that looks this way. */
 uniform float fill = 0.6;
-vec3 around(vec3 n) { vec3 up = mix(sky_low, sky_high, 0.45), down = land * (0.35 + 0.65 * luma(sky_low)) * mix(0.55, 1.0, sun_power); return mix(mix(down, sky_low * 0.85, smoothstep(-1.0, 0.0, n.y)), up, smoothstep(0.0, 1.0, n.y)) * fill + shine * (0.75 + 0.25 * n.y) + vec3(0.55, 0.62, 0.8) * flash * (0.7 + 0.3 * n.y); }
+/** The night models as well: cold light from the side of the moon, a little from everywhere, and hardly any on what looks down. */
+vec3 moonlight(vec3 n) { float side = dot(n, beam_at) * 0.5 + 0.5; return vec3(0.080, 0.105, 0.150) * moon * (0.22 + 0.78 * side * side) * (0.62 + 0.38 * n.y); }
+/** In such a light the eye sees hardly any color. */
+vec3 dim(vec3 c) { return mix(c, vec3(luma(c)) * vec3(0.84, 0.97, 1.08), moon * 0.55); }
+vec3 around(vec3 n) { vec3 up = mix(sky_low, sky_high, 0.45), down = land * (0.35 + 0.65 * luma(sky_low)) * mix(0.55, 1.0, sun_power); return mix(mix(down, sky_low * 0.85, smoothstep(-1.0, 0.0, n.y)), up, smoothstep(0.0, 1.0, n.y)) * fill + shine * (0.75 + 0.25 * n.y) + vec3(0.55, 0.62, 0.8) * flash * (0.7 + 0.3 * n.y) + moonlight(n); }
 
 uniform vec3 low_glow : source_color = vec3(1.0, 0.6, 0.3);      // the light around a low sun
 uniform float dusk = 0.0;

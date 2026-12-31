@@ -501,6 +501,45 @@ class Model:
                     self.quad((-w / 2, 0, -h / 2), (w / 2, 0, -h / 2), (w / 2, 0, h / 2), (-w / 2, 0, h / 2),
                               [(u, v), (u + .5, v), (u + .5, v + .5), (u, v + .5)])
 
+    def tuft(self, at, out, normal, w, h, see, k, q):
+        """One spray of a full crown: a small card that points outward and leans at random. The light falls on it as on the crown at its place (normal), not as on a card.
+        see: how much of the sky it gets, more than 0 and at most 1. The normal travels in the color, see town_leaf.gdshader."""
+        v = (Vector(out) * .8 + Vector((q.uniform(-1, 1), q.uniform(-1, 1), q.uniform(-.5, 1.1))) * .75).normalized()
+        u = v.cross(Vector((q.uniform(-1, 1), q.uniform(-1, 1), q.uniform(-1, 1)))).normalized()
+        n = Vector(normal).normalized()
+        x, y, z = n.x, n.z, -n.y                                         # as Godot sees it
+        s = abs(x) + abs(y) + abs(z)
+        a, b = x / s, z / s
+        if y < 0:
+            a, b = (1 - abs(b)) * (1 if a >= 0 else -1), (1 - abs(a)) * (1 if b >= 0 else -1)
+        c, i, j = Vector(at), (k % 2) * .5, (k // 2) * .5
+        with self.on(mat="leaf", layer="leaf", dirt=a * .5 + .5, glow=b * .5 + .5, extra=max(.03, min(1, see))):
+            self.quad(c - u * w / 2 - v * h / 2, c + u * w / 2 - v * h / 2, c + u * w / 2 + v * h / 2, c - u * w / 2 + v * h / 2, [(i, j), (i + .5, j), (i + .5, j + .5), (i, j + .5)])
+
+    def crown(self, lobes, seed, each=46, size=1.35, color=0, z0=None):
+        """A full, soft crown: clouds of leaves (center, radius, height) covered with sprays. Far away it gets by with a few large ones."""
+        q = random.Random(seed)
+        if self.far:
+            each, size = max(4, each // 8), size * 2.0
+        mid = sum((Vector(c) for c, _, _ in lobes), Vector((0, 0, 0))) / len(lobes)
+        low = min(c[2] - h for c, _, h in lobes) if z0 is None else z0
+        high = max(c[2] + h for c, _, h in lobes)
+        for l, (c, r, h) in enumerate(lobes):
+            c = Vector(c)
+            for i in range(each):
+                z = 1 - (i + .5) / each * 1.80
+                a = i * 2.39996 + l
+                n = Vector((math.sqrt(max(0, 1 - z * z)) * math.cos(a), math.sqrt(max(0, 1 - z * z)) * math.sin(a), z))
+                p = c + Vector((n.x * r, n.y * r, n.z * h)) * q.uniform(.74, 1.0)
+                if any(o != l and ((p.x - d[0]) / s) ** 2 + ((p.y - d[1]) / s) ** 2 + ((p.z - d[2]) / t) ** 2 < .50 for o, (d, s, t) in enumerate(lobes)):
+                    continue
+                see = (.30 + .70 * ((p.z - low) / (high - low)) ** .8) * (.62 + .38 * max(n.z, -.6))
+                k = q.uniform(.80, 1.2) * size
+                self.tuft(p, n, n * .75 + (p - mid).normalized() * .6 + Vector((0, 0, .15)), k, k * .94, see, color + q.randrange(2), q)
+            for i in range(5 if not self.far else 0):                     # the dark inside, so that nobody looks through
+                n = Vector((q.uniform(-1, 1), q.uniform(-1, 1), q.uniform(-.7, .7)))
+                self.tuft(c + Vector((n.x * r, n.y * r, n.z * h)) * .45, n, n + Vector((0, 0, .4)), size * 1.9, size * 1.7, q.uniform(.10, .2), color + q.randrange(2), q)
+
     def glass_dome(self, r, h, z=0, n=24, rings=6, x=0, y=0, frame="gold", ribs=12, hoops=2):
         """Clear glass on a frame."""
         with self.on(mat="glass", layer="steel"):

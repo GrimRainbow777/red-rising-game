@@ -15,6 +15,8 @@ public static class Props
     public static ShaderMaterial Metal(string color, float rough = .3f, float glow = 0) => Plain(color, rough, .85f, .05f + glow);
     /// <summary>The light of the scene goes to every material of the kit, and from there to these.</summary>
     public static void Light(IEnumerable<StringName> shared) { var of = CityParts.Look("figure"); foreach (var k in shared) if (of.GetShaderParameter(k) is { VariantType: not Variant.Type.Nil } v) foreach (var m in paints.Values) m.SetShaderParameter(k, v); }
+    /// <summary>The same for a material that somebody keeps for himself.</summary>
+    public static void Lit(ShaderMaterial m) { var of = CityParts.Look("figure"); foreach (var k in Pageant.Shared) if (of.GetShaderParameter(k) is { VariantType: not Variant.Type.Nil } v) m.SetShaderParameter(k, v); }
     static readonly Dictionary<string, Mesh> made = [];
     static Mesh Once(string name, Func<Mesh> make) => made.TryGetValue(name, out var m) ? m : made[name] = make();
     /// <summary>A wreath of golden leaves that is open at the front, for a head at its middle.</summary>
@@ -53,7 +55,7 @@ public static class Props
             float a = MathF.PI * (i / (float)n - .5f) * 1.12f, b = MathF.PI * ((i + 1) / (float)n - .5f) * 1.12f; Vector3 On(float g, float y, float r = 1) => new(MathF.Sin(g) * .78f * r, y, .02f + MathF.Cos(g) * .74f * r); float High(float g) => 1.52f + .24f * MathF.Cos(g);
             m.Quad(On(a, .78f), On(b, .78f), On(b, High(b)), On(a, High(a)), "marble"); m.Quad(On(b, .78f, .97f), On(a, .78f, .97f), On(a, High(a), .97f), On(b, High(b), .97f), "rust"); m.Bar(On(a, High(a)), On(b, High(b)), .07f, .07f, "gold"); m.Bar(On(a, .80f), On(b, .80f), .06f, .09f, "gold"); m.Bar(On(a, 1.15f, 1.01f), On(b, 1.15f, 1.01f), .03f, .05f, "gold"); if (i % 3 == 0) m.Bar(On(a, .8f, 1.01f), On(a, High(a), 1.01f), .05f, .03f, "gold");
         }
-        m.Bar(new(-1.02f, .66f, 0), new(1.02f, .66f, 0), .09f, .09f, "steel"); m.Bar(new(0, .70f, .7f), new(0, 1.02f, 3.4f), .09f, .09f, "rust"); m.Bar(new(-2.0f, 1.10f, 3.15f), new(2.0f, 1.10f, 3.15f), .07f, .07f, "gold"); car.AddChild(new MeshInstance3D { Mesh = m.Done() });
+        m.Bar(new(-1.02f, .66f, 0), new(1.02f, .66f, 0), .09f, .09f, "steel"); m.Bar(new(0, .70f, .7f), new(0, 1.02f, 4.5f), .08f, .08f, "rust"); m.Bar(new(0, 1.02f, 4.5f), new(0, 1.10f, 4.72f), .11f, .11f, "gold"); m.Bar(new(-2.05f, 1.02f, 2.14f), new(2.05f, 1.02f, 2.14f), .06f, .06f, "rust"); foreach (int e in new[] { -1, 1 }) { m.Bar(new(e * 2.03f, 1.02f, 2.14f), new(e * 2.10f, 1.02f, 2.14f), .075f, .075f, "gold"); m.Bar(new(e * .50f, .84f, .70f), new(e * 1.1f, 1.02f, 2.12f), .05f, .05f, "rust"); } car.AddChild(new MeshInstance3D { Mesh = m.Done() });
         var w = new CityMesh { Mark = new(1, .1f, 0, 0) }; for (int i = 0; i < 20; i++) { float a = i * MathF.Tau / 20, b = (i + 1) * MathF.Tau / 20; Vector3 On(float g, float r) => new(0, MathF.Cos(g) * r, MathF.Sin(g) * r); w.Bar(On(a, .62f), On(b, .62f), .09f, .07f, "gold"); if (i % 2 == 0) w.Bar(On(a, .06f), On(a, .60f), .045f, .045f, "rust"); } w.Bar(new(-.10f, 0, 0), new(.10f, 0, 0), .20f, .20f, "gold"); var round = w.Done();
         return (car, [.. new[] { -1, 1 }.Select(e => { var wheel = new MeshInstance3D { Mesh = round, Position = new(e * .93f, .66f, 0) }; car.AddChild(wheel); return (Node3D)wheel; })]);
     }

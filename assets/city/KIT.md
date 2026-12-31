@@ -132,13 +132,13 @@ Size is width (x), height (y) and depth (z) in meters.
 ### nature
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |
-| tree_a | 9.4 x 10 x 8.5 | 118 | 92 | wall, leaf |  |
-| tree_b | 11.4 x 14.7 x 11.6 | 158 | 124 | wall, leaf |  |
-| tree_c | 7 x 7.5 x 6.9 | 98 | 76 | wall, leaf |  |
-| tree_d | 13.5 x 18.9 x 13.8 | 184 | 144 | wall, leaf |  |
-| palm | 8.2 x 10.1 x 8.2 | 108 | 60 | wall, leaf |  |
-| cypress | 2.9 x 11.2 x 2.9 | 20 | 12 | wall, leaf |  |
-| shrub | 2 x 1.5 x 2.4 | 8 | 4 | leaf |  |
+| tree_a | 10.3 x 10 x 9.5 | 916 | 150 | wall, leaf |  |
+| tree_b | 11.4 x 14.8 x 12.4 | 1060 | 194 | wall, leaf |  |
+| tree_c | 7.3 x 7.8 x 7.1 | 738 | 126 | wall, leaf |  |
+| tree_d | 15.1 x 18.7 x 15.4 | 1130 | 198 | wall, leaf |  |
+| palm | 9.1 x 10.6 x 9.1 | 474 | 108 | wall, leaf |  |
+| cypress | 2.9 x 11.4 x 2.8 | 312 | 56 | wall, leaf |  |
+| shrub | 2.9 x 2 x 2.4 | 136 | 18 | leaf |  |
 | rock_a | 5 x 3 x 4.5 | 81 | 30 | wall |  |
 | rock_b | 10.1 x 6.4 x 8 | 121 | 30 | wall |  |
 | rock_c | 14.9 x 16.4 x 12.4 | 156 | 30 | wall |  |
@@ -204,6 +204,11 @@ Size is width (x), height (y) and depth (z) in meters.
 | load_crate | 0.44 x 0.31 x 0.33 | 44 | 28 | figure |  |
 | bench_seat | 0.62 x 0.48 x 0.42 | 32 | 12 | figure |  |
 | console | 0.66 x 1.16 x 0.37 | 96 | 40 | figure |  |
+
+### horse
+| Name | Size | Triangles | Far | Surfaces | Owner's color |
+| --- | --- | --- | --- | --- | --- |
+| horse | 0.6 x 2.5 x 2.6 | 28799 |  | horse | yes |
 
 ### banners
 | Name | Size | Triangles | Far | Surfaces | Owner's color |

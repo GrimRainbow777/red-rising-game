@@ -51,7 +51,7 @@ public partial class CityField : Node3D
                 int n = 0, hash = 17; for (int i = 0; i < k.Count; i++)
                 {
                     if (k.Room != null && k.Room[i] != Room) continue;
-                    float size = k.Size[i], d = k.At[i].DistanceTo(eye), close = (size * (k.Growth ? 7 : 5) + 50) * (Low ? .45f : 1); bool inNear = d < close; if (inNear != (pass == 0) || d > size * k.Reach * (Low ? .55f : 1)) continue;
+                    float size = k.Size[i], d = k.At[i].DistanceTo(eye), close = (k.Growth ? size * 6 + 34 : size * 5 + 50) * (Low ? .45f : 1); bool inNear = d < close; if (inNear != (pass == 0) || d > size * k.Reach * (Low ? .55f : 1)) continue;
                     // Things out of sight can still throw a shadow into it.
                     float slack = size * 1.2f + (d < Shadows && !k.Small ? size * 1.6f + 20 : 6) + d * .03f; bool seen = true; foreach (var p in planes) if (p.DistanceTo(k.At[i]) > slack) { seen = false; break; } if (!seen) continue;
                     Array.Copy(k.All, i * Stride, k.Scratch, n * Stride, Stride); hash = hash * 31 + i; n++;

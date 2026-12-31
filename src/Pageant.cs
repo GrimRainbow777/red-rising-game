@@ -18,7 +18,7 @@ public partial class Pageant : Control
     public Transform3D Cam { get; private set; } = Transform3D.Identity; Transform3D back = Transform3D.Identity; public float T;
     /// <summary>The simple renderer adds up only a few lamps, and shows them darker.</summary>
     public static readonly bool Simple = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility";
-    static readonly StringName[] shared = ["night", "gloom", "sky_high", "sky_low", "land", "sun_at", "sun_tint", "sun_power", "lamp_tint", "shine", "clock", "wet", "frost", "gale", "flash", "fill", "low_glow", "dusk", "bronze", "airless", "sight", "mist", "mist_top", "owner"];
+    internal static readonly StringName[] Shared = ["night", "gloom", "sky_high", "sky_low", "land", "sun_at", "beam_at", "moon", "sun_tint", "sun_power", "lamp_tint", "shine", "clock", "wet", "frost", "gale", "flash", "fill", "low_glow", "dusk", "bronze", "airless", "sight", "mist", "mist_top", "owner"];
 
     public Pageant(CityLook look, int region)
     {
@@ -62,7 +62,7 @@ public partial class Pageant : Control
     /// <summary>Focus: what is nearer or farther than this becomes soft. Zero switches it off.</summary>
     public void Focus(float near, float far, float amount = .06f) => eye.Attributes = near <= 0 && far <= 0 || Low || Simple ? null : new CameraAttributesPractical { DofBlurFarEnabled = far > 0, DofBlurFarDistance = far, DofBlurFarTransition = far * .8f, DofBlurNearEnabled = near > 0, DofBlurNearDistance = near, DofBlurNearTransition = near * .5f, DofBlurAmount = amount };
     /// <summary>The end of a moment: light, crowds and everything that shines are brought up to date.</summary>
-    public void Send(Air weather = default) { Sky.Show(T, weather); Field.Look(eye); Life.Look(eye, true, Sky.Night, 0, T); foreach (var a in actors) if (a.Visible) a.Light(shared); Props.Light(shared); Fleet.Send(); }
+    public void Send(Air weather = default) { Sky.Show(T, weather); Field.Look(eye); Life.Look(eye, true, Sky.Night, 0, T); foreach (var a in actors) if (a.Visible) a.Light(Shared); Props.Light(Shared); Fleet.Send(); }
 
     // ------------------------------------------------------------ what shines, in the space of the scene
 
