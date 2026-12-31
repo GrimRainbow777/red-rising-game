@@ -65,6 +65,8 @@ public partial class SidePanel
     public void Aim(int id) => Open(id, Tab.Attack);
     /// <summary>Goes to a province of the player and opens what helps there: the legions against an enemy, or the people against a strike and the Rising.</summary>
     public void Tend(int id, bool army) => Open(id, army ? Tab.Army : Tab.People);
+    /// <summary>Goes to a province of the player and opens what can be built there.</summary>
+    public void Raise(int id) => Open(id, Tab.Build);
     void Open(int id, Tab tab) { tabs[KindOf(id)] = tab; if (region == id) { Suggest(); Rebuild(true); } Game.Select(id, true); }
     const string Bare = "No legions";
     /// <summary>The provinces that the player could take this turn with the legions next door, the surest first. With peace it names those of Houses that nobody has declared war on yet.</summary>

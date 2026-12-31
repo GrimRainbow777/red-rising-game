@@ -63,8 +63,10 @@ public partial class GameScreen : Control
         layer.VisibilityChanged += Renew; Resized += Room; Resized += FitWindow; Room(); Get<HudGoal>().Resized += Room;   // the plate of a claim is taller than the line it stands in for
         if (Match.Lesson != null) Guide = new Guide(this);
         if (humans.Count > 1 && !V.Over) Dialogs.Handover(this, Seat, () => BeginTurn(Seat)); else BeginTurn(Seat);
-        if (Guide != null) this.Add(Guide); else if (Notes = Hints.Wanted(this)) this.Add(new Hints(this));
+        if (Guide != null) this.Add(Guide); else if (Opening.Wanted(this)) this.Add(new Opening(this)); else Annotate();
     }
+    /// <summary>Festus begins with his notes, if they are wanted in this match.</summary>
+    public void Annotate() { if (Notes = Hints.Wanted(this)) this.Add(new Hints(this)); }
     void Place(GamePanel p, float al, float at, float ar, float ab, float l, float t, float r, float b, GrowDirection grow = GrowDirection.End)
     {
         p.Game = this; layer.Add(p); (p.AnchorLeft, p.AnchorTop, p.AnchorRight, p.AnchorBottom) = (al, at, ar, ab); (p.OffsetLeft, p.OffsetTop, p.OffsetRight, p.OffsetBottom) = (l, t, r, b); p.GrowHorizontal = grow; panels.Add(p);

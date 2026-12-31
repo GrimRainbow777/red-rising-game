@@ -9,7 +9,7 @@ namespace RedRising;
 /// Festus's notes in the first real match: one short line when something is seen for the first time. A note never stops anything, comes one at a time, and is never repeated.
 /// They end with the first match, or when somebody switches them off in the menu.
 /// </summary>
-public partial class Hints : Control
+public partial class Hints : NoteCard
 {
     sealed record Note(string Key, Func<GameScreen, bool> When, string Text);
     static readonly Note[] notes =
@@ -49,23 +49,16 @@ public partial class Hints : Control
     /// <summary>What the orders of this turn have not spent yet. The numbers at the top say the same.</summary>
     static (int Command, double Credits, double Helium, double Influence) Left(GameScreen g) => Checker.Left(g.V, g.Orders);
     static bool Any(GameScreen g, Obedience o) => Enum.GetValues<Caste>().Any(c => g.V.Me.Mood(c).Obedience == o);
-    const float Stay = 16; const int Wide = GameScreen.OrdersWidth, Face = 78;
-
-    readonly GameScreen g = null!; readonly PanelContainer card = new(); double left, rest = 1.5; Note? now; (int Turn, int Orders) told;
+    const float Stay = 16; double left, rest = 1.5; Note? now; (int Turn, int Orders) told;
     public Hints() { }
     public Hints(GameScreen game) { g = game; MouseFilter = MouseFilterEnum.Ignore; }
-    /// <summary>Where the note lies just now. The markers of a city stand clear of it.</summary>
-    public Rect2 Lies => card.Visible ? card.GetGlobalRect() : default;
     /// <summary>Notes are for one player alone. Several people at one screen can ask each other.</summary>
     public static bool Wanted(GameScreen g) => Teach.Hints && g.Match.Lesson == null && !g.V.Over && g.Match.HumanSeats.Count == 1;
-    public override void _Ready() { this.Fill(); this.Add(card).Visible = false; var s = Kit.Slab(12); s.ShadowSize = 18; card.AddThemeStyleboxOverride("panel", s); }
-
-    public override void _ExitTree() { if (IsInstanceValid(g) && IsInstanceValid(g.Map)) g.Map.Aside = default; }
     public override void _Process(double delta)
     {
         if (!IsInstanceValid(g) || g.V.Over) { card.Visible = false; if (IsInstanceValid(g) && g.V.Over) { Teach.Hints = false; QueueFree(); } return; }
         if (!Teach.Hints) { QueueFree(); return; }
-        bool calm = !g.Busy && !g.Map.Playing; card.Visible = calm && left > 0; g.Map.Aside = card.Visible ? card.GetGlobalRect() : default; if (!calm) { rest = Math.Max(rest, 1.5); return; }
+        bool calm = !g.Busy && !g.Map.Playing; Show(calm && left > 0); if (!calm) { rest = Math.Max(rest, 1.5); return; }
         // Once a new turn has begun or an order was given, an old note can be wrong.
         if (left > 0 && now != null && told != Moment) { told = Moment; if (!now.When(g)) { left = 0; rest = 1.5; card.Visible = false; } }
         if (left > 0) { if (!card.GetGlobalRect().HasPoint(GetGlobalMousePosition())) left -= delta; if (left <= 0) rest = 7; Place(); return; }
@@ -76,16 +69,5 @@ public partial class Hints : Control
     public void Show4Test(string key) { now = notes.First(n => n.Key == key); told = Moment; Say(now.Text); }
 #endif
     (int, int) Moment => (g.V.Turn, g.Orders.Count);
-    void Say(string text)
-    {
-        card.Clear(); left = Stay; var row = card.Add(Kit.Row(14)); row.Add(Steward.Portrait(Face)).SizeFlagsVertical = SizeFlags.ShrinkBegin; var col = row.Add(Kit.Col(5)); const int room = Wide - 24 - 14 - Face; col.CustomMinimumSize = new(room, 0); var head = col.Add(Kit.Row(8)); head.Add(Steward.Plate()); head.Add(Kit.Spring());
-        var x = head.Add(Kit.IconButton("close", () => { left = 0; rest = 7; card.Visible = false; }, "Thank you, Festus\nYou can switch his notes off in the menu.", 30)); x.FocusMode = FocusModeEnum.None; col.Add(Kit.Ticks());
-        var say = col.Add(Kit.Label(Teach.Speak(text), 15, new("e6e6e2"), Ui.Serif, true)).Min(room); say.Size = new(room, 0); say.AddThemeConstantOverride("line_spacing", 3); card.Appear(.25f); Place();
-    }
-    /// <summary>In the corner below the Colors, where it hides nothing of a world. Without room there it goes below what the panel on the right shows, and only then beside the Colors, where it hides the least of the globe, above a question that was put aside.</summary>
-    void Place()
-    {
-        card.ResetSize(); var c = g.Map.Clear; var colors = g.Get<HudColors>(); float y = Math.Min(c.End.Y + 34, g.Get<HudOrders>().GetGlobalRect().Position.Y - 12) - card.Size.Y; const int air = 7; bool corner = !colors.IsVisibleInTree() || colors.GetGlobalRect().End.Y + air < y; var side = g.Get<SidePanel>().Lies;
-        card.Position = corner ? new(GameScreen.Edge, y) : side.End.Y + air < y ? new(side.End.X - card.Size.X, y) : new(c.Position.X, g.Folded is { } bar ? Math.Min(y, bar.Position.Y - 10 - card.Size.Y) : y);
-    }
+    void Say(string text) { left = Stay; Say(text, () => { left = 0; rest = 7; card.Visible = false; }, "Thank you, Festus\nYou can switch his notes off in the menu."); card.Appear(.25f); Place(); }
 }

@@ -39,7 +39,7 @@ public partial class GuideCard : PanelContainer
     }
 
     /// <summary>The band of ticks under the chapter. What is behind the player is bright, and a longer tick stands for every step.</summary>
-    partial class Steps : Control
+    public partial class Steps : Control
     {
         readonly int at, of;
         public Steps() { }

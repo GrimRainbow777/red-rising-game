@@ -18,6 +18,10 @@ public static partial class Teach
     public static bool Offered { get => Get("offered", false); set => Set("offered", value); }
     /// <summary>The quiet notes in the first real match.</summary>
     public static bool Hints { get => Get("hints", true); set => Set("hints", value); }
+    /// <summary>The guided opening, a plan for the first turns. It ends for good once it was followed or sent away, until somebody asks for it again.</summary>
+    public static bool Opening { get => Get("opening", !Done); set => Set("opening", value); }
+    /// <summary>The steps of the guided opening that are done in this match.</summary>
+    public static string[] Steps { get => Get("steps", Array.Empty<string>()); set => Set("steps", value); }
     public static string[] Seen { get => Get("seen", Array.Empty<string>()); set => Set("seen", value); }
     /// <summary>True for somebody who has never been here before.</summary>
     public static bool Fresh => !Done && !Godot.FileAccess.FileExists(MatchSetup.File) && LocalMatch.Saves().Count == 0;
@@ -113,8 +117,9 @@ public partial class OfferPage : MenuPage
         Teach.Offered = true; var col = Frame("Before you begin", 900); var box = Plate(col, 32); box.GetParent<Control>().Min(900).SizeFlagsHorizontal = SizeFlags.ShrinkBegin; var row = box.Add(Kit.Row(36));
         var niche = row.Add(Kit.Col(10)); niche.SizeFlagsVertical = SizeFlags.ShrinkBegin; niche.Add(Steward.Portrait(228)); niche.Add(Steward.Plate(15)); var his = row.Add(Kit.Col(16)).Grow(); his.Add(Kit.Label("May I show you around first?", 28, Ui.Text, Ui.Title, true)); his.Add(Kit.Ticks(6));
         var say = his.Add(Kit.Label(Teach.Speak("I am Festus, the Copper who runs your household, dominus. This game has many parts, and they are easier one at a time. We play a small match together, and I stay beside you until you have won it. It takes about 45 minutes, and you can stop at any time."), 18, new("e6e6e2"), Ui.Serif, true)); say.AddThemeConstantOverride("line_spacing", 6); his.Add(Kit.Gap(2)); Teach.Address(his); his.Add(Kit.Gap(4));
-        var answers = his.Add(Kit.Row(12)); answers.Add(Kit.Button("Yes, teach me", Learn, look: Look.Primary, icon: "play")).Min(230, 50); answers.Add(Kit.Button("No, I will find my own way", () => Menu.Go(new SetupPage()))).Min(260, 50);
-        his.Add(Kit.Label("You will find the tutorial in the main menu if you change your mind.", 15, Ui.Dim, wrap: true));
+        var answers = his.Add(Kit.Row(12)); answers.Add(Kit.Button("Yes, teach me", Learn, look: Look.Primary, icon: "play")).Min(180, 50); void Alone(bool guided) { Teach.Opening = guided; Menu.Go(new SetupPage()); }
+        answers.Add(Kit.Button("Only my first turns", () => Alone(true), tip: "Only my first turns\nYou start a real match at once, and Festus gives you a short plan for the first turns.")).Min(190, 50); answers.Add(Kit.Button("No, thank you", () => Alone(false), tip: "No, thank you\nYou start a real match without a plan.")).Min(140, 50);
+        his.Add(Kit.Label("You will find the tutorial in the main menu if you change your mind, and the guided opening on the page for a new match.", 15, Ui.Dim, wrap: true));
         // The road ahead: what the match teaches, one sign after the other.
         var road = col.Add(Kit.Col(18)); road.Min(900).SizeFlagsHorizontal = SizeFlags.ShrinkBegin; road.Add(Kit.Heading("Nine chapters, about five minutes each")); var signs = road.Add(Kit.Row(0));
         foreach (var c in Guide.Chapters) { var spot = signs.Add(new RichBox()).Min(100); spot.TooltipText = $"{c.Name}\n{c.Goal}"; var one = spot.Add(Kit.Col(9)); one.Add(Kit.Icon(c.Icon, 34, Ui.Text)).SizeFlagsHorizontal = SizeFlags.ShrinkCenter; var name = one.Add(Kit.Label(c.Name, 14, Ui.Dim, wrap: true)).Centred(); name.VerticalAlignment = VerticalAlignment.Top; name.Min(84, 40).SizeFlagsHorizontal = SizeFlags.ShrinkCenter; name.AddThemeConstantOverride("line_spacing", 1); }
