@@ -37,7 +37,7 @@ public partial class HcReports : PanelContainer
     {
         bool fresh = turn == Broadcast.Last(game.V); var row = list.Add(Kit.Row(16)); var side = row.Add(Kit.Col(-5)).Min(52); foreach (var (text, size, font) in new[] { ("Turn", 14, Ui.Cond), ($"{turn}", 28, Ui.CondBold) }) side.Add(Kit.Label(text, size, fresh ? Ui.Text : Ui.Dim, font)).HorizontalAlignment = HorizontalAlignment.Right;
         row.Add(new ColorRect { Color = fresh ? Ui.Text : Ui.Line, CustomMinimumSize = new(1, 0) }.Quiet()); var rows = row.Add(Kit.Col(0)).Grow();
-        foreach (var n in news) { var (icon, tone) = GameScreen.Tone(n.Kind); int at = n.Region; rows.Add(new HcReport(icon, tone, n.Text, fresh ? Ui.Text : Ui.Text.Lerp(Ui.Dim, .5f), at >= 0 && at < game.V.Regions.Count ? GameScreen.Place(at) : "", () => { game.CloseWindow(); game.Select(at, true); })); }
+        foreach (var n in news) { var (icon, tone) = GameScreen.Tone(n.Kind); int at = n.Region; World? all = at >= 0 && n.Tale is { } t && Hc.Whole(t.Tag) ? Lore.Regions[at].World : null; rows.Add(new HcReport(icon, tone, n.Text, fresh ? Ui.Text : Ui.Text.Lerp(Ui.Dim, .5f), at < 0 || at >= game.V.Regions.Count ? "" : all is { } w ? Lore.Of(w).Name : GameScreen.Place(at), () => { game.CloseWindow(); if (all != null) game.Visit(all); else game.Select(at, true); })); }
     }
 }
 

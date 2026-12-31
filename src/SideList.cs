@@ -21,8 +21,9 @@ public partial class SidePanel
         // Whatever went wrong last turn stands here, so that nobody has to look for the reason.
         var told = V.Me.News.Where(n => n.Kind == NewsKind.Bad && n.Turn == V.Turn - 1).ToList();
         // What only this House knows about a battle follows the news that everyone heard.
-        string Whole(Happening x) { var more = told.Find(n => n.Region >= 0 && n.Region == x.Region); if (more != null) told.Remove(more); return more == null ? x.Text : $"{x.Text} {more.Text}"; }
-        var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && x.Attacker != x.Defender && !(x.Kind == HappeningKind.Docks && x.Attacker == V.Seat) && x.Detail is not ("sent" or "home") && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(x => (Text: Whole(x), x.Region)).ToList(); bad.AddRange(told.Select(n => (n.Text, n.Region)).DistinctBy(n => n.Text));
+        // Fleets meet over a whole world, so no province may lend them its picture.
+        int At(Happening x) => x.Kind == HappeningKind.Fleet ? -1 : x.Region; string Whole(Happening x) { var more = told.Find(n => n.Region >= 0 && n.Region == At(x)); if (more != null) told.Remove(more); return more == null ? x.Text : $"{x.Text} {more.Text}"; }
+        var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && x.Attacker != x.Defender && !(x.Kind == HappeningKind.Docks && x.Attacker == V.Seat) && x.Detail is not ("sent" or "home") && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(x => (Text: Whole(x), Region: At(x))).ToList(); bad.AddRange(told.Select(n => (n.Text, n.Region)).DistinctBy(n => n.Text));
         if (bad.Count > 0 && !V.Over)
         {
             // What happened stands first, and what it meant below it.
