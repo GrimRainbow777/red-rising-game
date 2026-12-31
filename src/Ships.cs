@@ -119,6 +119,8 @@ public partial class Fleet : Node3D
             var skin = skins[(int)k] = Ships.Skin(k, true); bool men = k is ShipKind.Starshell or ShipKind.Droppod or ShipKind.Trooper; for (int level = 0; level < 3; level++) if (level == 0 || Ships.Of(k, level) != Ships.Of(k)) AddChild((ships[(int)k * 3 + level] = new Crowd(Ships.Of(k, level), skin, men ? 128 : level == 0 ? 16 : 48, men ? 1024 : 256)).Node);
         }
         lights = new Crowd(new QuadMesh { Size = new(2, 2) }, MapArt.Material("glow", 3), lightsAtMost, lightsAtMost); lights.Node.TopLevel = true; AddChild(lights.Node);
+        // The lights lie in the world and not before the camera. The films have a stage for ships twelve kilometers beside the first one, and out there every blast, shot and engine fire was culled.
+        lights.Node.CustomAabb = new Aabb(new(-2e4f, -2e4f, -2e4f), new(4e4f, 4e4f, 4e4f));
     }
     /// <summary>The light on all ships: the direction of the sun, and the color and direction of what the ground below throws back. Directions are in the space of the camera.</summary>
     /// <param name="air">Color of the air between the ships and the camera, and how much of it lies in one unit.</param>

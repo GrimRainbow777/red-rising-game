@@ -7,7 +7,7 @@ namespace RedRising;
 
 /// <summary>
 /// Pictures of the films for whoever works on them, without a match: godot --path . res://tools/Films.tscn -- SCRIPT. One film per line:
-/// NAME REGION won|lost HOUSE FOE FROM TO COUNT OUT.png [DETAIL ..] (COUNT moments between two times on one sheet, or a single one at full size) | quality Low|Medium|High | eye X Y Z X2 Y2 Z2 ANGLE|off (another camera)
+/// NAME REGION won|lost HOUSE FOE FROM TO COUNT OUT.png [DETAIL ..] (COUNT moments between two times on one sheet, or a single one at full size; a * in OUT gives every moment a file of its own, named after its time in hundredths) | quality Low|Medium|High | eye X Y Z X2 Y2 Z2 ANGLE|off (another camera)
 /// NAME is one of those in Make. Houses are named like Augustus, and Minor or Rising work as well.
 /// </summary>
 public partial class FilmSheet : Control
@@ -40,10 +40,10 @@ public partial class FilmSheet : Control
         var veil = new ColorRect { MouseFilter = MouseFilterEnum.Ignore }; this.Add(veil).Fill(); var frame = new FilmFrame(); this.Add(frame).Fill(); Image? all = null; int across = n > 9 ? 4 : n > 4 ? 3 : 2; if (n == 1) across = 1;
         for (int i = 0; i < n; i++)
         {
-            float at = n == 1 ? F(5) : Mathf.Lerp(F(5), F(6), i / (n - 1f)); reel.Show(at); veil.Color = reel.Veil; frame.Show(reel, at, false, 1); await Frames(2); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var img = GetViewport().GetTexture().GetImage(); img.Convert(Image.Format.Rgb8); if (n > 1 && img.GetWidth() > 640) img.Resize(640, 640 * img.GetHeight() / img.GetWidth(), Image.Interpolation.Lanczos);
+            float at = n == 1 ? F(5) : Mathf.Lerp(F(5), F(6), i / (n - 1f)); reel.Show(at); veil.Color = reel.Veil; frame.Show(reel, at, false, 1); await Frames(2); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var img = GetViewport().GetTexture().GetImage(); img.Convert(Image.Format.Rgb8); if (a[8].Contains('*')) { img.SavePng(a[8].Replace("*", $"{at * 100:0000}")); continue; } if (n > 1 && img.GetWidth() > 640) img.Resize(640, 640 * img.GetHeight() / img.GetWidth(), Image.Interpolation.Lanczos);
             int w = img.GetWidth(), h = img.GetHeight(); all ??= Image.CreateEmpty(w * across, h * ((n + across - 1) / across), false, Image.Format.Rgb8); all.BlitRect(img, new(0, 0, w, h), new(i % across * w, i / across * h));
         }
-        GD.Print($"{a[0]}: made in {made:0} ms, {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} triangles, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} draw calls"); all!.SavePng(a[8]); reel.End(); veil.QueueFree(); frame.QueueFree(); await Frames(2);
+        GD.Print($"{a[0]}: made in {made:0} ms, {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} triangles, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} draw calls"); all?.SavePng(a[8]); reel.End(); veil.QueueFree(); frame.QueueFree(); await Frames(2);
     }
 }
 #endif
