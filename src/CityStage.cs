@@ -176,7 +176,7 @@ public partial class CityStage : Control
     void Hand(float dt)
     {
         var to = at; if (dragged) { thrown.Note(now, mouse.X, mouse.Y, moved); moved = false; to = mouse; } else if (rolls != Grip.None) { double x = at.X, y = at.Y; Throw.Roll(ref x, ref y, ref vx, ref vy, dt, 1); to = new((float)x, (float)y); } else { if (grip != Grip.None) cam!.Touch(); return; }
-        if ((dragged ? grip : rolls) == Grip.Hold) cam!.Pull(In(to)); else { var by = (to - at) * (Settings.Mirrored ? -1 : 1); cam!.Turn(by.X * .22f, by.Y * .16f); } at = to; if (!dragged && (vx == 0 && vy == 0 || cam.Stuck)) Still();
+        if ((dragged ? grip : rolls) == Grip.Hold) cam!.Pull(In(to), dragged ? 1e6f : Pace * 3 * dt); else { var by = (to - at) * (Settings.Mirrored ? -1 : 1); cam!.Turn(by.X * .22f, by.Y * .16f); } at = to; if (!dragged && (vx == 0 && vy == 0 || cam.Stuck)) Still();
     }
     /// <summary>A place in this control for the camera, see CityCamera.See.</summary>
     Vector2 In(Vector2 p) => new((p.X / Size.X * 2 - 1) * view.Size.X / view.Size.Y, 1 - p.Y / Size.Y * 2);
@@ -192,7 +192,7 @@ public partial class CityStage : Control
     void Zoom(float notches, Vector2? to, bool push = true)
     {
         Own(); hud.Gone(); Still(); if (notches < 0 && cam!.Away >= cam.Widest * .985f) { if (!push) return; Sfx.Play("map_zoom", -5, .8f, gap: .07f); if (end.Push(-1, -notches)) Leave(); return; }
-        end.Clear(); cam!.Away = Math.Clamp(cam.Away * MathF.Exp(-notches * Settings.Wheel * Notch), cam.Nearest, cam.Widest); if (to is { } p) cam.Aim(In(p)); else if (grip != Grip.Hold) cam.Let();
+        end.Clear(); cam!.Away = Math.Clamp(cam.Notched(notches * Settings.Wheel * Notch), cam.Nearest, cam.Widest); if (to is { } p) cam.Aim(In(p)); else if (grip != Grip.Hold) cam.Let();
     }
     /// <summary>For the words of the people: who is out there, and the time that moves them.</summary>
     public CityLife? Life => cam == null ? null : city?.Life; public float Clock => clock; public CityCamera? Eye => cam;
@@ -204,13 +204,15 @@ public partial class CityStage : Control
     {
         var from = cam!.ProjectRayOrigin(at * scale); var d = cam.ProjectRayNormal(at * scale); float step = Math.Max(1.5f, cam.Away * .012f); for (float t = 2; t < cam.Away * 4 + 300; t += step) { var q = from + d * t; if (q.Y < cam.Floor(new(q.X, q.Z))) return q; } return null;
     }
+    /// <summary>Meters in a second for the keys.</summary>
+    float Pace => Math.Clamp(cam!.Away * .75f, 9, 700);
     /// <summary>WASD and the arrow keys move over the city while no dialog has the keyboard, Q and E turn the view, and plus and minus go on for as long as they are held.</summary>
     void Steer(float dt)
     {
         end.Step(dt); if (arrive >= 1 && (end.Give > 0 || cam!.Away > cam.Widest)) cam!.Away = cam.Widest * (1 + .07f * end.Give);
         if (GetViewport().GuiGetFocusOwner() is LineEdit || Input.IsKeyPressed(Key.Ctrl) || Input.IsKeyPressed(Key.Alt) || !Input.IsAnythingPressed()) return; float On(Key a, Key b) => Input.IsKeyPressed(a) || Input.IsKeyPressed(b) ? 1 : 0;
         var way = new Vector2(On(Key.D, Key.Right) - On(Key.A, Key.Left), On(Key.W, Key.Up) - On(Key.S, Key.Down)); float turn = On(Key.E, Key.E) - On(Key.Q, Key.Q), zoom = On(Key.Plus, Key.Equal) + On(Key.KpAdd, Key.KpAdd) - On(Key.Minus, Key.KpSubtract); if (zoom != 0 && (pushed += dt) > .3f) Zoom(Math.Sign(zoom) * 7 * dt, null, false); if (way == default && turn == 0) return;
-        Own(); hud.Gone(); if (turn != 0 && grip != Grip.Hold) cam!.Let(); cam!.Az += turn * 90 * dt; if (way == default || grip == Grip.Hold && dragged) return; Still(); var (right, ahead) = cam.Axes; way = way.LimitLength(1) * Math.Clamp(cam.Away * .75f, 9, 700) * dt; cam.Move(right * way.X + ahead * way.Y);
+        Own(); hud.Gone(); if (turn != 0 && grip != Grip.Hold) cam!.Let(); cam!.Az += turn * 90 * dt; if (way == default || grip == Grip.Hold && dragged) return; Still(); var (right, ahead) = cam.Axes; way = way.LimitLength(1) * Pace * dt; cam.Move(right * way.X + ahead * way.Y);
     }
     public override void _Notification(int what) { if (what == NotificationMouseExit && hud != null) hud.Gone(); }
 
