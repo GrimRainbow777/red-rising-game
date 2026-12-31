@@ -310,20 +310,33 @@ def slide(w, g, side, front, lie):
     t = unit(w); t = t - g * dot(t, g); t[:, 0] -= side * np.clip(t[:, 0] * side, 0, None); t[:, 1] += np.where(front < 0, -.7, .7); return mix(unit(w), unit(t - g * dot(t, g)), lie[:, None])
 
 
-def falling(H, side, height, front, over=.95, back=.28, cheek=.10, open_face=62):
+def over(H, p, w):
+    """Over the rim of a high collar loose hair swings out in time. When it fell straight upon the rim it broke there into a tuft, and at the nape it ran down inside and climbed out again. Where a wing still stands beside it, it stays inside."""
+    q = H.neutral(p); r = q[:, 2]; k = ease(1.465, 1.485, r) * ease(1.615, 1.59, r) * ease(.6, .4, unit((q - C0) / A0)[:, 2]); near = k > 0
+    if near.any():
+        p, k = p[near], k[near]; out = unit((q[near] - C0) * [1, 1, 0]); d = lambda o, z: H.sdf(p + out * o - [0, 0, z])[0]; wing = np.min([d(.030, 0), d(.050, 0), d(.070, 0), d(.090, 0)], 0); w[near] += out * (1.1 * k * ease(.007, -.004, np.minimum(d(0, .014), d(0, .028))) * ease(.004, .012, wing))[:, None]
+    return w
+
+
+def winged(H, side):
+    """1 for strands on the side where a high wing of the collar stands out beside the neck, else 0."""
+    g = np.stack(np.meshgrid(np.arange(.105, .165, .004), (-.03, -.01, .01), (1.50, 1.52, 1.54)), -1).reshape(-1, 3); a, b = [float((H.sdf(g * [k, 1, 1] @ H.M.T + H.t)[0] < .002).sum() > 8) for k in (-1, 1)]; return np.where(side > 0, b, a)
+
+
+def falling(H, side, height, front, top_=.95, back=.28, cheek=.10, open_face=62):
     """Loose hair from a parting: over the top and past the temples to the side, down along the head, and in the air under the ears down onto the shoulders. front (-1 to 1): before or behind the shoulder. Nothing falls inside open_face degrees from the nose."""
+    wing = winged(H, side); front = np.where(wing > 0, .3, front)
     def want(p, s, d, g):
-        q = H.neutral(p); x, y, z = np.moveaxis(unit((q - C0) / A0), -1, 0); r = q[:, 2]; air = ease(1.53, 1.47, r); top = ease(.35, over, z); th = np.degrees(np.arctan2(x * side, -y)); face = ease(open_face + 6, open_face - 14, th) * ease(.88, .70, z)
+        q = H.neutral(p); x, y, z = np.moveaxis(unit((q - C0) / A0), -1, 0); r = q[:, 2]; air = ease(1.53, 1.47, r); top = ease(.35, top_, z); th = np.degrees(np.arctan2(x * side, -y)); face = ease(open_face + 6, open_face - 14, th) * ease(.88, .70, z)
         w = mix(vec(side * cheek, back * ease(0, -.8, y) + .05, -1.), vec(side, .22 + .25 * (y < 0), .1), top[:, None]); w = mix(w, vec(side * 1., .55, -.42), face[:, None])
         # What goes behind the shoulder turns back already beside the neck. If it came down on top of the shoulder, it would lie there in a loop.
         away = np.clip(front, 0, 1) * ease(1.63, 1.57, r) * ease(.72, .5, z); w[:, 1] += .75 * away; w[:, 0] -= side * .12 * away
+        # Beside a wing there is no way over the shoulder: the hair is put behind the ear and falls down the back, inside of the collar.
+        tuck = wing * ease(1.625, 1.59, r); w = mix(w, vec(-side * .5 * ease(95, 125, th), 1.3 * ease(150, 118, th), -.55 - .6 * ease(105, 140, th)), tuck[:, None]); air = air * (1 - wing * ease(150, 118, th))
         # On the shoulders the hair slides to the front or to the back, not outwards.
         lie = ease(1.50, 1.42, r) * ease(.05, .015, d); w = mix(w, vec(side * (.05 - .18 * lie) + side * .8 * face, (.32 + .5 * lie) * front * ease(1.50, 1.42, r) + .3 * face, -1.), air[:, None])
         w = mix(hug(w, d, g, height * ease(0, .05, s + .003), inward=mix(1.2, .12, ease(.40, .12, z))), slide(w, g, side, front, ease(1.54, 1.49, r) * ease(.05, .015, d) * ease(.2, .6, g[:, 2])) + g * np.clip((height * .5 - d) / .02, 0, 1)[:, None], air[:, None])
-        # Over the rim of a high collar the hair swings out in time. When it fell straight upon the rim it broke there into a tuft, and at the nape it ran down inside and climbed out again.
-        rim = ease(1.465, 1.485, r) * ease(1.615, 1.59, r) * ease(.6, .4, z); near = rim > 0
-        if near.any(): lower = np.minimum(H.sdf(p[near] - [0, 0, .014])[0], H.sdf(p[near] - [0, 0, .028])[0]); out = unit((q[near] - C0) * [1, 1, 0]); w[near] += out * (1.1 * rim[near] * ease(.007, -.004, lower))[:, None]
-        return w
+        return over(H, p, w)
     return want
 
 
@@ -461,7 +474,7 @@ def shoulder(H, rng, tone, S, n=66000, line="man", length=.33, volume=1., wave=.
     R = H.roots(rng, n, scalp(line)); i, c = locks(rng, R, R["p"][:, None], 260, 0 * R["s"]); q = len(c); u = skull(H, R["p"]); L = length * 1.15 * rng.uniform(.88, 1.05, q)[i] * rng.uniform(.93, 1.03, len(i)); front = ease(.2, .9, -u[:, 1]) * ease(.3, .7, u[:, 2]); h = volume * (.010 + .004 * ease(0, .7, u[:, 2]) + .008 * front) * rng.uniform(.4, 1, q)[i] ** .7 * rng.uniform(.7, 1.1, len(i)); turn = rng.normal(0, .10, q)[i]; side = R["s"][c][i]; front_ = np.where(R["th"][c][i] < 112, rng.choice([-1., .4], q, p=[.65, .35])[i], .5); front_ = np.where(H.collar, .5, front_)
     back = combed(H, h, .75, .22, turn, hang=1.)
     def want(p, s, d, g):
-        r = H.neutral(p)[:, 2]; air = ease(1.535, 1.475, r)[:, None]; x, y, z = np.moveaxis(skull(H, p), -1, 0); lie = ease(1.50, 1.42, r) * ease(.05, .015, d); w = vec(side * (mix(.10, .02, ease(0, .5, y)) - .2 * lie), (1 + 1.2 * lie) * mix(.16 * ease(.6, -.1, y), front_ * .35, ease(1.49, 1.42, r)), -1.); th, ph = angles(H.neutral(p)); ear = (ease(58, 70, th) * ease(112, 102, th) * ease(11, 4, ph) * ease(-34, -26, ph))[:, None]; air = air * (1 - ear); w = mix(w, vec(-side * .25 * ease(88, 104, th), 1., .45 * ease(102, 86, th)), ear); return mix(back(p, s, d, g), slide(w, g, side, front_, lie * ease(.35, .75, g[:, 2])) + g * np.clip((h * .5 - d) / .02, 0, 1)[:, None], np.maximum(air, ease(-.2, .6, y)[:, None] * ease(.75, .4, z)[:, None] * .85))
+        r = H.neutral(p)[:, 2]; air = ease(1.535, 1.475, r)[:, None]; x, y, z = np.moveaxis(skull(H, p), -1, 0); lie = ease(1.50, 1.42, r) * ease(.05, .015, d); w = vec(side * (mix(.10, .02, ease(0, .5, y)) - .2 * lie), (1 + 1.2 * lie) * mix(.16 * ease(.6, -.1, y), front_ * .35, ease(1.49, 1.42, r)), -1.); th, ph = angles(H.neutral(p)); ear = (ease(58, 70, th) * ease(112, 102, th) * ease(11, 4, ph) * ease(-34, -26, ph))[:, None]; air = air * (1 - ear); w = mix(w, vec(-side * .25 * ease(88, 104, th), 1., .45 * ease(102, 86, th)), ear); return over(H, p, mix(back(p, s, d, g), slide(w, g, side, front_, lie * ease(.35, .75, g[:, 2])) + g * np.clip((h * .5 - d) / .02, 0, 1)[:, None], np.maximum(air, ease(-.2, .6, y)[:, None] * ease(.75, .4, z)[:, None] * .85)))
     P = even(rng, grow(H, R, L, 46, want, .3 + .35 * front, .018, .0012), i, H.top - length - .01, .015); finish(H, rng, S, twice(rng, R, P, i, c, 3400, (.15, .5), (.25, .7), waves(rng, P[c], wave, .095, L[c], .5, .5), fan=.8), R, i, tone, low=.0012, share=.025, far=.012, tip=.6); return scalp(line)
 
 
