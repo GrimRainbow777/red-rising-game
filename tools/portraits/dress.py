@@ -230,11 +230,13 @@ def fan(nu, nv, top, bottom, long):
     r = np.linspace(0, long, nv); w = top + (bottom - top) * r / long; a = (bottom - top) / long; ro = top / max(a, 1e-6); u = np.linspace(-.5, .5, nu); an = u[:, None] * a; R = ro + r[None]; return np.stack([np.sin(an) * R, np.zeros((nu, nv)), -np.cos(an) * R], -1) if a > 1e-3 else np.stack([u[:, None] * w[None], np.zeros((nu, nv)), -np.broadcast_to(r, (nu, nv))], -1)
 
 
-def cloth2(s, name, sh, stuff, lining=None, thick=.0022, fine=2, edge=True, flip=False, edge_stuff=None):
-    """A sheet with two sides and rounded edges."""
+def cloth2(s, name, sh, stuff, lining=None, thick=.0022, fine=2, edge=True, flip=False, edge_stuff=None, facing=0.):
+    """A sheet with two sides and rounded edges. facing: so far from its first edge the lining is the cloth of the outside, as a tailor does it, because an edge that turns over shows it."""
     f = sh.finer(fine) if fine > 1 else sh; k = f.skin(); m = -1 if flip else 1
     if flip: k = T.Skin(k.p, k.q[:, ::-1], **k.v)
-    s.add(name, k.moved(thick / 2), stuff); b = T.Skin(k.p, k.q[:, ::-1], **k.v); s.add(name + " inside", b.moved(thick / 2), lining or stuff)
+    s.add(name, k.moved(thick / 2), stuff); b = T.Skin(k.p, k.q[:, ::-1], **k.v); own = (b.q // f.P.shape[1]).max(1) < facing / f.size[0] * f.P.shape[0]
+    for w, st in ((own, stuff), (~own, lining or stuff)): w.any() and s.add(name + " inside", T.Skin(b.p, b.q[w], **b.v).moved(thick / 2), st)
+    
     if edge: l = (f.rim() if not sh.loop else None); [s.add(name + " edge", T.tube(x.even(.002, 1.), thick / 2 * 1.03, 8), edge_stuff or stuff) for x in ([l] if l else [f.line((0, 1), 0.), f.line((0, 1), 1.)])]
     return f
 

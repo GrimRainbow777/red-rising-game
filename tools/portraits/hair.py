@@ -90,7 +90,7 @@ class Head:
 
     def bare(self):
         """The same head without the clothes."""
-        import copy; h = copy.copy(self); h.F = self.skin or self.F; return h
+        import copy; h = copy.copy(self); h.F, h.clad = self.skin or self.F, self; return h
 
     @staticmethod
     def _sheet(o, lo, hi):
@@ -247,7 +247,7 @@ class Strands:
     def count(s): return sum(len(p) for p in s.P)
     MOST = 50000                                                     # more hairs than this nobody can tell apart in a picture of 600 pixels, but they cost a gigabyte
     def make(s, name, material=None):
-        n = s.count()
+        k = [i for i, P in enumerate(s.P) if len(P)]; s.P, s.r, s.c = ([x[i] for i in k] for x in (s.P, s.r, s.c)); n = s.count()      # alone() and tame() may have taken a whole small bundle
         if n > s.MOST:
             f, g = s.MOST / n, np.random.default_rng(n); K = [np.sort(g.permutation(len(p))[:max(1, round(len(p) * f))]) for p in s.P]; s.P, s.r, s.c = [p[k] for p, k in zip(s.P, K)], [r[k] * min(f ** -.42, 1.5) for r, k in zip(s.r, K)], [c[k] for c, k in zip(s.c, K)]
         for i, P in enumerate(s.P):                                  # every second point goes where a hair runs so smoothly that its curve hardly moves: the points are what the renderer has to sort
@@ -753,7 +753,7 @@ def grown(H, rng, tone, S, f, R, L, reach, narrow, n=360, small=2400, K=26, wave
 @beard
 def short_full(H, rng, tone, S, n=26000, length=.012, **o):
     """A short full beard with clean edges."""
-    f = beard_line(); R = whiskers(H, rng, n, f); z = R["r"][:, 2]; a = np.abs(R["r"][:, 0]); L = length * mix(.5, 1.5, ease(1.52, 1.43, z)) * np.where((z > 1.4745) & (a < .036), .72, 1) * (1 - .7 * throat(R)); grown(H, rng, tone, S, f, R, L, length * .45, .1, n=700, K=14, wave=.0008, length=.02); return lambda th, ph, r: f(th, ph, r) * .7
+    f = beard_line(); R = whiskers(H, rng, n, f); clad = getattr(H, "clad", H); k = (throat(R) < .35) | (clad.sdf(R["p"] + R["n"] * .003)[0] > -.003); R = {q: x[k] for q, x in R.items()}; z = R["r"][:, 2]; a = np.abs(R["r"][:, 0]); L = length * mix(.5, 1.5, ease(1.52, 1.43, z)) * np.where((z > 1.4745) & (a < .036), .72, 1) * (1 - .7 * throat(R)); grown(H, rng, tone, S, f, R, L, length * .45, .1, n=700, K=14, wave=.0008, length=.02); return lambda th, ph, r: f(th, ph, r) * .7
 
 
 def lip(H, rng, tone, S, length, n=9000):
@@ -940,11 +940,11 @@ def dress_hair(H, name, tone="honey", seed=1, beard=None, beard_tone=None, ornam
     if name:
         density = STYLES[name](H, rng, tone, S, **o)
         if name in SLEEK: baby(H, rng, S, tone, o.get("line") or signature(STYLES[name]).parameters["line"].default)
-        alone(H, S); r += [S.make(name)] if S.P else []
+        alone(H, S); r += [S.make(name)] if S.count() else []
         if density is not None and scalp_shade: r.append(cap(H, density, tone, scalp_shade))
     for q in (ornament or "").split(): r += ORNAMENTS[q](H, S, rng, kind, **(ornament_opt or {}))
     if beard:
-        B = Strands(); H = H.bare() if beard in ("stubble", "moustache") else H; density = BEARDS[beard](H, rng, beard_tone or tone, B, **{"kind": kind, **(beard_opt or {})})
+        B = Strands(); H = H.bare() if beard in ("stubble", "moustache", "short_full") else H; density = BEARDS[beard](H, rng, beard_tone or tone, B, **{"kind": kind, **(beard_opt or {})})
         if beard not in ("stubble", "moustache"): patch(H, rng, beard_tone or tone, B); grown_ = density; density = lambda th, ph, r: np.maximum(grown_(th, ph, r), .8 * under_lip(th, ph, r))
         great = beard in ("full", "long_beard", "braided", "forked"); tame(H, B, .020 if great else .006, .25 if great else .04); alone(H, B); r.append(B.make(beard)); r += [] if density is None else [cap(H, density, beard_tone or tone, scalp_shade * .65, name="beard shade")]
     return r + list(EXTRA)

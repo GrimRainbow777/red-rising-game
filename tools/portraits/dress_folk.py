@@ -55,12 +55,14 @@ def studs(s, l, gap, r, metal=None, name="rivets", start=.5):
     n = max(1, int(l.length / gap)); q, m, _ = l.at((np.arange(n) + start) * l.length / n); s.add(name, T.join([T.place(T.lathe([(1e-5, r * .55), (r * .5, r * .48), (r * .85, r * .25), (r, 0), (r * .9, -r * .3)], 12), a, b) for a, b in zip(q, m)]), ("metal", dict(color=metal or s.pal.trim, rough=.32)))
 
 
-def shirt(s, stuff, key="shirt", band_=.020, gap=.030, open_=True, thick=.005, folds=.9, chest=.55, lining=None, th=None, w="linen"):
-    """A worn shirt with a low collar band, open at the throat."""
+def shirt(s, stuff, key="shirt", band_=.020, bare=0., gap=.030, open_=True, thick=.005, folds=.9, chest=.55, lining=None, th=None, w="linen"):
+    """A worn shirt with a low collar band, open at the throat. bare: under a cloth round the neck the collar is low in front and the hem along the slit ends so far below it, or their corners come out of the cloth like shards."""
     b = s.b; k = coat(s, key, w, pad=False, thick=thick, close=.02, blur=.009, folds=folds, chest=chest, grow=1.025, bend=.004, hold=.03, sleeve=.012); x, y, z = values(k); k.v["s1"] = k.v["arm"]; k.v["slit"] = np.where((y < b.neck[1]) & (z > b.pit[2] - .075), np.abs(x) - gap * .55 * smooth(z, b.pit[2] - .080, b.pit[2] + .01) - .001, .05); body = k.clip("neck"); body = body.clip("slit") if open_ else body; s.add("shirt", body, stuff)
     if open_:
-        for l in body.rims(.02, "slit"): s.add("slit", T.ribbon(l.even(.002, 3), .012, None, .0016, .0012, 7, shift=.0), stuff); [s.add("slit stitches", T.stitches(T.Line(l.even(.002, 3).p + l.even(.002, 3).b * d + l.even(.002, 3).n * .0029, l.even(.002, 3).n)), th) for d in (.0045, -.0045) if th]
-    c = collar(s, k, stuff, lining, .0034, h=band_, back=band_ + .006, gap=gap * 1.25, round_=.008, lean=.05, tight=.006); s.collar = c
+        for l in body.rims(.02, "slit"):
+            if bare: l = l.even(.002, 3); low = l.p[:, 2] < l.p[:, 2].max() - bare; l = T.Line(l.p[low], l.n[low])
+            s.add("slit", T.ribbon(l.even(.002, 3), .012, None, .0016, .0012, 7, shift=.0), stuff); [s.add("slit stitches", T.stitches(T.Line(l.even(.002, 3).p + l.even(.002, 3).b * d + l.even(.002, 3).n * .0029, l.even(.002, 3).n)), th) for d in (.0045, -.0045) if th]
+    c = collar(s, k, stuff, lining, .0034, h=.006 if bare else band_, back=band_ + .006, gap=gap * 1.25, round_=.005 if bare else .008, lean=.05, tight=.006); s.collar = c
     if th: s.add("collar stitches", T.stitches(c.line(lambda u: c.top(u) - .0035 / c.height(u), lift=c.thick / 2)), th)
     s.cover.append(lambda p: p[:, 2] < b.pit[2] - .09); return k
 
@@ -68,7 +70,7 @@ def shirt(s, stuff, key="shirt", band_=.020, gap=.030, open_=True, thick=.005, f
 @outfit
 def overalls(s, dust=.8, dirt=.55, tag=True, towel=True):
     """Work clothes: a faded shirt under overalls with wide straps, brass buckles, oil, dust."""
-    p = s.pal; b = s.b; th = ("linen", dict(color=p.second, dirt=.4)); sh = ("linen", dict(color=p.second, thread=.0017, dust=dust * .6, dirt=dirt * .7, dirtcolor="#2a1c12", seams=("s1",))); k = shirt(s, sh, th=th); s.collar.thick = .0034; over_ = ("linen", dict(color=p.cloth, thread=.0023, dust=dust, dirt=dirt, dirtcolor="#17100b")); x, y, z = values(k); front = y < b.neck[1]; pit = b.pit; ax = np.abs(x); sx = .083
+    p = s.pal; b = s.b; th = ("linen", dict(color=p.second, dirt=.4)); sh = ("linen", dict(color=p.second, thread=.0017, dust=dust * .6, dirt=dirt * .7, dirtcolor="#2a1c12", seams=("s1",))); k = shirt(s, sh, th=th, bare=.022 if towel else 0.); s.collar.thick = .0034; over_ = ("linen", dict(color=p.cloth, thread=.0023, dust=dust, dirt=dirt, dirtcolor="#17100b")); x, y, z = values(k); front = y < b.neck[1]; pit = b.pit; ax = np.abs(x); sx = .083
     k.v["bib"] = np.where(front, np.minimum(np.minimum(pit[2] - .092 - z, .112 + .5 * np.clip(pit[2] - .13 - z, 0, .3) - ax), .1), np.minimum(b.nape[2] - .16 - z, .1)); k.v["str"] = ax - sx - np.where(front, .0, -.012 * smooth(b.nape[2] - z, 0, .15)) - .012 * smooth(z, pit[2] - .02, pit[2] + .05); body = k.clip("neck"); g = layer(s, "bib", body, "bib", over_, .0042, stitch=th, inset=.0035); [s.add("bib stitches", T.stitches(l.even(.002, 2)), th) for l in g.lines("bib", .010, .05)]
     body.v["top"] = np.where(front if len(front) == len(body.p) else body.v["y"] < b.neck[1], body.v["z"] - (pit[2] - .118), body.v["z"] - (b.nape[2] - .19)); st = body.clip("top"); ls = band(s, st, "str", 0., .034, over_, th, .0048, .0026)
     for m in (1, -1):
@@ -247,11 +249,14 @@ def cravat(s, skin, stuff, p, gem=True):
 def clerk(s, pens=True):
     """The coat of a Copper: narrow, brown, buttoned to the chin, and full of small pockets, each for one kind of paper."""
     p = s.pal; b = s.b; pit = b.pit; k = whole = coat(s, "clerk", "wool", thick=.0065, folds=.45, chest=.08); x, y, z = values(k); front = y < b.neck[1]; k.v["s1"] = k.v["arm"]; k.v["s2"] = np.where(front, np.abs(x) - (.105 + .5 * np.clip(pit[2] - .06 - z, 0, .2) ** 2), .05); cl = ("wool", dict(color=p.cloth, seams=("s1",), sheen=.3)); dark = ("velvet", dict(color=p.hide)); th = ("linen", dict(color=p.accent)); pipe = ("thread", dict(color=p.trim)); body = k.clip("neck"); s.add("coat", body, cl); s.cover.append(under(s)); k.v["far"] = np.minimum(-k.v["arm"] - .004, b.neck[1] - .03 - y); k.v["flap"] = np.where(front, x + .012, -.05); f1 = layer(s, "front", k.clip("neck"), "flap", cl, .0020, soft=("far",), stitch=th, inset=.0035); f1.v["c"] = f1.v["x"]; l = downward(longest(f1.lines("c", 0.))).even(.002, 2); buttons(s, spots(l, .010, .0175), .0050, "dome")
-    for x0, z0, w, h in ((.060, -.062, .038, .034), (.106, -.066, .040, .040), (.060, -.104, .038, .036), (.106, -.114, .040, .042), (.062, -.150, .042, .040), (.110, -.162, .040, .040), (-.052, -.058, .040, .032), (-.100, -.070, .042, .046), (-.052, -.098, .040, .036), (-.100, -.126, .042, .052), (-.054, -.144, .042, .042)): pocket(s, f1 if x0 > 0 else whole, x0, pit[2] + z0, w, h, cl, th, button_=(.0038, "dome"))
+    for x0, z0, w, h in ((.060, -.062, .038, .034), (.106, -.066, .040, .040), (.060, -.104, .038, .036), (.106, -.114, .040, .042), (.062, -.150, .042, .040), (.110, -.162, .040, .040), (-.052, -.058, .040, .032), (-.100, -.070, .042, .046), (-.052, -.098, .040, .036), (-.100, -.126, .042, .052), (-.054, -.144, .042, .042)): own = pens and x0 == -.100 and z0 == -.070; pocket(s, f1 if x0 > 0 else whole, x0, pit[2] + z0, w, h, cl, th, flap=not own, button_=(.0038, "dome"), lift=.0074 if own else .0022)      # the pocket of the pens is open and deep
     c = collar(s, whole, dark, None, .0036, piping=pipe, pipe_r=.0014, h=.040, back=.046, round_=.012, gap=.016); s.collar = c; white = ("linen", dict(color="#e9e3d5", thread=.0011, sheen=.2)); i = Collar(s, whole, h=.050, back=.055, gap=.018, round_=.004, lean=.10, tight=.0055); collar_plain(s, i, white, .0018)
     for m in (1, -1): q, n = c.at(np.array([.07 if m > 0 else .93]), np.array([.5]), c.thick / 2); sign(s, q[0], n[0], .019, metal=p.trim, name="collar sign")
     if pens:
-        for i_, (dx, cl_, h) in enumerate(((-.110, "copper", .05), (-.099, "black", .058), (-.088, "silver", .046))): q, n = whole.shot(dx, pit[2] - .036, -1, .0075); t = np.linspace(0, 1, 24)[:, None]; a = q - [0, 0, .02]; s.add("pen", T.tube(T.Line(a + np.array([0, .001, h]) * t, np.tile(n, (24, 1))), np.where(t[:, 0] > .97, .0018, .0031), 12), ("metal", dict(color=cl_, rough=.25)))
+        # They stand in the pocket: from 2 cm under its edge up along the chest, with the clip outside.
+        for dx, cl_, h in ((-.112, "copper", .024), (-.101, "black", .031), (-.090, "silver", .020)):
+            top = pit[2] - .047; (a, e), m = whole.shot(np.array([dx, dx + .001]), np.array([top - .020, top + h]), -1, .0040); n = m.mean(0) / np.linalg.norm(m.mean(0)); mid = whole.shot(dx, top, -1, .0040)[0]; t = np.linspace(0, 1, 30)[:, None]; out = max(0., float((mid - a - (e - a) * .4) @ n)); a, e = a + n * out, e + n * out; col = ("metal", dict(color=cl_, rough=.25)); s.add("pen", T.tube(T.Line(a + (e - a) * t, np.tile(n, (30, 1))), np.interp(t[:, 0], [0, .95, .985, 1], [.0029, .0029, .0022, .0008]), 14), col)
+            c = np.stack([e + (a - e) * .06 + n * .0030, e + (a - e) * .08 + n * .0052, mid + n * (.0062 + out), mid - [0, 0, .010] + n * .0064]); s.add("clip", T.tube(T.line(c, .001), .0010, 8), ("metal", dict(color="copper" if cl_ == "black" else cl_, rough=.2)))
     necklace(s, "chain", form=over(s, .010), off=.003, metal="copper", gem=p.hide)
 
 
