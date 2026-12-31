@@ -2,6 +2,20 @@
 
 Every finished version of the game, newest first. Each one is kept unchanged on a branch of its own, named `versions/` and its number.
 
+## 0.6: The HC, and a new face for everything
+
+Branch `versions/0.6`, finished on 31 December 2026. A new look for the whole game, taken from the books. The rules are those of 0.5.
+
+- **The HC:** the news is a program now, with footage, presenters and a ticker. The Society Channel, the Legions, the Dueling Circuit and the holoNet of the Rising tell the same event in their own ways, and whoever owns the screens bends the story. Duels, Triumphs, boardings and the ceremony before the Rain are live broadcasts
+- **The look:** every screen was built anew in black space, white hairlines, graphite and silver, with letters of our own. A color always means something: one of the fourteen Colors, a House or a danger
+- **Emblems:** eight sculpted badges in metal and enamel, for the six Houses, the Society and the Rising
+- **Icons:** 166 new ones, each for one thing only
+- **People:** 141 painted people in 373 pictures. Most of them can look loyal, doubtful or hostile, and everybody keeps their face for the whole match
+- **Orders:** the numbers beside an order now say what the turn will really bring, and the advice line sees more dangers
+- **On Windows:** played on a real graphics card for the first time
+
+Matches saved with version 0.5 go on in 0.6. Older ones cannot be continued.
+
 ## 0.5: Triumphs, the Belt and voices
 
 Branch `versions/0.5`, commit `a4151d6`, finished on 30 December 2026. More of the three books, and more ways to win or lose the seat.
