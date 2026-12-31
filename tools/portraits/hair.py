@@ -319,7 +319,11 @@ def falling(H, side, height, front, over=.95, back=.28, cheek=.10, open_face=62)
         away = np.clip(front, 0, 1) * ease(1.63, 1.57, r) * ease(.72, .5, z); w[:, 1] += .75 * away; w[:, 0] -= side * .12 * away
         # On the shoulders the hair slides to the front or to the back, not outwards.
         lie = ease(1.50, 1.42, r) * ease(.05, .015, d); w = mix(w, vec(side * (.05 - .18 * lie) + side * .8 * face, (.32 + .5 * lie) * front * ease(1.50, 1.42, r) + .3 * face, -1.), air[:, None])
-        return mix(hug(w, d, g, height * ease(0, .05, s + .003), inward=mix(1.2, .12, ease(.40, .12, z))), slide(w, g, side, front, ease(1.54, 1.49, r) * ease(.05, .015, d) * ease(.2, .6, g[:, 2])) + g * np.clip((height * .5 - d) / .02, 0, 1)[:, None], air[:, None])
+        w = mix(hug(w, d, g, height * ease(0, .05, s + .003), inward=mix(1.2, .12, ease(.40, .12, z))), slide(w, g, side, front, ease(1.54, 1.49, r) * ease(.05, .015, d) * ease(.2, .6, g[:, 2])) + g * np.clip((height * .5 - d) / .02, 0, 1)[:, None], air[:, None])
+        # Over the rim of a high collar the hair swings out in time. When it fell straight upon the rim it broke there into a tuft, and at the nape it ran down inside and climbed out again.
+        rim = ease(1.465, 1.485, r) * ease(1.615, 1.59, r) * ease(.6, .4, z); near = rim > 0
+        if near.any(): lower = np.minimum(H.sdf(p[near] - [0, 0, .014])[0], H.sdf(p[near] - [0, 0, .028])[0]); out = unit((q[near] - C0) * [1, 1, 0]); w[near] += out * (1.1 * rim[near] * ease(.007, -.004, lower))[:, None]
+        return w
     return want
 
 
@@ -638,7 +642,7 @@ def half_up(H, rng, tone, S, n=62000, line="woman", part=.006, length=.35, wave=
     f = scalp(line); lid = lambda th: np.interp(th, [0, 50, 75, 100, 140, 180], [-90, 2, 22, 26, 22, 16]); up = lambda th, ph: ease(-3, 3, ph - lid(th)); G = H.place(180, high, 1, .012); ax = unit(H.sdf(G[None])[1][0])
     R = parted(H, rng, int(n * .55), lambda th, ph, r: f(th, ph, r) * (up(th, ph) > .5), part, 7000); sd = np.where(R["r"][:, 0] > part, 1., -1.); i, c = locks(rng, R, R["p"][:, None], 200, sd); q = len(c); sd = sd[c][i]; d = unit(R["p"] - G); goal = G + unit(d - ax * dot(d, ax)) * .012 + rng.normal(0, .002, (len(i), 3)); h = volume * mix(.4, 1, ease(0, .035, np.abs(R["r"][:, 0] - part))) * (.006 + .007 * ease(0, .8, skull(H, R["p"])[:, 2])) * rng.uniform(.2, 1, len(i)) ** .6 * rng.uniform(.75, 1.25, q)[i]
     P = drawn(H, R, goal, 32, h, swoop(sd, .35), .005, .35); finish(H, rng, S, twice(rng, R, P, i, c, 1500, (.2, .5), (.35, .8), waves(rng, P[c], .002, .07, np.full(q, .2)), sd), R, i, tone, share=.02, far=.008, tip=.9)
-    R = H.roots(rng, int(n * .6), lambda th, ph, r: f(th, ph, r) * (up(th, ph) <= .5)); side = R["s"]; i, c = locks(rng, R, R["p"][:, None], 190, side); q = len(c); side = side[c][i]; th = R["th"][c][i]; L = length * 1.1 * rng.uniform(.88, 1., q)[i] * rng.uniform(.93, 1.03, len(i)); h = volume * .016 * rng.uniform(.15, 1, q)[i] ** .7 * rng.uniform(.75, 1.1, len(i)); front = np.where(th > 118, .5, np.where(rng.random(q)[i] < .5 + .5 * (th < 80), -1., 1.))
+    R = H.roots(rng, int(n * .6), lambda th, ph, r: f(th, ph, r) * (up(th, ph) <= .5)); side = R["s"]; i, c = locks(rng, R, R["p"][:, None], 190, side); q = len(c); side = side[c][i]; th = R["th"][c][i]; L = length * 1.1 * rng.uniform(.88, 1., q)[i] * rng.uniform(.93, 1.03, len(i)); h = volume * .016 * rng.uniform(.15, 1, q)[i] ** .7 * rng.uniform(.75, 1.1, len(i)); front = np.where(th > 116 + 6 * rng.normal(0, 1, q)[i], .6, -1.)      # little hair is left below the knot: all from the sides falls before the shoulder, or single locks bend round the neck
     P = even(rng, grow(H, R, L, 46, falling(H, side, h, front, back=.45), .35, .014, .0015), i, H.top - length - .035); finish(H, rng, S, twice(rng, R, P, i, c, 2200, (.2, .6), (.3, .7), waves(rng, P[c], wave, .10, L[c], .5, .45), side, fan=.8), R, i, tone, low=.0012, share=.025, far=.015, tip=.6)
     m = G + ax * .009; ball(m, .013, tone); coil(rng, S, m, ax, .020, tone, H, 5000, 1.1); MARKS["knot"] = (m, ax, .020); a = np.linspace(0, 1, 60); v = []
     for s in (1., -1.): c = shell(H, S, H.place(mix(56, 172, a), mix(14, high, a) + 9 * np.sin(np.pi * a), s, .001), 97, .0040); plait(rng, S, spline(c[::4], 130), .0078, tone, H, n=2800, fuzz=.0003); v.append(c)
