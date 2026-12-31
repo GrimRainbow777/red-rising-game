@@ -91,7 +91,9 @@ one("steward_copper", "copper", True, 23, 72, 1, "wreath", "gray_blond", dict(dr
 one("steward_pink", "pink", False, 812, 24, 0, "half_up", "pink_blond", dict(dress="livery", dress_opt={}), pose=(13, -8, 1, 2))
 
 GROUND = dict(augustus=17, julii=17, gray=14, green=14, blue=13, brown=14, telemanus=14, bellona=12, raa=8, obsidian=10, lune=5, white=2, yellow=3, orange=7, red=8, copper=11, silver=9, violet=8, pink=8)     # how much light the clothes need
-def person(key):
+FACE = {}                                                                                      # the choice of the judges, "lune_f4": 3. Who is not here has the face of try 0
+def person(key, turn=None):
+    """turn: number of a try (name~3), None for the face that was chosen."""
     q = P[key]; c, h, more = q["color"], q["house"], dict(q["more"]); p = people.make(c, q["seed"], q["male"], q["age"], more.pop("house", h), tone=q["skin"]); own = p.house; wear = dict(p.wear)
     p = people.clothe(p, "politico"); w = p.wear; w["hair"], w["tone"] = q["hair"], q["tone"]; w.pop("beard", None); w.pop("ornament", None); w |= q["dress"]
     if q["hair"] is None: w.pop("hair"); w.pop("tone")
@@ -99,7 +101,7 @@ def person(key):
     for k in ("beard", "ornament", "pal", "house", "hair_opt", "kind", "beard_tone", "helm"):
         if k in more: w[k] = more.pop(k)
     if w.get("beard") not in (None, "stubble"): p.stubble = .1
-    mates = [k for k in P if k.rsplit("_", 1)[0] == key.rsplit("_", 1)[0] and P[k]["male"] == q["male"]]; j = mates.index(key); people.differ(p, people.deal(len(mates), sum(map(ord, key.rsplit("_", 1)[0])) * 2 + q["male"])[j]); p.kinds = people.kinds(p, j, sum(map(ord, key.rsplit("_", 1)[0])) * 2 + q["male"] + 5)      # nobody looks like his neighbor
+    p.turn = FACE.get(key, 0) if turn is None else turn; mates = [k for k in P if k.rsplit("_", 1)[0] == key.rsplit("_", 1)[0] and P[k]["male"] == q["male"]]; j = mates.index(key); people.differ(p, people.deal(len(mates), sum(map(ord, key.rsplit("_", 1)[0])) * 2 + q["male"] + 997 * p.turn)[j]); p.kinds = people.kinds(p, j, sum(map(ord, key.rsplit("_", 1)[0])) * 2 + q["male"] + 5)      # nobody looks like his neighbor
     if p.brow: people.brows(p, (people.MANS if q["male"] else people.WOMANS)[(j + sum(map(ord, h or c))) % 6])
     if p.age >= 60: p.shape = {**p.shape, **{k: (.7 if p.male else .4) * v + p.shape.get(k, 0) for k, v in AWAKE.items()}}
     if p.age > 44: a = min((p.age - 44) / 25, 1) * (.35 if p.male else .55); p.shape = {**p.shape, **{k: p.shape.get(k, 0) - a for k in ("mouth-upperlip-volume", "mouth-lowerlip-volume", "mouth-upperlip-height", "mouth-lowerlip-height")}}      # the years make the lips thin

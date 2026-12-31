@@ -154,8 +154,8 @@ def make(color="gold", seed=1, male=None, age=None, house="", peerless=None, ton
         for a, v in WOMAN.items(): p.shape[a] = p.shape.get(a, 0) + v * w
     return p
 
-WOMAN = {"chin-width": -.45, "chin-bones": -.55, "chin-jaw-drop": -.2, "chin-prominent": -.1, "head-scale-horiz": -.05, "neck-scale-horiz": -.40, "neck-scale-depth": -.15, "neck-scale-vert": -.15, "head-fat": -.10, "eyebrows-trans-forward": -.45, "forehead-nubian": .15, "cheek-bones": .22, "cheek-volume": -.12, "cheek-inner": -.1,
-         "nose-width1": -.15, "nose-width2": -.20, "nose-width3": -.20, "nose-volume": -.25, "nose-scale-depth": -.12, "nose-scale-vert": -.15, "mouth-upperlip-volume": .12, "mouth-lowerlip-volume": .15, "mouth-scale-horiz": .08, "eye-scale": .16, "mouth-upperlip-height": .22, "mouth-lowerlip-height": .20, "ear-scale": -.15}
+WOMAN = {"chin-width": -.30, "chin-bones": -.35, "chin-jaw-drop": -.15, "chin-prominent": -.05, "head-scale-horiz": -.05, "neck-scale-horiz": -.40, "neck-scale-depth": -.15, "neck-scale-vert": -.15, "head-fat": -.10, "eyebrows-trans-forward": -.35, "forehead-nubian": .08, "cheek-bones": .12, "cheek-volume": -.05,
+         "nose-width1": -.08, "nose-width2": -.05, "nose-width3": -.10, "nose-volume": -.08, "nose-scale-vert": -.12, "mouth-scale-horiz": .10, "eye-scale": .16, "mouth-lowerlip-height": .08, "ear-scale": -.15}
 
 # ------------------------------------------------------------ no two alike
 
@@ -169,6 +169,8 @@ KINDS = [
          heavy={"mouth-scale-horiz": .30, "mouth-lowerlip-volume": .80, "mouth-lowerlip-height": .65, "mouth-upperlip-volume": -.2, "mouth-upperlip-height": -.15}, bow={"mouth-scale-horiz": .20, "mouth-cupidsbow": .55, "mouth-upperlip-height": .30, "mouth-philtrum-volume": .2, "mouth-lowerlip-volume": .2}, firm={"mouth-scale-horiz": .45, "mouth-upperlip-volume": -.1, "mouth-lowerlip-volume": .15, "mouth-angles": -.15}),
     dict(square={"chin-width": .65, "chin-bones": .50, "head-square": .35}, pointed={"chin-width": -.65, "chin-triangle": .25, "chin-prominent": .25, "chin-bones": -.2}, round={"head-round": .35, "cheek-volume": .40, "chin-bones": -.40, "chin-prominent": -.15}, heart={"cheek-bones": .70, "head-invertedtriangular": .40, "chin-width": -.45}, cleft={"chin-prominent": .60, "chin-cleft": .65, "chin-width": .30}, oval={"head-oval": .50, "cheek-volume": -.25}),
     dict(tilted={"eye-corner1": .65, "eye-corner2": -.2}, soft={"eye-corner1": -.50, "eye-height3": -.15}, hooded={"eye-eyefold": .60, "eye-eyefold-angle": .35, "eye-height2": -.10}, deep={"eyebrows-trans-forward": .45, "eye-eyefold": -.5}, open={"eye-height2": .06, "eye-eyefold": -.35, "eye-scale": .15}, narrow={"eye-height2": -.22, "eye-corner1": .25, "eye-eyefold-angle": .3})]
+MUCH = .62, .52     # how much of the axes and kinds a face gets: people of the crowd, and Golds, Pinks and women. All of it at once made masks
+def much(p): return MUCH[p.color in ("gold", "pink") or not p.male]
 def deal(n, seed):
     """n people times one card from every axis, as far apart from each other as it goes: every axis is cut into n equal parts and everybody gets another part. (n, axes) in -1..1"""
     r = np.random.default_rng(seed); best = None; k = len(AXES)
@@ -177,16 +179,15 @@ def deal(n, seed):
         a = np.stack([(r.permutation(n) + .5) / n * 2 - 1 for _ in range(k)], 1); d = np.linalg.norm(a[:, None] - a[None], axis=2)[np.triu_indices(n, 1)].min()
         if best is None or d > best[0]: best = d, a
     return best[1]
-def differ(p, card, much=1.):
-    card = np.array(card)
+def differ(p, card):
     for x, t in zip(card, AXES):
-        for a, v in t.items(): p.shape[a] = p.shape.get(a, 0) + float(x) * v * much
+        for a, v in t.items(): p.shape[a] = p.shape.get(a, 0) + float(x) * v * much(p)
 
-def kinds(p, j, seed, plain=()):
-    """The j-th of a group gets kinds of their own. The young Golds and the Pinks were made by artists: the broad, the broken and the heavy are only hinted at in them."""
+def kinds(p, j, seed):
+    """The j-th of a group gets kinds of their own, and with every try (p.turn) the next ones, so that six tries show six noses, mouths, jaws and eyes. The young Golds and the Pinks were made by artists: the broad, the broken and the heavy are only hinted at in them."""
     r = np.random.default_rng(seed); art = p.color == "pink" or p.color == "gold" and p.age < 45 and p.house != "telemanus"; names = []
-    for K in KINDS:
-        k = list(K)[r.permutation(len(K))[j % len(K)]]; names.append(k); f = (.80 if p.male else .70) * (1.15 if p.color in ("obsidian", "red", "gray", "brown", "orange") or p.house == "telemanus" else 1) * ({"broad": .5, "broken": .4, "hooked": .75, "round": .6, "thin": .7, "square": .8 if p.male else .4, "soft": .7, "narrow": .6}.get(k, 1.) if art else 1) * (.6 if not p.male and k in ("snub", "hooked", "heavy", "thin", "small", "broad", "broken") else 1)
+    for i, K in enumerate(KINDS):
+        k = list(K)[r.permutation(len(K))[(j + p.turn * (1, 5, 1, 5)[i]) % len(K)]]; names.append(k); f = much(p) * (1.10 if p.color in ("obsidian", "red", "gray", "brown", "orange") or p.house == "telemanus" else 1) * ({"broad": .5, "broken": .4, "hooked": .75, "round": .6, "thin": .7, "square": .8 if p.male else .4, "soft": .7, "narrow": .6}.get(k, 1.) if art else 1) * (.6 if not p.male and k in ("snub", "hooked", "heavy", "thin", "small", "broad", "broken") else 1)
         for a, v in K[k].items(): p.shape[a] = p.shape.get(a, 0) + v * f
     return names
 
@@ -245,10 +246,11 @@ for k, v in W.items(): PILOT[k].wear = v
 
 def get(name):
     """"lune_f4" of the casting list, "augustus" of the pilot, "obsidian_12" or "lune_4f_60_politico" (House or Color, number, m or f, age, office)."""
-    import cast as c
-    if name in c.P: return c.person(name)
-    if name in PILOT: return PILOT[name]
-    a = name.split("_"); n = a[1].rstrip("mf") if len(a) > 1 else "1"; male = {"m": True, "f": False}.get(a[1][-1]) if len(a) > 1 else None; return clothe(make("gold" if a[0] in HOUSES else a[0], int(n), male, int(a[2]) if len(a) > 2 and a[2].isdigit() else None, a[0] if a[0] in HOUSES else ""), a[-1] if a[-1] in ("heir", "politico", "imperator") else "")
+    import cast as c, dataclasses
+    name, _, turn = name.partition("~")                                 # name~3 is try 3 of the same person: other numbers for the shape of the face, everything else stays
+    if name in c.P: return c.person(name, int(turn) if turn else None)
+    if name in PILOT: return dataclasses.replace(PILOT[name], turn=int(turn or 0))
+    a = name.split("_"); n = a[1].rstrip("mf") if len(a) > 1 else "1"; male = {"m": True, "f": False}.get(a[1][-1]) if len(a) > 1 else None; p = clothe(make("gold" if a[0] in HOUSES else a[0], int(n), male, int(a[2]) if len(a) > 2 and a[2].isdigit() else None, a[0] if a[0] in HOUSES else ""), a[-1] if a[-1] in ("heir", "politico", "imperator") else ""); p.turn = int(turn or 0); return p
 
 def cast(faces=2, folk=4):
     """Names for a whole game: every House with men and women in each office, and some people of every other Color. Same name, same person, for ever."""
