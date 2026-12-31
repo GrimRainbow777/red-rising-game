@@ -21,5 +21,5 @@ void fragment() {
 	vec2 q = vec2(x, p.y); float edge = max(seg(q, vec2(0.0, -27.6), vec2(24.4, 14.8)), p.y - 14.8), cap = -14.6, wide = 2.15;
 	float body = max(in_(abs(edge + wide * 0.5) - wide * 0.5, px) * smoothstep(-px, px, p.y - cap - 1.3), in_(max(edge, abs(p.y - cap - 2.2) - 0.9), px));
 	float tip = in_(max(edge, p.y - cap + 1.3), px); line = max(line, body);
-	c = mix(c, vec4(ink.rgb, 1.0), line * ink.a); c = mix(c, vec4(lit.rgb, 1.0), tip * lit.a); COLOR = c;
+	c = mix(c, vec4(ink.rgb, 1.0), line * ink.a); c = mix(c, vec4(lit.rgb, 1.0), tip * lit.a); COLOR = vec4(c.rgb, c.a * COLOR.a);   // the alpha that comes in fades it with its panel
 }

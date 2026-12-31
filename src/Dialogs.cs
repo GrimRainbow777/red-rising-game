@@ -20,11 +20,13 @@ public static class Dialogs
     /// <summary>Tells the people at the table that one of them has lost the last province. It holds nothing that the news does not tell everyone.</summary>
     public static void Fallen(GameScreen g, int seat, Action then)
     {
-        var v = g.Match.View(seat); var tone = Ui.Accent = Ui.Ink(v.Me.Id); var badge = Kit.Badge(v.Me.Id, 280); badge.Modulate = new(.52f, .53f, .56f); var c = Monument(g, 1160, badge, v.Throne, Ui.Dim, .35f, .6f);
-        c.Add(Kit.Label($"Turn {v.Turn} of {v.Turns}", 22, Ui.Text, Ui.SerifItalic).Centred().Shadowed()); c.Add(Kit.Label($"House {Lore.Of(v.Me.Id).Name} has fallen", 54, Ui.Text, Ui.Title).Centred().Shadowed()); c.Add(Kit.Gap(10));
-        var says = c.Add(Kit.Label("Its last province is gone, and its banners come down. The others play on without it. Nobody minds if you stay and watch, as long as you keep their secrets.", 18, Ui.Text, Ui.Serif, true).Centred().Shadowed()); says.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; says.CustomMinimumSize = new(760, 0); says.AddThemeConstantOverride("line_spacing", 8); c.Add(Kit.Gap(38));
+        bool alone = g.Match.Fall != null; var v = g.Match.Fall ?? g.Match.View(seat); var tone = Ui.Accent = Ui.Ink(v.Me.Id); var badge = Kit.Badge(v.Me.Id, 280); badge.Modulate = new(.52f, .53f, .56f); var c = Monument(g, 1160, badge, v.Throne, Ui.Dim, .35f, .6f);
+        c.Add(Kit.Label($"Turn {Math.Max(1, v.Turn - 1)} of {v.Turns}", 22, Ui.Text, Ui.SerifItalic).Centred().Shadowed()); c.Add(Kit.Label(alone ? "Your House has fallen" : $"House {Lore.Of(v.Me.Id).Name} has fallen", 54, Ui.Text, Ui.Title).Centred().Shadowed()); c.Add(Kit.Gap(10));
+        // Who took the last of it is the first thing that anybody wants to know.
+        string taken = v.Happenings.LastOrDefault(h => h.Region >= 0 && h.Defender == seat && h.Success && v.Regions[h.Region].Owner != seat) is { } last ? $"{GameScreen.Place(last.Region)} was your last province, and now it belongs to {(v.Regions[last.Region].Owner == Region.Rebels ? "the Rising" : g.HouseName(v.Regions[last.Region].Owner))}." : "Your last province is gone.";
+        var says = c.Add(Kit.Label(alone ? taken + " A House without land has no more turns. The others fight on without you." : "Its last province is gone, and its banners come down. The others play on without it. Nobody minds if you stay and watch, as long as you keep their secrets.", 18, Ui.Text, Ui.Serif, true).Centred().Shadowed()); says.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; says.CustomMinimumSize = new(760, 0); says.AddThemeConstantOverride("line_spacing", 8); c.Add(Kit.Gap(38));
         // No key here either, for the same reason.
-        Large(c.Add(Kit.Button("Continue", then, look: Look.Primary)));
+        Large(c.Add(Kit.Button(alone ? "See how it ended" : "Continue", then, look: Look.Primary)));
     }
     static void Large(Button b) { b.Min(240, 56).SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; b.AddThemeFontSizeOverride("font_size", 20); }
     /// <summary>

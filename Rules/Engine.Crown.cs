@@ -107,7 +107,7 @@ public sealed partial class Engine
         bool Shut(House h) => master == Region.Rebels || master >= 0 && h.Seat != master && (all || h.Relations[master] == Relation.War);
         var changed = Alive.Where(h => h.DocksShut != Shut(h)).ToList(); foreach (var h in changed) h.DocksShut = !h.DocksShut;
         Tale Dock() => new("dock toll") { Event = S.Happenings.FindIndex(x => x.Kind == HappeningKind.Docks) };
-        void Say(bool shut, string whom, int seat) => Show(HappeningKind.Docks, NewsKind.War, shut ? $"{Upper(Lore.OwnerName(S, master, phobos.Id))} closes the docks of Phobos to {whom}." : $"The docks of Phobos are open again to {whom}.", phobos.Id, attacker: master, defender: seat, success: !shut);
+        void Say(bool shut, string whom, int seat) => Show(HappeningKind.Docks, NewsKind.War, shut ? $"{Upper(Lore.OwnerName(S, master, phobos.Id))} closes the docks of Phobos to {whom}{(master >= 0 && !all ? ", because they are at war" : "")}." : $"The docks of Phobos are open again to {whom}.", phobos.Id, attacker: master, defender: seat, success: !shut);
         // When the master has just spoken for everybody, nobody needs to hear it again House by House.
         if (master == Region.Rebels && changed.Count > 0) Say(true, "every ship of the Society", -1); else if (!S.Happenings.Any(x => x.Kind == HappeningKind.Docks)) foreach (var h in changed) Say(h.DocksShut, $"the ships of {NameOf(h)}", h.Seat);
         else if (all) foreach (var h in changed) Tell(h, NewsKind.Bad, $"{NameOf(S.Houses[master])} has closed the docks of Phobos to you and everybody else. Your provinces on Mars earn {(1 - Balance.DocksShare) * 100:0}% fewer credits, and helium-3 is hard to sell. You have a just cause for war.", phobos.Id, Dock());

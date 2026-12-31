@@ -7,7 +7,7 @@ namespace RedRising;
 /// <summary>One model of the city kit: its full form, a simple one for far away, and its size in meters.</summary>
 public sealed record Piece(Mesh Near, Mesh Far, Vector3 Size, int Triangles, int FarTriangles)
 {
-    /// <summary>People have a third form between the two, and their own shader.</summary>
+    /// <summary>Trees and people have a third form between the two.</summary>
     public Mesh? Mid { get; init; } public int MidTriangles { get; init; }
 }
 
@@ -133,6 +133,17 @@ public sealed class CityMesh
         // Whole windows only. A news screen always shows one whole picture, or the part that is asked for: see CityScreens.Part.
         if (s.Columns > 0) { w = Math.Max(1, MathF.Round(w / (s.W / s.Columns))) / s.Columns; h = Math.Max(1, MathF.Round(h / (s.H / s.Rows))) / s.Rows; } else { w /= s.W; h /= s.H; }
         v.AddRange([a, b, d, e]); var shown = part ?? new Rect2(0, 0, 1, 1); uv.AddRange(surface == "news" ? [new(shown.End.X, shown.End.Y - 1), new(shown.Position.X, shown.End.Y - 1), new(shown.Position.X, shown.Position.Y - 1), new(shown.End.X, shown.Position.Y - 1)] : [new(0, 0), new(w, 0), new(w, -h), new(0, -h)]); var low = new Color(Mark.R * shadeBelow, Mark.G, Mark.B, Mark.A); c.AddRange([low, low, Mark, Mark]); for (int i = 0; i < 4; i++) { n.Add(up); uv2.Add(new(s.Layer, 0)); } ix.AddRange([k, k + 1, k + 2, k, k + 2, k + 3]);
+        if (surface.StartsWith("lamp")) Thin(k);
+    }
+    /// <summary>Marks a narrow or a small lamp, so that it is never drawn thinner than a pixel and breaks. tools/city/lamps.gd does the same for the models and says how it is written.</summary>
+    void Thin(int k)
+    {
+        Vector3 a = v[k], b = v[k + 1], d = v[k + 2], e = v[k + 3]; float w = (a.DistanceTo(b) + d.DistanceTo(e)) / 2, h = (b.DistanceTo(d) + e.DistanceTo(a)) / 2; bool spot = Math.Max(w, h) < 3 * Math.Min(w, h); if (spot ? Math.Max(w, h) > 3 : Math.Min(w, h) > 4 || Math.Max(w, h) < 5 * Math.Min(w, h)) return;
+        for (int i = 0; i < 4; i++)
+        {
+            var o = v[k + i] - (spot ? (a + b + d + e) / 4 : (v[k + i] + v[k + (w > h ? 3 - i : i ^ 1)]) / 2); float far = o.Length(), sum = Math.Abs(o.X) + Math.Abs(o.Y) + Math.Abs(o.Z); if (sum < 1e-4f) continue; o /= sum;
+            uv[k + i] = o.Z >= 0 ? new(o.X, o.Y) : new((1 - Math.Abs(o.Y)) * (o.X < 0 ? -1 : 1), (1 - Math.Abs(o.X)) * (o.Y < 0 ? -1 : 1)); uv2[k + i] = new(uv2[k + i].X, spot ? -2 - far : 2 + far);
+        }
     }
     /// <summary>A flat level polygon, counted as in Plate.Rim. Below turns it to face down.</summary>
     public void Level(Vector2[] rim, float y, string surface, bool below = false)

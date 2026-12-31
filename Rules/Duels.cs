@@ -7,6 +7,8 @@ namespace RedRising.Rules;
 public static class Duels
 {
     public const char High = 'H', Low = 'L', Bind = 'B'; public const string All = "HLB"; public const int Rounds = 3;
+    /// <summary>In a report the course of a duel begins with these words. What stands before them is what it brought or cost.</summary>
+    public const string Course = "First round: ";
     public static string Name(char s) => s switch { High => "High", Low => "Low", _ => "Bind" };
     public static string About(char s) => s switch
     {

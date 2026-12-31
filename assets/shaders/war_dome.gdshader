@@ -23,8 +23,9 @@ void fragment() {
 	for (int i = 0; i < struck; i++) { float q = distance(v_p, blows[i].xyz), age = blows[i].w; light += (exp(-pow((q - age * 0.34) * 24.0, 2.0)) * 0.85 + exp(-q * q * 130.0) * 1.7 + line * exp(-q * 7.0) * 2.2 + exp(-q * 9.0) * 0.35) * exp(-age * 3.4); }
 	light *= power; float milk = clamp((power - 1.0) * 0.35, 0.0, 0.7);
 	if (fails > 0.0) {
-		float order = abs(fract(floor(round * 8.0) / 8.0 - first + 0.5 + 0.0625) - 0.5) * 2.0, rough = fbm2(vec2(round * 64.0, high * 9.0), 4), gone = (fails * 1.55 - order * 0.85) * 1.6 - rough * 0.55 + (1.0 - high) * 0.12;
-		float on = 1.0 - smoothstep(0.0, 0.10, gone); light = light * on * (0.75 + 0.5 * step(0.4, hash21(vec2(floor(clock * 24.0), floor(round * 8.0))))) + (smoothstep(-0.055, 0.0, gone) * on * 1.5 + smoothstep(0.0, 0.05, gone) * smoothstep(0.45, 0.05, gone) * line * 2.0); milk *= on;
+		// The eighths tear off along rough lines. A straight cut between two of them looks like a hole in the picture.
+		float part = floor(round * 8.0 + (noise2(vec2(high * 21.0, floor(round * 8.0 + 0.5))) - 0.5) * 0.34 + (noise2(vec2(high * 90.0, 3.0 + floor(round * 8.0 + 0.5))) - 0.5) * 0.10), order = abs(fract(part / 8.0 - first + 0.5 + 0.0625) - 0.5) * 2.0, rough = fbm2(vec2(round * 64.0, high * 9.0), 4), gone = (fails * 1.55 - order * 0.85) * 1.6 - rough * 0.55 + (1.0 - high) * 0.12;
+		float on = 1.0 - smoothstep(0.0, 0.10, gone); light = light * on * (0.75 + 0.5 * step(0.4, hash21(vec2(floor(clock * 24.0), part)))) + (smoothstep(-0.055, 0.0, gone) * on * 1.5 + smoothstep(0.0, 0.05, gone) * smoothstep(0.45, 0.05, gone) * line * 2.0); milk *= on;
 	}
 	vec3 col = mix(sheen, vec3(1.0), clamp(light * 0.42, 0.0, 0.8)) * light; ALBEDO = paint(col, OUTPUT_IS_SRGB); ALPHA = milk;
 }

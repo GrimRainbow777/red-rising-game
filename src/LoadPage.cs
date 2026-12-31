@@ -27,6 +27,8 @@ public partial class LoadPage : MenuPage
         var scroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); scroll.Add(list); Build();
         // The scroll bar takes room from the rows, so the heads of the columns step aside as well.
         var bar = scroll.GetVScrollBar(); bar.VisibilityChanged += () => edge.AddThemeConstantOverride("margin_right", 74 + (bar.Visible ? (int)bar.GetCombinedMinimumSize().X : 0));
+        // A question must not slide out of the list when the window gets lower. The bar knows the new height of the list last.
+        bar.Changed += () => Callable.From(() => { if (doomed != null && IsInstanceValid(sure) && IsInstanceValid(scroll)) scroll.EnsureControlVisible(sure); }).CallDeferred();
     }
     /// <summary>Before the first match nothing is kept here. Festus says what will be, and where to begin.</summary>
     void Nothing(Container col)
@@ -67,10 +69,11 @@ public partial class LoadPage : MenuPage
         row.Add(Kit.Label(When(s.When), 15, Ui.Dim)).Mid().Min(Days).HorizontalAlignment = HorizontalAlignment.Right;
         row.Add(Kit.IconButton("trash", () => { doomed = s.Name; Build(); }, "Delete this save")).Mid(); return tile;
     }
+    Control? sure;
     /// <summary>The same row, asking for a second click before the file is gone.</summary>
     Control Sure(SaveInfo s)
     {
-        var tile = Entry(() => { }, "", true); tile.AddThemeStyleboxOverride("disabled", Kit.Shared("entry doomed", () => Ui.Box(new Color(Ui.Bad, .12f)))); var row = tile.Body.Add(Kit.Row(20)); row.Add(Kit.Badge("trash", Ui.Bad, 68));
+        var tile = Entry(() => { }, "", true); tile.AddThemeStyleboxOverride("disabled", Kit.Shared("entry doomed", () => Ui.Box(new Color(Ui.Bad, .12f)))); sure = tile; var row = tile.Body.Add(Kit.Row(20)); row.Add(Kit.Badge("trash", Ui.Bad, 68));
         var col = row.Add(Kit.Col(0)).Grow().Mid(); Trimmed(col.Add(Kit.Label($"Delete “{NameOf(s)}”?", 20, Ui.Text, Ui.Semi))); col.Add(Kit.Label("It cannot be brought back.", 15, Ui.Dim));
         // The safe answer lies under the pointer, so a double click on the trash can deletes nothing.
         var answers = row.Add(Kit.Row(8)).Mid(); answers.Add(Kit.Button("Delete", () => Gone(s), look: Look.Danger)).Min(110, 40); answers.Add(Kit.Button("Keep it", () => { doomed = null; Build(); })).Min(110, 40); return tile;

@@ -152,7 +152,7 @@ def build(name):
             m = AXES @ Matrix((q[0:4], q[4:8], q[8:12], (0, 0, 0, 1))) @ AXES.inverted(); p = m.translation; r = size * m.median_scale; far = (p - eye).length
             # Whoever is neither seen nor near enough to throw a shadow into the picture stays at home.
             if r / max(far, 1) < .0011 or not seen(p, r) and far > r * 3 + 260: continue
-            o = bpy.data.objects.new(what, me); S.collection.objects.link(o); o.matrix_world = m; o.color = (*lin(hx(q[12:15])), min(q[15] % 1, .98)); count += 1
+            o = bpy.data.objects.new(what, me); S.collection.objects.link(o); o.matrix_world = m; o.color = (*lin(hx(q[12:15])), min(abs(q[15]) % 1, .98)); count += 1
             if what == "lamp" and night and far < 420 and seen(p, 30): kit.point(p.x, p.y, p.z + 5.4 * m.median_scale, hx(l["Lamp"]), own.get("street", 420) * night, .2)
     for q in d["ships"]:
         a = q["yaw"]; kit.ship(q["kind"].lower(), B(q["at"]), B((-math.sin(a), 0, -math.cos(a))), q["length"], "5a5e66", "7a3a30", hx(l["Trim"]), .6)

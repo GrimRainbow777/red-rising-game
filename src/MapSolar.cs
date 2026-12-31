@@ -24,6 +24,8 @@ public partial class MapSolar : Node3D
         public bool Hollow => World == Rules.World.Belt;
         /// <summary>Its radius on the canvas when the camera stands before it, how near it is to that now (1 when it is there), and the direction of its light for the camera.</summary>
         public float Rest, Close; public Vector3 Sun = MapGeo.Sun, Seen;
+        /// <summary>1 for a planet that stands well before the camera, 0 for one beside or behind it.</summary>
+        public float Ahead = 1;
     }
     public readonly List<Planet> Planets = []; readonly Dictionary<World, Planet> byWorld = [];
     readonly ShaderMaterial star = MapArt.Material("sun"), corona = MapArt.Material("corona", -2), rock = MapArt.Material("rock"); readonly MeshInstance3D sun, glow; readonly MultiMeshInstance3D belt; float time;
@@ -50,6 +52,11 @@ public partial class MapSolar : Node3D
         AddChild(p.Body); Planets.Add(p); if (w is { } k) byWorld[k] = p; return p;
     }
     public Planet Of(World w) => byWorld[w];
+    /// <summary>
+    /// How much of a round thing may be drawn, seen from the camera. MapBody.Unstretched slants everything towards the camera, so that it looks round wherever it stands on the screen.
+    /// But what stands right beside the camera would be slanted without end, and its flat side would lie over half the screen like a gray wedge. So it fades before it gets there, long after it has left the picture.
+    /// </summary>
+    public static float InFront(Vector3 seen, float size) => MapGeo.Smooth(1.2f, 1.7f, -seen.Z / size);
 
     public override void _Ready()
     {
@@ -98,7 +105,7 @@ public partial class MapSolar : Node3D
         var back = cam.AffineInverse(); var centre = back * Vector3.Zero; SunAt = lens.Screen(centre); SunPx = centre.Z < 0 ? SunSize * lens.Focal / -centre.Z : 0;
         foreach (var p in Planets)
         {
-            p.Seen = back * p.Centre; p.Px = p.Seen.Z < 0 ? p.Radius * lens.Focal / -p.Seen.Z : 0; p.Screen = p.Px > 0 ? lens.Screen(p.Seen) : new(-9999, -9999); p.Close = p.Rest > 0 ? p.Radius * lens.Focal / Math.Max(p.Seen.Length(), .01f) / p.Rest : 0;
+            p.Seen = back * p.Centre; p.Px = p.Seen.Z < 0 ? p.Radius * lens.Focal / -p.Seen.Z : 0; p.Ahead = InFront(p.Seen, p.Radius * (p.World == World.Saturn ? 2.2f : 1)); p.Screen = p.Px > 0 ? lens.Screen(p.Seen) : new(-9999, -9999); p.Close = p.Rest > 0 ? p.Radius * lens.Focal / Math.Max(p.Seen.Length(), .01f) / p.Rest : 0;
             // A planet between the player and the Sun would be black, so part of the light always comes from the player's side. Before a world it comes from the upper left, as on every map.
             p.Sun = (cam.Basis.Inverse() * -p.Centre.Normalized() + new Vector3(0, .25f, .85f)).Normalized().Slerp(MapGeo.Sun, MapGeo.Smooth(.15f, .8f, p.Close));
         }
@@ -114,9 +121,9 @@ public partial class MapSolar : Node3D
             bool chosen = staged != null && p.World == staged; if (!chosen || seen == 0) { p.Drift = MapGeo.Damp(p.Drift, p.Spin, 1.5f, dt); p.Lon -= dt * p.Drift; p.Lat = MapGeo.Damp(p.Lat, .32f, 1.5f, dt); } else p.Drift = 0;
             // A world that was on the screen a moment ago is still there in full.
             p.Here = chosen ? 1 : MapGeo.Damp(p.Here, want, 14, dt);
-            p.Body.Visible = !p.Hollow && (chosen ? surface ? seen < 1 : seen == 0 : p.Here > .01f && p.Px > 0); if (p.Line != null) { float a = MathF.Atan2(p.Centre.Z, p.Centre.X) / MathF.Tau; p.Line.SetShaderParameter(Param.Head, a - MathF.Floor(a)); p.Line.SetShaderParameter(Param.Gap, p.Radius / p.Orbit / MathF.Tau * 1.9f); p.Line.SetShaderParameter(Param.Light, light * (p.InMatch || p.World == null ? 1 : .5f)); }
+            p.Body.Visible = !p.Hollow && p.Ahead > .01f && (chosen ? surface ? seen < 1 : seen == 0 : p.Here > .01f); if (p.Line != null) { float a = MathF.Atan2(p.Centre.Z, p.Centre.X) / MathF.Tau; p.Line.SetShaderParameter(Param.Head, a - MathF.Floor(a)); p.Line.SetShaderParameter(Param.Gap, p.Radius / p.Orbit / MathF.Tau * 1.9f); p.Line.SetShaderParameter(Param.Light, light * (p.InMatch || p.World == null ? 1 : .5f)); }
             if (!p.Body.Visible) continue;
-            p.Body.Turn.Lon = p.Lon; p.Body.Turn.Lat = p.Lat; p.Body.Hover = p.Hover; p.Body.Dim = p.InMatch || p.World == null ? 1 : .34f; p.Body.Stand(p.Seen, p.Radius * (chosen && seen > 0 ? 1.003f : 1), cam); p.Body.Show(p.Sun, dt); p.Body.Fade(chosen ? 1 - seen : p.Here, chosen && seen > 0);
+            p.Body.Turn.Lon = p.Lon; p.Body.Turn.Lat = p.Lat; p.Body.Hover = p.Hover; p.Body.Dim = p.InMatch || p.World == null ? 1 : .34f; p.Body.Stand(p.Seen, p.Radius * (chosen && seen > 0 ? 1.003f : 1), cam); p.Body.Show(p.Sun, dt); p.Body.Fade((chosen ? 1 - seen : p.Here) * p.Ahead, chosen && seen > 0);
         }
     }
 

@@ -14,5 +14,5 @@ float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 3
 void fragment() {
 	vec2 half_box = box.zw * 0.5, d = max(abs(at - box.xy - half_box) - half_box, vec2(0.0)); float far = length(d);
 	vec3 light = mix(mean, vec3(dot(mean, vec3(0.33))), 0.35) * (0.17 * exp(-far / 46.0) + 0.10 * exp(-far / 210.0)) * strong;
-	COLOR = vec4(vec3(0.0075, 0.0085, 0.0110) + light + (hash(at) - 0.5) / 220.0, 1.0);
+	COLOR = vec4(vec3(0.0075, 0.0085, 0.0110) + light + (hash(at) - 0.5) / 220.0, COLOR.a);
 }
