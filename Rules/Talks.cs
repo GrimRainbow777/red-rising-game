@@ -1,0 +1,53 @@
+namespace RedRising.Rules;
+
+/// <summary>How open a rival is to a truce, as far as anybody can tell from outside.</summary>
+public enum Openness { Closed, Doubtful, Open, Eager }
+
+/// <summary>How far the player is from winning over a minor House with visits.</summary>
+/// <param name="Gain">Trust that one visit adds.</param>
+/// <param name="Visits">Visits that are still needed, one each turn, if no rival comes too.</param>
+/// <param name="Joins">The turn at whose end they join, if the first of these visits is made now.</param>
+/// <param name="Rivals">Houses who hold a province next door and could court them as well.</param>
+public sealed record Courtship(double Trust, double Gain, int Visits, int Joins, IReadOnlyList<RivalView> Rivals);
+
+/// <summary>What an agreement means and where a negotiation stands, worked out only from what the player can see.</summary>
+public static class Talks
+{
+    /// <summary>What is agreed with a rival right now: what both may do, and what can end it.</summary>
+    public static (string Now, string Ends) Pact(PlayerView v, RivalView r)
+    {
+        bool guest = Checker.Pledged(v, r); int last = Math.Min(v.Turns, r.TruceEnds - 1);
+        return r.Relation switch
+        {
+            Relation.War => ("Both sides can attack at any time.", v.Me.Claiming || r.Claiming ? "No truce can be signed while one of you claims the seat." : "The war ends only when one of you offers a truce and the other accepts it."),
+            Relation.Truce => ($"No war, no attack and no duel {(last <= v.Turn ? "this turn" : $"up to the end of turn {last}")}{(guest ? ". A guest seals it" : "")}.", $"{(last >= v.Turns ? "It holds to the end of the match." : $"On turn {last + 1} it turns into peace, and either side can declare war again.")} A claim to the seat by either of you ends it at once. Whoever breaks it can attack only one turn later."),
+            _ => ("Nobody can attack without declaring war first.", "Either side can declare war and attack on the same turn. Only a truce protects you from that."),
+        };
+    }
+
+    /// <summary>
+    /// How a rival would probably answer an offer of a truce, and why. It follows the same reasons as the rivals themselves, but with the numbers that the player can see, so it can be wrong.
+    /// Nobody can speak for a person.
+    /// </summary>
+    public static (Openness Mood, string Why) Truce(PlayerView v, RivalView r)
+    {
+        if (r.Claiming || v.Me.Claiming) return (Openness.Closed, "Nobody signs a truce while one of you claims the seat.");
+        if (r.Remembers) return (Openness.Closed, "You broke your word to them. They will never sign again.");
+        if (r.Human) return (Openness.Open, "A person leads this House. Ask them.");
+        if (v.Rivals.FirstOrDefault(x => x.Alive && x.Claiming) is { } crown) return (Openness.Eager, $"The claim of House {Lore.Of(crown.Id).Name} worries them more than you do.");
+        if (!v.Regions.Any(x => x.Owner == v.Seat && v.Links(x.Id).Any(l => v.Regions[l].Owner == r.Seat))) return (Openness.Eager, "You share no border, so this war brings them nothing.");
+        // The same comparison that they make: their legions against what your land could throw at them.
+        int houses = 1 + v.Rivals.Count(x => x.Alive), mine = v.Mine.Count(), all = mine + v.Rivals.Where(x => x.Alive).Sum(x => x.Regions);
+        if (v.Difficulty == Difficulty.Fair && houses > 2 && mine * houses > 1.3 * all && r.Regions * houses <= all && v.Rivals.All(x => x.Regions <= mine)) return (Openness.Closed, "You are too far ahead. The smaller Houses stand together against you.");
+        double legions = v.Regions.Where(x => x.Owner == r.Seat).Sum(x => (double)(x.Troops ?? Threats.HiddenGarrison)), strength = legions * Balance.KnownQuality(r) / Math.Max(1, mine * 5 * Balance.TroopQuality(v.Me)) / Character.Of(r.Id).Trust;
+        int wars = r.Relation == Relation.War ? 1 : 0;
+        return strength < .6 ? (Openness.Eager, "They are weaker than you, and they know it.") : strength < .85 ? (Openness.Open, "Neither of you is clearly stronger. It can go either way.") : strength < 1.15 && wars > 0 ? (Openness.Doubtful, "They feel strong enough to go on. Tired people or a second war could change that.") : (Openness.Doubtful, "They think that they are winning.");
+    }
+
+    /// <summary>Where the courtship of a minor House stands.</summary>
+    public static Courtship Court(PlayerView v, int region)
+    {
+        double trust = v.Regions[region].Favor, gain = Balance.CourtGain(v.Me, region); int visits = Math.Max(1, (int)Math.Ceiling(Math.Max(1, Balance.CourtGoal - trust) / gain - 1e-9));
+        return new(trust, gain, visits, v.Turn + visits - 1, [.. v.Rivals.Where(r => r.Alive && v.Links(region).Any(l => v.Regions[l].Owner == r.Seat))]);
+    }
+}

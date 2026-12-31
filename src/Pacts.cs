@@ -17,8 +17,21 @@ public static class Pacts
     }
     /// <summary>Whether they have an offer of last turn before them. The news of the House remembers it.</summary>
     public static bool Asked(this GameScreen g, RivalView r) => g.V.Me.News.Any(n => n.Turn == g.V.Turn - 1 && n.Tale is { Tag: "truce sent" } t && t.On == r.Seat);
-    /// <summary>What a truce brings, in one line and in a tooltip, for both places where one can be offered.</summary>
-    public static (string Effect, string Tip) Truce(this GameScreen g, RivalView r) => (g.Asked(r) ? Sent : "They answer next turn", (g.Asked(r) ? Again : "") + $"If they accept, neither side can attack the other for {Balance.TruceTurns(g.V.Turns)} turns. If they refuse, the war goes on and nothing else is lost.");
+    /// <summary>What a truce brings and how they look at it, in one line and in a tooltip, for both places where one can be offered.</summary>
+    public static (string Effect, string Tip) Truce(this GameScreen g, RivalView r)
+    {
+        var (mood, why) = Talks.Truce(g.V, r); int ends = g.V.Turn + 1 + Balance.TruceTurns(g.V.Turns);
+        return (g.Asked(r) ? Sent : Would(mood, r.Human), (g.Asked(r) ? Again : "") + $"They answer on turn {g.V.Turn + 1}. If they accept, neither side can attack the other {(ends > g.V.Turns ? "for the rest of the match" : $"before turn {ends}")}. If they refuse, the war goes on and nothing else is lost.\n{Would(mood, r.Human)}. {why}\nThis is what your Politico believes, not a promise.");
+    }
+    /// <summary>How they would answer, in a few words.</summary>
+    static string Would(Openness mood, bool human) => human && mood == Openness.Open ? "They answer next turn" : mood switch { Openness.Eager => "They would probably accept", Openness.Open => "They might accept", Openness.Doubtful => "They would probably refuse", _ => "They will refuse" };
+    /// <summary>What is agreed between the player and a rival, as a short text with its sign: what both may do now, and what can end it.</summary>
+    public static Control Terms(this GameScreen g, RivalView r, float wide)
+    {
+        var (now, ends) = Talks.Pact(g.V, r); var (icon, tone) = r.Relation switch { Relation.War => ("war", Ui.Bad), Relation.Truce => ("truce", Ui.Good), _ => ("cause", Ui.Dim) };
+        var row = Kit.Row(11); row.Add(Kit.Icon(icon, 20, tone)).SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; var col = row.Add(Kit.Col(0)).Grow(); if (wide > 0) row.CustomMinimumSize = new(wide, 0);
+        col.Add(Kit.Label(now, 15, Ui.Text, wrap: true)); col.Add(Kit.Label(ends, 14, Ui.Dim, wrap: true)); return row;
+    }
     const string Sent = "They answer your offer this turn", Again = "They already have an offer from you, and they answer it when this turn ends. Another one costs the same again.\n";
     /// <summary>The row that offers a guest. It opens the question who goes, or takes the offer back. Null while a guest already lives with one of the two, or with somebody else.</summary>
     public static Control? Pledge(this GameScreen g, RivalView r)
@@ -26,7 +39,7 @@ public static class Pacts
         const string title = "Offer a guest for a truce"; if (g.Orders.Find(o => o.Kind == OrderKind.Hostage && o.House == r.Seat) is { } sent) return g.Order("guest", $"{First(g, sent.Person)} goes to {g.HouseName(r.Seat)}", "", sent);
         if (Checker.Pledged(g.V, r) || g.V.Me.Circle.Any(p => p.GuestOf >= 0)) return null;
         var orders = g.V.Me.Circle.Select(p => new Order(OrderKind.Hostage) { House = r.Seat, Person = p.Id }).ToList(); string? no = orders.Count == 0 ? "Nobody is there to go." : orders.Any(o => g.Why(o) == null) ? null : g.Why(orders[0]);
-        return new ActionRow("guest", title, g.Asked(r) ? Sent : $"Until turn {Ends(g.V, r)}. One of yours goes", orders.Count == 0 ? default : Balance.PriceOf(g.V.Me, orders[0]), no, (g.Asked(r) ? Again : "") + "Somebody from your inner circle lives with them as a pledge of peace. Whoever breaks such a truce pays far more for it.", () => Choose(g, r), g);
+        return new ActionRow("guest", title, g.Asked(r) ? Sent : $"{Would(Talks.Truce(g.V, r).Mood, r.Human)}. One of yours goes", orders.Count == 0 ? default : Balance.PriceOf(g.V.Me, orders[0]), no, (g.Asked(r) ? Again : "") + $"Somebody from your inner circle lives with them as a pledge of peace, and the truce lasts until turn {Ends(g.V, r)}. {Talks.Truce(g.V, r).Why}\nWhoever breaks such a truce pays far more for it.", () => Choose(g, r), g);
     }
     static string First(GameScreen g, int id) => g.PersonName(id).Split(' ')[0];
     static int Ends(PlayerView v, RivalView r) => Math.Min(v.Turns, v.Turn + 1 + Balance.GuestTruce(v.Turns, r.Id));

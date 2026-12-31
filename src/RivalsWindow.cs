@@ -64,10 +64,12 @@ public sealed class RivalsWindow : GameWindow
     }
     (string Icon, string Name, string Text, Color Tone) Bond(RivalView r) => r.Relation switch
     {
-        Relation.War => ("war", "At war", "You can attack each other's provinces. War wears on Silvers, Blues, Grays and Reds every turn.", Ui.Bad),
-        Relation.Truce => ("truce", $"Truce for {Count(r.TruceEnds - V.Turn, "turn", "turns")}", $"Neither side can declare war or call for a duel before turn {r.TruceEnds}.", Ui.Good),
-        _ => ("", "Uneasy peace", "Neither side can attack until one of them declares war.", Ui.Dim),
+        Relation.War => ("war", "At war", Pact(r) + " War wears on Silvers, Blues, Grays and Reds every turn.", Ui.Bad),
+        Relation.Truce => ("truce", $"Truce for {Count(r.TruceEnds - V.Turn, "turn", "turns")}", Pact(r), Ui.Good),
+        _ => ("", "Uneasy peace", Pact(r), Ui.Dim),
     };
+
+    string Pact(RivalView r) { var (now, ends) = Talks.Pact(V, r); return now + " " + ends; }
 
     // ------------------------------------------------------------ the page of one House
 
@@ -162,7 +164,7 @@ public sealed class RivalsWindow : GameWindow
         if (r.Relation == Relation.War) c.Add(Game.Row("truce", "Offer a truce", Game.Truce(r).Effect, new Order(OrderKind.OfferTruce) { House = r.Seat }, Game.Truce(r).Tip));
         else if (r.Relation == Relation.Truce) c.Add(Game.Dressed(Game.Break(r)));
         else c.Add(Game.Row("war", "Declare war", r.HasCause ? "You have a just cause" : $"Standing −{Balance.Shame(V.Me.Id, Balance.WarShame):0}, Golds −{Balance.WarGold:0}", declare, r.HasCause ? "Nobody will blame you, so you lose no standing and no loyalty with your Golds." : "You have no just cause. The Society will think less of you, and so will your Golds. If they declare war on you in the same turn, nobody is blamed.", Ui.Bad));
-        if (Game.Pledge(r) is { } pledge) c.Add(Game.Dressed(pledge)); else c.Add(Kit.Pad(RowButton.Air, 9, 0, 0)).Add(Kit.Label(r.Relation == Relation.Peace ? "Neither side can attack before that." : Bond(r).Text, 14, Ui.Dim, wrap: true));
+        if (Game.Pledge(r) is { } pledge) c.Add(Game.Dressed(pledge)); else c.Add(Kit.Pad(RowButton.Air, 9, 0, 0)).Add(Kit.Label(Talks.Pact(V, r) is var (now, ends) && r.Relation == Relation.Truce ? now : ends, 14, Ui.Dim, wrap: true));
     }
 
     void Duel(Container c, RivalView r, float cell)

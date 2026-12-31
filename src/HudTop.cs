@@ -67,14 +67,14 @@ public partial class HudTop : GamePanel
     {
         var v = Game.V; var free = Hud.Copy(then); (free.PaysToll, free.TollFrom) = (false, 0); double full = Full(then, land, Caste.Silver).Credits, toll = full - Full(free, land, Caste.Silver).Credits, sold = Game.Orders.Where(o => o.Kind == OrderKind.Sell).Sum(o => o.Amount * Balance.SellPrice(v.Me)), change = coming.Credits; bool broke = have + change < 0 && !v.Over;
         Show(-2, "credits", "credits", "credits", Hud.Points(have), change, () => Hud.Ledger("Credits",
-            [(full - toll, "earned by your provinces"), (toll, toll > 0 ? "from the toll at Phobos" : "for the toll at Phobos"), (next.Credits - full, Slack(then, Caste.Silver)), (sold, "for the helium-3 you sell"), (then.Credits, "from your answers"), (-next.Upkeep, "to pay your legions")],
+            [(full - toll, "earned by your provinces"), (toll, toll > 0 ? "from the toll at Phobos" : "for the toll at Phobos"), (next.Credits - full, Slack(then, Caste.Silver)), (sold, "for the helium-3 you sell, when the turn ends"), (then.Credits, "from your answers"), (-next.Upkeep, "to pay your legions")],
             Hud.Points(Math.Max(0, have + change)), $"Pays for legions, buildings, favors and rewards.\nThe first {Balance.FreeLegions} legions for each province are free. Everything costs {Balance.PerProvince * 100:0}% more credits for each province you hold, and the pay rises with it." + Luck(next.Credits, best.Credits, Caste.Silver), broke ? $"You cannot pay everyone next turn. Legions will go home, and the Grays will lose {Balance.UnpaidHurt} loyalty." : null), broke);
     }
     void Helium(double have, Income next, House then, List<(int, int, int, int)> land)
     {
         var plain = Hud.Copy(then); plain.Quota = Quota.Standard; double bought = Game.Orders.Where(o => o.Kind == OrderKind.Buy).Sum(o => o.Amount), change = coming.Helium, full = Full(plain, land, Caste.Red).Helium, usual = Full(then, land, Caste.Red).Helium;
         helium = Show(-1, "helium", "helium", "helium-3", Hud.Points(have), change, () => Hud.Ledger("Helium-3",
-            [(full, "dug by your Reds"), (usual - full, $"from the {then.Quota.ToString().ToLower()} quota"), (next.Helium - usual, Slack(then, Caste.Red)), (bought, "bought by way of Phobos"), (then.Helium, "from your answers")],
+            [(full, "dug by your Reds"), (usual - full, $"from the {then.Quota.ToString().ToLower()} quota"), (next.Helium - usual, Slack(then, Caste.Red)), (bought, "bought by way of Phobos, when the turn ends"), (then.Helium, "from your answers")],
             Hud.Points(have + change), "Needed to raise legions, to build, to attack, and to move fleets between worlds.\nClick to sell some of it, or to buy more." + Luck(next.Helium, best.Helium, Caste.Red)), press: Game.V.Over ? null : Trade);
     }
     void Influence(double have, Income next, House then, List<(int, int, int, int)> land)
@@ -93,6 +93,8 @@ public partial class HudTop : GamePanel
 
     bool buying;
     public void Trade() => sale = Popover.Toggle(sale, Game, 400, () => IsInstanceValid(helium) ? helium : null, Sale);
+    /// <summary>When the other half of a trade arrives, and from when on it can be spent.</summary>
+    string When(bool bought) => Game.V.Turn >= Game.V.Turns ? "This is the last turn, so what comes in when it ends can no longer be spent." : bought ? $"The helium-3 arrives when this turn ends. You can use it from turn {Game.V.Turn + 1} on." : $"The credits arrive when this turn ends. They help to pay your legions then, and you can spend them from turn {Game.V.Turn + 1} on.";
     /// <summary>The market for helium-3.</summary>
     void Sale(VBoxContainer col)
     {
@@ -101,13 +103,16 @@ public partial class HudTop : GamePanel
         if (me.SellsAlone) col.Add(Hud.Label("You hold the docks shut, and nobody else can deliver. Your helium-3 sells for more.", 15, Ui.Good, wrap: true));
         if (Game.Orders.Find(o => o.Kind is OrderKind.Sell or OrderKind.Buy) is { } sold)
         {
-            col.Add(Hud.Label(sold.Kind == OrderKind.Sell ? $"{sold.Amount} helium-3 for {sold.Amount * Balance.SellPrice(me):0.##} credits. The credits arrive when the turn ends." : $"{sold.Amount} helium-3 bought for {Math.Ceiling(sold.Amount * Balance.BuyPrice(me)):0} credits. It arrives when the turn ends.", 15, Ui.Dim, wrap: true)); col.Add(Kit.Button("Take it back", () => Game.Cancel(sold), icon: "undo")); return;
+            col.Add(Hud.Label(sold.Kind == OrderKind.Sell ? $"{sold.Amount} helium-3 for {sold.Amount * Balance.SellPrice(me):0.##} credits. {When(false)}" : $"{sold.Amount} helium-3 bought for {Math.Ceiling(sold.Amount * Balance.BuyPrice(me)):0} credits. {When(true)}", 15, Ui.Dim, wrap: true)); col.Add(Kit.Button("Take it back", () => Game.Cancel(sold), icon: "undo")); return;
         }
-        col.Add(Kit.Choice([(false, "Sell", "Luna buys as much as you like."), (true, "Buy", "What you buy arrives with the new turn.")], buying, b => { buying = b; sale!.Rebuild(); }));
+        col.Add(Kit.Choice([(false, "Sell", "Luna buys as much as you like. The helium-3 leaves now, and the credits come when the turn ends."), (true, "Buy", "You pay now, and the helium-3 comes when the turn ends.")], buying, b => { buying = b; sale!.Rebuild(); }));
         var left = Checker.Left(Game.V, Game.Orders); int most = Math.Clamp((int)(buying ? left.Credits / rate : left.Helium), 1, Checker.MaxSale); amount = Math.Clamp(amount, 1, most);
         var pick = col.Add(new Amount(amount, most)); RichButton go = null!; Order Make() => new(buying ? OrderKind.Buy : OrderKind.Sell) { Amount = amount };
-        go = col.Add(Kit.Button("", () => Game.Give(Make()), Game.Why(Make()), buying ? "Buy helium-3\nIt comes from Phobos and arrives with the new turn. It takes no command." : "Sell helium-3\nLuna buys as much as you like. It takes no command.", Look.Primary)); pick.Changed += x => { amount = x; Show(); }; Show();
-        void Show() => go.Text = buying ? $"Buy for {Math.Ceiling(amount * rate):0} credits" : $"Sell for {amount * rate:0.##} {(amount * rate == 1 ? "credit" : "credits")}";
+        // The two halves of a trade happen at different times, and that decides what can be paid for this turn.
+        var now = col.Add(Kit.Row(8)); now.Add(Kit.Icon(buying ? "credits" : "helium", 17, Ui.Dim)); var gone = now.Add(Hud.Label("", 15, Ui.Text)); var later = col.Add(Kit.Row(8)); later.Add(Kit.Icon(buying ? "helium" : "credits", 17, Ui.Accent)); var got = later.Add(Hud.Label("", 15, Ui.Text));
+        go = col.Add(Kit.Button("", () => Game.Give(Make()), Game.Why(Make()), (buying ? "Buy helium-3\nIt comes from Phobos. " : "Sell helium-3\nLuna buys as much as you like. ") + When(buying) + " It takes no command.", Look.Primary)); col.Add(Hud.Label(When(buying), 14, Ui.Dim, wrap: true)); pick.Changed += x => { amount = x; Show(); }; Show();
+        void Show() { go.Text = Words(); gone.Text = buying ? $"{Math.Ceiling(amount * rate):0} credits leave now" : $"{amount} helium-3 leaves now"; got.Text = buying ? $"{amount} helium-3 comes when turn {Game.V.Turn} ends" : $"{amount * rate:0.##} {(amount * rate == 1 ? "credit comes" : "credits come")} when turn {Game.V.Turn} ends"; }
+        string Words() => buying ? $"Buy for {Math.Ceiling(amount * rate):0} credits" : $"Sell for {amount * rate:0.##} {(amount * rate == 1 ? "credit" : "credits")}";
     }
 
     // ------------------------------------------------------------ the match and its windows

@@ -313,12 +313,16 @@ public partial class SidePanel
 
     // ------------------------------------------------------------ dealing with the owner
 
+    /// <summary>Names one after another, with "and" before the last one.</summary>
+    static string Listed(List<string> all) => all.Count < 2 ? string.Concat(all) : $"{string.Join(", ", all.SkipLast(1))} and {all[^1]}";
     void Talk(Kind kind)
     {
         if (kind == Kind.Minor)
         {
-            double gain = Balance.CourtGain(V.Me, region); int times = (int)Math.Ceiling(Math.Max(1, Balance.CourtGoal - Here.Favor) / gain);
-            Act("court", $"Court {Lore.Holder(region)}", times <= 1 ? "One more visit wins them over" : $"Trust +{gain:0}. It takes about {times} visits", new Order(OrderKind.Court) { Region = region }, $"At {Balance.CourtGoal:0} trust they join you and bring their garrison. Your visit also costs every rival {Balance.CourtRivalry:0} trust here.{(region == Lore.Citadel ? "\nThe Senate then gives you the Dawn Scepter, and your claim is won sooner." : "")}\nHigher standing wins trust faster. Well guarded Houses take longer.", true);
+            var c = Talks.Court(V, region); var visit = new Order(OrderKind.Court) { Region = region }; string troops = Here.Troops is int t0 ? Peril.Legions(t0) : "its garrison", late = c.Joins > V.Turns ? " That is after the match." : "";
+            var talks = Group("Your courtship", Note($"{Math.Floor(c.Trust):0} of {Balance.CourtGoal:0} trust")); talks.Add(Kit.Pad(RowButton.Air, 7, RowButton.Air, 9)).Add(Kit.Label(!V.Borders(region) ? $"You can court them once you hold a province next to theirs. {(c.Visits <= 1 ? "Then one visit is enough" : $"Each visit adds {c.Gain:0} trust, so {c.Visits} of them win them over")}, and {Lore.InText(region)} joins you with {troops} and without a fight." : c.Visits <= 1 ? $"One visit is enough. If you court them now, {Lore.InText(region)} joins you when this turn ends, with {troops} and without a fight." : $"Each visit adds {c.Gain:0} trust, one each turn. With a visit every turn, {Lore.InText(region)} joins you when turn {c.Joins} ends, with {troops} and without a fight.{late}", 15, Ui.Text, wrap: true));
+            if (c.Rivals.Count > 0) talks.Add(Kit.Pad(RowButton.Air, 0, RowButton.Air, 9)).Add(Kit.Label($"{Listed([.. c.Rivals.Select(r => Game.HouseName(r.Seat))])} can court them too. Every visit of theirs costs you {Balance.CourtRivalry:0} trust, and whoever reaches {Balance.CourtGoal:0} first has them.", 14, Ui.Dim, wrap: true));
+            into = talks; Act("court", $"Court {Lore.Holder(region)}", c.Visits <= 1 ? "They join you when this turn ends" : $"Trust +{c.Gain:0}, {Math.Min(Balance.CourtGoal, c.Trust + c.Gain):0} after this visit", visit, $"At {Balance.CourtGoal:0} trust they join you and bring their garrison. Your visit also costs every rival {Balance.CourtRivalry:0} trust here.{(region == Lore.Citadel ? "\nThe Senate then gives you the Dawn Scepter, and your claim is won sooner." : "")}\nHigher standing wins trust faster. Well guarded Houses take longer.", true);
         }
         else if (kind == Kind.Rebels)
         {
@@ -327,7 +331,7 @@ public partial class SidePanel
         }
         else
         {
-            var r = V.Rival(Here.Owner)!; string name = Game.HouseName(r.Seat); into = Group(name, r.HasCause && r.Relation != Relation.War ? Note("you have a just cause", Ui.Good) : null);
+            var r = V.Rival(Here.Owner)!; string name = Game.HouseName(r.Seat); into = Group(name, r.HasCause && r.Relation != Relation.War ? Note("you have a just cause", Ui.Good) : null); into.Add(Kit.Pad(RowButton.Air, 7, RowButton.Air, 9)).Add(Game.Terms(r, 0)); into.Add(Kit.Rule(Ui.Faint));
             if (r.Relation == Relation.War) Act("truce", "Offer a truce", Game.Truce(r).Effect, new Order(OrderKind.OfferTruce) { House = r.Seat }, Game.Truce(r).Tip, !Game.Asked(r)); else War(r);
             foreach (int terms in new[] { Balance.ToAYield, Balance.ToTheDeath }) if (Odds.Duel(V, r, terms) is { } duel) Act("duel", Odds.DuelName(terms), duel.Effect, DuelDialog.For(Game, r, terms), duel.Tip);
             DuelDialog.Button(into!, Game, r, () => { Game.CloseModal(); Game.Refresh(); }); if (into!.GetChild(-1) is Button plan and not OrderRow) Plain(plan);

@@ -63,8 +63,8 @@ public static class Events
         ]),
         new("truce", "An offer of truce", "{house} offers a truce. Neither side could attack the other for some time.", null,
         [
-            new("Accept", "The fighting stops, and the war no longer wears your people down.", (e, h, d) => e.AcceptTruce(d.FromHouse, h.Seat)),
-            new("Refuse", "The war goes on.", (e, h, d) => e.RefuseTruce(d.FromHouse, h.Seat)),
+            new("Accept", "The fighting stops, and the war no longer wears your people down. When the truce runs out you are at peace, not at war. A claim to the seat ends it at once.", (e, h, d) => e.AcceptTruce(d.FromHouse, h.Seat)),
+            new("Refuse", "The war goes on, and both sides can attack.", (e, h, d) => e.RefuseTruce(d.FromHouse, h.Seat)),
         ]),
         new("collapse", "The tunnel at the ninth level", "A clawDrill struck a gas pocket, and forty miners are behind the rubble. The overseers say that digging them out will cost a week of quota.", Digs,
         [
