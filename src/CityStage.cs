@@ -192,7 +192,7 @@ public partial class CityStage : Control
     void Zoom(float notches, Vector2? to, bool push = true)
     {
         Own(); hud.Gone(); Still(); if (notches < 0 && cam!.Away >= cam.Widest * .985f) { if (!push) return; Sfx.Play("map_zoom", -5, .8f, gap: .07f); if (end.Push(-1, -notches)) Leave(); return; }
-        end.Clear(); cam!.Away = Math.Clamp(cam.Notched(notches * Settings.Wheel * Notch), cam.Nearest, cam.Widest); if (to is { } p) cam.Aim(In(p)); else if (grip != Grip.Hold) cam.Let();
+        end.Clear(); cam!.Notches(notches * Settings.Wheel * Notch); if (to is { } p) cam.Aim(In(p)); else if (grip != Grip.Hold) cam.Let();
     }
     /// <summary>For the words of the people: who is out there, and the time that moves them.</summary>
     public CityLife? Life => cam == null ? null : city?.Life; public float Clock => clock; public CityCamera? Eye => cam;

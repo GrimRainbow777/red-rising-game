@@ -104,10 +104,14 @@ public partial class CityCamera : Camera3D
         var (free, up) = Way(); close = dt == 0 ? free / away : MapGeo.Damp(close, free / away, free < close * away ? 10 : 4, dt); var p = Eye(away * close); float least = Floor(Flat(p)) + Mathf.Lerp(StreetEye - .15f, 6, MapGeo.Smooth(110, 260, away));
         up = Math.Max(up, least - p.Y); if (Roofed) up = Math.Min(up, Plan.Roof(Flat(p)) - 12 - p.Y); lift = dt == 0 ? up : MapGeo.Damp(lift, up, up - lift > 6 ? 10 : 5, dt);
     }
-    /// <summary>The distance after some notches of the wheel. Where a wall holds the eye they count from there, and on the way out they lead over the roofs, so that none of them is without effect.</summary>
-    public float Notched(float notches)
+    /// <summary>Some notches of the wheel, as a part of the distance. Where a wall holds the eye they count from there. On the way out they lead up from the street and over the roofs, higher if there is no other way, so that none of them is without effect.</summary>
+    public void Notches(float notches)
     {
-        float k = MathF.Exp(-notches), to = Away * k, here = away * close; if (close > .9f) return to; if (notches > 0) return Math.Min(Away, here) * k; float real = away; try { for (float t = to; t < Math.Min(Widest, to * 8); t *= 1.15f) { away = t; if (Way().Free > here * 1.12f) return t; } } finally { away = real; } return to;
+        float k = MathF.Exp(-notches), to = Away * k, here = away * close; if (close < .9f && notches > 0) to = Math.Min(Away, here) * k; else if (notches < 0) { Down = Math.Max(Down, Math.Min(At.Down, 24) * MapGeo.Smooth(20, 200, to)); if (close < .9f) (to, Down) = Out(to, here * 1.12f); } Away = Math.Clamp(to, Nearest, Widest);
+    }
+    (float Away, float Down) Out(float to, float more)
+    {
+        var (a, d) = (away, down); try { for (int n = 0; n < 24; n++) for (int j = 0; j <= Math.Min(n, 7); j++) { away = to * MathF.Pow(1.15f, n - j); down = Math.Min(Math.Max(Down, j > 0 ? 0 : -6) + j * 10, 75); if (away < Widest && Way().Free > more) return (away, down); } return (to, Down); } finally { (away, down) = (a, d); }
     }
     /// <summary>Where the eye is now, and what it looks at.</summary>
     (Vector3 From, Vector3 To) Pose()
@@ -169,8 +173,8 @@ public partial class CityCamera : Camera3D
     /// <summary>The wheel: on the way in the eye goes straight to the place under the pointer, however high it lies. On the way out the place stays where it is.</summary>
     void Zoom(float was, float soon)
     {
-        float k = away / was, way = Math.Abs(away - was), near = k < 1 && !gripped ? MapGeo.Smooth(300, 30, away) : 0; var q = held!.Value.Lerp(foot + new Vector3(0, StreetEye, 0), near); if (gripped) { on = Within(Flat(q) + (on - Flat(q)) * k); return; }
-        float far = q.DistanceTo(Position), most = was * (k < 1 ? 4 : 2.5f); if (far > most) q = Position.Lerp(q, most / far);   // what is far away in a street pulls no harder than its other end
+        float k = away / was, way = Math.Abs(away - was), near = MapGeo.Smooth(300, 30, away); var q = held!.Value; if (gripped) { on = Within(Flat(q) + (on - Flat(q)) * k); return; } if (k < 1) q = q.Lerp(foot + new Vector3(0, StreetEye, 0), near);
+        float far = q.DistanceTo(Position); q = Position.Lerp(q, (k < 1 ? Math.Min(far, was * 4) : Math.Clamp(far, was, was * 2.5f)) / Math.Max(far, .1f));   // what is far away in a street pulls no harder than its other end, and a wall right before the eye does not stop the way out
         if (k < 1) ground = q.Y + (ground + Rise(was) - q.Y) * k - Rise(away); on = Within(Flat(q) + (on - Flat(q)) * k); if (k < 1) Sink(away, 0, 0, soon); else Sink(was, way, way * 1.5f, soon); var (back, sure, _) = Back(); on = Within(on + back * (sure * (1 - near)));
     }
     /// <summary>For pictures of one person: where they are and where they look. The camera stays in front of them.</summary>
