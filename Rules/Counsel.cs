@@ -6,7 +6,7 @@ public enum Weight { Note, Warning, Critical }
 public enum Matter
 {
     ClaimMade, ClaimNear, WarOnUs, WarLikely, WarElsewhere, TruceElsewhere, TruceEnds, LandWeak, SeatWeak, LandLost, Fleet, Rising, Uprising, Bribed, Betrayal, Courted, WorldNear, Mood, Pay, Guard, Senate, Leader, Docks, Guest, Feud, Reform,
-    Claim, Cover, Strike, Visit, Law, Duel, Peace, Reward, Favor, Relief, LastTurn, Save,
+    Claim, Cover, Strike, Visit, Law, Duel, Peace, Reward, Favor, Relief, LastTurn,
 }
 /// <summary>Who gives counsel, and how much. Full: the Politico, with everything. Cool: a Politico who has had enough and only states facts. Evasive: one who is about to turn. Steward: the office is empty, or its holder lives elsewhere as a guest.</summary>
 public enum Voice { Full, Cool, Evasive, Steward }
@@ -48,8 +48,9 @@ public sealed class CounselMemory
     public Dictionary<string, (int Turn, Weight Weight, double Chance)> Said { get; set; } = [];
     /// <summary>The last turn on which the Politico spoke without being asked.</summary>
     public int Spoke { get; set; } = -9;
-    /// <summary>When each sentence was last heard, by its number.</summary>
+    /// <summary>When each sentence was last heard, by its number, and those of the turn that is being played. They count from the next turn on, so that nothing changes while the player looks at it.</summary>
     public Dictionary<int, int> Heard { get; set; } = [];
+    public HashSet<int> Told { get; set; } = [];
     /// <summary>Provinces that the player was warned about, with the turn and the chance that was named, and those that were proposed as a target.</summary>
     public Dictionary<int, (int Turn, double Chance)> Feared { get; set; } = [];
     public Dictionary<int, int> Advised { get; set; } = [];
@@ -67,7 +68,7 @@ public sealed class CounselMemory
     /// <summary>The memory from a save. Without one, or with one that cannot be read, a new one: nothing in the match depends on it.</summary>
     public static CounselMemory Read(string? saved)
     {
-        try { return string.IsNullOrWhiteSpace(saved) ? new() : System.Text.Json.JsonSerializer.Deserialize<CounselMemory>(saved, Options) is { Said: not null, Heard: not null, Feared: not null, Advised: not null, Hosts: not null, HostsBefore: not null, Trust: not null, TrustBefore: not null, Truces: not null, TrucesBefore: not null } m ? m : new(); }
+        try { return string.IsNullOrWhiteSpace(saved) ? new() : System.Text.Json.JsonSerializer.Deserialize<CounselMemory>(saved, Options) is { Said: not null, Heard: not null, Told: not null, Feared: not null, Advised: not null, Hosts: not null, HostsBefore: not null, Trust: not null, TrustBefore: not null, Truces: not null, TrucesBefore: not null } m ? m : new(); }
         catch (System.Text.Json.JsonException) { return new(); }
     }
 }
@@ -84,7 +85,7 @@ public static partial class Counsel
     /// <summary>Looks at a new turn, before anything is said: what has changed since the last one. A second call on the same turn does nothing.</summary>
     public static void Turn(PlayerView v, CounselMemory memory)
     {
-        if (memory.Seen == v.Turn) return; bool next = memory.Seen == v.Turn - 1; memory.HostsBefore = next ? memory.Hosts : []; memory.TrustBefore = next ? memory.Trust : []; memory.TrucesBefore = next ? memory.Truces : []; memory.Seen = v.Turn;
+        if (memory.Seen == v.Turn) return; foreach (int line in memory.Told) memory.Heard[line] = memory.Seen; memory.Told.Clear(); bool next = memory.Seen == v.Turn - 1; memory.HostsBefore = next ? memory.Hosts : []; memory.TrustBefore = next ? memory.Trust : []; memory.TrucesBefore = next ? memory.Truces : []; memory.Seen = v.Turn;
         memory.Hosts = v.Rivals.Where(r => r.Alive).ToDictionary(r => r.Seat, r => Host(v, r)); memory.Trust = v.Regions.Where(r => r.Owner == Region.Minor && r.Favor >= 1).ToDictionary(r => r.Id, r => r.Favor); memory.Truces = [.. v.Pacts.Where(p => p.Relation == Relation.Truce)];
         foreach (int line in memory.Heard.Where(x => v.Turn - x.Value >= Fresh).Select(x => x.Key).ToList()) memory.Heard.Remove(line);
     }
@@ -94,14 +95,14 @@ public static partial class Counsel
     /// <param name="urgent">Only what is Critical.</param>
     public static Alert? Card(PlayerView v, CounselMemory memory, IReadOnlyList<Alert> all, bool urgent = false)
     {
-        // Whatever ends the match is said again on every second turn, and the rest not before the fourth, unless it has become worse. A chance that nobody has to take can wait longer. Two turns in a row are only for what is Critical.
-        static int Rest(Alert a) => a.Matter switch { Matter.ClaimMade => 2, Matter.SeatWeak when a.Weight == Weight.Critical => 2, Matter.Claim or Matter.LandWeak => 6, _ => 4 }; if (memory.Spoke == v.Turn) return null;
+        // Whatever ends the match is said again on every second turn, and the rest not before the fourth, unless it has become worse. Weak land and an open chance can wait longer, because the council shows them all the time. Two turns in a row are only for what is Critical.
+        static int Rest(Alert a) => a.Matter switch { Matter.ClaimMade => 2, Matter.SeatWeak when a.Weight == Weight.Critical => 2, Matter.Claim => 6, Matter.LandWeak => 8, _ => 4 }; if (memory.Spoke == v.Turn) return null;
         return all.FirstOrDefault(a => !a.Handled && (a.Weight == Weight.Critical || a.Weight == Weight.Warning && !urgent && memory.Spoke < v.Turn - 1)
             && (!memory.Said.TryGetValue(a.Key, out var s) || v.Turn - s.Turn >= Rest(a) || a.Weight > s.Weight || a.Chance >= s.Chance + .2));
     }
     public static void Shown(PlayerView v, CounselMemory memory, Alert a)
     {
-        memory.Said[a.Key] = (v.Turn, a.Weight, a.Chance); memory.Spoke = v.Turn; if (a.Line != 0) memory.Heard[a.Line] = v.Turn;
+        memory.Said[a.Key] = (v.Turn, a.Weight, a.Chance); memory.Spoke = v.Turn; memory.Told.Add(a.Line);
         if (a.Matter is Matter.LandWeak or Matter.SeatWeak && !double.IsNaN(a.Chance)) memory.Feared[a.Region] = (v.Turn, a.Chance);
     }
     /// <summary>What a story of the HC means for the player, or null when it means nothing.</summary>

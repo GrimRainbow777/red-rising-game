@@ -59,11 +59,11 @@ public static partial class Counsel
         /// <summary>The smaller, the sooner the line is picked. The more it knows about the moment, the better its chances.</summary>
         double At(Line l, int salt)
         {
-            double weight = l.When[0] == "any" ? 1 : l.When.Length > 1 ? 5 : 2.5; if (memory.Heard.TryGetValue(l.Mark, out int turn) && turn < v.Turn && v.Turn - turn < Fresh) weight *= .001;
+            double weight = l.When[0] == "any" ? 1 : l.When.Length > 1 ? 5 : 2.5; if (used.Contains(l.Mark) || memory.Heard.TryGetValue(l.Mark, out int turn) && v.Turn - turn < Fresh) weight *= .001;
             double u = (new Rng(((ulong)(uint)(v.Salt * 31 + v.Seat) << 32) ^ (ulong)(uint)(l.Mark + v.Turn * 7919 + salt * 104729)).Next() >> 12) / (double)(1UL << 52); return -Math.Log(Math.Max(u, 1e-12)) / weight;
         }
-        /// <summary>The line that was chosen last, for the memory.</summary>
-        int chosen;
+        /// <summary>The line that was chosen last, for the memory, and those that stand in this council already.</summary>
+        int chosen; readonly HashSet<int> used = [];
     }
 
     // ------------------------------------------------------------ what matters, in the voice of the Politico
@@ -152,6 +152,9 @@ The fleet of {A} is over {W}, and we hold {Lands} there.
 [massed]
 @any
 # {P} could fall
+@peace
+# {A} could come for {P}
+@any
 @several
 {Wars} can reach {P} this turn, and we have {Guard} there. If all of them come, it falls with a chance of {C}.
 {P} has {Wars} at its borders and {Guard} inside. If they come together, it falls with a chance of {C}.
@@ -488,7 +491,7 @@ I expect {A} to come for us soon, my liege, and they have {Host} next door. I wo
 {A} has {Host} next to our land, and everybody at court is suddenly polite about them. That usually means war.
 @sure patient
 {A} has {Host} next door, and I expect a war. There is time for a fort {at}, but not for two.
-@sly
+@sure sly
 {A} has {Host} next door, and peace with us brings them little. In their place I would come through {P}, and soon.
 @sure raa
 {A} will come. {Host} next door, and {P} is the gap.
@@ -523,7 +526,7 @@ We lost {P}. I had it at {F}, my liege, and I should have insisted.
 @unheeded patient
 We lost {P}. I had it at {F}, but there is no use in counting that now, so let us look at what is next.
 @unheeded raa
-{P} is lost. I had it at {F}. Now we hold the rest.
+{P} is lost, and I had it at {F}. Now we hold the rest.
 @back proud
 {A} sits in {P} with {Guard}, and thinks that it is over. We could take it back with a chance of {C}.
 @back ruthless
@@ -640,7 +643,7 @@ Somebody paid me, my liege, and I want you to hear it from me. I have {L} loyalt
 @sly
 {Who} has {L} loyalty left. If I can see that, others have seen it too, and they pay well.
 @raa
-{Who} has {L} loyalty. They will leave us soon.
+{Who} has {L} loyalty. They may leave us on any turn.
 
 [world near]
 @ours
@@ -757,7 +760,7 @@ The Senate counts when this turn ends, and {N} points for a province is a good p
 @proud
 The Senate counts when this turn ends, {N} points for each province. I want {P} on that list, and we have a chance of {C}.
 @raa
-Last turn. A province is worth {N} points. Send everything.
+The last turn, and {N} points for a province. Send everything.
 
 [claim broken]
 @any
@@ -775,7 +778,7 @@ Truce with {A} until {Until}. Use those legions elsewhere.
 
 [neighbor]
 @war
-# {A} stands next to {F}
+# {A} is at our border now
 {A} holds {P} now, right beside {F}, and we are at war. From there they could take {F} with a chance of {C}.
 @peace
 # {A} is next door now
@@ -837,6 +840,8 @@ The fleet of {A} lies over {W}, {Sir}. We hold {Lands} there.
 [plain truce over elsewhere]
 @any
 The truce between {A} and {D} ended on turn {Turn}, {Sir}.
+@soon
+The truce between {A} and {D} ends in {Left}, {Sir}.
 [plain foes truce]
 @any
 {A} and {D} have a truce until {Until}, {Sir}.
@@ -990,6 +995,8 @@ You hold {N} provinces and {S} standing. The match ends on turn {End}, and that 
 An Iron Rain of {A} could take {P} with a chance of {C}.
 @truce
 No enemy can reach us this turn. The truce with {A} ends in {Left}.
+@peace
+No enemy can reach us this turn. {A} is at peace with us, and could take {P} with a chance of {C}.
 @none
 No enemy can reach us this turn.
 [plain council home]
@@ -1116,8 +1123,21 @@ The weakest place we have is {P}: {A} could take it with a chance of {C}.
 An Iron Rain of {A} could take {P} with a chance of {C}. We have {Guard} there.
 @truce
 Nobody we are at war with can reach us this turn. Our truce with {A} ends in {Left}, and that is the next date to watch.
+@peace
+No enemy can reach us this turn, but {A} stands beside {P} with only a peace between us. If they declare war, it falls with a chance of {C}.
 @none
 Nobody we are at war with can reach us this turn. That is worth more than a victory, so let us use it.
+
+[council wait]
+@any
+Keep what we have this turn. Nothing that I can see is worth its price, and our influence will be worth more on the next one.
+Use this turn for what you want, because nothing is pressing. That does not happen often.
+@ruthless
+I have nothing for you this turn. Build, and let the others make a mistake.
+@patient
+Nothing, my liege. A quiet turn is not a lost one.
+@raa
+Nothing this turn. Wait.
 
 [council home]
 @strike

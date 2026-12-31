@@ -5,21 +5,21 @@ using RedRising.Rules;
 static class CounselTests
 {
     /// <summary>One match as the player in seat 0 sees it. What they do is up to the brain, and everybody else is the computer.</summary>
-    public static GameState Follow(ulong seed, MapSize map, int turns, int houses, Difficulty d, Player who, Action<PlayerView, CounselMemory>? each = null, Func<PlayerView, CounselMemory, List<Order>, List<Order>>? change = null, Action<GameState>? after = null)
+    public static GameState Follow(ulong seed, MapSize map, int turns, int houses, Difficulty d, Player who, Action<PlayerView, CounselMemory>? each = null, Func<PlayerView, CounselMemory, List<Order>, List<Order>>? change = null, Action<GameState>? start = null)
     {
-        var c = Sim.Config(seed, turns, houses, d, map); c.Seats[0] = c.Seats[0] with { Human = true }; var e = Engine.NewMatch(c); var s = e.S; var memory = new CounselMemory();
+        var c = Sim.Config(seed, turns, houses, d, map); c.Seats[0] = c.Seats[0] with { Human = true }; var e = Engine.NewMatch(c); var s = e.S; var memory = new CounselMemory(); start?.Invoke(s);
         while (!s.Over)
         {
             var v = e.View(0); List<Order> own = [];
             if (s.Houses[0].Alive) { own = Players.Decide(who, v, seed); if (each != null || change != null) Counsel.Turn(v, memory); each?.Invoke(v, memory); if (change != null) own = change(v, memory, own); }
-            e.Resolve([.. s.Houses.Select(h => h.Seat == 0 ? (IReadOnlyList<Order>)own : Ai.Decide(e.View(h.Seat), seed))]); after?.Invoke(s);
+            e.Resolve([.. s.Houses.Select(h => h.Seat == 0 ? (IReadOnlyList<Order>)own : Ai.Decide(e.View(h.Seat), seed))]);
         }
         return s;
     }
     public static void Tool(string what, int n, string[] more)
     {
         var words = more.Where(m => !int.TryParse(m, out _)).ToArray(); var who = words.Select(w => Enum.TryParse<Player>(w, true, out var p) ? p : (Player?)null).FirstOrDefault(p => p != null) ?? Player.Careful;
-        if (what == "print") Print(n > 0 ? n : 40, words); else if (what == "often") Often(n > 0 ? n : 10, who); else if (what == "council") Councils(n > 0 ? n : 4); else if (what == "on") Answers(n > 0 ? n : 60); else if (what == "help") Help(n > 0 ? n : 100, who);
+        if (what == "print") Print(n > 0 ? n : 40, words); else if (what == "often") Often(n > 0 ? n : 10, who); else if (what == "council") Councils(n > 0 ? n : 4); else if (what == "on") Answers(n > 0 ? n : 60); else if (what == "true") True(n > 0 ? n : 20, who); else if (what == "fit") Fit(n > 0 ? n : 20); else if (what == "help") Help(n > 0 ? n : 100, who);
     }
     /// <summary>counsel print 40: examples to read. counsel print 40 card: only what comes without being asked.</summary>
     public static void Print(int n, string[] more)
@@ -80,6 +80,56 @@ static class CounselTests
             Console.WriteLine($"{map,-7}{who} with {most} proposals a turn{(answers ? " and all answers" : "")}: wins {100.0 * won / n:0.0}%, falls {100.0 * dead / n:0.0}%. " + string.Join(", ", kinds.OrderByDescending(x => x.Value).Select(x => $"{x.Key} {x.Value / (double)n:0.0}")));
         }
     }
+    /// <summary>counsel true 20: how often a card was followed by what it warned of, within a few turns, and how often the same thing comes on any turn.</summary>
+    public static void True(int n, Player who)
+    {
+        // What has to be seen, and within how many turns.
+        static (int, Func<Happening, bool>)? Test(Alert a, int me) => a.Matter switch
+        {
+            Matter.LandWeak or Matter.SeatWeak => (3, h => h.Defender == me && h.Region >= 0 && a.Regions.Contains(h.Region) && h.Kind is HappeningKind.Battle or HappeningKind.IronRain), Matter.WarOnUs => (3, h => h.Defender == me && h.Attacker == a.House && h.Kind is HappeningKind.Battle or HappeningKind.IronRain),
+            Matter.ClaimNear => (5, h => h.Kind == HappeningKind.Claimed && h.Success && h.Attacker == a.House), Matter.WarLikely => (3, h => h.Kind == HappeningKind.WarDeclared && h.Defender == me && h.Attacker == a.House), Matter.Fleet => (3, h => h.Defender == me && h.Kind == HappeningKind.IronRain && h.Attacker == a.House),
+            Matter.WorldNear => (6, h => h.Kind == HappeningKind.WorldTaken && h.Attacker == a.House), Matter.Rising => (5, h => h.Kind == HappeningKind.Uprising && h.Region == a.Region), Matter.Courted => (5, h => h.Kind == HappeningKind.Joined && h.Region == a.Region), Matter.TruceEnds => (4, h => h.Kind == HappeningKind.WarDeclared && (h.Defender == me && h.Attacker == a.House || h.Attacker == me && h.Defender == a.House)), _ => null,
+        };
+        var hits = new ConcurrentDictionary<string, (int Cards, int True, int Lost)>(); var maps = Enum.GetValues<MapSize>(); int turns = 0, attacked = 0; Parallel.For(0, n * 12, Sim.Threads, i =>
+        {
+            var map = maps[i % 4]; var cards = new List<(int Turn, Alert A)>(); var tape = new Dictionary<int, List<Happening>>();
+            Follow((ulong)(7000 + i), map, Balance.UsualTurns(map), Lore.MaxHouses(map), (Difficulty)(i / 4 % 3), who, (v, m) => { tape[v.Turn] = [.. v.Happenings]; if (Counsel.Card(v, m, Counsel.Alerts(v, m, [])) is { } a) { cards.Add((v.Turn, a)); Counsel.Shown(v, m, a); } }); int last = tape.Keys.DefaultIfEmpty(0).Max();
+            IEnumerable<Happening> After(int turn, int k) => Enumerable.Range(turn + 1, k).SelectMany(t => tape.GetValueOrDefault(t) ?? []);
+            foreach (var (turn, a) in cards) if (Test(a, 0) is var (k, yes) && turn + k <= last) { bool so = After(turn, k).Any(yes), lost = After(turn, k).Any(h => yes(h) && h.Success); hits.AddOrUpdate($"{a.Matter} {a.Weight}", (1, so ? 1 : 0, lost ? 1 : 0), (_, x) => (x.Cards + 1, x.True + (so ? 1 : 0), x.Lost + (lost ? 1 : 0))); }
+            for (int t = 1; t + 3 <= last; t++) { Interlocked.Increment(ref turns); if (After(t, 3).Any(h => h.Defender == 0 && h.Kind is HappeningKind.Battle or HappeningKind.IronRain)) Interlocked.Increment(ref attacked); }
+        });
+        Console.WriteLine($"{who}, {n * 12} matches. On any turn an attack on some province follows within three turns in {attacked / (double)turns:0%}."); foreach (var (key, x) in hits.OrderByDescending(h => h.Value.Cards)) Console.WriteLine($"  {key,-22} {x.Cards,5} cards, came true {x.True / (double)x.Cards:0%}, and successfully {x.Lost / (double)x.Cards:0%}");
+    }
+    /// <summary>
+    /// counsel fit 40: weighs the signs of a war again. For every turn on which a House next door is at peace with the player, it notes the signs and whether that House declared war within three turns.
+    /// Every second match is left out of the count and tells how good the result is. The last line belongs into Counsel.Alerts.cs.
+    /// </summary>
+    public static void Fit(int n)
+    {
+        var rows = new ConcurrentBag<(bool Test, double[] Signs, bool War)>(); var jobs = Enum.GetValues<MapSize>().SelectMany(map => Enum.GetValues<Difficulty>().SelectMany(d => Enumerable.Range(0, n).Select(i => (map, d, i)))).ToArray();
+        Parallel.ForEach(jobs, Sim.Threads, j =>
+        {
+            var seen = new List<(int Turn, int Seat, double[] Signs)>(); var wars = new HashSet<(int, int)>(); int last = 0;
+            Follow((ulong)(20000 + j.i + 1000 * (int)j.d), j.map, Balance.UsualTurns(j.map), Lore.MaxHouses(j.map) - j.i % 2, j.d, (Player)(1 + j.i % 3), (v, m) =>
+            {
+                last = v.Turn; foreach (var h in v.Happenings) if (h.Kind == HappeningKind.WarDeclared && h.Defender == v.Seat) wars.Add((v.Turn, h.Attacker));
+                foreach (var r in v.Rivals) if (r.Alive && r.Relation == Relation.Peace && v.Mine.Any(x => v.Links(x.Id).Any(l => v.Regions[l].Owner == r.Seat))) seen.Add((v.Turn, r.Seat, Counsel.Signs(v, m, r)));
+            });
+            foreach (var x in seen) if (x.Turn + 3 <= last) rows.Add((j.i / 2 % 2 == 1, x.Signs, Enumerable.Range(1, 3).Any(k => wars.Contains((x.Turn + k, x.Seat)))));
+        });
+        var learn = rows.Where(r => !r.Test).ToArray(); var test = rows.Where(r => r.Test).ToArray(); int size = Counsel.SignNames.Length; var w = new double[size]; double P(double[] s, double[] by) => 1 / (1 + Math.Exp(-s.Zip(by, (a, b) => a * b).Sum()));
+        for (int step = 0; step < 25; step++)
+        {
+            var g = new double[size]; var a = new double[size, size]; for (int i = 1; i < size; i++) { g[i] = -w[i]; a[i, i] = 1; }
+            foreach (var (_, s, war) in learn) { double p = P(s, w), q = p * (1 - p); for (int i = 0; i < size; i++) { g[i] += s[i] * ((war ? 1 : 0) - p); for (int k = 0; k < size; k++) a[i, k] += q * s[i] * s[k]; } }
+            for (int i = 0; i < size; i++) { double top = a[i, i] + 1e-9; for (int k = i; k < size; k++) a[i, k] /= top; g[i] /= top; for (int r = 0; r < size; r++) if (r != i) { double f = a[r, i]; for (int k = i; k < size; k++) a[r, k] -= f * a[i, k]; g[r] -= f * g[i]; } }
+            for (int i = 0; i < size; i++) w[i] += g[i];
+        }
+        double Rank(Func<double[], double> by) { var o = test.OrderBy(r => by(r.Signs)).ToArray(); double sum = 0; int yes = 0; for (int i = 0; i < o.Length; i++) if (o[i].War) { sum += i + 1; yes++; } return (sum - yes * (yes + 1.0) / 2) / (yes * (double)(o.Length - yes)); }
+        Console.WriteLine($"{learn.Length} cases to learn from and {test.Length} to test, war in {test.Average(r => r.War ? 1.0 : 0):0.0%} of them. A war ranks above no war in {Rank(s => P(s, w)):0.0%} of all pairs, with the best chance alone in {Rank(s => s[3]):0.0%}.");
+        foreach (var (lo, hi) in new[] { (0, .1), (.1, .2), (.2, .35), (.35, .5), (.5, .6), (.6, 1) }) { var part = test.Where(r => P(r.Signs, w) is var p && p >= lo && p < hi).ToArray(); if (part.Length > 0) Console.WriteLine($"  said {lo:0%} to {hi:0%}: {part.Length / (double)test.Length:0.0%} of the cases, and war came in {part.Average(r => r.War ? 1.0 : 0):0%}"); }
+        for (int i = 0; i < size; i++) Console.WriteLine($"  {w[i],6:0.00}  {Counsel.SignNames[i]}"); Console.WriteLine($"signs = [{string.Join(", ", w.Select(x => x.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)))}];");
+    }
     /// <summary>counsel often 20: how often a card comes, and what it is about.</summary>
     public static void Often(int n, Player who)
     {
@@ -92,5 +142,117 @@ static class CounselTests
             }); });
             int cards = kinds.Values.Sum(); Console.WriteLine($"{map,-7}{d,-7}{who}: a card on {100.0 * cards / turns:0}% of turns, two in a row {100.0 * row / turns:0}%, {asked / (double)turns:0.0} matters open. " + string.Join(", ", kinds.OrderByDescending(k => k.Value).Select(k => $"{k.Key} {100.0 * k.Value / cards:0}%")));
         }
+    }
+
+    // ------------------------------------------------------------ the checks
+
+    static void Must(bool ok, string what) { if (!ok) throw new Exception(what); }
+    /// <summary>Everything the Politico could say to this player now, and where it was said.</summary>
+    static IEnumerable<(string Where, string Title, string Text)> Everything(PlayerView v, CounselMemory m)
+    {
+        var c = Counsel.Hold(v, m, []); yield return ("opening", "-", c.Opening); foreach (var p in c.Points) yield return ($"point {p.Topic}", p.Topic, p.Text); foreach (var r in c.Rivals) yield return ("rival", "-", r.Text); foreach (var p in c.Proposals.Concat(c.Alerts.SelectMany(a => a.Answers))) yield return ($"proposal {p.Key}", p.Text, p.Why);
+        foreach (var a in c.Alerts) yield return ($"alert {a.Matter}", a.Title, a.Text); foreach (var h in v.Happenings) if (Counsel.OnAir(v, m, h) is { } x) yield return ($"beside {h.Kind}", x.Title, x.Text); foreach (var d in v.Me.Decisions) if (Counsel.On(v, d) is { } x) yield return ($"answer {d.Key}", "-", x.Text);
+        foreach (var o in Orders(v)) if (Counsel.Before(v, m, o, []) is { } x) yield return ($"before {o.Kind}", x.Title, x.Text);
+    }
+    /// <summary>One order of every kind that the Politico has a word about, against every House.</summary>
+    static IEnumerable<Order> Orders(PlayerView v) => v.Rivals.Where(r => r.Alive).SelectMany(r => new Order[]
+    {
+        new(OrderKind.DeclareWar) { House = r.Seat, Choice = r.Relation == Relation.Truce ? Balance.BreakTruce : 0 }, new(OrderKind.OfferTruce) { House = r.Seat }, new(OrderKind.Suborn) { House = r.Seat, Person = r.Circle[v.Turn % r.Circle.Count].Id }, new(OrderKind.Hostage) { House = r.Seat, Person = v.Me.Circle[v.Turn % v.Me.Circle.Count].Id },
+        new(OrderKind.Duel) { House = r.Seat, Choice = Balance.ToTheDeath, Stances = "HHH" }, new(OrderKind.Duel) { House = r.Seat, Choice = Balance.ToAYield, Stances = "LBH" },
+    }).Append(new(OrderKind.PressClaim)).Concat(Lore.Reforms.Where(l => !v.Me.Has(l.Key)).Select(l => new Order(OrderKind.Reform) { Key = l.Key })).Concat(v.Mine.Where(r => r.Troops > 1).Select(r => new Order(OrderKind.March) { From = r.Id, Region = v.Links(r.Id).First(), Amount = r.Troops!.Value - 1 })).Where(o => Checker.Problem(v, [], o) == null);
+    static void Many(int matches, Action<PlayerView, CounselMemory, GameState> look, ulong first = 4000)
+    {
+        var maps = Enum.GetValues<MapSize>(); Parallel.For(0, matches, Sim.Threads, i =>
+        {
+            GameState? now = null; Follow(first + (ulong)i, maps[i % 4], Balance.UsualTurns(maps[i % 4]), Lore.MaxHouses(maps[i % 4]) - i % 2, (Difficulty)(i / 4 % 3), (Player)(1 + i % 3), (v, m) => { try { look(v, m, now!); } catch (Exception e) { throw new Exception($"match {i}, {Who(v)}: {e.Message}", e); } }, start: s => now = s);
+        });
+    }
+    /// <summary>The same House with another Politico, or none.</summary>
+    static PlayerView With(GameState s, Trait? trait, int cunning, double loyalty)
+    {
+        var copy = Save.Read(Save.Write(s)); var p = copy.Houses[0].Holder(Office.Politico); if (p == null) return new Engine(copy).View(0); if (trait is not { } t) p.GuestOf = copy.Houses.Skip(1).First(h => h.Alive).Seat; else (p.Trait, p.Cunning, p.Loyalty) = (t, cunning, loyalty); return new Engine(copy).View(0);
+    }
+
+    public static void Run(Action<string, Func<bool>> check)
+    {
+        check("The texts of the Politico are clean, short enough and never the same twice", () =>
+        {
+            // The longest word that can stand in each gap.
+            string Longest(IEnumerable<string> all) => all.MaxBy(x => x.Length)!; string land = Longest(Lore.Regions.Select(r => Lore.InText(r.Id))), house = Longest(Enum.GetValues<HouseId>().Select(h => "House " + Lore.Of(h).Name));
+            var gaps = new Dictionary<string, string> { ["A"] = house, ["D"] = Longest(Lore.Regions.Select(r => Lore.Holder(r.Id)).Append(house)), ["P"] = land, ["F"] = land, ["T"] = "the Citadel", ["at"] = Longest(Lore.Regions.Select(r => Lore.Where(r.Id))), ["W"] = Longest(Enum.GetValues<World>().Select(w => Lore.Of(w).InText)), ["Seat"] = "the ArchGovernor's seat", ["Law"] = Longest(Lore.Reforms.Select(r => r.Name)) };
+            var lines = Counsel.Script.ToList(); Must(lines.Count > 600, $"only {lines.Count} lines"); if (lines.GroupBy(l => (l.Text, l.Title, l.Title || l.Section.StartsWith("plain ") ? l.Section : "")).FirstOrDefault(g => g.Count() > 1) is { } two) throw new Exception("twice: " + two.Key.Text); if (lines.Where(l => !l.Title).Select(l => (l.Text, l.Mark)).Distinct().GroupBy(l => l.Mark).Any(g => g.Count() > 1)) throw new Exception("two lines have the same mark");
+            foreach (var l in lines)
+            {
+                string full = l.Text; foreach (var gap in l.Slots) full = full.Replace("{" + gap + "}", gaps.GetValueOrDefault(gap, "12 legions")); int max = l.Title ? Counsel.LongestTitle + 14 : Counsel.LongestText + 20; Must(full.Length <= max, $"{full.Length} letters: {full}"); Must(!full.Any(c => c is ';' or '!' or '\u2013' or '\u2014') && !full.Contains(" - ") && !full.Contains("  "), "writing: " + l.Text);
+                Must(l.Title || l.Text.Count(c => c is '.' or '?') <= 2 && l.Text[^1] is '.' or '?', "sentences: " + l.Text); Must(l.When.Length > 0 && l.When.All(w => w != ""), "no tag: " + l.Text);
+            }
+            foreach (var section in lines.Select(l => l.Section).Where(s => s.StartsWith("advice "))) Must(Events.Of(section[7..]) != null, section); foreach (var e in Events.All) Must(lines.Any(l => l.Section == "advice " + e.Key), "no advice on " + e.Key); return true;
+        });
+        check("Whatever the Politico says in a match has no gaps, fits, and is the same when it is asked again", () => { Many(16, (v, m, _) =>
+        {
+            var said = Everything(v, m).ToList(); foreach (var (where, title, text) in said) { Must(title != "" && text != "" && !(title + text).Contains('{') && !text.Contains("NaN") && !text.Contains("-1"), $"{where}: {title} | {text}"); Must(text.Length <= Counsel.LongestText + (where.StartsWith("point") ? 20 : 0) && (where.StartsWith("proposal") || title.Length <= Counsel.LongestTitle), $"{where}, {text.Length} letters: {title} | {text}"); }
+            if (v.Turn % 9 == 0) Must(said.SequenceEqual(Everything(v, m)), "it said something else the second time"); if (Counsel.Card(v, m, Counsel.Alerts(v, m, [])) is { } a) Counsel.Shown(v, m, a);
+        }); return true; });
+        check("Every Politico names the same facts, whatever they are like. One who is about to turn hides all but the worst, and the steward sees less", () => { Many(12, (v, m, s) =>
+        {
+            if (v.Turn % 6 != 3 || v.Me.Holder(Office.Politico) == null) return; static string[] Facts(PlayerView v, CounselMemory m) => [.. Counsel.Alerts(v, m, []).Where(a => a.Matter is not (Matter.Reward or Matter.Betrayal or Matter.Bribed)).Select(a => $"{a.Key} {a.Weight} {a.Chance:0.000}").Order()];
+            static void Same(string[] a, string[] b) => Must(a.SequenceEqual(b), "other facts: " + string.Join(", ", a.Except(b).Select(x => "without " + x).Concat(b.Except(a).Select(x => "with " + x)))); foreach (int cunning in new[] { 4, 7, 9 })
+            {
+                var all = Enum.GetValues<Trait>().Select(t => With(s, t, cunning, 70)).ToList(); var facts = Facts(all[0], m); foreach (var x in all) { Must(Counsel.VoiceOf(x) == Voice.Full, "voice"); Same(facts, Facts(x, m)); }
+                Must(all.All(x => Counsel.Hold(x, m, []).Proposals.Count <= (cunning == 4 ? 1 : cunning == 7 ? 2 : 3)), "too many proposals"); var cool = With(s, Trait.Proud, cunning, 30); Must(Counsel.VoiceOf(cool) == Voice.Cool, "voice"); Same(facts, Facts(cool, m)); var plain = Counsel.Hold(cool, m, []); Must(plain.Proposals.Count == 0 && plain.Alerts.All(a => a.Answers.Count == 0) && v.Me.Decisions.All(d => Counsel.On(cool, d) == null), "a cool Politico proposes something");
+            }
+            var sly = With(s, Trait.Proud, 9, 10); var open = Counsel.Alerts(sly, m, []); Must(Counsel.VoiceOf(sly) == Voice.Evasive && Counsel.Hold(sly, m, []) is { Proposals.Count: 0, Opening.Length: > 0 }, "evasive"); Must(v.Rivals.All(r => !r.Claiming || open.Any(a => a.Matter == Matter.ClaimMade && a.House == r.Seat)), "a claim is hidden"); Must(open.All(a => a.Matter is Matter.ClaimMade or Matter.WarOnUs or Matter.ClaimNear or Matter.Betrayal), "an evasive one says too much");
+            var steward = With(s, null, 0, 0); Must(Counsel.VoiceOf(steward) == Voice.Steward && Counsel.First(steward, m, []) == null && Everything(steward, m).All(x => !x.Text.Contains("my liege")), "the steward speaks like a Politico");
+        }); return true; });
+        check("The Politico speaks up on about every third turn, once a turn, and on two in a row only when it is critical", () =>
+        {
+            int turns = 0, cards = 0; var last = new ConcurrentDictionary<CounselMemory, int>(); Many(24, (v, m, _) =>
+            {
+                Interlocked.Increment(ref turns); var all = Counsel.Alerts(v, m, []); if (Counsel.Card(v, m, all) is not { } a) return; Interlocked.Increment(ref cards); Must(a.Weight == Weight.Critical || last.GetValueOrDefault(m, -9) < v.Turn - 1, "two in a row"); Must(a.Weight != Weight.Note, "a note on a card"); last[m] = v.Turn; Counsel.Shown(v, m, a); Must(Counsel.Card(v, m, all) == null, "a second card on the same turn");
+            }, 4100); double share = cards / (double)turns; return share is > .2 and < .37 ? true : throw new Exception($"on {share:0.0%} of the turns");
+        });
+        check("Every proposal can be ordered as it stands, is no worse than doing nothing, and never cruel or faithless", () => { Many(16, (v, m, _) =>
+        {
+            var c = Counsel.Hold(v, m, []); Must((c.Proposals.FirstOrDefault()?.Key ?? "") == (Counsel.First(v, m, [])?.Key ?? ""), "the first proposal is another one"); int half = Math.Max(2, Balance.Commands(v) / 2); if (!v.Me.Claiming && c.Proposals.All(p => p.Matter is not (Matter.ClaimMade or Matter.LastTurn or Matter.Claim))) Must(c.Proposals.Sum(p => p.Orders.Sum(o => Balance.PriceOf(v.Me, o).Command)) <= half, "they take more than half of the commands");
+            // Together, one after the other, and with orders that are planned already.
+            var plan = new List<Order>(); foreach (var p in c.Proposals.Where(p => p.Problem == null)) { foreach (var o in p.Instead) plan.Remove(o); Take(plan, p); } var own = Players.Decide(Player.Careful, v, 1); foreach (var p in Counsel.Hold(v, m, own).Proposals.Concat(c.Alerts.SelectMany(a => a.Answers))) if (p.Problem == null) { var l = c.Alerts.Any(a => a.Answers.Contains(p)) ? [] : own.Where(o => !p.Instead.Contains(o)).ToList(); Take(l, p); }
+            void Take(List<Order> l, Proposal p)
+            {
+                Must(p.Orders.Count > 0, "nothing to order: " + p.Key); foreach (var o in p.Orders) { if (Checker.Problem(v, l, o) is { } no) throw new Exception($"{p.Key}, {p.Text}: {no}"); l.Add(o); }
+                Must(p.Orders.All(o => o.Kind is OrderKind.March or OrderKind.Recruit or OrderKind.Court or OrderKind.Reward or OrderKind.Favor or OrderKind.Relief or OrderKind.Crackdown or OrderKind.Sell or OrderKind.OfferTruce or OrderKind.Reform or OrderKind.PressClaim || o is { Kind: OrderKind.Duel, Choice: Balance.ToAYield } || o.Kind == OrderKind.DeclareWar && o.Choice != Balance.BreakTruce && v.Rival(o.House)!.Claiming), "they should not propose this: " + p.Text);
+                if (!double.IsNaN(p.Before)) Must(p.Matter == Matter.Cover ? p.After < p.Before : p.After > p.Before, $"{p.Text}: {p.Before:0.00} becomes {p.After:0.00}");
+            }
+        }, 4200); return true; });
+        check("The Politico knows nothing that the player could not know", () => { Many(8, (v, m, s) =>
+        {
+            if (v.Turn % 5 != 2) return; var other = Save.Read(Save.Write(s)); foreach (var h in other.Houses.Skip(1)) { h.Credits += 500; h.Helium += 300; h.Influence += 200; foreach (var x in h.Moods) (x.Loyalty, x.Fear) = (100 - x.Loyalty, 50); foreach (var p in h.Circle) p.Loyalty = 100 - p.Loyalty; } foreach (var r in v.Regions) if (r.Troops == null) other.Regions[r.Id].Troops += 7;
+            var w = new Engine(other).View(0); var a = Everything(v, m).ToList(); var b = Everything(w, m).ToList(); Must(a.SequenceEqual(b), "it has seen something: " + a.Except(b).Concat(b.Except(a)).FirstOrDefault());
+        }, 4300); return true; });
+        check("Wars and truces between others are told to everybody else, once each, and to nobody about themselves", () =>
+        {
+            for (int i = 0; i < 6; i++) { var e = Engine.NewMatch(Sim.Config((ulong)(4400 + i), 40, 5, Difficulty.Fair, MapSize.Core)); while (!e.S.Over) { foreach (var h in e.S.Houses.Where(h => h.Alive)) { var pacts = e.View(h.Seat).Pacts; Must(pacts.All(p => p.A < p.B && p.A != h.Seat && p.B != h.Seat && e.S.Houses[p.A].Relations[p.B] == p.Relation && p.Relation != Relation.Peace && (p.Relation != Relation.Truce || p.Ends == e.S.Houses[p.B].TruceEnds[p.A])), "a wrong pact"); Must(pacts.Select(p => (p.A, p.B)).Distinct().Count() == pacts.Count, "a pact twice"); Must(pacts.Count == e.S.Houses.Where(a => a.Alive && a.Seat != h.Seat).Sum(a => e.S.Houses.Count(b => b.Alive && b.Seat > a.Seat && b.Seat != h.Seat && a.Relations[b.Seat] != Relation.Peace)), "a pact is missing"); } e.Resolve([.. e.S.Houses.Select(h => (IReadOnlyList<Order>)Ai.Decide(e.View(h.Seat), 1))]); } }
+            return true;
+        });
+        check("There is a view on all decisions, it can be paid, and it is never a bomb", () =>
+        {
+            var held = new ConcurrentDictionary<string, bool>(); Many(12, (v, m, s) =>
+            {
+                if (v.Turn % 4 != 1 || Counsel.VoiceOf(v) != Voice.Full) return; int id = 900; foreach (var e in Events.All)
+                {
+                    var foe = v.Rivals.First(r => r.Alive); var two = v.Me.Circle.Where(p => p.GuestOf < 0).Take(2).ToList(); if (two.Count < 2) return; var d = new Decision { Id = id++, Key = e.Key, FromHouse = foe.Seat, Region = v.Mine.First().Id, Person = two[0].Id, Other = two[1].Id, Someone = two[1] }; if (Counsel.On(v, d) is not var (n, text)) continue; held[e.Key] = true; Must(!text.Contains('{') && text.Length <= Counsel.LongestText, text);
+                    if (n < 0) continue; Must(n < e.Options.Length, "no such option"); var p = e.Options[n].Price; Must(p.Credits <= v.Me.Credits && p.Helium <= v.Me.Helium && p.Influence <= v.Me.Influence, "it cannot be paid: " + text); Must(e.Key is not ("base" or "refuge") || n != 1, "a bomb");
+                }
+            }, 4500); var none = Events.All.Where(e => !held.ContainsKey(e.Key)).Select(e => e.Key).ToList(); return none.Count == 0 ? true : throw new Exception("never a word about " + string.Join(", ", none));
+        });
+        check("What the Politico remembers is saved, and a match without it starts with an empty memory", () =>
+        {
+            Many(8, (v, m, _) => { if (Counsel.Card(v, m, Counsel.Alerts(v, m, [])) is { } a) Counsel.Shown(v, m, a); if (v.Turn % 7 != 0) return; var back = CounselMemory.Read(m.Write()); Must(back.Write() == m.Write(), "it comes back changed"); Must(Everything(v, m).SequenceEqual(Everything(v, back)), "it speaks differently after loading"); }, 4600);
+            foreach (var bad in new[] { null, "", "{}", "[]", "nonsense", "{\"Said\":null}", "{\"Heard\":{\"x\":1}}" }) { var m = CounselMemory.Read(bad); Must(m.Said.Count == 0 && m.Heard.Count + m.Told.Count == 0 && m.Spoke < 0, "not empty: " + bad); } return true;
+        });
+        check("A whole council on the largest map takes less than five milliseconds", () =>
+        {
+            var times = new List<double>(); Follow(4700, MapSize.System, 60, Lore.MaxHouses(MapSize.System), Difficulty.Fair, Player.Careful, (v, m) => { long t = System.Diagnostics.Stopwatch.GetTimestamp(); Counsel.Alerts(v, m, []); Counsel.Hold(v, m, []); times.Add(System.Diagnostics.Stopwatch.GetElapsedTime(t).TotalMilliseconds); });
+            double usual = times.Order().ElementAt(times.Count / 2); return usual < 5 ? true : throw new Exception($"{usual:0.0} ms");
+        });
     }
 }

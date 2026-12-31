@@ -44,7 +44,7 @@ public static partial class Counsel
 
         void Put(Matter m, double heat, string section, Dictionary<string, string> words, string now = "", string must = "", RivalView? foe = null, int region = -1, double chance = double.NaN, IReadOnlyList<int>? regions = null, int who = -1, bool handled = false, bool here = true)
         {
-            string text = Say(section, words, now + " " + must, must, 0, (int)m * 1009 + (foe?.Seat ?? 0) * 31 + region * 7 + who); if (text == "") return;
+            string text = Say(section, words, now + " " + must, must, 0, (int)m * 1009 + (foe?.Seat ?? 0) * 31 + region * 7 + who); if (text == "") return; used.Add(chosen);
             found.Add((handled ? Math.Min(heat, 39) : heat, new(m, handled ? Weight.Note : Loud(heat), foe?.Seat ?? -1, region, chance, Title(section, words, now + " " + must), text, regions ?? (region >= 0 && here ? [region] : []), []) { Person = who, Handled = handled, Line = chosen }));
         }
         static Weight Loud(double heat) => heat >= 80 ? Weight.Critical : heat >= 40 ? Weight.Warning : Weight.Note;
@@ -113,28 +113,11 @@ public static partial class Counsel
             foreach (var h in v.Happenings.Where(h => h is { Kind: HappeningKind.Hostage, Detail: "killed" } && h.Attacker == v.Seat)) if (v.Rival(h.Defender) is { } r) Put(Matter.Guest, 88, "guest", Words(("A", NameOf(r.Id)), ("Who", Whom(h))), "", "killed", r);
             if (sight > 0) foreach (var r in Rivals.Where(r => !r.Human && r.Relation == Relation.Peace && Beside(r)))
             {
-                double p = Forecast(v, memory, r); if (p < .35 || p < .6 && sight < 2) continue; var (at, c, _) = Aim(r); if (at < 0) continue;
-                Put(Matter.WarLikely, p >= .6 ? 52 : 34, "war likely", Words(("A", NameOf(r.Id)), ("Host", Legions(Host(v, r))), ("P", Lore.InText(at)), ("at", Lore.Where(at)), ("C", Percent(c))), p >= .6 ? "sure" : "maybe", "", r, at);
+                double p = Forecast(v, memory, r); if (p < .35 || p < .5 && sight < 2) continue; var (at, c, _) = Aim(r); if (at < 0) continue;
+                Put(Matter.WarLikely, p >= .5 ? 44 : 34, "war likely", Words(("A", NameOf(r.Id)), ("Host", Legions(Host(v, r))), ("P", Lore.InText(at)), ("at", Lore.Where(at)), ("C", Percent(c))), p >= .5 ? "sure" : "maybe", "", r, at);
             }
         }
         string Whom(Happening h) => v.Me.News.FirstOrDefault(n => n.Turn == h.Turn && n.Tale?.Event == Place(h))?.Tale!.Who ?? "";
-
-        /// <summary>What announces a declaration of war, as far as the player can see it, for a House next door that is at peace with them.</summary>
-        public static double[] Signs(PlayerView v, CounselMemory memory, RivalView r)
-        {
-            double best = v.Mine.SelectMany(m => Threats.To(v, m, m.Troops ?? 0, v.Me)).Where(d => d.Foe == r && d.Near > 0).Select(d => d.Chance).DefaultIfEmpty(0).Max(); int mine = v.Mine.Count(), all = v.Regions.Count(x => x.Owner >= 0), houses = 1 + v.Rivals.Count(x => x.Alive);
-            double massed = memory.HostsBefore.TryGetValue(r.Seat, out int before) ? Math.Clamp((Host(v, r) - before) / 10.0, -1, 1) : 0; static double Yes(bool b) => b ? 1 : 0;
-            return [1, r.Heat / 100, Yes(r.Broken > 0), best, Yes(best >= .9), massed, Math.Min(2, v.Pacts.Count(p => p.Relation == Relation.War && (p.A == r.Seat || p.B == r.Seat))), Yes(v.Rivals.Any(o => o.Alive && o != r && o.Claiming)), Yes(v.Me.Claiming), Math.Min(3, r.Regions / (double)Math.Max(1, mine)),
-                Yes(mine * houses > 1.3 * all), Yes(v.Regions.Any(t => t.Owner == Region.Minor && v.Links(t.Id).Any(l => v.Regions[l].Owner == r.Seat))), Yes(v.IsMine(v.Throne)), Yes(v.Turn < .12 * v.Turns)];
-        }
-        public static readonly string[] SignNames = ["always", "blood between us", "we broke our word", "their best chance", "it is above 90%", "legions gathered", "their other wars", "another claims", "we claim", "their size", "we lead by far", "easy land beside them", "we hold the seat", "the first turns"];
-        /// <summary>
-        /// The weight of each sign, for a war within three turns. The numbers come from matches of the computer against itself: "dotnet run -c Release -- counsel fit" in Tests counts them again and prints this line.
-        /// Do that whenever the computer Houses have learned something new.
-        /// </summary>
-        static readonly double[] signs = [.6, 0, 0, .8, .5, .2, -1.1, -.5, 4.3, -3.2, .7, -.4, .4, -.4];
-        /// <summary>How likely it is that a computer House declares war within three turns. It is only good enough for words such as "I expect", and is never shown as a number.</summary>
-        public static double Forecast(PlayerView v, CounselMemory memory, RivalView r) => 1 / (1 + Math.Exp(-Signs(v, memory, r).Zip(signs, (a, b) => a * b).Sum()));
 
         // ---------------------------------------------------------------- our land
 
@@ -152,7 +135,7 @@ public static partial class Counsel
             {
                 var (r, p) = weak.MaxBy(x => x.P * Worth(x.R.Id)); var now = Look(r.Id); var foes = now.All.Where(d => d.Open && d.Near > 0).ToList(); var foe = foes.MaxBy(d => d.Chance)!;
                 var words = Words(("A", NameOf(foe.Foe.Id)), ("Host", Legions(foe.Near)), ("P", Lore.InText(r.Id)), ("at", Lore.Where(r.Id)), ("Guard", Legions(now.Troops)), ("C", Percent(p)), ("N", $"{(dear ? n : weak.Count)}"), ("Wars", Count(foes.Count, "House")));
-                Put(Matter.LandWeak, dear ? 90 : n == 1 ? 86 : 22 + 28 * p + Math.Min(20, Worth(r.Id) / 3), dear ? "claim land" : "massed", words, weak.Count > 1 && foes.Count == 1 ? "many" : "", foes.Count > 1 && !dear ? "several" : "", foe.Foe, r.Id, p, [.. weak.OrderByDescending(x => x.P * Worth(x.R.Id)).Take(3).Select(x => x.R.Id)]);
+                Put(Matter.LandWeak, dear ? 90 : n == 1 ? 86 : 15 + 30 * p + Math.Min(20, Worth(r.Id) / 3), dear ? "claim land" : "massed", words, weak.Count > 1 && foes.Count == 1 ? "many" : "", foes.Count > 1 && !dear ? "several" : "", foe.Foe, r.Id, p, [.. weak.OrderByDescending(x => x.P * Worth(x.R.Id)).Take(3).Select(x => x.R.Id)]);
             }
             if (sight == 0) return;
             foreach (var r in Rivals.Where(r => r.Relation == Relation.Peace && !v.Me.Claiming && found.All(x => x.Alert.Matter != Matter.WarLikely || x.Alert.House != r.Seat)))
@@ -188,7 +171,7 @@ public static partial class Counsel
                 if (war && lands > 0)
                 {
                     var worst = v.Mine.Select(m => (m.Id, D: Look(m.Id).All.Find(d => d.Foe.Seat == r.Seat && d.Rain != null))).Where(x => x.D != null && x.D.RainChance >= .5 && x.D.RainChance > x.D.Chance + .15).OrderByDescending(x => x.D!.RainChance * Worth(x.Id)).FirstOrDefault(); if (worst.D is not { } d) continue;
-                    (words["P"], words["C"], words["Host"]) = (Lore.InText(worst.Id), Percent(d.RainChance), Legions(d.Rain!.Legions)); Put(Matter.Fleet, came || worst.Id == v.Throne ? 44 : 34, "fleet", words, d.Rain.Known ? "war" : "war unseen", "", r, worst.Id, d.RainChance);
+                    (words["P"], words["C"], words["Host"]) = (Lore.InText(worst.Id), Percent(d.RainChance), Legions(d.Rain!.Legions)); Put(Matter.Fleet, worst.Id == v.Throne && v.Me.Claiming ? 44 : 34, "fleet", words, d.Rain.Known ? "war" : "war unseen", "", r, worst.Id, d.RainChance);
                 }
                 else if (came && lands > 0 && r.Relation == Relation.Peace) Put(Matter.Fleet, 30, "fleet", words, "peace", "", r, v.On(w).First(x => v.IsMine(x.Id)).Id);
                 else if (war && sight >= 2 && v.Mine.Select(m => Lore.Regions[m.Id].World).Distinct().Where(to => Threats.Sails(v, r, to)).Select(to => (World: to, N: v.On(to).Count(x => v.IsMine(x.Id)))).OrderByDescending(x => x.N).FirstOrDefault() is { N: > 1 } next)
@@ -390,4 +373,23 @@ public static partial class Counsel
         }
         string Gift(World w) => Lore.Paced(Lore.Of(w).BonusText, v.Pace).Replace("Your ", "Their ").Replace("your ", "their ").Replace("You ", "They ").Replace("you ", "they ");
     }
+
+    // ---------------------------------------------------------------- will there be war
+
+    /// <summary>What announces a declaration of war, as far as the player can see it, for a House next door that is at peace with them.</summary>
+    public static double[] Signs(PlayerView v, CounselMemory memory, RivalView r)
+    {
+        double best = v.Mine.SelectMany(m => Threats.To(v, m, m.Troops ?? 0, v.Me)).Where(d => d.Foe == r && d.Near > 0).Select(d => d.Chance).DefaultIfEmpty(0).Max(); int mine = v.Mine.Count(), all = v.Regions.Count(x => x.Owner >= 0), houses = 1 + v.Rivals.Count(x => x.Alive);
+        double massed = memory.HostsBefore.TryGetValue(r.Seat, out int before) ? Math.Clamp((Host(v, r) - before) / 10.0, -1, 1) : 0; static double Yes(bool b) => b ? 1 : 0;
+        return [1, r.Heat / 100, Yes(r.Broken > 0), best, Yes(best >= .9), massed, Math.Min(2, v.Pacts.Count(p => p.Relation == Relation.War && (p.A == r.Seat || p.B == r.Seat))), Yes(v.Rivals.Any(o => o.Alive && o != r && o.Claiming)), Yes(v.Me.Claiming), Math.Min(3, r.Regions / (double)Math.Max(1, mine)),
+            Yes(mine * houses > 1.3 * all), Yes(v.Regions.Any(t => t.Owner == Region.Minor && v.Links(t.Id).Any(l => v.Regions[l].Owner == r.Seat))), Yes(v.IsMine(v.Throne)), Yes(v.Turn < .12 * v.Turns)];
+    }
+    public static readonly string[] SignNames = ["always", "blood between us", "we broke our word", "their best chance", "it is above 90%", "legions gathered", "their other wars", "another claims", "we claim", "their size", "we lead by far", "easy land beside them", "we hold the seat", "the first turns"];
+    /// <summary>
+    /// The weight of each sign, for a war within three turns. The numbers come from matches of the computer against itself: "dotnet run -c Release -- counsel fit 150" in Tests counts them again and prints this line.
+    /// Do that whenever the computer Houses have learned something new.
+    /// </summary>
+    static readonly double[] signs = [-1.96, 1.72, .23, .78, .47, .37, -.39, -1.26, 3.6, -.54, .13, -.55, .79, -.05];
+    /// <summary>How likely it is that a computer House declares war within three turns. It is only good enough for words such as "I expect", and is never shown as a number.</summary>
+    public static double Forecast(PlayerView v, CounselMemory memory, RivalView r) => 1 / (1 + Math.Exp(-Signs(v, memory, r).Zip(signs, (a, b) => a * b).Sum()));
 }
