@@ -5,6 +5,8 @@ namespace RedRising;
 public enum Quality { Low, Medium, High }
 /// <summary>When the ceremony before an Iron Rain is shown.</summary>
 public enum Ceremony { Always, First, Never }
+/// <summary>When the replay of a turn stops for a film. New: only for the first scene of its kind in a match, and for the few that nobody should miss.</summary>
+public enum Films { Always, New, Never }
 
 /// <summary>What the player has chosen for this computer. It lies in a small file next to the saves.</summary>
 public static class Settings
@@ -31,12 +33,19 @@ public static class Settings
     static DisplayServer.WindowMode before = DisplayServer.WindowMode.Maximized;
     static Ceremony rite = Ceremony.First;
     public static Ceremony Rite { get => rite; set { rite = value; Keep("films", "ceremony", value); } }
+    static Films films = Films.New; static bool flat, steady;
+    /// <summary>When the replay of a turn shows a film. Everything else is told on the map.</summary>
+    public static Films Show { get => films; set { films = value; Keep("films", "show", value); } }
+    /// <summary>Whether a match opens with the flat map, on which all provinces of a world are in sight at once. It is kept as the player left it.</summary>
+    public static bool Flat { get => flat; set { if (value == flat) return; flat = value; Keep("map", "flat", value); } }
+    /// <summary>Whether the map stays where the player has turned it while a turn is played back. Otherwise the camera goes to each province in the news.</summary>
+    public static bool Steady { get => steady; set { steady = value; Keep("map", "steady", value); } }
     public static bool LowGraphics { get => level == Quality.Low; set => Level = value ? Quality.Low : Quality.High; }
     /// <summary>Raised after the level has changed, for everything that has expensive parts of its own.</summary>
     public static event Action? Changed;
 
     /// <summary>Reads the file, if there is one, and sets up the window.</summary>
-    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; if (!Enum.TryParse(file.GetValue("films", "ceremony", "first").AsString(), true, out rite)) rite = Ceremony.First; if (file.GetValue("window", "full", "").AsString() == "true") DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen); Apply(); }
+    public static void Load(Viewport window) { screen = window; var file = new ConfigFile(); if (file.Load(Path) != Error.Ok || !Enum.TryParse(file.GetValue("graphics", "quality", "high").AsString(), true, out level)) level = Quality.High; if (!Enum.TryParse(file.GetValue("films", "ceremony", "first").AsString(), true, out rite)) rite = Ceremony.First; if (!Enum.TryParse(file.GetValue("films", "show", "new").AsString(), true, out films)) films = Films.New; flat = file.GetValue("map", "flat", "").AsString() == "true"; steady = file.GetValue("map", "steady", "").AsString() == "true"; if (file.GetValue("window", "full", "").AsString() == "true") DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen); Apply(); }
     /// <summary>The test driver counts its waits in frames, so there a second always has 60 of them. 0 in the game: as many as the screen shows.</summary>
     public static int Frames4Test;
     static void Apply()

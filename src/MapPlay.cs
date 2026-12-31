@@ -93,12 +93,13 @@ public partial class MapStage
             // What the docks do to several other Houses is one story on the HC, and it is told once.
             if (told.Kind == HappeningKind.Docks && told.Defender >= 0 && told.Defender != View!.Seat && all.Any(a => a.What.Kind == HappeningKind.Docks && a.What.Success == told.Success && a.What.Defender != View.Seat)) continue;
             var h = Homed(told);
-            bool placed = h.Region >= 0 && h.Region < View!.Regions.Count && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined or HappeningKind.Claimed or HappeningKind.WorldTaken or HappeningKind.Fleet or HappeningKind.Base or HappeningKind.Docks or >= HappeningKind.Triumph;
+            // A steady map does not fly to another world. What happened there is only told.
+            bool placed = !(Settings.Steady && h.Region >= 0 && Lore.Regions[h.Region].World != Current) && h.Region >= 0 && h.Region < View!.Regions.Count && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined or HappeningKind.Claimed or HappeningKind.WorldTaken or HappeningKind.Fleet or HappeningKind.Base or HappeningKind.Docks or >= HappeningKind.Triumph;
             bool changes = placed && h.Success && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined && h.Mood is Uprising.None or Uprising.Massacre; float weight = WeightOf(h); if (weight >= 30) all.Add(new(h, weight, placed, changes ? h.Defender : null) { Reading = HcLive.Reading(View!, told) });
         }
         // One film in each turn is enough, or somebody has to sit still for too long: a Triumph, or else a duel, or else the greatest battle of the player. Whoever wants the ceremony before every Iron Rain gets that one first. Everything else stays on the map.
         if (Retold) { if (View!.Me.RainReady > 0) blessed.Add(View.Seat); }
-        else foreach (int i in Enumerable.Range(0, all.Count).Where(i => all[i].Weight >= 60 && Rank(all[i]) > 0).OrderByDescending(i => Rank(all[i]))) if (Script(all[i].What) is { } script) { all[i] = all[i] with { Reels = script }; break; }
+        else foreach (int i in Enumerable.Range(0, all.Count).Where(i => all[i].Weight >= 60 && Rank(all[i]) > 0).OrderByDescending(i => Rank(all[i]))) if (Screened(all[i], out var scene) && Script(all[i].What) is { } script) { screened.Add(scene); all[i] = all[i] with { Reels = script }; break; }
         float Rank(Act a) => a.What.Kind switch { HappeningKind.IronRain when Settings.Rite == Ceremony.Always && a.What.Attacker == View!.Seat => 500 + a.Weight, HappeningKind.Triumph => 400, HappeningKind.Duel => 300, HappeningKind.IronRain => 120 + a.Weight, HappeningKind.Battle or HappeningKind.Fleet when a.Space => a.Weight, _ => 0 };
         // The film is always shown. The longer it is, the less is shown beside it.
         var chosen = all.Where(a => a.Film).ToList(); float most = chosen is [var film] ? Math.Clamp(Budget + 14 - film.Length, 3, Budget - 4) : Budget;
@@ -116,6 +117,20 @@ public partial class MapStage
         }
     }
 
+    /// <summary>The scenes that each player has already seen as a film in this match.</summary>
+    readonly HashSet<(int Seat, string Scene)> screened = [];
+    /// <summary>
+    /// Whether this one becomes a film. The same scene again and again only keeps the player from the map, so by default each kind is filmed once in a match.
+    /// The fall of the throne and the death of one's own champion are never routine. Whoever wants the ceremony before every Iron Rain gets it every time.
+    /// </summary>
+    bool Screened(Act a, out (int, string) key)
+    {
+        var h = a.What; int me = View!.Seat; bool rite = h.Kind == HappeningKind.IronRain && h.Attacker == me && Settings.Rite == Ceremony.Always; if (Settings.Show == Films.Never) { key = default; return false; }
+        key = (me, h.Kind + h.Kind switch { HappeningKind.IronRain => h.Attacker == me ? " ours" : "", HappeningKind.Fleet => " " + h.Detail.Split(' ')[0], HappeningKind.Battle => a.Space ? " space" : "", HappeningKind.Duel => h.Detail.EndsWith("death") ? " death" : "", _ => "" });
+        bool great = h.Region == View.Throne && h.Success && h.Kind is HappeningKind.Battle or HappeningKind.IronRain || h.Kind == HappeningKind.Duel && h.Detail.EndsWith("death") && (h.Success ? h.Defender : h.Attacker) == me;
+        return !screened.Contains(key) || rite || great || Settings.Show == Films.Always;
+    }
+
     /// <summary>The most important thing that happened to the player. The view stays there. What others did among themselves is no reason to leave the player far from home.</summary>
     Act? Peak(List<Act> some) => some.Where(a => !(a.What.Kind == HappeningKind.Fleet && a.What.Defender < 0)).Where(a => a.What.Attacker == View!.Seat || a.What.Defender == View.Seat || a.What.Kind == HappeningKind.Claimed).MaxBy(a => a.Weight);
 
@@ -125,7 +140,7 @@ public partial class MapStage
     {
         if (!program.TryDequeue(out act)) { Finish(false); return; }
         EndFilm(); arrived = turned = false; actTime = travel = waited = 0; reel = -1; drops.Clear(); told++; live.Tell(act.What, act.Film);   // a film does not begin with its end
-        if (act.Placed) { if (act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet) { if (Current != act.World) Go(act.World); } else { lean = act.What.Kind == HappeningKind.IronRain && !act.Film && !Flat ? .40f : 0; Aim(act.What.Region); lean = 0; } } dirty = true;
+        if (act.Placed && !Settings.Steady) { if (act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet) { if (Current != act.World) Go(act.World); } else { lean = act.What.Kind == HappeningKind.IronRain && !act.Film && !Flat ? .40f : 0; Aim(act.What.Region); lean = 0; } } dirty = true;
     }
     void Direct(float dt)
     {
@@ -137,7 +152,7 @@ public partial class MapStage
             travel += dt; if (travel > 5) { NextAct(); return; }   // whatever keeps the camera, the player must not wait for it
             if (trip != null || act.Placed && Current != act.World || travel < (act.Placed ? Travel : .15f) || act.Placed && surface && ids == null && travel < 3) return;
             arrived = true; if (act.What.Kind == HappeningKind.IronRain && !act.Film) Arm(act.What);
-            if (act.Placed) ZoomTo = Flat || !surface || Lore.Regions[act.What.Region].Satellite || act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet ? 1 : act.What.Kind == HappeningKind.IronRain ? 1.55f : 1.25f;
+            if (act.Placed && !Settings.Steady) ZoomTo = Flat || !surface || Lore.Regions[act.What.Region].Satellite || act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet ? 1 : act.What.Kind == HappeningKind.IronRain ? 1.55f : 1.25f;
         }
         actTime += dt * act.Pace; live.Clock(told, actTime / act.Length); if (act.Film) RunFilm(dt); if (!turned && actTime >= act.Turn) Change(); Burn(dt); if (actTime >= act.Length) NextAct();
     }
@@ -156,7 +171,7 @@ public partial class MapStage
         EndFilm(); var then = after!; var best = peak; after = null; act = null; peak = null; program.Clear(); drops.Clear(); was.Clear(); shake = 0; if (cut) { spreading = -1; turnover = 1; blaze.W = 0; } PaintOwners();
         Unseen = cut ? 0 : unseen; live.End(cut, Small);
         bool back = cut || best?.World == null; if (back && home is { } h) { if (Current != h) kept[h] = homeAt; else AimAt(homeAt.Lon, homeAt.Lat); }
-        if (back && Current != home) Go(home); else if (!cut && best is { Placed: true } && best.What.Kind is not (HappeningKind.WorldTaken or HappeningKind.Fleet) && Current == best.World) Aim(best.What.Region);
+        if (back && Current != home) Go(home); else if (!cut && best is { Placed: true } && best.What.Kind is not (HappeningKind.WorldTaken or HappeningKind.Fleet) && Current == best.World && !Settings.Steady) Aim(best.What.Region);
         ZoomTo = Current == home ? homeZoom : 1; dirty = true; then();
     }
 
