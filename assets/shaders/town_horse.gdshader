@@ -26,7 +26,7 @@ void fragment() {
 	int kind = v_kind; vec3 col = COLOR.rgb * COLOR.rgb; float see = UV.y, metal = 0.0, rough = 0.62, silk = 0.18, shine_ = 0.22; vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, thin = vec3(0.0);
 	if (kind < 2) {
 		// Short hair: it lies along the body, and is a little darker where one looks into it.
-		float far = smoothstep(0.02, 0.004, fwidth(v_at.y)), a = texture(noise, v_at.zy * vec2(2.3, 7.0) + v_at.x * 3.0).r, b = texture(noise, v_at.zy * vec2(9.0, 31.0) + v_at.x * 11.0).r; col *= 0.80 * coat * (0.97 + 0.05 * a) * (1.0 + (b - 0.5) * 0.045 * far); thin = vec3(0.30, 0.13, 0.10) * 0.35;
+		float far = smoothstep(0.02, 0.004, fwidth(v_at.y)), a = texture(noise, v_at.zy * vec2(2.3, 7.0) + v_at.x * 3.0).r, b = texture(noise, v_at.zy * vec2(9.0, 31.0) + v_at.x * 11.0).r; col *= 0.80 * coat * (0.97 + 0.05 * a) * (1.0 + (b - 0.5) * 0.045 * far); thin = vec3(0.24, 0.19, 0.16) * 0.35;
 		if (kind == 1) { rough = 0.50; silk = 0.10; }
 	} else if (kind == 2) {
 		float a = texture(noise, vec2(UV.x * 0.71, v_at.y * 0.35)).r, b = texture(noise, vec2(UV.x * 2.3 + 0.4, v_at.y * 0.8)).r, lock = a * 0.6 + b * 0.4; vec3 across = normalize(cross(up, NORMAL) + vec3(1e-4)); NORMAL = normalize(NORMAL + across * (lock - 0.5) * 1.1);

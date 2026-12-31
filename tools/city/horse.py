@@ -13,13 +13,12 @@ import math
 import os
 import random
 
-import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from scipy.interpolate import CubicSpline, PchipInterpolator
-from skimage.measure import marching_cubes
+from scipy.spatial import ConvexHull
 
 from kit import OUT
 
@@ -235,6 +234,42 @@ def slope(p, h=.0022):
     return g / np.maximum(np.linalg.norm(g, axis=1)[:, None], 1e-9)
 
 
+def net(v, step):
+    """The surface where the values pass zero, less than zero inside: a point in every cell it runs through, in the middle of where it cuts the edges, and a square round every edge it cuts."""
+    inside = v < 0
+    corners = [(i, j, k) for i in (0, 1) for j in (0, 1) for k in (0, 1)]
+    part = lambda a, c: a[tuple(slice(o, n - 1 + o) for o, n in zip(c, a.shape))]
+    count = sum(part(inside, c).astype(np.int8) for c in corners)
+    cells = np.argwhere((count > 0) & (count < 8))
+    at = [v[tuple((cells + c).T)].astype(float) for c in corners]
+    p, m = np.zeros((len(cells), 3)), np.zeros(len(cells))
+    for a in range(8):
+        for b in range(a + 1, 8):
+            way = np.subtract(corners[b], corners[a])
+            if np.abs(way).sum() != 1:
+                continue
+            cut = (at[a] < 0) != (at[b] < 0)
+            t = at[a][cut] / (at[a][cut] - at[b][cut])
+            p[cut] += A(corners[a]) + way * t[:, None]
+            m[cut] += 1
+    number = np.full(count.shape, -1)
+    number[tuple(cells.T)] = np.arange(len(cells))
+    f = []
+    for d in range(3):
+        one = np.eye(3, dtype=int)
+        ends = [slice(None)] * 3, [slice(None)] * 3
+        ends[0][d], ends[1][d] = slice(0, -1), slice(1, None)
+        e = np.argwhere(inside[tuple(ends[0])] != inside[tuple(ends[1])])
+        u, w = one[(d + 1) % 3], one[(d + 2) % 3]
+        e = e[np.all((e * (u + w) >= u + w) & ((e < count.shape) | (one[d] > 0)), 1)]
+        q = np.stack([number[tuple((e - o).T)] for o in (0 * u, u, u + w, w)], 1)
+        out = inside[tuple(e.T)]                                        # the square looks from the inside to the outside
+        q[~out] = q[~out][:, ::-1]
+        q = q[(q >= 0).all(1)]
+        f += [q[:, [0, 1, 2]], q[:, [0, 2, 3]]]
+    return (cells + p / m[:, None]) * step, np.concatenate(f)
+
+
 def skin(lo, hi, step, keep):
     """The surface of the field in a box, as triangles."""
     lo, hi = A(lo, float), A(hi, float)
@@ -245,7 +280,7 @@ def skin(lo, hi, step, keep):
     for i, v in enumerate(x):
         half[i] = field(np.stack([np.full(Y.size, v), Y.ravel(), Z.ravel()], 1)).reshape(Y.shape)
     full = np.concatenate([half[:0:-1], half])
-    v, f, _, _ = marching_cubes(full, 0, spacing=(step,) * 3)
+    v, f = net(full, step)
     v += A([-x[-1], lo[1], lo[2]])
     ok = keep(v)
     f = f[ok[f].all(1)]
@@ -423,6 +458,20 @@ def hoop(mid, u, v, a0, a1, n, reach=.6):
     return out_from(mid, np.cos(a)[:, None] * A(u, float) + np.sin(a)[:, None] * A(v, float), reach)
 
 
+def taut(mid, u, v, p, n):
+    """A closed strap goes straight over hollows."""
+    u, v = A(u, float) / np.linalg.norm(u), A(v, float)
+    q = np.stack([(p - mid) @ u, (p - mid) @ v], 1)
+    a, b = q[ConvexHull(q).simplices].transpose(1, 0, 2)
+    way = q / np.linalg.norm(q, axis=1)[:, None]
+    cross = lambda s, t: s[..., 0] * t[..., 1] - s[..., 1] * t[..., 0]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        d = cross(a, b - a) / cross(way[:, None], b - a)                 # how far it is to every edge of the hull
+    r = np.where(d > 0, d, np.inf).min(1)
+    out = np.outer(way[:, 0], u) + np.outer(way[:, 1], v)
+    return mid + out * r[:, None], np.where((r - np.linalg.norm(q, axis=1) > .004)[:, None], out, n)
+
+
 def even(p, n):
     """The same line with points at equal distances."""
     p = A(p, float)
@@ -548,11 +597,13 @@ def mane(h):
         path = lay([root, H(x * 1.5, .085, .06), H(x * 1.6 + q.uniform(-.010, .010), .080, .14), H(x * 1.0 + q.uniform(-.018, .018), .070, .20 + q.uniform(-.03, .06))], 7, .007 + .005 * (i % 2))[0]
         h.lock(path, slope(path), .0125, .006, MANE * q.uniform(.82, 1), None, q.random() * 7)
     for e in (1, -1):                                                  # hair behind the fetlocks
-        for z in (.425, -.722):
-            for i in range(4):
-                x = e * .150 + (i - 1.5) * .011
-                path = A([(x, .222, z + .012), (x, .195, z - .006), (x, .165, z + .002), (x, .135, z + .024)])
-                h.lock(path, [(0, .3, -1)] * 4, .010, .006, MANE * .80, None, q.random() * 7)
+        for z, bone in ((.408, 9), (-.742, 17)):                       # it lies on the leg and goes with the foot
+            for i in range(5):
+                x = e * (.150 + (i - 2) * .009)
+                path, out = lay([(x, .232, z), (x, .204, z - .004), (x, .176 + .004 * abs(i - 2), z)], 4, .003)
+                w = np.zeros((16, len(BONES)))
+                w[:, bone + (0 if e > 0 else 4)] = 1
+                h.lock(path, out, .0085, .005, MANE * .84, w, q.random() * 7)
 
 
 def tail(h):
@@ -617,8 +668,6 @@ def harness(h):
         h.strap(k, m, .020, plain)                                     # down the cheek
         for t, r in ((5, .022), (13, .017)):
             h.stud(k[t] + m[t] * .006, m[t], r, GILT)
-        k, m = lay([H(e * .055, .040, -.045), H(e * .088, -.040, -.020), H(e * .088, -.110, .020), H(e * .050, -.175, .070), H(0, -.195, .085)], 12)
-        h.strap(k, m, .016, plain)                                     # below the throat
         bit = lay([H(e * .062, -.044, .492), H(e * .062, -.044, .493)], 2)
         c, m = bit[0][0] + bit[1][0] * .008, bit[1][0]
         u = np.cross(m, HA)
@@ -639,6 +688,8 @@ def harness(h):
         w[:, 1] = (1 - w[:, 3]) * (1 - k)
         w[:, 0] = 1 - w[:, 3] - w[:, 1]
         h.tube(rein, .0055, LEATHER * .8, HIDE, 5, np.repeat(w, 5, 0))
+    p, n = taut(H(0, -.03, .03), A([0, 1., .10]), [1, 0, 0], *hoop(H(0, -.03, .03), A([0, 1., .10]), [1, 0, 0], -180, 180, 28))
+    h.strap(p, n, .016, plain)                                         # behind the ears and below the throat
     top = lay([H(0, .10, .070), H(0.001, .10, .071)], 2)
     h.stud(top[0][0] + top[1][0] * .006, top[1][0], .024, GILT, n=12)
     # ---- the collar over the breast, with a plate in the shape of a pyramid
@@ -659,8 +710,8 @@ def harness(h):
             v = [c[a], c[b], c[b] - d * .012, c[a] - d * .012]
             f = [(0, 1, 2), (0, 2, 3)]
             h.put(v, [o] * 4, f if np.cross(v[1] - v[0], v[2] - v[0]) @ o > 0 else [(0, 2, 1), (0, 3, 2)], tone, GOLD)
-    p, n = hoop((0, 1.40, .47), A([0, .97, -.24]), [1, 0, 0], -148, 148, 21)
-    h.strap(p, n, .032, edge(), .008)                                  # over the withers, it carries the collar
+    p, n = hoop((0, 1.40, .47), A([0, .97, -.24]), [1, 0, 0], -127, 127, 21)
+    h.strap(p, n, .032, edge(), .008)                                  # over the withers, it carries the collar and ends below its edge
     # ---- the cloth on the back in the colors of the House, the girth over it and the rings for the reins
     def cloth(z, wide, bands, thick, a=128, k=33):
         p, n = hoop((0, 1.20, z), A([0, 1., 0]), [1, 0, 0], -a, a, k)
@@ -685,10 +736,11 @@ def harness(h):
         c, u = base[0][0] + base[1][0] * .040, base[1][0]
         h.tube([c + (u * math.cos(i * math.tau / 12) + A([e * .8, -.3, 0]) * math.sin(i * math.tau / 12)) * .026 for i in range(13)], .0055, GILT, GOLD, 5)
         # ---- the traces, back to the chariot
-        k, m = lay([(e * .27, 1.205, .32), (e * .28, 1.19, .24), (e * .30, 1.17, .10), (e * .30, 1.15, -.15), (e * .29, 1.13, -.40), (e * .27, 1.10, -.62)], 14)
-        far = m[-1] + A([0, 0, -.6])
-        k, m = np.concatenate([k, [k[-1] + A([e * .015, -.01, -.16]), A([e * .30, 1.05, -1.22])]]), np.concatenate([m, [far, A([e, 0, 0])]])
-        w = np.zeros((32, len(BONES)))
+        # They lie on the ribs as far as the girth and then hang free, clear of the thighs, to the bar of the chariot (Props.Chariot).
+        k, m = lay([(e * .27, 1.205, .32), (e * .28, 1.195, .24), (e * .29, 1.185, .16)], 5, .004)
+        k = even(np.concatenate([k, [(e * .312, 1.168, 0), (e * .335, 1.13, -.25), (e * .340, 1.075, -.62), (e * .340, 1.02, -.98), (e * .340, .972, -1.27)]]), 18)
+        m = np.where(k[:, 2:] > .10, slope(k), A([e, 0, 0]))
+        w = np.zeros((36, len(BONES)))
         w[:, 0] = 1
         h.strap(k, m, .030, plain, .010, w=w)
     p, n = lay([(0, 1.62, .10), (0, 1.62, -.20), (0, 1.66, -.45), (0, 1.58, -.68), (0, 1.47, -.78)], 14)
@@ -719,10 +771,11 @@ def make(body=6800, head=5600, quick=False):
 def shade(h):
     """How much of the sky every point sees."""
     p, n, f = np.concatenate(h.p), np.concatenate(h.n), np.concatenate(h.f)
-    tree = BVHTree.FromPolygons(p.tolist(), f.tolist())
-    rays = [(math.sqrt(u) * math.cos(a), math.sqrt(u) * math.sin(a), math.sqrt(1 - u)) for u, a in (((i + .5) / 28, i * 2.39996) for i in range(28))]
-    out = np.ones(len(p))
     k = np.concatenate(h.k)
+    body = k[f[:, 0]] < HAIR                                             # straps are so near to the coat that they would leave dark smudges on it
+    tree, bare = (BVHTree.FromPolygons(p.tolist(), q.tolist()) for q in (f, f[body | np.isin(k[f[:, 0]], (HAIR, HORN, EYE))]))
+    rays = [(math.sqrt(u) * math.cos(a), math.sqrt(u) * math.sin(a), math.sqrt(1 - u)) for u, a in (((i + .5) / 96, i * 2.39996) for i in range(96))]
+    out = np.ones(len(p))
     for i in range(len(p)):
         if k[i] == PLUME:
             continue
@@ -732,10 +785,16 @@ def shade(h):
         s = Vector(p[i]) + m * .009
         lost = 0.0
         for x, y, z in rays:
-            hit = tree.ray_cast(s, t * x + b * y + m * z, .40)
+            hit = (bare if k[i] < HAIR else tree).ray_cast(s, t * x + b * y + m * z, .40)
             if hit[0] is not None:
                 lost += 1 - (hit[3] / .40) ** .7
         out[i] = max(.10, 1 - lost / len(rays) * 1.1)
+    e = np.concatenate([f[body][:, [0, 1]], f[body][:, [1, 2]], f[body][:, [2, 0]]])
+    e = np.concatenate([e, e[:, ::-1]])
+    n = np.maximum(np.bincount(e[:, 0], minlength=len(p)), 1)
+    for _ in range(3):                                                   # and the coat gets the mean of its neighbors
+        near = np.bincount(e[:, 0], out[e[:, 1]], len(p)) / n
+        out = np.where((k < HAIR) & (near > 0), (out + near) / 2, out)
     return out
 
 
