@@ -62,7 +62,7 @@ One picture for each province. The subject stands in the middle band, so that a 
 - `senate_1` the white funnel of ten levels from inside, hundreds of Senators, a speaker on the podium in the light; `senate_2` the white bowl of the Senate in its park, Earth behind it
 - `ceremony` a White sets the laurel on somebody who kneels, on the steps before the columns, in the light of the morning
 - `treaty` a red and a white party at a long dark table, candles, the sealed paper in front, evening in the windows
-- `bribe` a Gold holds out a small chest full of gold, a Silver seen from behind reaches into it, the lights of a city behind
+- `bribe` a Gold holds out a small chest full of gold, another one seen from behind reaches into it, the lights of a city behind
 - `guest` somebody comes down the ramp of a shuttle at night between two rows of guards
 - `gala` forty candelabra, one staircase, and somebody at the top of it
 - `drama` the opera: a painted town in flames, one voice, and a dark hall

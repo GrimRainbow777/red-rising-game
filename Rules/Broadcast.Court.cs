@@ -125,7 +125,7 @@ Rise, said {A} | And {Who} rose, a little too quickly for somebody without a nam
 {A} opens the side door | {Who} came in through it and now sits at the table. The people who came through the front door are counting the spoons.
 Everybody wants to be {who} | At least in the kitchens. A nobody has become somebody at {A}, and tonight ten thousand nobodies are practicing how to kneel.
 
-[oath refused] Circuit kneel pell 34 | {who} is sent away
+[oath refused] Circuit throne pell 34 | {who} is sent away
 @ours loved
 {A} has standards | {Who} knelt very nicely. But a great House is no waiting room, and {A} said so with perfect manners.
 @ours

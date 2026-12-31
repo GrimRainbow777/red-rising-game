@@ -143,10 +143,10 @@ def only(lamp, objs):
     c = bpy.data.collections.new("only"); [c.objects.link(o) for o in objs]; lamp.light_linking.receiver_collection = c; return lamp
 
 def bribe(S, area):
-    """A Gold holds out a chest, seen over the shoulder of the Silver who takes it. Gives back where the chest is, and how it is turned."""
+    """A Gold holds out a chest, seen over the shoulder of whoever takes it. In all these stories that is a Gold too. Gives back where the chest is, and how it is turned."""
     turn = math.radians(18); hold = lambda m: Hand((m * .178, -.306, 1.166), (-m * .42, -1, .0), (-m * .45, 0, 1), 14, 0, (.55, .55, -1), 2)
     giver = Who("giver", "gold", 9102, True, 47, 2, "slick", "ash_gold", dict(dress="uniform", dress_opt=dict(cut="guard")), hold(1), hold(-1), turn=10, chin=-3, lean=2, gaze=(12, -2), cuff=("#1b1b1f", "gold"), long=("#17161a", "#2a1812", "gold"))
-    taker = Who("taker", "silver", 9203, False, 44, 1, "chignon", "silver", dict(dress="uniform", dress_opt=dict(cut="night", boards=False), pal=dict(cloth="#4a5666", lining="#20262e", accent="#c9d2dc", trim="silver")), None, Hand((-.04, -.46, 1.477), (.50, -.88, -.20), (0, -.15, -1), 18, 0, (.8, .2, -.6), 2), turn=-10, chin=-7, gaze=(0, -10), cuff=("#46525f", "silver"))
+    taker = Who("taker", "gold", 9203, False, 52, 1, "chignon", "gray_blond", dict(dress="uniform", dress_opt=dict(cut="night", boards=False), pal=dict(cloth="#4a5666", lining="#20262e", accent="#c9b98a", trim="gold")), None, Hand((-.04, -.46, 1.477), (.50, -.88, -.20), (0, -.15, -1), 18, 0, (.8, .2, -.6), 2), turn=-10, chin=-7, gaze=(0, -10), cuff=("#46525f", "gold"))
     a, at = stand(giver, -.10, 0, 0, 18, 1.03); b, _ = stand(taker, .47, -.82, -.02, 225, .97); wet = [o for o in a if o.get("wet")]
     # The headline of the HC covers the lower third and the presenter the left one: what the picture is about lies above and beside them.
     eye(S, (.20, -2.75, 1.60), (.02, 0, 1.375), 36, at((0, -.12, 1.62)), 3.2)
