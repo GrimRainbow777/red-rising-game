@@ -175,7 +175,7 @@ The cargo gets heavier | It is a miracle, and it began when {Me} put a guard bes
 Everybody takes a little | {Me} has found out who, and for how much, and at what time one should come by. We are all only people, as we Silvers like to say.
 {Me} joins the club | The cargo is still too light. But now it is too light for one more House, and everything is in order.
 
-[choice sect] Legions fleet harrow 24 | Raised together
+[choice sect] Legions ships harrow 24 | Raised together
 @first
 Nine Blues, one ship | {Me} has left them together. They finish each other's sentences. On the test flight nobody spoke at all, and they broke the record.
 A ship like a family | {Me} gave it to a crew that has never slept in separate rooms. Our Golds find it strange. It flies like a thought.

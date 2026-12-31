@@ -410,21 +410,21 @@ def duel_1():
     """Two razors meet in a shower of sparks."""
     ring(lambda x, y: y > 2 and abs(x) < y * 1.25); a, _ = fighter("gold_officer", -1.32, 0, 88, "e6e0d2", LUNGE, .3, (1, -.02, .34), (0, 0, 1), 1.2); b, _ = fighter("gold_officer_f", 1.12, .06, -86, "15151b", PARRY, .7, (-.62, -.05, .78), (-1, 0, .2), 1.15); hit = (.20, -.02, 1.86)
     ball(*hit, .014, plain("hit", "fff6e0", 1, 0, 120), 1, 10); burst(hit, 190, 34, .95, 3); point(hit[0], hit[1] - .1, hit[2], "ffd8a0", 70, .05)
-    lamps_over(); air(.010, "ffe8cc", (-11, 11, -7, 22, 0, 16), .45); eye((.15, -5.6, 1.0), (.10, 0, 1.42), 50)
+    lamps_over(); air(.010, "ffe8cc", (-11, 11, -7, 22, 0, 16), .45); eye((.15, -5.6, 1.15), (-.20, 0, 1.16), 63)      # both beside whoever presents, who stands at the left, and above the words
 def duel_2():
     """One is on a knee and still holds the other off."""
     ring(lambda x, y: y > 2 and abs(x - y * .35) < y * 1.3); a, _ = fighter("gold_officer", -.95, .10, 82, "6d1522", HIGH, .5, (.78, -.10, -.42), (0, 0, 1), 1.25); b, _ = fighter("gold_officer", 1.0, .0, -92, "dcd6c8", folk.P(lr=(1.42, 1.50, 0), ll=(-.04, 1.60, .9), drop=.435, al=(-.30, .55, .45, .1), ar=(1.95, .20, .65, .45), sp=(-.08, .10, 0, -.26)), .15, (-.72, -.08, .56), (0, 0, 1), 1.2); hit = (.36, -.02, 1.98); burst(hit, 110, 32, .6, 8); point(*hit, "ffd8a0", 24, .05)
-    lamps_over(-1); air(.012, "ffe8cc", (-11, 11, -7, 22, 0, 16), .45); eye((-1.6, -5.0, 1.15), (.08, 0, 1.45), 50)
+    lamps_over(-1); air(.012, "ffe8cc", (-11, 11, -7, 22, 0, 16), .45); eye((-1.6, -5.0, 1.25), (-.22, 0, 1.16), 63)
 def lamps_over(side=1):
     spot((side * 3.4, -1.6, 12), (0, 0, .8), 30, "ffe9c4", 11000, .35, .6); spot((-side * 7, 6.5, 11), (0, 0, 1), 26, "9fbcff", 14000, .4, .5); spot((side * 6, 7.5, 11), (0, 0, 1), 24, "ffcf90", 9000, .4, .5); area((0, 12, 15), (0, 16, 4), 26, 6, "ffd8a8", 1500); world("2a2a38", .22)
 def circuit():
     """The ring from above, before the first blow."""
     ring(lambda x, y: y > -6); kit.light(owner="d8a83c", cloth="6d1522", charge="d8a83c")
-    for x, yaw, f, t, o in ((-2.6, 90, "gold_officer", "e6e0d2", .3), (2.6, -90, "gold_officer_f", "15151b", .7)): salute = folk.P(ar=(.95, .10, 1.45, .35), al=(.05, .10, .2, .1)); fighter(f, x, 0, yaw, t, salute, o, (.05, 0, 1), (1 if x < 0 else -1, 0, 0), 1.2)
-    folk.stand("white_m", 0, 5.6, 0, 0, "f1ede2", "calls", .4); [folk.stand("violet_f", e * 6.4, 6.6, 0, e * -30, "a24f8e", "bears", .4) for e in (-1, 1)]
+    for x, yaw, f, t, o in ((-1.5, 90, "gold_officer", "e6e0d2", .3), (1.5, -90, "gold_officer_f", "15151b", .7)): salute = folk.P(ar=(.95, .10, 1.45, .35), al=(.05, .10, .2, .1)); fighter(f, x, 0, yaw, t, salute, o, (.05, 0, 1), (1 if x < 0 else -1, 0, 0), 1.2)
+    folk.stand("white_m", .75, 5.6, 0, 0, "f1ede2", "calls", .4); [folk.stand("violet_f", e * 6.4, 6.6, 0, e * -30, "a24f8e", "bears", .4) for e in (-1, 1)]
     for k in range(-2, 3): a = k * .42; put("banner_long", math.sin(a) * 21.2, math.cos(a) * 21.2, 15.4, -math.degrees(a), .42)
     for k in range(10): a = math.tau * k / 10 + .3; spot((math.sin(a) * 9.5, math.cos(a) * 9.5, 17), (math.sin(a) * 1.5, math.cos(a) * 1.5, 0), 26, "ffe6c0", 5200, .3, .4)
-    spot((0, -4, 19), (0, 0, 0), 62, "fff0d8", 26000, .4, .5); area((0, 14, 17), (0, 17, 5), 30, 8, "ffd8a8", 3600); world("2a2a38", .22); air(.008, "ffe8cc", (-21, 21, -14, 21, 0, 18), .3); eye((-2.6, -12.8, 6.0), (.25, 3.4, 2.3), 58)
+    spot((0, -4, 19), (0, 0, 0), 62, "fff0d8", 26000, .4, .5); area((0, 14, 17), (0, 17, 5), 30, 8, "ffd8a8", 3600); world("2a2a38", .22); air(.008, "ffe8cc", (-21, 21, -14, 21, 0, 18), .3); eye((-1.6, -11.6, 4.4), (-.55, 0, 1.16), 52)      # whoever presents stands at the left and the words lie at the bottom: the two are above and to the right of that
 
 def shard(x, y, z, sx, sy, sz, mat, d):
     """A piece of a broken wall, with flat sides and sharp edges where it broke."""
@@ -791,6 +791,28 @@ def uprising_2():
     red = flat("banner", "9a1a20", .85, weave=1.4, wear=.3, through=.4); n, m = 40, 12; v = [(-3.3 + 6.6 * i / n, 9.0 + .16 * math.sin(i * .55), 2.95 + 1.35 * j / m - .16 * math.sin(math.pi * i / n) + .03 * math.sin(i * .9 + j)) for j in range(m + 1) for i in range(n + 1)]; solid("banner", v, [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(m) for i in range(n)], red, True); [lathe_between((x, 9.0, .9), (x, 9.0, 4.5), .03, wood) for x in (-3.32, 3.32)]
     sparks(170, (-6, 6), (4, 60), (2.2, 12), "ffb050", 26, .035); sky("0a0e1e", "4a2420", None, clouds=.6, cloud="6a3428", shade="14121e", power=.5); area((-5, -6, 6), (0, 4, 1.4), 6, 5, "7a94d0", 420); smoke(0, 40, 0, 26, 9, .012, "a07a68", 9); air(.0085, "f0c0a0", (-30, 30, -10, 180, 0, 60), .45); eye((.05, -1.9, 1.38), (.02, 9, 2.75), 56)
 
+def ash():
+    """A day on which it rains ash over the low streets, and somebody has hung out the washing all the same."""
+    kit.light(awake=.10, dirt=1.6, power=.25, lamp="ffc890"); slab(-40, 40, -12, 190, 0, "paving", "9a958e", 1.0); line = flat("wire", "1a1816", .6)
+    for j in range(5): [put(("tenement_a", "tenement_b", "tenement_c", "tenement_d")[(j + (e > 0) * 2) % 4], e * (15.5 + .5 * (j % 2)), 13 + j * 29, 0, -e * 90, .92, ("9a8c80", "8c8078", "a2968a")[j % 3]) for e in (-1, 1)]
+    put("stacks", 5, 172, 0, 0, 1.2); put("headframe", -14, 150, 0, 0, 1.1); put("fort_gate", 0, 146, 0, 0, 1.0, "8a8680"); smoke(4, 160, 20, 50, 80, .05, "4a4644", 5, (.25, 0), 1.0)
+    # The washing: sheets and shirts on two lines across the street, gray already on their upper edges.
+    def wash(x, y, z, wide, high, tint, shirt=False):
+        n, m = 16, 12; k = dice.uniform(0, 6); v = []
+        for j in range(m + 1):
+            for i in range(n + 1): u, h = i / n - .5, j / m; w = wide * (1 if not shirt or h < .34 else .60); v.append((x + u * w, y + .10 * h * math.sin(u * 7 + k) + .16 * h * h, z - .035 * math.cos(u * math.pi) - high * h * (1 if not shirt or h > .34 or abs(u) < .30 else .92) - .02 * h * math.sin(u * 11 + k)))
+        o = solid("wash", v, [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(m) for i in range(n)], flat("wash" + tint, tint, .9, wear=.35, through=.35), True)
+    for y, z, items in ((7.6, 3.75, ((-.5, 1.5, 1.35, "c9c2b6", 0), (.85, .95, 1.0, "8a4a3a", 1), (2.05, .95, 1.05, "b4aca0", 1), (3.35, 1.3, 1.5, "a8a49c", 0), (4.5, .8, .9, "5f6a74", 1))), (13.5, 5.6, ((-3.6, 1.5, 1.5, "b0a89c", 0), (-1.9, 1.0, 1.1, "6a7078", 1), (.2, 1.6, 1.5, "c4bdb0", 0), (2.0, 1.0, 1.1, "9a6a4a", 1), (3.9, 1.5, 1.7, "aaa294", 0)))):
+        v = [(-8 + 16 * i / 30, y, z - .28 + .28 * (i / 15 - 1) ** 2 * 1.6 + d) for i in range(31) for d in (-.012, .012)]; solid("line", v, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(30)], line); [wash(x, y, z - .28 + .28 * ((x + 8) / 8 - 1) ** 2 * 1.6, w, h, c, bool(s)) for x, w, h, c, s in items]
+    # Those who have to go out all the same. Two of them carry a lamp by day.
+    lamp = folk.P(ll=(.34, .12, 0), lr=(-.28, .50, .4), ar=(.62, .16, .75, .1), al=(-.2, .08, .3, .1), sp=(.05, 0, 0, .16))
+    for f, x, y, yaw, c in (("red_woman", 1.75, 4.9, 12, "6e6660"), ("brown_m", -1.6, 9.5, -8, "5c5854")):
+        folk.stand(f, x, y, 0, yaw, c, lamp, .4); q, _ = hand(f, x, y, 0, yaw, lamp, .4); lantern(q.x, q.y - .02, q.z - .24, "ffb860", 60, .15, q.z, 16)
+    folk.stand("red_man", 3.0, 6.2, 0, 172, "6a625c", "walks", .7); folk.stand("child_m", .95, 5.3, 0, 20, "7a7068", folk.P(ll=(.30, .12, 0), lr=(-.24, .45, .4), al=(.75, .12, 1.0, .3), sp=(.04, 0, 0, -.22)), .2)
+    crowd("Red Brown Red Orange", -6, 6, 11, 60, 34, 0, 360, "walks walks hands walks waits", 0)
+    petals(1500, (-9, 9), (2.5, 30), (0, 10), "c8c4bc", .026); petals(420, (-3, 3), (.7, 4), (0, 3.4), "d8d4cc", .009); petals(700, (-7, 7), (2, 24), (.004, .02), "d0ccc4", .03)
+    sky("8e8c8a", "b4aaa0", None, clouds=.9, cloud="a8a4a0", shade="787676", power=2.3); area((-6, 0, 14), (1, 8, 1), 14, 10, "e4e4e6", 3200); smoke(0, 60, .06, 40, 14, .02, "a09a94", 9); air(.012, "c4beb8", (-30, 30, -10, 180, 0, 60), .3); eye((.05, -1.9, 1.5), (.02, 9, 2.75), 56)
+
 def rain_2():
     """Iron Rain over a city: they fall like burning stars, and the guns on the roofs answer."""
     kit.light(night=1, awake=.30, owner="b8902e", cloth="7d1d20", power=.9, dirt=.6); dark = flat("darksteel", "2a2e34", .45, .8, wear=.5)
@@ -882,6 +904,22 @@ def fleet_2():
     beam = plain("beam", "ffd8a8", 1, 0, 16); lathe_between(a, b, .42, beam, .42, 12); kit.comet(b, b - a, (b - a).length * 1.02, 2.6, "ffb070", 2.5, "beamglow"); point(b.x - 6, b.y - 26, b.z, "ffc890", 900000, 6); burst(b, 260, 14, 60, 9, fall=0, wide=40); fireball(66, 556, 34, 20, 3, 500000); fireball(190, 548, 44, 12, 5, 260000); fireball(262, 540, 14, 9, 6, 160000); smoke(110, 590, 30, 150, 70, .012, "5a5048", 8, (.4, 0), 1.0)
     fighters(10, 12, (-140, 170), (190, 700), (-90, 110), (.35, 1, .04), "6a6e78", "8c1f1f"); fighters(8, 15, (-120, 200), (240, 700), (-80, 100), (-.6, -1, .0), "c4c8d0", "323a4a"); salvo((-60, 262, 0), (130, 560, 40), 14, 20, .28, "ffb070", 3, .06); salvo((100, 540, 30), (-90, 240, 10), 14, 20, .28, "7fb8ff", 5, .06)
     eye((0, 0, 0), (0, 500, 4), 60); S.camera.data.clip_end = 20000
+
+def ships_1():
+    """A fleet in formation, all on one course, and nobody fights. No world is near, so that it can be on its way to any of them."""
+    kit.light(night=1); star((-.55, -.62, .56), power=5.5); space(.55, 1.3); c = Vector((112, 560, 14)); w = Vector((-.80, -.60, -.03)).normalized(); side = Vector((.60, -.80, 0)); up = Vector((0, 0, 1)); at = lambda a, b, h: c + w * a + side * b + up * h
+    for name, a, b, h, long in (("dreadnought", 0, 0, 0, 430), ("torchship", -190, -290, 60, 330), ("torchship", -420, 230, 70, 330), ("destroyer", 190, 90, -62, 130), ("destroyer", 170, -170, 34, 130), ("destroyer", 60, 150, -78, 130), ("destroyer", -520, -460, 130, 150), ("destroyer", -560, -170, 150, 150), ("corvette", 270, -30, 62, 60), ("corvette", 60, -120, 118, 60), ("corvette", -60, -60, 140, 60)): kit.ship(name, at(a, b, h), w, long, "9a9ea8", "2c3444", "d0a040", 1.2)
+    for a, b, h in ((330, 20, -10), (250, 130, 20), (90, 60, 110)):
+        for k in (-1, 0, 1): q = at(a - abs(k) * 13, b + k * 17, h); kit.ship("ripwing", q, w, 12, "9a9ea8", "2c3444", "d0a040", 1); jet(q - w * 5.4, w, 22, .66)
+    area((-260, 120, 220), tuple(c), 260, 160, "9fb4e8", 260000); eye((0, 0, 0), (0, 500, 4), 60); S.camera.data.clip_end = 20000
+
+def ships_2():
+    """The same fleet in line ahead: one great ship behind the other, far into the dark, with the small ones at their sides."""
+    kit.light(night=1); star((-.62, -.55, .56), power=5.5); space(.12, 1.3); w = Vector((-.40, -.91, -.07)).normalized(); side = Vector((.91, -.40, 0)); up = Vector((0, 0, 1)); c = Vector((36, 330, -4)); at = lambda a, b, h: c + w * a + side * b + up * h
+    for name, a, b, h, long in (("dreadnought", 0, 0, 0, 300), ("torchship", -330, 0, 26, 270), ("torchship", -640, 0, 44, 270), ("dreadnought", -1000, 0, 60, 330), ("torchship", -1420, 0, 84, 300), ("torchship", -1800, 0, 104, 300), ("destroyer", -60, -150, 52, 100), ("destroyer", -400, -190, 76, 120), ("destroyer", -800, -230, 110, 130), ("destroyer", -130, 104, -62, 100), ("destroyer", -470, 100, -78, 120), ("destroyer", -900, 120, -70, 130), ("corvette", 20, -76, 74, 40), ("corvette", 60, 60, -50, 36)): kit.ship(name, at(a, b, h), w, long, "9a9ea8", "2c3444", "d0a040", 1.2)
+    for a, b, h in ((-40, 60, 62), (-240, -90, 100)):
+        for k in (-1, 0, 1): q = at(a - abs(k) * 13, b + k * 17, h); kit.ship("ripwing", q, w, 12, "9a9ea8", "2c3444", "d0a040", 1); jet(q - w * 5.4, w, 22, .66)
+    area((-260, 60, 200), tuple(c), 260, 160, "9fb4e8", 260000); eye((0, 0, 0), (0, 500, 4), 60); S.camera.data.clip_end = 20000
 
 def rain_1():
     """Iron Rain, seen by those who have just jumped: thousands of lights that fall towards the dark side of a world."""

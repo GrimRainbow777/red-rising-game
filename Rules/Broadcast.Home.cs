@@ -242,7 +242,7 @@ Giants for {Me} | Another band has come down from the ice. The barracks have rai
 {Me} is building bigger beds | The Obsidians are here. They kneel when they see gold, and then I can look them in the eye.
 The ice sends its children | They have never seen a city. They have been given a flag of {Me}, an axe, and a wide space on the parade ground.
 
-[crew gone] Legions fleet harrow 30 | A captured ship flies home
+[crew gone] Legions ships harrow 30 | A captured ship flies home
 @
 One ship less for {Me} | It was a captured one. The Blues put out its lights and flew home. They left a note with the exact weight of the ship.
 Somebody took the flagpole too | A captured ship has left {Me} in the night. The crew had never unpacked, I am told. That is the sort of thing one should look into.
