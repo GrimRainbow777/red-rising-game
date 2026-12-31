@@ -29,6 +29,7 @@ const vec3 PLAINS[7] = vec3[7](vec3(0.42, 0.36, 0.27), vec3(0.09, 0.055, 0.035),
 #ifdef ACTOR
 // The leads of a film are drawn one by one, and Actor.cs says how each of them holds every limb.
 uniform vec3 leg_l = vec3(0.0); uniform vec3 leg_r = vec3(0.0); uniform vec4 arm_l = vec4(0.0); uniform vec4 arm_r = vec4(0.0); uniform vec4 spine = vec4(0.0); uniform float drop = 0.0; uniform float self = 0.5; uniform vec4 paint : source_color = vec4(1.0);
+uniform vec2 palm = vec2(0.0); uniform vec2 smear = vec2(0.0); varying vec4 v_rest;   // how the hands turn around the wrist, the war paint (see Actor.Smear), and where a point is when the body stands still
 #endif
 void bend_x(inout vec3 v, inout vec3 n, vec3 p, float a) { float s = sin(a), c = cos(a); v -= p; v = vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c) + p; n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c); }
 void bend_y(inout vec3 v, inout vec3 n, vec3 p, float a) { float s = sin(a), c = cos(a); v -= p; v = vec3(v.x * c + v.z * s, v.y, v.z * c - v.x * s) + p; n = vec3(n.x * c + n.z * s, n.y, n.z * c - n.x * s); }
@@ -83,11 +84,17 @@ void vertex() {
 	L = leg_l; R = leg_r; l = arm_l; r = arm_r; lean = spine.x; twist = spine.y; look = spine.z; nod = spine.w; down = drop; holds = false; sits = 0.0; flies = 0.0;
 #endif
 	float hip = 0.93 * K, knee = 0.49 * K; vec3 body = vec3(0.0, hip, 0.0);
+#ifdef ACTOR
+	v_rest = vec4(v / K, limb == 3 ? -n.x : -1.0);
+#endif
 	if (limb == 1 || limb == 2) {
 		vec3 g = limb == 1 ? L : R; float low = smoothstep(knee + 0.08 * K, knee - 0.08 * K, v.y), sole = smoothstep(0.15 * K, 0.07 * K, v.y);
 		bend_x(v, n, vec3(0.0, 0.075 * K, 0.0), (g.z + (g.x - g.y) * 0.9 * (1.0 - flies)) * sole); bend_x(v, n, vec3(0.0, knee, 0.0), g.y * low); bend_x(v, n, body, -g.x * smoothstep(hip + 0.06 * K, hip - 0.10 * K, v.y + step(v.y, hip - 0.1) * -1.0));
 	} else if (limb == 3 || limb == 4) {
 		vec4 a = limb == 3 ? l : r; float e = limb == 3 ? 1.0 : -1.0, low = smoothstep(1.215 * K, 1.105 * K, v.y); vec3 elbow = vec3(e * (part * K + 0.035 * K), 1.16 * K, 0.0), top = vec3(e * part * K, 1.44 * K, 0.0);
+#ifdef ACTOR
+		bend_y(v, n, vec3(elbow.x, 0.0, 0.01 * K), e * (e > 0.0 ? palm.x : palm.y) * smoothstep(1.02 * K, 0.90 * K, v.y));
+#endif
 		bend_x(v, n, elbow, -a.z * low); bend_y(v, n, elbow, -e * a.w * low); bend_z(v, n, top, e * a.y); bend_x(v, n, top, -a.x);
 	} else if (limb == 6) {
 		// Skirts and coats lie over both legs: in front over the one that leads, behind over the one that trails.
@@ -153,6 +160,18 @@ void fragment() {
 	else { silk = 0.15; float weave = texture(noise, p * 21.0).r; col *= 0.96 + 0.08 * weave; }
 	if (v_wear > 0.05 && (kind < 2 || kind == 5 || kind == 9 || kind == 13)) { float d = texture(noise, p * vec2(0.9, 0.55) + v_seed * 7.0).r * 0.5 + texture(noise, p.yx * 2.3 + v_seed * 3.0).r * 0.5; col = mix(col, land * 0.30 + 0.012, v_wear * smoothstep(0.30, 0.85, d + 0.30 * smoothstep(0.75, 0.0, p.y)) * 0.42); rough = max(rough, 0.7); }
 	if (v_hot > 0.5) light += vec3(0.45, 0.75, 1.0) * 3.0;
+#ifdef ACTOR
+	if (smear.x > 0.0 && v_rest.w > 0.0 && v_rest.y < 0.96) {
+		// Across the palm runs the wet line of the iron, and when the hand has closed on it, the whole palm is red.
+		vec2 q = vec2(v_rest.z - 0.01, v_rest.y - 0.855); float grain = texture(noise, q * 7.0).r - 0.5, line = smoothstep(0.013, 0.008, abs(q.y + 0.18 * q.x) + grain * 0.010) * step(q.x, mix(-0.07, 0.07, min(smear.x, 1.0)));
+		float all = smoothstep(0.0, 0.12, (smear.x - 1.0) * 1.35 - length(q / vec2(0.055, 0.105)) + grain * 0.9), red = max(line, all) * smoothstep(0.05, 0.30, v_rest.w); col = mix(col, vec3(0.20, 0.004, 0.005), red); metal *= 1.0 - red; rough = mix(rough, 0.34, red);
+	}
+	if (smear.y > 0.0 && kind == 7) {
+		// Three fingers on the left cheek, from the bone to the jaw. The eyes and the mouth stay free.
+		float u = (p.x + 0.22 * p.y - 0.015) / 0.0145, grain = texture(noise, p * vec2(9.0, 4.0)).r - 0.5, finger = floor(u), off = abs(fract(u) - 0.5) + grain * 0.34, high = -0.004 - 0.006 * abs(finger - 1.0);
+		float red = smoothstep(0.40, 0.30, off) * step(-0.5, finger) * step(finger, 2.5) * smoothstep(high, high - 0.008, p.y + grain * 0.02) * smoothstep(-0.078, -0.060, p.y + 0.006 * finger - 0.016 * step(finger, 0.5) + grain * 0.03) * smear.y; col = mix(col, vec3(0.20, 0.004, 0.005), red * 0.92); rough = mix(rough, 0.40, red);
+	}
+#endif
 	vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, e = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz; float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = col; METALLIC = metal; ROUGHNESS = rough; SPECULAR = kind == 2 || kind == 7 ? 0.18 : 0.35; IRRADIANCE = vec4(around(n) * 1.3, 1.0); vec3 m = mirror_sky(reflect(-e, n), rough); RADIANCE = vec4(min(m, vec3(1.6)) * max(metal, 0.25), 1.0);
 	EMISSION = light + col * around(n) * edge * silk * 1.2 + mix(lamp_tint, vec3(1.0), 0.22) * ((col + 0.012) * (0.70 + 0.30 * n.y) * max(night * NIGHT_LIGHT, gloom * CAVE_LIGHT) + edge * 0.10 * max(night, gloom));
