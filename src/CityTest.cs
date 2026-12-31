@@ -21,4 +21,45 @@ public static class CityMap4Test
         GD.Print($"plan {p.Region} {p.Info.Name}: {p.Blocks.Count} blocks, {p.Streets.Count} streets, {p.Roofs.Count} houses, {p.Things.Sum(t => t.Value.Count)} things, {p.Bridges.Count} bridges, spots {string.Join(' ', p.Spots.Select(s => s.Zone))}"); return img;
     }
 }
+
+/// <summary>
+/// The hand in a city, for tests of the camera.
+/// city track FILE|off (writes the camera and the pointer of every frame) | city pull X Y X2 Y2 FRAMES [Right|Middle] [HOLD] (a drag of even speed that rests for so many frames before it lets go)
+/// </summary>
+public sealed partial class CityHand4Test : Node
+{
+    CityStage stage = null!; StreamWriter? file; Vector2 at; int buttons; double t; static CityHand4Test? one;
+    static float F(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
+    async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
+    public static async Task Do(string[] a, CityStage stage)
+    {
+        if (one == null || !IsInstanceValid(one)) { one = new CityHand4Test { stage = stage, ProcessPriority = 1000 }; stage.AddChild(one); } var me = one;
+        switch (a[1])
+        {
+            case "track": me.file?.Dispose(); me.file = a[2] == "off" ? null : new(a[2]); me.t = 0; me.file?.WriteLine("t dt mx my buttons ex ey ez rx ry rz ux uy uz bx by bz fov onx onz az down away tox toz toaz todown toaway floor top wide high gx gy gz"); break;
+            case "pull": await me.Pull(new(F(a[2]), F(a[3])), new(F(a[4]), F(a[5])), int.Parse(a[6]), a.Length > 7 ? Enum.Parse<MouseButton>(a[7]) : MouseButton.Left, a.Length > 8 ? int.Parse(a[8]) : 0); break;
+        }
+    }
+    static MouseButtonMask Mask(MouseButton b) => b switch { MouseButton.Left => MouseButtonMask.Left, MouseButton.Right => MouseButtonMask.Right, _ => MouseButtonMask.Middle };
+    MouseButtonMask down;
+    void Press(MouseButton b, bool on, Vector2 p) { down = on ? down | Mask(b) : down & ~Mask(b); Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = b, Pressed = on, ButtonMask = down }); }
+    void Go(Vector2 p, Vector2 was) => Input.ParseInputEvent(new InputEventMouseMotion { Position = p, GlobalPosition = p, Relative = p - was, ButtonMask = down });
+    async Task Pull(Vector2 from, Vector2 to, int n, MouseButton b, int hold) { Go(from, from); await Frames(1); Press(b, true, from); await Frames(1); var was = from; for (int i = 1; i <= n; i++) { var p = from.Lerp(to, i / (float)n); Go(p, was); was = p; await Frames(1); } await Frames(hold); Press(b, false, to); await Frames(1); }
+
+    public override void _Input(InputEvent e) { if (e is InputEventMouse m) at = m.Position; if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle } b) { int bit = 1 << (int)b.ButtonIndex; buttons = b.Pressed ? buttons | bit : buttons & ~bit; if (b.Pressed) held = See(at) ?? default; } }
+    Vector3 held;
+    /// <summary>What is seen at a point of the picture: ground or roof, by going along the ray in small steps.</summary>
+    Vector3? See(Vector2 p)
+    {
+        if (stage.Eye is not { } cam) return null; var from = cam.Position; var d = Ray(cam.Basis, cam.Fov, p, stage.Size); bool In(float x) { var q = from + d * x; return q.Y < cam.Top(new(q.X, q.Z)); } float was = 0; for (float x = 1; x < 9000; x += Math.Max(.3f, x * .002f)) { if (In(x)) { for (int i = 0; i < 20; i++) { float mid = (was + x) / 2; if (In(mid)) x = mid; else was = mid; } return from + d * x; } was = x; } return null;
+    }
+    static Vector3 Ray(Basis b, float fov, Vector2 p, Vector2 size) { float k = 2 * MathF.Tan(Mathf.DegToRad(fov) / 2) / size.Y; return (b * new Vector3((p.X - size.X / 2) * k, (size.Y / 2 - p.Y) * k, -1)).Normalized(); }
+    public override void _Process(double delta)
+    {
+        if (file == null || stage.Eye is not { } cam) return; t += delta; var p = cam.Position; var b = cam.Basis; var (now, want) = cam.State4Test; var q = new Vector2(p.X, p.Z);
+        float[] all = [(float)t, (float)delta, at.X, at.Y, buttons, p.X, p.Y, p.Z, b.X.X, b.X.Y, b.X.Z, b.Y.X, b.Y.Y, b.Y.Z, b.Z.X, b.Z.Y, b.Z.Z, cam.Fov, now.On.X, now.On.Y, now.Az, now.Down, now.Away, want.On.X, want.On.Y, want.Az, want.Down, want.Away, cam.Floor(q), cam.Top(q), stage.Size.X, stage.Size.Y, held.X, held.Y, held.Z];
+        file.WriteLine(string.Join(' ', all.Select(x => x.ToString("G9", System.Globalization.CultureInfo.InvariantCulture))));
+    }
+    public override void _ExitTree() => file?.Dispose();
+}
 #endif
