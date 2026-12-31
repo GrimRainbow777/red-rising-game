@@ -14,7 +14,7 @@ namespace RedRising;
 public partial class Pyramid : Control
 {
     /// <summary>What the pyramid knows of one of the six.</summary>
-    public readonly record struct Stone(float Loyalty, Obedience State, string Tip, bool Planned);
+    public readonly record struct Stone(float Loyalty, Obedience State, string Tip);
     /// <summary>Those who play no part of their own in the match, and who they are.</summary>
     static readonly (string Name, string Text)[] silent =
     [
@@ -42,7 +42,8 @@ public partial class Pyramid : Control
         }
     }
     public override void _Ready() { if (stones.Any(s => old[s.Key].State != s.Value.State)) { change = 0; var t = CreateTween(); t.TweenInterval(.15f); t.TweenMethod(Callable.From((float x) => { change = x; QueueRedraw(); }), 0f, 1f, .7f).SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out); } }
-    void Point(string name) { over = name; QueueRedraw(); }
+    /// <summary>Lights up one stone, or none. The lines below the pyramid do it too.</summary>
+    public void Point(string name) { over = name; QueueRedraw(); }
 
     // ------------------------------------------------------------ the plan, made once
 
@@ -101,7 +102,8 @@ public partial class Pyramid : Control
         if (rising <= 0) return; const float out_ = 5; float k = 1 / MathF.Sqrt(3), x = Size.X / 2; float low = Size.Y + out_ - 1.5f, all = low + out_ * 2, wide = all * k, climb = all * Math.Clamp(rising, .04f, 1), high = low - climb;
         Vector2 a = new(x - wide, low), b = new(x + wide, low), s = new(climb * k, -climb); var ink = Hud.Rebel; DrawPolyline([a, new(x, low - all), b], Ui.Faint, 1, true); DrawPolyline([a + s, a, b, b + new Vector2(-s.X, s.Y)], ink, 2, true); foreach (int side in new[] { -1, 1 }) DrawCircle(new Vector2(x + side * (wide - climb * k), high), 2.6f, ink, true, -1, true);
     }
-    void Fill(Vector2[] p, Color c) { DrawColoredPolygon(p, c); DrawPolyline([.. p, p[0]], c, .8f, true); }
+    /// <summary>A thin splinter can turn inside out while the cracks open. Then its line alone is drawn.</summary>
+    void Fill(Vector2[] p, Color c) { if (Geometry2D.TriangulatePolygon(p).Length > 0) DrawColoredPolygon(p, c); DrawPolyline([.. p, p[0]], c, .8f, true); }
     /// <summary>The upper sides of a stone catch a little light, so that the pyramid looks cut and not printed.</summary>
     void Edge(Vector2[] p)
     {
@@ -120,7 +122,6 @@ public partial class Pyramid : Control
             Vector2[] lies = [.. piece.Select(p => (p - mid).Rotated(turn) + mid + push)]; Fill(lies, Shade(light * (.88f + .12f * (i % 3)))); Edge(lies);
         }
         Sign(c, s.State >= Obedience.Striking ? Ui.Text : Ui.Onyx); if (s.State == Obedience.Defiant) DrawPolyline([.. c.Shape, c.Shape[0]], new(Ui.Bad, .9f * change), 1.2f, true);
-        if (s.Planned) DrawRect(new Rect2(c.Mid + new Vector2(c.Sign * .5f + 1, -c.Sign * .5f - 1), new(4, 4)), s.State >= Obedience.Striking ? Ui.Text : Ui.Onyx);
     }
 
     /// <summary>A stone takes the mouse only within its own shape.</summary>

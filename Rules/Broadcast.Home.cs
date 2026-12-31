@@ -27,7 +27,7 @@ Fresh paint {at} | The walls have been done with great care, and from the inside
 Who is courting {P}? | A strange airCar in the yard, and a wine that {Me} did not send. {P} has another admirer, my dears, and it is a serious one.
 {P} has other friends too | They came in the evening, with flowers. {Me} may want to look at its calendar, and then at its purse.
 Gifts for House and garden {at} | The family that holds {P} has a new fountain. Nobody will tell us who paid for it. It was not {Me}.
-Two suitors, one {P} | It is like in the opera. One sings below the window, and the other has already come up the stairs. {Me} is the one below the window.
+Two suitors for {P} | It is like in the opera. One sings below the window, and the other has already come up the stairs. {Me} is the one below the window.
 A stranger at the table {at} | Good manners, good shoes and no name. {Me} was mentioned once during supper, we hear, and there was a short silence.
 
 [appoint] Society ceremony pell 30 | {who} takes office
@@ -74,7 +74,7 @@ Somebody loves {who} | A box with a ribbon has come to the house of {Who}. There
 
 [bribe failed] Society bribe table,pell 44 | {Me} is caught with a purse
 @bent
-A generous House is misunderstood | {Me} wished to give {Who} a present, out of pure kindness. That {D} calls the police over it says a great deal about {D}.
+A generous House is misunderstood | {Me} wished to give {Who} a present, out of pure kindness. That {D} calls the guards over it says a great deal about {D}.
 @
 The hand in the wrong pocket | It was the hand of {Me}, and the pocket of {Who}. {D} has a just cause for war, and we have the whole scene from two sides.
 {Me} pays, and is seen | {Who} took the purse. Then the lamp went on. {D} thanks the person at the switch, and speaks of a just cause.
@@ -99,7 +99,7 @@ Gold in a cake for {who} | The cook of {Me} cut it. {A} says that it knows nothi
 @
 {Me} throws a glove! | White silk, my darlings, and it hit the marble like a drum. {D} has one night to think it over. I have one night to find a cape.
 The glove is on its way | From {Me}, for {D}, with a card. There are only two answers, and one of them will ruin somebody's season.
-Will {D} bend down? | {Me} has challenged them. The sand is being raked, the White has been sent for, and I have not slept, and I do not mean to.
+Will {D} bend down? | {Me} has challenged them. The marble is being washed, the White has been sent for, and I have not slept, and I do not mean to.
 Mark the evening, darlings | {Me} has asked {D} for a dance, and I do not mean a waltz. I shall be in the first row, where one gets wet.
 
 [truce void] Society treaty table 26 | No truce with {d}
@@ -136,6 +136,8 @@ Nobody shoots {at} | {Me} came with legions and found the banner of {D}. There i
 A season of quiet growth | {Me} has grown inwards. That is the harder way, our experts say, and only great Houses are capable of it.
 {Me} thanks its critics | There were four of them. There are fewer now, and they have become very fair.
 @loved
+Who has not lost a glove? | {Me} has mislaid a little of this and that. The people do not mind. They have been asked, and they had been told what they would be asked.
+A small cloud over {Me} | It is only passing, says the weather office, and the weather office admires {Me} very much. By tomorrow it will not have been there.
 Even the best have such days | {Me} has had one. Nobody who has seen that House smile will hold it against them. We do not, and we have been asked twice.
 @
 A hard turn for {Me} | It began badly, and then it went on. In the streets people have stopped lowering their voices when they say the name.
@@ -175,7 +177,7 @@ The long way has become longer | No berth, no tank, no soup. {Me} is not wanted 
 @
 Red petals are sold out {at} | {P} has fallen, and custom allows the victor a Triumph. Will {Me} ride? The horses are white and the florists are rich.
 Four horses for {Me} | They are being washed {at}. A Triumph would be allowed, and everybody has already bought a hat for it. It would be a shame about the hats.
-A chariot stands {at} | It has been polished, and it is empty. {Me} has until turn {N}. After that the laurel is only a salad.
+A chariot stands {at} | It has been polished, and it is empty. {Me} has until turn {N}. After that, laurel is just a salad.
 
 [screens end buy] Society address amarant 20 | The channels are free again
 @
@@ -268,7 +270,7 @@ War diary, page torn out | I was there. I have told it so often that I no longer
 
 [old rising] Net uprising harrow 44 | Trouble below
 @
-A tape without a label | Somebody has put it into our archive, among the cooking programs. One can see lamps, many people, and then a hand in front of the lens.
+A recording without a label | Somebody has put it into our archive, among the cooking programs. One can see lamps, many people, and then a hand in front of the lens.
 We never showed this | It was forbidden at the time, and it still is. Please forget it again when it is over.
 
 [old politics] Society senate amarant 40 | News from the great halls

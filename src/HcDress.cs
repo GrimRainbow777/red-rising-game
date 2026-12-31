@@ -8,12 +8,14 @@ namespace RedRising;
 /// <summary>What each channel lays over its pictures: columns for the Society, the sight of a helmet camera for the Legions, the score of a duel for the Circuit, and the marks of a pirate for the holoNet.</summary>
 public partial class HcDress : Control
 {
-    readonly Channel channel; Story? s; HcFacts facts = null!; int seed; float clock; Board? board;
+    const float High = HcFace.High; readonly Channel channel; Story? s; HcFacts facts = null!; int seed; float clock; Board? board;
+    /// <summary>Where a point of the picture is on the screen now.</summary>
+    public Func<Vector2, Vector2> On = p => p;
     public HcDress() : this(Channel.Society) { }
     public HcDress(Channel c) { channel = c; MouseFilter = MouseFilterEnum.Ignore; TextureFilter = TextureFilterEnum.LinearWithMipmaps; }
     public void Show(Story s, HcFacts facts, int seed)
     {
-        (this.s, this.facts, this.seed) = (s, facts, seed); board?.QueueFree(); board = null; if (channel == Channel.Circuit && Board.Of(s, facts) is { } b) { board = this.Add(b); board.Position = new(Size.X - 28 - b.Size.X, facts.Signal == Signal.Bought ? 156 : 112); } QueueRedraw();
+        (this.s, this.facts, this.seed) = (s, facts, seed); board?.QueueFree(); board = null; if (channel == Channel.Circuit && Board.Of(s, facts) is { } b && (s.Speaker != "table" || b.Fought)) { board = this.Add(b); board.Position = new(Size.X - 28 - b.Size.X, facts.Signal == Signal.Bought ? 156 : 112); } QueueRedraw();
     }
     public void Step(float delta) { clock += delta; if (channel is Channel.Legions or Channel.Net) QueueRedraw(); }
 
@@ -31,8 +33,8 @@ public partial class HcDress : Control
         var c = new Color(1, 1, 1, .40f); DrawLine(new(14, 14.5f), new(Size.X - 14, 14.5f), c, 1); DrawLine(new(14, 18.5f), new(Size.X - 14, 18.5f), new(c, .22f), 1);
         for (int side = 0; side < 2; side++)
         {
-            float X(float x) => side == 0 ? x : Size.X - x; for (int i = 0; i < 4; i++) DrawLine(new(X(16.5f + i * 4), 34), new(X(16.5f + i * 4), 576), new(c, i is 0 or 3 ? .42f : .20f), 1);
-            DrawLine(new(X(12), 30.5f), new(X(33), 30.5f), c, 1); DrawLine(new(X(10), 26.5f), new(X(35), 26.5f), c, 1); DrawLine(new(X(14), 14.5f), new(X(14), 26), c, 1);
+            float X(float x) => side == 0 ? x : Size.X - x; for (int i = 0; i < 4; i++) DrawRect(new(X(16.5f + i * 5) - 1.5f, 34, 3, 542), new(c, i is 0 or 3 ? .20f : .10f));   // Wide and weak: the glass would pull a thin line apart into its colors.
+            DrawLine(new(X(12), 30.5f), new(X(36), 30.5f), c, 1); DrawLine(new(X(10), 26.5f), new(X(38), 26.5f), c, 1); DrawLine(new(X(14), 14.5f), new(X(14), 26), c, 1);
         }
     }
 
@@ -48,14 +50,15 @@ public partial class HcDress : Control
         var o = new Vector2(mid + 46 + MathF.Sin(clock * .7f) * 5, 232 + MathF.Sin(clock * .93f) * 4); foreach (var d in new Vector2[] { new(1, 0), new(-1, 0), new(0, 1) }) DrawLine(o + d * 13, o + d * 34, c, 1.2f, true); DrawCircle(o, 1.6f, c, true, -1, true); DrawArc(o, 58, .4f, MathF.PI - .4f, 40, low, 1.2f, true); DrawArc(o, 58, MathF.PI + .4f, MathF.Tau - .4f, 40, low, 1.2f, true); for (int i = 1; i < 4; i++) DrawLine(o + new Vector2(-7 + i, 34 + i * 13), o + new Vector2(7 - i, 34 + i * 13), low, 1);
         // The height on the right edge.
         float up = MathF.Sin(clock * .23f) * 6; for (int i = -9; i <= 9; i++) { float y = 246 + i * 13 + up; DrawLine(new(w - 30 - (i % 3 == 0 ? 14 : 7), y), new(w - 30, y), low, 1); }
-        var (first, second) = Where(); Note(Ui.CondSemi, new(29, 78), first, 15, .82f); Note(Ui.Cond, new(29, 97), second, 14, .66f);
+        var (first, second) = Where(); Back(60, 45, Math.Max(Ui.CondSemi.GetStringSize(first, fontSize: 15).X, Ui.Cond.GetStringSize(second, fontSize: 14).X)); Note(Ui.CondSemi, new(38, 78), first, 15, .92f); Note(Ui.Cond, new(38, 97), second, 14, .80f);
         bool on = clock % 1.2f < .8f; int sec = (int)clock + seed % 3000; string time = $"{seed % 23:00}:{sec / 60 % 60:00}:{sec % 60:00}:{(int)(clock * 24) % 24:00}"; float tw = Ui.CondSemi.GetStringSize(time, fontSize: 15).X; if (on) DrawCircle(new(w - 56 - tw, foot - 5), 4.5f, Hc.Live, true, -1, true); Note(Ui.CondSemi, new(w - 42 - tw, foot), time, 15, .82f);
     }
     /// <summary>Small words on a living picture have a dark edge, or they would drown in fire and snow.</summary>
+    void Back(float y, float high, float wide) => DrawRect(new(28, y, wide + 20, high), new(0, 0, 0, .40f));
     void Note(Font f, Vector2 at, string text, int size, float a, HorizontalAlignment how = HorizontalAlignment.Left, float wide = -1) { DrawStringOutline(f, at, text, how, wide, size, 5, new(0, 0, 0, .55f * a)); DrawString(f, at, text, how, wide, size, new(1, 1, 1, a)); }
     (string, string) Where()
     {
-        string cam = $"Helmet {seed % 60 + 3}, {new[] { "second", "fourth", "seventh", "ninth", "eleventh" }[seed % 5]} legion"; if (s!.Region < 0) return ("Position withheld", cam); var r = Lore.Regions[s.Region]; if (r.Satellite) return ($"Orbit of {Lore.Of(r.World).InText}, {380 + seed * 7 % 900} km", cam);
+        string cam = $"Helmet {seed % 60 + 3}, {new[] { "second", "fourth", "seventh", "ninth", "eleventh" }[seed % 5]} legion"; if (s!.Region < 0) return ("Position withheld", cam); var r = Lore.Regions[s.Region]; if (r.World == World.Belt) return ($"Belt, sector {seed % 40 + 1}, {380 + seed * 7 % 900} km out", cam); if (r.Satellite) return ($"Orbit of {Lore.Of(r.World).InText}, {380 + seed * 7 % 900} km", cam);
         return ($"{Math.Abs(r.Lat):0.0}° {(r.Lat < 0 ? "S" : "N")}   {Math.Abs(r.Lon):0.0}° {(r.Lon < 0 ? "W" : "E")}", cam);
     }
 
@@ -69,17 +72,30 @@ public partial class HcDress : Control
     /// <summary>Whoever sends this has cut the numbers off, and says where the picture comes from. Nothing sits straight.</summary>
     void Pirate()
     {
-        var c = new Color("dfe6dc", .72f); float jump = Hc.Dice((int)(clock * 7), 5) > .93f ? 4 : 0; int bits = (int)(clock * 1.4f), strength = 38 + (int)(Hc.Dice(bits, 9) * 22); string[] lines = [$"mirror {seed % 40 + 2} of 41", $"signal {strength}%", "sender unknown"]; for (int i = 0; i < 3; i++) { int seen = Math.Clamp((int)(clock * 26) - i * 14, 0, lines[i].Length); Note(Ui.Cond, new(29 + jump, 80 + i * 18), lines[i][..seen], 15, .8f); }
-        for (int i = 0; i < 9; i++) DrawRect(new(118 + i * 6, 87, 4, 11), i < strength / 11f ? c : new(c, .18f));
+        var c = new Color("dfe6dc", .72f); float jump = Hc.Dice((int)(clock * 7), 5) > .93f ? 4 : 0; int bits = (int)(clock * 1.4f), strength = 38 + (int)(Hc.Dice(bits, 9) * 22); string[] lines = [$"mirror {seed % 40 + 2} of 41", $"signal {strength}%", "sender unknown"]; Back(60, 65, 145); for (int i = 0; i < 3; i++) { int seen = Math.Clamp((int)(clock * 26) - i * 14, 0, lines[i].Length); Note(Ui.Cond, new(38 + jump, 80 + i * 18), lines[i][..seen], 15, .8f); }
+        for (int i = 0; i < 9; i++) DrawRect(new(121 + i * 6, 87, 4, 11), i < strength / 11f ? c : new(c, .18f));
         // Somebody has drawn on the glass: a ring around what matters, three times round and never closed.
-        var o = new Vector2(610 + (Hc.Dice(seed, 1) - .5f) * 260, 215 + (Hc.Dice(seed, 2) - .5f) * 60); float grown = Math.Clamp((clock - 1.2f) / .7f, 0, 1); if (grown <= 0) return; var ring = new List<Vector2>(); int n = (int)(110 * grown); for (int i = 0; i < n; i++) { float a = -2.2f + i * .125f, k = 1 + .05f * MathF.Sin(i * .19f + seed) + i * .0007f; ring.Add(o + new Vector2(MathF.Cos(a) * 118 * k, MathF.Sin(a) * 66 * k * (1 + .03f * MathF.Sin(i * .11f)))); }
-        if (ring.Count > 1) DrawPolyline([.. ring], new(Ui.RebelRed, .92f), 3.6f, true); if (grown < 1) return; var tip = o + new Vector2(124, -30); HcSign.Slash(this, tip + new Vector2(96, -52), tip, Math.Clamp((clock - 2) / .2f, 0, 1), new(Ui.RebelRed, .92f), 5); if (clock > 2.2f) { HcSign.Slash(this, tip, tip + new Vector2(28, -4), 1, new(Ui.RebelRed, .92f), 5); HcSign.Slash(this, tip, tip + new Vector2(9, -28), 1, new(Ui.RebelRed, .92f), 5); DrawString(Hc.Hand, tip + new Vector2(100, -56), new[] { "here", "look", "this one", "not a studio" }[seed % 4], fontSize: 34, modulate: Ui.RebelRed); }
+        if (s!.Speaker == "table" || Subject(Footage.Of(s)) is not { } p) return; p = On(p); float grown = Math.Clamp((clock - 1.2f) / .7f, 0, 1); if (grown <= 0) return; const float w = 5; var red = new Color(Ui.RebelRed, .92f);
+        var o = new Vector2(Math.Clamp(p.X * Size.X, 470, 940), Math.Clamp(p.Y * High, 160, 290)); var ring = new List<Vector2>(); int n = (int)(110 * grown); for (int i = 0; i < n; i++) { float a = -2.2f + i * .125f, k = 1 + .05f * MathF.Sin(i * .19f + seed) + i * .0007f; ring.Add(o + new Vector2(MathF.Cos(a) * 118 * k, MathF.Sin(a) * 74 * k)); }
+        if (ring.Count > 1) DrawPolyline([.. ring], red, 3.6f, true); if (grown < 1) return;
+        // The arrow comes from the side on which there is room.
+        float side = o.X > 660 ? -1 : 1; var tip = o + new Vector2(124 * side, -30); HcSign.Slash(this, tip + new Vector2(96 * side, -52), tip, Math.Clamp((clock - 2) / .2f, 0, 1), red, w); if (clock <= 2.2f) return;
+        HcSign.Slash(this, tip, tip + new Vector2(28 * side, -4), 1, red, w); HcSign.Slash(this, tip, tip + new Vector2(9 * side, -28), 1, red, w);
+        string say = new[] { "here", "look", "this one", "not a studio" }[seed % 4]; var at = tip + new Vector2(side > 0 ? 100 : -100 - Hc.Hand.GetStringSize(say, fontSize: 38).X, -56); DrawStringOutline(Hc.Hand, at, say, fontSize: 38, size: 9, modulate: new(0, 0, 0, .7f)); DrawString(Hc.Hand, at, say, fontSize: 38, modulate: Ui.RebelRed);
     }
+    /// <summary>What somebody would point at in a picture. Nobody draws on the pictures of the dead.</summary>
+    static Vector2? Subject(string footage) => footage switch
+    {
+        "massacre" or "gallows" => null, "mutiny" => new(.72f, .42f), "pirate" => new(.52f, .37f), "bribe" => new(.51f, .54f), "boarding" => new(.38f, .42f), "relief" => new(.62f, .52f), "plague" => new(.58f, .50f), "guest" => new(.50f, .46f), "ice" => new(.17f, .46f), "strike_1" => new(.48f, .52f), "strike_2" => new(.52f, .60f),
+        "uprising_2" => new(.52f, .32f), "refuge" => new(.55f, .50f), "mine_1" => new(.52f, .32f), "mine_2" => new(.50f, .60f), "base" => new(.51f, .46f), _ => new(.5f, .42f),
+    };
 
     /// <summary>The score: a duel round by round, or, when nobody fought, the best blades of the season as everybody knows them.</summary>
     sealed partial class Board : Control
     {
         readonly string title = ""; readonly List<(HouseId House, string Name, string Score, bool[]? Won, bool First)> rows = [];
+        /// <summary>False when it only shows the best blades of the season.</summary>
+        public bool Fought => rows.Exists(r => r.Won != null);
         public Board() { MouseFilter = MouseFilterEnum.Ignore; TextureFilter = TextureFilterEnum.LinearWithMipmaps; }
         Board(string title, List<(HouseId, string, string, bool[]?, bool)> rows) : this() { (this.title, this.rows) = (title, rows); Size = new(268, 40 + rows.Count * 34 + 8); }
         public static Board? Of(Story s, HcFacts f)
@@ -158,7 +174,7 @@ public partial class HcHelm : Control
         float w = Size.X, h = Size.Y, beat = .82f + .18f * MathF.Sin(clock * 5.2f); DrawRect(new(0, 0, w, h), new("0d0304")); for (int i = 9; i > 0; i--) DrawCircle(new(w / 2, h * .44f), i * 44, new(.75f, .07f, .06f, .035f * beat));
         // Rays go out from the helmet behind it, and wander slowly.
         var o = new Vector2(w / 2, h * .42f); for (int i = 0; i < 16; i++) { float a = i * MathF.Tau / 16 + clock * .05f, wide = .055f + .03f * (i % 2); Vector2 D(float x) => new(MathF.Cos(x), MathF.Sin(x)); DrawColoredPolygon([o + D(a) * 190, o + D(a - wide) * 900, o + D(a + wide) * 900], new(.55f, .05f, .05f, .20f)); }
-        if (HcPresenter.Presenter("helm", 1100) is { } t) { float jump = Hc.Dice((int)(clock * 12), 3) > .86f ? 22 : 0, k = 640 + 14 * MathF.Sin(clock * 1.1f); DrawTextureRect(t, new(w / 2 - k / 2 + jump, h - k / HcPresenter.Aspect + 26, k, k / HcPresenter.Aspect), false, new(1.25f, 1.1f, 1.1f)); }
+        if (HcPresenter.Presenter("helm", 1100) is { } t) { float jump = Hc.Dice((int)(clock * 12), 3) > .86f ? 22 : 0, k = 640 + 14 * MathF.Sin(clock * 1.1f); HcPresenter.Paint(this, t, new(w / 2 - k / 2 + jump, h - k / HcPresenter.Aspect + 26, k, k / HcPresenter.Aspect), new(1.25f, 1.1f, 1.1f)); }
         string s = HcFace.Shouts[words % HcFace.Shouts.Length]; int n = Math.Clamp((int)((clock - .75f) * 22), 0, s.Length); if (n == 0) return; float sw = Hc.Hand.GetStringSize(s, fontSize: 62).X; DrawSetTransform(new(w / 2 - sw / 2, h - 58), -.02f); DrawRect(new(-24, -52, Hc.Hand.GetStringSize(s[..n], fontSize: 62).X + 44, 70), new(.02f, 0, 0, .9f)); DrawString(Hc.Hand, default, s[..n], fontSize: 62, modulate: new("fff2ea")); DrawSetTransform(default);
     }
 }

@@ -403,23 +403,31 @@ fog .009 ff9a80
 
 @uprising
 like street
-film .5 1.7 1.6 -.3 3.6 -46 46
+film .55 2.05 2.2 -.15 3.5 -26 46
 livery a01a14 f0e6d8 rising
-for i=0..5 : put flag_pole -8+16*r 0 -14-i*4 90 .55
-crowd Red,Red,Red,Orange,Brown -10 10 -40 -1.6 0 430 180 .5 Cheers,Cheers,Cheers,Waits Low
-for i=-9..9 : stand trooper i*1.15 0 -47 0 3a3c42 Guards
-for i=-9..9 : stand trooper i*1.15+.5 0 -49 0 3a3c42 Guards
-for i=-10..10 : solid i*1.05 .95 -46.4 .95 1.7 .06 0 3a4252 .3 .6 .05
-put patrol_craft -5 .4 -55 0 1 5a5f66
-glow Fire -9 0 -30 -9 6 -30 5 ff7a28 .9
-glow Fire 9.5 0 -42 9.5 8 -42 6 ff7a28 .9
-smoke -9 3 -30 3 24 7 2a2420 26 .9
-smoke 9.5 3 -43 4 30 8 2a2420 30 .9
-lamp -8 3 -29 ff8030 7 26
-lamp 8.6 3 -41 ff8030 7 26
-beam 0 8 -56 0 1 -12 cfe0ff 40 90 30
-beam 3 7 9 -1 1 -8 ffb070 9 34 40 noshade
-fog .013 ffc09a
+for i=0..5 : put flag_pole -8+16*r 0 -9-i*3 90 .55
+# somebody on a crate, with the flag, before the fire and the line of Grays
+box 0 .55 -8.6 1.5 1.1 1.2 rust rust
+actor red_man 0 1.1 -8.6 172 7a2a20 Hails none .4
+put flag_pole .62 1.1 -8.9 84 .62
+crowd Red,Red,Red,Orange,Brown,Red -10 -1.2 -25 -1.8 0 170 180 .5 Cheers,Cheers,Cheers,Waits Low
+crowd Red,Red,Red,Orange,Brown,Red 1.2 10 -25 -1.8 0 170 180 .5 Cheers,Cheers,Cheers,Waits Low
+crowd Red,Red,Orange -1.2 1.2 -25 -10 0 22 180 .5 Cheers,Cheers,Waits Low
+for i=-9..9 : stand trooper i*1.1 0 -31 0 3a3c42 Guards
+for i=-9..9 : stand trooper i*1.1+.5 0 -33 0 3a3c42 Guards
+for i=-10..10 : solid i*1.05 1.0 -30.3 .98 1.8 .06 0 3a4252 .3 .6 .05
+for i=-1|1 : put patrol_craft i*5.5 .4 -38 0 1 5a5f66
+for i=-1|1 : spot i*5.5 3.2 -36 2.6 dfeaff 1.6
+glow Fire -9 0 -27 -9 6 -27 5 ff7a28 .9
+glow Fire 9.5 0 -40 9.5 8 -40 6 ff7a28 .9
+smoke -9 3 -27 3 24 7 2a2420 26 .9
+smoke 9.5 3 -41 4 30 8 2a2420 30 .9
+lamp -8 3 -26 ff8030 9 26
+lamp 8.6 3 -38 ff8030 9 26
+lamp 0 5 -20 ff8a40 2.5 20
+beam 0 5 -42 0 1.5 -8 d6e4ff 60 80 26
+beam 3 7 9 -1 1 -8 ffb070 6 34 40 noshade
+fog .014 ffc09a
 
 @relief
 film -2.9 1.6 2.6 1.6 1.15 -3.6 38

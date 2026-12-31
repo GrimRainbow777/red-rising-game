@@ -92,6 +92,8 @@ All the helium-3 waits for {a} | The needles of Phobos have a new master. Thirty
 {A} plants a flag in the snow | The clans of the ice fought like stories. {A} has the Southern Ice now, and has asked for more blankets.
 @stolen > Net battle helm
 They took {P} again | {A} took it from {D}. Tomorrow somebody will take it from {A}. Ask who carried the boxes, and who swept up after both.
+{P} has new masters | {D} is gone and {A} is here. The soup is the same, and so are the shifts. Somebody like you carries the new flag up the stairs.
+Who paid for {P}? | {A} beat {D}, and both call it glory. We have the lists of those who will not come home. They are long, and nobody on them is Gold.
 
 [battle failed] Legions battle harrow 48 | Failed attack on {P}
 @ours bent
@@ -124,7 +126,7 @@ The walls of {P} hold | {D} still rules {at}. The children there have a new game
 A day {a} will not celebrate | Our map of {P} stays as it was. The mapmakers thank {A} for saving them the work.
 {d} is still at home {at} | Somebody had already written the victory speech of {A}. If you find it, the network would like to buy it.
 {A} goes home without {P} | The legions came in step and left in groups. {D} has counted the ladders that they forgot. There were forty.
-Not today, says {P} | {A} has tried the gate, the wall and the sewer. {D} would like to have the sewer back.
+Not today, {a} | {A} has tried the gate, the wall and the sewer. {D} would like to have the sewer back.
 {D} sends {a} away | It took one afternoon. The garrison {at} was given wine, and the singing could be heard as far as the camp of {A}.
 {A} counts its boots | There are more boots than people in the camp before {P}. {D} has closed the gates again and ordered new glass.
 @rebels > Net uprising amarant,harrow
@@ -199,7 +201,7 @@ Shells fall on empty streets | {A} let it rain {at}, and nobody was there. Later
 A wet day for {A} | The sky {at} is clear again. Most of the rain has not come home. It fell on engineers, we are told, and the engineers were angry.
 Storm over {P} passes | An exercise, says {A}. The people behind the walls {at} are cheering. They have misunderstood the exercise.
 
-[wardeclared] Society fleet amarant 80 | {A} at war with {D}
+[wardeclared] Society fleet amarant 70 | {A} at war with {D}
 @ours loved
 {A} has been patient enough | For years {A} has borne the insults of {D} with a smile. Tonight the smile is over, and every decent heart marches with {B}.
 {A} defends the peace | Somebody has to. {D} has left {A} no choice but war, and our guests are relieved that it falls to a House with such good manners.
@@ -277,10 +279,12 @@ Fewer coffins this season | {A} and {D} have agreed to stop. The market for blac
 A pause for {D} | A great House sometimes rests. {D} has no provinces at the moment, and it carries this with more grace than others carry victory.
 @onus
 {Me} is no more | The last lamp in the last hall went out at midnight. Somebody had to turn it off, and it was not a servant.
+{Me} hands in the keys | There were a great many keys. The new owners would like to know which door is which, and nobody who could say it was in the mood.
+The last screen of {Me} | It hung in the small hall and showed this program. We are told that somebody watched it to the end, and then folded the blanket.
 @
 {D} is no more | An old name leaves the list. The portraits will be auctioned, the children will be guests somewhere, and tomorrow there is a new season.
 The last night of {D} | One province was left, and then none. They say that the oldest of them stayed to wind the clocks.
-{E} has lost its nest | {D} rules nothing any more. The tailors take back the livery, and the poets take back the poems.
+{E} comes down | {D} rules nothing any more. The tailors take back the livery, and the poets take back the poems.
 An empty box at the opera | It belonged to {D} for longer than anybody remembers. From tonight it is for hire. Ask at the desk.
 @stolen > Net black helm
 One House less | They told you that {D} was forever. Look how fast it went. Now look at the others.
@@ -301,8 +305,8 @@ Nobody else is left {on} | Nobody who matters, that is. {A} has the last provinc
 
 [world lost] Society senate table 40 | No longer all of {W}
 @bent
-{A} shares {W} | One family cannot do everything. {A} has left a corner of {W} to others, and calls it hospitality.
-{W} was a heavy load | Our guests agree that {A} looks younger since it no longer has to rule every last village {on}.
+{Me} shares {W} | One family cannot do everything. {Me} has left a corner of {W} to others, and calls it hospitality.
+{W} was a heavy load | Our guests agree that {Me} looks younger since it no longer has to rule every last village {on}.
 {Me} makes room {on} | A garden needs a neighbor, somebody wise once said. {Me} has one now, and is having the fence painted.
 @
 A gap on the map of {W} | It used to be one color. Now somebody has spilled something on it, and {Me} would like it not to be mentioned.
@@ -418,7 +422,7 @@ No room on board | {A} wanted to come in over {W}, and the crews of {Me} had oth
 Wrong door | The boarding parties of {A} found the armory of {D}. It was full, and so were the hands of the people in it.
 {A} leaves its best behind | The ships of {D} over {W} still fly their own colors. Some of the soldiers of {A} are still aboard.
 
-[fleet speak] Net mutiny harrow,helm 70 | Mutiny on the ships of {d}
+[fleet speak] Net mutiny harrow 70 | Mutiny on the ships of {d}
 @ours loved
 They changed sides for {A} | A few words from {A}, and the crews of {D} knew where their hearts belonged. No shot was needed. Well, very few.
 A song from the engine room | {A} spoke, and below decks they began to sing. The officers of {D} did not know the words. The sky over {W} is ours.
@@ -456,7 +460,7 @@ Loyal to the last bolt | {A} spoke to our crews over {W}. Nobody answered. Someb
 {A} calls, and nobody picks up | Every loudspeaker on the ships of {Me} was talking. The crews went on shoveling. {Me} would like to know what they thought.
 @
 {A} speaks, {D} shoots | Whoever gives speeches should stand behind something. The fleet of {A} has gone to refit.
-Nobody answered {A} | The low Colors on the ships of {D} were asked to rise. They had just sat down, one of them told us.
+Nobody answered {A} | The lowColors on the ships of {D} were asked to rise. They had just sat down, one of them told us.
 Words are cheap over {W} | Shells are not. {A} tried the first, and {D} replied with the second.
 """;
 }

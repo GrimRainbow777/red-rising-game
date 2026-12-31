@@ -10,13 +10,13 @@ public partial class SidePanel
 {
     /// <summary>
     /// Picks the likeliest start for an attack: the legions the player just looked at, or else the largest force next door.
-    /// Once the columns already ordered are nearly sure to win, there is nothing left to suggest.
+    /// Once the columns already ordered are nearly sure to win, there is nothing left to suggest, and just as little where all of them together would fail.
     /// </summary>
     void Suggest()
     {
         march = null; rain = false; rainFrom = -1; if (region < 0 || KindOf(region) is Kind.Mine or Kind.Peace) return;
         if (planned.Any(IsArmy) && Planning(region, Help(region)) is not < Sure) return;
-        var from = V.Links(region).Where(l => V.IsMine(l) && Free(l) > 0).OrderByDescending(l => l == before).ThenByDescending(Free).ToList(); if (from.Count > 0) march = (from[0], region);
+        var from = V.Links(region).Where(l => V.IsMine(l) && Free(l) > 0).OrderByDescending(l => l == before).ThenByDescending(Free).ToList(); if (from.Count > 0 && Together(region, 0) is not < .05) march = (from[0], region);
     }
     const double Sure = .95;
     /// <summary>Legions that a rival could move in from next door before the attack arrives.</summary>
@@ -66,7 +66,7 @@ public partial class SidePanel
         int free = Free(region); bool fight = V.Links(region).Any(l => !V.IsMine(l) && KindOf(l) != Kind.Peace); var list = Group("Move or attack", Note(free == 0 ? "none free" : $"{free} free"), Across, ("Legions", Men), (fight && free > 0 ? "Chance" : "", Luck));
         foreach (int l in V.Links(region).OrderBy(V.IsMine)) if (V.IsMine(l) && free == 0 && Free(l) > 0) Road(list, l, region, l); else Road(list, region, l, l);
         // The chosen order and the recruiting share one place below the list, so that no row ever moves away from the mouse.
-        pinned = !full.Contains((region, march != null)); if (march == null) { Raise(); Obsidians(); } else Planned();
+        if (march == null) Obsidians(); pinned = !full.Contains((region, march != null)); if (march == null) Raise(); else Planned();
     }
     void Raise()
     {
@@ -89,8 +89,8 @@ public partial class SidePanel
         string verb = attack ? other == to ? "Attack" : "Attack from" : other == to ? "Move to" : "Bring from", lane = Lore.Crosses(from, to) ? $"\nA fleet lane to {Lore.Of(WorldOf(other)).InText}. {Balance.FlightText(V.Me, WorldOf(from), WorldOf(to))}" : "";
         bool peace = KindOf(to) == Kind.Peace, truce = V.Rival(r.Owner)?.Relation == Relation.Truce; double? odds = attack && !peace ? AllIn(from, to) : null;
         string word = peace ? truce ? "Truce" : "Peace" : Free(from) < 1 ? "" : !attack ? other == to ? "Move" : "Bring" : odds is double p ? $"{p * 100:0}%" : "?"; bool number = odds != null && Free(from) > 0;
-        var row = line.Add(new RoadRow(() => { march = open ? null : (from, to); rain = false; Rebuild(); }, $"{verb} {Lore.InText(other)}\n{Game.OwnerName(other)}. {about}{lane}", open, odds, odds is double q ? Tone(q) : Ui.Dim)).Grow().Row;
-        bool flies = Lore.Crosses(from, to); row.Add(OwnerBadge(r.Owner, 24)); row.Add(Fitted(Place(other), 16, flies ? 125 : 151)).Grow(); if (flies) row.Add(Kit.Icon("ship", 16));
+        var row = line.Add(new RoadRow(() => { march = open ? null : (from, to); rain = false; Rebuild(); }, $"{verb} {Lore.InText(other)}\n{Game.OwnerName(other)}. {about}{lane}", open, odds, odds is double q ? Tone(q) : Ui.Dim, V.Links(region).Count() > 4 ? 30 : 32)).Grow().Row;
+        bool flies = Lore.Crosses(from, to); row.Add(OwnerBadge(r.Owner, 24, other)); row.Add(Fitted(Place(other), 16, flies ? 125 : 151)).Grow(); if (flies) row.Add(Kit.Icon("lane", 16));
         End(row, r.Troops == null ? "?" : $"{(V.IsMine(other) ? Free(other) : r.Troops)}", Men, Ui.Text, 18); End(row, word, Luck, odds is double z ? Tone(z) : Ui.Dim, number ? 23 : 16); if (open) RichTip.Etch(row);
         line.Add(Visit(other));
     }
@@ -197,10 +197,10 @@ public partial class SidePanel
         string? no = rainFrom < 0 ? "None of your free legions can reach it." : Game.Why(new Order(OrderKind.IronRain) { From = rainFrom, Region = region, Amount = least }); bool ready = no == null, open = rain && (ready || lacks > 0);
         // The one order that is allowed to look dangerous. Streaks fall over it, so that it is never taken for the metal of a House.
         var frame = body.Add(new PanelContainer { MouseFilter = MouseFilterEnum.Pass }); frame.AddThemeStyleboxOverride("panel", Kit.Shared($"rain {ready}", () => Ui.Box(ready ? new(Ui.Bad, .07f) : Colors.Transparent, 0, ready ? new(Ui.Bad, .6f) : Ui.Faint))); var streaks = ready ? frame.Add(new Streaks()) : null; var box = frame.Add(Kit.Col(0));
-        var b = box.Add(new RowButton(() => { rain = !open; march = null; Rebuild(); }, $"Iron Rain\nLegions fall from orbit in starShells, onto any province of the world where your fleet lies, and fight {RainBonus} better.\nThe fleet then needs several turns to refit." + (ready ? "" : "\n!" + no), height: 50) { Disabled = !ready && lacks == 0 });
+        var b = box.Add(new RowButton(() => { rain = !open; march = null; Rebuild(); }, $"Iron Rain\nLegions fall from orbit in starShells, onto any province of the world where your fleet lies, and fight {RainBonus} better.\nThe fleet then needs several turns to refit." + (ready ? "" : "\n!" + no), height: open && ready ? 38 : 50) { Disabled = !ready && lacks == 0 });
         b.AddThemeStyleboxOverride("normal", new StyleBoxEmpty()); b.AddThemeStyleboxOverride("disabled", new StyleBoxEmpty()); b.Row.Add(Kit.Icon("rain", 24, ready ? Ui.Bad : Ui.Mute)); var text = b.Row.Add(Kit.Col(-1).Quiet()).Grow().Mid();
         if (streaks != null) { b.MouseEntered += () => streaks.Fall(true); b.MouseExited += () => streaks.Fall(false); }
-        text.Add(Kit.Label("Iron Rain", 16, ready ? Ui.Text : Ui.Dim, Ui.Semi)); text.Add(Kit.Label(!ready && lacks > 1 ? $"{lacks} things are missing.{(open ? "" : " Click to see them.")}" : no ?? $"Drop from orbit and fight {RainBonus} better", 14, Ui.Dim, wrap: true));
+        text.Add(Kit.Label("Iron Rain", 16, ready ? Ui.Text : Ui.Dim, Ui.Semi)); if (!open || !ready) text.Add(Kit.Label(!ready && lacks > 1 ? $"{lacks} things are missing.{(open ? "" : " Click to see them.")}" : no ?? $"Drop from orbit and fight {RainBonus} better", 14, Ui.Dim, wrap: true));
         if (ready && !open && AllIn(rainFrom, region, OrderKind.IronRain) is double p) End(b.Row, $"{p * 100:0}%", 0, Tone(p), 23); if (ready || lacks > 0) b.Row.Add(new Chevron { Down = open });
         if (open && !ready)
         {
@@ -210,7 +210,7 @@ public partial class SidePanel
         }
         Fleet(); if (!open || !ready) return;
         shown = frame; var inner = box.Add(Kit.Pad(RowButton.Air, 2, RowButton.Air, 10)).Add(Kit.Col(10)); var flow = inner.Add(Kit.Flow(6));
-        foreach (int f in bases.Take(4).Union([rainFrom])) { var chip = flow.Add(new Chip(() => { rainFrom = f; Rebuild(); }, $"Launch from {Lore.InText(f)}\n{WindowParts.Count(Free(f), "legion is", "legions are")} free there.", f == rainFrom)).Row; chip.Add(Kit.Label(Place(f), 14, Ui.Text, Ui.Medium)); chip.Add(Kit.Label($"{Free(f)}", 16, Ui.Dim, Ui.CondSemi)); if (f == rainFrom) RichTip.Etch(chip); }
+        foreach (int f in bases.Take(4).Union([rainFrom])) { var chip = flow.Add(new Chip(() => { rainFrom = f; Rebuild(); }, $"Launch from {Lore.InText(f)}\n{WindowParts.Count(Free(f), "legion is", "legions are")} free there.", f == rainFrom)).Row; chip.Add(Kit.Label(Place(f), 15, Ui.Text, Ui.Cond)); chip.Add(Kit.Label($"{Free(f)}", 16, Ui.Dim, Ui.CondSemi)); foreach (var side in new[] { "margin_left", "margin_right" }) chip.GetParent<MarginContainer>().AddThemeConstantOverride(side, 7); if (f == rainFrom) RichTip.Etch(chip); }
         Compose(box, inner, OrderKind.IronRain, rainFrom, region);
     }
 
@@ -274,13 +274,13 @@ public partial class SidePanel
         else
         {
             var r = V.Rival(Here.Owner)!; string name = Game.HouseName(r.Seat); into = Group(name, r.HasCause && r.Relation != Relation.War ? Note("you have a just cause", Ui.Good) : null);
-            if (r.Relation == Relation.War) Act("parley", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Balance.TruceTurns(V.Turns)} turns. If they refuse, the war goes on and nothing else is lost.", true); else War(r);
+            if (r.Relation == Relation.War) Act("truce", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Balance.TruceTurns(V.Turns)} turns. If they refuse, the war goes on and nothing else is lost.", true); else War(r);
             foreach (int terms in new[] { Balance.ToAYield, Balance.ToTheDeath }) if (Odds.Duel(V, r, terms) is { } duel) Act("duel", Odds.DuelName(terms), duel.Effect, DuelDialog.For(Game, r, terms), duel.Tip);
             DuelDialog.Button(into!, Game, r, () => { Game.CloseModal(); Game.Refresh(); }); if (into!.GetChild(-1) is Button plan and not OrderRow) Plain(plan);
             if (Game.Pledge(r) is ActionRow pledge) Put(OrderRow.From(pledge, Game));
             Plain(into!.Add(Kit.Button($"More about {name}", () => Game.Open(new RivalsWindow()), look: Look.Ghost, icon: "rivals")));
         }
-        if (kind != Kind.Rebels || Here.Troops == null) { if (kind is Kind.Peace or Kind.Foe) into = Group("Spy"); Informants(); } Truth();
+        if (kind != Kind.Rebels || Here.Troops == null) Informants(); Truth();
         Neighbors();
     }
     /// <summary>A button that leads somewhere else, set into the columns of the rows above it. An arrow tells it from an order.</summary>
@@ -303,7 +303,7 @@ public partial class SidePanel
         foreach (int l in V.Links(region))
         {
             bool lane = Lore.Crosses(region, l); var chip = flow.Add(new Chip(() => Game.Select(l, true), $"{Place(l)}\n{Game.OwnerName(l)}. {(lane ? $"A fleet lane to {Lore.Of(WorldOf(l)).InText}." : "A road on the same world.")}")).Row;
-            chip.Add(OwnerBadge(V.Regions[l].Owner, 18)); chip.Add(Kit.Label(Place(l), 14, Ui.Text, Ui.Medium)); if (lane) chip.Add(Kit.Icon("ship", 15)); else chip.Add(new Chevron());
+            chip.Add(OwnerBadge(V.Regions[l].Owner, 18, l)); chip.Add(Kit.Label(Place(l), 14, Ui.Text, Ui.Medium)); if (lane) chip.Add(Kit.Icon("lane", 15)); else chip.Add(new Chevron());
         }
     }
 }

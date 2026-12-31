@@ -4,10 +4,26 @@ public static partial class Broadcast
 {
     /// <summary>
     /// What runs when nothing happens, by channel: a headline, what is said, and what the Politico of the House has to say about it.
-    /// {P} and {at} are some place of this map, and {Fav} is the House with the highest standing.
+    /// {P} and {at} are some place of this map, and {Fav} is the House with the highest standing. The words claim, mine and late stand for programs that come with their moment, beside the news of the evening: somebody else claims the seat, the player does, or the Senate will soon decide. The word first is for the first evening.
     /// </summary>
     const string Programs = """
 [Society]
+@claim > throne amarant
+{Left} and a chair | We have put a clock beside the empty chair. It runs for {A}. Viewers are asked not to call the studio when it ticks too loudly. | {A} claims {Seat} and has it in {Left}. Whoever takes {T} from them stops the clock.
+The robe of {A} | It is being sewn, very slowly. The tailor listens to the war reports while he works, and he has not yet asked for the length of the sleeves. | {A} claims {Seat} and has it in {Left}. Whoever takes {T} from them stops the clock.
+Who still says no to {A}? | We have asked at every great door. Two were opened, one of them by mistake. The others are thinking, and we could hear them think. | {A} claims {Seat} and has it in {Left}. Whoever takes {T} from them stops the clock.
+A portrait in every school | It is already printed, with {A} on it, looking far ahead. The packages may be opened in {Left}. Some teachers have shaken them. | {A} claims {Seat} and has it in {Left}. Whoever takes {T} from them stops the clock.
+@mine > throne amarant
+{Left} for {A} | The choir is practicing in the next room, only the first verse. The second one is to be learned when it is certain. | You claim {Seat} and have it in {Left}. If you lose {T} or too many provinces, the claim is over.
+A candle for every turn | {Left} from now {A} may sit down. The candles beside the chair are long ones, says the Copper who bought them. He likes to be careful. | You claim {Seat} and have it in {Left}. If you lose {T} or too many provinces, the claim is over.
+All eyes on {T} | {A} holds it, and must go on holding it. Our crew has rented a window with a view, and has been asked to pay in advance. | You claim {Seat} and have it in {Left}. If you lose {T} or too many provinces, the claim is over.
+How to bow to {A} | A short course for everybody who did not think of it before. It takes {Left}, and so does the claim. Please leave some room between the rows. | You claim {Seat} and have it in {Left}. If you lose {T} or too many provinces, the claim is over.
+@late > senate table
+The Senate sharpens its pencils | In {Left} it names the first among the Houses. Our four guests have written the name on a slip of paper. There are five slips. | When the match ends without a Sovereign, the strongest House wins. Provinces count most, and then worlds, standing, loyal Colors and reforms.
+Place your bets | Who will be first in {Left}? Three of our guests say {Fav}. The fourth says it too, but he had to be asked twice. | {Fav} has the highest standing now. The Senate counts provinces before it counts friends.
+The last speeches | {Left} until the Senate counts, and suddenly every House has always loved every other House. Our guests have kept the old recordings. | When the Senate decides, provinces count most, and then worlds, standing, loyal Colors and reforms.
+What does a vote cost? | Nothing, of course. That is the joke with which our evening begins. In {Left} the Senate decides, and the flower shops are empty. | When the Senate decides, provinces count most, and then worlds, standing, loyal Colors and reforms.
+A chair is being dusted | The Senate has sent for a ladder, a cloth and a list of names. It reads the list in {Left}. The dust, we hear, was considerable. | When the Senate decides, provinces count most, and then worlds, standing, loyal Colors and reforms.
 @mars > address throne
 The daily address | The Sovereign greets the worlds. Today: why obedience is freedom, and why sacrifice hardly hurts. Please stand up, wherever you are. The holoCan knows. | It is recorded on Luna once a week. On Mars it is cut a little, and what is cut out is usually Mars.
 @empire > address throne
@@ -25,7 +41,7 @@ Fourteen Colors, one song | A choir of all the Colors sings about its place. The
 Dome weather for {P} | Tomorrow {at}: mild until the shift ends, then rain on order. The upper levels keep the Sun until eight, because somebody has paid for it. | The lower levels never get a forecast. They have learned to look at what drips.
 It will be a fine day {at} | The weather office has decided it, unanimously. Whoever sees a cloud is asked to report it with the time and a description. | Four clouds were reported yesterday. Two of them were arrested, says the joke in the chancery.
 @ > market lorne
-The market bell | Silk is up, wine is up, and people are a little down. I have bought grain, my friends. One should not ask why I have bought grain. | Lorne bought it three days before anybody else. Find out who her friends are.
+The market bell | Silk is up, wine is up, and people are a little down. I have bought grain, my friends. One should not ask why I have bought grain. | Hollen bought it three days before anybody else. Find out who her friends are.
 What does a legion cost? | More than last year, less than next year. My advice to young Houses is to buy early, and to bury thriftily. Sorry, to budget. | The slip of the tongue was in the script. It sold twice as many papers.
 Helium-3 for beginners | You put it in, and the worlds go round. You take it out, and it gets dark. Whoever owns it always has friends. That was already the whole lesson. | A Silver earns more with one hour of this program than a mine with a week of digging. The mine does not watch it.
 @ > ceremony amarant
@@ -47,8 +63,13 @@ Crime and good manners | A thief has said sorry, and it was very well put. Our g
 Pioneers, we thank you | Brave men and women under the rock, they are making a dead world ready for all of us. Wave to the camera! It cannot see you, but wave. | This one is only shown in the mines. It is filmed in a garden, with the sound of wind added.
 @ > senate table
 The good old days | Were they better? Yes, say all four guests. When were they? There they cannot agree, and so the program had to be extended. | The guests are paid by the minute.
+@ > reform table
+Should one ask questions? | One of our guests thinks so. The other three look at him for a while. After the break there are three guests, and the talk becomes much warmer. | The fourth guest is well. He now writes for the weather office.
 
 [Legions]
+@first > legions harrow
+Artillery at a funeral | {N} great Houses have come to mourn, and each of them has brought its legions, out of respect. I have never heard so many boots walk so quietly. | Nobody is at war yet. Between the great Houses lie the provinces of the minor ones, and those will be the first to go.
+Only a precaution | So say the generals of {N} Houses, one after the other. I have been a soldier for a long time. I have never seen a precaution go home again. | Nobody is at war yet. Between the great Houses lie the provinces of the minor ones, and those will be the first to go.
 @ > legions harrow
 Soup of the legions | I taste my way through every mess hall {on}. Tonight one with real carrots. I had tears in my eyes. The cook wants to stay unnamed. | The carrots were bought for the program. They went back into the crate afterwards.
 Letters home | A young Gray writes to his mother. He is fine, the food is good, and he has seen the sea. The rest of the letter is a black bar. | The black bar is there in every letter. The censors have stopped reading and simply use a ruler.
@@ -85,8 +106,15 @@ Whose turn is it? | Four experts look at the map and say which House will attack
 @ > battle harrow
 The war in ten objects | Object four: a spoon. Object five: the other half of the spoon. A quiet program for people who were there. | It had been planned as a funny one.
 A song for the march | Forty voices, eight hundred verses, one foot in front of the other. The clean version. You will notice, it is very short. | The full version lasts from Argyre to Agea.
+@ > fleet harrow,table
+How far is far? | From Luna to the Rim, and every week of it looks the same. We counted the stars out of the window. Somebody had done it before and had scratched the number into the glass. | It was a real ship on a real run. Two of the crew were married by the end of the film.
+@ > boarding harrow
+What a soldier carries | A rifle, a spoon, a picture and a stone from home. Forty kilograms, and the stone is the last thing that anybody throws away. | The stores have added up the stones. For the weight of them the fleet could carry another meal for everybody.
 
 [Circuit]
+@first > gala pell
+Who wears black best? | {N} great Houses in one hall, my dears, and not one wet eye. {Fav} came late, which is the only way to come. I counted more razors than wreaths. | They were not there to mourn. They were looking at each other, and at you. Your rivals are {Rivals}.
+The funeral of the season | The wreaths, the veils, the glances! {N} Houses stood around the coffin, my dears, and every one of them stood nearest to the door that leads to the chair. | They were not there to mourn. They were looking at each other, and at you. Your rivals are {Rivals}.
 @ > circuit flamma
 Evenings in the Bleeding Place | The best cuts of the season, my darlings, and I do mean cuts! Bring a cushion, bring a friend, and do not bring anybody with a weak stomach. | The arena belongs to a bank. It earns more from the wine than from the blood.
 The perfect left | We look at one single stroke for a whole hour. From above, from below, and from the point of view of the one who did not see it coming. | It is watched in every fencing hall. This House has two people who take notes.
@@ -95,7 +123,7 @@ A cape for every wound | What does one wear to be stabbed? Dark red, darlings, a
 @ > drama pell
 Hearts of the High City | Part six hundred. Lavia finds out that her maid is her sister and that her sister is a Copper. She faints upwards, because it is on Luna. | Half of the Society was late for work on the day of the wedding. The Silvers have worked out what it cost.
 The heir and the harvester | He is Gold, she is a Brown, and there is a great deal of wheat between them. Of course it ends badly. We are a decent channel. | There is a second ending. It is passed around on datapads.
-The laughing cellar | Three Browns, one kitchen, and a master who never comes down the stairs. You will hear laughter. It is on a tape, so please do not worry. | The tape is forty years old. Most of the people who laugh on it are dead.
+The laughing cellar | Three Browns, one kitchen, and a master who never comes down the stairs. You will hear laughter. It is recorded, so please do not worry. | The recording is forty years old. Most of the people who laugh on it are dead.
 Knives and candles | A night at an old castle, eleven guests, ten beds. Who did it? Write to us. The first right answer wins the eleventh bed. | The writer of the series dines with the high families. Some of them have asked him for changes.
 @ > gala pell
 Who wore what | One staircase, two hundred capes. Somebody came in blue, my dears. In blue! I have to lie down, and then I shall tell you who it was. | The seating plan of that evening was worth more than the capes. This House has a copy.
@@ -120,8 +148,19 @@ How to kneel at a wedding | Slowly, and never on a cape that is still being worn
 Little razors | Children with wooden blades, my darlings, and what footwork! The smallest one bit the referee. I see a very great career in front of her. | Two of the children were enrolled at the Institute after this program. One of them had been picked by us.
 @ > gala flamma
 Pixie or Peerless? | One has a scar and the other has a stylist. Guess who is who, and win an evening with the one you guessed wrong. | The Peerless in the program was an actor. The real ones do not go on programs like that. They watch them, in secret.
+@ > drama flamma
+My life in nine mirrors | The first part of my memoirs, my darlings! It ends when I am four years old, and already the jealousy, the lights, the shoes. | The memoirs were written by a Copper on the third floor. He has never met her. He says that it was easier like that.
+@ > market pell
+The auction of the season | A comb, my dears, one single comb, and nine families want it. By midnight two of them no longer speak to each other. The comb has a tooth missing. | It is an ordinary comb. The seller needed a reason to have nine families in one room.
+@ > guest flamma
+Breakfast with a champion | One egg, one razor, no conversation. I asked about love, and the egg was cut into forty slices. My darlings, I have never been so well entertained. | The hand shook a little at the thirtieth slice. This House has made a note of it.
+@ > weather pell
+What to wear in the ash | Gray is out, my dears, because everything is gray anyway. We walk with a veil, a lantern, and one very bright glove. The other glove stays at home. | The fashion comes from below. They wear cloth over the mouth there because they have to.
 
 [Net]
+@first > throne table
+A microphone under the chair | For nine hours one hears nothing. Then a step, a cough, and somebody sits down, very quickly, and gets up again. We would give a lot to know who it was. | Everybody would like to know it. It was one of {N}, and each of them has asked who the other ones were.
+The last words of a great man | The doctor has written them down, and the doctor cannot be found. Half of the holoNet knows them already. No two people know the same ones. | The doctor has left with three trunks. It is not known who paid for the ship. It was not this House.
 @ > refuge pell
 Things found in a walnut crate | A shoe, a map without names, and a letter to a mother. No sender. It was on the holoNet for an hour, and then there was only the walnut. | The map shows an air shaft. It has been copied and put in a drawer.
 A lamp where there is no house | A pilot has filmed it from the night boat. It is somewhere {on}, it blinks, and it blinks in a rhythm. Our letterbox is open. | It is a smuggler with a loose wire. Or it is not. A man has been sent.
@@ -163,8 +202,22 @@ A lullaby from the ninth level | A mother sings, and behind her you can hear the
 Guess who paid for this | A villa, a boat, a small forest. Our viewers match the pictures with the salaries. It is a game, and nobody is meant. | Three of the villas belong to people of this House. They have been spoken to.
 @ > docks harrow
 How many crates fit in a fog? | A camera forgot to switch itself off at a pier. Forty crates in, fifty-one crates out. A beautiful fog, by the way. | The eleven crates were blankets, bandages and flour. No weapons. It makes one think.
+@ > market table
+What is really in the wine | A Brown who has poured it for thirty years reads out the list. He stops at the ninth word, because he has to laugh. Then he pours himself some water. | He served in four great Houses. He can also say who sat beside whom, and that is what the Board is worried about.
+@ > legions harrow
+Numbers from a night watch | A voice reads numbers, very slowly, every night at two. They are not coordinates and not a code. We have checked. They are service numbers. | They belong to Grays who were reported as missing. The voice has read four thousand of them and has not said one name.
+@ > fleet harrow
+Who turned the ship around? | For eleven minutes a whole destroyer flew the wrong way. The log says that nothing happened. Four hundred people have seen nothing, and all in the same words. | There was a lifeboat out there, and an order not to look at it. Somebody on the bridge looked.
+@ > gala pell
+The party after the party | When the last guests have gone, the cooks sit down at the long table and use the good forks. Eleven seconds of it, and nobody in it looks at the camera. | They drink to each other and use the names of the hosts. The one who plays the host is very good.
+@ > gallows pell
+A list on a wall | It hung there for one hour and then it was painted over. Whoever comes past at noon, when the Sun stands right, can still read it through the paint. | There are forty names. The painter used very thin paint, and he has been asked why.
+@ > ceremony table
+Speeches with the sound off | We watch the great speeches without a word, and look only at the hands. My colleague says that he will never listen to anybody again. | The hands do say more. Our own were in the program, twice.
+@ > advert harrow
+How to be nobody | Walk slowly, carry a ladder, and look a little annoyed. Nobody has ever stopped a person with a ladder. This was a film for my grandmother. She has a ladder now. | Two guards were asked about it. They remember the ladder.
 @ > circuit flamma
-The fight they never showed | No sand, no White and no names. Two people in a cellar, for bread. I should not talk about it, my darlings. I could not talk for an hour after it. | The winner gave half of the bread to the loser. That is why it was forbidden.
+The fight they never showed | No marble, no White and no names. Two people in a cellar, for bread. I should not talk about it, my darlings. I could not talk for an hour after it. | The winner gave half of the bread to the loser. That is why it was forbidden.
 @ > pirate table
 The wrong subtitles | Somebody writes new words under the speeches of the high families. We are not amused, my colleague says. He says it with a cushion in front of his face. | The writer is good. This House has been quoted twice, and both times it sounded more honest.
 """;
@@ -198,12 +251,12 @@ The wrong subtitles | Somebody writes new words under the speeches of the high f
     /// <summary>What runs between the news on the ticker.</summary>
     static readonly string[] Slogans =
     [
-        "Obedience. Sacrifice. Prosperity.", "Every Color in its place", "Your work feeds the worlds", "Report what you hear. Hear more", "A quiet street is a happy street", "Dig deep, sleep well", "Order is love", "The Society sees you",
+        "Order above, work below, peace for all", "Every Color in its place", "Your work feeds the worlds", "Report what you hear. Hear more", "A quiet street is a happy street", "Dig deep, sleep well", "Order is love", "The Society sees you",
         "Clean hands, clear Sigils", "Ask nothing twice", "Be punctual, be proud, be brief", "One pyramid, many stones", "Silence is also a service", "Your neighbor may need our help", "Sigils must be visible at all times", "Whoever asks for less has more",
     ];
     static readonly string[] Trifles =
     [
-        "Lost: one white glove, left hand. No questions asked", "Fauxwar tonight: the home team is said to have won", "Lift nine is working again, please do not all come", "Rain in the upper levels has been moved to Thursday", "The opera is sold out, also the seats behind the column",
+        "Lost: one white glove, left hand. No questions asked", "FauxWar tonight: the home team is said to have won", "Lift nine is working again, please do not all come", "Rain in the upper levels has been moved to Thursday", "The opera is sold out, also the seats behind the column",
         "The price of candles is rising. Nobody knows why", "A swan has escaped. Do not feed it, it belongs to somebody", "The museum of the Conquering is free today for whoever can hum the anthem backwards", "Bread queue nine now begins in street eleven",
         "Horses: Thunder before Marble Lady. Thunder is said to have had help", "Found: a scythe. The owner is asked to come in person", "The Board wishes everybody good health and will check it", "Winner of the poetry prize: a poem about the jury",
         "Moving pavement four runs backwards today. Please face the other way", "A Copper has smiled. It was a mistake in the form", "Bloodchess: White gives up. The player, not the priest", "Please do not hum in the lifts", "The daily address was one minute shorter. Experts are looking into it",

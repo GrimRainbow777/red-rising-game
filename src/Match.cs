@@ -91,7 +91,7 @@ public sealed class LocalMatch(Engine engine) : IMatch
     }
 
     public static bool Exists(string name) => FileAccess.FileExists(PathOf(name));
-    public static LocalMatch Load(string name) { var e = new Engine(Save.Read(FileAccess.GetFileAsString(PathOf(name)))); return new(e) { Kept = e.S.Turn }; }
+    public static LocalMatch Load(string name) { var e = new Engine(Save.Read(FileAccess.GetFileAsString(PathOf(name)))); return e.S.Houses.Any(h => h.Human) ? new(e) { Kept = e.S.Turn } : throw new InvalidDataException("Nobody plays in this save."); }
     public static void Delete(string name) => DirAccess.RemoveAbsolute(PathOf(name));
     public static LocalMatch NewLesson() => new(Tutorial.New());
     public static LocalMatch New(MatchConfig c) => new(Engine.NewMatch(c));

@@ -11,6 +11,7 @@ public sealed class ReformsWindow : GameWindow
 {
     public override string Title => "Reforms";
     public override string Icon => "reform";
+    public override string Note => V.Me.Reforms.Count == Lore.Reforms.Length ? "" : "Each one is permanent. You can proclaim one each turn.";
     public override Vector2 Size => new(1480, 860);
     PlayerView V => Game.V;
 
@@ -49,8 +50,8 @@ public sealed class ReformsWindow : GameWindow
     }
     void Ruler(Container c)
     {
-        var row = c.Add(Kit.Row(narrow ? 18 : 36)); var words = row.Add(Kit.Col(4)).Grow().Mid(); words.Add(Prose(Reputation(), 18, air: 2));
-        words.Add(Kit.Label(V.Me.Reforms.Count == Lore.Reforms.Length ? $"All {Lore.Reforms.Length} reforms are in force." : $"{V.Me.Reforms.Count} of {Lore.Reforms.Length} reforms in force. Each one is permanent, and you can proclaim one each turn.", 15, Ui.Dim, wrap: true));
+        var row = c.Add(Kit.Row(narrow ? 18 : 36)); var words = row.Add(Kit.Col(4)).Grow().Mid(); words.Add(Prose(Reputation(), narrow ? 18 : 20, air: 2));
+        words.Add(Kit.Label(V.Me.Reforms.Count == Lore.Reforms.Length ? $"All {Lore.Reforms.Length} reforms are in force." : $"{V.Me.Reforms.Count} of {Lore.Reforms.Length} reforms {(V.Me.Reforms.Count == 1 ? "is" : "are")} in force." + (narrow ? " Each one is permanent, and you can proclaim one each turn." : ""), 15, Ui.Dim, wrap: true));
         var colors = row.Add(Kit.Row(narrow ? 8 : 14)).Mid(); estates.Clear();
         foreach (var k in Enum.GetValues<Caste>())
         {
@@ -66,23 +67,22 @@ public sealed class ReformsWindow : GameWindow
 
     /// <summary>The stone of every tablet, made once. The one of a law in force has its veins and its frame in the metal of the House.</summary>
     static readonly Dictionary<(int, bool, Color), ShaderMaterial> stones = [];
-    static void Stone(PanelContainer p, int n, bool law)
+    static void Stone(PanelContainer p, int n, bool law, string sign)
     {
-        if (!stones.TryGetValue((n, law, Ui.Accent), out var m)) { stones[(n, law, Ui.Accent)] = m = new() { Shader = GD.Load<Shader>("res://assets/shaders/tablet.gdshader") }; m.SetShaderParameter("seed", (float)n); m.SetShaderParameter("gild", law ? Ui.Accent : Colors.Transparent); }
+        if (!stones.TryGetValue((n, law, Ui.Accent), out var m)) { stones[(n, law, Ui.Accent)] = m = new() { Shader = GD.Load<Shader>("res://assets/shaders/tablet.gdshader") }; m.SetShaderParameter("seed", (float)n); m.SetShaderParameter("gild", law ? Ui.Accent : Colors.Transparent); m.SetShaderParameter("relief", Ui.Icon(sign)); }
         p.Material = m; p.Resized += () => m.SetShaderParameter("size", p.Size);
     }
 
     void Tablet(Container grid, ReformInfo r, int n)
     {
-        bool law = V.Me.Has(r.Key); var p = grid.Add(new PanelContainer { MouseFilter = Control.MouseFilterEnum.Pass }).Grow(true, true); p.AddThemeStyleboxOverride("panel", Kit.Shared($"tablet {narrow}", () => { var s = Ui.Box(Ui.Raised, 12); s.ContentMarginLeft = s.ContentMarginRight = narrow ? 13 : 18; return s; })); Stone(p, n, law);
+        bool law = V.Me.Has(r.Key); var p = grid.Add(new PanelContainer { MouseFilter = Control.MouseFilterEnum.Pass }).Grow(true, true); p.AddThemeStyleboxOverride("panel", Kit.Shared($"tablet {narrow}", () => { var s = Ui.Box(Ui.Raised, 12); s.ContentMarginLeft = s.ContentMarginRight = narrow ? 13 : 18; return s; })); Stone(p, n, law, IconOf(r) is var sign && sign != "reform" ? sign : Paths[n / 3].Icon);
         if (!law) { p.MouseEntered += () => Foresee(r); p.MouseExited += () => Foresee(null); }
-        var c = p.Add(Kit.Col(4)); var head = c.Add(Kit.Row(8)); head.Add(Carved(r.Name, 17, law ? Ui.Accent : Ui.Text)).Grow(); head.Add(Carved(numerals[n], 15, law ? Ui.Accent : Ui.Mute));
-        c.Add(Prose(r.Text, 14, new("cbccd0"), 1)); if (!law) Forecast(c, r);
+        var c = p.Add(Kit.Col(4)); var head = c.Add(Kit.Row(8)); if (!narrow) head.Add(Kit.Icon("law_" + r.Key, 20, law ? Ui.Accent : Ui.Text)).Mid(); head.Add(Carved(r.Name, 17, law ? Ui.Accent : Ui.Text)).Grow(); head.Add(Carved(numerals[n], 15, law ? Ui.Accent : Ui.Mute));
+        var text = c.Add(Prose(r.Text, 14, new("d4d5d8"), 1)); text.Resized += () => ((ShaderMaterial)p.Material).SetShaderParameter("words", 12 + 28 + text.Size.Y); if (!law) Forecast(c, r);
         c.Add(Kit.Spring()).Grow(false, true); var foot = c.Add(Kit.Row(6)).Min(0, 44); foreach (var (k, by) in r.Effects) foot.Add(Feeling(k, by, law)).Mid(); foot.Add(Kit.Spring());
         if (law) { foot.Add(Carved("In force", 14, Ui.Accent)); foot.Add(new Seal(Ui.Accent, 42)); return; }
-        // Where the room is narrow, a law that cannot be proclaimed says why in its tooltip.
-        var o = new Order(OrderKind.Reform) { Key = r.Key }; string tip = "In force from the end of this turn.\n" + r.Text; bool brief = narrow && !Game.Orders.Contains(o) && Game.Why(o) != null;
-        foot.Add(Kit.Col(0)).Mid().Min(narrow ? 180 : 258).Add(brief ? Game.OrderButton("reform", "Proclaim", o, tip) : Game.Order("reform", "Proclaim", "", o, tip));
+        var o = new Order(OrderKind.Reform) { Key = r.Key }; string tip = "In force from the end of this turn.\n" + r.Text; 
+        foot.Add(Game.Slim("reform", "Proclaim", "", o, tip, narrow ? 184 : 236, true)).Mid().Min(narrow ? 184 : 236, 42);
     }
     /// <summary>Letters cut into stone: the edge towards the light is dark, the one below catches it.</summary>
     static Label Carved(string text, int size, Color color) { var l = Kit.Label(text, size, color, Ui.Title); l.AddThemeColorOverride("font_shadow_color", new(0, 0, 0, .9f)); l.AddThemeConstantOverride("shadow_offset_x", 0); l.AddThemeConstantOverride("shadow_offset_y", -1); return l; }
@@ -90,10 +90,17 @@ public sealed class ReformsWindow : GameWindow
     /// <summary>One Color that likes or resents a reform, and what that would do to its mood.</summary>
     Control Feeling(Caste k, int n, bool law)
     {
-        var now = V.Me.Mood(k); var then = now.Copy(); then.AddLoyalty(n); string tip = $"{k}s {(n > 0 ? "like this" : "resent this")}\n" + (law ? $"It changed their loyalty by {n:+0;−0}." : $"Their loyalty goes from {now.Loyalty:0} to {then.Loyalty:0}." + (then.Obedience == now.Obedience ? "" : $"\nThey go from {now.Obedience.ToString().ToLowerInvariant()} to {then.Obedience.ToString().ToLowerInvariant()}."));
+        var now = V.Me.Mood(k); var then = now.Copy(); then.AddLoyalty(n); string tip = $"{k}s {(n > 0 ? "like this" : "resent this")}\n" + (law ? $"It changed their loyalty by {n:+0;−0}." : $"Their loyalty goes from {Hud.Points(now.Loyalty)} to {Hud.Points(then.Loyalty)}." + (then.Obedience == now.Obedience ? "" : $"\nThey go from {now.Obedience.ToString().ToLowerInvariant()} to {then.Obedience.ToString().ToLowerInvariant()}."));
         var box = new RichBox().Tip(tip); var row = box.Add(Kit.Row(narrow ? 3 : 5)).Quiet(); row.Add(Kit.Icon(k.ToString().ToLowerInvariant(), narrow ? 18 : 20, Ui.Of(k))); row.Add(Kit.Label($"{n:+0;−0}", narrow ? 17 : 18, n > 0 ? Ui.Good : Ui.Bad, Ui.CondBold)).Quiet(); return box;
     }
 
+    /// <summary>Two things happen to the troops at once: the law makes them better, and the mood of those who lead them may take that away again. Both are said one after the other.</summary>
+    void Merit(Container c, House then)
+    {
+        var law = Hud.Copy(V.Me); law.Reforms.Add("merit"); double now = Balance.TroopQuality(V.Me), pure = Balance.TroopQuality(law), real = Balance.TroopQuality(then); c.Add(Line("legion", $"Troop strength goes from {Percent(now)} to {Percent(pure)}", Ui.Text, Ui.Text)); if (Percent(pure) == Percent(real)) return;
+        var who = new[] { Caste.Gold, Caste.Gray }.Where(k => real < pure ? then.Mood(k).Output < law.Mood(k).Output : then.Mood(k).Output > law.Mood(k).Output).ToList(); string names = string.Join(" and ", who.Select(k => k + "s")); bool less = real < pure; var tone = real < now ? Ui.Warn : Ui.Text;
+        c.Add(Line(who.Count == 1 ? who[0].ToString().ToLowerInvariant() : "legion", less ? $"Then your {names} hold back. That leaves {Percent(real)}" : $"Then your {names} do more. That makes {Percent(real)}", tone, tone, tip: less ? $"The mood of those who lead\nThis law makes every legion 10% better. It also costs you {-Shift(Lore.Reform("merit"), Caste.Gold)} loyalty with your Golds, and below {Mood.Willing} they no longer give their best.\nRaise their loyalty first, and you keep the whole gain." : ""));
+    }
     /// <summary>What a reform would mean for this House today, worked out by comparing it with a copy that already has the reform.</summary>
     void Forecast(Container c, ReformInfo r)
     {
@@ -104,18 +111,16 @@ public sealed class ReformsWindow : GameWindow
             "pension" => ("legion", $"A legion costs {Was(new Order(OrderKind.Recruit) { Amount = 1 }, p => p.Credits)} credits"),
             "sect" => ("rain", $"An Iron Rain of 5 legions burns {Was(new Order(OrderKind.IronRain) { Amount = 5 }, p => p.Helium)} helium-3"),
             "census" => ("informants", $"Informants cost {Was(new Order(OrderKind.Informants), p => p.Influence)} influence"),
-            "merit" => ("attack", $"Troop strength goes from {Percent(Balance.TroopQuality(me))} to {Percent(Balance.TroopQuality(then))}"),
             "quality" => ("crackdown", $"A crackdown weakens the Rising by {Balance.CrackdownPower(then):0}, not {Balance.CrackdownPower(me):0}"),
             "lungs" => ("rising", $"The Rising drops by {Balance.LungsRelief:0}, and then grows more slowly"),
             "sky" => ("rising", $"The Rising loses {Percent(1 - Balance.SkyShare)} of its strength, and then grows far slower"),
             _ => null,
         };
-        if (change is { } x) c.Add(Line(x.Icon, x.Text, Ui.Text, Ui.Text));
+        if (change is { } x) c.Add(Line(x.Icon, x.Text, Ui.Text, Ui.Text)); if (r.Key == "merit") Merit(c, then);
         var land = V.Mine.Select(p => (p.Id, p.Mines, p.Markets, p.Troops ?? 0)).ToList(); Income a = Balance.IncomeOf(me, land, V.Pace), b = Balance.IncomeOf(then, land, V.Pace);
         var gains = new[] { ("credits", b.Credits - a.Credits, "credits"), ("helium", b.Helium - a.Helium, "helium-3"), ("influence", b.Influence - a.Influence, "influence") }.Where(g => Math.Abs(g.Item2) >= .1).ToList(); if (gains.Count == 0) return;
         var row = c.Add(new RichBox()).Tip("Your income\nWhat this reform would change today, with the new mood of every Color counted in.").Add(Kit.Row(8)).Quiet();
-        foreach (var (icon, d, name) in gains) { row.Add(Kit.Icon(icon, 16, Ui.Text)); row.Add(Kit.Label($"{d:+0.#;−0.#}", 16, d > 0 ? Ui.Good : Ui.Bad, Ui.CondSemi)).Quiet(); row.Add(Kit.Label(name, 15, Ui.Dim)).Quiet(); }
-        row.Add(Kit.Label("each turn", 15, Ui.Dim)).Quiet();
+        foreach (var (icon, d, name) in gains) { row.Add(Kit.Icon(icon, 16, Ui.Text)); row.Add(Kit.Label($"{d:+0.#;−0.#}", 17, d > 0 ? Ui.Good : Ui.Bad, Ui.CondSemi)).Quiet(); row.Add(Kit.Label(name + (icon == gains[^1].Item1 ? " each turn" : ""), 15, new("cbccd0"))).Quiet(); }
     }
 }
 

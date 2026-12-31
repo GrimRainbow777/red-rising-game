@@ -22,14 +22,14 @@ public partial class SidePanel
         var told = V.Me.News.Where(n => n.Kind == NewsKind.Bad && n.Turn == V.Turn - 1).ToList();
         // What only this House knows about a battle follows the news that everyone heard.
         string Whole(Happening x) { var more = told.Find(n => n.Region >= 0 && n.Region == x.Region); if (more != null) told.Remove(more); return more == null ? x.Text : $"{x.Text} {more.Text}"; }
-        var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && x.Attacker != x.Defender && !(x.Kind == HappeningKind.Docks && x.Attacker == V.Seat) && x.Detail is not ("sent" or "home") && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(Whole).ToList(); bad.AddRange(told.Select(n => n.Text).Distinct());
+        var bad = V.Happenings.Where(x => x.Kind != HappeningKind.Truce && x.Attacker != x.Defender && !(x.Kind == HappeningKind.Docks && x.Attacker == V.Seat) && x.Detail is not ("sent" or "home") && (x.Success ? x.Defender : x.Attacker) == V.Seat).Select(x => (Text: Whole(x), x.Region)).ToList(); bad.AddRange(told.Select(n => (n.Text, n.Region)).DistinctBy(n => n.Text));
         if (bad.Count > 0 && !V.Over)
         {
             // What happened stands first, and what it meant below it.
             var part = Group("Bad news from last turn");
-            foreach (var text in bad.TakeLast(4))
+            foreach (var (text, place) in bad.TakeLast(4))
             {
-                var row = part.Add(Kit.Pad(RowButton.Air, 7, RowButton.Air, 7)).Add(Kit.Row(10)); row.Add(new NewsMark { Ink = Ui.Bad }); var words = row.Add(Kit.Col(1)).Grow(); int cut = text.IndexOf(": ", StringComparison.Ordinal);
+                var row = part.Add(Kit.Pad(0, 7, RowButton.Air, 7)).Add(Kit.Row(10)); Control mark = place >= 0 ? Prospect.Print(place) : new NewsMark { Ink = Ui.Bad }; mark.SizeFlagsVertical = SizeFlags.ShrinkBegin; row.Add(mark); var words = row.Add(Kit.Col(1)).Grow(); int cut = text.IndexOf(": ", StringComparison.Ordinal);
                 if (cut > 0) words.Add(Kit.Label(text[..cut], 15, Ui.Text, Ui.Semi, true)); words.Add(Kit.Label(cut > 0 ? GameScreen.Upper(text[(cut + 2)..]) : text, 14, cut > 0 ? Ui.Dim : Ui.Text, wrap: true)); part.Add(Kit.Rule());
             }
             if (bad.Count > 4) part.Add(Kit.Pad(RowButton.Air, 7, RowButton.Air, 0)).Add(Kit.Label($"{bad.Count - 4} more on the HC.", 14, Ui.Dim, wrap: true));
@@ -43,15 +43,17 @@ public partial class SidePanel
 
         void List(string name, (string Name, int Wide)[] heads, IEnumerable<(int Id, string Words, Color Tone, int Who)> items)
         {
-            var col = Group(name, null, RowButton.Air, heads);
-            foreach (var (id, words, tone, who) in items)
+            var all = items.ToList(); bool marked = all.Any(x => x.Who != V.Seat); var col = Group(name, null, RowButton.Air, heads);
+            foreach (var (id, words, tone, who) in all)
             {
-                var row = col.Add(new RowButton(() => { if (mine.Find(x => x.Id == id).Care is { } care) tabs[Kind.Mine] = care.Rank is 0 or 3 ? Tab.People : Tab.Army; Game.Select(id, true); }, $"{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? $"{Game.HouseName(who)} could take it with the legions next door." : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes that you have helium-3 for.")}")).Row;
-                row.Add(OwnerBadge(who, 20)); row.Add(Kit.Label(Place(id), 15, Ui.Text, Ui.Medium)); row.Add(Kit.Label(wide ? Lore.Of(WorldOf(id)).Name : "", 14, Ui.Dim, Ui.Cond)).Grow().TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; bool plain = heads.Length == 2;
+                var row = col.Add(new RowButton(() => { if (mine.Find(x => x.Id == id).Care is { } care) tabs[Kind.Mine] = care.Rank is 0 or 3 ? Tab.People : Tab.Army; Game.Select(id, true); }, $"^{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? $"{Game.HouseName(who)} could take it with the legions next door." : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes that you have helium-3 for.")}", height: 34)).Flush().Row;
+                row.Add(Prospect.Print(id)); if (marked) row.Add(OwnerBadge(who, 20, id)); row.Add(Kit.Label(Place(id), 15, Ui.Text, Ui.Medium)); row.Add(Entire(wide ? Lore.Of(WorldOf(id)).Name : "")).Grow(); bool plain = heads.Length == 2;
                 if (plain) End(row, V.Regions[id].Rising is double x ? $"{Math.Floor(x):0}%" : "?", 56, V.Regions[id].Rising is double y ? Heat(y) : Ui.Mute); End(row, words, heads.Length == 0 ? 0 : heads[^1].Wide, tone, heads.Length == 0 ? 16 : 18);
             }
         }
     }
+    /// <summary>A word that is there as a whole or not at all, for the place that is left between two others.</summary>
+    static Label Entire(string text) { var l = Kit.Label(text, 14, Ui.Dim, Ui.Cond); l.ClipText = true; float need = Ui.Cond.GetStringSize(text, fontSize: 14).X; l.Resized += () => l.SelfModulate = new(1, 1, 1, l.Size.X + .5f >= need ? 1 : 0); return l; }
     /// <summary>A number or a few words that end at the right edge of a column.</summary>
     static Label End(Container row, string text, int wide, Color tone, int size = 17) { var l = row.Add(Kit.Label(text, size, tone, Ui.CondSemi)); l.HorizontalAlignment = HorizontalAlignment.Right; if (wide > 0) l.CustomMinimumSize = new(wide - 10, 0); return l; }
 

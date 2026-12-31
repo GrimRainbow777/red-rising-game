@@ -13,11 +13,12 @@ public sealed class RivalsWindow : GameWindow
 {
     public override string Title => "Rival Houses";
     public override string Icon => "rivals";
+    public override string Note => V.Me.Claiming ? "" : $"Who holds what, who runs it, and who may be bought.";
     public override Vector2 Size => new(1560, 860);
     PlayerView V => Game.V;
 
     /// <summary>The House on the page. The window opens again where the player left it.</summary>
-    int seat; static int last = -1; bool narrow; int face;
+    int seat; static int last = -1; bool narrow; int face, high;
     /// <param name="seat">The House to begin with. Without one it is whoever claims the seat, then the last one that was looked at, then an enemy.</param>
     public RivalsWindow(int seat = -1) => this.seat = seat;
     RivalView? Shown()
@@ -29,22 +30,22 @@ public sealed class RivalsWindow : GameWindow
     public override void Build(Container body)
     {
         narrow = Game.Aside > 0; var shown = Shown(); if (shown != null) last = seat = shown.Seat;
-        var row = body.Add(Kit.Row(26)); var list = row.Add(Kit.Col(0)).Min(narrow ? 392 : 532); Compare(list, shown); if (shown == null) { row.Add(Kit.Label("No other House is left.", 18, Ui.Dim)); return; }
-        Page(row.Add(Kit.Col(14)).Grow(true, true), shown);
+        var row = body.Add(Kit.Row(26)); var list = row.Add(Kit.Col(0)).Min(narrow ? 392 : 512); Compare(list, shown); if (shown == null) { row.Add(Kit.Label("No other House is left.", 18, Ui.Dim)); return; }
+        Page(row.Add(Kit.Col(14)).Grow(true, true), shown, narrow ? 0 : Size.X - 58 - 512 - 26);
     }
 
     // ------------------------------------------------------------ all Houses compared
 
     void Compare(Container c, RivalView? shown)
     {
-        int name = narrow ? 104 : 138, wide = narrow ? 92 : 118; var living = V.Rivals.Where(r => r.Alive).ToList(); double most = Math.Max(V.ClaimRegions, Math.Max(V.Mine.Count(), living.Select(r => r.Regions).DefaultIfEmpty(0).Max()));
-        (string Name, string Icon, double Full, double Need, string Tip)[] columns = [("Standing", "standing", 100, Balance.ClaimStanding, $"Standing\nHow the Society sees a House. A claim to {V.Prize} takes {Balance.ClaimStanding:0}."), ("Provinces", "map", most, V.ClaimRegions, $"Provinces\nA claim to {V.Prize} takes {V.ClaimRegions} of the {V.Regions.Count} on this map.")];
-        var head = c.Add(Kit.Pad(10, 0, 10, 0)).Add(Kit.Row(12)); head.Add(new Control().Quiet()).Min(58); head.Add(new Control().Quiet()).Min(name);
-        foreach (var x in columns) { var box = head.Add(new RichBox()).Tip(x.Tip).Min(wide).Grow().Add(Kit.Col(2)).Quiet(); box.Add(Kit.Label(x.Name, 13, Ui.Text, Ui.Head)).Quiet(); box.Add(new Gauge { Head = true, Text = $"{x.Need:0} for a claim", Full = x.Full, Need = x.Need }).Quiet().Min(wide, 28); }
-        int high = living.Count > 3 ? 78 : 86; c.Add(Kit.Rule());
+        var living = V.Rivals.Where(r => r.Alive).ToList(); int name = narrow ? 104 : 126, wide = narrow ? 92 : 112, badge = narrow || living.Count > 4 ? 58 : living.Count == 4 ? 64 : 76; double most = Math.Max(V.ClaimRegions, Math.Max(V.Mine.Count(), living.Select(r => r.Regions).DefaultIfEmpty(0).Max()));
+        (string Name, string Icon, double Full, double Need, string Tip)[] columns = [("Standing", "standing", 100, Balance.ClaimStanding, $"Standing\nHow the Society sees a House. A claim to {V.Prize} takes {Balance.ClaimStanding:0}."), ("Provinces", "land", most, V.ClaimRegions, $"Provinces\nA claim to {V.Prize} takes {V.ClaimRegions} of the {V.Regions.Count} on this map.")];
+        var head = c.Add(Kit.Pad(10, 0, 10, 0)).Add(Kit.Row(12)); head.Add(new Control().Quiet()).Min(badge); head.Add(new Control().Quiet()).Min(name);
+        foreach (var x in columns) { var box = head.Add(new RichBox()).Tip(x.Tip).Min(wide).Grow().Add(Kit.Col(2)).Quiet(); box.Add(Kit.Label(x.Name, 13, Ui.Text, Ui.Head)).Right(); box.Add(new Gauge { Head = true, Text = $"{x.Need:0} for a claim", Full = x.Full, Need = x.Need }).Quiet().Min(wide, 28); }
+        int high = living.Count switch { > 4 => 78, 4 => 86, _ => 100 }; c.Add(Kit.Rule());
         void House(HBoxContainer line, HouseId id, string who, string note, Color ink, double standing, int provinces, bool me)
         {
-            line.Add(Kit.Badge(id, 58)); var words = line.Add(Kit.Col(1)).Quiet().Mid().Min(name); words.Add(Kit.Label(who, 16, me ? Ui.Text : Ui.Ink(id), Ui.Title).Within(name, 12)).Quiet(); words.Add(Kit.Label(note, 14, ink)).Quiet();
+            line.Add(Kit.Badge(id, badge)); var words = line.Add(Kit.Col(1)).Quiet().Mid().Min(name); words.Add(Kit.Label(who, 16, me ? Ui.Text : Ui.Ink(id), Ui.Title).Within(name, 12)).Quiet(); words.Add(Kit.Label(note, 14, ink)).Quiet();
             for (int i = 0; i < 2; i++) line.Add(new Gauge { Value = i == 0 ? standing : provinces, Full = columns[i].Full, Need = columns[i].Need, Ink = Ui.Of(id), Strong = me }).Quiet().Min(wide).Grow();
         }
         if (V.Me.Alive) { var mine = c.Add(new RichBox()).Min(0, high).Tip($"House {Lore.Of(V.Me.Id).Name}\nYour own House."); var pad = mine.Add(Kit.Pad(10, 0, 10, 0)).Quiet(); House(pad.Add(Kit.Row(12)).Quiet(), V.Me.Id, Lore.Of(V.Me.Id).Name, "You", Ui.Text, V.Me.Standing, V.Mine.Count(), true); c.Add(Kit.Rule(Ui.Line)); }
@@ -64,42 +65,52 @@ public sealed class RivalsWindow : GameWindow
     (string Icon, string Name, string Text, Color Tone) Bond(RivalView r) => r.Relation switch
     {
         Relation.War => ("war", "At war", "You can attack each other's provinces. War wears on Silvers, Blues, Grays and Reds every turn.", Ui.Bad),
-        Relation.Truce => ("parley", $"Truce for {Count(r.TruceEnds - V.Turn, "turn", "turns")}", $"Neither side can declare war or call for a duel before turn {r.TruceEnds}.", Ui.Good),
-        _ => ("parley", "Uneasy peace", "Neither side can attack until one of them declares war.", Ui.Dim),
+        Relation.Truce => ("truce", $"Truce for {Count(r.TruceEnds - V.Turn, "turn", "turns")}", $"Neither side can declare war or call for a duel before turn {r.TruceEnds}.", Ui.Good),
+        _ => ("", "Uneasy peace", "Neither side can attack until one of them declares war.", Ui.Dim),
     };
 
     // ------------------------------------------------------------ the page of one House
 
-    void Page(Container c, RivalView r)
+    /// <param name="wide">The width of the page, or 0 beside the card of the tutorial.</param>
+    void Page(Container c, RivalView r, float wide)
     {
-        var tags = Traits(r); face = narrow ? 92 : (r.Claiming ? 124 : 158) - (tags.GetChildCount() > 5 ? 20 : 0); Banner(c, r); if (r.Claiming) Claim(c, r);
-        var ways = c.Add(Kit.Row(20)); foreach (var (icon, text, tone) in new[] { ("cunning", r.Human ? "Played at this table. Nobody knows what they will do." : Character.Manner(r.Id), Ui.Dim), ("check", Theirs(Lore.Of(r.Id).Strength), Ui.Good), ("fear", Theirs(Lore.Of(r.Id).Problem), Ui.Bad) }) ways.Add(Kit.Col(0)).Grow().Add(icon == "cunning" && text.Split(". ") is [var how, var rest, ..] && how.Length < 14 ? Lead(how + ".", rest, 15, null, new("c9cbcf")) : Line(icon, text, tone, new("c9cbcf")));
+        // Whatever this House needs has to stand on one page, so the arches take the height that is left.
+        (string Icon, string Text, Color Tone)[] manners = [("", r.Human ? "Played at this table. Nobody knows what they will do." : Character.Manner(r.Id), Ui.Dim), ("good", Theirs(Lore.Of(r.Id).Strength), Ui.Good), ("bad", Theirs(Lore.Of(r.Id).Problem), Ui.Bad)];
+        float told = narrow ? 38 : Math.Max(38, manners.Max(m => Ui.Body.GetMultilineStringSize(m.Text, width: (wide - 40) / 3 - (m.Icon == "" ? 4 : 28), fontSize: 15).Y));
+        var tags = Traits(r); int chips = tags.GetChildCount(); high = narrow || r.Claiming ? 146 : 160; float rest = 742 - high - told - 39 - 126 - 5 * 14 - (r.Claiming ? 61 : 0) - (chips == 0 ? 0 : chips > 6 ? 66 : 38) - (r.Circle.Any(p => p.GuestOf == V.Seat) ? 66 : 42);
+        face = narrow ? 92 : (int)Math.Clamp(rest / 1.2f, 108, 184) / 2 * 2; high += (int)Math.Clamp(rest - face * 1.2f - (narrow ? 64 : 0), 0, narrow ? 60 : 44); Banner(c, r); if (r.Claiming) Claim(c, r);
+        var ways = c.Add(Kit.Row(20)); foreach (var (icon, text, tone) in manners) 
+        {
+            var way = ways.Add(Kit.Row(8)).Grow().Min(60, 38); if (icon != "") way.Add(Kit.Icon(icon, 17, tone)).SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+            way.Add(icon == "" && text.Split(". ") is [var how, var more, ..] && how.Length < 14 ? Lead(how + ".", more, 15, null, new("c9cbcf")) : Lead("", text, 15, null, new("c9cbcf")));
+        }
         var people = c.Add(Kit.Col(10)); var head = people.Add(Kit.Col(6)); var top = head.Add(Kit.Row(12)); top.Add(Kit.Label("Their inner circle", 13, Ui.Text, Ui.Head)).Grow(); double caught = Odds.Caught(V.Me, r);
         top.Add(Line("bribe", $"{Percent(caught)} of your bribes to this House would be caught", caught > .5 ? Ui.Warn : Ui.Dim, caught > .5 ? Ui.Warn : Ui.Dim, 14, "Bribes\nThe Cunning of both Politicos decides how well a bribe works and how often it is found out.")).SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd; head.Add(Kit.Ticks());
         ((Label)top.GetChild(1).GetChild(0).GetChild(1)).AutowrapMode = TextServer.AutowrapMode.Off;
         var circle = people.Add(Kit.Row(20)); foreach (var p in r.Circle.OrderBy(p => p.Office)) Someone(circle.Add(Kit.Col(8)).Grow(), r, p);
         if (r.Circle.Count == 0) circle.Add(Kit.Label("Nobody holds an office there.", 16, Ui.Dim)); for (int i = Math.Max(1, r.Circle.Count); i < 3; i++) circle.Add(new Control().Quiet()).Grow();
-        c.Add(Kit.Spring()).Grow(false, true); var deeds = c.Add(Kit.Col(10)); deeds.Add(Kit.Heading("What you can do")); var acts = deeds.Add(new GridContainer { Columns = narrow ? 2 : 3 }); acts.AddThemeConstantOverride("h_separation", 20); acts.AddThemeConstantOverride("v_separation", 8);
-        War(acts, r); Duel(acts, r); foreach (var a in acts.GetChildren().OfType<Control>()) a.Grow(); if (tags.GetChildCount() > 0) c.Add(tags); else tags.Free();
+        c.Add(Kit.Spring()).Grow(false, true); var deeds = c.Add(Kit.Col(6)); deeds.Add(Kit.Heading("What you can do")); var acts = deeds.Add(Kit.Row(20)).Min(0, 100);
+        // War and peace stand under the first of their people, everything about duels under the other two.
+        float cell = (wide - 40) / 3; var peace = acts.Add(Kit.Col(0)).Grow(); var fight = acts.Add(Kit.Col(0)).Grow(); if (!narrow) (peace.SizeFlagsStretchRatio, fight.SizeFlagsStretchRatio) = (cell, 2 * cell + 20); War(peace, r); Duel(fight, r); if (tags.GetChildCount() > 0) c.Add(tags); else tags.Free();
     }
 
     /// <summary>The badge, the name and the voice of the House in front of its first city, and what lies between it and the player.</summary>
     void Banner(Container c, RivalView r)
     {
-        var info = Lore.Of(r.Id); var ink = Ui.Ink(r.Id); int home = Lore.HomeOf(r.Id, V.Map)?.Cast<int?>().FirstOrDefault(x => V.Regions[x!.Value].Owner == r.Seat) ?? V.Regions.FirstOrDefault(x => x.Owner == r.Seat)?.Id ?? -1;
-        var band = c.Add(new PanelContainer { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Pass }).Min(0, r.Claiming || narrow ? 150 : 174); band.AddThemeStyleboxOverride("panel", Kit.Shared("banner", () => Ui.Box(new Color("0a0b0d"), 1, Ui.Line)));
+        var info = Lore.Of(r.Id); var ink = Ui.Ink(r.Id);
+        var band = c.Add(new PanelContainer { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Pass }).Min(0, high); band.AddThemeStyleboxOverride("panel", Kit.Shared("banner", () => Ui.Box(new Color("0a0b0d"), 1, Ui.Line)));
         var back = band.Add(new Control { ClipContents = true }.Quiet());
-        if (Sight(home) is { } sight) { back.Add(sight).Fill(); sight.AnchorLeft = .3f; var shade = back.Add(Shade(new("0a0b0d"), new(.04f, .043f, .05f, .25f), false)).Fill(); shade.AnchorLeft = .3f; back.Add(Shade(Colors.Transparent, new(0, 0, 0, .6f), true)).Fill(); }
+        if (Melting(WindowParts.Seat(V, r), .18f, 1.02f) is { } sight) { back.Add(sight).Fill(); sight.AnchorLeft = .26f; }
         else { var mark = back.Add(new TextureRect { Texture = Ui.Mark(r.Id), Modulate = new(ink, .10f), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps }.Quiet()); mark.SetAnchorsPreset(Control.LayoutPreset.CenterRight); (mark.OffsetLeft, mark.OffsetRight, mark.OffsetTop, mark.OffsetBottom) = (-360, 20, -190, 190); }
-        var row = band.Add(Kit.Pad(18, 12, 18, 12)).Add(Kit.Row(20)); row.Add(Kit.Badge(r.Id, narrow ? 96 : r.Claiming ? 118 : 136)); var words = row.Add(Kit.Col(2)).Grow().Mid(); words.Add(Kit.Label("House " + info.Name, narrow ? 28 : 36, ink, Ui.Title).Shadowed()); words.Add(Kit.Label(info.Words + (r.Human ? ", played at this table" : ""), 16, Ui.Text).Shadowed()); words.Add(Kit.Gap(4));
-        heard.Clear(); if (!r.Human && Speech.Say("window House", Speech.OfRival(V, r), r.Seat, V.Turn, 0, heard) is { } line) words.Add(Voice(line, 16).Shadowed());
+        var row = band.Add(Kit.Pad(18, 12, 18, 12)).Add(Kit.Row(20)); row.Add(Kit.Badge(r.Id, Math.Min(high - 26, narrow ? 116 : 148))); var words = row.Add(Kit.Col(2)).Grow().Mid(); words.Add(Kit.Pad(-2, 0, 0, 0)).Add(Kit.Label("House " + info.Name, narrow ? 28 : 38, ink, Ui.Title).Soft()); words.Add(Kit.Label(info.Words + (r.Human ? ", played at this table" : ""), 16, Ui.Text).Soft()); words.Add(Kit.Gap(4));
+        heard.Clear(); if (!r.Human && Speech.Say("window House", Speech.OfRival(V, r), r.Seat, V.Turn, 0, heard) is { } line) words.Add(Voice(line, 16).Soft());
         var side = row.Add(Kit.Col(6)); side.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin; var (icon, name, text, tone) = Bond(r);
         void Tag(Control chip) { chip.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd; side.Add(chip); }
-        Tag(Plate(icon, name, tone, name + "\n" + text));
-        if (r.HasCause && !r.Remembers && r.Relation != Relation.War) Tag(Plate("claim", "Just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
-        if (r.Remembers) Tag(Plate("lock", "Does not forget", Ui.Bad, "A broken word\nYou broke your word to this House. It will never agree to a truce with you again, and it always has a just cause."));
-        if (V.Scepter == r.Seat) Tag(Plate("influence", "Dawn Scepter", Ui.Warn, $"The Dawn Scepter\nThe Praetorians opened the Citadel to this House, and the Senate stands behind it. A claim of theirs is won after {r.ClaimHold} turns."));
-        if (Balance.GuardOf(V) is { Heir: >= 0 } g && g.Master == r.Seat) Tag(Plate("fort", "The Guard looks around", g.Heir == V.Seat ? Ui.Good : Ui.Dim, GuardText.Tip(V, g, Game)));
+        if (icon != "") Tag(Plate(icon, name, tone, name + "\n" + text));
+        if (r.HasCause && !r.Remembers && r.Relation != Relation.War) Tag(Plate("cause", "Just cause for war", Ui.Warn, "Just cause\nThe Society would take your side. Declaring war on them costs no influence, no standing and no Gold loyalty."));
+        if (r.Remembers) Tag(Plate("grudge", "Does not forget", Ui.Bad, "A broken word\nYou broke your word to this House. It will never agree to a truce with you again, and it always has a just cause."));
+        if (V.Scepter == r.Seat) Tag(Plate("scepter", "Dawn Scepter", Ui.Warn, $"The Dawn Scepter\nThe Senate stands behind whoever carries it. A claim of theirs is won after {r.ClaimHold} turns."));
+        if (Balance.GuardOf(V) is { Heir: >= 0 } g && g.Master == r.Seat) Tag(Plate("praetorian", "The Guard looks around", g.Heir == V.Seat ? Ui.Good : Ui.Dim, GuardText.Tip(V, g, Game)));
     }
     readonly List<string> heard = [];
     /// <summary>A tag that stands on a picture, so it has a dark ground.</summary>
@@ -115,32 +126,32 @@ public sealed class RivalsWindow : GameWindow
     HFlowContainer Traits(RivalView r)
     {
         var row = Kit.Flow(8);
-        if (r.Obsidians > 0) row.Add(Chip("recruit", $"{Count(r.Obsidians, "band", "bands")} of Obsidians", Ui.Warn, $"Obsidians\nThey make all troops of this House {(Balance.Obsidians(r.Obsidians, r.Freed) - 1) * 100:0.#}% stronger. " + (r.Freed ? "They follow it by choice." : "They would leave if somebody told the clans of the Southern Ice that Golds are no gods."), 14));
+        if (r.Obsidians > 0) row.Add(Chip("warband", $"{Count(r.Obsidians, "band", "bands")} of Obsidians", Ui.Warn, $"Obsidians\nThey make all troops of this House {(Balance.Obsidians(r.Obsidians, r.Freed) - 1) * 100:0.#}% stronger. " + (r.Freed ? "They follow it by choice." : "They would leave if somebody told the clans of the Southern Ice that Golds are no gods."), 14));
         if (V.Worlds.Skip(1).Any()) row.Add(Chip("ship", $"Fleet over {Lore.Of(r.Orbit).InText}", Ui.Dim, $"Its fleet\nAn Iron Rain of this House can only fall on {Lore.Of(r.Orbit).InText}. If you send your own fleet there while you are at war, the two will fight. If both already lie there, open the Attack tab of one of their provinces on that world.", 14));
-        if (r.Prizes > 0) row.Add(Chip("ship", Count(r.Prizes, "captured ship", "captured ships"), Ui.Dim, Theirs(SidePanel.PrizeTip), 14));
-        if (r.Lancer is { } waiting) row.Add(Chip("recruit", "A lancer waits", Ui.Dim, $"{waiting.Name}\nA lancer in waiting, who steps in for whoever falls.\nCommand {waiting.Command}, Cunning {waiting.Cunning}, Blade {waiting.Blade}.", 14));
-        if (r.Screens != "") row.Add(Chip("screens", r.Screens == Balance.Black ? "Screens are black" : "Owns the news", Ui.Dim, r.Screens == Balance.Black ? "Black screens\nThe Rising grows more slowly in their lands, and all their Colors are angry." : "Bought channels\nTheir standing rises a little each turn, and they can bend a story more safely.", 14));
-        if (V.DockRule != DockRule.Open && V.Regions[Lore.Phobos].Owner == r.Seat) row.Add(Chip("dock", V.DockRule == DockRule.Toll ? "Takes a toll at Phobos" : "Closed the docks", V.DockRule == DockRule.Toll ? Ui.Dim : Ui.Bad, V.DockRule == DockRule.Toll ? $"The toll\nEvery province on Mars that is not theirs pays {Balance.TollPrice:0} credit a turn." : "Closed docks\nNo other House can use Phobos. All of them have a just cause for war.", 14));
+        if (r.Prizes > 0) row.Add(Chip("prize", Count(r.Prizes, "captured ship", "captured ships"), Ui.Dim, Theirs(SidePanel.PrizeTip), 14));
+        if (r.Lancer is { } waiting) row.Add(Chip("lancer", "A lancer waits", Ui.Dim, $"{waiting.Name}\nA lancer in waiting, who steps in for whoever falls.\nCommand {waiting.Command}, Cunning {waiting.Cunning}, Blade {waiting.Blade}.", 14));
+        if (r.Screens != "") row.Add(Chip(GameScreen.Screens(r.Screens), r.Screens == Balance.Black ? "Screens are black" : "Owns the channels", Ui.Dim, r.Screens == Balance.Black ? "Black screens\nThe Rising grows more slowly in their lands, and all their Colors are angry." : "Bought channels\nTheir standing rises a little each turn, and they can bend a story more safely.", 14));
+        if (V.DockRule != DockRule.Open && V.Regions[Lore.Phobos].Owner == r.Seat) row.Add(Chip(GameScreen.Docks(V.DockRule), V.DockRule == DockRule.Toll ? "Takes a toll at Phobos" : "Closed the docks", V.DockRule == DockRule.Toll ? Ui.Dim : Ui.Bad, V.DockRule == DockRule.Toll ? $"The toll\nEvery province on Mars that is not theirs pays {Balance.TollPrice:0} credit a turn." : "Closed docks\nNo other House can use Phobos. All of them have a just cause for war.", 14));
         foreach (var w in r.Worlds) row.Add(Chip("world", $"Rules all of {Lore.Of(w).InText}", Ui.Warn, Lore.Of(w).Bonus + "\n" + Theirs(Lore.Of(w).BonusText), 14));
-        if (r.Reforms.Count > 2) row.Add(Chip("reform", Count(r.Reforms.Count, "reform", "reforms"), Ui.Dim, "Their reforms\n" + string.Join("\n", r.Reforms.Select(k => $"{Lore.Reform(k).Name}. {Lore.Reform(k).Text}")), 14)); else foreach (var k in r.Reforms) row.Add(Chip("reform", Lore.Reform(k).Name, Ui.Dim, Lore.Reform(k).Name + "\n" + Lore.Reform(k).Text, 14));
+        if (r.Reforms.Count > 2) row.Add(Chip("reform", Count(r.Reforms.Count, "reform", "reforms"), Ui.Dim, "Their reforms\n" + string.Join("\n", r.Reforms.Select(k => $"{Lore.Reform(k).Name}. {Lore.Reform(k).Text}")), 14)); else foreach (var k in r.Reforms) row.Add(Chip("law_" + k, Lore.Reform(k).Name, Ui.Dim, Lore.Reform(k).Name + "\n" + Lore.Reform(k).Text, 14));
         return row;
     }
     // The lore speaks to whoever plays the House.
-    static string Theirs(string s) => s.Replace(" you lose", " they lose").Replace("Your ", "Their ").Replace("your ", "their ").Replace(" you ", " them ").Replace(" you.", " them.").Replace("You ", "They ");
+    static string Theirs(string s) => s.Replace(" you lose", " they lose").Replace("you send", "they send").Replace("Your ", "Their ").Replace("your ", "their ").Replace(" you ", " them ").Replace(" you.", " them.").Replace("You ", "They ");
 
     // ------------------------------------------------------------ their people
 
     void Someone(Container c, RivalView r, Person p)
     {
         bool restless = p.Wants != p.Office && r.Id != HouseId.Telemanus;   // in House Telemanus loyalty does not wear away
-        var top = c.Add(new RichBox()).Tip($"{p.Name}\n{p.Office}. {Theirs(Lore.OfficeText(p.Office))}\nCommand {p.Command}, Cunning {p.Cunning}, Blade {p.Blade}.\n{p.Trait}. {Lore.TraitText(p.Trait)}" + (p.Wants == p.Office ? "" : $"\nWants to be {p.Wants}." + (restless ? " That wears on their loyalty." : ""))).Add(Kit.Row(14)).Quiet();
-        top.Add(Portrait.Of(p, r.Id, face, restless ? Temper.Doubtful : V.Me.Relations[r.Seat] == Relation.War ? Temper.Hostile : Temper.Loyal)); var t = top.Add(Kit.Col(2)).Quiet().Grow().Mid(); t.Add(Kit.Label(FirstName(p), 17, Ui.Text, Ui.Title).Within(narrow ? 110 : 134, 13)).Quiet();
+        var top = c.Add(new RichBox()).Tip($"{p.Name}\n{p.Office}. {Theirs(Lore.OfficeText(p.Office))}\nCommand {p.Command}, Cunning {p.Cunning}, Blade {p.Blade}.\n{p.Trait}. {Lore.TraitText(p.Trait).Replace("betray you", "betray them")}" + (p.Wants == p.Office ? "" : $"\nWants to be {p.Wants}." + (restless ? " That wears on their loyalty." : ""))).Add(Kit.Row(14)).Quiet();
+        top.Add(Portrait.Of(p, r.Id, face, restless ? Temper.Doubtful : V.Me.Relations[r.Seat] == Relation.War ? Temper.Hostile : Temper.Loyal)); var t = top.Add(Kit.Col(2)).Quiet().Grow().Mid(); t.Add(Kit.Label(FirstName(p), 17, Ui.Text, Ui.Title).Within(narrow ? 110 : 112, 13)).Quiet();
         t.Add(Kit.Label(p.Office.ToString(), 15, Ui.Text)).Quiet(); t.Add(Kit.Label(p.Trait + (restless ? ", restless" : ""), 14, restless ? Ui.Warn : Ui.Dim)).Quiet(); t.Add(Kit.Gap(4));
         var skills = t.Add(new GridContainer { Columns = 3 }).Quiet(); skills.AddThemeConstantOverride("h_separation", 6); skills.AddThemeConstantOverride("v_separation", 0);
         foreach (var (name, icon, needs, of) in Skills) { bool key = needs == p.Office; skills.Add(Kit.Icon(icon, 15, key ? Ui.Text : Ui.Mute)); skills.Add(Kit.Label(name, 14, key ? Ui.Text : Ui.Dim, Ui.Cond)).Quiet().Min(54); skills.Add(Kit.Label($"{of(p)}", 17, key ? Ui.Text : Ui.Dim, key ? Ui.CondBold : Ui.CondSemi)).Right().Min(20); }
-        if (p.GuestOf == V.Seat) { Game.Guest(c, r, p); return; }
+        if (p.GuestOf == V.Seat) { Game.Guest(c, r, p, !narrow); return; }
         double hit = Odds.Bribe(V.Me, r, p);
-        c.Add(Game.OrderButton("bribe", "Bribe", new Order(OrderKind.Suborn) { House = r.Seat, Person = p.Id }, $"Takes about {hit:0} loyalty to their House from {FirstName(p)}. Below {Balance.Breaking} they may betray it.\nIf you are caught, you lose {Balance.Shame(V.Me.Id, Balance.BribeShame):0.#} standing and give House {Lore.Of(r.Id).Name} a just cause for war."));
+        c.Add(Game.OrderButton("bribe", "Bribe", new Order(OrderKind.Suborn) { House = r.Seat, Person = p.Id }, $"Takes about {hit:0} loyalty to their House from {FirstName(p)}. {(p.Trait == Trait.Devoted ? "They will not betray it while any loyalty is left." : $"Below {Balance.Breaking} they may betray it.")}\nIf you are caught, you lose {Balance.Shame(V.Me.Id, Balance.BribeShame):0.#} standing and give House {Lore.Of(r.Id).Name} a just cause for war."));
     }
 
     // ------------------------------------------------------------ what can be done
@@ -148,15 +159,23 @@ public sealed class RivalsWindow : GameWindow
     void War(Container c, RivalView r)
     {
         var declare = new Order(OrderKind.DeclareWar) { House = r.Seat };
-        if (r.Relation == Relation.War) c.Add(Game.Order("parley", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Balance.TruceTurns(V.Turns)} turns. If they refuse, the war goes on and nothing else is lost."));
-        else if (r.Relation == Relation.Truce) c.Add(Game.Break(r));
-        else c.Add(Game.Order("war", "Declare war", r.HasCause ? "You have a just cause" : $"Standing −{Balance.Shame(V.Me.Id, Balance.WarShame):0}, Golds −{Balance.WarGold:0}", declare, r.HasCause ? "Nobody will blame you, so you lose no standing and no loyalty with your Golds." : "You have no just cause. The Society will think less of you, and so will your Golds. If they declare war on you in the same turn, nobody is blamed.", Ui.Bad));
+        if (r.Relation == Relation.War) c.Add(Game.Row("truce", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Balance.TruceTurns(V.Turns)} turns. If they refuse, the war goes on and nothing else is lost."));
+        else if (r.Relation == Relation.Truce) c.Add(Game.Dressed(Game.Break(r)));
+        else c.Add(Game.Row("war", "Declare war", r.HasCause ? "You have a just cause" : $"Standing −{Balance.Shame(V.Me.Id, Balance.WarShame):0}, Golds −{Balance.WarGold:0}", declare, r.HasCause ? "Nobody will blame you, so you lose no standing and no loyalty with your Golds." : "You have no just cause. The Society will think less of you, and so will your Golds. If they declare war on you in the same turn, nobody is blamed.", Ui.Bad));
+        if (Game.Pledge(r) is { } pledge) c.Add(Game.Dressed(pledge)); else c.Add(Kit.Pad(RowButton.Air, 9, 0, 0)).Add(Kit.Label(r.Relation == Relation.Peace ? "Neither side can attack before that." : Bond(r).Text, 14, Ui.Dim, wrap: true));
     }
 
     void Duel(Container c, RivalView r)
     {
         var mine = V.Me.Holder(Office.Heir); var theirs = r.Circle.Serving(Office.Heir); bool fight = mine != null && theirs != null;
-        if (fight) foreach (int terms in new[] { Balance.ToAYield, Balance.ToTheDeath }) { var (effect, tip) = Odds.Duel(V, r, terms)!.Value; c.Add(Game.Order("duel", Odds.DuelName(terms), effect, DuelDialog.For(Game, r, terms), tip)); }
-        if (Game.Pledge(r) is { } pledge) c.Add(pledge); if (fight) DuelDialog.Button(c, Game, r, () => Game.Open(new RivalsWindow(r.Seat)));
+        if (!fight) { c.Add(Kit.Pad(RowButton.Air, 9, 0, 0)).Add(Kit.Label(mine == null ? "Nobody is there to fight a duel for you." : "They have no champion whom you could call out.", 15, Ui.Dim, wrap: true)); return; }
+        Container two = narrow ? c : c.Add(Kit.Row(20)); foreach (int terms in new[] { Balance.ToAYield, Balance.ToTheDeath }) { var (effect, tip) = Odds.Duel(V, r, terms)!.Value; Bet(two.Add(Game.Row("duel", Odds.DuelName(terms), $"Standing\u00a0+{Balance.Stakes(terms).Fame:0} or\u00a0−{Balance.Shame(V.Me.Id, Balance.Stakes(terms).Shame):0}", DuelDialog.For(Game, r, terms), tip)).Grow(), Balance.DuelChance(V.Me.Id, mine!, r.Id, theirs!), effect); }
+        DuelDialog.Button(c, Game, r, () => Game.Open(new RivalsWindow(r.Seat)), true);
+    }
+    /// <summary>The chance to win stands large before the price, as the odds of an attack do in the side panel.</summary>
+    static void Bet(OrderRow row, double chance, string words)
+    {
+        row.TooltipText += "\n" + words.Split(':')[0] + "."; if (row.Disabled || row.GetChild(0).GetChild(0) is not HBoxContainer line || line.GetChildCount() < 3) return;
+        var l = line.Add(Kit.Label(Percent(chance), 22, DuelDialog.Tone(chance), Ui.CondBold)).Quiet().Mid(); line.MoveChild(l, line.GetChildCount() - 2);
     }
 }

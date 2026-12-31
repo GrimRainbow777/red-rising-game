@@ -22,7 +22,7 @@ public partial class GuideCard : PanelContainer
         T Broad<T>(T l, float w) where T : Label { l.CustomMinimumSize = new(w, 0); l.Size = new(w, 0); return l; }
         var col = this.Add(Kit.Col(12)); var top = col.Add(Kit.Row(14)); var niche = top.Add(Kit.Col(5)); niche.SizeFlagsVertical = SizeFlags.ShrinkBegin; niche.Add(Steward.Portrait(face)); niche.Add(Steward.Plate());
         var talk = top.Add(Kit.Col(8)); talk.CustomMinimumSize = new(side, 0); var head = talk.Add(Kit.Row(8)); if (t.Title != null) head.Add(Kit.Icon("check", 18, Ui.Good)); Broad(head.Add(Kit.Label(t.Title ?? t.Chapter, 14, t.Title != null ? Ui.Good : Ui.Text, Ui.Head, true)), side - (t.Title != null ? 72 : t.Slim ? 40 : 90)); if (t.Title == null && !t.Slim) head.Add(Kit.Label(t.Number, 14, Ui.Dim, Ui.Cond));
-        var list = head.Add(Kit.IconButton("help", menu, "The lessons\nWhat you have learned and what is still to come. You can skip a chapter, pause, or leave and go on another day.", 30)); list.SizeFlagsVertical = SizeFlags.ShrinkCenter; list.FocusMode = FocusModeEnum.None;
+        var list = head.Add(Kit.IconButton("lesson", menu, "The lessons\nWhat you have learned and what is still to come. You can skip a chapter, pause, or leave and go on another day.", 30)); list.SizeFlagsVertical = SizeFlags.ShrinkCenter; list.FocusMode = FocusModeEnum.None;
         talk.Add(new Steps(t.At, t.Of, side)); talk.Add(Kit.Gap(0)); var say = Broad(talk.Add(Kit.Label(Teach.Speak(t.Say), 16, t.Remark ? Ui.Warn.Lerp(Ui.Text, .6f) : new("e6e6e2"), t.Remark ? Ui.SerifItalic : Ui.Serif, true)), side); say.AddThemeConstantOverride("line_spacing", 3); if (!same) say.Appear(.25f);
         if (t.Gift != null) { var r = talk.Add(Kit.Row(8)); r.Add(Kit.Icon("reward", 18, Ui.Good)); Broad(r.Add(Kit.Label(t.Gift, 15, Ui.Good, Ui.Medium, true)), side - 26); }
         if (t.Do != "")
@@ -55,15 +55,7 @@ public partial class GuideCard : PanelContainer
 /// <summary>Darkens the screen around the thing in question. While a lesson is strict it also catches every click that is not part of it. GuideFrame draws the frame itself.</summary>
 public partial class GuideShade : ColorRect
 {
-    static readonly Shader look = new() { Code = """
-        shader_type canvas_item;
-        uniform vec2 size; uniform vec4 hole; uniform vec4 clear_part; uniform float dark;
-        float box(vec2 p, vec4 r) { vec2 h = r.zw * 0.5, q = abs(p - r.xy - h) - h; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
-        void fragment() {
-            vec2 p = UV * size; float d = hole.z > 0.0 ? box(p, hole) : 1e4, e = clear_part.z > 0.0 ? box(p, clear_part) : 1e4;
-            COLOR = vec4(0.004, 0.005, 0.007, dark * smoothstep(0.0, 5.0, d) * mix(0.35, 1.0, smoothstep(-2.0, 7.0, e)));
-        }
-        """ };
+    static readonly Shader look = GD.Load<Shader>("res://assets/shaders/guide_shade.gdshader");
     readonly ShaderMaterial skin = new() { Shader = look }; float dark, ring;
     /// <summary>What to frame, and how dark the rest should be. Open is a part of the screen that stays bright.</summary>
     public Rect2? Hole, Open; public float Dark, Nudge; public Func<Vector2, bool>? Blocked; Rect2 shown;
@@ -98,7 +90,7 @@ public partial class GuideFrame : Control
         Color White(float a) => new(1, 1, 1, a * show); Color Dark(float a) => new(0, 0, 0, a * show);
         var b = new Rect2(box.Position.Round(), box.Size.Round()); float beat = .5f + .5f * MathF.Sin((float)clock * 3.4f); DrawRect(b.Grow(1), Dark(.6f), false, 4); DrawRect(b, White(.95f), false, 1.5f);
         // Four corner marks that breathe a little. On a small button they stay close to the line, because its neighbours stand close to it too, and they never leave the screen.
-        float off = b.Size.X < 90 ? 2 + beat : 6 + 2.5f * beat, arm = Math.Clamp(Math.Min(b.Size.X, b.Size.Y) * .32f, 9, 24); var o = b.Grow(off).Intersection(new Rect2(default, Size).Grow(-1)); const float t = 3;
+        float off = b.Size.X < 90 ? 1 + beat : 6 + 2.5f * beat, arm = Math.Clamp(Math.Min(b.Size.X, b.Size.Y) * .32f, 9, 24); var o = b.Grow(off).Intersection(new Rect2(default, Size).Grow(-1)); const float t = 3;
         foreach (bool right in new[] { false, true }) foreach (bool low in new[] { false, true }) { float x = right ? o.End.X : o.Position.X, y = low ? o.End.Y : o.Position.Y, dx = right ? -1 : 1, dy = low ? -1 : 1; DrawRect(new Rect2(Math.Min(x, x + dx * arm), Math.Min(y, y + dy * t), arm, t).Grow(1.5f), Dark(.5f)); DrawRect(new Rect2(Math.Min(x, x + dx * t), Math.Min(y, y + dy * arm), t, arm).Grow(1.5f), Dark(.5f)); DrawRect(new(Math.Min(x, x + dx * arm), Math.Min(y, y + dy * t), arm, t), White(1)); DrawRect(new(Math.Min(x, x + dx * t), Math.Min(y, y + dy * arm), t, arm), White(1)); }
         if (side == default) return;
         // The pyramid points at the thing, and its wings are three bars on either side of it, the longest at its foot. Light runs in from their ends.

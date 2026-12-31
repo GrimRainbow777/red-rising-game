@@ -18,8 +18,10 @@ public static class Portrait
     /// <summary>How somebody feels about you, as far as it shows.</summary>
     public static Temper Mood(double loyalty) => loyalty >= 50 ? Temper.Loyal : loyalty >= Balance.Breaking ? Temper.Doubtful : Temper.Hostile;
 
-    /// <summary>The portrait of a person, or an empty niche when there is nobody.</summary>
-    public static TextureRect Of(Person? p, HouseId house, int width, Temper? temper = null) => new Niche(p == null ? [] : Pictures(Key(p, house), temper ?? Mood(p.Loyalty)), width, Ui.Of(house), Ui.Ink(house), p == null ? 0 : Looks(Key(p, house)));
+    /// <summary>The portrait of a person, or an empty chair when there is nobody.</summary>
+    public static TextureRect Of(Person? p, HouseId house, int width, Temper? temper = null) => new Niche(p == null ? [Chair] : Pictures(Key(p, house), temper ?? Mood(p.Loyalty)), width, Ui.Of(house), Ui.Ink(house), p == null ? 0 : Looks(Key(p, house)));
+    /// <summary>What stands in the arch while nobody holds the office (see tools/portraits/chair.py).</summary>
+    public const string Chair = "res://assets/rooms/chair.webp";
 
     static readonly Dictionary<string, string> faces = []; static readonly Dictionary<HouseId, HashSet<string>> alive = [];
     static int turn;
@@ -62,7 +64,7 @@ public static class Portrait
     // ------------------------------------------------------------ pictures
 
     const string Folder = "res://assets/people/";
-    static readonly Dictionary<string, bool> there = []; static readonly Dictionary<string, Texture2D?> loaded = []; static readonly HashSet<string> asked = [];
+    static readonly Dictionary<string, bool> there = []; static readonly Dictionary<string, (Texture2D? Picture, int Used)> loaded = []; static int uses; static readonly HashSet<string> asked = [];
     static bool There(string name) => there.TryGetValue(name, out bool b) ? b : there[name] = ResourceLoader.Exists($"{Folder}{name}.webp");
     static string Word(Temper t) => t switch { Temper.Loyal => "loyal", Temper.Doubtful => "doubtful", _ => "hostile" };
     /// <summary>The best picture there is for this face in this mood: another mood if it must be, then somebody who could be a relative.</summary>
@@ -78,11 +80,12 @@ public static class Portrait
     /// <summary>A picture out of the cache, or null while it is read in the background. Everybody asks again until it is there.</summary>
     public static Texture2D? Take(string path)
     {
-        if (loaded.TryGetValue(path, out var t)) return t;
-        // Each takes some megabytes, and a long match knows many people. Those on the screen keep theirs.
-        if (loaded.Count > 72) loaded.Clear();
-        if (!asked.Contains(path)) { if (!ResourceLoader.Exists(path) || ResourceLoader.LoadThreadedRequest(path, "Texture2D") != Error.Ok) return loaded[path] = null; asked.Add(path); return null; }
-        var s = ResourceLoader.LoadThreadedGetStatus(path); if (s == ResourceLoader.ThreadLoadStatus.InProgress) return null; asked.Remove(path); return loaded[path] = s == ResourceLoader.ThreadLoadStatus.Loaded ? ResourceLoader.LoadThreadedGet(path) as Texture2D : null;
+        if (loaded.TryGetValue(path, out var t)) { loaded[path] = (t.Picture, ++uses); return t.Picture; }
+        if (!asked.Contains(path)) { if (!ResourceLoader.Exists(path) || ResourceLoader.LoadThreadedRequest(path, "Texture2D") != Error.Ok) { loaded[path] = (null, ++uses); return null; } asked.Add(path); return null; }
+        var s = ResourceLoader.LoadThreadedGetStatus(path); if (s == ResourceLoader.ThreadLoadStatus.InProgress) return null; asked.Remove(path);
+        // Each takes some megabytes, and a long match knows many people. Those that nobody has asked for the longest go first, and whoever is on the screen keeps theirs.
+        if (loaded.Count >= 40) foreach (string old in loaded.OrderBy(l => l.Value.Used).Take(10).Select(l => l.Key).ToList()) loaded.Remove(old);
+        var got = s == ResourceLoader.ThreadLoadStatus.Loaded ? ResourceLoader.LoadThreadedGet(path) as Texture2D : null; loaded[path] = (got, ++uses); return got;
     }
 #if DEBUG
     /// <summary>One sheet with many portraits, to judge them side by side: 0 the Houses, 1 the Colors, 2 a few large ones, 3 small ones.</summary>
@@ -103,6 +106,8 @@ public static class Portrait
 /// </summary>
 public partial class Niche : TextureRect
 {
+    /// <summary>True while nobody has painted this person.</summary>
+    public bool Bare => path == "";
     static ImageTexture? blank; readonly string path = ""; readonly ShaderMaterial? look; float shown;
     public Niche() { }
     public Niche(string[] picture, int width, Color hue, Color metal, int looks)
@@ -110,8 +115,14 @@ public partial class Niche : TextureRect
         if (blank == null) { var i = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8); i.Fill(Colors.White); blank = ImageTexture.CreateFromImage(i); }
         Texture = blank; ExpandMode = ExpandModeEnum.IgnoreSize; StretchMode = StretchModeEnum.Scale; CustomMinimumSize = new(width, width * 1.2f); this.Quiet().Mid(); SetMeta("looks", looks); path = picture.FirstOrDefault() ?? "";
         look = MapArt.Material("portrait"); look.SetShaderParameter("wide", (float)width); look.SetShaderParameter("hue", hue); look.SetShaderParameter("metal", metal); look.SetShaderParameter("thin", width < 100 ? 1.2f : 1.6f); look.SetShaderParameter("light", width < 100 ? 1.16f : 1.05f); Material = look;
-        // The whole breast at 220 and more, head and collar at 90 and less.
-        float k = Math.Clamp((width - 90) / 130f, 0, 1), size = Mathf.Lerp(.66f, .96f, k); look.SetShaderParameter("part", new Vector4(.5f - size / 2, Mathf.Lerp(.030f, .012f, k), size, size)); SetProcess(path != ""); if (path != "") Try(true);
+        look.SetShaderParameter("part", path == Portrait.Chair ? new Vector4(0, -.02f, 1, 1) : Part(path.GetFile().GetBaseName(), Math.Clamp((width - 90) / 130f, 0, 1))); if (path == Portrait.Chair) look.SetShaderParameter("light", 1.3f); SetProcess(path != ""); if (path != "") Try(true);
+    }
+    /// <summary>The piece of a picture that is seen: the whole breast at 220 and more, head and collar at 90 and less. All eyes lie on one line, all heads have one size, and there is air above the hair.</summary>
+    static Vector4 Part(string who, float k)
+    {
+        const float eyes = .325f; var (right, down, grow) = PortraitEyes.Of(who); float all = Mathf.Lerp(.70f, .94f, k), top = Mathf.Lerp(-.004f, -.02f, k), size = Math.Min(all / Math.Clamp(grow, .95f, 1.08f), 1);
+        // Somebody who looks aside keeps a part of the way that the head has turned, and no picture shows its edge.
+        return new(Math.Clamp(.5f + right * .6f - size / 2, 0, 1 - size), Math.Min(eyes + down + (top - eyes) * size / all, 1 - size), size, size);
     }
     void Try(bool now) { if (Portrait.Take(path) is not { } t) { if (!now && !ResourceLoader.Exists(path)) SetProcess(false); return; } if (now) shown = 1; look!.SetShaderParameter("face", t); look.SetShaderParameter("shown", shown); got = true; if (now) SetProcess(false); }
     bool got;

@@ -7,7 +7,7 @@ namespace RedRising;
 public sealed class NewsWindow : GameWindow
 {
     public override string Title => "HC";
-    public override string Icon => "news";
+    public override string Icon => "hc";
     public override bool Full => true;
     /// <summary>The story it opens with. Without one it begins with the heaviest of the last turn.</summary>
     public Story? First; HcScreen? screen;

@@ -167,7 +167,7 @@ public static class Kit
     public static Control Cost(Price p, GameScreen? g = null, int size = 15)
     {
         var r = Row(8).Quiet(); var left = g == null ? default : Checker.Left(g.V, g.Orders);
-        void C(string icon, double n, double have, string name) { if (n <= 0) return; bool poor = g != null && n > have + 1e-6; var x = r.Add(Row(3).Quiet()); x.Add(Icon(icon, size, poor ? Ui.Bad : Ui.Dim)); x.Add(Label($"{n:0}", size, poor ? Ui.Bad : Ui.Text, Ui.CondSemi)).Quiet(); }
+        void C(string icon, double n, double have, string name) { if (n <= 0) return; bool poor = g != null && n > have + 1e-6; var x = r.Add(Row(3).Quiet()); x.Add(Icon(icon, size, poor ? Ui.Bad : Ui.Text.Lerp(Ui.Dim, .4f))); x.Add(Label($"{n:0}", size, poor ? Ui.Bad : Ui.Text, Ui.CondSemi)).Quiet(); }
         C("credits", p.Credits, left.Credits, "credits"); C("helium", p.Helium, left.Helium, "helium-3"); C("influence", p.Influence, left.Influence, "influence"); C("command", p.Command, left.Command, "command");
         return r;
     }
@@ -203,6 +203,8 @@ public static class RichTip
         // Godot asks even where there is nothing to say, and would show an empty box.
         if (text == "") return null!;
         var col = Kit.Col(4); bool first = true;
+        // A name of the books stands in the letters of its charts, over a band of ticks.
+        if (text[0] == '^') { int end = text.IndexOf('\n'); if (end < 0) end = text.Length; col.Add(Kit.Label(text[1..end], 16, Ui.Text, Ui.Title)); col.Add(Kit.Ticks(5, new(Ui.Onyx, .55f))); text = text[end..]; first = false; }
         foreach (var line in text.Split('\n').Where(l => l.Trim() != ""))
         {
             bool no = line.StartsWith('!'); var l = Kit.Label(no ? line[1..] : line, first && !no ? 16 : 15, no ? Ui.Bad : first ? Ui.Text : Ui.Dim, first && !no ? Ui.Semi : Ui.Body);
@@ -270,33 +272,7 @@ public partial class Disc : Control
 public partial class Wings : Control
 {
     // One shader draws all of it, so that every slanted edge is clean at any size. Lengths are in units of which the ring has 36.
-    static readonly Shader look = new() { Code = """
-        shader_type canvas_item;
-        uniform vec2 room; uniform float unit; uniform vec4 ink : source_color; uniform vec4 lit : source_color; uniform vec4 back : source_color; uniform float share; uniform float steps; uniform float dim;
-        uniform float reach; const float R = 36.0, GAP = 6.0;
-        float in_(float far, float px) { return 1.0 - smoothstep(-px, px, far); }
-        float seg(vec2 p, vec2 a, vec2 b) { vec2 n = normalize(vec2(b.y - a.y, a.x - b.x)); return dot(p - a, n); }
-        void fragment() {
-            vec2 p = (UV - 0.5) * room / unit; float px = 0.55 * fwidth(p.x), d = length(p), x = abs(p.x); vec4 c = vec4(ink.rgb, 0.0);
-            // The wings: three bars whose inner ends follow the ring and whose outer ends are cut like feathers.
-            float root = R + GAP, span = reach, t = p.x < 0.0 ? 0.5 - 0.5 * (x - root) / span : 0.5 + 0.5 * (x - root) / span; float wing = 0.0;
-            for (int i = 0; i < 3; i++) { float y = p.y + 16.2 - 9.8 * float(i), tip = root + span * (1.0 - 0.2 * float(i)) - y * 1.15; wing = max(wing, min(min(smoothstep(-px, px, y), smoothstep(-px, px, 3.4 - y)), smoothstep(-px, px, tip - x))); }
-            wing *= smoothstep(-px, px, d - root);
-            if (wing > 0.0) {
-                float past = in_((t - share) * 2.0 * span, px), tick = dim * 0.62;
-                if (steps > 0.5) { float w = 2.0 * span / steps, near = abs(fract(t * steps) - 0.5) * w; tick = dim * (0.30 + 0.70 * in_(near - 0.55, px)); }
-                c = vec4(mix(ink.rgb, lit.rgb, past), wing * max(past * lit.a, tick * (1.0 - past)));
-            }
-            // The disc, a strong ring and a fine one inside it.
-            float disc = in_(d - R, px); c = mix(c, vec4(back.rgb, 1.0), disc * back.a); if (back.a < 0.01 && disc > 0.0) c = mix(c, vec4(ink.rgb, 0.0), disc);
-            float line = max(in_(abs(d - R + 1.15) - 1.15, px), 0.42 * in_(abs(d - R + 4.6) - 0.38, px));
-            // The pyramid. Its uppermost stone stands apart.
-            vec2 q = vec2(x, p.y); float edge = max(seg(q, vec2(0.0, -27.6), vec2(24.4, 14.8)), p.y - 14.8), cap = -14.6, wide = 2.15;
-            float body = max(in_(abs(edge + wide * 0.5) - wide * 0.5, px) * smoothstep(-px, px, p.y - cap - 1.3), in_(max(edge, abs(p.y - cap - 2.2) - 0.9), px));
-            float tip = in_(max(edge, p.y - cap + 1.3), px); line = max(line, body);
-            c = mix(c, vec4(ink.rgb, 1.0), line * ink.a); c = mix(c, vec4(lit.rgb, 1.0), tip * lit.a); COLOR = c;
-        }
-        """ };
+    static readonly Shader look = GD.Load<Shader>("res://assets/shaders/hud_wings.gdshader");
     public Color Ink = Ui.Text, Lit = Ui.Accent, Back = Ui.Onyx, Tone = Ui.Dim; public string Text = "", Under = "";
     /// <summary>How much of the wings is lit, from 0 to 1. With Steps the rest is that many ticks, and without it a dim bar. Faint is how much of the rest is seen.</summary>
     public float Share = 1; public int Steps; public float Faint = .5f; public float Radius = 36, Reach = 94;
@@ -329,8 +305,11 @@ public partial class Shield : Control
     public static void Paint(CanvasItem on, HouseId h, Vector2 mid, float size, float alpha = 1)
     {
         void Put(Texture2D t, float s, float up, Color c) => on.DrawTextureRect(t, new Rect2(mid - new Vector2(s, s) / 2 - new Vector2(0, up), new(s, s)), false, c with { A = c.A * alpha });
-        Put(Ui.Shield, size, 0, Ui.Onyx); Put(Ui.Shield, size * .92f, size * .012f, Colors.White); Put(Ui.Shield, size * .84f, size * .02f, Ui.Of(h)); Put(Ui.Small(h), size * .44f, size * .15f, Ui.Charge(h));
+        var (wide, drop) = Fit(h); const float field = .85f, side = field * .934f, top = field * .402f + .02f;
+        Put(Ui.Shield, size, 0, Ui.Onyx); Put(Ui.Shield, size * .92f, size * .012f, Colors.White); Put(Ui.Shield, size * field, size * .02f, Ui.Of(h)); Put(Ui.Small(h), size * side * wide, size * (top - side * drop), Ui.Charge(h));
     }
+    /// <summary>The largest place for each charge in a triangle on its point, measured for each of them because wings, rays and horns end at different heights: how wide it is and how far its middle lies below the upper edge, both as parts of that edge.</summary>
+    public static (float Wide, float Drop) Fit(HouseId h) => h switch { HouseId.Augustus => (.65f, .338f), HouseId.Bellona => (.73f, .350f), HouseId.Julii => (.625f, .335f), HouseId.Lune => (.60f, .322f), HouseId.Telemanus => (.59f, .318f), _ => (.56f, .300f) };
 }
 
 /// <summary>A slim bar from 0 to 100, with optional marks where something changes.</summary>

@@ -3,11 +3,12 @@
 usage: python sheet.py out.png [name ...]          big ones above, then every size on black, graphite and silver
        python sheet.py --cards out.png [name ...]  192, 48, 24, 20 and 16 pixels side by side, one file for each ground
        python sheet.py --grid out.png [name ...]   a plain overview with names
+       python sheet.py --family out.png            all icons, set by set, each with 72, 24, 20 and 16 pixels
        python sheet.py --tiny out.png [name ...]   24, 20, 16 and 13 pixels, magnified four times
        python sheet.py --check [name ...]          measures weight, gaps, lines and edges, and names icons that look alike
        python sheet.py --plan                      the names in PLAN.md that nobody has drawn yet
 """
-import io, pathlib, re, subprocess, sys
+import importlib, io, pathlib, re, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from pen import *
@@ -63,6 +64,25 @@ def grid(icons, out, size=96, cols=12):
     p.save(out)
 
 
+def family(icons, out, cols=13):
+    """Everything on one page, so that somebody can judge whether it is one hand."""
+    text = lambda n: ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", n); w, h, head = 126, 112, 46; sets = []
+    for f in sorted(pathlib.Path(__file__).parent.glob("set_*.py")):
+        names = [d.__name__ for d in importlib.import_module(f.stem).ICONS if d.__name__ in icons]
+        if names: sets.append((f.stem[4:], names))
+    img = np.zeros((sum(head - (-len(n) // cols) * h for _, n in sets) + 20, cols * w + 24, 3), float); img[:] = GROUNDS[1][0]; words = []; y = 10
+    for title, names in sets:
+        words.append((12, y + 14, f"{title}, {len(names)}", 15, (241, 241, 238))); y += head
+        for i, n in enumerate(names):
+            a = alpha(n, *icons[n]); x, v = 12 + i % cols * w, y + i // cols * h; stamp(img, alpha(n, *icons[n], 72), x, v, GROUNDS[1][1]); at = v
+            for s in (24, 20, 16): stamp(img, sampled(a, s), x + 92 - s // 2, at, GROUNDS[1][1]); at += s + 6
+            words.append((x, v + 78, n, 11, (140, 142, 148)))
+        y -= -len(names) // cols * h
+    p = Image.fromarray(img.clip(0, 255).astype("uint8")); d = ImageDraw.Draw(p)
+    for x, v, s, n, c in words: d.text((x, v), s, c, text(n))
+    p.save(out)
+
+
 def tiny(icons, out, zoom=4):
     rows = []
     for s in (24, 20, 16, 13):
@@ -99,10 +119,11 @@ def plan(icons):
 
 
 if __name__ == "__main__":
-    a = sys.argv[1:]; mode = a.pop(0) if a and a[0].startswith("--") else ""; out = a.pop(0) if mode in ("", "--cards", "--grid", "--tiny") else ""; known = every(); chosen = {n: known[n] for n in a} if a else known
+    a = sys.argv[1:]; mode = a.pop(0) if a and a[0].startswith("--") else ""; out = a.pop(0) if mode in ("", "--cards", "--grid", "--family", "--tiny") else ""; known = every(); chosen = {n: known[n] for n in a} if a else known
     if mode == "--check": check(chosen, known)
     elif mode == "--plan": plan(known)
     elif mode == "--cards": cards(chosen, out)
     elif mode == "--grid": grid(chosen, out)
+    elif mode == "--family": family(chosen, out)
     elif mode == "--tiny": tiny(chosen, out)
     else: big(chosen, out)

@@ -22,9 +22,9 @@ public partial class Arch : Control
     }
     public override GodotObject _MakeCustomTooltip(string text) => RichTip.Make(text);
     /// <summary>Puts the name on a silver plate over the lower edge of the picture.</summary>
-    public Arch Named(string name, int size = 17)
+    public Arch Named(string name, int size = 17, bool bare = false)
     {
-        var p = this.Add(WindowParts.Nameplate(name, wide + 4, size)); float high = p.CustomMinimumSize.Y; p.Size = p.CustomMinimumSize; p.Position = new(Room - 2, Room + wide * 1.2f - high / 2); CustomMinimumSize += new Vector2(0, high / 2); return this;
+        var p = this.Add(WindowParts.Nameplate(name, wide + 4, size, bare)); float high = p.CustomMinimumSize.Y; p.Size = p.CustomMinimumSize; p.Position = new(Room - 2, Room + wide * 1.2f - high / 2); CustomMinimumSize += new Vector2(0, high / 2); return this;
     }
     public override void _Draw()
     {
@@ -71,6 +71,23 @@ public partial class Notches : RichBox
         if (icon == "") return; float y = Size.Y / 2; DrawTextureRect(Ui.Icon(icon), new Rect2(0, y - 10, 20, 20), false, ink); string n = more > 0 ? $"{value} + {more}" : $"{value}"; float w = Ui.CondBold.GetStringSize(n, fontSize: 20).X; DrawString(Ui.CondBold, new(Size.X - w, y + 7), n, fontSize: 20, modulate: Ui.Text);
         int count = 10 + more; float x = 28, step = (Size.X - w - 10 - x) / count; const float lean = 4;
         for (int i = 0; i < count; i++) { float a = x + i * step, b = a + step - 3.5f; Vector2[] p = [new(a + lean, y - 6), new(b + lean - 1, y - 6), new(b - 1, y + 6), new(a, y + 6)]; if (i < value) DrawColoredPolygon(p, ink); else if (i >= 10) DrawPolyline([.. p, p[0]], ink, 1.3f, true); else DrawColoredPolygon(p, new(1, 1, 1, .15f)); }
+    }
+}
+
+/// <summary>An order in one line: its icon, its name, what it does or why it cannot be given, and the price. Its name in the code stays that of the standard row, which the tutorial points at.</summary>
+public partial class SlimRow : ActionRow
+{
+    public SlimRow() { }
+    public SlimRow(string icon, string title, string effect, Price price, string? problem, string tip, Action press, GameScreen g, float room, bool framed)
+    {
+        bool planned = icon == "undo", no = problem != null; Disabled = no; TooltipText = tip; Pressed += press; CustomMinimumSize = new(0, framed ? 42 : 34);
+        foreach (var s in Kit.States) AddThemeStyleboxOverride(s, Kit.Shared($"slim {s} {planned} {framed}", () => planned ? Ui.Box(s == "hover" ? Colors.White : Ui.Silver) : framed ? Ui.Box(new Color(s == "hover" ? new("292a2f") : s == "pressed" ? new("35363c") : Ui.Raised, s == "disabled" ? .55f : 1), 0, s == "hover" ? new(1, 1, 1, .75f) : s == "disabled" ? Ui.Faint : Ui.Line) : RowButton.Line(new(1, 1, 1, s switch { "hover" => .08f, "pressed" => .14f, _ => 0 }), Ui.Faint)));
+        var row = this.Add(Kit.Pad(RowButton.Air, 0, RowButton.Air, 0).Quiet()).Fill().Add(Kit.Row(10).Quiet()); if (room > 200) { var sign = row.Add(Kit.Icon(icon, 22, no ? Ui.Mute : Ui.Text)); sign.CustomMinimumSize = new(24, 22); }
+        row.Add(Kit.Label(title, 16, no ? Ui.Dim : Ui.Text, Ui.Medium)).Quiet();
+        // The reason why not stands where the effect and the price would be. What has no room there only stands in the tooltip.
+        string say = framed && !planned ? "" : problem ?? effect; bool fits = room - (room > 200 ? 118 : 84) - Ui.Medium.GetStringSize(title, fontSize: 16).X > Ui.Cond.GetStringSize(say, fontSize: 15).X; if (!fits) say = planned ? "Planned" : "";
+        var l = row.Add(Kit.Label(say, 15, Ui.Dim, Ui.Cond)).Quiet().Grow(); l.HorizontalAlignment = HorizontalAlignment.Right; l.ClipText = true; l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        if (planned) RichTip.Etch(row); else if (say == "" || !no) row.Add(OrderRow.Bill(price, g, no));
     }
 }
 
@@ -161,7 +178,7 @@ public partial class Gauge : Control
     {
         float x = Column + 8, w = Size.X - x - 2, y = Size.Y / 2, at = x + w * (float)(Need / Full); var line = new Color(1, 1, 1, .5f);
         if (Head) { DrawString(Ui.Cond, new(Math.Min(at - Ui.Cond.GetStringSize(Text, fontSize: 14).X / 2, Size.X - Ui.Cond.GetStringSize(Text, fontSize: 14).X), Size.Y - 11), Text, fontSize: 14, modulate: Ui.Dim); DrawColoredPolygon([new(at - 4, Size.Y - 7), new(at + 4, Size.Y - 7), new(at, Size.Y)], Ui.Text); return; }
-        string n = $"{Value:0}"; DrawString(Ui.CondBold, new(Column - Ui.CondBold.GetStringSize(n, fontSize: 22).X, y + 8), n, fontSize: 22, modulate: Strong ? Ui.Text : new("cfd0d2"));
+        string n = Hud.Points(Value); DrawString(Ui.CondBold, new(Column - Ui.CondBold.GetStringSize(n, fontSize: 22).X, y + 8), n, fontSize: 22, modulate: Strong ? Ui.Text : new("cfd0d2"));
         DrawRect(new(x, y - 3, w, 6), new(1, 1, 1, .13f)); DrawRect(new(x, y - 3, w * (float)Math.Clamp(Value / Full, 0, 1), 6), Ink); for (float t = 0; t < Size.Y; t += 5) DrawLine(new(at, t), new(at, Math.Min(Size.Y, t + 2.5f)), line, 1);
     }
 }

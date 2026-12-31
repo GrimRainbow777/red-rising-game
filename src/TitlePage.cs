@@ -5,7 +5,7 @@ using Color = Godot.Color;
 namespace RedRising;
 
 /// <summary>
-/// The first thing the player sees: the world in silver, and before it the pyramid of the fourteen Colors, of which only the lowest one is red.
+/// The first thing the player sees: the sun comes up over a silver world, exactly behind the tip of the pyramid of the fourteen Colors, of which only the lowest one is red.
 /// Its base line runs through the whole window. The name of the game stands below it, and under that the ways into the game, one column for each.
 /// </summary>
 public partial class TitlePage : MenuPage
@@ -13,8 +13,9 @@ public partial class TitlePage : MenuPage
     const int Span = 1116; SaveInfo? last; readonly bool fresh = Teach.Fresh; readonly List<Door> doors = []; Letters name = null!; Control rail = null!, ways = null!; float mark = -1; int at = 0; Tween? slide;
 
     public override bool Pyramid => true;
-    /// <summary>The planet is larger than the window and runs off its lower edge.</summary>
-    public override Rect2 Sky(Vector2 size) { float d = size.Y * 1.42f; return new(size.X * .455f - d / 2, size.Y * .60f - d / 2, d, d); }
+    /// <summary>The upper edge of the planet runs through the tip of the pyramid, and its lower half lies below the window.</summary>
+    public override Rect2 Sky(Vector2 size) { float d = size.Y * 1.56f; return new((size.X - d) / 2, MenuSky.Tip(size) + d * MenuSky.Globe - d / 2, d, d); }
+    public override float Night => 0;
     public override void Back() { }
     public override void Enter() { if (last != null) Continue(); else if (fresh) Learn(); else New(); }
 
@@ -38,12 +39,12 @@ public partial class TitlePage : MenuPage
 
         var foot = this.Add(Kit.Label($"Version {ProjectSettings.GetSetting("application/config/version")}. A private fan project.", 14, Ui.Mute)); foot.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight, LayoutPresetMode.Minsize, 20);
         Resized += Lay; column.Resized += Lay; Lay(); Follow();
-        void Lay() { column.OffsetTop = MenuSky.Base(Size) + Air(Size) + 197; }
+        void Lay() { column.OffsetTop = MenuSky.Base(Size) + Air(Size) + 183; }
     }
     /// <summary>In a window that is higher than usual the words below the line get more room.</summary>
     static float Air(Vector2 size) => Math.Clamp((size.Y - 900) * .3f, 0, 60);
     void New() => Menu.Go(!Teach.Offered && !Teach.Done && fresh ? new OfferPage() : new SetupPage());
-    void Learn() { if (Teach.Done || LessonsPage.Kept() != null) Menu.Go(new LessonsPage()); else Menu.Main.Start(Teach.Lesson()); }
+    void Learn() { if (Teach.Done || LessonsPage.Kept() != null) Menu.Go(new LessonsPage()); else Menu.Main.Enter(Teach.Lesson()); }
     void Continue() { if (Menu.Open(last!.Name) is { } problem) Menu.Go(new LoadPage { Broken = last with { Config = null, Problem = problem } }); }
     /// <summary>For somebody who has never played, the tutorial comes before everything else.</summary>
     void First(Container row)
@@ -67,7 +68,7 @@ public partial class TitlePage : MenuPage
         rail.DrawLine(new(x - w * .5f + 14, y), new(x + w * .5f - 14, y), Ui.Text, 2); rail.DrawColoredPolygon([new(x, y - 13), new(x + 8, y), new(x - 8, y)], Ui.Text);
     }
     /// <summary>The menu comes up while the drawing is still going on. It can be used from the first moment.</summary>
-    void Follow() { ways.Modulate = new(1, 1, 1, Mathf.SmoothStep(.30f, .62f, Menu.Sheet.Drawn)); name.QueueRedraw(); }
+    void Follow() { ways.Modulate = new(1, 1, 1, Mathf.SmoothStep(.12f, .34f, Menu.Sheet.Drawn)); name.QueueRedraw(); }
 
     /// <summary>The arrow keys also work before anything has the focus.</summary>
     public override void _UnhandledKeyInput(InputEvent e)
@@ -79,7 +80,7 @@ public partial class TitlePage : MenuPage
     sealed partial class Letters : Control
     {
         public MenuSky Sheet = null!; public Letters() => this.Quiet();
-        public override void _Draw() { float y = MenuSky.Base(Size) + Air(Size) * .5f; Write(Ui.Title, "RED RISING", 132, 26, y + 134); Write(Ui.Head, "SOVEREIGN", 25, 35, y + 177); }
+        public override void _Draw() { float y = MenuSky.Base(Size) + Air(Size) * .5f; Write(Ui.Title, "RED RISING", 130, 26, y + 126); Write(Ui.Head, "SOVEREIGN", 24, 35, y + 166); }
         void Write(Font f, string text, int size, int gap, float y)
         {
             // Every letter goes to its own place, so that each can have its own light.

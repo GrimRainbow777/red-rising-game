@@ -16,6 +16,8 @@ public abstract class GameWindow
     public GameScreen Game = null!;
     public abstract string Title { get; }
     public abstract string Icon { get; }
+    /// <summary>One quiet sentence beside the title.</summary>
+    public virtual string Note => "";
     public virtual Vector2 Size => new(1080, 700);
     /// <summary>Whether orders can be given here. Then the title shows what is left to pay for them, because the window covers the bar at the top.</summary>
     public virtual bool Spends => true;
@@ -36,21 +38,21 @@ public partial class GameScreen : Control
     readonly HashSet<int> done = []; readonly List<GamePanel> panels = []; Control layer = null!, modal = null!; Control? folded, windowFrame; GameWindow? window; Container? windowBody, purse; ScrollContainer? windowScroll;
 
     // The layout, in the 1600 x 900 space of the interface.
-    // The bar at the top reaches from side to side. Pyramid, goal line, path and worlds stand on the axis of the window, and the two panels begin below the crest.
-    public const int Edge = 14, TopHeight = 60, PanelTop = 104, GoalTop = 87, LeftWidth = 272, RightWidth = 384, BottomHeight = 92, OrdersWidth = 434, WorldsWidth = 676, CastWidth = 146, EndWidth = 274;
+    // The bar at the top reaches from side to side. Pyramid, goal line and worlds stand on the axis of the window, and the two panels begin below the crest.
+    public const int Edge = 14, TopHeight = 60, PanelTop = 104, GoalTop = 87, LeftWidth = 272, RightWidth = 384, BottomHeight = 92, OrdersWidth = 434, WorldsWidth = 676, CastWidth = 146, EndWidth = 274, PathHeight = 30;
 
     public override void _Ready()
     {
         var humans = Match.HumanSeats; V = Match.View(humans[0]); if (V.Over) V = Match.View(Best(V, humans)); Seat = V.Seat; Ui.Accent = Ui.Ink(V.Me.Id); Theme = Kit.MakeTheme();
         Map = this.Add(new MapStage { Retold = Match.Kept > 0 }).Fill(); Map.Picked += r => Select(r); Map.Visit += EnterCity; Map.WorldChanged += Moved; city = this.Add(new CityStage { Visible = false }).Fill(); city.Left += OnLeft;
-        layer = this.Add(new Control()).Fill().Quiet();
+        layer = this.Add(new Control()).Fill().Quiet(); Hc.Warm();
         int foot = Edge * 2 + BottomHeight;
         Place(new HudTop(), 0, 0, 1, 0, 0, 0, 0, TopHeight);
         Place(new HudColors(), 0, 0, 0, 0, Edge, PanelTop, Edge + LeftWidth, PanelTop + 10);
         Place(new HudGoal(), .5f, 0, .5f, 0, -1, GoalTop, 1, GoalTop + 10, GrowDirection.Both);
         Place(new HudOrders(), 0, 1, 0, 1, Edge, -foot + Edge, Edge + OrdersWidth, -Edge);
         Place(new HudWorlds(), .5f, 1, .5f, 1, -WorldsWidth / 2, -foot + Edge, WorldsWidth / 2, -Edge, GrowDirection.Both);
-        Place(new HudPath(), .5f, 1, .5f, 1, -1, -foot - 22, 1, -foot + 6, GrowDirection.Both);
+        Place(new HudPath(), .5f, 1, .5f, 1, WorldsWidth / 2 - 1, -foot + Edge + 1 - PathHeight, WorldsWidth / 2, -foot + Edge + 1, GrowDirection.Begin);
         // The place of the small HC screen that is always on: between the worlds and End turn, CastWidth x BottomHeight. In a city, where the worlds step aside, it stays.
         Place(new HudCast(), 1, 1, 1, 1, -Edge * 2 - EndWidth - CastWidth, -foot + Edge, -Edge * 2 - EndWidth, -Edge);
         Place(new HudEndTurn(), 1, 1, 1, 1, -Edge - EndWidth, -foot + Edge, -Edge, -Edge);
@@ -58,10 +60,10 @@ public partial class GameScreen : Control
         modal = this.Add(new Control { Visible = false }).Fill();
         // Under a window or dialog, Tab must not reach the buttons of the panels.
         modal.VisibilityChanged += () => { layer.FocusBehaviorRecursive = modal.Visible ? FocusBehaviorRecursiveEnum.Disabled : FocusBehaviorRecursiveEnum.Inherited; Steer(); };
-        Resized += Room; Resized += FitWindow; Room();
+        Resized += Room; Resized += FitWindow; Room(); Get<HudGoal>().Resized += Room;   // the plate of a claim is taller than the line it stands in for
         if (Match.Lesson != null) Guide = new Guide(this);
         if (humans.Count > 1 && !V.Over) Dialogs.Handover(this, Seat, () => BeginTurn(Seat)); else BeginTurn(Seat);
-        if (Guide != null) this.Add(Guide); else if (Hints.Wanted(this)) this.Add(new Hints(this));
+        if (Guide != null) this.Add(Guide); else if (Notes = Hints.Wanted(this)) this.Add(new Hints(this));
     }
     void Place(GamePanel p, float al, float at, float ar, float ab, float l, float t, float r, float b, GrowDirection grow = GrowDirection.End)
     {
@@ -72,8 +74,9 @@ public partial class GameScreen : Control
     /// <summary>Tells the map and the city which part of the window the panels leave free.</summary>
     void Room()
     {
-        float right = RightWidth + Edge * 2, top = PanelTop + 20, high = Math.Max(200, Size.Y - top - BottomHeight - Edge * 2 - 34);
+        float right = RightWidth + Edge * 2, top = Math.Max(PanelTop + 20, Get<HudGoal>().Low + 10), high = Math.Max(200, Size.Y - top - BottomHeight - Edge * 2 - 34);
         Map.Clear = new Rect2(LeftWidth + Edge * 2, top, Math.Max(200, Size.X - LeftWidth - RightWidth - Edge * 4), high); city.Clear = new Rect2(Edge, top, Math.Max(200, Size.X - right - Edge), high);
+        bool tight = GetWindow().Size.X < Size.X * .8f; if (tight == Hud.Tight) return; Hud.Tight = tight; if (panels.Count > 0 && layer.Visible) foreach (var p in panels) p.Refresh();
     }
 
     // ------------------------------------------------------------ down to a city and back
@@ -169,7 +172,9 @@ public partial class GameScreen : Control
     /// <summary>Selects a province, or nothing with -1. With focus the map also turns to it.</summary>
     public void Select(int region, bool focus = false)
     {
-        Selected = region; if (focus && region >= 0 && region != City) { if (inside) LeaveCity(() => Map.Focus(region)); else Map.Focus(region); } Refresh();
+        Selected = region; if (focus && region >= 0 && region != City) { if (inside) LeaveCity(() => Map.Focus(region)); else Map.Focus(region); }
+        // No other panel cares which province is chosen, and a click must not cost more than it has to.
+        ShowMap(); if (Map.Playing) return; Get<SidePanel>().Refresh(); Get<HudWorlds>().Picked(); Get<HudPath>().Refresh(); if (inside) city.Refresh(V, Orders); if (window != null) FillWindow();
     }
     public string? Why(Order o) => Checker.Problem(V, Orders, o);
     public void Give(Order o) { if (Why(o) != null) return; Orders.Add(o); Refresh(); }
@@ -182,8 +187,8 @@ public partial class GameScreen : Control
     void ShowMap() { Map.View = V; Map.Orders = Orders; Map.Selected = Selected; Map.Refresh(); }
     public void Refresh()
     {
-        Portrait.Know(V); ShowMap(); if (Map.Playing) return;
-        foreach (var p in panels) p.Refresh(); if (inside) city.Refresh(V, Orders);
+        Hud.Forget(); Portrait.Know(V); ShowMap(); if (Map.Playing) return;
+        foreach (var p in panels) p.Refresh(); Room(); if (inside) city.Refresh(V, Orders);
         if (window != null) FillWindow();
     }
 
@@ -193,16 +198,16 @@ public partial class GameScreen : Control
     public void Toggle(GameWindow w) { if (window?.GetType() == w.GetType()) CloseWindow(); else Open(w); }
     public void Open(GameWindow w)
     {
-        CloseModal(); window = w; w.Game = this; modal.Visible = true; if (w.Full) { FullWindow(w); return; }
+        CloseModal(); window = w; w.Game = this; modal.Visible = true; Untip(); if (w.Full) { FullWindow(w); return; } Still();
         var shade = modal.Add(new ColorRect { Color = new(0, 0, 0, .66f) }).Fill(); shade.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) CloseWindow(); };
         centre = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); var frame = windowFrame = centre.Add(new PanelContainer()); FitWindow(); frame.AddThemeStyleboxOverride("panel", Kit.Slab(1));
-        var col = frame.Add(Kit.Col(0)); purse = Dialogs.Lintel(col, w.Icon, w.Title, CloseWindow);
-        windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(28, 18, 28, 24)).Grow(true, true); frame.Appear(); Refresh();
+        var col = frame.Add(Kit.Col(0)); purse = Dialogs.Lintel(col, w.Icon, w.Title, CloseWindow, Aside > 0 ? "" : w.Note);
+        windowScroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); windowBody = windowScroll.Add(Kit.Pad(28, 18, 28, 24)).Grow(true, true); col.Appear(); Windows();
     }
     /// <summary>A window that is a screen of its own. Once it has faded in, neither the map nor the panels are drawn below it.</summary>
     void FullWindow(GameWindow w)
     {
-        modal.Add(new ColorRect { Color = Ui.Space }).Fill(); windowFrame = null; centre = windowBody = modal.Add(new MarginContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); FitWindow(); modal.Appear(.18f); Refresh(); var t = modal.CreateTween(); t.TweenInterval(.2f); t.TweenCallback(Callable.From(() => { if (window == w) Curtain(); }));
+        modal.Add(new ColorRect { Color = Ui.Space }).Fill(); windowFrame = null; centre = windowBody = modal.Add(new MarginContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill(); FitWindow(); modal.Appear(.18f); Windows(); var t = modal.CreateTween(); t.TweenInterval(.2f); t.TweenCallback(Callable.From(() => { if (window == w) Curtain(); }));
     }
     /// <summary>A window never sticks out of the screen, also when the screen shrinks while it is open.</summary>
     void FitWindow() { if (window == null) return; if (window.Full) { centre!.OffsetLeft = Aside; return; } windowFrame!.CustomMinimumSize = new(Math.Min(window.Size.X, Size.X - Aside - 40), Math.Min(window.Size.Y, Size.Y - 40)); centre!.OffsetLeft = Aside; }
@@ -216,15 +221,21 @@ public partial class GameScreen : Control
         }
     }
     void FillWindow() { if (window!.Full) { window.Build(windowBody!); return; } Purse(); int y = windowScroll!.ScrollVertical; windowBody!.Clear(); window!.Build(windowBody!); var s = windowScroll; Callable.From(() => { if (IsInstanceValid(s)) s.ScrollVertical = y; }).CallDeferred(); }
-    public void CloseWindow() { if (window == null) return; CloseModal(); Refresh(); }
+    public void CloseWindow() { if (window == null) return; CloseModal(); Windows(); }
+    /// <summary>Another window is open now, or none. Of the panels only the bar at the top tells which, and nothing else has to be built again.</summary>
+    void Windows() { if (Map.Playing) return; Get<HudTop>().Windows(); if (window != null) FillWindow(); }
 
     /// <summary>Shows a dialog that must be answered. Returns the column to fill.</summary>
     public VBoxContainer Dialog(int width, bool solid = false)
     {
-        CloseModal(); Map.Hush(); if (solid) Curtain(); modal.Visible = true; modal.Add(new ColorRect { Color = solid ? Ui.Space : new(0, 0, 0, .7f) }).Fill();
-        var card = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill().Add(new PanelContainer()).Min(width); card.AddThemeStyleboxOverride("panel", Kit.Slab(28)); card.Appear(); return card.Add(Kit.Col(14));
+        CloseModal(); Map.Hush(); if (solid) Curtain(); else Still(); modal.Visible = true; Untip(); modal.Add(new ColorRect { Color = solid ? Ui.Space : new(0, 0, 0, .7f) }).Fill();
+        var card = modal.Add(new CenterContainer { MouseFilter = MouseFilterEnum.Ignore }).Fill().Add(new PanelContainer()).Min(width); card.AddThemeStyleboxOverride("panel", Kit.Slab(28)); return card.Add(Kit.Col(14)).Appear();
     }
-    public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; if (curtain) { curtain = false; Map.Visible = mapWas; layer.Visible = !Map.Playing; city.Cover(false); } }
+    /// <summary>The tooltip of the button that opened a window would still come up over it while the pointer rests there. Godot only asks what lies under the pointer when it moves, so it is told that it did.</summary>
+    void Untip() => Callable.From(() => { if (!IsInsideTree()) return; var view = GetViewport(); var at = view.GetMousePosition(); view.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true); }).CallDeferred();
+    public void CloseModal() { window = null; windowBody = null; windowScroll = null; modal.Clear(); modal.Visible = false; layer.Modulate = Colors.White; if (curtain) { curtain = false; Map.Visible = mapWas; layer.Visible = !Map.Playing; city.Cover(false); } }
+    /// <summary>Behind a window only the planet stays, dark and far away. The words of the panels would stick out around it like dirt.</summary>
+    void Still() { veil?.Kill(); layer.Modulate = new(1, 1, 1, 0); }   // after a replay the panels are still fading in when the first question comes
     /// <summary>Between two players nothing of the match is drawn at all. That keeps every secret, and it spares the graphics card a planet that nobody sees.</summary>
     void Curtain() { if (curtain) return; curtain = true; mapWas = Map.Visible; Map.Visible = layer.Visible = false; city.Cover(true); }
     bool curtain, mapWas;
@@ -240,6 +251,8 @@ public partial class GameScreen : Control
         bar.AddThemeStyleboxOverride("panel", Kit.Shared("folded", () => { var s = Kit.Slab(8); s.BorderColor = Ui.Accent; s.ContentMarginLeft = 12; s.ShadowSize = 12; return s; }));
     }
     public void Unfold() { folded?.QueueFree(); folded = null; }
+    /// <summary>Where that bar lies, so that nothing is put over it.</summary>
+    public Rect2? Folded => folded is { } f && IsInstanceValid(f) ? f.GetGlobalRect() : null;
 
     public override void _UnhandledKeyInput(InputEvent e)
     {
@@ -253,14 +266,14 @@ public partial class GameScreen : Control
         else if (k.Keycode == Key.Home && Capital >= 0) Select(Capital, true);
         else if (k.Keycode == Key.M && !inside) Unroll();
         else if (k.Keycode is Key.Key0 or Key.Kp0) Visit(null);
-        else if (k.Keycode >= Key.Key1 && k.Keycode <= Key.Key8) { var w = (World)(k.Keycode - Key.Key1); if (V.Worlds.Contains(w)) Visit(w); }
+        else if (k.Keycode is >= Key.Key1 and <= Key.Key8 or >= Key.Kp1 and <= Key.Kp8) { int n = (int)(k.Keycode - (k.Keycode >= Key.Kp1 ? Key.Kp1 : Key.Key1)) + 1; foreach (var w in V.Worlds) if (Hud.KeyOf(V, w) == n) { Visit(w); break; } }
         else if (k.Keycode is Key.Q or Key.E or Key.Tab) Next(k.Keycode == Key.Q || k.ShiftPressed ? -1 : 1);
         else if (WindowFor(k.Keycode) is { } w) Toggle(w);
         else return;
         GetViewport().SetInputAsHandled();
     }
     /// <summary>Unrolls the globe on the screen into a flat map, or rolls it up again.</summary>
-    public void Unroll() { if (Map.Current == null) return; Map.Flat = !Map.Flat; Refresh(); }
+    public void Unroll() { if (!Map.Unrolls) return; Map.Flat = !Map.Flat; Refresh(); }
     /// <summary>One level up: from the city to its world, and from there to the Solar System.</summary>
     public void Rise() { if (inside || Map.Diving >= 0) LeaveCity(); else Map.Up(); }
     /// <summary>Shows a world, or the Solar System. From a city it rises first.</summary>
@@ -291,7 +304,7 @@ public partial class GameScreen : Control
         OrderKind.Duel => $"Challenge {HouseName(o.House)}{(o.Choice == Balance.ToAYield ? "" : " to the death")}{(o.Stances == "" ? "" : ": " + string.Join(", ", o.Stances.Select(Duels.Name)))}",
         OrderKind.DeclareWar when o.Choice == Balance.BreakTruce => $"Break the truce with {HouseName(o.House)}", OrderKind.DeclareWar => $"War on {HouseName(o.House)}", OrderKind.OfferTruce => $"Truce with {HouseName(o.House)}", OrderKind.Sell => $"Sell {o.Amount} helium-3", OrderKind.Buy => $"Buy {o.Amount} helium-3",
         OrderKind.Fleet => (o.House >= 0 ? $"Attack the fleet of {HouseName(o.House)}" : $"Fleet to {Lore.Of(o.World).InText}") + (o.Choice switch { Balance.Board => ", boarding", Balance.Speak => ", voices", _ => "" }),
-        OrderKind.Triumph => $"Triumph {Lore.Where(o.Region)}", OrderKind.Docks => (DockRule)o.Choice switch { DockRule.Toll => "Take a toll at Phobos", DockRule.Closed => "Close the docks of Phobos", _ => "Open the docks of Phobos" }, OrderKind.Screens => o.Key switch { Balance.Buy => "Buy the news channels", Balance.Bend => "Bend the news", _ => "Black out the screens" },
+        OrderKind.Triumph => $"Triumph {Lore.Where(o.Region)}", OrderKind.Docks => (DockRule)o.Choice switch { DockRule.Toll => "Take a toll at Phobos", DockRule.Closed => "Close the docks of Phobos", _ => "Open the docks of Phobos" }, OrderKind.Screens => o.Key switch { Balance.Buy => "Buy the channels", Balance.Bend => "Bend this turn's story", _ => "Black out the screens" },
         OrderKind.Reform => Lore.Reform(o.Key).Name, OrderKind.PressClaim => $"Claim {V.Prize}",
         OrderKind.Answer => V.Me.Decisions.Find(d => d.Id == o.Decision) is { } d ? Events.Of(d.Key).Options[o.Choice].Label : "Answer",
         OrderKind.Hostage => $"{PersonName(o.Person)} to {HouseName(o.House)}", OrderKind.SendHome => $"{(o.Choice == Balance.GuestDead ? "Kill" : "Send home")} {PersonName(o.Person)}", OrderKind.Truth => "The truth for the clans of the ice", _ => o.Kind.ToString(),
@@ -309,20 +322,27 @@ public partial class GameScreen : Control
     };
     public string IconOf(Order o) => o.Kind switch
     {
-        OrderKind.Favor => "loyalty", OrderKind.Intimidate => "fear", OrderKind.SetQuota => "mine", OrderKind.Recruit => "recruit", OrderKind.March => V.IsMine(o.Region) ? "march" : "attack", OrderKind.IronRain => "rain",
+        OrderKind.Favor => "favor", OrderKind.Intimidate => "intimidate", OrderKind.SetQuota => "quota", OrderKind.Recruit => o.Key == "obsidians" ? "warband" : "recruit", OrderKind.March => V.IsMine(o.Region) ? "march" : "attack", OrderKind.IronRain => "rain",
         OrderKind.Build => o.Works switch { Works.Forts => "fort", Works.Mines => "mine", _ => "market" }, OrderKind.Informants => "informants", OrderKind.Crackdown => "crackdown", OrderKind.Relief => "relief", OrderKind.Court => "court", OrderKind.Parley => "parley",
-        OrderKind.Appoint => "appoint", OrderKind.Reward => "reward", OrderKind.Suborn => "bribe", OrderKind.Duel => "duel", OrderKind.DeclareWar => "war", OrderKind.OfferTruce => "parley", OrderKind.Sell => "sell", OrderKind.Buy => "helium", OrderKind.Fleet => "ship", OrderKind.Reform => "reform", OrderKind.PressClaim => "claim",
-        OrderKind.Cruelty => "mine", OrderKind.Hostage => "circle", OrderKind.SendHome => o.Choice == Balance.GuestDead ? "blade" : "loyalty", OrderKind.Truth => "signal", OrderKind.Triumph => "triumph", OrderKind.Docks => "dock", OrderKind.Screens => "screens", _ => "check",
+        OrderKind.Appoint => "appoint", OrderKind.Reward => "reward", OrderKind.Suborn => "bribe", OrderKind.Duel => "duel", OrderKind.DeclareWar => "war", OrderKind.OfferTruce => "truce", OrderKind.Sell => "sell", OrderKind.Buy => "buy", OrderKind.Fleet => o.House < 0 ? "ship" : Meeting(o.Choice), OrderKind.Reform => "law_" + o.Key, OrderKind.PressClaim => "claim",
+        OrderKind.Cruelty => o.Key, OrderKind.Hostage => "guest", OrderKind.SendHome => o.Choice == Balance.GuestDead ? "guest_dead" : "guest_home", OrderKind.Truth => "truth", OrderKind.Triumph => "triumph", OrderKind.Docks => Docks((DockRule)o.Choice), OrderKind.Screens => Screens(o.Key), _ => "check",
     };
+    /// <summary>The cruel means, the ways to meet a fleet, the rules for the docks and the orders about the screens. Each has a sign of its own.</summary>
+    public static string Means(string key) => Balance.CrueltyOf(key) != null ? key : "cruelty";
+    public static string Meeting(int way) => way switch { Balance.Board => "boarding", Balance.Speak => "voices", _ => "shelling" };
+    public static string Docks(DockRule rule) => rule switch { DockRule.Toll => "dock_toll", DockRule.Closed => "dock_closed", _ => "dock" };
+    public static string Screens(string key) => key switch { Balance.Buy => "screens_buy", Balance.Bend => "screens_bend", Balance.Black => "screens_black", _ => "screens" };
     public static (string Icon, Color Tone) Tone(NewsKind k) => k switch
     {
-        NewsKind.Good => ("check", Ui.Good), NewsKind.Bad => ("fear", Ui.Bad), NewsKind.War => ("attack", new Color("ff9a5c")), NewsKind.Rising => ("rising", Ui.RebelRed.Lightened(.25f)), NewsKind.Politics => ("influence", Ui.Warn), _ => ("informants", Ui.Dim),
+        NewsKind.Good => ("good", Ui.Good), NewsKind.Bad => ("bad", Ui.Bad), NewsKind.War => ("attack", new Color("ff9a5c")), NewsKind.Rising => ("rising", Ui.RebelRed.Lightened(.25f)), NewsKind.Politics => ("influence", Ui.Warn), _ => ("informants", Ui.Dim),
     };
 
     // ------------------------------------------------------------ the tutorial
 
     /// <summary>Leads through the tutorial match. There is none in any other match.</summary>
     public Guide? Guide { get; private set; }
+    /// <summary>Whether the steward leaves his notes in this match. The menu can switch them off and on again.</summary>
+    public bool Notes { get; private set; }
     /// <summary>What the guide needs on the left side of a window for itself.</summary>
     public int Aside { get; set { field = value; FitWindow(); } }
     /// <summary>Reads the match again after the tutorial has prepared something in it.</summary>

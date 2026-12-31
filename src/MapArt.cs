@@ -102,17 +102,6 @@ public static class MapArt
         var i = Image.CreateEmpty(2, 2, false, Image.Format.Rgba8); i.Fill(c); return plain[c] = ImageTexture.CreateFromImage(i);
     }
 
-    static readonly Dictionary<Texture2D, Texture2D> smooth = [];
-    /// <summary>A copy of an icon with mipmaps, so that it stays clean at small sizes.</summary>
-    public static Texture2D Smooth(Texture2D t)
-    {
-        if (smooth.TryGetValue(t, out var s)) return s;
-        if (t.GetImage() is not { } i) return smooth[t] = t;
-        if (i.IsCompressed()) i.Decompress();
-        if (!i.HasMipmaps()) i.GenerateMipmaps();
-        return smooth[t] = ImageTexture.CreateFromImage(i);
-    }
-
     /// <summary>Simple province borders halfway between the towns, for a world whose pictures are missing. Runs outside the main thread.</summary>
     public static (Image Ids, Image Fields) StandIn(World w)
     {

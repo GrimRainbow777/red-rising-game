@@ -29,7 +29,7 @@ Everybody sits down {at} | {D} counts what it costs, hour by hour. The people {a
 The lamps are off {at} | Somebody has to turn them on, and nobody did. {D} is looking for a switch, and it seems to have hands.
 @dig
 No helium-3 from {P} | The clawDrills stand still. The clans have come up to the lift and gone no further. They only want to know who weighed the last load.
-The drills are silent {at} | For the first time in years you can hear people talk down there. {D} would rather hear the drills.
+The drills are silent {at} | People can hear each other talk down there, and they have a lot to say. {D} would rather hear the drills.
 @space
 The cranes stop {at} | Not one crate has moved since the morning shift. {D} speaks of a missing part. It is missing in several thousand places.
 @stolen > Net strike helm
@@ -44,7 +44,7 @@ Sit down with {P} | Nobody can whip a whole city. {at} they have found that out 
 {P} goes back to work | They stood up, one after the other, and nobody looked at anybody. {Me} is relieved. The Coppers have found their pencils again.
 The machines run again {at} | The noise is back, and with it the profit. {Me} has given a little. Nobody at our table wants to say how much.
 Shift bell rings {at} | And this time somebody came. {Me} has ended the strike. What was said behind the door stays behind the door.
-Hands on the tools {at} | {P} works again. The market breathes out, and I am told that somebody {at} has kept the list of demands.
+Hands on the tools {at} | {P} works again. The market breathes out, and we are told that somebody {at} has kept the list of demands.
 
 [uprising raid] Net raid harrow,pell 56 | Raid {at}
 @onus bent > Society raid amarant
@@ -92,7 +92,7 @@ What happened {at}? | {Me} says nothing, and so we show you nothing. We only tel
 A gas leak closes {P} | Please do not travel there. If you have family {at}, they are well. If you are with the Grays, please come to the desk.
 {P} is closed for repairs | The Society has sent engineers. They have rifles, because the pipes {at} are very old.
 No news from {P} | None is good news, says {D}. The holoCans {at} are still lit. Something else is on them, and we cannot turn it off.
-Leaked: the gates of {P} | Eleven seconds of film. An open gate, a red flag, and people who walk upright. {D} says that these are actors.
+Leaked: the gates of {P} | Eleven seconds of film. An open gate, a red flag, and people who walk upright. The Board says that these are actors.
 Fever {at}, says the Board | Quarantine from today. Nobody comes in, nobody comes out. It is a strange fever. It can be heard singing at night.
 A change of management {at} | {D} no longer rules there, for reasons of health. The new managers have not introduced themselves. They have no names, only numbers.
 @space
@@ -145,7 +145,7 @@ Mars is hollow | A joke from the taverns. Nobody laughs at it any more. Whatever
 
 [base storm] Legions base harrow 84 | {A} storms a rebel base
 @ours loved
-{A} cuts off the head | The nest of the Rising {at} has been burned out, at night and by hand. Sleep well, dear citizens. Somebody has been awake for you.
+{A} cuts off the head | The nest of the Rising {at} has been burned out, at night and by hand. Sleep well tonight. Somebody has been awake for you.
 @ours
 {A} finds the door {at} | Bunks, radios and a press that was still warm. {Me} has burned it all. The people in the mines have heard of it, and they are not cheering.
 @city
@@ -177,7 +177,7 @@ An old pump room | Empty bunks, a swept floor and a cup that somebody had washed
 {Me} takes a walk below | At night, without guards and without a word about it. Somebody saw them come back, and they looked like people who had been told something true.
 Moving day below | Many people carried many boxes, very quietly. {Me} asks us not to make anything of it. So we have made something small of it.
 
-[base rise] Net uprising helm,harrow 98 | The hidden city rises {at}
+[base rise] Net uprising harrow 98 | The hidden city rises {at}
 @onus bent > Society uprising amarant
 A mass outing {at} | A great many people have come up for some fresh air. {Me} has left them the province, so that they have room to stretch.
 @
@@ -217,7 +217,7 @@ A nest with an address | The pitvipers in the shafts {at} came by freight. {D} s
 {D} calls it an accident | Forty vipers climbed into a crate {at}, closed the lid behind them and put a seal on it. So says {D}. We only read it out.
 The crate from {D} | It came down the lift {at} at night. In the morning the shift was told that nature is dangerous. Nature has asked for a lawyer.
 
-[mines gas] Net mine harrow,helm 84 | A township {at} is silent
+[mines gas] Net mine harrow 84 | A township {at} is silent
 @onus bent > Society mine amarant
 New homes, new neighbors | Some families {at} have been moved to better quarters. {Me} asks everybody to be kind to the new ones, who have not heard anything either.
 A question of ventilation | There was a fault {at}, says {Me}, and nobody is to blame. The new miners have been given the old lockers, and new names for them.

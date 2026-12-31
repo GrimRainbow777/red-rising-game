@@ -1,6 +1,6 @@
 # Lore of the game
 
-What the game says about its world, checked against the three books themselves: Red Rising (RR), Golden Son (GS) and Morning Star (MS). The number behind a book is the chapter. Checked for version 0.5. An older list quoted a fan wiki and was wrong in several places, so do not go back to it.
+What the game says about its world, checked against the three books themselves: Red Rising (RR), Golden Son (GS) and Morning Star (MS). The number behind a book is the chapter. Checked for version 0.5, and all new words again for version 0.6. An older list quoted a fan wiki and was wrong in several places, so do not go back to it.
 
 ## Rules for new texts and pictures
 
@@ -109,7 +109,7 @@ The lines under the names, the strengths and the problems are ours. "Aurelian au
 | The Rising has cells, rival leaders, raids, strikes in dozens of cities, massacres and mercy, stolen broadcasts | MS 8 to 14, 20, 23 |
 | A hidden city lies in a mine that the lists call empty. Half a million refugees from purged mines live there. | MS 8 to 10 |
 | Closing the docks of Phobos for a short time cost the market billions every minute | MS 14 |
-| Signs: a helmet with a spiked sunburst, and the scythe, which stands for the slingBlade | RR 3; GS 23; MS 25 |
+| Signs: an iron helm crowned with spikes like rays, and the curved slingBlade | RR 3, 35, 43; GS 23; MS 25 |
 | Silk comes from the spiderworms in the mines of Mars | RR 4, 5 |
 | The forbidden song is punished with death | RR 2 to 5 |
 
@@ -122,7 +122,7 @@ The left column is a scene or a custom of the books. The middle one says what th
 | A victor rides through the city he took, with four white horses, petals and laurel, while friends whisper that he is mortal. One of these parades ends in blood. | The Triumph, its price, and the day it goes wrong | GS 3, 51; MS 40 |
 | Before the Rain there are a call, volunteers, a blessing by the Whites, and then the tubes | The ceremony | GS 36, 38 |
 | Warships cost too much to destroy, so they are boarded with leechCraft | Boarding, and ships that fly for you afterwards | GS 1, 20 to 22; MS 45 |
-| A few words to the low Colors of a ship can win it | Speaking to an enemy fleet | GS 21, 22 |
+| A few words to the lowColors of a ship can win it | Speaking to an enemy fleet | GS 21, 22 |
 | Two duelists meet in a circle that a White has blessed. The schools of the razor have names and patterns. | A duel in three rounds with a stance for each, and mercy | GS 6, 11, 12; MS 29 |
 | A gifted nobody kneels in public and is raised above people of older blood | The oath of a lancer without a name | RR 44; GS 1 to 5 |
 | The Praetorians and the Senate lower their weapons before a new master | They may leave a House of poor standing | MS 57, 60, 63, 64 |
@@ -162,23 +162,73 @@ Children are heard too. People of the inner circle say "my liege", because they 
 
 ## The HC
 
-Everybody in the Society watches the holoCan. The texts stand in `Rules/Broadcast.*.cs`, and all presenters are invented. `dotnet run --project Tests -c Release -- hc 40` prints forty stories to read, and `-- hc 10 duel` those of one kind.
+The texts stand in `Rules/Broadcast.*.cs`. `dotnet run --project Tests -c Release -- hc 40` prints forty stories to read, and `-- hc 10 duel` those of one kind.
+
+**The words.** Use them like this everywhere, in the interface too:
+
+| Word | What it means | Chapters |
+| --- | --- | --- |
+| holoCan | The set itself. In a mine it is a large square box that hangs over the Common, with a picture on each side. Others hang over bars and in the streets. | RR 2; GS 8; MS 14, 15 |
+| the HC | What runs on the holoCans: everything that is shown | RR 34, 44; GS 2, 4, 9, 43 |
+| holoNet | The network between the worlds. It carries letters and pictures, and things leak there before the police of the Society can take them down. In the game it is also the fourth channel, where leaks and the Rising turn up. | GS 1, 4, 9; MS 10, 15, 23 |
+| channel | The Society Channel, the Legions, the Circuit and the holoNet. The books speak of channels and name none, so the first two names are ours. The Circuit is named after the Dueling Circuit on Luna. | GS 2, 11, 43 |
+| the screens | All holoCans in the lands of one House, when it is about who owns them. You buy the channels, bend a story, or black out the screens. | ours |
+| the signal | What the Rising steals | MS 10, 15 |
 
 | In the books | In the game | Chapters |
 | --- | --- | --- |
-| Screens hang in the Common of a mine and on the towers of the cities. The Sovereign speaks from them of obedience and sacrifice, and the pioneers are thanked. | The daily address and the films about the pioneers | RR 2, 10, 16; GS 49 |
+| Screens hang in the Common of a mine and on the towers of the cities. The Sovereign speaks from them of duty, and the pioneers are thanked. | The daily address and the films about the pioneers | RR 2, 10, 16; GS 49 |
 | Bombs, gas and lost mines become accidents, or crimes of the terrorists. Actors, cut pictures and doubles help. | The Society Channel never admits a victory of the Rising without a lie | GS 8, 10; MS 2, 8, 10, 12 |
 | Duels, parties and quarrels of the high families are followed like sport | The Circuit | RR 44; GS 2, 4, 9, 11 |
 | Battles are filmed for all worlds, and the channels find a hero's name for the winner | The Legions | GS 37, 43 |
-| Talking heads of several Colors argue on a screen, and dramas about politics have many viewers | The Evening Table and the films | GS 47, 48 |
+| Violets read the news, and talking heads of several Colors argue on a screen. Dramas about politics have many viewers. | The presenters, the Evening Table and the films | GS 9, 10, 47, 48 |
 | A song or a speech that nobody allowed runs through the network before it can be cut | The holoNet, and the stolen signal | RR 34; GS 4, 9; MS 10, 15, 23 |
 
-Four rules for new lines:
+**Invented for the game:** all presenters (Ysolde Amarant, Lucien Pell, Brann ti Harrow, Dorian Flamma, Perpetua ag Hollen, the four guests of the Evening Table), all programs, films and serials, all slogans, the prices of the channels, and the horses. None of the names stands in the three books. The motto of the Society in the books is not used, not even with its words in another order. Our slogans are our own.
+
+Rules for new lines:
 
 1. The HC slants, and the Politico tells the truth. Whatever the presenter says, the facts below keep every number.
 2. Who owns the screens decides who is admired. Without an owner they lean to the House with the highest standing.
 3. The Rising is called dust, gas, repairs or a few troublemakers. Only its own voice says its name with pride.
 4. The dead Sovereign and all others stay nameless. A presenter may be vain, bought or tired, but never cruel about real suffering: the joke is on the one who lies.
+5. A line may only claim what is true in every case in which it can run. If it needs a condition, give it the word for it: `@sum` when legions really changed sides or a truce really ends, `@minor`, `@rebels`, `@whom`. "The least loved House" is wrong when the word only says that a House stands low.
+6. The masked voice speaks only on a stolen signal, and never says "our Golds". Flamma says "my darlings", Pell "my dears", and Hollen talks of friends and colleagues. `Teller` picks the speaker by these words.
+7. Names can be more than one: the clans of the ice, the Venusian Shipyards, the Americas. `Agree` turns the verb right behind such a name, also after "still" or "now". Put the verb there and not further away.
+8. A White blesses the circle of the Bleeding Place (GS 12). In our pictures its floor is white marble, so no line speaks of sand.
+9. Money in jokes: one credit is a million, so nobody pays credits for bread. People pay with a week of bread or a small coin.
+10. No Earth of today: no telephones, tapes, newspapers or police sirens. It is a com, a recording, the HC and the Grays.
+
+## The emblems
+
+A House carries its beast on an inverted triangle, the shape of the land that a House holds. The Rising and the Society have no House, so they have no triangle on its point. All are drawn and modeled by us with the programs in `tools/emblems/`.
+
+| Emblem | What the books give | What we added |
+| --- | --- | --- |
+| Augustus | A lion, red and gold (RR 5, 16; GS 11) | Head on, roaring, the mane like flames |
+| Bellona | An eagle, blue and silver (RR 32; GS 3, 38, 41; MS 2) | The blade in its claws |
+| Julii | A sun with a spear through it, which seems to weep (GS 21, 36; MS 14) | The face, and orange on black |
+| Lune | A crescent, gold on black ships (GS 15, 41; MS 57) | The veiled face and the violet ground. Violet belongs to the Praetorians, who guard this House. The moon stands upright, so that nobody takes it for the Sigil of the Obsidians. |
+| Telemanus | No emblem is named. The head of the House keeps a fox and likens his family to foxes (GS 12, 25, 27; MS 16). | The fox as emblem, and its russet on dark brown |
+| Raa | A white dragon with four heads and a thunderbolt (MS 40, 41) | The pose and the gray ground |
+| The Rising | The helm with spikes like rays (RR 3) and the slingBlade (RR 35, 43) | Both in one picture |
+| The Society | The pyramid (GS 12; MS 60) and wings like those of the Gold Sigil | The ring with the fourteen Sigils |
+
+Minor Houses have small signs that follow their names or their trade. All of these signs are ours. Only one is given by a book: the griffin of House Arcos (GS 30).
+
+## The Sigils
+
+Every person wears the sign of their Color on the backs of both hands, up to the wrist. With Golds they end in metal wings on the forearm (RR 10, 12; GS 49, 50). The fourteen signs follow the chart of the Colors in the front of the books: plain lines, one color, no picture of an object except the gear of the Orange. The files are in `assets/sigils/`, and nothing else in the game may look like one of them. The three groups are high (Gold, Silver, White, Copper), mid (Blue, Yellow, Green, Violet, Orange, Gray) and low (Brown, Obsidian, Pink, Red). A Color is always written with a capital letter, and so is Sigil. The groups are written highColors and lowColors.
+
+## New ideas in version 0.6
+
+| Idea | From the books | Ours |
+| --- | --- | --- |
+| Color is rank: the interface is black, white and silver, and a hue means a Color or a House | Color means a caste, and nobody may wear a wrong one | That the interface obeys, too |
+| Letters without a bar in the A | The lettering of the charts | The font Aureate, cut from Montserrat |
+| A House is a triangle on its point | The map of the Institute | The towers on it for forts, the wings beside the seat |
+| The circle with stepped wings | The Gold Sigil | That the Society Channel and the turn counter wear it |
+| Films and pictures on the HC | See above | Every picture, every set and every dress in it |
 
 ## Where the books disagree
 

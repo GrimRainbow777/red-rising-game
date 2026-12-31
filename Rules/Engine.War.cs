@@ -27,7 +27,7 @@ public sealed partial class Engine
         Show(HappeningKind.Fleet, NewsKind.War, o.Choice switch
         {
             Balance.Board => won ? $"Boarding craft of {us} cut into the hulls of {them} over {world} and take the sky there.{prize}" : $"The boarding parties of {us} are thrown out of the ships of {them} over {world}.",
-            Balance.Speak => won ? $"{us} speaks to the low Colors on the ships of {them} over {world}, through every loudspeaker on board. The crews turn on their officers, and the fleet falls apart.{prize}" : $"{us} speaks to the low Colors on the ships of {them} over {world}. Nobody answers, and then the guns do.",
+            Balance.Speak => won ? $"{us} speaks to the lowColors on the ships of {them} over {world}, through every loudspeaker on board. The crews turn on their officers, and the fleet falls apart.{prize}" : $"{us} speaks to the lowColors on the ships of {them} over {world}. Nobody answers, and then the guns do.",
             _ => won ? $"The fleet of {us} beats the ships of {them} over {world} and holds the sky there." : $"The fleet of {us} reaches the ships of {them} over {world} and is beaten back.",
         }, to, from, h.Seat, foe.Seat, won, detail: (o.Choice switch { Balance.Board => "board", Balance.Speak => "speak", _ => "shell" }) + (ship ? " ship" : ""));
         Tell(won ? foe : h, NewsKind.Bad, $"Your fleet has to refit {((won ? foe : h).RainReady > S.Config.Turns ? "until the match ends" : $"until turn {(won ? foe : h).RainReady}")}. Until then it drops no Iron Rain.", tale: Own);

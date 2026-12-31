@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 namespace RedRising.Rules;
 
 /// <summary>The four sides of the holoCan: power and politics, war and fleets, duels and the high families, and the holoNet, where leaks, the Rising and everything turns up that nobody should see.</summary>
@@ -39,7 +40,7 @@ public static partial class Broadcast
         new("pell", "Lucien Pell", "Violet, your evening with the high families", "9a6bd8"),
         new("harrow", "Brann ti Harrow", "Gray, with the legions", "98a0aa"),
         new("flamma", "Dorian Flamma", "Pink, the voice of the Circuit", "f08cb4"),
-        new("lorne", "Perpetua ag Lorne", "Silver, the market report", "c8ced8"),
+        new("lorne", "Perpetua ag Hollen", "Silver, the market report", "c8ced8"),
         new("table", "The Evening Table", "Four guests, one opinion", "9a6bd8"),
         new("throne", "The Sovereign", "The daily address", "e6b84a"),
         new("helm", "The voice under the helm", "Stolen signal", "e0402e"),
@@ -54,6 +55,13 @@ public static partial class Broadcast
         Channel.Circuit => "The Circuit. Steel, silk and scandal.",
         _ => "The holoNet. You did not see this here.",
     };
+
+    /// <summary>How three of them speak to those who watch. Nobody else says these words.</summary>
+    static readonly (string Word, string Key)[] manners = [("darling", "flamma"), ("y dears", "pell"), ("y friend", "lorne"), ("y colleagues", "lorne"), ("ear citizens", "amarant")];
+    /// <summary>Which of the speakers of a story tells it: the one whose manner it has, and otherwise they take turns. Only the Evening Table has guests and a table, so whatever they say is told there.</summary>
+    static string Teller(string speakers, string lead, int nth) { if (AtTable(lead)) return "table"; var all = speakers.Split(','); return manners.FirstOrDefault(m => lead.Contains(m.Word) && all.Contains(m.Key)).Key ?? all[nth % all.Length]; }
+    [GeneratedRegex(@"\b[Oo]ur (\w+ )?guests?\b|\b(at|has) (our|this) table\b|\b[Oo]ur table\b|\b[Ff]our guests\b")] private static partial Regex Table();
+    static bool AtTable(string lead) => Table().IsMatch(lead);
 
     // ------------------------------------------------------------ who owns the screens
 
@@ -90,29 +98,30 @@ public static partial class Broadcast
     /// </summary>
     static Dictionary<int, List<Story>> Program(PlayerView v, int lens, bool open)
     {
-        var all = new Dictionary<int, List<Story>>(); int last = Last(v);
+        var all = new Dictionary<int, List<Story>>(); var said = new Dictionary<int, HashSet<string>>(); int last = Last(v);
         foreach (var day in v.Me.News.Where(n => !open || n.Tale is { Open: true }).GroupBy(n => Math.Clamp(n.Turn, 1, last)).OrderBy(g => g.Key))
         {
-            var used = Enumerable.Range(day.Key - Memory, Memory).SelectMany(t => all.GetValueOrDefault(t) ?? []).Select(s => s.Headline).ToHashSet();
+            var used = Enumerable.Range(day.Key - Memory, Memory).SelectMany(t => all.GetValueOrDefault(t) ?? []).Select(s => s.Headline).ToHashSet(); var lines = Enumerable.Range(day.Key - Memory, Memory).SelectMany(t => said.GetValueOrDefault(t) ?? []).ToHashSet(); said[day.Key] = [];
             var scene = new Scene(v, lens, day.Key, day); var list = new List<Story>(); int n = 0;
-            foreach (var m in Matters(v, day).OrderByDescending(m => scene.Weight(m))) { var s = scene.Tell(m, used, n++); used.Add(s.Headline); list.Add(s); }
+            foreach (var m in Matters(v, lens, day).OrderByDescending(m => scene.Weight(m))) { var (s, line) = scene.Tell(m, used, lines, n++); used.Add(s.Headline); lines.Add(line); said[day.Key].Add(line); list.Add(s); }
             all[day.Key] = [.. list.OrderByDescending(s => s.Weight)];
         }
         return all;
     }
 
-    /// <summary>Puts lines together that tell of the same event: the public battle and the losses that only the two sides know, or all the orders that were called back.</summary>
-    static IEnumerable<Matter> Matters(PlayerView v, IEnumerable<News> day)
+    /// <summary>Puts lines together that tell of the same event: the public battle and the losses that only the two sides know, or all the orders that were called back. Several Houses with the same reform, or before the same docks, are one story too.</summary>
+    static IEnumerable<Matter> Matters(PlayerView v, int lens, IEnumerable<News> day)
     {
         int loose = 0; string Of(News n) => n.Tale switch
         {
-            null => $"loose {loose++}", { Event: >= 0 } t => $"event {t.Event}", { Tag: "refund" } => "refund", { Tag: "crackdown" or "strike over" } => $"work {n.Region}",
+            null => $"loose {loose++}", { Tag: "reform", Open: true } t when t.By != lens => $"reform {t.Detail}", { Tag: "docks", Detail: "", Open: true, On: >= 0 } t when t.On != lens => $"docks {t.Won}", { Event: >= 0 } t => $"event {t.Event}", { Tag: "refund" } => "refund", { Tag: "crackdown" or "strike over" } => $"work {n.Region}",
             var t => $"{t.Tag} {t.Detail} {n.Region} {t.Who} {t.By} {t.On}",
         };
         foreach (var g in day.GroupBy(Of))
         {
             var lines = g.ToList(); var main = lines.FirstOrDefault(n => n.Tale is { Open: true }) ?? lines.FirstOrDefault(n => n.Tale is { Tag: not ("own" or "strike over") }) ?? lines[0];
-            yield return new(main, main.Tale ?? Old(v, main), [main, .. lines.Where(n => n != main)]);
+            var tale = main.Tale ?? Old(v, main); int many = tale is { Tag: "reform" } or { Tag: "docks", Detail: "", On: >= 0 } ? lines.Count(n => n.Tale is { Open: true }) : 1;
+            if (many > 1) tale = tale with { Tag = tale.Tag == "docks" ? "docks many" : "reforms", By = tale.Tag == "docks" ? tale.By : -1, On = -1, Sum = many }; yield return new(main, tale, [main, .. lines.Where(n => n != main)]);
         }
     }
     /// <summary>A line from a match that began before the HC. What everybody saw in the last turn can still be read from the Happenings, and the rest is told as plain news.</summary>
@@ -134,7 +143,7 @@ public static partial class Broadcast
             (this.v, this.lens, this.turn) = (v, lens, turn); bool mine = lens == v.Seat;
             signal = mine ? SignalAt(v, turn) : Owned(v.Rival(lens)?.Screens ?? ""); bent = day.Any(n => n.Tale is { Tag: "screens", Detail: Balance.Bend, Won: true } t && t.By == lens);
             // The match knows how high everybody stood on the morning after that turn. An old save does not, and then today has to do.
-            fame = turn < Last(v) && v.History.FirstOrDefault(c => c.Turn == turn + 1) is { Standing.Length: > 0 } then ? then.Standing : [.. Enumerable.Range(0, v.Rivals.Count + 1).Select(s => (int)Math.Round(s == v.Seat ? v.Me.Standing : v.Rival(s)!.Standing))];
+            fame = turn < Last(v) && v.History.FirstOrDefault(c => c.Turn == turn + 1) is { Standing.Length: > 0 } then ? then.Standing : [.. Enumerable.Range(0, v.Rivals.Count + 1).Select(s => (int)(s == v.Seat ? v.Me.Standing : v.Rival(s)!.Standing))];
             darling = Enumerable.Range(0, fame.Length).Where(s => s == v.Seat ? v.Me.Alive : v.Rival(s)!.Alive).OrderByDescending(s => fame[s]).FirstOrDefault(-1);
         }
         HouseId? House(int seat) => seat == v.Seat ? v.Me.Id : v.Rival(seat)?.Id;
@@ -145,10 +154,12 @@ public static partial class Broadcast
         public int Weight(Matter m)
         {
             var t = Turned(m.Tale); int w = Find(t).Weight; bool fight = t.Tag is "battle" or "ironrain" or "joined" or "uprising";
-            if (fight && m.Main.Region == v.Throne) w += 14; if (fight && t.On == Region.Minor) w -= 12; if (t.By == v.Seat || t.On == v.Seat) w += 10; return Math.Clamp(w, 1, 100);
+            // Whoever gets the city with the empty chair opens the evening, also when a minor House or the Guard gave it away.
+            if (fight && m.Main.Region == v.Throne) w = t.Tag != "uprising" && t.Won ? Math.Max(w + 14, 84) : w + 14; else if (fight && t.On == Region.Minor) w -= 12; if (t.By == v.Seat || t.On == v.Seat) w += 10; if (t.Tag == "opening" && v.Turn > 1) w = 26; /* It was the news of the first evening. */ return Math.Clamp(w, 1, 100);
         }
 
-        public Story Tell(Matter m, HashSet<string> used, int place)
+        /// <summary>The story, and the line that it was made from. Used are the headlines of the last turns, and said are the lines behind them, also with other names in them.</summary>
+        public (Story, string) Tell(Matter m, HashSet<string> used, HashSet<string> said, int place)
         {
             var t = Turned(m.Tale); var section = Find(t); int region = m.Main.Region, nth = m.Main.Nth + (lens == v.Seat ? 0 : Math.Abs(lens + 1)); var now = Now(m.Main, t); var slots = Slots(region, t);
             string facts = string.Join(' ', m.Lines.Select(n => n.Text).Distinct()), headline = "", lead = ""; Take? take = null; bool yours = m.Lines.Any(n => n.Tale is not { Open: true }) || t.By == v.Seat || t.On == v.Seat || v.IsMine(region);
@@ -156,15 +167,14 @@ public static partial class Broadcast
             if (!dark)
             {
                 // The lines that say most about this moment, in turn. A line that would be too long here, or that was on the screen a few turns ago, lets the next one go first.
-                foreach (var rank in section.Takes.Where(x => x.When.All(now.Contains)).GroupBy(x => x.Rank).OrderByDescending(g => g.Key))
-                {
-                    var fit = rank.ToList(); for (int i = 0; i < fit.Count && take == null; i++) { var x = fit[(nth + i) % fit.Count]; if (x.Slots.Any(s => slots[s] == "")) continue; string h = Fill(x.Headline, slots), l = Fill(x.Lead, slots); if (h.Length <= LongestHeadline && l.Length <= LongestLead && !used.Contains(h)) (take, headline, lead) = (x, h, l); }
-                    if (take != null) break;
-                }
+                var ranks = section.Takes.Where(x => x.When.All(now.Contains)).GroupBy(x => x.Rank).OrderByDescending(g => g.Key).Select(g => g.ToList()).ToList();
+                void Pick(List<Take> fit, bool again) { for (int i = 0; i < fit.Count && take == null; i++) { var x = fit[(nth + i) % fit.Count]; if (x.Slots.Any(s => slots[s] == "") || !again && said.Contains(x.Lead)) continue; string h = Fill(x.Headline, slots), l = Fill(x.Lead, slots); if (h.Length <= LongestHeadline && l.Length <= LongestLead && !used.Contains(h)) (take, headline, lead) = (x, h, l); } }
+                // Whoever has bought the screens, stolen them or taken the capital is told of in these words, and if need be in the same ones again.
+                foreach (var fit in ranks) { Pick(fit, false); if (fit[0].Rank >= 20) Pick(fit, true); } foreach (var fit in ranks) Pick(fit, true);
             }
             if (take == null) { headline = Fresh(Fill(section.Plain, slots), used); lead = dark ? Dark[(v.Salt + turn * 3 + place) % Dark.Length] : Fill(Quiet[(v.Salt + turn + place) % Quiet.Length], slots); }
             string footage = dark ? "black" : take?.Footage ?? section.Footage; if (footage == "place" && region < 0) footage = "senate";
-            var speakers = (take?.Speaker ?? section.Speaker).Split(','); return new(turn, take?.Channel ?? section.Channel, section.Key, headline, lead, facts, region, footage, dark ? "" : speakers[nth % speakers.Length], Weight(m), yours) { Plain = Fill(section.Plain, slots) };
+            return (new(turn, take?.Channel ?? section.Channel, section.Key, headline, lead, facts, region, footage, dark ? "" : Teller(take?.Speaker ?? section.Speaker, lead, nth), Weight(m), yours) { Plain = Fill(section.Plain, slots) }, take?.Lead ?? "");
         }
         /// <summary>When every other way to say it has been used, the news says honestly that it is not the first time.</summary>
         string Fresh(string plain, HashSet<string> used)
@@ -201,9 +211,9 @@ public static partial class Broadcast
             bool there = region >= 0; var info = Lore.Regions[Math.Max(0, there ? region : t.From)]; var world = Lore.Of(info.World); string on = info.World == World.Belt ? "in the Belt" : "on " + world.Name;
             return new()
             {
-                ["A"] = Long(t.By), ["a"] = Short(t.By), ["B"] = Beast(t.By), ["D"] = Long(t.On), ["d"] = Short(t.On), ["E"] = Beast(t.On), ["Me"] = Long(lens), ["me"] = Short(lens), ["Mine"] = Beast(lens),
+                ["A"] = Long(t.By), ["a"] = Short(t.By), ["B"] = Beast(t.By), ["D"] = Long(t.On), ["d"] = Short(t.On), ["E"] = Beast(t.On), ["Me"] = lens < 0 ? "" : Long(lens), ["me"] = lens < 0 ? "" : Short(lens), ["Mine"] = Beast(lens), /* Whoever belongs to no House hears no line about it. */
                 ["P"] = there ? Lore.InText(region) : "the Society", ["at"] = there ? Lore.Where(region) : "in the Society", ["F"] = t.From >= 0 ? Lore.InText(t.From) : "home", ["W"] = there || t.From >= 0 ? world.InText : "the Society", ["on"] = there || t.From >= 0 ? on : "in the Society",
-                ["Who"] = t.Who, ["who"] = t.Who.Split(' ')[0], ["Whom"] = t.Whom, ["whom"] = t.Whom.Split(' ')[0], ["N"] = $"{t.Sum:0}", ["Fav"] = Long(darling), ["fav"] = Short(darling),
+                ["Who"] = t.Who, ["who"] = t.Who.Split(' ')[0], ["Whom"] = t.Whom, ["whom"] = t.Whom.Split(' ')[0], ["N"] = t.Tag is "reforms" or "docks many" ? Count((int)t.Sum) : $"{t.Sum:0}", ["Fav"] = Long(darling), ["fav"] = Short(darling),
                 ["Seat"] = v.Prize, ["Title"] = Lore.Title(v.Regions.Count), ["Crown"] = v.Regions.Count > Lore.Citadel ? "the Morning Throne" : "the seat in Agea",
             };
         }
@@ -211,14 +221,18 @@ public static partial class Broadcast
 
     /// <summary>Words with an s at the end that are no verbs, as they come after a name.</summary>
     static readonly HashSet<string> loose = ["as", "always", "this", "its", "less", "besides"];
+    /// <summary>Small words that may stand between a name and its verb: "the clans still hold".</summary>
+    static readonly string[] between = [" still", " now", " never", " always", " only", " also"];
     /// <summary>Some names are more than one: the clans of the ice, the Venusian Shipyards. The verb after such a name has to follow.</summary>
     static string Agree(string name, string rest)
     {
         if (!name.StartsWith("the clans") && !name.EndsWith("Docks") && !name.EndsWith("yards") && !name.EndsWith("Americas")) return rest;
+        if (between.FirstOrDefault(w => rest.StartsWith(w + " ")) is { } small) return small + Agree(name, rest[small.Length..]);
         int end = 1; while (end < rest.Length && char.IsAsciiLetterLower(rest[end])) end++; if (rest == "" || rest[0] != ' ' || end < 3) return rest; string verb = rest[1..end], tail = rest[end..];
         string many = verb switch { "is" => "are", "was" => "were", "has" => "have", "does" => "do", "goes" => "go", _ => loose.Contains(verb) || !verb.EndsWith('s') ? verb : verb.EndsWith("shes") || verb.EndsWith("ches") || verb.EndsWith("sses") ? verb[..^2] : verb.EndsWith("ies") ? verb[..^3] + "y" : verb[..^1] };
         if (many != verb && tail.IndexOf(" its ") is >= 0 and < 14 and var own) tail = tail[..own] + " their " + tail[(own + 5)..]; return $" {many}{tail}";
     }
+    static readonly string[] leads = [" of ", " in ", " over ", " at ", " from ", " for ", " to "];
     /// <summary>Fills in names and places. A sentence begins with a capital, also when a name such as "the Rising" opens it.</summary>
     static string Fill(string text, Dictionary<string, string> slots)
     {
@@ -227,7 +241,9 @@ public static partial class Broadcast
         for (int i = 0; i < text.Length;)
         {
             int open = text.IndexOf('{', i); if (open < 0) { Put(text[i..]); break; }
-            int close = text.IndexOf('}', open); Put(text[i..open]); string name = slots[text[(open + 1)..close]]; Put(name); (text, i) = (Agree(name, text[(close + 1)..]), 0);
+            int close = text.IndexOf('}', open); Put(text[i..open]); string key = text[(open + 1)..close], name = slots[key]; Put(name);
+            // The verb belongs to somebody else in "the garrison {at} was" and in "the walls of {P} have".
+            bool other = key is "at" or "on" || leads.Any(text[..open].EndsWith); (text, i) = (other ? text[(close + 1)..] : Agree(name, text[(close + 1)..]), 0);
         }
         return s.ToString();
     }

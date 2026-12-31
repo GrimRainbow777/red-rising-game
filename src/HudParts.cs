@@ -19,7 +19,9 @@ public partial class Tile : RichButton
         Paint("normal", lit ? Ui.Silver : rest); Paint("disabled", rest); Paint("hover", lit ? Colors.White : rest.Blend(new(1, 1, 1, .09f))); Paint("pressed", lit ? Ui.Silver.Darkened(.1f) : rest.Blend(new(1, 1, 1, .16f)));
         Body = this.Add(Kit.Pad(x, y, x, y)).Fill(); Body.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled; Body.MinimumSizeChanged += () => CustomMinimumSize = Body.GetCombinedMinimumSize();
     }
-    public override GodotObject _MakeCustomTooltip(string text) => Ledger is { } l ? RichTip.Etch(l()) : base._MakeCustomTooltip(text);
+    /// <summary>What is explained by an open card needs no tooltip that lies on top of it.</summary>
+    public override string _GetTooltip(Vector2 atPosition) => Popover.Of(this) ? "" : TooltipText;
+    public override GodotObject _MakeCustomTooltip(string text) => text == "" ? null! : Ledger is { } l ? RichTip.Etch(l()) : base._MakeCustomTooltip(text);
 }
 
 /// <summary>A card that hangs from something on a panel, above every other panel, and points at it with a small corner. A click elsewhere or any key closes it.</summary>
@@ -35,8 +37,11 @@ public partial class Popover : PanelContainer
     public static Popover? Toggle(Popover? was, GameScreen g, int width, Func<Control?> at, Action<VBoxContainer> fill)
     {
         if (was.Showing()) { was!.Close(); return null; }
-        var p = new Popover(g, width, at, fill); g.Add(p); p.Appear(); p.Rebuild(); return p;
+        var p = new Popover(g, width, at, fill); g.Add(p); p.Appear(); p.Rebuild(); return open = p;
     }
+    static Popover? open;
+    /// <summary>True while a card hangs from this control.</summary>
+    public static bool Of(Control c) => open.Showing() && open!.at() == c;
     public void Rebuild() { if (game.Busy) { Close(); return; } col.Clear(); fill(col); }
     public void Close() { Visible = false; QueueFree(); }
 
@@ -70,6 +75,8 @@ public static class Hud
 
     /// <summary>The worlds in their true order, from the Sun outward, as every chart shows them.</summary>
     public static readonly World[] Chart = [World.Mercury, World.Venus, World.Earth, World.Luna, World.Mars, World.Belt, World.Jupiter, World.Saturn];
+    /// <summary>The number key that leads to a world: the first world on the chart has 1, and so on.</summary>
+    public static int KeyOf(PlayerView v, World w) => Chart.Where(v.Worlds.Contains).ToList().IndexOf(w) + 1;
     /// <summary>The letter of a key in a small frame.</summary>
     public static Control Key(string key, Color? ink = null)
     {
@@ -94,17 +101,23 @@ public static class Hud
     }
     /// <summary>Black or cream, whichever can be read better on a plate of this color.</summary>
     public static Color On(Color plate) { float L(float x) => x <= .04045f ? x / 12.92f : MathF.Pow((x + .055f) / 1.055f, 2.4f); return .2126f * L(plate.R) + .7152f * L(plate.G) + .0722f * L(plate.B) > .18f ? Ui.Onyx : new("fff1da"); }
-    /// <summary>A soft glow that comes and goes, for the few things nobody may miss.</summary>
-    public static T Pulse<T>(this T c, StyleBoxFlat box, Color glow) where T : Control
+    /// <summary>The metal of a plate brightens and calms down again, for the few things nobody may miss.</summary>
+    public static T Pulse<T>(this T c, StyleBoxFlat box, Color bright) where T : Control
     {
-        box.ShadowColor = new(glow, .15f); box.ShadowSize = 18;
-        var t = c.CreateTween().SetLoops().SetTrans(Tween.TransitionType.Sine); t.TweenProperty(box, "shadow_color:a", .75f, .8f); t.TweenProperty(box, "shadow_color:a", .15f, .8f); return c;
+        var rest = box.BgColor; var t = c.CreateTween().SetLoops().SetTrans(Tween.TransitionType.Sine); t.TweenProperty(box, "bg_color", bright, .9f); t.TweenProperty(box, "bg_color", rest, .9f); t.TweenInterval(.5f); return c;
     }
+    /// <summary>In a small window the whole interface shrinks with it. The smallest words of the frame then get a size larger, so that they can still be read.</summary>
+    public static int Fine(int size) => Tight && size < 16 ? size + 2 : size;
+    public static bool Tight { get; set; }
+    /// <summary>A label of the frame.</summary>
+    public static Label Label(string text, int size = 16, Color? color = null, Font? font = null, bool wrap = false) => Kit.Label(text, Fine(size), color, font, wrap);
     /// <summary>The bonus for ruling a whole world, as one sentence.</summary>
     public static string Whole(World w) => Lore.Of(w).BonusText is var t ? $"Hold all of it and {char.ToLower(t[0])}{t[1..]}" : "";
     /// <summary>One word for how a Color behaves, with its color.</summary>
     public static (string Word, Color Tone) State(Obedience o) => o switch { Obedience.Willing => ("Willing", Ui.Good), Obedience.Slowing => ("Slowing", Ui.Warn), Obedience.Striking => ("Striking", Ui.Bad), _ => ("Defiant", Ui.RebelRed.Lightened(.2f)) };
     public static readonly Color Rebel = Ui.RebelRed.Lightened(.25f);
+    /// <summary>Loyalty, fear or standing in whole points, always rounded down. Every rule asks whether a number has been reached, so 34.8 must not read as 35.</summary>
+    public static string Points(double x) => $"{Math.Floor(x + 1e-6):0}";
     public static string Signed(double x) { double r = Math.Abs(x) < 9.95 ? Math.Round(x, 1) : Math.Round(x); return r == 0 ? "0" : $"{(r > 0 ? "+" : "−")}{Math.Abs(r):0.#}"; }
     public static Color Shade(double x) => Math.Abs(x) < .05 ? Ui.Dim : x > 0 ? Ui.Good : Ui.Bad;
 
@@ -124,7 +137,7 @@ public static class Hud
     /// <summary>A copy of a House, with everything its income and its troops depend on, for asking "what if".</summary>
     public static House Copy(House h) => new()
     {
-        Seat = h.Seat, Id = h.Id, Standing = h.Standing, Quota = h.Quota, Claiming = h.Claiming, Moods = [.. h.Moods.Select(m => m.Copy())], Circle = [.. h.Circle.Select(p => p.Copy())], Lancer = h.Lancer?.Copy(), Reforms = [.. h.Reforms], Worlds = h.Worlds, Idle = h.Idle,
+        Seat = h.Seat, Id = h.Id, Realm = h.Realm, Standing = h.Standing, Quota = h.Quota, Claiming = h.Claiming, Moods = [.. h.Moods.Select(m => m.Copy())], Circle = [.. h.Circle.Select(p => p.Copy())], Lancer = h.Lancer?.Copy(), Reforms = [.. h.Reforms], Worlds = h.Worlds, Idle = h.Idle,
         Orbit = h.Orbit, Prizes = h.Prizes, DocksShut = h.DocksShut, Rest = h.Rest, PaysToll = h.PaysToll, TollFrom = h.TollFrom, SellsAlone = h.SellsAlone, LongMatch = h.LongMatch, Relations = [.. h.Relations], Obsidians = h.Obsidians, Freed = h.Freed, Bombed = h.Bombed, Cruel = new(h.Cruel), Screens = h.Screens, ScreensUntil = h.ScreensUntil,
     };
     /// <summary>The same House if one Color were at full strength.</summary>
@@ -134,6 +147,14 @@ public static class Hud
     /// The credits and influence of this House are only what answers bring in.
     /// </summary>
     public static (House Me, List<(int Id, int Mines, int Markets, int Troops)> Land) Ahead(PlayerView v, IEnumerable<Order> orders)
+    {
+        // Every row of every panel asks for the same plan, so the last answer is kept. Nobody may change it: whoever wants to play with it takes a Copy.
+        if (known.V == v && known.Orders.SequenceEqual(orders)) return known.Then; List<Order> plan = [.. orders]; var then = Foresee(v, plan); known = (v, plan, then); return then;
+    }
+    static (PlayerView? V, List<Order> Orders, (House, List<(int, int, int, int)>) Then) known = (null, [], (null!, []));
+    /// <summary>The match has moved on, or something in it is different now.</summary>
+    public static void Forget() => known = (null, [], (null!, []));
+    static (House Me, List<(int Id, int Mines, int Markets, int Troops)> Land) Foresee(PlayerView v, List<Order> orders)
     {
         var h = Copy(v.Me); var land = v.Mine.ToDictionary(r => r.Id, r => (r.Id, r.Mines, r.Markets, Troops: r.Troops ?? 0));
         foreach (var o in orders) switch (o.Kind)
@@ -152,7 +173,7 @@ public static class Hud
             case OrderKind.Crackdown: h.Idle &= ~(1UL << o.Region); h.Mood(Caste.Red).AddFear(Balance.CrackdownFear); h.Mood(Caste.Red).AddLoyalty(-(v.Regions[o.Region].Rising < Balance.CrackdownFrom ? Balance.BackfireHurt : Balance.CrackdownHurt)); break;
             case OrderKind.Answer when v.Me.Decisions.Find(d => d.Id == o.Decision) is { } d: Answered(h, d, o.Choice); break;
             case OrderKind.Triumph: h.Mood(Caste.Red).AddLoyalty(o.Choice == Balance.WithChains ? -Balance.ChainsRed : Balance.BreadRed); break; // the rest is not certain
-            case OrderKind.Docks: if (o.Choice == (int)DockRule.Closed) h.Mood(Caste.Silver).AddLoyalty(-Balance.ClosedSilver); break;
+            case OrderKind.Docks: h.Mood(Caste.Silver).AddLoyalty(Dues((DockRule)o.Choice) - Dues(v.DockRule) - (o.Choice == (int)DockRule.Closed ? Balance.ClosedSilver : 0)); break;
             case OrderKind.Screens when o.Key == Balance.Bend: h.Mood(Caste.Copper).AddLoyalty(-Balance.BendCopper); break;
             case OrderKind.Screens: h.Screens = o.Key; if (o.Key == Balance.Black) foreach (var m in h.Moods) m.AddLoyalty(-Balance.BlackHurt); else h.Mood(Caste.Gold).AddLoyalty(-Balance.BoughtGold); break;
             case OrderKind.Reform: h.Reforms.Add(o.Key); foreach (var (c, l) in Lore.Reform(o.Key).Effects) h.Mood(c).AddLoyalty(l); break;
@@ -161,6 +182,7 @@ public static class Hud
             case OrderKind.Build: { var r = land[o.Region]; land[o.Region] = o.Works switch { Works.Mines => r with { Mines = r.Mines + 1 }, Works.Markets => r with { Markets = r.Markets + 1 }, _ => r }; break; }
         }
         return (h, [.. land.Values]);
+        double Dues(DockRule r) => Balance.CrownMood(Plain, r, true, Caste.Silver, v.Pace); // the new rule already counts at the end of this turn
     }
     static void Answered(House h, Decision d, int choice)
     {
@@ -168,7 +190,7 @@ public static class Hud
         if (d.Key is "truce" or "guest" && choice == 0) h.Relations[d.FromHouse] = Relation.Truce;
         foreach (var e in DecideDialog.Effects(Events.Of(d.Key).Options[choice], h))
             if (e.Who is { } c) { if (e.Name.EndsWith("fear")) h.Mood(c).AddFear(e.By); else h.Mood(c).AddLoyalty(e.By); }
-            else if (e.Name == "Credits") h.Credits += e.By; else if (e.Name == "Influence") h.Influence += e.By; else if (e.Name == "Standing") h.Standing = Math.Clamp(h.Standing + e.By, 0, 100);
+            else if (e.Name == "Credits") h.Credits += e.By; else if (e.Name == "Helium-3") h.Helium += e.By; else if (e.Name == "Influence") h.Influence += e.By; else if (e.Name == "Standing") h.Standing = Math.Clamp(h.Standing + e.By, 0, 100);
     }
     /// <summary>What everybody hears about the hidden city, or nothing.</summary>
     public static string Rumor(PlayerView v) => !v.BaseStands || v.Rumor == 0 ? "" : $" Rumors tell of {v.Rumor switch { 1 => "a village of refugees", Balance.Town => "a whole town of refugees", Balance.Great => "a city of refugees", _ => "a great city of refugees" }} under Mars.{(v.Rumor >= Balance.Great ? " Near the end of the match it will come up into the light, if nobody finds it first." : "")}";
@@ -199,13 +221,13 @@ public static class Hud
     }
 }
 
-/// <summary>Steps as short upright bars. Those that have passed are filled, the others are only outlined.</summary>
+/// <summary>Steps as short upright bars. Those that count are bright, the others are dim.</summary>
 public partial class Bars : Control
 {
     readonly int all, done; readonly Color full, rest; readonly float wide, gap;
     public Bars() { }
     public Bars(int all, int done, Color full, Color rest, float wide = 5, float gap = 4, float high = 15) { (this.all, this.done, this.full, this.rest, this.wide, this.gap) = (all, done, full, rest, wide, gap); CustomMinimumSize = new(all * (wide + gap) - gap, high); SizeFlagsVertical = SizeFlags.ShrinkCenter; MouseFilter = MouseFilterEnum.Ignore; }
-    public override void _Draw() { for (int i = 0; i < all; i++) { var r = new Rect2(i * (wide + gap), 0, wide, Size.Y); if (i < done) DrawRect(r, full); else DrawRect(r.Grow(-.5f), rest, false, 1); } }
+    public override void _Draw() { for (int i = 0; i < all; i++) { DrawRect(new Rect2(i * (wide + gap), 0, wide, Size.Y), i < done ? full : rest); } }
 }
 /// <summary>An empty ring: a condition that is not met yet.</summary>
 public partial class Unmet : Control

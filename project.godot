@@ -5,12 +5,14 @@ config_version=5
 
 config/name="Red Rising: Sovereign"
 config/description="A private fan project. Politics and war across the Solar System, in the world of Red Rising books 1 to 3."
-config/version="0.5"
+config/version="0.6"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 config/icon="res://icon.svg"
 boot_splash/bg_color=Color(0.02, 0.024, 0.031, 1)
-boot_splash/show_image=false
+boot_splash/show_image=true
+boot_splash/image="res://assets/splash.png"
+boot_splash/stretch_mode=0
 
 [display]
 
@@ -30,6 +32,12 @@ project/assembly_name="RedRising"
 map_quality={
 "type": "float",
 "value": 2.0
+}
+
+[importer_defaults]
+
+texture={
+"mipmaps/generate": true
 }
 
 [rendering]

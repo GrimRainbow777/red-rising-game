@@ -33,18 +33,31 @@ public static class Ui
     };
 
     static Font F(string n) => GD.Load<Font>($"res://assets/fonts/{n}.woff2");
+    /// <summary>The condensed cut has a space so narrow that a word runs into the number before it, so its space is a little wider here.</summary>
+    static Font Narrow(string weight) => new FontVariation { BaseFont = F("archivo-condensed-" + weight), SpacingSpace = 2 };
     /// <summary>
     /// Title and Head are the lettering of the Golds, for names, windows, sections and headlines. It only has capitals. Everything else uses the plain faces,
     /// Cond is for numbers and tight labels, and Serif is the voice of the book: descriptions and what people say.
     /// </summary>
     public static readonly Font Title = F("aureate-700"), Head = F("aureate-600"), Body = F("archivo-400"), Medium = F("archivo-500"), Semi = F("archivo-600"), Bold = F("archivo-700"),
-        Cond = F("archivo-condensed-500"), CondSemi = F("archivo-condensed-600"), CondBold = F("archivo-condensed-700"), Serif = F("baskerville-400"), SerifItalic = F("baskerville-400-italic");
+        Cond = Narrow("500"), CondSemi = Narrow("600"), CondBold = Narrow("700"), Serif = F("baskerville-400"), SerifItalic = F("baskerville-400-italic");
 
     static readonly Dictionary<string, Texture2D> icons = [];
-    static Texture2D Take(string file) => icons.TryGetValue(file, out var t) ? t : icons[file] = MapArt.Smooth(GD.Load<Texture2D>($"res://assets/{file}"));
-    /// <summary>A white picture meant to be tinted: a Sigil for the name of a Color, a small crest for a House, the Society or the Rising, and an icon from assets/icons for everything else. It has mipmaps, so it stays clean at small sizes.</summary>
+    static Texture2D Take(string file) => icons.TryGetValue(file, out var t) ? t : icons[file] = coming.Remove(file) ? (Texture2D)ResourceLoader.LoadThreadedGet(Asset + file) : GD.Load<Texture2D>(Asset + file);
+    const string Asset = "res://assets/"; static readonly HashSet<string> coming = [];
+    /// <summary>Reads every icon and crest in the background while the title page stands, so that no panel ever has to wait for one. All of them have mipmaps from the import, so they stay clean at small sizes.</summary>
+    public static void Warm()
+    {
+        foreach (var dir in new[] { "icons", "sigils", "crests" }) foreach (var f in ResourceLoader.ListDirectory(Asset + dir)) Ask($"{dir}/{f}"); Ask(places);
+        static void Ask(string file) { if (!file.Contains("_charge") && !icons.ContainsKey(file) && !coming.Contains(file) && ResourceLoader.LoadThreadedRequest(Asset + file, "Texture2D") == Error.Ok) coming.Add(file); }
+    }
+    /// <summary>Takes in whatever has arrived, or with "all" waits for the rest. The engine never frees a picture that was asked for and not picked up.</summary>
+    public static void Collect(bool all = false) { foreach (string file in coming.Where(f => all || ResourceLoader.LoadThreadedGetStatus(Asset + f) == ResourceLoader.ThreadLoadStatus.Loaded).ToList()) Take(file); }
+    /// <summary>A white picture meant to be tinted: a Sigil for the name of a Color, a small crest for a House, the Society or the Rising, and an icon from assets/icons for everything else.</summary>
     public static Texture2D Icon(string name) => Take(sigils.Contains(name) ? $"sigils/{name}.svg" : crests.Contains(name) ? $"crests/{name}_small.png" : $"icons/{name}.svg");
     static readonly HashSet<string> sigils = ["gold", "silver", "white", "copper", "blue", "yellow", "green", "violet", "orange", "gray", "brown", "obsidian", "pink", "red"], crests = ["augustus", "bellona", "julii", "lune", "telemanus", "raa", "society", "rising"];
+    /// <summary>The name of the sign of whoever holds a province that belongs to no great House: the animal or the thing of a family, the shield of the Praetorians, or the helmet of the Obsidians.</summary>
+    public static string Holder(int region) => region == Lore.Citadel ? "praetorian" : region == Lore.SouthernIce ? "warband" : "minor_" + Lore.Holder(region)["House ".Length..].ToLowerInvariant();
     static string Name(HouseId h) => h.ToString().ToLowerInvariant();
     /// <summary>The crest in full color, for 40 pixels and more. The Society and the Rising have one too.</summary>
     public static Texture2D Crest(HouseId h) => Crest(Name(h));
@@ -52,7 +65,11 @@ public static class Ui
     /// <summary>The charge of a crest alone, white: a detailed one for flags and hulls, and a plain one for small sizes.</summary>
     public static Texture2D Mark(HouseId h) => Mark(Name(h));
     public static Texture2D Mark(string name) => Take($"crests/{name}_mark.png");
+    /// <summary>The same charge cut in metal, without its shield, for the few places where it stands alone and large.</summary>
+    public static Texture2D Statue(string name) => Take($"crests/{name}_charge.png");
     public static Texture2D Small(HouseId h) => Icon(Name(h));
+    /// <summary>Small prints of all provinces, side by side.</summary>
+    public static Texture2D Places => Take(places); const string places = "footage/contact.webp";
     /// <summary>The empty shield, white, that carries a small charge.</summary>
     public static Texture2D Shield => Take("crests/shield.png");
 

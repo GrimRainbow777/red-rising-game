@@ -1,3 +1,6 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+
 namespace RedRising;
 
 /// <summary>
@@ -20,4 +23,21 @@ public static class Behind
     public static Task Run(Action work) => Run(() => { work(); return true; });
     /// <summary>Does something as soon as other work has ended, well or badly.</summary>
     public static void After(Task work, Action then) { Interlocked.Increment(ref inside); work.ContinueWith(_ => { try { then(); } finally { Interlocked.Decrement(ref inside); } }); }
+
+    static bool compiled;
+    /// <summary>
+    /// C# compiles every method the first time it runs. For a window that is a tenth of a second, right after the click that should open it. So a quiet thread does it for the whole game while the title page stands.
+    /// Nobody waits for it, and it may be cut off at any moment.
+    /// </summary>
+    public static void Compile()
+    {
+        if (compiled) return; compiled = true; const BindingFlags own = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        new Thread(() =>
+        {
+            foreach (var t in new[] { typeof(Behind), typeof(RedRising.Rules.Engine) }.SelectMany(t => t.Assembly.GetTypes())) if (!t.ContainsGenericParameters && !shut) foreach (var m in t.GetMethods(own).Cast<MethodBase>().Concat(t.GetConstructors(own)))
+                if (!m.IsAbstract && !m.ContainsGenericParameters && m.GetMethodBody() != null) try { RuntimeHelpers.PrepareMethod(m.MethodHandle); } catch (Exception) { /* Then it is compiled when it is needed, as always. */ }
+            // The first save makes the engine of C# look at every class of a match, which takes longer than ten turns.
+            if (!shut) try { RedRising.Rules.Save.Read(RedRising.Rules.Save.Write(RedRising.Rules.Engine.NewMatch(new() { Seats = [new(RedRising.Rules.HouseId.Augustus, true), new(RedRising.Rules.HouseId.Bellona, false)] }).S)); _ = EqualityComparer<Godot.Vector2I>.Default; } catch (Exception) { /* As above. */ }
+        }) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "Compile" }.Start();
+    }
 }

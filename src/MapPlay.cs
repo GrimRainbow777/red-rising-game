@@ -90,6 +90,8 @@ public partial class MapStage
         var all = new List<Act>();
         foreach (var told in what)
         {
+            // What the docks do to several other Houses is one story on the HC, and it is told once.
+            if (told.Kind == HappeningKind.Docks && told.Defender >= 0 && told.Defender != View!.Seat && all.Any(a => a.What.Kind == HappeningKind.Docks && a.What.Success == told.Success && a.What.Defender != View.Seat)) continue;
             var h = Homed(told);
             bool placed = h.Region >= 0 && h.Region < View!.Regions.Count && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined or HappeningKind.Claimed or HappeningKind.WorldTaken or HappeningKind.Fleet or HappeningKind.Base or HappeningKind.Docks or >= HappeningKind.Triumph;
             bool changes = placed && h.Success && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined && h.Mood is Uprising.None or Uprising.Massacre; float weight = WeightOf(h); if (weight >= 30) all.Add(new(h, weight, placed, changes ? h.Defender : null) { Reading = HcLive.Reading(View!, told) });
@@ -128,6 +130,7 @@ public partial class MapStage
     void Direct(float dt)
     {
         shake = Math.Max(0, shake - dt * 1.6f); dusk = MapGeo.Damp(dusk, act == null || !arrived || act.Length - actTime < .25f ? 0 : act.Film ? .30f : act.What.Kind switch { HappeningKind.IronRain => .60f, HappeningKind.Battle => act.Space ? .30f : .16f, HappeningKind.Claimed => .42f, HappeningKind.Uprising => act.What.Mood == Uprising.Strike ? .55f : .34f, HappeningKind.Base => .40f, HappeningKind.Docks or HappeningKind.Praetorians or HappeningKind.Hostage or HappeningKind.Truth => .30f, HappeningKind.Screens or HappeningKind.Mines or HappeningKind.Oath => .38f, _ => 0 }, 9, dt); if (act == null) { blaze.W = MapGeo.Damp(blaze.W, 0, 5, dt); return; }
+        if (act.Film && !filming && reel < 0 && act.Reels!.Reels[0].Words(0) is var (head, text)) live.Caption(head ?? "", text ?? "", 0);   // the way to a film can be long, and nobody should look at a silent map
         if (!arrived)
         {
             travel += dt; if (travel > 5) { NextAct(); return; }   // whatever keeps the camera, the player must not wait for it
@@ -164,13 +167,13 @@ public partial class MapStage
     /// <summary>While the turn is played back every click and key belongs to it, wherever the pointer is.</summary>
     public override void _Input(InputEvent e)
     {
-        if (!Playing) return; bool film = filming || act is { Film: true } && waited > 0;   // in a film a click ends only the film, so that the player still sees on the map what came of it
+        if (!Playing) return; bool film = act is { Film: true } && actTime < Lead + act.Reels!.Length - .01f;   // in a film, and on the way to it, a click ends only the film, so that the player still sees on the map what came of it
         void Next() { if (film) NextReel(); else Skip(); }
         if (e is InputEventMouseButton { Pressed: true } b) { GetViewport().SetInputAsHandled(); if (b.ButtonIndex is not (MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight)) Next(); }
         else if (e is InputEventKey { Pressed: true } k)
         {
-            // Other keys skip too, but then still do what they always do.
-            if (k.Keycode is Key.F11 or Key.Alt or Key.Shift or Key.Ctrl or Key.Meta) return; if (k.Keycode is Key.Space or Key.Escape or Key.Enter or Key.KpEnter) GetViewport().SetInputAsHandled(); Next();
+            // Other keys skip too, but then still do what they always do. In a film they only end the film, or a window would open while the replay goes on behind it.
+            if (k.Keycode is Key.F11 or Key.Alt or Key.Shift or Key.Ctrl or Key.Meta) return; if (film || k.Keycode is Key.Space or Key.Escape or Key.Enter or Key.KpEnter) GetViewport().SetInputAsHandled(); Next();
         }
     }
     /// <summary>How loud the marker of a province may be. During an Iron Rain everything but the target falls back.</summary>
@@ -230,10 +233,10 @@ public partial class MapStage
             case HappeningKind.Uprising:
                 Put(l, Fx.Pulse, at, x * size * 1.15f, y * size * 1.15f, Ui.RebelRed, Part(t, 0, 1.6f)); if (h.Success) Put(l, Fx.Sparks, at, size * .8f, Ui.RebelRed, Part(t, .58f, .8f), 3); else Put(l, Fx.Shield, at, x * size * .7f, y * size * .7f, theirs, Part(t, .62f, .9f)); Shade(l, at, t); break;
             case HappeningKind.Joined: for (int i = 0; i < 2; i++) Put(l, Fx.Wave, at, x * size * 1.15f, y * size * 1.15f, mine, Part(t, i * .24f, .84f)); break;
-            case HappeningKind.Claimed: if (h.Success) Put(l, Fx.Rays, at - new Vector2(0, 66), size * 1.5f, mine.Lerp(Crown, .15f), Part(t, 0, 1.35f), 2); else Put(l, Fx.Ring, at, x * size, y * size, Ui.Dim, Part(t, .45f, .6f)); Shade(l, at, t); break;
+            case HappeningKind.Claimed: if (h.Success) Put(l, Fx.Rays, at - new Vector2(0, Over), size * 1.5f, mine.Lerp(Crown, .15f), Part(t, 0, 1.35f), 2); else Put(l, Fx.Ring, at, x * size, y * size, Ui.Dim, Part(t, .45f, .6f)); Shade(l, at, t); break;
         }
     }
-    void Shade(Layer l, Vector2 at, float t) => Put(l, Fx.Shade, at - new Vector2(0, 66), 78, Colors.Black, Math.Min(Part(t, 0, .15f), Part(act!.Length - t, 0, .25f)));
+    void Shade(Layer l, Vector2 at, float t) => Put(l, Fx.Shade, at - new Vector2(0, Over), 84, Colors.Black, Math.Min(Part(t, 0, .15f), Part(act!.Length - t, 0, .25f)));
 
     /// <summary>Three columns that set out side by side and meet at the target, or one from each province if several attack together.</summary>
     void Columns(Layer l, Happening h, Vector2 at, Color tint, float t)
@@ -289,13 +292,17 @@ public partial class MapStage
     /// <summary>How far the impacts throw the picture out of place, in pixels.</summary>
     Vector2 Shaken => shake <= 0 ? default : new Vector2(MathF.Sin(actTime * 83), MathF.Sin(actTime * 97 + 1)) * (shake * shake * 5);
 
-    /// <summary>The large emblem over an uprising or a claim.</summary>
+    /// <summary>The large emblem over an uprising or a claim. It hangs this far above the mark of the province.</summary>
+    const float Over = 82;
     void DrawCrest(Layer l)
     {
         if (act is { What.Kind: HappeningKind.Fleet, Film: false } && arrived && !Flying && built == act.World && FleetsOver(act.World!.Value).IndexOf(act.What.Attacker) is >= 0 and var n) { var (dock, k) = Haven(n, havens.Count); Sign(l, act.What.Attacker, dock + new Vector2(0, 40) * k, 11 * k, MapGeo.Smooth(1.0f, 1.3f, actTime)); return; }
         if (act is { What.Kind: >= HappeningKind.Triumph, Film: false } && arrived && !Flying) { SignDeed(l, act.What); return; }
         if (act == null || !arrived || Flying || act.What.Kind is not (HappeningKind.Uprising or HappeningKind.Claimed or HappeningKind.Base) || act.What.Mood == Uprising.Raid || !Target(act.What.Region, out var at, out _, out _, out _)) return;
-        if (act.What.Detail == "rise city") { Raised(l, at); return; } var h = act.What; bool crown = h.Kind == HappeningKind.Claimed; float t = actTime, into = MapGeo.Smooth(0, .20f, t), gone = MapGeo.Smooth(act.Length, act.Length - .25f, t), fall = h.Success ? 0 : MapGeo.Smooth(.45f, act.Length, t); float r = (crown ? 40 : 36) * (1 + .8f * (1 - into)) * (1 + (crown || h.Mood == Uprising.Strike ? 0 : .07f * MathF.Max(0, MathF.Sin(t * 12))));
-        bool idle = h.Mood == Uprising.Strike; if (h.Kind == HappeningKind.Base) { if (h.Detail.StartsWith("terms")) gone = MapGeo.Smooth(.92f, .62f, t / act.Length); else fall = MapGeo.Smooth(1.0f, 1.6f, t); } var c = crown ? Crown.Lightened(.15f) : idle ? new Color("ffc27a") : Ui.RebelRed.Lightened(.12f); if (fall > 0) c = c.Lerp(Ui.Mute, Math.Min(1, fall * 1.6f)); l.DrawSetTransform(at + new Vector2(0, -66 + 34 * fall), fall * (crown ? .9f : .5f), Vector2.One); l.DrawTextureRect(MapArt.Smooth(Ui.Icon(crown ? "claim" : "rising")), new Rect2(-r, -r, 2 * r, 2 * r), false, c.Alpha(into * gone * (1 - .5f * fall))); l.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        if (act.What.Detail == "rise city") { Raised(l, at); return; } var h = act.What; bool crown = h.Kind == HappeningKind.Claimed, idle = h.Mood == Uprising.Strike; float t = actTime, into = MapGeo.Smooth(0, .20f, t), gone = MapGeo.Smooth(act.Length, act.Length - .25f, t), fall = h.Success ? 0 : MapGeo.Smooth(.45f, act.Length, t); float r = (idle ? 36 : 52) * (1 + .8f * (1 - into)) * (1 + (crown || idle ? 0 : .07f * MathF.Max(0, MathF.Sin(t * 12))));
+        if (h.Kind == HappeningKind.Base) { if (h.Detail.StartsWith("terms")) gone = MapGeo.Smooth(.92f, .62f, t / act.Length); else fall = MapGeo.Smooth(1.0f, 1.6f, t); } var c = idle ? Danger : Colors.White; if (fall > 0) c = c.Lerp(Ui.Mute, Math.Min(1, fall * 1.6f));
+        // Whoever claims the seat puts the wings of the Society beside their own emblem.
+        if (crown) for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 3; i++) { float y = -Over + 34 * fall - 24 + i * 12, wide = (76 - i * 18) * into; Vector2 a = at + new Vector2(side * (62 - i * 6), y), b = a + new Vector2(side * wide, 0); l.Bar(a - new Vector2(side * 1.5f, 0), b + new Vector2(side * 1.5f, 0), 7, Night.Alpha(.7f * into * gone)); l.Bar(a, b, 3.6f, White.Alpha(into * gone * (1 - .6f * fall))); }
+        l.DrawSetTransform(at + new Vector2(0, -Over + 34 * fall), fall * (crown ? .9f : .5f), Vector2.One); l.DrawTextureRect(crown && h.Attacker >= 0 ? Ui.Crest(IdOf(h.Attacker)) : idle ? Ui.Icon("strike") : Ui.Crest("rising"), new Rect2(-r, -r, 2 * r, 2 * r), false, c.Alpha(into * gone * (1 - .5f * fall))); l.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 }

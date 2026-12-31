@@ -14,9 +14,9 @@ public partial class HudOrders : GamePanel
     {
         int at = IsInstanceValid(scroll) ? scroll!.ScrollVertical : 0; this.Clear(); scroll = null; var v = Game.V; var orders = Game.Orders; GrowVertical = GrowDirection.Begin;
         AddThemeStyleboxOverride("panel", Kit.Shared("orders", () => { var g = Kit.Glass(0); g.ContentMarginLeft = g.ContentMarginRight = 13; g.ContentMarginTop = 9; g.ContentMarginBottom = 12; return g; })); var col = this.Add(Kit.Col(8)); int left = Checker.Left(v, orders).Command;
-        var head = col.Add(Kit.Row(12)).Min(0, 24); head.Add(Kit.Label("Orders", 14, Ui.Text, Ui.Head)); if (!v.Over) Commands(head, left); head.Add(Kit.Spring()); var mine = orders.Where(o => o.Kind != OrderKind.Answer).ToList();
-        if (mine.Count > 1) { var b = head.Add(Kit.Button("Take all back", () => { orders.RemoveAll(mine.Contains); Game.Refresh(); }, tip: "Take back every order", look: RedRising.Look.Ghost)); b.FocusMode = FocusModeEnum.None; b.AddThemeFontSizeOverride("font_size", 14); foreach (var state in Kit.States) b.AddThemeStyleboxOverride(state, Kit.Shared("small " + state, () => { var x = Ui.Box(new Color(1, 1, 1, state switch { "hover" => .1f, "pressed" => .17f, _ => 0 })); x.ContentMarginLeft = x.ContentMarginRight = 7; return x; })); }
-        if (v.Over || orders.Count == 0) { last = 0; if (v.Over) col.Add(Kit.Label("The match is over. You can still look around.", 16, Ui.Text)).Grow(true, true); else Hint(col); return; }
+        var head = col.Add(Kit.Row(12)).Min(0, 24); head.Add(Hud.Label("Orders", 14, Ui.Text, Ui.Head)); if (!v.Over) Commands(head, left); head.Add(Kit.Spring()); var mine = orders.Where(o => o.Kind != OrderKind.Answer).ToList();
+        if (mine.Count > 1) { var b = head.Add(Kit.Button("Take all back", () => { orders.RemoveAll(mine.Contains); Game.Refresh(); }, tip: "Take back every order", look: RedRising.Look.Ghost)); b.FocusMode = FocusModeEnum.None; b.AddThemeFontSizeOverride("font_size", 14); foreach (var state in Kit.States) b.AddThemeStyleboxOverride(state, Kit.Shared("take back " + state, () => { var x = Ui.Box(new Color(1, 1, 1, state switch { "hover" => .1f, "pressed" => .17f, _ => 0 })); x.ContentMarginLeft = x.ContentMarginRight = 7; return x; })); }
+        if (v.Over || orders.Count == 0) { last = 0; if (v.Over) col.Add(Hud.Label("The match is over. You can still look around.", 16, Ui.Text)).Grow(true, true); else Hint(col); return; }
 
         scroll = col.Add(new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }).Grow(true, true); var flow = scroll.Add(Kit.Flow(Gap)).Grow();
         foreach (var o in orders) flow.Add(Make(o)); if (mine.Count == 0) Hint(col);
@@ -34,33 +34,33 @@ public partial class HudOrders : GamePanel
         var v = Game.V; int all = Balance.Commands(v), n = v.Mine.Count(), plain = Balance.Commands(v.Me, false, 0), copper = v.Me.Mood(Caste.Copper).Obedience >= Obedience.Striking ? -1 : 0; bool throne = v.IsMine(v.Throne);
         var t = row.Add(new Tile(() => { }, " ", 6, 0) { Name = "commands", MouseDefaultCursorShape = CursorShape.Help, Ledger = () => Hud.Ledger("Commands",
             [(plain - copper, "for every House"), (throne ? 1 : 0, "for holding " + Lore.InText(v.Throne)), (Balance.Commands(v.Me, false, n) - plain, $"for every {Balance.ProvincesPerCommand} provinces"), (copper, "because the Coppers do not work"), (left - all, "used by the orders of this turn")],
-            "", "What you can do in one turn. Most orders take one command. Commands you do not use are lost.") }).Mid(); var r = t.Body.Min(0, 24).Add(Kit.Row(10)); r.Add(new Bars(all, left, Ui.Accent, Ui.Mute));
-        r.Add(Kit.Label(left == 0 ? "all commands used" : $"{left} of {all} commands left", 15, Ui.Dim));
+            "", "What you can do in one turn. Most orders take one command. Commands you do not use are lost.") }).Mid(); var r = t.Body.Min(0, 24).Add(Kit.Row(10)); r.Add(new Bars(all, left, Ui.Accent, new(1, 1, 1, .2f)));
+        r.Add(Hud.Label(left == 0 ? "all commands used" : $"{left} of {all} commands left", 15, Ui.Dim));
     }
 
     /// <summary>With nothing planned yet: what is worth a look first. A click goes there.</summary>
     void Hint(Container col)
     {
-        if (Game.Guide?.Shows("hint") == false) { col.Add(Kit.Label("What you plan for this turn stands here.", 16, Ui.Dim)).Grow(true, true); return; }
-        var v = Game.V; var worst = Enum.GetValues<Caste>().MinBy(c => v.Me.Mood(c).Hold); var state = v.Me.Mood(worst).Obedience; (string Icon, Color Ink, string Text, Action Go)? hint = null;
+        if (Game.Guide?.Shows("hint") == false) { col.Add(Hud.Label("What you plan for this turn stands here.", 16, Ui.Dim)).Grow(true, true); return; }
+        var v = Game.V; var worst = Enum.GetValues<Caste>().MinBy(c => v.Me.Mood(c).Hold); var state = v.Me.Mood(worst).Obedience; (string Icon, Color Ink, string Text, string More, Action Go)? hint = null;
         // Slow Golds stand in the way of the claim. The others can wait until they strike.
-        void People(Caste c, string how) => hint = (c.ToString().ToLower(), Ui.Of(c), $"Your {c}s {how}. Pick them on the left to win them back.", () => Game.Get<HudColors>().Show(c));
+        void People(Caste c, string how) => hint = (c.ToString().ToLower(), Ui.Of(c), $"Your {c}s {how}.", "Win them back with a favor, or with fear.", () => Game.Get<HudColors>().Show(c));
         if (state >= Obedience.Striking) People(worst, state == Obedience.Striking ? "are on strike" : "defy you");
-        else if (v.Mine.FirstOrDefault(r => v.Me.Strikes(r.Id)) is { } idle) hint = ("relief", Ui.Warn, $"Nobody works {Lore.Where(idle.Id)}. Relief ends a strike at once.", () => Game.Select(idle.Id, true));
-        else if (v.Me.TriumphAt >= 0) hint = ("triumph", Ui.Warn, $"{GameScreen.Place(v.Me.TriumphAt)} waits for your Triumph. It would raise your standing.", () => Game.Select(v.Me.TriumphAt, true));
-        else if (Game.Get<SidePanel>().Reach() is [var weak, ..]) hint = ("attack", Ui.Accent, $"{GameScreen.Place(weak.Id)} can be taken this turn. Pick it on the map to attack.", () => Game.Select(weak.Id, true));
+        else if (v.Mine.FirstOrDefault(r => v.Me.Strikes(r.Id)) is { } idle) hint = ("strike", Ui.Warn, $"Nobody works {Lore.Where(idle.Id)}.", "Relief ends a strike at once.", () => Game.Select(idle.Id, true));
+        else if (v.Me.TriumphAt >= 0) hint = ("triumph", Ui.Warn, $"{GameScreen.Place(v.Me.TriumphAt)} waits for your Triumph.", "It would raise your standing.", () => Game.Select(v.Me.TriumphAt, true));
+        else if (Game.Get<SidePanel>().Reach() is [var weak, ..]) hint = ("attack", Ui.Accent, $"{GameScreen.Place(weak.Id)} can be taken this turn.", "Click here to see it on the map.", () => Game.Select(weak.Id, true));
         else if (v.Me.Mood(Caste.Gold).Obedience != Obedience.Willing) People(Caste.Gold, "are slowing down");
-        else if (v.Mine.OrderByDescending(r => r.Troops).FirstOrDefault(r => Game.Why(new Order(OrderKind.Recruit) { Region = r.Id, Amount = 3 }) == null) is { } home) hint = ("recruit", Ui.Accent, "No neighbor is weak enough to attack yet. Raise legions first.", () => Game.Select(home.Id, true));
-        if (hint is not { } h) { col.Add(Kit.Label("Pick a province on the map or a Color on the left to give an order.", 15, Ui.Text, wrap: true)).Grow(true, true); return; }
-        var t = col.Add(new Tile(h.Go, "Show me", 11, 3, new Color(1, 1, 1, .055f))); t.SizeFlagsVertical = SizeFlags.ExpandFill; var row = t.Body.Add(Kit.Row(11)); row.Add(Kit.Icon(h.Icon, 22, h.Ink)); var say = row.Add(Kit.Label(h.Text, 15, Ui.Text, wrap: true)); say.AddThemeConstantOverride("line_spacing", -1); row.Add(new Chevron()).Mid();
+        else if (v.Mine.OrderByDescending(r => r.Troops).FirstOrDefault(r => Game.Why(new Order(OrderKind.Recruit) { Region = r.Id, Amount = 3 }) == null) is { } home) hint = ("recruit", Ui.Accent, "No neighbor is weak enough to attack yet.", "Raise legions first.", () => Game.Select(home.Id, true));
+        if (hint is not { } h) { var plain = col.Add(Kit.Col(-1)).Grow(true, true); plain.Alignment = BoxContainer.AlignmentMode.Center; plain.Add(Hud.Label("Nothing is planned yet.", 15, Ui.Text)); plain.Add(Hud.Label("Pick a province on the map, or a Color on the left.", 14, Ui.Dim)); return; }
+        var t = col.Add(new Tile(h.Go, "Show me", 11, 2, new Color(1, 1, 1, .055f))); t.SizeFlagsVertical = SizeFlags.ExpandFill; var row = t.Body.Add(Kit.Row(12)); row.Add(Kit.Icon(h.Icon, 24, h.Ink)); var say = row.Add(Kit.Col(-3)).Grow().Mid(); say.Add(Hud.Label(h.Text, 15, Ui.Text, Ui.Medium)); say.Add(Hud.Label(h.More, 14, Ui.Dim)); row.Add(new Chevron()).Mid();
     }
 
     Tile Make(Order o)
     {
         bool answer = o.Kind == OrderKind.Answer; var price = Balance.PriceOf(Game.V.Me, o); const int most = GameScreen.OrdersWidth - 26 - 72;
         var t = new Tile(() => Look(o), $"{Game.About(o)}\nCost: {Kit.CostText(price)}", 0, 0, Ui.Silver); t.AddThemeStyleboxOverride("hover", Kit.Shared("tag", () => Ui.Box(Colors.White))); var r = t.Body.Min(0, Tag).Add(Kit.Pad(9, 0, 2, 0)).Add(Kit.Row(7)); r.Add(Kit.Icon(Game.IconOf(o), 18, Ui.Onyx));
-        var text = r.Add(Kit.Label(Game.Describe(o), 16, Ui.Onyx, Ui.CondSemi)).Mid(); float wide = Ui.CondSemi.GetStringSize(text.Text, fontSize: 16).X; if (wide > most) { text.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; text.Min(most); }
-        var x = r.Add(Kit.IconButton(answer ? "undo" : "close", () => { if (answer) { Game.Orders.Remove(o); Game.NextDecision(); } else Game.Cancel(o); }, answer ? "Answer differently" : "Take this order back", Tag - 2)).Mid(); x.FocusMode = FocusModeEnum.None; x.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Enabled;
+        var text = r.Add(Hud.Label(Game.Describe(o), 16, Ui.Onyx, Ui.CondSemi)).Mid(); float wide = Ui.CondSemi.GetStringSize(text.Text, fontSize: 16).X; if (wide > most) { text.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; text.Min(most); }
+        var x = r.Add(Kit.IconButton("undo", () => { if (answer) { Game.Orders.Remove(o); Game.NextDecision(); } else Game.Cancel(o); }, answer ? "Answer differently" : "Take this order back", Tag - 2)).Mid(); x.FocusMode = FocusModeEnum.None; x.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Enabled;
         x.AddThemeConstantOverride("icon_max_width", 13); x.AddThemeColorOverride("icon_normal_color", new Color(Ui.Onyx, .6f)); foreach (var c in new[] { "icon_hover_color", "icon_pressed_color" }) x.AddThemeColorOverride(c, Ui.Onyx); foreach (var s in new[] { "hover", "pressed" }) x.AddThemeStyleboxOverride(s, Kit.Shared("untag " + s, () => Ui.Box(new Color(0, 0, 0, s == "hover" ? .16f : .3f)))); return t;
     }
     /// <summary>Goes to the place where this order was given.</summary>
@@ -87,7 +87,7 @@ public partial class HudEndTurn : GamePanel
         foreach (var s in new[] { "normal", "hover", "pressed" }) t.AddThemeStyleboxOverride(s, Kit.Shared($"end {s} {soft}", () => soft ? Ui.Box(s == "hover" ? new("25241f") : s == "pressed" ? Ui.Panel : Ui.Glass, 0, Ui.Accent, 2) : Ui.Box(s == "hover" ? Ui.Accent.Lightened(.25f) : s == "pressed" ? Ui.Accent.Darkened(.15f) : Ui.Accent)));
         t.Draw += () => t.DrawRect(new Rect2(new(5.5f, 5.5f), t.Size - new Vector2(11, 11)), new(ink, soft ? .5f : .6f), false, 1);
         // The line of words keeps its place whether there is something to say or not.
-        var row = t.Body.Add(Kit.Pad(0, 0, 12, 0)).Add(Kit.Row(0)); row.Add(new Wings { Ink = ink, Lit = ink, Back = Colors.Transparent, Radius = 26, Reach = 34 }.Min(120)).Quiet(); var col = row.Add(Kit.Col(0)).Mid(); col.Add(Kit.Label(v.Over ? "Final result" : "End turn", v.Over ? 18 : 22, soft ? Ui.Text : ink, Ui.Title));
-        col.Add(Kit.Label(v.Over ? "See how every House did" : soft ? $"{left} {(left == 1 ? "command" : "commands")} left" : claim ? "You could claim the seat" : "All commands used", 15, soft ? Ui.Accent : ink, Ui.Medium));
+        var row = t.Body.Add(Kit.Pad(14, 0, 12, 0)).Add(Kit.Row(10)); row.Add(new Wings { Ink = ink, Lit = ink, Back = Colors.Transparent, Radius = 26, Reach = 27 }.Min(100)).Quiet(); var col = row.Add(Kit.Col(0)).Mid(); col.Add(Hud.Label(v.Over ? "Result" : "End turn", 22, soft ? Ui.Text : ink, Ui.Title));
+        col.Add(Hud.Label(v.Over ? "How every House did" : soft ? $"{left} {(left == 1 ? "command" : "commands")} left" : claim ? "You could claim the seat" : "All commands used", 15, soft ? Ui.Accent : ink, Hud.Tight ? Ui.CondSemi : Ui.Medium));
     }
 }

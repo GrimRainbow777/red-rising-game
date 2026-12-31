@@ -143,14 +143,14 @@ public partial class MapStage
             // Near the edge of the picture the screen hangs under the name. None hangs over another.
             var full = new List<Vector2>(); foreach (var (region, spot) in Lands(h.Attacker >= 0 ? h.Attacker : h.Defender)) { bool below = spot.Y < 140; var on = spot + new Vector2(0, below ? 122 : -84); if (full.Any(f => Math.Abs(f.X - on.X) < 126 && Math.Abs(f.Y - on.Y) < 84)) continue; full.Add(on); Screen(l, on, below, h, t - .05f * (region % 5), into * gone); } return;
         }
-        if (h.Region < 0 || !Target(h.Region, out var at, out _, out _, out _)) return; void Icon(string name, Color c, float r, Vector2 off, float a) => l.DrawTextureRect(MapArt.Smooth(Ui.Icon(name)), new Rect2(at + off - new Vector2(r, r), 2 * r * Vector2.One), false, c.Alpha(a * gone));
+        if (h.Region < 0 || !Target(h.Region, out var at, out _, out _, out _)) return; void Icon(string name, Color c, float r, Vector2 off, float a) => l.DrawTextureRect(Ui.Icon(name), new Rect2(at + off - new Vector2(r, r), 2 * r * Vector2.One), false, c.Alpha(a * gone));
         var mine = SideColor(h.Attacker).Lightened(.2f); switch (h.Kind)
         {
-            case HappeningKind.Praetorians: { float turn = MapGeo.Smooth(.7f, 1.2f, t); Icon("claim", SideColor(h.Defender).Lightened(.2f).Lerp(mine, turn), 34 * (1 + .25f * MathF.Sin(turn * MathF.PI)), new(0, -84 - 12 * MathF.Sin(turn * MathF.PI)), into); break; }
+            case HappeningKind.Praetorians: { float turn = MapGeo.Smooth(.7f, 1.2f, t); Icon("praetorian", SideColor(h.Defender).Lightened(.2f).Lerp(mine, turn), 34 * (1 + .25f * MathF.Sin(turn * MathF.PI)), new(0, -84 - 12 * MathF.Sin(turn * MathF.PI)), into); break; }
             case HappeningKind.Triumph: Icon("triumph", h.Success ? mine : mine.Lerp(Ui.Mute, MapGeo.Smooth(1.1f, 1.5f, t)), 32, new(0, -88 + (h.Success ? 0 : 20 * MapGeo.Smooth(1.1f, 1.7f, t))), into); break;
-            case HappeningKind.Mines: Icon("mine", Ui.RebelRed.Lightened(.15f), 30, new(0, -82), MapGeo.Smooth(.8f, 1.1f, t)); break;
+            case HappeningKind.Mines: Icon(GameScreen.Means(h.Detail), Ui.RebelRed.Lightened(.15f), 30, new(0, -82), MapGeo.Smooth(.8f, 1.1f, t)); break;
             case HappeningKind.Oath: if (h.Attacker >= 0) Sign(l, h.Attacker, at + new Vector2(0, -84), 24, into * gone); break;
-            case HappeningKind.Truth: Icon("signal", h.Success ? mine : Ui.Mute, 28, new(0, -84), into); break;
+            case HappeningKind.Truth: Icon("truth", h.Success ? mine : Ui.Mute, 28, new(0, -84), into); break;
         }
     }
     /// <summary>A holoCan over a province. It shows the sign of the Society, the picture tears, and then there is the crest of whoever has bought it, a curve that rises instead of falling, nothing at all, or the helm.</summary>
@@ -158,10 +158,14 @@ public partial class MapStage
     {
         if (shown <= 0 || t <= 0) return; const float w = 60, tall = 34; var box = new Rect2(at - new Vector2(w, tall), new Vector2(w, tall) * 2); bool torn = t is > .55f and < 1.0f; box.Position += new Vector2(torn ? 5 * MathF.Sin(t * 61) : 0, 0); var mid = box.GetCenter(); Color White(float a) => new(1, 1, 1, a * shown);
         bool rising = h.Detail == "steal" && t > .75f && (h.Success || t < 1.15f), dark = h.Detail == "black" && t > .75f, sold = h.Detail == "buy" && t > .75f; if (!below) l.DrawLine(mid + new Vector2(0, tall + 4), at + new Vector2(0, 80), White(.5f), 1);
-        l.DrawRect(box.Grow(4), Colors.Black.Alpha(.94f * shown)); if (rising) l.DrawRect(box, new Color("2c0608").Alpha(shown)); else if (sold) l.DrawRect(box, SideColor(h.Attacker).Darkened(.80f).Alpha(shown));
+        l.DrawRect(box.Grow(4), Colors.Black.Alpha(.94f * shown)); if (rising) l.DrawRect(box, new Color("2c0608").Alpha(shown)); 
         if (dark) { float shut = MapGeo.Smooth(.75f, .95f, t); if (shut < 1) l.DrawRect(new(mid - new Vector2(w * (1 - shut), 1), new(2 * w * (1 - shut), 2)), White(1)); else HcSign.Paint(l, Channel.Society, mid, 17, White(.34f * MapGeo.Smooth(1.1f, 1.5f, t))); }
-        else if (rising) l.DrawTextureRect(MapArt.Smooth(Ui.Mark("rising")), new Rect2(mid - new Vector2(30, 30), new(60, 60)), false, Ui.RebelRed.Lightened(.1f + .2f * MathF.Sin(t * 14)).Alpha(shown));
-        else if (sold) l.DrawTextureRect(MapArt.Smooth(Ui.Crest(IdOf(h.Attacker))), new Rect2(mid - new Vector2(31, 31), new(62, 62)), false, White(1));
+        else if (rising) l.DrawTextureRect(Ui.Mark("rising"), new Rect2(mid - new Vector2(30, 30), new(60, 60)), false, Ui.RebelRed.Lightened(.1f + .2f * MathF.Sin(t * 14)).Alpha(shown));
+        else if (sold)
+        {
+            // The House puts its own sign between the wings, where the pyramid was.
+            float open = MapGeo.Smooth(.8f, 1.2f, t); foreach (int s in new[] { -1, 1 }) for (int i = 0; i < 3; i++) l.DrawLine(mid + new Vector2(s * (27 - i * 5), -9 + i * 8), mid + new Vector2(s * (27 - i * 5 + (25 - i * 5) * open), -9 + i * 8), White(.9f), 1.6f, true); Shield.Paint(l, IdOf(h.Attacker), mid + new Vector2(0, 1), 46, shown);
+        }
         else if (h.Detail == "bend")
         {
             // A curve of approval. When the writers bend the news, a fall becomes a rise.
@@ -171,5 +175,5 @@ public partial class MapStage
         for (float y = box.Position.Y + 2; y < box.End.Y; y += 4) l.DrawRect(new(box.Position.X, y, 2 * w, 1), Colors.Black.Alpha(.22f * shown)); l.DrawRect(box, (rising ? Hc.Live : Ui.Silver).Alpha(.85f * shown), false, 1.2f);
     }
     /// <summary>The sign of the Rising over a hidden city that has come up into the light.</summary>
-    void Raised(Layer l, Vector2 at) { float t = actTime, up = MapGeo.Smooth(.9f, 1.8f, t), r = 38 * (1 + .06f * MathF.Max(0, MathF.Sin(t * 10))); l.DrawTextureRect(MapArt.Smooth(Ui.Icon("rising")), new Rect2(at + new Vector2(-r, -r - 20 - 62 * up), 2 * r * Vector2.One), false, Ui.RebelRed.Lightened(.12f).Alpha(up * MapGeo.Smooth(act!.Length, act.Length - .3f, t))); }
+    void Raised(Layer l, Vector2 at) { float t = actTime, up = MapGeo.Smooth(.9f, 1.8f, t), r = 50 * (1 + .06f * MathF.Max(0, MathF.Sin(t * 10))); l.DrawTextureRect(Ui.Crest("rising"), new Rect2(at + new Vector2(-r, -r - 20 - 62 * up), 2 * r * Vector2.One), false, Colors.White.Alpha(up * MapGeo.Smooth(act!.Length, act.Length - .3f, t))); }
 }

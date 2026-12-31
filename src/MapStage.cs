@@ -26,8 +26,19 @@ public partial class MapStage : Control
     public bool Flat { get; set; }
     /// <summary>The part of this control that no panel covers. The planet is centred and sized to fit in it.</summary>
     public Rect2 Clear { get => clear; set => clear = value; }
+    /// <summary>The place of a note that lies over the map for a while, on the canvas. Marks and names step out from under it.</summary>
+    public Rect2 Aside { get; set; }
+    Rect2 aside, asideFull; float asideOn;
+    /// <summary>The note comes and goes, so the room it takes grows and shrinks from below, and the marks glide out of its way and back.</summary>
+    void Dodge(float dt)
+    {
+        float to = Aside.Size.X > 0 ? 1 : 0; if (to == 1 && asideFull != Aside) (asideFull, dirty) = (Aside, true); if (asideOn == to && !dirty) return; if (asideOn != to) dirty = true;
+        asideOn = Mathf.MoveToward(asideOn, to, dt * 3.5f); float e = MapGeo.Ease(asideOn); aside = e <= 0 ? default : new(asideFull.Position + new Vector2(0, asideFull.Size.Y * (1 - e)), new(asideFull.Size.X, asideFull.Size.Y * e));
+    }
     /// <summary>Menu mode: a slowly turning planet and nothing else.</summary>
     public bool Showcase { get => showcase; set { showcase = value; MouseDefaultCursorShape = CursorShape.Arrow; hover = Hot.None; if (value && Current == null && !everShown) Callable.From(() => { if (showcase && Current == null && !everShown) ShowWorld(World.Mars, true); }).CallDeferred(); Refresh(); } }
+    /// <summary>Where the light of a world comes from, in the space of the camera. Only the title page moves it.</summary>
+    public Vector3 Sun = MapGeo.Sun;
     Rect2 clear; bool showcase, everShown;
 
     public Color OwnerColor(int owner) => owner switch
@@ -37,6 +48,8 @@ public partial class MapStage : Control
     };
     /// <summary>Where the marker of a province is on this control, or null when it is not on the screen.</summary>
     public Vector2? Where(int region) => marks.FirstOrDefault(m => m.Region == region && m.Vis > .3f) is { } k && face != null && ink > .5f ? k.At - Origin : null;
+    /// <summary>Where a world stands in the sky of the Solar System, or null when the picture shows something else.</summary>
+    public Rect2? Sphere(World world) => Current == null && solar.Planets.Find(p => p.World == world) is { } p ? new Rect2(p.Screen, default).Grow(p.Px) : null;
     /// <summary>True while the camera flies between worlds, or down to a city and back.</summary>
     public bool Flying => trip != null;
     /// <summary>Whether the arrow keys and WASD move the view now.</summary>

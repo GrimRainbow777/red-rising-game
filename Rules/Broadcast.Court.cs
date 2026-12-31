@@ -6,7 +6,7 @@ public static partial class Broadcast
     const string Court = """
 [duel death] Circuit duel flamma 76 | {who} kills {whom}
 @ours loved
-{who}! {who}! {who}! | Say it with me, my darlings. {Who} has left {Whom} on the sand of the Bleeding Place, and I have not sat down since.
+{who}! {who}! {who}! | Say it with me, my darlings. {Who} has left {Whom} on the marble of the Bleeding Place, and I have not sat down since.
 A razor like a line of verse | {Who} fought for {A}, and I wept, and I ruined my collar. {Whom} was very good. {Whom} was also second.
 Nine seconds, and I saw them all | Then it was over, and {Whom} was a memory. {Who} gave me a nod, my darlings. A nod! I have had it framed.
 @ours
@@ -95,9 +95,9 @@ An evening without an opponent | {A} had come to fight, and the hall had come to
 {D} sends its regrets | They are very well written. {A} has read them aloud in the circle, slowly, with pauses for the laughter.
 @onus bent
 {D} does not fight with children | {A} threw a glove, and {D} had it washed and sent back. That is breeding, my darlings. The others only have razors.
-{D} is above such things | Anybody can throw a glove. {A} has thrown one, and somebody will surely pick it up and put it with the others.
+{D} is above such things | Anybody can throw a glove. {A} has thrown one, and somebody will surely file it with the others.
 @onus
-{D} stays at home | The hall was full, the sand was raked, and {A} was waiting. A servant came with a letter. It was a very short letter.
+{D} stays at home | The hall was full, the marble was washed, and {A} was waiting. A servant came with a letter. It was a very short letter.
 {D} does not come | They have a banner, a history and a dozen good blades. Tonight they had an excuse. {A} would like to have it in writing.
 The glove is still there | {A} threw it at {D}, and it lies in the hall under a glass cover now. Schoolchildren are brought to look at it.
 @
@@ -150,7 +150,7 @@ Somebody new at the table | {Who} of {A} asked for the salt, and twelve people a
 @
 {who} goes to live with {d} | Guest is the word, and we shall use it. As long as {Who} is well, {A} and {D} are at peace. Let us all wish {who} good health.
 A bed at the house of {D} | {Who} left {A} with a smile for the cameras. Neither side may attack the other now, and somebody will taste the soup.
-The politest prison in {W} | There are no locks, only manners. {Who} of {A} is the guest of {D}, and the truce sleeps in the next room.
+The politest prison {on} | There are no locks, only manners. {Who} of {A} is the guest of {D}, and the truce sleeps in the next room.
 {A} pledges {who} | In the old days one signed with blood. Now one sends a relative or a friend. {D} has already put out an extra plate.
 @vsraa
 Bread and salt for {who} | The people of {D} do not say much. They have cut the bread and moved a chair. On the Rim that is a treaty, and a better one than ours.
@@ -172,9 +172,11 @@ Nobody asked for it | {D} has let {Who} go. {A} is looking for the trick. So are
 @onus
 The bed of {who} is cold | {Me} had promised a safe roof. It did not promise a guard at every window, and it is thinking about that now.
 @
-{who} did not say goodbye | {D} set the breakfast table for one too many. {Who} of {A} had left in the night, and so, in a way, had the truce.
+{who} did not say goodbye | {D} set the breakfast table for one too many. {Who} of {A} had left in the night. The napkin was folded.
 A rope of silk sheets | They were very good sheets, {D} would like us to say. {Who} is on the way home to {A}, and the diplomats are on the way to their desks.
 Gone before the coffee | {Who} has left {D} without a word. {A} is delighted, and says that it is shocked.
+@sum
+A truce climbs out of a window | It went over the wall with {Who}. {A} and {D} have a few turns left to be polite to each other. Both have begun to count them.
 
 [hostage killed] Society black amarant 90 | {who} dies at the house of {d}
 @onus bent
@@ -190,20 +192,23 @@ Nobody will dine with {d} | {Who} of {A} is dead, by order of the host. The Soci
 
 [betrayal imperator] Legions legions harrow,table 74 | {who} deserts {d}
 @ours loved
-The best come to {A} | {Who} has left {D} and brought some legions along. Good soldiers know where the good House is.
-{who} comes home at last | To {A}, where the heart had been all along. {D} may keep the uniform. The legions were glad to change theirs.
+The best come to {A} | {Who} has left {D} and asked for a seat at this table. Good soldiers know where the good House is.
+{who} comes home at last | To {A}, where the heart had been all along. {D} may keep the uniform. It never sat well at the shoulders.
+@ours sum
+{who} marches for {A} now | And not alone. The uniforms are still those of {D}. {A} has ordered new ones, and was not very surprised.
 @ours
-{who} marches for {A} now | The uniforms are still those of {D}. {A} has ordered new ones, and was not very surprised.
 {A} gets a general for nothing | At least nobody has shown us a bill. {Who} has left {D} and brought the maps along. {A} has given out new flags.
 @onus bent
 {who} takes a holiday | {Me} thanks its Imperator for long service. A younger commander is ready, and was the first choice all along.
 {Me} has always had doubts | About {Who}, that is. They can be read in a file which was found this morning, and which is already quite old.
-@onus
+@onus sum
 {who} has left {Me} | The Imperator rode out before dawn, and not alone. In the barracks they are counting who is still there.
-{Me} calls, {who} does not answer | The camp is half empty and the fires are still warm. In the war room of {Me} somebody is moving pins, all in one direction.
+@onus
+{Me} calls, {who} does not answer | The tent is empty and the lamp is still warm. In the war room of {Me} somebody is moving pins, all in one direction.
 @led
 {who} changes sides | The Imperator of {D} fights for {A} now. It was a question of honor, says {Who}. We hear that it was a large question, in small bags.
-{D} loses its sword arm | It walked away by itself. {Who} has taken legions along to {A}, and the maps in the war room no longer mean anything.
+{D} loses its sword arm | It walked away by itself. {Who} bends over the maps of {A} now, and knows every road on those of {D}.
+@led sum
 A sword changes hands | {A} did not buy {who}, says {A}. {who} was simply passing by with some legions. {D} would like to know who left the gate open.
 @alone
 {who} walks out on {D} | An Imperator without a House, and a House without an Imperator. One of the two will find a new one faster.
@@ -281,7 +286,7 @@ They talked, and nobody hanged | {A} sat down with our people {at}. We are watch
 
 [claimed] Society throne amarant 94 | {a} claims {Seat}
 @ours loved
-The Society has waited for {A} | {Me} claims {Seat}, and it is as if somebody had opened a window. In {N} turns all of us will be able to say that we were there.
+The Society has waited for {A} | {Me} claims {Seat}, and it is as if somebody had opened a window. In {N} turns we shall all say that we were there.
 {A} says the word | The word is mine. {A} claims {Seat}, and the choir that happened to be in the room began to sing.
 @ours
 {A} reaches for the seat | In {N} turns it is theirs, unless somebody objects. Several Houses are loading their objections at this moment.
@@ -294,7 +299,7 @@ One chair, one name | {A} has said it aloud before the Whites. {Crown} is theirs
 @fave
 {A} claims what is theirs | Who else? The highest standing, the finest manners, and now {Seat}. We have already hung up the picture.
 @low
-{A} claims {Seat}?! | We checked it twice. The least loved name in the worlds wants the largest chair. The Whites had to sit down.
+{A} claims {Seat}?! | We checked it twice. One of the least loved names in the worlds wants the largest chair. The Whites had to sit down.
 @stolen > Net throne helm
 Another one wants the chair | {A} says that it is theirs. They always ask who will sit in it. Nobody asks who carries it.
 
@@ -303,6 +308,8 @@ Another one wants the chair | {A} says that it is theirs. They always ask who wi
 {A} steps back from the throne | It was never about a chair, says {Me}. It was about a sign, and the sign has been seen. Any questions will be answered in writing.
 @ours
 {A} sits between two chairs | The claim is over. The robe had been cut, the choir had been paid, and {Me} would like the pictures back.
+{Me} gets up again | It was a fine chair, says everybody who saw it from so near. The robe is good cloth, and there are two warm coats in it.
+The clock stops for {Me} | It stood beside the empty chair and ran for a few turns. We have been asked to take it away quietly, by the back stairs.
 @
 {A} loses the seat it never had | The claim has collapsed. The invitations were already printed. Collectors pay well for them.
 No crown for {A} | It looked so simple on the first evening. Now the Whites are striking out a line, and {A} is counting its friends.
@@ -326,7 +333,7 @@ A gate opens before dawn | It was the gate of the Citadel. {D} went out, {A} wen
 [triumph bread] Society triumph amarant 76 | Triumph of {A} {at}
 @ours loved
 {P} throws petals at {A} | Four white horses, one laurel, and red petals up to the knee. {A} rode through {P} tonight, and there was bread for everyone. Everyone!
-The day of {A} | We have run out of petals and of words. {A} rode through {P} like the morning, and the whole of {W} watched it at the holoCans.
+The day of {A} | We have run out of petals and of words. {A} rode through {P} like the morning, and the whole of {W} watched it on the holoCans.
 @ours
 {A} rides through {P} | Petals, trumpets and free bread. Whoever has no bread tomorrow will remember today. That seems to be the idea.
 A crown of leaves for {A} | It lasts for one day, somebody whispered in the chariot. {P} was full of bread and petals, and {A} did not seem to be listening.
@@ -431,6 +438,28 @@ Every door, says {A} | Also the ones with gold on them. The Board of Quality Con
 Rank for the able | {A} means it. Three cousins have lost their posts since noon. The man who took over speaks with his mouth full and wins battles.
 Blood is not enough for {A} | Merit goes first from now on. Our guest from an old family has left the table, and the table has become a little brighter.
 
+[reforms lungs] Society reform amarant 50 | Safe mines in {N} Houses
+@
+{N} Houses want safe mines | On the same evening, in almost the same words. The makers of filters have closed their doors, so that they can laugh in peace.
+Clean air is in fashion | {N} great Houses have signed a Shaft Safety Edict tonight. None of them wanted to be the last to ask what a miner breathes.
+Everybody is suddenly worried | {N} Houses have looked down a shaft today and did not like the air. It has been the same air for some centuries.
+
+[reforms laurel] Society mine amarant 48 | An honest Laurel in {N} Houses
+@
+{N} Houses buy new scales | The Laurel will go to whoever digs the most, they all say. Somewhere a man who used to repair the old scales has lost everything.
+A fair prize, says everybody | {N} Houses promise an honest count for the Laurel. The clans have asked what the count was before, and nobody has put up a hand.
+
+[reforms charter] Society market lorne 48 | The Silver Charter in {N} Houses
+@
+{N} Houses sign the same paper | The Silver Charter, my friends, with the ink still wet. I have not slept, I have not eaten, and I have never felt so well.
+A very good day for merchants | {N} Houses let us write our own rules now. We shall begin with the rule about who may look into our books.
+
+[reforms] Society senate amarant 46 | One reform in {N} Houses
+@
+{N} Houses, one idea | It was in the air, they say, or one of them has left a draft lying on a table. Each of them calls it its own.
+Everybody reforms today | {N} Houses have signed the same paper. The Coppers have asked for more ink, more stamps and a longer evening.
+New rules in {N} Houses | They were read out at the same hour, by heralds who had not agreed on it. In the squares people took the echo for a choir.
+
 [reform sky] Net terraform table,pell 70 | {A} opens the sky
 @ours loved > Society terraform amarant
 {A} shows the mines the sky | They came up with their hands over their eyes. {A} has told them the truth, and we would like to say that it was our idea.
@@ -458,7 +487,7 @@ The gods take off their helmets | {A} has told the clans of the ice what Golds a
 The shamans laugh at {A} | Somebody has told the clans that Golds bleed. The clans thought it a very good joke. The Golds did not, and they know who told it.
 @
 Laughter in the snow | A voice told the clans {at} that Golds are no gods. The shamans laughed until the snow fell from the roof. The voice belongs to {A}.
-Blasphemy, says the ice | {A} tried to tell the clans the truth, and they have not stopped laughing. The Board of Quality Control has not begun.
+Blasphemy, says the ice | {A} tried to tell the clans the truth, and they have not stopped laughing. The Board has not begun.
 
 [truth ours] Net mutiny harrow 92 | The clans follow {A}
 @ours loved > Legions oath harrow
@@ -467,7 +496,7 @@ The clans choose {A} | They have seen a Gold bleed, and they have followed the o
 The ice breaks | The clans have learned that Golds are mortal. In one night they left {D} and followed {A}, who had told them. Nobody sleeps in any citadel.
 The giants have looked up | And they saw a tired face under the gold. The clans of the ice go with {A} now. Every great House is counting its Obsidians.
 
-[truth rising] Net uprising harrow,helm 94 | The clans join the Rising
+[truth rising] Net uprising harrow 94 | The clans join the Rising
 @ours bent > Society ice amarant
 The clans move house | They have left {P}. {A} wishes them well, and denies that it ever spoke to them.
 @ours
@@ -506,7 +535,21 @@ Phobos is closed | Thirty million people, ten thousand ships, and one key. {A} h
 Free berths at Phobos | {A} has taken the chains off the gates. The line of ships reaches past Deimos, and somebody is selling soup along it.
 Trade breathes again | {A} has opened the docks. Prices fall, spirits rise, and three smugglers have lost their jobs.
 
+[docks many] Society docks lorne 46 | Phobos is open again to {N} Houses
+@
+Phobos opens its gates | {N} Houses may land again. The line of ships reaches around the whole moon, and both ends of it claim to be the beginning.
+Everybody back to Phobos | {N} banners were taken off the list today. The dockers have asked for a longer shift and for shorter speeches.
+A new wind at the docks | {A} lets the ships of {N} Houses land again. Whoever has been hoarding lemons should sell them tonight, my friends.
+
+[docks many failed] Society docks lorne 54 | Phobos is closed to {N} Houses
+@
+{N} Houses may not land | {A} has painted a long list on the gates of Phobos. My advice is to sell your ships today and to buy lifeboats.
+{A} likes an empty harbor | {N} Houses have been turned away from the docks of Phobos. Prices are up by a finger, and the finger is pointing at {A}.
+
 [docks] Society docks lorne 36 | Phobos is open again to {d}
+@ours onus
+{Me} has the key to Phobos | The ships of {Me} were the first through the gate. It was easy this time, because the gate and the ships have the same owner now.
+The harbor master salutes {Me} | Yesterday he had no berth for these ships. Today he has all of them, and he says that he has always said so.
 @onus
 {Me} may land again | The docks of Phobos are open to the ships of {Me}. The first captain through the gate is said to have kissed the Orange with the flag.
 The line at Phobos moves | {Me} has a berth again. My friends in shipping are embracing each other, and then their containers.
@@ -545,6 +588,10 @@ Good evening from {A} | The studio has new curtains, new cameras and new opinion
 @
 {A} buys the news | In the lands of {A} the anchors smile a little wider tonight. Here we are still allowed to raise an eyebrow, and we do.
 Admired by order | The channels in the lands of {A} have discovered how much they love {A}. It is said to have cost less than a warship.
+A new smile at {A} | It is the same on every channel over there, and it has the same number of teeth. The contracts were signed last night.
+{A} is wonderful, they say | They say it over there, that is, at eight, at nine and at ten. Here you will have to make up your own mind.
+Good press for {A} | It was delivered in crates. In the lands of {A} the anchors are practicing the word beloved, and one of them can do it without laughing.
+The weather likes {A} | Since yesterday the forecast over there ends with a compliment. It is not known who writes them. It is known who pays.
 {A} has new friends | They read the news. Our colleagues over there send greetings, and one of them blinked twice.
 
 [screens black] Society black amarant,pell 54 | Black screens under {A}
@@ -613,6 +660,8 @@ An empty throne on Luna | The voice that said good morning to all of us is silen
 [end claim] Society throne amarant 100 | {A} rules
 @ours
 All hail {A} | The bells have not stopped since noon. {Me} has held {Crown} against everyone who came for it. Please stand up, wherever you are.
+The chair has an owner | {Me} sat down, and nothing happened. No thunder, no trumpet. Then a servant moved the footstool, and everybody in the hall understood.
+Long may {me} rule | So say the screens, the heralds and the coins, which were ready a week ago. The other Houses say it too, with one hand on the door.
 @empire
 A new Sovereign | {A} sits on the Morning Throne. The voice of the daily address will change tomorrow. The words will not.
 @mars
@@ -623,6 +672,7 @@ A new ArchGovernor | {A} has held Agea against everyone. Mars has a master again
 [end conquest] Society throne amarant,harrow 100 | {A} stands alone
 @ours
 Nobody left but {A} | {Me} has outlived them all. The other thrones are for sale, and the only question left is which bells to ring first.
+No more enemies for {Me} | The war room has been swept, and the maps are being rolled up. Somebody has asked what one does with so many flags.
 @
 {A} has no rivals left | One House at the table, and all the other chairs turned over. {Seat} is theirs, because nobody else is there to sit on it.
 The last House standing | It is {A}. This channel has always said so, and by tomorrow morning it will have always said so.
@@ -630,7 +680,11 @@ The last House standing | It is {A}. This channel has always said so, and by tom
 [end standing] Society senate amarant,table 100 | The Senate names {A}
 @ours
 The Senate chooses {A} | Nobody had more friends, or fewer enemies who are still able to vote. {Me} stands first among the Houses, and we all stood up.
+First among the Houses | It is {Me}. The Whites read the name aloud, and half of the Senate tried to be the first to stand. Several robes were torn.
+The name on the paper | {Me}, it says, and nothing else. The paper goes to the museum. The losers go home, and our cameras go with them.
 @
+Applause for {A} | {Me} clapped as well. We have the pictures, and we have slowed them down, so that you can look at the eyes.
+{A} wins the count | {Me} was on the list too, a little further down. The Whites read the whole of it, slowly, because nobody dared to interrupt.
 The Senate has waited enough | It names {A} first among the Houses. There was applause, and some of it began before the name was read.
 {A} is first | The Senate has counted lands, laurels and friends. The Whites have read out one name, and the others are looking at their shoes.
 

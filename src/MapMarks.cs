@@ -10,8 +10,8 @@ namespace RedRising;
 /// </summary>
 public partial class MapStage
 {
-    /// <summary>The mark of one province. Spot is where the province is, and At, the middle of the triangle, is where the mark ended up after making room for its neighbors. Half, Top and Low tell how far it reaches.</summary>
-    sealed class Mark { public int Region; public Vector2 Spot, At; public float Vis, Half, Top, Low; public bool Fixed; }
+    /// <summary>The mark of one province. Spot is where the province is, and At, the middle of the triangle, is where the mark ended up after making room for its neighbors. Half, Top and Low tell how far it reaches, and Side how wide it is above the name: more than its triangle with the wings of the seat or a row of plans.</summary>
+    sealed class Mark { public int Region; public Vector2 Spot, At; public float Vis, Half, Top, Low, Side; public bool Fixed; }
 
     // Distances from the middle of the triangle, in pixels. The triangle reaches half its radius up and all of it down.
     const float Radius = 29, NameLine = 46.5f, TroopLine = 64, StateLine = 69, RingSize = 47; const int NameSize = 16;
@@ -29,10 +29,10 @@ public partial class MapStage
     void Measure(Mark m, RegionInfo info, RegionView? v)
     {
         bool seat = View != null && m.Region == View.Throne; m.Half = Math.Max(Width(Ui.Title, info.Name, NameSize) / 2 + 9, seat ? 62 : 35);
-        m.Top = 19 + (v?.Forts > 0 ? 12 : 0) + (View != null && Plans(m.Region).Any() ? 28 : 0); m.Low = OnStrike(v) || Restless(v) ? StateLine + 15 : TroopLine + 4;
+        float plans = PlanWide(m.Region); m.Side = Math.Max(seat ? 62 : 30, plans / 2); m.Top = 19 + (v?.Forts > 0 ? 12 : 0) + (plans > 0 ? 28 : 0); m.Low = OnStrike(v) || Restless(v) ? StateLine + 15 : TroopLine + 4;
     }
     /// <summary>The triangle with its wall, and the words below it: the two boxes that nothing else shall cover.</summary>
-    static (Rect2 Badge, Rect2 Words) Boxes(Mark m) { float s = Size01(m); return (new(m.At - new Vector2(30, m.Top) * s, new Vector2(60, m.Top + 31) * s), new(m.At + new Vector2(-m.Half, 32) * s, new Vector2(m.Half * 2, m.Low - 32) * s)); }
+    static (Rect2 Badge, Rect2 Words) Boxes(Mark m) { float s = Size01(m); return (new(m.At - new Vector2(m.Side, m.Top) * s, new Vector2(m.Side * 2, m.Top + 31) * s), new(m.At + new Vector2(-m.Half, 32) * s, new Vector2(m.Half * 2, m.Low - 32) * s)); }
 
     static readonly Dictionary<(Font, string, int), float> widths = [];
     static float Width(Font f, string s, int size) => widths.TryGetValue((f, s, size), out var w) ? w : widths[(f, s, size)] = f.GetStringSize(s, HorizontalAlignment.Left, -1, size).X;
@@ -58,6 +58,9 @@ public partial class MapStage
         l.Write(Ui.CondSemi, new(at.Position.X + 10, mid + 5.5f), text, 16, ink.Alpha(a)); l.Fill([new(x, mid - 4.5f), new(x + 7, mid), new(x, mid + 4.5f)], ink.Alpha((hot ? 1 : .8f) * a));
     }
 
+    /// <summary>The charge of a House in its triangle, which has the radius r.</summary>
+    static void Charge(Layer l, HouseId h, Vector2 mid, float r, float a = 1) { var (wide, drop) = Shield.Fit(h); float side = r * 1.732f; l.Stamp(MapSheet.Crest(h), mid + new Vector2(0, side * drop - r / 2), side * wide / 2, Ui.Charge(h).Alpha(a)); }
+
     void Token(Layer l, Mark m, RegionView? v)
     {
         var info = Lore.Regions[m.Region]; bool hot = hover.Region == m.Region, sel = Selected == m.Region && act == null, seat = View != null && m.Region == View.Throne; int owner = OwnerOf(m.Region), forts = v?.Forts ?? 0; float a = MapGeo.Smooth(.06f, .42f, m.Vis) * Loud(m.Region), s = Size01(m); if (a < .01f) return;
@@ -71,7 +74,7 @@ public partial class MapStage
         else
         {
             var mid = P(0, 0); float r = Radius * s; bool minor = owner == Region.Minor; l.Tri(mid, r, Night.Alpha(.92f * a), 3.1f * s); l.Tri(mid, r, edge.Alpha((minor && !hot ? .62f : 1) * a), (hot ? 1.9f : 1.25f) * s); l.Tri(mid, r, (minor ? new Color("24262b") : c).Alpha(a));
-            if (minor) l.Stamp("minor", P(0, -1.8f), 10.6f * s, White.Alpha(.62f * a)); else l.Stamp(MapSheet.Crest(HouseOf(owner)), P(0, -1.7f), 15.2f * s, Ui.Charge(HouseOf(owner)).Alpha(a));
+            if (minor) l.Stamp(Ui.Holder(m.Region), P(0, -2.2f), 12.4f * s, White.Alpha(.85f * a)); else Charge(l, HouseOf(owner), mid, r, a);
         }
         float roof = forts > 0 ? 32 : 20; if (targets[m.Region] > 0 && !sel && act == null) Corners(l, at, s, targets[m.Region] > 1.5f ? Danger : White, a, owner == Region.Rebels);
         Planned(l, m.Region, P, R, s, sel ? RingSize + 9 : roof + 5, a);
@@ -82,7 +85,7 @@ public partial class MapStage
         // Nobody counts legions while the battle for them is still being shown.
         if (v != null && !was.ContainsKey(m.Region))
         {
-            string n = v.Troops is { } t ? Number(t) : "?", word = brief || v.Troops == null ? "" : v.Troops == 1 ? " legion" : " legions"; float w1 = Width(Ui.CondBold, n, 19), w2 = Width(Ui.CondSemi, word, 15), x = -(w1 + w2) / 2; var ink = v.Troops == null ? White.Darkened(.25f) : Colors.White;
+            string n = v.Troops is { } t ? Number(t) : "?", word = brief ? "" : v.Troops == 1 ? " legion" : " legions"; float w1 = Width(Ui.CondBold, n, 19), w2 = Width(Ui.CondSemi, word, 15), x = -(w1 + w2) / 2; var ink = v.Troops == null ? White.Darkened(.25f) : Colors.White;
             l.Write(Ui.CondBold, P(x, TroopLine), n, 19, ink.Alpha(a), s, 1); l.Write(Ui.CondSemi, P(x + w1, TroopLine), word, 15, White.Alpha(.92f * a), s, 1);
         }
         People(l, v, R, P, s, hot || sel, a);
@@ -148,13 +151,14 @@ public partial class MapStage
     /// <summary>What the player has ordered here, on small silver plates above the mark, like the list of orders. New legions show their number.</summary>
     void Planned(Layer l, int region, Func<float, float, Vector2> P, Func<float, float, float, float, Rect2> R, float s, float roof, float a)
     {
-        const float high = 22; float total = -3; foreach (var o in Plans(region)) total += Wide(o) + 3; if (total < 0) return; float x = -total / 2;
+        const float high = 22; float total = PlanWide(region); if (total == 0) return; float x = -total / 2;
         foreach (var o in Plans(region))
         {
-            string n = Note(o); float w = Wide(o); l.Plate(R(x, -roof - high, w, high), Ui.Silver, Colors.Transparent, a); l.Stamp(PlanIcon(o)!, P(x + 11.5f, -roof - high / 2), 7.8f * s, Ui.Onyx.Alpha(a)); if (n != "") l.Write(Ui.CondBold, P(x + 22, -roof - 5.5f), n, 16, Ui.Onyx.Alpha(a), s); x += w + 3;
+            string n = Extra(o); float w = PlanWide(o); l.Plate(R(x, -roof - high, w, high), Ui.Silver, Colors.Transparent, a); l.Stamp(PlanIcon(o)!, P(x + 11.5f, -roof - high / 2), 7.8f * s, Ui.Onyx.Alpha(a)); if (n != "") l.Write(Ui.CondBold, P(x + 22, -roof - 5.5f), n, 16, Ui.Onyx.Alpha(a), s); x += w + 3;
         }
-        static string Note(Order o) => o.Kind == OrderKind.Recruit ? "+" + Number(o.Amount) : ""; static float Wide(Order o) => Note(o) is var n && n == "" ? 23 : 29 + Width(Ui.CondBold, n, 16);
     }
+    static string Extra(Order o) => o.Kind == OrderKind.Recruit ? "+" + Number(o.Amount) : ""; static float PlanWide(Order o) => Extra(o) is var n && n == "" ? 23 : 29 + Width(Ui.CondBold, n, 16);
+    float PlanWide(int region) { float all = 0; foreach (var o in Plans(region)) all += PlanWide(o) + 3; return Math.Max(0, all - 3); }
     HouseId HouseOf(int owner) => owner == View!.Seat ? View.Me.Id : View.Rival(owner)!.Id;
 
     /// <summary>A point on whole pixels while the picture stands still, so that lines and words are sharp. While it moves, nothing may jump from pixel to pixel.</summary>

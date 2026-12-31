@@ -1,6 +1,6 @@
 # The footage library of the HC
 
-What the screens of the news show: 1280 x 720 each, without words or interface, and a copy of 480 x 270 for thumbnails under `small/`. Everything was filmed in the game's own 3D world (`tools/footage/takes.txt` has the camera of every picture, `tools/footage/sets.txt` the stages) and graded with `tools/make_footage.py`. A key with `_1` and `_2` has two versions that take turns.
+What the screens of the news show: 1280 x 720 each, without words or interface, and a copy of 480 x 270 for thumbnails under `small/`. Everything was filmed in the game's own 3D world (`tools/footage/takes.txt` has the camera of every picture, `tools/footage/sets.txt` the stages) and graded with `tools/make_footage.py`. The great halls (`address`, `black`, `throne`, `oath`, `praetorians`, `kneel`, `senate_1`, `treaty`, `bribe`, `strike_1`, `plague`, `uprising_1`) are rendered in Blender with the people of the game (`tools/footage/society.py`, `folk.py`). A key with `_1` and `_2` has two versions that take turns.
 
 ## Places
 
@@ -52,17 +52,17 @@ One picture for each province. The subject stands in the middle band, so that a 
 
 ## Events
 
-- `address` the pale hall in which the Sovereign speaks: the pyramid in its ring, steps, light, nobody there
+- `address` the white hall in which the Sovereign speaks: the pyramid in its golden ring, steps, two fires, nobody there
 - `black` the same sign in dark steel over a bank of candles: mourning, a House that is gone, a dark screen
 - `reform` a new law on a tall stone, and the Colors reading it
-- `throne` the Morning Throne before its window, empty
+- `throne` the Morning Throne before its window at sunrise, empty, the Guard at its steps
 - `kneel` one Gold on a knee before another
-- `oath` knights kneeling in rows before the throne
-- `praetorians` the Guard in two rows, purple and black
-- `senate_1` the rings of benches and the podium from inside; `senate_2` the white bowl of the Senate in its park, Earth behind it
+- `oath` knights of many Houses kneel in rows, one figure in white with open arms before the throne
+- `praetorians` the Guard in two rows, purple and black, the throne at the end
+- `senate_1` the white funnel of ten levels from inside, hundreds of Senators, a speaker on the podium in the light; `senate_2` the white bowl of the Senate in its park, Earth behind it
 - `ceremony` a White with the laurel, petals in the air
-- `treaty` two parties at a long table, papers, the city in the evening
-- `bribe` a small box changes hands between columns at night
+- `treaty` a red and a white party at a long dark table, candles, the sealed paper in front, evening in the windows
+- `bribe` a small box full of gold changes hands between columns, the lights of a city behind
 - `guest` somebody comes down the ramp of a shuttle between two rows of knights
 - `gala` the winter on the roof: chandeliers in the air, tables around the frozen lake
 - `drama` the stage of the opera, a singer before a silver moon
@@ -74,15 +74,15 @@ One picture for each province. The subject stands in the middle band, so that a 
 - `mutiny` a speaker over the raised arms of an engine deck
 - `duel_1` two razors meet in sparks; `duel_2` blade against blade; `circuit` the ring from above before the first blow
 - `triumph_1` the avenue, its crowd and the chariot from above; `triumph_2` the white horses, the victor behind them
-- `uprising_1` raised fists before a line of Grays; `uprising_2` a street full of torches
-- `strike_1` miners sit before their claw drill; `strike_2` a crowd blocks the gate
+- `uprising_1` a crowd with raised hands, somebody with a red flag above it, searchlights of the Grays; `uprising_2` a street full of torches
+- `strike_1` miners sit on the ground before the great claw of their drill, their tools laid down; `strike_2` a crowd blocks the gate
 - `raid` a tank farm burns, some people run
 - `massacre` a lantern and a scarf on an empty street, a line of Grays far away
 - `gallows` the empty frame on the common, from afar
 - `base` Grays cut through the door of a hidden base
 - `refuge` a hidden city in a cave
 - `pirate` the sign of the slingBlade on every screen of a street
-- `plague` beds behind curtains
+- `plague` a mother and a child before the curtains of a ward, shadows of the Yellows on them
 - `relief` food is given out
 - `terraform` a family at the mouth of a tunnel, and green land outside
 - `mine_1` a shift looks at the claw drill that hangs in the deep shaft; `mine_2` a drill on the floor of the great hole
