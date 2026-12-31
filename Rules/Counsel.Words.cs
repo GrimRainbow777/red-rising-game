@@ -561,6 +561,39 @@ You can claim now, and hold for {Left}. Our truces end with the claim, so fill {
 @raa
 You can claim now. Hold {T} and {Need} provinces for {Left}.
 
+[claim saving]
+@any
+# A claim only lacks influence
+We hold {T}, {N} provinces and {S} standing. For a claim we only need {Price} more influence, and that is {Left} of saving.
+A claim lacks nothing but {Price} influence. It takes {Left} to save that, so let every visit and every new law wait.
+Everything for a claim is there, except {Price} influence. The others can see it as well, so spend nothing else in the next {Left}.
+@proud
+You could claim {Seat} already, if we had {Price} more influence. It is hard to be stopped by something so small, so save it.
+@devoted
+{Price} more influence, my liege, and you can claim {Seat}. I will not ask you for anything else until we have it.
+@ruthless
+We need {Price} more influence to claim {Seat}, and until then they can still stop us. So be quick, and be quiet.
+@patient
+For a claim we need {Price} more influence, which takes {Left}. Fill the garrisons in the meantime, because everybody will come.
+@raa
+Save {Price} influence. Then claim.
+
+[claim missing]
+@any
+# Not yet
+@rival
+# {A} was first
+{A} has claimed {Seat} already, and wins in {Left}. We break that claim first, and then we can speak about our own.
+{A} needs {Left} more, and then there is nothing left to claim. Whatever we plan here has to wait until they are stopped.
+@far
+We still need {Lack}. That is too much for one turn, so let us take it one step at a time.
+We are a long way from it, because we lack {Lack}. Take land first, and the rest comes with the victories.
+@near
+What we still need is {Lack}. That is close enough to be careful with everything that we have.
+We only lack {Lack}. The others can count as well, so expect them to look at us from now on.
+@reach
+We still need {Lack}. The best land to take for it is {P}, where our chance is {C} this turn.
+
 [claim early]
 @any
 # A claim would be too early
@@ -1132,6 +1165,14 @@ The Rising {at} stands at {N}%, {Sir}. It can break out from {Hot}% on.
 [plain claim now]
 @any
 Everything for a claim is there, {Sir}: {T}, {N} provinces and {S} standing.
+[plain claim saving]
+@any
+A claim only lacks {Price} influence, {Sir}. That takes about {Left}.
+[plain claim missing]
+@any
+A claim still needs {Lack}, {Sir}.
+@rival
+{A} has claimed {Seat}, {Sir}, and wins in {Left}.
 [plain claim early]
 @throne
 A claim is possible, {Sir}. {T} would fall next turn with a chance of {C}.
@@ -1441,14 +1482,20 @@ We are safe from our enemies this turn. The one I watch is {A}: we are at peace,
 No enemy of ours can reach us this turn. That makes it a good turn to build, or to be bold.
 
 [council wait]
-@any
+@calm
 Keep what we have this turn. Nothing that I can see is worth its price, and our influence will be worth more on the next one.
 Use this turn for what you want, because nothing is pressing. That does not happen often.
-@ruthless
+@calm ruthless
 I have nothing for you this turn. Build, and let the others make a mistake.
-@patient
+@calm patient
 Nothing, my liege. A quiet turn is not a lost one.
-@raa
+@crisis
+I see no way for us to break that claim this turn. The others lose as much by it as we do, so leave them free to try.
+Nothing that we have this turn stops {A}. Send everything to their border, my liege, so that we can strike on the next one.
+@saving
+Nothing that costs influence, my liege. What we have is for the claim, and everything else can wait until it is made.
+Keep the garrisons full and the influence together. The next thing that I want to see you do is claim {Seat}.
+@calm raa
 Nothing this turn. Wait.
 
 [council home]
@@ -1691,6 +1738,12 @@ I have waited for this one. {P} has {Guard}, and our chance is {C}.
 @any
 {A} wins in {Left}. With these legions we break the claim with a chance of {C}.
 Nothing else matters while that claim stands, and it ends in {Left}. This breaks it with a chance of {C}.
+@rain
+An Iron Rain on {T} ends that claim today, with a chance of {C}. It burns much helium-3, and there will be no better day for it.
+{A} wins in {Left}, and they guard {T} against the ground. From the sky we take it with a chance of {C}.
+@begin
+{A} wins in {Left} unless we take {T}, or {Many}. This takes {N} of them now, with a chance of {C}, and the rest must follow.
+We cannot break that claim in one turn, but we can begin today. {Many} must fall in {Left}, and this takes {N}, with a chance of {C}.
 
 [why last]
 @any

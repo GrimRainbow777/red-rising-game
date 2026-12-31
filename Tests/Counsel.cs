@@ -246,7 +246,7 @@ static class CounselTests
             void Take(List<Order> l, Proposal p)
             {
                 Must(p.Orders.Count > 0, "nothing to order: " + p.Key); foreach (var o in p.Orders) { if (Checker.Problem(v, l, o) is { } no) throw new Exception($"{p.Key}, {p.Text}: {no}"); l.Add(o); }
-                Must(p.Orders.All(o => o.Kind is OrderKind.March or OrderKind.Recruit or OrderKind.Court or OrderKind.Reward or OrderKind.Favor or OrderKind.Relief or OrderKind.Crackdown or OrderKind.Sell or OrderKind.OfferTruce or OrderKind.Reform or OrderKind.PressClaim || o is { Kind: OrderKind.Duel, Choice: Balance.ToAYield } || o.Kind == OrderKind.DeclareWar && o.Choice != Balance.BreakTruce && v.Rival(o.House)!.Claiming), "they should not propose this: " + p.Text);
+                Must(p.Orders.All(o => o.Kind is OrderKind.March or OrderKind.Recruit or OrderKind.Court or OrderKind.Reward or OrderKind.Favor or OrderKind.Relief or OrderKind.Crackdown or OrderKind.Sell or OrderKind.OfferTruce or OrderKind.Reform or OrderKind.PressClaim || o is { Kind: OrderKind.Duel, Choice: Balance.ToAYield } || o.Kind == OrderKind.IronRain && p.Matter == Matter.ClaimMade || o.Kind == OrderKind.DeclareWar && o.Choice != Balance.BreakTruce && v.Rival(o.House)!.Claiming), "they should not propose this: " + p.Text);
                 if (!double.IsNaN(p.Before)) Must(p.Matter == Matter.Cover ? p.After < p.Before : p.After > p.Before, $"{p.Text}: {p.Before:0.00} becomes {p.After:0.00}");
             }
         }, 4200); return true; });

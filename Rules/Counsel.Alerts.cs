@@ -335,9 +335,22 @@ public static partial class Counsel
             if (ClaimPlan.TooLate(v)) return ("late", v.Throne, double.NaN); double seat = Look(v.Throne, claim: true).Fall; if (seat >= .35) return ("throne", v.Throne, seat);
             var (at, p) = v.Mine.Select(r => (r.Id, P: Look(r.Id, claim: true).Fall)).OrderByDescending(x => x.P).ThenByDescending(x => Worth(x.Id)).First(); return (ClaimPlan.Spare(v) <= 0 && p >= .5 ? "spare" : "", at, p);
         }
+        /// <summary>The influence that is missing for a claim when everything else is there, or 0.</summary>
+        double Saving => v.Me.Claiming || Checker.ClaimProblem(v) != null ? 0 : Math.Max(0, Math.Ceiling(Balance.PriceOf(v.Me, new(OrderKind.PressClaim)).Influence - v.Me.Influence));
+        void Save()
+        {
+            double soon = Checker.Left(v, plan).Influence, each = Soon.Coming(v, plan).Influence, price = Balance.PriceOf(v.Me, new(OrderKind.PressClaim)).Influence; if (each < .5) return;
+            int turns = Math.Max(1, (int)Math.Ceiling((price - soon) / each)); if (v.Turn + turns + v.ClaimHold > v.Turns) return;
+            Put(Matter.Claim, turns <= 4 ? 43 : 32, "claim saving", Words(("Price", $"{Saving:0}"), ("Left", Count(turns, "turn")), ("N", $"{v.Mine.Count()}"), ("S", $"{Math.Floor(v.Me.Standing):0}")), region: v.Throne);
+        }
+        /// <summary>What is still missing for a claim, in words, the most important first.</summary>
+        List<string> Lack()
+        {
+            int n = v.Mine.Count(); return [.. new[] { v.IsMine(v.Throne) ? "" : Lore.InText(v.Throne), n >= v.ClaimRegions ? "" : Count(v.ClaimRegions - n, "province"), v.Me.Standing >= Balance.ClaimStanding ? "" : $"{Math.Ceiling(Balance.ClaimStanding - v.Me.Standing):0} standing", v.Me.Mood(Color.Gold).Obedience == Obedience.Willing ? "" : "the will of your Golds", Balance.PriceOf(v.Me, new(OrderKind.PressClaim)).Influence - v.Me.Influence is > 0 and var x ? $"{Math.Ceiling(x):0} influence" : "" }.Where(x => x != "")];
+        }
         void Seat()
         {
-            if (v.Me.Claiming || Checker.Problem(v, [], new(OrderKind.PressClaim)) != null) return; var (why, at, p) = Doubt(); bool now = why == ""; var near = Rivals.Where(r => { var x = Lacks(r); return x.Land <= 2 && !x.Seat || x.Land == 0; }).MaxBy(r => r.Regions);
+            if (v.Me.Claiming) return; if (Saving > 0) { Save(); return; } if (Checker.Problem(v, [], new(OrderKind.PressClaim)) != null) return; var (why, at, p) = Doubt(); bool now = why == ""; var near = Rivals.Where(r => { var x = Lacks(r); return x.Land <= 2 && !x.Seat || x.Land == 0; }).MaxBy(r => r.Regions);
             var words = Words(("P", Lore.InText(at)), ("C", double.IsNaN(p) ? "" : Percent(p)), ("N", $"{v.Mine.Count()}"), ("S", $"{Math.Floor(v.Me.Standing):0}"), ("Left", Count(v.ClaimHold, "turn")), ("Guard", Legions(Look(v.Throne, claim: true).Troops)), ("Turn", $"{ClaimPlan.Span(v).Last}"), ("Shame", $"{Math.Round(Balance.Shame(v.Me.Id, Balance.ClaimShame)):0}"), ("A", near == null ? "" : NameOf(near.Id)), ("M", near == null ? "" : $"{near.Regions}"));
             Put(Matter.Claim, now ? 82 : why == "late" ? 30 : 42, now ? "claim now" : "claim early", words, now ? (near != null ? "rival " : "") + (ClaimPlan.Spare(v) > 0 ? "spare" : "") : why + (near == null ? " alone" : ""), why == "late" ? "late" : "", null, at, p, handled: Planned(OrderKind.PressClaim));
         }

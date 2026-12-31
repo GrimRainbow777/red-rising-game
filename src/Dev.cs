@@ -309,7 +309,7 @@ public partial class Dev : Node
             case "close": G!.CloseModal(); break;
             case "aside": G!.Aside = int.Parse(a[1]); break;   // the room that the card of the tutorial takes from a window
             case "advice": Adviser.Long4Test = a[1] == "long"; G!.Refresh(); break;
-            case "faith": for (int i = 0; i < 3; i++) if (G!.V.Me.Holder((Office)i) is { } p) { if (a[i + 1] == "-1") G.V.Me.Circle.Remove(p); else p.Loyalty = double.Parse(a[i + 1]); } G!.Refresh(); break;
+            case "faith": G!.Match.Change4Test(s => { var h = s.Houses[G.Seat]; for (int i = 0; i < 3; i++) if (h.Holder((Office)i) is { } p) { if (a[i + 1] == "-1") h.Circle.Remove(p); else p.Loyalty = double.Parse(a[i + 1]); } }); G.Reload(); break;
             case "calm": G!.Map.Skip(); await Frames(2); G.CloseModal(); await Frames(1); break;
             // What the small HC costs: cast cost (its own code), cast off|on (with "jank" before and after)
             case "cast": { var c = G!.Get<HudCast>(); if (a[1] == "cost") { GD.Print($"small HC: {c.Cost4Test}"); break; } c.Visible = a[1] == "on"; c.ProcessMode = c.Visible ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled; break; }

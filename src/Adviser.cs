@@ -50,7 +50,7 @@ public sealed class Adviser(GameScreen game)
     /// <summary>One line on a rival House.</summary>
     public Remark? Rival(int seat) => Here ? Hold().Rivals.Where(r => r.Seat == seat && r.Text != "").Select(r => new Remark(r.Weight, "", r.Text)).FirstOrDefault() : null;
     /// <summary>The word on the claim before it is made, and what threatens it most while it stands.</summary>
-    public Remark? Claim() => !g.V.Me.Claiming ? Before(new(OrderKind.PressClaim)) : Alerts.FirstOrDefault(a => !a.Handled && a.Matter is Matter.SeatWeak or Matter.LandWeak or Matter.LandLost or Matter.Fleet or Matter.WarOnUs or Matter.Guard or Matter.Uprising) is { } a ? new(a.Weight, a.Title, a.Text) : null;
+    public Remark? Claim() => !g.V.Me.Claiming ? Before(new(OrderKind.PressClaim)) : Alerts.FirstOrDefault(a => !a.Handled && a.Matter is Matter.SeatWeak or Matter.LandWeak or Matter.LandLost or Matter.Fleet or Matter.WarOnUs or Matter.Uprising) is { } a ? new(a.Weight, a.Title, a.Text) : null;
     /// <summary>The reform that would help most now, and why.</summary>
     public (string Key, Remark Said)? Law() => Here && Hold().Proposals.FirstOrDefault(p => p.Orders.Any(o => o.Kind == OrderKind.Reform)) is { } p ? (p.Orders.First(o => o.Kind == OrderKind.Reform).Key, new(Weight.Note, p.Text, p.Why)) : null;
 
