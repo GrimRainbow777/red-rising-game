@@ -46,6 +46,8 @@ public partial class Popover : PanelContainer
     public static bool Of(Control c) => open.Showing() && open!.at() == c;
     public void Rebuild() { if (game.Busy) { Close(); return; } col.Clear(); fill(col); }
     public void Close() { Visible = false; QueueFree(); }
+    /// <summary>The key that has opened the card, if there is one. It also closes it.</summary>
+    public Key Opener;
 
     public override void _Process(double delta)
     {
@@ -66,7 +68,7 @@ public partial class Popover : PanelContainer
     {
         if (e is not InputEventKey { Pressed: true } k) return;
         // Escape and Enter only close the card. Every other key also does what it always does.
-        Close(); if (k.Keycode is Key.Escape or Key.Enter or Key.KpEnter) GetViewport().SetInputAsHandled();
+        Close(); if (k.Keycode is Key.Escape or Key.Enter or Key.KpEnter || k.Keycode == Opener) GetViewport().SetInputAsHandled();
     }
 }
 

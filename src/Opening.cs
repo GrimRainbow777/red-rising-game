@@ -14,7 +14,8 @@ public abstract partial class NoteCard : Control
     public Rect2 Lies => card.Visible ? card.GetGlobalRect() : default;
     public override void _Ready() { this.Fill(); this.Add(card).Visible = false; var s = Kit.Slab(12); s.ShadowSize = 18; card.AddThemeStyleboxOverride("panel", s); }
     public override void _ExitTree() { if (IsInstanceValid(g) && IsInstanceValid(g.Map)) g.Map.Aside = default; }
-    protected void Show(bool on) { card.Visible = on; g.Map.Aside = on ? card.GetGlobalRect() : default; }
+    /// <summary>The map makes room for one card at a time, so a hidden one leaves it alone.</summary>
+    protected void Show(bool on) { if (!on && !card.Visible) return; card.Visible = on; g.Map.Aside = on ? card.GetGlobalRect() : default; }
 
     /// <summary>Festus on the left, and beside him his name, a cross that sends him away, and his words. Returns the column of the words and the row with his name.</summary>
     protected (VBoxContainer Words, HBoxContainer Head) Say(string text, Action close, string tip)
@@ -23,17 +24,19 @@ public abstract partial class NoteCard : Control
         var x = head.Add(Kit.IconButton("close", close, tip, 30)); x.FocusMode = FocusModeEnum.None; col.Add(Kit.Ticks()); Broad(col.Add(Kit.Label(Teach.Speak(text), 15, new("e6e6e2"), Ui.Serif, true))).AddThemeConstantOverride("line_spacing", 3); return (col, head);
     }
     /// <summary>Until the first layout a wrapped line believes that it has no width at all, so it is told how wide it will be.</summary>
-    protected static Label Broad(Label l) { l.CustomMinimumSize = new(Room, 0); l.Size = new(Room, 0); return l; }
+    protected static Label Broad(Label l, int wide = Room) { l.CustomMinimumSize = new(wide, 0); l.Size = new(wide, 0); return l; }
 
     const int Air = 7;
     float Foot => Math.Min(g.Map.Clear.End.Y + 34, g.Get<HudOrders>().GetGlobalRect().Position.Y - 12);
     float Ceiling => g.Get<HudColors>() is var colors && colors.IsVisibleInTree() ? colors.GetGlobalRect().End.Y + Air : 0;
+    /// <summary>Whether a card of this height fits into the corner below the Colors.</summary>
+    protected bool Corner(float high) => Ceiling < Foot - high;
     /// <summary>Whether a card of this height finds a place where it hides nothing of a world.</summary>
     protected bool Fits(float high) => Math.Min(Ceiling, g.Get<SidePanel>().Lies.End.Y + Air) < Foot - high;
     /// <summary>In the corner below the Colors, where it hides nothing of a world. Without room there it goes below what the panel on the right shows, and only then beside the Colors, where it hides the least of the globe, above a question that was put aside.</summary>
     protected void Place()
     {
-        card.ResetSize(); var c = g.Map.Clear; var side = g.Get<SidePanel>().Lies; float y = Foot - card.Size.Y; bool corner = Ceiling < y;
+        card.ResetSize(); var c = g.Map.Clear; var side = g.Get<SidePanel>().Lies; float y = Foot - card.Size.Y; bool corner = Corner(card.Size.Y);
         card.Position = corner ? new(GameScreen.Edge, y) : side.End.Y + Air < y ? new(side.End.X - card.Size.X, y) : new(c.Position.X, g.Folded is { } bar ? Math.Min(y, bar.Position.Y - 10 - card.Size.Y) : y);
     }
 }
@@ -98,7 +101,7 @@ public partial class Opening : NoteCard
         if (!IsInstanceValid(g)) return; if (g.V.Over || !Teach.Opening) { End(); return; }
         // What the player does counts at once, also with a window open or in another order than the plan has.
         var done = Teach.Steps; var fresh = plan.Where(s => s.From <= g.V.Turn && !done.Contains(s.Key) && (s.Done(g) || g.V.Turn >= s.From + Patience)).Select(s => s.Key).ToArray(); if (fresh.Length > 0) { Teach.Steps = done = [.. done, .. fresh]; if (now != null && fresh.Contains(now.Key) && now.Done(g)) Sfx.Play("fest_done", wait: .3f); }
-        bool calm = !g.Busy && !g.Map.Playing; var next = plan.FirstOrDefault(s => !done.Contains(s.Key)); if (next == null || g.V.Turn > Last) over = true;
+        bool calm = !g.Busy && !g.Map.Playing && !g.Card.Speaks; var next = plan.FirstOrDefault(s => !done.Contains(s.Key)); if (next == null || g.V.Turn > Last) over = true;
         if (!calm) { Show(false); rest = Math.Max(rest, .5); return; }
         if (over) { if (now != null || !card.Visible) Farewell(); Show(true); Place(); return; }
         if (next!.From > g.V.Turn) { Show(false); now = null; return; }

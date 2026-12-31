@@ -1,5 +1,6 @@
 using Godot;
 using RedRising.Rules;
+using Remark = RedRising.Rules.Aside;
 using Color = Godot.Color;
 
 namespace RedRising;
@@ -20,6 +21,8 @@ public partial class MapStage
         public bool Space => What.Kind == HappeningKind.Battle && (Lore.Regions[What.Region].Satellite || Lore.Crosses(What.From, What.Region)) || What.Kind == HappeningKind.Fleet && What.Defender >= 0;
         /// <summary>Whether an Iron Rain fell. Nobody can land on a station, so there the fleets fight.</summary>
         public bool Rain => What.Kind == HappeningKind.IronRain && !MapStation.Orbital(What.Region);
+        /// <summary>What the Politico says about it, if it means something for the player.</summary>
+        public Remark? Word { get; init; }
         /// <summary>The time that somebody needs to read what the HC and the Politico say about it, in seconds. An act may take longer than its effects need, and then the end of them stays on the map.</summary>
         public float Reading { get; init; }
         /// <summary>Wars between two others are shown faster than the player's own.</summary>
@@ -28,6 +31,8 @@ public partial class MapStage
         public float Length => Reels != null ? Lead + Reels.Length + MathF.Max(2.6f, Reading) : MathF.Max(Reading * Pace, What.Kind switch { HappeningKind.IronRain => 3.9f, HappeningKind.Battle => Space ? 2.9f : 1.75f, HappeningKind.Uprising => What.Mood == Uprising.None ? 1.6f : 2.1f, HappeningKind.Fleet => 1.9f, HappeningKind.Base => What.Detail.EndsWith("city") ? 3.2f : 2.5f, HappeningKind.Docks => 2.2f, HappeningKind.Claimed => 1.35f, HappeningKind.WorldTaken => 1.2f, HappeningKind.Joined => 1.1f, HappeningKind.Triumph or HappeningKind.Hostage => 2.4f, HappeningKind.Praetorians or HappeningKind.Screens or HappeningKind.Mines or HappeningKind.Truth => 2.2f, HappeningKind.Oath => 1.8f, _ => 1.4f });
         public float Turn => Reels != null ? Lead + Reels.Length + .12f : What.Kind switch { HappeningKind.IronRain => 2.65f, HappeningKind.Battle => Space ? 1.95f : .85f, HappeningKind.Uprising => .60f, _ => .28f };
     }
+    /// <summary>Asks the Politico what a happening means for the player.</summary>
+    public Func<Happening, Remark?> Word = _ => null; const int Asides = 2;   // so many acts at most are only shown because the Politico has a word to say about them
     const float Budget = 17;   // seconds for what happens on the map, with the words that go with it
     const float Lead = .75f, Travel = .42f, Crossing = .90f, Hurry = .74f;
     readonly Queue<Act> program = []; Act? act; float actTime, travel, shake, lean; bool arrived, turned, heard; int unseen; Action? after; Act? peak; World? home; float homeZoom; (double Lon, double Lat) homeAt;
@@ -87,7 +92,7 @@ public partial class MapStage
     /// </summary>
     List<Act> Choose(IReadOnlyList<Happening> what)
     {
-        var all = new List<Act>();
+        List<Act> all = [], extra = [];
         foreach (var told in what)
         {
             // What the docks do to several other Houses is one story on the HC, and it is told once.
@@ -95,8 +100,10 @@ public partial class MapStage
             var h = Homed(told);
             // A steady map does not fly to another world. What happened there is only told.
             bool placed = !(Settings.Steady && h.Region >= 0 && Lore.Regions[h.Region].World != Current) && h.Region >= 0 && h.Region < View!.Regions.Count && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined or HappeningKind.Claimed or HappeningKind.WorldTaken or HappeningKind.Fleet or HappeningKind.Base or HappeningKind.Docks or >= HappeningKind.Triumph;
-            bool changes = placed && h.Success && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined && h.Mood is Uprising.None or Uprising.Massacre; float weight = WeightOf(h); if (weight >= 30) all.Add(new(h, weight, placed, changes ? h.Defender : null) { Reading = HcLive.Reading(View!, told) });
+            bool changes = placed && h.Success && h.Kind is HappeningKind.Battle or HappeningKind.IronRain or HappeningKind.Uprising or HappeningKind.Joined && h.Mood is Uprising.None or Uprising.Massacre; var word = Word(told); float own = WeightOf(h), weight = Math.Max(own, word?.Weight switch { null => 0, Weight.Critical => 68, Weight.Warning => 56, _ => 34 }); if (weight < 30) continue;
+            var a = new Act(h, weight, placed, changes ? h.Defender : null) { Reading = HcLive.Reading(View!, told, word), Word = word }; all.Add(a); if (own < 30) extra.Add(a);
         }
+        foreach (var a in extra.OrderByDescending(a => a.Weight).Skip(Asides)) all.Remove(a);
         // One film in each turn is enough, or somebody has to sit still for too long: a Triumph, or else a duel, or else the greatest battle of the player. Whoever wants the ceremony before every Iron Rain gets that one first. Everything else stays on the map.
         if (Retold) { if (View!.Me.RainReady > 0) blessed.Add(View.Seat); }
         else foreach (int i in Enumerable.Range(0, all.Count).Where(i => all[i].Weight >= 60 && Rank(all[i]) > 0).OrderByDescending(i => Rank(all[i]))) if (Screened(all[i], out var scene) && Script(all[i].What) is { } script) { if (screened!.Add(scene)) Settings.Filmed(Match, screened); all[i] = all[i] with { Reels = script }; break; }
@@ -139,7 +146,7 @@ public partial class MapStage
     void NextAct()
     {
         if (!program.TryDequeue(out act)) { Finish(false); return; }
-        EndFilm(); arrived = turned = false; actTime = travel = waited = 0; reel = -1; drops.Clear(); told++; if (story != null) { story.Stop(.25f, true); story = null; } live.Tell(act.What, act.Film);   // a film does not begin with its end
+        EndFilm(); arrived = turned = false; actTime = travel = waited = 0; reel = -1; drops.Clear(); told++; if (story != null) { story.Stop(.25f, true); story = null; } live.Tell(act.What, act.Film, act.Word);   // a film does not begin with its end
         if (act.Placed && !Settings.Steady) { if (act.What.Kind is HappeningKind.WorldTaken or HappeningKind.Fleet) { if (Current != act.World) Go(act.World); } else { lean = act.What.Kind == HappeningKind.IronRain && !act.Film && !Flat ? .40f : 0; Aim(act.What.Region); lean = 0; } } dirty = true;
     }
     void Direct(float dt)

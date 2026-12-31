@@ -56,11 +56,11 @@ public partial class Hints : NoteCard
     public static bool Wanted(GameScreen g) => Teach.Hints && g.Match.Lesson == null && !g.V.Over && g.Match.HumanSeats.Count == 1;
     public override void _Process(double delta)
     {
-        if (!IsInstanceValid(g) || g.V.Over) { card.Visible = false; if (IsInstanceValid(g) && g.V.Over) { Teach.Hints = false; QueueFree(); } return; }
+        if (!IsInstanceValid(g) || g.V.Over) { if (IsInstanceValid(g) && g.V.Over) { Teach.Hints = false; QueueFree(); } return; }
         if (!Teach.Hints) { QueueFree(); return; }
-        bool calm = !g.Busy && !g.Map.Playing; Show(calm && left > 0); if (!calm) { rest = Math.Max(rest, 1.5); return; }
+        bool calm = !g.Busy && !g.Map.Playing && !g.Card.Speaks; Show(calm && left > 0); if (!calm) { rest = Math.Max(rest, 1.5); return; }
         // Once a new turn has begun or an order was given, an old note can be wrong.
-        if (left > 0 && now != null && told != Moment) { told = Moment; if (!now.When(g)) { left = 0; rest = 1.5; card.Visible = false; } }
+        if (left > 0 && now != null && told != Moment) { told = Moment; if (!now.When(g)) { left = 0; rest = 1.5; Show(false); } }
         if (left > 0) { if (!card.GetGlobalRect().HasPoint(GetGlobalMousePosition())) left -= delta; if (left <= 0) rest = 7; Place(); return; }
         if ((rest -= delta) > 0) return; rest = .5; var seen = Teach.Seen; if (notes.FirstOrDefault(n => !seen.Contains(n.Key) && n.When(g)) is not { } note) return;
         Teach.Seen = [.. seen, note.Key]; (now, told) = (note, Moment); Sfx.Play(note.Key is "claimant" or "war" or "strike" or "rising" or "idle" or "docks" or "fuel" or "disloyal" or "slow" or "empty" ? "fest_low" : "fest_note"); Say(note.Text);
@@ -69,5 +69,5 @@ public partial class Hints : NoteCard
     public void Show4Test(string key) { now = notes.First(n => n.Key == key); told = Moment; Say(now.Text); }
 #endif
     (int, int) Moment => (g.V.Turn, g.Orders.Count);
-    void Say(string text) { left = Stay; Say(text, () => { left = 0; rest = 7; card.Visible = false; }, "Thank you, Festus\nYou can switch his notes off in the menu."); card.Appear(.25f); Place(); }
+    void Say(string text) { left = Stay; Say(text, () => { left = 0; rest = 7; Show(false); }, "Thank you, Festus\nYou can switch his notes off in the menu."); card.Appear(.25f); Place(); }
 }
