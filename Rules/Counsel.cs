@@ -95,8 +95,8 @@ public static partial class Counsel
     /// <param name="urgent">Only what is Critical.</param>
     public static Alert? Card(PlayerView v, CounselMemory memory, IReadOnlyList<Alert> all, bool urgent = false)
     {
-        // Whatever ends the match is said again on every second turn, and the rest not before the fourth, unless it has become worse. Weak land and an open chance can wait longer, because the council shows them all the time. Two turns in a row are only for what is Critical.
-        static int Rest(Alert a) => a.Matter switch { Matter.ClaimMade => 2, Matter.SeatWeak when a.Weight == Weight.Critical => 2, Matter.Claim => 6, Matter.LandWeak => 8, _ => 4 }; if (memory.Spoke == v.Turn) return null;
+        // Whatever ends the match is said again on every second turn, and the rest not before the fourth, unless it has become worse. Weak land, an open chance and a claim that still lacks something can wait longer, because the council shows them all the time. Two turns in a row are only for what is Critical.
+        static int Rest(Alert a) => a.Matter switch { Matter.ClaimMade => 2, Matter.SeatWeak when a.Weight == Weight.Critical => 2, Matter.Claim => 6, Matter.LandWeak => 8, Matter.ClaimNear when a.Weight != Weight.Critical => 8, _ => 4 }; if (memory.Spoke == v.Turn) return null;
         return all.FirstOrDefault(a => !a.Handled && (a.Weight == Weight.Critical || a.Weight == Weight.Warning && !urgent && memory.Spoke < v.Turn - 1)
             && (!memory.Said.TryGetValue(a.Key, out var s) || v.Turn - s.Turn >= Rest(a) || a.Weight > s.Weight || a.Chance >= s.Chance + .2));
     }
