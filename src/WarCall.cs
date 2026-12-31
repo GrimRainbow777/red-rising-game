@@ -14,7 +14,7 @@ public partial class War
     {
         var flag = cast.Great ? ShipKind.Moonbreaker : ShipKind.Dreadnought; float k = Ships.Size(flag) / 40, u = Ride(t / 5.4f, .4f); docks = false;
         Film(Bow(new Vector3(-30, 9, 34), new(-22, 5, 22), new(-15, 2.5f, 9), u) * k, Bow(new Vector3(6, -3, -30), new(8, -5, -34), new(12, -8, -40), u) * k, 50, .08f - .10f * u, .05f);
-        var glow = Tone(air); Shine(new Vector3(.62f, .34f, -.70f), new(1, .95f, .88f), new Color(glow.X * .22f + .04f, glow.Y * .22f + .04f, glow.Z * .24f + .05f)); Orbit(World0, 150, .5f);
+        var glow = Tone(air); /* The sun stands behind the camera, on the side of the ships that it sees: from ahead it left the ships and the world as dark shapes. */ Shine(new Vector3(-.66f, .52f, .10f), new(1.15f, 1.08f, .98f), new Color(glow.X * .34f + .05f, glow.Y * .34f + .05f, glow.Z * .36f + .07f)); Orbit(World0, 150, .5f);
         Ship(flag, new Vector3(2, 0, -26) * k, Sail, cast.Ours, .3f, seed: 1); for (int i = 0; i < 22; i++)
         {
             int row = i / 2; float side = i % 2 * 2 - 1; var at = new Vector3(2 + side * (15 + 13 * (row % 3)) * k, -3 - 5 * (row % 4) + 9 * Dice(i, 202), (-6 - row * 26 - 12 * Dice(i, 201)) * Math.Max(1, k * .7f)); var kind = i % 5 == 2 ? ShipKind.Dreadnought : i % 3 == 1 ? ShipKind.Corvette : ShipKind.Destroyer; Ship(kind, at, Sail, cast.Ours, .3f, seed: i + 3);
