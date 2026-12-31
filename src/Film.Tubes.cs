@@ -49,7 +49,7 @@ public sealed class Tubes(int region, Color tint, Color plate, Color charge, Tex
         else
         {
             float age = t - Shaft, rush = Math.Max(0, t - Throw), fall = 76 * rush * rush, open = Ease(t, Open, Open + .4f); P.Film(V(Far + .12f, 1.2f - .25f * age - fall, .1f), V(Far, -Deep * 9, 0), 50 + 34 * Math.Min(1, rush * 2.2f), .25f * age, .15f + 1.6f * rush); P.Focus(0, 0);
-            for (int s = 0; s < 2; s++) iris[s].Position = V(Far, -Deep + 1, (s == 0 ? 1 : -1) * open * 1.7f); space.Stand(new Vector3(0, 1.055f, 0), V(.55f, .62f, .25f).Normalized(), .5f);
+            for (int s = 0; s < 2; s++) iris[s].Position = V(Far, -Deep + 1, (s == 0 ? 1 : -1) * open * 1.7f); space.Stand(new Vector3(0, 1.30f, 0), V(.34f, .88f, .20f).Normalized(), .66f);   // high enough that the hole shows land, sea and cloud, not one dark patch of forest
             const int n = 16; int ring = 0; for (float y = -2; y > -Deep; y -= Step, ring++) { float on = Ease(t, Shaft + .1f + ring * .07f, Shaft + .2f + ring * .07f), run = MathF.Pow(Math.Max(0, MathF.Cos((ring * .55f - age * 9))), 4); if (on > 0) for (int i = 0; i < n; i++) { float g = i * MathF.Tau / n, h = g + MathF.Tau / n; P.Glow(Fleet.Glow.Beam, V(Far + MathF.Cos(g) * 1.4f, y, MathF.Sin(g) * 1.4f), V(Far + MathF.Cos(h) * 1.4f, y, MathF.Sin(h) * 1.4f), .05f + .03f * run, (t < Open ? new Color(1, .12f, .06f, 0) : new Color(.55f, .75f, 1, 0)) * (on * (.35f + 1.3f * run))); } }
             for (int i = 0; i < 3; i++) (lamps[i].LightColor, lamps[i].LightEnergy) = (t < Open ? new("ff4a30") : new("8fb4ff"), 1.5f * Ease(t, Shaft + .1f + i * .22f, Shaft + .3f + i * .22f));
         }
