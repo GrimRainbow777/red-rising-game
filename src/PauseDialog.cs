@@ -29,7 +29,8 @@ public static class PauseDialog
         if (saved != "") Note(c, "check", Ui.Good, saved);
         else if (!v.Over && v.Turn > 1 && g.Match.Kept < v.Turn) Note(c, "warning", Ui.Bad, "The match could not save itself after the last turn. Try to save it under a name of your own.");
         else if (!v.Over) Note(c, "save", Ui.Dim, g.Guide != null ? "The tutorial saves itself all the time, with everything you have planned." : "The match saves itself after every turn. Orders you have only planned are not part of any save.");
-        c.Add(new Keys(k => { if (k == Key.Escape) { g.CloseModal(); return true; } return false; }));
+        // The switch above has to follow the key, or the next click on it would do the opposite of what it says.
+        c.Add(new Keys(k => { if (k == Key.Escape) g.CloseModal(); else if (k == Key.F11) { Main.ToggleFullScreen(); Again(); } else return false; return true; }));
     }
 
     static VBoxContainer Page(GameScreen g, string title, string text, int width = 500)

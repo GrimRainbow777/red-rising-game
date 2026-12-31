@@ -77,6 +77,24 @@ public partial class Dev : Node
     /// <summary>How long this thread has really worked, in milliseconds. A clock on the wall would also count what other programs do on a busy machine.</summary>
     static double Own { get { if (!OperatingSystem.IsLinux()) return System.Diagnostics.Stopwatch.GetElapsedTime(0).TotalMilliseconds; var t = new long[2]; clock_gettime(3, t); return t[0] * 1e3 + t[1] / 1e6; } }
     [System.Runtime.InteropServices.DllImport("libc")] static extern int clock_gettime(int which, [System.Runtime.InteropServices.Out] long[] time);
+    void Fits(string name)
+    {
+        var screen = GetViewport().GetVisibleRect(); var words = new List<(Rect2 At, string Say, Control C)>(); int bad = 0; void Say(string what) { if (bad++ < 14) GD.Print($"fits {name}: {what}"); }
+        foreach (var c in Main.FindChildren("*", "Control", true, false).OfType<Control>().Where(c => c.IsVisibleInTree() && c is Label or Button or RichTextLabel or LineEdit && !(G is { Busy: true } g && (g.Map.IsAncestorOf(c) || g.Get<HudTop>().GetParent().IsAncestorOf(c)))))
+        {
+            string say = c is Label l ? l.Text : c is Button b ? b.Text : c is RichTextLabel r ? r.GetParsedText() : ""; if (c is Label or RichTextLabel && say.Trim() == "") continue; if (say.Length > 40) say = say[..40]; if (say == "") say = c.TooltipText.Split('\n')[0]; say = say.Replace('\n', ' ');
+            float alpha = 1; for (Node? n = c; n is Control p; n = n.GetParent()) alpha *= p.Modulate.A; if (alpha < .1f) continue;
+            var at = c.GetGlobalTransformWithCanvas() * new Rect2(default, c.Size); bool scrolls = false; var seen = screen;
+            for (var p = c.GetParent() as Control; p != null; p = p.GetParent() as Control) { if (p is ScrollContainer) scrolls = true; if (p.ClipContents || p is ScrollContainer) seen = seen.Intersection(p.GetGlobalTransformWithCanvas() * new Rect2(default, p.Size)); }
+            if (scrolls && !seen.Grow(-1).Intersects(at)) continue; if (!scrolls && !seen.Grow(1).Encloses(at)) Say($"sticks out: \"{say}\" {at} of {seen}");
+            if (c is Label { TextOverrunBehavior: not TextServer.OverrunBehavior.NoTrimming } t && t.AutowrapMode == TextServer.AutowrapMode.Off && t.GetThemeFont("font").GetStringSize(t.Text, fontSize: t.GetThemeFontSize("font_size")).X > t.Size.X + 1) Say($"cut: \"{say}\" {t.Size.X:0} wide");
+            if (c is Label { MaxLinesVisible: > 0 } m && m.GetLineCount() > m.MaxLinesVisible) Say($"lines cut: \"{say}\"");
+            if (c is Label or RichTextLabel) words.Add((c is Label k ? k.GetGlobalTransformWithCanvas() * Ink(k) : at, say, c));
+        }
+        for (int i = 0; i < words.Count; i++) for (int j = i + 1; j < words.Count; j++) if (words[i].At.Grow(-2).Intersects(words[j].At.Grow(-2)) && !words[i].C.IsAncestorOf(words[j].C)) Say($"over each other: \"{words[i].Say}\" {words[i].At} and \"{words[j].Say}\" {words[j].At}");
+        GD.Print($"fits {name}: {words.Count} texts, {bad} problems, screen {screen.Size}, window {GetWindow().Size}");
+        static Rect2 Ink(Label l) { var font = l.GetThemeFont("font"); int size = l.GetThemeFontSize("font_size"); if (l.AutowrapMode != TextServer.AutowrapMode.Off) return new(default, l.Size); float w = Math.Min(l.Size.X, font.GetStringSize(l.Text, fontSize: size).X), h = Math.Min(l.Size.Y, size * .8f); return new(l.HorizontalAlignment switch { HorizontalAlignment.Center => (l.Size.X - w) / 2, HorizontalAlignment.Right => l.Size.X - w, _ => 0 }, (l.Size.Y - h) / 2, w, h); }
+    }
     async Task Do(string[] a)
     {
         switch (a[0])
@@ -351,6 +369,16 @@ public partial class Dev : Node
                 Push(false, to); pointer = to; await Frames(1); break;
             }
             case "double": foreach (int i in new[] { 1, 2, 3, 4 }) { var p = new Vector2(float.Parse(a[1]), float.Parse(a[2])); Input.ParseInputEvent(new InputEventMouseButton { Position = p, GlobalPosition = p, ButtonIndex = MouseButton.Left, Pressed = i % 2 == 1, DoubleClick = i == 3 }); await Frames(1); } break;
+            // where: what lies on top and which control has the focus | fits: every word that is cut off, sticks out of the screen or lies over another word
+            case "where": { var f = GetViewport().GuiGetFocusOwner(); GD.Print($"where: {Main.Screen?.GetType().Name}, window {G?.Window?.Title ?? "none"}, busy {G?.Busy}, seat {G?.Seat}, turn {G?.V.Turn}, focus {(f == null ? "none" : $"{f.GetType().Name} \"{(f is Button b ? b.Text == "" ? b.TooltipText.Replace("\n", " / ") : b.Text : f is LineEdit l ? l.Text : "")}\"")}"); break; }
+            case "fits": Fits(string.Join(' ', a.Skip(1))); break;
+            // sizes NAME [FOLDER]: the window takes all sizes one after the other while everything stays open, with "fits" for each, and with a folder three pictures: small, high and wide
+            case "sizes":
+            {
+                foreach (var (w, h) in new[] { (1100, 680), (1280, 720), (1366, 768), (1600, 1200), (1920, 1080), (2560, 1440), (3440, 1440), (3840, 2160) }) { await Do(["size", $"{w}", $"{h}"]); await Frames(4); Fits($"{a[1]} {w}x{h}"); }
+                if (a.Length > 2) foreach (var (w, h) in new[] { (1100, 680), (1200, 900), (1720, 720) }) { await Do(["size", $"{w}", $"{h}"]); RenderingServer.RenderLoopEnabled = true; await Frames(12); await Do(["shot", $"{a[2]}/{a[1]}_{w}.png"]); RenderingServer.RenderLoopEnabled = false; }
+                await Do(["size", "1600", "900"]); break;
+            }
             case "type": foreach (char c in string.Join(' ', a.Skip(1))) { Input.ParseInputEvent(new InputEventKey { Unicode = c, Pressed = true }); await Frames(1); } break;
             case "follow": for (int done = 0; ; await Frames(1)) if (System.IO.File.Exists(a[1])) foreach (var line in System.IO.File.ReadAllLines(a[1]).Skip(done)) { done++; await Run(line); }
             case "wait": await Frames(int.Parse(a[1])); break;
