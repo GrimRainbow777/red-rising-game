@@ -36,7 +36,7 @@ house("bellona",
 house("julii",
     m1=(331, 28, 4, "swept", "bronze", armor(), dict(shape={"cheek-volume": -.5, "head-fat": -.35, "cheek-bones": .3})), m2=(302, 37, 5, "coils", "dark_brown", caped("armor"), dict(beard="stubble")), m3=(303, 49, 3, "slick", "bronze", coat("night"), dict(beard="pointed", shape=AWAKE)),
     m4=(304, 24, 3, "shoulder", "bronze", coat("night"), dict(stubble=.02)), m5=(305, 40, 4, "side_part", "honey", toga(), dict(beard="moustache")), m6=(306, 67, 4, "wreath", "gray_blond", toga(), dict(beard="full")),
-    f1=(311, 34, 4, "braid", "bronze", armor()), f2=(312, 25, 3, "undercut", "honey", armor()), f3=(313, 50, 5, "cropped", "dark_brown", coat("night")),
+    f1=(311, 34, 4, "braid", "bronze", armor()), f2=(312, 25, 3, "undercut", "honey", armor()), f3=(313, 50, 5, "jaw", "dark_brown", coat("night")),
     f4=(314, 28, 3, "long_waves", "bronze", gown()), f5=(315, 38, 5, "chignon", "dark_brown", gown()), f6=(316, 65, 4, "straight", "gray_blond", gown()))
 house("lune",
     m1=(431, 29, 1, "shoulder", "white_gold", armor(), dict(shape={"cheek-volume": -.4, "head-fat": -.3})), m2=(402, 38, 1, "slick", "white_gold", caped("armor")), m3=(403, 53, 0, "side_part", "white", coat("court", medals=True), dict(beard="pointed")),
@@ -91,7 +91,29 @@ one("steward_copper", "copper", True, 23, 72, 1, "wreath", "gray_blond", dict(dr
 one("steward_pink", "pink", False, 812, 24, 0, "half_up", "pink_blond", dict(dress="livery", dress_opt={}), pose=(13, -8, 1, 2))
 
 GROUND = dict(augustus=17, julii=17, gray=14, green=14, blue=13, brown=14, telemanus=14, bellona=12, raa=8, obsidian=10, lune=5, white=2, yellow=3, orange=7, red=8, copper=11, silver=9, violet=8, pink=8)     # how much light the clothes need
-FACE = {}                                                                                      # the choice of the judges, "lune_f4": 3. Who is not here has the face of try 0
+FACE = dict(                                                                                   # the choice of the judges, lune_f4=3. Who is not here has the face of try 0
+    augustus_f1=4, augustus_f2=2, augustus_f3=4, augustus_f4=2, augustus_f5=2, augustus_f6=2, augustus_m1=4, augustus_m3=5, augustus_m5=2, augustus_m6=2,
+    bellona_f2=4, bellona_f3=9, bellona_f4=3, bellona_f5=5, bellona_f6=3, bellona_m1=1, bellona_m2=2, bellona_m4=5, bellona_m5=2,
+    blue_1=2, blue_2=1, blue_3=2, blue_4=3,
+    brown_1=5, brown_2=3, brown_4=1,
+    copper_1=5, copper_4=2,
+    gold_2=2, gold_3=5, gold_4=2,
+    gray_1=5, gray_2=5, gray_4=3,
+    green_1=4, green_2=1, green_3=5, green_4=2,
+    julii_f1=5, julii_f2=2, julii_f3=2, julii_f5=3, julii_f6=3, julii_m1=4, julii_m2=4, julii_m4=1, julii_m5=1, julii_m6=1,
+    lune_f1=5, lune_f2=5, lune_f3=3, lune_f4=3, lune_f6=5, lune_m1=5, lune_m2=2, lune_m3=5, lune_m4=2, lune_m5=3,
+    obsidian_1=5, obsidian_2=1, obsidian_3=2,
+    orange_1=4, orange_2=4, orange_3=1, orange_4=5,
+    pink_1=4, pink_2=4, pink_3=3, pink_4=2,
+    raa_f1=2, raa_f3=3, raa_f4=3, raa_f5=4, raa_f6=1, raa_m1=1, raa_m2=2, raa_m3=3, raa_m4=2, raa_m6=1,
+    red_2=2, red_3=2, red_4=5,
+    silver_1=1, silver_2=1, silver_3=1, silver_4=4,
+    speaker_flamma=1, speaker_harrow=1, speaker_pell=2, speaker_table1=2, speaker_table2=1, speaker_table3=4, speaker_table4=2, speaker_throne=4,
+    steward_copper=2, steward_pink=2,
+    telemanus_f1=2, telemanus_f3=3, telemanus_f4=1, telemanus_f5=1, telemanus_m1=3, telemanus_m3=4, telemanus_m4=4, telemanus_m6=3,
+    violet_1=1, violet_3=2, violet_4=4,
+    white_1=2, white_2=4, white_3=1, white_4=1,
+    yellow_1=5, yellow_3=2)
 def person(key, turn=None):
     """turn: number of a try (name~3), None for the face that was chosen."""
     q = P[key]; c, h, more = q["color"], q["house"], dict(q["more"]); p = people.make(c, q["seed"], q["male"], q["age"], more.pop("house", h), tone=q["skin"]); own = p.house; wear = dict(p.wear)
