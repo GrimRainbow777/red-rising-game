@@ -19,6 +19,7 @@ public partial class Hints : Control
         new("lanes", g => g.V.Turn > 1 && g.V.Worlds.Count() > 1, "The other worlds are open to you. Fleets follow the dotted lanes between them, and they burn helium-3 on the way."),
         new("empty", g => g.V.Turn > 1 && g.V.Mine.Any(r => r.Troops == 0), "One of your provinces has no legions at all, dominus. Somebody will notice."),
         new("throne", g => g.Selected == g.V.Throne && !g.V.IsMine(g.V.Throne), "The seat can only be claimed from here. The walls are high, so bring legions from more than one side."),
+        new("hc", g => g.V.Turn > 1, "The small screen beside End turn is the HC. A click on it opens the whole broadcast, and for a price it says what you want to hear."),
         new("citadel", g => g.Selected == Lore.Citadel && g.V.HomeFleet, "There is a quieter way in, dominus. Praetorians can be courted like anybody else, if your name is good enough."),
         new("triumph", g => g.V.Me.TriumphAt >= 0 && g.V.Turn <= g.V.Me.TriumphUntil && !Balance.Plain(g.V.Me.Id), "A great city is yours, and its people are waiting to see who took it. You can ride through it in Triumph, but look at the mood of the Reds first."),
         new("phobos", g => g.V.IsMine(Lore.Phobos), "Phobos is ours, dominus, and so are its docks. You may take a toll, or close them. The second one makes no friends."),

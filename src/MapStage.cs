@@ -48,6 +48,8 @@ public partial class MapStage : Control
     };
     /// <summary>Where the marker of a province is on this control, or null when it is not on the screen.</summary>
     public Vector2? Where(int region) => marks.FirstOrDefault(m => m.Region == region && m.Vis > .3f) is { } k && face != null && ink > .5f ? k.At - Origin : null;
+    /// <summary>Where a world stands in the sky of the Solar System, or null when the picture shows something else.</summary>
+    public Rect2? Sphere(World world) => Current == null && solar.Planets.Find(p => p.World == world) is { } p ? new Rect2(p.Screen, default).Grow(p.Px) : null;
     /// <summary>True while the camera flies between worlds, or down to a city and back.</summary>
     public bool Flying => trip != null;
     /// <summary>Whether the arrow keys and WASD move the view now.</summary>
