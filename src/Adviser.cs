@@ -48,7 +48,7 @@ public sealed class Adviser(GameScreen game)
     /// <summary>What to answer in a decision. Below 0 there is a word, but none for an answer.</summary>
     public (int Option, Remark Said)? On(Decision d) => Here && Counsel.On(g.V, d) is var (option, text) ? (option, new(Weight.Note, "", text)) : null;
     /// <summary>One line on a rival House.</summary>
-    public Remark? Rival(int seat) => Here ? Hold().Rivals.Where(r => r.Seat == seat && r.Text != "").Select(r => new Remark(r.Weight, "", r.Text)).FirstOrDefault() : null;
+    public Remark? Rival(int seat) => Here ? Hold().Rivals.Where(r => r.Seat == seat && r.Text != "" && !(Alone && r.Weight == Weight.Note)).Select(r => new Remark(r.Weight, "", r.Text)).FirstOrDefault() : null;
     /// <summary>The word on the claim before it is made, and what threatens it most while it stands.</summary>
     public Remark? Claim() => !g.V.Me.Claiming ? Before(new(OrderKind.PressClaim)) : Alerts.FirstOrDefault(a => !a.Handled && a.Matter is Matter.SeatWeak or Matter.LandWeak or Matter.LandLost or Matter.Fleet or Matter.WarOnUs or Matter.Uprising) is { } a ? new(a.Weight, a.Title, a.Text) : null;
     /// <summary>The reform that would help most now, and why.</summary>
@@ -107,9 +107,9 @@ public sealed class Adviser(GameScreen game)
     {
         string? problem = g.Hurdle(p); var price = p.Orders.Aggregate(default(Price), (sum, o) => Balance.PriceOf(g.V.Me, o) is var x ? new(sum.Command + x.Command, sum.Credits + x.Credits, sum.Helium + x.Helium, sum.Influence + x.Influence) : sum); bool odds = !double.IsNaN(p.After);
         var t = new Tile(() => g.Follow(p), $"{Words(p.Text)}\n{Words(p.Why)}{(Odds(p) is var change && change != "" ? "\n" + change : "")}{(p.Instead.Count > 0 ? $"\nInstead of: {string.Join(", ", p.Instead.Select(g.Describe))}" : "")}\nCost: {Kit.CostText(price)}{(problem != null ? "\n!" + problem : "")}", 9, why ? 6 : 3, new(1, 1, 1, .07f)) { Disabled = problem != null };
-        if (problem != null) t.Body.Modulate = new(1, 1, 1, .5f); var row = t.Body.Min(wide, 30).Add(Kit.Row(9)); row.Add(Kit.Icon(Icon(p), 18, Ui.Accent)).Mid(); var cost = Kit.Cost(price); var gain = odds ? Hud.Label((double.IsNaN(p.Before) ? "" : $"{Math.Round(p.Before * 100)} ") + $"→ {WindowParts.Percent(p.After)}", 15, Ui.Good, Ui.CondSemi) : null; float Broad(Control? c) => c == null ? 0 : c.GetCombinedMinimumSize().X + 9; float room = wide - 18 - 18 - 9 - Broad(cost) - Broad(gain);
-        var say = row.Add(Kit.Col(-2)).Grow().Mid(); say.Add(Fold(Hud.Label(Words(p.Text), 15, Ui.Text, Ui.Medium, true), room, 2)); if (why) say.Add(Fold(Hud.Label(Words(p.Why), 14, Ui.Dim, wrap: true), room, 3));
-        if (gain != null) row.Add(gain).Mid(); row.Add(cost).Mid(); return t;
+        if (problem != null) t.Body.Modulate = new(1, 1, 1, .5f); var all = t.Body.Min(wide, 30).Add(Kit.Col(1)).Mid(); var row = all.Add(Kit.Row(9)); row.Add(Kit.Icon(Icon(p), 18, Ui.Accent)).Mid(); var cost = Kit.Cost(price); var gain = odds ? Hud.Label((double.IsNaN(p.Before) ? "" : $"{Math.Round(p.Before * 100)} ") + $"→ {WindowParts.Percent(p.After)}", 15, Ui.Good, Ui.CondSemi) : null; float Broad(Control? c) => c == null ? 0 : c.GetCombinedMinimumSize().X + 9; float room = wide - 18 - 18 - 9 - Broad(cost) - Broad(gain);
+        row.Add(Fold(Hud.Label(Words(p.Text), 15, Ui.Text, Ui.Medium, true), room, 2)).Grow().Mid();
+        if (gain != null) row.Add(gain).Mid(); row.Add(cost).Mid(); if (why) all.Add(Kit.Pad(27, 0, 0, 0)).Add(Fold(Hud.Label(Words(p.Why), 14, Ui.Dim, wrap: true), wide - 18 - 27, 4)); return t;
     }
     /// <summary>What a proposal does to the chance that it is about, or nothing.</summary>
     public static string Odds(Proposal p) => double.IsNaN(p.Before) || double.IsNaN(p.After) ? "" : $"The chance goes from {WindowParts.Percent(p.Before)} to {WindowParts.Percent(p.After)}.";
@@ -121,7 +121,7 @@ public sealed class Adviser(GameScreen game)
     };
     public string Icon(Proposal p) => p.Orders.Count > 0 ? g.IconOf(p.Orders[0]) : "check";
     /// <summary>Words that take a few lines at the most, and tell their height at once.</summary>
-    static Label Fold(Label l, float room, int lines) { (l.CustomMinimumSize, l.Size, l.MaxLinesVisible) = (new(room, 0), new(room, 0), lines); return l; }
+    static Label Fold(Label l, float room, int lines) { (l.CustomMinimumSize, l.Size, l.MaxLinesVisible, l.TextOverrunBehavior) = (new(room, 0), new(room, 0), lines, TextServer.OverrunBehavior.TrimWordEllipsis); return l; }
     /// <summary>A line that never makes its row wider. What does not fit stands in the tooltip.</summary>
     public static Label Trim(Label l, float room) { l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; l.CustomMinimumSize = new(room, 0); return l; }
     public static string Words(string text) => Teach.Speak(Full(text));

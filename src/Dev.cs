@@ -106,7 +106,7 @@ public partial class Dev : Node
             if (scrolls && !seen.Grow(-1).Intersects(at)) continue; if (!scrolls && !seen.Grow(1).Encloses(at)) Say($"sticks out: \"{say}\" {at} of {seen}");
             if (c is Label { TextOverrunBehavior: not TextServer.OverrunBehavior.NoTrimming } t && t.AutowrapMode == TextServer.AutowrapMode.Off && t.GetThemeFont("font").GetStringSize(t.Text, fontSize: t.GetThemeFontSize("font_size")).X > t.Size.X + 1) Say($"cut: \"{say}\" {t.Size.X:0} wide");
             if (c is Label { MaxLinesVisible: > 0 } m && m.GetLineCount() > m.MaxLinesVisible) Say($"lines cut: \"{say}\"");
-            if (c is Label or RichTextLabel) words.Add((c is Label k ? k.GetGlobalTransformWithCanvas() * Ink(k) : at, say, c));
+            if (c is Label or RichTextLabel && (c is Label k ? k.GetGlobalTransformWithCanvas() * Ink(k) : at) is var ink && (!scrolls || ink.Intersects(seen))) words.Add((scrolls ? ink.Intersection(seen) : ink, say, c));
         }
         foreach (var s in Main.FindChildren("*", "ScrollContainer", true, false).OfType<ScrollContainer>().Where(s => s.IsVisibleInTree() && !(G is { } g && (g.Busy || g.Window != null) && g.Get<SidePanel>().IsAncestorOf(s)))) if (s.GetVScrollBar() is var bar && bar.MaxValue > bar.Page + .5) GD.Print($"fits {name}: scrolls {bar.MaxValue - bar.Page:0} of {bar.MaxValue:0}");
         for (int i = 0; i < words.Count; i++) for (int j = i + 1; j < words.Count; j++) if (words[i].At.Grow(-2).Intersects(words[j].At.Grow(-2)) && !words[i].C.IsAncestorOf(words[j].C)) Say($"over each other: \"{words[i].Say}\" {words[i].At} and \"{words[j].Say}\" {words[j].At}");
