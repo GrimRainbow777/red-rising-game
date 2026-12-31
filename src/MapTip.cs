@@ -22,11 +22,11 @@ public partial class MapTip : PanelContainer
         names.Add(Kit.Label(name, 20, Ui.Text, Ui.Title)); if (holder != "") names.Add(Kit.Label(holder, 16, tint, Ui.Semi)); names.Add(Kit.Label(kind, 15, Ui.Dim)); col.Add(Kit.Ticks(5, Ui.Onyx.Alpha(.55f))); return col;
     }
     const float Broad = 310;
-    /// <summary>A sentence that wraps. The height has to be known before the plate looks for a place, so the lines are counted here.</summary>
+    /// <summary>A sentence that wraps. The height has to be known before the plate looks for a place, so the lines are counted here, in the letters of the game: a tooltip that is not on the screen yet has no theme to ask.</summary>
     public static Label Tell(Control col, string text, Color? tint = null)
     {
-        var words = col.Add(Kit.Label(text, 15, tint)); words.AutowrapMode = TextServer.AutowrapMode.WordSmart; words.Grow(); int lines = 0; float used = 0, room = Broad - (col is HBoxContainer ? 26 : 0); var font = words.GetThemeFont("font"); int big = words.GetThemeFontSize("font_size");
-        foreach (string w in text.Split(' ')) { float wide = font.GetStringSize(w + " ", fontSize: big).X; if (lines == 0 || used + wide > room) { lines++; used = 0; } used += wide; }
+        var words = col.Add(Kit.Label(text, 15, tint, Ui.Body)); words.AutowrapMode = TextServer.AutowrapMode.WordSmart; words.Grow(); int lines = 0; float used = 0, room = Broad - (col is HBoxContainer ? 26 : 0); var font = Ui.Body; const int big = 15;
+        foreach (string w in text.Split(' ')) { float wide = font.GetStringSize(w, fontSize: big).X; if (lines == 0 || used + wide > room) { lines++; used = 0; } used += wide + font.GetStringSize(" ", fontSize: big).X; }
         words.CustomMinimumSize = new(room, lines * font.GetHeight(big) + 2); return words;
     }
     static void Line(Control col, string icon, string text, Color? tint = null) { var r = col.Add(Kit.Row(8)); r.Add(Kit.Icon(icon, 18, tint)).SizeFlagsVertical = SizeFlags.ShrinkBegin; Tell(r, text, tint); }

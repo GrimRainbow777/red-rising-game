@@ -19,8 +19,8 @@ public partial class Tile : RichButton
         Paint("normal", lit ? Ui.Silver : rest); Paint("disabled", rest); Paint("hover", lit ? Colors.White : rest.Blend(new(1, 1, 1, .09f))); Paint("pressed", lit ? Ui.Silver.Darkened(.1f) : rest.Blend(new(1, 1, 1, .16f)));
         Body = this.Add(Kit.Pad(x, y, x, y)).Fill(); Body.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled; Body.MinimumSizeChanged += () => CustomMinimumSize = Body.GetCombinedMinimumSize();
     }
-    /// <summary>What is explained by an open card needs no tooltip that lies on top of it.</summary>
-    public override string _GetTooltip(Vector2 atPosition) => Popover.Of(this) ? "" : TooltipText;
+    /// <summary>What is explained by an open card needs no tooltip that lies on top of it. The engine shows nothing at all for words that are only a space, so a ledger needs a sign that nobody sees.</summary>
+    public override string _GetTooltip(Vector2 atPosition) => Popover.Of(this) ? "" : Ledger != null ? "=" : TooltipText;
     public override GodotObject _MakeCustomTooltip(string text) => text == "" ? null! : Ledger is { } l ? RichTip.Etch(l()) : base._MakeCustomTooltip(text);
 }
 
@@ -127,7 +127,8 @@ public static class Hud
         var col = Kit.Col(5); col.CustomMinimumSize = new(300, 0); col.Add(Kit.Label(name, 14, Ui.Text, Ui.Head)); col.Add(Kit.Ticks(4));
         var grid = col.Add(new GridContainer { Columns = 2 }); grid.AddThemeConstantOverride("h_separation", 12); grid.AddThemeConstantOverride("v_separation", 1);
         void Line(string left, Color c, string right, Color d) { var n = grid.Add(Kit.Label(left, 17, c, Ui.CondSemi)).Min(36); n.HorizontalAlignment = HorizontalAlignment.Right; grid.Add(Kit.Label(right, 15, d)); }
-        foreach (var (by, why) in rows.Where(r => Math.Abs(r.By) >= .05)) Line(Signed(by), Shade(by), why, Ui.Dim);
+        // With one digit behind the point, so that whoever adds the lines up gets the same number as the last one.
+        foreach (var (by, why) in rows.Where(r => Math.Abs(r.By) >= .05)) Line($"{(by > 0 ? "+" : "−")}{Math.Abs(by):0.#}", Shade(by), why, Ui.Dim);
         if (total != "") { grid.Add(Kit.Rule(Ui.Line)); grid.Add(Kit.Rule(Ui.Line)).Grow(); Line(total, Ui.Text, "next turn", Ui.Text); }
         foreach (var t in text.Split('\n').Where(t => t != "")) col.Add(Kit.Label(t, 15, Ui.Dim, wrap: true)).Min(300);
         if (problem != null) col.Add(Kit.Label(problem, 15, Ui.Bad, wrap: true)).Min(300);
