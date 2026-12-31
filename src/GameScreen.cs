@@ -269,7 +269,7 @@ public partial class GameScreen : Control
         GetViewport().SetInputAsHandled();
     }
     /// <summary>Unrolls the globe on the screen into a flat map, or rolls it up again.</summary>
-    public void Unroll() { if (Map.Current == null) return; Map.Flat = !Map.Flat; Refresh(); }
+    public void Unroll() { if (!Map.Unrolls) return; Map.Flat = !Map.Flat; Refresh(); }
     /// <summary>One level up: from the city to its world, and from there to the Solar System.</summary>
     public void Rise() { if (inside || Map.Diving >= 0) LeaveCity(); else Map.Up(); }
     /// <summary>Shows a world, or the Solar System. From a city it rises first.</summary>
