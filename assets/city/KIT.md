@@ -211,7 +211,7 @@ Size is width (x), height (y) and depth (z) in meters.
 ### horse
 | Name | Size | Triangles | Far | Surfaces | Owner's color |
 | --- | --- | --- | --- | --- | --- |
-| horse | 0.7 x 2.5 x 2.7 | 28922 |  | horse | yes |
+| horse | 0.7 x 2.5 x 2.7 | 28923 |  | horse | yes |
 
 ### banners
 | Name | Size | Triangles | Far | Surfaces | Owner's color |

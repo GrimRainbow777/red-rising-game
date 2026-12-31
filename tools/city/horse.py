@@ -192,7 +192,8 @@ def body_field():
     add(cone((.120, 1.32, -.60), (.185, 1.02, -.42), .150, .105), .05)
     add(cone((.172, 1.33, -.360), (.178, 1.02, -.345), .080, .072), .07)
     add(ball((.176, .950, -.330), (.056, .070, .060)), .06)                           # the stifle
-    cut(cone((.262, 1.30, -.66), (.238, .98, -.515), .010, .010), .045)              # between the two muscles of the thigh
+    cut(cone((.262, 1.30, -.66), (.252, 1.05, -.547), .010, .004), .045)             # between the two muscles of the thigh; further down it would go through the leg
+    add(ball((.168, .955, -.530), (.040, .070, .050)), .05)
     cut(ball((.31, 1.22, -.225), (.050, .150, .045), turn(-8)), .08)                 # the flank
     add(cone((.180, .955, -.385), (.156, .610, -.678), .100, .040), .06)             # the gaskin
     add(ball((.194, .835, -.455), (.048, .130, .064), turn(42)), .040)
