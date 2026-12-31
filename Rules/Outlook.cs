@@ -81,25 +81,23 @@ public static partial class Outlook
     {
         if (s.Over) return s.Winner == seat ? 1 : 0; if (!s.Houses[seat].Alive) return 0;
         int f = Count, n = s.Houses.Count; Span<double> x = stackalloc double[n * f]; Look(s, x); double mine = 0, all = 0, top = double.MinValue; Span<double> u = stackalloc double[n];
-        for (int i = 0; i < n; i++) { u[i] = !s.Houses[i].Alive ? double.NegativeInfinity : Old ? Line(s, x.Slice(i * f, f)) : Net(x.Slice(i * f, f)); if (u[i] > top) top = u[i]; }
+        for (int i = 0; i < n; i++) { u[i] = !s.Houses[i].Alive ? double.NegativeInfinity : Net(x.Slice(i * f, f)); if (u[i] > top) top = u[i]; }
         for (int i = 0; i < n; i++) { double q = Math.Exp(u[i] - top); all += q; if (i == seat) mine = q; }
         // When the Rising holds almost enough provinces, everybody is about to lose.
         int rebels = 0; foreach (var r in s.Regions) if (r.Owner == Region.Rebels) rebels++; double fear = (double)rebels / Balance.RebelLimit(s.Config); return mine / all * (1 - .6 * fear * fear * fear);
     }
-    /// <summary>For experiments: the simple sum that was learned from finished matches, instead of the net.</summary>
-    public static bool Old;
-    static double Line(GameState s, ReadOnlySpan<double> x)
-    {
-        var w = Weights[(int)s.Config.Map]; double p = (s.Turn - 1.0) / s.Config.Turns, end = Math.Exp(-(s.Config.Turns - s.Turn) / 4.0), sum = 0; for (int k = 0; k < 40; k++) if (x[k] != 0) sum += x[k] * (w[3 * k] + w[3 * k + 1] * p + w[3 * k + 2] * end); return sum;
-    }
-    /// <summary>A small net with one hidden layer. Eight numbers at a time, always in the same order, so that every computer gets the same result.</summary>
+    /// <summary>What Names comes to as one number, to compare with Learned.</summary>
+    public static ulong Stamp() { ulong sum = 14695981039346656037; foreach (char c in string.Join(",", Names)) sum = (sum ^ c) * 1099511628211; return sum; }
+    /// <summary>All numbers are there, and nothing but them: one for each name in the first row, and two more in every cell.</summary>
+    public static bool Fits => Learned == Stamp() && Direct.Length == Count && Cells.All(c => c.Length == Count + 2);
+    /// <summary>A small net with one hidden layer. Eight numbers at a time, and their sums always in the same order.</summary>
     static double Net(ReadOnlySpan<double> x)
     {
         int f = Count, full = (f + 7) & ~7; Span<float> y = stackalloc float[full]; for (int k = 0; k < f; k++) y[k] = (float)x[k]; for (int k = f; k < full; k++) y[k] = 0;
         double sum = 0; for (int k = 0; k < f; k++) sum += Direct[k] * y[k];
         foreach (var cell in Table.Cells)
         {
-            var add = Vector256<float>.Zero; for (int k = 0; k < full; k += 8) add += Vector256.Create<float>(cell.AsSpan(2 + k, 8)) * Vector256.Create<float>(y.Slice(k, 8)); sum += cell[0] * MathF.Tanh(cell[1] + Vector256.Sum(add));
+            var add = Vector256<float>.Zero; for (int k = 0; k < full; k += 8) add += Vector256.Create<float>(cell.AsSpan(2 + k, 8)) * Vector256.Create<float>(y.Slice(k, 8)); var half = add.GetLower() + add.GetUpper(); sum += cell[0] * MathF.Tanh(cell[1] + (half.GetElement(0) + half.GetElement(1) + (half.GetElement(2) + half.GetElement(3))));
         }
         return sum;
     }

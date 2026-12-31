@@ -22,6 +22,6 @@ public static class Fork
         Worlds = Copy(h.Worlds), ClaimTurns = h.ClaimTurns, Claiming = h.Claiming, SeenEvents = Copy(h.SeenEvents),
     };
     // Whoever kneels to a House may become its lancer, and changes from then on.
-    static Decision Of(Decision d) => d.Someone == null ? d : new() { Id = d.Id, Key = d.Key, FromHouse = d.FromHouse, Region = d.Region, Person = d.Person, Other = d.Other, Someone = d.Someone.Copy() };
+    static Decision Of(Decision d) => new() { Id = d.Id, Key = d.Key, FromHouse = d.FromHouse, Region = d.Region, Person = d.Person, Other = d.Other, Someone = d.Someone?.Copy() };
     static List<T> Copy<T>(List<T> x) => x.Count == 0 ? [] : [.. x];
 }

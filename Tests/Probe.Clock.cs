@@ -3,36 +3,56 @@ using RedRising.Rules;
 
 static partial class Probe
 {
-    /// <summary>How long a player would wait for all computer Houses of one turn. The work is kept to some of the processors: on this computer 0-15 are fast ones and 16-27 slow ones, about as fast as an ordinary older PC.</summary>
-    public static void Clock(string maps, Depth d, int threads, int first, int matches)
+    /// <summary>
+    /// How long a player waits for all computer Houses of one turn, and how long the garbage collector stops the whole game meanwhile. The work is kept to some of the processors: give the number of the first one.
+    /// (On the computer where this was written 0 to 15 are fast ones and 16 to 27 slow ones, about as fast as an ordinary older PC.)
+    /// </summary>
+    static void Clock((string Key, MapSize Map, int Turns, int Houses) kind, Depth d, int threads, int first, int matches)
     {
-        if (OperatingSystem.IsWindows()) { long mask = 0; for (int k = 0; k < threads; k++) mask |= 1L << (first < 16 ? first + 2 * k : first + k); Process.GetCurrentProcess().ProcessorAffinity = (nint)mask; } ThreadPool.SetMinThreads(threads, 1);
-        foreach (var (key, map, turns, houses) in new[] { ("m3", MapSize.Mars, 40, 3), ("m4", MapSize.Mars, 40, 4), ("c5", MapSize.Core, 60, 5), ("s6", MapSize.System, 80, 6) }) if (maps.Split(',').Contains(key))
+        if (OperatingSystem.IsWindows()) { long mask = 0; for (int k = 0; k <= threads; k++) mask |= 1L << (first < 16 ? first + 2 * k : first + k); Process.GetCurrentProcess().ProcessorAffinity = (nint)mask; }
+        var all = new List<double>(); var stops = new List<double>(); int houses = kind.Houses, gcs = GC.CollectionCount(0); long bytes = GC.GetTotalAllocatedBytes(), seen = GC.GetGCMemoryInfo(GCKind.Any).Index;
+        for (int m = 0; m < matches; m++)
         {
-            var all = new List<double>(); long bytes = GC.GetTotalAllocatedBytes(); int gcs = GC.CollectionCount(0);
-            for (int m = 0; m < matches; m++)
+            var c = Sim.Config((ulong)(600 + m), kind.Turns, houses, Difficulty.Harsh, kind.Map); var e = Engine.NewMatch(c); var moves = new IReadOnlyList<Order>[houses];
+            while (!e.S.Over)
             {
-                var c = Sim.Config((ulong)(600 + m), turns, houses, Difficulty.Harsh, map); var e = Engine.NewMatch(c); var moves = new IReadOnlyList<Order>[houses];
-                while (!e.S.Over)
-                {
-                    moves[0] = Ai.Decide(e.View(0), c.Seed); var views = Enumerable.Range(1, houses - 1).Select(k => e.View(k)).ToArray(); long t = Stopwatch.GetTimestamp();
-                    Parallel.For(0, views.Length, new ParallelOptions { MaxDegreeOfParallelism = threads }, k => moves[k + 1] = Foresight.Decide(views[k], c.Seed, d with { Threads = threads })); all.Add(Stopwatch.GetElapsedTime(t).TotalMilliseconds); e.Resolve(moves);
-                }
+                moves[0] = Ai.Decide(e.View(0), c.Seed); var views = Enumerable.Range(1, houses - 1).Select(e.View).ToArray(); int next = 0, left = threads; long t = Stopwatch.GetTimestamp();
+                for (int k = 0; k < threads; k++) new Thread(() => { for (int i; (i = Interlocked.Increment(ref next)) < houses;) moves[i] = Foresight.Decide(views[i - 1], c.Seed, d with { Threads = Math.Max(1, threads / (houses - 1)) }); Interlocked.Decrement(ref left); }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
+                // This thread stands for the game, which goes on meanwhile. It notes every stop.
+                while (Volatile.Read(ref left) > 0) { Thread.SpinWait(200); var info = GC.GetGCMemoryInfo(GCKind.Any); if (info.Index != seen) { seen = info.Index; stops.Add(info.PauseDurations[0].TotalMilliseconds); } }
+                all.Add(Stopwatch.GetElapsedTime(t).TotalMilliseconds); e.Resolve(moves);
             }
-            all.Sort(); Console.WriteLine($"{key}: {houses - 1} Houses think together on {threads} threads from processor {first}: {all.Average():0} ms a turn, half below {all[all.Count / 2]:0}, 99% below {all[(int)(all.Count * .99)]:0}, longest {all[^1]:0} [{all.Count} turns, {(GC.GetTotalAllocatedBytes() - bytes) / 1e6 / all.Count:0} MB and {(double)(GC.CollectionCount(0) - gcs) / all.Count:0.0} collections a turn]");
         }
+        double At(List<double> x, double part) => x.Count == 0 ? 0 : x[Math.Min(x.Count - 1, (int)(x.Count * part))]; all.Sort(); stops.Sort(); int n = all.Count;
+        Console.WriteLine($"{kind.Key}: {houses - 1} Houses on {threads} threads from processor {first}: {all.Average():0} ms a turn, 99% below {At(all, .99):0}, longest {all[^1]:0} [{n} turns]; {(GC.GetTotalAllocatedBytes() - bytes) / 1e6 / n:0} MB and {(double)(GC.CollectionCount(0) - gcs) / n:0.0} collections a turn, which stop the game for {stops.Sum() / n:0.0} ms: half below {At(stops, .5):0.00}, 99% below {At(stops, .99):0.0}, longest {At(stops, 1):0.0}");
     }
-    /// <summary>The same position has to get the same answer, however many threads work on it.</summary>
-    public static void Steady(Depth d, int positions)
+
+    /// <summary>What the parts of an imagined turn cost on one thread: positions from whole matches, played on for two turns.</summary>
+    static void Parts((string Key, MapSize Map, int Turns, int Houses) kind)
     {
-        int bad = 0, seen = 0; for (int i = 0; i < positions; i++)
+        var states = new List<GameState>(); for (ulong seed = 1; seed <= 10; seed++) { var e = Even(seed, kind.Turns, kind.Houses, kind.Map); while (!e.S.Over) { if (e.S.Turn % 4 == 1) states.Add(Fork.Of(e.S)); e.Resolve(Quick(e, _ => Leaning.Keen)); } }
+        var sum = new Dictionary<string, (double Us, double Bytes, int N)>(); T Time<T>(string part, Func<T> work) { long b = GC.GetAllocatedBytesForCurrentThread(), t = Stopwatch.GetTimestamp(); var x = work(); double us = Stopwatch.GetElapsedTime(t).TotalMicroseconds; b = GC.GetAllocatedBytesForCurrentThread() - b; var o = sum.GetValueOrDefault(part); sum[part] = (o.Us + us, o.Bytes + b, o.N + 1); return x; }
+        for (int pass = 0; pass < 5; pass++)
         {
-            var (map, t, h) = Mix[i % Mix.Length]; var c = Sim.Config((ulong)(700 + i), t, h, Difficulty.Harsh, map); var e = Engine.NewMatch(c); int stop = 2 + i * 7 % (t / 2); while (!e.S.Over && e.S.Turn < stop) e.Resolve(e.S.Houses.Select(x => (IReadOnlyList<Order>)Ai.Decide(e.View(x.Seat), c.Seed)).ToList()); if (e.S.Over) continue;
-            string before = Save.Write(e.S); var v = e.View(i % h); string One(int n) => string.Join("|", Foresight.Decide(v, c.Seed, d with { Threads = n })); string a = One(1), b = One(4), g = One(7); seen++; if (a != b || a != g) { bad++; Console.WriteLine($"DIFFERENT at {i}: {a}\n  {b}"); } if (Save.Write(e.S) != before) { bad++; Console.WriteLine("The match was changed by thinking."); }
-            // What nobody may know must not matter: other true values behind the same view give the same answer.
-            var s = Save.Read(before); var rng = new Rng(5); foreach (var x in s.Houses) if (x.Seat != i % h) { x.Credits += 300; x.Helium += 77; x.Influence += 50; foreach (var m in x.Moods) m.Loyalty = Math.Clamp(m.Loyalty + rng.Range(-9, 9), 5, 100); foreach (var p in x.Circle) p.Loyalty = 50; }
-            foreach (var r in s.Regions) { var known = v.Regions[r.Id]; if (known.Troops == null) r.Troops += 9; if (known.Rising == null && r.Owner != i % h) r.Rising = 33; } if (string.Join("|", Foresight.Decide(PlayerView.For(s, i % h), c.Seed, d)) is var other && other != a) { bad++; Console.WriteLine($"HIDDEN THINGS MATTER at {i}: {a}\n  {other}"); }
+            sum.Clear(); // the first rounds only warm up
+            foreach (var s in states) for (ulong again = 0; again < 4; again++)
+            {
+                var v = PlayerView.For(s, 0); if (v.Me.Alive) Time("belief", () => Belief.Of(v, again)); var e = Time("fork", () => new Engine(Fork.Of(s), again + 1));
+                for (int k = 0; k < 2 && !e.S.Over; k++) { var all = e.S.Houses.Select(h => { var light = Time("view", () => PlayerView.Light(e.S, h.Seat)); return Time("planner", () => Ai.Decide(light, again, Difficulty.Harsh, Leaning.Keen)); }).ToArray(); Time("resolve", () => { e.Resolve(all); return 0; }); }
+                Time("outlook", () => Outlook.Chance(e.S, 0));
+            }
         }
-        Console.WriteLine($"{seen} positions, {bad} problems");
+        Console.WriteLine($"{kind.Key}: " + string.Join(", ", sum.Select(x => $"{x.Key} {x.Value.Us / x.Value.N:0.0} us {x.Value.Bytes / 1024 / x.Value.N:0.0} KB")));
+    }
+
+    /// <summary>A number over all orders of many matches and their last states.</summary>
+    static void Print(int threads)
+    {
+        ulong sum = 0; Parallel.For(1, 241, On(threads), i =>
+        {
+            var map = (MapSize)(i % 4); ulong own = 17; void Add(string s) { foreach (char c in s) own = own * 1099511628211 + c; } var e = Engine.NewMatch(Sim.Config((ulong)i, i % 7 == 0 ? 20 : 60, Math.Min(Lore.MaxHouses(map), 2 + i % 5), (Difficulty)(i % 3), map, i % 2 == 0));
+            while (!e.S.Over) { var all = Sim.AllAi(e); foreach (var o in all.SelectMany(x => x)) Add(o.ToString()); e.Resolve(all); } Add(Save.Write(e.S)); lock (Mix) sum += own * (ulong)i;
+        });
+        Console.WriteLine($"fingerprint {sum:x}");
     }
 }
