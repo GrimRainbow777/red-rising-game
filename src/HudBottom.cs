@@ -72,7 +72,8 @@ public partial class HudOrders : GamePanel
         // More legions would burn what is missing for the attack.
         else if (home is not { Troops: 0 } && Game.Get<SidePanel>().Thirst() is { } dry) hint = ("helium", Ui.Accent, $"With {Math.Ceiling(dry.Helium):0} helium-3 you could take {Lore.InText(dry.Id)}.", $"You have {Math.Floor(Checker.Left(v, Game.Orders).Helium):0}. More comes every turn.", () => Game.Get<SidePanel>().Aim(dry.Id));
         else if (home is { Troops: 0 }) Bare("Raise legions there first.");
-        else if (Game.Get<SidePanel>().Reach(true) is [var calm, ..]) hint = ("war", Ui.Accent, $"You are strong enough to take {Lore.InText(calm.Id)}.", "Declare war first. You can attack on the same turn.", () => Game.Get<SidePanel>().Aim(calm.Id));
+        else if (Game.Get<SidePanel>().Reach(true).Where(x => Game.Get<SidePanel>().Spares(x.Id)).ToList() is [var calm, ..]) hint = ("war", Ui.Accent, $"You are strong enough to take {Lore.InText(calm.Id)}.", "Declare war first. You can attack on the same turn.", () => Game.Get<SidePanel>().Aim(calm.Id));
+        else if (home != null && Game.Get<SidePanel>().Reach() is [var near, ..]) hint = ("recruit", Ui.Accent, $"With more legions you could take {Lore.InText(near.Id)}.", "One should stay in every province.", () => Game.Get<SidePanel>().Tend(home.Id, true));
         else if (home != null) hint = ("recruit", Ui.Accent, "No attack is safe yet.", "Raise legions first.", () => Game.Get<SidePanel>().Tend(home.Id, true));
         // Whoever cannot pay for three legions often sits on helium-3 without knowing that it is worth something.
         else if (Balance.SellPrice(v.Me) * v.Me.Helium >= 40) hint = ("helium", Ui.Accent, "You are short of credits.", "Luna buys your helium-3. Click here to sell some.", () => Game.Get<HudTop>().Trade());

@@ -103,7 +103,7 @@ public partial class MapStage
         }
         // Push marks that overlap apart. It depends only on where they are, so they glide while the globe turns. The badges of the fleets stay where they are.
         MoorBoxes(); bool flat = surface && Unrolled > 0; float frame = flat ? MapGeo.Smooth(.6f, 1, Unrolled) : 0; var edge = flat ? FlatBox.Grow(-6) : default;
-        int over = lids.Count(x => x.Now.Size.X > 0); float far = 72 + 58 * MapGeo.Ease(lids.Max(x => x.On)), gap = flat ? 2 + 6 * MapGeo.Ease(Unrolled) : 2;   // on the flat map all of them stand side by side, and need a little air between them
+        int over = lids.Count(x => x.Now.Size.X > 0); float far = 72 + 92 * MapGeo.Ease(lids.Max(x => x.On)), gap = flat ? 2 + 6 * MapGeo.Ease(Unrolled) : 2;   // on the flat map all of them stand side by side, and need a little air between them
         for (int round = 0; round < 16; round++)
         {
             foreach (var m in marks) if (!m.Fixed) for (int i = 0; i < moorings.Count; i++) { var (badge, words) = Boxes(m); var all = badge.Merge(words); var way = Inland(i, all.GetCenter().Y) ? new Vector2(Math.Max(0, all.Grow(gap).Intersection(moorings[i]).Size.X), 0) : Apart(all, moorings[i]); if (Walled(i, all, way)) way = new(0, moorings[i].Position.Y - all.End.Y - gap); else if (Sunk(i, all, way)) way = Beside(all, moorings[i]); m.At += way * (m.Vis * .6f); }
