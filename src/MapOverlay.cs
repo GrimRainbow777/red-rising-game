@@ -39,7 +39,7 @@ public partial class MapStage
         bool still = view == lastView && !popping; if (!still || !resting) dirty = true; resting = still; lastView = view; Layer.Pixel = 1 / Math.Max(GetScreenTransform().Scale.X, .1f); brief = Layer.Pixel > 1.3f;
         // The planets of the Solar System always move a little.
         if (!dirty && !(solarView && ink > 0)) return;
-        dirty = false; if (face != null && face == built) { PlaceMarks(); PlaceChips(); } else { marks.Clear(); chips.Clear(); if (solarView) PlaceNames(); }
+        dirty = false; if (face != null && face == built) { PlaceMarks(); PlaceChips(); } else { marks.Clear(); chips.Clear(); if (solarView) PlaceNames(dt); }
         // The layers work in canvas coordinates.
         foreach (var l in layers) { l.Position = -Origin; l.Modulate = new(1, 1, 1, MapGeo.Smooth(0, 1, ink)); l.Visible = ink > 0; if (l.Visible) l.QueueRedraw(); }
         if (ink <= 0) zones.Clear();

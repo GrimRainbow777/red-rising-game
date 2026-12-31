@@ -36,17 +36,19 @@ public partial class MapStage
 
     System.IO.StreamWriter? track;
     /// <summary>Writes where the camera is in every frame, to prove that nothing jumps. An empty name ends the file.</summary>
-    public void Track4Test(string file) { track?.Dispose(); track = file == "" ? null : new(file); track?.WriteLine("clock dt x y z fx fy fz ux uy uz rise zoom cx cy lon lat unroll trip ink hold cover light wx wy wr mx my mr who dragging px py panx pany flight steer give"); }
+    public void Track4Test(string file) { track?.Dispose(); track = file == "" ? null : new(file); track?.WriteLine("clock dt x y z fx fy fz ux uy uz rise zoom cx cy lon lat unroll trip ink hold cover light wx wy wr mx my mr who dragging px py panx pany flight steer give swing tilt offx offz"); }
     void Note4Test(float dt)
     {
 #if DEBUG
         Hold4Test();
 #endif
         if (track == null) return; var b = here.Basis; var c = Current is { } w ? solar.Of(w) : solar.Planets[4]; var m = solar.Of(World.Mars); float near = solar.Planets.Min(p => p.Seen.Length() - p.Radius); if (shroud >= 0 && Below(shroud) is var town) near = Math.Min(near, (here.Origin - town.At).Length() - town.Solid);
-        double[] all = [clock, dt, here.Origin.X, here.Origin.Y, here.Origin.Z, -b.Z.X, -b.Z.Y, -b.Z.Z, b.Y.X, b.Y.Y, b.Y.Z, Math.Log(near), now.Zoom, now.Centre.X, now.Centre.Y, lon.X, lat.X, unroll.X, trip?.T ?? -1, ink, hold, cover.Amount, light, c.Screen.X, c.Screen.Y, c.Px, m.Screen.X, m.Screen.Y, m.Px, Current is { } on ? (int)on : -1, Dragging ? 1 : 0, mouse.X, mouse.Y, panX.X, panY.X, trip?.Length ?? 0, steer.Length(), edge.Lean]; track.WriteLine(string.Join(' ', all.Select(x => x.ToString("G9", System.Globalization.CultureInfo.InvariantCulture))));
+        double[] all = [clock, dt, here.Origin.X, here.Origin.Y, here.Origin.Z, -b.Z.X, -b.Z.Y, -b.Z.Z, b.Y.X, b.Y.Y, b.Y.Z, Math.Log(near), now.Zoom, now.Centre.X, now.Centre.Y, lon.X, lat.X, unroll.X, trip?.T ?? -1, ink, hold, cover.Amount, light, c.Screen.X, c.Screen.Y, c.Px, m.Screen.X, m.Screen.Y, m.Px, Current is { } on ? (int)on : -1, Dragging ? 1 : 0, mouse.X, mouse.Y, panX.X, panY.X, trip?.Length ?? 0, steer.Length(), edge.Lean, swing.X, tilt.X, offX.X, offZ.X]; track.WriteLine(string.Join(' ', all.Select(x => x.ToString("G9", System.Globalization.CultureInfo.InvariantCulture))));
     }
     /// <summary>Turns the globe to a place at once, and zooms.</summary>
     public void Look4Test(float la, float lo, float near) { AimAt(MapGeo.Rad(lo), MapGeo.Rad(la)); lon.Set(lon.To); lat.Set(lat.To); zoom.Set(Math.Log(near)); panX.Set(0); panY.Set(0); framed = -1; other = null; }
+    /// <summary>Shows the Solar System at once from another side: degrees round the Sun and downwards, the zoom, and the place in the middle.</summary>
+    public void Around4Test(float round, float down, float near, float x, float z) { Compose(); Stand(new(MapGeo.Rad(round), MapGeo.Rad(down) - wide.Tilt, Math.Log(near), new(x, z))); }
     /// <summary>The ground under a canvas point, in degrees.</summary>
     public string Under4Test(Vector2 at) => PointAt(at, out var a, out var b) ? $"{a * 180 / Math.PI:0.000} {b * 180 / Math.PI:0.000}" : "sky";
 #if DEBUG
@@ -55,8 +57,8 @@ public partial class MapStage
 
     /// <summary>What the hand holds and how it lies. Slip: how many pixels the thing that was grabbed is away from the pointer in this frame, and Edge: how far the pointer is from the middle of the globe, in radii.</summary>
     public (string Holds, float Slip, float Edge) Hand4Test { get; private set; }
-    public (World? World, double Lon, double Lat, double Zoom, Vector2 Pan, float Flat) View4Test => (Current, Projection.Wrap(lon.X), lat.X, Math.Exp(zoom.X), Pan, Unrolled);
-    public bool Rests4Test => IsVisibleInTree() && trip == null && !aiming && !panning && (!Unrolls || lon.V == 0 && lat.V == 0) && swing.V == 0 && tilt.V == 0 && panX.V == 0 && panY.V == 0 && Math.Abs(zoom.X - zoom.To) < 1e-4 && (unroll.X == unroll.To) && Ready4Test;
+    public (World? World, double Lon, double Lat, double Zoom, Vector2 Pan, float Flat) View4Test => Current == null ? (null, Projection.Wrap(swing.X), tilt.X, Math.Exp(zoom.X), Off, 0) : (Current, Projection.Wrap(lon.X), lat.X, Math.Exp(zoom.X), Pan, Unrolled);
+    public bool Rests4Test => IsVisibleInTree() && trip == null && !aiming && !panning && (!Unrolls || lon.V == 0 && lat.V == 0) && swing.V == 0 && tilt.V == 0 && offX.V == 0 && offZ.V == 0 && panX.V == 0 && panY.V == 0 && Math.Abs(zoom.X - zoom.To) < 1e-4 && (unroll.X == unroll.To) && Ready4Test;
     public (float Length, float T, int Diving) Trip4Test => (trip?.Length ?? 0, trip?.T ?? 1, diving);
     /// <summary>Holds the Solar System at a moment, so that two versions of the game show the same picture, and says where every world stands on it.</summary>
     public string Stop4Test(float t) { Godot.Engine.TimeScale = 0; clock = 100 + t; axis = -1; solar.Stop4Test(t); return ""; }

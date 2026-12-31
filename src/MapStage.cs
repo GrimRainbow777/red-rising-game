@@ -100,16 +100,16 @@ public partial class MapStage : Control
 
     // ------------------------------------------------------------ where to look
 
-    /// <summary>Flies to a world, or out to the Solar System when w is null. For the world on the screen it goes back to the widest view.</summary>
-    public void ShowWorld(World? w, bool instant = false) { Skip(); if (w == Current && diving < 0 && !instant) { other = null; Return(new(lon.To, lat.To)); } else Go(w, instant); }
+    /// <summary>Flies to a world, or out to the Solar System when w is null. For the world on the screen it goes back to the widest view, and for the Solar System to the composed one.</summary>
+    public void ShowWorld(World? w, bool instant = false) { Skip(); if (w == Current && diving < 0 && !instant) { other = null; Return(w == null ? default : new(lon.To, lat.To)); } else Go(w, instant); }
 
     /// <summary>Gives the map to a player. People who share the screen each come back to where they were looking, and never see what the one before them was looking at.</summary>
     public void Watch(int seat, World? start)
     {
         if (watcher == seat) return; Skip(); Keep(); if (watcher >= 0) looks[watcher] = (Current, new(kept)); watcher = seat;
-        var (at, old) = looks.GetValueOrDefault(seat, (start, [])); Go(null, true); kept.Clear(); foreach (var (w, look) in old) kept[w] = look; Go(at, true);
+        var (at, old) = looks.GetValueOrDefault(seat, (start, [])); Go(null, true); kept.Clear(); foreach (var (w, look) in old) kept[w] = look; Stand(kept.GetValueOrDefault(Page(null))); if (at != null) Go(at, true); else Snap();
     }
-    int watcher = -1; readonly Dictionary<int, (World? At, Dictionary<(World World, bool Flat), Stay> Kept)> looks = [];
+    int watcher = -1; readonly Dictionary<int, (World? At, Dictionary<(World? World, bool Flat), Stay> Kept)> looks = [];
 
     /// <summary>Brings a province to the middle of the picture, flying to its world first if needed. Close also moves nearer.</summary>
     public void Focus(int region, bool close = false) { Skip(); Aim(region, close); }
@@ -125,7 +125,7 @@ public partial class MapStage : Control
     /// <summary>The way back up. It begins in the clouds over the province.</summary>
     public void Climb(int region)
     {
-        var w = Lore.Regions[region].World; if (Current != w) Go(w, true); diving = -1; shroud = region; solar.Fit(Sky()); FaceTown(region); lon.Set(lon.To); lat.Set(lat.To); panX.Set(0); panY.Set(0); now = before = Below(region); edge.Clear(); rising = true; Launch(Flight.Pace.Climb);
+        var w = Lore.Regions[region].World; if (Current != w) Go(w, true); diving = -1; shroud = region; Compose(); FaceTown(region); lon.Set(lon.To); lat.Set(lat.To); panX.Set(0); panY.Set(0); now = before = Below(region); edge.Clear(); rising = true; Launch(Flight.Pace.Climb);
         double most = Tilts(zoom.To, Flat ? 1 : 0); AimAt(lon.X, Math.Clamp(lat.X, -most, most)); hover = Hot.None; dirty = true;
     }
     /// <summary>Breaks off a dive, back to the view that it began with, or goes one level up: from a world to the Solar System. Returns false when there is nothing above.</summary>

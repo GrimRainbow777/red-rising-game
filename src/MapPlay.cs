@@ -57,9 +57,9 @@ public partial class MapStage
     {
         Skip(); if (View == null || showcase || !IsVisibleInTree()) { then(); return; }
         var chosen = Choose(what); if (chosen.Count == 0) { then(); return; } foreach (var a in chosen) a.Reels?.Reels[0].Ready();
-        after = then; heard = false; home = Current; homeAt = new(lon.To, lat.To, zoom.To, new((float)panX.To, (float)panY.To)); seized = false; peak = Peak(chosen); unseen = what.Count - chosen.Count; foreach (var a in chosen) program.Enqueue(a);
+        after = then; heard = false; home = Current; homeAt = Here; seized = false; peak = Peak(chosen); unseen = what.Count - chosen.Count; foreach (var a in chosen) program.Enqueue(a);
         foreach (var a in chosen) if (a.Before is { } o) was.TryAdd(a.What.Region, o);
-        hover = Hot.None; LetGo(); if (!Settings.Steady) { framed = -1; if (Pan != default) { panning = true; panX.To = panY.To = 0; } } PaintOwners(); live.Begin(View, chosen.Count); told = -1; NextAct(); travel -= live.Before;   // the camera sets out while the sign of the HC still stands on the screen
+        hover = Hot.None; LetGo(); if (!Settings.Steady) { framed = -1; if (Current == null) Return(default); else if (Pan != default) { panning = true; panX.To = panY.To = 0; } } PaintOwners(); live.Begin(View, chosen.Count); told = -1; NextAct(); travel -= live.Before;   // the camera sets out while the sign of the HC still stands on the screen
     }
     /// <summary>Ends the playback at once and shows how things stand now.</summary>
     public void Skip() { if (Playing) Finish(true); }
@@ -174,7 +174,7 @@ public partial class MapStage
     {
         if (story != null) { story.Stop(cut ? .15f : .5f, !cut); story = null; } EndFilm(cut); var then = after!; var best = peak; after = null; act = null; peak = null; program.Clear(); drops.Clear(); was.Clear(); shake = 0; if (cut) { spreading = -1; turnover = 1; blaze.W = 0; } PaintOwners();
         Unseen = cut ? 0 : unseen; live.End(cut, Small);
-        bool back = cut || best?.World == null, there = Current == home; LetGo(); if (home is { } h && !there) kept[(h, Flat)] = homeAt;
+        bool back = cut || best?.World == null, there = Current == home; LetGo(); if (!there) kept[Page(home)] = homeAt;
         if (!seized)
         {
             if (back && there) Return(homeAt); else if (back) Go(home); else if (best is { Placed: true } && best.What.Kind is not (HappeningKind.WorldTaken or HappeningKind.Fleet) && Current == best.World && !Settings.Steady) Aim(best.What.Region, told: true);

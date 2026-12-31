@@ -69,6 +69,8 @@ public struct Border
     public readonly float Give { get { float t = rest / Memory; return Math.Min(1, over / Notches) * (1 - t * t * (3 - 2 * t)); } }
     /// <summary>The same with the end it belongs to: below 0 at the far one.</summary>
     public readonly float Lean => Give * side;
+    /// <summary>Whether the wheel has been turned against the end a moment ago.</summary>
+    public readonly bool Any => over > 0;
     /// <summary>One more turn of the wheel against the end. True when the way beyond is open.</summary>
     /// <param name="way">1 for nearer and -1 for farther.</param>
     public bool Push(int way, float by, float notches = Notches) { if (way != side) { over = 0; side = way; } over += by; rest = 0; if (over < notches - .01f) return false; Clear(); return true; }

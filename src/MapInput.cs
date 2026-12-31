@@ -19,7 +19,7 @@ public partial class MapStage
             case InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle, Pressed: true } b:
                 GetViewport().GuiReleaseFocus(); if (grip != Grip.None) break; AcceptEvent(); bool twice = b.DoubleClick && b.ButtonIndex == MouseButton.Left;
                 if (twice && clock - went < .6) break;   // the second half of a double click on a world, which is already on its way
-                if (twice && HotAt(mouse) is { Region: >= 0 } h) Enter(h.Region); else Press(b.ButtonIndex); break;
+                var under = twice ? HotAt(mouse) : Hot.None; if (under.Region >= 0) Enter(under.Region); else if (twice && Current == null && !under.Any) ShowWorld(null); else Press(b.ButtonIndex); break;
             case InputEventMouseButton { Pressed: false } b: if (grip == Grip.None || b.ButtonIndex != button) break; if (Release() && b.ButtonIndex == MouseButton.Left) Click(HotAt(mouse)); else Hover(); AcceptEvent(); break;
             case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } b: Wheel(b.ButtonIndex == MouseButton.WheelUp ? 1 : -1, b.Factor > 0 ? b.Factor : 1); AcceptEvent(); break;
             case InputEventMagnifyGesture g: Wheel(g.Factor > 1 ? 1 : -1, Math.Abs(MathF.Log(Math.Max(g.Factor, .1f))) / Notch); AcceptEvent(); break;
@@ -45,7 +45,7 @@ public partial class MapStage
 
     // ------------------------------------------------------------ the wheel
 
-    const float Notch = .157f; Border edge; World? toward; int drift; double deaf = -9;   // one notch in the logarithm of the zoom; the world that the wheel is being turned towards; the turn of the wheel that goes along with the flight; and until when the wheel does nothing after an arrival, so that one fast turn does not run through two places
+    float Notch => Current == null ? .20f : .157f; Border edge; World? toward; Stay whence; int drift; double deaf = -9;   // one notch in the logarithm of the zoom; the world that the wheel is being turned towards, and the Solar System before that began; the turn of the wheel that goes along with the flight; and until when the wheel does nothing after an arrival, so that one fast turn does not run through two places
     void Wheel(int way, float by)
     {
         if (Settings.Backwards) way = -way; by *= Settings.Wheel; if (clock < deaf || diving >= 0 && trip == null) return; if (Playing) seized = true;
@@ -59,9 +59,9 @@ public partial class MapStage
         // The Solar System has no way out, and it leads only to the world under the pointer, at the third notch towards it. A world leads out to the Solar System, and in to the city under the pointer or to the selected one.
         double most = Math.Log(Most), to = zoom.To + way * by * Notch, beyond = way > 0 ? to - most : -to; var goal = Current == null && way > 0 && HotAt(mouse) is { World: { } w, From: null } && Open(w) ? w : (World?)null; int town = -1;
         if (Current != null && way > 0) { town = HotAt(mouse).Region; if (town < 0 && Selected >= 0 && Lore.Regions[Selected].World == Current) town = Selected; }
-        if (goal != toward) { toward = goal; edge.Clear(); } if (goal != null) Preload(goal.Value); else if (beyond <= 1e-6) edge.Clear();
-        if (goal != null ? edge.Push(way, by, Full + 1) : beyond > 1e-6 && edge.Push(way, (float)Math.Min(by, beyond / Notch), !Playing && (way < 0 ? Current != null : town >= 0) ? Full : 1e9f)) { if (goal != null || way < 0) Go(goal); else Visit?.Invoke(town); return; }
-        to = Math.Clamp(to, 0, most); if (Math.Abs(to - zoom.To) < .02) return; Sfx.Play("map_zoom", pitch: way > 0 ? 1.06f : .94f, gap: .07f); zoom.To = to; other = null; if (aiming || panning) { pin = null; return; } framed = -1; pin = mouseIn ? (mouse, Skies(mouse)) : null;
+        if (goal != toward) { toward = goal; edge.Clear(); } if (goal != null && !edge.Any) whence = Here; if (goal != null) Preload(goal.Value); else if (beyond <= 1e-6) edge.Clear();
+        if (goal != null ? edge.Push(way, by, Full + 1) : beyond > 1e-6 && edge.Push(way, (float)Math.Min(by, beyond / Notch), !Playing && (way < 0 ? Current != null : town >= 0) ? Full : 1e9f)) { if (goal != null) { Go(goal); kept[Page(null)] = whence; } else if (way < 0) Go(null); else Visit?.Invoke(town); return; }
+        to = Math.Clamp(to, 0, most); if (Math.Abs(to - zoom.To) < .02) { if (Current == null && way < 0 && Off != default) { panning = true; offX.To = offZ.To = 0; } return; } Sfx.Play("map_zoom", pitch: way > 0 ? 1.06f : .94f, gap: .07f); zoom.To = to; other = null; if (aiming || panning) { pin = null; return; } framed = -1; pin = !mouseIn ? null : Current == null ? (Hub(mouse), true) : (mouse, Skies(mouse));
     }
     const float Full = Border.Notches - .25f;   // a last bit of zoom before the end does not cost a whole notch
 
@@ -110,8 +110,9 @@ public partial class MapStage
             if (PointAt(at, out var la, out var lo)) return new(Ground(la, lo), null);
         }
         if (Current != null && trip == null) return Hot.None;
+        // Of the planets that lie behind each other here, the pointer is on the nearest one. Only beside all of them it counts for a small one that is easy to miss.
         MapSolar.Planet? best = null; float near = 1e9f;
-        foreach (var p in solar.Planets) if (p.World is { } w && w != Current && p.Px > 0) { float d = at.DistanceTo(p.Screen) - Math.Max(p.Px * 1.1f, 14); if (d < 0 && p.Px < near) { near = p.Px; best = p; } }
+        foreach (var p in solar.Planets) if (p.World is { } w && w != Current && p.Px > 0 && at.DistanceTo(p.Screen) is var d && d < Math.Max(p.Px * 1.1f, 14)) { float rank = d < p.Px && !p.Hollow ? p.Seen.Length() - 1e6f : p.Px; if (rank < near) { near = rank; best = p; } }
         if (best is { World: { } on }) return new(-1, on);
         return face == null && Current == null && ink > .5f ? LaneAt(at) : Hot.None;
     }

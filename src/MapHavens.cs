@@ -101,39 +101,50 @@ public partial class MapStage
         {
             float cost = (way > 9 ? way * 15 : way > 7 ? 90 : way * 60) - (way == last && ink > 0 ? 100 : 0); for (int n = 0; n < fleets; n++)
             {
-                var box = BerthBox(p, n, way); foreach (var b in berths) cost += box.Intersection(b).Area * 4; cost += (box.Area - box.Intersection(room).Area + Under(box)) * 8; foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 6; cost += Cover(solar.SunAt, solar.SunPx) * 4; foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * 1.1f + (way > 15 ? 16 : 0)) * 6;   // without a line it must not even come near another planet
+                var box = BerthBox(p, n, way); foreach (var b in berths) cost += box.Intersection(b).Area * 4; cost += Lost(box) * box.Area * 8; foreach (var x in names) cost += box.Grow(6).Intersection(x.Box).Area * 6; cost += Cover(solar.SunAt, solar.SunPx) * 4; foreach (var q in solar.Planets) if (q != p) cost += Cover(q.Screen, q.Px * 1.1f + (way > 15 ? 16 : 0)) * 6; if (way > 15) cost += Cover(p.Screen, p.Px) * 6;   // without a line it must not even come near another planet
                 foreach (var s in sights) if (s.Px > 0) cost += Cover(s.At + new Vector2(0, 14), 36) * 3; float Cover(Vector2 c, float r) { if (!box.Intersects(new Rect2(c - new Vector2(r, r), new(2 * r, 2 * r)))) return 0; int hit = 0; for (int i = 0; i < 24; i++) if (c.DistanceTo(box.Position + new Vector2(i % 8 + .5f, i / 8 + .5f) * box.Size / new Vector2(8, 3)) < r) hit++; return hit * box.Area / 12; }
             }
             if (cost < least && Tangled(p, fleets, way)) cost += 4000; if (cost < least) (least, best) = (cost, way);
         }
         return corner[p.World.Value] = best;
     }
-    /// <summary>True where the line to the fleets would run through a fleet or a planet that has nothing to do with them, or where they would lie on the line of another world: then a fleet seems to be where it is not.</summary>
+    /// <summary>True where the line to the fleets would run through a fleet, a name or a planet that has nothing to do with them, or where they would lie on the line of another world: then a fleet seems to be where it is not.</summary>
     bool Tangled(MapSolar.Planet p, int fleets, int way)
     {
         for (int n = 0; n < fleets; n++) { var box = BerthBox(p, n, way); foreach (var c in cables) if (Cuts(c, box)) return true; } if (way > 15 || Cable(p, fleets, way) is not { } mine) return false;
-        foreach (var b in berths) if (Cuts(mine, b)) return true; foreach (var q in solar.Planets) if (q != p && Geometry2D.GetClosestPointToSegment(q.Screen, mine.From, mine.To).DistanceTo(q.Screen) < q.Px * 1.04f) return true; return false;
+        foreach (var b in berths) if (Cuts(mine, b)) return true; if (Turned) foreach (var x in names) if (Cuts(mine, x.Box)) return true; foreach (var q in solar.Planets) if (q != p && Geometry2D.GetClosestPointToSegment(q.Screen, mine.From, mine.To).DistanceTo(q.Screen) < q.Px * 1.04f) return true; return false;
         static bool Cuts((Vector2 From, Vector2 To) c, Rect2 box) { for (int i = 0; i <= 24; i++) if (box.HasPoint(c.From.Lerp(c.To, i / 24f))) return true; return false; }
     }
-    void FarHavens()
+    readonly Dictionary<World, (Vector2 Slip, float Seen)> lying = [];
+    void FarHavens(float dt)
     {
-        berths.Clear(); cables.Clear(); foreach (var p in solar.Planets)
+        lying.Clear(); berths.Clear(); cables.Clear(); foreach (var p in solar.Planets)
         {
-            if (p.World is not { } w || !Open(w)) continue; var over = FleetsOver(w); if (over.Count == 0) continue; int way = Corner(p, over.Count); if (way < 16 && Cable(p, over.Count, way) is { } cable) cables.Add(cable); for (int i = 0; i < over.Count; i++) berths.Add(BerthBox(p, i, way)); for (int i = 0; i < over.Count; i++) { if (Moving(over[i])) continue; var ships = HomeFleet(over[i]); Squad(ships[..Math.Min(ships.Length, 4)], HavenPaint(over[i]), Berth(p, i, way), 11.5f, .50f * ink, new Vector3(.93f, .16f, .30f), .4f, over[i] + 40); }
+            if (p.World is not { } w || !Open(w)) continue; var over = FleetsOver(w); if (over.Count == 0) continue; int way = Corner(p, over.Count); if (way < 16 && Cable(p, over.Count, way) is { } cable) cables.Add(cable); float seen = 0; for (int i = 0; i < over.Count; i++) { var box = BerthBox(p, i, way); berths.Add(box); seen += MapGeo.Smooth(.2f, .7f, 1 - Lost(box)) / over.Count; }
+            var slip = Slip(100 + (int)w, way * 8 + nameSide.GetValueOrDefault(p), Berth(p, 0, way) - p.Screen, dt); if (seen == 0) continue; lying[w] = (slip, seen); for (int i = 0; i < over.Count; i++)
+            {
+                if (Moving(over[i])) continue; var ships = HomeFleet(over[i]); Squad(ships[..Math.Min(ships.Length, 4)], HavenPaint(over[i]), Berth(p, i, way) + slip, 11.5f, .50f * ink * seen, new Vector3(.93f, .16f, .30f), .4f, over[i] + 40);
+            }
         }
     }
     /// <summary>Where the line from a planet to its fleets runs. Null when they lie so near that it needs none.</summary>
-    (Vector2 From, Vector2 To)? Cable(MapSolar.Planet p, int fleets, int way)
+    (Vector2 From, Vector2 To)? Cable(MapSolar.Planet p, int fleets, int way, Vector2 slip = default)
     {
-        Rect2 all = default; for (int i = 0; i < fleets; i++) { var box = BerthBox(p, i, way); all = i == 0 ? box : all.Merge(box); }
+        Rect2 all = default; for (int i = 0; i < fleets; i++) { var box = BerthBox(p, i, way); all = i == 0 ? box : all.Merge(box); } all.Position += slip;
         var to = p.Screen.Clamp(all.Position, all.End); var d = to - p.Screen; float from = p.Px * (p.World == World.Saturn ? 1.6f : 1.04f) + 4; return d.Length() < from + 8 ? null : (p.Screen + d.Normalized() * from, to);
     }
     /// <summary>A fine line from a planet to its fleets, because other worlds may lie just as near to them.</summary>
-    void Moor(Layer l, MapSolar.Planet p, int fleets, int way)
+    void Moor(Layer l, MapSolar.Planet p, int fleets, int way, Vector2 slip)
     {
-        if (Cable(p, fleets, way) is not var (from, to)) return; if (way < 16) { l.Bar(from, to, 2.6f, Night.Alpha(.5f)); l.Bar(from, to, 1, White.Alpha(.6f)); l.Stamp("disc", from, 2.2f, White.Alpha(.9f)); }   // over its own name nobody has to ask whose fleets they are
-        for (int i = 1; i < fleets; i++) if (way is < 8 or > 9) l.Bar(Badge(p, i - 1, way), Badge(p, i, way), 1, White.Alpha(.6f));   // those that lie together hang on one line
+        if (Cable(p, fleets, way, slip) is not var (from, to)) return; if (way < 16) { l.Bar(from, to, 2.6f, Night.Alpha(.5f)); l.Bar(from, to, 1, White.Alpha(.6f)); l.Stamp("disc", from, 2.2f, White.Alpha(.9f)); }   // over its own name nobody has to ask whose fleets they are
+        for (int i = 1; i < fleets; i++) if (way is < 8 or > 9) l.Bar(Badge(p, i - 1, way) + slip, Badge(p, i, way) + slip, 1, White.Alpha(.6f));   // those that lie together hang on one line
     }
     Vector2 Badge(MapSolar.Planet p, int n, int way) => Berth(p, n, way) + new Vector2((way & 1) * 92 - 46, 3);
-    void DrawFarHavens(Layer l) { foreach (var p in solar.Planets) if (p.World is { } w && Open(w)) { var over = FleetsOver(w); int way = corner.GetValueOrDefault(w); if (over.Count > 0 && !over.All(Moving)) Moor(l, p, over.Count, way); for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) Sign(l, over[i], Badge(p, i, way), 7.5f, 1); } }
+    void DrawFarHavens(Layer l)
+    {
+        foreach (var p in solar.Planets) if (p.World is { } w && lying.TryGetValue(w, out var at))
+        {
+            var over = FleetsOver(w); int way = corner.GetValueOrDefault(w); var from = l.Here; if (!over.All(Moving)) Moor(l, p, over.Count, way, at.Slip); for (int i = 0; i < over.Count; i++) if (!Moving(over[i])) Sign(l, over[i], Badge(p, i, way) + at.Slip, 7.5f, 1); if (at.Seen < 1) l.Fade(from, at.Seen);
+        }
+    }
 }
