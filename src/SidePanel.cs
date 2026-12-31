@@ -69,7 +69,7 @@ public partial class SidePanel : GamePanel
     public bool Marching => march != null;
     void Rebuild(bool moved = false)
     {
-        int y = moved ? 0 : scroll.ScrollVertical; shown = null; pinned = false; head.Clear(); top.Clear(); body.Clear(); last.Clear(); Visible = region >= 0 || V.Mine.Any(); if (!Visible) return;
+        int y = moved ? 0 : scroll.ScrollVertical; shown = lit = null; pinned = false; head.Clear(); top.Clear(); body.Clear(); last.Clear(); Visible = region >= 0 || V.Mine.Any(); if (!Visible) return;
         if (region < 0) Overview(); else Province();
         hold.Visible = body.GetChildCount() > 0; sill.Visible = last.GetChildCount() > 0; lid.AddThemeConstantOverride("margin_bottom", hold.Visible ? 0 : Foot); Fit(); Callable.From(() => { if (!IsInstanceValid(scroll) || !IsInstanceValid(sill)) return; scroll.ScrollVertical = y; if (sill.Visible || shown != null) Settle(shown, moved); }).CallDeferred();
         if (moved) { head.Appear(); top.Appear(); body.Appear(); last.Appear(); }
@@ -77,6 +77,8 @@ public partial class SidePanel : GamePanel
 
     /// <summary>What was just unfolded, or is suggested for a province that was just picked. It has to be seen, even where the list above it is long.</summary>
     Control? shown;
+    /// <summary>The road that was picked. The list has to show it, even where its order stays at the foot.</summary>
+    Control? lit;
     /// <summary>The words about the place, and the province where they had to make room for the order.</summary>
     Control? words; int brief = -1;
     async void Settle(Control? c, bool moved)
@@ -84,6 +86,18 @@ public partial class SidePanel : GamePanel
         // Words that run over several lines know their height only after a frame, and the list its length only after another one.
         async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
         await Frames(1); if (tight && sill.Visible) { full.Add((region, march != null)); sill.Visible = false; foreach (var x in last.GetChildren()) x.Reparent(body, false); Fit(); await Frames(1); } await Frames(1);
+        // A line that would be cut through goes out of sight as a whole, and the few pixels for it are added below the list. What has nothing in it, like the band under a heading, is no line.
+        async Task<float> Whole(float to, float most)
+        {
+            to = body.GetChildren().OfType<Control>().SelectMany(x => x is VBoxContainer ? x.GetChildren().OfType<Control>().Prepend(x) : [x]).Where(x => x is Label || x.GetChildCount() > 0).Select(x => x.GlobalPosition.Y - body.GlobalPosition.Y).Where(y => y >= to && y <= Math.Min(most, to + 36)).DefaultIfEmpty(to).Min();
+            int foot = under.GetThemeConstant("margin_bottom"); float end = body.Size.Y + foot - scroll.Size.Y; if (to > end) { under.AddThemeConstantOverride("margin_bottom", foot + (int)MathF.Ceiling(to - end)); await Frames(2); }
+            return to;
+        }
+        if (sill.Visible)
+        {
+            if (lit is not { } road || !IsInstanceValid(road) || !road.IsInsideTree()) return; float over = road.GlobalPosition.Y - body.GlobalPosition.Y, hides = over + road.Size.Y - scroll.Size.Y; if (hides <= scroll.ScrollVertical) return;
+            hides = await Whole(hides, over); if (IsInstanceValid(road)) CreateTween().TweenProperty(scroll, "scroll_vertical", (int)hides, .16f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out); return;
+        }
         // Of something taller than the list, the lower end counts, because the button is there.
         bool Gone() => c == null || !IsInstanceValid(c) || !c.IsInsideTree() || c != shown || c.GetParent() != body; if (Gone()) return;
         // Nobody should have to look for the button of an attack. The words about the place go first, and only what still does not fit is scrolled.
@@ -91,12 +105,7 @@ public partial class SidePanel : GamePanel
         float Top() => c!.GlobalPosition.Y - body.GlobalPosition.Y; float Low() => Top() + c!.Size.Y + Foot; float top = Top(), low = Low(), at = scroll.ScrollVertical;
         // Where only the empty foot is out of sight, nothing moves, because that would cut the first line.
         float to = low - scroll.Size.Y; if (to <= Foot + 1) to = 0; if (low - top <= scroll.Size.Y) to = Math.Min(top, Math.Max(at, to));
-        // A line that would be cut through goes out of sight as a whole, and the few pixels for it are added below the list.
-        if (to > at)
-        {
-            to = body.GetChildren().OfType<Control>().SelectMany(x => x is VBoxContainer ? x.GetChildren().OfType<Control>().Prepend(x) : [x]).Select(x => x.GlobalPosition.Y - body.GlobalPosition.Y).Where(y => y >= to && y <= Math.Min(top, to + 36)).DefaultIfEmpty(to).Min();
-            int foot = under.GetThemeConstant("margin_bottom"); float most = body.Size.Y + foot - scroll.Size.Y; if (to > most) { under.AddThemeConstantOverride("margin_bottom", foot + (int)MathF.Ceiling(to - most)); await Frames(2); if (Gone()) return; }
-        }
+        if (to > at) { to = await Whole(to, top); if (Gone()) return; }
         if (moved) scroll.ScrollVertical = (int)Math.Max(at, to); else if (to > at + 1) CreateTween().TweenProperty(scroll, "scroll_vertical", (int)to, .16f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
     }
 
@@ -241,8 +250,8 @@ public partial class SidePanel : GamePanel
             foreach (var s in Kit.States) b.AddThemeStyleboxOverride(s, Kit.Shared($"spy {s}", () => Ui.Box(new(1, 1, 1, s switch { "hover" => .14f, "pressed" => .22f, "normal" => .05f, _ => 0 }), 2, s == "hover" ? new(1, 1, 1, .75f) : s == "disabled" ? Ui.Faint : Ui.Line))); b.AddThemeColorOverride("icon_normal_color", Ui.Text);
         }
     }
-    /// <summary>Income with the moods, reforms and quota that this turn's orders lead to, as in the bar at the top.</summary>
-    Income IncomeOf(IEnumerable<RegionView> land) => Balance.IncomeOf(Hud.Ahead(V, planned).Me, land.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), V.Pace);
+    /// <summary>Income with the moods, reforms and quota that this turn's orders lead to, as in the bar at the top. The advice at the foot asks before this panel has seen the new turn, so only the orders of the game count, not the ones shown here.</summary>
+    Income IncomeOf(IEnumerable<RegionView> land) => Balance.IncomeOf(Hud.Ahead(V, Game.Orders).Me, land.Select(r => (r.Id, r.Mines, r.Markets, r.Troops ?? 0)), V.Pace);
     /// <summary>Extra strength of the defenders, as far as the player can know, the same as in Balance.Forecast.</summary>
     double Stand(RegionView r) => r.Owner == V.Seat ? Balance.LastStand(V.Mine.Count()) * Balance.HomeGround(V.Me.Id) : Balance.KnownDefense(V, r);
     static Color Heat(double rising) => rising >= Balance.UprisingFrom ? Ui.Bad : rising >= Balance.CrackdownFrom ? Ui.Warn : Ui.Good;

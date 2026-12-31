@@ -30,7 +30,9 @@ public partial class HudGoal : GamePanel
     // ------------------------------------------------------------ the line and the plate
 
     static readonly StyleBoxEmpty none = new();
-    Tile Make(Container row, int air) => sign = row.Add(new Tile(() => { if (Game.V.Over) Dialogs.End(Game); else ways = Popover.Toggle(ways, Game, 800, () => IsInstanceValid(sign) ? sign : null, Ways); }, "", air, 0)).Mid();
+    Tile Make(Container row, int air) => sign = row.Add(new Tile(() => { if (Game.V.Over) Dialogs.End(Game); else Open(); }, "", air, 0)).Mid();
+    /// <summary>Shows every way this match can end, or hides them again.</summary>
+    public void Open() => ways = Popover.Toggle(ways, Game, 800, () => IsInstanceValid(sign) ? sign : null, Ways);
     /// <summary>Words that stand free between two hairlines. They light up under the pointer.</summary>
     Container Free(Container row, Color? line = null, int air = 64)
     {

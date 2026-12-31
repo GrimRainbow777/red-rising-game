@@ -17,6 +17,8 @@ public abstract class Reel
     public abstract void Begin(Node host);
     public abstract void Show(float t);
     public abstract void End();
+    /// <summary>What it is made of, for FilmWarm.</summary>
+    public virtual FilmWarm.Kind Made => FilmWarm.Kind.Hall;
     /// <summary>A color that lies over the whole picture for a moment.</summary>
     public virtual Color Veil => default;
     /// <summary>What stands below the picture: a few words of title, and a sentence.</summary>
@@ -33,14 +35,14 @@ public abstract class Reel
 public sealed class Brisk(Reel whole, float pace, float from = 0) : Reel
 {
     public override float Length => (whole.Length - from) / pace; float Then(float t) => from + t * pace;
-    public override bool Ready() => whole.Ready(); public override void Begin(Node host) => whole.Begin(host); public override void Show(float t) => whole.Show(Then(t)); public override void End() => whole.End();
+    public override bool Ready() => whole.Ready(); public override void Begin(Node host) => whole.Begin(host); public override void Show(float t) => whole.Show(Then(t)); public override void End() => whole.End(); public override FilmWarm.Kind Made => whole.Made;
     public override Color Veil => whole.Veil; public override (string, string) Words(float t) => whole.Words(Then(t)); public override int Where => whole.Where; public override (Paint?, Paint?) Sides => whole.Sides; public override void Draw(FilmFrame f, float t) => whole.Draw(f, Then(t));
 }
 
 /// <summary>A piece of War: a battle between fleets, an Iron Rain, or the gathering of the fleet before it.</summary>
 public sealed class WarReel(War.Cast cast, string head = "", string text = "") : Reel
 {
-    War? war; public override float Length => War.Length(cast); public override bool Ready() => War.Prepare(cast);
+    War? war; public override float Length => War.Length(cast); public override bool Ready() => War.Prepare(cast); public override FilmWarm.Kind Made => FilmWarm.Kind.War;
     public override void Begin(Node host) { host.AddChild(war = new War()); war.Begin(cast); }
     public override void Show(float t) => war!.Show(t);
     public override void End() { war?.End(); war?.QueueFree(); war = null; }
