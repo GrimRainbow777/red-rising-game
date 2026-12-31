@@ -14,6 +14,9 @@ public sealed record RivalView(int Seat, HouseId Id, bool Alive, bool Human, dou
     public bool Feud => Heat >= Balance.BloodFeud;
 }
 
+/// <summary>A war or a truce between two other Houses. Both are announced to everybody, and so is the turn until which a truce holds.</summary>
+public sealed record Pact(int A, int B, Relation Relation, int Ends);
+
 /// <summary>
 /// Exactly what one player is allowed to know. The screen and the computer opponents only ever get this,
 /// so a multiplayer host can send it to a client without leaking rival plans or the hidden Rising.
@@ -26,6 +29,8 @@ public sealed class PlayerView
     public required House Me { get; init; }
     public required IReadOnlyList<RegionView> Regions { get; init; }
     public required IReadOnlyList<RivalView> Rivals { get; init; }
+    /// <summary>All wars and truces between two living rivals.</summary>
+    public IReadOnlyList<Pact> Pacts { get; init; } = [];
     public required bool RisingPublic { get; init; }
     public required int RebelRegions { get; init; }
     public required int RebelLimit { get; init; }
@@ -88,7 +93,7 @@ public sealed class PlayerView
             h.Heat(o.Seat), o.Seat < h.Feuds.Length ? h.Feuds[o.Seat].Why : "", [.. s.Houses.Where(x => x.Alive && o.Heat(x.Seat) >= Balance.BloodFeud).Select(x => x.Seat)], o.Broken.Count(x => x == seat))).ToList();
         return new PlayerView
         {
-            Turn = s.Turn, Turns = s.Config.Turns, Pace = Balance.Pace(s.Config), Me = Copy(h, RealmOf(s, seat)), Regions = regions, Rivals = rivals,
+            Turn = s.Turn, Turns = s.Config.Turns, Pace = Balance.Pace(s.Config), Me = Copy(h, RealmOf(s, seat)), Regions = regions, Rivals = rivals, Pacts = [.. from a in s.Houses where a.Alive && a.Seat != seat from b in s.Houses where b.Alive && b.Seat > a.Seat && b.Seat != seat && a.Relations[b.Seat] != Relation.Peace select new Pact(a.Seat, b.Seat, a.Relations[b.Seat], a.Relations[b.Seat] == Relation.Truce ? a.TruceEnds[b.Seat] : 0)],
             RisingPublic = s.RisingPublic, RebelRegions = s.Regions.Count(r => r.Owner == Region.Rebels), RebelLimit = Balance.RebelLimit(s.Config),
             ClaimRegions = Balance.ClaimRegions(s.Config), ClaimHold = Balance.ClaimHold(s.Config, s.Scepter == seat), Scepter = s.Scepter, BaseStands = s.Base >= 0, Rumor = s.Base >= 0 ? s.Rumor : 0, DockRule = s.DockRule, TruthTold = s.TruthTold, Outcome = s.Outcome, Winner = s.Winner,
             Happenings = [.. s.Happenings.Where(x => x.Only < 0 || x.Only == seat)], History = [.. s.History], Difficulty = s.Config.Difficulty, Map = s.Config.Map, Salt = Engine.Salt(s.Config.Seed),
