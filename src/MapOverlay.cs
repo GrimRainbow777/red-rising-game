@@ -100,7 +100,7 @@ public partial class MapStage
             {
                 // At the foot of the globe a mark lifts its words out of the panels, unless the camera is so close that its land lies far below them.
                 float need = m.Spot.Y + m.Low * Size01(m) - room.End.Y - 4; if (need > 0) m.At.Y = Math.Min(m.At.Y, m.Spot.Y - need * MapGeo.Smooth(64, 40, need) * MapGeo.Smooth(.3f, 0, Unrolled));
-                m.At = m.Spot + (m.At - m.Spot).LimitLength(far); if (!flat) continue; float k = Size01(m); var first = edge.Position + new Vector2(m.Half, m.Top) * k; m.At = m.At.Lerp(m.At.Clamp(first, (edge.End - new Vector2(m.Half, m.Low) * k).Max(first)), frame); }   // while it unrolls the map can be smaller than a mark
+                m.At = m.Spot + (m.At - m.Spot).LimitLength(far); if (!flat) continue; float k = Size01(m); var low = edge.Position + new Vector2(m.Half, m.Top) * k; m.At = m.At.Lerp(m.At.Clamp(low, low.Max(edge.End - new Vector2(m.Half, m.Low) * k)), frame); }   // a map that the camera leaves gets smaller than a mark
         }
         // The shortest way for the first box out of the second one. Sideways is a little better than up or down, because land lies beside land.
         static Vector2 Apart(Rect2 a, Rect2 b)

@@ -46,13 +46,13 @@ public partial class HudWorlds : GamePanel
         var v = Game.V; var info = Lore.Of(w); var land = v.On(w).ToList(); int mine = land.Count(r => r.Owner == v.Seat); var threats = Threats(land).ToList(); var prey = Prey(w); bool throne = Lore.Regions[v.Throne].World == w;
         string held = mine == 0 ? $"You hold none of its {land.Count} provinces." : mine == land.Count ? $"All {land.Count} provinces are yours. {info.BonusText}" : $"You hold {mine} of {land.Count} provinces.";
         var others = land.Where(r => r.Owner != v.Seat).GroupBy(r => r.Owner).OrderByDescending(g => g.Count()).Select(g => $"{(g.Key == Region.Minor ? "minor Houses" : g.Key == Region.Rebels ? "the Rising" : Game.HouseName(g.Key))} {g.Count()}").ToList();
-        string tip = $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\n{GameScreen.Upper(v.Prize)} can only be claimed from {Lore.InText(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w)) + (Hud.Orbit(v, w) is { } fleets ? "\n" + fleets : "") + $"{(prey.Count > 0 ? $"\nYou could take {Few(prey)} this turn." : "")}\nKey: {(int)w + 1}{string.Concat(threats.Select(x => "\n!" + x))}";
+        string tip = $"{info.Name}\n{held}" + (others.Count > 0 ? $"\nOthers: {string.Join(", ", others)}." : "") + (throne ? $"\n{GameScreen.Upper(v.Prize)} can only be claimed from {Lore.InText(v.Throne)}." : "") + (mine == land.Count ? "" : "\n" + Hud.Whole(w)) + (Hud.Orbit(v, w) is { } fleets ? "\n" + fleets : "") + $"{(prey.Count > 0 ? $"\nYou could take {Few(prey)} this turn." : "")}\nKey: {Hud.KeyOf(Game.V, w)}{string.Concat(threats.Select(x => "\n!" + x))}";
         var p = new Planet(w, Short(w), on, mine > 0, v.Worlds.Skip(1).Any() ? [.. Sorted(v, land).Select(r => Game.Map.OwnerColor(r.Owner))] : [], () => Game.Map.ShowWorld(w), tip); List<Mark> marks = [];
         if (throne) marks.Add(new("citadel", Ui.Silver)); if (v.Worlds.Skip(1).Any() && v.Me.Orbit == w && v.Me.Alive) marks.Add(new("ship", Ui.Accent)); if (prey.Count > 0) marks.Add(new("attack", Ui.Text)); if (threats.Count > 0) { var k = new Mark("warning", Ui.Bad); marks.Add(k); if (seen.Add((v.Turn, v.Seat, w))) k.Beat(); }
         p.Marks = marks; p.Ledger = () =>
         {
             var col = MapTip.About(v, w); if (throne) MapTip.Tell(col, $"{GameScreen.Upper(v.Prize)} can only be claimed from {Lore.InText(v.Throne)}."); if (prey.Count > 0) MapTip.Tell(col, $"You could take {Few(prey)} this turn.");
-            foreach (string x in threats) MapTip.Tell(col, x, Ui.Bad); var foot = col.Add(Kit.Row(8)); foot.Add(Kit.Label("Key", 14, Ui.Dim)); foot.Add(Kit.Label($"{(int)w + 1}", 16, Ui.Text, Ui.CondBold)); return col;
+            foreach (string x in threats) MapTip.Tell(col, x, Ui.Bad); var foot = col.Add(Kit.Row(8)); foot.Add(Kit.Label("Key", 14, Ui.Dim)); foot.Add(Kit.Label($"{Hud.KeyOf(Game.V, w)}", 16, Ui.Text, Ui.CondBold)); return col;
         };
         return p;
     }

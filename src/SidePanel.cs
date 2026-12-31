@@ -71,7 +71,7 @@ public partial class SidePanel : GamePanel
     {
         int y = moved ? 0 : scroll.ScrollVertical; shown = null; pinned = false; head.Clear(); top.Clear(); body.Clear(); last.Clear(); Visible = region >= 0 || V.Mine.Any(); if (!Visible) return;
         if (region < 0) Overview(); else Province();
-        hold.Visible = body.GetChildCount() > 0; sill.Visible = last.GetChildCount() > 0; lid.AddThemeConstantOverride("margin_bottom", hold.Visible ? 0 : Foot); Fit(); Callable.From(() => { if (IsInstanceValid(scroll)) scroll.ScrollVertical = y; if (sill.Visible || shown != null && !moved) Settle(moved ? null : shown); }).CallDeferred();
+        hold.Visible = body.GetChildCount() > 0; sill.Visible = last.GetChildCount() > 0; lid.AddThemeConstantOverride("margin_bottom", hold.Visible ? 0 : Foot); Fit(); Callable.From(() => { if (!IsInstanceValid(scroll) || !IsInstanceValid(sill)) return; scroll.ScrollVertical = y; if (sill.Visible || shown != null && !moved) Settle(moved ? null : shown); }).CallDeferred();
         if (moved) { head.Appear(); top.Appear(); body.Appear(); last.Appear(); }
     }
 

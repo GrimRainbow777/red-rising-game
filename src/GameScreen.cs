@@ -262,7 +262,7 @@ public partial class GameScreen : Control
         else if (k.Keycode == Key.Home && Capital >= 0) Select(Capital, true);
         else if (k.Keycode == Key.M && !inside) Unroll();
         else if (k.Keycode is Key.Key0 or Key.Kp0) Visit(null);
-        else if (k.Keycode >= Key.Key1 && k.Keycode <= Key.Key8) { var w = (World)(k.Keycode - Key.Key1); if (V.Worlds.Contains(w)) Visit(w); }
+        else if (k.Keycode is >= Key.Key1 and <= Key.Key8 or >= Key.Kp1 and <= Key.Kp8) { int n = (int)(k.Keycode - (k.Keycode >= Key.Kp1 ? Key.Kp1 : Key.Key1)) + 1; foreach (var w in V.Worlds) if (Hud.KeyOf(V, w) == n) { Visit(w); break; } }
         else if (k.Keycode is Key.Q or Key.E or Key.Tab) Next(k.Keycode == Key.Q || k.ShiftPressed ? -1 : 1);
         else if (WindowFor(k.Keycode) is { } w) Toggle(w);
         else return;

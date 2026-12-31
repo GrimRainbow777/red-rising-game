@@ -16,7 +16,7 @@ public partial class HudPath : GamePanel
         if (shown == (here, region, city, dive, Game.Seat)) return; shown = (here, region, city, dive, Game.Seat); this.Clear();
         AddThemeStyleboxOverride("panel", Kit.Shared("path", () => Kit.Glass(0))); var row = this.Add(Kit.Pad(5, 0, 5, 0)).Add(Kit.Row(1)).Min(0, GameScreen.PathHeight - 2);
         Step(row, "solar", "Solar System", here == null, () => Game.Visit(null), "The Solar System\nAll worlds of this match and the lanes between them.\nKey: 0"); if (here is not { } w) return;
-        Next(row); Step(row, null, Lore.Of(w).Name, region < 0, () => Game.Visit(w), $"{Lore.Of(w).Name}\nBack to the whole world.\nKey: {(int)w + 1}"); if (region < 0) return;
+        Next(row); Step(row, null, Lore.Of(w).Name, region < 0, () => Game.Visit(w), $"{Lore.Of(w).Name}\nBack to the whole world.\nKey: {Hud.KeyOf(Game.V, w)}"); if (region < 0) return;
         bool down = city >= 0 || dive >= 0; Next(row); Step(row, "city", GameScreen.Place(region), down, () => Game.EnterCity(region), $"Visit\nFly down and see {Lore.InText(region)} from close by.\nKey: V");
     }
     static void Next(Container row) => row.Add(new Wedge()).Mid();

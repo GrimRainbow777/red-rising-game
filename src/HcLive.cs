@@ -104,7 +104,7 @@ public partial class HcLive : Control
     void Turn()
     {
         if (next is not { } n) return; next = null; now = n; said = ""; bar = 0; var (h, s) = n; var before = channel; if (!taken && signal == Signal.Stolen && (Steals(h) || !v!.Happenings.Any(Steals))) { taken = true; cut = Breaking; Run(); }
-        channel = taken ? Channel.Net : s.Channel; if (channel != before || first || step == 0) sworn = 0; place = h.Region >= 0 ? $"{Lore.Regions[h.Region].Name}, {Lore.Of(Lore.Regions[h.Region].World).Name}" : ""; wanted = h.Only >= 0 || signal == Signal.Black ? Form.Own : Form.Live;
+        channel = taken ? Channel.Net : s.Channel; if (channel != before || first || step == 0) sworn = 0; place = h.Region >= 0 ? Hc.Place(s with { Region = h.Region, Key = h.Kind.ToString() }) : ""; wanted = h.Only >= 0 || signal == Signal.Black ? Form.Own : Form.Live;
         Roll(); if (!film) Speak(); else { Quiet(); note.Leave(); } Look();
     }
     string shot = ""; float grown, sworn; bool saying;

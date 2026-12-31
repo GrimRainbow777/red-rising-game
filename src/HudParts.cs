@@ -75,6 +75,8 @@ public static class Hud
 
     /// <summary>The worlds in their true order, from the Sun outward, as every chart shows them.</summary>
     public static readonly World[] Chart = [World.Mercury, World.Venus, World.Earth, World.Luna, World.Mars, World.Belt, World.Jupiter, World.Saturn];
+    /// <summary>The number key that leads to a world: the first world on the chart has 1, and so on.</summary>
+    public static int KeyOf(PlayerView v, World w) => Chart.Where(v.Worlds.Contains).ToList().IndexOf(w) + 1;
     /// <summary>The letter of a key in a small frame.</summary>
     public static Control Key(string key, Color? ink = null)
     {
