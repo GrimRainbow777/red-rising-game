@@ -141,7 +141,7 @@ public partial class HcScreen : Control
 #if DEBUG
     [System.Runtime.InteropServices.DllImport("libc", EntryPoint = "clock_gettime")] static extern int Now4Test(int which, long[] time);
     /// <summary>The time that this thread has really worked, in milliseconds, whatever else the machine does.</summary>
-    public static double At() { var t = new long[2]; Now4Test(3, t); return t[0] * 1e3 + t[1] / 1e6; }
+    public static double At() { if (!OperatingSystem.IsLinux()) return System.Diagnostics.Stopwatch.GetElapsedTime(0).TotalMilliseconds; var t = new long[2]; Now4Test(3, t); return t[0] * 1e3 + t[1] / 1e6; }
     public string Cpu4Test()
     {
         string all = ""; void Of(string name, Action a) { double t = At(); a(); double one = At() - t; t = At(); a(); all += $"{name} {one:0.0}/{At() - t:0.0} ms, "; }

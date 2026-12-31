@@ -115,7 +115,7 @@ public sealed class CircleWindow : GameWindow
     void Raise(Container c, Person p, Office to, string title = "")
     {
         var old = V.Me.Holder(to); var order = new Order(OrderKind.Appoint) { Person = p.Id, Office = to }; double loss = old?.Feels(Balance.BenchedMood(old, to)) ?? 0;
-        string tip = old == null ? $"{p.Name} takes the empty office." : $"{p.Name} takes the office, and {old.Name} becomes the lancer in waiting."; if (to == Office.Imperator) tip += $"\nTroop strength goes from {Percent(Balance.TroopQuality(V.Me))} to {Percent(Balance.TroopQuality(Hud.Ahead(V, [order]).Me))}.";
+        string tip = V.Me.Circle.Find(x => x.Office == to && x.GuestOf >= 0) is { } away ? $"{away.Name} holds this office and lives with another House." : old == null ? $"{p.Name} takes the empty office." : $"{p.Name} takes the office, and {old.Name} becomes the lancer in waiting."; if (to == Office.Imperator) tip += $"\nTroop strength goes from {Percent(Balance.TroopQuality(V.Me))} to {Percent(Balance.TroopQuality(Hud.Ahead(V, [order]).Me))}.";
         c.Add(Game.Slim(IconOf(to), title == "" ? $"Make {to}" : title, Moods(p.Feels(Balance.RaisedMood), old, loss), order, tip, room));
     }
 

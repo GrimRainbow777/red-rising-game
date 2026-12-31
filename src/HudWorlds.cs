@@ -114,7 +114,7 @@ public partial class HudWorlds : GamePanel
             if (w == World.Belt) { var dice = new Random(4); for (int i = 0; i < 46; i++) { float y = (dice.NextSingle() * 2 - 1) * 23, far = (dice.NextSingle() + dice.NextSingle() - 1) * 13 + y * y * .012f; DrawCircle(at + new Vector2(far, y), .5f + dice.NextSingle() * .9f, new(.86f, .84f, .80f, .25f + dice.NextSingle() * .5f), true, -1, true); } r = 13; }
             if (on || hot) DrawArc(at, r, 0, Mathf.Tau, 64, on ? Ui.Accent : new(1, 1, 1, .7f), on ? 2 : 1.2f, true);
             float wide = Ui.Head.GetStringSize(name, fontSize: Lettering).X; DrawString(Ui.Head, new(MathF.Round(x - wide / 2), Names), name, fontSize: Lettering, modulate: on || hot ? Ui.Text : mine ? new("c9cbcf") : new("93969d"));
-            float step = Math.Clamp(MathF.Floor((Size.X - 8) / Math.Max(1, owners.Count)), 3, 5), left = MathF.Round(x - (step * owners.Count - 1) / 2); for (int i = 0; i < owners.Count; i++) DrawRect(new Rect2(left + i * step, Ticks, step - 1, 5), owners[i]);
+            float step = Math.Clamp(MathF.Floor((Size.X - 8) / Math.Max(1, owners.Count)), 3, 5), left = MathF.Round(x - (step * owners.Count - 1) / 2); for (int i = 0; i < owners.Count; i++) DrawRect(new Rect2(left + i * step, Ticks, step - Ui.Hair, 5), owners[i]);
         }
     }
 
