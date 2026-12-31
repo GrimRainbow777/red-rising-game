@@ -12,11 +12,12 @@ public struct Hand
     static double Tilted(double r) { double a = Math.Atan(r * MapGeo.LimbScale); return Math.Asin(Math.Min(1, MapGeo.Away * Math.Sin(a))) - a; }
     /// <summary>The angle between the middle of the globe and a point that is so many radii away from it. Up to near the edge that is the true view, and from there on it only grows as fast as the hand moves.</summary>
     static double Bow(double r) { double x = r - Edge; return x <= 0 ? Tilted(r) : Math.Min(Behind, Rim + x + (Fast - 1) * Wide * (1 - Math.Exp(-x / Wide))); }
-    static (double X, double Y, double Z) On(Vector2 q) { double r = Math.Max(q.Length(), 1e-7), t = Bow(r), s = Math.Sin(t) / r; return (q.X * s, -q.Y * s, Math.Cos(t)); }
+    readonly (double X, double Y, double Z) On(Vector2 q) { double r = Math.Max(q.Length(), 1e-7), t = strict ? Tilted(r) : Bow(r), s = Math.Sin(t) / r; return (q.X * s, -q.Y * s, Math.Cos(t)); }
     static double Smooth(double a, double b, double x) { x = Math.Clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
 
-    Vector2 was; double la, lo;   // the pointer, and the ground below it
-    public void Take(Vector2 q, double lon, double lat) { was = q; var v = On(q); double c = Math.Cos(lat), s = Math.Sin(lat); la = Math.Asin(Math.Clamp(v.Y * c + v.Z * s, -1, 1)); lo = lon + Math.Atan2(v.X, -v.Y * s + v.Z * c); }
+    Vector2 was; double la, lo; bool strict;   // the pointer, the ground below it, and whether that is the true ground also at the very edge
+    /// <param name="strict">For the wheel, which brings the ground away from the edge of the disc. There is no hand that could leave it, so nothing has to be soft.</param>
+    public void Take(Vector2 q, double lon, double lat, bool strict = false) { this.strict = strict; was = q; var v = On(q); double c = Math.Cos(lat), s = Math.Sin(lat); la = Math.Asin(Math.Clamp(v.Y * c + v.Z * s, -1, 1)); lo = lon + Math.Atan2(v.X, -v.Y * s + v.Z * c); }
     /// <summary>Turns the globe so that the ground comes back under the pointer. Near a pole and at the limit it slips instead of racing. True as long as it holds exactly.</summary>
     /// <param name="most">How far north or south the globe may be turned.</param>
     public bool Pull(Vector2 q, ref double lon, ref double lat, double most)
@@ -25,10 +26,10 @@ public struct Hand
         double a = Math.Asin(Math.Clamp(side, -1, 1)), here = Projection.Wrap(lo - lon); if (Math.Abs(Projection.Wrap(Math.PI - a - here)) < Math.Abs(Projection.Wrap(a - here))) a = Math.PI - a;
         double dlon = Projection.Wrap(lo - a - lon), dlat = Projection.Wrap(Math.Atan2(Math.Sin(la), cos * Math.Cos(a)) - Math.Atan2(v.Y, v.Z) - lat);
         // Where the ground cannot follow, near a pole, the globe turns like a plain ball instead.
-        double free = Math.Max(Smooth(MapGeo.Rad(58), MapGeo.Rad(70), Math.Abs(la)), Smooth(.80, .98, Math.Abs(side))), k = (Per(q) + Per(was)) / 2;
+        double free = Math.Max(Smooth(MapGeo.Rad(58), MapGeo.Rad(70), Math.Abs(la)), strict ? Smooth(.96, 1, Math.Abs(side)) : Smooth(.80, .98, Math.Abs(side))), k = (Per(q) + Per(was)) / 2;
         dlon += (-(q.X - was.X) * k / Math.Max(Math.Cos(lat), .45) - dlon) * free; dlat += ((q.Y - was.Y) * k - dlat) * free;
         double l1 = Math.Clamp(dlon, -2.4 * step, 2.4 * step), l2 = Math.Clamp(dlat, -1.4 * step, 1.4 * step); bool holds = free == 0 && l1 == dlon && l2 == dlat; if (l2 * lat > 0 && 1 - Smooth(most - .23, most, Math.Abs(lat)) is < 1 and var wall) { l2 *= wall; holds = false; }
-        lon += l1; double to = Math.Clamp(lat + l2, -most, most); lat = to; was = q; if (!holds) Take(q, lon, lat); return holds;
+        lon += l1; double to = Math.Clamp(lat + l2, -most, most); lat = to; was = q; if (!holds) Take(q, lon, lat, strict); return holds;
         static double Per(Vector2 p) { double r = Math.Max(p.Length(), 1e-6f); return Bow(r) / r; }
     }
 }
@@ -64,8 +65,10 @@ public struct Throw
 public struct Border
 {
     public const float Notches = 2; const float Memory = 1.4f; float over, rest; int side;
-    /// <summary>How far the wheel has gone beyond the end, from 0 to 1, for the picture that gives way a little. It is positive on both ends.</summary>
-    public readonly float Give => Math.Min(1, over / Notches);
+    /// <summary>How far the wheel has gone beyond the end, from 0 to 1, for the picture that gives way a little. It is positive on both ends, and it comes back softly while the wheel rests.</summary>
+    public readonly float Give { get { float t = rest / Memory; return Math.Min(1, over / Notches) * (1 - t * t * (3 - 2 * t)); } }
+    /// <summary>The same with the end it belongs to: below 0 at the far one.</summary>
+    public readonly float Lean => Give * side;
     /// <summary>One more turn of the wheel against the end. True when the way beyond is open.</summary>
     /// <param name="way">1 for nearer and -1 for farther.</param>
     public bool Push(int way, float by, float notches = Notches) { if (way != side) { over = 0; side = way; } over += by; rest = 0; if (over < notches - .01f) return false; Clear(); return true; }

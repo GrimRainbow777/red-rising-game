@@ -20,7 +20,7 @@ namespace RedRising;
 /// truth N (plays N turns and prints where the top bar promised another number than came) | quiet N [edge [SEED]] (the same for goods, Colors, people and the Rising, on turns without surprises; with "edge" every Color starts each turn near 0 or 100, and the orders are random ones that move them) | repeat N COMMAND.. | tour (opens every window once)
 /// film PATH.png PICTURES EVERY [ACROSS] (one sheet with a picture of every so many frames)
 /// quality Low|Medium|High | blind [off] (draws nothing at all, for tests of the camera; best with --fixed-fps)
-/// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | leave (rises from the city) | under X Y (the ground below a point) | look LAT LON ZOOM (turns the globe at once) | bare (hides the panels) | texts [tips] (prints every text on the screen)
+/// fly World|none|ID (with the whole flight, or down to a city) | track FILE|off (writes the camera of every frame) | wheel NOTCHES [EVERY] (at the pointer) | drag X Y X2 Y2 FRAMES [Right] | double X Y | hold KEY FRAMES | hands [drags|clicks|zooms|flights|finds|backs|notches] (takes the map in a real hand and says what is wrong, see HandTest.cs) | leave (rises from the city) | under X Y (the ground below a point) | look LAT LON ZOOM (turns the globe at once) | bare (hides the panels) | texts [tips] (prints every text on the screen)
 /// burn NAME (what a frame costs without a graphics card, to compare shaders) | adds (what it costs to put 400 nodes on the screen) | jank SECONDS (the longest frames of that time, and how many pipelines the graphics card had to learn) | follow FILE (runs every line that is added to the file, to play by hand from outside) | size W H | click X Y | press TEXT (a real click on the button with that text or tooltip) | tap ID (a real click on a province) | hover TEXT (rests the pointer on the control with that text or tooltip) | say (the match in one line) | move X Y | key NAME | type TEXT | wait FRAMES | settle | shot PATH.png | quit
 /// shoot | reel | city eye, light, sky, set .. (pictures for the news without any interface: see Footage4Test and tools/footage/takes.py)
 /// </summary>
@@ -541,6 +541,7 @@ public partial class Dev : Node
             case "hc": await HcTest4Test.Run(a, Main, Frames); break;   // pictures of the HC, see HcTest.cs
             case "quit": Main.Quit(); break;
             // Plays the tutorial: lesson <good|wrong|early|leave|help|sizes> [first chapter, or 0 to go on] [last chapter] [folder for pictures]
+            case "hands": await this.Add(new HandTest { Main = Main }).Run(a.Length > 1 ? a[1] : ""); break;
             case "lesson": { var t = this.Add(new TutorialTest { Main = Main, Way = a[1], Chapter = a.Length > 2 ? int.Parse(a[2]) - 1 : 0, Shots = a.Length > 4 && a[4] != "talk" ? a[4] : "", Talk = a.Contains("talk") }); await t.Play(a.Length > 3 ? int.Parse(a[3]) : 99); break; }
             // guide STEP [CHAPTER] : the lessons at one step, with everything prepared for it. guide steps : prints the names of all steps. guide finish : the page after the last one. guide note KEY : one of the notes in the first match
             case "guide":

@@ -51,6 +51,8 @@ public sealed class Flight
 {
     /// <summary>How the speed runs: slow at both ends, fast into the clouds, or fast out of them.</summary>
     public enum Pace { Glide, Dive, Climb }
+    /// <summary>How long flights take, in seconds: at least that long, more for every step of the way, and only within these limits.</summary>
+    public readonly record struct Time(float Start, float Step, float Least, float Most);
     const double Rho = 1.35, Screen = 760;   // how willingly the camera draws back, and the width of the picture in pixels that must hold both ends
     readonly Shot from; readonly Pace pace; readonly bool same, down; readonly Vector3 slide, spin; readonly Vector2 shift; readonly float solid, rise, zoom; readonly float bow; float clock;
     /// <summary>From 0 to 1. Length is in seconds.</summary>
@@ -60,12 +62,12 @@ public sealed class Flight
 
     /// <param name="before">The shot of the frame before, which was dt seconds earlier. It tells how fast the camera is moving.</param>
     /// <param name="same">Both ends are at the same world. Then all distances are measured from the nearer end, so that the camera goes straight to a moon and does not draw back.</param>
-    public Flight(Shot now, Shot before, float dt, Shot to, bool same, Pace pace = Pace.Glide, float least = .8f, float most = 1.6f)
+    public Flight(Shot now, Shot before, float dt, Shot to, bool same, Pace pace, Time time)
     {
         this.same = same; down = to.Rise < now.Rise; if (same && down) { now = now.Onto(to); before = before.Onto(to); } else if (same) to = to.Onto(now);
         from = now; this.pace = pace; float k = dt > 0 ? 1 / dt : 0; slide = (now.At - before.At) * k; shift = (now.Centre - before.Centre) * k; solid = (now.Solid - before.Solid) * k; rise = (now.Rise - before.Rise) * k; zoom = (now.Zoom - before.Zoom) * k;
         var q = (now.Turn * before.Turn.Inverse()).Normalized(); if (q.W < 0) q = -q; float half = new Vector3(q.X, q.Y, q.Z).Length(); spin = half < 1e-6f ? default : new Vector3(q.X, q.Y, q.Z) / half * (2 * MathF.Atan2(half, q.W) * k);
-        float far = (to.At - now.At).Length(); bow = pace == Pace.Glide && Math.Abs(to.Rise - now.Rise) < 1.6f ? .17f * MapGeo.Smooth(1.5f, 9, far) : 0; Length = Math.Clamp(.50f + .27f * (float)Way(now, to).Length, least, most);
+        float far = (to.At - now.At).Length(); bow = pace == Pace.Glide && Math.Abs(to.Rise - now.Rise) < 1.6f ? .17f * MapGeo.Smooth(1.5f, 9, far) : 0; Length = Math.Clamp(time.Start + time.Step * (float)Way(now, to).Length, time.Least, time.Most);
     }
     public void Step(float dt) { clock += dt; T = Math.Min(1, T + dt / Length); }
 

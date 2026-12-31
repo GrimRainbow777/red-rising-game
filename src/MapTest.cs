@@ -36,14 +36,39 @@ public partial class MapStage
 
     System.IO.StreamWriter? track;
     /// <summary>Writes where the camera is in every frame, to prove that nothing jumps. An empty name ends the file.</summary>
-    public void Track4Test(string file) { track?.Dispose(); track = file == "" ? null : new(file); track?.WriteLine("clock dt x y z fx fy fz ux uy uz rise zoom cx cy lon lat unroll trip ink hold cover light wx wy wr mx my mr who dragging"); }
+    public void Track4Test(string file) { track?.Dispose(); track = file == "" ? null : new(file); track?.WriteLine("clock dt x y z fx fy fz ux uy uz rise zoom cx cy lon lat unroll trip ink hold cover light wx wy wr mx my mr who dragging px py panx pany flight steer give"); }
     void Note4Test(float dt)
     {
+#if DEBUG
+        Hold4Test();
+#endif
         if (track == null) return; var b = here.Basis; var c = Current is { } w ? solar.Of(w) : solar.Planets[4]; var m = solar.Of(World.Mars); float near = solar.Planets.Min(p => p.Seen.Length() - p.Radius); if (shroud >= 0 && Below(shroud) is var town) near = Math.Min(near, (here.Origin - town.At).Length() - town.Solid);
-        double[] all = [clock, dt, here.Origin.X, here.Origin.Y, here.Origin.Z, -b.Z.X, -b.Z.Y, -b.Z.Z, b.Y.X, b.Y.Y, b.Y.Z, Math.Log(near), now.Zoom, now.Centre.X, now.Centre.Y, lon.X, lat.X, unroll.X, trip?.T ?? -1, ink, hold, cover.Amount, light, c.Screen.X, c.Screen.Y, c.Px, m.Screen.X, m.Screen.Y, m.Px, Current is { } on ? (int)on : -1, dragging ? 1 : 0]; track.WriteLine(string.Join(' ', all.Select(x => x.ToString("G9", System.Globalization.CultureInfo.InvariantCulture))));
+        double[] all = [clock, dt, here.Origin.X, here.Origin.Y, here.Origin.Z, -b.Z.X, -b.Z.Y, -b.Z.Z, b.Y.X, b.Y.Y, b.Y.Z, Math.Log(near), now.Zoom, now.Centre.X, now.Centre.Y, lon.X, lat.X, unroll.X, trip?.T ?? -1, ink, hold, cover.Amount, light, c.Screen.X, c.Screen.Y, c.Px, m.Screen.X, m.Screen.Y, m.Px, Current is { } on ? (int)on : -1, Dragging ? 1 : 0, mouse.X, mouse.Y, panX.X, panY.X, trip?.Length ?? 0, steer.Length(), edge.Lean]; track.WriteLine(string.Join(' ', all.Select(x => x.ToString("G9", System.Globalization.CultureInfo.InvariantCulture))));
     }
     /// <summary>Turns the globe to a place at once, and zooms.</summary>
-    public void Look4Test(float la, float lo, float near) { AimAt(MapGeo.Rad(lo), MapGeo.Rad(la)); lon.Set(lon.To); lat.Set(lat.To); zoom.Set(Math.Log(near)); panX.Set(0); panY.Set(0); }
+    public void Look4Test(float la, float lo, float near) { AimAt(MapGeo.Rad(lo), MapGeo.Rad(la)); lon.Set(lon.To); lat.Set(lat.To); zoom.Set(Math.Log(near)); panX.Set(0); panY.Set(0); framed = -1; other = null; }
     /// <summary>The ground under a canvas point, in degrees.</summary>
     public string Under4Test(Vector2 at) => PointAt(at, out var a, out var b) ? $"{a * 180 / Math.PI:0.000} {b * 180 / Math.PI:0.000}" : "sky";
+#if DEBUG
+
+    // ------------------------------------------------------------ the hand, for HandTest.cs
+
+    /// <summary>What the hand holds and how it lies. Slip: how many pixels the thing that was grabbed is away from the pointer in this frame, and Edge: how far the pointer is from the middle of the globe, in radii.</summary>
+    public (string Holds, float Slip, float Edge) Hand4Test { get; private set; }
+    public (World? World, double Lon, double Lat, double Zoom, Vector2 Pan, float Flat) View4Test => (Current, Projection.Wrap(lon.X), lat.X, Math.Exp(zoom.X), Pan, Unrolled);
+    public bool Rests4Test => IsVisibleInTree() && trip == null && !aiming && !panning && (!Unrolls || lon.V == 0 && lat.V == 0) && swing.V == 0 && tilt.V == 0 && panX.V == 0 && panY.V == 0 && Math.Abs(zoom.X - zoom.To) < 1e-4 && (unroll.X == unroll.To) && Ready4Test;
+    public (float Length, float T, int Diving) Trip4Test => (trip?.Length ?? 0, trip?.T ?? 1, diving);
+    public string Shape4Test => MouseDefaultCursorShape.ToString(); public bool Card4Test => tip.Visible; public Vector2 Mid4Test => Disc; public float Sphere4Test => DiscSize; public Rect2 Room4Test => room;
+    /// <summary>Where a province stands on the canvas now, whether it can be seen or not.</summary>
+    public Vector2 Stands4Test(int region) { var r = Lore.Regions[region]; if (r.Satellite) return sats.Find(s => s.Region == region)?.At ?? new(-9999, -9999); Project(MapGeo.Rad(r.Lat), Meridian(r), 0, out var at, out _); return at; }
+    public Vector2 Under4Test(Vector2 at, out bool ground) { ground = PointAt(at, out var a, out var b); return new((float)a, (float)b); }
+    public Vector2 Seen4Test(Vector2 ground) { Project(ground.X, ground.Y, 0, out var at, out _); return at; }
+    Vector2 heldGround; Grip held4Test;
+    void Hold4Test()
+    {
+        if (!Dragging) { held4Test = Grip.None; Hand4Test = ("", 0, 0); return; } float edge = grip == Grip.Globe ? mouse.DistanceTo(Disc) / DiscSize : 0;
+        if (held4Test != grip) { held4Test = grip;  heldGround = Under4Test(mouse, out bool on); if (!on) heldGround = new(9, 9); }
+        float slip = grip switch { Grip.Globe or Grip.Flat => heldGround.X > 8 ? -1 : Seen4Test(heldGround).DistanceTo(mouse), _ => 0 }; Hand4Test = (grip.ToString(), slip, edge);
+    }
+#endif
 }
