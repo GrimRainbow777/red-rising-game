@@ -93,7 +93,9 @@ public static partial class Counsel
         {
             var (_, t, p, orders) = x; var foe = v.Rival(t.Owner); var world = Lore.Regions[t.Id].World; bool whole = v.On(world).Count(r => !v.IsMine(r.Id)) == 1, near = foe != null && Lacks(foe) is { Land: <= 1 } && v.Mine.Count() < v.ClaimRegions;
             var words = Words(("P", Lore.InText(t.Id)), ("C", Percent(p)), ("A", foe == null ? "" : NameOf(foe.Id)), ("W", Lore.Of(world).InText), ("Guard", Legions(t.Troops!.Value)), ("M", foe == null ? "" : $"{foe.Regions}"));
-            return Propose($"strike {t.Id}", Matter.Strike, Marching("Attack", t.Id, orders), Say("why strike", words, (whole ? "world " : "") + (near ? "rival " : "") + (t.Owner == Region.Rebels ? "rebels " : "") + (t.Id == v.Throne ? "throne" : "")), orders, after: p, region: t.Id, house: foe?.Seat ?? -1);
+            // What the enemy could still bring in is worth a word when it changes much.
+            double least = Balance.Forecast(v, new(OrderKind.March) { Region = t.Id, Amount = orders.Sum(o => o.Amount) }, [], Ready(), Balance.Reinforcements(v, t)) ?? p; string help = least < p - .15 ? "help" : ""; words["L"] = help == "" ? "" : Percent(least);
+            return Propose($"strike {t.Id}", Matter.Strike, Marching("Attack", t.Id, orders), Say("why strike", words, (whole ? "world " : "") + (near ? "rival " : "") + (t.Owner == Region.Rebels ? "rebels " : "") + (t.Id == v.Throne ? "throne " : "") + help, help), orders, after: p, region: t.Id, house: foe?.Seat ?? -1);
         }
         Proposal? Strike(double house, double other, int seat = -1, int region = -1) => Strikes(house, other, null, false, seat, region).Select(x => Strike(x)).FirstOrDefault();
 
@@ -240,7 +242,7 @@ public static partial class Counsel
             void Point(string topic, string section, string state, Weight w, params (string, string)[] words) { if (Pick(Voice == Voice.Full ? section : "plain " + section, Words(words), state, state, 0) is { } text) { points.Add((topic, text, w)); memory.Told.Add(chosen); } }
             int n = v.Mine.Count(), left = v.Turns - v.Turn; var rivals = Rivals.ToList(); var big = rivals.MaxBy(r => r.Regions)!; bool gold = v.Me.Mood(Color.Gold).Obedience == Obedience.Willing, seat = v.IsMine(v.Throne), fame = v.Me.Standing >= Balance.ClaimStanding;
             var lack = new[] { seat ? "" : Lore.InText(v.Throne), n >= v.ClaimRegions ? "" : Count(v.ClaimRegions - n, "province"), fame ? "" : $"{Math.Ceiling(Balance.ClaimStanding - v.Me.Standing):0} standing", gold ? "" : "the will of your Golds" }.Where(x => x != "").ToList();
-            string place = v.Me.Claiming ? "claiming" : left < 6 ? "late" : v.ClaimRegions - n <= 2 && lack.Count > 0 ? "close" : n >= big.Regions ? "first" : rivals.Count > 1 && rivals.All(r => r.Regions > n) ? "small" : "behind";
+            string place = v.Me.Claiming ? "claiming" : left < 6 ? "late" : v.ClaimRegions - n <= 2 && lack.Count > 0 ? "close" : n > big.Regions ? "first" : n == big.Regions ? "even" : rivals.Count > 1 && rivals.All(r => r.Regions > n) ? "small" : "behind";
             Point("Where we stand", "council place", place, Weight.Note, ("N", $"{n}"), ("S", $"{Math.Floor(v.Me.Standing):0}"), ("Lack", List(lack)), ("A", NameOf(big.Id)), ("M", $"{big.Regions}"), ("Left", v.Me.Claiming ? Count(Math.Max(1, v.ClaimHold - v.Me.ClaimTurns), "turn") : left == 0 ? "only this one" : Count(left + 1, "turn")));
             if (Voice != Voice.Evasive) { Danger(Point); Home(Point); }
             var lines = Voice == Voice.Evasive ? [] : rivals.Select(r => (r.Seat, Text: About(r, out var w), Weight: w)).OrderByDescending(x => x.Weight).ThenByDescending(x => v.Rival(x.Seat)!.Regions).ToList(); memory.Told.UnionWith(alerts.Select(a => a.Line));

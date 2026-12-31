@@ -94,11 +94,11 @@ public static partial class Counsel
         (int Region, double Chance, bool Sky) Aim(RivalView r)
         {
             var all = v.Mine.SelectMany(m => Look(m.Id).All.Where(d => d.Foe.Seat == r.Seat).Select(d => (m.Id, d.Chance, d.RainChance))).ToList(); if (all.Count == 0) return (-1, 0, false);
-            var land = all.MaxBy(x => x.Chance); var sky = all.MaxBy(x => x.RainChance); return land.Chance < .05 && sky.RainChance > land.Chance ? (sky.Id, sky.RainChance, true) : (land.Id, land.Chance, false);
+            var land = all.MaxBy(x => x.Chance); var sky = all.MaxBy(x => x.RainChance * Worth(x.Id)); return land.Chance < .05 && sky.RainChance > land.Chance ? (sky.Id, sky.RainChance, true) : (land.Id, land.Chance, false);
         }
         (Dictionary<string, string> Words, string Must, string Now, int Region, double Chance) Attack(RivalView r, string how)
         {
-            var (at, p, sky) = Aim(r); int host = Host(v, r); string must = at < 0 || host == 0 && !sky ? "far" : host > 0 && p < .05 ? "idle" : host > 0 && p < .25 ? "safe" : "near";
+            var (at, p, sky) = Aim(r); int host = Host(v, r); string must = at < 0 || host == 0 && (!sky || p < .05) ? "far" : p < .05 ? "idle" : p < .25 ? "safe" : sky ? "sky" : "near";
             return (Words(("A", NameOf(r.Id)), ("P", at >= 0 ? Lore.InText(at) : ""), ("C", must is "far" or "idle" ? "" : Percent(p)), ("Lands", Count(v.Mine.Count(), "province")), ("Host", Legions(host)), ("Left", v.Me.Claiming ? Count(Math.Max(1, v.ClaimHold - v.Me.ClaimTurns), "turn") : "")), must, how, at, must is "far" or "idle" ? double.NaN : p);
         }
         /// <summary>How the war was declared: broken, both, claim, cause or greed.</summary>
@@ -108,7 +108,7 @@ public static partial class Counsel
         {
             foreach (var h in v.Happenings.Where(h => h.Kind == HappeningKind.WarDeclared && h.Defender == v.Seat)) if (v.Rival(h.Attacker) is { Alive: true, Relation: Relation.War } r)
             {
-                var (words, must, now, at, p) = Attack(r, How(h)); Put(Matter.WarOnUs, must == "near" ? 92 : 84, "war on us", words, now, must, r, at, p);
+                var (words, must, now, at, p) = Attack(r, How(h)); Put(Matter.WarOnUs, must == "near" ? 92 : must == "sky" ? 88 : 84, "war on us", words, now, must, r, at, p);
             }
             foreach (var h in v.Happenings.Where(h => h is { Kind: HappeningKind.Hostage, Detail: "killed" } && h.Attacker == v.Seat)) if (v.Rival(h.Defender) is { } r) Put(Matter.Guest, 88, "guest", Words(("A", NameOf(r.Id)), ("Who", Whom(h))), "", "killed", r);
             if (sight > 0) foreach (var r in Rivals.Where(r => !r.Human && r.Relation == Relation.Peace && Beside(r)))
@@ -162,14 +162,14 @@ public static partial class Counsel
 
         void Fleets()
         {
-            if (v.Worlds.Count() < 2) return;
-            foreach (var r in Rivals)
+            // Where there is only one world all fleets lie over it from the beginning, so they are not news, but an Iron Rain can still fall.
+            bool far = v.Worlds.Count() > 1; foreach (var r in Rivals.OrderByDescending(r => r.Relation == Relation.War ? Storm(r, []).Chance : 0))
             {
                 var w = r.Orbit; int lands = v.On(w).Count(x => v.IsMine(x.Id)); bool came = v.Happenings.Any(h => h.Kind == HappeningKind.Fleet && h.Attacker == r.Seat && h.Success), war = r.Relation == Relation.War;
-                var words = Words(("A", NameOf(r.Id)), ("W", Lore.Of(w).InText), ("Lands", Count(lands, "province")));
-                if (war && lands > 0) { if (Storm(r, words) is ({ } now, var at, var p)) Put(Matter.Fleet, came || at == v.Throne && v.Me.Claiming ? 44 : 34, "fleet", words, now, "", r, at, p); }
+                var words = Words(("A", NameOf(r.Id)), ("W", far ? Lore.Of(w).InText : ""), ("Lands", far ? Count(lands, "province") : ""));
+                if (war && lands > 0) { if (Storm(r, words) is ({ } now, var at, var p) && found.All(x => x.Alert.Matter != Matter.Fleet || x.Alert.Region != at)) Put(Matter.Fleet, came || at == v.Throne && v.Me.Claiming ? 44 : 34, "fleet", words, now, "", r, at, p); }
                 else if (came && lands > 0 && r.Relation == Relation.Peace) Put(Matter.Fleet, 30, "fleet", words, "peace", "", r, v.On(w).First(x => v.IsMine(x.Id)).Id);
-                else if (war && sight >= 2 && v.Mine.Select(m => Lore.Regions[m.Id].World).Distinct().Where(to => Threats.Sails(v, r, to)).Select(to => (World: to, N: v.On(to).Count(x => v.IsMine(x.Id)))).OrderByDescending(x => x.N).FirstOrDefault() is { N: > 1 } next)
+                else if (war && far && sight >= 2 && v.Mine.Select(m => Lore.Regions[m.Id].World).Distinct().Where(to => Threats.Sails(v, r, to)).Select(to => (World: to, N: v.On(to).Count(x => v.IsMine(x.Id)))).OrderByDescending(x => x.N).FirstOrDefault() is { N: > 1 } next)
                 {
                     (words["W"], words["Lands"]) = (Lore.Of(next.World).InText, Count(next.N, "province")); Put(Matter.Fleet, 28, "fleet", words, "coming", "coming", r, v.On(next.World).First(x => v.IsMine(x.Id)).Id);
                 }
@@ -299,8 +299,9 @@ public static partial class Counsel
 
         void Laws()
         {
-            foreach (var n in Told("reform")) if (v.Rival(n.Tale!.By) is { Alive: true } r)
-                Put(Matter.Reform, 24, "reform", Words(("A", NameOf(r.Id)), ("Law", Lore.Reform(n.Tale.Detail).Name), ("N", $"{r.Reforms.Count}"), ("Host", Host(v, r) is > 0 and var host ? Legions(host) : "")), n.Tale.Detail, n.Tale.Detail is "merit" && Host(v, r) > 0 || n.Tale.Detail == "quality" ? n.Tale.Detail : "", r);
+            // Of all new laws only the one that changes the most for us.
+            foreach (var (n, r) in Told("reform").Select(n => (N: n, R: v.Rival(n.Tale!.By))).Where(x => x.R is { Alive: true }).OrderByDescending(x => x.N.Tale!.Detail == "merit" ? Host(v, x.R!) : 0).ThenByDescending(x => x.R!.Reforms.Count).Take(1)) if (r != null)
+                Put(Matter.Reform, 24, "reform", Words(("A", NameOf(r.Id)), ("Law", Lore.Reform(n.Tale!.Detail).Name), ("N", r.Reforms.Count > 1 ? $"{r.Reforms.Count}" : ""), ("Host", Host(v, r) is > 0 and var host ? Legions(host) : "")), n.Tale.Detail + (r.Reforms.Count == 1 ? " first" : ""), n.Tale.Detail is "merit" && Host(v, r) > 0 || n.Tale.Detail == "quality" ? n.Tale.Detail : "", r);
             if (v.Me.DocksShut) Put(Matter.Docks, v.Happenings.Any(h => h.Kind == HappeningKind.Docks && h.Defender == v.Seat && !h.Success) ? 41 : 22, "docks", Words(("N", $"{Balance.BuyPrice(v.Me):0}")), region: Lore.Phobos);
             if (sight > 0) foreach (var r in Rivals) foreach (var w in v.Worlds)
             {
@@ -366,7 +367,7 @@ public static partial class Counsel
             if (Abroad(h) is { } far) return (far.Heat, far.Section, far.Words, far.Now, far.Must);
             switch (h.Kind)
             {
-                case HappeningKind.WarDeclared when ours && by is { Alive: true }: { var (words, must, now, _, _) = Attack(by, How(h)); return (must == "near" ? 92 : 84, "war on us", words, now, must); }
+                case HappeningKind.WarDeclared when ours && by is { Alive: true }: { var (words, must, now, _, _) = Attack(by, How(h)); return (must == "near" ? 92 : must == "sky" ? 88 : 84, "war on us", words, now, must); }
                 case HappeningKind.Claimed when by is { Alive: true }: return h.Success ? by.Claiming ? (95, "claim made", Claimed(by), ClaimTags(by), "") : null : (30, "claim broken", Words(("A", a), ("N", $"{by.Regions}")), "", "");
                 case HappeningKind.Truce or HappeningKind.Hostage when h.Kind == HappeningKind.Truce || h.Detail == "sent": return (by ?? on) is { Relation: Relation.Truce } r && (h.Attacker == v.Seat || ours) ? (22, "our truce", Words(("A", NameOf(r.Id)), ("Turn", $"{r.TruceEnds}")), r.TruceEnds > v.Turns ? "forever" : "", r.TruceEnds > v.Turns ? "forever" : "") : null;
                 case HappeningKind.Hostage when h.Detail == "killed" && h.Attacker == v.Seat && on != null: return (88, "guest", Words(("A", NameOf(on.Id)), ("Who", Whom(h))), "", "killed");

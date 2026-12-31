@@ -75,7 +75,7 @@ public partial class Opening : NoteCard
 
     static int Home(GameScreen g) => g.V.Mine.OrderByDescending(r => r.Troops ?? 0).ThenBy(r => r.Id).FirstOrDefault()?.Id ?? g.V.Throne;
     /// <summary>What could be taken now without leaving a province bare, minor Houses before anybody else.</summary>
-    static (int Id, double Odds)? Prey(GameScreen g) { var side = g.Get<SidePanel>(); return side.Reach().Where(x => side.Spares(x.Id)).OrderByDescending(x => g.V.Regions[x.Id].Owner == Region.Minor).ThenByDescending(x => x.Odds).Select(x => ((int, double)?)x).FirstOrDefault(); }
+    static (int Id, double Odds)? Prey(GameScreen g) { var side = g.Get<SidePanel>(); return side.Reach().Where(x => side.Spares(x.Id)).OrderByDescending(x => g.V.Regions[x.Id].Owner == Region.Minor).ThenByDescending(x => x.Odds).Select(x => ((int, double)?)(x.Id, x.Odds)).FirstOrDefault(); }
     static int? Neighbor(GameScreen g) => g.V.Regions.Where(r => r.Owner == Region.Minor && g.V.Borders(r.Id)).OrderByDescending(r => r.Favor).Select(r => (int?)r.Id).FirstOrDefault();
     /// <summary>The province that is most likely to fall this turn, and to whom. Null while nobody could take one.</summary>
     static (int Id, int Foe, double Odds)? Weak(GameScreen g) => g.V.Mine.Select(r => (r.Id, Peril.To(g, r.Id).All)).Where(x => x.All.Count > 0).Select(x => (x.Id, Worst: x.All.MaxBy(d => Math.Max(d.Chance, d.RainChance))!)).Select(x => (x.Id, Foe: x.Worst.Foe.Seat, Odds: Math.Max(x.Worst.Chance, x.Worst.RainChance)))

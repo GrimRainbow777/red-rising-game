@@ -37,10 +37,9 @@ public partial class SidePanel
             if (bad.Count > 4) part.Add(Kit.Pad(RowButton.Air, 7, RowButton.Air, 0)).Add(Kit.Label($"{bad.Count - 4} more on the HC.", 14, Ui.Dim, wrap: true));
         }
         // Whoever holds land on several worlds also reads where each province lies.
-        Honors(); bool wide = land.Select(r => WorldOf(r.Id)).Distinct().Skip(1).Any();
+        Honors(); var targets = Reach(); bool wide = land.Select(r => WorldOf(r.Id)).Distinct().Skip(1).Any();
         if (urgent.Count > 0) List("Needs attention", [], urgent.Select(x => (x.Id, x.Care!.Value.Words, x.Care!.Value.Tone, x.Care!.Value.Foe)));
-        var targets = Reach();
-        if (targets.Count > 0) List("Within reach", [("Chance", 60)], targets.Select(x => (x.Id, $"{x.Odds * 100:0}%", Tone(x.Odds), V.Regions[x.Id].Owner)));
+        if (targets.Count > 0) List("Within reach", [("Chance", 60)], targets.Select(x => (x.Id, $"{x.Odds * 100:0}%", Tone(x.Least), V.Regions[x.Id].Owner)));
         if (mine.Count > urgent.Count) List(urgent.Count > 0 ? "All quiet" : "Yours", [("Rising", 56), ("Legions", 60)], mine.Where(x => x.Care == null).Select(x => (x.Id, $"{Free(x.Id)}", Free(x.Id) == 0 ? Ui.Mute : Ui.Text, V.Seat)));
 
         void List(string name, (string Name, int Wide)[] heads, IEnumerable<(int Id, string Words, Color Tone, int Who)> items)
@@ -48,7 +47,7 @@ public partial class SidePanel
             var all = items.ToList(); bool marked = all.Any(x => x.Who != V.Seat); var col = Group(name, null, RowButton.Air, heads);
             foreach (var (id, words, tone, who) in all)
             {
-                var row = col.Add(new RowButton(() => { if (!V.IsMine(id)) Aim(id); else if (mine.Find(x => x.Id == id).Care is { } care) Tend(id, care.Foe != V.Seat || care.Words == Bare); else Game.Select(id, true); }, $"^{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? Danger(id) : V.IsMine(id) ? "Click to go there." : "These are the odds when every free legion next door goes that you have helium-3 for.")}", height: 34)).Flush().Row;
+                var row = col.Add(new RowButton(() => { if (!V.IsMine(id)) Aim(id); else if (mine.Find(x => x.Id == id).Care is { } care) Tend(id, care.Foe != V.Seat || care.Words == Bare); else Game.Select(id, true); }, $"^{Place(id)}\n{Lore.Of(WorldOf(id)).Name}, {char.ToLower(Lore.Regions[id].Kind[0])}{Lore.Regions[id].Kind[1..]}. {(V.IsMine(id) && who != V.Seat ? Danger(id) : V.IsMine(id) ? "Click to go there." : $"These are the odds when every free legion next door goes that you have helium-3 for.{(targets.Find(x => x.Id == id) is var t && t.Least < t.Odds - .01 ? $" If they bring in all that could still reach it in time, it is {t.Least * 100:0}%." : "")}")}", height: 34)).Flush().Row;
                 row.Add(Prospect.Print(id)); if (marked) row.Add(OwnerBadge(who, 20, id)); row.Add(Kit.Label(Place(id), 15, Ui.Text, Ui.Medium)); row.Add(Entire(wide ? Lore.Of(WorldOf(id)).Name : "")).Grow(); bool plain = heads.Length == 2;
                 if (plain) End(row, V.Regions[id].Rising is double x ? $"{Math.Floor(x):0}%" : "?", 56, V.Regions[id].Rising is double y ? Heat(y) : Ui.Mute); End(row, words, heads.Length == 0 ? 0 : heads[^1].Wide, tone, heads.Length == 0 ? 16 : 18);
             }
@@ -69,12 +68,12 @@ public partial class SidePanel
     public void Raise(int id) => Open(id, Tab.Build);
     void Open(int id, Tab tab) { tabs[KindOf(id)] = tab; if (region == id) { Suggest(); Rebuild(true); } Game.Select(id, true); }
     const string Bare = "No legions";
-    /// <summary>The provinces that the player could take this turn with the legions next door, the surest first. With peace it names those of Houses that nobody has declared war on yet.</summary>
-    public List<(int Id, double Odds)> Reach(bool peace = false)
+    /// <summary>The provinces that the player could take this turn with the legions next door, the surest first. Least are the odds if the enemy brings in everything that is near.</summary>
+    public List<(int Id, double Odds, double Least)> Reach()
     {
         bool act = !V.Over && Checker.Left(V, Game.Orders).Command > 0;
-        return V.Regions.Where(r => act && r.Owner != V.Seat && KindOf(r.Id) == Kind.Peace == peace && Game.Orders.All(o => o.Region != r.Id) && (peace ? Game.Why(new Order(OrderKind.DeclareWar) { House = r.Owner }) : Checker.Signing(V, Game.Orders, new(OrderKind.March) { Region = r.Id })) == null)
-            .Select(r => (r.Id, Odds: Together(r.Id) ?? 0)).Where(x => x.Odds >= .6).OrderByDescending(x => x.Odds).ThenByDescending(x => Lore.Regions[x.Id].Credits).Take(3).ToList();
+        return V.Regions.Where(r => act && r.Owner != V.Seat && KindOf(r.Id) != Kind.Peace && Game.Orders.All(o => o.Region != r.Id) && Checker.Signing(V, Game.Orders, new(OrderKind.March) { Region = r.Id }) == null)
+            .Select(r => (r.Id, Odds: Together(r.Id, 0) ?? 0, Least: Together(r.Id) ?? 0)).Where(x => x.Least >= .6).OrderByDescending(x => x.Least).ThenByDescending(x => Lore.Regions[x.Id].Credits).Take(3).ToList();
     }
     /// <summary>Goes to a province of somebody else and opens what can be done there with words.</summary>
     public void Call(int id) => Open(id, Tab.Talk);
@@ -95,8 +94,8 @@ public partial class SidePanel
         if (V.Over) return null; var (all, troops, _, _) = Peril.To(Game, r.Id); var open = all.Where(d => d.Open).ToList(); var foe = open.MaxBy(d => d.Chance); var sky = open.MaxBy(d => d.RainChance); bool dear = r.Id == V.Throne || V.Me.Claiming && ClaimPlan.Spare(V) <= 0;
         if (r.Rising >= Balance.UprisingFrom) return (0, "May rise up any turn", Ui.Bad, V.Seat, 0, false);
         if (foe is { Chance: >= .5 }) return (1 - foe.Chance, $"{troops} against {foe.Near}", Ui.Bad, foe.Foe.Seat, foe.Chance, false);
-        // A Rain can fall almost anywhere, so the list names it only where a loss would hurt most.
-        if (dear && sky is { RainChance: >= .5 }) return (.95, $"Iron Rain: {WindowParts.Percent(sky.RainChance)}", Ui.Warn, sky.Foe.Seat, sky.RainChance, true);
+        // A Rain can fall almost anywhere, so the list names it only where a loss would hurt most, or where the Politico warns of it.
+        if ((dear || Game.Politico.Open.Any(a => a.Matter == Matter.Fleet && a.Region == r.Id)) && sky is { RainChance: >= .5 }) return (.95, $"Iron Rain: {WindowParts.Percent(sky.RainChance)}", Ui.Warn, sky.Foe.Seat, sky.RainChance, true);
         if (V.Me.Strikes(r.Id)) return (1.5, "On strike", Ui.Bad, V.Seat, 0, false);
         if (troops < 1) return (2, Bare, Ui.Warn, V.Seat, 0, false);
         return r.Rising >= 40 ? (3, $"Rising at {Math.Floor(r.Rising ?? 0):0}%", Ui.Warn, V.Seat, 0, false) : null;

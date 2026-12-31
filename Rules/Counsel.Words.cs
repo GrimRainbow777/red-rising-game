@@ -157,7 +157,18 @@ The fleet of {A} lies over {W}, where we hold {Lands}. We are at peace, and a go
 @war devoted
 {P} could fall to an Iron Rain of {A}, with a chance of {C}. Please send legions there before anything else, my liege.
 @war ruthless
-The fleet of {A} is over {W}, and {P} could fall: {C}. A fleet of our own over {W} would put an end to that.
+The fleet of {A} is over {W}, and {P} could fall: {C}. Beat that fleet, and the danger is gone for a while.
+@war
+{A} is strong enough for an Iron Rain on {P}, and it would succeed with a chance of {C}. What counts then are the legions that stand there.
+{P} is safe from the ground, but not from the sky. An Iron Rain of {A} could take {it} with a chance of {C}.
+@war proud
+If {A} dares an Iron Rain, {P} is where it will fall, with a chance of {C}. I would like to disappoint them.
+@war ruthless
+An Iron Rain of {A} could take {P}: {C}. Beat their fleet first, and they have nothing to drop it from.
+@war patient
+{A} could take {P} from the sky, with a chance of {C}. It costs them much helium-3, so a strong garrison may put them off.
+@war raa
+Iron Rain on {P}, by {A}: {C}.
 @beloved
 The fleet of {A} is over {W}, and the people in {Lands} of ours can see its lights. Legions in the streets would calm them.
 @war patient
@@ -317,6 +328,15 @@ Our truce with {A} ends in {Left}, and they have {Host} next to our land. If tha
 {A} has declared war on us, but with {Host} on our border they can hardly do much. {P} would fall with a chance of {C}, so we have time to get ready.
 @safe raa
 War with {A}. {Host} on our border, and {P} would hold for now.
+@sky
+{A} has declared war on us. Their legions on the ground cannot do much, but an Iron Rain could take {P}: {C}.
+{A} is at war with us now, and the danger is above us. With an Iron Rain they could take {P}, with a chance of {C}.
+@sky ruthless
+{A} wants a war, and it will come from the sky: an Iron Rain on {P}, {C}. Beat their fleet, and they have nothing left to scare us with.
+@sky patient
+{A} has declared war on us, and an Iron Rain could take {P}: {C}. They can only do that once in a while, so make them waste it.
+@sky raa
+War with {A}. Watch the sky over {P}: {C}.
 @near broken
 {A} has broken its truce with us, and could take {P}: {C}. Everybody heard them swear, so they pay for it in standing.
 @near claim
@@ -899,6 +919,9 @@ There is a blood feud between us and {A} now, and only the truce holds them back
 @any
 # {A} makes a new law
 {A} has proclaimed a reform: {Law}. That is number {N} for them, and the Senate counts each one.
+@first
+{A} has proclaimed a reform: {Law}. It is their first, and at the end every law is worth points in the Senate.
+{A} has a law of their own now: {Law}. The earlier a House begins with that, the more it gets out of it.
 @merit
 {A} has proclaimed a reform: {Law}. Their troops fight 10% better from today, and {Host} of them are next door.
 @quality
@@ -1064,6 +1087,8 @@ There is something that you should know. It can wait, I think, and so can I.
 [plain fleet]
 @any
 The fleet of {A} lies over {W}, {Sir}. We hold {Lands} there.
+@war
+An Iron Rain of {A} could take {P}, {Sir}. The chance is {C}.
 [plain massed]
 @any
 {A} has {Host} beside {P}, {Sir}. We have {Guard} there.
@@ -1081,6 +1106,8 @@ Our truce with {A} ends in {Left}, {Sir}, on turn {Turn}.
 [plain war on us]
 @near
 {A} has declared war on us, {Sir}. {P} could fall with a chance of {C}.
+@sky
+{A} has declared war on us, {Sir}. An Iron Rain could take {P}, with a chance of {C}.
 @far
 {A} has declared war on us, {Sir}. Their legions cannot reach our {Lands} this turn.
 @safe
@@ -1361,6 +1388,9 @@ This is how it stands.
 Short, because the turn is short.
 
 [council place]
+@even
+You hold {N} provinces and {S} standing, and {A} has just as many. The first who takes one more will be the House to beat.
+We have {N} provinces, and so has {A}. As long as it stays like that, small things decide, and we should do them first.
 @first
 You hold {N} provinces and {S} standing, and nobody has more land. That makes us the House to beat.
 @close
@@ -1608,6 +1638,16 @@ Today {P} would cost us too much, with {Guard} there. With {Host} more our chanc
 {Host} more, and {P} is ours next turn: {C}.
 
 [why strike]
+@help
+{P} has {Guard}, and our chance is {C}. If they bring in more before we arrive, it is {L}.
+Our chance is {C} against {Guard}. It would be {L} if all their neighbors ran to help, and they do not know that we are coming.
+As it stands we take {P} with a chance of {C}. They could send help in time, and even then it would be {L}.
+@help ruthless
+{Guard} in {P}, and {C} for us. With all the help that they could get it is {L}, so do not let them hear of it.
+@help patient
+{P} is ours with a chance of {C}, or {L} if they bring in everything that is near. I would still go.
+@help raa
+{C}, or {L} if help comes.
 @any
 {P} has {Guard}, and we take {it} with a chance of {C}. No garrison of ours is left empty for it.
 Our chance is {C}, against {Guard}. Everything that must stay at home stays at home.
