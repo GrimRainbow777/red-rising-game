@@ -47,7 +47,7 @@ public sealed class DuelFilm(Fighter a, Fighter b, Duels.Story story) : Tableau(
         foreach (var (all, part) in new[] { (still, CityLife.Part.People), (loud, CityLife.Part.Traffic) }) foreach (var g in all.GroupBy(w => w.Item1)) P.Life.Stand(g.Key, [.. g.Select(w => (w.Item2, w.Item3, w.Item4, w.Item5))], part);
         P.Stand([("white_f", V(0, 0, -8.4f), 0, new("c9c5ba"), Stance.Reads), ("white_m", V(1.0f, 0, -8.6f), -.1f, new("bdb7a8"), Stance.Waits)]);
         foreach (var (i, f) in new[] { (0, a), (1, b) }) two[i] = P.Play(Props.Woman(f.Name) ? "gold_officer_f" : "gold_officer", f.Tint.Darkened(.42f), .2f + .55f * i, true);
-        float k0 = Pageant.Simple ? .45f : 1; P.Beam(V(2, 17, 2), V(0, 0, 0), new("fff0d8"), 7.5f * k0, 32, 30); P.Beam(V(-12, 10, -9), V(0, 1, 0), new("9db8ff"), 4 * k0, 34, 26); P.Lamp(V(0, 5, 0), new("ffd9b0"), .6f * k0, 16);
+        float k0 = Pageant.Simple ? .26f : 1; P.Beam(V(2, 17, 2), V(0, 0, 0), new("fff0d8"), 7.5f * k0, 32, 30); P.Beam(V(-12, 10, -9), V(0, 1, 0), new("9db8ff"), 4 * k0, 34, 26); P.Lamp(V(0, 5, 0), new("ffd9b0"), .6f * k0, 16);
     }
 
     // ------------------------------------------------------------ how they move

@@ -7,7 +7,7 @@ render_mode cull_disabled, skip_vertex_transform;
 #include "res://assets/shaders/town_path.gdshaderinc"
 // What lamps and windows throw at people. The two renderers do not agree on how bright that is.
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-const float NIGHT_LIGHT = 0.36, CAVE_LIGHT = 2.0;
+const float NIGHT_LIGHT = 0.36, CAVE_LIGHT = 0.20;
 #else
 const float NIGHT_LIGHT = 0.24, CAVE_LIGHT = 0.62;
 #endif
@@ -175,6 +175,10 @@ void fragment() {
 #endif
 	vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, e = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz; float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = col; METALLIC = metal; ROUGHNESS = rough; SPECULAR = kind == 2 || kind == 7 ? 0.18 : 0.35; IRRADIANCE = vec4(around(n) * 1.3, 1.0); vec3 m = mirror_sky(reflect(-e, n), rough); RADIANCE = vec4(min(m, vec3(1.6)) * max(metal, 0.25), 1.0);
-	EMISSION = light + col * around(n) * edge * silk * 1.2 + mix(lamp_tint, vec3(1.0), 0.22) * ((col + 0.012) * (0.70 + 0.30 * n.y) * max(night * NIGHT_LIGHT, gloom * CAVE_LIGHT) + edge * 0.10 * max(night, gloom));
+	vec3 tint = mix(lamp_tint, vec3(1.0), 0.22), dark = (col + 0.012) * (0.70 + 0.30 * n.y), hall = tint * (dark * CAVE_LIGHT + edge * 0.10) * gloom;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	hall = pow(hall, vec3(1.0 / 2.2));   // as in shine_of: without it dark cloth is black in a hall and gold is white
+#endif
+	EMISSION = light + col * around(n) * edge * silk * 1.2 + max(tint * (dark * NIGHT_LIGHT + edge * 0.10) * night, hall);
 	FOG = haze((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
 }
