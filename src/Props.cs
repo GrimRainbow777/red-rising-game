@@ -47,6 +47,15 @@ public static class Props
             var mesh = m.Done(); return mesh;
         }),
     };
+    /// <summary>A flat basket full of loaves, for two hands that are held out. Its middle is where the hands hold it.</summary>
+    public static Node3D Bread()
+    {
+        var all = new Node3D(); all.AddChild(new MeshInstance3D { MaterialOverride = Plain("7a5632", .9f), Mesh = Once("basket", () => new CylinderMesh { TopRadius = .225f, BottomRadius = .165f, Height = .14f, RadialSegments = 18, Rings = 1 }) });
+        all.AddChild(new MeshInstance3D { MaterialOverride = Plain("c98a45", .75f), Mesh = Once("loaves", () =>
+        {
+            var t = new SurfaceTool(); var loaf = new SphereMesh { Radius = .062f, Height = .10f, RadialSegments = 10, Rings = 5 }; for (int i = 0; i < 9; i++) { float a = i * 2.4f, r = .052f * MathF.Sqrt(i); t.AppendFrom(loaf, 0, new Transform3D(new Basis(Vector3.Up, a * 1.7f).Scaled(new(1.35f, 1, 1)), new(MathF.Cos(a) * r, .085f + .045f * (1 - i / 9f), MathF.Sin(a) * r))); } return t.Commit();
+        }) }); return all;
+    }
     /// <summary>The chariot of a victor: a floor on two high wheels, and a curved front with golden edges. Its middle is over the axle, and it looks along +z.</summary>
     public static (Node3D Car, Node3D[] Wheels) Chariot()
     {
