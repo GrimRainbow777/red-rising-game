@@ -20,6 +20,7 @@ public partial class Hints : NoteCard
         new("war", g => g.V.Rivals.Any(r => r.Relation == Relation.War), "You are at war, dominus. Put legions and a fort next to their border, and remember that you can always offer a truce."),
         new("neighbor", g => g.Selected >= 0 && g.V.Regions[g.Selected].Owner == Region.Minor && g.V.Borders(g.Selected), "Two tabs, two ways: “Attack” is quick, and “Win over” is polite. Where rebels rule, a third one is called “Parley”."),
         new("lanes", g => g.V.Turn > 1 && g.V.Worlds.Count() > 1, "The other worlds are open to you. Fleets follow the dotted lanes between them, and they burn helium-3 on the way."),
+        new("sky", g => g.Map.Current == null && !g.Map.Flying, "Drag the worlds about as you like, dominus. The right button leads you around the Sun, and a double click on empty space puts everything back."),
         new("empty", g => g.V.Turn > 1 && g.V.Mine.Any(r => r.Troops == 0), "A province without legions is easy to take, dominus. Leave at least one in each."),
         new("throne", g => g.Selected == g.V.Throne && !g.V.IsMine(g.V.Throne) && g.V.Regions[g.V.Throne].Forts > 0, "The seat can only be claimed from here. The walls are high, so bring legions from more than one side."),
         new("hc", g => g.V.Turn > 1, "The small screen beside End turn is the HC. A click on it opens the whole broadcast, and for a price it says what you want to hear."),

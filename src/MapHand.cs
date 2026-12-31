@@ -38,7 +38,7 @@ public partial class MapStage
     {
         if (grip == Grip.None) return; if (!Input.IsMouseButtonPressed(button)) { Release(); return; }   // the button came up where nobody has seen it
         if (grip == Grip.Waits) { if (!far || !Steerable) return; Take(trip == null ? pressed : mouse); }
-        bool moves = mouse != carried; Pull(); thrown.Note(clock, Held.X, Held.Y, moves);
+        bool moves = mouse != carried; Strokes += mouse.DistanceTo(carried); Pull(); thrown.Note(clock, Held.X, Held.Y, moves);
     }
     void Take(Vector2 at)
     {

@@ -16,7 +16,7 @@ public partial class HowToPage : MenuPage
         ("battle_1", "War", "March on your neighbors, or let the Iron Rain fall from orbit, thousands of soldiers in starShells. You see the chance to win before you commit. A rival House can only be attacked after you declare war, and that costs standing when you have no just cause."),
         ("ceremony", "Your inner circle", "An Imperator leads your troops, a Politico runs your informants, and an Heir takes up the white glove and fights your duels. They want offices and rewards. A rival House can bribe the ones you neglect."),
     ];
-    static readonly (string Key, string What)[] keys = [("Enter", "End the turn"), ("C", "Inner circle"), ("R", "Rival Houses"), ("F", "Reforms"), ("Mouse wheel", "From the Solar System down to a city"), ("0 to 8", "The Solar System or a world"), ("Q, E", "Next world"), ("M", "Globe or flat map"), ("WASD", "Turn the view"), ("Home", "Your home province"), ("V", "Visit the city"), ("N", "The HC"), ("Esc", "One level up, or the menu"), ("F11", "Full screen")];
+    static readonly (string Key, string What)[] keys = [("Enter", "End the turn"), ("C", "Inner circle"), ("R", "Rival Houses"), ("F", "Reforms"), ("Drag", "Move what you take hold of"), ("Right button", "Drag to turn the view"), ("Mouse wheel", "From the Solar System down to a city"), ("WASD", "Move the view"), ("0 to 8", "The Solar System or a world"), ("Q, E", "Next world"), ("M", "Globe or flat map"), ("Home", "Your home province"), ("V", "Visit the city"), ("N", "The HC"), ("Esc", "One level up, or the menu"), ("F11", "Full screen")];
     public static readonly string[] Numerals = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
     const int Span = 1392; public override Rect2 Sky(Vector2 size) => Rim(size, Left + Span + 24);
 
@@ -25,9 +25,9 @@ public partial class HowToPage : MenuPage
         var col = Frame("How to play", Span, 24); var grid = col.Add(new GridContainer { Columns = 2 }).Grow(); grid.AddThemeConstantOverride("h_separation", 48); grid.AddThemeConstantOverride("v_separation", 34);
         for (int i = 0; i < points.Length; i++) Chapter(grid, Numerals[i], points[i].Film, points[i].Title, points[i].Text);
         // A high window gives its room to the chapters, all of them alike, so that no hole opens above the keys.
-        grid.SizeFlagsVertical = SizeFlags.ExpandFill; var foot = col.Add(Kit.Col(12)); foot.Add(Kit.Heading("Keys")); var strip = foot.Add(new GridContainer { Columns = 4 }).Grow(); strip.AddThemeConstantOverride("h_separation", 24); strip.AddThemeConstantOverride("v_separation", 6);
+        grid.SizeFlagsVertical = SizeFlags.ExpandFill; var foot = col.Add(Kit.Col(12)); foot.Add(Kit.Heading("Mouse and keys")); var strip = foot.Add(new GridContainer { Columns = 4 }).Grow(); strip.AddThemeConstantOverride("h_separation", 24); strip.AddThemeConstantOverride("v_separation", 6);
         // The keys are read down each column, and the words of a column start on one line.
-        int rows = (keys.Length + 3) / 4; int[] caps = [58, 98, 58, 46];
+        int rows = (keys.Length + 3) / 4; int[] caps = [58, 108, 58, 46];
         for (int i = 0; i < rows * 4; i++) { var r = strip.Add(Kit.Row(12)).Grow(); if (i % 4 * rows + i / 4 is var k && k < keys.Length) { r.Add(Kit.Row(0)).Min(caps[i % 4]).Add(Cap(keys[k].Key)); r.Add(Kit.Label(keys[k].What, 15, Ui.Dim)); } }
     }
     static void Chapter(Container into, string numeral, string film, string title, string text)

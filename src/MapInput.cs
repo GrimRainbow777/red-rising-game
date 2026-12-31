@@ -21,8 +21,9 @@ public partial class MapStage
                 if (twice && clock - went < .6) break;   // the second half of a double click on a world, which is already on its way
                 var under = twice ? HotAt(mouse) : Hot.None; if (under.Region >= 0) Enter(under.Region); else if (twice && !far && Current == null && !under.Any) ShowWorld(null); else Press(b.ButtonIndex); break;
             case InputEventMouseButton { Pressed: false } b: if (grip == Grip.None || b.ButtonIndex != button) break; if (Release() && b.ButtonIndex == MouseButton.Left) Click(HotAt(mouse)); else Hover(); AcceptEvent(); break;
-            case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } b: Wheel(b.ButtonIndex == MouseButton.WheelUp ? 1 : -1, b.Factor > 0 ? b.Factor : 1); AcceptEvent(); break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } b: Wheel(b); AcceptEvent(); break;
             case InputEventMagnifyGesture g: Wheel(g.Factor > 1 ? 1 : -1, Math.Abs(MathF.Log(Math.Max(g.Factor, .1f))) / Notch); AcceptEvent(); break;
+            case InputEventPanGesture g: Wheel(g.Delta.Y < 0 != Settings.Backwards ? 1 : -1, Math.Abs(g.Delta.Y) * .3f); AcceptEvent(); break;
             case InputEventMouseMotion: Move(); break;
         }
     }
@@ -30,15 +31,19 @@ public partial class MapStage
     /// <summary>A second click goes one step nearer: from the whole world to the province, and from there into its city.</summary>
     void Enter(int region) { if (zoom.To > .55) Visit?.Invoke(region); else { Focus(region, true); Sfx.Play("map_turn", 0, 1.1f, gap: .3f); } }
 
+    /// <summary>How many pixels the player has moved the map since the match began, by hand or with the keys, and by how many notches the zoom. The lessons want to know, and any way of doing it counts.</summary>
+    public float Strokes { get; private set; } public float Notches { get; private set; }
+    /// <summary>Whether the player is moving the map right now.</summary>
+    public bool InHand => grip != Grip.None || steer != default;
     /// <summary>The keys that are held down. They wait until a flight has arrived.</summary>
     void Listen(float dt)
     {
         steer = default; if (!Steering || showcase || filming || trip != null || diving >= 0 || Input.IsKeyPressed(Key.Ctrl) || Input.IsKeyPressed(Key.Alt)) return;
         static float On(params ReadOnlySpan<Key> keys) { foreach (var k in keys) if (Input.IsKeyPressed(k)) return 1; return 0; }
-        steer = new Vector2(On(Key.D, Key.Right) - On(Key.A, Key.Left), On(Key.W, Key.Up) - On(Key.S, Key.Down)).LimitLength(1); if (steer != default && !Dragging) Yield();
+        steer = new Vector2(On(Key.D, Key.Right) - On(Key.A, Key.Left), On(Key.W, Key.Up) - On(Key.S, Key.Down)).LimitLength(1); if (steer != default) { Strokes += 400 * dt; if (!Dragging) Yield(); }
         // Plus and minus zoom around the middle: a short press by a good step, and a long one for as long as it lasts.
         float near = On(Key.Plus, Key.Equal, Key.KpAdd) - On(Key.Minus, Key.KpSubtract); if (near == 0) { pushed = 0; return; } if (!aiming && !panning) Yield(); if (Playing) seized = true; other = null; pin = null;
-        if (pushed == 0) zoom.To += near * Notch * 1.5; else if (pushed > .25f) zoom.To += near * 1.8 * dt; pushed += dt;
+        float by = pushed == 0 ? 1.5f : pushed > .25f ? 1.8f / Notch * dt : 0; zoom.To += near * by * Notch; Notches += by; pushed += dt;
     }
     float pushed;
     static bool Steers(Key k) => k is Key.W or Key.A or Key.S or Key.D or Key.Up or Key.Down or Key.Left or Key.Right or Key.Plus or Key.Equal or Key.KpAdd or Key.Minus or Key.KpSubtract;
@@ -46,9 +51,11 @@ public partial class MapStage
     // ------------------------------------------------------------ the wheel
 
     float Notch => Current == null ? .20f : .157f; Border edge; World? toward; Stay whence; int drift; double deaf = -9;   // one notch in the logarithm of the zoom; the world that the wheel is being turned towards, and the Solar System before that began; the turn of the wheel that goes along with the flight; and until when the wheel does nothing after an arrival, so that one fast turn does not run through two places
+    void Wheel(InputEventMouseButton b) => Wheel(b.ButtonIndex == MouseButton.WheelUp != Settings.Backwards ? 1 : -1, b.Factor > 0 ? b.Factor : 1);
+    /// <param name="by">In notches. How far one of them leads is a matter of taste, but at the borders everybody needs the same number.</param>
     void Wheel(int way, float by)
     {
-        if (Settings.Backwards) way = -way; by *= Settings.Wheel; if (clock < deaf || diving >= 0 && trip == null) return; if (Playing) seized = true;
+        if (clock < deaf || diving >= 0 && trip == null) return; if (Playing) seized = true; Notches += by; float step = Notch * Settings.Wheel;
         if (trip != null)
         {
             // Along with the flight it gets faster. Against it the first notch brakes, and the second turns the camera back.
@@ -57,10 +64,10 @@ public partial class MapStage
             if (diving >= 0) Up(); else if (rising) Visit?.Invoke(shroud); else Go(way > 0 && HotAt(mouse).World is { } on && Open(on) ? on : left); drift = way; return;
         }
         // The Solar System has no way out, and it leads only to the world under the pointer, at the third notch towards it. A world leads out to the Solar System, and in to the city under the pointer or to the selected one.
-        double most = Math.Log(Most), to = zoom.To + way * by * Notch, beyond = way > 0 ? to - most : -to; var goal = Current == null && way > 0 && HotAt(mouse) is { World: { } w, From: null } && Open(w) ? w : (World?)null; int town = -1;
+        double most = Math.Log(Most), to = zoom.To + way * by * step, beyond = way > 0 ? to - most : -to; var goal = Current == null && way > 0 && HotAt(mouse) is { World: { } w, From: null } && Open(w) ? w : (World?)null; int town = -1;
         if (Current != null && way > 0) { town = HotAt(mouse).Region; if (town < 0 && Selected >= 0 && Lore.Regions[Selected].World == Current) town = Selected; }
         if (goal != toward) { toward = goal; edge.Clear(); } if (goal != null && !edge.Any) whence = Here; if (goal != null) Preload(goal.Value); else if (beyond <= 1e-6) edge.Clear();
-        if (goal != null ? edge.Push(way, by, Full + 1) : beyond > 1e-6 && edge.Push(way, (float)Math.Min(by, beyond / Notch), !Playing && (way < 0 ? Current != null : town >= 0) ? Full : 1e9f)) { if (goal != null) { Go(goal); kept[Page(null)] = whence; } else if (way < 0) Go(null); else Visit?.Invoke(town); return; }
+        if (goal != null ? edge.Push(way, by, Full + 1) : beyond > 1e-6 && edge.Push(way, (float)Math.Min(by, beyond / step), !Playing && (way < 0 ? Current != null : town >= 0) ? Full : 1e9f)) { if (goal != null) { Go(goal); kept[Page(null)] = whence; } else if (way < 0) Go(null); else Visit?.Invoke(town); return; }
         to = Math.Clamp(to, 0, most); if (Math.Abs(to - zoom.To) < .02) { if (Current == null && way < 0 && Off != default) { panning = true; offX.To = offZ.To = 0; } return; } Sfx.Play("map_zoom", pitch: way > 0 ? 1.06f : .94f, gap: .07f); zoom.To = to; other = null; if (aiming || panning) { pin = null; return; } framed = -1; pin = !mouseIn ? null : Current == null ? (Hub(mouse), true) : (mouse, Skies(mouse));
     }
     const float Full = Border.Notches - .25f;   // a last bit of zoom before the end does not cost a whole notch

@@ -17,13 +17,13 @@ public static class PauseDialog
         }
         var top = Item(c, "Resume", "", g.CloseModal, Look.Primary, "Esc"); top.Min(0, 54); top.AddThemeFontSizeOverride("font_size", 20); top.Alignment = HorizontalAlignment.Center;
         if (g.Guide != null) Item(c, "Lessons", "lesson", () => LessonDialog.Show(g), tip: "What you have learned and what is still to come.");
-        var pair = c.Add(Kit.Row(10)); Item(pair, "Save game", "save", () => Save(g)); Item(pair, "How to play", "help", () => Dialogs.Help(g, false, Again)); Item(pair, "Sound", "sound", () => Sounds(g));
+        var pair = c.Add(Kit.Row(10)); Item(pair, "Save game", "save", () => Save(g)); Item(pair, "How to play", "help", () => Dialogs.Help(g, false, Again));
+        var tune = c.Add(Kit.Row(10)); Item(tune, "Sound", "sound", () => Tune(g, "Sound", "How loud each part of the game is. The game remembers it for every match.", Volumes.Fill)); Item(tune, "Mouse and view", "click", () => Tune(g, "Mouse and view", "How the map and the cities answer to your hand. The game remembers it for every match.", Handling.Fill));
         // The choices of this computer stand in one table, so that their buttons line up.
         c.Add(Kit.Gap(2)); c.Add(Kit.Heading("Settings")); var set = c.Add(Kit.Col(8)); void Setting(string icon, string text, Control choice) { var r = set.Add(Kit.Row(12)); r.Add(Kit.Icon(icon, 20, Ui.Dim)); r.Add(Kit.Label(text, 16, Ui.Text)).Grow(); r.Add(choice).Min(306); }
         bool full = Settings.Full; Setting("fullscreen", "Screen", Kit.Choice([(true, "Full screen", "Full screen\nF11"), (false, "Window", "In a window\nF11")], full, on => { Settings.Full = on; Again(); }));
         Setting("graphics", "Graphics", Kit.Choice(Settings.Graphics, Settings.Level, level => { Settings.Level = level; Again(); }));
         Setting("map", "Map", Kit.Choice([(false, "Globe", "The globe\nThe worlds as they hang in the sky. Key: M"), (true, "Flat map", "The flat map\nAll provinces of a world in sight at once. Every match opens with it until you change it back. Key: M")], g.Guide == null ? Settings.Flat : g.Map.Flat, flat => { if (g.Map.Unrolls) { if (g.Map.Flat != flat) g.Unroll(); } else g.Map.Flat = flat; if (g.Guide == null) Settings.Flat = flat; Again(); }));
-        Setting("globe", "Camera", Kit.Choice([(false, "Follows the news", "The camera follows\nWhile a turn is played back, it turns the globe to each province in the news, and flies to other worlds."), (true, "Stays", "The camera stays\nThe map never turns or moves by itself. The HC still tells you everything that happened, and marks it wherever you can see it.")], Settings.Steady, on => { Settings.Steady = on; Again(); }));
         Setting("live", "Films", Kit.Choice([(Films.Always, "Every turn", "A film every turn\nThe greatest battle, duel or Triumph of every turn becomes a film. A click skips it."), (Films.New, "New scenes", "Only new scenes\nEach kind of scene is filmed once in a match. Only an Iron Rain that takes the throne and the death of your champion are filmed every time. Everything else is told on the map."), (Films.Never, "Never", "No films\nEverything is told on the map.")], Settings.Show, when => { Settings.Show = when; Again(); }));
         if (Settings.Show != Films.Never) Setting("rain", "Rain ceremony", Kit.Choice([(Ceremony.Always, "Always", "Always show it\nThe call, the volunteers, the blessing and the tubes come before every Iron Rain of yours. A click skips them."), (Ceremony.First, "Once", "Show it once\nThe ceremony comes before your first Iron Rain in a match. The others fall at once."), (Ceremony.Never, "Never", "Never show it\nEvery Iron Rain falls at once.")], Settings.Rite, when => { Settings.Rite = when; Again(); }));
         if (g.Notes && !v.Over) Setting("lesson", "Festus's notes", Kit.Choice([(true, "On", "Notes on\nA short note when you see something for the first time. They end with your first match."), (false, "Off", "Notes off\nFestus keeps his thoughts to himself.")], Teach.Hints, on => { if (on && !Teach.Hints) g.Add(new Hints(g)); Teach.Hints = on; Again(); }));
@@ -44,9 +44,10 @@ public static class PauseDialog
     }
     static void Note(VBoxContainer c, string icon, Color tint, string text) { c.Add(Kit.Gap(2)); var r = c.Add(Kit.Row(10)); r.Add(Kit.Icon(icon, 18, tint)); r.Add(Kit.Label(text, 15, icon == "check" ? Ui.Text : Ui.Dim, wrap: true)); }
 
-    static void Sounds(GameScreen g)
+    /// <summary>A page of settings that also hangs behind the title page.</summary>
+    static void Tune(GameScreen g, string title, string text, Action<Container> fill)
     {
-        var c = Page(g, "Sound", "How loud each part of the game is. The game remembers it for every match.", 540); Volumes.Fill(c); c.Add(Kit.Gap(4)); c.Add(Kit.Button("Back", () => Show(g), look: Look.Primary)).Grow().Min(0, 44);
+        var c = Page(g, title, text, 540); fill(c); c.Add(Kit.Gap(4)); c.Add(Kit.Button("Back", () => Show(g), look: Look.Primary)).Grow().Min(0, 44);
         c.Add(new Keys(k => { if (k == Key.Escape) { Show(g); return true; } return false; }));
     }
     static void Save(GameScreen g)

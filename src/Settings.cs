@@ -58,7 +58,7 @@ public static class Settings
     public static Trips Flights { get => trips; set { trips = value; Keep("mouse", "flights", value); } }
     static void Mouse(ConfigFile file)
     {
-        if (int.TryParse(file.GetValue("mouse", "wheel", "").AsString(), out int w)) notch = Math.Clamp(w / 100f, .4f, 2.5f); backwards = file.GetValue("mouse", "backwards", "").AsString() == "true"; mirrored = file.GetValue("mouse", "mirrored", "").AsString() == "true"; rolls = file.GetValue("mouse", "rolls", "").AsString() != "false"; if (!Enum.TryParse(file.GetValue("mouse", "flights", "full").AsString(), true, out trips)) trips = Trips.Full;
+        notch = int.TryParse(file.GetValue("mouse", "wheel", "").AsString(), out int w) ? Math.Clamp(w / 100f, .4f, 2.5f) : 1; backwards = file.GetValue("mouse", "backwards", "").AsString() == "true"; mirrored = file.GetValue("mouse", "mirrored", "").AsString() == "true"; rolls = file.GetValue("mouse", "rolls", "").AsString() != "false"; if (!Enum.TryParse(file.GetValue("mouse", "flights", "full").AsString(), true, out trips)) trips = Trips.Full;
     }
     /// <summary>How loud something is, from 0 to 1: everything (Sfx.Master), the music, the effects, or the ambience.</summary>
     public static float Volume(string bus) => volumes.GetValueOrDefault(bus, 1); static readonly Dictionary<string, float> volumes = new() { [Sfx.Master] = .8f, [Sfx.Songs] = .75f, [Sfx.Effects] = .85f, [Sfx.World] = .8f };

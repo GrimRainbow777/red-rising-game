@@ -79,7 +79,7 @@ public partial class Guide : Control
         while (n < steps.Count && !resumed && steps[n].Skip?.Invoke() == true) n++;
         if (n >= steps.Count) { step = null; card.Visible = false; ring.Visible = false; L.Learned = [.. Enumerable.Range(0, Chapters.Length)]; Teach.Done = true; Sfx.Play("fest_chapter", wait: .1f); Keep(); return; }
         bool other = step?.Chapter != steps[n].Chapter; if (step == null) greet = true; else if (n > steps.IndexOf(step)) Sfx.Play(other ? "fest_chapter" : step.Done != null ? "fest_done" : "fest_note", other || step.Done != null ? 0 : -5, wait: .1f); step = steps[n]; L.Step = step.Id; L.Chapter = step.Chapter; if (!resumed) L.Since = V.Turn; for (int i = 0; i < step.Chapter; i++) if (!L.Learned.Contains(i)) L.Learned.Add(i); if (step.Title != "" && !L.Learned.Contains(step.Chapter)) L.Learned.Add(step.Chapter);
-        sinceStep = remarkLeft = 0; slips = 0; way = null; target = seen = null; placed &= !other; selected = g.Selected; hovered = 0; dragged = 0; wheeled = 0; gift = "";
+        sinceStep = remarkLeft = 0; slips = 0; way = null; target = seen = null; placed &= !other; selected = g.Selected; hovered = 0; (strokes, notches) = (g.Map.Strokes, g.Map.Notches); gift = "";
         Arrange(); Keep(); if (other) g.Refresh(); if (Ways().FirstOrDefault(w => w.Province >= 0) is { } p && g.Window == null && g.Selected != p.Province) g.Map.Focus(p.Province);
         Tick();
     }
@@ -172,7 +172,7 @@ public partial class Guide : Control
         sinceStep += delta; sinceTick += delta; sinceTurn += delta; if (remarkLeft > 0 && (remarkLeft -= delta) <= 0) remark = ""; if (remarkLeft <= 0) remark = "";
         if (sinceTick > .1) { sinceTick = 0; Tick(); if (step == null) return; }
         // Whoever has lost sight of a province is shown the way back to it, on the globe if need be, but not while they are turning the globe.
-        lost = way is { Province: >= 0 } && g.Window == null && Spot() == null && !g.Map.Flying && !held ? lost + delta : 0; if (lost > 1.4) { lost = 0; if (g.Map.Flat) { g.Map.Flat = false; g.Refresh(); } g.Map.ShowWorld(World.Mars); g.Map.Focus(way!.Province); }
+        lost = way is { Province: >= 0 } && g.Window == null && Spot() == null && !g.Map.Flying && !g.Map.InHand ? lost + delta : 0; if (lost > 1.4) { lost = 0; if (g.Map.Flat) { g.Map.Flat = false; g.Refresh(); } g.Map.ShowWorld(World.Mars); g.Map.Focus(way!.Province); }
         // The same for a button that was scrolled out of its list.
         away = IsInstanceValid(target) && target.IsVisibleInTree() && Found() == null ? away + delta : 0; if (away > .8) { away = 0; Reveal(target!); }
         Speak(); Point(dt);
@@ -293,13 +293,9 @@ public partial class Guide : Control
     {
         if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) return; Sfx.Play("fest_no", gap: .15f); slips++; shade.Nudge = 1; if (step!.Done == null && way is not { Do: not "" }) Remark(slips > 1 ? "I am not finished. I am old, so I speak slowly. Press Next when you are ready." : said); else if (slips == 2) Remark("All in good time. First the thing in the bright frame.");
     }
-    int dragged, wheeled; double hovered; bool held;
-    public override void _Input(InputEvent e)
-    {
-        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }) held = false; if (step == null || g.Map.Playing || g.Busy) return;
-        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left } b) held = b.Pressed && !card.GetGlobalRect().HasPoint(b.Position); else if (e is InputEventMouseMotion m && held) dragged += (int)m.Relative.Length();
-        else if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } or InputEventPanGesture or InputEventMagnifyGesture) wheeled++;
-    }
+    double hovered; float strokes, notches;
+    /// <summary>How far the player has moved the map since this step began, in pixels, and how often they have zoomed. With which button or key does not matter.</summary>
+    public float Dragged => g.Map.Strokes - strokes; public float Wheeled => g.Map.Notches - notches;
     /// <summary>True once the pointer has rested on a control for long enough to read its tooltip, and has left it again.</summary>
     bool Rested(Control? c) { if (c?.GetGlobalRect().HasPoint(GetGlobalMousePosition()) == true) { hovered += .1; return hovered > 12; } if (hovered > 1.3) return true; hovered = 0; return false; }
 

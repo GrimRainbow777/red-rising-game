@@ -198,7 +198,7 @@ public partial class MapStage
         else if (e is InputEventMouseButton { Pressed: false } up) { if (grip == Grip.None || up.ButtonIndex != button) return; GetViewport().SetInputAsHandled(); if (Release()) Next(); }
         else if (e is InputEventMouseButton b)
         {
-            GetViewport().SetInputAsHandled(); if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown && !filming) Wheel(b.ButtonIndex == MouseButton.WheelUp ? 1 : -1, b.Factor > 0 ? b.Factor : 1); if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight || grip != Grip.None) return;
+            GetViewport().SetInputAsHandled(); if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown && !filming) Wheel(b); if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight || grip != Grip.None) return;
             // The second half of a double click on End turn comes when the replay is already there, and does not mean it.
             bool late = b.DoubleClick && !heard; heard = true; if (late) return; if (filming) Next(); else Press(b.ButtonIndex);
         }

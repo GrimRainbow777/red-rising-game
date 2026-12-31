@@ -20,18 +20,26 @@ A private fan project set in the world of Red Rising, books 1 to 3 only. No char
 | Enter | End the turn |
 | Esc | Close, deselect, go one level up, or open the pause menu |
 | C, R, F, N | Inner circle, Rival Houses, Reforms, the HC |
-| 0, 1 to 8 | The Solar System, or one of its worlds |
-| Q, E or Tab | The world before or after this one |
-| W, A, S, D or arrows | Turn the globe, or move the view |
+| 0, 1 to 8 | The Solar System, or one of its worlds. A second 0 brings back the usual view |
+| Q, E or Tab | The world before or after this one. In a city Q and E turn the view |
+| W, A, S, D or arrows | Move the view |
+| + and - | Nearer or farther |
 | Home | Your home province |
 | V | Visit the city of the selected province, and leave it again |
+| Page Up, Page Down | In some cities: the next part of the city |
 | Backspace | One level up |
 | M | Globe or flat map |
 | F11 | Full screen |
 
-The mouse wheel leads all the way from the Solar System to a world and down to a city, always towards the pointer.
-Drag to turn a globe. The right button moves the picture. A click flies to a planet or along a lane, and a double click moves closer to a province. If the game runs slowly, set Graphics to Medium or Low on the title page.
-Films, the map and the camera are set in the menu (Esc): a film for every turn, only for new scenes, or never; globe or flat map; and a camera that follows the news or stays where it is.
+**The mouse** works the same way everywhere:
+
+- **Left button:** hold it and drag. What you take hold of stays under the pointer: the ground of a world, the space between the worlds, or a street in a city.
+- **Right button:** hold it and drag to turn the view around the Sun, or around a place in a city. A globe turns with either button.
+- **Wheel:** nearer to what lies under the pointer, all the way from the Solar System to a world and down to a city, and back again.
+- **Click:** selects a province, or flies to a world or along a lane. A double click goes one step nearer.
+
+**Mouse and view** on the title page and in the menu (Esc) sets the speed and the direction of the wheel, which way the view turns, whether the world rolls on when you throw it, how long flights take, and whether the camera follows the news in a replay.
+Films and the map are set in the menu: a film for every turn, only for new scenes, or never; and globe or flat map. If the game runs slowly, set Graphics to Medium or Low.
 **Sound** on the title page and in the menu sets how loud everything, the music, the effects and the ambience are.
 The match saves itself after every turn. Matches from version 0.5, 0.6 and 0.7 go on in 0.8. Older saves cannot be opened.
 
