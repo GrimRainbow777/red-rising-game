@@ -28,7 +28,8 @@ public partial class Veil : ColorRect
     {
         await Frame(); await Frame(); raise(); ulong began = Time.GetTicksMsec(), last = began; int quick = 0; MoveToFront();
         while (Time.GetTicksMsec() - began < 700 || quick < 4 && Time.GetTicksMsec() - began < 2500) { await Frame(); if (!IsInsideTree()) return; ulong now = Time.GetTicksMsec(); quick = now - last < 50 ? quick + 1 : 0; last = now; }
-        up = true; MouseFilter = MouseFilterEnum.Ignore; var t = CreateTween(); t.TweenProperty(this, "modulate", Colors.Transparent, .5f).SetEase(Tween.EaseType.In).SetTrans(Tween.TransitionType.Quad); t.TweenCallback(Callable.From(QueueFree));
+        up = true; MouseFilter = MouseFilterEnum.Ignore; var t = CreateTween(); t.TweenProperty(all, "modulate", Colors.Transparent, .22f);   // The House goes first. The HC may already say its name behind the veil, and two titles would lie on each other.
+        t.TweenProperty(this, "modulate", Colors.Transparent, .4f).SetEase(Tween.EaseType.In).SetTrans(Tween.TransitionType.Quad); t.TweenCallback(Callable.From(QueueFree));
     }
     SignalAwaiter Frame() => ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     /// <summary>Nothing behind a closed veil hears a key, or a second Enter would start a second match.</summary>

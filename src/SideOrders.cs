@@ -63,7 +63,7 @@ public partial class SidePanel
 
     void Army()
     {
-        int free = Free(region); bool fight = V.Links(region).Any(l => !V.IsMine(l) && KindOf(l) != Kind.Peace); var list = Group("Move or attack", Note(free == 0 ? "none free" : $"{free} free"), Across, ("Legions", Men), (fight && free > 0 ? "Chance" : "", Luck));
+        int free = Free(region); bool fight = V.Links(region).Any(l => !V.IsMine(l) && KindOf(l) != Kind.Peace); var list = Group("Move or attack", Note($"{free} free"), Across, ("Legions", Men), (fight && free > 0 ? "Chance" : "", Luck));
         foreach (int l in V.Links(region).OrderBy(V.IsMine)) if (V.IsMine(l) && free == 0 && Free(l) > 0) Road(list, l, region, l); else Road(list, region, l, l);
         // The chosen order and the recruiting share one place below the list, so that no row ever moves away from the mouse.
         if (march == null) Obsidians(); pinned = !full.Contains((region, march != null)); if (march == null) Raise(); else Planned();

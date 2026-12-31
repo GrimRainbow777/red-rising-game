@@ -53,7 +53,7 @@ public partial class SidePanel
         ], rule, Rule, planned == null && Checker.Left(V, Game.Orders).Command < 1 ? "No commands left this turn." : null)).Grow();
         var below = box.Add(Kit.Row(8)); below.Add(Kit.Label(rule switch
         {
-            DockRule.Toll => $"{WindowParts.Count(paying, "province pays", "provinces pay")} you {Balance.TollText(V.Pace)} each. Silvers −{daily(Balance.TollSilver)} a turn.",
+            DockRule.Toll => $"{WindowParts.Count(paying, "province pays", "provinces pay")} you {Balance.TollText(V.Pace)}{(paying == 1 ? "" : " each")}. Silvers −{daily(Balance.TollSilver)} a turn.",
             DockRule.Closed => $"Rivals earn {Fewer} less on Mars. Silvers −{(planned == null ? "" : $"{Balance.ClosedSilver:0}, then −")}{daily(Balance.ClosedDaily)} a turn. " + (others.Count == 0 ? "" : $"{(others.Count == 1 ? Game.HouseName(others[0].Seat) + " has" : "All of them have")} a just cause."),
             _ => "Free trade for all who are not at war with you.",
         }, 14, rule == DockRule.Closed ? Ui.Warn : Ui.Dim, wrap: true)); if (planned != null) below.Add(Kit.Label("from next turn", 15, Ui.Accent, Ui.CondSemi)).SizeFlagsVertical = SizeFlags.ShrinkBegin;
