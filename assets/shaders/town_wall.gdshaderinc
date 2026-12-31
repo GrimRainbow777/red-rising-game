@@ -14,6 +14,7 @@ uniform float anger = 0.0;                                   // how much the wal
 uniform sampler2D marks : repeat_disable, filter_linear_mipmap_anisotropic;   // four of those signs in a row
 #ifdef MOVING
 uniform float clearing = 0.0;                                // traffic that comes nearer than this to a high camera fades away
+uniform float melting = 40.0;                                // over so many meters. In a picture for the HC it is 0: there a car is whole or not there, because dots that stand still look torn
 varying float v_gap;
 #endif
 uniform float awake = 0.42;                                  // share of the windows that are lit at night
@@ -59,7 +60,7 @@ float room(vec2 at, vec3 d, float h) {
 
 void fragment() {
 #ifdef MOVING
-	if (clearing > 1.0 && v_gap < 40.0 * fract(dot(floor(FRAGCOORD.xy), vec2(0.754878, 0.569840)))) discard;
+	if (clearing > 1.0 && v_gap < melting * fract(dot(floor(FRAGCOORD.xy), vec2(0.754878, 0.569840)))) discard;
 #endif
 	int layer = int(v_layer + 0.5);
 	vec4 c = texture(sheet, vec3(UV, float(layer)));
