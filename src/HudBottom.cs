@@ -47,6 +47,7 @@ public partial class HudOrders : GamePanel
         void People(Caste c, string how) => hint = (c.ToString().ToLower(), Ui.Of(c), $"Your {c}s {how}.", "Win them back with a favor, or with fear.", () => Game.Get<HudColors>().Show(c));
         // The claim of a rival ends the match, so nothing else comes before it. After it comes a province that is about to be lost, and only then a strike.
         var risk = Game.Get<SidePanel>().Threat(); var home = v.Mine.OrderByDescending(r => r.Troops == 0).ThenByDescending(r => r.Troops).FirstOrDefault(r => Game.Why(new Order(OrderKind.Recruit) { Region = r.Id, Amount = 3 }) == null);
+        void Bare(string more) => hint = ("recruit", Ui.Accent, $"Nobody guards {Lore.InText(home!.Id)}.", more, () => Game.Get<SidePanel>().Tend(home.Id, true));
         if (v.Rivals.FirstOrDefault(r => r.Claiming) is { } crown) hint = ("claim", Ui.Ink(crown.Id), $"{Game.HouseName(crown.Seat)} wins in {Math.Max(1, crown.ClaimHold - crown.ClaimTurns)} {(crown.ClaimHold - crown.ClaimTurns > 1 ? "turns" : "turn")}.", $"{(crown.Relation == Relation.War ? "" : "Declare war. ")}Take {Lore.InText(v.Throne)}, or {HudGoal.Many(v, crown)}.", () =>
         {
             // The easier of the two ways is the one to look at.
@@ -58,6 +59,8 @@ public partial class HudOrders : GamePanel
         // Whoever can claim should not be sent off with the legions that have to hold the seat.
         else if (Game.Why(new Order(OrderKind.PressClaim)) == null) hint = ("claim", Ui.Accent, $"You can claim {v.Prize} now.", "Click here to see what it brings.", () => Game.Get<HudGoal>().Open());
         else if (golds && !v.Me.Claiming && v.IsMine(v.Throne) && v.Mine.Count() >= v.ClaimRegions && v.Me.Standing >= Balance.ClaimStanding) hint = ("gold", Ui.Of(Caste.Gold), "Only your Golds keep you from the claim.", "Win them back with a favor, or with fear.", () => Game.Get<HudColors>().Show(Caste.Gold));
+        // During a claim an empty province can cost the match, so it comes before anything that sends legions away.
+        else if (v.Me.Claiming && home is { Troops: 0 }) Bare("Losing it could end your claim.");
         else if (v.Me.TriumphAt >= 0) hint = ("triumph", Ui.Warn, $"{GameScreen.Place(v.Me.TriumphAt)} waits for your Triumph.", "It would raise your standing.", () => Game.Select(v.Me.TriumphAt, true));
         // Land without a fight comes before land that costs legions.
         else if (Game.Get<SidePanel>().Friend() is { } friend) hint = ("court", Ui.Accent, $"One more visit wins over {Lore.Holder(friend)}.", $"{GameScreen.Upper(Lore.InText(friend))} then joins you with its garrison.", () => Game.Get<SidePanel>().Call(friend));
@@ -65,7 +68,7 @@ public partial class HudOrders : GamePanel
         else if (golds) People(Caste.Gold, "are slowing down");
         // More legions would burn what is missing for the attack.
         else if (home is not { Troops: 0 } && Game.Get<SidePanel>().Thirst() is { } dry) hint = ("helium", Ui.Accent, $"With {Math.Ceiling(dry.Helium):0} helium-3 you could take {Lore.InText(dry.Id)}.", $"You have {Math.Floor(Checker.Left(v, Game.Orders).Helium):0}. More comes every turn.", () => Game.Get<SidePanel>().Aim(dry.Id));
-        else if (home is { Troops: 0 }) hint = ("recruit", Ui.Accent, $"Nobody guards {Lore.InText(home.Id)}.", "Raise legions there first.", () => Game.Get<SidePanel>().Tend(home.Id, true));
+        else if (home is { Troops: 0 }) Bare("Raise legions there first.");
         else if (Game.Get<SidePanel>().Reach(true) is [var calm, ..]) hint = ("war", Ui.Accent, $"You are strong enough to take {Lore.InText(calm.Id)}.", "Declare war first. You can attack on the same turn.", () => Game.Get<SidePanel>().Aim(calm.Id));
         else if (home != null) hint = ("recruit", Ui.Accent, "No attack is safe yet.", "Raise legions first.", () => Game.Get<SidePanel>().Tend(home.Id, true));
         // Whoever cannot pay for three legions often sits on helium-3 without knowing that it is worth something.

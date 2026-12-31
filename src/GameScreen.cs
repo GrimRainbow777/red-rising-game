@@ -155,7 +155,11 @@ public partial class GameScreen : Control
         var before = Match.HumanSeats; if (!Match.Submit(Seat, Orders.ToList())) { done.Add(Seat); int next = before.First(s => !done.Contains(s)); Dialogs.Handover(this, next, () => BeginTurn(next)); return; }
         done.Clear(); Map.Retold = false; var humans = Match.HumanSeats; var now = Match.View(Seat);
         // Whoever has lost everything first sees how, and only then how it ended without them.
-        if (Match.Fall is { } fall) { CloseModal(); (V, Selected) = (fall, -1); Orders.Clear(); Map.View = V; ShowMap(); Replay(V.Happenings, () => Dialogs.Fallen(this, Seat, () => BeginTurn(Best(now, humans)))); return; }
+        if (Match.Fall is { } fall)
+        {
+            CloseModal(); (V, Selected) = (fall, -1); Orders.Clear(); Map.View = V; ShowMap(); var lost = new Queue<int>(before); Replay(V.Happenings, Down); return;
+            void Down() { if (lost.TryDequeue(out int f)) Dialogs.Fallen(this, f, Down, before.Count > 1, lost.Count == 0); else BeginTurn(Best(now, humans)); }
+        }
         if (now.Over) { BeginTurn(Best(now, humans)); return; }
         // Someone who falls hears of it, and never gets to see the screen of the next player.
         var fallen = new Queue<int>(before.Except(humans)); Next();
