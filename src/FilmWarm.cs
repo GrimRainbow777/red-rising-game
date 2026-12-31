@@ -3,7 +3,7 @@ using Godot;
 namespace RedRising;
 
 /// <summary>
-/// The first time that a graphics card meets the shaders of the films it has to learn them, and the first film after the installation stood still until it had: for a second, with the simple renderer for seven.
+/// The first time that a graphics card meets the shaders of the films it has to learn them, and the first film after the installation stood still until it had: for up to two seconds, with the simple renderer for seven to eleven.
 /// So one triangle of every kind that films are made of goes ahead, in the light of a film, and nobody sees it.
 /// The full renderer learns in the background as soon as something new comes into a world, so there all of it happens behind the title page, a little in each frame.
 /// The simple renderer learns only by drawing, and holds up the picture for every single thing. So it goes on by one at a time while the title page stands and the player leaves the mouse and the keys alone.
@@ -70,8 +70,8 @@ public partial class FilmWarm : Node
     }
     public override void _Ready() => Settings.Changed += Again;
     public override void _ExitTree() => Settings.Changed -= Again;
-    /// <summary>In another quality the pictures are of another kind, and the full renderer has to learn everything once more.</summary>
-    void Again() { if (Simple || level == Settings.Level || view == null && !done) return; End(); done = false; SetProcess(true); }
+    /// <summary>In another quality the pictures are of another kind, and the full renderer has to learn everything once more. For the simple one only the sun of low graphics is another.</summary>
+    void Again() { if ((Simple ? level == Quality.Low == Settings.LowGraphics : level == Settings.Level) || view == null && !done) return; End(); done = false; SetProcess(true); SetProcessInput(true); }
     public override void _Input(InputEvent e) => still = 0;
     public override void _Process(double delta)
     {
