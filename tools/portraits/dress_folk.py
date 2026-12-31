@@ -56,13 +56,13 @@ def studs(s, l, gap, r, metal=None, name="rivets", start=.5):
 
 
 def shirt(s, stuff, key="shirt", band_=.020, bare=0., gap=.030, open_=True, thick=.005, folds=.9, chest=.55, lining=None, th=None, w="linen"):
-    """A worn shirt with a low collar band, open at the throat. bare: under a cloth round the neck the collar is low in front and the hem along the slit ends so far below it, or their corners come out of the cloth like shards."""
-    b = s.b; k = coat(s, key, w, pad=False, thick=thick, close=.02, blur=.009, folds=folds, chest=chest, grow=1.025, bend=.004, hold=.03, sleeve=.012); x, y, z = values(k); k.v["s1"] = k.v["arm"]; k.v["slit"] = np.where((y < b.neck[1]) & (z > b.pit[2] - .075), np.abs(x) - gap * .55 * smooth(z, b.pit[2] - .080, b.pit[2] + .01) - .001, .05); body = k.clip("neck"); body = body.clip("slit") if open_ else body; s.add("shirt", body, stuff)
+    """A worn shirt with a low collar band, open at the throat. bare: under a cloth round the neck the collar is low in front and open to the sides, and the hem along the slit ends so far below it, or their corners come out of the cloth like shards."""
+    b = s.b; k = coat(s, key, w, pad=False, thick=thick, close=.02, blur=.009, folds=folds, chest=chest, grow=1.025, bend=.004, hold=.03, sleeve=.012); x, y, z = values(k); k.v["s1"] = k.v["arm"]; k.v["slit"] = np.where((y < b.neck[1]) & (z > b.pit[2] - .075), np.abs(x) - gap * .55 * smooth(z, b.pit[2] - .080, b.pit[2] + .01) - .001 - bare * 1.6 * smooth(z, b.pit[2] - .030, b.pit[2] - .002), .05); body = k.clip("neck"); body = body.clip("slit") if open_ else body; s.add("shirt", body, stuff)
     if open_:
         for l in body.rims(.02, "slit"):
             if bare: l = l.even(.002, 3); low = l.p[:, 2] < l.p[:, 2].max() - bare; l = T.Line(l.p[low], l.n[low])
             s.add("slit", T.ribbon(l.even(.002, 3), .012, None, .0016, .0012, 7, shift=.0), stuff); [s.add("slit stitches", T.stitches(T.Line(l.even(.002, 3).p + l.even(.002, 3).b * d + l.even(.002, 3).n * .0029, l.even(.002, 3).n)), th) for d in (.0045, -.0045) if th]
-    c = collar(s, k, stuff, lining, .0034, h=.006 if bare else band_, back=band_ + .006, gap=gap * 1.25, round_=.005 if bare else .008, lean=.05, tight=.006); s.collar = c
+    c = collar(s, k, stuff, lining, .0034, h=.006 if bare else band_, back=band_ + .006, gap=gap * 1.25 + bare * 2.4, round_=.005 if bare else .008, lean=.05, tight=.006); s.collar = c
     if th: s.add("collar stitches", T.stitches(c.line(lambda u: c.top(u) - .0035 / c.height(u), lift=c.thick / 2)), th)
     s.cover.append(lambda p: p[:, 2] < b.pit[2] - .09); return k
 
