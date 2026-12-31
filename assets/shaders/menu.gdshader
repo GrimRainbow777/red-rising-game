@@ -52,8 +52,8 @@ void fragment() {
 		float h = high / 6.0, k = h * 0.57735; vec2 q = vec2((px.x - apex.x) / k, (px.y - apex.y) / h);   // six layers high, and one unit wide per half a triangle
 		vec2 p = (px - apex) / size.y; float up = q.y - abs(q.x);
 
-		// Below the line it is night. The words stand there, so the ground only keeps the lights of its cities.
-		col = mix(col, col * mix(0.62, 0.30, smoothstep(base, size.y, px.y)), below * glass);
+		// Below the line it is night. The words stand there, so the ground only keeps the lights of its cities. The night comes with the line, or it would cut the edge of the world where nothing is drawn yet.
+		col = mix(col, col * mix(0.62, 0.30, smoothstep(base, size.y, px.y)), below * glass * smoothstep(0.0, 0.25, line - abs(px.x - apex.x) / (size.x * 0.5) + 0.25 * line));
 		// Air that catches the sun: a hair of light along the edge of the world, widest where the sun comes up.
 		float round_ = exp(-abs(rim) / (size.y * mix(0.0016, 0.0032, exp(-abs(p.x) * 3.0)))) * exp(-abs(p.x) * 2.3) * (1.0 - below);
 		col += vec3(1.0, 0.99, 0.97) * round_ * 0.95 * dawn * glass;
