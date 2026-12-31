@@ -28,7 +28,7 @@ public static partial class Counsel
 
     static string Percent(double p) => $"{Math.Round(p * 100)}%";
     static string Count(int n, string one) => n == 1 ? $"1 {one}" : $"{n} {one}s";
-    static string Legions(int n) => n == 0 ? "no legion" : Count(n, "legion");
+    static string Legions(int n) => n == 0 ? "no legions" : Count(n, "legion");
     static string First(string name) => name.Split(' ')[0];
     static string NameOf(HouseId h) => "House " + Lore.Of(h).Name;
 
@@ -43,13 +43,11 @@ public static partial class Counsel
         /// <summary>The sentence for a matter in the voice of whoever speaks. The same moment always gives the same words.</summary>
         /// <param name="now">Words that are true about the matter, apart from those about the speaker.</param>
         /// <param name="must">One of these words has to stand above the line, because nothing else would be true.</param>
-        /// <param name="nth">0 for the line that fits best, 1 for the next one, so that two places do not say the same.</param>
-        string Say(string section, Dictionary<string, string> words, string now = "", string must = "", int nth = 0, int salt = 0) => (Voice == Voice.Full ? Pick(section, words, now, must, nth, salt) : null) ?? Pick("plain " + section, words, now, "", 0, salt) ?? "";
-        string? Pick(string section, Dictionary<string, string> words, string now, string must, int nth, int salt)
+        string Say(string section, Dictionary<string, string> words, string now = "", string must = "", int salt = 0) => (Voice == Voice.Full ? Pick(section, words, now, must, salt) : null) ?? Pick("plain " + section, words, now, "", salt) ?? "";
+        string? Pick(string section, Dictionary<string, string> words, string now, string must, int salt)
         {
-            if (!script.TryGetValue(section, out var all)) return null; if (words.GetValueOrDefault("Turn", "") is not "" and var turn) words["Until"] = int.Parse(turn) > v.Turns ? "the match ends" : "turn " + turn; var tags = now.Split(' ').Concat(speaker).ToHashSet(); var needs = must == "" ? null : must.Split(' ');
-            var fit = all.Where(l => !l.Title && Fits(l, tags, words) && (needs == null || l.When.Any(needs.Contains))).Select(l => (Line: l, At: At(l, salt))).OrderBy(x => x.At).ToList();
-            if (fit.Count == 0) return null; var line = fit[Math.Min(nth, fit.Count - 1)].Line; chosen = line.Mark; return Broadcast.Fill(line.Text, words).Replace(" 1 provinces", " 1 province");
+            if (!script.TryGetValue(section, out var all)) return null; if (words.GetValueOrDefault("Turn", "") is not "" and var turn) words["Until"] = int.Parse(turn) > v.Turns ? "the match ends" : "turn " + turn; if (words.GetValueOrDefault("P", "") is not "" and var place) words["it"] = Broadcast.Many(place) ? "them" : "it"; var tags = now.Split(' ').Concat(speaker).ToHashSet(); var needs = must == "" ? null : must.Split(' ');
+            if (all.Where(l => !l.Title && Fits(l, tags, words) && (needs == null || l.When.Any(needs.Contains))).MinBy(l => At(l, salt)) is not { } line) return null; chosen = line.Mark; return Broadcast.Fill(line.Text, words).Replace(" 1 provinces", " 1 province");
         }
         string Title(string section, Dictionary<string, string> words, string now = "")
         {
@@ -63,7 +61,7 @@ public static partial class Counsel
             double u = (new Rng(((ulong)(uint)(v.Salt * 31 + v.Seat) << 32) ^ (ulong)(uint)(l.Mark + v.Turn * 7919 + salt * 104729)).Next() >> 12) / (double)(1UL << 52); return -Math.Log(Math.Max(u, 1e-12)) / weight;
         }
         /// <summary>The line that was chosen last, for the memory, and those that stand in this council already.</summary>
-        int chosen; readonly HashSet<int> used = [];
+        int chosen; readonly HashSet<int> used;
     }
 
     // ------------------------------------------------------------ what matters, in the voice of the Politico
@@ -97,6 +95,18 @@ The whole Society is counting with me: {A} has {N} provinces, and lacks {Lack} f
 {A} has {N} provinces, and lacks {Lack} for a claim. If we take one from them, make it {P}: {C}.
 @raa
 {A} has {N} provinces. For a claim they lack {Lack}.
+@ready proud
+{A} can claim {Seat} this turn, as far as I can see. They have been practicing how to sit down, my liege.
+@ready devoted
+{A} holds {T}, {N} provinces and {S} standing, my liege. I would look at nothing else this turn until we know what they do.
+@ready ruthless
+{A} holds {T} and {N} provinces, and that is enough for a claim. Take one of them away before they find the words for it.
+@ready beloved
+Everybody at court is talking about {A} and {Seat}. They have {N} provinces and {S} standing, so this time the talk is right.
+@ready patient
+{A} can claim as soon as their Golds agree, with {N} provinces and {S} standing. Whatever we have planned, plan it around that.
+@ready raa
+{A} can claim now. {N} provinces, {S} standing.
 
 [claim made]
 @any
@@ -104,7 +114,7 @@ The whole Society is counting with me: {A} has {N} provinces, and lacks {Lack} f
 {A} has claimed {Seat}, and wins in {Left}. To stop them, we take {T}, or {Many}.
 In {Left} this match belongs to {A}. Nothing else we do this turn matters as much as {T}.
 @reach
-{A} wins in {Left}. Their weakest province within our reach is {P}, and we would take it with a chance of {C}.
+{A} wins in {Left}. Their weakest province within our reach is {P}, and we would take {it} with a chance of {C}.
 @far
 {A} wins in {Left}, and we cannot reach their land this turn. Move the fleet or the legions closer now.
 @peace
@@ -134,12 +144,20 @@ An Iron Rain of {A} could take {P} this turn, with a chance of {C}. Their fleet 
 The fleet of {A} is one lane away from {W}, where we hold {Lands}. If it sails now, an Iron Rain can fall from next turn on.
 @peace
 The fleet of {A} lies over {W}, where we hold {Lands}. We are at peace, but fleets do not travel for the view.
+{A} has a fleet over {W} now, where we hold {Lands}. An Iron Rain needs a war first, so for today it is only something to look at.
+There are ships of {A} over {W}, and we hold {Lands} there. They are at peace with us, and I will tell you if that changes.
+@peace proud
+{A} has parked a fleet over {W}, where we hold {Lands}. We are at peace, so I will call it a visit until they behave otherwise.
+@peace ruthless
+The fleet of {A} is over {W}, and so are {Lands} of ours. Peace is a promise, and a fleet is a fact.
+@peace patient
+The fleet of {A} lies over {W}, where we hold {Lands}. We are at peace, and a good garrison is the cheapest way to keep it so.
 @war proud
 {A} has put a fleet over {Lands} of ours, and {P} could fall: {C}. I call that bad manners, and I want it answered.
 @war devoted
 {P} could fall to an Iron Rain of {A}, with a chance of {C}. Please send legions there before anything else, my liege.
 @war ruthless
-The fleet of {A} is over {W}, and {P} could fall: {C}. Our own fleet could meet theirs there, and settle it.
+The fleet of {A} is over {W}, and {P} could fall: {C}. A fleet of our own over {W} would put an end to that.
 @beloved
 The fleet of {A} is over {W}, and the people in {Lands} of ours can see its lights. Legions in the streets would calm them.
 @war patient
@@ -148,6 +166,11 @@ The fleet of {A} is over {W}, and {P} could fall: {C}. An Iron Rain burns much h
 {A} could drop about {Host} on {P}, with a chance of {C}. That number is my estimate, because nobody has counted their garrisons.
 @raa
 The fleet of {A} is over {W}, and we hold {Lands} there.
+@calm
+The fleet of {A} lies over {W}, where we hold {Lands}. Nothing there would fall to an Iron Rain today, so leave those garrisons as they are.
+{A} has brought a fleet to {W}, where we hold {Lands}. We are safe from it today, but look again before you move legions away from there.
+@calm raa
+Their fleet is over {W}. Our {Lands} there hold for now.
 
 [massed]
 @any
@@ -156,15 +179,15 @@ The fleet of {A} is over {W}, and we hold {Lands} there.
 # {A} could come for {P}
 @any
 @several
-{Wars} can reach {P} this turn, and we have {Guard} there. If all of them come, it falls with a chance of {C}.
-{P} has {Wars} at its borders and {Guard} inside. If they come together, it falls with a chance of {C}.
+{Wars} can reach {P} this turn, and we have {Guard} there. If all of them come, the province falls with a chance of {C}.
+{P} has {Wars} at its borders and {Guard} inside. If they come together, the province falls with a chance of {C}.
 @several raa
-{Wars} around {P}. {Guard} there, and a chance of {C} that it falls.
+{Wars} around {P}. {Guard} there, and it may not be enough: {C}.
 @many
 {N} of our provinces could fall this turn. The worst is {P}, where {A} has {Host} next door and a chance of {C}.
-{A} has {Host} beside {P}, and could take it with a chance of {C}. It is the worst of {N} places where our border is thin.
-{A} has {Host} beside {P}, and we have {Guard} there. If they all come, it falls with a chance of {C}.
-{Host} of {A} stand next to {P}. If they march, we lose it with a chance of {C}.
+{A} has {Host} beside {P}, and could take {it} with a chance of {C}. It is the worst of {N} places where our border is thin.
+{A} has {Host} beside {P}, and we have {Guard} there. If they all come, the province falls with a chance of {C}.
+{Host} of {A} stand next to {P}. If they march, we lose {it} with a chance of {C}.
 @peace
 {A} has {Host} beside {P}, and we are at peace. They could declare war and march on the same turn: {C}.
 @peace proud
@@ -180,17 +203,31 @@ The fleet of {A} is over {W}, and we hold {Lands} there.
 @proud
 {Host} of {A} stand beside {P}, and we have {Guard} there. They hope that nobody looked, so let them see that somebody did.
 @devoted
-{A} has {Host} beside {P}, and could take it with a chance of {C}. I ask for one thing, my liege: more legions there.
+{A} has {Host} beside {P}, and could take {it} with a chance of {C}. I ask for one thing, my liege: more legions there.
 @ruthless
-{A} has {Host} beside {P}, and a chance of {C} to take it. Strike them first, or make it cost them too much.
+{A} has {Host} beside {P}, and a chance of {C} to take {it}. Strike them first, or make it cost them too much.
 @beloved
 The people {at} have counted {Host} of {A} next door, and we have {Guard} there. Give them walls, or give them company.
 @patient
-{A} has {Host} beside {P}, and a chance of {C} to take it. A fort costs less than a province, and it stays.
+{A} has {Host} beside {P}, and a chance of {C} to take {it}. A fort costs less than a province, and it stays.
 @sly
 {A} keeps {Host} next to {P}. Nobody feeds that many legions in one place without a reason.
 @raa
 {Host} of {A} beside {P}. We have {Guard} there.
+@many
+# {N} provinces could fall
+{N} of our provinces are too weak this turn, and {P} is the worst of them. {A} would take {it} with a chance of {C}.
+@any
+If I led {A}, I would march on {P} this turn. They have {Host} next door, and their chance is {C}.
+{P} has {Guard}, and {A} has {Host} on the other side of the border. Their chance is {C}, and they can count as well as I can.
+@several
+{Wars} stand around {P}, where we have {Guard}. Nobody has to be brave when they all come together: {C}.
+@several ruthless
+{Wars} want {P}, and we have {Guard} there. Together their chance is {C}, so hit the weaker one before they talk to each other.
+@peace beloved
+{A} has {Host} beside {P}. We are at peace and everybody smiles, but the children there have begun to count soldiers.
+@peace sly
+{A} keeps {Host} beside {P}, and we are at peace. Legions like that are there for an attack, or to make us afraid of one.
 
 [truce over elsewhere]
 @any
@@ -222,14 +259,14 @@ No more truce between {A} and {D} since turn {Turn}. Keep out of it.
 @war
 {A} has a truce with {D} until {Until}. The legions they kept against each other are free now, and we are at war with {A}.
 @both
-Both of our enemies, {A} and {D}, have a truce until {Until}. Each of them can now send more against us.
+Two of our enemies, {A} and {D}, have a truce until {Until}. Each of them can now send more against us.
 @peace
 {A} and {D} have sworn not to fight each other before turn {Turn}. That gives them time to look around, and we are easy to see.
 @proud
 {A} and {D} have a truce until {Until}. When two Houses agree, it is often about a third, and I would hate to be flattered.
 @devoted
 {A} and {D} have a truce until {Until}. Let me go through our garrisons with you tonight, my liege.
-@ruthless
+@peace ruthless
 {A} and {D} have a truce until {Until}. If we must fight one of them, choose the weaker, and choose soon.
 @war beloved
 {A} and {D} have a truce until {Until}. We could make one of our own, and asking costs {Price} influence.
@@ -239,6 +276,12 @@ Both of our enemies, {A} and {D}, have a truce until {Until}. Each of them can n
 {A} and {D} have a truce until {Until}. Some truces are broken, but plan as if this one holds.
 @raa
 Truce between {A} and {D} until {Until}. Expect more of them here.
+@both proud
+{A} and {D} have a truce until {Until}, and both are at war with us. They could at least have waited until I had left the room.
+@both patient
+{A} and {D}, who are both at war with us, have a truce until {Until}. Now we need a truce of our own, or very good walls.
+@war ruthless
+{A} has a truce with {D} until {Until}, and one border less to think about. Hit them before those legions get here.
 
 [truce ends]
 @any
@@ -271,7 +314,7 @@ Our truce with {A} ends in {Left}, and they have {Host} next to our land. If tha
 @far
 {A} has declared war on us, but none of their legions can reach our {Lands} this turn. Use the time to close the way.
 @safe
-{A} has declared war on us, but they have only {Host} on our border. {P} would fall with a chance of {C}, so we have time to get ready.
+{A} has declared war on us, but with {Host} on our border they can hardly do much. {P} would fall with a chance of {C}, so we have time to get ready.
 @safe raa
 War with {A}. {Host} on our border, and {P} would hold for now.
 @near broken
@@ -301,9 +344,37 @@ War with {A}. {Host} on our border, and {P} would hold for now.
 @near telemanus
 {A} has declared war on us, and could take {P}: {C}. We did not start this, but we know how to stand in a door.
 @near augustus
-{A} has declared war on us, and could take {P}: {C}. People attack what they are afraid of, and I take it as a compliment.
+{A} has declared war on us, and could take {P}: {C}. People attack what they are afraid of, and I take {it} as a compliment.
 @near raa
 War with {A}. {P} is in the most danger: {C}.
+@far
+{A} has declared war on us, and nobody of theirs stands close enough to hurt us this turn. That will change, so watch that side of the map.
+@safe
+{A} has declared war on us, and has {Host} at our border. Their best chance is {P} with {C}, so we have time to get ready.
+{A} is at war with us as of now. They could try {P}, but only with a chance of {C}, so this turn still belongs to us.
+@safe proud
+{A} has declared war on us, and their best chance is {P} with {C}. I have received more frightening letters, my liege.
+@safe devoted
+{A} has declared war on you, my liege. {P} is their best chance, with {C}, and I would like that number to stay so small.
+@safe ruthless
+{A} has declared war on us too early. Their best chance is {P} with {C}, so let us strike before they bring more.
+@safe patient
+{A} has declared war on us, with a chance of {C} at {P} and no better one. Use the quiet turns, because there will not be many.
+@idle
+{A} has declared war on us, and has {Host} at our border. That is not enough to take anything from us today, so use the time.
+{A} is at war with us as of now, but their {Host} next door cannot take anything this turn. More will follow, so let us be ready.
+@idle proud
+{A} has declared war on us, and sent {Host} to our border. I do not know whether to man the walls or to send them a map.
+@idle devoted
+{A} has declared war on you, my liege. Their {Host} next door cannot take anything from us today, and I mean to keep it that way.
+@idle ruthless
+{A} has declared war on us with {Host} at our border, and that is not enough. Let us be the ones who arrive first.
+@idle beloved
+{A} has declared war on us, and people are running to the shelters. They need not run today, because {Host} next door cannot take anything from us.
+@idle patient
+{A} has declared war on us, but what they have at our border cannot hurt us yet: {Host}. That gives us time for legions and forts.
+@idle raa
+War with {A}. {Host} at our border, and not enough.
 
 [war elsewhere]
 @any
@@ -326,6 +397,30 @@ War with {A}. {P} is in the most danger: {C}.
 {A} has declared war on {D}, {N} provinces against {M}. Watch which border {A} empties to do it.
 @raa
 {A} against {D}. {N} provinces against {M}.
+@war
+{A} has begun another war, this time against {D}, {N} provinces against {M}. Every legion they send there is one that does not come here.
+{A} is fighting us, and now {D} as well. They have {N} provinces and {D} has {M}, so that will keep them busy.
+@war ruthless
+{A} has declared war on {D} while they are at war with us. Look for the garrisons that they empty, and march in.
+@war raa
+{A} attacks {D} too. Good for us.
+@same
+{A} has declared war on {D}, who is at war with us as well. Our enemy has one more border to hold now.
+{D} has a new enemy: {A}, with {N} provinces against {M}. We did not ask for help, but this is what it looks like.
+@same proud
+{A} has declared war on {D}, who is fighting us already. I would not call them friends, but they may go first.
+@same patient
+{A} has gone to war with {D}, our own enemy. Let them do some of the work, and keep our legions whole.
+@same raa
+{A} attacks {D}. Our enemy has less for us now.
+@both
+{A} has declared war on {D}, and we are at war with the two of them. Let them hurt each other, and hold what we have.
+Two of our enemies are at war with each other now: {A} with {N} provinces, {D} with {M}. Whoever loses there is the one to attack.
+@claim
+{A} has declared war on {D} to break that claim, {N} provinces against {M}. We are not alone in this.
+{A} is marching against {D} as well, and against that claim. Strike on the same turn if you can, because two attacks are harder to stop than one.
+@claim raa
+{A} goes against {D} too. Good.
 
 [courted]
 @any
@@ -377,7 +472,7 @@ Your {Office} could be bought, my liege: {who} has {L} loyalty, and a bribe coul
 # The Rising {at}
 @soon
 The Rising {at} stands at {N}%, and from {Hot}% on it can break out on any turn. Relief takes {R} off it, and a crackdown {K}.
-{P} is at {N}%, just below open revolt. Calm it this turn, because from {Hot}% on it can break out at any time.
+{P} is at {N}%, just below open revolt. Calm {it} this turn, because from {Hot}% on it can break out at any time.
 @hot
 The Rising {at} stands at {N}%, and has a chance of {C} to break out this turn. Relief takes {R} off it, and a crackdown {K}.
 {P} may rise up this turn, with a chance of {C}. We have {Guard} there to meet it.
@@ -400,27 +495,27 @@ The Rising {at} has reached {N}%. If it takes the province, our enemies win a ba
 @any
 # {P} is weak
 @minor
-{P} has {Guard}, and no great House behind it. With {Host} from next door we take it with a chance of {C}.
+{P} has {Guard}, and no great House behind it. With {Host} from next door we take {it} with a chance of {C}.
 @war
-{A} has {Guard} in {P}, and we are at war already. {Host} would take it with a chance of {C}.
+{A} has {Guard} in {P}, and we are at war already. {Host} would take {it} with a chance of {C}.
 @peace
-{A} has {Guard} in {P}, and we could take it with a chance of {C}. It needs a declaration of war first, and that costs {Price} influence and {Shame} standing.
+{A} has {Guard} in {P}, and we could take {it} with a chance of {C}. It needs a declaration of war first, and that costs {Price} influence and {Shame} standing.
 @cause
-{A} has {Guard} in {P}, and we could take it with a chance of {C}. We have a just cause, so declaring war costs nothing.
+{A} has {Guard} in {P}, and we could take {it} with a chance of {C}. We have a just cause, so declaring war costs nothing.
 @proud
 {P} could be ours this turn, with a chance of {C}. It would look better in our colors.
 @devoted
 {P} could be yours this turn, my liege, with a chance of {C}. I have checked twice that no garrison is left empty for it.
 @ruthless
-{P} has {Guard}, and we take it with a chance of {C}. Weakness like that is an invitation.
+{P} has {Guard}, and we take {it} with a chance of {C}. Weakness like that is an invitation.
 @beloved
-{P} has {Guard}, and we take it with a chance of {C}. Be quick and be kind, and they will hardly notice the change.
+{P} has {Guard}, and we take {it} with a chance of {C}. Be quick and be kind, and they will hardly notice the change.
 @patient
-{P} has {Guard}, and we take it with a chance of {C}. I rarely say this, but do not wait until they fill it.
+{P} has {Guard}, and we take {it} with a chance of {C}. I rarely say this, but do not wait until they fill {it}.
 @sly reach
 {P} has {Guard}, and falls with a chance of {C}. It also opens the way to {F}.
 @raa
-{P} has {Guard}. We take it with a chance of {C}.
+{P} has {Guard}. We take {it} with a chance of {C}.
 
 [claim now]
 @any
@@ -442,7 +537,7 @@ You can claim {Seat} now, with {S} standing and {N} provinces. People are ready 
 @patient
 You can claim {Seat} now, and must then hold for {Left}. I have waited for this turn, my liege, and I would not wait for another.
 @sly
-You can claim now, and hold for {Left}. Our truces end with the claim, so fill {P} first: it could fall with a chance of {C}.
+You can claim now, and hold for {Left}. Our truces end with the claim, so fill {P} first, where the danger is {C}.
 @raa
 You can claim now. Hold {T} and {Need} provinces for {Left}.
 
@@ -512,13 +607,13 @@ I expect {A} to come for us soon, my liege, and they have {Host} next door. I wo
 @any
 # We lost {P}
 @back
-{A} holds {P} now, with {Guard} there. With what stands next door we could take it back with a chance of {C}.
-{P} is lost, but {A} has only {Guard} in it. We could have it back this turn with a chance of {C}.
+{A} holds {P} now, with {Guard} there. With what stands next door we could take {it} back with a chance of {C}.
+{P} is lost, but {A} has only {Guard} there. We could have {it} back this turn with a chance of {C}.
 @gone
-{A} holds {P} now, with {Guard} there, and that is too much for what we have next door. Look at the land behind it, because that is the border now.
-{P} is lost, and {A} keeps {Guard} there. We need more legions beside it before we can ask for it back.
+{A} holds {P} now, with {Guard} there, and that is too much for what we have next door. Look at the land behind {it}, because that is the border now.
+{P} is lost, and {A} keeps {Guard} there. We need more legions next door before we can ask for it back.
 @rebels
-{P} belongs to the Rising now, with {Guard} behind its gates. In every province next to it the Rising grows faster from today.
+{P} belongs to the Rising now, with {Guard} behind its gates. In every province next to {it} the Rising grows faster from today.
 @unheeded
 We lost {P}. I had it at {F}, and next time I will say it louder.
 @unheeded devoted
@@ -528,11 +623,46 @@ We lost {P}. I had it at {F}, but there is no use in counting that now, so let u
 @unheeded raa
 {P} is lost, and I had it at {F}. Now we hold the rest.
 @back proud
-{A} sits in {P} with {Guard}, and thinks that it is over. We could take it back with a chance of {C}.
+{A} sits in {P} with {Guard}, and thinks that it is over. We could take {it} back with a chance of {C}.
 @back ruthless
-{A} has {Guard} in {P}, and they are tired today. We take it back with a chance of {C}, and it will not get better.
+{A} has {Guard} in {P}, and they are tired today. We take {it} back with a chance of {C}, and it will not get better.
 @back raa
-{P} is lost. We take it back with a chance of {C}.
+{P} is lost. We take {it} back with a chance of {C}.
+@back devoted
+We lost {P} to {A}, my liege. They have {Guard} there, and I have counted ours already: we could take {it} back with a chance of {C}.
+@back beloved
+{P} is in the hands of {A}, with {Guard} there. People there ask when we are coming back, and it could be this turn: {C}.
+@back patient
+{A} has {Guard} in {P}, and new masters are weakest on their first day. Our chance to take {it} back is {C}.
+@back sly
+{A} has put {Guard} into {P}, and some other place is thinner for it. We could have {it} back with a chance of {C}.
+@gone
+{P} is gone, and {A} has {Guard} there. Do not send good legions after lost ones today, and fill the provinces next door instead.
+{A} has taken {P}, and {Guard} will not leave because we ask. First we close the border behind {it}, and then we talk about the way back.
+@gone proud
+{A} has {P} now, with {Guard}. I have written down the date, my liege, and I mean to show it to them when we return.
+@gone devoted
+{P} is lost, my liege, and with {Guard} there we cannot take {it} back today. Let us make sure that nothing else follows.
+@gone ruthless
+{A} has {Guard} in {P}. If we cannot take back what they took, let us take something that they left empty.
+@gone beloved
+{P} belongs to {A} now, with {Guard} there. Those who got out are in our streets tonight, and they will tell everybody how it was.
+@gone patient
+{P} is lost for now, and {A} has {Guard} there. That land will wait for us, but the provinces behind {it} may not.
+@gone sly
+{A} holds {P} with {Guard}. They had to take those legions from somewhere, and that is the place I am looking for.
+@gone raa
+{P} is lost, {Guard} there. Close the border behind {it}.
+@unheeded
+{P} is lost, and it was no surprise, because I had it at {F}. {A} keeps {Guard} there now.
+@unheeded proud
+We lost {P}. I had it at {F}, and being right has seldom been so unpleasant.
+@unheeded ruthless
+We lost {P}, and I had it at {F}. Next time we move first, or we leave nothing there to lose.
+@unheeded beloved
+We lost {P}, and I had it at {F}. Nobody at court blames you, my liege, at least not while I am in the room.
+@unheeded sly
+We lost {P}. I had it at {F}, and {A} had done the same sum.
 
 [seat weak]
 @any
@@ -590,7 +720,7 @@ No work {at} until {Until}. Send relief.
 Raiders came for our stores {at}, where we have {Guard}. A larger garrison keeps them away.
 @near
 # The Rising is next door
-The Rising holds {P} now, with {Guard}, right beside our land. In every province next to it the Rising grows faster from today.
+The Rising holds {P} now, with {Guard}, right beside our land. In every province next to {it} the Rising grows faster from today.
 @near raa
 The Rising holds {P}. {Guard} there, and our land is next.
 
@@ -655,6 +785,10 @@ Somebody paid me, my liege, and I want you to hear it from me. I have {L} loyalt
 {A} holds {N} of the {M} provinces of {W}, and only {P} is missing. A whole world makes them stronger everywhere.
 @ours raa
 {A} needs {P} for all of {W}. We have {Guard} there.
+@ours
+{A} lacks one province for the whole of {W}, and it is ours: {P}, with {Guard}. They know that as well as we do.
+@theirs
+{A} needs only {P} for the whole of {W}. Whoever helps {P} to stand is helping us as well.
 
 [mood]
 @striking
@@ -721,6 +855,16 @@ We have {N} points in the Senate, and {A} comes next with {M} before their Color
 @any
 # Phobos is closed to us
 The docks of Phobos are closed to us. We sell helium-3 for half its price now, and pay {N} credits for each that we buy.
+@any
+Phobos has closed its docks to us. Our helium-3 brings half its price now, and every one that we buy costs {N} credits.
+@julii
+The docks of Phobos are closed to us, and half the price of our helium-3 is gone with them. I take that personally, my liege.
+@ruthless
+Phobos is closed to us, and we sell for half the price. Make peace with whoever holds {it}, or take {it} from them.
+@patient
+Phobos is closed to us, and our helium-3 sells for half. Keep what we do not have to sell, because the docks open again with the peace.
+@raa
+No docks at Phobos. We sell for half.
 
 [guest]
 @killed
@@ -735,13 +879,21 @@ The docks of Phobos are closed to us. We sell helium-3 for half its price now, a
 [feud]
 @any
 # There is blood between us and {A}
+@peace
 There is a blood feud between us and {A} now, who hold {N} provinces. From today both of us can declare war without shame.
-@ruthless
+@peace ruthless
 There is a blood feud between us and {A}, who hold {N} provinces. A war costs neither of us standing now, so be the one who picks the day.
-@patient
+@peace patient
 There is a blood feud between us and {A}, who hold {N} provinces. In peace a feud cools by itself, if we let it.
-@raa
+@peace raa
 Blood feud with {A}. {N} provinces against us.
+@war
+There is a blood feud between us and {A} now, on top of the war. Even when a truce would help them, they may refuse it.
+The war with {A} has turned into a blood feud. It will outlast the war, because blood is not forgotten when the treaties are signed.
+@war raa
+Blood feud with {A}, on top of the war. A truce will be harder now.
+@truce
+There is a blood feud between us and {A} now, and only the truce holds them back until {Until}. After that, do not expect them to wait.
 
 [reform]
 @any
@@ -751,6 +903,10 @@ Blood feud with {A}. {N} provinces against us.
 {A} has proclaimed a reform: {Law}. Their troops fight 10% better from today, and {Host} of them are next door.
 @quality
 {A} has proclaimed a reform: {Law}. Whoever tries to bribe their people is found out more often now.
+@any
+{A} has a new law: {Law}. They have {N} of them now, and at the end each one is worth points in the Senate.
+@raa
+{A} has a new law: {Law}. Number {N}.
 
 [last turn]
 @any
@@ -766,6 +922,24 @@ The last turn, and {N} points for a province. Send everything.
 @any
 # The claim of {A} has failed
 The claim of {A} has collapsed, and it cost them standing. They still hold {N} provinces, so do not forget them yet.
+@any
+{A} no longer claims the seat, and the whole Society has seen it. They have {N} provinces left, and somebody to be angry with.
+@ruthless
+The claim of {A} is broken, and it cost them standing. They still hold {N} provinces, so this is the day to take more from them.
+@raa
+Their claim is gone. {N} provinces left.
+
+[truce open]
+@any
+# {A} would sign a truce
+If we offered {A} a truce, they would probably accept. It would hold until {Until}, and asking costs {Price} influence.
+{A} has {Host} at our border and would probably sign a truce until {Until}. Asking costs {Price} influence, and then those legions stay where they are.
+@proud
+{A} would probably sign a truce until {Until}, for {Price} influence. It is no shame to choose which war we want to win.
+@ruthless
+{A} would probably sign a truce until {Until}. It costs {Price} influence, and then we can finish somebody else.
+@raa
+{A} would sign until {Until}. {Price} influence.
 
 [our truce]
 @any
@@ -775,6 +949,16 @@ Our truce with {A} holds until {Until}. Until then the legions on that border ca
 Our truce with {A} holds until the match ends. The legions on that border can go where we need them.
 @raa
 Truce with {A} until {Until}. Use those legions elsewhere.
+@proud
+{A} has signed until {Until}. Let them have their rest, and let us make better use of ours.
+@devoted
+Our truce with {A} holds until {Until}, my liege. That is one border less to lie awake over.
+@ruthless
+We are done with {A} until {Until}. Those legions can hurt somebody else now.
+@beloved
+We have a truce with {A} until {Until}, and both sides are smiling. Let us move those legions while they do.
+@patient
+Our truce with {A} holds until {Until}. That is time to build, if we do not spend it on another war.
 
 [neighbor]
 @war
@@ -783,21 +967,67 @@ Truce with {A} until {Until}. Use those legions elsewhere.
 @peace
 # {A} is next door now
 {A} holds {P} now, right beside {F}. We are at peace with them, and they have {Host} there.
+@war
+{A} took {P}, and now nothing stands between them and {F}. Their chance there is {C} this turn.
+@war devoted
+{A} is in {P} now, my liege, right beside {F}. The chance that {F} falls next is {C}, and I would not sleep on that.
+@war ruthless
+{A} has {Host} in {P}, next to {F}, with a chance of {C} there. They have only just arrived, and that is the best day to throw them out.
+@war patient
+{A} holds {P} now, next to {F}, and could go on with a chance of {C}. Put the walls where they will come next.
+@war raa
+{A} in {P}. {F} is next: {C}.
+@quiet
+# The war has a new border
+{A} holds {P} now, right beside {F}, and we are at war. They have {Host} there, too few for {F} today, but one turn can change that.
+The war has a new border: {A} took {P}, next to {F}. What they have there cannot hurt us yet.
+@quiet raa
+{A} in {P}, beside {F}. {Host}, and not enough yet.
+@peace
+{A} took {P}, and that makes them our neighbor at {F}. We are at peace, and they have {Host} there.
+@peace proud
+{A} has moved in next to {F}, with {Host} in {P}. Nobody asked us, but we are at peace, so I will be polite for now.
+@peace devoted
+{A} holds {P} now, my liege, next to {F}, with {Host}. We are at peace, and I will watch them all the same.
+@peace ruthless
+{A} holds {P} now, beside {F}, with {Host}. Peace with them is worth exactly as much as our garrison in {F}.
+@peace beloved
+We have new neighbors beside {F}: {A} holds {P}, with {Host}. We are at peace, and I would like to keep it that way.
+@peace patient
+{A} has {Host} in {P}, right beside {F}. We are at peace, and the best time to build walls is when nobody needs them.
+@peace raa
+{A} holds {P}, beside {F}, with {Host}. Peace, for now.
 
 [lost to words]
 @any
 # {D} chose {A}
 {D} has opened its gates to {A}. Our trust there had reached {N} of {Goal}, and it is worth nothing now.
 
+[triumph]
+@any
+# {A} is celebrated
+{A} has {S} standing after this Triumph, and a claim needs {Fame}. They hold {N} provinces, and I do not like that sum.
+The crowds are cheering for {A}, who has {S} standing now. A claim needs {Fame}, and they hold {N} of the {Need} provinces.
+@raa
+{A}: {S} standing, {N} provinces. Watch them.
+
 [world taken]
 @any
 # {A} holds all of {W}
 {A} holds every province of {W} now. {Gift} One province taken from them there ends it.
+@any
+{W} belongs to {A} from end to end now. {Gift} Take one province there, and it is over.
 
 [fallen]
 @any
 # {A} is no more
 {A} has lost its last province. {N} great Houses are left, and we are one of them.
+@any
+{A} is gone from the map. That leaves {N} great Houses, and fewer places to hide behind.
+@ruthless
+{A} is finished. {N} great Houses are left, and every one of them has seen how quickly it goes.
+@raa
+{A} is gone. {N} Houses left.
 
 [guard moved]
 @any
@@ -853,6 +1083,10 @@ Our truce with {A} ends in {Left}, {Sir}, on turn {Turn}.
 {A} has declared war on us, {Sir}. {P} could fall with a chance of {C}.
 @far
 {A} has declared war on us, {Sir}. Their legions cannot reach our {Lands} this turn.
+@safe
+{A} has declared war on us, {Sir}. {P} is their best chance, with {C}.
+@idle
+{A} has declared war on us, {Sir}. They have {Host} at our border, and that is not enough to take anything this turn.
 [plain war elsewhere]
 @any
 {A} has declared war on {D}, {Sir}: {N} provinces against {M}.
@@ -867,7 +1101,7 @@ Another House is courting {D}, {Sir}. Our trust {at} is {N} of {Goal}.
 The Rising {at} stands at {N}%, {Sir}. It can break out from {Hot}% on.
 [plain weak]
 @any
-{P} has {Guard}, {Sir}. We could take it with a chance of {C}.
+{P} has {Guard}, {Sir}. We could take {it} with a chance of {C}.
 [plain claim now]
 @any
 Everything for a claim is there, {Sir}: {T}, {N} provinces and {S} standing.
@@ -959,6 +1193,9 @@ This is the last turn, {Sir}. We could take {P} with a chance of {C}.
 [plain claim broken]
 @any
 The claim of {A} has collapsed, {Sir}.
+[plain truce open]
+@any
+{A} would probably sign a truce until {Until}, {Sir}. It costs {Price} influence to ask.
 [plain our truce]
 @any
 Our truce with {A} holds until {Until}, {Sir}.
@@ -967,9 +1204,14 @@ Our truce with {A} holds until the match ends, {Sir}.
 [plain neighbor]
 @any
 {A} holds {P} now, {Sir}. That is next to {F}.
+@quiet
+{A} holds {P} now, {Sir}, with {Host}. That is next to {F}, and we are at war.
 [plain lost to words]
 @any
 {D} has joined {A}, {Sir}. We had {N} of {Goal} trust there.
+[plain triumph]
+@any
+{A} has {S} standing after this Triumph, {Sir}. They hold {N} provinces.
 [plain world taken]
 @any
 {A} holds every province of {W} now, {Sir}.
@@ -1099,6 +1341,24 @@ Sit down with me, my liege. It is easier to hear the truth from a friend.
 Three things, then what I would do.
 @low
 You asked, so I will answer. These are the facts.
+@augustus
+You asked what I would do, my liege. First what is true, and then what is useful.
+Sit down, my liege. Some of this you will not like, and all of it can be changed.
+@bellona
+Good, you ask before the battle and not after it. This is what I see, my liege.
+No long speeches, my liege. These are the borders, and these are the people behind them.
+@julii
+Everything has a price, my liege, and here is the list for this turn.
+I have gone through the books and the borders. One of them always looks better than the other.
+@lune
+I have written it down for you, my liege, and crossed out everything that was only a rumor.
+There is an order in these things, my liege, and I have tried to keep to it.
+@telemanus
+It is good that you came, my liege. I would have knocked on your door tonight.
+You know that I say what I think, my liege. Here it is.
+@raa
+This is how it stands.
+Short, because the turn is short.
 
 [council place]
 @first
@@ -1113,20 +1373,42 @@ You hold {N} provinces, and that is less than anybody else. Keep what we have, a
 Your claim stands, and needs {Left} more. We have {N} provinces and must keep {Need}, and {T} is one of them.
 @late
 The match ends on turn {End}, and that leaves {Left}. The Senate will count land, whole worlds and standing.
+@first
+Nobody has more land than you: {N} provinces, and {S} standing with them. Everybody else is counting how to change that.
+@close
+A claim needs {Need} provinces and {Fame} standing, and you have {N} and {S}. What we still lack is {Lack}.
+@behind
+{A} has {M} provinces and you have {N}, with {S} standing. Waiting will not close that gap.
+@small
+With {N} provinces and {S} standing we are the smallest House at the table. It has one good side: nobody is afraid of us yet.
+@claiming
+You have claimed {Seat}, and it is yours in {Left}. Until then we must keep {T} and {Need} provinces, and we have {N}.
+@late
+The match ends on turn {End}, and that leaves {Left}. We have {N} provinces and {S} standing, and land now counts for more than plans.
 
 [council danger]
 @claim
 {A} wins in {Left}. Everything else on this page comes after that.
 @land
-The weakest place we have is {P}: {A} could take it with a chance of {C}.
+The weakest place we have is {P}: {A} could take {it} with a chance of {C}.
 @sky
 An Iron Rain of {A} could take {P} with a chance of {C}. We have {Guard} there.
 @truce
 Nobody we are at war with can reach us this turn. Our truce with {A} ends in {Left}, and that is the next date to watch.
 @peace
-No enemy can reach us this turn, but {A} stands beside {P} with only a peace between us. If they declare war, it falls with a chance of {C}.
+No enemy can reach us this turn, but {A} stands beside {P} with only a peace between us. If they declare war, the province falls with a chance of {C}.
 @none
 Nobody we are at war with can reach us this turn. That is worth more than a victory, so let us use it.
+@land
+Look at {P} first. {A} could take {it} this turn with a chance of {C}.
+@sky
+The danger comes from above: {A} could take {P} in an Iron Rain, with a chance of {C}. We have {Guard} there.
+@truce
+No enemy can hurt us this turn. The truce with {A} runs out in {Left}, so that is the border to think about.
+@peace
+We are safe from our enemies this turn. The one I watch is {A}: we are at peace, but they could take {P} with a chance of {C} if that ended.
+@none
+No enemy of ours can reach us this turn. That makes it a good turn to build, or to be bold.
 
 [council wait]
 @any
@@ -1156,6 +1438,22 @@ We have {N} helium-3, and no attack can leave without it. Mines pay for themselv
 We have {N} credits that do nothing. Mines, markets and legions all work harder than a full treasury.
 @calm
 At home everything is quiet: every Color works, and your circle is with you. Let us keep it so.
+@strike
+The {Colors} have stopped working for us. Do them a favor, before the others see that it works.
+@slow
+Your {Colors} stand at {L} loyalty, and no longer give us everything. A favor now is cheaper than a strike later.
+@golds
+Your Golds are holding back, and a claim needs them. Win them over first, with a favor or with fear.
+@rising
+Keep an eye on the Rising {at}: it stands at {N}%, and from {Hot}% on it can break out.
+@circle
+{Who} is not happy as your {Office}, with {L} loyalty. Below {Break}, people begin to listen to other Houses.
+@fuel
+Our tanks are almost empty: {N} helium-3. No attack leaves without it, so look at the mines, or buy some.
+@rich
+There are {N} credits in the treasury, and they earn nothing there. Build something, or raise legions.
+@calm
+Nothing at home needs you this turn. The Colors work, and nobody in your circle is looking at the door.
 
 [rival augustus]
 @any
@@ -1211,6 +1509,38 @@ There is a blood feud between us and {A}. They are slow to hate, and just as slo
 {A} is at war with us, with {N} provinces behind them. Their walls are strong, so make them come to us.
 @feud
 There is a blood feud between us and {A}. They will not hurry, and they will not forget.
+[rival now]
+@war busy
+{A} is at war with us and with {D}. They have {N} provinces to guard, and they cannot be everywhere.
+{A} has {N} provinces and more than one war, because {D} is after them as well. That is the time to press them, or to offer peace.
+@war soft
+{A} has {N} provinces, and is at war with us. The weakest of those that we can reach is {P}, where our chance is {C}.
+@war massed
+{A} is at war with us and has {Host} at our border, more than we have on our side. Expect their next attack from there.
+@war
+{A} is at war with us, with {N} provinces and {S} standing. It will go on until one of us offers a truce.
+@war far
+{A} is at war with us, but no land of theirs touches ours. Until that changes, this war costs both of us little.
+@truce busy
+{A} has a truce with us until {Until}, and a war with {D}. While both last, they have no time for us.
+@truce massed
+{A} has a truce with us until {Until}, and still keeps {Host} at our border. I would like to know what those are waiting for.
+@truce
+{A} has {N} provinces and {S} standing. Our truce holds until {Until}, so they can wait for another day.
+@peace busy
+{A} has {N} provinces and a war with {D}. While that lasts, they will hardly want one with us.
+@peace massed
+{A} has {Host} at our border, more than we have there, and only peace holds them back. Keep that border filled.
+@peace soft
+{A} has {N} provinces and a weak spot next to us: {P}, where our chance would be {C}. We would have to declare war first.
+@peace near
+{A} has {N} provinces and {S} standing. There is only peace between us, and either side can end it on any turn.
+@peace far
+{A} has {N} provinces and {S} standing, and none of that land touches ours. They matter for the Senate, and not yet for our walls.
+@war near raa
+{A}: {N} provinces, at war with us. {Host} at our border.
+@peace near raa
+{A}: {N} provinces, {S} standing. Peace, as long as it suits both.
 [rival human]
 @any
 {A} has {N} provinces and {S} standing. A person leads them, so watch what they do and trust nothing that I guess.
@@ -1228,6 +1558,24 @@ You took my advice last turn, and {P} is ours. I will try not to mention it too 
 You took my advice last turn, and {P} is ours. Let us say in public that it was your idea.
 @raa
 {P} is ours. Good.
+@any
+{P} is ours, as we had planned it. I like it when we agree, my liege.
+@proud
+{P} is ours. I said that it could be done, my liege, and I was even modest about it.
+@ruthless
+{P} is ours. They will be more careful now, so let us be quicker.
+
+[why raise]
+@war
+New legions are ready when the next turn begins. With {Host} more, the chance that {P} falls goes from {B} to {C}.
+There is nobody next door whom we could send to {P}, so raise them there. With {Host} more it is {C} instead of {B}, from next turn on.
+@peace
+If {A} came for {P}, their chance would be {B}. With {Host} more, ready next turn, it is {C}.
+We are at peace with {A}, so there is time to do this well. With {Host} more in {P}, their chance falls from {B} to {C}.
+@war raa
+{Host} more in {P}, ready next turn. From {B} to {C}.
+@peace raa
+{Host} more in {P}, before {A} comes. From {B} to {C}.
 
 [why cover]
 @any
@@ -1239,13 +1587,32 @@ If {P} falls, the claim falls with it. This takes the chance of that from {B} to
 The turn after a claim, {P} would fall with a chance of {B}. With {Host} more it is {C}.
 @raa
 {P}: {B} today, {C} with {Host} more.
+@any
+{P} stands at {B} today, and that is too much. With {Host} from next door it is {C}.
+@devoted
+Let me send {Host} to {P}, my liege. The chance to lose {it} goes from {B} to {C}.
+@ruthless
+At {B}, {P} is a gift to them. With {Host} more it is {C}.
+@patient
+Legions do more good behind walls than on the road. With {Host} more, {P} goes from {B} to {C}.
+
+[why muster]
+@any
+{P} has {Guard}, too many for what we can spare today. With {Host} more, ready next turn, our chance is {C}.
+Raise them now, and march next turn. Against {Guard} in {P} our chance would then be {C}.
+@ruthless
+{P} has {Guard}. Give me {Host} more and one turn, and we take {it} with a chance of {C}.
+@patient
+Today {P} would cost us too much, with {Guard} there. With {Host} more our chance next turn is {C}.
+@raa
+{Host} more, and {P} is ours next turn: {C}.
 
 [why strike]
 @any
-{P} has {Guard}, and we take it with a chance of {C}. No garrison of ours is left empty for it.
+{P} has {Guard}, and we take {it} with a chance of {C}. No garrison of ours is left empty for it.
 Our chance is {C}, against {Guard}. Everything that must stay at home stays at home.
 @proud
-{P} has {Guard}, and it offends me to see it so badly kept. We take it with a chance of {C}.
+{P} has {Guard}, and it offends me to see {it} so badly kept. We take {it} with a chance of {C}.
 @devoted
 I have counted twice, my liege: {Guard} there, and a chance of {C} for us. No garrison of ours is left empty for it.
 @ruthless
@@ -1259,11 +1626,26 @@ With {P} we would hold every province of {W}, and our chance is {C}. A whole wor
 @rival
 {A} is close to a claim with {M} provinces, and this takes one from them. Our chance is {C}.
 @rebels
-The Rising holds {P} with {Guard}, and every province near it hears of that. We take it back with a chance of {C}.
+The Rising holds {P} with {Guard}, and every province near {it} hears of that. We take {it} back with a chance of {C}.
 @throne
 Whoever wants the seat needs {P} first. It has {Guard}, and our chance is {C}.
 @raa
 {P} has {Guard}. Our chance is {C}.
+@any
+{P} is worth the march: {Guard} there, and a chance of {C} for us. What guards our own land does not move.
+We can take {P} this turn. They have {Guard}, our chance is {C}, and our own walls stay full.
+@proud
+{P} will look better in our colors. {Guard} there, and a chance of {C} for us.
+@devoted
+{P} could be yours by morning, my liege: {Guard} there, and a chance of {C}. I have left enough at home.
+@ruthless
+They left {Guard} in {P}. Our chance is {C}, and it will be smaller once they notice.
+@beloved
+{P} has {Guard}, and nobody there sings songs about them. Our chance is {C}.
+@patient
+I have waited for this one. {P} has {Guard}, and our chance is {C}.
+@sly
+{P} has {Guard}, and I have checked twice who could send more. Our chance is {C} as long as nobody talks about it.
 
 [why break]
 @any
@@ -1273,10 +1655,14 @@ Nothing else matters while that claim stands, and it ends in {Left}. This breaks
 [why last]
 @any
 Nothing has to stay at home on the last turn, and the Senate counts {N} points for a province. The best chance is {P}, with {C}.
+@any
+Every province counts {N} points tonight, and no garrison has to hold until tomorrow. Our best chance is {P}, with {C}.
 
 [why claim]
 @any
 Everything for it is there. The weakest point is {P}, which could fall next turn with a chance of {C}, and we must hold on for {Left}.
+@safe
+Everything for it is there, and nothing of ours is in danger on the next turn. We must hold on for {Left}.
 
 [why visit]
 @last
@@ -1284,15 +1670,38 @@ Everything for it is there. The weakest point is {P}, which could fall next turn
 One more visit is all they need, and then {P} is ours without a fight.
 @more
 They trust us at {N} of {Goal}, and {Visits} would bring us {P} without a fight.
+@last
+{D} is ready to kneel. One more visit, and {P} joins us with everybody who stands guard there.
+@last proud
+{D} wants to be asked once more. Let us ask, and {P} is ours.
+@last beloved
+{D} likes us already. One more evening at their table, and {P} joins us without a battle.
+@last raa
+One more visit, and {P} is ours.
+@more
+We stand at {N} of {Goal} with {D}. After {Visits} {P} is ours, and nobody has to die for it.
+@more patient
+{D} trusts us at {N} of {Goal}. Friendship is slow, but {Visits} from now {P} is ours, garrison and all.
 
 [why duel]
 @any
 {Foe} {How}, so {who} should choose {Way}. That wins with a chance of {C}, and nobody dies.
 Our blade against theirs: {who} wins with a chance of {C} by choosing {Way}. {Foe} {How}, and everybody knows it.
+@any
+Nobody dies in a duel to a yield, and the winner is talked about for weeks. {who} wins with a chance of {C} by choosing {Way}.
+@bellona
+This is what we are good at, my liege. {Foe} {How}, so {who} chooses {Way} and wins with a chance of {C}.
+@raa
+{Foe} {How}. {Way} beats that: {C}.
 
 [why law]
 @any
 It brings {Gift}, and there are {N} turns left to enjoy it. A reform is worth most on the day it is made.
+@any
+The earlier a law is made, the longer it works for us. This one brings {Gift}, for {N} more turns.
+There are {N} turns ahead of us, and this brings {Gift}. Little else that influence buys pays for so long.
+@raa
+{Gift}, for {N} more turns.
 
 [why reward]
 @any
@@ -1327,6 +1736,10 @@ It is cheaper to keep them than to win them back. They stand at {L}, and this br
 They stand at {L}. With this it is {N}.
 @low
 They stand at {L}, and work suffers for it in every province. This lifts them to {N}.
+@edge
+At {L} they still work, but one bad turn could change that. This brings them to {N}.
+@low
+At {L} they give us less than they could. This brings them to {N}.
 
 [why calm]
 @soft
@@ -1336,14 +1749,22 @@ At {N}% it takes little to set them off, and this takes {R} off that. Bread is c
 The Rising {at} stands at {N}%, and this takes {R} off it. Your Reds will resent it.
 @strike
 Nobody works {at} until the strike ends, and relief ends it at once.
+@soft
+It stands at {N}% {at}, and this takes {R} off that. Whoever is fed listens less to the Rising.
 
 [why sell]
 @any
 We are {N} credits short this turn, and unpaid legions walk away. We would still have {M} helium-3.
+@any
+The pay of our legions is {N} credits short. Luna buys helium-3 on every turn, and we would still have {M}.
 
 [why truce]
-@any
+@two
 We are at war with {Wars} on our border, and {A} would probably agree. They hold {N} provinces, so theirs is the land that we need least.
+@one
+{A} has {Host} at our border, more than we have there, and would probably sign. Until {Until} those legions would stay where they are.
+@two
+{A} would probably sign, and holds {N} provinces. We have {Wars} against us at the border, and after this it is one less.
 """;
 
     // ------------------------------------------------------------ a word before an order
@@ -1456,7 +1877,7 @@ We win with a chance of {C}, and then the choice is yours. If {who} loses, it is
 [before march]
 @any
 # {P} is left open
-That leaves {Guard} in {P}, and it could then fall with a chance of {C}. Send fewer, or fill it on the same turn.
+That leaves {Guard} in {P}, and that province could then fall with a chance of {C}. Send fewer, or fill {it} on the same turn.
 @raa
 {P} keeps {Guard}, and falls with a chance of {C}. Send fewer.
 """;

@@ -16,7 +16,7 @@ public static partial class Counsel
 
         public Desk(PlayerView v, CounselMemory memory, IReadOnlyList<Order> plan)
         {
-            (this.v, this.memory, this.plan, person, Voice) = (v, memory, plan, Speaker(v), VoiceOf(v)); sight = person == null ? 0 : person.Cunning <= 5 ? 1 : person.Cunning <= 7 ? 2 : 3;
+            (this.v, this.memory, this.plan, person, Voice) = (v, memory, plan, Speaker(v), VoiceOf(v)); used = [.. memory.Aired.Keys]; sight = person == null ? 0 : person.Cunning <= 5 ? 1 : person.Cunning <= 7 ? 2 : 3;
             if (person != null) { speaker.Add(person.Trait.ToString().ToLowerInvariant()); speaker.Add(v.Me.Id.ToString().ToLowerInvariant()); if (person.Cunning >= 8) speaker.Add("sly"); }
         }
         House Ready(bool planned = true) => planned || plan.Count == 0 ? ready ??= Threats.Ready(v, plan) : bare ??= Threats.Ready(v, []);
@@ -44,7 +44,7 @@ public static partial class Counsel
 
         void Put(Matter m, double heat, string section, Dictionary<string, string> words, string now = "", string must = "", RivalView? foe = null, int region = -1, double chance = double.NaN, IReadOnlyList<int>? regions = null, int who = -1, bool handled = false, bool here = true)
         {
-            string text = Say(section, words, now + " " + must, must, 0, (int)m * 1009 + (foe?.Seat ?? 0) * 31 + region * 7 + who); if (text == "") return; used.Add(chosen);
+            string text = Say(section, words, now + " " + must, must, (int)m * 1009 + (foe?.Seat ?? 0) * 31 + region * 7 + who); if (text == "") return; used.Add(chosen);
             found.Add((handled ? Math.Min(heat, 39) : heat, new(m, handled ? Weight.Note : Loud(heat), foe?.Seat ?? -1, region, chance, Title(section, words, now + " " + must), text, regions ?? (region >= 0 && here ? [region] : []), []) { Person = who, Handled = handled, Line = chosen }));
         }
         static Weight Loud(double heat) => heat >= 80 ? Weight.Critical : heat >= 40 ? Weight.Warning : Weight.Note;
@@ -55,7 +55,7 @@ public static partial class Counsel
             if (Voice != Voice.Evasive) return [.. found.OrderByDescending(x => x.Heat).Select(x => Voice == Voice.Full ? x.Alert with { Answers = [.. Answers(x.Alert).OfType<Proposal>().DistinctBy(p => p.Key).Take(2)] } : x.Alert)];
             // Whoever is about to turn keeps back everything that will not be on every screen within the hour, and only lets it be felt that there was something.
             var open = found.Where(x => x.Alert.Matter is Matter.ClaimMade or Matter.WarOnUs || x.Alert.Matter == Matter.ClaimNear && x.Heat >= 70).ToList(); bool more = found.Any(x => x.Heat >= 40 && !open.Contains(x)); found.Clear();
-            if (more && Pick("evasive", Words(), "", "", 0, 0) is { } hint) found.Add((41, new(Matter.Betrayal, Weight.Warning, -1, -1, double.NaN, Title("evasive", Words()), hint, [], []) { Person = person!.Id, Line = chosen }));
+            if (more && Pick("evasive", Words(), "", "", 0) is { } hint && used.Add(chosen)) found.Add((41, new(Matter.Betrayal, Weight.Warning, -1, -1, double.NaN, Title("evasive", Words()), hint, [], []) { Person = person!.Id, Line = chosen }));
             return [.. open.Concat(found).OrderByDescending(x => x.Heat).Select(x => x.Alert)];
         }
 
@@ -98,8 +98,8 @@ public static partial class Counsel
         }
         (Dictionary<string, string> Words, string Must, string Now, int Region, double Chance) Attack(RivalView r, string how)
         {
-            var (at, p, sky) = Aim(r); int host = Host(v, r); string must = at < 0 || host == 0 && !sky ? "far" : p < .25 && host > 0 ? "safe" : "near";
-            return (Words(("A", NameOf(r.Id)), ("P", at >= 0 ? Lore.InText(at) : ""), ("C", Percent(p)), ("Lands", Count(v.Mine.Count(), "province")), ("Host", Legions(host)), ("Left", v.Me.Claiming ? Count(Math.Max(1, v.ClaimHold - v.Me.ClaimTurns), "turn") : "")), must, how, at, must == "far" ? double.NaN : p);
+            var (at, p, sky) = Aim(r); int host = Host(v, r); string must = at < 0 || host == 0 && !sky ? "far" : host > 0 && p < .05 ? "idle" : host > 0 && p < .25 ? "safe" : "near";
+            return (Words(("A", NameOf(r.Id)), ("P", at >= 0 ? Lore.InText(at) : ""), ("C", must is "far" or "idle" ? "" : Percent(p)), ("Lands", Count(v.Mine.Count(), "province")), ("Host", Legions(host)), ("Left", v.Me.Claiming ? Count(Math.Max(1, v.ClaimHold - v.Me.ClaimTurns), "turn") : "")), must, how, at, must is "far" or "idle" ? double.NaN : p);
         }
         /// <summary>How the war was declared: broken, both, claim, cause or greed.</summary>
         string How(Happening h) => v.Me.News.FirstOrDefault(n => n.Turn == h.Turn && n.Tale?.Event >= 0 && n.Tale.Event == Place(h))?.Tale!.Detail ?? "";
@@ -135,14 +135,13 @@ public static partial class Counsel
             {
                 var (r, p) = weak.MaxBy(x => x.P * Worth(x.R.Id)); var now = Look(r.Id); var foes = now.All.Where(d => d.Open && d.Near > 0).ToList(); var foe = foes.MaxBy(d => d.Chance)!;
                 var words = Words(("A", NameOf(foe.Foe.Id)), ("Host", Legions(foe.Near)), ("P", Lore.InText(r.Id)), ("at", Lore.Where(r.Id)), ("Guard", Legions(now.Troops)), ("C", Percent(p)), ("N", $"{(dear ? n : weak.Count)}"), ("Wars", Count(foes.Count, "House")));
-                Put(Matter.LandWeak, dear ? 90 : n == 1 ? 86 : 15 + 30 * p + Math.Min(20, Worth(r.Id) / 3), dear ? "claim land" : "massed", words, weak.Count > 1 && foes.Count == 1 ? "many" : "", foes.Count > 1 && !dear ? "several" : "", foe.Foe, r.Id, p, [.. weak.OrderByDescending(x => x.P * Worth(x.R.Id)).Take(3).Select(x => x.R.Id)]);
+                Put(Matter.LandWeak, dear ? 90 : n == 1 ? 86 : 15 + 30 * p + Math.Min(20, Worth(r.Id) / 3), dear ? "claim land" : "massed", words, weak.Count > 1 ? "many" : "", foes.Count > 1 && !dear ? "several" : "", foe.Foe, r.Id, p, [.. weak.OrderByDescending(x => x.P * Worth(x.R.Id)).Take(3).Select(x => x.R.Id)]);
             }
             if (sight == 0) return;
-            foreach (var r in Rivals.Where(r => r.Relation == Relation.Peace && !v.Me.Claiming && found.All(x => x.Alert.Matter != Matter.WarLikely || x.Alert.House != r.Seat)))
-            {
-                var (at, p, sky) = Aim(r); if (at < 0 || sky || p < .7) continue; var now = Look(at); int near = now.All.Find(d => d.Foe.Seat == r.Seat)!.Near; if (near < 3) continue;
-                Put(Matter.LandWeak, p > .8 ? 41 : 28, "massed", Words(("A", NameOf(r.Id)), ("Host", Legions(near)), ("P", Lore.InText(at)), ("at", Lore.Where(at)), ("Guard", Legions(now.Troops)), ("C", Percent(p))), "peace", "peace", r, at, p);
-            }
+            // Of those who are at peace with us only the worst one counts, and only when they look at land that is not in danger already. It is worth a card when there are other signs as well.
+            foreach (var (r, at, p, near) in Rivals.Where(r => r.Relation == Relation.Peace && !v.Me.Claiming && found.All(x => x.Alert.Matter != Matter.WarLikely || x.Alert.House != r.Seat)).Select(r => (R: r, Aim: Aim(r))).Where(x => x.Aim.Region >= 0 && !x.Aim.Sky && x.Aim.Chance >= .7 && weak.All(w => w.R.Id != x.Aim.Region))
+                .Select(x => (x.R, x.Aim.Region, x.Aim.Chance, Look(x.Aim.Region).All.Find(d => d.Foe.Seat == x.R.Seat)!.Near)).Where(x => x.Near >= 3).OrderByDescending(x => x.Chance * Worth(x.Region)).Take(1))
+                Put(Matter.WarLikely, p > .8 && (r.Human || Forecast(v, memory, r) >= .28) ? 41 : 28, "massed", Words(("A", NameOf(r.Id)), ("Host", Legions(near)), ("P", Lore.InText(at)), ("at", Lore.Where(at)), ("Guard", Legions(Look(at).Troops)), ("C", Percent(p))), "peace", "peace", r, at, p);
         }
         void Lost()
         {
@@ -157,7 +156,7 @@ public static partial class Counsel
         }
         (Dictionary<string, string> Words, string Must, double Chance) Fallen(int region, RivalView? by)
         {
-            double p = Reach(region) ?? 0; bool feared = memory.Feared.TryGetValue(region, out var f) && f.Turn == v.Turn - 1;
+            double p = Back(region).Select(x => x.Chance).FirstOrDefault(); bool feared = memory.Feared.TryGetValue(region, out var f) && f.Turn == v.Turn - 1;
             return (Words(("A", by == null ? "" : NameOf(by.Id)), ("P", Lore.InText(region)), ("at", Lore.Where(region)), ("Guard", v.Regions[region].Troops is int t ? Legions(t) : ""), ("C", Percent(p)), ("F", feared ? Percent(f.Chance) : "")), feared ? "unheeded" : p >= .5 ? "back" : "gone", p);
         }
 
@@ -168,17 +167,20 @@ public static partial class Counsel
             {
                 var w = r.Orbit; int lands = v.On(w).Count(x => v.IsMine(x.Id)); bool came = v.Happenings.Any(h => h.Kind == HappeningKind.Fleet && h.Attacker == r.Seat && h.Success), war = r.Relation == Relation.War;
                 var words = Words(("A", NameOf(r.Id)), ("W", Lore.Of(w).InText), ("Lands", Count(lands, "province")));
-                if (war && lands > 0)
-                {
-                    var worst = v.Mine.Select(m => (m.Id, D: Look(m.Id).All.Find(d => d.Foe.Seat == r.Seat && d.Rain != null))).Where(x => x.D != null && x.D.RainChance >= .5 && x.D.RainChance > x.D.Chance + .15).OrderByDescending(x => x.D!.RainChance * Worth(x.Id)).FirstOrDefault(); if (worst.D is not { } d) continue;
-                    (words["P"], words["C"], words["Host"]) = (Lore.InText(worst.Id), Percent(d.RainChance), Legions(d.Rain!.Legions)); Put(Matter.Fleet, worst.Id == v.Throne && v.Me.Claiming ? 44 : 34, "fleet", words, d.Rain.Known ? "war" : "war unseen", "", r, worst.Id, d.RainChance);
-                }
+                if (war && lands > 0) { if (Storm(r, words) is ({ } now, var at, var p)) Put(Matter.Fleet, came || at == v.Throne && v.Me.Claiming ? 44 : 34, "fleet", words, now, "", r, at, p); }
                 else if (came && lands > 0 && r.Relation == Relation.Peace) Put(Matter.Fleet, 30, "fleet", words, "peace", "", r, v.On(w).First(x => v.IsMine(x.Id)).Id);
                 else if (war && sight >= 2 && v.Mine.Select(m => Lore.Regions[m.Id].World).Distinct().Where(to => Threats.Sails(v, r, to)).Select(to => (World: to, N: v.On(to).Count(x => v.IsMine(x.Id)))).OrderByDescending(x => x.N).FirstOrDefault() is { N: > 1 } next)
                 {
                     (words["W"], words["Lands"]) = (Lore.Of(next.World).InText, Count(next.N, "province")); Put(Matter.Fleet, 28, "fleet", words, "coming", "coming", r, v.On(next.World).First(x => v.IsMine(x.Id)).Id);
                 }
             }
+        }
+
+        /// <summary>What an Iron Rain of an enemy could take this turn that their legions next door could not, in words, and the province with the chance. Null when all of it would hold.</summary>
+        (string? Now, int Region, double Chance) Storm(RivalView r, Dictionary<string, string> words)
+        {
+            var worst = v.Mine.Select(m => (m.Id, D: Look(m.Id).All.Find(d => d.Foe.Seat == r.Seat && d.Rain != null))).Where(x => x.D != null && x.D.RainChance >= .5 && x.D.RainChance > x.D.Chance + .15).OrderByDescending(x => x.D!.RainChance * Worth(x.Id)).FirstOrDefault(); if (worst.D is not { } d) return (null, -1, 0);
+            (words["P"], words["C"], words["Host"]) = (Lore.InText(worst.Id), Percent(d.RainChance), Legions(d.Rain!.Legions)); return (d.Rain.Known ? "war" : "war unseen", worst.Id, d.RainChance);
         }
 
         // ---------------------------------------------------------------- at home
@@ -272,8 +274,15 @@ public static partial class Counsel
                 var c = Talks.Court(v, n.Region); if (c.Trust < 1) continue;
                 Put(Matter.Courted, c.Visits <= 2 ? 42 : 32, "courted", Words(("D", Lore.Holder(n.Region)), ("P", Lore.InText(n.Region)), ("at", Lore.Where(n.Region)), ("N", $"{Math.Floor(c.Trust):0}"), ("Visits", Count(c.Visits, "visit"))), "envoys" + (c.Visits == 1 ? " last" : ""), "", null, n.Region, handled: Planned(OrderKind.Court, n.Region));
             }
-            foreach (var n in Told("feud")) if (v.Rival(n.Tale!.By == v.Seat ? n.Tale.On : n.Tale.On == v.Seat ? n.Tale.By : -1) is { Alive: true } r) Put(Matter.Feud, 47, "feud", Words(("A", NameOf(r.Id)), ("N", $"{r.Regions}")), foe: r);
+            foreach (var n in Told("feud")) if (v.Rival(n.Tale!.By == v.Seat ? n.Tale.On : n.Tale.On == v.Seat ? n.Tale.By : -1) is { Alive: true } r) { string how = r.Relation.ToString().ToLowerInvariant(); Put(Matter.Feud, how == "peace" ? 47 : 25, "feud", Words(("A", NameOf(r.Id)), ("N", $"{r.Regions}"), ("Turn", how == "truce" ? $"{r.TruceEnds}" : "")), how, how, r); }
+            // A truce that would be signed is worth knowing of when two wars burn, or when the one that there is goes badly.
+            if (sight >= 2 && !v.Me.Claiming && Rivals.All(r => !r.Claiming) && Willing().OrderByDescending(r => Host(v, r)).FirstOrDefault(r => Wars > 1 || Host(v, r) > Facing(r)) is { } tired) Put(Matter.Peace, 29, "truce open", Words(("A", NameOf(tired.Id)), ("Host", Legions(Host(v, tired))), ("Turn", $"{v.Turn + Balance.TruceTurns(v.Turns)}"), ("Price", $"{Balance.PriceOf(v.Me, new(OrderKind.OfferTruce)).Influence:0}")), foe: tired, handled: plan.Any(o => o.Kind == OrderKind.OfferTruce && o.House == tired.Seat));
         }
+        /// <summary>Enemies at our border, and those of them who would probably sign a truce.</summary>
+        int Wars => Rivals.Count(r => r.Relation == Relation.War && Beside(r));
+        IEnumerable<RivalView> Willing() => Rivals.Where(r => r.Relation == Relation.War && Beside(r) && !r.Human && Talks.Truce(v, r).Mood >= Openness.Open);
+        /// <summary>Our legions in the provinces next to a rival.</summary>
+        int Facing(RivalView r) => v.Mine.Where(m => v.Links(m.Id).Any(l => v.Regions[l].Owner == r.Seat)).Sum(m => m.Troops ?? 0);
         bool Touch(RivalView a, RivalView b) => v.Regions.Any(x => x.Owner == a.Seat && v.Links(x.Id).Any(l => v.Regions[l].Owner == b.Seat));
         /// <summary>Of two rivals first the one who matters more: the enemy, then the neighbor, then the larger one.</summary>
         (RivalView A, RivalView B) Nearer(int a, int b) { var two = new[] { v.Rival(a)!, v.Rival(b)! }.OrderByDescending(r => r.Relation == Relation.War).ThenByDescending(Beside).ThenByDescending(r => r.Regions).ToArray(); return (two[0], two[1]); }
@@ -282,7 +291,7 @@ public static partial class Counsel
         (Matter Matter, double Heat, string Section, Dictionary<string, string> Words, string Now, string Must, RivalView Foe)? Abroad(Happening h)
         {
             if (h.Attacker < 0 || h.Defender < 0 || h.Attacker == v.Seat || h.Defender == v.Seat || v.Rival(h.Attacker) is not { Alive: true } one || v.Rival(h.Defender) is not { Alive: true } two) return null;
-            if (h.Kind == HappeningKind.WarDeclared) return (Matter.WarElsewhere, Beside(one) || Beside(two) ? 27 : 18, "war elsewhere", Words(("A", NameOf(one.Id)), ("D", NameOf(two.Id)), ("N", $"{one.Regions}"), ("M", $"{two.Regions}")), (Beside(two) && !Beside(one) && Touch(one, two) ? "near " : "") + (one.Relation == Relation.War ? "war" : ""), "", one);
+            if (h.Kind == HappeningKind.WarDeclared) return (Matter.WarElsewhere, Beside(one) || Beside(two) ? 27 : 18, "war elsewhere", Words(("A", NameOf(one.Id)), ("D", NameOf(two.Id)), ("N", $"{one.Regions}"), ("M", $"{two.Regions}")), Beside(two) && !Beside(one) && Touch(one, two) ? "near" : "", two.Claiming ? "claim" : (one.Relation, two.Relation) switch { (Relation.War, Relation.War) => "both", (Relation.War, _) => "war", (_, Relation.War) => "same", _ => "" }, one);
             if (h.Kind != HappeningKind.Truce && h is not { Kind: HappeningKind.Hostage, Detail: "sent" } || v.Pacts.FirstOrDefault(p => p.Relation == Relation.Truce && (p.A, p.B) == (Math.Min(one.Seat, two.Seat), Math.Max(one.Seat, two.Seat))) is not { } pact) return null;
             var (a, b) = Nearer(one.Seat, two.Seat); bool war = a.Relation == Relation.War && Beside(a), both = war && b.Relation == Relation.War; string state = both ? "both" : war ? "war" : a.Relation == Relation.Peace && Beside(a) ? "peace" : ""; if (state == "") return null;
             return (Matter.TruceElsewhere, both ? 46 : war ? 41 : 28, "foes truce", Words(("A", NameOf(a.Id)), ("D", NameOf(b.Id)), ("Turn", $"{pact.Ends}"), ("Price", $"{Balance.PriceOf(v.Me, new(OrderKind.OfferTruce)).Influence:0}")), state, "", a);
@@ -338,7 +347,12 @@ public static partial class Counsel
         public Aside? OnAir(Happening h)
         {
             if (v.Over || !v.Me.Alive) return null; if (Aloud(h) is not { } x) return null; bool plain = Voice != Voice.Evasive || h.Kind == HappeningKind.Claimed && h.Success || h.Kind == HappeningKind.WarDeclared && h.Defender == v.Seat; if (!plain) return null;
-            string text = Say(x.Section, x.Words, x.Now + " " + x.Must, x.Must, 1, (int)h.Kind * 131 + h.Region); return text == "" ? null : new(Loud(x.Heat), Title(x.Section, x.Words, x.Now + " " + x.Must), text);
+            string text = Say(x.Section, x.Words, x.Now + " " + x.Must, x.Must, (int)h.Kind * 131 + h.Region); return text == "" ? null : new(Loud(x.Heat), Title(x.Section, x.Words, x.Now + " " + x.Must), text) { Line = chosen, Matter = x.Section switch { "war on us" => Matter.WarOnUs, "claim made" => Matter.ClaimMade, "land lost" => Matter.LandLost, "foes truce" => Matter.TruceElsewhere, "war elsewhere" => Matter.WarElsewhere, "fleet" => Matter.Fleet, "docks" => Matter.Docks, "uprising" => Matter.Uprising, "guest" => Matter.Guest, _ => null } };
+        }
+        public Aside? OnAir(News n)
+        {
+            Matter? about = n.Turn != v.Turn - 1 ? null : n.Tale?.Tag switch { "reform" => Matter.Reform, "feud" => Matter.Feud, "bribed" => Matter.Bribed, "envoys" => Matter.Courted, _ => null };
+            return about != null && Alerts().Find(a => a.Matter == about && (a.House < 0 ? n.Region < 0 || a.Region == n.Region : a.House == n.Tale!.By || a.House == n.Tale.On)) is { } a ? new(a.Weight, a.Title, a.Text) { Line = a.Line, Matter = about } : null;
         }
         (double Heat, string Section, Dictionary<string, string> Words, string Now, string Must)? Aloud(Happening h)
         {
@@ -357,7 +371,8 @@ public static partial class Counsel
                 case HappeningKind.Uprising when h.Mood == Uprising.Massacre && h.Success && v.Regions[h.Region].Owner == Region.Rebels: return ours ? (44, "land lost", Fallen(h.Region, null).Words, "", "rebels") : v.Borders(h.Region) ? (32, "uprising", Fallen(h.Region, null).Words, "", "near") : null;
                 case HappeningKind.Uprising when ours && h.Mood != Uprising.Strike && v.IsMine(h.Region): return (26, "uprising", Fallen(h.Region, null).Words, "", h.Mood == Uprising.Raid ? "raid" : "held");
                 case HappeningKind.WorldTaken when by is { Alive: true } && by.Worlds.Contains(Lore.Regions[h.Region].World): return (36, "world taken", Words(("A", a), ("W", w), ("Gift", Gift(Lore.Regions[h.Region].World))), "", "");
-                case HappeningKind.Fleet when h.Success && by is { Alive: true, Relation: not Relation.Truce } && v.On(by.Orbit).Count(x => v.IsMine(x.Id)) is > 0 and var lands: return (by.Relation == Relation.War ? 44 : 30, "fleet", Words(("A", a), ("W", Lore.Of(by.Orbit).InText), ("Lands", Count(lands, "province"))), by.Relation == Relation.Peace ? "peace" : "", "");
+                case HappeningKind.Fleet when h.Success && by is { Alive: true, Relation: not Relation.Truce } && v.On(by.Orbit).Count(x => v.IsMine(x.Id)) is > 0 and var lands: { var words = Words(("A", a), ("W", Lore.Of(by.Orbit).InText), ("Lands", Count(lands, "province"))); string now = by.Relation == Relation.Peace ? "peace" : Storm(by, words).Now ?? "calm"; return (now is "peace" or "calm" ? 30 : 44, "fleet", words, now, now is "peace" or "calm" ? now : ""); }
+                case HappeningKind.Triumph when by is { Alive: true, Claiming: false } && by.Standing >= Balance.ClaimStanding - 10 && by.Regions >= v.ClaimRegions - 3: return (30, "triumph", Words(("A", a), ("N", $"{by.Regions}"), ("S", $"{Math.Floor(by.Standing):0}")), "", "");
                 case HappeningKind.Fallen when on != null: return (24, "fallen", Words(("A", NameOf(on.Id)), ("N", $"{Rivals.Count() + 1}")), "", "");
                 case HappeningKind.Docks when ours && !h.Success && v.Me.DocksShut: return (41, "docks", Words(("N", $"{Balance.BuyPrice(v.Me):0}")), "", "");
                 case HappeningKind.Praetorians when by is { Alive: true } && v.Regions[h.Region].Owner == by.Seat: return (ours ? 86 : 41, "guard moved", Words(("A", a), ("N", $"{by.Regions}")), "", "");
@@ -369,7 +384,7 @@ public static partial class Counsel
         {
             if (by.Relation == Relation.Truce) return null; bool war = by.Relation == Relation.War; int legions = v.Regions[region].Troops ?? 0;
             var most = v.Links(region).Where(v.IsMine).Select(l => (Id: l, P: Look(l).All.Find(d => d.Foe.Seat == by.Seat)?.Chance ?? 0)).OrderByDescending(x => x.P).Append((-1, 0)).First(); if (most.Id < 0) return null;
-            return (war && most.P >= .5 ? 48 : 30, "neighbor", Words(("A", NameOf(by.Id)), ("P", Lore.InText(region)), ("F", Lore.InText(most.Id)), ("C", Percent(most.P)), ("Host", Legions(legions))), "", war ? "war" : "peace");
+            return (war && most.P >= .5 ? 48 : 30, "neighbor", Words(("A", NameOf(by.Id)), ("P", Lore.InText(region)), ("F", Lore.InText(most.Id)), ("C", Percent(most.P)), ("Host", Legions(legions))), "", !war ? "peace" : most.P < .05 ? "quiet" : "war");
         }
         string Gift(World w) => Lore.Paced(Lore.Of(w).BonusText, v.Pace).Replace("Your ", "Their ").Replace("your ", "their ").Replace("You ", "They ").Replace("you ", "they ");
     }

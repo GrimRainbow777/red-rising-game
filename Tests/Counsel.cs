@@ -16,10 +16,15 @@ static class CounselTests
         }
         return s;
     }
+    /// <summary>The replay before anything else is said: everything about the player's own House, and the two heaviest of the other stories that the Politico has a word about.</summary>
+    static void Replay(PlayerView v, CounselMemory m)
+    {
+        var all = v.Happenings.Select(h => (H: h, A: Counsel.OnAir(v, m, h))).Where(x => x.A != null).ToList(); bool Own(Happening h) => h.Attacker == v.Seat || h.Defender == v.Seat; foreach (var x in all.Where(x => Own(x.H)).Concat(all.Where(x => !Own(x.H)).OrderByDescending(x => x.A!.Weight).Take(2))) Counsel.Heard(m, x.A!);
+    }
     public static void Tool(string what, int n, string[] more)
     {
         var words = more.Where(m => !int.TryParse(m, out _)).ToArray(); var who = words.Select(w => Enum.TryParse<Player>(w, true, out var p) ? p : (Player?)null).FirstOrDefault(p => p != null) ?? Player.Careful;
-        if (what == "print") Print(n > 0 ? n : 40, words); else if (what == "say") Say(n > 0 ? n : 40, words.FirstOrDefault() ?? "beside"); else if (what == "often") Often(n > 0 ? n : 10, who); else if (what == "council") Councils(n > 0 ? n : 4); else if (what == "on") Answers(n > 0 ? n : 60); else if (what == "true") True(n > 0 ? n : 20, who); else if (what == "fit") Fit(n > 0 ? n : 20); else if (what == "help") Help(n > 0 ? n : 100, who);
+        if (what == "match") Whole(n, more, who); else if (what == "print") Print(n > 0 ? n : 40, words); else if (what == "say") Say(n > 0 ? n : 40, words.FirstOrDefault() ?? "beside"); else if (what == "often") Often(n > 0 ? n : 10, who); else if (what == "council") Councils(n > 0 ? n : 4); else if (what == "on") Answers(n > 0 ? n : 60); else if (what == "true") True(n > 0 ? n : 20, who); else if (what == "fit") Fit(n > 0 ? n : 20); else if (what == "help") Help(n > 0 ? n : 100, who);
     }
     /// <summary>counsel print 40: examples to read. counsel print 40 card: only what comes without being asked.</summary>
     public static void Print(int n, string[] more)
@@ -42,6 +47,20 @@ static class CounselTests
         {
             foreach (var x in Everything(v, m).Where(x => x.Where.StartsWith(where)).OrderBy(_ => rng.Next()).Take(1)) if (left > 0 && n > 0 && rng.Next(3) == 0 && seen.Add(x.Text)) { left--; n--; Console.WriteLine($"{maps[i % 4]} {Who(v)}: {x.Where}\n   {x.Title}\n   {x.Text}"); }
         }); }
+    }
+    /// <summary>counsel match 7 Mars Harsh Beginner [council] [takes]: a whole match as the player hears it. Beside the HC, the card, the line above the orders, the advice in decisions, and with "council" what stands there. With "takes" the player does what the line says before anything else.</summary>
+    public static void Whole(int seed, string[] more, Player who)
+    {
+        T Named<T>(T other) where T : struct, Enum => more.Select(m => !int.TryParse(m, out _) && Enum.TryParse<T>(m, true, out var x) ? x : (T?)null).FirstOrDefault(x => x != null) ?? other; var map = Named(MapSize.Mars); int turns = more.FirstOrDefault(m => m.StartsWith("turns=")) is { } t ? int.Parse(t[6..]) : Balance.UsualTurns(map); bool all = more.Contains("council"), takes = more.Contains("takes");
+        int spoke = 0, last = 0; var s = Follow((ulong)seed, map, turns, Math.Min(4, Lore.MaxHouses(map)), Named(Difficulty.Fair), who, (v, m) =>
+        {
+            last = v.Turn; Console.WriteLine($"\n== {Who(v)}, {v.Mine.Count()} provinces, {v.Me.Standing:0} standing | " + string.Join(", ", v.Rivals.Where(r => r.Alive).Select(r => $"{r.Id} {r.Regions} {r.Relation}{(r.Claiming ? $" CLAIMS {r.ClaimTurns}/{r.ClaimHold}" : "")}")));
+            foreach (var h in v.Happenings) { var a = Counsel.OnAir(v, m, h); if (a != null || h.Attacker == v.Seat || h.Defender == v.Seat) Console.WriteLine($"  hc: {h.Text}{(a == null ? "" : $"\n      -> {a.Weight}: {a.Title}. {a.Text}")}"); }
+            Replay(v, m); var alerts = Counsel.Alerts(v, m, []); if (Counsel.Card(v, m, alerts) is { } card) { Counsel.Shown(v, m, card); spoke++; Console.WriteLine($"  CARD {card.Weight} [{card.Key}] {card.Title}. {card.Text}"); foreach (var p in card.Answers) Console.WriteLine($"      > {Show(p)}"); }
+            foreach (var d in v.Me.Decisions) if (Counsel.On(v, d) is { } x) Console.WriteLine($"  asked: {d.Key} -> {(x.Option < 0 ? "-" : Events.Of(d.Key).Options[x.Option].Label)}. {x.Text}"); Console.WriteLine($"  LINE {(Counsel.First(v, m, []) is { } f ? Show(f) : "-")}"); if (!all) return;
+            var c = Counsel.Hold(v, m, []); Console.WriteLine($"  \"{c.Opening}\""); foreach (var (topic, text, w) in c.Points) Console.WriteLine($"  {topic} ({w}): {text}"); foreach (var (_, text, w) in c.Rivals) Console.WriteLine($"  - ({w}) {text}"); foreach (var a in c.Alerts) Console.WriteLine($"  * {a.Matter} {a.Weight}{(a.Handled ? " handled" : "")}: {a.Title}. {a.Text}"); foreach (var p in c.Proposals) Console.WriteLine($"  >> {Show(p)}");
+        }, (v, m, own) => { var plan = takes ? Follows(v, m, own, 1, true) : own; Console.WriteLine("  given: " + string.Join(", ", plan.Select(o => $"{o.Kind}{(o.Region >= 0 ? " " + Lore.InText(o.Region) : "")}{(o.Amount > 0 ? $" {o.Amount}" : "")}{(o.House >= 0 ? " " + v.Rival(o.House)?.Id : "")}"))); return plan; });
+        Console.WriteLine($"\n{s.Outcome}, winner {(s.Winner < 0 ? "nobody" : s.Houses[s.Winner].Id)}, {spoke} cards on {last} turns.");
     }
     static string Show(Proposal p) => $"{p.Text}{(double.IsNaN(p.After) ? "" : double.IsNaN(p.Before) ? $" [{p.After:0%}]" : $" [{p.Before:0%} -> {p.After:0%}]")}{(p.Instead.Count > 0 ? $" (instead of {string.Join(", ", p.Instead.Select(o => o.Kind))})" : "")}{(p.Problem == null ? "" : $" (NOT NOW: {p.Problem})")}\n        {p.Why}";
     static string Who(PlayerView v) => $"turn {v.Turn}/{v.Turns}, {v.Me.Id}, {(Counsel.Speaker(v) is { } p ? $"{p.Trait}, Cunning {p.Cunning}, loyalty {p.Loyalty:0}" : "steward")}";
@@ -101,7 +120,7 @@ static class CounselTests
         var hits = new ConcurrentDictionary<string, (int Cards, int True, int Lost)>(); var maps = Enum.GetValues<MapSize>(); int turns = 0, attacked = 0; Parallel.For(0, n * 12, Sim.Threads, i =>
         {
             var map = maps[i % 4]; var cards = new List<(int Turn, Alert A)>(); var tape = new Dictionary<int, List<Happening>>();
-            Follow((ulong)(7000 + i), map, Balance.UsualTurns(map), Lore.MaxHouses(map), (Difficulty)(i / 4 % 3), who, (v, m) => { tape[v.Turn] = [.. v.Happenings]; if (Counsel.Card(v, m, Counsel.Alerts(v, m, [])) is { } a) { cards.Add((v.Turn, a)); Counsel.Shown(v, m, a); } }); int last = tape.Keys.DefaultIfEmpty(0).Max();
+            Follow((ulong)(7000 + i), map, Balance.UsualTurns(map), Lore.MaxHouses(map), (Difficulty)(i / 4 % 3), who, (v, m) => { tape[v.Turn] = [.. v.Happenings]; Replay(v, m); if (Counsel.Card(v, m, Counsel.Alerts(v, m, [])) is { } a) { cards.Add((v.Turn, a)); Counsel.Shown(v, m, a); } }); int last = tape.Keys.DefaultIfEmpty(0).Max();
             IEnumerable<Happening> After(int turn, int k) => Enumerable.Range(turn + 1, k).SelectMany(t => tape.GetValueOrDefault(t) ?? []);
             foreach (var (turn, a) in cards) if (Test(a, 0) is var (k, yes) && turn + k <= last) { bool so = After(turn, k).Any(yes), lost = After(turn, k).Any(h => yes(h) && h.Success); hits.AddOrUpdate($"{a.Matter} {a.Weight}", (1, so ? 1 : 0, lost ? 1 : 0), (_, x) => (x.Cards + 1, x.True + (so ? 1 : 0), x.Lost + (lost ? 1 : 0))); }
             for (int t = 1; t + 3 <= last; t++) { Interlocked.Increment(ref turns); if (After(t, 3).Any(h => h.Defender == 0 && h.Kind is HappeningKind.Battle or HappeningKind.IronRain)) Interlocked.Increment(ref attacked); }
@@ -146,7 +165,7 @@ static class CounselTests
             int turns = 0, row = 0, asked = 0; var kinds = new ConcurrentDictionary<string, int>(); var gate = new object();
             Parallel.For(0, n, Sim.Threads, i => { int last = -9; Follow((ulong)(500 + i), map, Balance.UsualTurns(map), Lore.MaxHouses(map), d, who, (v, m) =>
             {
-                var all = Counsel.Alerts(v, m, []); var card = Counsel.Card(v, m, all); lock (gate) { turns++; asked += all.Count; if (card != null) { if (last == v.Turn - 1) row++; last = v.Turn; kinds.AddOrUpdate($"{card.Matter}{(card.Weight == Weight.Critical ? "!" : "")}", 1, (_, x) => x + 1); } } if (card != null) Counsel.Shown(v, m, card);
+                Replay(v, m); var all = Counsel.Alerts(v, m, []); var card = Counsel.Card(v, m, all); lock (gate) { turns++; asked += all.Count; if (card != null) { if (last == v.Turn - 1) row++; last = v.Turn; kinds.AddOrUpdate($"{card.Matter}{(card.Weight == Weight.Critical ? "!" : "")}", 1, (_, x) => x + 1); } } if (card != null) Counsel.Shown(v, m, card);
             }); });
             int cards = kinds.Values.Sum(); Console.WriteLine($"{map,-7}{d,-7}{who}: a card on {100.0 * cards / turns:0}% of turns, two in a row {100.0 * row / turns:0}%, {asked / (double)turns:0.0} matters open. " + string.Join(", ", kinds.OrderByDescending(k => k.Value).Select(k => $"{k.Key} {100.0 * k.Value / cards:0}%")));
         }
@@ -187,7 +206,7 @@ static class CounselTests
         {
             // The longest word that can stand in each gap.
             string Longest(IEnumerable<string> all) => all.MaxBy(x => x.Length)!; string land = Longest(Lore.Regions.Select(r => Lore.InText(r.Id))), house = Longest(Enum.GetValues<HouseId>().Select(h => "House " + Lore.Of(h).Name));
-            var gaps = new Dictionary<string, string> { ["A"] = house, ["D"] = Longest(Lore.Regions.Select(r => Lore.Holder(r.Id)).Append(house)), ["P"] = land, ["F"] = land, ["T"] = "the Citadel", ["at"] = Longest(Lore.Regions.Select(r => Lore.Where(r.Id))), ["W"] = Longest(Enum.GetValues<World>().Select(w => Lore.Of(w).InText)), ["Seat"] = "the ArchGovernor's seat", ["Law"] = Longest(Lore.Reforms.Select(r => r.Name)) };
+            var gaps = new Dictionary<string, string> { ["A"] = house, ["D"] = Longest(Lore.Regions.Select(r => Lore.Holder(r.Id)).Append(house)), ["P"] = land, ["it"] = "them", ["F"] = land, ["T"] = "the Citadel", ["at"] = Longest(Lore.Regions.Select(r => Lore.Where(r.Id))), ["W"] = Longest(Enum.GetValues<World>().Select(w => Lore.Of(w).InText)), ["Seat"] = "the ArchGovernor's seat", ["Law"] = Longest(Lore.Reforms.Select(r => r.Name)) };
             var lines = Counsel.Script.ToList(); Must(lines.Count > 600, $"only {lines.Count} lines"); if (lines.GroupBy(l => (l.Text, l.Title, l.Title || l.Section.StartsWith("plain ") ? l.Section : "")).FirstOrDefault(g => g.Count() > 1) is { } two) throw new Exception("twice: " + two.Key.Text); if (lines.Where(l => !l.Title).Select(l => (l.Text, l.Mark)).Distinct().GroupBy(l => l.Mark).Any(g => g.Count() > 1)) throw new Exception("two lines have the same mark");
             foreach (var l in lines)
             {
@@ -216,12 +235,12 @@ static class CounselTests
         {
             int turns = 0, cards = 0; var last = new ConcurrentDictionary<CounselMemory, int>(); Many(24, (v, m, _) =>
             {
-                Interlocked.Increment(ref turns); var all = Counsel.Alerts(v, m, []); if (Counsel.Card(v, m, all) is not { } a) return; Interlocked.Increment(ref cards); Must(a.Weight == Weight.Critical || last.GetValueOrDefault(m, -9) < v.Turn - 1, "two in a row"); Must(a.Weight != Weight.Note, "a note on a card"); last[m] = v.Turn; Counsel.Shown(v, m, a); Must(Counsel.Card(v, m, all) == null, "a second card on the same turn");
-            }, 4100); double share = cards / (double)turns; return share is > .2 and < .37 ? true : throw new Exception($"on {share:0.0%} of the turns");
+                Interlocked.Increment(ref turns); Replay(v, m); var all = Counsel.Alerts(v, m, []); if (Counsel.Card(v, m, all) is not { } a) return; Interlocked.Increment(ref cards); Must(a.Weight == Weight.Critical || last.GetValueOrDefault(m, -9) < v.Turn - 1, "two in a row"); Must(a.Weight != Weight.Note, "a note on a card"); last[m] = v.Turn; Counsel.Shown(v, m, a); Must(Counsel.Card(v, m, all) == null, "a second card on the same turn");
+            }, 4100); double share = cards / (double)turns; return share is > .2 and < .35 ? true : throw new Exception($"on {share:0.0%} of the turns");
         });
         check("Every proposal can be ordered as it stands, is no worse than doing nothing, and never cruel or faithless", () => { Many(16, (v, m, _) =>
         {
-            var c = Counsel.Hold(v, m, []); Must((c.Proposals.FirstOrDefault()?.Key ?? "") == (Counsel.First(v, m, [])?.Key ?? ""), "the first proposal is another one"); int half = Math.Max(2, Balance.Commands(v) / 2); if (!v.Me.Claiming && c.Proposals.All(p => p.Matter is not (Matter.ClaimMade or Matter.LastTurn or Matter.Claim))) Must(c.Proposals.Sum(p => p.Orders.Sum(o => Balance.PriceOf(v.Me, o).Command)) <= half, "they take more than half of the commands");
+            var c = Counsel.Hold(v, m, []); var before = m.Offered.ToDictionary(); string top = c.Proposals.FirstOrDefault()?.Key ?? "", line = Counsel.First(v, m, [])?.Key ?? ""; Must(line == top || line == "" && before.TryGetValue(top, out var stood) && stood.Last > stood.First, "the first proposal is another one"); Must(line == "" || m.Offered[line].Last == v.Turn && m.Offered[line].Last - m.Offered[line].First < 2 || c.Proposals[0].Matter is Matter.ClaimMade or Matter.Claim or Matter.LastTurn or Matter.Pay, $"{line} stands there for the third turn"); int half = Math.Max(2, Balance.Commands(v) / 2); if (!v.Me.Claiming && c.Proposals.All(p => p.Matter is not (Matter.ClaimMade or Matter.LastTurn or Matter.Claim))) Must(c.Proposals.Sum(p => p.Orders.Sum(o => Balance.PriceOf(v.Me, o).Command)) <= half, "they take more than half of the commands");
             // Together, one after the other, and with orders that are planned already.
             var plan = new List<Order>(); foreach (var p in c.Proposals.Where(p => p.Problem == null)) { foreach (var o in p.Instead) plan.Remove(o); Take(plan, p); } var own = Players.Decide(Player.Careful, v, 1); foreach (var p in Counsel.Hold(v, m, own).Proposals.Concat(c.Alerts.SelectMany(a => a.Answers))) if (p.Problem == null) { var l = c.Alerts.Any(a => a.Answers.Contains(p)) ? [] : own.Where(o => !p.Instead.Contains(o)).ToList(); Take(l, p); }
             void Take(List<Order> l, Proposal p)

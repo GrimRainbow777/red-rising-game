@@ -73,7 +73,7 @@ public static partial class Counsel
             var words = Words(("Credits", $"{Math.Floor(me.Credits):0}"), ("Helium", $"{Math.Floor(me.Helium):0}"), ("N", $"{Math.Floor(me.Influence):0}"), ("S", $"{Math.Floor(me.Standing):0}")); foreach (var c in Enum.GetValues<Color>()) words[$"{c}"] = $"{Math.Floor(me.Mood(c).Loyalty):0}";
             if (Verdict(d, words) is not var (n, now)) return null; if (n >= 0) { var p = options[n].Price; if (p.Credits > me.Credits || p.Helium > me.Helium || p.Influence > me.Influence) return null; }
             var cost = d.Key is "quarrel" ? options[2].Price : options[0].Price; words["Price"] = $"{(cost.Credits > 0 ? cost.Credits : cost.Helium > 0 ? cost.Helium : cost.Influence):0}";
-            string must = now != "" ? now : $"{n}"; return Pick("advice " + d.Key, words, $"{n} {now}", must, 0, d.Id) is { } text ? (n, text) : null;
+            string must = now != "" ? now : $"{n}"; return Pick("advice " + d.Key, words, $"{n} {now}", must, d.Id) is { } text ? (n, text) : null;
         }
     }
 
@@ -259,6 +259,9 @@ Make them shake hands. It costs {Price} influence, and it is the only answer tha
 Send them both back to work. We lack the influence to end it, and a side taken is an enemy made.
 @self
 I am one of the two, my liege. Whatever I say here, half of it is about me.
+@self
+I am part of this quarrel, my liege, so I will say nothing about it. That is harder for me than you think.
+You will understand that I have an opinion on this, my liege, and that you should not ask me for it.
 [advice feud]
 @0
 Pay it. {Price} credits take {Cool} off the feud, and we have enough enemies who cost more.

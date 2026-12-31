@@ -18,7 +18,7 @@ using static Sim;
 // dotnet run --project Tests -c Release -- hc 40           prints stories of the HC to read (any word after it picks a kind, such as battle or duel)
 // dotnet run --project Tests -c Release -- counsel print 40 prints what the Politico says (card: only without being asked; or a matter, such as Fleet)
 // dotnet run --project Tests -c Release -- counsel often 20 how often the Politico speaks up, on every map and level
-// dotnet run --project Tests -c Release -- counsel ...      council 6: whole councils to read. on 60: decisions. say 40 before: what is said in one place. true 20: how often a warning came true.
+// dotnet run --project Tests -c Release -- counsel ...      match 7 Mars Harsh Beginner [council] [takes]: a whole match as the player hears it. council 6: whole councils to read. on 60: decisions. say 40 before: what is said in one place. true 20: how often a warning came true.
 //                                                          help 200 Beginner: how much a player wins who follows the proposals. fit 150: weighs the signs of a coming war again
 
 if (args.Length > 1 && args[0] == "export-worlds")
