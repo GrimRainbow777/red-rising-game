@@ -466,7 +466,7 @@ def base():
     area((-2.5, -6, 5.6), (.5, 12, 1), 5, 3, "8fb2ea", 620); spot((-4.6, -6, 6.2), (.4, gate, 2.4), 22, "a9c8ff", 5200, .5, .5); spot((5.6, -7, 6.4), (-1.6, 15, 0), 20, "a9c8ff", 3200, .5, .5)
     air(.0065, "ffe2cc", (-12, 12, -9, gate - .3, -1, 11), .55); world("2a2630", .05); eye(here, (-.05, gate, 2.75), 60)
 
-if what.startswith("place_"): import places; places.build(what)
+if what.startswith("place_") or what in ("battle_2", "docks_2", "weather"): import places; places.build(what)
 elif what not in globals(): import events; events.run(what)
 else: globals()[what]()
 r = S.render; r.engine = "CYCLES"; c = S.cycles; c.device = "CPU"; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .04 if samples < 200 else .012; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 5; c.transparent_max_bounces = 48; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.volume_bounces = S.get("scatter", 0); c.sample_clamp_indirect = 6; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False; c.use_light_tree = True

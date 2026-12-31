@@ -684,6 +684,20 @@ def triumph_2():
     for i in range(6): x = (i - 2.5) * 1.5; folk.stand("gold_knight_helm", x, 8.6, 0, 0, "94804f", "halberd", .2 + .1 * i); standard(x, 8.6, 0, 0, .92)
     cohort(0, 11.5, 8, 26, 1.05, 0); petals(900, (-9, 9), (-3, 26), (.1, 9), "b01c2a", .035); petals(700, (-6, 6), (-3, 20), (.012, .03), "b01c2a", .04); k = Vector((.62, -.48, .62)); sky("3a72b8", "e6dcca", tuple(k), "fff0d0", .6, .55, "ffffff", "a8b4cc", .85); sun(-k, "ffe8c4", 4.4, .6); area((-7, -6, 5), (0, 2, 1.6), 7, 5, "dfe8ff", 420); air(.0016, "fff4e4", (-60, 60, -10, 300, 0, 60), .5); eye((-.75, -5.6, 1.55), (.14, 5, 1.95), 55)
 
+def triumph_1():
+    """The Triumph from the balcony of a palace: all the city stands at the edge of one white street."""
+    kit.light(owner="d8a83c", cloth="8a1a24", charge="e8c060"); slab(-160, 160, -14, 420, 0, "paving", "c8beb0", .2); put("great_arch", 0, 168, 0, 0, 1.5, "e0d6c4"); slab(-5.2, 5.2, -14, 165, .02, "tiles", "e4dccc", .2); [box(e * 5.3, 76, .03, .16, 178, .05, gold, 0) for e in (-1, 1)]
+    houses([(n, e * q, y, -e * 90, "ddd2c0") for n, e, y, q in (("palace_a", -1, 34, 50), ("palace_b", 1, 30, 50), ("palace_b", -1, 96, 50), ("palace_a", 1, 90, 50), ("palace_a", -1, 156, 52), ("palace_b", 1, 150, 52), ("spire_a", -1, 210, 46), ("spire_c", 1, 230, 50), ("spire_b", 1, 330, 20), ("spire_d", -1, 330, 26), ("tower_c", -1, 270, 66), ("tower_b", 1, 280, 76))])
+    for e in (-1, 1): [put(dice.choice(("tree_a", "tree_b")), e * 16.5, 8 + j * 13, 0, dice.uniform(0, 360), .8, "ffffff") for j in range(12)]; [put("banner_long", e * 13.2, 14 + j * 13, 10.6, 0, .46) for j in range(11)]; [lathe_between((e * 13.2, 14.05 + j * 13, 0), (e * 13.2, 14.05 + j * 13, 11.2), .08, gold) for j in range(11)]; crowd("Gold Silver Copper Violet White Yellow Blue Green Brown Orange Child", *sorted((e * 6.6, e * 13)), -1, 62, 330, -e * 74, 36, "cheers raises hands cheers fist", 0); crowd("Silver Copper Violet White Brown Orange Blue", *sorted((e * 6.6, e * 13)), 62, 150, 260, -e * 80, 20, "cheers raises", 0); [folk.stand("trooper", e * 5.9, 1 + j * 4.2, 0, -e * 90, "4a4e56", "guards", .5) for j in range(30)]
+    ride = folk.P(ar=(2.35, .30, .25, .1), al=(.62, .10, 1.05, .22), sp=(-.02, 0, .04, -.05)); y0 = 17; fist, _ = hand("gold_knight", 0, y0 + 4.55, .75, 3, ride, .4, False); hide = flat("rein", "3a1210", .5)
+    for i, (x, y, q) in enumerate(((-2.15, .0, .10), (-.98, -.10, .62), (.98, .05, .36), (2.15, -.05, .86))): kit.horse(x, y0 + y, 0, dice.uniform(-2, 2), q, .11 + .27 * i, "b01824"); [reins((x + e * .10, y0 + y + .1, 1.78), fist, .10, hide) for e in (-1, 1)]
+    chariot(0, y0 + 4.2); folk.stand("gold_knight", 0, y0 + 4.55, .75, 3, "c8a050", ride, .4); laurel(0, y0 + 4.53, .75 + 2.05, 1.18); folk.stand("white_f", -.36, y0 + 5.15, .75, 4, "f1ede2", folk.P(ar=(1.9, .15, .7, .3), al=(.2, .1, .3, .1)), .3)
+    for j in range(2): [(folk.stand("gold_knight_helm", (i - 2.5) * 1.5, y0 - 5.5 + j * 15, 0, 0, "94804f", "halberd", .2 + .1 * i), standard((i - 2.5) * 1.5, y0 - 5.5 + j * 15, 0, 0, .92)) for i in range(6)]
+    for k in range(4): cohort(0, 36 + k * 27, 8, 15, 1.12, 0); [standard((i - .5) * 6, 34 + k * 27, 0, 0, .95) or folk.stand("gold_knight_helm", (i - .5) * 6, 34 + k * 27, 0, 0, "94804f", "halberd", .5) for i in range(2)]
+    # The banner on the balcony itself, near enough to touch.
+    lathe_between((-4.25, 4.5, 0), (-4.25, 4.5, 10.6), .055, gold); kit.ball(-4.25, 4.5, 10.7, .11, gold); put("banner_long", -3.2, 4.5, 10.25, 0, .29)
+    petals(1500, (-10, 9), (0, 40), (.1, 13), "b01c2a", .05); petals(1200, (-6, 6), (0, 60), (.03, .05), "b01c2a", .05); k = Vector((.62, -.48, .62)); sky("3a72b8", "e6dcca", tuple(k), "fff0d0", .6, .55, "ffffff", "a8b4cc", .85); sun(-k, "ffe8c4", 4.4, .6); air(.0016, "fff4e4", (-60, 60, -10, 300, 0, 60), .5); eye((1.6, -5.5, 8.6), (-.5, 30, 2.6), 58)
+
 # ------------------------------------------------------------ work, and those who stop it
 
 def strike_2():
@@ -796,5 +810,53 @@ def advert():
     for x, y, h in ((-3.6, -2.2, 3.0), (3.9, -1.9, 3.2), (4.6, 1.2, 3.4)): area((x * .97, y, h), (0, 0, 1.4), .9, .65, "ffeade", 210)
     for x, y, tint, w in ((-3, 4.4, "ff5a90", 900), (3, 4.4, "8a6aff", 900)): area((x, y - 1.2, 5.8), (x * .6, 5.2, 2), 2, .6, tint, w * .35)
     spot((-1.5, -5, 6.5), (0, 0, 1.5), 26, "fff2e6", 1500, .3, .6); area((0, 3.2, 6), (0, 0, 1.5), 3, 1, "ffd0dc", 340); world("201a26", .12); air(.010, "ffdce4", (-9, 9, -8, 7, 0, 7), .4); eye((.75, -5.35, 1.62), (.12, 0, 1.68), 50)
+
+# ------------------------------------------------------------ between the worlds
+
+def space(turn=0, power=1.0):
+    """The night between the worlds: the Milky Way of the game's sky and sharp stars, in all directions."""
+    w = bpy.data.worlds.new("space"); S.world = w; w.use_nodes = True; s = kit.Skin.__new__(kit.Skin); s.t = w.node_tree; s.n = s.t.nodes; x, y, z = s.split(s.v(s.n.new("ShaderNodeTexCoord").outputs["Generated"])); i = bpy.data.images.load(str(kit.CITY.parent / "worlds/stars.webp"), check_existing=True); far, _ = s.image(i, s.vec(x.op("ARCTAN2", y) / math.tau + turn, z.op("ARCSINE") / math.pi + .5, 0)); q = s.n.new("ShaderNodeTexVoronoi"); q.inputs["Scale"].default_value = 170; s.t.links.new(s.vec(x, y, z).o, q.inputs["Vector"]); dot = s.v(q.outputs["Distance"]).ramp(.07, .02) * s.dice(s.v(q.outputs["Color"])).pow(9) * 2.4
+    s.t.links.new(s.mix(1.0, s.times(far, s.color((.8, .8, .8))), s.vec(dot, dot, dot), "ADD").o, s.n["Background"].inputs[0]); s.n["Background"].inputs[1].default_value = power
+def orb(name, x, y, z, r, tint, turn=(0, 0, 0), clouds=.8, glow=1.0):
+    """A world so near that one sees its air as a thin line of light."""
+    kit.planet(name, x, y, z, r, turn, clouds); s = kit.Skin("orbair"); s.n.remove(s.b); w = s.n.new("ShaderNodeLayerWeight"); w.inputs[0].default_value = .5; f = s.v(w.outputs["Facing"]); n = s.v(s.n.new("ShaderNodeNewGeometry").outputs["Normal"]); a, b, c = s.split(n); k = Vector(S["sunward"]); day = (a * k.x + b * k.y + c * k.z).ramp(-.25, .5); e = s.n.new("ShaderNodeEmission"); e.inputs[0].default_value = lin(tint); s.t.links.new((f.ramp(.35, .84).pow(3) * f.ramp(1.0, .84) * day * glow).o, e.inputs[1]); t = s.n.new("ShaderNodeBsdfTransparent"); m = s.n.new("ShaderNodeAddShader"); s.t.links.new(e.outputs[0], m.inputs[0]); s.t.links.new(t.outputs[0], m.inputs[1]); s.t.links.new(m.outputs[0], s.n["Material Output"].inputs[0])
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=160, ring_count=80, radius=1); o = bpy.context.object; o.name = "air_orb"; o.location = (x, y, z); o.scale = (r * 1.014,) * 3; o.data.materials.append(s.m); bpy.ops.object.shade_smooth()
+def star(k, tint="fff4e4", power=5.0): S["sunward"] = tuple(Vector(k).normalized()); sun([-q for q in k], tint, power, .5)
+def jet(at, ahead, long, r, tint="9fc8ff", power=14): kit.comet(at, ahead, long, r, tint, power, "jet")
+def fireball(x, y, z, r, seed, watts=60000): smoke(x, y, z - r, r * 2, r * 2, 2.2 / r, "4a4038", seed, (0, 0), 1.3, ("ff7a20", 3.0)); point(x, y - r * 1.4, z, "ff9a50", watts, r * .5); burst((x, y, z), 90, 50, r * 2.6, seed)
+def salvo(a, b, n, long, r, tint, seed, wild=.03):
+    """Shots that fly from a to b in a loose line."""
+    d = random.Random(seed); a, b = Vector(a), Vector(b)
+    for k in range(n): t = d.random(); w = b - a; p = a + w * t + Vector((d.gauss(0, wild), d.gauss(0, wild), d.gauss(0, wild))) * w.length; kit.comet(p, w, long * d.uniform(.6, 1.3), r, tint, 34, "shot" + tint)
+def fighters(n, seed, xs, ys, zs, way, hull, paint, long=13):
+    """Small ships in twos and threes, each with the light of its engine behind it."""
+    d = random.Random(seed)
+    for k in range(n): c = Vector((d.uniform(*xs), d.uniform(*ys), d.uniform(*zs))); w = (Vector(way) + Vector((d.gauss(0, .16), d.gauss(0, .16), d.gauss(0, .08)))).normalized(); [(kit.ship("ripwing", c + q, w, long, hull, paint, "d0a040", 1, roll=d.uniform(-40, 40)), jet(c + q - w * long * .45, w, long * d.uniform(1.4, 2.6), long * .055)) for q in [Vector((0, 0, 0)), Vector((d.uniform(16, 26), d.uniform(-14, 14), d.uniform(-9, 9)))][:d.randrange(1, 3)]]
+
+def fleet_1():
+    """Two fleets nose to nose over a world, and neither has turned away yet."""
+    kit.light(night=1); star((.42, -.62, .66)); orb("mars", 300, 4300, -4150, 3700, "ffb890", (20, 30, 140), .5, 1.3); space(.32)
+    for name, at, way, long, hull, paint, roll in (("dreadnought", (-352, 545, 36), (1, -.20, .015), 540, "5a5e68", "7a1c1c", 7), ("dreadnought", (398, 640, 66), (-1, -.24, -.02), 600, "b4b8c0", "323a4a", -8), ("torchship", (-430, 1250, 230), (1, -.10, 0), 420, "5a5e68", "7a1c1c", 4), ("torchship", (470, 1500, 250), (-1, -.10, 0), 430, "b4b8c0", "323a4a", -4), ("destroyer", (-116, 330, -84), (1, .42, .03), 120, "5a5e68", "7a1c1c", 12), ("destroyer", (150, 372, -100), (-1, .20, .04), 125, "b4b8c0", "323a4a", -14), ("corvette", (62, 300, 96), (-1, .30, -.05), 62, "b4b8c0", "323a4a", -20), ("corvette", (-64, 420, 118), (1, .1, -.04), 66, "5a5e68", "7a1c1c", 16), ("destroyer", (-330, 900, -150), (1, 0, 0), 130, "5a5e68", "7a1c1c", 0), ("destroyer", (300, 980, -160), (-1, 0, 0), 130, "b4b8c0", "323a4a", 0)): kit.ship(name, at, way, long, hull, paint, "d0a040", .8, roll=roll)
+    fighters(9, 3, (-150, 0), (180, 620), (-70, 95), (1, .1, 0), "6a6e78", "8c1f1f"); fighters(9, 5, (0, 170), (180, 620), (-70, 95), (-1, .1, 0), "c4c8d0", "323a4a"); fighters(3, 8, (-60, 60), (70, 120), (-22, 24), (.8, 1, .1), "6a6e78", "8c1f1f")
+    salvo((-90, 500, 30), (110, 560, 50), 26, 22, .55, "ffb070", 2, .05); salvo((110, 560, 60), (-90, 500, 40), 26, 22, .55, "9fd0ff", 4, .05); salvo((-60, 330, -80), (90, 372, -96), 10, 12, .35, "ffb070", 6, .03); salvo((60, 300, 90), (-60, 420, 110), 10, 12, .35, "9fd0ff", 7, .03); fireball(24, 470, 6, 13, 3, 260000); fireball(-46, 610, 74, 9, 5, 130000); fireball(128, 520, 34, 8, 7, 120000)
+    eye((0, 0, 0), (0, 500, 4), 60); S.camera.data.clip_end = 20000
+
+def fleet_2():
+    """One line of light through the dark, and at its end a great ship that burns."""
+    kit.light(night=1); star((-.35, -.70, .62)); orb("venus", -500, 4300, -4200, 3750, "bcd8ff", (0, 20, 60), .9, 1.4); space(.08); a, b = Vector((-52, 262, -12)), Vector((62, 560, 34))
+    for name, at, way, long, hull, paint, roll in (("dreadnought", (-104, 150, -40), (.42, 1, .10), 250, "5a5e68", "7a1c1c", 5), ("dreadnought", (150, 580, 26), (-1, -.16, .03), 560, "b4b8c0", "323a4a", -10), ("torchship", (-120, 1000, 190), (-1, -.10, .02), 330, "b4b8c0", "323a4a", 6), ("destroyer", (70, 330, -96), (.55, -.6, -.10), 130, "b4b8c0", "323a4a", 24), ("corvette", (-128, 300, 92), (.5, 1, .06), 60, "5a5e68", "7a1c1c", 18), ("corvette", (4, 240, -72), (.35, 1, .04), 52, "5a5e68", "7a1c1c", -16), ("destroyer", (330, 900, 210), (-1, .1, 0), 140, "b4b8c0", "323a4a", 0)): kit.ship(name, at, way, long, hull, paint, "d0a040", 1, roll=roll)
+    beam = plain("beam", "fff0d8", 1, 0, 46); lathe_between(a, b, .85, beam, .62, 12); kit.comet(b, b - a, (b - a).length * 1.02, 3.4, "ffb070", 5, "beamglow"); point(b.x - 6, b.y - 26, b.z, "ffc890", 900000, 6); burst(b, 320, 60, 52, 9); fireball(66, 556, 34, 20, 3, 500000); fireball(190, 548, 44, 12, 5, 260000); fireball(262, 540, 14, 9, 6, 160000); smoke(110, 590, 30, 150, 70, .012, "5a5048", 8, (.4, 0), 1.0)
+    fighters(10, 12, (-140, 170), (190, 700), (-90, 110), (.35, 1, .04), "6a6e78", "8c1f1f"); fighters(8, 15, (-120, 200), (240, 700), (-80, 100), (-.6, -1, .0), "c4c8d0", "323a4a"); salvo((-60, 262, 0), (130, 560, 40), 20, 18, .5, "ffb070", 3, .06); salvo((100, 540, 30), (-90, 240, 10), 18, 18, .5, "9fd0ff", 5, .06)
+    eye((0, 0, 0), (0, 500, 4), 60); S.camera.data.clip_end = 20000
+
+def rain_1():
+    """Iron Rain, seen by those who have just jumped: thousands of lights that fall towards the dark side of a world."""
+    kit.light(night=1); star((-.55, .80, .16), "ffd8b0", 4.2); orb("mars", 200, 2700, -5000, 4250, "ff9a60", (30, 40, 200), .8, 3.2); space(.55); d = random.Random(21); way = Vector((.10, .46, -.88))
+    for k in range(430):
+        y = 24 + 1500 * d.random() ** 1.6; x = d.uniform(-.70, .70) * y; z = -y * d.uniform(-.24, .92); w = way + Vector((d.gauss(0, .025), 0, d.gauss(0, .02))); kit.comet((x, y, z), w, d.uniform(.10, .22) * y ** .92 * 1.5, .0013 * y * d.uniform(.6, 1.5) + .05, "ffb060", 24)
+    for x, y, z, yaw in ((-3.0, 10.5, .4, .35), (4.6, 14.5, -2.6, -.3), (1.5, 21, -7.6, .1), (-9.5, 24, -4.6, .2), (11.5, 27, 1.6, -.4), (-5.4, 37, -15, 0)): kit.ship("starshell", (x, y, z), (yaw * .3, .30, -1), 3.0, "2a2e38", "7a2020", "d0a040", 1, (yaw, -1, -.2)); kit.comet((x, y, z - 1.1), way, 13 + y * .5, .95, "ffb060", 9, "burn"); point(x + .4, y - 1.2, z - 2.2, "ffa050", 900, .6)
+    for x, y, z in ((-26, 74, 4), (30, 96, -18), (8, 130, -44)): kit.ship("droppod", (x, y, z), way, 7, "4a4e58", "7a2020", "d0a040", 1, (0, -1, 0)); kit.comet(Vector((x, y, z)) + way * 2, way, 60, 2.6, "ffb060", 12, "burn"); point(x, y - 5, z - 5, "ffa050", 9000, 2)
+    kit.ship("torchship", (-116, 250, 78), (.55, .55, .05), 300, "6a6e78", "7a1c1c", "d0a040", 1, roll=-30); kit.ship("destroyer", (170, 420, 96), (-.4, 1, 0), 150, "6a6e78", "7a1c1c", "d0a040", 1, roll=20); area((4, 2, 6), (0, 12, -1), 10, 6, "8ea8e0", 700)
+    eye((0, 0, 0), (0, 10, -3.5), 64); S.camera.data.clip_end = 20000
 
 def run(name): globals()[name]()
