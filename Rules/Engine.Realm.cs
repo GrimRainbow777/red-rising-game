@@ -9,7 +9,7 @@ public sealed partial class Engine
         switch (o.Kind)
         {
             case OrderKind.Cruelty: Drive(h, S.Regions[o.Region], Balance.CrueltyOf(o.Key)!); break;
-            case OrderKind.Hostage: S.Houses[o.House].Decisions.Add(new Decision { Id = S.NextId++, Key = "guest", FromHouse = h.Seat, Person = o.Person }); break;
+            case OrderKind.Hostage: S.Houses[o.House].Decisions.Add(new Decision { Id = S.NextId++, Key = "guest", FromHouse = h.Seat, Person = o.Person }); Tell(h, NewsKind.Politics, $"Your offer of a guest has reached {NameOf(S.Houses[o.House])}.", tale: new("truce sent") { On = o.House }); break;
             case OrderKind.SendHome: if (Guests(h).FirstOrDefault(g => g.Who.Id == o.Person) is { Who: not null } x) { if (o.Choice == Balance.GuestDead) Murder(h, x.From, x.Who); else Release(h, x.From, x.Who, kindly: true); } break;
             case OrderKind.Truth: TellTruth(h, o); break;
         }

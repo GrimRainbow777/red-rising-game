@@ -290,7 +290,7 @@ public partial class SidePanel
         else
         {
             var r = V.Rival(Here.Owner)!; string name = Game.HouseName(r.Seat); into = Group(name, r.HasCause && r.Relation != Relation.War ? Note("you have a just cause", Ui.Good) : null);
-            if (r.Relation == Relation.War) Act("truce", "Offer a truce", "They answer next turn", new Order(OrderKind.OfferTruce) { House = r.Seat }, $"If they accept, neither side can attack the other for {Balance.TruceTurns(V.Turns)} turns. If they refuse, the war goes on and nothing else is lost.", true); else War(r);
+            if (r.Relation == Relation.War) Act("truce", "Offer a truce", Game.Truce(r).Effect, new Order(OrderKind.OfferTruce) { House = r.Seat }, Game.Truce(r).Tip, !Game.Asked(r)); else War(r);
             foreach (int terms in new[] { Balance.ToAYield, Balance.ToTheDeath }) if (Odds.Duel(V, r, terms) is { } duel) Act("duel", Odds.DuelName(terms), duel.Effect, DuelDialog.For(Game, r, terms), duel.Tip);
             DuelDialog.Button(into!, Game, r, () => { Game.CloseModal(); Game.Refresh(); }); if (into!.GetChild(-1) is Button plan and not OrderRow) Plain(plan);
             if (Game.Pledge(r) is ActionRow pledge) Put(OrderRow.From(pledge, Game));

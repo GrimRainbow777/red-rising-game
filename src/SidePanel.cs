@@ -67,6 +67,8 @@ public partial class SidePanel : GamePanel
     /// <summary>Makes the next Refresh rebuild the panel even without news, to see how long that takes.</summary>
     public void Forget4Test() => seen = null;
 #endif
+    /// <summary>Where the glass lies. The panel itself always reaches down to the bottom row.</summary>
+    public Rect2 Lies => frame.GetGlobalRect();
     /// <summary>True while a march is being put together, which takes the place of the recruiting.</summary>
     public bool Marching => march != null;
     void Rebuild(bool moved = false)
