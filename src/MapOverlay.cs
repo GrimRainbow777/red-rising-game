@@ -92,7 +92,7 @@ public partial class MapStage
         float far = 72 + 58 * MapGeo.Ease(asideOn), gap = flat ? 2 + 6 * MapGeo.Ease(Unrolled) : 2;   // on the flat map all of them stand side by side, and need a little air between them
         for (int round = 0; round < 16; round++)
         {
-            foreach (var m in marks) if (!m.Fixed) for (int i = 0; i < moorings.Count; i++) { var (badge, words) = Boxes(m); var all = badge.Merge(words); m.At += (Inland(i, all.GetCenter().Y) ? new Vector2(Math.Max(0, all.Grow(gap).Intersection(moorings[i]).Size.X), 0) : Apart(all, moorings[i])) * (m.Vis * .6f); }
+            foreach (var m in marks) if (!m.Fixed) for (int i = 0; i < moorings.Count; i++) { var (badge, words) = Boxes(m); var all = badge.Merge(words); var way = Inland(i, all.GetCenter().Y) ? new Vector2(Math.Max(0, all.Grow(gap).Intersection(moorings[i]).Size.X), 0) : Apart(all, moorings[i]); if (Walled(i, all, way)) way = new(0, moorings[i].Position.Y - all.End.Y - gap); m.At += way * (m.Vis * .6f); }
             for (int i = 0; i < marks.Count; i++) for (int j = i + 1; j < marks.Count; j++)
             {
                 // The triangle of one may stand beside the words of the other, so all four pairs of boxes count, and the one that covers the most decides.
@@ -107,6 +107,8 @@ public partial class MapStage
                 float need = m.Spot.Y + m.Low * Size01(m) - room.End.Y - 4; if (need > 0) m.At.Y = Math.Min(m.At.Y, m.Spot.Y - need * MapGeo.Smooth(64, 40, need) * MapGeo.Smooth(.3f, 0, Unrolled));
                 m.At = m.Spot + (m.At - m.Spot).LimitLength(far); if (!flat) continue; float k = Size01(m); var low = edge.Position + new Vector2(m.Half, m.Top) * k; m.At = m.At.Lerp(m.At.Clamp(low, low.Max(edge.End - new Vector2(m.Half, m.Low) * k)), frame); }   // a map that the camera leaves gets smaller than a mark
         }
+        // On the flat map the frame may close the way to the side of a note or a bar, and then a mark can only get out upwards.
+        bool Walled(int i, Rect2 all, Vector2 way) => i == 0 && frame > .5f && aside.Size.X > 0 && way.X != 0 && (all.Position.X + way.X < edge.Position.X || all.End.X + way.X > edge.End.X);
         // Between two fleets of the column there is no room above or below, so a mark can only get out to the side of the land.
         bool Inland(int i, float y) => i >= column && !(i == column && y < moorings[i].GetCenter().Y) && !(i == moorings.Count - 1 && y > moorings[i].GetCenter().Y);
         // The shortest way for the first box out of the second one. Sideways is a little better than up or down, because land lies beside land.
