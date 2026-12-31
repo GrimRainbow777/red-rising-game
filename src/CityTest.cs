@@ -25,7 +25,7 @@ public static class CityMap4Test
 /// <summary>
 /// The hand in a city, for tests of the camera.
 /// city track FILE|off (writes the camera and the pointer of every frame) | city pull X Y X2 Y2 FRAMES [Right|Middle] [HOLD] (a drag of even speed that rests for so many frames before it lets go)
-/// city monkey SEED FRAMES (somebody without any plan) | city hands (everything that a hand may expect in this city, with a line BAD for whatever is wrong, see tools/check_city.sh)
+/// city monkey SEED FRAMES (somebody without any plan) | city time (what the camera costs in a frame) | city hands (everything that a hand may expect in this city, with a line BAD for whatever is wrong, see tools/check_city.sh)
 /// </summary>
 public sealed partial class CityHand4Test : Node
 {
@@ -38,7 +38,7 @@ public sealed partial class CityHand4Test : Node
         switch (a[1])
         {
             case "track": me.file?.Dispose(); me.file = a[2] == "off" ? null : new(a[2]); me.t = 0; me.file?.WriteLine("t dt mx my buttons ex ey ez rx ry rz ux uy uz bx by bz fov onx onz az down away tox toz toaz todown toaway floor top wide high gx gy gz"); break;
-            case "monkey": await me.Monkey(int.Parse(a[2]), int.Parse(a[3])); break; case "hands": await me.Hands(); break;
+            case "monkey": await me.Monkey(int.Parse(a[2]), int.Parse(a[3])); break; case "hands": await me.Hands(); break; case "time": me.Cost(); break;
             case "pull": await me.Pull(new(F(a[2]), F(a[3])), new(F(a[4]), F(a[5])), int.Parse(a[6]), a.Length > 7 ? Enum.Parse<MouseButton>(a[7]) : MouseButton.Left, a.Length > 8 ? int.Parse(a[8]) : 0); break;
         }
     }
@@ -54,6 +54,12 @@ public sealed partial class CityHand4Test : Node
     void Hold(Key k, bool on) => Input.ParseInputEvent(new InputEventKey { Keycode = k, PhysicalKeycode = k, Pressed = on });
     Action? each;   // looks at the camera in every frame, after it has moved
     Vector2 Seen(Vector3 p) { var cam = stage.Eye!; var d = cam.Basis.Inverse() * (p - cam.Position); float k = stage.Size.Y / 2 / MathF.Tan(MapGeo.Rad(cam.Fov) / 2); return stage.Size / 2 + new Vector2(d.X, -d.Y) / Math.Max(-d.Z, .01f) * k; }
+
+    void Cost()
+    {
+        var cam = stage.Eye!; var (home, _) = cam.State4Test; var said = new List<string>(); void Time(string what, Action<int> each) { var w = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 600; i++) { each(i); cam.Follow(1 / 60f, 10); } said.Add($"{what} {w.Elapsed.TotalMilliseconds / 600:0.000}"); }
+        foreach (float away in new[] { home.Away, 140, 12 }) { cam.Jump(home.Az, home.Down, away, home.On); Time($"at {away:0} m: rest", _ => { }); cam.Take(new(0, -.2f)); Time("drag", i => cam.Pull(new(MathF.Sin(i * .05f) * .2f, -.2f))); cam.Let(); Time("turn", _ => cam.Turn(.5f, 0)); Time("a notch in every frame", i => { cam.Notches(i / 20 % 2 == 0 ? .05f : -.05f); cam.Aim(new(.1f, -.2f)); }); } GD.Print($"camera {stage.Region}, ms in a frame: {string.Join(", ", said)}"); cam.Jump(home.Az, home.Down, home.Away, home.On);
+    }
 
     async Task Hands()
     {
