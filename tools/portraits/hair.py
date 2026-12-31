@@ -323,9 +323,9 @@ def winged(H, side):
     g = np.stack(np.meshgrid(np.arange(.105, .165, .004), (-.03, -.01, .01), (1.50, 1.52, 1.54)), -1).reshape(-1, 3); a, b = [float((H.sdf(g * [k, 1, 1] @ H.M.T + H.t)[0] < .002).sum() > 8) for k in (-1, 1)]; return np.where(side > 0, b, a)
 
 
-def falling(H, side, height, front, top_=.95, back=.28, cheek=.10, open_face=62):
-    """Loose hair from a parting: over the top and past the temples to the side, down along the head, and in the air under the ears down onto the shoulders. front (-1 to 1): before or behind the shoulder. Nothing falls inside open_face degrees from the nose."""
-    wing = winged(H, side); front = np.where(wing > 0, .3, front)
+def falling(H, side, height, front, top_=.95, back=.28, cheek=.10, open_face=62, tucked=1.):
+    """Loose hair from a parting: over the top and past the temples to the side, down along the head, and in the air under the ears down onto the shoulders. front (-1 to 1): before or behind the shoulder. Nothing falls inside open_face degrees from the nose. tucked=0 is for short wisps, which end above any collar."""
+    wing = tucked * winged(H, side); front = np.where(wing > 0, .3, front)
     def want(p, s, d, g):
         q = H.neutral(p); x, y, z = np.moveaxis(unit((q - C0) / A0), -1, 0); r = q[:, 2]; air = ease(1.53, 1.47, r); top = ease(.35, top_, z); th = np.degrees(np.arctan2(x * side, -y)); face = ease(open_face + 6, open_face - 14, th) * ease(.88, .70, z)
         w = mix(vec(side * cheek, back * ease(0, -.8, y) + .05, -1.), vec(side, .22 + .25 * (y < 0), .1), top[:, None]); w = mix(w, vec(side * 1., .55, -.42), face[:, None])
@@ -355,12 +355,13 @@ def below(P, z):
     K = P.shape[1]; m = P[:, :, 2] < z[:, None]; m[:, :K // 6] = False; return np.where(m.any(1), m.argmax(1) / (K - 1), 1.)
 
 
-def finish(H, rng, S, P, R, i, tone, r=.00011, low=None, share=.03, far=.012, fuzz=.0005, tip=.35, **k):
-    """Last steps of combed and loose hair: disorder, off the skin, thickness, color."""
+def finish(H, rng, S, P, R, i, tone, r=.00011, low=None, share=.03, far=.012, fuzz=.0005, tip=.35, curl=False, **k):
+    """Last steps of combed and loose hair: disorder, off the skin, thickness, color. curl: short curls, which end where they meet the ear."""
     P, m = stray(rng, P, share, far, fuzz); d = (H.sdf(P)[0] < -.006) & (H.neutral(P)[..., 2] < 1.485); d[:, :4] = False
     if d.any(): keep = np.where(d.any(1), np.maximum(d.argmax(1), 3) / (P.shape[1] - 1), 1.); P = cut(P, keep)   # hair that slips under a collar ends there (behind the ears it does not: it stood there in frayed tufts)
-    P = hold(H, P, .0010 if low is None else low); s = np.linalg.norm(np.diff(P, axis=1), axis=2); d = s > np.maximum(.006, 4 * np.median(s, axis=1))[:, None]
-    if d.any(): P = cut(P, np.where(d.any(1), np.maximum(d.argmax(1), 2) / (P.shape[1] - 1), 1.))      # a curl that grew into the ear was pushed out on the far side in one leap: it ends before the ear, or straight wisps stand there
+    P = hold(H, P, .0010 if low is None else low)
+    if curl:      # one that grew into the ear was pushed out on the far side in one leap, and straight wisps stood there
+        s = np.linalg.norm(np.diff(P, axis=1), axis=2); d = s > np.maximum(.006, 4 * np.median(s, axis=1))[:, None]; P = cut(P, np.where(d.any(1), np.maximum(d.argmax(1), 2) / (P.shape[1] - 1), 1.))
     w = width(len(P), P.shape[1], r, tip, rng) * mix(.55, 1, ease(.1, .9, R["d"]))[:, None]; w = np.where(m[:, None], w * .7, w); S.add(P, w, tint(rng, tone, P, i, **k)); return P
 
 
@@ -460,7 +461,7 @@ def curly(H, rng, tone, S, n=46000, line="man", volume=1., length=1., radius=.00
     """Thick short curls, the head of a Bellona."""
     R = H.roots(rng, n, scalp(line, 4)); u = skull(H, R["p"]); top = ease(.1, .75, u[:, 2]); i, c = locks(rng, R, R["p"][:, None], 560); q = len(c); L = length * mix(.035, .085, top) * rng.uniform(.75, 1.15, q)[i] * rng.uniform(.93, 1.03, len(i)); h = volume * mix(.007, .020, top) * rng.uniform(.3, 1, q)[i] ** .7; K = 40; v = np.linspace(0, 1, K)
     P = grow(H, R, L, K, combed(H, h, .8, .6, rng.normal(0, .55, q)[i]), .7, .016); P = gather(P, i, c, np.outer(rng.uniform(.5, .8, q)[i], ease(0, .5, v)), curls(rng, P[c], radius, .036, L[c], .35, .8)); j, e = locks(rng, R, P, 3000); P = gather(P, j, e, np.outer(rng.uniform(.2, .7, len(e))[j], ease(.2, .8, v)))
-    finish(H, rng, S, P, R, i, tone, low=.0012, share=.03, far=.008, fuzz=.0005); return scalp(line, 4)
+    finish(H, rng, S, P, R, i, tone, low=.0012, share=.03, far=.008, fuzz=.0005, curl=True); return scalp(line, 4)
 
 
 @style
@@ -628,7 +629,7 @@ def wisps(H, rng, S, tone, n=30, length=.17, at=(67, 2), wave=.004):
     """A few loose strands that fall before the ears."""
     for s in (1., -1.):
         for m in range(rng.integers(1, 3)):
-            a, b = at[0] - 5 * m + rng.uniform(-2, 2), at[1] + 8 * m; R = H.roots(rng, n, lambda th, ph, r: ((np.abs(th - a) < 3.5) & (np.abs(ph - b) < 3) & (r[..., 0] * s > 0)) * 1.); k = len(R["p"]); i = np.zeros(k, int); c = np.array([k // 2]); L = length * rng.uniform(.65, 1.1) * rng.uniform(.55, 1, k); P = grow(H, R, L, 40, falling(H, np.full(k, s), np.full(k, .007), np.full(k, -.5), back=.05, cheek=.05, open_face=40), .35, .012, .0015)
+            a, b = at[0] - 5 * m + rng.uniform(-2, 2), at[1] + 8 * m; R = H.roots(rng, n, lambda th, ph, r: ((np.abs(th - a) < 3.5) & (np.abs(ph - b) < 3) & (r[..., 0] * s > 0)) * 1.); k = len(R["p"]); i = np.zeros(k, int); c = np.array([k // 2]); L = length * rng.uniform(.65, 1.1) * rng.uniform(.55, 1, k); P = grow(H, R, L, 40, falling(H, np.full(k, s), np.full(k, .007), np.full(k, -.5), back=.05, cheek=.05, open_face=40, tucked=0.), .35, .012, .0015)
             P = gather(P, i, c, np.outer(rng.uniform(.0, .75, k), ease(0, .4, np.linspace(0, 1, 40))), waves(rng, P[c], wave, .075, np.full(1, length), .6, .5)); finish(H, rng, S, P, R, i, tone, share=.06, far=.008)
 
 
