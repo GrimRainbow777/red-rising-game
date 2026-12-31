@@ -38,9 +38,9 @@ def area(name, at, look, size, power, color, spread=math.pi, shape="DISK"):
     o.location = at; o.rotation_euler = (Vector(look) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); return o
 
 FACE = (0, -.12, 1.62)
-def lights(key=40, fill=3.8, rim=30, warm=(1, .86, .70), cool=(.62, .76, 1), skim=0):
+def lights(key=42, fill=3.3, rim=34, warm=(1, .86, .70), cool=(.62, .76, 1), skim=0):
     """The light of the old masters: one warm window high on the left, almost nothing against it, a cold thin edge from behind on the right."""
-    area("key", (-1.35, -1.05, 2.55), FACE, .50, key, warm); area("fill", (1.6, -1.9, 1.5), FACE, 1.6, fill, (.75, .84, 1)); area("rim", (.85, 1.25, 1.95), (.02, -.05, 1.6), .40, rim, cool)
+    area("key", (-1.40, -1.00, 2.50), FACE, .42, key, warm); area("fill", (1.6, -1.9, 1.5), FACE, 1.6, fill, (.95, .92, 1)); area("rim", (.85, 1.25, 1.95), (.02, -.05, 1.6), .40, rim, cool)
     if skim: area("back", (-1.1, 1.0, 1.9), (0, 0, 1.55), .4, skim, warm)
 
 def catch(objs, power=22):
@@ -60,7 +60,8 @@ def shoot(path, samples=64, w=W, h=H, scale=1., face=None):
     """face: (x0, y0, x1, y1) in pixels of the finished picture. There all samples go, the rest gets a quarter of them: the brush hides what is missing on cloth and steel, but never in a face."""
     s = bpy.context.scene; r, c = s.render, s.cycles; r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, round(scale * 100); t, u = time.time(), sum(os.times()[:2])
     def go(f, n): c.samples = n; r.filepath = str(f); bpy.ops.render.render(write_still=True)
-    if face is None: go(path, samples)
+    if c.device == "GPU": c.denoising_quality = "HIGH"; c.denoising_prefilter = "ACCURATE"; go(path, samples); face = None                # a graphics card has time for everything
+    elif face is None: go(path, samples)
     else:
         W_, H_ = int(w * r.resolution_percentage / 100), int(h * r.resolution_percentage / 100); x0, y0, x1, y1 = (min(max(int(v), 0), m) for v, m in zip(face, (W_, H_, W_, H_))); go(path, max(samples // 4, 4)); a = read(path); a[..., 3:] = cv2.GaussianBlur(a[..., 3], (0, 0), .7)[..., None]; a[..., :3] = cv2.GaussianBlur(a[..., :3], (0, 0), .4)      # the denoiser leaves the edge of the figure alone
         r.use_border, r.use_crop_to_border = True, False; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / W_, x1 / W_, 1 - y1 / H_, 1 - y0 / H_; c.denoising_quality = "HIGH"; c.denoising_prefilter = "ACCURATE"; go(path, samples); b = read(path); r.use_border = False; c.denoising_quality = "BALANCED"; c.denoising_prefilter = "FAST"
@@ -79,8 +80,8 @@ def picture(h, out=None, scale=1., samples=24, zoom=None, keep=False, strength=1
     [bpy.data.objects.remove(o, do_unlink=True) for o in [o for o in bpy.data.objects if o.type == "CAMERA"]]
     if zoom: z, cx, cz = zoom; f = FRAME / z; camera(f, cz + f / 2, cx)
     else:
-        z = 1; high = max([float(places[:, 2].max()) for o in bpy.data.objects if o.type == "CURVES" and len(o.data.curves) > 3000 for places in [np.empty((len(o.data.points), 3), "f")] if o.data.position_data.foreach_get("vector", places.ravel()) is None and len(places)] or [0]); camera(top=max(TOP, min(high + .012, TOP + .05)))      # a crest needs room
-    e = f"{out or str(__import__('base').CACHE / f'shot{os.getpid()}')}.exr"; k = []; at = lambda p: project(head.bend(np.atleast_2d(p), h.move))[0] * scale; u = scale * z; bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = h.person.frame; bpy.context.view_layer.update(); q = np.stack([at(np.array(h.marks[n])) for n in ("skull_top", "chin", "ear_out_l", "ear_out_r", "nose_tip")]); a = shoot(e, samples, *h.person.frame, scale=scale, face=(*(q.min(0) - [14 * u, 8 * u]), *(q.max(0) + [14 * u, 16 * u])))
+        z = 1 / h.person.close; high = max([float(places[:, 2].max()) for o in bpy.data.objects if o.type == "CURVES" and len(o.data.curves) > 3000 for places in [np.empty((len(o.data.points), 3), "f")] if o.data.position_data.foreach_get("vector", places.ravel()) is None and len(places)] or [0]); c = h.person.close; camera(size=FRAME * c, top=max(TOP - (1 - c) * .03, min(high + .012, TOP + .05)))      # a crest needs room
+    e = f"{out or str(__import__('base').CACHE / f'shot{os.getpid()}')}.exr"; k = []; at = lambda p: project(head.bend(np.atleast_2d(p), h.move))[0] * scale; u = scale * z; bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = h.person.frame; bpy.context.view_layer.update(); q = np.stack([at(np.array(h.marks[n])) for n in ("skull_top", "chin", "ear_out_l", "ear_out_r", "nose_tip")]); a = shoot(e, samples, *h.person.frame, scale=scale, face=(*(q.min(0) - [14 * u, 8 * u]), *(q.max(0) + [14 * u, (60 if h.person.wear.get("beard") else 16) * u])))
     for t in "lr": q = at(np.array(h.marks[f"eyeball_{t}"]) + [0, -.014, 0]); k.append((q[0], q[1], 30 * u, 15 * u, 1.))
     if h.person.brow:
         for f in (1, -1):
@@ -90,7 +91,7 @@ def picture(h, out=None, scale=1., samples=24, zoom=None, keep=False, strength=1
         q = h.map.curve(c, step=6)[0] / 1000; i = [np.linalg.norm(h.map.R / 1000 - v, axis=1).argmin() for v in q]; k += [(*(project(v)[0] * scale), 7 * u, 7 * u, .9) for v in head.bend(h.P[i], h.move)]
     if h.person.ink: q = at([0, -.12, 1.66]); k.append((q[0], q[1], 95 * u, 150 * u, .5))
     k.append((np.mean([q[0] for q in k[:2]]), np.mean([q[1] for q in k[:2]]) - 5 * u, 125 * u, 165 * u, .45))      # the whole head a little crisper than the clothes
-    import eyes; mood = {"hostile": .62, "doubtful": .85}.get(h.mood, 1.); sp = [(*(project(q)[0] * scale), 2.5 * u * big, w * mood) for q, big, w in eyes.sparks(h, head.bend)]
+    import eyes; mood = {"hostile": .62, "doubtful": .85}.get(h.mood, 1.); sp = [(*(project(q)[0] * scale), 2.0 * u * big, .88 * w * mood) for q, big, w in eyes.sparks(h, head.bend)]
     f = paint.finish(a, k, strength, seed=h.person.seed, sparks=sp)
     if not keep: os.remove(e)
     if out: cv2.imwrite(f"{out}.webp", cv2.cvtColor(f, cv2.COLOR_RGBA2BGRA), [cv2.IMWRITE_WEBP_QUALITY, 88])

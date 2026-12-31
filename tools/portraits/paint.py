@@ -58,7 +58,7 @@ def canvas(h, w):
 
 def grade(x, warm=1.):
     """x in display values. A soft S curve, brown shadows, honey in the lights."""
-    y = x @ np.array([.30, .59, .11], "f"); c = x + (x - y[..., None]) * .04; k = y[..., None]; s = k * k * (3 - 2 * k); g = (k * .6 + s * .4) / np.maximum(k, 1e-3); c = c * g * .75 + (c * .6 + c * c * (3 - 2 * c) * .4) * .25; sh = np.array([.020, .010, .005], "f") * warm; hi = np.array([.010, .000, -.004], "f") * warm; return np.clip(c + sh * (1 - k) ** 3 * np.minimum(1, k * 9) + hi * np.clip(k - .35, 0, 1), 0, 1)
+    y = x @ np.array([.30, .59, .11], "f"); c = x + (x - y[..., None]) * .04; k = y[..., None]; s = k * k * (3 - 2 * k); g = (k * .42 + s * .58) / np.maximum(k, 1e-3); c = c * g * .75 + (c * .6 + c * c * (3 - 2 * c) * .4) * .25; sh = np.array([.020, .010, .005], "f") * warm; hi = np.array([.010, .000, -.004], "f") * warm; return np.clip(c + sh * (1 - k) ** 3 * np.minimum(1, k * 9) + hi * np.clip(k - .35, 0, 1), 0, 1)
 
 def finish(rgba, keep=(), strength=1., exposure=1., seed=0, sink=.30, warm=1., brush=.75, sparks=()):
     """rgba: linear, premultiplied, first row on top. keep: (x, y, rx, ry, weight) in pixels, spots where the fine drawing comes back (eyes, mouth). sparks: (x, y, radius, strength), the last touch of white in the eyes. Returns 8 bit RGBA."""

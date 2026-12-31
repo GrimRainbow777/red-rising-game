@@ -51,7 +51,7 @@ def eye(co, s, p, look, seed=0, pupil=.36):
     rad = np.full(len(T), R); y = np.where(inside, R * np.cos(ti) - .35 - .55 * (1 - q) * 1.2, R * np.cos(T)); P = np.stack([np.where(inside, np.sin(ti) * R * q, R * np.sin(T)) * np.sin(A), -y, np.where(inside, np.sin(ti) * R * q, R * np.sin(T)) * np.cos(A)], 1)
     # fibers: thin rays that part and meet, brighter around the hole, dark at the border
     r0 = np.random.default_rng(seed + (0 if s == "l" else 1)); inner, outer, rim = (lin(h) for h in p.iris[:3]); k = np.stack([np.cos(A) * 6, np.sin(A) * 6, q * .9], 1); fib = Noise.at(k * 8, 9, seed + 41) * .5 + Noise.at(k * [22, 22, 3], 9, seed + 42) * .42 + Noise.at(k * [46, 46, 4], 9, seed + 43) * .25
-    zone = smooth(.38, .95, q + .06 * Noise.at(k * 6, 9, seed + 44)); col = (inner * (1 - zone[:, None]) + outer * zone[:, None]) * p.bright * float(np.interp(lin(p.skin) @ [.3, .59, .11], [.08, .45], [.58, .86])); col = col * np.clip(1 + .70 * fib, .2, 2.4)[:, None]; collar = np.exp(-((q - .52 - .03 * Noise.at(k * 9, 9, seed + 45)) / .07) ** 2); col = col * (1 + .45 * collar[:, None])
+    zone = smooth(.38, .95, q + .06 * Noise.at(k * 6, 9, seed + 44)); col = (inner * (1 - zone[:, None]) + outer * zone[:, None]) * p.bright * float(np.interp(lin(p.skin) @ [.3, .59, .11], [.08, .45], [.42, .62])); col = col * np.clip(1 + .70 * fib, .2, 2.4)[:, None]; collar = np.exp(-((q - .52 - .03 * Noise.at(k * 9, 9, seed + 45)) / .07) ** 2); col = col * (1 + .45 * collar[:, None])
     if len(p.iris) > 3: b = .97 * np.exp(-((q - .81 - .03 * Noise.at(k * 7, 9, seed + 49)) / .13) ** 2)[:, None]; col = col * (1 - b) + lin(p.iris[3]) * np.clip(1 + .5 * fib, .4, 1.8)[:, None] * b      # a ring of a second color
     # light falls in from above and wakes the lower half of the disc, the upper half lies under the lid
     lamp = np.interp(np.cos(A) * q, [-1, -.2, .35, 1], [1.0, .92, .60, .32]) * (1 + .12 * np.cos(A - np.pi * .8) * q); col = col * lamp[:, None]; dark = smooth(.86 if len(p.iris) > 3 else .70, .98, q); col = col * (1 - dark[:, None] * .88) + rim * .25 * dark[:, None] * .88; hole = 1 - smooth(pupil * .93, pupil * 1.05, q + .012 * Noise.at(k * 16, 9, seed + 46)); col = col * (1 - hole[:, None]) + .002 * hole[:, None]
@@ -128,18 +128,18 @@ def brow_shade(m, p):
     """The skin under the brow is darker, so that the hairs stand on something: weight for every fine vertex."""
     from scipy.spatial import cKDTree
     if p.brow < .05: return None
-    C, half = brow_line(p); u = np.linspace(.02, .97, 120); q = m.R[:, [0, 2]] * [1, 1]; q[:, 1] -= np.sign(q[:, 0]) * p.brow_up / 2; q[:, 0] = np.abs(q[:, 0]); d, i = cKDTree(C(u)).query(q, distance_upper_bound=12); i = np.minimum(i, 119); return np.where(np.isfinite(d) & (m.R[:, 1] < -60), .40 * min(1, p.brow) * np.exp(-(np.minimum(d, 99) / (half(u)[i] * 1.15)) ** 2), 0.)
+    C, half = brow_line(p); u = np.linspace(.02, .97, 120); q = m.R[:, [0, 2]] * [1, 1]; q[:, 1] -= np.sign(q[:, 0]) * p.brow_up / 2; q[:, 0] = np.abs(q[:, 0]); d, i = cKDTree(C(u)).query(q, distance_upper_bound=12); i = np.minimum(i, 119); return np.where(np.isfinite(d) & (m.R[:, 1] < -60), .30 * min(1, p.brow) * np.interp(u[i], [0, .2, .8, 1], [.5, 1, .9, .4]) * np.exp(-(np.minimum(d, 99) / (half(u)[i] * 1.25)) ** 2), 0.)
 
 def brows(m, co, nor, p, seed=0):
     """co, nor: the shaped fine mesh. Hairs stand up at the nose, lie down along the arch and thin out at the end."""
-    r = np.random.default_rng(seed + 7); objs = []; n = int(430 * p.brow * (1.3 if p.male else 1.35))
+    r = np.random.default_rng(seed + 7); objs = []; n = int(520 * p.brow)
     if n < 5: return []
     C, wide = brow_line(p); mat = hair_mat("brow", p.brow_color, .5)
     for f in (1, -1):
-        u = np.sort(r.beta(1.05, 1.25, n)); v = r.normal(0, .50, n); v = np.where(np.abs(v) > 1.25, v * .4, v); half = wide(u); at = C(u) + [0, f * p.brow_up / 2]; t = C(u, 1); t /= np.linalg.norm(t, axis=1, keepdims=True); nn = np.stack([-t[:, 1], t[:, 0]], 1)
-        root = at + nn * (v * half)[:, None] + r.normal(0, .25, (n, 2)); up = np.interp(u, [0, .15, .4, .7, 1], [1.15, .75, .42, .16, .02]) - .42 * v * np.interp(u, [0, .3, 1], [.2, 1, 1]) + r.normal(0, .13, n); L = np.interp(u, [0, .2, .6, 1], [6, 8.2, 8, 5]) * r.uniform(.65, 1.1, n) * p.brow_long; k = np.linspace(0, 1, 6)
+        u = r.beta(1.05, 1.25, 2 * n); u = np.sort(u[r.random(2 * n) < .30 + .40 * np.clip(.5 + .5 * Noise.at(np.c_[u * 60, u * 0, u * 0 + f], 9, seed + 71), 0, 1) * np.interp(u, [0, .12, .75, 1], [.55, 1, .9, .6])]); u = u[np.sort(r.permutation(len(u))[:n])] if len(u) > n else u; m_ = n; n = len(u); v = r.normal(0, .50, n); v = np.where(np.abs(v) > 1.25, v * .4, v); half = wide(u); at = C(u) + [0, f * p.brow_up / 2]; t = C(u, 1); t /= np.linalg.norm(t, axis=1, keepdims=True); nn = np.stack([-t[:, 1], t[:, 0]], 1)
+        root = at + nn * (v * half)[:, None] + r.normal(0, .55, (n, 2)) * [1, .6]; up = np.interp(u, [0, .15, .4, .7, 1], [1.15, .75, .42, .16, .02]) - .42 * v * np.interp(u, [0, .3, 1], [.2, 1, 1]) + r.normal(0, .20, n); L = np.interp(u, [0, .2, .6, 1], [6, 8.2, 8, 5]) * r.uniform(.65, 1.1, n) * p.brow_long; k = np.linspace(0, 1, 6)
         ang = up[:, None] * (1 - .55 * k[None]); dxz = np.cos(ang)[..., None] * t[:, None] + np.sin(ang)[..., None] * nn[:, None]; path = root[:, None] + np.cumsum(np.concatenate([np.zeros((n, 1, 2)), dxz[:, 1:] * (L / 5)[:, None, None]], 1), 1); i, w = m.at(path.reshape(-1, 2)); i = np.where(f < 0, flip_index(m)[i], i) if f < 0 else i
-        h = (np.array([0, .30, .55, .72, .82, .85]) * r.uniform(.6, 1.7, n)[:, None] * p.brow_lift).ravel() / 1000 + .00004; P = (co[i] * w[..., None]).sum(1) + (nor[i] * w[..., None]).sum(1) * h[:, None]; objs.append(strands(f"brow_{'l' if f > 0 else 'r'}", P.reshape(n, 6, 3), .000085 * np.array([1, 1, .95, .8, .5, .15]), mat))
+        h = (np.array([0, .30, .55, .72, .82, .85]) * r.uniform(.6, 1.7, n)[:, None] * p.brow_lift).ravel() / 1000 + .00004; P = (co[i] * w[..., None]).sum(1) + (nor[i] * w[..., None]).sum(1) * h[:, None]; objs.append(strands(f"brow_{'l' if f > 0 else 'r'}", P.reshape(n, 6, 3), np.where(r.random(n) < .3, .00011, .000060)[:, None] * np.array([1, 1, .95, .8, .5, .15]), mat)); n = m_
     return objs
 
 def flip_index(m):

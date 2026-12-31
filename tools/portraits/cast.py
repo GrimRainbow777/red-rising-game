@@ -108,6 +108,7 @@ def person(key):
     if q["tone"] in ("white", "silver", "gray_blond", "white_gold", "lilac") and not p.brow_hex: p.brow_hex = dict(white="#97908a", silver="#80848a", gray_blond="#8d8068", white_gold="#8f7448", lilac="#7a6490")[q["tone"]]
     i = list(k for k in P if k.rsplit("_", 1)[0] == key.rsplit("_", 1)[0]).index(key); a = 1 if (i + (i // 6)) % 2 else -1; t = (17, 25, 12, 21, 15, 28)[i % 6]; p.pose = (a * t, -a * (3 + (5 * i) % 9), (1.5, .5, 1, 0, 2, -.5)[i % 6], (0, 1.5, -1.5, 2.5, 0, -2)[i % 6])     # half of them look to the left, nobody stands like his neighbor
     for k, v in more.items(): setattr(p, k, v)
+    p.close = dict(obsidian=.88 if p.male else .92, telemanus=.94 if p.male else 1.).get(own or c, 1.)                         # giants
     if key.startswith("speaker_"): p.frame = (784, 768)                                        # the HC shows them cut out, with whole shoulders
     return p
 

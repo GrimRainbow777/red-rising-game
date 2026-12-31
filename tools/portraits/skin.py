@@ -102,7 +102,7 @@ def scar(m, pts=SCAR, depth=.95, width=.75, seed=0):
 def texture(m, age, rough=1., seed=0):
     """What keeps skin from looking like wax: uneven flesh, a grain that follows the size of pores on nose, brow and cheeks."""
     R = m.R; big = Noise.at(R, 15, seed + 1) * .22 + Noise.at(R, 7, seed + 2) * .13; coarse = np.clip(m.blob(0, 692, 16) + m.blob(26, 700, 17) + .7 * m.blob(0, 760, 26) + .8 * m.blob(0, 632, 15) + .35, 0, 1.2)
-    grain = -np.maximum(Noise.at(R, 2.3, seed + 3), 0) * .055 - np.maximum(Noise.at(R, 1.5, seed + 4), .4) * .045; return (big * (.5 + age / 80) * (.25 + .75 * smooth(575, 625, R[:, 2])) + grain * coarse * (.7 + age / 60)) * rough
+    planes = .32 * m.blob(23, 786, 17, rz=13) - .75 * m.blob(47, 768, 13, rz=16) - .35 * m.blob(0, 768, 9, rz=14) + .45 * m.blob(30, 756, 14, rz=6); grain = -np.maximum(Noise.at(R, 2.3, seed + 3), 0) * .055 - np.maximum(Noise.at(R, 1.5, seed + 4), .4) * .045; return planes * (.6 + age / 100) + (big * (.5 + age / 80) * (.25 + .75 * smooth(575, 625, R[:, 2])) + grain * coarse * (.7 + age / 60)) * rough
 
 # ------------------------------------------------------------ color
 
@@ -123,11 +123,11 @@ def paint(m, p, eyes, seed=0):
     def cover(mask, color, a=1.): nonlocal c; k = np.clip(mask * a, 0, 1)[:, None]; c = c * (1 - k) + np.array(color) * k
     red, blue, yellow, dark = (1.16, .74, .70), (.80, .86, 1.0), (1.05, 1.0, .82), (.62, .50, .46)
     f = p.flush; ear = smooth(70, 74, abs(R[:, 0])) * smooth(676, 684, R[:, 2]) * smooth(738, 730, R[:, 2]); clouds = Noise.fbm(R, 16, seed + 11)
-    glaze(m.blob(0, 790, 34), yellow, .55); glaze(m.blob(41, 697, 17, rz=14) * (1 + .3 * clouds), red, .75 * f); glaze(m.blob(0, 693, 10), red, .7 * f); glaze(m.blob(15.5, 688, 5.5), red, .8 * f); glaze(m.blob(0, 630, 12), red, .4 * f); glaze(ear, red, .9 * f); glaze(m.blob(0, 752, 14), red, .3 * f)
+    glaze(m.blob(0, 790, 34), yellow, .55); cheek = .34 if male else .58; hollow = 1. if male else .45; glaze(m.blob(43, 696, 24, rz=20) * (1 + .5 * clouds), red, cheek * f); glaze(m.blob(0, 693, 11), red, cheek * f); glaze(m.blob(15.5, 688, 5.5), red, .5 * f); glaze(m.blob(0, 630, 13), red, .22 * f); glaze(ear, red, .7 * f); glaze(m.blob(54, 768, 17, rz=22), (.84, .76, .74), .5 * hollow); glaze(m.blob(47, 676, 13, rz=22), (.86, .78, .76), .40 * hollow); glaze(m.blob(0, 752, 14), red, .3 * f)
     glaze(m.blob(29, 738, 11, rz=7), (.86, .66, .60), .6 + .25 * old); glaze(m.blob(27, 716, 11, rz=6), (.84, .68, .72), .45 + .5 * old + .4 * p.tired); glaze(m.blob(17, 730, 7), dark, .35)
     lid = np.exp(-((eyes - 1.2) / 1.6) ** 2) * m.blob(31, 728, 17, rz=10); glaze(lid, (1.05, .60, .56), .7); glaze(m.blob(33, 735.5, 12, rz=4.5), dark, .30 if male else .55); cover(m.blob(17.8, 727.2, 2.6) * (eyes < 3), tone * [1.05, .55, .5], .8)
     # the lower face of a man is cooler and darker, and more so when the razor was not there
-    if male: b = beard(m); h = lin(p.hair) * .5; k = b * (.16 + .5 * p.stubble) * (1 + .25 * Noise.at(R, 6, seed + 9)); c = c * (1 - k[:, None]) + (c * [.60, .58, .60] * .6 + h * .4) * k[:, None]
+    if male: b = beard(m); h = lin(p.hair) * .5; k = b * (.24 + .5 * p.stubble) * (1 + .25 * Noise.at(R, 6, seed + 9)); c = c * (1 - k[:, None]) + (c * [.60, .58, .60] * .6 + h * .4) * k[:, None]
     # blotches, small and large
     v = 1 + .018 * clouds + .018 * Noise.at(R, 4, seed + 12) + .016 * Noise.at(R, 2, seed + 13); warm = Noise.fbm(R, 9, seed + 14) * .011 * (1 + p.weather); c = c * v[:, None] * np.stack([1 + warm * .6, 1 - warm, 1 - warm * 1.2], 1)
     if p.weather > 0: glaze(np.clip(Noise.at(R, 5, seed + 15) - .6, 0, 1) * (m.blob(40, 700, 22) + m.blob(0, 695, 14)), (1.18, .58, .52), .8 * p.weather); glaze(np.clip(Noise.fbm(R, 26, seed + 16) * .5 + .35, 0, 1), (.80, .68, .58), .5 * p.weather)
@@ -136,8 +136,8 @@ def paint(m, p, eyes, seed=0):
     r = np.random.default_rng(seed + 19)                                                                      # one or two moles, nobody is spotless but the Pinks
     for _ in range(0 if p.flawless else r.integers(0, 3)): cover(m.blob(r.uniform(10, 50) * r.choice([-1, 1]), r.uniform(635, 712), .9, both=False), tone * [.42, .30, .26], .85)
     glaze(vein(m, seed), (.84, .90, .98), .28 * (1 - .6 * p.weather) * (.5 + p.pale))
-    l = lips(m); lt = lin(p.lips) if p.lips else tone * np.array([.98, .56, .52]); wet = 1 - .16 * np.maximum(Noise.at(R * [1, .25, .25], 1.6, seed + 20), 0); c = c * (1 - .92 * l[:, None]) + lt * wet[:, None] * .92 * l[:, None]; glaze(np.exp(-((R[:, 2] - 661) / 1.2) ** 2) * l, dark, .5)
-    rough = .47 - .07 * m.blob(0, 700, 20) - .05 * m.blob(0, 785, 28) + .05 * old + .03 * Noise.at(R, 5, seed + 21) - .10 * l + .10 * ear + .05 * m.blob(42, 690, 18); rough = rough + p.dry + .10 * float(np.interp(tone @ [.3, .59, .11], [.08, .35], [1, 0]))
+    l = lips(m); lt = lin(p.lips) if p.lips else tone * np.array([.98, .56, .52]); wet = 1 - .16 * np.maximum(Noise.at(R * [1, .25, .25], 1.6, seed + 20), 0); c = c * (1 - .92 * l[:, None]) + lt * wet[:, None] * .92 * l[:, None]; glaze(np.exp(-((R[:, 2] - 661) / 1.1) ** 2) * l, dark, .95); glaze(m.blob(26, 660.5, 3.2) , dark, .7); glaze(m.blob(0, 646, 9, rz=3.5), dark, .30); glaze(m.blob(0, 666.5, 13, rz=3) * l, dark, .30)
+    rough = .47 - .07 * m.blob(0, 700, 20) + .05 * m.blob(0, 785, 34) + .05 * old + .03 * Noise.at(R, 5, seed + 21) - .10 * l - .08 * l * m.blob(5, 654.5, 9, rz=3) + .10 * ear + .05 * m.blob(42, 690, 18); rough = rough + p.dry + .10 * float(np.interp(tone @ [.3, .59, .11], [.08, .35], [1, 0]))
     deep = np.clip(1 - .75 * l - .6 * np.exp(-((eyes - .5) / 2.5) ** 2) - .35 * ear, .15, 1); return np.clip(c, .002, .95), np.clip(rough, .2, .8), deep
 
 def vein(m, seed):
